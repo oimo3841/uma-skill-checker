@@ -29,8 +29,8 @@ const BREAKS = {
 	trial: ['js/factor-list.js', "get('factorlist') === '1'", "get('factorlist') !== '0'"]
 };
 
-// ページの中の道具
-const TOOLS = String.raw`
+// ページの中の道具（T224 の blocks-193 も使う）
+export const TOOLS = String.raw`
 window.__t222 = (function () {
 	// 手で描く分けた画: 幅 1000。札は x 205〜980・高さ 100・間隔 130。kinds・stars は上から
 	async function piece(kinds, stars, name, o) {
@@ -84,10 +84,12 @@ window.__t222 = (function () {
 	/* 偽の OCR: stackRowsWithMeta に渡った行（切り出しの元の画と行）を控え、認識のたびに行ごとの札の番号を読んで names[番号 % 数] を返す */
 	function fakeWorker(names) {
 		let last = null;
-		const orig = window.stackRowsWithMeta;
+		const orig = window.stackRowsWithMeta, U = window.UmaFactorList;
 		window.stackRowsWithMeta = function (base, rows) { const r = orig.apply(this, arguments); last = { base, rows, placements: r.placements }; return r; };
+		// T224: 6人分の行は UmaFactorList.stackRows6（同じ行を2回並べる）で並べるので、そちらも控える
+		if (U && U.stackRows6) window.UmaFactorList = Object.freeze(Object.assign({}, U, { stackRows6: function (base, rows) { const r = U.stackRows6(base, rows); last = { base, rows, placements: r.placements }; return r; } }));
 		return {
-			restore() { window.stackRowsWithMeta = orig; },
+			restore() { window.stackRowsWithMeta = orig; if (U) window.UmaFactorList = U; },
 			recognize: async () => {
 				if (!last || !last.rows[0] || !last.rows[0].card) return { data: { text: '', lines: [] } };
 				return { data: { text: '', lines: last.placements.map((p) => ({ text: names[idAt(last.base, last.rows[p.rowIndex].card) % names.length], confidence: 90, bbox: { y0: p.y0, y1: p.y1 } })) } };

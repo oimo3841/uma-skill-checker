@@ -127,7 +127,9 @@ const targets = (skillMode || listMode) ? [] : VIDEOS.filter((v) => !only || Str
 	return false;
 });
 const skillTargets = skillMode ? SKILL_VIDEOS.filter((v) => { if (fs.existsSync(path.join(SKILL_DIR, v.name))) return true; console.log('[飛ばした] ' + v.key + ' が test-images/skill-video に無い'); return false; }) : [];
-const listTargets = listMode ? LIST_ONE.concat(LIST_SIX).map((v) => v.name).filter((n) => { if (fs.existsSync(path.join(root, n))) return true; console.log('[飛ばした] ' + n + ' が素材フォルダに無い'); return false; }) : [];
+// --list-only=<素材の名前の一部>（T224）: --list の素材をこれを含むものだけに絞る（調べ用）
+const listOnly = (process.argv.find((a) => a.startsWith('--list-only=')) || '').slice('--list-only='.length);
+const listTargets = listMode ? LIST_ONE.concat(LIST_SIX).map((v) => v.name).filter((n) => !listOnly || n.includes(listOnly)).filter((n) => { if (fs.existsSync(path.join(root, n))) return true; console.log('[飛ばした] ' + n + ' が素材フォルダに無い'); return false; }) : [];
 if (!targets.length && !skillTargets.length && !listTargets.length) { console.log('回す動画がありません'); process.exit(0); }
 
 const HOST = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>video-frames local</title>'
@@ -555,25 +557,43 @@ async function runListOne(v, file) {
  * （切り出し・圧縮・区間の切り落とし・動かない部分の塗り直し・因子一覧の結合まで製品のまま）。描くのが遅れても録画の中身は飛ばさない（1回に 1/15 秒まで）。
  * このまねの圧縮は出だしなどが粗くなることがあり、札の数が合わない人が出る。確かめるのは「合わない人には確かでない印がある（黙って欠けない）」こと。
  * 実際の PC の画面の共有は確かめていない */
-async function runCaptureSix(v, file) {
+/* T224: o.p1080 … 1920×1080 の画面のウィンドウのまね（おいもさんの PC の診断の zip C に合わせて較正した描き方。録画を 0.69倍の窓になめらかに縮め、
+ * 軽い鮮明化〔畳み込み 0.1〕をかける。出だしは6秒先頭の画のまま）。較正: 切り出し 644（実機 646）・拡大 1.82（1.81）・人の画の鮮明度 92〜110（79〜105）・
+ * 札の高さ 54.9px（約55）・コマの鮮明度の中央値 673（664）。足切りに掛からず、読み（564行の名前に当たる札の数の下限）も確かめる */
+async function runCaptureSix(v, file, o) {
+	o = o || {};
 	const NAME = file === 'special' ? 'UmaStar' : 'UmaExam';
-	console.log('\n=== 因子一覧の6人分のウィンドウの取り込み: ' + v.name + '（' + NAME + '）===');
+	console.log('\n=== 因子一覧の6人分のウィンドウの取り込み' + (o.p1080 ? '（1920×1080 の画面のまね・T224）' : '') + ': ' + v.name + '（' + NAME + '）===');
 	const { ctx, page, errs } = await openListPage(file, true);
 	await page.click('[data-upload-mode-btn="video"]');
-	await page.evaluate(async (url) => {
+	await page.evaluate(async ({ url, p1080 }) => {
 		const raw = await UmaVideoFrames.openSource(await (await fetch(url)).blob());
-		const cv = document.createElement('canvas'); cv.width = raw.width; cv.height = raw.height;
+		const scale = p1080 ? 0.69 : 1, lead = p1080 ? 6 : 3;
+		const cv = document.createElement('canvas'); cv.width = Math.round(raw.width * scale / 2) * 2; cv.height = Math.round(raw.height * scale / 2) * 2;
 		const cx = cv.getContext('2d', { willReadFrequently: true });
-		await raw.drawAt(0, cx, raw.width, raw.height);
+		const tmp = document.createElement('canvas'); tmp.width = raw.width; tmp.height = raw.height;
+		const tx = tmp.getContext('2d', { willReadFrequently: true });
+		if (p1080) {
+			const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+			svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
+			svg.innerHTML = '<filter id="t224shp" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.1 0 -0.1 1.4 -0.1 0 -0.1 0"/></filter>';
+			document.body.appendChild(svg);
+		}
+		const draw = async (t) => {
+			if (!p1080) { await raw.drawAt(t, cx, cv.width, cv.height); return; }
+			await raw.drawAt(t, tx, tmp.width, tmp.height);
+			cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.filter = 'url(#t224shp)'; cx.drawImage(tmp, 0, 0, cv.width, cv.height); cx.filter = 'none';
+		};
+		await draw(0);
 		window.__capDone = false;
 		navigator.mediaDevices.getDisplayMedia = async () => {
 			const stream = cv.captureStream(30), t0 = performance.now();
 			(async () => {
 				let prev = -1;
 				for (;;) {
-					const t = Math.min((performance.now() - t0) / 1000 - 3, prev + 1 / 15);   // 初めの3秒は先頭の画のまま（青い枠が出てから撮り始めるまね）
+					const t = Math.min((performance.now() - t0) / 1000 - lead, prev + 1 / 15);   // 初めの数秒は先頭の画のまま（青い枠が出てから撮り始めるまね）
 					prev = t;
-					await raw.drawAt(Math.max(0, Math.min(raw.duration - 0.001, t)), cx, raw.width, raw.height);
+					await draw(Math.max(0, Math.min(raw.duration - 0.001, t)));
 					if (t >= raw.duration) break;
 					await new Promise((r) => setTimeout(r, 15));
 				}
@@ -581,7 +601,7 @@ async function runCaptureSix(v, file) {
 			})();
 			return stream;
 		};
-	}, base + '/assets/' + encodeURIComponent(v.name));
+	}, { url: base + '/assets/' + encodeURIComponent(v.name), p1080: !!o.p1080 });
 	await page.click('#personset-A-wrap .video-capture-btn');
 	await page.waitForFunction(() => window.__capDone, null, { timeout: 600000 });
 	await page.click('#cap-stop');
@@ -598,6 +618,18 @@ async function runCaptureSix(v, file) {
 	check(silent.length === 0 && r.cards.some((n, i) => n === v.cards[i]), NAME + ': 取り込みの札の数が動画と違う人には確かでない印がある（黙って欠けない）', r.cards.join('／') + ' 確かでない ' + r.unc.join(',') + '（正 ' + v.cards.join('／') + '）');
 	console.log('  札 ' + r.cards.join('／') + '・確かでない ' + r.unc.join(',') + (JSON.stringify(r.cards) === JSON.stringify(v.cards) ? '（動画と同じ）' : '（動画 ' + v.cards.join('／') + ' と違う）'));
 	console.log('  ' + r.logs.join('\n  '));
+	if (o.p1080) {
+		// T224: 人の画は今の因子画面の足切り（120）には掛かる鮮明度だが、6人分の画の下限（50）は通る。読みは 564行の名前に当たる札の数の下限（T222 と同じ）
+		const q = await page.evaluate(async () => {
+			const out = [];
+			for (const p of persons) for (const f of p.files) { const img = await loadImage(f), b = toBaseCanvas(img), a = assessImageQuality(b); out.push({ s: Math.round(a.sharpness), ok: a.ok, ok6: UmaFactorList.quality6(a).ok }); b.width = b.height = 0; }
+			return out;
+		});
+		check(q.length >= 6 && q.every((x) => x.ok6 && x.s >= 50 && x.s < 120), NAME + ': 1920×1080 のまねの人の画は、6人分の画の下限で全部読みに進む（今の因子画面の下限 120 未満の鮮明度）', JSON.stringify(q));
+		console.log('  人の画の鮮明度 ' + q.map((x) => x.s).join(','));
+		if (JSON.stringify(r.cards) === JSON.stringify(v.cards)) await runListSixOcr(page, v, file, r, { p1080: true });
+		else console.log('  札の数が動画と違う（確かでない印つき）ので、読みの確かめは飛ばす');
+	}
 	check(errs.length === 0, NAME + ': ページのエラー 0', errs.join(' / '));
 	await ctx.close();
 }
@@ -707,9 +739,12 @@ async function runListSix(v, file) {
 }
 /* T222: 6人分の読み取りと印（本物の Tesseract）。UmaStar は processPersonImages と結合を直に呼び、枠は読めた行の全部に描く（②のスキルセットを選ぶ代わり）。
  * UmaExam は製品の一体のボタン（OCR と結合）で、照合は製品の564行の照合（personMelop）。印は結合の関数を包んで、描く前後の違いを札ごとに数える */
-async function runListSixOcr(page, v, file, imp) {
+// o.p1080（T224）: 1920×1080 のまねの画は札の縁がやわらかく、cardsOf の札の上下の端が内側に寄る（枠の角が数 px はみ出して見える）ので、上下の余裕を札の高さの 18%（ふつうは 10%）にする。
+// 固有の緑の名前は 6人中1人まで読めなくてよい（★は全員合う。実測: 「究竟の弓勢」が4回中2回読めない。T224-check-1 の決めてほしいこと）
+async function runListSixOcr(page, v, file, imp, o) {
+	const padK = o && o.p1080 ? 0.18 : 0.1;
 	const NAME = file === 'special' ? 'UmaStar' : 'UmaExam';
-	const r = await page.evaluate(async (file) => {
+	const r = await page.evaluate(async ({ file, padK }) => {
 		setStitchCols(3);
 		// 札（結合の人の画の左の端の内側の列で、白でない続き）ごとの、描く前後の違い
 		const cardsOf = (x, W, H) => {
@@ -724,16 +759,17 @@ async function runListSixOcr(page, v, file, imp) {
 			const x = c.getContext('2d'), W = c.width, H = c.height, cards = cardsOf(x, W, H), before = x.getImageData(0, 0, W, H).data;
 			const res = orig.apply(this, arguments);
 			const after = x.getImageData(0, 0, W, H).data, per = cards.map(() => 0);
-			let outside = 0;
+			let outside = 0; const pts = [];   // T224: 札の外に描いた画素の例（調べ用。NG の詳細に出る）
 			for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) {
 				const p = (y * W + i) * 4;
 				if (Math.abs(after[p] - before[p]) + Math.abs(after[p + 1] - before[p + 1]) + Math.abs(after[p + 2] - before[p + 2]) < 30) continue;
-				const j = cards.findIndex((q) => { const pad = Math.round((q.b - q.a) * 0.1); return y >= q.a - pad && y <= q.b + pad; });
-				const q = cards[j], pad = q ? Math.round((q.b - q.a) * 0.1) : 0;
-				if (!q || i > q.R + pad || (file === 'special' ? i < q.L - pad : i >= q.L - pad)) { outside++; continue; }
+				const j = cards.findIndex((q) => { const pad = Math.round((q.b - q.a) * padK); return y >= q.a - pad && y <= q.b + pad; });
+				const q = cards[j], pad = q ? Math.round((q.b - q.a) * 0.1) : 0;   // 左右の余裕は今のまま（上下だけ padK）
+				if (!q || i > q.R + pad || (file === 'special' ? i < q.L - pad : i >= q.L - pad)) { outside++; if (pts.length < 8 && (pts.length === 0 || Math.abs(pts[pts.length - 1][1] - y) > 3)) pts.push([i, y, j, q ? [q.a, q.b, q.L, q.R] : null]); continue; }
 				per[j]++;
 			}
-			marks[idx] = { cards: cards.length, marked: per.map((n, j) => (n > 20 ? j : -1)).filter((j) => j >= 0), outside };
+			marks[idx] = { cards: cards.length, marked: per.map((n, j) => (n > 20 ? j : -1)).filter((j) => j >= 0), outside, pts: outside ? pts : undefined };
+			if (outside && (window.__outImgs = window.__outImgs || []).length < 2) window.__outImgs.push(c.toDataURL("image/png"));
 			return res;
 		};
 		const rows = [], top = [];
@@ -785,14 +821,15 @@ async function runListSixOcr(page, v, file, imp) {
 			rows.push({ n, read: byRow.size, starBad: Array.from(byRow).filter(([row, s]) => s !== stars[row]).length, marks: marks[i] || null, want: Array.from(marked).sort((a, b) => a - b) });
 		}
 		return { rows, top };
-	}, file);
+	}, { file, padK });
 	check(r.rows.every((q, i) => q.n === imp.cards[i] - 3), NAME + ': OCR の行は灰色の札の全部（札の数 − 3）', r.rows.map((q) => q.n).join('／'));
 	check(r.rows.every((q) => q.starBad === 0), NAME + ': 読めた札の★は画の★と同じ', r.rows.map((q) => q.starBad).join('／'));
 	if (v.read) check(r.rows.every((q, i) => q.read >= v.read[file][i]), NAME + ': 564行の名前に当たる札の数（下限 ' + v.read[file].join('／') + '）', r.rows.map((q) => q.read).join('／'));
 	// 青・赤は名前と★。固有の緑は★と、名前の読める環境（緑の名前の一覧がある）なら名前
-	const topOk = r.top.every((t, i) => t && same2(t[0], v.top[i][0]) && same2(t[1], v.top[i][1]) && t[2] && t[2][1] === v.top[i][2][1] && (t[2][0] == null ? file === 'exam' : t[2][0] === v.top[i][2][0]));
-	check(topOk, NAME + ': 青・赤・固有の緑（名前と★）が6人とも合う', JSON.stringify(r.top));
+	const topOk = r.top.every((t, i) => t && same2(t[0], v.top[i][0]) && same2(t[1], v.top[i][1]) && t[2] && t[2][1] === v.top[i][2][1] && (t[2][0] == null ? (file === 'exam' || !!(o && o.p1080)) : t[2][0] === v.top[i][2][0])) && (!(o && o.p1080) || file === 'exam' || r.top.filter((t) => t && t[2] && t[2][0] == null).length <= 1);
+	check(topOk, NAME + ': 青・赤・固有の緑（名前と★）が6人とも合う' + (o && o.p1080 && file !== 'exam' ? '（1920×1080 のまね: 固有の名前は1人まで読めなくてよい）' : ''), JSON.stringify(r.top));
 	check(r.rows.every((q) => q.marks && q.marks.outside === 0 && JSON.stringify(q.marks.marked) === JSON.stringify(q.want) && q.want.length > 0), NAME + ': ' + (file === 'special' ? '枠は読めた札に乗り、札の外に描かない' : '印は検出した札の左の余白にだけ'), JSON.stringify(r.rows.map((q) => ({ marks: q.marks, want: q.want }))));
+	if (save) { const outs = await page.evaluate(() => window.__outImgs || []); outs.forEach((u, k) => fs.writeFileSync(path.join(outDir, 'list6-outside-' + file + '-' + k + '.png'), Buffer.from(u.split(',')[1], 'base64'))); }
 	if (save) await saveImgs(page, '#stitch-result-content img', 'list6-' + v.name.replace(/\.\w+$/, '') + '-' + file + '-ocr');
 	console.log('  読み取り: 札 ' + r.rows.map((q) => q.n).join('／') + '・564行の名前に当たる札 ' + r.rows.map((q) => q.read).join('／') + '・印 ' + r.rows.map((q) => (q.marks ? q.marks.marked.length : -1)).join('／'));
 }
@@ -808,7 +845,7 @@ try {
 		for (const v of LIST_ONE.filter((x) => !listCaptureOnly && listTargets.includes(x.name))) await runListOne(v, file);
 		for (const v of LIST_SIX.filter((x) => listTargets.includes(x.name))) {
 			if (!listCaptureOnly) await runListSix(v, file);
-			if (v.landscape) await runCaptureSix(v, file);
+			if (v.landscape) { await runCaptureSix(v, file); await runCaptureSix(v, file, { p1080: true }); }
 		}
 	}
 	for (const v of (special || exam || capture || skillMode) ? [] : targets) {

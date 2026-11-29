@@ -11,6 +11,7 @@
  *    取れた人だけを入れる（決定 936）。写っていないタブのセットは変えない。人の画の結合は composeList6。
  * 当てはまらなければ今の流れの結果のまま。ウィンドウの取り込み（js/pc-capture.js）は findListRect で横画面の因子一覧を切り出す（決定 937）。
  * 隠しの入口で開いたページは、6人分の取り込みのあとに診断用の画の保存（diagRecord・diagZips。T223・決定 944）を出せる。
+ * T224: 6人分の画の画質の下限（quality6）・2回読み（stackRows6）・取り込みの圧縮の目標（CAPTURE_BITRATE）・飛びのあとにつないだ所の印・診断の zip に映像。
  *
  * **FACTOR_LIST_ENABLED は false（T224 でスイッチを true にする）。false の間、ページの動きは因子一覧が無いときと同じ。**
  * ただし、URL に印（?factorlist=1）を付けて開いたページは、その読み込み中だけ true と同じに動く（隠しの入口。決定 939。保存はしない）。
@@ -18,7 +19,7 @@
 (function (global) {
 	'use strict';
 
-	const FACTOR_LIST_JS_VERSION = '2026-11-28a';
+	const FACTOR_LIST_JS_VERSION = '2026-11-29a';
 	// 因子一覧の取り込みのスイッチ（決定 925。T224 でスイッチを true にする）
 	const FACTOR_LIST_ENABLED = false;
 	// 隠しの入口（決定 939。公開の前においもさんが自分の PC で試す）: URL の ?factorlist=1 は、読み込んだ時点の1回だけ見る
@@ -369,6 +370,11 @@
 		diffLevel: 32,           // 控えの違い: 上下1行のずれを許しても明るさがこれより違う画素の割合（%）
 		lookClip: 60,            // 写すコマを選ぶときは同じ大きさの色の画で比べる。画素ごとの違いの頭打ち（淡いエフェクトは明るさだけでは分からない）
 		lookNear: 0.25,          // 読み直すコマをまとめるとき、いちばん違わない控えとの差がこれ以内（違いの平均）の控えは同じくらいとみなす
+		nameX: [0.25, 0.62],     // 名前の所のくっきりさを測る左右（T224）
+		sharpKeep: 0.97,         // 似た控えの中で、名前の所がいちばんくっきりした控えのこの割合以上なら同じくらい（もう読むと決めたコマを使う。T224）
+		// 似た控えがまとめて崩れているかの見方（T224）: 見た目の差（lookDiff）がこれ以内の控え（ふつうの控えどうしは 1.5〜5）の中に、
+		// 似た控えのいちばんくっきりした控えの 1/mushRatio 倍より、くっきりした控えがある（zip C の崩れたコマ 648 に対し 755・797）
+		lookPick: 6, mushRatio: 0.9,
 		/* 同じ並びとみなす、重なる札の違いの平均の上限。重なりが少ないほど厳しい。実測（素材3本の6人分）: 正しい位置は、コマの平均が 0.7 以下・
 		 * 札1枚では 99.9% が 2.1 以下（最大 2.3）。誤った位置の平均の最小は、重なり3枚で 1.1・4〜5枚で 1.5・6枚以上で 1.7。緩いと、重なりの無い飛びを
 		 * 違う位置に当てて、人が丸ごと抜ける（T221 の取り込みの検査で1回出た） */
@@ -502,7 +508,18 @@
 
 	/* 札の並びをつなぐ。コマ f の札 f.cards（{ a, kind, sig, … }）を、続きの分かっている並び（chunk）の何番目に当てるかを決める。
 	 * 並びは、重なりの無い飛びがあれば2つ以上になり、あとのコマが両方に重なれば1つに戻る */
-	const sampleOf = (f, c) => ({ f, a: c.a, sig: c.sig, look: c.look || null, face: c.face || null, endGrey: !!c.endGrey });
+	const sampleOf = (f, c) => ({ f, a: c.a, sig: c.sig, look: c.look || null, face: c.face || null, endGrey: !!c.endGrey, sharp: c.sharp || 0 });
+	// 札の名前の所のくっきりさ（common.js の鮮明度と同じラプラシアンの分散。縮めたコマで測る）。T224: 取り込みの圧縮で字が崩れたコマ・
+	// 二重に写ったコマは、同じ札のほかのコマより下がる（実機の zip C の親B「比類なき」: 崩れたコマ 942・ほかのコマ 1019・1051）
+	function nameSharp(ctx, W, card) {
+		const h = card.b - card.a + 1, x = Math.round(W * OPT6.nameX[0]), w = Math.max(3, Math.round(W * (OPT6.nameX[1] - OPT6.nameX[0])));
+		const y = card.a + Math.round(h * 0.2), hh = Math.max(3, Math.round(h * 0.6));
+		const d = ctx.getImageData(x, y, w, hh).data, g = new Float32Array(w * hh);
+		for (let i = 0; i < g.length; i++) g[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
+		let s = 0, s2 = 0, n = 0;
+		for (let j = 1; j < hh - 1; j++) for (let i = 1; i < w - 1; i++) { const k = j * w + i, v = 4 * g[k] - g[k - 1] - g[k + 1] - g[k - w] - g[k + w]; s += v; s2 += v * v; n++; }
+		return n ? s2 / n - (s / n) * (s / n) : 0;
+	}
 	function newRow(f, c) { return { kind: c.kind, samples: [sampleOf(f, c)] }; }
 	function addSample(row, f, c) { if (row.samples.length < 12) row.samples.push(sampleOf(f, c)); else if (c.endGrey) row.samples[0].endGrey = true; }
 	// f と並び chunk の当てはめのうち、いちばん良いもの { j（f の先頭の札が当たる番号。負なら前にはみ出す）, raw, score } か null
@@ -550,13 +567,18 @@
 		chunk.prevJ = j;
 		return j;
 	}
-	// next の先頭が first の at 番目に当たるとして、2つの並びを1つにする
+	// next の先頭が first の at 番目に当たるとして、2つの並びを1つにする。
+	// T224（T223-4・決定 952）: つなぐのは重なりの無い飛びで分かれた並びどうしだけで、違う位置につなぐと人が丸ごと抜けて飛びの印も消える。
+	// つないだ所の札に印（joined）を残し、splitPersons がその前後の人を「確かでない」にする
 	function joinChunks(first, next, at) {
+		const end = first.rows.length;   // つなぐ前の first の終わり（next の札がここから足される）
+		(at < first.rows.length ? first.rows[at] : next.rows[0]).joined = true;
 		next.rows.forEach((row, k) => {
 			const pos = at + k;
 			if (pos < first.rows.length) row.samples.forEach((s) => addSample(first.rows[pos], s.f, s));
 			else first.rows.push(row);
 		});
+		if (at < end && end < first.rows.length) first.rows[end].joined = true;
 	}
 	// f が隣の並びにも重なれば、1つにする。戻り値: f が入っている並び
 	function mergeAround(f, chunks, chunk, j) {
@@ -650,16 +672,19 @@
 		if (!persons.length) return persons;
 		// 先頭が青い札でない（一覧の途中から撮り始めた）
 		if (persons[0].rows[0].kind !== 'blue') persons[0].uncertain = true;
-		// 重なりの無い飛び: 飛びの直前の札がある人
-		for (let i = 1; i < seq.rows.length; i++) {
-			if (!seq.rows[i].gapBefore) continue;
-			const p = persons.find((q) => q.rows.indexOf(seq.rows[i - 1]) >= 0);
+		// 重なりの無い飛び: 飛びの直前の札がある人。飛びのあとにつないだ所（T224）: つないだ札とその直前の札がある人
+		const personOf = (row) => persons.find((q) => q.rows.indexOf(row) >= 0);
+		for (let i = 0; i < seq.rows.length; i++) {
+			const row = seq.rows[i];
+			if (!row.gapBefore && !row.joined) continue;
+			const p = i > 0 ? personOf(seq.rows[i - 1]) : null;
 			if (p) p.uncertain = true;
+			if (row.joined) { const q = personOf(row); if (q) q.uncertain = true; }
 		}
 		let nextSeen = false;   // 次の人の頭が見えた（決定 938）
 		while (persons.length > 1) {
 			const last = persons[persons.length - 1], head = last.rows[0], tail = last.rows[last.rows.length - 1];
-			if (last.uncertain || last.rows.some((r) => r.gapBefore)) break;
+			if (last.uncertain || last.rows.some((r) => r.gapBefore || r.joined)) break;
 			if (head.samples.some((s) => s.a < peekY) || tail.samples.some((s) => s.endGrey)) break;
 			persons.pop();
 			nextSeen = true;
@@ -735,6 +760,7 @@
 				f.cards = scanCards(sx, W, top, bottom);
 				for (const c of f.cards) {
 					Object.assign(c, cardSample(work, small, W, c));
+					c.sharp = nameSharp(sx, W, c);
 					const g0 = Math.round(c.b + W * OPT6.endGrey[0]), g1 = Math.round(c.b + W * OPT6.endGrey[1]);
 					if (g1 < bottom) {
 						const d = sx.getImageData(c.x, g0, 1, g1 - g0).data;
@@ -852,10 +878,18 @@
 						// 余白まで一覧の中に写っている控えがあれば、その中から選ぶ
 						const inner = row.samples.filter((q) => q.a / s - margin >= fTop && q.a / s + fullH + margin <= fBottom);
 						const m = medoid(inner.length ? inner : row.samples, (a, b) => lookDiff(a.look, b.look));
-						const pick = m.near.find((q) => tasks.has(q.f.t)) || m.best;
+						// T224: 似た控え（near）の中で、名前の所がいちばんくっきりした控え（圧縮で崩れた・二重に写ったコマを避ける）。
+						// 似た控えがまとめて崩れている（見た目の差が lookPick 以内のほかの控えより、くっきりさが mushRatio 倍に満たない）ときは、そちらから選ぶ。
+						// くっきりさがほぼ同じ控えの中では、もう読むと決めたコマを使う（読み直すコマを増やさない）
+						const sharpest = (list) => Math.max.apply(null, list.map((q) => q.sharp));
+						const wide = (inner.length ? inner : row.samples).filter((q) => lookDiff(q.look, m.best.look) <= OPT6.lookPick);
+						const from = sharpest(m.near) >= sharpest(wide) * OPT6.mushRatio ? m.near : wide;
+						const good = from.filter((q) => q.sharp >= sharpest(from) * OPT6.sharpKeep);
+						const pick = good.find((q) => tasks.has(q.f.t)) || good.reduce((a, b) => (b.sharp > a.sharp ? b : a));
 						task(pick.f.t, { p, i, sig: pick.sig, a: pick.a });
 						p.diag.rows.push({ kind: row.kind, at: pick.f.t, samples: row.samples.length, inner: inner.length, near: m.near.length,
-							gapBefore: !!row.gapBefore, sampleTimes: row.samples.map((q) => q.f.t) });
+							gapBefore: !!row.gapBefore, joined: !!row.joined, sampleTimes: row.samples.map((q) => q.f.t), nearTimes: m.near.map((q) => q.f.t),
+							sharp: row.samples.map((q) => Math.round(q.sharp)), look: row.samples.map((q) => Math.round(lookDiff(q.look, m.best.look) * 10) / 10) });
 					});
 					const faces = p.rows[0].kind === 'blue' ? p.rows[0].samples.filter((q) => q.face) : [];
 					if (faces.length) {
@@ -1076,8 +1110,50 @@
 		cornerRows: 0.12,            // 札の右の角の外を白にする行（札の上下の端から、札の高さに対する比）
 		// 結合画像の顔（T223）: 輪の幅は画面の幅のこの割合にする（今の因子画面の実測: DMM版の横の切り出し 145/1170・iPhone 151/1180）
 		faceRing: 0.126, faceRingFrom: 0.55,   // 輪の幅は、顔の矩形のこの高さから下で測る
-		faceGap: 4                   // 顔と左の札の間にあける長さ（px）
+		faceGap: 4,                  // 顔と左の札の間にあける長さ（px）
+		// T224: 灰色の札の行は、今の大きさ（common.js の stackRowsWithMeta と同じ）と、高さ readH2（px）の2回並べて読む（stackRows6）
+		readH2: 96
 	});
+
+	/* ── 6人分の画の画質の判定と、OCR に渡す画（T224・決定 948 の案1・953） ─────────────
+	 * 足切りの下限: 6人分の画は札の小さな画面を幅 1170px に引き伸ばした画なので、common.js の鮮明度（足切り 120。今の因子画面〔継承〕の画で決めた値）が
+	 * 内容の違いで低く出る（1920×1080 の画面で 79〜110）。読みの実測（T224 の H1。取り込みのまね・本物の Tesseract・2回読み）で、鮮明度 54〜185 は
+	 * 名前の 98% 以上を読め、30〜34 は 95.8% に落ちた。6人分の画の「ぼやけ」の下限だけを LIST6_MIN_SHARPNESS にする（小さすぎの足切りと文は今のまま）。
+	 * 2回読み: 同じ行を大きさを変えて2回並べると、字の細かい所の読み違い（「JDダービー」など）が減る（1920×1080 のまね5回で 96.3% → 98.6%・余分な検出 0）。 */
+	const LIST6_MIN_SHARPNESS = 50;
+	/** assessImageQuality（common.js）の戻り値 q を、6人分の画の下限で読み直す。足切りが「ぼやけ」だけで下限以上なら通す（q は変えずに新しい値を返す） */
+	function quality6(q) {
+		if (!q || q.ok || q.sharpness == null || q.sharpness < LIST6_MIN_SHARPNESS) return q;
+		if (q.rejectKinds.length !== 1 || q.rejectKinds[0] !== 'blurry') return q;
+		return Object.assign({}, q, { ok: true, rejectKinds: [], reasons: [] });
+	}
+	/** 6人分の灰色の札の行（detectRows6 の rows）を OCR に渡す1枚の画。stackRowsWithMeta（common.js）と同じ並べ方で、各行を2回（今の大きさと高さ readH2）並べる。
+	 * 戻り値も同じ形 { canvas, placements }（placements の rowIndex は同じ行が2つ） */
+	function stackRows6(base, rows) {
+		const items = [];
+		rows.forEach((r, i) => {
+			items.push({ r, i, k: Math.max(1, Math.min(4, ROW_TARGET_HEIGHT / r.h)) });
+			items.push({ r, i, k: OPT6R.readH2 / r.h });
+		});
+		const ws = items.map((it) => Math.round(it.r.w * it.k)), hs = items.map((it) => Math.round(it.r.h * it.k));
+		const gap = Math.round(ROW_TARGET_HEIGHT * 0.6), padX = 30;
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.max.apply(null, ws) + padX * 2;
+		canvas.height = hs.reduce((s, h) => s + h + gap, gap);
+		const ctx = canvas.getContext('2d');
+		ctx.fillStyle = '#FFFFFF';
+		ctx.fillRect(0, 0, canvas.width, canvas.height);
+		ctx.imageSmoothingEnabled = true;
+		ctx.imageSmoothingQuality = 'high';
+		const placements = [];
+		let y = gap;
+		items.forEach((it, j) => {
+			ctx.drawImage(base, it.r.x, it.r.y, it.r.w, it.r.h, padX, y, ws[j], hs[j]);
+			placements.push({ rowIndex: it.i, y0: y, y1: y + hs[j] });
+			y += hs[j] + gap;
+		});
+		return { canvas, placements };
+	}
 
 	/** 読み取りの画 base（toBaseCanvas の戻り値）の札 [{ a, h, kind, x0, x1 }]（base の px。x0・x1 は札の左右の端）。印が無い・測れなければ null */
 	function cards6(base, file, naturalH) {
@@ -1203,6 +1279,10 @@
 	 * 無圧縮の zip にする。大きいときは親Aセット用・親Bセット用に分ける（1つの上限 DIAG.zipMax）。どこにも送らない（画はこの端末の中だけ）。
 	 * 画質の判定は変えない（js/common.js の assessImageQuality を呼んで値を控えるだけ） */
 	const DIAG = Object.freeze({ zipMax: 90 * 1024 * 1024 });
+	/* 因子一覧が働くページ（スイッチ・隠しの入口）のウィンドウの取り込みの圧縮の目標（T224・H4。js/pc-capture.js の encodeSink に渡す）。
+	 * 今の 30Mbps では、大きな窓（2880×1920 など）の速いスクロールで字がブロック状に潰れたコマができ、読みが落ちる
+	 * （取り込みのまねの読み: 2878 幅 30Mbps 94.4% → 60Mbps 97.7%・100Mbps 97.2%。可変の目標なので実際の大きさは 25秒で 11〜16MB） */
+	const CAPTURE_BITRATE = 60e6;
 
 	/** 6人分の取り込みの控え。o: { capture（ウィンドウの取り込みか）, input（onVideoChosen の入力）, src（読んだ出どころ）, labels（人の名前6つ）, log（開発ログの行） }。
 	 * 画像の中身は持たず、元の映像と File を指すだけ */
@@ -1234,7 +1314,7 @@
 
 	// 人の画1枚の画質の判定の値（OCR の前の判定と同じ手順: toBaseCanvas → assessImageQuality）。札ごとの鮮明度も添える
 	async function diagPersonImage(file) {
-		const img = await loadImage(file), base = toBaseCanvas(img), q = assessImageQuality(base);
+		const img = await loadImage(file), base = toBaseCanvas(img), q = file.factorList6 ? quality6(assessImageQuality(base)) : assessImageQuality(base);
 		const k = base.height / img.naturalHeight, gray = toGray(getPixels(base)), W = base.width;
 		const cards = ((file.factorList6 && file.factorList6.cards) || []).map((c) => {
 			const a = Math.max(0, Math.round(c.y * k)), h = Math.min(base.height - a, Math.round(c.h * k));
@@ -1252,7 +1332,7 @@
 		const json = {
 			about: '因子一覧の取り込みの診断用の控え（T223）', factorList: FACTOR_LIST_JS_VERSION,
 			commonJs: typeof COMMON_JS_VERSION !== 'undefined' ? COMMON_JS_VERSION : null,
-			thresholds: { minWidth: MIN_BASE_WIDTH_PX, warnWidth: RECOMMENDED_BASE_WIDTH_PX, minSharpness: MIN_SHARPNESS_SCORE },
+			thresholds: { minWidth: MIN_BASE_WIDTH_PX, warnWidth: RECOMMENDED_BASE_WIDTH_PX, minSharpness: MIN_SHARPNESS_SCORE, minSharpness6: LIST6_MIN_SHARPNESS },
 			flow: rec.flow, capture: rec.capture, cropRect: rec.rect, offsetSec: rec.offset, importFrame: rec.geometry,
 			upscale: rec.rect && rec.geometry ? round2(rec.geometry.w / rec.rect.w) : 1,
 			screen: { width: global.screen && global.screen.width, height: global.screen && global.screen.height, devicePixelRatio: global.devicePixelRatio },
@@ -1305,6 +1385,12 @@
 				}
 			} finally { full.width = full.height = 0; crop.width = crop.height = 0; source.close(); }
 		}
+		// 取り込んだ映像（T224・作業5）: ウィンドウの取り込みの圧縮した映像そのもの。次は実機の取り込みを丸ごと再生できる。
+		// 1つの zip に入らないときは diagGroups が上限の大きさで切る（capture.mp4.001 …。順につなぐと元のファイル）
+		if (rec.flow === 'window' && rec.blob) {
+			entries.push({ set: 'V', name: 'capture.mp4', blob: rec.blob });
+			json.captureVideo = { file: 'capture.mp4', bytes: rec.blob.size, offsetSec: rec.offset, note: '大きいときは capture.mp4.001 … に分けて別の zip に入れる（順につなぐと元のファイル）' };
+		}
 		const head = { name: 'diag.json', blob: new Blob([JSON.stringify(json, null, 1)], { type: 'application/json' }) };
 		const d = new Date(), two = (n) => String(n).padStart(2, '0');
 		const stamp = d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '-' + two(d.getHours()) + two(d.getMinutes()) + two(d.getSeconds());
@@ -1333,18 +1419,32 @@
 			});
 			parts.forEach((list, i) => out.push({ suffix: (set ? '-B' : '-A') + (parts.length > 1 ? '-' + (i + 1) : ''), entries: list }));
 		});
+		// 取り込んだ映像（T224）は別の zip。1つの zip に入らないときは上限の大きさで切る
+		entries.filter((e) => e.set === 'V').forEach((e) => {
+			const room = Math.max(64 * 1024, max - headSize - 400);   // 上限がとても小さく頼まれても、細かく切りすぎない
+			if (e.blob.size <= room) { out.push({ suffix: '-V', entries: [e] }); return; }
+			const n = Math.ceil(e.blob.size / room);
+			for (let k = 0; k < n; k++) {
+				out.push({ suffix: '-V-' + (k + 1), entries: [{ set: 'V', name: e.name + '.' + String(k + 1).padStart(3, '0'), blob: e.blob.slice(k * room, Math.min(e.blob.size, (k + 1) * room)) }] });
+			}
+		});
 		return out;
 	}
 
 	/* 無圧縮（store）の zip。entries: [{ name（ASCII）, blob }]。4GB・65,535 件は超えない前提 */
 	let crcTable = null;
-	function crc32(bytes) {
+	function crcStep(c, bytes) {
 		if (!crcTable) {
 			crcTable = new Uint32Array(256);
-			for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcTable[n] = c >>> 0; }
+			for (let n = 0; n < 256; n++) { let v = n; for (let k = 0; k < 8; k++) v = v & 1 ? 0xEDB88320 ^ (v >>> 1) : v >>> 1; crcTable[n] = v >>> 0; }
 		}
-		let c = 0xFFFFFFFF;
 		for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+		return c;
+	}
+	// blob の CRC-32。大きな映像（T224）を一度に読み込まないよう、8MB ずつ読む
+	async function crcOfBlob(blob) {
+		let c = 0xFFFFFFFF;
+		for (let o = 0; o < blob.size; o += 8 * 1024 * 1024) c = crcStep(c, new Uint8Array(await blob.slice(o, o + 8 * 1024 * 1024).arrayBuffer()));
 		return (c ^ 0xFFFFFFFF) >>> 0;
 	}
 	async function zipStore(entries, date) {
@@ -1362,7 +1462,7 @@
 		let offset = 0;
 		for (const e of entries) {
 			const name = new TextEncoder().encode(e.name);
-			const crc = crc32(new Uint8Array(await e.blob.arrayBuffer())), n = e.blob.size;
+			const crc = await crcOfBlob(e.blob), n = e.blob.size;
 			const local = record(30, [[4, 0x04034b50], [2, 20], [2, 0x0800], [2, 0], [2, time], [2, day], [4, crc], [4, n], [4, n], [2, name.length], [2, 0]], name);
 			parts.push(local, e.blob);
 			central.push(record(46, [[4, 0x02014b50], [2, 20], [2, 20], [2, 0x0800], [2, 0], [2, time], [2, day], [4, crc], [4, n], [4, n], [2, name.length], [2, 0], [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]], name));
@@ -1400,6 +1500,10 @@
 		detectRows6,
 		rowStars6,
 		topCards6,
+		MIN_SHARPNESS6: LIST6_MIN_SHARPNESS,
+		quality6,
+		stackRows6,
+		CAPTURE_BITRATE,
 		DIAG,
 		captureLine,
 		diagRecord,

@@ -29,7 +29,9 @@ const BREAKS = {
 	face: ['js/factor-list.js', 'faceRing: 0.126,', 'faceRing: 0.096,'],
 	head: ['special.html', 'headRing: 66.5,', 'headRing: 59,'],
 	nodiag: ['{page}.html', "if (list && list.type === 'list6' && UmaFactorList.TRIAL) showFactorListDiag(", "if (false) showFactorListDiag("],
-	split: ['js/factor-list.js', 'if (size(entries) <= max) return', 'if (true) return']
+	split: ['js/factor-list.js', 'if (size(entries) <= max) return', 'if (true) return'],
+	// T224（作業5）: 映像を zip に入れない
+	novideo: ['js/factor-list.js', "if (rec.flow === 'window' && rec.blob) {", 'if (false) {']
 };
 
 // ページの中の道具
@@ -257,7 +259,9 @@ export async function register192(env) {
 					files: persons.map((p) => p.files.map((f) => f.name)), sizes: persons.map((p) => p.files.map((f) => f.size)), labels: PERSON_LABELS };
 			});
 			assert(one.links.length === 1 && /^ファイル1を保存（\d+MB）$/.test(one.links[0].text) && /^factorlist-diag-\d{8}-\d{6}\.zip$/.test(one.links[0].name) && downloads.length === 1 && downloads[0] === one.links[0].name && one.btn === '診断用の画を保存', `T223(2) ${N} 1つのファイルはそのまま保存され、押せる一覧も出る`, [one.links, downloads]);
-			const es = one.entries || [], img = (e) => (e.name.endsWith('.png') ? same(e.head, [137, 80, 78, 71]) : e.name.endsWith('.jpg') ? e.head[0] === 255 && e.head[1] === 216 : e.name === 'diag.json');
+			// T224（作業5）: ウィンドウの取り込みの映像（capture.mp4）も入る。大きさは diag.json の captureVideo.bytes と同じ
+			const es = one.entries || [], img = (e) => (e.name.endsWith('.png') ? same(e.head, [137, 80, 78, 71]) : e.name.endsWith('.jpg') ? e.head[0] === 255 && e.head[1] === 216
+				: e.name === 'capture.mp4' ? !!(one.json && one.json.captureVideo && one.json.captureVideo.bytes === e.size && e.size > 1000) : e.name === 'diag.json');
 			assert(one.eocd && es.every((e) => e.method === 0 && e.ok && img(e)), `T223(2) ${N} 無圧縮の zip（各項目の CRC と中身の形が合う）`, es.filter((e) => !(e.method === 0 && e.ok && img(e))));
 			const all = one.files.flat();
 			assert(all.every((n, i) => es.some((e) => e.name === 'persons/' + n && e.size === one.sizes.flat()[i])) && es.filter((e) => e.name.startsWith('persons/')).length === all.length, `T223(2) ${N} ① 人の画は6人の分けた画の全部（大きさも同じ）`, { all, got: es.map((e) => e.name) });
@@ -275,18 +279,27 @@ export async function register192(env) {
 			// 大きいときはセットごと・順に分ける
 			const split = await page.evaluate(async () => {
 				const total = (await UmaFactorList.diagZips(window.__rec, {})).reduce((s, z) => s + z.blob.size, 0);
+				const vbytes = [];
 				const run = async (zipMax) => {
 					const zips = await UmaFactorList.diagZips(window.__rec, { zipMax });
 					const out = [];
-					for (const z of zips) { const u = await __t223.unzip(z.blob); out.push({ name: z.name, size: z.blob.size, eocd: u.eocd, ok: u.entries.every((e) => e.ok), names: u.entries.map((e) => e.name) }); }
+					let v = 0;
+					for (const z of zips) { const u = await __t223.unzip(z.blob); out.push({ name: z.name, size: z.blob.size, eocd: u.eocd, ok: u.entries.every((e) => e.ok), names: u.entries.map((e) => e.name) }); u.entries.forEach((e) => { if (e.name.startsWith('capture.mp4')) v += e.size; }); }
+					vbytes.push(v);
 					return out;
 				};
-				return { total, two: await run(Math.round(total * 0.75)), many: await run(Math.round(total * 0.2)), max: [Math.round(total * 0.75), Math.round(total * 0.2)], rec: window.__rec.sets.length };
+				return { total, two: await run(Math.round(total * 0.75)), many: await run(Math.round(total * 0.2)), max: [Math.round(total * 0.75), Math.round(total * 0.2)], rec: window.__rec.sets.length, vsplit: await run(Math.round(window.__rec.blob.size * 0.45) + 4096), vmax: Math.round(window.__rec.blob.size * 0.45) + 4096, vbytes };
 			});
+			// T224（作業5）: 映像は別の zip（-V。上限を超えるときは capture.mp4.001 … に切って -V-1 …）
+			const isV = (z) => /-V(-\d+)?\.zip$/.test(z.name), ab = (g) => g.filter((z) => !isV(z)), vz = (g) => g.filter(isV);
 			const uniq = (zips) => zips.flatMap((z) => z.names.filter((n) => n !== 'diag.json'));
-			assert(split.two.length === 2 && /-A\.zip$/.test(split.two[0].name) && /-B\.zip$/.test(split.two[1].name) && split.two[0].names.every((n) => !/\/B\/|-B-/.test(n)) && split.two[1].names.every((n) => !/\/A\/|-A-/.test(n)), `T223(2) ${N} 上限を超えると親Aセット用と親Bセット用に分ける`, split.two.map((z) => [z.name, z.size, z.names.length]));
-			assert(split.many.length > 2 && split.many.some((z) => /-A-1\.zip$/.test(z.name)) && [split.two, split.many].every((g, i) => g.every((z) => z.eocd && z.ok && z.names[0] === 'diag.json' && z.size <= split.max[i] + 1024) && new Set(uniq(g)).size === uniq(g).length && uniq(g).length === es.length - 1),
+			const nonV = es.filter((e) => !e.name.startsWith('capture.mp4')).length, video = (es.find((e) => e.name === 'capture.mp4') || { size: -1 }).size;
+			assert(ab(split.two).length === 2 && /-A\.zip$/.test(ab(split.two)[0].name) && /-B\.zip$/.test(ab(split.two)[1].name) && ab(split.two)[0].names.every((n) => !/\/B\/|-B-/.test(n)) && ab(split.two)[1].names.every((n) => !/\/A\/|-A-/.test(n)), `T223(2) ${N} 上限を超えると親Aセット用と親Bセット用に分ける`, split.two.map((z) => [z.name, z.size, z.names.length]));
+			assert(ab(split.many).length > 2 && split.many.some((z) => /-A-1\.zip$/.test(z.name)) && [split.two, split.many].every((g, i) => g.every((z) => z.eocd && z.ok && z.names[0] === 'diag.json' && z.size <= split.max[i] + 1024) && new Set(uniq(ab(g))).size === uniq(ab(g)).length && uniq(ab(g)).length === nonV - 1),
 				`T223(2) ${N} 1つのセットも超えると順に分け、どのファイルも上限以下で diag.json を持ち、画は1回ずつ`, split.many.map((z) => [z.name, z.size, z.names.length]));
+			assert([split.two, split.many, split.vsplit].every((g) => vz(g).length >= 1 && vz(g).every((z) => z.names.length === 2) && (vz(g).length === 1 ? vz(g)[0].names[1] === 'capture.mp4' : vz(g).every((z, k) => z.names[1] === 'capture.mp4.' + String(k + 1).padStart(3, '0'))))
+				&& split.vbytes.every((b) => b === video) && vz(split.vsplit).length > 1 && vz(split.vsplit).every((z) => z.size <= split.vmax + 1024),
+				`T224(5) ${N} 映像は別の zip に入り、大きいときは順に切る（切った大きさの合計は元の映像と同じ）`, { two: vz(split.two).map((z) => z.name), many: vz(split.many).map((z) => z.name), vsplit: vz(split.vsplit).map((z) => [z.name, z.size]), vbytes: split.vbytes, video });
 			// 分かれたときは1つずつ押して保存する
 			await page.evaluate(() => { const U = window.UmaFactorList; window.__U = U; window.UmaFactorList = Object.freeze(Object.assign({}, U, { diagZips: (rec, o) => U.diagZips(rec, Object.assign({}, o, { zipMax: 1 })) })); });
 			downloads.length = 0;

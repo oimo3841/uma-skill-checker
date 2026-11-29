@@ -4,7 +4,7 @@
  * 依存: js/video-frames.js（UmaVideoFrames）・js/stitch.js（stitchRowDiffSignal）の後に読む。試しのページ lab/pc-capture-diag.html もこの部品を使う。 */
 (function () {
 	'use strict';
-	const PC_CAPTURE_JS_VERSION = '2026-11-28a';
+	const PC_CAPTURE_JS_VERSION = '2026-11-29a';
 
 	// 取り込みの入口を出すか（決定 252・325。lab/pc-capture-mock.html は同じ文）
 	// 取り込みに要る機能があり、スマホでないときに出す。タッチパネルの有無では決めない（Surface はマウスをつないでも「タッチだけ」と判定された）
@@ -1251,7 +1251,8 @@
 		const settingsAtStart = settingsNow();
 		let settingsAtStop = null;
 		const count = { received: 0, encoded: 0, dropped: 0, gapSumUs: 0, gapMaxUs: 0, gaps: 0 };
-		const sink = encodeSink({});
+		// 因子一覧が働くページ（スイッチ・隠しの入口）だけ、圧縮の目標を上げる（T224・H4。値は js/factor-list.js の CAPTURE_BITRATE）。ほかは今のまま
+		const sink = encodeSink(window.UmaFactorList && UmaFactorList.ENABLED && UmaFactorList.CAPTURE_BITRATE ? { bitrate: UmaFactorList.CAPTURE_BITRATE } : {});
 		const tap = track.clone();
 		const reader = new MediaStreamTrackProcessor({ track: tap }).readable.getReader();
 		const c = { w: 0, h: 0, begun: false, lastUs: -1, started: 0 };

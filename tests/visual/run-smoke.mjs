@@ -203,6 +203,7 @@ import { register189 } from './blocks-189.mjs';
 import { register190 } from './blocks-190.mjs';
 import { register191 } from './blocks-191.mjs';
 import { register192 } from './blocks-192.mjs';
+import { register193 } from './blocks-193.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15748,6 +15749,8 @@ await register190({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 await register191({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 // T223（2026-11-28・決定 941〜944）: 因子一覧の取り込み PC の確認で出た問題（親Bセットの未読の丸・診断用の画の保存・結合画像の顔の大きさ。見出しは「T223」）。tests/visual/blocks-192.mjs
 await register192({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+// T224（2026-11-29・決定 945〜953）: 因子一覧の取り込み 足切りの下限・2回読み・印なしの抜け・取り込みの圧縮（見出しは「T224」）。tests/visual/blocks-193.mjs
+await register193({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 
 await browser.close();
 await close();

@@ -65,11 +65,11 @@
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（動画V1・T42。③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-11-27a"></script>
 	<!-- PC のウィンドウの取り込み（T105。③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
-	<script src="js/pc-capture.js?v=2026-11-28a"></script>
+	<script src="js/pc-capture.js?v=2026-11-29a"></script>
 	<!-- DMM版の横画面の画からパネルを切り出す部品（T145。exam.html と共有。③の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
 	<script src="js/landscape-panel.js?v=2026-11-19a"></script>
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（T220・T221。exam.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
-	<script src="js/factor-list.js?v=2026-11-28a"></script>
+	<script src="js/factor-list.js?v=2026-11-29a"></script>
 	<!-- OCR のエンジンの池（T185。並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-11-15a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有。C-140・微調整2・E） -->
@@ -3528,9 +3528,10 @@
 					// 画像は、辞書やしきい値を調整しても構造的に精度が出ないことを確認済み。
 					// ただし「推奨を下回る」と「読めない」は別物なので、前者は警告にとどめて
 					// OCRは実行し、後者（quality.ok===false）だけをスキップする。
-					const quality = assessImageQuality(base);
+					// 因子一覧（6人分）の分けた画は、ぼやけの下限だけ別の値（T224・決定 948 の案1。js/factor-list.js の quality6）
+					const quality = six ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base);
 					if (quality.sharpness !== null) {
-						diag.push('鮮明度スコア ' + Math.round(quality.sharpness) + '（目安 ' + MIN_SHARPNESS_SCORE + ' 以上）');
+						diag.push('鮮明度スコア ' + Math.round(quality.sharpness) + '（目安 ' + (six ? UmaFactorList.MIN_SHARPNESS6 : MIN_SHARPNESS_SCORE) + ' 以上）');
 					}
 					if (!quality.ok) {
 						diag.push('→ 画質が基準未満のため対象外と判定し、OCRをスキップします');
@@ -3589,7 +3590,8 @@
 					if (detection.list6) rowStars = UmaFactorList.rowStars6(base, detection);   // 因子一覧（6人分）の画（T222）
 					else if (listRange) rowStars = UmaFactorList.rowStars(base, detection, listRange);   // 因子一覧（1人分）の動画の画（T220）
 					else rowStars = computeRowStarCountsSpecial(base, detection);
-					const stacked = stackRowsWithMeta(base, detection.rows);
+					// 因子一覧（6人分）の行は大きさを変えて2回並べて読む（T224。js/factor-list.js の stackRows6）
+					const stacked = detection.list6 ? UmaFactorList.stackRows6(base, detection.rows) : stackRowsWithMeta(base, detection.rows);
 					target = stacked.canvas;
 					placements = stacked.placements;
 					diag.push('→ ' + detection.rows.length + '行を切り出し、★を判定してOCRへ');
@@ -8712,7 +8714,7 @@
 			for (let i = 0; i < files.length; i++) {
 				let base, img;
 				try { img = await loadImage(files[i]); base = toBaseCanvas(img); } catch (e) { continue; }
-				if (!assessImageQuality(base).ok) continue;
+				if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限（T224）
 				// T222: 因子一覧（6人分）の画は、固有の緑の札を印の位置から読む（緑の札の無い画は次の画へ）
 				const six = (window.UmaFactorList && files[i].factorList6) ? UmaFactorList.topCards6(base, files[i], img.naturalHeight) : undefined;
 				const L = six !== undefined ? (six && six.green ? six.green.layout : null) : findGreenFactorLayout(base);
@@ -8886,7 +8888,7 @@
 			for (let i = 0; i < files.length; i++) {
 				let base, img;
 				try { img = await loadImage(files[i]); base = toBaseCanvas(img); } catch (e) { continue; }
-				if (!assessImageQuality(base).ok) continue;
+				if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限（T224）
 				// T222: 因子一覧（6人分）の画は、青・赤の札を印の位置から読む（青の札の無い画は次の画へ。戻り値の形は同じ）
 				if (window.UmaFactorList && files[i].factorList6) {
 					const six = UmaFactorList.topCards6(base, files[i], img.naturalHeight);

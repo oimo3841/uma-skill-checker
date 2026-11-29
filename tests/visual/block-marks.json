@@ -1,9 +1,9 @@
 {
 "about": "塊の印の一覧（T127・決定 477）。scripts/mark-blocks.mjs が自動で作る。人の手直しは overrides に書く（作り直しても残る）。鍵はファイル＋見出し（実行時）＋同じ見出しの中の順番。一覧に無い塊・印が * の塊は「すべてに当たる」。test:select --purpose が使う。",
 "legend": {"V":"見た目","A":"動き","T":"文章","S":"保存データ","C":"計算・データ","*":"すべてに当たる"},
-"generated": "2026-11-28",
+"generated": "2026-11-29",
 "numbering": "runtime",
-"count": 1213,
+"count": 1220,
 "overrides": [],
 "blocks": [
   {"file":"tests/visual/run-smoke.mjs","title":"special.html（UmaStar OCR）","ord":1,"marks":"VATSC","asserts":100},
@@ -1214,10 +1214,17 @@
   {"file":"tests/visual/blocks-191.mjs","title":"T222(4) UmaExam 一覧の最後まで写っていない人にだけ、今の知らせを出す（決定 938）","ord":1,"marks":"VA","asserts":5,"review":"名前で分けられない assert が 40%"},
   {"file":"tests/visual/blocks-191.mjs","title":"T222(5) UmaExam 隠しの入口: 印の無い URL は今のまま（結合画像がバイトまで同じ）・?factorlist=1 だけ因子一覧が働き、保存しない","ord":1,"marks":"VATSC","asserts":9},
   {"file":"tests/visual/blocks-192.mjs","title":"T223(1) UmaStar 親Bセットの未読の丸: 6人分で付き、開くと消える・ほかの取り込みでは付かない・印の無い URL は無い","ord":1,"marks":"VAT","asserts":19},
-  {"file":"tests/visual/blocks-192.mjs","title":"T223(2) UmaStar 診断用の画の保存: ウィンドウの取り込みで中身がそろう・分け方・診断の文の映像の大きさ","ord":1,"marks":"VASC","asserts":15},
+  {"file":"tests/visual/blocks-192.mjs","title":"T223(2) UmaStar 診断用の画の保存: ウィンドウの取り込みで中身がそろう・分け方・診断の文の映像の大きさ","ord":1,"marks":"VASC","asserts":16},
   {"file":"tests/visual/blocks-192.mjs","title":"T223(3) UmaStar 結合画像の顔は今の因子画面の顔と同じ大きさ（3列・2列・縮める組）","ord":1,"marks":"VTC","asserts":8},
   {"file":"tests/visual/blocks-192.mjs","title":"T223(1) UmaExam 親Bセットの未読の丸: 6人分で付き、開くと消える・ほかの取り込みでは付かない・印の無い URL は無い","ord":1,"marks":"VAT","asserts":19},
-  {"file":"tests/visual/blocks-192.mjs","title":"T223(2) UmaExam 診断用の画の保存: ウィンドウの取り込みで中身がそろう・分け方・診断の文の映像の大きさ","ord":1,"marks":"VASC","asserts":15},
-  {"file":"tests/visual/blocks-192.mjs","title":"T223(3) UmaExam 結合画像の顔は今の因子画面の顔と同じ大きさ（3列・2列・縮める組）","ord":1,"marks":"VTC","asserts":8}
+  {"file":"tests/visual/blocks-192.mjs","title":"T223(2) UmaExam 診断用の画の保存: ウィンドウの取り込みで中身がそろう・分け方・診断の文の映像の大きさ","ord":1,"marks":"VASC","asserts":16},
+  {"file":"tests/visual/blocks-192.mjs","title":"T223(3) UmaExam 結合画像の顔は今の因子画面の顔と同じ大きさ（3列・2列・縮める組）","ord":1,"marks":"VTC","asserts":8},
+  {"file":"tests/visual/blocks-193.mjs","title":"T224(1) UmaStar 6人分の分けた画だけ、ぼやけの下限が 50（小さすぎと今の因子画面の画は今のまま）","ord":1,"marks":"*","asserts":6,"review":"印が決まらない（健全性と分けられない assert だけ）"},
+  {"file":"tests/visual/blocks-193.mjs","title":"T224(2) UmaStar 6人分の灰色の札の行は、今の大きさと高さ 96px の2回並べて読む（印の無い画は今のまま）","ord":1,"marks":"VAC","asserts":3,"review":"名前で分けられない assert が 33%"},
+  {"file":"tests/visual/blocks-193.mjs","title":"T224(4) UmaStar ウィンドウの取り込みの圧縮の目標: 隠しの入口 60Mbps・印の無い URL は今の 30Mbps","ord":1,"marks":"A","asserts":2},
+  {"file":"tests/visual/blocks-193.mjs","title":"T224(1) UmaExam 6人分の分けた画だけ、ぼやけの下限が 50（小さすぎと今の因子画面の画は今のまま）","ord":1,"marks":"*","asserts":6,"review":"印が決まらない（健全性と分けられない assert だけ）"},
+  {"file":"tests/visual/blocks-193.mjs","title":"T224(2) UmaExam 6人分の灰色の札の行は、今の大きさと高さ 96px の2回並べて読む（印の無い画は今のまま）","ord":1,"marks":"VAC","asserts":3,"review":"名前で分けられない assert が 33%"},
+  {"file":"tests/visual/blocks-193.mjs","title":"T224(4) UmaExam ウィンドウの取り込みの圧縮の目標: 隠しの入口 60Mbps・印の無い URL は今の 30Mbps","ord":1,"marks":"A","asserts":2},
+  {"file":"tests/visual/blocks-193.mjs","title":"T224(3) 印なしの抜け: 飛びのあとに違う位置へつないで札が欠けた人は「確かでない」・飛びの無い並びは付かない","ord":1,"marks":"VC","asserts":3,"review":"名前で分けられない assert が 33%"}
 ]
 }
