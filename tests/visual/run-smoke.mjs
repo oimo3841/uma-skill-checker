@@ -2123,7 +2123,7 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	assert(registry.rows === 135 && registry.total === '135' && registry.badge === '135種',
 		'exam: 組み込みの135種が登録されている（①のタブのバッジは「135種」）', registry);
 	assert(registry.header.trim() === '技能試験用ツール' && !/\d+種/.test(registry.header),
-		'exam: ヘッダーの見出しに種数を書かない（C-140・微調整1・C(9)で冒頭は「技能試験特化ツール」の1行になった。2026-10-27 に「技能試験用ツール」）', registry.header.slice(0, 40));
+		'exam: ヘッダーの見出しに種数を書かない（C-139・微調整1・C(9)で冒頭は「技能試験特化ツール」の1行になった。2026-10-27 に「技能試験用ツール」）', registry.header.slice(0, 40));
 	assert(registry.sp70 === 'sp70緑：17種' && registry.green === '緑59種（実質53種）',
 		'exam: sp70緑17・緑59（実質53）のバッジが出る', registry);
 	// 59セッション目（段1）から common.css も読む（ボタンを共通部品にするため）。
