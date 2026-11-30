@@ -1,6 +1,6 @@
 {
 	"category": "skillEffectLevel",
-	"dataVersion": "2026-11-16a",
+	"dataVersion": "2026-11-30a",
 	"stages": [
 		{
 			"key": "ほんのちょっと",
@@ -6562,7 +6562,7 @@
 		{
 			"skillId": "ex-1201",
 			"name": "クロックアップ",
-			"maxStage": "すごく"
+			"maxStage": "ものすごく"
 		},
 		{
 			"skillId": "ex-1202",
@@ -9098,6 +9098,86 @@
 			"skillId": "ex-1712",
 			"name": "忘れじの雪景色",
 			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1713",
+			"name": "誠実な一歩",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1714",
+			"name": "閃脚気鋭・序",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1715",
+			"name": "軌道に乗って",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1716",
+			"name": "勝利の糸口",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1717",
+			"name": "面壁九年",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1718",
+			"name": "閃脚気鋭・急",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1719",
+			"name": "好循環",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1720",
+			"name": "最適解",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1721",
+			"name": "届くは天使のオベーション",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1723",
+			"name": "夜空結ぶribbon",
+			"maxStage": "すごく"
+		},
+		{
+			"skillId": "ex-1725",
+			"name": "暮れに刻む誉れ",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1726",
+			"name": "“常識”を超えて",
+			"maxStage": "すごく"
+		},
+		{
+			"skillId": "ex-1727",
+			"name": "エクラドレの剣閃",
+			"maxStage": "すごく"
+		},
+		{
+			"skillId": "ex-1728",
+			"name": "聖なるサーベラージュ",
+			"maxStage": "すごく"
+		},
+		{
+			"skillId": "ex-1729",
+			"name": "百研一踏",
+			"maxStage": "すごく"
+		},
+		{
+			"skillId": "ex-1730",
+			"name": "Sparkling Steps",
+			"maxStage": "少し"
 		}
 	],
 	"note": "スキルの効果量の段階。ゲーム内で表示される説明文の効果の大きさを表す語から決めた、そのスキルに含まれる最も大きい効果の段階（maxStage）。stages は小さい順で、rank が大きいほど効果が大きい。「副詞なし」は効果の大きさを表す語が付かないもの。時間の表現（少しの間など）は数えない。maxStage が null のものは段階を決めていない（効果の表現が無い、または stages に無い大きさの表現を含む）。rank が lowEffectMax.rank 以下のものを低効果とする。ここに無い skillId は未収録。"

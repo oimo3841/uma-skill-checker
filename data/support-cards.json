@@ -1,7 +1,7 @@
 {
-	"dataVersion": "2026-11-10a",
+	"dataVersion": "2026-11-30a",
 	"category": "supportCard",
-	"nextSerial": "card-0569",
+	"nextSerial": "card-0572",
 	"note": "サポートカード。charaName はグループのカードでは代表者1人。hintSkills は練習のヒントで得られるスキルで、イベントで得られるスキルはこのファイルには書かない（support-card-event-skills.json に書く）。スキルの参照は skillId が本体で、name は照合のための控え（表示には使わない）。skillId はマスター（uma-skill-deck-skills.json）か拡張スキル（extended-skills.json）のどちらかの id。dataStatus.hint は done（確かめて載せた）／none（ヒントを持たないと確かめた）／pending（未確認）。更新は「既存の行は id を引き継いで中身を直す」「新しいものは末尾に足して nextSerial を1つ進める」の2つだけで、既存の行は消さない。形は npm run check:catalog が確かめる。rarity はカードのレアリティで、\"R\"・\"SR\"・\"SSR\" のどれか。isGroup はグループのカード（複数のキャラクターが割り当てられたカード）なら true、それ以外は false。groupMembers はグループのカードの行にだけあり、割り当てられているキャラクターの名前の配列（先頭は charaName と同じ代表者）。",
 	"entries": [
 		{
@@ -24157,6 +24157,184 @@
 				{
 					"skillId": "ex-1700",
 					"name": "狼煙を上げて"
+				}
+			],
+			"dataStatus": {
+				"hint": "done"
+			}
+		},
+		{
+			"id": "card-0569",
+			"title": "繋がる笑顔、ノエルの記憶",
+			"charaName": "ダンツフレーム",
+			"type": "根性",
+			"typeOrder": 4,
+			"rarity": "SSR",
+			"isGroup": false,
+			"hintSkills": [
+				{
+					"skillId": "124",
+					"name": "先行直線○"
+				},
+				{
+					"skillId": "125",
+					"name": "先行コーナー○"
+				},
+				{
+					"skillId": "260",
+					"name": "素直な一歩"
+				},
+				{
+					"skillId": "278",
+					"name": "アグレッシブ"
+				},
+				{
+					"skillId": "279",
+					"name": "逸る足取り"
+				},
+				{
+					"skillId": "296",
+					"name": "己を信じて"
+				},
+				{
+					"skillId": "301",
+					"name": "みなぎる闘志"
+				},
+				{
+					"skillId": "360",
+					"name": "余勢を駆って"
+				},
+				{
+					"skillId": "368",
+					"name": "押しの一手"
+				},
+				{
+					"skillId": "387",
+					"name": "大立ち回り"
+				},
+				{
+					"skillId": "391",
+					"name": "憂いなし"
+				},
+				{
+					"skillId": "ex-0531",
+					"name": "立ち合い"
+				},
+				{
+					"skillId": "ex-1715",
+					"name": "軌道に乗って"
+				}
+			],
+			"dataStatus": {
+				"hint": "done"
+			}
+		},
+		{
+			"id": "card-0570",
+			"title": "silent_night.log",
+			"charaName": "エアシャカール",
+			"type": "スピード",
+			"typeOrder": 1,
+			"rarity": "SSR",
+			"isGroup": false,
+			"hintSkills": [
+				{
+					"skillId": "110",
+					"name": "長距離直線○"
+				},
+				{
+					"skillId": "111",
+					"name": "長距離コーナー○"
+				},
+				{
+					"skillId": "162",
+					"name": "静かな呼吸"
+				},
+				{
+					"skillId": "203",
+					"name": "がむしゃら"
+				},
+				{
+					"skillId": "216",
+					"name": "ロックオン"
+				},
+				{
+					"skillId": "218",
+					"name": "大急ぎ"
+				},
+				{
+					"skillId": "290",
+					"name": "一歩ずつ前へ"
+				},
+				{
+					"skillId": "310",
+					"name": "奮闘"
+				},
+				{
+					"skillId": "363",
+					"name": "淀みなし"
+				},
+				{
+					"skillId": "365",
+					"name": "大志を抱いて"
+				},
+				{
+					"skillId": "380",
+					"name": "超長距離回復○"
+				},
+				{
+					"skillId": "392",
+					"name": "影より速く"
+				},
+				{
+					"skillId": "ex-1716",
+					"name": "勝利の糸口"
+				}
+			],
+			"dataStatus": {
+				"hint": "done"
+			}
+		},
+		{
+			"id": "card-0571",
+			"title": "あたたかな影を並べて",
+			"charaName": "ビリーヴ",
+			"type": "スピード",
+			"typeOrder": 1,
+			"rarity": "SSR",
+			"isGroup": false,
+			"hintSkills": [
+				{
+					"skillId": "32",
+					"name": "コーナー加速○"
+				},
+				{
+					"skillId": "58",
+					"name": "スプリントギア"
+				},
+				{
+					"skillId": "89",
+					"name": "短距離直線○"
+				},
+				{
+					"skillId": "92",
+					"name": "善後策"
+				},
+				{
+					"skillId": "236",
+					"name": "中盤巧者"
+				},
+				{
+					"skillId": "237",
+					"name": "序盤巧者"
+				},
+				{
+					"skillId": "258",
+					"name": "瞬発力"
+				},
+				{
+					"skillId": "344",
+					"name": "プレリュード"
 				}
 			],
 			"dataStatus": {

@@ -1,7 +1,7 @@
 {
-	"dataVersion": "2026-11-16a",
+	"dataVersion": "2026-11-30a",
 	"category": "trainingUmamusume",
-	"nextSerial": "uma-0275",
+	"nextSerial": "uma-0277",
 	"note": "育成ウマ娘（勝負服ごと）。initialSkills は★ごとの初期スキルで、minStar が現在の★以下の行のうち minStar が最大のものを使う（各行はその★での全部であって、前の行との差分ではない）。awakeningSkills は覚醒レベルごと。スキルの参照は skillId が本体で、name は照合のための控え（表示には使わない）。skillId はマスター（uma-skill-deck-skills.json）か拡張スキル（extended-skills.json）のどちらかの id。dataStatus は done（確かめて載せた）／none（無いと確かめた）／pending（未確認）。更新は「既存の行は id を引き継いで中身を直す」「新しいものは末尾に足して nextSerial を1つ進める」の2つだけで、既存の行は消さない。形は npm run check:catalog が確かめる。releaseOrder は実装の順の番号（整数）で、1 がいちばん古く、新しいほど大きい（重複・欠番なし）。同じお知らせで2人が実装されたときは、お知らせで先に書かれている方が大きい番号。新しい衣装は、公式のお知らせのガチャの告知の日付の順で、今の最大の次から続ける。実装日（日付）は持たない。",
 	"entries": [
 		{
@@ -5152,6 +5152,24 @@
 						{
 							"skillId": "ex-0160",
 							"name": "切り開く者"
+						}
+					]
+				},
+				{
+					"level": 6,
+					"skills": [
+						{
+							"skillId": "377",
+							"name": "星の煌き"
+						}
+					]
+				},
+				{
+					"level": 7,
+					"skills": [
+						{
+							"skillId": "ex-0342",
+							"name": "出力1000％！"
 						}
 					]
 				}
@@ -21407,6 +21425,160 @@
 				"awakening": "done"
 			},
 			"releaseOrder": 274
+		},
+		{
+			"id": "uma-0275",
+			"title": "Décoration sacrée",
+			"charaName": "デュランダル",
+			"initialStar": 3,
+			"initialSkills": [
+				{
+					"minStar": 3,
+					"skills": [
+						{
+							"skillId": "ex-1721",
+							"name": "届くは天使のオベーション"
+						}
+					]
+				}
+			],
+			"awakeningSkills": [
+				{
+					"level": 0,
+					"skills": [
+						{
+							"skillId": "58",
+							"name": "スプリントギア"
+						},
+						{
+							"skillId": "201",
+							"name": "一足飛び"
+						},
+						{
+							"skillId": "346",
+							"name": "シビれる走り"
+						}
+					]
+				},
+				{
+					"level": 2,
+					"skills": [
+						{
+							"skillId": "247",
+							"name": "推力十分"
+						}
+					]
+				},
+				{
+					"level": 3,
+					"skills": [
+						{
+							"skillId": "ex-0217",
+							"name": "スプリントターボ"
+						}
+					]
+				},
+				{
+					"level": 4,
+					"skills": [
+						{
+							"skillId": "ex-1673",
+							"name": "規格外"
+						}
+					]
+				},
+				{
+					"level": 5,
+					"skills": [
+						{
+							"skillId": "ex-0406",
+							"name": "電光石火"
+						}
+					]
+				}
+			],
+			"dataStatus": {
+				"initial": "done",
+				"awakening": "done"
+			},
+			"releaseOrder": 276
+		},
+		{
+			"id": "uma-0276",
+			"title": "ソアー・ウィズ・ドリームズ",
+			"charaName": "エアメサイア",
+			"initialStar": 3,
+			"initialSkills": [
+				{
+					"minStar": 3,
+					"skills": [
+						{
+							"skillId": "ex-1723",
+							"name": "夜空結ぶribbon"
+						}
+					]
+				}
+			],
+			"awakeningSkills": [
+				{
+					"level": 0,
+					"skills": [
+						{
+							"skillId": "333",
+							"name": "精神力"
+						},
+						{
+							"skillId": "ex-1713",
+							"name": "誠実な一歩"
+						},
+						{
+							"skillId": "ex-1714",
+							"name": "閃脚気鋭・序"
+						}
+					]
+				},
+				{
+					"level": 2,
+					"skills": [
+						{
+							"skillId": "163",
+							"name": "ありったけ"
+						}
+					]
+				},
+				{
+					"level": 3,
+					"skills": [
+						{
+							"skillId": "ex-1717",
+							"name": "面壁九年"
+						}
+					]
+				},
+				{
+					"level": 4,
+					"skills": [
+						{
+							"skillId": "172",
+							"name": "闘争心"
+						}
+					]
+				},
+				{
+					"level": 5,
+					"skills": [
+						{
+							"skillId": "ex-1718",
+							"name": "閃脚気鋭・急"
+						}
+					]
+				}
+			],
+			"dataStatus": {
+				"initial": "done",
+				"awakening": "done"
+			},
+			"releaseOrder": 275
 		}
 	]
 }

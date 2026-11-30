@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-11-16a",
+	"dataVersion": "2026-11-30a",
 	"category": "skillPt",
 	"note": "スキルの取得に要るスキルPt（ヒントのレベル0の基礎値）とレアリティ。rarity は white・gold・unique・evolved。unique は取得に Pt が要らないので pt は 0。ここに無い skillId は未収録。",
 	"entries": [
@@ -9110,6 +9110,86 @@
 		},
 		{
 			"skillId": "ex-1712",
+			"pt": 0,
+			"rarity": "evolved"
+		},
+		{
+			"skillId": "ex-1713",
+			"pt": 180,
+			"rarity": "white"
+		},
+		{
+			"skillId": "ex-1714",
+			"pt": 100,
+			"rarity": "white"
+		},
+		{
+			"skillId": "ex-1715",
+			"pt": 180,
+			"rarity": "white"
+		},
+		{
+			"skillId": "ex-1716",
+			"pt": 170,
+			"rarity": "white"
+		},
+		{
+			"skillId": "ex-1717",
+			"pt": 180,
+			"rarity": "gold"
+		},
+		{
+			"skillId": "ex-1718",
+			"pt": 150,
+			"rarity": "gold"
+		},
+		{
+			"skillId": "ex-1719",
+			"pt": 180,
+			"rarity": "gold"
+		},
+		{
+			"skillId": "ex-1720",
+			"pt": 170,
+			"rarity": "gold"
+		},
+		{
+			"skillId": "ex-1721",
+			"pt": 0,
+			"rarity": "unique"
+		},
+		{
+			"skillId": "ex-1723",
+			"pt": 0,
+			"rarity": "unique"
+		},
+		{
+			"skillId": "ex-1725",
+			"pt": 0,
+			"rarity": "evolved"
+		},
+		{
+			"skillId": "ex-1726",
+			"pt": 0,
+			"rarity": "evolved"
+		},
+		{
+			"skillId": "ex-1727",
+			"pt": 0,
+			"rarity": "evolved"
+		},
+		{
+			"skillId": "ex-1728",
+			"pt": 0,
+			"rarity": "evolved"
+		},
+		{
+			"skillId": "ex-1729",
+			"pt": 0,
+			"rarity": "evolved"
+		},
+		{
+			"skillId": "ex-1730",
 			"pt": 0,
 			"rarity": "evolved"
 		}

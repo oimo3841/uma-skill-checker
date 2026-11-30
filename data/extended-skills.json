@@ -1,7 +1,7 @@
 {
-	"dataVersion": "2026-11-16a",
+	"dataVersion": "2026-11-30a",
 	"category": "extendedSkill",
-	"nextSerial": "ex-1713",
+	"nextSerial": "ex-1731",
 	"note": "マスター（uma-skill-deck-skills.json）の445種に無いスキル。name はゲーム画面の表示そのまま（全角・半角・中黒「・」を含めて変えない）。id は保存済みの比較シートが指し続ける不変の鍵なので、表記を直しても id は変えない。更新は「既存の行は id を引き継いで中身を直す」「新しいものは末尾に足して nextSerial を1つ進める」の2つだけで、既存の行は消さない。tagsPending が付いている間は8軸のタグが未設定で、条件での絞り込みの母集団には入れない（8軸すべてが空のタグは「条件を持たない＝万能スキル」という別の意味になるため、未設定はこの印で示す）。tagsPending と tags はどちらか一方だけを持つ。形は npm run check:catalog が確かめる。",
 	"entries": [
 		{
@@ -22083,13 +22083,20 @@
 				"rarity": [],
 				"inherited": [],
 				"environment": [],
-				"trackVenue": [],
+				"trackVenue": [
+					"track_tokyo"
+				],
 				"effect": [
 					"accel_up"
 				],
 				"scenario": [],
 				"passive": [],
 				"distanceMark": []
+			},
+			"raceDistance": {
+				"min": 2400,
+				"max": 2400,
+				"scope": "part"
 			}
 		},
 		{
@@ -35345,6 +35352,433 @@
 				"surface": [],
 				"phase": [
 					"late"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"accel_up",
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1713",
+			"name": "誠実な一歩",
+			"tags": {
+				"distance": [],
+				"style": [
+					"sashi"
+				],
+				"surface": [],
+				"phase": [
+					"second_half"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1714",
+			"name": "閃脚気鋭・序",
+			"tags": {
+				"distance": [
+					"medium"
+				],
+				"style": [
+					"sashi"
+				],
+				"surface": [],
+				"phase": [
+					"late"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"accel_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1715",
+			"name": "軌道に乗って",
+			"tags": {
+				"distance": [],
+				"style": [
+					"senko"
+				],
+				"surface": [],
+				"phase": [],
+				"coursePos": [
+					"corner"
+				],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1716",
+			"name": "勝利の糸口",
+			"tags": {
+				"distance": [
+					"long"
+				],
+				"style": [
+					"sashi"
+				],
+				"surface": [],
+				"phase": [
+					"mid"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1717",
+			"name": "面壁九年",
+			"tags": {
+				"distance": [],
+				"style": [
+					"sashi"
+				],
+				"surface": [],
+				"phase": [
+					"second_half"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1718",
+			"name": "閃脚気鋭・急",
+			"tags": {
+				"distance": [
+					"medium"
+				],
+				"style": [
+					"sashi"
+				],
+				"surface": [],
+				"phase": [
+					"lastspurt"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"accel_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1719",
+			"name": "好循環",
+			"tags": {
+				"distance": [],
+				"style": [
+					"senko"
+				],
+				"surface": [],
+				"phase": [],
+				"coursePos": [
+					"corner"
+				],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1720",
+			"name": "最適解",
+			"tags": {
+				"distance": [
+					"long"
+				],
+				"style": [
+					"sashi"
+				],
+				"surface": [],
+				"phase": [
+					"mid"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1721",
+			"name": "届くは天使のオベーション",
+			"tags": {
+				"distance": [],
+				"style": [
+					"oikomi"
+				],
+				"surface": [
+					"turf"
+				],
+				"phase": [
+					"second_half"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1723",
+			"name": "夜空結ぶribbon",
+			"tags": {
+				"distance": [],
+				"style": [],
+				"surface": [],
+				"phase": [
+					"late"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1725",
+			"name": "暮れに刻む誉れ",
+			"tags": {
+				"distance": [],
+				"style": [
+					"oikomi"
+				],
+				"surface": [],
+				"phase": [],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"accel_up",
+					"stat_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			},
+			"raceDistance": {
+				"min": 2500,
+				"max": 2500,
+				"scope": "all"
+			}
+		},
+		{
+			"id": "ex-1726",
+			"name": "“常識”を超えて",
+			"tags": {
+				"distance": [],
+				"style": [
+					"nige"
+				],
+				"surface": [],
+				"phase": [
+					"mid"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [
+					"track_tokyo"
+				],
+				"effect": [
+					"accel_up",
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			},
+			"raceDistance": {
+				"min": 2400,
+				"max": 2400,
+				"scope": "part"
+			}
+		},
+		{
+			"id": "ex-1727",
+			"name": "エクラドレの剣閃",
+			"tags": {
+				"distance": [
+					"mile",
+					"short"
+				],
+				"style": [],
+				"surface": [],
+				"phase": [
+					"late"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"accel_up",
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1728",
+			"name": "聖なるサーベラージュ",
+			"tags": {
+				"distance": [
+					"mile",
+					"short"
+				],
+				"style": [],
+				"surface": [],
+				"phase": [
+					"late"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"accel_up",
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1729",
+			"name": "百研一踏",
+			"tags": {
+				"distance": [],
+				"style": [
+					"sashi"
+				],
+				"surface": [],
+				"phase": [
+					"second_half"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1730",
+			"name": "Sparkling Steps",
+			"tags": {
+				"distance": [
+					"medium"
+				],
+				"style": [
+					"sashi"
+				],
+				"surface": [],
+				"phase": [
+					"lastspurt"
 				],
 				"coursePos": [],
 				"rarity": [],

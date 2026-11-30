@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-11-16a",
+	"dataVersion": "2026-11-30a",
 	"category": "skillEvolution",
 	"entries": [
 		{
@@ -1147,7 +1147,12 @@
 			"baseSkillId": "ex-0159",
 			"evolvedSkillIds": [
 				"ex-1201"
-			]
+			],
+			"conditions": {
+				"ex-1201": {
+					"all": {}
+				}
+			}
 		},
 		{
 			"kind": "uma",
@@ -4297,13 +4302,21 @@
 			"umaId": "uma-0246",
 			"baseSkillId": "ex-0344",
 			"evolvedSkillIds": [
-				"ex-1621"
+				"ex-1621",
+				"ex-1725"
 			],
 			"conditions": {
 				"ex-1621": {
 					"all": {
 						"environment": [
 							"right_turn"
+						]
+					}
+				},
+				"ex-1725": {
+					"all": {
+						"trackVenue": [
+							"track_nakayama"
 						]
 					}
 				}
@@ -4773,6 +4786,51 @@
 			"evolvedSkillIds": [
 				"ex-1711",
 				"ex-1712"
+			]
+		},
+		{
+			"kind": "uma",
+			"umaId": "uma-0065",
+			"baseSkillId": "ex-0342",
+			"evolvedSkillIds": [
+				"ex-1726"
+			],
+			"conditions": {
+				"ex-1726": {
+					"all": {}
+				}
+			}
+		},
+		{
+			"kind": "uma",
+			"umaId": "uma-0275",
+			"baseSkillId": "ex-0217",
+			"evolvedSkillIds": [
+				"ex-1727"
+			]
+		},
+		{
+			"kind": "uma",
+			"umaId": "uma-0275",
+			"baseSkillId": "ex-0406",
+			"evolvedSkillIds": [
+				"ex-1728"
+			]
+		},
+		{
+			"kind": "uma",
+			"umaId": "uma-0276",
+			"baseSkillId": "ex-1717",
+			"evolvedSkillIds": [
+				"ex-1729"
+			]
+		},
+		{
+			"kind": "uma",
+			"umaId": "uma-0276",
+			"baseSkillId": "ex-1718",
+			"evolvedSkillIds": [
+				"ex-1730"
 			]
 		},
 		{

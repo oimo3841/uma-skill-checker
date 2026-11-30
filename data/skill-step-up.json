@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-11-16a",
+	"dataVersion": "2026-11-30a",
 	"category": "skillStepUp",
 	"note": "ゲーム内で確認できるスキルのステップアップの関係（直前のスキルと、ヒントレベルの根）。ゲーム画面で確認した関係と突き合わせ済み。",
 	"entries": [
@@ -2484,6 +2484,30 @@
 			"skillId": "ex-1707",
 			"prevSkillIds": [
 				"ex-1706"
+			]
+		},
+		{
+			"skillId": "ex-1717",
+			"prevSkillIds": [
+				"ex-1713"
+			]
+		},
+		{
+			"skillId": "ex-1718",
+			"prevSkillIds": [
+				"ex-1714"
+			]
+		},
+		{
+			"skillId": "ex-1719",
+			"prevSkillIds": [
+				"ex-1715"
+			]
+		},
+		{
+			"skillId": "ex-1720",
+			"prevSkillIds": [
+				"ex-1716"
 			]
 		}
 	]
