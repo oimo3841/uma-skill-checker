@@ -220,7 +220,7 @@ export async function register24(env) {
 
 	await block('進化段4B 金スキルが3つの衣装は3グループ。シートの中だけがスクロールし、画面からはみ出さない（バーが開いた高さ・縮んだ高さ・ライト／ダーク）', async () => {
 		const three = UMAS.filter((u) => EVOS.filter((e) => e.kind === 'uma' && e.umaId === u.id).length === 3);
-		assert(three.length === 6, '進化段4B 前提: 金スキルが3つの衣装は6つ', three.length);
+		assert(three.length === 7, '進化段4B 前提: 金スキルが3つの衣装は7つ（2026-11-30: uma-0065 の覚醒Lv7 で 6→7）', three.length);
 		// 3つとも進化の行が出る条件（レース×脚質）を、実データの決定関数で探す
 		const probe = await openSp({ roster: null, w: 390 });
 		const found = await probe.page.evaluate(async ({ ids, races }) => {
