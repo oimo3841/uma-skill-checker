@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-11-30a",
+	"dataVersion": "2026-11-30b",
 	"category": "searchableExtendedId",
 	"entries": [
 		{
@@ -93,6 +93,10 @@
 		{
 			"skillId": "ex-1716",
 			"name": "勝利の糸口"
+		},
+		{
+			"skillId": "ex-1731",
+			"name": "閃脚気鋭・破"
 		}
 	]
 }

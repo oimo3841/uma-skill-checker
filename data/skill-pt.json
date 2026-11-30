@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-11-30a",
+	"dataVersion": "2026-11-30b",
 	"category": "skillPt",
 	"note": "スキルの取得に要るスキルPt（ヒントのレベル0の基礎値）とレアリティ。rarity は white・gold・unique・evolved。unique は取得に Pt が要らないので pt は 0。ここに無い skillId は未収録。",
 	"entries": [
@@ -9192,6 +9192,11 @@
 			"skillId": "ex-1730",
 			"pt": 0,
 			"rarity": "evolved"
+		},
+		{
+			"skillId": "ex-1731",
+			"pt": 110,
+			"rarity": "white"
 		}
 	]
 }
