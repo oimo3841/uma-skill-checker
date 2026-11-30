@@ -13,7 +13,8 @@ const R1S = { umaId: 'uma-0001', cardIds: CARDS6, outsideOptions: { cards: ['car
 const IDS = Array.from({ length: 12 }, (_, i) => String(i + 1)).concat(['32', '45']);
 const ALL = { marker: true, roster: true, factor: true, sp: true, table: true, title: true };
 const OFF = { marker: false, roster: false, factor: false, sp: false, table: false, title: false };
-const HOWTO = ['撮り方', '・親から祖2の一番下までゆっくりスクロール。', '・スクロールの一時停止の前後で、スキルの行が1〜2行重なるようにする。'];
+// T225（因子一覧の公開。決定 929・963）: 先頭に因子一覧の1行が出る（スイッチ false の形で出ないことは blocks-189 の T220(2) が見る）
+const HOWTO = ['撮り方', '・「因子一覧」も使えます。6人分は1人目→2人目の順にスクロール。', '・親から祖2の一番下までゆっくりスクロール。', '・スクロールの一時停止の前後で、スキルの行が1〜2行重なるようにする。'];
 
 export async function register117(env) {
 	const { block, assert, browser, base, openPage } = env;
@@ -65,7 +66,7 @@ export async function register117(env) {
 			assert(/uma-help-btn/.test(m.cls) && m.text === '?' && m.name && m.exp === 'false' && m.box, `T106(6) ${w}px 「？」はページの他の「？」と同じ部品（.uma-help-btn）で、初めは閉じている`, m);
 			await sp.page.click('#personset-A-wrap .video-howto-btn');
 			const o = await sp.page.evaluate(() => { const b = document.querySelector('#personset-A-wrap .video-howto-box'); const q = document.querySelector('#personset-A-wrap .video-howto-btn'); const pick = document.querySelector('#personset-A-wrap .video-pick-btn'); return { shown: b.getClientRects().length > 0, lines: b.innerText.split(/\n/).map((s) => s.trim()).filter(Boolean), exp: q.getAttribute('aria-expanded'), cls: b.className, above: b.getBoundingClientRect().bottom <= pick.getBoundingClientRect().y }; });
-			assert(o.shown && JSON.stringify(o.lines.slice(0, 3)) === JSON.stringify(HOWTO) && o.exp === 'true' && /uma-help-box/.test(o.cls) && o.above, `T106(6) ${w}px 押すと決めた文が「動画を選ぶ」の上に出る（.uma-help-box）`, o);
+			assert(o.shown && JSON.stringify(o.lines.slice(0, 4)) === JSON.stringify(HOWTO) && o.exp === 'true' && /uma-help-box/.test(o.cls) && o.above, `T106(6) ${w}px 押すと決めた文が「動画を選ぶ」の上に出る（.uma-help-box）`, o);
 			await sp.page.click('#personset-A-wrap .video-howto-btn');
 			assert(await sp.page.evaluate(() => document.querySelector('#personset-A-wrap .video-howto-box').hidden), `T106(6) ${w}px もう一度押すと閉じる`, null);
 			assert(m.sw <= m.iw, `T106 ${w}px 横スクロールなし`, m);

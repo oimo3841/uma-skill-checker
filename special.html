@@ -69,7 +69,7 @@
 	<!-- DMM版の横画面の画からパネルを切り出す部品（T145。exam.html と共有。③の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
 	<script src="js/landscape-panel.js?v=2026-11-19a"></script>
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（T220・T221。exam.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
-	<script src="js/factor-list.js?v=2026-11-29a"></script>
+	<script src="js/factor-list.js?v=2026-11-30a"></script>
 	<!-- OCR のエンジンの池（T185。並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-11-15a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有。C-140・微調整2・E） -->
@@ -2056,8 +2056,6 @@
 			'video.err.noscreenList': '動画の中に因子の画面（継承・因子一覧）が見つかりませんでした。因子の画面を開いてから撮り直してください。',
 			'video.howto.list': '・「因子一覧」も使えます。6人分は1人目→2人目の順にスクロール。',
 			'video.list.done1': '{セット}の親を取得しました',
-			// T222（決定 939）: 隠しの入口（URL の ?factorlist=1）で開いている間だけ出す印
-			'video.list.trial': '因子一覧テスト中',
 			// T223（決定 944）: 隠しの入口だけ。6人分の取り込みのあとの、診断用の画の保存（{N}・{MB} はファイルの番号と大きさ）
 			'video.list.diag.btn': '診断用の画を保存',
 			'video.list.diag.busy': '準備中… {N}%',
@@ -2129,19 +2127,6 @@
 			updateVideoRefreshUi();
 		}
 		document.addEventListener('DOMContentLoaded', initVideoEntry);
-		/* T222（決定 939）: 隠しの入口（URL の ?factorlist=1。js/factor-list.js）で開いている間だけ、上の帯の題の下に小さな文を1行出す
-		 * （帯はその行の分だけ高くなる。ボタンには重ねない。帯の下に残る部品の位置は syncStickyTop が帯の高さから決め直す）。印の無いページには要素も作らない（exam.html と同じ） */
-		function showFactorListTrialMark() {
-			const row = document.querySelector('.site-header .hdr-row');
-			if (!(window.UmaFactorList && UmaFactorList.TRIAL) || !row || document.getElementById('factorlist-trial-mark')) return;
-			const mark = document.createElement('p');
-			mark.id = 'factorlist-trial-mark';
-			mark.style.cssText = 'width:max-content;margin:1px 0 0;padding:0 6px;font-size:10px;line-height:14px;font-weight:700;white-space:nowrap;color:var(--uma-text);background:var(--uma-surface);border:1px solid var(--uma-border-strong);border-radius:3px';
-			mark.textContent = videoText('video.list.trial');
-			row.parentElement.appendChild(mark);
-		}
-		document.addEventListener('DOMContentLoaded', showFactorListTrialMark);
-
 		// 「動画を選ぶ」: すぐファイルの選択を開く（小窓は T106 で無くした）。ファイルの選択は、押した操作の中で開く（iPhone の Safari は操作の外からは開かない）。
 		// 画像が入っているセットでは確かめずに置き換える（決定 272）。置き換えるのは取り込みが成功したときだけ
 		function openVideoImport() {
@@ -3499,6 +3484,7 @@
 			// 行を検出できなかった画像・画質で飛ばした画像のところは null のまま残す。
 			const geometry = files.map(() => null);
 			const reads = [];   // 認識の頼み（画像・前処理の順。T185）
+			const retries = [];   // 因子一覧（6人分）の読み直しの頼み（読みの控えの配列になる Promise。T225）
 			for (let i = 0; i < files.length; i++) {
 				const file = files[i];
 				const diag = [];
@@ -3590,8 +3576,7 @@
 					if (detection.list6) rowStars = UmaFactorList.rowStars6(base, detection);   // 因子一覧（6人分）の画（T222）
 					else if (listRange) rowStars = UmaFactorList.rowStars(base, detection, listRange);   // 因子一覧（1人分）の動画の画（T220）
 					else rowStars = computeRowStarCountsSpecial(base, detection);
-					// 因子一覧（6人分）の行は大きさを変えて2回並べて読む（T224。js/factor-list.js の stackRows6）
-					const stacked = detection.list6 ? UmaFactorList.stackRows6(base, detection.rows) : stackRowsWithMeta(base, detection.rows);
+					const stacked = stackRowsWithMeta(base, detection.rows);
 					target = stacked.canvas;
 					placements = stacked.placements;
 					diag.push('→ ' + detection.rows.length + '行を切り出し、★を判定してOCRへ');
@@ -3633,8 +3618,19 @@
 					if (!worker.prepared || !detection) await job;
 					reads.push({ job: job, file: file, i: i, detection: detection, placements: placements, rowStars: rowStars });
 				}
+				// 因子一覧（6人分）の画は、1回目の読みで名前が決まらなかった灰色の札だけを大きくして読み直す（T225。js/factor-list.js の retry6）
+				if (detection && detection.list6) {
+					const retry = UmaFactorList.retry6({
+						first: reads.slice(reads.length - variants.length), base: base, detection: detection, rowStars: rowStars, file: file, imageKey: i, worker: worker,
+						known: factorListKnownName()
+					}).then((got) => { if (got.rows.length) devGeometry.push('【' + labelPrefix + ' ' + file.name + '】読み直した灰色の札 ' + got.rows.length + '／' + detection.rows.length + '枚（因子一覧）'); return got.reads; },
+						(err) => { console.error('OCR retry failed: ' + file.name, err); return []; });
+					if (!worker.prepared) await retry;
+					retries.push(retry);
+				}
 			}
 			if (worker.prepared) worker.prepared();   // この人の整えが終わった（呼び出し元は次の人の整えに進む）
+			for (const p of retries) reads.push.apply(reads, await p);
 			for (const r of reads) {
 				const got = await r.job;
 				try {
@@ -7435,6 +7431,14 @@
 			});
 		}
 
+		/** 因子一覧（6人分）の読み直し（T225）で「名前が決まった」とみなす読みの見分け。照合の全部の名前（allSkillNamesDictionary）か、
+		 *  因子の画面に並ぶ名前の一覧（レースの因子など。UmaFactorList.factorNames6）そのものだけ */
+		async function factorListKnownName() {
+			const factors = await UmaFactorList.factorNames6();
+			if (!allSkillNamesDict) allSkillNamesDict = allSkillNamesDictionary();
+			const norms = new Set(allSkillNamesDict.index.map(s => s.norm));
+			return (text) => { const n = normalizeText(text); return norms.has(n) || factors.has(n); };
+		}
 		function matchWithAllSkillNames(lines) {
 			if (!deckMode) return matchAllSkillsWithStars(lines, skillList, skillIndex, ocrErrorDictionary);
 			if (!allSkillNamesDict) allSkillNamesDict = allSkillNamesDictionary();

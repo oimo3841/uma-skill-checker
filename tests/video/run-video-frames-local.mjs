@@ -17,9 +17,9 @@
 //                                               DMM版の録画は「ウィンドウから取り込む」の画にも変えて（--capture と同じ作り）、取り込みの流れでも見る（runSkill）。
 //                                               録画は Git の管理外の test-images/skill-video/（無ければ飛ばす）
 //   npm run test:video-local -- --list-capture … 因子一覧の6人分のウィンドウの取り込みだけ（T221）
-//   npm run test:video-local -- --list       … 因子一覧の動画（T220・段1）: js/factor-list.js のスイッチ FACTOR_LIST_ENABLED を true に差し替えて、special.html ③・exam.html ②に渡す。
+//   npm run test:video-local -- --list       … 因子一覧の動画（T220〜）: 製品のまま（T225 でスイッチ FACTOR_LIST_ENABLED は true）、special.html ③・exam.html ②に渡す。
 //                                               1人分（スマホ・DMM版の横）は親の欄だけに入る・文・結合画像の高さ・組み立てた画の灰色の札の数と★、OCR の流れで因子一覧の行を使う。
-//                                               6人分（スマホ・DMM版の縦と横）は段1では取り込まない（見分けは list6）。スイッチを差し替えないと1人分も今の失敗の文のまま
+//                                               6人分（スマホ・DMM版の縦と横）は親Aセット・親Bセットに入る。スイッチを false に差し替えると今の失敗の文のまま
 //
 // 期待値（T39 の実測）: 区画の頭の時刻・人ごとの高さ・選ぶ枚数。**時間は揺れるので期待値にしない**（表に出すだけ）。
 // iPhone の収録は HEVC なので、同梱の Chromium では復号できない。channel:'chrome' で回す（tests/skillset/extract-video-frames.mjs と同じ）。
@@ -93,7 +93,7 @@ const SKILL_COUNTS = { all: 69, unique: 1, evo: 1, gold: 7, white: 60 };
 const skillMode = process.argv.includes('--skill');
 
 // T220: 因子一覧の1人分（--list）。frames … 親の枚数・size … 結合画像（③／②。親だけ）の高さ（±2）・stars … 組み立てた画の灰色の札の★の並び（左上から右へ。
-// 札の数はこの長さ）。off … スイッチ false（製品のまま）のときの失敗の文の頭
+// 札の数はこの長さ）。off … スイッチ false（差し替え）のときの失敗の文の頭
 const LIST_ONE = [
 	{ key: 'スマホの1人分', name: 'factor-list-iphone-1.MP4', frames: 2, height: 2439, stars: '33231323222332323223323212133213222223', off: '動画の中に継承の画面（因子の一覧）が見つかりませんでした。' },
 	{ key: 'DMM版の横の1人分', name: 'factor-list-dmm-landscape-1.mp4', frames: 2, height: 2324, stars: '1222331212222223232133132222223221223', off: '動画を読み込めませんでした。' }
@@ -477,18 +477,22 @@ async function runSkill() {
 		await page.context().close();
 	}
 }
-/** --list（T220）: 因子一覧の動画を special ③・exam ②に渡す。on … スイッチ FACTOR_LIST_ENABLED を true に差し替える */
+/** --list（T220）: 因子一覧の動画を special ③・exam ②に渡す。on … 製品のまま（T225 でスイッチは true）。false なら FACTOR_LIST_ENABLED を false に差し替える */
 async function openListPage(file, on) {
 	const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
 	const page = await ctx.newPage();
 	page.setDefaultTimeout(600000);
 	const errs = [];
 	page.on('pageerror', (e) => errs.push(String(e)));
-	if (on) await page.route('**/js/factor-list.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8',
-		body: fs.readFileSync(path.join(REPO_ROOT, 'js', 'factor-list.js'), 'utf8').replace('const FACTOR_LIST_ENABLED = false;', 'const FACTOR_LIST_ENABLED = true;') }));
+	const src = fs.readFileSync(path.join(REPO_ROOT, 'js', 'factor-list.js'), 'utf8');
+	if (!src.includes('const FACTOR_LIST_ENABLED = true;')) throw new Error('製品のスイッチ FACTOR_LIST_ENABLED が true でない');
+	if (!on) await page.route('**/js/factor-list.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8',
+		body: src.replace('const FACTOR_LIST_ENABLED = true;', 'const FACTOR_LIST_ENABLED = false;') }));
 	await page.addInitScript((f) => localStorage.setItem(f === 'special' ? 'umaSkillDeck:stepTab' : 'uma-exam-last-step', '2'), file);
 	await page.goto(base + '/' + file + '.html');
 	await page.waitForTimeout(1500);
+	const sw = await page.evaluate(() => [UmaFactorList.ENABLED, UmaFactorList.TRIAL]);
+	if (sw[0] !== on || sw[1] !== false) throw new Error('因子一覧のスイッチの状態が想定と違う: ' + JSON.stringify(sw) + '（想定 ' + on + '）');
 	for (let i = 0; i < 3; i++) if (await page.isVisible('#ui-notice').catch(() => false)) await page.click('#ui-notice-ok, [data-act="notice-ok"]').catch(() => {});
 	await page.evaluate(() => selectStepTab(2));
 	await page.evaluate(() => { window.__toasts = []; const o = window.showToast; window.showToast = function (m) { window.__toasts.push(String(m)); return o.apply(this, arguments); }; });

@@ -1,12 +1,12 @@
 // T222（2026-11-27・因子一覧の取り込み 段3＝6人分の読み取りと印・一覧の終わりの知らせ・隠しの入口。決定 938〜940）の検査。
 // 作り物の画（canvasSource と、手で描いた分けた画）で見る。本物の録画と本物の OCR は test:video-local の --list。
 // run-smoke.mjs の末尾から register191() で呼ばれる（塊の見出しはすべて「T222」で始まる。`npm run test:visual -- --only=T222` で回せる）。
-// スイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）は製品の false のままで、隠しの入口（URL の ?factorlist=1）から開く。
+// スイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）は製品の true（T225）のままで、(1)〜(4) は隠しの入口（URL の ?factorlist=1）から開く。
 //  (1) 分けた画の読み取り（手で描いた札。★0〜3・青・赤・固有の緑・灰色）: 行の切り出し・★・種類・青赤固有の緑の読み
 //  (2) 6人分の取り込み → 読み取り → 照合（偽の OCR は札の番号を読む）。画を足し引きして動画の控えが消えても読める
 //  (3) 印（UmaStar の枠・UmaExam の〇と蹄鉄）が1列の札に乗る（3列・2列）。札の間の白塗り
 //  (4) 一覧の最後まで写っていない人にだけ、今の知らせを出す（決定 938）
-//  (5) 隠しの入口: 印の無い URL は製品の今のまま（結合画像がバイトまで同じ・印の文も無い）。?factorlist=1 は因子一覧が働き、印の文が出る。保存しない
+//  (5) 隠しの入口（公開後。決定 962）: 印の無い URL も因子一覧が働き、診断の保存は ?factorlist=1 だけ。題の下の文は無い。結合画像は同じ。保存しない。スイッチ false なら働かない
 // 壊して NG になることの確かめ: 環境変数 T222_BREAK（star・exam・partial・trial）を付けて回すと、製品をわざと壊した写しを配る（検査の道具だけ）
 import { FACTOR, runImport } from './blocks-189.mjs';
 import { SIX } from './blocks-190.mjs';
@@ -86,8 +86,8 @@ window.__t222 = (function () {
 		let last = null;
 		const orig = window.stackRowsWithMeta, U = window.UmaFactorList;
 		window.stackRowsWithMeta = function (base, rows) { const r = orig.apply(this, arguments); last = { base, rows, placements: r.placements }; return r; };
-		// T224: 6人分の行は UmaFactorList.stackRows6（同じ行を2回並べる）で並べるので、そちらも控える
-		if (U && U.stackRows6) window.UmaFactorList = Object.freeze(Object.assign({}, U, { stackRows6: function (base, rows) { const r = U.stackRows6(base, rows); last = { base, rows, placements: r.placements }; return r; } }));
+		// T225: 6人分の読み直しは UmaFactorList.stackRetry6（決まらなかった行だけを大きくして並べる）で並べるので、そちらも控える
+		if (U && U.stackRetry6) window.UmaFactorList = Object.freeze(Object.assign({}, U, { stackRetry6: function (base, rows, indexes) { const r = U.stackRetry6(base, rows, indexes); last = { base, rows, placements: r.placements }; return r; } }));
 		return {
 			restore() { window.stackRowsWithMeta = orig; if (U) window.UmaFactorList = U; },
 			recognize: async () => {
@@ -148,11 +148,16 @@ export async function register191(env) {
 	const BASELINE = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'tests/visual/lib/t220-stitch-baseline.json'), 'utf8'));
 	const unexpected = (errors) => errors.filter((m) => !/Failed to load resource|status of 404|status of 500|本文の帯|使えるフレームが少なすぎる|すべて同じ場所が写っている|横画面のパネルが見つからない/.test(m));
 
-	// ページを開いて動画の入口の状態にする。query … URL の ? 以降（隠しの入口）
-	async function open(file, query) {
+	// ページを開いて動画の入口の状態にする。query … URL の ? 以降（隠しの入口）。switchOff … 製品のスイッチを false に差し替える（T225）
+	async function open(file, query, switchOff) {
 		const sp = await openPage(browser, base, file + '.html' + (query || ''), { width: 375, height: 812 }, EMPTY);
 		const page = sp.page;
 		page.setDefaultTimeout(180000);
+		if (switchOff) await page.route('**/js/factor-list.js*', (route) => {
+			const src = fs.readFileSync(path.join(REPO_ROOT, 'js', 'factor-list.js'), 'utf8'), body = src.replace('const FACTOR_LIST_ENABLED = true;', 'const FACTOR_LIST_ENABLED = false;');
+			sp.swapped = src !== body;
+			return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
+		});
 		const br = BREAKS[process.env.T222_BREAK];
 		if (br) {
 			await page.route('**/' + br[0] + '*', (route) => {
@@ -388,48 +393,49 @@ export async function register191(env) {
 			await sp.ctx.close();
 		});
 
-		await block(`T222(5) ${N} 隠しの入口: 印の無い URL は今のまま（結合画像がバイトまで同じ）・?factorlist=1 だけ因子一覧が働き、保存しない`, async () => {
+		await block(`T222(5) ${N} 隠しの入口（公開後。決定 962）: 印の無い URL も因子一覧が働き診断の部品は出ない・?factorlist=1 だけ診断の保存・題の下の文は無い・保存しない・スイッチ false なら働かない`, async () => {
 			const look = (page) => page.evaluate(() => {
-				const header = document.querySelector('.site-header, .exam-header'), h = header.getBoundingClientRect(), m = document.getElementById('factorlist-trial-mark'), r = m ? m.getBoundingClientRect() : null;
-				// 印の文と重なる帯のボタン（見えているもの）
-				const over = r ? Array.from(header.querySelectorAll('button')).filter((b) => { const q = b.getBoundingClientRect(); return q.width && getComputedStyle(b).visibility !== 'hidden' && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; }).map((b) => b.id || b.textContent.trim()) : [];
-				return { enabled: UmaFactorList.ENABLED, trial: UmaFactorList.TRIAL, mark: m ? m.textContent : null, inView: !!r && r.width > 0 && r.right <= document.documentElement.clientWidth && r.top >= 0 && r.bottom <= h.bottom + 0.5, over,
+				const header = document.querySelector('.site-header, .exam-header'), h = header.getBoundingClientRect();
+				return { enabled: UmaFactorList.ENABLED, trial: UmaFactorList.TRIAL, mark: !!document.getElementById('factorlist-trial-mark'),
 					headerH: Math.round(h.height), headerW: Math.round(h.width), overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-					text: document.body.innerText.includes('因子一覧テスト中'), howto: document.querySelector('.video-howto-box').textContent.includes('因子一覧'),
+					text: document.body.innerText.includes('因子一覧テスト中'), source: document.documentElement.innerHTML.includes('因子一覧テスト中'), howto: document.querySelector('.video-howto-box').textContent.includes('因子一覧'),
 					keys: Object.keys(localStorage).filter((k) => /factor/i.test(k) && !/scenario|factors/i.test(k)) };
 			});
 			const states = {};
-			for (const [key, query] of [['none', ''], ['zero', '?factorlist=0'], ['other', '?factorlist'], ['on', '?factorlist=1']]) {
-				const sp = await open(file, query);
+			for (const [key, query] of [['none', ''], ['zero', '?factorlist=0'], ['other', '?factorlist'], ['on', '?factorlist=1'], ['off', '']]) {
+				const sp = await open(file, query, key === 'off');
 				states[key] = await look(sp.page);
 				const r = await runImport(sp.page, 'inherit3');
 				states[key].png = r.png && { sha: r.png.sha, bytes: r.png.bytes };
-				if (key === 'none' || key === 'on') {
+				if (key === 'none' || key === 'on' || key === 'off') {
 					const one = await runImport(sp.page, 'list1');
 					states[key].list1 = { ok: one.result && one.result.ok, toasts: one.toasts, factor: one.factorLogs.length, files: one.files };
+					const six = await importSix(sp.page, BOTH);
+					states[key].six = { ok: !!(six.result && six.result.ok), cards: six.cards, toasts: six.toasts };
+					states[key].diag = await sp.page.evaluate(() => ({ box: !!document.getElementById('factorlist-diag'), els: Array.from(document.querySelectorAll('[class*="factorlist"], [id*="factorlist"]'), (e) => e.id || e.className) }));
 				}
 				if (key === 'on') {
-					const six = await importSix(sp.page, BOTH);
-					states[key].six = { ok: six.result && six.result.ok, cards: six.cards, toasts: six.toasts };
 					await reloadReady(sp.page);
-					states[key].reload = await sp.page.evaluate(() => [UmaFactorList.ENABLED, !!document.getElementById('factorlist-trial-mark'), location.search]);
+					states[key].reload = await sp.page.evaluate(() => [UmaFactorList.ENABLED, UmaFactorList.TRIAL, location.search]);
 					await sp.page.goto(base + '/' + file + '.html');
 					await sp.page.waitForFunction(() => !!window.UmaFactorList);
-					states[key].after = await sp.page.evaluate(() => [UmaFactorList.ENABLED, UmaFactorList.TRIAL, !!document.getElementById('factorlist-trial-mark')]);
+					states[key].after = await sp.page.evaluate(() => [UmaFactorList.ENABLED, UmaFactorList.TRIAL]);
 				}
 				states[key].errors = unexpected(sp.errors).slice(0, 3);
+				states[key].swapped = sp.swapped;
 				await sp.ctx.close();
 			}
-			const off = ['none', 'zero', 'other'].map((k) => states[k]);
-			assert(off.every((s) => s.enabled === false && s.trial === false && s.mark === null && !s.text && !s.howto), `T222(5) ${N} 印の無い URL（?factorlist=0・値なしも）は因子一覧が無いときと同じ（印の文・撮り方の行が無い）`, off);
-			assert(off.every((s) => s.png && s.png.sha === BASELINE[file].sha && s.png.bytes === BASELINE[file].bytes), `T222(5) ${N} 印の無い URL の結合画像は直す前の製品とバイトまで同じ`, { now: off.map((s) => s.png), was: BASELINE[file] });
-			assert(states.none.list1.ok === false && states.none.list1.factor === 0, `T222(5) ${N} 印の無い URL は因子一覧の動画を見分けない`, states.none.list1);
-			const on = states.on;
-			assert(on.enabled === true && on.trial === true && on.mark === '因子一覧テスト中' && on.inView && on.howto, `T222(5) ${N} ?factorlist=1 は因子一覧が働き、印の文が見える`, on);
-			assert(on.over.length === 0 && on.headerH >= states.none.headerH && on.headerH - states.none.headerH <= 16 && on.headerW === states.none.headerW && on.overflow <= 0, `T222(5) ${N} 印の文は上の帯の中でボタンに重ならず、帯は1行ぶんまでしか高くならず、横にはみ出さない`, [on.over, on.headerH, states.none.headerH, on.overflow]);
-			assert(on.png && on.png.sha === BASELINE[file].sha, `T222(5) ${N} 印があっても、今の因子画面の結合画像は同じ`, on.png);
-			assert(on.list1.ok === true && on.list1.toasts.includes('親Aセットの親を取得しました') && on.six.ok === true && same(on.six.cards, [14, 9, 11, 10, 14, 8]), `T222(5) ${N} ?factorlist=1 は1人分と6人分を取り込める`, [on.list1, on.six]);
-			assert(on.keys.length === 0 && same(on.reload, [true, true, '?factorlist=1']) && same(on.after, [false, false, false]), `T222(5) ${N} 保存しない（印を外した URL で開き直せば今のまま）`, { keys: on.keys, reload: on.reload, after: on.after });
+			const plain = ['none', 'zero', 'other'].map((k) => states[k]);
+			assert(plain.every((s) => s.enabled === true && s.trial === false && !s.mark && !s.text && !s.source && s.howto), `T222(5) ${N} 印の無い URL（?factorlist=0・値なしも）は因子一覧が働き、診断の入口でない・「因子一覧テスト中」の文はどこにも無い`, plain);
+			assert(Object.values(states).every((s) => s.png && s.png.sha === BASELINE[file].sha && s.png.bytes === BASELINE[file].bytes), `T222(5) ${N} 今の因子画面の結合画像は直す前の製品とバイトまで同じ（どの URL・スイッチでも）`, { now: Object.values(states).map((s) => s.png), was: BASELINE[file] });
+			const none = states.none, on = states.on, off = states.off;
+			assert(none.list1.ok === true && none.list1.toasts.includes('親Aセットの親を取得しました') && none.six.ok && same(none.six.cards, [14, 9, 11, 10, 14, 8]) && !none.diag.box && none.diag.els.every((c) => /factorlist-setb-dot/.test(c)),
+				`T222(5) ${N} 印の無い URL は1人分と6人分を取り込め、診断の保存の部品は出ない（因子一覧の部品は親Bセットの丸だけ）`, [none.list1, none.six, none.diag]);
+			assert(on.enabled === true && on.trial === true && !on.mark && !on.text && !on.source && on.list1.ok === true && on.six.ok && on.diag.box, `T222(5) ${N} ?factorlist=1 は診断の保存が出る（題の下の文は無い）`, [on, on.diag]);
+			assert(on.headerH === none.headerH && on.headerW === none.headerW && on.overflow <= 0, `T222(5) ${N} ?factorlist=1 でも上の帯の大きさは変わらず、横にはみ出さない`, [on.headerH, none.headerH, on.overflow]);
+			assert(off.swapped && off.enabled === false && off.trial === false && !off.howto && off.list1.ok === false && off.list1.factor === 0 && off.six.ok === false && !off.diag.box && off.diag.els.length === 0,
+				`T222(5) ${N} スイッチ false（差し替え）の印の無い URL は因子一覧が無いときと同じ（撮り方の行・部品・取り込みが無い）`, off);
+			assert(Object.values(states).every((s) => s.keys.length === 0) && same(on.reload, [true, true, '?factorlist=1']) && same(on.after, [true, false]), `T222(5) ${N} 保存しない（印を外した URL で開き直せば診断の入口でない）`, { keys: Object.values(states).map((s) => s.keys), reload: on.reload, after: on.after });
 			assert(Object.values(states).every((s) => s.errors.length === 0), `T222(5) ${N} 想定の外のコンソールのエラーなし`, Object.values(states).map((s) => s.errors));
 		});
 	}

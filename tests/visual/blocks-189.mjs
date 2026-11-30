@@ -3,10 +3,11 @@
 //
 //  (1) 見分け（js/factor-list.js の detect）: 作り物の因子一覧（1人分・6人分の両タブ・DMM版の横画面の2通り）は list1／list6。横画面で左の1人分と
 //      右の一覧があれば左（list1）。今の因子画面（blocks-100 の作り物）・一面の色・一覧の無い画は当たらない。
-//  (2) スイッチ false（製品のまま）: 因子一覧の動画は今の失敗の文で枠は変わらず、見分けを呼ばない。撮り方に因子一覧の行は無い。
+//  (2) スイッチ false（js/factor-list.js を差し替え。T225 で製品は true になったので、取り消すときの形を見る）: 因子一覧の動画は今の失敗の文で枠は変わらず、
+//      見分けを呼ばない。撮り方に因子一覧の行は無い。
 //      今の因子画面の動画の結合画像（UmaStar ③・UmaExam ②）は、直す前の製品（b704c51）と PNG のバイトが同じ・js/factor-list.js を読まない形とも同じ。
 //      直す前の値は tests/visual/lib/t220-stitch-baseline.json（直す前の製品でこの塊の measureStitch を回して作った。output/scratch/t220/baseline.mjs）。
-//  (3) スイッチ true（js/factor-list.js を差し替え）: 1人分の因子一覧は今のセットの親の欄に入り（祖の欄は空になる。T221・決定 935）、「親Aセットの親を取得しました」を出し、
+//  (3) スイッチ true（製品のまま）: 1人分の因子一覧は今のセットの親の欄に入り（祖の欄は空になる。T221・決定 935）、「親Aセットの親を取得しました」を出し、
 //      「一覧の最後まで写っていないようです」は出ない。結合画像と OCR の行の切り出しで札と★が作り物と合う。3人の因子画面の動画は見分けを呼ばない。
 //      1人の因子画面の動画は見分けを呼ぶが当たらず、今のまま。撮り方の1行と失敗の文が変わる。6人分は blocks-190（T221）。
 //  (4) 読めない画像で結合したときの文（決定 934）: 「親Aセットの画像結合に失敗しました。画像を読み込めませんでした。」（スイッチによらない）。理由のある失敗の文は今のまま。
@@ -149,17 +150,20 @@ const FAKE_TESSERACT = 'window.Tesseract={createWorker:async()=>({loadLanguage:a
 const PAGES = ['special', 'exam'];
 const NAME = { special: 'UmaStar', exam: 'UmaExam' };
 
-/** ページを開いて動画の入口の状態にする。mode: 'off'（製品のまま）｜'on'（スイッチ true に差し替え）｜'absent'（js/factor-list.js を空に） */
+// 製品のスイッチの行（T225 で true にした）。'off' はこの行を false に差し替える（取り消すときの形が今までどおり働くことを見る）
+const SWITCH_ON = 'const FACTOR_LIST_ENABLED = true;', SWITCH_OFF = 'const FACTOR_LIST_ENABLED = false;';
+/** ページを開いて動画の入口の状態にする。mode: 'on'（製品のまま。スイッチは true）｜'off'（スイッチ false に差し替え）｜'absent'（js/factor-list.js を空に） */
 export async function openVideoPage(env, base, file, mode) {
 	const { browser, openPage, fs, path, REPO_ROOT } = env;
 	const sp = await openPage(browser, base, file + '.html', { width: 375, height: 812 }, EMPTY);
 	const page = sp.page;
 	page.setDefaultTimeout(120000);
-	let swapped = mode === 'off';
-	if (mode !== 'off') {
+	let swapped = mode === 'on' && fs.readFileSync(path.join(REPO_ROOT, 'js', 'factor-list.js'), 'utf8').includes(SWITCH_ON);
+	if (mode !== 'on') {
 		await page.route('**/js/factor-list.js*', (route) => {
-			const body = mode === 'absent' ? '' : fs.readFileSync(path.join(REPO_ROOT, 'js', 'factor-list.js'), 'utf8').replace('const FACTOR_LIST_ENABLED = false;', 'const FACTOR_LIST_ENABLED = true;');
-			swapped = mode === 'absent' || body.includes('const FACTOR_LIST_ENABLED = true;');
+			const src = fs.readFileSync(path.join(REPO_ROOT, 'js', 'factor-list.js'), 'utf8');
+			const body = mode === 'absent' ? '' : src.replace(SWITCH_ON, SWITCH_OFF);
+			swapped = mode === 'absent' || (src.includes(SWITCH_ON) && body.includes(SWITCH_OFF));
 			return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
 		});
 	}
@@ -266,7 +270,7 @@ export async function register189(env) {
 			out.others.push(await one(paint(1390, 782, (x) => { x.fillStyle = '#eee'; x.fillRect(0, 0, 1390, 782); x.fillStyle = 'rgb(110,190,10)'; x.fillRect(181, 21, 470, 40); })));
 			return out;
 		});
-		assert(r.enabled === false, 'T220(1) 製品のスイッチ FACTOR_LIST_ENABLED は false', r.enabled);
+		assert(r.enabled === true, 'T220(1) 製品のスイッチ FACTOR_LIST_ENABLED は true（T225 で公開）', r.enabled);
 		assert(r.list1 && r.list1.type === 'list1' && Math.abs(r.list1.titleTop - r.T) <= 6 && r.list1.rect === null, 'T220(1) 1人分は list1（タイトルの帯の上端が合う）', r.list1);
 		assert(r.list6a && r.list6a.type === 'list6' && r.list6a.tab === 1 && r.list6b && r.list6b.type === 'list6' && r.list6b.tab === 2, 'T220(1) 6人分は list6（1人目・2人目のタブ）', [r.list6a, r.list6b]);
 		assert(r.land1 && r.land1.type === 'list1' && r.land1.rect && r.land1.rect.x > 150 && r.land1.rect.x < 200 && r.land1.rect.w > 460 && r.land1.rect.w < 500, 'T220(1) 横画面で左の1人分と右の一覧があれば list1（左の小窓を切り出す矩形）', r.land1);
@@ -277,16 +281,19 @@ export async function register189(env) {
 	});
 
 	for (const file of PAGES) {
-		await block(`T220(2) ${NAME[file]} スイッチ false: 因子一覧の動画は今の失敗の文・見分けを呼ばない・撮り方は今のまま・今の因子画面の結合画像は直す前と PNG のバイトが同じ`, async () => {
+		await block(`T220(2) ${NAME[file]} スイッチ false（差し替え）: 因子一覧の動画は今の失敗の文・見分けを呼ばない・撮り方は今のまま・今の因子画面の結合画像は直す前と PNG のバイトが同じ`, async () => {
 			const factorRun = async (mode) => {
 				const sp = await openVideoPage(env, base, file, mode);
 				const texts = await screenTexts(sp.page);
 				const r = await runImport(sp.page, 'list1');
 				const errors = unexpected(sp.errors);
+				const enabled = mode === 'off' ? await sp.page.evaluate(() => UmaFactorList.ENABLED) : null;
+				const swapped = sp.swapped();
 				await sp.ctx.close();
-				return Object.assign(r, { texts, errors });
+				return Object.assign(r, { texts, errors, enabled, swapped });
 			};
 			const r = await factorRun('off'), none = await factorRun('absent');
+			assert(r.swapped && r.enabled === false && none.swapped, `T220(2) ${NAME[file]} 前提: 検査用にスイッチを false に差し替えた`, [r.swapped, r.enabled, none.swapped]);
 			assert(r.texts.howto[1].startsWith('・親から祖2') && !r.texts.howto.join('').includes('因子一覧') && r.texts.noscreen === OLD_NOSCREEN && r.texts.toofew === OLD_NOSCREEN, `T220(2) ${NAME[file]} 撮り方に因子一覧の行が無く、失敗の文は今のまま`, r.texts);
 			assert(r.result && r.result.ok === false && !!r.error && r.error === none.error && r.files.every((n) => n === 0) && r.factorLogs.length === 0, `T220(2) ${NAME[file]} 因子一覧の動画は js/factor-list.js が無いときと同じ失敗の文・枠は変わらない・見分けを呼ばない`, { result: r.result, error: r.error, none: none.error, files: r.files, logs: r.factorLogs });
 			assert(r.errors.length === 0, `T220(2) ${NAME[file]} 想定の外のコンソールのエラーなし`, r.errors.slice(0, 3));
@@ -300,7 +307,8 @@ export async function register189(env) {
 		await block(`T220(3) ${NAME[file]} スイッチ true: 1人分の因子一覧は親の欄に入り祖の欄は空・文・札と★・3人の動画は見分けを呼ばない`, async () => {
 			const sp = await openVideoPage(env, base, file, 'on');
 			const page = sp.page;
-			assert(sp.swapped(), `T220(3) ${NAME[file]} 検査用にスイッチを true に差し替えた`, null);
+			const sw = await page.evaluate(() => ({ enabled: UmaFactorList.ENABLED, trial: UmaFactorList.TRIAL }));
+			assert(sp.swapped() && sw.enabled === true && sw.trial === false, `T220(3) ${NAME[file]} 製品のままでスイッチは true（印の無い URL）`, sw);
 			const texts = await screenTexts(page);
 			assert(texts.howto[1] === HOWTO_LINE && texts.howto[2].startsWith('・親から祖2') && texts.noscreen === NEW_NOSCREEN && texts.toofew === NEW_NOSCREEN, `T220(3) ${NAME[file]} 撮り方の先頭に因子一覧の1行・今の判定の失敗の文は因子の画面の文`, texts);
 

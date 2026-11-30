@@ -204,6 +204,7 @@ import { register190 } from './blocks-190.mjs';
 import { register191 } from './blocks-191.mjs';
 import { register192 } from './blocks-192.mjs';
 import { register193 } from './blocks-193.mjs';
+import { register194 } from './blocks-194.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15751,6 +15752,8 @@ await register191({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 await register192({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 // T224（2026-11-29・決定 945〜953）: 因子一覧の取り込み 足切りの下限・2回読み・印なしの抜け・取り込みの圧縮（見出しは「T224」）。tests/visual/blocks-193.mjs
 await register193({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+// T225（2026-11-30・決定 954〜963）: 因子一覧の公開。並びの終わりで使わなかったコマの印（決定 961。見出しは「T225」）。tests/visual/blocks-194.mjs
+await register194({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 
 await browser.close();
 await close();

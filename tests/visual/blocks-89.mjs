@@ -24,6 +24,8 @@ const MOCK = {
 	err: {
 		unreadable: '動画を読み込めませんでした。このブラウザでは再生できない形式かもしれません（例: iPhone で撮った動画を Android で開いたとき）。撮った端末で開き直すか、スクショで入れてください。',
 		noscreen: '動画の中に継承の画面（因子の一覧）が見つかりませんでした。因子の一覧を開いてから撮り直してください。',
+		// T225（因子一覧の公開。決定 929・963）: 因子一覧が働くあいだ、今の判定の失敗（band・too-few）はこの文になる（noscreen はスイッチ false の形で blocks-189 の T220(2) が見る）
+		noscreenList: '動画の中に因子の画面（継承・因子一覧）が見つかりませんでした。因子の画面を開いてから撮り直してください。',
 		// T188（決定 772）: 1〜3人を受け入れるので、0人・4人以上のときの文に直した（文は案）。前は「親・祖1・祖2 の区切りが見つからず、人ごとに分けられませんでした（見つかったのは N人）。」
 		split: (n) => '人ごとに分けられませんでした（見つかった人の区切りは ' + n + '人分。取り込めるのは親から祖2 までの1〜3人分です）。',
 		fast: 'スクロールが速すぎて、画面をつなげられない所がありました。スクロールの一時停止の前後で、スキルの行が1〜2行重なるように撮り直してください。'
@@ -349,7 +351,7 @@ export async function register89(env) {
 		const sp = await openSp(375);
 		await seed(sp.page, [2, 2, 1]);
 		await snapshotFiles(sp.page);
-		const CASES = [['decode', 'unreadable'], ['no-video-track', 'unreadable'], ['no-duration', 'unreadable'], ['blank-grab', 'unreadable'], ['band', 'noscreen'], ['too-few', 'noscreen'], ['too-many', 'fast']];
+		const CASES = [['decode', 'unreadable'], ['no-video-track', 'unreadable'], ['no-duration', 'unreadable'], ['blank-grab', 'unreadable'], ['band', 'noscreenList'], ['too-few', 'noscreenList'], ['too-many', 'fast']];
 		const got = [];
 		for (const [code] of CASES) {
 			await pickVideo(sp.page);
@@ -472,7 +474,8 @@ export async function register89(env) {
 		const T = await sp.page.evaluate(() => Object.assign({}, VIDEO_TEXTS));
 		const pairs = [['video.entry.shot', '静止画'], ['video.entry.video', '動画'], ['video.howto.title', '撮り方'], ['video.howto.step1', '・親から祖2の一番下までゆっくりスクロール。'], ['video.howto.step2', '・スクロールの一時停止の前後で、スキルの行が1〜2行重なるようにする。'],
 			['video.prog.read', MOCK.steps[0]], ['video.prog.done', MOCK.steps[4]], ['video.prog.foot', MOCK.foot], ['video.toast.cancel', MOCK.cancel], ['video.err.keep', MOCK.keep],
-			['video.err.unreadable', MOCK.err.unreadable], ['video.err.noscreen', MOCK.err.noscreen], ['video.err.fast', MOCK.err.fast]];
+			['video.err.unreadable', MOCK.err.unreadable], ['video.err.noscreen', MOCK.err.noscreen], ['video.err.noscreenList', MOCK.err.noscreenList], ['video.err.fast', MOCK.err.fast],
+			['video.howto.list', '・「因子一覧」も使えます。6人分は1人目→2人目の順にスクロール。']];
 		const bad = pairs.filter(([k, v]) => T[k] !== v);
 		assert(bad.length === 0, 'T59(10) 文面の表の文がモックの文と同じ（' + pairs.length + '件）', bad.map(([k, v]) => ({ k, table: T[k], mock: v })));
 		assert(T['video.prog.person'] === '{人} のフレームを選んでいます' && T['video.err.split'] === MOCK.err.split('{N}') && T['video.warn.person'] === MOCK.warn('{人}'),

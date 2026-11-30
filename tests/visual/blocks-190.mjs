@@ -1,6 +1,6 @@
 // T221（2026-11-27・因子一覧の取り込み 段2＝6人分の結合。決定 925〜937）の検査。作り物の画（canvasSource）で見る。本物の録画は test:video-local の --list。
 // run-smoke.mjs の末尾から register190() で呼ばれる（塊の見出しはすべて「T221」で始まる。`npm run test:visual -- --only=T221` で回せる）。
-// スイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）は、blocks-189 の openVideoPage で true に差し替える（製品は false のまま）。
+// スイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）は製品の true（T225）のまま。false の形は blocks-189 の openVideoPage で差し替えて見る（(6)）。
 //
 // 作り物: 1列の札の因子一覧（寸法はスマホの録画と同じ幅の比）。札には番号（8ビットの白黒の升）を描き、取り込んだ画から読み戻して、
 // 人ごとの札の番号の並びが作り物と同じかを見る。

@@ -1,12 +1,12 @@
 // T224（2026-11-29・因子一覧の取り込み: 足切り・読み・印なしの抜け・取り込みの圧縮。決定 945〜953）の検査。
 // 作り物の画（blocks-191 の手で描いた分けた画）と作り物の札の並びで見る。本物の録画のウィンドウの取り込み（較正した 1920×1080 のまね）と本物の OCR は
 // test:video-local の --list（T224 の取り込み）。run-smoke.mjs の末尾から register193() で呼ばれる（塊の見出しはすべて「T224」で始まる。`npm run test:visual -- --only=T224`）。
-// スイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）は製品の false のままで、隠しの入口（URL の ?factorlist=1）から開く。
+// スイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）は製品の true（T225）のままで、隠しの入口（URL の ?factorlist=1）から開く。
 //  (1) 足切りの下限: 6人分の分けた画は「ぼやけ」の下限が 50（鮮明度 80 なら読む・49 なら今の足切り）。小さすぎは今のまま。印の無い画（今の因子画面の画）は 120 のまま。開発ログの目安
-//  (2) 2回読み: 6人分の画の灰色の札の行は、今の大きさと高さ 96px の2回並べて OCR に渡す（同じ行の番号が2つ）。印の無い画は今の stackRowsWithMeta のまま
+//  (2) 読み直し（T225。決定 956・958・959）: 6人分の画の灰色の札の行は今の大きさで読み、名前が決まらなかった行だけを今の大きさと高さ 108px を並べて読み直す。印の無い画は今のまま
 //  (3) 印なしの抜け（T223-4）: 重なりの無い飛びのあと、違う位置につないで人の札が欠けた並びでは、つないだ所の前後の人が「確かでない」。飛びの無い並びは付かない
-//  (4) 取り込みの圧縮の目標: 隠しの入口では 60Mbps・印の無い URL は今の 30Mbps
-// 壊して NG になることの確かめ: 環境変数 T224_BREAK（gate・low・dup・join・rate）を付けて回すと、製品をわざと壊した写しを配る（検査の道具だけ）
+//  (4) 取り込みの圧縮の目標: 因子一覧が働くページ（公開後は印の無い URL も。決定 954）は 60Mbps・スイッチ false の印の無い URL は今の 30Mbps
+// 壊して NG になることの確かめ: 環境変数 T224_BREAK（gate・low・noretry・allretry・onesize・join・rate・top）を付けて回すと、製品をわざと壊した写しを配る（検査の道具だけ）
 import { FACTOR } from './blocks-189.mjs';
 import { SIX } from './blocks-190.mjs';
 import { TOOLS as T222_TOOLS } from './blocks-191.mjs';
@@ -19,21 +19,24 @@ const PAGES = ['special', 'exam'];
 const NAME = { special: 'UmaStar', exam: 'UmaExam' };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // 決めた値（固定値。製品の定数は読まない）
-const LOW = 50, HIGH = 120, READ_H2 = 96, ROW_H = 56, RATE_LIST = 60e6, RATE_NOW = 30e6;
+const LOW = 50, HIGH = 120, READ_H2 = 108, RATE_LIST = 60e6, RATE_NOW = 30e6;
 
 // 壊した写し（T224_BREAK）: [ファイル（{page} はページ）, 直す前, 直した後]
 const BREAKS = {
 	gate: ['{page}.html', 'const quality = six ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base);', 'const quality = assessImageQuality(base);'],
 	low: ['js/factor-list.js', 'const LIST6_MIN_SHARPNESS = 50;', 'const LIST6_MIN_SHARPNESS = 30;'],
-	dup: ['{page}.html', 'const stacked = detection.list6 ? UmaFactorList.stackRows6(base, detection.rows) : stackRowsWithMeta(base, detection.rows);', 'const stacked = stackRowsWithMeta(base, detection.rows);'],
+	noretry: ['{page}.html', 'known: factorListKnownName()', 'known: () => true'],
+	allretry: ['{page}.html', 'known: factorListKnownName()', 'known: () => false'],
+	// 読み直しを高さ 108px の1つだけにする
+	onesize: ['js/factor-list.js', '[Math.max(1, Math.min(4, ROW_TARGET_HEIGHT / r.h)), OPT6R.readH2 / r.h]', '[OPT6R.readH2 / r.h]'],
 	join: ['js/factor-list.js', '(at < first.rows.length ? first.rows[at] : next.rows[0]).joined = true;', ''],
 	rate: ['js/pc-capture.js', 'UmaFactorList.ENABLED && UmaFactorList.CAPTURE_BITRATE ?', 'false ?'],
 	// 上の段（青・赤・固有の緑）の読みの1つ目だけ今の下限に戻す
 	top: ['{page}.html', 'if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;', 'if (!assessImageQuality(base).ok) continue;']
 };
 
-// ページの中の道具
-const TOOLS = String.raw`
+// ページの中の道具（T225 の blocks-194 も使う）
+export const TOOLS = String.raw`
 window.__t224 = (function () {
 	// 画質の判定を決めた値にする（鮮明度 s・足切りの種類 kinds）
 	function fakeQuality(s, kinds) {
@@ -62,10 +65,16 @@ export async function register193(env) {
 	const { block, assert, browser, base, openPage, fs, path, REPO_ROOT } = env;
 	const unexpected = (errors) => errors.filter((m) => !/Failed to load resource|status of 404|status of 500|本文の帯|使えるフレームが少なすぎる|すべて同じ場所が写っている|横画面のパネルが見つからない|見つけられません|取り込めませんでした/.test(m));
 
-	async function open(file, query) {
+	// switchOff … 製品のスイッチを false に差し替える（T225）
+	async function open(file, query, switchOff) {
 		const sp = await openPage(browser, base, file + '.html' + (query || ''), { width: 375, height: 812 }, EMPTY);
 		const page = sp.page;
 		page.setDefaultTimeout(180000);
+		if (switchOff) await page.route('**/js/factor-list.js*', (route) => {
+			const src = fs.readFileSync(path.join(REPO_ROOT, 'js', 'factor-list.js'), 'utf8'), body = src.replace('const FACTOR_LIST_ENABLED = true;', 'const FACTOR_LIST_ENABLED = false;');
+			sp.swapped = src !== body;
+			return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
+		});
 		const br = BREAKS[process.env.T224_BREAK];
 		if (br) {
 			const target = br[0].replace('{page}', file);
@@ -139,37 +148,72 @@ export async function register193(env) {
 			await sp.ctx.close();
 		});
 
-		await block(`T224(2) ${N} 6人分の灰色の札の行は、今の大きさと高さ ${READ_H2}px の2回並べて読む（印の無い画は今のまま）`, async () => {
+		// T225（決定 956・958・959）: 全部の行を2回読むのをやめ、1回目の読みで名前が決まらなかった行だけを大きくして読み直す
+		await block(`T224(2) ${N} 6人分の灰色の札の行は今の大きさで読み、名前が決まらなかった行だけを今の大きさと高さ ${READ_H2}px を並べて読み直す（印の無い画は今のまま）`, async () => {
 			const sp = await open(file, '?factorlist=1');
-			const r = await sp.page.evaluate(async () => {
-				const kinds = ['blue', 'pink', 'green', 'gray', 'gray', 'gray', 'gray'];
-				const six = (await __t222.piece(kinds, [2, 1, 3, 2, 3, 1, 2], 'factor-list-A-1-1.jpg')).file;
+			const r = await sp.page.evaluate(async (file) => {
 				__t222.passQuality();
-				const U = window.UmaFactorList, calls = [], plainCalls = [];
-				window.UmaFactorList = Object.freeze(Object.assign({}, U, { stackRows6: (b, rows) => { const o = U.stackRows6(b, rows); calls.push({ rows: rows.map((q) => q.h), pl: o.placements.map((p) => [p.rowIndex, p.y1 - p.y0]), h: o.canvas.height }); return o; } }));
-				const orig = window.stackRowsWithMeta;
-				window.stackRowsWithMeta = function (b, rows) { plainCalls.push(rows.length); return orig.apply(this, arguments); };
-				const seen = [];
-				await processPersonImages(__t224.worker(seen), [six], PERSON_LABELS[0], true, true, false, null);
-				const sixPlain = plainCalls.length;
+				// 照合の辞書にある名前を2つ（共通の名前。決まったとみなす読み）
+				if (file === 'exam') await loadMelopSheet();
+				else for (let i = 0; i < 100 && allSkillNamesDictionary().list.length < 500; i++) await new Promise((res) => setTimeout(res, 100));
+				const dictSize = file === 'exam' ? melopSheet.listDict.list.length : allSkillNamesDictionary().list.length;
+				allSkillNamesDict = null;
+				const [A, B] = ['ペースアップ', '危険回避'];
+				const kinds = ['blue', 'pink', 'green', 'gray', 'gray', 'gray', 'gray', 'gray', 'gray', 'gray'];
+				const six = (await __t222.piece(kinds, [2, 1, 3, 2, 3, 1, 2, 3, 1, 2], 'factor-list-A-1-1.jpg')).file;
+				/* 灰色の札7枚（行 0〜6）の1回目の読み。[二値化の画の読み, 元の画の読み]。決まるのは、どちらかが辞書の名前そのものの行だけ
+				 *  0: 両方 A ／ 1: 片方だけ B ／ 2: A の後ろに余分な字 ／ 3: 辞書に無い字 ／ 4: 読めない（行が無い） ／ 5: 1字違い ／
+				 *  6: レースの因子（UmaStar の照合の辞書に無く、因子の名前の一覧にある。両ページとも決まる） */
+				const FIRST = [[A, A], ['xxxx', B], [A + 'ずず', A + 'ずず'], ['ぬぬぬぬ', 'ぬぬぬぬ'], [null, null], ['ペースアッス', 'ペースアッス'], ['xxxx', '大阪杯']];
+				const AGAIN = (i) => 'よみなおし' + i;
+				const run = async (files, mode, pooled) => {
+					const U = window.UmaFactorList, orig = window.stackRowsWithMeta, calls = [], retry = [];
+					let last = null;
+					let firstPl = null;
+				window.stackRowsWithMeta = function (b, rows) { const o = orig.apply(this, arguments); last = { first: true, canvas: o.canvas, placements: o.placements, n: rows.length }; firstPl = o.placements.map((p) => p.y1 - p.y0); return o; };
+					window.UmaFactorList = Object.freeze(Object.assign({}, U, { stackRetry6: function (b, rows, idx) { const o = U.stackRetry6(b, rows, idx); retry.push({ idx: idx.slice(), pl: o.placements.map((p) => [p.rowIndex, p.y1 - p.y0]), canvas: o.canvas }); last = { first: false, canvas: o.canvas, placements: o.placements }; return o; } }));
+					let nFirst = 0;
+					const recognize = async (c) => {
+						if (!last) { calls.push({ retry: false, whole: true }); return { data: { text: '', lines: [] } }; }   // 行を切り出せない画（画像全体）
+						const isRetry = !last.first, v = isRetry ? -1 : nFirst++;
+						calls.push({ retry: isRetry, same: c === last.canvas, w: c.width, h: c.height });
+						const lines = last.placements.map((p) => {
+							const t = isRetry ? AGAIN(p.rowIndex) : mode === 'known' ? A : mode === 'none' ? null : FIRST[p.rowIndex][v % 2];
+							return t == null ? null : { text: t, confidence: 95, bbox: { y0: p.y0, y1: p.y1 } };
+						}).filter(Boolean);
+						return { data: { text: '', lines } };
+					};
+					const worker = pooled ? { recognize, room: async () => {}, prepared: () => {} } : { recognize };
+					devGeometry = [];
+					const out = await processPersonImages(worker, files, PERSON_LABELS[0], true, true, false, null);
+					window.UmaFactorList = U; window.stackRowsWithMeta = orig;
+					return { firstPl, calls, retry: retry.map((q) => ({ idx: q.idx, pl: q.pl })), lines: out.lines.map((l) => [l.rowKey, l.text]), log: devGeometry.filter((l) => /読み直した灰色の札/.test(l)) };
+				};
+				const mixed = await run([six], 'mixed', false), pooled = await run([six], 'mixed', true);
+				const known = await run([six], 'known', false), none = await run([six], 'none', true);
 				const plain = new File([six], 'plain.png', { type: 'image/png' });
-				const before = calls.length;
-				await processPersonImages(__t224.worker([]), [plain], PERSON_LABELS[0], true, true, false, null);
-				window.UmaFactorList = U; window.stackRowsWithMeta = orig;
-				return { calls, seen, sixPlain, plainAfter: calls.length - before };
-			});
-			const c = r.calls[0] || { rows: [], pl: [] };
-			const want = c.rows.flatMap((h, i) => [[i, Math.round(h * Math.max(1, Math.min(4, ROW_H / h)))], [i, READ_H2]]);
-			assert(r.calls.length === 1 && c.rows.length === 4 && same(c.pl, want), `T224(2) ${N} 灰色の札4枚の行が、今の大きさ・高さ ${READ_H2}px の順に2回ずつ（同じ行の番号）`, { pl: c.pl, want });
-			assert(r.seen.length >= 1 && r.seen.every((h) => h === c.h) && r.sixPlain === 0, `T224(2) ${N} OCR に渡る画は2回並べた画（stackRowsWithMeta は使わない）`, { seen: r.seen, h: c.h, sixPlain: r.sixPlain });
-			assert(r.plainAfter === 0, `T224(2) ${N} 印の無い画は2回読みにしない`, r.plainAfter);
+				const p = await run([plain], 'none', false);
+				return { dictSize, mixed, pooled, known, none, plain: p };
+			}, file);
+			assert(r.dictSize >= 500, `T224(2) ${N} 前提: 照合の辞書を読めている`, r.dictSize);
+			const want = [2, 3, 4, 5], m = r.mixed;
+			assert(m.retry.length === 1 && same(m.retry[0].idx, want) && m.firstPl && m.firstPl.every((h) => h !== READ_H2) && same(m.retry[0].pl, [].concat(...want.map((i) => [[i, m.firstPl[i]], [i, READ_H2]]))), `T224(2) ${N} 読み直すのは名前が決まらなかった行だけ（中に名前を含むだけ・辞書に無い・読めない・1字違い。レースの因子の名前は決まる）で、1行につき1回目と同じ高さと ${READ_H2}px の2つ`, [m.retry, m.firstPl]);
+			assert(m.calls.length === 3 && !m.calls[0].retry && !m.calls[1].retry && m.calls[2].retry && m.calls[2].same, `T224(2) ${N} 1回目は今の2通りの前処理、読み直しは大きくした画そのものを1回`, m.calls);
+			assert(want.every((i) => m.lines.some((l) => l[0] === '0:' + i && l[1] === 'よみなおし' + i)) && m.lines.some((l) => l[0] === '0:0' && l[1] === 'ペースアップ') && !m.lines.some((l) => l[0] === '0:0' && /よみなおし/.test(l[1])) && m.lines.some((l) => l[0] === '0:1' && l[1] === '危険回避'),
+				`T224(2) ${N} 読みの行は元の行の番号に結び付き、1回目の読みも残る`, m.lines);
+			assert(m.log.length === 1 && /読み直した灰色の札 4／7枚/.test(m.log[0]), `T224(2) ${N} 開発ログに読み直した枚数`, m.log);
+			assert(same(r.pooled.retry, m.retry) && same(r.pooled.lines.slice().sort(), m.lines.slice().sort()) && r.pooled.calls.length === 3, `T224(2) ${N} 池の worker（整えを待たない形）でも同じ行を読み直し、読みも同じ`, [r.pooled.retry, r.pooled.calls]);
+			assert(r.known.retry.length === 0 && r.known.calls.length === 2 && r.known.log.length === 0, `T224(2) ${N} 全部の行の名前が決まれば読み直さない`, r.known);
+			assert(r.none.retry.length === 1 && same(r.none.retry[0].idx, [0, 1, 2, 3, 4, 5, 6]) && r.none.calls.length === 3, `T224(2) ${N} 全部の行が読めなければ全部を読み直す`, r.none.retry);
+			assert(r.plain.retry.length === 0 && r.plain.calls.every((c) => !c.retry), `T224(2) ${N} 印の無い画は読み直さない`, r.plain);
+			assert(unexpected(sp.errors).length === 0, `T224(2) ${N} 想定の外のコンソールのエラーなし`, unexpected(sp.errors).slice(0, 3));
 			await sp.ctx.close();
 		});
 
-		await block(`T224(4) ${N} ウィンドウの取り込みの圧縮の目標: 隠しの入口 ${RATE_LIST / 1e6}Mbps・印の無い URL は今の ${RATE_NOW / 1e6}Mbps`, async () => {
+		await block(`T224(4) ${N} ウィンドウの取り込みの圧縮の目標: 因子一覧が働くページ（公開後は印の無い URL も。決定 954）${RATE_LIST / 1e6}Mbps・スイッチ false の印の無い URL は ${RATE_NOW / 1e6}Mbps`, async () => {
 			const got = {};
-			for (const q of ['?factorlist=1', '']) {
-				const sp = await open(file, q);
+			for (const [q, off] of [['?factorlist=1', false], ['', false], ['', true]]) {
+				const sp = await open(file, q, off);
 				const page = sp.page;
 				await page.evaluate(() => {
 					window.__cfg = [];
@@ -185,11 +229,13 @@ export async function register193(env) {
 				await page.waitForFunction(() => window.__cfg.length > 0, null, { timeout: 60000 }).catch(() => {});
 				await page.click('#cap-stop').catch(() => {});
 				await page.waitForFunction(() => !videoBusy && !document.getElementById('video-progress'), null, { timeout: 120000 }).catch(() => {});
-				got[q || 'none'] = await page.evaluate(() => { clearInterval(window.__tick); return window.__cfg.slice(); });
+				got[off ? 'off' : q || 'none'] = await page.evaluate(() => { clearInterval(window.__tick); return window.__cfg.slice(); });
+				if (off) got.swapped = sp.swapped;
 				await sp.ctx.close();
 			}
 			assert(got['?factorlist=1'].length >= 1 && got['?factorlist=1'].every((b) => b === RATE_LIST), `T224(4) ${N} 隠しの入口の取り込みは ${RATE_LIST / 1e6}Mbps`, got);
-			assert(got.none.length >= 1 && got.none.every((b) => b === RATE_NOW), `T224(4) ${N} 印の無い URL の取り込みは今の ${RATE_NOW / 1e6}Mbps のまま`, got);
+			assert(got.none.length >= 1 && got.none.every((b) => b === RATE_LIST), `T224(4) ${N} 印の無い URL（公開後）の取り込みも ${RATE_LIST / 1e6}Mbps`, got);
+			assert(got.swapped && got.off.length >= 1 && got.off.every((b) => b === RATE_NOW), `T224(4) ${N} スイッチ false の印の無い URL の取り込みは ${RATE_NOW / 1e6}Mbps のまま`, got);
 		});
 	}
 

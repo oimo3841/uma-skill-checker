@@ -1,10 +1,11 @@
 // T223（2026-11-28・因子一覧の取り込み PC の確認で出た問題＝親Bセットの未読の丸・診断用の画の保存・結合画像の顔の大きさ。決定 941〜944）の検査。
 // 作り物の画（blocks-190 の __six）で見る。本物の録画と本物の OCR は test:video-local の --list。
 // run-smoke.mjs の末尾から register192() で呼ばれる（塊の見出しはすべて「T223」で始まる。`npm run test:visual -- --only=T223` で回せる）。
-// スイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）は製品の false のままで、隠しの入口（URL の ?factorlist=1）から開く。
-//  (1) 親Bセットの未読の丸: 6人分（両方・親Bセットだけ）で付く・親Bセットを開くと消える・親Aセットだけ・見ている間・1人分・今の動画・静止画では付かない・保存しない
+// スイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）は製品の true（T225）のままで、隠しの入口（URL の ?factorlist=1）から開く。
+//  (1) 親Bセットの未読の丸: 6人分（両方・親Bセットだけ）で付く・親Bセットを開くと消える・親Aセットだけ・見ている間・1人分・今の動画・静止画では付かない・保存しない。
+//      印の無い URL も丸は付く（診断の部品は無い）・スイッチ false では丸も無い
 //  (2) 診断用の画の保存: ウィンドウの取り込み（録画を描く canvas を画面の共有の代わりに渡し、圧縮から製品のまま）でボタンが出て、中身（人の画・元の倍率のコマ・
-//      diag.json）がそろう・大きいときはセットと順で分ける・次の取り込みで消える・診断の文に映像の大きさの行。印の無い URL は要素も行も無い
+//      diag.json）がそろう・大きいときはセットと順で分ける・次の取り込みで消える・診断の文に映像の大きさの行。印の無い URL はボタンも行も無い（決定 962）
 //  (3) 結合画像の顔: 6人分の人の画の顔の輪の幅は画面の幅 × 0.126（今の因子画面の実測: DMM版の横 145/1170・iPhone 151/1180）で左の札に掛からない・
 //      UmaStar の3列の見出しの顔の輪は 66px（今の因子画面の見出しの実測 66〜67px）。縮める組（高さの上限を超える人）でも同じ
 // 壊して NG になることの確かめ: 環境変数 T223_BREAK（keep・nodot・face・head・nodiag・split）を付けて回すと、製品をわざと壊した写しを配る（検査の道具だけ）
@@ -126,6 +127,12 @@ export async function register192(env) {
 				return route.fulfill({ status: 200, contentType: (target.endsWith('.js') ? 'text/javascript' : 'text/html') + '; charset=utf-8', body: body.replace(br[1], br[2]) });
 			});
 		}
+		// o.switchOff … 製品のスイッチを false に差し替える（T225）
+		if (o && o.switchOff) await page.route('**/js/factor-list.js*', (route) => {
+			const src = fs.readFileSync(path.join(REPO_ROOT, 'js', 'factor-list.js'), 'utf8'), body = src.replace('const FACTOR_LIST_ENABLED = true;', 'const FACTOR_LIST_ENABLED = false;');
+			sp.swapped = src !== body;
+			return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
+		});
 		await page.route('**/tesseract.js/4.0.2/tesseract.min.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_TESSERACT }));
 		await page.evaluate((f) => {
 			localStorage.setItem('umaSkillDeck:stepTab', '2');
@@ -210,13 +217,21 @@ export async function register192(env) {
 			assert(f.dots === 0 && f.keys.length === 0, `T223(1) ${N} 保存しない（開き直すと消える）`, f);
 			assert(unexpected(sp.errors).length === 0, `T223(1) ${N} 想定の外のコンソールのエラーなし`, unexpected(sp.errors).slice(0, 3));
 			await sp.ctx.close();
-			// 印の無い URL: 今の動画・6人分の動画のあとも丸の要素が無い
-			const off = await open(file, '');
+			// 印の無い URL（公開後。決定 962）: 丸は付き、診断の保存は出ない
+			const plain = await open(file, '');
+			const p1 = await runImport(plain.page, 'inherit3');
+			const p2 = await importSix(plain.page, BOTH);
+			const h = await plain.page.evaluate(() => ({ dots: __t223.dots(), diag: !!document.getElementById('factorlist-diag'), rec: !!window.__rec, extra: Array.from(document.querySelectorAll('[class*="factorlist"], [id*="factorlist"]'), (e) => e.id || e.className) }));
+			assert(p1.result.ok && p2.ok && h.dots === 1 && !h.diag && !h.rec && h.extra.length === 1 && /factorlist-setb-dot/.test(h.extra[0]), `T223(1) ${N} 印の無い URL は親Bセットの丸だけが付き、診断のボタンの要素・控えが無い`, [p2, h]);
+			assert(unexpected(plain.errors).length === 0, `T223(1) ${N} 印の無い URL も想定の外のコンソールのエラーなし`, unexpected(plain.errors).slice(0, 3));
+			await plain.ctx.close();
+			// スイッチ false（差し替え）の印の無い URL: 今の動画・6人分の動画のあとも丸の要素が無い
+			const off = await open(file, '', { switchOff: true });
 			const r1 = await runImport(off.page, 'inherit3');
 			const r2 = await importSix(off.page, BOTH);
-			const g = await off.page.evaluate(() => ({ dots: __t223.dots(), diag: !!document.getElementById('factorlist-diag'), rec: !!window.__rec, extra: document.querySelectorAll('[class*="factorlist"], [id*="factorlist"]').length }));
-			assert(r1.result.ok && !r2.ok && g.dots === 0 && !g.diag && !g.rec && g.extra === 0, `T223(1) ${N} 印の無い URL は丸・診断のボタンの要素が無い`, [r2, g]);
-			assert(unexpected(off.errors).length === 0, `T223(1) ${N} 印の無い URL も想定の外のコンソールのエラーなし`, unexpected(off.errors).slice(0, 3));
+			const g = await off.page.evaluate(() => ({ enabled: UmaFactorList.ENABLED, dots: __t223.dots(), diag: !!document.getElementById('factorlist-diag'), rec: !!window.__rec, extra: document.querySelectorAll('[class*="factorlist"], [id*="factorlist"]').length }));
+			assert(off.swapped && g.enabled === false && r1.result.ok && !r2.ok && g.dots === 0 && !g.diag && !g.rec && g.extra === 0, `T223(1) ${N} スイッチ false の印の無い URL は丸・診断のボタンの要素が無い`, [r2, g]);
+			assert(unexpected(off.errors).length === 0, `T223(1) ${N} スイッチ false の印の無い URL も想定の外のコンソールのエラーなし`, unexpected(off.errors).slice(0, 3));
 			await off.ctx.close();
 		});
 
@@ -320,20 +335,22 @@ export async function register192(env) {
 			assert(!gone.box && !gone.line, `T223(2) ${N} 次の取り込みでボタンは消え、映像の行も出ない`, gone);
 			assert(unexpected(sp.errors).length === 0, `T223(2) ${N} 想定の外のコンソールのエラーなし`, unexpected(sp.errors).slice(0, 3));
 			await sp.ctx.close();
-			// 印の無い URL のウィンドウの取り込み: 要素も行も無い（6人分は今のまま失敗する）
-			const off = await open(file, '');
-			await off.page.evaluate(() => {
+			// 印の無い URL のウィンドウの取り込み（公開後。決定 962）: 6人分を取り込んでも、診断のボタン・映像の行は無い
+			const plain = await open(file, '');
+			await plain.page.evaluate(() => {
 				const S = __six, P = S.person;
-				const docs = { 1: S.doc([P(1, 14), P(2, 9), P(3, 11)]), 2: S.doc([P(4, 10)]) };
-				__t223.fakeShare(S.landscape(S.source(docs, S.scroll(1, 0, 400))));
+				const docs = { 1: S.doc([P(1, 14), P(2, 9), P(3, 11)]), 2: S.doc([P(4, 10), P(1, 14), P(5, 8)]) };
+				__t223.fakeShare(S.landscape(S.source(docs, S.scroll(1, 0, docs[1].end).concat(S.scroll(2, 0, docs[2].end)))));
+				selectPersonSet(0); window.__toasts = [];
 			});
-			await off.page.click('#personset-A-wrap .video-capture-btn');
-			await off.page.waitForFunction(() => window.__capDone, null, { timeout: 180000 });
-			await off.page.click('#cap-stop');
-			await off.page.waitForFunction(() => !videoBusy && !document.getElementById('video-progress') && !!document.querySelector('#video-error, #cap-fail'), null, { timeout: 180000 });
-			const o = await off.page.evaluate(() => { document.getElementById('opt-devlog').checked = true; renderDevLog(); return { diag: !!document.getElementById('factorlist-diag'), dots: __t223.dots(), line: /取り込んだ映像/.test(document.getElementById('dev-log').textContent), env: /■ 実行環境/.test(document.getElementById('dev-log').textContent) }; });
-			assert(!o.diag && o.dots === 0 && !o.line && o.env, `T223(2) ${N} 印の無い URL はウィンドウの取り込みでもボタン・丸・映像の行が無い`, o);
-			await off.ctx.close();
+			await plain.page.click('#personset-A-wrap .video-capture-btn');
+			await plain.page.waitForFunction(() => window.__capDone, null, { timeout: 180000 });
+			await plain.page.click('#cap-stop');
+			await plain.page.waitForFunction(() => !videoBusy && !document.getElementById('video-progress') && (!!document.querySelector('#video-error, #cap-fail') || (window.__toasts.some((t) => t.includes('取得しました')) && !stitchInProgress)), null, { timeout: 180000 });
+			const o = await plain.page.evaluate(() => { document.getElementById('opt-devlog').checked = true; renderDevLog(); return { files: persons.map((p) => p.files.length), diag: !!document.getElementById('factorlist-diag'), line: /取り込んだ映像/.test(document.getElementById('dev-log').textContent), env: /■ 実行環境/.test(document.getElementById('dev-log').textContent) }; });
+			assert(o.files.every((n) => n > 0) && !o.diag && !o.line && o.env, `T223(2) ${N} 印の無い URL のウィンドウの取り込みは6人分が入り、診断のボタン・映像の行が無い`, o);
+			assert(unexpected(plain.errors).length === 0, `T223(2) ${N} 印の無い URL も想定の外のコンソールのエラーなし`, unexpected(plain.errors).slice(0, 3));
+			await plain.ctx.close();
 		});
 
 		await block(`T223(3) ${N} 結合画像の顔は今の因子画面の顔と同じ大きさ（3列・2列・縮める組）`, async () => {

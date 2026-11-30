@@ -11,18 +11,20 @@
  *    取れた人だけを入れる（決定 936）。写っていないタブのセットは変えない。人の画の結合は composeList6。
  * 当てはまらなければ今の流れの結果のまま。ウィンドウの取り込み（js/pc-capture.js）は findListRect で横画面の因子一覧を切り出す（決定 937）。
  * 隠しの入口で開いたページは、6人分の取り込みのあとに診断用の画の保存（diagRecord・diagZips。T223・決定 944）を出せる。
- * T224: 6人分の画の画質の下限（quality6）・2回読み（stackRows6）・取り込みの圧縮の目標（CAPTURE_BITRATE）・飛びのあとにつないだ所の印・診断の zip に映像。
+ * T224: 6人分の画の画質の下限（quality6）・取り込みの圧縮の目標（CAPTURE_BITRATE）・飛びのあとにつないだ所の印・診断の zip に映像。
+ * T225: 読み直し（retry6。1回目で名前が決まらなかった札だけ）・並びの終わりで使わなかったコマの札が写っていれば印を付けない（shownIn）・公開（スイッチ true）。
  *
- * **FACTOR_LIST_ENABLED は false（T224 でスイッチを true にする）。false の間、ページの動きは因子一覧が無いときと同じ。**
- * ただし、URL に印（?factorlist=1）を付けて開いたページは、その読み込み中だけ true と同じに動く（隠しの入口。決定 939。保存はしない）。
+ * **FACTOR_LIST_ENABLED は true（T225 で公開。決定 963）。false に戻すと、ページの動きは因子一覧が無いときと同じ。**
+ * URL に印（?factorlist=1）を付けて開いたページだけ、その読み込み中は診断の保存と診断の文の映像の行を出す（隠しの入口。決定 939・962。保存はしない）。
+ * false のときも、印を付けて開いたページは true と同じに動く。
  */
 (function (global) {
 	'use strict';
 
-	const FACTOR_LIST_JS_VERSION = '2026-11-29a';
-	// 因子一覧の取り込みのスイッチ（決定 925。T224 でスイッチを true にする）
-	const FACTOR_LIST_ENABLED = false;
-	// 隠しの入口（決定 939。公開の前においもさんが自分の PC で試す）: URL の ?factorlist=1 は、読み込んだ時点の1回だけ見る
+	const FACTOR_LIST_JS_VERSION = '2026-11-30a';
+	// 因子一覧の取り込みのスイッチ（決定 925。T225 で true＝公開。決定 963）
+	const FACTOR_LIST_ENABLED = true;
+	// 隠しの入口（決定 939・962。公開後は不具合の調べ〔診断の保存〕に使う）: URL の ?factorlist=1 は、読み込んだ時点の1回だけ見る
 	const FACTOR_LIST_TRIAL = (() => {
 		try { return new URLSearchParams(global.location.search).get('factorlist') === '1'; } catch (e) { return false; }
 	})();
@@ -607,10 +609,10 @@
 
 	/**
 	 * 1つの区間のコマ（時刻の順）の札をつなぐ。read(t) は時刻 t のコマ（同じ形）を返す。
-	 * 戻り値 { rows（上から。gapBefore は直前との間に重なりの無い飛びがある印）, gaps, skipped, tailSkipped }
+	 * 戻り値 { rows（上から。gapBefore は直前との間に重なりの無い飛びがある印）, gaps, skipped, tailSkipped, tail（並びの終わりで使わなかったコマ） }
 	 */
 	async function buildSequence(frames, read, tEnd) {
-		const chunks = [];
+		const chunks = [], tail = [];
 		let cur = null, lastT = null, skipped = 0, tailSkipped = 0, gaps = 0;
 		const put = (f, found) => {
 			const j = applyMatch(f, found.chunk, found.m);
@@ -637,25 +639,41 @@
 				}
 				found = bestMatch(f, chunks);
 				// 後の時刻が今の並びに重なった: このコマは粗かっただけ
-				if (!found && beyond != null) { skipped++; lastT = beyond; tailSkipped = 0; continue; }
+				if (!found && beyond != null) { skipped++; lastT = beyond; tailSkipped = 0; tail.length = 0; continue; }
 			}
-			if (found) { put(f, found); lastT = f.t; tailSkipped = 0; continue; }
+			if (found) { put(f, found); lastT = f.t; tailSkipped = 0; tail.length = 0; continue; }
 			// どこにも重ならない: 少し後のコマが今の並びに重なれば、このコマは粗かっただけ。重ならず、このコマと中身が合えば、飛んだ先の本物の一覧
 			const fresh = { rows: f.cards.map((c) => newRow(f, c)), prevJ: 0 };
 			const g = f.t + OPT6.confirmGap <= tEnd ? await read(f.t + OPT6.confirmGap) : null;
 			const usable = g && g.tab === f.tab && g.cards.length >= 2;
 			if (usable && bestMatch(g, chunks)) { skipped++; continue; }
 			const mg = usable ? matchChunk(g, fresh) : null;
-			if (!mg) { skipped++; tailSkipped++; continue; }
+			if (!mg) { skipped++; tailSkipped++; tail.push(f); continue; }
 			chunks.splice(chunks.indexOf(cur) + 1, 0, fresh);
 			gaps++;
 			cur = fresh;
 			put(g, { chunk: fresh, m: mg });
-			lastT = g.t; tailSkipped = 0;
+			lastT = g.t; tailSkipped = 0; tail.length = 0;
 		}
 		const rows = [];
 		chunks.forEach((c, i) => c.rows.forEach((r, k) => { r.gapBefore = i > 0 && k === 0; rows.push(r); }));
-		return { rows, gaps: chunks.length - 1, jumped: gaps, skipped, tailSkipped, chunks };
+		return { rows, gaps: chunks.length - 1, jumped: gaps, skipped, tailSkipped, tail, chunks };
+	}
+
+	/**
+	 * T225（決定 961）: コマの札 cards（高さのそろった札。上から。{ a, kind, sig }）が、どれも使った並び chunks に写っていると確かめられるか。
+	 * 隣との間が pitch の holeStep 倍より空く所で分け、まとまりごとに、同じ種類で中身の違いが cardMax 以内の札が同じ順に続く場所があるか。
+	 * 札が無い・どこかのまとまりが見つからないときは確かめられない（false）
+	 */
+	function shownIn(cards, chunks, pitch) {
+		if (!cards || !cards.length) return false;
+		const runs = [];
+		cards.forEach((c, i) => { if (i && c.a - cards[i - 1].a <= pitch * OPT6.holeStep) runs[runs.length - 1].push(c); else runs.push([c]); });
+		const same = (c, row) => row.kind === c.kind && row.samples.some((s) => thumbDiff(c.sig, s.sig) <= OPT6.cardMax);
+		return runs.every((run) => chunks.some((chunk) => {
+			for (let j = 0; j + run.length <= chunk.rows.length; j++) if (run.every((c, i) => same(c, chunk.rows[j + i]))) return true;
+			return false;
+		}));
 	}
 
 	/** 並びを青い札で人に分ける。peekY（縮めたコマの px）より下にしか青い札が来ず、一覧の終わりも写っていない最後の人は外す（飛びのある人は、
@@ -690,7 +708,8 @@
 			nextSeen = true;
 		}
 		if (persons.length > 3) { persons.length = 3; persons[2].uncertain = true; nextSeen = true; }
-		if (seq.tailSkipped > 0) persons[persons.length - 1].uncertain = true;
+		// 並びの終わりで使わなかったコマがある: そのコマの札が使ったコマに写っていると確かめられなければ（tailCovered でなければ）印を付ける（決定 961）
+		if (seq.tailSkipped > 0 && !seq.tailCovered) persons[persons.length - 1].uncertain = true;
 		persons.forEach((p) => { p.partial = false; });
 		const end = persons[persons.length - 1];
 		if (!nextSeen && !end.rows[end.rows.length - 1].samples.some((s) => s.endGrey)) end.partial = true;
@@ -817,7 +836,7 @@
 				}
 				return (f.whole = { t: f.t, tab: f.tab, cards: best });
 			};
-			const sets = [];
+			const sets = [], built = [];
 			for (const tab of [1, 2]) {
 				const own = segments.filter((g) => g.tab === tab && g.frames.length >= OPT6.minSegment);
 				if (!own.length) continue;
@@ -842,11 +861,19 @@
 					// 読み足しは控えを足すだけ（並びは変えない）
 					g.cards.forEach((c, i) => { const row = hit.chunk.rows[hit.m.j + i]; if (row) addSample(row, g, c); });
 				}
+				built.push({ tab, from, to, seq });
+				progress(0.65 + 0.1 * tab / 2);
+			}
+			// 並びの終わりで使わなかったコマ（T225・決定 961）: そのコマの札がどれも使った並び（タブの切り替わりの途中は、もう一方のタブの一覧が写る
+			// ことがあるので両方のタブ）に写っていると確かめられたら、終わりの欠けの印を付けない。確かめるのは一覧の端で切れていない札の全部
+			const everyChunk = [].concat.apply([], built.map((q) => q.seq.chunks));
+			for (const { tab, from, to, seq } of built) {
+				if (seq.tailSkipped > 0) seq.tailCovered = seq.tail.length > 0 && seq.tail.every((f) => { const raw = cache.get(f.t); return !!raw && shownIn(raw.cards.filter(whole), everyChunk, pitch); });
 				const persons = splitPersons(seq, found.titleTop * s + W * OPT6.peekLine);
 				log('[因子一覧] ' + tab + '人目のタブ ' + from.toFixed(2) + '〜' + to.toFixed(2) + '秒: 札 ' + persons.map((p) => p.rows.length + (p.partial ? '（途中まで）' : '')).join('／')
-					+ '（控えが1つの札 ' + seq.rows.filter((r) => r.samples.length === 1).length + '・使わなかったコマ ' + seq.skipped + '・重なりの無い飛び ' + seq.gaps + '）');
-				if (persons.length) sets.push({ set: tab - 1, persons, from, to, gaps: seq.gaps, skipped: seq.skipped, jumped: seq.jumped, tailSkipped: seq.tailSkipped });
-				progress(0.65 + 0.1 * tab / 2);
+					+ '（控えが1つの札 ' + seq.rows.filter((r) => r.samples.length === 1).length + '・使わなかったコマ ' + seq.skipped + '・重なりの無い飛び ' + seq.gaps
+					+ (seq.tailSkipped > 0 ? '・終わりの ' + seq.tail.map((f) => f.t.toFixed(2) + '秒').join(',') + ' の札は' + (seq.tailCovered ? 'ほかのコマに写っている' : '確かめられない') : '') + '）');
+				if (persons.length) sets.push({ set: tab - 1, persons, from, to, gaps: seq.gaps, skipped: seq.skipped, jumped: seq.jumped, tailSkipped: seq.tailSkipped, tailCovered: !!seq.tailCovered });
 			}
 			if (!sets.length) throw listError('too-few', '因子一覧（6人分）のタブの区間が無い');
 			// 2. 使うコマを決めて、等倍で読み直して並べる
@@ -1111,15 +1138,19 @@
 		// 結合画像の顔（T223）: 輪の幅は画面の幅のこの割合にする（今の因子画面の実測: DMM版の横の切り出し 145/1170・iPhone 151/1180）
 		faceRing: 0.126, faceRingFrom: 0.55,   // 輪の幅は、顔の矩形のこの高さから下で測る
 		faceGap: 4,                  // 顔と左の札の間にあける長さ（px）
-		// T224: 灰色の札の行は、今の大きさ（common.js の stackRowsWithMeta と同じ）と、高さ readH2（px）の2回並べて読む（stackRows6）
-		readH2: 96
+		// T224・T225: 灰色の札の行は、まず今の大きさ（common.js の stackRowsWithMeta）で読み、名前が決まらなかった行だけを今の大きさと高さ readH2（px）で読み直す（retry6）
+		readH2: 108
 	});
 
-	/* ── 6人分の画の画質の判定と、OCR に渡す画（T224・決定 948 の案1・953） ─────────────
+	/* ── 6人分の画の画質の判定と、OCR に渡す画（T224・決定 948 の案1・953、T225・決定 956・958・959） ─────────────
 	 * 足切りの下限: 6人分の画は札の小さな画面を幅 1170px に引き伸ばした画なので、common.js の鮮明度（足切り 120。今の因子画面〔継承〕の画で決めた値）が
 	 * 内容の違いで低く出る（1920×1080 の画面で 79〜110）。読みの実測（T224 の H1。取り込みのまね・本物の Tesseract・2回読み）で、鮮明度 54〜185 は
 	 * 名前の 98% 以上を読め、30〜34 は 95.8% に落ちた。6人分の画の「ぼやけ」の下限だけを LIST6_MIN_SHARPNESS にする（小さすぎの足切りと文は今のまま）。
-	 * 2回読み: 同じ行を大きさを変えて2回並べると、字の細かい所の読み違い（「JDダービー」など）が減る（1920×1080 のまね5回で 96.3% → 98.6%・余分な検出 0）。 */
+	 * 読み直し: 同じ行を大きさを変えて読むと、字の細かい所の読み違い（「JDダービー」など）が減る（T224）。時間を抑えるため、T225（決定 956・958・959）からは
+	 * 全部の行を2回読まず、1回目（今の大きさ・2通りの前処理）の読みで名前が決まらなかった行だけを、今の大きさと高さ readH2 の2つを並べた
+	 * 前処理をしない画で1回読み直す。おいもさんの PC の取り込み2本（ア・イ。灰色の札 208枚ずつ）で、名前 207・206枚（全部を2回読みは
+	 * 208・205、1回読みは 207・200）・読みの時間は1回読みの 1.23〜1.26 倍（全部を2回読みは 1.9〜2.1 倍）。読み直しを高さ readH2 の1つだけに
+	 * すると、ア・イは 207・205枚だが、1920×1080 の取り込みのまね5本の中央値が 208／214枚に下がった（2つ並べると 210、全部を2回読みは 211）。 */
 	const LIST6_MIN_SHARPNESS = 50;
 	/** assessImageQuality（common.js）の戻り値 q を、6人分の画の下限で読み直す。足切りが「ぼやけ」だけで下限以上なら通す（q は変えずに新しい値を返す） */
 	function quality6(q) {
@@ -1127,13 +1158,24 @@
 		if (q.rejectKinds.length !== 1 || q.rejectKinds[0] !== 'blurry') return q;
 		return Object.assign({}, q, { ok: true, rejectKinds: [], reasons: [] });
 	}
-	/** 6人分の灰色の札の行（detectRows6 の rows）を OCR に渡す1枚の画。stackRowsWithMeta（common.js）と同じ並べ方で、各行を2回（今の大きさと高さ readH2）並べる。
-	 * 戻り値も同じ形 { canvas, placements }（placements の rowIndex は同じ行が2つ） */
-	function stackRows6(base, rows) {
+	/** 6人分の灰色の札の行（detectRows6 の rows。count 行）のうち、読み lines（attachStarsToLines の出力。画の鍵 imageKey）で名前が決まらなかった行の番号（上から）。
+	 * 決まった: その行の読みのどれかを known(字) が true と答える（照合の辞書の名前そのもの。中に含むだけ・1字違いは決まっていない扱い） */
+	function unnamedRows6(lines, count, imageKey, known) {
+		const done = new Set(), prefix = String(imageKey) + ':';
+		(lines || []).forEach((l) => { if (l.rowKey && l.rowKey.indexOf(prefix) === 0 && known && known(l.text)) done.add(Number(l.rowKey.slice(prefix.length))); });
+		const out = [];
+		for (let i = 0; i < count; i++) if (!done.has(i)) out.push(i);
+		return out;
+	}
+
+	/** 読み直しで OCR に渡す1枚の画: rows のうち indexes の行を、stackRowsWithMeta（common.js）と同じ並べ方で並べる。1行につき、
+	 * 今の大きさ（stackRowsWithMeta と同じ倍率）と高さ readH2 の2つを続けて並べる。戻り値も同じ形 { canvas, placements }
+	 * （placements の rowIndex は rows の中の番号。同じ番号が2つ続く） */
+	function stackRetry6(base, rows, indexes) {
 		const items = [];
-		rows.forEach((r, i) => {
-			items.push({ r, i, k: Math.max(1, Math.min(4, ROW_TARGET_HEIGHT / r.h)) });
-			items.push({ r, i, k: OPT6R.readH2 / r.h });
+		indexes.forEach((i) => {
+			const r = rows[i];
+			[Math.max(1, Math.min(4, ROW_TARGET_HEIGHT / r.h)), OPT6R.readH2 / r.h].forEach((k) => items.push({ r, i, k }));
 		});
 		const ws = items.map((it) => Math.round(it.r.w * it.k)), hs = items.map((it) => Math.round(it.r.h * it.k));
 		const gap = Math.round(ROW_TARGET_HEIGHT * 0.6), padX = 30;
@@ -1153,6 +1195,46 @@
 			y += hs[j] + gap;
 		});
 		return { canvas, placements };
+	}
+
+	/* 因子の画面に並ぶ名前のうち、UmaStar の照合の辞書に無いもの（レースの因子など）も「名前が決まった」とみなすための名前の集まり
+	 * （data/melop-sheet-rows.json の行の名前を正規化したもの。UmaExam の照合の辞書と同じ元。T225）。灰色の札の約2割がレースの因子で、
+	 * 辞書だけで見ると毎回読み直しになる。版の表を2か所に持たないように、?v= を付けず毎回確かめ直して読む（cache: 'no-cache'）。
+	 * 読めなければ空（読み直す札が増えるだけ） */
+	let factorNamesPromise = null;
+	function factorNames6() {
+		if (!factorNamesPromise) {
+			factorNamesPromise = fetch('data/melop-sheet-rows.json', { cache: 'no-cache' })
+				.then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+				.then((json) => new Set(((json && json.rows) || []).filter((r) => r && !r.slot && r.name).map((r) => normalizeText(r.name))))
+				.catch((err) => { console.warn('因子の名前の一覧を読み込めませんでした（読み直す札が増えます）', err); factorNamesPromise = null; return new Set(); });
+		}
+		return factorNamesPromise;
+	}
+
+	/**
+	 * 6人分の画1枚の読み直し（ページの processPersonImages が、この画の1回目の読みを積んだあとに呼ぶ）。
+	 * o: { first（この画の1回目の読み [{ job（{ res } か { err } になる Promise）, placements }]）, base, detection, rowStars, file, imageKey, worker,
+	 *      known（unnamedRows6 に渡す。関数か、関数になる Promise） }
+	 * 1回目の読みがそろうのを待ち、名前が決まらなかった行があれば、その行を並べ直した画（stackRetry6。前処理はしない）を1回読む。
+	 * 戻り値 { rows（読み直した行の番号）, reads（processPersonImages の読みの控えと同じ形。0か1つ） }
+	 */
+	async function retry6(o) {
+		const lines = [];
+		for (const r of o.first) {
+			const got = await r.job;
+			if (got.err) continue;   // 失敗した読みはページが知らせる。読めた分で決まらない行は読み直す
+			lines.push.apply(lines, attachStarsToLines(extractLinesWithBBox(got.res.data), r.placements, o.rowStars, o.imageKey));
+		}
+		const rows = unnamedRows6(lines, o.detection.rows.length, o.imageKey, await o.known);
+		const reads = [];
+		if (!rows.length) return { rows, reads };
+		const stacked = global.UmaFactorList.stackRetry6(o.base, o.detection.rows, rows);   // 公開の名前で呼ぶ（検査が差し替えて、渡した画を控える）
+		if (o.worker.room) await o.worker.room();
+		const job = Promise.resolve().then(() => o.worker.recognize(stacked.canvas)).then((res) => ({ res }), (err) => ({ err }));
+		if (!o.worker.prepared) await job;   // 池でない1本の worker は1回ずつ
+		reads.push({ job, file: o.file, i: o.imageKey, detection: o.detection, placements: stacked.placements, rowStars: o.rowStars });
+		return { rows, reads };
 	}
 
 	/** 読み取りの画 base（toBaseCanvas の戻り値）の札 [{ a, h, kind, x0, x1 }]（base の px。x0・x1 は札の左右の端）。印が無い・測れなければ null */
@@ -1294,7 +1376,7 @@
 			flow: o.capture ? 'window' : 'video', blob, offset: cap ? cap.offset : 0,
 			rect: rect ? { x: rect.x, y: rect.y, w: rect.w, h: rect.h } : null,
 			capture: cap ? cap.info : null, geometry: list.geometry || null, labels: o.labels.slice(), log: (o.log || []).slice(),
-			sets: list.sets.map((g) => ({ set: g.set, from: g.from, to: g.to, gaps: g.gaps, jumped: g.jumped, skipped: g.skipped, tailSkipped: g.tailSkipped,
+			sets: list.sets.map((g) => ({ set: g.set, from: g.from, to: g.to, gaps: g.gaps, jumped: g.jumped, skipped: g.skipped, tailSkipped: g.tailSkipped, tailCovered: g.tailCovered,
 				persons: g.persons.map((p) => ({ files: p.files.slice(), cards: p.cards, uncertain: p.uncertain, partial: p.partial, diag: p.diag || null })) }))
 		};
 	}
@@ -1344,7 +1426,7 @@
 		const total = rec.sets.reduce((s, g) => s + g.persons.reduce((a, p) => a + p.files.length, 0), 0);
 		for (const g of rec.sets) {
 			const letter = g.set ? 'B' : 'A';
-			const set = { set: letter, from: g.from, to: g.to, gaps: g.gaps, jumped: g.jumped, skipped: g.skipped, tailSkipped: g.tailSkipped, persons: [] };
+			const set = { set: letter, from: g.from, to: g.to, gaps: g.gaps, jumped: g.jumped, skipped: g.skipped, tailSkipped: g.tailSkipped, tailCovered: g.tailCovered, persons: [] };
 			const times = new Map();
 			for (let r = 0; r < g.persons.length; r++) {
 				const p = g.persons[r], label = rec.labels[g.set * 3 + r];
@@ -1476,7 +1558,7 @@
 	global.UmaFactorList = Object.freeze({
 		VERSION: FACTOR_LIST_JS_VERSION,
 		ENABLED: FACTOR_LIST_ENABLED || FACTOR_LIST_TRIAL,
-		TRIAL: FACTOR_LIST_TRIAL && !FACTOR_LIST_ENABLED,
+		TRIAL: FACTOR_LIST_TRIAL,   // 診断の保存と診断の文の映像の行を出すページ（隠しの入口。公開後も同じ。決定 962）
 		OPT6R,
 		OPT: Object.freeze(Object.assign({}, OPT)),
 		OPT6,
@@ -1491,6 +1573,7 @@
 		import6,
 		scanCards,
 		buildSequence,
+		shownIn,
 		splitPersons,
 		isList6,
 		composeList6,
@@ -1502,7 +1585,10 @@
 		topCards6,
 		MIN_SHARPNESS6: LIST6_MIN_SHARPNESS,
 		quality6,
-		stackRows6,
+		unnamedRows6,
+		stackRetry6,
+		factorNames6,
+		retry6,
 		CAPTURE_BITRATE,
 		DIAG,
 		captureLine,
