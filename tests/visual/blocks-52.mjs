@@ -41,7 +41,7 @@ export async function register52(env) {
 	const openRaceList = async (page) => { await page.click('#hdr-race-slot [data-usd-act="set-race"]'); await page.waitForSelector('[data-usd-el="race-list"]'); };
 
 	await block('段0b(1)(2)(5) 選択欄に終わったレース（selectable: false）が出ない／ほかの行（selectable: false 以外）はすべて出る／行は消えていない（getUpcomingRaces は全行・終わったレースは selectable: false のまま）', async () => {
-		assert(ENDED.length === 1 && ENDED[0] === 'race-0001' && RACES.length === 7 && SEL.length === 6, '段0b データ: selectable: false は race-0001 の1行だけ・全7行・選べるのは6行', { ENDED, n: RACES.length, sel: SEL.length });
+		assert(ENDED.length === 1 && ENDED[0] === 'race-0001' && RACES.length === 8 && SEL.length === 7, '段0b データ: selectable: false は race-0001 の1行だけ・全8行・選べるのは7行（2026-11-30〔DA06〕: race-0008 が増えた）', { ENDED, n: RACES.length, sel: SEL.length });
 		for (const w of [390, 1280]) {
 			const sp = await openSp({ w, h: w === 1280 ? 900 : 844 });
 			await openRaceList(sp.page);

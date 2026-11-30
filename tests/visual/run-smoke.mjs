@@ -2092,7 +2092,7 @@ await noticeBlock('special.html — 既定は新UI／切り替えの告知モー
  *
  * 第2段階（exam×Deck）の着手にあたり、それまで exam を見る項目が 0 件だった
  * ところに受け皿を作った。読み込める・コンソールエラー0・375px で横スクロール無し、
- * に加えて「組み込み135種が登録されて見えている」ことだけを見る。
+ * に加えて「組み込み136種が登録されて見えている」ことだけを見る。
  * ============================================================ */
 await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 {
@@ -2120,8 +2120,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		// 見出しの一言（2nd Edition のバッジの脇。微調整2・D で見出しの下の <p> から移した）
 		header: document.querySelector('header .header-tagline').textContent
 	}));
-	assert(registry.rows === 135 && registry.total === '135' && registry.badge === '135種',
-		'exam: 組み込みの135種が登録されている（①のタブのバッジは「135種」）', registry);
+	assert(registry.rows === 136 && registry.total === '136' && registry.badge === '136種',
+		'exam: 組み込みの136種が登録されている（①のタブのバッジは「136種」）', registry);
 	assert(registry.header.trim() === '技能試験用ツール' && !/\d+種/.test(registry.header),
 		'exam: ヘッダーの見出しに種数を書かない（C-139・微調整1・C(9)で冒頭は「技能試験特化ツール」の1行になった。2026-10-27 に「技能試験用ツール」）', registry.header.slice(0, 40));
 	assert(registry.sp70 === 'sp70緑：17種' && registry.green === '緑59種（実質53種）',
@@ -2164,12 +2164,12 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	assert((await stepState()).panel1, 'exam: ←キーで①へ戻る');
 	// 対象の範囲を既定から動かすとバッジに「（調整あり）」が付き、戻せば消える
 	await page.evaluate(() => setTargetScopeMode('expanded'));
-	assert(await page.textContent('#step1-skill-badge') === '140種（調整あり）', 'exam: 対象を広げると①のバッジに（調整あり）が付く');
+	assert(await page.textContent('#step1-skill-badge') === '141種（調整あり）', 'exam: 対象を広げると①のバッジに（調整あり）が付く');
 	assert(await page.evaluate(() => !document.getElementById('badge-scope-added').classList.contains('hidden')
 		&& document.getElementById('badge-scope-added-text').textContent === '追加5種'),
 		'exam: 対象を広げると「追加5種」のバッジが出る');
 	await page.evaluate(() => setTargetScopeMode('curated'));
-	assert(await page.textContent('#step1-skill-badge') === '123種（調整あり）', 'exam: 対象を絞ると「123種（調整あり）」になる');
+	assert(await page.textContent('#step1-skill-badge') === '124種（調整あり）', 'exam: 対象を絞ると「124種（調整あり）」になる');
 	assert(await page.evaluate(() => !document.getElementById('badge-scope-removed').classList.contains('hidden')
 		&& document.getElementById('badge-scope-removed-text').textContent === '除外12種'
 		&& document.querySelectorAll('#skill-registry-list .registry-removed').length === 12),
@@ -2398,8 +2398,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		return { both, factorOnly, geneOnly, none };
 	});
 	assert(geneSplit.both.note === '＋シナリオ因子25種＋遺伝子10種'
-		&& geneSplit.both.skill === 123 && geneSplit.both.factor === 25 && geneSplit.both.gene === 10
-		&& geneSplit.both.all === 158,
+		&& geneSplit.both.skill === 124 && geneSplit.both.factor === 25 && geneSplit.both.gene === 10
+		&& geneSplit.both.all === 159,
 		'段F(exam): 両方 ON なら「＋シナリオ因子25種＋遺伝子10種」と並記する（合算しない。2026-10-26: 因子24→25種）', geneSplit.both);
 	assert(geneSplit.factorOnly.note === '＋シナリオ因子25種' && geneSplit.geneOnly.note === '＋遺伝子10種'
 		&& geneSplit.none.note === '',
@@ -2407,7 +2407,7 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	await page.evaluate(() => setAptitudeGenesAll(false));
 
 	// シナリオ因子はスキルではないので、「スキル」と付く数には入れない。
-	// 並び（照合・一覧・表）には従来どおり入る＝skillList は 123+24 のまま。
+	// 並び（照合・一覧・表）には従来どおり入る＝skillList は 124+24 のまま。
 	const splitCounts = await page.evaluate(() => {
 		renderSkillCopyTextarea();
 		return {
@@ -2421,20 +2421,20 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 			copyLines: document.getElementById('skill-copy-textarea').value.split('\n').length
 		};
 	});
-	assert(splitCounts.skillOnly === 123 && splitCounts.factorOnly === 25 && splitCounts.all === 148,
-		'exam: シナリオ因子を ON にすると、数える配列はスキル123・因子25に分かれる（並びの skillList は148のまま。2026-10-26: 因子24→25種）', splitCounts);
-	assert(splitCounts.badge === '123種（調整あり）' && splitCounts.registry === '123',
-		'exam: ①のバッジ・一覧の見出しは、因子を足してもスキルだけの数（123）', splitCounts);
-	// 一覧は「外した12種」も取り消し線で残すので 135＋因子25＝160行。数だけがスキルの123になる。
-	assert(splitCounts.rows === 160,
-		'exam: 一覧の行そのものにはシナリオ因子も並ぶ（135＋因子25＝160行）', splitCounts);
+	assert(splitCounts.skillOnly === 124 && splitCounts.factorOnly === 25 && splitCounts.all === 149,
+		'exam: シナリオ因子を ON にすると、数える配列はスキル124・因子25に分かれる（並びの skillList は149のまま。2026-10-26: 因子24→25種）', splitCounts);
+	assert(splitCounts.badge === '124種（調整あり）' && splitCounts.registry === '124',
+		'exam: ①のバッジ・一覧の見出しは、因子を足してもスキルだけの数（124）', splitCounts);
+	// 一覧は「外した12種」も取り消し線で残すので 136＋因子25＝161行。数だけがスキルの124になる。
+	assert(splitCounts.rows === 161,
+		'exam: 一覧の行そのものにはシナリオ因子も並ぶ（136＋因子25＝161行）', splitCounts);
 	// 表記: 因子も並ぶ／書き出される場所には「＋シナリオ因子N種」を添える
-	assert(splitCounts.registryHead === '対象スキル123種＋シナリオ因子25種の一覧を確認する',
-		'exam: 一覧の見出しは「対象スキル123種＋シナリオ因子25種の一覧を確認する」', splitCounts.registryHead);
-		assert(splitCounts.copyHint === 'スキル123種＋シナリオ因子25種・ 148行' && splitCounts.copyLines === 148,
-		'exam: スキル名のコピーの見出しは「スキル123種＋シナリオ因子25種・ 148行」（種数を分けて書き、行数は実際の148行。微調整2のCで短くした）', splitCounts);
+	assert(splitCounts.registryHead === '対象スキル124種＋シナリオ因子25種の一覧を確認する',
+		'exam: 一覧の見出しは「対象スキル124種＋シナリオ因子25種の一覧を確認する」', splitCounts.registryHead);
+		assert(splitCounts.copyHint === 'スキル124種＋シナリオ因子25種・ 149行' && splitCounts.copyLines === 149,
+		'exam: スキル名のコピーの見出しは「スキル124種＋シナリオ因子25種・ 149行」（種数を分けて書き、行数は実際の149行。微調整2のCで短くした）', splitCounts);
 	await page.evaluate(() => { setScenarioFactorsAll(false); setAptitudeGenesAll(false); setTargetScopeMode('default'); });
-	assert(await page.textContent('#step1-skill-badge') === '135種', 'exam: 調整を戻すとバッジも「135種」に戻る');
+	assert(await page.textContent('#step1-skill-badge') === '136種', 'exam: 調整を戻すとバッジも「136種」に戻る');
 	assert(await page.evaluate(() => ['badge-scope-added', 'badge-scope-removed', 'badge-scenario-factors', 'badge-genes']
 		.every((id) => document.getElementById(id).classList.contains('hidden'))),
 		'exam: 既定に戻すと4つの追加バッジは出ない');
@@ -2476,7 +2476,7 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 
 	/* --- UmaSkill Deck への受け渡し（手順3）---
 	   OCRを回さずに、合成した行を本物の照合関数に通して結果を作る（special と同じ考え方）。
-	   親Aは135種すべて検出（うち1件は★不明）、親Bは先頭20件だけ検出。 */
+	   親Aは136種すべて検出（うち1件は★不明）、親Bは先頭20件だけ検出。 */
 	const seedExam = (extraNames) => page.evaluate((extra) => {
 		const mk = (names, offset) => matchAllSkillsWithStars(
 			names.map((n, i) => ({ text: n, stars: ((i + offset) % 3) + 1, starsReliable: i !== 4, rowKey: 'r' + i })),
@@ -2502,13 +2502,13 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 			oldGone: !document.getElementById('deck-handoff-note') && !document.getElementById('fab-dot-deck') && !document.getElementById('deck-drawer') && !document.getElementById('deck-drawer-trigger') };
 	});
 	let p = await readExam();
-	assert(p && p.source === 'exam' && p.scope.kind === 'manual' && p.scope.name === '技能試験' && p.skillNames.length === 135,
-		'exam: 判定が終わると :exam キーへ payload が書かれる（source=exam・scope=manual「技能試験」・135件）',
+	assert(p && p.source === 'exam' && p.scope.kind === 'manual' && p.scope.name === '技能試験' && p.skillNames.length === 136,
+		'exam: 判定が終わると :exam キーへ payload が書かれる（source=exam・scope=manual「技能試験」・136件）',
 		p && { source: p.source, scope: p.scope, n: p.skillNames.length });
 	assert(p && p.persons.length === 2 && p.persons[0].label === '親A' && p.persons[1].label === '親B'
-		&& Object.keys(p.persons[0].stars).length === 134 && p.persons[0].unknownStars.length === 1
+		&& Object.keys(p.persons[0].stars).length === 135 && p.persons[0].unknownStars.length === 1
 		&& Object.keys(p.persons[1].stars).length === 20,
-		'exam: persons は special と同じ形（親A 134件＋★不明1件・親B 20件）', p && p.persons.map((x) => [x.label, Object.keys(x.stars).length, x.unknownStars.length]));
+		'exam: persons は special と同じ形（親A 135件＋★不明1件・親B 20件）', p && p.persons.map((x) => [x.label, Object.keys(x.stars).length, x.unknownStars.length]));
 	let n = await noteState();
 	assert(n.visible && n.text === 'Deck (αテスト)に送る' && n.oldGone,
 		'exam: 結果の先頭に「Deck (αテスト)に送る」（停止の1行は T212-A で外した）・旧 Deck の案内とバッジと引き出しは無い', n);
@@ -2630,8 +2630,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		const r = resolveHandoffSkills(pendingOcrHandoff().payload);
 		return { resolved: r.resolved.length, unresolved: r.unresolved, ids: new Set(r.resolved.map((x) => x.id)).size };
 	});
-	assert(resolved.resolved === 135 && resolved.ids === 135 && resolved.unresolved.length === 0,
-		'exam: exam の表記（〇・半角括弧）のまま135件すべてが Deck 側で別々の ID に解決する', resolved);
+	assert(resolved.resolved === 136 && resolved.ids === 136 && resolved.unresolved.length === 0,
+		'exam: exam の表記（〇・半角括弧）のまま136件すべてが Deck 側で別々の ID に解決する', resolved);
 	await deckFrame.locator('[data-ocr-act="import"]').click();
 	await page.waitForTimeout(600);
 	const dlg = await frame.evaluate(() => ({
@@ -2641,8 +2641,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		name: document.querySelector('[data-ocr-el="record-name"]').value,
 		warn: !!document.querySelector('.usd-modal-panel .ocr-warn')
 	}));
-	assert(dlg.title === 'UmaExam OCRの結果を読み込む' && dlg.lead.includes('スキル135件') && !dlg.warn,
-		'exam: 取り込みダイアログは「UmaExam OCR」・135件・未解決の警告なし', dlg);
+	assert(dlg.title === 'UmaExam OCRの結果を読み込む' && dlg.lead.includes('スキル136件') && !dlg.warn,
+		'exam: 取り込みダイアログは「UmaExam OCR」・136件・未解決の警告なし', dlg);
 	assert(dlg.record === '__new__' && dlg.name === '技能試験 候補比較',
 		'exam: 取り込み先の既定は新しい比較シート「技能試験 候補比較」', dlg);
 	await deckFrame.locator('[data-ocr-act="apply"]').click();
@@ -2662,8 +2662,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 			b445: v('445', '親B'),  // 親B は先頭20件だけ → 未検出 0
 		};
 	});
-	assert(rec && rec.skills === 135 && rec.labels.join('・') === '親A・親B',
-		'exam: 比較シートが135件・親A/親B の2候補で作られる', rec);
+	assert(rec && rec.skills === 136 && rec.labels.join('・') === '親A・親B',
+		'exam: 比較シートが136件・親A/親B の2候補で作られる', rec);
 	assert(rec && rec.a1 === 1 && rec.a5 === 0 && rec.a70 === 1 && rec.b1 === 2 && rec.b445 === 0,
 		'exam: 比較シートに★が入る（★不明は0・表記ゆれの名前も正しい ID に入る）', rec);
 	const ex = await readExam();
@@ -2678,14 +2678,14 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	await page.waitForTimeout(400);
 	p = await readExam();
 	// Deck へ渡す skillNames は**因子を含めたまま**（Deck 側はカタログの◆として取り込む）。
-	// 140種＋シナリオ因子25種＝165件。この165は「渡した行数」であって「スキル数」ではない。
-	assert(p && !p.imported && p.scope.name === '技能試験（調整あり）' && p.skillNames.length === 165,
-		'exam: 判定し直すと新しい payload（調整あり・165件＝スキル140＋シナリオ因子25）になり未取り込みに戻る', p && { imported: p.imported, scope: p.scope, n: p.skillNames.length });
+	// 141種＋シナリオ因子25種＝166件。この166は「渡した行数」であって「スキル数」ではない。
+	assert(p && !p.imported && p.scope.name === '技能試験（調整あり）' && p.skillNames.length === 166,
+		'exam: 判定し直すと新しい payload（調整あり・166件＝スキル141＋シナリオ因子25）になり未取り込みに戻る', p && { imported: p.imported, scope: p.scope, n: p.skillNames.length });
 	assert(await page.evaluate(() => {
 		const f = new Set(SCENARIO_INHERITANCE_FACTORS);
 		const pay = JSON.parse(localStorage.getItem('umaSkillDeck:ocrHandoff:exam'));
-		return pay.skillNames.filter((x) => !f.has(x)).length === 140 && pay.skillNames.filter((x) => f.has(x)).length === 25;
-	}), 'exam: 渡した165件の内訳はスキル140件・シナリオ因子25件');
+		return pay.skillNames.filter((x) => !f.has(x)).length === 141 && pay.skillNames.filter((x) => f.has(x)).length === 25;
+	}), 'exam: 渡した166件の内訳はスキル141件・シナリオ因子25件');
 	// 「スキル」と付く数からは因子を外す。検出数もスキルだけを数える（因子は全員が検出済みの種でも増えない）。
 	const factorSplit = await page.evaluate(() => ({
 		skillOnly: skillOnlyList.length, factorOnly: factorOnlyList.length, all: skillList.length,
@@ -2699,11 +2699,11 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		detected0: countDetected(0),
 		detectedWithFactors: skillList.filter((s) => personResults[0].detectedSkills.has(s)).length
 	}));
-	assert(factorSplit.skillOnly === 140 && factorSplit.factorOnly === 25 && factorSplit.all === 165
-		&& factorSplit.badge === '140種（調整あり）' && factorSplit.registry === '140' && factorSplit.statTotal === '140',
-		'exam: ①のバッジ・一覧の見出し・「対象スキル数」カードは、因子を除いた140', factorSplit);
-	assert(factorSplit.detected0 === 140 && factorSplit.detectedWithFactors === 165 && factorSplit.statFound1 === '140',
-		'exam: 検出数はスキルだけを数える（因子込みなら165になるところを140）', factorSplit);
+	assert(factorSplit.skillOnly === 141 && factorSplit.factorOnly === 25 && factorSplit.all === 166
+		&& factorSplit.badge === '141種（調整あり）' && factorSplit.registry === '141' && factorSplit.statTotal === '141',
+		'exam: ①のバッジ・一覧の見出し・「対象スキル数」カードは、因子を除いた141', factorSplit);
+	assert(factorSplit.detected0 === 141 && factorSplit.detectedWithFactors === 166 && factorSplit.statFound1 === '141',
+		'exam: 検出数はスキルだけを数える（因子込みなら166になるところを141）', factorSplit);
 	assert(!factorSplit.statFactorHidden && factorSplit.statFactor === '＋シナリオ因子25種',
 		'exam: 「対象スキル数」カードの下に「＋シナリオ因子25種」が出る', factorSplit);
 	n = await noteState();
@@ -2715,9 +2715,9 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		return { resolved: r.resolved.length, unresolved: r.unresolved, uraId: hit ? hit.id : null,
 			kind: hit ? UmaSkillDeckCore.skillCatalogKind(hit.id) : null };
 	});
-	assert(factorResolve.resolved === 165 && factorResolve.unresolved.length === 0
+	assert(factorResolve.resolved === 166 && factorResolve.unresolved.length === 0
 		&& factorResolve.uraId === 'sf-ura' && factorResolve.kind === 'scenarioFactor',
-		'exam: シナリオ因子も含めて165件すべてが解決し、URAシナリオはカタログの sf-ura に着く', factorResolve);
+		'exam: シナリオ因子も含めて166件すべてが解決し、URAシナリオはカタログの sf-ura に着く', factorResolve);
 	await deckFrame.locator('[data-ocr-act="import"]').click();
 	await page.waitForTimeout(600);
 	const warn = await frame.evaluate(() => {
@@ -2727,8 +2727,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	assert(warn === null, 'exam: シナリオ因子を混ぜても「見つからなかった」警告は出ない', warn);
 	const factorDlg = await frame.evaluate(() =>
 		document.querySelector('.usd-modal-panel .text-xs.text-slate-500').textContent);
-	assert(factorDlg.includes('スキル140件・シナリオ因子25件を取り込みます'),
-		'deck: 取り込みダイアログも「スキル140件・シナリオ因子25件」と分けて書く', factorDlg);
+	assert(factorDlg.includes('スキル141件・シナリオ因子25件を取り込みます'),
+		'deck: 取り込みダイアログも「スキル141件・シナリオ因子25件」と分けて書く', factorDlg);
 	// 取り込んだシートで、カタログ由来の行に◆が付き、名前が「（不明なスキル）」にならないこと。
 	// 行の格子はシートを開いている間だけ描かれるので、取り込んだシートを開いてから見る。
 	await deckFrame.locator('[data-ocr-act="apply"]').click();
@@ -10997,7 +10997,7 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 	assert(syn.edge.atB0 === 0 && syn.edge.atB1 === 1 && syn.edge.justAbove === 2 && syn.edge.atB2 === 2 && syn.edge.max === 3 && syn.edge.min === 0,
 		'効率(7): 境目ちょうどの値は下（左）の区間に入る（区間1は最小を、区間4は最大を含む）', syn.edge);
 
-	// (8) 判定の流れ（OCR の代わりに行を固定）: 照合は拡張モードの辞書の全部で行い、表・コピーは135種のまま。Deck へは独自IDのある対象だけ
+	// (8) 判定の流れ（OCR の代わりに行を固定）: 照合は拡張モードの辞書の全部で行い、表・コピーは136種のまま。Deck へは独自IDのある対象だけ
 	const flow = await page.evaluate(async () => {
 		const calls = { match: 0, dictRows: [] };
 		const orig = { top: readMelopTopRow, match: matchMelopLines, ppi: processPersonImages, tess: window.Tesseract };
@@ -11034,9 +11034,9 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 	assert(flow.eff.calls.match === 1 && flow.eff.calls.dictRows.every((n) => n === flow.eff.dictFull) && flow.eff.runEff,
 		'効率(8): 効率で選ぶで判定すると、拡張モードの辞書の全部（範囲で絞らない）で照合する', flow.eff.calls);
 	assert(JSON.stringify(flow.eff.snap) === JSON.stringify(flow.def.snap) && flow.eff.snap.copy.length > 0 && !flow.eff.melopBtn && !flow.def.melopBtn,
-		'効率(8): 判定結果の表と「★の数をコピー」は既定の135種と同じ（めろっぷ用のボタンは出ない。T104・232 で、既定でも Deck へ送るために拡張の照合は通す）', { eff: flow.eff.snap, def: flow.def.snap });
-	assert(flow.namesOk && flow.starsHasPick && flow.starsNoUnique && flow.def.payload.skillNames.length === 135,
-		'効率(8): Deck へは効率の対象のうち独自IDのあるものを渡し、継承固有は除く（既定では従来どおり135種）', flow);
+		'効率(8): 判定結果の表と「★の数をコピー」は既定の136種と同じ（めろっぷ用のボタンは出ない。T104・232 で、既定でも Deck へ送るために拡張の照合は通す）', { eff: flow.eff.snap, def: flow.def.snap });
+	assert(flow.namesOk && flow.starsHasPick && flow.starsNoUnique && flow.def.payload.skillNames.length === 136,
+		'効率(8): Deck へは効率の対象のうち独自IDのあるものを渡し、継承固有は除く（既定では従来どおり136種）', flow);
 
 	// (9) 「画像を更新」: 範囲や区間を変えたら OCR からやり直す扱い
 	const stale = await page.evaluate(() => {
@@ -11211,8 +11211,8 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 		'効率(D): 範囲の表示は、区間に入る段の値の最大（切り上げ）と最小（切り捨て）を小数第2位で「上限-下限」', { got: rl.got, want: [0, 1, 2, 3].map((k) => rangeOf(k, rl.b)) });
 	assert(fmt2(Math.ceil(7557 / 10)) === '7.56' && fmt2(Math.floor(6170 / 10)) === '6.17' && fmt2(Math.ceil(7551 / 10)) === '7.56' && fmt2(Math.floor(6179 / 10)) === '6.17',
 		'効率(D): 最大値は切り上げ・最小値は切り捨て（7557→7.56、6170→6.17。千分率の整数で計算）', null);
-	assert(JSON.stringify(rl.got) === JSON.stringify(['3.78-2.74', '4.79-3.82', '5.88-4.91', '7.56-6.17']) || JSON.stringify(rl.b) !== JSON.stringify([3779, 4783, 5878]),
-		'効率(D): 初期の境目では、銅 3.78-2.74・銀 4.79-3.82・金 5.88-4.91・虹 7.56-6.17', rl);
+	assert(JSON.stringify(rl.got) === JSON.stringify(['3.78-2.74', '4.79-3.82', '5.88-4.91', '7.56-6.02']) || JSON.stringify(rl.b) !== JSON.stringify([3779, 4783, 5878]),
+		'効率(D): 初期の境目では、銅 3.78-2.74・銀 4.79-3.82・金 5.88-4.91・虹 7.56-6.02（2026-11-30〔DA06〕: 虹の区間でいちばん低いのが 閃脚気鋭・破〔6.023〕になり 6.17 → 6.02）', rl);
 
 	// (11) 375px: 横にはみ出さない。選択肢は2列×2段。吹き出しも画面の内側
 	await page.setViewportSize({ width: 375, height: 800 });
@@ -11686,7 +11686,7 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 	await page.click('label[for="scope-mode-default"]');
 	const back = await page.evaluate(() => ({ panel: document.getElementById('eff-panel').hidden, detail: document.getElementById('scope-detail').hidden,
 		reg: document.getElementById('registry-skill-count').textContent, minis: document.querySelectorAll('#skill-registry-list .eff-mini').length }));
-	assert(back.panel && !back.detail && back.reg === '135' && back.minis === 0, '効率(12): 既定に戻すとバーは消え、一覧は135種に戻る', back);
+	assert(back.panel && !back.detail && back.reg === '136' && back.minis === 0, '効率(12): 既定に戻すとバーは消え、一覧は136種に戻る', back);
 
 	await page.evaluate(() => { ['uma-exam-eff-bounds', 'uma-exam-eff-tiers', 'uma-exam-target-scope'].forEach((k) => localStorage.removeItem(k)); });
 	assert(errors.length === 0, '効率: コンソールエラーなし', errors.slice(0, 3));
