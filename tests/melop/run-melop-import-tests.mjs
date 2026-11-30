@@ -96,7 +96,8 @@ const list = makeList(added);
 console.log('\n(1) 元にいまの行から作った一覧を当てると、いまのファイルとバイト単位で一致');
 check(addedIds.length === 7, '足した行の数が 7（検査が空振りでない）', '実際 ' + addedIds.length);
 check(list.rows.every((r) => r.insertAfterId), '一覧のすべての行に insertAfterId がある');
-check(new Set(list.rows.map((r) => r.insertAfterId)).size === 3, '直前の既存の行は3か所（同じ直前に続けて入れる行がある）', [...new Set(list.rows.map((r) => r.insertAfterId))].length + 'か所');
+// 2026-11-30（DA05）: あとの受け入れで 軌道に乗って（ex-1715）の行が 弧を描いて と 直情 の間に入り、直情 の直前の既存の行が ex-1715 になって 3→4か所
+check(new Set(list.rows.map((r) => r.insertAfterId)).size === 4, '直前の既存の行は4か所（同じ直前に続けて入れる行がある）', [...new Set(list.rows.map((r) => r.insertAfterId))].length + 'か所');
 check(base.melopText !== cur.melop && base.effText !== cur.eff, '元はいまのファイルと違う');
 const r1 = run(list, baseDir);
 check(r1.code === 0, '道具が終了コード 0', r1.stderr);

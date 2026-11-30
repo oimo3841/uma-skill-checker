@@ -77,8 +77,10 @@ export async function register32(env) {
 	// uma-0274 を除いた273衣装では 7b2b0574b18fc64e・CANON f51bcf1d494f95fe のまま（一致を確かめた）。real・r2・vary は変わらない
 	// 2026-11-17（DA04・uma-0274 の隠しイベント「ティアラ、その完全無欠の輝き」〔user〕。training-event-skills 2026-11-17a）: solo271 は 484fcd7637e8ec11 から ea00241a25c2bc89 に
 	// （CANON 39f2bf0436606258→92c882bf15260c00）。この塊は user のイベントをすべて選んだ編成で取るので、uma-0274 の1行だけが変わる: uma-0274 を除いた273衣装では 7b2b0574b18fc64e・CANON f51bcf1d494f95fe のまま（一致を確かめた）。real・r2・vary は変わらない
-	const HASH = { solo271: 'ea00241a25c2bc89', real: 'dfe31ce0c3722f6b', r2: '97a3462802fc5e54', vary: '9265b3639458bec3' };
-	const CANON = { solo271: '92c882bf15260c00', real: '0a1a56e7d28cb8f8', r2: '3a5cdf27564fec57', vary: '8d022e98a6cc681b' };   // 並べ替えた形。変更前（d2e8499）で測った値
+	// 2026-11-30（DA05・衣装 uma-0275・uma-0276 の受け入れと uma-0065 の覚醒Lv6・Lv7）: solo271 は ea00241a25c2bc89 から 4da32a4f044b3377 に（CANON 92c882bf15260c00→c50b8dcc3e57b019）。
+	// 受け入れ前の木では前の値のまま。衣装ごとに比べて、変わったのは足した2行と uma-0065（ミホノブルボン）の1行だけ（ほかの273衣装は同じ）。real・r2・vary は変わらない
+	const HASH = { solo271: '4da32a4f044b3377', real: 'dfe31ce0c3722f6b', r2: '97a3462802fc5e54', vary: '9265b3639458bec3' };
+	const CANON = { solo271: 'c50b8dcc3e57b019', real: '0a1a56e7d28cb8f8', r2: '3a5cdf27564fec57', vary: '8d022e98a6cc681b' };   // 並べ替えた形。変更前（d2e8499）で測った値
 
 	await block('◎合算(1) 計算の層は変わらない: 271衣装の単独・REAL・絞り込み・VARY の出力ハッシュが変更前と同一', async () => {
 		const sp = await openSp({ roster: R1 });
@@ -104,7 +106,7 @@ export async function register32(env) {
 			return { solo271: await hex(solo.map((t) => t.raw).join('\n')), n: solo.length, real: await hex(x.real.raw), r2: await hex(x.r2.raw), vary: await hex(x.vary.raw),
 				canon: { solo271: await hex(solo.map((t) => t.canon).join('\n')), real: await hex(x.real.canon), r2: await hex(x.r2.canon), vary: await hex(x.vary.canon) } };
 		}, { umas: UMAS, REAL: R1, R2, VARY, ACQ });
-		assert(got.n === 274 && got.solo271 === HASH.solo271 && got.canon.solo271 === CANON.solo271, '◎合算(1) 271衣装の単独の出力ハッシュ（' + got.solo271 + '）が変更前と同一', got);
+		assert(got.n === 276 && got.solo271 === HASH.solo271 && got.canon.solo271 === CANON.solo271, '◎合算(1) 271衣装の単独の出力ハッシュ（' + got.solo271 + '）が変更前と同一', got);
 		assert(got.real === HASH.real && got.r2 === HASH.r2 && got.vary === HASH.vary && ['real', 'r2', 'vary'].every((k) => got.canon[k] === CANON[k]), '◎合算(1) REAL・絞り込み・VARY の出力ハッシュが変更前と同一', got);
 		assert(jsErrors(sp.errors).length === 0, '◎合算(1) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
