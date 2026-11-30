@@ -79,8 +79,10 @@ export async function register32(env) {
 	// （CANON 39f2bf0436606258→92c882bf15260c00）。この塊は user のイベントをすべて選んだ編成で取るので、uma-0274 の1行だけが変わる: uma-0274 を除いた273衣装では 7b2b0574b18fc64e・CANON f51bcf1d494f95fe のまま（一致を確かめた）。real・r2・vary は変わらない
 	// 2026-11-30（DA05・衣装 uma-0275・uma-0276 の受け入れと uma-0065 の覚醒Lv6・Lv7）: solo271 は ea00241a25c2bc89 から 4da32a4f044b3377 に（CANON 92c882bf15260c00→c50b8dcc3e57b019）。
 	// 受け入れ前の木では前の値のまま。衣装ごとに比べて、変わったのは足した2行と uma-0065（ミホノブルボン）の1行だけ（ほかの273衣装は同じ）。real・r2・vary は変わらない
-	const HASH = { solo271: '4da32a4f044b3377', real: 'dfe31ce0c3722f6b', r2: '97a3462802fc5e54', vary: '9265b3639458bec3' };
-	const CANON = { solo271: 'c50b8dcc3e57b019', real: '0a1a56e7d28cb8f8', r2: '3a5cdf27564fec57', vary: '8d022e98a6cc681b' };   // 並べ替えた形。変更前（d2e8499）で測った値
+	// 2026-12-01（DA06・DA07、データ 2026-11-30b と skill-step-up 2026-11-30c の受け入れ）: solo271 は 4da32a4f044b3377 から 4b6dd3d279e7fe14 に（CANON c50b8dcc3e57b019→7b55fa8e6aeb7dce）。
+	// 衣装ごとに比べて、変わったのは uma-0249・uma-0275（騎士デュランダル卿の詩・衣装のイベント）と uma-0276（衣装のイベントと、閃脚気鋭・破 ← 序 を◎の組として数える形）の3行だけ。この3衣装を除いた273衣装は受け入れ前と同じ。real・r2・vary は変わらない
+	const HASH = { solo271: '4b6dd3d279e7fe14', real: 'dfe31ce0c3722f6b', r2: '97a3462802fc5e54', vary: '9265b3639458bec3' };
+	const CANON = { solo271: '7b55fa8e6aeb7dce', real: '0a1a56e7d28cb8f8', r2: '3a5cdf27564fec57', vary: '8d022e98a6cc681b' };   // 並べ替えた形。変更前（d2e8499）で測った値
 
 	await block('◎合算(1) 計算の層は変わらない: 271衣装の単独・REAL・絞り込み・VARY の出力ハッシュが変更前と同一', async () => {
 		const sp = await openSp({ roster: R1 });

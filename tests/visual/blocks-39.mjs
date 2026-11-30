@@ -133,9 +133,9 @@ export async function register39(env) {
 	});
 
 	await block('本育成表(4) 金←◎←○: ◎の行1つにして Pt は◎＋○の合算（○は別の行にしない）', async () => {
-		// 金←◎←○（データで31件）のうち、衣装自身が金を持ち、◎も○も表に出ていない衣装を、計算の戻り値から探す（独立に選ぶ）
+		// 金←◎←○（データで32件。2026-12-01 に 閃脚気鋭・急←破←序 が入って31→32。破←序 はヒントLvを共有し、◎と同じ扱い）のうち、衣装自身が金を持ち、◎も○も表に出ていない衣装を、計算の戻り値から探す（独立に選ぶ）
 		const golds2 = [...STEP.keys()].filter((g) => PT.get(g) && PT.get(g).rarity === 'gold' && (STEP.get(STEP.get(g)[0]) || []).length > 0);
-		assert(golds2.length === 31, '本育成表(4) 前提: 金の直前が◎で、その前が○のスキルはデータで31件', golds2.length);
+		assert(golds2.length === 32, '本育成表(4) 前提: 金の直前が◎で、その前が○のスキルはデータで32件', golds2.length);
 		// 候補の編成: 金を自身のスキルに持つ衣装（単独）と、金をイベントで得るサポートカード（単独）
 		const cands = [];
 		readJson('data/training-umamusume.json').entries.forEach((u) => { const s = JSON.stringify([u.initialSkills, u.awakeningSkills]); golds2.forEach((g) => { if (s.includes('"' + g + '"')) cands.push({ g, r: { umaId: u.id, cardIds: [] } }); }); });
