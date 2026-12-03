@@ -831,9 +831,22 @@ export async function register11(env) {
 		const rs = await openSp({ roster: FULL });
 		await open(rs.page);
 		const res0 = await solveIn(rs.page, { count: 5, addedSkillIds: [] });
-		const first = res0.cards[0];
-		await rs.page.click(M + '[data-usd-el="outside-card"][data-card-id="' + first.cardId + '"] .usd-out-card-main');
-		const real = await rs.page.evaluate(() => Array.from(document.querySelectorAll('.usd-info-pop [data-usd-el="ev-skill"]')).map((e) => ({ id: e.getAttribute('data-skill-id'), tag: !!e.querySelector('[data-usd-el="ev-skill-target"]'), maybe: e.hasAttribute('data-usd-maybe') })));
+		// T227（C-435）: 前提「札の無い行がある」は、先頭のカードに固定しない。2026-11-30（DA05）で先頭が 繋がる笑顔、ノエルの記憶（card-0569）に変わり、
+		// そのカードは小窓の17行がすべて計算で数えたスキル（札の無い行が0）になった。5枚のうち「小窓の行の数が、計算で数えたスキルの数より多い」最初のカードを使う
+		// （選ぶ条件は行数と計算結果だけ。札の有無では選ばない）。5枚のどれにも無いときは前提が成り立たないので NG を出す
+		const readRows = () => rs.page.evaluate(() => Array.from(document.querySelectorAll('.usd-info-pop [data-usd-el="ev-skill"]')).map((e) => ({ id: e.getAttribute('data-skill-id'), tag: !!e.querySelector('[data-usd-el="ev-skill-target"]'), maybe: e.hasAttribute('data-usd-maybe') })));
+		let first = null, real = null;
+		const probed = [];
+		for (const c of res0.cards) {
+			await rs.page.click(M + '[data-usd-el="outside-card"][data-card-id="' + c.cardId + '"] .usd-out-card-main');
+			const rows = await readRows();
+			const counted = new Set(c.skillIds.concat(c.goldIds)).size;
+			probed.push({ id: c.cardId, rows: rows.length, counted });
+			if (rows.length > counted) { first = c; real = rows; break; }
+			await rs.page.keyboard.press('Escape');
+		}
+		assert(first !== null, 'オススメサポ(H) 実データ: 前提（5枚のカードのどれかに、計算で数えていないスキルの行がある）', probed);
+		if (first === null) { first = res0.cards[0]; await rs.page.click(M + '[data-usd-el="outside-card"][data-card-id="' + first.cardId + '"] .usd-out-card-main'); real = await readRows(); }
 		const expectTargets = new Set(first.skillIds.concat(first.goldIds));
 		assert(real.length > 0 && real.every((r) => r.tag === expectTargets.has(r.id)) && real.some((r) => r.tag) && real.some((r) => !r.tag),
 			'オススメサポ(H) 実データ: 札は、その計算で数えたスキルの行だけ（数えていないスキルの行に札は無い）。' + real.filter((r) => r.tag).length + '件に札・' + real.filter((r) => !r.tag).length + '件は札なし', real.filter((r) => r.tag !== expectTargets.has(r.id)));
@@ -1187,6 +1200,18 @@ export async function register11(env) {
 		assert(s1.excl === '除外中：1枚▾' && s1.restoreAll === 'すべて戻す', 'オススメサポ(J) カードだけのとき「除外中：1枚▾」。行の右端に「すべて戻す」', { excl: s1.excl, all: s1.restoreAll });
 		// スキル12種を外して再計算（一覧の最大の高さを見る）
 		const names = s1.rows.filter((r) => !r.added).slice(0, 12);
+		// T227（C-435）: 戻すスキルは names[0] に固定しない。戻したスキルが一覧に出るのは「戻したあとの計算の5枚のどれかがそのスキルを得る」ときだけ
+		// （2026-11-30〔DA05〕で先頭のカードが変わり、names[0] はどの5枚にも入らないスキルになった。ほかの11種は戻すと行が出る）。
+		// 外した12種のうち、そのスキルだけを戻した除外（カード c0 と残り11種）の純粋関数の結果の5枚が、そのスキルを得る最初のものを使う。1つも無ければ前提が成り立たないので NG を出す
+		// 純粋関数は、パネルに記録されている除外スキルも合わせて除くので、チェックを外す前（記録がまだ無いうち）に調べる
+		const exIds = names.map((r) => r.id);
+		let back = null;
+		for (const id of exIds) {
+			const r = await solveIn(sp.page, { count: 5, addedSkillIds: [], excludedCardIds: [c0], roster: Object.assign({}, FULL, { outsideSkillExcluded: exIds.filter((x) => x !== id) }) });
+			if (r.ok !== false && r.cards.some((c) => c.skillIds.indexOf(id) !== -1 || c.goldIds.indexOf(id) !== -1)) { back = id; break; }
+		}
+		assert(back !== null, 'オススメサポ(J) 前提（外した12種のうち、戻すと再計算の5枚がそのスキルを得るものがある）', exIds);
+		if (back === null) back = names[0].id;
 		for (const r of names) await sp.page.click(rowCheck(r.id));
 		const pend = await snap(sp.page);
 		assert(pend.excl === '除外中：1枚▾' && pend.recalc, 'オススメサポ(J) チェックを外しただけ（まだ再計算していない）では、「除外中」のスキルの数は増えず、「再計算」が出る', { excl: pend.excl, recalc: pend.recalc });
@@ -1200,7 +1225,6 @@ export async function register11(env) {
 			'オススメサポ(J) 押すと一覧が開き、カードは名前、スキルはスキル名を出し、それぞれに「戻す」がある', { cards: s3.exclCards.length, skills: s3.exSkills.length });
 		assert(geo.oy === 'auto' && geo.max === '132px' && geo.h <= 132 && geo.sh > geo.h && geo.sw <= geo.iw, 'オススメサポ(J) 一覧が長いときは、一覧の中だけをスクロールさせる（最大の高さ 132px。' + geo.h + 'px で ' + geo.sh + 'px 分）', geo);
 		// スキルを1つ戻す → その場で再計算。そのスキルがリストに戻る
-		const back = names[0].id;
 		await sp.page.click(M + '[data-usd-el="outside-restore-skill"][data-skill-id="' + back + '"]'); await settle(sp.page);
 		const s4 = await snap(sp.page);
 		const ex4 = await skillEx(sp.page);
