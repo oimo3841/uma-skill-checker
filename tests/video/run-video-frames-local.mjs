@@ -76,7 +76,9 @@ const VIDEOS = [
 	// そこで既定の流れでは横画面の3本を回さない（elementSkip）
 	// T156（2026-11-10・決定 637・638）: 横画面の切り出しの描き方をそろえ（小さく描く画も出す大きさの画から）、録画もカーソルを消す流れ（エフェクトの置き換えを切る）にしたので、
 	// 人ごとの枚数が 5／5／3・6／5／3・5／5／3 から下の値に変わった（高さは同じ ±2。確かでない継ぎ目は3本とも 0 に）
-	{ no: 9, name: 'dmm-landscape-195520-full.mp4', landscape: true, elementSkip: true, anchors: null, heights: [1692, 1883, 1633], tol: 2, picks: null, counts: [5, 6, 3] },
+	{ no: 9, name: 'dmm-landscape-195520-full.mp4', landscape: true, elementSkip: true, anchors: null, heights: [1692, 1883, 1633], tol: 2, picks: null, counts: [5, 5, 3] },
+	// T228: 動画9 の祖1 は 6枚 → 5枚（ずれを探すときの重なりの下限を帯の高さの 12% にした直し〔決定 877〕で選ぶ画が1枚減った。高さは同じ・画で見ると中身も同じで、
+	// 結合画像は 1240〜1290行の50行だけ画素が違う〔使う画が変わった〕。動画11 も同じ理由で画素が少し違う〔枚数・高さは同じ〕）。ずらし 0 の変化が決定 878 の範囲の外なので、このコミットは別にしてある
 	{ no: 10, name: 'dmm-landscape-200318-window.mp4', landscape: true, elementSkip: true, anchors: null, heights: [1696, 1886, 1636], tol: 2, picks: null, counts: [4, 5, 3] },
 	{ no: 11, name: 'dmm-landscape-200434-window-small.mp4', landscape: true, elementSkip: true, anchors: null, heights: [1699, 1889, 1639], tol: 2, picks: null, counts: [4, 5, 3] }
 ];
