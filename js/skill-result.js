@@ -11,6 +11,7 @@
  *          その下に一覧を左右に半分ずつ。
  *   既定は 1列・数を入れない。設定はページごとに覚える（809。host.storageKey の localStorage・読めないときは既定）。タイトルのバーは付けない（786）。
  * - つなぎ目の「一致度が低い」は、本育成結果用の文で出す（787）。知らせの出た継ぎ目は元の2枚から測り直し、重なりの少ない次点だけが理由なら外す（T191・811 の案。reviewSeamWarnings）。
+ *   比だけが足りないときは半行のずれでも測る（T229・885。DMM版の録画は幅を縮めるので、スクロールが半行になる）。
  * - スキルの数（全部・固有・進化・金・白）は、OCR を使わず行の色で数える（788・795・797）。数は保存する画像の中だけに入れる（796。画面の欄には出さない）。
  *   添え書き「色で数えた目安です」は画像に入れず、設定の欄の「スキルの数」の横に出す。
  * - メモリは T133・T186 と同じ作り: サムネイルは幅 336px の縮小画像・結合画像は Blob の object URL・使わなくなった URL は手放す。
@@ -23,7 +24,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-11-24a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-06a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -279,6 +280,14 @@
 		while (y > 0 && rows[y].bg) y--;
 		let e = y;
 		while (e > 0 && !rows[e].bg) e--;
+		// T229（決定 884・案A1）: 取り込みの圧縮で、上の欄の下端の地の行に淡い点がにじむと、緑の無い2〜3行の塊がいちばん下に来る。
+		// いちばん下の塊が4行以下で緑が1点も無いときは、それを飛ばして次の塊を見る（1回だけ）
+		if (y - e <= 4 && rows.slice(e + 1, y + 1).every((r) => r.g === 0)) {
+			y = e;
+			while (y > 0 && rows[y].bg) y--;
+			e = y;
+			while (e > 0 && !rows[e].bg) e--;
+		}
 		const top = e + 1;
 		let tabsGreen = 0;
 		for (let k = top; k <= y; k++) if (rows[k].g >= 0.15 && rows[k].g <= 0.6) tabsGreen++;
@@ -718,6 +727,36 @@
 		}
 		return rates;
 	}
+	/** 下を D−0.5 行ずらして重ねたときの不一致率（下の画の行 y と y+1 の平均を上の画の行 y+D に当てる。T229）。測れないときは Infinity */
+	function seamHalfRate(A, B, D) {
+		const w = A.w, h = A.h;
+		if (D < 1 || D > h - 60) return Infinity;
+		let bad = 0, tot = 0, ink = 0;
+		for (let y = 0; y < h - D && y + 1 < h; y += 2) {
+			const ra = (y + D) * w, rb = y * w;
+			for (let x = 0; x < w; x += 3) {
+				const a = A.g[ra + x], b = (B.g[rb + x] + B.g[rb + w + x] + 1) >> 1;
+				if (a < 240 || b < 240) ink++;
+				if (Math.abs(a - b) > 24) bad++;
+				tot++;
+			}
+		}
+		return tot && ink >= tot * 0.05 ? bad / tot : Infinity;
+	}
+	/**
+	 * 半行のずれの測り直し（T229・決定 885・案B1′）。DMM版の録画は幅を縮めるので、スクロールの量が整数の行にならず、
+	 * 整数の行で重ねると率が上がって次点との比が 2 をわずかに割ることがある（T206 で 415.5 行）。
+	 * judgeSeam の答えが「位置は最良（±1）・率 3% 未満なのに比だけが足りない」ときだけ、d±0.5 で測り、次点も ±0.5 で測って小さいほうを使う。
+	 * 半行の率が整数の率の半分以下・3% 未満で、次点との比が 2 以上なら ok。画素（結合の位置）は変えない
+	 */
+	function judgeHalfSeam(A, B, r, d) {
+		if (r.ok || !(r.best > 0) || Math.abs(r.best - d) > 1 || !(r.rate < 0.03) || r.second == null || !(r.ratio < 2)) return null;
+		const half = Math.min(seamHalfRate(A, B, d), seamHalfRate(A, B, d + 1));
+		const second = Math.min(r.second, seamHalfRate(A, B, r.secondD), seamHalfRate(A, B, r.secondD + 1));
+		const ratio = second / half;
+		const ok = half < 0.03 && half <= r.rate / 2 && ratio >= 2;
+		return { ok, halfRate: isFinite(half) ? half : null, halfSecond: isFinite(second) ? second : null, halfRatio: isFinite(ratio) ? ratio : null };
+	}
 	/** 測り直しの判定（検査はここも直接呼ぶ）。rates・結合の決めた位置 d・窓の高さ h → { ok, best, rate, second, secondD, ratio } */
 	function judgeSeam(rates, d, h) {
 		let best = -1, rate = Infinity;
@@ -746,7 +785,10 @@
 				b = await fileCanvas(files[pl[k + 1].fileIndex]);
 				const y0 = pl[0].srcY0, y1 = Math.min(pl[0].srcY1, a.height, b.height);
 				if (a.width !== b.width || y1 - y0 < 200) throw new Error('窓が小さい');
-				const r = judgeSeam(seamRates(seamGray(a, y0, y1), seamGray(b, y0, y1)), d, y1 - y0);
+				const A = seamGray(a, y0, y1), B = seamGray(b, y0, y1);
+				const r = judgeSeam(seamRates(A, B), d, y1 - y0);
+				const hf = judgeHalfSeam(A, B, r, d);
+				if (hf) { Object.assign(r, { half: hf }); if (hf.ok) r.ok = true; }
 				review.push(Object.assign({ seam: k, d }, r));
 				if (!r.ok) keep.push(msg);
 			} catch (e) {
@@ -1181,7 +1223,7 @@
 
 	window.UmaSkillResult = Object.freeze({
 		version: SKILL_RESULT_JS_VERSION, texts: SR_TEXTS,
-		mount, prepareParts, compose, countSkills, modalBand, eraseScrollThumb, findRowGap, headLayout, drawSkillCard, cardMetrics, reviewSeamWarnings, judgeSeam,
+		mount, prepareParts, compose, countSkills, modalBand, eraseScrollThumb, findRowGap, headLayout, drawSkillCard, cardMetrics, reviewSeamWarnings, judgeSeam, judgeHalfSeam,
 		trimLeadingOverscroll, listTopGap, framesOf, runVideo,
 		// タブの枚数。動画から取った画は数えない（親A の personShownCount と同じ。T193）
 		count: () => st.video ? st.files.filter((f) => !st.video.files.includes(f)).length : st.files.length,
