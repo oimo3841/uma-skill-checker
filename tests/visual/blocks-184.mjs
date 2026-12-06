@@ -22,11 +22,12 @@ window.__t196 = (function () {
 	const fnv = (u8) => { let h = 0x811c9dc5; for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16); };
 	async function hashFiles(files) { const out = []; for (const f of files) out.push(fnv(new Uint8Array(await f.arrayBuffer()))); return out; }
 	const hashCanvas = (c) => fnv(c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data);
-	// 直す前（57bf834）の scanRange・coarseScan（端から全部を数える）
+	// 直す前（57bf834）の scanRange・coarseScan（端から全部を数える）。重なりの下限は今の製品と同じ（T228・決定 877: 60行 → 帯の高さの 12%。この塊が見るのは打ち切りで答えが変わらないことで、下限の値ではない）
+	const refMinOv = (h) => Math.max(60, Math.round(h * 0.12));
 	function refScanRange(a, b, d0, d1, ys, xs) {
 		const w = a.w, h = a.h, A = a.gray, B = b.gray;
 		let best = -1, bestBad = Infinity;
-		for (let d = Math.max(1, d0); d <= Math.min(h - 60, d1); d++) {
+		for (let d = Math.max(1, d0); d <= Math.min(h - refMinOv(h), d1); d++) {
 			const rows = h - d;
 			let bad = 0, tot = 0, ink = 0;
 			for (let y = 0; y < rows; y += ys) {
@@ -41,7 +42,7 @@ window.__t196 = (function () {
 	}
 	function refCoarseScan(a, b, ys, xs) {
 		const w = a.w, h = a.h, A = a.gray, B = b.gray;
-		const maxShift = h - 60;
+		const maxShift = h - refMinOv(h);
 		const rates = new Float64Array(Math.max(1, maxShift + 1)).fill(Infinity);
 		for (let d = 1; d <= maxShift; d++) {
 			let bad = 0, tot = 0, ink = 0;

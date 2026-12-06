@@ -1,4 +1,4 @@
-/* 結合画像の保存を iPhone・iPad では共有のシートにする（T122・T147）。special.html・exam.html の「PNGをダウンロード」が使う。
+/* 結合画像の保存を iPhone・iPad では共有のシートにする（T122・T147）。special.html・exam.html の「PNGをダウンロード」と、js/skill-result.js（本育成結果）の保存のリンクが使う。
  * iOS・iPadOS で押すと、今のダウンロードの代わりに navigator.share で PNG のファイルを渡す（シートの「画像を保存」で写真に入る）。
  * Android（T147・C-351。共有のシートに保存の項目が無いことが多く、ダウンロードならギャラリーに出る）と
  * PC（Windows・Mac・Linux）と、共有のシートが使えない端末は、元の <a download> のまま（何もしない）。
@@ -9,8 +9,8 @@
  *   stitchAttachSaveName の後に attach を呼ぶと、ここが動くときには link.download が番号を進めた後の名前になっている。
  * - 押した操作から離れた share は断られることがあるので、share までに非同期の処理を挟まない。
  *   PNG は手元にあるので、押したときにその場で File にする（読み直しも描き直しも要らない）。
- *   special.html は結合画像を Blob の object URL で持つ（T133）ので、attach の2つ目の引数で Blob を渡す（押したときに呼んで受け取る）。
- *   渡さないとき（exam.html）は、今までどおり href の data URL から作る。
+ *   結合画像は Blob の object URL で持つ（special.html は T133・exam.html は T186・本育成結果は st.png.blob）ので、attach の2つ目の引数で Blob を返す関数を渡す
+ *   （押したときに呼んで受け取る）。Blob が手元に無いとき（関数が null を返す・渡さない）は、href が data URL ならそこから作り、そうでなければ今のダウンロードのまま。
  * - 長押しのメニュー（contextmenu）・ドラッグの保存は click が飛ばないので、ここを通らない。今のまま。
  */
 (function () {

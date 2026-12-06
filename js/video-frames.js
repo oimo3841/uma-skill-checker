@@ -45,7 +45,7 @@
 (function (global) {
 	'use strict';
 
-	const VIDEO_FRAMES_JS_VERSION = '2026-11-27a';
+	const VIDEO_FRAMES_JS_VERSION = '2026-12-06a';
 	// 動画の読み込み（loadeddata まで）を待つ上限（T82。iPhone の実測は 0.17秒）
 	const LOAD_TIMEOUT_MS = 20000;
 
@@ -580,9 +580,12 @@
 	// 打ち切ったずれは最小にならない。答え（いちばん小さい不一致のうち最も小さいずれ・その不一致）は、端から全部を数える形と同じ
 	// 打ち切ったずれの数（検査と時間の測りで見る。selectFrames の stats.scanCut）
 	const scanStat = { cut: 0 };
+	// ずれを探すときの重なりの下限（T228・決定 877 の案A）: 本文の帯の高さの 12%（ただし 60行以上）。
+	// 重なりが 60〜90行のずれは、比べる行が 8〜11行しか無く、一覧の同じ形の行どうしが偶然そろって不一致がほぼ 0 になり、本当の小さなずれより先に選ばれた（T204）
+	const minOverlap = (h) => Math.max(60, Math.round(h * 0.12));
 	function scanRange(a, b, d0, d1, ys, xs) {
 		const w = a.w, h = a.h, A = a.gray, B = b.gray;
-		const lo = Math.max(1, d0), hi = Math.min(h - 60, d1), nc = Math.ceil(w / xs), mid = (lo + hi) >> 1;
+		const lo = Math.max(1, d0), hi = Math.min(h - minOverlap(h), d1), nc = Math.ceil(w / xs), mid = (lo + hi) >> 1;
 		let best = -1, bestBad = Infinity;
 		for (let k = 0, n = 2 * (hi - lo) + 1; lo <= hi && k < n; k++) {
 			const d = k & 1 ? mid + ((k + 1) >> 1) : mid - (k >> 1);
@@ -612,7 +615,7 @@
 	function coarseRatio(c) { return isFinite(c.secondBadRate) ? (c.badRate > 0 ? c.secondBadRate / c.badRate : 99) : 99; }
 	function coarseScan(a, b, ys, xs) {
 		const w = a.w, h = a.h, A = a.gray, B = b.gray;
-		const maxShift = h - 60;
+		const maxShift = h - minOverlap(h);
 		const rates = new Float64Array(Math.max(1, maxShift + 1)).fill(Infinity);
 		// 速さ（T196・T195-1）: 答えに要るのは最小と「最小から ±40 の外の次点」だけ。81 以上離れた2つのずれの、不一致の大きいほう（cap）は
 		// 次点より小さくならない（2つのうち少なくとも一方は最小から 41 以上離れている）。数え上げが cap を超えたずれは最小にも次点にもならないので、
@@ -1089,7 +1092,7 @@
 		}
 		// 速い動画の末尾の行き過ぎ（T136）: 一覧の一番下に着いたあと、もう一度はじいて一番下を越え、跳ね返って止まる（A-1 の 4.03〜4.56秒・約 145px 越えた）。
 		// 1/16秒おきに調べると越えた所の画も候補に入り、選ぶと一覧の下の余白と指のエフェクトが末尾に入った（祖2 が 150px 長くなった）。
-		// 最後に止まった区間の位置から 0.06cH より先の画は候補から外す（最後に止まった区間が末尾にあり、そこより前で 0.25cH を超えて先へ行っていないときだけ。
+		// 最後に止まった区間の位置から 0.03cH（T228・決定 877 の案D。T204: 0.06cH だと 51px 先の画が残った）より先の画は候補から外す（最後に止まった区間が末尾にあり、そこより前で 0.25cH を超えて先へ行っていないときだけ。
 		// 越えた量が小さい行き過ぎは、今までどおり選び終わったあとの末尾の置き換え〔T132〕で扱う）
 		let overscrolled = 0;
 		if (fastVideo) {
@@ -1101,7 +1104,7 @@
 				let maxP = -Infinity;
 				for (const f of tr) maxP = Math.max(maxP, pos.get(f));
 				if (tr.slice(k + 1).every((f) => pos.get(f) <= pr + opts.minShift) && maxP - pr <= cH * 0.25) {
-					const lim = pr + Math.round(cH * 0.06);
+					const lim = pr + Math.round(cH * 0.03);
 					for (let i = same.length - 1; i > 0; i--) if (pos.has(same[i]) && pos.get(same[i]) > lim && !same[i].still) { same.splice(i, 1); overscrolled++; }
 				}
 			}
@@ -1808,6 +1811,38 @@
 			if (shift !== s0) remeasureMoved++;
 			s.shift = shift; s.overlap = cH - shift;
 		}
+		// 確かでない継ぎ目の測り直し（T228・決定 888 の案P1＋P2。T207）。印だけを外し、ずれ・画素は変えない。
+		//  P2: 2枚が同じ位置（ずれ 0 の不一致が stillBad 未満）なら外す（測る範囲は 1行から。同じ位置の2枚が 1行の当たりで 5% を超えて印が付く）
+		//  P1: 取り込みは画を縮めて切り出すので、スクロールが半行になる（272.5行など）。整数では不一致が大きく次点との比も足りない。
+		//      選んだずれ ±1 を半行きざみ（下の画の行 y と y+1 の平均）で測り、次点（最良から ±40 の外のいちばん小さい不一致）も ±0.5 で測って小さいほうを使う。
+		//      最良が選んだずれ ±1 にあり、不一致が warnBadRate 未満・比が warnSecondRatio 以上なら外す
+		const rateAt = (a, b, d) => {
+			const w = a.w, h = a.h, A = a.gray, B = b.gray, half = d !== Math.floor(d), k = half ? Math.floor(d) + 1 : d;
+			if (k < 0 || k > h - minOverlap(h)) return Infinity;
+			const rows = h - k - (half ? 1 : 0);
+			let bad = 0, tot = 0, ink = 0;
+			for (let y = 0; y < rows; y += 2) {
+				const ra = (y + k) * w, rb = y * w, rb2 = (y + 1) * w;
+				for (let x = 0; x < w; x += 2) { const p = A[ra + x], q = half ? (B[rb + x] + B[rb2 + x]) / 2 : B[rb + x]; if (p < 240 || q < 240) ink++; if (Math.abs(p - q) > 24) bad++; tot++; }
+			}
+			return tot && ink >= tot * 0.05 ? bad / tot : Infinity;
+		};
+		const nearHalf = (a, b, c) => { let best = Infinity, at = c; for (let d = c - 1; d <= c + 1; d += 0.5) { const r = rateAt(a, b, d); if (r < best) { best = r; at = d; } } return { rate: best, at }; };
+		let uncertainCleared = 0;
+		for (let i = 0; i < seams.length; i++) {
+			const s = seams[i], a = grabPlanes[i], b = grabPlanes[i + 1];
+			if (!s.uncertain || !a || !b || !(s.shift > 0)) continue;
+			if (rateAt(a, b, 0) < opts.stillBad) { s.uncertain = false; uncertainCleared++; continue; }
+			const m = nearHalf(a, b, s.shift);
+			if (Math.abs(m.at - s.shift) > 1 || !(m.rate < opts.warnBadRate)) continue;
+			let second = Infinity;
+			for (let d = 1; d <= a.h - minOverlap(a.h); d++) {
+				if (Math.abs(d - m.at) <= 40) continue;
+				const r = rateAt(a, b, d);
+				if (r < second) second = nearHalf(a, b, d).rate;   // 整数で小さい所だけ半行も測る（半行の次点が整数の次点より小さければそちらを使う）
+			}
+			if (m.rate <= 0 || second / m.rate >= opts.warnSecondRatio) { s.uncertain = false; uncertainCleared++; }
+		}
 		// 書き出しを全部待つ（T195・V2）。待ち終わってから等倍の画を手放す
 		for (let k = 0; k < picks.length; k++) await fileAt(k);
 		full.width = full.height = 0;
@@ -1847,7 +1882,7 @@
 			anchors: anchorEntries.map((a) => ({ t: a.t, y: a.anchorY })),
 			picks: picks.map((p) => p.t), seams, files, persons,
 			stats: { sampled: times.length, blankSkipped, sameScreen: same.length, dropped, densified, stills, backs, local, localFallback, coarse, verifies, grabRetries,
-				nears, headHints, predVerifies, loose, micros, stillRuns, stillPicks: picks.filter((p) => p.still).length, grabMismatch, grabFixed, grabShifted, remeasureMoved, remeasureFull, remeasureByDelta, remeasureFail,
+				nears, headHints, predVerifies, loose, micros, stillRuns, stillPicks: picks.filter((p) => p.still).length, grabMismatch, grabFixed, grabShifted, remeasureMoved, remeasureFull, remeasureByDelta, remeasureFail, uncertainCleared,
 				effectPicks, effectBlocks, effectNoAlt, effectCands, effectCopiedRows, effectEarlyStops, settledEnd, scanCut: scanStat.cut - scanCut0,
 				scrollSpeed: speedInfo ? +speedInfo.speed.toFixed(3) : null, fast: fastVideo, fastAdded, releases: releaseTs.length, microWide, overscrolled, sharpOn, sharpHead: sharpHead ? +sharpHead.to.toFixed(3) : null, sharpTried, sharpSwaps },
 			tm

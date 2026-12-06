@@ -16,6 +16,8 @@
 //                                               録画（スマホの縦・DMM版の横）を渡し、結合画像（2列・数あり／2列・数なし／1列・数あり）の大きさ・スキルの数・両ページで同じ PNG を見る。
 //                                               DMM版の録画は「ウィンドウから取り込む」の画にも変えて（--capture と同じ作り）、取り込みの流れでも見る（runSkill）。
 //                                               録画は Git の管理外の test-images/skill-video/（無ければ飛ばす）
+//   npm run test:video-local -- --offs       … 録画の始まりの位置をずらした形（T228・夜間・手元用。約 15分以上）: スマホの縦の録画 10本 × 7通り＋動画10 の 0.15＋T105 の取り込み。
+//                                               3人に分かれる・人ごとの高さ ±3・取り込みの形は確かでない継ぎ目 0。--offs=0.15,0.3 でずらしを指定、--only=3,5 で動画を絞る（詳しくは runOffsets の上）
 //   npm run test:video-local -- --list-capture … 因子一覧の6人分のウィンドウの取り込みだけ（T221）
 //   npm run test:video-local -- --list       … 因子一覧の動画（T220〜）: 製品のまま（T225 でスイッチ FACTOR_LIST_ENABLED は true）、special.html ③・exam.html ②に渡す。
 //                                               1人分（スマホ・DMM版の横）は親の欄だけに入る・文・結合画像の高さ・組み立てた画の灰色の札の数と★、OCR の流れで因子一覧の行を使う。
@@ -82,11 +84,40 @@ const VIDEOS = [
 const heightOk = (v, j, h, tol) => v.heights[j] == null || (h != null && Math.abs(h - v.heights[j]) <= tol);
 const LABELS = ['親', '祖1', '祖2'];
 
+/** --offs（T228・決定 881 の案T1・890・891・895・898）: 録画の始まりの位置をずらした形（夜間・手元用。約 15分以上）。
+ *  録画を開くときに1回だけ、出どころの時刻を off 秒あとから読む（再圧縮しない。T124・T203・T204 と同じ。取り込みの部品が開き直すときは掛けない）。
+ *  選ぶ段は 0.25秒おきに画を見るので、外れは「0.25秒の中の位置」で決まる（T204）。見るのは「3人に分かれる」と人ごとの高さ（±3。決定 879）と、取り込みの形では
+ *  確かでない継ぎ目が 0 なことだけ（選ぶ枚数・区切りの時刻はずらしで変わるので見ない）。流れは製品と同じ（openSource → 〔横画面は wrapSource〕 → selectFrames →
+ *  〔横画面・取り込みは removePointer〕 → composePerson に anchorY・ages・still を渡す。決定 895）。
+ *   --offs                … スマホの縦の録画 10本（動画1〜8・動画B・11/09 の録画）× OFFS_DEFAULT の7通り ＋ 動画10 の 0.15（890）＋ T105 の取り込み（891・898）
+ *   --offs=0.15,0.3       … ずらしを指定（縦の録画だけ。横画面・T105 の取り込みは OFFS_EXTRA の固定の組）
+ *   --only=3,5            … 動画を絞る（縦の録画は番号。12 が動画B・13 が 11/09 の録画）
+ *  T105 の取り込みの MP4 は素材フォルダの pc-capture-20261105-201751.mp4・pc-capture-20261106-190534.mp4（無ければ飛ばす） */
+const OFFS_DEFAULT = [0.05, 0.07, 0.12, 0.15, 0.25, 0.33, 0.5];
+const offsArg = process.argv.find((a) => a === '--offs' || a.startsWith('--offs='));
+const offsMode = !!offsArg;
+const OFFS = offsArg && offsArg.includes('=') ? offsArg.slice(7).split(',').map(Number).filter((x) => isFinite(x)) : OFFS_DEFAULT;
+// 縦の録画 10本。親の高さは、動画6・7 は動画の流れの値（ずらし 0。T204）。動画B・11/09 の録画は T204 のずらし 0 の値（test:video-local の既定には入れていない2本）
+const OFFS_VIDEOS = VIDEOS.filter((x) => !x.landscape).map((x) => Object.assign({}, x, { tol: 3, heights: x.no === 6 ? [2095, 1901, 1648] : x.no === 7 ? [1515, 1901, 1648] : x.heights }))
+	.concat([
+		{ no: 12, name: 'ScreenRecording_11-03-2026 17-25-36_1.MP4', heights: [1709, 1901, 2325], tol: 3 },
+		{ no: 13, name: 'ScreenRecording_11-09-2026 22-42-26_1.MP4', heights: [1709, 1902, 1648], tol: 3 }
+	]);
+// OFFS_EXTRA … 固定の組。mode 'landscape' は横画面の録画（890: 動画10 の 0.15 で祖1 が 1886±3。T207 で見つけた欠け）。
+// 'capture' は T105 の本物の取り込み（891: 知らせ 0。898: 201751 の 0.55 で祖2 が 2045±3。T204・T207）。unc0 … 確かでない継ぎ目が 0 であること
+const OFFS_EXTRA = [
+	{ key: '動画10（DMM版の横）', mode: 'landscape', name: 'dmm-landscape-200318-window.mp4', offs: [0.15], heights: [null, 1886, null], unc0: true },
+	{ key: 'T105 の取り込み 201751', mode: 'capture', name: 'pc-capture-20261105-201751.mp4', offs: [0.02, 0.55], heights: { 0.02: [null, null, null], 0.55: [null, null, 2045] }, unc0: true },
+	{ key: 'T105 の取り込み 190534', mode: 'capture', name: 'pc-capture-20261106-190534.mp4', offs: [0.2], heights: { 0.2: [null, null, null] }, unc0: true }
+];
+
 // T193: 本育成のスキル画面の録画（--skill）。オグリキャップ・69スキル（固有1・進化1・金7・白60。静止画7枚 IMG_4520〜4526 と同じ育成結果）。
 // size … 結合画像の大きさ（2列・数あり／2列・数なし／1列・数あり。T193 の実測。±2）。dropped … 先頭の引っぱりすぎのコマを外した数
 const SKILL_DIR = path.join(REPO_ROOT, 'test-images', 'skill-video');
+// T228（決定 877・878）: スマホの縦の録画の大きさは、ずれを探すときの重なりの下限を 60行 → 帯の高さの 12% にした直しで 2322×2686 → 2322×2636・1153×5193 → 1153×5190 になった
+// （選ぶコマ 10 → 11。スキルの数 69 は同じ。左右の分け目が動くだけで中身は同じ。画で確かめた。T204）
 const SKILL_VIDEOS = [
-	{ key: 'スマホの縦の録画', name: 'ScreenRecording_11-17-2026 23-45-24_1.MP4', kind: 'portrait', dropped: 1, size: { c2count: [2322, 2686], c2: [2322, 2686], c1count: [1153, 5193] } },
+	{ key: 'スマホの縦の録画', name: 'ScreenRecording_11-17-2026 23-45-24_1.MP4', kind: 'portrait', dropped: 1, size: { c2count: [2322, 2636], c2: [2322, 2636], c1count: [1153, 5190] } },
 	{ key: 'DMM版の録画', name: 'レコーディング 2026-11-17 235213.mp4', kind: 'landscape', dropped: 0, size: { c2count: [2300, 2615], c2: [2300, 2615], c1count: [1142, 5140] }, capture: true }
 ];
 const SKILL_COUNTS = { all: 69, unique: 1, evo: 1, gold: 7, white: 60 };
@@ -121,7 +152,7 @@ const listCaptureOnly = process.argv.includes('--list-capture');   // 6人分の
 
 let root = null;
 try { root = assetsRoot(); } catch (e) { if (!skillMode) { console.log('[飛ばした] 素材フォルダが設定されていない: ' + String(e.message).split('\n')[0]); process.exit(0); } }
-const targets = (skillMode || listMode) ? [] : VIDEOS.filter((v) => !only || String(v.no) === only).filter((v) => {
+const targets = (skillMode || listMode) ? [] : (offsMode ? OFFS_VIDEOS : VIDEOS).filter((v) => !only || only.split(',').includes(String(v.no))).filter((v) => {
 	if (fs.existsSync(path.join(root, v.name))) return true;
 	console.log('[飛ばした] 動画' + v.no + ' が素材フォルダに無い');
 	return false;
@@ -837,6 +868,69 @@ async function runListSixOcr(page, v, file, imp, o) {
 	if (save) await saveImgs(page, '#stitch-result-content img', 'list6-' + v.name.replace(/\.\w+$/, '') + '-' + file + '-ocr');
 	console.log('  読み取り: 札 ' + r.rows.map((q) => q.n).join('／') + '・564行の名前に当たる札 ' + r.rows.map((q) => q.read).join('／') + '・印 ' + r.rows.map((q) => (q.marks ? q.marks.marked.length : -1)).join('／'));
 }
+async function runShifted(page, name, mode, off) {
+	return page.evaluate(async ({ url, LABELS, mode, off }) => {
+		const blob = await (await fetch(url)).blob();
+		const raw = await UmaVideoFrames.openSource(blob);
+		// 時刻を off 秒あとから読む包み（取り込みの部品の開き直しには掛けない。録画を開くときの1回だけ）
+		const shift = (b) => {
+			const s = Object.assign({}, b);
+			s.duration = b.duration - off;
+			s.drawAt = (t, c, w, h, g, how) => b.drawAt(t + off, c, w, h, g, how);
+			if (typeof b.frameAt === 'function') s.frameAt = (t) => b.frameAt(t + off);
+			if (typeof b.frameIndexAt === 'function') s.frameIndexAt = (t) => b.frameIndexAt(t + off);
+			s.close = () => b.close();
+			return s;
+		};
+		let src = off ? shift(raw) : raw;
+		try {
+			if (mode === 'capture') {
+				const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+				const cx = c.getContext('2d', { willReadFrequently: true });
+				const areas = [];
+				for (let t = 0; t < src.duration - 0.05; t += 0.7) { await src.drawAt(t, cx, src.width, src.height); const r = UmaPcCapture.detectOne(cx.getImageData(0, 0, src.width, src.height)); r.at = t; areas.push(r); }
+				const area = UmaPcCapture.consensus(areas);
+				if (!area.ok) return { err: '取り込みの区画が決まらない: ' + area.reason };
+				src = (await UmaPcCapture.steadySource(UmaPcCapture.cropSource(src, area))).src;
+			} else if (mode === 'landscape') src = await UmaLandscape.wrapSource(src);
+			const pointer = mode !== 'portrait';
+			const debug = {};
+			const sel = await UmaVideoFrames.selectFrames(src, pointer ? { labels: LABELS, debug, effectVote: false } : { labels: LABELS });
+			if (pointer) await UmaPcCapture.removePointer(src, sel, debug.track || []);
+			const persons = [];
+			for (const p of sel.persons) {
+				const c = await UmaVideoFrames.composePerson(p.files, p.shifts, p.uncertain, p.label, { still: p.still, anchorY: p.anchorY, ages: p.ages });
+				persons.push({ n: p.files.length, h: c.height, unc: p.uncertain.filter(Boolean).length, warn: c._stitchWarnings.length });
+			}
+			return { persons, anchors: sel.anchors.length };
+		} finally { try { src.close(); } catch { /* 閉じ済み */ } }
+	}, { url: base + '/assets/' + encodeURIComponent(name), LABELS, mode, off });
+}
+async function runOffsets() {
+	const page = await browser.newPage();
+	page.setDefaultTimeout(900000);
+	page.on('pageerror', (e) => console.log('[page error]', String(e)));
+	await page.route(base + '/__video-frames-local.html', (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: HOST }));
+	await page.goto(base + '/__video-frames-local.html');
+	const one = async (label, name, mode, off, heights, tol, unc0) => {
+		const t0 = Date.now();
+		let r;
+		try { r = await runShifted(page, name, mode, off); } catch (e) { r = { err: String(e.message || e).split('\n')[0] }; }
+		const s = ((Date.now() - t0) / 1000).toFixed(0);
+		if (r.err) { check(false, label + ' ずらし ' + off + '秒: 回せた', r.err); return; }
+		const hs = r.persons.map((p) => p.h);
+		const ok = r.persons.length === 3 && r.anchors === 3 && hs.every((h, j) => heights[j] == null || Math.abs(h - heights[j]) <= tol);
+		check(ok, label + ' ずらし ' + off + '秒: 3人に分かれる・人ごとの高さ ' + heights.map((h) => (h == null ? '—' : h)).join('／') + '（±' + tol + '）', '人 ' + r.persons.length + '・' + hs.join('／'));
+		if (unc0) check(r.persons.every((p) => p.unc === 0 && p.warn === 0), label + ' ずらし ' + off + '秒: 確かでない継ぎ目・結合の知らせ 0', r.persons.map((p) => p.unc + '・' + p.warn).join('／'));
+		console.log('     ' + s + '秒・枚数 ' + r.persons.map((p) => p.n).join('／') + '・高さ ' + hs.join('／'));
+	};
+	for (const v of targets) for (const off of OFFS) await one('動画' + v.no, v.name, 'portrait', off, v.heights, v.tol, false);
+	if (!only) for (const x of OFFS_EXTRA) {
+		if (!fs.existsSync(path.join(root, x.name))) { console.log('[飛ばした] ' + x.key + '（' + x.name + '）が素材フォルダに無い'); continue; }
+		for (const off of x.offs) await one(x.key, x.name, x.mode, off, Array.isArray(x.heights) ? x.heights : x.heights[off], 3, x.unc0);
+	}
+	await page.close();
+}
 const same2 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const exam = process.argv.includes('--exam');
 const capture = process.argv.includes('--capture');
@@ -845,6 +939,7 @@ try {
 	if (exam) for (const v of targets) await runExam(v);
 	if (capture) for (const v of targets.filter((x) => x.landscape)) await runCapture(v);
 	if (skillMode) await runSkill();
+	if (offsMode) await runOffsets();
 	if (listMode) for (const file of ['special', 'exam']) {
 		for (const v of LIST_ONE.filter((x) => !listCaptureOnly && listTargets.includes(x.name))) await runListOne(v, file);
 		for (const v of LIST_SIX.filter((x) => listTargets.includes(x.name))) {
@@ -852,7 +947,7 @@ try {
 			if (v.landscape) { await runCaptureSix(v, file); await runCaptureSix(v, file, { p1080: true }); }
 		}
 	}
-	for (const v of (special || exam || capture || skillMode) ? [] : targets) {
+	for (const v of (special || exam || capture || skillMode || offsMode) ? [] : targets) {
 		if (v.elementSkip) { console.log('\n[飛ばした] 動画' + v.no + '（横画面の速い録画。video 要素の出どころでは区切りが取れない。--special・--exam・--capture で見る）'); continue; }
 		console.log('\n=== 動画' + v.no + '（CPU ' + cpu + '倍）===');
 		const page = await browser.newPage();
