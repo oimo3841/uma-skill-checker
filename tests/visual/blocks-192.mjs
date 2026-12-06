@@ -21,7 +21,10 @@ const NAME = { special: 'UmaStar', exam: 'UmaExam' };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // 今の因子画面の結合画像の顔の実測（固定値。製品の定数は読まない）
 const RING_OF_SCREEN = 0.126;   // 人の画（元の画面の倍率）の輪の幅 ÷ 画面の幅
-const HEAD_RING = 66;           // UmaStar の3列の人の見出しの顔の輪の幅（px）
+const HEAD_RING = 66;           // UmaStar の3列の人の見出しの顔の輪の幅（px。倍率 1 のとき）
+// T236（因子一覧の見出しを従来の「ウマ娘詳細」と同じ「スキルのパネルの幅に対する比率」にした）: 6人分の3列の見出しは2倍。
+// 顔の高さは 64×2＝128px、輪の幅は 66×2（ただし人の画の顔の輪の幅を超えない＝拡大しない）
+const HEAD_K6 = 2;
 
 // 壊した写し（T223_BREAK）: [ファイル（{page} はページ）, 直す前, 直した後]
 const BREAKS = {
@@ -396,7 +399,9 @@ export async function register192(env) {
 			assert(r.persons.every((p) => p.card > 0 && p.right < p.card - 1), `T223(3) ${N} 顔は左の札に掛からない`, r.persons.map((p) => [p.right, p.card]));
 			if (file === 'special') {
 				const heads = r.final.filter((x) => x.cols === 3).flatMap((x) => x.heads);
-				assert(heads.length === 6 && heads.every((h) => h && h.h === 64 && Math.abs(h.ring - HEAD_RING) <= 3), `T223(3) ${N} 3列の人の見出しの顔の輪は今の因子画面と同じ ${HEAD_RING}px（±3）`, heads);
+				const wantRing = (i) => Math.min(HEAD_RING * HEAD_K6, r.persons[i].ring);
+				assert(heads.length === 6 && heads.every((h, i) => h && h.h === 64 * HEAD_K6 && Math.abs(h.ring - wantRing(i)) <= 3 && h.ring <= r.persons[i].ring + 3),
+					`T223(3)・T236 ${N} 3列の人の見出しの顔は高さ ${64 * HEAD_K6}px・輪は ${HEAD_RING * HEAD_K6}px か人の画の顔の輪の小さいほう（±3。拡大しない）`, heads.map((h, i) => Object.assign({ want: wantRing(i) }, h)));
 				assert(r.final.filter((x) => x.cols === 3).every((x) => x.over), `T223(3) ${N} 見出しのラベルは人の列に収まる`, r.final);
 			} else {
 				const three = r.final.filter((x) => x.cols === 3);
