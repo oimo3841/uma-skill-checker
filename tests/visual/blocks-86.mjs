@@ -110,7 +110,7 @@ export async function register86(env) {
 
 	// モック（?scene=new&badge=a）の実測（T56 で測った値。special のモックは縦の位置がタブの行で 2px 下がるだけ。相対の値は同じ）
 	const MOCK = {
-		special: { 375: { cardTop: 17, cardH: [116, 116, 116] }, 1280: { cardTop: 17, cardH: [116, 116, 116] } },  // T76: 3列・家系の図なし・人の欄の枠なし（前は cardTop 97・cardH 143 前後・firstFromCard 481／172）
+		special: { 375: { cardTop: 17, cardH: [100, 100, 100] }, 1280: { cardTop: 17, cardH: [116, 116, 116] } },  // T234（T232 の案D）: 640px 以下の UmaStar は親Aの「追加」の枠を 60px にした（375px の高さ 116 → 100）。 T76: 3列・家系の図なし・人の欄の枠なし（前は cardTop 97・cardH 143 前後・firstFromCard 481／172）
 		exam: { 375: { cardTop: 9, cardH: [116, 116, 116] }, 1280: { cardTop: 17, cardH: [116, 116, 116] } },  // T76: 同上（前は 375 が 89・123 前後・401、1280 が 97・143・176）
 		tabs: { 375: { a: 59, b: 69 }, 1280: { a: 63, b: 74 } },
 	};

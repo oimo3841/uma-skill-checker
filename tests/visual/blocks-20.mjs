@@ -82,9 +82,10 @@ export async function register20(env) {
 		// C-235: タイトルは UmaStar と同じ値にした（上の余白 48／32 → 12px）。ほかの余白は従来のまま。
 		// T216（T215-4）: 641px 以上の見出しの角・影は決まりの一覧 919（角なし・影なし・下のエリアと同じ幅。T215 で角 16px・影ありから変えた）から読む
 		const band = specValue(loadSpec(), 'd919');
-		const want = { 1280: { wrapPadL: '24px', wrapPadT: '12px', cardPad: '24px', hdrRadius: band.radius, boxPad: '16px' },
-			768: { wrapPadL: '24px', wrapPadT: '12px', cardPad: '24px', hdrRadius: band.radius, boxPad: '16px' },
-			700: { wrapPadL: '16px', wrapPadT: '12px', cardPad: '20px', hdrRadius: band.radius, boxPad: '16px' } };
+		const topGap = specValue(loadSpec(), 'd54').topGap;   // T234: 帯の上の余白は決まりの一覧（54）から読む（12px から 0 になった）
+		const want = { 1280: { wrapPadL: '24px', wrapPadT: topGap, cardPad: '24px', hdrRadius: band.radius, boxPad: '16px' },
+			768: { wrapPadL: '24px', wrapPadT: topGap, cardPad: '24px', hdrRadius: band.radius, boxPad: '16px' },
+			700: { wrapPadL: '16px', wrapPadT: topGap, cardPad: '20px', hdrRadius: band.radius, boxPad: '16px' } };
 		for (const w of [1280, 768, 700]) {
 			const { ctx, page, errors } = await openExam({ w, eff: true });
 			const e = await page.evaluate(() => {

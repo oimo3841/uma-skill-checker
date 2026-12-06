@@ -18,7 +18,7 @@
  * このファイルは DOM を作るだけで、保存や開閉の処理は持たない（各ページの openUiNotice / closeUiNotice が持つ）。
  * 公開するグローバルは UmaAnnounce の1つだけ。
  * ============================================================ */
-const ANNOUNCE_JS_VERSION = '2026-11-12a';
+const ANNOUNCE_JS_VERSION = '2026-12-06a';
 
 (function () {
 	'use strict';
@@ -285,7 +285,7 @@ const ANNOUNCE_JS_VERSION = '2026-11-12a';
 			'.notice-pager-btn:hover { background: var(--uma-border); }',
 			// 2nd Edition の本文の最初の見出し（ツール名）は、小窓の上のツール名と重なるので見せない（読み上げの名前は残る）
 			'#ui-notice-body-edition .announce-sec > .announce-h:first-child { display: none; }',
-			'.announce-fig img { display: block; width: 100%; height: auto; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-md); background: #fff; }',
+			'.announce-fig img { display: block; width: 100%; height: auto; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: #fff; }',
 		].join('\n');
 		const el = document.createElement('style');
 		el.id = 'announce-style';

@@ -88,12 +88,13 @@ export async function register84(env) {
 
 	/* ---- (1) パネルの位置と大きさ（モックと同じ値）---- */
 	// 目標（モック lab/factor-mock.html を同じ測り方で測った値。y はページの上端から）: panel ＝ ②のパネル、blank ＝ 空白の領域（無ければ null）、tileX／tileW／tileY ＝ 6枚の x・幅・y、filter ＝ 距離の行の y、grid ＝ 星取表の上端
+	// T234（決定 54）: PC（641px 以上）の帯の上の余白 12px を無くしたので、375px 以外は y の値がすべて 12 小さい（幅・高さ・x は同じ）
 	const MOCK = {
 		375: { panel: [11, 171, 353, 98], blank: null, tileX: [12, 190.5], tileW: 172.5, tileH: 30, tileY: [172, 205, 238], filter: 277, grid2: 368, grid1: 364 },
-		641: { panel: [33, 234, 575, 116], blank: null, tileX: [46, 231, 416], tileW: 179, tileH: 44, tileY: [245, 295], filter: 358, grid2: 448, grid1: 497 },
-		719: { panel: [33, 234, 653, 116], blank: null, tileX: [46, 257, 468], tileW: 205, tileH: 44, tileY: [245, 295], filter: 358, grid2: 448, grid1: 497 },
-		720: { panel: [33, 234, 654, 116], blank: [33, 234, 214, 116], tileX: [272, 408, 544], tileW: 130, tileH: 44, tileY: [245, 295], filter: 358, grid2: 448, grid1: 427 },
-		1280: { panel: [177, 234, 926, 116], blank: [177, 234, 304.7, 116], tileX: [506.7, 703.1, 899.5], tileW: 190.5, tileH: 44, tileY: [245, 295], filter: 358, grid2: 448, grid1: 427 }
+		641: { panel: [33, 222, 575, 116], blank: null, tileX: [46, 231, 416], tileW: 179, tileH: 44, tileY: [233, 283], filter: 346, grid2: 436, grid1: 485 },
+		719: { panel: [33, 222, 653, 116], blank: null, tileX: [46, 257, 468], tileW: 205, tileH: 44, tileY: [233, 283], filter: 346, grid2: 436, grid1: 485 },
+		720: { panel: [33, 222, 654, 116], blank: [33, 222, 214, 116], tileX: [272, 408, 544], tileW: 130, tileH: 44, tileY: [233, 283], filter: 346, grid2: 436, grid1: 415 },
+		1280: { panel: [177, 222, 926, 116], blank: [177, 222, 304.7, 116], tileX: [506.7, 703.1, 899.5], tileW: 190.5, tileH: 44, tileY: [233, 283], filter: 346, grid2: 436, grid1: 415 }
 	};
 	const near = (a, b, tol = 1) => Math.abs(a - b) <= tol;
 	for (const w of [375, 641, 719, 720, 1280]) {

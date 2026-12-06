@@ -54,7 +54,7 @@
 	<script src="js/skillset-ocr.js?v=2026-10-27a"></script>
 	<!-- UmaSkill Deck連携モード用の共有モジュール（データ層・テンプレート管理UI・レコード書き込み）。
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
-	<script src="js/uma-skill-deck-core.js?v=2026-12-06a"></script>
+	<script src="js/uma-skill-deck-core.js?v=2026-12-06b"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-11-08a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（T122。exam.html / special.html で共有） -->
@@ -73,7 +73,7 @@
 	<!-- OCR のエンジンの池（T185。並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-11-15a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有。C-140・微調整2・E） -->
-	<script src="js/announce.js?v=2026-11-12a"></script>
+	<script src="js/announce.js?v=2026-12-06a"></script>
 	<style>
 		/* Deck連携モードの①のタブ（本育成編成）の見出し行（C-51 の11節①②）。
 		   ①〜③はステップのタブ（css/shell.css の .step-tab）に載せたので、ここには Step の枠は無い。
@@ -113,7 +113,7 @@
 		.hdr-race[hidden] { display: none; }
 		@media (min-width: 641px) {
 			/* PC: 上の余白 12px・タイトルの内側 上下8px／左右20px・角丸 16px・カードとの間 8px・文字 26px（タイトル 56px） */
-			.page-wrap { padding-top: 12px; }
+			.page-wrap { padding-top: 0; }   /* T234: 違いの一覧 54（帯は上端から始まる。スマホ幅と同じ） */
 			.site-header { margin-bottom: 8px; padding: 8px 20px; border-radius: 16px; }
 			.site-header > [aria-hidden="true"] { border-radius: inherit; }
 			.site-header h1 { font-size: 1.625rem; line-height: 1.2; }
@@ -839,16 +839,16 @@
 			/* 狭い画面でも③のパネルはチェックの一覧の右に模式図を置く（開いた最初の位置で両方見える。T98）。
 			   模式図の幅は、2列3行のチェック（約 204px）と余白を除いた残り（T106。--u が幅の 1/100）。
 			   スクロールせずに6つとも見えるよう、見出しと「3列｜2列」を同じ行に置き、行の余白を詰める（T106 の (7)。390×600 の静止画モードで下の欄より上） */
-			#stitch-parts-panel .stitch-show { gap: var(--uma-sp-2); padding: var(--uma-sp-2); }
+			#stitch-parts-panel .stitch-show { gap: var(--uma-sp-2); padding: 6px 8px; }
 			#stitch-parts-panel .stitch-show-body { flex: none; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--uma-sp-1); }
 			#stitch-parts-panel .stitch-show-title { margin: 0; gap: var(--uma-sp-1); }
 			#stitch-parts-panel .stitch-cols { margin: 0 0 var(--uma-sp-1); }
-			#stitch-parts-panel .stitch-cols-btn { min-height: 36px; font-size: 12px; gap: 3px; }
+			#stitch-parts-panel .stitch-cols-btn { min-height: 30px; font-size: 12px; gap: 3px; }
 			#stitch-parts-panel .stitch-show-list { grid-column: 1 / -1; }
 			/* 入れる人（T188）: 狭い画面では行いっぱいに置き、字と余白を詰める（模式図を右へ押し出さない） */
 			#stitch-parts-panel .stitch-persons { grid-column: 1 / -1; gap: var(--uma-sp-1); margin: 0 0 var(--uma-sp-1); }
-			#stitch-parts-panel .stitch-persons-seg .stitch-cols-btn { min-height: 32px; font-size: 11px; padding: 0 2px; white-space: nowrap; }
-			#stitch-parts-panel .stitch-show-item { padding-top: 3px; padding-bottom: 3px; }
+			#stitch-parts-panel .stitch-persons-seg .stitch-cols-btn { min-height: 28px; font-size: 11px; padding: 0 2px; white-space: nowrap; }
+			#stitch-parts-panel .stitch-show-item { padding-top: 1px; padding-bottom: 1px; }
 			#stitch-parts-panel .stitch-wire { align-self: flex-start; --u: min(1.5px, calc((100vw - 258px) / 100)); }
 			/* T205（決定 874）: 引き出しの小窓（#stitch-drawer-pop）の「入れる人」にも③と同じ置き方を当てる（字と余白を詰め、1行に）。
 			   模式図も③と同じ式で狭い画面だけ縮める（上限は小窓のいままでの 1.3px。390px 以上の幅は変わらない） */
@@ -858,6 +858,8 @@
 			/* 下からのシートの上限（shell.css は引き出しの半分）を、このパネルだけ広げる。「画像を更新」まで見えるように */
 			#stitch-drawer-pop { max-height: 82%; }
 			#stitch-parts-panel .stitch-show-item { padding-left: var(--uma-sp-1); padding-right: 0; }
+			/* T234（作業3・T232 の案D）: 親Aの「追加」の枠の高さを 60px にそろえる（小さいスマホの③で、6つのチェックを下の欄より上に収める） */
+			.upload-add.person-drop-zone { height: 60px; min-height: 0; }
 		}
 		/* ===== 照合結果のスマホのヒートマップ（T100・C-290。exam.html と同じ形）=====
 		   640px 未満の引き出し（#result-drawer の中）だけ。★の記号の代わりに人のマスを★の数で塗り、数字を出す

@@ -68,7 +68,7 @@ export async function register48(env) {
 	await block('段F0(a) 入口のオススメサポは 0530272 の見た目と同一: 計算された見た目（枠・背景・文字色・高さ・角丸・アイコン）が固定値と一致し、切り出しの画素のハッシュも一致する（1280・390・360px × ライト・ダーク）', async () => {
 		for (const [w, h, theme] of CONDS) {
 			const sp = await openSp(w, h, theme);
-			const k = w + '-' + theme, want = BASE[k], tag = '段F0(a) ' + w + 'px・' + theme + ': ';
+			const k = w + '-' + theme, want = BASE[k] && Object.assign({}, BASE[k], { radius: '3px' }), tag = '段F0(a) ' + w + 'px・' + theme + ': ';
 			const m = await measure(sp.page, SEL.outside);
 			assert(!!m && !!want, tag + 'オススメサポのボタンがある', !!m);
 			// C-235: 入口の行が入らない幅（390・360px）は、オススメサポ・脚質オススメの文字と左右の余白を段階的に小さくする（data-usd-fit）。
@@ -83,6 +83,8 @@ export async function register48(env) {
 			// ボタン自身の画素を 0530272 と比べるため、切り出す間だけ選択欄を見えなくする（場所は取ったまま）
 			// T53（C-262 の (3)）: 合計の行と選択欄の間に②のカードのパネルが入った。同じ理由で、切り出す間だけパネルも見えなくする（場所は取ったまま）
 			await sp.page.addStyleTag({ content: '#deck-template-panel [data-usd-el="factor-filter"], #deck-template-panel [data-usd-el="factor-cards"] { visibility: hidden; }' });
+			// T234（違いの一覧 52・デ106）: オススメサポのボタンの角を 12px から 3px にした。期待する角の値は 3px（上の want）。画素の一致は、ボタンの角だけが違うので、切り出す間だけ前の 12px に戻して 0530272 と比べる
+			await sp.page.addStyleTag({ content: '.uma-btn.usd-outside-entry { border-radius: 12px !important; }' });
 			// T212-E1（デザインの見直し。違いの一覧 3）: ①を包むカード（.glass-card・backdrop-filter を持つ）を角丸なしの面にした。
 			// カードの角丸が 0 だと、Chromium がボタンのアイコンを描く画素が2つだけ1段変わる（ボタンの位置・計算された見た目は同じ。
 			// 切り出す間だけカードの角丸を前の 16px に戻すと、変更前と全画素が一致することを確かめた）。同じ理由で、切り出す間だけカードの角丸を戻す

@@ -53,7 +53,7 @@
 	<!-- OCR のエンジンの池（T185。並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-11-15a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有。C-140・微調整2・E） -->
-	<script src="js/announce.js?v=2026-11-12a"></script>
+	<script src="js/announce.js?v=2026-12-06a"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -404,7 +404,11 @@
 		   **シナリオ因子のカードには付けない**（一覧なので上から順に並ぶ形のままにする）。
 		   中身が伸びていないとき（因子を選んでいない・カードの高さが揃っているとき）は、
 		   中央に寄せても見た目は変わらない。 */
-		.hl-card--center { display: flex; flex-direction: column; justify-content: center; }
+		/* T234（違いの一覧 50）: ハイライトの切り替え（実質53種｜59種個別）の外の枠は角 3px（中のボタンは .mode-btn の角）。大きさ・場所・余白は変えない */
+		#exam-highlight .flex.items-center.gap-1.text-xs.bg-white { border-radius: var(--uma-r-tool); }
+		/* T234（違いの一覧 51・デ106）: 対象スキルの範囲の選ぶ札は角 3px。大きさ・場所・余白は変えない */
+		label.flex.items-start.gap-2.rounded-lg { border-radius: var(--uma-r-tool); }
+		.hl-card--center { display: flex; flex-direction: column; justify-content: center; border-radius: 3px; }   /* T234: 違いの一覧 47（角 3px。デ106） */
 		/* 引き出しの中の「結合画像の設定」（③）の「画像を更新」の段。骨格は css/shell.css の .uma-popover--drawer */
 		.stitch-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-2) var(--uma-sp-3); padding: var(--uma-sp-3) 0 0; }
 		/* 作り直せないときの案内。色は css/tokens.css の警告の色（opacity は使わない。B節ルール9） */
@@ -422,7 +426,7 @@
 		.deck-note-btn { background: var(--uma-control); }
 		.deck-note-btn:hover { background: var(--uma-control-hover); }
 		.star-cell { font-weight: 700; letter-spacing: 0.05em; }
-		.mode-btn { padding: 0.25rem 0.75rem; border-radius: 0; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+		.mode-btn { padding: 0.25rem 0.75rem; border-radius: var(--uma-r-tool); font-weight: 500; cursor: pointer; transition: all 0.15s; }
 		/* 緑スキルの数え方の切り替え。押せる部品だが、**何を数えるのか＝緑スキル**を
 		   色が示すので、「操作できる部品は黒」の例外として緑で塗る（tokens.css の注記）。 */
 		.mode-btn.active { background-color: var(--uma-green-skill); color: #fff; }
@@ -501,13 +505,13 @@
 			display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none;
 		}
 		/* 柄は、タイルの縦の中央（14px）に、上下対称に置く（矢印の頂点の組が (8,5)(18,14)(8,23)。--exam-eff-chevron）。背景の縦位置も中央 */
-		.eff-seg--0 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-bronze); border-radius: 8px 0 0 8px; }
+		.eff-seg--0 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-bronze); border-radius: 3px 0 0 3px; }
 		.eff-seg--1 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-silver); }
 		.eff-seg--2 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-gold); }
 		.eff-seg--3 {
 			background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x,
 				linear-gradient(90deg, var(--exam-eff-rainbow-1), var(--exam-eff-rainbow-2), var(--exam-eff-rainbow-3), var(--exam-eff-rainbow-4), var(--exam-eff-rainbow-5));
-			border-radius: 0 8px 8px 0;
+			border-radius: 0 3px 3px 0;
 		}
 		/* 区間のスキルの個数（数字のみ。白の太字14px・影つき。幅が狭くて入らないときは JS が隠す） */
 		.eff-seg-n { color: var(--exam-eff-seg-n); font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; -webkit-text-stroke: 2.5px var(--exam-eff-seg-n-edge); paint-order: stroke fill; pointer-events: none; }
@@ -612,7 +616,7 @@
 		.theme-cycle-btn svg { display: none; width: 16px; height: 16px; flex: none; }
 		/* C-235: PC のタイトルは UmaStar と同じ値（上の余白 12px・内側 上下8px／左右20px・角丸 16px・カードとの間 8px・文字 26px）。スクロールで上に残さない */
 		@media (min-width: 641px) {
-			.exam-page-wrap { padding-top: 12px; }
+			.exam-page-wrap { padding-top: 0; }   /* T234: 違いの一覧 54（帯は上端から始まる。スマホ幅と同じ） */
 			.exam-header { margin-bottom: 8px; padding: 8px 20px; border-radius: 16px; }
 			.exam-header > [aria-hidden="true"] { border-radius: inherit; }
 			.exam-title { font-size: 1.625rem; line-height: 1.2; }
@@ -1095,7 +1099,7 @@
 			#result-drawer [data-person-group] { display: grid; grid-template-columns: 2.7em minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: 4px; padding: 0; border-radius: 0; background: transparent; }
 			#result-drawer [data-person-group] > p { margin: 0; line-height: 14px; }
 			#result-drawer [data-person-group] .hl-cards { display: contents; }
-			#result-drawer .hl-card--center { display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 1px 4px; border-radius: 6px; }
+			#result-drawer .hl-card--center { display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 1px 4px; border-radius: 3px; }
 			#result-drawer .hl-card--center p { margin: 0; line-height: 14px; }
 			#result-drawer .hl-card--center p:last-child { font-size: 13px; line-height: 17px; }
 			#result-drawer .hl-card--center p:last-child span { font-size: 11px; }
@@ -1108,7 +1112,7 @@
 			#result-drawer #exam-highlight-grid.hl-sets-2 > div > p { font-size: 10px; line-height: 13px; }
 			#result-drawer .hl-sets-2 [data-person-group] { grid-template-columns: 22px minmax(0, 0.6fr) minmax(0, 1fr); gap: 1px; }
 			#result-drawer .hl-sets-2 [data-person-group] > p { font-size: 10px; line-height: 13px; white-space: nowrap; }
-			#result-drawer .hl-sets-2 .hl-card--center { flex-direction: column; align-items: center; padding: 0; border-radius: 4px; }
+			#result-drawer .hl-sets-2 .hl-card--center { flex-direction: column; align-items: center; padding: 0; border-radius: 3px; }
 			#result-drawer .hl-sets-2 .hl-card--center p { font-size: 10px; line-height: 13px; white-space: nowrap; }
 			#result-drawer .hl-sets-2 .hl-card--center p:last-child { font-size: 13px; line-height: 15px; }
 			#result-drawer .hl-sets-2 .hl-card--center p:last-child span { font-size: 10px; }
@@ -1228,7 +1232,7 @@
 			#result-drawer [data-person-group] { display: grid; grid-template-columns: 2.7em repeat(4, minmax(0, 1fr)); align-items: center; gap: 2px 4px; padding: 0; border-radius: 0; background: transparent; }
 			#result-drawer [data-person-group] > p { margin: 0; line-height: 14px; }
 			#result-drawer [data-person-group] .hl-cards { display: contents; }
-			#result-drawer .hl-card--center { grid-column: span 2; display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 0 4px; border-radius: 6px; }
+			#result-drawer .hl-card--center { grid-column: span 2; display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 0 4px; border-radius: 3px; }
 			#result-drawer .hl-card--center p { margin: 0; line-height: 14px; }
 			#result-drawer .hl-card--center p:last-child { font-size: 13px; line-height: 17px; }
 			#result-drawer .hl-card--center p:last-child span { font-size: 11px; }

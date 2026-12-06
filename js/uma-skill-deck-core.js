@@ -20,7 +20,7 @@
 
 	// このファイルの版。HTML側の ?v= クエリとの3点一致を納品前にgrepで確認する（B節ルール4）。
 	// common.js・uma-skill-deck.js とは独立した番台。
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-06a';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-06b';
 
 	/* ============================================================
 	 * 定数
@@ -6451,7 +6451,7 @@
 		// 入口のボタン「オススメサポ」「脚質オススメ」（段7・2026-10-04。C-187 の取り消し＝2026-10-22・段F0）: ①の表の固有スキルの行（.usd-roster-grow--unique）と同じ淡いグラデーション・同じ縁の色に、黒い文字。
 		// この見た目は 0530272 のオススメサポのまま（変更禁止の基準）。脚質オススメも同じクラスを使い、違いはアイコンと文字だけ。変数（--usd-skill-unique-*）は①の行と同じもの（:root に置いた）。
 		// 黒は --usd-rarity-ssr-text（淡い3色の上で 4.5 以上。ダークでは同じ名前を差し替える）
-		'.uma-btn.usd-outside-entry { border-radius: var(--uma-r-lg); background: linear-gradient(90deg, var(--usd-skill-unique-from), var(--usd-skill-unique-mid), var(--usd-skill-unique-to)); color: var(--usd-rarity-ssr-text); border-color: var(--usd-skill-unique-edge); box-shadow: var(--uma-shadow-1); }',
+		'.uma-btn.usd-outside-entry { border-radius: var(--uma-r-tool); background: linear-gradient(90deg, var(--usd-skill-unique-from), var(--usd-skill-unique-mid), var(--usd-skill-unique-to)); color: var(--usd-rarity-ssr-text); border-color: var(--usd-skill-unique-edge); box-shadow: var(--uma-shadow-1); }',
 		'.uma-btn.usd-outside-entry:hover:not(:disabled) { filter: brightness(0.97); }',
 		// 脚質オススメの小窓。器はオススメサポと同じ（.usd-modal / .usd-modal-panel / .usd-out-head / .usd-out-body / .usd-modal-foot）。上に固定＝.usd-sty-top、リストだけ縦に送る、下に固定＝.usd-modal-foot
 		'.usd-sty-top { flex-shrink: 0; display: flex; flex-direction: column; gap: var(--uma-sp-1-5); padding: var(--uma-sp-2) var(--uma-sp-4); border-bottom: 1px solid var(--uma-border); }',
@@ -7158,7 +7158,7 @@
 		// 地・枠・影は css/tokens.css の --uma-skillpanel-*（C-58 の作業A。ゲームの板の質感に寄せた
 		// 横方向のグラデーション＋下端の内側の影＋上端の白いハイライト）。ここには値を書かない
 		'.usd-panel { display: flex; align-items: center; gap: var(--uma-sp-1-5); min-width: 0; min-height: 36px;',
-		'  padding: var(--uma-sp-1-5) var(--uma-sp-2); border-radius: var(--uma-r-sm);',
+		'  padding: var(--uma-sp-1-5) var(--uma-sp-2); border-radius: var(--uma-r-tool);',
 		'  background: var(--uma-skillpanel-bg); border: 1px solid var(--uma-skillpanel-border);',
 		'  box-shadow: var(--uma-skillpanel-shadow); color: var(--uma-text); }',
 		'.usd-panel-name { flex: 1 1 auto; min-width: 0; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 600;',
@@ -7742,7 +7742,7 @@
 		// 段13・C5: 金スキルの行の金色の帯。2026-10-27（夜間のまとめ・作業4(2)）: ①の表の金の行と同じ地（--uma-gold-row-bg。無ければ --uma-stitch-soft）＋左の縦バー 4px（--uma-gold-row-bar）。
 		// 名前の文字色は変えない。条件を満たしていない金スキル（--dim）には付けない（JS がクラスを付けない）
 		'.usd-ev-skill--gold { background: var(--uma-gold-row-bg, var(--uma-stitch-soft)); box-shadow: inset 4px 0 0 var(--uma-gold-row-bar, transparent);',
-		'  padding-inline: calc(var(--uma-sp-1-5) + 4px) var(--uma-sp-1-5); border-radius: var(--uma-r-sm); }',
+		'  padding-inline: calc(var(--uma-sp-1-5) + 4px) var(--uma-sp-1-5); border-radius: var(--uma-r-tool); }',
 		// 作業4(3): 金の直下に並べた下位の白（「└」。字下げなし）は、金の行とひと続きに見せるため上の区切り線を引かない
 		'.usd-ev-skill--gold + .usd-ev-skill--goldwhite, .usd-ev-skill--goldwhite + .usd-ev-skill--goldwhite { border-top: 0; }',
 		// 作業4(4): 回復（青）・デバフ（赤）・緑の文字の色を①と同じに（右の一覧と左の選択肢のスキル名。色だけで、太さは変えない）

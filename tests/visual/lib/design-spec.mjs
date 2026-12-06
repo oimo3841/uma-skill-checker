@@ -111,9 +111,49 @@ export function isExceptionSelector(spec, selector) {
 	return null;
 }
 
-/** 方針が「適用」のときの、決まりと違う宣言。未適用なら空（要求しない）。 */
+/** 適用の範囲が「部品だけ」（T234。corner.scope === 'parts'。8種の部品を製品に入れた段階）か。 */
+export function cornerPartsOnly(spec) { return cornerApplied(spec) && spec.corner.scope === 'parts'; }
+
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * T234: 適用の範囲が「部品だけ」のとき、決めた部品（corner.appliedScope: { file, selector, de, note }）の規則が、
+ * 目標の値（0 と目標だけの複数の値を含む）になっているかを、製品のファイルの CSS の文字から読んで数える。
+ * 返すのは違反の一覧と、部品ごとに見つけた規則の数（0 なら「その部品の規則が見つからない」＝検査が空振りしている）。
+ * 規則の中に border-radius が無ければ（別の規則が決めている）飛ばす。円・錠剤形・0 はそのまま通す。
+ */
+export function scopeViolations(spec, root) {
+	const out = { violations: [], found: {} };
+	if (!cornerPartsOnly(spec)) return out;
+	const target = spec.corner.target, tokens = tokenPx(root);
+	for (const part of spec.corner.appliedScope || []) {
+		const p = path.join(root, part.file);
+		const key = part.file + ' ' + part.selector;
+		out.found[key] = 0;
+		if (!fs.existsSync(p)) continue;
+		const t = blank(fs.readFileSync(p, 'utf8'));
+		const re = new RegExp('(^|[\\s,>}\'"`])' + escRe(part.selector) + '(?![\\w-])[^{}]*\\{([^}]*)\\}', 'g');
+		for (const m of t.matchAll(re)) {
+			const r = /border-radius:\s*([^;}'"\n]+)/.exec(m[2]);
+			if (!r) continue;
+			let val = r[1].trim().replace(/\s*!important$/, '');
+			val = val.replace(/var\((--uma-r-[a-z]+)(?:\s*,\s*[^)]*)?\)/g, (all, name) => (tokens[name] !== undefined ? tokens[name] : all));
+			const kind = kindOf(val);
+			const line = t.slice(0, m.index + m[1].length).split('\n').length;
+			out.found[key]++;
+			let bad;
+			if (kind === 'zero' || kind === 'inherit') bad = false;
+			else if (kind === 'multi') bad = !multiIsTarget(val, target);
+			else bad = kind !== 'px' || val !== target;
+			if (bad) out.violations.push({ file: part.file, line, selector: part.selector, value: val });
+		}
+	}
+	return out;
+}
+
+/** 方針が「適用」のときの、決まりと違う宣言。未適用なら空（要求しない）。範囲が「部品だけ」の間も空（部品は scopeViolations が見る）。 */
 export function cornerViolations(spec, scan) {
-	if (!cornerApplied(spec)) return [];
+	if (!cornerApplied(spec) || cornerPartsOnly(spec)) return [];
 	const target = spec.corner.target;
 	return scan.filter((d) => {
 		if (d.kind === 'round') return spec.corner.exceptions.round.enabled === false;   // 円・錠剤形は対象外（enabled:false は「例外を外した崩した写し」）
