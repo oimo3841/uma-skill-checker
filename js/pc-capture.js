@@ -4,7 +4,7 @@
  * 依存: js/video-frames.js（UmaVideoFrames）・js/stitch.js（stitchRowDiffSignal）の後に読む。試しのページ lab/pc-capture-diag.html もこの部品を使う。 */
 (function () {
 	'use strict';
-	const PC_CAPTURE_JS_VERSION = '2026-12-06a';
+	const PC_CAPTURE_JS_VERSION = '2026-12-06b';
 
 	// 取り込みの入口を出すか（決定 252・325。lab/pc-capture-mock.html は同じ文）
 	// 取り込みに要る機能があり、スマホでないときに出す。タッチパネルの有無では決めない（Surface はマウスをつないでも「タッチだけ」と判定された）
@@ -321,6 +321,30 @@
 			last = performance.now();
 			if (signal && signal.aborted) throw Object.assign(new Error('取り消し'), { name: 'AbortError' });
 		};
+	}
+	// 余白の左の細い帯（strip）で、地（同じ場所の多数のフレームの中央値）と違う画素のある行（上下に boxPad）を地で塗る（T230）。違う画素が無ければ何も変えない
+	async function paintStripRemnants(dx, margin, hE, cH) {
+		const S = SCROLLBAR, { x, w } = margin.strip, bg = margin.bg, mW = margin.mW;
+		const d = dx.getImageData(x, hE, w, cH).data, bad = new Uint8Array(cH);
+		for (let y = 0; y < cH; y++) for (let i = 0; i < w; i++) {
+			const p = (y * w + i) * 4, k = y * mW * 3;
+			if ((Math.abs(d[p] - bg[k]) + Math.abs(d[p + 1] - bg[k + 1]) + Math.abs(d[p + 2] - bg[k + 2])) / 3 > S.diff) { bad[y] = 1; break; }
+		}
+		// 縦に続く線（thumbMinRows 行以上。すき間 gap 行までは続きとみなす）だけを直す。短い点は読む中身に影響しないので、そのままにする
+		for (let y = 0; y < cH;) {
+			if (!bad[y]) { y++; continue; }
+			let e = y, last = y;
+			for (let u = y + 1; u < cH && u - last <= S.gap + 1; u++) if (bad[u]) last = u;
+			e = last;
+			if (e - y + 1 < S.thumbMinRows) for (let u = y; u <= e; u++) bad[u] = 0;
+			y = e + 1;
+		}
+		const rows = new Uint8Array(cH);
+		for (let y = 0; y < cH; y++) if (bad[y]) for (let u = Math.max(0, y - S.boxPad); u <= Math.min(cH - 1, y + S.boxPad); u++) rows[u] = 1;
+		let any = false;
+		for (let y = 0; y < cH; y++) if (rows[y]) { any = true; const k = y * mW * 3; for (let i = 0; i < w; i++) { const p = (y * w + i) * 4; d[p] = bg[k]; d[p + 1] = bg[k + 1]; d[p + 2] = bg[k + 2]; d[p + 3] = 255; } }
+		if (any) dx.putImageData(new ImageData(d, w, cH), x, hE);
+		return any;
 	}
 	// 余白の地（RGB を並べた配列）。frames は余白の部分の RGBA（どれも mW×cH）
 	function marginBackground(frames, mW, cH) {
@@ -871,7 +895,28 @@
 			const frames = pool.map((q) => q.band.getContext('2d', { willReadFrequently: true }).getImageData(mX, 0, mW, cH).data);
 			const bg = marginBackground(frames, mW, cH);
 			margin = { mX, mW, cH, bg, thumb: findThumb(frames, bg, mW, cH), start: mStart };
+			// 横画面（T230）: 余白の左の、中身が動く列との境（SCROLLBAR.pad の分）の細い帯。録画の始めにスクロールバーの上にあったカーソルの
+			// 矢印の左の縁が、ここに縦の線として残る。帯の地は余白の左端の列（mX）の地をそのまま使う（溝は縦に一様）。
+			// 帯に入れる列は、カーソルのいないフレームで地とほぼ同じ列だけ（つまみとその縁の列は、どのフレームでも地と違う行が多いので入れない）。
+			// 塗るのは「地と違う行」だけで、きれいな行の画素は変えない
+			if (landscape) {
+				const sMax = Math.min(mX, Math.ceil((SCROLLBAR.pad + 2) * W / hw));
+				const sf = pool.map((q) => q.band.getContext('2d', { willReadFrequently: true }).getImageData(mX - sMax, 0, sMax, cH).data);
+				const dev = (f, cx, y) => {
+					const p = (y * sMax + cx) * 4, k = y * mW * 3;
+					return (Math.abs(sf[f][p] - bg[k]) + Math.abs(sf[f][p + 1] - bg[k + 1]) + Math.abs(sf[f][p + 2] - bg[k + 2])) / 3 > SCROLLBAR.diff;
+				};
+				let sw = 0;
+				for (let cx = sMax - 1; cx >= 0; cx--) {
+					let least = cH;
+					for (let f = 0; f < sf.length; f++) { let n = 0; for (let y = 0; y < cH; y++) if (dev(f, cx, y)) n++; if (n < least) least = n; }
+					if (least > cH * 0.03) break;
+					sw++;
+				}
+				if (sw > 0) margin.strip = { x: mX - sw, w: sw };
+			}
 			stat.margin = { x: mX, thumb: margin.thumb ? [mX + margin.thumb.x0, mX + margin.thumb.x1 + 1] : null, len: margin.thumb ? margin.thumb.len : 0, frames: 0, cells: 0, boxes: [], rowCells: 0, rowSelf: 0, rowLeft: 0 };
+			if (margin.strip) stat.margin.strip = [margin.strip.x, margin.strip.w];
 		}
 		lap('pool');
 		const xLimit = margin ? margin.start : hw; // 上の消し方（別のフレームの画素で置き換える）はここより左だけ
@@ -1256,6 +1301,7 @@
 				// つまみに乗ったまま動くので、つまみの色がカーソルの色になり（小さいウィンドウの録画で 121,200,111）、カーソルとつまみが
 				// 1つの縦長の塊になって大きさの上限で外れ、カーソルが残った。余白には読む中身が無いので、つまみごと塗る（縦画面は今のまま）
 				if (landscape) {
+					if (margin.strip) await paintStripRemnants(dx, margin, hE, cH);
 					if (!margin.bgImage) {
 						margin.bgImage = dx.createImageData(margin.mW, cH);
 						for (let i = 0, k = 0, q = 0; i < margin.mW * cH; i++, k += 3, q += 4) { margin.bgImage.data[q] = margin.bg[k]; margin.bgImage.data[q + 1] = margin.bg[k + 1]; margin.bgImage.data[q + 2] = margin.bg[k + 2]; margin.bgImage.data[q + 3] = 255; }
@@ -1558,5 +1604,5 @@
 		};
 	}
 
-	window.UmaPcCapture = { VERSION: PC_CAPTURE_JS_VERSION, config, SIDE, shouldOffer, begin, sideLayout, detectOne, consensus, cropSource, findMovingBand, steadySource, BAND, removePointer, findMarginStart, findContentStart, matchSpan, trimSource, muxMp4, encodeSink };
+	window.UmaPcCapture = { VERSION: PC_CAPTURE_JS_VERSION, config, SIDE, shouldOffer, begin, sideLayout, detectOne, consensus, cropSource, findMovingBand, steadySource, BAND, POINTER, removePointer, findMarginStart, findContentStart, matchSpan, trimSource, muxMp4, encodeSink };
 })();

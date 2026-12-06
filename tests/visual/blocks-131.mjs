@@ -231,4 +231,49 @@ export async function register131(env) {
 		assert('T118(5) エラー 0', errors.filter((m) => !/Failed to load resource|status of 404|status of 500/.test(m)).length === 0, errors);
 		await sp.ctx.close();
 	});
+	// T230（2026-12-06）: カーソルを消す計算を Worker 2本に手分けしても、結果は手分けしないとき（1スレッド）と同じ。Worker が作れなければ今の形。取り消しで Worker を閉じる
+	await block('T230(1) Worker の手分け: 使う・使わない・作れないで結合画像がバイトまで同じ／取り消しで Worker を全部閉じる', async () => {
+		const { ctx, page, errors } = await open();
+		const r = await page.evaluate(async () => {
+			const sha = async (persons) => {
+				const out = [];
+				for (const c of persons) { const b = await new Promise((rs) => c.toBlob(rs, 'image/png')); const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await b.arrayBuffer())); out.push(Array.from(h).map((x) => x.toString(16).padStart(2, '0')).join('')); }
+				return out.join(',');
+			};
+			const make = () => { const s = __synth85.make({ path: 'stops' }); return __ptr.wrap(__bar.wrap(s), (t) => [__bar.TX0 + 4, __bar.thumbY(s, t) + 50]); };
+			const P = UmaPcCapture.POINTER, W0 = window.Worker, w0 = P.workers;
+			let made = 0, closed = 0;
+			let abortOnMake = null;
+			const Counting = function (...a) { const w = new W0(...a); made++; if (abortOnMake) abortOnMake.abort(); const t = w.terminate.bind(w); w.terminate = () => { closed++; return t(); }; return w; };
+			Counting.prototype = W0.prototype;
+			const out = { made: 0, closed: 0 };
+			try {
+				window.Worker = Counting;
+				P.workers = 2; const rawB = await __ptr.build(make(), false); out.raw = rawB.persons.reduce((n, c) => n + __ptr.count(c), 0); made = 0; closed = 0;
+				const on = await __ptr.build(make(), true);
+				out.on = { par: on.stat.par || null, sha: await sha(on.persons), cells: on.stat.margin && on.stat.margin.cells, count: on.persons.reduce((n, c) => n + __ptr.count(c), 0) };
+				out.madeOn = made; out.closedOn = closed; made = 0; closed = 0;
+				P.workers = 0; const off = await __ptr.build(make(), true);
+				out.off = { par: off.stat.par || null, sha: await sha(off.persons), made };
+				P.workers = 2; window.Worker = undefined; const none = await __ptr.build(make(), true);
+				out.none = { par: none.stat.par || null, sha: await sha(none.persons) };
+				window.Worker = Counting; made = 0; closed = 0;
+				const src = make(), debug = {};
+				const sel = await UmaVideoFrames.selectFrames(src, { labels: ['親', '祖1', '祖2'], debug, effectVote: false });
+				const ac = new AbortController(); abortOnMake = ac;
+				try { await __pc.removePointer(src, sel, debug.track, ac.signal); out.abort = 'none'; } catch (e) { out.abort = e.name; }
+				out.madeAb = made; out.closedAb = closed;
+			} finally { window.Worker = W0; P.workers = w0; }
+			return out;
+		});
+		assert('T230(1) Worker を2本使う（par 2・作った数と閉じた数が同じ）', r.on.par === 2 && r.madeOn === 2 && r.closedOn === 2, { par: r.on.par, made: r.madeOn, closed: r.closedOn });
+		assert('T230(1) カーソルは消えている（消す前は写っている＝検査が効いている）', r.raw > 100 && r.on.cells > 0 && r.on.count === 0, { raw: r.raw, cells: r.on.cells, count: r.on.count });
+		assert('T230(1) 手分けしない（workers 0）と Worker は作らない', r.off.par === null && r.off.made === 0, r.off);
+		assert('T230(1) Worker あり・なしで結合画像がバイトまで同じ', r.on.sha === r.off.sha && r.on.sha.length > 60, { on: r.on.sha, off: r.off.sha });
+		assert('T230(1) Worker が作れないときは今の形で同じ答え', r.none.par === null && r.none.sha === r.off.sha, r.none);
+		assert('T230(1) 取り消すと AbortError・作った Worker を全部閉じる', r.abort === 'AbortError' && r.madeAb === 2 && r.madeAb === r.closedAb, { abort: r.abort, made: r.madeAb, closed: r.closedAb });
+		assert('T230(1) エラー 0', errors.length === 0, errors.join('／'));
+		await ctx.close();
+	});
+
 }
