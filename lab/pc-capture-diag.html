@@ -6,7 +6,7 @@
 	<meta name="robots" content="noindex, nofollow, noarchive" />
 	<meta name="referrer" content="no-referrer" />
 	<!-- 外へは何も送らない（fetch・XHR・WebSocket・フォームの送信を、ブラウザの側で禁止する）。読むのは同じ場所の js だけ -->
-	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob: mediastream:; connect-src 'none'; form-action 'none'; base-uri 'none'" />
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src blob: data:; media-src blob: mediastream:; connect-src 'none'; form-action 'none'; base-uri 'none'" />
 	<title>PC の取り込みの診断（作業用）</title>
 	<!--
 		PC 版のウマ娘のウィンドウを、ブラウザの画面共有で取り込み、動画モードの流れ（js/video-frames.js → 結合画像）に渡す試しのページ（T105 段0）。

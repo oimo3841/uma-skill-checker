@@ -4,7 +4,7 @@
  * 依存: js/video-frames.js（UmaVideoFrames）・js/stitch.js（stitchRowDiffSignal）の後に読む。試しのページ lab/pc-capture-diag.html もこの部品を使う。 */
 (function () {
 	'use strict';
-	const PC_CAPTURE_JS_VERSION = '2026-11-29a';
+	const PC_CAPTURE_JS_VERSION = '2026-12-06a';
 
 	// 取り込みの入口を出すか（決定 252・325。lab/pc-capture-mock.html は同じ文）
 	// 取り込みに要る機能があり、スマホでないときに出す。タッチパネルの有無では決めない（Surface はマウスをつないでも「タッチだけ」と判定された）
@@ -245,7 +245,7 @@
 	 * 比べる相手が足りない区画・相手どうしが合わない区画は、塗らずに残す（壊すほうを避ける）。
 	 * iPhone の動画（カーソルが無い）の流れに入れないよう、ここ（取り込みの側）に置く。js/video-frames.js の選ぶ処理は変えない。
 	 */
-	const POINTER = { poolMax: 40, BH: 16, BW: 16, minD: 80, sep: 60, sepVote: 16, refine: 10, extraMax: 16, extraRefine: 120, alignNear: 16, alignMax: 9, alignRatio: 1.2, maxW: 96, maxH: 128, learnMax: 8, spriteMinPx: 40, spriteMax: 32, spriteSure: 12, spriteVisible: 0.5, pad: 3, linePad: 4, lineExtra: 2, lineSame: 4, sameGap: 0.2, lineMinH: 6, lineMaxW: 48, lineMaxH: 100, lineWaitH: 32, ring: 12, ringMean: 10, ringHot: 0.03, hot: 40, hotCount: 4, meanMax: 10, maxHits: 4, sliceMs: 24 };
+	const POINTER = { poolMax: 40, BH: 16, BW: 16, minD: 80, sep: 60, sepVote: 16, refine: 10, extraMax: 16, extraRefine: 120, alignNear: 16, alignMax: 9, alignRatio: 1.2, maxW: 96, maxH: 128, learnMax: 8, spriteMinPx: 40, spriteMax: 32, spriteSure: 12, spriteVisible: 0.5, pad: 3, linePad: 4, lineExtra: 2, lineSame: 4, sameGap: 0.2, lineMinH: 6, lineMaxW: 48, lineMaxH: 100, lineWaitH: 32, ring: 12, ringMean: 10, ringHot: 0.03, hot: 40, hotCount: 4, meanMax: 10, maxHits: 4, sliceMs: 24, workers: 2 };
 	/*
 	 * 行の右の余白（スクロールバーの辺り）のカーソルを消す（T118。スクロールバーを引っ張って撮るとカーソルが残った。決定は C-327）。
 	 * 上の消し方は「中身と一緒に動く所」でしか使えない（スクロールバーは中身と一緒に動かない）ので、そこを探す範囲からも覚える範囲からも外してあり、
@@ -453,59 +453,17 @@
 		ctx.putImageData(im, ox + X0, oy + Y0);
 		return { x: [ox + X0, ox + X1 + 1], y: [Y0, Y1 + 1] };
 	}
-	async function removePointer(src, sel, track, signal) {
-		const W = src.width, H = src.height, { headerEnd: hE, contentH: cH } = sel.header;
-		const hw = Math.round(W / 2), P = POINTER;
-		const times = sel.picks, stat = { sprite: null, samples: 0, frames: 0, cells: 0, boxes: [], leftCells: 0, pool: 0, extra: 0, bigLumps: 0, leftBoxes: [], margin: null, xStart: 0, manyHits: 0, searched: 0, searchAll: 0, lines: [], lineExtra: 0, lineSame: 0, candsMemo: 0, alignCut: 0, cellCut: 0 };
-		const breathe = makeBreather(signal, P.sliceMs), rp0 = performance.now();
-		// 中の小さな段の時間（ミリ秒。T196 の時間の測り）。drawAt・loadFile はほかの段の内訳
-		const tm = stat.tm = { pool: 0, learn: 0, recheck: 0, learn2: 0, lines: 0, sprite: 0, margin: 0, encWait: 0, encTail: 0, drawAt: 0, loadFile: 0 };
-		let tmAt = performance.now();
-		const lap = (k) => { const n = performance.now(); tm[k] += n - tmAt; tmAt = n; };
-		const timedDraw = async (t, ctx) => { const a = performance.now(); try { await src.drawAt(t, ctx, W, H, signal); } finally { tm.drawAt += performance.now() - a; } };
-		// DMM版の横画面の切り出し（kind に landscape: が入る。T145）だけ、一覧の左の動かない所を探す範囲から外す（縦画面は今のまま）
-		const landscape = /landscape:/.test(src.kind || '');
-		const known = track.filter((f) => f.pos != null).sort((a, b) => a.t - b.t);
-		if (!known.length) return stat;
+	/*
+	 * カーソルを消す計算の部品（T230。T201 の案1。おいもさんの決定 853「デザイン改定後に入れる」・901 により作り方は「外に出して主と Worker が同じ式を読む」）。
+	 * removePointer の画素の計算（相手とのずれ・覚える段の区画の比べ・一覧の端・形で探して置き換えの相手を選ぶ）を、主のスレッドと Worker が
+	 * 同じ関数で行う。Worker はこの関数の文字列（Function.prototype.toString）から作るので、中は外の変数を読まない（引数 C・breathe・stat だけ）。
+	 * Worker が作れないときは、同じ関数を主のスレッドで回す（答えは同じ）。
+	 *   C: { P, W, hw, cH, xEnd, x0s, xStart, xLimit, hasMargin, landscape, known: [{ t, pos }], pool: [{ t, pos, still, half, qi }] }
+	 *   breathe: 主のスレッドでは画面に息をさせる関数（Worker では何もしない）。stat: { alignCut, cellCut } を数える入れ物
+	 */
+	function makePointerCore(C, breathe, stat) {
+		const P = C.P, hw = C.hw, cH = C.cH, W = C.W, xEnd = C.xEnd, x0s = C.x0s, xLimit = C.xLimit, known = C.known, pool = C.pool;
 		const posAt = (t) => { let best = known[0]; for (const f of known) if (Math.abs(f.t - t) < Math.abs(best.t - t)) best = f; return best.pos; };
-		const interp = (t) => { let a = known[0], b = known[known.length - 1]; for (const f of known) { if (f.t <= t) a = f; if (f.t >= t) { b = f; break; } } return b.t > a.t ? a.pos + (b.pos - a.pos) * (t - a.t) / (b.t - a.t) : a.pos; };
-		// 比べる相手の集まり: 止まっている画を先に、位置が離れたものを選ぶ。足りない所を動いている画で埋める
-		const pool = [];
-		const far = (f, gap) => pool.every((q) => Math.abs(q.pos - f.pos) >= gap);
-		for (const f of known) if (f.still && far(f, P.sep)) pool.push({ t: f.t, pos: f.pos, still: true });
-		for (const f of known) if (!f.still && far(f, P.sep)) pool.push({ t: f.t, pos: f.pos, still: false });
-		pool.sort((a, b) => (b.still - a.still));
-		pool.length = Math.min(pool.length, P.poolMax);
-		pool.sort((a, b) => a.t - b.t);
-		const draw = document.createElement('canvas'); draw.width = W; draw.height = H;
-		const dx = draw.getContext('2d', { willReadFrequently: true });
-		const half = document.createElement('canvas'); half.width = hw; half.height = cH;
-		const hx = half.getContext('2d', { willReadFrequently: true });
-		const extraCanvas = document.createElement('canvas'); extraCanvas.width = W; extraCanvas.height = H;
-		const dx2d = extraCanvas.getContext('2d', { willReadFrequently: true });
-		const halfOf = (c) => { hx.drawImage(c, 0, hE, W, cH, 0, 0, hw, cH); return hx.getImageData(0, 0, hw, cH).data; };
-		for (const q of pool) {
-			await timedDraw(q.t, dx);
-			q.band = document.createElement('canvas'); q.band.width = W; q.band.height = cH;
-			q.band.getContext('2d').drawImage(draw, 0, hE, W, cH, 0, 0, W, cH);
-			q.half = halfOf(draw);
-		}
-		stat.pool = pool.length;
-		// 行の右の余白（T118）。測れないとき（相手が足りない・中身が右端まである）は null で、今までどおり
-		let margin = null;
-		const mStart = findMarginStart(pool.map((q) => q.half), hw, cH);
-		if (mStart != null) {
-			const mX = Math.ceil(mStart * W / hw), mW = W - mX;
-			const frames = pool.map((q) => q.band.getContext('2d', { willReadFrequently: true }).getImageData(mX, 0, mW, cH).data);
-			const bg = marginBackground(frames, mW, cH);
-			margin = { mX, mW, cH, bg, thumb: findThumb(frames, bg, mW, cH), start: mStart };
-			stat.margin = { x: mX, thumb: margin.thumb ? [mX + margin.thumb.x0, mX + margin.thumb.x1 + 1] : null, len: margin.thumb ? margin.thumb.len : 0, frames: 0, cells: 0, boxes: [], rowCells: 0, rowSelf: 0, rowLeft: 0 };
-		}
-		lap('pool');
-		const xLimit = margin ? margin.start : hw; // 上の消し方（別のフレームの画素で置き換える）はここより左だけ
-		const xStart = landscape ? findContentStart(pool.map((q) => q.half), hw, cH) : 0; // ここより右だけ（T156）
-		const x0s = Math.ceil(xStart / P.BW) * P.BW; // 区画の左端の始まり（縦画面は 0）
-		stat.xStart = xStart;
 		// a の行 ya〜 と b の行 yb〜 の区画の差（RGB の差の平均の平均と、差の大きい画素の数）
 		// 合うか（差の大きい画素が hotCount 以下で、平均が meanMax 未満）。速さ（T196・V5a）: 差の大きい画素が hotCount を超えたか、足し上げの平均が
 		// meanMax に達した時点で「合わない」と決める（どちらも数えるほど増えるだけなので、全部を数える形と答えは同じ）
@@ -554,7 +512,390 @@
 			if (win <= P.refine) return best.m <= P.alignNear ? best.d : null;
 			return best.m <= P.alignMax && best.m * P.alignRatio <= other ? best.d : null;
 		};
+		// 相手の集まりとのずれ（並べ方は 止まっている画が先・時間の近い順）
+		const candsOf0 = async (me, t) => {
+			const list = [], myPos = posAt(t);
+			for (const q of pool) {
+				await breathe();
+				const d0 = q.pos - myPos;
+				if (Math.abs(d0) < P.minD) continue;
+				let d = align(me, q.half, d0);
+				// 速く動いている間の画は、記録の位置が少しずれていることがある。広く探す（厳しく見る）
+				if (d == null) d = align(me, q.half, d0, P.extraRefine);
+				if (d != null && Math.abs(d) >= P.minD) list.push({ q, d, dt: Math.abs(q.t - t) });
+			}
+			return list.sort((u, v) => (v.q.still - u.q.still) || (u.dt - v.dt));
+		};
+		const cell = (a, ya, b, yb, x0) => cellSame(a, ya, b, yb, x0, Math.min(P.BW, xEnd - x0), P.BH);
+		const rowsOk = (c, y, n) => y - c.d >= 0 && y - c.d + n <= cH;
+		// スクロール量の違う相手のどれも写さない行（一覧の端）の範囲 [{ x0, x1, y0, y1 }]（半分の幅の画の座標）。
+		// 塊のまわりの区画（上下 BH）まで写す相手が無いと確かめられないので、写す行の上下の BH も端に入れる
+		const uncovered = (cands) => {
+			const rows = new Uint8Array(cH), list = [];
+			for (const c of cands) if (cH - Math.abs(c.d) > 2 * P.BH) rows.fill(1, c.d > 0 ? c.d + P.BH : 0, c.d < 0 ? cH + c.d - P.BH : cH);
+			for (let y = 0; y < cH; y++) {
+				if (rows[y]) continue;
+				let e = y; while (e + 1 < cH && !rows[e + 1]) e++;
+				list.push({ x0: 0, x1: hw, y0: y, y1: e + 1 }); y = e;
+			}
+			return list;
+		};
+		// カーソルらしい形（差のある画素の四角が横に寝た細い帯でない。帯の上の端の影・圧縮のにじみを外す）。大きさはカーソルまで（字の帯のような
+		// 横に長い塊は置き換えない。横画面の拡大したカーソルで半分の幅の画の 25×39px 前後）
+		const pointerLike = (px, minH = P.lineMinH) => {
+			let ya = Infinity, yb = -1, xa = Infinity, xb = -1;
+			for (const q of px) { if (q[0] < xa) xa = q[0]; if (q[0] > xb) xb = q[0]; if (q[1] < ya) ya = q[1]; if (q[1] > yb) yb = q[1]; }
+			const w = xb - xa + 1, h = yb - ya + 1;
+			return h >= minH && w <= h * 2 && w <= P.lineMaxW && h <= P.lineMaxH;
+		};
+		const hotPx = (me, c, y0, y1, x0, x1) => {
+			const px = [], h = c.q.half;
+			for (let y = y0; y < Math.min(y1, cH); y++) for (let x = x0; x < Math.min(x1, hw); x++) {
+				const p = (y * hw + x) * 4, r = ((y - c.d) * hw + x) * 4;
+				if ((Math.abs(me[p] - h[r]) + Math.abs(me[p + 1] - h[r + 1]) + Math.abs(me[p + 2] - h[r + 2])) / 3 > P.hot) px.push([x, y, me[p], me[p + 1], me[p + 2]]);
+			}
+			return px;
+		};
+		// 行の上の置き換えに使う相手の位置が確か（T167）: 広く（±extraRefine 行）探しても、その位置がはっきりいちばん合う（形を覚える所の厳しい見方と同じ）。
+		// 一覧は行が同じ間隔で並ぶので、スクロールの途中のぶれた画では、記録の位置が1〜2行ずれたまま「合う」になることがあり、別の行の字と★を写し込んだ。
+		// 同じ位置の相手（c.same）は、同じ止まりの中の画なので確か。1つの相手につき1回だけ測る
+		const sure = (me, c) => c.same || (c.sure != null ? c.sure : (c.sure = align(me, c.q.half, c.d, P.extraRefine, 6) === c.d));
+		// 覚える段（T167）。out: { samples, lineFix, lineWait }（行の上の置き換えは { x0, x1, y0, y1, t, qi, d, donor }。相手の画素は主のスレッドが donor（または qi）から読む）。
+		// only: 確かめ直す所（lineWait の塊と一覧の端の行）。渡したときは、それに重なる塊だけを見て、形は覚えない（覚える段の結果を変えない）
+		const learnFrom = async (me, t, cands, out, only) => {
+			const odd = new Map();
+			for (let y = 0; y + P.BH <= cH; y += P.BH) {
+				await breathe();
+				const av = cands.filter((c) => !c.same && rowsOk(c, y, P.BH));
+				if (av.length) { for (let x0 = x0s; x0 + 6 <= xEnd; x0 += P.BW) if (!av.some((c) => cell(me, y, c.q.half, y - c.d, x0))) odd.set(y + ':' + x0, ''); continue; }
+				// 一覧の端の行: 同じ位置の別の時刻の画のどれとも合わない区画。1枚でも合えば置き換えない（カーソルが2か所を行き来すると、
+				// どちらが中身か画素からは決められない。相手の側のカーソルを写し込まないほうを取る）
+				const sv = cands.filter((c) => c.same);
+				if (sv.length < 2) continue;
+				for (let x0 = x0s; x0 + 6 <= xEnd; x0 += P.BW) if (!sv.some((c) => cell(me, y, c.q.half, y, x0))) odd.set(y + ':' + x0, 's');
+			}
+			const seen = new Set();
+			for (const [k] of odd) {
+				await breathe();
+				if (seen.has(k)) continue;
+				seen.add(k);
+				const list = [], st = [k];
+				while (st.length) {
+					const [y, x] = st.pop().split(':').map(Number);
+					list.push({ y, x });
+					for (const dy of [-P.BH, 0, P.BH]) for (const dc of [-P.BW, 0, P.BW]) { const nk = (y + dy) + ':' + (x + dc); if (odd.has(nk) && !seen.has(nk)) { seen.add(nk); st.push(nk); } }
+				}
+				const ys = list.map((c) => c.y), xs = list.map((c) => c.x);
+				const y0 = Math.min(...ys), y1 = Math.max(...ys) + P.BH, x0 = Math.min(...xs), x1 = Math.max(...xs) + P.BW;
+				if (x1 - x0 > P.maxW || y1 - y0 > P.maxH) continue;
+				if (only && !only.some((r) => r.x0 < x1 && r.x1 > x0 && r.y0 < y1 && r.y1 > y0)) continue;
+				const inner = new Set(list.map((c) => c.y + ':' + c.x)), ring = [];
+				const ry0 = Math.max(0, y0 - P.BH), ry1 = Math.min(cH, y1 + P.BH);
+				for (let y = ry0; y + P.BH <= ry1; y += P.BH) for (let x = Math.max(x0s, x0 - P.BW); x + 6 <= Math.min(xEnd, x1 + P.BW); x += P.BW) if (!inner.has(y + ':' + x)) ring.push({ y, x });
+				// まわりが自分と合い、互いにも塊の所が合う2枚の相手。スクロール量の違う相手は量が sep 以上違うこと（カーソルは中身と一緒に動かない）。
+				// 行の上の置き換え（fix）は、位置の確かな相手（sure）だけ・塊の所が自分とも合う相手（同じ所にカーソルが写っている）を除く。
+				// 同じ位置の相手（c.same。一覧の端の行と、ほかの相手で確かめられなかった塊だけ）は時刻が離れていること（カーソルが同じ所に留まっていない）
+				const pair = (same, fix) => {
+					const ok = cands.filter((c) => !!c.same === same && rowsOk(c, ry0, ry1 - ry0) && ring.every((r) => cell(me, r.y, c.q.half, r.y - c.d, r.x)) && (!fix || sure(me, c)));
+					const apart = (a, b) => (same ? Math.abs(a.q.t - b.q.t) >= P.sameGap : Math.abs(a.d - b.d) >= P.sep);
+					const usable = fix ? ok.filter((c) => !list.every((e) => cell(me, e.y, c.q.half, e.y - c.d, e.x))) : ok;
+					for (let u = 0; u < usable.length; u++) for (let v = u + 1; v < usable.length; v++) if (apart(usable[u], usable[v]) && list.every((c) => cell(usable[u].q.half, c.y - usable[u].d, usable[v].q.half, c.y - usable[v].d, c.x))) return { donor: usable[u], ok };
+					return { donor: null, ok };
+				};
+				const edge = list.some((c) => odd.get(c.y + ':' + c.x) === 's');
+				{
+					let { donor, ok } = pair(edge, true);
+					if (!donor && !edge && only) ({ donor } = pair(true, true));
+					if (donor) {
+						// 差のある画素（余白の画素は数えない。余白は下で塗る）がカーソルらしい形・大きさなら、その四角と少しの余裕を相手の画素で置き換える。
+						// まわりの区画（ring）は相手と合っているので、そこまではみ出してよい
+						const pxL = hotPx(me, donor, y0, y1, x0, Math.min(x1, xLimit));
+						if (pxL.length >= P.spriteMinPx && pointerLike(pxL)) {
+							let ax = Infinity, bx = -1, ay = Infinity, by = -1;
+							for (const q of pxL) { if (q[0] < ax) ax = q[0]; if (q[0] > bx) bx = q[0]; if (q[1] < ay) ay = q[1]; if (q[1] > by) by = q[1]; }
+							const X0 = Math.max(x0s, x0 - P.BW, ax - P.linePad), X1 = Math.min(xLimit, hw, x1 + P.BW, bx + 1 + P.linePad);
+							const Y0 = Math.max(ry0, ay - P.linePad, donor.d), Y1 = Math.min(ry1, by + 1 + P.linePad, cH + donor.d);
+							const list2 = out.lineFix;
+							const sx = Math.floor(X0 * W / hw), ex = Math.min(W, Math.ceil(X1 * W / hw));
+							if (X1 > X0 && Y1 > Y0 && !list2.some((r) => r.x0 < ex && r.x1 > sx && r.y0 < Y1 && r.y1 > Y0)) list2.push({ x0: sx, x1: ex, y0: Y0, y1: Y1, t: donor.q.t, qi: donor.q.qi, d: donor.d, donor });
+						}
+					} else if (!only && !edge) {
+						// 確かめ直しに回す（相手が1枚しか合わない・まわりの区画まで写す相手が無い）。差を測る相手は、まわりまで合う相手か塊の所を写す相手
+						// 位置の確かでない相手しか無い画（スクロールの途中のぶれた画）は、取り直しても確かめられないので回さない
+						const ref = ok[0] || cands.find((c) => !c.same && rowsOk(c, y0, y1 - y0));
+						// 取り直しは重い（1枚 0.2〜0.3秒）ので、縦に lineWaitH 行以上ある塊だけ（圧縮のにじみの小さな塊を外す。カーソルは縦に長い）
+						const px0 = ref && sure(me, ref) ? hotPx(me, ref, y0, y1, x0, Math.min(x1, xLimit)) : [];
+						if (px0.length >= P.spriteMinPx && pointerLike(px0, P.lineWaitH)) out.lineWait.push({ x0, x1, y0, y1, ry0, ry1, refD: ref.d });
+					}
+				}
+				// 形を覚える（縦画面。今までどおりの相手の選び方）
+				if (only || C.landscape || edge) continue;
+				const { donor } = pair(false, false);
+				if (!donor) continue;
+				const px = hotPx(me, donor, y0, y1, x0, x1);
+				if (px.length < P.spriteMinPx) continue;
+				const mx = Math.min(...px.map((q) => q[0])), my = Math.min(...px.map((q) => q[1])), w = Math.max(...px.map((q) => q[0])) - mx + 1, h2 = Math.max(...px.map((q) => q[1])) - my + 1;
+				if (C.hasMargin && mx + w > xLimit) continue; // 余白にかかる塊は右が切れていて、形が欠けている（余白の形は下で覚える）
+				out.samples.push({ t, w, h: h2, x: mx, y: my, px: px.map((q) => [q[0] - mx, q[1] - my, q[2], q[3], q[4]]) });
+			}
+		};
+		// 2. 画の中でカーソルの形を探す（帯の端で一部だけ写っていてもよい）
+		// 速さ（T196・V5a）: 形の画素を型付きの配列に並べ直して（順番はそのまま）、画の中に収まる位置では端の確かめを省く。
+		// 足す順番・打ち切りの条件・返す値は前と同じ
+		let SP = null;
+		const setSprite = (sprite) => {
+			const SN = sprite.px.length, SPX = new Int32Array(SN), SPY = new Int32Array(SN), SOFF = new Int32Array(SN), SR = new Uint8Array(SN), SG = new Uint8Array(SN), SB = new Uint8Array(SN);
+			let sxMin = Infinity, sxMax = -Infinity, syMin = Infinity, syMax = -Infinity;
+			sprite.px.forEach(([x, y, r, g, b], i) => { SPX[i] = x; SPY[i] = y; SOFF[i] = (y * hw + x) * 4; SR[i] = r; SG[i] = g; SB[i] = b; if (x < sxMin) sxMin = x; if (x > sxMax) sxMax = x; if (y < syMin) syMin = y; if (y > syMax) syMax = y; });
+			SP = { sprite, SN, SPX, SPY, SOFF, SR, SG, SB, sxMin, sxMax, syMin, syMax, sLim: P.spriteMax * SN, sVis: SN * P.spriteVisible };
+		};
+		const fits = (img, ox, oy) => {
+			const { SN, SPX, SPY, SOFF, SR, SG, SB, sxMin, sxMax, syMin, syMax, sLim, sVis } = SP;
+			let s = 0, n = 0;
+			if (ox + sxMin >= 0 && ox + sxMax < hw && oy + syMin >= 0 && oy + syMax < cH) {
+				const base = (oy * hw + ox) * 4;
+				for (let i = 0; i < SN; i++) {
+					const p = base + SOFF[i];
+					s += (Math.abs(img[p] - SR[i]) + Math.abs(img[p + 1] - SG[i]) + Math.abs(img[p + 2] - SB[i])) / 3; n++;
+					if (s > sLim) return Infinity;
+				}
+			} else {
+				for (let i = 0; i < SN; i++) {
+					const yy = oy + SPY[i], xx = ox + SPX[i];
+					if (yy < 0 || yy >= cH || xx < 0 || xx >= hw) continue;
+					const p = (yy * hw + xx) * 4;
+					s += (Math.abs(img[p] - SR[i]) + Math.abs(img[p + 1] - SG[i]) + Math.abs(img[p + 2] - SB[i])) / 3; n++;
+					if (s > sLim) return Infinity;
+				}
+			}
+			return n >= sVis ? s / n : Infinity;
+		};
+		// mask（任意）: 探す位置の印（(oy - ya) * (xb - xa) + (ox - xa)）。印の無い位置は当てない
+		const findAll = async (img, xa, xb, ya, yb, mask) => {
+			const sprite = SP.sprite, hits = [];
+			for (let oy = ya; oy < yb; oy++) {
+				await breathe();
+				const row = (oy - ya) * (xb - xa) - xa;
+				for (let ox = xa; ox < xb; ox++) {
+					if (mask && !mask[row + ox]) continue;
+					const m = fits(img, ox, oy);
+					if (m > P.spriteMax) continue;
+					const near = hits.find((h) => Math.abs(h.x - ox) < sprite.w && Math.abs(h.y - oy) < sprite.h);
+					if (!near) hits.push({ x: ox, y: oy, m });
+					else if (m < near.m) { near.x = ox; near.y = oy; near.m = m; }
+				}
+			}
+			return hits;
+		};
+		// 探す場所を絞る（T166・決定 676 の案 a）: カーソルが乗った所は、ずらして合わせた相手の画と合わない。覚える段（learnFrom）と同じ区画の比べで
+		// どの相手とも合わない区画と、合わせる相手の無い行（一覧の先頭・末尾）・下の端の行・右の端と余白の近くだけに印を付け、そこだけ形を当てる
+		const searchMask = async (me, cands, xa, xb, ya, yb) => {
+			const sprite = SP.sprite, mw = xb - xa, mh = yb - ya;
+			if (mw <= 0 || mh <= 0) return null;
+			const mask = new Uint8Array(mw * mh);
+			const mark = (x0, x1, y0, y1) => {
+				x0 = Math.max(xa, x0); x1 = Math.min(xb, x1); y0 = Math.max(ya, y0); y1 = Math.min(yb, y1);
+				if (x1 > x0) for (let y = y0; y < y1; y++) mask.fill(1, (y - ya) * mw + x0 - xa, (y - ya) * mw + x1 - xa);
+			};
+			for (let y = 0; y + P.BH <= cH; y += P.BH) {
+				await breathe();
+				const av = cands.filter((c) => rowsOk(c, y, P.BH));
+				if (!av.length) { mark(xa, xb, y - sprite.h, y + P.BH); continue; }
+				for (let x0 = x0s; x0 + 6 <= xEnd; x0 += P.BW) if (!av.some((c) => cell(me, y, c.q.half, y - c.d, x0))) mark(x0 - sprite.w, x0 + P.BW, y - sprite.h, y + P.BH);
+			}
+			if (cH % P.BH) mark(xa, xb, cH - (cH % P.BH) - sprite.h, yb);
+			mark(xEnd - P.BW - sprite.w, xb, ya, yb);
+			if (C.hasMargin) mark(xLimit - sprite.w, xb, ya, yb);
+			return mask;
+		};
+		const findAsync = async (list, pred) => { for (const c of list) if (await pred(c)) return c; return undefined; };
+		// 形で探して、置き換えの相手を選ぶ。戻り値 { searchAll, searched, manyHits, fallback, fixes: [{ h, X0, X1, Y0, Y1, c, why, left }] }（c が相手、無ければ left）。
+		// sourcesFor（任意）: (hits) => [相手の集まりの外の相手を返す関数, …]（スクロールの途中の取り直し・選んだ画そのもの）。無い（Worker）で相手が
+		// 見つからない当たりがあれば、fallback にして主のスレッドで回し直す
+		const spriteFix = async (me, cands, sourcesFor) => {
+			const sprite = SP.sprite;
+			// 行の右端にかかるカーソルも探す。右へ抜けた所は余白のほうで塗る
+			const xa = Math.max(0, C.xStart - (sprite.w >> 1)), xb = Math.max(xEnd - (sprite.w >> 1), C.hasMargin ? xLimit : 0), ya = -(sprite.h >> 1), yb = cH - (sprite.h >> 1);
+			const mask = await searchMask(me, cands, xa, xb, ya, yb);
+			const r = { searchAll: Math.max(0, (xb - xa) * (yb - ya)), searched: mask ? mask.reduce((s, v) => s + v, 0) : 0, manyHits: false, fallback: false, fixes: [] };
+			const hits = await findAll(me, xa, xb, ya, yb, mask);
+			if (!hits.length) return r;
+			// カーソルは1枚に1つ。何か所にも当たるなら、覚えた形はカーソルではない（一覧の縦線・背景の帯など）。置き換えない（T156）
+			if (hits.length > P.maxHits) { r.manyHits = true; return r; }
+			let sources = null;
+			// 3. カーソルのまわりまで自分と合い（位置が確か）、その場所にカーソルが写っていない相手の画素で、カーソルの所だけを置き換える
+			for (const h of hits) {
+				const X0 = Math.max(0, h.x - P.pad), X1 = Math.min(xLimit, h.x + sprite.w + P.pad), Y0 = Math.max(0, h.y - P.pad), Y1 = Math.min(cH, h.y + sprite.h + P.pad);
+				if (X1 <= X0) continue;
+				const RY0 = Math.max(0, Y0 - P.ring), RY1 = Math.min(cH, Y1 + P.ring), RX0 = Math.max(0, X0 - P.ring), RX1 = Math.min(xEnd, xLimit, X1 + P.ring);
+				const good = async (c) => {
+					if (!rowsOk(c, RY0, RY1 - RY0)) { why.rows++; return false; }
+					let s = 0, n = 0, hot = 0;
+					for (let y = RY0; y < RY1; y++) for (let x = RX0; x < RX1; x++) {
+						if (y >= Y0 && y < Y1 && x >= X0 && x < X1) continue;
+						const p = (y * hw + x) * 4, r2 = ((y - c.d) * hw + x) * 4, q = c.q.half;
+						const v = (Math.abs(me[p] - q[r2]) + Math.abs(me[p + 1] - q[r2 + 1]) + Math.abs(me[p + 2] - q[r2 + 2])) / 3;
+						s += v; n++; if (v > P.hot) hot++;
+					}
+					// 形がはっきり合う（まず間違いなくカーソル）ときは、動いている画の圧縮の崩れを見込んで少しゆるめる
+					const loose = h.m < P.spriteSure ? 1.6 : 1;
+					if (!n || s / n > P.ringMean * loose || hot / n > P.ringHot * loose * loose) { why.ring.push([c.d, +(s / n).toFixed(1), +(hot / n).toFixed(3)]); return false; }
+					if ((await findAll(c.q.half, Math.max(0, X0 - sprite.w), Math.min(hw - 1, X1), Math.max(0, Y0 - c.d - sprite.h), Math.min(cH, Y1 - c.d))).length) { why.sprite.push(c.d); return false; }
+					return true;
+				};
+				const why = { rows: 0, ring: [], sprite: [] };
+				let c = await findAsync(cands, good);
+				if (!c) {
+					if (!sourcesFor) { r.fallback = true; return r; }
+					if (!sources) sources = sourcesFor(hits);
+					for (const src of sources) { c = await findAsync(await src(), good); if (c) break; }
+				}
+				r.fixes.push({ h, X0, X1, Y0, Y1, c: c || null, why, left: !c });
+			}
+			return r;
+		};
+		return { pool, posAt, align, cell, rowsOk, candsOf0, learnFrom, uncovered, setSprite, spriteFix };
+	}
+	// Worker の中身（上の部品の文字列と、この関数の文字列から Blob を作る。外の変数を読まない）。メッセージ: init（設定と相手の集まりを渡す）・
+	// learn（画の半分の幅の画素 me と時刻 t → 相手とのずれ・覚える段の結果・一覧の端）・sprite-set（覚えた形）・sprite（me → 形で探した結果）
+	function pointerWorkerMain() {
+		let core = null;
+		const stat = { alignCut: 0, cellCut: 0 };
+		const pack = (cands) => cands.map((c) => ({ qi: c.q.qi, d: c.d, dt: c.dt, sure: c.sure }));
+		self.onmessage = async (e) => {
+			const m = e.data;
+			stat.alignCut = 0; stat.cellCut = 0;
+			try {
+				if (m.op === 'init') {
+					m.cfg.pool.forEach((q, i) => { q.qi = i; });
+					core = makePointerCore(m.cfg, async () => {}, stat);
+					self.postMessage({ id: m.id, ok: true });
+					return;
+				}
+				if (m.op === 'sprite-set') { core.setSprite(m.sprite); self.postMessage({ id: m.id, ok: true }); return; }
+				if (m.op === 'learn') {
+					const cs = await core.candsOf0(m.me, m.t);
+					const out = { samples: [], lineFix: [], lineWait: [] };
+					await core.learnFrom(m.me, m.t, cs, out, null);
+					self.postMessage({ id: m.id, cands: pack(cs), out: { samples: out.samples, lineFix: out.lineFix.map((f) => ({ x0: f.x0, x1: f.x1, y0: f.y0, y1: f.y1, t: f.t, qi: f.qi, d: f.d })), lineWait: out.lineWait }, edges: core.uncovered(cs), stat: { alignCut: stat.alignCut, cellCut: stat.cellCut } });
+					return;
+				}
+				if (m.op === 'sprite') {
+					const cs = m.cands ? m.cands.map((c) => ({ q: core.pool[c.qi], d: c.d, dt: c.dt, sure: c.sure })) : await core.candsOf0(m.me, m.t);
+					const r = await core.spriteFix(m.me, cs, null);
+					self.postMessage({ id: m.id, r: { searchAll: r.searchAll, searched: r.searched, manyHits: r.manyHits, fallback: r.fallback, fixes: r.fixes.map((f) => ({ h: f.h, X0: f.X0, X1: f.X1, Y0: f.Y0, Y1: f.Y1, qi: f.c ? f.c.q.qi : -1, d: f.c ? f.c.d : 0, why: f.why, left: f.left })) }, stat: { alignCut: stat.alignCut, cellCut: stat.cellCut } });
+					return;
+				}
+				throw new Error('op? ' + m.op);
+			} catch (err) { self.postMessage({ id: m.id, err: String((err && err.stack) || err) }); }
+		};
+	}
+	// 主のスレッドから Worker を n 本起こす。戻り値 { run(msg, transfer), all(msg), close() }（run は空いた Worker から順に仕事を取る）。作れない・初めの返事が来ないときは投げる
+	async function startPointerWorkers(n, cfg) {
+		const url = URL.createObjectURL(new Blob([makePointerCore.toString() + '\n(' + pointerWorkerMain.toString() + ')();'], { type: 'text/javascript' }));
+		const ws = [], queue = [], pend = new Map();
+		let id = 0, dead = null;
+		const close = () => { for (const wk of ws) { try { wk.w.terminate(); } catch (e) { /* 閉じていても */ } } ws.length = 0; try { URL.revokeObjectURL(url); } catch (e) { /* 何もしない */ } };
+		const fail = (err) => { dead = dead || err; for (const [, p] of pend) p.rej(err); pend.clear(); for (const j of queue) j.rej(err); queue.length = 0; };
+		const send = (wk, msg, tr, res, rej) => { const k = ++id; pend.set(k, { res, rej, wk }); wk.w.postMessage(Object.assign({}, msg, { id: k }), tr || []); };
+		const pump = () => {
+			for (const wk of ws) {
+				if (wk.busy || !queue.length) continue;
+				const j = queue.shift();
+				wk.busy = true;
+				send(wk, j.msg, j.tr, (r) => { wk.busy = false; j.res(r); pump(); }, (e) => { wk.busy = false; j.rej(e); });
+			}
+		};
+		try {
+			for (let i = 0; i < n; i++) {
+				const w = new Worker(url), wk = { w, busy: false };
+				w.onmessage = (e) => { const p = pend.get(e.data.id); if (!p) return; pend.delete(e.data.id); if (e.data.err) p.rej(new Error(e.data.err)); else p.res(e.data); };
+				w.onerror = (e) => fail(new Error('Worker: ' + (e && e.message)));
+				ws.push(wk);
+			}
+			const all = (msg) => Promise.all(ws.map((wk) => new Promise((res, rej) => { if (dead) rej(dead); else send(wk, msg, null, res, rej); })));
+			await all({ op: 'init', cfg });
+			return {
+				n,
+				run: (msg, tr) => new Promise((res, rej) => { if (dead) { rej(dead); return; } queue.push({ msg, tr, res, rej }); pump(); }),
+				all, close
+			};
+		} catch (e) { close(); throw e; }
+	}
+	async function removePointer(src, sel, track, signal) {
+		const holder = { close: null }; // Worker を使っていれば、終わっても失敗しても閉じる
+		try { return await removePointerRun(src, sel, track, signal, holder); } finally { if (holder.close) holder.close(); }
+	}
+	async function removePointerRun(src, sel, track, signal, holder) {
+		const W = src.width, H = src.height, { headerEnd: hE, contentH: cH } = sel.header;
+		const hw = Math.round(W / 2), P = POINTER;
+		const times = sel.picks, stat = { sprite: null, samples: 0, frames: 0, cells: 0, boxes: [], leftCells: 0, pool: 0, extra: 0, bigLumps: 0, leftBoxes: [], margin: null, xStart: 0, manyHits: 0, searched: 0, searchAll: 0, lines: [], lineExtra: 0, lineSame: 0, candsMemo: 0, alignCut: 0, cellCut: 0 };
+		const breathe = makeBreather(signal, P.sliceMs), rp0 = performance.now();
+		// 中の小さな段の時間（ミリ秒。T196 の時間の測り）。drawAt・loadFile はほかの段の内訳
+		const tm = stat.tm = { pool: 0, learn: 0, recheck: 0, learn2: 0, lines: 0, sprite: 0, margin: 0, encWait: 0, encTail: 0, drawAt: 0, loadFile: 0 };
+		let tmAt = performance.now();
+		const lap = (k) => { const n = performance.now(); tm[k] += n - tmAt; tmAt = n; };
+		const timedDraw = async (t, ctx) => { const a = performance.now(); try { await src.drawAt(t, ctx, W, H, signal); } finally { tm.drawAt += performance.now() - a; } };
+		// DMM版の横画面の切り出し（kind に landscape: が入る。T145）だけ、一覧の左の動かない所を探す範囲から外す（縦画面は今のまま）
+		const landscape = /landscape:/.test(src.kind || '');
+		const known = track.filter((f) => f.pos != null).sort((a, b) => a.t - b.t);
+		if (!known.length) return stat;
+		const interp = (t) => { let a = known[0], b = known[known.length - 1]; for (const f of known) { if (f.t <= t) a = f; if (f.t >= t) { b = f; break; } } return b.t > a.t ? a.pos + (b.pos - a.pos) * (t - a.t) / (b.t - a.t) : a.pos; };
+		// 比べる相手の集まり: 止まっている画を先に、位置が離れたものを選ぶ。足りない所を動いている画で埋める
+		const pool = [];
+		const far = (f, gap) => pool.every((q) => Math.abs(q.pos - f.pos) >= gap);
+		for (const f of known) if (f.still && far(f, P.sep)) pool.push({ t: f.t, pos: f.pos, still: true });
+		for (const f of known) if (!f.still && far(f, P.sep)) pool.push({ t: f.t, pos: f.pos, still: false });
+		pool.sort((a, b) => (b.still - a.still));
+		pool.length = Math.min(pool.length, P.poolMax);
+		pool.sort((a, b) => a.t - b.t);
+		const draw = document.createElement('canvas'); draw.width = W; draw.height = H;
+		const dx = draw.getContext('2d', { willReadFrequently: true });
+		const half = document.createElement('canvas'); half.width = hw; half.height = cH;
+		const hx = half.getContext('2d', { willReadFrequently: true });
+		const extraCanvas = document.createElement('canvas'); extraCanvas.width = W; extraCanvas.height = H;
+		const dx2d = extraCanvas.getContext('2d', { willReadFrequently: true });
+		const halfOf = (c) => { hx.drawImage(c, 0, hE, W, cH, 0, 0, hw, cH); return hx.getImageData(0, 0, hw, cH).data; };
+		for (const q of pool) {
+			await timedDraw(q.t, dx);
+			q.band = document.createElement('canvas'); q.band.width = W; q.band.height = cH;
+			q.band.getContext('2d').drawImage(draw, 0, hE, W, cH, 0, 0, W, cH);
+			q.half = halfOf(draw);
+		}
+		stat.pool = pool.length;
+		// 行の右の余白（T118）。測れないとき（相手が足りない・中身が右端まである）は null で、今までどおり
+		let margin = null;
+		const mStart = findMarginStart(pool.map((q) => q.half), hw, cH);
+		if (mStart != null) {
+			const mX = Math.ceil(mStart * W / hw), mW = W - mX;
+			const frames = pool.map((q) => q.band.getContext('2d', { willReadFrequently: true }).getImageData(mX, 0, mW, cH).data);
+			const bg = marginBackground(frames, mW, cH);
+			margin = { mX, mW, cH, bg, thumb: findThumb(frames, bg, mW, cH), start: mStart };
+			stat.margin = { x: mX, thumb: margin.thumb ? [mX + margin.thumb.x0, mX + margin.thumb.x1 + 1] : null, len: margin.thumb ? margin.thumb.len : 0, frames: 0, cells: 0, boxes: [], rowCells: 0, rowSelf: 0, rowLeft: 0 };
+		}
+		lap('pool');
+		const xLimit = margin ? margin.start : hw; // 上の消し方（別のフレームの画素で置き換える）はここより左だけ
+		const xStart = landscape ? findContentStart(pool.map((q) => q.half), hw, cH) : 0; // ここより右だけ（T156）
+		const x0s = Math.ceil(xStart / P.BW) * P.BW; // 区画の左端の始まり（縦画面は 0）
+		stat.xStart = xStart;
 		const xEnd = Math.floor(hw * 0.965); // 右端はスクロールバー（中身と一緒に動かない本来の絵）なので見ない
+		// 画素の計算の部品（T230）。主のスレッドと Worker が同じ関数（makePointerCore）を使う。Worker は縦画面の取り込みだけ（横画面は分けられる計算が少ない・T201）。
+		// 作れない・途中で失敗したときは、同じ関数を主のスレッドで回す（答えは同じ）
+		pool.forEach((q, i) => { q.qi = i; });
+		const coreCfg = { P, W, hw, cH, xEnd, x0s, xStart, xLimit, hasMargin: !!margin, landscape, known, pool };
+		const core = makePointerCore(coreCfg, breathe, stat);
+		const { posAt, align, cell, rowsOk } = core;
+		const checkAbort = () => { if (signal && signal.aborted) throw Object.assign(new Error('取り消し'), { name: 'AbortError' }); };
+		let PW = null;
+		const spriteJobs = new Map();
+		const dropWorkers = () => { if (PW) PW.close(); PW = null; spriteJobs.clear(); };
+		holder.close = dropWorkers;
+		if (!landscape && P.workers > 0 && pool.length && typeof Worker === 'function' && typeof Blob === 'function') {
+			try {
+				PW = await startPointerWorkers(P.workers, Object.assign({}, coreCfg, { known: known.map((f) => ({ t: f.t, pos: f.pos })), pool: pool.map((q) => ({ t: q.t, pos: q.pos, still: q.still, half: q.half })) }));
+				stat.par = PW.n;
+			} catch (e) { PW = null; }
+		}
 		const uniq = Array.from(new Set(sel.persons.flatMap((p) => p.files)));
 		const timeOf = (file) => times[sel.files.indexOf(file)];
 		const loadFile = async (file) => {
@@ -576,22 +917,8 @@
 			if (f) candsByFile.set(f, list); else candsByMe.set(me, list);
 			return list;
 		};
-		const candsOf0 = async (me, t) => {
-			const list = [], myPos = posAt(t);
-			for (const q of pool) {
-				await breathe();
-				const d0 = q.pos - myPos;
-				if (Math.abs(d0) < P.minD) continue;
-				let d = align(me, q.half, d0);
-				// 速く動いている間の画は、記録の位置が少しずれていることがある。広く探す（厳しく見る）
-				if (d == null) d = align(me, q.half, d0, P.extraRefine);
-				if (d != null && Math.abs(d) >= P.minD) list.push({ q, d, dt: Math.abs(q.t - t) });
-			}
-			return list.sort((u, v) => (v.q.still - u.q.still) || (u.dt - v.dt));
-		};
+		const candsOf0 = (me, t) => core.candsOf0(me, t);
 		// 1. カーソルの形を、その動画の中から覚える。自分だけが違い、スクロール量の違う2枚が互いに合う（だから自分の側に何かが乗っている）小さな塊の、差のある画素の形
-		const cell = (a, ya, b, yb, x0) => cellSame(a, ya, b, yb, x0, Math.min(P.BW, xEnd - x0), P.BH);
-		const rowsOk = (c, y, n) => y - c.d >= 0 && y - c.d + n <= cH;
 		const samples = [];
 		// 止まっている画の間が離れていて比べる相手が足りないときに使う、スクロールの途中のフレーム（時間の近い順に extraMax 枚）
 		// pick（T167）: 候補 [{ t, g }] から取り直す画を選ぶ関数（既定は時間の近い順に most 枚）
@@ -638,126 +965,39 @@
 			stat.lineSame += list.length;
 			return list;
 		};
-		// スクロール量の違う相手のどれも写さない行（一覧の端）の範囲 [{ x0, x1, y0, y1 }]（半分の幅の画の座標）。
-		// 塊のまわりの区画（上下 BH）まで写す相手が無いと確かめられないので、写す行の上下の BH も端に入れる
-		const uncovered = (cands) => {
-			const rows = new Uint8Array(cH), list = [];
-			for (const c of cands) if (cH - Math.abs(c.d) > 2 * P.BH) rows.fill(1, c.d > 0 ? c.d + P.BH : 0, c.d < 0 ? cH + c.d - P.BH : cH);
-			for (let y = 0; y < cH; y++) {
-				if (rows[y]) continue;
-				let e = y; while (e + 1 < cH && !rows[e + 1]) e++;
-				list.push({ x0: 0, x1: hw, y0: y, y1: e + 1 }); y = e;
-			}
-			return list;
-		};
 		// 行の上のカーソルを、覚える段で見つけた塊のまま置き換える（T167・案 d1）。file ごとの [{ x0, x1, y0, y1, data }]（等倍の画の座標・帯の中の行）。
 		// 相手が1枚しか合わず、2枚目で確かめられなかった差の大きい塊は lineWait に残し、あとでその行を写すスクロールの途中の画と、
 		// 同じ位置の別の時刻の画を相手に足して確かめ直す
 		const lineFix = new Map(), lineWait = new Map();
-		// カーソルらしい形（差のある画素の四角が横に寝た細い帯でない。帯の上の端の影・圧縮のにじみを外す）。大きさはカーソルまで（字の帯のような
-		// 横に長い塊は置き換えない。横画面の拡大したカーソルで半分の幅の画の 25×39px 前後）
-		const pointerLike = (px, minH = P.lineMinH) => {
-			let ya = Infinity, yb = -1, xa = Infinity, xb = -1;
-			for (const q of px) { if (q[0] < xa) xa = q[0]; if (q[0] > xb) xb = q[0]; if (q[1] < ya) ya = q[1]; if (q[1] > yb) yb = q[1]; }
-			const w = xb - xa + 1, h = yb - ya + 1;
-			return h >= minH && w <= h * 2 && w <= P.lineMaxW && h <= P.lineMaxH;
+		// 行の上の置き換えの相手の画素（相手の帯の canvas から読む。取り直した相手は、使ったあとで帯を空にするので、見つけたらすぐ読む）
+		const resolveLine = (e) => {
+			if (e.data) return;
+			const q = e.donor ? e.donor.q : pool[e.qi];
+			e.data = q.band.getContext('2d', { willReadFrequently: true }).getImageData(e.x0, e.y0 - e.d, e.x1 - e.x0, e.y1 - e.y0);
+			delete e.donor;
 		};
-		const hotPx = (me, c, y0, y1, x0, x1) => {
-			const px = [], h = c.q.half;
-			for (let y = y0; y < Math.min(y1, cH); y++) for (let x = x0; x < Math.min(x1, hw); x++) {
-				const p = (y * hw + x) * 4, r = ((y - c.d) * hw + x) * 4;
-				if ((Math.abs(me[p] - h[r]) + Math.abs(me[p + 1] - h[r + 1]) + Math.abs(me[p + 2] - h[r + 2])) / 3 > P.hot) px.push([x, y, me[p], me[p + 1], me[p + 2]]);
-			}
-			return px;
-		};
-		// 行の上の置き換えに使う相手の位置が確かか（T167）: 広く（±extraRefine 行）探しても、その位置がはっきりいちばん合う（形を覚える所の厳しい見方と同じ）。
-		// 一覧は行が同じ間隔で並ぶので、スクロールの途中のぶれた画では、記録の位置が1〜2行ずれたまま「合う」になることがあり、別の行の字と★を写し込んだ。
-		// 同じ位置の相手（c.same）は、同じ止まりの中の画なので確か。1つの相手につき1回だけ測る
-		const sure = (me, c) => c.same || (c.sure != null ? c.sure : (c.sure = align(me, c.q.half, c.d, P.extraRefine, 6) === c.d));
-		// only: 確かめ直す所（lineWait の塊と一覧の端の行）。渡したときは、それに重なる塊だけを見て、形は覚えない（覚える段の結果を変えない）
+		// 覚える段（部品の learnFrom）を、この画の結果の入れ物（samples は全体・行の上と確かめ直しの塊は画ごと）につないで回す
 		const learnFrom = async (me, t, cands, file, only) => {
-			const odd = new Map();
-			for (let y = 0; y + P.BH <= cH; y += P.BH) {
-				await breathe();
-				const av = cands.filter((c) => !c.same && rowsOk(c, y, P.BH));
-				if (av.length) { for (let x0 = x0s; x0 + 6 <= xEnd; x0 += P.BW) if (!av.some((c) => cell(me, y, c.q.half, y - c.d, x0))) odd.set(y + ':' + x0, ''); continue; }
-				// 一覧の端の行: 同じ位置の別の時刻の画のどれとも合わない区画。1枚でも合えば置き換えない（カーソルが2か所を行き来すると、
-				// どちらが中身か画素からは決められない。相手の側のカーソルを写し込まないほうを取る）
-				const sv = cands.filter((c) => c.same);
-				if (sv.length < 2) continue;
-				for (let x0 = x0s; x0 + 6 <= xEnd; x0 += P.BW) if (!sv.some((c) => cell(me, y, c.q.half, y, x0))) odd.set(y + ':' + x0, 's');
-			}
-			const seen = new Set();
-			for (const [k] of odd) {
-				await breathe();
-				if (seen.has(k)) continue;
-				seen.add(k);
-				const list = [], st = [k];
-				while (st.length) {
-					const [y, x] = st.pop().split(':').map(Number);
-					list.push({ y, x });
-					for (const dy of [-P.BH, 0, P.BH]) for (const dc of [-P.BW, 0, P.BW]) { const nk = (y + dy) + ':' + (x + dc); if (odd.has(nk) && !seen.has(nk)) { seen.add(nk); st.push(nk); } }
-				}
-				const ys = list.map((c) => c.y), xs = list.map((c) => c.x);
-				const y0 = Math.min(...ys), y1 = Math.max(...ys) + P.BH, x0 = Math.min(...xs), x1 = Math.max(...xs) + P.BW;
-				if (x1 - x0 > P.maxW || y1 - y0 > P.maxH) continue;
-				if (only && !only.some((r) => r.x0 < x1 && r.x1 > x0 && r.y0 < y1 && r.y1 > y0)) continue;
-				const inner = new Set(list.map((c) => c.y + ':' + c.x)), ring = [];
-				const ry0 = Math.max(0, y0 - P.BH), ry1 = Math.min(cH, y1 + P.BH);
-				for (let y = ry0; y + P.BH <= ry1; y += P.BH) for (let x = Math.max(x0s, x0 - P.BW); x + 6 <= Math.min(xEnd, x1 + P.BW); x += P.BW) if (!inner.has(y + ':' + x)) ring.push({ y, x });
-				// まわりが自分と合い、互いにも塊の所が合う2枚の相手。スクロール量の違う相手は量が sep 以上違うこと（カーソルは中身と一緒に動かない）。
-				// 行の上の置き換え（fix）は、位置の確かな相手（sure）だけ・塊の所が自分とも合う相手（同じ所にカーソルが写っている）を除く。
-				// 同じ位置の相手（c.same。一覧の端の行と、ほかの相手で確かめられなかった塊だけ）は時刻が離れていること（カーソルが同じ所に留まっていない）
-				const pair = (same, fix) => {
-					const ok = cands.filter((c) => !!c.same === same && rowsOk(c, ry0, ry1 - ry0) && ring.every((r) => cell(me, r.y, c.q.half, r.y - c.d, r.x)) && (!fix || sure(me, c)));
-					const apart = (a, b) => (same ? Math.abs(a.q.t - b.q.t) >= P.sameGap : Math.abs(a.d - b.d) >= P.sep);
-					const usable = fix ? ok.filter((c) => !list.every((e) => cell(me, e.y, c.q.half, e.y - c.d, e.x))) : ok;
-					for (let u = 0; u < usable.length; u++) for (let v = u + 1; v < usable.length; v++) if (apart(usable[u], usable[v]) && list.every((c) => cell(usable[u].q.half, c.y - usable[u].d, usable[v].q.half, c.y - usable[v].d, c.x))) return { donor: usable[u], ok };
-					return { donor: null, ok };
-				};
-				const edge = list.some((c) => odd.get(c.y + ':' + c.x) === 's');
-				if (file) {
-					let { donor, ok } = pair(edge, true);
-					if (!donor && !edge && only) ({ donor } = pair(true, true));
-					if (donor) {
-						// 差のある画素（余白の画素は数えない。余白は下で塗る）がカーソルらしい形・大きさなら、その四角と少しの余裕を相手の画素で置き換える。
-						// まわりの区画（ring）は相手と合っているので、そこまでははみ出してよい
-						const pxL = hotPx(me, donor, y0, y1, x0, Math.min(x1, xLimit));
-						if (pxL.length >= P.spriteMinPx && pointerLike(pxL)) {
-							let ax = Infinity, bx = -1, ay = Infinity, by = -1;
-							for (const q of pxL) { if (q[0] < ax) ax = q[0]; if (q[0] > bx) bx = q[0]; if (q[1] < ay) ay = q[1]; if (q[1] > by) by = q[1]; }
-							const X0 = Math.max(x0s, x0 - P.BW, ax - P.linePad), X1 = Math.min(xLimit, hw, x1 + P.BW, bx + 1 + P.linePad);
-							const Y0 = Math.max(ry0, ay - P.linePad, donor.d), Y1 = Math.min(ry1, by + 1 + P.linePad, cH + donor.d);
-							const list2 = lineFix.get(file) || [];
-							const sx = Math.floor(X0 * W / hw), ex = Math.min(W, Math.ceil(X1 * W / hw));
-							if (X1 > X0 && Y1 > Y0 && !list2.some((r) => r.x0 < ex && r.x1 > sx && r.y0 < Y1 && r.y1 > Y0)) {
-								list2.push({ x0: sx, x1: ex, y0: Y0, y1: Y1, t: donor.q.t, data: donor.q.band.getContext('2d', { willReadFrequently: true }).getImageData(sx, Y0 - donor.d, ex - sx, Y1 - Y0) });
-								lineFix.set(file, list2);
-							}
-						}
-					} else if (!only && !edge) {
-						// 確かめ直しに回す（相手が1枚しか合わない・まわりの区画まで写す相手が無い）。差を測る相手は、まわりまで合う相手か塊の所を写す相手
-						// 位置の確かでない相手しか無い画（スクロールの途中のぶれた画）は、取り直しても確かめられないので回さない
-						const ref = ok[0] || cands.find((c) => !c.same && rowsOk(c, y0, y1 - y0));
-						// 取り直しは重い（1枚 0.2〜0.3秒）ので、縦に lineWaitH 行以上ある塊だけ（圧縮のにじみの小さな塊を外す。カーソルは縦に長い）
-						const px0 = ref && sure(me, ref) ? hotPx(me, ref, y0, y1, x0, Math.min(x1, xLimit)) : [];
-						if (px0.length >= P.spriteMinPx && pointerLike(px0, P.lineWaitH)) {
-							const w = lineWait.get(file) || [];
-							w.push({ x0, x1, y0, y1, ry0, ry1, refD: ref.d });
-							lineWait.set(file, w);
-						}
-					}
-				}
-				// 形を覚える（縦画面。今までどおりの相手の選び方）
-				if (only || landscape || edge) continue;
-				const { donor } = pair(false, false);
-				if (!donor) continue;
-				const px = hotPx(me, donor, y0, y1, x0, x1);
-				if (px.length < P.spriteMinPx) continue;
-				const mx = Math.min(...px.map((q) => q[0])), my = Math.min(...px.map((q) => q[1])), w = Math.max(...px.map((q) => q[0])) - mx + 1, h2 = Math.max(...px.map((q) => q[1])) - my + 1;
-				if (margin && mx + w > xLimit) continue; // 余白にかかる塊は右が切れていて、形が欠けている（余白の形は下で覚える）
-				samples.push({ t, w, h: h2, x: mx, y: my, px: px.map((q) => [q[0] - mx, q[1] - my, q[2], q[3], q[4]]) });
-			}
+			const out = { samples, lineFix: lineFix.get(file) || [], lineWait: lineWait.get(file) || [] };
+			await core.learnFrom(me, t, cands, out, only);
+			for (const e of out.lineFix) resolveLine(e);
+			if (out.lineFix.length) lineFix.set(file, out.lineFix);
+			if (out.lineWait.length) lineWait.set(file, out.lineWait);
+		};
+		// 形で探す仕事を Worker に渡す（その画の行の上の置き換えが決まったあと）。主のスレッドは次の画を描く間に、Worker が探す
+		let spriteSent = false;
+		const dispatchSprite = async (file, sp) => {
+			if (!PW || spriteJobs.has(file)) return;
+			try {
+				if (!spriteSent) { spriteSent = true; await PW.all({ op: 'sprite-set', sprite: { w: sp.w, h: sp.h, px: sp.px } }); }
+				const t = timeOf(file), fixes = lineFix.get(file);
+				let me = await loadFile(file);
+				if (fixes) { for (const r of fixes) dx.putImageData(r.data, r.x0, hE + r.y0); me = halfOf(draw); }
+				const memo = fixes ? null : candsByFile.get(file);
+				const job = PW.run({ op: 'sprite', me, t, cands: memo ? memo.map((c) => ({ qi: c.q.qi, d: c.d, dt: c.dt, sure: c.sure })) : null }, [me.buffer]);
+				job.catch(() => {});
+				spriteJobs.set(file, job);
+			} catch (e) { dropWorkers(); }
 		};
 		// いちばん多い大きさの塊を、カーソルの形とする（2回以上見えたものだけ）
 		const pickSprite = () => {
@@ -770,16 +1010,51 @@
 		// DMM版の横画面（T166・決定 676 の案 c）は、形を覚えて画全体を総当たりで探す所を飛ばす（下で形を使わない）。覚える段の区画の比べは、
 		// 行の上のカーソルをその場で置き換えるため（T167・案 d1）に、横画面でも回す
 		const edges = new Map();
-		for (const file of uniq) {
+		let learned = false;
+		if (PW) {
+			// 縦画面: 全部の画を Worker に配って（同時に進む）、画の順に組み直す。失敗したら主のスレッドで回す
+			try {
+				const jobs = [];
+				for (const file of uniq) {
+					const t = timeOf(file), me = await loadFile(file);
+					const job = PW.run({ op: 'learn', me, t }, [me.buffer]);
+					job.catch(() => {});
+					jobs.push(job);
+				}
+				const rs = [];
+				for (const job of jobs) { rs.push(await job); checkAbort(); }
+				uniq.forEach((file, i) => {
+					const r = rs[i], o = r.out;
+					candsByFile.set(file, r.cands.map((c) => { const q = { q: pool[c.qi], d: c.d, dt: c.dt }; if (c.sure != null) q.sure = c.sure; return q; }));
+					for (const m of o.samples) samples.push(m);
+					for (const e of o.lineFix) resolveLine(e);
+					if (o.lineFix.length) lineFix.set(file, o.lineFix);
+					if (o.lineWait.length) lineWait.set(file, o.lineWait);
+					if (r.edges.length) edges.set(file, r.edges);
+					stat.cellCut += r.stat.cellCut; stat.alignCut += r.stat.alignCut;
+				});
+				learned = true;
+			} catch (e) {
+				if (e && e.name === 'AbortError') throw e;
+				dropWorkers();
+			}
+		}
+		if (!learned) for (const file of uniq) {
 			const t = timeOf(file), me = await loadFile(file), cands = await candsOf(me, t);
 			await learnFrom(me, t, cands, file);
-			const e = uncovered(cands);
+			const e = core.uncovered(cands);
 			if (e.length) edges.set(file, e);
 		}
 		lap('learn');
 		// 確かめ直す（T167）: 相手が1枚しか合わなかった差の大きい塊（速いスクロールで、止まっている画の間が離れている）と、一覧の端の行。
 		// 塊の行を写すスクロールの途中の画を lineExtra 枚まで、同じ位置の別の時刻の画を lineSame 枚まで、相手に足す（形は覚えない）
+		// 縦画面で形が決まっているとき（このあとの段で形は変わらない）は、画の確かめ直しが終わるたびに1つ前の画の形探しを Worker に渡し、
+		// 主のスレッドが次の画の確かめ直し（画を描く時間が大半）をする間に進める
+		const earlySprite = PW ? pickSprite().sprite : null;
+		let prevFile = null;
 		for (const file of uniq) {
+			if (earlySprite && prevFile) await dispatchSprite(prevFile, earlySprite);
+			prevFile = file;
 			const wait = lineWait.get(file) || [], edge = edges.get(file) || [];
 			if (!wait.length && !edge.length) continue;
 			const t = timeOf(file), me = await loadFile(file);
@@ -801,6 +1076,7 @@
 			if (extra.length || same.length >= 2) await learnFrom(me, t, (await candsOf(me, t)).concat(extra, same), file, wait.concat(edge));
 			for (const c of extra.concat(same)) { c.q.band.width = c.q.band.height = 0; }
 		}
+		if (earlySprite && prevFile) await dispatchSprite(prevFile, earlySprite);
 		lap('recheck');
 		// 余白の塊からも覚える（スクロールバーを引っ張る間、カーソルは行の上に来ない）。塊が余白の左端で切れているものは形が欠けているので使わない
 		if (!landscape && !pickSprite().sprite && margin) {
@@ -889,52 +1165,10 @@
 			return true;
 		};
 		let fixBySprite = null;
-		const findAsync = async (list, pred) => { for (const c of list) if (await pred(c)) return c; return undefined; };
 		if (sprite) {
-			// 2. 画の中でカーソルの形を探す（帯の端で一部だけ写っていてもよい）
-			// 速さ（T196・V5a）: 形の画素を型付きの配列に並べ直して（順番はそのまま）、画の中に収まる位置では端の確かめを省く。
-			// 足す順番・打ち切りの条件・返す値は前と同じ
-			const SN = sprite.px.length, SPX = new Int32Array(SN), SPY = new Int32Array(SN), SOFF = new Int32Array(SN), SR = new Uint8Array(SN), SG = new Uint8Array(SN), SB = new Uint8Array(SN);
-			let sxMin = Infinity, sxMax = -Infinity, syMin = Infinity, syMax = -Infinity;
-			sprite.px.forEach(([x, y, r, g, b], i) => { SPX[i] = x; SPY[i] = y; SOFF[i] = (y * hw + x) * 4; SR[i] = r; SG[i] = g; SB[i] = b; if (x < sxMin) sxMin = x; if (x > sxMax) sxMax = x; if (y < syMin) syMin = y; if (y > syMax) syMax = y; });
-			const sLim = P.spriteMax * SN, sVis = SN * P.spriteVisible;
-			const fits = (img, ox, oy) => {
-				let s = 0, n = 0;
-				if (ox + sxMin >= 0 && ox + sxMax < hw && oy + syMin >= 0 && oy + syMax < cH) {
-					const base = (oy * hw + ox) * 4;
-					for (let i = 0; i < SN; i++) {
-						const p = base + SOFF[i];
-						s += (Math.abs(img[p] - SR[i]) + Math.abs(img[p + 1] - SG[i]) + Math.abs(img[p + 2] - SB[i])) / 3; n++;
-						if (s > sLim) return Infinity;
-					}
-				} else {
-					for (let i = 0; i < SN; i++) {
-						const yy = oy + SPY[i], xx = ox + SPX[i];
-						if (yy < 0 || yy >= cH || xx < 0 || xx >= hw) continue;
-						const p = (yy * hw + xx) * 4;
-						s += (Math.abs(img[p] - SR[i]) + Math.abs(img[p + 1] - SG[i]) + Math.abs(img[p + 2] - SB[i])) / 3; n++;
-						if (s > sLim) return Infinity;
-					}
-				}
-				return n >= sVis ? s / n : Infinity;
-			};
-			// mask（任意）: 探す位置の印（(oy - ya) * (xb - xa) + (ox - xa)）。印の無い位置は当てない
-			const findAll = async (img, xa, xb, ya, yb, mask) => {
-				const hits = [];
-				for (let oy = ya; oy < yb; oy++) {
-					await breathe();
-					const row = (oy - ya) * (xb - xa) - xa;
-					for (let ox = xa; ox < xb; ox++) {
-					if (mask && !mask[row + ox]) continue;
-					const m = fits(img, ox, oy);
-					if (m > P.spriteMax) continue;
-					const near = hits.find((h) => Math.abs(h.x - ox) < sprite.w && Math.abs(h.y - oy) < sprite.h);
-					if (!near) hits.push({ x: ox, y: oy, m });
-					else if (m < near.m) { near.x = ox; near.y = oy; near.m = m; }
-					}
-				}
-				return hits;
-			};
+			core.setSprite(sprite);
+			// 早く渡せなかった画（形が確かめ直しのあとで決まった）も、ここで Worker に渡す。final の段で順に受け取る
+			if (PW) for (const file of uniq) await dispatchSprite(file, sprite);
 			// 選んだ画どうしのずれは選ぶ側で測ってある（速く動いている間の画でも確か）。最後の手段として、選んだ画そのものも相手にする
 			const posG = [0];
 			for (let i = 0; i < sel.seams.length; i++) posG.push(posG[i] + (sel.seams[i].overlap != null ? cH - sel.seams[i].overlap : cH));
@@ -952,70 +1186,40 @@
 				}
 				return pickPool.filter((q) => q.j !== i && Math.abs(posG[q.j] - posG[i]) >= P.minD).map((q) => ({ q, d: posG[q.j] - posG[i], dt: Math.abs(q.t - times[i]) })).sort((u, v) => u.dt - v.dt);
 			};
-			// 探す場所を絞る（T166・決定 676 の案 a）: カーソルが乗った所は、ずらして合わせた相手の画と合わない。覚える段（learnFrom）と同じ区画の比べで
-			// どの相手とも合わない区画と、合わせる相手の無い行（一覧の先頭・末尾）・下の端の行・右の端と余白の近くだけに印を付け、そこだけ形を当てる
-			const searchMask = async (me, cands, xa, xb, ya, yb) => {
-				const mw = xb - xa, mh = yb - ya;
-				if (mw <= 0 || mh <= 0) return null;
-				const mask = new Uint8Array(mw * mh);
-				const mark = (x0, x1, y0, y1) => {
-					x0 = Math.max(xa, x0); x1 = Math.min(xb, x1); y0 = Math.max(ya, y0); y1 = Math.min(yb, y1);
-					if (x1 > x0) for (let y = y0; y < y1; y++) mask.fill(1, (y - ya) * mw + x0 - xa, (y - ya) * mw + x1 - xa);
-				};
-				for (let y = 0; y + P.BH <= cH; y += P.BH) {
-					await breathe();
-					const av = cands.filter((c) => rowsOk(c, y, P.BH));
-					if (!av.length) { mark(xa, xb, y - sprite.h, y + P.BH); continue; }
-					for (let x0 = x0s; x0 + 6 <= xEnd; x0 += P.BW) if (!av.some((c) => cell(me, y, c.q.half, y - c.d, x0))) mark(x0 - sprite.w, x0 + P.BW, y - sprite.h, y + P.BH);
-				}
-				if (cH % P.BH) mark(xa, xb, cH - (cH % P.BH) - sprite.h, yb);
-				mark(xEnd - P.BW - sprite.w, xb, ya, yb);
-				if (margin) mark(xLimit - sprite.w, xb, ya, yb);
-				return mask;
-			};
-			fixBySprite = async (file, t, me) => {
-				// 行の右端にかかるカーソルも探す。右へ抜けた所は余白のほうで塗る
-				const cands = await candsOf(me, t);
-				const xa = Math.max(0, xStart - (sprite.w >> 1)), xb = Math.max(xEnd - (sprite.w >> 1), margin ? xLimit : 0), ya = -(sprite.h >> 1), yb = cH - (sprite.h >> 1);
-				const mask = await searchMask(me, cands, xa, xb, ya, yb);
-				stat.searchAll += Math.max(0, (xb - xa) * (yb - ya)); stat.searched += mask ? mask.reduce((s, v) => s + v, 0) : 0;
-				const hits = await findAll(me, xa, xb, ya, yb, mask);
-				if (!hits.length) return 0;
-				// カーソルは1枚に1つ。何か所にも当たるなら、覚えた形はカーソルではない（一覧の縦線・背景の帯など）。置き換えない（T156）
-				if (hits.length > P.maxHits) { stat.manyHits++; return 0; }
-				let extra = null, done = 0;
-				const fetchExtra = () => extrasFor(me, t, (g) => hits.some((h) => h.y - P.pad - g >= 0 && h.y + sprite.h + P.pad - g <= cH));
-				// 3. カーソルのまわりまで自分と合い（位置が確か）、その場所にカーソルが写っていない相手の画素で、カーソルの所だけを置き換える
-				for (const h of hits) {
-					const X0 = Math.max(0, h.x - P.pad), X1 = Math.min(xLimit, h.x + sprite.w + P.pad), Y0 = Math.max(0, h.y - P.pad), Y1 = Math.min(cH, h.y + sprite.h + P.pad);
-					if (X1 <= X0) continue;
-					const RY0 = Math.max(0, Y0 - P.ring), RY1 = Math.min(cH, Y1 + P.ring), RX0 = Math.max(0, X0 - P.ring), RX1 = Math.min(xEnd, xLimit, X1 + P.ring);
-					const good = async (c) => {
-						if (!rowsOk(c, RY0, RY1 - RY0)) { why.rows++; return false; }
-						let s = 0, n = 0, hot = 0;
-						for (let y = RY0; y < RY1; y++) for (let x = RX0; x < RX1; x++) {
-							if (y >= Y0 && y < Y1 && x >= X0 && x < X1) continue;
-							const p = (y * hw + x) * 4, r = ((y - c.d) * hw + x) * 4, q = c.q.half;
-							const v = (Math.abs(me[p] - q[r]) + Math.abs(me[p + 1] - q[r + 1]) + Math.abs(me[p + 2] - q[r + 2])) / 3;
-							s += v; n++; if (v > P.hot) hot++;
-						}
-						// 形がはっきり合う（まず間違いなくカーソル）ときは、動いている画の圧縮の崩れを見込んで少しゆるめる
-						const loose = h.m < P.spriteSure ? 1.6 : 1;
-						if (!n || s / n > P.ringMean * loose || hot / n > P.ringHot * loose * loose) { why.ring.push([c.d, +(s / n).toFixed(1), +(hot / n).toFixed(3)]); return false; }
-						if ((await findAll(c.q.half, Math.max(0, X0 - sprite.w), Math.min(hw - 1, X1), Math.max(0, Y0 - c.d - sprite.h), Math.min(cH, Y1 - c.d))).length) { why.sprite.push(c.d); return false; }
-						return true;
-					};
-					const why = { rows: 0, ring: [], sprite: [] };
-					let c = await findAsync(cands, good);
-					if (!c) { if (!extra) extra = await fetchExtra(); c = await findAsync(extra, good); }
-					if (!c) c = await findAsync(await pickDonors(sel.files.indexOf(file)), good);
-					if (!c) { stat.leftCells++; stat.leftBoxes.push([+t.toFixed(2), h.x, h.y, +h.m.toFixed(1), why]); continue; }
-					const sx = Math.round(X0 * W / hw), sw = Math.round(X1 * W / hw) - sx;
-					dx.drawImage(c.q.band, sx, Y0 - c.d, sw, Y1 - Y0, sx, hE + Y0, sw, Y1 - Y0);
+			// 形で探した結果（部品の spriteFix の戻り）を、画に当てて数える。置き換えの相手の画素は、相手の帯（相手の集まり・取り直し・選んだ画）から写す
+			const applySprite = (t, r) => {
+				stat.searchAll += r.searchAll; stat.searched += r.searched;
+				if (r.stat) { stat.cellCut += r.stat.cellCut; stat.alignCut += r.stat.alignCut; }
+				if (r.manyHits) { stat.manyHits++; return 0; }
+				let done = 0;
+				for (const f of r.fixes) {
+					if (f.left) { stat.leftCells++; stat.leftBoxes.push([+t.toFixed(2), f.h.x, f.h.y, +f.h.m.toFixed(1), f.why]); continue; }
+					const c = f.c || { q: pool[f.qi], d: f.d };
+					const sx = Math.round(f.X0 * W / hw), sw = Math.round(f.X1 * W / hw) - sx;
+					dx.drawImage(c.q.band, sx, f.Y0 - c.d, sw, f.Y1 - f.Y0, sx, hE + f.Y0, sw, f.Y1 - f.Y0);
 					stat.cells++; done++;
-					stat.boxes.push({ t: +t.toFixed(2), x: [sx, sx + sw], y: [Y0, Y1], m: +h.m.toFixed(1), from: +c.q.t.toFixed(2) });
+					stat.boxes.push({ t: +t.toFixed(2), x: [sx, sx + sw], y: [f.Y0, f.Y1], m: +f.h.m.toFixed(1), from: +c.q.t.toFixed(2) });
 				}
 				return done;
+			};
+			fixBySprite = async (file, t, me) => {
+				const job = spriteJobs.get(file);
+				if (job) {
+					spriteJobs.delete(file);
+					let r = null;
+					try { r = await job; checkAbort(); } catch (e) { if (e && e.name === 'AbortError') throw e; r = null; }
+					if (r && !r.r.fallback) return applySprite(t, Object.assign({}, r.r, { stat: r.stat }));
+					// Worker で相手が見つからない当たりがあった（取り直し・選んだ画まで探す）・Worker が失敗した: この画だけ主のスレッドで回す
+				}
+				const cands = await candsOf(me, t);
+				// 相手の集まりの外の相手: スクロールの途中の取り直し → 選んだ画そのもの（順に。前で見つかれば次は読まない）
+				return applySprite(t, await core.spriteFix(me, cands, (hits) => {
+					let extra = null;
+					return [
+						async () => extra || (extra = await extrasFor(me, t, (g) => hits.some((h) => h.y - P.pad - g >= 0 && h.y + sprite.h + P.pad - g <= cH))),
+						() => pickDonors(sel.files.indexOf(file))
+					];
+				}));
 			};
 		}
 		const encoding = [], encodeAll = [], ENCODE_MAX = 2;   // 書き出し（PNG）の待ち（T195・V2。T196 で 3 → 2・決定 834）
@@ -1074,6 +1278,7 @@
 			}
 		}
 		lap('lines');
+		dropWorkers();
 		await Promise.all(encodeAll);
 		lap('encTail');
 		for (const q of pool) { q.band.width = q.band.height = 0; q.half = null; }
