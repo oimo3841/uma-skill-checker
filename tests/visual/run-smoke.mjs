@@ -205,6 +205,7 @@ import { register191 } from './blocks-191.mjs';
 import { register192 } from './blocks-192.mjs';
 import { register193 } from './blocks-193.mjs';
 import { register194 } from './blocks-194.mjs';
+import { register231 } from './blocks-231.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15754,6 +15755,8 @@ await register192({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 await register193({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 // T225（2026-11-30・決定 954〜963）: 因子一覧の公開。並びの終わりで使わなかったコマの印（決定 961。見出しは「T225」）。tests/visual/blocks-194.mjs
 await register194({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+// T231（2026-12-06）: ①の表で、レースのレース場で使えないレース場のスキルを取得に数えない（C-418。見出しは「T231」）。tests/visual/blocks-231.mjs
+await register231({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 
 await browser.close();
 await close();

@@ -20,7 +20,7 @@
 
 	// このファイルの版。HTML側の ?v= クエリとの3点一致を納品前にgrepで確認する（B節ルール4）。
 	// common.js・uma-skill-deck.js とは独立した番台。
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-02a';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-06a';
 
 	/* ============================================================
 	 * 定数
@@ -1742,6 +1742,19 @@
 		return new Map([['186', kouryu], ['ex-0607', kouryu], ['ex-0445', kouryu]]);
 	})();
 	/**
+	 * スキルが、そのレースのレース場で発動しえないか（T231。raceRejectsSkill のレース場の部分を取り出したもの）。**レース場が決まっていないレースでは外さない**。
+	 * レース場のタグ（trackVenue）を持つスキルは、その中にレースのレース場が無ければ外す。T144 の限定（SKILL_VENUE_LIMITS）も同じ。
+	 * オススメサポの母集団・②の追加の経路（raceRejectsSkill 経由）と、①の表の取得の判定（filterPredicateOf）が同じこの判定を通る。
+	 */
+	function raceVenueRejectsSkill(skill, race) {
+		if (!race || !skill || !race.venue) return false;
+		const v = (skill.tags && skill.tags.trackVenue) || [];
+		if (v.length > 0 && v.indexOf(race.venue) === -1) return true;
+		// T144: タグに無いレース場の限定（交流重賞の3つ）。レース場の決まったレースでだけ見る
+		const lim = SKILL_VENUE_LIMITS.get(skill.id);
+		return !!(lim && lim.indexOf(race.venue) === -1);
+	}
+	/**
 	 * スキルがそのレースで発動しえないか（段9。オススメサポの母集団から外す規則）。**公開されていない項目では外さない**。
 	 * スキルがその項目のタグを持たなければ外さない（どのレースでも）。1つでも食い違えば外す。距離・バ場は①の固定（resolvedFilterOf）で効くのでここでは見ない。
 	 * 特殊ルール（no_debuff）は、効果タイプがデバフ（まとめた値を含む）のスキルを外す。course（内／外）は見ない（RACE_EFFECTIVE_ENV_FIELDS）。
@@ -1750,13 +1763,7 @@
 	function raceRejectsSkill(skill, race) {
 		if (!race || !skill) return false;
 		const tags = skill.tags || {};
-		if (race.venue) {
-			const v = tags.trackVenue || [];
-			if (v.length > 0 && v.indexOf(race.venue) === -1) return true;
-			// T144: タグに無いレース場の限定（交流重賞の3つ）。レース場の決まったレースでだけ見る
-			const lim = SKILL_VENUE_LIMITS.get(skill.id);
-			if (lim && lim.indexOf(race.venue) === -1) return true;
-		}
+		if (raceVenueRejectsSkill(skill, race)) return true;
 		const env = tags.environment || [];
 		for (const f of RACE_EFFECTIVE_ENV_FIELDS) {
 			const rv = race[f];
@@ -3613,7 +3620,7 @@
 		const pool = taggedSkillPool();
 		if (pool.length === 0) return { ok: false, reason: 'master' };
 		const r = (roster && typeof roster === 'object') ? roster : {};
-		const wanted = filterPredicateOf(r);
+		const wanted = filterPredicateOf(r, { noVenue: true });   // T231: レース場の判定は下の raceRejectsSkill が母集団の中で見る（除外の内訳 raceExcludedIds に数えるため、ここでは足さない）
 		// 段13・C2: 小窓の「除外」（段12 の「絞り込み」を置き換えた。この母集団にだけ効かせる）。引数 popOpts.exclude が優先、無ければセットの指定（無ければ初期値）
 		const po = popOpts || {};
 		const oex = (po.exclude && typeof po.exclude === 'object') ? outsideExcludeOf(po.exclude) : outsideOptionsOf(r).exclude;
@@ -3699,6 +3706,7 @@
 		const target = raceLockedTargetOf(raceOfRoster(r));
 		const s = findSkill(skillId);
 		const k = ROSTER_FILTER_AXIS_KEYS.find(key => sel[key] !== undefined && s && !matchesFilters(s, { [key]: [sel[key]] }, target));
+		if (!k && s && raceVenueRejectsSkill(s, raceOfRoster(r))) return OUTSIDE_PIN_REASON.race;   // T231: レース場で外れたもの
 		return OUTSIDE_PIN_REASON[k || 'distance'];
 	}
 	/** 提案から除外したスキルID（roster.outsideSkillExcluded。小窓のチェックを外したスキル）のうち、収録データで引けるものだけ。保存値は書き換えない。この計算（母集団）にだけ効かせる */
@@ -5403,17 +5411,22 @@
 		});
 		return Object.assign(out, raceLockedFilterOf(raceOfRoster(r)));
 	}
-	/** 絞り込みの述語（matchesFilters。タグを持たないスキルは残る）。絞り込んでいなければ null */
-	function filterPredicateOf(r) {
+	/** 絞り込みの述語（matchesFilters。タグを持たないスキルは残る）。絞り込んでいなければ null。opt.noVenue … レース場の判定を足さない（オススメサポの母集団は自分で見る。T231） */
+	function filterPredicateOf(r, opt) {
 		const sel = resolvedFilterOf(r);
 		const keys = Object.keys(sel);
-		if (keys.length === 0) return null;
+		const race = raceOfRoster(r);
+		// T231: レースのレース場で発動しえないスキル（レース場のタグ・交流重賞の限定）は、距離・脚質・バ場と同じく取得に数えない。レース場が決まっていないレースでは効かない
+		const venueOn = !!(race && race.venue) && !(opt && opt.noVenue);
+		if (keys.length === 0 && !venueOn) return null;
 		const filters = {};
 		keys.forEach(k => { filters[k] = [sel[k]]; });
-		const target = raceLockedTargetOf(raceOfRoster(r));
+		const target = raceLockedTargetOf(race);
 		return (skillId) => {
 			const s = findSkill(skillId);
-			return !s || matchesFilters(s, filters, target);
+			if (!s) return true;
+			if (venueOn && raceVenueRejectsSkill(s, race)) return false;
+			return keys.length === 0 || matchesFilters(s, filters, target);
 		};
 	}
 	/**
@@ -19390,7 +19403,7 @@
 		// コースの形の条件（小回り・直線コース。C-155）。検査が判定と表示の文を確かめるために公開する
 		raceCourseMatches: raceCourseMatches,
 		courseConditionText: courseConditionText,
-		raceRejectsSkill: raceRejectsSkill,
+		raceRejectsSkill: raceRejectsSkill, raceVenueRejectsSkill: raceVenueRejectsSkill,   // 検査のため（T231）
 		getSkillVenueLimits: function () { const o = {}; SKILL_VENUE_LIMITS.forEach((v, k) => { o[k] = v.slice(); }); return o; },   // 検査のため（T144）
 		raceBlocksSkill: raceBlocksSkill, raceLockedTargetOf: raceLockedTargetOf,   // 検査のため（レースで固定した距離の判定。2026-10-17）
 		getCourseConditionKeys: function () { return courseConditions ? Array.from(courseConditions.keys()) : null; },
