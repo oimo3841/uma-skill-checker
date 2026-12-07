@@ -5412,7 +5412,8 @@
 			ctx.save();
 			const widthAt = (px) => { ctx.font = 'bold ' + px + 'px sans-serif'; return Math.max(...texts.map(t => lead + ctx.measureText(t).width)); };
 			let fs = Math.round(L.geneFont * k);
-			const fsMin = Math.round(L.geneFontMin * k);
+			// 倍率つき（T236）で人の列が狭い（星取表を出した）ときは、倍率の無い下限まで縮めて収める（切れないように）
+			const fsMin = L.geneFontMin;
 			while (fs > fsMin && widthAt(fs) > room) fs--;
 			ctx.font = 'bold ' + fs + 'px sans-serif';
 			const lineH = Math.floor(HI / 3);
