@@ -92,8 +92,9 @@ const LABELS = ['親', '祖1', '祖2'];
  *  確かでない継ぎ目が 0 なことだけ（選ぶ枚数・区切りの時刻はずらしで変わるので見ない）。流れは製品と同じ（openSource → 〔横画面は wrapSource〕 → selectFrames →
  *  〔横画面・取り込みは removePointer〕 → composePerson に anchorY・ages・still を渡す。決定 895）。
  *   --offs                … スマホの縦の録画 10本（動画1〜8・動画B・11/09 の録画）× OFFS_DEFAULT の7通り ＋ 動画10 の 0.15（890）＋ T105 の取り込み（891・898）
- *   --offs=0.15,0.3       … ずらしを指定（縦の録画だけ。横画面・T105 の取り込みは OFFS_EXTRA の固定の組）
+ *   --offs=0.15,0.3       … ずらしを指定（縦の録画だけ。横画面・T105 の取り込み・本育成結果は固定の組）
  *   --only=3,5            … 動画を絞る（縦の録画は番号。12 が動画B・13 が 11/09 の録画）
+ *   --only=skill          … 本育成結果（OFFS_SKILL）だけ
  *  T105 の取り込みの MP4 は素材フォルダの pc-capture-20261105-201751.mp4・pc-capture-20261106-190534.mp4（無ければ飛ばす） */
 const OFFS_DEFAULT = [0.05, 0.07, 0.12, 0.15, 0.25, 0.33, 0.5];
 const offsArg = process.argv.find((a) => a === '--offs' || a.startsWith('--offs='));
@@ -111,6 +112,13 @@ const OFFS_EXTRA = [
 	{ key: '動画10（DMM版の横）', mode: 'landscape', name: 'dmm-landscape-200318-window.mp4', offs: [0.15], heights: [null, 1886, null], unc0: true },
 	{ key: 'T105 の取り込み 201751', mode: 'capture', name: 'pc-capture-20261105-201751.mp4', offs: [0.02, 0.55], heights: { 0.02: [null, null, null], 0.55: [null, null, 2045] }, unc0: true },
 	{ key: 'T105 の取り込み 190534', mode: 'capture', name: 'pc-capture-20261106-190534.mp4', offs: [0.2], heights: { 0.2: [null, null, null] }, unc0: true }
+];
+
+// T233（決定 886）: 本育成結果のずらし（T229 の直し 884・885 の見張り。約3分）。録画は --skill の DMM版（test-images/skill-video）。
+// 'capture' は「ウィンドウから取り込む」の画に変えた流れで、上の欄が左右に分かれる（head.ok）。'video' は動画の流れで、つなぎ目の知らせ 0
+const OFFS_SKILL = [
+	{ key: '本育成結果の取り込み', mode: 'capture', offs: [0.15, 0.33] },
+	{ key: '本育成結果の DMM版の録画', mode: 'video', offs: [0.05, 0.33] }
 ];
 
 // T193: 本育成のスキル画面の録画（--skill）。オグリキャップ・69スキル（固有1・進化1・金7・白60。静止画7枚 IMG_4520〜4526 と同じ育成結果）。
@@ -163,7 +171,7 @@ const skillTargets = skillMode ? SKILL_VIDEOS.filter((v) => { if (fs.existsSync(
 // --list-only=<素材の名前の一部>（T224）: --list の素材をこれを含むものだけに絞る（調べ用）
 const listOnly = (process.argv.find((a) => a.startsWith('--list-only=')) || '').slice('--list-only='.length);
 const listTargets = listMode ? LIST_ONE.concat(LIST_SIX).map((v) => v.name).filter((n) => !listOnly || n.includes(listOnly)).filter((n) => { if (fs.existsSync(path.join(root, n))) return true; console.log('[飛ばした] ' + n + ' が素材フォルダに無い'); return false; }) : [];
-if (!targets.length && !skillTargets.length && !listTargets.length) { console.log('回す動画がありません'); process.exit(0); }
+if (!targets.length && !skillTargets.length && !listTargets.length && !(offsMode && only === 'skill')) { console.log('回す動画がありません'); process.exit(0); }
 
 const HOST = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>video-frames local</title>'
 	+ '<script>var devGeometry = [];</script><script src="/js/common.js"></script><script src="/js/stitch.js"></script>'
@@ -932,6 +940,78 @@ async function runOffsets() {
 		for (const off of x.offs) await one(x.key, x.name, x.mode, off, Array.isArray(x.heights) ? x.heights : x.heights[off], 3, x.unc0);
 	}
 	await page.close();
+	if (!only || only === 'skill') await runSkillOffsets();
+}
+/** --offs の本育成結果（T233・決定 886）: UmaStar の「本育成結果」→「動画」で、始まりをずらした DMM版の録画を通す。
+ *  ずらしは runShifted と同じ包みを js/video-frames.js の後ろに足す（録画を開くときに1回だけ。pc-capture.js の開き直しには掛けない） */
+async function runSkillOffsets() {
+	const v = SKILL_VIDEOS.find((x) => x.capture);
+	if (!fs.existsSync(path.join(SKILL_DIR, v.name))) { console.log('[飛ばした] 本育成結果のずらし: ' + v.key + ' が test-images/skill-video に無い'); return; }
+	const { openPage, USER_DATA } = await import('../visual/lib/fixtures.mjs');
+	const { reloadReady } = await import('../visual/lib/page-ready.mjs');
+	const shiftPatch = (OFF) => '\n;(function(){var OFF=' + OFF + ';var U=window.UmaVideoFrames,o=U.openSource;'
+		+ 'function wrap(b){var s=Object.assign({},b);s.duration=b.duration-OFF;s.drawAt=function(t,c,w,h,g,how){return b.drawAt(t+OFF,c,w,h,g,how);};'
+		+ 'if(typeof b.frameAt==="function")s.frameAt=function(t){return b.frameAt(t+OFF);};if(typeof b.frameIndexAt==="function")s.frameIndexAt=function(t){return b.frameIndexAt(t+OFF);};'
+		+ 's.close=function(){b.close();};return s;}'
+		+ 'window.UmaVideoFrames=Object.freeze(Object.assign({},U,{openSource:async function(i,op){if(/pc-capture\\.js/.test(new Error().stack||""))return o(i,op);return wrap(await o(i,op));}}));})();\n';
+	for (const x of OFFS_SKILL) for (const off of x.offs) {
+		const label = x.key + ' ずらし ' + off + '秒';
+		const t0 = Date.now();
+		const { page } = await openPage(browser, base, 'special.html', { width: 375, height: 812 }, USER_DATA);
+		page.setDefaultTimeout(600000);
+		page.on('pageerror', (e) => console.log('[page error]', String(e)));
+		try {
+			await page.route('**/js/video-frames.js*', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()) + shiftPatch(off) }); });
+			await page.evaluate(() => localStorage.setItem('uma-special-upload-mode', 'video'));
+			await reloadReady(page);
+			for (let i = 0; i < 3; i++) if (await page.isVisible('#ui-notice').catch(() => false)) await page.click('#ui-notice-ok').catch(() => {});
+			await page.evaluate(() => { selectStepTab(2); window.scrollTo(0, 0); });
+			await page.click('#personset-tabs [data-tab-id="skill"]');
+			if (x.mode === 'video') {
+				const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-sr-act="video"]')]);
+				await chooser.setFiles(path.join(SKILL_DIR, v.name));
+				await page.waitForFunction(() => { const p = UmaSkillResult.peek(); return !p.vbusy && ((p.built && p.url) || document.querySelector('.sr-video-error, .sr-cap-fail')); }, null, { timeout: 600000 });
+			} else {
+				// --skill の取り込みと同じ作りの窓の画（枠1px・タイトルバー32px）
+				const res = await page.evaluate(async ({ url }) => {
+					const raw = await UmaVideoFrames.openSource(await (await fetch(url)).blob());
+					const b = 1, tb = 32, gw = raw.width, gh = raw.height;
+					const W = (gw + b * 2) & ~1, H = (gh + b * 2 + tb) & ~1;
+					const cv = new OffscreenCanvas(W, H), cx = cv.getContext('2d', { willReadFrequently: true });
+					const sink = UmaPcCapture.encodeSink({});
+					await sink.begin(W, H);
+					const areas = [];
+					let n = 0;
+					for (let t = 0; t < raw.duration - 0.02; t += 1 / 30, n++) {
+						cx.fillStyle = 'rgb(58,58,58)'; cx.fillRect(0, 0, W, H);
+						cx.fillStyle = 'rgb(243,243,243)'; cx.fillRect(b, b, W - b * 2, tb);
+						cx.save(); cx.translate(b, b + tb); await raw.drawAt(t, cx, gw, gh); cx.restore();
+						if (n % 21 === 0) { const r = UmaPcCapture.detectOne(cx.getImageData(0, 0, W, H)); r.at = t; areas.push(r); }
+						while (!sink.frame(cv, Math.round(t * 1e6))) await new Promise((r) => setTimeout(r, 5));
+					}
+					raw.close();
+					const area = UmaPcCapture.consensus(areas);
+					if (!area.ok) return { err: '取り込みの区画が決まらない' };
+					let enc = await sink.end(Math.round(raw.duration * 1e6));
+					const span = UmaPcCapture.matchSpan(areas, area, enc.duration);
+					if (span && (span.t0 >= 0.5 || span.t1 <= enc.duration - 0.5)) enc = UmaPcCapture.trimSource(enc, span.t0, span.t1);
+					const src = (await UmaPcCapture.steadySource(UmaPcCapture.cropSource(enc, area))).src;
+					const out = await UmaSkillResult.runVideo({ open: async () => src, dispose: () => {} }, { capture: true });
+					return { err: out && out.ok ? null : '組み立てに失敗' };
+				}, { url: base + '/test-images/skill-video/' + encodeURIComponent(v.name) });
+				if (res.err) { check(false, label + ': 回せた', res.err); continue; }
+			}
+			const r = await page.evaluate(() => { const p = UmaSkillResult.peek(); return { built: p.built, head: p.sr && p.sr.head, warnings: p.warnings, frames: p.video && p.video.frames }; });
+			if (!r.built) { check(false, label + ': 回せた（組み立てまで）', JSON.stringify(r)); continue; }
+			if (x.mode === 'capture') check(!!(r.head && r.head.ok), label + ': 上の欄が左右に分かれる', JSON.stringify(r.head));
+			else check(r.warnings.length === 0, label + ': つなぎ目の知らせ 0', r.warnings.join(' / '));
+			console.log('     ' + ((Date.now() - t0) / 1000).toFixed(0) + '秒・コマ ' + r.frames + '枚・知らせ ' + r.warnings.length);
+		} catch (e) {
+			check(false, label + ': 回せた', String(e.message || e).split('\n')[0]);
+		} finally {
+			await page.context().close();
+		}
+	}
 }
 const same2 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const exam = process.argv.includes('--exam');
