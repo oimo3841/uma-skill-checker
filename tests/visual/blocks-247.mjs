@@ -135,6 +135,18 @@ export async function register247(env) {
 			s = await look(page, '[data-sr-panel]');
 			assert(st && st.includes('スクショを、上から順に') && !st.includes('撮り方') && !s.btn && s.note === null && s.q && s.clear === 'セットをクリア',
 				'T247(2) ' + NAME + ' 静止画も同じ行（モードのボタンなし）・静止画の説明は？の中', { st, s });
+			// 静止画の「画像を選ぶ」の下は 8px（2026-12-09 おいもさんの決定）。画像の一覧が出るときも同じ
+			const gaps = () => page.evaluate(() => {
+				const els = ['.sr-pick-row', '.sr-thumbs', '.sr-show'].map((c) => document.querySelector('[data-sr-panel] > ' + c)).filter((e) => e && e.getClientRects().length);
+				return els.slice(1).map((e, i) => Math.round(e.getBoundingClientRect().top - els[i].getBoundingClientRect().bottom));
+			});
+			const g0 = await gaps();
+			assert(g0.length === 1 && g0[0] === 8, 'T247(2) ' + NAME + ' 静止画: 画像を選ぶ と 結合画像の設定 の間は 8px', g0);
+			const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpMIQAAAABJRU5ErkJggg==', 'base64');
+			await page.setInputFiles('[data-sr-input]', [1, 2].map((n) => ({ name: n + '.png', mimeType: 'image/png', buffer: png })));
+			await page.waitForSelector('[data-sr-panel] .sr-thumbs');
+			const g1 = await gaps();
+			assert(g1.length === 2 && g1.every((g) => g === 8), 'T247(2) ' + NAME + ' 静止画で画像の一覧が出るときも、上下とも 8px', g1);
 			await openSetA(page);
 			const parentShot = await page.evaluate((sel) => { const b = document.querySelector(sel + ' .cursor-mode-btn'); return !!(b && b.getClientRects().length); }, SET_A);
 			assert(!parentShot, 'T247(2) ' + NAME + ' 静止画の親A にはモードのボタンを出さない', parentShot);

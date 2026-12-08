@@ -24,7 +24,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-08a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-09a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -1187,6 +1187,7 @@
 		'.sr-panel:has(.sr-head) > .sr-video-row{margin:0 0 8px}',
 		'.sr-panel:has(.sr-head) > .sr-video-stage{margin-bottom:8px}',
 		'.sr-panel:has(.sr-head) > .sr-thumbs{margin-bottom:8px}',
+		'.sr-panel:has(.sr-head) > .sr-pick-row{margin-bottom:8px}', // 静止画の「画像を選ぶ」の下（動画では行ごと出ない）
 		'.sr-panel:has(.sr-head) > .sr-show{margin-bottom:10px}',
 		'.sr-panel:has(.sr-head) > .sr-note,.sr-panel:has(.sr-head) > .sr-result:not(:empty){margin-top:10px}',
 		'.sr-lead{font-size:12px;line-height:1.6;color:var(--uma-text-muted);margin:0}',
