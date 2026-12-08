@@ -8,8 +8,10 @@
 //      diag.json）がそろう・大きいときはセットと順で分ける・次の取り込みで消える・診断の文に映像の大きさの行。印の無い URL はボタンも行も無い（決定 962）
 //  (3) 結合画像の顔: 6人分の人の画の顔の輪の幅は画面の幅 × 0.126（今の因子画面の実測: DMM版の横 145/1170・iPhone 151/1180）で左の札に掛からない・
 //      UmaStar の3列の見出しの顔の輪は 66px（今の因子画面の見出しの実測 66〜67px）。縮める組（高さの上限を超える人）でも同じ
-//      T240（おいもさんの決定）: 2列を選んでも3列と同じ並び・UmaStar の見出しの顔の右に札の縁が写らない・タイトルのバー 1.5 倍・UmaExam のカード 1.4 倍
-// 壊して NG になることの確かめ: 環境変数 T223_BREAK（keep・nodot・face・head・nodiag・split）を付けて回すと、製品をわざと壊した写しを配る（検査の道具だけ）
+//      T240（おいもさんの決定）: 2列を選んでも3列と同じ並び・UmaStar の見出しの顔の右に札の縁が写らない
+//      T250（おいもさんの決定）: UmaStar の見出しは2倍のまま顔を切らない・タイトルのバーは倍率なし・UmaExam の帯と1人分の因子一覧の見出しは倍率なし・
+//      2列を選んで6人分のときは設定の欄の模式図が3列の絵（ボタンは2列のまま）で、UmaExam の「集計条件」のチェックも3列と同じに出る
+// 壊して NG になることの確かめ: 環境変数 T223_BREAK（keep・nodot・face・cut・iconpad・bar・exambig・one・shape・nodiag・split）を付けて回すと、製品をわざと壊した写しを配る（検査の道具だけ）
 import { FACTOR, runImport } from './blocks-189.mjs';
 import { SIX } from './blocks-190.mjs';
 import { SYNTH85 } from './blocks-100.mjs';
@@ -22,9 +24,7 @@ const NAME = { special: 'UmaStar', exam: 'UmaExam' };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // 今の因子画面の結合画像の顔の実測（固定値。製品の定数は読まない）
 const RING_OF_SCREEN = 0.126;   // 人の画（元の画面の倍率）の輪の幅 ÷ 画面の幅
-const HEAD_RING = 66;           // UmaStar の3列の人の見出しの顔の輪の幅（px。倍率 1 のとき）
-// T236（因子一覧の見出しを従来の「ウマ娘詳細」と同じ「スキルのパネルの幅に対する比率」にした）: 6人分の3列の見出しは2倍。
-// 顔の高さは 64×2＝128px、輪の幅は 66×2（ただし人の画の顔の輪の幅を超えない＝拡大しない）
+// T236・T250: 6人分の3列の見出しは2倍（顔の高さ 64×2＝128px）。顔は人の画の顔の矩形の全体を縮めて置く（切らない・拡大しない）
 const HEAD_K6 = 2;
 
 // 壊した写し（T223_BREAK）: [ファイル（{page} はページ）, 直す前, 直した後]
@@ -32,9 +32,14 @@ const BREAKS = {
 	keep: ['{page}.html', 'if (!skillResultTab && activePersonSet === 1) factorListSetBDot = false;', ''],
 	nodot: ['{page}.html', 'factorListSetBDot = !(activePersonSet === 1 && !skillResultTab);', 'factorListSetBDot = false;'],
 	face: ['js/factor-list.js', 'faceRing: 0.126,', 'faceRing: 0.096,'],
-	head: ['special.html', 'headRing: 66.5,', 'headRing: 59,'],
-	// T240: 見出しの顔の切り出しの右を前（iconPad 広げる）に戻す（札の左の縁が細い縦の線で写る）・6人分の2列を2列で組む
-	iconpad: ['special.html', 'const padR = face ? 0 : p;', 'const padR = p;'],
+	// T250: 顔の上を切る・顔の右を広げる・タイトルのバーを大きくする・UmaExam の帯の見出しを大きくする・1人分の見出しを大きくする・模式図を2列のままにする
+	cut: ['special.html', 'const y0 = face ? face.y : ', 'const y0 = face ? face.y + Math.round(face.h * 0.12) : '],
+	iconpad: ['special.html', 'x1 = face ? face.x + face.w : ', 'x1 = face ? face.x + face.w + 8 : '],
+	bar: ['special.html', 'const hk = parts.headK || 1;', 'const hk = parts.headK || 1; if (hk > 1) STITCH_LAYOUT.barH = 105;'],
+	exambig: ['exam.html', 'const titleH = Math.round(sw * 0.065);', 'const titleH = Math.round(sw * 0.065 * 2);'],
+	one: ['special.html', 'return six.length && six.every(Boolean) ? STITCH_LAYOUT.listHeadK6 : 1;', 'return six.length && six.every(Boolean) ? STITCH_LAYOUT.listHeadK6 : 1.2;'],
+	shape: ['{page}.html', 'if (cols !== 2) return 3;', 'if (cols !== 2) return 3; return 2;'],
+	// T240: 6人分の2列を2列で組む
 	twocol: ['{page}.html', 'function stitchHasList6(filesList) {', 'function stitchHasList6(filesList) { return false;'],
 	nodiag: ['{page}.html', "if (list && list.type === 'list6' && UmaFactorList.TRIAL) showFactorListDiag(", "if (false) showFactorListDiag("],
 	split: ['js/factor-list.js', 'if (size(entries) <= max) return', 'if (true) return'],
@@ -406,19 +411,21 @@ export async function register192(env) {
 					}
 				}
 				if (file === 'exam') {
-					// T240: OCR の後の結合画像（3列）の6人分の帯は、カード（sizeK）を 1.4 倍・見出しの字（headK×sizeK）は今の 2 倍のまま
+					// T250: 6人分の帯（OCR の後・OCR の前）は、見出しもカードも倍率なし
 					const b0 = stitchDrawPersonBanner, was = stitchCols;
-					out.cards = [];
-					stitchDrawPersonBanner = function (w, l, a, b, f, g, o) { if (o && o.headK) out.cards.push({ sizeK: o.sizeK || 1, head: (o.sizeK || 1) * o.headK, cards: o.cards !== false }); return b0.apply(this, arguments); };
-					try { stitchCols = 3; await buildStitchedSetImage(0, captureRun()); } finally { stitchDrawPersonBanner = b0; stitchCols = was; }
+					out.banners = []; out.pre = [];
+					let into = out.banners;
+					stitchDrawPersonBanner = function (w, l, a, b, f, g, o) { const c = b0.apply(this, arguments); into.push({ w, h: c.height, headK: (o && o.headK) || 1, sizeK: (o && o.sizeK) || 1, cards: !o || o.cards !== false }); return c; };
+					try { stitchCols = 3; await buildStitchedSetImage(0, captureRun()); into = out.pre; await buildVideoPreviewSetImage(0, videoSetFiles(0)); }
+					finally { stitchDrawPersonBanner = b0; stitchCols = was; }
 				}
 				if (file === 'special') {
-					// T240: 6人分の顔の切り出しの右端は、顔の矩形（札の左端の faceGap 手前）の右端のまま（左だけ iconPad 広げる）。
-					// 作り物の画には札が無く、上の「右の3列の色」では切り出しが広がっても気づけないので、切り出しの幅そのものを見る
+					// T250: 6人分の顔の切り出しは、顔の矩形そのまま（上も右も、切らない・広げない）。上の端の行を赤く塗った作り物で見る
 					const c = document.createElement('canvas'); c.width = 400; c.height = 300;
+					const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 300); x.fillStyle = '#f00'; x.fillRect(30, 40, 150, 1);
 					c._factorList6 = { face: { x: 30, y: 40, w: 150, h: 160, ring: 140 } };
-					const o = stitchHeadIconOf(c, null, 2);
-					out.crop = { w: o && o.width, want: 150 + STITCH_LAYOUT.iconPad };
+					const o = stitchHeadIconOf(c, null);
+					out.crop = { w: o && o.width, h: o && o.height, top: o && Array.from(o.getContext('2d').getImageData(75, 0, 1, 1).data.slice(0, 3)) };
 				}
 				return out;
 			}, { file, RING: RING_OF_SCREEN });
@@ -427,25 +434,78 @@ export async function register192(env) {
 			assert(r.persons.every((p) => p.card > 0 && p.right < p.card - 1), `T223(3) ${N} 顔は左の札に掛からない`, r.persons.map((p) => [p.right, p.card]));
 			if (file === 'special') {
 				const heads = r.final.filter((x) => x.cols === 3).flatMap((x) => x.heads);
-				const wantRing = (i) => Math.min(HEAD_RING * HEAD_K6, r.persons[i].ring);
-				assert(heads.length === 6 && heads.every((h, i) => h && h.h === 64 * HEAD_K6 && Math.abs(h.ring - wantRing(i)) <= 3 && h.ring <= r.persons[i].ring + 3),
-					`T223(3)・T236 ${N} 3列の人の見出しの顔は高さ ${64 * HEAD_K6}px・輪は ${HEAD_RING * HEAD_K6}px か人の画の顔の輪の小さいほう（±3。拡大しない）`, heads.map((h, i) => Object.assign({ want: wantRing(i) }, h)));
+				const wantH = (i) => Math.min(64 * HEAD_K6, r.persons[i].face.h), k = (i) => wantH(i) / r.persons[i].face.h;
+				assert(heads.length === 6 && heads.every((h, i) => h && h.h === wantH(i) && Math.abs(h.w - r.persons[i].face.w * k(i)) <= 1 && Math.abs(h.ring - r.persons[i].ring * k(i)) <= 4),
+					`T250 ${N} 3列の人の見出しの顔は、人の画の顔の矩形の全体を高さ ${64 * HEAD_K6}px に縮めたもの（切らない・拡大しない）`, heads.map((h, i) => Object.assign({ face: r.persons[i].face }, h)));
 				assert(r.final.filter((x) => x.cols === 3).every((x) => x.over), `T223(3) ${N} 見出しのラベルは人の列に収まる`, r.final);
 				// T240（おいもさんの決定）: 見出しの顔の切り出しは札に掛からない（右の3列に札の縁の色が無い）
 				assert(heads.every((h) => h.edge <= 2), `T240 ${N} 3列の人の見出しの顔の右に、札の左の縁が縦の線で写らない（右の3列の色の画素 2 以下）`, heads.map((h) => h.edge));
-				assert(r.crop && r.crop.w === r.crop.want, `T240 ${N} 6人分の見出しの顔の切り出しは、右を顔の矩形の右端より広げない（幅＝顔の矩形＋左の iconPad）`, r.crop);
-				// T240: 6人分のタイトルのバーは 1.5 倍（高さ 70→105px。字は上限 51・下限 30 の間）
-				assert(r.final.filter((x) => x.cols === 3).every((x) => x.bar === 105 && (x.barFont == null || (x.barFont >= 30 && x.barFont <= 51))), `T240 ${N} 6人分のタイトルのバーは 1.5 倍（105px・字 30〜51px）`, r.final.filter((x) => x.cols === 3).map((x) => [x.bar, x.barFont]));
+				assert(r.crop && r.crop.w === 150 && r.crop.h === 160 && same(r.crop.top, [255, 0, 0]), `T250 ${N} 6人分の見出しの顔の切り出しは顔の矩形そのまま（上の端が残る）`, r.crop);
+				// T250（おいもさんの決定）: タイトルのバーは倍率なし（高さ 70px・字は 20〜34px）
+				assert(r.final.filter((x) => x.cols === 3).every((x) => x.bar === 70 && (x.barFont == null || (x.barFont >= 20 && x.barFont <= 34))), `T250 ${N} 6人分のタイトルのバーは 70px（倍率なし）`, r.final.filter((x) => x.cols === 3).map((x) => [x.bar, x.barFont]));
 			} else {
 				const three = r.final.filter((x) => x.cols === 3);
 				assert(three.length === 2 && three.every((x) => Math.abs(x.ring - x.want) <= x.want * 0.05), `T223(3) ${N} 3列の結合画像の顔の輪も画面の幅 × ${RING_OF_SCREEN}（人の画は縮めずに並ぶ）`, three);
-				const cards = (r.cards || []).filter((x) => x.cards);
-				assert(cards.length === 3 && cards.every((x) => Math.abs(x.sizeK - 1.4) < 1e-9 && Math.abs(x.head - 2) < 1e-9), `T240 ${N} 6人分の帯の「検出」「sp70緑」のカードは 1.4 倍・見出しの字は今の 2 倍のまま`, r.cards);
+				const plain = (x) => x.headK === 1 && x.sizeK === 1;
+				const headOnly = (x) => x.h === Math.round(x.w * 0.03) * 2 + Math.round(x.w * 0.065);
+				assert(r.banners.length === 3 && r.banners.every((x) => plain(x) && x.cards) && r.pre.length === 3 && r.pre.every((x) => plain(x) && headOnly(x)),
+					`T250 ${N} 6人分の帯は OCR の後も前も倍率なし（前は見出しだけの帯の高さが 余白×2＋幅の 0.065）`, { after: r.banners, pre: r.pre });
 			}
 			assert(r.final.filter((x) => x.cols === 2).length === 2 && r.final.every((x) => !x.size || x.size[0] * x.size[1] <= 16777216), `T223(3) ${N} 2列の結合画像もできる`, r.final);
 			// T240（おいもさんの決定）: 6人分の組は2列を選んでも3列と同じ並び（同じ大きさ）
 			const sizeOf = (cols, si) => JSON.stringify((r.final.find((x) => x.cols === cols && x.si === si) || {}).size);
 			assert([0, 1].every((si) => sizeOf(2, si) === sizeOf(3, si)) && r.final.filter((x) => x.cols === 2).every((x) => x.layoutCols === undefined || x.layoutCols === 3), `T240 ${N} 6人分の組は2列を選んでも3列と同じ並び（同じ大きさ）`, r.final.map((x) => [x.cols, x.si, x.size, x.layoutCols]));
+			// T250: 2列を選んだときの「結合画像の設定」。6人分は模式図が3列の絵・ボタンは2列のまま（UmaExam は「集計条件」のチェックも出る）
+			const panel = () => page.evaluate((file) => {
+				const shown = (el) => !el.hidden && !el.closest('[hidden]');
+				const panels = Array.from(document.querySelectorAll('[data-stitch-show-panel]'));
+				const out = { panels: panels.length, wires: [], pressed: [], cond: [] };
+				panels.forEach((p) => {
+					const w = Array.from(p.querySelectorAll('[data-stitch-wire-cols]')).filter((e) => !e.hidden).map((e) => e.getAttribute('data-stitch-wire-cols'));
+					if (p.querySelector('[data-stitch-wire-cols]')) out.wires.push(w.join('+'));
+					out.pressed.push(Array.from(p.querySelectorAll('[data-stitch-cols][aria-pressed="true"]'), (b) => b.getAttribute('data-stitch-cols')).join('+'));
+					const c = p.querySelector('input[data-stitch-show="conditions"]');
+					if (c) out.cond.push(!c.closest('.stitch-show-item').hidden);
+				});
+				return out;
+			}, file);
+			await page.evaluate(() => setStitchCols(2));
+			const six2 = await panel();
+			assert(six2.wires.length > 0 && six2.wires.every((w) => w === '3') && six2.pressed.every((p) => p === '2') && (file !== 'exam' || (six2.cond.length > 0 && six2.cond.every(Boolean))),
+				`T250 ${N} 6人分で2列を選ぶと、模式図は3列の絵・ボタンは2列のまま${file === 'exam' ? '・「集計条件」のチェックが出る' : ''}`, six2);
+			if (file === 'exam') {
+				const state = await page.evaluate(() => {
+					const keep = [lastOcrRun, lastStitchRun, stitchShow.conditions];
+					setStitchShow('conditions', true);
+					lastOcrRun = lastStitchRun = captureRun();
+					const a = stitchRefreshState(); setStitchShow('conditions', false);
+					const b = stitchRefreshState(); setStitchShow('conditions', keep[2]);
+					lastOcrRun = keep[0]; lastStitchRun = keep[1]; updateStitchRefreshUi();
+					return [a, b];
+				});
+				assert(same(state, ['same', 'ready']), `T250 ${N} 6人分・2列で「集計条件」を外すと「画像を更新」が押せる`, state);
+			}
+			// 6人分でない画（継承の3人）に替えると、2列の絵に戻る
+			await page.evaluate(() => { persons.forEach((p) => { p.files = []; p.video = null; }); updateProcessBtn(); });
+			await runImport(page, 'inherit3');
+			const three2 = await panel();
+			assert(three2.wires.every((w) => w === '2') && three2.pressed.every((p) => p === '2') && (file !== 'exam' || three2.cond.every((v) => !v)),
+				`T250 ${N} 6人分でなければ、2列の絵${file === 'exam' ? '（「集計条件」は出ない）' : ''}`, three2);
+			// T250（おいもさんの決定）: 1人分の因子一覧の見出しは倍率なし
+			await page.evaluate(() => { setStitchCols(3); persons.forEach((p) => { p.files = []; p.video = null; }); updateProcessBtn(); });
+			const oneImp = await runImport(page, 'list1');
+			const one = await page.evaluate(async (file) => {
+				if (file === 'special') {
+					const c = await buildStitchedSetImage(0, null, false, Object.assign(stitchPartsNow(), { cols: 3, marker: false, legacy: false, title: true }));
+					return { kept: c._layout.heads.map((h) => !h.icon), size: c._layout.heads.map((h) => h.label.size), bar: c._layout.bar.h };
+				}
+				const b0 = stitchDrawPersonBanner, got = [];
+				stitchDrawPersonBanner = function (w) { const c = b0.apply(this, arguments); got.push([w, c.height]); return c; };
+				try { await buildVideoPreviewSetImage(0, videoSetFiles(0)); } finally { stitchDrawPersonBanner = b0; }
+				return { banners: got, ok: got.map(([w, h]) => h === Math.round(w * 0.03) * 2 + Math.round(w * 0.065)) };
+			}, file);
+			assert(file === 'special' ? one.size.length >= 1 && one.size.every((v) => v === 24) && one.kept.every(Boolean) && one.bar === 70 : one.ok.length >= 1 && one.ok.every(Boolean),
+				`T250 ${N} 1人分の因子一覧の見出しは倍率なし`, { one, imp: oneImp && oneImp.ok });
 			assert(unexpected(sp.errors).length === 0, `T223(3) ${N} 想定の外のコンソールのエラーなし`, unexpected(sp.errors).slice(0, 3));
 			await sp.ctx.close();
 		});

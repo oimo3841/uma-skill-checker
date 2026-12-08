@@ -4743,7 +4743,7 @@
 		// OCR の結果を使うもの（検出数・印・凡例・集計条件）は描かない（UmaStar の「画像を結合する（OCRしない）」と同じ考え方）。files … 3人の画像の並び（そのセットの分）
 		// 2列（T154）を選んでいるときは2列で組む。帯は見出しだけ（検出数カード・シナリオ因子・遺伝子がどちらも無い）なので、2列では見出しを出さず3列目も置かない（決定 596・615）
 		async function buildVideoPreviewSetImage(setIdx, files) {
-			const banners = [], contents = [], warnings = [], videoWarnLabels = [], wides = [], bannerLabels = [];
+			const banners = [], contents = [], warnings = [], videoWarnLabels = [], wides = [];
 			// 入れる人（T188・決定 791〜793）。形と同じく今の設定を読む（videoPreviewParts にも入っている）
 			const upTo = stitchPersonsEffective();
 			// T240: 因子一覧の6人分の人が入る組は、2列を選んでいても3列で組む（buildStitchedSetImage と同じ）
@@ -4759,16 +4759,10 @@
 				if (c._fromVideo) { if (c._videoUncertain) videoWarnLabels.push(label); }
 				else if (c._stitchWarnings && c._stitchWarnings.length) warnings.push(...c._stitchWarnings);
 				banners.push(stitchDrawPersonBanner(c.width, label, 0, 0, null, null, { cards: false, factors: false }));
-				bannerLabels.push(label);
 				contents.push(c);
 				if (twoCol) wides.push({ r: r, canvas: await stitchTwoColPerson(c, files[r], r === 0) });
 			}
 			if (!contents.length) return null;
-			// T236: 因子一覧だけの組は見出しを大きくして描き直す（buildStitchedSetImage と同じ倍率）
-			if (!twoCol) {
-				const headK = stitchListHeadKOf(contents);
-				if (headK !== 1) contents.forEach((c, i) => { banners[i] = stitchDrawPersonBanner(c.width, bannerLabels[i], 0, 0, null, null, { cards: false, factors: false, headK: headK }); });
-			}
 			if (twoCol) {
 				const parent = wides.find(w => w.r === 0);
 				const out = stitchComposeTwoCol({ parent: parent ? parent.canvas : null, grands: wides.filter(w => w.r !== 0).map(w => w.canvas), col3: [], col3W: 0, under: null });
@@ -5390,8 +5384,8 @@
 			updateImageCountBadge();
 			// 画像の追加削除・範囲の変更のあとに呼ばれるので、「画像を更新」の可否もここで見直す
 			updateStitchRefreshUi();
-			// 入れる人の押せる組も見直す（T188）
-			syncStitchPersonsUi();
+			// 入れる人の押せる組も見直す（T188）。模式図と「集計条件」の出し方も、入っている画で変わる（T250。パネルを作る前は人だけ）
+			if (document.querySelector('[data-stitch-show-panel]')) syncStitchShowUi(); else syncStitchPersonsUi();
 		}
 
 		/* ============================================================
@@ -8403,7 +8397,8 @@
 		// 合成が実際に使う値。凡例は印が OFF なら OFF に、「シナリオ因子・遺伝子」は
 		// **どちらも1件も選んでいなければ** OFF に倒す（段H。片方だけでも行は出る）。
 		// run（下の captureRun() の戻り値）を渡せばその時点の値で、渡さなければ今の画面の値で答える。
-		function stitchShowEffective(run) {
+		// colsAs … 形を差し替えて答える（T250: 設定の欄と「画像を更新」の可否は、できる画の形で見る。stitchShapeCols）
+		function stitchShowEffective(run, colsAs) {
 			const show = run ? run.show : stitchShow;
 			const marks = run ? run.attrIcons : attrIconsEnabled;
 			const factorCount = run ? run.factors.size : selectedScenarioFactors.size;
@@ -8412,7 +8407,7 @@
 			// 凡例は出さない（区間まとめパネルが凡例に当たる）
 			const eff = (run ? run.scope : targetScopeMode) === 'efficiency';
 			// 形（T154）。run に cols が無い（古い形の run）ときは3列
-			const cols = (run ? run.cols : stitchCols) === 2 ? 2 : 3;
+			const cols = (colsAs || (run ? run.cols : stitchCols)) === 2 ? 2 : 3;
 			return {
 				cols: cols,
 				banner: !!show.banner,
@@ -8425,6 +8420,13 @@
 				// 効率を指定のときだけ真偽値（蹄鉄を描くか）。それ以外は null
 				shoes: eff ? (run ? run.effShoes !== false : effShoesEnabled) : null
 			};
+		}
+
+		/* できる画の形（T250）: 2列を選んでいても、因子一覧の6人分の人が入る組は3列で組む（T240）。そういう組があれば、設定の欄の模式図と
+		 * 「集計条件」のチェックは3列と同じにする（ボタンは2列のまま） */
+		function stitchShapeCols(cols, filesList, upTo) {
+			if (cols !== 2) return 3;
+			return PERSON_SETS.some((set, si) => stitchHasList6([0, 1, 2].filter(r => r < upTo).map(r => filesList[si * 3 + r]))) ? 3 : 2;
 		}
 
 		/* ------------------------------------------------------------
@@ -8527,9 +8529,11 @@
 				cur.countMode !== lastOcrRun.countMode ||
 				// 効率で選ぶ（C-136）：境目・区間の切り替えが変わったら OCR からやり直す
 				JSON.stringify(cur.eff) !== JSON.stringify(lastOcrRun.eff)) return 'stale';
-			const now = stitchShowEffective(cur);
-			const shown = stitchShowEffective(lastStitchRun);
-			const same = now.cols === shown.cols && now.banner === shown.banner && now.scenario === shown.scenario && now.legend === shown.legend &&
+			// 「集計条件」を描くかは、できる画の形で見る（T250）。選んだ形（cols）の違いはそのまま「更新できる」変更に数える
+			const asShape = (r) => stitchShowEffective(r, stitchShapeCols(r.cols, r.files, r.persons || 3));
+			const now = asShape(cur);
+			const shown = asShape(lastStitchRun);
+			const same = (cur.cols === 2) === (lastStitchRun.cols === 2) && now.banner === shown.banner && now.scenario === shown.scenario && now.legend === shown.legend &&
 				now.conditions === shown.conditions && cur.attrIcons === lastStitchRun.attrIcons &&
 				// 入れる人（T188）の変更も「更新できる」変更に数える
 				(cur.persons || 3) === (lastStitchRun.persons || 3) &&
@@ -8731,7 +8735,8 @@
 
 		// 置いてある全部のパネルへ、いまの状態（チェック・凡例の可否・模式図の帯）を映す
 		function syncStitchShowUi() {
-			const eff = stitchShowEffective();
+			// 模式図と「集計条件」は、できる画の形（T250）で出す。ボタンの押された状態は選んだ形（stitchCols）
+			const eff = stitchShowEffective(null, stitchShapeCols(stitchCols, persons.map(p => p.files), stitchPersonsEffective()));
 			document.querySelectorAll('[data-stitch-show-panel]').forEach(panel => {
 				const effMode = eff.shoes !== null;
 				panel.querySelectorAll('[data-stitch-marks-label]').forEach(el => { el.textContent = effMode ? '蹄鉄（効率の区間）' : '印'; });
@@ -8754,7 +8759,7 @@
 					// 同じく「集計条件」のチェックも出さない（改善3）。2列の間も出さない（T154・決定 604。薄くせずに隠す）
 					if (label && key === 'conditions') label.hidden = effMode || eff.cols === 2;
 				});
-				panel.querySelectorAll('[data-stitch-cols]').forEach(b => { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-stitch-cols')) === eff.cols)); });
+				panel.querySelectorAll('[data-stitch-cols]').forEach(b => { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-stitch-cols')) === stitchCols)); });
 				panel.querySelectorAll('[data-stitch-wire-cols]').forEach(el => { el.hidden = Number(el.getAttribute('data-stitch-wire-cols')) !== eff.cols; });
 				// 2列の模式図（T154）: 見出し（人ごとの帯）は、効率を指定ではいつも・ほかは検出数カードかシナリオ因子・遺伝子が ON のとき（決定 596・605）。
 				// 出ないときは3列目ごと消し、凡例は1・2列目の下に（決定 615・618）
@@ -9682,21 +9687,9 @@
 		// T154（決定 596・603・613）: カードはラベル（「検出」「sp70緑」）を左・数字を右（カードの右の内側に右寄せ）に1行で置き、
 		//   カードの高さを元の値（cardH＝幅の 0.185）の STITCH_CARD_BOX_K 倍にした。字の大きさ（ラベル cardH×0.28・数字 cardH×0.56・因子 cardH×0.26）は元のまま。
 		//   ラベルと数字は同じベースライン（数字の高さの中心をカードの中心に。効率を指定の合計の箱と同じ置き方）。モック lab/exam-2col-mock.js の drawPersonBannerV2 と同じ
-		// 因子一覧の帯の見出しの倍率（T236。special.html の STITCH_LAYOUT.listHeadK6・listHeadK1 と同じ値）: 従来の「ウマ娘詳細」の人の画はスキルのパネルが2列、
-		// 因子一覧の6人分は1列で、パネルの幅が約2倍（T236 の実測: 従来 343〜443px・6人分 663〜682px）。1人分はパネル2列で従来の1人より 1.18 倍広い
-		const STITCH_LIST_HEAD_K = { six: 2, one: 1.2 };
-		// 因子一覧の6人分の帯の「検出」「sp70緑」のカードの倍率（T240・おいもさんの決定。T236 のモック C と同じ）: 帯の基準の幅（sizeK）をこの倍率にし、
-		// 見出しと遺伝子・因子の行の字は headK をこの倍率で割って今（STITCH_LIST_HEAD_K.six）の大きさのまま。1.6 では「sp70緑」と数字が重なる
-		const STITCH_LIST_CARD_K6 = 1.4;
 		/** 人ごとの画の並び（files の並び）に、因子一覧の6人分の人が1人でもいるか（T240。いれば2列を選んでいても3列で組む） */
 		function stitchHasList6(filesList) {
 			return !!window.UmaFactorList && filesList.some(files => files && files.length && UmaFactorList.isList6(files));
-		}
-		/** 人の画の並びから見出しの倍率（T236）。全員が6人分の因子一覧なら six・全員が1人分の因子一覧（キャラクターの情報の欄を残した画）なら one・それ以外は 1 */
-		function stitchListHeadKOf(canvases) {
-			const kinds = canvases.map(c => c._factorList6 ? 'six' : (c._profileHeader && c._profileHeader.kept) ? 'one' : 'legacy');
-			if (!kinds.length) return 1;
-			return kinds.every(t => t === 'six') ? STITCH_LIST_HEAD_K.six : kinds.every(t => t === 'one') ? STITCH_LIST_HEAD_K.one : 1;
 		}
 		function stitchDrawPersonBanner(width, groupLabel, totalDetected, sp70Count, factors, genes, opts) {
 			const withCards = !(opts && opts.cards === false);
@@ -9704,9 +9697,7 @@
 			// 字・余白・カードの高さの基準の幅（T160: 2列の3列目では幅の STITCH_TWO_COL_BANNER_K 倍。帯・カード・行は列の幅いっぱいのまま）
 			const sw = width * ((opts && opts.sizeK) || 1);
 			const pad = Math.round(sw * 0.03);
-			// T236: 因子一覧の人は見出し（「親A」など）と遺伝子・因子の行の字を headK 倍にする（スキルのパネルの幅に対する比率を従来の「ウマ娘詳細」にそろえる。カードは headK では変えない。6人分のカードは T240 で呼ぶ側が sizeK を掛ける）
-			const headK = (opts && opts.headK) || 1;
-			const titleH = headK === 1 ? Math.round(sw * 0.065) : Math.round(sw * 0.065 * headK);
+			const titleH = Math.round(sw * 0.065);
 			const cardH = Math.round(sw * 0.185);
 			const cardBoxH = Math.round(cardH * STITCH_CARD_BOX_K);
 			const gapY = Math.round(sw * 0.02);
@@ -9720,15 +9711,7 @@
 			pushBlock(factors, STITCH_FACTOR_TEXT_TOKEN, STITCH_FACTOR_MORE_TOKEN);
 			pushBlock(genes, STITCH_GENE_TEXT_TOKEN, STITCH_GENE_MORE_TOKEN);
 			const listLineCount = listBlocks.reduce((n, b) => n + b.lines.length, 0);
-			let listFont = Math.round(cardH * 0.26);
-			if (headK !== 1 && listLineCount) {
-				// 倍率を掛けた字が列の幅（左右の余白の内側）に入らなければ、入る大きさまで縮める（今の大きさより小さくはしない）
-				const mc = document.createElement('canvas').getContext('2d');
-				const widest = (px) => { mc.font = 'bold ' + px + 'px sans-serif'; return Math.max(...listBlocks.map(b => Math.max(...b.lines.map(t => mc.measureText(t + (b.more ? '他' : '')).width)))); };
-				let fs = Math.round(cardH * 0.26 * headK);
-				while (fs > listFont && widest(fs) > width - pad * 2) fs--;
-				listFont = fs;
-			}
+			const listFont = Math.round(cardH * 0.26);
 			const listLineH = Math.round(listFont * 1.55);
 			const listBlockH = listLineCount ? (gapY + listLineCount * listLineH) : 0;
 			// 拡張モードの合計（評価点の合計÷消費SPの合計）の1行。渡されたときだけ（渡されなければ高さも描画も従来と同じ）。
@@ -10389,17 +10372,6 @@
 			}
 
 			if (contentCanvases.length === 0) return null;
-			// T236: 因子一覧だけの組（3列・効率を指定でないとき）は、帯の見出しと遺伝子・因子の行の字を大きくして描き直す（UmaStar の stitchListHeadK と同じ倍率）
-			if (!twoCol && !effOn) {
-				const headK = stitchListHeadKOf(contentCanvases);
-				// T240: 6人分の組はカードも大きくする（sizeK×STITCH_LIST_CARD_K6。見出しと行の字は headK を割って今のまま）
-				const cardK = headK === STITCH_LIST_HEAD_K.six ? STITCH_LIST_CARD_K6 : 1;
-				if (headK !== 1) bannerSpecs.forEach((sp, i) => {
-					const o = Object.assign({ headK: headK }, sp.opts);
-					if (cardK !== 1) { o.sizeK = (o.sizeK || 1) * cardK; o.headK = o.headK / cardK; }
-					bannerCanvases[i] = stitchDrawPersonBanner(contentCanvases[i].width, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes, o);
-				});
-			}
 
 			const markInfo = {
 				kinds: MARK_KIND_ORDER.filter(k => usedMarkKinds.has(k)),
