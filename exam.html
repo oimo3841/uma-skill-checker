@@ -4733,9 +4733,10 @@
 		// 2列（T154）を選んでいるときは2列で組む。帯は見出しだけ（検出数カード・シナリオ因子・遺伝子がどちらも無い）なので、2列では見出しを出さず3列目も置かない（決定 596・615）
 		async function buildVideoPreviewSetImage(setIdx, files) {
 			const banners = [], contents = [], warnings = [], videoWarnLabels = [], wides = [], bannerLabels = [];
-			const twoCol = stitchCols === 2;
 			// 入れる人（T188・決定 791〜793）。形と同じく今の設定を読む（videoPreviewParts にも入っている）
 			const upTo = stitchPersonsEffective();
+			// T240: 因子一覧の6人分の人が入る組は、2列を選んでいても3列で組む（buildStitchedSetImage と同じ）
+			const twoCol = stitchCols === 2 && !stitchHasList6([0, 1, 2].filter(r => r < upTo).map(r => files[r]));
 			const shownLabels = [];
 			for (let r = 0; r < 3; r++) {
 				const idx = setIdx * 3 + r;
@@ -9638,6 +9639,13 @@
 		// 因子一覧の帯の見出しの倍率（T236。special.html の STITCH_LAYOUT.listHeadK6・listHeadK1 と同じ値）: 従来の「ウマ娘詳細」の人の画はスキルのパネルが2列、
 		// 因子一覧の6人分は1列で、パネルの幅が約2倍（T236 の実測: 従来 343〜443px・6人分 663〜682px）。1人分はパネル2列で従来の1人より 1.18 倍広い
 		const STITCH_LIST_HEAD_K = { six: 2, one: 1.2 };
+		// 因子一覧の6人分の帯の「検出」「sp70緑」のカードの倍率（T240・おいもさんの決定。T236 のモック C と同じ）: 帯の基準の幅（sizeK）をこの倍率にし、
+		// 見出しと遺伝子・因子の行の字は headK をこの倍率で割って今（STITCH_LIST_HEAD_K.six）の大きさのまま。1.6 では「sp70緑」と数字が重なる
+		const STITCH_LIST_CARD_K6 = 1.4;
+		/** 人ごとの画の並び（files の並び）に、因子一覧の6人分の人が1人でもいるか（T240。いれば2列を選んでいても3列で組む） */
+		function stitchHasList6(filesList) {
+			return !!window.UmaFactorList && filesList.some(files => files && files.length && UmaFactorList.isList6(files));
+		}
 		/** 人の画の並びから見出しの倍率（T236）。全員が6人分の因子一覧なら six・全員が1人分の因子一覧（キャラクターの情報の欄を残した画）なら one・それ以外は 1 */
 		function stitchListHeadKOf(canvases) {
 			const kinds = canvases.map(c => c._factorList6 ? 'six' : (c._profileHeader && c._profileHeader.kept) ? 'one' : 'legacy');
@@ -9650,7 +9658,7 @@
 			// 字・余白・カードの高さの基準の幅（T160: 2列の3列目では幅の STITCH_TWO_COL_BANNER_K 倍。帯・カード・行は列の幅いっぱいのまま）
 			const sw = width * ((opts && opts.sizeK) || 1);
 			const pad = Math.round(sw * 0.03);
-			// T236: 因子一覧の人は見出し（「親A」など）と遺伝子・因子の行の字を headK 倍にする（スキルのパネルの幅に対する比率を従来の「ウマ娘詳細」にそろえる。カードは今のまま）
+			// T236: 因子一覧の人は見出し（「親A」など）と遺伝子・因子の行の字を headK 倍にする（スキルのパネルの幅に対する比率を従来の「ウマ娘詳細」にそろえる。カードは headK では変えない。6人分のカードは T240 で呼ぶ側が sizeK を掛ける）
 			const headK = (opts && opts.headK) || 1;
 			const titleH = headK === 1 ? Math.round(sw * 0.065) : Math.round(sw * 0.065 * headK);
 			const cardH = Math.round(sw * 0.185);
@@ -10256,7 +10264,9 @@
 			const allWarnings = [];
 			const videoWarnLabels = [];   // 確かでない継ぎ目のある、動画から来た人（人の単位の警告。T139。special.html と同じ）
 			// 何を焼き込むか（検出数カード／シナリオ因子／凡例／集計条件）。印は drawAttrIconsOnPerson が run から見る
-			const show = stitchShowEffective(run);
+			// T240（おいもさんの決定）: 因子一覧の6人分の人が入る組は、2列を選んでいても3列と同じ並び・同じ中身にする
+			// （6人分の人の画はスキルのパネルが1列なので、2列の右の列に積む祖1・祖2 がとても小さくなる）
+			const show = stitchShowEffective(stitchHasList6(activeIndexes.map(i => run.files[i])) ? Object.assign({}, run, { cols: 3 }) : run);
 			const twoCol = show.cols === 2;   // 2列（T154）
 			// 印の凡例に出すもの（セット内の全員ぶんをまとめる）
 			const usedMarkKinds = new Set();
@@ -10336,8 +10346,12 @@
 			// T236: 因子一覧だけの組（3列・効率を指定でないとき）は、帯の見出しと遺伝子・因子の行の字を大きくして描き直す（UmaStar の stitchListHeadK と同じ倍率）
 			if (!twoCol && !effOn) {
 				const headK = stitchListHeadKOf(contentCanvases);
+				// T240: 6人分の組はカードも大きくする（sizeK×STITCH_LIST_CARD_K6。見出しと行の字は headK を割って今のまま）
+				const cardK = headK === STITCH_LIST_HEAD_K.six ? STITCH_LIST_CARD_K6 : 1;
 				if (headK !== 1) bannerSpecs.forEach((sp, i) => {
-					bannerCanvases[i] = stitchDrawPersonBanner(contentCanvases[i].width, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes, Object.assign({ headK: headK }, sp.opts));
+					const o = Object.assign({ headK: headK }, sp.opts);
+					if (cardK !== 1) { o.sizeK = (o.sizeK || 1) * cardK; o.headK = o.headK / cardK; }
+					bannerCanvases[i] = stitchDrawPersonBanner(contentCanvases[i].width, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes, o);
 				});
 			}
 

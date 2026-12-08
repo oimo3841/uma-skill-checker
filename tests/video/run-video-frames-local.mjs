@@ -755,7 +755,8 @@ async function runListSix(v, file) {
 	await page.click('#personset-A-wrap [data-video-refresh]');
 	await page.waitForFunction(() => window.__toasts.includes('結合画像を更新しました') && !stitchInProgress, null, { timeout: 600000 });
 	const two = await page.evaluate(async () => { const im = document.querySelector('#personset-A-wrap .video-result img'); await im.decode().catch(() => {}); return [im.naturalWidth, im.naturalHeight]; });
-	check(two[0] * two[1] <= 16777216 && two[0] !== r.imgs[0][0], NAME + ': 2列の結合画像ができる（iPhone の画素数の上限以下）', JSON.stringify([r.imgs[0], two]));
+	// T240（おいもさんの決定）: 6人分の組は2列を選んでも3列と同じ並び（前は「3列と幅が違う」を見ていた。2列では祖1・祖2 がとても小さくなるため変えた）
+	check(two[0] * two[1] <= 16777216 && two[0] === r.imgs[0][0] && two[1] === r.imgs[0][1], NAME + ': 2列を選んでも3列と同じ並びの結合画像（同じ大きさ・iPhone の画素数の上限以下）', JSON.stringify([r.imgs[0], two]));
 	if (save) await saveImgs(page, '#personset-A-wrap .video-result img', tag + '-A-2col');
 	if (v.landscape && file === 'special') {
 		// ウィンドウの取り込みの切り出し（決定 937）: スイッチ true は右の一覧を見つけ、false は今の結果（見つからない）のまま
