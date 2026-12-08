@@ -46,12 +46,14 @@
 	<script src="https://unpkg.com/lucide@1.62.0/dist/umd/lucide.min.js"></script>
 	<!-- 共通ロジック（OCR前処理・文字正規化・判定ロジックなど、index.html / special.html で共有） -->
 	<script src="js/common.js?v=2026-09-26a"></script>
+	<!-- 春・夏・秋・冬ウマ娘○ の行だけの後処理（T242。exam.html と共有。common.js の後・skillset-ocr.js の前に読む） -->
+	<script src="js/season-rows.js?v=2026-12-08a"></script>
 	<!-- スキルセット画面のスクリーンショットからカードの矩形を取り出す純粋関数（スキルセットOCR・フェーズa）。
 	     ImageData を受け取って矩形を返すだけで DOM も fetch も使わない。tests/skillset/ のハーネスも同じ実体を読む。 -->
 	<script src="js/skillset-cards.js?v=2026-09-13c"></script>
 	<!-- スキルセットOCRの読み取り本体（画質ゲート → カードの切り出し → OCR → マスター445種への照合 → 和集合）。
 	     common.js と skillset-cards.js のあとに読む。コミット2の時点では画面からまだ呼んでいない。 -->
-	<script src="js/skillset-ocr.js?v=2026-10-27a"></script>
+	<script src="js/skillset-ocr.js?v=2026-12-08a"></script>
 	<!-- UmaSkill Deck連携モード用の共有モジュール（データ層・テンプレート管理UI・レコード書き込み）。
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-core.js?v=2026-12-06b"></script>
@@ -7517,7 +7519,9 @@
 			return (text) => { const n = normalizeText(text); return norms.has(n) || factors.has(n); };
 		}
 		function matchWithAllSkillNames(lines) {
-			if (!deckMode) return matchAllSkillsWithStars(lines, skillList, skillIndex, ocrErrorDictionary);
+			// T242: 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする（行の数と並びは変わらない）
+			lines = UmaSeasonRows.applyToLines(lines);
+			if (!deckMode)return matchAllSkillsWithStars(lines, skillList, skillIndex, ocrErrorDictionary);
 			if (!allSkillNamesDict) allSkillNamesDict = allSkillNamesDictionary();
 			const res = matchAllSkillsWithStars(lines, allSkillNamesDict.list, allSkillNamesDict.index, ocrErrorDictionary);
 			// T179: 照合で決まった行（T157 で足す前）。K1 の上下に使う

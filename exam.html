@@ -35,6 +35,8 @@
 	<script src="https://unpkg.com/lucide@1.62.0/dist/umd/lucide.min.js"></script>
 	<!-- 共通ロジック（OCR前処理・文字正規化・判定ロジックなど、index.html / special.html / exam.html で共有） -->
 	<script src="js/common.js?v=2026-09-26a"></script>
+	<!-- 春・夏・秋・冬ウマ娘○ の行だけの後処理（T242。special.html と共有。common.js の後に読む） -->
+	<script src="js/season-rows.js?v=2026-12-08a"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-11-08a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（T122。exam.html / special.html で共有） -->
@@ -6015,7 +6017,8 @@
 					// どちらも白スキルの判定には触らない。
 					personResults[p] = applyAptitudeGeneStrictMatch(
 						applyScenarioFactorStrictMatch(
-							matchAllSkillsWithStars(result.lines, run.skillList, run.skillIndex, {}), result.lines, run),
+							// T242: 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする
+							matchAllSkillsWithStars(UmaSeasonRows.applyToLines(result.lines), run.skillList, run.skillIndex, {}), result.lines, run),
 						result.lines, run);
 					// 結果画像の印を焼くのに使う（判定・集計には一切関わらない）
 					personLines[p] = result.lines;
@@ -6983,7 +6986,7 @@
 		const MELOP_ALL_GENES = new Set(APTITUDE_GENES);
 		function matchMelopLines(lines, sheet) {
 			const marked = melopPreferContainingNames(
-				(lines || []).map(l => Object.assign({}, l, { text: melopMarkPlusLine(l.text) })), sheet);
+				UmaSeasonRows.applyToLines(lines || []).map(l => Object.assign({}, l, { text: melopMarkPlusLine(l.text) })), sheet);   // T242: 四季の行
 			let res = matchAllSkillsWithStars(marked, sheet.listDict.list, sheet.listDict.index, {});
 			res = applyScenarioFactorStrictMatch(res, marked, { factors: MELOP_ALL_FACTORS });
 			res = applyAptitudeGeneStrictMatch(res, marked, { genes: MELOP_ALL_GENES });

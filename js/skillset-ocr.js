@@ -17,16 +17,16 @@
  * 依存（すべて js/common.js のトップレベルのグローバル。**common.js は変更していない**）:
  *   loadImage / toBaseCanvas / getPixels / assessImageQuality / ROW_TARGET_HEIGHT / preprocessVariants /
  *   normalizeText / buildSkillDictionary / bestCandidate / allowedDistance
- * および js/skillset-cards.js の SkillsetCards（カードの矩形と地の色）。
+ * および js/skillset-cards.js の SkillsetCards（カードの矩形と地の色）、js/season-rows.js の UmaSeasonRows（四季の行。T242）。
  *
- * 読み込み方: 素の <script>（classic script）。common.js と skillset-cards.js のあとに読む。
+ * 読み込み方: 素の <script>（classic script）。common.js・skillset-cards.js・season-rows.js のあとに読む。
  * globalThis.SkillsetOcr に公開する。DOM に触るのは canvas の生成だけ（画面の要素は一切触らない）。
  *
  * 出力の行の形は uma-skill-deck-core.js の matchPastedSkillText() と揃えてある
  * （{ raw, norm, kind:'exact'|'review'|'none', matchedId, matchedName, candidates:[{id,name,distance}] }）。
  * 曖昧な行はこの形のまま Deck の貼り付けピッカーへ渡す（決定 A-8。core 側の口はコミット3）。
  */
-const SKILLSET_OCR_JS_VERSION = '2026-10-27a';
+const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 
 (function (global) {
 	'use strict';
@@ -413,6 +413,34 @@ const SKILLSET_OCR_JS_VERSION = '2026-10-27a';
 		return top;
 	}
 
+	/**
+	 * 四季の行（春・夏・秋・冬ウマ娘○。T242）。4つは先頭の1字しか違わず、「娘」が崩れると同点になるので、
+	 * 変種の読みから js/season-rows.js が季節を決められたときは、その名前の行にする。
+	 * 四季の行でない・決められない・すでに同じ名前に決まっているときは、渡された row をそのまま返す。
+	 * 代表の読みは照合先にいちばん近い読み。完全一致でなければ「完全一致ではない行」（距離1以上の一意な一致と同じ扱い）。
+	 */
+	function applySeasonRow(row, rows, dict, options) {
+		if (!global.UmaSeasonRows) return row;
+		var name = global.UmaSeasonRows.pickName(rows.map(function (r) { return r.raw; }));
+		if (!name) return row;
+		var norm = normalizeText(name);
+		var id = dict.idByNorm.get(norm);
+		if (!id || (isDecidedRow(row) && row.matchedId === id)) return row;
+		var best = null, bestDist = Infinity;
+		rows.forEach(function (r) {
+			if (!r.norm) return;
+			var d = levenshtein(r.norm, norm);
+			if (d < bestDist) { best = r; bestDist = d; }
+		});
+		var matchedName = dict.nameById.get(id);
+		return {
+			raw: best.raw, norm: best.norm, kind: bestDist === 0 ? 'exact' : 'review', matchedId: id, matchedName: matchedName,
+			distance: bestDist, autoAccepted: bestDist > 0 && !!options.AUTO_ACCEPT_NEAR_MATCH,
+			reason: '四季の行（先頭の字の多数決）', candidates: [{ id: id, name: matchedName, distance: bestDist }],
+			confidence: best.confidence, reads: row.reads
+		};
+	}
+
 	/* ============================================================
 	 * OCR
 	 * ============================================================ */
@@ -492,17 +520,18 @@ const SKILLSET_OCR_JS_VERSION = '2026-10-27a';
 					row.confidence = r.confidence;
 					return row;
 				});
-				var row = combineCardReads(rows);
+				var row = applySeasonRow(combineCardReads(rows), rows, dict, options);
 				// 3変種すべてが空（レイアウト解析が行ごと捨てた）なら psm を変えて読み直す。
 				// 当たったときだけ差し替える。当たらなければ元の行（読めなかった）のまま、読み直しの読みだけ開発ログ用に残す。
 				var fallbackPsm = options.EMPTY_READ_FALLBACK_PSM;
 				if (fallbackPsm && reads.every(function (r) { return !r.text; })) {
 					var fbReads = await recognizeVariantsWithPsm(worker, variants, fallbackPsm, options.PSM);
-					var fbRow = combineCardReads(fbReads.map(function (r) {
+					var fbRows = fbReads.map(function (r) {
 						var fr = classifyCardRead(r.text, dict, options);
 						fr.confidence = r.confidence;
 						return fr;
-					}));
+					});
+					var fbRow = applySeasonRow(combineCardReads(fbRows), fbRows, dict, options);
 					if (isDecidedRow(fbRow)) {
 						row = fbRow;
 						row.reason = (row.reason ? row.reason + '。' : '') + 'psm' + fallbackPsm + 'で読み直して当たった';
@@ -767,6 +796,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-10-27a';
 		analyzeSkillsetImage: analyzeSkillsetImage,
 		classifyCardRead: classifyCardRead,
 		combineCardReads: combineCardReads,
+		applySeasonRow: applySeasonRow,
 		readSkillsetCards: readSkillsetCards,
 		readBadgeCount: readBadgeCount,
 		mergeSkillsetResults: mergeSkillsetResults,
