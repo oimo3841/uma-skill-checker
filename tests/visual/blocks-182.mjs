@@ -47,11 +47,13 @@ export async function register182(env) {
 			const look = () => page.evaluate(() => {
 				const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none');
 				const pick = document.querySelector('[data-sr-act="video"]'), cap = document.querySelector('[data-sr-act="capture"]');
+				// T247: 説明は？の中（閉じていると見えない）。静止画｜動画でどちらの文が出る側かは、箱の中の display で見る
+				const shown = (s) => { const el = document.querySelector(s); return !!el && getComputedStyle(el).display !== 'none'; };
 				const parentPick = document.querySelector('#personset-A-wrap .video-pick-btn');
 				return { mode: vis(document.getElementById('upload-mode')), pick: vis(pick), pickText: pick ? pick.textContent.replace(/\s+/g, '') : null, pickCls: pick && pick.className,
 					pickH: pick && vis(pick) ? Math.round(pick.getBoundingClientRect().height) : null, cap: cap ? vis(cap) : null, capText: cap ? cap.textContent.replace(/\s+/g, '') : null,
-					img: vis(document.querySelector('.sr-pick')), leadShot: vis(document.querySelector('.sr-lead-shot')), leadVideo: vis(document.querySelector('.sr-lead-video')),
-					leadVideoText: (document.querySelector('.sr-lead-video') || {}).textContent, parentCls: parentPick && parentPick.className,
+					img: vis(document.querySelector('.sr-pick')), leadShot: shown('.sr-lead-shot'), leadVideo: shown('.sr-lead-video'), inHelp: !!document.querySelector('.video-howto-box .sr-lead-video') && !vis(document.querySelector('.video-howto-box')),
+					leadVideoText: ((document.querySelector('.sr-lead-video') || {}).textContent || ''), parentCls: parentPick && parentPick.className,
 					sw: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 			});
 			const shot = await look();
@@ -60,7 +62,7 @@ export async function register182(env) {
 			const vid = await look();
 			const t = await T(page);
 			const want = (await vtext(page, 'video.btn.pick')) + (await vtext(page, 'video.entry.alpha'));
-			assert(vid.pick && vid.pickText === want && /(^|\s)video-pick-btn(\s|$)/.test(vid.pickCls || '') && /(^|\s)video-pick-btn(\s|$)/.test(vid.parentCls || '') && vid.pickH === 76 && !vid.img && !vid.leadShot && vid.leadVideo && vid.leadVideoText === t['sr.lead.video'],
+			assert(vid.pick && vid.pickText === want && /(^|\s)video-pick-btn(\s|$)/.test(vid.pickCls || '') && /(^|\s)video-pick-btn(\s|$)/.test(vid.parentCls || '') && vid.pickH === 76 && !vid.img && !vid.leadShot && vid.leadVideo && vid.leadVideoText.startsWith(t['sr.lead.video']) && vid.inHelp,
 				'T193(1) ' + NAME + ' 動画のときは親A と同じ「動画を選ぶ β」（同じ class・高さ 76px）・「画像を選ぶ」と静止画の案内は隠れ、動画の案内（sr.lead.video）', vid);
 			const offer = await page.evaluate(() => captureOffered());
 			const wantCap = (await vtext(page, 'video.btn.capture')) + (await vtext(page, 'video.entry.alpha'));

@@ -4,7 +4,7 @@
  * 依存: js/video-frames.js（UmaVideoFrames）・js/stitch.js（stitchRowDiffSignal）の後に読む。試しのページ lab/pc-capture-diag.html もこの部品を使う。 */
 (function () {
 	'use strict';
-	const PC_CAPTURE_JS_VERSION = '2026-12-06b';
+	const PC_CAPTURE_JS_VERSION = '2026-12-08a';
 
 	// 取り込みの入口を出すか（決定 252・325。lab/pc-capture-mock.html は同じ文）
 	// 取り込みに要る機能があり、スマホでないときに出す。タッチパネルの有無では決めない（Surface はマウスをつないでも「タッチだけ」と判定された）
@@ -1337,6 +1337,341 @@
 		return stat;
 	}
 
+	/* ── 「カーソルを消す」を選んだときの重い直し（T247。T241 の測りの処理） ─────────────────────────
+	 * removePointer が残す矢印（左の列・アイコンの所・置いたままの矢印）を、スクロールの量が違う別の時刻の画で直す。
+	 * かけるのは選んだ人だけ（呼ぶ側が cursorMode.on を見る）。選んでいないときの画は、これを通らないので今までと同じ。
+	 *  1. 人ごとに、選んだ画の前後の画を 1/12 秒おきに読む（止まっている間の同じ画は捨てる）
+	 *  2. 選んだ画ごとに、中身の位置が合う画を最大12枚（ずれの量が違うもの）
+	 *  3. 合った画の過半と違う区画を中央値で埋める。画面に張り付いた塊（置いたままの矢印）も埋める
+	 *  一覧の窓の上下の縁・左端・右端のつまみの列は中身と一緒に動かないので元のまま（直すと白い線やかけらが出る） */
+	const DEEP = { span: 0.6, step: 1 / 12, poolMax: 110, sameStep: 6, sameDiff: 24, sameShare: 0.004, minDt: 0.08, near: 1.2, search: 150, costMax: 6, ratioMin: 1.4, maxShift: 0.85, maxBad: 0.025, bin: 28, candMax: 12, thr: 24, keepY: 0.04, keepL: 0.025, keepR: 0.06 };
+	function median(a, m) {
+		for (let i = 1; i < m; i++) { const v = a[i]; let j = i - 1; while (j >= 0 && a[j] > v) { a[j + 1] = a[j]; j--; } a[j + 1] = v; }
+		return m & 1 ? a[m >> 1] : (a[(m >> 1) - 1] + a[m >> 1]) >> 1;
+	}
+	// 帯の半分の大きさの灰色
+	function grayHalf(data, W, cH) {
+		const hw = W >> 1, hh = cH >> 1, g = new Float32Array(hw * hh);
+		for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) { const p = ((y * 2) * W + x * 2) * 4; g[y * hw + x] = (data[p] + data[p + 1] + data[p + 2]) / 3; }
+		return { g, hw, hh };
+	}
+	// 帯の半分の大きさの RGB（2×2 の平均。ぼけ・圧縮の揺れに強くする）
+	function half3(data, W, cH) {
+		const hw = W >> 1, hh = cH >> 1, a = new Float32Array(hw * hh * 3);
+		for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
+			const p = ((y * 2) * W + x * 2) * 4, q = p + W * 4, o = (y * hw + x) * 3;
+			for (let c = 0; c < 3; c++) a[o + c] = (data[p + c] + data[p + 4 + c] + data[q + c] + data[q + 4 + c]) / 4;
+		}
+		return { a, hw, hh };
+	}
+	// 相手の行 y-dh が自分の行 y に当たるときの差（半分の画・x は [xa, xb)）
+	function shiftCost(me, cd, dh, xa, xb) {
+		const { hw, hh } = me;
+		let s = 0, n = 0;
+		const y0 = Math.max(0, dh), y1 = Math.min(hh, hh + dh);
+		if (y1 - y0 < hh * 0.25) return Infinity;
+		for (let y = y0; y < y1; y += 2) { const ro = y * hw, rc = (y - dh) * hw; for (let x = xa; x < xb; x += 2) { s += Math.abs(me.g[ro + x] - cd.g[rc + x]); n++; } }
+		return s / n;
+	}
+	// 見込み d0（全画素）のまわり ±R（半画素）で合うずれ。ratio は次点との比（一覧は行が同じ間隔なので、はっきりした最小でなければ使わない）
+	function alignShift(me, cd, d0, R, xa, xb) {
+		let best = Infinity, bd = null;
+		const c0 = Math.round(d0 / 2), cs = [];
+		for (let dh = c0 - R; dh <= c0 + R; dh++) { const c = shiftCost(me, cd, dh, xa, xb); cs.push([dh, c]); if (c < best) { best = c; bd = dh; } }
+		let second = Infinity;
+		for (const [dh, c] of cs) if (Math.abs(dh - bd) > 8 && c < second) second = c;
+		return { d: bd == null ? null : bd * 2, cost: best, ratio: second / Math.max(0.5, best) };
+	}
+	// 合わせの確かめ: 1行ずれた合わせでも平均の差は小さいので、8px の区画ごとに見て違う区画の割合を返す
+	function badShare(me, cd, d, xa, xb) {
+		const dh = Math.round(d / 2), hw = me.hw, hh = me.hh;
+		let bad = 0, n = 0;
+		for (let y0 = Math.max(0, dh); y0 + 8 <= Math.min(hh, hh + dh); y0 += 8) for (let x0 = xa; x0 + 8 <= xb; x0 += 8) {
+			let s = 0;
+			for (let y = y0; y < y0 + 8; y++) for (let x = x0; x < x0 + 8; x++) s += Math.abs(me.g[y * hw + x] - cd.g[(y - dh) * hw + x]);
+			if (s / 64 > 18) bad++;
+			n++;
+		}
+		return n ? bad / n : 1;
+	}
+	// 全画素での ±1 行の合わせ直し
+	function refineShift(me, cd, W, cH, d, xa, xb) {
+		let best = Infinity, bd = d;
+		for (const dd of [d - 1, d, d + 1]) {
+			let s = 0, n = 0;
+			for (let y = Math.max(0, dd); y < Math.min(cH, cH + dd); y += 3) { const ro = y * W * 4, rc = (y - dd) * W * 4; for (let x = xa; x < xb; x += 3) { const p = ro + x * 4, q = rc + x * 4; s += Math.abs(me[p] + me[p + 1] + me[p + 2] - cd[q] - cd[q + 1] - cd[q + 2]) / 3; n++; } }
+			if (n && s / n < best) { best = s / n; bd = dd; }
+		}
+		return bd;
+	}
+	// 合った画の中央値で、自分だけが違う区画（8px）を埋めた帯を返す。差は半分の画で、相手を上下左右 1 ずらした中の
+	// いちばん小さい差（ぼけ・1画素の合わせ損ねを差に数えない）
+	async function medianRepair(me, meH, cands, W, cH, breathe) {
+		const thr = DEEP.thr, BS = 8, cw = Math.ceil(W / BS), ch = Math.ceil(cH / BS);
+		const n = cands.length, hw = meH.hw, hh = meH.hh;
+		const cover = new Uint8Array(cw * ch), cellDiff = new Float32Array(cw * ch * Math.max(1, n)).fill(-1);
+		for (let by = 0; by < ch; by++) {
+			await breathe();
+			for (let bx = 0; bx < cw; bx++) {
+				const i = by * cw + bx;
+				const y0 = by * 4, y1 = Math.min(hh, y0 + 4), x0 = bx * 4, x1 = Math.min(hw, x0 + 4);
+				if (y1 <= y0 || x1 <= x0) continue;
+				for (let k = 0; k < n; k++) {
+					const c = cands[k], dh = c.d >> 1;
+					if (y0 - dh - 1 < 0 || y1 - dh + 1 > hh) continue;
+					let best = Infinity;
+					for (let sy = -1; sy <= 1; sy++) for (let sx = -1; sx <= 1; sx++) {
+						if (x0 + sx < 0 || x1 + sx > hw) continue;
+						let s = 0, m = 0;
+						for (let y = y0; y < y1; y++) { const ro = (y * hw) * 3, rc = ((y - dh + sy) * hw) * 3; for (let x = x0; x < x1; x++) { const p = ro + x * 3, q = rc + (x + sx) * 3; s += (Math.abs(meH.a[p] - c.h.a[q]) + Math.abs(meH.a[p + 1] - c.h.a[q + 1]) + Math.abs(meH.a[p + 2] - c.h.a[q + 2])) / 3; m++; } }
+						if (s / m < best) best = s / m;
+					}
+					cellDiff[i * n + k] = best;
+					cover[i]++;
+				}
+			}
+		}
+		const bigShare = (i, t) => { let big = 0, all = 0; for (let k = 0; k < n; k++) { const v = cellDiff[i * n + k]; if (v < 0) continue; all++; if (v > t) big++; } return all ? big / all : 0; };
+		// 中身と一緒に動く列だけ（候補の過半と 6 以内で合う区画が 75% 以上の列）
+		const colOk = new Uint8Array(cw);
+		for (let bx = 0; bx < cw; bx++) {
+			let all = 0, ok = 0;
+			for (let by = 0; by < ch; by++) { const i = by * cw + bx; if (cover[i] < 3) continue; all++; if (bigShare(i, 6) <= 0.5) ok++; }
+			colOk[bx] = all >= 8 && ok / all >= 0.75 ? 1 : 0;
+		}
+		// 疑わしい区画（覆う画が3枚以上で、過半と thr より違う）と、その隣で thr/2 より違う区画
+		const sus = new Uint8Array(cw * ch), rep = new Uint8Array(cw * ch);
+		for (let i = 0; i < cw * ch; i++) if (cover[i] >= 3 && colOk[i % cw] && bigShare(i, thr) > 0.5) sus[i] = 1;
+		for (let by = 0; by < ch; by++) for (let bx = 0; bx < cw; bx++) {
+			if (!sus[by * cw + bx]) continue;
+			for (let yy = Math.max(0, by - 1); yy <= Math.min(ch - 1, by + 1); yy++) for (let xx = Math.max(0, bx - 1); xx <= Math.min(cw - 1, bx + 1); xx++) {
+				const j = yy * cw + xx;
+				if (cover[j] >= 3 && colOk[xx] && (sus[j] || bigShare(j, thr / 2) > 0.5)) rep[j] = 1;
+			}
+		}
+		const out = new Uint8ClampedArray(me), vals = new Uint8Array(32);
+		let cells = 0;
+		for (let by = 0; by < ch; by++) for (let bx = 0; bx < cw; bx++) {
+			if (!rep[by * cw + bx]) continue;
+			await breathe();
+			const y0 = by * BS, y1 = Math.min(cH, y0 + BS), x0 = bx * BS, x1 = Math.min(W, x0 + BS);
+			const ks = cands.filter((c) => y0 - c.df >= 0 && y1 - c.df <= cH);
+			if (ks.length < 3) continue;
+			const tmp = new Uint8ClampedArray((y1 - y0) * (x1 - x0) * 3);
+			let off = 0, agreeS = 0, agreeN = 0;
+			for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+				for (let c3 = 0; c3 < 3; c3++) {
+					let m = 0;
+					for (const c of ks) vals[m++] = c.data[((y - c.df) * W + x) * 4 + c3];
+					const md = median(vals, m);
+					tmp[off++] = md;
+					if (c3 === 1) { let a = 0; for (let j = 0; j < m; j++) if (Math.abs(vals[j] - md) <= Math.max(16, thr)) a++; agreeS += a / m; agreeN++; }
+				}
+			}
+			// 画どうしが合わない区画（中身と一緒に動かない背景・つまみなど）は触らない
+			if (agreeS / agreeN < 0.6) continue;
+			off = 0;
+			for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const p = (y * W + x) * 4; out[p] = tmp[off++]; out[p + 1] = tmp[off++]; out[p + 2] = tmp[off++]; }
+			cells++;
+		}
+		return { out, cells };
+	}
+	// 画面に張り付いた塊（置いたままの矢印）: 中身に合わせた画とは違い、同じ画面の位置の画とは同じ画素。その塊を中身に合わせた中央値で埋める
+	async function overlayFill(me, out, cands, W, cH, breathe) {
+		const far = cands.filter((c) => Math.abs(c.df) >= 60);
+		if (far.length < 3) return 0;
+		const mask = new Uint8Array(W * cH);
+		for (let y = 0; y < cH; y++) {
+			const ks = far.filter((c) => y - c.df >= 0 && y - c.df < cH);
+			const n = ks.length;
+			if (n < 3) continue;
+			await breathe();
+			const needC = Math.ceil(n * 0.7), needS = Math.ceil(n * 0.5);
+			for (let x = 0; x < W; x++) {
+				const p = (y * W + x) * 4;
+				let dc = 0, ds = 0;
+				for (let k = 0; k < n; k++) {
+					const c = ks[k], q = ((y - c.df) * W + x) * 4, d = c.data;
+					if (Math.abs(me[p] - d[q]) + Math.abs(me[p + 1] - d[q + 1]) + Math.abs(me[p + 2] - d[q + 2]) > 90) dc++;
+					if (Math.abs(me[p] - d[p]) + Math.abs(me[p + 1] - d[p + 1]) + Math.abs(me[p + 2] - d[p + 2]) < 60) ds++;
+				}
+				if (dc >= needC && ds >= needS) mask[y * W + x] = 1;
+			}
+		}
+		const seen = new Uint8Array(W * cH), fill = new Uint8Array(W * cH);
+		for (let i = 0; i < W * cH; i++) {
+			if (!mask[i] || seen[i]) continue;
+			const q = [i], comp = [];
+			seen[i] = 1;
+			let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+			while (q.length) {
+				const j = q.pop(), x = j % W, y = (j / W) | 0;
+				comp.push(j);
+				if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+				for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 2; xx++) { if (xx < 0 || yy < 0 || xx >= W || yy >= cH) continue; const k = yy * W + xx; if (mask[k] && !seen[k]) { seen[k] = 1; q.push(k); } }
+			}
+			// 矢印の大きさの塊だけ（小さな画の揺れ・大きな動くものは外す）
+			if (comp.length < 120 || comp.length > 6000 || x1 - x0 > 100 || y1 - y0 > 100) continue;
+			for (const j of comp) { const x = j % W, y = (j / W) | 0; for (let yy = Math.max(0, y - 3); yy <= Math.min(cH - 1, y + 3); yy++) for (let xx = Math.max(0, x - 3); xx <= Math.min(W - 1, x + 3); xx++) fill[yy * W + xx] = 1; }
+		}
+		const v = new Uint8Array(32);
+		let px = 0;
+		for (let i = 0; i < W * cH; i++) {
+			if (!fill[i]) continue;
+			const x = i % W, y = (i / W) | 0;
+			const ks = far.filter((c) => y - c.df >= 0 && y - c.df < cH);
+			if (ks.length < 3) continue;
+			const o = i * 4;
+			for (let c3 = 0; c3 < 3; c3++) { let m = 0; for (const c of ks) v[m++] = c.data[((y - c.df) * W + x) * 4 + c3]; out[o + c3] = median(v, m); }
+			px++;
+		}
+		return px;
+	}
+	/** removePointer の後にかける。sel の人ごとの画（files）を置き換える。onProgress(何人目, 0〜1) */
+	async function removePointerDeep(src, sel, track, signal, onProgress) {
+		const W = src.width, H = src.height, { headerEnd: hE, contentH: cH } = sel.header;
+		const stat = { frames: 0, pool: 0, cands: 0, cells: 0, px: 0, ms: 0 };
+		const known = track.filter((f) => f.pos != null).sort((a, b) => a.t - b.t);
+		if (!known.length) return stat;
+		const started = performance.now(), breathe = makeBreather(signal, POINTER.sliceMs);
+		const posAt = (t) => { let a = known[0], b = known[known.length - 1]; for (const f of known) { if (f.t <= t) a = f; if (f.t >= t) { b = f; break; } } return b.t > a.t ? a.pos + (b.pos - a.pos) * (t - a.t) / (b.t - a.t) : a.pos; };
+		const aborted = () => { if (signal && signal.aborted) throw Object.assign(new Error('取り消し'), { name: 'AbortError' }); };
+		const draw = document.createElement('canvas'); draw.width = W; draw.height = H;
+		const dx = draw.getContext('2d', { willReadFrequently: true });
+		const band = new OffscreenCanvas(W, cH), bx = band.getContext('2d', { willReadFrequently: true });
+		try {
+			for (let pi = 0; pi < sel.persons.length; pi++) {
+				const p = sel.persons[pi];
+				if (!p.times || !p.times.length) continue;
+				const report = (r) => { if (onProgress) onProgress(pi, r); };
+				report(0);
+				const tA = p.times[0] - DEEP.span, tB = p.times[p.times.length - 1] + DEEP.span;
+				const t0 = Math.max(0, tA), t1 = Math.min(src.duration - 0.05, tB);
+				const pool = [];
+				let prev = null;
+				for (let t = t0; t <= t1 && pool.length < DEEP.poolMax; t += DEEP.step) {
+					aborted();
+					await src.drawAt(t, dx, W, H, signal);
+					const data = dx.getImageData(0, hE, W, cH).data;
+					const gh = grayHalf(data, W, cH);
+					report(0.5 * (t - t0) / Math.max(DEEP.step, t1 - t0));
+					await breathe();
+					if (prev) { // 前に残した画と同じなら捨てる（止まっている間の画）
+						let big = 0, n = 0;
+						for (let y = 0; y < gh.hh; y += DEEP.sameStep) for (let x = Math.floor(gh.hw * 0.2); x < gh.hw * 0.85; x += DEEP.sameStep) { if (Math.abs(gh.g[y * gh.hw + x] - prev.g[y * gh.hw + x]) > DEEP.sameDiff) big++; n++; }
+						if (big / n < DEEP.sameShare) continue;
+					}
+					prev = gh;
+					pool.push({ t, pos: posAt(t), data, gh, h: null });
+				}
+				stat.pool += pool.length;
+				const files = p.files.slice();
+				for (let fi = 0; fi < files.length; fi++) {
+					aborted();
+					report(0.5 + 0.5 * fi / files.length);
+					const t = p.times[fi], pos = posAt(t);
+					const full = await createImageBitmap(files[fi]);
+					if (full.width !== W) { full.close(); continue; }
+					bx.drawImage(full, 0, hE, W, cH, 0, 0, W, cH);
+					const me = bx.getImageData(0, 0, W, cH).data;
+					const meG = grayHalf(me, W, cH), meH = half3(me, W, cH);
+					const xa = Math.floor(meG.hw * 0.22), xb = Math.floor(meG.hw * 0.85);
+					const fit = [];
+					for (const k of pool) {
+						if (Math.abs(k.t - t) < DEEP.minDt || Math.abs(k.pos - pos) > cH * DEEP.near) continue;
+						await breathe();
+						const al = alignShift(meG, k.gh, k.pos - pos, DEEP.search, xa, xb);
+						if (al.d == null || al.cost > DEEP.costMax || al.ratio < DEEP.ratioMin || Math.abs(al.d) > cH * DEEP.maxShift || badShare(meG, k.gh, al.d, xa, xb) > DEEP.maxBad) continue;
+						fit.push({ al, k });
+					}
+					fit.sort((a, b) => a.al.cost - b.al.cost);
+					// 中身のずれが違う画を選ぶ（置いたままの矢印は、ずれが違う画からしか消せない）
+					const cands = [], bins = new Set();
+					for (const { al, k } of fit) {
+						if (cands.length >= DEEP.candMax) break;
+						const b = Math.round(al.d / DEEP.bin);
+						if (bins.has(b)) continue;
+						bins.add(b);
+						if (!k.h) k.h = half3(k.data, W, cH);
+						cands.push({ d: al.d, df: refineShift(me, k.data, W, cH, al.d, xa * 2, xb * 2), data: k.data, h: k.h });
+					}
+					stat.cands += cands.length;
+					const x = await medianRepair(me, meH, cands, W, cH, breathe);
+					const px = await overlayFill(me, x.out, cands, W, cH, breathe);
+					const mY = Math.round(cH * DEEP.keepY), mL = Math.round(W * DEEP.keepL), mR = Math.round(W * DEEP.keepR);
+					for (let y = 0; y < cH; y++) {
+						const ro = y * W * 4;
+						if (y < mY || y >= cH - mY) { x.out.set(me.subarray(ro, ro + W * 4), ro); continue; }
+						x.out.set(me.subarray(ro, ro + mL * 4), ro);
+						x.out.set(me.subarray(ro + (W - mR) * 4, ro + W * 4), ro + (W - mR) * 4);
+					}
+					stat.cells += x.cells; stat.px += px;
+					if (x.cells || px) {
+						const c = new OffscreenCanvas(full.width, full.height), cx = c.getContext('2d');
+						cx.drawImage(full, 0, 0);
+						cx.putImageData(new ImageData(x.out, W, cH), 0, hE);
+						const blob = await c.convertToBlob({ type: 'image/png' });
+						files[fi] = new File([blob], p.files[fi].name.replace(/\.[a-z]+$/, '.png'), { type: 'image/png' });
+						stat.frames++;
+					}
+					full.close();
+				}
+				p.files = files;
+				report(1);
+			}
+		} finally { draw.width = draw.height = 0; }
+		stat.ms = Math.round(performance.now() - started);
+		devLog('[動画] カーソルを消す（追加）: ' + stat.ms + 'ms・読んだ画 ' + stat.pool + '・合わせた画 ' + stat.cands + '・直した区画 ' + stat.cells + '・張り付いた矢印の画素 ' + stat.px + '・直した画 ' + stat.frames);
+		return stat;
+	}
+
+	/* ── 「カーソルを消す」の切り替え（T247） ───────────────────────────────
+	 * 親A・親B・本育成結果で1つの状態を共有し、ページを開き直すと解除する（保存しない）。
+	 * 呼ぶ側（ページと js/skill-result.js）は、取り込みの画面の行（？の左）に html()、行のすぐ下に noteHtml() を置き、
+	 * 取り込みの組み立てのときに on() を見て removePointerDeep をかける。見えるのは動画のときだけ（下の CSS） */
+	let cursorOn = false;
+	const CURSOR_SVG = (on) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (on ? '2.6' : '2.4') + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/>' + (on ? '<path d="m8 12 3 3 5-6"/>' : '') + '</svg>';
+	const attr = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+	const CURSOR_CSS = [
+		// 見た目は「静止画｜動画」と同じ作り。高さ 30px・押せる高さは ::after で 44px
+		'.cursor-mode-btn{position:relative;display:none;align-items:center;gap:5px;height:30px;padding:0 8px;flex:none;border:1px solid var(--uma-border-strong);border-radius:var(--uma-r-tool);background:var(--uma-surface);color:var(--uma-text-heading);font:inherit;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}',
+		'.cursor-mode-btn::after{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}',
+		'.cursor-mode-btn[aria-pressed="true"]{background:var(--uma-surface-inverse);color:var(--uma-text-inverse);border-color:var(--uma-surface-inverse)}',
+		'.cursor-mode-btn svg{width:13px;height:13px;flex:none}',
+		'.cursor-mode-note{display:none;margin:-2px 0 8px;font-size:11px;line-height:1.5;color:var(--uma-text-muted);text-align:right}',
+		'body[data-upload-mode="video"] .cursor-mode-btn{display:inline-flex}',
+		'body[data-upload-mode="video"] .cursor-mode-note{display:block}',
+		'@media (max-width:429px){.cursor-mode-btn{padding:0 6px;font-size:11px;gap:3px}.cursor-mode-btn svg{width:12px;height:12px}}'
+	].join('\n');
+	function injectCursorStyle() {
+		if (document.getElementById('cursor-mode-style')) return;
+		const s = document.createElement('style');
+		s.id = 'cursor-mode-style';
+		s.textContent = CURSOR_CSS;
+		document.head.appendChild(s);
+	}
+	const noteEl = (text) => { const p = document.createElement('p'); p.className = 'cursor-mode-note'; p.textContent = text; return p; };
+	// 画面にある全部のボタンと注意書きを今の状態にする（注意書きは選んでいる間だけ作る）
+	function syncCursorMode() {
+		document.querySelectorAll('.cursor-mode-btn').forEach((b) => {
+			b.setAttribute('aria-pressed', String(cursorOn));
+			b.querySelector('svg').outerHTML = CURSOR_SVG(cursorOn);
+			const row = b.parentElement, next = row.nextElementSibling, has = !!next && next.classList.contains('cursor-mode-note');
+			if (cursorOn && !has) row.after(noteEl(b.getAttribute('data-note')));
+			else if (!cursorOn && has) next.remove();
+		});
+	}
+	function setCursorMode(on) { cursorOn = !!on; syncCursorMode(); }
+	const cursorMode = {
+		on: () => cursorOn,
+		set: setCursorMode,
+		html: (label, note) => { injectCursorStyle(); return '<button type="button" class="cursor-mode-btn" aria-pressed="' + cursorOn + '" data-note="' + attr(note) + '">' + CURSOR_SVG(cursorOn) + '<span>' + attr(label) + '</span></button>'; },
+		noteHtml: (note) => cursorOn ? '<p class="cursor-mode-note">' + attr(note) + '</p>' : ''
+	};
+	if (typeof document !== 'undefined' && document.addEventListener) {
+		document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.cursor-mode-btn')) setCursorMode(!cursorOn); });
+	}
+
 	/* ── 断片化なしの MP4 にする（avc1。B フレームなし。時刻は届いたとおりの可変） ───────────────── */
 	const u32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
 	const u16 = (n) => [(n >>> 8) & 255, n & 255];
@@ -1604,5 +1939,5 @@
 		};
 	}
 
-	window.UmaPcCapture = { VERSION: PC_CAPTURE_JS_VERSION, config, SIDE, shouldOffer, begin, sideLayout, detectOne, consensus, cropSource, findMovingBand, steadySource, BAND, POINTER, removePointer, findMarginStart, findContentStart, matchSpan, trimSource, muxMp4, encodeSink };
+	window.UmaPcCapture = { VERSION: PC_CAPTURE_JS_VERSION, config, SIDE, shouldOffer, begin, sideLayout, detectOne, consensus, cropSource, findMovingBand, steadySource, BAND, POINTER, removePointer, removePointerDeep, DEEP, cursorMode, findMarginStart, findContentStart, matchSpan, trimSource, muxMp4, encodeSink };
 })();

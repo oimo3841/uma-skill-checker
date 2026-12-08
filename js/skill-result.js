@@ -24,12 +24,12 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-06a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-08a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
 		'sr.btn.pick': '画像を選ぶ',
-		'sr.btn.clear': 'クリア',
+		'sr.btn.clear': 'セットをクリア',
 		'sr.btn.build': '1枚にまとめる',
 		'sr.btn.busy': 'まとめています…',
 		'sr.settings': '結合画像の設定',
@@ -55,6 +55,7 @@
 		// （親A の文が「因子の画面」「親から祖2」を言う所）
 		'sr.lead.video': '本育成のスキル画面を、スキルの一覧の一番下までゆっくりスクロールした動画から、1枚の画像にまとめます（OCR はしません）。',
 		'sr.video.howto1': '・スキルの一覧の一番下までゆっくりスクロール。',
+		'sr.video.cap': 'ゲームのスキル画面を開いてから押します。ウィンドウの一覧でウマ娘の画面を選び、一番下までスクロールして、止めてください。映像はこの PC の中だけで使います。',
 		'sr.video.err.noscreen': '動画の中に本育成のスキル画面（スキルの一覧）が見つかりませんでした。スキルの一覧を開いてから撮り直してください。',
 		'sr.cap.fail.band': 'ゲームのスキル画面を見つけられませんでした。スキルの一覧を開いてから取り込んでください。',
 		'sr.cap.fail.toofew': '動きが読み取れませんでした。スキルの一覧をスクロールしてください。'
@@ -577,6 +578,24 @@
 			'</div>' +
 		'</div>';
 	}
+	// 取り込みの画面の上の行と、？の中の説明（T247。親A と同じ形）
+	function headHtml() {
+		const label = esc(vt('video.howto.btn')), cap = captureOffered();
+		const note = cap ? vt('video.mode.cursorNote') : '';
+		return '<div class="sr-head">' +
+				'<button type="button" class="text-[11px] text-slate-400 hover:text-red-600 underline underline-offset-2 cursor-pointer" data-sr-act="clear"' + (st.vbusy ? ' disabled' : '') + '>' + esc(t('sr.btn.clear')) + '</button>' +
+				(cap ? window.UmaPcCapture.cursorMode.html(vt('video.mode.cursor'), note) : '') +
+				'<button type="button" class="uma-help-btn video-howto-btn" data-sr-act="howto" aria-expanded="' + !!st.howto + '" aria-label="' + label + '" title="' + label + '">?</button>' +
+			'</div>' +
+			(cap ? window.UmaPcCapture.cursorMode.noteHtml(note) : '') +
+			'<div class="uma-help-box video-howto-box"' + (st.howto ? '' : ' hidden') + '>' +
+				'<div class="sr-lead-shot">' + esc(t('sr.lead')) + '</div>' +
+				'<div class="sr-lead-video">' + esc(t('sr.lead.video')) +
+					'<br><br><strong>' + esc(vt('video.howto.title')) + '</strong><br>' + esc(t('sr.video.howto1')) + '<br>' + esc(vt('video.howto.step2')) +
+					(cap ? '<br><br><strong>' + esc(vt('video.howto.capTitle')) + '</strong><br>' + esc(t('sr.video.cap')) : '') +
+				'</div>' +
+			'</div>';
+	}
 	function render() {
 		const r = st.root;
 		if (!r) return;
@@ -588,11 +607,10 @@
 		const imgOf = (f, i) => { const th = thumbOf(f); return '<img ' + (th.url ? 'src="' + th.url + '"' : 'data-sr-thumb="' + i + '"') + ' alt="" />'; };
 		r.innerHTML =
 			'<div class="sr-panel' + (st.stageEl && st.stageEl.querySelector('.cap-box') ? ' sr-cap-on' : '') + '" data-sr-panel>' +
-				'<p class="sr-lead sr-lead-shot">' + esc(t('sr.lead')) + '</p>' +
-				(videoOffered() ? '<p class="sr-lead sr-lead-video">' + esc(t('sr.lead.video')) + '</p>' + videoRowHtml() : '') +
+				(videoOffered() ? headHtml() + videoRowHtml() : '<p class="sr-lead">' + esc(t('sr.lead')) + '</p>') +
 				'<div class="sr-pick-row">' +
 					'<label class="uma-btn uma-btn--secondary sr-pick"><input type="file" accept="image/*" multiple hidden data-sr-input /><span>' + esc(t('sr.btn.pick')) + '</span></label>' +
-					(n ? '<button type="button" class="sr-clear" data-sr-act="clear"' + (st.vbusy ? ' disabled' : '') + '>' + esc(t('sr.btn.clear')) + '</button>' : '') +
+					(n && !videoOffered() ? '<button type="button" class="sr-clear" data-sr-act="clear">' + esc(t('sr.btn.clear')) + '</button>' : '') +
 				'</div>' +
 				'<div data-sr-stage></div>' +
 				(tile ? '<div class="sr-thumbs" data-sr-thumbs><button type="button" class="video-tile" data-sr-act="vtile">' + imgOf(st.files[0], 0) +
@@ -853,6 +871,8 @@
 	/* 進み具合（親A の renderVideoProgress と同じ箱・同じ文。段は 読み込み → 「本育成結果 のフレームを選んでいます」→ 完了） */
 	function renderProgress(step, ratio) {
 		const names = [vt('video.prog.read'), vt('video.prog.person', { 人: t('sr.title') }), vt('video.prog.done')];
+		const deep = !!(st.vbusy && st.vbusy.deep);
+		if (deep) names.splice(2, 0, vt('video.prog.cursorStep'));
 		const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
 		const s = stage();
 		let el = s.querySelector('.sr-video-progress');
@@ -869,7 +889,7 @@
 				+ '<button type="button" class="uma-btn uma-btn--secondary" data-sr-act="abort" style="min-height:44px">' + esc(vt('video.btn.abort')) + '</button></div>';
 			s.appendChild(el);
 		}
-		el.querySelector('.video-prog-label').textContent = names[step] + (step < names.length - 1 ? '…' : '');
+		el.querySelector('.video-prog-label').textContent = (deep && step === 2 ? vt('video.prog.cursor', { 人: t('sr.title') }) : names[step]) + (step < names.length - 1 ? '…' : '');
 		el.querySelector('.video-prog-pct').textContent = pct + '%';
 		el.querySelector('.video-prog-bar').style.width = pct + '%';
 		el.querySelector('.video-steps').innerHTML = names.map((n, i) => {
@@ -983,8 +1003,17 @@
 			// PC で撮った画（取り込み・横画面の録画）はタッチのエフェクトの置き換えを切り、カーソルを消す（親A と同じ。T156・決定 637）
 			const debug = {}, pcVideo = capture || !!src.landscape;
 			if (pcVideo) { opts.debug = debug; opts.effectVote = false; }
+			// 「カーソルを消す」（T247）。親A と同じ状態を見る
+			st.vbusy.deep = !!(pcVideo && window.UmaPcCapture && window.UmaPcCapture.cursorMode.on());
 			const sel = await V.untilAbort(V.selectFrames(src, opts), ctrl.signal);
 			if (pcVideo && window.UmaPcCapture) await V.untilAbort(UmaPcCapture.removePointer(src, sel, debug.track || [], ctrl.signal), ctrl.signal);
+			const deep = st.vbusy.deep;
+			if (deep) {
+				const n = sel.persons.length;
+				const step = (pi, r) => { st.vbusy.step = 2; renderProgress(2, (pi + r) / n); };
+				step(0, 0);
+				await V.untilAbort(UmaPcCapture.removePointerDeep(src, sel, debug.track || [], ctrl.signal, (pi, r) => { if (st.vbusy) step(pi, r); }), ctrl.signal);
+			}
 			const fr = framesOf(sel);
 			const trim = await trimLeadingOverscroll(fr.files, sel.header ? sel.header.headerEnd : -1, fr.shift01);
 			log('コマ ' + fr.files.length + '枚（人の区切り ' + (sel.persons || []).length + '）' + (trim.dropped ? '・先頭の引っぱりすぎのコマを外した' : '') + (trim.why ? '（空き ' + trim.why.g0 + '／' + trim.why.g1 + '行・ずれ ' + trim.why.shift01 + '）' : ''));
@@ -998,7 +1027,7 @@
 			releaseThumbs();
 			if (st.host.onChange) st.host.onChange(st.files.length);
 			// 組み立てが終わるまで「完了 100%」のまま残す。組み立ては取り消せないので「取り消す」は押せなくする（親A と同じ）
-			renderProgress(2, 1);
+			renderProgress(deep ? 3 : 2, 1);
 			const ab = s.querySelector('[data-sr-act="abort"]');
 			if (ab) ab.disabled = true;
 			st.vbusy = null;
@@ -1105,6 +1134,13 @@
 		const act = el.getAttribute('data-sr-act');
 		if (act === 'clear') { st.files = []; st.video = null; setPng(null); st.built = null; clearStage(); changed(); return; }
 		if (act === 'build') { build(); return; }
+		if (act === 'howto') {
+			st.howto = !st.howto;
+			el.setAttribute('aria-expanded', String(!!st.howto));
+			const box = st.root.querySelector('.video-howto-box');
+			if (box) box.hidden = !st.howto;
+			return;
+		}
 		// 動画（T193）。ファイルの選択は押した操作の中で開く（iPhone の Safari は操作の外からは開かない）
 		if (act === 'video') { const input = st.root.querySelector('[data-sr-video-input]'); if (input && !st.vbusy && !st.busy) { input.value = ''; input.click(); } return; }
 		if (act === 'capture') { startCapture(); return; }
@@ -1141,6 +1177,18 @@
 	// 見た目（2つのページで同じ。ページの CSS の変数〔css/tokens.css〕を使う。ダークでも変数が切り替わる）
 	const SR_CSS = [
 		'.sr-panel{border:1px solid transparent;background:var(--uma-surface);border-radius:var(--uma-r-tool);padding:16px;display:flex;flex-direction:column;gap:10px}',
+		// 上の行がある形（T247）: 間はモックのとおり部品ごと
+		'.sr-panel:has(.sr-head){gap:0}',
+		'.sr-head{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 8px}',
+		'.sr-head > button:first-child{margin-right:auto}',
+		'@media (max-width:429px){.sr-head{gap:5px}}',
+		'.sr-head .video-howto-btn{display:inline-flex}',
+		'.sr-panel .video-howto-box:not([hidden]){display:block;margin:0 0 8px}',
+		'.sr-panel:has(.sr-head) > .sr-video-row{margin:0 0 8px}',
+		'.sr-panel:has(.sr-head) > .sr-video-stage{margin-bottom:8px}',
+		'.sr-panel:has(.sr-head) > .sr-thumbs{margin-bottom:8px}',
+		'.sr-panel:has(.sr-head) > .sr-show{margin-bottom:10px}',
+		'.sr-panel:has(.sr-head) > .sr-note,.sr-panel:has(.sr-head) > .sr-result:not(:empty){margin-top:10px}',
 		'.sr-lead{font-size:12px;line-height:1.6;color:var(--uma-text-muted);margin:0}',
 		'.sr-pick-row{display:flex;align-items:center;gap:12px}',
 		'.sr-pick{cursor:pointer}',
