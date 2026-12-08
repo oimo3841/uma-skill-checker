@@ -102,7 +102,9 @@ export async function register16(env) {
 			const p0 = C.populationOf(roster);
 			// 既定の除外で外れたスキルを、軸ごと（緑スキル・低効果・視野などの効果タイプ）に1つずつ選ぶ
 			const isPassive = (id) => { const s = UmaSkillDeckCore.findSkill(id); return !!s && ((s.tags && s.tags.passive) || []).length > 0; };
-			const pickBy = (fn) => p0.optionExcludedIds.find((id) => !paired.includes(id) && fn(id));
+			// T246: 追加済みにしたとき計算（outsideSolve）がそのスキルを得るものを先に選ぶ（得られるものが無いと「追加済み」の印の確かめが0件で素通りする）。得られるものが無ければ先頭のまま、下の前提が NG になる
+			const obtains = (id) => C.solveSync({ roster, addedSkillIds: [id], deadlineMs: 20000 }).skills.some((x) => x.added && x.skillId === id);
+			const pickBy = (fn) => { const cands = p0.optionExcludedIds.filter((id) => !paired.includes(id) && fn(id)); return cands.find(obtains) || cands[0]; };
 			// C-185: 既定の除外は 低効果・デバフ・視野・持久力回復（緑スキルは外さない）。低効果と効果タイプで外れるものを1つずつ選ぶ
 				const picks = [pickBy((id) => UmaSkillDeckCore.isLowEffectSkill(id)), pickBy((id) => !UmaSkillDeckCore.isLowEffectSkill(id))].filter(Boolean);
 			const p1 = C.populationOf(roster, { addedSkillIds: picks });
@@ -114,6 +116,7 @@ export async function register16(env) {
 		}, paired);
 		assert(r.picks.length >= 2, 'C130D 材料: 既定の除外で外れるスキル（低効果・効果タイプ）を1つずつ選べた（空振りでない）', r.picks);
 		assert(r.inP0.length === 0 && r.inP1.length === r.picks.length && r.n1 === r.n0 + r.picks.length, 'C130D 追加済みにすると、除外に当てはまっても母集団に入る（ほかは変わらない）', r);
+		assert(r.added1.length > 0, 'C130D 前提: 追加済みにしたスキルのうち、計算が得るものがある（印の確かめが空振りでない）', { picks: r.picks, added: r.added1 });
 		assert(r.pop1 === r.pop0 + r.picks.length && r.added1.every((id) => r.picks.includes(id)), 'C130D 計算（outsideSolve）の母集団にも入り、得られたものは「追加済み」の印で数えられる', { pop0: r.pop0, pop1: r.pop1, added: r.added1 });
 		// 画面の口: ②に足してから開くと、母集団の数が増えている（小窓の計算は②の一覧を追加済みとして渡す）
 		await addByText(sp.page, r.picks.map(nameOf));

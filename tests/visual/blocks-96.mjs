@@ -3,7 +3,7 @@
 //
 // 決め（UmaStar＝special.html の③・UmaExam＝exam.html の②。同じ作り）:
 //  1 親A・祖A1・祖A2 を横に3列（375px でも）、サムネイルを縦1列。人の欄の枠（角丸の線と地）は無し。
-//  2・3・4 画像を足すボタンは列の幅（375px で 101px 前後）・高さ 76px・見える字は「追加」。今の文「親Aのスクショを選択」は読み上げ名と title。
+//  2・3・4 画像を足すボタンは列の幅（375px で 101px 前後）・高さ 76px（T246: T234 から UmaStar の 640px 以下は 60px）・見える字は「追加」。今の文「親Aのスクショを選択」は読み上げ名と title。
 //  5 3列の上の家系の図（親A → 祖A1・祖A2 の丸）は無い。
 //  6 処理のボタン（UmaStar：「OCR処理＋画像結合を開始する」「画像を結合する（OCRしない）」、UmaExam：「OCR処理を開始する」「OCR処理＋画像結合を開始する」）は
 //    画面の下に固定した欄の中。欄が出ている間は右下の丸（結果を開く）と左下の「元に戻す」を欄の高さだけ上げ、ページの下に欄の高さぶんの余白を足す。
@@ -112,13 +112,15 @@ export async function register96(env) {
 
 	for (const tool of ['special', 'exam']) {
 		const name = NAME[tool];
-		await block('T76画像アップロード(1) ' + name + ' の並び（375・1280px）: 親A・祖A1・祖A2 が横に3列（列の間 8px・人の欄の枠なし）・各列の見出し → 「追加」（高さ 76・列の幅・読み上げ名と title は「親Aのスクショを選択」など）→ サムネイルを縦1列（高さ 56・× 20×20）・家系の図が無い・親Bセットも同じ・横スクロールなし', async () => {
+		await block('T76画像アップロード(1) ' + name + ' の並び（375・1280px）: 親A・祖A1・祖A2 が横に3列（列の間 8px・人の欄の枠なし）・各列の見出し → 「追加」（高さ 76〔UmaStar の 640px 以下は 60〕・列の幅・読み上げ名と title は「親Aのスクショを選択」など）→ サムネイルを縦1列（高さ 56・× 20×20）・家系の図が無い・親Bセットも同じ・横スクロールなし', async () => {
 			for (const w of WIDTHS) {
 				const { ctx, page, errors } = await openTool(tool, w);
 				await addImages(page, [0, 3, 10, 2, 0, 1]);
 				await page.waitForTimeout(200);
 				const m = await page.evaluate(MEASURE, LABELS);
 				const tag = 'T76(1) ' + name + ' ' + w + 'px';
+				// T246: T234（案D）で、UmaStar の 640px 以下の「追加」の枠は 60px（ほかは 76px のまま）
+				const zoneH = tool === 'special' && w <= 640 ? 60 : 76;
 				for (const si of [0, 1]) {
 					const s = m.sets[si];
 					const st = tag + ' 親' + 'AB'[si] + 'セット';
@@ -133,8 +135,8 @@ export async function register96(env) {
 						const c0 = s.cols[0].rect;
 						assert(s.cols.every((c, i) => Math.abs(c.rect.y - c0.y) < 0.5 && (i === 0 || Math.abs(c.rect.x - s.cols[i - 1].rect.r - 8) < 0.6) && Math.abs(c.rect.w - c0.w) < 0.6),
 							st + ': 3列は同じ高さから横に並ぶ（同じ幅・間 8px）', s.cols.map((c) => c.rect));
-						assert(s.cols.every((c) => Math.abs(c.zone.rect.h - 76) < 0.6 && Math.abs(c.zone.rect.w - c.rect.w) < 0.6 && c.zone.rect.y > c.rect.y),
-							st + ': 「追加」は高さ 76・列の幅・見出しの下', s.cols.map((c) => ({ zone: c.zone.rect, col: c.rect })));
+						assert(s.cols.every((c) => Math.abs(c.zone.rect.h - zoneH) < 0.6 && Math.abs(c.zone.rect.w - c.rect.w) < 0.6 && c.zone.rect.y > c.rect.y),
+							st + ': 「追加」は高さ ' + zoneH + '・列の幅・見出しの下', s.cols.map((c) => ({ zone: c.zone.rect, col: c.rect })));
 						if (w === 375) assert(c0.w >= 95 && c0.w <= 110, st + ': 375px の列の幅は 101px 前後（95〜110）', c0);
 						assert(s.cols.every((c) => c.thumbs.every((t, k) => Math.abs(t.rect.x - c.rect.x) < 0.6 && Math.abs(t.rect.w - c.listW) < 0.6 && Math.abs(t.img.h - 56) < 0.6
 							&& (k === 0 ? t.rect.y >= c.zone.rect.b : Math.abs(t.rect.y - c.thumbs[k - 1].rect.b - 8) < 0.6) && Math.abs(t.x.w - 20) < 0.6 && Math.abs(t.x.h - 20) < 0.6)),
@@ -143,7 +145,7 @@ export async function register96(env) {
 				}
 				assert(m.sets[0].shown && !m.sets[1].shown, tag + ': 開いているのは親Aセット', m.sets.map((s) => s.shown));
 				assert(m.sets[0].cols.map((c) => c.thumbs.length).join(',') === '0,3,10', tag + ': サムネイルの枚数 0・3・10', m.sets[0].cols.map((c) => c.thumbs.length));
-				assert(m.zoneHit && m.zoneHit.h >= 76 && m.zoneHit.w >= 90, tag + ': 「追加」の押せる範囲は高さ 76 以上', m.zoneHit);
+				assert(m.zoneHit && m.zoneHit.h >= zoneH && m.zoneHit.w >= 90, tag + ': 「追加」の押せる範囲は高さ ' + zoneH + ' 以上', m.zoneHit);
 				assert(m.xHit && m.xHit.w >= 20 && m.xHit.h >= 20, tag + ': × の押せる範囲は 20×20（今のまま）', m.xHit);
 				assert(!m.hscroll, tag + ': 横スクロールなし');
 				assert(jsErrors(errors).length === 0, tag + ': コンソールエラー0', jsErrors(errors).slice(0, 3));

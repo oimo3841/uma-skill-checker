@@ -527,6 +527,9 @@ export async function register12(env) {
 		// T155（2026-11-09）: FULL の①には距離の限定を持つスキルが無く、外れたスキル（dropped）が0件のまま「限定を持つスキルが外れた分だけ減る」が空振りしていた（T149 の (4)）。
 		//   FULL では外れるスキルが0件（合計は変わらない）であることを見て、「外れた分だけ減る」は、FULL の6枚目を、R0 の距離に当たらない限定（raceDistance）を持つ白を
 		//   ヒントに持つ SSR のカードに替えた編成（DROP_CANDS から、外れるスキルが出る最初のもの。データから選ぶ）で、core の計算として確かめる
+		// T246（2026-12-08）: T231（C-418）で①は、レース場で使えないレース場のスキルも取得に数えなくなった。外れてよいものに raceVenueRejectsSkill を含める。
+		//   FULL で外れるのは「R0 のレース場で使えないスキルの全部」とちょうど同じ（0件なら前提の NG）。6枚目を替えた編成は、距離の限定が1つ以上外れるもの（レース場だけで外れる編成は選ばない）。
+		//   種の数は取得の行だけを数えるので、減る数は「外れた行のうち取得していたもの」と比べる（この編成では、表の行だけで取得していないスキルも外れる）
 		const MASTER12 = readJson('uma-skill-deck-skills.json').skills;
 		const missesR0 = (rd) => { if (!rd || rd.scope !== 'all') return false; const d = R0.distance; if (typeof rd.standardDistance === 'boolean' && rd.min == null && rd.max == null) return (d % 400 === 0) !== rd.standardDistance; return (rd.min != null && d < rd.min) || (rd.max != null && d > rd.max); };
 		const MISS_IDS = new Set(MASTER12.filter((s) => missesR0(s.raceDistance)).map((s) => s.id));
@@ -534,24 +537,30 @@ export async function register12(env) {
 		const exp = await sp.page.evaluate(({ FULL, R0, DROP_CANDS }) => {
 			const C = UmaSkillDeckCore, fmt = (n) => n.toLocaleString('en-US');
 			const isLimited = (id) => { const s = C.findSkill(id); return !!s && !!s.raceDistance && s.raceDistance.scope === 'all'; };
+			const isVenueOut = (id) => C.raceVenueRejectsSkill(C.findSkill(id), R0);
 			const diff = (R) => {
 				const a = C.getRosterPtDetail(R), b = C.getRosterPtDetail(Object.assign({}, R, { race: R0 }));
 				const va = C.getRosterVisiblePart(R).visibleIds, vb = C.getRosterVisiblePart(Object.assign({}, R, { race: R0 })).visibleIds;
-				return { a, b, dropped: va.filter((id) => vb.indexOf(id) === -1), added: vb.filter((id) => va.indexOf(id) === -1) };
+				const ta = C.getRosterVisiblePart(R).takenIds, tb = C.getRosterVisiblePart(Object.assign({}, R, { race: R0 })).takenIds;
+				const dropped = va.filter((id) => vb.indexOf(id) === -1), takenDropped = ta.filter((id) => tb.indexOf(id) === -1);
+				return { a, b, dropped, added: vb.filter((id) => va.indexOf(id) === -1), takenDropped, takenOk: JSON.stringify(takenDropped.slice().sort()) === JSON.stringify(dropped.filter((id) => ta.indexOf(id) !== -1).sort()) };
 			};
 			const f = diff(FULL);
 			let alt = null;
 			for (const cid of DROP_CANDS) {
 				const R = Object.assign({}, FULL, { cardIds: FULL.cardIds.slice(0, 5).concat([cid]) });
 				const d = diff(R);
-				if (d.dropped.length > 0) { alt = { card: cid, dropped: d.dropped, added: d.added, a: [d.a.total, d.a.kinds], b: [d.b.total, d.b.kinds], limited: d.dropped.every(isLimited) }; break; }
+				if (d.takenDropped.some(isLimited)) { alt = { card: cid, dropped: d.dropped, takenDropped: d.takenDropped, takenOk: d.takenOk, added: d.added, a: [d.a.total, d.a.kinds], b: [d.b.total, d.b.kinds], limited: d.dropped.every((id) => isLimited(id) || isVenueOut(id)) }; break; }
 			}
-			return { a: [fmt(f.a.total), String(f.a.kinds)], b: [fmt(f.b.total), String(f.b.kinds)], dropped: f.dropped, added: f.added, alt };
+			const venueOut = C.getRosterVisiblePart(FULL).visibleIds.filter(isVenueOut);
+			const venueOnly = JSON.stringify(f.dropped.slice().sort()) === JSON.stringify(venueOut.slice().sort()) && f.b.total < f.a.total && f.b.kinds === f.a.kinds - venueOut.length;
+			return { a: [fmt(f.a.total), String(f.a.kinds)], b: [fmt(f.b.total), String(f.b.kinds)], dropped: f.dropped, added: f.added, venueOut, venueOnly, alt };
 		}, { FULL, R0, DROP_CANDS });
-		assert(!!exp.alt && exp.alt.limited && exp.alt.added.length === 0 && exp.alt.b[0] < exp.alt.a[0] && exp.alt.b[1] === exp.alt.a[1] - exp.alt.dropped.length,
+		assert(exp.venueOut.length > 0, 'オススメサポ④段9 前提: FULL の①に、R0 のレース場で使えないレース場のスキルがある（' + exp.venueOut.length + '種）', exp.venueOut);
+		assert(!!exp.alt &&exp.alt.limited && exp.alt.added.length === 0 && exp.alt.b[0] < exp.alt.a[0] && exp.alt.takenOk && exp.alt.b[1] === exp.alt.a[1] - exp.alt.takenDropped.length,
 			'オススメサポ④段9 ①に R0 の距離に当たらない限定を持つスキルがある編成（FULL の6枚目を替えた）では、レースを選ぶとそのスキルが外れ、①の合計がその分だけ減る（外れた ' + (exp.alt ? exp.alt.dropped.length : 0) + '種。core の計算）', exp.alt);
-		assert(auto === 0 && JSON.stringify(before.f) === JSON.stringify(after.f) && JSON.stringify(before.r) === JSON.stringify(exp.a.map(String)) && JSON.stringify(after.r) === JSON.stringify(exp.b) && exp.added.length === 0 && exp.dropped.length === 0,
-			'オススメサポ④段9 ①の絞り込みと同じ距離・バ場のレースを選んでも、②の合計は変わらない。①の合計は、レースの距離に当たらない限定を持つスキルが外れた分だけ減る（母集団の規則はオススメサポにだけ効く。レースを選んでも②には自動で足さない＝' + auto + '種）', { before, after, auto, exp });
+		assert(auto === 0 && JSON.stringify(before.f) === JSON.stringify(after.f) && JSON.stringify(before.r) === JSON.stringify(exp.a.map(String)) && JSON.stringify(after.r) === JSON.stringify(exp.b) && exp.added.length === 0 && exp.venueOnly,
+			'オススメサポ④段9 ①の絞り込みと同じ距離・バ場のレースを選んでも、②の合計は変わらない。①の合計は、レースの距離に当たらない限定を持つスキルと、そのレース場で使えないスキルが外れた分だけ減る（母集団の規則はオススメサポにだけ効く。レースを選んでも②には自動で足さない＝' + auto + '種）', { before, after, auto, exp });
 		const pk1 = await pickerIds('editor-pick'), gr1 = await pickerIds('editor-pick-passive');
 		// C-222: 条件で検索では、①の絞り込み（FULL は R0 と同じ距離・バ場）に合わない行がレースを選ぶ前から選べない。レースを選ぶと、その行の理由が
 		// 「レース条件」に替わる（理由は1つだけ・レース条件が先）ので、選べる行の数は減らないことがある。レース条件の理由の行が出ることを見る
@@ -570,7 +579,8 @@ export async function register12(env) {
 		const s = await sp.page.evaluate(() => ({ rows: Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] [data-usd-el="outside-row"]')).map((r) => r.getAttribute('data-skill-id')), excl: !!document.querySelector('[data-usd-el="outside-modal"] [data-usd-el="outside-excl"]') }));
 		assert(s.rows.length > 0 && s.rows.every((id) => ex.indexOf(id) === -1) && !s.excl, 'オススメサポ④段9 チェックリストにレースで外したスキルは出ず、「除外中」の行も出ない', { rows: s.rows.length, excl: s.excl });
 		// C-129: 既定の除外（緑スキルなど）で外れるスキルは、レースがあるとレース条件で先に外れるので、レース無しの側は「除外で外れたもの」も含めて比べる
-		const noRace = await sp.page.evaluate((r) => { const p = UmaSkillDeckCore.outside.populationOf(r); return p.ids.concat(p.optionExcludedIds, p.noRaceExcludedIds); }, FULL);   // C-185: レースが無いと、レース条件の緑スキルは母集団から外れる（noRaceExcludedIds）
+		// T246: レースが無いとき①で取得しているスキル（takenIds）も、R0 のレース場で使えないもの（レースを選ぶと①の取得から外れて、レースで外したスキルに数えられる。T231）は比べる相手に含める
+		const noRace = await sp.page.evaluate(({ r, race }) => { const C = UmaSkillDeckCore, p = C.outside.populationOf(r); return p.ids.concat(p.optionExcludedIds, p.noRaceExcludedIds, p.takenIds.filter((id) => C.raceVenueRejectsSkill(C.findSkill(id), race))); }, { r: FULL, race: R0 });   // C-185: レースが無いと、レース条件の緑スキルは母集団から外れる（noRaceExcludedIds）
 		assert(ex.every((id) => noRace.indexOf(id) !== -1), 'オススメサポ④段9 外したスキルは、レースが無ければ母集団に入っている（レース条件だけで外れた）', ex.length);
 		assert(jsErrors(sp.errors).length === 0, 'オススメサポ④段9 コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();

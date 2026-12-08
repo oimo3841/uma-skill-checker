@@ -108,6 +108,7 @@ export async function register231(env) {
 			'T231 前提: ①の表にレース場のスキルの行が2つ以上ある・レース場の決まったレースと決まっていないレースが一覧にある', { base: base0.length, venueRows, venues: Array.from(venueSet) });
 		// 期待: 行の id の並び（レース場だけを外した形に対して、外れるものだけを引く）
 		const rejects = (id, venue) => (info.tags[id].v.length > 0 && info.tags[id].v.indexOf(venue) === -1) || (info.tags[id].lim && info.tags[id].lim.indexOf(venue) === -1);
+		let keptVenueRows = 0;   // T246: レースを選んでも残るレース場の行の数（全レースの合計）。レースによっては0件が正しいので、合計で前提を見る
 		for (const r of info.races.filter((x) => x.venue)) {
 			const without = await rowsWith(page, Object.assign({}, r, { venue: null }));
 			const withV = await rowsWith(page, r);
@@ -115,9 +116,12 @@ export async function register231(env) {
 			const expected = without.filter((id) => !rejects(id, r.venue));
 			const dropped = without.filter((id) => !withV.includes(id));
 			const mine = withV.filter((id) => info.tags[id] && info.tags[id].v.length > 0);
-			assert(JSON.stringify(withV) === JSON.stringify(expected) && mine.every((id) => info.tags[id].v.indexOf(r.venue) !== -1),
+			const wrong = mine.filter((id) => info.tags[id].v.indexOf(r.venue) === -1);
+			keptVenueRows += mine.length - wrong.length;
+			assert(JSON.stringify(withV) === JSON.stringify(expected) && wrong.length === 0,
 				'T231 ①の表（レース場: ' + r.venue + '）: レース場のタグを持つ行はこのレース場のものだけ・外れるのはほかのレース場の行だけ', { race: r.id, droppedCount: dropped.length, dropped: dropped.filter((id) => !rejects(id, r.venue)), mine, expectedCount: expected.length, gotCount: withV.length });
 		}
+		assert(keptVenueRows > 0, 'T231 前提: レース場の決まったレースのどれかで、そのレース場の行が残る（「残る行はこのレース場のものだけ」が空振りしていない）', { kept: keptVenueRows, venues: Array.from(venueSet) });
 		// この表にレース場の行が実際に外れるレースが少なくとも1つあること（検査が素通りしない）
 		let anyDrop = false;
 		for (const r of info.races.filter((x) => x.venue)) {
