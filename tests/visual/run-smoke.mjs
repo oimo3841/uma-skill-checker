@@ -207,6 +207,7 @@ import { register193 } from './blocks-193.mjs';
 import { register194 } from './blocks-194.mjs';
 import { register231 } from './blocks-231.mjs';
 import { register242 } from './blocks-242.mjs';
+import { register245 } from './blocks-245.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15760,6 +15761,8 @@ await register194({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 await register231({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 // T242（2026-12-08）: 春・夏・秋・冬ウマ娘○ の行だけの後処理（T239 の案S。見出しは「T242」）。tests/visual/blocks-242.mjs
 await register242({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+// T245（2026-12-08）: UmaExam の照合の前の取り違えの字の直し（交流重賞○・閃脚気鋭・序。見出しは「T245」）。tests/visual/blocks-245.mjs
+await register245({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 
 await browser.close();
 await close();

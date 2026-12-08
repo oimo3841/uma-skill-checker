@@ -6018,7 +6018,8 @@
 					personResults[p] = applyAptitudeGeneStrictMatch(
 						applyScenarioFactorStrictMatch(
 							// T242: 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする
-							matchAllSkillsWithStars(UmaSeasonRows.applyToLines(result.lines), run.skillList, run.skillIndex, {}), result.lines, run),
+							// T245: 交流重賞○・閃脚気鋭・序 の取り違えの字も、照合に渡す写しで直す（examFixOcrLine）
+							matchAllSkillsWithStars(UmaSeasonRows.applyToLines(result.lines).map(examFixOcrLine), run.skillList, run.skillIndex, {}), result.lines, run),
 						result.lines, run);
 					// 結果画像の印を焼くのに使う（判定・集計には一切関わらない）
 					personLines[p] = result.lines;
@@ -6980,13 +6981,34 @@
 			return (text) => norms.has(normalizeText(melopMarkPlusLine(text)));
 		}
 
+		/* ------------------------------------------------------------
+		 * T245: 照合の前に、OCR の行の文字を直す（T243 の案1と、T244 の案ア・案イ）。UmaExam だけ。common.js は変えない。
+		 * - 字の表: OCR が 交流重賞○・閃脚気鋭・序 で取り違える字。どれも照合に使うどのスキル名にも使われていない。
+		 *   「貴」は「重」（読み違いの「量」「里」を含む）のすぐ後ろだけを直す（common.js の表では「貴」は「覚」になる）。
+		 * - 閃脚気鋭・序 の決まり: 行の読みで1字目の「閃」と3字目の「気」が合っていれば、この名前とする
+		 *   （「鋭」がほぼ毎回別の字に読まれ、5字の名前に許す1字違いを使い切るため）。あいまい一致と同じく、信頼度の低い読みは使わない。
+		 * 直すのは照合に渡す写しだけで、読んだ行そのもの（★の位置・印・開発用の記録）は変えない。行の数と並びも変えない。
+		 * ------------------------------------------------------------ */
+		const EXAM_OCR_CHAR_FIXES = [
+			[/贄/g, '賞'], [/漂/g, '流'], [/([重量里]\s*)貴/g, '$1賞'],
+			[/[鏡錫銅]/g, '鋭'], [/庭/g, '序'], [/[謙膠]/g, '脚']
+		];
+		const EXAM_SENKYAKU_NAME = '閃脚気鋭・序';
+		function examFixOcrLine(line) {
+			let text = EXAM_OCR_CHAR_FIXES.reduce((t, f) => t.replace(f[0], f[1]), String(line.text == null ? '' : line.text));
+			const norm = normalizeText(text);
+			const low = line.conf !== null && line.conf !== undefined && line.conf < CONF_THRESHOLD;
+			if (!low && norm.length >= 4 && norm.length <= 6 && norm[0] === '閃' && (norm[2] === '気' || norm[2] === '氣')) text = EXAM_SENKYAKU_NAME;
+			return text === line.text ? line : Object.assign({}, line, { text: text });
+		}
+
 		/* 564行の名前でもう一度照合する。シナリオ因子と遺伝子は、いつもの判定と同じ絞り込みを
 		   24種・10種すべてを相手に掛ける（選択には関係なく。シートには全部の行がある）。 */
 		const MELOP_ALL_FACTORS = new Set(SCENARIO_INHERITANCE_FACTORS);
 		const MELOP_ALL_GENES = new Set(APTITUDE_GENES);
 		function matchMelopLines(lines, sheet) {
 			const marked = melopPreferContainingNames(
-				UmaSeasonRows.applyToLines(lines || []).map(l => Object.assign({}, l, { text: melopMarkPlusLine(l.text) })), sheet);   // T242: 四季の行
+				UmaSeasonRows.applyToLines(lines || []).map(examFixOcrLine).map(l => Object.assign({}, l, { text: melopMarkPlusLine(l.text) })), sheet);   // T242: 四季の行・T245: 取り違えの字
 			let res = matchAllSkillsWithStars(marked, sheet.listDict.list, sheet.listDict.index, {});
 			res = applyScenarioFactorStrictMatch(res, marked, { factors: MELOP_ALL_FACTORS });
 			res = applyAptitudeGeneStrictMatch(res, marked, { genes: MELOP_ALL_GENES });
