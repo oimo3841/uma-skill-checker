@@ -210,6 +210,7 @@ import { register242 } from './blocks-242.mjs';
 import { register245 } from './blocks-245.mjs';
 import { register247 } from './blocks-247.mjs';
 import { register251 } from './blocks-251.mjs';
+import { register253 } from './blocks-253.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15769,6 +15770,8 @@ await register245({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 await register247({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T251（2026-12-09）: 取り込む前の「エフェクトを消す」（見出しは「T251」）。tests/visual/blocks-251.mjs
 await register251({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T253（2026-12-09）: 因子一覧（6人分）の結合画像の字の大きさ（見出しは「T253」）。tests/visual/blocks-253.mjs
+await register253({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 await browser.close();
 await close();

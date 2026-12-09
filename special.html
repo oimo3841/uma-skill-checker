@@ -4892,6 +4892,9 @@
 			// 従来の人の列はパネルが2列、因子一覧の6人分は1列で、パネルの幅が約2倍（T236 の実測: 従来 324〜344px・6人分 663〜682px。3人・3列）。
 			// タイトルのバーと星取表・1人分の因子一覧の見出しには掛けない（T250・おいもさんの決定）
 			listHeadK6: 2,
+			// 因子一覧（6人分）の見出しの字（T253・おいもさんの決定）: ラベル（親A など）は倍率を掛けず従来の大きさ（headFont）・遺伝子の字は全部の列で同じ 22px（縮めない）。
+			// 同じ役目の字は1枚の画の中で列によらず同じ大きさにする（列に収まらないときに字を縮める作りはやめる）
+			listGeneFont: 22,
 			// 枠の見かたの行（人の下）: 人との間・行の幅の上限（行の高さは FACTOR_LEGEND_LINE_H）
 			legendGap: 16, legendMaxW: 1600, legendRef: 450,
 			// 画像の画素数の上限。iOS の Safari が作れる Canvas の面積の上限 16,777,216（4096×4096）の手前
@@ -5275,7 +5278,8 @@
 		 * 表を描いた Canvas（行の高さ rh・幅は stitchTableMetrics）。行は全部描く（T36: 合計0 の行も消さない）。
 		 * 返す Canvas には _rowH（行の高さ）・_metrics・_tableData を添える（検査が使う）。
 		 */
-		function stitchDrawTable(data, rh) {
+		// six … 因子一覧の画（6人分・1人分）か（T253）。画像なしの列の人の名前を、ほかの列の見出しと同じ大きさにする（0.8 倍に縮めない）
+		function stitchDrawTable(data, rh, six) {
 			const m = stitchTableMetrics(data, rh);
 			const { nameW, cw, fontSize: fs, headSize: hs, width } = m;
 			const c = document.createElement('canvas');
@@ -5299,7 +5303,7 @@
 				const p = data.people[j];
 				if (p && !p.present) {
 					// 人がいない列: 見出しに「（画像なし）」（2段）
-					let t = stitchFitText(ctx, lb, cw - 6, Math.round(hs * 0.8), minOf(hs, 0.6));
+					let t = stitchFitText(ctx, lb, cw - 6, six ? hs : Math.round(hs * 0.8), minOf(hs, six ? 1 : 0.6));
 					ctx.fillText(t.text, cx, rh * 0.3);
 					t = stitchFitText(ctx, STITCH_TABLE_NO_IMAGE, cw - 6, Math.round(hs * 0.62), minOf(hs, 0.45));
 					ctx.fillText(t.text, cx, rh * 0.72);
@@ -5408,12 +5412,13 @@
 				ctx.drawImage(icon, x, y + HI - ih, iw, ih);
 				out.icon = { x: x, y: y + HI - ih, w: iw, h: ih };
 			}
-			const size = Math.round(L.headFont * k);
+			const size = Math.round(L.headFont * (k > 1 ? 1 : k));   // T253: 因子一覧（6人分。k>1）のラベルは倍率を掛けない
+			const gk = k > 1 ? 1 : k;
 			ctx.save();
 			ctx.font = 'bold ' + size + 'px sans-serif';
 			const padX = Math.round(size * 0.45);
 			const lw = Math.round(ctx.measureText(label).width + padX * 2), lh = Math.round(size * 1.45);
-			const left = x + iw + (iw ? Math.round(L.headLabelGap * k) : 0);
+			const left = x + iw + (iw ? Math.round(L.headLabelGap * gk) : 0);
 			const top = y + Math.round((HI - lh) / 2);
 			const r = Math.round(lh / 3);
 			ctx.fillStyle = 'rgba(51,51,51,0.92)';
@@ -5431,7 +5436,7 @@
 			ctx.fillText(label, left + lw / 2, top + lh / 2 + 1);
 			ctx.restore();
 			out.label = { x: left, y: top, w: lw, h: lh, size: size };
-			if (genes && genes.length) out.genes = stitchDrawPersonGenes(ctx, left + lw + Math.round(L.geneLeftGap * k), y, genes.slice(0, L.geneMax), maxRight, k);
+			if (genes && genes.length) out.genes = stitchDrawPersonGenes(ctx, left + lw + Math.round(L.geneLeftGap * gk), y, genes.slice(0, L.geneMax), maxRight, k);
 			return out;
 		}
 		/** 見出しの行の顔の高さ（T236。hk は見出しの倍率。1 なら headIcon） */
@@ -5451,8 +5456,9 @@
 		/** 人の見出しの行の遺伝子（T51）。gx＝見本の左端。返り値は置いた範囲と字の大きさ・文字・幅（検査が読む）。hk は見出しの倍率（T236） */
 		function stitchDrawPersonGenes(ctx, gx, y, list, maxRight, hk) {
 			const L = STITCH_LAYOUT;
-			const k = hk || 1;
-			const HI = stitchHeadIconH(k);
+			const six = (hk || 1) > 1;   // T253: 因子一覧（6人分）は、遺伝子の字を listGeneFont に固定し、列の幅に合わせて縮めない
+			const k = six ? L.listGeneFont / L.geneFont : (hk || 1);
+			const HI = stitchHeadIconH(six ? hk : k);
 			const starText = (v) => (typeof v === 'number' ? '★' + v : '★?');
 			const texts = list.map(g => g.name + '：' + starText(g.stars));
 			const lead = Math.round(L.geneSwatchW * k) + Math.round(L.geneSwatchGap * k);
@@ -5462,9 +5468,9 @@
 			let fs = Math.round(L.geneFont * k);
 			// 倍率つき（T236）で人の列が狭い（星取表を出した）ときは、倍率の無い下限まで縮めて収める（切れないように）
 			const fsMin = L.geneFontMin;
-			while (fs > fsMin && widthAt(fs) > room) fs--;
+			if (!six) while (fs > fsMin && widthAt(fs) > room) fs--;
 			ctx.font = 'bold ' + fs + 'px sans-serif';
-			const lineH = Math.floor(HI / 3);
+			const lineH = Math.floor((six ? stitchHeadIconH(k) : HI) / 3);
 			const top = y + Math.round((HI - lineH * list.length) / 2);
 			ctx.textAlign = 'left';
 			ctx.textBaseline = 'middle';
@@ -5701,7 +5707,12 @@
 		 * 親がいなければ上限なし）。元の大きさより大きくはしない（縮小率 1 まで。人が少なく幅が余るときは右が空く）。
 		 * people … [{ k（0=親・1,2=祖）, c（Canvas） }]
 		 */
-		function stitchPersonSizesAt(people, ph) {
+		// unify … 3人を同じ倍率にする（T253。因子一覧の6人分だけ。スキルのパネルの字を全部の列で同じ大きさにする）
+		function stitchPersonSizesAt(people, ph, unify) {
+			if (unify) {
+				const u = Math.min(1, ph / Math.max(...people.map(p => p.c.height)));
+				return people.map(p => ({ k: p.k, scale: u, w: Math.max(1, Math.floor(p.c.width * u)), h: Math.max(1, Math.round(p.c.height * u)) }));
+			}
 			const parent = people.find(p => p.k === 0);
 			const sp = parent ? Math.min(1, ph / parent.c.height) : 1;
 			return people.map(p => {
@@ -5711,15 +5722,15 @@
 		}
 
 		/** 幅 avail に収まる、いちばん高いパネルの高さで3人を並べる（二分法）。親の幅に上限は無い */
-		function stitchFitPersons(people, avail) {
+		function stitchFitPersons(people, avail, unify) {
 			const L = STITCH_LAYOUT;
 			const total = (ws) => ws.reduce((s, w) => s + w.w, 0) + L.innerGap * Math.max(0, ws.length - 1);
 			let lo = 1, hi = 60000;
 			for (let it = 0; it < 64 && hi - lo > 0.25; it++) {
 				const mid = (lo + hi) / 2;
-				if (total(stitchPersonSizesAt(people, mid)) <= avail) lo = mid; else hi = mid;
+				if (total(stitchPersonSizesAt(people, mid, unify)) <= avail) lo = mid; else hi = mid;
 			}
-			const ws = stitchPersonSizesAt(people, Math.max(1, Math.floor(lo)));
+			const ws = stitchPersonSizesAt(people, Math.max(1, Math.floor(lo)), unify);
 			return { ws: ws, width: total(ws), height: Math.max(1, ...ws.map(w => w.h)) };
 		}
 
@@ -5745,7 +5756,7 @@
 			const floorRh = n > L.rowCap ? L.rowMinOver : L.rowMin;
 			const need = (n + 2) * floorRh;
 			const at = (avail, tableW) => {
-				const fit = stitchFitPersons(people, avail);
+				const fit = stitchFitPersons(people, avail, hk > 1);
 				const room = fit.height + headH + below;
 				const width = Math.max(floorW, L.margin * 2 + (data ? tableW + L.gap : 0) + fit.width);
 				return { fit: fit, room: room, width: width };
@@ -5842,7 +5853,7 @@
 			} else layout.bar = null;
 			layout.top = parts.top ? stitchDrawTopRow(ctx, L.margin, L.margin + (noBar ? 0 : L.barH + L.barGap), W - L.margin * 2, parts.top) : null;
 			if (data) {
-				const tc = stitchDrawTable(data, mid.rowH);
+				const tc = stitchDrawTable(data, mid.rowH, hk > 1 || !!parts.list);
 				ctx.drawImage(tc, L.margin, midY);
 				layout.table = { x: L.margin, y: midY, w: tc.width, h: tc.height, rowH: mid.rowH, rows: data.rows.length, fontSize: tc._metrics.fontSize };
 			}
@@ -6000,7 +6011,7 @@
 				rowH = Math.max(rowFit, Math.min(rowOld, floorRh));
 				// T180（決定 728）: 下限で止めた表の下に編成を積むと左の下端を超える → 編成は4列目へ・表は左の下端まで（T98 と同じ）
 				if (cardKeys.length && rowH > rowFit) { side = true; rowH = rowOld; }
-				tc = stitchDrawTable(data, rowH);
+				tc = stitchDrawTable(data, rowH, !!parts.list);
 			}
 			const col3W = has3 ? Math.max(hasSp || (cardKeys.length && !side) ? L.spW : 0, tc ? tc.width : 0) : 0;
 			const col3X = L.margin + spanW + L.gap;
@@ -6085,6 +6096,7 @@
 			const stitched = {};
 			const heads = {};
 			const headSix = {};     // T236: 人ごとの画が因子一覧の6人分か
+			const headOne = {};     // T253: 人ごとの画が因子一覧の1人分か（星取表の「画像なし」の列の人の名前の大きさ）
 			// 2列（T98）。旧UI はいつも3列。T240（おいもさんの決定）: 因子一覧の6人分の人が入る組は、2列を選んでいても3列と同じ並びにする
 			// （6人分の人の画はスキルのパネルが1列なので、2列の右の列に積む祖1・祖2 がとても小さくなる）
 			const twoCol = opt.cols === 2 && !opt.legacy && !stitchHasList6(activeIndexes.map(i => persons[i].files));
@@ -6122,6 +6134,7 @@
 				}
 				heads[idx] = stitchHeadIconOf(contentCanvas, icon);
 				headSix[idx] = !!list6;   // 因子一覧の見出しの倍率（T236）
+				headOne[idx] = !!(v && v.list && v.list.type === 'list1');
 				// 2列（T98）: 枠を描いた後の画像を両側を削らずに使う。親（セットの1人目）だけ1枚目の上の欄を足す（決定 151）
 				if (twoCol) wide[idx] = await stitchTwoColPerson(contentCanvas, files, idx === baseIdx);
 				const cropped = stitchSideCrop(contentCanvas, icon);
@@ -6160,7 +6173,8 @@
 				table: table, legend: legend, barText: stitchBarText(barSnap), top: top,
 				genes: idxs.map(i => (geneSnap && stitched[i]) ? stitchGenesOfPerson(geneSnap, i) : null),
 				title: opt.title !== false,
-				headK: headK
+				headK: headK,
+				list: Object.keys(stitched).some(i => headSix[i] || headOne[i])   // T253: 因子一覧（6人分・1人分）の画か
 			});
 			result._stitchWarnings = allWarnings;
 			result._videoWarnLabels = videoWarnLabels;
