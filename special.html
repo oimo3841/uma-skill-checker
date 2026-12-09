@@ -62,12 +62,14 @@
 	<!-- 結合画像の保存をスマホでは共有のシートにする（T122。exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-11-09a"></script>
 	<!-- 本育成結果（T188・決定 775・783〜788）。③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
-	<script src="js/skill-result.js?v=2026-12-09a"></script>
+	<script src="js/skill-result.js?v=2026-12-09b"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（動画V1・T42。③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-06a"></script>
 	<!-- PC のウィンドウの取り込み（T105。③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
 	<script src="js/pc-capture.js?v=2026-12-08a"></script>
+	<!-- 取り込む前の「エフェクトを消す」（T251。special.html / exam.html で共有。pc-capture.js の後に読む） -->
+	<script src="js/effect-mode.js?v=2026-12-09a"></script>
 	<!-- DMM版の横画面の画からパネルを切り出す部品（T145。exam.html と共有。③の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
 	<script src="js/landscape-panel.js?v=2026-11-19a"></script>
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（T220・T221。exam.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
@@ -1860,10 +1862,10 @@
 				<div class="upload-set-panel ${HUE_CLASS[set.hue]} rounded-2xl border p-4">
 					<div class="upload-set-clear flex items-center justify-between mb-1">
 						<button type="button" onclick="clearPersonSet(${setIdx})" class="text-[11px] text-slate-400 hover:text-red-600 underline underline-offset-2 cursor-pointer">セットをクリア</button>
-						${captureOffered() ? UmaPcCapture.cursorMode.html(videoText('video.mode.cursor'), videoText('video.mode.cursorNote')) : ''}
+						${window.UmaEffectMode ? UmaEffectMode.html(videoText('video.mode.effect'), videoText('video.mode.effectNote')) : ''}${captureOffered() ? UmaPcCapture.cursorMode.html(videoText('video.mode.cursor'), videoText('video.mode.cursorNote')) : ''}
 						<button type="button" class="uma-help-btn video-howto-btn" aria-expanded="false" aria-label="${escapeHtml(videoText('video.howto.btn'))}" title="${escapeHtml(videoText('video.howto.btn'))}" onclick="toggleVideoHowto(this)">?</button>
 					</div>
-					${captureOffered() ? UmaPcCapture.cursorMode.noteHtml(videoText('video.mode.cursorNote')) : ''}
+					${captureOffered() ? UmaPcCapture.cursorMode.noteHtml(videoText('video.mode.cursorNote')) : ''}${window.UmaEffectMode ? UmaEffectMode.noteHtml(videoText('video.mode.effectNote')) : ''}
 					<div class="uma-help-box video-howto-box" hidden><strong>${escapeHtml(videoText('video.howto.title'))}</strong><br>${factorListOn() ? escapeHtml(videoText('video.howto.list')) + '<br>' : ''}${escapeHtml(videoText('video.howto.step1'))}<br>${escapeHtml(videoText('video.howto.step2'))}${captureOffered() ? '<br><br><strong>' + escapeHtml(videoText('video.howto.capTitle')) + '</strong><br>' + escapeHtml(videoText('video.howto.cap')) : ''}</div>
 					<div class="video-pick-row">
 						<button type="button" class="video-pick-btn upload-add-video" onclick="openVideoImport()">${VIDEO_SVG}<span>${escapeHtml(videoText('video.btn.pick'))}</span><span class="video-alpha" aria-hidden="true">${escapeHtml(videoText('video.entry.alpha'))}</span></button>
@@ -2025,6 +2027,14 @@
 			'video.entry.shot': '静止画',
 			'video.entry.video': '動画',
 			'video.entry.alpha': 'β',
+			// 「エフェクトを消す」（T251。ボタンは URL に ?effectmode=1 を付けたページだけ。video.time は同じページだけの、取り込みにかかった秒数）
+			'video.mode.effect': 'エフェクトを消す',
+			'video.mode.effectNote': '指の光や輪を減らします。少し時間がかかります',
+			'video.prog.effectStep': 'エフェクトを消しています',
+			'video.time.on': '取り込みにかかった時間：{秒}秒（エフェクトを消す：あり）',
+			'video.time.off': '取り込みにかかった時間：{秒}秒（エフェクトを消す：なし）',
+			'video.time.skip': '取り込みにかかった時間：{秒}秒（エフェクトを消す：この動画では使いません）',
+			'video.time.fail': '取り込みにかかった時間：{秒}秒（エフェクトを消す：できませんでした）',
 			// 「カーソルを消す」（T247）
 			'video.mode.cursor': 'カーソルを消す',
 			'video.mode.cursorNote': 'マウスの矢印の消し残りを減らします。少し時間がかかります',
@@ -2356,6 +2366,7 @@
 			const names = [videoText('video.prog.read')].concat(videoSetMembers(setIdx).slice(0, n).map(p => videoText('video.prog.person', { 人: p })), [videoText('video.prog.done')]);
 			const deep = !!(videoBusy && videoBusy.deep), at = deep && videoBusy.cursorAt != null ? videoBusy.cursorAt : null;
 			if (deep) names.splice(names.length - 1, 0, videoText('video.prog.cursorStep'));
+			if (videoBusy && videoBusy.fx) names.splice(names.length - 1, 0, videoText('video.prog.effectStep'));
 			const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
 			let el = document.getElementById('video-progress');
 			if (!el) {
@@ -2761,6 +2772,10 @@
 			factorListCaptureInfo = null;
 			let sel = null;
 			let src = null;
+			// 「エフェクトを消す」（T251）: 始めた時の状態。fxState は秒数の文（?effectmode=1 のページだけ）に出す
+			const fxWanted = !!(window.UmaEffectMode && UmaEffectMode.on());
+			let fxState = fxWanted ? 'skip' : 'off';
+			if (window.UmaEffectMode) UmaEffectMode.showTime(null);
 			try {
 				// 読み込み・シークの待ちが返ってこなくても「取り消す」でその場で抜ける（T68。前は読み込みの待ちが取り消しを聞いておらず、押しても何も起きなかった）
 				// 出どころは openSource（T90。MP4 を分解して WebCodecs で復号。使えなければ video 要素のシークに倒す）
@@ -2789,6 +2804,8 @@
 				if (pcVideo) { selOpts.debug = debug; selOpts.effectVote = false; }
 				// 「カーソルを消す」（T247）: 取り込みを始めた時に選んでいて、PC で撮った画のときだけ、重い直しを足す
 				videoBusy.deep = !!(pcVideo && window.UmaPcCapture && UmaPcCapture.cursorMode.on());
+				// 「エフェクトを消す」（T251）: 今の自動の置き換え（effectVote）がかかる画（PC で撮った画でなく、出どころが正確）にだけ足す
+				videoBusy.fx = fxWanted && !pcVideo && src.exact === true;
 				// T188（決定 772・789）: 1〜3人を受け入れる。1枚しか写っていない最後の人（次の人の頭だけ）は外す。0人・4人以上は止める
 				// T220・T221: 今の因子画面の判定が当てはまらないとき（失敗・人が3人に満たない）だけ、因子一覧かを見分ける（factorListImport。スイッチが false の間は何もしない）
 				let kept = null;
@@ -2810,6 +2827,7 @@
 				if (list && list.type === 'list6') {
 					const rect = capture ? lastCaptureArea : ((list.landscape && list.landscape.rect) || (src.landscape && src.landscape.rect));
 					videoBusy.deep = false;   // 6人分は追加の直しをしない（段も出さない。T247）
+					videoBusy.fx = false;   // 6人分は今の自動の置き換えも通らないので、足さない（T251）
 					({ stitched, doneText } = await applyFactorList6(list, rect, smallWas, clock));
 				} else {
 					if (list) {
@@ -2827,6 +2845,15 @@
 						await UmaVideoFrames.untilAbort(UmaPcCapture.removePointerDeep(src, sel, debug.track || [], ctrl.signal, step), ctrl.signal);
 						clock.lap(videoText('video.mode.cursor') + '（追加）');
 					}
+					if (videoBusy.fx) {
+						// 元の画は変えず、直せる画素を覚えるだけ（結合画像を組み立てたあとに描く。T251）
+						const n = sel.persons.length;
+						const step = (r) => { if (videoBusy) renderVideoProgress(setIdx, 1 + n, r, n); };
+						step(0);
+						const fx = await UmaVideoFrames.untilAbort(UmaEffectMode.remove(list ? list.source : src, sel, { signal: ctrl.signal, onProgress: step }), ctrl.signal);
+						fxState = fx.ok ? 'on' : 'fail';
+						clock.lap(videoText('video.mode.effect'));
+					}
 					// 因子一覧（1人分）は今のセットの親の欄に入れ（決定 932）、祖1・祖2 の欄は空にする（決定 935。persons は1人なので下の「入らなかった枠」になる）
 					[0, 1, 2].forEach(r => {
 						const idx = setIdx * 3 + r;
@@ -2842,7 +2869,7 @@
 					devGeometry.push('[動画] ' + PERSON_SETS[setIdx].label + (list ? ' の親（因子一覧）' : '') + ': ' + sel.persons.map(p => p.files.length).join('／') + '枚を入れました（置き換え・'
 						+ Math.round(performance.now() - t0) + 'ms・確かでない継ぎ目 ' + sel.persons.map(p => p.uncertain.filter(Boolean).length).join('／') + '）'
 						+ (!list && videoPartial[setIdx] ? '・' + videoPartial[setIdx] + ' は途中まで（次の人の頭が写っていない）' : ''));
-					renderVideoProgress(setIdx, (videoBusy.deep ? 2 : 1) + sel.persons.length, 1, sel.persons.length);
+					renderVideoProgress(setIdx, (videoBusy.deep || videoBusy.fx ? 2 : 1) + sel.persons.length, 1, sel.persons.length);
 					clearVideoResult(setIdx);
 					[0, 1, 2].forEach(r => renderPersonImageList(setIdx * 3 + r));
 					// 自動の結合が終わるまで進捗の箱は「完了 100%」のまま残す。結合は取り消せないので「取り消す」は押せなくする
@@ -2862,6 +2889,7 @@
 				document.getElementById('video-progress').remove();
 				if (capture) clearCaptureStage(setIdx);
 				if (doneText) showToast(doneText);
+				if (window.UmaEffectMode && UmaEffectMode.trial()) UmaEffectMode.showTime(videoText('video.time.' + fxState, { 秒: ((performance.now() - t0) / 1000).toFixed(1) }));
 				return { ok: true, stitched };
 			} catch (e) {
 				clock.lap('止まった段');
@@ -6079,6 +6107,7 @@
 					? await UmaVideoFrames.composePerson(files, v.shifts, v.uncertain, label, { still: v.still, anchorY: v.anchorY, ages: v.ages })
 					: await stitchOnePerson(files, label);
 				if (!contentCanvas) continue;
+				if (window.UmaEffectMode) await UmaEffectMode.paint(contentCanvas, files);   // 「エフェクトを消す」で覚えた画素（覚えが無ければ何もしない。T251）
 				if (fromVideo) {
 					devGeometry.push('[動画] ' + label + ': ' + (list6 ? '因子一覧の画を積んで組み立て（' : '動画のずれで組み立て（composePerson・') + files.length + '枚・高さ ' + contentCanvas.height + 'px）');
 					if (v.uncertain.some(Boolean)) videoWarnLabels.push(label);

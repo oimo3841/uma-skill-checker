@@ -209,6 +209,7 @@ import { register231 } from './blocks-231.mjs';
 import { register242 } from './blocks-242.mjs';
 import { register245 } from './blocks-245.mjs';
 import { register247 } from './blocks-247.mjs';
+import { register251 } from './blocks-251.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15766,6 +15767,8 @@ await register242({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 await register245({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 // T247（2026-12-08）: 取り込む前の「カーソルを消す」と、本育成結果の取り込みの画面（見出しは「T247」）。tests/visual/blocks-247.mjs
 await register247({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T251（2026-12-09）: 取り込む前の「エフェクトを消す」（見出しは「T251」）。tests/visual/blocks-251.mjs
+await register251({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 await browser.close();
 await close();

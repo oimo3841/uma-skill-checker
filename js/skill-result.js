@@ -24,7 +24,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-09a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-09b';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -582,12 +582,15 @@
 	function headHtml() {
 		const label = esc(vt('video.howto.btn')), cap = captureOffered();
 		const note = cap ? vt('video.mode.cursorNote') : '';
+		const fx = videoOffered() && window.UmaEffectMode;   // 「エフェクトを消す」（T251）
 		return '<div class="sr-head">' +
 				'<button type="button" class="text-[11px] text-slate-400 hover:text-red-600 underline underline-offset-2 cursor-pointer" data-sr-act="clear"' + (st.vbusy ? ' disabled' : '') + '>' + esc(t('sr.btn.clear')) + '</button>' +
+				(fx ? fx.html(vt('video.mode.effect'), vt('video.mode.effectNote')) : '') +
 				(cap ? window.UmaPcCapture.cursorMode.html(vt('video.mode.cursor'), note) : '') +
 				'<button type="button" class="uma-help-btn video-howto-btn" data-sr-act="howto" aria-expanded="' + !!st.howto + '" aria-label="' + label + '" title="' + label + '">?</button>' +
 			'</div>' +
 			(cap ? window.UmaPcCapture.cursorMode.noteHtml(note) : '') +
+			(fx ? fx.noteHtml(vt('video.mode.effectNote')) : '') +
 			'<div class="uma-help-box video-howto-box"' + (st.howto ? '' : ' hidden') + '>' +
 				'<div class="sr-lead-shot">' + esc(t('sr.lead')) + '</div>' +
 				'<div class="sr-lead-video">' + esc(t('sr.lead.video')) +
@@ -828,12 +831,14 @@
 			const first = await fileCanvas(files[0]);
 			let built;
 			if (files.length === 1) {
+				if (window.UmaEffectMode) await window.UmaEffectMode.paint(first, files, [{ fileIndex: 0, srcY0: 0, srcY1: first.height, outY0: 0 }]);
 				built = { files, one: true, first, counts: null, warnings: [] };
 			} else {
 				const list = await st.host.stitchOnePerson(files, t('sr.title'));
+				const seams = await reviewSeamWarnings(files, list);
+				if (window.UmaEffectMode) await window.UmaEffectMode.paint(list, files);   // 「エフェクトを消す」で覚えた画素（T251）
 				const parts = prepareParts(list, first);
 				const counts = countSkills(parts.body);
-				const seams = await reviewSeamWarnings(files, list);
 				built = { files, one: false, first: null, parts, counts, warnings: seams.warnings, seamReview: seams.review };
 				list.width = list.height = 0;
 				first.width = first.height = 0;
@@ -873,6 +878,7 @@
 		const names = [vt('video.prog.read'), vt('video.prog.person', { 人: t('sr.title') }), vt('video.prog.done')];
 		const deep = !!(st.vbusy && st.vbusy.deep);
 		if (deep) names.splice(2, 0, vt('video.prog.cursorStep'));
+		if (st.vbusy && st.vbusy.fx) names.splice(2, 0, vt('video.prog.effectStep'));
 		const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
 		const s = stage();
 		let el = s.querySelector('.sr-video-progress');
@@ -990,6 +996,10 @@
 		renderProgress(0, 0);
 		render();
 		let src = null;
+		// 「エフェクトを消す」（T251）: 親A と同じ状態を見る
+		const began = performance.now(), E = window.UmaEffectMode, fxWanted = !!(E && E.on());
+		let fxState = fxWanted ? 'skip' : 'off';
+		if (E) E.showTime(null);
 		const log = (line) => { if (st.host.log) st.host.log('[本育成結果の動画] ' + line); };
 		try {
 			// 出どころ（親A と同じ）: 取り込みは一回分の open・フレームの出どころ（drawAt を持つもの。検査の作り物）はそのまま・動画のファイルは openSource
@@ -1005,6 +1015,7 @@
 			if (pcVideo) { opts.debug = debug; opts.effectVote = false; }
 			// 「カーソルを消す」（T247）。親A と同じ状態を見る
 			st.vbusy.deep = !!(pcVideo && window.UmaPcCapture && window.UmaPcCapture.cursorMode.on());
+			st.vbusy.fx = fxWanted && !pcVideo && src.exact === true;
 			const sel = await V.untilAbort(V.selectFrames(src, opts), ctrl.signal);
 			if (pcVideo && window.UmaPcCapture) await V.untilAbort(UmaPcCapture.removePointer(src, sel, debug.track || [], ctrl.signal), ctrl.signal);
 			const deep = st.vbusy.deep;
@@ -1013,6 +1024,13 @@
 				const step = (pi, r) => { st.vbusy.step = 2; renderProgress(2, (pi + r) / n); };
 				step(0, 0);
 				await V.untilAbort(UmaPcCapture.removePointerDeep(src, sel, debug.track || [], ctrl.signal, (pi, r) => { if (st.vbusy) step(pi, r); }), ctrl.signal);
+			}
+			const fxOn = st.vbusy.fx;
+			if (fxOn) {
+				const step = (r) => { if (st.vbusy) { st.vbusy.step = 2; renderProgress(2, r); } };
+				step(0);
+				const x = await V.untilAbort(E.remove(src, sel, { signal: ctrl.signal, onProgress: step }), ctrl.signal);
+				fxState = x.ok ? 'on' : 'fail';
 			}
 			const fr = framesOf(sel);
 			const trim = await trimLeadingOverscroll(fr.files, sel.header ? sel.header.headerEnd : -1, fr.shift01);
@@ -1027,7 +1045,7 @@
 			releaseThumbs();
 			if (st.host.onChange) st.host.onChange(st.files.length);
 			// 組み立てが終わるまで「完了 100%」のまま残す。組み立ては取り消せないので「取り消す」は押せなくする（親A と同じ）
-			renderProgress(deep ? 3 : 2, 1);
+			renderProgress(deep || fxOn ? 3 : 2, 1);
 			const ab = s.querySelector('[data-sr-act="abort"]');
 			if (ab) ab.disabled = true;
 			st.vbusy = null;
@@ -1036,6 +1054,7 @@
 			if (pr) pr.remove();
 			if (capture) s.querySelectorAll('.cap-note').forEach((el) => el.remove());
 			render();
+			if (E && E.trial()) E.showTime(vt('video.time.' + fxState, { 秒: ((performance.now() - began) / 1000).toFixed(1) }));
 			return { ok: true, frames: fr.files.length, dropped: trim.dropped };
 		} catch (e) {
 			const pr = s.querySelector('.sr-video-progress');
