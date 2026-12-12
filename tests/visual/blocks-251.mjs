@@ -1,15 +1,16 @@
 // T251（2026-12-09）の検査。取り込む前の「エフェクトを消す」（js/effect-mode.js）。
 //  (1) 直し: 指の光のまね（画面の上を動く淡い丸）が結合画像から減り、中身は壊れない。元の画（File）は変えない
-//  (2) 画面: ?effectmode=1 のページだけ「？」の左にボタン（PC は「カーソルを消す」の左・スマホはこれだけ）。選んでいる間だけ注意書き・
-//      「カーソルを消す」とはどちらか1つ・親A／親B／本育成結果で同じ状態・開き直すと解除・静止画には出ない。普通の住所には何も出ない
+//  (2) 画面: 普通の住所でも ?effectmode=1 のページでも「？」の左にボタン（PC は「カーソルを消す」の左・スマホはこれだけ）。選んでいる間だけ
+//      注意書き・「カーソルを消す」とはどちらか1つ・親A／親B／本育成結果で同じ状態・開き直すと解除・静止画には出ない。秒数の文は ?effectmode=1 だけ
 //  (3) 流れ: 選んで縦の録画を入れると直しがかかって段と秒数の文が出る。選ばない・横画面・正確でない出どころではかからない（親A と本育成結果）
-// 壊して NG になることの確かめ: 環境変数 T251_BREAK=paint|call を付けて回すと、その所を外した写しを配る（検査の道具だけ）
+// 壊して NG になることの確かめ: 環境変数 T251_BREAK=paint|call|public を付けて回すと、その所を外した写しを配る（検査の道具だけ）
 // run-smoke.mjs の末尾から register251() で呼ばれる（塊の見出しはすべて「T251」で始まる。`npm run test:visual -- --only=T251`）。
 import { SYNTH85 } from './blocks-100.mjs';
 import { reloadReady } from './lib/page-ready.mjs';
 
 // 壊した写し（T251_BREAK）: [ファイル, 直す前, 直した後]
 const BREAKS = {
+	public: [['js/effect-mode.js', 'const PUBLIC = true;', 'const PUBLIC = false;']],
 	paint: [['js/effect-mode.js', 'ctx.drawImage(bmp, 0, y0 - ov.y', 'if (0) ctx.drawImage(bmp, 0, y0 - ov.y']],
 	call: [
 		['special.html', 'videoBusy.fx = fxWanted &&', 'videoBusy.fx = false &&'],
@@ -173,8 +174,8 @@ export async function register251(env) {
 
 	for (const file of ['special', 'exam']) {
 		const NAME = file === 'special' ? 'UmaStar' : 'UmaExam';
-		await block('T251(2) ' + NAME + ' の画面: ?effectmode=1 だけのボタン・注意書き・どちらか1つ・共通の状態・開き直すと解除', async () => {
-			const sp = await open(file);
+		await block('T251(2) ' + NAME + ' の画面: 普通の住所のボタン・注意書き・どちらか1つ・共通の状態・開き直すと解除', async () => {
+			const sp = await open(file, { trial: false });
 			const { page, errors } = sp;
 			let a = await look(page, SET_A);
 			assert(a.btn && a.text === LABEL && a.pressed === 'false' && a.cur && a.notes.length === 0 && a.order && a.oneLine && a.sw <= 0,
@@ -210,24 +211,31 @@ export async function register251(env) {
 			// ライト・ダーク × 幅 360・390（スマホと PC の狭い窓）・1280
 			const seen = [];
 			for (const theme of ['light', 'dark']) for (const width of [360, 390, 1280]) for (const phone of width === 1280 ? [false] : [true, false]) {
-				const p = await open(file, { width, phone, theme });
+				const p = await open(file, { width, phone, theme, trial: false });
 				await p.page.click(SET_A + ' .effect-mode-btn');
 				const x = await look(p.page, SET_A);
+				await p.page.click('#personset-tabs [data-tab-id="1"]');
+				const z = await look(p.page, '#personset-B-wrap .upload-set-panel');
 				await openSkill(p.page);
 				const y = await look(p.page, '[data-sr-panel]');
-				const ok = [x, y].every((v) => v.btn && v.pressed === 'true' && v.cur === !phone && v.order && v.oneLine && v.sw <= 0 && v.notes.length === 1);
-				seen.push({ theme, width, phone, ok: ok && jsErrors(p.errors).length === 0, x, y, errors: p.errors.slice(0, 2) });
+				const ok = [x, z, y].every((v) => v.btn && v.pressed === 'true' && v.cur === !phone && v.order && v.oneLine && v.sw <= 0 && v.notes.length === 1);
+				seen.push({ theme, width, phone, ok: ok && jsErrors(p.errors).length === 0, x, z, y, errors: p.errors.slice(0, 2) });
 				await p.page.context().close();
 			}
-			assert(seen.every((v) => v.ok), 'T251(2) ' + NAME + ' ライト・ダーク × 360・390・1280: 1行・横スクロールなし・エラー0（スマホは「エフェクトを消す」だけ）', seen.filter((v) => !v.ok).slice(0, 2));
+			assert(seen.every((v) => v.ok), 'T251(2) ' + NAME + ' ライト・ダーク × 360・390・1280 の親A・親B・本育成結果: 1行・横スクロールなし・エラー0（スマホは「エフェクトを消す」だけ）', seen.filter((v) => !v.ok).slice(0, 2));
 
 			const plain = await open(file, { trial: false });
-			const p1 = await look(plain.page, SET_A);
+			const tried = await open(file);
+			const p1 = await look(plain.page, SET_A), t1 = await look(tried.page, SET_A);
 			await openSkill(plain.page);
-			const p2 = await look(plain.page, '[data-sr-panel]');
-			const none = await plain.page.evaluate(() => ({ btn: document.querySelectorAll('.effect-mode-btn, .effect-mode-note, .effect-time').length, style: !!document.getElementById('effect-mode-style') }));
-			assert(!p1.btn && !p2.btn && p1.cur && p2.cur && none.btn === 0 && !none.style, 'T251(2) ' + NAME + ' 普通の住所には何も出ない（「カーソルを消す」は今までどおり）', { p1, p2, none });
+			await openSkill(tried.page);
+			const p2 = await look(plain.page, '[data-sr-panel]'), t2 = await look(tried.page, '[data-sr-panel]');
+			const count = (page) => page.evaluate(() => ({ btn: document.querySelectorAll('.effect-mode-btn').length, note: document.querySelectorAll('.effect-mode-note').length, time: document.querySelectorAll('.effect-time').length }));
+			const pc = await count(plain.page), tc = await count(tried.page);
+			assert(p1.btn && p2.btn && p1.cur && p2.cur && pc.btn > 0 && pc.note === 0 && pc.time === 0, 'T251(2) ' + NAME + ' 普通の住所にも出る（選ぶ前は注意書きも秒数も無い）', { p1, p2, pc });
+			assert(JSON.stringify([p1, p2, pc]) === JSON.stringify([t1, t2, tc]), 'T251(2) ' + NAME + ' ?effectmode=1 のページと同じ画面', { p: [p1, p2, pc], t: [t1, t2, tc] });
 			await plain.page.context().close();
+			await tried.page.context().close();
 		});
 
 		await block('T251(3) ' + NAME + ' の流れ: 選んで縦の録画を入れると直しがかかる・選ばない／横画面／正確でない出どころではかからない（親A と本育成結果）', async () => {
@@ -280,6 +288,22 @@ export async function register251(env) {
 				const inexact = await run(where, true, 'inexact');
 				assert(inexact.ok && inexact.called === 0, 'T251(3) ' + NAME + ' ' + label + ': 正確でない出どころ（今の自動の置き換えもかからない）にはかけない', inexact);
 			}
+			const plain = await open(file, { trial: false });
+			await plain.page.addScriptTag({ content: SYNTH85 });
+			await plain.page.addScriptTag({ content: GLOW });
+			const norm = await plain.page.evaluate(async () => {
+				const orig = UmaEffectMode.remove;
+				let called = 0, stat = null;
+				UmaEffectMode.remove = async (...a) => { called++; stat = await orig(...a); return stat; };
+				UmaEffectMode.set(true);
+				videoPending = { setIdx: 0 };
+				const res = await onVideoChosen(__glow.wrap(__synth85.make({ path: 'stops' }).source));
+				UmaEffectMode.remove = orig;
+				return { ok: !!(res && res.ok), called, frames: stat && stat.frames, time: document.querySelectorAll('.effect-time').length };
+			});
+			assert(norm.ok && norm.called === 1 && norm.frames > 0 && norm.time === 0, 'T251(3) ' + NAME + ' 普通の住所: 選ぶと直しがかかり、秒数の文は出ない', norm);
+			assert(jsErrors(plain.errors).length === 0, 'T251(3) ' + NAME + ' 普通の住所のコンソールのエラー0', plain.errors.slice(0, 3));
+			await plain.page.context().close();
 			assert(jsErrors(errors).length === 0, 'T251(3) ' + NAME + ' コンソールのエラー0', errors.slice(0, 3));
 			await page.context().close();
 		});

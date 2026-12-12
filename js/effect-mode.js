@@ -11,10 +11,10 @@
  */
 (function (global) {
 	'use strict';
-	const EFFECT_MODE_JS_VERSION = '2026-12-09a';
-	// true にすると、普通の住所でもボタンを出す（今は URL に ?effectmode=1 を付けたページだけ。T251）
-	const PUBLIC = false;
-	// ?effectmode=1 を付けて開いたページか（ボタンを出し、取り込みにかかった秒数も画面に出す）
+	const EFFECT_MODE_JS_VERSION = '2026-12-12a';
+	// 普通の住所でもボタンを出す（βテストとして公開。2026-12-12 のおいもさんの決定）。false にすると ?effectmode=1 のページだけになる
+	const PUBLIC = true;
+	// ?effectmode=1 を付けて開いたページか（取り込みにかかった秒数を画面に出す。実機の確かめで使う）
 	const trial = () => !!global.location && /[?&]effectmode=1(?=&|$)/.test(global.location.search);
 	const offered = () => PUBLIC || trial();
 
