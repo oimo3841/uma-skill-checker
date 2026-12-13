@@ -188,7 +188,7 @@ export async function register117(env) {
 			assert(!m.tab && m.badge, `T106(8) ${w}px タブとステップの枚数にも出ない`, m);
 			// T117（Chat 381）: OCR の前の③に「画像を更新」を戻した（T106 の (9) のうちボタンの分を置き換え）。OCR のあとの③に無いことは blocks-128 の T117(6) が見る
 			assert(!/親Aセット/.test(m.boxText) && m.img, `T106(9) ${w}px ③の結合画像の上に「親Aセット」は無い`, m.boxText);
-			assert(m.a.text === 'PNGをダウンロード' && !m.a.svg && m.a.h <= 44 && m.a.bg !== 'rgba(0, 0, 0, 0)' && m.a.download, `T106(10) ${w}px ダウンロードは字の主ボタン「PNGをダウンロード」（T212-H3。前は地の無いアイコンのボタン）`, m.a);
+			assert(m.a.text === '' && m.a.aria === 'ダウンロード' && m.a.title === 'ダウンロード' && m.a.svg && m.a.h <= 44 && m.a.bg !== 'rgba(0, 0, 0, 0)' && m.a.download, `T106(10) ${w}px ダウンロードは地のあるアイコンの主ボタン（読み上げ名「ダウンロード」。T260）`, m.a);
 			// 親ごとの画像を見ると、列の字が出る
 			await sp.page.click('#personset-A-wrap .video-showcols');
 			const l = await sp.page.evaluate(() => [...document.querySelectorAll('#personset-A-wrap .upload-col > p')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()).join());
@@ -200,9 +200,9 @@ export async function register117(env) {
 			await sp.page.waitForFunction(() => !combinedInProgress && document.querySelector('#stitch-result-content img'), null, { timeout: OCR_WAIT_MS });
 			console.log(`     [計測] T106 ${w}px OCR処理を開始する → 結果まで ${((Date.now() - ocrT0) / 1000).toFixed(1)}秒（待ちの上限 ${OCR_WAIT_MS / 1000}秒）`);
 			await sp.page.waitForTimeout(400);
-			const d = await sp.page.evaluate(() => { const a = document.querySelector('#stitch-result-content a.uma-btn'); return { open: !!openDrawerKey, step3: !!document.querySelector('#personset-A-wrap .video-result img'), dl: a && a.textContent.trim(), primary: a && a.classList.contains('uma-btn--primary'), head: (document.querySelector('#stitch-result-content p.text-xs.font-bold') || {}).textContent }; });
+			const d = await sp.page.evaluate(() => { const a = document.querySelector('#stitch-result-content a.uma-btn'); return { open: !!openDrawerKey, step3: !!document.querySelector('#personset-A-wrap .video-result img'), dl: a && a.getAttribute('aria-label'), primary: a && a.classList.contains('uma-btn--primary'), head: (document.querySelector('#stitch-result-content p.text-xs.font-bold') || {}).textContent }; });
 			assert(d.open && d.step3, `T106 ${w}px OCR のあと引き出しが開き、③にも結合画像がある`, d);
-			assert(d.dl === 'PNGをダウンロード' && d.primary && d.head === '親Aセット', `T106(10) ${w}px 引き出しの結合画像のタブのダウンロードと見出しは今のまま`, d);
+			assert(d.dl === 'ダウンロード' && d.primary && d.head === undefined, `T106(10) ${w}px 引き出しの結合画像のタブはアイコンのダウンロードで、「親Aセット」の字は出さない（T260）`, d);
 			assert(jsErrors(sp.errors).length === 0, `T106 ${w}px コンソールのエラー0`, jsErrors(sp.errors));
 			await sp.ctx.close();
 		});

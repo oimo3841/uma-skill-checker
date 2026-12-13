@@ -61,8 +61,10 @@
 	<script src="js/stitch.js?v=2026-11-08a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（T122。exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-11-09a"></script>
+	<!-- 結合画像に手で色を付ける（T260） -->
+	<script src="js/manual-color.js?v=2026-12-13a"></script>
 	<!-- 本育成結果（T188・決定 775・783〜788）。③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
-	<script src="js/skill-result.js?v=2026-12-09b"></script>
+	<script src="js/skill-result.js?v=2026-12-13a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（動画V1・T42。③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-14a"></script>
@@ -354,6 +356,12 @@
 		.video-result-head > [data-video-refresh] svg { width: 14px; height: 14px; }
 		@media (max-width: 429px) { .video-result-head > .uma-btn { padding: 0 7px; font-size: 11px; } }
 		@media (max-width: 359px) { .video-result-head { gap: 4px; } .video-result-head > .uma-btn { padding: 0 5px; } .video-result-head > [data-video-refresh] svg { display: none; } }
+		/* T260: 見出しの行の「色を付ける」と、アイコンだけのダウンロード。引き出しで「結合画像の設定」が無いとき・セットの名前が無いときも右に寄せる */
+		.stitch-color-btn[hidden] { display: none; }
+		.stitch-set-head > .stitch-color-btn:first-child, .stitch-set-head > p + .stitch-color-btn { margin-left: auto; }
+		.uma-btn.stitch-dl-icon { min-width: 40px; }
+		.stitch-dl-icon svg { width: 18px; height: 18px; }
+		.sr-result-head .uma-btn.stitch-dl-icon { min-height: 36px; padding-top: 0; padding-bottom: 0; }   /* 見出しの行を高くしない（T260） */
 		/* 3列を出す／隠す字のボタン（文は VIDEO_TEXTS の video.result.show／hide。今の「セットをクリア」と同じ字の作り・押せる高さ 44px） */
 		.video-showcols { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: 12px; color: var(--uma-text-subtle); text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; cursor: pointer; }
 		.video-showcols:hover { color: var(--uma-text-heading); }
@@ -1995,6 +2003,8 @@
 			UmaSkillResult.mount(wrap, {
 				stitchOnePerson: (files, label) => stitchOnePerson(files, label),
 				attachSaveName: (a) => stitchAttachSaveName(a, currentStitchSaveName),
+				// T260: 手で色を付ける・見出しの行の形（UmaExam は渡さない＝今のまま）
+				color: { offered: () => deckMode, setDlContent: setStitchDlContent, showTitle: () => STITCH_HEAD_FORM.srTitle },
 				toast: (text) => showToast(text),
 				onChange: () => renderPersonSetTabs(),
 				storageKey: 'uma-special-skillres-form',
@@ -2648,7 +2658,7 @@
 				head.classList.add('video-result-head');
 				// T212-H3（デザインの見直し。違いの一覧 26・デ87・デ91）: ダウンロードは字の主ボタン「PNGをダウンロード」（絵だけのボタンをやめた。ノードは替えない）
 				dl.className = 'uma-btn uma-btn--primary video-dl-btn';
-				dl.textContent = 'PNGをダウンロード';
+				setStitchDlContent(dl);
 				// 「画像を更新」はダウンロードの左（行を増やさない。T117）。案内（stale のときだけ）はその行の下
 				if (restitch) {
 					videoRestitch[setIdx] = restitch;
@@ -2658,7 +2668,7 @@
 					rb.setAttribute('data-video-refresh', String(setIdx));
 					rb.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span></span>';
 					rb.addEventListener('click', () => refreshVideoResult(setIdx));
-					head.insertBefore(rb, dl);
+					head.insertBefore(rb, head.querySelector('.stitch-color-btn') || dl);
 					const note = document.createElement('p');
 					note.className = 'stitch-refresh-note video-refresh-note';
 					note.hidden = true;
@@ -4617,7 +4627,8 @@
 			return { left: left, right: right, top: top, bottom: bottom, starFrom: right, starTo: right,
 				line: Math.max(2, Math.round((bottom - top) * FACTOR_FRAME_LINE_OVER_CARD)), colX: left, cy: (top + bottom) / 2 };
 		}
-		function drawFactorFramesOnPerson(canvas, personIdx, parts) {
+		// skip … 手で色を付けたパネル（T260。{ box, c }）。そのパネルには分類マーカーを描かない（数・凡例・左右の端は、描いたときと同じ）
+		function drawFactorFramesOnPerson(canvas, personIdx, parts, skip) {
 			const opt = parts || stitchPartsNow();
 			if (opt.legacy && !opt.marker) return 0;
 			const geo = personGeometry[personIdx];
@@ -4697,8 +4708,9 @@
 			});
 			const ctx = canvas.getContext('2d');
 			// 塗りを先に全部、枠をあとに全部（塗りが隣の枠の外側の半分に掛からないように）
-			boxes.forEach(b => tintFactorPanel(ctx, b, factorFrameStyleOf(b.kind).tint));
-			boxes.forEach(b => strokeFactorFrame(ctx, b, factorFrameStyleOf(b.kind).frame));
+			const drawn = skip ? boxes.filter(b => !skip.some(m => UmaManualColor.sameBox(b, m.box))) : boxes;
+			drawn.forEach(b => tintFactorPanel(ctx, b, factorFrameStyleOf(b.kind).tint));
+			drawn.forEach(b => strokeFactorFrame(ctx, b, factorFrameStyleOf(b.kind).frame));
 			// 枠の左右の端（線の外側）。両側を削るとき（stitchPanelRange）に、枠が範囲の内側にあるかを確かめる
 			if (boxes.length) {
 				canvas._frameSpan = {
@@ -6084,7 +6096,8 @@
 		// 人の画像は、枠を描いた後に両側を削る（T36。旧UI・OCRしない結合でも）。顔のアイコンは削る前に切り出して見出しへ。
 		// parts：結合画像の設定（T96・C-284。stitchPartsNow の値。省略なら今の設定）。星取表・上段の欄・枠の見かたは ON のときだけ描く。
 		// 枠は新UI なら分類マーカーの ON／OFF で種類の色かシンプルの緑か（drawFactorFramesOnPerson）。3列のタイトルのバーは設定の ON のとき・人の見出しはいつも描く（2列は人の見出しを描かない）
-		async function buildStitchedSetImage(setIdx, onPersonStart, withMarks, parts) {
+		// hold … 色を付ける画面の組み立て直しの材料を受け取る入れ物（T260。{ persons: [] }。省略なら控えない）
+		async function buildStitchedSetImage(setIdx, onPersonStart, withMarks, parts, hold) {
 			const opt = parts || stitchPartsNow();
 			const baseIdx = setIdx * 3;
 			const idxs = [0, 1, 2].map(r => baseIdx + r);
@@ -6125,6 +6138,9 @@
 					if (v.uncertain.some(Boolean)) videoWarnLabels.push(label);
 					noteVideoUnusedFiles(v, files, contentCanvas, label);
 				}
+				// T260: 手で付けた色（無ければ今までと同じ）。色を付ける画面（hold）と色のある人は、枠を描く前の画を控える
+				const manual = window.UmaManualColor ? UmaManualColor.colorsFor(idx, files) : [];
+				const plain = (hold || manual.length) ? UmaManualColor.cloneCanvas(contentCanvas) : null;
 				// アイコンの位置は枠を描く前に測る（枠・塗りはパネルの上だけだが、念のため元の画素で）
 				const icon = stitchPersonIconBox(contentCanvas);
 				// 枠は**結合の後**に付ける（C-58 の作業C。前に描くと継ぎ目の判定が狂う）
@@ -6141,10 +6157,20 @@
 				if (!cropped._sideCrop.ok) devGeometry.push('[結合画像] ' + label + ': 両側を削りませんでした（' + cropped._sideCrop.reason + '）');
 				stitched[idx] = cropped;
 				// T126（決定 418）: Deck α の登録の画面に出す1人分の画像を、別の IndexedDB に書いておく（待たない。新UI のときだけ）
-				if (deckMode && window.UmaDeckImages) {
+				if (deckMode && window.UmaDeckImages && !hold) {
 					const tk = UmaDeckImages.tokenOf(files);
 					deckAlphaShotToken[idx] = tk;
 					UmaDeckImages.save(DECK_ALPHA_IMG_FROM + ':' + idx, tk, cropped);
+				}
+				// T260: 手で付けた色を描いた画に差し替える（両側を削る範囲・顔のアイコン・Deck α の画像は色が無いときのまま）
+				if (plain) {
+					const person = { idx: idx, files: files.slice(), video: fromVideo ? v : null, plain: plain, crop: cropped._sideCrop,
+						normal: { cropped: cropped, wide: wide[idx] || null }, first: idx === baseIdx, twoCol: twoCol, withMarks: !!withMarks, parts: opt };
+					person.painted = manual.length ? await stitchPaintPerson(person, manual) : person.normal;
+					person.key = stitchColorKey(manual);
+					stitched[idx] = person.painted.cropped;
+					if (twoCol) wide[idx] = person.painted.wide;
+					if (hold) hold.persons.push(person);
 				}
 				// 動画から来た人の継ぎ目は、画像の番号で言う警告ではなく人の単位の警告（videoWarnLabels）で知らせる
 				if (!fromVideo && contentCanvas._stitchWarnings && contentCanvas._stitchWarnings.length) {
@@ -6166,7 +6192,7 @@
 			// 人の見出しの行の遺伝子（T51）: OCR の写しの人ごとの結果から。OCRしない結合では描かない
 			const geneSnap = (withMarks && stitchSnapshot && stitchSnapshot.results) ? stitchSnapshot : null;
 			const compose = twoCol ? composeFamilyImage2 : composeFamilyImage;
-			const result = compose({
+			const composeArgs = {
 				idxs: idxs,
 				canvases: idxs.map(i => (twoCol ? wide[i] : stitched[i]) || null),
 				heads: idxs.map(i => heads[i] || null),
@@ -6175,13 +6201,164 @@
 				title: opt.title !== false,
 				headK: headK,
 				list: Object.keys(stitched).some(i => headSix[i] || headOne[i])   // T253: 因子一覧（6人分・1人分）の画か
-			});
+			};
+			const result = compose(composeArgs);
 			result._stitchWarnings = allWarnings;
 			result._videoWarnLabels = videoWarnLabels;
 			result._personLabels = Object.keys(stitched).map(i => PERSON_LABELS[i]);   // 結合画像に入れた人（T188。途中までの人の知らせに使う）
 			result._markCount = markCount;
 			result._geneFrameCount = geneFrameCount;
+			// T260: この画像を同じ材料・同じ設定で作り直すための控え（色を付ける画面）
+			result._recipe = { setIdx: setIdx, parts: opt, withMarks: !!withMarks, files: persons.map(p => p.files.slice()), snap: stitchSnapshot };
+			if (hold) Object.assign(hold, { compose: compose, args: composeArgs, twoCol: twoCol, baseIdx: baseIdx });
 			return result;
+		}
+
+		/* ------------------------------------------------------------
+		 * 結合画像に手で色を付ける（T260。画面と位置の求め方は js/manual-color.js）
+		 * ------------------------------------------------------------ */
+		function stitchColorKey(list) {
+			return list.map(m => Math.round(m.box.left) + ',' + Math.round(m.box.top) + ':' + m.c).sort().join(' ');
+		}
+		// 1人分の、手で色を付けた画（person は buildStitchedSetImage の控え）。分類マーカーは色を付けたパネルを除いて描いてから色を描き、
+		// 両側は色が無いときと同じ範囲で削る
+		async function stitchPaintPerson(person, colors) {
+			const c = UmaManualColor.cloneCanvas(person.plain);
+			if (person.withMarks) drawFactorFramesOnPerson(c, person.idx, person.parts, colors);
+			UmaManualColor.draw(c.getContext('2d'), colors);
+			const r = person.crop;
+			let cropped = c;
+			if (r && r.ok && (r.L > 0 || r.R < c.width)) {
+				cropped = document.createElement('canvas');
+				cropped.width = r.R - r.L;
+				cropped.height = c.height;
+				cropped.getContext('2d').drawImage(c, r.L, 0, cropped.width, c.height, 0, 0, cropped.width, c.height);
+				cropped._profileHeader = c._profileHeader;
+			}
+			cropped._sideCrop = r;
+			return { cropped: cropped, wide: person.twoCol ? await stitchTwoColPerson(c, person.files, person.first) : null };
+		}
+		// 人の画（枠を描く前）の上の箱を、結合画像の座標へ写す
+		function stitchPanelSpot(canvas, hold, person, box) {
+			const lay = canvas._layout, k = person.idx - hold.baseIdx;
+			let s, dx, dy;
+			if (lay.cols === 2) {
+				const r = k === 0 ? lay.parent : lay.grands.find(g => g.k === k);
+				const t = person.painted.wide._twoCol, all = lay.scale || 1;
+				s = r.scale * all;
+				dx = r.x * all - (t.band ? t.band.L : 0) * s;
+				dy = r.y * all + t.topH * s;
+			} else {
+				const r = lay.persons.find(q => q.k === k), c = person.crop;
+				s = r.scale;
+				dx = r.x - ((c && c.ok && (c.L > 0 || c.R < person.plain.width)) ? c.L : 0) * s;
+				dy = r.y;
+			}
+			return { person: person, box: box, x0: dx + box.left * s, x1: dx + box.right * s, y0: dy + box.top * s, y1: dy + box.bottom * s };
+		}
+		// 結合画像の見出しの「色を付ける」。link … 同じ行の保存のリンク（_canvas がいまの結合画像）
+		async function openStitchColor(link, btn) {
+			const shown = link._canvas, recipe = shown && shown._recipe;
+			if (!recipe || UmaManualColor.isOpen() || stitchInProgress || combinedInProgress || videoBusy) return;
+			// 画像や OCR の結果が変わったあとは、表示と同じ画像を作れない（「画像を更新」の案内と同じ文）
+			if (!sameStitchFileLists(persons.map(p => p.files), recipe.files) || recipe.snap !== stitchSnapshot) { showToast(stitchRefreshNoteText()); return; }
+			const label = btn.textContent;
+			btn.disabled = true;
+			btn.textContent = UmaManualColor.TEXTS.busy;
+			stitchInProgress = true;
+			try {
+				await new Promise(r => setTimeout(r, 30));   // 「準備中…」を出してから始める
+				const hold = { persons: [] };
+				const canvas = await buildStitchedSetImage(recipe.setIdx, null, recipe.withMarks, recipe.parts, hold);
+				const spots = [], colors = {};
+				for (const person of hold.persons) {
+					const have = UmaManualColor.colorsFor(person.idx, person.files);
+					(await UmaManualColor.factorBoxes(person.plain, person.files, person.video)).forEach(box => {
+						const m = have.find(q => UmaManualColor.sameBox(q.box, box));
+						if (m) colors[spots.length] = m.c;
+						spots.push(stitchPanelSpot(canvas, hold, person, box));
+					});
+				}
+				if (!spots.length) { showToast(UmaManualColor.TEXTS.noPanels); return; }
+				const render = async (map) => {
+					for (const person of hold.persons) {
+						const list = Object.keys(map).filter(i => spots[i].person === person).map(i => ({ box: spots[i].box, c: map[i] }));
+						UmaManualColor.setColors(person.idx, person.files, list);
+						const key = stitchColorKey(list);
+						if (key === person.key) continue;
+						person.painted = list.length ? await stitchPaintPerson(person, list) : person.normal;
+						person.key = key;
+					}
+					const canvases = hold.args.idxs.map(i => {
+						const person = hold.persons.find(q => q.idx === i);
+						return person ? (hold.twoCol ? person.painted.wide : person.painted.cropped) : null;
+					});
+					const out = hold.compose(Object.assign({}, hold.args, { canvases: canvases }));
+					['_stitchWarnings', '_videoWarnLabels', '_personLabels', '_markCount', '_geneFrameCount', '_recipe'].forEach(k => { out[k] = canvas[k]; });
+					return out;
+				};
+				UmaManualColor.open({
+					canvas: canvas, boxes: spots, colors: colors, render: render,
+					close: (now, changed) => changed ? stitchSwapShownImages(link, now) : null,
+					saveLink: (a, getBlob) => {
+						stitchAttachSaveName(a, currentStitchSaveName);
+						UmaStitchShare.attach(a, getBlob);
+						setStitchDlContent(a);
+					}
+				});
+			} catch (e) {
+				console.error(e);
+				showToast(UmaManualColor.TEXTS.fail);
+			} finally {
+				stitchInProgress = false;
+				btn.disabled = false;
+				btn.textContent = label;
+				updateProcessBtn();
+				updateStitchRefreshUi();
+				sweepStitchPngUrls();
+			}
+		}
+		// 色を変えたあと、同じセットを出している結合画像（引き出しと③）を差し替える。link … 開いた行の保存のリンク・canvas … 色を描いた画像
+		async function stitchSwapShownImages(link, canvas) {
+			const setIdx = canvas._recipe.setIdx, shown = link._canvas;
+			const links = Array.from(document.querySelectorAll('a[data-stitch-dl="' + setIdx + '"]'));
+			for (const a of links) {
+				const old = a._canvas;
+				let next = canvas;
+				if (old !== shown) {   // 別の作り方の画像（OCR の前の③など）は、その作り方で作り直す
+					const r = old._recipe;
+					if (!sameStitchFileLists(persons.map(p => p.files), r.files) || r.snap !== stitchSnapshot) continue;
+					next = await buildStitchedSetImage(setIdx, null, r.withMarks, r.parts, { persons: [] });
+				}
+				const png = await stitchPngReady(next);
+				const url = png ? png.url : next.toDataURL('image/png');
+				const img = a.closest('[data-stitch-block]').querySelector('img');
+				img.src = url;
+				a.href = url;
+				a._png = png;
+				a._canvas = next;
+				await img.decode().catch(() => {});
+			}
+			sweepStitchPngUrls();
+		}
+		function makeStitchColorBtn(link) {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'uma-btn uma-btn--secondary stitch-color-btn';
+			b.textContent = UmaManualColor.TEXTS.title;
+			b.hidden = !deckMode;
+			b.addEventListener('click', () => openStitchColor(link, b));
+			return b;
+		}
+		/* 見出しの行の形（T260）。おいもさんが画面写真で選ぶまでの形。dl … 保存のボタンが 'icon'（アイコン）か 'word'（「ダウンロード」の字）・
+		 * setLabel … 引き出しの「親Aセット」の字を出すか・srTitle … 「本育成結果」の字を出すか（タブに同じ名前がある） */
+		var STITCH_HEAD_FORM = { dl: 'icon', setLabel: false, srTitle: false };
+		function setStitchDlContent(a) {
+			if (STITCH_HEAD_FORM.dl !== 'icon') { a.textContent = 'ダウンロード'; return; }
+			a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>';
+			a.setAttribute('aria-label', 'ダウンロード');
+			a.title = 'ダウンロード';
+			a.classList.add('stitch-dl-icon');
 		}
 
 		// スクショ群の下に帯を敷いて1枚にする（段3）。幅は広いほうに合わせ、余りは白で埋める。
@@ -6430,6 +6607,7 @@
 
 			const block = document.createElement('div');
 			block.className = 'rounded-xl border border-slate-200 bg-white/70 p-3 md:p-4';
+			block.setAttribute('data-stitch-block', set.id);
 
 			// 人の単位の警告（動画から来た人で、確かでない継ぎ目のある人。モック T43 の vwarn。動画V1-2・T59）
 			if (canvas._videoWarnLabels && canvas._videoWarnLabels.length) {
@@ -6453,7 +6631,7 @@
 			// 見出しは **exam.html と同じ**「親Aセット」だけにする（段1）。
 			// 置き場所（引き出し「画像結合レビュー」／exam の「結合画像の表示」タブ）が
 			// すでに結合画像であることを言っているので、「結合画像」を重ねて書かない。
-			header.innerHTML = '<p class="text-xs font-bold text-slate-700">' + escapeHtml(set.label) + '</p>';
+			header.innerHTML = STITCH_HEAD_FORM.setLabel ? '<p class="text-xs font-bold text-slate-700">' + escapeHtml(set.label) + '</p>' : '';
 			const downloadLink = document.createElement('a');
 			downloadLink.href = pngUrl;
 			// ファイル名は `YYMMDD_NNN_指定名称.png`。組み立てとイベントの張り方は js/stitch.js。
@@ -6461,10 +6639,14 @@
 			// pointerdown で入れ直す作りになっている（stitchAttachSaveName のコメント参照）。
 			stitchAttachSaveName(downloadLink, currentStitchSaveName);
 			// スマホでは共有のシート（T122。stitchAttachSaveName の後に付ける）。共有に渡すのは手元の Blob（T133。押したあと非同期を挟まない）
-			UmaStitchShare.attach(downloadLink, png ? () => png.blob : null);
+			downloadLink._png = png;
+			downloadLink._canvas = canvas;   // T260: 色を付けたあとは差し替わる
+			if (canvas._recipe) downloadLink.setAttribute('data-stitch-dl', String(canvas._recipe.setIdx));
+			UmaStitchShare.attach(downloadLink, () => downloadLink._png && downloadLink._png.blob);
 			downloadLink.className = 'uma-btn uma-btn--primary';
-			downloadLink.textContent = 'PNGをダウンロード';
+			setStitchDlContent(downloadLink);
 			if (opts && opts.settings) { header.classList.add('stitch-set-head'); header.appendChild(makeStitchSetBtn(set)); }
+			if (canvas._recipe) header.appendChild(makeStitchColorBtn(downloadLink));
 			header.appendChild(downloadLink);
 			block.appendChild(header);
 
@@ -6968,10 +7150,9 @@
 			b.setAttribute('data-stitch-set', set.id);
 			b.setAttribute('aria-controls', 'stitch-drawer-pop');
 			b.setAttribute('aria-expanded', String(stitchSettingsOpen && stitchSettingsSetId === set.id));
-			b.innerHTML = '<i data-lucide="sliders-horizontal"></i><span>結合画像の設定</span>';
+			b.innerHTML = '<span>結合画像の設定</span>';
 			b.hidden = !stitchSetBtnShown();
 			b.addEventListener('click', () => toggleDrawerStitchSettings(b));
-			if (window.lucide) setTimeout(() => lucide.createIcons(), 0);
 			return b;
 		}
 		function openStitchSettings(btn) {

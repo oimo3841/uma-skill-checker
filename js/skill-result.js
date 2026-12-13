@@ -20,11 +20,13 @@
  *   PC のウィンドウの取り込み（UmaPcCapture）を、親A と同じ部品（UmaVideoFrames.openSource・selectFrames・UmaPcCapture.removePointer）でコマに分け、
  *   選んだコマを静止画と同じ組み立て（build → host.stitchOnePerson）に渡す。録画の先頭で一覧を引っぱりすぎたコマは外す（trimLeadingOverscroll）。
  *   コマは静止画と同じく st.files に入れ、親A と同じく「動画の画像」の1行（押すと全部）で見せる。タブの枚数には数えない（親A と同じ）。
+ * - 手で色を付ける（T260・UmaStar だけ。呼び出し側が host.color を渡したとき）: 見出しの行の「色を付ける」。パネルの位置は数を数えるのと同じ行の見方（countSkills）。
+ *   付けた色は一覧の画に描いてから組み直す（形の切り替え・スキルの数は色が無いときと同じ）。ページを開き直すと消える。
  * 文の案はすべて SR_TEXTS（キーは報告の文の案の一覧と同じ）。動画の文は親A のもの（host.video.text）を使い、本育成結果に専用の文だけ SR_TEXTS に置く。
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-09b';
+	const SKILL_RESULT_JS_VERSION = '2026-12-13a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -459,7 +461,7 @@
 			const leftH = ok ? lay.faceEnd : cutEnd;
 			const rightTop = ok ? lay.faceEnd : 0, rightH = ok ? aptEnd - lay.faceEnd : 0;
 			topH = Math.max(leftH, rightH + block);
-			split = findRowGap(body, listH / 2, listH * 0.3, listH * 0.7);
+			split = o.split != null ? o.split : findRowGap(body, listH / 2, listH * 0.3, listH * 0.7);
 			const rightL = listH - split;
 			out = mk(w * 2 + G, topH + Math.max(split, rightL));
 			const x = out.getContext('2d');
@@ -477,6 +479,126 @@
 			head: lay ? { ok: lay.ok, faceEnd: lay.faceEnd, statsTop: lay.statsTop, statsEnd: lay.statsEnd, aptEnd: lay.aptEnd, tabsTop: lay.tabsTop, statsL: lay.statsL, statsR: lay.statsR } : null,
 			gap: G, card, pieces };
 		return out;
+	}
+
+	/* ───────── 手で色を付ける（T260） ───────── */
+	/** パネルの箱（一覧の画の座標）。縦は countSkills のまとまり・横はまとまりの上寄りの行で地（明るい所）でない端 */
+	function panelBoxes(body, minTop) {
+		const W = body.width, d = pixels(body);
+		let panels = countSkills(body).panels.filter((p) => p.y0 >= minTop);
+		if (!panels.length) return [];
+		const med = (a) => { const s = a.slice().sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
+		const h = med(panels.map((p) => p.y1 - p.y0));
+		panels = panels.filter((p) => Math.abs((p.y1 - p.y0) - h) <= h * 0.25);
+		const gaps = [];
+		for (let k = 1; k < panels.length; k++) if (panels[k].col === panels[k - 1].col && panels[k].y0 - panels[k - 1].y1 < h) gaps.push(panels[k].y0 - panels[k - 1].y1);
+		const step = h + (gaps.length ? med(gaps) : Math.round(h * 0.12));
+		const halves = [[Math.floor(W * 0.03), Math.floor(W * 0.495)], [Math.floor(W * 0.505), Math.floor(W * 0.965)]];
+		const ink = (x, y) => { const i = (y * W + x) * 4; return d[i] < 236 || d[i + 1] < 236 || d[i + 2] < 236; };
+		const edge = halves.map((half, col) => {
+			const ls = [], rs = [];
+			panels.filter((p) => p.col === col).forEach((p) => {
+				const y = Math.round(p.y0 + (p.y1 - p.y0) * 0.3);
+				let l = half[0], r = half[1];
+				while (l < half[1] && !(ink(l, y) && ink(l + 3, y))) l++;
+				while (r > l && !(ink(r, y) && ink(r - 3, y))) r--;
+				ls.push(l); rs.push(r + 1);
+			});
+			return ls.length ? [med(ls), med(rs)] : half;   // 列ごとにそろえる（中身の字やアイコンに左右されない）
+		});
+		return panels.map((p) => {
+			const e = edge[p.col];
+			return { left: e[0], right: e[1], top: p.y0, bottom: p.y1, starFrom: e[1], starTo: e[1], line: Math.max(2, Math.round(step * 0.05)) };
+		});
+	}
+	/** 1枚だけのときの一覧の画（小窓の左右の端で切り、上の欄より下）。x0・y0 は元の画の上の位置 */
+	function oneBody(first) {
+		const band = modalBand(first);
+		const x0 = band ? band.L : 0, y0 = band ? band.top : 0, w = band ? band.R - band.L : first.width;
+		const c = mk(w, first.height - y0);
+		c.getContext('2d').drawImage(first, x0, y0, w, c.height, 0, 0, w, c.height);
+		const lay = headLayout(c);
+		return { canvas: c, x0, y0, minTop: lay && lay.ok && lay.tabsTop > 0 ? lay.tabsTop : Math.round(c.height * 0.45) };
+	}
+	/** 色を付けられる場所。{ box（一覧の画の座標） } の並び。作った材料ごとに1回だけ求める */
+	function spotsOf(b) {
+		if (b.spots) return b.spots;
+		if (b.one) {
+			const o = oneBody(b.first);
+			b.oneAt = { x0: o.x0, y0: o.y0 };
+			b.spots = panelBoxes(o.canvas, o.minTop);
+		} else b.spots = panelBoxes(b.parts.body, 0);
+		return b.spots;
+	}
+	const colorList = (b) => (st.colors && sameFiles(st.colors.files, b.files) ? st.colors.list : []);
+	/** 今の形と付けた色の結合画像。色が無いときは、色の機能が無いときと同じ作り */
+	function composeColored(b) {
+		const list = colorList(b);
+		const opts = { cols: st.cols, counts: st.withCount ? b.counts : null };
+		if (!list.length) return b.one ? b.first : compose(b.parts, opts);
+		const spots = spotsOf(b);
+		const marks = list.filter((m) => spots[m.i]).map((m) => ({ box: spots[m.i], c: m.c }));
+		if (b.one) {
+			const out = window.UmaManualColor.cloneCanvas(b.first);
+			const x = out.getContext('2d');
+			window.UmaManualColor.draw(x, marks.map((m) => ({ c: m.c, box: shift(m.box, b.oneAt.x0, b.oneAt.y0) })));
+			return out;
+		}
+		const body = window.UmaManualColor.cloneCanvas(b.parts.body);
+		window.UmaManualColor.draw(body.getContext('2d'), marks);
+		// 2列で左右に分ける所は、色の無い一覧から決める（枠が行の間にかかっても形が変わらないように）
+		const listH = b.parts.body.height;
+		if (st.cols === 2) opts.split = findRowGap(b.parts.body, listH / 2, listH * 0.3, listH * 0.7);
+		return compose(Object.assign({}, b.parts, { body }), opts);
+	}
+	const shift = (box, dx, dy) => Object.assign({}, box, { left: box.left + dx, right: box.right + dx, starFrom: box.starFrom + dx, starTo: box.starTo + dx, top: box.top + dy, bottom: box.bottom + dy });
+	/** 一覧の画の箱を、結合画像の座標へ */
+	function spotOnImage(b, canvas, box) {
+		let dx = 0, dy = 0;
+		if (b.one) { dx = b.oneAt.x0; dy = b.oneAt.y0; }
+		else {
+			const m = canvas._sr;
+			dy = m.topH;
+			if (m.cols === 2 && (box.top + box.bottom) / 2 >= m.split) { dx = b.parts.w + m.gap; dy -= m.split; }
+		}
+		return { x0: box.left + dx, x1: box.right + dx, y0: box.top + dy, y1: box.bottom + dy };
+	}
+	async function openColor(link, btn) {
+		const M = window.UmaManualColor, b = st.built;
+		if (!M || M.isOpen() || !b || !st.png || st.busy || st.vbusy) return;
+		const label = btn.textContent;
+		btn.disabled = true;
+		btn.textContent = M.TEXTS.busy;
+		try {
+			await new Promise((r) => setTimeout(r, 30));
+			const spots = spotsOf(b);
+			if (!spots.length) { if (st.host.toast) st.host.toast(M.TEXTS.noPanels); return; }
+			const colors = {};
+			colorList(b).forEach((m) => { colors[m.i] = m.c; });
+			const canvas = composeColored(b);
+			M.open({
+				canvas: canvas === b.first ? M.cloneCanvas(canvas) : canvas,
+				boxes: spots.map((box) => spotOnImage(b, canvas, box)),
+				colors,
+				render: async (map) => {
+					st.colors = { files: b.files.slice(), list: Object.keys(map).map((i) => ({ i: Number(i), c: map[i] })) };
+					const out = composeColored(b);
+					return out === b.first ? M.cloneCanvas(out) : out;
+				},
+				close: (now, changed) => (changed && st.built === b ? recompose() : null),
+				saveLink: (a, getBlob) => {
+					if (st.host.attachSaveName) st.host.attachSaveName(a);
+					if (window.UmaStitchShare) UmaStitchShare.attach(a, getBlob);
+					st.host.color.setDlContent(a);
+				}
+			});
+		} catch (e) {
+			console.error(e);
+			if (st.host.toast) st.host.toast(M.TEXTS.fail);
+		} finally {
+			btn.disabled = false;
+			btn.textContent = label;
+		}
 	}
 
 	/* ───────── 欄（UI） ───────── */
@@ -667,15 +789,24 @@
 		}
 		const head = document.createElement('div');
 		head.className = 'sr-result-head';
-		head.innerHTML = '<p class="sr-result-title">' + esc(t('sr.title')) + '</p>';
+		const color = st.host.color;
+		head.innerHTML = !color || color.showTitle() ? '<p class="sr-result-title">' + esc(t('sr.title')) + '</p>' : '';
 		const a = document.createElement('a');
 		a.href = st.png.url;
 		a.className = 'uma-btn uma-btn--primary sr-dl';
-		a.textContent = t('sr.dl');
+		if (color) color.setDlContent(a); else a.textContent = t('sr.dl');
 		a.setAttribute('data-sr-dl', '');
 		if (st.host.attachSaveName) st.host.attachSaveName(a);
 		const png = st.png;
 		if (window.UmaStitchShare) UmaStitchShare.attach(a, () => png.blob);
+		if (color && color.offered() && window.UmaManualColor) {
+			const cb = document.createElement('button');
+			cb.type = 'button';
+			cb.className = 'uma-btn uma-btn--secondary sr-color';
+			cb.textContent = window.UmaManualColor.TEXTS.title;
+			cb.addEventListener('click', () => openColor(a, cb));
+			head.appendChild(cb);
+		}
 		head.appendChild(a);
 		block.appendChild(head);
 		const img = document.createElement('img');
@@ -699,9 +830,7 @@
 		if (!b) return;
 		// 設定を続けて変えたとき、前の組み直しが後から終わって古い形を出さないように、いちばん新しい頼みだけを使う
 		const gen = st.gen = (st.gen || 0) + 1;
-		let canvas;
-		if (b.one) canvas = b.first;
-		else canvas = compose(b.parts, { cols: st.cols, counts: st.withCount ? b.counts : null });
+		const canvas = composeColored(b);
 		const png = await toPng(canvas);
 		if (st.built !== b || gen !== st.gen) {
 			if (png.blob) URL.revokeObjectURL(png.url);
@@ -1241,6 +1370,9 @@
 		'.sr-note{margin:0;font-size:11px;color:var(--uma-text-muted);text-align:center}',
 		'.sr-result-block{display:flex;flex-direction:column;gap:8px;margin-top:4px}',
 		'.sr-result-head{display:flex;align-items:center;justify-content:space-between;gap:8px}',
+		// T260: 「色を付ける」はダウンロードの左に寄せる
+		'.sr-result-head > .sr-color{margin-left:auto;min-height:36px;padding:0 10px;font-size:12px;white-space:nowrap}',
+		'.sr-result-head > .sr-color + .sr-dl{flex:none}',
 		'.sr-result-title{margin:0;font-size:12px;font-weight:700;color:var(--uma-text-heading)}',
 		'.sr-img{width:100%;border:1px solid var(--uma-border);border-radius:var(--uma-r-tool);display:block}',
 		'.sr-warn{border:1px solid var(--uma-warn-border);background:var(--uma-warn-bg);color:var(--uma-warn-text);border-radius:var(--uma-r-tool);padding:10px 12px;font-size:11px;line-height:1.6}',

@@ -251,7 +251,7 @@ export async function register134(env) {
 			await settle(page);
 			const info = await shareInfo(page, sel);
 			const look1 = await page.evaluate((s) => { const a = document.querySelector(s); return [a.textContent, a.getAttribute('aria-label'), a.title, a.className].join('|'); }, sel);
-			assert(look0 === 'PNGをダウンロード|||uma-btn uma-btn--primary video-dl-btn'   /* T212-H3: 字の主ボタン */ && look1 === look0, `T122 ③ ${label}: ボタンの文（aria-label・title）は今のまま`, { look0, look1 });
+			assert(look0 === '|ダウンロード|ダウンロード|uma-btn uma-btn--primary video-dl-btn stitch-dl-icon'   /* T260: アイコンの主ボタン */ && look1 === look0, `T122 ③ ${label}: ボタンの文（aria-label・title）は今のまま`, { look0, look1 });
 			if (dev.shareOk) assert(info.n === 1 && info.name === before.name && sp.downloads.length === 0, `T122 ③ ${label}: 共有のシートで今の名前のファイルを渡す`, { info, want: before.name, dl: sp.downloads });
 			else assert(info.n === 0 && sp.downloads.length === 1 && sp.downloads[0] === before.name, `T122 ③ ${label}: 今のダウンロード`, { info, want: before.name, dl: sp.downloads });
 			assert((await peek(page)) === before.seq + 1, `T122 ③ ${label}: 番号は1つだけ進む`);
@@ -267,9 +267,9 @@ export async function register134(env) {
 			appendStitchResultBlock(box, PERSON_SETS[0], c);
 			const a = box.querySelector('a[download]');
 			window.__dev = {};
-			return { text: a.textContent, cls: a.className };
+			return { text: a.getAttribute('aria-label'), cls: a.className };
 		});
-		assert(drawer.text === 'PNGをダウンロード' && drawer.cls === 'uma-btn uma-btn--primary', 'T122 引き出し: ボタンの文と部品は今のまま', drawer);
+		assert(drawer.text === 'ダウンロード' && drawer.cls === 'uma-btn uma-btn--primary stitch-dl-icon', 'T122 引き出し: ボタンの文と部品は今のまま', drawer);
 		// 引き出しの押し下げは本物の click を要素へ送る（引き出しを開く手順はこの検査の話ではない）
 		await setDevice(page, DEVICES.iPhone);
 		await cool(page);
