@@ -45,7 +45,7 @@
 (function (global) {
 	'use strict';
 
-	const VIDEO_FRAMES_JS_VERSION = '2026-12-06a';
+	const VIDEO_FRAMES_JS_VERSION = '2026-12-14a';
 	// 動画の読み込み（loadeddata まで）を待つ上限（T82。iPhone の実測は 0.17秒）
 	const LOAD_TIMEOUT_MS = 20000;
 
@@ -2083,6 +2083,29 @@
 				placements = placementsOf(owner);
 				stitchLog(groupLabel + ': 速い動画: 動いている画どうしの重なりで、はじいてから時間のたった画の画素を残す（' + redrawn + '区間を描き直し・ages=' + ages.join(',') + '）');
 			}
+		}
+		// (3) 継ぎ目の白い横線（T259・T256 の案1）: 本文の帯の下端は、一覧の下の白い地へ 1〜4px はみ出すことがあり、帯の下の縁が
+		// 継ぎ目になるとその行が残る。その継ぎ目の上の EDGE_REDRAW 行を、同じ中身を帯の内側（上端から EDGE_INNER 行以上）に持つ
+		// 次の画で描き直す。出力の高さは変えない。帯の上の縁が継ぎ目の所は線が出ないので触らない（触ると、上の (1) で止まっている画の
+		// 下に隠した動いている画の行が戻る）。
+		// 末尾で切り落とす所より下の継ぎ目は触らない（触ると次の画が切る行より上へ出て、使う画が1枚増え、OCR に読ませる画が変わる）
+		if (canvases.length > 1) {
+			const EDGE_REDRAW = 8, EDGE_INNER = 4;
+			const owner = new Int16Array(out.height);
+			for (const p of placements) for (let y = p.outY0; y < p.outY0 + (p.srcY1 - p.srcY0) && y < out.height; y++) owner[y] = p.fileIndex;
+			const next = owner.slice();
+			let redrawn = 0;
+			const cut0 = stitchFindTrailingCutY(out, Math.round(w0 * 0.15) + profileHeight);
+			for (let y = 1; y < cut0; y++) {
+				const a = owner[y - 1], b = owner[y];
+				if (a === b || y !== tops[a] + contentHeight) continue;
+				const from = Math.max(y - EDGE_REDRAW, tops[b] + EDGE_INNER, 0);
+				if (from >= y) continue;
+				octx.drawImage(canvases[b], 0, headerEnd + (from - tops[b]), w0, y - from, 0, from, w0, y - from);
+				for (let q = from; q < y; q++) next[q] = b;
+				redrawn++;
+			}
+			if (redrawn) placements = placementsOf(next);
 		}
 		await pause();
 		const cutY = stitchFindTrailingCutY(out, Math.round(w0 * 0.15) + profileHeight);

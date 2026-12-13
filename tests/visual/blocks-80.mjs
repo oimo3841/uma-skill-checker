@@ -213,10 +213,29 @@ export async function register80(env) {
 				const reorder = devGeometry.some((l) => /並び替えます/.test(l));
 				const a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
 				const b = st.getContext('2d').getImageData(0, 0, st.width, st.height).data;
-				let diff = 0;
-				if (a.length === b.length) for (let k = 0; k < a.length; k += 4) if (a[k] !== b[k] || a[k + 1] !== b[k + 1] || a[k + 2] !== b[k + 2]) diff++;
+				// T259: 組み立ては、帯の下の縁が継ぎ目になる所の上の8行を次の画で描き直す。その8行は次の画の画素そのまま、ほかの行は stitchOnePerson と同じ
+				const strips = st._sourcePlacements.slice(1).map((q) => ({ y0: q.outY0 - 8, y1: q.outY0, f: q.fileIndex }));
+				const frames = [];
+				for (const file of p.files) {
+					const im = await createImageBitmap(file);
+					const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+					const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0);
+					frames.push(cx.getImageData(0, 0, im.width, im.height).data);
+				}
+				const same = (x, i, y, j) => x[i] === y[j] && x[i + 1] === y[j + 1] && x[i + 2] === y[j + 2];
+				let diff = 0, stripDiff = 0;
+				for (let y = 0; a.length === b.length && y < c.height; y++) {
+					const strip = strips.find((q) => y >= q.y0 && y < q.y1);
+					// 描き直した行の、次の画の中の行（_sourcePlacements の持ち主で引く）
+					const own = strip && c._sourcePlacements.find((q) => y >= q.outY0 && y < q.outY0 + q.srcY1 - q.srcY0);
+					for (let x = 0; x < c.width; x++) {
+						const k = (y * c.width + x) * 4;
+						if (!strip) { if (!same(a, k, b, k)) diff++; }
+						else if (own.fileIndex !== strip.f || !same(a, k, frames[own.fileIndex], ((own.srcY0 + y - own.outY0) * c.width + x) * 4)) stripDiff++;
+					}
+				}
 				const expectH = (j + 1 < s.heads.length ? s.heads[j + 1] : s.green) - s.heads[j];
-				out.push({ label: p.label, n: p.files.length, h: c.height, w: c.width, stH: st.height, stW: st.width, diff, expectH, reorder,
+				out.push({ label: p.label, n: p.files.length, h: c.height, w: c.width, stH: st.height, stW: st.width, diff, stripDiff, strips: strips.length, expectH, reorder,
 					warn: c._stitchWarnings.length, stWarn: st._stitchWarnings.length,
 					placements: c._sourcePlacements.length, stPlacements: st._sourcePlacements.length, profile: JSON.stringify(c._profileHeader) === JSON.stringify(st._profileHeader) });
 			}
@@ -226,7 +245,8 @@ export async function register80(env) {
 		assert(r.every((p) => p.h === p.stH && p.w === p.stW), 'T42動画(2) 組み立ての高さ・幅が stitchOnePerson と同じ（' + r.map((p) => p.h).join('／') + '）', r.map((p) => [p.h, p.stH]));
 		// 最後の人は緑の帯の手前で切る。JPEG で帯の上端の1〜2行の色がにじみ、緑と判定される行が1px下がることがある（stitchOnePerson も同じ）
 		assert(r.every((p) => Math.abs(p.h - p.expectH) <= 2), 'T42動画(2) 高さが描いた一覧の人の高さ（区画の頭から次の頭まで・最後の人は緑の帯まで。どちらも±2px）と同じ', r.map((p) => [p.h, p.expectH]));
-		assert(r.every((p) => p.diff === 0), 'T42動画(2) 画素も stitchOnePerson と同じ', r.map((p) => p.diff));
+		assert(r.every((p) => p.diff === 0), 'T42動画(2) 画素も stitchOnePerson と同じ（継ぎ目の上の8行の描き直し〔T259〕を除く）', r.map((p) => p.diff));
+		assert(r.every((p) => p.strips >= 1 && p.stripDiff === 0), 'T42動画(2) 継ぎ目の上の8行は次の画の画素そのまま（T259）', r.map((p) => [p.strips, p.stripDiff]));
 		assert(r.every((p) => !p.reorder && p.stWarn === 0 && p.warn === 0), 'T42動画(2) stitchOnePerson も並べ替えず警告なし・組み立ても警告なし（比べが成り立つ）', r);
 		assert(r.every((p) => p.placements === p.stPlacements && p.profile), 'T42動画(2) _sourcePlacements の数と _profileHeader が stitchOnePerson と同じ形', r.map((p) => [p.placements, p.stPlacements, p.profile]));
 		assert(errors.length === 0, 'T42動画(2) コンソールのエラーなし', errors);
