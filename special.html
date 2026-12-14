@@ -64,7 +64,7 @@
 	<!-- 結合画像に手で色を付ける（T260） -->
 	<script src="js/manual-color.js?v=2026-12-13a"></script>
 	<!-- 本育成結果（T188・決定 775・783〜788）。③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
-	<script src="js/skill-result.js?v=2026-12-13a"></script>
+	<script src="js/skill-result.js?v=2026-12-14a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（動画V1・T42。③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-14a"></script>
@@ -2004,7 +2004,7 @@
 				stitchOnePerson: (files, label) => stitchOnePerson(files, label),
 				attachSaveName: (a) => stitchAttachSaveName(a, currentStitchSaveName),
 				// T260: 手で色を付ける・見出しの行の形（UmaExam は渡さない＝今のまま）
-				color: { offered: () => deckMode, setDlContent: setStitchDlContent, showTitle: () => STITCH_HEAD_FORM.srTitle },
+				color: { offered: () => deckMode, setDlContent: setStitchDlContent },
 				toast: (text) => showToast(text),
 				onChange: () => renderPersonSetTabs(),
 				storageKey: 'uma-special-skillres-form',
@@ -2649,14 +2649,12 @@
 			appendStitchResultBlock(box, PERSON_SETS[setIdx], canvas);
 			appendSmallWindowNote(setIdx, box);
 			appendPartialNote(setIdx, box, canvas);
-			// ③では見出し「親Aセット」を出さず（T106 の (9)）、「PNGをダウンロード」は控えめなアイコンのボタンにする（T106 の (10)。引き出しの中は今のまま）
+			// ③の結果の行（保存はアイコンのボタン。T260）
 			const dl = box.querySelector('a.uma-btn');
 			if (dl) {
 				const head = dl.parentElement;
-				const label = head.querySelector('p');
-				if (label) label.remove();
 				head.classList.add('video-result-head');
-				// T212-H3（デザインの見直し。違いの一覧 26・デ87・デ91）: ダウンロードは字の主ボタン「PNGをダウンロード」（絵だけのボタンをやめた。ノードは替えない）
+				// ダウンロードは地のあるアイコンの主ボタン（T260。ノードは替えない）
 				dl.className = 'uma-btn uma-btn--primary video-dl-btn';
 				setStitchDlContent(dl);
 				// 「画像を更新」はダウンロードの左（行を増やさない。T117）。案内（stale のときだけ）はその行の下
@@ -6350,11 +6348,8 @@
 			b.addEventListener('click', () => openStitchColor(link, b));
 			return b;
 		}
-		/* 見出しの行の形（T260）。おいもさんが画面写真で選ぶまでの形。dl … 保存のボタンが 'icon'（アイコン）か 'word'（「ダウンロード」の字）・
-		 * setLabel … 引き出しの「親Aセット」の字を出すか・srTitle … 「本育成結果」の字を出すか（タブに同じ名前がある） */
-		var STITCH_HEAD_FORM = { dl: 'icon', setLabel: false, srTitle: false };
+		// 保存のボタンはアイコンだけ（T260。読み上げ名と長押しの説明は「ダウンロード」）
 		function setStitchDlContent(a) {
-			if (STITCH_HEAD_FORM.dl !== 'icon') { a.textContent = 'ダウンロード'; return; }
 			a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>';
 			a.setAttribute('aria-label', 'ダウンロード');
 			a.title = 'ダウンロード';
@@ -6628,10 +6623,7 @@
 
 			const header = document.createElement('div');
 			header.className = 'flex items-center justify-between mb-3';
-			// 見出しは **exam.html と同じ**「親Aセット」だけにする（段1）。
-			// 置き場所（引き出し「画像結合レビュー」／exam の「結合画像の表示」タブ）が
-			// すでに結合画像であることを言っているので、「結合画像」を重ねて書かない。
-			header.innerHTML = STITCH_HEAD_FORM.setLabel ? '<p class="text-xs font-bold text-slate-700">' + escapeHtml(set.label) + '</p>' : '';
+			// 見出しの行はボタンだけ。誰のセットかは結合画像の中の札（親A・祖A1…）が言うので、字は出さない（T260）
 			const downloadLink = document.createElement('a');
 			downloadLink.href = pngUrl;
 			// ファイル名は `YYMMDD_NNN_指定名称.png`。組み立てとイベントの張り方は js/stitch.js。

@@ -26,7 +26,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-13a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-14a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -790,7 +790,8 @@
 		const head = document.createElement('div');
 		head.className = 'sr-result-head';
 		const color = st.host.color;
-		head.innerHTML = !color || color.showTitle() ? '<p class="sr-result-title">' + esc(t('sr.title')) + '</p>' : '';
+		// UmaStar（色を付ける）は、すぐ上のタブに同じ名前があるので見出しの字を出さない（T260）
+		head.innerHTML = color ? '' : '<p class="sr-result-title">' + esc(t('sr.title')) + '</p>';
 		const a = document.createElement('a');
 		a.href = st.png.url;
 		a.className = 'uma-btn uma-btn--primary sr-dl';
