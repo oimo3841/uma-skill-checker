@@ -17,6 +17,7 @@
 | [design-change-phase2.md](design-change-phase2.md) | 記録 | 2026-09-10 | 何を・何から何に・なぜ変えたかの対応表。カスケードレイヤーの前提、`.hidden` を残した理由、exam 適用時の申し送り10件 |
 | [design-change-phase3.md](design-change-phase3.md) | 記録 | 2026-09-10 | Phase 3 提案のうち承認された7件の実施記録。共通部品の追加、絞り込みの実装変更、人物列のクラス化、読み込み失敗時の案内 |
 | [design-proposals-phase3.md](design-proposals-phase3.md) | 課題 | 2026-09-10 | 追加改善の提案15件（優先度順）。着手・保留の状態はこの文書側で更新する |
+| [product-design-rules.md](product-design-rules.md) | 基準 | 2026-11-26〜 | 製品の見た目・置き場所の決まり。見た目を変える前に読む |
 
 ## デザインの「今の正」はどこにあるか
 
@@ -29,7 +30,7 @@
 | 画面の骨格（ステップのタブ・FAB・引き出し・ダイアログ） | [`css/shell.css`](../css/shell.css)。special.html と exam.html が読む |
 | 共通部品の見た目と状態（hover / focus / disabled / selected） | [`css/styleguide.html`](../css/styleguide.html) をブラウザで開く。`tokens.css` と `common.css` だけを読み込む確認専用ファイル |
 | ツールごとの差別化（アクセント色） | 各HTMLの `<style>` にある `:root` の6変数 |
-| 壊していないかの確認方法 | [`tests/visual/README.md`](../../tests/visual/README.md) |
+| 壊していないかの確認方法 | [`tests/visual/README.md`](../tests/visual/README.md) |
 
 ## 運用
 
