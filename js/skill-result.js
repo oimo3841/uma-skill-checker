@@ -26,7 +26,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-14a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-17a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -334,9 +334,13 @@
 	// 見本 T191-mock-2col-count-zoom.png の画素で測った比: 項目と項目の間 37px（3か所とも）÷ 名前と数の間 14.25px（14・14・13・16 の平均）
 	const CARD_ITEM_GAP_RATIO = 37 / 14.25;
 	const CARD_FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Meiryo","Yu Gothic",sans-serif';
+	// 字の大きさ（T265・おいもさんの決定「1.5版」）。物差しは一覧のスキルのパネルの名前の墨の高さ P（カードの幅の 0.0224 倍）。
+	// 名前と数の墨は P、合計の大きな数の墨は P の 1.8 倍。字の指定＝墨÷（墨と指定の比）
+	const CARD_PANEL_INK = 0.0224;
+	const CARD_BODY_RATIO = CARD_PANEL_INK / 0.955, CARD_BIG_RATIO = 1.8 * CARD_PANEL_INK / 0.766;
 	function cardMetrics(w) {
 		const k = w / 745;
-		return { k, h: Math.round(36 * k), border: Math.max(2, Math.round(2 * k)), shadow: Math.max(2, Math.round(3 * k)), radius: Math.round(8 * k), ts: Math.max(1, Math.round(1 * k)), gap: Math.round(12 * k) };
+		return { k, h: Math.round(CARD_BIG_RATIO * w * 1.2), border: Math.max(2, Math.round(2 * k)), shadow: Math.max(2, Math.round(3 * k)), radius: Math.round(8 * k), ts: Math.max(1, Math.round(1 * k)), gap: Math.round(12 * k) };
 	}
 	function drawSkillCard(x, cx, cy, cw, m, counts) {
 		const ch = m.h;
@@ -348,12 +352,12 @@
 		x.lineWidth = m.border; x.strokeStyle = CARD_BORDER; x.stroke();
 		const mid = cy + ch / 2;
 		const inner = cw - m.border * 2;
-		// 字の大きさ（名前 < 数 < 合計）。幅に入らなければ全体を縮める
-		let base = ch * 0.56;   // 見本の字の高さ（名前の漢字がカードの高さの約 55%）に合わせた
+		// 字の大きさ（名前＝数 < 合計）。幅に入らなければ全体を縮める
+		let base = CARD_BODY_RATIO * cw;
 		const items = ['unique', 'evo', 'gold', 'white'].map((kind) => [kind, t('sr.card.' + kind), counts[kind]]);
 		let pieces, total;
 		const layout = () => {
-			const fs = { name: base, num: base * 1.12, all: base * 1.32 };
+			const fs = { name: base, num: base, all: base * CARD_BIG_RATIO / CARD_BODY_RATIO };
 			const gap = base * 0.42, sq = base * 0.74;
 			const font = (px) => 'bold ' + px.toFixed(2) + 'px ' + CARD_FONT;
 			const text = (s, px) => {

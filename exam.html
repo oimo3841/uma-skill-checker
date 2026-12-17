@@ -42,7 +42,7 @@
 	<!-- 結合画像の保存をスマホでは共有のシートにする（T122。exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-11-09a"></script>
 	<!-- 本育成結果（T188・決定 775・783〜788）。②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2026-12-14a"></script>
+	<script src="js/skill-result.js?v=2026-12-17a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（T139。special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-14a"></script>
@@ -4761,6 +4761,8 @@
 			// T240: 因子一覧の6人分の人が入る組は、2列を選んでいても3列で組む（buildStitchedSetImage と同じ）
 			const twoCol = stitchCols === 2 && !stitchHasList6([0, 1, 2].filter(r => r < upTo).map(r => files[r]));
 			const shownLabels = [];
+			const inkIdx = [0, 1, 2].filter(r => files[r] && files[r].length && r < upTo);
+			const ink = stitchListInk(inkIdx.map(r => files[r]), inkIdx.map(r => persons[setIdx * 3 + r].video));
 			for (let r = 0; r < 3; r++) {
 				const idx = setIdx * 3 + r;
 				if (!files[r] || !files[r].length || r >= upTo) continue;
@@ -4770,7 +4772,7 @@
 				if (!c) continue;
 				if (c._fromVideo) { if (c._videoUncertain) videoWarnLabels.push(label); }
 				else if (c._stitchWarnings && c._stitchWarnings.length) warnings.push(...c._stitchWarnings);
-				banners.push(stitchDrawPersonBanner(c.width, label, 0, 0, null, null, { cards: false, factors: false }));
+				banners.push(stitchDrawPersonBanner(c.width, label, 0, 0, null, null, { cards: false, factors: false, ink: ink }));
 				contents.push(c);
 				if (twoCol) wides.push({ r: r, canvas: await stitchTwoColPerson(c, files[r], r === 0) });
 			}
@@ -9720,14 +9722,48 @@
 		function stitchHasList6(filesList) {
 			return !!window.UmaFactorList && filesList.some(files => files && files.length && UmaFactorList.isList6(files));
 		}
+		/* 因子一覧の結合画像の字の大きさ（T265・おいもさんの決定「1.5版」）。物差しはスキルのパネルの名前の墨の高さ P で、列の幅に比例する
+		   （6人分は列の幅の 0.0326 倍・1人分は 0.0224 倍）。役目ごとの墨は P の倍率（人の見出し 1.5・大きな数 1.8・見出し 1.15・本文 1.0・補足 0.85）。
+		   字の指定＝墨÷（墨と指定の比）。戻り値は列の幅に対する字の指定の比。因子画面の結合画像には当てない */
+		const STITCH_LIST_PANEL_INK = { six: 0.0326, one: 0.0224 };
+		function stitchListInk(filesList, videos) {
+			const kinds = filesList.map((files, i) => (window.UmaFactorList && files && files.length && UmaFactorList.isList6(files)) ? 'six'
+				: (videos && videos[i] && videos[i].list && videos[i].list.type === 'list1') ? 'one' : null).filter(Boolean);
+			if (!kinds.length) return null;
+			const P = STITCH_LIST_PANEL_INK[kinds.every(k => k === 'six') && kinds.length === filesList.length ? 'six' : 'one'];
+			return { head: 1.5 * P / 0.875, big: 1.8 * P / 0.766, label: 1.15 * P / 0.954, body: 1.0 * P / 0.955, sub: 0.85 * P / 0.94 };
+		}
+		/** ink があれば EFF_BANNER の字と行の高さを差し替えて draw を呼び、元に戻す（描画は同期） */
+		function stitchWithEffInk(ink, draw) {
+			if (!ink) return draw();
+			const vals = {
+				titleFont: ink.head, cardH: ink.big * 1.45, cardLabelFont: ink.label, cardValueFont: ink.big,
+				purpleFont: ink.body, purpleLineH: ink.body * 1.5, totalLabelFont: ink.body, totalNumFont: ink.big, totalRowH: ink.big * 1.33,
+				rangeFont: ink.sub, countFont: ink.big
+			};
+			const old = {};
+			Object.keys(vals).forEach(k => { old[k] = EFF_BANNER[k]; });
+			Object.assign(EFF_BANNER, vals);
+			try { return draw(); } finally { Object.assign(EFF_BANNER, old); }
+		}
+		/** 補足の帯の字の大きさを ink に合わせる（m は stitchNoteMetrics の戻り値。幅に入らなければ縮める） */
+		function stitchInkNoteMetrics(ctx, m, referenceWidth, sizingText, ink) {
+			if (!ink) return m;
+			let fontSize = Math.round(referenceWidth * ink.sub);
+			ctx.font = 'bold ' + fontSize + 'px sans-serif';
+			while (fontSize > 10 && ctx.measureText(sizingText).width > m.maxTextWidth) { fontSize -= 1; ctx.font = 'bold ' + fontSize + 'px sans-serif'; }
+			return Object.assign({}, m, { fontSize: fontSize, lineH: Math.round(fontSize * 1.8) });
+		}
+
 		function stitchDrawPersonBanner(width, groupLabel, totalDetected, sp70Count, factors, genes, opts) {
+			const ink = (opts && opts.ink) || null;
 			const withCards = !(opts && opts.cards === false);
 			const withFactors = !(opts && opts.factors === false);
 			// 字・余白・カードの高さの基準の幅（T160: 2列の3列目では幅の STITCH_TWO_COL_BANNER_K 倍。帯・カード・行は列の幅いっぱいのまま）
 			const sw = width * ((opts && opts.sizeK) || 1);
 			const pad = Math.round(sw * 0.03);
-			const titleH = Math.round(sw * 0.065);
-			const cardH = Math.round(sw * 0.185);
+			const titleH = Math.round(sw * (ink ? ink.head : 0.065));
+			const cardH = Math.round(sw * (ink ? 0.185 * ink.big * 700 / 72 : 0.185));
 			const cardBoxH = Math.round(cardH * STITCH_CARD_BOX_K);
 			const gapY = Math.round(sw * 0.02);
 			// 「他」は行を増やさず、その区分の最後の行の右端に添える（画面のハイライトと同じ形）。
@@ -9740,7 +9776,7 @@
 			pushBlock(factors, STITCH_FACTOR_TEXT_TOKEN, STITCH_FACTOR_MORE_TOKEN);
 			pushBlock(genes, STITCH_GENE_TEXT_TOKEN, STITCH_GENE_MORE_TOKEN);
 			const listLineCount = listBlocks.reduce((n, b) => n + b.lines.length, 0);
-			const listFont = Math.round(cardH * 0.26);
+			const listFont = Math.round(ink ? sw * ink.body : cardH * 0.26);
 			const listLineH = Math.round(listFont * 1.55);
 			const listBlockH = listLineCount ? (gapY + listLineCount * listLineH) : 0;
 			// 拡張モードの合計（評価点の合計÷消費SPの合計）の1行。渡されたときだけ（渡されなければ高さも描画も従来と同じ）。
@@ -9773,7 +9809,7 @@
 				const cardGap = Math.round(sw * 0.03);
 				const cardW = (width - pad * 2 - cardGap) / 2;
 				const radius = Math.round(sw * 0.02);
-				const labelFont = Math.round(cardH * 0.28), valueFont = Math.round(cardH * 0.56);
+				const labelFont = Math.round(ink ? sw * ink.label : cardH * 0.28), valueFont = Math.round(ink ? sw * ink.big : cardH * 0.56);
 				const base = Math.round(y + cardBoxH / 2 + valueFont * 0.36);
 				[
 					{ x: pad, label: '検出', value: String(totalDetected), bg: '#f5f8ff', border: '#cfe0fb', lc: '#3c5a99', vc: '#0f3fc9' },
@@ -9916,10 +9952,10 @@
 
 		// 数え方の脚注だけの帯。バナーとスクショ群の間（＝これまで補助テキスト欄が
 		// あった場所）に置く。右揃えなのも従来どおり。
-		function stitchDrawCountNoteBar(totalWidth, referenceWidth) {
+		function stitchDrawCountNoteBar(totalWidth, referenceWidth, ink) {
 			const c = document.createElement('canvas');
 			const ctx = c.getContext('2d');
-			const m = stitchNoteMetrics(ctx, totalWidth, referenceWidth, STITCH_COUNT_NOTE);
+			const m = stitchInkNoteMetrics(ctx, stitchNoteMetrics(ctx, totalWidth, referenceWidth, STITCH_COUNT_NOTE), referenceWidth, STITCH_COUNT_NOTE, ink);
 			c.width = totalWidth;
 			c.height = m.lineH;
 			// canvas の大きさを変えると描画状態が初期化されるので、ここで設定し直す
@@ -9980,12 +10016,12 @@
 			return lines;
 		}
 
-		function stitchDrawSharedNoteBar(totalWidth, referenceWidth, markInfo, show, run, personIdxs) {
+		function stitchDrawSharedNoteBar(totalWidth, referenceWidth, markInfo, show, run, personIdxs, ink) {
 			const s = Object.assign({ legend: true, conditions: true }, show || {});
 			// 測るための ctx（帯そのものは js/stitch.js の stitchDrawNoteBar が別のCanvasに描く）。
 			// **測るときと描くときで同じ font を使う**ため、m を取った ctx のまま measureText する。
 			const ctx = document.createElement('canvas').getContext('2d');
-			const m = stitchNoteMetrics(ctx, totalWidth, referenceWidth, STITCH_COUNT_NOTE);
+			const m = stitchInkNoteMetrics(ctx, stitchNoteMetrics(ctx, totalWidth, referenceWidth, STITCH_COUNT_NOTE), referenceWidth, STITCH_COUNT_NOTE, ink);
 			const fontSize = m.fontSize;
 			const maxTextWidth = m.maxTextWidth;
 
@@ -10141,8 +10177,8 @@
 		const STITCH_TWO_COL_GROUP_GAP = 0.5;    // 脚注と凡例の間（行の高さに対する割合）
 		// 2列の3列目の帯（見出し・カード・シナリオ因子と遺伝子の字・効率を指定のパネルと合計）の字・余白・カードの高さの倍率（T160・656）
 		const STITCH_TWO_COL_BANNER_K = 0.85;
-		function stitchTwoColNoteMetrics(ctx, width, referenceWidth) {
-			const fontSize = STITCH_TWO_COL_NOTE_FONT;
+		function stitchTwoColNoteMetrics(ctx, width, referenceWidth, ink) {
+			const fontSize = ink ? Math.round(referenceWidth * ink.sub) : STITCH_TWO_COL_NOTE_FONT;
 			const pad = Math.round(referenceWidth * 0.03);
 			ctx.font = 'bold ' + fontSize + 'px sans-serif';
 			return { fontSize: fontSize, pad: pad, maxTextWidth: Math.max(fontSize, width - pad * 2), lineH: Math.round(fontSize * STITCH_TWO_COL_NOTE_LINE) };
@@ -10160,9 +10196,9 @@
 			}
 			return lines;
 		}
-		function stitchDrawTwoColNoteBar(width, referenceWidth, markInfo, show) {
+		function stitchDrawTwoColNoteBar(width, referenceWidth, markInfo, show, ink) {
 			const ctx = document.createElement('canvas').getContext('2d');
-			const m = stitchTwoColNoteMetrics(ctx, width, referenceWidth);
+			const m = stitchTwoColNoteMetrics(ctx, width, referenceWidth, ink);
 			const maxW = m.maxTextWidth;
 			const stitchWrapText = stitchTwoColWrap;   // この帯の中の折り返しは、行頭の句読点を避ける形で
 			const info = markInfo || {};
@@ -10326,6 +10362,8 @@
 			// （6人分の人の画はスキルのパネルが1列なので、2列の右の列に積む祖1・祖2 がとても小さくなる）
 			const show = stitchShowEffective(stitchHasList6(activeIndexes.map(i => run.files[i])) ? Object.assign({}, run, { cols: 3 }) : run);
 			const twoCol = show.cols === 2;   // 2列（T154）
+			// 因子一覧の画の字の大きさ（T265）。因子画面の画は null（今までどおり）
+			const ink = stitchListInk(activeIndexes.map(i => run.files[i]), activeIndexes.map(i => run.videos ? run.videos[i] : null));
 			// 印の凡例に出すもの（セット内の全員ぶんをまとめる）
 			const usedMarkKinds = new Set();
 			const markSuppressed = new Set();
@@ -10394,7 +10432,7 @@
 					bannerCanvases.push(null);
 				} else {
 					bannerCanvases.push(stitchDrawPersonBanner(contentCanvas.width, label, detected, sp70Count, factorHl, geneHl,
-						{ cards: show.banner, factors: show.scenario, totalText: totalText }));
+						{ cards: show.banner, factors: show.scenario, totalText: totalText, ink: ink }));
 				}
 				contentCanvases.push(contentCanvas);
 				personMeta.push({ idx: idx, label: label, sp70Count: sp70Count, greenCount: greenCount });
@@ -10417,12 +10455,12 @@
 				// 帯は 親→祖1→祖2 の順。人と人の間にだけ線（決定 620）。効率を指定の3人の帯の高さはそろえない（決定 612）
 				// 字・余白・カードの高さは列の幅の STITCH_TWO_COL_BANNER_K 倍を基準にする（T160・656）
 				const banners2 = headings ? bannerSpecs.map((sp, i) => {
-					const opts = Object.assign({}, sp.opts, { rule: i < bannerSpecs.length - 1, sizeK: STITCH_TWO_COL_BANNER_K });
+					const opts = Object.assign({}, sp.opts, { rule: i < bannerSpecs.length - 1, sizeK: ink ? 1 : STITCH_TWO_COL_BANNER_K, ink: ink });   // T265: 因子一覧の画は字を縮めない（見出しは P の 1.5 倍）
 					return effOn
-						? stitchDrawEffPersonBanner(col3W, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes, opts)
+						? stitchWithEffInk(ink, () => stitchDrawEffPersonBanner(col3W, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes, opts))
 						: stitchDrawPersonBanner(col3W, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes, opts);
 				}) : [];
-				const notes2 = stitchDrawTwoColNoteBar(col3W, col3W, markInfo, show);
+				const notes2 = stitchDrawTwoColNoteBar(col3W, col3W, markInfo, show, ink);
 				// 印＋凡例だけのとき（見出しが出ない）は、3列目を置かず、凡例を1・2列目の下に幅いっぱいの帯で置く
 				// （決定 618 の左の余白〔3列の帯と同じ〕。T160: 字は3列目の補助の帯と同じ 40px・上の区切り線なし〔647・656・662〕）
 				const legendUnder = !headings && !!notes2;
@@ -10431,7 +10469,7 @@
 					grands: grandWides,
 					col3: headings ? banners2.concat([notes2]) : [],
 					col3W: col3W,
-					under: legendUnder ? (spanW) => stitchDrawTwoColNoteBar(spanW, contentCanvases[0].width, markInfo, show) : null
+					under: legendUnder ? (spanW) => stitchDrawTwoColNoteBar(spanW, contentCanvases[0].width, markInfo, show, ink) : null
 				});
 				out._layout.headings = headings;
 				out._layout.noteFont = notes2 && !legendUnder ? notes2._fontSize : 0;
@@ -10445,12 +10483,12 @@
 
 			// 効率を指定の帯: 紫の行数を全員でそろえて（帯の高さをそろえて）描く
 			if (effBannerSpecs.length) {
-				const minLines = Math.max.apply(null, effBannerSpecs.map(sp => effPurpleLayout(sp.width, sp.factors, sp.genes, show.scenario).lineCount));
+				const minLines = stitchWithEffInk(ink, () => Math.max.apply(null, effBannerSpecs.map(sp => effPurpleLayout(sp.width, sp.factors, sp.genes, show.scenario).lineCount)));
 // 合計の箱は、同じセットの誰かが持っていれば、持たない人にも高さだけ確保する（帯の高さをそろえる。微調整1・B）
 const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				effBannerSpecs.forEach(sp => {
-					bannerCanvases[sp.slot] = stitchDrawEffPersonBanner(sp.width, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes,
-						Object.assign({ purpleMinLines: minLines, totalReserve: anyTotal }, sp.opts));
+					bannerCanvases[sp.slot] = stitchWithEffInk(ink, () => stitchDrawEffPersonBanner(sp.width, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes,
+						Object.assign({ purpleMinLines: minLines, totalReserve: anyTotal }, sp.opts)));
 				});
 			}
 			const bannerRow = bannerCanvases.length === 1 ? bannerCanvases[0] : stitchConcatHorizontallyTopAligned(bannerCanvases);
@@ -10465,9 +10503,9 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			// 数え方の脚注は検出数カードに従う（カードの数の断りなので、カードが無ければ出さない。
 			// シナリオ因子の ON/OFF には関わらない）
 			// 効率を指定は、この脚注を補助テキストの帯の先頭へ移した（常に出すため。stitchDrawSharedNoteBar の effNote）
-			const countNoteBar = (show.banner && !effOn) ? stitchDrawCountNoteBar(rowWidth, contentCanvases[0].width) : null;
+			const countNoteBar = (show.banner && !effOn) ? stitchDrawCountNoteBar(rowWidth, contentCanvases[0].width, ink) : null;
 			const noteBar = stitchDrawSharedNoteBar(rowWidth, contentCanvases[0].width, markInfo,
-				{ legend: show.legend, conditions: show.conditions }, run, personMeta.map(p => p.idx));
+				{ legend: show.legend, conditions: show.conditions }, run, personMeta.map(p => p.idx), ink);
 
 			const totalWidth = Math.max(bannerRow.width, rowWidth,
 				countNoteBar ? countNoteBar.width : 0,

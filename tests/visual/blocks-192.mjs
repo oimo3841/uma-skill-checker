@@ -441,15 +441,16 @@ export async function register192(env) {
 				// T240（おいもさんの決定）: 見出しの顔の切り出しは札に掛からない（右の3列に札の縁の色が無い）
 				assert(heads.every((h) => h.edge <= 2), `T240 ${N} 3列の人の見出しの顔の右に、札の左の縁が縦の線で写らない（右の3列の色の画素 2 以下）`, heads.map((h) => h.edge));
 				assert(r.crop && r.crop.w === 150 && r.crop.h === 160 && same(r.crop.top, [255, 0, 0]), `T250 ${N} 6人分の見出しの顔の切り出しは顔の矩形そのまま（上の端が残る）`, r.crop);
-				// T250（おいもさんの決定）: タイトルのバーは倍率なし（高さ 70px・字は 20〜34px）
-				assert(r.final.filter((x) => x.cols === 3).every((x) => x.bar === 70 && (x.barFont == null || (x.barFont >= 20 && x.barFont <= 34))), `T250 ${N} 6人分のタイトルのバーは 70px（倍率なし）`, r.final.filter((x) => x.cols === 3).map((x) => [x.bar, x.barFont]));
+				// T265（おいもさんの決定「1.5版」。T250 の「倍率なし」は置き換え）: タイトルのバーの字は 34px より大きく、高さは字の 2.06 倍
+				assert(r.final.filter((x) => x.cols === 3).every((x) => x.barFont > 34 && Math.abs(x.bar - x.barFont * 2.06) <= 1), `T265 ${N} 6人分のタイトルのバーは 1.5版の字の大きさ`, r.final.filter((x) => x.cols === 3).map((x) => [x.bar, x.barFont]));
 			} else {
 				const three = r.final.filter((x) => x.cols === 3);
 				assert(three.length === 2 && three.every((x) => Math.abs(x.ring - x.want) <= x.want * 0.05), `T223(3) ${N} 3列の結合画像の顔の輪も画面の幅 × ${RING_OF_SCREEN}（人の画は縮めずに並ぶ）`, three);
 				const plain = (x) => x.headK === 1 && x.sizeK === 1;
-				const headOnly = (x) => x.h === Math.round(x.w * 0.03) * 2 + Math.round(x.w * 0.065);
+				// T265: 見出しの字は列の幅 × 1.5 × 0.0326 ÷ 0.875
+				const headOnly = (x) => x.h === Math.round(x.w * 0.03) * 2 + Math.round(x.w * (1.5 * 0.0326 / 0.875));
 				assert(r.banners.length === 3 && r.banners.every((x) => plain(x) && x.cards) && r.pre.length === 3 && r.pre.every((x) => plain(x) && headOnly(x)),
-					`T250 ${N} 6人分の帯は OCR の後も前も倍率なし（前は見出しだけの帯の高さが 余白×2＋幅の 0.065）`, { after: r.banners, pre: r.pre });
+					`T265 ${N} 6人分の帯は OCR の後も前も列の倍率なし（前は見出しだけの帯の高さが 余白×2＋1.5版の見出し）`, { after: r.banners, pre: r.pre });
 			}
 			assert(r.final.filter((x) => x.cols === 2).length === 2 && r.final.every((x) => !x.size || x.size[0] * x.size[1] <= 16777216), `T223(3) ${N} 2列の結合画像もできる`, r.final);
 			// T240（おいもさんの決定）: 6人分の組は2列を選んでも3列と同じ並び（同じ大きさ）
@@ -491,7 +492,7 @@ export async function register192(env) {
 			const three2 = await panel();
 			assert(three2.wires.every((w) => w === '2') && three2.pressed.every((p) => p === '2') && (file !== 'exam' || three2.cond.every((v) => !v)),
 				`T250 ${N} 6人分でなければ、2列の絵${file === 'exam' ? '（「集計条件」は出ない）' : ''}`, three2);
-			// T250（おいもさんの決定）: 1人分の因子一覧の見出しは倍率なし
+			// T265（おいもさんの決定「1.5版」）: 1人分の因子一覧の見出しも 1.5版の大きさ
 			await page.evaluate(() => { setStitchCols(3); persons.forEach((p) => { p.files = []; p.video = null; }); updateProcessBtn(); });
 			const oneImp = await runImport(page, 'list1');
 			const one = await page.evaluate(async (file) => {
@@ -502,10 +503,10 @@ export async function register192(env) {
 				const b0 = stitchDrawPersonBanner, got = [];
 				stitchDrawPersonBanner = function (w) { const c = b0.apply(this, arguments); got.push([w, c.height]); return c; };
 				try { await buildVideoPreviewSetImage(0, videoSetFiles(0)); } finally { stitchDrawPersonBanner = b0; }
-				return { banners: got, ok: got.map(([w, h]) => h === Math.round(w * 0.03) * 2 + Math.round(w * 0.065)) };
+				return { banners: got, ok: got.map(([w, h]) => h === Math.round(w * 0.03) * 2 + Math.round(w * (1.5 * 0.0224 / 0.875))) };
 			}, file);
-			assert(file === 'special' ? one.size.length >= 1 && one.size.every((v) => v === 24) && one.kept.every(Boolean) && one.bar === 70 : one.ok.length >= 1 && one.ok.every(Boolean),
-				`T250 ${N} 1人分の因子一覧の見出しは倍率なし`, { one, imp: oneImp && oneImp.ok });
+			assert(file === 'special' ? one.size.length >= 1 && one.size.every((v) => v === 30) && one.kept.every(Boolean) && one.bar === 70 : one.ok.length >= 1 && one.ok.every(Boolean),
+				`T265 ${N} 1人分の因子一覧の見出しは 1.5版の大きさ`, { one, imp: oneImp && oneImp.ok });
 			assert(unexpected(sp.errors).length === 0, `T223(3) ${N} 想定の外のコンソールのエラーなし`, unexpected(sp.errors).slice(0, 3));
 			await sp.ctx.close();
 		});
