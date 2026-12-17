@@ -9746,12 +9746,11 @@
 			Object.assign(EFF_BANNER, vals);
 			try { return draw(); } finally { Object.assign(EFF_BANNER, old); }
 		}
-		/** 補足の帯の字の大きさを ink に合わせる（m は stitchNoteMetrics の戻り値。幅に入らなければ縮める） */
-		function stitchInkNoteMetrics(ctx, m, referenceWidth, sizingText, ink) {
+		/** 注記の帯の字を ink の本文（パネルの名前と同じ大きさ）にする（m は stitchNoteMetrics の戻り値。幅に入らなければ縮めずに折り返す。T265・1.0倍の決定） */
+		function stitchInkNoteMetrics(ctx, m, referenceWidth, ink) {
 			if (!ink) return m;
-			let fontSize = Math.round(referenceWidth * ink.sub);
+			const fontSize = Math.round(referenceWidth * ink.body);
 			ctx.font = 'bold ' + fontSize + 'px sans-serif';
-			while (fontSize > 10 && ctx.measureText(sizingText).width > m.maxTextWidth) { fontSize -= 1; ctx.font = 'bold ' + fontSize + 'px sans-serif'; }
 			return Object.assign({}, m, { fontSize: fontSize, lineH: Math.round(fontSize * 1.8) });
 		}
 
@@ -9955,9 +9954,10 @@
 		function stitchDrawCountNoteBar(totalWidth, referenceWidth, ink) {
 			const c = document.createElement('canvas');
 			const ctx = c.getContext('2d');
-			const m = stitchInkNoteMetrics(ctx, stitchNoteMetrics(ctx, totalWidth, referenceWidth, STITCH_COUNT_NOTE), referenceWidth, STITCH_COUNT_NOTE, ink);
+			const m = stitchInkNoteMetrics(ctx, stitchNoteMetrics(ctx, totalWidth, referenceWidth, STITCH_COUNT_NOTE), referenceWidth, ink);
+			const lines = stitchTwoColWrap(ctx, STITCH_COUNT_NOTE, m.maxTextWidth);
 			c.width = totalWidth;
-			c.height = m.lineH;
+			c.height = m.lineH * lines.length;
 			// canvas の大きさを変えると描画状態が初期化されるので、ここで設定し直す
 			ctx.font = 'bold ' + m.fontSize + 'px sans-serif';
 			ctx.fillStyle = '#ffffff';
@@ -9965,7 +9965,7 @@
 			ctx.fillStyle = STITCH_NOTE_COLOR;
 			ctx.textBaseline = 'top';
 			ctx.textAlign = 'right';
-			ctx.fillText(STITCH_COUNT_NOTE, totalWidth - m.pad, Math.round(m.lineH * 0.15));
+			lines.forEach((t, i) => ctx.fillText(t, totalWidth - m.pad, m.lineH * i + Math.round(m.lineH * 0.15)));
 			ctx.textAlign = 'left';
 			return c;
 		}
@@ -10021,7 +10021,7 @@
 			// 測るための ctx（帯そのものは js/stitch.js の stitchDrawNoteBar が別のCanvasに描く）。
 			// **測るときと描くときで同じ font を使う**ため、m を取った ctx のまま measureText する。
 			const ctx = document.createElement('canvas').getContext('2d');
-			const m = stitchInkNoteMetrics(ctx, stitchNoteMetrics(ctx, totalWidth, referenceWidth, STITCH_COUNT_NOTE), referenceWidth, STITCH_COUNT_NOTE, ink);
+			const m = stitchInkNoteMetrics(ctx, stitchNoteMetrics(ctx, totalWidth, referenceWidth, STITCH_COUNT_NOTE), referenceWidth, ink);
 			const fontSize = m.fontSize;
 			const maxTextWidth = m.maxTextWidth;
 
@@ -10178,7 +10178,7 @@
 		// 2列の3列目の帯（見出し・カード・シナリオ因子と遺伝子の字・効率を指定のパネルと合計）の字・余白・カードの高さの倍率（T160・656）
 		const STITCH_TWO_COL_BANNER_K = 0.85;
 		function stitchTwoColNoteMetrics(ctx, width, referenceWidth, ink) {
-			const fontSize = ink ? Math.round(referenceWidth * ink.sub) : STITCH_TWO_COL_NOTE_FONT;
+			const fontSize = ink ? Math.round(referenceWidth * ink.body) : STITCH_TWO_COL_NOTE_FONT;
 			const pad = Math.round(referenceWidth * 0.03);
 			ctx.font = 'bold ' + fontSize + 'px sans-serif';
 			return { fontSize: fontSize, pad: pad, maxTextWidth: Math.max(fontSize, width - pad * 2), lineH: Math.round(fontSize * STITCH_TWO_COL_NOTE_LINE) };
