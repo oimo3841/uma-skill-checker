@@ -82,12 +82,13 @@ export async function register265(env) {
 				CanvasRenderingContext2D.prototype.fillText = function (t) { px[String(t)] = Number((this.font.match(/([\d.]+)px/) || [0, 0])[1]); return ft.apply(this, arguments); };
 				try { const c = stitchDrawPersonBanner(800, '親A', 12, 3, null, null, { ink }); return { h: c.height, px }; } finally { CanvasRenderingContext2D.prototype.fillText = ft; }
 			};
-			const ink = { head: 1.5 * 0.0326 / 0.875, big: 1.8 * 0.0326 / 0.766, label: 1.15 * 0.0326 / 0.954, body: 0.0326 / 0.955, sub: 0.85 * 0.0326 / 0.94 };
+			const ink = { head: 1.5 * 0.0326 / 0.875, big: 1.8 * 0.0326 / 0.766, label: 1.15 * 1.3 * 0.0326 / 0.954, body: 0.0326 / 0.955, sub: 0.85 * 0.0326 / 0.94, list: 1.15 * 0.0326 / 0.955 };
 			const note = stitchDrawCountNoteBar(880, 880, ink), two = stitchTwoColNoteMetrics(document.createElement('canvas').getContext('2d'), 880, 880, ink);
 			return { note: { h: note.height, two: two.fontSize }, six: draw(ink), plain: draw(null), kinds: [stitchListInk([[]], [null]), !!stitchListInk([[1]], [{ list: { type: 'list1' } }])] };
 		});
 		assert(r.six.px['親A'] === Math.round(800 * 1.5 * 0.0326 / 0.875) && r.six.px['12'] === Math.round(800 * 1.8 * 0.0326 / 0.766), 'T265(3) 因子一覧の帯の見出しと大きな数は 1.5版の大きさ', r.six);
 		assert(r.note.two === Math.round(880 * 0.0326 / 0.955) && r.note.h === Math.round(r.note.two * 1.8) * 2, 'T265(3) 注記の字はパネルの名前と同じ大きさ・幅に入らなければ縮めずに折り返す', r.note);
+		assert(r.six.px['検出'] === Math.round(800 * 1.15 * 1.3 * 0.0326 / 0.954), 'T265(3) 因子一覧の札の字は約1.3倍', r.six.px);
 		assert(r.plain.px['親A'] === 52 && r.plain.px['12'] === 83, 'T265(3) 因子画面の帯は今までの大きさ（見出し 52px・数 83px）', r.plain);
 		assert(r.kinds[0] === null && r.kinds[1] === true, 'T265(3) 因子一覧でない画には当てない・1人分の因子一覧には当てる', r.kinds);
 		assert(jsErrors(sp.errors).length === 0, 'T265 想定の外のコンソールのエラーなし（UmaExam）', jsErrors(sp.errors).slice(0, 3));
