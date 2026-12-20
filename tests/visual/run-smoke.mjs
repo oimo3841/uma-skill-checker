@@ -213,6 +213,7 @@ import { register251 } from './blocks-251.mjs';
 import { register253 } from './blocks-253.mjs';
 import { register265 } from './blocks-265.mjs';
 import { register260 } from './blocks-260.mjs';
+import { register269 } from './blocks-269.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15779,6 +15780,8 @@ await register253({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 await register265({ block, assert, browser, base, openPage });
 // T260（2026-12-13）: 結合画像のパネルに手で色を付ける（見出しは「T260」）。tests/visual/blocks-260.mjs
 await register260({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T269（2026-12-20）: Deck α の表・テキストの書き出し（見出しは「T269」）。tests/visual/blocks-269.mjs
+await register269({ block, assert, browser, base, fs, path });
 
 await browser.close();
 await close();

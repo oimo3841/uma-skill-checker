@@ -23,7 +23,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-11-06b';
+	const DECK_ALPHA_JS_VERSION = '2026-12-20a';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -690,6 +690,131 @@
 	}
 	$('#nudge').onclick = openData;
 
+	/* ---------- 表・テキストの書き出し（T269）。表計算ソフトでの管理と、利用者が自分で AI などに渡す用。読み込みには使えない（戻すのは JSON のバックアップ）。
+	   表は1行に1人（親・祖1・祖2）で、スキルは1つを1列にして★の数を入れる。★が読めなかったものは ?、持っていないものは空。
+	   範囲 view＝今の表のとおり（セット・絞り込み・並び・「祖2人も数える」を反映）／all＝保存している親とスキルの全部 ---------- */
+	const EXPORT_PICK = false; // true: 含める中身（祖・スキル・遺伝子）を利用者が選ぶ
+	const X = { range: 'view', gp: true, skills: true, genes: true };
+	const ROLE = ['親', '祖1', '祖2'];
+	function exportData() {
+		const M = S.M, all = X.range === 'all';
+		const parents = all ? S.doc.parents.slice().sort((a, b) => b.date.localeCompare(a.date) || b.no - a.no) : visParents();
+		const gp = (all || S.settings.gp) && X.gp;
+		const sheetOf = (p, k) => { if (!k) return p.sheet; const g = (p.gp || [])[k - 1]; if (!g) return null; const q = g.link != null ? M.byId.get(g.link) : g; return q && q.sheet; };
+		const members = (p) => M.fam(p).slice(0, gp ? 3 : 1).map((m, k) => ({ m, k, sheet: sheetOf(p, k) || {} }));
+		let cols = [], extra = [];
+		if (X.skills) {
+			if (all) {
+				const ids = new Set(), names = new Set();
+				S.doc.parents.forEach((p) => members(p).forEach((x) => { Object.keys(x.m.skills || {}).forEach((id) => ids.add(id)); Object.keys(x.sheet).forEach((n) => names.add(n)); }));
+				const lists = [K.defaultList(S.doc), S.doc.exam];
+				lists.forEach((l) => { if (l) Object.keys(l.skills).forEach((id) => ids.add(id)); });
+				cols = [...ids].map(K.skill).sort((a, b) => a.order - b.order); extra = [...names];
+			} else cols = visRows(parents);
+		}
+		return { all, parents, gp, members, cols, extra };
+	}
+	const starCell = (v) => v == null ? '' : v < 0 ? '?' : v;
+	const setNames = (p) => (p.sets || []).map((id) => K.findSet(S.doc, id)).filter(Boolean).map(K.setName);
+	const styleNames = (p) => ((p.tags && p.tags.style) || []).map((v) => K.STYLE[v]).filter(Boolean);
+	const uniqOf = (m) => (m.uma && K.uniqName(m.uma)) || '';
+	const umaParts = (m) => { const c = m.uma && K.costume(m.uma); return c ? [c.chara, c.title] : ['', '']; };
+	function exportTable(d) {
+		const gene = X.genes && !isExam();
+		const head = ['親No', '役', '持ち主', '登録日', 'ウマ娘', '衣装', '脚質', 'レース/周回セット', '青因子', '青★', '赤因子', '赤★', '固有スキル', '緑★'].concat(gene ? ['遺伝子'] : [], d.cols.map((s) => s.name), d.extra);
+		const rows = [head];
+		d.parents.forEach((p) => d.members(p).forEach(({ m, k, sheet }) => {
+			const u = umaParts(m), b = m.blue, r = m.red;
+			const row = [+String(p.id).replace(/^p/, ''), ROLE[k], p.owner === 'friend' ? 'フレンド' : '自分', p.date, u[0], u[1], k ? '' : styleNames(p).join('・'), k ? '' : setNames(p).join('、'),
+				b ? K.BLUE[b[0]] || '' : '', b ? starCell(b[1]) : '', r ? K.RED[r[0]] || '' : '', r ? starCell(r[1]) : '', uniqOf(m), starCell(m.green)];
+			if (gene) { const t = S.M.geneText(m, null); row.push(t === 'なし' ? '' : t); }
+			d.cols.forEach((s) => row.push(starCell((m.skills || {})[s.id])));
+			d.extra.forEach((n) => row.push(starCell(sheet[n])));
+			rows.push(row);
+		}));
+		return rows;
+	}
+	/** 表計算ソフトが式と読まないように、= + - @ で始まる文字には ' を付ける */
+	const cellText = (v) => { const t = String(v).replace(/[\t\r\n]+/g, ' '); return typeof v === 'string' && /^[=+\-@]/.test(t) ? "'" + t : t; };
+	const toTsv = (rows) => rows.map((r) => r.map(cellText).join('\t')).join('\n');
+	/** CSV は Excel が文字化けしないように BOM 付きの UTF-8・改行は CRLF */
+	const toCsv = (rows) => '\uFEFF' + rows.map((r) => r.map((v) => { const t = cellText(v); return /[",]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(',')).join('\r\n') + '\r\n';
+	function exportText(d) {
+		const star = (v) => v == null ? '' : '★' + (v < 0 ? '?' : v);
+		const factor = (names, f) => f ? (names[f[0]] || '不明') + star(f[1]) : '不明';
+		const set = d.all ? null : curSet();
+		const L = ['# ウマ娘の因子の登録データ（Deck から書き出し）', '', '- 書き出した日: ' + today('-'), '- 親: ' + d.parents.length + '人'];
+		if (!d.all) {
+			L.push('- 表: ' + (isExam() ? 'UmaExam（技能試験）' : 'UmaStar') + (isExam() ? '' : '／レース・周回セット: ' + K.setName(set) + (set && set.kind === 'race' && K.raceShortText(set.race) ? '（' + K.raceShortText(set.race) + '）' : '')));
+			if (d.parents.length < S.doc.parents.length) L.push('- 画面の絞り込みで、保存している' + S.doc.parents.length + '人のうち' + d.parents.length + '人を出しています');
+		}
+		L.push('', '## 読み方', '- ★は因子の星の数。★? は星の数が読めなかったもの。', '- 青因子＝能力、赤因子＝適性、緑因子＝固有スキル、白因子＝スキル。');
+		if (d.gp) L.push('- 祖1・祖2 は、その親を育てたときに継承元にした2人。');
+		const fams = d.parents.map((p) => d.members(p));
+		if (d.cols.length) {
+			L.push('', '## 対象のスキル（' + d.cols.length + '種）', '（）内は、そのスキルの因子を持つ親の人数' + (d.gp ? '（祖が持つ場合を含む）' : '') + '。');
+			const held = [], none = [];
+			d.cols.forEach((s) => { const n = fams.filter((f) => f.some((x) => x.m.skills && s.id in x.m.skills)).length; const eff = !d.all && isExam() && K.EFF[s.id] != null ? '・効率' + K.EFF[s.id] : ''; if (n) held.push('- ' + s.name + '（' + n + '人' + eff + '）'); else none.push(s.name + (eff ? '（' + eff.slice(1) + '）' : '')); });
+			L.push(...held);
+			if (none.length) L.push('', '### 持っている親がいないスキル（' + none.length + '種）', none.join('、'));
+		}
+		L.push('', '## 親の一覧');
+		const shown = new Set(d.cols.map((s) => s.id));
+		d.parents.forEach((p, i) => {
+			L.push('', '### 親No.' + String(p.id).replace(/^p/, '') + ' ' + (p.owner === 'friend' ? '（フレンド）' : '（自分）') + ' ' + K.fullName(p.uma) + ' ' + p.date + '登録');
+			if (styleNames(p).length) L.push('- 脚質: ' + styleNames(p).join('・'));
+			if (setNames(p).length) L.push('- レース/周回セット: ' + setNames(p).join('、'));
+			fams[i].forEach(({ m, k, sheet }) => {
+				L.push('- ' + ROLE[k] + (k ? ' ' + (m.missing ? '（消えた親）' : K.fullName(m.uma)) : '') + ': 青 ' + factor(K.BLUE, m.blue) + '／赤 ' + factor(K.RED, m.red) + '／緑 ' + (m.green == null ? '不明' : (uniqOf(m) || '固有') + star(m.green)));
+				if (X.skills) {
+					const white = Object.keys(m.skills || {}).filter((id) => shown.has(id)).map(K.skill).sort((a, b) => a.order - b.order).map((s) => s.name + star(m.skills[s.id]));
+					d.extra.forEach((n) => { if (n in sheet) white.push(n + star(sheet[n])); });
+					L.push('  - 白: ' + (white.join('、') || 'なし'));
+				}
+				if (X.genes && !isExam()) { const t = S.M.geneText(m, null); if (t !== 'なし') L.push('  - 遺伝子: ' + t); }
+			});
+		});
+		return L.join('\n') + '\n';
+	}
+	const today = (sep) => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join(sep || ''); };
+	/** 共有の小窓が使えれば共有（iPhone の「ファイル」に保存など）、なければダウンロード。共有をやめたときは false */
+	async function saveFile(name, text, type) {
+		const blob = new Blob([text], { type });
+		try { if (navigator.canShare && navigator.share) { const f = new File([blob], name, { type }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return true; } } } catch (e) { if (e && e.name === 'AbortError') return false; }
+		const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+		return true;
+	}
+	async function copyText(text, what) {
+		try { await navigator.clipboard.writeText(text); toast(what + 'をコピーしました'); return; } catch (e) { /* 下の小窓で手でコピーする */ }
+		nav(() => { openSheet('<h2 id="sheetTitle">コピーできませんでした<span class="sub">下の文を全部選んでコピーしてください。</span></h2><textarea class="txt" id="copyArea" readonly rows="10" style="width:100%"></textarea><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>'); $('#copyArea').value = text; $('#copyArea').select(); bindClose(); });
+	}
+	async function runExport(kind) {
+		const d = exportData();
+		if (!d.parents.length) { toast('出せる親がいません'); return; }
+		if (kind === 'tsv') await copyText(toTsv(exportTable(d)), '表');
+		else if (kind === 'text') await copyText(exportText(d), 'テキスト');
+		else {
+			const csv = kind === 'csv', name = 'uma-deck-list-' + today() + (csv ? '.csv' : '.txt');
+			if (await saveFile(name, csv ? toCsv(exportTable(d)) : exportText(d), csv ? 'text/csv' : 'text/plain')) toast('保存しました（' + name + '）');
+		}
+	}
+	function exportHtml() {
+		const d = exportData();
+		const seg = (v, t) => '<button type="button" data-range="' + v + '" aria-pressed="' + (X.range === v) + '">' + t + '</button>';
+		const pick = (v, t) => '<button class="tag" type="button" data-inc="' + v + '" aria-pressed="' + X[v] + '">' + t + '</button>';
+		const line = (label, a, at, b, bt) => '<div class="opt"><span class="small">' + label + '</span><span class="row"><button class="btn" type="button" data-xp="' + a + '">' + at + '</button><button class="btn" type="button" data-xp="' + b + '">' + bt + '</button></span></div>';
+		return '<div class="xph">表・テキストで出す</div>' +
+			'<div class="opt"><span class="seg sm" role="group" aria-label="出す範囲">' + seg('view', '今の表のとおり') + seg('all', '全部') + '</span><span class="muted small" id="xpCount">親' + d.parents.length + '人' + (X.skills ? '・スキル' + (d.cols.length + d.extra.length) + '種' : '') + '</span></div>' +
+			(EXPORT_PICK ? '<div class="row">' + pick('gp', '祖') + pick('skills', 'スキル') + (isExam() ? '' : pick('genes', '遺伝子')) + '</div>' : '') +
+			line('表計算ソフト向け', 'tsv', 'コピー', 'csv', 'CSVで保存') + line('テキスト（AIにも渡せる）', 'text', 'コピー', 'txt', '保存');
+	}
+	function bindExport() {
+		const q = (sel) => $('#sheetIn').querySelectorAll(sel);
+		q('[data-xp]').forEach((b) => { b.onclick = () => runExport(b.dataset.xp); });
+		q('[data-range]').forEach((b) => { b.onclick = () => { X.range = b.dataset.range; dataView(); }; });
+		q('[data-inc]').forEach((b) => { b.onclick = () => { X[b.dataset.inc] = !X[b.dataset.inc]; dataView(); }; });
+	}
+
 	/* ---------- データ（バックアップ。C-275 の 3。版13 の仮のデータ・終了をまねる・登録の画面を試すは入れない＝C-275 の 5。
 	   「ホーム画面に追加」の案内は T92 で外した〔11/3 の C の却下〕） ---------- */
 	function openData() {
@@ -701,17 +826,16 @@
 			'<div class="opt"><span>最後の書き出し：' + (d == null ? 'まだ' : d === 0 ? '今日' : d + '日前') + '　<span class="muted small">親' + S.doc.parents.length + '人</span></span></div>' +
 			'<div class="row"><button class="btn pri" type="button" id="exportBtn" style="flex:1">書き出す（JSON）</button><button class="btn" type="button" id="importBtn" style="flex:1">読み込む</button></div>' +
 			'<p class="small muted">iPhone の Safari は、しばらく開かないとデータを消すことがあります。書き出したファイルを「ファイル」に残してください。</p>' +
+			(S.doc.parents.length ? exportHtml() : '') +
 			'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
+		bindExport();
 		$('#exportBtn').onclick = doExport; $('#importBtn').onclick = () => { $('#importFile').value = ''; $('#importFile').click(); };
 		bindClose();
 	}
 	$('#moreBtn').onclick = openData;
 	async function doExport() {
 		const doc = K.buildExport(S.doc); const text = JSON.stringify(doc); const name = K.exportFileName();
-		const blob = new Blob([text], { type: 'application/json' });
-		let done = false;
-		try { if (navigator.canShare && navigator.share) { const f = new File([blob], name, { type: 'application/json' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); done = true; } } } catch (e) { if (e && e.name === 'AbortError') return; }
-		if (!done) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+		if (!await saveFile(name, text, 'application/json')) return;
 		S.settings.lastExport = new Date().toISOString(); saveSettings(); renderNudge(); toast('書き出しました（' + name + '・' + Math.round(text.length / 1024) + 'KB）'); dataView();
 	}
 	$('#importFile').onchange = async () => {

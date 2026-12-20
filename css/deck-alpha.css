@@ -1,4 +1,4 @@
-/* css/deck-alpha.css — 新しい Deck の α版（T88・C-275）の見た目（deck-alpha.html と deck-alpha-register.html が読む）。版は 2026-11-22a（?v= と同じ）。
+/* css/deck-alpha.css — 新しい Deck の α版（T88・C-275）の見た目（deck-alpha.html と deck-alpha-register.html が読む）。版は 2026-12-20a（?v= と同じ）。
  * T94（2026-11-04・C-282）: 方眼紙デザイン。モック版14（lab/deck-v14/deck-v14.css）の版A（今の字体）を製品に移し、おいもさんの回答（T94 への連絡）を入れた。
  * 見本（FiveThirtyEight「Science Isn't Broken」）から読み取った全体の決まり:
  *   1. 背景は方眼紙。データの点も文字も方眼の上に置く    2. 区切りは太い黒の横線だけ。カード・角丸の枠・影は使わない
@@ -373,6 +373,7 @@ canvas.ov { display: block; }
 .tslot .tl { font-size: 11px; font-weight: 700; color: var(--gp-sub); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .tslot label { font-weight: 500; color: var(--gp-ink); display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
 .tslot select { width: 100%; }
+.sheet .xph { font-size: 13px; font-weight: 700; border-top: 1px solid var(--gp-line); padding-top: 10px; }
 .opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .opt .k { font-size: 12px; color: var(--gp-sub); }
 /* 注意・できない・できた: 黒の線と太字だけ（決まり 4・5） */
@@ -541,4 +542,4 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2026-11-22a"; }
+:root { --deck-alpha-css-version: "2026-12-20a"; }

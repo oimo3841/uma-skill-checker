@@ -1,0 +1,74 @@
+// T269（2026-12-20）の検査。Deck α の「⋯」の「表・テキストで出す」。
+//  表（コピー＝タブ区切り・CSV）: 1行に1人・列がそろう・BOM と CRLF・表計算が式と読む字で始まらない・★は保存の値のとおり。
+//  範囲「今の表のとおり」はセットと絞り込みを反映し、「全部」は保存の親の全部。テキストは人ごとの因子を書く。保存データは変えない。
+// run-smoke.mjs の末尾から register269() で呼ばれる（`npm run test:visual -- --only=T269`）。
+import { tmpdir } from 'node:os';
+
+export async function register269(env) {
+	const { block, assert, browser, base, fs, path } = env;
+
+	for (const [w, theme] of [[360, 'dark'], [1280, 'light']]) {
+		await block('T269 Deck α ―― 表・テキストの書き出し（' + w + 'px・' + (theme === 'light' ? 'ライト' : 'ダーク') + '）', async () => {
+			const pc = w > 720; const tag = w + '/' + theme;
+			const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, isMobile: !pc, hasTouch: !pc, colorScheme: theme, acceptDownloads: true });
+			await ctx.addInitScript(() => {
+				try { Object.defineProperty(navigator, 'canShare', { value: undefined }); } catch (e) { /* 無ければよい */ }
+				window.__clip = null;
+				try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } } }); } catch (e) { /* 無ければよい */ }
+			});
+			const page = await ctx.newPage();
+			page.setDefaultTimeout(8000);
+			const errs = [];
+			page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+			page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
+			const ready = () => page.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc, null, { timeout: 15000 });
+			const more = pc ? '#moreBtnPc' : '#moreBtn';
+			const saved = () => page.evaluate(async () => { const l = await window.DeckAlpha.store.load(); return JSON.stringify([l.parents, l.meta.doc]); });
+			await page.goto(base + '/deck-alpha.html'); await ready();
+
+			await page.click(more);
+			assert(await page.locator('#sheetIn [data-xp]').count() === 0, tag + ' 親がいないときは書き出しの欄を出さない');
+
+			await page.addScriptTag({ url: base + '/tests/visual/deck-alpha-mock.js' });
+			await page.evaluate(async () => { const K = window.DeckAlpha; const d = window.__deckAlphaMock.makeMock(12, 7); K.archiveEnded(d); d.parents[0].skills = Object.assign({}, d.parents[0].skills); await K.store.replaceAll(d); });
+			await page.reload(); await ready();
+			const before = await saved();
+			await page.click(more);
+			const sheet = await page.evaluate(() => { const s = document.getElementById('sheet'); return { over: s.scrollWidth - s.clientWidth, doc: document.documentElement.scrollWidth - innerWidth }; });
+			assert(sheet.over <= 0 && sheet.doc <= 0, tag + ' 小窓に横スクロールが出ない', sheet);
+
+			const copy = async (k) => { await page.evaluate(() => { window.__clip = null; }); await page.click('#sheetIn [data-xp="' + k + '"]'); await page.waitForFunction(() => window.__clip !== null); return page.evaluate(() => window.__clip); };
+			const tsv = (await copy('tsv')).split('\n').map((l) => l.split('\t'));
+			const head = tsv[0];
+			assert(head.slice(0, 6).join() === '親No,役,持ち主,登録日,ウマ娘,衣装' && tsv.every((r) => r.length === head.length), tag + ' 表: 見出しと列の数がそろう', { cols: head.length, bad: tsv.filter((r) => r.length !== head.length).length });
+			assert(tsv.length === 1 + 12 * 3 && tsv.slice(1, 4).map((r) => r[1]).join() === '親,祖1,祖2', tag + ' 表: 1行に1人（親・祖1・祖2）', tsv.length);
+			assert(!tsv.some((r) => r.some((v) => /^[=+\-@]/.test(v))), tag + ' 表: 式と読まれる字で始まるマスが無い');
+			// ★は保存の値のとおり（親の行）
+			const truth = await page.evaluate(() => { const S = window.__deckAlpha.S, K = window.DeckAlpha; return S.doc.parents.map((p) => ({ no: p.id.slice(1), skills: Object.fromEntries(Object.entries(p.skills).map(([id, v]) => [K.skill(id).name, v < 0 ? '?' : String(v)])) })); });
+			const skillCols = head.map((h, i) => [h, i]).slice(head.indexOf('遺伝子') + 1);
+			const wrong = [];
+			tsv.slice(1).filter((r) => r[1] === '親').forEach((r) => { const t = truth.find((x) => x.no === r[0]); skillCols.forEach(([name, i]) => { if (r[i] !== (t.skills[name] || '')) wrong.push([r[0], name, r[i], t.skills[name]]); }); });
+			assert(skillCols.length > 0 && wrong.length === 0, tag + ' 表: スキルの列の★が保存の値と同じ', wrong.slice(0, 5));
+
+			const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#sheetIn [data-xp="csv"]')]);
+			const file = path.join(tmpdir(), 't269-' + w + '-' + dl.suggestedFilename());
+			await dl.saveAs(file);
+			const csv = fs.readFileSync(file, 'utf8'); fs.rmSync(file, { force: true });
+			assert(/^uma-deck-list-\d{8}\.csv$/.test(dl.suggestedFilename()) && csv.charCodeAt(0) === 0xFEFF && csv.endsWith('\r\n') && csv.split('\r\n').length === tsv.length + 1, tag + ' CSV: ファイル名・BOM・CRLF・行の数', { name: dl.suggestedFilename(), lines: csv.split('\r\n').length });
+
+			const text = await copy('text');
+			assert((text.match(/^### 親No\./gm) || []).length === 12 && (text.match(/^- 祖1 /gm) || []).length === 12 && /## 対象のスキル（\d+種）/.test(text) && !/undefined|\[object/.test(text), tag + ' テキスト: 親12人・祖・対象のスキル', text.slice(0, 300));
+
+			// 絞り込み: 持ち主＝フレンドだけ。「今の表のとおり」は減り、「全部」は12人のまま
+			await page.evaluate(() => { const d = window.__deckAlpha; d.S.pf.owner.add('friend'); d.renderAll(); });
+			const friends = await page.evaluate(() => window.__deckAlpha.S.doc.parents.filter((p) => p.owner === 'friend').length);
+			const view = (await copy('tsv')).split('\n').filter((l) => l.split('\t')[1] === '親').length;
+			await page.click('#sheetIn [data-range="all"]');
+			const all = (await copy('tsv')).split('\n').filter((l) => l.split('\t')[1] === '親').length;
+			assert(friends < 12 && view === friends && all === 12, tag + ' 範囲: 「今の表のとおり」は絞り込みを反映し、「全部」は全員', { friends, view, all });
+			assert(await saved() === before, tag + ' 書き出しても保存データは変わらない');
+			assert(errs.length === 0, tag + ' コンソールのエラーなし', errs);
+			await ctx.close();
+		});
+	}
+}
