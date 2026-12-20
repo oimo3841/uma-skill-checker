@@ -27,7 +27,8 @@ export async function register269(env) {
 			await page.goto(base + '/deck-alpha.html'); await ready();
 
 			await page.click(more);
-			assert(await page.locator('#sheetIn [data-xp]').count() === 0 && await page.locator('#sheetIn #importBtn').count() === 1, tag + ' 親がいないときは、バックアップの欄だけを出す');
+			const none = await page.evaluate(() => ({ heads: document.querySelectorAll('#sheetIn h3').length, out: [...document.querySelectorAll('#sheetIn [data-xp], #sheetIn [data-range]')].map((b) => b.disabled), imp: document.getElementById('importBtn').disabled, black: [...document.querySelectorAll('#sheetIn [data-xp]')].map((b) => getComputedStyle(b).backgroundColor), opacity: [...document.querySelectorAll('#sheetIn [data-xp]')].map((b) => getComputedStyle(b).opacity) }));
+			assert(none.heads === 3 && none.out.length === 8 && none.out.every(Boolean) && !none.imp && none.black.every((c) => c === 'rgba(0, 0, 0, 0)') && none.opacity.every((o) => o === '1'), tag + ' 親がいないときも3つの欄を出し、出力のボタンは灰色で押せない（読み込むは押せる）', none);
 
 			await page.addScriptTag({ url: base + '/tests/visual/deck-alpha-mock.js' });
 			await page.evaluate(async () => { const K = window.DeckAlpha; const d = window.__deckAlphaMock.makeMock(12, 7); K.archiveEnded(d); d.parents[0].skills = Object.assign({}, d.parents[0].skills); await K.store.replaceAll(d); });

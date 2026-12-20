@@ -23,7 +23,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-20a';
+	const DECK_ALPHA_JS_VERSION = '2026-12-20b';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -807,10 +807,11 @@
 			return '<div class="x2">' + BTN('id="importBtn"', '読み込む') + BTN('id="exportBtn"', '書き出す (JSON)', true) + '</div>' +
 				'<p class="xd">α版でデータの形が変わることがあります。iPhone の Safari は、しばらく開かないとデータを消すことがあります。ときどき書き出して保存してください。</p>';
 		}
-		const opt = (v, label) => { const d = exportData(v); return '<button type="button" role="radio" data-range="' + v + '" data-kind="' + kind + '" aria-checked="' + (X[kind] === v) + '"><b>' + label + '</b><span>親' + d.parents.length + '人・スキル' + (d.cols.length + d.extra.length) + '種</span></button>'; };
+		const off = S.doc.parents.length ? '' : ' disabled'; // 登録が0件のときは、欄は出して押せなくする
+		const opt = (v, label) => { const d = exportData(v); return '<button type="button" role="radio" data-range="' + v + '" data-kind="' + kind + '" aria-checked="' + (X[kind] === v) + '"' + off + '><b>' + label + '</b><span>親' + d.parents.length + '人・スキル' + (d.cols.length + d.extra.length) + '種</span></button>'; };
 		const [copy, file, ext] = kind === 'table' ? ['tsv', 'csv', 'CSV'] : ['text', 'txt', 'TXT'];
 		return '<div class="xrange" role="radiogroup" aria-label="' + OUT[kind] + 'に出力する内容">' + opt('view', '画面の表示どおり') + opt('all', 'すべて') + '</div>' +
-			'<div class="x2">' + BTN('data-xp="' + copy + '"', 'コピー') + BTN('data-xp="' + file + '"', '書き出す (' + ext + ')', true) + '</div>';
+			'<div class="x2">' + BTN('data-xp="' + copy + '"' + off, 'コピー') + BTN('data-xp="' + file + '"' + off, '書き出す (' + ext + ')', true) + '</div>';
 	}
 	const outSection = (kind) => '<section class="xsec" data-sec="' + kind + '"><h3 class="xh">' + OUT[kind] + (kind === 'backup' ? '<small>最後の書き出し：' + lastDay() + '</small>' : '') + '</h3>' + outBody(kind) + '</section>';
 	function bindOut() {
@@ -823,8 +824,7 @@
 	}
 	function openData() { if (curView !== dataView) nav(dataView); else dataView(); }
 	function dataView() {
-		const kinds = S.doc.parents.length ? KINDS : ['backup']; // 親がいないときは、読み込むための欄だけ
-		openSheet('<div class="xout"><h2 id="sheetTitle" class="xt">データ出力</h2>' + kinds.map(outSection).join('') + '</div><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
+		openSheet('<div class="xout"><h2 id="sheetTitle" class="xt">データ出力</h2>' + KINDS.map(outSection).join('') + '</div><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
 		bindOut();
 	}
 	$('#moreBtn').onclick = openData;
