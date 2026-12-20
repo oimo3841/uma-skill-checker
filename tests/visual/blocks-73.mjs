@@ -21,7 +21,8 @@ export async function register73(env) {
 	const ROSTERS = {
 		R1: { umaId: 'uma-0179', cardIds: CARDS, skillFilter: {} },
 		R2: { umaId: 'uma-0179', cardIds: CARDS, skillFilter: { distance: 'long', style: 'oikomi', surface: 'turf' } },
-		R3: { umaId: 'uma-0179', cardIds: CARDS, skillFilter: { distance: 'short', style: 'nige', surface: 'dirt' } }
+		// T270: 逃げは中団・後方を既定で外す。変更の前の結果と比べるので、戻した指定にする
+		R3: { umaId: 'uma-0179', cardIds: CARDS, skillFilter: { distance: 'short', style: 'nige', surface: 'dirt' }, outsideOptions: { positionIncluded: true } }
 	};
 	// 変更の前（d499a61）の結果（5枚・既定の除外・②は空・締め切り 30 秒）
 	const BEFORE = {

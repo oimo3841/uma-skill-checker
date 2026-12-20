@@ -214,6 +214,7 @@ import { register253 } from './blocks-253.mjs';
 import { register265 } from './blocks-265.mjs';
 import { register260 } from './blocks-260.mjs';
 import { register269 } from './blocks-269.mjs';
+import { register270 } from './blocks-270.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15782,6 +15783,9 @@ await register265({ block, assert, browser, base, openPage });
 await register260({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T269（2026-12-20）: Deck α の表・テキストの書き出し（見出しは「T269」）。tests/visual/blocks-269.mjs
 await register269({ block, assert, browser, base, fs, path });
+
+// T270（2026-12-20）: 脚質が逃げのときに中団・後方のスキルを外す（見出しは「中団後方」）。tests/visual/blocks-270.mjs
+await register270({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 await browser.close();
 await close();

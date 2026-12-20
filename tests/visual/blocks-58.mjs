@@ -244,7 +244,9 @@ export async function register58(env) {
 		const b = await readRows(sp2.page);
 		// ①の絞り込みは①で得るスキル（本育成で取得の行）の顔ぶれも変えるので、行の差は「①の判定で合わないもの」だけであることを見る（本育成の扱いは問わずに判定する）
 		const bIds = b.rows.map((r) => r.id), aIds = a.rows.map((r) => r.id);
-		const gone = bIds.filter((id) => !aIds.includes(id));
+		// T270: ①が逃げのときは、中団・後方が条件のスキルも既定で一覧に出ない（絞り込みの判定とは別。blocks-270 が見る）
+		const POS = new Set(readJson('data/position-condition-skills.json').entries.map((e) => String(e.skillId)));
+		const gone = bIds.filter((id) => !aIds.includes(id) && !POS.has(id));
 		const goneFit = await sp2.page.evaluate(({ ids, f }) => { const C = UmaSkillDeckCore; const sel = {}; ['distance', 'style', 'surface'].forEach((k) => { if (f[k]) sel[k] = [f[k]]; }); return ids.filter((id) => C.matchesFilters(C.findSkill(id), sel, null)); }, { ids: gone, f: FILTER });
 		const order = aIds.every((id, i) => i === 0 || bIds.indexOf(aIds[i - 1]) < bIds.indexOf(id));
 		assert(gone.length > 0 && goneFit.length === 0 && aIds.every((id) => bIds.includes(id)) && order, '検索小窓(3) 絞り込みなしの一覧（' + b.rows.length + '件）から消えた ' + gone.length + '件は、どれも①の判定で合わないもの・ありのときの一覧（' + a.rows.length + '件）は並びも同じ', { gone: gone.length, goneFit: goneFit.slice(0, 3), order });

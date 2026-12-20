@@ -2671,6 +2671,38 @@ console.log('\n=== 20. 同点の行を決める字の形の表と、最後の1�
 	}
 }
 
+/* ──────────────────────── 21. 脚質が逃げのときに外すスキル（T270） ────────────────────────
+   data/position-condition-skills.json。説明文に中団・後方がある「検索に出るスキル」のうち、脚質のタグを持たないもの
+   （持つものは脚質の絞り込みで外れる）は、entries（外す）か kept（外さない）のどちらかに必ず載る。漏れたら落とす＝データの更新で分類し忘れない。 */
+const POSITION_FILE = 'position-condition-skills.json';
+console.log('\n=== 21. 脚質が逃げのときに外すスキル（' + POSITION_FILE + '） ===');
+{
+	const read = (f) => readJsonFile(path.join(REPO_ROOT, DIR, f));
+	const pr = read(POSITION_FILE), dr = read('skill-descriptions.json'), sr = read(SEARCHABLE_IDS_FILE);
+	check(pr.ok && dr.ok && sr.ok, POSITION_FILE + ' と、突き合わせる2つのファイルが読める');
+	if (pr.ok && dr.ok && sr.ok) {
+		const searchable = new Set((sr.data.entries || []).map((e) => String(e.skillId)));
+		const byId = new Map(master.data.skills.map((x) => [String(x.id), x]));
+		docs.extendedSkill.entries.forEach((x) => { if (searchable.has(String(x.id))) byId.set(String(x.id), x); });
+		const textById = new Map(dr.data.entries.map((e) => [String(e.skillId), String(e.text).replace(/\n/g, '')]));
+		const listed = (pr.data.entries || []).concat(pr.data.kept || []);
+		const bad = [], seen = new Set();
+		listed.forEach((e) => {
+			const id = String(e.skillId), sk = byId.get(id);
+			if (seen.has(id)) bad.push(id + ' が重複');
+			seen.add(id);
+			if (!sk) bad.push(id + ' が検索に出るスキルに無い');
+			else if (sk.name !== e.name) bad.push(id + ' の name が違う（' + e.name + ' / ' + sk.name + '）');
+			else if (!/中団|後方/.test(textById.get(id) || '')) bad.push(id + ' の説明文に中団・後方が無い');
+		});
+		none(bad, POSITION_FILE + ' の行が検索に出るスキルを指し、説明文に中団・後方がある');
+		const missing = [];
+		byId.forEach((sk, id) => { if (sk.tags && !(sk.tags.style || []).length && /中団|後方/.test(textById.get(id) || '') && !seen.has(id)) missing.push(id + ' ' + sk.name); });
+		none(missing, '説明文に中団・後方があるスキル（脚質のタグなし）が、全部 ' + POSITION_FILE + ' の entries か kept にある');
+		console.log('     外す ' + (pr.data.entries || []).length + '件・外さない ' + (pr.data.kept || []).length + '件');
+	}
+}
+
 if (warnings.length > 0) {
 	console.log('\n=== 警告（検査は落とさないが、放置しないこと。' + warnings.length + '件） ===');
 	warnings.forEach((w) => console.log('  ・' + w));

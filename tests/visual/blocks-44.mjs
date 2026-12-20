@@ -207,9 +207,10 @@ export async function register44(env) {
 			const p = (roster, opts) => { const x = C.populationOf(roster, opts); const d = UmaSkillDeckCore.getRosterPtDetail(roster); const low = d ? d.lowHintIds : []; const back = new Set(low); pairs.forEach((pr) => pr.forEach((id, i) => { if (low.includes(id)) back.add(pr[1 - i]); }));
 				const restored = x.ids.filter((id) => back.has(id)).length; const restoredNoRace = (x.noRaceExcludedIds || []).filter((id) => back.has(id)).length;
 				return { n: x.ids.length, noRace: (x.noRaceExcludedIds || []).length, opt: x.optionExcludedIds.length, race: x.raceExcludedIds.length, user: (x.recommendExcludedIds || []).length, restored: restored + restoredNoRace, low: low.length }; };
-			const P1 = Object.assign({}, A, { skillFilter: { surface: 'turf', style: 'nige', distance: 'long' }, race: race('race-0003') });
+			// T270: 逃げは中団・後方を既定で外す。ここは以前の実測と比べるので、戻した指定（positionIncluded）で数える（外す方は blocks-270 が見る）
+			const P1 = Object.assign({}, A, { skillFilter: { surface: 'turf', style: 'nige', distance: 'long' }, race: race('race-0003'), outsideOptions: { positionIncluded: true } });
 			const P2 = Object.assign({}, FULL, { race: race('race-0001') });
-			const P3 = Object.assign({}, A, { skillFilter: { surface: 'turf', style: 'nige', distance: 'medium' } });
+			const P3 = Object.assign({}, A, { skillFilter: { surface: 'turf', style: 'nige', distance: 'medium' }, outsideOptions: { positionIncluded: true } });
 			// T155（決定 626）: T144（C-348）の「タグに無いレース場の限定」の表（core の getSkillVenueLimits。id は書き写さない）で、レースのレース場が表に無いために
 			//   レースで外れたスキル（venueOnly）。レース場だけを表のレース場に替えたレースなら母集団に入るものだけを数える（ほかの理由でも外れるものは数えない）
 			const LIM = UmaSkillDeckCore.getSkillVenueLimits();

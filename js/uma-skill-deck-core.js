@@ -20,7 +20,7 @@
 
 	// このファイルの版。HTML側の ?v= クエリとの3点一致を納品前にgrepで確認する（B節ルール4）。
 	// common.js・uma-skill-deck.js とは独立した番台。
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-06b';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-20a';
 
 	/* ============================================================
 	 * 定数
@@ -72,6 +72,8 @@
 		'data/searchable-extended-ids.json': '2026-12-01a',
 		// 検索に出さないスキルの id の一覧（T130・2026-11-08。おいもさんの決定 497）。継承できないので出さない。ツールの側で持つ。searchable-extended-ids.json と同じ経路で読む
 		'data/search-excluded-skills.json': '2026-11-08a',
+		// 脚質が逃げのときに外すスキル（中団・後方が条件。T270）。search-excluded-skills.json と同じ経路（loadExtraCatalog）で読む
+		'data/position-condition-skills.json': '2026-12-20a',
 		// サポカで得られないスキル（公開用・独自カテゴリ3のみ。2026-10-16c・C-163）。②の「サポカ外」ボタンの候補。データ側が規則で作る。loadNonSupportSkills() が読む
 		'data/non-support-skills.json': '2026-12-01a',
 		'data/training-umamusume.json': '2026-11-30a',
@@ -172,6 +174,8 @@
 	/* 検索に出さないスキルの id の一覧（T130・決定 497）。継承できないスキル（「＋」の進化スキルと同じ扱い）。マスターのスキルも含みうる。
 	   読み込みは SEARCHABLE_EXTENDED_IDS_SOURCE と同じ経路。読めなければ空（＝何も外さない） */
 	const SEARCH_EXCLUDED_SOURCE = { category: 'searchExcludedSkill', path: 'data/search-excluded-skills.json' };
+	/* 脚質が逃げのときに外すスキルの id の一覧（T270）。中団・後方の位置が発動の条件のもの。「条件で検索」「オススメサポ」「脚質オススメ」が使う。読めなければ空（＝何も外さない） */
+	const POSITION_CONDITION_SOURCE = { category: 'positionCondition', path: 'data/position-condition-skills.json' };
 	const EXTRA_CATALOG_SOURCES = [
 		{ category: 'scenarioFactor', path: 'data/scenario-inheritance-factors.json' },
 		// 遺伝子（C-67）。**tags を持たないので「条件でスキルを検索」の母集団には入らない**
@@ -777,6 +781,12 @@
 	let searchableExtendedIds = new Set();
 	// 検索に出さないスキルの id（SEARCH_EXCLUDED_SOURCE から。T130）。読めなければ空＝何も外さない
 	let searchExcludedIds = new Set();
+	// 脚質が逃げのときに外すスキルの id（POSITION_CONDITION_SOURCE から。T270）
+	let positionSkillIds = new Set();
+	/** 中団・後方の除外が効く脚質（逃げだけ）か */
+	const isFrontRunnerStyle = (style) => style === 'nige';
+	const POSITION_EXCLUDE_LABEL = '中団・後方';
+	const OUTSIDE_POSITION_CHIP = 'position';
 	let trainingSources = { };
 	let trainingMeta = { loaded: false, sources: [] };
 	/**
@@ -1483,6 +1493,10 @@
 		const exGot = await fetchCatalogDoc(SEARCH_EXCLUDED_SOURCE, cached, forceRefresh);
 		searchExcludedIds = new Set(((exGot.data && exGot.data.entries) || []).filter(e => e && e.skillId).map(e => String(e.skillId)));
 		if (exGot.data) nextCache[SEARCH_EXCLUDED_SOURCE.category] = exGot.data;
+		// 逃げのときに外すスキル（T270）。同じキャッシュの箱
+		const posGot = await fetchCatalogDoc(POSITION_CONDITION_SOURCE, cached, forceRefresh);
+		positionSkillIds = new Set(((posGot.data && posGot.data.entries) || []).filter(e => e && e.skillId).map(e => String(e.skillId)));
+		if (posGot.data) nextCache[POSITION_CONDITION_SOURCE.category] = posGot.data;
 
 		// 1件も読めなかったカテゴリは**黙って進めない**（C-49）。
 		// 組み込みの写しを持たないカテゴリ（拡張スキル）では、取得にもキャッシュにも
@@ -2968,7 +2982,9 @@
 		// 段13・C2: 「除外」（exclude）。保存値が無いセットは初期値（C-185 から 低効果・デバフ・視野・持久力回復の4つ）で読む。保存値が {} なら「何も除外しない」。4つ以外の保存値は読まない（消さない）。
 		// 段12 の「絞り込み」（filter）は push 前に置き換えたので読まない（消しもしない。ルール28）
 		const exclude = outsideExcludeOf(o.exclude && typeof o.exclude === 'object' && !Array.isArray(o.exclude) ? o.exclude : OUTSIDE_EXCLUDE_DEFAULT);
-		return { count: count, typeMin: typeMin, exclude: exclude, pinned: outsidePinnedOf(o.pinned, count), cards: outsideSavedCardsOf(o.cards), skillPins: outsideSkillPinsOf(o.skillPins) };
+		// T270: 中団・後方は、逃げのとき既定で除外。利用者が「除外」のボタンを戻したことだけを保存する（positionIncluded）
+		const positionIncluded = o.positionIncluded === true;
+		return { count: count, typeMin: typeMin, exclude: exclude, positionIncluded: positionIncluded, pinned: outsidePinnedOf(o.pinned, count), cards: outsideSavedCardsOf(o.cards), skillPins: outsideSkillPinsOf(o.skillPins) };
 	}
 	/**
 	 * ピン止めしたスキル（C-247 の画面と保存・T18。roster.outsideOptions.skillPins。スキルID の配列・押した順）を、決めた形に読む。
@@ -3625,6 +3641,8 @@
 		const po = popOpts || {};
 		const oex = (po.exclude && typeof po.exclude === 'object') ? outsideExcludeOf(po.exclude) : outsideOptionsOf(r).exclude;
 		const excluding = Object.keys(oex).length > 0;
+		// T270: 脚質が逃げのときは、中団・後方が条件のスキルを外す（小窓の「除外」で戻せる）
+		const posOut = isFrontRunnerStyle(resolvedFilterOf(r).style) && !outsideOptionsOf(r).positionIncluded;
 		// C-130・D: ②で追加済みのスキル（po.addedSkillIds）は、除外の設定に関わらず数える（除外が効くのは、オススメで選ぶカードの母集団の、追加済みでないスキルだけ）
 		// C-131: 組のどちらかが②にあれば、もう一方も追加済みとして数える
 		const added = new Set(withEquivalents((Array.isArray(po.addedSkillIds) ? po.addedSkillIds : []).filter(id => typeof id === 'string')));
@@ -3666,7 +3684,7 @@
 			if (!race && !added.has(s.id) && isRaceConditionSkill(s)) { if (keep) pinRestored.add(s.id); else { noRaceOut.push(s.id); return; } }
 			// C-185: 距離ごとの個別除外（②で追加済みは、除外の設定と同じく数える）
 			if (!added.has(s.id) && userEx.has(s.id)) { if (keep) pinRestored.add(s.id); else { userOut.push(s.id); return; } }
-			if (excluding && !added.has(s.id) && outsideExcludesSkill(findSkill(s.id), oex)) { if (keep) pinRestored.add(s.id); else { excludeOut.push(s.id); return; } }
+			if (!added.has(s.id) && ((posOut && positionSkillIds.has(s.id)) || (excluding && outsideExcludesSkill(findSkill(s.id), oex)))) { if (keep) pinRestored.add(s.id); else { excludeOut.push(s.id); return; } }
 			ids.push(s.id);
 		});
 		const out = { ok: true, ids: ids, set: new Set(ids), takenIds: Array.from(taken), offIds: Array.from(off), skillExcludedIds: Array.from(skipped), raceExcludedIds: raceOut, race: race,
@@ -6374,6 +6392,9 @@
 		'.usd-out-optcaret { font-size: 9px; }',
 		'.usd-out-segbtn:disabled { cursor: not-allowed; color: var(--uma-off); background: var(--uma-off-bg); border-color: var(--uma-off); }',
 		'.usd-out-chiprow { display: flex; flex-wrap: wrap; gap: var(--uma-sp-1-5); }',
+		// T270: 逃げで5つになるときは、360px でも1行に収まるよう間と余白を詰める
+		'.usd-out-chiprow--five { gap: var(--uma-sp-1); }',
+		'.usd-out-chiprow--five .usd-out-segbtn { padding: 0 var(--uma-sp-2-5); }',
 		// 「種類 ▾」の選択欄（④・段11）: 6行（種類名・−・数・＋）と、右下の「指定 N／5枚」
 		'.usd-out-types { display: flex; flex-direction: column; gap: var(--uma-sp-1); }',
 		'.usd-out-typerow { display: flex; align-items: center; gap: var(--uma-sp-2); min-height: 36px; }',
@@ -6968,7 +6989,8 @@
 
 		// 選択肢チップ。中身は本物の checkbox のままなので、既存のJSとテストがそのまま掴める
 		// （.usd-chip はテンプレートのスキル名チップで使用済みのため .usd-opt にしてある）
-		'.usd-selrow { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--uma-sp-3); }',
+		'.usd-selrow { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--uma-sp-2); }',
+		'.usd-exlabel[hidden] { display: none; }',
 		'.usd-lowtoggle { display: inline-flex; align-items: center; gap: var(--uma-sp-1-5); min-height: 44px; cursor: pointer; }',
 		'.usd-lowtoggle[hidden] { display: none; }',
 		'.usd-opt { display: inline-flex; align-items: center; gap: var(--uma-sp-1-5);',
@@ -8251,6 +8273,8 @@
 	let pickerFilters = {};
 	// 「条件で検索」の小窓の「効果「…」以下を除外」（作業2・2026-10-18）。小窓の中だけの状態（保存しない。開き直すと既定のOFF＝全部見える）
 	let pickerLowOff = false;
+	// 「条件で検索」の「中団・後方」の除外（T270）。脚質が逃げのときだけ出る。既定は除外。保存しない（開き直すと除外に戻る）
+	let pickerPosOff = true;
 	TAG_AXES.forEach(a => { pickerFilters[a.key] = []; });
 	/**
 	 * 「目標のレースの距離」の入力欄の文字（C-96・C-97）。**寿命は `pickerFilters` と同じ**
@@ -8461,17 +8485,24 @@
 						'<div data-usd-el="filter-axes"></div>' +
 						'<div class="flex items-center justify-between flex-wrap gap-x-2 mb-1">' +
 							'<div class="usd-selrow">' +
-							'<label class="flex items-center gap-1.5 text-xs text-slate-600 whitespace-nowrap">' +
-								'<input type="checkbox" data-usd-act="picker-select-all"/> 表示中を全て選択' +
+							'<label class="flex items-center gap-1 text-xs text-slate-600 whitespace-nowrap">' +
+								'<input type="checkbox" data-usd-act="picker-select-all"/> 全て選択' +
 							'</label>' +
-							// 低効果の除外（既定OFF）。段階の名前と件数は renderPickerLowEffect が入れる。押す場所は 28px（T27 で 44 → 28。段7c の基準 24 以上）
+							// T270: 除外の2つ（低効果・中団と後方）は「除外：」でまとめて1行にする。どちらも出ないときは見出しも出さない
+							'<span class="text-xs text-slate-500 usd-exlabel" data-usd-el="exclude-label" hidden>除外：</span>' +
+							// 低効果の除外（既定OFF）。段階の名前は renderPickerExcludes が入れる（件数は T270 で消した）。押す場所は 28px（T27 で 44 → 28。段7c の基準 24 以上）
 							'<label class="usd-lowtoggle text-xs text-slate-600" data-usd-el="low-toggle" hidden>' +
 								'<input type="checkbox" data-usd-act="picker-low-effect"/>' +
-								'<span>効果「<span data-usd-el="low-name"></span>」以下を除外<span data-usd-el="low-count"></span></span>' +
+								'<span><span data-usd-el="low-name"></span>以下</span>' +
+							'</label>' +
+							// T270: 脚質が逃げのときだけ出る。既定は除外（チェックあり）
+							'<label class="usd-lowtoggle text-xs text-slate-600" data-usd-el="pos-toggle" hidden>' +
+								'<input type="checkbox" data-usd-act="picker-position"/>' +
+								'<span>' + POSITION_EXCLUDE_LABEL + '</span>' +
 							'</label>' +
 							'</div>' +
 							// T27（2026-10-31・おいもさんの決定）: N は追加できるスキルの数。選べない件数の文（result-excluded）は消した
-							'<p class="text-xs text-slate-500">絞り込み結果（<span data-usd-el="result-count">0件</span>）</p>' +
+							'<p class="text-xs text-slate-500 whitespace-nowrap"><span data-usd-el="result-count">0件</span></p>' +
 						'</div>' +
 						// 高さは .usd-results（下の CORE_STYLES）。**インラインの style をやめた** ――
 						// 選択肢パネルを畳んだぶんをここへ足すのに、CSS 変数で足し算する必要があるため。
@@ -8595,6 +8626,7 @@
 			const el = e.target;
 			if (el.dataset.usdAct === 'picker-select-all') { togglePickerSelectAll(el.checked); return; }
 			if (el.dataset.usdAct === 'picker-low-effect') { togglePickerLowEffect(el.checked); return; }
+			if (el.dataset.usdAct === 'picker-position') { togglePickerPosition(el.checked); return; }
 			if (el.dataset.usdEl === 'filter-check') { onPickerFilterChange(el); return; }
 			if (el.dataset.usdEl === 'skill-check') { onPickerCheck(el.value, el.checked); return; }
 			// 緑スキル（段9）は確定ボタンを通さず、押したその場で受け皿へ流す
@@ -9161,7 +9193,7 @@
 	 * 追加済み（`picker.excludeIds`）と、パッシブ（緑スキルの一覧のほうへ行く）は、これまでどおり一覧に出さない。
 	 * 返す `skill` は母集団の実体そのもの（印は行の側に付け、スキルの側は書き換えない）。
 	 */
-	function getPickerPoolRows(ignoreLowEffect) {
+	function getPickerPoolRows() {
 		const hidden = new Set(pickerHiddenIds);
 		const target = currentTargetDistance();
 		// エラー（数字でない・レースが無い・区分と合わない）のときは d を使わずに絞る（C-97）
@@ -9174,7 +9206,9 @@
 			&& (!isPoolExcluded(s) || tools.some(t => t.ids.has(s.id)) || isPoolOptedIn(s, pickerFilters))
 			&& matchesPickerFilters(s, pickerFilters, usable, tools)
 			// 低効果の除外（ONのとき）。効果量が分からないスキル（isLowEffectSkill が false）は外さない側
-			&& (ignoreLowEffect || !pickerLowOff || !isLowEffectSkill(s.id)))
+			&& (!pickerLowOff || !isLowEffectSkill(s.id))
+			// T270: 脚質が逃げのときは、中団・後方が条件のスキルを外す（チェックを外すと出る）
+			&& !(pickerPosOff && pickerPosApplies() && positionSkillIds.has(s.id)))
 			.map(s => {
 				const h = hidden.has(s.id);
 				const race = !h && isPickerRaceBlocked(s.id);
@@ -9308,23 +9342,31 @@
 		return (ids || []).filter(id => set.has(id)).length;
 	}
 
+	/** いまの脚質が逃げだけか（T270）。①の絞り込みの脚質があればそれ、無ければ小窓の「脚質」で選んでいる値 */
+	function pickerPosApplies() {
+		const own = pickerRosterFilter && pickerRosterFilter.sel && pickerRosterFilter.sel.style;
+		const styles = own ? [own] : (pickerFilters.style || []);
+		return styles.length === 1 && isFrontRunnerStyle(styles[0]);
+	}
+
 	/**
-	 * 「効果「…」以下を除外」のトグル（作業2）。文の段階の名前は skill-effect-levels.json の lowEffectMax から読む（コードに書かない）。
-	 * 件数は、いまの絞り込み結果（追加できる行）に含まれる低効果のスキルの数（ONでもOFFでも同じ数＝トグルを押す前の件数）。
-	 * 効果量のデータを読めていないとき（読み込み中・失敗）は、トグルごと出さない。
+	 * 一覧の上の「除外：」の2つ（作業2・T270）。低効果の段階の名前は skill-effect-levels.json の lowEffectMax から読む（コードに書かない）。
+	 * 効果量のデータを読めていないとき（読み込み中・失敗）は、低効果のチェックを出さない。中団・後方は脚質が逃げのときだけ出す。
 	 */
-	function renderPickerLowEffect() {
+	function renderPickerExcludes() {
 		if (!pickerEl) return;
 		const label = q(pickerEl, 'low-toggle');
 		if (!label) return;
-		const ok = skillEffectState.status === 'ok';
-		label.hidden = !ok;
-		if (!ok) return;
-		q(pickerEl, 'low-name').textContent = skillEffectState.lowMaxKey;
-		const n = getPickerPoolRows(true).filter(r => !r.excluded && !r.race && isLowEffectSkill(r.skill.id)).length;
-		q(pickerEl, 'low-count').textContent = '（' + n + '件）';
+		const low = skillEffectState.status === 'ok';
+		const pos = pickerPosApplies() && positionSkillIds.size > 0;
+		label.hidden = !low;
+		q(pickerEl, 'pos-toggle').hidden = !pos;
+		q(pickerEl, 'exclude-label').hidden = !low && !pos;
 		const box = pickerEl.querySelector('[data-usd-act="picker-low-effect"]');
 		if (box) box.checked = pickerLowOff;
+		const posBox = pickerEl.querySelector('[data-usd-act="picker-position"]');
+		if (posBox) posBox.checked = pickerPosOff;
+		if (low) q(pickerEl, 'low-name').textContent = skillEffectState.lowMaxKey;
 	}
 
 	/** 「条件で検索」の題名の右の①の絞り込みの値（C-244。表示だけ）。「条件で検索」で①の絞り込みがあるときだけ（special の②。すべて未指定なら出さない） */
@@ -9352,7 +9394,7 @@
 		const rows = getPickerPoolRows().filter(r => !r.filterAxis);
 		const filtered = rows.filter(r => !r.excluded).map(r => r.skill);
 		q(pickerEl, 'result-count').textContent = filtered.length + '件';
-		renderPickerLowEffect();
+		renderPickerExcludes();
 		syncPickerRosterSel();
 		const selectAllBox = pickerEl.querySelector('[data-usd-act="picker-select-all"]');
 		if (selectAllBox) selectAllBox.checked = filtered.length > 0 && filtered.every(s => picker.checked.has(s.id));
@@ -9669,6 +9711,13 @@
 	function togglePickerLowEffect(on) {
 		pickerLowOff = !!on;
 		if (pickerLowOff) Array.from(picker.checked).forEach(id => { if (isLowEffectSkill(id)) picker.checked.delete(id); });
+		renderPickerResults();
+	}
+
+	/** 中団・後方の除外のON／OFF（T270）。ONにしたとき、一覧から外れたスキルのチェックは外す */
+	function togglePickerPosition(on) {
+		pickerPosOff = !!on;
+		if (pickerPosOff) Array.from(picker.checked).forEach(id => { if (positionSkillIds.has(id)) picker.checked.delete(id); });
 		renderPickerResults();
 	}
 
@@ -10149,6 +10198,7 @@
 		picker.excludeIds = (existingSkillIds || []).slice();
 		picker.onAdd = onAdd;
 		pickerLowOff = false;   // 低効果の除外は小窓を閉じたら既定のOFFに戻る（保存しない）
+		pickerPosOff = true;    // T270: 中団・後方の除外は既定のONに戻る（保存しない）
 		if (skillEffectState.status !== 'ok') { const lp = loadSkillEffectLevels(); if (lp) lp.then(() => { if (pickerEl && !pickerEl.hidden) renderPickerResults(); }); }
 		// 「サポカ外」（C-222）の一覧。条件で検索を開いたときに1回だけ読む（失敗したら次に開いたときにもう一度）。読めたら描き直す
 		if (picker.mode === 'filter' && nonSupportState.status !== 'ok') { const np = loadNonSupportSkills(); if (np) np.then(() => { if (pickerEl && !pickerEl.hidden) renderPickerResults(); }); }
@@ -14151,6 +14201,8 @@
 				Object.keys(patch.typeMin || {}).forEach(k => { const n = patch.typeMin[k]; if (OUTSIDE_TYPE_ORDERS.indexOf(Number(k)) !== -1 && Number.isInteger(n) && n >= 1) t[String(Number(k))] = n; });
 				if (Object.keys(t).length === 0) delete next.typeMin; else next.typeMin = t;
 			}
+			// T270: 中団・後方を戻したか。既定（除外）なら項目を消す
+			if ('positionIncluded' in patch) { if (patch.positionIncluded) next.positionIncluded = true; else delete next.positionIncluded; }
 			// C-185: 「除外」。保存するのは低効果・デバフ・視野・持久力回復の4つだけ。**4つ以外の保存値（緑スキル・フェーズなど、以前の画面で選べたもの）は読まないが、書き換えも消しもしない**
 			// （4つの値だけを差し替えて、残りはそのまま持つ。ルール28）。4つが初期値と同じで、ほかに持つ値も無いなら項目を消す（保存値が無い＝初期値）。何も除外しないときは {} を書く（初期値と区別する）
 			if ('exclude' in patch) {
@@ -17430,8 +17482,24 @@
 						list.appendChild(b);
 						chips.push(b);
 					});
+					// T270: 逃げのときだけ、5つ目「中団・後方」（押してある＝除外）
+					let posChip = null;
+					if (rosterOutsideSink && isFrontRunnerStyle(resolvedFilterOf(rosterOutsideSink.getRoster()).style)) {
+						posChip = infoEl('button', 'usd-out-segbtn usd-out-filterchip', POSITION_EXCLUDE_LABEL);
+						posChip.type = 'button';
+						posChip.setAttribute('data-usd-el', 'outside-exclude-chip');
+						posChip.setAttribute('data-axis', OUTSIDE_EXCLUDE_EXTRA_KEY);
+						posChip.setAttribute('data-value', OUTSIDE_POSITION_CHIP);
+						posChip.addEventListener('click', () => {
+							const included = outsideOptionsOf(rosterOutsideSink.getRoster()).positionIncluded;
+							if (rosterOutsideSink.setOptions({ positionIncluded: !included })) { update(); outsideRun(); }
+						});
+						list.appendChild(posChip);
+						list.classList.add('usd-out-chiprow--five');
+					}
 					body.appendChild(list);
 					function update() {
+						if (posChip) posChip.setAttribute('aria-pressed', outsideOptionsOf(rosterOutsideSink.getRoster()).positionIncluded ? 'false' : 'true');
 						const ex = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {}).exclude;
 						chips.forEach(b => { const on = (ex[b.getAttribute('data-axis')] || []).indexOf(b.getAttribute('data-value')) !== -1; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
 					}
@@ -17472,6 +17540,7 @@
 			const opt = outsideOptionsOf(roster);
 			const tSum = outsideTypeMinSum(opt.typeMin);
 			const exLabels = outsideExcludeLabels(opt.exclude);
+			if (rosterOutsideSink && isFrontRunnerStyle(resolvedFilterOf(rosterOutsideSink.getRoster()).style) && !opt.positionIncluded) exLabels.push(POSITION_EXCLUDE_LABEL);
 			const optBtn = (act, el, label, on) => '<button type="button" class="usd-out-segbtn usd-out-optbtn" data-usd-act="' + act + '" data-usd-el="' + el + '" aria-haspopup="dialog" aria-expanded="false" aria-pressed="' + (on ? 'true' : 'false') + '">'
 				+ esc(label) + '<span class="usd-out-optcaret" aria-hidden="true">▾</span></button>';
 			let h = '<div class="usd-out-cardsbar"><span class="usd-out-cardsbar-title">カード</span>'
@@ -17879,6 +17948,8 @@
 				} else {
 					doc.skills.filter(e => e.section === sec.key).forEach(e => out.rows.push(rowOf(e.skillId, e)));
 				}
+				// T270: 逃げのときは、中団・後方が条件のスキルを出さない（切り替えは置かない）
+				if (isFrontRunnerStyle(style)) out.rows = out.rows.filter(r => !positionSkillIds.has(r.id));
 				return out;
 			});
 			return { target: target, race: race, style: style, distCls: distCls, distKey: distKey, distLabel: recommendDistLabel(distKey), sections: sections, skip: skip };

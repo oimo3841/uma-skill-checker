@@ -1,7 +1,7 @@
 // 条件で検索の小窓の「効果「…」以下を除外」トグル（2026-10-18）の検査。run-smoke.mjs の末尾から register37() で呼ばれる
 // （塊の見出しはすべて「低効果トグル」で始まる。`npm run test:visual -- --only=低効果トグル` で回せる）。
 //
-// 決め（おいもさん）: 「表示中を全て選択」の右隣に、トグル「効果「（lowEffectMax の段階の名前）」以下を除外（N件）」。既定はOFF（全部見える）。
+// 決め（おいもさん）: 「全て選択」の右隣の「除外：」に、トグル「（lowEffectMax の段階の名前）以下」。既定はOFF（全部見える）。（T270 で文を短くし、件数を消した）
 //   ONにすると、低効果（そのスキルの最大の効果の段階が lowEffectMax 以下。isLowEffectSkill）が、一覧・全選択の対象・絞り込み結果の件数から外れる。
 //   効果量が分からないスキルは外さない。状態は小窓の中だけ（閉じたら既定のOFF）。押す場所は44px以上。段階の名前はデータから読む（コードに書かない）。
 //   オススメサポの除外（既存の「低効果」）には影響しない。
@@ -58,7 +58,7 @@ export async function register37(env) {
 		const a = await read(sp.page);
 		const n = a.ids.filter((id) => LOW_IDS.has(id)).length;
 		assert(a.shown && a.checked === false, '低効果トグル(1) トグルが出ていて、既定はOFF', { shown: a.shown, checked: a.checked });
-		assert(a.text === '効果「' + LOW_KEY + '」以下を除外（' + n + '件）', '低効果トグル(1) 文は「効果「（lowEffectMax の段階）」以下を除外（N件）」で、N は一覧の低効果の数（独立に数えた値と一致）', { text: a.text, n, LOW_KEY });
+		assert(a.text === LOW_KEY + '以下', '低効果トグル(1) 文は「（lowEffectMax の段階）以下」（T270 で短くし、件数を消した。前に「除外：」が付く）', { text: a.text, LOW_KEY });
 		assert(n > 0 && a.count === a.addable + '件', '低効果トグル(1) OFFでは一覧に低効果のスキルが並び、件数は一覧の行数と同じ（絞り込み結果' + a.count + '）', { n, count: a.count, addable: a.addable });
 		// T27（2026-10-31・おいもさんの決定）: 44 → 28px（T21 のモックの値。段7c の基準 24px 以上は保つ）
 		assert(a.h >= 28 && a.h >= 24, '低効果トグル(1) 押す場所は28px以上（T27。それまでは44px以上）', { h: a.h });
@@ -77,7 +77,7 @@ export async function register37(env) {
 		const lowOff = off.ids.filter((id) => LOW_IDS.has(id));
 		assert(on.checked === true && on.ids.every((id) => !LOW_IDS.has(id)) && on.ids.length === off.ids.length - lowOff.length && on.count === on.ids.length + '件',
 			'低効果トグル(2) ONでは低効果の行が一覧から消え、絞り込み結果の件数が減る（OFFのとき ' + off.count + ' → ' + on.count + '）', { off: off.ids.length, on: on.ids.length, low: lowOff.length });
-		assert(on.text === off.text, '低効果トグル(2) 文に添える件数は、ON／OFFで変わらない（押す前の件数）', { off: off.text, on: on.text });
+		assert(on.text === off.text, '低効果トグル(2) 文は、ON／OFFで変わらない', { off: off.text, on: on.text });
 		// T155（2026-11-09）: 実データでは短距離の一覧に効果量の分からないスキル（maxStage が null）が1件も無く（データ全体で2件）、
 		//   この確かめが空振りしていた（T149 の (4)）。作り物のデータ（一覧に出る低効果のスキル3件の maxStage を null にした skill-effect-levels.json）で確かめる
 		const nullInOff = off.ids.filter((id) => NULL_IDS.has(id));
