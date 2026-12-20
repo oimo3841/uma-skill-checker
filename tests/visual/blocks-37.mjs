@@ -1,7 +1,7 @@
 // 条件で検索の小窓の「効果「…」以下を除外」トグル（2026-10-18）の検査。run-smoke.mjs の末尾から register37() で呼ばれる
 // （塊の見出しはすべて「低効果トグル」で始まる。`npm run test:visual -- --only=低効果トグル` で回せる）。
 //
-// 決め（おいもさん）: 「全て選択」の右隣の「除外：」に、トグル「（lowEffectMax の段階の名前）以下」。既定はOFF（全部見える）。（T270 で文を短くし、件数を消した）
+// 決め（おいもさん）: 「全て選択」の右隣のトグル「（lowEffectMax の段階の名前）以下除外」。既定はOFF（全部見える）。（T270 で文を短くし、件数を消した）
 //   ONにすると、低効果（そのスキルの最大の効果の段階が lowEffectMax 以下。isLowEffectSkill）が、一覧・全選択の対象・絞り込み結果の件数から外れる。
 //   効果量が分からないスキルは外さない。状態は小窓の中だけ（閉じたら既定のOFF）。押す場所は44px以上。段階の名前はデータから読む（コードに書かない）。
 //   オススメサポの除外（既存の「低効果」）には影響しない。
@@ -58,7 +58,7 @@ export async function register37(env) {
 		const a = await read(sp.page);
 		const n = a.ids.filter((id) => LOW_IDS.has(id)).length;
 		assert(a.shown && a.checked === false, '低効果トグル(1) トグルが出ていて、既定はOFF', { shown: a.shown, checked: a.checked });
-		assert(a.text === LOW_KEY + '以下', '低効果トグル(1) 文は「（lowEffectMax の段階）以下」（T270 で短くし、件数を消した。前に「除外：」が付く）', { text: a.text, LOW_KEY });
+		assert(a.text === LOW_KEY + '以下除外', '低効果トグル(1) 文は「（lowEffectMax の段階）以下除外」（T270 で短くし、件数を消した）', { text: a.text, LOW_KEY });
 		assert(n > 0 && a.count === a.addable + '件', '低効果トグル(1) OFFでは一覧に低効果のスキルが並び、件数は一覧の行数と同じ（絞り込み結果' + a.count + '）', { n, count: a.count, addable: a.addable });
 		// T27（2026-10-31・おいもさんの決定）: 44 → 28px（T21 のモックの値。段7c の基準 24px 以上は保つ）
 		assert(a.h >= 28 && a.h >= 24, '低効果トグル(1) 押す場所は28px以上（T27。それまでは44px以上）', { h: a.h });

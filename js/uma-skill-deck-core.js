@@ -6990,7 +6990,6 @@
 		// 選択肢チップ。中身は本物の checkbox のままなので、既存のJSとテストがそのまま掴める
 		// （.usd-chip はテンプレートのスキル名チップで使用済みのため .usd-opt にしてある）
 		'.usd-selrow { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--uma-sp-2); }',
-		'.usd-exlabel[hidden] { display: none; }',
 		'.usd-lowtoggle { display: inline-flex; align-items: center; gap: var(--uma-sp-1-5); min-height: 44px; cursor: pointer; }',
 		'.usd-lowtoggle[hidden] { display: none; }',
 		'.usd-opt { display: inline-flex; align-items: center; gap: var(--uma-sp-1-5);',
@@ -8488,17 +8487,15 @@
 							'<label class="flex items-center gap-1 text-xs text-slate-600 whitespace-nowrap">' +
 								'<input type="checkbox" data-usd-act="picker-select-all"/> 全て選択' +
 							'</label>' +
-							// T270: 除外の2つ（低効果・中団と後方）は「除外：」でまとめて1行にする。どちらも出ないときは見出しも出さない
-							'<span class="text-xs text-slate-500 usd-exlabel" data-usd-el="exclude-label" hidden>除外：</span>' +
 							// 低効果の除外（既定OFF）。段階の名前は renderPickerExcludes が入れる（件数は T270 で消した）。押す場所は 28px（T27 で 44 → 28。段7c の基準 24 以上）
 							'<label class="usd-lowtoggle text-xs text-slate-600" data-usd-el="low-toggle" hidden>' +
 								'<input type="checkbox" data-usd-act="picker-low-effect"/>' +
-								'<span><span data-usd-el="low-name"></span>以下</span>' +
+								'<span><span data-usd-el="low-name"></span>以下除外</span>' +
 							'</label>' +
 							// T270: 脚質が逃げのときだけ出る。既定は除外（チェックあり）
 							'<label class="usd-lowtoggle text-xs text-slate-600" data-usd-el="pos-toggle" hidden>' +
 								'<input type="checkbox" data-usd-act="picker-position"/>' +
-								'<span>' + POSITION_EXCLUDE_LABEL + '</span>' +
+								'<span>' + POSITION_EXCLUDE_LABEL + '除外</span>' +
 							'</label>' +
 							'</div>' +
 							// T27（2026-10-31・おいもさんの決定）: N は追加できるスキルの数。選べない件数の文（result-excluded）は消した
@@ -9350,7 +9347,7 @@
 	}
 
 	/**
-	 * 一覧の上の「除外：」の2つ（作業2・T270）。低効果の段階の名前は skill-effect-levels.json の lowEffectMax から読む（コードに書かない）。
+	 * 一覧の上の「〜除外」の2つ（作業2・T270）。低効果の段階の名前は skill-effect-levels.json の lowEffectMax から読む（コードに書かない）。
 	 * 効果量のデータを読めていないとき（読み込み中・失敗）は、低効果のチェックを出さない。中団・後方は脚質が逃げのときだけ出す。
 	 */
 	function renderPickerExcludes() {
@@ -9361,7 +9358,6 @@
 		const pos = pickerPosApplies() && positionSkillIds.size > 0;
 		label.hidden = !low;
 		q(pickerEl, 'pos-toggle').hidden = !pos;
-		q(pickerEl, 'exclude-label').hidden = !low && !pos;
 		const box = pickerEl.querySelector('[data-usd-act="picker-low-effect"]');
 		if (box) box.checked = pickerLowOff;
 		const posBox = pickerEl.querySelector('[data-usd-act="picker-position"]');

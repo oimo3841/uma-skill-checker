@@ -1,7 +1,7 @@
 // T270（2026-12-20）: 脚質が逃げのときに、中団・後方が条件のスキルを外す。run-smoke.mjs の末尾から register270() で呼ばれる
 // （塊の見出しはすべて「中団後方」で始まる。`npm run test:visual -- --only=中団後方` で回せる）。
 //
-// 決め（おいもさん）: 「条件で検索」は一覧の上の「除外：」に「中団・後方」のチェックを置く（逃げのときだけ・既定は除外・保存しない）。
+// 決め（おいもさん）: 「条件で検索」は一覧の上に「中団・後方除外」のチェックを置く（「除外」は各チェックの末尾に付け、外に見出しを置かない）（逃げのときだけ・既定は除外・保存しない）。
 //   オススメサポは「除外」の小窓に「中団・後方」を足す（逃げのときだけ・既定は除外・戻したことだけ保存）。
 //   脚質オススメは逃げのとき出さない（切り替えなし）。①の表と Pt の数え方は変えない。
 // スキル名は検査の側に書かない（恒久ルール1）。どのスキルかは data/position-condition-skills.json から読む。
@@ -38,7 +38,6 @@ export async function register270(env) {
 			ids: Array.from(document.querySelectorAll('[data-usd-el="results"] label.usd-row:not(.usd-row--excluded) input')).map((x) => x.value),
 			shown: !$('[data-usd-el="pos-toggle"]').hidden,
 			on: $('[data-usd-act="picker-position"]').checked,
-			exShown: !$('[data-usd-el="exclude-label"]').hidden,
 			text: row.parentElement.innerText.replace(/\s+/g, ' ').trim(),
 			spread: Math.max(...mid) - Math.min(...mid),
 			overflow: row.parentElement.scrollWidth - row.parentElement.clientWidth,
@@ -52,7 +51,7 @@ export async function register270(env) {
 		await open(sp.page);
 		await filterBy(sp.page, 'style', 'nige');
 		const a = await read(sp.page);
-		assert(a.shown && a.on && a.exShown, '中団後方(1) 逃げで「中団・後方」のチェックが出て、既定は除外', { shown: a.shown, on: a.on });
+		assert(a.shown && a.on && /ちょっと以下除外 中団・後方除外/.test(a.text) && !a.text.includes('除外：'), '中団後方(1) 逃げで「中団・後方除外」のチェックが出て、既定は除外。文は「ちょっと以下除外」「中団・後方除外」', { shown: a.shown, on: a.on, text: a.text });
 		assert(posIn(a.ids).length === 0 && a.count === a.ids.length + '件', '中団後方(1) 中団・後方のスキルは一覧に出ず、件数は行の数（' + a.count + '）', { pos: posIn(a.ids), count: a.count });
 		await sp.page.click('[data-usd-act="picker-position"]');
 		await sp.page.waitForTimeout(300);
