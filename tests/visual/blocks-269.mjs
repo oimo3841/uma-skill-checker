@@ -59,6 +59,19 @@ export async function register269(env) {
 			const text = await copy('text');
 			assert((text.match(/^### 親No\./gm) || []).length === 12 && (text.match(/^- 祖1 /gm) || []).length === 12 && /## 対象のスキル（\d+種）/.test(text) && !/undefined|\[object/.test(text), tag + ' テキスト: 親12人・祖・対象のスキル', text.slice(0, 300));
 
+			// テキストを読み戻すと、親ごと・祖ごとの白スキルと★が保存の値と一致する（区切りがスキル名の中の字とぶつからない）
+			const truthText = await page.evaluate(() => { const S = window.__deckAlpha.S, K = window.DeckAlpha; return S.doc.parents.map((p) => ({ no: p.id.slice(1), who: S.M.fam(p).map((m) => Object.entries(m.skills || {}).map(([id, v]) => K.skill(id).name + '★' + (v < 0 ? '?' : v)).sort()) })); });
+			await page.click('#sheetIn [data-range="all"]');
+			const full = await copy('text');
+			await page.click('#sheetIn [data-range="view"]');
+			const bad = [];
+			full.split(/^### 親No\./m).slice(1).forEach((b) => {
+				const no = b.split(' ')[0]; const t = truthText.find((x) => x.no === no);
+				const got = [...b.matchAll(/^  - 白: (.*)$/gm)].map((m) => (m[1] === 'なし' ? [] : m[1].split('／')).sort());
+				if (!t || JSON.stringify(got) !== JSON.stringify(t.who)) bad.push(no);
+			});
+			assert(bad.length === 0 && truthText.some((t) => t.who.flat().some((n) => n.includes('、'))), tag + ' テキスト: 白スキルを読み戻すと保存の値と一致（名前に「、」を含むスキルがある）', bad);
+
 			// 絞り込み: 持ち主＝フレンドだけ。「今の表のとおり」は減り、「全部」は12人のまま
 			await page.evaluate(() => { const d = window.__deckAlpha; d.S.pf.owner.add('friend'); d.renderAll(); });
 			const friends = await page.evaluate(() => window.__deckAlpha.S.doc.parents.filter((p) => p.owner === 'friend').length);

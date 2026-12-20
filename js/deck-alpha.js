@@ -725,7 +725,7 @@
 		const rows = [head];
 		d.parents.forEach((p) => d.members(p).forEach(({ m, k, sheet }) => {
 			const u = umaParts(m), b = m.blue, r = m.red;
-			const row = [+String(p.id).replace(/^p/, ''), ROLE[k], p.owner === 'friend' ? 'フレンド' : '自分', p.date, u[0], u[1], k ? '' : styleNames(p).join('・'), k ? '' : setNames(p).join('、'),
+			const row = [+String(p.id).replace(/^p/, ''), ROLE[k], p.owner === 'friend' ? 'フレンド' : '自分', p.date, u[0], u[1], k ? '' : styleNames(p).join('・'), k ? '' : setNames(p).join('／'),
 				b ? K.BLUE[b[0]] || '' : '', b ? starCell(b[1]) : '', r ? K.RED[r[0]] || '' : '', r ? starCell(r[1]) : '', uniqOf(m), starCell(m.green)];
 			if (gene) { const t = S.M.geneText(m, null); row.push(t === 'なし' ? '' : t); }
 			d.cols.forEach((s) => row.push(starCell((m.skills || {})[s.id])));
@@ -748,28 +748,29 @@
 			L.push('- 表: ' + (isExam() ? 'UmaExam（技能試験）' : 'UmaStar') + (isExam() ? '' : '／レース・周回セット: ' + K.setName(set) + (set && set.kind === 'race' && K.raceShortText(set.race) ? '（' + K.raceShortText(set.race) + '）' : '')));
 			if (d.parents.length < S.doc.parents.length) L.push('- 画面の絞り込みで、保存している' + S.doc.parents.length + '人のうち' + d.parents.length + '人を出しています');
 		}
-		L.push('', '## 読み方', '- ★は因子の星の数。★? は星の数が読めなかったもの。', '- 青因子＝能力、赤因子＝適性、緑因子＝固有スキル、白因子＝スキル。');
+		L.push('', '## 読み方', '- ★は因子の星の数。★? は星の数が読めなかったもの。', '- 青因子＝能力、赤因子＝適性、緑因子＝固有スキル、白因子＝スキル。', '- 「白:」の行などで並ぶ名前は ／ で区切っている（名前の中の「、」は区切りではない）。');
 		if (d.gp) L.push('- 祖1・祖2 は、その親を育てたときに継承元にした2人。');
+		if (!d.all && d.cols.length) L.push('- 親と祖の「白:」は、下の対象のスキルだけを書いている。');
 		const fams = d.parents.map((p) => d.members(p));
 		if (d.cols.length) {
 			L.push('', '## 対象のスキル（' + d.cols.length + '種）', '（）内は、そのスキルの因子を持つ親の人数' + (d.gp ? '（祖が持つ場合を含む）' : '') + '。');
 			const held = [], none = [];
 			d.cols.forEach((s) => { const n = fams.filter((f) => f.some((x) => x.m.skills && s.id in x.m.skills)).length; const eff = !d.all && isExam() && K.EFF[s.id] != null ? '・効率' + K.EFF[s.id] : ''; if (n) held.push('- ' + s.name + '（' + n + '人' + eff + '）'); else none.push(s.name + (eff ? '（' + eff.slice(1) + '）' : '')); });
 			L.push(...held);
-			if (none.length) L.push('', '### 持っている親がいないスキル（' + none.length + '種）', none.join('、'));
+			if (none.length) L.push('', '### 持っている親がいないスキル（' + none.length + '種）', none.join('／'));
 		}
 		L.push('', '## 親の一覧');
 		const shown = new Set(d.cols.map((s) => s.id));
 		d.parents.forEach((p, i) => {
 			L.push('', '### 親No.' + String(p.id).replace(/^p/, '') + ' ' + (p.owner === 'friend' ? '（フレンド）' : '（自分）') + ' ' + K.fullName(p.uma) + ' ' + p.date + '登録');
 			if (styleNames(p).length) L.push('- 脚質: ' + styleNames(p).join('・'));
-			if (setNames(p).length) L.push('- レース/周回セット: ' + setNames(p).join('、'));
+			if (setNames(p).length) L.push('- レース/周回セット: ' + setNames(p).join('／'));
 			fams[i].forEach(({ m, k, sheet }) => {
 				L.push('- ' + ROLE[k] + (k ? ' ' + (m.missing ? '（消えた親）' : K.fullName(m.uma)) : '') + ': 青 ' + factor(K.BLUE, m.blue) + '／赤 ' + factor(K.RED, m.red) + '／緑 ' + (m.green == null ? '不明' : (uniqOf(m) || '固有') + star(m.green)));
 				if (X.skills) {
 					const white = Object.keys(m.skills || {}).filter((id) => shown.has(id)).map(K.skill).sort((a, b) => a.order - b.order).map((s) => s.name + star(m.skills[s.id]));
 					d.extra.forEach((n) => { if (n in sheet) white.push(n + star(sheet[n])); });
-					L.push('  - 白: ' + (white.join('、') || 'なし'));
+					L.push('  - 白: ' + (white.join('／') || 'なし'));
 				}
 				if (X.genes && !isExam()) { const t = S.M.geneText(m, null); if (t !== 'なし') L.push('  - 遺伝子: ' + t); }
 			});
