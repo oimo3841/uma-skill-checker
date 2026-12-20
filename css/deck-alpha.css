@@ -373,7 +373,34 @@ canvas.ov { display: block; }
 .tslot .tl { font-size: 11px; font-weight: 700; color: var(--gp-sub); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .tslot label { font-weight: 500; color: var(--gp-ink); display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
 .tslot select { width: 100%; }
-.sheet .xph { font-size: 13px; font-weight: 700; border-top: 1px solid var(--gp-line); padding-top: 10px; }
+/* データ出力の小窓（T269）。字は3段: 題17px・見出しとボタン14px・説明と件数12px。区切りの間は、区切りの中の間より広くする */
+.sheet h2.xt { font-size: 17px; }
+.xsec { display: flex; flex-direction: column; gap: 8px; }
+.xsec + .xsec { border-top: 1px solid var(--gp-line); padding-top: 14px; margin-top: 6px; }
+.xh { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
+.xh small, .xd, .xl { font-size: 12px; font-weight: 400; color: var(--gp-sub); }
+.xd { margin: 0; }
+.xl { color: inherit; }
+.xtabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.xtabs button { border: 0; background: transparent; color: var(--gp-ink); font-size: 14px; }
+/* 出力する内容は「選ぶもの」なので印（○）で示し、黒の塗りは「実行する」ボタンだけにする */
+.xrange { display: flex; flex-direction: column; border-top: 1px solid var(--gp-line); }
+.xrange button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 2px; border: 0; border-bottom: 1px solid var(--gp-line); background: transparent; color: var(--gp-ink); font-size: 14px; text-align: left; }
+.xrange button::before { content: ""; box-sizing: border-box; width: 16px; height: 16px; flex: none; border: 1px solid var(--gp-ink); background: var(--gp-paper); }
+.xrange button[aria-checked="true"]::before { background-color: var(--gp-sel); background-image: linear-gradient(45deg, transparent 43%, var(--gp-sel-text) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--gp-sel-text) 43% 57%, transparent 57%); }
+.xrange button[aria-checked="true"] b { font-weight: 700; }
+.xrange button b { font-weight: 400; }
+.xrange button span { margin-left: auto; font-size: 12px; color: var(--gp-sub); white-space: nowrap; }
+.xtabs { border-bottom: 1px solid var(--gp-ink); margin-bottom: 4px; }
+.xtabs button { min-height: 44px; border-bottom: 3px solid transparent; padding: 0 4px; }
+.xtabs button[aria-selected="true"] { border-bottom-color: var(--gp-ink); font-weight: 700; }
+.x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.x2 .btn { min-height: 44px; font-size: 14px; }
+.xlist { display: flex; flex-direction: column; gap: 8px; }
+.xlist button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 8px 12px; border: 1px solid var(--gp-ink); background: transparent; color: var(--gp-ink); text-align: left; }
+.xlist b { display: block; font-size: 14px; }
+.xlist span span { font-size: 12px; color: var(--gp-sub); }
+.xlist i { font-style: normal; font-size: 17px; }
 .opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .opt .k { font-size: 12px; color: var(--gp-sub); }
 /* 注意・できない・できた: 黒の線と太字だけ（決まり 4・5） */

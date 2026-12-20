@@ -693,25 +693,23 @@
 	/* ---------- 表・テキストの書き出し（T269）。表計算ソフトでの管理と、利用者が自分で AI などに渡す用。読み込みには使えない（戻すのは JSON のバックアップ）。
 	   表は1行に1人（親・祖1・祖2）で、スキルは1つを1列にして★の数を入れる。★が読めなかったものは ?、持っていないものは空。
 	   範囲 view＝今の表のとおり（セット・絞り込み・並び・「祖2人も数える」を反映）／all＝保存している親とスキルの全部 ---------- */
-	const EXPORT_PICK = false; // true: 含める中身（祖・スキル・遺伝子）を利用者が選ぶ
-	const X = { range: 'view', gp: true, skills: true, genes: true };
+	const LAYOUT = 2; // 出力の小窓の形。1＝3つを縦に並べる／2＝タブで切り替える／3＝一覧から開く
+	const X = { table: 'view', text: 'view', tab: 'backup' };
 	const ROLE = ['親', '祖1', '祖2'];
-	function exportData() {
-		const M = S.M, all = X.range === 'all';
+	function exportData(range) {
+		const M = S.M, all = range === 'all';
 		const parents = all ? S.doc.parents.slice().sort((a, b) => b.date.localeCompare(a.date) || b.no - a.no) : visParents();
-		const gp = (all || S.settings.gp) && X.gp;
+		const gp = all || S.settings.gp;
 		const sheetOf = (p, k) => { if (!k) return p.sheet; const g = (p.gp || [])[k - 1]; if (!g) return null; const q = g.link != null ? M.byId.get(g.link) : g; return q && q.sheet; };
 		const members = (p) => M.fam(p).slice(0, gp ? 3 : 1).map((m, k) => ({ m, k, sheet: sheetOf(p, k) || {} }));
 		let cols = [], extra = [];
-		if (X.skills) {
-			if (all) {
-				const ids = new Set(), names = new Set();
-				S.doc.parents.forEach((p) => members(p).forEach((x) => { Object.keys(x.m.skills || {}).forEach((id) => ids.add(id)); Object.keys(x.sheet).forEach((n) => names.add(n)); }));
-				const lists = [K.defaultList(S.doc), S.doc.exam];
-				lists.forEach((l) => { if (l) Object.keys(l.skills).forEach((id) => ids.add(id)); });
-				cols = [...ids].map(K.skill).sort((a, b) => a.order - b.order); extra = [...names];
-			} else cols = visRows(parents);
-		}
+		if (all) {
+			const ids = new Set(), names = new Set();
+			S.doc.parents.forEach((p) => members(p).forEach((x) => { Object.keys(x.m.skills || {}).forEach((id) => ids.add(id)); Object.keys(x.sheet).forEach((n) => names.add(n)); }));
+			const lists = [K.defaultList(S.doc), S.doc.exam];
+			lists.forEach((l) => { if (l) Object.keys(l.skills).forEach((id) => ids.add(id)); });
+			cols = [...ids].map(K.skill).sort((a, b) => a.order - b.order); extra = [...names];
+		} else cols = visRows(parents);
 		return { all, parents, gp, members, cols, extra };
 	}
 	const starCell = (v) => v == null ? '' : v < 0 ? '?' : v;
@@ -720,7 +718,7 @@
 	const uniqOf = (m) => (m.uma && K.uniqName(m.uma)) || '';
 	const umaParts = (m) => { const c = m.uma && K.costume(m.uma); return c ? [c.chara, c.title] : ['', '']; };
 	function exportTable(d) {
-		const gene = X.genes && !isExam();
+		const gene = !isExam();
 		const head = ['親No', '役', '持ち主', '登録日', 'ウマ娘', '衣装', '脚質', 'レース/周回セット', '青因子', '青★', '赤因子', '赤★', '固有スキル', '緑★'].concat(gene ? ['遺伝子'] : [], d.cols.map((s) => s.name), d.extra);
 		const rows = [head];
 		d.parents.forEach((p) => d.members(p).forEach(({ m, k, sheet }) => {
@@ -767,12 +765,12 @@
 			if (setNames(p).length) L.push('- レース/周回セット: ' + setNames(p).join('／'));
 			fams[i].forEach(({ m, k, sheet }) => {
 				L.push('- ' + ROLE[k] + (k ? ' ' + (m.missing ? '（消えた親）' : K.fullName(m.uma)) : '') + ': 青 ' + factor(K.BLUE, m.blue) + '／赤 ' + factor(K.RED, m.red) + '／緑 ' + (m.green == null ? '不明' : (uniqOf(m) || '固有') + star(m.green)));
-				if (X.skills) {
+				{
 					const white = Object.keys(m.skills || {}).filter((id) => shown.has(id)).map(K.skill).sort((a, b) => a.order - b.order).map((s) => s.name + star(m.skills[s.id]));
 					d.extra.forEach((n) => { if (n in sheet) white.push(n + star(sheet[n])); });
 					L.push('  - 白: ' + (white.join('／') || 'なし'));
 				}
-				if (X.genes && !isExam()) { const t = S.M.geneText(m, null); if (t !== 'なし') L.push('  - 遺伝子: ' + t); }
+				if (!isExam()) { const t = S.M.geneText(m, null); if (t !== 'なし') L.push('  - 遺伝子: ' + t); }
 			});
 		});
 		return L.join('\n') + '\n';
@@ -790,54 +788,65 @@
 		nav(() => { openSheet('<h2 id="sheetTitle">コピーできませんでした<span class="sub">下の文を全部選んでコピーしてください。</span></h2><textarea class="txt" id="copyArea" readonly rows="10" style="width:100%"></textarea><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>'); $('#copyArea').value = text; $('#copyArea').select(); bindClose(); });
 	}
 	async function runExport(kind) {
-		const d = exportData();
+		const d = exportData(X[kind === 'tsv' || kind === 'csv' ? 'table' : 'text']);
 		if (!d.parents.length) { toast('出せる親がいません'); return; }
 		if (kind === 'tsv') await copyText(toTsv(exportTable(d)), '表');
 		else if (kind === 'text') await copyText(exportText(d), 'テキスト');
 		else {
 			const csv = kind === 'csv', name = 'uma-deck-list-' + today() + (csv ? '.csv' : '.txt');
-			if (await saveFile(name, csv ? toCsv(exportTable(d)) : exportText(d), csv ? 'text/csv' : 'text/plain')) toast('保存しました（' + name + '）');
+			if (await saveFile(name, csv ? toCsv(exportTable(d)) : exportText(d), csv ? 'text/csv' : 'text/plain')) toast('書き出しました（' + name + '）');
 		}
 	}
-	function exportHtml() {
-		const d = exportData();
-		const seg = (v, t) => '<button type="button" data-range="' + v + '" aria-pressed="' + (X.range === v) + '">' + t + '</button>';
-		const pick = (v, t) => '<button class="tag" type="button" data-inc="' + v + '" aria-pressed="' + X[v] + '">' + t + '</button>';
-		const line = (label, a, at, b, bt) => '<div class="opt"><span class="small">' + label + '</span><span class="row"><button class="btn" type="button" data-xp="' + a + '">' + at + '</button><button class="btn" type="button" data-xp="' + b + '">' + bt + '</button></span></div>';
-		return '<div class="xph">表・テキストで出す</div>' +
-			'<div class="opt"><span class="seg sm" role="group" aria-label="出す範囲">' + seg('view', '今の表のとおり') + seg('all', '全部') + '</span><span class="muted small" id="xpCount">親' + d.parents.length + '人' + (X.skills ? '・スキル' + (d.cols.length + d.extra.length) + '種' : '') + '</span></div>' +
-			(EXPORT_PICK ? '<div class="row">' + pick('gp', '祖') + pick('skills', 'スキル') + (isExam() ? '' : pick('genes', '遺伝子')) + '</div>' : '') +
-			line('表計算ソフト向け', 'tsv', 'コピー', 'csv', 'CSVで保存') + line('テキスト（AIにも渡せる）', 'text', 'コピー', 'txt', '保存');
+	/* ---------- データ出力（バックアップ・表データ・テキストデータ。C-275 の 3。版13 の仮のデータ・終了をまねる・登録の画面を試すは入れない＝C-275 の 5。
+	   「ホーム画面に追加」の案内は T92 で外した〔11/3 の C の却下〕） ---------- */
+	const OUT = { backup: ['バックアップ', 'JSON', '読み込むと元に戻せる'], table: ['表データ', 'CSV', '1行に1人の表'], text: ['テキストデータ', 'TXT', '親ごとにまとめた文章'] };
+	const KINDS = ['backup', 'table', 'text'];
+	const BTN = (attr, label, pri) => '<button class="btn' + (pri ? ' pri' : '') + '" type="button" ' + attr + '>' + label + '</button>';
+	function outBody(kind) {
+		if (kind === 'backup') {
+			const d = K.daysSince(S.settings.lastExport);
+			return '<div class="xl">最後の書き出し：' + (d == null ? 'まだ' : d === 0 ? '今日' : d + '日前') + '　親' + S.doc.parents.length + '人</div>' +
+				'<div class="x2">' + BTN('id="importBtn"', '読み込む') + BTN('id="exportBtn"', '書き出す', true) + '</div>' +
+				'<p class="xd">α版：データの形が変わることがあります。ときどき書き出してください。</p>' +
+				'<p class="xd">iPhone の Safari は、しばらく開かないとデータを消すことがあります。書き出したファイルを「ファイル」に残してください。</p>';
+		}
+		const opt = (v, label) => { const d = exportData(v); return '<button type="button" role="radio" data-range="' + v + '" data-kind="' + kind + '" aria-checked="' + (X[kind] === v) + '"><b>' + label + '</b><span>親' + d.parents.length + '人・スキル' + (d.cols.length + d.extra.length) + '種</span></button>'; };
+		const [copy, file] = kind === 'table' ? ['tsv', 'csv'] : ['text', 'txt'];
+		return '<div class="xl">出力する内容</div><div class="xrange" role="radiogroup" aria-label="出力する内容">' + opt('view', '画面の表示どおり') + opt('all', 'すべて') + '</div>' +
+			'<div class="x2">' + BTN('data-xp="' + copy + '"', 'コピー') + BTN('data-xp="' + file + '"', '書き出す', true) + '</div>';
 	}
-	function bindExport() {
+	const outHead = (kind) => '<h3 class="xh">' + OUT[kind][0] + '<small>' + OUT[kind][1] + '</small></h3><p class="xd">' + OUT[kind][2] + '</p>';
+	const outSection = (kind) => '<section class="xsec" data-sec="' + kind + '">' + outHead(kind) + outBody(kind) + '</section>';
+	function bindOut() {
 		const q = (sel) => $('#sheetIn').querySelectorAll(sel);
 		q('[data-xp]').forEach((b) => { b.onclick = () => runExport(b.dataset.xp); });
-		q('[data-range]').forEach((b) => { b.onclick = () => { X.range = b.dataset.range; dataView(); }; });
-		q('[data-inc]').forEach((b) => { b.onclick = () => { X[b.dataset.inc] = !X[b.dataset.inc]; dataView(); }; });
+		q('[data-range]').forEach((b) => { b.onclick = () => { X[b.dataset.kind] = b.dataset.range; curView(); }; });
+		q('[data-tab-out]').forEach((b) => { b.onclick = () => { X.tab = b.dataset.tabOut; curView(); }; });
+		q('[data-open-out]').forEach((b) => { b.onclick = () => nav(() => outDetail(b.dataset.openOut)); });
+		q('#exportBtn').forEach((b) => { b.onclick = doExport; });
+		q('#importBtn').forEach((b) => { b.onclick = () => { $('#importFile').value = ''; $('#importFile').click(); }; });
+		bindClose();
 	}
-
-	/* ---------- データ（バックアップ。C-275 の 3。版13 の仮のデータ・終了をまねる・登録の画面を試すは入れない＝C-275 の 5。
-	   「ホーム画面に追加」の案内は T92 で外した〔11/3 の C の却下〕） ---------- */
+	const outSheet = (title, body) => openSheet('<h2 id="sheetTitle" class="xt">' + title + '</h2>' + body + '<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
+	function outDetail(kind) { outSheet(OUT[kind][0], '<section class="xsec" data-sec="' + kind + '"><p class="xd">' + OUT[kind][2] + '（' + OUT[kind][1] + '）</p>' + outBody(kind) + '</section>'); bindOut(); }
 	function openData() {
-		if (curView !== dataView) nav(dataView); else dataView();
+		if (curView !== dataView) { X.tab = 'backup'; nav(dataView); } else dataView();
 	}
 	function dataView() {
-		const d = K.daysSince(S.settings.lastExport);
-		openSheet('<h2 id="sheetTitle">バックアップ<span class="sub">α版：データの形が変わることがあります。ときどき書き出してください。</span></h2>' +
-			'<div class="opt"><span>最後の書き出し：' + (d == null ? 'まだ' : d === 0 ? '今日' : d + '日前') + '　<span class="muted small">親' + S.doc.parents.length + '人</span></span></div>' +
-			'<div class="row"><button class="btn pri" type="button" id="exportBtn" style="flex:1">書き出す（JSON）</button><button class="btn" type="button" id="importBtn" style="flex:1">読み込む</button></div>' +
-			'<p class="small muted">iPhone の Safari は、しばらく開かないとデータを消すことがあります。書き出したファイルを「ファイル」に残してください。</p>' +
-			(S.doc.parents.length ? exportHtml() : '') +
-			'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
-		bindExport();
-		$('#exportBtn').onclick = doExport; $('#importBtn').onclick = () => { $('#importFile').value = ''; $('#importFile').click(); };
-		bindClose();
+		let body;
+		if (!S.doc.parents.length) body = outSection('backup'); // 親がいないときは、読み込むための欄だけ
+		else if (LAYOUT === 1) body = KINDS.map(outSection).join('');
+		else if (LAYOUT === 2) body = '<div class="xtabs" role="tablist">' + KINDS.map((k) => '<button type="button" role="tab" data-tab-out="' + k + '" aria-selected="' + (X.tab === k) + '">' + OUT[k][0] + '</button>').join('') + '</div>' +
+			'<section class="xsec" role="tabpanel" data-sec="' + X.tab + '"><p class="xd">' + OUT[X.tab][2] + '（' + OUT[X.tab][1] + '）</p>' + outBody(X.tab) + '</section>';
+		else body = '<div class="xlist">' + KINDS.map((k) => '<button type="button" data-open-out="' + k + '"><span><b>' + OUT[k][0] + '</b><span>' + OUT[k][2] + '</span></span><i aria-hidden="true">›</i></button>').join('') + '</div>';
+		outSheet('データ出力', body);
+		bindOut();
 	}
 	$('#moreBtn').onclick = openData;
 	async function doExport() {
 		const doc = K.buildExport(S.doc); const text = JSON.stringify(doc); const name = K.exportFileName();
 		if (!await saveFile(name, text, 'application/json')) return;
-		S.settings.lastExport = new Date().toISOString(); saveSettings(); renderNudge(); toast('書き出しました（' + name + '・' + Math.round(text.length / 1024) + 'KB）'); dataView();
+		S.settings.lastExport = new Date().toISOString(); saveSettings(); renderNudge(); toast('書き出しました（' + name + '・' + Math.round(text.length / 1024) + 'KB）'); (curView || dataView)();
 	}
 	$('#importFile').onchange = async () => {
 		const f = $('#importFile').files[0]; if (!f) return; const text = await f.text(); const r = K.parseImport(text);

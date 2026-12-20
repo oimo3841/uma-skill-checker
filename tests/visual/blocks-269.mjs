@@ -27,7 +27,7 @@ export async function register269(env) {
 			await page.goto(base + '/deck-alpha.html'); await ready();
 
 			await page.click(more);
-			assert(await page.locator('#sheetIn [data-xp]').count() === 0, tag + ' 親がいないときは書き出しの欄を出さない');
+			assert(await page.locator('#sheetIn [data-xp], #sheetIn [role="tab"]').count() === 0 && await page.locator('#sheetIn #importBtn').count() === 1, tag + ' 親がいないときは、バックアップの欄だけを出す');
 
 			await page.addScriptTag({ url: base + '/tests/visual/deck-alpha-mock.js' });
 			await page.evaluate(async () => { const K = window.DeckAlpha; const d = window.__deckAlphaMock.makeMock(12, 7); K.archiveEnded(d); d.parents[0].skills = Object.assign({}, d.parents[0].skills); await K.store.replaceAll(d); });
@@ -37,7 +37,11 @@ export async function register269(env) {
 			const sheet = await page.evaluate(() => { const s = document.getElementById('sheet'); return { over: s.scrollWidth - s.clientWidth, doc: document.documentElement.scrollWidth - innerWidth }; });
 			assert(sheet.over <= 0 && sheet.doc <= 0, tag + ' 小窓に横スクロールが出ない', sheet);
 
-			const copy = async (k) => { await page.evaluate(() => { window.__clip = null; }); await page.click('#sheetIn [data-xp="' + k + '"]'); await page.waitForFunction(() => window.__clip !== null); return page.evaluate(() => window.__clip); };
+			// 「データ出力」の下に3つが同列に並び、開いた直後はバックアップ
+			const top = await page.evaluate(() => ({ title: document.getElementById('sheetTitle').textContent, tabs: [...document.querySelectorAll('#sheetIn [role="tab"]')].map((b) => b.textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : '')), more: [...document.querySelectorAll('#moreBtn, #moreBtnPc')].map((b) => b.title) }));
+			assert(top.title === 'データ出力' && top.tabs.join() === 'バックアップ*,表データ,テキストデータ' && top.more.every((v) => v === 'データ出力'), tag + ' 小窓の題は「データ出力」で、3つのタブが同列', top);
+			const tab = (k) => page.click('#sheetIn [data-tab-out="' + k + '"]');
+			const copy = async (k) => { await tab(k === 'tsv' ? 'table' : 'text'); await page.evaluate(() => { window.__clip = null; }); await page.click('#sheetIn [data-xp="' + k + '"]'); await page.waitForFunction(() => window.__clip !== null); return page.evaluate(() => window.__clip); };
 			const tsv = (await copy('tsv')).split('\n').map((l) => l.split('\t'));
 			const head = tsv[0];
 			assert(head.slice(0, 6).join() === '親No,役,持ち主,登録日,ウマ娘,衣装' && tsv.every((r) => r.length === head.length), tag + ' 表: 見出しと列の数がそろう', { cols: head.length, bad: tsv.filter((r) => r.length !== head.length).length });
@@ -50,6 +54,7 @@ export async function register269(env) {
 			tsv.slice(1).filter((r) => r[1] === '親').forEach((r) => { const t = truth.find((x) => x.no === r[0]); skillCols.forEach(([name, i]) => { if (r[i] !== (t.skills[name] || '')) wrong.push([r[0], name, r[i], t.skills[name]]); }); });
 			assert(skillCols.length > 0 && wrong.length === 0, tag + ' 表: スキルの列の★が保存の値と同じ', wrong.slice(0, 5));
 
+			await tab('table');
 			const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#sheetIn [data-xp="csv"]')]);
 			const file = path.join(tmpdir(), 't269-' + w + '-' + dl.suggestedFilename());
 			await dl.saveAs(file);
@@ -61,6 +66,7 @@ export async function register269(env) {
 
 			// テキストを読み戻すと、親ごと・祖ごとの白スキルと★が保存の値と一致する（区切りがスキル名の中の字とぶつからない）
 			const truthText = await page.evaluate(() => { const S = window.__deckAlpha.S, K = window.DeckAlpha; return S.doc.parents.map((p) => ({ no: p.id.slice(1), who: S.M.fam(p).map((m) => Object.entries(m.skills || {}).map(([id, v]) => K.skill(id).name + '★' + (v < 0 ? '?' : v)).sort()) })); });
+			await tab('text');
 			await page.click('#sheetIn [data-range="all"]');
 			const full = await copy('text');
 			await page.click('#sheetIn [data-range="view"]');
@@ -76,7 +82,10 @@ export async function register269(env) {
 			await page.evaluate(() => { const d = window.__deckAlpha; d.S.pf.owner.add('friend'); d.renderAll(); });
 			const friends = await page.evaluate(() => window.__deckAlpha.S.doc.parents.filter((p) => p.owner === 'friend').length);
 			const view = (await copy('tsv')).split('\n').filter((l) => l.split('\t')[1] === '親').length;
+			await tab('table');
 			await page.click('#sheetIn [data-range="all"]');
+			const counts = await page.evaluate(() => [...document.querySelectorAll('#sheetIn [data-range] span')].map((e) => e.textContent));
+			assert(counts.length === 2 && counts[1].startsWith('親12人') && counts[0].startsWith('親' + friends + '人'), tag + ' 件数は、それぞれの選択肢の中に出る', counts);
 			const all = (await copy('tsv')).split('\n').filter((l) => l.split('\t')[1] === '親').length;
 			assert(friends < 12 && view === friends && all === 12, tag + ' 範囲: 「今の表のとおり」は絞り込みを反映し、「全部」は全員', { friends, view, all });
 			assert(await saved() === before, tag + ' 書き出しても保存データは変わらない');
