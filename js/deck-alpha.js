@@ -693,8 +693,7 @@
 	/* ---------- 表・テキストの書き出し（T269）。表計算ソフトでの管理と、利用者が自分で AI などに渡す用。読み込みには使えない（戻すのは JSON のバックアップ）。
 	   表は1行に1人（親・祖1・祖2）で、スキルは1つを1列にして★の数を入れる。★が読めなかったものは ?、持っていないものは空。
 	   範囲 view＝今の表のとおり（セット・絞り込み・並び・「祖2人も数える」を反映）／all＝保存している親とスキルの全部 ---------- */
-	const LAYOUT = 2; // 出力の小窓の形。1＝3つを縦に並べる／2＝タブで切り替える／3＝一覧から開く
-	const X = { table: 'view', text: 'view', tab: 'backup' };
+	const X = { table: 'view', text: 'view' };
 	const ROLE = ['親', '祖1', '祖2'];
 	function exportData(range) {
 		const M = S.M, all = range === 'all';
@@ -799,47 +798,33 @@
 	}
 	/* ---------- データ出力（バックアップ・表データ・テキストデータ。C-275 の 3。版13 の仮のデータ・終了をまねる・登録の画面を試すは入れない＝C-275 の 5。
 	   「ホーム画面に追加」の案内は T92 で外した〔11/3 の C の却下〕） ---------- */
-	const OUT = { backup: ['バックアップ', 'JSON', '読み込むと元に戻せる'], table: ['表データ', 'CSV', '1行に1人の表'], text: ['テキストデータ', 'TXT', '親ごとにまとめた文章'] };
+	const OUT = { backup: 'バックアップ', table: '表データ', text: 'テキストデータ' };
 	const KINDS = ['backup', 'table', 'text'];
+	const lastDay = () => { const t = new Date(S.settings.lastExport || NaN); return isNaN(t) ? '-/-/-' : t.getFullYear() + '/' + (t.getMonth() + 1) + '/' + t.getDate(); };
 	const BTN = (attr, label, pri) => '<button class="btn' + (pri ? ' pri' : '') + '" type="button" ' + attr + '>' + label + '</button>';
 	function outBody(kind) {
 		if (kind === 'backup') {
-			const d = K.daysSince(S.settings.lastExport);
-			return '<div class="xl">最後の書き出し：' + (d == null ? 'まだ' : d === 0 ? '今日' : d + '日前') + '　親' + S.doc.parents.length + '人</div>' +
-				'<div class="x2">' + BTN('id="importBtn"', '読み込む') + BTN('id="exportBtn"', '書き出す', true) + '</div>' +
-				'<p class="xd">α版：データの形が変わることがあります。ときどき書き出してください。</p>' +
-				'<p class="xd">iPhone の Safari は、しばらく開かないとデータを消すことがあります。書き出したファイルを「ファイル」に残してください。</p>';
+			return '<div class="x2">' + BTN('id="importBtn"', '読み込む') + BTN('id="exportBtn"', '書き出す (JSON)', true) + '</div>' +
+				'<p class="xd">α版でデータの形が変わることがあります。iPhone の Safari は、しばらく開かないとデータを消すことがあります。ときどき書き出して保存してください。</p>';
 		}
 		const opt = (v, label) => { const d = exportData(v); return '<button type="button" role="radio" data-range="' + v + '" data-kind="' + kind + '" aria-checked="' + (X[kind] === v) + '"><b>' + label + '</b><span>親' + d.parents.length + '人・スキル' + (d.cols.length + d.extra.length) + '種</span></button>'; };
-		const [copy, file] = kind === 'table' ? ['tsv', 'csv'] : ['text', 'txt'];
-		return '<div class="xl">出力する内容</div><div class="xrange" role="radiogroup" aria-label="出力する内容">' + opt('view', '画面の表示どおり') + opt('all', 'すべて') + '</div>' +
-			'<div class="x2">' + BTN('data-xp="' + copy + '"', 'コピー') + BTN('data-xp="' + file + '"', '書き出す', true) + '</div>';
+		const [copy, file, ext] = kind === 'table' ? ['tsv', 'csv', 'CSV'] : ['text', 'txt', 'TXT'];
+		return '<div class="xrange" role="radiogroup" aria-label="' + OUT[kind] + 'に出力する内容">' + opt('view', '画面の表示どおり') + opt('all', 'すべて') + '</div>' +
+			'<div class="x2">' + BTN('data-xp="' + copy + '"', 'コピー') + BTN('data-xp="' + file + '"', '書き出す (' + ext + ')', true) + '</div>';
 	}
-	const outHead = (kind) => '<h3 class="xh">' + OUT[kind][0] + '<small>' + OUT[kind][1] + '</small></h3><p class="xd">' + OUT[kind][2] + '</p>';
-	const outSection = (kind) => '<section class="xsec" data-sec="' + kind + '">' + outHead(kind) + outBody(kind) + '</section>';
+	const outSection = (kind) => '<section class="xsec" data-sec="' + kind + '"><h3 class="xh">' + OUT[kind] + (kind === 'backup' ? '<small>最後の書き出し：' + lastDay() + '</small>' : '') + '</h3>' + outBody(kind) + '</section>';
 	function bindOut() {
 		const q = (sel) => $('#sheetIn').querySelectorAll(sel);
 		q('[data-xp]').forEach((b) => { b.onclick = () => runExport(b.dataset.xp); });
 		q('[data-range]').forEach((b) => { b.onclick = () => { X[b.dataset.kind] = b.dataset.range; curView(); }; });
-		q('[data-tab-out]').forEach((b) => { b.onclick = () => { X.tab = b.dataset.tabOut; curView(); }; });
-		q('[data-open-out]').forEach((b) => { b.onclick = () => nav(() => outDetail(b.dataset.openOut)); });
 		q('#exportBtn').forEach((b) => { b.onclick = doExport; });
 		q('#importBtn').forEach((b) => { b.onclick = () => { $('#importFile').value = ''; $('#importFile').click(); }; });
 		bindClose();
 	}
-	const outSheet = (title, body) => openSheet('<h2 id="sheetTitle" class="xt">' + title + '</h2>' + body + '<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
-	function outDetail(kind) { outSheet(OUT[kind][0], '<section class="xsec" data-sec="' + kind + '"><p class="xd">' + OUT[kind][2] + '（' + OUT[kind][1] + '）</p>' + outBody(kind) + '</section>'); bindOut(); }
-	function openData() {
-		if (curView !== dataView) { X.tab = 'backup'; nav(dataView); } else dataView();
-	}
+	function openData() { if (curView !== dataView) nav(dataView); else dataView(); }
 	function dataView() {
-		let body;
-		if (!S.doc.parents.length) body = outSection('backup'); // 親がいないときは、読み込むための欄だけ
-		else if (LAYOUT === 1) body = KINDS.map(outSection).join('');
-		else if (LAYOUT === 2) body = '<div class="xtabs" role="tablist">' + KINDS.map((k) => '<button type="button" role="tab" data-tab-out="' + k + '" aria-selected="' + (X.tab === k) + '">' + OUT[k][0] + '</button>').join('') + '</div>' +
-			'<section class="xsec" role="tabpanel" data-sec="' + X.tab + '"><p class="xd">' + OUT[X.tab][2] + '（' + OUT[X.tab][1] + '）</p>' + outBody(X.tab) + '</section>';
-		else body = '<div class="xlist">' + KINDS.map((k) => '<button type="button" data-open-out="' + k + '"><span><b>' + OUT[k][0] + '</b><span>' + OUT[k][2] + '</span></span><i aria-hidden="true">›</i></button>').join('') + '</div>';
-		outSheet('データ出力', body);
+		const kinds = S.doc.parents.length ? KINDS : ['backup']; // 親がいないときは、読み込むための欄だけ
+		openSheet('<div class="xout"><h2 id="sheetTitle" class="xt">データ出力</h2>' + kinds.map(outSection).join('') + '</div><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
 		bindOut();
 	}
 	$('#moreBtn').onclick = openData;

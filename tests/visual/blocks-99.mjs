@@ -211,7 +211,7 @@ export async function register99(env) {
 			const ex = JSON.parse(fs.readFileSync(file, 'utf8'));
 			const after = await ev(() => ({ nudge: document.getElementById('nudge').hidden, last: window.__deckAlpha.S.settings.lastExport, text: document.getElementById('sheetIn').innerText }));
 			assert(/^uma-deck-star-\d{8}\.json$/.test(dl.suggestedFilename()) && ex.format === 'uma-deck' && ex.schema === 2 && ex.parents.length === 100, tag + ' 書き出し: uma-deck-star-日付.json・親100人', { name: dl.suggestedFilename(), n: ex.parents.length });
-			assert(after.nudge && after.last && /最後の書き出し：今日/.test(after.text), tag + ' 書き出すと札が消え「最後の書き出し：今日」', after);
+			assert(after.nudge && after.last && /最後の書き出し：\d{4}\/\d{1,2}\/\d{1,2}/.test(after.text), tag + ' 書き出すと札が消え「最後の書き出し」が日付になる', after);
 			await closeSheet();
 			// 8日前に書き出した扱い → 「書き出し 8日前」の札
 			await ev(async () => { const S = window.__deckAlpha.S; S.settings.lastExport = new Date(Date.now() - 8 * 86400000).toISOString(); await window.DeckAlpha.store.putMeta('settings', S.settings); });
