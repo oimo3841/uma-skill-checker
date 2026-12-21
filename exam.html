@@ -41,8 +41,9 @@
 	<script src="js/stitch.js?v=2026-11-08a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（T122。exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-11-09a"></script>
+	<script src="js/stitch-fit.js?v=2026-12-21a"></script>
 	<!-- 本育成結果（T188・決定 775・783〜788）。②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2026-12-17a"></script>
+	<script src="js/skill-result.js?v=2026-12-21a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-21a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（T139。special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
@@ -259,6 +260,16 @@
 			padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 		/* 引き出しの中のタブ（.drawer-tabs / .drawer-tab / .drawer-panel）は
 		   css/shell.css へ移した（C-62 の (9)。special も使うようになったため）。 */
+		/* T272（おいもさんの決定 2026-12-21「幅1200px以上なら自動で並べる」）: PC の幅が足りて、結合画像と照合結果の両方があるときは、
+		   タブを隠して、左に結合画像・右に照合結果を並べる（.side は updateSideMode が付け外す）。左右それぞれが中でスクロールする。 */
+		@media (min-width: 1200px) {
+			#result-drawer.side { width: min(96vw, calc(clamp(380px, 36vw, 640px) + 750px)) !important; }   /* 左の欄 + 照合結果の表の幅（750px）。幅を決める :has の規則（上）に負けないよう !important */
+			#result-drawer.side .drawer-tabs { display: none; }
+			#result-drawer.side .uma-drawer-body { display: grid; grid-template-columns: clamp(380px, 36vw, 640px) minmax(0, 1fr); overflow: hidden; }
+			#result-drawer.side .drawer-panel[hidden] { display: block !important; }
+			#result-drawer.side #result-panel-stitch { grid-column: 1; grid-row: 1; min-height: 0; overflow-y: auto; border-right: 1px solid var(--uma-border); }
+			#result-drawer.side #result-panel-result { grid-column: 2; grid-row: 1; min-height: 0; overflow-y: auto; }
+		}
 		/* 「結合画像の表示」の設定パネル（チェック4つ＋結合画像の模式図）。中身は JS が作る
 		   （renderStitchShowPanel）ので、Tailwind の class ではなく自前の class で組み、
 		   色・余白は css/tokens.css のトークンから取る。共通CSSは触らず、このページに閉じる。 */
@@ -1918,17 +1929,17 @@
 		     ラベルの「（なし）」でも分かるようにしてある。FAB の「結果画像」から来たときだけは、
 		     作り方の案内を読めるようにこのタブを表にする（updateResultTabs）。 -->
 		<div class="drawer-tabs" role="tablist" aria-label="結果の種類" onkeydown="onResultTabKeydown(event)">
-			<button type="button" role="tab" class="drawer-tab" id="result-tab-result"
-				aria-controls="result-panel-result" aria-selected="true" tabindex="0" onclick="selectResultTab('result')">
-				<i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
-				<span>照合結果</span>
-				<span id="result-tab-dot-result" class="uma-fab-dot" hidden></span>
-			</button>
 			<button type="button" role="tab" class="drawer-tab" id="result-tab-stitch"
 				aria-controls="result-panel-stitch" aria-selected="false" tabindex="-1" onclick="selectResultTab('stitch')">
 				<i data-lucide="image" class="w-3.5 h-3.5"></i>
 				<span id="result-tab-stitch-label">結合画像の表示</span>
 				<span id="result-tab-dot-stitch" class="uma-fab-dot" hidden></span>
+			</button>
+			<button type="button" role="tab" class="drawer-tab" id="result-tab-result"
+				aria-controls="result-panel-result" aria-selected="true" tabindex="0" onclick="selectResultTab('result')">
+				<i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+				<span>照合結果</span>
+				<span id="result-tab-dot-result" class="uma-fab-dot" hidden></span>
 			</button>
 		</div>
 
@@ -2066,7 +2077,15 @@
 						<span>入力画面に戻る</span>
 					</button>
 				</div>
-				<!-- 保存するときの名前。結果を見てから名付けられるよう、タブの先頭に1つだけ置く。
+				<!-- 結合画像を見ながら表示を変えて作り直す（③）のパネルは、この引き出しの右下の丸ボタン
+				     （T212-H2 からは各セットの箱の「結合画像の設定」。パネルはこの <aside> の末尾）から開く。以前ここにあった「表示を変更」の
+				     折りたたみは、そのパネルに置き換えて廃止した（2026-09-15・41セッション目）。 -->
+				<div id="stitch-drawer-slot" class="uma-drawer-content">
+					<div id="stitch-result-wrap" class="hidden">
+						<div id="stitch-result-content" class="space-y-4"></div>
+					</div>
+				</div>
+				<!-- 保存するときの名前。結果を見てから名付けられるよう、画像の下（タブの下）に1つだけ置く（T272: 画像を画面に収める高さを増やすため、上から下へ移した）。
 				     #stitch-result-wrap の**外**に置いてある。旧UIへ切り替えると
 				     #stitch-result-wrap は #old-stitch-slot へ移動するが、この欄は移動させない
 				     （旧UIは廃止に向かっている画面なので、新UIにだけ置く。
@@ -2076,7 +2095,7 @@
 				     下の余白はスロット側が持つので、こちらの下だけ 0 にする
 				     （Tailwind の pb-0 は @layer utilities なので、レイヤーに属さない
 				      .uma-drawer-content の padding に負ける。ここは inline で確実に上書きする）。 -->
-				<div id="stitch-name-wrap" class="uma-drawer-content" style="padding-bottom:0" hidden>
+				<div id="stitch-name-wrap" class="uma-drawer-content" style="padding-top:0" hidden>
 					<label for="stitch-save-name" class="block text-xs font-bold text-slate-700 mb-1.5">保存するときの名前（任意）</label>
 					<input type="text" id="stitch-save-name" maxlength="40" placeholder="例：9月因子"
 						oninput="onStitchSaveNameInput()"
@@ -2086,14 +2105,6 @@
 						<span id="stitch-save-name-preview" class="font-mono text-slate-500"></span><span>.png として保存されます（番号は保存するたびに増え、日付が変わると001に戻ります）</span>
 					</p>
 					<p id="stitch-save-name-note" class="mt-1 text-[11px] text-amber-600" hidden>ファイル名に使えない文字を全角に直しました。</p>
-				</div>
-				<!-- 結合画像を見ながら表示を変えて作り直す（③）のパネルは、この引き出しの右下の丸ボタン
-				     （T212-H2 からは各セットの箱の「結合画像の設定」。パネルはこの <aside> の末尾）から開く。以前ここにあった「表示を変更」の
-				     折りたたみは、そのパネルに置き換えて廃止した（2026-09-15・41セッション目）。 -->
-				<div id="stitch-drawer-slot" class="uma-drawer-content">
-					<div id="stitch-result-wrap" class="hidden">
-						<div id="stitch-result-content" class="space-y-4"></div>
-					</div>
 				</div>
 			</div>
 		</div>
@@ -2136,19 +2147,19 @@
 	     メインボタンは3ツール共通の黒（tokens.css の --uma-fab-bg）。Deck の項目だけ Deck の色（.deck-accent）で、
 	     行き先を色で示す。 -->
 	<div id="fab-nav" class="uma-fab-nav">
-		<button id="fab-item-result" type="button" class="uma-fab-item" onclick="fabGoTo('result')">
-			<span>OCRの照合結果</span>
-			<span class="uma-fab-icon" style="background: var(--uma-deco-soft); color: var(--uma-deco-strong);">
-				<i data-lucide="list-checks" class="w-4 h-4"></i>
-				<span id="fab-dot-result" class="uma-fab-dot" hidden></span>
-			</span>
-		</button>
-
 		<button id="fab-item-stitch" type="button" class="uma-fab-item" onclick="fabGoTo('stitch')">
 			<span>結合画像の表示</span>
 			<span class="uma-fab-icon stitch-accent-icon">
 				<i data-lucide="image" class="w-4 h-4"></i>
 				<span id="fab-dot-stitch" class="uma-fab-dot" hidden></span>
+			</span>
+		</button>
+
+		<button id="fab-item-result" type="button" class="uma-fab-item" onclick="fabGoTo('result')">
+			<span>OCRの照合結果</span>
+			<span class="uma-fab-icon" style="background: var(--uma-deco-soft); color: var(--uma-deco-strong);">
+				<i data-lucide="list-checks" class="w-4 h-4"></i>
+				<span id="fab-dot-result" class="uma-fab-dot" hidden></span>
 			</span>
 		</button>
 
@@ -10558,9 +10569,11 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				const run = captureRun();
 				const judged = await processImages({ keepClosed: true, run: run });
 				const made = await runImageStitching(run);
-				// まとめた引き出しを「照合結果」のタブで開く。結果画像には未読の印が残るので、
-				// タブ（または FAB の「結果画像」）から見に行ける。
-				if (judged) { selectResultTab('result'); openDrawer('result'); }
+				// T272（おいもさんの決定 2026-12-21）: 結合画像が1枚でもできたら、まとめた引き出しを「結合画像」のタブで開く。
+				// 照合結果には未読の印が残るので、タブ（または FAB の「OCRの照合結果」）から見に行ける。結合画像がなければ今までどおり「照合結果」。
+				const stitchMade = !!document.querySelector('#stitch-result-content [data-stitch-block]');
+				if (made && stitchMade) { selectResultTab('stitch'); openDrawer('result'); }
+				else if (judged) { selectResultTab('result'); openDrawer('result'); }
 				else if (made) { selectResultTab('stitch'); openDrawer('result'); }
 			} finally {
 				endBtnBusy();
@@ -10721,6 +10734,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			img.src = pngUrl;
 			img.className = 'w-full rounded-lg border border-slate-200 mb-3';
 			block.appendChild(img);
+			if (window.UmaStitchFit) UmaStitchFit.attach(img);   // T272: 画面の高さに収める（js/stitch-fit.js）
 
 			if (personMeta.length > 0) {
 				const copyWrap = document.createElement('div');
@@ -11254,7 +11268,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 
 		/* T212-H2（デザインの見直し。違いの一覧 25・デ78・デ83・デ84）: 'drawer' を開くのは右下の丸いボタンでなく、各セットの箱の
 		 * 「PNGをダウンロード」の左の「結合画像の設定」（.stitch-set-btn。親A・親Bの両方の箱に置く。設定は1つで両方の画像に効く。special.html と同じ） */
-		const stitchSetBtnShown = () => newUi && resultTab === 'stitch' && !document.getElementById('stitch-result-wrap').classList.contains('hidden');
+		const stitchSetBtnShown = () => newUi && (resultTab === 'stitch' || isSideMode()) && !document.getElementById('stitch-result-wrap').classList.contains('hidden');
 		function makeStitchSetBtn(set) {
 			const b = document.createElement('button');
 			b.type = 'button';
@@ -11357,7 +11371,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 
 		// ←→・Home/End でも切り替わる（WAI-ARIA のタブの作法）。押せないタブへは動かさない。
 		function onResultTabKeydown(e) {
-			const next = { ArrowRight: 'stitch', ArrowLeft: 'result', Home: 'result', End: 'stitch' }[e.key];
+			const next = { ArrowRight: 'result', ArrowLeft: 'stitch', Home: 'stitch', End: 'result' }[e.key];   // T272: 結合画像が左
 			if (!next) return;
 			if (document.getElementById('result-tab-' + next).disabled) return;
 			e.preventDefault();
@@ -11366,7 +11380,29 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		}
 
 		// タブの状態（結果画像がまだ無いときは押せない・未読の点）を今の状態に合わせる。
+		/* T272: PC の幅（1200px 以上）で、結合画像と照合結果の両方があるときは、タブでなく左右に並べる。
+		   CSS は <style> の .side。ここでは付け外しだけ（画像の大きさは UmaStitchFit.refresh で決め直す） */
+		const sideMq = window.matchMedia ? window.matchMedia('(min-width: 1200px)') : null;
+		function isSideMode() {
+			const dr = document.getElementById('result-drawer');
+			return !!dr && dr.classList.contains('side');
+		}
+		function updateSideMode() {
+			const dr = document.getElementById('result-drawer');
+			if (!dr) return;
+			const both = !document.getElementById('stitch-result-wrap').classList.contains('hidden')
+				&& !document.getElementById('result-wrap').classList.contains('hidden');
+			const on = !!(sideMq && sideMq.matches && both && newUi);
+			if (on === dr.classList.contains('side')) return;
+			dr.classList.toggle('side', on);
+			if (on) { fabUnseen.result = false; fabUnseen.stitch = false; }
+			updateDrawerStitchFab();
+			if (window.UmaStitchFit) requestAnimationFrame(() => UmaStitchFit.refresh());
+		}
+		if (sideMq && sideMq.addEventListener) sideMq.addEventListener('change', () => { updateSideMode(); updateFabBadges(); });
+
 		function updateResultTabs() {
+			updateSideMode();
 			const stitchTab = document.getElementById('result-tab-stitch');
 			if (!stitchTab) return;
 			const hasStitch = !document.getElementById('stitch-result-wrap').classList.contains('hidden');

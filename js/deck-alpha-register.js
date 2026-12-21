@@ -47,7 +47,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-21a';
+	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-21b';
 	const K = window.DeckAlpha;
 	const U = window.UmaDeckSend; // 登録の処理（js/deck-alpha-send.js。T268）
 	const IMG = window.UmaDeckImages || null; // 人ごとの結合画像（js/deck-alpha-images.js。読めなくても画像が出ないだけ）
@@ -261,7 +261,13 @@
 		const n = activePersons().flatMap(issues).length;
 		$('#needTop').hidden = !n; $('#needTop').textContent = '要確認 ' + n;
 		bind();
+		fitImages();
 		window.scrollTo(0, y);
+	}
+	/** T272: 結合画像を画面の高さに収める（js/stitch-fit.js）。PC は右の欄（上端が画面の上から 52px・高さ 100dvh−60px）に、スマホは「結合画像」の面に収める */
+	function fitImages() {
+		if (!window.UmaStitchFit) return;
+		$('#body').querySelectorAll('.pimg img').forEach((img) => UmaStitchFit.attach(img, { avail: () => Math.max(0, window.innerHeight - (isPhone() ? 190 : 76)) }));
 	}
 	function bind() {
 		const body = $('#body');
@@ -301,6 +307,7 @@
 			'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>';
 		$('#sheet').hidden = false; $('#scrim').hidden = false; $('#sheet').scrollTop = 0; $('#sheet').classList.add('imgsheet');
 		$('#sheetIn [data-close]').onclick = closeSheet; $('#sheetIn [data-close]').focus({ preventScroll: true });
+		if (window.UmaStitchFit) UmaStitchFit.attach($('#sheetIn .bigimg'), { avail: () => Math.max(0, window.innerHeight - 170) });   // T272
 	}
 	/* 登録済みの親のデータ（紐づけの候補の名前を押したとき。C-272 の 13） */
 	function fzChips(q) {

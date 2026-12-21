@@ -67,7 +67,7 @@ function grabQuery(sources) {
 }
 
 const ALL_JS = ['special.html', 'uma-skill-deck.html', 'exam.html', 'index.html', 'card-event-input.html',
-	'js/common.js', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'js/stitch.js', 'js/skillset-cards.js', 'js/skillset-ocr.js', 'js/theme.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js', 'js/deck-alpha-send.js', 'js/deck-alpha-send-ui.js'];
+	'js/common.js', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'js/stitch.js', 'js/skillset-cards.js', 'js/skillset-ocr.js', 'js/theme.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js', 'js/deck-alpha-send.js', 'js/deck-alpha-send-ui.js', 'js/stitch-fit.js'];
 // 15セッション目: exam.html を「変更してはいけないファイル」から外し、
 // special.html と同じくセレクタ資産・class・構文の検査対象に移した（第2段階の着手）。
 const TARGETS = ['special.html', 'exam.html', 'uma-skill-deck.html', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck.js'];
@@ -155,6 +155,8 @@ const seasonRowsVer = /SEASON_ROWS_JS_VERSION = '([^']+)'/.exec(read('js/season-
 const effectModeVer = /EFFECT_MODE_JS_VERSION = '([^']+)'/.exec(read('js/effect-mode.js'))[1];
 // T260: 結合画像に手で色を付ける js/manual-color.js（special.html だけが読む）
 const manualColorVer = /MANUAL_COLOR_JS_VERSION = '([^']+)'/.exec(read('js/manual-color.js'))[1];
+// T272: 結合画像を画面の高さに収める js/stitch-fit.js（special.html・exam.html・deck-alpha-register.html が読む）
+const stitchFitVer = /STITCH_FIT_JS_VERSION = '([^']+)'/.exec(read('js/stitch-fit.js'))[1];
 /* 71セッション目・段7: マスター（uma-skill-deck-skills.json）の取得URLに ?v= が付いた。
    ここだけ形が違う ―― 版の正本は**JSONの中の masterVersion**（ファイル名には版が付かない）で、
    core.js の MASTER_JSON_VERSION がそれを写して ?v= に使う。**写し間違いを落とす。**
@@ -226,6 +228,9 @@ for (const [p, pat, ver, name] of [
 	['special.html', /js\/effect-mode\.js\?v=([0-9a-z-]+)/g, effectModeVer, 'effect-mode.js'],
 	['exam.html', /js\/effect-mode\.js\?v=([0-9a-z-]+)/g, effectModeVer, 'effect-mode.js'],
 	['special.html', /js\/manual-color\.js\?v=([0-9a-z-]+)/g, manualColorVer, 'manual-color.js'],
+	['special.html', /js\/stitch-fit\.js\?v=([0-9a-z-]+)/g, stitchFitVer, 'stitch-fit.js'],
+	['exam.html', /js\/stitch-fit\.js\?v=([0-9a-z-]+)/g, stitchFitVer, 'stitch-fit.js'],
+	['deck-alpha-register.html', /js\/stitch-fit\.js\?v=([0-9a-z-]+)/g, stitchFitVer, 'stitch-fit.js'],
 	['special.html', /js\/skillset-cards\.js\?v=([0-9a-z-]+)/g, skillsetVer, 'skillset-cards.js'],
 	['special.html', /js\/skillset-ocr\.js\?v=([0-9a-z-]+)/g, skillsetOcrVer, 'skillset-ocr.js'],
 	['uma-skill-deck.html', /js\/uma-skill-deck-core\.js\?v=([0-9a-z-]+)/g, coreVer, 'core.js'],
@@ -316,6 +321,7 @@ const VERSIONED = [
 	['js/season-rows.js', seasonRowsVer, /SEASON_ROWS_JS_VERSION = '([^']+)'/],
 	['js/effect-mode.js', effectModeVer, /EFFECT_MODE_JS_VERSION = '([^']+)'/],
 	['js/manual-color.js', manualColorVer, /MANUAL_COLOR_JS_VERSION = '([^']+)'/],
+	['js/stitch-fit.js', stitchFitVer, /STITCH_FIT_JS_VERSION = '([^']+)'/],
 	['css/tokens.css', cssVer, /--common-css-version:\s*"([^"]+)"/],
 	// マスターは JSON の中の masterVersion が版。**中身を変えたのに版を据え置く**と
 	// ?v= も動かず、公開側の10分キャッシュに古い本文が残り続ける（71セッション目・段7）。
@@ -575,8 +581,8 @@ console.log('\n=== 4. 消したclassがJSに掴まれていないか ===');
 // classList/className は「JSが既に参照を持つ要素」にしか作用しないので同ページ内のみ危険。
 // querySelector 系は文書全体を探すのでファイル横断で危険。
 const SIBLINGS = {
-	'special.html': ['special.html', 'js/common.js', 'js/uma-skill-deck-core.js', 'js/stitch.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js'],
-	'exam.html': ['exam.html', 'js/common.js', 'js/stitch.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js'],
+	'special.html': ['special.html', 'js/common.js', 'js/uma-skill-deck-core.js', 'js/stitch.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js', 'js/stitch-fit.js'],
+	'exam.html': ['exam.html', 'js/common.js', 'js/stitch.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/stitch-fit.js'],
 	'uma-skill-deck.html': ['uma-skill-deck.html', 'js/uma-skill-deck.js', 'js/uma-skill-deck-core.js'],
 	'js/uma-skill-deck-core.js': ['js/uma-skill-deck-core.js'],
 	'js/uma-skill-deck.js': ['js/uma-skill-deck.js'],
@@ -608,7 +614,7 @@ for (const p of ['special.html', 'exam.html', 'uma-skill-deck.html', 'css/styleg
 		check(r.status === 0, `${p} の<script>#${i} が構文エラーなし`, (r.stderr || '').slice(0, 160));
 	});
 }
-for (const p of ['js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'js/common.js', 'js/stitch.js', 'js/skillset-cards.js', 'js/skillset-ocr.js', 'js/theme.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js']) {
+for (const p of ['js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'js/common.js', 'js/stitch.js', 'js/skillset-cards.js', 'js/skillset-ocr.js', 'js/theme.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js', 'js/stitch-fit.js']) {
 	const r = spawnSync(process.execPath, ['--check', path.join(REPO_ROOT, p)], { encoding: 'utf8' });
 	check(r.status === 0, p + ' が構文エラーなし', (r.stderr || '').slice(0, 160));
 }
