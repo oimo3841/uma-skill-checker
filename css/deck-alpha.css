@@ -569,6 +569,6 @@ details.fold[open] > summary::before { content: "▾"; }
 
 /* T268: 読み取り要確認（親の見出しの「！」と、親の小窓の欄） */
 .vh th { position: relative; }
-.vh th .ck { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid #f59e0b; border-radius: 999px; background: var(--uma-warn-bg); color: var(--uma-warn-text); font-size: 10px; font-weight: 700; line-height: 12px; text-align: center; pointer-events: none; }
+.vh th .ck { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid #f59e0b; border-radius: 50%; background: var(--uma-warn-bg); color: var(--uma-warn-text); font-size: 10px; font-weight: 700; line-height: 12px; text-align: center; pointer-events: none; }
 .ckbox { border: 1px solid var(--uma-warn-border); border-radius: 8px; background: var(--uma-warn-bg); color: var(--uma-warn-text); padding: 8px 10px; margin: 8px 0; font-size: 13px; }
 .ckbox p { margin: 0 0 6px; }

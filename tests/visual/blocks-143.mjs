@@ -261,7 +261,8 @@ export async function register143(env) {
 			await wait('star:1', UmaDeckImages.tokenOf(persons[1].files));
 			const send2 = buildDeckAlphaSend(0);
 			window.open = () => ({});
-			sendSetToDeckAlpha(0);
+			// T268: ボタンは結果の画面の中で登録する。ここは登録の画面の道（部品を読めないときの切り替え先）を通す
+			sendSetViaRegisterPage(buildDeckAlphaSend(0));
 			return { judged, recs: recs.map((v) => v && { w: v.w, h: v.h, type: v.blob.type }), marks1: send1.persons.map((p) => p.img && p.img.slot), tokOk: send1.persons.every((p, i) => p.img && p.img.token === t[i]), marks2: send2.persons.map((p) => p.img && p.img.slot) };
 		});
 		assert(r.judged && r.recs.every((v) => v && v.type === 'image/jpeg' && v.w > 0), '結合のときに3人分の JPEG を別の DB に書く', r.recs);

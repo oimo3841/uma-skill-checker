@@ -43,7 +43,9 @@ export async function register104(env) {
 		assert(!/IBM Plex|fonts\.googleapis|woff2/.test(css + dh + rh), '製品に IBM Plex の字体を入れていない（T94-1）', null);
 		assert(css.includes('#1b7756') && css.includes('#0e4b2f'), '上段 #1b7756・下段 #0e4b2f の帯の色が CSS にある（追加1・追加2）', null);
 		const radii = [...css.matchAll(/border-radius:\s*([^;]+);/g)].map((m) => m[1].trim()).filter((v) => v !== '0');
-		assert(radii.every((v) => v === '50%' || /uma-r-tool/.test(v)), '角丸は黒丸の番号（50%）と見出しのボタン（T212-D で角 3px）だけ（決まり 2）', radii);
+		// T268（2026-12-19 おいもさんの承認の画）: 読み取り要確認の欄（.ckbox）だけ角 8px
+		const boxR = (/\.ckbox \{[^}]*border-radius:\s*([^;]+);/.exec(css) || [])[1];
+		assert(boxR === '8px' && radii.filter((v) => v !== '50%' && !/uma-r-tool/.test(v)).join() === '8px', '角丸は丸（50%）と見出しのボタン（T212-D で角 3px）と、読み取り要確認の欄（T268 で 8px）だけ（決まり 2）', radii);
 		assert(!/box-shadow:\s*var\(--uma-shadow-[23]\)/.test(css) && !/backdrop-filter/.test(css), '浮かせる影とぼかしを使っていない（決まり 2）', null);
 		assert(/id="toolBtn"[^>]*class="hbtn"|class="hbtn" id="toolBtn"/.test(dh) && /class="hbtn" id="themeBtn"/.test(dh) && !/>▦<|>☾<|>☀</.test(dh), 'ツール切り替えとライト／ダークは hbtn（svg）で、文字のアイコン ▦☾☀ が無い（追加4）', null);
 		assert(/ext\.entries/.test(read('js/deck-alpha-data.js')), 'データの読み込みが拡張スキル（ex-）も skills に入れる（追加3）', null);
