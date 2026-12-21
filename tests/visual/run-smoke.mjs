@@ -646,6 +646,8 @@ await block('special.html（UmaStar OCR）', async () => {
 	await page.evaluate(() => renderResults());
 	await page.waitForTimeout(400);
 
+	// T272: 幅1200px以上は結合画像と照合結果が左右に並びタブが隠れるので、タブの動きはそれより狭い幅で確かめる
+	await page.setViewportSize({ width: 1199, height: 900 });
 	// 引き出しを開くと本文のスクロールが止まり、FAB は隠れる
 	await page.evaluate(() => openDrawer('result'));
 	await page.waitForTimeout(700);
@@ -3115,6 +3117,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	assert(await page.evaluate(() => document.body.style.overflow) === '', 'exam: 引き出しを閉じると本文のスクロールが戻る');
 	assert(await page.isVisible('#fab-nav'), 'exam: 引き出しを閉じるとFABが戻る');
 
+	// T272: 幅1200px以上は結合画像と照合結果が左右に並びタブが隠れるので、タブの動きはそれより狭い幅で確かめる
+	await page.setViewportSize({ width: 1199, height: 900 });
 	/* --- 照合結果と結果画像は1枚の引き出し。中のタブで切り替える（追加修正⑤） ---
 	   FAB の項目は2つのままで、どちらを押しても同じ引き出しが開き、押した方のタブが表になる。
 	   未読の印は「そのタブを実際に表示したとき」だけ外す。 */
@@ -3195,9 +3199,9 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	assert(!u.stitch && !u.fabDot, 'exam: タブを表示すると未読の印が外れる', u);
 	assert(!u.tabDot, 'exam: タブ側の印も外れる', u);
 	// ←→ でも切り替わる
-	await page.keyboard.press('ArrowLeft');
+	await page.keyboard.press('ArrowRight');   // T272: 結合画像が左・照合結果が右
 	await page.waitForTimeout(300);
-	assert((await tabState2()).resultSel === 'true', 'exam: ←キーで照合結果のタブへ戻る');
+	assert((await tabState2()).resultSel === 'true', 'exam: →キーで照合結果のタブへ戻る');
 	await page.evaluate(() => { closeDrawer(); document.getElementById('stitch-result-content').innerHTML = ''; setSectionReady('stitch', false); selectResultTab('result'); });
 	await page.waitForTimeout(600);
 
@@ -6704,6 +6708,8 @@ await block('exam.html — 結果画像の引き出しからの「画像を更�
 await block('exam.html — 結果画像の引き出しの「表示を変更」（③）: 引き出しのUI', async () => {
 {
 	const { ctx, page, errors } = await openPage(browser, base, 'exam.html');
+	// T272: 幅1200px以上は結合画像と照合結果が左右に並びタブが隠れるので、タブの動きはそれより狭い幅で確かめる
+	await page.setViewportSize({ width: 1199, height: 900 });
 	await page.waitForTimeout(800);
 	if (await page.isVisible('#ui-notice')) await page.click('#ui-notice-ok');
 	await page.waitForTimeout(300);
@@ -6797,6 +6803,8 @@ await block('exam.html — 結果画像の引き出しの「表示を変更」�
 	 *     見ていなかったので、**本文がまだ伸びておらず scrollTop が 0 のままでも通っていた**
 	 *     ＝何も確かめないまま [OK] が出る穴があった。
 	 * (3) **結合画像が入って本文が伸びきるのを待ってから測る**（(2) を空振りさせないため）。 */
+	// T272: 結合画像は画面の高さに収まるので本文が伸びない。スクロールできる形を、下に空きを足して作る
+	await page.evaluate(() => { const s = document.createElement('div'); s.style.height = '900px'; document.querySelector('#result-drawer .uma-drawer-body').appendChild(s); });
 	await page.waitForFunction(() => {
 		const body = document.querySelector('#result-drawer .uma-drawer-body');
 		if (!body) return false;
@@ -7008,7 +7016,7 @@ await block('exam.html — 右下のボタン群の「結合画像の設定」',
 			hasStitch: !document.getElementById('stitch-result-wrap').classList.contains('hidden')
 		};
 	});
-	assert(nav.order === 'fab-item-result,fab-item-stitch,fab-item-settings,fab-item-deck', '結合画像の設定: 右下のボタン群の並び', nav.order);
+	assert(nav.order === 'fab-item-stitch,fab-item-result,fab-item-settings,fab-item-deck', '結合画像の設定: 右下のボタン群の並び', nav.order);
 	assert(nav.label === '結合画像の設定' && nav.popHidden, '結合画像の設定: 項目のラベルと、初期はパネルが閉じていること', nav);
 	assert(nav.delays.join(',') === '0.09s,0.06s,0.03s,0s', '結合画像の設定: 4項目の展開の遅延は下から 0/.03/.06/.09 秒', nav.delays);
 
@@ -9133,6 +9141,8 @@ await block('C-62 の (9): 結合画像への導線（引き出しの中のタ�
 		'C-62 (9): 引き出しは2つのまま（段5 は見送り中）');
 	const strips = await page.$$eval('.drawer-tabs', (els) => els.length);
 	assert(strips === 2, 'C-62 (9): タブ帯は2つの引き出しに1本ずつ', strips);
+	// T272: 幅1200px以上は結合画像と照合結果が左右に並びタブが隠れるので、タブの動きはそれより狭い幅で確かめる
+	await page.setViewportSize({ width: 1199, height: 900 });
 	// CSS は css/shell.css から当たる（special の <style> には置いていない）
 	const tabCss = await page.evaluate(() => {
 		const on = getComputedStyle(document.getElementById('result-tab-result'));

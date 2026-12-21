@@ -124,13 +124,13 @@ export async function register143(env) {
 				const img = p0.querySelector('.pimg img'); const ir = img ? img.getBoundingClientRect() : null; const lr = p0.querySelector('.pleft').getBoundingClientRect();
 				return { btn, top, inTop: !!document.querySelector('section.regtop #regBtn'), bar: !!document.getElementById('regbar'), tabs: [...document.querySelectorAll('.ptabrow [role="tab"]')].map((b) => b.childNodes[0].textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : '')),
 					hidden: [0, 1, 2].map((i) => document.getElementById('ppanel' + i).hidden), rows: p0.querySelectorAll('.skt .sk').length, starsSame: new Set(starsX).size === 1, open: p0.querySelector('[data-act="toggle-sk"]').getAttribute('aria-expanded'),
-					img: ir && { w: Math.round(ir.width), right: ir.left >= lr.right - 1, nat: img.naturalWidth }, zoom: p0.querySelector('.pimgbtn') && p0.querySelector('.pimgbtn').getAttribute('aria-label'),
+					img: ir && { w: Math.round(ir.width), h: Math.round(ir.height), vh: innerHeight, top: Math.round(ir.top), right: ir.left >= lr.right - 1, nat: img.naturalWidth }, zoom: p0.querySelector('.pimgbtn') && p0.querySelector('.pimgbtn').getAttribute('aria-label'),
 					imgs: document.querySelectorAll('.pimg img').length, sub: !!document.querySelector('.subrow') };
 			})()`);
 			assert(r.btn && r.btn.w === 280 && r.btn.h === 72 && r.inTop && !r.bar && r.btn.x + r.btn.w <= r.top.x + r.top.w + 1, '「登録する」は①の中の右に 280×72px・下の帯は無い', r);
 			assert(r.tabs.join() === '親A*,祖A1,祖A2' && r.hidden.join() === 'false,true,true' && !r.sub, 'タブは親A／祖A1／祖A2（親Aを開く）・PC に「読み取り結果｜結合画像」は無い', r);
 			assert(r.open === 'true' && r.rows >= 30 && r.starsSame, '一覧は既定で開く（白と遺伝子）・★の帯の左端がそろう', { open: r.open, rows: r.rows, same: r.starsSame });
-			assert(r.img && r.img.right && r.img.w <= maxImg && r.img.w >= maxImg - 40 && r.img.nat === 752 && r.zoom === '結合画像を大きく見る' && r.imgs === 1, '右に結合画像（最大 ' + maxImg + 'px）・読み上げの文・画像は開いているタブの1人分だけ', r.img);
+			assert(r.img && r.img.right && r.img.w <= maxImg && (r.img.w >= maxImg - 40 || Math.abs(r.img.h - (r.img.vh - 76)) <= 3) && r.img.nat === 752 && r.zoom === '結合画像を大きく見る' && r.imgs === 1, '右に結合画像（最大 ' + maxImg + 'px・高さは画面の高さ−76px まで〔T272〕）・読み上げの文・画像は開いているタブの1人分だけ', r.img);
 			if (w === 1280) await look('pc-oyaA');
 			// 祖A2（記録の token が違う）は「結合画像はありません」
 			await page.click('#ptab2'); await page.waitForTimeout(150);
