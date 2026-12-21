@@ -63,7 +63,7 @@
 	<script src="js/stitch-share.js?v=2026-11-09a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-21a"></script>
 	<!-- 結合画像に手で色を付ける（T260） -->
-	<script src="js/manual-color.js?v=2026-12-13a"></script>
+	<script src="js/manual-color.js?v=2026-12-21a"></script>
 	<!-- 本育成結果（T188・決定 775・783〜788）。③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
 	<script src="js/skill-result.js?v=2026-12-21a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
@@ -6350,6 +6350,52 @@
 			}
 			return { person: person, box: box, x0: dx + box.left * s, x1: dx + box.right * s, y0: dy + box.top * s, y1: dy + box.bottom * s };
 		}
+		// T273（色を保存）: 人の画（枠を描く前。canvas）のパネルの箱と、OCR で読み取れたスキル名。{ box, name } の並び。
+		// 置き場所の求め方は drawFactorFramesOnPerson と同じ（種類の枠の有無は問わない）。OCR をしていない・読めなかったパネルは入らない
+		function stitchPanelNamesOf(canvas, personIdx) {
+			const geo = personGeometry[personIdx], lines = personLines[personIdx], res = personResults[personIdx];
+			if (!geo || !lines || !res) return [];
+			if (geo.some(g => g && g.rows && !g.list6 && !(g.columnXs && g.columnXs.length === 2 && g.columnXs[1] > g.columnXs[0]))) return [];
+			const nameByRowKey = {};
+			res.detectedSkills.forEach(name => {
+				(res.skillSources[name] || []).forEach(li => { const l = lines[li]; if (l && l.rowKey) nameByRowKey[l.rowKey] = name; });
+			});
+			if (!Object.keys(nameByRowKey).length) return [];
+			const steps = geo.map(g => (g && g.list6) ? null : factorFrameStepOf(g));
+			const known = steps.filter(s => s > 0).sort((a, b) => a - b);
+			const fallbackStep = known.length ? known[known.length >> 1] : 0;
+			const placements = (canvas._factorList6 && canvas._factorList6.places) ? canvas._factorList6.places
+				: (canvas._sourcePlacements && canvas._sourcePlacements.length) ? canvas._sourcePlacements
+					: [{ fileIndex: 0, srcY0: 0, srcY1: canvas.height, outY0: 0 }];
+			const out = [];
+			[true, false].forEach(inRangeOnly => {
+				placements.forEach(p => {
+					const g = geo[p.fileIndex];
+					if (!g || !g.rows || !g.columnXs) return;
+					const step = steps[p.fileIndex] || fallbackStep;
+					const pitch = g.list6 ? 0 : (g.columnXs[1] - g.columnXs[0]) * g.scale;
+					g.rows.forEach((row, rowIndex) => {
+						const name = nameByRowKey[p.fileIndex + ':' + rowIndex];
+						if (!name) return;
+						const cySrc = (row.y + row.h / 2) * g.scale;
+						if (inRangeOnly !== (cySrc >= p.srcY0 && cySrc < p.srcY1)) return;
+						let box;
+						if (g.list6) {
+							const k = p.k || 1;
+							box = factorFrameCardBox(row.card, x => x * g.scale * k, y => p.outY0 + (y * g.scale - p.srcY0) * k, k);
+							if (box.cy < 0 || box.cy >= canvas.height) return;
+						} else {
+							if (!step) return;
+							const colX = g.columnXs[row.col] * g.scale, cy = p.outY0 + (cySrc - p.srcY0);
+							if (cy < 0 || cy >= canvas.height) return;
+							box = Object.assign(factorFramePanelBox(colX, pitch, cy, step), { colX: colX, cy: cy });
+						}
+						if (!out.some(q => UmaManualColor.sameBox(q.box, box))) out.push({ box: box, name: name });
+					});
+				});
+			});
+			return out;
+		}
 		// 結合画像の見出しの「色を付ける」。link … 同じ行の保存のリンク（_canvas がいまの結合画像）
 		async function openStitchColor(link, btn) {
 			const shown = link._canvas, recipe = shown && shown._recipe;
@@ -6374,6 +6420,14 @@
 					});
 				}
 				if (!spots.length) { showToast(UmaManualColor.TEXTS.noPanels); return; }
+				// T273: 色を保存のスキル名（OCR の結果から。OCR をしていなければ全部 null）。OCR をしたあとは求め直す
+				const nameSpots = () => {
+					for (const person of hold.persons) {
+						const names = stitchPanelNamesOf(person.plain, person.idx);
+						spots.forEach(sp => { if (sp.person === person) sp.name = (names.find(q => UmaManualColor.sameBox(q.box, sp.box)) || {}).name || null; });
+					}
+				};
+				nameSpots();
 				const render = async (map) => {
 					for (const person of hold.persons) {
 						const list = Object.keys(map).filter(i => spots[i].person === person).map(i => ({ box: spots[i].box, c: map[i] }));
@@ -6393,6 +6447,26 @@
 				};
 				UmaManualColor.open({
 					canvas: canvas, boxes: spots, colors: colors, render: render,
+					nameOf: i => spots[i].name,   // T273: 色を保存（OCR で読み取れたスキル名。読めていなければ null）
+					// T273: OCR をしていない結合画像のとき、「色を保存」の中で OCR する（結果が変わるので、あとで「画像を更新」が出る）
+					needOcr: () => !spots.some(sp => sp.name),
+					ocrBlocked: () => (skillList.length === 0 ? UmaManualColor.TEXTS.ocrNeedTemplate : null),
+					runOcr: async () => {
+						if (combinedInProgress) return false;
+						combinedInProgress = true;
+						try {
+							if (!(await processImages({ keepClosed: true, quiet: true }))) return false;
+							nameSpots();
+							return true;
+						} catch (e) {
+							console.error(e);
+							return false;
+						} finally {
+							combinedInProgress = false;
+							updateProcessBtn();
+							updateStitchRefreshUi();
+						}
+					},
 					close: (now, changed) => changed ? stitchSwapShownImages(link, now) : null,
 					saveLink: (a, getBlob) => {
 						stitchAttachSaveName(a, currentStitchSaveName);

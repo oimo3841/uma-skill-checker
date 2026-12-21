@@ -10,7 +10,7 @@
  */
 (function () {
 	'use strict';
-	const MANUAL_COLOR_JS_VERSION = '2026-12-13a';
+	const MANUAL_COLOR_JS_VERSION = '2026-12-21a';
 
 	// 色（名前は読み上げ用。frame＝枠・tint＝白や灰の地に掛ける薄い色）
 	const COLORS = [
@@ -22,6 +22,20 @@
 		title: '色を付ける',
 		close: '閉じる',
 		clear: '色をすべて外す',
+		saveColors: '色を保存',
+		askOcr: 'OCRして色を保存しますか？',
+		ocrBusy: 'OCR中…',
+		ocrFail: 'OCRできませんでした',
+		ocrNeedTemplate: 'OCRするには、テンプレートを選択してください',
+		noMatch: '前回と同じスキル名のパネルがありません',
+		noName: 'スキル名を読み取れたパネルに色がありません',
+		savedSkip: '色を保存しました（名前を読み取れなかった{n}件を除く）',
+		saved: '色を保存しました',
+		saveFail: '色を保存できませんでした',
+		askApply: '前回と同じ色を付与しますか？',
+		askOverwrite: '保存された組み合わせを上書きしますか？',
+		yes: 'はい',
+		no: 'いいえ',
 		undo: '元に戻す',
 		zoomOut: '全体',
 		zoomIn: '拡大',
@@ -32,6 +46,28 @@
 		noPanels: '色を付けられる場所が見つかりませんでした',
 		fail: '色を付ける画面を開けませんでした'
 	});
+
+	/* ───────── 保存した色の組み合わせ（T273） ─────────
+	 * 「色を保存」: 色を付けたパネルのスキル名（OCR で読み取れたもの）と色を、1つの組み合わせとして残す（上書き）。
+	 * 次の結合画像で「色を付ける」を開いたとき、同じ名前のパネルに同じ色を付ける。名前が読み取れていないパネルは保存も付与もしない。
+	 * 保存先は localStorage（このブラウザの中だけ）。 */
+	const SAVE_KEY = 'uma-special-color-saved';
+	/** 保存した組み合わせ（{ 名前: 色の番号 }。無い・読めないときは空） */
+	function loadSaved() {
+		try {
+			const v = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+			const out = {};
+			if (v && v.v === 1 && Array.isArray(v.list)) v.list.forEach((e) => { if (e && typeof e.n === 'string' && e.n && COLORS[e.c]) out[e.n] = e.c; });
+			return out;
+		} catch (e) { return {}; }
+	}
+	/** 組み合わせを上書きして保存する。できたら true */
+	function storeSaved(map) {
+		try {
+			localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, list: Object.keys(map).map((n) => ({ n: n, c: map[n] })) }));
+			return true;
+		} catch (e) { return false; }
+	}
 
 	/* ───────── 控え ───────── */
 	const store = new Map();   // 人の番号 → { files, list: [{ box, c }] }
@@ -187,14 +223,20 @@
 		'.mc-top{display:flex;align-items:center;gap:6px;flex:none;padding:6px 8px;border-bottom:1px solid var(--uma-border)}',
 		'.mc-top>.uma-btn{flex:none;min-height:36px;padding:0 10px;font-size:12px;white-space:nowrap}',
 		'.mc-gap{flex:1}',
-		'@media (max-width:359px){.mc-top{gap:4px}.mc-top>.uma-btn{padding:0 6px;font-size:11px}}',
+		'@media (max-width:389px){.mc-top{gap:4px}.mc-top>.uma-btn{padding:0 6px;font-size:11px}}',
 		'.mc-scroll{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--uma-surface-sunken)}',
 		'.mc-scroll canvas{display:block;margin:0 auto;cursor:pointer;touch-action:pan-x pan-y}',
 		'.mc-pal{display:flex;justify-content:space-between;flex:none;width:100%;max-width:480px;margin:0 auto;padding:4px 8px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}',
 		'.mc-sw{flex:1;max-width:44px;height:48px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer}',
 		'.mc-sw>span{width:32px;height:32px;border-radius:var(--uma-r-tool,3px);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:700}',
 		'.mc-sw[aria-pressed="true"]>span::after{content:"✓"}',
-		'.mc-top>a[aria-disabled="true"]{opacity:.5}'
+		'.mc-top>a[aria-disabled="true"]{opacity:.5}',
+		'.mc-ask{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5)}',
+		'.mc-ask-box{width:100%;max-width:320px;padding:16px;border:1px solid var(--uma-border);border-radius:var(--uma-r-card,8px);background:var(--uma-surface);color:var(--uma-text-heading)}',
+		'.mc-ask-text{margin:0 0 16px;font-size:14px;font-weight:700;line-height:1.5}',
+		'.mc-ask-btns{display:flex;gap:8px}',
+		'.mc-ask-btns>.uma-btn{flex:1;min-height:44px}',
+		'.mc-note{position:absolute;left:50%;bottom:72px;z-index:1;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:var(--uma-r-tool,3px);background:rgba(0,0,0,.8);color:#fff;font-size:13px;pointer-events:none}'
 	].join('\n');
 	function addCss() {
 		if (document.getElementById('manual-color-css')) return;
@@ -215,6 +257,8 @@
 	 *   render(colors) … 色を控えて、その色を描いた結合画像（canvas）を作って返す
 	 *   close(canvas, changed) … 閉じたときに呼ぶ（画面の結合画像を差し替える）
 	 *   saveLink(a)    … 保存のリンクの中身と名前を付ける。getBlob を渡して呼ぶ
+	 *   needOcr()・ocrBlocked()・runOcr() … 名前が1つも無い（OCR をしていない）とき、「色を保存」の中で OCR するための関数（T273。省けば OCR はしない）
+	 *   nameOf(i)      … i 番目の場所のスキル名（OCR で読み取れたもの。T273「色を保存」に使う）。読み取れていなければ null。関数ごと省けば保存の機能は出さない
 	 */
 	function open(target) {
 		if (current) return;
@@ -228,6 +272,7 @@
 		const top = el('div', 'mc-top');
 		const closeBtn = button('uma-btn uma-btn--secondary mc-close', TEXTS.close);
 		const clearBtn = button('uma-btn uma-btn--secondary mc-clear', TEXTS.clear);
+		const saveBtn = button('uma-btn uma-btn--secondary mc-save', TEXTS.saveColors);
 		const zoomBtn = button('uma-btn uma-btn--secondary mc-zoom', TEXTS.zoomOut);
 		const save = el('a', 'uma-btn uma-btn--primary mc-dl');
 		const scroll = el('div', 'mc-scroll');
@@ -247,7 +292,9 @@
 			pal.appendChild(b);
 			return b;
 		});
-		top.append(closeBtn, clearBtn, el('span', 'mc-gap'), zoomBtn, save);
+		top.append(closeBtn, clearBtn, el('span', 'mc-gap'));
+		if (target.nameOf) top.appendChild(saveBtn);
+		top.append(zoomBtn, save);
 		root.append(top, scroll, pal);
 
 		// 保存のリンク。PNG は色を変えるたびに作り直し、できるまで押せない（共有のシートは押した瞬間に画像が要る。js/stitch-share.js）
@@ -303,6 +350,7 @@
 			swatches.forEach((b, i) => b.setAttribute('aria-pressed', String(i === lastColor)));
 			clearBtn.textContent = st.undo ? TEXTS.undo : TEXTS.clear;
 			clearBtn.disabled = !st.undo && !Object.keys(st.colors).length;
+			saveBtn.disabled = !Object.keys(st.colors).length || !!st.asking || !!st.ocring;
 		}
 		// 色を変えるたびに作り直す。作っている間にまた変わったら、終わってからもう1回
 		function rerender() {
@@ -338,6 +386,108 @@
 			rerender();
 		});
 		zoomBtn.addEventListener('click', () => { st.zoomed = !st.zoomed; layout(true); });
+
+		/* ── 色の保存（T273） ── */
+		const nameAt = (i) => (target.nameOf ? target.nameOf(i) : null) || null;
+		let noteTimer = 0;
+		function note(text) {
+			const old = root.querySelector('.mc-note');
+			if (old) old.remove();
+			const n = el('div', 'mc-note', text);
+			n.setAttribute('role', 'status');
+			root.appendChild(n);
+			clearTimeout(noteTimer);
+			noteTimer = setTimeout(() => n.remove(), 2000);
+		}
+		// はい／いいえの確認（この画面の中。Esc と外側の押下は「いいえ」）
+		function ask(text) {
+			return new Promise((resolve) => {
+				const back = el('div', 'mc-ask'), box = el('div', 'mc-ask-box'), msg = el('p', 'mc-ask-text', text), btns = el('div', 'mc-ask-btns');
+				const no = button('uma-btn uma-btn--secondary', TEXTS.no), yes = button('uma-btn uma-btn--primary', TEXTS.yes);
+				back.setAttribute('role', 'alertdialog');
+				back.setAttribute('aria-modal', 'true');
+				back.setAttribute('aria-label', text);
+				btns.append(no, yes);
+				box.append(msg, btns);
+				back.appendChild(box);
+				const done = (v) => { back.remove(); st.asking = null; sync(); resolve(v); if (!st.closing) saveBtn.focus({ preventScroll: true }); };
+				no.addEventListener('click', () => done(false));
+				yes.addEventListener('click', () => done(true));
+				st.asking = { no: () => done(false) };
+				root.appendChild(back);
+				sync();
+				yes.focus({ preventScroll: true });
+			});
+		}
+		// 付けた色を保存の組み合わせにする（名前が読み取れたパネルだけ。同じ名前が違う色なら、あとのパネルの色）
+		// OCR をしていない画像（どのパネルにも名前が無い）のときは、「OCRして色を保存しますか？」と聞き、はいなら OCR してから保存する
+		// OCR をする（「OCR中…」の間は保存のボタンを押せない）。画面が閉じられたら null・できたら true・できなければ false
+		async function doOcr() {
+			st.ocring = true;
+			saveBtn.textContent = TEXTS.ocrBusy;
+			sync();
+			let ok = false;
+			try { ok = await target.runOcr(); } catch (e) { console.error(e); }
+			st.ocring = false;
+			if (current !== api || st.closing) return null;
+			saveBtn.textContent = TEXTS.saveColors;
+			sync();
+			return ok;
+		}
+		const collect = () => {
+			const map = {};
+			let skipped = 0;
+			Object.keys(st.colors).forEach((k) => { const n = nameAt(Number(k)); if (n) map[n] = st.colors[k]; else skipped++; });
+			return { map: map, skipped: skipped };
+		};
+		async function saveColors() {
+			let got = collect();
+			if (!Object.keys(got.map).length) {
+				if (target.needOcr && target.runOcr && target.needOcr()) {
+					const why = target.ocrBlocked ? target.ocrBlocked() : null;
+					if (why) { note(why); return; }
+					if (!(await ask(TEXTS.askOcr))) return;
+					const ok = await doOcr();
+					if (ok === null) return;
+					if (!ok) { note(TEXTS.ocrFail); return; }
+					got = collect();
+				}
+				if (!Object.keys(got.map).length) { note(TEXTS.noName); return; }
+			}
+			if (Object.keys(loadSaved()).length && !(await ask(TEXTS.askOverwrite))) return;
+			note(storeSaved(got.map) ? (got.skipped ? TEXTS.savedSkip.replace('{n}', String(got.skipped)) : TEXTS.saved) : TEXTS.saveFail);
+		}
+		saveBtn.addEventListener('click', saveColors);
+		// 開いたとき、まだ色が無く、保存の組み合わせに当たるパネルがあれば、同じ色を付けるかを聞く
+		async function offerSaved() {
+			if (Object.keys(st.colors).length) return;
+			const saved = loadSaved();
+			if (!Object.keys(saved).length) return;
+			const hitsNow = () => {
+				const hits = {};
+				target.boxes.forEach((b, i) => { const n = nameAt(i); if (n && saved[n] !== undefined) hits[i] = saved[n]; });
+				return hits;
+			};
+			const apply = (hits) => { st.undo = null; st.colors = Object.assign({}, st.colors, hits); rerender(); };
+			let hits = hitsNow();
+			if (!Object.keys(hits).length) {
+				// OCR をしていない画像: 名前が無いので当たりが分からない。聞いて、はいなら OCR してから付ける
+				if (!(target.needOcr && target.runOcr && target.needOcr()) || current !== api || st.closing) return;
+				const why = target.ocrBlocked ? target.ocrBlocked() : null;
+				if (why) { note(why); return; }
+				if (!(await ask(TEXTS.askApply)) || current !== api || st.closing) return;
+				const ok = await doOcr();
+				if (ok === null) return;
+				if (!ok) { note(TEXTS.ocrFail); return; }
+				hits = hitsNow();
+				if (!Object.keys(hits).length) { note(TEXTS.noMatch); return; }
+				apply(hits);
+				return;
+			}
+			if (current !== api || st.closing) return;
+			if (!(await ask(TEXTS.askApply)) || current !== api || st.closing) return;
+			apply(hits);
+		}
 		async function close() {
 			if (current !== api || st.closing) return;
 			st.closing = true;
@@ -355,10 +505,10 @@
 		closeBtn.addEventListener('click', close);
 		// Esc は色を付ける画面だけを閉じる（下の引き出しは閉じない）。Tab も下の引き出しに渡さない
 		const onKey = (e) => {
-			if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+			if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (st.asking) st.asking.no(); else close(); return; }
 			if (e.key !== 'Tab') return;
 			e.stopPropagation();
-			const list = Array.from(root.querySelectorAll('button:not(:disabled), a[href]'));
+			const list = Array.from((st.asking ? root.querySelector('.mc-ask') : root).querySelectorAll('button:not(:disabled), a[href]'));
 			if (!list.length) return;
 			e.preventDefault();
 			const i = list.indexOf(document.activeElement);
@@ -366,7 +516,7 @@
 		};
 		const onResize = () => layout(false);
 
-		const api = { close: close, root: root, boxes: target.boxes, colors: () => Object.assign({}, st.colors), busy: () => !!st.running || !st.png };
+		const api = { close: close, root: root, boxes: target.boxes, colors: () => Object.assign({}, st.colors), busy: () => !!st.running || !st.png, asking: () => !!st.asking, nameOf: nameAt };
 		current = api;
 		const opener = document.activeElement;
 		const overflow = document.body.style.overflow;
@@ -377,6 +527,7 @@
 		show(target.canvas);
 		sync();
 		closeBtn.focus({ preventScroll: true });
+		offerSaved().catch((e) => { console.error(e); });
 	}
 
 	window.UmaManualColor = Object.freeze({
