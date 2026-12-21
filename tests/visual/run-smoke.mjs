@@ -205,6 +205,7 @@ import { register191 } from './blocks-191.mjs';
 import { register192 } from './blocks-192.mjs';
 import { register193 } from './blocks-193.mjs';
 import { register194 } from './blocks-194.mjs';
+import { register195 } from './blocks-195.mjs';
 import { register231 } from './blocks-231.mjs';
 import { register242 } from './blocks-242.mjs';
 import { register245 } from './blocks-245.mjs';
@@ -525,7 +526,7 @@ await block('special.html（UmaStar OCR）', async () => {
 	await page.waitForTimeout(1800);
 
 	// 照合結果が出た直後。まだ引き出しを開いていないので未読。
-	// T92（123・124）: 旧 UmaSkill Deck の取り込みの案内とバッジはやめ、結果の上は「Deck (αテスト)に送る」と停止の1行。
+	// T92（123・124）: 旧 UmaSkill Deck の取り込みの案内とバッジはやめ、結果の上は「Deck (αテスト)に登録する」と停止の1行。
 	// 旧 Deck への受け渡しのデータ（umaSkillDeck:ocrHandoff:special）は今のまま書く。
 	assert(await page.isVisible('#fab-dot-result'), 'special: 照合結果に新着バッジが出る');
 	assert(!(await page.isVisible('#fab-dot-stitch')), 'special: 画像結合には新着バッジが出ない');
@@ -536,8 +537,8 @@ await block('special.html（UmaStar OCR）', async () => {
 			oldGone: !document.getElementById('deck-handoff-note') && !document.getElementById('fab-dot-deck') && !document.getElementById('deck-drawer'),
 			beforeStat: !!(n.compareDocumentPosition(document.getElementById('stat-grid')) & Node.DOCUMENT_POSITION_FOLLOWING) };
 	});
-	assert(t92Note.shown && t92Note.text === 'Deck (αテスト)に送る' && t92Note.handoff && t92Note.oldGone && t92Note.beforeStat,
-		'special: 結果の上（カードの上）に「Deck (αテスト)に送る」（停止の1行は T212-A で外した）・旧 Deck の案内とバッジと引き出しは無い・旧 Deck への受け渡しは書く', t92Note);
+	assert(t92Note.shown && t92Note.text === 'Deck (αテスト)に登録する' && t92Note.handoff && t92Note.oldGone && t92Note.beforeStat,
+		'special: 結果の上（カードの上）に「Deck (αテスト)に登録する」（停止の1行は T212-A で外した）・旧 Deck の案内とバッジと引き出しは無い・旧 Deck への受け渡しは書く', t92Note);
 
 	// 以降の絞り込み・検索は引き出しの中の要素を触るので、先に開けておく。
 	await page.evaluate(() => openDrawer('result'));
@@ -2504,7 +2505,7 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	await page.waitForTimeout(400);
 	const KEY_EXAM = 'umaSkillDeck:ocrHandoff:exam';
 	const readExam = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), KEY_EXAM);
-	// T104（224）: 旧 UmaSkill Deck の取り込みの案内・バッジ・引き出しをやめ、結果の上は「Deck (αテスト)に送る」と停止の1行。
+	// T104（224）: 旧 UmaSkill Deck の取り込みの案内・バッジ・引き出しをやめ、結果の上は「Deck (αテスト)に登録する」と停止の1行。
 	// 旧 Deck への受け渡しのデータ（umaSkillDeck:ocrHandoff:exam）は今のまま書く。旧 Deck 側の取り込みは別のタブで確かめる。
 	const noteState = () => page.evaluate(() => {
 		const note = document.getElementById('deck-alpha-send-note');
@@ -2520,8 +2521,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		&& Object.keys(p.persons[1].stars).length === 20,
 		'exam: persons は special と同じ形（親A 134件＋★不明1件・親B 20件）', p && p.persons.map((x) => [x.label, Object.keys(x.stars).length, x.unknownStars.length]));
 	let n = await noteState();
-	assert(n.visible && n.text === 'Deck (αテスト)に送る' && n.oldGone,
-		'exam: 結果の先頭に「Deck (αテスト)に送る」（停止の1行は T212-A で外した）・旧 Deck の案内とバッジと引き出しは無い', n);
+	assert(n.visible && n.text === 'Deck (αテスト)に登録する' && n.oldGone,
+		'exam: 結果の先頭に「Deck (αテスト)に登録する」（停止の1行は T212-A で外した）・旧 Deck の案内とバッジと引き出しは無い', n);
 	assert(await page.evaluate(() => {
 		const wrap = document.getElementById('result-wrap');
 		return wrap.querySelector('#deck-alpha-send-note').compareDocumentPosition(wrap.querySelector('#stat-grid')) & Node.DOCUMENT_POSITION_FOLLOWING;
@@ -2621,9 +2622,9 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		'exam: ラベルは何をコピーするかを言い切り、詳しい説明は title に入る', copyPlace);
 	assert(!copyPlace.windowShown, 'exam: 新UIでは「スプレッドシート貼り付け用データ」の窓を出さない', copyPlace);
 	assert(/^\d+\t\d+$/.test(copyPlace.value), 'exam: コピーされる中身（タブ区切りの★の数）は変えていない', copyPlace.value);
-	// 「Deck (αテスト)に送る」は special と同じ部品（押せるボタンは、そのツールの操作色。C-144）
+	// 「Deck (αテスト)に登録する」は special と同じ部品（押せるボタンは、そのツールの操作色。C-144）
 	assert(await page.evaluate(() => getComputedStyle(document.getElementById('deck-alpha-send-btn')).backgroundColor) === await tokRgb(page, 'var(--uma-control)'),
-		'exam: 「Deck (αテスト)に送る」のボタンは黒');
+		'exam: 「Deck (αテスト)に登録する」のボタンは黒');
 
 	// 旧 Deck 側: 引き出しをやめたので別のタブで開く。受け渡しのデータは今のまま読める（旧ページとデータは残す。T92 と同じ守る線）
 	const deckErrors = [];
@@ -2717,7 +2718,7 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	assert(!factorSplit.statFactorHidden && factorSplit.statFactor === '＋シナリオ因子25種',
 		'exam: 「対象スキル数」カードの下に「＋シナリオ因子25種」が出る', factorSplit);
 	n = await noteState();
-	assert(n.visible, 'exam: 判定し直しても「Deck (αテスト)に送る」は出たまま', n);
+	assert(n.visible, 'exam: 判定し直しても「Deck (αテスト)に登録する」は出たまま', n);
 	await deckFrame.locator('#ocr-handoff-banner').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 	const factorResolve = await frame.evaluate(() => {
 		const r = resolveHandoffSkills(pendingOcrHandoff().payload);
@@ -15764,6 +15765,8 @@ await register192({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 await register193({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 // T225（2026-11-30・決定 954〜963）: 因子一覧の公開。並びの終わりで使わなかったコマの印（決定 961。見出しは「T225」）。tests/visual/blocks-194.mjs
 await register194({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+// T268（2026-12-19）: UmaStar・UmaExam の結果の画面から1回押すだけで Deck (αテスト) へ登録する（見出しは「T268」）。tests/visual/blocks-195.mjs
+await register195({ block, assert, browser, base, REPO_ROOT });
 // T231（2026-12-06）: ①の表で、レースのレース場で使えないレース場のスキルを取得に数えない（C-418。見出しは「T231」）。tests/visual/blocks-231.mjs
 await register231({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 // T242（2026-12-08）: 春・夏・秋・冬ウマ娘○ の行だけの後処理（T239 の案S。見出しは「T242」）。tests/visual/blocks-242.mjs

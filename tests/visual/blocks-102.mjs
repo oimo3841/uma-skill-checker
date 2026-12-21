@@ -128,11 +128,12 @@ export async function register102(env) {
 				const line = n.querySelector('p');
 				return { shown: !n.classList.contains('hidden') && r.width > 0, text: b.innerText.trim(), line: line ? line.textContent.trim() : null, aboveCards: r.bottom <= st.top + 0.5,
 					inCopyRow: !!document.querySelector('#result-copy-slot #deck-alpha-send-btn'), copyRow: [...document.querySelectorAll('#result-copy-slot button')].map((x) => x.id).join(), oldBox: !!document.getElementById('deck-handoff-note') }; });
-			assert(s1.skills >= 7 && vis1.shown && vis1.text === 'Deck (αテスト)に送る' && vis1.line === null && vis1.aboveCards && !vis1.inCopyRow && vis1.copyRow === 'result-copy-btn' && !vis1.oldBox,
-				tag + ' 照合結果のカードの上に「Deck (αテスト)に送る」（停止の1行は T212-A で外した。表の上の行には送るボタンが無い・旧 Deck の案内が無い）', vis1);
+			assert(s1.skills >= 7 && vis1.shown && vis1.text === 'Deck (αテスト)に登録する' && vis1.line === null && vis1.aboveCards && !vis1.inCopyRow && vis1.copyRow === 'result-copy-btn' && !vis1.oldBox,
+				tag + ' 照合結果のカードの上に「Deck (αテスト)に登録する」（停止の1行は T212-A で外した。表の上の行には送るボタンが無い・旧 Deck の案内が無い）', vis1);
 			await page.evaluate(() => { document.querySelector('#result-drawer .uma-drawer-body').scrollTop = 0; });
 			await look('f-send');
-			await page.click('#deck-alpha-send-btn');
+			// T268: ボタンはこの画面の中で登録する（blocks-195）。ここは登録の画面の道（部品を読めないときの切り替え先）を通す
+			await ev(() => sendSetViaRegisterPage(buildDeckAlphaSend(0)));
 			const r1 = await sent();
 			const p0 = r1.j && r1.j.persons[0];
 			assert(JSON.stringify(r1.opened) === JSON.stringify([['deck-alpha-register.html', '_blank']]), tag + ' 新しいタブで素の deck-alpha-register.html を開く', r1.opened);
@@ -181,11 +182,11 @@ export async function register102(env) {
 			await seed({ g0: G0.name, three: true, setB: true, c1: C1.name, c2: C2.name });
 			await page.click('#deck-alpha-send-btn');
 			const pop = await ev(() => { const bs = [...document.querySelectorAll('[data-deck-alpha-set]')]; let el = bs[0], t = false;
-				for (let i = 0; el && i < 8 && !t; i++) { el = el.parentElement; t = !!el && /Deck \(αテスト\)に送る/.test(el.innerText); }
+				for (let i = 0; el && i < 8 && !t; i++) { el = el.parentElement; t = !!el && /Deck \(αテスト\)に登録する/.test(el.innerText); }
 				return { labels: bs.map((b) => b.textContent).join(), title: t }; });
-			assert(pop.labels === '親Aセット,親B' && pop.title, tag + ' 親Aセット・親Bセットの両方が読めているときは小窓「Deck (αテスト)に送る」で選ぶ（祖が無いセットは「親B」）', pop);
+			assert(pop.labels === '親Aセット,親B' && pop.title, tag + ' 親Aセット・親Bセットの両方が読めているときは小窓「Deck (αテスト)に登録する」で選ぶ（祖が無いセットは「親B」）', pop);
 			await look('a2-send-choose');
-			await page.click('[data-deck-alpha-set="0"]');
+			await ev(() => { UmaSkillDeckCore.closeSkillInfo(); sendSetViaRegisterPage(buildDeckAlphaSend(0)); });
 			const r2 = await sent();
 			const ps = r2.j ? r2.j.persons : [];
 			assert(r2.opened.length === 1 && ps.length === 3 && JSON.stringify(ps[1].green) === JSON.stringify([null, 3]) && JSON.stringify(ps[1].greenCands) === JSON.stringify([C1.name, C2.name]) && ps[2].green === null,

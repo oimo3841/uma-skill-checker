@@ -66,6 +66,7 @@
 	<!-- 本育成結果（T188・決定 775・783〜788）。③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
 	<script src="js/skill-result.js?v=2026-12-17a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-21a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（動画V1・T42。③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-14a"></script>
 	<!-- PC のウィンドウの取り込み（T105。③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -9301,7 +9302,9 @@
 		}
 		function updateDeckAlphaSendButton() {
 			const note = document.getElementById('deck-alpha-send-note');
-			if (note) note.classList.toggle('hidden', !(deckMode && deckAlphaSendableSets().length > 0));
+			const on = deckMode && deckAlphaSendableSets().length > 0;
+			if (note) note.classList.toggle('hidden', !on);
+			if (window.UmaDeckSendUI) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
 		}
 		/** 送る JSON（js/deck-alpha-register.js の冒頭の形） */
 		function buildDeckAlphaSend(setIdx) {
@@ -9343,18 +9346,29 @@
 			if (noPlan) out.noPlan = true;
 			return out;
 		}
-		function sendSetToDeckAlpha(setIdx) {
-			try { localStorage.setItem(DECK_ALPHA_SEND_KEY, JSON.stringify(buildDeckAlphaSend(setIdx))); }
+		/* T268: 押すと確認の画面を開かずに、この画面の中で登録する（帯と取り消しは js/deck-alpha-send-ui.js）。
+		   部品を読み込めないときは、今までどおり umaDeck:send に書いて登録の画面を開く */
+		function sendSetViaRegisterPage(json) {
+			try { localStorage.setItem(DECK_ALPHA_SEND_KEY, JSON.stringify(json)); }
 			catch (e) { showToast('送れませんでした'); return; }
 			openDeckAlphaPage(DECK_ALPHA_REGISTER_URL);
 		}
-		/** 「Deck (αテスト)に送る」。送れる親セットが2つあれば小窓で選ぶ（ボタンの文はセットの呼び名。親だけのときは「親A」など） */
+		function sendSetToDeckAlpha(setIdx) {
+			if (window.UmaDeckSendUI) UmaDeckSendUI.register(buildDeckAlphaSend(setIdx));
+			else sendSetViaRegisterPage(buildDeckAlphaSend(setIdx));
+		}
+		/** まだ登録していないセットの番号 */
+		function deckAlphaUnsentSets() {
+			return deckAlphaSendableSets().filter(i => !(window.UmaDeckSendUI && UmaDeckSendUI.isDone(buildDeckAlphaSend(i))));
+		}
+		if (window.UmaDeckSendUI) UmaDeckSendUI.init({ toast: (t) => showToast(t), viaPage: sendSetViaRegisterPage, openDeck: () => openDeckAlphaPage(DECK_ALPHA_URL), refresh: () => updateDeckAlphaSendButton() });
+		/** 「Deck (αテスト)に登録する」。まだ登録していない親セットが2つあれば小窓で選ぶ（ボタンの文はセットの呼び名。親だけのときは「親A」など） */
 		function sendToDeckAlpha(btn) {
-			const sets = deckAlphaSendableSets();
+			const sets = deckAlphaUnsentSets();
 			if (sets.length === 0) return;
 			if (sets.length === 1) { sendSetToDeckAlpha(sets[0]); return; }
 			UmaSkillDeckCore.openPopover({
-				key: 'deck-alpha-send', title: 'Deck (αテスト)に送る', btn: btn, opener: btn,
+				key: 'deck-alpha-send', title: 'Deck (αテスト)に登録する', btn: btn, opener: btn,
 				build: (body) => {
 					const row = document.createElement('div');
 					row.className = 'flex gap-2';
@@ -9512,7 +9526,7 @@
 					<div id="deck-alpha-send-note" class="hidden mb-6">
 						<button type="button" id="deck-alpha-send-btn" onclick="sendToDeckAlpha(this)" class="uma-btn uma-btn--primary uma-btn--lg btn-deck-accent deck-accent w-full" aria-haspopup="dialog">
 							<i data-lucide="send" class="w-4 h-4"></i>
-							<span>Deck (αテスト)に送る</span>
+							<span>Deck (αテスト)に登録する</span>
 						</button>
 					</div>
 

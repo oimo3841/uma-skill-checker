@@ -32,6 +32,9 @@
  *   「同一」を選んだ人も一覧と画像を残す（415）。祖は読み取りの値を保存しないので押せない（見るだけ）。親Aは足すので押せる（T119 のモックのとおり）。
  *   遺伝子の名前は「〜の遺伝子」のまま（416）。遺伝子の★もこの画面で直せる（417）。
  *
+ * ■ T268（2026-12-19）: UmaStar・UmaExam の「Deck (αテスト)に登録する」は、この画面を開かずに結果の画面で登録する（js/deck-alpha-send-ui.js）。
+ *   この画面は、そこで部品を読み込めなかったときの切り替え先。登録の処理は js/deck-alpha-send.js（両方が使う）。
+ *
  * 以下は版13 の説明。
  * 考え方: 確かめる所を最小にする。読めて決まったものは1行にたたみ（青・赤・緑の因子は1行の3つのボタン。C-272 の 8）、押すと直す形に入る（9）。
  * 決められなかった所（衣装の候補・★不明・読めなかった因子・祖が登録済みの親と同一か）だけを開いて「要確認」の数を上に出す。
@@ -44,8 +47,9 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-01a';
+	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-21a';
 	const K = window.DeckAlpha;
+	const U = window.UmaDeckSend; // 登録の処理（js/deck-alpha-send.js。T268）
 	const IMG = window.UmaDeckImages || null; // 人ごとの結合画像（js/deck-alpha-images.js。読めなくても画像が出ないだけ）
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -71,13 +75,9 @@
 		$('#fromLabel').textContent = !S.ocr ? '' : S.exam ? 'UmaExam から' : 'UmaStar から';
 		window.__deckAlphaRegister = { version: DECK_ALPHA_REGISTER_JS_VERSION, S, K, INBOX };
 		if (!S.ocr) { renderNone(); return; }
-		S.scope = S.ocr.persons.length >= 3 ? 'fam' : 'one';
-		S.owner = S.ocr.owner === 'friend' ? 'friend' : 'self';
-		// UmaStar で今選んでいるレース（一覧に無ければ「デフォルト」。新しいモードは独立したまとまり。T108）と、親の脚質の札の初期値（①の脚質）
-		const live = K.activeRaces();
-		S.setKey = S.exam ? 'exam' : S.ocr.noPlan ? 'norace' : S.ocr.race && live.some((r) => r.id === S.ocr.race) ? 'r:' + S.ocr.race : 'none';
-		S.styles = S.ocr.style && K.STYLE[S.ocr.style] ? [S.ocr.style] : [];
-		S.persons = S.ocr.persons.map((o, i) => prepPerson(o, i));
+		// 送る範囲・持ち主・セット（UmaStar で今選んでいるレース）・親の脚質の札の初期値（①の脚質）
+		Object.assign(S, U.defaults(S.ocr));
+		S.persons = S.ocr.persons.map((o, i) => U.prepPerson(S.doc, o, i));
 		S.images = S.persons.map(() => undefined);
 		render();
 		phoneMq.addEventListener('change', render);
@@ -107,37 +107,13 @@
 
 	/* ---------- 受け取りの口（上の説明の形）。形が崩れていれば null（「送られた親がありません」を出す） ---------- */
 	function readInbox() {
-		let j = null;
-		try { j = JSON.parse(localStorage.getItem(INBOX) || 'null'); } catch (e) { return null; }
-		if (!j || j.format !== 'uma-deck-send' || !Array.isArray(j.persons) || !j.persons.length) return null;
-		const pair = (a) => (Array.isArray(a) && a.length === 2 ? [a[0] == null ? null : String(a[0]), typeof a[1] === 'number' ? a[1] : -1] : null);
-		const stars = (o) => { const r = {}; if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (typeof o[k] === 'number') r[k] = o[k]; }); return r; };
-		const img = (a) => (a && typeof a === 'object' && typeof a.slot === 'string' && typeof a.token === 'string' ? { slot: a.slot, token: a.token } : null);
-		const person = (o) => ({ uma: o && o.uma && K.costume(o.uma) ? o.uma : null, green: pair(o && o.green), greenCands: o && Array.isArray(o.greenCands) && o.greenCands.length ? o.greenCands.map(String) : null,
-			blue: pair(o && o.blue), red: pair(o && o.red), skills: stars(o && o.skills), genes: stars(o && o.genes), sheet: stars(o && o.sheet), img: img(o && o.img) });
-		return { from: j.from === 'exam' ? 'exam' : 'star', race: j.race || null, noPlan: j.noPlan === true, style: j.style || null, send: Array.isArray(j.send) ? j.send.map(String) : [], owner: j.owner, sentAt: j.sentAt || null, persons: j.persons.slice(0, 3).map(person) };
+		try { return U.parse(JSON.parse(localStorage.getItem(INBOX) || 'null')); } catch (e) { return null; }
 	}
 	function renderNone() {
 		$('#body').innerHTML = '<section class="card"><p class="small muted">送られた親がありません。UmaStar か UmaExam の OCR の結果から送ってください。</p><div class="row"><a class="btn pri" href="deck-alpha.html" style="flex:1">Deck (αテスト)を開く</a></div></section>';
 		$('#needTop').hidden = true;
 	}
-	function prepPerson(o, i) {
-		// 白スキルと遺伝子の一覧は既定で開く（要望 (2)。T126）
-		const p = { role: K.POS[i], sheet: o.sheet, uma: o.uma, greenStar: o.green ? o.green[1] : null, greenCands: o.greenCands, blue: o.blue ? o.blue.slice() : null, red: o.red ? o.red.slice() : null, skills: Object.assign({}, o.skills), genes: Object.assign({}, o.genes), open: { sk: true }, link: null, linkMode: null, cands: [] };
-		if (!p.uma && o.green && o.green[0]) p.uma = K.UNIQ.get(o.green[0]) || null;
-		// 読めなかった・★不明の青赤緑は、最初から直す形で開いておく（衣装が決められない緑は、候補を並べるので開かない）。
-		// 読んでいない青赤（null）は閉じたまま（T92-1）
-		['blue', 'red'].forEach((k) => { if (p[k] && (!p[k][0] || p[k][1] < 0)) p.open[k] = true; });
-		if (p.uma && p.greenStar != null && p.greenStar < 0) p.open.green = true;
-		refreshCands(p); // 親Aにも「登録済みの〇〇と同一」を出す（UmaExam は 234・UmaStar は T115・363）
-		return p;
-	}
-	/** 親と祖の候補（同じ衣装の登録済みの親）を引き直す。全部同じ親がいれば先頭（いちばん新しく登録した親）を「同一」を選んだ状態にする（まだ選んでいないときだけ。T115・359） */
-	function refreshCands(p) {
-		p.cands = K.matchCandidates(S.doc, p);
-		if (p.link && !p.cands.some((c) => c.p.id === p.link)) { p.link = null; p.linkMode = null; }
-		if (!p.linkMode) { const ex = p.cands.find((c) => c.exact); if (ex) { p.link = ex.p.id; p.linkMode = 'auto'; } }
-	}
+	const refreshCands = (p) => U.refreshCands(S.doc, p);
 
 	/* ---------- 要確認の数 ---------- */
 	function issues(p) {
@@ -371,53 +347,23 @@
 	syncThemeBtn();
 
 	/* ---------- 登録 ---------- */
+	let busy = false;
 	async function register() {
-		const doc = S.doc; const ps = activePersons(); const main = ps[0];
-		if (!main.uma && !main.link) return;
-		// レースのセット（無ければ作る）へ、②のスキルの一覧（前の一覧と OR）を入れる。脚質はセットに記録しない（C-272 の 2）
-		let set = null;
-		if (S.exam) { if (!doc.exam) doc.exam = K.newExamList(); K.addSend(doc.exam, S.ocr.send); set = doc.exam; }
-		// T108: 新しいモードは独立したまとまりへ（一覧の入れ方は「デフォルト」と同じ。空の一覧では作らない）
-		else if (S.setKey === 'norace') { if (S.ocr.send.length) { if (!doc.norace) doc.norace = K.newNoRaceList(); K.addSend(doc.norace, S.ocr.send); } set = K.findSet(doc, 'norace'); }
-		else if (S.setKey !== 'none') { set = doc.sets.find((x) => x.id === S.setKey); if (!set) { set = K.newRaceSet(K.RACES.get(S.setKey.slice(2))); doc.sets.push(set); } K.addSend(set, S.ocr.send); }
-		// 「デフォルト」へ送るときは、②の一覧を「デフォルト」の一覧へ（前の一覧と OR・送りの回の数え方はレースのセットと同じ。T97・140）。空の一覧では作らない
-		else if (S.ocr.send.length) { if (!doc.none) doc.none = K.newNoneList(); K.addSend(doc.none, S.ocr.send); }
-		const today = new Date(); const date = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-		const no = doc.parents.filter((p) => p.date === date).length + 1;
-		const member = (p) => Object.assign({ uma: p.uma, blue: p.blue && p.blue[0] ? p.blue : null, red: p.red && p.red[0] ? p.red : null, green: p.greenStar, skills: p.skills, genes: p.genes }, S.exam ? { sheet: p.sheet } : {});
-		const gp = S.scope === 'fam' ? ps.slice(1).map((p) => p.link ? { link: p.link } : member(p)) : [];
-		// 親Aを登録済みの親と「同一」にしたときは、新しい親を作らず、その親に足す（読み取りの値で上書き・送り先のセットに入る。UmaExam は 234・UmaStar は T115・363）
-		if (main.link) {
-			const q = doc.parents.find((x) => x.id === main.link);
-			mergeMember(q, member(main));
-			if (gp.length) q.gp = gp.map((g) => { if (g.link) return g; const e = (q.gp || []).find((o) => !o.link && o.uma && o.uma === g.uma); if (!e) return g; const c = JSON.parse(JSON.stringify(e)); mergeMember(c, g); return c; });
-			const qs = q.sets || (q.sets = []); if (set && !qs.includes(set.id)) qs.push(set.id);
-			if (S.exam) S.settings.mode = 'exam';
-			else {
-				// UmaStar から送ったので、技能試験だけの親だったなら「デフォルト」にも出す（357。技能試験の表には sets の 'exam' で残る）
-				if (q.from === 'exam') delete q.from;
-				// 画面で選んだ脚質の札は親の札に足す（前の札は消さない）
-				q.tags = { style: [...new Set(((q.tags && q.tags.style) || []).concat(S.styles))] };
-				S.settings.cur = set ? set.id : 'none'; S.settings.mode = 'star';
-			}
-			try { await K.store.putParents([q]); await K.store.putHead(doc); await K.store.putMeta('settings', S.settings); } catch (e) { toast('保存できませんでした'); return; }
+		const main = S.persons[0];
+		if (busy || (!main.uma && !main.link)) return;
+		busy = true;
+		try {
+			// 書く直前に保存の最新を読み直す（この画面を開いたあとに、ほかのタブで変えた分を消さない。T268）
+			const fresh = await U.loadDoc();
+			S.doc = fresh.doc; S.settings = fresh.settings;
+			S.persons.forEach((p) => { if (p.link && !S.doc.parents.some((x) => x.id === p.link)) { p.link = null; p.linkMode = null; refreshCands(p); } });
+			const d = await U.apply({ doc: S.doc, settings: S.settings, ocr: S.ocr, scope: S.scope, setKey: S.setKey, styles: S.styles, owner: S.owner, persons: S.persons });
 			try { localStorage.removeItem(INBOX); } catch (e) { /* 消せなくても登録は済んでいる */ }
 			dropImages();
-			S.done = { parent: q, no: q.no, date: q.date, gp: gp.length, set, merged: true };
+			S.done = d;
 			render();
-			return;
-		}
-		const id = 'p' + doc.next; doc.next++;
-		const parent = Object.assign({ id, date, no, owner: S.owner, sets: set ? [set.id] : [], tags: { style: S.styles.slice() }, gp }, member(main));
-		// Deck を開いたときに、送り先のセットを選んだ状態にする
-		if (S.exam) { parent.from = 'exam'; S.settings.mode = 'exam'; } // UmaExam から登録した親は「デフォルト」に出さない（233）。開いたときは UmaExam 用の表
-		else { if (S.setKey === 'norace') parent.from = 'norace'; /* T108: 新しいモードから登録した印（T115・357 から「デフォルト」にも出す） */ S.settings.cur = set ? set.id : 'none'; S.settings.mode = 'star'; }
-		try { await K.store.putParents([parent]); await K.store.putHead(doc); await K.store.putMeta('settings', S.settings); }
-		catch (e) { toast('保存できませんでした'); return; }
-		try { localStorage.removeItem(INBOX); } catch (e) { /* 消せなくても登録は済んでいる */ }
-		dropImages();
-		S.done = { parent, no, date, gp: gp.length, set };
-		render();
+		} catch (e) { toast('保存できませんでした'); }
+		finally { busy = false; }
 	}
 	/** 登録できたら、この送りの結合画像を消す（別の IndexedDB の記録と、この画面の object URL。決定 418 の消す仕組み） */
 	function dropImages() {
@@ -425,17 +371,8 @@
 		S.images.forEach((u) => { if (u) URL.revokeObjectURL(u); });
 		S.images = S.persons.map(() => null);
 	}
-	/** 読み取りの値を登録済みの人に足す（★不明で、分かっている★を消さない。読めなかった因子は今の値のまま） */
-	function mergeMember(q, m) {
-		const up = (cur, add) => { const r = Object.assign({}, cur); Object.keys(add || {}).forEach((k) => { if (!(add[k] < 0 && r[k] > 0)) r[k] = add[k]; }); return r; };
-		q.skills = up(q.skills, m.skills); q.genes = up(q.genes, m.genes); if (m.sheet) q.sheet = Object.assign({}, q.sheet, m.sheet); // UmaStar からは sheet が無い（空を足さない）
-		// 青・赤: 同じ名前で★が不明なら、分かっている★を残す（T116）
-		const fac = (cur, add) => (add ? (cur && cur[0] === add[0] && !(add[1] > 0) ? cur : add) : cur);
-		q.blue = fac(q.blue, m.blue); q.red = fac(q.red, m.red);
-		if (m.green != null && (m.green >= 0 || q.green == null)) q.green = m.green;
-	}
 	function renderDone() {
-		const d = S.done; const dup = S.doc.parents.filter((x) => x.date === d.date).length + (d.merged ? 0 : 1);
+		const d = S.done; const dup = S.doc.parents.filter((x) => x.date === d.date).length;
 		$('#body').innerHTML = '<section class="card"><div class="okbox">登録しました：<b>' + K.esc(K.fullName(d.parent.uma)) + '</b>　' + d.date + (dup > 1 ? '-' + d.no : '') + (d.gp ? '　祖' + d.gp + '人' : '') + '<br>' + K.esc(K.setName(d.set)) + '</div>' +
 			'<div class="row"><a class="btn pri" href="deck-alpha.html" style="flex:1">Deck (αテスト)を開く</a></div></section>';
 		$('#needTop').hidden = true;

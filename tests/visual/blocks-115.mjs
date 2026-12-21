@@ -86,7 +86,7 @@ export async function register115(env) {
 		assert(dom.gone.length === 0 && dom.fnGone.length === 0 && dom.drawers === 'result' && dom.write, '旧 Deck の案内・引き出し・バッジが無い・writeOcrHandoff は残す', dom);
 		await judge(page, 'a', false);
 		const s = await state();
-		assert(s.shown && s.text === 'Deck (αテスト)に送る', '親を読めるとボタンが出る（停止の1行は T212-A で外した）', s);
+		assert(s.shown && s.text === 'Deck (αテスト)に登録する', '親を読めるとボタンが出る（停止の1行は T212-A で外した）', s);
 		assert(await page.evaluate(() => !!(JSON.parse(localStorage.getItem('umaSkillDeck:ocrHandoff:exam') || 'null') || {}).persons), '旧 Deck への受け渡しのデータは今のまま書く');
 		// 親が読めていない（結果なし）ならボタンを出さない
 		const empty = await page.evaluate(() => { const keep = personResults; personResults = PERSON_LABELS.map(() => null); updateDeckAlphaSendButton(); const on = !document.getElementById('deck-alpha-send-note').classList.contains('hidden'); personResults = keep; updateDeckAlphaSendButton(); return on; });
@@ -173,9 +173,10 @@ export async function register115(env) {
 	await block('T104 exam 送る ―― 送る JSON の形（from・send 133種・race と style は null・skills／genes／sheet・青赤緑）と URL', async () => {
 		const { ctx, page, errs } = await open(1280, 'light');
 		await judge(page, 'a', false);
-		const pop = await popupOf(ctx, () => page.click('#deck-alpha-send-btn'));
+		// T268: ボタンはこの画面の中で登録する（blocks-195）。ここは登録の画面の道（部品を読めないときの切り替え先）を通す
+		const pop = await popupOf(ctx, () => page.evaluate(() => sendSetViaRegisterPage(buildDeckAlphaSend(0))));
 		const u = new URL(pop.url());
-		assert(u.pathname.endsWith('/deck-alpha-register.html') && !u.search && !u.hash, '押すと deck-alpha-register.html を新しいタブで開く（? と # なし）', pop.url());
+		assert(u.pathname.endsWith('/deck-alpha-register.html') && !u.search && !u.hash, '登録の画面の道は deck-alpha-register.html を新しいタブで開く（? と # なし）', pop.url());
 		await pop.close();
 		const j = await page.evaluate(() => {
 			const s = JSON.parse(localStorage.getItem('umaDeck:send'));
@@ -204,15 +205,14 @@ export async function register115(env) {
 		await page.click('#deck-alpha-send-btn');
 		await page.waitForTimeout(200);
 		const box = await page.evaluate(() => ({ vis: !document.getElementById('deck-alpha-send-box').hidden, title: document.getElementById('deck-alpha-send-title').textContent.trim(), labels: [...document.querySelectorAll('#deck-alpha-send-sets button')].map((b) => b.textContent), sent: localStorage.getItem('umaDeck:send') }));
-		assert(box.vis && box.title === 'Deck (αテスト)に送る' && box.labels.join() === '親Aセット,親B' && !box.sent, '小窓に2つのボタン（祖がいない親Bは「親B」）。押すまで送らない', box);
+		assert(box.vis && box.title === 'Deck (αテスト)に登録する' && box.labels.join() === '親Aセット,親B' && !box.sent, '小窓に2つのボタン（祖がいない親Bは「親B」）。押すまで送らない', box);
 		await page.keyboard.press('Escape');
 		await page.waitForTimeout(100);
 		const esc = await page.evaluate(() => ({ box: document.getElementById('deck-alpha-send-box').hidden, drawer: !document.getElementById('result-drawer').hidden }));
 		assert(esc.box && esc.drawer, 'Esc で小窓だけ閉じる（引き出しは開いたまま）', esc);
 
 		// 親Aセットを登録する
-		await page.click('#deck-alpha-send-btn');
-		const reg = await popupOf(ctx, () => page.click('#deck-alpha-send-sets [data-deck-alpha-set="0"]'));
+		const reg = await popupOf(ctx, () => page.evaluate(() => sendSetViaRegisterPage(buildDeckAlphaSend(0))));
 		watch(reg);
 		await reg.waitForFunction(() => window.__deckAlphaRegister && window.__deckAlphaRegister.S.persons.length === 3);
 		const A = await reg.evaluate(() => { const { S } = window.__deckAlphaRegister; return { exam: S.exam, setKey: S.setKey, label: document.getElementById('fromLabel').textContent, umas: S.persons.map((p) => p.uma), blue: S.persons[0].blue, red: S.persons[0].red, sheet: Object.keys(S.persons[0].sheet || {}).length, row: { }, link: document.querySelectorAll('#body [data-link]').length }; });
@@ -243,8 +243,7 @@ export async function register115(env) {
 
 		// 親Bを送る: 親Aと同じ衣装なので「同一」が出る（234）。選ぶと新しい親を作らない
 		await page.bringToFront();
-		await page.click('#deck-alpha-send-btn');
-		const regB = await popupOf(ctx, () => page.click('#deck-alpha-send-sets [data-deck-alpha-set="1"]'));
+		const regB = await popupOf(ctx, () => page.evaluate(() => sendSetViaRegisterPage(buildDeckAlphaSend(1))));
 		watch(regB);
 		await regB.waitForFunction(() => window.__deckAlphaRegister && window.__deckAlphaRegister.S.persons.length === 1);
 		await regB.waitForTimeout(200);
@@ -316,15 +315,16 @@ export async function register115(env) {
 					const opened = await page.evaluate(() => getComputedStyle(document.getElementById('hl-note')).display !== 'none' && document.getElementById('hl-note-btn').getAttribute('aria-expanded') === 'true');
 					assert(opened, theme + '/' + sets + ' 「？」で開く');
 					if (sets === 'a') {
-						// 送るボタンを押しても閉じる（ボタンは親1セットなのでそのまま送る）
-						const pop = await popupOf(ctx, () => page.click('#deck-alpha-send-btn'));
-						await pop.close();
+						// 登録のボタンを押しても閉じる（ボタンは親1セットなのでそのまま登録する）。次の場面のために取り消す
+						await page.click('#deck-alpha-send-btn');
+						await page.waitForSelector('.dads-band');
 					} else {
 						await page.click('#stat-grid');
 					}
 					await page.waitForTimeout(100);
 					const closed = await page.evaluate(() => getComputedStyle(document.getElementById('hl-note')).display === 'none' && document.getElementById('hl-note-btn').getAttribute('aria-expanded') === 'false');
 					assert(closed, theme + '/' + sets + ' 外を押すと閉じる', sets === 'a' ? '送るボタン' : '上の欄');
+					if (sets === 'a') { await page.click('.dads-band [data-undo]'); await page.waitForFunction(() => !document.querySelector('.dads-band')); }
 					if (sets === 'ab') {
 						await page.click('#deck-alpha-send-btn');
 						await page.waitForTimeout(250);

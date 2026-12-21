@@ -2,11 +2,12 @@
  * モック版13 は lab/deck-v13/make-snapshot.mjs で作った写し（data-snapshot.js）を読んでいた。α版は同じ形をページを開くたびに公開データから作る
  * （データを受け入れたときに写しを作り直す手間を無くすため）。読む項目は make-snapshot.mjs と同じ。T94（2026-11-04）から拡張スキルの名前と札も skills に入れる。
  * 使い方: <script src="js/deck-alpha-data.js?v=…" data-next="js/deck-alpha-core.js?v=… js/deck-alpha.js?v=…"></script>
+ * data-quiet を付けたとき（UmaStar・UmaExam の結果の画面。T268）は、読み終わりを script の要素の 'deck-data-ready'・'deck-data-failed' で知らせ、失敗しても画面は書き換えない。
  * 公開先の Cache-Control（max-age=600）で古い JSON が残らないように、fetch は cache: 'no-cache'（毎回 ETag で確かめる）で読む。
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_DATA_VERSION = '2026-11-05a';
+	const DECK_ALPHA_DATA_VERSION = '2026-12-21a';
 	const me = document.currentScript;
 	const next = ((me && me.dataset.next) || '').split(/\s+/).filter(Boolean);
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
@@ -53,7 +54,9 @@
 	function loadScript(src) {
 		return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.body.appendChild(s); });
 	}
+	const quiet = !!me && me.dataset.quiet !== undefined;
 	function fail(e) {
+		if (quiet) { console.warn('Deck α: データの読み込みに失敗', e); me.dispatchEvent(new Event('deck-data-failed')); return; }
 		const box = document.getElementById('stage') || document.getElementById('body') || document.body;
 		box.innerHTML = '<div class="empty"><span>データを読み込めませんでした。通信できるところで開き直してください。</span></div>';
 		console.warn('Deck α: データの読み込みに失敗', e);
@@ -65,5 +68,5 @@
 		window.DECK_ALPHA_DATA = build(j);
 		window.DECK_ALPHA_DATA.loaderVersion = DECK_ALPHA_DATA_VERSION;
 		return next.reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve());
-	}).catch(fail);
+	}).then(() => { if (quiet) me.dispatchEvent(new Event('deck-data-ready')); }).catch(fail);
 })();

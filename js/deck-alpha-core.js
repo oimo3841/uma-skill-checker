@@ -9,6 +9,8 @@
  *   親:  { id, uma, date, no, owner:'self'|'friend', sets:[セットの id], tags:{style}, blue:[種類,★]|null, red:[種類,★]|null,
  *          green:★|-1|null, skills:{id:★}, genes:{id:★}, gp:[ {link:id} | {uma, blue, red, green, skills, genes} ] }
  *   ★不明は -1、読めなかった因子は null。
+ *   T268（2026-12-19）: 「Deck (αテスト)に登録する」で登録した親には check: { blue?: true, red?: true }（画像にあったのに種類が読めなかった青赤）が付く。無い親には付けない（移行はしない）。
+ *     衣装が決まらないまま登録した親と祖は uma: null。直前の登録を取り消すための控えは meta の 'undo'（3日。書き出しのファイルには入れない）。
  *   第1版からの差分: bundles → sets（レースの一覧の行と結ぶ）・親の bundles → sets・tags は style だけ（距離・バ場はセットの条件）・
  *   targets（目標の6人・次善・必須）→ plans（セットごとの本育成設計の6人と絞り込みの状態）。
  * T108（2026-11-05）: UmaStar 用の「指定なし」を「デフォルト」に改名（鍵 'none'・保存の形は同じ）。独立したまとまり「レース指定なし／本育成編成なし」を足す:
@@ -24,7 +26,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2026-11-07a';
+	const DECK_ALPHA_CORE_VERSION = '2026-12-21a';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;
@@ -182,7 +184,17 @@
 		putMeta(key, value) { return tx(['meta'], 'readwrite', (t) => t.objectStore('meta').put({ key, value })); },
 		putHead(doc) { return tx(['meta'], 'readwrite', (t) => t.objectStore('meta').put({ key: 'doc', value: docHead(doc) })); },
 		replaceAll(doc) { return tx(['parents', 'meta'], 'readwrite', (t) => { const s = t.objectStore('parents'); s.clear(); doc.parents.forEach((p) => s.put(p)); t.objectStore('meta').put({ key: 'doc', value: docHead(doc) }); }).then((r) => (doc.parents.length ? persistOnce(r) : r)); },
-		clear() { return tx(['parents', 'meta'], 'readwrite', (t) => { t.objectStore('parents').clear(); t.objectStore('meta').delete('doc'); }); },
+		clear() { return tx(['parents', 'meta'], 'readwrite', (t) => { t.objectStore('parents').clear(); t.objectStore('meta').delete('doc'); t.objectStore('meta').delete(UNDO_KEY); }); },
+		/** 親の書き込み・削除と meta を1つのトランザクションで（途中で失敗したら何も変わらない。T268） */
+		commit(c) {
+			const put = c.put || [];
+			return tx(['parents', 'meta'], 'readwrite', (t) => {
+				const s = t.objectStore('parents'), m = t.objectStore('meta');
+				put.forEach((p) => s.put(p)); (c.del || []).forEach((id) => s.delete(id));
+				Object.keys(c.meta || {}).forEach((key) => { if (c.meta[key] == null) m.delete(key); else m.put({ key, value: c.meta[key] }); });
+			}).then((r) => (put.length ? persistOnce(r) : r));
+		},
+		getMeta(key) { return openDb().then((db) => new Promise((res, rej) => { const q = db.transaction('meta', 'readonly').objectStore('meta').get(key); q.onsuccess = () => res(q.result ? q.result.value : null); q.onerror = () => rej(q.error); })); },
 	};
 	/** 親を保存したときに navigator.storage.persist() を1回呼ぶ（C-275 の 3・C-268 の B）。ページを開いている間に1回だけ。結果は待たず、失敗しても保存は成り立つ */
 	let persistAsked = false;
@@ -375,6 +387,46 @@
 		return { changed };
 	}
 
+	/* ---------- 直前の登録を取り消す（T268）。控え: { id, at, added:[親の id], before:[書き換えた親の前の形], lists:[{ key, prev }], settings:{cur,mode} }
+	 * key は 'exam'・'norace'・'none' かレースのセットの id。prev が null の一覧は、その登録で作ったもの */
+	const UNDO_KEY = 'undo';
+	const UNDO_MAX_MS = 3 * 24 * 60 * 60 * 1000;
+	/** ほかのタブの Deck へ「中身が変わった」を知らせる鍵（storage の知らせを受けて読み直す） */
+	const REV_KEY = 'umaDeck:rev';
+	function bumpRev() { try { localStorage.setItem(REV_KEY, Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); } catch (e) { /* 知らせられなくても保存は済んでいる */ } }
+	async function lastUndo() { const u = await store.getMeta(UNDO_KEY); return u && u.at > Date.now() - UNDO_MAX_MS ? u : null; }
+	/** 直前の登録を取り消す。id を渡したときは、控えがその登録のものでなければ何もしない。取り消せたら true */
+	async function undoLast(id) {
+		const u = await lastUndo();
+		if (!u || (id && u.id !== id)) return false;
+		const loaded = await store.load(); const doc = assemble(loaded);
+		const del = [], put = new Map();
+		u.added.forEach((pid) => { if (!doc.parents.some((p) => p.id === pid)) return; removeParent(doc, pid).changed.forEach((p) => put.set(p.id, p)); del.push(pid); put.delete(pid); });
+		u.before.forEach((old) => { const i = doc.parents.findIndex((p) => p.id === old.id); if (i < 0) return; doc.parents[i] = old; put.set(old.id, old); });
+		u.lists.forEach(({ key, prev }) => {
+			if (key === 'exam' || key === 'norace' || key === 'none') { if (prev) doc[key] = prev; else delete doc[key]; return; }
+			const i = doc.sets.findIndex((s) => s.id === key); if (i < 0) return;
+			if (prev) doc.sets[i] = prev;
+			else if (doc.parents.some((p) => (p.sets || []).includes(key))) { doc.sets[i].skills = {}; doc.sets[i].sends = 0; }
+			else { doc.sets.splice(i, 1); delete doc.plans[key]; }
+		});
+		const settings = Object.assign({}, loaded.meta.settings || {}, u.settings || {});
+		await store.commit({ put: [...put.values()], del, meta: { doc: docHead(doc), settings, [UNDO_KEY]: null } });
+		bumpRev();
+		return true;
+	}
+
+	/* ---------- 読み取り要確認（T268。「Deck (αテスト)に登録する」で登録した親＝check のある親だけ） ---------- */
+	function checkReasons(p) {
+		if (!p || !p.check) return [];
+		const a = [];
+		if (!p.uma || (p.gp || []).some((g) => g.link == null && !g.uma)) a.push('衣装が未定');
+		if (p.check.blue && !p.blue) a.push('青の種類が読めなかった');
+		if (p.check.red && !p.red) a.push('赤の種類が読めなかった');
+		const n = Object.values(p.skills || {}).filter((v) => v < 0).length; if (n) a.push('★不明 ' + n);
+		return a;
+	}
+
 	/* ---------- 見た目（テーマ） ---------- */
 	function isDark(mode) { return mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); }
 	function applyTheme(mode) { document.documentElement.setAttribute('data-theme', isDark(mode) ? 'dark' : 'light'); }
@@ -395,5 +447,5 @@
 
 	window.DeckAlpha = { VERSION: DECK_ALPHA_CORE_VERSION, D, SK, GENES, COS, UNIQ, RACES, BLUE, RED, DIST, STYLE, SURF, CAT, PHASE, GENE_KEY, ARC, ARC_ORDER, POS, skill, costume, fullName, charaName, shortName, uniqName, starText, blueText, redText,
 		raceDateText, raceShortText, activeRaces, setCond, setName, setShort, newRaceSet, newArcSet, newNoneList, newNoRaceList, newExamList, inNoneList, defaultList, EFF: D.efficiency, sendsKind, addSend, oldOnly, archiveEnded, findSet, orderedSets, setListHtml,
-		store, DEFAULT_SETTINGS, emptyDoc, assemble, makeModel, emptyPlan, planFull, planMatch, findPairs, recommendB, matchCandidates, buildExport, exportFileName, parseImport, migrate1to2, daysSince, dependents, removeParent, isDark, applyTheme, esc };
+		store, DEFAULT_SETTINGS, emptyDoc, assemble, makeModel, emptyPlan, planFull, planMatch, findPairs, recommendB, matchCandidates, UNDO_KEY, REV_KEY, bumpRev, lastUndo, undoLast, checkReasons, docHead, buildExport, exportFileName, parseImport, migrate1to2, daysSince, dependents, removeParent, isDark, applyTheme, esc };
 })();
