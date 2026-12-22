@@ -98,7 +98,7 @@ function computeRowStarCountsSpecial(baseCanvas, detection) {
 		const y0 = band.b + 1;
 		let y1, reliable;
 		if (nextBand) {
-			// 案B: 次の文字帯が遠い行は、すきまの中央値まで
+			// 次の文字帯が遠い行は、すきまの中央値まで
 			y1 = (medGap > 0 && nextBand.a - band.b > medGap * 1.6) ? band.b + medGap : nextBand.a - 1;
 			reliable = true;
 		} else {
@@ -113,7 +113,7 @@ function computeRowStarCountsSpecial(baseCanvas, detection) {
 		const x1 = (nextColX !== undefined) ? (nextColX - Math.round(W * 0.03)) : W;
 		return { x0: Math.max(0, x0), bandB: band.b, runs: rowGoldRuns(gold, W, x0, x1, y0, y1), reliable: reliable };
 	});
-	// T179（S7）: 置き場所を推定できた画は置き場所で、できない画は今までどおり連なりの数で
+	// 置き場所を推定できた画は置き場所で、できない画は連なりの数で
 	const slots = estimateStarSlots(items.filter(it => it), W, medGap);
 	const minW = Math.max(3, Math.round(W * 0.005));
 	return items.map(it => {
