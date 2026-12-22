@@ -1,51 +1,47 @@
 /**
  * skillset-ocr.js — 「スキルセット」画面のスクリーンショットからスキル名を読み取り、
- * マスター445種に照合して「白スキルの集合」を作る（スキルセットOCR・フェーズa）。
+ * マスター445種に照合して「白スキルの集合」を作る。
  *
- * 位置づけ（HANDOFF C-24「フェーズa の決定」）:
  * - 対象は「スキルセット」画面（超優先／優先／通常のタブと「設定数 N / 200」のバッジがある画面）。
  *   継承タブの因子画面とは別物で、そちらの読み取り（special.html の processPersonImages）とは経路を分ける。
- * - 今フェーズは**白スキル（ラベンダーの地＝マスターにある継承スキル）のみを検出するツール**。
- *   金スキルは OCR して名前まで取るが、**照合も取り込みもしない**（決定 A-4。対応表は後のフェーズ）。
- * - 金と白の区別は**背景色だけ**で行い、OCR の結果に依存させない（決定 A-5）。分類は OCR より前に終わっている。
- * - 継ぎ合わせは持ち込まない（決定 A-6）。白は名前の和集合で重複が消える。
- * - 設定数バッジは読むが、撮り漏れの判定には使わない（決定 A-7）。出すのは数の内訳だけ。
- * - 画質ゲートは既存の assessImageQuality()（400/700px）をそのまま使う（決定 B-1）。判定は toBaseCanvas 後の幅。
- * - 距離1以上の一意な一致は自動採用する（決定 B-2）。**OPTIONS.AUTO_ACCEPT_NEAR_MATCH で切れる。**
- * - 金の種類数は normalizeText 後の完全一致で重複を消して数える。生の読みは別に持つ（決定 B-3）。
+ * - 照合して取り込むのは**白スキル（ラベンダーの地）だけ**。金スキルは OCR して名前まで取るが、照合も取り込みもしない。
+ * - 金と白は**カードの地の色だけ**で、OCR より前に分ける（OCR の結果に依存させない）。
+ * - 画像の継ぎ合わせはしない。白は名前の和集合で重複が消える。
+ * - 設定数バッジは読むが、撮り漏れの判定には使わない。出すのは数の内訳だけ。
+ * - 距離1以上の一意な一致は自動採用する。**OPTIONS.AUTO_ACCEPT_NEAR_MATCH で切れる。**
+ * - 金の種類数は normalizeText 後の完全一致で重複を消して数える。生の読みは別に持つ。
  *
- * 依存（すべて js/common.js のトップレベルのグローバル。**common.js は変更していない**）:
+ * 依存（すべて js/common.js のトップレベルのグローバル）:
  *   loadImage / toBaseCanvas / getPixels / assessImageQuality / ROW_TARGET_HEIGHT / preprocessVariants /
- *   normalizeText / buildSkillDictionary / bestCandidate / allowedDistance
- * および js/skillset-cards.js の SkillsetCards（カードの矩形と地の色）、js/season-rows.js の UmaSeasonRows（四季の行。T242）。
+ *   normalizeText / buildSkillDictionary / bestCandidate / allowedDistance / levenshtein
+ * および js/skillset-cards.js の SkillsetCards（カードの矩形と地の色）、js/season-rows.js の UmaSeasonRows（四季の行）。
  *
  * 読み込み方: 素の <script>（classic script）。common.js・skillset-cards.js・season-rows.js のあとに読む。
  * globalThis.SkillsetOcr に公開する。DOM に触るのは canvas の生成だけ（画面の要素は一切触らない）。
  *
  * 出力の行の形は uma-skill-deck-core.js の matchPastedSkillText() と揃えてある
  * （{ raw, norm, kind:'exact'|'review'|'none', matchedId, matchedName, candidates:[{id,name,distance}] }）。
- * 曖昧な行はこの形のまま Deck の貼り付けピッカーへ渡す（決定 A-8。core 側の口はコミット3）。
+ * 曖昧な行はこの形のまま Deck の貼り付けピッカーへ渡す。
  */
-const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
+const SKILLSET_OCR_JS_VERSION = '2026-12-23a';
 
 (function (global) {
 	'use strict';
 
 	/** 動作の切り替え。名前付きで持ち、判断の理由を横に書く。 */
 	var OPTIONS = {
-		// 決定 B-2: 許容距離内で一意に当たった行（距離1〜2）を、確認なしで採用するか。
-		// 28セッション目の測定では製品の規則で 9,609枚中 誤着地 0 だったので true。
-		// ただしその正解は同じOCRの読みから作った案を人が確認したもので、完全に独立ではない。
-		// **利用者の撮り方のスクリーンショット（素材B）で再測定して誤着地が1件でも出たら false に倒す**
-		// （距離1以上をすべて確認行きにする＝Step 0 報告の (ii)）。切り替えはこの1つで済む。
+		// 許容距離内で一意に当たった行（距離1〜2）を、確認なしで採用するか。
+		// 9,609枚の測定で、この規則の誤着地は 0 だった。ただしその正解は同じOCRの読みから作った案を
+		// 人が確認したもので、完全に独立ではない。**利用者の撮ったスクリーンショットで誤着地が1件でも出たら
+		// false に倒す**（距離1以上をすべて確認行きにする）。
 		AUTO_ACCEPT_NEAR_MATCH: true,
-		// 「設定数 N / 200」のバッジを読むときの拡大率（フェーズ0のハーネスと同じ）
+		// 「設定数 N / 200」のバッジを読むときの拡大率
 		BADGE_SCALE: 2,
 		// カード1枚＝1行なので、Tesseract の psm は 7（1行）。因子画面の 6（段組）とは違う
 		PSM: '7',
 		// preprocessVariants(canvas, multi) の multi。3変種（二値化／反転／原画）を全部読む＝製品の因子OCRと同じ
 		MULTI_VARIANTS: true,
-		// 30セッション目: 3変種すべてが空文字（symbols 0）だった白カードだけ、この psm で読み直す。
+		// 3変種すべてが空文字（symbols 0）だった白カードだけ、この psm で読み直す。
 		// 「連綿」「一匹狼」は切り出しが鮮明でも Tesseract のレイアウト解析（psm 7／6／8／11）が行ごと捨てて
 		// 何も返さない。レイアウト解析を省く psm 13 だけが文字を返す（「遣綿」「一匹翼」＝距離1の誤読）。
 		// 読み直しの結果は**照合に当たった（確定または自動採用）ときだけ採用**し、当たらなければ
@@ -63,7 +59,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	 * @param {Array<{id:string,name:string}>} entries  UmaSkillDeckCore.getSkillEntries(全ID) の戻り値など
 	 * @returns {{ list:string[], index:Array<{raw,norm}>, idByNorm:Map, nameById:Map, size:number }}
 	 *
-	 * **special.html の因子OCRが使う setActiveSkillDictionary() には触らない**（Step 0 報告 T3-2 案A）。
+	 * **special.html の因子OCRが使う setActiveSkillDictionary() には触らない**。
 	 * 因子OCRの辞書は「対象スキルセットの名前」の部分集合で、こちらはマスター全体。混ぜない。
 	 * 辞書はローカルに持ち、bestCandidate() に明示的に渡す。
 	 */
@@ -94,9 +90,8 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 
 	/**
 	 * 文字（濃い画素）の縦の広がり＝「文字の高さ」。
-	 * 決定 B-1: 画質の崖（ROW_TARGET_HEIGHT 56 ÷ 拡大上限 4 ＝ 14px）に対して、実際に何 px で読んだかを
-	 * 開発ログに残すために測る。14〜23px の間が未測定なので材料を溜める。
-	 * 測り方はフェーズ0のハーネス（tests/skillset/lib/ocr.mjs の __inkHeight）と同じ。
+	 * 画質の崖（ROW_TARGET_HEIGHT 56 ÷ 拡大上限 4 ＝ 14px）に対して、実際に何 px で読んだかを開発ログに残すために測る。
+	 * 測り方は tests/skillset/lib/ocr.mjs の __inkHeight と同じ。
 	 */
 	function inkHeight(canvas) {
 		var w = canvas.width, h = canvas.height;
@@ -177,18 +172,15 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	}
 
 	/**
-	 * 切り出しを PNG の dataURL にする（31セッション目。Step 0 調査 `skillset-ocr-panel-image-step0.md`）。
+	 * 切り出しを PNG の dataURL にする。
 	 *
-	 * **確定していない行にだけ載せる**（おいもさんの決定1）。全行に載せる案は採らなかった。
-	 * 実測（検証ハーネスが書き出した同じ切り出しPNG）で**スマホ原寸 1枚 19.5 KiB・1画像あたり約20枚**なので、
-	 * 全行だと 4枚で約2 MiB・16枚で約8 MiB になる。要確認＋読み取れなかった行だけなら**合計 1 MiB 未満**。
+	 * **完全一致でない行にだけ載せる**（readSkillsetCards）。スマホ原寸で1枚 19.5 KiB・1画像あたり約20枚あり、
+	 * 全行に載せると 16枚で約8 MiB になる。
 	 *
-	 * dataURL は canvas から独立した文字列なので、**`processImage` の末尾で canvas を破棄しても残る**
-	 * （破棄の側は変えていない）。
+	 * dataURL は canvas から独立した文字列なので、`processImage` の末尾で canvas を破棄しても残る。
 	 *
 	 * 見せるのは**文字の領域**（OCR にかけたものそのもの）。カード全体（アイコン込み）は、
-	 * この時点では元の canvas を既に手放しているので作れない。利用者が要るのは読めなかった**名前**なので、
-	 * 文字の領域のほうが用途にも合う。
+	 * この時点では元の canvas を既に手放しているので作れない。
 	 *
 	 * 失敗しても処理は止めず null を返す（呼び出し側は画像が無い行を想定しておくこと）。
 	 */
@@ -203,33 +195,19 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	 * ============================================================ */
 
 	/**
-	 * assessImageQuality() の結果を、この画面の入口向けに読み替える。
+	 * assessImageQuality() の結果を、この画面の入口向けに読み替える。拒否するのは**幅 400px 未満**だけ。
 	 *
-	 * 決定 B-1 で使うと決めたのは**幅**の 400/700（'too-small' で拒否・'narrow' で警告）。
-	 * 鮮明度（'blurry'・MIN_SHARPNESS_SCORE 120）は因子画面向けに置かれたもので、
-	 * common.js のコメントにあるとおり「大きいのにぼやけている画像（拡大リサイズや強い再圧縮）を弾く」ための値。
-	 * ところがスキルセット画面は地の広い平坦なラベンダーが画面の大半を占めるので、
-	 * **端末の原寸（1179x2556）でも鮮明度が 118〜131 と、しきい値 120 の上下すれすれ**に出る
-	 * （28セッション目・コミット2の実測: 添付4枚のうち image0.png が 118 で拒否された）。
-	 * 幅の判定と違って、この値はこの画面に対する実測の裏付けが無い。
-	 * → **この画面では鮮明度を拒否にも警告にも使わない**（おいもさんの決定・2026-09-13）。
-	 *   利用者向けの表示には一切出さず、数値は開発ログ（formatImageLog）にだけ残す。common.js は変えない。
-	 *   理由: スマホ7枚中5枚が 120 未満（114〜118）＝正常な画像の7割で警告が出ることになり、
-	 *   利用者に「この警告は無視してよい」と学習させてしまう。将来ほんとうに危ない画像で警告を出しても効かなくなる。
-	 *   しきい値の見直しは、実際に手ぶれ・劣化した素材が手に入ってから。
-	 *   `original` に assessImageQuality() の生の結果を残す（開発ログ用）。
+	 * **鮮明度（'blurry'・MIN_SHARPNESS_SCORE 120）は、拒否にも警告にも使わない。**
+	 * スキルセット画面は平坦なラベンダーの地が大半を占めるので、正常な画像でも鮮明度がしきい値の上下すれすれ
+	 * （スマホの原寸で 114〜131）に出る。正常な画像の多くで警告を出すと、利用者が警告を無視するようになり、
+	 * ほんとうに危ない画像で警告を出しても効かなくなる。
+	 *
+	 * 数値は開発ログ（formatImageLog）にだけ残す。`original` は assessImageQuality() の生の結果（開発ログ用）。
 	 */
 	function adaptQualityForSkillset(q) {
-		// **幅による事前の警告（'narrow'・400〜700px）も出さない**（おいもさんの決定・2026-09-13。B-1 の変更）。
-		//   B-1 の原案は「400未満は拒否、400〜700は警告つきで通す」だったが、DMM 版の実測で 700px 未満の5水準
-		//   （683／618／577／536／492px）すべてに 'narrow' が出る一方、それらは白を 88〜94% 読めていた。
-		//   正常に読めている画像で警告が出続けると利用者は警告を無視するようになり、将来ほんとうに危ない画像で
-		//   警告を出しても効かなくなる（鮮明度と同じ構図）。逆に、幅ゲートは弾きたいもの（スマホの半解像度 592px＝
-		//   実際に崩れる）を弾けない（400〜700 は警告どまりで通るため）。DMM 577px は通したい・スマホ 592px は
-		//   弾きたい、を幅だけでは区別できない＝鳴ってほしくないところで鳴り、鳴ってほしいところで止められない状態だった。
-		//   → 400px 未満の**拒否は残す**（文字高 8px 相当で完全一致 6〜9% しか読めない実測があるため）。
-		//     警告の代わりに、B-1 で決めてある**「読めなかった N 枚」の事後報告**を本命の対策にする。
-		//     幅の数値は鮮明度と同じく開発ログ（formatImageLog）に残す。common.js は変えない。
+		// **幅の警告（'narrow'・400〜700px）も出さない。** DMM 版は 700px 未満（492〜683px）でも白を 88〜94% 読める一方、
+		// スマホの半解像度（592px）は崩れる。幅だけでは区別できず、正常に読める画像で警告が鳴り続けてしまう。
+		// 400px 未満の**拒否は残す**（文字高 8px 相当で、完全一致が 6〜9% しか取れない）。
 		var rejectKinds = (q.rejectKinds || []).filter(function (k) { return k !== 'blurry'; });
 		var warnKinds = (q.warnKinds || []).filter(function (k) { return k !== 'blurry' && k !== 'narrow'; });
 		var reasons = (q.reasons || []).filter(function (s) { return s.indexOf('鮮明度') === -1; });
@@ -243,7 +221,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 
 	/**
 	 * SkillsetCards.detectActiveTab() は「緑の帯が無い」「カードが無くて位置の物差しが作れない」の
-	 * どちらでも null を返す。ここで理由を分けて { index, reason } にする（Step 0 報告 T5-4）。
+	 * どちらでも null を返す。ここで理由を分けて { index, reason } にする。
 	 * タブが分からなくても処理は止めない。白の和集合にタブの情報は要らず、内訳の表に「タブ不明」の行が増えるだけ。
 	 */
 	function resolveActiveTab(activeTab, cardCount) {
@@ -267,7 +245,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	function analyzeSkillsetImage(img, name, opts) {
 		var o = opts || {};
 		var t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-		// 決定 B-5: toBaseCanvas() の長辺3000px超の縮小はそのまま通す（因子OCRと同じ経路。メモリも下がる）。
+		// toBaseCanvas() の長辺3000px超の縮小はそのまま通す（因子OCRと同じ経路。メモリも下がる）。
 		var base = toBaseCanvas(img);
 		var out = {
 			name: name || '',
@@ -276,7 +254,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 			quality: null, tab: { index: null, reason: 'no-cards' }, badgeCanvas: null,
 			cards: [], kindCounts: { lavender: 0, gold: 0, unknown: 0 }, ms: 0
 		};
-		// 決定 B-1: 画質ゲートは既存の 400/700 をそのまま。**判定は縮小後の幅**（base の幅）で行う。
+		// 画質の判定は**縮小後の幅**（base の幅）で行う。
 		out.quality = adaptQualityForSkillset(assessImageQuality(base));
 		if (!out.quality.ok && !o.ignoreQuality) {
 			releaseCanvas(base);
@@ -296,7 +274,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 				card: c.card,
 				text: c.text,
 				kindRatios: c.kindRatios || null,
-				// 'unknown' は OCR にかけないので切り出しも持たない（決定 B-6）
+				// 'unknown' は OCR にかけないので切り出しも持たない
 				canvas: kind === 'unknown' ? null : cropToCanvas(base, c.text, 1)
 			});
 		});
@@ -322,7 +300,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	 *   'none'   … 読みが空、または許容距離内に候補が無い
 	 *
 	 * 'review' で autoAccepted:true の行は、ピッカーで「完全一致ではない行（内容をご確認ください）」として
-	 * 上部に並び、チェックが入った状態で出る（決定 B-2 の見せ方＝既存の usd-paste-approx）。
+	 * 上部に並び、チェックが入った状態で出る。
 	 */
 	function classifyCardRead(text, dict, opts) {
 		var o = opts || OPTIONS;
@@ -381,7 +359,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	var KIND_RANK = { exact: 0, review: 1, none: 2 };
 
 	/**
-	 * 前処理の変種ごとの行を1つにまとめる（フェーズ0のハーネス combineReads() と同じ考え方）。
+	 * 前処理の変種ごとの行を1つにまとめる。
 	 * 変種どうしが**別々のスキルに一意に当たった**ときは確定させず、両方を候補にして確認へ回す。
 	 * それ以外は exact > review > none、同じなら距離が小さいもの、さらに同じなら信頼度が高いものを採る。
 	 */
@@ -414,7 +392,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	}
 
 	/**
-	 * 四季の行（春・夏・秋・冬ウマ娘○。T242）。4つは先頭の1字しか違わず、「娘」が崩れると同点になるので、
+	 * 四季の行（春・夏・秋・冬ウマ娘○）。4つは先頭の1字しか違わず、「娘」が崩れると同点になるので、
 	 * 変種の読みから js/season-rows.js が季節を決められたときは、その名前の行にする。
 	 * 四季の行でない・決められない・すでに同じ名前に決まっているときは、渡された row をそのまま返す。
 	 * 代表の読みは照合先にいちばん近い読み。完全一致でなければ「完全一致ではない行」（距離1以上の一意な一致と同じ扱い）。
@@ -472,7 +450,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 		finally { await worker.setParameters({ tessedit_pageseg_mode: restorePsm }); }
 	}
 
-	/** 照合に当たった行か（確定、または決定 B-2 の自動採用）。 */
+	/** 照合に当たった行か（確定、または自動採用）。 */
 	function isDecidedRow(row) {
 		return !!row.matchedId && (row.kind === 'exact' || (row.kind === 'review' && row.autoAccepted));
 	}
@@ -480,9 +458,9 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	/**
 	 * 切り出したカードを OCR して行にする。
 	 * - lavender … 前処理（tightenAndScale → preprocessVariants）→ 変種ごとに OCR → 照合 → combineCardReads
-	 * - gold     … 同じ前処理と OCR をするが**照合しない**。生の読みを持つだけ（決定 A-4／B-3）
-	 * - unknown  … OCR しない（決定 B-6）
-	 * 各行に文字の高さ（inkHeight）を付ける（決定 B-1。開発ログ用）。
+	 * - gold     … 同じ前処理と OCR をするが**照合しない**。生の読みを持つだけ
+	 * - unknown  … OCR しない
+	 * 各行に文字の高さ（inkHeight）を付ける（開発ログ用）。
 	 *
 	 * @param worker  Tesseract.js のワーカー（呼び出し側が作り、呼び出し側が terminate する）
 	 * @param cards   analyzeSkillsetImage().cards
@@ -508,7 +486,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 				var rep = nonEmpty[0] || { text: '', confidence: null };
 				out.gold.push({
 					raw: rep.text,
-					normKey: rep.text ? normalizeText(rep.text) : '', // 種類数を数えるためだけの鍵（決定 B-3）
+					normKey: rep.text ? normalizeText(rep.text) : '', // 種類数を数えるためだけの鍵
 					confidence: rep.confidence,
 					reads: reads,
 					inkHeight: ink,
@@ -541,16 +519,9 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 				row.cardKind = 'lavender';
 				row.inkHeight = ink;
 				row.card = c.card;
-				// 画像を残すのは**完全一致でない行**（32セッション目に条件を広げた）。
-				//
-				// 31セッション目は `!isDecidedRow(row)`（確定していない行だけ）だった。ところが
-				// **距離1で一意に当たって自動採用された行は isDecidedRow が真**になるため画像が載らず、
-				// その行こそが Deck 側の「完全一致ではない行（内容をご確認ください）」の区画に並ぶ。
-				// つまり**利用者が「この判定で合っているか」を確かめたい行にだけ画像が無い**状態だった
-				// （実機でその区画のボタンが「入力して探す」＝画像なしの形で出ていたのが証拠）。
-				//
-				// 完全一致（距離0で一意）は確かめる必要が無いので、そこだけ外す。
-				// 読み取れなかった行は kind が 'none' なので、この条件でも引き続き入る。
+				// 画像を残すのは**完全一致でない行**。isDecidedRow では絞らない: 距離1で自動採用された行も
+				// 「完全一致ではない行（内容をご確認ください）」の区画に並び、利用者が画像で確かめたい行だから。
+				// 読み取れなかった行（kind が 'none'）も入る。
 				if (row.kind !== 'exact') row.panelImage = panelDataUrl(c.canvas);
 				out.white.push(row);
 			}
@@ -561,9 +532,9 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	}
 
 	/**
-	 * 「設定数 N / 200」のバッジを読む。読めなければ count:null を返すだけで止めない（決定 A-7）。
+	 * 「設定数 N / 200」のバッジを読む。読めなければ count:null を返すだけで止めない。
 	 * 丸数字（⑥①）や全角数字で読まれることが多いので NFKC で潰してから拾う。
-	 * ⑳ は NFKC で "20" に開くため、"⑳0" が "200" になる（フェーズ0のハーネス readBadgeCount と同じ）。
+	 * ⑳ は NFKC で "20" に開くため、"⑳0" が "200" になる。
 	 */
 	async function readBadgeCount(worker, badgeCanvas) {
 		if (!badgeCanvas) return { count: null, capacity: null, raw: '' };
@@ -583,13 +554,11 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	 * @param perImage Array<{ name, quality, tab, kindCounts, badge:{count,capacity,raw}, white:[行], gold:[…], unknown:number, inkHeights? }>
 	 * @returns {{
 	 *   rows: Array<行>            … 白。ピッカーへ渡す（同じスキルは1行に。確定行を優先）
-	 *   unreadableRows: Array<行>  … 文字を取れなかった行（31セッション目）。**rows には混ぜない。**
+	 *   unreadableRows: Array<行>  … 文字を取れなかった行。**rows には混ぜない。**
 	 *                                混ぜると「選んで追加できる行」として扱われ、ピッカーの
-	 *                                「選択 N件／要確認 M件」にも入ってしまう。選ぶものが無いので別扱いにする。
-	 *                                **重複は除いていない**（おいもさんの決定2＝手1）。同じパネルを別の画像でも
-	 *                                撮っていれば、そちらで読めていてもここに残る。名前が無い以上、画像をまたいだ
-	 *                                同定は継ぎ合わせ（決定 A-6 で外したもの）無しにはできないため。
-	 *                                見せ方でこれを引き受ける（special.html の区画の注意書き）。
+	 *                                「選択 N件／要確認 M件」にも入ってしまう。
+	 *                                **重複は除いていない。** 同じパネルを別の画像でも撮っていれば、
+	 *                                そちらで読めていてもここに残る（名前が無いので、画像をまたいだ同定ができない）。
 	 *   white: { accepted:number, review:number, unreadable:number, ids:string[] }
 	 *   gold:  { kinds:number, cards:number, byKey:Map<normKey, Array<読み>>, raw:Array<読み> }
 	 *   unknown: number
@@ -638,8 +607,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 
 			(im.white || []).forEach(function (r) {
 				if (typeof r.inkHeight === 'number' && r.inkHeight > 0) inks.push(r.inkHeight);
-				// 文字が取れなかった行。数えるだけでなく**行そのものも持って上げる**（31セッション目）。
-				// 以前はここで捨てていたので、ピッカーにも呼び出し元にも1行も届いていなかった。
+				// 文字が取れなかった行。数えるだけでなく**行そのものも持って上げる**（画面に画像で並べるため）。
 				if (!r.norm) { unreadable++; unreadableRows.push(r); return; }
 				if (r.matchedId) {
 					var prev = byId.get(r.matchedId);
@@ -667,8 +635,8 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 			var allDecided = r.candidates.length > 0 && r.candidates.every(function (c) { return c.id && byId.has(c.id); });
 			if (!allDecided) rows.push(r);
 		});
-		// 並び：確定 → 確認 → 読めない（状態の順）。同じ状態の中は、スキルが決まった行どうしなら既定の並び（core の compareGameOrder。2026-10-27）、
-		// それ以外は名前の順（core を読まない場面〔node の検査〕では、これまでどおり名前の順）
+		// 並び：確定 → 確認（状態の順）。同じ状態の中は、スキルが決まった行どうしなら既定の並び（core の compareGameOrder）、
+		// それ以外は名前の順（core を読まない場面〔node の検査〕では、すべて名前の順）
 		var core = global.UmaSkillDeckCore;
 		var gameOrder = (core && typeof core.compareGameOrder === 'function') ? core.compareGameOrder : null;
 		rows.sort(function (a, b) {
@@ -728,7 +696,7 @@ const SKILLSET_OCR_JS_VERSION = '2026-12-08a';
 	}
 
 	/**
-	 * File の配列を最後まで処理して集約する（special.html からの入口。コミット4で呼ぶ）。
+	 * File の配列を最後まで処理して集約する（special.html からの入口）。
 	 * @param files   File[]
 	 * @param ctx     { worker, dict, onProgress(step, info), options, ignoreQuality }
 	 *                worker は呼び出し側が作る（因子OCRと同じ手順: createWorker → loadLanguage('jpn') → initialize('jpn')）。

@@ -1,32 +1,27 @@
-/* 本育成結果（T188・決定 775・783〜788）。本育成のスキル画面のスクショを1枚の画像にまとめる（OCR はしない）。special.html・exam.html の③／②の
+/* 本育成結果。本育成のスキル画面のスクショを1枚の画像にまとめる（OCR はしない）。special.html・exam.html の③／②の
  * 「本育成結果」のタブの中身。親A〜祖B2 の枠（persons）には入れず、この部品の中だけに持つ（OCR・照合結果・Deck へ送るぶん・タブの枚数・未読の印に混ざらない）。
  *
- * - 結合は凍結の js/stitch.js の stitchOnePerson をそのまま呼ぶ（呼び出し側が host.stitchOnePerson で渡す）。
- *   上の欄（タイトル「ウマ娘詳細」〜タブ）は結合では捨てられるので、ここで1枚目から足す（形2・T187）。左右は小窓の端で切る（ゲームの背景を落とす）。
+ * - 結合は js/stitch.js の stitchOnePerson をそのまま呼ぶ（呼び出し側が host.stitchOnePerson で渡す）。
+ *   上の欄（タイトル「ウマ娘詳細」〜タブ）は結合では捨てられるので、ここで1枚目から足す。左右は小窓の端で切る（ゲームの背景を落とす）。
  *   右のスクロールのつまみ（切れ切れに写る）は、つまみの列を右隣の地の色で塗る。
- * - タブの中に本育成結果用の「結合画像の設定」（T189・決定 804）: 「1列｜2列」と「スキルの数」（入れる／入れない）。今後足す情報もこの欄に加える。
- *   形（T191・決定 806・816〜818）: 「スキル・継承・育成情報」の行はどの形でも入れない。
- *   1列 … 上の欄（帯〜適性）の下に一覧。数を入れるときは、上の欄の下に「スキル情報の欄」（左右の端は「スピード〜賢さ」の欄にそろえる）。
- *   2列 … 上段の左に「ウマ娘詳細」の帯と顔の欄、右に「スピード〜賢さ」の欄と適性。数を入れるときは右の適性の下の隙間にスキル情報の欄（数なしは同じ並びで隙間を空ける）。
- *          その下に一覧を左右に半分ずつ。
- *   既定は 1列・数を入れない。設定はページごとに覚える（809。host.storageKey の localStorage・読めないときは既定）。タイトルのバーは付けない（786）。
- * - つなぎ目の「一致度が低い」は、本育成結果用の文で出す（787）。知らせの出た継ぎ目は元の2枚から測り直し、重なりの少ない次点だけが理由なら外す（T191・811 の案。reviewSeamWarnings）。
- *   比だけが足りないときは半行のずれでも測る（T229・885。DMM版の録画は幅を縮めるので、スクロールが半行になる）。
- * - スキルの数（全部・固有・進化・金・白）は、OCR を使わず行の色で数える（788・795・797）。数は保存する画像の中だけに入れる（796。画面の欄には出さない）。
+ * - 「結合画像の設定」: 「1列｜2列」と「スキルの数」（入れる／入れない）。既定は 1列・数を入れない。ページごとに覚える
+ *   （host.storageKey の localStorage・読めないときは既定）。画像の形は compose の説明を見る。
+ * - つなぎ目の「一致度が低い」は、本育成結果用の文で出す。知らせの出た継ぎ目は元の2枚から測り直す（reviewSeamWarnings）。
+ * - スキルの数（全部・固有・進化・金・白）は、OCR を使わず行の色で数える。数は保存する画像の中だけに入れ、画面の欄には出さない。
  *   添え書き「色で数えた目安です」は画像に入れず、設定の欄の「スキルの数」の横に出す。
- * - メモリは T133・T186 と同じ作り: サムネイルは幅 336px の縮小画像・結合画像は Blob の object URL・使わなくなった URL は手放す。
- * - 動画（T193・決定 774 の続き）: 入口は親A と同じ。タブの行の右端の「静止画｜動画」（ページの uploadMode。body の data-upload-mode）が「動画」のとき、
+ * - メモリ: サムネイルは幅 336px の縮小画像・結合画像は Blob の object URL・使わなくなった URL は手放す。
+ * - 動画: 入口は親A と同じ。タブの行の右端の「静止画｜動画」（ページの uploadMode。body の data-upload-mode）が「動画」のとき、
  *   「画像を選ぶ」の代わりに「動画を選ぶ β」「ウィンドウから取り込む β」（PC だけ）。スマホの縦の録画・DMM版の横画面の録画（UmaLandscape.wrapSource）・
  *   PC のウィンドウの取り込み（UmaPcCapture）を、親A と同じ部品（UmaVideoFrames.openSource・selectFrames・UmaPcCapture.removePointer）でコマに分け、
  *   選んだコマを静止画と同じ組み立て（build → host.stitchOnePerson）に渡す。録画の先頭で一覧を引っぱりすぎたコマは外す（trimLeadingOverscroll）。
  *   コマは静止画と同じく st.files に入れ、親A と同じく「動画の画像」の1行（押すと全部）で見せる。タブの枚数には数えない（親A と同じ）。
- * - 手で色を付ける（T260・UmaStar だけ。呼び出し側が host.color を渡したとき）: 見出しの行の「色を付ける」。パネルの位置は数を数えるのと同じ行の見方（countSkills）。
+ * - 手で色を付ける（UmaStar だけ。呼び出し側が host.color を渡したとき）: 見出しの行の「色を付ける」。パネルの位置は数を数えるのと同じ行の見方（countSkills）。
  *   付けた色は一覧の画に描いてから組み直す（形の切り替え・スキルの数は色が無いときと同じ）。ページを開き直すと消える。
- * 文の案はすべて SR_TEXTS（キーは報告の文の案の一覧と同じ）。動画の文は親A のもの（host.video.text）を使い、本育成結果に専用の文だけ SR_TEXTS に置く。
+ * 文はすべて SR_TEXTS。動画の文は親A のもの（host.video.text）を使い、本育成結果に専用の文だけ SR_TEXTS に置く。
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-21a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-23a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -44,7 +39,7 @@
 		'sr.warn': 'つなぎ目の一部で、スキルの行がずれているかもしれません。行が抜けたり重なったりしていないか見てください。',
 		'sr.fail': '画像をまとめられませんでした: {msg}',
 		'sr.done': '本育成結果の画像をまとめました',
-		// スキル情報の欄の語（T191・820。画像の中で「スキル 69（■固有 1　■進化 1　■金 7　■白 60）」の形に並べる。括弧・四角・数は drawSkillCard が足す）
+		// スキル情報の欄の語（画像の中で「スキル 69（■固有 1　■進化 1　■金 7　■白 60）」の形に並べる。括弧・四角・数は drawSkillCard が足す）
 		'sr.card.all': 'スキル',
 		'sr.card.unique': '固有',
 		'sr.card.evo': '進化',
@@ -53,7 +48,7 @@
 		'sr.count.note': '色で数えた目安です',
 		'sr.dl': 'PNGをダウンロード',
 		'sr.title': '本育成結果',
-		// 動画の入口（T193）。ほかの文は親A の動画の文（ページの VIDEO_TEXTS。host.video.text）をそのまま使う。ここは本育成結果に専用の文だけ
+		// 動画の入口。ほかの文は親A の動画の文（ページの VIDEO_TEXTS。host.video.text）をそのまま使う。ここは本育成結果に専用の文だけ
 		// （親A の文が「因子の画面」「親から祖2」を言う所）
 		'sr.lead.video': '本育成のスキル画面を、スキルの一覧の一番下までゆっくりスクロールした動画から、1枚の画像にまとめます（OCR はしません）。',
 		'sr.video.howto1': '・スキルの一覧の一番下までゆっくりスクロール。',
@@ -154,7 +149,7 @@
 		return best > 0 ? best : Math.round(target);
 	}
 
-	/* スキルの数を行の色で数える（試し・788）。一覧（上の欄を除き、小窓の端で切ったもの）の2列のパネルを、行の間の明るい帯で区切って見つけ、
+	/* スキルの数を行の色で数える。一覧（上の欄を除き、小窓の端で切ったもの）の2列のパネルを、行の間の明るい帯で区切って見つけ、
 	 * パネルの左寄り（幅の 28〜45%）と右寄り（72〜92%）の色（文字の暗い画素を除く平均）で分ける:
 	 *   金 … 右が橙〜黄（R 高・B 低）／ 固有 … 右がピンク・左が水色（虹の帯）／ 進化 … 左右ともピンク／ 白 … それ以外（藤色の地） */
 	function classifyPanel(d, W, y0, y1, xa, xb) {
@@ -177,7 +172,7 @@
 		const pinkR = R.r > 225 && R.b > 170 && R.r - R.g > 35;
 		if (pinkR && L.b > L.r + 8) return 'unique';
 		if (pinkR && L.r >= L.b) return 'evo';
-		// T193: 動画のタッチの光（白っぽい輪・蹄鉄）が金の右寄りに乗ると、右の色が白っぽくなって白に数えていた（スマホの録画の「正々堂々」R(231,214,187)）。
+		// 動画のタッチの光（白っぽい輪・蹄鉄）が金の右寄りに乗ると、右の色が白っぽくなって白に見える（例 R(231,214,187)）。
 		// 右が金でもピンクでもないとき、左寄りが金寄り（R が B より 30 を超えて高い）で右も暖色（R が B より高い）なら金とする。
 		// 測った左寄り: 金 (242〜253, 225〜232, 145〜174)・光の乗った金 (236,226,194)・白 (224〜240, 223〜240, 229〜245)・固有 (195〜199, 223〜225, 235〜238)・進化は右がピンクなので先に決まる
 		if (L.r > 225 && L.g > 200 && L.r - L.b > 30 && R.r - R.b > 15) return 'gold';
@@ -201,7 +196,7 @@
 				y = e + 1;
 			}
 		});
-		// T193: 動画のタッチの光（輪・蹄鉄・星）が行の間をふさぐと、上下2枚のパネルが1つのまとまりになる（スマホの録画の「アグレッシブ」と「正々堂々」）。
+		// 動画のタッチの光（輪・蹄鉄・星）が行の間をふさぐと、上下2枚のパネルが1つのまとまりになる。
 		// ふつうのパネルの高さ（まとまりの高さの中央値）の 1.5倍を超えるまとまりは、パネルの高さと行の間（同じ列の隣のまとまりとの間の中央値）で割って分ける
 		const med = (a) => { const s = a.slice().sort((p, q) => p - q); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 		const h = med(runs.map((r) => r.y1 - r.y0));
@@ -222,7 +217,7 @@
 		return out;
 	}
 
-	// スキル情報の欄の四角の色（スキルの種類の見本。ゲームのパネルの色に近いもの。T189 と同じ）
+	// スキル情報の欄の四角の色（スキルの種類の見本。ゲームのパネルの色に近いもの）
 	const KIND_SWATCH = {
 		unique: ['#7FD8F5', '#F7A8F2'], evo: ['#FFC4E6', '#FF8FD0'], gold: ['#FFE27A', '#FFB01F'], white: ['#E4E2F2', '#C6C3E3']
 	};
@@ -242,7 +237,7 @@
 	}
 
 	/**
-	 * 上の欄（「ウマ娘詳細」の帯〜「スキル・継承・育成情報」の行）の区切り（T191・決定 806・816）。地の行（左右とも明るく緑の無い行）で区切られた塊を見る:
+	 * 上の欄（「ウマ娘詳細」の帯〜「スキル・継承・育成情報」の行）の区切り。地の行（左右とも明るく緑の無い行）で区切られた塊を見る:
 	 *   帯と顔の欄 … 0〜faceEnd ／ 「スピード〜賢さ」の欄 … 緑の枠の行（幅の 80% 超が緑）から始まる塊（statsTop〜statsEnd・左右の端 statsL〜statsR）／
 	 *   適性 … その下〜aptEnd ／ 「スキル・継承・育成情報」の行 … いちばん下の塊（tabsTop〜。左寄りだけが緑）。
 	 * 見つからない所は null（呼ぶ側が今の上の欄のまま使う）。bg は地の色。
@@ -266,7 +261,7 @@
 		const band = headBand(head);
 		const from = band ? band.h : 0;
 		// 「スピード〜賢さ」の欄: 帯より下で、地の行のすぐ下（間に縁のにじみの行が4行まで）にある緑の枠の行
-		// （T193: 動画のコマは圧縮で枠の上の縁が3行にじむ〔スマホの録画で地の行 443・にじみ 444〜446・緑の枠 447〕。静止画は1行）
+		// （動画のコマは圧縮で枠の上の縁が3行にじむ〔スマホの録画で地の行 443・にじみ 444〜446・緑の枠 447〕。静止画は1行）
 		const bgAbove = (y) => { for (let k = 1; k <= 5; k++) if (y - k >= 0 && rows[y - k].bg) return y - k; return -1; };
 		let statsTop = -1;
 		for (let y = Math.max(3, from); y < H; y++) if (rows[y].g >= 0.8 && bgAbove(y) >= 0) { statsTop = y; break; }
@@ -283,7 +278,7 @@
 		while (y > 0 && rows[y].bg) y--;
 		let e = y;
 		while (e > 0 && !rows[e].bg) e--;
-		// T229（決定 884・案A1）: 取り込みの圧縮で、上の欄の下端の地の行に淡い点がにじむと、緑の無い2〜3行の塊がいちばん下に来る。
+		// 取り込みの圧縮で、上の欄の下端の地の行に淡い点がにじむと、緑の無い2〜3行の塊がいちばん下に来る。
 		// いちばん下の塊が4行以下で緑が1点も無いときは、それを飛ばして次の塊を見る（1回だけ）
 		if (y - e <= 4 && rows.slice(e + 1, y + 1).every((r) => r.g === 0)) {
 			y = e;
@@ -322,20 +317,20 @@
 	}
 
 	/**
-	 * スキル情報の欄（T191・決定 815・819・820）。見本（幅 1504 に縮めた2列の画像）の値を、一覧の幅 w に合わせて大きくして使う（k = w / 745）。
-	 * 白いカード・灰色の縁（約2px・#ADAAB8）・下に影（約3px・#C1BFCC）・角の丸み 8px。字は #794016 に薄い影（#DECDBC・右下へ約1px）。端末の太い書体。
-	 * 文「スキル 69（■固有 1　■進化 1　■金 7　■白 60）」。字の大きさは3段（名前 < 数 < 合計）。
+	 * スキル情報の欄。幅 1504 の2列の画像での値を、一覧の幅 w に合わせて大きくして使う（k = w / 745）。
+	 * 白いカード・灰色の縁（約2px）・下に影（約3px）・角の丸み 8px。字は薄い影つき（右下へ約1px）。端末の太い書体。
+	 * 文「スキル 69（■固有 1　■進化 1　■金 7　■白 60）」。字の大きさは2段（名前＝数 < 合計）。
 	 * 上下は、字・数・四角それぞれの目に見える部分（actualBoundingBox）の真ん中をカードの真ん中にそろえる。
 	 * 間隔（四角と名前・名前と数・「スキル」と合計・「（」と固有の四角）は目に見える部分どうしで同じ幅 gap。行はカードの真ん中に置く。
-	 * 項目と項目の間（「固有 1」の「1」と「■進化」の■など）だけは gap × CARD_ITEM_GAP_RATIO（T192・決定 822・823）。
+	 * 項目と項目の間（「固有 1」の「1」と「■進化」の■など）だけは gap × CARD_ITEM_GAP_RATIO。
 	 * 戻り値: 置いた物の一覧（検査用。目に見える部分の左右・上下）
 	 */
 	const CARD_INK = '#794016', CARD_INK_SHADOW = '#DECDBC', CARD_BORDER = '#ADAAB8', CARD_SHADOW = '#C1BFCC';
-	// 見本 T191-mock-2col-count-zoom.png の画素で測った比: 項目と項目の間 37px（3か所とも）÷ 名前と数の間 14.25px（14・14・13・16 の平均）
+	// 見本の画素で測った比: 項目と項目の間 37px ÷ 名前と数の間 14.25px
 	const CARD_ITEM_GAP_RATIO = 37 / 14.25;
 	const CARD_FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Meiryo","Yu Gothic",sans-serif';
-	// 字の大きさ（T265・おいもさんの決定「1.5版」）。物差しは一覧のスキルのパネルの名前の墨の高さ P（カードの幅の 0.0224 倍）。
-	// 名前と数の墨は P、合計の大きな数の墨は P の 1.8 倍。字の指定＝墨÷（墨と指定の比）
+	// 字の大きさ。物差しは一覧のスキルのパネルの名前の墨の高さ P（カードの幅の 0.0224 倍）。
+	// 名前と数の墨は P、合計の大きな数の墨は P の 1.8 倍。字の指定＝墨÷（墨と指定の比）。変える前に C-478 を読む
 	const CARD_PANEL_INK = 0.0224;
 	const CARD_BODY_RATIO = CARD_PANEL_INK / 0.955, CARD_BIG_RATIO = 1.8 * CARD_PANEL_INK / 0.766;
 	function cardMetrics(w) {
@@ -373,10 +368,10 @@
 			const putAdv = (p) => { const prev = list[list.length - 1]; const penPrev = prev.inkL + prev.l; const pen = penPrev + prev.adv; p.inkL = pen - p.l; p.inkR = pen + p.r; at = p.inkR; list.push(p); return p; };
 			putInk(text(t('sr.card.all'), fs.name), 0);
 			putInk(text(String(counts.all), fs.all), gap);
-			// 「（」と固有の四角の間は、目に見える部分どうしでほかの間と同じ gap（T192・823。半角ぶん足すのはやめた）
+			// 「（」と固有の四角の間は、目に見える部分どうしでほかの間と同じ gap
 			putAdv(text('（', fs.name));
 			items.forEach(([kind, name, n], i) => {
-				// 項目と項目の間（前の数と次の四角）だけを見本の比で広げる（T192・822）
+				// 項目と項目の間（前の数と次の四角）だけを見本の比で広げる
 				putInk({ kind: 'sq', sw: kind, size: sq }, i === 0 ? gap : gap * CARD_ITEM_GAP_RATIO);
 				putInk(text(name, fs.name), gap);
 				putInk(text(String(n), fs.num), gap);
@@ -410,12 +405,12 @@
 	}
 
 	/**
-	 * 結合の結果（stitchOnePerson の Canvas）と1枚目の画から、出す画像を組み立てる（T191・決定 806・816・817・818）。
+	 * 結合の結果（stitchOnePerson の Canvas）と1枚目の画から、出す画像の材料を作り（prepareParts）、組み立てる（compose）。
 	 * o.cols 1|2・o.counts（スキルの数を入れるとき countSkills の値。無ければ入れない）。「スキル・継承・育成情報」の行はどの形でも入れない。
 	 *   1列: 上の欄（帯〜適性）＋（数があれば）スキル情報の欄＋一覧。
 	 *   2列: 上段の左に帯と顔の欄・右に「スピード〜賢さ」と適性（数があれば適性の下の隙間にスキル情報の欄。数なしは同じ並びで隙間を空ける）。その下に一覧を左右に半分ずつ。
 	 * 上の欄の区切りが見つからない画では、上の欄（の「スキル…」の行より上）をそのまま左上（1列は上）に置く。
-	 * 返す Canvas に _sr（{ band, headH, listH, split, thumb, cols, variant, info, topH, head, card, pieces }）を添える
+	 * 返す Canvas に _sr（{ band, headH, listH, split, thumb, cols, variant, info, topH, head, gap, card, pieces }）を添える
 	 */
 	function prepareParts(list, first) {
 		const pl = (list._sourcePlacements || [])[0];
@@ -447,7 +442,7 @@
 		const block = m.gap + m.h + m.shadow + m.gap;   // スキル情報の欄の上下の空きを含む高さ
 		let out, split = null, variant = null, topH, card = null, pieces = null;
 		if (o.cols !== 2) {
-			// 1列（817・818）: 上の欄（帯〜適性）＋スキル情報の欄＋一覧。数なしは「スキル…」の行の手前まで
+			// 1列。数なしは「スキル…」の行の手前まで
 			const top = counts ? aptEnd : cutEnd;
 			topH = top + (counts ? block : 0);
 			out = mk(w, topH + listH);
@@ -460,7 +455,7 @@
 			}
 			x.drawImage(body, 0, topH);
 		} else {
-			// 2列（806・816）: 上段の左に帯と顔の欄・右に「スピード〜賢さ」と適性＋スキル情報の欄。その下に一覧を半分ずつ（左右の下端がそろう所＝真ん中に近い行の間で分ける）
+			// 2列。一覧は、左右の下端がそろう所＝真ん中に近い行の間で分ける
 			variant = 'split';
 			const leftH = ok ? lay.faceEnd : cutEnd;
 			const rightTop = ok ? lay.faceEnd : 0, rightH = ok ? aptEnd - lay.faceEnd : 0;
@@ -485,7 +480,7 @@
 		return out;
 	}
 
-	/* ───────── 手で色を付ける（T260） ───────── */
+	/* ───────── 手で色を付ける ───────── */
 	/** パネルの箱（一覧の画の座標）。縦は countSkills のまとまり・横はまとまりの上寄りの行で地（明るい所）でない端 */
 	function panelBoxes(body, minTop) {
 		const W = body.width, d = pixels(body);
@@ -524,7 +519,7 @@
 		const lay = headLayout(c);
 		return { canvas: c, x0, y0, minTop: lay && lay.ok && lay.tabsTop > 0 ? lay.tabsTop : Math.round(c.height * 0.45) };
 	}
-	/** 色を付けられる場所。{ box（一覧の画の座標） } の並び。作った材料ごとに1回だけ求める */
+	/** 色を付けられる場所（panelBoxes の箱）の並び。作った材料ごとに1回だけ求める */
 	function spotsOf(b) {
 		if (b.spots) return b.spots;
 		if (b.one) {
@@ -652,11 +647,11 @@
 		files: [],
 		thumbs: new Map(),    // File → { url, ready, dead }
 		thumbQueue: Promise.resolve(),
-		cols: 1, withCount: false,   // 結合画像の設定（804）。既定は 1列・スキルの数を入れない。ページごとに覚える（809・loadSettings／saveSettings）
+		cols: 1, withCount: false,   // 結合画像の設定。既定は 1列・スキルの数を入れない（loadSettings／saveSettings）
 		built: null,          // { files, list, first, parts, counts, one } 作ったときの材料（形を変えたらここから組み直す）
 		png: null,            // { url, blob, canvas }
 		busy: false,
-		// 動画（T193）
+		// 動画
 		video: null,          // 今の st.files が動画から来たとき { files: [File], expanded, small, kind }。画像を足す・外すと null（親A の videoTouched と同じ）
 		vbusy: null,          // 動画の処理中 { ctrl, capture, step }
 		stageEl: null,        // 進み具合・失敗・取り込みの箱（render で作り直さない。中の video を止めないため）
@@ -690,7 +685,7 @@
 	}
 	function sameFiles(a, b) { return a.length === b.length && a.every((f, i) => f === b[i]); }
 
-	/** 本育成結果用の「結合画像の設定」（804）。見た目は因子の結合画像の「結合画像の設定」（.stitch-show・.stitch-cols・.stitch-show-item）にそろえる。
+	/** 本育成結果用の「結合画像の設定」。見た目は因子の結合画像の「結合画像の設定」（.stitch-show・.stitch-cols・.stitch-show-item）にそろえる。
 	 *  1枚だけのときは画像をそのまま出すので、2列と数は押せない */
 	function settingsHtml(one) {
 		const colsBtn = (n, bars) => '<button type="button" class="sr-cols-btn" data-sr-cols="' + n + '" aria-pressed="' + String((one ? 1 : st.cols) === n) + '"' + (one && n === 2 ? ' disabled' : '') + '>' +
@@ -704,11 +699,11 @@
 			'</div>' +
 		'</div>';
 	}
-	// 取り込みの画面の上の行と、？の中の説明（T247。親A と同じ形）
+	// 取り込みの画面の上の行と、？の中の説明（親A と同じ形）
 	function headHtml() {
 		const label = esc(vt('video.howto.btn')), cap = captureOffered();
 		const note = cap ? vt('video.mode.cursorNote') : '';
-		const fx = videoOffered() && window.UmaEffectMode;   // 「エフェクトを消す」（T251）
+		const fx = videoOffered() && window.UmaEffectMode;   // 「エフェクトを消す」
 		return '<div class="sr-head">' +
 				'<button type="button" class="text-[11px] text-slate-400 hover:text-red-600 underline underline-offset-2 cursor-pointer" data-sr-act="clear"' + (st.vbusy ? ' disabled' : '') + '>' + esc(t('sr.btn.clear')) + '</button>' +
 				(fx ? fx.html(vt('video.mode.effect'), vt('video.mode.effectNote')) : '') +
@@ -731,7 +726,7 @@
 		const n = st.files.length;
 		const stale = !!(st.built && !sameFiles(st.built.files, st.files));
 		const one = n === 1;
-		// 動画から来た画は、親A と同じく「動画の画像」の1行（押すと全部）で見せる（T193）
+		// 動画から来た画は、親A と同じく「動画の画像」の1行（押すと全部）で見せる
 		const tile = !!(n && st.video && !st.video.expanded);
 		const imgOf = (f, i) => { const th = thumbOf(f); return '<img ' + (th.url ? 'src="' + th.url + '"' : 'data-sr-thumb="' + i + '"') + ' alt="" />'; };
 		r.innerHTML =
@@ -776,7 +771,7 @@
 		if (!b || !st.png || !sameFiles(b.files, st.files)) return;
 		const block = document.createElement('div');
 		block.className = 'sr-result-block';
-		// DMM版の横画面の小さい窓（親A の appendSmallWindowNote と同じ文・同じ箱。T193）
+		// DMM版の横画面の小さい窓（親A の appendSmallWindowNote と同じ文・同じ箱）
 		if (st.video && st.video.small && st.host.video) {
 			const vw = document.createElement('div');
 			vw.className = 'video-small-window rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 flex gap-2';
@@ -794,7 +789,7 @@
 		const head = document.createElement('div');
 		head.className = 'sr-result-head';
 		const color = st.host.color;
-		// UmaStar（色を付ける）は、すぐ上のタブに同じ名前があるので見出しの字を出さない（T260）
+		// UmaStar（色を付ける）は、すぐ上のタブに同じ名前があるので見出しの字を出さない
 		head.innerHTML = color ? '' : '<p class="sr-result-title">' + esc(t('sr.title')) + '</p>';
 		const a = document.createElement('a');
 		a.href = st.png.url;
@@ -819,7 +814,7 @@
 		img.alt = '';
 		img.src = st.png.url;
 		block.appendChild(img);
-		if (window.UmaStitchFit) window.UmaStitchFit.attach(img);   // T272: 画面の高さに収める
+		if (window.UmaStitchFit) window.UmaStitchFit.attach(img);   // 画面の高さに収める
 		box.appendChild(block);
 	}
 	function toPng(canvas) {
@@ -849,13 +844,14 @@
 		render();
 	}
 	/*
-	 * つなぎ目の知らせの見直し（T191・811。案。採るかどうかはおいもさんが決める）。
-	 * 凍結の stitch.js は、継ぎ目の不一致率が 3% 未満でも、最良の位置から 40行より離れた「次点」との比が 2 未満なら「一致度が低い」と知らせる。
-	 * 素材 IMG_4520〜4526 の画像4→5 では、次点が重なり 64行（下限 60行のすぐ上・行の間の明るい所どうし）の位置で、比が 1.04 になって知らせが出ていた
-	 * （結合の位置は正しい。別の物差しでも最良・結合画像は元の行と同じ）。重なりが少ない位置は判断の材料が足りないので、次点に数えない。
+	 * つなぎ目の知らせの見直し。
+	 * stitch.js は、継ぎ目の不一致率が 3% 未満でも、最良の位置から 40行より離れた「次点」との比が 2 未満なら「一致度が低い」と知らせる。
+	 * 結合の位置が正しくても、重なりが下限（60行）に近い位置で行の間の明るい所どうしが重なり、比が 1 に近い次点になることがある。
+	 * 重なりが少ない位置は判断の材料が足りないので、次点に数えない。
 	 * ここでは、知らせの出た継ぎ目だけを、元の2枚から同じ物差し（灰色の差が 24 を超える画素の割合・左右1割を外す・2行／3列おき）で測り直し、
 	 *   結合の決めた位置が最良（±1行）で不一致率が 3% 未満、かつ「40行より離れ、重なりが SEAM_MIN_EVIDENCE 行以上の位置」の次点との比が 2 以上なら、知らせを外す。
-	 * それ以外（位置が最良でない・不一致率が高い・測れない）は今までどおり知らせる。
+	 *   比だけが足りないときは半行のずれでも測る（judgeHalfSeam）。
+	 * それ以外（位置が最良でない・不一致率が高い・測れない）は知らせを残す。
 	 */
 	const SEAM_MIN_EVIDENCE = 120;
 	function seamGray(c, y0, y1) {
@@ -883,7 +879,7 @@
 		}
 		return rates;
 	}
-	/** 下を D−0.5 行ずらして重ねたときの不一致率（下の画の行 y と y+1 の平均を上の画の行 y+D に当てる。T229）。測れないときは Infinity */
+	/** 下を D−0.5 行ずらして重ねたときの不一致率（下の画の行 y と y+1 の平均を上の画の行 y+D に当てる）。測れないときは Infinity */
 	function seamHalfRate(A, B, D) {
 		const w = A.w, h = A.h;
 		if (D < 1 || D > h - 60) return Infinity;
@@ -900,8 +896,8 @@
 		return tot && ink >= tot * 0.05 ? bad / tot : Infinity;
 	}
 	/**
-	 * 半行のずれの測り直し（T229・決定 885・案B1′）。DMM版の録画は幅を縮めるので、スクロールの量が整数の行にならず、
-	 * 整数の行で重ねると率が上がって次点との比が 2 をわずかに割ることがある（T206 で 415.5 行）。
+	 * 半行のずれの測り直し。DMM版の録画は幅を縮めるので、スクロールの量が整数の行にならず、
+	 * 整数の行で重ねると率が上がって次点との比が 2 をわずかに割ることがある（415.5 行の例がある）。
 	 * judgeSeam の答えが「位置は最良（±1）・率 3% 未満なのに比だけが足りない」ときだけ、d±0.5 で測り、次点も ±0.5 で測って小さいほうを使う。
 	 * 半行の率が整数の率の半分以下・3% 未満で、次点との比が 2 以上なら ok。画素（結合の位置）は変えない
 	 */
@@ -971,7 +967,7 @@
 			} else {
 				const list = await st.host.stitchOnePerson(files, t('sr.title'));
 				const seams = await reviewSeamWarnings(files, list);
-				if (window.UmaEffectMode) await window.UmaEffectMode.paint(list, files);   // 「エフェクトを消す」で覚えた画素（T251）
+				if (window.UmaEffectMode) await window.UmaEffectMode.paint(list, files);   // 「エフェクトを消す」で覚えた画素
 				const parts = prepareParts(list, first);
 				const counts = countSkills(parts.body);
 				built = { files, one: false, first: null, parts, counts, warnings: seams.warnings, seamReview: seams.review };
@@ -990,7 +986,7 @@
 			if (box) box.innerHTML = '<div class="sr-fail" role="alert">' + esc(t('sr.fail', { msg: (e && e.message) || String(e) })) + '</div>';
 		}
 	}
-	/* ───────── 動画（T193） ───────── */
+	/* ───────── 動画 ───────── */
 	// 親A の動画の文（ページの VIDEO_TEXTS）。ページが渡さないとき（動画の無いページ）は動画の入口を出さない
 	function vt(key, vars) { const v = st.host && st.host.video; return v && v.text ? v.text(key, vars) : key; }
 	function videoOffered() { return !!(st.host && st.host.video && window.UmaVideoFrames); }
@@ -1063,7 +1059,7 @@
 		const text = kind === 'band' || kind === 'toofew' ? t('sr.cap.fail.' + kind) : vt('video.cap.fail.' + kind);
 		stage().innerHTML = '<div class="cap-fail sr-cap-fail" role="alert"><p>' + esc(text) + '</p><button type="button" class="uma-btn uma-btn--secondary" data-sr-act="capture">' + esc(vt('video.cap.retry')) + '</button></div>';
 	}
-	// DMM版の横画面の切り出しの幅が小さいとき（親A の LANDSCAPE_SMALL_W〔570px〕と同じ境。決定 677）
+	// DMM版の横画面の切り出しの幅が小さいとき（親A の LANDSCAPE_SMALL_W〔570px〕と同じ境）
 	const LANDSCAPE_SMALL_W = 570;
 	function isSmallWindow(rect) {
 		const w = rect && (rect.how === undefined || rect.how === 'landscape') && rect.w > 0 ? rect.w : null;
@@ -1094,8 +1090,8 @@
 		return H - hE;
 	}
 	/**
-	 * 録画の先頭で一覧を下へ引っぱりすぎたコマ（一覧の上に空きがあり、ゲームのタッチの光が写る）を外す（T193）。
-	 * スマホの録画の1枚目は、一覧の上端から最初のパネルまでが 145行（ふつうは 17〜25行。静止画も同じ）で、次のコマとのずれ 130行は引っぱった分とほぼ同じだった。
+	 * 録画の先頭で一覧を下へ引っぱりすぎたコマ（一覧の上に空きがあり、ゲームのタッチの光が写る）を外す。
+	 * 引っぱりすぎたコマは、一覧の上端から最初のパネルまでが広く空き（実測 145行。ふつうは 17〜25行）、次のコマとのずれが引っぱった分とほぼ同じになる。
 	 * 外すのは「1枚目の空きが幅の 5% を超え」かつ「1枚目の最初のパネルが、2枚目でも一覧の上端の近く（2枚目の空き ±幅の 2%）に見えている」とき
 	 * （2枚目に一覧の頭がそのまま写っているので、外しても行は欠けない）。3枚以上あるときだけ。戻り値 { files, dropped }
 	 */
@@ -1131,7 +1127,7 @@
 		renderProgress(0, 0);
 		render();
 		let src = null;
-		// 「エフェクトを消す」（T251）: 親A と同じ状態を見る
+		// 「エフェクトを消す」: 親A と同じ状態を見る
 		const began = performance.now(), E = window.UmaEffectMode, fxWanted = !!(E && E.on());
 		let fxState = fxWanted ? 'skip' : 'off';
 		if (E) E.showTime(null);
@@ -1145,10 +1141,10 @@
 			const small = isSmallWindow(capture ? st.capArea : (src.landscape && src.landscape.rect));
 			log('出どころ: ' + (src.kind || '?') + (src.codec ? '・' + src.codec : '') + '・' + src.width + 'x' + src.height);
 			const opts = { labels: [t('sr.title')], signal: ctrl.signal, onProgress: onVideoProgress };
-			// PC で撮った画（取り込み・横画面の録画）はタッチのエフェクトの置き換えを切り、カーソルを消す（親A と同じ。T156・決定 637）
+			// PC で撮った画（取り込み・横画面の録画）はタッチのエフェクトの置き換えを切り、カーソルを消す（親A と同じ）
 			const debug = {}, pcVideo = capture || !!src.landscape;
 			if (pcVideo) { opts.debug = debug; opts.effectVote = false; }
-			// 「カーソルを消す」（T247）。親A と同じ状態を見る
+			// 「カーソルを消す」。親A と同じ状態を見る
 			st.vbusy.deep = !!(pcVideo && window.UmaPcCapture && window.UmaPcCapture.cursorMode.on());
 			st.vbusy.fx = fxWanted && !pcVideo && src.exact === true;
 			const sel = await V.untilAbort(V.selectFrames(src, opts), ctrl.signal);
@@ -1171,7 +1167,7 @@
 			const trim = await trimLeadingOverscroll(fr.files, sel.header ? sel.header.headerEnd : -1, fr.shift01);
 			log('コマ ' + fr.files.length + '枚（人の区切り ' + (sel.persons || []).length + '）' + (trim.dropped ? '・先頭の引っぱりすぎのコマを外した' : '') + (trim.why ? '（空き ' + trim.why.g0 + '／' + trim.why.g1 + '行・ずれ ' + trim.why.shift01 + '）' : ''));
 			if (!trim.files.length) { const e = new Error('コマが無い'); e.code = 'too-few'; throw e; }
-			// 置き換える（親A の決定 272 と同じ）
+			// 置き換える（親A と同じ）
 			st.files = trim.files.slice();
 			st.video = { files: trim.files.slice(), expanded: false, small, kind: capture ? 'capture' : (src.landscape ? 'landscape' : 'portrait'), frames: fr.files.length, dropped: trim.dropped };
 			setPng(null);
@@ -1295,7 +1291,7 @@
 			if (box) box.hidden = !st.howto;
 			return;
 		}
-		// 動画（T193）。ファイルの選択は押した操作の中で開く（iPhone の Safari は操作の外からは開かない）
+		// 動画。ファイルの選択は押した操作の中で開く（iPhone の Safari は操作の外からは開かない）
 		if (act === 'video') { const input = st.root.querySelector('[data-sr-video-input]'); if (input && !st.vbusy && !st.busy) { input.value = ''; input.click(); } return; }
 		if (act === 'capture') { startCapture(); return; }
 		if (act === 'abort') { if (st.vbusy && st.vbusy.ctrl) st.vbusy.ctrl.abort(); return; }
@@ -1304,7 +1300,7 @@
 		if (el.hasAttribute('data-sr-cols')) st.cols = Number(el.getAttribute('data-sr-cols')) === 2 ? 2 : 1;
 		settingChanged();
 	}
-	// 設定（1列｜2列・スキルの数）をページごとに覚える（T191・809）。保存の読み書きは try/catch で包み、読めないとき・形の違う値は既定（1列・数なし）
+	// 設定（1列｜2列・スキルの数）をページごとに覚える。保存の読み書きは try/catch で包み、読めないとき・形の違う値は既定（1列・数なし）
 	function loadSettings() {
 		st.cols = 1; st.withCount = false;
 		const key = st.host && st.host.storageKey;
@@ -1331,7 +1327,7 @@
 	// 見た目（2つのページで同じ。ページの CSS の変数〔css/tokens.css〕を使う。ダークでも変数が切り替わる）
 	const SR_CSS = [
 		'.sr-panel{border:1px solid transparent;background:var(--uma-surface);border-radius:var(--uma-r-tool);padding:16px;display:flex;flex-direction:column;gap:10px}',
-		// 上の行がある形（T247）: 間はモックのとおり部品ごと
+		// 上の行がある形: 間は部品ごとに決める
 		'.sr-panel:has(.sr-head){gap:0}',
 		'.sr-head{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 8px}',
 		'.sr-head > button:first-child{margin-right:auto}',
@@ -1353,7 +1349,7 @@
 		'.sr-thumb img{width:100%;height:100%;object-fit:cover;display:block}',
 		'.sr-thumb-no{position:absolute;left:3px;bottom:3px;min-width:18px;height:18px;border-radius:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}',
 		'.sr-thumb-x{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:11px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:1;cursor:pointer}',
-		// 本育成結果用の「結合画像の設定」（804）。値は special.html・exam.html の .stitch-show・.stitch-cols・.stitch-show-item と同じ
+		// 本育成結果用の「結合画像の設定」。値は special.html・exam.html の .stitch-show・.stitch-cols・.stitch-show-item と同じ
 		'.sr-show{padding:var(--uma-sp-3);border:1px solid transparent;border-radius:var(--uma-r-tool);background:var(--uma-surface-muted);text-align:left}',
 		'.sr-show-title{margin:0 0 var(--uma-sp-1-5);font-size:var(--uma-fs-xs);line-height:var(--uma-lh-xs);font-weight:700;color:var(--uma-text-heading);display:flex;align-items:center;gap:var(--uma-sp-1-5)}',
 		'.sr-show-title svg{width:14px;height:14px;color:var(--uma-stitch-accent)}',
@@ -1376,7 +1372,7 @@
 		'.sr-note{margin:0;font-size:11px;color:var(--uma-text-muted);text-align:center}',
 		'.sr-result-block{display:flex;flex-direction:column;gap:8px;margin-top:4px}',
 		'.sr-result-head{display:flex;align-items:center;justify-content:space-between;gap:8px}',
-		// T260: 「色を付ける」はダウンロードの左に寄せる
+		// 「色を付ける」はダウンロードの左に寄せる
 		'.sr-result-head > .sr-color{margin-left:auto;min-height:36px;padding:0 10px;font-size:12px;white-space:nowrap}',
 		'.sr-result-head > .sr-color + .sr-dl{flex:none}',
 		'.sr-result-title{margin:0;font-size:12px;font-weight:700;color:var(--uma-text-heading)}',
@@ -1384,7 +1380,7 @@
 		'.sr-warn{border:1px solid var(--uma-warn-border);background:var(--uma-warn-bg);color:var(--uma-warn-text);border-radius:var(--uma-r-tool);padding:10px 12px;font-size:11px;line-height:1.6}',
 		'.sr-warn p{margin:0}.sr-warn-head{font-weight:700;margin-bottom:2px!important}',
 		'.sr-fail{border:1px solid var(--uma-danger-border);background:var(--uma-danger-bg);color:var(--uma-danger-text);border-radius:var(--uma-r-tool);padding:10px 12px;font-size:12px}',
-		// 動画（T193）: 入口はページの「静止画｜動画」（body の data-upload-mode）で出し分ける。ボタンの見た目はページの .video-pick-btn・.video-capture-btn（親A と同じ）
+		// 動画: 入口はページの「静止画｜動画」（body の data-upload-mode）で出し分ける。ボタンの見た目はページの .video-pick-btn・.video-capture-btn（親A と同じ）
 		'.sr-lead-video,.sr-video-row{display:none}',
 		'body[data-upload-mode="video"] .sr-lead-video{display:block}',
 		'body[data-upload-mode="video"] .sr-lead-shot{display:none}',
@@ -1406,7 +1402,8 @@
 		document.head.appendChild(s);
 	}
 	/** host = { stitchOnePerson(files, label), attachSaveName(link), toast(text), onChange(n), storageKey（設定を覚える localStorage のキー。ページごと）,
-	 *          video（T193。無ければ動画の入口を出さない）: { text(key, vars)〔ページの videoText〕, svg, svgWindow, svgSpin, svgTri(cls), captureOffered() },
+	 *          video（無ければ動画の入口を出さない）: { text(key, vars)〔ページの videoText〕, svg, svgWindow, svgSpin, svgTri(cls), captureOffered() },
+	 *          color（無ければ「色を付ける」を出さない）: { offered(), setDlContent(link) },
 	 *          log(line)（開発ログ。無くてもよい） } */
 	function mount(root, host) {
 		injectStyle();
@@ -1431,7 +1428,7 @@
 		version: SKILL_RESULT_JS_VERSION, texts: SR_TEXTS,
 		mount, prepareParts, compose, countSkills, modalBand, eraseScrollThumb, findRowGap, headLayout, drawSkillCard, cardMetrics, reviewSeamWarnings, judgeSeam, judgeHalfSeam,
 		trimLeadingOverscroll, listTopGap, framesOf, runVideo,
-		// タブの枚数。動画から取った画は数えない（親A の personShownCount と同じ。T193）
+		// タブの枚数。動画から取った画は数えない（親A の personShownCount と同じ）
 		count: () => st.video ? st.files.filter((f) => !st.video.files.includes(f)).length : st.files.length,
 		busy: () => !!(st.vbusy || st.busy),
 		files: () => st.files.slice(),

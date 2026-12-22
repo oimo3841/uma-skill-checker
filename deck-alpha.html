@@ -9,15 +9,13 @@
 	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
 	<title>Deck (αテスト)</title>
 	<!--
-		新しい UmaSkill Deck の α版（T88・2026-11-02・C-275）。モック版13（lab/deck-v13/。T87・C-274）の見た目と動きを製品に移した。
-		入口は UmaStar のツール切り替えと FAB の「Deck (αテスト)」（段4 の 4-2・T92。画面の呼び名は「Deck (αテスト)」にそろえる＝125）。
-		■ 画面: このページ（Deck 本体とバックアップ。T104 から UmaStar 用と UmaExam 用の表を切り替える）と deck-alpha-register.html（UmaStar・UmaExam の OCR から送ったときの登録の画面）。
+		Deck (αテスト) の本体とバックアップの画面。入口は UmaStar・UmaExam のツール切り替えと FAB の「Deck (αテスト)」。
+		登録の画面は deck-alpha-register.html。
 		■ data-for="star"＝UmaStar 用の表だけ・data-for="exam"＝UmaExam 用の表だけに出す項目（js/deck-alpha.js の syncModeUi）。
-		■ 保存: IndexedDB の uma-deck（親1人1件 ＋ meta）。今のツールの localStorage には触れない（ライト／ダークだけは、ほかのツールと同じ js/theme.js の設定を読み書きする。T92）。
-		■ 見え方の確認: ?theme=light|dark で見た目を固定できる（設定より優先。撮影用）。
-		■ 見た目（T94・2026-11-04・C-282）: 方眼紙デザイン（css/deck-alpha.css）。上段の帯は JRA の緑 #1b7756・下段の帯は濃い緑 #0e4b2f（ライト・ダークとも同じ。文字は白）。
+		■ 保存: IndexedDB の uma-deck（親1人1件 ＋ meta）。ほかのツールの localStorage には触れない（ライト／ダークだけは、js/theme.js の共通の設定を読み書きする）。
+		■ ?theme=light|dark で見た目を固定できる（設定より優先。撮影用）。
 	-->
-	<!-- 画面の色（ライト／ダーク）は、ほかのツールと同じ設定（T88 の決めてほしいこと4 → B）。body の解析より前に色を決めるので同期で読む -->
+	<!-- 画面の色（ライト／ダーク）は、ほかのツールと同じ設定。body の解析より前に色を決めるので同期で読む -->
 	<script src="js/theme.js?v=2026-12-23a"></script>
 	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23a" />
 	<link rel="stylesheet" href="css/deck-alpha.css?v=2026-12-23a" />
@@ -29,7 +27,7 @@
 		<h1>Deck <span class="muted small">(αテスト)</span></h1>
 		<button class="nudge" id="nudge" type="button" hidden></button>
 		<button class="rsel" id="setBtn" type="button" aria-haspopup="dialog"><span class="t" id="setText">デフォルト</span><span class="car" aria-hidden="true">▾</span></button>
-		<!-- ツール切り替えとライト／ダーク: UmaStar・UmaExam の見出しのボタンと同じ形とアイコン（T94・追加4。ライト／ダークのアイコンは利用者の選択〔自動／ライト／ダーク〕を示す。js が data-theme-state を付ける） -->
+		<!-- ツール切り替えとライト／ダーク: UmaStar・UmaExam の見出しのボタンと同じ形とアイコン。ライト／ダークのアイコンは利用者の選択〔自動／ライト／ダーク〕を示す（js が data-theme-state を付ける） -->
 		<button class="hbtn" id="toolBtn" type="button" aria-label="ツール切り替え" title="ツール切り替え"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
 		<button class="hbtn" id="themeBtn" type="button" aria-label="ライト／ダークの切り替え" title="ライト／ダーク" data-theme-state="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="auto"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="light"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="dark"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
 		<button class="btn icon more" type="button" id="moreBtnPc" aria-haspopup="dialog" aria-label="データ出力" title="データ出力">⋯</button>

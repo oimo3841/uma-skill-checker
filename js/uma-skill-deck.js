@@ -2,22 +2,18 @@
  * uma-skill-deck.js
  * UmaSkill Deck（対象スキルセットに対する候補比較ツール）の画面ロジック。
  *
- * 設計方針:
  * - データ層（localStorage）・テンプレート管理UI・スキル選択パネル・レコードへの
- *   ★書き込みロジック・Undoスタックは js/uma-skill-deck-core.js に切り出し済み。
+ *   ★書き込みロジック・Undoスタックは js/uma-skill-deck-core.js にある。
  *   共有モジュール側は special.html（UmaStar OCRのDeck連携モード）からも読み込まれるため、
  *   どちらの画面でテンプレートを編集しても同じデータを見る。
- * - このファイルに残るのは「UmaSkill Deck本体の画面固有のもの」だけ:
- *   タブ切り替え・比較シート（グリッド）のUI・データ管理タブ・トースト・Undoボタン。
- * - グローバル状態はこのファイル内に閉じる（このツールは単一ページで完結するため、
- *   状態を直接持った方がシンプル）。
+ * - このファイルにあるのは「UmaSkill Deck本体の画面固有のもの」だけ:
+ *   タブ切り替え・比較シート（グリッド）のUI・データ管理タブ・OCRツールからの受け取り口・トースト・Undoボタン。
  */
 
-// このファイルの版。ツール上部の「読み込み状況」に表示し、
-// HTML側の ?v= クエリ・このファイル内の定数の3点が一致しているかを納品前に確認する。
-const UMA_SKILL_DECK_JS_VERSION = '2026-12-23a';
+// このファイルの版。ツール上部の「読み込み状況」に出す。HTML側の ?v= と必ず一致させる。
+const UMA_SKILL_DECK_JS_VERSION = '2026-12-23b';
 
-// 読み込むべき共通CSS（css/tokens.css / css/common.css）の版。3ファイルで1つの版。
+// 読み込むべき共通CSS（tokens.css・common.css・shell.css）の版。3ファイルで1つの版。
 // 古い版がキャッシュに残ったまま新しいHTMLが読まれると、
 // 「直したはずなのに直っていない」状態になるため、起動時に照合する。
 const EXPECTED_COMMON_CSS_VERSION = '2026-12-23a';
@@ -25,7 +21,7 @@ const EXPECTED_COMMON_CSS_VERSION = '2026-12-23a';
 const COMMON_CSS_FILES = [
 	['css/tokens.css', '--common-css-version'],
 	['css/common.css', '--uma-components-css-version'],
-	['css/shell.css', '--uma-shell-css-version'],   // 帯のタブ（C-54）のために 55セッション目から読む
+	['css/shell.css', '--uma-shell-css-version'],   // 帯のタブ
 ];
 
 function loadedCssVersion(prop) {
@@ -179,35 +175,24 @@ function switchTab(name) {
 /* 追加カタログのカテゴリ → 利用者に見せる呼び名。
    ここに無いカテゴリは、カテゴリ名をそのまま出す（増やし忘れても壊れない）。 */
 const CATALOG_CATEGORY_LABELS = { scenarioFactor: 'シナリオ因子', geneFactor: '遺伝子' };
-/* 比較シートの行に付く印（段G）。**OCRツール側と同じ形**にする ―― Deck も Exam も
-   Special も、同じものには同じ印を出す。色は uma-skill-deck.html の
-   .deck-catalog-mark--<カテゴリ> が持つ（値は css/tokens.css のトークン）。
+/* 比較シートの行に付く印。**OCRツール側と同じ形**にする ―― 同じものには同じ印を出す。
+   色は uma-skill-deck.html の .deck-catalog-mark--<カテゴリ> が持つ（値は css/tokens.css のトークン）。
    知らないカテゴリが来たら ◆ に倒す（印が消えるより、種類が読めないほうがまだよい）。
 
-   **シナリオ因子＝塗りの ◆／遺伝子＝白抜きの ◇**（段I-5。それまではハートだったが、
-   形が定まらず取りやめた）。同じ菱形を塗り方だけで分ける。
-   白抜きのほうは**文字ではなくインライン SVG** ―― ◇（U+25C7）は検証環境で豆腐になった（F-63）。
+   **シナリオ因子＝塗りの ◆／遺伝子＝白抜きの ◇**。
+   白抜きのほうは**文字ではなくインライン SVG** ―― ◇（U+25C7）は環境によって豆腐になる。
    **この d は js/stitch.js の stitchDiamondPathD(12, 12, 9) と同じ文字列**で、
    Deck は stitch.js を読まないのでここに写しを持っている。
-   食い違ったら tests/visual/run-smoke.mjs が落とす（向こうで計算した値と突き合わせる）ので、
-   **どちらかを直したらもう片方も直すこと**。 */
+   **どちらかを直したらもう片方も直すこと**（食い違うと tests/visual/run-smoke.mjs が落とす）。 */
 const DIAMOND_PATH_D_24 = 'M12 3L21 12L12 21L3 12Z';
 const CATALOG_CATEGORY_GLYPHS = {
 	scenarioFactor: '◆',
 	geneFactor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"'
 		+ ' stroke-linejoin="round" aria-hidden="true"><path d="' + DIAMOND_PATH_D_24 + '"/></svg>',
 };
-/* **ふつうのスキルとして見せるカテゴリ**（64セッション目・段A-2）。
-   ◆を付けず、内訳でも「スキル」に数える ―― 利用者には区別を見せない。
-
-   拡張スキルがこれに当たる。**マスターの445種のほうが、全スキルから抜き出した
-   特定のカテゴリの集まり**であって、拡張スキルが「例外」なのではない
-   （本来は全スキルを収録したうえで、445種のほうを特別扱いするのが筋）。
-   利用者から見れば、どちらも同じ「スキル」でしかない。
-
-   core 側も同じ見方をしている ―― 収録データから参照してよいスキルの範囲
-   （isReferableSkillId）は、マスターと拡張スキルの2つ。
-   スキルではないもの（シナリオ因子・遺伝子）だけが、別のものとして◆と別勘定になる。 */
+/* **ふつうのスキルとして見せるカテゴリ**。◆を付けず、内訳でも「スキル」に数える。
+   拡張スキルは、利用者から見ればマスターの445種と同じ「スキル」なので、区別を見せない。
+   スキルではないもの（シナリオ因子・遺伝子）だけが、◆◇と別勘定になる。 */
 const CATALOG_PLAIN_SKILL_CATEGORIES = ['extendedSkill'];
 function catalogIsPlainSkill(kind) {
 	return CATALOG_PLAIN_SKILL_CATEGORIES.includes(kind);
@@ -546,10 +531,8 @@ function starsMarkup(v) {
 
 // ★の書き込みと、それに連動する表示更新。
 //
-// Undoについて: ★の増減は以前から Undo スタックに積んでいない（取り消し対象外）。
-// 理由は Core.pushUndo() が必ずトーストを出すこと、スタック上限20件を★の連打で
-// 埋めると「候補を誤って削除した」のUndoが押し出されること。タップ巡回にしても
-// 「1操作＝1回の値変更」という粒度は変わっていない。
+// ★の増減は Undo スタックに積まない（取り消し対象外）。Core.pushUndo() は必ずトーストを出し、
+// スタックの上限は20件なので、★の連打で埋めると「候補を誤って削除した」のUndoが押し出される。
 function setStar(skillId, candidateId, next) {
 	if (!draftRecord.cells[skillId]) draftRecord.cells[skillId] = {};
 	draftRecord.cells[skillId][candidateId] = next;
@@ -561,7 +544,7 @@ function setStar(skillId, candidateId, next) {
 		// OCRの読み取り結果から動かしたかどうか。元の値に戻せば自動的に外れる。
 		const edited = Core.isEditedCell(draftRecord, skillId, candidateId);
 		tile.classList.toggle('is-edited', edited);
-		// スクリーンリーダー向け。★も赤いリングも見た目でしか情報を伝えないので、
+		// スクリーンリーダー向け。★も枠も見た目でしか情報を伝えないので、
 		// 「スキル名／候補名 Lv2（手動修正済み）」の形で読み上げられるようにする。
 		// 文脈部分は data-star-label に持たせておいて毎回組み直す。
 		tile.setAttribute('aria-label', tile.dataset.starLabel + ' Lv' + next + (edited ? '（手動修正済み）' : ''));
@@ -570,7 +553,7 @@ function setStar(skillId, candidateId, next) {
 	const sumEl = document.getElementById('sum-' + skillId);
 	if (sumEl) {
 		sumEl.textContent = newSum;
-		// 0=控えめなグレー / 1以上=薄い藍。切り替えは実色のみで行う
+		// 0=控えめなグレー / 1以上=アクセントの淡い地。切り替えは実色のみで行う
 		// （sticky を使うグリッド内で opacity を使うと重なり順が壊れるため）。
 		sumEl.classList.toggle('deck-total--on', newSum > 0);
 	}
@@ -594,18 +577,11 @@ function setStar(skillId, candidateId, next) {
  * グリッドは overflow:auto なので、セル内に absolute で置くと
  * 最上行のツールチップが枠に切られてしまう。
  * ------------------------------------------------------------ */
-/* **読みを全部先に、書きをあとでまとめて行う（二段）。74セッション目に直した。**
- *
- * **1行ずつ「読む→書く」を交互に行うと、書くたびにレイアウトが無効になり、
- * 次の読み（`scrollWidth`）でその場で再計算が走る。** 行数が増えるほど1回の再計算も重くなるので、
- * 伸び方が二次曲線になる ―― 母集団を 1,090件にして測ると、比較シートの新規作成 6,282ms のうち
- * **6,227ms（99%）がこの関数**だった（`findSkill()` は 2,180回で 58ms＝0.3%で、主因ではない。C-87）。
- * **同じ DOM で二段に分けると 4,784ms → 68ms**（約70倍）で、はみ出しと判定された行は**同一**。
- *
- * **判定も、クラスと disabled の付け方も変えていない。** 分けたのは順番だけ。
- * 書き（`.is-truncated` のマスクと `disabled`）は**レイアウトを変えない**ので、
- * 先にまとめて読んでも結果は変わらない（マスクは描画だけ、`disabled` はボタンの箱を変えない）。
- * **この形を崩さないこと** ―― 「ついでにここで書いてしまう」を1行足すと、二次曲線に戻る（F-68）。
+/* **読みを全部先に、書きをあとでまとめて行う（二段）。この形を崩さないこと。**
+ * 1行ずつ「読む→書く」を交互に行うと、書くたびにレイアウトが無効になり、次の読み（`scrollWidth`）で
+ * その場で再計算が走る。行数が増えるほど1回の再計算も重くなり、時間が二次曲線で伸びる
+ * （1,090行の実測で、交互だと 4,784ms・二段だと 68ms）。
+ * 書き（`.is-truncated` のマスクと `disabled`）はレイアウトを変えないので、先にまとめて読んでも結果は同じ。
  */
 function markTruncatedSkillNames() {
 	// 段1: 読むだけ（レイアウトを一度も無効にしない）
@@ -670,9 +646,8 @@ function renderRecordGrid() {
 	const enabledCountEl = document.getElementById('record-enabled-count');
 	if (enabledCountEl) enabledCountEl.textContent = '有効な候補：' + countEnabledCandidates() + '/' + MAX_ENABLED_CANDIDATES + '人（候補は' + draftRecord.candidates.length + '人登録中）';
 	document.querySelectorAll('.row-filter-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === recordRowFilter));
-	/* 「緑スキル」の入口の件数バッジ（72セッション目・段9 の追加とそのやり直し）。数え方は core に借りる
-	   （テンプレート編集の入口と食い違わないため）。**0種のときは出さない。**
-	   スキルが0種のときはこの下で早く抜けるので、**抜ける前に**入れておく。 */
+	/* 「緑スキル」の入口の件数バッジ。数え方は core に借りる（テンプレート編集の入口と食い違わないため）。
+	   **0種のときは出さない。** スキルが0種のときはこの下で早く抜けるので、**抜ける前に**入れておく。 */
 	const passiveAddedEl = document.getElementById('record-passive-added');
 	if (passiveAddedEl) {
 		const n = Core.countPassiveSkills(draftRecord.skillIds);
@@ -706,7 +681,7 @@ function renderRecordGrid() {
 			+ '<span class="deck-cand-pill">'
 			+ '<input type="checkbox" ' + (c.enabled ? 'checked' : '') + ' onchange="toggleCandidateEnabled(\'' + c.candidateId + '\')" title="比較対象（有効）にする" aria-label="' + escapeHtml(c.label) + ' を比較対象にする"/>'
 			// 候補名の全文表示も同じ #name-reveal-tip を使う。document のクリックで
-			// 閉じる仕掛けを入れたので、開いた直後に自分で閉じないよう伝播を止める。
+			// 閉じるので、開いた直後に自分で閉じないよう伝播を止める。
 			+ `<button type="button" class="deck-cand-name" data-cand-id="${c.candidateId}" onclick="event.stopPropagation(); toggleCandidateNameReveal(this, '${c.candidateId}')">${escapeHtml(c.label.slice(0, 2))}</button>`
 			+ '<button type="button" class="deck-cand-x" onclick="removeCandidate(\'' + c.candidateId + '\')" aria-label="候補「' + escapeHtml(c.label) + '」を削除">×</button>'
 			+ '</span></div>';
@@ -730,7 +705,7 @@ function renderRecordGrid() {
 		// 追加カタログのうち**スキルではないもの**（シナリオ因子・遺伝子）から来た行に印を付ける。
 		// 名前だけでは白スキルと区別できないため（OCRツール側の一覧・結果と同じ印）。
 		// 拡張スキルはスキルなので付けない（CATALOG_PLAIN_SKILL_CATEGORIES）。
-		// **印はカテゴリごとに違う**（段G）: ◆＝シナリオ因子／♡＝遺伝子。
+		// **印はカテゴリごとに違う**: ◆＝シナリオ因子／◇＝遺伝子。
 		// 共用の◆に戻さないこと ―― 凡例も title も見ずに区別できるのが分ける目的。
 		const catalogKind = Core.skillCatalogKind(skillId);
 		const catalogMark = (catalogKind && !catalogIsPlainSkill(catalogKind))
@@ -739,7 +714,7 @@ function renderRecordGrid() {
 				+ (CATALOG_CATEGORY_GLYPHS[catalogKind] || '◆') + '</span>' : '';
 		html += '<div class="deck-cell deck-info ' + zebra + ' ' + (sum === 0 ? 'row-zero' : '') + '" id="row-' + escapeHtml(skillId) + '">'
 			+ '<span class="deck-name">'
-			// 効果タイプのドット。色分けは別フェーズなので今は1色のプレースホルダー。
+			// 効果タイプのドット。色分けはしていない（1色だけ）。
 			+ '<span class="deck-cat-dot"></span>'
 			+ catalogMark
 			+ '<span class="deck-name-wrap">'
@@ -755,7 +730,7 @@ function renderRecordGrid() {
 			// Enter/Space での操作を素で効かせるため。
 			const starLabel = escapeHtml(getSkillName(skillId) + '／' + c.label);
 			// OCRが読んだ値から人が動かしたセルは、★の色ではなくタイルの枠線で示す。
-			// 色相の変化（黄→赤）だけに頼ると判別しづらい人がいるため、
+			// 色相の変化だけに頼ると判別しづらい人がいるため、
 			// 「枠があるか無いか」という形の違いで分かるようにしている。
 			const edited = Core.isEditedCell(draftRecord, skillId, c.candidateId);
 			html += '<div class="deck-cell ' + zebra + (c.enabled ? '' : ' col-disabled') + '">'
@@ -818,17 +793,17 @@ function openRecordSkillPicker() {
 	Core.openSkillPicker(draftRecord.skillIds, recordSkillSink());
 }
 
-// リストを貼り付けて追加（T28 で「テキストで検索」から改名。関数名は変えない）
+// リストを貼り付けて追加（関数名は TextPicker だが、「テキストで検索」は下の openRecordSearchPicker）
 function openRecordTextPicker() {
 	Core.openTextSkillPicker(draftRecord.skillIds, recordSkillSink());
 }
 
-// テキストで検索（T28。名前の一部を打って探し、追加候補の欄に並べてまとめて足す）。受け皿は他の入口と同じ
+// テキストで検索（名前の一部を打って探し、追加候補の欄に並べてまとめて足す）。受け皿は他の入口と同じ
 function openRecordSearchPicker() {
 	Core.openTextSearchPicker(draftRecord.skillIds, recordSkillSink());
 }
 
-// 緑スキルを追加（72セッション目・段9）。受け皿は他の入口と同じものを使うので、
+// 緑スキルを追加。受け皿は他の入口と同じものを使うので、
 // チェックを外す操作（remove）もそのまま通る。
 function openRecordPassivePicker() {
 	Core.openPassiveSkillPicker(draftRecord.skillIds, recordSkillSink());
@@ -877,7 +852,6 @@ function renderDataTab() {
 	const masterMeta = Core.getMasterMeta();
 	document.getElementById('data-template-count').textContent = userData.templates.length + '/' + TEMPLATE_LIMIT;
 	document.getElementById('data-record-count').textContent = userData.records.length + '/' + RECORD_LIMIT;
-	// 「カスタムスキル：N/50」は 2026-09-27 に消した（C-100。作る手段を廃止したため。保存済みのものは消していない）
 	document.getElementById('data-master-version').textContent = masterMeta.version || '(未取得)';
 	document.getElementById('data-master-fetched').textContent = masterMeta.fetchedAt ? masterMeta.fetchedAt.replace('T', ' ').slice(0, 19) : '-';
 }
@@ -930,14 +904,11 @@ function importData() {
 }
 
 async function refreshMasterData() {
-	// 32セッション目: 利用者向けの語は「収録スキルデータ」（設定の見出しと同じ）。関数名や
-	// Core の API の「マスター」は開発側の語なので変えない。
+	// 利用者向けの語は「収録スキルデータ」（設定の見出しと同じ）。「マスター」は開発側の語なので画面に出さない。
 	showToast('収録スキルデータを再取得しています…');
 	const res = await Core.loadMasterSkills(true);
 	renderDataTab();
-	// **取れていないのに「更新しました」と言わない**（71セッション目・段7）。
-	// それまでは戻り値を見ていなかったので、通信できないときでも成功の文だけが出て、
-	// 「再取得したのに古いまま」であることに気づけなかった。
+	// **取れていないのに「更新しました」と言わない。**
 	// 失敗したときの理由は core がトーストで知らせている（MASTER_FALLBACK_NOTICE）ので、
 	// ここでは重ねない ―― トーストは1枠しかなく、後から出したほうが理由を打ち消してしまう。
 	if (!res.ok) return;
@@ -951,16 +922,10 @@ async function refreshMasterData() {
  * ツールごとの localStorage キーへ書き出す。ここではそれを見つけたらバナーを出し、
  * 利用者が「読み込む」を押したときだけ取り込む。自動では反映しない。
  *
- * 設計上の約束:
- * - この節は既存のテンプレート／比較シート／インポート・エクスポートのロジックに
- *   一切手を入れない。書き込みは共有モジュールの applyStarAssignments() を
- *   そのまま呼ぶだけで、新しい書き込み処理は作らない（上書き確認もそちらに任せる）。
- * - uma-skill-deck.html は変更しないため、バナーとダイアログのDOMは
- *   このファイルが実行時に生成して差し込む。
- * - OCRツールの引き出しパネル（iframe）越しでも、このページを単独で
- *   開いたときでも、同じように動く。
- * - 受け渡しデータはツールごとに別のキーで持つ（書く側のツールを変えずに済ませるため）。
- *   両方に未取り込みの結果があるときは createdAt が新しい方を先に1件だけ出し、
+ * - ★の書き込みは共有モジュールの applyStarAssignments() をそのまま呼ぶ
+ *   （上書き確認もそちらに任せる）。ここに新しい書き込み処理を作らない。
+ * - バナーとダイアログのDOMは、uma-skill-deck.html ではなくこのファイルが実行時に生成して差し込む。
+ * - 両方のツールに未取り込みの結果があるときは createdAt が新しい方を先に1件だけ出し、
  *   それを読み込む／閉じると、もう一方がまだ未取り込みなら続けて出る。
  * ============================================================ */
 
@@ -1019,7 +984,7 @@ function injectOcrHandoffStyles() {
 	if (document.getElementById('ocr-handoff-styles')) return;
 	const style = document.createElement('style');
 	style.id = 'ocr-handoff-styles';
-	// 見た目の値は css/common.css のトークンから取る。ここに色や寸法を直書きすると、
+	// 見た目の値は css/tokens.css のトークンから取る。ここに色や寸法を直書きすると、
 	// Tailwind v4 のパレット（oklch）と微妙にズレた色が並ぶことになる。
 	// ボタンと入力欄そのものの形は共通部品（.uma-btn / .uma-input）に任せ、
 	// ここには「OCR受け渡しバナー固有の配置」だけを残す。
@@ -1120,10 +1085,8 @@ function resolveHandoffSkills(payload) {
 }
 
 /**
- * 解決した行の内訳を「スキル◯件・シナリオ因子N件」の形にする。
- * シナリオ因子・遺伝子はスキルではないので、ひとまとめに「スキル◯件」と数えない
- * （OCRツール側の表記と揃える。2026-09-15）。カタログ由来が0件なら
- * 従来どおり「スキル◯件」だけを返す。カテゴリが増えても呼び名ごとにまとめる。
+ * 解決した行の内訳を「スキル◯件・シナリオ因子N件」の形にする（カタログ由来が0件なら「スキル◯件」だけ）。
+ * シナリオ因子・遺伝子はスキルではないので、ひとまとめに「スキル◯件」と数えない（OCRツール側の表記と揃える）。
  * 拡張スキルはスキルなので「スキル◯件」に含める（CATALOG_PLAIN_SKILL_CATEGORIES）。
  */
 function resolvedCountText(resolved) {
@@ -1143,7 +1106,7 @@ async function openOcrImportDialog() {
 	const entry = pendingOcrHandoff();
 	if (!entry) { showToast('読み込めるデータがありません'); return; }
 	const payload = entry.payload;
-	// 受け取った名前の照合では、進化スキルを辞書に入れない（2026-10-12）。進化スキルの一覧が分かってから照合する（読めなくても取り込みは続ける）
+	// 受け取った名前の照合では、進化スキルを辞書に入れない。だから進化スキルの一覧が分かってから照合する（読めなくても取り込みは続ける）
 	try { await Core.loadSkillEvolutions(); } catch (e) { /* 照合は続ける */ }
 	const skills = resolveHandoffSkills(payload);
 	if (skills.resolved.length === 0) {
@@ -1356,8 +1319,7 @@ function applyOcrImport() {
 
 function initOcrHandoff() {
 	renderOcrHandoffBanner();
-	// 同一オリジンの別ウィンドウ（OCRツールの引き出しパネルの親側）で
-	// 書き込みがあると、このイベントが飛んでくる。ポーリングは不要。
+	// 同じサイトの別のタブ（OCRツール）で書き込みがあると、このイベントが飛んでくる。ポーリングは不要。
 	// e.key は localStorage.clear() のとき null になるので、その場合も描き直す。
 	window.addEventListener('storage', (e) => {
 		if (e.key && OCR_HANDOFF_STORAGE_KEYS.indexOf(e.key) === -1) return;
@@ -1385,12 +1347,12 @@ async function initApp() {
 	Core.configure({ toast: showToast });
 	Core.onUndoChanged(renderUndoButton);
 	userData = Core.getUserData();
-	// **戻り値を捨てない**（71セッション目・段7）。利用者への知らせは core が出すので、
-	// ここは開発ログにどこから読んだかを残すだけ（データ管理タブの版にも「（キャッシュ）」が付く）。
+	// 利用者への知らせは core が出すので、ここは開発ログにどこから読んだかを残すだけ
+	// （データ管理タブの版にも「（キャッシュ）」が付く）。
 	const masterLoad = await Core.loadMasterSkills(false);
 	if (!masterLoad.ok) console.warn('[UmaSkillDeck] 起動時の収録スキルデータは ' + masterLoad.source + ' から読んだ', masterLoad);
 	templateManager = Core.createTemplateManager(document.getElementById('template-panel-root'), {
-		// 「＋ 新規」の中身（未保存のスキルセット）をこのページ用に残す（C-53。special の 'special' とは別）
+		// 「＋ 新規」の中身（未保存のスキルセット）をこのページ用に残す（special の 'special' とは別）
 		draftScopeKey: 'deck',
 		// テンプレートの追加・削除・改名は比較シートタブの選択肢にも影響するため、
 		// 変更があったら他タブも描き直す。

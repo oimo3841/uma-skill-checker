@@ -8,20 +8,19 @@
 	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
 	<title>Deck (αテスト) 登録</title>
 	<!--
-		新しい Deck の α版の登録の画面（T88・C-275）。UmaStar の OCR から送ったときに開く（送る流れと入口は段4 の 4-2）。
-		モック版13（lab/deck-v13/register.html）の見た目と動きをそのまま移した。受け取りの口（localStorage の umaDeck:send の形）は js/deck-alpha-register.js の冒頭。
-		保存先は deck-alpha.html と同じ IndexedDB（uma-deck）。?theme=light|dark で見た目を固定（撮影用）。
-		UmaStar の③の照合結果の「Deck (αテスト)に送る」から、新しいタブでこのページを開く（T92。URL に ? も # も付けない＝恒久ルール32）。
-		T126（2026-11-08・決定 412〜418）: ①に大きめの「登録する」・②は親A／祖A1／祖A2 のタブと人ごとの結合画像（js/deck-alpha-images.js の別の IndexedDB から読む）。下の帯は無くした。
+		Deck (αテスト) の登録の画面。ふだんは UmaStar・UmaExam の結果の画面で登録する（js/deck-alpha-send-ui.js）。
+		そこで部品を読み込めなかったときに、新しいタブで開く（URL に ? も # も付けない。付けると iPhone の Safari が保存データを消すまでの期間が縮む）。
+		受け取りの口（localStorage の umaDeck:send の形）は js/deck-alpha-register.js の冒頭。保存先は deck-alpha.html と同じ IndexedDB（uma-deck）。
+		人ごとの結合画像は js/deck-alpha-images.js の別の IndexedDB から読む。?theme=light|dark で見た目を固定（撮影用）。
 	-->
-	<!-- 画面の色はほかのツールと同じ設定（js/theme.js。T92） -->
+	<!-- 画面の色はほかのツールと同じ設定（js/theme.js） -->
 	<script src="js/theme.js?v=2026-12-23a"></script>
 	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23a" />
 	<link rel="stylesheet" href="css/deck-alpha.css?v=2026-12-23a" />
 </head>
 <body class="page">
 <main class="reg" id="reg">
-	<!-- 右上のツール切り替えとライト／ダークは Deck の本体と同じ形とアイコン（T115・356。登録の前も後も出す）。左の文が折り返してもボタンは右上のまま -->
+	<!-- 右上のツール切り替えとライト／ダークは Deck の本体と同じ形とアイコン（登録の前も後も出す）。左の文が折り返してもボタンは右上のまま -->
 	<div class="topline"><span class="tl"><h1>Deck (αテスト)に登録</h1><span class="muted small" id="fromLabel"></span><span class="need" id="needTop" hidden></span></span>
 		<button class="hbtn" id="toolBtn" type="button" aria-label="ツール切り替え" title="ツール切り替え"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
 		<button class="hbtn" id="themeBtn" type="button" aria-label="ライト／ダークの切り替え" title="ライト／ダーク" data-theme-state="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="auto"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="light"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="dark"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
