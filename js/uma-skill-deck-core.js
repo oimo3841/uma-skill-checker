@@ -19,7 +19,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-23b';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-23c';
 
 	/* ============================================================
 	 * 定数
@@ -9965,12 +9965,12 @@
 		fitSearchPicker();
 	}
 
-	/* ---- 「テキストで検索」の小窓を見える高さに合わせる（T38・おいもさんの決定 2026-10-31・T35 のモックの a3） ----
+	/* ---- 「テキストで検索」の小窓を見える高さに合わせる ----
 	 * iPhone の Safari はキーボードが出てもレイアウトの高さ（100dvh）を変えず、見える範囲（visualViewport の height・offsetTop）だけが縮む。
 	 * そのままでは小窓の下（追加候補の欄・追加のボタン）がキーボードの裏に入るので、スマホ幅（640px 以下）のこのモードだけ、
 	 * 小窓の器（.usd-modal）を見える範囲に合わせる（上端＝offsetTop・高さ＝height）。中の寸法は CSS（一覧が先に 3行まで縮み、欄は 1段＋半分まで）。
 	 * Deck の引き出し（special の中の iframe）の中では、iframe の中の visualViewport はキーボードで縮まないことがあるので、
-	 * 親のページの visualViewport と iframe の重なりを iframe の中の座標で使う。親が読めないときは合わせない（今の形のまま）。PC 幅は合わせない */
+	 * 親のページの visualViewport と iframe の重なりを iframe の中の座標で使う。親が読めないときは合わせない。PC 幅は合わせない */
 	const SEARCH_FIT_MQ = '(max-width: 640px)';
 	let searchFitBound = false;
 	function searchViewportBox() {
@@ -10015,7 +10015,7 @@
 		if (pvv) on(pvv);
 	}
 
-	/* ---- .usd-modal を開いている間、後ろのページのスクロールを止める（T38・おいもさんの決定 2026-10-31・T35 のモックの lock=2） ----
+	/* ---- .usd-modal を開いている間、後ろのページのスクロールを止める ----
 	 * core の .usd-modal を使う小窓すべて（スキルを選ぶ小窓の各モード・オススメサポ・脚質オススメ・Deck の自前の読み取り結果の小窓）にかかる。
 	 *   - 開いている間 html・body に overflow: hidden・overscroll-behavior: none（.usd-modal-open）。小窓の器・本文には overscroll-behavior
 	 *   - body を今の位置で固定する（position: fixed; top: -スクロール量）。閉じたら戻し、ページの位置も開く前に戻す
@@ -10118,7 +10118,7 @@
 	}
 
 	/* ============================================================
-	 * テンプレート管理UI（一覧・作成・編集・削除）
+	 * テンプレート管理UI（一覧・作成・編集・削除）。関数は createTemplateManager（スキルの説明・進化・編成パネルの部品のあと）
 	 *
 	 * 呼び出し元は「空のコンテナ要素」を1つ渡すだけでよい。中身の描画・
 	 * イベント処理はすべてこのモジュールが持つため、uma-skill-deck.html と
@@ -10126,33 +10126,33 @@
 	 * ============================================================ */
 
 	/**
-	 * options:
+	 * createTemplateManager の options（主なもの）:
 	 *   selectable        … true にすると各行にラジオが付き、1つを選択できる（OCRツール側で使う）
 	 *   draftScopeKey     … 文字列を渡すと「ドラフト」（保存しない一時的な対象スキルセット）を
 	 *                       一覧の先頭に出し、その内容を localStorage に永続化する。
-	 *                       省略すると従来どおりテンプレートだけを扱う（uma-skill-deck.html はこちら）。
+	 *                       省略するとテンプレートだけを扱う（uma-skill-deck.html はこちら）。
 	 *   onSelectionChange … 選択が変わったとき fn(selection|null)。selection は getSelection() と同じ形。
 	 *   onChange          … テンプレート/ドラフトが変化したとき fn()
 	 *   onViewChange      … 一覧⇄編集が切り替わったとき fn('list'|'editor')
 	 *   screenshotEntry   … { label, onClick } を渡すと、編集画面の入口の並び（「テキストで検索」と
-	 *                       「マスターにないスキルを追加」の間）に4つ目の入口「スクショから読み取る」を出す。
-	 *                       押したときの処理は呼び出し元（special.html のスキルセットOCR。撮影ガイドを開く）が持つ。
-	 *                       省略すると出ない（uma-skill-deck.html はこちら。Deck 単体ページの入口は後続）。
+	 *                       「リストを貼り付けて追加」の間）に「スクショで追加」を出す。
+	 *                       押したときの処理は呼び出し元（special.html。撮影ガイドを開く）が持つ。
+	 *                       省略すると出ない（uma-skill-deck.html はこちら）。
 	 *
 	 * 呼び出し元がテンプレートIDやドラフトの区別を意識しなくて済むよう、
 	 * 選択結果は getSelection() が返す { kind, id, name, skillIds } に統一している。
 	 */
 	/* ============================================================
-	 * スキルの説明（ⓘ と名前の長押し。段6。設計は skill-pt-calculation-step0.md の 2-6・2-9・2-10）
+	 * スキルの説明（ⓘ と名前の長押し）
 	 *
 	 * **要素に付ける部品**（`attachSkillInfo(el, { skillId, getLine })`）。編成パネル・周回因子セットの描画コードには
-	 * 埋め込まず、描いたあとに「名前の要素」へ付ける（Deck の改修で別の画面にも差せるように）。
+	 * 埋め込まず、描いたあとに「名前の要素」へ付ける。
 	 *   ・ⓘ ボタン（名前のそば）と名前の長押し（約0.5秒）は、どちらも同じ説明を開く。
 	 *   ・説明の器は共有の `.uma-overlay .uma-popover`（css/shell.css。640px 以下は下端固定のボトムシート）。
 	 *   ・中身：名前／レアリティ（skill-pt.json）／公式の説明文（skill-descriptions.json）／基礎Pt／系列（skill-step-up.json）。
 	 *   ・説明文は**開いたときに1回だけ**読む（ページの読み込みでは取りに行かない）。読めなくても開いて、基礎Pt などは出す。
 	 *   ・説明文・名前は textContent で入れる（HTML として解釈しない）。
-	 * 基礎Pt・レアリティ・前段は、段3 の loadSkillPtData が読んだものを共有する（二重に取りに行かない）。
+	 * 基礎Pt・レアリティ・前段は、loadSkillPtData が読んだものを共有する（二重に取りに行かない）。
 	 * ============================================================ */
 	const SKILL_RARITY_LABELS = { white: '白スキル', gold: '金スキル', unique: '固有スキル', evolved: '進化スキル' };
 	const SKILL_DESCRIPTIONS_PATH = 'data/skill-descriptions.json';
@@ -10160,7 +10160,7 @@
 	const SKILL_INFO_CANCEL_MOVE_PX = 10;
 	let skillDescState = { status: 'idle', map: null, promise: null };   // idle／loading／ok／failed
 	let skillInfoUi = null;        // { back, pop, title, body, closeBtn }（最初に開いたときに作る共有の器）
-	let skillInfoCur = null;       // 開いているもの { key, skillId, btn, opener, token, refocus, onClose }（段7で汎用の小窓にも使う）
+	let skillInfoCur = null;       // 開いているもの { key, skillId, btn, opener, token, refocus, onClose }（openPopover の汎用の小窓にも使う）
 	let skillInfoToken = 0;
 	let skillInfoKeyBound = false;
 
@@ -10185,12 +10185,11 @@
 	}
 
 	/* ------------------------------------------------------------
-	 * 効果量の段階（C-129・2026-10-06。data/skill-effect-levels.json）
+	 * 効果量の段階（data/skill-effect-levels.json）
 	 * 説明文の効果の大きさを表す語から決めた、そのスキルに含まれる最も大きい効果の段階（maxStage）。
 	 * **低効果** ＝ maxStage の rank が lowEffectMax.rank 以下（null は含めない・行が無いスキルも含めない）。
 	 * 段階の名前（「ちょっと」など）はコードに書かず、データから読む。ページの読み込みでは取りに行かず、
-	 * オススメサポの除外の「低効果」が最初に必要になったときに1回だけ読む（失敗したら次に必要になったときにもう一度試す）。
-	 * （C-129 の①②の「低効果を除外」のボタンは、C-130・C-131 で削除した）
+	 * 最初に必要になったときに1回だけ読む（失敗したら次に必要になったときにもう一度試す）。
 	 * ------------------------------------------------------------ */
 	const SKILL_EFFECT_LEVELS_PATH = 'data/skill-effect-levels.json';
 	let skillEffectState = { status: 'idle', rankOfSkill: null, lowMaxRank: 0, lowMaxKey: '', promise: null };   // idle／loading／ok／failed
@@ -10226,24 +10225,22 @@
 		const r = st.rankOfSkill.get(skillId);
 		return typeof r === 'number' && r <= st.lowMaxRank;
 	}
-	// C-131: ①の「低効果を除外」と確認の小窓は削除した（②のものは C-130 で削除済み）。低効果の判定と読み込みは、オススメサポの除外の「低効果」が使う
 
 	/* ------------------------------------------------------------
-	 * スキルの進化（C-145・C-146。data/skill-evolutions.json）
+	 * スキルの進化（data/skill-evolutions.json）
 	 *
 	 * パターンA（kind "uma"）＝衣装（umaId）自身の金スキル（baseSkillId）→ 進化先（evolvedSkillIds。1つ以上）。
 	 * パターンB（kind "scenario"）＝シナリオ（scenarioId）に設定された進化。**鍵は scenarioId × baseSkillId**（進化先はシナリオごとに別の id）。
 	 * ツールが使うシナリオは、scenario-event-skills.json の entries[0].scenario の名前ひとつだけ。ほかのシナリオの行は読んで持つが、使わない。
-	 * **ページの読み込みでは取りに行かない。** 進化を使う画面（段4以降）か、進化スキルを辞書から外す必要のある入口（Deck の取り込み）が
+	 * **ページの読み込みでは取りに行かない。** 進化を使う画面か、進化スキルを辞書から外す必要のある入口（Deck の取り込み）が
 	 * 呼んだときに1回だけ読む（失敗したら次に必要になったときにもう一度試す）。
 	 *
 	 * 進化スキルは拡張スキル（findSkill で引ける）だが、**検索の範囲に出さず（searchable-extended-ids.json に入れない）、
-	 * OCR・貼り付けの照合の辞書にも入れない**（2026-10-12・おいもさんの方針。buildSkillTextIndex が外す）。
-	 * この段（段2・3）では画面にも計算にもつながない。computeEvolutionPlan は既定の決定だけを返す純粋な関数。
+	 * OCR・貼り付けの照合の辞書にも入れない**（C-147。buildSkillTextIndex が外す）。
 	 * ------------------------------------------------------------ */
 	const SKILL_EVOLUTIONS_PATH = 'data/skill-evolutions.json';
 	const SKILL_REQUIRES_PATH = 'data/skill-requires.json';
-	// 要るスキル（skill-requires.json）。skillId → [要るスキルの id…]。読めなかった・載っていないときは空（＝何も要らない。進化の判定は今までどおり）
+	// 要るスキル（skill-requires.json）。skillId → [要るスキルの id…]。読めなかった・載っていないときは空（＝何も要らない）
 	let skillRequiresMap = new Map();
 	function buildRequiresIndex(doc) {
 		const map = new Map();
@@ -10259,7 +10256,7 @@
 		const byUma = new Map();         // umaId → [{ baseSkillId, evolvedSkillIds }]（データの並び）
 		const byScenario = new Map();    // scenarioId → [{ baseSkillId, evolvedSkillIds }]
 		const evolved = new Set();
-		const condOf = new Map();        // 進化先の id → { trackVenue: [...], environment: [...], distance: [...] }（conditions の all。空でないものだけ。2026-10-21a〜の任意項目）
+		const condOf = new Map();        // 進化先の id → { trackVenue: [...], environment: [...], distance: [...] }（conditions の all。空でないものだけ。データの任意項目）
 		((doc && Array.isArray(doc.entries)) ? doc.entries : []).forEach(e => {
 			if (!e || typeof e.baseSkillId !== 'string' || !e.baseSkillId || !Array.isArray(e.evolvedSkillIds)) return;
 			const ids = e.evolvedSkillIds.filter(x => typeof x === 'string' && x);
@@ -10273,7 +10270,7 @@
 				byScenario.get(e.scenarioId).push(row);
 			} else return;
 			ids.forEach(id => evolved.add(id));
-			// 進化先ごとの「使える条件」（C-193 で受け入れ済み）。all が無い・空の進化先は条件なし（追加の効果の条件のみ）。行の進化先に無い id は読まない
+			// 進化先ごとの「使える条件」。all が無い・空の進化先は条件なし（追加の効果の条件のみ）。行の進化先に無い id は読まない
 			if (e.conditions && typeof e.conditions === 'object') {
 				ids.forEach(id => {
 					const all = e.conditions[id] && e.conditions[id].all;
@@ -10332,7 +10329,7 @@
 	}
 
 	/**
-	 * スキルの id の昇順（C-146 の回答7）。数字の id（マスター）を先に・数として、次に `ex-` の id を番号の整数として、その他は最後に文字列順。
+	 * スキルの id の昇順。数字の id（マスター）を先に・数として、次に `ex-` の id を番号の整数として、その他は最後に文字列順。
 	 * 桁数が増えても崩れない（`ex-0985` の次は `ex-1000`）。
 	 */
 	function compareSkillIds(a, b) {
@@ -10345,14 +10342,14 @@
 	}
 
 	/**
-	 * 進化先（または進化元）が、いまの指定に「必ず合う／合うことがある／合わない」のどれか。
+	 * evolutionFitOf の判定：進化先（または進化元）が、いまの指定に「必ず合う／合うことがある／合わない」のどれか。
 	 * 指定＝距離（区分）・脚質・バ場（resolvedFilterOf の形 { distance, style, surface }）と、レース（任意）。
 	 * 判定は既存の matchesFilters を使い、距離だけ「区分の中の全部の距離で当たるか」を見る（レースで距離が決まっていればその距離）。
 	 *   'must' … 指定した軸すべてで例外なく合う   'may' … 距離の区分の一部の距離でしか合わない   'no' … 合わない
 	 * 指定した軸が無ければ、その軸は見ない。レースを選んでいれば、レース場・環境・時間帯・特殊ルール（raceRejectsSkill）も見る。
 	 */
 	/**
-	 * 進化先が「使える」条件（段4の修正・C-152）。**進化先自身が使えるレースなら選べる**。元の金スキルの条件と、追加の効果の条件は見ない。
+	 * 進化先が「使える」条件（C-152）。**進化先自身が使えるレースなら選べる**。元の金スキルの条件と、追加の効果の条件は見ない。
 	 * 使える条件は、公式の説明文の＜…＞（＜中距離/長距離＞・＜作戦・先行＞・＜先行・ダート＞ など）から読む。軸の中は「/」、軸の間は「・」。
 	 * 語は TAG_AXES の距離・脚質・バ場の選択肢の名前と照らす（「作戦」は脚質の前置きの語として読み飛ばす）。知らない語がある軸は、限定なしとして扱う
 	 * （「いつでも選べる」側。ignored に記録する）。＜…＞が無い進化先は、距離・脚質・バ場の限定なし。
@@ -10394,7 +10391,7 @@
 	const evolutionUsageCache = new Map();
 	function evolutionUsageOf(skill, descOf, condOf) {
 		if (!skill) return null;
-		// 進化先の conditions（2026-10-21a〜）。渡されなければ、読み込み済みの進化の対応のもの。空でない条件を持つ進化先は、レース場・環境を ignored に入れない
+		// 進化先の conditions。渡されなければ、読み込み済みの進化の対応のもの。空でない条件を持つ進化先は、レース場・環境を ignored に入れない
 		const cond = condOf ? condOf.get(skill.id) : (evolutionState.status === 'ok' && evolutionState.condOf ? evolutionState.condOf.get(skill.id) : undefined);
 		const text = descOf ? descOf(skill.id) : (skillDescState.status === 'ok' ? (skillDescState.map.get(skill.id) || '') : null);
 		if (text === null || text === undefined) return null;
@@ -10418,7 +10415,7 @@
 		if (rd && !rdAll && rd.scope !== 'part') ignored.push('raceDistance');
 		// データが「距離のタグは追加の効果だけにかかる」（distanceTagScope が "part"）と示しているものは、分けられているので記録しない
 		if (rd && rd.distanceTagScope === 'part') { const i = ignored.indexOf('distance'); if (i !== -1) ignored.splice(i, 1); }
-		// conditions を持つ進化先は、レース場・環境・距離を evolutionConditionVerdictOf が読む（all が空の進化先は今までどおり、追加の効果の条件として使わない）
+		// conditions を持つ進化先は、レース場・環境・距離を evolutionConditionVerdictOf が読む（all が空の進化先では、追加の効果の条件かもしれないので使わない）
 		if (!cond) ['trackVenue', 'environment'].forEach(k => { if (Array.isArray(tags[k]) && tags[k].length > 0) ignored.push(k); });
 		const out = {
 			id: skill.id,
@@ -10431,7 +10428,7 @@
 		return out;
 	}
 	/**
-	 * 進化先の conditions（all の trackVenue・environment・distance）がレースに合うか（段1・2026-10-24。distance は 2026-10-24b）。'ok'（合う）／'ng'（合わない）／'unknown'（判定できない）。
+	 * 進化先の conditions（all の trackVenue・environment・distance）がレースに合うか。'ok'（合う）／'ng'（合わない）／'unknown'（判定できない）。
 	 * trackVenue は「いずれか」。environment は項目（回り・季節・天気・バ場状態・時間帯。RACE_ENV_FIELDS）ごとに「いずれか」、項目どうしは「かつ」。
 	 * レースの該当項目が公開されていない（null）・レースを選んでいないときは、その項目は unknown。ng が1つでもあれば ng（unknown と混ざるときは ng を優先する）。
 	 * 条件を持たない進化先（cond が無い）は常に 'ok'。
@@ -10501,7 +10498,7 @@
 		return '';
 	}
 	/**
-	 * 進化先の条件の表記（C-152）。**スキルの説明文にある＜…＞の文をそのまま**出す（＜中距離/長距離＞・＜作戦・先行＞ など）。
+	 * 進化先の条件の表記。**スキルの説明文にある＜…＞の文をそのまま**出す（＜中距離/長距離＞・＜作戦・先行＞ など）。
 	 * 追加の効果の条件（「中距離なら効果が上がる」など）は出さない。距離の限定がスキル全体にかかる（scope "all"）ものだけ、
 	 * その距離を後ろに足す（例 ＜作戦・逃げ＞ 2200m）。条件が無ければ空
 	 */
@@ -10628,9 +10625,9 @@
 	}
 
 	/**
-	 * 進化の既定を決める（段3。画面にも保存にもつながない純粋な関数。C-145・C-146・C-149）。
+	 * 進化の既定と、いまの選択を決める（画面にも保存にも触らない純粋な関数）。
 	 *
-	 * **既定を自動で選ぶのは、レースを選んでいるときだけ**（C-149・2026-10-13）。レース未選択のときは、距離・脚質・バ場を手で指定していても、
+	 * **既定を自動で選ぶのは、レースを選んでいるときだけ**（C-149）。レース未選択のときは、距離・脚質・バ場を手で指定していても、
 	 * すべて 'none'（進化しない）で、パターンBの候補・「！」も出さない（利用者が自分で選ぶ）。
 	 * レースを選んだときは、距離・バ場はレースで決まり、脚質は利用者の指定。**脚質が未指定のとき、脚質の限定がある進化先は自動では選ばない**（選び直しでは選べる）。
 	 *
@@ -10642,13 +10639,13 @@
 	 *   scenarioKey … パターンBに使うシナリオの鍵（省略時は evolutionScenarioKey()）
 	 *   evolutions  … 進化の対応の doc（省略時は読み込み済みのもの）。{ entries: [...] }
 	 *   effectRank  … skillId → 効果の段階の数値（大きいほど大きい）か null の関数（省略時は読み込み済みの skill-effect-levels）
-	 *   choices   … 手で変えた選択（roster.evolutionChoices。{ baseId: 進化先の id | 'none' }）。省略すると既定だけ（段3と同じ出力）。
+	 *   choices   … 手で変えた選択（roster.evolutionChoices。{ baseId: 進化先の id | 'none' }）。省略すると既定だけ。
 	 *               有効＝'none'、または進化先がその行にあり、いまの条件で「合わない」でないもの。**無効な保存値は消さず、既定で表示する**
 	 *               （保存値は書き換えない）。パターンBは、有効な選択と既定を合わせて2つを超えたら、id の大きいほうから（既定で決まったものを先に）「進化しない」へ戻す
 	 *   bSeen     … 確認済みのパターンBの候補の組（roster.evolutionBSeen。id の配列）。候補の組がこれと同じなら「！」を出さない（b.alert）
-	 *   descOf    … skillId → 公式の説明文（省略時は読み込み済みの skill-descriptions）。進化先が使える条件（＜…＞）を読む（C-152。evolutionUsageOf）
+	 *   descOf    … skillId → 公式の説明文（省略時は読み込み済みの skill-descriptions）。進化先が使える条件（＜…＞）を読む（evolutionUsageOf）
 	 *
-	 * **選べるかは、進化先自身がそのレース（と指定した脚質）で使えるかだけで決める**（C-152・2026-10-14）。元の金スキルの条件と、
+	 * **選べるかは、進化先自身がそのレース（と指定した脚質）で使えるかだけで決める**（C-152）。元の金スキルの条件と、
 	 * 「中距離なら効果が上がる」のような追加の効果の条件は見ない。takenIds は絞り込みに関係なく取得するもの全部を渡す（visiblePartOf）。
 	 *
 	 * 返り値:
@@ -10679,9 +10676,9 @@
 		const specified = raceSelected;   // 既定を自動で選ぶのは、レースを選んでいるときだけ
 		const hasFilter = ['distance', 'style', 'surface'].some(k => typeof filter[k] === 'string' && filter[k]) || raceSelected;
 		const scenarioKey = a.scenarioKey !== undefined ? a.scenarioKey : (a.evolutions ? null : evolutionScenarioKey());
-		// 進化先が使える条件（C-152。説明文の＜…＞と、スキル全体にかかる距離の限定）。説明文を読めていなければ元のスキルのまま（呼び出し側は読み込み中として扱う）
+		// 進化先が使える条件（説明文の＜…＞と、スキル全体にかかる距離の限定）。説明文を読めていなければ元のスキルのまま（呼び出し側は読み込み中として扱う）
 		const descOf = typeof a.descOf === 'function' ? a.descOf : null;
-		const condOf = idx.condOf instanceof Map ? idx.condOf : new Map();   // 進化先の conditions（段1）。無い・空の進化先は条件なし
+		const condOf = idx.condOf instanceof Map ? idx.condOf : new Map();   // 進化先の conditions。無い・空の進化先は条件なし
 		const usageOf = (sk) => (sk && evolutionUsageOf(sk, descOf, condOf)) || sk;
 		// conditions を足した fit: ng → 'no'、unknown → 'may' 以下（選べるが既定にならない）、ok → そのまま
 		const withCondFit = (fit, id) => {
@@ -10692,7 +10689,7 @@
 		const styleOk = (usage) => !!filter.style || !(((usage && usage.tags && usage.tags.style) || []).length);
 
 		// 進化元ごとの判定。fit は条件があるときだけ見る（条件が何も無ければ全部「合う」）。既定は specified のときだけ決める。
-		// **元の金スキルの条件は、選べるか・既定・無効の判定に使わない**（C-152。baseFit は参考として返すだけ）
+		// **元の金スキルの条件は、選べるか・既定・無効の判定に使わない**（baseFit は参考として返すだけ）
 		const judge = (row) => {
 			const base = findSkill(row.baseSkillId);
 			const baseFit = !hasFilter ? 'must' : (base && matchesFilters(base, resolvedFilterArgs(filter), null) ? 'must' : 'no');
@@ -10729,7 +10726,7 @@
 		const rowsB = scenarioKey ? (idx.byScenario.get(scenarioKey) || []) : [];
 		const bAll = rowsB.filter(r => taken.has(r.baseSkillId) && !aEvolved.has(r.baseSkillId)).map(judge);
 		const bPool = bAll.map(e => Object.assign({}, e, { candidate: specified && e._best !== null }));
-		// 候補の並びは既定の並び（2026-10-27。それまでは ID の順）。既定で選ぶ2つは、これまでどおり ID の小さいほうから（並びだけを変える）
+		// 候補の並びは既定の並び。既定で選ぶ2つは、並びの上からでなく ID の小さいほうから
 		const candidates = bPool.filter(e => e.candidate).map(e => e.baseId).sort(compareGameOrder);
 		const bDefaults = candidates.slice().sort(compareSkillIds).slice(0, EVO_B_LIMIT);
 		bPool.forEach(e => { e.default = !specified ? 'none' : (bDefaults.indexOf(e.baseId) !== -1 ? e._best : (e.default === 'invalid' ? 'invalid' : 'none')); e.visible = e.default !== 'invalid'; });
@@ -10777,7 +10774,7 @@
 	}
 
 	/* ------------------------------------------------------------
-	 * 脚質オススメが使うスキル（C-130・2026-10-06。2026-10-21 に項目＋脚質の形へ。data/recommended-skills.json）
+	 * 脚質オススメが使うスキル（data/recommended-skills.json）
 	 * sections: [{ key, label, source? }]（小窓の項目の並び。source を持つ項目は小窓がそのとき計算して出す）
 	 * skills: [{ skillId, section, styles?, onlyWhenRaceDistanceClass? }]。**スキル名・項目名・脚質ごとの対応はコードに書かない**（データから読む）。
 	 *   styles … ON にする脚質（タグの脚質の値）。無ければ脚質に関わらず ON
@@ -10815,7 +10812,7 @@
 					skills.push({ skillId: s.skillId, section: s.section, styles: styles && styles.length > 0 ? styles : null, onlyWhenRaceDistanceClass: only && only.length > 0 ? only : null });
 				});
 				if (skills.length === 0) throw new Error('empty');
-				// C-131: 同じものとして扱うスキルの組（equivalentPairs）。id → 組の相手の id の一覧。形が崩れた組は読まない
+				// 同じものとして扱うスキルの組（equivalentPairs）。id → 組の相手の id の一覧。形が崩れた組は読まない
 				const pairs = new Map();
 				((doc && Array.isArray(doc.equivalentPairs)) ? doc.equivalentPairs : []).forEach(p => {
 					const ids = p && Array.isArray(p.skillIds) ? p.skillIds : null;
@@ -10833,7 +10830,7 @@
 		return st.promise;
 	}
 	/**
-	 * 同じものとして扱うスキルの組の相手（C-131。目覚めと、対応するスキル）。データが読めていなければ空（組を使わない＝今までの動き）。
+	 * 同じものとして扱うスキルの組の相手（目覚めと、対応するスキル）。データが読めていなければ空（組を使わない）。
 	 * 使うところ: ①の本育成で得るスキル（②の追加の一覧・脚質オススメ・オススメサポの母集団）と、オススメサポの追加済みの数え方
 	 */
 	function equivalentPartnersOf(id) {
@@ -10863,10 +10860,10 @@
 	}
 
 	/* ------------------------------------------------------------
-	 * サポカで得られないスキル（C-163・2026-10-16。data/non-support-skills.json）
-	 * ②のパレットの「サポカ外」ボタンの候補。データ側が規則で作る公開用の一覧（独自カテゴリ3のみ。パッシブ〔緑スキル〕も含む）。
+	 * サポカで得られないスキル（data/non-support-skills.json）
+	 * スキルを選ぶ小窓・脚質オススメの「サポカ外」の候補。データ側が規則で作る公開用の一覧（独自カテゴリ3のみ。パッシブ〔緑スキル〕も含む）。
 	 * { dataVersion, category, entries: [{ skillId, name }] }。**スキル名・件数はコードに書かない**（データから読む）。
-	 * ページの読み込みでは取りに行かず、ボタンを最初に押したときに1回だけ読む（失敗したら次に押したときにもう一度試す）。
+	 * ページの読み込みでは取りに行かず、最初に必要になったときに1回だけ読む（失敗したら次に必要になったときにもう一度試す）。
 	 * ------------------------------------------------------------ */
 	const NON_SUPPORT_SKILLS_PATH = 'data/non-support-skills.json';
 	const NON_SUPPORT_FAILED_MSG = 'サポカ外のスキルのデータを読み込めませんでした';
@@ -10951,7 +10948,7 @@
 	}
 
 	/**
-	 * 進化スキルの小窓の関係（段4の修正5・C-152）。上から 進化スキル（このスキル・太字）→ └ 元の金スキル → └ その前段の白スキル。
+	 * 進化スキルの小窓の関係。上から 進化スキル（このスキル・太字）→ └ 元の金スキル → └ その前段の白スキル。
 	 * つなぎは①の表の金スキルと白スキルの関係と同じ「└」（白は金より1段下げる）。元の金スキルは、進化の対応のうちこのスキルを進化先に持つ行から
 	 * （衣装の進化・シナリオの進化のどちらでも。複数あれば id の昇順にすべて）。白スキルは前段データの「金 → 直前のスキル」のうち白のもの
 	 * （①の表と同じく直前だけを見る）。白が無ければ金までを出す。進化の対応を読めていなければ読んでから作る。読めなければ欄ごと外す。
@@ -10965,7 +10962,7 @@
 					if (r.evolvedSkillIds.indexOf(skillId) !== -1 && bases.indexOf(r.baseSkillId) === -1) bases.push(r.baseSkillId);
 				})));
 			}
-			bases.sort(compareGameOrder);   // 既定の並び（2026-10-27。それまでは id の昇順）
+			bases.sort(compareGameOrder);   // 既定の並び
 			const row = (cls, depth, text, strong) => {
 				const p = infoEl('p', 'usd-info-evorel-row ' + cls);
 				p.style.paddingLeft = depth ? (depth - 1) + 'em' : '';
@@ -10995,7 +10992,7 @@
 
 	/**
 	 * 説明の本文を作る。line は呼び出し元が渡す「いまの設定」の1行（無ければ null）。note は系列の注記（「◎と共有」など。無ければ null）。
-	 * combo は◎として数えている行（①の表）だけが渡す { baseText: '基礎 ○ Pt', text: 'リストのPtは○と◎の合算です' }（C-168）。無ければ null＝今までどおり
+	 * combo は◎として数えている行（①の表）だけが渡す { baseText: '基礎 ○ Pt', text: 'リストのPtは○と◎の合算です' }。無ければ null
 	 */
 	function fillSkillInfo(skillId, line, note, combo) {
 		const ui = skillInfoUi;
@@ -11013,7 +11010,7 @@
 		desc.setAttribute('data-usd-el', 'info-desc');
 		body.appendChild(desc);
 		settleSkillInfoDesc(skillId, desc);
-		// 小回り・直線コースのスキルだけ: 対象のレース場（C-155。表はデータから読む）
+		// 小回り・直線コースのスキルだけ: 対象のレース場（表はデータから読む）
 		const course = courseConditionText(findSkill(skillId));
 		if (course) {
 			const c = infoEl('p', 'usd-info-course', course);
@@ -11036,7 +11033,7 @@
 				body.appendChild(c);
 			}
 		}
-		// 進化スキルだけ: 進化スキル → 元の金スキル → その前段の白スキル の関係（段4の修正5・C-152）。金スキルの小窓には出さない
+		// 進化スキルだけ: 進化スキル → 元の金スキル → その前段の白スキル の関係。金スキルの小窓には出さない
 		if (row && row.rarity === 'evolved') {
 			const rel = infoEl('div', 'usd-info-evorel');
 			rel.setAttribute('data-usd-el', 'info-evo-rel');
@@ -11056,8 +11053,7 @@
 				p.appendChild(x.self ? infoEl('strong', 'usd-info-self', x.text) : global.document.createTextNode(x.text));
 			});
 			body.appendChild(p);
-			// C-168: 「Lv は ○○ のものです」の行は削除した（自明なため）
-			// 系列の共有の注記（段7の (14)）: 行からは外し、ここ（系列の欄）にだけ出す
+			// 系列の共有の注記は、行には出さず、ここ（系列の欄）にだけ出す
 			if (note) {
 				const nt = infoEl('p', 'usd-info-root', note);
 				nt.setAttribute('data-usd-el', 'info-share');
@@ -11139,11 +11135,11 @@
 	}
 
 	/**
-	 * 共有の小窓を開く（段7。スキルの説明と同じ器・同じ閉じ方）。
+	 * 共有の小窓を開く（スキルの説明と同じ器・同じ閉じ方）。
 	 *   o.key    … 何を開いているかの印（同じ key で開き直すと中身だけ作り直す）
 	 *   o.title  … 見出し／ o.build(body) … 本文を DOM で作る／ o.btn … aria-expanded を付け外しするボタン
 	 *   o.opener … 閉じたときにフォーカスを戻す要素／ o.refocus … それが無くなっていたときに探すセレクタ／ o.onClose … 閉じたときの後始末
-	 *   o.titleHtml … 見出しを HTML で渡す（呼び出し元が esc 済みのもの。番号のバッジを付けるとき。段7b の ⑩）。無ければ o.title
+	 *   o.titleHtml … 見出しを HTML で渡す（呼び出し元が esc 済みのもの。番号のバッジを付けるとき）。無ければ o.title
 	 *   o.popClass … この小窓だけに付ける追加のクラス（次に別の小窓を開くと外れる。進化の画面の色・高さ・× の大きさ）
 	 *   o.wide … 広い幅で小窓の幅を広げる（イベントの選択の2カラム。共有の CSS には触らず、core のスタイルの修飾クラスで広げる）
 	 *   o.onEscape … Esc を押したときに先に呼ぶ。true を返すと小窓は閉じない（小窓の中の入力の囲みだけを閉じるとき）
@@ -11169,7 +11165,7 @@
 	}
 
 	/**
-	 * foot … 説明の本文の下部に足すもの（C-243）。foot(body) が body の末尾に要素を足す。渡したところ（オススメサポの小窓の中のスキル名）だけに出る。無ければ今までどおり
+	 * foot … 説明の本文の下部に足すもの。foot(body) が body の末尾に要素を足す。渡したところ（オススメサポの小窓の中のスキル名）だけに出る
 	 */
 	function openSkillInfo(skillId, line, btn, opener, note, combo, foot) {
 		const ui = ensureSkillInfoUi();
@@ -11186,10 +11182,10 @@
 	}
 
 	/**
-	 * 「このスキルが得られるサポートカード」の開閉パネル（C-243・C-239 のモックB）。オススメサポの小窓の中のスキル名の小窓の下部だけに足す（openSkillInfo の foot）。
+	 * 「このスキルが得られるサポートカード」の開閉パネル。オススメサポの小窓の中のスキル名の小窓の下部だけに足す（openSkillInfo の foot）。
 	 * 閉じた行（高さ 44px・行全体がボタン）「このスキルが得られるサポートカード　N枚 ▾」。初期は閉じる。開くと一覧（▴）。
 	 * 一覧の行: レアリティのアイコン・種別アイコン（①・オススメサポのカードと同じ画像）・上に小さくカードの題・下に太字でキャラクター名（グループのカードはグループ名）・
-	 * 右端に「ヒント」「イベント」「ヒント・イベント」の札。並び・範囲は cardsWithSkill。長い一覧も上限なし（案B）: 小窓の本文がスクロールし、開閉の行は小窓の上に残る。
+	 * 右端に「ヒント」「イベント」「ヒント・イベント」の札。並び・範囲は cardsWithSkill。長い一覧も上限なし: 小窓の本文がスクロールし、開閉の行は小窓の上に残る。
 	 * 得られるカードが1枚も無いスキルには出さない
 	 */
 	const SKILL_CARDS_CHEVRON = '<svg class="usd-sc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -11236,10 +11232,10 @@
 	 * 名前の要素 el に、ⓘ ボタン（el の直後）と長押しを付ける。戻り値は { button, detach }。
 	 *   opts.skillId … 必須。
 	 *   opts.getLine … 開く直前に呼ぶ。「いまの設定」の1行（例：「いまの設定：108 Pt（Lv5）」）か null。
-	 *   opts.getNote … 開く直前に呼ぶ。系列の注記（「◎と共有」「○のレベル」）か null（段7の (14)）。
-	 *   opts.getCombo … 開く直前に呼ぶ。◎として数えている行だけ { baseText, text }（基礎Ptを○と◎の合算にし、合算の1行を足す。C-168）か null。
-	 *   opts.trigger … 'info'（既定。ⓘ と長押し）か 'self'（段7の (14)。el 自身（button）を押すと開く。ⓘ も長押しも付けない）
-	 *   opts.foot … 説明の本文の下部に足すもの（foot(body)。C-243。オススメサポの小窓の中のスキル名だけ。無ければ足さない）
+	 *   opts.getNote … 開く直前に呼ぶ。系列の注記（「◎と共有」「○のレベル」）か null。
+	 *   opts.getCombo … 開く直前に呼ぶ。◎として数えている行だけ { baseText, text }（基礎Ptを○と◎の合算にし、合算の1行を足す）か null。
+	 *   opts.trigger … 'info'（既定。ⓘ と長押し）か 'self'（el 自身（button）を押すと開く。ⓘ も長押しも付けない）
+	 *   opts.foot … 説明の本文の下部に足すもの（foot(body)。オススメサポの小窓の中のスキル名だけ。無ければ足さない）
 	 * 長押し：約0.5秒押し続けると開く。10px 以上動いたら・スクロールが始まったら取り消す。端末標準の長押し
 	 * （文字の選択・コンテキストメニュー・iOS の呼び出し）は、-webkit-touch-callout／user-select と contextmenu の抑止で避ける。
 	 */
@@ -11252,10 +11248,10 @@
 		const lineOf = () => { try { return typeof o.getLine === 'function' ? (o.getLine() || null) : null; } catch (e) { return null; } };
 		const noteOf = () => { try { return typeof o.getNote === 'function' ? (o.getNote() || null) : null; } catch (e) { return null; } };
 		const comboOf = () => { try { return typeof o.getCombo === 'function' ? (o.getCombo() || null) : null; } catch (e) { return null; } };
-		// C-243: 下部に足すもの（opts.foot。オススメサポの小窓の中のスキル名だけが渡す）
+		// 下部に足すもの（opts.foot。オススメサポの小窓の中のスキル名だけが渡す）
 		const footOf = () => (typeof o.foot === 'function' ? o.foot : null);
 		if (o.trigger === 'self') {
-			// 名前そのものがボタン（段7の (14)）。Enter／Space は button の既定の click で届く
+			// 名前そのものがボタン。Enter／Space は button の既定の click で届く
 			el.setAttribute('data-usd-el', 'skill-info-btn');
 			el.setAttribute('data-skill-id', skillId);
 			el.setAttribute('aria-label', getSkillName(skillId) + 'の説明を開く');
@@ -11334,9 +11330,8 @@
 	}
 
 	/**
-	 * 左右のスワイプでタブを切り替えるかの判定（special.html の①②③のタブと共有。C-132 の決まり）。横の動きが SWIPE_MIN_PX 以上で、縦の動きの SWIPE_RATIO 倍より大きいときだけスワイプ。
+	 * 左右のスワイプでタブを切り替えるかの判定（special.html の①②③のタブと共有）。横の動きが SWIPE_MIN_PX 以上で、縦の動きの SWIPE_RATIO 倍（水平から約34度）より大きいときだけスワイプ。
 	 * 返り値は 1（左へ払った＝次のタブ）・-1（右へ払った＝前のタブ）・0（スワイプではない）。
-	 * T23（2026-10-30 おいもさんの決定）: 60px・2倍（水平から約27度）→ 50px・1.5倍（約34度）。
 	 */
 	const SWIPE_MIN_PX = 50;
 	const SWIPE_RATIO = 1.5;
@@ -11345,7 +11340,7 @@
 		return dx < 0 ? 1 : -1;
 	}
 	/**
-	 * T23: 指を置いた所から stop の手前までの、横に送れる部品（名前で決まる部品と overflow-x が auto／scroll の箱）のうち、
+	 * 指を置いた所から stop の手前までの、横に送れる部品（名前で決まる部品と overflow-x が auto／scroll の箱）のうち、
 	 * 送れる中身があるもの（scrollWidth > clientWidth + 1）と、いまの scrollLeft の一覧。送れる中身が無い部品は無いものとして扱う。
 	 * 動きの終わりに swipeScrollerMoved で、どれかが送られていたら切り替えにしない（送り切っていて送れなかったときは切り替える）。
 	 */
@@ -11368,10 +11363,10 @@
 		if (e.kind === 'umaEvent') return e.eventName || ((e.index + 1) + 'つ目');
 		if (e.kind === 'scenarioEvent') return (e.name || '') + (e.when ? '（' + e.when + '）' : '');
 		// グループのカードだけ言い方を変える: 連続イベントは「N番目」（step はおでかけの通し番号）、共通イベントは「共通イベント N（キャラクター名）」
-		// （メンバーごとに同じ見出しが並ぶため名前を添える。N はそのキャラクターの共通イベントの中での通し番号＝index+1。キャラクターが変わると1から。C-163で番号を戻した）
+		// （メンバーごとに同じ見出しが並ぶため名前を添える。N はそのキャラクターの共通イベントの中での通し番号＝index+1。キャラクターが変わると1から）
 		const inGroup = !!(e.cardId && (findCard(e.cardId) || {}).isGroup === true);
 		if (e.kind === 'commonEvent') {
-			// 固定のイベント（データの fixed が true。2026-10-27・セッションJ・作業4）は「固定イベント（時期）」。時期（when）が無ければ「固定イベント」
+			// 固定のイベント（データの fixed が true）は「固定イベント（時期）」。時期（when）が無ければ「固定イベント」
 			if (e.fixed) return '固定イベント' + (typeof e.when === 'string' && e.when ? '（' + e.when + '）' : '');
 			if (inGroup && e.charaName) return '共通イベント ' + (e.index + 1) + '（' + e.charaName + '）';
 			return '共通イベント' + (isNonNegInt(e.step) ? ' ' + e.step + '回目' : ' ' + (e.index + 1));
@@ -11380,7 +11375,7 @@
 		return isNonNegInt(e.step) ? e.step + '回目' : (e.index + 1) + 'つ目';
 	}
 	/**
-	 * スキル名の文字の色のクラス（2026-10-27・夜間のまとめ・作業4(4)）。①の表と同じ見分け（rowToneOf）で、回復・デバフ・緑。どれでもなければ空。
+	 * スキル名の文字の色のクラス。①の表と同じ見分け（rowToneOf）で、回復・デバフ・緑。どれでもなければ空。
 	 * 小窓の右の一覧と左の選択肢のスキル名に付ける（条件を満たしていない・未選択のものには付けない＝灰色のまま）
 	 */
 	function evToneClassOf(skillId) {
@@ -11389,7 +11384,7 @@
 	}
 	/** 取得できるスキルの1件（3行：スキル名／基礎Pt／公式の説明文）。絞り込みで外れるものは灰色、未選択のイベントしだいのものは薄く「未選択」の印 */
 	function eventSkillRowEl(it, maybe, dim, tag) {
-		// 段13・C5: 金スキルの行は金色の帯（①の表の金の行と同じ地）。2026-10-27（作業4(5)）: 条件を満たしていない金スキルには地と縦バーを付けない
+		// 金スキルの行は金色の帯（①の表の金の行と同じ地）。条件を満たしていない金スキルには地と縦バーを付けない
 		const ptRow = skillPtData.skillPt instanceof Map ? skillPtData.skillPt.get(it.skillId) : null;
 		const gold = !!ptRow && ptRow.rarity === 'gold' && !dim;
 		const li = infoEl('li', 'usd-ev-skill' + (maybe ? ' usd-ev-skill--maybe' : '') + (dim ? ' usd-ev-skill--dim' : '') + (gold ? ' usd-ev-skill--gold' : ''));
@@ -11417,7 +11412,7 @@
 			pt.setAttribute('data-usd-el', 'ev-skill-pt');
 			li.appendChild(pt);
 		}
-		// 公式の説明文（小窓の幅で折り返して全文。段13 の仕上げで、段7b の「1行・横に送る」を置き換えた）
+		// 公式の説明文（小窓の幅で折り返して全文）
 		const desc = infoEl('div', 'usd-ev-skill-desc', '');
 		desc.setAttribute('data-usd-el', 'ev-skill-desc');
 		desc.setAttribute('data-skill-id', it.skillId);
@@ -11426,8 +11421,8 @@
 		return li;
 	}
 	/**
-	 * 衣装の小窓の進化先の行（C-153）。ほかの行と同じ3行（名前／基礎Pt〔0 なので「Pt 不要」。進化スキルの説明の小窓と同じ〕／公式の説明文）で、
-	 * 進化先の色（--evo- の変数。段4の色の案B）の面と枠。「進」の印は付けない。絞り込みでは灰色にしない（レースの条件では絞らない）
+	 * 衣装の小窓の進化先の行。ほかの行と同じ3行（名前／基礎Pt〔0 なので「Pt 不要」。進化スキルの説明の小窓と同じ〕／公式の説明文）で、
+	 * 進化先の色（--evo- の変数）の面と枠。「進」の印は付けない。絞り込みでは灰色にしない（レースの条件では絞らない）
 	 */
 	function evolvedSkillRowEl(skillId) {
 		const li = infoEl('li', 'usd-ev-skill usd-ev-skill--evo');
@@ -11447,7 +11442,7 @@
 		settleSkillInfoDesc(skillId, desc);
 		return li;
 	}
-	/** 行の名前の先頭に「└」を付ける（depth 1＝金スキル、2＝その下の白スキル〔1段下げる〕）。進化スキルの説明の小窓と同じ部品（C-153） */
+	/** 行の名前の先頭に「└」を付ける（depth 1＝金スキル、2＝その下の白スキル〔1段下げる〕）。進化スキルの説明の小窓と同じ部品 */
 	function markEvoRow(li, depth) {
 		const name = li.querySelector('.usd-ev-skill-name');
 		const m = infoEl('span', 'usd-info-evorel-mark usd-ev-evomark', '└');
@@ -11458,7 +11453,7 @@
 		if (depth >= 2) li.classList.add('usd-ev-skill--evochild');
 		return li;
 	}
-	/** 金スキルの直下に並べる下位の白の行（2026-10-27・作業4(3)）。名前の先頭に「└」（markEvoRow と同じ部品）。字下げはしない */
+	/** 金スキルの直下に並べる下位の白の行。名前の先頭に「└」（markEvoRow と同じ部品）。字下げはしない */
 	function markGoldWhiteRow(li, goldId) {
 		const name = li.querySelector('.usd-ev-skill-name');
 		const m = infoEl('span', 'usd-info-evorel-mark usd-ev-evomark', '└');
@@ -11470,7 +11465,7 @@
 		return li;
 	}
 	/**
-	 * 「イベント」と「取得できるスキル」の小窓の中身（段7の (19)。①の列見出しのバッジと、オススメサポのカード名で共有。C-125・段6）。
+	 * 「イベント」と「取得できるスキル」の小窓の中身。①の列見出しのバッジと、オススメサポのカード名で共有。
 	 *   o.wanted … 絞り込みの述語（外れるスキルを灰色に。無ければ null）／o.interactive … 選択肢を押して選べるか（①＝true、オススメサポ＝false の表示だけ）
 	 *   o.onChoose(e, c) … 選択肢を押したとき（interactive のとき）／o.showUnselected … 「未選択N件」の行を出すか
 	 *   o.getPane() / o.setPane(n) … 狭い幅で見せているペイン（0＝イベント、1＝取得できるスキル）の持ち主／o.tagOf(skillId) … 取得できるスキルの行に付ける札（無ければ null）
@@ -11480,9 +11475,9 @@
 		const list = res.events.filter(e => e.memberKey === memberKey);
 		// 取得の切り替えの未確認（キャラクターの小窓をまだ開いていない user のイベント）も「未選択」の数に入れる
 		const unsel = list.filter(e => e.pending).length + (res.acquireEvents || []).filter(e => e.memberKey === memberKey && e.unseen).length;
-		// 読み取り専用の行（段3の追補）。未選択の数には入れない
+		// 読み取り専用の行。未選択の数には入れない
 		const info = (res.infoEvents || []).filter(e => e.memberKey === memberKey);
-		// 結果の切り替えを持つイベント（結果の切り替え）。操作できる小窓（①）だけに出す。「選べるイベント」にあるものは、その箱の中に結果ボタンを足し、
+		// 結果の切り替えを持つイベント。操作できる小窓（①）だけに出す。「選べるイベント」にあるものは、その箱の中に結果ボタンを足し、
 		// ないもの（選択肢が1つで結果が分かれるイベントなど）は結果ボタンだけの箱で出す。未選択の数には数えない
 		const resultsAll = o.interactive && typeof o.onPickResult === 'function' ? (res.resultEvents || []).filter(e => e.memberKey === memberKey) : [];
 		const resultByKey = new Map(resultsAll.map(e => [e.eventKey, e]));
@@ -11507,7 +11502,7 @@
 			head.setAttribute('data-usd-el', 'events-unselected');
 			left.appendChild(head);
 		}
-		// キャラクター共通の固定のイベント（2026-10-27・セッションJ・作業4）。シナリオの固定のイベントと同じ箱（addFixedEvent）で、ほかのイベントの後ろに出す
+		// キャラクター共通の固定のイベント。シナリオの固定のイベントと同じ箱（addFixedEvent）で、ほかのイベントの後ろに出す
 		const fixedList = memberKey === SCENARIO_KEY ? [] : (res.fixedEvents || []).filter(e => e.memberKey === memberKey);
 		if (list.length === 0 && info.length === 0 && resultOnly.length === 0 && acquireOnly.length === 0 && fixedList.length === 0) {
 			const p = infoEl('p', 'usd-info-desc--pending', '選ぶイベントはありません');
@@ -11588,9 +11583,9 @@
 			});
 			box.appendChild(group);
 		};
-		// 「既定と違う選択」の印（C-179）。列見出しのバッジの角の点と同じ条件を、イベント1件について見る
+		// 「既定と違う選択」の印。列見出しの点と同じ条件を、イベント1件について見る
 		// （結果の切り替えが結果1以外、または取得の段階が有効）。見出しの右に付ける。点は飾り（aria-hidden）、読み上げは視覚的に隠した文。
-		// 画面に出る文は足さない。選択肢が複数あるイベントも、点はイベントに1つ
+		// 選択肢が複数あるイベントも、点はイベントに1つ
 		const markNonDefault = (t, on) => {
 			if (!on) return;
 			const dot = infoEl('span', 'usd-roster-rowdot');
@@ -11611,7 +11606,7 @@
 				t.appendChild(tag);
 			}
 			box.appendChild(t);
-			// 育成ウマ娘のイベントの条件文（段3・2026-10-12）。データの condition をそのまま。空なら要素そのものを作らない。
+			// 育成ウマ娘のイベントの条件文。データの condition をそのまま。空なら要素そのものを作らない。
 			// 取得の切り替えのあるイベントは、条件文を下の条件のボタンの文にするので、灰色の行は出さない
 			const acq = acquireByKey.get(e.eventKey);
 			if (!acq && typeof e.condition === 'string' && e.condition !== '') {
@@ -11633,7 +11628,7 @@
 				btn.setAttribute('data-choice', String(c.index));
 				const lab = infoEl('span', 'usd-roster-choicelabel', c.label || ('選択肢' + (c.index + 1)));
 				btn.appendChild(lab);
-				// シナリオのイベント（段7c の N）: 編成にいるキャラクターのときの選択肢か、いないときのものかを添える
+				// シナリオのイベント: 編成にいるキャラクターのときの選択肢か、いないときのものかを添える
 				if (c.state) {
 					const st = infoEl('span', 'usd-roster-choicestate', c.state === 'linked' ? '編成時' : '非編成時');
 					st.setAttribute('data-usd-el', 'event-choice-state');
@@ -11715,7 +11710,7 @@
 			box.appendChild(ul);
 			left.appendChild(box);
 		};
-		// 読み取り専用の行（段3の追補）: イベント名・条件文・得るスキル（「スキル名 LvN」を「、」区切り）。ボタンにせず、選択肢の枠も付けない
+		// 読み取り専用の行: イベント名・条件文・得るスキル（「スキル名 LvN」を「、」区切り）。ボタンにせず、選択肢の枠も付けない
 		const addInfoEvent = (e) => {
 			const box = infoEl('div', 'usd-roster-event');
 			box.setAttribute('data-usd-el', 'event-info');
@@ -11760,7 +11755,7 @@
 		} else {
 			const ul = infoEl('ul', 'usd-ev-skilllist');
 			ul.setAttribute('data-usd-el', 'ev-skills');
-			// 自動で選んだ選択肢のスキル（2026-10-29・おいもさんの決定）。●の行に、左のイベントと同じ「自動」の札を名前の後ろに付ける
+			// 自動で選んだ選択肢のスキル。●の行に、左のイベントと同じ「自動」の札を名前の後ろに付ける
 			// （同じスキルをほかの由来でも得るときも、●の行なら付ける。△の行には付けない）
 			const autoIds = new Set();
 			list.forEach(e => { if (e.auto && e.chosen !== null) ((e.choices[e.chosen] || {}).skills || []).forEach(sk => autoIds.add(sk.skillId)); });
@@ -11776,8 +11771,8 @@
 			};
 			const ordered = sure.map(it => ({ it: it, maybe: false })).concat(maybe.map(it => ({ it: it, maybe: true })));
 			// 衣装の小窓（育成ウマ娘）だけ: 進化先がある金スキルは、上に進化先（その衣装の候補すべて。レースの条件では絞らない）、
-			// 下にその前段の白スキル（同じ一覧にあるもの）を置き、進化 → └ 金 → └ 白 でつなぐ（C-153。進化スキルの説明の小窓と同じ「└」）。
-			// 進化先が無い金スキルとほかの行は、これまでの並びと見た目のまま。シナリオの進化（パターンB）は出さない
+			// 下にその前段の白スキル（同じ一覧にあるもの）を置き、進化 → └ 金 → └ 白 でつなぐ（進化スキルの説明の小窓と同じ「└」）。
+			// 進化先が無い金スキルとほかの行には、この組み方をしない。シナリオの進化（パターンB）は出さない
 			const evoOf = new Map((o.evoUmaId ? evolutionRowsOfUma(o.evoUmaId) : []).map(r => [r.baseSkillId, r.evolvedSkillIds]));
 			const whitesOf = (g) => {
 				const su = skillPtData.stepUp, pt = skillPtData.skillPt;
@@ -11785,7 +11780,7 @@
 			};
 			const moved = new Set();
 			ordered.forEach(x => { if (evoOf.has(x.it.skillId)) whitesOf(x.it.skillId).forEach(w => { if (!moved.has(w) && ordered.some(y => y.it.skillId === w)) moved.add(w); }); });
-			// 2026-10-27（夜間のまとめ・作業4(3)）: ほかの金スキル（上の進化の並びに入らないもの）は、一覧にある下位の白だけを、金の直下に「└」で並べる（字下げなし。
+			// ほかの金スキル（上の進化の並びに入らないもの）は、一覧にある下位の白だけを、金の直下に「└」で並べる（字下げなし。
 			// 一覧に無い白は足さない）。下位の白は前段データ（skill-step-up.json）を根までさかのぼる。組にするのは「確定」どうし・「未選択」どうしだけ
 			const rarityOf = (id) => { const r = skillPtData.skillPt instanceof Map ? skillPtData.skillPt.get(id) : null; return r ? r.rarity : null; };
 			const chainWhitesOf = (g) => {
@@ -11823,10 +11818,10 @@
 				});
 				units.push({ head: x, evo: true, rows: rows });
 			});
-			// 区分の順（C-266 の (3)・T70）。キャラ＝固有 → 進化 → 進化先の無い金（└白）→ その他の白 → イベントで得るスキル（札「イベントスキル」）、
+			// 区分の順。キャラ＝固有 → 進化 → 進化先の無い金（└白）→ その他の白 → イベントで得るスキル（札「イベントスキル」）、
 			// サポカ＝金（└白）→ その他の白 → 共通イベントで得るスキル（連続イベントで得る行は金・白に混ぜて札「連続イベントX回目」）。
 			// 区分は head の由来（computeRosterSkills の sources）で決める。ヒント（キャラは初期・覚醒）でも得るものはそちらの区分。下位の白は金と一緒に動く。
-			// 区分ごとに 確定 → 未選択、その中は既定の並び（ゲーム内の並び）の逆。既定の並びに無いものは、その区分の最後に今の並びのまま。シナリオの小窓は今の並びのまま
+			// 区分ごとに 確定 → 未選択、その中は既定の並び（ゲーム内の並び）の逆。既定の並びに無いものは、その区分の最後に元の並びのまま。シナリオの小窓は並べ替えない
 			const mem = res.members.find(m => m.key === memberKey);
 			const memKind = mem ? mem.kind : null;
 			const kindsOf = new Map();
@@ -11913,7 +11908,7 @@
 			tabEls[next].focus();
 		});
 		// 左右スワイプ（タッチのときだけ。タブが見えている＝1列のときだけ）。入力欄から始まった動きは切り替えにしない。
-		// 横に送れる部品の上では、その動きで部品が送られたときだけ切り替えない（T23。swipeScrollersAt）
+		// 横に送れる部品の上では、その動きで部品が送られたときだけ切り替えない（swipeScrollersAt）
 		let swipeStart = null;
 		const swipeBlocked = (el) => { for (let n = el; n && n !== panes && n.nodeType === 1; n = n.parentElement) { if (n.matches('input, textarea, select, [contenteditable]')) return true; } return false; };
 		panes.addEventListener('touchstart', (e) => {
@@ -11947,22 +11942,20 @@
 	}
 
 	/**
-	 * 編成パネル（C-51）。**呼び出し元に依存しない**形にしてあるので、
-	 * いまは special.html の Deck の引き出しだけに置いているが、
-	 * そのまま uma-skill-deck.html のタブにも差せる。
+	 * 編成パネル（C-51）。**呼び出し元に依存しない**形にしてある（今の置き場所は special.html の Deck の引き出しだけ）。
 	 *
 	 * options:
-	 *   onHiddenIdsChange(ids) … 「一覧から隠す」の対象が変わったとき（任意）
-	 *   onRemoveFromScope(ids) … 「いまの対象スキルセットから外す」を押したとき。
-	 *                            渡さなければそのボタンを出さない
+	 *   draftKey … 「＋新規」の中身を残す localStorage のキー
+	 *   setMode  … 真なら、編成のタブを出さず、②で選んでいるセットの編成を開く
+	 *   onSureCountChange(kindCount) … 取得する種数が変わったとき（①のタブの脇の数）
 	 */
 	function createRosterPanel(container, options) {
 		if (!container) return null;
 		injectStyles();
 		const opts = options || {};
-		// 「＋新規」の中身（未保存の編成）を残す localStorage のキー（C-53）。渡さなければメモリだけ
+		// 「＋新規」の中身（未保存の編成）を残す localStorage のキー。渡さなければメモリだけ
 		const draftKey = opts.draftKey || null;
-		// セット（段8・C-120。special だけ）。真のときは、編成のタブを出さず、②で選んでいるセットの編成を開く（setHub）
+		// セット（special だけ）。真のときは、編成のタブを出さず、②で選んでいるセットの編成を開く（setHub）
 		const setBased = !!opts.setMode;
 		let setTplId = '';            // setBased: 開いているセットの templateId（'' は「＋新規」＝下書き）
 		let roster = restoreDraftRoster();
@@ -11971,20 +11964,20 @@
 		let pickQuery = '';           // ミニウィンドウの検索語
 		let pickType = '';            // ミニウィンドウの種類の絞り込み（'' はすべて）
 		let pickNotice = '';          // 選択の窓の上に出す1行の知らせ（同じキャラクターのカードを入れようとしたとき。次の操作で消える）
-		let pickFocusOnce = false;    // 次の描き直しで検索欄へ focus を当てるか（ミニウィンドウをマウスで開いたときだけ true。C-128）
+		let pickFocusOnce = false;    // 次の描き直しで検索欄へ focus を当てるか（ミニウィンドウをマウスで開いたときだけ true）
 		let showUnconf = false;       // イベントスキル未収録のカード名の一覧を開いているか（既定は閉じる）
 		let findTimer = 0;
-		let nameEdit = null;          // 選んでいるタブの名前を編集中なら { value }（段7の (6)・段7b の ①。確定するまで保存しない）
-		let limitNotice = false;      // 「編成は10件までです…」を出しているか（段7の (4)。次の操作で消える）
-		let sortKey = null;           // 並べ替えている列のメンバー（段7の (16)。保存しない）
-		let eventsFor = null;         // イベントを選ぶ小窓を開いている列のメンバー（段7の (19)。保存しない）
-		let gridScrollReset = false;  // 次の描き直しで、表の中のスクロールを先頭へ戻すか（並べ替え・絞り込みのとき。段7c の M）
-		let evoPlan = null;           // いまの描き直しの進化の決定（段4。render の先頭で求める。computeEvolutionPlan の結果。保存しない）
-		let evoSheet = null;          // 進化の選択画面を開いていれば { tab: 'a' | 'b' }（段4。保存しない）
+		let nameEdit = null;          // 選んでいるタブの名前を編集中なら { value }（確定するまで保存しない）
+		let limitNotice = false;      // 「編成は10件までです…」を出しているか（次の操作で消える）
+		let sortKey = null;           // 並べ替えている列のメンバー（保存しない）
+		let eventsFor = null;         // イベントを選ぶ小窓を開いている列のメンバー（保存しない）
+		let gridScrollReset = false;  // 次の描き直しで、表の中のスクロールを先頭へ戻すか（並べ替え・絞り込みのとき）
+		let evoPlan = null;           // いまの描き直しの進化の決定（render の先頭で求める。computeEvolutionPlan の結果。保存しない）
+		let evoSheet = null;          // 進化の選択画面を開いていれば { tab: 'a' | 'b' }（保存しない）
 		const uidBase = uid('roster');
 
 		/* ------------------------------------------------------------
-		 * 絞り込み（段7の (17)）。距離・脚質・バ場の3つのセレクト。**判定は「条件で検索」と同じ matchesFilters**
+		 * 絞り込み。距離・脚質・バ場の3つのセレクト。**判定は「条件で検索」と同じ matchesFilters**
 		 * （空を万能と読むのは距離・脚質、バ場は排他）。タグを持たないスキルは絞り込み中も残る（黙って落とさない）。
 		 * 設定は編成の skillFilter に保存する（触らなければ足さない・読み込み時に補わない・知らない値は「指定なし」として扱う）。
 		 * ------------------------------------------------------------ */
@@ -11997,7 +11990,7 @@
 		function filterPredicate() { return filterPredicateOf(roster); }
 		function setFilter(axisKey, value) {
 			if (!filterAxes().some(a => a.key === axisKey)) return;
-			// レースで固定している軸は書かない（④・段8。選択欄も押せないが、念のため）
+			// レースで固定している軸は書かない（選択欄も押せないが、念のため）
 			if (raceLockedFilterOf(raceOfRoster(roster))[axisKey] !== undefined) return;
 			const cur = (roster.skillFilter && typeof roster.skillFilter === 'object') ? Object.assign({}, roster.skillFilter) : {};
 			if (value) cur[axisKey] = value; else delete cur[axisKey];
@@ -12006,7 +11999,7 @@
 		}
 
 		/**
-		 * スキルごとのオン/オフ（段7c の M）。オフにしたスキルは「取得しない」として扱う。保存は編成の offSkillIds（skillId の配列）。
+		 * スキルごとのオン/オフ。オフにしたスキルは「取得しない」として扱う。保存は編成の offSkillIds（skillId の配列）。
 		 * 触らなければ足さない・読み込み時に補わない。**切り替えるのはその 1 つの id だけ**で、指す先が無くなった古い id は書き換えない。
 		 */
 		function setSkillTaken(skillId, taken) {
@@ -12027,18 +12020,18 @@
 		}
 
 		/**
-		 * 進化の決定（段4・C-150）。①の表・帯・選択画面が同じものを見る。手で変えた選択（roster.evolutionChoices）と
+		 * 進化の決定。①の表・帯・選択画面が同じものを見る。手で変えた選択（roster.evolutionChoices）と
 		 * 確認済みの候補（roster.evolutionBSeen）を決定関数に渡す。**進化は表示だけ**で、②・オススメサポ・Pt の合計には影響しない
 		 * （合計には元の金スキルの Pt を数える。takenIds も進化元のまま）。進化のデータを読めていないときは、進化の行が無いのと同じ。
 		 */
 		function evoPlanOf(res) {
 			// 効果の段階（skill-effect-levels.json）は、進化先が2つ以上ある行があり、レースを選んでいるときの「同点のときの並び」にだけ使う。
-			// そのときだけ読む（ページの読み込みでは取りに行かない。C-129 の約束）。読み終わったら描き直す
+			// そのときだけ読む（ページの読み込みでは取りに行かない）。読み終わったら描き直す
 			if (skillEffectState.status === 'idle' && raceOfRoster(roster)
 				&& evolutionRowsOfUma(roster.umaId).concat(evolutionRowsOfScenario()).some(r => r.evolvedSkillIds.length > 1)) {
 				loadSkillEffectLevels().then(function () { render(); });
 			}
-			// 決定は visiblePartOf が求めたもの（絞り込みに関係なく取得するもの全部から。C-152）。進化のデータが揃うまでは、進化の行が無いのと同じ
+			// 決定は visiblePartOf が求めたもの（絞り込みに関係なく取得するもの全部から）。進化のデータが揃うまでは、進化の行が無いのと同じ
 			return res.evoPlan || computeEvolutionPlan({ umaId: '', takenIds: [], filter: {}, race: null, evolutions: { entries: [] } });
 		}
 		/** 元の金スキルを、いま進化させているときの進化先の id（進化させていなければ null） */
@@ -12048,16 +12041,15 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 進化の選択画面（段4・C-150）。帯の「進化」ボタンで開く。パターンA（衣装の進化スキル）と、パターンB（シナリオの進化スキル）は
+		 * 進化の選択画面。帯の「進化」ボタンで開く。パターンA（衣装の進化スキル）と、パターンB（シナリオの進化スキル）は
 		 * 上の切り替えで行き来する（行き先が1つだけのときは切り替えを出さない）。選んだものはその場で保存する（roster.evolutionChoices）。
-		 * **パターンBの画面を開いたら、確認したものとして候補の組を roster.evolutionBSeen に書く**（帯の「！」が消える。「確認した」のボタンは無い）。
-		 * 押せないように見えるボタンは作らない。選べない進化先を押したときは、選ばずに理由を知らせる。
+		 * **パターンBの画面を開いたら、確認したものとして候補の組を roster.evolutionBSeen に書く**（帯の「！」が消える）。
+		 * 選べない進化先は、ラジオを無効にして押せなくする。理由の文・トーストは出さず、説明文と＜…＞の全文のうち、合わない条件の語だけを強調する。
 		 * ------------------------------------------------------------ */
-		// 選べない進化先（いまの条件に合わないもの）は、ラジオを無効にして押せなくする（理由の文・トーストは出さない。2026-10-24 の決定。説明文と＜…＞の全文を出し、合わない条件の語だけを強調する）
 		const EVO_NG_SR = '（現在の条件に合いません）';
 		/** 進化の最大数（衣装の金スキルの数 ＋ そのシナリオに進化のデータがあるときだけ 2） */
 		function evoMaxCount() {
-			// 説明文の読み込み中・失敗中（進化の決定がまだ無い）も、衣装の金スキルの数は進化の対応から数える（「0／2」のように小さく見せない。C-152）
+			// 説明文の読み込み中・失敗中（進化の決定がまだ無い）も、衣装の金スキルの数は進化の対応から数える（「0／2」のように小さく見せない）
 			const a = evolutionReady() ? evoPlan.slots.a : evolutionRowsOfUma(roster.umaId).length;
 			return a + (evolutionRowsOfScenario().length > 0 ? EVO_B_LIMIT : 0);
 		}
@@ -12065,15 +12057,11 @@
 		function evoAEntries() {
 			return evoPlan.a.filter(e => e.choice !== 'invalid');
 		}
-		/** パターンBの候補の行（元スキルの既定の並び〔2026-10-27。それまでは id の昇順〕。いまの条件で選べる進化先を持つもの） */
+		/** パターンBの候補の行（元スキルの既定の並び。いまの条件で選べる進化先を持つもの） */
 		function evoBEntries() {
 			return evoPlan.b.entries.filter(e => e.choice !== 'invalid' && e.targets.some(t => t.fit !== 'no')).slice().sort((x, y) => compareGameOrder(x.baseId, y.baseId));
 		}
-		/**
-		 * 進化先の条件の表記（C-152）。**スキルの説明文にある＜…＞の文をそのまま**出す（＜中距離/長距離＞・＜作戦・先行＞ など）。
-		 * 追加の効果の条件（「中距離なら効果が上がる」など）は出さない。距離の限定がスキル全体にかかる（scope "all"）ものだけ、
-		 * その距離を後ろに足す（例 ＜作戦・逃げ＞ 2200m）。条件が無ければ空
-		 */
+		/** 進化先の条件の表記（evolutionConditionTextOf のとおり） */
 		function evoConditionText(skillId) { return evolutionConditionTextOf(skillId); }
 		/** 公式の説明文の全文（読めていなければ空） */
 		function evoDescText(skillId) { return skillDescState.status === 'ok' ? (skillDescState.map.get(skillId) || '') : ''; }
@@ -12151,7 +12139,7 @@
 		function evoSheetTitle() { return evoSheet && evoSheet.tab === 'b' ? 'シナリオの進化スキル' : '進化スキル(衣装)'; }
 		/** 帯の「進化」ボタン（と、確認が必要なときの「！」）を押したとき。wantTab は 'a'／'b'（「！」は 'b'）。開けないときは理由を知らせる */
 		function openEvoSheet(btn, wantTab) {
-			// 進化の決定には、進化の対応と説明文（使える条件の＜…＞）の両方が要る（C-152）
+			// 進化の決定には、進化の対応と説明文（使える条件の＜…＞）の両方が要る
 			const st = evolutionState.status, sd = skillDescState.status;
 			if (st === 'failed' || st === 'absent' || sd === 'failed') {
 				toast('進化のデータを読み込めませんでした');
@@ -12251,7 +12239,7 @@
 					inp.value = value;
 					inp.checked = on;
 					inp.setAttribute('data-evo-key', e.baseId + ':' + value);
-					// 選べない進化先は押せない（理由の文は出さない）。条件が合わない（fit が no）ものに加えて、要るスキル（skill-requires）を取っていないものも同じ（2026-10-25・段0a。トーストは出さない）
+					// 選べない進化先は押せない（理由の文は出さない）。条件が合わない（fit が no）ものに加えて、要るスキル（skill-requires）を取っていないものも同じ
 					if (fit === 'no' || (missing && missing.length > 0)) inp.disabled = true;
 					inp.addEventListener('click', (ev) => {
 						if (on) return;
@@ -12348,7 +12336,7 @@
 		}
 
 		/**
-		 * 編成で得られるスキル。**skillIds は●だけ**（段7で「有効にした△」は廃止。保存済みの enabledSkillIds は読まない）。
+		 * 編成で得られるスキル。**skillIds は●だけ**（保存済みの enabledSkillIds は、もう読まない）。
 		 * イベントの選択（roster.eventChoices）と、絞り込みから決まる既定の選択（autoChoose）を効かせる。
 		 *   visibleItems … 表に出す行（絞り込み中はそれに当たるもの。並べ替えはここでは行わない）
 		 *   visibleSources … 表に出す行ぶんの由来（Pt の合計・小計・前段はこちらで計算する）
@@ -12362,7 +12350,7 @@
 			r.unsureIds = unsure;
 			r.enabledIds = [];
 			r.filtered = !!wanted;
-			// 表に出す部分は、②の「本育成編成」と同じ関数で求める（段7d の ⑥）。取得しないにしたスキル（段7c の M）は、
+			// 表に出す部分は、②の「本育成編成」と同じ関数で求める。取得しないにしたスキルは、
 			// 合計・種数・小計・前段・②へ渡す値から外す。絞り込みで隠れていても「取得しない」のまま
 			const vp = visiblePartOf(roster, r);
 			r.visibleItems = vp.visibleItems;
@@ -12374,13 +12362,13 @@
 			r.circleCandidates = vp.circleCandidates;   // ○ → ◎（切り替えを出す行）
 			r.circleOf = vp.circleOf;                   // ○ → ◎（◎として数える行）
 			r.visibleSureCount = vp.takenIds.length;
-			// 種数（段7d の ⑫）。金スキルと、その前段の白スキルを両方取るときは合わせて1種
+			// 種数。金スキルと、その前段の白スキルを両方取るときは合わせて1種
 			r.kindCount = countSkillKinds(vp.takenIds);
 			return r;
 		}
 
 		/* ------------------------------------------------------------
-		 * スキルPt（段3・段7）。元データ（割引率の表と skill-pt.json）は、この編成パネルを作ったときに読む
+		 * スキルPt。元データ（割引率の表と skill-pt.json）は、この編成パネルを作ったときに読む
 		 * （special の①タブだけ）。計算は computeRosterPt に任せ、ここは設定を渡して結果を並べるだけ。
 		 * ------------------------------------------------------------ */
 		/** 'loading'（まだ）／'ok'／'failed'（割引率の表か skill-pt.json を読めなかった）。 */
@@ -12438,14 +12426,13 @@
 		}
 
 		/**
-		 * 前段として必要なスキル（段4b → 段7d の ②）。「前段として必要 K種 P Pt」「（内訳）」「前段を含む合計 T Pt」の3行は廃止した。
-		 * 合計の「X Pt/N種」が前段のPt を含む額になったので、ここには**前段のスキルと Pt の1行**だけを出す（長いときはこの行だけ横に送る。縦には増やさない）。
-		 * 形は「ヒントLv0：折れない心 162・曙光 170」。前段のヒントレベルが違うものは「／」で分ける。前段が無いときは何も出さない。
+		 * 前段として必要なスキルと Pt の1行（長いときはこの行だけ横に送る。縦には増やさない）。合計の「X Pt／N種」は前段の Pt を含む。
+		 * 形は「ヒントLv0：折れない心 162・曙光 170」。前段が無いときは何も出さない。
 		 */
 		function prevHtml(view) {
 			const pt = view.pt;
 			if (!pt.prevItems || pt.prevItems.length === 0) return '';
-			// 作業4（おいもさんの決定）: 「ヒントLv0」のグループだけを出す。Lv の値で絞るのではなく、先に「◎に上げた○」（view.res.circleOf のキー）を外す
+			// 「ヒントLv0」のグループだけを出す。Lv の値で絞るのではなく、先に「◎に上げた○」（view.res.circleOf のキー）を外す
 			// （ヒントレベルが不明な○は Lv0 に入るため）。「取得しない」にした金の下位の白で Lv が 1 以上になるものも、この行には出さない
 			const circleKeys = new Set(view.res && view.res.circleOf ? Array.from(view.res.circleOf.keys()) : []);
 			const items0 = pt.prevItems.filter(x => !circleKeys.has(x.skillId) && (x.hintLevel || 0) === 0);
@@ -12457,16 +12444,12 @@
 			return '<p class="usd-roster-prev usd-roster-prevline usd-hscroll" data-usd-el="pt-prev" data-usd-no-trim="1">' + esc(line) + '</p>';
 		}
 
-		/**
-		 * 合計の1行（段7の (11)〜(13)）：「XXX Pt/XX種」（?）［勉強家］［切れ者］［ヒントLv3］［ヒントLv5］。
-		 * 勉強家・切れ者は排他の切り替え（もう一度押すと「なし」）。ヒントLv は必ずどちらか1つ。ラベルと値は割引率の表から作る。
-		 * 絞り込み中は小さい印を添える。説明（理論値・小計・条件・未収録・ヒントLv5 の理由）は（?）の小窓。
-		 */
+		/** ①の合計の帯。勉強家・切れ者は排他の切り替え（もう一度押すと「なし」）。ラベルと値は割引率の表から作る。説明は合計を押して開く小窓（fillSummaryInfo） */
 		function ptSummaryHtml(view, res) {
 			const rules = view.rules;
 			const s = view.settings;
 			const pt = view.pt;
-			// 薄い帯（段9・C-121。段4で変更）: 左「X Pt／N種」（押すと内訳の小窓。「?」は外した）と「進化 N／最大」（＋確認が必要なときの「！」）、
+			// 左「X Pt／N種」（押すと内訳の小窓）と「進化 N／最大」（＋確認が必要なときの「！」）、
 			// 中「勉強家 切れ者 覚醒Lv5」、右端に「↺」（リセット）。1行に収まらない幅だけ2行（進化は2行目の左。fitBand）。ボタンは切れず・薄くならない
 			let h = '<div class="usd-roster-ptsum usd-bandbox" data-usd-el="pt-sum">';
 			h += '<div class="usd-roster-sumrow" data-usd-el="pt-sumrow">';
@@ -12478,8 +12461,7 @@
 				h += '<button type="button" class="usd-roster-togglebtn" data-usd-act="pt-status" data-value="' + esc(st.id) + '"'
 					+ ' aria-pressed="' + (st.id === s.status ? 'true' : 'false') + '" title="' + esc(st.label + (st.percent > 0 ? ' −' + st.percent + '%' : '')) + '">' + esc(st.label) + '</button>';
 			});
-			// 段7b の ⑤：「ヒントLv3」のボタンは無し。「覚醒Lv5」だけ（押している＝Lv5、押していない＝Lv3＝既定。段9で「覚醒ヒントLv5」から短くした）。
-			// 覚醒レベルが足りないウマ娘のときは押せない（理由は title と（?）の中）。Lv の数字は割引率の表から
+			// 「覚醒Lv5」だけを出す（押している＝Lv5、押していない＝Lv3＝既定）。覚醒レベルが足りないウマ娘のときは押せない（理由は title）。Lv の数字は割引率の表から
 			const choice = rules.umaHintLevelChoice;
 			if (isNonNegInt(choice) && choice !== rules.umaHintLevelDefault) {
 				const blocked = s.umaChoices.indexOf(choice) === -1;
@@ -12495,8 +12477,8 @@
 			return h;
 		}
 		/**
-		 * 段8・C: 「ヒントLv0：…」の前段の行と、前段・ヒントレベルの知らせ。①の並びは
-		 * 「X Pt/N種」の行（ptSummaryHtml）→ 育成ウマ娘とカードのパネル → この行 → 絞り込み → 表。
+		 * 「ヒントLv0：…」の前段の行と、前段・ヒントレベルの知らせ。①の並びは
+		 * 「X Pt／N種」の行（ptSummaryHtml）→ 育成ウマ娘とカードのパネル → この行 → 絞り込み → 表。
 		 */
 		function ptSubHtml(view) {
 			const pt = view.pt;
@@ -12508,7 +12490,7 @@
 			return h ? '<div class="usd-roster-ptsub" data-usd-el="pt-sub">' + h + '</div>' : '';
 		}
 
-		/** （?）の小窓の中身（段7の (13)）。出る条件があるものだけ、上から順に。 */
+		/** 合計を押して開く小窓の中身。出る条件があるものだけ、上から順に。 */
 		function fillSummaryInfo(body) {
 			const res = computed();
 			const view = computePtView(res);
@@ -12525,10 +12507,9 @@
 			}
 			if (pt.allUnpricedCount > 0) line('', '（Pt未収録' + pt.allUnpricedCount + '種は含めていません）', 'info-unpriced');
 			if (res.circleCandidates && res.circleCandidates.size > 0) line('', '◎に上げると、○を取得したうえで◎を買う前提でPtを数えます', 'info-circle');
-			// 「取得しないスキル X種」と「すべて取得に戻す」は、段4で ①のリセットのシート（「取得しないスキルを戻す」）へ移した
 		}
 
-		/** 育成ウマ娘の（i）の小窓の中身（段7の (7)）。 */
+		/** 育成ウマ娘の（i）の小窓の中身。 */
 		function fillUmaInfo(body) {
 			const p = infoEl('p', '', '★3・覚醒レベル最大として扱います。');
 			p.setAttribute('data-usd-el', 'info-uma-note');
@@ -12536,8 +12517,8 @@
 		}
 
 		/**
-		 * ◎／○の切り替え（C-165）。押すと、その行を◎に上げて数える／○のまま数えるを入れ替える。見た目は丸い印（◎＝塗り、○＝輪郭）で、
-		 * 押せる範囲は幅44px・行の高さいっぱい（行の高さは増やさない。ルール25）。押せない見た目にはしない。
+		 * ◎／○の切り替え。押すと、その行を◎に上げて数える／○のまま数えるを入れ替える。見た目は丸い印（◎＝塗り、○＝輪郭）で、
+		 * 押せる範囲は幅44px・行の高さいっぱい（行の高さは増やさない）。押せない見た目にはしない。
 		 */
 		function circleToggleHtml(it, upId, on) {
 			const name = getSkillName(on ? upId : it.skillId);
@@ -12546,7 +12527,7 @@
 				+ ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"><span class="usd-circle-mark" aria-hidden="true">' + (on ? '◎' : '○') + '</span></button>';
 		}
 		/**
-		 * 切り替えを保存する（roster.keepCircleIds＝○のまま数える○の id の配列）。触ったときだけ書く・空なら項目ごと消す・読み込み時に補わない（ルール28）。
+		 * 切り替えを保存する（roster.keepCircleIds＝○のまま数える○の id の配列）。触ったときだけ書く・空なら項目ごと消す・読み込み時に補わない。
 		 * **切り替えるのはその 1 つの id だけ**で、知らない id は書き換えない。1回の操作で1回、元に戻す（Undo）に積む。
 		 */
 		function setCircleKept(skillId, keep) {
@@ -12563,7 +12544,7 @@
 				scope: 'list',
 				doneLabel: keep ? '○のまま数えます：' + getSkillName(skillId) : '◎に上げて数えます：' + getSkillName(skillId),
 				undoneLabel: '◎／○の切り替えを戻しました',
-				quiet: true,   // C-245: 切り替えのトーストは出さない（元に戻したときのトーストは残す）
+				quiet: true,   // 切り替えのトーストは出さない（元に戻したときのトーストは残す）
 				probe: () => roster.rosterId === rid ? probeOf(roster.keepCircleIds === undefined ? null : roster.keepCircleIds) : '',
 				apply: () => {
 					if (roster.rosterId !== rid) return false;
@@ -12579,7 +12560,7 @@
 		}
 		/**
 		 * イベントの結果の切り替えを保存する（roster.resultPicks＝{ イベントの鍵: 結果の位置（0始まり） }）。触ったときだけ書く・結果1（0）に戻したらその鍵を消す・
-		 * 空なら項目ごと消す・読み込み時に補わない（ルール28）。**切り替えるのはその1つの鍵だけ**で、ほかの鍵（知らないものも）は書き換えない。
+		 * 空なら項目ごと消す・読み込み時に補わない。**切り替えるのはその1つの鍵だけ**で、ほかの鍵（知らないものも）は書き換えない。
 		 * 1回の操作で1回、元に戻す（Undo）に積む（setCircleKept と同じ）。変わらなければ false（何も積まない）。
 		 */
 		function setResultPick(eventKey, pos) {
@@ -12611,7 +12592,7 @@
 		}
 		/**
 		 * 取得の切り替えを保存する（roster.acquirePicks＝{ イベントの鍵: 段階の番号（0始まりの整数） }。選んだものだけ。段階なしのイベントは番号0）。触ったときだけ書く・解除したらその鍵を消す・空なら項目ごと消す・
-		 * 読み込み時に補わない（ルール28）。**切り替えるのはその1つの鍵だけ**で、ほかの鍵（知らないものも）は書き換えない。1回の操作で1回、元に戻す（Undo）に積む（setResultPick と同じ）。
+		 * 読み込み時に補わない。**切り替えるのはその1つの鍵だけ**で、ほかの鍵（知らないものも）は書き換えない。1回の操作で1回、元に戻す（Undo）に積む（setResultPick と同じ）。
 		 * stage が null なら解除。切り替えたときは、確認済み（acquireSeen）にもする（こちらは元に戻すに積まない）。変わらなければ false（何も積まない）。
 		 */
 		function setAcquirePick(eventKey, stage) {
@@ -12652,13 +12633,13 @@
 			persistNow();
 			return true;
 		}
-		/** ◎に上げた行の◎の id から、行の○の id を引く（C-165）。◎に上げた行でなければそのまま */
+		/** ◎に上げた行の◎の id から、行の○の id を引く。◎に上げた行でなければそのまま */
 		function circleBaseOf(res, id) {
 			let base = id;
 			if (res.circleOf) res.circleOf.forEach((up, o) => { if (up === id) base = o; });
 			return base;
 		}
-		/** 系列の共有の注記（段6→段7で小窓の系列の欄だけに出す）。同じ表に相手が居るときだけ。 */
+		/** 系列の共有の注記（小窓の系列の欄だけに出す）。同じ表に相手が居るときだけ。 */
 		function shareNoteOf(skillId, res) {
 			const su = skillPtData.stepUp;
 			if (!su || typeof su.rootOf !== 'function') return '';
@@ -12673,14 +12654,14 @@
 			const res = computed();
 			const view = computePtView(res);
 			if (!view) return null;
-			// 金スキルの下位の白の「└」の行（作業4）: 表の行ではない前段なので、前段として数えている Pt を出す
+			// 金スキルの下位の白の「└」の行: 表の行ではない前段なので、前段として数えている Pt を出す
 			const dv = derivedRowById.get(skillId);
 			if (dv && !res.items.some(x => x.skillId === skillId)) return dv.base !== null && dv.base !== 0 ? 'いまの設定：' + dv.pt + ' Pt（Lv' + dv.hintLevel + '）' : null;
-			const it = res.items.find(x => x.skillId === circleBaseOf(res, skillId));   // ◎に上げた行は、◎の id で来る（C-165）。行は○のまま
+			const it = res.items.find(x => x.skillId === circleBaseOf(res, skillId));   // ◎に上げた行は、◎の id で来る。行は○のまま
 			if (!it) return null;
-			if (it.sure && res.offIds.has(it.skillId)) return '取得しない設定です';   // 段7c の M
+			if (it.sure && res.offIds.has(it.skillId)) return '取得しない設定です';
 			if (it.sure) {
-				// ◎として数えている行は、○の分と◎の分の合算（C-168）
+				// ◎として数えている行は、○の分と◎の分の合算
 				const cb = it.skillId !== skillId ? circleComboOf(view.pt, it.skillId, skillId) : null;
 				if (cb) return cb.base !== 0 ? 'いまの設定：' + cb.pt + ' Pt（Lv' + cb.hintLevel + '）' : null;
 				const x = view.byId.get(skillId);
@@ -12691,7 +12672,7 @@
 		}
 
 		/**
-		 * ◎として数えている行の説明の小窓（C-168）。基礎Ptを○と◎の合算にし、合算の1行を足す。◎として数えている行でなければ null（小窓は今までどおり）。
+		 * ◎として数えている行の説明の小窓。基礎Ptを○と◎の合算にし、合算の1行を足す。◎として数えている行でなければ null。
 		 * 記号の字形は画面のスキル名と同じ（○＝U+25CB・◎＝U+25CE）。
 		 */
 		function comboInfoFor(skillId) {
@@ -12706,21 +12687,19 @@
 			return { baseText: cb.base === 0 ? 'Pt 不要' : '基礎 ' + cb.base + ' Pt', text: 'リストのPtは○と◎の合算です' };
 		}
 
-		/** 名前の右の Pt（段7の (14)）。●＝「P Pt」（Pt 不要・Pt 未収録はそのまま）、△＝薄い色の参考値。データが使えないときは出さない。 */
 		// 金スキルの下位の白の「└」の行（白の id → derivedPrevRowsOf の値）。描き直しのたびに作り直す（説明の小窓の「いまの設定」が引く）
 		let derivedRowById = new Map();
 		function ptCellHtml(view, it, off, ptId) {
 			if (!view) return '';
-			// 金スキルの下位の白の合成の行（作業4）。Pt は「前段として必要」の値（合計に入っている額）
+			// 金スキルの下位の白の合成の行。Pt は「前段として必要」の値（合計に入っている額）
 			if (it.derived) {
 				const d = it.derived;
 				const dtext = d.base === null ? 'Pt 未収録' : d.base === 0 ? 'Pt 不要' : d.pt + ' Pt';
 				return '<span class="usd-roster-pt" data-usd-el="pt-line">' + esc(dtext) + '</span>';
 			}
-			// ◎として数えている行（ptId が◎の id）は、○の分と◎の分の合算を出す（C-168）。合算できないときは◎だけ（今までどおり）
-			// 取得しないにした行は Pt を「—」にする（段7c の M）
+			// 取得しないにした行は Pt を「—」にする
 			if (off) return '<span class="usd-roster-pt" data-usd-el="pt-line">—</span>';
-			// ptId … ◎に上げた行は、◎のぶんの Pt（Pt の計算には◎として渡している。C-165）
+			// ptId … ◎に上げた行の、◎の id（Pt の計算には◎として渡している）。その行は○の分と◎の分の合算を出し、合算できないときは◎だけ。△の行は薄い色の参考値
 			const x0 = it.sure ? view.byId.get(ptId || it.skillId) : ptReferenceOf(view, it.skillId);
 			if (!x0) return '';
 			const x = (it.sure && ptId && circleComboOf(view.pt, it.skillId, ptId)) || x0;
@@ -12729,12 +12708,11 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * ミニウィンドウの置き場所（F-61。69セッション目に直した）
+		 * ミニウィンドウの置き場所（F-61）
 		 *
 		 * **全画面に重ねるものは document.body の直下に置く。** パネルの中に置くと、
 		 * special の②を包む `.glass-card` が `backdrop-filter` を持っているために
-		 * **子孫の `position: fixed` が「画面」ではなく「そのカード」を基準にする**
-		 * （実測: `.usd-roster-modal` の上端が 375px で -210px、1280px で -52px）。
+		 * **子孫の `position: fixed` が「画面」ではなく「そのカード」を基準にする**。
 		 * 中身（`searchHtml()` / `confirmHtml()`）は render() が作り直す。
 		 * 置き場所が container の外になるので、**同じ click / input のハンドラをこちらにも付ける**。
 		 * ------------------------------------------------------------ */
@@ -12749,7 +12727,7 @@
 			}
 			return modalHost;
 		}
-		// オススメサポの小窓の上でカードを選んでいるとき（段13・C1）は、Escape で選ぶ小窓だけを閉じる（オススメサポの小窓は閉じない）
+		// オススメサポの小窓の上でカードを選んでいるときは、Escape で選ぶ小窓だけを閉じる（オススメサポの小窓は閉じない）
 		global.document.addEventListener('keydown', function (e) {
 			if (e.key !== 'Escape' || !picking || !picking.external) return;
 			e.preventDefault();
@@ -12769,9 +12747,8 @@
 		}
 
 		/**
-		 * 変更をその場で保存する（C-53）。保存済みの編成ならそのまま保存し、「＋新規」ならドラフトとして残す。
-		 * 段7の (6)：「保存」ボタンは無くなった。カード・育成ウマ娘・設定・イベントの選択・絞り込みは、変えたそのときに
-		 * ここで保存する（以前からそうなっていた）。名前だけは ✓ で確定する。
+		 * 変更をその場で保存する。保存済みの編成ならそのまま保存し、「＋新規」ならドラフトとして残す。
+		 * カード・育成ウマ娘・設定・イベントの選択・絞り込みは、変えたそのときにここで保存する（「保存」ボタンは無い）。名前だけは ✓ で確定する。
 		 */
 		function persistNow() {
 			syncFixedFields();
@@ -12785,7 +12762,7 @@
 			if (selectedId) saveRoster(snapshot(roster));
 			else if (draftKey) saveDraftRoster(draftKey, snapshot(roster));
 		}
-		/** setBased: セットを開く（段8）。下書きは下書きの編成、保存済みは付いている編成。付いていなければ空の編成（触ったときに作る） */
+		/** setBased: セットを開く。下書きは下書きの編成、保存済みは付いている編成。付いていなければ空の編成（触ったときに作る） */
 		function loadForSet(templateId) {
 			setTplId = templateId || '';
 			const t = setTplId ? ensureUserData().templates.find(x => x.templateId === setTplId) : null;
@@ -12808,12 +12785,10 @@
 			roster.awakeningLevel = uma ? maxAwakeningLevelOf(uma) : 0;
 		}
 
-		/** ①のタブの脇に出す数（表に出ている●の数）を呼び出し元へ知らせる（段7の (2)）。 */
+		/** ①のタブの脇に出す数（表に出ている●の数）を呼び出し元へ知らせる。 */
 		function notifySureCount(res) {
 			if (typeof opts.onSureCountChange === 'function') opts.onSureCountChange(res.kindCount);
 		}
-
-		// 段7c の P の (6) の fitGrid（スマホで表の高さを「画面の高さ − 表の上端」にする --usd-grid-top）は、C-132 でページ全体をスクロールする作りにしたので削除した
 
 		function labelOfUma() {
 			if (!roster.umaId) return '育成ウマ娘を選ぶ';
@@ -12841,25 +12816,24 @@
 
 		function searchEntries(kind, text, type) {
 			const query = normalizeSkillText(text || '');
-			// T140: 育成ウマ娘は実装の新しい順（listUmasNewestFirst）。サポートカードはデータの順の逆のまま
+			// 育成ウマ娘は実装の新しい順（listUmasNewestFirst）。サポートカードはデータの順の逆
 			const pool = kind === 'uma' ? listUmasNewestFirst() : listCards().reverse();
-			// オススメサポの残りの枠から開いたとき（段13・C1）は、①の編成ではなく、指定済みのカードと同じキャラクターを選べないものにする
+			// オススメサポの残りの枠から開いたときは、①の編成ではなく、指定済みのカードと同じキャラクターを選べないものにする
 			const ext = picking && picking.external ? picking.external : null;
 			const used = kind === 'card' ? (ext ? ext.used : roster.cardIds.filter(Boolean)) : [];
-			// 2026-10-27（セッションJ・作業3）: ①の「サポートカードを選ぶ」の小窓は SSR だけを出す（一覧・検索・種類の絞り込み・件数の文）。
-			// T80（C-270・2026-11-02）: ②から開いたとき（ext＝オススメサポの残りの枠・②のパネルの枠）は SSR と SR だけ（R は出さない。オススメの計算の候補と同じ）。
+			// 選べる候補: ①の小窓は SSR だけ。②から開いたとき（ext＝オススメサポの残りの枠・②のパネルの枠）は SSR と SR だけ（C-270。オススメの計算の候補と同じ）。
 			// 保存済みの編成・セットに入っている R・SR はそのまま残す（ここは選ぶ候補だけ。開いただけでは書き換えない）
 			return pool
 				.filter(e => kind !== 'card' || (ext ? OUTSIDE_PICK_CARD_RARITIES.indexOf(e.rarity) !== -1 : e.rarity === ROSTER_PICK_CARD_RARITY))
 				.filter(e => !type || cardTypeOf(e) === type)
 				.filter(e => !query || normalizeSkillText(formatEntryLabel(e)).indexOf(query) !== -1)
 				.map(e => ({ id: e.id, label: formatEntryLabel(e), used: used.indexOf(e.id) !== -1,
-					// T53: ②のカードのパネルから開いたとき（ext.members）は、グループのカードのメンバー全員で重なりを見る（①と同じ）
+					// ②のカードのパネルから開いたとき（ext.members）は、グループのカードのメンバー全員で重なりを見る（①と同じ）
 					sameChara: !!ext && used.indexOf(e.id) === -1 && (ext.members ? outsideCharasOfCard(e).some(n => ext.charas.indexOf(n) !== -1) : ext.charas.indexOf(e.charaName) !== -1),
 					typeOrder: kind === 'card' ? cardTypeOrderOf(e) : null, rarity: kind === 'card' ? e.rarity : '' }));
 		}
 
-		/** 育成ウマ娘と同じキャラクターのカードを入れようとしたときの知らせ（C-168）。重ならなければ ''。判定は umaSharedCharasOf */
+		/** 育成ウマ娘と同じキャラクターのカードを入れようとしたときの知らせ。重ならなければ ''。判定は umaSharedCharasOf */
 		function umaCharaNoticeOf(newId) {
 			const withUma = umaSharedCharasOf(roster.umaId, findCard(newId));
 			return withUma.length > 0 ? withUma.join('・') + 'が、育成ウマ娘にいるため、入れられません' : '';
@@ -12867,7 +12841,7 @@
 		/**
 		 * ①に新しく入れるカード（newId）が、すでに入っているカード（slotIndex の枠を除く）とキャラクターが重なるときの知らせ。重ならなければ ''。
 		 * 判定はキャラクター名の重なり（charactersOfCard。通常のカードは charaName、グループのカードはメンバー全員）。
-		 * C-168: 育成ウマ娘との重なりも同じ知らせ（1行）にする。育成ウマ娘との重なりを先に知らせる。
+		 * 育成ウマ娘との重なりも同じ知らせ（1行）にする。育成ウマ娘との重なりを先に知らせる。
 		 */
 		function sameCharaNoticeOf(newId, slotIndex) {
 			const mine = charactersOfCard(findCard(newId));
@@ -12893,7 +12867,7 @@
 			const isCard = picking.kind === 'card';
 			const what = isCard ? 'サポートカード' : '育成ウマ娘';
 			const types = isCard ? listCardTypes() : [];
-			// オススメサポの小窓の上に出すとき（段13・C1）は、重なりの順を上げる
+			// オススメサポの小窓の上に出すときは、重なりの順を上げる
 			let h = '<div class="usd-roster-modal" data-usd-el="modal"' + (picking.external ? ' data-usd-over="1"' : '') + '>';
 			h += '<div class="usd-roster-modal-back" data-usd-act="cancel-pick"></div>';
 			h += '<div class="usd-roster-modal-box" role="dialog" aria-modal="true" aria-label="' + what + 'を選ぶ">';
@@ -12932,9 +12906,9 @@
 			if (hits.length === 0) { box.innerHTML = '<p class="usd-roster-note">見つかりません。</p>'; return; }
 			const shown = hits.slice(0, PICK_LIST_LIMIT);
 			const plain = picking.kind !== 'card';
-			// C-186: カードの候補は、面を無彩色にして、左に種別アイコン・右にレアリティバッジ（色が出るのはこの2つだけ）。色の塗りと虹の枠は使わない
+			// カードの候補は、面を無彩色にして、左に種別アイコン・右にレアリティバッジ（色が出るのはこの2つだけ）
 			const lead = (h) => h.typeOrder === null || h.typeOrder === undefined ? '' : '<span class="usd-name-hit-lead">' + cardTypeIconHtml(h.typeOrder) + '</span>';
-			const rarityPlace = picking && picking.external ? '' : CARD_PLACE_ROSTER;   // ②のオススメサポの残りの枠から開いたときは SSR・SR の両方（C-187）
+			const rarityPlace = picking && picking.external ? '' : CARD_PLACE_ROSTER;   // ②のオススメサポの残りの枠から開いたときは SSR・SR の両方
 			const tail = (h) => cardRarityIconHtml(h.rarity, rarityPlace);
 			const typeAttr = (h) => (h.typeOrder === null || h.typeOrder === undefined) ? '' : ' data-type-order="' + h.typeOrder + '"';
 			box.innerHTML = '<div class="usd-name-list">' + shown.map((h, i) => (h.used || h.sameChara)
@@ -12950,7 +12924,7 @@
 					: '<p class="usd-roster-note">' + hits.length + '件</p>');
 		}
 
-		/** イベントを選ぶ小窓を開いている列の、未選択の数（段7の (19)。▼の点に使う）。 */
+		/** イベントを選ぶ小窓を開いている列の、未選択の数。 */
 		function unselectedCountOf(res, memberKey) {
 			return res.events.filter(e => e.memberKey === memberKey && e.pending).length + (res.acquireEvents || []).filter(e => e.memberKey === memberKey && e.unseen).length;
 		}
@@ -12966,11 +12940,9 @@
 			/* ── 上位層: 編成のタブと名前 ── */
 			h += '<div class="usd-roster-top">';
 			const full = saved.length >= ROSTER_LIMIT;
-			// 編成のタブ（段7の (5)）。1行の横スクロール。選んだタブは見える位置まで送る（revealSelectedTab）。
-			// 上限に達したら「＋新規」は薄く押せない見た目（押すと知らせを出す）
-			// 段7b の ①：名前の入力欄・✓・× の行は無くした。選んでいるタブの名前の右に ✎ と ×、編集中はそのタブが 入力欄・✓・↩ に変わる
-			// （共有の部品 namedTabsHtml。②因子周回のタブも同じもの）
-			if (!setBased) {   // 段8: セットの名前・切り替えは共通の見出しの帯（special）。編成のタブは出さない
+			// 編成のタブ。1行の横スクロール。選んだタブは見える位置まで送る（revealSelectedTab）。上限に達したら「＋新規」は押すと知らせを出す。
+			// 選んでいるタブの名前の右に ✎ と ×、編集中はそのタブが 入力欄・✓・↩ に変わる（共有の部品 namedTabsHtml）
+			if (!setBased) {   // セットの名前・切り替えは共通の見出しの帯（special）。編成のタブは出さない
 			h += '<div class="usd-roster-tabs" data-usd-el="roster-tabs-wrap">';
 			h += namedTabsHtml(
 				[{ id: '', label: '＋新規', isNew: true, selected: !selectedId, title: full ? '編成は' + ROSTER_LIMIT + '件までです' : '新しい編成（未保存）',
@@ -13001,8 +12973,8 @@
 			}
 			h += '</div>';
 
-			/* ── 合計の1行（段8・C で、育成ウマ娘とカードのパネルの上へ移した）。読み込み中は何も出さず、読めなかったときだけ知らせる ── */
-			// 段9: 帯には「↺」（リセット）があるので、編成が空でも出す（押せないだけ）
+			/* ── 合計の1行。読み込み中は何も出さず、読めなかったときだけ知らせる ── */
+			// 帯には「↺」（リセット）があるので、編成が空でも出す（押せないだけ）
 			if (res.items.length > 0 || ptView) {
 				if (ptView) h += ptSummaryHtml(ptView, res);
 				else if (ptDataStatus() === 'failed') h += '<p class="usd-roster-alert" data-usd-el="pt-error">Pt のデータを読み込めませんでした</p>';
@@ -13010,11 +12982,10 @@
 
 			/* ── 下位層: 育成ウマ娘 と サポートカード ── */
 			h += '<div class="usd-roster-lower">';
-			// 育成ウマ娘（段7b の ③⑦⑧）: パネル名の行（名前＋（i））は無し。（i）は選択欄の右隣。選んだ状態は白文字・黒背景。
-			// 名前の前に育成ウマ娘の印（表の列見出しと同じ部品。2026-10-26 に ◆ から画像へ）。名前は省略記号で切り、全文は title と aria-label
+			// 育成ウマ娘: （i）は選択欄の右隣。名前の前に育成ウマ娘の印（表の列見出しと同じ部品）。名前は省略記号で切り、全文は title と aria-label
 			const umaChip = rosterIconHtml('uma', '育成ウマ娘', 'usd-roster-umamark');
 			h += '<div class="usd-roster-sub"><div class="usd-roster-umarow">';
-			// 段G(6): 育成ウマ娘のタイルも通常は細い枠。太い枠は、育成ウマ娘の選択の窓を開いているときだけ（--sel）
+			// 通常は細い枠。太い枠は、育成ウマ娘の選択の窓を開いているときだけ（--sel）
 			h += '<div class="usd-roster-pickbox usd-roster-umabox' + (roster.umaId ? ' usd-roster-pickbox--filled' : '') + (picking && picking.kind === 'uma' ? ' usd-roster-pickbox--sel' : '') + '">';
 			h += '<button type="button" class="usd-roster-pickbtn" data-usd-act="pick-uma" data-usd-el="pick-uma" title="' + esc(labelOfUma()) + '" aria-label="' + esc('育成ウマ娘：' + labelOfUma()) + '">'
 				+ umaChip + '<span class="usd-roster-pickname">' + esc(labelOfUma()) + '</span></button>';
@@ -13024,13 +12995,11 @@
 			h += '</div>';
 			h += '</div>';
 
-			// サポートカード（段7の (9)(10)・段7b の ⑧）: 見出しは無し。各パネルは小さく、375px で3列×2行。× は中の右端。名前の前に番号のバッジ
 			h += '<div class="usd-roster-sub"><div class="usd-roster-slots" data-usd-el="card-slots">';
-			// ①の6枚は、②のオススメサポの小窓のカードと同じタイル（無彩色の面・2px の縁・種別アイコン・名前12px〔2列表示は11px〕・二つ名10px〔同9px〕・×）。番号の丸バッジと種類色の塗りは使わない。
+			// ①の6枚は、②因子周回のカードのパネルと共通の部品（rosterCardTileHtml）で、見た目は②のオススメサポの小窓のカードと同じタイル。
 			// レアリティの印は SR だけ（SSR の印は出さない）。空きの枠は破線の「サポカを選ぶ」
-			// T53: タイルは②因子周回のカードのパネルと共通の部品（rosterCardTileHtml。描く中身は今までと同じ）
 			for (let i = 0; i < ROSTER_CARD_SLOTS; i++) {
-				// 段G(6): ①のタイルは通常は細い枠。太い枠（--pinned）は、いま選んでいる（カードの選択の窓を開いている）タイルだけ
+				// ①のタイルは通常は細い枠。太い枠（--pinned）は、いま選んでいる（カードの選択の窓を開いている）タイルだけ
 				h += rosterCardTileHtml(i, roster.cardIds[i], { pickAct: 'pick-card', pickEl: 'pick-card', clearAct: 'clear-card', clearEl: 'clear-card', tileEl: 'roster-tile',
 					nameEl: 'roster-tile-name', nickEl: 'roster-tile-nick', emptyName: labelOfCard(i), selected: !!(picking && picking.kind === 'card' && picking.index === i) });
 			}
@@ -13040,9 +13009,9 @@
 			/* ── 得られるスキルの表 ── */
 			const colClass = (m) => m.kind === 'uma' ? ' usd-roster-gc--uma' : m.kind === 'scenario' ? '' : (m.no % 2 === 0 ? ' usd-roster-gc--alt' : '');
 			const colName = (m) => m.kind === 'scenario' ? esc(m.label) : (m.kind === 'uma' ? '育成ウマ娘' : String(m.no)) + (m.label ? '：' + esc(m.label) : '（空き）');
-			// 並べ替えのボタンの絵（段7b の ⑧）: 漏斗。押していない＝輪郭、押している＝塗りつぶし（インラインの SVG。色は currentColor）
+			// 並べ替えのボタンの絵: 漏斗。押していない＝輪郭、押している＝塗りつぶし（インラインの SVG。色は currentColor）
 			const funnelSvg = '<svg class="usd-roster-funnel" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 2.5h12L9.8 8v4.7L6.2 14.5V8z"/></svg>';
-			// 列見出し（C-187・2026-10-26 に3種の列で共通にした）: 印のアイコン（24px）だけのボタン。押すとメニュー（イベント/スキル・ソート）。
+			// 列見出し（3種の列で共通）: 印のアイコン（24px）だけのボタン。押すとメニュー（イベント/スキル・ソート）。
 			// サポカは種別アイコン、育成ウマ娘はキャラアイコン、シナリオはシナリオアイコン。未選択のイベントがあるあいだは左上に「!」、
 			// 結果・取得の段階を切り替えているイベントがあるときは右上に小さな点。サポカの空きの枠は押せない（破線の枠だけ）。種別が決まらないカードは名前の先頭1文字
 			const colHead = (m) => {
@@ -13052,7 +13021,7 @@
 				const n = m.typeOrder;
 				const typed = m.kind === 'card' && cardTypeKnown(n);
 				const sorted = sortKey === m.key;
-				// 読み上げ: サポカは「N枚目：<名前>（<種別>）のメニュー」（並びは読み上げだけに残す。C-188）。育成ウマ娘は「育成ウマ娘：<名前>のメニュー」、シナリオは「シナリオ『…』のメニュー」
+				// 読み上げ: サポカは「N枚目：<名前>（<種別>）のメニュー」（枠の順番が出るのは読み上げだけ）。育成ウマ娘は「育成ウマ娘：<名前>のメニュー」、シナリオは「シナリオ『…』のメニュー」
 				const head = m.kind === 'card' ? m.no + '枚目：' + (m.shortLabel || m.label) + '（' + (typed ? cardTypeLabelOf(n) : '種別不明') + '）'
 					: m.kind === 'uma' ? '育成ウマ娘' + (m.label ? '：' + (m.shortLabel || m.label) : '') : (m.label || '');
 				const label = head + 'のメニュー' + (info.unsel > 0 ? '（未選択' + info.unsel + '件）' : '') + (info.picked > 0 ? '（結果を切り替え中' + info.picked + '件）' : '')
@@ -13075,16 +13044,14 @@
 				h += '<p class="usd-roster-note">育成ウマ娘とサポートカードを選ぶと、ここに出ます。</p>';
 			} else {
 				const members = res.members;
-				// 前段の1行（「ヒントLv0：…」。段8・C でパネルの下へ）
+				// 前段の1行（「ヒントLv0：…」）
 				if (ptView) h += ptSubHtml(ptView);
-				// 絞り込み（段7の (17)）: 距離・脚質・バ場。選択肢は TAG_AXES から。レースで固定している軸（④・段8）は選べない状態で、レースの値を選んだ形（小さな錠の印）。
-				// 行は②因子周回の選択欄（C-244）と同じ部品（rosterFilterRowHtml）
+				// 絞り込み: 距離・脚質・バ場。選択肢は TAG_AXES から。レースで固定している軸は選べない状態で、レースの値を選んだ形（小さな錠の印）。
+				// 行は②因子周回の選択欄と同じ部品（rosterFilterRowHtml）
 				h += rosterFilterRowHtml(roster);
-				// 「絞り込み中」の印は段7c（L）で削除した（条件は（?）の小窓に残る）。セレクトの行の高さは絞り込みで変わらない
-				// 並べ替え（段7の (16)）: 押した列のメンバーが得るスキルを上へ（安定ソート）
-				// 並び（段7e の (1)）: 金スキルと、その直前の白スキルが同じ表にあるときは、金スキルの直下に前段の白を置く（単位として動かす）。
-				// 並べ替えも単位ごと: 組のどちらかにその列の○があれば組ごと上へ寄せる（安定ソート）
-				// 金スキルの下位の白（表に行が無いもの）を「└」の行にする（作業4）。表示用の合成の行（it.derived）。取得の集合・合計・種数・②は変わらない
+				// 並び: 金スキルと、その直前の白スキルが同じ表にあるときは、金スキルの直下に前段の白を置く（単位として動かす）。
+				// 並べ替え（押した列のメンバーが得るスキルを上へ）も単位ごと: 組のどちらかにその列の○があれば組ごと上へ寄せる（安定ソート）
+				// 金スキルの下位の白（表に行が無いもの）を「└」の行にする。表示用の合成の行（it.derived）。取得の集合・合計・種数・②は変わらない
 				const derivedMap = ptView ? derivedPrevRowsOf(res.visibleItems, res.offIds, ptView.pt) : new Map();
 				const derivedByGold = new Map();
 				derivedRowById = new Map();
@@ -13097,24 +13064,23 @@
 				let units = arrangeStepUnits(res.visibleItems, derivedByGold);
 				const toneSort = typeof sortKey === 'string' && sortKey.indexOf('tone:') === 0 ? sortKey.slice(5) : null;
 				if (toneSort !== null) {
-					// 種類の漏斗（段13・B3）: 行の色分け（段7e の rowToneOf）と同じ基準で、その種類を持つまとまりを上へ（安定ソート。金と直下の前段の白は崩さない）
-					// ◎のボタン（C-168）は、◎／○の2つの状態を持つ行（circleCandidates）を上へ。ほかの種類は行の色分けと同じ基準
+					// 種類の漏斗: 行の色分け（rowToneOf）と同じ基準で、その種類を持つまとまりを上へ（安定ソート。金と直下の前段の白は崩さない）
+					// ◎は、◎／○の2つの状態を持つ行（circleCandidates）を上へ
 					const hit = toneSort === 'circle' ? (u) => u.some(it => res.circleCandidates.has(it.skillId)) : (u) => u.some(it => !!rowToneOf(it.skillId)[toneSort]);
 					units = units.filter(hit).concat(units.filter(u => !hit(u)));
 				} else if (sortKey !== null && members.some(m => m.key === sortKey)) {
 					const hit = (u) => u.some(it => it.members.indexOf(sortKey) !== -1);
 					units = units.filter(hit).concat(units.filter(u => !hit(u)));
 				}
-				// 行の◎／○の切り替えボタンは、見出しの◎のボタンが「入」のときだけ出す（C-168）
+				// 行の◎／○の切り替えボタンは、見出しの漏斗で◎を選んでいるときだけ出す
 				const circleMode = sortKey === 'tone:circle';
 				const prevRowIds = new Set();
 				units.forEach(u => u.slice(1).forEach(it => prevRowIds.add(it.skillId)));
 				const rows = [].concat.apply([], units);
 				h += '<div class="usd-roster-grid-wrap"><div class="usd-roster-grid" role="table" aria-label="本育成で得られるスキル"'
 					+ ' style="--usd-roster-cols:' + members.length + '">';
-				// スキル名の列見出し（段13・B3。T52 で入口を1つに）: 名前の右に4つのアイコン（回復・◎・緑〔パッシブ〕・デバフ）と漏斗1つ。範囲全体が並べ替えの入口（toneSortHeadHtml）。
+				// スキル名の列見出し: 名前の右に4つのアイコン（回復・◎・緑〔パッシブ〕・デバフ）と漏斗1つ。範囲全体が並べ替えの入口（toneSortHeadHtml）。
 				// 小窓で選んだ種類のスキルを上へ寄せる（行は減らさない）。メンバーの列の漏斗と同じ sortKey を使うので、有効なのは全部で1つだけ
-				// C-131: C-129 で「スキル名」の下に置いた「低効果を除外」は削除した（低効果の除外が要るのは②の場面で、①では不要）
 				h += '<div class="usd-roster-grow" role="row">'
 					+ '<div class="usd-roster-gc usd-roster-gc--name usd-roster-gh usd-roster-gh--skill" role="columnheader" aria-label="スキル名"><span class="usd-roster-ghtitle" aria-hidden="true">スキル名</span>'
 					+ toneSortHeadHtml(toneSort, 'roster') + '</div>'
@@ -13128,17 +13094,17 @@
 				}
 				rows.forEach((it) => {
 					const isOff = it.sure && res.offIds.has(it.skillId);
-					// ◎に上げた行（C-165）: 名前と Pt を◎のものにする（進化の行と同じ作り）。行の識別（data-skill-id）・種数・絞り込みは○のまま
+					// ◎に上げた行: 名前と Pt を◎のものにする（進化の行と同じ作り）。行の識別（data-skill-id）・種数・絞り込みは○のまま
 					const circleId = isOff ? null : (res.circleOf.get(it.skillId) || null);
 					const x = ptView ? ptView.byId.get(circleId || it.skillId) : null;
 					const rarity = x ? x.rarity : (skillPtData.skillPt instanceof Map && skillPtData.skillPt.get(it.skillId) ? skillPtData.skillPt.get(it.skillId).rarity : null);
-					// ●の行の名前セルの左に、取得するかどうかの小さなチェック（段7c の M。既定はオン。△の行には付けない）
-					// 金スキルの下位の白の合成の行（作業4）は取得のチェックを付けず、チェックの幅だけ空ける（「└」を●の「└」の行と揃える）
+					// ●の行の名前セルの左に、取得するかどうかの小さなチェック（既定はオン。△の行には付けない）
+					// 金スキルの下位の白の合成の行は取得のチェックを付けず、チェックの幅だけ空ける（「└」を●の「└」の行と揃える）
 					const takeBox = it.derived ? '<span class="usd-roster-takespace" aria-hidden="true"></span>' : it.sure
 						? '<label class="usd-roster-take"><input type="checkbox" data-usd-act="take-skill" data-skill-id="' + esc(it.skillId) + '"'
 							+ (isOff ? '' : ' checked') + ' aria-label="' + esc(it.name + 'を取得する') + '" /></label>'
 						: '';
-					// 色分け（段7e の (2)〜(5)）。取得しない（オフ）の行は今までの見た目のまま（地も文字も薄い色）
+					// 色分け。取得しない（オフ）の行には付けない（地も文字も薄い色）
 					const tone = rowToneOf(it.skillId);
 					const evoId = isOff ? null : evolvedIdOf(it.skillId);   // 進化させている金スキルは、名前を進化先にして進化先の色で出す（Pt は元のまま）
 					const shownId = circleId || it.skillId;
@@ -13160,17 +13126,16 @@
 						+ '</div>';
 				});
 				h += '</div></div>';
-				// 表の最下段の凡例（育成ウマ娘・カード名の一覧）は段7c（L）で削除した（デスクトップでも出さない）
 			}
 			h += '</div>';
 			h += '</div>';
 
-			// 表の中のスクロール位置を描き直しても保つ（段7c の M。チェックを押したとき、表の途中の行が先頭へ戻って見えなくなるため）。
+			// 表の中のスクロール位置を描き直しても保つ（チェックを押したとき、表の途中の行が先頭へ戻って見えなくなるため）。
 			// 並べ替え・絞り込みのときだけ先頭へ戻す（行の顔ぶれ・並びが変わるので、先頭から見せる）
 			const oldWrap = container.querySelector('.usd-roster-grid-wrap');
 			const keepGrid = oldWrap && !gridScrollReset ? { top: oldWrap.scrollTop, left: oldWrap.scrollLeft } : null;
 			gridScrollReset = false;
-			// 描き直しの前に、検索欄・名前の欄に focus があったか（あったときだけ、描き直しのあとに当て直す。C-128）
+			// 描き直しの前に、検索欄・名前の欄に focus があったか（あったときだけ、描き直しのあとに当て直す）
 			const findHadFocus = inputFocusedIn(modalHost, 'find');
 			const nameHadFocus = inputFocusedIn(container, 'name');
 			container.innerHTML = h;
@@ -13179,24 +13144,24 @@
 				const nw = container.querySelector('.usd-roster-grid-wrap');
 				if (nw) { nw.scrollTop = keepGrid.top; nw.scrollLeft = keepGrid.left; }
 			}
-			// 名前を押すと説明の小窓（段7の (14)。ⓘ と長押しはやめた）。「いまの設定」の1行と系列の注記は開く直前に求める
+			// 名前を押すと説明の小窓。「いまの設定」の1行と系列の注記は開く直前に求める
 			attachSkillInfoIn(container, (id) => ({ skillId: id, trigger: 'self', getLine: () => infoLineFor(id), getNote: () => { const r = computed(); return shareNoteOf(circleBaseOf(r, id), r); }, getCombo: () => comboInfoFor(id) }));
 			const host = ensureModalHost();
 			host.innerHTML = searchHtml();
 			refreshIcons();
-			// 編成のタブ（(5)）: 入口の並びと同じ仕組み（幅を実測して切り詰め・続きがある側に薄いフェード）を、帯のタブに当てる
+			// 編成のタブ: 入口の並びと同じ仕組み（幅を実測して切り詰め・続きがある側に薄いフェード）を、帯のタブに当てる
 			const strip = q(container, 'roster-tabs');
 			if (strip) strip.classList.add('usd-hscroll');
 			revealSelectedTab(container, true);
 			scanEntryRows();
-			// 検索欄へ focus を当てるのは、マウスで開いた直後か、描き直しの前に focus があったときだけ（C-128。
-			// タッチで開いたとき・種類を押したときに当てると、入力欄に触れていないのにスマホのキーボードが出る）
+			// 検索欄へ focus を当てるのは、マウスで開いた直後か、描き直しの前に focus があったときだけ。
+			// タッチで開いたとき・種類を押したときに当てると、入力欄に触れていないのにスマホのキーボードが出る
 			if (picking && (pickFocusOnce || findHadFocus)) {
 				const input = q(host, 'find');
 				if (input) { focusNoScroll(input); input.setSelectionRange(input.value.length, input.value.length); }
 			}
 			pickFocusOnce = false;
-			// 名前の欄は、✎で開いた直後か、描き直しの前に focus があったときだけ（C-128）
+			// 名前の欄は、✎で開いた直後か、描き直しの前に focus があったときだけ
 			if (nameEdit && (nameEdit.focusOnce || nameHadFocus)) {
 				const input = q(container, 'name');
 				if (input && global.document.activeElement !== input) { focusNoScroll(input); input.setSelectionRange(input.value.length, input.value.length); }
@@ -13207,21 +13172,21 @@
 			// 進化の画面が開いていれば、中身を作り直す（選んだ結果をその場で映す）
 			if (evoSheet) refreshEvoSheet();
 			notifySureCount(res);
-			// 本育成のぶんが変わったことを、②へ知らせる（段5・段7）
+			// 本育成のぶんが変わったことを、②へ知らせる
 			emitRosterPtChange();
 		}
 
 		/* ------------------------------------------------------------
-		 * イベントを選ぶ小窓（段7の (19)）。列見出しの▼で開く。そのカードの、選択肢が2つ以上あるイベントと、
+		 * イベントを選ぶ小窓。列見出しのメニューの「イベント/スキル」で開く。そのカードの、選択肢が2つ以上あるイベントと、
 		 * 同じキャラクターの共通イベントを並べ、選択肢を1つ選べる（もう一度押すと未選択）。既定（絞り込み後に
 		 * 残るスキルを成功側に持つ選択肢が1つだけ）は「自動」と添える。保存するのは利用者が選んだものだけ（roster.eventChoices）。
 		 * ------------------------------------------------------------ */
 		/** 列見出しの data-member-key の値をメンバーのキーに戻す（育成ウマ娘・カードは数、シナリオは 'scenario'）。 */
 		function memberKeyOf(attr) { return attr === SCENARIO_KEY ? SCENARIO_KEY : Number(attr); }
-		let eventsPane = 0;          // 狭い幅の小窓で見せているペイン（0＝イベント、1＝取得できるスキル。段7b の ⑩。保存しない）
+		let eventsPane = 0;          // 狭い幅の小窓で見せているペイン（0＝イベント、1＝取得できるスキル。保存しない）
 		/** ①の小窓の中身。作りは共有の buildEventsInfo（オススメサポのカード名の小窓と同じ）。選択肢を押すと①の編成に保存する */
 		function fillEventsInfo(body, res, memberKey) {
-			// 衣装の小窓（育成ウマ娘）だけ、その衣装の進化（パターンA）を出す（C-153）
+			// 衣装の小窓（育成ウマ娘）だけ、その衣装の進化（パターンA）を出す
 			const mem = res.members.find(x => x.key === memberKey);
 			return buildEventsInfo(body, res, memberKey, { wanted: filterPredicate(), interactive: true, showUnselected: true,
 				evoUmaId: mem && mem.kind === 'uma' ? roster.umaId : null,
@@ -13260,9 +13225,9 @@
 				+ ' <span class="usd-ev-title-text">' + esc(m.label || '') + '</span>';
 		}
 		/**
-		 * 列（サポカ・育成ウマ娘・シナリオ）の、イベントの選択に関わるものの数（見出しの「！」・点・メニューの文言に使う）。2026-10-26 に3種の列で共通にした。
-		 * hasEvents＝メニューに「イベント/スキル」を出すか。サポカは選ぶイベントか結果の切り替えがあるとき。育成ウマ娘はそれに加えて読み取り専用の行・取得の切り替えがあるとき
-		 * （それまでの「イベントを選ぶ」ボタンを出していた条件と同じ）。シナリオは常に出す（イベントのスキルが無い間は、小窓の既存の空の表示「選ぶイベントはありません」）。
+		 * 列（サポカ・育成ウマ娘・シナリオ）の、イベントの選択に関わるものの数（見出しの「！」・点・メニューの文言に使う）。
+		 * hasEvents＝メニューに「イベント/スキル」を出すか。サポカは選ぶイベントか結果の切り替えか固定のイベントがあるとき。育成ウマ娘はそれに加えて読み取り専用の行・取得の切り替えがあるとき。
+		 * シナリオは常に出す（イベントのスキルが無い間は、小窓の空の表示「選ぶイベントはありません」）。
 		 * unsel は未選択（育成ウマ娘は取得の切り替えの未確認も数える）、picked は結果を切り替えた数、acquired は取得の段階を選んだ数（育成ウマ娘だけ）
 		 */
 		function memberColInfoOf(r, m) {
@@ -13270,7 +13235,7 @@
 			const picked = (r.resultEvents || []).filter(e => e.memberKey === m.key && e.pos > 0).length;
 			if (m.kind === 'scenario') return { hasEvents: true, unsel: evs.filter(e => e.pending).length, picked: picked, acquired: 0 };
 			const hasResult = !!m.label && (r.resultEvents || []).some(e => e.memberKey === m.key);
-			// 2026-10-27（セッションJ・作業4）: 固定の共通イベントの箱だけを持つカード（例：［巫女］吾妻）にも「イベント/スキル」を出す
+			// 固定の共通イベントの箱だけを持つカード（例：［巫女］吾妻）にも「イベント/スキル」を出す
 			const hasFixed = !!m.label && (r.fixedEvents || []).some(e => e.memberKey === m.key);
 			if (m.kind === 'card') return { hasEvents: evs.length > 0 || hasResult || hasFixed, unsel: evs.filter(e => e.pending).length, picked: picked, acquired: 0 };
 			const hasInfo = !!m.label && (r.infoEvents || []).some(e => e.memberKey === m.key);
@@ -13283,9 +13248,9 @@
 			};
 		}
 		/**
-		 * 列の見出しのアイコンを押したメニュー（C-187。2026-10-26 に育成ウマ娘・シナリオの列も同じメニューにし、文言を「イベント/スキル」「ソート」にした）。これまで列見出しの「番号の丸」と「じょうご」が持っていた動作を、すべてここに移した:
-		 *   ・イベントを選ぶ（番号の丸＝選ぶ必要のあるイベントがあるカードだけ。未選択の件数・結果を切り替え中の件数つき）
-		 *   ・並べ替え（じょうご＝この列が得るスキルを上に寄せる。もう一度で元の並び。押している状態は aria-pressed）
+		 * 列の見出しのアイコンを押したメニュー（3種の列で共通）:
+		 *   ・イベント/スキル（hasEvents の列だけ。未選択の件数・結果を切り替え中の件数などを添える）
+		 *   ・ソート（この列が得るスキルを上に寄せる。もう一度で元の並び。押している状態は aria-pressed）
 		 */
 		function openColMenu(btn, key) {
 			const r = computed();
@@ -13335,11 +13300,11 @@
 				btn: btn, opener: btn, refocus: eventsOpenerSel(memberKey),
 				onClose: () => { eventsFor = null; const b = container.querySelector(eventsOpenerSel(memberKey)); if (b) b.setAttribute('aria-expanded', 'false'); }
 			});
-			// 確認済みにしたら、列見出しの「！」を番号のバッジに戻すために描き直す（開いた小窓の中身も作り直される）
+			// 確認済みにしたら、列見出しの「！」を消すために描き直す（開いた小窓の中身も作り直される）
 			if (seenNow) render();
 			scanEntryRows();
 		}
-		/** 選択を変えたとき、開いたままの小窓の中身を描き直す。小窓の中のスクロール位置（縦・横）は変えない（段7b の ⑥） */
+		/** 選択を変えたとき、開いたままの小窓の中身を描き直す。小窓の中のスクロール位置（縦・横）は変えない */
 		function refreshEventsPopover(res) {
 			if (eventsFor === null || !skillInfoCur || skillInfoCur.key !== 'events:' + uidBase + ':' + eventsFor) { eventsFor = null; return; }
 			const btn = container.querySelector(eventsOpenerSel(eventsFor));
@@ -13364,7 +13329,7 @@
 		}
 
 		/**
-		 * ①のカードを入れる・外す（T67）。変えたあと種別の順→ID の降順に並べ直し、枠の番号を振り直す。
+		 * ①のカードを入れる・外す。変えたあと種別の順→ID の降順に並べ直し、枠の番号を振り直す。
 		 * 列のソート（sortKey＝枠の番号）は、並べ替えていたカードの新しい枠に付け替える（そのカードが無くなったら解除）。
 		 * イベントの選択などはカードの ID（card:<id>）で持っているので、そのまま付いて動く
 		 */
@@ -13380,7 +13345,7 @@
 			selectedId = id || '';
 			const found = id ? findRoster(id) : null;
 			roster = found ? snapshot(found) : restoreDraftRoster();
-			// T67: 開いたときに種別の順に並べて見せる（写しを並べるだけ。保存は利用者が変えたとき）
+			// 開いたときに種別の順に並べて見せる（写しを並べるだけ。保存は利用者が変えたとき）
 			roster.cardIds = rosterCardSlotsOf(roster.cardIds);
 			picking = null;
 			nameEdit = null;
@@ -13389,7 +13354,7 @@
 		}
 
 		/**
-		 * × を押したとき（段7b の ①。確認の小窓は共有の openConfirmModal）。
+		 * × を押したとき（確認の小窓は共有の openConfirmModal）。
 		 * 「＋新規」の × は、育成ウマ娘・カード・設定・絞り込み・イベントの選択を空に戻す。保存済みの編成の × は、その編成を削除する。
 		 */
 		function askReset() {
@@ -13421,7 +13386,7 @@
 			if (!btn || !(container.contains(btn) || (modalHost && modalHost.contains(btn)))) return;
 			const act = btn.getAttribute('data-usd-act');
 			if (act === 'name') return;   // 入力欄そのもの（input で受ける）
-			// 描き直しで押したボタンが画面の中で動かないようにする（段7b の ⑥）
+			// 描き直しで押したボタンが画面の中で動かないようにする
 			const anchor = captureAnchor(btn);
 			try { dispatchAct(btn, act); } finally { restoreAnchor(anchor, [container, modalHost]); }
 		}
@@ -13443,7 +13408,7 @@
 				openPopover({ key: 'uma-info:' + uidBase, title: '育成ウマ娘', build: fillUmaInfo, btn: btn, opener: btn, refocus: '[data-usd-act="uma-info"]' });
 			}
 			else if (act === 'evo-open') {
-				// 進化の画面（段4）。開いているときにもう一度押すと閉じる（「！」は、パターンBの画面へ切り替える）
+				// 進化の画面。開いているときにもう一度押すと閉じる（「！」は、パターンBの画面へ切り替える）
 				const isBang = btn.hasAttribute('data-evo-tab');
 				if (skillInfoCur && skillInfoCur.key === 'evo:' + uidBase && !isBang) { closeSkillInfo(); return; }
 				openEvoSheet(container.querySelector('[data-usd-el="evo-btn"]') || btn, btn.getAttribute('data-evo-tab') || '');
@@ -13461,7 +13426,7 @@
 			}
 			else if (act === 'pt-uma') {
 				if (btn.disabled) return;
-				// 「覚醒ヒントLv5」の入れ替え（押している＝そのレベル、押していない＝既定のレベル）
+				// 「覚醒Lv5」の入れ替え（押している＝そのレベル、押していない＝既定のレベル）
 				const value = Number(btn.getAttribute('data-value'));
 				const cur = ptView0();
 				if (!cur) return;
@@ -13469,7 +13434,7 @@
 				render();
 			}
 			else if (act === 'circle-toggle') {
-				// ◎／○の切り替え（C-165）。押したボタンが画面の中で動かないようにする（take-skill と同じ決まり）
+				// ◎／○の切り替え。押したボタンが画面の中で動かないようにする（take-skill と同じ決まり）
 				const id = btn.getAttribute('data-skill-id');
 				const anchor = captureAnchor(btn);
 				setCircleKept(id, btn.getAttribute('aria-pressed') === 'true');
@@ -13484,7 +13449,7 @@
 				render();
 			}
 			else if (act === 'tone-sort-open') {
-				// T52（C-262 の (6)）: 列見出しの入口。小窓で種類を1つ選ぶ（メンバーの列の漏斗と同じ sortKey。有効なのは全部で1つだけ・保存しない）
+				// 列見出しの入口。小窓で種類を1つ選ぶ（メンバーの列の漏斗と同じ sortKey。有効なのは全部で1つだけ・保存しない）
 				const cur = typeof sortKey === 'string' && sortKey.indexOf('tone:') === 0 ? sortKey.slice(5) : null;
 				openToneSortPopover(btn, 'tone-sort:' + uidBase, cur, sortKey === null, null, (k) => {
 					sortKey = k === null ? null : 'tone:' + k;
@@ -13514,10 +13479,10 @@
 			else if (act === 'clear-card') { changeCards(() => { roster.cardIds[Number(btn.getAttribute('data-index'))] = null; }); persistNow(); render(); }
 			else if (act === 'take') {
 				const id = btn.getAttribute('data-entry-id');
-				// オススメサポの残りの枠（段13・C1）: ①の編成には書かず、選んだIDを返すだけ
+				// オススメサポの残りの枠: ①の編成には書かず、選んだIDを返すだけ
 				if (picking && picking.external) {
-					// C-168: 育成ウマ娘と同じキャラクターのカードは、残りの枠にも指定できない（追加せず、窓を開いたまま理由を知らせる）
-					// T110（328）: 新しいモードでは①（育成ウマ娘を含む）を使わないので、この制限を外す
+					// 育成ウマ娘と同じキャラクターのカードは、残りの枠にも指定できない（追加せず、窓を開いたまま理由を知らせる）
+					// 「本育成編成なし」のモード（roster.noPlan）では①（育成ウマ娘を含む）を使わないので、この制限を外す
 					const umaWhy = isNoPlanRoster(roster) ? '' : umaCharaNoticeOf(id);
 					if (umaWhy) { pickNotice = umaWhy; render(); renderHits(); return; }
 					const cb = picking.external.onPick;
@@ -13541,7 +13506,7 @@
 				render();
 			}
 			else if (act === 'name-edit') {
-				// 保存済みの編成は今の名前から、「＋新規」は空から（段7b の ①）
+				// 保存済みの編成は今の名前から、「＋新規」は空から
 				nameEdit = { value: selectedId ? (roster.name || '') : '', focusOnce: true };
 				render();
 			}
@@ -13552,8 +13517,8 @@
 		}
 
 		/**
-		 * ①のリセット（段9・C-121）。帯の右端の「↺」で小窓を開き、縦2つのボタン「中身をすべて消す」（赤）／「やめる」。
-		 * 消すのは育成ウマ娘・サポートカード・イベントの選択・スキルのオン/オフ（ROSTER_RESET_KEYS）。**絞り込み（距離・脚質・バ場）・
+		 * ①のリセット。帯の右端の「↺」で小窓を開く。「中身をすべて消す」が
+		 * 消すのは、育成ウマ娘・サポートカード・イベントの選択・スキルのオン/オフ（ROSTER_RESET_KEYS）。**絞り込み（距離・脚質・バ場）・
 		 * 勉強家／切れ者／覚醒Lv の押しボタン・セット名・②は触らない。** 実行したら右下の「元に戻す」で戻せる。
 		 */
 		function openRosterResetPopover(btn) {
@@ -13561,7 +13526,7 @@
 			openPopover({ key: 'roster-reset:' + uidBase, title: '① 本育成編成をリセット', build: fillRosterReset, btn: btn, opener: btn, refocus: '[data-usd-act="roster-reset"]' });
 		}
 		function fillRosterReset(body) {
-			// 戻す範囲を選ぶ（段4・C-150）。上から「取得しないスキルを戻す（X種）」（薄いピンク。押したらすぐ実行して閉じる）・
+			// 戻す範囲を選ぶ。上から「取得しないスキルを戻す（X種）」（薄いピンク。押したらすぐ実行して閉じる）・
 			// 「中身をすべて消す」（赤）・「やめる」。X が0のときも「取得しないスキルを戻す」は押せる見た目のまま、押すと理由を知らせる
 			const x = computed().offList.length;
 			const desc = infoEl('p', 'usd-info-desc usd-reset-desc', x > 0 ? '戻す範囲を選んでください。' : '取得しないスキルはありません。');
@@ -13612,10 +13577,9 @@
 		}
 
 		/**
-		 * ✓（段7の (6)・段7b の ①②）。保存済みなら名前を確定するだけ。
+		 * 名前の ✓。保存済みなら名前を確定するだけ。
 		 * 「＋新規」なら、いまの中身を新しい編成として保存し、そのタブを選ぶ。**「＋新規」の中身は空に戻さない**
-		 * （育成ウマ娘・カード・設定・絞り込み・イベントの選択はそのまま残る。空になるのは入力した名前だけ。
-		 * 空にするかどうかは、利用者が「＋新規」の × で決める）。保存した編成は別の rosterId を持つ別物。
+		 * （空になるのは入力した名前だけ。中身を空にするかどうかは、利用者が「＋新規」の × で決める）。保存した編成は別の rosterId を持つ別物。
 		 */
 		function commitName() {
 			const nameEl = q(container, 'name');
@@ -13653,7 +13617,7 @@
 		container.addEventListener('change', function (ev) {
 			const el = ev.target;
 			if (el && el.getAttribute && el.getAttribute('data-usd-act') === 'take-skill') {
-				// 取得するかどうかの切り替え（段7c の M）。押したチェックが画面の中で動かないようにする（段7b の ⑥ と同じ決まり）
+				// 取得するかどうかの切り替え。押したチェックが画面の中で動かないようにする
 				const anchor = captureAnchor(el);
 				const id = el.getAttribute('data-skill-id');
 				setSkillTaken(id, el.checked);
@@ -13663,7 +13627,7 @@
 				return;
 			}
 			if (el && el.getAttribute && el.getAttribute('data-usd-act') === 'filter') {
-				// 絞り込み中の印などで上の行の高さが変わっても、押したセレクトが画面の中で動かないようにする（段7b の ⑥）
+				// 絞り込み中の印などで上の行の高さが変わっても、押したセレクトが画面の中で動かないようにする
 				const anchor = captureAnchor(el);
 				gridScrollReset = true;
 				setFilter(el.getAttribute('data-axis'), el.value || '');
@@ -13691,9 +13655,9 @@
 		}
 		container.addEventListener('input', onPanelInput);
 
-		// 周回因子セット（②）へ、本育成のぶんを渡す（段5・段7。special.html の接点は足さず、core の中で受け渡す）。
+		// 周回因子セット（②）へ、本育成のぶんを渡す（core の中で受け渡す）。
 		// sureIds は絞り込みなしの●（②の「本育成編成」と必要Ptが使う）
-		// 本育成サポカ外スキルの除外カードの受け口（段2）。付け外しはそのIDだけを触る。空になったら項目ごと消す（rosterHasContent は項目があれば中身ありと読む）。
+		// 本育成サポカ外スキルの除外カードの受け口。付け外しはそのIDだけを触る。空になったら項目ごと消す（rosterHasContent は項目があれば中身ありと読む）。
 		// 書き込みは persistNow（保存済み＝saveRoster／下書き＝saveDraftRoster／①が空のセット＝attachRosterToTemplate）に乗せる
 		rosterOutsideSink = {
 			getRoster: function () { return snapshot(roster); },
@@ -13714,7 +13678,7 @@
 				return true;
 			}
 		};
-		// スキルの除外（段5）。カードと同じ規則: 触ったときだけ書く・空になったら項目ごと消す・付け外しはそのIDだけ（古いIDは触らない）。書き込みは persistNow に乗せる
+		// スキルの除外。カードと同じ規則: 触ったときだけ書く・空になったら項目ごと消す・付け外しはそのIDだけ（古いIDは触らない）。書き込みは persistNow に乗せる
 		rosterOutsideSink.setSkillExcluded = function (skillId, excluded) {
 			if (typeof skillId !== 'string' || !skillId) return false;
 			const cur = Array.isArray(roster.outsideSkillExcluded) ? roster.outsideSkillExcluded.slice() : [];
@@ -13732,7 +13696,7 @@
 			return true;
 		};
 		/**
-		 * レース条件（④・段8）。row はレースの一覧の行（その写し＝条件そのもの＋元の id を保存する）か null（「指定なし」＝項目ごと消す）。
+		 * レース条件。row はレースの一覧の行（その写し＝条件そのもの＋元の id を保存する）か null（「指定なし」＝項目ごと消す）。
 		 * 同じ条件をもう一度選んだときは書かない。書いたら①を描き直す（距離・バ場の固定が変わるため。②の帯は①の描き直しの知らせで描き直る）。
 		 */
 		rosterOutsideSink.setRace = function (row) {
@@ -13751,11 +13715,11 @@
 			render();
 			return true;
 		};
-		/** 「レース指定なし／本育成編成なし」にする（T108）。①の中身は消さない。レースだけ外す（固定した距離・バ場を残さないため） */
+		/** 「レース指定なし／本育成編成なし」にする。①の中身は消さない。レースだけ外す（固定した距離・バ場を残さないため） */
 		rosterOutsideSink.setNoPlan = function () {
 			if (roster.noPlan === true && roster.race === undefined) return true;
 			delete roster.race;
-			// T110（327）: 初めて新しいモードにしたとき、そのときの②のカードを写して始める
+			// 初めてこのモードにしたとき、そのときの②のカードを写して始める
 			if (!noPlanFactorStoreOf(roster)) roster.noPlanFactor = snapshot(noPlanFactorPick(roster.outsideOptions));
 			roster.noPlan = true;
 			persistNow();
@@ -13776,7 +13740,7 @@
 			return true;
 		};
 		/**
-		 * 絞り込み（距離・脚質・バ場）の1軸（C-244。②因子周回の選択欄から書く）。①のセレクトを変えたときと同じ保存・描き直し（setFilter → render）。
+		 * 絞り込み（距離・脚質・バ場）の1軸（②因子周回の選択欄から書く）。①のセレクトを変えたときと同じ保存・描き直し（setFilter → render）。
 		 * 知らない軸・知らない値・レースで固定している軸は書かない（false）。変わらない値は何もしない
 		 */
 		rosterOutsideSink.setFilter = function (axisKey, value) {
@@ -13792,7 +13756,7 @@
 			return true;
 		};
 		/**
-		 * ◎／○の切り替え（C-245。②因子周回の「◎を○に変えるモード」で、①に関わる○の行を押したとき）。①の circle-toggle と同じ保存・元に戻す・描き直し
+		 * ◎／○の切り替え（②因子周回の「◎を○に変えるモード」で、①に関わる○の行を押したとき）。①の circle-toggle と同じ保存・元に戻す・描き直し
 		 * （setCircleKept → render。①の render が②へ知らせるので、②の名前・Pt も描き直る）。keep＝true で○のまま数える。
 		 * ①の◎の候補（①の表で◎／○の切り替えが出る行）でない id は書かない（false）。変わらない値は何もしない（false）
 		 */
@@ -13803,13 +13767,13 @@
 			return true;
 		};
 		/**
-		 * 「種類」「除外」「枚数」と残りの枠の指定（④・段10・段13。roster.outsideOptions）。patch に入れた項目だけを置き換える
+		 * 「種類」「除外」「枚数」と残りの枠の指定（roster.outsideOptions）。patch に入れた項目だけを置き換える
 		 * （count: 1〜6／typeMin: { 種類の番号: 枚数 }／exclude: { 軸: [値…] }／pinned: [カードID…]）。既定と同じ（5枚・空・除外は初期値）なら、その項目を消し、全部消えたら項目ごと消す。
 		 * 中身が変わらなければ書かない。①の表には効かないので、①は描き直さない。
 		 */
 		rosterOutsideSink.setOptions = function (patch) {
 			if (!patch || typeof patch !== 'object') return false;
-			const next = Object.assign({}, outsideOptionsRawOf(roster));   // T110: 新しいモードでは、②のカードの3項目は写しのものから始める
+			const next = Object.assign({}, outsideOptionsRawOf(roster));   // 「本育成編成なし」のモードでは、②のカードの3項目は写しのものから始める
 			if ('count' in patch) {
 				if (OUTSIDE_COUNT_CHOICES.indexOf(patch.count) === -1) return false;
 				if (patch.count === OUTSIDE_COUNT_DEFAULT) delete next.count; else next.count = patch.count;
@@ -13819,10 +13783,10 @@
 				Object.keys(patch.typeMin || {}).forEach(k => { const n = patch.typeMin[k]; if (OUTSIDE_TYPE_ORDERS.indexOf(Number(k)) !== -1 && Number.isInteger(n) && n >= 1) t[String(Number(k))] = n; });
 				if (Object.keys(t).length === 0) delete next.typeMin; else next.typeMin = t;
 			}
-			// T270: 中団・後方を戻したか。既定（除外）なら項目を消す
+			// 中団・後方を戻したか。既定（除外）なら項目を消す
 			if ('positionIncluded' in patch) { if (patch.positionIncluded) next.positionIncluded = true; else delete next.positionIncluded; }
-			// C-185: 「除外」。保存するのは低効果・デバフ・視野・持久力回復の4つだけ。**4つ以外の保存値（緑スキル・フェーズなど、以前の画面で選べたもの）は読まないが、書き換えも消しもしない**
-			// （4つの値だけを差し替えて、残りはそのまま持つ。ルール28）。4つが初期値と同じで、ほかに持つ値も無いなら項目を消す（保存値が無い＝初期値）。何も除外しないときは {} を書く（初期値と区別する）
+			// 「除外」。保存するのは低効果・デバフ・視野・持久力回復の4つだけ。**4つ以外の保存値（緑スキル・フェーズなど、以前の画面で選べたもの）は読まないが、書き換えも消しもしない**
+			// （4つの値だけを差し替えて、残りはそのまま持つ）。4つが初期値と同じで、ほかに持つ値も無いなら項目を消す（保存値が無い＝初期値）。何も除外しないときは {} を書く（初期値と区別する）
 			if ('exclude' in patch) {
 				const ex = outsideExcludeOf(patch.exclude && typeof patch.exclude === 'object' ? patch.exclude : {});
 				const stored = (next.exclude && typeof next.exclude === 'object' && !Array.isArray(next.exclude)) ? next.exclude : {};
@@ -13837,23 +13801,23 @@
 				const onlyKnown = Object.keys(merged).every(k => (k === 'effect' && merged.effect.every(v => OUTSIDE_EXCLUDE_EFFECTS.indexOf(v) !== -1)) || (k === OUTSIDE_EXCLUDE_EXTRA_KEY && merged[k].every(v => OUTSIDE_EXCLUDE_EXTRAS.some(x => x.v === v))));
 				if (onlyKnown && JSON.stringify(outsideExcludeOf(merged)) === JSON.stringify(outsideExcludeOf(OUTSIDE_EXCLUDE_DEFAULT))) delete next.exclude; else next.exclude = merged;
 			}
-			// 段13・C1: 残りの枠に指定したカード（枠の順）。引けないID・重複は入れない。空なら項目を消す
+			// 残りの枠に指定したカード（枠の順）。引けないID・重複は入れない。空なら項目を消す
 			if ('pinned' in patch) {
 				const p = [];
 				(Array.isArray(patch.pinned) ? patch.pinned : []).forEach(id => { if (typeof id === 'string' && id && findCard(id) && p.indexOf(id) === -1) p.push(id); });
 				if (p.length === 0) delete next.pinned; else next.pinned = p;
 			}
-			// C-225: オススメサポで「追加」を押したときの提案のカード（並びのまま。引けないID・重複は入れない）。空なら項目を消す。書くのは outsideAdd だけ
+			// オススメサポで「追加」を押したときの提案のカード（並びのまま。引けないID・重複は入れない）。空なら項目を消す。書くのは outsideAdd だけ
 			if ('cards' in patch) {
 				const c = outsideCardIdsOf(patch.cards);
 				if (c.length === 0) delete next.cards; else next.cards = c;
 			}
-			// T18: ピン止めしたスキル（押した順）。引けないID・重複は入れない。空なら項目を消す。書くのはピンのボタンだけ（押した時点）
+			// ピン止めしたスキル（押した順）。引けないID・重複は入れない。空なら項目を消す。書くのはピンのボタンだけ（押した時点）
 			if ('skillPins' in patch) {
 				const s = outsideSkillPinsOf(patch.skillPins);
 				if (s.length === 0) delete next.skillPins; else next.skillPins = s;
 			}
-			// T110（326）: 新しいモードでは、②のカードの3項目は写し（roster.noPlanFactor）へ、それ以外は今までどおり outsideOptions へ。元の②のカードには触らない
+			// 「本育成編成なし」のモードでは、②のカードの3項目は写し（roster.noPlanFactor）へ、それ以外は outsideOptions へ。元の②のカードには触らない
 			if (isNoPlanRoster(roster)) {
 				const omit = (src) => { const x = Object.assign({}, src); NO_PLAN_FACTOR_KEYS.forEach(k => { delete x[k]; }); return x; };
 				const cur = (roster.outsideOptions && typeof roster.outsideOptions === 'object') ? roster.outsideOptions : {};
@@ -13877,10 +13841,10 @@
 			return true;
 		};
 		/**
-		 * オススメサポの残りの枠のカードを選ぶ（段13・C1）。①のカード選択の小窓と同じ部品を、オススメサポの小窓の上に出す。
+		 * オススメサポの残りの枠のカードを選ぶ。①のカード選択の小窓と同じ部品を、オススメサポの小窓の上に出す。
 		 * o.used … 指定済みのカードID（「この編成に入っています」）／o.charas … 同じキャラクターを選べないキャラクター名／o.onPick(cardId) … 選んだとき。
 		 * ①の編成には書かない（選んだIDを返すだけ）。
-		 * T53（②のカードのパネル）: o.members … true なら同じキャラクターの判定をグループのメンバー全員で見る（①の判定と同じ）。
+		 * ②のカードのパネルから: o.members … true なら同じキャラクターの判定をグループのメンバー全員で見る（①の判定と同じ）。
 		 */
 		rosterOutsideSink.pickCard = function (o) {
 			const x = o || {};
@@ -13914,18 +13878,18 @@
 			}
 		};
 		if (setBased) {
-			// ②で選んでいるセットに合わせる（段8）。②が先に作られていれば、いま選んでいるセットを開く
+			// ②で選んでいるセットに合わせる。②が先に作られていれば、いま選んでいるセットを開く
 			setHub.listeners.push(function (tid) { if (!container.isConnected) return; loadForSet(tid); });
 			if (setHub.inited && setHub.templateId) loadForSet(setHub.templateId); else render();
 		} else render();
 		// スキルPt の元データがまだ読まれていなければ、読み終わったあとで描き直す（読めなくても描き直す＝知らせを出す）
 		if (!skillPtData.meta.loaded) loadSkillPtData(false).then(function () { render(); });
-		// 進化の対応（段4。skill-evolutions.json）。編成パネルを作るときにだけ読み、読み終わったら描き直す（読めなければ進化の行が無いのと同じ）。効果の段階は必要になったときだけ（evoPlanOf）
-		// 表示開始時の直し (b1)（2026-10-27）: 呼ぶ側が先に読み終えていれば（special の起動）、描き直さない（いまの render がもう読んだ結果で描いている）
+		// 進化の対応（skill-evolutions.json）。編成パネルを作るときにだけ読み、読み終わったら描き直す（読めなければ進化の行が無いのと同じ）。効果の段階は必要になったときだけ（evoPlanOf）
+		// 呼ぶ側が先に読み終えていれば（special の起動）、描き直さない（いまの render がもう読んだ結果で描いている）
 		if (!(evolutionState.status === 'ok' && evolutionState.settled)) loadSkillEvolutions(false).then(function () { render(); });
-		// 進化先が使える条件は説明文の＜…＞から読む（C-152）ので、説明文も一緒に読む（進化の決定は両方が揃ってから。失敗したら次に開いたときにもう一度試す）
+		// 進化先が使える条件は説明文の＜…＞から読むので、説明文も一緒に読む（進化の決定は両方が揃ってから。失敗したら次に開いたときにもう一度試す）
 		if (skillDescState.status !== 'ok') loadSkillDescriptions().then(function () { render(); });
-		// シナリオの固定イベント（段7c の N）。編成パネルを作るときにだけ読む。読み終わったら描き直す（読めなければ列を出さない）
+		// シナリオの固定イベント。編成パネルを作るときにだけ読む。読み終わったら描き直す（読めなければ列を出さない）
 		if (scenarioEventState.status === 'idle' || scenarioEventState.status === 'failed') loadScenarioEvents(false).then(function () { render(); });
 		return {
 			render: render,
