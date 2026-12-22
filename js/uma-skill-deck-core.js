@@ -19,7 +19,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-23a';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-23b';
 
 	/* ============================================================
 	 * 定数
@@ -4827,26 +4827,26 @@
 		return list.filter(it => !moved.has(it.skillId)).map(it => [it].concat(under.get(it.skillId) || []));
 	}
 	/**
-	 * 表の行の色分け（段7e の (2)〜(5)）。判定はマスターの tags だけ（スキル名は決め打ちしない）。
+	 * 表の行の色分け。判定はマスターの tags だけ（スキル名は決め打ちしない）。
 	 *   heal    … 効果タイプが回復（持久力回復）／ debuff … 効果タイプがデバフ（掛かり時間を含む）／ passive … パッシブのタグがある
 	 * 重なったときの優先は呼び出し側で決める（地は 固有 > 金 > 回復。文字は 回復 > デバフ > パッシブ）。
 	 */
 	const ROW_HEAL_EFFECTS = ['stamina'];
 	const ROW_DEBUFF_EFFECTS = ['debuff'];
 	/**
-	 * ①の列見出しの種類の漏斗（段13・B3）。並びは回復・緑（パッシブ）・デバフ。key は rowToneOf の返す印。
+	 * ①の列見出しの種類の漏斗。並びは回復・緑（パッシブ）・デバフ。key は rowToneOf の返す印。
 	 * アイコンは飾り（押せない）: 回復とデバフはオススメサポのボタンと同じ光の形（sparkles）を角丸の四角に白で、緑は「緑スキル」の入口と同じ葉（sprout）
 	 */
 	const ROW_TONE_SORTS = [
 		{ key: 'heal', label: '回復スキル', icon: 'sparkles' },
-		// C-168: ◎のボタン（回復の隣）。対象は rowToneOf ではなく、◎／○の2つの状態を持つ行（visiblePartOf の circleCandidates）。アイコンはモノトーン（icon なし＝インラインの二重丸）
+		// ◎のボタン（回復の隣）。対象は rowToneOf ではなく、◎／○の2つの状態を持つ行（visiblePartOf の circleCandidates）。アイコンはモノトーン（icon なし＝インラインの二重丸）
 		{ key: 'circle', label: '◎と○を切り替えられるスキル', icon: null },
 		{ key: 'passive', label: '緑スキル', icon: 'sprout' },
 		{ key: 'debuff', label: 'デバフスキル', icon: 'sparkles' }
 	];
 	/**
-	 * T52（C-262 の (5)(6)・モック T48）: スキル名の列見出しの「4つのアイコン（回復・◎・緑・デバフ）と漏斗1つ」と、その範囲全体の並べ替えの入口（①の表・②の星取表で同じ形）。
-	 * アイコンは今の大きさ・位置のまま（今まで4つ並んでいた漏斗の場所は、見えない形で残す）。漏斗は1つだけ、4つのアイコンの幅の真ん中の下の段に置く。
+	 * スキル名の列見出しの「4つのアイコン（回復・◎・緑・デバフ）と漏斗1つ」と、その範囲全体の並べ替えの入口（①の表・②の星取表で同じ形）。
+	 * アイコンごとの漏斗の場所は、見えない形で残す（アイコンの位置を保つため）。見える漏斗は1つだけ、4つのアイコンの幅の真ん中の下の段に置く。
 	 * 入口（.usd-roster-toneentry）はアイコンの範囲の幅 × 列見出しのセルの高さいっぱい。どこを押しても同じ並べ替えの小窓（openToneSortPopover）。
 	 * active＝並べている種類の key（無ければ null）。並べているときは漏斗を塗りつぶし、その種類のアイコンにベースカラーの枠。where は 'roster'（①）か 'factor'（②）
 	 */
@@ -4860,7 +4860,7 @@
 		const t = ROW_TONE_SORTS.find(x => x.key === key);
 		return t ? t.label + 'でソート' : 'ソートしない';
 	}
-	/** noCircle: ◎を出さない（T112・回答 371。新しいモードの②の星取表）。アイコンの範囲は3つ分に詰める */
+	/** noCircle: ◎を出さない（「レース指定なし／本育成編成なし」の②の星取表）。アイコンの範囲は3つ分に詰める */
 	function toneSortHeadHtml(active, where, noCircle) {
 		const label = 'ソート（今: ' + toneSortLabelOf(active) + '）';
 		return '<span class="usd-roster-tonebox' + (noCircle ? ' usd-roster-tonebox--nocircle' : '') + '">'
@@ -4873,8 +4873,8 @@
 			+ '</span></span>';
 	}
 	/**
-	 * 並べ替えの小窓（T52）。「回復／◎／緑／デバフを上に寄せる」「並べ替えない」から1つ。active＝今の種類（null＝並べ替えない。
-	 * noneChecked＝false なら「並べ替えない」にも印を付けない〔ほかの並べ替え（メンバーの列など）が有効なとき〕）。disabled＝選べない種類の key の集合。onPick(key|null)。omit＝出さない種類の key（T112・回答 371）
+	 * 並べ替えの小窓。「回復／◎／緑／デバフを上に寄せる」「並べ替えない」から1つ。active＝今の種類（null＝並べ替えない。
+	 * noneChecked＝false なら「並べ替えない」にも印を付けない〔ほかの並べ替え（メンバーの列など）が有効なとき〕）。disabled＝選べない種類の key の集合。onPick(key|null)。omit＝出さない種類の key
 	 */
 	function openToneSortPopover(btn, key, active, noneChecked, disabled, onPick, omit) {
 		openPopover({
@@ -4915,7 +4915,7 @@
 	}
 
 	/**
-	 * 種数の数え方（段7d の ⑫）。**金スキルと、その前段の白スキルの両方を取る（ids に両方ある）ときは、合わせて1種**に数える
+	 * 種数の数え方。**金スキルと、その前段の白スキルの両方を取る（ids に両方ある）ときは、合わせて1種**に数える
 	 * （ゲームでは金を取ると下位は表示されなくなるため）。返り値は「金と組になって数えない白スキルの id」の Set。
 	 * 前段は前段データ（skill-step-up.json）を最下位までさかのぼる。レアリティは skill-pt.json の rarity。
 	 * データが読めていない（Deck 単体ページなど）・金スキルが無いときは空。
@@ -4946,7 +4946,7 @@
 		return list.length - pairedWhiteIds(list).size;
 	}
 	/**
-	 * 見出しの合計の種数だけで使う（C-178）。①で取る金スキル（goldSideIds）と、②の因子セットにある、その金の前段の白（whiteSideIds）は、
+	 * 見出しの合計の種数だけで使う。①で取る金スキル（goldSideIds）と、②の因子セットにある、その金の前段の白（whiteSideIds）は、
 	 * 両方を取るとき1種に数える（pairedWhiteIds の決まりを、①と②をまたぐ場合に広げたもの。金と前段の白の定義は pairedWhiteIds と同じ）。
 	 * 返り値は「引く数」。1つの金につき1種まで。②の中で金と組になっている白（pairedWhiteIds(whiteSideIds)）は②の種数からすでに除かれているので、引かない。
 	 * ①の帯・②の帯の種数は変えない（それぞれ countSkillKinds のまま）。データが読めていない・金が無いときは 0。
@@ -4986,7 +4986,7 @@
 		return (m.rules === 'ok' && m.skillPt !== 'failed') ? 'ok' : 'failed';
 	}
 	/**
-	 * **保存した編成**の、スキルPt の計算に渡す材料（段7c の O の (5)）。②の「本育成編成」に選んだ編成の Pt を、
+	 * **保存した編成**の、スキルPt の計算に渡す材料。②の「本育成編成」に選んだ編成の Pt を、
 	 * ①でその編成を開いていなくても数えられるようにする。決まりは①のパネルと同じ（イベントの選択・絞り込みから決まる既定の選択・
 	 * 取得しないにしたスキル・状態の設定）。返り値は rosterPtSource.getInputs() と同じ形に offIds を加えたもの。
 	 */
@@ -4994,33 +4994,33 @@
 		const copy = snapshot(r);
 		copy.cardIds = rosterCardSlotsOf(copy.cardIds);
 		const res = rosterSkillResultOf(copy);
-		// 段7d の ⑥：①のパネルと同じ「表に出す部分」（絞り込みに当たる行の由来・取得しないスキルを除いた●）を渡す
+		// ①のパネルと同じ「表に出す部分」（絞り込みに当たる行の由来・取得しないスキルを除いた●）を渡す
 		const vp = visiblePartOf(copy, res);
 		const status = skillPtDataStatus();
 		return { status: status, sources: vp.visibleSources, enabledIds: [], sureIds: vp.takenIds, offIds: vp.offList,
-			// ヒントLvの件（C-223）: ①の取得のうち、②でも選べる白（①での合計のヒントLv が低いもの）
+			// ①の取得のうち、②でも選べる白（①での合計のヒントLv が低いもの）
 			lowHintIds: Array.from(rosterLowHintWhiteIdsOf(copy, vp)),
-			// C-242: 由来（sources の memberKey）の名前を引くため（②のマイナスの行の小窓）
+			// 由来（sources の memberKey）の名前を引くため（②のマイナスの行の小窓）
 			members: res.members,
-			// C-245: ①の◎の候補（○ → ◎）と◎で数える行（○ → ◎）。②の行のうち①に関わる○は、名前・◎／○の切り替えを①の状態で出す
+			// ①の◎の候補（○ → ◎）と◎で数える行（○ → ◎）。②の行のうち①に関わる○は、名前・◎／○の切り替えを①の状態で出す
 			circleCandidates: vp.circleCandidates, circleOf: vp.circleOf,
 			settings: status === 'ok' ? resolveRosterPtSettings(copy, skillPtData.rules) : null };
 	}
-	/** 本育成編成が「なし」のときの材料（段7d の ⑥(b)）。編成の Pt は 0 として数える。①で選択中の編成には戻らない */
+	/** 本育成編成が「なし」のときの材料。編成の Pt は 0 として数える。①で選択中の編成には戻らない */
 	function emptyRosterPtInputs() {
 		const status = skillPtDataStatus();
 		return { status: status, sources: [], enabledIds: [], sureIds: [], offIds: [], lowHintIds: [], circleCandidates: new Map(), circleOf: new Map(),
 			settings: status === 'ok' ? resolveRosterPtSettings({}, skillPtData.rules) : null };
 	}
 	/**
-	 * ヒントLvの件（C-223・2026-10-28・おいもさんの決定）。①での合計のヒントLv がこの値以下の白スキルは、①で取得していても②（因子周回）で選べる
+	 * ①での合計のヒントLv がこの値以下の白スキルは、①で取得していても②（因子周回）で選べる
 	 * （親から得ると Lv が上がって安くなるため）。金スキルは対象外（②の親から得られるのは白だけ）。練習のヒント（Lv5）・初期／覚醒（Lv3）は、この値を超えるので自然に外れる。
 	 */
 	const ROSTER_LOW_HINT_LEVEL_MAX = 2;
 	/**
 	 * ①の取得（vp.takenIds）のうち、①での合計のヒントLv（computeRosterPt の items の hintLevel。①の帯と同じ計算・親なし）が
-	 * ROSTER_LOW_HINT_LEVEL_MAX 以下の白スキルの id の Set。◎に上げた行（C-165）は○の id で、L は◎の項目（根の○の L）を使う。
-	 * 元データが使えないときは空（今までどおり①の取得はすべて②で選べない）。
+	 * ROSTER_LOW_HINT_LEVEL_MAX 以下の白スキルの id の Set。◎に上げた行は○の id で、L は◎の項目（根の○の L）を使う。
+	 * 元データが使えないときは空（①の取得はすべて②で選べない）。
 	 */
 	function rosterLowHintWhiteIdsOf(r, vp) {
 		const out = new Set();
@@ -5060,15 +5060,14 @@
 	}
 
 	/**
-	 * 編成パネル（①）が計算した「本育成のぶん」を、スキルセットのパネル（②。special だけ）へ渡す内部の受け渡し（段5）。
+	 * 編成パネル（①）が計算した「本育成のぶん」を、スキルセットのパネル（②。special だけ）へ渡す内部の受け渡し。
 	 * 編成パネルは作るときに自分を登録し（rosterPtSource.getInputs() は呼ぶたびに現在の値を返す）、描き直すたびに
 	 * emitRosterPtChange() で知らせる。スキルセットのパネルはそれを受けて必要Ptを描き直す。
-	 * **special.html の接点は足していない**（core の中だけで足りる）。編成パネルが無い画面（Deck 単体ページ）では
-	 * rosterPtSource が null のままなので、必要Ptは出ない。
+	 * 編成パネルが無い画面（Deck 単体ページ）では rosterPtSource が null のままなので、必要Ptは出ない。
 	 */
 	let rosterPtSource = null;
 	/**
-	 * 本育成サポカ外スキル（段2・C-122）の除外カード（roster.outsideCardExcluded）を書く受け口。①のパネルが作るときに自分を登録する。
+	 * 本育成サポカ外スキルの除外カード（roster.outsideCardExcluded）を書く受け口。①のパネルが作るときに自分を登録する。
 	 * 書き込みは必ず①のメモリ上の roster 経由（②が保存データへ直接書くと、①の次の書き込みが古い roster で上書きして消すため）。
 	 * ①が無い画面（Deck 単体ページ）では null のまま＝何もしない。
 	 */
@@ -5108,7 +5107,7 @@
 		saveUserData();
 	}
 
-	/* ---- セット（段8・C-120。special だけ）----
+	/* ---- セット（special だけ）----
 	   セット＝ template（因子周回）＋ その baseRosterId が指す roster（本育成編成）。選んでいるセットは②（createTemplateManager）が持ち、
 	   描き直すたびに setHubPublish() で知らせる。①（createRosterPanel）はそれを受けて、そのセットの編成を開く。
 	   templateId は保存済みのセットの id、'' は「＋新規」（下書き。template と roster の下書きが対）。 */
@@ -5143,7 +5142,7 @@
 		return true;
 	}
 	/**
-	 * ①のリセットで消すもの（段9・C-121）。育成ウマ娘・サポートカード・イベントの選択・スキルのオン/オフ。
+	 * ①のリセットで消すもの。育成ウマ娘・サポートカード・イベントの選択・スキルのオン/オフ。
 	 * **絞り込み（距離・脚質・バ場）・勉強家／切れ者／覚醒Lv の押しボタン（roster.pt）・名前は触らない。**
 	 */
 	const ROSTER_RESET_KEYS = ['umaId', 'cardIds', 'eventChoices', 'offSkillIds', 'evolutionChoices', 'evolutionBSeen', 'keepCircleIds', 'resultPicks', 'acquirePicks', 'acquireSeen'];
@@ -5162,19 +5161,19 @@
 	}
 
 	/**
-	 * セットのレース条件（オススメサポ ④・段8・2026-10-04。roster.race）。保存してあるのは、選んだときのレースの行の写し（条件そのもの）と元の id。
-	 * 触ったときだけ書く・「指定なし」で項目ごと消す・schemaVersion は 7 のまま・読み込み時に補わない（ルール28）。
+	 * セットのレース条件（roster.race）。保存してあるのは、選んだときのレースの行の写し（条件そのもの）と元の id。
+	 * 触ったときだけ書く・「指定なし」で項目ごと消す・schemaVersion は上げない・読み込み時に補わない（ルール28）。
 	 * **一覧から消えたレースも、保存値を書き換えずに同じ条件で読む**。形が崩れていれば「レース条件なし」（null）と読む。
 	 */
 	function raceOfRoster(r) {
 		return normalizeRaceRow(r && r.race);
 	}
 	/*
-	 * レース欄の新しいモード「レース指定なし／本育成編成なし」（T108・2026-11-05）。roster.noPlan === true。
+	 * レース欄のモード「レース指定なし／本育成編成なし」。roster.noPlan === true。
 	 * 本育成編成を前提としない使い方（特定のレースを意識せず、汎用的な因子のために周回する）のためのもの。
 	 * 触ったときだけ書く・ほかの選択（デフォルト・レース）に戻すと項目ごと消す・schemaVersion は変えない・読み込み時に補わない（ルール28）。
 	 * ①の中身（育成ウマ娘・カード・設定）は消さず、計算と表示で使わないだけ。元の値はデフォルトやレースに戻せばそのまま効く。race とは同時に持たない。
-	 * 「デフォルト」は roster.race も noPlan も無い今までの形（T108 で「指定なし」から改名。動きと保存の形は同じ）。
+	 * 「デフォルト」は roster.race も noPlan も無い形。
 	 */
 	const RACE_DEFAULT_LABEL = 'デフォルト';
 	const RACE_NO_PLAN_LABEL = 'レース指定なし／本育成編成なし';
@@ -5202,7 +5201,7 @@
 	 *   (1) 回り … レースの回り（direction）の値を、レース環境のタグに持つスキル
 	 *   (2) 季節 … レースの季節（season）の値を、レース環境のタグに持つスキル（季節の値が無いレースでは入れない）
 	 *   (2b) コースの形 … 小回り・直線コース（data/course-conditions.json）のタグを持つスキルのうち、レースのレース場・バ場・距離が表に当たるもの
-	 *        （3つそろっていないレースでは入れない。C-156）
+	 *        （3つそろっていないレースでは入れない）
 	 *   (4) レース場 … レースのレース場の値を、レース場のタグ（trackVenue）に持つスキル
 	 * 追加の一覧と同じ顔ぶれ（taggedSkillPool）の白スキルから、タグで選ぶ（**スキル名は見ない**）。並びは顔ぶれの順。
 	 */
@@ -5222,7 +5221,7 @@
 		return out;
 	}
 	/**
-	 * レースで固定する①の絞り込み（段8）。**公開されている項目だけ**: 距離（区分）・バ場。脚質は常に利用者の選択。
+	 * レースで固定する①の絞り込み。**公開されている項目だけ**: 距離（区分）・バ場。脚質は常に利用者の選択。
 	 * 値が選択肢に無ければ固定しない（知らない値は「公開されていない」と同じ扱い）。{ 軸のキー: 値 }。
 	 */
 	function raceLockedFilterOf(race) {
@@ -5235,9 +5234,9 @@
 	}
 
 	/**
-	 * レースで固定する距離の「目標」（matchesFilters の target。2026-10-17）。レースの距離（m）が決まっているときだけ、
+	 * レースで固定する距離の「目標」（matchesFilters の target）。レースの距離（m）が決まっているときだけ、
 	 * その距離を渡して、距離の数値の限定（根幹距離・2400m だけ、など）を実際の距離で判定する。
-	 * 決まっていないとき（区分だけ公開のレース・レース未指定・距離の区分が固定されていない・距離の一覧を読めていない）は null＝これまでどおり区分で判定する。
+	 * 決まっていないとき（区分だけ公開のレース・レース未指定・距離の区分が固定されていない・距離の一覧を読めていない）は null＝区分で判定する。
 	 * **「レースで固定した距離」で判定する経路は、すべてここを通す**（①の述語 filterPredicateOf・②の追加の経路 raceBlocksSkill・サポカ外 outsideSkillPlanOf）。
 	 */
 	function raceLockedTargetOf(race) {
@@ -5248,10 +5247,10 @@
 	}
 
 	/**
-	 * 編成の絞り込み（段7の (17)。距離・脚質・バ場）。設定は編成の skillFilter に保存してある
+	 * 編成の絞り込み（距離・脚質・バ場）。設定は編成の skillFilter に保存してある
 	 * （触らなければ足さない・読み込み時に補わない・知らない値は「指定なし」として扱う）。
 	 * ①のパネルと、②の「本育成編成」（選んだ編成の●を数える）が同じ決まりで使うので、編成を引数に取る形でここに置く。
-	 * **レース条件（roster.race）があれば、公開されている距離・バ場をここで上書きする**（④・段8。skillFilter の保存値は書き換えない。
+	 * **レース条件（roster.race）があれば、公開されている距離・バ場をここで上書きする**（skillFilter の保存値は書き換えない。
 	 * レースを「指定なし」に戻すと、保存してある選択がそのまま戻る）。
 	 */
 	function resolvedFilterOf(r) {
@@ -5263,12 +5262,12 @@
 		});
 		return Object.assign(out, raceLockedFilterOf(raceOfRoster(r)));
 	}
-	/** 絞り込みの述語（matchesFilters。タグを持たないスキルは残る）。絞り込んでいなければ null。opt.noVenue … レース場の判定を足さない（オススメサポの母集団は自分で見る。T231） */
+	/** 絞り込みの述語（matchesFilters。タグを持たないスキルは残る）。絞り込んでいなければ null。opt.noVenue … レース場の判定を足さない（オススメサポの母集団は自分で見る） */
 	function filterPredicateOf(r, opt) {
 		const sel = resolvedFilterOf(r);
 		const keys = Object.keys(sel);
 		const race = raceOfRoster(r);
-		// T231: レースのレース場で発動しえないスキル（レース場のタグ・交流重賞の限定）は、距離・脚質・バ場と同じく取得に数えない。レース場が決まっていないレースでは効かない
+		// レースのレース場で発動しえないスキル（レース場のタグ・交流重賞の限定）は、距離・脚質・バ場と同じく取得に数えない。レース場が決まっていないレースでは効かない
 		const venueOn = !!(race && race.venue) && !(opt && opt.noVenue);
 		if (keys.length === 0 && !venueOn) return null;
 		const filters = {};
@@ -5282,7 +5281,7 @@
 		};
 	}
 	/**
-	 * 絞り込みの選択欄の行（距離・脚質・バ場の3つのセレクト。段7の (17)・段7b の ④）。①のパネルと、②因子周回の選択欄（C-244）が同じものを描く。
+	 * 絞り込みの選択欄の行（距離・脚質・バ場の3つのセレクト）。①のパネルと、②因子周回の選択欄が同じものを描く。
 	 * 値は resolvedFilterOf（レースで固定した軸は選べない状態にして、レースの値を選んだ形で出す。小さな錠の印）。
 	 * o.el … 行の data-usd-el（既定 'filter-row'）／o.act … セレクトの data-usd-act（既定 'filter'）。②は①と別の印で描く（①の検査が文書全体から①の行を探すため）
 	 */
@@ -5293,7 +5292,7 @@
 		let h = '<div class="usd-roster-filterrow" data-usd-el="' + esc(x.el || 'filter-row') + '">';
 		ROSTER_FILTER_AXIS_KEYS.map(k => TAG_AXES.find(a => a.key === k)).filter(Boolean).forEach(axis => {
 			const lk = locked[axis.key] !== undefined;
-			// 段7b の ④：ラベルの行は無し。「指定なし」は「距離指定なし」のように軸の名前を含める
+			// ラベルの行は無いので、「指定なし」は「距離指定なし」のように軸の名前を含める
 			h += '<label class="usd-roster-filter' + (lk ? ' usd-roster-filter--locked' : '') + '"' + (lk ? ' data-usd-locked="1"' : '') + '>'
 				+ (lk ? '<svg class="usd-roster-filterlock" data-usd-el="filter-lock" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" focusable="false"><rect x="3" y="7" width="10" height="7.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>' : '')
 				+ '<select class="uma-input usd-roster-filtersel' + (sel[axis.key] ? ' usd-roster-filtersel--on' : '') + '" data-usd-act="' + esc(x.act || 'filter') + '" data-axis="' + esc(axis.key) + '"' + (lk ? ' disabled' : '') + ' aria-label="' + esc(axis.label + 'で絞り込む' + (lk ? '（レースで固定）' : '')) + '">'
@@ -5303,7 +5302,7 @@
 		});
 		return h + '</div>';
 	}
-	/** いまの絞り込みの値の並び（C-244。例「中距離・先行・芝」）。軸の順は距離 → 脚質 → バ場。指定の無い軸は出さない（すべて未指定なら ''） */
+	/** いまの絞り込みの値の並び（例「中距離・先行・芝」）。軸の順は距離 → 脚質 → バ場。指定の無い軸は出さない（すべて未指定なら ''） */
 	function rosterFilterSummaryOf(sel) {
 		const s = sel || {};
 		return ROSTER_FILTER_AXIS_KEYS.map(k => {
@@ -5324,7 +5323,7 @@
 		return !!r && typeof r.acquireSeen === 'string' && r.acquireSeen !== '' && r.acquireSeen === r.umaId;
 	}
 	/**
-	 * 本育成で「取得しない」にしたスキル（段7c の M。編成の offSkillIds）。**いま●のスキルに当たるものだけ**が有効
+	 * 本育成で「取得しない」にしたスキル（編成の offSkillIds）。**いま●のスキルに当たるものだけ**が有効
 	 * （指す先が無い id〔イベントの選択が変わって●でなくなった・収録データが変わった〕は無視する。**保存値は書き換えない**）。
 	 * 触らなければ offSkillIds は無い（読み込み時に補わない）。skillIds は rosterSkillResultOf(r).skillIds（絞り込みなしの●）。
 	 */
@@ -5338,7 +5337,7 @@
 	}
 
 	/**
-	 * 金スキルの前段で、編成の●の行にあるもの（visiblePartOf の絞り込みの例外。2026-10-26）。takenGoldIds のうち skill-pt.json の rarity が金のものの前段を、
+	 * 金スキルの前段で、編成の●の行にあるもの（visiblePartOf の絞り込みの例外）。takenGoldIds のうち skill-pt.json の rarity が金のものの前段を、
 	 * 前段データ（stepUp.prevOf）で根までさかのぼり、sureIds にあるものを集める（間の段が●でなくても、その先はたどる）。前段データが無ければ空
 	 */
 	function goldPrereqIdsOf(takenGoldIds, sureIds) {
@@ -5351,7 +5350,7 @@
 		return out;
 	}
 	/**
-	 * 編成の「表に出す部分」（段7d の ⑥）。絞り込みに当たる行とその由来・取得しないスキル・実際に取る●。
+	 * 編成の「表に出す部分」。絞り込みに当たる行とその由来・取得しないスキル・実際に取る●。
 	 * **①のパネルの computed() と、②の「本育成編成」（rosterPtInputsOf）が同じ関数を通る**ので、
 	 * ①の「X Pt/N種」と②が本育成編成として数える Pt は、絞り込み・取得しないスキル・イベントの選択・状態・ヒントLv・前段の扱いまで同じになる。
 	 * res は rosterSkillResultOf(r) の結果。
@@ -5360,7 +5359,7 @@
 		const wanted = filterPredicateOf(r);
 		const offList = validOffIdsOf(r, res.skillIds);
 		const off = new Set(offList);
-		// 進化の決定（C-152）。**絞り込みに関係なく**、取得する（●で、取得しないにしていない）スキル全部から求める（元の金スキルの条件は見ない）。
+		// 進化の決定。**絞り込みに関係なく**、取得する（●で、取得しないにしていない）スキル全部から求める（元の金スキルの条件は見ない）。
 		// 進化させる金スキルは、絞り込みに当たらなくても表に出す（行は進化先の名前で、Pt は元の金スキルのまま数える）。
 		// 進化のデータ（skill-evolutions.json と説明文）を読めていなければ null（進化の行が無いのと同じ）
 		// 要るスキル（大逃げ）を取得しているかは、①の取得の集合（●で、取得しないでなく、絞り込みに合うもの）で見る。先に絞り込みに合うかを決めてから集合に入るかを見る
@@ -5369,9 +5368,9 @@
 		const evolving = new Set();
 		if (evoPlan) Object.keys(evoPlan.choices).forEach(k => { if (evoPlan.choices[k] !== 'none') evolving.add(k); });
 		const shownBase = wanted ? (id) => wanted(id) || evolving.has(id) : null;
-		// 取得する金スキルの前段の白（2026-10-26・おいもさんの決定）。①で取得する金スキル（●で、取得しないでなく、表に出るもの。進化させる金を含む）の前段を
+		// 取得する金スキルの前段の白。①で取得する金スキル（●で、取得しないでなく、表に出るもの。進化させる金を含む）の前段を
 		// 前段データでさかのぼり、編成の●の行にあるもの（由来を問わない）は、絞り込みに合わなくても本物の行として表・取得・計算に残す。
-		// 由来も全部残るので、ヒントLvは今の決まり（由来ごとの加算・上限）のまま数える。取得しないにした金の前段は残さない（今までどおり）
+		// 由来も全部残るので、ヒントLvは今の決まり（由来ごとの加算・上限）のまま数える。取得しないにした金の前段は残さない
 		const prereq = shownBase ? goldPrereqIdsOf(res.items.filter(it => it.sure && !off.has(it.skillId) && shownBase(it.skillId)).map(it => it.skillId),
 			new Set(res.items.filter(it => it.sure).map(it => it.skillId))) : null;
 		const shown = shownBase ? (id) => shownBase(id) || prereq.has(id) : null;
@@ -5379,7 +5378,7 @@
 		const vis = new Set(visibleItems.map(it => it.skillId));
 		const visibleSources = shown ? res.sources.filter(s => vis.has(s.skillId)) : res.sources;
 		const takenIds = visibleItems.filter(it => it.sure && !off.has(it.skillId)).map(it => it.skillId);
-		// ◎に上げる（C-165）。取得する○のうち、上の段の◎があるものは、既定で◎として数える（利用者が○に戻したもの〔roster.keepCircleIds〕を除く）。
+		// ◎に上げる。取得する○のうち、上の段の◎があるものは、既定で◎として数える（利用者が○に戻したもの〔roster.keepCircleIds〕を除く）。
 		// Pt の計算に渡す由来だけ○→◎に差し替える（○の行・種数・取得しないの判定・絞り込み・②へ渡す takenIds は○のまま）。
 		// ◎は○を取ったうえで買うので、○は computeRosterPt が「前段として必要」に数え、ヒントLvは根の○のものを援用する（どちらも既存の数え方）
 		const keep = new Set(keepCircleIdsOf(r));
@@ -5396,9 +5395,9 @@
 			circleCandidates: circleCandidates, circleOf: circleOf };
 	}
 	/**
-	 * ◎として数えている行の Pt（C-168）。**リストの Pt は「○の分と◎の分の合算」**。計算の結果（computeRosterPt）から、◎の id の項目（items）と
+	 * ◎として数えている行の Pt。**リストの Pt は「○の分と◎の分の合算」**。計算の結果（computeRosterPt）から、◎の id の項目（items）と
 	 * ○の id の前段の項目（prevItems）を引いて足す。割引の考え方は計算のまま（それぞれを独立に割り引いた Pt を足す）なので、行の Pt を全部足すと合計に一致する。
-	 * 返り値は { pt, base, hintLevel }。どちらかが Pt 未収録（base が null）・見つからないときは null（その行は今までの◎だけの表示）。
+	 * 返り値は { pt, base, hintLevel }。どちらかが Pt 未収録（base が null）・見つからないときは null（その行は◎だけの表示）。
 	 * 計算の層（computeRosterPt・computeRosterSkills）は変えない。表示用の値をここで組み立てるだけ。
 	 */
 	function circleComboOf(pt, baseId, upId) {
@@ -5409,10 +5408,10 @@
 		return { pt: up.pt + prev.pt, base: up.base + prev.base, hintLevel: up.hintLevel };
 	}
 	/**
-	 * 金スキルの下位の白で、①の表に行が無いもの（作業4・2026-10-18。Step 0 の案 (B)）。**表示用**で、takenIds・合計・種数・②には関わらない。
+	 * 金スキルの下位の白で、①の表に行が無いもの。**表示用**で、takenIds・合計・種数・②には関わらない。
 	 * 取得する（●で取得しないでない）金スキルの、直前の白（前段データの直前だけ）が、表に出ていなくて、計算の「前段として必要」（prevItems）にあるとき、
 	 * 金スキルの直下に「└」の行として出す。Pt は prevItems の値そのもの（ヒントLv0・切れ者・勉強家の割引つき。合計にすでに入っている）。
-	 * 金の直前が◎で、その下の○も表に無いとき（金←◎←○）は、◎の行1つにして、Pt は◎＋○の合算（C-168 と同じ。○は別の行にしない）。
+	 * 金の直前が◎で、その下の○も表に無いとき（金←◎←○）は、◎の行1つにして、Pt は◎＋○の合算（circleComboOf と同じ。○は別の行にしない）。
 	 * 1つの白が複数の金スキルの直前なら、先に出る金スキルの直下に1回だけ。返り値は Map(金の id → [{ skillId, pt, base, hintLevel, chain }])。
 	 * 前段データ・Pt・計算の結果が無ければ空。items は表の行（visibleItems）、offIds は取得しないスキルの id の集合。
 	 */
@@ -5442,7 +5441,7 @@
 		return out;
 	}
 	/**
-	 * ○の上の段の◎（C-165）。前段データ（skill-step-up.json）で「白のスキルを前段に持つ白のスキル」を、ちょうど1つ持つ白のスキルの、その上の段。
+	 * ○の上の段の◎。前段データ（skill-step-up.json）で「白のスキルを前段に持つ白のスキル」を、ちょうど1つ持つ白のスキルの、その上の段。
 	 * 区分は skill-pt.json の rarity（スキル名の記号〔○・◎〕では判断しない。ルール1）。無ければ（データ未読込・金スキルの前段など）null
 	 */
 	function circleUpOf(skillId) {
@@ -5458,7 +5457,7 @@
 		const v = (r && Array.isArray(r.keepCircleIds)) ? r.keepCircleIds : [];
 		return v.filter((id, i) => typeof id === 'string' && id && v.indexOf(id) === i);
 	}
-	/** 進化の対応と説明文の両方を読めているか（進化の決定に要る。C-152） */
+	/** 進化の対応と説明文の両方を読めているか（進化の決定に要る） */
 	function evolutionReady() {
 		return evolutionState.status === 'ok' && skillDescState.status === 'ok';
 	}
@@ -5477,20 +5476,16 @@
 	function findSkill(skillId) {
 		const m = masterSkills.find(s => s.id === skillId);
 		if (m) return m;
-		// 保存済みのカスタムスキル（作る手段は 2026-09-27 に廃止。C-100）。入っているセット・比較シート・
-		// special の照合では今と同じ名前で出すため、ここでは引き続き引く。検索の一覧には出さない
+		// 保存済みのカスタムスキル（作る手段は廃止した。C-100）。入っているセット・比較シート・special の照合では
+		// 元の名前で出すため、ここでは引き続き引く。検索の一覧には出さない
 		// （`taggedSkillPool()` には入れず、`buildSkillTextIndex()` は searchableOnly のときに外す）。
 		const c = (ensureUserData().customSkills || []).find(s => s.customId === skillId);
 		if (c) return { id: c.customId, name: c.name, tags: c.tags };
-		// 追加カタログ（シナリオ因子・拡張スキルなど）。
-		// **こちらも浅いコピーで返す**（上のマスターの層が生の1件をそのまま返しているのと
-		// 同じ扱い）。ここだけ手で並べたオブジェクトを組むと、toCatalogEntry() を素通しに
-		// しても**この関数でもう一度落ちる**（関門を入口に寄せた意味が無くなる。C-64）。
-		// タグを持つものはそのまま返し、持たないものは空のタグ集合を返す。
+		// 追加カタログ（シナリオ因子・拡張スキルなど）。**こちらも浅いコピーで返す**。
+		// 項目を手で並べたオブジェクトを組むと、カタログの項目が増えたときにここで落ちる。
 		// **空のタグ集合は「万能スキル」の意味になる**ので、未設定と見分けたい呼び出し側は
 		// tagsPending を見る（この2つを取り違えないよう、両方を返す）。
-		// kind にカテゴリが入るので、呼び出し側は「カタログ由来か」を見分けられる
-		// （素通しにした結果 category も一緒に来るが、kind はこの関数が昔から使っている名前）。
+		// kind にカテゴリが入るので、呼び出し側は「カタログ由来か」を見分けられる。
 		const x = extraCatalog.find(s => s.id === skillId);
 		if (x) return Object.assign({}, x, { tags: x.tags || emptyTagSet(), tagsPending: !!x.tagsPending, kind: x.category });
 		return null;
@@ -5523,22 +5518,13 @@
 	/* フィルター一致判定。軸間はAND、軸内はOR。
 	 *
 	 * スキルがその軸に条件を持たない（空配列）場合は、その軸のどの選択肢にも一致する扱い（万能スキル）。
-	 * ただし `emptyMeansNone` の軸は、空配列が「該当なし」であって「万能」ではない
-	 * （2026-09-25・C-89 で効果タイプにも付けた。いま「万能」と読むのは距離・脚質だけ）。
-	 * ここだけ扱いを分ける（選択肢の数とは関係がない。値が3つになっても同じ）。
-	 * **70セッション目・段5 で、この印が付く軸は「その他」1本から5本になった**
-	 * （フェーズ・コース位置・レース環境・レース場・その他）。逆でないのは
-	 * 距離・脚質・効果タイプの3軸だけ。
+	 * ただし `emptyMeansNone` の軸は、空配列が「該当なし」であって「万能」ではない。
 	 *
-	 * **`exclusive` の軸（バ場）だけ、軸内が OR ではない** ―― 71セッション目・段8。
+	 * **`exclusive` の軸（バ場）だけ、軸内が OR ではない。**
 	 * 「持っている値が、選んだ値に全部収まっているものだけ通す」＝**許可リスト**。
 	 * 芝を選べばダートのタグを持つスキルが落ち、ダートを選べば芝のタグを持つスキルが落ちる。
 	 * **その軸のタグを持たないスキルは通る**（どちらでも走れるので、排除する理由が無い）。
 	 * `emptyMeansNone` とは別の規則なので、空の扱いを先に済ませてから分岐する。
-	 *
-	 * **70セッション目・段5 の門番（`optIn`）は 71セッション目・段8 で廃した。**
-	 * レース環境・レース場を絞り込みから隠したことで付く軸が0本になり、
-	 * 必ず何もしない死にコードになるため（決5）。
 	 *
 	 * **軸のキーをここに書かない。** 性質は `TAG_AXES` の印（`emptyMeansNone` / `exclusive`）が持ち、
 	 * この関数は印を読むだけ。軸が増減しても追従する（恒久ルール1の精神）。
@@ -5546,12 +5532,12 @@
 	function matchesFilters(skill, filters, target) {
 		return TAG_AXES.every(axis => {
 			const selected = filters[axis.key] || [];
-			// 目標のレースの距離が付く軸（距離）だけ、判定を分ける（C-97）
+			// 目標のレースの距離が付く軸（距離）だけ、判定を分ける
 			if (axis.targetDistance) return matchesDistanceAxis(skill, selected, axis, target);
 			if (selected.length === 0) return true; // その軸で絞り込みしていない
 			const skillValues = (skill.tags && skill.tags[axis.key]) || [];
 			if (skillValues.length === 0) return !axis.emptyMeansNone; // 万能スキル（emptyMeansNone の軸では該当なし）
-			const wanted = expandMergedValues(axis, selected);   // まとめた値も一緒に当てる（C-98）
+			const wanted = expandMergedValues(axis, selected);   // まとめた値も一緒に当てる
 			return axis.exclusive
 				? skillValues.every(v => wanted.includes(v))   // 許可リスト（選んでいない値を持つものは落とす）
 				: skillValues.some(v => wanted.includes(v));   // 軸内 OR
@@ -5559,7 +5545,7 @@
 	}
 
 	/**
-	 * 距離の軸の判定（C-97・2026-09-26）。区分のタグに加えて、スキルの `raceDistance`（レースの距離の限定）を見る。
+	 * 距離の軸の判定。区分のタグに加えて、スキルの `raceDistance`（レースの距離の限定）を見る。
 	 *
 	 * `target` は `evaluateTargetDistance()` の結果で **state が 'ok' のときだけ渡される**（d が有効なとき）。
 	 * エラーのときは呼び出し側が null を渡すので、ここでは「区分だけ」の判定になる（＝ d を使わずに絞る）。
@@ -5573,11 +5559,11 @@
 	 *      d. どれでもない → 出さない
 	 * **d が無く区分だけ選んでいるとき**:
 	 *   "all" のスキルは、選んだ区分に実在する距離のどれかが限定に当たれば出す。
-	 *   それ以外は今までどおり（タグが空なら出す／タグに選んだ区分があれば出す）。
+	 *   それ以外は、タグが空なら出す／タグに選んだ区分があれば出す。
 	 * **どちらも無い** … 絞らない。
 	 *
 	 * レースの一覧を読めていないときは d が有効になることが無い（'unavailable'）。区分だけのときの "all" は、
-	 * 実在する距離が分からないので**タグだけで判定する**（＝タグが無ければ出す。限定の無かった頃の動き）。
+	 * 実在する距離が分からないので**タグだけで判定する**（＝タグが無ければ出す）。
 	 */
 	function matchesDistanceAxis(skill, selected, axis, target) {
 		const rd = skill.raceDistance || null;
@@ -5601,12 +5587,12 @@
 		const axis = TAG_AXES.find(a => a.key === axisKey);
 		if (!axis) return value;
 		const opt = axis.options.find(o => o.v === value);
-		if (opt && opt.mergedInto) return tagLabel(axisKey, opt.mergedInto);   // まとめた値はまとめ先の名前で出す（C-98）
+		if (opt && opt.mergedInto) return tagLabel(axisKey, opt.mergedInto);   // まとめた値はまとめ先の名前で出す
 		return opt ? opt.t : value;
 	}
 
 	/**
-	 * スキルが持つ値を、画面に出す名前の並びにする（C-98）。まとめた値はまとめ先の名前になり、
+	 * スキルが持つ値を、画面に出す名前の並びにする。まとめた値はまとめ先の名前になり、
 	 * **同じ名前は1つだけ**（デバフと掛かり時間を両方持つスキルでも「デバフ」は1回）。
 	 * いまこれを使う画面は無い（スキルの行にタグを出す場所が無い）が、出すときはこれを通すこと。
 	 */
@@ -5615,7 +5601,7 @@
 	}
 
 	/**
-	 * ②因子周回の「分類」の表示の分類（T29・おいもさんの決定 2026-10-30。T24 のモックの classify() を土台にした）。
+	 * ②因子周回の「分類」の表示の分類。
 	 * タグの値をまとめず・読み替えずに置く（まとめた値〔mergedInto〕だけは tagLabel と同じくまとめ先として読む＝掛かり時間はデバフ）:
 	 *   パッシブ（1つの分類）→ デバフ（効果タイプにデバフ。1つの分類）→ フェーズ（コース位置も持てば中分類）→ フェーズの無いものはコース位置
 	 *   → どちらも無いものは「フェーズ・コース位置の指定なし」→ タグを持たないもの（母集団の外の id）は「その他」。
@@ -5657,7 +5643,7 @@
 	}
 
 	/**
-	 * ②の表示の切り替えのボタン（T29）。押すたびに カード一覧 → 表 → 分類 → カード一覧。aria-pressed は使わず、
+	 * ②の表示の切り替えのボタン。押すたびに カード一覧 → 表 → 分類 → カード一覧。aria-pressed は使わず、
 	 * aria-label と title で今の表示と押したあとの表示を言う。絵は今の表示（タイル／表の線画／見出しつきのリスト）。
 	 * カード一覧以外のときの 2px の枠は data-usd-view の値で付ける（CSS）
 	 */
@@ -5669,7 +5655,7 @@
 	const FACTOR_VIEW_SVGS = {
 		// カード一覧: タイル（2×2 の角丸の四角）
 		cards: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
-		// 表: 今までの表の線画のまま
+		// 表: 表の線画
 		table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.75h18M9 4v16"/>',
 		// 分類: 見出しつきのリスト（太い短い線＝見出し・細い線＝行。2段）
 		group: '<path d="M3 5h8" stroke-width="3" stroke-linecap="round"/><path d="M7 9h14M7 12.5h14" stroke-width="1.6" stroke-linecap="round"/><path d="M3 17h8" stroke-width="3" stroke-linecap="round"/><path d="M7 21h14" stroke-width="1.6" stroke-linecap="round"/>'
@@ -5764,46 +5750,39 @@
 		return prev[lb];
 	}
 
-	// 照合対象のプール。
-	// スキル選択パネルの一覧と同じ母集団にしておくことで、
-	// 「一覧には出ているのに貼り付けでは当たらない」というズレを避ける。
-	// 名前で引くための索引。母集団は「マスター＋利用者のカスタムスキル＋追加カタログ」
-	// （カスタムスキルは searchableOnly のときは入れない。下の 2026-09-27 の段落）。
-	// カタログを入れているのは、OCRツールから渡ってきた名前（シナリオ因子など）を
-	// 解決できるようにするため。「条件でスキルを検索」の母集団（getFilteredPickerPool）には
-	// 入れない — カタログのエントリはタグを持たず、条件検索では「万能スキル」として
-	// どの条件にも当たってしまうため。
+	// 照合対象のプール（名前で引くための索引）。母集団は「マスター＋保存済みのカスタムスキル＋追加カタログ」。
+	// カタログを入れているのは、OCRツールから渡ってきた名前（シナリオ因子など）を解決できるようにするため。
+	// 「条件でスキルを検索」の母集団（getFilteredPickerPool）には入れない — カタログのエントリはタグを持たず、
+	// 条件検索では「万能スキル」としてどの条件にも当たってしまうため。
 	//
-	// **2026-09-25（C-91）: `opts.searchableOnly` を渡すと、拡張スキルは検索に出してよいもの
-	// （`searchableExtendedIds`）だけになる。** 渡すのは「条件で検索」のモーダルの中の
-	// テキストで検索と名前を入れて探すだけ。既定（渡さない）は全件のまま ―― 収録データの入力ページと
-	// Deck の OCR の受け取り口は、これまでどおり全件で引く。
+	// **`opts.searchableOnly` を渡すと、拡張スキルは検索に出してよいもの（`searchableExtendedIds`）だけになり、
+	// カスタムスキルは入らない。** 渡すのは「条件で検索」のモーダルの中のテキストで検索と名前を入れて探すだけ。
+	// 「一覧には出ているのに貼り付けでは当たらない」というズレを避けるため、検索の一覧と同じ母集団にする。
 	//
-	// **2026-09-27（C-100）: カスタムスキルも、searchableOnly のときは入れない**（作る手段の廃止に合わせて、
-	// 検索の一覧から外した）。**既定の呼び方には残す** ―― Deck の OCR の受け取り口（`resolveHandoffSkills`）は
-	// special が読み取った**名前**を id へ戻すので、ここから外すと、カスタムスキルが入ったセットで読み取った結果を
-	// Deck へ渡したときにその行だけ落ちる（入っている場所では今までどおり使える、という決定に反する）。
+	// **既定の呼び方（全件）からはカスタムスキルを外さない** ―― Deck の OCR の受け取り口（`resolveHandoffSkills`）は
+	// special が読み取った**名前**を id へ戻すので、外すと、カスタムスキルが入ったセットで読み取った結果を
+	// Deck へ渡したときにその行だけ落ちる（C-100）。
 	// 収録データの入力ページは `isReferableSkillId()` で外しているので、残しても影響は無い。
 	function buildSkillTextIndex(opts) {
 		const searchableOnly = !!(opts && opts.searchableOnly);
-		// T75: opts.withGold … searchableOnly でも、拡張スキルの金スキル（スキルPt の区分が金）を入れる（ピン止めの検索だけ。選べない行として出す）
+		// opts.withGold … searchableOnly でも、拡張スキルの金スキル（スキルPt の区分が金）を入れる（ピン止めの検索だけ。選べない行として出す）
 		const withGold = !!(opts && opts.withGold);
-		// 進化スキルは照合の辞書に入れない（2026-10-12・おいもさんの方針。OCR・貼り付けの照合が重いため）。findSkill では引ける。
+		// 進化スキルは照合の辞書に入れない（OCR・貼り付けの照合が重くなるため）。findSkill では引ける。
 		// 進化スキルの一覧は loadSkillEvolutions が読んだあとに分かる（読めていなければ外せないので、辞書を使う入口は先に待つこと）
 		const pool = masterSkills.map(sk => ({ id: sk.id, name: sk.name }))
 			.concat(searchableOnly ? [] : (ensureUserData().customSkills || []).map(c => ({ id: c.customId, name: c.name })))
 			.concat(extraCatalog.filter(x => (!searchableOnly || isSearchableCatalogEntry(x) || (withGold && outsideIsGold(x.id))) && !isEvolvedSkillId(x.id)).map(x => ({ id: x.id, name: x.name })))
-			// T130: 検索（searchableOnly）では、検索に出さないスキルの一覧のものを外す。既定の呼び方（取り込みの照合）は今のまま
+			// 検索（searchableOnly）では、検索に出さないスキルの一覧のものを外す。既定の呼び方（取り込みの照合）では外さない
 			.filter(p => !searchableOnly || !searchExcludedIds.has(p.id));
 		return pool.map(p => ({ id: p.id, name: p.name, norm: normalizeSkillText(p.name) }));
 	}
 
 	/**
-	 * 「名前を入れて探す」の絞り込み（32セッション目・新設）。
+	 * 「名前を入れて探す」の絞り込み。
 	 *
 	 * **`matchPastedSkillText()` とは別の仕組み。流用しない。** あちらは「貼り付けた行を一括で照合する」もので、
 	 * 完全一致＋距離1のあいまい照合が入っている。こちらは**人が1文字ずつ打ちながら探す**ための絞り込みで、
-	 * 規則が違う（決定・32セッション目）:
+	 * 規則が違う:
 	 *
 	 * - **部分一致だけ。あいまい照合（距離1）は入れない。** 打ち間違えても候補が出てしまうと、
 	 *   利用者が**自分の入力ミスに気づく機会を失う**。「打ち間違えたら候補が出ない」ことがこの方式の狙いの一部。
@@ -5814,11 +5793,11 @@
 	 * - 入力が空なら何も返さない。
 	 *
 	 * 母集団は `buildSkillTextIndex()`。検索のモーダルからは `searchableOnly` で呼ぶので、「条件でスキルを検索」の一覧と同じ
-	 * 顔ぶれになる（カスタムスキルは 2026-09-27 から入らない）。
+	 * 顔ぶれになる。
 	 * **ただし「条件で検索」と違い、追加済みのものも落とさずに返す**（呼び出し側で「追加済み」と示して選べなくする。
 	 * 一覧から消すと利用者が「打ち間違えたのか」と迷うため）。
 	 *
-	 * **T28（2026-10-31）で引数を2つ足した**（「テキストで検索」の入口だけが渡す。既定の呼び方の結果は変えない）:
+	 * 引数（「テキストで検索」の入口だけが渡す。既定の呼び方の結果は変えない）:
 	 *   - `opts.limit` … 件数の上限（既定は NAME_FIND_LIMIT。Infinity で全部返す）
 	 *   - `opts.foldKana` … 入力と名前の両方で、カタカナをひらがなにそろえてから照合する（foldSkillKana）。
 	 *     `normalizeSkillText` 自体には足さない（「リストを貼り付けて追加」の完全一致の照合の結果を変えないため）
@@ -5838,7 +5817,7 @@
 			if (at === 0) starts.push({ id: p.id, name: p.name, norm: p.norm, at: at });
 			else if (at > 0) contains.push({ id: p.id, name: p.name, norm: p.norm, at: at });
 		});
-		// 入力に近い順（前方一致 → 部分一致、短い名前が先）。同じ近さの中は既定の並び（2026-10-27。それまでは名前の順）
+		// 入力に近い順（前方一致 → 部分一致、短い名前が先）。同じ近さの中は既定の並び
 		const byCloseness = (a, b) => (a.norm.length - b.norm.length) || compareGameOrder(a.id, b.id);
 		starts.sort(byCloseness);
 		contains.sort(byCloseness);
@@ -5847,7 +5826,7 @@
 	}
 
 	/**
-	 * カタカナをひらがなにそろえる（T28・「テキストで検索」の照合だけが使う一段。normalizeSkillText のあとに通す）。
+	 * カタカナをひらがなにそろえる（「テキストで検索」の照合だけが使う一段。normalizeSkillText のあとに通す）。
 	 * 対象はひらがなに対になる字（ァ〜ヶ・ヽヾ）だけ。長音「ー」とヷ〜ヺはそのまま。文字の数は変わらない（一致の位置をそのまま使える）。
 	 */
 	function foldSkillKana(s) {
@@ -5860,7 +5839,7 @@
 	}
 
 	/**
-	 * 名前の中で、照合に使った文字列（normalizeSkillText → foldSkillKana）の [at, at+len) に当たる元の文字の範囲を太字にした HTML（T28）。
+	 * 名前の中で、照合に使った文字列（normalizeSkillText → foldSkillKana）の [at, at+len) に当たる元の文字の範囲を太字にした HTML。
 	 * 1文字ずつ正規化して元の位置との対応を持つ（NFKC で文字の数が変わる字があるため）。対応が取れないときは太字なしで名前だけ返す。
 	 */
 	function boldSkillNameMatch(name, at, len) {
@@ -6043,7 +6022,7 @@
 		});
 		if (stack.length > UNDO_STACK_LIMIT) stack.shift();
 		// entry.quiet … true ならトーストを出さない（元に戻すには積む）
-		// entry.notice … ②への追加の知らせ（消えない・×つき）で出す文。無ければ今までどおり doneLabel をトーストで出す
+		// entry.notice … ②への追加の知らせ（消えない・×つき）で出す文。無ければ doneLabel をトーストで出す
 		if (typeof entry.notice === 'string' && entry.notice) showAddNotice(entry.notice); else if (!entry.quiet) toast(entry.doneLabel);
 		notifyUndoChanged();
 	}
@@ -6105,16 +6084,14 @@
 	 * ============================================================ */
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
-	// 見た目は uma-skill-deck.html の既存デザインと同一。
 	const CORE_STYLES = [].concat(iconStyleLines(), factorMarkerStyleLines(), [
 		// 見た目の値は css/common.css のトークンから取る。ここに色や寸法を直書きすると、
 		// Tailwind v4 のパレット（oklch）と微妙にズレた色が並ぶことになる。
 		// ボタン・入力欄そのものの形は共通部品（.uma-btn / .uma-icon-btn / .uma-input）に
 		// 任せ、ここにはこのモジュールが生成する要素固有の配置だけを残す。
 		// 一覧の行（.usd-list-card）とパネルの下地（.usd-panel）の見た目は
-		// css/common.css の .uma-list-row / .glass-card が持つ。
-		// 以前はページ側と同じ定義をここにも書いていたが、片方だけ直す事故の元だった。
-		// T212-G（デザインの見直し。違いの一覧 2・デ98）: 札・候補・件数の印・選ぶ札・絞り込み中の札は、ページのアクセント（UmaStar では緑）をやめ、
+		// css/common.css の .uma-list-row / .glass-card が持つ（ここに同じ定義を書かない）。
+		// 札・候補・件数の印・選ぶ札・絞り込み中の札は、ページのアクセント（UmaStar では緑）でなく、
 		// 操作色の系統（淡い地 --uma-control-soft・線 --uma-control-border・濃い地 --uma-control）にする。緑は「パッシブ」と「用意ができている」だけ
 		'.usd-chip { display: inline-flex; align-items: center; gap: var(--uma-sp-1); padding: var(--uma-sp-1) var(--uma-sp-2-5);',
 		'  background: var(--uma-control-soft); color: var(--uma-text-heading); border-radius: var(--uma-r-tool);',
@@ -6126,30 +6103,28 @@
 		'.usd-row { display: flex; align-items: center; gap: var(--uma-sp-2); padding: var(--uma-sp-1-5) var(--uma-sp-3);',
 		'  font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); border-bottom: 1px solid var(--uma-surface-muted); cursor: pointer; }',
 		'.usd-row:hover { background: var(--uma-surface-sunken); }',
-		// 除外中の行（段3b）。**色で表す**（opacity は使わない）。理由は読めるよう、名前より濃い補助色にする。
+		// 除外中の行。**色で表す**（opacity は使わない）。理由は読めるよう、名前より濃い補助色にする。
 		// 狭い幅では理由が名前の下へ折り返す（はみ出さない）。
 		'.usd-row--excluded { flex-wrap: wrap; color: var(--uma-text-faint); cursor: default; }',
 		'.usd-row--excluded:hover { background: transparent; }',
 		'.usd-row--excluded input { cursor: default; }',
 		'.usd-row-reason { margin-left: auto; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); }',
-		// T26（2026-10-31）: 「緑スキルを追加」の一覧（.usd-passive-list）だけ。チェックボックスはほかの小窓と同じベースカラー。
+		// 「緑スキルを追加」の一覧（.usd-passive-list）。チェックボックスはほかの小窓と同じベースカラー。
 		// 選べない行は名前に取り消し線（説明の小窓を開く下線は残す）＋行を薄く（地を沈め、文字を面の色へ寄せる・チェックボックスは 45%）。
-		// オススメサポ・脚質オススメの一覧と「テキストで検索」には当てない（後者は T28 で当てる予定）。
-		// T27（2026-10-31）: 「条件で検索」の一覧（.usd-filter-list）にも同じ表し方を当てた（チェックボックスの色は小窓の指定 [data-usd-mode="filter"] が持つ）
+		// オススメサポ・脚質オススメの一覧には当てない。
+		// 「条件で検索」の一覧（.usd-filter-list）も同じ表し方（チェックボックスの色は小窓の指定 [data-usd-mode="filter"] が持つ）
 		'.usd-passive-list input[type="checkbox"] { accent-color: var(--uma-control-mark); }',
-		'.usd-passive-list .usd-row { padding-top: var(--uma-sp-1); padding-bottom: 3px; }',   // T212-E2追加（2026-11-23 の決定）: 緑スキルを追加の行 29px → 24px
+		'.usd-passive-list .usd-row { padding-top: var(--uma-sp-1); padding-bottom: 3px; }',   // 行の高さは 24px
 		'.usd-passive-list .usd-row--excluded, .usd-passive-list .usd-row--excluded:hover, .usd-filter-list .usd-row--excluded, .usd-filter-list .usd-row--excluded:hover { color: color-mix(in srgb, var(--uma-text-faint) 55%, var(--uma-surface)); background: var(--uma-surface-sunken); }',
 		'.usd-passive-list .usd-row--excluded .usd-out-namebtn, .usd-filter-list .usd-row--excluded .usd-out-namebtn { text-decoration-line: underline line-through; text-decoration-thickness: 1px; }',
 		'.usd-passive-list .usd-row--excluded .usd-row-reason, .usd-filter-list .usd-row--excluded .usd-row-reason { color: color-mix(in srgb, var(--uma-text-subtle) 65%, var(--uma-surface)); }',
 		'.usd-passive-list .usd-row--excluded input, .usd-filter-list .usd-row--excluded input { opacity: .45; }',
-		// 【INTENTIONALLY_REMOVED・2026-10-31（T27・おいもさんの決定）】「条件で検索」の件数の文（.usd-excluded-count。「選べない：…」
-		// 「①の絞り込み（…）に合わないため選べない N件」など。C-244 の折り返しの指定を含む）は、文ごと消した
-		// C-244: 「条件で検索」・オススメサポの題名の右の、①の絞り込みの値（表示だけ。押せない）
+		// 「条件で検索」・オススメサポの題名の右の、①の絞り込みの値（表示だけ。押せない）
 		'.usd-head-filter { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 600; color: var(--uma-text-subtle); }',
 		'.usd-head-filter[hidden] { display: none; }',
 		'.usd-picker-headfilter { margin-left: var(--uma-sp-2); margin-right: auto; }',
 		'.usd-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-		// ②への追加の知らせ（段F1・C-190）。自動では消えない。×を押す／次に別の操作（知らせ以外を押す・キー入力）で消える。置き場所はページの知らせ（#toast）の上
+		// ②への追加の知らせ。自動では消えない。×を押す／次に別の操作（知らせ以外を押す・キー入力）で消える。置き場所はページの知らせ（#toast）の上
 		'.usd-addnotice { position: fixed; z-index: 130; display: flex; align-items: center; gap: var(--uma-sp-1); max-width: min(32rem, calc(100vw - 2rem)); box-sizing: border-box; padding: 0 var(--uma-sp-1) 0 var(--uma-sp-4);',
 		'  bottom: calc(var(--usd-toast-bottom, calc(var(--uma-fab-edge, 16px) + var(--uma-fab-size, 48px) + var(--uma-sp-4) + env(safe-area-inset-bottom, 0px))) + 4.5rem); right: max(1.25rem, calc(50% - 512px));',
 		'  border: 1px solid var(--uma-toast-border); border-radius: var(--uma-r-tool); /* T212-E2（違いの一覧 11）: 知らせは角 3px */ background: var(--uma-toast-bg); color: #ffffff; box-shadow: var(--uma-shadow-2); font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); font-weight: 500; }',
@@ -6158,25 +6133,17 @@
 		'.usd-addnotice-x { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--uma-r-tool); background: transparent; color: inherit; cursor: pointer; }',
 		'.usd-addnotice-x:hover { background: rgba(255, 255, 255, .14); }',
 		'.usd-addnotice-x:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }',
-		// 既存の .glass-card 相当（テンプレート編集パネル・モーダルの下地）
+		// モーダルの下地
 		'.usd-modal { position: fixed; inset: 0; background: rgba(15,23,42,.4); z-index: 80; display: flex; align-items: flex-end; justify-content: center; }',
 		'.usd-modal[hidden] { display: none !important; }',
-		/* 幅は **42rem（672px）**。70セッション目の段3 で軸が10本になったとき 47rem へ広げたが、
-		 * 段4 のあとに**2軸を絞り込みから外して8本へ戻した**ので、幅も元に戻した。
-		 *
-		 * 実測（1行の指定を当てた状態での「要る幅」と「使える幅＝モーダルの幅 − 左右の余白 32px」）:
-		 *   8軸で要るのは **544px**。34rem→512px（32px 足りない）／**36rem→544px（ちょうど）**／
-		 *   **42rem→640px（余り 96px）**。
-		 * 最小は 36rem だが**余りが 0**。42rem なら**タブ1枚ぶん（74〜77px）より広い余裕**があり、
-		 * ラベルが多少伸びても静かに格子へ落ちない。**元の幅でもあるので、戻すのが素直。**
-		 * （参考: 10軸のときは 701px 要り、45rem＝688px では 13px 足りず、46rem は余り 3px、47rem で余り 19px だった。）
-		 *
-		 * ねらいは C-14 の「フォルダの見出し風」（data-usd-rows="1"）を PC で保つこと。
-		 * 1行に収まっているかは run-smoke が**実際のレイアウトから**見張っている（幅の値は書いていない）。 */
+		/* 幅は **42rem（672px）**。PC で絞り込みの軸のタブ（data-usd-rows="1" の「フォルダの見出し風」）を1行に収めるため。
+		 * 収めるのに要る幅は 544px で、36rem だと余りが 0。42rem なら**タブ1枚ぶん（74〜77px）より広い余裕**があり、
+		 * ラベルが多少伸びても静かに格子へ落ちない。軸を増やすときは測り直す。
+		 * 1行に収まっているかは run-smoke が**実際のレイアウトから**見張っている。 */
 		'.usd-modal-panel { background: var(--uma-glass-bg); backdrop-filter: var(--uma-glass-blur); width: 100%; max-width: 42rem;',
 		'  border-radius: var(--uma-r-xl) var(--uma-r-xl) 0 0; max-height: 85vh; max-height: min(85dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 12px)); display: flex; flex-direction: column; overflow: hidden; }',
 		'@media (min-width: 768px) { .usd-modal-panel { border-radius: var(--uma-r-xl); margin-bottom: var(--uma-sp-6); } }',
-		// T212-E2（デザインの見直し。違いの一覧 7）: 小窓は角なし・上に 3px の線（操作色）。線は ::before で上に重ねて描き、
+		// 小窓は角なし・上に 3px の線（操作色）。線は ::before で上に重ねて描き、
 		// 箱の大きさ・場所と中身の位置は変えない（箱は backdrop-filter を持つので、もともと中の部品の位置の基準。relative を足しても配置は同じ）
 		'.usd-modal-panel { position: relative; border-radius: 0; }',
 		'.usd-modal-panel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 6; pointer-events: none; background: var(--uma-control-mark); }',
@@ -6194,19 +6161,19 @@
 		'  font-weight: 600; color: var(--uma-text-subtle); white-space: nowrap; }',
 		'.usd-foot-commit { flex: 1 1 auto; justify-content: center; text-align: center; }',
 		'.usd-foot-added { white-space: nowrap; font-weight: 400; }',
-		// オススメサポの小窓（段3・C-123）。スキル選択の小窓の枠（.usd-modal / .usd-modal-panel / .usd-modal-foot / .usd-results / .usd-row）を使い回す。色は既存の変数だけ
+		// オススメサポの小窓。スキル選択の小窓の枠（.usd-modal / .usd-modal-panel / .usd-modal-foot / .usd-results / .usd-row）を使い回す。色は既存の変数だけ
 		'.usd-out-head { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--uma-sp-2); padding: var(--uma-sp-3) var(--uma-sp-4); border-bottom: 1px solid var(--uma-border); }',
-		// オススメサポの見出し（C-185）: 題名の右に「本育成編成が完了していません」の注記。狭い幅は題名の下に出す
+		// オススメサポの見出し: 題名の右に「本育成編成が完了していません」の注記。狭い幅は題名の下に出す
 		'.usd-out-headl { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--uma-sp-3); row-gap: 2px; }',
 		'.usd-out-incomplete { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 600; color: var(--uma-warn-text); }',
 		'.usd-out-incomplete[hidden] { display: none; }',
 		'@media (max-width: 480px) { .usd-out-incomplete { flex-basis: 100%; } }',
-		// 除外中の見出しの「？」と、このセットのみの札（段F1）
+		// 除外中の見出しの「？」と、このセットのみの札
 		'.usd-out-exleft { display: inline-flex; align-items: center; gap: var(--uma-sp-1); min-width: 0; }',
 		'.usd-out-exscope { flex: none; font-size: 11px; line-height: 1.2; color: var(--uma-text-subtle); white-space: nowrap; }',
-		// 脚質オススメで除外中の行（C-185）: 名前の右に「除外中」。押せる見た目のまま
+		// 脚質オススメで除外中の行: 名前の右に「除外中」。押せる見た目のまま
 		'.usd-sty-row .usd-sty-tag { font-weight: 600; color: var(--uma-text-faint); }',
-		// 説明の小窓の「（区分）のオススメから外す／に戻す」（C-185）
+		// 説明の小窓の「（区分）のオススメから外す／に戻す」
 		'.usd-out-title { display: flex; align-items: center; gap: var(--uma-sp-2); margin: 0; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); font-weight: 600; color: var(--uma-text-heading); }',
 		'.usd-out-body { overflow: auto; min-height: 0; padding: var(--uma-sp-3) var(--uma-sp-4); }',
 		'.usd-out-cardsbar { display: flex; align-items: center; justify-content: space-between; gap: var(--uma-sp-2); margin-bottom: var(--uma-sp-2); }',
@@ -6215,9 +6182,9 @@
 		'.usd-out-segbtn { font: inherit; font-size: 11px; line-height: 1.2; font-weight: 600; height: 28px; padding: 0 var(--uma-sp-3); border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool);',
 		'  background: var(--uma-surface); color: var(--uma-text); cursor: pointer; white-space: nowrap; }',
 		'.usd-out-segbtn[aria-pressed="true"] { background: var(--uma-control); border-color: var(--uma-control-edge); color: var(--uma-control-text); box-shadow: var(--uma-control-rim); }',
-		// 見出し行の3つのボタン（④・段10）と、選択欄の中のチップの並び。押せないチップは色だけで示す
+		// 見出し行の3つのボタンと、選択欄の中のチップの並び。押せないチップは色だけで示す
 		'.usd-out-optbtn { display: inline-flex; align-items: center; gap: 2px; padding: 0 var(--uma-sp-2-5); flex: none; }',
-		// 段13・C2: 「除外：デバフ・持久力回復 ▾」は、入りきらない分を「…」で切る（見出し行は 320px でも1行）。ほかの2つのボタンは縮めない
+		// 「除外：デバフ・持久力回復 ▾」は、入りきらない分を「…」で切る（見出し行は 320px でも1行）。ほかの2つのボタンは縮めない
 		'.usd-out-cardsbar-title { flex: none; }',
 		'.usd-out-seg { min-width: 0; }',
 		'.usd-out-optbtn.usd-out-exbtn2 { flex: 0 1 auto; min-width: 0; }',
@@ -6226,10 +6193,10 @@
 		'.usd-out-optcaret { font-size: 9px; }',
 		'.usd-out-segbtn:disabled { cursor: not-allowed; color: var(--uma-off); background: var(--uma-off-bg); border-color: var(--uma-off); }',
 		'.usd-out-chiprow { display: flex; flex-wrap: wrap; gap: var(--uma-sp-1-5); }',
-		// T270: 逃げで5つになるときは、360px でも1行に収まるよう間と余白を詰める
+		// 逃げで5つになるときは、360px でも1行に収まるよう間と余白を詰める
 		'.usd-out-chiprow--five { gap: var(--uma-sp-1); }',
 		'.usd-out-chiprow--five .usd-out-segbtn { padding: 0 var(--uma-sp-2-5); }',
-		// 「種類 ▾」の選択欄（④・段11）: 6行（種類名・−・数・＋）と、右下の「指定 N／5枚」
+		// 「種類 ▾」の選択欄: 6行（種類名・−・数・＋）と、右下の「指定 N／5枚」
 		'.usd-out-types { display: flex; flex-direction: column; gap: var(--uma-sp-1); }',
 		'.usd-out-typerow { display: flex; align-items: center; gap: var(--uma-sp-2); min-height: 36px; }',
 		'.usd-out-typename { flex: 1 1 auto; min-width: 0; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); font-weight: 600; color: var(--uma-text-heading); }',
@@ -6240,29 +6207,29 @@
 		'.usd-out-typenum { flex: none; min-width: 2em; text-align: center; font-size: var(--uma-fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--uma-text-heading); }',
 		'.usd-out-typesum { margin: var(--uma-sp-2) 0 0; text-align: right; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); }',
 		'.usd-out-infeasible span { display: block; }',
-		// 「絞り込み ▾」の選択欄（④・段12）: 上に「？」と「すべて解除」、軸ごとに1行（軸名＋チップ）。中だけスクロール（共有の小窓の本文）
+		// 「絞り込み ▾」の選択欄: 上に「？」と「すべて解除」、軸ごとに1行（軸名＋チップ）。中だけスクロール（共有の小窓の本文）
 		'.usd-out-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--uma-sp-1-5); align-content: start; min-height: 120px; margin-bottom: var(--uma-sp-1-5); }',
 		'.usd-out-cards--excl { min-height: 0; margin: 0 0 var(--uma-sp-1-5); }',
-		// 結果のカードが無いとき（段13・A3）: カードの欄とチェックリストの高さを取らない（空白を出さない）
+		// 結果のカードが無いとき: カードの欄とチェックリストの高さを取らない（空白を出さない）
 		'.usd-out-cards--bare { min-height: 0; }',
 		'.usd-out-cards--bare:empty { display: none; }',
 		'.usd-results.usd-out-list.usd-out-list--bare { height: auto; justify-content: flex-start; }',
-		// カードのタイル（C-186。2026-10-21）。面は無彩色（画面のほかの部分と同じ）・外枠は細い線1本。色が出るのは、左の種別アイコン（20px）と右のレアリティバッジ（24px）だけ。
+		// カードのタイル。面は無彩色（画面のほかの部分と同じ）・外枠は細い線1本。色が出るのは、左の種別アイコン（20px）と右のレアリティバッジ（24px）だけ。
 		// 編成に入れ済みのカード（番号の札つき）は、外枠を少し太い無彩色の線にして、オススメの候補（細い線）と区別する。×は見た目を小さく、押せる範囲は44px
 		'.usd-card-ico { display: block; flex: none; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }',
 		'.usd-card-ico--type { width: 20px; height: 20px; }',
 		'.usd-card-ico--rarity { width: 24px; height: 24px; }',
 		'.usd-out-card .usd-card-ico--rarity { width: 22px; height: 22px; }',
 		'.usd-card-ico--pill { width: 16px; height: 16px; }',
-		// 種別アイコンの箱（①のタイルと①の表の列見出しで共通。C-188 で、同じ種別のときの小さな番号の丸は廃止した）
+		// 種別アイコンの箱（①のタイルと①の表の列見出しで共通）
 		'.usd-card-icobox { position: relative; display: block; flex: none; width: 20px; height: 20px; line-height: 0; }',
 		'.usd-card-icobox--head { width: 24px; height: 24px; }',
 		'.usd-card-ico--type.usd-card-ico--head { width: 24px; height: 24px; }',
-		// ①の6枚のカード（C-187）: ②のオススメサポのタイルと同じ部品（.usd-out-card。編成のカードは2px の縁）。空きの枠は破線の「サポカを選ぶ」
+		// ①の6枚のカード: ②のオススメサポのタイルと同じ部品（.usd-out-card。編成のカードは2px の縁）。空きの枠は破線の「サポカを選ぶ」
 		'.usd-out-card.usd-roster-tile--empty { border: 1px dashed var(--uma-border-strong); padding: 3px 6px; color: var(--uma-text-muted); }',
 		'.usd-out-card.usd-roster-tile--empty .usd-out-card-name { font-weight: 500; color: var(--uma-text-subtle); }',
 		'.usd-roster-tile .usd-out-card-main { min-height: 36px; }',
-		// 2列表示（390px 以下）の①のタイルは低くする（C-188）: 名前 11px・二つ名 9px・上下の余白 1px・左右 5px・行間 3px・縁（2px）と種別アイコン（20px）はそのまま。
+		// 2列表示（390px 以下）の①のタイルは低くする: 名前 11px・二つ名 9px・上下の余白 1px・左右 5px・行間 3px・縁（2px）と種別アイコン（20px）はそのまま。
 		// ×は見た目の幅を 14px 分にして、押せる範囲は 44px のまま（タイルの高さの中央に重ねる）
 		'@media (max-width: 639px) {',
 		'  .usd-roster-sub .usd-roster-slots { row-gap: 3px; }',
@@ -6287,15 +6254,15 @@
 		'.usd-out-card-xg { font-size: 15px; line-height: 1; color: var(--uma-text-subtle); }',
 		'.usd-out-card-xt { font-size: 11px; line-height: 1; color: var(--uma-text-subtle); text-decoration: underline; }',
 		'.usd-out-card-x:hover .usd-out-card-xg, .usd-out-card-x:hover .usd-out-card-xt { color: var(--uma-text-heading); }',
-		// T75（C-266 の (4)・T71 のモックの案2）: オススメのカードと残りの枠に指定したカードのタイル。SSR の札を左の種別アイコンの下へ（16px）・右の上の段に「＋X種」（右上の × の左）・
-		// 下の段に小さい字の「対象Y種」。× は右上（押せる範囲 44 × 44 のまま）。右の列が低くなるぶん、タイルの高さは今の 44.2px にそろえる（名前の押せる部分を低くしない）
+		// オススメのカードと残りの枠に指定したカードのタイル。SSR の札を左の種別アイコンの下へ（16px）・右の上の段に「＋X種」（右上の × の左）・
+		// 下の段に小さい字の「対象Y種」。× は右上（押せる範囲 44 × 44 のまま）。右の列が低くなるぶん、タイルの高さはほかのタイルと同じ 44.2px にそろえる（名前の押せる部分を低くしない）
 		'.usd-out-card--t2 { min-height: 44.2px; }',
 		'.usd-out-card--t2 .usd-out-card-lead { flex-direction: column; justify-content: center; gap: 0; align-self: stretch; }',
 		'.usd-out-card--t2 .usd-out-card-lead > .usd-card-ico--rarity { width: 16px; height: 16px; }',
 		'.usd-out-card--t2 .usd-out-card-x { top: 0; bottom: auto; align-items: flex-start; padding: 5px 5px 0 0; }',
 		'.usd-out-card--t2 .usd-out-card-sub--x { padding-right: 17px; }',
 		'.usd-out-card-target { font-size: 9px; line-height: 1.2; color: var(--uma-text-subtle); white-space: nowrap; }',
-		// 残りの枠（段13・C1）: 「N サポカを選ぶ」は①の空きのカード枠と同じ見た目（破線・薄い文字・番号の札）。指定したカードは番号の札を先頭に付ける
+		// 残りの枠: 「N サポカを選ぶ」は①の空きのカード枠と同じ見た目（破線・薄い文字・番号の札）。指定したカードは番号の札を先頭に付ける
 		'.usd-out-slot { display: flex; align-items: center; gap: var(--uma-sp-1-5); min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 var(--uma-sp-1-5);',
 		'  border: 1px dashed var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface); color: var(--uma-text-muted); font: inherit; font-size: var(--uma-fs-sm); line-height: 1.2; font-weight: 600; text-align: left; cursor: pointer; }',
 		'.usd-out-slot:hover { background: var(--uma-surface-muted); color: var(--uma-text-heading); }',
@@ -6303,8 +6270,8 @@
 		'.usd-out-slot .usd-roster-legend-no, .usd-out-card-slot { font-size: var(--uma-fs-xs); line-height: 18px; background: var(--uma-surface); color: var(--uma-text-heading); }',
 		'.usd-out-slot-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
 		'.usd-out-card-slot { align-self: center; margin-right: 2px; }',
-		// 入口のボタン「オススメサポ」「脚質オススメ」（段7・2026-10-04。C-187 の取り消し＝2026-10-22・段F0）: ①の表の固有スキルの行（.usd-roster-grow--unique）と同じ淡いグラデーション・同じ縁の色に、黒い文字。
-		// この見た目は 0530272 のオススメサポのまま（変更禁止の基準）。脚質オススメも同じクラスを使い、違いはアイコンと文字だけ。変数（--usd-skill-unique-*）は①の行と同じもの（:root に置いた）。
+		// 入口のボタン「オススメサポ」「脚質オススメ」: ①の表の固有スキルの行（.usd-roster-grow--unique）と同じ淡いグラデーション・同じ縁の色に、黒い文字。
+		// この見た目は変更禁止の基準。2つのボタンの違いはアイコンと文字だけ。変数（--usd-skill-unique-*）は①の行と同じもの（:root に置いた）。
 		// 黒は --usd-rarity-ssr-text（淡い3色の上で 4.5 以上。ダークでは同じ名前を差し替える）
 		'.uma-btn.usd-outside-entry { border-radius: var(--uma-r-tool); background: linear-gradient(90deg, var(--usd-skill-unique-from), var(--usd-skill-unique-mid), var(--usd-skill-unique-to)); color: var(--usd-rarity-ssr-text); border-color: var(--usd-skill-unique-edge); box-shadow: var(--uma-shadow-1); }',
 		'.uma-btn.usd-outside-entry:hover:not(:disabled) { filter: brightness(0.97); }',
@@ -6329,13 +6296,13 @@
 		'.usd-sty-pt { flex: none; margin-left: auto; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-variant-numeric: tabular-nums; color: var(--uma-text-subtle); white-space: nowrap; }',
 		'.usd-sty-row--gray .usd-sty-name, .usd-sty-row--gray .usd-sty-pt { color: var(--uma-text-faint); }',
 		':root { --usd-rarity-ssr-text: #000000; --usd-rarity-ssr-1: #e5384f; --usd-rarity-ssr-2: #f08a1c; --usd-rarity-ssr-3: #7cb518; --usd-rarity-ssr-4: #1d8fe0; --usd-rarity-ssr-5: #8b5cf6; --usd-rarity-sr-1: #e3b23c; --usd-rarity-sr-2: #b8860b;',
-		// 固有スキルの行の色（段7e の (2)〜(6)）。①の表と、入口の「オススメサポ」のボタンが同じ変数を読むので :root に置く（段7・2026-10-04 に .usd-roster-grid から移した。値は変えていない）
+		// 固有スキルの行の色。①の表と、入口の「オススメサポ」のボタンが同じ変数を読むので :root に置く
 		'  --usd-skill-unique-from: #e3f6e6; --usd-skill-unique-mid: #dff1fb; --usd-skill-unique-to: #fbe3f1; --usd-skill-unique-edge: #f0a8d0; }',
-		// 「既定と違う選択」の点の色（C-179）。列見出しのバッジの角と小窓の行で共通。ライト・ダークとも同じ値（どの地でも同じに見せる）。
+		// 「既定と違う選択」の点の色。列見出しのバッジの角と小窓の行で共通。ライト・ダークとも同じ値（どの地でも同じに見せる）。
 		// 塗り＝琥珀、縁＝ほぼ黒。地に対し、塗りか縁のどちらかが 3:1 以上（地は暗い育成ウマ娘の列・淡いカードの列・濃いダークの列・「！」の赤など。検査が実測する）。赤系は「！」と混ざるので使わない
 		':root { --usd-dot-fill: #fbbf24; --usd-dot-ring: #14110d; }',
 		':root[data-theme="dark"] { --usd-dot-fill: #fbbf24; --usd-dot-ring: #14110d; }',
-		// 進化スキルの色（段4・C-150。ゲームの進化先の画面の色を基にした案B）。①の表の進化した行・進化の選択画面・リセットの赤いボタンが使う
+		// 進化スキルの色（ゲームの進化先の画面の色が基）。①の表の進化した行・進化の選択画面・リセットの赤いボタンが使う
 		'  :root { --evo-from: #fff0f5; --evo-mid: #ffd3e9; --evo-to: #ffb8e0; --evo-edge-on: #e8509c; --evo-edge: #f06aae; --evo-text: #4a1d0c; --evo-btn-bg: #fff0f5;',
 		'  --evo-base-from: #fffbe0; --evo-base-mid: #ffe58f; --evo-base-to: #ffd04d; --evo-base-edge: #c99a1c; --evo-base-text: #4a2a12;',
 		'  --evo-none-bg: #ffffff; --evo-none-edge: #cfcfcf; --evo-none-text: #4a2a12; --evo-arrow: #5f9a10; --evo-warn: #b3261e;',
@@ -6348,7 +6315,7 @@
 		'  --evo-sheet-bg: #26252a; --evo-sheet-text: #f0eae0; --evo-sheet-edge: #4a4950; --evo-group-bg: #1b1a1f;',
 		'  --evo-off-bg: #34333a; --evo-off-bar: #8d8c94; --evo-off-text: #f0eae0;',
 		'  --evo-danger-edge: #ff9a8f; --evo-danger-bg: #4a2220; --evo-danger-text: #ffd9d4; }',
-		// ダーク（C-134 段4）: 固有スキルの行とオススメサポのボタンの地は、同じ3色の色相のまま暗い面へ。上に載る文字は明るく
+		// ダーク: 固有スキルの行とオススメサポのボタンの地は、同じ3色の色相のまま暗い面へ。上に載る文字は明るく
 		':root[data-theme="dark"] { --usd-rarity-ssr-text: #f1f5f9; --usd-skill-unique-from: #163423; --usd-skill-unique-mid: #142f45; --usd-skill-unique-to: #3a1a32; --usd-skill-unique-edge: #a8457a; }',
 		// 名前の部分（押すとカードの情報）。二つ名は 11px で先に省略し、次に名前（14px）を省略する
 		'.usd-out-card-main { min-width: 0; display: flex; align-items: center; gap: 3px; height: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }',
@@ -6358,7 +6325,7 @@
 		'.usd-out-card-gain { flex: none; white-space: nowrap; font-size: 11px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--uma-text-subtle); }',
 		'.usd-out-card-btn { flex: none; font: inherit; font-size: var(--uma-fs-xs); line-height: 1; min-height: 28px; padding: 0 var(--uma-sp-1); border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; white-space: nowrap; }',
 		'.usd-out-card-btn:hover { filter: brightness(.8); }',
-		// T212-E2追加（2026-11-23 の決定）: 除外したスキルの行は 24px。行の中の「戻す」は高さ 23px にし、押せる範囲は見えない広がりで上下 2px ずつ残す
+		// 除外したスキルの行は 24px。行の中の「戻す」は高さ 23px にし、押せる範囲は見えない広がりで上下 2px ずつ残す
 		'.usd-out-exskill > .usd-out-card-btn { position: relative; min-height: 23px; }',
 		'.usd-out-exskill > .usd-out-card-btn::after { content: ""; position: absolute; inset: -2px -2px; }',
 		'.usd-out-exhead { display: flex; align-items: center; justify-content: space-between; gap: var(--uma-sp-2); }',
@@ -6366,19 +6333,18 @@
 		'.usd-out-exlist { max-height: 132px; overflow-y: auto; margin-top: var(--uma-sp-1-5); }',
 		'.usd-out-exskill { display: flex; align-items: center; gap: var(--uma-sp-2); min-height: 24px; padding: 0 var(--uma-sp-1) 0 var(--uma-sp-2); border-bottom: 1px solid var(--uma-surface-muted); font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); }',
 		'.usd-out-exskill-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-		// C-238: 名前のボタン（説明の小窓）。長い名前は今までどおり「…」で切る
+		// 名前のボタン（説明の小窓）。長い名前は「…」で切る
 		'.usd-out-exskill-namebtn { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
 		'.usd-out-exskill-namebtn::after { inset: -4px -3px; }',
 		'.usd-out-recalc { flex: none; padding: var(--uma-sp-1-5) var(--uma-sp-2-5); gap: var(--uma-sp-1); font-size: var(--uma-fs-xs); }',
-		// 【INTENTIONALLY_REMOVED・2026-11-02（T80・C-270）】「除外中 …」の文字だけのボタン（.usd-out-exbtn）は、上の「カード」の行のボタン（.usd-out-segbtn .usd-out-optbtn。「種類 5▾」と同じ楕円の枠）に置き換えた
 		'.usd-out-excl { margin-bottom: var(--uma-sp-2); }',
-		// T75（C-266 の (5)・T71 のモック）: 「除外中」の左の、ピン止めするスキルを探すアイコン（虫眼鏡＋ピン）。行のピンのボタン（.usd-out-pin）と同じ部品・押せる範囲 44 × 44。
-		// T80（C-270）: アイコンを丸い枠で囲む（枠は「種類 ▾」などのピルと同じ線と地のトークン・大きさはピルの高さと同じ 28px・中の絵は 20px）。縦の線の区切りは消した。
+		// 「除外中」の左の、ピン止めするスキルを探すアイコン（虫眼鏡＋ピン）。行のピンのボタン（.usd-out-pin）と同じ部品・押せる範囲 44 × 44。
+		// アイコンを丸い枠で囲む（枠は「種類 ▾」などのピルと同じ線と地のトークン・大きさはピルの高さと同じ 28px・中の絵は 20px）。
 		// 除外が1件も無いときは、同じ位置にアイコンだけの行（高さは除外中の行と同じ 28px）
 		'.usd-out-pin.usd-out-pinsearch { width: 28px; height: 28px; flex: none; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface); }',
 		'.usd-out-pinsearch-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }',
 		'.usd-out-excl--none .usd-out-exhead { min-height: 28px; }',
-		// T80（C-270）: 見出しの？の小窓の2つの項目（[オススメロジック]・[除外中]）の入れ物。中の p を小窓の本文の flex の子にして、項目の間の余白を本文の gap に任せる
+		// 見出しの？の小窓の2つの項目（[オススメロジック]・[除外中]）の入れ物。中の p を小窓の本文の flex の子にして、項目の間の余白を本文の gap に任せる
 		'.usd-out-help { display: contents; }',
 		'.usd-out-note { margin: 0; padding: var(--uma-sp-3); font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); }',
 		'.usd-results.usd-out-list { height: 244px; }',
@@ -6387,10 +6353,10 @@
 		// スキル名（押すとスキルの詳細。①の表のスキル名と同じ下線）。行の高さは変えない
 		'.usd-out-row .usd-out-namebtn { min-height: 0; text-align: left; font-weight: 400; font-size: inherit; line-height: inherit; }',
 		'.usd-row--excluded .usd-out-namebtn { color: inherit; cursor: pointer; }',
-		// 「条件で検索」の行のスキル名（C-222）。オススメサポの行の名前と同じ（行の高さは変えない）
+		// 「条件で検索」の行のスキル名。オススメサポの行の名前と同じ（行の高さは変えない）
 		'.usd-pick-row .usd-out-namebtn { min-height: 0; text-align: left; font-weight: 400; font-size: inherit; line-height: inherit; }',
 		'.usd-out-pt { flex: none; margin-left: auto; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-variant-numeric: tabular-nums; color: var(--uma-text-subtle); white-space: nowrap; }',
-		// T18: ピン止めのボタン（チェックボックスの右）。見た目は 20×16px（行の中身の高さ）・押せる範囲は 44px（::before。行の高さは変えない）。色は無彩色（ベースの文字色と選択の印の色だけ）。
+		// ピン止めのボタン（チェックボックスの右）。見た目は 20×16px（行の中身の高さ）・押せる範囲は 44px（::before。行の高さは変えない）。色は無彩色（ベースの文字色と選択の印の色だけ）。
 		// 未＝細い線のピンを斜め45度／済＝塗りのピンをまっすぐ。追加済みの行は同じ幅の空き（usd-out-pin-sp）。済の行は名前を太字（行の地の色は付けない）
 		'.usd-out-pin, .usd-out-pin-sp { flex: none; width: 20px; height: 16px; }',
 		'.usd-out-pin { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 0; margin: 0; border: 0; border-radius: var(--uma-r-tool); background: transparent; color: var(--uma-text-subtle); cursor: pointer; }',
@@ -6407,7 +6373,7 @@
 		'.usd-out-partial, .usd-out-total { margin: 0; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); }',
 		'.usd-out-partial { color: var(--uma-warn-text); font-weight: 600; }',
 		'.usd-out-total { font-weight: 700; color: var(--uma-text-heading); }',
-		// C-131: 1行目は種数（左）と Pt（右）。折り返さない（狭い幅では種数の側を「…」で切る）
+		// 1行目は種数（左）と Pt（右）。折り返さない（狭い幅では種数の側を「…」で切る）
 		'.usd-out-total { display: flex; align-items: baseline; gap: var(--uma-sp-2); white-space: nowrap; font-variant-numeric: tabular-nums; }',
 		'.usd-out-total-kinds { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }',
 		'.usd-out-total-pt { flex: none; margin-left: auto; }',
@@ -6433,16 +6399,13 @@
 		'.usd-paste-hint { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-faint); }',
 		// 画像から読み取る（ocr モード）の要約。文が複数行になるので改行をそのまま出す
 		'.usd-ocr-summary { font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); color: var(--uma-text-subtle); white-space: pre-line; }',
-		/* 報告の中のボタンは**意味ごとに見た目を分ける**（32セッション目に整理）。取り違えると
-		   取り返しの付きやすさが違うものを同じ形で並べることになる（実際そうなっていた＝
-		   「カスタムスキルとして追加」が候補チップと同じ形で並び、押すと新しいスキルが作られていた）。
-		     .usd-paste-cand  … **押すとその場で確定する**。アクセント色・**角丸いっぱいの丸い形**
-		     .usd-paste-panel … **押すと何かが開く**（入力欄・画像）。無彩色・**四角い形**
-		     .usd-paste-skip  … **押すとその行を畳む／控えめな導線**。下線付きの淡い文字
-		     .uma-btn--secondary … **押すと戻る**。共通部品の二次ボタン（枠と影のある普通のボタン）
-		   新しいボタンを足すときは、この4つのどれかに必ず当てはめる。
-		   32セッション目の実機で「戻る」を .usd-paste-skip で出していたら**押せる要素に見えなかった**。
-		   候補チップと似せないようにして控えめに倒しすぎた例で、**戻るは別枠**として扱う。 */
+		/* 報告の中のボタンは**意味ごとに見た目を分ける**。混ぜると、取り返しの付きやすさが違うものを同じ形で並べることになる。
+		.usd-paste-cand  … **押すとその場で確定する**。アクセント色・**角丸いっぱいの丸い形**
+		.usd-paste-panel … **押すと何かが開く**（入力欄・画像）。無彩色・**四角い形**
+		.usd-paste-skip  … **押すとその行を畳む／控えめな導線**。下線付きの淡い文字
+		.uma-btn--secondary … **押すと戻る**。共通部品の二次ボタン（枠と影のある普通のボタン）
+		新しいボタンを足すときは、この4つのどれかに必ず当てはめる。
+		「戻る」を .usd-paste-skip で出すと**押せる要素に見えない**ので、別枠として扱う。 */
 		'.usd-paste-cand { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); padding: var(--uma-sp-0-5) var(--uma-sp-2);',
 		'  border-radius: var(--uma-r-tool); border: 1px solid var(--uma-control-border); background: var(--uma-control-soft);',
 		'  color: var(--uma-text-heading); cursor: pointer; }',
@@ -6450,16 +6413,16 @@
 		'.usd-paste-skip { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-faint);',
 		'  text-decoration: underline; cursor: pointer; background: none; border: none; padding: 0; }',
 		'.usd-paste-skip:hover { color: var(--uma-text-subtle); }',
-		// 行の右肩のボタンの並び（「画像を見る」＋「取り消す」／「無視する」）。31セッション目
+		// 行の右肩のボタンの並び（「画像を見る」＋「取り消す」／「無視する」）
 		'.usd-paste-acts { display: flex; align-items: center; gap: var(--uma-sp-2); flex-shrink: 0; }',
-		// 「押すと開く」側は**四角い形**にして、丸い候補チップと一目で分かるようにする（32セッション目）
+		// 「押すと開く」側は**四角い形**にして、丸い候補チップと一目で分かるようにする
 		'.usd-paste-panel { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); padding: var(--uma-sp-0-5) var(--uma-sp-2);',
 		'  border-radius: var(--uma-r-tool); border: 1px solid var(--uma-border); background: var(--uma-surface);',
 		'  color: var(--uma-text-subtle); cursor: pointer; white-space: nowrap; }',
 		'.usd-paste-panel:hover { color: var(--uma-text-heading); border-color: var(--uma-text-faint); }',
 		'.usd-paste-scroll { max-height: 240px; overflow: auto; }',
 
-		/* 「名前を入れて探す」のサブ画面（32セッション目）。報告と入れ替えで出す。
+		/* 「名前を入れて探す」のサブ画面。報告と入れ替えで出す。
 		   候補一覧だけが伸び縮みするので、スマホでキーボードが出ても入力欄が押し出されない。 */
 		'.usd-name-head { margin-bottom: var(--uma-sp-3); }',
 		// スマホで押しやすい大きさを確保する（共通部品の padding だけだと指には小さい）
@@ -6483,14 +6446,14 @@
 		'  border: 1px solid var(--uma-control-border); background: var(--uma-control-soft);',
 		'  color: var(--uma-text-heading); font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); cursor: pointer; }',
 		'.usd-name-hit:hover { background: var(--uma-control-border); }',
-		// サポートカードの候補（C-62 の (1) で種類ごとの色で塗っていたものを、C-186 で無彩色の面に置き換えた）。左に種別アイコン・右にレアリティバッジ（色が出るのはこの2つだけ）
+		// サポートカードの候補（無彩色の面）。左に種別アイコン・右にレアリティバッジ（色が出るのはこの2つだけ）
 		'.usd-name-hit--card { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; column-gap: var(--uma-sp-2); border-color: var(--uma-border-strong); background: var(--uma-surface); color: var(--uma-text-heading); }',
 		'.usd-name-hit--card:hover { background: var(--uma-surface-muted); }',
 		'.usd-name-hit-lead { display: flex; align-items: center; justify-content: center; width: 20px; }',
 		'.usd-name-hit--card > .usd-name-hit-label:first-child { grid-column: 2; }',
 		'.usd-name-hit-label, .usd-name-hit-main { min-width: 0; overflow-wrap: anywhere; }',
 		'.usd-name-hit-main { display: flex; flex-direction: column; gap: 1px; }',
-		// 育成ウマ娘の候補（C-63 の (6)）。種類が無いので色では分けられない。★取り表の列と
+		// 育成ウマ娘の候補。種類が無いので色では分けられない。★取り表の列と
 		// 同じ薄い灰（--uma-table-col-alt）と白を交互にして、行の切れ目だけが分かるようにする。
 		'.usd-name-hit--plain { border-color: var(--uma-border); background: var(--uma-surface); color: var(--uma-text); }',
 		'.usd-name-hit--plain.usd-name-hit--row-alt { background: var(--uma-table-col-alt); }',
@@ -6500,8 +6463,8 @@
 		'  color: var(--uma-text-faint); cursor: default; }',
 		'.usd-name-hit--added:hover { background: var(--uma-surface-sunken); }',
 		'.usd-name-added { flex-shrink: 0; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); }',
-		// T212-E2追加（違いの一覧 34・おいもさんの決定 2026-11-23）: 名前を入れて探すの候補（スキル）は、1件ずつの箱をやめ、テキストで検索と同じ線で区切った 24px の行にする。
-		// カードを選ぶ小窓の候補（--card・--plain）は今のまま。押すと確定する働き・追加済み／選べない理由の字は変えない
+		// 名前を入れて探すの候補（スキル）は、1件ずつの箱にせず、テキストで検索と同じ線で区切った 24px の行にする。
+		// カードを選ぶ小窓の候補（--card・--plain）には当てない
 		'.usd-name-list:has(> .usd-name-hit:not(.usd-name-hit--card):not(.usd-name-hit--plain)) { gap: 0; border: 1px solid var(--uma-border-strong); background: var(--uma-surface); }',
 		'.usd-name-list > .usd-name-hit:not(.usd-name-hit--card):not(.usd-name-hit--plain) { min-height: 24px; padding: 3px var(--uma-sp-3) 4px; border: 0; border-bottom: 1px solid var(--uma-surface-muted); border-radius: 0; background: transparent; color: var(--uma-text); font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); }',
 		'.usd-name-list > .usd-name-hit:not(.usd-name-hit--card):not(.usd-name-hit--plain):last-child { border-bottom: 0; }',
@@ -6512,9 +6475,7 @@
 		/* ------------------------------------------------------------
 		 * 8軸フィルターのタブ（見出しタブ＋共通パネル1枚）
 		 *
-		 * 以前は軸ごとに <details> を縦に8つ並べていたが、開くほど縦に伸びて
-		 * 肝心のスキル一覧が画面外へ押し出されていた。タブなら軸をいくつ
-		 * 増やしても縦の高さは変わらない。
+		 * 軸をいくつ増やしても縦の高さが変わらないよう、縦に並べずタブにしている。
 		 *
 		 * 幅に応じて見た目を2通りに切り替える（どちらの幅でも8軸すべてが見えていて、
 		 * 端へスクロールする操作は要らない、という状態を保つため）。
@@ -6568,31 +6529,28 @@
 		'  border-color: var(--uma-control-mark); box-shadow: inset 0 2px 0 var(--uma-control-mark); }',
 		'[data-usd-rows="multi"] .usd-tabpanels { border-radius: 0 0 var(--uma-r-tool) var(--uma-r-tool); }',
 
-		/* 件数バッジ（C-14）。条件が入っている軸のタブの角に出して、
+		/* 件数バッジ。条件が入っている軸のタブの角に出して、
 		   他のタブに隠れた条件を見落とさないようにするためのもの。
-		   **72セッション目・段9 のやり直しで、入口のボタンの中（`.usd-entry-count`）にも同じものを使う。**
-		   見た目の定義は**1か所にまとめてある** ―― 「タブと同じバッジ」を意図しているので、
-		   片方だけ色や大きさが変わると意図が崩れる。違うのは置き方（角に浮かせるか、文字の後ろに並べるか）だけ。 */
+		見た目の定義は、入口のボタンの中（`.usd-entry-count`）のものと**1か所にまとめてある** ―― 「タブと同じバッジ」を意図しているので、
+		片方だけ色や大きさが変わると意図が崩れる。違うのは置き方（角に浮かせるか、文字の後ろに並べるか）だけ。 */
 		'.usd-tab-count, .usd-entry-count { min-width: 17px; height: 17px;',
 		'  padding: 0 5px; border-radius: var(--uma-r-full); font-size: var(--uma-fs-2xs); font-weight: 700;',
 		'  line-height: 17px; text-align: center; color: var(--uma-control-text); background: var(--uma-control); }',
-		'.usd-tab-count { position: absolute; top: 3px; right: var(--uma-sp-1); border-radius: 2px; }',   // T212-F（違いの一覧 33）: 条件で検索のタブの数の印は角 2px（「元に戻す」の数の印と同じ）。入口の .usd-entry-count は丸のまま,
+		'.usd-tab-count { position: absolute; top: 3px; right: var(--uma-sp-1); border-radius: 2px; }',   // 条件で検索のタブの数の印は角 2px（「元に戻す」の数の印と同じ）。入口の .usd-entry-count は丸のまま
 		'.usd-entry-count { display: inline-block; margin-left: var(--uma-sp-1-5); vertical-align: 1px; }',
 		'[data-usd-rows="1"] .usd-tab[aria-selected="true"] .usd-tab-count { top: 7px; }',
 		'.usd-tab-count[hidden], .usd-entry-count[hidden] { display: none; }',
-		// 「緑スキル」の入口の草の芽。**色で名乗るのはこのアイコンだけ**（段9 のやり直し）。
+		// 「緑スキル」の入口の草の芽。**色で名乗るのはこのアイコンだけ**。
 		// lucide は <i> のクラスを <svg> へ引き継ぐので、stroke="currentColor" がこの色を拾う。
 		'.usd-green-icon { color: var(--uma-green-skill); }',
 
-		// 共通パネル。全軸を同じグリッドのマスに重ね、切り替えても下のスキル一覧が上下に跳ねないようにする
+		// 共通パネル。全軸を同じグリッドのマスに重ねる
 		'.usd-tabpanels { display: grid; background: var(--uma-surface); border: 1px solid var(--uma-border);',
 		'  padding: var(--uma-sp-3) var(--uma-sp-4) var(--uma-sp-3-5); }',
 		'.usd-tabpanel { grid-area: 1 / 1; min-width: 0; }',
-		// Tailwind の hidden クラスは使わない（F-13）。visibility なら場所は取ったままなので、
-		// いちばん背の高い軸に高さが揃う（display:none にすると揃わなくなる）
-		// T27（2026-10-31）: どの幅でも場所を取らない（display: none）。それまでの PC は visibility: hidden でいちばん背の高い軸に揃えていた
+		// Tailwind の hidden クラスは使わない（F-13）。選んでいない軸は、どの幅でも場所を取らない
 		'.usd-tabpanel:not(.is-active) { display: none; }',
-		'.usd-tabpanel:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 4px; border-radius: var(--uma-r-tool); }', // T212-E3: 輪の角 3px
+		'.usd-tabpanel:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 4px; border-radius: var(--uma-r-tool); }', // 輪の角 3px
 		'.usd-axis-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--uma-sp-1) var(--uma-sp-3);',
 		'  margin-bottom: var(--uma-sp-2); }',
 		'.usd-axis-hint { margin: 0; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); }',
@@ -6601,34 +6559,23 @@
 		'  background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }',
 		'.usd-link-btn:disabled { color: var(--uma-border-strong); text-decoration: none; cursor: default; }',
 
-		/* 選択肢の置き場。**3段ぶんで頭打ち**にして、続きはこの中だけを縦スクロールさせる。
-		 * 選択肢が最多の軸（レース環境21個）に高さを合わせると、それだけでモーダルが埋まるため。
+		/* 選択肢の置き場。**3段ちょうどで頭打ち**にして、続きはこの中だけを縦スクロールさせる。
+		 * 選択肢が多い軸に高さを合わせると、それだけでモーダルが埋まるため。
 		 *
-		 * **70セッション目・段4 で作り直した。**
-		 * それまでは「2行ぶん＋3行目が4分の3ほど覗く」高さ（`* 2.75`）で、続きがあることは
-		 * **箱の下端に重なる半透明の帯（フェード）**で示していた。これが読めなかった ――
-		 * 覗いている 24px のうち **20px がフェードの下**にあり、素の色で見えているのは
-		 * **上から 4px だけ**だった（実測）。設計では3行目は「覗かせる行」だったが、
-		 * 利用者は「3段目の選択肢」として読もうとする。
+		 * 半端な高さにして次の行を覗かせると、利用者はその行を「選択肢」として読もうとするので、
+		 * 切れる行が出ない高さ（`* 3 + 隙間 * 2`）にする。
+		 * 続きがある合図は**箱の外に出す**（`.usd-opts-more`）。箱に重ねると、いちばん下の行がかすむ。
 		 *
-		 * 直し方は2つ組み合わせている:
-		 *   (1) 高さを**3段ちょうど**にする（`* 3 + 隙間 * 2`）。半端に切れる行が出ない。
-		 *   (2) **重なる合図をやめ、箱の外に出す**（`.usd-opts-more`）。
-		 *       重ねている限り「いちばん下の行がかすむ」ことは高さを変えても消えないため。
-		 *       外に出した合図は**あと何件あるか**まで言えるので、フェード（「まだある」だけ）より
-		 *       読み取れることが多い。
 		 * 高さは px で書かず、**チップの実測値**（--usd-opt-row。updatePickerFilterLayout が入れる）
 		 * と隙間のトークンから出す。チップの余白を触った瞬間に半端な高さへずれるのを避けるため。 */
-		// 目標のレースの距離（C-97）。選択肢の下・合図の行の下に置く。エラーの文は1行まるごと（flex-basis:100%）
+		// 目標のレースの距離。選択肢の下・合図の行の下に置く。エラーの文は1行まるごと（flex-basis:100%）
 		'.usd-target-distance { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-1) var(--uma-sp-2);',
 		'  margin-top: var(--uma-sp-1); font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); }',
 		'.usd-target-distance-label { font-weight: 600; color: var(--uma-text-heading); }',
 		'.usd-target-distance-field { display: inline-flex; align-items: center; gap: var(--uma-sp-1); }',
 		'.usd-target-distance-input { width: 6.5em; padding: var(--uma-sp-0-5) var(--uma-sp-1-5); font-size: var(--uma-fs-sm); }',
 		'.usd-target-distance-input[aria-invalid="true"] { border-color: var(--uma-danger-text); }',
-		// 【INTENTIONALLY_REMOVED・2026-10-30（おいもさんの決定）】入力欄の下の説明文（.usd-target-distance-hint）は消した
-		// エラーの文は**出たときだけ場所を取る**（T27・2026-10-31 おいもさんの決定。出た瞬間に下の一覧が 16px 下がる）。
-		// それまでは跳ねないよう 1行ぶんの場所を常に取っていた（min-height ＋ visibility）
+		// エラーの文は**出たときだけ場所を取る**（出た瞬間に下の一覧が 16px 下がる。おいもさんの決定）
 		'.usd-target-distance-error { flex-basis: 100%; margin: 0; color: var(--uma-danger-text); font-weight: 600; }',
 		'.usd-target-distance-error:not([data-shown="true"]) { display: none; }',
 		'.usd-opts-wrap { position: relative; }',
@@ -6653,7 +6600,7 @@
 		'.usd-opts-more-btn:hover { background: var(--uma-border); color: var(--uma-text-heading); }',
 		'.usd-opts-more[data-more="none"] { visibility: hidden; }',
 
-		/* 選択肢パネルを畳んだ状態（70セッション目・段4 の続き）。
+		/* 選択肢パネルを畳んだ状態。
 		 * 選択中のタブをもう一度押すと閉じ、下のスキル一覧の場所がそのぶん広がる。
 		 * **「絞り込み中」の行は畳まない** ―― 閉じている間も、どの軸に何が入っているかが読めるように。
 		 * 畳んだときは**選択中のタブの下辺の色を戻して、タブ帯の下の線をつなげる**
@@ -6664,59 +6611,36 @@
 		'  margin-top: var(--usd-tab-lift); min-height: 3.1rem;',
 		'  border-bottom-color: var(--uma-border); box-shadow: inset 0 3px 0 var(--uma-control-mark); }',
 
-		/* 絞り込み結果の一覧。**畳んで空いたぶんをここが受け取る。**
+		/* 絞り込み結果の一覧。**選択肢パネルを畳んで空いたぶんをここが受け取る。**
 		 *
-		 * 畳んでも**モーダル全体の高さが変わらない**のが狙い。素の作りでは、モーダルは
-		 * 下ぞろえ（`.usd-modal` の align-items: flex-end）で高さが中身で決まるので、
-		 * 選択肢パネルが消えたぶん**モーダルが縮むだけ**で、一覧の箱は 280px のまま
-		 * ―― 一度に見える行数が増えない（実測: 1280px で 9行 → 9行）。
-		 * そこで、**消えた選択肢パネルの高さ（--usd-results-extra）を一覧の上限に足す**。
-		 * 足し引きが同じ量なので中身の合計は変わらず、**モーダルの高さも上端も動かない。**
+		 * モーダルは下ぞろえ（`.usd-modal` の align-items: flex-end）で高さが中身で決まるので、
+		 * 何もしないと、畳んだぶんモーダルが縮むだけで、一度に見える行数が増えない。
+		 * そこで、**消えた選択肢パネルの高さ（--usd-results-extra）を一覧の高さに足す**。
+		 * 足し引きが同じ量なので、**モーダルの高さも上端も動かない。**
 		 * 値は JS が実測して入れる（setPickerAxisPanelOpen）。開いているときは 0。
 		 *
-		 * **71セッション目・段6【3】: `max-height` をやめて `height` にした。**
-		 * それまでは「中身が上限より短いときは、埋めるものが無いのでモーダルは縮む」作りだったが、
-		 * **絞り込んだ件数が変わるたびにモーダルの高さが動くのが読みにくい**（下ぞろえなので
-		 * 下端は動かず、**上端だけがせり上がったり下りたりする**）。実測:
-		 *   1280px … 445/20/10件は 757px で不動。**7件で 682px、5件で 624px、1件で 508px**
-		 *   375px  … 7件までは 765px（本文がまだスクロールしている）。**6件で 736px、1件で 591px**
-		 * `height` にすると箱が常に 280px＋extra になるので、**件数が何件でもモーダルは動かない。**
-		 * 0件・1件のときは空白の箱になるが、**「結果が少ない」ことは件数の表示（絞り込み結果 N件）が
-		 * 言っている**ので、高さでそれを表す必要は無い。
-		 * **`--usd-results-extra`（畳んだぶんを受け取る足し算）はそのまま効く** ――
-		 * 上限が固定値になっただけで、式は変えていない。 */
+		 * **`max-height` でなく `height` にする。** `max-height` だと、絞り込んだ件数が変わるたびに
+		 * モーダルの上端がせり上がったり下りたりして読みにくい。
+		 * 0件・1件のときは空白の箱になるが、「結果が少ない」ことは件数の表示（絞り込み結果 N件）が
+		 * 言っているので、高さでそれを表す必要は無い。 */
 		'.usd-results { border: 1px solid var(--uma-border); border-radius: var(--uma-r-tool);',
 		'  height: calc(280px + var(--usd-results-extra, 0px)); overflow: auto; }',
-		/* 1件も当たらなかったとき（71セッション目・段7、案(ア)）。
-		 * 高さを固定したので、文だけが上端に張り付いて下に 240px の空白が残っていた。
-		 * **文を箱の中央に置く**と、空白が上下に分かれて「空の箱」として読める。
+		/* 1件も当たらなかったとき。高さが固定なので、**文を箱の中央に置いて**「空の箱」として読めるようにする。
 		 * 見分けは中身の形で付ける ―― 当たったときは `<label class="usd-row">` が並び、
-		 * 0件のときだけ `<p>` が1つ（renderPickerResults）。**JS 側に印を足さずに済む。**
-		 * `:has()` はこのファイルで既に使っている（.usd-opt:has(input:checked)）。 */
+		 * 0件のときだけ `<p>` が1つ（renderPickerResults）。 */
 		'.usd-results:has(> p) { display: flex; align-items: center; justify-content: center; }',
-		/* 「緑スキルを追加」の一覧（72セッション目・段9）。
-		 * このモードには上に選択肢パネルが無いので、280px のままだとモーダルが半分ほどの高さになり、
-		 * 67件を9行ずつ送ることになる。**高さだけを上書きする** ―― 罫線も 0件の中央ぞろえも
-		 * .usd-results のものをそのまま使う。
-		 * **固定値なのは「条件で検索」と同じ理由**（段6【3】）で、件数でモーダルの高さを動かさないため。
+		/* 「緑スキルを追加」の一覧。このモードには上に選択肢パネルが無く、280px のままだと
+		 * モーダルが半分ほどの高さになるので、**高さだけを上書きする**（罫線も 0件の中央ぞろえも .usd-results のもの）。
+		 * **固定値なのは「条件で検索」と同じ理由**で、件数でモーダルの高さを動かさないため。
 		 * `min()` の上限（560px）は、`.usd-modal-panel` の max-height: 85vh に余裕を持って収まる値。 */
 		'.usd-results--tall { height: min(60vh, 560px); height: min(60dvh, 560px); }',
-		/* **スマホ幅の「条件で検索」**（2026-10-30・おいもさんの決定）。それまでは軸の選択肢を開くと、
-		 * 小窓の高さ（85dvh）・いちばん背の高い軸に揃えたパネル・固定 280px の一覧の箱が重なって本文ごとスクロールし、
-		 * 393×700 では一覧の上端が下の固定の行と同じ高さになって**1行も見えなかった**（実測）。そこで、この幅の、このモードだけ:
-		 *   - 小窓を画面の上 12px まで使う（高さを固定。件数で動かない）。見出しと下の行の上下の余白を 16/12 → 8px に
+		/* 「条件で検索」の小窓。軸の選択肢を開くと、低い画面では一覧が1行も見えなくなるので、このモードだけ:
+		 *   - 小窓の高さを固定する（件数で動かない）。スマホは画面の上 12px まで、PC は画面の上下 24px を残す（上限 900px）
 		 *   - 本文を縦の flex にし、**一覧の箱が残りを全部受け取る**（最低3行ぶん）。畳んだときは、選択肢のパネルのぶんがそのまま一覧へ回る
-		 *     （--usd-results-extra の足し算は、この幅では使わない）
+		 *     （--usd-results-extra の足し算は、この小窓では使わない。どの幅でも height: auto）
 		 *   - 選んでいない軸のパネルは場所を取らない（display: none）。選択肢の少ない軸で空きが残らない
 		 *   - それでも入らない高さでは、選択肢のパネルの中だけがスクロールする（一覧の3行を先に取る）
-		 * 押す範囲（タブ・チップ・×・追加のボタン）と文字の大きさは変えない。PC 幅（641px 以上）は不変。
-		 *
-		 * **T27（2026-10-31・おいもさんの決定）で PC にも広げ、余白を詰めた**（手本は T21 のモック lab/search-ui-mock.html の f-ba）。
-		 *   - PC も本文を縦の flex にして一覧が残りを受け取る。小窓の高さは画面の上下 24px を残す（上限 900px）。選んでいない軸のパネルは PC でも場所を取らない
-		 *   - 見出し 上下 6px・左右 12/8px／本文 上下 6px・左右 12px／軸のパネル 上下 6px・左右 10px／下の行 上下 6px・左右 12px
-		 *   - 押せる大きさ（C-241 で「不変」とした値を置き換えた）: タブ 30px（PC の1行のタブは 32px＋持ち上げ 3px）・選択肢 26px・追加のボタン 32px・「効果『ちょっと』以下を除外」28px。
-		 *     「絞り込み中」の札と「この軸を解除」「すべて解除」は 20 → 24px。段7c の基準（24px 以上）は保つ。× 28px と文字（最小 11px）は不変
-		 *   - 一覧の行 29 → 25px。--usd-results-extra の足し算は、この小窓では使わない（どの幅でも height: auto） */
+		 * 押せる大きさは 24px 以上・文字は最小 11px を保つ。 */
 		'.usd-picker-panel[data-usd-mode="filter"] { height: calc(100vh - 12px); max-height: none;',
 		'  height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px); }',
 		'@media (min-width: 641px) { .usd-picker-panel[data-usd-mode="filter"] { height: min(calc(100vh - 48px), 900px); height: min(calc(100dvh - 48px), 900px); } }',
@@ -6727,7 +6651,7 @@
 		'.usd-picker-panel[data-usd-mode="filter"] .usd-axis-tabs { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; margin-bottom: 0; }',
 		'.usd-picker-panel[data-usd-mode="filter"] .usd-tabbar { flex: none; }',
 		'.usd-picker-panel[data-usd-mode="filter"] .usd-tabpanels { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: var(--uma-sp-1-5) var(--uma-sp-2-5); }',
-		// 選択肢が箱に収まる軸では「▼ ほか N件」の行の場所も取らない（スクロールし切って消えるときは、跳ねないよう今までどおり場所を取る）
+		// 選択肢が箱に収まる軸では「▼ ほか N件」の行の場所も取らない（スクロールし切って消えるときは、跳ねないよう場所を取る）
 		'.usd-picker-panel[data-usd-mode="filter"] .usd-opts-more[data-fits="true"] { display: none; }',
 		'.usd-picker-panel[data-usd-mode="filter"] .usd-active-summary { flex: none; margin-top: var(--uma-sp-1); min-height: 24px; gap: var(--uma-sp-1) var(--uma-sp-1-5); }',
 		// 「表示中を全て選択」の行（Tailwind の mb-1 の箱）
@@ -6739,9 +6663,9 @@
 		'  padding-bottom: max(var(--uma-sp-1-5), env(safe-area-inset-bottom)); }',
 		'.usd-picker-panel[data-usd-mode="filter"] .usd-foot-commit { min-height: 32px; padding-top: var(--uma-sp-1); padding-bottom: var(--uma-sp-1); }',
 		'.usd-picker-panel[data-usd-mode="filter"] input[type="checkbox"] { accent-color: var(--uma-control-mark); }',
-		/* 「テキストで検索」（T28・2026-10-31。値は T25 のモック lab/search-ui-mock.html〔T28 で削除・git の履歴 f108514 に残る〕の v-*・&tray=b の写し）。
+		/* 「テキストで検索」。
 		 * 小窓は「条件で検索」と同じく高さを固定し、本文を縦の flex にして候補の一覧が残りを受け取る（最低3行）。PC は画面の上下 24px を残す（上限 720px）。
-		 * 色は今のルールの中だけ（ベースカラー／モノトーン。--usd-ui-* の無い Deck は既定の値）。選べない行の指定は .usd-tsearch の中だけに効く */
+		 * 色はベースカラー／モノトーンだけ（--usd-ui-* の無い Deck は既定の値）。選べない行の指定は .usd-tsearch の中だけに効く */
 		'.usd-picker-panel[data-usd-mode="search"] { height: calc(100vh - 12px); max-height: none;',
 		'  height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px); }',
 		'@media (min-width: 641px) { .usd-picker-panel[data-usd-mode="search"] { height: min(calc(100vh - 48px), 720px); height: min(calc(100dvh - 48px), 720px); } }',
@@ -6778,7 +6702,7 @@
 		// 追加済み: 薄く（取り消し線なし）・押せない
 		'.usd-tsearch .usd-tsearch-row--added { cursor: default; color: var(--uma-text-faint); }',
 		'.usd-tsearch-row--added .usd-tsearch-name, .usd-tsearch-row--added .usd-tsearch-name b { color: var(--uma-text-faint); }',
-		// 選べない: 名前に取り消し線＋行を薄く（T26 の緑スキル・T27 の条件で検索と同じ値）・押せない
+		// 選べない: 名前に取り消し線＋行を薄く（緑スキルを追加・条件で検索と同じ値）・押せない
 		'.usd-tsearch .usd-tsearch-row--excluded { cursor: default; color: color-mix(in srgb, var(--uma-text-faint) 55%, var(--uma-surface)); background: var(--uma-surface-sunken); }',
 		'.usd-tsearch-row--excluded .usd-tsearch-name, .usd-tsearch-row--excluded .usd-tsearch-name b { color: inherit; text-decoration-line: line-through; text-decoration-thickness: 1px; }',
 		'.usd-tsearch-row--excluded .usd-tsearch-side { color: color-mix(in srgb, var(--uma-text-subtle) 65%, var(--uma-surface)); }',
@@ -6786,11 +6710,11 @@
 		'.usd-tsearch .usd-tsearch-row--active { box-shadow: inset 0 0 0 2px var(--usd-ui-sel, var(--uma-control-mark)); }',
 		// 追加候補の欄（下の帯のすぐ上）。札を2段まで見せ、3段目を上半分（14px）だけ覗かせ、それ以上は欄の中をスクロール
 		'.usd-tsearch-tray { flex: none; margin-top: 2px; border: 1px solid var(--usd-ui-line, var(--uma-border)); border-radius: var(--uma-r-tool); background: var(--uma-surface-sunken); }',
-		// T75: ピン止めするスキルを探す小窓は、追加候補の欄を出さない（狭い幅の display: flex より強く）。オススメサポの小窓（.usd-modal・80）の上に重ねる
+		// ピン止めするスキルを探す小窓は、追加候補の欄を出さない（狭い幅の display: flex より強く）。オススメサポの小窓（.usd-modal・80）の上に重ねる
 		'.usd-tsearch-tray[hidden] { display: none; }',
 		'.usd-modal[data-usd-picker-over] { z-index: 95; }',
 		'.usd-tsearch-tray-in { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px; max-height: calc(28px * 2 + 4px * 2 + 4px + 14px); overflow-y: auto; overscroll-behavior: contain; }',
-		/* スマホ幅（640px 以下）の寸法（T38・おいもさんの決定 2026-10-31・T35 のモックの a3 の写し）。PC 幅は上のまま（一覧が残りを受け取る・上限 720px）。
+		/* スマホ幅（640px 以下）の寸法。PC 幅は上のまま（一覧が残りを受け取る・上限 720px）。
 		 *   - 小窓の高さは中身に合わせる（上限は画面の上 12px まで。見える高さに合わせているとき〔data-usd-fit・fitSearchPicker〕は器の高さ − 6px まで）
 		 *   - 候補の一覧は 10.5行（375×812 で 265px。半分の行で続きを見せる）。狭いときは 3行まで縮む（flex-shrink 3 で欄より先に縮む）
 		 *   - 入力が空で一覧を出していないときも、一覧の場所を取っておく（打ち始めた瞬間に小窓の高さが変わらない）
@@ -6813,7 +6737,7 @@
 		'.usd-tsearch-chip { display: inline-flex; align-items: center; max-width: 100%; height: 28px; padding-left: 10px; border: 1px solid var(--usd-ui-sel, var(--uma-control-mark)); border-radius: var(--uma-r-tool);',
 		'  background: var(--uma-surface); color: var(--uma-text-heading); font-size: var(--uma-fs-sm); line-height: 18px; font-weight: 700; }',
 		'.usd-tsearch-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-		// 外す「×」の押せる範囲 28×26px（段7c の基準 24px 以上）
+		// 外す「×」の押せる範囲 28×26px（基準は 24px 以上）
 		'.usd-tsearch-chip-x { flex: none; width: 28px; height: 26px; display: grid; place-content: center; border: 0; border-radius: var(--uma-r-tool); background: transparent;',
 		'  color: var(--uma-text-subtle); font-size: 15px; line-height: 1; cursor: pointer; }',
 		'.usd-tsearch-chip-x:hover { background: var(--uma-control-soft); color: var(--uma-text-heading); }',
@@ -6839,9 +6763,8 @@
 		'.usd-opt input::after { content: ""; width: 8px; height: 4.5px; border: 2px solid var(--uma-control-text);',
 		'  border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); visibility: hidden; }',
 		'.usd-opt input:checked { background: var(--uma-control); border-color: var(--uma-control); }',
-		// **visible ではなく inherit**（2026-10-30 の不具合の直し）。選んでいない軸のパネルは同じマスに重ねて
-		// visibility: hidden で隠している（.usd-tabpanel:not(.is-active)）。visible を書くと子が親の hidden を破り、
-		// 「その他」で選んだ印が、ほかの軸の同じ位置の選択肢（フェーズの「スタート時」の丸など）に透けて出ていた
+		// **visible ではなく inherit**。親（パネル）を visibility: hidden で隠したとき、visible を書くと子が親の hidden を破り、
+		// 選んだ印がほかの軸のパネルに透けて出る
 		'.usd-opt input:checked::after { visibility: inherit; }',
 		'.usd-opt:has(input:checked) { background: var(--uma-control-soft); border-color: var(--uma-control-border);',
 		'  color: var(--uma-text-heading); font-weight: 600; }',
@@ -6857,10 +6780,10 @@
 		'.usd-summary-item:hover { border-color: var(--uma-control); }',
 		'.usd-summary-item b { font-weight: 700; margin-right: var(--uma-sp-1); }',
 
-		/* T27（2026-10-31・おいもさんの決定）: 「条件で検索」の大きさと色（手本は T21 のモック f-ba）。
-		 * 色は緑（--uma-accent 系）をやめ、選択の表現はベースカラー（恒久ルール30）。--usd-ui-* は special だけが持つので、Deck では後ろの既定の値で出る */
+		/* 「条件で検索」の大きさと色。選択の表現はベースカラー（恒久ルール30。緑は使わない）。
+		 * --usd-ui-* は special だけが持つので、Deck では後ろの既定の値で出る */
 		'.usd-axis-head { margin-bottom: var(--uma-sp-1); }',
-		// 選択肢: 高さ 32 → 26px（上下 6 → 4px）・間 8 → 6px。選び方は地の色が変わる（○は出さない。枠 2px・太字。T21 の (a)）。
+		// 選択肢: 高さ 26px・間 6px。選び方は地の色が変わる（○は出さない。枠 2px・太字）。
 		// 中の checkbox は見えないだけで本物のまま（選択肢の全面に重ねる。既存の JS・検査がそのまま掴める）
 		'.usd-opts { gap: var(--uma-sp-1-5); max-height: calc(var(--usd-opt-row) * 3 + var(--uma-sp-1-5) * 2); }',
 		'.usd-opt { position: relative; padding: var(--uma-sp-1) var(--uma-sp-3); }',
@@ -6870,7 +6793,7 @@
 		'.usd-opt:has(input:checked) { background: var(--usd-ui-set, var(--uma-control-soft)); border-color: var(--usd-ui-sel, var(--uma-control-mark));',
 		'  box-shadow: inset 0 0 0 1px var(--usd-ui-sel, var(--uma-control-mark)); color: var(--uma-text-heading); font-weight: 700; }',
 		'.usd-opt:has(input:focus-visible) { outline: 2px solid var(--uma-focus-ring); outline-offset: 2px; }',
-		// 「絞り込み中」の札・「この軸を解除」「すべて解除」: 20 → 24px（段7c の基準 24px 以上）。色は緑をやめる
+		// 「絞り込み中」の札・「この軸を解除」「すべて解除」: 24px（基準は 24px 以上）
 		'.usd-summary-item { min-height: 24px; padding: 3px var(--uma-sp-2); color: var(--uma-text-heading);',
 		'  background: var(--usd-ui-set, var(--uma-control-soft)); border-color: var(--usd-ui-line, var(--uma-border-strong)); }',
 		'.usd-summary-item:hover { border-color: var(--usd-ui-sel, var(--uma-control-mark)); }',
@@ -6878,10 +6801,10 @@
 		// 目標のレースの距離: 上 6px・入力欄 24px
 		'.usd-target-distance { margin-top: var(--uma-sp-1-5); gap: var(--uma-sp-0-5) var(--uma-sp-2); }',
 		'.usd-target-distance-input { min-height: 24px; padding-top: 1px; padding-bottom: 1px; }',
-		// 「表示中を全て選択」「効果『ちょっと』以下を除外」: 押せる範囲 44 → 28px
+		// 「表示中を全て選択」「効果『ちょっと』以下を除外」: 押せる範囲 28px
 		'.usd-lowtoggle { min-height: 28px; }',
 		'.usd-selrow > label:first-child { min-height: 28px; }',
-		// 軸のタブ: 2段（スマホ）は 41.6 → 30px・帯の内側と間 6 → 4px・件数の印はタブの右上の角に重ねる（T21 の (b)）。
+		// 軸のタブ: 2段（スマホ）は 30px・件数の印はタブの右上の角に重ねる。
 		// 1行（PC）は 32px＋持ち上げ 3px・件数の印は文字の右に並べる
 		'.usd-axis-tabs { --usd-tab-lift: 3px; }',
 		'.usd-tabbar[data-usd-rows="multi"] { padding: var(--uma-sp-1); }',
@@ -6892,45 +6815,40 @@
 		'[data-usd-rows="1"] .usd-tab[aria-selected="true"] { min-height: calc(32px + var(--usd-tab-lift)); }',
 		'[data-usd-open="false"] [data-usd-rows="1"] .usd-tab[aria-selected="true"] { min-height: 32px; }',
 		'[data-usd-rows="1"] .usd-tab-count { position: static; }',
-		// 件数の印（タブと入口のボタンで共通の見た目）: 緑の丸 → 操作の色
+		// 件数の印（タブと入口のボタンで共通の見た目）: 操作の色
 		'.usd-tab-count, .usd-entry-count { background: var(--uma-control); color: var(--uma-control-text); box-shadow: var(--uma-control-rim); }',
 
-		// スキルを足す3つの入口。モーダルは選ばれた1つぶんだけを出す
+		// スキルを足す入口。モーダルは選ばれた1つぶんだけを出す
 		'.usd-mode[hidden] { display: none; }',
 		/* 呼び出し元の画面に並べる入口ボタン。
-		   **折り返さず、横に送る**（73セッション目）。収まるときは普通の1行のままで、
-		   **収まらないときだけ横スクロールになる** ―― C-14 の絞り込みタブ（css/shell.css の
-		   `.uma-subtabs`）と同じ考え方で、**幅の px は決め打ちしない**（収まるかどうかで決まる）。
-		   **端でボタンが切れて見えること自体が「続きがある」合図**なので、
-		   **霞み・矢印・「端へ移動」・スクロールバーは付けない。**
-		   並び順は使用頻度の高い順（条件で検索 → 緑スキル → テキストで検索 → スクショで追加 →
-		   未収録スキルを追加）なので、画面の外へ出るのは使用頻度の低いほうになる。 */
+		**折り返さず、横に送る**。収まるときは普通の1行のままで、**収まらないときだけ横スクロールになる** ――
+		絞り込みタブ（css/shell.css の `.uma-subtabs`）と同じ考え方で、**幅の px は決め打ちしない**。
+		**端でボタンが切れて見えること自体が「続きがある」合図**なので、
+		**矢印・「端へ移動」・スクロールバーは付けない。**
+		並び順は使用頻度の高い順なので、画面の外へ出るのは使用頻度の低いほうになる。 */
 		'.usd-entry-row { display: flex; flex-wrap: nowrap; gap: var(--uma-sp-2); margin-bottom: var(--uma-sp-3);',
 		'  min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;',
 		/* スマホで横に振り切ったときにブラウザの「戻る」が出ないようにする */
 		'  overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }',
 		'.usd-entry-row::-webkit-scrollbar { display: none; }',
-		// 縮まない・文字も折らない（折り返しをやめたので、縮むと文字が潰れる）
+		// 縮まない・文字も折らない（縮むと文字が潰れる）
 		'.usd-entry-row > * { flex: none; white-space: nowrap; }',
-		/* **入口のボタンだけ小さくする**（73セッション目の手直し）。
+		/* **入口のボタンだけ小さくする**。
 		   上下・左右の余白と文字を一段落とす。**どの幅でも同じ大きさ**にする ――
 		   狭いときだけ切り替えると、境目の幅でボタンの大きさが変わって揺れるため。
 		   `.uma-btn` そのものは触らない（他の画面のボタンに波及させない）。 */
 		'.usd-entry-row > .uma-btn { padding: var(--uma-sp-1-5) var(--uma-sp-2-5); gap: var(--uma-sp-1);',
 		'  font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); }',
-		/* **次の入口を必ず覗かせるための切り詰め**（73セッション目の手直し）。
-		   実測すると、**ボタンの境目が表示範囲の右端とぴったり一致する幅が、境目の数だけ現れる**
-		   （320〜1280px を 2px 刻みで測ると、あふれる幅のうち 1割強がそれ）。
-		   ボタンを小さくしても**境目が増えるだけで無くならない**ので、大きさでは解決しない。
-		   そこで、その幅のときだけ**表示範囲の右端をわずかに内側へ寄せて**、
-		   直前のボタンが必ず切れて見えるようにする。値は JS が実測して入れる（F-28 と同じ考え方）。
+		/* **次の入口を必ず覗かせるための切り詰め**。
+		**ボタンの境目が表示範囲の右端とぴったり一致する幅が、境目の数だけ現れ**、続きがあると分からなくなる。
+		ボタンの大きさでは解決しないので、その幅のときだけ**表示範囲の右端をわずかに内側へ寄せて**、
+		直前のボタンが必ず切れて見えるようにする。値は JS が実測して入れる（F-28 と同じ考え方）。
 		   **横に送りきったときは影響しない**（表示範囲が狭くなるぶん送れる量も増えるので、
 		   最後の入口は丸ごと見える）。 */
 		'.usd-entry-row { margin-inline-end: var(--usd-entry-trim, 0px); }',
-		/* **隠れている側にだけ、わずかなフェード**（73セッション目の手直し）。
-		   端で切れているだけでは、切れ目の位置が幅で動くので気づけない幅がある。
-		   **文字が読めなくなるほど濃くしない**（端で 0.3 まで。完全には消さない）。
-		   矢印・「端へ移動」・スクロールバーは引き続き出さない。 */
+		/* **隠れている側にだけ、わずかなフェード**。
+		端で切れているだけでは、切れ目の位置が幅で動くので気づけない幅がある。
+		**文字が読めなくなるほど濃くしない**（端で 0.3 まで。完全には消さない）。 */
 		'.usd-entry-row[data-usd-fade="right"], .usd-entry-row[data-usd-fade="both"] {',
 		'  --usd-fade-r: rgba(0,0,0,.3) 100%; }',
 		'.usd-entry-row[data-usd-fade="left"], .usd-entry-row[data-usd-fade="both"] {',
@@ -6949,7 +6867,7 @@
 		'.usd-entry-row--inline { margin-bottom: var(--uma-sp-2); }',
 		'@media (prefers-reduced-motion: reduce) { .usd-tab, .usd-opt { transition: none; } }',
 
-		// 編成パネル（C-51）
+		// 編成パネル
 		'.usd-roster { display: flex; flex-direction: column; gap: var(--uma-sp-3); }',
 		'.usd-roster-sec { display: flex; flex-direction: column; gap: var(--uma-sp-2); }',
 		'.usd-roster-h { font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); font-weight: 700; margin: 0; }',
@@ -6957,47 +6875,40 @@
 		'.usd-roster-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--uma-sp-2); }',
 		'@media (min-width: 640px) { .usd-roster-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }',
 		'.usd-roster-slot { display: flex; align-items: center; gap: var(--uma-sp-1); min-width: 0; }',
-		// 枠いっぱいに広げたボタンのラベルは左ぞろえ（.uma-btn は中央ぞろえなので上書きする。C-51 の10節④）
+		// 枠いっぱいに広げたボタンのラベルは左ぞろえ（.uma-btn は中央ぞろえなので上書きする）
 		'.usd-roster-slot > button:first-child { flex: 1 1 auto; min-width: 0; text-align: left; justify-content: flex-start;',
 		'  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-		// 選択済みのカードの欄は、種類の順番（typeOrder）の色で塗る（C-51 の11節）。色は tokens.css の
+		// 選択済みのカードの欄は、種類の順番（typeOrder）の色で塗る。色は tokens.css の
 		// --uma-card-type-<番号>-* を番号で引く。番号の色が定義されていなければ fallback（既定の面）に落ちる。
 		// 値は render() が inline の変数（--usd-card-bg 等）に入れるので、ここは番号を知らない。
 		'.usd-roster-slot > button.usd-roster-card--typed { background: var(--usd-card-bg); color: var(--usd-card-text);',
 		'  border-color: var(--usd-card-border); border-left-width: 4px; }',
 		'.usd-roster-slot > button.usd-roster-card--typed:hover:not(:disabled) { background: var(--usd-card-bg); border-color: var(--usd-card-border); filter: brightness(.97); }',
-		// 保存済みの編成を選ぶタブの帯は共有部品（css/shell.css の .uma-subtabs・tabStripHtml()）。C-54 で
-		// スキルセットと親A／親Bセットにも広げたので、ここには編成だけの規則は無い。
-		// スキルセット（テンプレート管理。C-53）の1画面の骨格
+		// 保存済みの編成を選ぶタブの帯は共有部品（css/shell.css の .uma-subtabs・tabStripHtml()）。スキルセットと親A／親Bセットも同じ部品
+		// スキルセット（テンプレート管理）の1画面の骨格
 		'.usd-tm { display: flex; flex-direction: column; gap: var(--uma-sp-3); }',
 		'.usd-tm > .uma-subtabs-row[hidden] { display: none; }',
-		// 節（A／B／C）の骨格は css/common.css の .uma-section（C-2a で共通部品にした）。
-		// **段K で縦並び（A の下に B・C）から横並び（同じ行に3つ）へ変えた**ので、
-		// 並びの行そのもの（.uma-section-row）と出っ張りの見た目も css/common.css が持つ。
-		// ここに残るのは「B・C を入れる器の並べ方」だけ。1つも無ければ入れ物ごと高さを持たない
+		// 節（A／B／C）の骨格は css/common.css の .uma-section、並びの行（.uma-section-row）と出っ張りの見た目も css/common.css が持つ。
+		// ここにあるのは「B・C を入れる器の並べ方」だけ。1つも無ければ入れ物ごと高さを持たない
 		'.usd-tm-scopes:empty { display: none; }',
-		// B・C …（C-2c で1行に畳み、段K で A と同じ行へ移した）。1行そのものの見た目は
-		// css/common.css の .uma-checkrow（exam も同じ形を使うので共通部品にした）。ここは並べ方だけ。
-		// **並びの行は折り返さない**（出っ張りが枠から離れるため）ので、
-		// 入りきらないぶんは**この器の中だけ**で折り返す（→ 幅による並べ替えが起きない。段K）。
+		// 入りきらないぶんは**この器の中だけ**で折り返す（並びの行を折り返すと、出っ張りが枠から離れる）
 		'.usd-tm-scopes { display: flex; flex: 1 1 auto; min-width: 0;',
 		'  flex-direction: row; flex-wrap: wrap; align-items: center;',
 		'  column-gap: var(--uma-section-row-gap); row-gap: 0; }',
 		// 名前欄（①の編成名・②のスキルセット名）。欄は行いっぱい（.uma-input の width: 100%）で、
-		// 保存／複製／削除はその下の行に折り返す（②も①と同じ並び。C-55 の (3)。それまで②だけ欄と
-		// ボタンが同じ行だった）。文字は本文より一段大きく太くして、いま開いているセットの名前として読める大きさにする（C-55 の (6)）。
+		// 保存／複製／削除はその下の行に折り返す。文字は本文より一段大きく太くして、いま開いているセットの名前として読める大きさにする。
 		'.usd-name-input { font-size: var(--uma-fs-md); line-height: var(--uma-lh-md); font-weight: 600; }',
 		'.usd-name-input::placeholder { font-weight: 400; }',
-		// スキルセットの分類（超優先／優先／通常）の切り替え（C-57 の (7)）。帯のタブ（.uma-subtabs＝どのセットか）と
-		// 混ぜないよう、見た目の違う切り替えピル（.uma-pill）を3つ並べる。選択中は操作の黒（ゲームの緑は使わない。
-		// ツール内の一貫性を優先したおいもさんの判断）。件数はピルの中の小さなバッジ
+		// スキルセットの分類（超優先／優先／通常）の切り替え。帯のタブ（.uma-subtabs＝どのセットか）と
+		// 混ぜないよう、見た目の違う切り替えピル（.uma-pill）を3つ並べる。選択中は操作の黒（ゲームの緑は使わない）。
+		// 件数はピルの中の小さなバッジ
 		'.usd-tier-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-2); }',
 		'.usd-tier-tabs { display: inline-flex; gap: var(--uma-sp-1); }',
 		'.usd-tier-tab .usd-tier-count { font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); font-weight: 700;',
 		'  padding: 0 var(--uma-sp-1-5); border-radius: var(--uma-r-tool); background: var(--uma-surface); color: var(--uma-text-subtle); }',
 		'.usd-tier-tab.active .usd-tier-count { background: rgba(255, 255, 255, .2); color: var(--uma-control-text); }',
 		'.usd-tier-total { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); margin-left: auto; }',
-		// 「再分類」「削除」のモード（C-57 の (9)）。押した状態を持つボタン。同時には ON にならない。既定は両方 OFF
+		// 「再分類」「削除」のモード。押した状態を持つボタン。同時には ON にならない。既定は両方 OFF
 		'.usd-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-2); }',
 		'.usd-mode-btn { font: inherit; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 600;',
 		'  padding: var(--uma-sp-0-5) var(--uma-sp-2-5); border-radius: var(--uma-r-tool); cursor: pointer;',
@@ -7005,13 +6916,12 @@
 		'.usd-mode-btn:hover { border-color: var(--uma-control-border-strong); background: var(--uma-control-soft); }',
 		'.usd-mode-btn[aria-pressed="true"] { background: var(--uma-control); border-color: var(--uma-control-edge); color: var(--uma-control-text); box-shadow: var(--uma-control-rim); }',
 		'.usd-mode-btn:disabled { color: var(--uma-control-disabled); background: var(--uma-control-disabled-bg); border-color: var(--uma-control-disabled-bg); cursor: default; }',
-		// スキルパネル（C-57 の (7)(8)）。ゲームの「スキルセット詳細」のパネルに寄せた箱（色は tokens.css の --uma-skillpanel-*）。
+		// スキルパネル。ゲームの「スキルセット詳細」のパネルに寄せた箱（色は tokens.css の --uma-skillpanel-*）。
 		// 並びは CSS Grid: PC は画面幅に合わせて可変（auto-fill）、640px 以下は 2 列固定（ゲームと同じ）。
 		// 長い名前は 2 行まで折り返し、超えるぶんは「…」（ゲームは1行で切るが、こちらは名前で照合するので読めるほうを優先）
 		'.usd-panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--uma-sp-2); }',
 		'@media (max-width: 640px) { .usd-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }',
-		// 地・枠・影は css/tokens.css の --uma-skillpanel-*（C-58 の作業A。ゲームの板の質感に寄せた
-		// 横方向のグラデーション＋下端の内側の影＋上端の白いハイライト）。ここには値を書かない
+		// 地・枠・影は css/tokens.css の --uma-skillpanel-*。ここには値を書かない
 		'.usd-panel { display: flex; align-items: center; gap: var(--uma-sp-1-5); min-width: 0; min-height: 36px;',
 		'  padding: var(--uma-sp-1-5) var(--uma-sp-2); border-radius: var(--uma-r-tool);',
 		'  background: var(--uma-skillpanel-bg); border: 1px solid var(--uma-skillpanel-border);',
@@ -7019,7 +6929,7 @@
 		'.usd-panel-name { flex: 1 1 auto; min-width: 0; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 600;',
 		'  overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }',
 		// 各パネルの操作（モードが ON のときだけ出る）: 削除モードは ×、再分類モードは移動先の分類名の小ボタン
-		// ②因子周回の行（段7d の ⑬）: 名前（button）と Pt を1行に。長いときは横に送る（続きがある側に薄いフェード）。パネルの高さは変えない
+		// ②因子周回の行: 名前（button）と Pt を1行に。長いときは横に送る（続きがある側に薄いフェード）。パネルの高さは変えない
 		'.usd-panel-name--scroll { display: flex; align-items: center; gap: var(--uma-sp-1-5); white-space: nowrap; overflow-wrap: normal;',
 		'  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; align-self: stretch; margin-block: -6px; padding-block: 6px; }',
 		'.usd-panel-name--scroll::-webkit-scrollbar { display: none; }',
@@ -7032,7 +6942,7 @@
 		'.usd-panel-pt { font-weight: 400; color: var(--uma-text-subtle); }',
 		'.usd-panel-pt:empty { display: none; }',
 		'.usd-panel-ops { display: inline-flex; flex: none; gap: var(--uma-sp-1); align-items: center; }',
-		// 再分類モードの移動先ボタン2つは、2列固定の狭い画面では名前と同じ行に入らない（名前が2文字＋「…」になる。実測）ので、
+		// 再分類モードの移動先ボタン2つは、2列固定の狭い画面では名前と同じ行に入らない（名前が2文字＋「…」になる）ので、
 		// 名前の下の行へ折り返す
 		'@media (max-width: 640px) {',
 		'  .usd-panel--reclass { flex-wrap: wrap; }',
@@ -7052,12 +6962,12 @@
 		'  border: 1px solid var(--uma-border); background: var(--uma-surface); }',
 		// 番号を持たない種類（色が引けない）だけ、選んでいることを枠の濃さで示す
 		'.usd-roster-pill[aria-pressed="true"] { border-color: var(--uma-text-heading); font-weight: 700; }',
-		// 種類のピル（C-62 の (1) の色の塗りは、C-186 で無彩色に置き換えた）。左に小さな種別アイコン。選んでいることは枠の濃さと太字で示す
+		// 種類のピル（無彩色）。左に小さな種別アイコン。選んでいることは枠の濃さと太字で示す
 		'.usd-roster-pill--typed { display: inline-flex; align-items: center; gap: var(--uma-sp-1); }',
 		// 「すべて」は種類ではないので黒と白（選択中＝黒地に白）
 		'.usd-roster-pill--all[aria-pressed="true"] { background: var(--uma-control); border-color: var(--uma-control-edge); box-shadow: var(--uma-control-rim);',
 		'  color: var(--uma-control-text); font-weight: 700; }',
-		// ★取り表（C-51 の10節⑥）。<table> ではなく div ＋ CSS Grid（比較シートと同じ流儀）。
+		// ★取り表。<table> ではなく div ＋ CSS Grid（比較シートと同じ流儀）。
 		// **縦スクロールだけ**にする（overflow-x: hidden）。横スクロールを作らないので、
 		// スマホで縦横が同時に動く「斜めスクロール」は構造的に起きない。幅が足りないぶんは
 		// スキル名の列（minmax(0, 260px)）が縮んで折り返しで吸収する。番号の列は 26px 固定で、
@@ -7065,46 +6975,32 @@
 		// 行の地色を右端まで届かせるためのもの（JS が空セルを1つ出す）。
 		'.usd-roster-grid-wrap { max-height: 320px; overflow-y: auto; overflow-x: hidden;',
 		'  border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface); }',
-		// 列の幅は画面幅で自動で切り替える（C-54 の (6)(7)）:
-		//   狭い画面（既定）… スキル名の列は残りの幅（minmax(0, 1fr)）、メンバーの列は 24px 固定。見出しは印と番号だけ。
-		//                     （28px → 24px は段3。名前セルの2行目「基礎 240 → 216 Pt（Lv1）」が 375px で1行に収まる幅を確保するため）
+		// 列の幅は画面幅で自動で切り替える（利用者が選ぶ切り替えにはしない）:
+		//   狭い画面（既定）… スキル名の列は表の幅の約 1/3（固定）、メンバーの列の全体が約 2/3（各列は等分）。見出しは印だけ。
 		//   768px 以上      … メンバーの列を広げて見出しにウマ娘名（短い名前）も出す。スキル名の列は 140〜260px。
-		// 利用者が選ぶ切り替えにしなかった理由: 決め手は物理的な幅なので、幅で決めるほうが迷わせない（C-54）。
-		// 段7の (15): 狭い幅では、スキル名の列を表の幅の約 1/3（固定）、メンバーの列の全体を約 2/3 にする（各列は等分）
 		'.usd-roster-grid { display: grid; width: 100%;',
 		'  grid-template-columns: 33.333% repeat(var(--usd-roster-cols, 7), minmax(0, 1fr)); }',
 		'.usd-roster-gh-name { display: none; }',
 		'@media (min-width: 768px) {',
 		'  .usd-roster-grid { grid-template-columns: minmax(140px, 260px) repeat(var(--usd-roster-cols, 7), minmax(64px, 1fr)); }',
-		// 見出しの行の高さは 73px を保つ（2026-10-26: 育成ウマ娘の列もサポカと同じボタンにしたら、それまで行の高さを決めていた2行〔印／漏斗〕の列が無くなり 69px に下がったため）
+		// 見出しの行の高さは 73px を保つ（指定しないと 69px に縮む）
 		'  .usd-roster-gh { flex-direction: column; gap: 2px; padding: var(--uma-sp-1); min-height: 73px; }',
 		'  .usd-roster-gh.usd-roster-gc--name { flex-direction: row; }',
 		'  .usd-roster-gh-name { display: block; font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); font-weight: 600;',
 		'    text-align: center; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }',
 		'}',
 		'.usd-roster-grow { display: contents; }',
-		// 列の見分け（C-51 の11節⑥〜⑧）: 行は横のヘアラインだけで区切り（行の交互の地色はやめた。
-		// 行と列の両方を交互にすると市松になる）、列の側で地色を分ける。
-		//   育成ウマ娘の列 … ツールのアクセントの淡い地＋右端に区切り線（見出しから全行まで）
-		//   カードの列     … 1列おきに灰（--uma-surface-muted）と白
-		// 表の見た目の確定形（C-57 の作業A・57セッション目）:
-		//   本体のセルは白のまま。列の区別は地色ではなく**罫線**で行う（すべての列の間に縦の細い線、
-		//   行の間は今までどおりの横のヘアライン）。塗るのは見出しのセルだけで、育成ウマ娘の列は
-		//   見出しのセルの色味（濃い地に白い ♦）だけで区別する。1列おきの灰（--alt）はやめた。
-		//   罫線と見出しの色は css/tokens.css の --uma-table-* で1か所で持つ（地色に依存させない＝
-		//   ダークモードに対応するときはトークンを変えるだけ）。
+		// 列の見分け: 列の区別は**罫線**（すべての列の間に縦の細い線、行の間は横のヘアライン）と、サポートカードの列だけの1列おきの薄い灰で付ける。
+		// **行の地色は交互にしない**（行と列の両方を交互にすると市松になる）。
+		// 罫線と見出しの色は css/tokens.css の --uma-table-* で1か所で持つ
 		'.usd-roster-gc { min-width: 0; display: flex; align-items: center; justify-content: center;',
 		'  padding: var(--uma-sp-1) var(--uma-sp-0-5); font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs);',
 		'  background: var(--uma-table-cell-bg, var(--uma-surface)); border-bottom: 1px solid var(--uma-table-rule); }',
 		// 列の間の縦線（先頭のスキル名の列には引かない＝列と列の「間」だけ）
 		'.usd-roster-gc:not(.usd-roster-gc--name) { border-left: 1px solid var(--uma-table-rule); }',
-		// 1列おきの薄い灰（C-62 の (3)）。**罫線だけでは列を目で追えなかった**ので、C-57 でやめた
-		// 縞を戻した。ただし戻したのは**サポートカードの列だけ**で、行の交互の地色は戻していない
-		// （行と列の両方を交互にすると市松になる。C-51 の11節⑥〜⑧）。育成ウマ娘の列は
-		// 見出しの色味だけで区別する扱いのまま＝本体のセルは白。
+		// 1列おきの薄い灰。**サポートカードの列だけ**（罫線だけでは列を目で追えない）。育成ウマ娘の列の本体のセルは白
 		'.usd-roster-gc--alt { background: var(--uma-table-col-alt); }',
-		// 育成ウマ娘の列の本体のセルの地（C-63 の (4)・--uma-table-col-key）は、2026-10-27（夜間のまとめ・作業3(10)）に外した。
-		// 見出し・セルとも、ほかの列と同じ色（見出しは .usd-roster-gh の面・セルは白）。列は印（キャラアイコン）で見分ける
+		// 育成ウマ娘の列は、見出し・セルとも、ほかの列と同じ色（見出しは .usd-roster-gh の面・セルは白）。列は印（キャラアイコン）で見分ける
 		// 余り列のセルは余白を持たない（0px の列に余白ぶんだけはみ出して横スクロールの種になるため）
 		'.usd-roster-gc--fill { padding: 0; }',
 		'.usd-roster-gc--name { justify-content: flex-start; text-align: left; padding-left: var(--uma-sp-2);',
@@ -7112,35 +7008,32 @@
 		// 見出し行（番号）は縦スクロール中も上に固定する。見出しのセルだけ地を塗る
 		'.usd-roster-gh { position: sticky; top: 0; z-index: 1; background: var(--uma-table-head-bg);',
 		'  font-weight: 700; color: var(--uma-text-heading); border-bottom: 1px solid var(--uma-table-rule-strong); }',
-		// 育成ウマ娘の列の見出しの濃い地（--uma-table-head-key-bg）は、2026-10-27（作業3(10)）に外した（ほかの列の見出しと同じ面）
 		'.usd-roster-gh--empty { color: var(--uma-text-faint); font-weight: 400; }',
-		// 見出しのセルのサポートカードの種類ごとの色（C-62 の (2)）は廃止した（C-187）。サポカの6列の見出しは、ほかの列と同じ面で、種別アイコンだけ
-		// 表の中の「得られる」印は**黒い輪郭の丸（塗りつぶしなし）**（C-57 の作業A。それまでは橙の★）。
+		// 表の中の「得られる」印は**黒い輪郭の丸（塗りつぶしなし）**。
 		// 文字ではなく CSS で描く（フォントで太さや大きさが変わらないように）
 		'.usd-roster-got { display: inline-block; width: 11px; height: 11px; border-radius: var(--uma-r-full);',
 		'  border: 1.5px solid var(--uma-text-heading); box-sizing: border-box; }',
-		// イベントの選択肢しだいで得られるもの（C-102）は**輪郭の△**。●（輪郭の丸）と同じ色・同じ線の太さ・
+		// イベントの選択肢しだいで得られるものは**輪郭の△**。●（輪郭の丸）と同じ色・同じ線の太さ・
 		// ほぼ同じ大きさにして、形だけで見分ける。△の線は SVG をマスクにして CSS の色で塗る
 		// （文字の「△」はフォントで大きさと太さが変わるので使わない。●と同じ考え方）
 		'.usd-roster-maybe { display: inline-block; width: 13px; height: 12px; background: var(--uma-text-heading); vertical-align: middle;',
 		'  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 13 12%27%3E%3Cpath d=%27M6.5 1.2 12 10.9H1z%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.5%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center / contain no-repeat;',
 		'  mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 13 12%27%3E%3Cpath d=%27M6.5 1.2 12 10.9H1z%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.5%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center / contain no-repeat; }',
-		// 育成ウマ娘とシナリオの印（2026-10-26）。それまでの ♦（C-57 の作業A）とどんぶりの SVG を、画像（rosterIconHtml）に置き換えた。
-		// 大きさ: タイル・小窓の見出しはサポカの種別アイコンと同じ 20px。表の列見出しは、サポカの列見出しと同じボタン（.usd-gh-menu）の中の 24px
-		// （2026-10-26 に、育成ウマ娘・シナリオの列見出しもサポカと同じメニューのボタンにした）。画像に自前の地と角の丸みがあるので、チップの地は付けない
+		// 育成ウマ娘とシナリオの印（画像。rosterIconHtml）。
+		// 大きさ: タイル・小窓の見出しはサポカの種別アイコンと同じ 20px。表の列見出しは、サポカの列見出しと同じボタン（.usd-gh-menu）の中の 24px。
+		// 画像に自前の地と角の丸みがあるので、チップの地は付けない
 		'.usd-roster-ico { display: block; flex: none; width: 20px; height: 20px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }',
 		'.usd-card-icobox--head .usd-roster-ico { width: 24px; height: 24px; }',
 		'.usd-ev-title-ico { display: inline-block; vertical-align: middle; }',
-		// 番号のバッジ（表の列見出し・カードの選択欄・イベントの小窓の見出しが使う部品。凡例は段7c の L で削除した）
+		// 番号のバッジ（表の列見出し・カードの選択欄・イベントの小窓の見出しが使う部品）
 		'.usd-roster-legend-no { flex: none; min-width: 20px; text-align: center; font-weight: 700;',
 		'  border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); }',
-		// 番号は表の見出しと同じ色にする（C-62 の (2)）。凡例は「番号 → 正式名称」の対応表なので、
-		// 番号の見た目が表と食い違うと対応を追えない。
+		// 番号は表の見出しと同じ色にする（番号の見た目が表と食い違うと対応を追えない）
 		'.usd-roster-legend-no.usd-roster-typed { background: var(--usd-card-bg); border-color: var(--usd-card-border);',
 		'  color: var(--usd-card-text); }',
 		'.usd-roster-note { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); margin: 0; }',
 		'.usd-roster-warn { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); margin: 0; }',
-		// スキルPt（段3）。育成の設定の箱・合計の行・名前セルの2行目。色と寸法はトークンだけで、共有の CSS には足していない
+		// スキルPt。育成の設定の箱・合計の行・名前セルの2行目
 		'.usd-roster-settings { display: flex; flex-direction: column; gap: var(--uma-sp-1-5); padding: var(--uma-sp-2) var(--uma-sp-3);',
 		'  background: var(--uma-surface-sunken); border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); }',
 		'.usd-roster-setrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-1) var(--uma-sp-3); }',
@@ -7152,16 +7045,15 @@
 		'.usd-roster-ptsum-total { font-size: var(--uma-fs-md); line-height: var(--uma-lh-md); font-weight: 700; color: var(--uma-text-heading); }',
 		'.usd-roster-skillcell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }',
 		'.usd-roster-pt { font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); font-weight: 400; color: var(--uma-text-subtle); }',
-		// 有効にする（段4）。△の行の2行目の参考値は薄い色、3行目のボタンは既存の .uma-btn の大きさのまま。
+		// 有効にする。△の行の2行目の参考値は薄い色、3行目のボタンは既存の .uma-btn の大きさのまま。
 		// 「有効」の添え物は△の下に小さく（△は●と同じ色のまま）
 		'.usd-roster-prev { margin: 0; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); color: var(--uma-text); overflow-wrap: anywhere; }',
 		'.usd-roster-prev strong { color: var(--uma-text-heading); }',
-		// 前段の1行（段7d の ②）: 折り返さず、長いときだけ横に送る（スクロールバーは出さない。続きがある側に薄いフェード）
+		// 前段の1行: 折り返さず、長いときだけ横に送る（スクロールバーは出さない。続きがある側に薄いフェード）
 		'.usd-roster-prevline { white-space: nowrap; overflow-x: auto; overflow-y: hidden; overflow-wrap: normal; scrollbar-width: none; overscroll-behavior-x: contain; }',
 		'.usd-roster-prevline::-webkit-scrollbar { display: none; }',
 		'.usd-roster-pt--ref { color: var(--uma-text-faint); }',
-		// 周回因子セットの必要スキルPt（段5。special の②）。箱・見出しの行・3つの合計のチップ・親由来のレベルのセレクト。
-		// トークンと既存の部品（.uma-badge・.uma-help-btn・.uma-help-box・.uma-input）だけで、共有の CSS には足していない
+		// 周回因子セットの必要スキルPt（special の②）。箱・見出しの行・3つの合計のチップ・親由来のレベルのセレクト
 		'.usd-ptneed { display: flex; flex-direction: column; gap: var(--uma-sp-1); padding: var(--uma-sp-2) var(--uma-sp-3);',
 		'  background: var(--uma-surface-sunken); border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); }',
 		'.usd-ptneed[hidden] { display: none; }',
@@ -7173,7 +7065,7 @@
 		'.usd-ptneed-chip { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); padding: var(--uma-sp-0-5) var(--uma-sp-2-5);',
 		'  border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface); color: var(--uma-text); white-space: nowrap; }',
 		'.usd-ptneed-chip strong { color: var(--uma-text-heading); }',
-		// 必要スキルPt の合計「合計：N Pt ?」（段7d の追加・A）。広い幅は「スキルセット　□シナリオ因子 ?　□遺伝子 ?」の行の右（.usd-ptsum-slot）、
+		// 必要スキルPt の合計「合計：N Pt ?」。広い幅は「スキルセット　□シナリオ因子 ?　□遺伝子 ?」の行の右（.usd-ptsum-slot）、
 		// 520px 以下は見出しの行の右端（.usd-ptsum--head）。どちらも中身は同じで、CSS が片方だけ見せる（行は増やさない）
 		'.usd-ptsum-slot { flex: none; align-self: flex-end; display: flex; align-items: center; min-height: var(--uma-section-tab-h); }',
 		'.usd-ptsum-slot:empty { display: none; }',
@@ -7189,20 +7081,20 @@
 		'.usd-roster-unconf { display: flex; flex-wrap: wrap; gap: var(--uma-sp-1); margin: var(--uma-sp-1) 0 0; padding: 0; list-style: none; }',
 		'.usd-roster-unconf li { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs);',
 		'  border: 1px dashed var(--uma-border); border-radius: var(--uma-r-tool); padding: 0 var(--uma-sp-2); }',
-		// 2層（C-51 の修正3）: 上位層＝編成と除外、下位層＝育成ウマ娘・サポートカード。
+		// 2層: 上位層＝編成と除外、下位層＝育成ウマ娘・サポートカード。
 		// 上位層は見出しを一段強くし、下位層は囲みの地色を沈めて内側に寄せる。
 		'.usd-roster-top { display: flex; flex-direction: column; gap: var(--uma-sp-2);',
 		'  padding-bottom: var(--uma-sp-3); border-bottom: 2px solid var(--uma-border-strong, var(--uma-border)); }',
-		// C-154（作業A・2026-10-14）: special（セット単位）では編成のタブを帯へ移したので、上位層が空になることが多い。
-		// 空のまま下線だけ残すと、ステップのタブの区切り線のすぐ下にもう1本の線が並んで二重に見えた。中身が無いときは出さない
+		// special（セット単位）では編成のタブが帯にあるので、上位層が空になることが多い。
+		// 空のまま下線だけ残すと、ステップのタブの区切り線のすぐ下にもう1本の線が並んで二重に見えるので、中身が無いときは出さない
 		'.usd-roster-top:empty { display: none; }',
 		'.usd-roster-h--top { font-size: var(--uma-fs-md); line-height: var(--uma-lh-md); }',
-		// 下位層は内側へ寄せない（左端を上位層と揃える。C-51 の10節④）。層の見分けは
+		// 下位層は内側へ寄せない（左端を上位層と揃える）。層の見分けは
 		// 上位層の下線と、下位層の沈んだ地色の囲みで付ける。
 		'.usd-roster-lower { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--uma-sp-3); }',
 		'@media (min-width: 720px) { .usd-roster-lower { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }',
 		'.usd-roster-sub { display: flex; flex-direction: column; gap: var(--uma-sp-2);',
-		// T212-E1（違いの一覧 3）: 面。枠は太さ 1px を残して透明に・角丸なし（大きさ・場所は変えない）
+		// 面。枠は太さ 1px を残して透明に・角丸なし（大きさ・場所は変えない）
 		'  background: var(--uma-surface-sunken); border: 1px solid transparent; border-radius: 0;',
 		'  padding: var(--uma-sp-2-5) var(--uma-sp-3); }',
 		'.usd-roster-h--sub { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle);',
@@ -7211,7 +7103,7 @@
 		'.usd-roster-unconf--alert li { border-color: var(--uma-danger-text); color: var(--uma-danger-text); }',
 		// カード・育成ウマ娘を選ぶミニウィンドウ
 		'.usd-roster-modal[hidden] { display: none; }',
-		// オススメサポの小窓（.usd-modal・80）の上に出すとき（段13・C1）。小さな説明の小窓（110）よりは下
+		// オススメサポの小窓（.usd-modal・80）の上に出すとき。小さな説明の小窓（110）よりは下
 		'.usd-roster-modal[data-usd-over="1"] { z-index: 95; }',
 		'.usd-roster-modal { position: fixed; inset: 0; z-index: 60; display: flex;',
 		'  align-items: center; justify-content: center; padding: var(--uma-sp-3); }',
@@ -7220,18 +7112,18 @@
 		'  max-height: min(70vh, 560px); max-height: min(70dvh, 560px); overflow: hidden; display: flex; flex-direction: column; gap: var(--uma-sp-2);',
 		'  background: var(--uma-surface); border: 1px solid var(--uma-border);',
 		'  border-radius: var(--uma-r-md); padding: var(--uma-card-pad); box-shadow: var(--uma-shadow-lg, 0 10px 30px rgba(0,0,0,.2)); }',
-		// T212-E2（違いの一覧 7）: 小窓は角なし・暗転の上なので大きな影なし・上に 3px の線（::before で重ねる。大きさ・場所は変えない）
+		// 小窓は角なし・暗転の上なので大きな影なし・上に 3px の線（::before で重ねる。大きさ・場所は変えない）
 		'.usd-roster-modal-box { border-radius: 0; box-shadow: none; }',
 		'.usd-roster-modal-box::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 6; pointer-events: none; background: var(--uma-control-mark); }',
 		'.usd-roster-modal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--uma-sp-2); }',
 		'.usd-roster-hits { overflow-y: auto; }',
-		// スキルの説明（ⓘ・長押し。段6）。器は共有の .uma-overlay .uma-popover（css/shell.css）。ここは中身と ⓘ だけ。
+		// スキルの説明（ⓘ・長押し）。器は共有の .uma-overlay .uma-popover（css/shell.css）。ここは中身と ⓘ だけ。
 		'.usd-info-line { display: flex; align-items: center; gap: var(--uma-sp-1-5); min-width: 0; }',
 		'.usd-info-target { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }',
 		'.usd-info-btn { flex: none; }',
 		'.usd-info-btn::before { content: "i"; font-style: italic; font-family: Georgia, "Times New Roman", serif; }',
 		'.usd-info-back { position: fixed; inset: 0; z-index: 110; background: rgba(15, 23, 43, 0.25); }',
-		// ダーク（C-134 段4）: 半透明の黒白のうち、暗い面の上で効かなくなるもの（暗転・hover・反転した面の上の白）
+		// ダーク: 半透明の黒白のうち、暗い面の上で効かなくなるもの（暗転・hover・反転した面の上の白）
 		':root[data-theme="dark"] :is(.usd-modal, .usd-roster-modal-back) { background: var(--uma-scrim); }',
 		':root[data-theme="dark"] .usd-info-back { background: rgba(0, 0, 0, .35); }',
 		':root[data-theme="dark"] .usd-roster-ghbtn:hover { background: rgba(255, 255, 255, .08); }',
@@ -7244,10 +7136,10 @@
 		'.usd-info-rarity { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 700; color: var(--uma-text-subtle); }',
 		'.usd-info-desc { white-space: pre-line; }',
 		'.usd-info-desc--pending { color: var(--uma-text-subtle); }',
-		// 小回り・直線コースの対象レース場（C-155）。補足なので一段小さく、コントラスト比 4.5 以上の色（--uma-text-subtle）
+		// 小回り・直線コースの対象レース場。補足なので一段小さく、コントラスト比 4.5 以上の色（--uma-text-subtle）
 		'.usd-info-course { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); }',
 		'.usd-info-self { color: var(--uma-text-heading); }',
-		// 進化スキルの小窓の関係（段4の修正5）。進化スキル → └ 金スキル → └ 白スキル。「└」は①の表の前段の白と同じ形。
+		// 進化スキルの小窓の関係。進化スキル → └ 金スキル → └ 白スキル。「└」は①の表の前段の白と同じ形。
 		// 小さい文字なので、線（└）も文字もコントラスト比 4.5 以上の色（--uma-text-subtle）にする（①の表の薄い色 --uma-text-faint は使わない）
 		'.usd-info-evorel { display: flex; flex-direction: column; gap: 2px; }',
 		'.usd-info-evorel-row { display: flex; align-items: baseline; gap: 2px; min-width: 0; }',
@@ -7256,10 +7148,10 @@
 		'.usd-roster-line2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--uma-sp-2); }',
 		'.usd-roster-share { font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); color: var(--uma-text-subtle); }',
 		'@media (max-width: 600px) { .usd-roster-share { display: none; } }',
-		// ───── 段7（2026-10-03）: 本育成パネルの見直し ─────
-		// 編成のタブ（(5)）: 1行の横スクロールのチップ。共有 CSS（shell.css の .uma-subtabs）は触らず、このパネルの中だけ上書きする
+		// ───── 本育成パネル ─────
+		// 編成のタブ: 1行の横スクロールのチップ。共有 CSS（shell.css の .uma-subtabs）は触らず、このパネルの中だけ上書きする
 		'.usd-roster-tabs { display: flex; min-width: 0; }',
-		// 名前つきのタブ（段7b・G。①本育成編成と②因子周回で共有の namedTabsHtml）。選んだタブは暗い丸の中に 名前・✎・×、編集中は 入力欄・✓・↩。ボタンは 32px 以上
+		// 名前つきのタブ（①本育成編成と②因子周回で共有の namedTabsHtml）。選んだタブは暗い丸の中に 名前・✎・×、編集中は 入力欄・✓・↩。ボタンは 32px 以上
 		'.usd-ntabs { border-bottom: 0; gap: var(--uma-sp-1-5); padding-bottom: 2px; flex-basis: auto; align-items: center; min-width: 0; }',
 		'.usd-ntabs .uma-subtab { max-width: 160px; min-width: 0; width: auto; padding: var(--uma-sp-1) var(--uma-sp-2-5); margin-bottom: 0;',
 		'  border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface); color: var(--uma-text);',
@@ -7279,7 +7171,7 @@
 		'.usd-ntab-btn svg { width: 16px; height: 16px; }',
 		'.usd-roster-tab--full { opacity: 1; color: var(--uma-text-faint); border-style: dashed; cursor: not-allowed; }',
 		'.usd-tm-name-row[hidden] { display: none; }',
-		// 育成ウマ娘の欄（(7)(8)）・サポートカードの欄（(9)(10)）: 選択欄の中の右端に ×
+		// 育成ウマ娘の欄・サポートカードの欄: 選択欄の中の右端に ×
 		'.usd-roster-h--withinfo { display: flex; align-items: center; gap: var(--uma-sp-1-5); }',
 		'.usd-roster-pickbox { display: flex; align-items: stretch; min-width: 0; min-height: 36px;',
 		'  border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface); overflow: hidden; }',
@@ -7287,7 +7179,7 @@
 		'.usd-roster-pickbtn { flex: 1 1 auto; min-width: 0; padding: var(--uma-sp-1-5) var(--uma-sp-2); border: 0; background: transparent; color: inherit;',
 		'  font: inherit; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 600; text-align: left; cursor: pointer;',
 		'  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-		// 名前の前のバッジ（段7b の ⑧）: 名前は省略記号で切る。バッジは表の列見出し・凡例と同じ部品（.usd-roster-legend-no / .usd-roster-umamark）
+		// 名前の前のバッジ: 名前は省略記号で切る。バッジは表の列見出しと同じ部品（.usd-roster-legend-no / .usd-roster-umamark）
 		'.usd-roster-pickbtn { display: flex; align-items: center; gap: var(--uma-sp-1); }',
 		'.usd-roster-pickname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
 		'.usd-roster-pickbtn .usd-roster-legend-no, .usd-roster-pickbtn .usd-roster-umamark { flex: none; }',
@@ -7295,10 +7187,10 @@
 		// 375px の3列では名前に残る幅が小さいので、カードの欄だけ余白と × の幅を詰める（名前の全文は title と aria-label）
 		'.usd-roster-slot .usd-roster-pickbtn { padding-inline: var(--uma-sp-1-5) var(--uma-sp-0-5); gap: 3px; }',
 		'.usd-roster-slot .usd-roster-clearbtn { width: 28px; }',
-		// 育成ウマ娘の欄（③⑦）: 欄の右隣に（i）。選んだ状態は白文字・黒背景（選んでいるタブと同じ暗い色のトークン）。× は欄の中の右端のまま
+		// 育成ウマ娘の欄: 欄の右隣に（i）。選んだ状態は白文字・黒背景（選んでいるタブと同じ暗い色のトークン）。× は欄の中の右端のまま
 		'.usd-roster-umarow { display: flex; align-items: center; gap: var(--uma-sp-1-5); min-width: 0; }',
 		'.usd-roster-umabox { flex: 1 1 auto; }',
-		// 育成ウマ娘のタイル（◇・名前・i・×）は構成も大きさも今のまま。角丸だけ①のカードのタイル（.usd-out-card）に合わせる（C-187）
+		// 育成ウマ娘のタイル（◇・名前・i・×）は、角丸だけ①のカードのタイル（.usd-out-card）に合わせる
 		'.usd-roster-pickbox.usd-roster-umabox { border-radius: var(--uma-r-tool); }',
 		'.usd-roster-umainfo { flex: none; width: 28px; height: 28px; }',
 		'.usd-roster-umabox.usd-roster-pickbox--filled { background: var(--uma-control); border-color: var(--uma-control-edge); color: var(--uma-control-text); box-shadow: var(--uma-control-rim); }',
@@ -7311,15 +7203,13 @@
 		'  background: transparent; color: var(--uma-text-subtle); font: inherit; font-size: var(--uma-fs-md); line-height: 1; cursor: pointer; }',
 		'.usd-roster-clearbtn:hover { background: var(--uma-surface-muted); color: var(--uma-text-heading); }',
 		'.usd-roster-slots { gap: var(--uma-sp-1-5); }',
-		// 合計の1行（(11)〜(13)）。375px で収まらないときは、ボタン4つが2行目に落ちる（.usd-roster-sumbtns を1つの塊にしてある）
-		// 段9: ①の帯。左「X Pt／N種 ?」、中「勉強家 切れ者 覚醒Lv5」（足りなければ横スクロール。右に薄いフェード）、右端に「↺」
-		// 段4: 帯は1行に収まる幅では1行（左から 合計・進化・勉強家 切れ者 覚醒Lv5・↺）。収まらない幅だけ fitBand が --two を付け、
+		// ①の帯。1行に収まる幅では1行（左から 合計・進化・勉強家 切れ者 覚醒Lv5・↺）。収まらない幅だけ fitBand が --two を付け、
 		// 1行目＝合計・勉強家 切れ者 覚醒Lv5・↺、2行目＝進化（左）にする。横スクロール・フェードは使わない（ボタンが切れない）
 		'.usd-roster-sumrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-1) var(--uma-sp-2); min-width: 0; }',
 		'.usd-roster-sumtext { flex: none; display: inline-flex; align-items: center; min-height: 28px; padding: 0 2px; border: 0; border-radius: var(--uma-r-tool); background: transparent; color: inherit; font: inherit; cursor: pointer; }',
 		'.usd-roster-sumtext:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 1px; }',
 		'.usd-evo-wrap { flex: none; display: inline-flex; align-items: center; gap: var(--uma-sp-1); }',
-		// 段4の修正2: 見た目の高さは帯のほかのボタン（合計の文字・勉強家など・育成ウマ娘の選択欄）と同じ 28px。
+		// 見た目の高さは帯のほかのボタン（合計の文字・勉強家など・育成ウマ娘の選択欄）と同じ 28px。
 		// 押せる範囲は透明な ::before で上下に 8px ずつ広げて 44px を保つ（帯の行の高さは増やさない）
 		'.usd-evo-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; height: 28px; padding: 0 var(--uma-sp-3); border: 2px solid var(--evo-edge-on); border-radius: var(--uma-r-tool);',
 		'  background: var(--evo-btn-bg); color: var(--evo-text); font: inherit; line-height: 1; white-space: nowrap; cursor: pointer; }',
@@ -7336,8 +7226,8 @@
 		'.usd-roster-sumrow--two .usd-reset-btn { order: 3; }',
 		'.usd-roster-sumrow--two .usd-roster-sumbreak { display: block; order: 4; flex: 0 0 100%; height: 0; }',
 		'.usd-roster-sumrow--two .usd-evo-wrap { order: 5; }',
-		// 進化の選択画面（段4）。色は --evo- の変数。スマホは下から出るシート（共有の .uma-popover の作り。高さは dvh）
-		// 2026-10-24（案G）: ①の表の側の作りに合わせて見直した。細い枠・14px の見出し・11.5px の操作部品・金スキルと進化の行は表の行と同じ作り（地＋左 4px の縦バー）。
+		// 進化の選択画面。色は --evo- の変数。スマホは下から出るシート（共有の .uma-popover の作り。高さは dvh）
+		// ①の表の側の作りに合わせる。細い枠・14px の見出し・11.5px の操作部品・金スキルと進化の行は表の行と同じ作り（地＋左 4px の縦バー）。
 		// 閉じるは本文の下に貼り付く（.usd-evo-footer）。選べない進化先の行は無効（.usd-evo-target--off。中立のグレー）
 		'.usd-evo-pop { background: var(--evo-sheet-bg); color: var(--evo-sheet-text); border: 1px solid var(--usd-ui-line, var(--evo-sheet-edge)); max-height: 88vh; max-height: min(88dvh, 760px); }',
 		'@media (min-width: 641px) { .usd-evo-pop { width: min(92vw, 560px); } }',
@@ -7352,7 +7242,7 @@
 		'.usd-evo-cond { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--evo-sheet-text); }',
 		'.usd-evo-subhead { margin: var(--uma-sp-1) 0 0; font-size: 12px; line-height: 1.3; font-weight: 500; }',
 		'.usd-evo-group { display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid var(--evo-sheet-edge); border-radius: var(--uma-r-tool); overflow: hidden; background: var(--evo-group-bg); }',
-		// 段4の修正1: アイコンの代わりの四角を外し、行の縦幅を詰めた。元の金スキルの行は押せないので 44px にしない。
+		// 元の金スキルの行は押せないので 44px にしない。
 		// 押せる行（進化先・進化しない）は 44px 以上のまま（ラジオ・チェックは行の左で縦の中央）
 		// 金スキルの見出し: ①の表の金スキルの行と同じ作り（地＝--uma-gold-row-bg〔無ければ --uma-stitch-soft〕・左 4px の縦バー＝--uma-gold-row-bar〔ページが持つときだけ〕）
 		'.usd-evo-base { display: flex; align-items: center; box-sizing: border-box; min-height: 28px; padding: 5px var(--uma-sp-2); border-left: 4px solid var(--uma-gold-row-bar, transparent);',
@@ -7384,19 +7274,19 @@
 		'  border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface); color: var(--uma-text); cursor: pointer; white-space: nowrap; }',
 		'.usd-roster-togglebtn[aria-pressed="true"] { background: var(--uma-control); border-color: var(--uma-control-edge); color: var(--uma-control-text); box-shadow: var(--uma-control-rim); }',
 		'.usd-roster-togglebtn:disabled { color: var(--uma-text-faint); border-style: dashed; cursor: not-allowed; }',
-		// 絞り込みの行（(17)）: 距離・脚質・バ場の3つのセレクトを1行に
+		// 絞り込みの行: 距離・脚質・バ場の3つのセレクトを1行に
 		'.usd-roster-filterrow { display: flex; flex-wrap: nowrap; gap: var(--uma-sp-1-5); min-width: 0; }',
 		'.usd-roster-filter { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 0; }',
 		'.usd-roster-filterlabel { font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); color: var(--uma-text-subtle); font-weight: 600; }',
 		'.usd-roster-filtersel.usd-roster-filtersel--on { background: var(--uma-control); border-color: var(--uma-control-edge); color: var(--uma-control-text); box-shadow: var(--uma-control-rim); }',
 		'.usd-roster-filtersel option { background: var(--uma-surface); color: var(--uma-text); }',
 		'.usd-roster-filtersel { width: 100%; min-width: 0; padding: var(--uma-sp-1) var(--uma-sp-1-5); font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); }',
-		// レースで固定している軸（④・段8）: 選んだ形の濃色のまま押せない（色だけで示す。opacity は使わない）＋左に小さな錠の印
+		// レースで固定している軸: 選んだ形の濃色のまま押せない（色だけで示す。opacity は使わない）＋左に小さな錠の印
 		'.usd-roster-filter--locked { position: relative; }',
 		'.usd-roster-filter--locked .usd-roster-filtersel { padding-left: 17px; cursor: default; }',
 		'.usd-roster-filter--locked .usd-roster-filtersel:disabled { background: var(--uma-control); border-color: var(--uma-control-edge); color: var(--uma-control-text); box-shadow: var(--uma-control-rim); opacity: 1; }',
 		'.usd-roster-filterlock { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); pointer-events: none; fill: var(--uma-control-text); color: var(--uma-control-text); }',
-		// 表（(14)(15)(16)(18)）: 狭い幅ではスキル名の列を 1/3、メンバーの列の全体を 2/3 に。名前と Pt は1行（nowrap）で、セルの中だけ横に送る
+		// 表: 名前と Pt は1行（nowrap）で、セルの中だけ横に送る
 		'.usd-roster-namescroll { display: flex; align-items: center; gap: var(--uma-sp-1-5); min-width: 0; width: 100%; white-space: nowrap;',
 		'  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }',
 		'.usd-roster-namescroll::-webkit-scrollbar { display: none; }',
@@ -7405,7 +7295,7 @@
 		'  text-decoration: underline; text-decoration-color: var(--uma-border-strong); text-underline-offset: 2px; min-height: 28px; }',
 		'.usd-roster-skillname--btn:hover { text-decoration-color: currentColor; }',
 		'.usd-roster-gc--none { color: var(--uma-text-subtle); font-weight: 400; }',
-		// 列見出し（段7b の ⑧⑨）: 2行。上＝バッジ／！（選ぶ必要のあるイベントがあるカードは押せるボタン）、下＝漏斗（並べ替え。28px 以上）
+		// 列見出し: 2行。上＝バッジ／！（選ぶ必要のあるイベントがあるカードは押せるボタン）、下＝漏斗（並べ替え。28px 以上）
 		'.usd-roster-ghbtns { display: flex; flex-direction: column; align-items: center; gap: 2px; }',
 		'.usd-roster-ghbtn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;',
 		'  border: 0; border-radius: var(--uma-r-tool); background: transparent; color: inherit; font: inherit; font-size: var(--uma-fs-xs); line-height: 1; cursor: pointer; }',
@@ -7417,8 +7307,7 @@
 		// 押せるバッジ（イベントを選ぶ）。ボタンだとひと目で分かる見た目：枠と軽い影・押したときの沈み・フォーカスの輪。押せる範囲は見た目より広く取る
 		'.usd-roster-evbtn { position: relative; padding: 0; background: var(--uma-surface); color: var(--uma-text-heading); font: inherit; line-height: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, .4); }',
 		'.usd-roster-evbtn::after { content: ""; position: absolute; inset: -6px -4px; }',
-		// 結果を切り替えているイベントがある列の印（バッジの右上の角の小さな点。「！」の赤いバッジとも番号のバッジとも形は同じまま）
-		// サポカの6列の見出し（C-187）: 種別アイコンだけ。押せる範囲は高さ44px×列の幅（細い無彩色の輪）。押すとメニュー（イベントを選ぶ・並べ替え）
+		// サポカの6列の見出し: 種別アイコンだけ。押せる範囲は高さ44px×列の幅（細い無彩色の輪）。押すとメニュー（イベントを選ぶ・並べ替え）
 		'.usd-gh-menu { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 56px; min-width: 0; height: 44px; min-height: 44px; margin: 0 auto; padding: 0;',
 		'  border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: transparent; color: inherit; font: inherit; cursor: pointer; }',
 		'.usd-gh-menu:hover { background: rgba(0,0,0,.06); }',
@@ -7435,46 +7324,46 @@
 		'  background: var(--usd-dot-fill); border: 1.5px solid var(--usd-dot-ring); pointer-events: none; }',
 		'.usd-roster-evbtn:active { transform: translateY(1px); box-shadow: none; }',
 		'.usd-roster-evbtn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 2px; }',
-		// 育成ウマ娘のイベントのボタン（2026-10-26 から列見出しはサポカと同じ .usd-gh-menu。この規則を使う部品は今は無い）
+		// 育成ウマ娘のイベントのボタン（この規則を使う部品は今は無い。列見出しはサポカと同じ .usd-gh-menu）
 		'.usd-roster-evbtn--uma { display: inline-flex; align-items: center; justify-content: center; }',
 		'.usd-roster-evbtn--alert { background: var(--uma-danger-text); border-color: var(--uma-danger-text); color: var(--uma-text-inverse); }',
-		// T212-D: 進化のボタンの隣の「！」（確認が必要）は橙（列見出しの「！」は赤のまま）
+		// 進化のボタンの隣の「！」（確認が必要）は橙（列見出しの「！」は赤のまま）
 		'.usd-evo-bang.usd-roster-evbtn--alert { background: #d97706; border-color: #d97706; color: #fff; }',
-		// 金スキルの行（(18)）: 淡い金の地（結合画像の琥珀と同じトークン）。名前は読める濃さのまま
-		// 行の色分け（段7e の (2)〜(6)）。色は core の中のこの変数にまとめる（共有の tokens／common／shell は触らない）。
+		// 金スキルの行: 淡い金の地（結合画像の琥珀と同じトークン）。名前は読める濃さのまま
+		// 行の色分け。色は core の中のこの変数にまとめる（共有の tokens／common／shell は触らない）。
 		// 地の優先は 固有 > 金 > 回復（CSS の並び順で決める＝回復 → 金 → 固有）、文字の優先は 回復 > デバフ > パッシブ（JS が1つだけクラスを付ける）。
 		// 文字と地の組み合わせは、すべてコントラスト比 4.5 以上（検査が実際の色で見る）
-		// 固有スキルの行の色（--usd-skill-unique-*）は、入口の「オススメサポ」のボタンも読むので :root に置いてある（段7・2026-10-04）
-		// 2026-10-27（夜間のまとめ・作業4）: イベントの小窓の一覧（.usd-ev-panes）も同じ変数で、回復・デバフ・緑の文字の色を①と同じにする
-		// C-238: スキル名の共通様式（回復・デバフ・パッシブの文字の色を②のパネル・オススメサポ・緑スキル・③の表などにも付ける）ため、文字の色の変数は :root に置く（値は変えない）
+		// 固有スキルの行の色（--usd-skill-unique-*）は、入口の「オススメサポ」のボタンも読むので :root に置いてある
+		// イベントの小窓の一覧（.usd-ev-panes）も同じ変数で、回復・デバフ・緑の文字の色を①と同じにする
+		// スキル名の共通様式（回復・デバフ・パッシブの文字の色を②のパネル・オススメサポ・緑スキル・③の表などにも付ける）ため、文字の色の変数は :root に置く
 		':root { --usd-skill-heal-bg: #e6f3fd; --usd-skill-heal-text: #0b5fa5; --usd-skill-passive-text: #1b7a3a; --usd-skill-debuff-text: #b3261e; --usd-skill-pt-text: #546580; }',
-		// スキル名の列見出しの種類のアイコンと漏斗（段13・B3）。アイコンの色は変数（ダークモードで差し替える）
+		// スキル名の列見出しの種類のアイコンと漏斗。アイコンの色は変数（ダークモードで差し替える）
 		'.usd-roster-grid { --usd-tone-icon-heal: #2a7fd4; --usd-tone-icon-debuff: #d4363f; --usd-tone-icon-fg: #ffffff; --usd-tone-icon-passive: var(--uma-green-skill); --usd-tone-icon-circle: var(--uma-text-heading); }',
-		// ダーク（C-134 段4）: 種類の色は色相を保って明るい側へ（回復＝青・パッシブ＝緑・デバフ＝赤。Pt は淡い灰）。アイコンの地は中間の濃さで、記号は暗い色
+		// ダーク: 種類の色は色相を保って明るい側へ（回復＝青・パッシブ＝緑・デバフ＝赤。Pt は淡い灰）。アイコンの地は中間の濃さで、記号は暗い色
 		':root[data-theme="dark"] { --usd-skill-heal-bg: #172a40; --usd-skill-heal-text: #7cbcff; --usd-skill-passive-text: #6fdc95; --usd-skill-debuff-text: #ff8f87; --usd-skill-pt-text: #b6c2d4; }',
-		// C-238: ②のパネルの地（右端 #dcdeee のグラデーション）の上では、緑（パッシブ）だけ 4.5 に届かない（4.04）ので、同じ色相で少し濃くする（4.67）。ダークはそのまま（4.5 以上）
+		// ②のパネルの地（右端 #dcdeee のグラデーション）の上では、緑（パッシブ）だけ 4.5 に届かない（4.04）ので、同じ色相で少し濃くする（4.67）。ダークはそのまま（4.5 以上）
 		'.usd-panel { --usd-skill-passive-text: #196f35; }',
 		':root[data-theme="dark"] .usd-panel { --usd-skill-passive-text: #6fdc95; }',
 		':root[data-theme="dark"] .usd-roster-grid { --usd-tone-icon-heal: #4a9ef5; --usd-tone-icon-debuff: #f0605f; --usd-tone-icon-fg: #0f1318; }',
-		'.usd-roster-gh.usd-roster-gh--skill { gap: 2px; padding-right: 3px; }',   // T212-H4: 右の余白 3px（枠の塊が列の右の線に付かないように）
+		'.usd-roster-gh.usd-roster-gh--skill { gap: 2px; padding-right: 3px; }',   // 右の余白 3px（枠の塊が列の右の線に付かないように）
 		'.usd-roster-ghtitle { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-		// 漏斗の押せる範囲はメンバーの列と同じ 24px 以上（段7c）。3つを名前の右に収めるため、隣どうしを少し重ねて並べる（間隔 22px。320px は 18px）
+		// 漏斗の押せる範囲はメンバーの列と同じ 24px 以上。3つを名前の右に収めるため、隣どうしを少し重ねて並べる（間隔 22px。320px は 18px）
 		'.usd-roster-tones { flex: none; display: flex; align-items: flex-end; margin-left: auto; }',
-		// T52（C-262 の (5)(6)・モック T48）: アイコンと漏斗の塊（.usd-roster-tonebox）の範囲全体が並べ替えの入口。入口は塊の左端（静的な位置）から、
+		// アイコンと漏斗の塊（.usd-roster-tonebox）の範囲全体が並べ替えの入口。入口は塊の左端（静的な位置）から、
 		// アイコンの範囲の幅（--usd-tones-w。漏斗の場所4つ分: 375px 24×4−7×3＝75・641px 以上 28×4＝112・374px 以下 24×4−8×3＝72）× 列見出しのセル（sticky＝入口の基準）の上下いっぱい
 		'.usd-roster-tonebox { flex: none; display: flex; margin-left: auto; --usd-tones-w: 75px; }',
-		// T212-H4（デザインの見直し。違いの一覧 21・デ79）: アイコンと漏斗の塊（＝並べ替えの入口）を細い枠と地で囲み、押せる範囲が1つだと分かるようにする。
-		// 枠は入口のボタンの内側の影（大きさ・場所は変えない。上下は 2px ずつ内側＝見本の高さ 44px）。地の上にアイコンを重ねるため、アイコンの段を前に出し、押すのは入口が受ける
+		// アイコンと漏斗の塊（＝並べ替えの入口）を細い枠と地で囲み、押せる範囲が1つだと分かるようにする。
+		// 枠は入口のボタンの内側の影（大きさ・場所は変えない。上下は 2px ずつ内側＝高さ 44px）。地の上にアイコンを重ねるため、アイコンの段を前に出し、押すのは入口が受ける
 		'.usd-roster-tonebox > .usd-roster-tones { margin-left: 0; position: relative; z-index: 2; pointer-events: none; }',
 		'.usd-roster-toneentry { position: absolute; top: 2px; bottom: 2px; z-index: 1; width: var(--usd-tones-w); margin: 0; padding: 0; border: 0; background: var(--uma-surface); box-shadow: inset 0 0 0 1px var(--uma-rule-strong); cursor: pointer; border-radius: var(--uma-r-tool); }',
 		'.usd-roster-toneentry:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; }',
-		// 今まで4つ並んでいた漏斗の場所は見えない形で残す（アイコンの位置を変えない）。見える漏斗は1つだけ、4つのアイコンの幅の真ん中の下の段
+		// アイコンごとの漏斗の場所は見えない形で残す（アイコンの位置を保つ）。見える漏斗は1つだけ、4つのアイコンの幅の真ん中の下の段
 		'.usd-roster-tonegap { visibility: hidden; }',
 		'.usd-roster-tonefunnel { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); pointer-events: none; }',
 		'.usd-roster-tonefunnel[data-on="1"] .usd-roster-funnel path { fill: currentColor; }',
-		// 並べている種類のアイコンの印（ベースカラーの枠。アイコンの色の地は今のまま）
+		// 並べている種類のアイコンの印（ベースカラーの枠）
 		'.usd-roster-toneicon.usd-roster-toneicon--on { outline: 2px solid var(--uma-control-mark); outline-offset: 1px; border-radius: 3px; }',
-		// 並べ替えの小窓（T52）。選択肢は高さ 44px。アイコンの色は列見出しと同じ変数
+		// 並べ替えの小窓。選択肢は高さ 44px。アイコンの色は列見出しと同じ変数
 		'.usd-sort-list { display: flex; flex-direction: column; gap: 6px;',
 		'  --usd-tone-icon-heal: #2a7fd4; --usd-tone-icon-debuff: #d4363f; --usd-tone-icon-fg: #ffffff; --usd-tone-icon-passive: var(--uma-green-skill); --usd-tone-icon-circle: var(--uma-text-heading); }',
 		':root[data-theme="dark"] .usd-sort-list { --usd-tone-icon-heal: #4a9ef5; --usd-tone-icon-debuff: #f0605f; --usd-tone-icon-fg: #0f1318; }',
@@ -7498,34 +7387,32 @@
 		// スマホより広い幅（641px 以上）は、メンバーの列の漏斗と同じ 28px（重ねない）
 		'@media (min-width: 641px) { .usd-roster-ghbtn.usd-roster-tonebtn { width: 28px; } .usd-roster-tone + .usd-roster-tone { margin-left: 0; } .usd-roster-tonebox { --usd-tones-w: 112px; } }',
 		// 320px（360px 未満）: 「スキル名」が切れないように、漏斗どうしの重なり・左右の余白・文字を少し詰める
-		// C-168: ◎のボタンを足して4つになったので、重なりを -7px（それまでは 320px だけ）にし、360px 台は余白と文字を詰める。
-		// 359px 以下は4つ分と「スキル名」が並ばないので、見出しの文字は省く（列の見出しの aria-label は「スキル名」のまま。ボタンは4つとも24px）
+		// ◎を含めて4つ並べるので、重なりを -7px にし、360px 台は余白と文字を詰める
 		'@media (max-width: 374px) { .usd-roster-gh.usd-roster-gh--skill { padding-left: 2px; padding-right: 0; gap: 1px; } .usd-roster-tone + .usd-roster-tone { margin-left: -8px; } .usd-roster-tonebox { --usd-tones-w: 72px; } .usd-roster-ghtitle { font-size: 10px; } }',
-		// T112（回答 371）: 新しいモードの②の星取表は◎を出さないので、入口の範囲をアイコン3つ分にする
+		// 「レース指定なし／本育成編成なし」の②の星取表は◎を出さないので、入口の範囲をアイコン3つ分にする
 		'.usd-roster-tonebox.usd-roster-tonebox--nocircle { --usd-tones-w: 58px; }',
 		'@media (min-width: 641px) { .usd-roster-tonebox.usd-roster-tonebox--nocircle { --usd-tones-w: 84px; } }',
 		'@media (max-width: 374px) { .usd-roster-tonebox.usd-roster-tonebox--nocircle { --usd-tones-w: 56px; } }',
-		// T212-H4（違いの一覧 21・デ79）: 640px 以下（このツールで小窓を下から出す境目）は「スキル名」を出さず、枠の塊を列の中央に置く（前は 359px 以下だけ出さなかった）。
+		// 640px 以下（このツールで小窓を下から出す境目）は「スキル名」を出さず、枠の塊を列の中央に置く。
 		// 列の見出しの aria-label は「スキル名」のまま
 		'@media (max-width: 640px) { .usd-roster-ghtitle { display: none; } .usd-roster-gh.usd-roster-gh--skill { justify-content: center; padding: 0 2px; } .usd-roster-gh--skill > .usd-roster-tonebox { margin-left: auto; margin-right: auto; } }',
-		// 段8・C: 回復の行の淡い水色の地はやめた（地は白。名前の青だけで示す＝緑・デバフと同じ扱い）。--usd-skill-heal-bg は使っていない
+		// 回復の行の地は白のまま（名前の青だけで示す＝緑・デバフと同じ扱い）。--usd-skill-heal-bg は使っていない
 		'.usd-roster-grow--gold > .usd-roster-gc { background: var(--uma-gold-row-bg, var(--uma-stitch-soft)); color: var(--uma-gold-row-text, inherit); }',
-		// 金スキルの行の左端の帯（C-144。ページが --uma-gold-row-bar を持つときだけ。既定は無し＝これまでの見た目）
+		// 金スキルの行の左端の帯（ページが --uma-gold-row-bar を持つときだけ。既定は無し）
 		'.usd-roster-grow--gold > .usd-roster-gc--name { box-shadow: inset 4px 0 0 var(--uma-gold-row-bar, transparent); }',
 		'.usd-roster-grow--gold > .usd-roster-gc--uma { background: var(--uma-gold-row-bg, var(--uma-stitch-soft)); }',
-		// 固有スキル: 行全体を左から右へ 淡い緑 → 空色 → 淡いピンク のグラデーション＋1px のピンクの縁（ゲームの固有スキルの虹色の枠の印象）。
-		// 行は display: contents なので、この行だけ箱にして列を引き継ぐ（subgrid）。縁は outline（高さを変えない）
+		// 固有スキル: 行全体を左から右へ 淡い緑 → 空色 → 淡いピンク のグラデーション（ゲームの固有スキルの虹色の枠の印象）。
+		// 行は display: contents なので、この行だけ箱にして列を引き継ぐ（subgrid）
 		'.usd-roster-grow--unique { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;',
 		'  background: linear-gradient(90deg, var(--usd-skill-unique-from), var(--usd-skill-unique-mid), var(--usd-skill-unique-to));',
 		'  }',
 		'.usd-roster-grow--unique > .usd-roster-gc, .usd-roster-grow--unique > .usd-roster-gc--uma { background: transparent; }',
-		// 段G(5): 枠線（1px のピンクの縁）は無くし、金スキルの行と同じ作りの左の縦バー（名前のセルの左端 4px）に置き換えた。色は 0530272 での縁の色そのまま（ライトは --usd-skill-unique-edge、ダークはページが --usd-unique-row-bar で渡す）
+		// 左の縦バー（名前のセルの左端 4px）は金スキルの行と同じ作り。ライトは --usd-skill-unique-edge、ダークはページが --usd-unique-row-bar で渡す
 		'.usd-roster-grow--unique > .usd-roster-gc--name { box-shadow: inset 4px 0 0 var(--usd-unique-row-bar, var(--usd-skill-unique-edge)); }',
-		// 進化させた金スキルの行（段4）: 固有スキルの行と同じ作り（行を箱にして列を引き継ぐ）で、進化先の面（左→右のグラデーション）と枠。名前の文字は進化先の文字色
+		// 進化させた金スキルの行: 固有スキルの行と同じ作り（行を箱にして列を引き継ぐ）で、進化先の面（左→右のグラデーション）。名前の文字は進化先の文字色
 		'.usd-roster-grow--evo { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;',
 		'  background: linear-gradient(90deg, var(--evo-from), var(--evo-mid), var(--evo-to));',
 		'  color: var(--evo-text); }',
-		// 段G(5): 太い枠線（2px）は無くし、金スキルの行と同じ作りの左の縦バーに置き換えた。色は 0530272 での枠の色（--evo-edge-on）そのまま
 		'.usd-roster-grow--evo > .usd-roster-gc--name { box-shadow: inset 4px 0 0 var(--evo-edge-on); }',
 		'.usd-roster-grow--evo > .usd-roster-gc, .usd-roster-grow--evo > .usd-roster-gc--uma { background: transparent; color: var(--evo-text); }',
 		'.usd-roster-grow--evo .usd-roster-skillname, .usd-roster-grow--evo .usd-roster-pt:not(.usd-roster-pt--ref) { color: var(--evo-text); }',
@@ -7536,26 +7423,26 @@
 		'.usd-roster-skillname--heal { color: var(--usd-skill-heal-text); }',
 		'.usd-roster-skillname--debuff { color: var(--usd-skill-debuff-text); }',
 		'.usd-roster-skillname--passive { color: var(--usd-skill-passive-text); }',
-		// 前段の白スキルの行（金スキルの直下に動かしたもの）: 段8・C で 4px の字下げをやめ、名前の先頭に薄い色の「└」を付けた（行頭は揃える）
+		// 前段の白スキルの行（金スキルの直下に動かしたもの）: 字下げせず、名前の先頭に薄い色の「└」を付ける（行頭は揃える）
 		'.usd-roster-prevmark { flex: none; color: var(--uma-text-faint); font-size: var(--uma-fs-xs); line-height: 1; margin-right: 1px; }',
-		// × の確認の小窓（(6)）
+		// × の確認の小窓
 		'.usd-roster-modal-box--confirm { width: min(360px, 100%); }',
 		'.usd-roster-confirm-text { margin: 0; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-md); color: var(--uma-text-heading); }',
 		'.usd-roster-confirm-btns { justify-content: flex-end; }',
-		// イベントを選ぶ小窓（(19)）
+		// イベントを選ぶ小窓
 		'.usd-roster-event { display: flex; flex-direction: column; gap: var(--uma-sp-1); padding: var(--uma-sp-2) 0; border-top: 1px solid var(--uma-border); }',
-		// 小窓の行の点（C-179）。列見出しの点と同じ大きさ・同じ色。見出しの右に置くが、幅は取らない（左の余白 4px を右の負の余白で打ち消す）ので、折り返しも行の高さも変わらない
+		// 小窓の行の点。列見出しの点と同じ大きさ・同じ色。見出しの右に置くが、幅は取らない（左の余白 4px を右の負の余白で打ち消す）ので、折り返しも行の高さも変わらない
 		'.usd-roster-rowdot { display: inline-block; width: 8px; height: 8px; box-sizing: border-box; margin: 0 -12px 0 4px; vertical-align: middle; border-radius: var(--uma-r-full);',
 		'  background: var(--usd-dot-fill); border: 1.5px solid var(--usd-dot-ring); pointer-events: none; }',
 		'.usd-roster-srnote { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }',
 		'.usd-roster-eventtitle { margin: 0; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 700; color: var(--uma-text-heading); }',
 		// 条件文（育成ウマ娘のイベント）。小さな灰色で折り返して全文。色はトークンで参照する（値は書かない）
 		'.usd-roster-eventcond, .usd-roster-acquirenote { margin: 0; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); white-space: normal; overflow-wrap: anywhere; }',
-		// 読み取り専用のイベントの得るスキル（段3の追補）。選択肢の枠を付けない地の文
+		// 読み取り専用のイベントの得るスキル。選択肢の枠を付けない地の文
 		'.usd-roster-infoskills { margin: 0; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text); overflow-wrap: anywhere; }',
 		'.usd-roster-autotag { display: inline-block; font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); font-weight: 600; padding: 0 var(--uma-sp-1-5);',
 		'  border-radius: var(--uma-r-tool); background: var(--uma-surface-muted); color: var(--uma-text-subtle); vertical-align: middle; }',
-		// 「自動」の札だけ（2026-10-29・おいもさんの決定・案3）: 薄い黄の塗り・茶の文字・黄の枠・小さな角。「確定」は上のまま。大きさは同じ（枠は内側の影）
+		// 「自動」の札だけ: 薄い黄の塗り・茶の文字・黄の枠・小さな角。「確定」は上のまま。大きさは同じ（枠は内側の影）
 		'.usd-roster-autotag--auto { background: var(--uma-warn-bg); color: var(--uma-warn-text); box-shadow: inset 0 0 0 1px var(--uma-warn-border); border-radius: var(--uma-r-tool); }',
 		// 取得できるスキルの一覧の名前に付ける「自動」の札の間隔
 		'.usd-ev-skill-name .usd-roster-autotag { margin-inline-start: var(--uma-sp-1-5); }',
@@ -7564,7 +7451,7 @@
 		'  padding: var(--uma-sp-1-5) var(--uma-sp-2); border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface);',
 		'  color: var(--uma-text); font: inherit; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); cursor: pointer; }',
 		'.usd-roster-choice--on { border-color: var(--uma-control-mark); box-shadow: inset 0 0 0 1px var(--uma-control-mark); background: var(--uma-control-soft); }',
-		// 結果のボタンの組（選択肢のボタンの下。点線で区切る）。いまの選択肢ボタンと同じ見た目・同じ選び方
+		// 結果のボタンの組（選択肢のボタンの下。点線で区切る）。選択肢のボタンと同じ見た目・同じ選び方
 		'.usd-roster-results { margin-top: var(--uma-sp-1-5); padding-top: var(--uma-sp-1-5); border-top: 1px dashed var(--uma-border-strong); }',
 		'.usd-roster-event[data-usd-el="event-result"] .usd-roster-results { margin-top: 0; padding-top: 0; border-top: 0; }',
 		// 取得の切り替え（段階／条件）のボタンの行。見た目は選択肢のボタンと同じ（縦に並べる）
@@ -7573,7 +7460,7 @@
 		'.usd-roster-acquirelabel { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }',
 		'.usd-roster-choiceskills { display: inline-flex; flex-wrap: wrap; gap: var(--uma-sp-1) var(--uma-sp-2); min-width: 0; }',
 		'.usd-roster-choiceskill--dim, .usd-roster-choiceskill--none { color: var(--uma-text-faint); }',
-		// イベントの選択の小窓の2カラム（段7b の ⑩）。共有の .uma-popover は触らず、修飾クラス（広い幅だけ幅を広げる）と中身のスタイルだけ。
+		// イベントの選択の小窓の2カラム。共有の .uma-popover は触らず、修飾クラス（広い幅だけ幅を広げる）と中身のスタイルだけ。
 		// 広い幅＝左にイベントの一覧・右に「取得できるスキル」。狭い幅（ボトムシート）＝2つのペインを横に並べ、scroll-snap でスワイプ
 		'@media (min-width: 641px) { .usd-info-pop--wide { width: min(92vw, 860px); max-height: min(82vh, 680px); max-height: min(82dvh, 680px); } }',
 		'.usd-ev-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
@@ -7594,20 +7481,19 @@
 		'.usd-ev-skilllist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }',
 		'.usd-ev-skill { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: var(--uma-sp-1-5) 0; border-top: 1px solid var(--uma-border); }',
 		'.usd-ev-skill:first-child { border-top: 0; }',
-		// 段13・C5: 金スキルの行の金色の帯。2026-10-27（夜間のまとめ・作業4(2)）: ①の表の金の行と同じ地（--uma-gold-row-bg。無ければ --uma-stitch-soft）＋左の縦バー 4px（--uma-gold-row-bar）。
+		// 金スキルの行の金色の帯: ①の表の金の行と同じ地（--uma-gold-row-bg。無ければ --uma-stitch-soft）＋左の縦バー 4px（--uma-gold-row-bar）。
 		// 名前の文字色は変えない。条件を満たしていない金スキル（--dim）には付けない（JS がクラスを付けない）
 		'.usd-ev-skill--gold { background: var(--uma-gold-row-bg, var(--uma-stitch-soft)); box-shadow: inset 4px 0 0 var(--uma-gold-row-bar, transparent);',
 		'  padding-inline: calc(var(--uma-sp-1-5) + 4px) var(--uma-sp-1-5); border-radius: var(--uma-r-tool); }',
-		// 作業4(3): 金の直下に並べた下位の白（「└」。字下げなし）は、金の行とひと続きに見せるため上の区切り線を引かない
+		// 金の直下に並べた下位の白（「└」。字下げなし）は、金の行とひと続きに見せるため上の区切り線を引かない
 		'.usd-ev-skill--gold + .usd-ev-skill--goldwhite, .usd-ev-skill--goldwhite + .usd-ev-skill--goldwhite { border-top: 0; }',
-		// 作業4(4): 回復（青）・デバフ（赤）・緑の文字の色を①と同じに（右の一覧と左の選択肢のスキル名。色だけで、太さは変えない）
+		// 回復（青）・デバフ（赤）・緑の文字の色を①と同じに（右の一覧と左の選択肢のスキル名。色だけで、太さは変えない）
 		'.usd-ev-panes .usd-ev-tone--heal { color: var(--usd-skill-heal-text); }',
 		'.usd-ev-panes .usd-ev-tone--debuff { color: var(--usd-skill-debuff-text); }',
 		'.usd-ev-panes .usd-ev-tone--passive { color: var(--usd-skill-passive-text); }',
-		// 作業4(5): 条件を満たしていないスキルは、灰色の文字（faint）＋スキル名に灰色の取り消し線（地の色と縦バーは付けない）
+		// 条件を満たしていないスキルは、灰色の文字（faint）＋スキル名に灰色の取り消し線（地の色と縦バーは付けない）
 		'.usd-ev-skill--dim .usd-ev-skill-name, .usd-roster-choiceskill--dim { text-decoration: line-through; text-decoration-color: var(--uma-text-faint); }',
-		// 衣装の小窓の進化（C-153）。進化先の行は段4の進化先と同じ色（--evo- の変数）。金の行・白の行の名前の先頭に「└」（進化スキルの説明の小窓と同じ部品）、白は1段下げる
-		// 段G(5): 2px の枠は無くし、左の縦バー（4px）に置き換えた（色は変更前の枠の色 --evo-edge のまま。枠の 2px ぶんは余白に移して行の大きさは同じ）
+		// 衣装の小窓の進化。進化先の行は進化の選択画面の進化先と同じ色（--evo- の変数）。金の行・白の行の名前の先頭に「└」（進化スキルの説明の小窓と同じ部品）、白は1段下げる
 		'.usd-ev-skill--evo { box-sizing: border-box; padding: calc(var(--uma-sp-1-5) + 2px) calc(var(--uma-sp-1-5) + 2px); border: 0; box-shadow: inset 4px 0 0 var(--evo-edge); border-radius: var(--uma-r-sm); background: linear-gradient(90deg, var(--evo-from), var(--evo-mid), var(--evo-to)); }',
 		'.usd-ev-skill--evo + .usd-ev-skill { border-top: 0; }',
 		'.usd-ev-skill--evo .usd-ev-skill-name, .usd-ev-skill--evo .usd-ev-skill-pt, .usd-ev-skill--evo .usd-ev-skill-desc { color: var(--evo-text); }',
@@ -7615,7 +7501,7 @@
 		'.usd-ev-skill--evochild { padding-left: 1em; }',
 		'.usd-ev-skill-name { margin: 0; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); font-weight: 700; color: var(--uma-text-heading); }',
 		'.usd-ev-skill-pt { margin: 0; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); }',
-		// 段13 の仕上げ: 説明文は小窓の幅で折り返して全文を出す（段7b の「1行・横に送る」を置き換えた。右端で切れて読めなかった）
+		// 説明文は小窓の幅で折り返して全文を出す
 		'.usd-ev-skill-desc { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text); white-space: normal; overflow-wrap: anywhere; min-width: 0; }',
 		'.usd-ev-tag { display: inline-block; margin-inline-start: var(--uma-sp-1-5); padding: 0 var(--uma-sp-1-5); border: 1px dashed var(--uma-border-strong); border-radius: var(--uma-r-tool);',
 		'  font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); font-weight: 600; color: var(--uma-text-subtle); vertical-align: middle; }',
@@ -7623,11 +7509,11 @@
 		'.usd-roster-choice--static { cursor: default; pointer-events: none; }',
 		'.usd-ev-skill--maybe .usd-ev-skill-name, .usd-ev-skill--maybe .usd-ev-skill-pt, .usd-ev-skill--maybe .usd-ev-skill-desc { color: var(--uma-text-faint); font-weight: 400; }',
 		'.usd-ev-skill--dim .usd-ev-skill-name, .usd-ev-skill--dim .usd-ev-skill-pt, .usd-ev-skill--dim .usd-ev-skill-desc { color: var(--uma-text-faint); }',
-		// ②の「本育成編成」（E）
+		// ②の「本育成編成」
 		'.usd-roster-link { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-1-5) var(--uma-sp-2); }',
 		'.usd-roster-link[hidden] { display: none; }',
 		'.usd-roster-link .usd-roster-note { flex: 1 1 100%; }',
-		// 「本育成編成」のボタンと「継承固有」を同じ1行に（段7d の ⑪）。収まらない幅では、この行だけ横に送る（縦には増やさない）
+		// 「本育成編成」のボタンと「継承固有」を同じ1行に。収まらない幅では、この行だけ横に送る（縦には増やさない）
 		'.usd-roster-linkrow { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--uma-sp-1-5); flex: 1 1 100%; min-width: 0; white-space: nowrap;',
 		'  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }',
 		'.usd-roster-linkrow::-webkit-scrollbar { display: none; }',
@@ -7643,8 +7529,8 @@
 		'.usd-uniq-sel:last-child { border-radius: 0 var(--uma-r-tool) var(--uma-r-tool) 0; }',
 		'.usd-uniq-sel:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 1px; }',
 		'.usd-uniq-sel option { background: var(--uma-surface); color: var(--uma-text); }',
-		// 「本育成編成」のボタン（段7b の ⑬）。共有の .uma-btn--secondary は使わない（その :hover:not(:disabled) は特異度が (0,3,0) で、
-		// 押している状態の暗い地を白に近い地へ上書きし、白い文字が白地に消えていた）。どの状態でも、文字と地のコントラストを保つ
+		// 「本育成編成」のボタン。共有の .uma-btn--secondary は使わない（その :hover:not(:disabled) は特異度が (0,3,0) で、
+		// 押している状態の暗い地を白に近い地へ上書きし、白い文字が白地に消える）。どの状態でも、文字と地のコントラストを保つ
 		'.usd-roster-linkbtn { display: inline-flex; align-items: center; max-width: 100%; min-height: 32px; padding: var(--uma-sp-1) var(--uma-sp-3);',
 		'  border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface); color: var(--uma-text-heading);',
 		'  font: inherit; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); font-weight: 600; cursor: pointer; }',
@@ -7659,14 +7545,14 @@
 		'.usd-link-opt--on { border-color: var(--uma-control-mark); box-shadow: inset 0 0 0 1px var(--uma-control-mark); background: var(--uma-control-soft); }',
 		'.usd-link-opt input { flex: none; width: 18px; height: 18px; margin: 0; }',
 		'.usd-link-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; color: var(--uma-text-heading); }',
-		// ②因子周回（段9・C-121。special だけ＝.usd-setbody）: 上から 帯（薄い地）→ 設定の枠（破線）→ スキルのまとまり（白い枠）。
+		// ②因子周回（special だけ＝.usd-setbody）: 上から 帯（薄い地）→ 設定の枠（破線）→ スキルのまとまり（白い枠）。
 		// 帯・設定の枠・まとまりの色は css/tokens.css の変数（--uma-band・--uma-dash・--uma-group-bg・--uma-group-line・--uma-config-bg。
-		// ライトもダークもあちらが持つ。C-134 で special.html から移したので、ここに書いていた既定の値（フォールバック）は外した）
+		// ライトもダークもあちらが持つ）
 		'.usd-setbody > .uma-section-body { gap: var(--uma-sp-2); }',
 		'.usd-setbody .usd-ptneed { padding: 0; background: transparent; border: 0; border-radius: 0; }',
-		// C-244: 合計の行と入口の行の間の絞り込みの選択欄（中身は①の .usd-roster-filterrow と同じ部品・同じ見た目）
+		// 合計の行と入口の行の間の絞り込みの選択欄（中身は①の .usd-roster-filterrow と同じ部品・同じ見た目）
 		'.usd-factor-filter { min-width: 0; }',
-		// T53（C-262 の (3)）: ②のカードのパネル（①の .usd-roster-lower／.usd-roster-sub／.usd-roster-slots と同じ部品。モック lab/factor-mock.html の形）。
+		// ②のカードのパネル（①の .usd-roster-lower／.usd-roster-sub／.usd-roster-slots と同じ部品）。
 		// 育成ウマ娘の枠は無い。①が2段組みになる 720px 以上だけ、①の育成ウマ娘の枠と同じ位置・大きさの空白の領域（何も描かない）。719px 以下は置かない
 		'.usd-factor-cards { min-width: 0; }',
 		'.usd-factor-cards[hidden] { display: none; }',
@@ -7675,7 +7561,7 @@
 		'@media (min-width: 720px) { .usd-factor-cards .usd-factor-cards-blank { display: flex; visibility: hidden; } }',
 		// 719px 以下は空白の領域を出さないので、隣の枠の上の余白（≤640px の .usd-roster-lower .usd-roster-sub + .usd-roster-sub）も当てない（後ろの規則より強い形にする）
 		'@media (max-width: 719px) { .usd-factor-cards .usd-roster-lower .usd-factor-cards-blank + .usd-roster-sub { margin-top: 0; } }',
-		// T212-E1（デザインの見直し。違いの一覧 3）: 入れ物は角丸を持たない面
+		// 入れ物は角丸を持たない面
 		'.usd-bandbox { background: var(--uma-band); border-radius: 0; padding: 8px 10px; }',
 		'.usd-band-sum { display: inline-flex; align-items: baseline; white-space: nowrap; color: var(--uma-text-heading); }',
 		'.usd-band-pt { font-size: 22px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }',
@@ -7684,15 +7570,15 @@
 		'.usd-band-kunit { margin-left: 1px; font-size: 11px; font-weight: 400; color: var(--uma-text-muted); }',
 		'.usd-band-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }',
 		'.usd-band-main .uma-help-btn { flex: none; }',
-		// C-235（②因子周回 段1 の右寄せの2行と ↺ の塊 .usd-band-end を置き換えた）:合計の行は［N Pt／N種］［?］［右寄せ：継承固有｜種数▾｜Lv▾］［共通スキルのヒントLv｜Lv▾］の1行。部品は 28px（中のセレクト 26px）で帯の高さを保つ。
+		// 合計の行は1行。部品は 28px（中のセレクト 26px）で帯の高さを保つ。
 		// 入らない幅は文字を段階的に小さくし（data-usd-fit 1〜3）、それでも入らない幅だけ部品2つを2行目へ（data-usd-wrap。文字は元の大きさ）
 		'.usd-setband .usd-band-main { flex-wrap: nowrap; }',
 		'.usd-band-cfg { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }',
 		'.usd-band-cfg .usd-uniq { min-height: 28px; }',
 		'.usd-band-cfg .usd-uniq-sel { min-height: 26px; }',
-		// T52（C-262 の (1)(2)・モック T45 の案d）: 合計の行は［N Pt／N種（押すと「②の Pt」の小窓）］［継承固有｜X種｜LvX］［共通スキル｜LvX］［↺］の1行。
-		// 「?」は無くし、合計の数字を押す（①の合計と同じ形・点線の下線）。X種・LvX は押すたびに1つ増える部品（select をやめた）。
-		// 字は 11px・合計の Pt は 20px・間隔 3px（モックの実測。375px で 345／345px・行の高さ 36px。1280px は行の高さ 44px）。押せる範囲は ::before で上下に 9px ずつ広げて 44px
+		// 合計の行は［N Pt／N種（押すと「②の Pt」の小窓）］［継承固有｜X種｜LvX］［共通スキル｜LvX］［↺］の1行。
+		// 合計の数字を押す形は①の合計と同じ（点線の下線）。X種・LvX は押すたびに1つ増える部品。
+		// 字は 11px・合計の Pt は 20px・間隔 3px（375px でちょうど1行に収まる値）。押せる範囲は ::before で上下に 9px ずつ広げて 44px
 		'.usd-setband .usd-band-main, .usd-setband .usd-band-cfg { gap: 3px; }',
 		'.usd-setband .usd-band-pt { font-size: 20px; }',
 		'.usd-setband .usd-band-cfg .usd-uniq { font-size: 11px; padding-inline: 7px 1px; }',
@@ -7703,14 +7589,14 @@
 		'  padding: 0 4px; min-height: 26px; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; }',
 		'.usd-uniq-step:last-child { border-radius: 0 var(--uma-r-tool) var(--uma-r-tool) 0; padding-right: 6px; }',
 		'.usd-uniq-step:hover { background: var(--uma-surface-muted); }',
-		// T108: 新しいモードの「継承固有」「共通スキル」（押せない）
+		// 「レース指定なし／本育成編成なし」の「継承固有」「共通スキル」（押せない）
 		'.usd-uniq--off, .usd-uniq--off .usd-uniq-step, .usd-uniq--off .usd-uniq-sel { opacity: 1; color: var(--uma-off); }',
 		'.usd-uniq--off .usd-uniq-step { cursor: not-allowed; }',
 		'.usd-uniq--off .usd-uniq-step:hover { background: transparent; }',
 		'.usd-uniq-step:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 1px; }',
 		'.usd-uniq-step::before, .usd-band-sumbtn::before, .usd-band-cfg .usd-reset-btn::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; bottom: -9px; }',
 		'.usd-band-cfg .usd-reset-btn { position: relative; }',
-		// T52: 1行の既定が 11px（上）になったので、375px 未満で入らないときの段は、そこからさらに詰める
+		// 1行の既定が 11px（上）なので、375px 未満で入らないときの段は、そこからさらに詰める
 		'.usd-setband[data-usd-fit="1"] .usd-band-cfg .usd-uniq { font-size: 10px; padding-inline: 6px 1px; }',
 		'.usd-setband[data-usd-fit="2"] .usd-band-cfg .usd-uniq { font-size: 10px; padding-inline: 5px 0; }',
 		'.usd-setband[data-usd-fit="2"] .usd-uniq-step { padding: 0 3px; }',
@@ -7741,10 +7627,10 @@
 		'.usd-setbody .usd-roster-link { padding: 6px 8px; border: 1px dashed var(--uma-dash); border-radius: var(--uma-r-tool); background: var(--uma-config-bg); min-width: 0; }',
 		'.usd-setcfg { flex: 1 1 100%; }',
 		// スキルのまとまり（白い枠・線あり・角丸10px・横8px）: 入口 → パレット → 一覧
-		// T212-E1（違いの一覧 3）: 枠は太さ 1px を残して透明に・角丸なし（大きさ・場所は変えない。面の段で区切る）
+		// 枠は太さ 1px を残して透明に・角丸なし（大きさ・場所は変えない。面の段で区切る）
 		'.usd-skillgroup { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid transparent; border-radius: 0;',
 		'  background: var(--uma-group-bg); min-width: 0; }',
-		// ②因子周回 段4（C-226）: 入口の行は、どの幅でも1行「横に送る入口のボタン｜右端の固定の塊（◎・表の切り替え・削除）」（パレットの行は無くした）。
+		// 入口の行は、どの幅でも1行「横に送る入口のボタン｜右端の固定の塊（◎・表の切り替え・削除）」。
 		// 入口のボタンの側だけが縮んで横に送られ（覗かせの切り詰め --usd-entry-trim は右の余白で効く）、塊は縮まず右端に寄る（削除が一番右・◎が消えても削除は動かない）
 		'.usd-skillgroup-head { display: flex; flex-direction: row; align-items: center; gap: 8px; min-width: 0; }',
 		'.usd-skillgroup-head .usd-entry-row { margin-bottom: 0; flex: 0 1 auto; min-width: 0; }',
@@ -7760,25 +7646,24 @@
 		'.usd-palette-sep { width: 1px; height: 18px; background: var(--uma-border-strong); }',
 		'.usd-palette-clear { font: inherit; font-size: 12px; line-height: 1.4; font-weight: 600; padding: 2px 10px; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool);',
 		'  background: var(--uma-surface); color: var(--uma-text-heading); cursor: pointer; white-space: nowrap; }',
-		// 段G(4)(6): 選択中（削除を含む）は 2px の枠（1px の枠＋内側の 1px の輪。ボタンの大きさは変わらない）。外側の輪・赤い色はやめた
+		// 選択中（削除を含む）は 2px の枠（1px の枠＋内側の 1px の輪。ボタンの大きさは変わらない）
 		'.usd-palette-clear[aria-pressed="true"] { border-color: var(--usd-ui-sel, var(--uma-control-mark)); box-shadow: inset 0 0 0 1px var(--usd-ui-sel, var(--uma-control-mark)); }',
 		'.usd-palette-clear:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 3px; }',
-		// ②のパレットの行のボタン（C-130 から「逃げオススメ」などの脚質のボタン。「解除」と同じ形）。押せないときは灰（共有の無効の色）。
-		// （C-129 の①の「低効果を除外」の小さなボタンと、その列見出しの組み〔usd-lowfx-btn・usd-roster-ghname〕は C-131 で削除した）
+		// 押せないときは灰（共有の無効の色）
 		'.usd-palette-clear:disabled { color: var(--uma-control-disabled); background: var(--uma-control-disabled-bg); border-color: var(--uma-border); cursor: default; }',
 		// アイコン（18px の丸。丸い塗りに記号。無いときは破線の丸）。色は --usd-icon-<id>（表は core の SKILL_ICONS）
 		'.usd-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%;',
 		'  font-size: 11px; line-height: 1; font-weight: 700; color: var(--usd-icon-fg, #fff); background: var(--uma-text-faint); }',
 		'.usd-icon--none { background: transparent; border: 1.5px dashed var(--uma-dash); }',
 		'.usd-skillgroup .usd-panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }',
-		// 段13・C3: 375px も2列（段9・C-121 の「520px 以下は1列」を置き換えた）。360px 未満（320px）は名前が2〜3文字しか入らないので1列のまま
+		// 375px も2列。360px 未満（320px）は名前が2〜3文字しか入らないので1列
 		'@media (max-width: 520px) { .usd-skillgroup .usd-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }',
 		'@media (max-width: 359px) { .usd-skillgroup .usd-panels { grid-template-columns: minmax(0, 1fr); } }',
 		'@media (min-width: 521px) and (max-width: 900px) { .usd-skillgroup .usd-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }',
 		'.usd-skillgroup .usd-panel { gap: 3px; padding: 0 6px 0 0; min-height: 36px; }',
-		// ②因子周回 段4（C-226）: 行の左端の自動のマーカー（20px の画像。押せない）。段9 のアイコンのボタン（幅 26px）と同じ幅の箱に入れて、名前の位置を変えない
+		// 行の左端の自動のマーカー（20px の画像。押せない）。幅 26px の箱に入れて、名前の位置をそろえる
 		'.usd-panel-marker { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 32px; padding-left: 2px; }',
-		// C-132: 名前は「…」で切らず、名前の部分だけ横に送る（続きがある側に薄いフェード＝.usd-hscroll）。縦の高さはタイルのまま
+		// 名前は「…」で切らず、名前の部分だけ横に送る（続きがある側に薄いフェード＝.usd-hscroll）。縦の高さはタイルのまま
 		'.usd-panel-namescroll { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; align-self: stretch; overflow-x: auto; overflow-y: hidden;',
 		'  scrollbar-width: none; overscroll-behavior-x: contain; white-space: nowrap; }',
 		'.usd-panel-namescroll::-webkit-scrollbar { display: none; }',
@@ -7786,12 +7671,12 @@
 		// 名前のボタンの押す範囲を上下に広げる（::after）と、送る箱の中では縦にはみ出してスクロールの種になるので、ここでは横だけ
 		'.usd-skillgroup .usd-panel-namebtn::after { inset: 0 -3px; }',
 		'.usd-skillgroup .usd-panel-pt { flex: none; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); white-space: nowrap; }',
-		// C-242（2026-10-30）: ①と重なる行（C-223）の名前の脇の文言はやめ、マイナスの Pt を押せるようにした（点線の下線・太さ 1.5px・文字の色。幅は増やさない）。
+		// ①と重なる行は、マイナスの Pt を押せる（点線の下線・太さ 1.5px・文字の色。幅は増やさない）。
 		// 押せる範囲は ::after で縦 44px・横は最低 44px（見た目と行の高さは変えない）
 		'.usd-panel-ptbtn { position: relative; font: inherit; color: inherit; background: transparent; border: 0; padding: 0; margin: 0; cursor: pointer; white-space: nowrap;',
 		'  text-decoration: underline dotted currentColor; text-decoration-thickness: 1.5px; text-underline-offset: 2px; }',
 		'.usd-panel-ptbtn::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(calc(100% + 8px), 44px); height: 44px; transform: translate(-50%, -50%); }',
-		// マイナスの行の小窓の中身（C-242）。カード名と見出しは同じ強調（13px・太字・見出しの色）。2つ目以降のカード名と本文は「①」の幅だけ下げる
+		// マイナスの行の小窓の中身。カード名と見出しは同じ強調（13px・太字・見出しの色）。2つ目以降のカード名と本文は「①」の幅だけ下げる
 		'.usd-ovp { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 20px; color: var(--uma-text); }',
 		'.usd-ovp-card, .usd-ovp-head { font-weight: 700; color: var(--uma-text-heading); }',
 		// 段落の余白は共有の .usd-info-body p（margin: 0）が消すので、行ごとの余白は .usd-ovp の下で書く（詳細度を合わせる）
@@ -7802,8 +7687,8 @@
 		'.usd-ovp-calc { font-variant-numeric: tabular-nums; }',
 		'.usd-ovp-nowrap { white-space: nowrap; }',
 		'.usd-ovp-diff { font-weight: 700; color: var(--uma-text-heading); }',
-		// C-243: オススメサポの小窓の中のスキル名の小窓の下部「このスキルが得られるサポートカード」（C-239 のモックB）。開閉の行は高さ 44px・行全体が押せる。
-		// 長い一覧も上限なし（案B）: 小窓の本文（.uma-popover-body・上の余白 --uma-sp-3）がスクロールし、開閉の行は本文の上端に残る
+		// オススメサポの小窓の中のスキル名の小窓の下部「このスキルが得られるサポートカード」。開閉の行は高さ 44px・行全体が押せる。
+		// 長い一覧も上限なし: 小窓の本文（.uma-popover-body・上の余白 --uma-sp-3）がスクロールし、開閉の行は本文の上端に残る
 		'.usd-sc { margin-top: 10px; border-top: 1px solid var(--uma-border); }',
 		'.usd-sc-toggle { position: sticky; top: calc(-1 * var(--uma-sp-3)); z-index: 1; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 2px; border: 0;',
 		'  background: var(--uma-surface); color: var(--uma-text-heading); font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }',
@@ -7820,8 +7705,7 @@
 		'.usd-sc-title { font-size: 10px; line-height: 13px; color: var(--uma-text-subtle); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }',
 		'.usd-sc-chara { font-size: 13px; line-height: 14px; color: var(--uma-text); font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }',
 		'.usd-sc-how { flex: none; padding: 0 6px; border: 1px solid var(--uma-border); border-radius: var(--uma-r-tool); font-size: 11px; line-height: 18px; color: var(--uma-text-subtle); white-space: nowrap; }',
-		// C-132: 削除の状態（パレットの「削除」を選んでいる）。タイルは破線の枠と、名前の取り消しの線（色だけに頼らない）。ボタンは選択中の輪と色
-		// 段G(4): 削除の状態でも、パネルの見た目（点線の枠・赤い取り消し線）は変えない。代わりにパネルの右に×印を出す（押せる範囲 44px。パネルを押しても削除できる）。
+		// 削除の状態では、パネルの右に×印を出す（押せる範囲 44px。パネルを押しても削除できる）。パネルの見た目は変えない。
 		// ×は常に作ってあり、削除の状態（.usd-skillgroup--delete）のときだけ見える
 		'.usd-skillgroup--delete .usd-panel { cursor: pointer; }',
 		'.usd-panel-xbtn { display: none; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -4px -6px -4px 0; padding: 0; border: 0; border-radius: var(--uma-r-tool); background: transparent; color: var(--uma-text-muted); cursor: pointer; }',
@@ -7829,21 +7713,21 @@
 		'.usd-panel-xbtn svg { width: 16px; height: 16px; }',
 		'.usd-panel-xbtn:hover { color: var(--uma-danger-text); }',
 		'.usd-panel-xbtn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; }',
-		// C-235: 削除はゴミ箱のアイコンだけの 28px の丸い枠（↺ と同じ大きさ）。選んでいるときの 2px の枠は今のまま
+		// 削除はゴミ箱のアイコンだけの 28px の丸い枠（↺ と同じ大きさ）
 		'.usd-palette-del { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border-radius: var(--uma-r-tool); }',
 		'.usd-palette-del svg { width: 15px; height: 15px; }',
-		// C-235: 虫眼鏡（↺ と同じ 28px の丸い枠）と、その小窓（4つの入口を縦に。幅いっぱい・左寄せ）
+		// 虫眼鏡（↺ と同じ 28px の丸い枠）と、その小窓（4つの入口を縦に。幅いっぱい・左寄せ）
 		'.usd-search-btn svg { display: block; width: 16px; height: 16px; }',
 		'.usd-entry-search { display: flex; flex-direction: column; gap: 8px; }',
 		'.usd-entry-search > .uma-btn { width: 100%; justify-content: flex-start; white-space: nowrap; }',
-		// C-235: 入口の行が入らない幅は、オススメサポ・脚質オススメの文字を段階的に小さくする（data-usd-fit 1〜3。320px などそれでも入らない幅は今の横送り）
+		// 入口の行が入らない幅は、オススメサポ・脚質オススメの文字を段階的に小さくする（data-usd-fit 1〜3。320px などそれでも入らない幅は横送り）
 		'.usd-skillgroup-head[data-usd-fit="1"] .usd-outside-entry { font-size: 10px; padding-inline: 8px; }',
 		'.usd-skillgroup-head[data-usd-fit="2"] .usd-outside-entry { font-size: 10px; padding-inline: 6px; gap: 2px; }',
 		'.usd-skillgroup-head[data-usd-fit="2"], .usd-skillgroup-head[data-usd-fit="2"] .usd-entry-row { gap: 4px; }',
 		'.usd-skillgroup-head[data-usd-fit="3"] .usd-outside-entry { font-size: 9px; padding-inline: 5px; gap: 2px; }',
 		'.usd-skillgroup-head[data-usd-fit="3"] .usd-outside-entry svg { width: 12px; height: 12px; }',
 		'.usd-skillgroup-head[data-usd-fit="3"], .usd-skillgroup-head[data-usd-fit="3"] .usd-entry-row { gap: 4px; }',
-		// T112（回答 331）: 新しいモードの3つのボタンのための段（4〜6。ほかのモードでは使わない）。字の幅は端末の字体で違う（かなが字の幅いっぱいの字体だと 8px で 18字＝144px）。6 はその字体で 360px に収まる値（実測）
+		// 「レース指定なし／本育成編成なし」の3つのボタンのための段（4〜6。ほかのモードでは使わない）。字の幅は端末の字体で違う（かなが字の幅いっぱいの字体だと 8px で 18字＝144px）。6 はその字体で 360px に収まる値（実測）
 		'.usd-skillgroup-head[data-usd-fit="4"] .usd-outside-entry { font-size: 9px; padding-inline: 3px; gap: 2px; }',
 		'.usd-skillgroup-head[data-usd-fit="4"] .usd-outside-entry svg { width: 11px; height: 11px; }',
 		'.usd-skillgroup-head[data-usd-fit="4"], .usd-skillgroup-head[data-usd-fit="4"] .usd-entry-row { gap: 4px; }',
@@ -7853,17 +7737,17 @@
 		'.usd-skillgroup-head[data-usd-fit="6"] .usd-outside-entry { font-size: 8px; padding-inline: 1.5px; gap: 0; }',
 		'.usd-skillgroup-head[data-usd-fit="6"] .usd-outside-entry svg { width: 8px; height: 8px; }',
 		'.usd-skillgroup-head[data-usd-fit="6"], .usd-skillgroup-head[data-usd-fit="6"] .usd-entry-row { gap: 2px; }',
-		// ②因子周回 段2: 「削除」の右の◎のボタン（①の◎の漏斗のボタンの◎の絵だけを押せるようにした形。押せる範囲 28px＝①の列見出しのボタンと同じ）。
+		// 「削除」の右の◎のボタン（①の◎の漏斗のボタンの◎の絵だけを押せるようにした形。押せる範囲 28px＝①の列見出しのボタンと同じ）。
 		// 入っているときは「削除」を選んでいるときと同じ選択の印（2px の枠）
 		'.usd-factor-circlebtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--uma-r-tool);',
 		'  background: transparent; color: var(--uma-text-heading); cursor: pointer; }',
 		'.usd-factor-circlebtn:hover { background: rgba(0,0,0,.08); }',
 		'.usd-factor-circlebtn[aria-pressed="true"],',
-		// T29: 表示の切り替えは aria-pressed を持たないので、カード一覧以外（表・分類）のときに data-usd-view で同じ枠
+		// 表示の切り替えは aria-pressed を持たないので、カード一覧以外（表・分類）のときに data-usd-view で同じ枠
 		'.usd-factor-viewbtn[data-usd-view="table"], .usd-factor-viewbtn[data-usd-view="group"] { box-shadow: inset 0 0 0 2px var(--usd-ui-sel, var(--uma-control-mark)); }',
 		'.usd-factor-circlebtn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 2px; }',
 		'.usd-factor-circlebtn .usd-roster-toneicon--circle { color: inherit; }',
-		// ②因子周回 段3: カード一覧と星取表の切り替え（◎のボタンと同じ 28px の押せる範囲・同じ選択の枠）と、星取表。
+		// カード一覧と星取表の切り替え（◎のボタンと同じ 28px の押せる範囲・同じ選択の枠）と、星取表。
 		// 表は①の表の部品（.usd-roster-grid 系）。名前セルの中身はカード一覧と同じパネルの部品で、タイルの枠・地・影だけ外す。
 		// 列は6つ（①のサポカ）なので、狭い幅では名前の列を①（1/3）より広い 42% にする（各列は約 36px〔375px〕・約 30px〔320px〕で、24px のアイコンと漏斗が入る）
 		'.usd-factor-viewsvg { display: block; width: 18px; height: 18px; }',
@@ -7880,11 +7764,9 @@
 		'.usd-fstar-goldname .usd-panel-namebtn { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 600; white-space: nowrap; }',
 		// ◎を○に変えるモード: すべての行の Pt を隠す（切り替えは◎の候補の行だけ、Pt の位置に出る）
 		'.usd-skillgroup--circle .usd-panel-pt { display: none; }',
-		// C-132: 「逃げオススメ」「先差追オススメ」の確認の小窓（追加するスキルの名前と Pt・追加しないものの内訳・ボタン2つ）
-		// 段G(4): 削除のボタンを選んでいるときは、色を変えず、(6)の選択中の見た目（2px の枠。上の .usd-palette-clear[aria-pressed="true"]）だけ
 		'.usd-reset-ops { display: flex; flex-direction: column; gap: 8px; }',
 		'.usd-reset-ops .uma-btn { width: 100%; justify-content: center; }',
-		// 段4: リセットのシートのボタン。「取得しないスキルを戻す」は薄いピンク、「中身をすべて消す」は赤い枠・赤みの面
+		// リセットのシートのボタン。「取得しないスキルを戻す」は薄いピンク、「中身をすべて消す」は赤い枠・赤みの面
 		'.usd-reset-desc { margin: 0 0 var(--uma-sp-2); }',
 		'.usd-reset-ops .usd-reset-soft { background: var(--evo-btn-bg); color: var(--evo-text); border: 2px solid var(--evo-edge); min-height: 44px; }',
 		'.usd-reset-ops .usd-reset-danger { background: var(--evo-danger-bg); color: var(--evo-danger-text); border: 2px solid var(--evo-danger-edge); min-height: 44px; }',
@@ -7892,9 +7774,9 @@
 		'.usd-panel--taken .usd-panel-namebtn, .usd-panel--taken .usd-panel-pt { color: var(--uma-text-faint); }',
 		'.usd-panel--taken { background: var(--uma-surface-sunken); }',
 		'.usd-panel--taken .usd-icon { opacity: .4; }',
-		// C-225: 無効の段（オススメサポのカードで得られるのに②に無いスキル）。見出しは一覧の幅いっぱい。行は①の表の「取得しない」の行と同じ見た目（薄い地・薄い文字・取り消しの線）で、押すと②に足す
+		// 無効の段（オススメサポのカードで得られるのに②に無いスキル）。見出しは一覧の幅いっぱい。行は①の表の「取得しない」の行と同じ見た目（薄い地・薄い文字・取り消しの線）で、押すと②に足す
 		'.usd-factor-offhead { grid-column: 1 / -1; margin: var(--uma-sp-2) 0 0; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 700; color: var(--uma-text-muted); }',
-		// T29: 分類の表示の1行の見出し（グリッドの1行を使う。除外の段の見出しと同じ作り）。色は今の文字の色と線だけ・パッシブの見出しだけ緑の文字
+		// 分類の表示の1行の見出し（グリッドの1行を使う。除外の段の見出しと同じ作り）。色は文字の色と線だけ・パッシブの見出しだけ緑の文字
 		'.usd-factor-grouphead { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 6px; min-width: 0; margin: var(--uma-sp-3) 0 0; padding-bottom: 2px; border-bottom: 1px solid var(--uma-border);',
 		'  font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 700; color: var(--uma-text-heading); }',
 		'.usd-factor-grouphead--first { margin-top: 0; }',
@@ -7902,8 +7784,8 @@
 		'.usd-factor-grouphead--passive .usd-factor-grouphead-name { color: var(--usd-skill-passive-text); }',
 		'.usd-factor-groupsep { padding: 0 1px; font-weight: 400; color: var(--uma-text-muted); }',
 		'.usd-factor-grouphead-n { flex: none; font-weight: 400; color: var(--uma-text-muted); }',
-		// C-238: 追加できるのは左の＋のボタンだけ（パネルのほかの部分を押しても追加しない）。＋の押せる範囲は ×・◎ と同じ 44px（見た目は 22px の丸）。
-		// 名前は説明の小窓のボタン（下線・取り消し線なし）。文字の色は今の薄い色のまま（分類の色は付けない）
+		// 追加できるのは左の＋のボタンだけ（パネルのほかの部分を押しても追加しない）。＋の押せる範囲は ×・◎ と同じ 44px（見た目は 22px の丸）。
+		// 名前は説明の小窓のボタン（下線・取り消し線なし）。文字の色は薄い色（分類の色は付けない）
 		'.usd-panel--off { background: var(--uma-surface-sunken); }',
 		'.usd-panel-offadd { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -4px 0; padding: 0; border: 0; border-radius: var(--uma-r-tool); background: transparent; color: var(--uma-text-muted); cursor: pointer; }',
 		'.usd-panel-offadd-mark { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 11px; box-sizing: border-box; border: 1px solid var(--uma-border-strong); background: var(--uma-surface); }',
@@ -7915,7 +7797,7 @@
 		'.usd-link-opt--off { cursor: not-allowed; color: var(--uma-text-faint); background: var(--uma-surface-sunken); }',
 		'.usd-link-opt--off .usd-link-name { color: var(--uma-text-faint); }',
 		'.usd-setlist-ops { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: var(--uma-sp-3); }',
-		// C-235: 編成セットの小窓。見出しの数「3/10」・小さい「空にする」・名前の入力の囲み（入力欄・一言・キャンセル・保存）
+		// 編成セットの小窓。見出しの数「3/10」・小さい「空にする」・名前の入力の囲み（入力欄・一言・キャンセル・保存）
 		'.usd-setlist-count { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--uma-text-muted); font-variant-numeric: tabular-nums; }',
 		'.usd-setlist-clear { font: inherit; font-size: 12px; line-height: 1.4; font-weight: 600; padding: 4px 8px; border: 0; border-radius: var(--uma-r-tool); background: transparent;',
 		'  color: var(--uma-text-muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }',
@@ -7928,15 +7810,15 @@
 		'.usd-setname-msg { margin: 6px 0 0; font-size: 12px; line-height: 1.4; font-weight: 600; color: var(--uma-danger-text); }',
 		'.usd-setname-msg[hidden] { display: none; }',
 		'.usd-setname-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }',
-		// 共通の見出しの帯（段9・C-121。段8・B を置き換えた）。左＝セット名（16px・太字）と「✎ 3／10 ▾」の丸い札（11px・線・薄い地）、
+		// 共通の見出しの帯。左＝セット名（16px・太字）と「✎ 3／10 ▾」の丸い札（11px・線・薄い地）、
 		// 右＝2行（1行目「16,230 Pt／169種」＝18px・太字＋12px、2行目「切れ者・①＋②」10.5px の薄い字＋ ?）。375px で高さ 40px 以下
 		'.usd-setbar { display: flex; align-items: center; justify-content: space-between; gap: var(--uma-sp-2); min-height: 36px; }',
 		'.usd-setbar-l { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }',
 		'.usd-setbar-r { display: flex; align-items: center; gap: var(--uma-sp-1); flex: none; }',
 		'.usd-setbar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; line-height: 1.25; font-weight: 800; color: var(--uma-text-heading); }',
 		'.usd-setbar-name--new { color: var(--uma-text-muted); }',
-		// C-235: セット名そのものが一覧の小窓のボタン。T57（C-258 の (1)・T46 の案C）: 下線なし・名前の右に丸 28px の中の鉛筆 16px・N/10 は 12px の薄い字。
-		// 見た目の高さは 28px のまま、上下の負の余白で押せる高さを 44px にする（帯の高さは変えない）
+		// セット名そのものが一覧の小窓のボタン。下線なし・名前の右に丸 28px の中の鉛筆 16px・N/10 は 12px の薄い字。
+		// 見た目の高さは 28px、上下の負の余白で押せる高さを 44px にする（帯の高さは変えない）
 		'button.usd-setbar-name { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; min-height: 44px; margin: -8px 0; padding: 0 4px 0 0;',
 		'  border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer; overflow: visible; align-self: center; }',
 		'.usd-setbar-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
@@ -7945,7 +7827,7 @@
 		'.usd-setbar-name-pen svg { display: block; width: 16px; height: 16px; flex: none; }',
 		'button.usd-setbar-name:hover .usd-setbar-name-pen { background: var(--uma-surface); }',
 		'.usd-setbar-name-meta { flex: none; font-size: 12px; line-height: 1; font-weight: 600; color: var(--uma-text-subtle); white-space: nowrap; letter-spacing: .02em; }',
-		'button.usd-setbar-name:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 1px; border-radius: var(--uma-r-tool); }', // T212-E3: 輪の角 3px
+		'button.usd-setbar-name:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 1px; border-radius: var(--uma-r-tool); }', // 輪の角 3px
 		'.usd-setbar-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: var(--uma-r-tool); background: transparent; color: var(--uma-text-muted); cursor: pointer; }',
 		'.usd-setbar-btn:hover { background: var(--uma-surface-muted); color: var(--uma-text-heading); }',
 		'.usd-setbar-btn:disabled { cursor: not-allowed; color: var(--uma-text-faint); background: transparent; }',
@@ -7956,8 +7838,8 @@
 		'  background: transparent; color: var(--uma-text); font: inherit; font-size: 11px; line-height: 1; font-weight: 600; cursor: pointer; white-space: nowrap; }',
 		'.usd-setbar-list:hover { background: var(--uma-surface); }',
 		'.usd-setbar-caret { font-size: 9px; color: var(--uma-text-muted); }',
-		// レース条件のボタン（④・段9）。高さ28px・札と同じ線と地。選んでいるときは濃色（色だけで示す）。幅が狭いときは「▾」を省いて「レース」だけ
-		// 段13・B1: 条件の短い形（「京都 芝2200m」）が入るので、幅が足りなければ文字を「…」で切る（帯は1行のまま）。
+		// レース条件のボタン。高さ28px・札と同じ線と地。選んでいるときは濃色（色だけで示す）。幅が狭いときは「▾」を省いて「レース」だけ
+		// 条件の短い形（「京都 芝2200m」）が入るので、幅が足りなければ文字を「…」で切る（帯は1行のまま）。
 		// セット名より先にこのボタンが縮む（縮む比を大きくして、セット名はほぼ縮まない＝「＋新規」が切れない）
 		'.usd-setbar-race { flex: 0 1000 auto; min-width: 0; display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 8px; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool);',
 		'  background: var(--uma-surface-muted); color: var(--uma-text-heading); font: inherit; font-size: 11px; line-height: 1; font-weight: 600; white-space: nowrap; cursor: pointer; }',
@@ -7969,7 +7851,7 @@
 		'.usd-setbar-race--on:hover { background: var(--uma-control); }',
 		'.usd-setbar-race--on .usd-setbar-caret { color: var(--uma-control-text); }',
 		'@media (max-width: 359px) { .usd-setbar-race-caret { display: none; } .usd-setbar-race { padding: 0 7px; } .usd-setbar-race--on { padding: 0 5px; } .usd-setbar-race--on .usd-setbar-race-text { font-size: 10px; } }',
-		// C-235: ページのタイトルの行に置いたとき（opts.raceSlot）。入りきらなければ 11→10px（fitRaceSlot）、それでも入らなければ「…」
+		// ページのタイトルの行に置いたとき（opts.raceSlot）。入りきらなければ 11→10px（fitRaceSlot）、それでも入らなければ「…」
 		'.usd-setbar-race { max-width: 100%; }',
 		'.usd-setbar-race[data-usd-tight] { font-size: 10px; padding: 0 6px; }',
 		// レースの選択欄の行（1行目＝日付＋名前、2行目＝公開された条件）
@@ -7990,20 +7872,20 @@
 		'.usd-hscroll[data-usd-fade] { --usd-entry-fade-w: 14px;',
 		'  -webkit-mask-image: linear-gradient(to right, var(--usd-fade-l, #000 0), #000 var(--usd-entry-fade-w), #000 calc(100% - var(--usd-entry-fade-w)), var(--usd-fade-r, #000 100%));',
 		'  mask-image: linear-gradient(to right, var(--usd-fade-l, #000 0), #000 var(--usd-entry-fade-w), #000 calc(100% - var(--usd-entry-fade-w)), var(--usd-fade-r, #000 100%)); }',
-		// ───── 段7c（2026-10-03）: スキルごとのオン/オフ（M） ─────
+		// ───── スキルごとのオン/オフ ─────
 		// ●の行の名前セルの左の小さなチェック（24px 以上のタップ領域）。オフの行は、名前に取り消し線・全体を薄く（色だけで表す。opacity は使わない＝
 		// position:sticky の表で重なり順が壊れるため。F-7）・Pt は「—」・○は薄く残す
 		'.usd-roster-takespace { flex: none; display: inline-block; width: 24px; min-height: 28px; margin-inline-start: -2px; }',
 		'.usd-roster-take { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; min-height: 28px; margin-inline-start: -2px; cursor: pointer; }',
 		'.usd-roster-take input { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--uma-control-mark); }',
-		// ◎／○の切り替え（C-165）。名前のセルの右端。押せる範囲は幅44px・セルの高さいっぱい（上下の余白ぶんまで広げ、行の高さは増やさない）。見た目の丸い印は小さい
+		// ◎／○の切り替え。名前のセルの右端。押せる範囲は幅44px・セルの高さいっぱい（上下の余白ぶんまで広げ、行の高さは増やさない）。見た目の丸い印は小さい
 		'.usd-circle-btn { flex: none; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; margin: calc(-1 * var(--uma-sp-1)) calc(-1 * var(--uma-sp-0-5)) calc(-1 * var(--uma-sp-1)) 0;',
 		'  padding: 0; background: transparent; border: 0; color: inherit; cursor: pointer; }',
 		'.usd-circle-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 5px; border-radius: 11px; box-sizing: border-box;',
 		'  border: 1px solid var(--uma-border-strong); background: var(--uma-surface); color: var(--uma-text-heading); font-size: 13px; line-height: 1; font-weight: 700; }',
 		'.usd-circle-btn[aria-pressed="true"] .usd-circle-mark { background: var(--uma-control); border-color: var(--uma-control-edge); color: var(--uma-control-text); box-shadow: var(--uma-control-rim); }',
-		'.usd-circle-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; border-radius: var(--uma-r-tool); }', // T212-E3: 輪の角 3px
-		'.usd-roster-take:has(input:focus-visible) { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; border-radius: var(--uma-r-tool); }', // T212-E3: 輪の角 3px
+		'.usd-circle-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; border-radius: var(--uma-r-tool); }', // 輪の角 3px
+		'.usd-roster-take:has(input:focus-visible) { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; border-radius: var(--uma-r-tool); }', // 輪の角 3px
 		'.usd-roster-skillname--off { text-decoration: line-through; color: var(--uma-text-faint); text-decoration-color: var(--uma-text-faint); }',
 		'.usd-roster-grow--off > .usd-roster-gc { background: var(--uma-surface-sunken); color: var(--uma-text-faint); }',
 		'.usd-roster-grow--off .usd-roster-pt { color: var(--uma-text-faint); }',
@@ -8011,25 +7893,24 @@
 		'.usd-roster-grow--off .usd-roster-maybe { background: var(--uma-text-faint); }',
 		'.usd-info-offrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--uma-sp-2); }',
 		'.usd-ptneed-boxline { display: block; margin-top: var(--uma-sp-1); }',
-		// ───── 段7c（2026-10-03）: シナリオの固定イベントの列（N） ─────
-		// 列見出しの印は画像（.usd-roster-ico。2026-10-26 にどんぶりの SVG から置き換え）
+		// ───── シナリオの固定イベントの列 ─────
+		// 列見出しの印は画像（.usd-roster-ico）
 		'.usd-roster-evbtn--scen { display: inline-flex; align-items: center; justify-content: center; }',
 		'.usd-roster-choicestate { flex: none; font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); font-weight: 600; padding: 0 var(--uma-sp-1-5);',
 		'  border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); color: var(--uma-text-subtle); }',
-		// ───── 段7c（2026-10-03）: 画面の最終調整（P） ─────
-		// (7) デスクトップ（641px 以上）: 表の高さを、画面の高さから FAB の置き場（ページが --usd-fab-dock に入れる）とわずかな余白を引いた値にする。
+		// ───── 画面の高さに合わせる ─────
+		// デスクトップ（641px 以上）: 表の高さを、画面の高さから FAB の置き場（ページが --usd-fab-dock に入れる）とわずかな余白を引いた値にする。
 		// ①のタブは本文の最後が表なので、ページを下端までスクロールすると表が画面いっぱいに見える（最小 360px）
-		// C-235: special はタイトルの行と帯が上に残るので、その高さ（--usd-sticky-top。無いページは 0）も引く（下端までスクロールしたとき表の上が隠れない）
+		// special はタイトルの行と帯が上に残るので、その高さ（--usd-sticky-top。無いページは 0）も引く（下端までスクロールしたとき表の上が隠れない）
 		'@media (min-width: 641px) { .usd-roster-grid-wrap { max-height: max(360px, calc(100dvh - var(--usd-fab-dock, 96px) - var(--uma-sp-6) - var(--usd-sticky-top, 0px))); } }',
-		// (6) スマホ（640px 以下）: 操作と情報を1画面に収める。余白を詰め、育成ウマ娘とサポートカードを1つの帯にまとめ、
-		// 表を残りの高さいっぱいに広げる（表の上端の位置は JS が --usd-grid-top に入れる。入るまでの既定は 380px）
+		// スマホ（640px 以下）: 余白を詰め、育成ウマ娘とサポートカードを1つの帯にまとめる
 		'@media (max-width: 640px) {',
 		'  .usd-roster { gap: var(--uma-sp-1); }',
 		'  .usd-roster-sec { gap: var(--uma-sp-1); }',
 		'  .usd-roster-top { gap: var(--uma-sp-1); padding-bottom: var(--uma-sp-1); border-bottom-width: 1px; }',
 		'  .usd-ntabs { padding-bottom: 0; }',
 		'  .usd-roster-lower { gap: 0; padding: var(--uma-sp-1) var(--uma-sp-1-5); background: var(--uma-surface-sunken);',
-		'    border: 1px solid transparent; border-radius: 0; }', // T212-E1（違いの一覧 3）: 面。枠は太さを残して透明に
+		'    border: 1px solid transparent; border-radius: 0; }', // 面。枠は太さを残して透明に
 		'  .usd-roster-lower .usd-roster-sub { background: transparent; border: 0; border-radius: 0; padding: 0; gap: var(--uma-sp-1); }',
 		'  .usd-roster-lower .usd-roster-sub + .usd-roster-sub { margin-top: var(--uma-sp-1); }',
 		'  .usd-roster-pickbox, .usd-roster-slot { min-height: 30px; }',
@@ -8045,11 +7926,11 @@
 		'  .usd-roster-prev { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); }',
 		'  .usd-roster-filtersel { padding-block: var(--uma-sp-0-5); min-height: 28px; }',
 		'  .usd-roster-pt { font-size: 11px; line-height: 1.2; }',
-		// 2文字の名前（22px）は min-width:28px だと中央寄せで左右に 3px ずつ空き、半角スペースが入ったように見えた（段7d の ⑧）。
+		// 2文字の名前（22px）は min-width:28px だと中央寄せで左右に 3px ずつ空き、半角スペースが入ったように見える。
 		// タップの領域は同じ 28px のまま、余白を負のマージンで外へ出して文字の位置を動かさない
 		'  .usd-roster-skillname--btn { padding-inline: 3px; margin-inline: -3px; }',
 		'  .usd-roster-filterrow { gap: var(--uma-sp-1); }',
-		// ②（段7d）: 本育成編成のボタンと継承固有を375px で1行に。収まらない幅ではこの行だけ横に送る（ボタンの文字は切らない）
+		// ②: 本育成編成のボタンと継承固有を375px で1行に。収まらない幅ではこの行だけ横に送る（ボタンの文字は切らない）
 		'  .usd-roster-linkrow { gap: var(--uma-sp-1); }',
 		'  .usd-roster-linkrow > .usd-roster-linkbtn { flex: none; padding-inline: var(--uma-sp-2); }',
 		'  .usd-uniq { padding-inline: var(--uma-sp-2) var(--uma-sp-0-5); }',
@@ -8063,7 +7944,7 @@
 		'  .usd-roster-gc { padding-block: 1px; }',
 		'  .usd-roster-gh { padding: var(--uma-sp-0-5); }',
 		'  .usd-roster-ghbtn { height: 24px; }',
-		// C-132（段7c の (6)「1画面に収める」と、C-128 の表の中の 48px の余白を置き換えた）: 表の中だけをスクロールする作りをやめ、ページ全体をスクロールする。
+		// スマホでは表の中だけをスクロールする作りにせず、ページ全体をスクロールする（C-132）。
 		// 表は高さの上限なし。縦にはスクロールしない箱にする（overflow-x: clip は箱をスクロールの器にしないので、列見出しの sticky がページに対して効く）。
 		// 列見出しは、ページが固定する帯の直下（--usd-sticky-top。帯の高さはページが入れる。無ければ 0）に残す。最後の行が「＋」に隠れないことは、ページの下の余白で保つ
 		'  .usd-roster-grid-wrap { max-height: none; overflow: visible; overflow-x: clip; }',
@@ -8087,36 +7968,33 @@
 	// モーダルはページに1つだけ生成し、開くたびに状態を作り直す。
 	let pickerEl = null;
 	// activeAxis は「モーダルを開いている間だけ」覚える。openSkillPicker() で毎回
-	// 先頭の軸に戻すので、localStorage には保存しない（以前の axisOpen と同じ寿命）。
+	// 先頭の軸に戻すので、localStorage には保存しない。
 	let picker = { mode: 'filter', checked: new Set(), onAdd: null, excludeIds: [], activeAxis: pickableAxes()[0].key };
 	/**
-	 * 「条件で検索」で入れたチェック（軸ごとに選んだ値の配列）。⑦・72セッション目・段10。
+	 * 「条件で検索」で入れたチェック（軸ごとに選んだ値の配列）。
 	 *
 	 * **`picker` の中ではなく外に持つ**（`pickerHiddenIds` / `pickerAxisPanelOpen` と同じ理由）。
 	 * `openPicker()` は `picker` の中身を作り直すので、中に置くと**開き直すたびに白紙へ戻る。**
-	 * それが段10 の前の姿だった ―― 3件だけ足したくて閉じると、次に開くときは条件を入れ直しになる。
 	 *
 	 * **寿命はそのページを開いている間**（`localStorage` には保存しない）。
-	 * `pickerAxisPanelOpen`（選択肢パネルの開閉）と**同じ寿命**にしてある。
 	 * **どのセットを編集していても同じ条件が残る** ―― 条件は「どんなスキルを探しているか」であって
 	 * セットの持ち物ではないので、セットを移っても引き継ぐほうが手数が減る。
-	 * **リロードで白紙に戻る**ので、残り続けて困ることも起きない。
 	 * 意図して消したいときは「すべて解除」（`filter-clear-all`）。
 	 */
 	let pickerFilters = {};
-	// 「条件で検索」の小窓の「効果「…」以下を除外」（作業2・2026-10-18）。小窓の中だけの状態（保存しない。開き直すと既定のOFF＝全部見える）
+	// 「条件で検索」の小窓の「効果「…」以下を除外」。小窓の中だけの状態（保存しない。開き直すと既定のOFF＝全部見える）
 	let pickerLowOff = false;
-	// 「条件で検索」の「中団・後方」の除外（T270）。脚質が逃げのときだけ出る。既定は除外。保存しない（開き直すと除外に戻る）
+	// 「条件で検索」の「中団・後方」の除外。脚質が逃げのときだけ出る。既定は除外。保存しない（開き直すと除外に戻る）
 	let pickerPosOff = true;
 	TAG_AXES.forEach(a => { pickerFilters[a.key] = []; });
 	/**
-	 * 「目標のレースの距離」の入力欄の文字（C-96・C-97）。**寿命は `pickerFilters` と同じ**
+	 * 「目標のレースの距離」の入力欄の文字。**寿命は `pickerFilters` と同じ**
 	 * （ページを開いている間だけ。スキルセットには保存しない）。評価は `evaluateTargetDistance()` が
 	 * そのつど行う（数字でない・レースが無い・区分と合わない、はここには持たない）。
 	 */
 	let pickerTargetDistanceText = '';
 	/**
-	 * 一覧から隠すスキル（編成で得られるもの。C-51）。
+	 * 一覧から隠すスキル（編成で得られるもの）。
 	 *
 	 * **`picker.excludeIds` を流用しないこと。** あちらは「一覧から隠す」と
 	 * **「XXX種追加済み」の件数**（`updatePickerCommitState()` が `length` をそのまま出す）を
@@ -8125,86 +8003,65 @@
 	 */
 	let pickerHiddenIds = [];
 	/**
-	 * `pickerHiddenIds` のうち、**本育成編成で「取得しない」にしているスキル**（段7c の M。理由の文言が違う）。
+	 * `pickerHiddenIds` のうち、**本育成編成で「取得しない」にしているスキル**（理由の文言が違う）。
 	 * `pickerHiddenIds`（選べなくする全部＝本育成で得るもの＋不要にしているもの）の部分集合で、行ごとの理由の出し分けと、
 	 * 「本育成編成のため選べない M件」の内訳にだけ使う。
 	 */
 	let pickerOffIds = [];
 	/**
-	 * いま編集しているセットのレース条件（C-129。special の②だけ。無ければ null）。追加の一覧では、レース条件に合わないスキルを
+	 * いま編集しているセットのレース条件（special の②だけ。無ければ null）。追加の一覧では、レース条件に合わないスキルを
 	 * 本育成の除外と同じ作り（グレーアウト・チェック不可・理由つき）で残し、貼り付け・画像の取り込みでは追加しない。
 	 * `pickerHiddenIds` と同じく `applyRosterHidden()` が入れる。
 	 */
 	let pickerRace = null;
 	/**
-	 * いま編集しているセットの①の絞り込み（距離・脚質・バ場。C-222。special の②だけ。無ければ null）。
+	 * いま編集しているセットの①の絞り込み（距離・脚質・バ場。special の②だけ。無ければ null）。
 	 * { sel: resolvedFilterOf(編成), target: raceLockedTargetOf(レース) } ＝ ①の述語 filterPredicateOf と同じ材料。
 	 * **「条件で検索」の一覧だけ**で、合わないスキルをグレーアウト・チェック不可・理由つきで残す（テキストで検索・スクショで追加・緑スキルには効かせない）。
 	 * `pickerRace` と同じく `applyRosterHidden()` が入れる。
 	 */
 	let pickerRosterFilter = null;
 	/**
-	 * 選択肢パネルを開いているか（70セッション目・段4 の続き）。
-	 *
-	 * **選択中のタブをもう一度押すと閉じる。** 段4 で選択肢を3段にしたぶん、特に狭い画面で
-	 * 下のスキル一覧が押し下げられるので、要らないときは畳めるようにした。
+	 * 選択肢パネルを開いているか。**選択中のタブをもう一度押すと閉じる。**
 	 * **閉じるのは表示だけ** ―― `pickerFilters` には触らないので、絞り込みの結果は変わらない。
 	 *
 	 * **`picker` の中ではなく外に持つ**（`pickerHiddenIds` と同じ理由）。`openPicker()` は
 	 * `picker` の中身を作り直すので、中に置くと開き直すたびに開いた状態へ戻ってしまう。
 	 * 寿命は**そのページを開いている間**（`localStorage` には保存しない）。
-	 * これは C-14 の `picker.activeAxis` と同じ寿命で、⑦（段6）でチェックの状態を
-	 * 同じ寿命にする予定なので、そこで揃う。
 	 */
 	let pickerAxisPanelOpen = true;
-	/**
-	 * 入口の並び（条件で検索〜リセット）を開いているか。⑩・72セッション目・段11。
-	 *
-	 * **既定は開く。** 閉じて始めると、初めて開いた人には
-	 * 「スキルを足す手段が1つも見えない画面」になる。
-	 * **寿命は `pickerAxisPanelOpen` / `pickerFilters` と同じ**（そのページを開いている間だけ）。
-	 * 畳むのは「もう足し終えて追加済みスキルを眺めたい」ときなので、その間は畳んだままでいてほしいが、
-	 * 次に開いたときまで覚えている必要は無い。**`localStorage` は使わない。**
-	 * **`createTemplateManager` の外に置く**のは、描き直し（`render()`）で作り直されないため。
-	 */
 	// 一括貼り付けの照合結果。各行に chosenId（採用したスキルID）を後から書き込む。
 	let pasteRows = [];
-	// 貼り付け／画像から読み取る の報告に対する呼び出し元からの口（31セッション目）。
-	// いまは onShowPanel(row) だけ。32セッション目に役割が変わり、**サブ画面の中の画像を押したときに
-	// 原寸で見せる**ための任意の口になった（渡さなければ画像は押せないだけで、表示そのものは core が行う）。
+	// 貼り付け／画像から読み取る の報告に対する呼び出し元からの口。いまは onShowPanel(row) だけ
+	// ＝**サブ画面の中の画像を押したときに原寸で見せる**ための任意の口
+	// （渡さなければ画像は押せないだけで、表示そのものは core が行う）。
 	let pasteOptions = {};
-	// 「名前を入れて探す」のサブ画面の状態（32セッション目）。
+	// 「名前を入れて探す」のサブ画面の状態。
 	//   row    … 開いている行の pasteRows の添字。-1 は閉じている
 	//   scroll … 開く直前の報告のスクロール位置（戻ったときに同じ場所へ返すため。display:none で失われる）
 	//   composing / timer … 日本語入力の変換中かどうかと、絞り込みの遅延
 	let pasteName = { row: -1, scroll: 0, composing: false, timer: null };
 
-	// スキルを足す入口は3つあり、どれも同じモーダルの中身を差し替えて出す。
-	//   filter … 条件でスキルを検索（8軸フィルター＋絞り込み結果）
-	//   paste  … テキストで検索（貼り付けたテキストとマスターの照合）
-	//   （ほかに緑スキル・画像から読み取るの2つ。2026-09-27 に「未収録スキルを追加」（custom）を廃止した）
-	// 以前は3つを1枚のモーダルに縦に積んでいたが、実際には「今どれをやるか」は
-	// 最初に決まっているので、選ばなかった2つは畳まれた見出しとして場所を取るだけだった。
-	// 入口を呼び出し元の画面（テンプレート編集・比較シート編集）へ出し、
-	// モーダルは選ばれた1つだけを出す形にしてある。
+	// スキルを足す入口（PICKER_MODES）は、どれも同じモーダルの中身を差し替えて出す。
+	// 「今どれをやるか」は最初に決まっているので、入口を呼び出し元の画面へ出し、モーダルは選ばれた1つだけを出す。
 	// フッターの確定ボタンの見出し。押した実績があるときは
 	// 「（XXX種追加済み）」を後ろに足すので、文字列はここ1か所に置く。
 	const PICKER_COMMIT_LABEL = 'チェックしたスキルを追加';
 	// 「本育成スキルを除外する」を押している間、編成で得られる●のスキルを追加の一覧で選べなくするときの理由の文言。
-	// **一覧から消さず、出したうえで選べなくして、理由を添える**（段3b・2026-09-30）。
+	// **一覧から消さず、出したうえで選べなくして、理由を添える**。
 	// 「条件で検索」「緑スキルを追加」「名前を入れて探す」の3か所が同じ文言を使うので、ここ1か所に置く。
-	const PICKER_EXCLUDED_REASON = '本育成で得るため選べません';   // 段7（2026-10-03）: 「除外」の語を使わない
-	// 本育成編成で「取得しない」にしているスキル（段7c の M。利用者が明示的に不要と判断したスキルを、因子周回で再び選べるのは不自然なため）
+	const PICKER_EXCLUDED_REASON = '本育成で得るため選べません';   // 「除外」の語を使わない
+	// 本育成編成で「取得しない」にしているスキル（利用者が明示的に不要と判断したスキルを、因子周回で再び選べるのは不自然なため）
 	const PICKER_OFF_REASON = '本育成編成で不要にしているため選べません';
-	// セットのレース条件に合わないスキル（C-129）
+	// セットのレース条件に合わないスキル
 	const PICKER_RACE_REASON = 'レース条件に合わないため選べない';
-	// 「緑スキルを追加」の一覧の短い表記（T26・2026-10-31 おいもさんの決定。T27 で「条件で検索」、T28 で「テキストで検索」も）。「名前を入れて探す」は上の文言のまま。
-	// T33（2026-10-31 おいもさんの決定）: 不要にしているもの（PICKER_OFF_REASON）も「本育成で不要」（ピン止めの表記と同じ）。「名前を入れて探す」は上の文言のまま
+	// 選べない行の短い表記（「緑スキルを追加」「条件で検索」「テキストで検索」の一覧）。不要にしているもの（PICKER_OFF_REASON）は「本育成で不要」（ピン止めの表記と同じ）。
+	// 「名前を入れて探す」は上の文言のまま
 	const PICKER_PASSIVE_SHORT_REASONS = {};
 	PICKER_PASSIVE_SHORT_REASONS[PICKER_EXCLUDED_REASON] = '本育成で取得';
 	PICKER_PASSIVE_SHORT_REASONS[PICKER_RACE_REASON] = 'レース条件不一致';
 	PICKER_PASSIVE_SHORT_REASONS[PICKER_OFF_REASON] = '本育成で不要';
-	/** 選べない行の右に出す短い表記（T26 の緑スキルの一覧・T27〔2026-10-31〕で「条件で検索」・T28 で「テキストで検索」の一覧にも。T33 で不要にしているものも） */
+	/** 選べない行の右に出す短い表記（「緑スキルを追加」「条件で検索」「テキストで検索」の一覧） */
 	function pickerShortReasonOf(skillId) {
 		const r = pickerBlockReasonOf(skillId) || PICKER_EXCLUDED_REASON;
 		return PICKER_PASSIVE_SHORT_REASONS[r] || r;
@@ -8214,16 +8071,14 @@
 		if (pickerHiddenIds.indexOf(skillId) === -1) return isPickerRaceBlocked(skillId) ? PICKER_RACE_REASON : '';
 		return pickerOffIds.indexOf(skillId) !== -1 ? PICKER_OFF_REASON : PICKER_EXCLUDED_REASON;
 	}
-	/** セットのレース条件に合わないか（C-129。レースが「指定なし」なら常に false） */
+	/** セットのレース条件に合わないか（レースが「指定なし」なら常に false） */
 	function isPickerRaceBlocked(skillId) {
 		if (!pickerRace) return false;
 		const s = findSkill(skillId);
 		return !!s && raceBlocksSkill(s, pickerRace);
 	}
-	// 【INTENTIONALLY_REMOVED・2026-10-31（T27）】①の絞り込みに合わない行の理由の文（「距離が合わないため選べない」など。C-222）は、
-	// その行を一覧に出さなくなったので消した（PICKER_FILTER_REASON_SUFFIX）
 	/**
-	 * ①の絞り込みに合わないとき、合わない軸（理由に名前を出す軸）。合う・絞り込んでいない・スキルが無いときは null（C-222）。
+	 * ①の絞り込みに合わないとき、合わない軸（理由に名前を出す軸）。合う・絞り込んでいない・スキルが無いときは null。
 	 * 合うかどうかは①の述語（filterPredicateOf）と同じ matchesFilters に同じ材料を渡して決める。理由の軸は、①の軸の並び（距離 → 脚質 → バ場）で最初に合わないもの。
 	 * レースで距離が決まっている（target がある）ときは、距離の軸がどの軸の判定にも効くので、先に距離だけで見る。
 	 */
@@ -8241,69 +8096,59 @@
 		const k = keys.find(x => !matchesFilters(s, one(x), f.target)) || keys[0];
 		return TAG_AXES.find(a => a.key === k) || null;
 	}
-	/** 追加の一覧で選べないか（本育成編成のため・レース条件に合わないため。C-129） */
+	/** 追加の一覧で選べないか（本育成編成のため・レース条件に合わないため） */
 	function isPickerBlocked(skillId) {
 		return isPickerExcluded(skillId) || isPickerRaceBlocked(skillId);
 	}
-	/** チェックを入れられないか。isPickerBlocked に、「条件で検索」だけ①の絞り込みに合わないものを足す（C-222。テキストで検索・スクショで追加は今までどおり） */
+	/** チェックを入れられないか。isPickerBlocked に、「条件で検索」だけ①の絞り込みに合わないものを足す（テキストで検索・スクショで追加には足さない） */
 	function isPickerCheckBlocked(skillId) {
 		return isPickerBlocked(skillId) || (picker.mode === 'filter' && !!pickerFilterBlockAxisOf(skillId));
 	}
 
-	// ②への追加の知らせ（段F1）に出す、追加元の名前。入口のボタンの文字と同じ（緑スキルは1件ずつ足して知らせを出さないので無い）。
-	// T28（2026-10-31）: 貼り付けの照合（識別子 paste のまま）は「リストを貼り付けて追加」に改名。「テキストで検索」は新しい入口（search）の名前
+	// ②への追加の知らせに出す、追加元の名前。入口のボタンの文字と同じ（緑スキルは1件ずつ足して知らせを出さないので無い）。
+	// 貼り付けの照合の識別子は paste、「テキストで検索」の識別子は search
 	const PICKER_NOTICE_LABELS = { filter: '条件で検索', search: 'テキストで検索', paste: 'リストを貼り付けて追加', ocr: 'スクショで追加' };
-	// T75（C-266 の (5)）: オススメサポの「除外中」の行の左のアイコンの読み上げ名・title と、そこから開く小窓の題
+	// オススメサポの「除外中」の行の左のアイコンの読み上げ名・title と、そこから開く小窓の題
 	const PIN_SEARCH_LABEL = 'ピン止めするスキルを探す';
 	const PICKER_MODES = {
-		// 71セッション目・段6: 「条件でスキルを検索」→「条件で検索」（利用者向けの文言だけ。
-		// 識別子 `filter` と、コード内の説明の「条件でスキルを検索」は変えない＝恒久ルール19）。
-		//
-		// **段8: 括弧から「軸内はOR」を落とした。** バ場（`exclusive`）が入り、軸内の読み方が
-		// 軸ごとに3通り（OR／OR＋空は該当なし／許可リスト）になったので、**見出しで一律には言えない**。
-		// 軸内の読み方は**その軸のパネルの注記**が言う（renderPickerFilterAxes の hint）ので、
-		// 見出しには**全軸に共通して成り立つこと＝軸間はAND**だけを残した。
+		// 見出しには**全軸に共通して成り立つこと＝軸間はAND**だけを書く。軸内の読み方は軸ごとに違うので、
+		// **その軸のパネルの注記**が言う（renderPickerFilterAxes の hint）。
 		filter: { title: '条件で検索（軸間はAND）', commit: true },
-		// T28（2026-10-31・おいもさんの決定）: 利用者向けの名前を「テキストで検索」→「リストを貼り付けて追加」。識別子 paste は変えない（恒久ルール19）
 		paste: { title: 'リストを貼り付けて追加', commit: true },
-		/* 6つ目（T28・2026-10-31・おいもさんの決定。手本は T25 のモック）。**スキル名の一部を打って探す「テキストで検索」。**
+		/* **スキル名の一部を打って探す「テキストで検索」。**
 		 * 候補を押すと小窓の中の「追加候補」の欄に並び（まだ②には入らない）、下の帯の「追加（N種）」でまとめて足す＝ commit: true。
 		 * 欄の中身は picker.checked（Set は入れた順を保つ）をそのまま使うので、まとめて足す処理・Undo の積み方・追加の知らせは
 		 * 「条件で検索」の「チェックしたスキルを追加」と同じ addCheckedSkills を通る。押したら小窓を閉じる。
 		 * 閉じると欄は捨てる（openPicker が picker.checked を空に戻す）。中身は renderSearchResults／renderSearchTray */
 		search: { title: 'テキストで検索', commit: true },
-		/* 7つ目（T75・2026-11-02・C-266 の (5)）。**オススメサポの「除外中」の行の左のアイコンから開く、ピン止めするスキルを探す小窓。**
+		/* **オススメサポの「除外中」の行の左のアイコンから開く、ピン止めするスキルを探す小窓。**
 		 * 「テキストで検索」の部品（入力欄・件数・候補の一覧）をそのまま使い、追加候補の欄と「追加（N種）」は出さない＝ commit: false。
 		 * 候補は白スキルと金スキル（findSkillsByNameFragment の withGold）。選べる行を押すとすぐピン止めして閉じる（1つずつ）。
 		 * 選べるかと理由は呼び出し側（picker.onAdd.reasonOf）が決める。押したときの処理は picker.onAdd.pin。オススメサポの小窓の上に重ねる */
 		pin: { title: PIN_SEARCH_LABEL, commit: false },
-		// 【INTENTIONALLY_REMOVED・2026-09-27（C-100）】3つ目の `custom`（「未収録スキルを追加」＝名前とタグを
-		// 手入力してカスタムスキルを作る画面）は、カスタムスキルを作る手段ごと廃止した。
-		// 4つ目（スキルセットOCR・フェーズa コミット3）。外で照合を済ませた行（ID付きの候補一覧）を受け取って、
-		// 「テキストで検索」と同じ報告（候補チップ・取り消し・確定）を出す。貼り付け欄と照合ボタンは出さない。
-		// 照合は common.js 側（CHAR_CONFUSION_MAP が効く経路）で行い、ここは見せるだけ＝C-24 調査4 の推奨。
-		// 入口（special.html のボタン）はコミット4、Deck 単体ページの入口は後続。この段は口だけ。
+		// スキルセットOCR。外で照合を済ませた行（ID付きの候補一覧）を受け取って、
+		// 「リストを貼り付けて追加」と同じ報告（候補チップ・取り消し・確定）を出す。貼り付け欄と照合ボタンは出さない。
+		// 照合は common.js 側（CHAR_CONFUSION_MAP が効く経路）で行い、ここは見せるだけ。
 		ocr: { title: '画像から読み取る', commit: true },
-		/* 5つ目（72セッション目・段9）。**パッシブ（ゲーム内の緑スキル）を名前で選ぶ入口。**
-		 * 段8 で `poolExcluded` の軸に値を持つものを「条件で検索」の母集団から外したので、
-		 * その67件はどの入口からも選べなくなっていた。ここがその受け皿。
+		/* **パッシブ（ゲーム内の緑スキル）を名前で選ぶ入口。**
+		 * `poolExcluded` の軸に値を持つものは「条件で検索」の母集団から外れているので、ここがその受け皿。
 		 *
 		 * **`commit: false`＝フッターの確定ボタンを出さない。** チェックした瞬間にセットへ入り、
-		 * 外した瞬間に抜ける（当時は手入力＝`custom` に前例があった。2026-09-27 に廃止）。理由は2つ ――
+		 * 外した瞬間に抜ける。理由は2つ ――
 		 *   (1) 一覧が「いま入っているか」をそのまま映すので、確定という段が入ると
 		 *       「チェックは付いているがまだ入っていない」状態が生まれて読めなくなる。
 		 *   (2) 外す操作は確定ボタンでは表せない（あちらは足すことしかできない）。
-		 * **Undo には積まない**（1件ずつの操作で、押し直せば戻るため。§10 D の15）。 */
+		 * **Undo には積まない**（1件ずつの操作で、押し直せば戻るため）。 */
 		passive: { title: '緑スキルを追加', commit: false }
 	};
 
 	function pickerMarkup() {
 		return '' +
-			// usd-picker-panel / -head / -body と data-usd-mode（openPicker が入れる）は、スマホ幅の「条件で検索」の組み方（2026-10-30）の目印
+			// usd-picker-panel / -head / -body と data-usd-mode（openPicker が入れる）は、「条件で検索」「テキストで検索」の組み方の目印
 			'<div class="usd-modal-panel usd-picker-panel" data-usd-el="picker-panel">' +
 				'<div class="usd-picker-head flex items-center justify-between p-4 border-b border-slate-200" style="flex-shrink:0;">' +
 					'<p class="text-sm font-semibold text-slate-700" data-usd-el="picker-title">条件で検索</p>' +
-					// C-244: 題名の右に①の絞り込みの値（例「中距離・先行・芝」。表示だけ。「条件で検索」で①の絞り込みがあるときだけ。syncPickerRosterSel）
+					// 題名の右に①の絞り込みの値（例「中距離・先行・芝」。表示だけ。「条件で検索」で①の絞り込みがあるときだけ。syncPickerRosterSel）
 					'<span class="usd-head-filter usd-picker-headfilter" data-usd-el="picker-roster-filter" hidden></span>' +
 					'<button type="button" class="usd-icon-btn uma-icon-btn" data-usd-act="picker-close" aria-label="閉じる"><i data-lucide="x" class="w-4 h-4"></i></button>' +
 				'</div>' +
@@ -8321,34 +8166,32 @@
 							'<label class="flex items-center gap-1 text-xs text-slate-600 whitespace-nowrap">' +
 								'<input type="checkbox" data-usd-act="picker-select-all"/> 全て選択' +
 							'</label>' +
-							// 低効果の除外（既定OFF）。段階の名前は renderPickerExcludes が入れる（件数は T270 で消した）。押す場所は 28px（T27 で 44 → 28。段7c の基準 24 以上）
+							// 低効果の除外（既定OFF）。段階の名前は renderPickerExcludes が入れる。押す場所は 28px（基準は 24 以上）
 							'<label class="usd-lowtoggle text-xs text-slate-600" data-usd-el="low-toggle" hidden>' +
 								'<input type="checkbox" data-usd-act="picker-low-effect"/>' +
 								'<span><span data-usd-el="low-name"></span>以下除外</span>' +
 							'</label>' +
-							// T270: 脚質が逃げのときだけ出る。既定は除外（チェックあり）
+							// 脚質が逃げのときだけ出る。既定は除外（チェックあり）
 							'<label class="usd-lowtoggle text-xs text-slate-600" data-usd-el="pos-toggle" hidden>' +
 								'<input type="checkbox" data-usd-act="picker-position"/>' +
 								'<span>' + POSITION_EXCLUDE_LABEL + '除外</span>' +
 							'</label>' +
 							'</div>' +
-							// T27（2026-10-31・おいもさんの決定）: N は追加できるスキルの数。選べない件数の文（result-excluded）は消した
+							// N は追加できるスキルの数
 							'<p class="text-xs text-slate-500 whitespace-nowrap"><span data-usd-el="result-count">0件</span></p>' +
 						'</div>' +
-						// 高さは .usd-results（下の CORE_STYLES）。**インラインの style をやめた** ――
+						// 高さは .usd-results（CORE_STYLES）。**インラインの style で書かない** ――
 						// 選択肢パネルを畳んだぶんをここへ足すのに、CSS 変数で足し算する必要があるため。
-						// 罫線の色もトークン（--uma-border。値は同じ #e2e8f0）へ移した。
-						// .usd-filter-list は、選べない行の取り消し線と薄さ（T26 の緑スキルの一覧と同じ表し方。T27）の目印
+						// .usd-filter-list は、選べない行の取り消し線と薄さ（緑スキルの一覧と同じ表し方）の目印
 						'<div class="usd-results usd-filter-list" data-usd-el="results"></div>' +
 					'</div>' +
-					// ---- テキストで検索 ----
+					// ---- リストを貼り付けて追加 ----
 					// 枠も見出しも説明文も持たせない。何を貼ればよいかはプレースホルダー1行で足りる
 					// （表記ゆれの読み替えやタブ入りの行のエラーは、照合したあとに結果として出る）。
 					// 「画像から読み取る」（ocr モード）も同じ枠を使う。貼り付け欄と照合ボタン（paste-input-wrap）を隠し、
 					// 代わりに読み取りの要約（paste-summary）を先頭に1行出す。報告（paste-report）の作りは共通。
 					'<div class="usd-mode" data-usd-el="mode-paste" hidden>' +
-						// 要約（文面は formatRowsSummary。複数行）。以前ここに注記 paste-note を置いていたが、
-						// 前提が誤っていたので 31セッション目に撤去した（formatRowsSummary の見出し）。
+						// 要約（文面は formatRowsSummary。複数行）
 						'<p class="usd-ocr-summary mb-2" data-usd-el="paste-summary" hidden></p>' +
 						'<div data-usd-el="paste-input-wrap">' +
 						'<textarea class="usd-input uma-input" rows="5" style="font-family:var(--uma-font-mono);resize:vertical;" data-usd-el="paste-input" placeholder="1行に1つずつスキル名を貼り付けるか、スプレッドシートの1列をそのまま貼り付け"></textarea>' +
@@ -8358,14 +8201,14 @@
 						'</div>' +
 						'</div>' +
 						'<div data-usd-el="paste-report" class="mt-3"></div>' +
-						// 「名前を入れて探す」のサブ画面（32セッション目）。要確認の行から開く。
+						// 「名前を入れて探す」のサブ画面。要確認の行から開く。
 						// 報告と入れ替えで出すので、狭い画面でもキーボードの上に入力欄と候補一覧が収まる。
 						// 中身は renderPasteNamePanel() が組み立てる。画像は row.panelImage があるときだけ。
 						'<div data-usd-el="paste-name" hidden></div>' +
 					'</div>' +
-					// ---- テキストで検索（T28・2026-10-31） ----
-					// 上から 入力欄（右に入力を消す「×」）→ 件数「候補（N件）」→ 候補の一覧（中だけスクロール）→ 追加候補の欄（下の帯のすぐ上。T25 の案 (b)）。
-					// 読み上げは T25 のモックのとおり（入力欄が combobox・一覧が listbox・↑↓で移った行は aria-activedescendant）
+					// ---- テキストで検索 ----
+					// 上から 入力欄（右に入力を消す「×」）→ 件数「候補（N件）」→ 候補の一覧（中だけスクロール）→ 追加候補の欄（下の帯のすぐ上）。
+					// 読み上げ（入力欄が combobox・一覧が listbox・↑↓で移った行は aria-activedescendant）
 					'<div class="usd-mode usd-tsearch" data-usd-el="mode-search" hidden>' +
 						'<div class="usd-tsearch-field">' +
 							'<input type="text" class="uma-input usd-tsearch-input" data-usd-el="search-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="usd-tsearch-list" autocomplete="off" enterkeyhint="search" placeholder="スキル名の一部（例: 真髄）" aria-label="スキル名で検索">' +
@@ -8375,20 +8218,17 @@
 						'<div class="usd-results usd-tsearch-list" id="usd-tsearch-list" data-usd-el="search-results" role="listbox" aria-label="候補" hidden></div>' +
 						'<div class="usd-tsearch-tray" data-usd-el="search-tray"><div class="usd-tsearch-tray-in" data-usd-el="search-tray-in" role="list" aria-label="追加候補"></div></div>' +
 					'</div>' +
-					// ---- 緑スキルを追加（72セッション目・段9） ----
+					// ---- 緑スキルを追加 ----
 					// 絞り込みの軸は持たない。**パッシブは「発動条件」を持たないスキル**なので、
 					// 軸で絞る意味が無く、名前で探すしかない（だから母集団からも外してある）。
 					// 一覧の箱は「条件で検索」と同じ .usd-results（件数で高さが動かない・0件は中央）。
 					// 高さだけ .usd-results--tall で上書きする（上に選択肢パネルが無いぶん広く取れる）。
 					'<div class="usd-mode" data-usd-el="mode-passive" hidden>' +
-						// T26（2026-10-31・おいもさんの決定）: 上の2行（「チェックするとその場で追加済みスキルに入り、外すと抜けます（このうちN種が追加済み）」
-						// 「選べない：本育成編成 N件・レース条件 N件」）は消した。選べない理由は行の右に短く出る。
 						// .usd-passive-list は、この一覧だけに効かせる見た目（チェックボックスの色・選べない行の取り消し線と薄さ）の目印
 						'<div class="usd-results usd-results--tall usd-passive-list" data-usd-el="passive-results"></div>' +
 					'</div>' +
 				'</div>' +
-				// 追加ボタンはスクロール領域の外（フッター）に置く。以前は一覧の下に流れていたので、
-				// 絞り込み結果を下まで見にいくとボタンが画面外へ出て、押すために戻る必要があった。
+				// 追加ボタンはスクロール領域の外（フッター）に置く（一覧の下に流すと、下まで見にいったときに画面外へ出る）。
 				// 「いま何種足すのか」をボタンの脇に出し、0種のときは押しても何も起きないので止める。
 				'<div class="usd-modal-foot" data-usd-el="picker-footer">' +
 					'<p class="usd-foot-count" data-usd-el="picker-checked-count">0種選択</p>' +
@@ -8407,13 +8247,13 @@
 		document.body.appendChild(pickerEl);
 
 		// Esc。**「名前を入れて探す」を開いている間だけ**受け、サブ画面を閉じて一覧へ戻す
-		// （32セッション目。モーダル全体は閉じない＝読み取った結果を消さない）。
+		// （モーダル全体は閉じない＝読み取った結果を消さない）。
 		// 一覧の状態では何もしない（ピッカーはもともと Esc で閉じない作りで、そこは変えない）。
 		// 手前に別の層（撮影ガイド・画像の拡大など）が開いているときは、そちらが先に処理して
 		// preventDefault() を立てるので譲る。こちらも処理したら立てる（二重に閉じないため）。
 		document.addEventListener('keydown', (e) => {
 			if (e.key !== 'Escape' || e.defaultPrevented) return;
-			// T75: ピン止めするスキルを探す小窓（オススメサポの上に重ねる）は Esc で閉じる（下のオススメサポは閉じない。オススメサポの側も、この小窓が開いている間は譲る）
+			// ピン止めするスキルを探す小窓（オススメサポの上に重ねる）は Esc で閉じる（下のオススメサポは閉じない。オススメサポの側も、この小窓が開いている間は譲る）
 			if (pickerEl && !pickerEl.hidden && picker.mode === 'pin') { closePicker(); e.preventDefault(); return; }
 			if (!pickerEl || pickerEl.hidden || pasteName.row < 0) return;
 			closePasteNameFinder();
@@ -8422,7 +8262,7 @@
 
 		pickerEl.addEventListener('click', (e) => {
 			// 背景（パネル外）のクリック。**「名前を入れて探す」を開いている間は一覧へ戻るだけ**にする
-			// （32セッション目・実機。ここでモーダルごと閉じると読み取った結果が全部消える）。
+			// （ここでモーダルごと閉じると読み取った結果が全部消える）。
 			if (e.target === pickerEl) {
 				if (pasteName.row >= 0) closePasteNameFinder(); else closePicker();
 				return;
@@ -8437,9 +8277,9 @@
 			else if (act === 'filter-jump') { selectPickerAxisTab(btn.dataset.usdAxis, true); setPickerAxisPanelOpen(true); }
 			else if (act === 'filter-clear-axis') clearPickerAxisFilter(btn.dataset.usdAxis);
 			else if (act === 'filter-clear-all') clearAllPickerFilters();
-			// 「▼ ほか N件」（段4）。1段ぶん下へ送る
+			// 「▼ ほか N件」。1段ぶん下へ送る
 			else if (act === 'opts-more') scrollOptionsByRow(btn.dataset.usdAxis);
-			// テキストで検索（T28）は、まとめて足したら小窓を閉じる（足す処理・Undo・知らせは「条件で検索」と同じ）
+			// テキストで検索は、まとめて足したら小窓を閉じる（足す処理・Undo・知らせは「条件で検索」と同じ）
 			else if (act === 'picker-add') { const closeAfter = picker.mode === 'search' && picker.checked.size > 0; addCheckedSkills(); if (closeAfter) closePicker(); }
 			else if (act === 'search-pick') { if (picker.mode === 'pin') pinSearchSkill(btn.dataset.skillId); else enqueueSearchSkill(btn.dataset.skillId); }
 			else if (act === 'search-remove') dequeueSearchSkill(btn.dataset.skillId, btn);
@@ -8460,17 +8300,17 @@
 			if (el.dataset.usdAct === 'picker-position') { togglePickerPosition(el.checked); return; }
 			if (el.dataset.usdEl === 'filter-check') { onPickerFilterChange(el); return; }
 			if (el.dataset.usdEl === 'skill-check') { onPickerCheck(el.value, el.checked); return; }
-			// 緑スキル（段9）は確定ボタンを通さず、押したその場で受け皿へ流す
+			// 緑スキルは確定ボタンを通さず、押したその場で受け皿へ流す
 			if (el.dataset.usdEl === 'passive-check') { onPassiveCheck(el.value, el.checked); return; }
 		});
-		// 目標のレースの距離（C-97）。1文字ごとに評価して絞り直す（確定の操作は無い）
+		// 目標のレースの距離。1文字ごとに評価して絞り直す（確定の操作は無い）
 		pickerEl.addEventListener('input', (e) => {
 			const el = e.target;
 			if (el && el.dataset && el.dataset.usdEl === 'target-distance') onTargetDistanceInput(el);
-			// テキストで検索（T28）: 文字を入れるたびに候補を出す。日本語の変換中も変換前の文字で出す（isComposing でも止めない）
+			// テキストで検索: 文字を入れるたびに候補を出す。日本語の変換中も変換前の文字で出す（isComposing でも止めない）
 			if (el && el.dataset && el.dataset.usdEl === 'search-input') { searchUi.active = -1; renderSearchResults(); }
 		});
-		// テキストで検索（T28）: ↑↓は押せる行だけを移り（端で反対側へ回る）、Enter で追加候補の欄に入れる。変換中の Enter（isComposing・keyCode 229）では入れない
+		// テキストで検索: ↑↓は押せる行だけを移り（端で反対側へ回る）、Enter で追加候補の欄に入れる。変換中の Enter（isComposing・keyCode 229）では入れない
 		q(pickerEl, 'search-input').addEventListener('keydown', onSearchKeydown);
 		// 候補を押しても入力欄のフォーカスを外さない（続けて打つ・↑↓を使える。スマホはキーボードが閉じない）
 		q(pickerEl, 'search-results').addEventListener('mousedown', (e) => {
@@ -8488,22 +8328,16 @@
 	/* ------------------------------------------------------------
 	 * 8軸フィルター（タブ切り替え）
 	 *
-	 * 以前は軸ごとの <details> を縦に8つ並べていた。開くほど縦に伸びて、
-	 * 肝心のスキル一覧が画面外へ押し出されるのを解消するためタブにした。
-	 *
 	 * 組み立ては ensurePicker() で1回だけ行い、以降は属性とクラスの付け外しで
-	 * 更新する。以前のように checkbox を触るたび innerHTML を作り直すと、
-	 * タブのフォーカスが毎回吹き飛ぶため。
+	 * 更新する。checkbox を触るたび innerHTML を作り直すと、タブのフォーカスが毎回吹き飛ぶため。
 	 * ------------------------------------------------------------ */
 
-	// 軸名は TAG_AXES の label をそのまま出す。以前は label が「⑥その他1（レース環境）」の形で、
-	// タブに出すときだけ丸数字と「その他N」を落とす関数（splitAxisLabel / axisTabName）を挟んでいたが、
-	// label を素の名前（「レース環境」）にしたので、その加工は何もしなくなった。実体の無い加工は残さない。
+	// 軸名は TAG_AXES の label をそのまま出す
 
 	function renderPickerFilterAxes() {
 		const el = q(pickerEl, 'filter-axes');
 
-		// **隠す軸（hiddenAxis）はタブにもパネルにも出さない**（71セッション目・段8）。
+		// **隠す軸（hiddenAxis）はタブにもパネルにも出さない**。
 		const tabs = pickableAxes().map(axis => {
 			const isActive = axis.key === picker.activeAxis;
 			return '' +
@@ -8520,8 +8354,7 @@
 
 		const panels = pickableAxes().map(axis => {
 			const isActive = axis.key === picker.activeAxis;
-			// 選択肢の見た目だけチップにする。中身は従来どおり本物の checkbox で、
-			// data-usd-el / data-axis / data-value もそのまま残してある。
+			// 見た目だけチップにする。中身は本物の checkbox。
 			// 出すのは利用者が選ぶ値だけ（pickableOptions）。
 			const opts = pickableOptions(axis).map(o =>
 				'<label class="usd-opt">' +
@@ -8530,9 +8363,7 @@
 				'</label>'
 			).join('');
 			/* 軸の注記。**軸内の読み方が軸ごとに違う**ので、その軸の規則をその場で言う。
-			 * 71セッション目・段8 で `exclusive`（バ場）が加わり、3通りになった。
-			 * **モーダルの見出しの括弧（「軸間はAND・軸内はOR」）は、この注記と役割が重なる**
-			 * ので、見出しからは軸内の話を落とした（見出しは軸間だけ、軸内はここ）。 */
+			 * モーダルの見出しは軸間だけ、軸内の話はここ。 */
 			// **軸の名前をここに書かない**（恒久ルール1）。印だけを見て文を選ぶので、
 			// 同じ印の軸が増えても、この関数は書き換えずに済む。
 			const hint = axisRuleHint(axis);
@@ -8549,13 +8380,13 @@
 				'<div class="usd-opts-wrap">' +
 					'<div class="usd-opts" data-usd-el="axis-options">' + opts + '</div>' +
 				'</div>' +
-				// 続きがあることの合図（段4）。**箱の外**に置くので、選択肢に重ならない。
+				// 続きがあることの合図。**箱の外**に置くので、選択肢に重ならない。
 				// 中身（件数）は updateOptionsMore() が入れる。3段に収まる軸では
-				// data-more="none" が付いて見えなくなる（場所は取ったまま）。
+				// data-more="none" が付いて見えなくなる。
 				'<div class="usd-opts-more" data-usd-el="opts-more" data-usd-axis="' + axis.key + '" data-more="none">' +
 					'<button type="button" class="usd-opts-more-btn" data-usd-act="opts-more" data-usd-axis="' + axis.key + '"></button>' +
 				'</div>' +
-				/* 目標のレースの距離（C-96・C-97）。**この印が付く軸（距離）のパネルにだけ**入力欄を出す。
+				/* 目標のレースの距離。**この印が付く軸（距離）のパネルにだけ**入力欄を出す。
 				 * 数字を自由に入れる形（`type="text"` ＋ `inputmode="numeric"`。`number` はホイールで値が動き「e」も通るので使わない）。
 				 * エラーの文は入力欄の下（`role="alert"`）。使えないとき（レースの一覧を読めていない）は無効にして同じ場所で知らせる。
 				 * 有効・無効とエラーの文は `refreshPickerFilterUi()` が入れる（開き直すたびに揃える）。 */
@@ -8600,7 +8431,7 @@
 			selectPickerAxisTab(keys[next], true);
 		});
 		// scroll はバブリングしないので、選択肢の縦スクロールは捕捉フェーズで1本だけ張る
-		// （軸ごとに8本張らずに済む）。
+		// （軸ごとに張らずに済む）。
 		q(pickerEl, 'tabpanels').addEventListener('scroll', (e) => {
 			if (e.target.classList && e.target.classList.contains('usd-opts')) updateOptionsMore(e.target);
 		}, true);
@@ -8620,13 +8451,13 @@
 		pickerEl.querySelectorAll('.usd-tabpanel').forEach(panel => {
 			panel.classList.toggle('is-active', panel.dataset.usdAxis === axisKey);
 		});
-		// スマホ幅では選んでいない軸のパネルが場所を取らない（display: none。2026-10-30）ので、出た軸の「▼ ほか N件」をここで測り直す
+		// 選んでいない軸のパネルは場所を取らない（display: none）ので、出た軸の「▼ ほか N件」をここで測り直す
 		const opts = pickerEl.querySelector('.usd-tabpanel.is-active .usd-opts');
 		if (opts) updateOptionsMore(opts);
 	}
 
 	/**
-	 * 選択肢パネルを開く／閉じる（段4 の続き）。
+	 * 選択肢パネルを開く／閉じる。
 	 *
 	 * **閉じるのは表示だけ。** `pickerFilters` には触らないので、絞り込みの結果は変わらない
 	 * （チェックの状態も残ったままで、開き直すとそのまま見える）。
@@ -8664,7 +8495,7 @@
 	}
 
 	/**
-	 * 畳んで空いたぶんを、絞り込み結果の一覧の上限へ足す（`--usd-results-extra`）。
+	 * 畳んで空いたぶんを、絞り込み結果の一覧の高さへ足す（`--usd-results-extra`）。
 	 * 足し引きが同じ量になるので、**モーダルの高さも上端も動かないまま、一覧だけが広がる。**
 	 * 開いているときは 0 に戻す。**値が変わるときだけ書く**（ResizeObserver から
 	 * 何度も呼ばれるので、毎回書くと測り直しが連鎖する）。
@@ -8691,18 +8522,15 @@
 	}
 
 	/* ------------------------------------------------------------
-	 * 入口の並び（.usd-entry-row）の「続きがある」の見せ方（73セッション目の手直し）
+	 * 入口の並び（.usd-entry-row）の「続きがある」の見せ方
 	 *
-	 * 折り返さず横に送る形にしたあと、**実機で「次の入口があることに気づけない幅」**が見つかった。
-	 * 原因は、ボタンの境目と表示範囲の右端が**ぴったり一致する幅がある**こと。
-	 * 320〜1280px を 2px 刻みで測ると、あふれる幅のうち1割強でそうなる（境目の数だけ現れる）。
-	 *
-	 * 直し方は2つ重ねる。
+	 * ボタンの境目と表示範囲の右端が**ぴったり一致する幅**では、次の入口があることに気づけない。
+	 * そこで2つ重ねる。
 	 *   (1) **覗かせ** ―― その幅のときだけ表示範囲の右端をわずかに内側へ寄せ（--usd-entry-trim）、
 	 *       直前のボタンが必ず切れて見えるようにする。
 	 *   (2) **フェード** ―― 隠れている側にだけ薄くかける（data-usd-fade）。
 	 *
-	 * **どちらも px を決め打ちしない。** 実際の座標から決める（F-28・C-14 と同じ考え方）。
+	 * **どちらも px を決め打ちしない。** 実際の座標から決める（F-28 と同じ考え方）。
 	 * ------------------------------------------------------------ */
 	// 右端で切れているボタンは、これだけ見えていて、
 	const ENTRY_MIN_PEEK = 12;
@@ -8716,7 +8544,7 @@
 	 *
 	 * **送っている最中に測り直してはいけない。** 切り詰めを変えると表示範囲の幅が変わり、
 	 * 送りきったかどうかの判定（scrollLeft と scrollWidth の関係）がその場でずれる。
-	 * 実際、フェードが末尾で「左だけ」にならず「両側」のまま残る揺れが出た。
+	 * すると、フェードが末尾で「左だけ」にならず「両側」のまま残る。
 	 */
 	function measureEntryRowTrim(row) {
 		if (!row || !row.isConnected || !row.offsetParent) return;
@@ -8727,7 +8555,7 @@
 		/* (1) 覗かせ ―― いったん切り詰めを外して素の座標で測る。
 		   **欲しいのは「右端をまたいでいるボタンが1つあって、見えている幅も隠れている幅も
 		   それぞれ十分にある」状態。** 片方だけでは足りない ――
-		   隠れているのが数pxだと、ボタンが切れていることに気づけない（実測で 1.6〜3.8px の幅があった）。
+		隠れているのが数pxだと、ボタンが切れていることに気づけない。
 		   表示範囲の右端は**内側へしか動かせない**ので、条件を満たす切り詰めを 1px ずつ探す。
 		   ボタンの境目の前後の「だめな帯」は 隠れ+すきま+見え ぶんしか無いので、必ず見つかる。 */
 		row.style.setProperty('--usd-entry-trim', '0px');
@@ -8801,10 +8629,10 @@
 		const overflows = tablist.scrollWidth > tablist.clientWidth + 1;
 		bar.setAttribute('data-usd-rows', overflows ? 'multi' : '1');
 
-		// 選択肢を「3段ぶん」で頭打ちにする高さは、チップの実測値から決める（段4 で 2.75段 → 3段）。
+		// 選択肢を「3段ぶん」で頭打ちにする高さは、チップの実測値から決める。
 		// px を決め打ちすると、チップの余白や中の checkbox の寸法を触った瞬間に
-		// 3段目が半分だけ見える状態へ静かにずれる（実際に踏んだ）。
-		// 出ている軸のチップから測る（スマホ幅では選んでいない軸のパネルが display: none で、高さが 0 になる。2026-10-30）
+		// 3段目が半分だけ見える状態へ静かにずれる。
+		// 出ている軸のチップから測る（選んでいない軸のパネルは display: none で、高さが 0 になる）
 		const chip = pickerEl.querySelector('.usd-tabpanel.is-active .usd-opt') || pickerEl.querySelector('.usd-opt');
 		const tabs = pickerEl.querySelector('.usd-axis-tabs');
 		if (chip && chip.offsetHeight && tabs) tabs.style.setProperty('--usd-opt-row', chip.offsetHeight + 'px');
@@ -8815,7 +8643,7 @@
 	}
 
 	/**
-	 * 選択肢が3段に収まりきらないとき、**箱の外**に「▼ ほか N件」を出す（70セッション目・段4）。
+	 * 選択肢が3段に収まりきらないとき、**箱の外**に「▼ ほか N件」を出す。
 	 *
 	 * **N は「いま下に隠れている選択肢の数」**（段の数ではなく件数）。スクロールするたびに減る。
 	 * 数え方は「その選択肢の下端が、見えている範囲の下端より下にあるか」だけ。
@@ -8835,7 +8663,7 @@
 		const bottom = opts.scrollTop + opts.clientHeight;
 		const hidden = [...opts.children].filter(c => c.offsetTop + c.offsetHeight > bottom + 1).length;
 		box.setAttribute('data-more', hidden > 0 ? 'below' : 'none');
-		// 選択肢がそもそも箱に収まっている（スクロールしても続きが出ない）か。スマホ幅ではこのときだけ行の場所も取らない（2026-10-30）
+		// 選択肢がそもそも箱に収まっている（スクロールしても続きが出ない）か。「条件で検索」ではこのときだけ行の場所も取らない
 		box.setAttribute('data-fits', String(opts.scrollHeight <= opts.clientHeight + 1));
 		const btn = box.querySelector('.usd-opts-more-btn');
 		if (!btn) return;
@@ -8865,7 +8693,7 @@
 	 */
 	function refreshPickerFilterUi() {
 		if (!pickerEl) return;
-		// 目標のレースの距離（C-97）。件数バッジ・「この軸を解除」・「絞り込み中」に d を含める。
+		// 目標のレースの距離。件数バッジ・「この軸を解除」・「絞り込み中」に d を含める。
 		// 評価は1回だけ行い、下の3か所で使い回す。
 		const target = currentTargetDistance();
 		const targetOk = target.state === 'ok';
@@ -8914,9 +8742,7 @@
 
 	/* モーダルを開き直したときに、選択肢パネルの見た目を `pickerFilters` と揃え直す。
 	 *
-	 * **72セッション目・段10 で「初期状態へ戻す」のをやめた。**
-	 * それまではここで全部のチェックを外していたので、**開き直すたびに条件が白紙**になっていた。
-	 * いまは `pickerFilters`（ページを開いている間だけ残る）を DOM へ写す。
+	 * 条件は白紙に戻さず、`pickerFilters`（ページを開いている間だけ残る）を DOM へ写す。
 	 * **DOM ではなく `pickerFilters` が正**（チェックの有無はモーダルが閉じている間も変数だけが持つ）。 */
 	function resetPickerFilterUi() {
 		pickerEl.querySelectorAll('[data-usd-el="filter-check"]').forEach(el => {
@@ -8976,15 +8802,12 @@
 		if (tab) focusNoScroll(tab);
 	}
 
-	// 「条件でスキルを検索」の母集団。マスター＋**タグが付いた追加カタログのもの**（段1b）。
-	// **利用者のカスタムスキルは 2026-09-27（C-100）から入れない**（作る手段の廃止に合わせて検索の一覧から外した。
-	// 保存済みのものは、入っているセット・比較シートで `findSkill()` から名前を引くだけ）。
+	// 「条件でスキルを検索」の母集団。マスター＋**タグが付いた追加カタログのもの**。
+	// **利用者のカスタムスキルは入れない**（保存済みのものは、入っているセット・比較シートで `findSkill()` から名前を引くだけ。C-100）。
 	//
 	// **タグを持たないものは入れない。** matchesFilters() では、空配列を「万能（どの条件にも当たる）」と
-	// 読む軸（距離・脚質）が残っているので、タグ未設定のものを入れると、
-	// その2軸だけで絞ったときに一覧の先頭から最後まで居座ることになる。
-	// **70セッション目・段5 で、残りの軸は空を「該当なし」と読むようになった**（効果タイプは C-89）ので、
-	// 「どんな条件でも居座る」ではなくなったが、入れない理由としては変わらない。対象は2種類ある:
+	// 読む軸（距離・脚質）があるので、タグ未設定のものを入れると、
+	// その2軸だけで絞ったときに一覧の先頭から最後まで居座ることになる。対象は2種類ある:
 	// - タグ未設定の拡張スキル（`tagsPending`。付け終わったものから自動でここへ入る）
 	// - そもそもタグを持たないカテゴリ（シナリオ因子。`tags` も `tagsPending` も持たない）
 	// どちらも「`tags` を持っているか」の1つの判定で外れるので、カテゴリ名では分岐しない。
@@ -8992,22 +8815,19 @@
 	// 名前で探す側（findSkillsByNameFragment → buildSkillTextIndex）には、タグの有無に関係なく
 	// 全件が入っている（名前で引くだけなら万能スキル扱いの問題が起きないため）。
 	//
-	// **72セッション目・段9: 顔ぶれを組み立てる部分を `taggedSkillPool()` へ出した。**
-	// ここと「緑スキルを追加」の一覧（`getPoolExcludedSkills`）は**表と裏**で、
+	// 顔ぶれはここ1か所で組み立てる。母集団と「緑スキルを追加」の一覧（`getPoolExcludedSkills`）は**表と裏**で、
 	// 片方から外したものはもう片方に出る、が成り立っていないと**どこからも選べないスキル**が生まれる。
-	// 顔ぶれを2か所で組み立てていると、片方にだけ足し忘れてそれが起きる
-	// （実際、段8 の時点では**カスタムスキルが母集団からは消えるのに緑スキルの一覧には出ない**状態だった）。
-	// **`raceDistance`（レースの距離の限定。C-97）も一緒に通す** ―― ここで `{id, name, tags}` に削ると、
+	// **`raceDistance`（レースの距離の限定）も一緒に通す** ―― ここで `{id, name, tags}` に削ると、
 	// 距離の軸の判定に限定が届かない。
 	function taggedSkillPool() {
 		return masterSkills
-			// C-91: 拡張スキルは検索に出してよいもの（`searchableExtendedIds`）だけ。
+			// 拡張スキルは検索に出してよいもの（`searchableExtendedIds`）だけ。
 			// 母集団と「緑スキルを追加」の一覧の両方がここから作られるので、ここで外せば両方から外れる。
 			.concat(extraCatalog.filter(x => x.tags && isSearchableCatalogEntry(x)).map(x => ({ id: x.id, name: x.name, tags: x.tags, raceDistance: x.raceDistance })))
-			// T130（決定 497）: 検索に出さないスキル（継承できない。data/search-excluded-skills.json）を外す。マスターのスキルも外す。
+			// 検索に出さないスキル（継承できない。data/search-excluded-skills.json。決定 497）を外す。マスターのスキルも外す。
 			// ここで外すと、条件で検索・緑スキルを追加・オススメサポの母集団・②の「無効のスキル」の判定からそろって外れる（「＋」の進化スキルと同じ）
 			.filter(s => !searchExcludedIds.has(s.id))
-			// 並びは既定の並び（2026-10-27。それまではマスター → 拡張の順）。条件で検索・緑スキルを追加・オススメサポの白がこの順
+			// 並びは既定の並び。条件で検索・緑スキルを追加・オススメサポの白がこの順
 			.sort((a, b) => compareGameOrder(a.id, b.id));
 	}
 
@@ -9019,18 +8839,18 @@
 
 	/**
 	 * 「条件で検索」の一覧の行（絞り込みに当たったもの全部）。**除外中のものも消さずに返し、`excluded` の印を付ける**
-	 * （段3b・2026-09-30）。除外中＝「本育成スキルを除外する」を押している間の、編成で得られる●のスキル
+	 * 除外中＝「本育成スキルを除外する」を押している間の、編成で得られる●のスキル
 	 * （`pickerHiddenIds`）。一覧では**グレーアウトで残し、チェックできず、理由を添える**。並びは元のまま。
-	 * 追加済み（`picker.excludeIds`）と、パッシブ（緑スキルの一覧のほうへ行く）は、これまでどおり一覧に出さない。
+	 * 追加済み（`picker.excludeIds`）と、パッシブ（緑スキルの一覧のほうへ行く）は一覧に出さない。
 	 * 返す `skill` は母集団の実体そのもの（印は行の側に付け、スキルの側は書き換えない）。
 	 */
 	function getPickerPoolRows() {
 		const hidden = new Set(pickerHiddenIds);
 		const target = currentTargetDistance();
-		// エラー（数字でない・レースが無い・区分と合わない）のときは d を使わずに絞る（C-97）
+		// エラー（数字でない・レースが無い・区分と合わない）のときは d を使わずに絞る
 		const usable = target.state === 'ok' ? target : null;
-		// レース条件に合わないもの（C-129）も、本育成の除外と同じくグレーアウトで残す。race は「レース条件だけで」選べない行の印（件数の内訳に使う）
-		// ①の絞り込みに合わないもの（C-222）も同じ。filterAxis は「①の絞り込みだけで」選べない行の、合わない軸（理由の文と件数の内訳に使う）。
+		// レース条件に合わないものも、本育成の除外と同じくグレーアウトで残す。race は「レース条件だけで」選べない行の印（件数の内訳に使う）
+		// ①の絞り込みに合わないものも同じ。filterAxis は「①の絞り込みだけで」選べない行の、合わない軸（理由の文と件数の内訳に使う）。
 		// 理由が重なるときは1つだけ: 本育成編成 → レース条件 → ①の絞り込み の順
 		const tools = toolTagSelections(pickerFilters);
 		return taggedSkillPool().filter(s => !picker.excludeIds.includes(s.id)
@@ -9038,7 +8858,7 @@
 			&& matchesPickerFilters(s, pickerFilters, usable, tools)
 			// 低効果の除外（ONのとき）。効果量が分からないスキル（isLowEffectSkill が false）は外さない側
 			&& (!pickerLowOff || !isLowEffectSkill(s.id))
-			// T270: 脚質が逃げのときは、中団・後方が条件のスキルを外す（チェックを外すと出る）
+			// 脚質が逃げのときは、中団・後方が条件のスキルを外す（チェックを外すと出る）
 			&& !(pickerPosOff && pickerPosApplies() && positionSkillIds.has(s.id)))
 			.map(s => {
 				const h = hidden.has(s.id);
@@ -9049,7 +8869,7 @@
 	}
 
 	/**
-	 * 絞り込みで選んでいる、ツールが付けるタグの値（toolTag。C-222「サポカ外」）を軸ごとにまとめたもの。
+	 * 絞り込みで選んでいる、ツールが付けるタグの値（toolTag。「サポカ外」）を軸ごとにまとめたもの。
 	 * [{ axis, ids: その値に当たるスキルの id の Set（同じ軸で2つ以上選べば合わせたもの）, others: 同じ軸で選んでいるふつうの値 }]
 	 */
 	function toolTagSelections(filters) {
@@ -9065,7 +8885,7 @@
 		return out;
 	}
 	/**
-	 * ツールが付けるタグの値に当たるスキルの id（C-222）。いまは「サポカ外」だけ:
+	 * ツールが付けるタグの値に当たるスキルの id。いまは「サポカ外」だけ:
 	 * non-support-skills.json の全件から、その軸で excludeValues の値（シナリオスキル）を持つものを除いたもの。
 	 * 一覧を読めていない（読み込み中・失敗）ときは空（0件。読めたら描き直す＝openPicker）。
 	 */
@@ -9078,7 +8898,7 @@
 		});
 	}
 	/**
-	 * 「条件で検索」の絞り込みの判定（C-222）。ツールが付けるタグの値を選んでいなければ matchesFilters そのもの。
+	 * 「条件で検索」の絞り込みの判定。ツールが付けるタグの値を選んでいなければ matchesFilters そのもの。
 	 * 選んでいれば、その軸だけ「その値に当たる、または同じ軸のふつうの値に当たる」（軸内 OR）にして、ほかの軸は matchesFilters で見る（軸間 AND）。
 	 */
 	function matchesPickerFilters(s, filters, target, tools) {
@@ -9111,7 +8931,7 @@
 
 	/**
 	 * 除外中の行（グレーアウト・チェックできない・理由つき）。条件で検索と緑スキルの一覧で共通。
-	 * opts（「条件で検索」だけ。C-222）: { reason: 理由の文（省略時は pickerBlockReasonOf）, nameBtn: スキル名を説明の小窓のボタンにする }
+	 * opts（省略可）: { reason: 理由の文（省略時は pickerBlockReasonOf）, nameBtn: スキル名を説明の小窓のボタンにする }
 	 */
 	function excludedRowHtml(skill, checkEl, opts) {
 		const o = opts || {};
@@ -9123,30 +8943,30 @@
 		'</label>';
 	}
 	/**
-	 * 「条件で検索」の行のスキル名（C-222）。押すと説明の小窓（①の表・オススメサポと同じ部品。renderPickerResults が attachSkillInfoIn で付ける）。
+	 * 「条件で検索」の行のスキル名。押すと説明の小窓（①の表・オススメサポと同じ部品。renderPickerResults が attachSkillInfoIn で付ける）。
 	 * ボタンはラベルの切り替えの対象外なので、名前を押してもチェックは変わらない。tone は①の表と同じ色分けのクラス（rowToneOf）
 	 */
 	function pickerNameBtnHtml(skill, tone) {
 		return '<button type="button" class="usd-out-name usd-roster-skillname--btn usd-out-namebtn' + tone + '" data-usd-info="' + esc(skill.id) + '">' + esc(skill.name) + '</button>';
 	}
-	/** ①の表のスキル名と同じ色分け（回復・デバフ・パッシブ。段7e。判定は rowToneOf）のクラス */
+	/** ①の表のスキル名と同じ色分け（回復・デバフ・パッシブ。判定は rowToneOf）のクラス */
 	function pickerNameToneClass(skillId) {
 		const tone = rowToneOf(skillId);
 		return tone.heal ? ' usd-roster-skillname--heal' : tone.debuff ? ' usd-roster-skillname--debuff' : tone.passive ? ' usd-roster-skillname--passive' : '';
 	}
 
 	/**
-	 * **「条件で検索」の母集団から外すもの**（71セッション目・段8）。
+	 * **「条件で検索」の母集団から外すもの**。
 	 * いまはパッシブ（緑スキル）だけ。**軸のキーは書かない** ―― `TAG_AXES` の
 	 * `poolExcluded` の印が付いた軸に値を持つかどうかだけを見る（恒久ルール1）。
-	 * 外したものは、段9 の「緑スキルを追加」で名前から直接選ぶ。
+	 * 外したものは、「緑スキルを追加」で名前から直接選ぶ。
 	 */
 	function isPoolExcluded(skill) {
 		return TAG_AXES.some(a => a.poolExcluded && (((skill.tags && skill.tags[a.key]) || []).length > 0));
 	}
 
 	/**
-	 * 母集団から外したもの（パッシブ）を、絞り込みの選択で「条件で検索」に出すか（T108）。showsPoolExcluded の印が付いた値を選んでいて、スキルがその値を持つとき。
+	 * 母集団から外したもの（パッシブ）を、絞り込みの選択で「条件で検索」に出すか。showsPoolExcluded の印が付いた値を選んでいて、スキルがその値を持つとき。
 	 * 名前は書かない（恒久ルール1）。進化スキル（「＋」）は継承できないので出さない。
 	 */
 	function isPoolOptedIn(skill, filters) {
@@ -9155,7 +8975,7 @@
 	}
 
 	/**
-	 * 逆向き：`poolExcluded` の軸に値を持つものだけを返す（段9 の「緑スキルを追加」の一覧の母集団）。
+	 * 逆向き：`poolExcluded` の軸に値を持つものだけを返す（「緑スキルを追加」の一覧の母集団）。
 	 * **`getFilteredPickerPool()` と同じ顔ぶれ（`taggedSkillPool`）から取る。**
 	 * 絞り込みが外したものは必ずここに出る ―― どちらからも漏れるスキルを作らないため。
 	 */
@@ -9164,16 +8984,16 @@
 	}
 
 	/**
-	 * 渡したIDのうち、**パッシブ（＝緑スキルの一覧に並ぶもの）が何種あるか**（段9 の追加）。
+	 * 渡したIDのうち、**パッシブ（＝緑スキルの一覧に並ぶもの）が何種あるか**。
 	 * 入口のボタンの「（N種追加済み）」（special の②と Deck 単体ページ）が
-	 * **必ず同じ数**になるよう、数え方をここ1か所に置く（モーダルの注記「このうちN種が追加済み」は T26 で消した）。**軸のキーは書かない**（恒久ルール1）。
+	 * **必ず同じ数**になるよう、数え方をここ1か所に置く。**軸のキーは書かない**（恒久ルール1）。
 	 */
 	function countPassiveSkills(ids) {
 		const set = new Set(getPoolExcludedSkills().map(s => s.id));
 		return (ids || []).filter(id => set.has(id)).length;
 	}
 
-	/** いまの脚質が逃げだけか（T270）。①の絞り込みの脚質があればそれ、無ければ小窓の「脚質」で選んでいる値 */
+	/** いまの脚質が逃げだけか。①の絞り込みの脚質があればそれ、無ければ小窓の「脚質」で選んでいる値 */
 	function pickerPosApplies() {
 		const own = pickerRosterFilter && pickerRosterFilter.sel && pickerRosterFilter.sel.style;
 		const styles = own ? [own] : (pickerFilters.style || []);
@@ -9181,7 +9001,7 @@
 	}
 
 	/**
-	 * 一覧の上の「〜除外」の2つ（作業2・T270）。低効果の段階の名前は skill-effect-levels.json の lowEffectMax から読む（コードに書かない）。
+	 * 一覧の上の「〜除外」の2つ。低効果の段階の名前は skill-effect-levels.json の lowEffectMax から読む（コードに書かない）。
 	 * 効果量のデータを読めていないとき（読み込み中・失敗）は、低効果のチェックを出さない。中団・後方は脚質が逃げのときだけ出す。
 	 */
 	function renderPickerExcludes() {
@@ -9199,7 +9019,7 @@
 		if (low) q(pickerEl, 'low-name').textContent = skillEffectState.lowMaxKey;
 	}
 
-	/** 「条件で検索」の題名の右の①の絞り込みの値（C-244。表示だけ）。「条件で検索」で①の絞り込みがあるときだけ（special の②。すべて未指定なら出さない） */
+	/** 「条件で検索」の題名の右の①の絞り込みの値（表示だけ）。「条件で検索」で①の絞り込みがあるときだけ（special の②。すべて未指定なら出さない） */
 	function syncPickerRosterSel() {
 		const el = pickerEl ? q(pickerEl, 'picker-roster-filter') : null;
 		if (!el) return;
@@ -9210,17 +9030,16 @@
 
 	function renderPickerResults() {
 		if (!pickerEl) return;
-		// 緑スキルの一覧も同じ合図で作り直す（72セッション目・段9）。
+		// 緑スキルの一覧も同じ合図で作り直す。
 		// **再描画の入口を増やさない**のが狙い ―― `pickerSinkFor().remove()` のように
 		// 「背後のセットが変わったら一覧を作り直す」経路が既にいくつかあり、
 		// そちらに緑スキル用の呼び出しを足して回ると、足し忘れた経路でチェックがズレる。
 		renderPassiveList();
-		renderSearchResults();   // テキストで検索（T28）も同じ合図で作り直す
+		renderSearchResults();   // テキストで検索も同じ合図で作り直す
 		const el = q(pickerEl, 'results');
 		if (!el) return;
-		// 本育成編成・レース条件で選べない行は消さずに残す（段3b・C-129）。「N件」と「表示中を全て選択」は追加できる行だけを数える。
-		// T27（2026-10-31・おいもさんの決定）: ①の絞り込みに合わない行（filterAxis。C-222 では灰色で残していた）は一覧に出さない。
-		// 選べない件数の文は出さない（除かれた件数も出さない）
+		// 本育成編成・レース条件で選べない行は消さずに残す。「N件」と「表示中を全て選択」は追加できる行だけを数える。
+		// ①の絞り込みに合わない行（filterAxis）は一覧に出さない。選べない件数・除かれた件数の文も出さない（おいもさんの決定）
 		const rows = getPickerPoolRows().filter(r => !r.filterAxis);
 		const filtered = rows.filter(r => !r.excluded).map(r => r.skill);
 		q(pickerEl, 'result-count').textContent = filtered.length + '件';
@@ -9238,8 +9057,8 @@
 		// 直下に p があると行の並びまで中央寄せになってしまう。
 		const lead = filtered.length === 0
 			? '<div class="text-xs text-slate-400 p-3" data-usd-el="results-none-addable">追加できるスキルがありません。</div>' : '';
-		// C-222: スキル名は説明の小窓を開くボタン（灰色の行も開く）・名前の文字は①の表と同じ色分け（灰色の行は灰色のまま）
-		// T27: 選べない行の右は緑スキルの一覧と同じ短い表記（「本育成で取得」「レース条件不一致」。不要にしているものは今のまま）
+		// スキル名は説明の小窓を開くボタン（灰色の行も開く）・名前の文字は①の表と同じ色分け（灰色の行は灰色のまま）
+		// 選べない行の右は緑スキルの一覧と同じ短い表記（「本育成で取得」「レース条件不一致」など）
 		el.innerHTML = lead + rows.map(r => r.excluded
 			? excludedRowHtml(r.skill, 'skill-check-excluded', { nameBtn: true, reason: pickerShortReasonOf(r.skill.id) })
 			: '<label class="usd-row usd-pick-row">' +
@@ -9251,16 +9070,13 @@
 	}
 
 	/* ------------------------------------------------------------
-	 * 緑スキルを追加（72セッション目・段9）
+	 * 緑スキルを追加
 	 *
 	 * **独立した選択の状態を持たない。** チェックが入っているかどうかは、そのつど
 	 * `picker.excludeIds`（＝いま編集しているセットの中身）から作る。
-	 * これで「追加済みスキルから消したのに、開き直すとチェックが残っている」が
-	 * 構造として起こらない ―― 覚えている状態が無いので、食い違いようが無い。
-	 * **モーダル（z-index:80）が追加済みスキルの一覧を覆う**ので、2つが同時に見える場面も無い。
+	 * 覚えている状態が無いので、「追加済みスキルから消したのに、開き直すとチェックが残っている」が起こらない。
 	 *
-	 * 並び順は**マスターの並びのまま**（`getPoolExcludedSkills()` が返す順）。
-	 * 「条件で検索」の一覧と同じ順なので、2つの入口で同じスキルが違う場所に出ることが無い。
+	 * 並び順は `getPoolExcludedSkills()` が返す順（「条件で検索」の一覧と同じ既定の並び）。
 	 * ------------------------------------------------------------ */
 
 	function renderPassiveList() {
@@ -9270,30 +9086,23 @@
 		const list = getPoolExcludedSkills();
 		const chosen = new Set(picker.excludeIds);
 		if (list.length === 0) {
-			// 実データでは起きない（マスターに67件ある）が、収録データを読めなかったときに
+			// 実データでは起きないが、収録データを読めなかったときに
 			// 空の箱だけが出るのは何が起きたのか分からないので、文を1つ置く。
 			el.innerHTML = '<p class="text-xs text-slate-400 p-3">追加できる緑スキルがありません。</p>';
 			return;
 		}
 		/* スクロールの位置を持ち越す。1件チェックするたびに一覧ごと作り直すため。
-		 *
-		 * **【実測・72セッション目】いまの作りでは、この2行が無くても位置は保たれる。**
-		 * Chrome は「同じ高さの中身で innerHTML を入れ替えただけ」なら scrollTop を動かさない
-		 * （`output/scratch/step9-scroll-probe.mjs` で 1405px のまま。ただし**いったん空にすると 0 に戻る**）。
-		 * **チェックの前後で行数が変わらない**ので、そこに救われている。
-		 * 残してあるのは保険 ―― 一覧の行数が変わる作りにした瞬間（絞り込みを足す、
-		 * 追加済みを隠す、など）に、**下のほうを押すたび先頭へ飛ぶ**形で表に出る種類の不具合で、
-		 * 押した本人には原因が見えない。**この2行には効いていることを示す検査が無い**
-		 * （行数が変わらない以上、壊しても落ちない）。消すときは上の事情を承知のうえで。 */
+		 * Chrome は「同じ高さの中身で innerHTML を入れ替えただけ」なら scrollTop を動かさないので、いまは無くても位置は保たれる。
+		 * 一覧の行数が変わる作りにした瞬間（絞り込みを足す、追加済みを隠す、など）に、下のほうを押すたび先頭へ飛ぶので残してある。
+		 * **この2行には効いていることを示す検査が無い**（行数が変わらない以上、壊しても落ちない）。 */
 		const keep = el.scrollTop;
 		/* 「本育成スキルを除外する」を押している間、編成で得られる●のスキルは**消さずにグレーアウト**して
-		 * 残し、チェックできず、理由を添える（段3b。「条件で検索」の一覧と同じ扱い）。
+		 * 残し、チェックできず、理由を添える（「条件で検索」の一覧と同じ扱い）。
 		 * **すでに追加済み（チェックが入っている）ものは普通の行のまま** ―― 無効にすると、外す操作までできなくなる。
 		 * 実データでも編成の●に緑スキルは入る（練習のヒント・育成ウマ娘の覚醒・イベントのいずれにも）ので、この一覧でも効かせる。 */
-		// C-129: レース条件に合わないものも同じ作りで残す
-		// T26（2026-10-31）: 件数の行は消した。行の右の理由は、この一覧だけ短い表記（PICKER_PASSIVE_SHORT_REASONS）
+		// レース条件に合わないものも同じ作りで残す。行の右の理由は短い表記（PICKER_PASSIVE_SHORT_REASONS）
 		const isExcludedRow = (s) => !chosen.has(s.id) && isPickerBlocked(s.id);
-		// C-238: スキル名は説明の小窓を開くボタン（「条件で検索」の行と同じ部品・灰色の行も開く）・名前の文字は①の表と同じ色分け（灰色の行は灰色のまま）
+		// スキル名は説明の小窓を開くボタン（「条件で検索」の行と同じ部品・灰色の行も開く）・名前の文字は①の表と同じ色分け（灰色の行は灰色のまま）
 		el.innerHTML = list.map(s => isExcludedRow(s)
 			? excludedRowHtml(s, 'passive-check-excluded', { nameBtn: true, reason: pickerShortReasonOf(s.id) })
 			: '<label class="usd-row usd-pick-row">' +
@@ -9309,12 +9118,12 @@
 	 * 緑スキルのチェックを押したとき。**その場で受け皿へ流す**（確定ボタンを経由しない）。
 	 * 受け皿は他の入口とまったく同じもの（`pickerSinkFor` / deck 側の `recordSkillSink`）なので、
 	 * `saveUserData()` と背後の再描画まで既に通っている経路に乗る。
-	 * **Undo には積まない** ―― 1件ずつの操作で、押し直せば戻るため（§10 D の15）。
+	 * **Undo には積まない** ―― 1件ずつの操作で、押し直せば戻るため。
 	 */
 	function onPassiveCheck(skillId, checked) {
 		const sink = picker.onAdd;
 		if (!sink) return;
-		// 除外中（追加済みでないもの）は足さない（段3b。除外中の行のチェックは無効にしてあるので、保険）
+		// 除外中（追加済みでないもの）は足さない（除外中の行のチェックは無効にしてあるので、保険）
 		if (checked && isPickerBlocked(skillId) && picker.excludeIds.indexOf(skillId) === -1) { renderPassiveList(); return; }
 		if (checked) {
 			if (typeof sink === 'object' && typeof sink.add === 'function') sink.add([skillId]);
@@ -9337,13 +9146,13 @@
 	}
 
 	/* ------------------------------------------------------------
-	 * テキストで検索（T28・2026-10-31・おいもさんの決定。手本は T25 のモック lab/search-ui-mock.html〔T28 で削除・git の履歴 f108514 に残る〕の v-*・&tray=b）
+	 * テキストで検索
 	 *
 	 * - 候補: 入力の文字が名前のどこかに当たるスキルを全部（findSkillsByNameFragment の上限を外す。前方一致が先・短い名前が先）。
-	 *   照合はかなをそろえる（foldSkillKana）。範囲は「名前を入れて探す」と同じ buildSkillTextIndex({ searchableOnly: true })＝T21 の案イ。
+	 *   照合はかなをそろえる（foldSkillKana）。範囲は「名前を入れて探す」と同じ buildSkillTextIndex({ searchableOnly: true })。
 	 * - 行の状態: 押せる（＋の輪）／追加候補に入れた（✓の塗り・地の色・右に「追加候補」）／追加済み（薄く・右に「追加済み」・取り消し線なし）／
 	 *   選べない（名前に取り消し線＋行を薄く・右に短い表記「レース条件不一致」「本育成で取得」）。追加済みと選べない行は押せない。
-	 *   選べない理由は本育成編成とレース条件だけ（isPickerBlocked）。①の絞り込みは理由にしない（「条件で検索」だけのもの。C-222）。
+	 *   選べない理由は本育成編成とレース条件だけ（isPickerBlocked）。①の絞り込みは理由にしない（「条件で検索」だけのもの）。
 	 * - 追加候補の欄の中身は picker.checked（入れた順）。もう一度押しても二重に入れず、欄の中のその札を光らせて見える位置へ送る。
 	 * ------------------------------------------------------------ */
 	// ↑↓で移った行（search-results の中の押せる行の添字ではなく、出している行の添字。-1 は無し）と、いま出している行の id
@@ -9360,7 +9169,7 @@
 		// 開いている間に①が変わって選べなくなった（または追加済みになった）ものは、欄から落とす
 		if (!pin) { Array.from(picker.checked).forEach(id => { if (added.has(id) || isPickerBlocked(id)) picker.checked.delete(id); }); renderSearchTray(); }
 		q(pickerEl, 'search-clear').hidden = !input.value;
-		// T75: ピン止めの検索は金スキルも候補に出す（選べない行）。理由の文が無い（null）ものは出さない（母集団の元に無い白など）
+		// ピン止めの検索は金スキルも候補に出す（選べない行）。理由の文が無い（null）ものは出さない（母集団の元に無い白など）
 		const found = findSkillsByNameFragment(input.value, { searchableOnly: true, limit: Infinity, foldKana: true, withGold: pin });
 		const pinWhy = new Map();
 		if (pin && found.query) {
@@ -9385,7 +9194,7 @@
 		}
 		const keep = out.scrollTop;
 		out.innerHTML = found.hits.map((h, i) => {
-			// ピン止めの検索（T75）: 追加済みも、ほかの選べない行と同じ形（灰色・取り消し線・右に理由）。押せる行は＋の輪だけ（追加候補の状態は無い）
+			// ピン止めの検索: 追加済みも、ほかの選べない行と同じ形（灰色・取り消し線・右に理由）。押せる行は＋の輪だけ（追加候補の状態は無い）
 			if (pin) {
 				const why = pinWhy.get(h.id) || '';
 				return '<div class="usd-row usd-tsearch-row' + (why ? ' usd-tsearch-row--excluded' : ' usd-tsearch-row--pick') + '" role="option" id="usd-tsearch-opt-' + i + '" data-skill-id="' + esc(h.id) + '"' +
@@ -9475,7 +9284,7 @@
 		}
 	}
 
-	/* ---- ピン止めするスキルを探す（T75・C-266 の (5)。「テキストで検索」の部品を使う picker.mode === 'pin'） ---- */
+	/* ---- ピン止めするスキルを探す（「テキストで検索」の部品を使う picker.mode === 'pin'） ---- */
 	/** 「テキストで検索」の部品を使うモードか（テキストで検索・ピン止めの検索） */
 	function isSearchPickerMode() { return picker.mode === 'search' || picker.mode === 'pin'; }
 	/** ピン止めの検索の行の理由（'' … 選べる／文字 … 選べない理由／null … 候補に出さない）。決めるのは呼び出し側（picker.onAdd.reasonOf） */
@@ -9494,7 +9303,7 @@
 		if (o && typeof o.pin === 'function') o.pin(skillId);
 	}
 	/**
-	 * ピン止めするスキルを探す小窓を開く（T75）。opts … { addedIds: ②に追加済みのスキル（「追加済み」の行）, reasonOf(id) → ''｜理由の文｜null, pin(id), onClose() … 選ばずに閉じたとき }。
+	 * ピン止めするスキルを探す小窓を開く。opts … { addedIds: ②に追加済みのスキル（「追加済み」の行）, reasonOf(id) → ''｜理由の文｜null, pin(id), onClose() … 選ばずに閉じたとき }。
 	 * 小窓はオススメサポの小窓の上に重ねる（data-usd-picker-over）
 	 */
 	function openPinSearchPicker(opts) {
@@ -9544,7 +9353,7 @@
 		renderPickerResults();
 	}
 
-	/** 中団・後方の除外のON／OFF（T270）。ONにしたとき、一覧から外れたスキルのチェックは外す */
+	/** 中団・後方の除外のON／OFF。ONにしたとき、一覧から外れたスキルのチェックは外す */
 	function togglePickerPosition(on) {
 		pickerPosOff = !!on;
 		if (pickerPosOff) Array.from(picker.checked).forEach(id => { if (positionSkillIds.has(id)) picker.checked.delete(id); });
@@ -9558,7 +9367,7 @@
 	}
 
 	function onPickerCheck(skillId, checked) {
-		// 除外中の行にはチェックを入れさせない（段3b）。除外中の行のチェックは無効にしてあるので、
+		// 除外中の行にはチェックを入れさせない。除外中の行のチェックは無効にしてあるので、
 		// ここへは通常は来ない。**押せてしまう経路があっても足さない**ための保険。
 		if (checked && isPickerCheckBlocked(skillId)) { renderPickerResults(); return; }
 		if (checked) picker.checked.add(skillId); else picker.checked.delete(skillId);
@@ -9577,17 +9386,17 @@
 	 * excludeIds は開くときに編集中のセットの中身をそのまま受け取り、足すたびに伸びるので、
 	 * その長さが「いま何種入っているか」になる（一覧には出さないIDでもあるので二重に数えない）。
 	 * 背後の見出しと数が重複して見えるが、**スマホでは背後が隠れて片方しか見えない**ため、
-	 * ボタン側にも総数を出す意味がある（2026-09-12・おいもさんの実機確認）。
+	 * ボタン側にも総数を出す意味がある。
 	 * どちらも「表示中を全て選択」の隣の件数（絞り込み結果の総数）とは別のもの。
 	 *
-	 * 条件で検索・テキストで検索のどちらも同じ集合を使うので、モードでは分けない。
+	 * 確定ボタンを持つモードはどれも同じ集合を使うので、モードでは分けない。
 	 * 0種のときは押しても何も足されなかったので、ボタンごと止めて理由を数で示す。
 	 */
 	function updatePickerCommitState() {
 		if (!pickerEl) return;
 		const n = picker.checked.size;
 		const label = q(pickerEl, 'picker-checked-count');
-		// テキストで検索（T28）は、数をボタンの中に「追加（N種）」で出す（0種でも数を出す・押せない）。左の「N種選択」は出さない
+		// テキストで検索は、数をボタンの中に「追加（N種）」で出す（0種でも数を出す・押せない）。左の「N種選択」は出さない
 		const isSearch = picker.mode === 'search';
 		if (label) { label.textContent = n + '種選択'; label.hidden = isSearch; }
 		const btn = q(pickerEl, 'picker-commit');
@@ -9604,7 +9413,7 @@
 
 	/**
 	 * チェックしたスキルを、開いた側の受け皿へ足す。
-	 * 確定ボタンを持つモード（条件で検索・テキストで検索・画像から読み取る）はどれもここへ合流するので、
+	 * 確定ボタンを持つモード（PICKER_MODES の commit: true）はどれもここへ合流するので、
 	 * 「一度に2種以上足したらUndoに積む」の判定もここ1か所で済む。
 	 *
 	 * 受け皿（openPicker の第3引数）は次の形のオブジェクトで渡す:
@@ -9613,7 +9422,7 @@
 	 */
 	function addCheckedSkills() {
 		if (picker.checked.size === 0) { toast('スキルにチェックを入れてください'); return; }
-		// 本育成で得るスキル（「本育成編成」が ON のセット）とレース条件に合わないスキル（C-129）は、どの経路からも足さない（段7の 旧4。保険）
+		// 本育成で得るスキル（「本育成編成」が ON のセット）とレース条件に合わないスキルは、どの経路からも足さない（保険）
 		const ids = Array.from(picker.checked).filter(id => !isPickerCheckBlocked(id));
 		if (ids.length === 0) { picker.checked.clear(); renderPickerResults(); renderPasteReport(); return; }
 		const sink = picker.onAdd;
@@ -9651,22 +9460,17 @@
 		return tags;
 	}
 
-	/* 【INTENTIONALLY_REMOVED・2026-09-27（C-100）】ここには、カスタムスキルを作る処理
-	   （`createCustomSkill()`・`addCustomSkillFromPicker()`・`renderCustomSkillTagInputs()`。同名の確認・
-	   ソフトキャップ50件の確認・作ったときのトーストを含む）があった。作る手段ごと廃止した。
-	   保存済みのカスタムスキルは消さずに、入っている場所でだけ名前を引く（`findSkill()`）。 */
-
 	/* ------------------------------------------------------------
 	 * 一括貼り付けのUI
 	 * ------------------------------------------------------------ */
 	/**
 	 * 照合済みの行を報告に載せ、確定してよい行をその場で選択状態に入れる。
-	 * 「テキストで検索」（runPasteMatch）と「画像から読み取る」（openSkillRowsPicker）の共通の後処理。
+	 * 「リストを貼り付けて追加」（runPasteMatch）と「画像から読み取る」（openSkillRowsPicker）の共通の後処理。
 	 *
-	 * - kind === 'exact' の行は選択に入れる（従来どおり）。
+	 * - kind === 'exact' の行は選択に入れる。
 	 * - 貼り付けでは距離1の候補は必ず利用者に選ばせる（自動採用しない）。
 	 * - 画像の読み取りでは、外の照合が `autoAccepted: true` を付けた行（許容距離内で一意に当たった行）も
-	 *   選択に入れる（決定 B-2。製品の bestCandidate() と同じ規則で、実測 9,609枚＋素材で誤着地 0）。
+	 *   選択に入れる（製品の bestCandidate() と同じ規則）。
 	 *   その行は kind が 'review' のままなので、報告では「完全一致ではない行（内容をご確認ください）」として
 	 *   上部に並び、チェックが入った状態で出る＝既存の usd-paste-approx の見せ方をそのまま使う。
 	 *   貼り付けの行には autoAccepted が無いので、貼り付けの挙動は変わらない。
@@ -9677,7 +9481,7 @@
 			const accept = r.kind === 'exact' || (r.autoAccepted === true && r.matchedId);
 			if (!accept) return;
 			r.chosenId = r.matchedId;
-			// 本育成で得るスキル（「本育成編成」が ON のセット）とレース条件に合わないスキル（C-129）は選択に入れない（段7の 旧4。報告に「追加しなかったもの」として数える）
+			// 本育成で得るスキル（「本育成編成」が ON のセット）とレース条件に合わないスキルは選択に入れない（報告に「追加しなかったもの」として数える）
 			if (picker.excludeIds.indexOf(r.matchedId) === -1 && !isPickerBlocked(r.matchedId)) picker.checked.add(r.matchedId);
 		});
 		renderPasteReport();
@@ -9688,7 +9492,7 @@
 		const input = q(pickerEl, 'paste-input');
 		const text = input ? input.value : '';
 		if (!text.trim()) { toast('貼り付けたテキストがありません'); return; }
-		const result = matchPastedSkillText(text, { searchableOnly: true });   // C-91
+		const result = matchPastedSkillText(text, { searchableOnly: true });
 		applyPasteRows(result.rows);
 		const c = result.counts;
 		toast(c.exact + '件が一致しました' + ((c.review + c.none) > 0 ? '／要確認 ' + (c.review + c.none) + '件' : '') + (c.error > 0 ? '／エラー ' + c.error + '件' : ''));
@@ -9708,16 +9512,16 @@
 		row.chosenId = skillId;
 		// 選び直した場合、前に選んでいたスキルを他の行も使っていなければ選択から外す
 		if (prev && prev !== skillId) releaseIfUnused(prev);
-		if (picker.excludeIds.indexOf(skillId) === -1 && !isPickerBlocked(skillId)) picker.checked.add(skillId);   // 本育成で得るもの・レース条件に合わないもの（C-129）は足さない（段7の 旧4）
+		if (picker.excludeIds.indexOf(skillId) === -1 && !isPickerBlocked(skillId)) picker.checked.add(skillId);   // 本育成で得るもの・レース条件に合わないものは足さない
 		renderPasteReport();
 		renderPickerResults();
 	}
 
 	/* ============================================================
-	 * 「名前を入れて探す」のサブ画面（32セッション目）
+	 * 「名前を入れて探す」のサブ画面
 	 *
-	 * 要確認の行から開く。**スキルセットOCR（ocr モード）と「テキストで検索」（paste モード）で同じ仕組み**を使い、
-	 * 切り出し画像の有無だけを出し分ける。Deck 単体ページにも OCR は無いが「テキストで検索」はあるので、
+	 * 要確認の行から開く。**スキルセットOCR（ocr モード）と「リストを貼り付けて追加」（paste モード）で同じ仕組み**を使い、
+	 * 切り出し画像の有無だけを出し分ける。Deck 単体ページに OCR は無いが「リストを貼り付けて追加」はあるので、
 	 * ここが core にある必要がある（special.html 側に置くと Deck 単体ページで使えない）。
 	 *
 	 * 報告（paste-report）と**入れ替え**で出す。行の中に埋め込むと、報告のスクロール領域（240px）の中に
@@ -9727,7 +9531,7 @@
 	/** サブ画面と報告の表示を入れ替える。 */
 	function togglePasteNameView(on) {
 		if (!pickerEl) return;
-		// モーダル右上の×は**サブ画面を開いている間だけ隠す**（32セッション目・実機で判明）。
+		// モーダル右上の×は**サブ画面を開いている間だけ隠す**。
 		// 開いている間、利用者には「いま操作しているこの行をやめる」ボタンに見えるが、実際には
 		// モーダルごと閉じて読み取った結果が全部消える（読み取り直しは画像の選択からやり直し）。
 		// ×そのものは無くさない。一覧の状態では閉じる手段として要る。
@@ -9782,7 +9586,7 @@
 			: '';
 		el.innerHTML = '' +
 			// 戻るは**サブ画面で唯一の目に見える戻り手段**なので、押せることが一目で分かる大きさにする
-			// （32セッション目・実機。以前は .usd-paste-skip ＝下線付きの淡い小さな文字で、押せる要素に見えなかった）。
+			// （下線付きの淡い小さな文字だと、押せる要素に見えない）。
 			// 候補チップ（押すと確定）とも「開く」ボタンとも違う3つ目の形＝共通部品の二次ボタンを使う。
 			'<div class="usd-name-head">' +
 				'<button type="button" class="uma-btn uma-btn--secondary usd-name-back" data-usd-act="name-back">' +
@@ -9818,11 +9622,9 @@
 		const input = q(pickerEl, 'find-input');
 		const out = q(pickerEl, 'find-results');
 		if (!input || !out) return;
-		const found = findSkillsByNameFragment(input.value, { searchableOnly: true });   // C-91
+		const found = findSkillsByNameFragment(input.value, { searchableOnly: true });
 		if (!found.query) { out.innerHTML = ''; return; }
 		if (found.total === 0) {
-			// 文はそのまま。2026-09-27（C-100）までは下に「収録されていないスキルとして追加」
-			// （カスタムスキルを作る導線）を置いていたが、作る手段ごと廃止したので外した。
 			// その行を足さないときは、報告の「無視」で飛ばせる。
 			out.innerHTML = '<p class="usd-paste-hint usd-name-none">一致するスキルがありません。入力に誤りがないかご確認ください。新しく追加されたスキルなど、このツールに収録されていないスキルの可能性もあります。</p>';
 			return;
@@ -9830,14 +9632,14 @@
 		const excluded = new Set(picker.excludeIds);
 		// 編成で得られるものも、条件での検索と違って**一覧からは消さない**。
 		// 名前を打った本人には「その名前で合っていた」ことが分かるほうがよいので、
-		// 追加済みと同じく、出したうえで選べなくする（C-51）。
+		// 追加済みと同じく、出したうえで選べなくする。
 		const hidden = new Set(pickerHiddenIds);
 		out.innerHTML = '<div class="usd-name-list">' +
 			found.hits.map(h => excluded.has(h.id)
 				// 追加済みのものも**一覧から消さない**（消すと「打ち間違えたのか」と迷うため）。
 				// 出したうえで選べなくする＝自分の入力が正しかったことは確認できる。
 				? '<span class="usd-name-hit usd-name-hit--added">' + esc(h.name) + '<span class="usd-name-added">追加済み</span></span>'
-				: ((hidden.has(h.id) || isPickerRaceBlocked(h.id))   // C-129: レース条件に合わないものも同じく選べなくする
+				: ((hidden.has(h.id) || isPickerRaceBlocked(h.id))   // レース条件に合わないものも同じく選べなくする
 					? '<span class="usd-name-hit usd-name-hit--added">' + esc(h.name) + '<span class="usd-name-added">' + esc(pickerBlockReasonOf(h.id) || PICKER_EXCLUDED_REASON) + '</span></span>'
 					: '<button type="button" class="usd-name-hit" data-usd-act="name-pick" data-skill-id="' + esc(h.id) + '">' + esc(h.name) + '</button>')
 			).join('') + '</div>' +
@@ -9887,12 +9689,11 @@
 		if (pasteRows.length === 0) { el.innerHTML = ''; return; }
 
 		/* この関数は報告を innerHTML で総入れ替えする。中にあるスクロール領域（.usd-paste-scroll）も
-		   作り直されるので、**何もしないと scrollTop が 0 に戻る**（31セッション目・実機で判明。
-		   要確認が複数あるとき、上から順に候補を選んでいく操作ができなくなっていた）。
+		作り直されるので、**何もしないと scrollTop が 0 に戻り**、要確認を上から順に選んでいけなくなる。
 		   総入れ替えをやめて「変わった行だけ差し替える」形にはしない。候補を選んだ行は要確認から
 		   「完全一致ではない行」へ**区画をまたいで移動する**うえ、行のボタンが持つ番号は
 		   pasteRows の添字で、「無視する」が splice するたびに後ろが全部ずれるので、
-		   結局どの道すべての行を描き直すことになる（F-28 のタブ化とは事情が違う）。
+		   結局どの道すべての行を描き直すことになる。
 		   ここでは前後のスクロール位置を持ち越すだけにする。 */
 		const bodyEl = q(pickerEl, 'picker-body');
 		const keep = {
@@ -9905,7 +9706,7 @@
 			if (bodyEl && keep.body) bodyEl.scrollTop = keep.body;
 		};
 
-		// 「名前を入れて探す」を開くボタン（32セッション目）。**すべての要確認・解決済みの行に出す。**
+		// 「名前を入れて探す」を開くボタン。**すべての要確認・解決済みの行に出す。**
 		// 画像を持つ行（スキルセットOCR）は画像も一緒に出すので、そのことが分かる名前にする。
 		// 「押すと確定する」候補チップ（.usd-paste-cand）とは別のクラス（.usd-paste-panel＝押すと何かが開く）。
 		const findBtn = (r, i) => '<button type="button" class="usd-paste-panel" data-usd-act="paste-find" data-row="' + i + '">' +
@@ -9923,9 +9724,9 @@
 		// 完全一致していたスキルを選んだ場合など）、行数で出すと実際より多く見える。
 		const resolvedIds = new Set(resolved.map(r => r.chosenId));
 		const alreadyIds = new Set(resolved.filter(r => excluded.has(r.chosenId)).map(r => r.chosenId));
-		// 本育成で得るため追加しなかったもの（段7の 旧4。「本育成編成」が ON のセットで、一致した行）。0種のときは出さない
+		// 本育成で得るため追加しなかったもの（「本育成編成」が ON のセットで、一致した行）。0種のときは出さない
 		const blockedIds = new Set(resolved.filter(r => !excluded.has(r.chosenId) && isPickerExcluded(r.chosenId)).map(r => r.chosenId));
-		// レース条件に合わないため追加しなかったもの（C-129。本育成の理由に当たるものは上で数えるので除く）。0種のときは出さない
+		// レース条件に合わないため追加しなかったもの（本育成の理由に当たるものは上で数えるので除く）。0種のときは出さない
 		const raceBlockedIds = new Set(resolved.filter(r => !excluded.has(r.chosenId) && !isPickerExcluded(r.chosenId) && isPickerRaceBlocked(r.chosenId)).map(r => r.chosenId));
 		const notAdded = blockedIds.size + raceBlockedIds.size;
 
@@ -9954,7 +9755,7 @@
 					'<div class="usd-paste-head">' +
 						'<span><span class="usd-paste-raw">' + esc(r.raw) + '</span>' +
 						'<span class="usd-paste-arrow">→</span>' +
-						// C-238: 選んだスキルの名前は説明の小窓のボタン（下線）。文字は「選んだもの」の色のまま（分類の色は付けない。要確認の黄色の地の上に載るため）
+						// 選んだスキルの名前は説明の小窓のボタン（下線）。文字は「選んだもの」の色のまま（分類の色は付けない。要確認の黄色の地の上に載るため）
 						'<button type="button" class="usd-paste-picked" data-usd-info="' + esc(r.chosenId) + '">' + esc(getSkillName(r.chosenId)) + '</button></span>' +
 						'<span class="usd-paste-acts">' + findBtn(r, i) +
 							'<button type="button" class="usd-paste-skip" data-usd-act="paste-skip" data-row="' + i + '">取り消す</button>' +
@@ -9981,10 +9782,8 @@
 							'<button type="button" class="usd-paste-skip" data-usd-act="paste-skip" data-row="' + i + '">無視する</button>' +
 						'</span>' +
 					'</div>';
-				// 候補がある行は従来どおりチップを並べる。候補が無い行には**何も置かない**
-				// （32セッション目に「近いスキルが見つかりませんでした」＋「カスタムスキルとして追加」の
-				//  組み合わせを廃止した。読み違いをそのまま登録させる近道になっていたため。
-				//  代わりの導線は上の「入力して探す」で、カスタム登録はその中で候補0件のときだけ出る）。
+				// 候補がある行はチップを並べる。候補が無い行には**何も置かない**（「入力して探す」だけ。
+				// 読み違いをそのまま登録させる近道を作らないため）。
 				if (r.candidates.length > 0) {
 					html += '<div class="usd-paste-cands"><span class="usd-paste-hint">近いスキル：</span>' +
 						r.candidates.map(c =>
@@ -10019,7 +9818,7 @@
 	function openPicker(mode, existingSkillIds, onAdd) {
 		ensurePicker();
 		picker.mode = PICKER_MODES[mode] ? mode : 'filter';
-		// **絞り込みのチェック（pickerFilters）はここで消さない**（72セッション目・段10）。
+		// **絞り込みのチェック（pickerFilters）はここで消さない**。
 		// 開き直したときも前に入れた条件のまま出す。**選択肢パネルの開閉と同じ寿命**
 		// （どちらもモジュールの変数＝ページを開いている間だけ）。
 		// **チェックしたスキル（picker.checked）は別**で、こちらは毎回空に戻す ――
@@ -10028,9 +9827,9 @@
 		picker.excludeIds = (existingSkillIds || []).slice();
 		picker.onAdd = onAdd;
 		pickerLowOff = false;   // 低効果の除外は小窓を閉じたら既定のOFFに戻る（保存しない）
-		pickerPosOff = true;    // T270: 中団・後方の除外は既定のONに戻る（保存しない）
+		pickerPosOff = true;    // 中団・後方の除外は既定のONに戻る（保存しない）
 		if (skillEffectState.status !== 'ok') { const lp = loadSkillEffectLevels(); if (lp) lp.then(() => { if (pickerEl && !pickerEl.hidden) renderPickerResults(); }); }
-		// 「サポカ外」（C-222）の一覧。条件で検索を開いたときに1回だけ読む（失敗したら次に開いたときにもう一度）。読めたら描き直す
+		// 「サポカ外」の一覧。条件で検索を開いたときに1回だけ読む（失敗したら次に開いたときにもう一度）。読めたら描き直す
 		if (picker.mode === 'filter' && nonSupportState.status !== 'ok') { const np = loadNonSupportSkills(); if (np) np.then(() => { if (pickerEl && !pickerEl.hidden) renderPickerResults(); }); }
 		pasteRows = [];
 		// 呼び出し元の口はモードをまたいで残さない。openSkillRowsPicker がこの後で入れ直す
@@ -10052,14 +9851,14 @@
 		syncPickerRosterSel();
 		// ocr モードは paste の枠を借りる（貼り付け欄だけ隠す）。要約は openSkillRowsPicker が入れる
 		const isOcr = picker.mode === 'ocr';
-		// T75: ピン止めの検索は「テキストで検索」と同じ組み方（data-usd-mode="search" の寸法）で、追加候補の欄だけ出さない。オススメサポの小窓の上に重ねる
+		// ピン止めの検索は「テキストで検索」と同じ組み方（data-usd-mode="search" の寸法）で、追加候補の欄だけ出さない。オススメサポの小窓の上に重ねる
 		const isPin = picker.mode === 'pin';
 		q(pickerEl, 'picker-panel').setAttribute('data-usd-mode', isPin ? 'search' : picker.mode);
 		if (isPin) pickerEl.setAttribute('data-usd-picker-over', '1'); else pickerEl.removeAttribute('data-usd-picker-over');
 		q(pickerEl, 'mode-filter').hidden = picker.mode !== 'filter';
 		q(pickerEl, 'mode-paste').hidden = !(picker.mode === 'paste' || isOcr);
 		q(pickerEl, 'mode-passive').hidden = picker.mode !== 'passive';
-		// テキストで検索（T28）: 開くたびに入力も欄も空から（欄＝picker.checked は上で空にしている）
+		// テキストで検索: 開くたびに入力も欄も空から（欄＝picker.checked は上で空にしている）
 		q(pickerEl, 'mode-search').hidden = !isSearchPickerMode();
 		q(pickerEl, 'search-tray').hidden = isPin;
 		const searchInput = q(pickerEl, 'search-input');
@@ -10070,8 +9869,7 @@
 		const summaryEl = q(pickerEl, 'paste-summary');
 		summaryEl.hidden = true;
 		summaryEl.textContent = '';
-		// 手入力は作った時点でその場で足すので、下の確定ボタンは要らない。
-		// フッターごと畳む（条件で検索・テキストで検索の2モードは同じフッターを使う）。
+		// 確定ボタンを使わないモード（緑スキル・ピン止めの検索）は、フッターごと畳む。
 		q(pickerEl, 'picker-commit').hidden = !spec.commit;
 		q(pickerEl, 'picker-footer').hidden = !spec.commit;
 
@@ -10084,22 +9882,22 @@
 		renderPickerResults();
 		renderPasteReport();
 		refreshIcons();
-		// 貼り付け欄へ focus を当てるのは、マウスで開いたときだけ（タッチ・ペンではキーボードが出てしまう。C-128）
+		// 貼り付け欄へ focus を当てるのは、マウスで開いたときだけ（タッチ・ペンではキーボードが出てしまう）
 		const focusTarget = picker.mode === 'paste' ? pasteInput : isSearchPickerMode() ? searchInput : null;
 		if (focusTarget && openedByMouse()) focusNoScroll(focusTarget);
 	}
 
-	// 条件でスキルを検索（8軸フィルター）。従来の openSkillPicker と同じ呼び出し方。
+	// 条件でスキルを検索（8軸フィルター）。
 	function openSkillPicker(existingSkillIds, onAdd) { openPicker('filter', existingSkillIds, onAdd); }
-	// テキストで検索（貼り付けたテキストとマスターの照合）。
+	// リストを貼り付けて追加（貼り付けたテキストとマスターの照合）。
 	function openTextSkillPicker(existingSkillIds, onAdd) { openPicker('paste', existingSkillIds, onAdd); }
-	// 緑スキルを追加（パッシブを名前で選ぶ。72セッション目・段9）。
+	// 緑スキルを追加（パッシブを名前で選ぶ）。
 	function openPassiveSkillPicker(existingSkillIds, onAdd) { openPicker('passive', existingSkillIds, onAdd); }
-	// テキストで検索（スキル名の一部を打って探し、追加候補の欄に並べてまとめて足す。T28）。
+	// テキストで検索（スキル名の一部を打って探し、追加候補の欄に並べてまとめて足す）。
 	function openTextSearchPicker(existingSkillIds, onAdd) { openPicker('search', existingSkillIds, onAdd); }
 
 	/**
-	 * 外で照合を済ませた行を受け取って、候補の選択と確定だけをするモーダルを開く（スキルセットOCR・フェーズa コミット3）。
+	 * 外で照合を済ませた行を受け取って、候補の選択と確定だけをするモーダルを開く（スキルセットOCR）。
 	 *
 	 * @param existingSkillIds 既に入っているID（一覧から除外）
 	 * @param onAdd            openPicker と同じ受け皿（{scope, add, remove, probe} か fn(ids)）
@@ -10108,14 +9906,13 @@
 	 *                           candidates:[{id,name,distance}], reason?, autoAccepted? }
 	 *                         autoAccepted:true の 'review' 行は選択に入った状態で出る（applyPasteRows）。
 	 * @param options          省略可。`{ onShowPanel(row) }` を渡すと、**`row.panelImage` を持つ行にだけ**
-	 *                         「画像を見る」ボタンを出し、押されたらその行を渡して呼ぶ（31セッション目）。
+	 *                         「画像を見る」ボタンを出し、押されたらその行を渡して呼ぶ。
 	 *                         **core 自身は画像を描かない。** 表示は呼び出し元（special.html が既存の
 	 *                         `.uma-overlay` で出す。z-index 111 ＞ このモーダルの 80）。
 	 * @param summary          { white, gold } 省略可。white＝確認なしで採用した白の種数（直下の「選択 N件」と
 	 *                         一致する）、gold＝金の種数（読みの揺れで1〜2多く出るので「約」を付けて出す）。
-	 *                         文面は formatRowsSummary。読み取れなかったパネルの数はここでは扱わない
-	 *                         （31セッション目に文面4aを廃止。区画ごと special.html が持つ）。
-	 *                         タブごとの内訳や設定数は利用者向けには出さない（開発ログだけ。コミット4の決定）。
+	 *                         文面は formatRowsSummary。読み取れなかったパネルの数はここでは扱わない（区画ごと special.html が持つ）。
+	 *                         タブごとの内訳や設定数は利用者向けには出さない（開発ログだけ）。
 	 *
 	 * 照合そのものはここで行わない。この関数は Deck 側の照合（normalizeSkillText。混同マップ無し）を通さないので、
 	 * common.js 側で CHAR_CONFUSION_MAP を効かせた結果をそのまま見せられる。
@@ -10131,25 +9928,16 @@
 	}
 
 	/**
-	 * 読み取りの要約の文面（Chat が確定。HANDOFF C-24「確定した文面4件」。**ここで勝手に変えない**）。
+	 * 読み取りの要約の文面（確定した文面。**ここで勝手に変えない**。C-24）。
 	 *   1. 通常時（白N・金M）: 「白スキル N種を読み取りました。金スキル（約M種）は対象外です。」
 	 *   2. 金0件:             「白スキル N種を読み取りました。」
 	 *   3. 白0件＋金N件:      3行
 	 * 「白スキル」はゲーム内の色の呼び名。「取り込む」は Deck への受け渡しの意味に固定されているので使わない
 	 * （ピッカーの動詞は「追加」）。「対象外」は Deck の取り込み結果で既にスキルに対して使われている語。
 	 *
-	 * **31セッション目（2026-09-14）の実機確認を受けた変更**（C-24「確定文面の変更」）:
-	 *   - 注記「※白スキルは「〇〇の目覚め」等を含みます」は**撤去**した。目覚め6種はスキルセット画面に
-	 *     原理上表示されない（`reference/not-on-skillset-screen.json`。網羅率の分母が 439種なのがその根拠）ので、
-	 *     この画面に絶対に出ないものを白スキルの唯一の例として挙げていたことになる。
-	 *   - 利用者向けの文言では、この画面の1つ1つのスキルの表示を**スキルパネル**と呼ぶ（「カード」「枚」は使わない）。
-	 *   - **【廃止済み・いまは使っていない文言】文面4a**。「ほかに N つのスキルパネルを…」という
-	 *     読み取れなかった数を出す行があったが、31セッション目に**この関数から取り除いた**
-	 *     （下の実装にこの行は無い。復活させないこと）。
-	 *     おいもさんの決定2＝手1（重複除去はせず見せ方で引き受ける）を採ったことで **N は「足りない数」ではなくなり**、
-	 *     数字を出し続けると「N個足りない」と読まれ続ける。読み取れなかったパネルは**画像を並べて見せる**ので、
-	 *     数は見れば分かり、数字が重複する。区画と文面は special.html（`#deck-ocr-panels`）が持つ。
-	 *     そのため `summary` に `unreadable` を渡す必要はもう無い。
+	 * 利用者向けの文言では、この画面の1つ1つのスキルの表示を**スキルパネル**と呼ぶ（「カード」「枚」は使わない）。
+	 * **読み取れなかったパネルの数は出さない**（「N個足りない」と読まれ続けるため）。読み取れなかったパネルは
+	 * **画像を並べて見せる**。区画と文面は special.html（`#deck-ocr-panels`）が持つ。
 	 * @returns {string} 要約の文面（複数行）。要約が無いときは空文字
 	 */
 	function formatRowsSummary(s) {
@@ -10168,7 +9956,7 @@
 	}
 
 	function closePicker(how) {
-		// T75: ピン止めの検索を選ばずに閉じたときは、呼び出し側へ知らせる（開いたアイコンへフォーカスを戻す）
+		// ピン止めの検索を選ばずに閉じたときは、呼び出し側へ知らせる（開いたアイコンへフォーカスを戻す）
 		const wasOpen = !!pickerEl && !pickerEl.hidden;
 		const pinClose = wasOpen && picker.mode === 'pin' && !(how && how.picked) && picker.onAdd && typeof picker.onAdd.onClose === 'function' ? picker.onAdd.onClose : null;
 		if (pickerEl) pickerEl.hidden = true;
