@@ -8449,21 +8449,20 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 「結合画像の表示」の設定パネル（チェック4つ＋結合画像の模式図）
+		 * 「結合画像の設定」のパネル（形・入れる人・チェック5つ＋結合画像の模式図）
 		 *
-		 * いまはステップ②（処理を始めるボタンの下）だけに置く。将来は結果画像の引き出し
-		 * （#stitch-name-wrap の下）にも同じものを置く予定なので、**描画（renderStitchShowPanel）と
-		 * 状態の同期（syncStitchShowUi）を関数にまとめ、何か所に置いても同じ状態を映す**ようにしてある。
+		 * 置き場所は3つ（ステップ②・引き出しの中・右下のボタン群から開く小窓）。**描画（renderStitchShowPanel）と
+		 * 状態の同期（syncStitchShowUi）を関数にまとめ、どこに置いても同じ状態を映す**。
 		 * 置き場所ごとに id が重ならないよう、チェックの id には opts.idPrefix を付ける
 		 * （印だけは既存の #opt-attr-icons を使う決まりなので、接頭辞が無いときだけその id になる）。
 		 *
-		 * 模式図は結合画像の帯の並びをそのまま縦に積んだもの:
-		 *   列見出し → 検出数カード → シナリオ因子 → 数え方の脚注 → スクショ（印付き） → 区切り線＋補足欄（凡例・集計条件）。
+		 * 模式図（3列の形）は結合画像の帯の並びをそのまま縦に積んだもの:
+		 *   列見出し → 検出数カード → シナリオ因子・遺伝子 → 数え方の脚注 → スクショ（印付き） → 区切り線＋補足欄（凡例・集計条件）。
 		 * チェックに応じて該当する帯をその場で消し、チェックに触れている間（hover / focus）は
 		 * 対応する帯を強調する。文字は装飾なので読み上げの対象から外す（aria-hidden）。
 		 * ------------------------------------------------------------ */
-		// opts.idPrefix … チェックの id の接頭辞（置き場所ごとに変える。②は ''、引き出しは 'drawer-'）
-		// opts.wire     … false なら模式図を出さない（引き出しでは実物の画像が見本になる）
+		// opts.idPrefix … チェックの id の接頭辞（②は ''、引き出しは 'drawer-'、右下の小窓は 'fab-'）
+		// opts.wire     … false なら模式図を出さない（②だけに出す）
 		function renderStitchShowPanel(container, opts) {
 			if (!container) return;
 			const prefix = (opts && opts.idPrefix) || '';
@@ -8483,40 +8482,33 @@
 					'<input type="checkbox" id="' + ids[key] + '" data-stitch-show="' + key + '" onchange="' + onchange + '" class="stitch-show-check" />' +
 					'<span class="stitch-show-text">' + label + '<span class="stitch-show-sub">' + sub + '</span></span>' +
 				'</label>';
-			// 「検出数カード」の内部名は banner（分割前の「集計バナー」から引き継いだ。保存キーも同じ）
+			// 「検出数カード」の内部名は banner（保存キーも同じ）
 			const list =
 				item('banner', "setStitchShow('banner', this.checked)", '検出数カード', '（検出数・sp70緑）') +
-				// 「シナリオ因子・遺伝子」は1つのチェックで両方の行を持つ（段H）。帯の中では
-				// 因子の行の下に遺伝子の行が続き、区別は色で付くので、消すときも一緒でよい。
+				// 「シナリオ因子・遺伝子」は1つのチェックで両方の行を持つ（帯の中では続けて並ぶので、消すときも一緒）
 				item('scenario', "setStitchShow('scenario', this.checked)", 'シナリオ因子・遺伝子', '（各列の該当状況）') +
-				// 括弧の中の記号の並びは**文字のまま**にしてある。F-63 は
-				// 「**印そのもの**を文字で置くとフォント次第で形が変わる」という話で、
-				// 印は画面も結合画像も SVG／Canvas で描いている。ここは項目名に添えた
-				// **参考表示**なので、豆腐になっても何の項目かは読める。SVG を混ぜると
-				// 項目名の行の中で大きさとベースラインを別に面倒みることになるので割に合わない。
-				// ◇ は段I-5 で遺伝子の印になった白抜きの菱形（塗りの ◆ と対）。
+				// 括弧の中の記号の並びは**文字のまま**。印そのものは、フォントで形が変わらないよう SVG／Canvas で描くが、
+				// ここは項目名に添えた参考表示なので、字の形が変わっても何の項目かは読める。
 				// 効率を指定のときは、文字が「蹄鉄（効率の区間）」＋虹の蹄鉄の小さな画像になり、括弧の記号の並びは出ない（syncStitchShowUi が替える）
 				item('marks', 'setAttrIcons(this.checked)', '<span data-stitch-marks-label>印</span><img class="stitch-shoe-mini" data-stitch-marks-shoe src="' + EFF_TIER_ICON_SRCS[3] + '" alt="" hidden />',
 					'<span data-stitch-marks-sub>（★●◆◇✕）</span>') +
 				item('legend', "setStitchShow('legend', this.checked)", '凡例', '（印の見かた）', true) +
 				item('conditions', "setStitchShow('conditions', this.checked)", '集計条件', '（追加／除外スキル・シナリオ因子・遺伝子一覧）');
-			// 形の2択「3列｜2列」（T154・決定 586。UmaStar の T98 と同じ見た目: 2つ並べたボタン・選んだほうを反転の塗り）。押された状態は syncStitchShowUi が入れる
+			// 形の2択「3列｜2列」。押された状態は syncStitchShowUi が入れる
 			const colsBtn = (n, bars) => '<button type="button" class="stitch-cols-btn" data-stitch-cols="' + n + '" aria-pressed="false" onclick="setStitchCols(' + n + ')">' +
 				'<i aria-hidden="true">' + bars + '</i><span>' + n + '列</span></button>';
 			const seg = '<div class="stitch-cols" role="group">' + colsBtn(3, '<b></b><b></b><b></b>') + colsBtn(2, '<b class="is-wide"></b><b></b>') + '</div>' +
-				// 入れる人（T188・決定 791）。形の2択の下に同じ見た目の3択（special.html と同じ）
+				// 入れる人。形の2択の下に同じ見た目の3択（special.html と同じ）
 				'<div class="stitch-persons" role="group" aria-label="結合画像に入れる人"><span class="stitch-persons-label">入れる人</span><div class="stitch-persons-seg">' +
 				[3, 2, 1].map(n => '<button type="button" class="stitch-cols-btn" data-stitch-persons="' + n + '" aria-pressed="false" onclick="setStitchPersons(' + n + ')"><span>' + STITCH_PERSONS_LABELS[n] + '</span></button>').join('') +
 				'</div></div>';
 
-			// 模式図。スクショの段は「左右2列 × 4段」で、印の色は区分ごと（順は結果画像で目にする頻度）。
-			// 段H で遺伝子を足したが、**升目は8つのまま**にした（2列 × 4段の形を崩さないため）。
-			// 重複していた2つ目の 'green' を 'gene' に替えている。
+			// 模式図。スクショの段は「左右2列 × 4段」で、印の色は区分ごと（順は結果画像で目にする頻度）
 			const shotRow = (kind) => '<span class="stitch-wire-row"><i class="stitch-wire-mark" data-stitch-mark="' + kind + '" data-stitch-part="marks"></i><b></b></span>';
 			const shotKinds = ['sp70', 'green', 'plain', 'factor', 'gene', 'removed', 'sp70', 'plain'];
 			const legendMark = (kind) => '<i class="stitch-wire-mark is-on" data-stitch-mark="' + kind + '"></i>';
-			// 2列の模式図（T154）: 左に［親（上の欄＋画像）｜祖1 の下に祖2］、3列目に人ごとの帯（見出し・カード・因子）を3人ぶん縦に並べ、その下に脚注・凡例（線なし）。
-			// 見出しが出ないとき（data-stitch-wire-heads）は3列目ごと消し、凡例は1・2列目の下（data-stitch-wire-under）に置く（決定 596・615・618）
+			// 2列の模式図: 左に［親（上の欄＋画像）｜祖1 の下に祖2］、3列目に人ごとの帯（見出し・カード・因子）を3人ぶん縦に並べ、その下に脚注・凡例（線なし）。
+			// 見出しが出ないときは3列目（data-stitch-wire-heads）ごと消し、凡例は1・2列目の下（data-stitch-wire-under）に置く
 			const shots2 = (kinds) => '<div class="stitch-wire-shots" data-stitch-part="shots">' + kinds.map(shotRow).join('') + '</div>';
 			const block2 = (label) =>
 				'<div class="stitch-wire-2block">' +
@@ -8586,7 +8578,7 @@
 
 		// 置いてある全部のパネルへ、いまの状態（チェック・凡例の可否・模式図の帯）を映す
 		function syncStitchShowUi() {
-			// 模式図と「集計条件」は、できる画の形（T250）で出す。ボタンの押された状態は選んだ形（stitchCols）
+			// 模式図と「集計条件」は、できる画の形（stitchShapeCols）で出す。ボタンの押された状態は選んだ形（stitchCols）
 			const eff = stitchShowEffective(null, stitchShapeCols(stitchCols, persons.map(p => p.files), stitchPersonsEffective()));
 			document.querySelectorAll('[data-stitch-show-panel]').forEach(panel => {
 				const effMode = eff.shoes !== null;
@@ -8598,8 +8590,7 @@
 					input.checked = (key === 'marks') ? (effMode ? eff.shoes : attrIconsEnabled) : !!stitchShow[key];
 					// 凡例は印の子。印が OFF の間は選べない（保存値は残し、印を戻せばそのまま効く）。
 					// 「シナリオ因子・遺伝子」は**どちらも1件も選んでいなければ**選べない
-					// （出す行が無い。同じく保存値は残す）。片方だけ選んでいれば選べる ――
-					// 1つのチェックが両方の行を持つようになったため（段H）。
+					// （出す行が無い。同じく保存値は残す）。片方だけ選んでいれば選べる
 					const off = ((key === 'legend') && !attrIconsEnabled) ||
 						((key === 'scenario') && selectedScenarioFactors.size === 0 && selectedGenes.size === 0);
 					input.disabled = off;
@@ -8607,13 +8598,13 @@
 					if (label) label.classList.toggle('is-off', off);
 					// 効率を指定では「凡例」のチェックは出さない（入れ子の字下げごと）
 					if (label && key === 'legend') label.hidden = effMode;
-					// 同じく「集計条件」のチェックも出さない（改善3）。2列の間も出さない（T154・決定 604。薄くせずに隠す）
+					// 同じく「集計条件」のチェックも出さない。2列の間も出さない（薄くせずに隠す）
 					if (label && key === 'conditions') label.hidden = effMode || eff.cols === 2;
 				});
 				panel.querySelectorAll('[data-stitch-cols]').forEach(b => { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-stitch-cols')) === stitchCols)); });
 				panel.querySelectorAll('[data-stitch-wire-cols]').forEach(el => { el.hidden = Number(el.getAttribute('data-stitch-wire-cols')) !== eff.cols; });
-				// 2列の模式図（T154）: 見出し（人ごとの帯）は、効率を指定ではいつも・ほかは検出数カードかシナリオ因子・遺伝子が ON のとき（決定 596・605）。
-				// 出ないときは3列目ごと消し、凡例は1・2列目の下に（決定 615・618）
+				// 2列の模式図: 見出し（人ごとの帯）は、効率を指定ではいつも・ほかは検出数カードかシナリオ因子・遺伝子が ON のとき。
+				// 出ないときは3列目ごと消し、凡例は1・2列目の下に
 				const heads2 = effMode || eff.banner || eff.scenario;
 				panel.querySelectorAll('[data-stitch-wire-heads]').forEach(el => { el.hidden = !heads2; });
 				panel.querySelectorAll('[data-stitch-wire-under]').forEach(el => { el.hidden = heads2 || !eff.legend; });
@@ -8654,12 +8645,8 @@
 		/* ------------------------------------------------------------
 		 * 印を付けてよい画面の形
 		 *
-		 * 〇の位置と大きさは「画像の幅に対する比」で持っている。その比を実測できて
-		 * いる画面の形のときだけ印を描く（決定6）。幅と縦横比だけで決める。
-		 * js/stitch.js の「結合できる形か」とは別物で、こちらのほうが狭い。
-		 *
-		 * DMM版（縦横比 1.55〜1.95）は素材がまだ無く比率を測れていないので入れていない。
-		 * 素材が届いたら実測して、ここに1行足す。
+		 * 〇の位置と大きさの比（下の ATTR_*）を実測して確かめた画面の形のときだけ印を描く。
+		 * 幅と縦横比だけで決める。js/stitch.js の「結合できる形か」とは別物で、こちらのほうが狭い。
 		 * ------------------------------------------------------------ */
 		const ATTR_ICON_KNOWN_PROFILES = [
 			{ label: 'スマホ版相当', minWidth: 700, maxWidth: 1500, minAspect: 1.9, maxAspect: 2.5 },
@@ -8683,9 +8670,8 @@
 		 *
 		 * **利用者が「〇」と呼ぶのは「白い枠＋青い球」**で、その外側の「へこみ」は
 		 * パネルに彫られた台座。**この2つは同心ではない**（へこみのほうが左へ長い）。
-		 * 34セッション目の Step 0 は「地の色と違う画素の外接矩形」で測っていたため
-		 * **へこみのほうを〇だと取り違えていて、中心が実測で5〜6px 左にずれていた。**
-		 * おいもさんの環境で「★の右に元の〇が見えてしまう」と出たのがこれ。
+		 * 「地の色と違う画素の外接矩形」で測ると**へこみのほうを〇と取り違え、中心が 5〜6px 左にずれる**
+		 * （印の右に元の〇が見えてしまう）。
 		 *
 		 * 実測（2機種。列と列の間隔に対する比）:
 		 *   スマホ版 間隔415 … へこみ47(.1133) / 〇32(.0771) / 列の左端→〇の中心29.5(.0711)
@@ -8709,10 +8695,8 @@
 		 * 画像の幅を基準にすると、スクショの左右にゲーム画面以外のものが入る形
 		 * （DMM版のウィンドウなど）で幅とUIの大きさが対応しなくなり、印がズレる。
 		 *
-		 * **列がちょうど2本のときだけ測る。** 以前は1本しか取れなかったときに画像の幅から
-		 * 求める比へ倒していたが、それは**上で捨てたはずの基準に戻る**経路で、しかも
-		 * 一度も通らないので狂っても気づけない（過去のOCR結果35ケース・62枚を数えたところ、
-		 * 列は全部2本だった）。3本以上のときも xs[1] - xs[0] が本来の間隔と別物になるので測らない。
+		 * **列がちょうど2本のときだけ測る。** 1本のときに画像の幅から求めると、上の理由でずれる。
+		 * 3本以上のときも xs[1] - xs[0] が本来の間隔と別物になるので測らない。
 		 * 測れない画像が混ざっていたら、その人には印を付けず、補助テキストで理由を断る。
 		 */
 		function attrCircleMetrics(g) {
@@ -8723,13 +8707,12 @@
 			return { d: pitch * ATTR_WELL_D_OVER_PITCH, offset: pitch * ATTR_CIRCLE_CX_OVER_PITCH };
 		}
 
-		// 区分ごとの色。値は書かず、css/tokens.css のトークンの名前だけを持つ（F-19）。
+		// 区分ごとの色。値は書かず、css/tokens.css のトークンの名前だけを持つ。
 		const ATTR_MARK_TOKEN = {
 			sp70: '--uma-star',
 			green: '--uma-mark-green-skill',
 			plain: '--uma-text',
 			factor: '--uma-mark-catalog',
-			// 遺伝子（色は段G-2、結合画像に出るようになったのは段H）
 			gene: '--uma-mark-gene',
 			added: '--uma-danger-text',
 			removed: '--uma-danger-text'
@@ -8760,7 +8743,7 @@
 		}
 
 		/**
-		 * 結果画像（canvas）に焼き込む色は、**画面がダークでも常にライトの値で読む**（C-134・決定4）。
+		 * 結果画像（canvas）に焼き込む色は、**画面がダークでも常にライトの値で読む**。
 		 * 画像は白地に描くので、ダークの値（明るい文字色など）を混ぜると読めなくなる。
 		 * <html data-theme> を一瞬 light に付け替えて読み、すぐ元に戻す（同期処理なので間に描画は挟まらない）。
 		 * special.html の readTokensLight と同じ。
@@ -8779,7 +8762,7 @@
 
 		/**
 		 * Canvas に塗る色をトークンから読む。印（attrMarkColors）と同じ考え方で、
-		 * **値は書かずトークンの名前だけを持つ**（F-19）。
+		 * **値は書かずトークンの名前だけを持つ**。
 		 *
 		 * 印は読めなければ描かない選択ができるが、**文字は描かないわけにいかない**ので、
 		 * 読めなかったときは補助テキストの色（STITCH_NOTE_COLOR）へ倒す。
@@ -8791,7 +8774,7 @@
 		}
 
 		// 結合画像の帯の「名前：★N」の行に使うトークン（名前だけ。値は css/tokens.css）。
-		// シナリオ因子と遺伝子で**色だけ**が違う（段H。印と同じで、色＝どのカテゴリか。F-62）。
+		// シナリオ因子と遺伝子で**色だけ**が違う（印と同じで、色＝どのカテゴリか）。
 		const STITCH_FACTOR_TEXT_TOKEN = '--uma-catalog-text';
 		const STITCH_FACTOR_MORE_TOKEN = '--uma-mark-catalog';
 		const STITCH_GENE_TEXT_TOKEN = '--uma-gene-text';
@@ -8801,17 +8784,15 @@
 		 * 印そのものを描く。中心 (cx, cy)・差し渡し d。
 		 * 結果画像と凡例の**両方がこれを呼ぶ**（2か所で別々に描くと形が食い違う）。
 		 *
-		 * ★ と ♦ だけ外接円を d より大きく取っている。塗りの面積が円より小さいので、
-		 * 同じ差し渡しで並べると一段小さく見えるため（決定5の但し書き）。
-		 * それでも元の灰色の〇（d ÷ 0.75）の内側に収まる。
+		 * ★ と菱形は外接円を d より大きく取っている。塗りの面積が円より小さいので、
+		 * 同じ差し渡しで並べると一段小さく見えるため。
 		 */
 		function drawSkillMark(ctx, kind, cx, cy, d, colors) {
 			ctx.save();
 			ctx.fillStyle = colors[kind];
 			ctx.strokeStyle = colors[kind];
 			if (kind === 'sp70') {
-				// 0.62 では★の凹みから〇が見えたので 0.78 に拡げた（決定5の但し書き）。
-				// 外接円はへこみより少し大きくなるが、パネルの中には収まる。
+				// 0.62 では★の凹みから元の〇が見える。0.78 だと外接円はへこみより少し大きくなるが、パネルの中には収まる。
 				const r = d * 0.78;
 				ctx.beginPath();
 				for (let i = 0; i < 10; i++) {
@@ -8827,10 +8808,10 @@
 				ctx.arc(cx, cy, d / 2, 0, Math.PI * 2);
 				ctx.fill();
 			} else if (kind === 'factor' || kind === 'gene') {
-				/* シナリオ因子＝塗りの ◆／遺伝子＝白抜きの ◇（段I-5）。
+				/* シナリオ因子＝塗りの ◆／遺伝子＝白抜きの ◇。
 				   **同じ形を塗り方だけで分ける。** 輪郭は js/stitch.js の stitchDiamondPath()
 				   1か所から出すので、exam・special・画面の SVG がぜんぶ同じ形になる。
-				   斜め45度のところが〇の半径より内側に入らないよう 0.62 → 0.70（決定5の但し書き）。 */
+				   0.62 では斜め45度のところが〇の半径より内側に入るので 0.70。 */
 				const r = d * 0.70;
 				stitchDiamondPath(ctx, cx, cy, r);
 				if (kind === 'factor') {
@@ -8848,7 +8829,7 @@
 					ctx.stroke();
 				}
 			} else if (kind === 'added') {
-				// 辺の真ん中が〇の半径より内側に入らないよう 0.78 → 0.96（対角はへこみとほぼ同じ）
+				// 0.78 では辺の真ん中が〇の半径より内側に入るので 0.96（対角はへこみとほぼ同じ）
 				const s = d * 0.96;
 				ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
 			} else if (kind === 'removed') {
@@ -8870,7 +8851,7 @@
 		 * ✕ を描く位置を決めるためだけに使い、判定にも集計にも一切入れない
 		 * （personResults には触らない）。
 		 *
-		 * シナリオ因子と同じく normalizeText() 後の完全一致でしか拾わない。
+		 * 拾うのは、normalizeText() 後の行に名前がそのまま含まれるときだけ。
 		 * あいまい一致を許すと、字面の近い別のスキルの行に ✕ を描いてしまう。
 		 *
 		 * 戻り値: { スキル名: [lines の添字, ...] }
@@ -8896,14 +8877,14 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 因子一覧（6人分。札が1列。T222・決定 940）の画の印と蹄鉄の置き場所は、**札の左の余白**。意味と形は2列の画と同じ。
+		 * 因子一覧（6人分。札が1列）の画の印と蹄鉄の置き場所は、**札の左の余白**。意味と形は2列の画と同じ。
 		 * 位置と大きさは札の高さに対する比（余白は札の高さの2倍ほど。顔の欄は青・赤の札の横だけで、灰色の札の左は空いている）。
 		 * 星形の印は差し渡しの 1.56 倍まで広がるので、その分を札の左端との間にあけてある。
 		 * ------------------------------------------------------------ */
 		const LIST_CARD_MARK_CX = 0.45;   // 札の左端から印の中心まで（左へ。札の高さに対する比）
 		const LIST_CARD_MARK_D = 0.4;     // 印の差し渡し
 		const LIST_CARD_SHOES = 0.5;      // 蹄鉄の差し渡し
-		/** 結合の canvas の対応表。因子一覧（6人分）の結合は composeList6 の対応表（倍率 k つき）。結合を経ていない canvas は恒等の対応表（C-30） */
+		/** 結合の canvas の対応表。因子一覧（6人分）の結合は composeList6 の対応表（倍率 k つき）。結合を経ていない canvas は恒等の対応表 */
 		function stitchPlacementsOf(canvas) {
 			if (canvas._factorList6 && canvas._factorList6.places) return canvas._factorList6.places;
 			return (canvas._sourcePlacements && canvas._sourcePlacements.length)
@@ -8921,11 +8902,10 @@
 		 *
 		 * 戻り値: { drawn, suppressed, kinds }
 		 *   drawn      … 1つでも印を描いたか
-		 *   suppressed … 画面の形が未対応で描かなかったか（抑止の1行を出す）
+		 *   suppressed … 印を付けなかった理由（null / 'size' / 'layout'。補助テキストで断る）
 		 *   kinds      … 実際に使った区分（凡例に並べるのは使ったものだけ）
 		 */
 		function drawAttrIconsOnPerson(canvas, personIdx, run) {
-			// suppressed … 印を付けなかった理由（null / 'size' / 'layout'）
 			const none = { drawn: false, suppressed: null, kinds: [] };
 			// 印を付けるかは押した時点の値（run）。画面の今のチェックは見ない
 			if (!(run ? run.attrIcons : attrIconsEnabled)) return none;
@@ -8933,7 +8913,7 @@
 			const lines = personLines[personIdx];
 			const res = personResults[personIdx];
 			if (!geo || !lines || !res) return none;
-			// 1枚でも未対応の形が混ざっていれば、この人には印を付けない（決定6）。因子一覧（6人分）の分けた画は、札の位置が画の印で分かるので対象（T222）
+			// 1枚でも未対応の形が混ざっていれば、この人には印を付けない。因子一覧（6人分）の分けた画は、札の位置が画の印で分かるので対象
 			if (!geo.every(g => g && (g.list6 || attrIconProfileOf(g.naturalW, g.naturalH)))) {
 				return { drawn: false, suppressed: 'size', kinds: [] };
 			}
@@ -8959,9 +8939,7 @@
 				});
 			};
 			res.detectedSkills.forEach(name => {
-				// **画面の区分（skillMarkKind）ではなく結合画像の区分（stitchMarkKind）を使う。**
-				// いまは両者が同じものを返す（段H で遺伝子を落とすのをやめた）。違えたく
-				// なったときに手を入れる場所を1つに決めてあるだけ（理由はその関数に）。
+				// **画面の区分（skillMarkKind）ではなく結合画像の区分（stitchMarkKind）を使う**（理由はその関数に）
 				const kind = stitchMarkKind(name, run);
 				if (kind) assign(res.skillSources[name], kind);
 			});
@@ -8982,8 +8960,7 @@
 			// 2周目が要る理由: **同じ段でも、写っている画像によって行として検出できたり
 			// できなかったりする**（段がリスト表示枠の上端・下端で切れていると落ちる）。
 			// 結合後のその場所を受け持った画像で行が取れていないと、判定では検出できて
-			// いるのに印だけ付かない。実機で「検出35・印32」となり、印の無い段が
-			// **段まるごと**（左右2つとも）抜けていたのがこれ。
+			// いるのに印だけ付かない（印が段まるごと抜ける）。
 			//
 			// 継ぎ目は画素単位で合わせてあるので、どの画像の平行移動で写しても同じ場所に着く
 			// （placements は全体で1つの座標系になっている）。範囲外から写したものは
@@ -9015,11 +8992,10 @@
 					});
 				});
 			});
-			// 検出できているのに印を置けなかったものがあれば、開発ログに残す。
-			// 「検出の数と印の数が合わない」はパッと見では原因が分からないので、
-			// どのスキルがどういう理由で置けなかったかを後から読めるようにしておく。
-			// 置きたかった行は、置き場所の重なりを除いて数える（T166・決定 678）。同じパネルが2枚の画に写ると rowKey が2つになり、
-			// 前は2回数えて「収まらなかった行」が出ていた（印の抜けは無い）。重なりの見方は印を置くときと同じ（へこみの大きさ d 未満）
+			// 検出できているのに印を置けなかったものがあれば、開発ログに残す
+			// （「検出の数と印の数が合わない」は、見ただけでは原因が分からないため）。
+			// 置きたかった行は、置き場所の重なりを除いて数える。同じパネルが2枚の画に写ると rowKey が2つになるので、
+			// そのまま数えると、印が抜けていなくても「収まらなかった行」が出る。重なりの見方は印を置くときと同じ（印の差し渡し d 未満）
 			const wantAt = [];
 			let wantOther = 0;
 			Object.keys(kindByRowKey).forEach(key => {
@@ -9040,18 +9016,16 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 効率で選ぶ（C-136・段4）: 結果画像のスキル行に、効率の区間の蹄鉄を重ねる
+		 * 効率を指定: 結果画像のスキル行に、効率の区間の蹄鉄を重ねる
 		 *
 		 * 左の印（drawAttrIconsOnPerson）の代わりに、**同じ位置・同じ判定**で蹄鉄の画像を描く。
 		 *   - 置くのは、その人の列で検出した効率の対象（対象にした区間のもの）の行だけ。継承固有は対象に入らない。
 		 *   - 位置は印と同じ（スキル名 → 根拠の OCR 行 → 元画像の行 → 結合後の座標）。
 		 *     対応を確かめていない画面サイズ・列が2本にならない画像には置かない（印と同じ断り書きを出す）。
-		 *   - 大きさは〇のへこみの直径（列の間隔の 0.1125 倍）。それが36px に満たない小さい画面だけ36px まで大きくする
-		 *     （上限は間隔の 0.125 倍。〇の中心からスキル名の左端までは間隔の 0.0708 倍なので、スキル名には掛からない）。
-		 *     実測（2026-10-09）: DMM版 列の間隔 294px → 36.0px・374px → 42.1px ／ スマホ版 453px → 51.0px・537px → 60.4px。
+		 *   - 大きさは effRowIconSize。〇の中心からスキル名の左端までは列の間隔の 0.0708 倍なので、上限の大きさでもスキル名には掛からない。
 		 *   - **結合が終わってから焼く**（印と同じ理由）。画像を読めなかったときは何もしない（結合は続ける）。
-		 *   - 区間色の枠（板・暗い縁取り・影）を付ける（drawEffFramedIcon。改善2・E）。外側の大きさは上のとおりのまま。
-		 * 描くかどうかは設定の「蹄鉄（効率の区間）」のチェック（効率を指定専用の記憶。左の印のチェックとは別。初期は入）に従う。
+		 *   - 区間色の枠（板・暗い縁取り・影）を付ける（drawEffFramedIcon）。枠は上の大きさの内側に収める。
+		 * 描くかどうかは設定の「蹄鉄（効率の区間）」のチェック（効率を指定専用の記憶。左の印のチェックとは別）に従う。
 		 * ------------------------------------------------------------ */
 		const EFF_ROW_ICON_OVER_PITCH = 0.125;   // 大きくしてよい上限（列の間隔に対する比）
 		const EFF_ROW_ICON_MIN_PX = 36;          // 小さい画面でもこれ以上にする（元画像の画素）
@@ -9169,7 +9143,7 @@
 						const cySrc = (row.y + row.h / 2) * g.scale;
 						const inRange = (cySrc >= p.srcY0 && cySrc < p.srcY1);
 						if (inRangeOnly !== inRange) return;
-						const card = g.list6 ? listCardPlace(p, g, row) : null;   // 因子一覧（6人分）は札の左の余白（T222）
+						const card = g.list6 ? listCardPlace(p, g, row) : null;   // 因子一覧（6人分）は札の左の余白
 						const s = card ? card.h * LIST_CARD_SHOES : effRowIconSize(metrics.d / ATTR_WELL_D_OVER_PITCH);
 						const cx = card ? card.cx : g.columnXs[row.col] * g.scale - metrics.offset;
 						const cy = p.outY0 + (cySrc - p.srcY0) * (p.k || 1);
@@ -9181,8 +9155,7 @@
 					});
 				});
 			});
-			// 置きたかった行は、置き場所の重なりを除いて数える（T171・決定 692。[印] の T166・決定 678 と同じ数え方）。
-			// 同じパネルが2枚の画に写ると rowKey が2つになり、前は2回数えていた（蹄鉄の抜けは無い）。重なりの見方は置くときと同じ（差し渡し s 未満）
+			// 置きたかった行は、置き場所の重なりを除いて数える（[印] と同じ数え方）。重なりの見方は置くときと同じ（差し渡し s 未満）
 			const wantAt = [];
 			let wantOther = 0;
 			Object.keys(tierByRowKey).forEach(key => {
@@ -9248,26 +9221,23 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 効率を指定（C-136・改善2）: 結果画像の人ごとの帯（情報領域を縦に詰めた形）
+		 * 効率を指定: 結果画像の人ごとの帯（情報領域を縦に詰めた形）
 		 *
-		 * ほかの3択と拡張モードの帯（stitchDrawPersonBanner）は変えず、効率を指定のときだけこちらを使う。
-		 * 上から次の順（大きさは1列の幅 width に対する比。モックの案2＝列の幅262pxのとき 見出し行36px・パネル84px・合計28px・紫22px の比）:
+		 * ほかの範囲と拡張モードの帯は stitchDrawPersonBanner で、効率を指定のときだけこちらを使う。
+		 * 上から次の順（大きさは1列の幅 width に対する比）:
 		 *   見出し行（親A など）… 右に「検出」「sp70緑」を1行ずつの小さなカードで並べる（検出数カードがオンのとき）
 		 *   区間まとめパネル（2×2。左上＝虹・右上＝金・左下＝銀・右下＝銅。各マスは「蹄鉄｜上限-下限｜検出数」。外した区間の検出数は「－」）
-		 *   合計の行（評価点の合計÷消費SPの合計）
+		 *   合計の箱（2行。合計評価点/合計SP・合計評価点（★補正））
 		 *   紫の行（シナリオ因子・遺伝子）… 同じ人の「名前：★N」を「／」でつないで1行にし、収まらなければ折り返す
-		 * 各ブロックの高さは、直下の余白を含めた比で決めてある（見出し行 0.137・パネル 0.32・合計 0.107・紫 1行 0.084＋以降 0.062 ずつ）。
-		 * 区間まとめパネルと蹄鉄は画像だけを使う（枠は付けない）。
+		 * 区間まとめパネルの蹄鉄は画像だけを使う（枠は付けない）。
 		 * ------------------------------------------------------------ */
 		const EFF_BANNER = {
 			pad: 0.03, topPad: 0.018, titleFont: 0.075, cardH: 0.1, headGap: 0.019,
 			cardLabelFont: 0.04, cardValueFont: 0.07, cardPad: 0.02, cardInnerGap: 0.012, cardGap: 0.015, cardRadius: 0.015,
-			// 区間まとめパネルは案A（改善3）: 蹄鉄は0.79倍（0.11→0.087）・検出数の文字は0.76倍（0.08→0.061）・余白を詰めた。
-			// 合計の帯の高さ（totalH＋totalAfter）は変えず、中を2行にした（文字は 0.044→0.032）
 			panelPad: 0.008, panelGap: 0.008, panelIcon: 0.087, cellPad: 0.007, rangeFont: 0.036, countFont: 0.061, panelAfter: 0.016,
-			// 合計の帯（効率を指定だけ。微調整1・B）: ラベルの文字は紫の行と同じくらい（totalLabelFont＝purpleFont）・数字は検出数のカードの数字と同じ（totalNumFont＝cardValueFont）。
+			// 合計の帯（効率を指定だけ）: ラベルの文字は紫の行と同じ（totalLabelFont＝purpleFont）・数字は検出数のカードの数字と同じ（totalNumFont＝cardValueFont）。
 			// 2行の高さは totalRowH ずつ・箱の上下の余白は totalPadV。コロンのあとの間は、ラベルの文字の大きさの totalGap 倍。
-			// 1行に収まらないときは、ラベルと数字を一緒に縮める（ラベルは最小 6px）。改善3の「帯の高さを前と同じに保つ」は外した（帯の高さは増えてよい）
+			// 1行に収まらないときは、ラベルと数字を一緒に縮める（ラベルは最小 6px）
 			totalLabelFont: 0.041, totalNumFont: 0.07, totalRowH: 0.093, totalPadV: 0.016, totalGap: 0.6, totalAfter: 0.017,
 			purpleFont: 0.041, purpleLineH: 0.062, purpleAfter: 0.022
 		};
@@ -9275,7 +9245,7 @@
 		/* 紫の行（シナリオ因子・遺伝子）の折り返し。区分（因子・遺伝子）ごとに「名前：★N」を「／」でつなぎ、幅に収まらなければ
 		   項目の切れ目で折り返す（「他」は最後の項目として薄い色で続ける）。1項目が幅に収まらなければ字を小さくする（9px まで）。
 		   戻り値: { blocks: [{ lines, textToken, moreToken, more }], lineCount, fs } */
-		// sizeK … 字・余白の基準の幅の倍率（T160: 2列の3列目。省略なら 1＝今まで）
+		// sizeK … 字・余白の基準の幅の倍率（2列の3列目で使う。省略なら 1）
 		function effPurpleLayout(width, factors, genes, withFactors, sizeK) {
 			const out = { blocks: [], lineCount: 0, fs: 0 };
 			if (!withFactors) return out;
@@ -9319,13 +9289,13 @@
 			ctx.closePath();
 		}
 
-		/* 合計の帯の2行の配置（微調整1・B）。lines は effTotalLines() の2行（「合計評価点/合計SP:6.123」「合計評価点（★補正）:18,491」）。
+		/* 合計の帯の2行の配置。lines は effTotalLines() の2行（「合計評価点/合計SP:6.123」「合計評価点（★補正）:18,491」）。
 		   最初のコロンの前（コロンを含む）をラベル、あとを数字として分け、数字の左端は2行でそろえる（ラベルの幅の大きいほうに、間を足した位置）。
 		   1行（ラベル＋間＋数字）が箱の内側の幅に収まらないときは、ラベルと数字を同じ比で縮める（ラベルは最小 6px）。
 		   戻り値: { rows: [{label, value}], lab（ラベルの大きさ px）, num（数字の大きさ px）, labelW, gap, inset, innerW, need（いちばん長い行の幅）, lab0, num0 } */
 		function effTotalLayout(width, lines, sizeK) {
 			const B = EFF_BANNER;
-			const sw = width * (sizeK || 1);   // 字・余白の基準の幅（T160。省略なら 1）
+			const sw = width * (sizeK || 1);   // 字・余白の基準の幅
 			const pad = Math.round(sw * B.pad);
 			const inset = pad;
 			const innerW = width - pad * 2 - inset * 2;
@@ -9345,9 +9315,9 @@
 			return { rows: rows, lab: lab, num: num, labelW: labelW, gap: gap, inset: inset, innerW: innerW, need: need, lab0: lab0, num0: num0 };
 		}
 
-		// 通常・めろっぷ拡張の「検出」「sp70緑」のカードの高さ（元の高さ cardH に対する割合。T154・決定 596・613。数字の字〔cardH×0.56〕の約 1.29 倍）
+		// 通常・めろっぷ拡張の「検出」「sp70緑」のカードの高さ（cardH に対する割合。数字の字〔cardH×0.56〕の約 1.29 倍）
 		const STITCH_CARD_BOX_K = 0.72;
-		// 帯の下の線（色 #e2e2e2・太さ 2。元は帯がいつも y＝高さ−1 に引いていた線）。T154 から opts.rule のときだけ（2列の3列目の人と人の間。決定 619・620）
+		// 帯の下の線。opts.rule のときだけ引く（2列の3列目の人と人の間）
 		function stitchDrawBannerRule(ctx, width, barHeight) {
 			ctx.strokeStyle = '#e2e2e2';
 			ctx.lineWidth = 2;
@@ -9357,11 +9327,12 @@
 			ctx.stroke();
 		}
 
-		// opts … { cards, factors, effPanel, totalLines, totalReserve, purpleMinLines, rule }（totalLines は合計の帯の2行の文字。totalReserve は、合計を出さない人でも高さだけ確保する＝同じセットの全員の帯の高さをそろえる。rule は帯の下の線〔T154〕）。purpleMinLines は、同じセットの全員で紫の行数をそろえる
-		// （帯の高さがそろい、スクショの上端がずれない）
+		// opts … { cards, factors, effPanel, totalLines, totalReserve, purpleMinLines, rule, sizeK }
+		//   totalLines は合計の帯の2行の文字。totalReserve（合計を出さない人でも高さだけ確保する）と purpleMinLines（紫の行数の下限）は、
+		//   同じセットの全員の帯の高さをそろえて、スクショの上端がずれないようにするためのもの。rule は帯の下の線
 		function stitchDrawEffPersonBanner(width, groupLabel, totalDetected, sp70Count, factors, genes, opts) {
 			const B = EFF_BANNER;
-			// 字・余白・カードの基準の幅（T160: 2列の3列目では幅の STITCH_TWO_COL_BANNER_K 倍。パネル・合計の箱・行は列の幅いっぱいのまま）
+			// 字・余白・カードの基準の幅（2列の3列目では幅の STITCH_TWO_COL_BANNER_K 倍。パネル・合計の箱・行は列の幅いっぱいのまま）
 			const sizeK = (opts && opts.sizeK) || 1;
 			const U = (r) => Math.round(width * sizeK * r);
 			const withCards = !(opts && opts.cards === false);
@@ -9387,7 +9358,7 @@
 			const ctx = c.getContext('2d');
 			ctx.fillStyle = '#ffffff';
 			ctx.fillRect(0, 0, width, barHeight);
-			// 帯の下の線は opts.rule のときだけ（T154・決定 619・620: 3列では引かない〔人ごとに帯の高さが違うと階段になる〕。2列の3列目で人と人の間にだけ引く）
+			// 帯の下の線は opts.rule のときだけ（3列では引かない〔人ごとに帯の高さが違うと階段になる〕。2列の3列目で人と人の間にだけ引く）
 			if (opts && opts.rule) stitchDrawBannerRule(ctx, width, barHeight);
 
 			let y = U(B.topPad);
@@ -9520,29 +9491,11 @@
 			return c;
 		}
 
-		// ①-7：ハイライトバナー（検出数・sp70緑のシンプルな表示。
-		// 現行UIの「照合結果」カードと同じ配色：検出＝青系、sp70緑＝黄色/オレンジ系）
-		//
-		// factors / genes … scenarioFactorHighlight() / aptitudeGeneHighlight() の戻り値
-		//   （1件も選んでいない・1件も検出していなければ null）。
-		// 渡されたときは、カードの下に「名前：★の数」を画面のハイライトと同じ並び・
-		// 同じ文字列で1行ずつ焼き込む（4種以上検出していれば最後に「他」）。
-		// **因子の行の下に遺伝子の行が続く**（段H）。区別は**色**で付ける ―― 画面の印と同じで、
-		// 色＝どのカテゴリか（F-62）。間に空きを入れないのは、帯が縦に伸びると
-		// スクショの上に載る余白が増えるため。
-		// opts.cards   … false なら検出数・sp70緑のカードを省く（検出数カード OFF のとき）。
-		// opts.factors … false なら因子・遺伝子の行をまとめて省く（「シナリオ因子・遺伝子」OFF のとき）。
-		//   見出し（親A など）は両方 OFF でも常に出す。カード OFF・一覧 ON なら、見出しの下に一覧の行だけを
-		//   詰めて置く（行数は同じ run の中で全員同じなので、セット内の帯の高さは揃う）。
-		// opts.rule    … true なら帯の下に線を引く（2列の3列目の人と人の間だけ。T154・決定 619・620）。
-		// T154（決定 596・603・613）: カードはラベル（「検出」「sp70緑」）を左・数字を右（カードの右の内側に右寄せ）に1行で置き、
-		//   カードの高さを元の値（cardH＝幅の 0.185）の STITCH_CARD_BOX_K 倍にした。字の大きさ（ラベル cardH×0.28・数字 cardH×0.56・因子 cardH×0.26）は元のまま。
-		//   ラベルと数字は同じベースライン（数字の高さの中心をカードの中心に。効率を指定の合計の箱と同じ置き方）。モック lab/exam-2col-mock.js の drawPersonBannerV2 と同じ
-		/** 人ごとの画の並び（files の並び）に、因子一覧の6人分の人が1人でもいるか（T240。いれば2列を選んでいても3列で組む） */
+		/** 人ごとの画の並び（files の並び）に、因子一覧の6人分の人が1人でもいるか（いれば2列を選んでいても3列で組む） */
 		function stitchHasList6(filesList) {
 			return !!window.UmaFactorList && filesList.some(files => files && files.length && UmaFactorList.isList6(files));
 		}
-		/* 因子一覧の結合画像の字の大きさ（T265・おいもさんの決定「1.5版」）。物差しはスキルのパネルの名前の墨の高さ P で、列の幅に比例する
+		/* 因子一覧の結合画像の字の大きさ。物差しはスキルのパネルの名前の墨の高さ P で、列の幅に比例する
 		   （6人分は列の幅の 0.0326 倍・1人分は 0.0224 倍）。役目ごとの墨は P の倍率（人の見出し 1.5・大きな数 1.8・見出し 1.15・本文 1.0・補足 0.85）。
 		   字の指定＝墨÷（墨と指定の比）。戻り値は列の幅に対する字の指定の比。因子画面の結合画像には当てない */
 		const STITCH_LIST_PANEL_INK = { six: 0.0326, one: 0.0224 };
@@ -9551,7 +9504,7 @@
 				: (videos && videos[i] && videos[i].list && videos[i].list.type === 'list1') ? 'one' : null).filter(Boolean);
 			if (!kinds.length) return null;
 			const P = STITCH_LIST_PANEL_INK[kinds.every(k => k === 'six') && kinds.length === filesList.length ? 'six' : 'one'];
-			return { head: 1.5 * P / 0.875, big: 1.8 * P / 0.766, label: 1.15 * 1.3 * P / 0.954, body: 1.0 * P / 0.955, list: 1.15 * P / 0.955,   // 札の字は約1.3倍・因子と遺伝子の行は約1.15倍（T265・2026-12-19 おいもさんの決定）
+			return { head: 1.5 * P / 0.875, big: 1.8 * P / 0.766, label: 1.15 * 1.3 * P / 0.954, body: 1.0 * P / 0.955, list: 1.15 * P / 0.955,   // 札の字は約1.3倍・因子と遺伝子の行は約1.15倍
 				 sub: 0.85 * P / 0.94 };
 		}
 		/** ink があれば EFF_BANNER の字と行の高さを差し替えて draw を呼び、元に戻す（描画は同期） */
@@ -9567,7 +9520,7 @@
 			Object.assign(EFF_BANNER, vals);
 			try { return draw(); } finally { Object.assign(EFF_BANNER, old); }
 		}
-		/** 注記の帯の字を ink の本文（パネルの名前と同じ大きさ）にする（m は stitchNoteMetrics の戻り値。幅に入らなければ縮めずに折り返す。T265・1.0倍の決定） */
+		/** 注記の帯の字を ink の本文（パネルの名前と同じ大きさ）にする（m は stitchNoteMetrics の戻り値。幅に入らなければ縮めずに折り返す） */
 		function stitchInkNoteMetrics(ctx, m, referenceWidth, ink) {
 			if (!ink) return m;
 			const fontSize = Math.round(referenceWidth * ink.body);
@@ -9575,11 +9528,26 @@
 			return Object.assign({}, m, { fontSize: fontSize, lineH: Math.round(fontSize * 1.8) });
 		}
 
+		// 人ごとの帯: 検出数・sp70緑のシンプルな表示（検出＝青系、sp70緑＝黄色/オレンジ系）。
+		//
+		// factors / genes … scenarioFactorHighlight() / aptitudeGeneHighlight() の戻り値
+		//   （1件も選んでいない・1件も検出していなければ null）。
+		// 渡されたときは、カードの下に「名前：★の数」を画面のハイライトと同じ並び・
+		// 同じ文字列で1行ずつ焼き込む（4種以上検出していれば最後に「他」）。
+		// **因子の行の下に遺伝子の行が続く**。区別は**色**で付ける（画面の印と同じで、色＝どのカテゴリか）。
+		// 間に空きを入れないのは、帯が縦に伸びるとスクショの上に載る余白が増えるため。
+		// opts.cards   … false なら検出数・sp70緑のカードを省く（検出数カード OFF のとき）。
+		// opts.factors … false なら因子・遺伝子の行をまとめて省く（「シナリオ因子・遺伝子」OFF のとき）。
+		//   見出し（親A など）は両方 OFF でも常に出す。カード OFF・一覧 ON なら、見出しの下に一覧の行だけを詰めて置く。
+		// opts.rule    … true なら帯の下に線を引く（2列の3列目の人と人の間だけ）。
+		// カードはラベル（「検出」「sp70緑」）を左・数字を右（カードの右の内側に右寄せ）に1行で置く。
+		//   高さは cardH（幅の 0.185）の STITCH_CARD_BOX_K 倍、字の大きさは cardH に対する比。
+		//   ラベルと数字は同じベースライン（数字の高さの中心をカードの中心に。効率を指定の合計の箱と同じ置き方）。
 		function stitchDrawPersonBanner(width, groupLabel, totalDetected, sp70Count, factors, genes, opts) {
 			const ink = (opts && opts.ink) || null;
 			const withCards = !(opts && opts.cards === false);
 			const withFactors = !(opts && opts.factors === false);
-			// 字・余白・カードの高さの基準の幅（T160: 2列の3列目では幅の STITCH_TWO_COL_BANNER_K 倍。帯・カード・行は列の幅いっぱいのまま）
+			// 字・余白・カードの高さの基準の幅（2列の3列目では幅の STITCH_TWO_COL_BANNER_K 倍。帯・カード・行は列の幅いっぱいのまま）
 			const sw = width * ((opts && opts.sizeK) || 1);
 			const pad = Math.round(sw * 0.03);
 			const titleH = Math.round(sw * (ink ? ink.head : 0.065));
@@ -9599,7 +9567,7 @@
 			const listFont = Math.round(ink ? sw * ink.list : cardH * 0.26);
 			const listLineH = Math.round(listFont * 1.55);
 			const listBlockH = listLineCount ? (gapY + listLineCount * listLineH) : 0;
-			// 拡張モードの合計（評価点の合計÷消費SPの合計）の1行。渡されたときだけ（渡されなければ高さも描画も従来と同じ）。
+			// 拡張モードの合計（評価点の合計÷消費SPの合計）の1行。渡されたときだけ
 			// 効率を指定は専用の stitchDrawEffPersonBanner を使う
 			const totalText = (opts && opts.totalText) || null;
 			const totalFont = listFont;
@@ -9655,7 +9623,7 @@
 				});
 			}
 
-			// 拡張モードの合計（C-136・段5）。カードがあればその下、無ければ見出しのすぐ下
+			// 拡張モードの合計。カードがあればその下、無ければ見出しのすぐ下
 			let cardsPassed = false;
 			if (totalText) {
 				if (withCards) y += cardBoxH + gapY;
@@ -9738,12 +9706,9 @@
 			const added = (scope === 'expanded') ? EXPANDED_EXTRA_SKILL_NAMES.slice() : [];
 			const removed = (scope === 'curated')
 				? CURATED_EXCLUDED_IDS.map(id => EXAM_NAME_BY_ID[id]).filter(Boolean) : [];
-			// **検出したものだけ**を並べる（64セッション目・段E）。以前は選んだ全件を
-			// 1行に並べていたが、24種をまとめて対象にする形（段D）では常に24種になり、
-			// 長大なうえ「対象にした」ことしか伝えない。**帯＝人ごとの上位3種／
-			// この脚注＝画像に入っている人の全検出分**、という役割分担にする。
-			// **遺伝子も同じ規則で1行足す**（段H）。因子と合算せず**並記**にするのは、
-			// 選ぶときに分けているから（C-70 の13節）。
+			// **検出したものだけ**を並べる。選んだ全件を並べると、24種をまとめて対象にしたときに長大になり、
+			// 「対象にした」ことしか伝わらない。**帯＝人ごとの上位3種／この脚注＝画像に入っている人の全検出分**、
+			// という役割分担。**遺伝子も同じ規則で1行足す**。因子と合算しないのは、選ぶときに分けているから。
 			const seen = (personIdxs && personIdxs.length) ? personIdxs : activePersonIndexes();
 			const detected = (names) => names.filter(name => seen.some(i => starsFor(i, name) !== undefined));
 			const factors = detected(activeScenarioFactors(run));
@@ -9761,17 +9726,16 @@
 		// **字の大きさの基準にもなる**（stitchNoteMetrics の sizingText）。上（脚注）と
 		// 下（補助テキスト欄）で同じ値を使うため、この1行を渡す形で揃えている。
 		const STITCH_COUNT_NOTE = '※「〇〇の目覚め」は対応する緑スキルと個別にカウントしています。';
-		// 効率を指定のときの脚注（改善2・G）。補助テキストの帯の先頭に、常に（検出数カードのオン・オフに関わらず）置く。
+		// 効率を指定のときの脚注。補助テキストの帯の先頭に、常に（検出数カードのオン・オフに関わらず）置く。
 		// 区間まとめパネルの検出数・合計は、拡張モードの辞書で1種ずつ数える（目覚めは対応する緑スキルとは別の行）ので、「個別にカウント」は実際の数え方と合っている
 		const EFF_COUNT_NOTE = '※継承固有・レース因子(スキル)は集計に含めていません。『〇〇の目覚め』は対応する緑スキルと個別にカウントしています。';
-		// 効率を指定のときの2つ目の脚注（C-141・微調整3・B）。EFF_COUNT_NOTE の下に、別の1行として常に置く（検出数カードのオン・オフに関わらず。ほかのモードには出さない）
+		// 効率を指定のときの2つ目の脚注。EFF_COUNT_NOTE の下に、別の1行として常に置く（検出数カードのオン・オフに関わらず。ほかのモードには出さない）
 		const EFF_STAR_NOTE = '※”合計評価点（★補正）”は、各スキルの評価点に重みづけをした合計値です（★3＝1、★2＝2/3、★1＝1/3）。';
 
 		// 帯の骨格（stitchWrapText / stitchNoteMetrics / stitchDrawNoteBar / STITCH_NOTE_COLOR）は
-		// js/stitch.js にある（59セッション目・段3 に special.html と共通化した）。
+		// js/stitch.js にある（special.html と共通）。
 
-		// 数え方の脚注だけの帯。バナーとスクショ群の間（＝これまで補助テキスト欄が
-		// あった場所）に置く。右揃えなのも従来どおり。
+		// 数え方の脚注だけの帯。バナーとスクショ群の間に、右揃えで置く。
 		function stitchDrawCountNoteBar(totalWidth, referenceWidth, ink) {
 			const c = document.createElement('canvas');
 			const ctx = c.getContext('2d');
@@ -9791,19 +9755,6 @@
 			return c;
 		}
 
-		// 共有の補助テキスト欄（セット内の全員分の横幅を使う）。
-		// **スクショ群の下**に、いちばん長い列の下端より下へ全幅で置く。
-		// 短い列の下にできる空きへは詰めない（列ごとに読む場所がばらけるため）。
-		// 上端に区切り線を引いて、スクショとの境目が分かるようにする。
-		//
-		// markInfo … 印の凡例。{ kinds: [使った区分], suppressed: [印を付けなかった理由] }。
-		//   印が OFF のときはどちらも空。書くことが1行も無ければ **null を返す**
-		//   （欄そのものを置かない。区切り線だけが取り残されないように）。
-		// show … { legend, conditions }。どちらも省略時は true（stitchShowEffective() の値を渡す）。
-		//   legend が false なら印にまつわる行（見かた・無い行の説明・付けなかった理由）を全部省く。
-		//   conditions が false なら集計条件（追加／除外スキル・シナリオ因子・遺伝子）の行を省く。
-		// run … 押した時点のスナップショット（captureRun）。集計条件の行はこの範囲・シナリオ因子・遺伝子で書く。
-		// personIdxs … この画像に入っている人。シナリオ因子・遺伝子の行を「誰かが検出したぶん」に絞るのに使う。
 		/* 文を切れ目で区切り、1行に収まるだけ詰めて並べる（語の途中では切らない）。
 		   切れ目は、括弧の外の「、」「。」のあとと、括弧（「（」）の前。括弧ごと1行に入らないときだけ、括弧の中の「、」のあとで切る。
 		   それでも1行に収まらない1つは、その中を stitchWrapText で折り返す。 */
@@ -9837,6 +9788,19 @@
 			return lines;
 		}
 
+		// 共有の補助テキスト欄（セット内の全員分の横幅を使う）。
+		// **スクショ群の下**に、いちばん長い列の下端より下へ全幅で置く。
+		// 短い列の下にできる空きへは詰めない（列ごとに読む場所がばらけるため）。
+		// 上端に区切り線を引いて、スクショとの境目が分かるようにする。
+		//
+		// markInfo … 印の凡例。{ kinds: [使った区分], suppressed: [印を付けなかった理由], effNote: 効率を指定か }。
+		//   印が OFF のときは kinds・suppressed とも空。書くことが1行も無ければ **null を返す**
+		//   （欄そのものを置かない。区切り線だけが取り残されないように）。
+		// show … { legend, conditions }。どちらも省略時は true（stitchShowEffective() の値を渡す）。
+		//   legend が false なら印の見かたと無い行の説明を省く。印を付けなかった理由も省くが、効率を指定では出す。
+		//   conditions が false なら集計条件（追加／除外スキル・シナリオ因子・遺伝子）の行を省く。
+		// run … 押した時点のスナップショット（captureRun）。集計条件の行はこの範囲・シナリオ因子・遺伝子で書く。
+		// personIdxs … この画像に入っている人。シナリオ因子・遺伝子の行を「誰かが検出したぶん」に絞るのに使う。
 		function stitchDrawSharedNoteBar(totalWidth, referenceWidth, markInfo, show, run, personIdxs, ink) {
 			const s = Object.assign({ legend: true, conditions: true }, show || {});
 			// 測るための ctx（帯そのものは js/stitch.js の stitchDrawNoteBar が別のCanvasに描く）。
@@ -9849,7 +9813,7 @@
 			// 印の凡例。使った区分だけを並べる。記号は色で描き分けるので、
 			// 文字ではなく結果画像と同じ drawSkillMark() で描く。
 			const info = markInfo || {};
-			// 効率を指定（C-136・改善2）: 印の凡例と「印の無い行の説明」は出さない（区間まとめパネルが凡例に当たる）。
+			// 効率を指定: 印の凡例と「印の無い行の説明」は出さない（区間まとめパネルが凡例に当たる）。
 			// 数え方の脚注を先頭に常に置く。蹄鉄を付けられなかった理由（画面の形が未対応など）は、蹄鉄を描く設定のときに出す
 			const effNote = !!info.effNote;
 			const markColors = (s.legend && info.kinds && info.kinds.length) ? attrMarkColors() : null;
@@ -9900,7 +9864,7 @@
 		}
 
 		/* ============================================================
-		 * ②コピー用コメント生成（親A/祖A1/祖A2等それぞれ個別）
+		 * コピー用コメント生成（親A/祖A1/祖A2等それぞれ個別）
 		 * 例: "sp70緑：10種、緑18種（目覚め重複除外）"（実質53種モード時）
 		 *     "sp70緑：10種、緑18種（目覚め含む）"（59種個別モード時）
 		 * 分母は含めない。スキル名の列挙も行わない。
@@ -9911,25 +9875,26 @@
 		}
 
 		/* ============================================================
-		 * 2列の結合画像（T154。決定 583〜588・596〜620。モック lab/exam-2col-mock.html の「596版」）
+		 * 2列の結合画像
 		 *
 		 *  ┌ 親（1枚目の上の欄＋画像）│ 祖1          │ 親A の帯（見出し・カード・因子）── 線
 		 *  │                          │（同じ縮小率） │ 祖A1 の帯                      ── 線
 		 *  │                          │ 祖2          │ 祖A2 の帯（下の線なし）
 		 *  │                          │              │ 脚注（左詰め・上の線なし）
 		 *  │                          │              │ 凡例・印の断り（脚注との間は行の高さの半分）
-		 *  └ （印＋凡例だけのときは、凡例を1・2列目の下に幅いっぱいで。3列目は置かない＝決定 618。上の区切り線なし＝決定 647）
-		 *  ・T160（決定 646・655・656・662）: 親がいないセットは祖1｜祖2 を縮めずに横に並べる（祖が1人なら1列目だけ）。
-		 *    3列目の帯の字・余白・カードの高さは列の幅の 0.85 倍を基準に（STITCH_TWO_COL_BANNER_K）。補助の帯の字は 40px で列の幅で折り返す。
+		 *  └ （印＋凡例だけのときは、凡例を1・2列目の下に幅いっぱいで。3列目は置かない。上の区切り線なし）
+		 *  ・親がいないセットは祖1｜祖2 を縮めずに横に並べる（祖が1人なら1列目だけ）。
+		 *    3列目の帯の字・余白・カードの高さは列の幅の STITCH_TWO_COL_BANNER_K 倍を基準にする。補助の帯の字は 40px で列の幅で折り返す
+		 *    （どちらも、因子一覧の画では stitchListInk の大きさ）。
 		 *
-		 *  ・UmaStar の2列（special.html の composeFamilyImage2・T98）と同じ決まり: 人の画像は小窓の左右の端で切る（両側を削らない）／
+		 *  ・UmaStar の2列（special.html の composeFamilyImage2）と同じ決まり: 人の画像は小窓の左右の端で切る（両側を削らない）／
 		 *    親（セットの1人目）だけ1枚目の上の欄（小窓の上端の帯〜結合の描き始めの行）を先頭に足す／祖2人は同じ縮小率で、2人の高さの合計を
 		 *    1列目の高さにそろえる（拡大しない・間は空けない）／画素数が上限を超えるときは全体を同じ割合で縮める。
 		 *    小窓の帯が見つからない人は、切らず・上の欄も足さない。
-		 *  ・3列目は人の上端から・幅は親の列と同じ（決定 598）。列の間は 8px（3列の人の間と同じ）・外の余白なし。右の列が長ければ画は縦に伸びる（決定 600）。
-		 *  ・人の画像に見出しは付けない（決定 601）。帯（見出し）は、通常・めろっぷ拡張では検出数カードかシナリオ因子・遺伝子が ON のときだけ、
-		 *    効率を指定ではいつも（決定 596・605）。効率を指定の3人の帯の高さはそろえない（決定 612）。集計条件は描かない（決定 596）。
-		 *  ・3列目に描くものが無いときは3列目を置かない（決定 615）。
+		 *  ・3列目は人の上端から・幅は親の列と同じ。列の間は 8px（3列の人の間と同じ）・外の余白なし。右の列が長ければ画は縦に伸びる。
+		 *  ・人の画像に見出しは付けない。帯（見出し）は、通常・めろっぷ拡張では検出数カードかシナリオ因子・遺伝子が ON のときだけ、
+		 *    効率を指定ではいつも。効率を指定の3人の帯の高さはそろえない。集計条件は描かない。
+		 *  ・3列目に描くものが無いときは3列目を置かない。
 		 * ------------------------------------------------------------ */
 		const STITCH_TWO_COL_MAX_PIXELS = 16000000;   // special.html の STITCH_LAYOUT.maxPixels と同じ（iOS の Canvas の面積）
 		const STITCH_TWO_COL_GAP = 8;                 // 列の間（stitchConcatHorizontallyTopAligned の既定と同じ）
@@ -9985,18 +9950,11 @@
 			return out;
 		}
 
-		/* 2列の3列目の補助の帯。stitchDrawSharedNoteBar と同じ字の大きさ（数え方の脚注の1行が列の幅に入る大きさ。決定 599）・行の中身・行の順・折り返し方で、次だけ違う:
-		   上の区切り線を引かない（決定 596・606）／脚注（通常・めろっぷ拡張は数え方の脚注〔検出数カードが ON のとき〕・効率を指定は2つの脚注）を先頭に左詰め／
-		   集計条件の行は描かない（決定 596）。脚注のまとまりと、凡例・印の断りのまとまりの間は、線の代わりに行の高さの半分を空ける（決定 616）。
-		   書くことが無ければ null。markInfo は stitchDrawSharedNoteBar と同じ形。show は stitchShowEffective の値 */
-		/* T160（決定 656・662）: 字は 40px に固定し、列の幅で折り返す（脚注の1行が列の幅に入るまで縮める決まり〔599〕はやめた。DMM版の縦画面のように列が細くても縮めない）。
-		   行の高さは字の STITCH_TWO_COL_NOTE_LINE 倍（3列の帯の 1.8 倍より詰める。折り返した脚注が1つの文に見えるように）。
-		   「印＋凡例だけ」で1・2列目の下に置く帯もこの関数で描く（同じ字の大きさ・上の区切り線なし〔647〕）。左の余白は referenceWidth の 0.03（3列の帯と同じ） */
-		const STITCH_TWO_COL_NOTE_FONT = 40;     // 補助の帯の字の大きさ（px。662）
+		const STITCH_TWO_COL_NOTE_FONT = 40;     // 補助の帯の字の大きさ（px）
 		const STITCH_TWO_COL_NOTE_LINE = 1.5;    // 行の高さ（字に対する割合）
 		const STITCH_TWO_COL_NOTE_TOP = 0.6;     // 帯の上の余白（行の高さに対する割合）
 		const STITCH_TWO_COL_GROUP_GAP = 0.5;    // 脚注と凡例の間（行の高さに対する割合）
-		// 2列の3列目の帯（見出し・カード・シナリオ因子と遺伝子の字・効率を指定のパネルと合計）の字・余白・カードの高さの倍率（T160・656）
+		// 2列の3列目の帯（見出し・カード・シナリオ因子と遺伝子の字・効率を指定のパネルと合計）の字・余白・カードの高さの倍率
 		const STITCH_TWO_COL_BANNER_K = 0.85;
 		function stitchTwoColNoteMetrics(ctx, width, referenceWidth, ink) {
 			const fontSize = ink ? Math.round(referenceWidth * ink.body) : STITCH_TWO_COL_NOTE_FONT;
@@ -10004,7 +9962,7 @@
 			ctx.font = 'bold ' + fontSize + 'px sans-serif';
 			return { fontSize: fontSize, pad: pad, maxTextWidth: Math.max(fontSize, width - pad * 2), lineH: Math.round(fontSize * STITCH_TWO_COL_NOTE_LINE) };
 		}
-		// 字で折り返したあと、行の頭に句読点・閉じ括弧が来たら、前の行の最後の字を一緒に次の行へ送る（「。」だけの行を作らない。T160）
+		// 字で折り返したあと、行の頭に句読点・閉じ括弧が来たら、前の行の最後の字を一緒に次の行へ送る（「。」だけの行を作らない）
 		const STITCH_LINE_HEAD_NG = '、。，．）」』】〕〉》！？・ー';
 		function stitchTwoColWrap(ctx, text, maxW) {
 			const lines = stitchWrapText(ctx, text, maxW);
@@ -10017,6 +9975,13 @@
 			}
 			return lines;
 		}
+		/* 2列の3列目の補助の帯。行の中身・行の順は stitchDrawSharedNoteBar と同じで、次だけ違う:
+		   上の区切り線を引かない／脚注（通常・めろっぷ拡張は数え方の脚注〔検出数カードが ON のとき〕・効率を指定は2つの脚注）を先頭に左詰め／
+		   集計条件の行は描かない。脚注のまとまりと、凡例・印の断りのまとまりの間は、線の代わりに行の高さの半分を空ける。
+		   字は STITCH_TWO_COL_NOTE_FONT に固定し、列の幅で折り返す（DMM版の縦画面のように列が細くても縮めない。因子一覧の画では stitchListInk の本文の大きさ）。
+		   行の高さは字の STITCH_TWO_COL_NOTE_LINE 倍（3列の帯の 1.8 倍より詰める。折り返した脚注が1つの文に見えるように）。
+		   「印＋凡例だけ」で1・2列目の下に置く帯もこの関数で描く。左の余白は referenceWidth の 0.03（3列の帯と同じ）。
+		   書くことが無ければ null。markInfo は stitchDrawSharedNoteBar と同じ形。show は stitchShowEffective の値 */
 		function stitchDrawTwoColNoteBar(width, referenceWidth, markInfo, show, ink) {
 			const ctx = document.createElement('canvas').getContext('2d');
 			const m = stitchTwoColNoteMetrics(ctx, width, referenceWidth, ink);
@@ -10078,7 +10043,7 @@
 		 * 2列の1枚を組み立てる（同期。検査はここを直接呼べる）。
 		 * p.parent … 親の列の Canvas（stitchTwoColPerson。無ければ null）／p.grands … 祖の Canvas の並び（祖1・祖2 の順。無い人は除く）
 		 * p.col3 … 3列目に縦に並べる部品の並び（null は飛ばす。空なら3列目を置かない）／p.col3W … 3列目の幅
-		 * p.under … (spanW) => Canvas|null。1・2列目の下に幅いっぱいで置く帯（印＋凡例だけのとき。決定 618）
+		 * p.under … (spanW) => Canvas|null。1・2列目の下に幅いっぱいで置く帯（印＋凡例だけのとき）
 		 * 返す Canvas に _layout を添える
 		 */
 		function stitchComposeTwoCol(p) {
@@ -10086,7 +10051,7 @@
 			const parent = p.parent || null;
 			const grands = (p.grands || []).filter(Boolean);
 			const sumGH = grands.reduce((s, c) => s + c.height, 0);
-			// T160（決定 646・655）: 親がいないときは祖を縮めずに横に並べる（1列目＝祖1・2列目＝祖2。祖が1人なら1列目だけ）
+			// 親がいないときは祖を縮めずに横に並べる（1列目＝祖1・2列目＝祖2。祖が1人なら1列目だけ）
 			const colH = parent ? parent.height : (grands.length ? Math.max.apply(null, grands.map(c => c.height)) : 0);
 			const gScale = (parent && grands.length) ? Math.min(1, colH / sumGH) : 1;
 			const gs = grands.map(c => ({ c: c, w: Math.max(1, Math.round(c.width * gScale)), h: Math.max(1, Math.round(c.height * gScale)) }));
@@ -10126,7 +10091,7 @@
 				ctx.drawImage(g.c, x, gy, g.w, g.h);
 				layout.grands.push({ x: x, y: gy, w: g.w, h: g.h, scale: gScale, band: !!(g.c._twoCol && g.c._twoCol.band) });
 				if (parent) gy += g.h;
-				else x += g.w + GAP;   // 親がいないときは横に並べる（T160）
+				else x += g.w + GAP;   // 親がいないときは横に並べる
 			});
 			if (under) {
 				ctx.drawImage(under, 0, colH);
@@ -10149,57 +10114,57 @@
 
 		// 指定セット(0=親Aセット, 1=親Bセット)について、アップロード済みの人（1〜3人）
 		// それぞれを縦結合し、バナー・注意書きバーとともに横結合した最終Canvasを返す。
-		// アップロードが1人分のみの場合は横結合をスキップしてその1人分を返す（①-5）。
+		// 1人分のみの場合は横結合をスキップしてその1人分を返す。
 		// セット内の誰もアップロードしていない場合はnullを返す。
 		// run … 押した時点のスナップショット（captureRun）。**必須**。画像・設定はすべてここから読み、
 		//       グローバル（persons / stitchShow / targetScopeMode など）は見ない。
-		// onPersonStart(label) … 1人分の結合に着手する直前に呼ばれる進捗通知（任意。段2）。
+		// onPersonStart(label) … 1人分の結合に着手する直前に呼ばれる進捗通知（任意）。
 		async function buildStitchedSetImage(setIdx, run, onPersonStart) {
 			if (!run) throw new Error('buildStitchedSetImage: run（押した時点のスナップショット）が要ります');
 			const baseIdx = setIdx * 3;
-			// 入れる人（T188・決定 791〜793）: 絞るのは結合画像だけ（OCR・照合結果・Deck へ送るぶんは全員のまま）。run に無ければ3人
+			// 入れる人: 絞るのは結合画像だけ（OCR・照合結果・Deck へ送るぶんは全員のまま）。run に無ければ3人
 			const upTo = run.persons >= 1 && run.persons <= 3 ? run.persons : 3;
 			const activeIndexes = [0, 1, 2].map(r => baseIdx + r).filter(i => run.files[i].length > 0 && i - baseIdx < upTo);
 			if (activeIndexes.length === 0) return null;
 
 			const equivalence = (run.countMode === 'equivalence');
-			// 効率で選ぶ（C-136・改善D）: 結合画像の「検出」「sp70緑」のカード（とコメントのコピー）は、既定の135種・sp70緑17種を
-			// 母数とした従来の集計にする（同じ画像を既定で判定したときと同じ値。判定の表も135種のまま）
+			// 効率を指定: 結合画像の「検出」「sp70緑」のカード（とコメントのコピー）は、既定の135種・sp70緑17種を
+			// 母数とした集計にする（同じ画像を既定で判定したときと同じ値。判定の表も135種のまま）
 			const effScope = (run.scope === 'efficiency');
 			const sp70Ids = new Set(effScope ? SP70_GREEN_17_IDS : effectiveBaseIds(SP70_GREEN_17_IDS, run));
 			const greenIds = new Set(effScope ? GREEN_59_IDS : effectiveBaseIds(GREEN_59_IDS, run));
 
 			const bannerCanvases = [];
 			const effBannerSpecs = []; // 効率を指定の帯は、同じセットの全員で紫の行数をそろえるため、全員ぶんをそろえてから描く
-			const bannerSpecs = [];    // 2列（T154）の3列目の帯は幅が親の列の幅なので、全員ぶんをそろえてから描く（通常・めろっぷ拡張も）
+			const bannerSpecs = [];    // 2列の3列目の帯は幅が親の列の幅なので、全員ぶんをそろえてから描く（通常・めろっぷ拡張も）
 			const contentCanvases = [];
-			const wideCanvases = [];   // 2列（T154）に置く人（stitchTwoColPerson。印を描いた後・小窓の端で切ったもの）
+			const wideCanvases = [];   // 2列に置く人（stitchTwoColPerson。印を描いた後・小窓の端で切ったもの）
 			const personMeta = []; // コピー機能用に、personIdx・sp70・green・labelを保持
 
 			const allWarnings = [];
-			const videoWarnLabels = [];   // 確かでない継ぎ目のある、動画から来た人（人の単位の警告。T139。special.html と同じ）
-			// 何を焼き込むか（検出数カード／シナリオ因子／凡例／集計条件）。印は drawAttrIconsOnPerson が run から見る
-			// T240（おいもさんの決定）: 因子一覧の6人分の人が入る組は、2列を選んでいても3列と同じ並び・同じ中身にする
+			const videoWarnLabels = [];   // 確かでない継ぎ目のある、動画から来た人（人の単位の警告）
+			// 何を焼き込むか（検出数カード／シナリオ因子・遺伝子／凡例／集計条件）。印は drawAttrIconsOnPerson が run から見る。
+			// 因子一覧の6人分の人が入る組は、2列を選んでいても3列と同じ並び・同じ中身にする
 			// （6人分の人の画はスキルのパネルが1列なので、2列の右の列に積む祖1・祖2 がとても小さくなる）
 			const show = stitchShowEffective(stitchHasList6(activeIndexes.map(i => run.files[i])) ? Object.assign({}, run, { cols: 3 }) : run);
-			const twoCol = show.cols === 2;   // 2列（T154）
-			// 因子一覧の画の字の大きさ（T265）。因子画面の画は null（今までどおり）
+			const twoCol = show.cols === 2;
+			// 因子一覧の画の字の大きさ。因子画面の画は null（字は変えない）
 			const ink = stitchListInk(activeIndexes.map(i => run.files[i]), activeIndexes.map(i => run.videos ? run.videos[i] : null));
 			// 印の凡例に出すもの（セット内の全員ぶんをまとめる）
 			const usedMarkKinds = new Set();
 			const markSuppressed = new Set();
-			// 効率で選ぶ（C-136）: 左の印の代わりに蹄鉄（段4）。画像を読めなければ蹄鉄だけ省いて結合は続ける
+			// 効率を指定: 左の印の代わりに蹄鉄。画像を読めなければ蹄鉄だけ省いて結合は続ける
 			const effOn = !!(run.scope === 'efficiency' && run.eff && effData);
 			const effImgs = effOn ? await loadEffIconImages() : null;
 			const effMarks = [];
 			for (const idx of activeIndexes) {
 				const label = PERSON_LABELS[idx];
 				if (onPersonStart) onPersonStart(label);
-				// 動画から来た人は選ぶときのずれで組み立てる（T139。stitchPersonCanvas。それ以外は今までどおり stitchOnePerson）
+				// 1人分の結合（動画から来た人は選ぶときのずれで組み立てる）
 				const contentCanvas = await stitchPersonCanvas(run.files[idx], run.videos ? run.videos[idx] : null, label);
 				if (!contentCanvas) continue;
 				if (contentCanvas._fromVideo && contentCanvas._videoUncertain) videoWarnLabels.push(label);
-				const deckShot = !!(run.deck && window.UmaDeckImages);   // T126: Deck α の登録の画面に出す1人分の画像（印を焼いたあとで書く）
+				const deckShot = !!(run.deck && window.UmaDeckImages);   // Deck α の登録の画面に出す1人分の画像（印を焼いたあとで書く）
 				// 動画から来た人の継ぎ目は、画像の番号で言う警告ではなく人の単位の警告（videoWarnLabels）で知らせる
 				if (!contentCanvas._fromVideo && contentCanvas._stitchWarnings && contentCanvas._stitchWarnings.length) {
 					allWarnings.push(...contentCanvas._stitchWarnings);
@@ -10215,7 +10180,7 @@
 				}
 				mark.kinds.forEach(k => usedMarkKinds.add(k));
 				if (mark.suppressed) markSuppressed.add(mark.suppressed);
-				// T126（決定 418）: 印を焼いたあとの1人分を、別の IndexedDB に書いておく（待たない。新UI のときだけ）
+				// 印を焼いたあとの1人分を、別の IndexedDB に書いておく（待たない。新UI のときだけ）
 				if (deckShot) {
 					const tk = UmaDeckImages.tokenOf(run.files[idx]);
 					deckAlphaShotToken[idx] = tk;
@@ -10224,7 +10189,7 @@
 				const detected = countDetected(idx, run);
 				const sp70Count = countCategory(idx, sp70Ids, false);
 				const greenCount = countCategory(idx, greenIds, equivalence);
-				// 区間まとめパネル（効率を指定のとき常に）と合計＝評価点の合計÷消費SPの合計（効率を指定のとき常に／拡張モードでは検出数カードに従う）。C-136・段5・改善2
+				// 区間まとめパネル（効率を指定のとき常に）と合計＝評価点の合計÷消費SPの合計（効率を指定のとき常に／拡張モードでは検出数カードに従う）
 				let effPanel = null, totalText = null, totalLines = null;
 				if (effOn) {
 					const items = effPersonItems(idx, run) || [];
@@ -10244,7 +10209,7 @@
 					opts: effOn ? { cards: show.banner, factors: show.scenario, effPanel: effPanel, totalLines: totalLines }
 						: { cards: show.banner, factors: show.scenario, totalText: totalText } });
 				if (twoCol) {
-					// 2列（T154）: 印を描いた後の画像を小窓の端で切る。親（セットの1人目）だけ1枚目の上の欄を足す（決定 585）。帯は下で3列目の幅で描く
+					// 2列: 印を描いた後の画像を小窓の端で切る。親（セットの1人目）だけ1枚目の上の欄を足す。帯は下で3列目の幅で描く
 					wideCanvases.push({ idx: idx, canvas: await stitchTwoColPerson(contentCanvas, run.files[idx], idx === baseIdx) });
 				} else if (effOn) {
 					// 効率を指定: 情報領域を縦に詰めた専用の帯（stitchDrawEffPersonBanner）。全員ぶんをそろえてから描く
@@ -10267,23 +10232,23 @@
 				effNote: effOn
 			};
 			if (twoCol) {
-				// 2列（T154）。3列目の幅は親の列と同じ（決定 598。親がいなければ最初の人の列の幅）
+				// 2列。3列目の幅は親の列と同じ（親がいなければ最初の人の列の幅）
 				const parentWide = wideCanvases.find(w => w.idx === baseIdx);
 				const grandWides = wideCanvases.filter(w => w.idx !== baseIdx).map(w => w.canvas);
 				const col3W = (parentWide || wideCanvases[0]).canvas.width;
-				// 見出し（＝帯）を出すか（決定 596・605）
+				// 見出し（＝帯）を出すか
 				const headings = effOn || show.banner || show.scenario;
-				// 帯は 親→祖1→祖2 の順。人と人の間にだけ線（決定 620）。効率を指定の3人の帯の高さはそろえない（決定 612）
-				// 字・余白・カードの高さは列の幅の STITCH_TWO_COL_BANNER_K 倍を基準にする（T160・656）
+				// 帯は 親→祖1→祖2 の順。人と人の間にだけ線。効率を指定の3人の帯の高さはそろえない。
+				// 字・余白・カードの高さは列の幅の STITCH_TWO_COL_BANNER_K 倍を基準にする
 				const banners2 = headings ? bannerSpecs.map((sp, i) => {
-					const opts = Object.assign({}, sp.opts, { rule: i < bannerSpecs.length - 1, sizeK: ink ? 1 : STITCH_TWO_COL_BANNER_K, ink: ink });   // T265: 因子一覧の画は字を縮めない（見出しは P の 1.5 倍）
+					const opts = Object.assign({}, sp.opts, { rule: i < bannerSpecs.length - 1, sizeK: ink ? 1 : STITCH_TWO_COL_BANNER_K, ink: ink });   // 因子一覧の画は字を縮めない
 					return effOn
 						? stitchWithEffInk(ink, () => stitchDrawEffPersonBanner(col3W, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes, opts))
 						: stitchDrawPersonBanner(col3W, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes, opts);
 				}) : [];
 				const notes2 = stitchDrawTwoColNoteBar(col3W, col3W, markInfo, show, ink);
 				// 印＋凡例だけのとき（見出しが出ない）は、3列目を置かず、凡例を1・2列目の下に幅いっぱいの帯で置く
-				// （決定 618 の左の余白〔3列の帯と同じ〕。T160: 字は3列目の補助の帯と同じ 40px・上の区切り線なし〔647・656・662〕）
+				// （左の余白は3列の帯と同じ。字は3列目の補助の帯と同じ・上の区切り線なし）
 				const legendUnder = !headings && !!notes2;
 				const out = stitchComposeTwoCol({
 					parent: parentWide ? parentWide.canvas : null,
@@ -10297,7 +10262,7 @@
 				out._personMeta = personMeta;
 				out._stitchWarnings = allWarnings;
 				out._videoWarnLabels = videoWarnLabels;
-				out._personLabels = personMeta.map(m => m.label);   // 結合画像に入れた人（T188）
+				out._personLabels = personMeta.map(m => m.label);   // 結合画像に入れた人
 				out._effMarks = effMarks;
 				return out;
 			}
@@ -10305,7 +10270,7 @@
 			// 効率を指定の帯: 紫の行数を全員でそろえて（帯の高さをそろえて）描く
 			if (effBannerSpecs.length) {
 				const minLines = stitchWithEffInk(ink, () => Math.max.apply(null, effBannerSpecs.map(sp => effPurpleLayout(sp.width, sp.factors, sp.genes, show.scenario).lineCount)));
-// 合計の箱は、同じセットの誰かが持っていれば、持たない人にも高さだけ確保する（帯の高さをそろえる。微調整1・B）
+// 合計の箱は、同じセットの誰かが持っていれば、持たない人にも高さだけ確保する（帯の高さをそろえる）
 const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				effBannerSpecs.forEach(sp => {
 					bannerCanvases[sp.slot] = stitchWithEffInk(ink, () => stitchDrawEffPersonBanner(sp.width, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes,
@@ -10314,7 +10279,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			}
 			const bannerRow = bannerCanvases.length === 1 ? bannerCanvases[0] : stitchConcatHorizontallyTopAligned(bannerCanvases);
 			const contentRow = contentCanvases.length === 1 ? contentCanvases[0] : stitchConcatHorizontallyTopAligned(contentCanvases);
-			// 数え方の脚注はスクショの上（従来の位置）に残し、補助テキスト欄は
+			// 数え方の脚注はスクショの上に置き、補助テキスト欄は
 			// スクショ群の下へ置く。contentRow は上揃えの横結合なので高さ＝いちばん長い列。
 			// その下に敷けば、短い列の下の空きには入らず、全幅で並ぶ。
 			// 帯の幅の基準は**スクショの行**（contentRow）に取る。バナーの行は各人のスクショと
@@ -10323,7 +10288,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			const rowWidth = contentRow.width;
 			// 数え方の脚注は検出数カードに従う（カードの数の断りなので、カードが無ければ出さない。
 			// シナリオ因子の ON/OFF には関わらない）
-			// 効率を指定は、この脚注を補助テキストの帯の先頭へ移した（常に出すため。stitchDrawSharedNoteBar の effNote）
+			// 効率を指定は、この脚注を補助テキストの帯の先頭に置く（常に出すため。stitchDrawSharedNoteBar の effNote）
 			const countNoteBar = (show.banner && !effOn) ? stitchDrawCountNoteBar(rowWidth, contentCanvases[0].width, ink) : null;
 			const noteBar = stitchDrawSharedNoteBar(rowWidth, contentCanvases[0].width, markInfo,
 				{ legend: show.legend, conditions: show.conditions }, run, personMeta.map(p => p.idx), ink);
@@ -10351,34 +10316,32 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			finalCanvas._personMeta = personMeta; // コピーボタン描画用に一時保持
 			finalCanvas._stitchWarnings = allWarnings;
 			finalCanvas._videoWarnLabels = videoWarnLabels;
-			finalCanvas._personLabels = personMeta.map(m => m.label);   // 結合画像に入れた人（T188）
-			finalCanvas._effMarks = effMarks; // 効率で選ぶの蹄鉄を置いた数と大きさ（検査・開発ログ用）
+			finalCanvas._personLabels = personMeta.map(m => m.label);   // 結合画像に入れた人
+			finalCanvas._effMarks = effMarks; // 効率を指定の蹄鉄を置いた数と大きさ（検査・開発ログ用）
 			return finalCanvas;
 		}
 
-		// 処理中の多重実行を防ぐためのフラグ。「OCR処理＋画像結合」ボタンは処理中
-		// disabledになるが、連打でイベントが取りこぼされるケースに備えて二重の
-		// 安全策とする（special.htmlで確認された「3連打で結合画像が3枚並ぶ」
-		// 不具合と同一原因のため、同じ設計で対処）。
+		// 処理中の多重実行を防ぐためのフラグ。押したボタンは処理中も disabled にならない
+		// （aria-disabled で示すだけ）ので、連打はこのフラグと busyBtnId で止める
+		// （止めないと、同じ結合画像が何枚も並ぶ）。
 		let stitchInProgress = false;
 
 		// 「OCR処理＋画像結合を開始する」ボタンから呼ばれるエントリーポイント。
-		// 既存のOCR処理(processImages)を先に実行し、その後に画像結合を行う。
-		// 処理中はボタンを無効化し、完了後の再クリックでは（runImageStitching側で
-		// container.innerHTMLを都度クリアするため）前回の結合結果が上書きされる。
+		// OCR処理(processImages)を先に実行し、その後に画像結合を行う。
+		// 前回の結合結果は、runImageStitching が消してから作り直す。
 		async function processImagesAndStitch() {
-			if (stitchInProgress || busyBtnId) return; // 多重クリック防止（T123: 「OCR処理を開始する」の実行中も受け付けない）
+			if (stitchInProgress || busyBtnId) return; // 多重クリック防止（「OCR処理を開始する」の実行中も受け付けない）
 			stitchInProgress = true;
-			// T123（決定 405・408）: このボタンを処理中の表示にし、もう1つ（OCR処理を開始する）を押せなくする
+			// このボタンを処理中の表示にし、もう1つ（OCR処理を開始する）を押せなくする
 			startBtnBusy('process-stitch-btn');
 			try {
 				// 押した時点の設定と画像で OCR も合成も行う（処理中に画面を触っても、この回には効かせない）
-				if (landscapeBusy) await landscapeReady();   // T145: 横画面の画像の切り出しを待つ
+				if (landscapeBusy) await landscapeReady();   // 横画面の画像の切り出しを待つ
 				const run = captureRun();
 				const judged = await processImages({ keepClosed: true, run: run });
 				const made = await runImageStitching(run);
-				// T272（おいもさんの決定 2026-12-21）: 結合画像が1枚でもできたら、まとめた引き出しを「結合画像」のタブで開く。
-				// 照合結果には未読の印が残るので、タブ（または FAB の「OCRの照合結果」）から見に行ける。結合画像がなければ今までどおり「照合結果」。
+				// 結合画像が1枚でもできたら、まとめた引き出しを「結合画像」のタブで開く。照合結果には未読の印が残るので、
+				// タブ（または FAB の「OCRの照合結果」）から見に行ける。結合画像が無ければ「照合結果」、照合もできず結合のエラーの帯だけなら「結合画像」。
 				const stitchMade = !!document.querySelector('#stitch-result-content [data-stitch-block]');
 				if (made && stitchMade) { selectResultTab('stitch'); openDrawer('result'); }
 				else if (judged) { selectResultTab('result'); openDrawer('result'); }
@@ -10387,16 +10350,16 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				endBtnBusy();
 				stitchInProgress = false;
 				updateProcessBtn(); // ファイルの有無に応じて正しいdisabled状態に戻す
-				sweepStitchPngUrls();   // 作り直して使われなくなった結合画像の URL を手放す（T186）
+				sweepStitchPngUrls();   // 作り直して使われなくなった結合画像の URL を手放す
 			}
 		}
 
 		// run  … 押した時点のスナップショット（captureRun）。省略時は今の画面の値で控える。
 		// opts.quiet    … true なら未読の印を立てない（結果画像を見ている最中の「画像を更新」用）。
-		// opts.progress … false なら進捗バーを出さない（段2）。「画像を更新」は引き出しの中の操作で、
-		//                 バーは本文側にあって引き出しの裏に隠れる。あちらは自前の「更新中…」を持つ。
+		// opts.progress … false なら進み具合を出さない。「画像を更新」は引き出しの中の操作で、
+		//                 進み具合は本文側のボタンの中なので引き出しの裏に隠れる。あちらは自前の「更新中…」を持つ。
 		async function runImageStitching(run, opts) {
-			if (landscapeBusy && !run) await landscapeReady();   // T145: 横画面の画像の切り出しを待つ
+			if (landscapeBusy && !run) await landscapeReady();   // 横画面の画像の切り出しを待つ
 			run = run || captureRun();
 			const withProgress = !(opts && opts.progress === false);
 			const container = document.getElementById('stitch-result-content');
@@ -10404,10 +10367,10 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			let anyOutput = false;  // 結果画像のタブに出すものがあるか（エラーの帯も含む）
 			let anySuccess = false; // 結合画像が1枚でもできたか
 
-			// 対象セット・合計人数を先に数えて進捗バーの分母にする（special と同じ形）
+			// 対象セット・合計人数を先に数えて進み具合の分母にする
 			const targets = [];
 			for (let setIdx = 0; setIdx < PERSON_SETS.length; setIdx++) {
-				// T56: 親Bセットも画像があれば結合する（タブでどちらを見ているかは関係ない。special と同じ）
+				// 親Bセットも画像があれば結合する（タブでどちらを見ているかは関係ない）
 				const baseIdx = setIdx * 3;
 				const count = [0, 1, 2].filter(r => run.files[baseIdx + r].length > 0).length;
 				if (count > 0) targets.push({ setIdx: setIdx, count: count });
@@ -10426,11 +10389,11 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 							done++;
 						});
 						if (canvas) {
-							await stitchPngReady(canvas);   // PNG の object URL を作ってから出す。②と引き出しで同じ URL を使う（T186。special.html の T133 と同じ）
+							await stitchPngReady(canvas);   // PNG の object URL を作ってから出す。②と引き出しで同じ URL を使う
 							anyOutput = true;
 							anySuccess = true;
 							appendStitchResultBlock(container, set, canvas, { settings: true });
-							// ②の中にも出す（T139。special.html の T98 と同じ）: 動画モードの「OCR処理を開始する」（決定 177）と、②にすでに結合画像があるセット（古い画を残さない）
+							// ②の中にも出す: 動画モードのときと、②にすでに結合画像があるセット（古い画を残さない）
 							if (uploadMode === 'video' || videoShown[target.setIdx]) showVideoResult(target.setIdx, canvas);
 						}
 					} catch (e) {
@@ -10442,7 +10405,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				}
 				if (withProgress && totalPersons > 0) setStitchProgress(1, '完了');
 			} finally {
-				// 進み具合はボタンの中（T123）。表示を戻すのは呼び出し元（processImagesAndStitch）
+				// 進み具合はボタンの中。表示を戻すのは呼び出し元（processImagesAndStitch）
 				devGeometry.push(stitchClock.line('結合'));
 			}
 
@@ -10459,14 +10422,14 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		function appendStitchErrorBlock(container, set, message) {
 			const div = document.createElement('div');
 			div.className = 'stitch-err rounded-xl border border-red-200 bg-red-50 text-xs text-red-700 flex';
-			div.innerHTML = videoSvgTri('text-red-500') + '<div class="stitch-err-text"></div>';   // T212-H3追加2: 左に注意のアイコン（ほかの失敗の箱と同じ三角）
-			// T220（決定 934。special.html と同じ）: 読めない画像では js/common.js（凍結）の loadImage がイベントのまま失敗し、message が無い
+			div.innerHTML = videoSvgTri('text-red-500') + '<div class="stitch-err-text"></div>';   // 左に注意のアイコン（ほかの失敗の箱と同じ三角）
+			// 読めない画像では js/common.js（凍結）の loadImage がイベントのまま失敗し、message が無い
 			div.lastChild.textContent = message ? set.label + 'の画像結合に失敗しました: ' + message : set.label + 'の画像結合に失敗しました。画像を読み込めませんでした。';
 			container.appendChild(div);
 		}
 
-		/* 結合画像の PNG（T186・決定 769。special.html の T133〔決定 488・489〕と同じ作り。A2・A4）。数MB の data URL の文字列で持つのをやめ、
-		 * toBlob の Blob と object URL にする（iPhone の Safari で、ほかのアプリから戻ると再読み込みされるのを減らすため）。
+		/* 結合画像の PNG。数MB の data URL の文字列で持たず、toBlob の Blob と object URL にする
+		 * （iPhone の Safari で、ほかのアプリから戻ると再読み込みされるのを減らすため）。
 		 * - 同じ canvas からは1回だけ作り、②と引き出しの2つで同じ URL を使う（同じ PNG を2回作らない）。
 		 * - toBlob は非同期なので、appendStitchResultBlock の前に呼び出し元が待つ（画像が出るのは PNG を作り終えてから）。
 		 * - どの img も使わなくなった URL は sweepStitchPngUrls で手放す。結合の最中（stitchInProgress）は、作ったばかりで
@@ -10477,7 +10440,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				canvas._stitchPng = new Promise((resolve) => {
 					try { canvas.toBlob(resolve, 'image/png'); } catch (e) { resolve(null); }
 				}).then((blob) => {
-					if (!blob) return null;   // 作れなければ appendStitchResultBlock が今の data URL に倒す
+					if (!blob) return null;   // 作れなければ appendStitchResultBlock が data URL を使う
 					const url = URL.createObjectURL(blob);
 					stitchPngUrls.add(url);
 					canvas._stitchPngNow = { blob, url };
@@ -10494,9 +10457,9 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			}
 		}
 
-		// opts.settings … 見出しの「PNGをダウンロード」の左に「結合画像の設定」を置く（T212-H2。引き出しの中の箱だけ。②の動画の結果の箱には置かない）
+		// opts.settings … 見出しの「PNGをダウンロード」の左に「結合画像の設定」を置く（引き出しの中の箱だけ。②の動画の結果の箱には置かない）
 		function appendStitchResultBlock(container, set, canvas, opts) {
-			// stitchPngReady を待ってから呼ぶ。PNG を作れなかった・待たずに呼ばれたときは今の data URL のまま
+			// stitchPngReady を待ってから呼ぶ。PNG を作れなかった・待たずに呼ばれたときは data URL を使う
 			const png = canvas._stitchPngNow || null;
 			const pngUrl = png ? png.url : canvas.toDataURL('image/png');
 			const personMeta = canvas._personMeta || [];
@@ -10504,7 +10467,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			const block = document.createElement('div');
 			block.className = 'rounded-xl border border-slate-200 bg-white/70 p-3 md:p-4';
 
-			// 人の単位の警告（動画から来た人で、確かでない継ぎ目のある人。T139。special.html と同じ）
+			// 人の単位の警告（動画から来た人で、確かでない継ぎ目のある人）
 			if (canvas._videoWarnLabels && canvas._videoWarnLabels.length) {
 				const vw = document.createElement('div');
 				vw.className = 'video-warn mb-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 flex gap-2';
@@ -10530,9 +10493,9 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			// 長押しやドラッグでの保存では click が飛ばないので、押した瞬間ではなく
 			// pointerdown で入れ直す作りになっている（stitchAttachSaveName のコメント参照）。
 			stitchAttachSaveName(downloadLink, currentStitchSaveName);
-			// スマホでは共有のシート（T122。stitchAttachSaveName の後に付ける）。共有に渡すのは手元の Blob（T186。押したあと非同期を挟まない）
+			// スマホでは共有のシート（stitchAttachSaveName の後に付ける）。共有に渡すのは手元の Blob（押したあと非同期を挟まない）
 			UmaStitchShare.attach(downloadLink, png ? () => png.blob : null);
-			downloadLink.className = 'uma-btn uma-btn--primary'; // 共通部品（段1。special.html と同じ）
+			downloadLink.className = 'uma-btn uma-btn--primary';
 			downloadLink.textContent = 'PNGをダウンロード';
 			if (opts && opts.settings) { header.classList.add('stitch-set-head'); header.appendChild(makeStitchSetBtn(set)); }
 			header.appendChild(downloadLink);
@@ -10542,7 +10505,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			img.src = pngUrl;
 			img.className = 'w-full rounded-lg border border-slate-200 mb-3';
 			block.appendChild(img);
-			if (window.UmaStitchFit) UmaStitchFit.attach(img);   // T272: 画面の高さに収める（js/stitch-fit.js）
+			if (window.UmaStitchFit) UmaStitchFit.attach(img);   // 画面の高さに収める（js/stitch-fit.js）
 
 			if (personMeta.length > 0) {
 				const copyWrap = document.createElement('div');
@@ -10550,7 +10513,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				personMeta.forEach(m => {
 					const btn = document.createElement('button');
 					btn.type = 'button';
-					btn.className = 'uma-btn uma-btn--secondary'; // 共通部品（段1。ダウンロードのボタンと同じ列に並ぶため）
+					btn.className = 'uma-btn uma-btn--secondary';
 					btn.textContent = m.label + 'のコメントをコピー';
 					btn.onclick = () => {
 						const text = buildExamCopyComment(m.sp70Count, m.greenCount, countMode);
@@ -10623,26 +10586,25 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		}
 
 		/* ============================================================
-		 * 旧UI／新UIの切り替えと、切り替えの告知モーダル（special の C-16 と同じ作法）
+		 * 旧UI／新UIの切り替えと、切り替えの告知モーダル
 		 *
 		 * exam の旧UI／新UIは「画面構成そのもの」の切り替え（special は「入力の仕方」）。
-		 *   新UI … ①②はタブ、結果・結果画像・Deck は右下の＋から開く引き出し、ガイドはダイアログ
+		 *   新UI … ①②はタブ、照合結果・結合画像は右下の＋から開く引き出し、ガイドはダイアログ
 		 *   旧UI … ①②は別々のカード、結果・結果画像は本文のカード、ガイドはアコーディオン
 		 * DOM は1つのまま。中身の要素を placeSections() で置き場の間で移し替える。
 		 *
-		 * どちらで開くかは2段階: 告知が未読なら保存値に関係なく新UI＋モーダル、既読なら最後の選択。
-		 * 既読の印は「告知のID」で持つ（将来べつの告知を出すときは ID を変えるだけ）。
+		 * どちらで開くかは2段階: 告知が未読なら保存値に関係なく新UI、既読なら最後の選択。
+		 * 既読の印は「告知のID」で持つ。
 		 * ============================================================ */
 		const UI_MODE_STORAGE_KEY = 'uma-exam-ui-mode';       // 'new' | 'old'
 		const UI_NOTICE_STORAGE_KEY = 'uma-exam-ui-notice';   // 見た告知のID
 		const UI_NOTICE_ID = '2026-09-exam-drawer-layout';
-		// 2026-11-01（C-260 の (b)）: 画面の作りの告知（layout）・対象スキルの選び方の告知（target）はお知らせの履歴から外した。
-		// 画面の作りの既読の印（UI_NOTICE_*）だけは、旧UIの保存値を効かせる印として残す（閉じたときに今までどおり書く）。
-		// 2nd Edition の告知（C-140・微調整2・E）。文面・画像・番号は js/announce.js（UmaAnnounce.ANNOUNCE）。これも別のキー
+		// 画面の作りの既読の印（UI_NOTICE_*）は、旧UIの保存値を効かせる印として残す（お知らせを閉じたときに書く。画面の作りの告知そのものは、もう出さない）。
+		// 2nd Edition の告知。文面・画像・番号は js/announce.js（UmaAnnounce.ANNOUNCE。special と共有）。これも別のキー
 		const EDITION_NOTICE_STORAGE_KEY = 'uma-exam-edition-notice';
-		// 動画で取り込み（βテスト）のお知らせ（T182）。文面・画像・番号は js/announce.js（UmaAnnounce.VIDEO.exam）。これも別のキー
+		// 動画で取り込み（βテスト）のお知らせ。文面・画像・番号は js/announce.js（UmaAnnounce.VIDEO.exam）。これも別のキー
 		const VIDEO_NOTICE_STORAGE_KEY = 'uma-exam-video-notice';
-		// 新シナリオへの未対応の知らせ（段1a）。文面・番号は js/announce.js（UmaAnnounce.SCENARIO_PENDING）。これも別のキー
+		// 新シナリオへの未対応の知らせ。文面・番号は js/announce.js（UmaAnnounce.SCENARIO_PENDING。special と共有）。これも別のキー
 		const SCENARIO_NOTICE_STORAGE_KEY = 'uma-exam-scenario-notice';
 		let newUi = true;
 
@@ -10685,9 +10647,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			writeStored(UI_MODE_STORAGE_KEY, newUi ? 'new' : 'old');
 		}
 
-		/* 起動時にどちらのUIで開くかを決め、必要なら告知モーダルを出す。
-		   告知は「お知らせの履歴」（js/announce.js の history。このツールの新しい3件）を1件ずつ出す。
-		   履歴の3件に未読があれば、最新の1件で開く。閉じると、このツールの告知はすべて既読になる（古い告知の既読の印も含む）。 */
+		/* 起動時にどちらのUIで開くかを決め、必要なら告知モーダルを出す。 */
 		function initUiMode() {
 			const seen = hasSeenUiNotice();
 			const startNew = seen ? readStored(UI_MODE_STORAGE_KEY) !== 'old' : true;
@@ -10696,8 +10656,10 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			} catch (e) {
 				console.error('[UmaExam OCR] UIの初期化に失敗しました', e);
 			}
-			// 履歴の3件に、お知らせの日から30日目までの未読があれば開く（C-260 の (a)。日付は開くかどうかだけに使う＝js/announce.js の autoOpenKind）
-			// ?notice=force: 文面の確認用。既読でも最新の1件から開き、何も書かない（C-140・微調整2・E）
+			/* 告知は「お知らせの履歴」（js/announce.js の history。このツールの新しい3件）を1件ずつ出す。
+			   履歴の3件に、お知らせの日から30日目までの未読があれば、最新の1件で開く（日付は開くかどうかだけに使う＝js/announce.js の autoOpenKind）。
+			   閉じると、このツールの告知はすべて既読になる（古い告知の既読の印も含む）。
+			   ?notice=force: 文面の確認用。既読でも最新の1件から開き、何も書かない。 */
 			const autoKind = UmaAnnounce.autoOpenKind('exam', noticeSeen);
 			if (autoKind) openUiNotice(autoKind);
 		}
@@ -10715,7 +10677,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			move('result-wrap', isNew ? 'result-drawer-slot' : 'old-result-slot');
 			move('result-copy-btn', isNew ? 'result-copy-slot' : 'old-copy-slot');
 			move('stitch-result-wrap', isNew ? 'stitch-drawer-slot' : 'old-stitch-slot');
-			// 「高度な解析オプション」で出るもの。新UIは処理ボタンの下、旧UIは今までどおり結果の下
+			// 「高度な解析オプション」で出るもの。新UIは処理ボタンの下、旧UIは結果の下
 			move('preview-wrap', isNew ? 'new-devlog-slot' : 'old-devlog-slot');
 			move('dev-wrap', isNew ? 'new-devlog-slot' : 'old-devlog-slot');
 			document.getElementById('new-step-card').hidden = !isNew;
@@ -10777,7 +10739,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 
 		/* ---------- 告知モーダル（使い方ガイドと同じ作法） ----------
 		   枠（背景・✕・OK・Esc）は1つで、中身だけ差し替える。**1件ずつ**出す。小窓の上にツール名と日付、本文と OK の間に ‹ n / N ›（js/announce.js の decorate）。
-		   kind: 'edition' … 2nd Edition の告知 ／ 'scenario' … 新シナリオへの対応（中身はどちらも js/announce.js が作る。layout・target は 2026-11-01 に外した＝C-260 の (b)） */
+		   kind: 'edition' | 'video' | 'scenario'（中身はどれも js/announce.js が作る） */
 		let uiNoticeOpen = false;
 		let uiNoticeKind = 'edition';
 		let uiNoticeReturnFocus = null;
@@ -10854,7 +10816,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			document.getElementById('ui-notice').hidden = true;
 			document.body.style.overflow = '';
 			// ?notice=force のときは、何も書かない（既読の状態を変えない）
-			// 画面の作りの既読の印（旧UIの保存値を効かせる印）は、履歴から外したあとも今までどおり書く（C-260 の (b)・2026-11-01）
+			// 画面の作りの既読の印（旧UIの保存値を効かせる印）も一緒に書く
 			if (!UmaAnnounce.isForced()) {
 				UmaAnnounce.allKinds('exam').forEach(k => { if (NOTICE_KINDS[k]) NOTICE_KINDS[k].mark(); });
 				markUiNoticeSeen();
@@ -10867,16 +10829,14 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		/* ============================================================
 		 * 引き出しパネル（スライドオーバー）と右下の折りたたみFAB
 		 *
-		 * special.html（C-13・F-26・F-27）と同じ作り。骨格の CSS は css/shell.css。
-		 * 行き先は2つ（照合結果 / 結果画像）。同時に開くのは1つだけで、
-		 * 背景の暗転は1枚を共有する（旧 UmaSkill Deck の引き出しは T104 で外した）。
+		 * 骨格の CSS は css/shell.css。引き出しは1枚で、行き先は2つ（照合結果 / 結合画像）。
+		 * 中のタブで切り替える（FAB の項目は2つ。幅が広いときは左右に並べる＝updateSideMode）。
 		 *
 		 * 「結果があるか」は #result-wrap / #stitch-result-wrap の hidden クラスが持ち、
 		 * 引き出しが開いているかとは別物（setSectionReady で切り替える）。
-		 * FAB のバッジ（fabUnseen）は「その結果をまだ見に行っていない」印で、開いたら消える。
+		 * FAB のバッジ（fabUnseen）は「その結果をまだ見に行っていない」印で、見たら消える。
 		 * ============================================================ */
-		// 「照合結果」と「結果画像」は1枚の引き出しにまとめ、中のタブで切り替える（FAB の項目は2つのまま）。
-		// unseenKey がある引き出しは「開いた時点で未読を外す」。まとめた引き出しは、どちらのタブを
+		// unseenKey がある引き出しは「開いた時点で未読を外す」。この引き出しは、どちらのタブを
 		// 表示したかで外す相手が変わるので、ここには置かず selectResultTab() が持つ。
 		const DRAWERS = {
 			result: { el: 'result-drawer', close: 'result-drawer-close', triggers: ['fab-item-result', 'fab-item-stitch'] },
@@ -10956,7 +10916,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		}
 
 		let fabOpen = false;
-		// 2つとも「未読 ＝ その引き出しをまだ開いていない」。開いたら消える。
+		// 2つとも「未読 ＝ そのタブをまだ表示していない」。表示したら消える。
 		let fabUnseen = { stitch: false, result: false };
 
 		// 結果の実体と、まだ無いときに出す案内。両者は排他で切り替える。
@@ -10980,10 +10940,10 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				document.getElementById('stitch-name-wrap').hidden = !ready;
 				updateStitchSaveNameUi();
 				updateStitchRefreshUi();
-				// 引き出しの中の「結合画像の設定」の丸ボタン（③）も同じタイミングで出し入れする
+				// 各セットの箱の「結合画像の設定」のボタンも同じタイミングで出し入れする
 				updateDrawerStitchFab();
 			}
-			// 「結果画像」のタブが押せるかは、結果があるかで決まる
+			// 「結合画像の表示」のタブが押せるかは、結果があるかで決まる
 			updateResultTabs();
 			// 旧UIでは結果を本文のカードで出す。カードの外枠も「結果があるか」に合わせる（新UIでは常に隠す）
 			document.getElementById('old-' + key + '-card').hidden = newUi || !ready;
@@ -11027,7 +10987,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			replayFabPulse(key);
 		}
 
-		/* T173（決定 702）: 新しい結果が出たら、その行き先の赤い点（とメインボタンの点）を
+		/* 新しい結果が出たら、その行き先の赤い点（とメインボタンの点）を
 		 * もう一度5回光らせる。点が出たままで脈動を終えていても最初から光り直す。
 		 * 隠れている点はアニメーションを持たない（出たときに CSS が最初から光らせる）。
 		 * special.html にも同じ関数がある。 */
@@ -11065,7 +11025,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		 * 「結合画像の設定」パネル
 		 *   'fab'    … 右下のボタン群から。#stitch-settings-pop（暗転つき・引き出しは閉じている）。
 		 *              「画像を更新」は置かない。
-		 *   'drawer' … 引き出しの「結合画像の表示」タブの中の各セットの箱の「結合画像の設定」（.stitch-set-btn。T212-H2）から。
+		 *   'drawer' … 引き出しの「結合画像の表示」タブの中の各セットの箱の「結合画像の設定」（.stitch-set-btn）から。
 		 *              #stitch-drawer-pop（暗転なし・引き出しの内側に浮かせる）。「画像を更新」を置く。
 		 * 同時に開くのは1つ。閉じ方は ✕・外側のクリック・Esc（Esc はこのパネルを引き出しより先に閉じる）。
 		 * 閉じたらフォーカスを開いたボタンへ返す。
@@ -11074,8 +11034,8 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		let stitchSettingsReturnFocus = null;
 		let stitchSettingsSetId = null;     // 'drawer' を開いたボタンのセット（箱を作り直したときに押した形を戻す）
 
-		/* T212-H2（デザインの見直し。違いの一覧 25・デ78・デ83・デ84）: 'drawer' を開くのは右下の丸いボタンでなく、各セットの箱の
-		 * 「PNGをダウンロード」の左の「結合画像の設定」（.stitch-set-btn。親A・親Bの両方の箱に置く。設定は1つで両方の画像に効く。special.html と同じ） */
+		/* 'drawer' を開くのは、各セットの箱の「PNGをダウンロード」の左の「結合画像の設定」（.stitch-set-btn。
+		 * 親A・親Bの両方の箱に置く。設定は1つで両方の画像に効く。special.html と同じ） */
 		const stitchSetBtnShown = () => newUi && (resultTab === 'stitch' || isSideMode()) && !document.getElementById('stitch-result-wrap').classList.contains('hidden');
 		function makeStitchSetBtn(set) {
 			const b = document.createElement('button');
@@ -11140,8 +11100,8 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			else openStitchSettings('drawer', btn);
 		}
 
-		// 「結合画像の設定」のボタン（.stitch-set-btn）は、新UI で「結合画像の表示」のタブを表示していて結合画像があるときだけ出す（T212-H2）。
-		// 出せない状態になったら、開いていたパネルも一緒に閉じる。
+		// 「結合画像の設定」のボタン（.stitch-set-btn）は、新UI で「結合画像の表示」のタブを表示している（または左右に並べている）とき、
+		// 結合画像があるときだけ出す。出せない状態になったら、開いていたパネルも一緒に閉じる。
 		function updateDrawerStitchFab() {
 			const show = stitchSetBtnShown();
 			document.querySelectorAll('.stitch-set-btn').forEach(b => { b.hidden = !show; });
@@ -11163,10 +11123,10 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				btn.tabIndex = on ? 0 : -1;
 				panel.hidden = !on;
 			});
-			// 結果画像のタブを表にしたときは、見本（通し番号）を出し直す。前回の保存で番号が
+			// 結合画像のタブを表にしたときは、見本（通し番号）を出し直す。前回の保存で番号が
 			// 進んでいたり、開きっぱなしで日付をまたいでいたりしても、表示が今の値になる。
 			if (pick === 'stitch') { updateStitchSaveNameUi(); updateStitchRefreshUi(); }
-			// 引き出しの中の「結合画像の設定」の丸ボタンは「結合画像の表示」のタブでだけ出す
+			// 「結合画像の設定」のボタンも、表示したタブに合わせて出し入れする
 			updateDrawerStitchFab();
 			// 未読は「そのタブを実際に表示したとき」だけ外す（引き出しを開いただけでは外さない）
 			if (fabUnseen[pick]) { fabUnseen[pick] = false; }
@@ -11179,7 +11139,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 
 		// ←→・Home/End でも切り替わる（WAI-ARIA のタブの作法）。押せないタブへは動かさない。
 		function onResultTabKeydown(e) {
-			const next = { ArrowRight: 'result', ArrowLeft: 'stitch', Home: 'stitch', End: 'result' }[e.key];   // T272: 結合画像が左
+			const next = { ArrowRight: 'result', ArrowLeft: 'stitch', Home: 'stitch', End: 'result' }[e.key];   // 結合画像が左
 			if (!next) return;
 			if (document.getElementById('result-tab-' + next).disabled) return;
 			e.preventDefault();
@@ -11187,8 +11147,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			document.getElementById('result-tab-' + next).focus();
 		}
 
-		// タブの状態（結果画像がまだ無いときは押せない・未読の点）を今の状態に合わせる。
-		/* T272: PC の幅（1200px 以上）で、結合画像と照合結果の両方があるときは、タブでなく左右に並べる。
+		/* PC の幅（1200px 以上）で、結合画像と照合結果の両方があるときは、タブでなく左右に並べる。
 		   CSS は <style> の .side。ここでは付け外しだけ（画像の大きさは UmaStitchFit.refresh で決め直す） */
 		const sideMq = window.matchMedia ? window.matchMedia('(min-width: 1200px)') : null;
 		function isSideMode() {
@@ -11209,12 +11168,13 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		}
 		if (sideMq && sideMq.addEventListener) sideMq.addEventListener('change', () => { updateSideMode(); updateFabBadges(); });
 
+		// タブの状態（押せるか・ラベル・未読の点）を今の状態に合わせる。
 		function updateResultTabs() {
 			updateSideMode();
 			const stitchTab = document.getElementById('result-tab-stitch');
 			if (!stitchTab) return;
 			const hasStitch = !document.getElementById('stitch-result-wrap').classList.contains('hidden');
-			// 結果画像がまだ無いあいだは、そちらへ切り替えられない。ただし FAB の「結果画像」から
+			// 結合画像がまだ無いあいだは、そちらへ切り替えられない。ただし FAB の「結合画像の表示」から
 			// 来たときは表になっているので、作り方の案内（#stitch-empty）を読める。
 			stitchTab.disabled = !hasStitch && resultTab !== 'stitch';
 			document.getElementById('result-tab-stitch-label').textContent = hasStitch ? '結合画像の表示' : '結合画像の表示（なし）';
@@ -11224,13 +11184,13 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 
 		// メニュー外タップで閉じる（開いたままスクロールして誤爆するのを防ぐ）
 		document.addEventListener('click', (e) => {
-			// 引き出しの中の「結合画像の設定」は、パネルと丸ボタンの外（引き出しの本文など）を押すと閉じる
+			// 引き出しの中の「結合画像の設定」は、パネルと開くボタンの外（引き出しの本文など）を押すと閉じる
 			if (stitchSettingsOpen === 'drawer') {
 				const pop = document.getElementById('stitch-drawer-pop');
 				// contains() ではなく composedPath() で見る。開いた直後に lucide.createIcons() がボタンの
 				// アイコン（クリックされた svg）を作り直すので、target はもう DOM から外れていて contains() が偽になる
 				const path = e.composedPath ? e.composedPath() : [];
-				const onSetBtn = path.some(el => el && el.classList && el.classList.contains('stitch-set-btn'));   // T212-H2: 開くボタンは各セットの箱の「結合画像の設定」
+				const onSetBtn = path.some(el => el && el.classList && el.classList.contains('stitch-set-btn'));   // 開くボタンは各セットの箱の「結合画像の設定」
 				if (!path.includes(pop) && !onSetBtn) closeStitchSettings({ keepFocus: true });
 			}
 			if (!fabOpen) return;
@@ -11252,27 +11212,27 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		});
 
 		/* ============================================================
-		 * UmaSkill Deck への受け渡し（第2段階・手順3）
+		 * UmaSkill Deck への受け渡し
 		 *
 		 * 判定が終わるたびに、スキル名と★の数を localStorage の専用キーへ書き出す。
 		 * Deck（uma-skill-deck.html）側がそれを見つけてバナーを出し、利用者が「読み込む」を
 		 * 押したときだけ比較シートへ取り込む（自動では反映しない）。special.html と同じ仕組み。
 		 *
-		 * exam の対象は常に「135種＋各自の除外／追加」で、Deck のテンプレートには紐づかない。
-		 * そのため scope は kind:'manual' で渡し、取り込み先の既定は新しい比較シート
-		 * （既定名「技能試験 候補比較」）になる。既存のシートは取り込みダイアログで選べる。
+		 * exam の対象は、135種を「対象スキルの範囲」で増減したもの（効率を指定では効率の対象）＋シナリオ因子・遺伝子で、
+		 * Deck のテンプレートには紐づかない。そのため scope は kind:'manual' で渡し、取り込み先の既定は
+		 * 新しい比較シート（既定名「技能試験 候補比較」）になる。既存のシートは取り込みダイアログで選べる。
 		 *
 		 * スキル名は exam の表記（右回り〇・トリック(前)）のまま渡す。Deck 側の
 		 * 名前→ID 解決が正規化で吸収する（tests/visual/run-smoke.mjs が135件すべて
-		 * 解決することを見ている）。利用者が「追加」した名前でマスターに無いものは
-		 * Deck 側で「見つからなかったため取り込みません」と一覧で知らせる（既存の挙動）。
+		 * 解決することを見ている）。解決できない名前は、Deck 側で
+		 * 「見つからなかったため取り込みません」と一覧で知らせる。
 		 * ============================================================ */
 
 		// ※ 同じキー名が js/uma-skill-deck.js の受け取り側（OCR_HANDOFF_SOURCES）にもある。
 		//    片方を変えるときは必ず両方を直すこと。
 		const OCR_HANDOFF_STORAGE_KEY = 'umaSkillDeck:ocrHandoff:exam';
-		// 対象の範囲を変えた人・除外／追加がある人は、対象が既定の135種と違うことが
-		// Deck 側でも分かるようにする（軸1・軸2もここに含める）。
+		// 対象の範囲を変えた人・シナリオ因子か遺伝子を選んでいる人は、対象が既定の135種と違うことが
+		// Deck 側でも分かるようにする。
 		function handoffScopeName() {
 			return isTargetAdjusted() ? '技能試験（調整あり）' : '技能試験';
 		}
@@ -11281,7 +11241,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			const used = activePersonIndexes();
 			if (used.length === 0 || skillList.length === 0) return;
 
-			// 効率で選ぶ（C-136）で判定したときは、効率の対象（拡張モードの辞書で照合したもの。どれも独自IDを持つ）＋シナリオ因子・遺伝子を渡す
+			// 効率を指定で判定したときは、効率の対象（拡張モードの辞書で照合したもの。どれも独自IDを持つ）＋シナリオ因子・遺伝子を渡す
 			const effRun = (lastOcrRun && lastOcrRun.scope === 'efficiency' && lastOcrRun.eff && effData && melopSheet) ? lastOcrRun : null;
 			const effNames = effRun ? effTargets(effRun.eff).map(t => t.name) : null;
 			const extraNames = effRun ? effRun.factorOnlyList.concat(effRun.geneOnlyList) : null;
@@ -11332,25 +11292,27 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		}
 
 		/* ============================================================
-		 * Deck (αテスト) へ送る（T104・224。special の T92 と同じ形。C-295・C-296）
+		 * Deck (αテスト) へ送る
 		 *
-		 * 照合結果の「Deck (αテスト)に送る」で、親セット（親と祖2人、または親だけ）の結果を localStorage の umaDeck:send に書き、
-		 * 新しいタブで deck-alpha-register.html を開く（URL に ? も # も付けない＝恒久ルール32。形は js/deck-alpha-register.js の冒頭）。
+		 * 照合結果の「Deck (αテスト)に登録する」で、親セット（親と祖2人、または親だけ）の結果を
+		 * この画面の中で登録する（帯と取り消しは js/deck-alpha-send-ui.js）。
+		 * 部品を読み込めないときは、結果を localStorage の umaDeck:send に書き、新しいタブで deck-alpha-register.html を開く
+		 * （URL に ? も # も付けない＝恒久ルール32。形は js/deck-alpha-register.js の冒頭）。
 		 * 右下のボタン群の「Deck (αテスト)」も同じ開き方で deck-alpha.html を開く。
 		 * - 送るのは親セットの単位。親が読めているセットだけ。祖2人とも読めていれば3人、そうでなければ親だけ。
 		 *   親Aセット・親Bセットの両方で親が読めているときは、どちらを送るかを小窓で選ぶ。
 		 * - send は135種の id（EXAM_SKILL_LIST が正本。「対象スキルの範囲」を変えていても135種を全部送る）。race・style は null。
-		 * - 各人の skills／genes／sheet は、573行の辞書で照合した結果（personMelop）から作り、画面の判定（personResults）に
-		 *   id のあるものはそちらを優先する。id の無い50行は sheet に名前で入れる。135種の外の id も skills に入れる。★を測れなかったものは -1。
+		 * - 各人の skills／genes／sheet は、めろっぷの表の辞書で照合した結果（personMelop）から作り、画面の判定（personResults）に
+		 *   id のあるものはそちらを優先する。id の無い行は sheet に名前で入れる。135種の外の id も skills に入れる。★を測れなかったものは -1。
 		 * - 青・赤は readMelopTopRow が読んだもの（読めなければ [null, ★]）。緑は readGreenFactor が読んだもの。
-		 * - 新UI のあいだだけボタンと停止の1行を出す。旧UIは変えない。
+		 * - 新UI のあいだだけボタンを出す。旧UIは変えない。
 		 * ============================================================ */
 		const DECK_ALPHA_SEND_KEY = 'umaDeck:send';
 		const DECK_ALPHA_REGISTER_URL = 'deck-alpha-register.html';
 		const DECK_ALPHA_URL = 'deck-alpha.html';
-		/* T126（決定 418）: 人ごとの結合画像は、結合のときに js/deck-alpha-images.js が別の IndexedDB に書く（buildStitchedSetImage）。
+		/* 人ごとの結合画像は、結合のときに js/deck-alpha-images.js が別の IndexedDB に書く（buildStitchedSetImage）。
 		 * 送る JSON には印（img: { slot, token }）だけを入れる。入れるのは、結合したときのファイル（deckAlphaShotToken）と
-		 * OCR の時点のファイル（lastOcrRun.files）が同じ人だけ（special.html と同じ考え方） */
+		 * OCR の時点のファイル（lastOcrRun.files）が同じ人だけ（OCR のあとに画像を入れ替えて結合し直すと、別の人の画像になるため） */
 		const DECK_ALPHA_IMG_FROM = 'exam';
 		const deckAlphaShotToken = {};
 		function deckAlphaImgOf(i) {
@@ -11377,7 +11339,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		/* ------------------------------------------------------------
 		 * 緑因子（継承固有）の読み取り
 		 *
-		 * special.html の関数の写し（T98・T100 と special.html を触り合わないため。共有のファイルにはしない。js/common.js は変えない）。
+		 * special.html の関数の写し（共有のファイルにはしない。js/common.js は変えない）。
 		 * 違いは名前の一覧の取り方だけ。exam は core を読まないので、data/training-umamusume.json を自分で読む（loadGreenNames）。
 		 * 読み方の説明と根拠は special.html の同じ関数の上。検査は tests/ocr/run-green-tests.mjs（special と exam の両方を回す）。
 		 * ------------------------------------------------------------ */
@@ -11471,7 +11433,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			ctx.putImageData(img, pad, pad);
 			return canvas;
 		}
-		/** チップの文字を緑の値の濃淡のまま、地を白・文字を黒に伸ばした切り出し（T107）。切り出す範囲は greenFactorTextCanvas と同じ */
+		/** チップの文字を緑の値の濃淡のまま、地を白・文字を黒に伸ばした切り出し。切り出す範囲は greenFactorTextCanvas と同じ */
 		function greenFactorGrayCanvas(base, L, targetH) {
 			const h = L.h;
 			const cx0 = Math.round(L.x0 + h * 0.76);
@@ -11523,13 +11485,13 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			for (let i = 0; i < files.length; i++) {
 				let base, img;
 				try { img = await loadImage(files[i]); base = toBaseCanvas(img); } catch (e) { continue; }
-				if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限（T224）
-				// T222: 因子一覧（6人分）の画は、固有の緑の札を印の位置から読む（緑の札の無い画は次の画へ。special.html と同じ）
+				if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限
+				// 因子一覧（6人分）の画は、固有の緑の札を印の位置から読む（緑の札の無い画は次の画へ。special.html と同じ）
 				const six = (window.UmaFactorList && files[i].factorList6) ? UmaFactorList.topCards6(base, files[i], img.naturalHeight) : undefined;
 				const L = six !== undefined ? (six && six.green ? six.green.layout : null) : findGreenFactorLayout(base);
 				if (!L) continue;
 				const out = { name: null, stars: six ? six.green.stars : greenFactorStars(L), cands: null, texts: [] };
-				// 境の2段 → 緑の値の濃淡（T107）の順に試し、名前が決まった段で止まる
+				// 境の2段 → 緑の値の濃淡の順に試し、名前が決まった段で止まる
 				const tries = GREEN_TEXT_LEVELS.map(level => () => greenFactorTextCanvas(base, L, level))
 					.concat(GREEN_GRAY_HEIGHTS.map(height => () => greenFactorGrayCanvas(base, L, height)));
 				for (const makeCanvas of tries) {
@@ -11597,8 +11559,8 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			});
 			return { format: 'uma-deck-send', v: 1, sentAt: new Date().toISOString(), from: 'exam', race: null, style: null, send: EXAM_SKILL_LIST.map(s => s.id), owner: 'self', persons: persons };
 		}
-		/* T268: 押すと確認の画面を開かずに、この画面の中で登録する（帯と取り消しは js/deck-alpha-send-ui.js）。
-		   部品を読み込めないときは、今までどおり umaDeck:send に書いて登録の画面を開く */
+		/* 押すと確認の画面を開かずに、この画面の中で登録する（帯と取り消しは js/deck-alpha-send-ui.js）。
+		   部品を読み込めないときは、umaDeck:send に書いて登録の画面を開く */
 		function sendSetViaRegisterPage(json) {
 			try { localStorage.setItem(DECK_ALPHA_SEND_KEY, JSON.stringify(json)); }
 			catch (e) { showToast('送れませんでした'); return; }
