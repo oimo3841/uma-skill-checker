@@ -38,9 +38,9 @@ const BREAKS = {
 	bar: ['special.html', 'const hk = parts.headK || 1;', 'const hk = parts.headK || 1; if (hk > 1) STITCH_LAYOUT.barH = 105;'],
 	exambig: ['exam.html', 'const titleH = Math.round(sw * 0.065);', 'const titleH = Math.round(sw * 0.065 * 2);'],
 	one: ['special.html', 'return six.length && six.every(Boolean) ? STITCH_LAYOUT.listHeadK6 : 1;', 'return six.length && six.every(Boolean) ? STITCH_LAYOUT.listHeadK6 : 1.2;'],
-	shape: ['{page}.html', 'if (cols !== 2) return 3;', 'if (cols !== 2) return 3; return 2;'],
+	shape: ['js/ocr-page-shared.js', 'if (cols !== 2) return 3;', 'if (cols !== 2) return 3; return 2;'],
 	// T240: 6人分の2列を2列で組む
-	twocol: ['{page}.html', 'function stitchHasList6(filesList) {', 'function stitchHasList6(filesList) { return false;'],
+	twocol: ['js/ocr-page-shared.js', 'function stitchHasList6(filesList) {', 'function stitchHasList6(filesList) { return false;'],
 	nodiag: ['{page}.html', "if (list && list.type === 'list6' && UmaFactorList.TRIAL) showFactorListDiag(", "if (false) showFactorListDiag("],
 	split: ['js/factor-list.js', 'if (size(entries) <= max) return', 'if (true) return'],
 	// T224（作業5）: 映像を zip に入れない

@@ -219,6 +219,7 @@ import { register270 } from './blocks-270.mjs';
 import { register273 } from './blocks-273.mjs';
 import { register277 } from './blocks-277.mjs';
 import { register282 } from './blocks-282.mjs';
+import { register301 } from './blocks-301.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15804,6 +15805,8 @@ await register273({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 await register277({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T282（2026-12-23）: 公開サイトの入口（index.html）は UmaStar OCR へ自動で移す（見出しは「T282」）。tests/visual/blocks-282.mjs
 await register282({ block, assert, browser, base, fs, path, REPO_ROOT });
+// T301（2026-12-23）: 両ページで共有する関数（js/ocr-page-shared.js。見出しは「T301」）。tests/visual/blocks-301.mjs
+await register301({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 await browser.close();
 await close();

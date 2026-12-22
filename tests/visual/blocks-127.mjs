@@ -1,14 +1,14 @@
 // T116（2026-11-07・回答 (5)・364〜366）: UmaStar の青・赤因子の読み取りと、Deck α の「同一」の判定の検査。
 // run-smoke.mjs の末尾から register127() で呼ばれる（塊の見出しはすべて「T116」で始まる。`npm run test:visual -- --only=T116` で回せる）。
 //
-//  - (5)・366: UmaStar でも親・祖の青・赤を UmaExam と同じ読み方で読み、Deck α へ送る。読む関数は exam.html の写しなので、中身の一致を見る。
+//  - (5)・366: UmaStar でも親・祖の青・赤を UmaExam と同じ読み方で読み、Deck α へ送る。読む関数は両ページとも js/ocr-page-shared.js の1つ（T301）。どちらのページでもそれが使われ、中身が一致することを見る。
 //  - 364: 読んだ青・赤は送るぶんだけに使う。全員の白スキルの読み取りのあとで読み、結果の画面の HTML に入れない。旧UI では読まない。
 //  - 365: matchCandidates の exact で青・赤も比べる。どちらも分かっていて違うときは exact にしない。
 // 実物の読み（画像・動画）は tests/ocr/run-star-top-tests.mjs が見る（OCR と CDN が要るのでここでは回さない）。ここでは偽の OCR で流れと形を見る。
 // スキル名・衣装名は検査の側に書かない（恒久ルール1。データから引く）。
 import { installReadyProbe, waitPageReady } from './lib/page-ready.mjs';
 
-const COPIED = ['melopPinkMaskOf', 'melopStarMaskOf', 'melopWidestRun', 'findMelopTopLayout', 'melopChipStars', 'melopTextCanvas', 'melopPickName', 'melopRecognizeName'];
+const SHARED = ['melopPinkMaskOf', 'melopStarMaskOf', 'melopWidestRun', 'findMelopTopLayout', 'melopChipStars', 'melopTextCanvas', 'melopPickName', 'melopRecognizeName'];
 
 export async function register127(env) {
 	const { block, assert, browser, base, openPage, REPO_ROOT, fs, path } = env;
@@ -70,11 +70,14 @@ export async function register127(env) {
 			src[file] = await page.evaluate((names) => ({
 				fns: Object.fromEntries(names.map((n) => [n, String(window[n]).replace(/\r/g, '')])),
 				blue: DECK_ALPHA_BLUE_KEY, red: DECK_ALPHA_RED_KEY
-			}), COPIED);
+			}), SHARED);
 			await ctx.close();
 		}
-		const diff = COPIED.filter((n) => src['special.html'].fns[n] !== src['exam.html'].fns[n] || src['special.html'].fns[n].length < 50);
-		assert(diff.length === 0, '読む関数の中身が exam.html と同じ（' + COPIED.length + '個）', diff);
+		const diff = SHARED.filter((n) => src['special.html'].fns[n] !== src['exam.html'].fns[n] || src['special.html'].fns[n].length < 50);
+		assert(diff.length === 0, '読む関数の中身が exam.html と同じ（' + SHARED.length + '個）', diff);
+		const sharedSrc = read('js/ocr-page-shared.js').replace(/\r/g, '');
+		const stray = SHARED.filter((n) => sharedSrc.split(src['special.html'].fns[n]).length !== 2 || ['special.html', 'exam.html'].some((f) => new RegExp('function ' + n + '\\(').test(read(f))));
+		assert(stray.length === 0, '読む関数の定義は js/ocr-page-shared.js に1つだけ（ページの側に無い）', stray);
 		assert(JSON.stringify(src['special.html'].blue) === JSON.stringify(src['exam.html'].blue) && JSON.stringify(src['special.html'].red) === JSON.stringify(src['exam.html'].red), '名前 → 鍵の対応が exam.html と同じ', src['special.html'].red);
 		// 名前の一覧は UmaExam の読み方の元（data/melop-sheet-rows.json の青・赤の行）と同じ15語。鍵は Deck α の BLUE・RED にある
 		const rows = JSON.parse(read('data/melop-sheet-rows.json')).rows;

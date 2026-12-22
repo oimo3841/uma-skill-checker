@@ -4,7 +4,7 @@
 //
 //  (1) 開く: 375・1280px で横スクロールなし・エラー0。noindex・Content-Security-Policy（フォームの送信の禁止・通信は OCR のエンジンの読み先だけ）。
 //      製品のページ（special.html・exam.html ほか）からリンクしていない。
-//  (2) 写し: lab/ocr-speed-test-product.js の6つの関数が special.html の同じ名前の関数と一字も違わない（行頭の字下げだけを除いて比べる）。
+//  (2) 写し: lab/ocr-speed-test-product.js の6つの関数が製品（5つは js/ocr-page-shared.js・computeRowStarCountsSpecial は special.html）の同じ名前の関数と一字も違わない（行頭の字下げだけを除いて比べる）。
 //      製品の側が変わったら、ここが NG になる（写しを取り直す合図）。
 //  (3) 結果が出る: OCR のエンジン（tesseract.js）を作り物に差し替え（CDN の読み込みを横取り）、作り物の画像4枚で
 //      今の読み方 → 並べて読む 2本 → 並べて読む 1本＋先に用意 を回す。表に3行・「終わった」・認識の回数が同じ・
@@ -126,9 +126,11 @@ export async function register177(env) {
 
 	await block('T184(2) 試しのページの関数の写しが special.html と一字も違わない', async () => {
 		const prod = fs.readFileSync(path.join(REPO_ROOT, 'special.html'), 'utf8');
+		const shared = fs.readFileSync(path.join(REPO_ROOT, 'js', 'ocr-page-shared.js'), 'utf8');
 		const copy = fs.readFileSync(path.join(REPO_ROOT, 'lab', 'ocr-speed-test-product.js'), 'utf8');
 		for (const n of FNS) {
-			const a = fnText(prod, n), b = fnText(copy, n);
+			// 定義は製品のどちらか一方にだけある（T301 で5つを js/ocr-page-shared.js へ移した）
+			const own = fnText(prod, n), moved = fnText(shared, n), a = own !== null && moved !== null ? null : own || moved, b = fnText(copy, n);
 			assert(a !== null && b !== null && a === b, `T184(2) ${n} が製品と同じ`, a === null ? '製品に無い' : b === null ? '写しに無い' : a === b ? undefined : '違う（写しを取り直す）');
 		}
 		const page = fs.readFileSync(path.join(REPO_ROOT, 'lab', 'ocr-speed-test.html'), 'utf8');

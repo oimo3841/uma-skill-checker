@@ -4,6 +4,7 @@ import { jsStatements, htmlTokens, pageScripts, pureInit } from './code.mjs';
 
 /**
  * 製品の写し（now: パス → 中身）の両ページで中身の同じ関数と、値だけの定数を、全部1つのファイル file へ移した写しを返す。
+ * file がもうあるとき（js/ocr-page-shared.js。T301）は、その後ろに足し、版だけを ver に替える。
  * @param {string} head file の先頭に置く行（版の定数） @param {string} ver ?v= に書く版
  */
 export function moveAll(now, file, head, ver) {
@@ -18,7 +19,8 @@ export function moveAll(now, file, head, ver) {
 		if (q.x.kind === 'fn' || constOk) { picked.push(q); q.x.names.forEach((n) => names.add(n)); }
 	}
 	const h = new Map(now);
-	h.set(file, head + picked.map((q) => q.code.slice(q.x.node.start, q.x.node.end)).join('\n') + '\n');
+	const had = now.has(file) ? text(file).replace(/\r\n/g, '\n').replace(/(_JS_VERSION = ')[^']+/, (m, a) => a + ver) : null;
+	h.set(file, (had === null ? head : had + '\n') + picked.map((q) => q.code.slice(q.x.node.start, q.x.node.end)).join('\n') + '\n');
 	for (const [p, list] of [['special.html', picked], ['exam.html', picked.map((q) => exKeys.get(q.x.key))]]) {
 		const crlf = text(p).includes('\r\n');
 		let html = text(p).replace(/\r\n/g, '\n');
@@ -27,7 +29,8 @@ export function moveAll(now, file, head, ver) {
 			for (const q of list.filter((q) => q.code === code).sort((a, b) => b.x.node.start - a.x.node.start)) o = o.slice(0, q.x.node.start) + o.slice(q.x.node.end);
 			html = html.replace(code, () => o);
 		}
-		html = html.replace(/(<script src="js\/announce\.js[^>]*><\/script>)/, (m) => m + '\n\t<script src="' + file + '?v=' + ver + '"></script>');
+		if (had !== null) html = html.replace(new RegExp('(' + file.replace(/[.]/g, '\\.') + '\\?v=)[^"]+'), (m, a) => a + ver);
+		else html = html.replace(/(<script src="js\/announce\.js[^>]*><\/script>)/, (m) => m + '\n\t<script src="' + file + '?v=' + ver + '"></script>');
 		h.set(p, crlf ? html.replace(/\n/g, '\r\n') : html);
 	}
 	return { h, picked };

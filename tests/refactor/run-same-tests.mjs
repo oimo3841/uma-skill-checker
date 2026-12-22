@@ -94,7 +94,9 @@ const { h: movedCopy, picked } = moveAll(now, SHARED, "const ZZ_SAME_TEST_JS_VER
 {
 	const r = compareProducts(now, movedCopy);
 	const fns = picked.filter((q) => q.x.kind === 'fn').length;
-	check(fns >= 100 && r.verdict === 'moved' && r.moves.filter((m) => m.kind === 'fn').length === fns * 2, '両ページで同じ関数 ' + fns + '個と定数 ' + (picked.length - fns) + '個を1つのファイルへ移した写し → 同じ', r.verdict === 'moved' ? undefined : { fns, moves: r.moves.length, problems: r.problems.slice(0, 5) });
+	// もう js/ocr-page-shared.js へ移した関数（T301 から）は、ページに残っていないので数に足して見る
+	const done = (text('js/ocr-page-shared.js').match(/^(?:async )?function /gm) || []).length;
+	check(fns >= 20 && fns + done >= 145 && r.verdict === 'moved' && r.moves.filter((m) => m.kind === 'fn').length === fns * 2, '両ページで同じ関数 ' + fns + '個と定数 ' + (picked.length - fns) + '個を1つのファイルへ移した写し → 同じ', r.verdict === 'moved' ? undefined : { fns, moves: r.moves.length, problems: r.problems.slice(0, 5) });
 	const h2 = new Map(movedCopy), f = picked.filter((q) => q.x.kind === 'fn')[7].x;
 	const at = movedCopy.get(SHARED).indexOf('function ' + f.names[0]), body = movedCopy.get(SHARED).indexOf('{', at) + 1;
 	h2.set(SHARED, movedCopy.get(SHARED).slice(0, body) + ';' + movedCopy.get(SHARED).slice(body));

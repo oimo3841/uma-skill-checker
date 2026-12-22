@@ -37,11 +37,11 @@ const verify = () => {
 };
 
 const today = new Date().toLocaleDateString('sv-SE');
-const SHARED = 'js/ocr-page-shared.js', VER = today + 'a', HEAD = "const OCR_PAGE_SHARED_JS_VERSION = '" + VER + "';\n";
+const SHARED = 'js/ocr-page-shared.js', VER = today + 'z', HEAD = "const OCR_PAGE_SHARED_JS_VERSION = '" + VER + "';\n";
 
 {
 	const r = verify();
-	check(r.done && r.ng.length === 0 && r.has(SHARED + ' はまだ無く、どのページも読んでいない'), '何も変えない写し: §1〜§5 に NG が無い', r.ng.length ? r.ng : r.err);
+	check(r.done && r.ng.length === 0 && r.has(SHARED + ' が構文エラーなし'), '何も変えない写し: §1〜§5 に NG が無い', r.ng.length ? r.ng : r.err);
 }
 {
 	const m = new Map();

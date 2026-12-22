@@ -65,11 +65,14 @@ export async function register187(env) {
 
 	await block('T213(2) 呼び出しの位置: exam.html・special.html とも、maskVideoFrameMargins は動画の画の整えの外（静止画にも）で、つまみの塗りより前に1か所だけ', async () => {
 		const fs = env.fs, path = env.path;
+		// 定義は js/ocr-page-shared.js に1つ（T301）。ページの側にあるのは呼び出しだけ
+		const shared = fs.readFileSync(path.join(env.REPO_ROOT, 'js/ocr-page-shared.js'), 'utf8');
+		assert((shared.match(/function maskVideoFrameMargins\(/g) || []).length === 1 && (shared.match(/maskVideoFrameMargins\(/g) || []).length === 1, 'js/ocr-page-shared.js: 定義は1つで、そこからは呼ばない', null);
 		for (const f of ['exam.html', 'special.html']) {
 			const s = fs.readFileSync(path.join(env.REPO_ROOT, f), 'utf8');
 			const calls = s.match(/maskVideoFrameMargins\(base, diag, vk >= 0\);/g) || [];
 			const iMask = s.indexOf('maskVideoFrameMargins(base, diag, vk >= 0);'), iVideo = s.indexOf('if (vk >= 0) {', iMask - 400), iThumb = s.indexOf('const thumbSaved = maskScrollbarThumb(base, diag);');
-			assert(calls.length === 1 && (s.match(/maskVideoFrameMargins\(/g) || []).length === 2, f + ': 呼び出しは1か所（定義と合わせて2）', calls.length);
+			assert(calls.length === 1 && (s.match(/maskVideoFrameMargins\(/g) || []).length === 1, f + ': 呼び出しは1か所', calls.length);
 			assert(iMask >= 0 && iVideo > iMask && iThumb > iVideo, f + ': 呼び出しは動画の画の整え（if (vk >= 0)）の前・つまみの塗りより前', [iMask, iVideo, iThumb]);
 		}
 	});

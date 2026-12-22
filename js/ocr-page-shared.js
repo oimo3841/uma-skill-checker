@@ -1,0 +1,985 @@
+/**
+ * ocr-page-shared.js
+ * UmaStar OCR（special.html）と UmaExam OCR（exam.html）で中身の同じ処理。直すときはここだけを直す。
+ *
+ * - 両ページの <head> で、ほかの共有ファイルのあとに読む。名前はどれもページの全体から見える（同じ名前をページに書くと、そちらが勝つ）。
+ * - ページの側にある次の名前を、呼ばれたときに読む。どれも両ページにあり、最初の値は同じ:
+ *   VIDEO_TEXTS・PERSON_SETS・persons・videoPartial・videoSmallWindow・personThumbs・stitchPngUrls
+ * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
+ */
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23a';
+
+/* ============================================================
+ * 画面の土台
+ * ============================================================ */
+
+// 読み込まれている共通 CSS の版（:root の変数）。EXPECTED_COMMON_CSS_VERSION との比べは各ページがする
+function loadedCssVersion(prop) {
+	const raw = getComputedStyle(document.documentElement).getPropertyValue(prop);
+	return (raw || '').trim().replace(/^["']|["']$/g, '');
+}
+
+// Tailwind v4 は :root に --spacing などを定義するので、その有無で読めたかを見る。読めないときの扱いは各ページの verifyTailwindLoaded
+function isTailwindLoaded() {
+	return getComputedStyle(document.documentElement).getPropertyValue('--spacing').trim() !== '';
+}
+
+function toggleToolDropdown() {
+	const menu = document.getElementById('tool-dropdown-menu');
+	menu.classList.toggle('hidden');
+}
+
+/* 画面の色の切り替えボタン。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
+   仕組みは js/theme.js（UmaTheme・保存の鍵・OS の設定への追従）。いまの状態はアイコン（data-theme-state）と、
+   読み上げの名前（aria-label）に出す。他のタブ・引き出しで選び直したときは storage イベントで追従する。 */
+const THEME_CYCLE_ORDER = ['auto', 'light', 'dark'];
+const THEME_CYCLE_LABEL = { auto: '自動', light: 'ライト', dark: 'ダーク' };
+
+function syncThemeCycleBtn() {
+	const btn = document.getElementById('theme-cycle-btn');
+	if (!btn || !window.UmaTheme) return;
+	const cur = UmaTheme.get();
+	btn.setAttribute('data-theme-state', cur);
+	const name = '画面の色：' + THEME_CYCLE_LABEL[cur];
+	btn.setAttribute('aria-label', name);
+	btn.title = name;
+}
+
+function cycleTheme() {
+	if (!window.UmaTheme) return;
+	const cur = UmaTheme.get();
+	UmaTheme.set(THEME_CYCLE_ORDER[(THEME_CYCLE_ORDER.indexOf(cur) + 1) % THEME_CYCLE_ORDER.length]);
+	syncThemeCycleBtn();
+}
+
+// いちばん下の「!」（高度な解析オプション）を押すと、すぐ下に2つのチェックを開く／閉じる
+function toggleAdvancedOptions() {
+	const panel = document.getElementById('adv-opts-panel');
+	panel.hidden = !panel.hidden;
+	document.getElementById('adv-opts-btn').setAttribute('aria-expanded', String(!panel.hidden));
+}
+
+// 保存できない・読めない環境（プライベートブラウズなど）では、無いものとして動く
+function readStored(key) {
+	try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+
+function writeStored(key, value) {
+	try { localStorage.setItem(key, value); } catch (e) {}
+}
+
+function fabReduceMotion() {
+	return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/* 新しい結果が出たら、その行き先の赤い点（とメインボタンの点）を
+ * もう一度5回光らせる。点が出たままで脈動を終えていても最初から光り直す。
+ * 隠れている点はアニメーションを持たない（出たときに CSS が最初から光らせる）。 */
+function replayFabPulse(key) {
+	document.querySelectorAll('.uma-fab-dot').forEach((dot) => {
+		if (dot.hidden) return;
+		const id = dot.id;
+		if (id !== 'fab-unseen-dot' && !id.endsWith('-' + key + '-dot') && !id.endsWith('-dot-' + key)) return;
+		// 5回を終えた CSS アニメーションは getAnimations() に残らないので、巻き戻しでなく
+		// animation を一度外し（スタイルを確定させて）戻す＝最初から始め直す
+		dot.style.animation = 'none';
+		void getComputedStyle(dot).animationName;
+		dot.style.animation = '';
+	});
+}
+
+/** Deck (αテスト) のページを新しいタブで開く（開けなければこのタブで） */
+function openDeckAlphaPage(url) {
+	const w = window.open(url, '_blank');
+	if (w) { try { w.opener = null; } catch (e) { /* 開いたタブとつながっていなくてよい */ } }
+	else location.href = url;
+}
+
+/* ============================================================
+ * 動画・PC のウィンドウの取り込みの画面
+ * ============================================================ */
+
+// その人の枠の枚数のうち、画面に数を出してよい分（動画から取った画を除く）
+const personShownCount = (p) => p.video ? p.files.filter(f => !p.video.files.includes(f)).length : p.files.length;
+
+function videoText(key, vars) {
+	return VIDEO_TEXTS[key].replace(/\{([^}]+)\}/g, (m, k) => (vars && k in vars) ? String(vars[k]) : m);
+}
+
+const videoSvgTri = (cls) => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4 shrink-0 mt-0.5 ' + cls + '"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>';
+
+// 「セットをクリア」の右の「？」（共通部品 .uma-help-btn ＋ .uma-help-box。押すとその下に文を出す）
+function toggleVideoHowto(btn) {
+	const box = btn.closest('.upload-set-panel').querySelector('.video-howto-box');
+	box.hidden = !box.hidden;
+	btn.setAttribute('aria-expanded', String(!box.hidden));
+}
+
+function captureOffered() { return !!(window.UmaPcCapture && UmaPcCapture.shouldOffer().offer); }
+function captureStage(setIdx) { return videoSetPanel(setIdx).querySelector('.video-cap-stage'); }
+
+function clearCaptureStage(setIdx) {
+	const panel = videoSetPanel(setIdx);
+	if (!panel) return;
+	captureStage(setIdx).textContent = '';
+	panel.classList.remove('cap-on');
+}
+
+// 映像を消して、本文を元の位置へ戻す
+function removeCaptureVideo() {
+	const v = document.getElementById('cap-video');
+	if (v) v.remove();
+	layoutCapture();
+}
+
+// 映像を右の余白に出すか、枠の中に戻すか。枠が見えていない間（別のタブ）は本文を動かさない
+function layoutCapture() {
+	const vid = document.getElementById('cap-video'), box = document.getElementById('cap-box');
+	const root = document.documentElement, bar = document.getElementById('upload-bar');
+	const L = (vid && box && box.offsetParent !== null) ? UmaPcCapture.sideLayout(root.clientWidth, window.innerHeight, bar ? bar.offsetHeight : 0) : { side: false };
+	document.body.classList.toggle('cap-side', L.side);
+	const replay = () => { const m = vid.querySelector('video'); if (m) m.play().catch(() => { /* 流れなくても取り込みは続く */ }); };
+	if (!L.side) {
+		['--cap-side-w', '--cap-side-h', '--cap-main-max', '--cap-main-shift'].forEach(k => root.style.removeProperty(k));
+		if (vid && box && vid.parentElement !== box) { box.prepend(vid); replay(); }
+		return;
+	}
+	root.style.setProperty('--cap-side-w', L.w + 'px');
+	root.style.setProperty('--cap-side-h', L.h + 'px');
+	root.style.setProperty('--cap-main-max', L.mainW + 'px');
+	root.style.setProperty('--cap-main-shift', L.shift + 'px');
+	if (vid.parentElement !== document.body) { document.body.appendChild(vid); replay(); }
+}
+
+function renderCaptureBox(setIdx, stream) {
+	const stage = captureStage(setIdx);
+	stage.innerHTML = '<div class="cap-box" id="cap-box"><div class="cap-video" id="cap-video"><video muted playsinline></video><div class="cap-frame" id="cap-frame" hidden></div></div><div class="cap-body">'
+		+ '<p class="cap-howto">' + escapeHtml(videoText('video.howto.step1')) + '</p><p class="cap-howto">' + escapeHtml(videoText('video.howto.step2')) + '</p>'
+		+ '<p class="cap-time" id="cap-time" hidden><span class="cap-dot" aria-hidden="true"></span><span></span></p>'
+		+ '<div class="cap-actions"><button type="button" class="uma-btn uma-btn--primary" id="cap-stop">' + escapeHtml(videoText('video.cap.stop')) + '</button></div></div></div>';
+	videoSetPanel(setIdx).classList.add('cap-on');
+	const m = stage.querySelector('video');
+	m.srcObject = stream;
+	m.play().catch(() => { /* 流れなくても取り込みは続く */ });
+	layoutCapture();
+}
+
+// タブの行のすぐ下に箱を入れる（新しいものが上）
+function insertVideoBox(el) {
+	const row = document.getElementById('upload-mode').parentElement;
+	row.parentElement.insertBefore(el, row.nextSibling);
+}
+
+/* 動画の人の数。selectFrames が分けた人（persons）から、入れる人を決める。
+ *  - 最後の人が1枚しか無ければ外す（親の一覧を最後までスクロールすると、次の人の頭が必ず写る）
+ *  - 残りが1〜3人なら通す。0人・4人以上は止める（error。found は見つかった人数）
+ *  - partial … 途中までの人の番号（0〜2）か -1。3人に満たず、外した人も無い（次の人の頭が写っていない）とき、最後の人は一覧の最後まで写っていない見込み。
+ *    3人のときの祖2 は、一覧の終わりの先が「継承の履歴」で次の人が無いので見分けない */
+function videoPersonsToKeep(list) {
+	const keep = (list || []).slice();
+	let dropped = false;
+	if (keep.length > 1 && keep[keep.length - 1].files.length <= 1) { keep.pop(); dropped = true; }
+	if (keep.length < 1 || keep.length > 3) return { error: true, found: (list || []).length };
+	return { keep: keep, dropped: dropped, partial: keep.length < 3 && !dropped ? keep.length - 1 : -1 };
+}
+
+function appendPartialNote(setIdx, box, canvas) {
+	const label = videoPartial[setIdx];
+	if (!label || !box.firstElementChild) return;
+	// 「入れる人」で外した人なら出さない
+	if (canvas && canvas._personLabels && canvas._personLabels.indexOf(label) < 0) return;
+	const vw = document.createElement('div');
+	vw.className = 'video-partial mb-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 flex gap-2';
+	vw.setAttribute('role', 'status');
+	vw.innerHTML = videoSvgTri('text-amber-500') + '<div>' + escapeHtml(videoText('video.warn.partial', { 人: label })) + '</div>';
+	box.firstElementChild.insertBefore(vw, box.firstElementChild.firstChild);
+}
+
+// 失敗の文（e.code ごと。人が3人でないときは code 'persons'）。長すぎる動画の失敗は出さない（上限を設けない）
+function videoErrorKey(e) {
+	const c = e && e.code;
+	if (c === 'persons') return 'video.err.split';
+	if (c === 'band' || c === 'too-few') return factorListOn() ? 'video.err.noscreenList' : 'video.err.noscreen';
+	if (c === 'too-many' || c === 'track') return 'video.err.fast';
+	return 'video.err.unreadable';   // decode・load-timeout（読み込みの待ちの上限 20秒）・no-video-track・no-duration・blank-grab・seek-timeout・encode ほか
+}
+
+// 因子一覧の動画の見分けと文を使うか（js/factor-list.js のスイッチ）
+function factorListOn() { return !!(window.UmaFactorList && UmaFactorList.ENABLED); }
+
+function showVideoError(e) {
+	const el = document.createElement('div');
+	el.id = 'video-error';
+	el.className = 'mb-3 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 flex gap-2';
+	el.setAttribute('role', 'alert');
+	el.innerHTML = videoSvgTri('text-red-500') + '<div class="video-error-text">' + escapeHtml(videoText(videoErrorKey(e), { N: e && e.found != null ? e.found : '' }))
+		+ '<br>' + escapeHtml(videoText('video.err.keep')) + '</div>';
+	insertVideoBox(el);
+}
+
+function videoSetPanel(setIdx) {
+	const w = document.getElementById('personset-' + PERSON_SETS[setIdx].id + '-wrap');
+	return w ? w.querySelector('.upload-set-panel') : null;
+}
+
+/* OCR のあとの画質の知らせ。文面は common.js の buildImageQualityNotice（凍結）のまま組み、ぼやけて読めなかった動画・取り込みの画
+ * （skipped の fromVideo）の「・人: 画の名前」の行だけを抜いて、video.warn.blurry の1行（「動画の画 N枚が…」）にまとめる。抜いて空になった段は段ごと外し、
+ * 1行はその段の場所に置く。スクショの画・小さすぎた画は名前を並べる */
+function videoQualityNotice(skipped, warned) {
+	const text = buildImageQualityNotice(skipped, warned);
+	const has = (s, k) => (s.kinds || []).indexOf(k) !== -1;
+	const vid = (skipped || []).filter(s => s.fromVideo && has(s, 'blurry') && !has(s, 'too-small'));
+	if (!text || !vid.length) return text;
+	const drop = new Set(vid.map(s => '・' + s.label + ': ' + s.name));
+	const out = [];
+	let at = -1;
+	text.split('\n\n').forEach(b => {
+		const ls = b.split('\n');
+		const kept = ls.filter(l => !drop.has(l));
+		if (kept.length === ls.length) { out.push(b); return; }
+		if (at < 0) at = out.length + (kept.length > 1 ? 1 : 0);
+		if (kept.length > 1) out.push(kept.join('\n'));
+	});
+	out.splice(at < 0 ? 0 : at, 0, videoText('video.warn.blurry', { N: vid.length }));
+	return out.join('\n\n');
+}
+
+// 結果の所（結合画像の上）に、窓が小さいときの知らせを出す
+function appendSmallWindowNote(setIdx, box) {
+	if (!videoSmallWindow[setIdx] || !box.firstElementChild) return;
+	const vw = document.createElement('div');
+	vw.className = 'video-small-window mb-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 flex gap-2';
+	vw.setAttribute('role', 'status');
+	vw.innerHTML = videoSvgTri('text-amber-500') + '<div>' + escapeHtml(videoText('video.warn.window')) + '</div>';
+	box.firstElementChild.insertBefore(vw, box.firstElementChild.firstChild);
+}
+
+function videoSetFiles(setIdx) {
+	return [0, 1, 2].map(r => persons[setIdx * 3 + r].files);
+}
+
+function videoRestitchState(setIdx, parts) {
+	return { parts: parts, files: videoSetFiles(setIdx).map(list => list.slice()) };
+}
+
+/* ============================================================
+ * 段ごとの秒（開発ログの [時間] の行）
+ * ============================================================ */
+
+/* 段ごとの秒。開発ログに [時間] の行を1行出す。
+ * lap(name) … 前の lap（なければ作った時）から今までを name の段として数える。name が無ければ数えずに起点だけ進める */
+function makeStageClock() {
+	const t0 = performance.now();
+	let at = t0;
+	const parts = [];
+	const sec = (ms) => (ms / 1000).toFixed(1) + '秒';
+	return {
+		sec,
+		lap(name, extra) { const now = performance.now(); if (name) parts.push(name + ' ' + sec(now - at) + (extra || '')); at = now; },
+		note(text) { if (text) parts.push(text); },   // 秒を数えない段（OCR の内訳）
+		line(head) { return '[時間] ' + head + ': ' + parts.concat(['合計 ' + sec(performance.now() - t0)]).join('・'); }
+	};
+}
+
+/* OCR の [時間] の行の内訳。並べて読むと人ごとの時間が重なるので、エンジンの本数（先に用意していたか）・認識の回数と
+ * エンジンの時間の合計・主のスレッドの整えの合計・人ごとの終わりの時刻（押してから）を出す。pool が null なら1本で順に読む */
+function ocrTimeDetail(pool, prepMs, ends, sec) {
+	const parts = [];
+	if (pool) {
+		parts.push('エンジン ' + pool.size() + '本（' + (pool.warm ? '先に用意していた' : '押してから用意') + '）');
+		parts.push('認識 ' + pool.stats.recognize + '回（エンジンの時間の合計 ' + sec(pool.stats.recognizeMs) + (pool.stats.ordered ? '・うち画像全体 ' + pool.stats.ordered + '回は1本で順に' : '') + (pool.stats.failed ? '・失敗 ' + pool.stats.failed + '回' : '') + '）');
+		parts.push('整える ' + sec(prepMs));
+	} else {
+		parts.push('エンジン 1本（今までの読み方）');
+		parts.push('読み取り ' + sec(prepMs));
+	}
+	if (ends.length) parts.push('終わり ' + ends.join('／'));
+	return parts.join('・');
+}
+
+// 選ぶ処理（selectFrames）の中の段（読む・選ぶ・取り直す。横画面では、くっきりした画を探す時間も）
+function selectTimeDetail(sel, sec) {
+	const tm = (sel && sel.tm) || {};
+	return '（読む ' + sec(tm.sampleMs || 0) + '・選ぶ ' + sec(tm.selectMs || 0) + '・取り直す ' + sec(tm.grabMs || 0) + (tm.sharpMs ? '〔うち くっきりした画を探す ' + sec(tm.sharpMs) + '〕' : '') + '）';
+}
+
+/* ============================================================
+ * 動画・取り込みの画のうち、OCR で読む所
+ * ============================================================ */
+
+/* 結合画像に1行も使わなかった動画・取り込みの画。一覧の下（継承の履歴）まで撮った画は、組み立ての末尾の切り方で
+ * 結合画像に入らないのに、OCR が読むと「列 1本」になり、「列がちょうど2本でない画が1枚でもあれば、その人には印を付けない」に当たってしまう。
+ * 組み立て（composePerson）の _sourcePlacements に1行も無い画を persons[].video.unusedFiles に控え、processPersonImages が OCR しない */
+function videoUnusedFiles(files, canvas) {
+	const used = new Set(((canvas && canvas._sourcePlacements) || []).filter(p => p.srcY1 > p.srcY0).map(p => p.fileIndex));
+	return new Set(used.size ? files.filter((f, i) => !used.has(i)) : []);
+}
+
+// 結合画像のいちばん下を受け持った画と、その画で使った所の下端（元の画の y）。その下は一覧の末尾（組み立ての末尾の切り方）より下で、
+// 継承の履歴などが写る（そのまま OCR すると「列 1本」になって印が付かないことがある）。無ければ null
+function videoTailCut(files, canvas) {
+	const pl = ((canvas && canvas._sourcePlacements) || []).filter(p => p.srcY1 > p.srcY0);
+	if (!pl.length) return null;
+	const last = pl.reduce((a, b) => (b.outY0 + b.srcY1 - b.srcY0 > a.outY0 + a.srcY1 - a.srcY0 ? b : a));
+	// used … その画が結合画像に受け持った高さ（元の画の px。videoTailIsThin が使う）
+	const used = pl.filter(p => p.fileIndex === last.fileIndex).reduce((s, p) => s + p.srcY1 - p.srcY0, 0);
+	return files[last.fileIndex] ? { file: files[last.fileIndex], y: last.srcY1, used: used } : null;
+}
+
+// 結合画像のいちばん下を受け持った画が、結合画像に1行ぶんも受け持っていないか。受け持った高さが元の画の幅の 6%
+// （1行の高さは幅の約 8%）未満なら、その画にしか写っていない行は無い。白で塗ったあとに行が取れないとき、画像全体を読まずに外す見分けに使う。
+// 1行以上受け持った画は画像全体を読む（画像全体の読みが一覧の末尾の行を拾うことがあるため）
+function videoTailIsThin(video, naturalW) {
+	const tc = video && video.tailCut;
+	return !!(tc && tc.used >= 0 && naturalW > 0 && tc.used < naturalW * 0.06);
+}
+
+// 結合画像のいちばん下を受け持った画で、使った所より下を白で塗る（cutNextPersonInVideoFrame と同じ塗り方）。戻り値: 塗ったか
+function cutVideoTail(base, video, file, naturalH, diag) {
+	const tc = video && video.tailCut;
+	if (!tc || tc.file !== file || !(naturalH > 0)) return false;
+	const y = Math.round(tc.y * base.height / naturalH);
+	if (y >= base.height) return false;
+	const ctx = base.getContext('2d');
+	ctx.fillStyle = '#fff';
+	ctx.fillRect(0, y, base.width, base.height - y);
+	diag.push('動画の画: 結合画像に使った所（y=' + y + '）より下を白で塗った（一覧の末尾より下）');
+	return true;
+}
+
+/* ============================================================
+ * サムネイルの縮小画像
+ * ============================================================ */
+
+const PERSON_THUMB_W = 336;   // 表示（約 105px）の約3倍の画面でもぼやけない幅（168px ではぼやける）
+
+async function makePersonThumbUrl(file) {
+	const full = URL.createObjectURL(file);
+	const img = new Image();
+	let canvas = null;
+	try {
+		img.src = full;
+		await img.decode();
+		const w = img.naturalWidth, h = img.naturalHeight;
+		if (!w || !h || w <= PERSON_THUMB_W) return full;
+		canvas = document.createElement('canvas');
+		canvas.width = PERSON_THUMB_W;
+		canvas.height = Math.max(1, Math.round(h * PERSON_THUMB_W / w));
+		const ctx = canvas.getContext('2d');
+		ctx.imageSmoothingEnabled = true;
+		ctx.imageSmoothingQuality = 'high';
+		ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+		const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+		if (!blob) return full;
+		URL.revokeObjectURL(full);
+		return URL.createObjectURL(blob);
+	} catch (e) {
+		return full;   // 読めない画像は元の File の URL（壊れた画像の表示になる）
+	} finally {
+		img.removeAttribute('src');
+		if (canvas) canvas.width = canvas.height = 0;
+	}
+}
+
+// どの枠（persons[].files）にも無くなった File の縮小画像の URL を手放す（消した画像・入れ替えた画像・クリアしたセット）
+function releaseUnusedThumbs() {
+	const live = new Set();
+	persons.forEach((p) => p.files.forEach((f) => live.add(f)));
+	for (const [file, t] of personThumbs) {
+		if (live.has(file)) continue;
+		personThumbs.delete(file);
+		t.dead = true;
+		if (t.url) URL.revokeObjectURL(t.url);
+	}
+}
+
+/* ============================================================
+ * 行を探す前の画の整えと、★の数え方
+ * ============================================================ */
+
+// 小窓（ウマ娘詳細）の外に写る左右の端の背景を白で塗る（大きさと座標は変えない。動画から取った画にも静止画にも掛ける）。
+// 画面の全幅で写すと、小窓の外の背景が左右に約13pxずつ写る。背景が暗い場面（実測 灰色 約110。ホームの青空など）だと、
+// detectSkillRows（common.js）の「暗い画素が横に12px以上の行＝文字帯」に一覧のどの行も当たり、行のすきまが消えて
+// 数百pxの1本の帯になり、行の検出が止まる。端から続く「全体の半分以上の行で暗い」列だけを塗る
+// （文字が縦に並んで半分を超える列は無い。背景が明るければ1列も当たらず、画は変わらない）。
+// isVideo … 開発ログの文の頭に「動画の画:」を付けるか
+function maskVideoFrameMargins(base, diag, isVideo) {
+	const W = base.width, H = base.height;
+	const gray = toGray(getPixels(base));
+	const maxM = Math.round(W * 0.05);
+	const isDark = (x) => { let n = 0; for (let y = 0; y < H; y++) if (gray[y * W + x] < DARK_LEVEL) n++; return n >= H * 0.5; };
+	let left = 0, right = 0;
+	while (left < maxM && isDark(left)) left++;
+	while (right < maxM && isDark(W - 1 - right)) right++;
+	if (!left && !right) return;
+	const ctx = base.getContext('2d');
+	ctx.fillStyle = '#fff';
+	if (left) ctx.fillRect(0, 0, left, H);
+	if (right) ctx.fillRect(W - right, 0, right, H);
+	diag.push((isVideo ? '動画の画: ' : '') + '小窓の外の暗い端を白で塗った（左 ' + left + 'px・右 ' + right + 'px）');
+}
+
+// 固有スキル帯（青帯のすぐ下の、全幅でない緑帯）の青帯の上端の y（上から順）。detectSkillRows（common.js）と同じ基準で探す
+function uniqueSkillBandTops(base) {
+	const W = base.width, H = base.height;
+	const imageData = getPixels(base);
+	const green = greenMaskOf(imageData);
+	const thickGreen = findRuns(rowCountsOf(green, W, H), Math.round(W * 0.12), 4, 0, H).filter(b => (b.b - b.a) >= H * 0.008);
+	const blueBands = findRuns(rowCountsOf(blueMaskOf(imageData), W, H), Math.round(W * 0.08), 4, 0, H).filter(b => (b.b - b.a) >= H * 0.008);
+	const gapLimit = Math.round(H * 0.02);
+	const isWide = (g) => { const cc = colCountsOf(green, W, g.a, g.b); let n = 0; for (let x = 0; x < W; x++) if (cc[x] > 0) n++; return n / W > 0.7; };
+	return blueBands.filter(bb => thickGreen.some(g => g.a - bb.b >= 0 && g.a - bb.b <= gapLimit && !isWide(g))).map(bb => bb.a);
+}
+
+// 動画の画で、自分の固有スキル帯が画面の上へ流れ去ったあとに写る「次の人の固有スキル帯」から下を白で塗る。
+// detectSkillRows は最初に見つけた固有スキル帯を自分のものとみなしてその下を読むので、塗らないと
+// 自分の一覧の終わりの行（その画にしか写っていない行）を読まずに次の人の行を読む（または数行しかなく止まる）。
+// 結合のために各人の画の最後に入れている「次の人の1枚目」も同じ形になる（塗らないと次の人のスキルが混ざる）。
+// 自分の帯の位置は、1枚目（区画の頭＝自分の帯が写る画）の帯の位置から、選ぶ側のずれ（video.shifts）を引いて見込む。
+// st … 人ごとの控え（1枚目の帯の位置）。戻り値: 塗ったか
+function cutNextPersonInVideoFrame(base, video, k, st, diag) {
+	const H = base.height;
+	const tops = uniqueSkillBandTops(base);
+	if (k === 0) { st.ownTop = tops.length ? tops[0] : null; return false; }
+	if (st.ownTop == null || !tops.length) return false;
+	const scale = base.height / st.naturalH;
+	let moved = 0;
+	for (let i = 0; i < k && i < video.shifts.length; i++) moved += video.shifts[i];
+	const expected = st.ownTop - moved * scale;
+	const tol = Math.round(H * 0.03);
+	// いちばん上の帯が自分の帯の見込みの位置より下なら、それは次の人の帯（自分の帯は流れ去っている）
+	if (tops[0] <= expected + tol) return false;
+	const y = Math.max(0, tops[0] - Math.round(H * 0.004));
+	const ctx = base.getContext('2d');
+	ctx.fillStyle = '#fff';
+	ctx.fillRect(0, y, base.width, H - y);
+	diag.push('動画の画: 次の人の固有スキル帯（y=' + tops[0] + '・自分の帯の見込み y=' + Math.round(expected) + '）から下を白で塗った');
+	return true;
+}
+
+// 右端のスクロールバーのつまみを白で塗る。
+// つまみ（右端の幅約10px・灰色 約115 の縦の棒）の横の行はそれだけで暗い画素が約10px あり、行のすきまに
+// 数画素の暗い点が重なると detectSkillRows（common.js）の「横に12px以上」に当たって2段が1本の帯につながり、
+// 高さの条件で段ごと捨てられる（抜けた段の★は上の段の★に足される）。右端の帯（x≥0.9W）で、縦に 0.03H 以上
+// 続く暗い画素の列だけを塗る（文字の列は縦にそれほど続かない）。戻り値: 塗る前の右端の帯（塗らなければ null）。
+// 行が取れなかったときは、画全体を読む道の読みが変わらないよう、呼び出し側が restoreScrollbarThumb で戻す。
+function maskScrollbarThumb(base, diag) {
+	const W = base.width, H = base.height, x0 = Math.round(W * 0.9);
+	if (x0 >= W) return null;
+	const gray = toGray(getPixels(base));
+	const minRun = Math.round(H * 0.03);
+	const runs = [];
+	for (let x = x0; x < W; x++) {
+		let a = -1;
+		for (let y = 0; y <= H; y++) {
+			const dk = y < H && gray[y * W + x] < DARK_LEVEL;
+			if (dk && a < 0) a = y;
+			if (!dk && a >= 0) { if (y - a >= minRun) runs.push([x, a, y - a]); a = -1; }
+		}
+	}
+	if (!runs.length) return null;
+	const ctx = base.getContext('2d');
+	const saved = { x: x0, data: ctx.getImageData(x0, 0, W - x0, H) };
+	ctx.fillStyle = '#fff';
+	const cols = new Set();
+	runs.forEach(r => { ctx.fillRect(r[0], r[1], 1, r[2]); cols.add(r[0]); });
+	diag.push('右端の縦に長い暗い列（スクロールバーのつまみ）を白で塗った（' + cols.size + '列）');
+	return saved;
+}
+
+function restoreScrollbarThumb(base, saved, diag) {
+	if (!saved) return;
+	base.getContext('2d').putImageData(saved.data, saved.x, 0);
+	diag.push('行が取れないので、つまみを塗る前の画に戻した');
+}
+
+// 行の★の数。computeRowStarCounts（common.js）と同じ範囲の取り方に、次の2つを足したもの。
+//   - 金色の列の連なりのうち、幅 0.005W（最低 3px）未満のもの（星の縁が 2列のすきまで離れた切れ端）を★と数えない。
+//     すきま 1列までを同じ★の続きとしてつなぐのは countGoldBlobs と同じ。
+//   - 次の文字帯までが、すきまの中央値の 1.6 倍より遠い行（人の最後の段・段が抜けた上の段）は、★を数える範囲を
+//     すきまの中央値までにする（次の人の青・赤の段や、下の段の★まで数えない）。reliable は変えない。
+//   今は検査だけが呼ぶ（製品の★の数え方は下の置き場所の数え方）。
+function countRowStarBlobs(mask, W, x0, x1, y0, y1) {
+	x0 = Math.max(0, x0); x1 = Math.min(W, x1);
+	if (x1 <= x0 || y1 <= y0) return 0;
+	const colHas = new Uint8Array(x1 - x0);
+	for (let y = y0; y < y1; y++) { const b = y * W; for (let x = x0; x < x1; x++) if (mask[b + x]) colHas[x - x0] = 1; }
+	const minW = Math.max(3, Math.round(W * 0.005));
+	const runs = [];
+	for (let i = 0; i < colHas.length; i++) {
+		if (!colHas[i]) continue;
+		const last = runs[runs.length - 1];
+		if (last && i - last[1] <= 2) last[1] = i; else runs.push([i, i]);
+	}
+	return Math.min(3, runs.filter(r => r[1] - r[0] + 1 >= minW).length);
+}
+
+// ★の置き場所で数える（連なりの数だけで数えると、速い動画で★の左下に写った指のエフェクト〔黄色い輪〕を3つ目の★と数える）。
+//   - 画ごとに「きれいな★」（金色の列の連なりで、幅 0.022〜0.034W・縦の中心が文字帯の下端から すきまの中央値の 0.15〜0.40）
+//     の位置から、★の置き場所3つ（列の左端から1つ目までの位置・間隔・★の幅）を推定する（estimateStarSlots）。
+//   - 置き場所に重なる連なり（重なりが ★0.3個ぶん、または連なりの幅の6割）がある置き場所の数を★にする（countStarsInSlots）。
+//     窓の下端で★の先だけ写った細い切れ端も、置き場所に重なれば数える。幅の下限（0.005W）はここでも使う。
+//   - 推定できない画（きれいな★が4つ未満・間隔が取れない）は連なりの数（countRowStarBlobs と同じ）。
+//   computeRowStarCountsSpecial（special.html）と computeRowStarCountsExam（exam.html）が使う。
+function rowGoldRuns(mask, W, x0, x1, y0, y1) {
+	x0 = Math.max(0, x0); x1 = Math.min(W, x1);
+	const runs = [];
+	if (x1 <= x0 || y1 <= y0) return runs;
+	const top = new Int32Array(x1 - x0).fill(-1), bot = new Int32Array(x1 - x0).fill(-1);
+	for (let y = y0; y < y1; y++) { const b = y * W; for (let x = x0; x < x1; x++) if (mask[b + x]) { const k = x - x0; if (top[k] < 0) top[k] = y; bot[k] = y; } }
+	for (let i = 0; i < top.length; i++) {
+		if (top[i] < 0) continue;
+		const last = runs[runs.length - 1];
+		if (last && i - last.b <= 2) { last.b = i; if (top[i] < last.yt) last.yt = top[i]; if (bot[i] > last.yb) last.yb = bot[i]; }
+		else runs.push({ a: i, b: i, yt: top[i], yb: bot[i] });
+	}
+	return runs.map(q => ({ x0: x0 + q.a, x1: x0 + q.b, w: q.b - q.a + 1, yt: q.yt, yb: q.yb }));
+}
+
+// rows … [{ x0（列の左端）, bandB（文字帯の下端）, runs }]。推定できなければ null
+function estimateStarSlots(rows, W, medGap) {
+	if (!(medGap > 0)) return null;
+	const offs = [], ws = [], pitches = [];
+	rows.forEach(r => {
+		const clean = r.runs.filter(q => {
+			const cy = ((q.yt + q.yb) / 2 - r.bandB) / medGap;
+			return q.w >= W * 0.022 && q.w <= W * 0.034 && cy > 0.15 && cy < 0.4;
+		});
+		clean.forEach((q, k) => { offs.push(q.x0 - r.x0); ws.push(q.w); if (k) pitches.push(q.x0 - clean[k - 1].x0); });
+	});
+	if (offs.length < 4 || !pitches.length) return null;
+	const near = pitches.filter(p => p > W * 0.025 && p < W * 0.045);
+	const pitch = near.length ? median(near) : median(pitches);
+	const starW = median(ws);
+	// 1つ目の置き場所: 位置を 3px ごとにまとめ、きれいな★の 15%（最低2つ）以上が集まる所のうち、いちばん左
+	const bins = new Map();
+	offs.forEach(o => { const k = Math.round(o / 3) * 3; bins.set(k, (bins.get(k) || 0) + 1); });
+	const need = Math.max(2, offs.length * 0.15);
+	let s1 = null;
+	bins.forEach((n, k) => { if (n >= need && (s1 === null || k < s1)) s1 = k; });
+	return s1 === null ? null : { s1: s1, pitch: pitch, starW: starW };
+}
+
+function countStarsInSlots(runs, x0, W, slots) {
+	const minW = Math.max(3, Math.round(W * 0.005));
+	let n = 0;
+	for (let k = 0; k < 3; k++) {
+		const a = x0 + slots.s1 + k * slots.pitch - 2, b = a + slots.starW + 4;
+		if (runs.some(q => q.w >= minW && Math.min(b, q.x1 + 1) - Math.max(a, q.x0) >= Math.min(slots.starW * 0.3, q.w * 0.6))) n++;
+	}
+	return n;
+}
+
+/* ============================================================
+ * 結果の表・開発ログ・コピー
+ * ============================================================ */
+
+// 2人分以上の結果が並ぶ場合にのみ「★合計」列を出す（1人だけならその人の★数と同じになり冗長なため）。
+// ヘッダー・本体テーブル・「該当なし」時のcolspan計算で共通して使う。
+function shouldShowTotalColumn(used) {
+	return used.length >= 2;
+}
+
+function updateFilterLabels(used) {
+	const foundBtn = document.getElementById('filter-found');
+	const notFoundBtn = document.getElementById('filter-not-found');
+	if (used.length <= 1) {
+		foundBtn.textContent = '検出のみ';
+		notFoundBtn.textContent = '未検出のみ';
+	} else {
+		foundBtn.textContent = '誰かが検出';
+		notFoundBtn.textContent = '全員未検出';
+	}
+}
+
+// 人のマスのスマホの塗り。未検出と★0は塗りなし・★不明は斜線・★1〜3は3段（色は各ページの CSS。UmaStar は緑・UmaExam は青）
+function heatClass(stars) {
+	if (stars === null) return 'hmu';
+	return stars ? 'hm' + stars : 'hm0';
+}
+
+function heatNumber(stars) {
+	if (stars === null) return '?';
+	return stars ? String(stars) : '';
+}
+
+function starBadge(stars) {
+	if (stars === undefined) {
+		return '<span class="text-slate-300 text-xs">−</span>';
+	}
+	if (stars === null) {
+		// スキルは見つかったが★の数を確定できなかった（要手入力）
+		return '<span class="text-amber-600 text-xs font-bold" title="スキルは検出できましたが★の数を確定できませんでした">?</span>';
+	}
+	return '<span class="star-cell text-amber-500">' + '★'.repeat(stars) + '</span>' +
+		'<span class="star-cell text-slate-300">' + '★'.repeat(3 - stars) + '</span>';
+}
+
+function formatEntry(u) {
+	const confStr = (u.conf !== null && u.conf !== undefined) ? ' conf=' + Math.round(u.conf) : '';
+	const bestStr = u.best ? '  → 候補: ' + u.best + '（距離' + u.dist + ' / ' + u.reason + '）' : '  → ' + u.reason;
+	return '    "' + u.text + '"' + confStr + '\n      正規化: ' + u.norm + '\n     ' + bestStr;
+}
+
+function legacyCopy(el) {
+	try { el.select(); document.execCommand('copy'); } catch (e) {}
+}
+
+/* ============================================================
+ * 画像結合
+ * ============================================================ */
+
+/** 人ごとの画の並び（files の並び）に、因子一覧の6人分の人が1人でもいるか（いれば2列を選んでいても3列で組む） */
+function stitchHasList6(filesList) {
+	return !!window.UmaFactorList && filesList.some(files => files && files.length && UmaFactorList.isList6(files));
+}
+
+// 角丸の四角の経路（fill / stroke は呼び出し側）
+function stitchRoundRectPath(ctx, x, y, w, h, r) {
+	ctx.beginPath();
+	ctx.moveTo(x + r, y);
+	ctx.arcTo(x + w, y, x + w, y + h, r);
+	ctx.arcTo(x + w, y + h, x, y + h, r);
+	ctx.arcTo(x, y + h, x, y, r);
+	ctx.arcTo(x, y, x + w, y, r);
+	ctx.closePath();
+}
+
+const STITCH_MODAL_GREEN_MIN = 0.7;   // 小窓の上端の緑の帯（「ウマ娘詳細」）とみなす横幅の割合
+
+/** 画の上半分で、横幅の 70% 超が緑の最初の行（小窓の上端の帯）と、その帯の左右の端（小窓の左右の端）。無ければ null */
+function stitchModalBand(canvas) {
+	const W = canvas.width, H = Math.floor(canvas.height * 0.5);
+	if (W < 10 || H < 2) return null;
+	const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+	const green = (i) => d[i + 1] > 150 && d[i + 1] > d[i] + 30 && d[i + 1] > d[i + 2] + 60;
+	for (let y = 0; y < H; y++) {
+		let n = 0;
+		for (let x = 0; x < W; x += 2) if (green((y * W + x) * 4)) n++;
+		if (n * 2 <= W * STITCH_MODAL_GREEN_MIN) continue;
+		const my = Math.min(H - 1, y + Math.round(W * 0.03));
+		let lx = W, rx = -1;
+		for (let x = 0; x < W; x++) if (green((my * W + x) * 4)) { if (x < lx) lx = x; rx = x; }
+		if (rx < 0 || rx + 1 - lx < W * 0.6) return null;
+		return { top: y, L: lx, R: rx + 1 };
+	}
+	return null;
+}
+
+async function stitchFileCanvas(f) {
+	const img = await loadImage(f);
+	const c = document.createElement('canvas');
+	c.width = img.naturalWidth || img.width;
+	c.height = img.naturalHeight || img.height;
+	c.getContext('2d').drawImage(img, 0, 0);
+	return c;
+}
+
+function appendStitchErrorBlock(container, set, message) {
+	const div = document.createElement('div');
+	div.className = 'stitch-err rounded-xl border border-red-200 bg-red-50 text-xs text-red-700 flex';
+	div.innerHTML = videoSvgTri('text-red-500') + '<div class="stitch-err-text"></div>';   // 左に注意のアイコン（ほかの失敗の箱と同じ三角）
+	// 読めない画像では js/common.js（凍結）の loadImage がイベントのまま失敗し、message が無い
+	div.lastChild.textContent = message ? set.label + 'の画像結合に失敗しました: ' + message : set.label + 'の画像結合に失敗しました。画像を読み込めませんでした。';
+	container.appendChild(div);
+}
+
+function stitchPngReady(canvas) {
+	if (!canvas._stitchPng) {
+		canvas._stitchPng = new Promise((resolve) => {
+			try { canvas.toBlob(resolve, 'image/png'); } catch (e) { resolve(null); }
+		}).then((blob) => {
+			if (!blob) return null;   // 作れなければ appendStitchResultBlock が data URL を使う
+			const url = URL.createObjectURL(blob);
+			stitchPngUrls.add(url);
+			canvas._stitchPngNow = { blob, url };
+			return canvas._stitchPngNow;
+		});
+	}
+	return canvas._stitchPng;
+}
+
+function stitchPersonsMax() {
+	let m = 0;
+	PERSON_SETS.forEach((set, si) => { [0, 1, 2].forEach(r => { if (persons[si * 3 + r].files.length) m = Math.max(m, r + 1); }); });
+	return m;
+}
+
+/* できる画の列の数: 2列を選んでいても、因子一覧の6人分の人が入る組は3列で組むので、そういう組があれば3。
+ * 設定の欄の模式図と、UmaExam の「集計条件」のチェックもこの数に合わせる（ボタンは2列のまま） */
+function stitchShapeCols(cols, filesList, upTo) {
+	if (cols !== 2) return 3;
+	return PERSON_SETS.some((set, si) => stitchHasList6([0, 1, 2].filter(r => r < upTo).map(r => filesList[si * 3 + r]))) ? 3 : 2;
+}
+
+/* ============================================================
+ * 緑因子（継承固有）の読み取り。読み方の説明は special.html の readGreenFactor のまとまりの上
+ * ============================================================ */
+
+function findGreenFactorLayout(base) {
+	const W = base.width, H = base.height;
+	const imageData = getPixels(base);
+	const green = greenMaskOf(imageData);
+	const gRows = rowCountsOf(green, W, H);
+	const thickGreen = findRuns(gRows, Math.round(W * 0.12), 4, 0, H).filter(b => (b.b - b.a) >= H * 0.008);
+	const blue = blueMaskOf(imageData);
+	const bRows = rowCountsOf(blue, W, H);
+	const blueBands = findRuns(bRows, Math.round(W * 0.08), 4, 0, H).filter(b => (b.b - b.a) >= H * 0.008);
+	const gapLimit = Math.round(H * 0.02);
+	function isWide(g) {
+		const c = colCountsOf(green, W, g.a, g.b);
+		let covered = 0;
+		for (let x = 0; x < W; x++) if (c[x] > 0) covered++;
+		return covered / W > 0.7;
+	}
+	function widestRun(mask, y0, y1) {
+		const runs = findRuns(colCountsOf(mask, W, y0, y1), Math.max(1, Math.round((y1 - y0 + 1) * 0.5)), 3, 0, W);
+		let best = null;
+		runs.forEach(r => { if (!best || (r.b - r.a) > (best.b - best.a)) best = r; });
+		return best;
+	}
+	for (const bb of blueBands) {
+		const g = thickGreen.find(t => t.a - bb.b >= 0 && t.a - bb.b <= gapLimit && !isWide(t));
+		if (!g) continue;
+		const blueRun = widestRun(blue, bb.a, bb.b);
+		if (!blueRun) continue;
+		// 緑因子は青因子と同じ左の列・1段下（帯の高さ h が単位）
+		return { imageData: imageData, W: W, H: H, h: bb.b - bb.a + 1, top: g.a, x0: blueRun.a, x1: blueRun.b };
+	}
+	return null;
+}
+
+function greenFactorStars(L) {
+	const d = L.imageData.data, n = L.W * L.H;
+	const mask = new Uint8Array(n);
+	for (let i = 0, p = 0; i < n; i++, p += 4) {
+		if (d[p] > 200 && d[p + 1] > 140 && (d[p] - d[p + 2]) > 60 && d[p + 2] < 140) mask[i] = 1;
+	}
+	return countGoldBlobs(mask, L.W, Math.round(L.x0 + L.h * 1.0), L.x1 + 1,
+		Math.round(L.top + L.h * 0.7), Math.min(L.H, Math.round(L.top + L.h * 1.3)));
+}
+
+/** チップの白抜きの文字だけを黒に、それ以外を白にした切り出し（丸いアイコンの右から、チップの右端の少し手前まで） */
+function greenFactorTextCanvas(base, L, level) {
+	const h = L.h;
+	const cx0 = Math.round(L.x0 + h * 0.76);
+	const cx1 = Math.max(cx0 + 1, Math.round(L.x1 - h * 0.15));
+	const cy0 = Math.round(L.top + h * 0.08);
+	const cy1 = Math.round(L.top + h * 0.76);
+	const w = cx1 - cx0 + 1, hh = cy1 - cy0 + 1;
+	const scale = Math.max(1, Math.min(4, 64 / hh));
+	const pad = 24;
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.round(w * scale) + pad * 2;
+	canvas.height = Math.round(hh * scale) + pad * 2;
+	const ctx = canvas.getContext('2d');
+	ctx.fillStyle = '#FFFFFF';
+	ctx.fillRect(0, 0, canvas.width, canvas.height);
+	ctx.imageSmoothingEnabled = true;
+	ctx.imageSmoothingQuality = 'high';
+	ctx.drawImage(base, cx0, cy0, w, hh, pad, pad, Math.round(w * scale), Math.round(hh * scale));
+	const img = ctx.getImageData(pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
+	const px = img.data;
+	for (let p = 0; p < px.length; p += 4) {
+		const v = Math.min(px[p], px[p + 1], px[p + 2]) > level ? 0 : 255;
+		px[p] = px[p + 1] = px[p + 2] = v;
+	}
+	ctx.putImageData(img, pad, pad);
+	return canvas;
+}
+
+/** チップの文字を緑の値の濃淡のまま、地を白・文字を黒に伸ばした切り出し。切り出す範囲は greenFactorTextCanvas と同じ */
+function greenFactorGrayCanvas(base, L, targetH) {
+	const h = L.h;
+	const cx0 = Math.round(L.x0 + h * 0.76);
+	const cx1 = Math.max(cx0 + 1, Math.round(L.x1 - h * 0.15));
+	const cy0 = Math.round(L.top + h * 0.08);
+	const cy1 = Math.round(L.top + h * 0.76);
+	const w = cx1 - cx0 + 1, hh = cy1 - cy0 + 1;
+	const scale = Math.max(1, Math.min(8, targetH / hh));
+	const pad = 24;
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.round(w * scale) + pad * 2;
+	canvas.height = Math.round(hh * scale) + pad * 2;
+	const ctx = canvas.getContext('2d');
+	ctx.fillStyle = '#FFFFFF';
+	ctx.fillRect(0, 0, canvas.width, canvas.height);
+	ctx.imageSmoothingEnabled = true;
+	ctx.imageSmoothingQuality = 'high';
+	ctx.drawImage(base, cx0, cy0, w, hh, pad, pad, Math.round(w * scale), Math.round(hh * scale));
+	const img = ctx.getImageData(pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
+	const px = img.data;
+	const sorted = [];
+	for (let p = 1; p < px.length; p += 4) sorted.push(px[p]);
+	sorted.sort((a, b) => a - b);
+	const lo = sorted[Math.floor(sorted.length * 0.5)];
+	const hi = sorted[Math.floor(sorted.length * 0.995)];
+	for (let p = 0; p < px.length; p += 4) {
+		const t = Math.max(0, Math.min(1, (px[p + 1] - lo) / Math.max(1, hi - lo)));
+		px[p] = px[p + 1] = px[p + 2] = Math.round(255 * (1 - t));
+	}
+	ctx.putImageData(img, pad, pad);
+	return canvas;
+}
+
+/** OCR の文字列を固有スキルの名前に決める。{ name, cands }（決まらなければ name は null） */
+function pickGreenFactorName(text, names) {
+	const norm = normalizeText(text);
+	if (norm.length < 2 || names.length === 0) return { name: null, cands: null };
+	const scored = names.map(n => {
+		const nn = normalizeText(n);
+		return { n: n, d: levenshtein(norm, nn), len: Math.max(nn.length, norm.length) };
+	}).sort((a, b) => a.d - b.d);
+	const best = scored[0], second = scored[1];
+	if (best.d / best.len <= 1 / 3 && (!second || second.d - best.d >= 2)) return { name: best.n, cands: null };
+	const close = scored.filter(s => s.d / s.len <= 1 / 3 && s.d - best.d <= 1).slice(0, 5).map(s => s.n);
+	return { name: null, cands: close.length >= 2 ? close : null };
+}
+
+/* ============================================================
+ * いちばん上の段（青因子・赤因子・固有・固有の右隣）の読み取り
+ *
+ * detectSkillRows()（common.js）と同じ手がかり ――「青い帯のすぐ下に、全幅でない緑の帯」――
+ * で1段目（青・赤）と2段目（固有・右隣）の位置を決める。common.js は変えない。
+ * 位置は帯の高さ（h）を単位にして決める（機種で幅が違っても、チップの高さに対する配置は同じ）。
+ *   文字 … チップの左端から 0.76h（丸いアイコンの右）から、上端から 0.08h〜0.76h（★の上）
+ *   ★   … チップの左端から 1.0h（固有の金色のアイコンを避ける）より右、上端から 0.7h〜1.3h
+ * 青・赤の文字は白抜きなので、白い画素だけを黒にして読む。名前は青5語・赤10語から選ぶ。
+ * ★は、赤のチップの淡いピンクを金色と取り違えないよう、青みの少ない金色だけを数える。
+ * UmaExam は4つとも読み、UmaStar は青・赤だけを読む（Deck α へ送るぶん）。
+ * ============================================================ */
+
+function melopPinkMaskOf(imageData) {
+	const d = imageData.data;
+	const n = imageData.width * imageData.height;
+	const mask = new Uint8Array(n);
+	for (let i = 0, p = 0; i < n; i++, p += 4) {
+		const r = d[p], g = d[p + 1], b = d[p + 2];
+		const max = Math.max(r, g, b), min = Math.min(r, g, b);
+		const delta = max - min;
+		if (delta === 0 || max < 90) continue;
+		if (delta / max < 0.35) continue;
+		if (max !== r) continue;
+		let h = 60 * (((g - b) / delta) % 6);
+		if (h < 0) h += 360;
+		if (h >= 300 && h <= 355) mask[i] = 1;
+	}
+	return mask;
+}
+
+function melopStarMaskOf(imageData) {
+	const d = imageData.data;
+	const n = imageData.width * imageData.height;
+	const mask = new Uint8Array(n);
+	for (let i = 0, p = 0; i < n; i++, p += 4) {
+		const r = d[p], g = d[p + 1], b = d[p + 2];
+		if (r > 200 && g > 140 && (r - b) > 60 && b < 140) mask[i] = 1;
+	}
+	return mask;
+}
+
+function melopWidestRun(mask, W, y0, y1, minFrac) {
+	const cols = colCountsOf(mask, W, y0, y1);
+	const need = Math.max(1, Math.round((y1 - y0 + 1) * minFrac));
+	const runs = findRuns(cols, need, 3, 0, W);
+	let best = null;
+	runs.forEach(r => { if (!best || (r.b - r.a) > (best.b - best.a)) best = r; });
+	return best;
+}
+
+function findMelopTopLayout(base) {
+	const W = base.width, H = base.height;
+	const imageData = getPixels(base);
+	const green = greenMaskOf(imageData);
+	const gRows = rowCountsOf(green, W, H);
+	const thickGreen = findRuns(gRows, Math.round(W * 0.12), 4, 0, H).filter(b => (b.b - b.a) >= H * 0.008);
+	const blue = blueMaskOf(imageData);
+	const bRows = rowCountsOf(blue, W, H);
+	const blueBands = findRuns(bRows, Math.round(W * 0.08), 4, 0, H).filter(b => (b.b - b.a) >= H * 0.008);
+	const gapLimit = Math.round(H * 0.02);
+	function isWide(g) {
+		const c = colCountsOf(green, W, g.a, g.b);
+		let covered = 0;
+		for (let x = 0; x < W; x++) if (c[x] > 0) covered++;
+		return covered / W > 0.7;
+	}
+	for (const bb of blueBands) {
+		const g = thickGreen.find(t => t.a - bb.b >= 0 && t.a - bb.b <= gapLimit && !isWide(t));
+		if (!g) continue;
+		const blueRun = melopWidestRun(blue, W, bb.a, bb.b, 0.5);
+		if (!blueRun) continue;
+		const pinkRun = melopWidestRun(melopPinkMaskOf(imageData), W, bb.a, bb.b, 0.5);
+		const chipW = blueRun.b - blueRun.a;
+		return {
+			imageData: imageData, W: W, H: H,
+			h: bb.b - bb.a + 1,
+			row1: bb.a, row2: g.a,
+			// 左の列（青・固有）は青いチップの幅。右の列（赤・右隣）はピンクの右端から同じ幅
+			// （ピンクの左端はグラデーションで欠けることがあるため）。
+			left: { x0: blueRun.a, x1: blueRun.b },
+			right: pinkRun ? { x0: Math.max(blueRun.b + 1, pinkRun.b - chipW), x1: pinkRun.b } : null
+		};
+	}
+	return null;
+}
+
+function melopChipStars(L, mask, col, top) {
+	return countGoldBlobs(mask, L.W, Math.round(col.x0 + L.h * 1.0), col.x1 + 1,
+		Math.round(top + L.h * 0.7), Math.min(L.H, Math.round(top + L.h * 1.3)));
+}
+
+function melopTextCanvas(base, L, col, top, whiteText) {
+	const h = L.h;
+	const cx0 = Math.round(col.x0 + h * 0.76);
+	const cx1 = Math.min(col.x1, Math.round(cx0 + h * 4.2));
+	const cy0 = Math.round(top + h * 0.08);
+	const cy1 = Math.round(top + h * 0.76);
+	const w = cx1 - cx0 + 1, hh = cy1 - cy0 + 1;
+	const scale = Math.max(1, Math.min(4, 64 / hh));
+	const pad = 24;
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.round(w * scale) + pad * 2;
+	canvas.height = Math.round(hh * scale) + pad * 2;
+	const ctx = canvas.getContext('2d');
+	ctx.fillStyle = '#FFFFFF';
+	ctx.fillRect(0, 0, canvas.width, canvas.height);
+	ctx.imageSmoothingEnabled = true;
+	ctx.imageSmoothingQuality = 'high';
+	ctx.drawImage(base, cx0, cy0, w, hh, pad, pad, Math.round(w * scale), Math.round(hh * scale));
+	if (!whiteText) return canvas;
+	// 白抜きの文字だけを黒に、それ以外（チップの色・余白）を白にする
+	const img = ctx.getImageData(pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
+	const d = img.data;
+	for (let p = 0; p < d.length; p += 4) {
+		const v = Math.min(d[p], d[p + 1], d[p + 2]) > 215 ? 0 : 255;
+		d[p] = d[p + 1] = d[p + 2] = v;
+	}
+	ctx.putImageData(img, pad, pad);
+	return canvas;
+}
+
+// OCR の文字列を候補の名前（青5語・赤10語）のどれかに決める。決められなければ null。
+function melopPickName(text, candidates) {
+	const norm = normalizeText(text);
+	if (!norm) return null;
+	const cands = candidates.map(c => ({ raw: c, norm: normalizeText(c) }));
+	const contained = cands.filter(c => norm.indexOf(c.norm) !== -1)
+		.sort((a, b) => b.norm.length - a.norm.length);
+	if (contained.length === 1 || (contained.length > 1 && contained[0].norm.length > contained[1].norm.length)) {
+		return contained[0].raw;
+	}
+	let best = null, bestD = Infinity, tie = 0;
+	cands.forEach(c => {
+		const d = levenshtein(norm, c.norm);
+		if (d < bestD) { bestD = d; best = c; tie = 1; }
+		else if (d === bestD) tie++;
+	});
+	if (!best || tie > 1 || bestD >= best.norm.length) return null;
+	return best.raw;
+}
+
+async function melopRecognizeName(worker, canvas, candidates) {
+	const res = await worker.recognize(canvas);
+	const text = ((res.data && res.data.text) || '').replace(/\s+/g, '');
+	return { text: text, name: melopPickName(text, candidates) };
+}

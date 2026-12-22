@@ -54,7 +54,7 @@ function grabQuery(sources) {
 
 const ALL_JS = ['special.html', 'uma-skill-deck.html', 'exam.html', 'card-event-input.html',
 	'js/common.js', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'js/stitch.js', 'js/skillset-cards.js', 'js/skillset-ocr.js', 'js/theme.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js', 'js/deck-alpha-send.js', 'js/deck-alpha-send-ui.js', 'js/stitch-fit.js'];
-/* UmaStar と UmaExam の両方が読む共通ファイルで、これから作るもの（T281。リファクタリングの順10〜12 で js/ocr-page-shared.js を作る）。
+/* UmaStar と UmaExam の両方が読む共通ファイル（T281 で用意し、T301 で js/ocr-page-shared.js を作った）。
    ファイルがまだ無い間は、どのページからも読まれていないことだけを見る。できたら、版の3点一致・構文・目印・class の検査にそのまま入る。
    ページから別のファイルへ処理を移すときは、ここに1行足す。 */
 const PAGE_SHARED = [

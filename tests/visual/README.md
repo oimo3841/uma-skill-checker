@@ -118,7 +118,7 @@ npm run test:visual:capture -- after --compare   # 変更後＋前後比較画�
    special.html と exam.html の**引き出しパネルの iframe `uma-skill-deck.html?v=`** も含む
    （deck.js の版に合わせる決まりだが、<script src> と違って目に付きにくく、実際に取り残されたことがある）。
    **`js/stitch.js` も21セッション目から対象**（`STITCH_JS_VERSION` と special・exam の `?v=` の3点）。
-   `js/ocr-page-shared.js`（両ページの共通の処理を移す先）は、ファイルができたときから3点一致に入る。無い間は、どのページも読んでいないことを見る
+   `js/ocr-page-shared.js`（両ページの共通の処理。T301 で作った）も3点一致の対象
 2. 変更してはいけないファイル（`js/common.js`）が未変更か
    （`index.html` は 2026-12-23 に UmaStar OCR へ移すだけのページに替えたので外した。動きは blocks-282.mjs が見る。
    `exam.html` は第2段階の着手で対象から外し、3〜5 の検査対象へ移した。

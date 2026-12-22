@@ -42,7 +42,7 @@ export async function register118(env) {
 	const NG = 'グチャグチャ1', NG2 = 'メチャクチャ2';
 
 	await block('T107 緑因子の読み: 境の2段で決まらないときだけ緑の値の濃淡で読む（special・exam）', async () => {
-		const sources = {};
+		const sources = {}, from = {};
 		for (const file of ['special.html', 'exam.html']) {
 			const { page, errors, ctx } = await openPage(browser, base, file);
 			const [first, second, third, fourth, loose] = await runRead(page, [
@@ -65,8 +65,11 @@ export async function register118(env) {
 			assert(file + ' 地は白い', loose.grayBase > 200, String(loose.grayBase));
 			assert(file + ' コンソールのエラーが無い', errors.filter((m) => !/Failed to load resource|status of 404|status of 500/.test(m)).length === 0, errors.join(' / '));
 			sources[file] = await page.evaluate(() => greenFactorGrayCanvas.toString().replace(/\r\n/g, '\n'));
+			from[file] = await page.evaluate(async () => (await (await fetch(document.querySelector('script[src^="js/ocr-page-shared.js"]').src)).text()).replace(/\r\n/g, '\n'));
 			await ctx.close();
 		}
-		assert('exam の切り出しは special の写しと同じ', sources['special.html'] === sources['exam.html']);
+		assert(sources['special.html'] === sources['exam.html'] && sources['exam.html'].length > 200, 'exam の切り出しは special と同じ', null);
+		// T301: 写しをやめ、両ページとも js/ocr-page-shared.js の1つを使う（ページの側に同じ名前が書き戻されると、中身がずれうる）
+		for (const file of ['special.html', 'exam.html']) assert(from[file].split(sources[file]).length === 2, file + ' の切り出しは js/ocr-page-shared.js にある1つ', null);
 	});
 }

@@ -1,4 +1,5 @@
-// lab/ocr-speed-test.html が使う、special.html の中の関数の写し（T184・2026-11-13・origin/main 0f6db8b の special.html から）。
+// lab/ocr-speed-test.html が使う、製品の関数の写し（T184・2026-11-13・origin/main 0f6db8b の special.html から）。
+// 今の置き場所は、はじめの5つが js/ocr-page-shared.js（T301）、computeRowStarCountsSpecial が special.html。
 // 製品の OCR と同じ前処理・同じ行の切り出し・同じ★の数え方で画像を整えるために、本文を一字も変えずに写した。
 // 製品の側が変わったら、検査（tests/visual/blocks-177.mjs）が「写しが製品と違う」で NG にする。そのときはこの写しを取り直す。
 // 使う common.js（凍結）の関数・定数: getPixels・toGray・DARK_LEVEL・goldMaskOf・median。
