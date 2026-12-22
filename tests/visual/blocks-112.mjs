@@ -281,7 +281,7 @@ export async function register112(env) {
 		const fs = await import('node:fs');
 		const path = await import('node:path');
 		const root = env.REPO_ROOT;
-		const hits = ['special.html', 'exam.html', 'index.html', 'deck-alpha.html', 'uma-skill-deck.html'].filter((f) => fs.readFileSync(path.join(root, f), 'utf8').includes('pc-capture-diag'));
+		const hits = ['special.html', 'exam.html', 'deck-alpha.html', 'uma-skill-deck.html'].filter((f) => fs.readFileSync(path.join(root, f), 'utf8').includes('pc-capture-diag'));
 		assert(hits.length === 0, 'T105 PC取り込み(5) 製品のページからリンクしない', hits);
 		assert(errors.length === 0, 'T105 PC取り込み(5) コンソールのエラーなし', errors);
 	});

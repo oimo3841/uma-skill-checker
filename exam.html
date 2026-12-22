@@ -33,7 +33,7 @@
 	<script defer src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.0.2/tesseract.min.js"></script>
 	<!-- Lucide Icons（表示開始時の直し (d1)・2026-10-27: 版を固定する。1.62.0 は固定した日の @latest と同じ中身。上げるときは special.html・uma-skill-deck.html も一緒に） -->
 	<script src="https://unpkg.com/lucide@1.62.0/dist/umd/lucide.min.js"></script>
-	<!-- 共通ロジック（OCR前処理・文字正規化・判定ロジックなど、index.html / special.html / exam.html で共有） -->
+	<!-- 共通ロジック（OCR前処理・文字正規化・判定ロジックなど、special.html / exam.html で共有） -->
 	<script src="js/common.js?v=2026-09-26a"></script>
 	<!-- 春・夏・秋・冬ウマ娘○ の行だけの後処理（T242。special.html と共有。common.js の後に読む） -->
 	<script src="js/season-rows.js?v=2026-12-08a"></script>
@@ -41,7 +41,7 @@
 	<script src="js/stitch.js?v=2026-11-08a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（T122。exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-11-09a"></script>
-	<script src="js/stitch-fit.js?v=2026-12-21a"></script>
+	<script src="js/stitch-fit.js?v=2026-12-23a"></script>
 	<!-- 本育成結果（T188・決定 775・783〜788）。②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
 	<script src="js/skill-result.js?v=2026-12-21a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
@@ -2222,7 +2222,7 @@
 		 * 技能試験 対象スキル（固定データ・このツール専用）
 		 *
 		 * 【恒久ルールの例外について】
-		 * common.js / index.html / special.html は「スキルリストの内容に関する
+		 * common.js / special.html は「スキルリストの内容に関する
 		 * 決め打ち・ハードコードは禁止」という恒久ルールを持つ（汎用ツールとして
 		 * 任意のスキルリストに対応するため）。
 		 * 本ツール(exam.html)は「技能試験」という対象スキルが固定された用途に

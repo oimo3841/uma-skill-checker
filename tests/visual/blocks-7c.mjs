@@ -517,7 +517,7 @@ export async function register7c(env) {
 				await ctx.close();
 				return reqs;
 			};
-			for (const file of ['index.html', 'exam.html', 'uma-skill-deck.html', 'card-event-input.html']) {
+			for (const file of ['exam.html', 'uma-skill-deck.html', 'card-event-input.html']) {
 				const r = await fetched(file);
 				assert(r.length === 0, tag + file + ' の読み込みでは取りに行かない', r);
 			}

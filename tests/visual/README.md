@@ -119,8 +119,9 @@ npm run test:visual:capture -- after --compare   # 変更後＋前後比較画�
    （deck.js の版に合わせる決まりだが、<script src> と違って目に付きにくく、実際に取り残されたことがある）。
    **`js/stitch.js` も21セッション目から対象**（`STITCH_JS_VERSION` と special・exam の `?v=` の3点）。
    `js/ocr-page-shared.js`（両ページの共通の処理を移す先）は、ファイルができたときから3点一致に入る。無い間は、どのページも読んでいないことを見る
-2. 変更してはいけないファイル（`index.html` / `js/common.js`）が未変更か
-   （`exam.html` は第2段階の着手で対象から外し、3〜5 の検査対象へ移した。
+2. 変更してはいけないファイル（`js/common.js`）が未変更か
+   （`index.html` は 2026-12-23 に UmaStar OCR へ移すだけのページに替えたので外した。動きは blocks-282.mjs が見る。
+   `exam.html` は第2段階の着手で対象から外し、3〜5 の検査対象へ移した。
    `js/stitch.js` は21セッション目に凍結を解き、代わりに 1 の3点一致へ載せた）
 3. `id` と `data-*` が1つも失われていないか（HEAD と比較。`special.html` / `exam.html` / `uma-skill-deck.html` / 共有JS）。
    3 と 4 は、コメントを除いた中身で数える。ページが読む共有JS へ移ったものは「失われた」とせず、`[移動]` の行で出す

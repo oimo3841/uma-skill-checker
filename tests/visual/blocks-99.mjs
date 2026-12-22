@@ -61,7 +61,7 @@ export async function register99(env) {
 		const stray = abbrevDoc.entries.filter((e) => !UMA.has(e.id)).map((e) => e.id);
 		assert(missing.length === 0 && long.length === 0 && dup.length === 0 && stray.length === 0, '略称のデータ（' + abbrevDoc.entries.length + '件）: 全衣装（略称待ちを除く）にあり・5文字以内・重なりなし・知らない衣装なし', { missing, long, dup, stray });
 		// 入口は段4 の 4-2（T92）で UmaStar（special.html）に足し、T104（223）で旧 Deck のページの先頭にも足した。ほかの既存のページと JS は deck-alpha を指さない
-		const scan = ['index.html', 'special.html', 'exam.html', 'uma-skill-deck.html', 'card-event-input.html'].concat(fs.readdirSync(path.join(REPO_ROOT, 'js')).filter((f) => f.endsWith('.js') && !f.startsWith('deck-alpha')).map((f) => 'js/' + f));
+		const scan = ['special.html', 'exam.html', 'uma-skill-deck.html', 'card-event-input.html'].concat(fs.readdirSync(path.join(REPO_ROOT, 'js')).filter((f) => f.endsWith('.js') && !f.startsWith('deck-alpha')).map((f) => 'js/' + f));
 		const linked = scan.filter((p) => /deck-alpha/.test(read(p)));
 		assert(linked.join() === 'special.html,exam.html,uma-skill-deck.html', '既存のページと JS で deck-alpha を指すのは UmaStar（special.html。T92 の入口）・UmaExam（exam.html。T104・224）と旧 Deck のページ（uma-skill-deck.html。T104・223）だけ', linked);
 		// 画面に出る文字列（JS の文字列と HTML の本文）に「家系」が無い（コメントも含めて0）

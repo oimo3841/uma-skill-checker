@@ -3,7 +3,7 @@
 // 塊の見出しは「T184」で始まる（`npm run test:visual -- --only=T184`）。run-smoke.mjs の末尾から register177() で呼ばれる。
 //
 //  (1) 開く: 375・1280px で横スクロールなし・エラー0。noindex・Content-Security-Policy（フォームの送信の禁止・通信は OCR のエンジンの読み先だけ）。
-//      製品のページ（special.html・exam.html・index.html ほか）からリンクしていない。
+//      製品のページ（special.html・exam.html ほか）からリンクしていない。
 //  (2) 写し: lab/ocr-speed-test-product.js の6つの関数が special.html の同じ名前の関数と一字も違わない（行頭の字下げだけを除いて比べる）。
 //      製品の側が変わったら、ここが NG になる（写しを取り直す合図）。
 //  (3) 結果が出る: OCR のエンジン（tesseract.js）を作り物に差し替え（CDN の読み込みを横取り）、作り物の画像4枚で
@@ -119,7 +119,7 @@ export async function register177(env) {
 			assert(jsErrors(errors).length === 0, `T184(1) ${w}px: エラー0`, errors.slice(0, 3));
 			await ctx.close();
 		}
-		const linked = ['special.html', 'exam.html', 'index.html', 'card-event-input.html', 'deck-alpha.html', 'deck-alpha-register.html', 'uma-skill-deck.html']
+		const linked = ['special.html', 'exam.html', 'card-event-input.html', 'deck-alpha.html', 'deck-alpha-register.html', 'uma-skill-deck.html']
 			.filter((f) => fs.existsSync(path.join(REPO_ROOT, f)) && fs.readFileSync(path.join(REPO_ROOT, f), 'utf8').includes('ocr-speed-test'));
 		assert(linked.length === 0, 'T184(1) 製品のページから試しのページへのリンクが無い', linked);
 	});

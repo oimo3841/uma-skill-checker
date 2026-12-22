@@ -265,7 +265,7 @@ export async function register117(env) {
 		assert(/何も選ばずに戻った（change・0本）/.test(zero), 'T106 lab: 0本の change も選ばずに戻ったと出る', zero);
 		const m = await page.evaluate(() => ({ steps: document.querySelectorAll('ol li').length, sw: document.documentElement.scrollWidth, iw: innerWidth, top: document.querySelector('ol').getBoundingClientRect().top < document.getElementById('pick-single').getBoundingClientRect().top }));
 		assert(m.steps === 4 && m.top && m.sw <= m.iw, 'T106 lab: 手順はボタンの上・横スクロールなし', m);
-		const linked = ['special.html', 'exam.html', 'index.html'].some((n) => env.fs.readFileSync(env.path.join(env.REPO_ROOT, n), 'utf8').includes('video-pick-test'));
+		const linked = ['special.html', 'exam.html'].some((n) => env.fs.readFileSync(env.path.join(env.REPO_ROOT, n), 'utf8').includes('video-pick-test'));
 		assert(!linked, 'T106 lab: 製品からリンクしない', linked);
 		assert(errors.length === 0, 'T106 lab: コンソールのエラー0', errors);
 		await ctx.close();

@@ -7,7 +7,7 @@
 // 自動の検査では navigator.webdriver が真なので製品は先に用意しない。先に用意の時機を見るときだけ webdriver を偽に見せる（ふつうのブラウザと同じ動き）。
 //
 //  (1) 本数（764）: スマホ（iPhone・iPad〔Macintosh と名乗り触れる点がある〕・Android）は 2・PC は論理コア 8 以上で 3・それより少なければ 2。
-//      両ページが ocr-pool.js を版つきで読む。スキルセットの OCR・index.html は池を使わない。
+//      両ページが ocr-pool.js を版つきで読む。スキルセットの OCR は池を使わない。
 //  (2) 先に用意の時機（765）: ページを開いたときは用意しない・画像を選んだときに N 本用意する・自動の検査（webdriver）では用意しない・
 //      動画と取り込みは組み立て（結合画像）のあとに用意する（ソースの順で確かめる）。
 //  (3) 使い回しと閉じる時機（765）: 読み終わっても閉じない・2回目は作り直さない（[時間] の行が「先に用意していた」）・pagehide で閉じる・
@@ -132,7 +132,7 @@ export async function register178(env) {
 	const runOcr = (page, usePool, counts = [2, 1, 2]) => page.evaluate(`(${OCR})(${JSON.stringify({ usePool, counts, makeFiles: MAKE_FILES })})`);
 	const resetTess = (page) => page.evaluate(() => { const s = window.__tess; s.maxRunning = 0; s.calls = 0; });
 
-	await block('T185(1) OCR の池の本数（スマホ 2・PC はコア 8 以上で 3・少なければ 2）・両ページが版つきで読む・スキルセットの OCR と index.html は使わない', async () => {
+	await block('T185(1) OCR の池の本数（スマホ 2・PC はコア 8 以上で 3・少なければ 2）・両ページが版つきで読む・スキルセットの OCR は使わない', async () => {
 		const { ctx, page, errors } = await open('special.html');
 		const r = await page.evaluate(() => {
 			const f = (ua, cores, touch) => UmaOcrPool.sizeFor({ userAgent: ua, hardwareConcurrency: cores, maxTouchPoints: touch });
@@ -158,7 +158,7 @@ export async function register178(env) {
 		const sp = read('special.html');
 		const sk = (/async function runSkillsetScreenshots[\s\S]*?\n\t\t}\n/.exec(sp) || [''])[0];
 		assert(sk.length > 0 && /Tesseract\.createWorker\(\)/.test(sk) && !/UmaOcrPool/.test(sk), 'T185(1) スキルセットの OCR（runSkillsetScreenshots）は池を使わず今までどおり1本を作る');
-		assert(!/ocr-pool/.test(read('index.html')) && !/UmaOcrPool/.test(read('js/skillset-ocr.js')), 'T185(1) index.html・skillset-ocr.js は池を使わない');
+		assert(!/UmaOcrPool/.test(read('js/skillset-ocr.js')), 'T185(1) skillset-ocr.js は池を使わない');
 		assert(jsErrors(errors).length === 0, 'T185(1) エラー0', errors.slice(0, 3));
 		await ctx.close();
 	});

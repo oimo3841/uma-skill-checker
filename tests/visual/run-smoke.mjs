@@ -218,6 +218,7 @@ import { register269 } from './blocks-269.mjs';
 import { register270 } from './blocks-270.mjs';
 import { register273 } from './blocks-273.mjs';
 import { register277 } from './blocks-277.mjs';
+import { register282 } from './blocks-282.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -14241,7 +14242,7 @@ await block('前段の必要Pt（段4b）', async () => {
  *   ⑤  系列（「Lv は …のものです」の行は C-168 で削除した）。○と◎が同じパネルにあるときだけ、小窓の系列の欄に注記（行には出ない）
  *   ⑥  説明文の読み込みは最初に開いたときだけ1回。失敗しても基礎Pt が出て「説明文は準備中です」
  *   ⑦  説明文の HTML の記号はそのまま文字として見える
- *   ⑧  シナリオ因子・遺伝子には出ない。Deck 単体・exam・index・card-event-input には ⓘ も説明文の読み込みも出ない
+ *   ⑧  シナリオ因子・遺伝子には出ない。Deck 単体・exam・card-event-input には ⓘ も説明文の読み込みも出ない
  *   ⑨  375px はボトムシート・1280px も、はみ出さない・コンソールエラー0件
  * ============================================================ */
 await block('スキルの説明（ⓘ・長押し。段6）', async () => {
@@ -14512,7 +14513,7 @@ await block('スキルの説明（ⓘ・長押し。段6）', async () => {
 	}
 
 	/* ⑧ ほかのページには出ない・説明文も取りに行かない */
-	for (const file of ['uma-skill-deck.html', 'exam.html', 'index.html', 'card-event-input.html']) {
+	for (const file of ['uma-skill-deck.html', 'exam.html', 'card-event-input.html']) {
 		const reqs = [];
 		const pg = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 		const page = await pg.newPage();
@@ -14982,7 +14983,7 @@ await block('本育成パネルの見直しとイベントの選択（段7）', 
 	const row2 = await sp.page.evaluate(() => { const r = document.querySelector('.usd-panel[data-skill-id]'); const b = r && r.querySelector('[data-usd-el="skill-info-btn"]'); return { btn: !!b, isInfo: b && b.classList.contains('usd-info-btn'), nameIsBtn: r && r.querySelector('.usd-panel-namebtn').tagName }; });   // 段9（C-121）: 行は「アイコン／名前（button）／Pt／×」で、名前を包む span は無い
 	assert(row2.btn && !row2.isInfo && row2.nameIsBtn === 'BUTTON', '段7(14)→段7d(⑬)→段9: ②の行も、名前（button）を押して開く形になった（ⓘ の別ボタンは無い）', row2);
 	await sp.ctx.close();
-	for (const file of ['exam.html', 'index.html', 'card-event-input.html']) {
+	for (const file of ['exam.html', 'card-event-input.html']) {
 		const pg = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 		const page = await pg.newPage();
 		await page.goto(base + '/' + file, { waitUntil: 'networkidle', timeout: 60000 });
@@ -15467,7 +15468,7 @@ await block('本育成パネルの追加修正（段7b。ヘッダー・タブ�
 		assert(left.length === 0, '段7b(⑪): core と special.html の、コメントでない行に「周回因子セット」が残っていない', left.slice(0, 3));
 	}
 
-	/* ───── 今回の変更が Deck 単体・exam・index・card-event-input に現れない ───── */
+	/* ───── 今回の変更が Deck 単体・exam・card-event-input に現れない ───── */
 	{
 		const sp = await openPage(browser, base, 'uma-skill-deck.html', { width: 375, height: 800 });
 		await sp.page.waitForTimeout(600);
@@ -15481,10 +15482,6 @@ await block('本育成パネルの追加修正（段7b。ヘッダー・タブ�
 		const e = await ex.page.evaluate(() => ({ title: document.title, h1: document.querySelector('header h1').textContent.replace(/\s+/g, ' ').trim(), ntabs: document.querySelectorAll('.usd-ntabs, .usd-ntab').length, help: !!document.querySelector('.help-open-btn') }));
 		assert(e.title === 'UmaExam OCR' && e.h1 === 'UmaExam OCR' && e.ntabs === 0 && !e.help, '段7b→C-139: exam.html のヘッダーは「UmaExam OCR」（「β版」「新UI」を外した。微調整1・C(11)）', e);
 		await ex.ctx.close();
-		const ix = await plain('index.html');
-		const i = await ix.page.evaluate(() => ({ title: document.title, h1: document.querySelector('header h1').textContent.replace(/\s+/g, ' ').trim(), help: !!document.querySelector('.help-open-btn') }));
-		assert(i.title.includes('β版') && i.h1.endsWith('β版') && !i.help, '段7b: index.html のヘッダー（β版）は変わらない', i);
-		await ix.ctx.close();
 		const ce = await plain('card-event-input.html');
 		const c = await ce.page.evaluate(() => ({ ntabs: document.querySelectorAll('.usd-ntabs, .usd-ntab, .usd-roster-evbtn').length }));
 		assert(c.ntabs === 0 && jsErrors(ce.errors).length === 0, '段7b: card-event-input.html に今回の部品は出ない・コンソールのエラー0', { c, errors: jsErrors(ce.errors) });
@@ -15805,6 +15802,8 @@ await register270({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 await register273({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T277（2026-12-22）: Deck α の保存済みのレースのセットに一覧の日付を出す（見出しは「T277」）。tests/visual/blocks-277.mjs
 await register277({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T282（2026-12-23）: 公開サイトの入口（index.html）は UmaStar OCR へ自動で移す（見出しは「T282」）。tests/visual/blocks-282.mjs
+await register282({ block, assert, browser, base, fs, path, REPO_ROOT });
 
 await browser.close();
 await close();

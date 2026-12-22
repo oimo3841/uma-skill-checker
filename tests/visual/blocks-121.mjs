@@ -230,7 +230,7 @@ export async function register121(env) {
 
 	await block('T105 PC取り込み(17) モックと試しのページ: 製品からリンクしない・通信を禁止・試しのページの手順にカーソルの文が無い（305）', async () => {
 		const read = (n) => fs.readFileSync(path.join(REPO_ROOT, n), 'utf8');
-		for (const n of ['special.html', 'exam.html', 'index.html', 'uma-skill-deck.html']) assert(!read(n).includes('pc-capture-mock'), `T105 PC取り込み(17) ${n} からリンクしない`);
+		for (const n of ['special.html', 'exam.html', 'uma-skill-deck.html']) assert(!read(n).includes('pc-capture-mock'), `T105 PC取り込み(17) ${n} からリンクしない`);
 		const mock = read('lab/pc-capture-mock.html');
 		assert(/connect-src 'none'/.test(mock) && /noindex/.test(mock), 'T105 PC取り込み(17) モックは通信を禁止・検索に出さない');
 		assert(!/getDisplayMedia\(/.test(mock), 'T105 PC取り込み(17) モックは getDisplayMedia を呼ばない');

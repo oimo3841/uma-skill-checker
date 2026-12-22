@@ -466,7 +466,6 @@ const STAGE3_MAYBE = [
 const STAGE3_FILES = [
 	[/^css\/(tokens|common|shell)\.css$/, 'CSS トークン・共有の CSS'],
 	[/^js\/common\.js$/, '凍結ファイル（js/common.js）'],
-	[/^index\.html$/, '凍結ファイル（index.html）'],
 	[/^tests\/visual\/lib\//, '検査の土台（tests/visual/lib/）'],
 	// run-smoke.mjs はここに入れない（T127・決定 476）: 塊の中の直し・新しい塊のファイルの登録の行（import と await registerNN）だけで
 	// 段3 になっていた（最近の150本で段3 の80本のうち60本）。塊の外を変えたときは、下の本体の「塊の外」の判定（full と同じ行）で段3 にする
@@ -477,7 +476,7 @@ const STORAGE_RE = /schemaVersion|migrat/;                                  // �
 const STORAGE_MAYBE_RE = /localStorage|sessionStorage|STORAGE_KEY|indexedDB/; // 保存の鍵に触れている → 段3 かもしれない
 const FULL_FILES = [/^tests\/visual\/lib\//, /^tests\/visual\/run-parallel\.mjs$/, /^package-lock\.json$/];
 // (6) 寸法に敏感な塊を足すきっかけ（段2 以上のときだけ）: .css・画面の HTML（リポジトリ直下の *.html。版の付け替えとコメントだけなら除く）・帯や列見出しを作る関数
-const DIM_FILES = [/\.css$/, /^[^/]+\.html$/];
+const DIM_FILES = [/\.css$/, /^(?!index\.html$)[^/]+\.html$/];   // index.html は special.html へ移すだけのページ
 const DIM_FUNCS = new Set([
 	'renderSetBar', 'renderSetHead', 'fitSetHead', 'renderRosterLink',   // セットの帯・②の合計の行
 	'renderPalette', 'fitEntryHead', 'entryPickHtml',                    // ②の入口の行

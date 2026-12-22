@@ -191,7 +191,7 @@ export async function register87(env) {
 	}
 
 	await block('T57セット名と文言(5) 外したお知らせだけが使っていた CSS の名前が製品のファイルに残っていない', async () => {
-		const files = ['special.html', 'exam.html', 'uma-skill-deck.html', 'card-event-input.html', 'index.html', 'css/tokens.css', 'css/common.css', 'css/shell.css', 'css/styleguide.html',
+		const files = ['special.html', 'exam.html', 'uma-skill-deck.html', 'card-event-input.html', 'css/tokens.css', 'css/common.css', 'css/shell.css', 'css/styleguide.html',
 			...fs.readdirSync(path.join(REPO_ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f)];
 		const gone = ['notice-catalog', 'notice-new', 'notice-deck-name', 'notice-icon', 'notice-title'];
 		// 「notice-title」は id の「ui-notice-title-…」と重なるので、class の名前（. の後ろ・class 属性の中）として探す

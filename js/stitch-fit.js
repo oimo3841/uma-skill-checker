@@ -14,10 +14,10 @@
  *   - 画像の幅が枠より大きくなった（拡大した）ときは、枠の中で横にスクロールして見る。
  *
  * 使い方: UmaStitchFit.attach(img[, { avail: () => 見える高さ(px) }])。画像を DOM に入れたあとで呼ぶ。同じ画像に2回呼んでも1回分。
- * 凍結の js/common.js・js/stitch.js・index.html は触らない。 */
+ * 凍結の js/common.js・js/stitch.js は触らない。 */
 (function () {
 	'use strict';
-	const STITCH_FIT_JS_VERSION = '2026-12-21a';
+	const STITCH_FIT_JS_VERSION = '2026-12-23a';
 	const CSS = [
 		'.stitch-fit-box{overflow-x:auto;overflow-y:hidden;text-align:center;line-height:0}',
 		'.stitch-fit-box>img{display:inline-block;max-width:none;height:auto;vertical-align:top}'

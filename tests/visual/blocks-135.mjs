@@ -6,7 +6,7 @@
 //      今のゲージ（#progress-wrap・#stitch-progress-wrap）は無い（404）。％の分母は画像のある人数（406。3人なら 0・33・67）。
 //      UmaStar の「画像を結合する（OCRしない）」も同じように切り替わる（407）。終わると元のボタン（class・高さ・読み上げ）に戻る。
 //      本物の OCR は回さない（Tesseract の createWorker と1人分の読み取り・結合の組み立てを差し替え、進み具合の呼ばれ方とボタンの状態を記録する）。
-//  (2) 「アップロード」の言い換え（435〜438）: タブ・見出し・トースト・エラーの文（index.html を含む）。
+//  (2) 「アップロード」の言い換え（435〜438）: タブ・見出し・トースト・エラーの文。
 //  (3) ②因子周回のカードの枠に SR のバッジを出さない（447）。①の枠には今までどおり出す（C-187）。
 //  (4) 新しいモード（roster.noPlan）の②の下の欄の見出しと＋の読み上げ（450・451）。デフォルトは今のまま。縦の行を増やさない（1行に収まる）。
 // 期待値は製品の値を読まずに書く（文は決定の原文・塗りの色はトークンを当てた見本の要素と比べる）。スキル名は書かない（恒久ルール1）。
@@ -293,15 +293,13 @@ export async function register135(env) {
 	});
 
 	/* ---------------- (2) 「アップロード」の言い換え ---------------- */
-	await block('T123(2) 「アップロード」の言い換え（Chat 435〜438）: UmaStar ③・UmaExam ② のタブ「画像を選ぶ」・UmaExam の見出し「因子セットの画像を選ぶ」・トースト「少なくとも1人分の画像を選んでください」・エラー「選んだ画像は、…」・UmaSimple OCR の「画像を選ぶ & 設定」「画像を選んでください」', async () => {
+	await block('T123(2) 「アップロード」の言い換え（Chat 435〜438）: UmaStar ③・UmaExam ② のタブ「画像を選ぶ」・UmaExam の見出し「因子セットの画像を選ぶ」・トースト「少なくとも1人分の画像を選んでください」・エラー「選んだ画像は、…」', async () => {
 		const src = (f) => fs.readFileSync(path.join(REPO_ROOT, f), 'utf8');
 		for (const f of ['special.html', 'exam.html']) {
 			const s = src(f);
 			assert(s.includes("showToast('少なくとも1人分の画像を選んでください')") && !s.includes('少なくとも1人分の画像をアップロードしてください'), 'T123(2) ' + f + ': トーストの文', '');
 			assert(s.includes("'選んだ画像は、いずれもゲーム画面が小さすぎて読み取れませんでした。パソコン版をお使いの場合は、ゲームのウィンドウを大きくしてから撮り直してください。'") && !s.includes('アップロードされた画像は'), 'T123(2) ' + f + ': エラーの文（後ろは今のまま）', '');
 		}
-		const idx = src('index.html');
-		assert(idx.includes('>画像を選ぶ & 設定</h2>') && idx.includes("showToast('画像を選んでください')") && !/画像をアップロード/.test(idx), 'T123(2) index.html: 見出しとトースト', '');
 		const sp = await openStar(390, 'light');
 		const st = await sp.page.evaluate(() => document.querySelector('#step-tab-2 .step-tab-label').textContent);
 		assert(st === '画像を選ぶ', 'T123(2) UmaStar ③のタブ', st);
@@ -322,13 +320,6 @@ export async function register135(env) {
 		assert(toast === '少なくとも1人分の画像を選んでください', 'T123(2) UmaExam: 画像が無いときのトースト', toast);
 		assert(jsErrors(ex.errors).length === 0, 'T123(2) コンソールのエラー0', ex.errors.slice(0, 3));
 		await ex.ctx.close();
-		// index.html は openPage の「整った」の合図（lib/page-ready.mjs）の対象外なので、素のページで読み込みだけ待つ
-		const ixCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-		const ixPage = await ixCtx.newPage();
-		await ixPage.goto(base + '/index.html', { waitUntil: 'load', timeout: 60000 });
-		const ih = await ixPage.evaluate(() => Array.from(document.querySelectorAll('h2')).map((h) => h.textContent.trim()));
-		assert(ih.includes('画像を選ぶ & 設定'), 'T123(2) UmaSimple OCR の見出し（画面）', ih);
-		await ixCtx.close();
 	});
 
 	/* ---------------- (3)(4) ②因子周回 ---------------- */

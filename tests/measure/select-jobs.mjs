@@ -53,7 +53,7 @@ export function selectJobs(map, ch, opts = {}) {
 		else if (f === 'exam.html') urls.add('/exam.html');
 		else if (f === 'card-event-input.html') urls.add('/card-event-input.html');
 		else if (f === 'uma-skill-deck.html') urls.add('/uma-skill-deck.html');
-		else if (/^deck-alpha/.test(f) || f === 'index.html') { /* 測りの組に無いページ */ }
+		else if (/^deck-alpha/.test(f) || f === 'index.html') { /* 測りの組に無いページ（index.html は special.html へ移すだけ） */ }
 		else { urls.add('*'); }   // css/・js/ は共通
 	}
 	const pageOk = (j) => urls.has('*') || urls.has(map.jobs[j].url);

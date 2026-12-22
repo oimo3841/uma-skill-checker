@@ -52,7 +52,7 @@ function grabQuery(sources) {
 	return g;
 }
 
-const ALL_JS = ['special.html', 'uma-skill-deck.html', 'exam.html', 'index.html', 'card-event-input.html',
+const ALL_JS = ['special.html', 'uma-skill-deck.html', 'exam.html', 'card-event-input.html',
 	'js/common.js', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'js/stitch.js', 'js/skillset-cards.js', 'js/skillset-ocr.js', 'js/theme.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js', 'js/deck-alpha-send.js', 'js/deck-alpha-send-ui.js', 'js/stitch-fit.js'];
 /* UmaStar と UmaExam の両方が読む共通ファイルで、これから作るもの（T281。リファクタリングの順10〜12 で js/ocr-page-shared.js を作る）。
    ファイルがまだ無い間は、どのページからも読まれていないことだけを見る。できたら、版の3点一致・構文・目印・class の検査にそのまま入る。
@@ -289,18 +289,6 @@ check(JSON.stringify(Object.keys(dataVerTable).sort()) === JSON.stringify(dataFi
 		{ exam: referred, img: onDisk });
 }
 
-/* --- 凍結中のファイル。不一致でも落とさず、警告として必ず一覧に出す ---
-   index.html は C-1 で更新終了・凍結。?v= の更新対象から外れ続けた結果、
-   実体（common.js の定数）とのズレが誰にも見えないまま残っていた（18セッション目に発見）。
-   凍結中でも「ズレていること」は毎回見えるようにしておく。 */
-for (const [p, pat, ver, name] of [
-	['index.html', /js\/common\.js\?v=([0-9a-z-]+)/g, commonVer, 'common.js'],
-]) {
-	const q = [...read(p).matchAll(pat)].map((m) => m[1]);
-	if (q.length === 1 && q[0] === ver) console.log(`[OK] ${p}（凍結中）の ${name} の ?v= が ${ver}`);
-	else warn(`${p}（凍結中）の ${name} の ?v= が定数と違う`, { 読込: q, 定数: ver, 備考: '凍結を解くとき／common.js を次に変えるときに一緒に直す（D節）' });
-}
-
 /* --- 版の日付と逆行の検査（18セッション目に追加） ---
    3点一致は「定数と ?v= が揃っているか」しか見ないので、
    uma-skill-deck.js を前日の日付のまま `2026-09-11e` と採番する誤りが素通りした。
@@ -359,7 +347,7 @@ console.log('\n=== 2. 変更してはいけないファイル ===');
 // 代わりに §1 の3点一致の検査対象へ入れてある。js/common.js は凍結のまま
 // （OCR・照合のレイヤーで役割が違ううえ、tests/skillset/ のハーネスが Node の vm で
 //  そのまま評価しているので、localStorage に触るコードを持ち込まない）。
-for (const p of ['index.html', 'js/common.js']) {
+for (const p of ['js/common.js']) {
 	const r = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', p], { cwd: REPO_ROOT });
 	check(r.status === 0, p + ' が未変更');
 }
