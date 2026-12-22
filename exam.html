@@ -2630,7 +2630,7 @@
 		/* ------------------------------------------------------------
 		 * 遺伝子の照合で許す「ずれ」の上限 ―― **0（完全一致のみ）になる**
 		 *
-		 * シナリオ因子と**まったく同じ式**で出す（SCENARIO_FACTOR_NEAR_LIMIT の導出を参照）。
+		 * シナリオ因子と同じ式で出す（SCENARIO_FACTOR_NEAR_LIMIT の導出を参照）。
 		 * 上限 = floor(その集合の最小距離 / 2)、さらに 1 で頭打ち。
 		 *
 		 * 遺伝子は「短距離の遺伝子」と「中距離の遺伝子」が**編集距離1**しか離れていない
@@ -2638,7 +2638,7 @@
 		 * js/common.js の allowedDistance() は長さ6〜9で距離2まで許すため、この後処理が
 		 * 無いと片方をもう片方として検出しうる。
 		 *
-		 * **数値をここに書かず、カタログから毎回計算する**のもシナリオ因子と同じ
+		 * 数値をここに書かず、カタログから毎回計算する
 		 * （収録データが増えて名前どうしが近づいたとき、前提が黙って崩れないように）。
 		 * 「最小距離1・上限0」であることは tests/visual/run-smoke.mjs が見張る。
 		 * ------------------------------------------------------------ */
@@ -2676,8 +2676,8 @@
 		 * applyScenarioFactorStrictMatch() と同じ形の別関数にしてある ―― 判定に使う上限が
 		 * 違う（因子は1、遺伝子は0）ので、1つにまとめると条件分岐が中に入り込む。
 		 *
-		 * **白スキルの判定には一切触らない。** js/common.js は凍結中なので、照合の中では
-		 * なく照合の後で落としている（シナリオ因子と同じ手口）。
+		 * 白スキルの判定には触らない。common.js を変えずに済ませるため、照合の中ではなく
+		 * 照合の後で落としている（シナリオ因子と同じ）。
 		 */
 		// run … 押した時点のスナップショット（captureRun）。渡されればその遺伝子の選択を見る。
 		function applyAptitudeGeneStrictMatch(res, lines, run) {
@@ -2709,8 +2709,7 @@
 		const SP70_GREEN_17_SET = new Set(SP70_GREEN_17_IDS);
 		const GREEN_59_SET = new Set(GREEN_59_IDS);
 
-		// 緑59種を等価カウントした場合の最大値（＝実質何種になるか）を自動計算する。
-		// 59種・対応表の中身が今後変わっても、この値は再計算されるため保守しやすい。
+		// 緑59種を等価カウントした場合の最大値（＝実質何種になるか）を、59種と対応表から計算する。
 		const GREEN_59_EQUIVALENCE_MAX = (function () {
 			const canonical = new Set();
 			GREEN_59_IDS.forEach(id => canonical.add(AWAKENING_PAIR_MAP[id] || id));
@@ -2718,10 +2717,10 @@
 		})();
 
 		/* 状態変数（このツール固有。共通ロジック・共通定数は js/common.js を参照） */
-		// skillList     … 照合・一覧・表の**並び**に使う（対象スキル → シナリオ因子 → 遺伝子）。
+		// skillList     … 照合・表の**並び**に使う（対象スキル → シナリオ因子 → 遺伝子）。
 		// skillOnlyList … 「スキル」と付く数を数えるのはこちら（因子も遺伝子も含めない）。
 		// factorOnlyList… 選んでいるシナリオ因子だけ。因子の数はここから出す。
-		// geneOnlyList  … 選んでいる遺伝子だけ。遺伝子の数はここから出す（段F）。
+		// geneOnlyList  … 選んでいる遺伝子だけ。遺伝子の数はここから出す。
 		// **数え分けは合算せず並記する**（「対象スキル135種＋シナリオ因子24種＋遺伝子10種」）。
 		// 選ぶときに2つに分けているのだから、数えるときも分ける。
 		// 4つは rebuildSkillList() が同時に作り直す（片方だけ古い、が起きないように）。
@@ -2734,7 +2733,7 @@
 		let previewCanvases = [];
 		let devGeometry = [];
 
-		/* 結果画像にスキルの区分の印を焼くために取っておくもの（人ごと）。
+		/* 結果画像にスキルの区分の印を付けるために取っておくもの（人ごと）。
 		   personResults[p].skillSources の添字は personLines[p] を指すので、
 		   行まで辿るには両方を持っている必要がある。 */
 		let personLines = [];     // 人ごとのOCR行（stars・rowKey 付き）
@@ -2745,44 +2744,30 @@
 		let countMode = 'equivalence';
 		const COUNT_MODE_STORAGE_KEY = 'uma-exam-count-mode';
 
-		// ステップ1「スキル名のコピー」で、現在どのリストを表示中か。
-		// 'all133' | 'sp70' | 'green59'（'all133' は内部の識別子。2026-11-10 に既定が134種になっても変えない）
-
 		/* ------------------------------------------------------------
-		 * 軸1（対象スキルの範囲）と軸2（シナリオ因子）の状態
+		 * 軸1（対象スキルの範囲）・軸2（シナリオ因子）・軸3（遺伝子）の状態
 		 *
-		 * EXAM_SKILL_LIST（登録済み135種）はこのファイル内の固定値のまま変更せず、
-		 * 足し引きはすべてこの2つの軸で行う。実際にOCR照合・結果表示・コピー機能等が
-		 * 参照する skillList / skillIndex は、2つの軸を反映して rebuildSkillList() が
-		 * 都度再構築する（＝既存ロジックへの影響を skillList の中身の差し替えだけに
-		 * 閉じ込める設計）。
-		 *
-		 * 以前はここに「1件ずつ足す／外す」カスタム設定（uma-exam-custom-added /
-		 * uma-exam-custom-removed）もあったが、軸1・軸2で選ぶ方式に一本化したため
-		 * 2026-09-14 に削除した。**コードは読まなくなったが、利用者のブラウザには
-		 * 値が残ったままだった**ので、2026-09-21 に起動時の後片付けを足した
-		 * （下の OBSOLETE_STORAGE_KEYS / dropObsoleteStorage）。
+		 * EXAM_SKILL_LIST（135種）は固定値のまま変更せず、足し引きはすべてこの3つの軸で行う。
+		 * 照合と結果の表が参照する skillList / skillIndex は、3つの軸を反映して
+		 * rebuildSkillList() が都度作り直す（影響を skillList の中身の差し替えだけに閉じ込める）。
 		 * ------------------------------------------------------------ */
-		/* もう誰も読まない保存値。**同じキー名を別の意味で使い回す前に消しておく**
-		   （残っていると、次にこの名前を使ったときに他人の古い値を自分のものとして読む）。
-		   読み手がいないことは grep で確かめてある ―― このファイルで名前が出るのは
-		   ここだけで、値を読む側のコードは無い。
-		   **十分に時間が経ったらこの配列ごと消してよい**（消しても、そのころには
-		   ほとんどの人のブラウザから値は無くなっている）。 */
+		/* もう誰も読まない保存値（スキルを1件ずつ足す／外す設定だったもの）。起動時に消す。
+		   残っていると、同じキー名を別の意味で使い回したときに、古い値を自分のものとして読むため。
+		   **十分に時間が経ったらこの配列ごと消してよい**（そのころには、ほとんどの人の
+		   ブラウザから値は無くなっている）。 */
 		const OBSOLETE_STORAGE_KEYS = ['uma-exam-custom-added', 'uma-exam-custom-removed'];
 		function dropObsoleteStorage() {
 			OBSOLETE_STORAGE_KEYS.forEach(k => {
 				try { localStorage.removeItem(k); } catch (e) { /* 使えない環境では何もしない */ }
 			});
 		}
-		// 'efficiency' … 効率で選ぶ（βテスト・C-136）。対象は data/skill-efficiency.json と区間の選択で決まる（下の EFF_* の節）
+		// 'efficiency' … 効率で選ぶ。対象は data/skill-efficiency.json と区間の選択で決まる（下の EFF_* の節）
 		const TARGET_SCOPE_MODES = ['default', 'expanded', 'curated', 'efficiency'];
 		let targetScopeMode = 'default';
-		// 軸2は総括チェック1つ（ON＝24種すべて／OFF＝空）。**中身は Set のまま**にして
-		// あるので、下流は「選ばれている因子の集合」として従来どおり読める（段D）。
+		// 軸2は総括チェック1つ（ON＝24種すべて／OFF＝空）。中身は Set なので、
+		// 下流は「選ばれている因子の集合」として読める。
 		let selectedScenarioFactors = new Set();
-		// 軸3（遺伝子）も同じ形の総括チェック1つ（ON＝10種すべて／OFF＝空）。**αテスト中**。
-		// 既定は OFF。保存値は今回が初めてなので、読み替え（移行）は要らない。
+		// 軸3（遺伝子）も同じ形の総括チェック1つ（ON＝10種すべて／OFF＝空）。
 		let selectedGenes = new Set();
 		const TARGET_SCOPE_STORAGE_KEY = 'uma-exam-target-scope';
 		const SCENARIO_FACTORS_STORAGE_KEY = 'uma-exam-scenario-factors';
@@ -2794,22 +2779,19 @@
 		/* ------------------------------------------------------------
 		 * スキルの区分（印の種類）
 		 *
-		 * 一覧・判定結果の表・結果画像の3か所が、同じこの1つの関数で区分を決める。
-		 * 以前は一覧と表にそれぞれ同じ if の連鎖が書いてあり、片方だけ直すと食い違った。
+		 * 一覧・判定結果の表・結果画像の3か所が、同じこの1つの関数で区分を決める
+		 * （別々に書くと、片方だけ直したときに食い違う）。
 		 *
 		 *   'sp70'    … SP70の緑スキル 17種
 		 *   'green'   … 緑スキル（SP70以外）42種
-		 *   'plain'   … その他の対象スキル 74種
+		 *   'plain'   … その他の対象スキル 76種
 		 *   'factor'  … シナリオ因子 24種
-		 *   'gene'    … 遺伝子 10種（段F）
+		 *   'gene'    … 遺伝子 10種
 		 *   'added'   … 「対象を広げる」で足した5種（そのモードのときだけ）
 		 *   'removed' … 「対象を絞る」で外した12種（そのモードのときだけ）
 		 *   null      … 135種の外・選んでいないシナリオ因子など（印を付けない）
 		 *
 		 * 軸1は排他なので、'added' と 'removed' が同時に現れることはない。
-		 *
-		 * **'gene' も画面と結合画像の両方に出す**（段H）。段F のあいだは結合画像だけ
-		 * 落としていたが、示し方が決まった（紫の菱形。段I-5 で白抜きに）ので落とすのをやめた。
 		 * ------------------------------------------------------------ */
 		// run … 押した時点のスナップショット（captureRun）。結合画像の側はこれを渡し、画面の側は渡さない。
 		function skillMarkKind(name, run) {
@@ -2828,27 +2810,17 @@
 		}
 
 		/**
-		 * **結合画像**に焼く区分。**いまは画面（skillMarkKind）と同じものを返す。**
+		 * 結合画像に付ける区分。いまは画面（skillMarkKind）と同じものを返す。
 		 *
-		 * 段F のあいだはここで 'gene' だけ null に落としていた（結合画像での示し方を
-		 * 決めていなかったため）。段H で示し方が決まったので落とすのをやめた。
-		 * 凡例は「実際に描いた区分」から作る（drawAttrIconsOnPerson の戻り値 kinds）ので、
-		 * 落とすのをやめただけで**印と凡例の行が同時に出る**。
-		 *
-		 * **関数そのものは残す。** 画面と結合画像で区分を違えたくなったときに手を入れる
-		 * 場所がここ1つに決まっていて、描画の途中の分岐と違って検査から見える
-		 * （smoke が「2つが一致すること」を毎回確かめている）。
+		 * 画面と結合画像で区分を違えたくなったときに手を入れる場所を、ここ1つに決めておくために
+		 * 関数を分けてある（描画の途中の分岐と違って検査から見える。smoke が「2つが一致すること」を
+		 * 確かめている）。凡例は「実際に描いた区分」から作る（drawAttrIconsOnPerson の戻り値 kinds）
+		 * ので、ここで落とした区分は**印と凡例の行が同時に消える**。
 		 */
 		function stitchMarkKind(name, run) {
 			return skillMarkKind(name, run);
 		}
 
-		/**
-		 * 画面（一覧・判定結果の表）に出す記号。**5種**で、'added' / 'removed' にだけ
-		 * 記号を出さない（足した5種・外した12種は赤＋下線／赤＋打ち消し線で示していて、
-		 * 記号は使っていない）。結果画像のほうは7種すべてを描く
-		 * （'gene' は段H、'plain' は画面側が段I で追いついた）。
-		 */
 		/* 区分の呼び名と並び順。**画面（一覧・判定結果の表）と結果画像の凡例で同じ語を使う。**
 		   ここに置いてあるのは、呼び名が「区分そのもの」の属性だから（描画側の都合ではない）。 */
 		const MARK_KIND_ORDER = ['sp70', 'green', 'plain', 'factor', 'gene', 'added', 'removed'];
@@ -2862,17 +2834,15 @@
 			removed: '除外したスキル'
 		};
 
+		// 画面（一覧・判定結果の表）に出す記号。**5種**で、'added' / 'removed' には記号を出さない
+		// （足した5種・外した12種は赤＋下線／赤＋打ち消し線で示す）。結合画像のほうは7種すべてを描く。
+		//
 		// 呼び名は**凡例（MARK_LEGEND_LABEL）に合わせる**。同じ区分を画面のどこでも同じ語で呼ぶ。
 		// 種数は定数から出す（リストが変わったときに数字だけ取り残されないように）。
 		// ● が指すのは「緑のうち sp70緑 以外」で、緑59種の全体ではない。
 		// 「緑59種」とだけ書くと ★ の17種を含むのか42種のことなのか区別できないため、数を添える。
-		// 「緑59種」は**緑全体を数える場所にだけ**使う（①のタブのバッジなど）。
+		// 「緑59種」は**緑全体を数える場所にだけ**使う（①のバッジなど）。
 		// 優劣を想起させる語（「高コスパ」など）は使わない（軸1の呼び名と同じ基準）。
-		//
-		// **'plain'（その他の対象スキル）も入っている**（段I）。段H まで screen 側だけ
-		// 抜けていて、一覧と判定結果の表に**印の無い行**が並び、凡例にも説明が無かった
-		// ―― 結合画像のほうには最初から黒丸で出ていたので、画面と画像で食い違っていた。
-		// 色は結合画像と同じ ATTR_MARK_TOKEN.plain（--uma-text）。
 		const SCREEN_MARK = (function () {
 			const sp70Count = SP70_GREEN_17_SET.size;
 			const greenOnlyCount = GREEN_59_SET.size - sp70Count;
@@ -2882,20 +2852,18 @@
 			const plainTitle = MARK_LEGEND_LABEL.plain + '（' + plainCount + '種）';
 			return {
 				factor: { glyph: '◆', color: 'text-[var(--uma-mark-catalog)]', listTitle: MARK_LEGEND_LABEL.factor, tableTitle: MARK_LEGEND_LABEL.factor },
-				// 遺伝子は**紫の白抜きの菱形**（段I-5。それまではハートだった）。
-				// ◆と同じ「スキルではないもの」の仲間なので**同系色・同じ形**にし、
-				// **塗りと白抜き**で分ける（色＝どのカテゴリか／塗り方＝その中のどれか）。
-				// **記号は文字ではなくインライン SVG** ―― ◇（U+25C7）は検証環境で豆腐に
-				// なった（F-63）。輪郭は js/stitch.js が結合画像の Canvas と同じ元から
-				// 出すので、**画面と結合画像の形が必ず一致する**。
+				// 遺伝子は**紫の白抜きの菱形**。◆と同じ「スキルではないもの」の仲間なので
+				// 同系色・同じ形にし、塗りと白抜きで分ける（色＝どのカテゴリか／塗り方＝その中のどれか）。
+				// **記号は文字ではなくインライン SVG** ―― ◇（U+25C7）はフォントによって豆腐になる。
+				// 輪郭は js/stitch.js が結合画像の Canvas と同じ元から出すので、
+				// 画面と結合画像の形が必ず一致する。
 				// 大きさとベースラインは .uma-glyph-mark が ◎○ と揃える。
 				gene: { svg: true, color: 'uma-glyph-mark text-[var(--uma-mark-gene)]',
 					listTitle: MARK_LEGEND_LABEL.gene, tableTitle: MARK_LEGEND_LABEL.gene },
 				sp70: { glyph: '★', color: 'text-amber-500', listTitle: sp70Title, tableTitle: sp70Title },
 				green: { glyph: '●', color: 'text-emerald-500', listTitle: greenTitle, tableTitle: greenTitle },
-				// その他の対象スキル（段I）。緑の ● と**形が同じで色だけ違う**のは、
-				// 結合画像がすでにそうしているため（色＝どの区分か。F-62）。
-				// C-144: 画面の文字色（--uma-text）は body で上書きしたので、印は結合画像と同じ :root の値（--exam-mark-plain）で塗る
+				// その他の対象スキル。緑の ● と形が同じで色だけ違う（結合画像と同じ。色＝どの区分か）。
+				// 画面の文字色（--uma-text）は body で上書きしているので、印は結合画像と同じ :root の値（--exam-mark-plain）で塗る
 				plain: { glyph: '●', color: 'text-[var(--exam-mark-plain)]', listTitle: plainTitle, tableTitle: plainTitle }
 			};
 		})();
@@ -2906,9 +2874,8 @@
 
 		    **線の太さ（2.4）は結合画像の stitchOutlineWidth() とは別物。** 同じ数を入れても
 		    揃わない ―― あちらの d は「元の灰色の〇の直径」で、菱形の幅はその 1.4 倍
-		    （drawSkillMark の r = d * 0.70）。こちらは viewBox 24 に対して菱形の幅が 18。
-		    菱形の幅に対する比でいうと、2.4 ÷ 18 = 0.133。段J-1 で結合画像を 0.16（幅比 0.114）に
-		    太くしたが、**画面のほうは指摘が出ていないので据え置いた**（画面のほうが元から太い）。 */
+		    （drawSkillMark の r = d * 0.70）。こちらは viewBox 24 に対して菱形の幅が 18
+		    （菱形の幅に対する比は、こちらが 0.133、結合画像が 0.114）。 */
 		function geneMarkSvg() {
 			return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"'
 				+ ' stroke-linejoin="round" aria-hidden="true">'
@@ -2974,7 +2941,7 @@
 		// シナリオ因子も遺伝子もスキルではないので、**数える用の配列は分けて持つ**
 		// （「スキル◯種」と書いてある数に混ざると、表記と食い違って誤解を生む）。
 		// **因子と遺伝子も互いに合算しない**（並記。選ぶときに分けているので数えるときも分ける）。
-		// 照合・一覧・表の並びには従来どおり結合した skillList を使う。
+		// 照合・表の並びには結合した skillList を使う。
 		function rebuildSkillList() {
 			skillOnlyList = scopeBaseNames();
 			factorOnlyList = activeScenarioFactors();
@@ -2991,16 +2958,15 @@
 
 		/* ------------------------------------------------------------
 		 * 親A（親A・祖A1・祖A2）／親B（親B・祖B1・祖B2）の2セット・計6枠。
-		 * ウマ娘の因子継承画面の構成（親のセットを2つ組み合わせる）を再現するための
-		 * オプション機能。親Bセットはタブ（親Aセット／＋親Bセット）で切り替え、画像を入れたセットだけが
-		 * OCR と画像結合の対象になる（T56 まではボタンで開閉し、開いているときだけ結合していた〔setBVisible〕）。
+		 * ウマ娘の因子継承画面の構成（親のセットを2つ組み合わせる）を再現する。
+		 * セットはタブ（親Aセット／＋親Bセット）で切り替え、画像を入れたセットだけが
+		 * OCR と画像結合の対象になる。
 		 * インデックス 0-2 = 親Aセット（親A/祖A1/祖A2）、3-5 = 親Bセット（親B/祖B1/祖B2）。
 		 *
-		 * 配色は「セット単位で色相を分け（親A=青／親B=赤）、世代で濃淡を分ける
-		 * （親＝濃い色・祖父母＝薄い色）」という一貫したルールにする。
-		 * 青と赤は多くの色覚特性でも区別しやすい組み合わせだが、色だけに頼らず
-		 * 「親A」「祖A1」等のラベル文字を必ず併記し、色が識別できなくても
-		 * セット・世代が分かるようにしている（PERSON_LABELS参照）。
+		 * 配色はセット単位で色相を分け（親A=青／親B=赤）、世代で濃淡を分ける
+		 * （親＝濃い色・祖父母＝薄い色）。
+		 * 色だけに頼らず「親A」「祖A1」等のラベル文字を必ず併記し、色が識別できなくても
+		 * セット・世代が分かるようにする（PERSON_LABELS参照）。
 		 * ------------------------------------------------------------ */
 		const PERSON_SETS = [
 			{ id: 'A', label: '親Aセット', hue: 'blue' },
@@ -3016,14 +2982,14 @@
 		});
 
 		// 親（濃い色・白文字）／祖父母（薄い色・濃い文字）の配色クラスを返す。
-		// どちらも実地で十分なコントラスト比になる組み合わせを選んでいる。
+		// どちらも十分なコントラスト比になる組み合わせ。
 		function personBadgeClasses(idx) {
 			const hue = PERSON_COLORS[idx];
 			const isParent = (idx % 3 === 0);
 			return isParent ? ('bg-' + hue + '-600 text-white') : ('bg-' + hue + '-100 text-' + hue + '-800');
 		}
 
-		// video … 動画から入れた人だけ { files, shifts, uncertain, still, anchorY, expanded }（T139。special.html の persons[].video と同じ形）。
+		// video … 動画から入れた人だけ { files, shifts, uncertain, still, anchorY, expanded }（special.html の persons[].video と同じ形）。
 		// files がその人の枠の画像と同じ並びのときだけ、結合は動画のずれで組み立てる（composePerson）。枠を足し引きしたら外す（videoTouched）。保存はしない
 		const persons = PERSON_LABELS.map(() => ({ files: [], video: null }));
 		let personResults = PERSON_LABELS.map(() => null); // matchAllSkillsWithStars() の戻り値を格納
@@ -3038,7 +3004,6 @@
 		 * 古い版がキャッシュに残ったまま新しいHTMLが読まれると、
 		 * 「直したはずなのに直っていない」状態になる。3ファイルはそれぞれ :root に
 		 * 同じ版数の印を持つ。このページが読む3つを全部読み、期待値と食い違うものがあれば警告する。
-		 * special.html と同じ方式（common.css は 59セッション目・段1 から読む）。
 		 * ============================================================ */
 		const EXPECTED_COMMON_CSS_VERSION = '2026-11-23c';
 		const COMMON_CSS_FILES = [
@@ -3053,12 +3018,12 @@
 		}
 
 		/* ============================================================
-		 * Tailwind が読めているかの確認（special.html と同じ作り）
+		 * Tailwind が読めているかの確認
 		 *
 		 * css/common.css には「Tailwind を読み込めなかったときの保険」として
 		 * html:not(.uma-tw-ready) .hidden { display: none } がある。読めていれば
 		 * .uma-tw-ready を付けて無効にする。**これを付けないと、hidden と sm:inline を
-		 * 併記した要素（ヘッダーの説明文など）が広い画面でも隠れたままになる。**
+		 * 併記した要素まで、広い画面でも隠れたままになる。**
 		 * 生成は非同期なので、すぐには確定しない。少し待って数回試す。
 		 * ============================================================ */
 		function isTailwindLoaded() {
@@ -3109,11 +3074,11 @@
 			updateCategoryBadges();
 			renderPersonUploadGrid();
 			restoreCountMode();
-			// 「結合画像の表示」のパネルは復元より先に作る（復元が状態をパネルへ映すため）
+			// 「結合画像の設定」のパネルは復元より先に作る（復元が状態をパネルへ映すため）
 			renderStitchShowPanel(document.getElementById('stitch-show-panel'));
-			// 結合画像の引き出しにも同じパネル（模式図・注記なし。id は drawer- で分ける）
+			// 結合画像の引き出しにも同じパネル（模式図・見出しなし。id は drawer- で分ける）
 			renderStitchShowPanel(document.getElementById('stitch-show-panel-drawer'), { idPrefix: 'drawer-', wire: false, title: false });
-			// 右下のボタン群から開く「結合画像の設定」にも（模式図・注記・見出しなし。id は fab- で分ける）
+			// 右下のボタン群から開く「結合画像の設定」にも（模式図・見出しなし。id は fab- で分ける）
 			renderStitchShowPanel(document.getElementById('stitch-show-panel-fab'), { idPrefix: 'fab-', wire: false, title: false });
 			restoreAttrIcons();
 			restoreMelopMode();
@@ -3135,13 +3100,14 @@
 		 * 対象に入っているものだけでなく、「対象を絞る」で外した12種も
 		 * 取り消し線で残す（何を外したのかが一覧で分かるように）。
 		 * 「対象を広げる」で足した5種は下線で示す。どちらも赤字。
-		 * カスタム除外は従来どおり一覧に出さない（利用者が自分で外したものなので）。
 		 *
-		 * 戻り値: [{ name, state }] … state は 'normal' | 'scopeAdded' | 'scopeRemoved'
+		 * forDisplay … true なら画面に出す並び（registryDisplayOrder）にする。
+		 * 戻り値: [{ name, state, milli, group }] … state は 'normal' | 'scopeAdded' | 'scopeRemoved' | 'eff'、
+		 * milli は効率（無い行もある）、group は 'skill' | 'factor' | 'gene'
 		 */
 		function buildSkillRegistryRows(forDisplay) {
 			const rows = [];
-			// 効率で選ぶ（C-136）：効率の対象（入れている区間の行。並びのデータの順）を、区間の蹄鉄つきで並べる
+			// 効率で選ぶ：効率の対象（入れている区間の行。並びのデータの順）を、区間の蹄鉄つきで並べる
 			if (targetScopeMode === 'efficiency') {
 				const snap = effSnapshot();
 				effTargets().forEach(t => rows.push({ name: t.name, state: 'eff', tier: effTierOf(t.milli, snap.bounds), milli: t.milli, group: 'skill' }));
@@ -3165,14 +3131,14 @@
 			return registrySortRows(forDisplay ? registryDisplayOrder(rows) : rows);
 		}
 
-		// 一覧の表示の並び（2026-10-27）。EXAM_REGISTRY_DISPLAY_ORDER の順。無い名前は後ろ（元の並びのまま）。効率を指定のときは使わない（シートの順のまま）
+		// 一覧の表示の並び。EXAM_REGISTRY_DISPLAY_ORDER の順。無い名前は後ろ（元の並びのまま）。効率を指定のときは使わない（並びのデータの順のまま）
 		const EXAM_REGISTRY_DISPLAY_POS = new Map(EXAM_REGISTRY_DISPLAY_ORDER.map((n, i) => [n, i]));
 		function registryDisplayOrder(rows) {
 			const posOf = r => (EXAM_REGISTRY_DISPLAY_POS.has(r.name) ? EXAM_REGISTRY_DISPLAY_POS.get(r.name) : Infinity);
 			return rows.map((r, i) => ({ r: r, i: i, p: posOf(r) })).sort((a, b) => (a.p === b.p ? a.i - b.i : (a.p < b.p ? -1 : 1))).map(x => x.r);
 		}
 
-		/* 「効率の高い順」（微調整1・A(6)）。初期は OFF・状態は保存しない（開き直すと OFF）。
+		/* 「効率の高い順」。初期は OFF・状態は保存しない（開き直すと OFF）。
 		   ON のときの並び：効率のあるスキル（効率の降順・同じ効率は元の並び）→ 効率の無いスキル（元の並び）→ シナリオ因子 → 遺伝子。
 		   OFF のときは元の並びのまま。 */
 		let registrySortByEff = false;
@@ -3196,7 +3162,7 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 一覧の上の凡例（段I）。**一覧に実際に出ている区分だけ**を並べる。
+		 * 一覧の上の凡例。**一覧に実際に出ている区分だけ**を並べる。
 		 *
 		 * 材料は下の一覧とまったく同じ rows。結合画像の凡例が「実際に描いた区分」から
 		 * 作られているのと同じ考え方で、**凡例と中身が一対一**になる。
@@ -3208,7 +3174,7 @@
 			const kinds = new Set();
 			let hasAdded = false, hasRemoved = false;
 			rows.forEach(row => {
-				// 効率の対象の行は蹄鉄で示す（凡例は置かない。区間の意味はバーと同じ並び。恒久ルール26）
+				// 効率の対象の行は蹄鉄で示す（凡例は置かない。区間の意味はバーと同じ並び）
 				if (row.state === 'eff') return;
 				const kind = skillMarkKind(row.name);
 				if (kind && SCREEN_MARK[kind]) kinds.add(kind);
@@ -3253,7 +3219,7 @@
 			updateRegistryFades();
 		}
 
-		// 一覧の名前が枠に入らない行だけ、右端をフェードアウトさせる（C-142・微調整4・D）。一覧が閉じている（幅が測れない）ときは何もしない
+		// 一覧の名前が枠に入らない行だけ、右端をフェードアウトさせる。一覧が閉じている（幅が測れない）ときは何もしない
 		function updateRegistryFades() {
 			const box = document.getElementById('skill-registry-list');
 			if (!box || !box.getClientRects().length) return;
@@ -3271,18 +3237,17 @@
 		});
 
 		/* ============================================================
-		 * ヘッダー・バッジ類の件数表示を、現在のskillOnlyList（除外・追加反映後）に同期する
+		 * 件数の表示（一覧の見出し・①のタブのバッジ）
 		 *
-		 * 数えるのは**スキルだけ**（シナリオ因子も遺伝子も含めない）。因子の数は
-		 * 「シナリオ因子：N種」のバッジ（updateCategoryBadges）が別に出す。
+		 * 「スキル」と付く数にはシナリオ因子も遺伝子も含めない。因子と遺伝子の数は
+		 * 「シナリオ因子：N種」「遺伝子：N種」のバッジ（updateCategoryBadges）が別に出す。
 		 * ============================================================ */
 		/**
-		 * スキルの数に添える「スキルではないもの」の内訳。**合算せず並記する**（段F）。
+		 * スキルの数に添える「スキルではないもの」の内訳。**合算せず並記する**。
 		 *   両方 ON … '＋シナリオ因子24種＋遺伝子10種'
 		 *   片方だけ … その片方だけ（0種の項目は書かない）
 		 *   両方 OFF … ''（空文字。呼び出し側は「何も足さない」として扱える）
 		 * run（captureRun）を渡せば、押した時点の選択で答える。
-		 * **1か所にまとめてあるのは、同じ書き方を5か所で使うため**（片方だけ古くならないように）。
 		 */
 		function extraCountNote(run) {
 			const f = (run ? run.factorOnlyList : factorOnlyList).length;
@@ -3290,7 +3255,7 @@
 			return (f ? '＋シナリオ因子' + f + '種' : '') + (g ? '＋遺伝子' + g + '種' : '');
 		}
 
-		/* 「対象スキルN種の一覧を確認する」の見出しと「スキル名のコピー」の件数は、**この関数の同じ行から**数える（C-141・微調整3・A-1）。
+		/* 「対象スキルN種の一覧を確認する」の見出しと「スキル名のコピー」の件数は、**この関数の同じ行から**数える。
 		   行は一覧と同じ（buildSkillRegistryRows）。「対象を絞る」で外した12種（取り消し線の行）は対象ではないので数えない・コピーにも入れない。
 		   別々に数えていると、範囲や因子・遺伝子のチェックを変えたときに片方だけ食い違う。 */
 		function targetListSummary() {
@@ -3305,25 +3270,20 @@
 
 		function updateSkillCountDisplays() {
 			const sum = targetListSummary();
-			// 「効率で選ぶ」のときは、一覧と①のタブのバッジは効率の対象の数（C-136）。効率のデータを読み終える前は「…」（失敗は「−」）
+			// 「効率で選ぶ」のときは、一覧と①のタブのバッジは効率の対象の数。効率のデータを読み終える前は「…」（失敗は「−」）
 			const shown = (targetScopeMode === 'efficiency' && !effData)
 				? (effLoadFailed ? '−' : '…')
 				: String(sum.skills);
-			// 見出しの種数（#header-skill-count）はこの一覧から外した。見出しには
-			// 数を出さない方針にしたため（上のヘッダーのコメント参照）。
 			const reg = document.getElementById('registry-skill-count');
 			if (reg) reg.textContent = shown;
-			// 一覧と全種の書き出しには**シナリオ因子と遺伝子の行も入る**ので、数は分けて添える
+			// 一覧には**シナリオ因子と遺伝子の行も入る**ので、数は分けて添える
 			// （数だけ「スキル」に寄せて、行が減ったように見えるのを防ぐ）。
-			// **合算せず並記する**（「＋シナリオ因子24種＋遺伝子10種」）。選ぶときに分けているので。
-			// 片方だけ ON のときは、その片方だけを書く（0種の項目は出さない）。
 			const factorNote = targetListExtraNote(sum);
 			['registry-factor-count'].forEach(id => {
 				const el = document.getElementById(id);
 				if (el) el.textContent = factorNote;
 			});
-			// ①のタブのバッジ。軸1・軸2・除外・追加のどれかがあるときは、
-			// 既定の135種から離れていることが分かるようにする。
+			// ①のタブのバッジ。範囲・因子・遺伝子のどれかが既定から離れているときは、それが分かるようにする。
 			// 因子の数はここには足さない（「シナリオ因子：N種」のバッジが別に出ている）。
 			const badge = document.getElementById('step1-skill-badge');
 			if (badge) badge.textContent = shown + '種' + (isTargetAdjusted() ? '（調整あり）' : '');
@@ -3357,13 +3317,13 @@
 			const factorCount = activeScenarioFactors().length;
 			show('badge-scenario-factors', 'badge-scenario-factors-text', factorCount > 0,
 				'シナリオ因子：' + factorCount + '種');
-			// 遺伝子も同じ形で出す（段I）。因子と**合算しない**（並記。C-70 の13節）
+			// 遺伝子も同じ形で出す。因子と**合算しない**（並記）
 			const geneCount = activeAptitudeGenes().length;
 			show('badge-genes', 'badge-genes-text', geneCount > 0, '遺伝子：' + geneCount + '種');
 			layoutCountChips();
 		}
 
-		/* 数の小札の並べ方（2026-10-27・作業3(7)）。1行に並ぶときは今のまま（flex）、2行以上に折り返すときだけ
+		/* 数の小札の並べ方。1行に並ぶときは flex のまま、2行以上に折り返すときだけ
 		   2列の表のように並べ（is-grid）、2つ目の小札の左端をそろえる。折り返すかどうかは、表の形を外した状態で測る。
 		   パネルが隠れている間（幅0）は測らない（出たときに ResizeObserver が測り直す） */
 		function layoutCountChips() {
@@ -3383,10 +3343,9 @@
 		});
 
 		/* ============================================================
-		 * 対象スキルの範囲（軸1）と シナリオ因子（軸2）の操作
+		 * 対象スキルの範囲（軸1）・シナリオ因子（軸2）・遺伝子（軸3）の操作
 		 *
-		 * ※ 画面に出す呼び名は「既定」「対象を広げる」「対象を絞る」で確定済み（C-46）。
-		 *    内部の値（default / expanded / curated）は呼び名が変わっても変えない。
+		 * ※ 範囲の内部の値（default / expanded / curated / efficiency）は、画面の呼び名が変わっても変えない（保存値）。
 		 * ============================================================ */
 		function saveTargetScope() {
 			try {
@@ -3397,7 +3356,7 @@
 		}
 
 		function restoreTargetScope() {
-			dropObsoleteStorage();   // 廃止した保存値の後片付け（読む前に1回。上のコメント参照）
+			dropObsoleteStorage();   // 廃止した保存値の後片付け（読む前に1回）
 			try {
 				const mode = localStorage.getItem(TARGET_SCOPE_STORAGE_KEY);
 				if (TARGET_SCOPE_MODES.indexOf(mode) !== -1) targetScopeMode = mode;
@@ -3422,9 +3381,8 @@
 				selectedScenarioFactors = factorsOn ? new Set(SCENARIO_INHERITANCE_FACTORS) : new Set();
 			} catch (e) { selectedScenarioFactors = new Set(); }
 			try {
-				// 軸3（遺伝子）の保存値は今回が初めてなので、読み替え（移行）は無い。
-				// 無い＝OFF。名前の配列として読み、1件でも入っていれば ON にする
-				// （因子と同じ流儀。将来また形が変わっても「黙って失わせない」側に倒れる）。
+				// 軸3（遺伝子）。無い＝OFF。名前の配列として読み、1件でも入っていれば ON にする
+				// （因子と同じ。形が変わっても「黙って失わせない」側に倒れる）。
 				const raw = localStorage.getItem(APTITUDE_GENES_STORAGE_KEY);
 				const names = raw === null ? [] : JSON.parse(raw);
 				const genesOn = (Array.isArray(names) ? names : [])
@@ -3461,7 +3419,7 @@
 		 * 既定を出すときは、触れると名前が出ることの案内にする。
 		 * 中身は定数から作るので、5種・12種が変わっても書き直さなくてよい。
 		 * ------------------------------------------------------------ */
-		let scopeDetailPreview = null; // 触れている選択肢（'default' | 'expanded' | 'curated' | null）
+		let scopeDetailPreview = null; // 触れている選択肢（'default' | 'expanded' | 'curated' | 'efficiency' | null）
 
 		function previewScopeDetail(mode) {
 			scopeDetailPreview = (TARGET_SCOPE_MODES.indexOf(mode) !== -1) ? mode : null;
@@ -3485,17 +3443,16 @@
 			} else {
 				box.innerHTML = '「対象を広げる」「対象を絞る」に触れると、足す／外すスキル名をここに表示します。';
 			}
-			// 「効率で選ぶ」を選んでいる間は、この欄の代わりに区切りのバーを出す（C-136）
+			// 「効率で選ぶ」を選んでいる間は、この欄の代わりに区切りのバーを出す
 			renderEffPanel();
 		}
 
 		/* ------------------------------------------------------------
-		 * シナリオ因子の総括チェック（64セッション目・段D）
+		 * シナリオ因子の総括チェック
 		 *
-		 * 24種をまとめて ON/OFF する1つのチェック。**内部の状態は Set のまま**
-		 * （ON＝24種すべての Set／OFF＝空の Set）にしてあるので、下流
-		 * （activeScenarioFactors() / starsFor / 結合画像 / 数える3本立て）は
-		 * 一切触らずに済む。種数はデータから書く（正本が増減しても直さなくてよい）。
+		 * 24種をまとめて ON/OFF する1つのチェック。内部の状態は Set
+		 * （ON＝24種すべての Set／OFF＝空の Set）。
+		 * 種数はデータから書く（正本が増減しても直さなくてよい）。
 		 * ------------------------------------------------------------ */
 		function renderScenarioFactorToggle() {
 			// バッジは1つの文字列で書く（数と「種」を別の要素にすると .uma-badge の gap で間が空く）
@@ -3510,7 +3467,7 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * シナリオ因子の一覧（C-2c）。1行に畳んだチェックの「?」から開く**見るだけ**の
+		 * シナリオ因子の一覧。チェックの「?」から開く**見るだけ**の
 		 * ミニウィンドウ。チェックは付かない（選ぶものではない）。
 		 * 骨格・閉じ方（✕・背景・Esc）は使い方ガイドと同じ。
 		 * ------------------------------------------------------------ */
@@ -3539,7 +3496,7 @@
 			document.getElementById('factor-list-box').hidden = true;
 			document.getElementById('factor-list-btn').setAttribute('aria-expanded', 'false');
 			document.body.style.overflow = '';
-			// **preventScroll を付ける。** 付けないと、フォーカスを戻すだけで画面が動く（C-65 と同じ）
+			// **preventScroll を付ける。** 付けないと、フォーカスを戻すだけで画面が動く
 			if (factorListReturnFocus && typeof factorListReturnFocus.focus === 'function') {
 				try { factorListReturnFocus.focus({ preventScroll: true }); } catch (e) { factorListReturnFocus.focus(); }
 			}
@@ -3553,11 +3510,11 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 遺伝子の総括チェックと一覧（66セッション目・段F。**αテスト中**）
+		 * 遺伝子の総括チェックと一覧
 		 *
 		 * シナリオ因子と**同じ作り**（1行のチェック＋件数のバッジ＋「?」の一覧）。
-		 * 内部の状態も Set のまま（ON＝10種すべて／OFF＝空）。
-		 * 種数はデータから書く（正本が増減しても直さなくてよい。恒久ルール1）。
+		 * 内部の状態も Set（ON＝10種すべて／OFF＝空）。
+		 * 種数はデータから書く（正本が増減しても直さなくてよい）。
 		 * ------------------------------------------------------------ */
 		function renderAptitudeGeneToggle() {
 			const total = document.getElementById('genes-count');
@@ -3594,7 +3551,7 @@
 			document.getElementById('gene-list-box').hidden = true;
 			document.getElementById('gene-list-btn').setAttribute('aria-expanded', 'false');
 			document.body.style.overflow = '';
-			// **preventScroll を付ける。** 付けないと、フォーカスを戻すだけで画面が動く（C-65 と同じ）
+			// **preventScroll を付ける。** 付けないと、フォーカスを戻すだけで画面が動く
 			if (geneListReturnFocus && typeof geneListReturnFocus.focus === 'function') {
 				try { geneListReturnFocus.focus({ preventScroll: true }); } catch (e) { geneListReturnFocus.focus(); }
 			}
@@ -3602,13 +3559,12 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 効率を指定（βテスト）の説明（改善2）。選択肢の題の「？」から開く見るだけの小窓。
+		 * 効率を指定（βテスト）の説明。選択肢の題の「？」から開く見るだけの小窓。
 		 * 「？」は選択肢（ラジオ）の中にあるので、押してもラジオが切り替わらないよう、押した操作はここで止める
 		 * （キーボードの Enter・Space も同じ）。閉じ方は一覧と同じ（✕・背景・Esc）。
 		 * ------------------------------------------------------------ */
 		// 3行（行頭は「・」）。1行ずつ改行して出す（#eff-help-text は white-space: pre-line）
 		const EFF_HELP_LINES = [
-			// C-141（微調整3・C）: 1行目をおいもさんの文面に差し替えた（「★数傾斜」の部分だけ、決まった名前「★補正」）
 			'・効率（合計評価点÷合計消費SP）や、各スキルの評価点に★の数で重みづけをした”合計評価点（★補正）”を示すモードです。',
 			'・効率はすべての適性がAであるものとして示しています。',
 			'・継承固有・レース因子(スキル)は対象に含まれません。',
@@ -3638,7 +3594,7 @@
 			document.getElementById('eff-help-box').hidden = true;
 			document.getElementById('eff-help-btn').setAttribute('aria-expanded', 'false');
 			document.body.style.overflow = '';
-			// **preventScroll を付ける。** 付けないと、フォーカスを戻すだけで画面が動く（C-65 と同じ）
+			// **preventScroll を付ける。** 付けないと、フォーカスを戻すだけで画面が動く
 			if (effHelpReturnFocus && typeof effHelpReturnFocus.focus === 'function') {
 				try { effHelpReturnFocus.focus({ preventScroll: true }); } catch (err) { effHelpReturnFocus.focus(); }
 			}
@@ -3679,7 +3635,7 @@
 			// 「スキル名のコピー」が開いている場合に備え、表示中のリストも再計算する
 			renderSkillCopyTextarea();
 			updateProcessBtn();
-			// 「結合画像の表示」の「シナリオ因子・遺伝子」のチェックは、どちらも1件も選んでいなければ灰色にする
+			// 「結合画像の設定」の「シナリオ因子・遺伝子」のチェックは、どちらも1件も選んでいなければ灰色にする
 			syncStitchShowUi();
 			if (window.lucide) lucide.createIcons();
 			// 範囲・区間を変えたら、結果画像の「画像を更新」は OCR からやり直す扱いになる（stitchRefreshState）
@@ -3691,13 +3647,13 @@
 
 		/* ============================================================
 		 * スキル名のコピー（各ユーザーが自分のスプレッドシートで管理するための書き出し）
-		 * C-140（微調整2・C）: コピーするのは「全て」だけ（既定・変更不可）。内容は「対象スキルN種の一覧を確認する」に出している行と同じ
-		 * （いまの範囲〔既定・対象を広げる・対象を絞る・効率を指定〕の対象スキル＋チェックの入っているシナリオ因子・遺伝子。並びも一覧と同じ）。
+		 * 内容は「対象スキルN種の一覧を確認する」に出している行と同じ
+		 * （いまの範囲〔既定・対象を広げる・対象を絞る・効率を指定〕の対象スキル＋チェックの入っているシナリオ因子・遺伝子）。
 		 * 「対象を絞る」で外した12種は、一覧には取り消し線で出るが対象ではないので、コピーには入れない。
 		 * 形はタブ区切りの2列（1列目＝スキル名・2列目＝効率〔小数3桁〕。効率の無い行は2列目が空）。効率の列は「効率の高い順」が OFF でも出す。
 		 * ============================================================ */
 		function renderSkillCopyTextarea() {
-			// 件数は一覧の見出しと同じ関数（targetListSummary）から出す（C-141・微調整3・A-1）
+			// 件数は一覧の見出しと同じ関数（targetListSummary）から出す
 			const sum = targetListSummary(), rows = sum.rows;
 			document.getElementById('skill-copy-textarea').value = rows.map(r => r.name + '\t' + ((r.milli === null || r.milli === undefined) ? '' : effFormat(r.milli))).join('\n');
 			// 「スキルXXX種＋シナリオ因子24種＋遺伝子10種・ YYY行」。因子・遺伝子のチェックが外れているときは、その部分を書かない
@@ -3714,7 +3670,7 @@
 		/* ============================================================
 		 * 緑59種の集計モード（実質53種 / 59種個別）
 		 * ============================================================ */
-		// ハイライトの注記（スマホだけ「？」から開く。T100・決定 228・242。T212-H5 で浮いた小窓から見出しの下の説明の箱に）。外を押す・Esc で閉じる
+		// ハイライトの注記（スマホだけ「？」から開く、見出しの下の説明の箱）。外を押す・Esc で閉じる
 		function setHighlightNoteOpen(open) {
 			const box = document.getElementById('exam-highlight');
 			const btn = document.getElementById('hl-note-btn');
@@ -3771,8 +3727,8 @@
 			}
 		});
 
-		/* 画面の色の切り替えボタン（C-139・微調整1・C(13)）。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
-		   仕組みは js/theme.js（UmaTheme・保存の鍵・OS の設定への追従）のまま。いまの状態はアイコン（data-theme-state）と、
+		/* 画面の色の切り替えボタン。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
+		   仕組みは js/theme.js（UmaTheme・保存の鍵・OS の設定への追従）。いまの状態はアイコン（data-theme-state）と、
 		   読み上げの名前（aria-label）に出す。他のタブ・引き出しで選び直したときは storage イベントで追従する。 */
 		const THEME_CYCLE_ORDER = ['auto', 'light', 'dark'];
 		const THEME_CYCLE_LABEL = { auto: '自動', light: 'ライト', dark: 'ダーク' };
@@ -3793,9 +3749,8 @@
 		}
 		window.addEventListener('storage', (e) => { if (e.key === 'uma-tools-theme' || e.key === null) syncThemeCycleBtn(); });
 		document.addEventListener('DOMContentLoaded', syncThemeCycleBtn);
-		/* 見出しの一言（タイトルの右隣）の大きさと折り返し（C-141・微調整3・A-2）。
-		   T212-B（デ92・デ95）: 「2nd Edition」のバッジを廃止したので、バッジの幅を引かない・バッジを詰める段（data-hdr-short）は無くした。
-		   画面の幅が 360px 未満では、これまでと同じ2行にする（1行は試さない。デ95）。
+		/* 見出しの一言（タイトルの右隣）の大きさと折り返し。
+		   画面の幅が 360px 未満では、1行は試さず2行にする。
 		   一言は、どの幅でもタイトルの右隣（同じ行）に置き、下の行へは回さない。幅が足りないときは次の順で詰める:
 		     1. 一言の文字を小さくする（11px→最小8px）
 		     2. 一言を、自分の枠の中で2行に折り返す（行間を詰める。タイトルの行の高さを超えない大きさの中で、いちばん大きい文字）
@@ -3826,7 +3781,7 @@
 			const lineBox = h1.getBoundingClientRect().height;
 			const oneLine = () => tag.getBoundingClientRect().width <= room() + 0.5;
 			const twoLines = (fs) => {
-				// 360px 未満（1行を試さない幅）では、枠を4文字ぶん（4.1em）に絞って2行にする（これまでの見た目。デ95）
+				// 360px 未満（1行を試さない幅）では、枠を4文字ぶん（4.1em）に絞って2行にする
 				const r = Math.floor(oneOk ? room() : Math.min(room(), Math.ceil(fs * 4.1)));
 				if (r <= 0 || 2 * fs * 1.05 > lineBox + 0.5) return false;
 				tag.style.maxWidth = r + 'px';
@@ -3850,7 +3805,7 @@
 
 		/* 「結合画像の設定」のパネルが開いている間、トーストをパネルの上辺より上へ逃がす。
 		 * 引き出しの中のパネルは右下に浮いていて、「画像を更新」を押した直後のトーストが
-		 * その下端に重なっていた（押した直後なので操作は妨げないが、読みにくい）。
+		 * その下端に重なるため。
 		 * 逃がす量は実測で決める（PC は浮かせたパネル、640px 以下は下からのシートで
 		 * 高さが変わるため、固定値では足りたり空きすぎたりする）。
 		 * ・パネルが閉じているときは 0（変数ごと外す）。
@@ -3863,7 +3818,7 @@
 			// いま入っている逃がし量を差し引いて、本来の「画面下からの距離」を出す。
 			// **変数を消してから getComputedStyle を読み直してはいけない**: 同じ turn の中では
 			// 計算値が消す前の値のまま返り、基準が逃がした後の位置になって差が 0 になる
-			// （実測。それで一度も上がらなかった）。差し引きなら1回の読みで足りる。
+			// （一度も上がらない）。差し引きなら1回の読みで足りる。
 			const lifted = parseFloat(toast.style.getPropertyValue('--uma-toast-lift')) || 0;
 			const base = (parseFloat(getComputedStyle(toast).bottom) || 0) - lifted;
 			const pop = stitchSettingsOpen
@@ -3887,24 +3842,23 @@
 		}
 
 		/* ============================================================
-		 * 動画の入口と流れ（T139・おいもさんの決定 402・428・519〜522）
+		 * 動画の入口と流れ
 		 *
-		 * special.html の③の動画の取り込み（動画V1-2・T59／動画モード T98／PC のウィンドウの取り込み T105／入口の切り替え T106／
-		 * OCR の前の「画像を更新」T117）を②へ写した。文・状態・置き場所は special.html と同じ（段の番号だけが違う: UmaStar の③が UmaExam の②）。
+		 * 文・状態・置き場所は special.html の③の動画の取り込みと同じ（段の番号だけが違う: UmaStar の③が UmaExam の②）。
 		 * 処理の部品は js/video-frames.js・js/pc-capture.js（special.html と共有）。動画そのものは保存しない。保存するのは入れ方（静止画／動画）だけ（uma-exam-upload-mode）。
 		 * UmaExam だけの違い:
 		 *  - UmaExam には「画像を結合する（OCRしない）」が無いので、取り込んだ直後に②に出す結合画像は、列見出し（親A など）と3人の画像だけの1枚
 		 *    （buildVideoPreviewSetImage。UmaStar の OCR しない結合と同じく、OCR の結果の帯・印・凡例・集計条件は描かない）。
 		 *  - 動画モードの下の欄は「OCR処理を開始する」の1つ（中身は一体のボタン〔OCR処理＋画像結合〕。「OCR処理を開始する」〔OCR だけ〕は隠す）。
-		 *    OCR のあとの結合画像は②にも出す（special.html の決定 177 と同じ）。
+		 *    OCR のあとの結合画像は②にも出す。
 		 * ============================================================ */
 		// 画面に出す文はすべてここから使う（キーは Handoff の文面の一覧 text-list/T59-video-texts.csv の ID と同じ。special.html の VIDEO_TEXTS と同じ文）。
 		// {人}・{N} はその時の値を差し込む（videoText）
 		const VIDEO_TEXTS = {
 			'video.entry.shot': '静止画',
 			'video.entry.video': '動画',
-			'video.entry.alpha': 'β',   // T182（決定 746）: 動画の機能の表記を α から β に改めた
-			// 「エフェクトを消す」（T251・βテスト。video.time は URL に ?effectmode=1 を付けたページだけの、取り込みにかかった秒数）
+			'video.entry.alpha': 'β',
+			// 「エフェクトを消す」（βテスト。video.time は URL に ?effectmode=1 を付けたページだけの、取り込みにかかった秒数）
 			'video.mode.effect': 'エフェクトを消す',
 			'video.mode.effectNote': '指の光や輪を減らします。少し時間がかかります',
 			'video.prog.effectStep': 'エフェクトを消しています',
@@ -3912,7 +3866,7 @@
 			'video.time.off': '取り込みにかかった時間：{秒}秒（エフェクトを消す：なし）',
 			'video.time.skip': '取り込みにかかった時間：{秒}秒（エフェクトを消す：この動画では使いません）',
 			'video.time.fail': '取り込みにかかった時間：{秒}秒（エフェクトを消す：できませんでした）',
-			// 「カーソルを消す」（T247）
+			// 「カーソルを消す」
 			'video.mode.cursor': 'カーソルを消す',
 			'video.mode.cursorNote': 'マウスの矢印の消し残りを減らします。少し時間がかかります',
 			'video.prog.cursor': '{人} のカーソルを消しています',
@@ -3946,26 +3900,26 @@
 			'video.tile.text': '動画の画像',
 			'video.tile.hint': '押すと全部を表示',
 			'video.warn.person': '{人} の結合の一部がずれているかもしれません。結果の画像を見て、ずれていたら動画を撮り直すか、スクショで入れ直してください。',
-			// 窓が小さいときの知らせ（T166・決定 677。原文どおり）と、OCR のあとの知らせの動画の画の1行（{N}＝枚数）
+			// 窓が小さいときの知らせ（文面はおいもさんの原文どおり）と、OCR のあとの知らせの動画の画の1行（{N}＝枚数）
 			'video.warn.window': 'ウィンドウが小さいため文字がぼやけて読み取れないことがあります。大きくしてから撮り直してください。',
 			'video.warn.blurry': '動画の画 {N}枚がぼやけていて読み取れませんでした。',
 			'video.err.unreadable': '動画を読み込めませんでした。このブラウザでは再生できない形式かもしれません（例: iPhone で撮った動画を Android で開いたとき）。撮った端末で開き直すか、スクショで入れてください。',
 			'video.err.noscreen': '動画の中に継承の画面（因子の一覧）が見つかりませんでした。因子の一覧を開いてから撮り直してください。',
-			// T220（決定 929・927・932。special.html と同じ）: 因子一覧の取り込みのスイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）が true のときだけ使う文
+			// 因子一覧の取り込みのスイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）が true のときだけ使う文
 			'video.err.noscreenList': '動画の中に因子の画面（継承・因子一覧）が見つかりませんでした。因子の画面を開いてから撮り直してください。',
 			'video.howto.list': '・「因子一覧」も使えます。6人分は1人目→2人目の順にスクロール。',
 			'video.list.done1': '{セット}の親を取得しました',
-			// T223（決定 944。special.html と同じ）: 隠しの入口だけ。6人分の取り込みのあとの、診断用の画の保存（{N}・{MB} はファイルの番号と大きさ）
+			// 隠しの入口だけ。6人分の取り込みのあとの、診断用の画の保存（{N}・{MB} はファイルの番号と大きさ）
 			'video.list.diag.btn': '診断用の画を保存',
 			'video.list.diag.busy': '準備中… {N}%',
 			'video.list.diag.file': 'ファイル{N}を保存（{MB}MB）',
 			'video.list.diag.fail': '診断用の画を作れませんでした。',
-			// T221（決定 927・928・933。special.html と同じ）: 6人分の知らせ。両方のタブが取れたとき・片方だけのとき
+			// 6人分の知らせ。両方のタブが取れたとき・片方だけのとき
 			'video.list.done6both': '{セット1}と{セット2}を取得しました',
 			'video.list.done6one': '{セット}を取得しました',
-			// T188（決定 772。special.html と同じ）: 1〜3人を受け入れるので、この文は0人・4人以上のときだけ出る（文は案）
+			// 1〜3人を受け入れるので、この文は0人・4人以上のときだけ出る
 			'video.err.split': '人ごとに分けられませんでした（見つかった人の区切りは {N}人分。取り込めるのは親から祖2 までの1〜3人分です）。',
-			// T188（決定 789）: 2枚以上あって途中までの人（文は案）
+			// 2枚以上あって途中までの人
 			'video.warn.partial': '{人} は一覧の最後まで写っていないようです。結合画像は写っている所までです。',
 			'video.err.fast': 'スクロールが速すぎて、画面をつなげられない所がありました。スクロールの一時停止の前後で、スキルの行が1〜2行重なるように撮り直してください。',
 			'video.err.keep': '入っていた画像はそのままです。',
@@ -3974,14 +3928,14 @@
 		function videoText(key, vars) {
 			return VIDEO_TEXTS[key].replace(/\{([^}]+)\}/g, (m, k) => (vars && k in vars) ? String(vars[k]) : m);
 		}
-		// アイコン（lucide の video・app-window・download・loader-2・triangle-alert。special.html と同じ線画）
+		// アイコン（lucide の video・app-window・download・loader-2・triangle-alert を線画で直書き）
 		const VIDEO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect></svg>';
 		const VIDEO_SVG_WINDOW = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18"></path><path d="M7 6.5h.01"></path></svg>';
 		const VIDEO_SVG_DOWNLOAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>';
 		const VIDEO_SVG_SPIN ='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4 animate-spin text-green-600"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>';
 		const videoSvgTri = (cls) => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4 shrink-0 mt-0.5 ' + cls + '"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>';
 
-		// 取り込み中の状態（{ ctrl, setIdx, step, capture }）。var にするのは、読み込みの途中で updateProcessBtn が先に呼ばれても困らないように（special.html と同じ）
+		// 取り込み中の状態（{ ctrl, setIdx, step, capture }）。var にするのは、読み込みの途中で updateProcessBtn が先に呼ばれても困らないように
 		var videoBusy = null;
 		// 入れ先（{ setIdx }）。「動画を選ぶ」で控え、ファイルを選んだら onVideoChosen が使う
 		var videoPending = null;
@@ -3990,7 +3944,7 @@
 
 		const videoSetMembers = (si) => [0, 1, 2].map(r => PERSON_LABELS[si * 3 + r]);
 
-		/* 動画モード（special.html の T98・T106 と同じ）。入口は「静止画｜動画」の2つ並びの切り替え（#upload-mode）。動画モードでは、人ごとの「追加」の代わりにセットに1つの
+		/* 動画モード。入口は「静止画｜動画」の2つ並びの切り替え（#upload-mode）。動画モードでは、人ごとの「追加」の代わりにセットに1つの
 		 * 「動画を選ぶ」（押すとすぐファイルの選択）と「ウィンドウから取り込む」（PC だけ）、下の欄のボタンは「OCR処理を開始する」だけ。
 		 * 切り替えても入っている画像はそのまま。モードは保存して次に開いたときもそのまま（キーは UmaExam 用。UmaStar の uma-special-upload-mode とは別）。
 		 * 見た目の出し分けは body の data-upload-mode（CSS）。下の一体のボタンの名前だけ JS で入れ替える */
@@ -4010,7 +3964,7 @@
 			document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.setAttribute('aria-pressed', String(b.getAttribute('data-upload-mode-btn') === uploadMode)); });
 			const label = document.querySelector('#process-stitch-btn span');
 			if (label) label.textContent = PROCESS_BTN_LABEL[uploadMode];
-			// 引き出しの「画像を更新」の案内の文の「」の中も、下のボタンの名前に合わせる（special.html の T98・決定 197 と同じ）
+			// 引き出しの「画像を更新」の案内の文の「」の中も、下のボタンの名前に合わせる
 			const note = document.getElementById('stitch-refresh-note');
 			if (note) note.textContent = stitchRefreshNoteText();
 			if (typeof syncUploadBar === 'function') syncUploadBar();
@@ -4028,7 +3982,7 @@
 		}
 		document.addEventListener('DOMContentLoaded', initVideoEntry);
 		// 「動画を選ぶ」: すぐファイルの選択を開く（押した操作の中で開く。iPhone の Safari は操作の外からは開かない）。
-		// 画像が入っているセットでは確かめずに置き換える（special.html の決定 272 と同じ）。置き換えるのは取り込みが成功したときだけ
+		// 画像が入っているセットでは確かめずに置き換える。置き換えるのは取り込みが成功したときだけ
 		function openVideoImport() {
 			if (videoBusy || stitchInProgress || examOcrBusy() || !window.UmaVideoFrames) return;
 			videoPending = { setIdx: activePersonSet };
@@ -4049,9 +4003,9 @@
 			else { videoPending = null; input.value = ''; }   // 選ばずに戻った（0本）: 何も読まずに②のまま
 		}
 
-		/* ── PC のウィンドウの取り込み（部品は js/pc-capture.js。special.html の T105 と同じ） ───
+		/* ── PC のウィンドウの取り込み（部品は js/pc-capture.js） ───
 		 * 取り込むのは選んだウィンドウの絵だけで、ゲームには触れない。映像はこの PC の中だけで使う。
-		 * 流れ: 入口 → ウィンドウを選ぶ → 探している → 見つかった（青い枠・残り時間） → 止める／上限 → 今の動画と同じ処理（onVideoChosen） */
+		 * 流れ: 入口 → ウィンドウを選ぶ → 探している → 見つかった（青い枠・残り時間） → 止める／上限 → 動画と同じ処理（onVideoChosen） */
 		function captureOffered() { return !!(window.UmaPcCapture && UmaPcCapture.shouldOffer().offer); }
 		function captureStage(setIdx) { return videoSetPanel(setIdx).querySelector('.video-cap-stage'); }
 		function clearCaptureStage(setIdx) {
@@ -4066,7 +4020,7 @@
 			if (v) v.remove();
 			layoutCapture();
 		}
-		// 映像を右の余白に出すか、枠の中に戻すか（special.html の決定 333・348・349 と同じ）。枠が見えていない間（別のタブ）は本文を動かさない
+		// 映像を右の余白に出すか、枠の中に戻すか。枠が見えていない間（別のタブ）は本文を動かさない
 		function layoutCapture() {
 			const vid = document.getElementById('cap-video'), box = document.getElementById('cap-box');
 			const root = document.documentElement, bar = document.getElementById('upload-bar');
@@ -4149,7 +4103,7 @@
 			const stopBtn = document.getElementById('cap-stop');
 			stopBtn.addEventListener('click', () => session.stop('stop'));
 		}
-		// 止まった: 処理の箱へ（上限のときは上に1行）。処理は今の動画と同じ onVideoChosen
+		// 止まった: 処理の箱へ（上限のときは上に1行）。処理は動画と同じ onVideoChosen
 		function onCaptureStopped(setIdx, session, reason) {
 			removeCaptureVideo();
 			captureStage(setIdx).innerHTML = reason === 'limit' ? '<p class="cap-note" id="cap-note">' + escapeHtml(videoText('video.cap.limit')) + '</p>' : '';
@@ -4163,7 +4117,7 @@
 			['video-progress', 'video-error'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
 			clearFactorListDiag();
 		}
-		/* T223（決定 944。special.html と同じ）: 隠しの入口（?factorlist=1）だけ。6人分の因子一覧の取り込みのあと、診断用の画（人の画・使った元の倍率のコマ・値の JSON）を
+		/* 隠しの入口（?factorlist=1）だけ（special.html と同じ）。6人分の因子一覧の取り込みのあと、診断用の画（人の画・使った元の倍率のコマ・値の JSON）を
 		 * 保存するボタンを、タブの行のすぐ下に出す。作るのは js/factor-list.js の diagZips（どこにも送らない）。ファイルが1つなら作った所で保存し、
 		 * 分かれたときは1つずつ押して保存する。次の取り込みを始めたら消す。印の無いページには要素も作らない */
 		var factorListDiagCtrl = null;
@@ -4237,7 +4191,7 @@
 		}
 
 		// 段: 0 読み込み・1〜3 人（親・祖1・祖2）・4 完了。割合は部品の onProgress の ratio（読む 0〜0.45・選ぶ 0.45〜0.75・取り直す 0.75〜1）
-		// count … 人の段の数（T188。取り込みが終わって1人・2人と分かったときだけ渡す。完了の段は 1＋count。省略は3人。special.html と同じ）
+		// count … 人の段の数（取り込みが終わって1人・2人と分かったときだけ渡す。完了の段は 1＋count。省略は3人）
 		function renderVideoProgress(setIdx, step, ratio, count) {
 			const n = count >= 1 && count <= 3 ? count : 3;
 			const names = [videoText('video.prog.read')].concat(videoSetMembers(setIdx).slice(0, n).map(p => videoText('video.prog.person', { 人: p })), [videoText('video.prog.done')]);
@@ -4279,14 +4233,17 @@
 				step = Math.max(step, 1 + Math.max(0, Math.min(2, (p.persons || 1) - 1)));
 				if (p.persons) videoBusy.seen = Math.max(videoBusy.seen || 0, p.persons);
 			}
-			// 取り直す段は、選ぶ段で見つけた最後の人（T188: 1人・2人の動画で、居ない祖2 の段へ飛ばない。人の数が来なければ今までどおり祖2）
+			// 取り直す段は、選ぶ段で見つけた最後の人（1人・2人の動画で、居ない祖2 の段へ飛ばないように。人の数が来なければ祖2）
 			else if (p.phase === 'grab') step = Math.max(step, 1 + Math.max(0, Math.min(2, (videoBusy.seen || 3) - 1)));
 			videoBusy.step = step;
 			videoBusy.ratio = p.ratio || 0;
 			renderVideoProgress(videoBusy.setIdx, step, p.ratio || 0);
 		}
-		/* 動画の人の数（T188・決定 772・789。special.html と同じ）。最後の人が1枚しか無ければ外す・1〜3人なら通す・0人・4人以上は止める。
-		 * partial … 3人に満たず、外した人も無い（次の人の頭が写っていない）とき、最後の人は途中まで（番号 0〜2。無ければ -1） */
+		/* 動画の人の数。selectFrames が分けた人（persons）から、入れる人を決める。
+		 *  - 最後の人が1枚しか無ければ外す（親の一覧を最後までスクロールすると、次の人の頭が必ず写る）
+		 *  - 残りが1〜3人なら通す。0人・4人以上は止める（error。found は見つかった人数）
+		 *  - partial … 途中までの人の番号（0〜2）か -1。3人に満たず、外した人も無い（次の人の頭が写っていない）とき、最後の人は一覧の最後まで写っていない見込み。
+		 *    3人のときの祖2 は、一覧の終わりの先が「継承の履歴」で次の人が無いので見分けない */
 		function videoPersonsToKeep(list) {
 			const keep = (list || []).slice();
 			let dropped = false;
@@ -4294,7 +4251,7 @@
 			if (keep.length < 1 || keep.length > 3) return { error: true, found: (list || []).length };
 			return { keep: keep, dropped: dropped, partial: keep.length < 3 && !dropped ? keep.length - 1 : -1 };
 		}
-		// 途中までの人（T188・決定 789）。セットごとに人のラベルか null（special.html と同じ）
+		// 途中までの人。セットごとに人のラベルか null。結合画像の上に video.warn.partial を出す。その人の枠を変えたら消す（videoTouched）
 		var videoPartial = [null, null];
 		function appendPartialNote(setIdx, box, canvas) {
 			const label = videoPartial[setIdx];
@@ -4315,17 +4272,17 @@
 			if (c === 'too-many' || c === 'track') return 'video.err.fast';
 			return 'video.err.unreadable';   // decode・load-timeout・no-video-track・no-duration・blank-grab・seek-timeout・encode ほか
 		}
-		/* 因子一覧の動画（T220・T221・決定 925〜937。部品は js/factor-list.js。special.html と同じ）。
-		 * スイッチ（FACTOR_LIST_ENABLED）が false の間は、見分けも文も使わない（今の取り込みと同じ動き） */
+		/* 因子一覧の動画（部品は js/factor-list.js。special.html と同じ）。
+		 * スイッチ（FACTOR_LIST_ENABLED）が false の間は、見分けも文も使わない */
 		function factorListOn() { return !!(window.UmaFactorList && UmaFactorList.ENABLED); }
-		// 今の因子画面の判定が当てはまらないとき・成功しても3人に満たないとき・横画面の切り出しが失敗したときに呼ぶ。
-		// 因子一覧なら1人分 { type: 'list1', sel, range }／6人分 { type: 'list6', sets }、それ以外は null（今の流れの結果のまま）
+		// 因子画面の判定が当てはまらないとき・成功しても3人に満たないとき・横画面の切り出しが失敗したときに呼ぶ。
+		// 因子一覧なら1人分 { type: 'list1', sel, range }／6人分 { type: 'list6', sets }、それ以外は null（因子画面として取り込んだ結果のまま）
 		async function factorListImport(src, selOpts, signal) {
 			if (!factorListOn()) return null;
 			return UmaFactorList.importOne(src, selOpts, { signal: signal, ratioFloor: videoBusy && videoBusy.ratio, log: (s) => devGeometry.push(s) });
 		}
-		/* 6人分の因子一覧（T221・決定 926・927・933・936。special.html と同じ）: 取れたタブのセット（1人目→親Aセット・2人目→親Bセット）は3つの欄を空にしてから
-		 * 取れた人を入れ、それぞれを結合して出す。写っていないタブのセットは変えない。知らせは結合画像ができたセットだけを言う。
+		/* 6人分の因子一覧: 取れたタブのセット（1人目→親Aセット・2人目→親Bセット）は3つの欄を空にしてから取れた人を入れ、
+		 * それぞれを結合して出す。写っていないタブのセットは変えない。知らせは結合画像ができたセットだけを言う。
 		 * rect … 横画面の切り出し（窓が小さいときの知らせ）。smallWas … 取り込む前の videoSmallWindow。
 		 * 戻り値 { stitched（結合画像が全部できたか）, doneText（知らせの文か null） }。取り込みの終わりの処理は呼び出し元の onVideoChosen */
 		async function applyFactorList6(list, rect, smallWas, clock) {
@@ -4336,7 +4293,7 @@
 					persons[idx].files = p ? p.files.slice() : [];
 					persons[idx].video = p ? { files: p.files.slice(), shifts: [], uncertain: p.uncertain ? [true] : [], still: [], ages: null, anchorY: 0, expanded: false, list: { type: 'list6' } } : null;
 				});
-				// 一覧の最後まで写っていない人（セットごとに最後の1人まで。決定 938）は、今の知らせ（video.warn.partial）を結合画像の上に出す（special.html と同じ）
+				// 一覧の最後まで写っていない人（セットごとに最後の1人まで）は、知らせ（video.warn.partial）を結合画像の上に出す
 				const partial = g.persons.findIndex(p => p.partial);
 				videoPartial[g.set] = partial >= 0 ? PERSON_LABELS[g.set * 3 + partial] : null;
 				noteSmallWindow(g.set, rect);
@@ -4356,7 +4313,7 @@
 			let doneText = null;
 			if (done.length === 2) doneText = videoText('video.list.done6both', { セット1: PERSON_SETS[done[0]].label, セット2: PERSON_SETS[done[1]].label });
 			else if (done.length === 1) doneText = videoText('video.list.done6one', { セット: PERSON_SETS[done[0]].label });
-			// T223（決定 943。special.html と同じ）: 親Bセットに入ったら（親Bセットだけでも）、タブに未読の丸。親Bセットを見ているときは付けない
+			// 親Bセットに入ったら（親Bセットだけでも）、タブに未読の丸。親Bセットを見ているときは付けない
 			if (list.sets.some(g => g.set === 1)) {
 				factorListSetBDot = !(activePersonSet === 1 && !skillResultTab);
 				renderPersonSetTabs();
@@ -4372,7 +4329,7 @@
 				+ '<br>' + escapeHtml(videoText('video.err.keep')) + '</div>';
 			insertVideoBox(el);
 		}
-		/* 取り込みが成功したら、自動でそのセットだけを結合し（buildVideoPreviewSetImage）、結合画像を②のセットの枠の中に出す（special.html の T82 と同じ流れ）。
+		/* 取り込みが成功したら、自動でそのセットだけを結合し（buildVideoPreviewSetImage）、結合画像を②のセットの枠の中に出す。
 		 *  - ずれの警告が無いとき: 3列（親ごとの画像）は隠し、結果の下の字のボタン（video.result.show／hide）で出す／隠す
 		 *  - ずれの警告があるとき: 3列も出し、警告の人の列だけサムネイルを全部見せる
 		 * 結果画像の引き出しは開かない・中身も変えない（OCR は下の「OCR処理を開始する」で行う） */
@@ -4394,9 +4351,9 @@
 		}
 		/* ②に結合画像を出しているセットの印。OCR のあとの結合（runImageStitching）が②も作り直すかを見る。var: updateProcessBtn から先に読まれても困らないように */
 		var videoShown = [false, false];
-		/* 窓が小さいときの知らせ（T166・決定 677）。DMM版の横画面の取り込み・録画で、パネルの切り出しの幅が LANDSCAPE_SMALL_W 未満なら、
-		 * 結果の所に video.warn.window を出す。目安: 録画で切り出し 468px（パネル 458px）は全部の画が鮮明度 98〜105 で読めず、608px（パネル 594px）は
-		 * 173〜177 で読めた（T165 §3-1・§4）。その間の、拡大の倍率が約2倍になる 570px（1170px へ 2.05倍）を境にする。縦画面・スクショには出さない */
+		/* 窓が小さいときの知らせ。DMM版の横画面の取り込み・録画で、パネルの切り出しの幅が LANDSCAPE_SMALL_W 未満なら、
+		 * 結果の所に video.warn.window を出す。目安: 録画で切り出し 468px は全部の画が読めず、608px は読めた。
+		 * その間の、拡大の倍率が約2倍になる 570px（1170px へ 2.05倍）を境にする。縦画面・スクショには出さない */
 		const LANDSCAPE_SMALL_W = 570;
 		const videoSmallWindow = [false, false];
 		let lastCaptureArea = null;   // 取り込みの途中で見つけた領域（renderCaptureTick が覚える。how と w を見る）
@@ -4406,10 +4363,9 @@
 			videoSmallWindow[setIdx] = w != null && w < LANDSCAPE_SMALL_W;
 			if (w != null) devGeometry.push('[横画面] 切り出しの幅 ' + Math.round(w) + 'px（' + LANDSCAPE_SMALL_W + 'px 未満で「ウィンドウが小さい」の知らせ）' + (videoSmallWindow[setIdx] ? ' → 知らせる' : ''));
 		}
-		// 結果の所（②の結合画像の上）に、窓が小さいときの知らせを出す
-		/* OCR のあとの画質の知らせ（T166・決定 677）。文面は common.js の buildImageQualityNotice（凍結）のまま組み、ぼやけて読めなかった動画・取り込みの画
+		/* OCR のあとの画質の知らせ。文面は common.js の buildImageQualityNotice（凍結）のまま組み、ぼやけて読めなかった動画・取り込みの画
 		 * （skipped の fromVideo）の「・人: 画の名前」の行だけを抜いて、video.warn.blurry の1行（「動画の画 N枚が…」）にまとめる。抜いて空になった段は段ごと外し、
-		 * 1行はその段の場所に置く。スクショの画・小さすぎた画は今のまま名前を並べる */
+		 * 1行はその段の場所に置く。スクショの画・小さすぎた画は名前を並べる */
 		function videoQualityNotice(skipped, warned) {
 			const text = buildImageQualityNotice(skipped, warned);
 			const has = (s, k) => (s.kinds || []).indexOf(k) !== -1;
@@ -4428,6 +4384,7 @@
 			out.splice(at < 0 ? 0 : at, 0, videoText('video.warn.blurry', { N: vid.length }));
 			return out.join('\n\n');
 		}
+		// 結果の所（②の結合画像の上）に、窓が小さいときの知らせを出す
 		function appendSmallWindowNote(setIdx, box) {
 			if (!videoSmallWindow[setIdx] || !box.firstElementChild) return;
 			const vw = document.createElement('div');
@@ -4436,17 +4393,14 @@
 			vw.innerHTML = videoSvgTri('text-amber-500') + '<div>' + escapeHtml(videoText('video.warn.window')) + '</div>';
 			box.firstElementChild.insertBefore(vw, box.firstElementChild.firstChild);
 		}
-		/* OCR の前の②の「画像を更新」（special.html の T117 と同じ作り）。取り込みの自動の結合で作った②の画像を、取り込み直さずに今の設定で作り直す。
+		/* OCR の前の②の「画像を更新」。取り込みの自動の結合で作った②の画像を、取り込み直さずに今の設定で作り直す。
 		 * videoRestitch … セットごとの { parts, files }。OCR の前の②の画像があるときだけ持つ。
 		 * 押せる（'ready'）: 作ったときの設定と今の設定が違う。押せない: 'same' 設定が同じ／'stale' 画像の並びが変わった（案内を出す）／処理中。
-		 * UmaExam の OCR の前の結合画像（列見出しと3人の画像だけ）が左右される設定は、形「3列｜2列」（T154）だけ（videoPreviewParts）。設定を足したときはここに足す。
-		 * おいもさんの決定 556（T139-2）: UmaExam では「画像を更新」とその案内を出さないでいた（VIDEO_PREVIEW_REFRESH = false）。
-		 * T160（決定 656）: 形「3列｜2列」を切り替えたらすぐ見直せるよう、出す（true）。作りは UmaStar の T117 と同じ */
+		 * UmaExam の OCR の前の結合画像（列見出しと3人の画像だけ）が左右される設定は、形「3列｜2列」と「入れる人」だけ（videoPreviewParts）。設定を足したときはここに足す。
+		 * VIDEO_PREVIEW_REFRESH … false なら「画像を更新」とその案内を出さない */
 		const VIDEO_PREVIEW_REFRESH = true;
 		var videoRestitch = [null, null];
 		var videoRefreshBusy = -1;
-		// T154: 形「3列｜2列」は OCR の前の結合画像にも効くので、ここに足した
-		// T188: 入れる人（3人｜親と祖1｜親だけ）も OCR の前の結合画像に効くので足した
 		function videoPreviewParts() { return { cols: stitchCols, persons: stitchPersonsEffective() }; }
 		function sameVideoPreviewParts(a, b) { return !!a && !!b && JSON.stringify(a) === JSON.stringify(b); }
 		function videoSetFiles(setIdx) {
@@ -4485,7 +4439,7 @@
 			try {
 				const canvas = await buildVideoPreviewSetImage(setIdx, state.files);
 				if (!canvas) { showToast('画像を結合できませんでした'); return; }
-				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す（T186。special.html の T133 と同じ）
+				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
 				// 作っている間に画像を消した・足した（②の画像は外れている）なら、古い材料の画像を出さない
 				if (!videoRestitch[setIdx] || !sameFileLists(videoSetFiles(setIdx), state.files)) return;
 				showVideoResult(setIdx, canvas, state);
@@ -4518,14 +4472,14 @@
 			appendStitchResultBlock(box, PERSON_SETS[setIdx], canvas);
 			appendSmallWindowNote(setIdx, box);
 			appendPartialNote(setIdx, box, canvas);
-			// ②では見出し「親Aセット」を出さず、「PNGをダウンロード」は控えめなアイコンのボタンにする（special.html の T106 の (9)(10) と同じ。引き出しの中は今のまま）
+			// ②では見出し「親Aセット」を出さない（引き出しの中では出す）
 			const dl = box.querySelector('a.uma-btn');
 			if (dl) {
 				const head = dl.parentElement;
 				const label = head.querySelector('p');
 				if (label) label.remove();
 				head.classList.add('video-result-head');
-				// T212-H3（デザインの見直し。違いの一覧 26・デ87・デ91）: ダウンロードは字の主ボタン「PNGをダウンロード」（絵だけのボタンをやめた。ノードは替えない）
+				// ダウンロードは字の主ボタン「PNGをダウンロード」（ノードは替えない）
 				dl.className = 'uma-btn uma-btn--primary video-dl-btn';
 				dl.textContent = 'PNGをダウンロード';
 				// 「画像を更新」はダウンロードの左（行を増やさない）。案内（stale のときだけ）はその行の下
@@ -4533,7 +4487,7 @@
 					videoRestitch[setIdx] = restitch;
 					const rb = document.createElement('button');
 					rb.type = 'button';
-					rb.className = 'uma-btn uma-btn--secondary';   // T212-H3: 「画像を更新」は補助（線）
+					rb.className = 'uma-btn uma-btn--secondary';   // 「画像を更新」は補助（線）
 					rb.setAttribute('data-video-refresh', String(setIdx));
 					rb.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span></span>';
 					rb.addEventListener('click', () => refreshVideoResult(setIdx));
@@ -4573,7 +4527,7 @@
 			});
 			box.firstElementChild.appendChild(b);
 		}
-		// thumbFiles … renderPersonImageList の縮小画像の控え（img の data-thumb がこの並びの番号。T186。special.html の T133 と同じ）
+		// thumbFiles … renderPersonImageList の縮小画像の控え（img の data-thumb がこの並びの番号）
 		function videoTileHtml(personIdx, files, thumbFiles) {
 			if (!files.length) return '';
 			return '<button type="button" class="video-tile" onclick="expandVideoTile(' + personIdx + ')">' + personThumbImgHtml(files[0], thumbFiles, ' alt=""')
@@ -4588,23 +4542,23 @@
 		function videoTouched(personIdx) {
 			if (!persons[personIdx].video) return;
 			persons[personIdx].video = null;
-			// 途中までの人の知らせも、その人の枠を変えたら消す（T188）
+			// 途中までの人の知らせも、その人の枠を変えたら消す
 			const si = Math.floor(personIdx / 3);
 			if (videoPartial[si] === PERSON_LABELS[personIdx]) videoPartial[si] = null;
 			// ②の中の結合画像も古くなるので外し、3列を出す
 			clearVideoResult(Math.floor(personIdx / 3));
 		}
 
-		// 1人分の結合（T139）。動画から来た人（枠の画像が取り込んだフレームのまま）は、選ぶときのずれで組み立てる（composePerson。stitchOnePerson の総当たりを通さない。
+		// 1人分の結合。動画から来た人（枠の画像が取り込んだフレームのまま）は、選ぶときのずれで組み立てる（composePerson。stitchOnePerson の総当たりを通さない。
 		// special.html の buildStitchedSetImage と同じ判定）。戻り値の canvas に _fromVideo（動画のずれで組み立てたか）と _videoUncertain（確かでない継ぎ目があるか）を付ける
 		async function stitchPersonCanvas(files, video, label) {
 			const fromVideo = !!(video && window.UmaVideoFrames && video.files.length === files.length && video.files.every((f, i) => f === files[i]));
-			// 因子一覧（6人分）の画は、札の境目で分けた画を縦に積む（T221。js/factor-list.js の composeList6。special.html と同じ）
+			// 因子一覧（6人分）の画は、札の境目で分けた画を縦に積む（js/factor-list.js の composeList6）
 			const list6 = !!(window.UmaFactorList && UmaFactorList.isList6(files));
 			const canvas = list6 ? await UmaFactorList.composeList6(files) : fromVideo
 				? await UmaVideoFrames.composePerson(files, video.shifts, video.uncertain, label, { still: video.still, anchorY: video.anchorY, ages: video.ages })
 				: await stitchOnePerson(files, label);
-			if (canvas && window.UmaEffectMode) await UmaEffectMode.paint(canvas, files);   // 「エフェクトを消す」で覚えた画素（覚えが無ければ何もしない。T251）
+			if (canvas && window.UmaEffectMode) await UmaEffectMode.paint(canvas, files);   // 「エフェクトを消す」で覚えた画素（覚えが無ければ何もしない）
 			if (canvas && fromVideo) {
 				devGeometry.push('[動画] ' + label + ': ' + (list6 ? '因子一覧の画を積んで組み立て（' : '動画のずれで組み立て（composePerson・') + files.length + '枚・高さ ' + canvas.height + 'px）');
 				canvas._fromVideo = true;
@@ -4613,26 +4567,26 @@
 			}
 			return canvas;
 		}
-		/* 結合画像に1行も使わなかった動画・取り込みの画（T166・決定 679。special.html と同じ）。一覧の下（継承の履歴）まで撮った画は、組み立ての末尾の
-		 * 切り方で結合画像に入らないのに、OCR が読むと「列 1本」になり、「列がちょうど2本でない画が1枚でもあれば、その人には印を付けない」に当たっていた。
+		/* 結合画像に1行も使わなかった動画・取り込みの画。一覧の下（継承の履歴）まで撮った画は、組み立ての末尾の切り方で
+		 * 結合画像に入らないのに、OCR が読むと「列 1本」になり、「列がちょうど2本でない画が1枚でもあれば、その人には印を付けない」に当たってしまう。
 		 * 組み立て（composePerson）の _sourcePlacements に1行も無い画を persons[].video.unusedFiles に控え、processPersonImages が OCR しない */
 		function videoUnusedFiles(files, canvas) {
 			const used = new Set(((canvas && canvas._sourcePlacements) || []).filter(p => p.srcY1 > p.srcY0).map(p => p.fileIndex));
 			return new Set(used.size ? files.filter((f, i) => !used.has(i)) : []);
 		}
 		// 結合画像のいちばん下を受け持った画と、その画で使った所の下端（元の画の y）。その下は一覧の末尾（組み立ての末尾の切り方）より下で、
-		// 継承の履歴などが写る（横画面の録画の祖A2 は、この画が「列 1本」になって印が付かなかった。T166。special.html と同じ）。無ければ null
+		// 継承の履歴などが写る（そのまま OCR すると「列 1本」になって印が付かないことがある）。無ければ null
 		function videoTailCut(files, canvas) {
 			const pl = ((canvas && canvas._sourcePlacements) || []).filter(p => p.srcY1 > p.srcY0);
 			if (!pl.length) return null;
 			const last = pl.reduce((a, b) => (b.outY0 + b.srcY1 - b.srcY0 > a.outY0 + a.srcY1 - a.srcY0 ? b : a));
-			// used … その画が結合画像に受け持った高さ（元の画の px。T174 の videoTailIsThin が使う）
+			// used … その画が結合画像に受け持った高さ（元の画の px。videoTailIsThin が使う）
 			const used = pl.filter(p => p.fileIndex === last.fileIndex).reduce((s, p) => s + p.srcY1 - p.srcY0, 0);
 			return files[last.fileIndex] ? { file: files[last.fileIndex], y: last.srcY1, used: used } : null;
 		}
-		// 結合画像のいちばん下を受け持った画が、結合画像に1行ぶんも受け持っていないか（T174・決定 703。special.html と同じ）。受け持った高さが元の画の幅の 6%
+		// 結合画像のいちばん下を受け持った画が、結合画像に1行ぶんも受け持っていないか。受け持った高さが元の画の幅の 6%
 		// （1行の高さは幅の約 8%）未満なら、その画にしか写っていない行は無い。白で塗ったあとに行が取れないとき、画像全体を読まずに外す見分けに使う。
-		// 1行以上受け持った画は今までどおり画像全体を読む（UmaExam の録画の親A の最後の画〔131px〕は、画像全体の読みが一覧の末尾の行を拾っていた）
+		// 1行以上受け持った画は画像全体を読む（画像全体の読みが一覧の末尾の行を拾うことがあるため）
 		function videoTailIsThin(video, naturalW) {
 			const tc = video && video.tailCut;
 			return !!(tc && tc.used >= 0 && naturalW > 0 && tc.used < naturalW * 0.06);
@@ -4642,7 +4596,7 @@
 			v.tailCut = videoTailCut(files, canvas);
 			if (v.unusedFiles.size) devGeometry.push('[動画] ' + label + ': 結合画像に1行も使わなかった画 ' + v.unusedFiles.size + '枚（' + files.filter(f => v.unusedFiles.has(f)).map(f => f.name).join('・') + '）は OCR と印の確かめから外します');
 		}
-		// 結合画像のいちばん下を受け持った画で、使った所より下を白で塗る（T166。cutNextPersonInVideoFrame と同じ塗り方）。戻り値: 塗ったか
+		// 結合画像のいちばん下を受け持った画で、使った所より下を白で塗る（cutNextPersonInVideoFrame と同じ塗り方）。戻り値: 塗ったか
 		function cutVideoTail(base, video, file, naturalH, diag) {
 			const tc = video && video.tailCut;
 			if (!tc || tc.file !== file || !(naturalH > 0)) return false;
@@ -4655,14 +4609,14 @@
 			return true;
 		}
 
-		// OCR の前の②の結合画像（T139）。列見出し（親A など。結合画像の表示の「検出数カード」「シナリオ因子・遺伝子」が OFF のときと同じ帯）と3人の画像だけ。
+		// OCR の前の②の結合画像。列見出し（親A など。「結合画像の設定」の「検出数カード」「シナリオ因子・遺伝子」が OFF のときと同じ帯）と3人の画像だけ。
 		// OCR の結果を使うもの（検出数・印・凡例・集計条件）は描かない（UmaStar の「画像を結合する（OCRしない）」と同じ考え方）。files … 3人の画像の並び（そのセットの分）
-		// 2列（T154）を選んでいるときは2列で組む。帯は見出しだけ（検出数カード・シナリオ因子・遺伝子がどちらも無い）なので、2列では見出しを出さず3列目も置かない（決定 596・615）
+		// 2列を選んでいるときは2列で組む。帯は見出しだけ（検出数カード・シナリオ因子・遺伝子がどちらも無い）なので、2列では見出しを出さず3列目も置かない
 		async function buildVideoPreviewSetImage(setIdx, files) {
 			const banners = [], contents = [], warnings = [], videoWarnLabels = [], wides = [];
-			// 入れる人（T188・決定 791〜793）。形と同じく今の設定を読む（videoPreviewParts にも入っている）
+			// 入れる人。形と同じく今の設定を読む（videoPreviewParts にも入っている）
 			const upTo = stitchPersonsEffective();
-			// T240: 因子一覧の6人分の人が入る組は、2列を選んでいても3列で組む（buildStitchedSetImage と同じ）
+			// 因子一覧の6人分の人が入る組は、2列を選んでいても3列で組む（buildStitchedSetImage と同じ）
 			const twoCol = stitchCols === 2 && !stitchHasList6([0, 1, 2].filter(r => r < upTo).map(r => files[r]));
 			const shownLabels = [];
 			const inkIdx = [0, 1, 2].filter(r => files[r] && files[r].length && r < upTo);
@@ -4705,10 +4659,7 @@
 			return out;
 		}
 
-		// 動画（File）か、フレームの出どころ（UmaPcCapture.begin の戻り値）を受け取り、選んだフレームを入れ先のセットの3人の枠へ入れる（special.html の onVideoChosen と同じ）。
-		// 戻り値 { ok, aborted?, error? }。取り消し・失敗のときは枠を変えない
-		// o.capture: input は取り込みの一回分。カーソルを消す処理を足し、失敗は枠の中の案内と「もう一度」で出す
-		/* 段ごとの秒（T161・決定 663）。開発ログに [時間] の行を1行出す。速くする直しはしない（OCR の速さの作業 445・446 でまとめて行う）。
+		/* 段ごとの秒。開発ログに [時間] の行を1行出す。
 		 * lap(name) … 前の lap（なければ作った時）から今までを name の段として数える。name が無ければ数えずに起点だけ進める */
 		function makeStageClock() {
 			const t0 = performance.now();
@@ -4718,12 +4669,12 @@
 			return {
 				sec,
 				lap(name, extra) { const now = performance.now(); if (name) parts.push(name + ' ' + sec(now - at) + (extra || '')); at = now; },
-				note(text) { if (text) parts.push(text); },   // 秒を数えない段（T185 の OCR の内訳）
+				note(text) { if (text) parts.push(text); },   // 秒を数えない段（OCR の内訳）
 				line(head) { return '[時間] ' + head + ': ' + parts.concat(['合計 ' + sec(performance.now() - t0)]).join('・'); }
 			};
 		}
-		/* OCR の [時間] の行の内訳（T185）。並べて読むと人ごとの時間が重なるので、エンジンの本数（先に用意していたか）・認識の回数と
-		 * エンジンの時間の合計・主のスレッドの整えの合計・人ごとの終わりの時刻（押してから）を出す。pool が null なら今までの読み方（1本） */
+		/* OCR の [時間] の行の内訳。並べて読むと人ごとの時間が重なるので、エンジンの本数（先に用意していたか）・認識の回数と
+		 * エンジンの時間の合計・主のスレッドの整えの合計・人ごとの終わりの時刻（押してから）を出す。pool が null なら1本で順に読む */
 		function ocrTimeDetail(pool, prepMs, ends, sec) {
 			const parts = [];
 			if (pool) {
@@ -4744,6 +4695,9 @@
 		}
 		// 直前の取り込み・動画の [時間] の行。OCR を始めると開発ログが空になるので、OCR の行の前に入れ直す
 		let lastVideoTimeLine = null;
+		// 動画（File）か、フレームの出どころ（UmaPcCapture.begin の戻り値）を受け取り、選んだフレームを入れ先のセットの3人の枠へ入れる。
+		// 戻り値 { ok, aborted?, error? }。取り消し・失敗のときは枠を変えない
+		// o.capture: input は取り込みの一回分。カーソルを消す処理を足し、失敗は枠の中の案内と「もう一度」で出す
 		async function onVideoChosen(input, o) {
 			const capture = !!(o && o.capture);
 			const pend = videoPending;
@@ -4761,7 +4715,7 @@
 			factorListCaptureInfo = null;
 			let sel = null;
 			let src = null;
-			// 「エフェクトを消す」（T251）: 始めた時の状態。fxState は秒数の文（?effectmode=1 のページだけ）に出す
+			// 「エフェクトを消す」: 始めた時の状態。fxState は秒数の文（?effectmode=1 のページだけ）に出す
 			const fxWanted = !!(window.UmaEffectMode && UmaEffectMode.on());
 			let fxState = fxWanted ? 'skip' : 'off';
 			if (window.UmaEffectMode) UmaEffectMode.showTime(null);
@@ -4769,12 +4723,12 @@
 				src = capture ? await UmaVideoFrames.untilAbort(input.open(ctrl.signal), ctrl.signal)
 					: (input && typeof input.drawAt === 'function') ? input : await UmaVideoFrames.openSource(input, { signal: ctrl.signal });
 				const selOpts = { labels: videoSetMembers(setIdx), signal: ctrl.signal, onProgress: onVideoProgress };
-				let list = null;   // 因子一覧（T220・T221）
-				// T145: DMM版の横画面の録画は、パネルを切り出した出どころにする（縦長の動画はそのまま。取り込みは pc-capture.js が切り出す）
+				let list = null;   // 因子一覧
+				// DMM版の横画面の録画は、パネルを切り出した出どころにする（縦長の動画はそのまま。取り込みは pc-capture.js が切り出す）
 				if (!capture && src !== input && window.UmaLandscape) {
 					try { src = await UmaVideoFrames.untilAbort(UmaLandscape.wrapSource(src, { signal: ctrl.signal }), ctrl.signal); }
 					catch (e) {
-						// T221（special.html と同じ）: 横画面の6人分は右の一覧がパネルの形からはみ出して切り出せない。そのときは切り出す前の画を因子一覧として見分ける（スイッチが false の間は何もしない）
+						// 横画面の6人分は右の一覧がパネルの形からはみ出して切り出せない。そのときは切り出す前の画を因子一覧として見分ける（スイッチが false の間は何もしない）
 						if (UmaVideoFrames.isAbortError(e)) throw e;
 						list = await factorListImport(src, selOpts, ctrl.signal);
 						if (!list || list.type !== 'list6') throw e;
@@ -4785,16 +4739,16 @@
 				devGeometry.push('[動画] 出どころ: ' + (src.kind || '?') + (src.fallback ? '（倒した理由 ' + src.fallback + '）' : '') + (src.codec ? '・' + src.codec : ''));
 				const smallWas = videoSmallWindow.slice();
 				noteSmallWindow(setIdx, capture ? lastCaptureArea : (src.landscape && src.landscape.rect));
-				// タッチのエフェクトの置き換え（effectVote）は iPhone の動画のためのもの。取り込みでは切る
-				// DMM版の横画面の録画（wrapSource が切り出した出どころ。PC で撮ったのでカーソルが写る）も取り込みと同じに扱う（T156・決定 637）
+				// タッチのエフェクトの置き換え（effectVote）は iPhone の動画のためのもの。カーソルが写った画の行を別の画へ写してしまうので、取り込みでは切る
+				// DMM版の横画面の録画（wrapSource が切り出した出どころ。PC で撮ったのでカーソルが写る）も取り込みと同じに扱う
 				const debug = {}, pcVideo = capture || !!src.landscape;
 				if (pcVideo) { selOpts.debug = debug; selOpts.effectVote = false; }
-				// 「カーソルを消す」（T247）: 取り込みを始めた時に選んでいて、PC で撮った画のときだけ、重い直しを足す
+				// 「カーソルを消す」: 取り込みを始めた時に選んでいて、PC で撮った画のときだけ、重い直しを足す
 				videoBusy.deep = !!(pcVideo && window.UmaPcCapture && UmaPcCapture.cursorMode.on());
-				// 「エフェクトを消す」（T251）: 今の自動の置き換え（effectVote）がかかる画（PC で撮った画でなく、出どころが正確）にだけ足す
+				// 「エフェクトを消す」: 自動の置き換え（effectVote）がかかる画（PC で撮った画でなく、出どころが正確）にだけ足す
 				videoBusy.fx = fxWanted && !pcVideo && src.exact === true;
-				// T188（決定 772・789。special.html と同じ）: 1〜3人を受け入れる。1枚しか写っていない最後の人（次の人の頭だけ）は外す。0人・4人以上は止める
-				// T220・T221（special.html と同じ）: 今の因子画面の判定が当てはまらないとき（失敗・人が3人に満たない）だけ、因子一覧かを見分ける（factorListImport。スイッチが false の間は何もしない）
+				// 1〜3人を受け入れる。1枚しか写っていない最後の人（次の人の頭だけ）は外す。0人・4人以上は止める
+				// 因子画面の判定が当てはまらないとき（失敗・人が3人に満たない）だけ、因子一覧かを見分ける（factorListImport。スイッチが false の間は何もしない）
 				let kept = null;
 				if (!list) {
 					try {
@@ -4809,12 +4763,12 @@
 					}
 					if (!list && kept.keep.length < 3) list = await factorListImport(src, selOpts, ctrl.signal);
 				}
-				// 6人分の因子一覧は applyFactorList6 が親Aセット・親Bセットに入れて結合する（T221）。それ以外は今のセットに入れて結合する
+				// 6人分の因子一覧は applyFactorList6 が親Aセット・親Bセットに入れて結合する。それ以外は取り込みを始めたセットに入れて結合する
 				let stitched, doneText = null;
 				if (list && list.type === 'list6') {
 					const rect = capture ? lastCaptureArea : ((list.landscape && list.landscape.rect) || (src.landscape && src.landscape.rect));
-					videoBusy.deep = false;   // 6人分は追加の直しをしない（段も出さない。T247）
-					videoBusy.fx = false;   // 6人分は今の自動の置き換えも通らないので、足さない（T251）
+					videoBusy.deep = false;   // 6人分は追加の直しをしない（段も出さない）
+					videoBusy.fx = false;   // 6人分は自動の置き換えも通らないので、足さない
 					({ stitched, doneText } = await applyFactorList6(list, rect, smallWas, clock));
 				} else {
 					if (list) {
@@ -4833,7 +4787,7 @@
 						clock.lap(videoText('video.mode.cursor') + '（追加）');
 					}
 					if (videoBusy.fx) {
-						// 元の画は変えず、直せる画素を覚えるだけ（結合画像を組み立てたあとに描く。T251）
+						// 元の画は変えず、直せる画素を覚えるだけ（結合画像を組み立てたあとに描く）
 						const n = sel.persons.length;
 						const step = (r) => { if (videoBusy) renderVideoProgress(setIdx, 1 + n, r, n); };
 						step(0);
@@ -4841,7 +4795,7 @@
 						fxState = fx.ok ? 'on' : 'fail';
 						clock.lap(videoText('video.mode.effect'));
 					}
-					// 因子一覧（1人分）は今のセットの親の欄に入れ（決定 932）、祖1・祖2 の欄は空にする（決定 935。persons は1人なので下の「入らなかった枠」になる）
+					// 因子一覧（1人分）は取り込みを始めたセットの親の欄に入れ、祖1・祖2 の欄は空にする（persons は1人なので下の「入らなかった枠」になる）
 					[0, 1, 2].forEach(r => {
 						const idx = setIdx * 3 + r;
 						const p = sel.persons[r];
@@ -4869,9 +4823,9 @@
 				clock.lap('組み立て（結合画像）');
 				lastVideoTimeLine = clock.line(capture ? '取り込み' : '動画');
 				devGeometry.push(lastVideoTimeLine);
-				// T223（決定 944）: 隠しの入口だけ、6人分の取り込みの診断用の画の保存のボタンを出す
+				// 隠しの入口だけ、6人分の取り込みの診断用の画の保存のボタンを出す
 				if (list && list.type === 'list6' && UmaFactorList.TRIAL) showFactorListDiag(UmaFactorList.diagRecord(list, { capture, input, src, labels: PERSON_LABELS, log: devGeometry.slice(logFrom) }));
-				// T185（決定 765）: 動画・取り込みは組み立て（結合画像）が終わってから OCR のエンジンを先に用意する（取り込みの最中には持たない）
+				// 動画・取り込みは組み立て（結合画像）が終わってから OCR のエンジンを先に用意する（取り込みの最中には持たない）
 				if (window.UmaOcrPool) UmaOcrPool.prewarm(capture ? '取り込みの組み立てのあと' : '動画の組み立てのあと');
 				document.getElementById('video-progress').remove();
 				if (capture) clearCaptureStage(setIdx);
@@ -4896,7 +4850,7 @@
 				return { ok: false, error: capKind || (e && e.code) || 'error' };
 			} finally {
 				if (src && src !== input && typeof src.close === 'function') { try { src.close(); } catch (e) { /* 閉じられなくてもよい */ } }
-				if (capture && window.UmaFactorList && UmaFactorList.TRIAL && input.info) factorListCaptureInfo = input.info();   // T223: 診断の文
+				if (capture && window.UmaFactorList && UmaFactorList.TRIAL && input.info) factorListCaptureInfo = input.info();   // 診断の文
 				if (capture) input.dispose();
 				videoBusy = null;
 				setVideoBusyUi(false);
@@ -4913,8 +4867,8 @@
 				const parts = videoPreviewParts();
 				const canvas = await buildVideoPreviewSetImage(setIdx, videoSetFiles(setIdx));
 				if (!canvas) return false;
-				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す（T186。special.html の T133 と同じ）
-				// 決定 556: 「画像を更新」を出さないあいだは restitch を渡さない（ボタンと案内を作らない）。T160 で出す（656）
+				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
+				// VIDEO_PREVIEW_REFRESH が false なら restitch を渡さない（ボタンと案内を作らない）
 				showVideoResult(setIdx, canvas, VIDEO_PREVIEW_REFRESH ? videoRestitchState(setIdx, parts) : null);
 				return true;
 			} catch (e) {
@@ -4935,13 +4889,11 @@
 		}
 
 		/* ============================================================
-		 * 親A・親B（各:親＋祖1＋祖2の3枠）のアップロード欄
-		 * インデックス0-2=親Aセット、3-5=親Bセット。親Bセットはtoggle表示。
+		 * 親A/祖A1/祖A2（親Bセットも同様）のアップロード欄
+		 * インデックス0-2=親Aセット、3-5=親Bセット。
 		 * ============================================================ */
-		// 人の欄の見出しは、上の図と同じ「親A」「祖A1」「祖A2」を文字だけで出す（T56・C-258 の (2)-3 の (ア)。
-		// それまでの丸の印〔親・祖1・祖2〕は消した。高さは丸のあったときと同じ 24px。special と同じ）
-		// T76（C-258 の T69 への回答 1・3・4・12）: 人の欄は枠の無い列（.upload-col）。画像を足すボタンの見える字は「追加」（76px）、
-		// 今の文「親Aのスクショを選択」は読み上げ名と title に残す。サムネイルは縦1列（.upload-thumbs）。special と同じ
+		// 人の欄は枠の無い列（.upload-col）。見出しは「親A」「祖A1」「祖A2」を文字だけで出す。画像を足すボタンの見える字は「追加」、
+		// 「親Aのスクショを選択」は読み上げ名と title に入れる。サムネイルは縦1列（.upload-thumbs）
 		function buildPersonUploadCard(idx) {
 			const label = PERSON_LABELS[idx];
 			return `
@@ -4960,12 +4912,11 @@
 				</div>`;
 		}
 
-		// T76（C-258 の T69 への回答 5・12）: 3列の上の家系の図（親A → 祖A1・祖A2 の丸。buildSetTreeDiagram）は消した（列の見出しと同じことを言っていたため）
 		function buildSetPanel(setIdx) {
 			const set = PERSON_SETS[setIdx];
 			const baseIdx = setIdx * 3;
 			const cards = [0, 1, 2].map(r => buildPersonUploadCard(baseIdx + r)).join('');
-			// T56（C-258 の (2)-5）: 見出し「親Aセット（親A＋祖A1＋祖A2）」は消した（タブと図で分かるため）。「セットをクリア」はパネルの右上に重ねる
+			// 「セットをクリア」はパネルの右上に重ねる
 			return `
 				<div class="exam-set-panel upload-set-panel rounded-2xl border p-4" style="background-color:${HUE_HEX[set.hue].tint};">
 					<div class="upload-set-clear flex items-center justify-between mb-1">
@@ -5019,15 +4970,15 @@
 			renderPersonSetTabs();
 		}
 
-		/* 画面の下に固定した処理のボタンの欄（T76・C-258 の T69 への回答 6・12。special と同じ）。HTML では②のボタンの場所に書いてあるが、開くときに body の直下へ移す
-		   （.glass-card は backdrop-filter を持つので、その子孫だと position: fixed の基準が画面ではなくカードになる。F-61）。
+		/* 画面の下に固定した処理のボタンの欄。HTML では②のボタンの場所に書いてあるが、開くときに body の直下へ移す
+		   （.glass-card は backdrop-filter を持つので、その子孫だと position: fixed の基準が画面ではなくカードになる）。
 		   欄は②のパネルが見えている間だけ出す。出ている間は、中身の左右を②のパネルにそろえ、欄の高さを --upload-bar-h に入れて body に has-upload-bar を付ける
 		   （CSS が右下のナビを欄の高さだけ上げ、ページの下に同じだけ余白を足す）。欄の大きさ・②の大きさが変わるたびに呼ぶ */
 		function syncUploadBar() {
 			const bar = document.getElementById('upload-bar');
 			const panel = document.getElementById('step-panel-2');
 			if (!bar || !panel) return;
-			// 本育成結果のタブ（T188）を見ている間は欄を出さない（OCR のボタンだけなので）
+			// 本育成結果のタブを見ている間は欄を出さない（OCR のボタンだけなので）
 			const shown = panel.getClientRects().length > 0 && !(typeof skillResultTab !== 'undefined' && skillResultTab);
 			if (bar.hidden !== !shown) bar.hidden = !shown;
 			if (shown) {
@@ -5048,14 +4999,14 @@
 			syncUploadBar();
 		});
 
-		/* 親A／親Bセットのタブ（T56・C-258 の (2)-7。それまでは「＋ 親Bセットも追加する」で B を開閉していた）。
+		/* 親A／親Bセットのタブ。
 		   special.html の renderPersonSetTabs と同じ形・同じ動き。exam は core を読まないので、帯の HTML（core の tabStrip と同じ組み立て・
 		   css/shell.css の .uma-subtabs）とキーボードの作法（←→ Home End）をここで持つ。
 		   見えていないセットも画像は保持され、OCR と画像結合の対象になる（タブは「どちらを見せるか」だけ）。
-		   タブには画像の枚数を出す。親Bセットは画像が1枚も無いあいだ「＋親Bセット」（入れると「親Bセット」。(2)-6） */
+		   タブに画像の枚数は出さない（狭い幅でもタブを1行に収めるため）。親Bセットは画像が1枚も無いあいだ「＋親Bセット」（入れると「親Bセット」） */
 		const PERSON_SET_HUE_CLASS = { blue: 'person-col-blue', red: 'person-col-red' };
 		let activePersonSet = 0;
-		// その人の枠の枚数のうち、画面に数を出してよい分（動画から取った画を除く。T139。special.html と同じ）
+		// その人の枠の枚数のうち、画面に数を出してよい分（動画から取った画を除く）
 		const personShownCount = (p) => p.video ? p.files.filter(f => !p.video.files.includes(f)).length : p.files.length;
 		function renderPersonSetTabs() {
 			const slot = document.getElementById('personset-tabs');
@@ -5064,14 +5015,13 @@
 				const n = [0, 1, 2].reduce((s, r) => s + persons[i * 3 + r].files.length, 0);
 				const label = i > 0 && n === 0 ? '＋' + set.label : set.label;
 				const on = i === activePersonSet;
-				// T212-H1（デザインの見直し。違いの一覧 24・デ68・デ72）: タブに「N枚」を出さない（special.html と同じ）
 				return '<button type="button" role="tab" class="uma-subtab uma-subtab--tinted ' + PERSON_SET_HUE_CLASS[set.hue] + '"'
 					+ ' data-usd-act="personset-tab" data-tab-id="' + i + '"'
 					+ ' aria-selected="' + (on && !skillResultTab ? 'true' : 'false') + '" tabindex="' + (on && !skillResultTab ? '0' : '-1') + '" title="' + set.label + '">'
 					+ '<span class="uma-subtab-label">' + label + '</span>'
 					+ '</button>';
 			}).join('');
-			// T188（決定 783・784）: 3つ目のタブ「本育成結果」。枚数はこのタブの画像だけ（persons には入れない。special.html と同じ）
+			// 3つ目のタブ「本育成結果」。このタブの画像は persons には入れない（親A・親B の OCR には混ざらない）
 			let skillTab = '';
 			if (window.UmaSkillResult) {
 				skillTab ='<button type="button" role="tab" class="uma-subtab skillres-tab" data-usd-act="personset-tab" data-tab-id="skill"'
@@ -5080,7 +5030,7 @@
 			}
 			slot.innerHTML = '<div class="uma-subtabs" role="tablist" aria-label="因子元のセット">' + items + skillTab + '</div>';
 			if (factorListSetBDot) {
-				// 6人分の因子一覧で親Bセットに入ったことの未読の丸（T223・決定 943。special.html と同じ）。引き出しのタブの未読の丸（.drawer-tab .uma-fab-dot）と同じ見た目で、名前の右に置く
+				// 6人分の因子一覧で親Bセットに入ったことの未読の丸。引き出しのタブの未読の丸（.drawer-tab .uma-fab-dot）と同じ見た目で、名前の右に置く
 				const tab = slot.querySelector('.uma-subtab[data-tab-id="1"]');
 				if (tab) tab.insertAdjacentHTML('beforeend', '<span class="uma-fab-dot factorlist-setb-dot" aria-hidden="true" style="position:static;flex:none"></span>');
 			}
@@ -5093,10 +5043,10 @@
 			});
 			applySkillResultTab();
 		}
-		/* 本育成結果のタブ（T188。special.html と同じ）。選んでいる間は、OCR のボタンの欄・「結合画像の設定」・「静止画｜動画」など、親A・親B のための部品を隠す。
+		/* 本育成結果のタブ。選んでいる間は、OCR のボタンの欄・「結合画像の設定」・「静止画｜動画」など、親A・親B のための部品を隠す。
 		 * activePersonSet は最後に見ていたセットのまま持つ */
 		var skillResultTab = false;   // var: 読み込みの途中で renderPersonSetTabs・syncUploadBar が先に呼ばれても困らないように
-		// 親Bセットのタブの未読の丸（T223・決定 943）。付けるのは applyFactorList6、消すのは親Bセットを開いたとき。保存しない（var: 読み込みの途中で renderPersonSetTabs が先に呼ばれても困らないように）
+		// 親Bセットのタブの未読の丸。付けるのは applyFactorList6、消すのは親Bセットを開いたとき。保存しない（var: 読み込みの途中で renderPersonSetTabs が先に呼ばれても困らないように）
 		var factorListSetBDot = false;
 		function applySkillResultTab() {
 			const wrap = document.getElementById('skillres-wrap');
@@ -5107,7 +5057,7 @@
 		function selectPersonSet(idx) {
 			skillResultTab = idx === 'skill';
 			if (!skillResultTab) activePersonSet = Number(idx) || 0;
-			if (!skillResultTab && activePersonSet === 1) factorListSetBDot = false;   // T223（決定 943）: 親Bセットを開いたら丸を消す
+			if (!skillResultTab && activePersonSet === 1) factorListSetBDot = false;   // 親Bセットを開いたら丸を消す
 			renderPersonSetTabs();
 		}
 		document.addEventListener('DOMContentLoaded', () => {
@@ -5119,7 +5069,7 @@
 				toast: (text) => showToast(text),
 				onChange: () => renderPersonSetTabs(),
 				storageKey: 'uma-exam-skillres-form',
-				// T193: 動画の入口（親A と同じ文・アイコン・取り込みを出すかの判断）
+				// 動画の入口（親A と同じ文・アイコン・取り込みを出すかの判断）
 				video: { text: videoText, svg: VIDEO_SVG, svgWindow: VIDEO_SVG_WINDOW, svgSpin: VIDEO_SVG_SPIN, svgTri: videoSvgTri, captureOffered: () => captureOffered() },
 				log: (line) => devGeometry.push(line)
 			});
@@ -5145,7 +5095,7 @@
 			if (btn) selectPersonSet(btn.getAttribute('data-tab-id'));
 		});
 
-		// いちばん下の「!」（高度な解析オプション。T56・C-258 の (2)-8）を押すと、すぐ下に2つのチェックを開く／閉じる（special と同じ）
+		// いちばん下の「!」（高度な解析オプション）を押すと、すぐ下に2つのチェックを開く／閉じる
 		function toggleAdvancedOptions() {
 			const panel = document.getElementById('adv-opts-panel');
 			panel.hidden = !panel.hidden;
@@ -5171,11 +5121,11 @@
 			renderPersonImageList(personIdx);
 			updateProcessBtn();
 			cropLandscapeFiles(personIdx, added);
-			// T185（決定 765）: 画像を選んだときに OCR のエンジンを先に用意する（ページを開いたときには用意しない）
+			// 画像を選んだときに OCR のエンジンを先に用意する（ページを開いたときには用意しない）
 			if (added.length && window.UmaOcrPool) UmaOcrPool.prewarm('画像を選んだ');
 		}
 
-		/* DMM版の横画面の画像（T145）: 入れた画像のうち横長でパネルが見つかったものを、パネルを切り出した画像に置き換える（js/landscape-panel.js）。
+		/* DMM版の横画面の画像: 入れた画像のうち横長でパネルが見つかったものを、パネルを切り出した画像に置き換える（js/landscape-panel.js）。
 		 * 縦長の画像は先頭のバイトで大きさを見るだけで、何も変えない。置き換えは入れたあとに非同期で行い、OCR・結合はその終わりを待つ（landscapeReady） */
 		let landscapePending = Promise.resolve(), landscapeBusy = 0;
 		function cropLandscapeFiles(personIdx, files) {
@@ -5202,13 +5152,13 @@
 			updateProcessBtn();
 		}
 
-		/* サムネイルの縮小画像（T186・決定 769。special.html の T133〔決定 488・509〕と同じ作り・同じ値。A1・A4）。②の枠の画像と動画のタイルは、
-		 * 元の大きさ（1179×2556 など。1枚で約12MB の画素）のまま並べず、File ごとに1回だけ幅 PERSON_THUMB_W px の縮小画像を作って img に使う
-		 * （iPhone の Safari で、ほかのアプリから戻ると再読み込みされるのを減らすため）。元の File は persons[].files に今のまま持つ（OCR・結合はそちらを読む）。
+		/* サムネイルの縮小画像。②の枠の画像と動画のタイルは、元の大きさ（1179×2556 など。1枚で約12MB の画素）の
+		 * まま並べず、File ごとに1回だけ幅 PERSON_THUMB_W px の縮小画像を作って img に使う（iPhone の Safari で、ほかのアプリから戻ると
+		 * 再読み込みされるのを減らすため）。元の File は persons[].files にそのまま持つ（OCR・結合はそちらを読む）。
 		 * - 縮小は1枚ずつ順に作る（元の大きさの画素を同時に何枚も抱えない）。作り終えるまでの img は src なし（枠の高さは h-14 で変わらない）。
-		 * - 縮小できなかったら元の File の URL を使う（今と同じ見た目）。元の幅が PERSON_THUMB_W 以下ならそのまま使う。
+		 * - 縮小できなかったら元の File の URL を使う。元の幅が PERSON_THUMB_W 以下ならそのまま使う。
 		 * - 描き直しでは同じ URL を使い回す（描き直すたびに URL を作らない）。どの枠にも無くなった File の URL は手放す（releaseUnusedThumbs）。 */
-		const PERSON_THUMB_W = 336;   // 表示（約 105px）の約3倍の画面でもぼやけない幅（special.html と同じ。決定 509）
+		const PERSON_THUMB_W = 336;   // 表示（約 105px）の約3倍の画面でもぼやけない幅（168px ではぼやける）
 		const personThumbs = new Map();   // File → { url: 作り終えたら object URL・まだなら '', ready: Promise<url>, dead: 手放したか }
 		let personThumbQueue = Promise.resolve();
 		async function makePersonThumbUrl(file) {
@@ -5232,7 +5182,7 @@
 				URL.revokeObjectURL(full);
 				return URL.createObjectURL(blob);
 			} catch (e) {
-				return full;   // 読めない画像は今と同じく元の File の URL（壊れた画像の表示も今と同じ）
+				return full;   // 読めない画像は元の File の URL（壊れた画像の表示になる）
 			} finally {
 				img.removeAttribute('src');
 				if (canvas) canvas.width = canvas.height = 0;
@@ -5267,7 +5217,7 @@
 				});
 			});
 		}
-		// どの枠（persons[].files）にも無くなった File の縮小画像の URL を手放す（A4。消した画像・入れ替えた画像・クリアしたセット）
+		// どの枠（persons[].files）にも無くなった File の縮小画像の URL を手放す（消した画像・入れ替えた画像・クリアしたセット）
 		function releaseUnusedThumbs() {
 			const live = new Set();
 			persons.forEach((p) => p.files.forEach((f) => live.add(f)));
@@ -5279,7 +5229,7 @@
 			}
 		}
 
-		// 動画から入れた画像は、閉じている間は「動画の画像」の1行（videoTileHtml）にまとめ、ほかの画像だけをサムネイルで並べる（T139。special.html と同じ）
+		// 動画から入れた画像は、閉じている間は「動画の画像」の1行（videoTileHtml）にまとめ、ほかの画像だけをサムネイルで並べる
 		function renderPersonImageList(personIdx) {
 			const container = document.querySelector('.person-image-list[data-person="' + personIdx + '"]');
 			const v = persons[personIdx].video;
@@ -5304,14 +5254,14 @@
 		function updateProcessBtn() {
 			// 対象スキルは常に135種登録済みのため、画像の有無だけで判定する。
 			const anyFiles = persons.some(p => p.files.length > 0);
-			// T123（決定 408）: 処理中は、押したボタンは処理中の表示のまま・もう1つは押せないまま（途中で画像を足し引きしても戻さない）
+			// 処理中は、押したボタンは処理中の表示のまま・もう1つは押せないまま（途中で画像を足し引きしても戻さない）
 			if (busyBtnId) {
 				lockBusyButtons();
 				updateImageCountBadge();
 				updateStitchRefreshUi();
 				return;
 			}
-			// 動画を取り込んでいる間・②の結合画像を作り直している間（T139。special.html と同じ）は、枠の中身がまだ決まっていないので処理のボタンも押せない
+			// 動画を取り込んでいる間・②の結合画像を作り直している間は、枠の中身がまだ決まっていないので処理のボタンも押せない
 			const videoHold = !!videoBusy || videoRefreshBusy >= 0;
 			processBtn.disabled = !anyFiles || videoHold;
 			const stitchBtn = document.getElementById('process-stitch-btn');
@@ -5319,7 +5269,7 @@
 			updateImageCountBadge();
 			// 画像の追加削除・範囲の変更のあとに呼ばれるので、「画像を更新」の可否もここで見直す
 			updateStitchRefreshUi();
-			// 入れる人の押せる組も見直す（T188）。模式図と「集計条件」の出し方も、入っている画で変わる（T250。パネルを作る前は人だけ）
+			// 入れる人の押せる組も見直す。模式図と「集計条件」の出し方も、入っている画で変わる（パネルを作る前は人だけ）
 			if (document.querySelector('[data-stitch-show-panel]')) syncStitchShowUi(); else syncStitchPersonsUi();
 		}
 
