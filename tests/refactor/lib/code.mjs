@@ -158,7 +158,7 @@ export function cssNormal(rawSrc) {
 		}
 		out += p.s; gap = null;
 	}
-	return normUrlVer(out).replace(new RegExp('(--(?:common|uma-components|uma-shell)-css-version:\\s*)"' + VER + '"', 'g'), '$1"<版>"');
+	return normUrlVer(out).replace(new RegExp('(--(?:common|uma-components|uma-shell|deck-alpha)-css-version:\\s*)"' + VER + '"', 'g'), '$1"<版>"');
 }
 
 // ── HTML ──

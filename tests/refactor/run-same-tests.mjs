@@ -38,6 +38,8 @@ is('行の終わり: CRLF と LF が混ざる', 'different', { 'a.html': page('f
 
 const C = (s) => ({ 'css/a.css': s });
 is('CSS: 値の途中のコメント', 'comments', C(':root { --a: 1px /* x */ 2px; --b: 3px /* y */; }'), C(':root { --a: 1px 2px; --b: 3px; }'));
+is('CSS: Deck (αテスト) の版', 'comments', C(':root { --deck-alpha-css-version: "2026-01-01a"; }'), C(':root { --deck-alpha-css-version: "2026-01-02a"; }'));
+is('CSS: 版でない値の日付', 'different', C(':root { --deck-alpha-x: "2026-01-01a"; }'), C(':root { --deck-alpha-x: "2026-01-02a"; }'));
 is('CSS: 行ごと消すコメント', 'comments', C('/* a */\n.a { color: red; }\n/* b */\n\n.b { top: 0 }'), C('.a { color: red; }\n.b { top: 0 }'));
 is('CSS: コメントで区切られた語がつながる', 'different', C('.a/**/b { top: 0 }'), C('.ab { top: 0 }'));
 is('CSS: 子孫の空白が無くなる', 'different', C('.a .b { top: 0 }'), C('.a.b { top: 0 }'));
