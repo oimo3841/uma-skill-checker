@@ -1,27 +1,23 @@
 <!doctype html>
-<!-- exam.html 2026-09-07更新: 画像結合(親A/祖A1/祖A2・親B/祖B1/祖B2の縦横結合)、緑スキルハイライトバナー、コピー機能を統合。common.js?v=2026-09-06d の版不一致(実体は2026-09-06f)も修正。 -->
 <html lang="ja">
 <head>
 	<meta charset="UTF-8" />
-	<!-- viewport-fit=cover が無いと env(safe-area-inset-bottom) が常に0になり、ノッチ端末で右下のFABがホームバーに潜る（F-26） -->
+	<!-- viewport-fit=cover が無いと env(safe-area-inset-bottom) が常に0になり、ノッチ端末で右下のFABがホームバーに潜る -->
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	<!-- 画面の色（ライト／ダーク）。CSS より先に、同期で読む（<html> の data-theme を本文の描画より前に付けるため。中身は js/theme.js の冒頭） -->
 	<script src="js/theme.js?v=2026-10-08b"></script>
-	<!-- 表示開始時の直し (d2)（2026-10-27）: lucide が SVG に替えるまでの空の <i data-lucide> に場所を取らせる（替わった瞬間に文字がずれないように）。
+	<!-- lucide が SVG に替えるまでの空の <i data-lucide> に場所を取らせる（替わった瞬間に文字がずれないように）。
 	     @layer base に置くので、Tailwind の w-4・h-4 など（utilities）が来ればそちらが勝つ。SVG に替わったあとは当たらない -->
 	<style>@layer base { i[data-lucide] { display: inline-block; width: 1em; height: 1em; } }</style>
 	<title>UmaExam OCR</title>
-	<!-- 共通スタイルの3つ（変数 tokens.css ／ 共通部品 common.css ／ 画面の骨格 shell.css）を読む。
-	     Tailwind より先に読み込む（レイヤー無しの方が強い）。
-	     **common.css は 59セッション目（段1）から読む。** それまで読んでいなかったのは
-	     「読むと .glass-card の余白など既存の見た目が変わる」ためだったが（exam-ui-analysis.md A-3）、
-	     実際に食い違うのは次の1点だけと分かったので、そこだけ下の <style> で戻してある:
-	       .glass-card の padding … common.css は --uma-card-pad（狭い画面 16px / 768px 以上 24px）、
-	         このページは Tailwind の p-5 md:p-6（20px / 24px）。**狭い画面の 4px だけ**が違う。
-	     他は値が同じ（body の色 #1d293d ＝ text-slate-800、--uma-r-xl 16px ＝ rounded-2xl）か、
-	     このページの <style> が後から同じ指定で上書きしている（:focus-visible）。
-	     common.css の「Tailwind を読めなかったときの保険」は .uma-tw-ready が付くと無効になるので、
-	     special.html と同じ verifyTailwindLoaded() をこのページにも置いた（hidden sm:inline が効かなくなるため）。 -->
+	<!-- 共通スタイル（3ファイル・版は1つ）。Tailwindより先に読み込む。
+	       tokens.css … デザイントークン（変数だけ）
+	       common.css … 共通部品（ボタン・入力欄・バッジ・カード）
+	       shell.css  … 画面の骨格（タブ・FAB・引き出し・ダイアログ）
+	     Tailwindのユーティリティは @layer utilities に入るため、レイヤーに属さないこれらの方が強い。
+	     common.css の .glass-card の padding だけは、このページの余白と違うので下の <style> で戻す。
+	     common.css の「Tailwind を読めなかったときの保険」は、verifyTailwindLoaded() が .uma-tw-ready を付けると無効になる
+	     （付けないと hidden sm:inline が効かなくなる）。 -->
 	<link rel="stylesheet" href="css/tokens.css?v=2026-11-23c" />
 	<link rel="stylesheet" href="css/common.css?v=2026-11-23c" />
 	<link rel="stylesheet" href="css/shell.css?v=2026-11-23c" />
@@ -29,57 +25,55 @@
 	<!-- Tailwind の dark: を、OS の設定ではなく <html data-theme> に従わせる。いまは dark: を1件も使っていない（色はパレット変数の上書きで替える）。
 	     将来だれかが dark: を書いたときに、利用者の選択を無視して OS に従ってしまわないための1行 -->
 	<style type="text/tailwindcss">@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));</style>
-	<!-- 表示開始時の直し (f)（2026-10-27）: tesseract.js は OCR を始めるとき（Tesseract.createWorker）だけ使うので defer（解析を止めない。DOMContentLoaded の前には読み終わる） -->
+	<!-- tesseract.js は OCR を始めるとき（Tesseract.createWorker）だけ使うので defer（解析を止めない。DOMContentLoaded の前には読み終わる） -->
 	<script defer src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.0.2/tesseract.min.js"></script>
-	<!-- Lucide Icons（表示開始時の直し (d1)・2026-10-27: 版を固定する。1.62.0 は固定した日の @latest と同じ中身。上げるときは special.html・uma-skill-deck.html も一緒に） -->
+	<!-- Lucide Icons（版を固定する。@latest は毎回 unpkg の転送が1往復多く、将来アイコン名が変わると崩れるため。
+	     上げるときは special.html・uma-skill-deck.html も一緒に） -->
 	<script src="https://unpkg.com/lucide@1.62.0/dist/umd/lucide.min.js"></script>
 	<!-- 共通ロジック（OCR前処理・文字正規化・判定ロジックなど、special.html / exam.html で共有） -->
 	<script src="js/common.js?v=2026-09-26a"></script>
-	<!-- 春・夏・秋・冬ウマ娘○ の行だけの後処理（T242。special.html と共有。common.js の後に読む） -->
+	<!-- 春・夏・秋・冬ウマ娘○ の行だけの後処理（special.html と共有。common.js の後に読む） -->
 	<script src="js/season-rows.js?v=2026-12-08a"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-11-08a"></script>
-	<!-- 結合画像の保存をスマホでは共有のシートにする（T122。exam.html / special.html で共有） -->
+	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-11-09a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23a"></script>
-	<!-- 本育成結果（T188・決定 775・783〜788）。②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
+	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
 	<script src="js/skill-result.js?v=2026-12-21a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-22a"></script>
-	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（T139。special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
+	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-14a"></script>
-	<!-- PC のウィンドウの取り込み（T139。special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
+	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
 	<script src="js/pc-capture.js?v=2026-12-08a"></script>
-	<!-- 取り込む前の「エフェクトを消す」（T251。special.html / exam.html で共有。pc-capture.js の後に読む） -->
+	<!-- 取り込む前の「エフェクトを消す」（special.html / exam.html で共有。pc-capture.js の後に読む） -->
 	<script src="js/effect-mode.js?v=2026-12-12a"></script>
-	<!-- DMM版の横画面の画からパネルを切り出す部品（T145。special.html と共有。②の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
+	<!-- DMM版の横画面の画からパネルを切り出す部品（special.html と共有。②の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
 	<script src="js/landscape-panel.js?v=2026-11-19a"></script>
-	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（T220・T221。special.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
+	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（special.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
 	<script src="js/factor-list.js?v=2026-11-30a"></script>
-	<!-- OCR のエンジンの池（T185。並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
+	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-11-15a"></script>
-	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有。C-140・微調整2・E） -->
+	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-06a"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
 		   （css/tokens.css の --uma-control 系）で塗る。フォーカスの輪は --uma-focus-ring、
 		   未読の丸は --uma-notify（どちらも tokens.css）。
-		   【2026-09-15・43セッション目】藍（v3 世代の indigo）から青へ変え、さらに
-		   「操作＝黒／装飾＝青」で役割を分け直した。基調 #0b6bcb は白地とのコントラスト 5.28。
 		   --uma-c-* は「そのままの濃さの段」（色相 210 の一本の階段）で、**段の番号を参照して
 		   よいのはこの :root の中の役割の定義だけ**。ユーティリティや CSS は下の --uma-deco-* /
-		   --uma-control-* のような役割の名前で参照する。ダークモードを入れるときは、
-		   ここの段と役割の対応だけを差し替える。 */
+		   --uma-control-* のような役割の名前で参照する（ダークは、段と役割の対応だけを差し替える）。 */
 		:root {
-			/* 青の段（淡い→濃い）。50 と 600 がおいもさんの確定値で、間は色相 210 で揃えた */
-			--uma-c-50: #e0f0ff;              /* 確定値：淡い地 */
+			/* 青の段（淡い→濃い）。50 と 600 を基準に、間は色相 210 で揃えた */
+			--uma-c-50: #e0f0ff;              /* 淡い地 */
 			--uma-c-100: #cbe5ff;
 			--uma-c-200: #a8d4ff;
 			--uma-c-300: #7cbcfb;
 			--uma-c-400: #4a9ef5;
 			--uma-c-500: #1a80e8;
-			--uma-c-600: #0b6bcb;             /* 確定値：基調（白地に 5.28） */
+			--uma-c-600: #0b6bcb;             /* 基調（白地に 5.28） */
 			--uma-c-700: #0957a5;             /* 白地に 7.20 / 淡い地の上で 6.19 */
 			--uma-c-800: #0a4784;
 			--uma-c-900: #0c3b6b;
@@ -98,8 +92,8 @@
 			--uma-deco-grad-via: var(--uma-c-700);
 			--uma-deco-grad-to: var(--uma-c-500);
 
-			/* 共通CSS（shell.css / common.css）が見る名前。このページでは装飾の色を指す。
-			   押せる部品はもう --uma-accent を見ていない（--uma-control を見る）。 */
+			/* 共通CSS（shell.css / common.css）が見る名前。このページでは装飾の色を指す
+			   （押せる部品は --uma-accent でなく --uma-control を見る）。 */
 			--uma-accent: var(--uma-deco);
 			--uma-accent-hover: var(--uma-deco-strong);
 			--uma-accent-soft: var(--uma-deco-soft);
@@ -110,8 +104,7 @@
 			/* 「結合画像の設定」のパネルの見出しのアイコンは、結合画像の琥珀（tokens.css） */
 			--uma-popover-icon: var(--uma-stitch-accent);
 
-			/* 本文の地とカードの枠。半透明なので段（--uma-c-*）とは別に持つ。
-			   右下の暖色のにじみ（--uma-page-warm）は結合画像の琥珀と同じ系統なので変えていない。 */
+			/* 本文の地とカードの枠。半透明なので段（--uma-c-*）とは別に持つ。 */
 			--uma-page-bg: #f4f8fd;
 			--uma-page-stripe: rgba(11, 107, 203, .05);
 			--uma-page-glow: rgba(168, 212, 255, .65);
@@ -121,35 +114,34 @@
 			--uma-card-border: rgba(150, 196, 240, .55);
 
 			/* 結果の表の親A（青）・親B（赤）の色と、★合計の列・親A／親Bの表示切り替えのボタンの色。
-			   JS がインラインの style で当てるので、ダークで差し替えられるよう変数にしてある（C-134 段5。値は以前の直書きと同じ） */
+			   JS がインラインの style で当てるので、ダークで差し替えられるよう変数にしてある */
 			--exam-blue-bg: #eef2f8; --exam-blue-text: #2f4a80; --exam-blue-border-strong: #a9bcd8; --exam-blue-border-soft: #d0dbea; --exam-blue-tint: rgba(70,105,165,0.05);
 			--exam-red-bg: #f8f0f0; --exam-red-text: #843a3a; --exam-red-border-strong: #d8afaf; --exam-red-border-soft: #ecd8d8; --exam-red-tint: rgba(165,80,80,0.05);
 			--exam-total-th-bg: #f1f5f9; --exam-total-th-text: #334155; --exam-total-th-border: #cbd5e1;
 			--exam-total-td-bg: #f8fafc; --exam-total-td-border: #e2e8f0;
 			--exam-toggle-off-bg: #fff; --exam-toggle-off-text: #94a3b8; --exam-toggle-off-border: #e2e8f0; --exam-toggle-on-text: #fff;
 
-			/* 効率で選ぶ（C-136）。ターフの3色はおいもさんのモックの値で、区切りのバーの「対象に入れた区間」と、
-			   結果画像の区間まとめパネル（canvas。ライトの値で読む）が同じものを使う。
-			   外した区間は灰（opacity は使わず色だけで表す。恒久ルール9） */
+			/* 効率を指定。ターフの3色は、結合画像の区間まとめパネル（canvas。ライトの値で読む）が使う。
+			   外した区間は灰（opacity は使わず色だけで表す） */
 			--exam-eff-turf-bg: #e8f3dd; --exam-eff-turf-border: #c6ddb2; --exam-eff-turf-text: #46563a;
-			/* 区間の色（改善2）。バーの塗りと、結合画像の蹄鉄の枠が同じものを使う（canvas はライトの値で読む）。
-			   虹は左から右へ5色のグラデーション（結合画像では斜め135度）。外した区間は灰色、線は蹄鉄とバーをつなぐ細い線 */
+			/* 区間の色。バーの塗りと、結合画像の蹄鉄の枠が同じものを使う（canvas はライトの値で読む）。
+			   虹は左から右へ5色のグラデーション（結合画像では斜め135度）。外した区間は灰色 */
 			--exam-eff-bronze: #C97B47; --exam-eff-silver: #8E9BB3; --exam-eff-gold: #E3B33B;
 			--exam-eff-rainbow-1: #F7A6C5; --exam-eff-rainbow-2: #FFE08A; --exam-eff-rainbow-3: #9ADFA6; --exam-eff-rainbow-4: #8FD6F3; --exam-eff-rainbow-5: #B9A4F2;
-			/* バーの区間の色の上に重ねる模様と光沢（改善3）。シェブロン柄は28pxのタイル（白・不透明度 .32・太さ5・丸）。外した区間には付けない */
+			/* バーの区間の色の上に重ねる模様と光沢。シェブロン柄は28pxのタイル（白・不透明度 .32・太さ5・丸）。外した区間には付けない */
 			--exam-eff-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpolyline points='8,5 18,14 8,23' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' opacity='.32'/%3E%3C/svg%3E");
 			--exam-eff-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.12) 100%);
 			--exam-eff-off-bar: #c9cfd8; --exam-eff-seg-edge: rgba(15, 23, 42, .18);
-			/* 蹄鉄の下に出す区間の個数の文字色（微調整1）。パネルの地（ライトは白）の上で読める濃さ */
+			/* バーの下に出す区間の個数（.eff-num）の文字色。パネルの地（ライトは白）の上で読める濃さ */
 			--exam-eff-shoe-n: #334155;
-			/* 区間バーの中の個数（案B2）: 濃いグレーの文字＋白の縁。ライト・ダークとも同じ値 */
+			/* 区間バーの中の個数: 濃いグレーの文字＋白の縁。ライト・ダークとも同じ値 */
 			--exam-eff-seg-n: #2b3140; --exam-eff-seg-n-edge: #ffffff;
 			/* 蹄鉄からバーの境目へ引くポインタの線（区間の色の濃い版。白い面の上で読める濃さ）と、バーの上の境目の目印（白い細線＋暗い縁） */
 			--exam-eff-ptr-0: #9A5524; --exam-eff-ptr-1: #5B6B8C; --exam-eff-ptr-2: #A07200;
 			--exam-eff-mark-bg: #ffffff; --exam-eff-mark-edge: rgba(15, 23, 42, .6);
 			/* 結合画像のスキル行の蹄鉄の枠（暗い縁取り。板の色は上の区間の色を使う） */
 			--exam-eff-frame-edge: #3B3340;
-			/* 吹き出し（改善C）と、結合画像の効率の合計の行（段5。canvas はライトの値で読む） */
+			/* 吹き出しと、結合画像の効率の合計の行（canvas はライトの値で読む） */
 			--exam-eff-tip-bg: #ffffff; --exam-eff-tip-border: #c6ddb2; --exam-eff-tip-text: #26301f; --exam-eff-tip-sep: #d5dae1;
 			--exam-eff-total-bg: #f3effa; --exam-eff-total-border: #d9cdee; --exam-eff-total-text: #4b3a73;
 		}
@@ -169,9 +161,8 @@
 			background: rgba(255, 255, 255, 0.88);
 			backdrop-filter: blur(14px);
 			border-color: var(--uma-card-border) !important;
-			/* common.css を読むようになった分（59セッション目・段1）。あちらの .glass-card は
-			   --uma-card-pad（狭い画面 16px）を当てるが、このページの既存の余白は Tailwind の
-			   p-5 md:p-6（20px / 24px）。common.css はレイヤーに属さないので Tailwind より強く、
+			/* common.css の .glass-card は --uma-card-pad（狭い画面 16px）を当てるが、このページの余白は
+			   Tailwind の p-5 md:p-6（20px / 24px）。common.css はレイヤーに属さず Tailwind より強いので、
 			   放っておくと狭い画面だけ 4px 詰まる。ここで元の値へ戻す。 */
 			padding: 20px;
 		}
@@ -181,7 +172,7 @@
 		:focus-visible {
 			outline: 2px solid var(--uma-focus-ring);
 			outline-offset: 2px;
-			border-radius: var(--uma-r-tool);   /* T212-F（E3 の取りこぼし）: 輪の角 3px */
+			border-radius: var(--uma-r-tool);
 		}
 		@media (prefers-reduced-motion: reduce) {
 			* { scroll-behavior: auto !important; }
@@ -223,15 +214,12 @@
 			/* 引き出し（z-index:100）より前に出す。引き出しの中の操作（「まとめてコピー」など）も
 			   トーストで結果を知らせるため、Tailwind の z-50 のままだと引き出しの裏に隠れて見えない。 */
 			z-index: 110;
-			/* 置き場所。以前は要素の style 属性に直接書いていたが、「結合画像の設定」の
-			   パネルが開いている間だけ上へ逃がせるように（--uma-toast-lift）ここへ移した。
-			   逃がす量は updateToastLift() が実測して入れる。 */
+			/* 置き場所。「結合画像の設定」のパネルが開いている間だけ上へ逃がす。
+			   逃がす量（--uma-toast-lift）は updateToastLift() が実測して入れる。 */
 			right: max(1.25rem, calc(50% - 512px));
 			bottom: calc(var(--uma-fab-edge) + var(--uma-fab-size) + var(--uma-sp-4)
 				+ env(safe-area-inset-bottom, 0px) + var(--uma-toast-lift, 0px));
 		}
-		/* 取り込み案内の「UmaSkill Deck を開いて取り込む」。Deck の色（.deck-accent の中で --uma-accent が
-		   Deck の色になる）で塗る。共通部品 .uma-btn は読んでいないので、このページのボタンの書き方で。 */
 		/* 「旧UIへ／新UIへ」の、新UI中の点灯（選んでいる状態なので操作の色＝黒） */
 		#deck-mode-btn.is-on { border-color: var(--uma-control-border); background: var(--uma-control-soft); color: var(--uma-control-mark); }
 		/* 片道化（2026-09-15）: 新UIの間はこのボタンを出さない。Tailwind の inline-flex が display を
@@ -258,19 +246,17 @@
 		   画面の外へ追い出す形で隠す。 */
 		.copy-source-hidden { position: absolute; width: 1px; height: 1px; margin: -1px;
 			padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-		/* 引き出しの中のタブ（.drawer-tabs / .drawer-tab / .drawer-panel）は
-		   css/shell.css へ移した（C-62 の (9)。special も使うようになったため）。 */
-		/* T272（おいもさんの決定 2026-12-21「幅1200px以上なら自動で並べる」）: PC の幅が足りて、結合画像と照合結果の両方があるときは、
-		   タブを隠して、左に結合画像・右に照合結果を並べる（.side は updateSideMode が付け外す）。左右それぞれが中でスクロールする。 */
+		/* PC の幅が足りて（1200px 以上）、結合画像と照合結果の両方があるときは、タブを隠して、
+		   左に結合画像・右に照合結果を並べる（.side は updateSideMode が付け外す）。左右それぞれが中でスクロールする。 */
 		@media (min-width: 1200px) {
-			#result-drawer.side { width: min(96vw, calc(clamp(380px, 36vw, 640px) + 750px)) !important; }   /* 左の欄 + 照合結果の表の幅（750px）。幅を決める :has の規則（上）に負けないよう !important */
+			#result-drawer.side { width: min(96vw, calc(clamp(380px, 36vw, 640px) + 750px)) !important; }   /* 左の欄 + 照合結果の表の幅（750px）。幅を決める :has の規則（下）に負けないよう !important */
 			#result-drawer.side .drawer-tabs { display: none; }
 			#result-drawer.side .uma-drawer-body { display: grid; grid-template-columns: clamp(380px, 36vw, 640px) minmax(0, 1fr); overflow: hidden; }
 			#result-drawer.side .drawer-panel[hidden] { display: block !important; }
 			#result-drawer.side #result-panel-stitch { grid-column: 1; grid-row: 1; min-height: 0; overflow-y: auto; border-right: 1px solid var(--uma-border); }
 			#result-drawer.side #result-panel-result { grid-column: 2; grid-row: 1; min-height: 0; overflow-y: auto; }
 		}
-		/* 「結合画像の表示」の設定パネル（チェック4つ＋結合画像の模式図）。中身は JS が作る
+		/* 「結合画像の設定」のパネル（チェック5つ＋結合画像の模式図）。中身は JS が作る
 		   （renderStitchShowPanel）ので、Tailwind の class ではなく自前の class で組み、
 		   色・余白は css/tokens.css のトークンから取る。共通CSSは触らず、このページに閉じる。 */
 		.stitch-show { display: flex; align-items: stretch; gap: var(--uma-sp-4);
@@ -293,10 +279,10 @@
 		.stitch-show-sub { font-weight: 400; color: var(--uma-text-subtle); }
 		/* 効率を指定のとき、「蹄鉄（効率の区間）」のチェックの文字に添える虹の蹄鉄の小さな画像（約18px） */
 		.stitch-shoe-mini { display: inline-block; width: 18px; height: 18px; margin-left: 4px; vertical-align: -4px; }
-		/* 印が OFF の間、凡例は選べない。色だけで示す（opacity は使わない。B節ルール9） */
+		/* 印が OFF の間、凡例は選べない。色だけで示す（opacity は使わない） */
 		.stitch-show-item.is-off, .stitch-show-item.is-off .stitch-show-sub { color: var(--uma-text-faint); cursor: not-allowed; }
 		.stitch-show-item.is-off .stitch-show-check { cursor: not-allowed; }
-		/* 模式図。帯の並びは結合画像と同じ（列見出し → 検出数カード → シナリオ因子 → 脚注 → スクショ → 区切り線＋補足欄）。
+		/* 模式図。帯の並びは結合画像と同じ（列見出し → 検出数カード → シナリオ因子・遺伝子 → 脚注 → スクショ → 区切り線＋補足欄）。
 		   大きさは px で決め打ち（縮尺の見本なので、文字の大きさの設定に追従させない）。 */
 		.stitch-wire { flex: 0 0 auto; width: 128px; }
 		.stitch-wire-sheet { display: flex; flex-direction: column; gap: 3px; padding: 5px; background: #fff;
@@ -306,14 +292,13 @@
 		.stitch-wire-sheet > div { border-radius: 2px; }
 		.stitch-wire-head { padding: 2px 2px 3px; border-bottom: 1px solid var(--uma-border); font-weight: 700; color: var(--uma-text); }
 		.stitch-wire-banner { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 1px 0 2px; }
-		/* T154（決定 603）: 結合画像のカードは「検出」「sp70緑」の右に数字を置く横並び。模式図も同じ向きにする */
+		/* 結合画像のカードは「検出」「sp70緑」の右に数字を置く横並び。模式図も同じ向きにする */
 		.stitch-wire-card { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 3px; border: 1px solid; border-radius: 3px; }
 		.stitch-wire-card--a { background: #f5f8ff; border-color: #cfe0fb; color: #3c5a99; }
 		.stitch-wire-card--b { background: #fffaf0; border-color: #f5dfae; color: #a9720b; }
 		.stitch-wire-card b { display: block; width: 40%; height: 7px; border-radius: 2px; background: currentColor; }
-		/* シナリオ因子の行（カードとは別の帯。個別に消せる） */
-		/* 帯の「シナリオ因子・遺伝子」の行。**2本**あるのは、1つのチェックが
-		   因子の行と遺伝子の行の両方を持つため（段H）。色でどちらかが分かる。 */
+		/* 帯の「シナリオ因子・遺伝子」の行（カードとは別の帯）。**2本**あるのは、1つのチェックが
+		   因子の行と遺伝子の行の両方を持つため。色でどちらかが分かる。 */
 		.stitch-wire-factors { display: flex; flex-direction: column; gap: 2px; padding: 0 0 2px; }
 		.stitch-wire-factor { display: block; width: 70%; height: 4px; border-radius: 2px; background: var(--uma-mark-catalog); }
 		.stitch-wire-factor--gene { width: 52%; background: var(--uma-mark-gene); }
@@ -336,7 +321,7 @@
 		.stitch-wire-line[data-stitch-part="legend"] b { flex: 1 1 auto; width: auto; }
 		/* チェックに触れている間、対応する帯を強調する（輪の色はこのページの青＝装飾） */
 		.stitch-wire .is-hot { box-shadow: 0 0 0 2px var(--uma-deco); }
-		/* 形の2択「3列｜2列」（T154・決定 586。UmaStar の .stitch-cols〔T98〕と同じ作り）: 2つ並べたボタン・選んだほうを反転の塗り */
+		/* 形の2択「3列｜2列」（UmaStar の .stitch-cols と同じ作り）: 2つ並べたボタン・選んだほうを反転の塗り */
 		.stitch-cols { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 var(--uma-sp-1-5); border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); overflow: hidden; }
 		.stitch-cols-btn { min-height: 40px; border: 0; background: var(--uma-surface); color: var(--uma-text-heading); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
 			display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -346,18 +331,17 @@
 		.stitch-cols-btn i { display: inline-flex; gap: 2px; }
 		.stitch-cols-btn i b { display: block; width: 5px; height: 12px; border-radius: 1px; background: currentColor; }
 		.stitch-cols-btn i b.is-wide { width: 8px; }
-		/* 入れる人（T188・決定 791。special.html と同じ）: 「形」の2択の下に、ラベル＋3択（押せない組は薄く） */
+		/* 入れる人（special.html と同じ）: 「形」の2択の下に、ラベル＋3択（押せない組は灰） */
 		.stitch-persons { display: flex; align-items: center; gap: var(--uma-sp-2); margin: 0 0 var(--uma-sp-1-5); }
 		.stitch-persons-label { font-size: 11px; font-weight: 700; color: var(--uma-text-heading); white-space: nowrap; }
 		.stitch-persons-seg { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); overflow: hidden; }
 		.stitch-persons-seg .stitch-cols-btn { min-height: 36px; font-size: 12px; padding: 0 4px; }
-		.stitch-persons-seg .stitch-cols-btn:disabled { opacity: 1; color: var(--uma-off); background: var(--uma-off-bg); cursor: default; }   /* T212-F: 薄くせず灰で示す */
-		/* 本育成結果のタブ（T188）を見ている間は、親A・親B のための部品を隠す（special.html と同じ。「静止画｜動画」は T193 から見せる） */
+		.stitch-persons-seg .stitch-cols-btn:disabled { opacity: 1; color: var(--uma-off); background: var(--uma-off-bg); cursor: default; }   /* 薄くせず灰で示す */
+		/* 本育成結果のタブを見ている間は、親A・親B のための部品を隠す（special.html と同じ。「静止画｜動画」は見せる） */
 		body.skillres-on #stitch-set-note, body.skillres-on #stitch-show-panel, body.skillres-on #melop-mode-wrap, body.skillres-on #new-devlog-slot,
 		body.skillres-on #adv-opts, body.skillres-on #quality-warn-wrap, body.skillres-on #error-wrap,
 		body.skillres-on #video-progress, body.skillres-on #video-error { display: none !important; }
-		/* T193: 本育成結果にも動画の入口ができたので、「静止画｜動画」は本育成結果のタブでも見せる（親A と同じ入口。前は場所を残して見えなくしていた） */
-		/* 2列の模式図（T154）: 左に［親（上の欄＋画像）｜祖1 の下に祖2］、右（3列目）に人ごとの帯を 親→祖1→祖2 の順に縦に並べ、その下に脚注・凡例（線なし）。
+		/* 2列の模式図: 左に［親（上の欄＋画像）｜祖1 の下に祖2］、右（3列目）に人ごとの帯を 親→祖1→祖2 の順に縦に並べ、その下に脚注・凡例（線なし）。
 		   幅の割合は実際の2列の画（親 1153・祖 約960・3列目 1153）に合わせて 35：29：35 */
 		.stitch-wire-2 { display: flex; gap: 3px; align-items: flex-start; }
 		.stitch-wire-2l { flex: 0 0 66%; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -375,40 +359,28 @@
 		.stitch-wire-2block + .stitch-wire-2block { border-top: 1px solid var(--uma-border); padding-top: 2px; }
 		.stitch-wire-2notes { display: flex; flex-direction: column; gap: 3px; padding: 3px 1px 1px; }
 		.stitch-wire-2notes .stitch-wire-line b { width: 80%; }
-		/* T160（決定 647）: 実物の画の帯に上の区切り線が無くなったので、模式図も線なし */
+		/* 実物の画の帯に上の区切り線が無いので、模式図も線なし */
 		.stitch-wire-2under { padding: 2px 2px 1px; }
 
-		/* ============================================================
-		 * ハイライトの「人物のまとまり」の中のカードの段組み
+		/* ハイライトの「人物のまとまり」の中のカードの段組み
 		 *
 		 * **どの幅でも2列以上の格子**にする。639px 以下は 2列に固定で、
-		 * 1行目に sp70緑・緑、2行目にシナリオ因子・遺伝子が入る（**2列 × 2段**）。
+		 * 1行目に sp70緑・緑、2行目にシナリオ因子・遺伝子が入る。
 		 * **カード側に幅の指定を持たせない**ので、枚数が変わっても並びを組み直さなくてよい
-		 * （3枚のときは右下が空くだけ。66セッション目に遺伝子が4枚目に入った）。
+		 * （3枚のときは右下が空くだけ）。
 		 *
 		 * **3枚のときだけ**、640px 以上で3列に横並びにする。
 		 *   シナリオ因子だけ … 1 / 1 / 1.7。**3列目だけ広くする**のは、因子の行が
 		 *     「名前＋：★N」の2つで1行なので、等分だと PC 幅でも名前が省略されるため。
-		 *     1.7 は 1280px で**そのときの最長の因子名**が入る最小の比率＋余裕（実測）。
-		 *   遺伝子だけ … 等分の3列で足りる（**実測**）。遺伝子の名前は因子よりずっと短く、
-		 *     1280px の等分＝153px に対して必要なのは約118px。広げる理由が無い。
+		 *     1.7 は、1280px で最長の因子名が入る最小の比率＋余裕（実測）。
+		 *   遺伝子だけ … 等分の3列で足りる（名前が因子よりずっと短い）。
 		 *
-		 * **最長の名前はカタログが増えれば変わる**（実際、1.7 を決めたときの最長は
-		 * すでに最長ではない）。だからここに名前も字数も書かない ―― 比率を見直すときは
-		 * `factorOnlyList` / `geneOnlyList` から**そのときの最長を取り直して測る**。
-		 * 何字まで入るかは幅と字体で決まるので、測らずに字数から逆算しない。
+		 * **最長の名前はカタログが増えれば変わる**。比率を見直すときは
+		 * `factorOnlyList` / `geneOnlyList` から**そのときの最長を取り直して測る**
+		 * （何字まで入るかは幅と字体で決まるので、字数から逆算しない）。
 		 *
 		 * **4枚（因子と遺伝子の両方）のときは、どの幅でも 2列 × 2段のまま**にする。
-		 * 横に4枚並べるのは**どの幅でも成立しなかった**（実測。1行4列にすると）:
-		 *   ・1024px 以上 … まとまりが横2つ並びで半分の幅になるため、1024〜1151px では
-		 *     いちばん長い因子名と遺伝子名の**両方が入る比率が存在しない**
-		 *     （必要 因子150px＋遺伝子118px に対し、使えるのは升目4つで計393px）。
-		 *   ・640px 未満と 1024px 以上 … sp70緑・緑が88〜93pxまで痩せ、
-		 *     見出し「緑（実質53種）」が**2行に折り返す**。
-		 * 2列 × 2段なら 640px で246px・1280px で233px あり、375〜1280px のどこでも
-		 * 名前の省略も見出しの折り返しも起きない（375px で長い因子名が省略されるのは
-		 * 3枚のときと同じで、段H で悪くなった点ではない）。
-		 * ============================================================ */
+		 * 横に4枚並べると、名前の省略か見出し「緑（実質53種）」の折り返しがどの幅でも起きる（実測）。 */
 		.hl-cards { display: grid; gap: var(--uma-sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		@media (min-width: 640px) {
 			.hl-cards--factors:not(.hl-cards--genes) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr); }
@@ -420,14 +392,14 @@
 		   **シナリオ因子のカードには付けない**（一覧なので上から順に並ぶ形のままにする）。
 		   中身が伸びていないとき（因子を選んでいない・カードの高さが揃っているとき）は、
 		   中央に寄せても見た目は変わらない。 */
-		/* T234（違いの一覧 50）: ハイライトの切り替え（実質53種｜59種個別）の外の枠は角 3px（中のボタンは .mode-btn の角）。大きさ・場所・余白は変えない */
+		/* ハイライトの切り替え（実質53種｜59種個別）の外の枠は角 3px（中のボタンは .mode-btn の角） */
 		#exam-highlight .flex.items-center.gap-1.text-xs.bg-white { border-radius: var(--uma-r-tool); }
-		/* T234（違いの一覧 51・デ106）: 対象スキルの範囲の選ぶ札は角 3px。大きさ・場所・余白は変えない */
+		/* 対象スキルの範囲の選ぶ札は角 3px */
 		label.flex.items-start.gap-2.rounded-lg { border-radius: var(--uma-r-tool); }
-		.hl-card--center { display: flex; flex-direction: column; justify-content: center; border-radius: 3px; }   /* T234: 違いの一覧 47（角 3px。デ106） */
+		.hl-card--center { display: flex; flex-direction: column; justify-content: center; border-radius: 3px; }
 		/* 引き出しの中の「結合画像の設定」（③）の「画像を更新」の段。骨格は css/shell.css の .uma-popover--drawer */
 		.stitch-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-2) var(--uma-sp-3); padding: var(--uma-sp-3) 0 0; }
-		/* 作り直せないときの案内。色は css/tokens.css の警告の色（opacity は使わない。B節ルール9） */
+		/* 作り直せないときの案内。色は css/tokens.css の警告の色（opacity は使わない） */
 		.stitch-refresh-note { margin: 0; flex: 1 1 16rem; font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); color: var(--uma-warn-text); }
 		.stitch-refresh-note[hidden] { display: none; }
 		/* 「結合画像の設定」パネル（骨格は css/shell.css の .uma-popover）。中のパネルは上の余白を持たない */
@@ -452,18 +424,14 @@
 		   このページだと少し小さく見えるので、このページの中だけ一段大きくする。
 		   共通CSSを触ると special 側の見え方まで変わるため、ここで上書きする。 */
 		.step-tab-label { font-size: var(--uma-fs-md); line-height: var(--uma-lh-md); }
-		/* 375px 級ではバッジ（「122種（調整あり）」）と並べる幅が無いので、共通CSS（shell.css の
-		   640px 以下の 11px）と同じ大きさに戻し、以前と同じ見え方にする。大きくするのは 480px より上だけ。 */
+		/* 480px 以下ではバッジ（「122種（調整あり）」）と並べる幅が無いので、共通CSS（shell.css の
+		   640px 以下の 11px）と同じ大きさに戻す。 */
 		@media (max-width: 480px) { .step-tab-label { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); } }
 
 		/* 「対象スキルの範囲」で足す5種／外す12種の名前を出す欄（#scope-detail）。
-		   以前は選択肢に重ねる吹き出し（position:absolute）だったが、3択が横並びでも
-		   縦積みでも隣の選択肢の上に乗ってしまい、乗られた側が押せなくなった。
-		   吹き出しをどこに出しても「3つの選択肢のどれにも重ならない場所」は無い
-		   （横並びなら右隣、縦積みなら真下が必ず別の選択肢）ので、重ねるのをやめ、
-		   選択肢の下に通常の流れで置く欄にした。触れている間はその選択肢の中身、
-		   離れたら選んでいる選択肢の中身を出す。1行ぶんの高さを常に確保して、
-		   触れるたびに下の部品が上下に動かないようにしてある。 */
+		   重ねる吹き出しにしないのは、どこに出しても隣か下の選択肢に重なり、重なった側が押せなくなるため。
+		   選択肢の下に通常の流れで置き、触れている間はその選択肢の中身、離れたら選んでいる選択肢の中身を出す。
+		   1行ぶんの高さを常に確保して、触れるたびに下の部品が上下に動かないようにしてある。 */
 		.scope-detail {
 			min-height: 1.6em; margin-top: 0.5rem; padding: 0.45rem 0.7rem;
 			font-size: 11px; line-height: 1.6; color: #475569;
@@ -477,10 +445,10 @@
 
 		/* 対象スキルの一覧（①の「一覧を確認する」）での見分け。
 		   足す5種＝赤字＋下線、外す12種＝赤字＋取り消し線。
-		   判定の結果の表では付けない（そちらは従来どおり無印）。 */
+		   判定の結果の表では付けない（そちらは無印）。 */
 		.registry-added { color: var(--uma-danger-text); text-decoration: underline; text-underline-offset: 2px; }
 		.registry-removed { color: var(--uma-danger-text); text-decoration: line-through; }
-		/* 一覧の行は、どの幅でも1行（C-142・微調整4・D）。印＋「名前の枠（残りの幅いっぱい）＋全角スペース＋効率（右端・全桁）」。
+		/* 一覧の行は、どの幅でも1行。印＋「名前の枠（残りの幅いっぱい）＋全角スペース＋効率（右端・全桁）」。
 		   名前が枠に入らないときだけ、名前の右端 1.5em をフェードアウトさせる（mask。背景色に依存しないのでライト・ダークとも同じ。「…」は付けない）。
 		   入るかどうかは updateRegistryFades() が scrollWidth > clientWidth で判定し、幅が変わるたび・一覧を開いたときに更新する */
 		#skill-registry-list > .registry-row { min-width: 0; }
@@ -494,20 +462,17 @@
 		.copylist-btn:hover { background-color: #f1f5f9; }
 		.copylist-btn.active { background-color: var(--uma-control); color: var(--uma-control-text); border-color: var(--uma-control-edge); box-shadow: var(--uma-control-rim); }
 
-		/* 効率を指定（βテスト・C-136）の区切りのバー。#scope-detail の位置に出す（選んでいる間だけ）。
+		/* 効率を指定（βテスト）の区切りのバー。#scope-detail の位置に出す（選んでいる間だけ）。
 		   バーを4つの区間（左から 銅・銀・金・虹）の色で塗り、各区間の蹄鉄はバーの下に置く。区間の名前の文字は出さない。
-		   蹄鉄は押すと「対象に入れる／外す」が切り替わるボタン。境目の3つのつまみはドラッグと←→で動く。 */
-		/* 「対象スキルの範囲」を4択にしたとき（C-136）、1枚の幅が狭い（1024px 未満）と、選択肢の下の説明の1行まで出すと
-		   1枚が3〜4行に折り返し、3択だったときより低くならない（375px は同じ 186px、320px は 186→202px・700px 前後は 57→89px と
-		   高くなる。恒久ルール25）。狭い幅では説明の1行を出さない
-		   （足す／外す名前は #scope-detail が出す。「βテスト」の1行だけは残す）。
-		   実測（①のパネルの選択肢の格子の高さ）：375px 186→135px・320px 186→151px・700px 57→73px・1280px 57→57px */
+		   バーの区間を押すと「対象に入れる／外す」が切り替わる。境目は、銅・銀・金の蹄鉄をドラッグするか ←→ で動かす。 */
+		/* 狭い幅（1024px 未満）では、選択肢の下の説明の1行を出さない。
+		   4択で1枚の幅が狭く、説明まで出すと1枚が3〜4行に折り返して高くなるため（足す／外す名前は #scope-detail が出す） */
 		@media (max-width: 1023.98px) {
 			.scope-sub { display: none; }
 		}
 		.eff-panel { margin-top: 0.5rem; padding: 0.55rem 0 0.5rem; background: #fff; border: 1px solid #cbd5e1; border-radius: 0.5rem; }
 		.eff-main { min-width: 0; }
-		/* 初期値に戻すボタン（44×44px。蹄鉄の行の下の余裕領域の左下〔T212-H6。違いの一覧 19・デ60。前は右下〕。押せない状態にはしない） */
+		/* 初期値に戻すボタン（44×44px。蹄鉄の行の下の余白の左下。押せない状態にはしない） */
 		.eff-spare { display: flex; justify-content: flex-start; margin: 4px 8px 0; }
 		.eff-reset {
 			flex: none; width: 44px; height: 44px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center;
@@ -529,14 +494,14 @@
 				linear-gradient(90deg, var(--exam-eff-rainbow-1), var(--exam-eff-rainbow-2), var(--exam-eff-rainbow-3), var(--exam-eff-rainbow-4), var(--exam-eff-rainbow-5));
 			border-radius: 0 3px 3px 0;
 		}
-		/* 区間のスキルの個数（数字のみ。白の太字14px・影つき。幅が狭くて入らないときは JS が隠す） */
+		/* 区間のスキルの個数（数字のみ。濃いグレーの14px・白の縁。幅が狭くて入らないときは JS が隠す） */
 		.eff-seg-n { color: var(--exam-eff-seg-n); font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; -webkit-text-stroke: 2.5px var(--exam-eff-seg-n-edge); paint-order: stroke fill; pointer-events: none; }
 		.eff-seg-n[hidden] { display: none; }
-		/* 外した区間は灰色（opacity は使わず色だけで表す。恒久ルール9） */
+		/* 外した区間は灰色（opacity は使わず色だけで表す） */
 		.eff-seg[data-on="false"] { background: var(--exam-eff-off-bar); }
 		/* 区間のエリア（透明なボタン）。押すと対象に入れる／外す。左右の位置は JS が置く（最低24px。足りないぶんは隣から削る） */
 		.eff-hit { position: absolute; top: 0; bottom: 0; z-index: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-		.eff-hit:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -3px; border-radius: var(--uma-r-tool); } /* T212-E3: 輪の角 3px */
+		.eff-hit:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -3px; border-radius: var(--uma-r-tool); }
 		/* 押せることが分かるよう、触れたときにうっすら明るくする（外した区間は灰色のままなので色は変えず、明るさだけ） */
 		@media (hover: hover) { .eff-hit:hover { background: rgba(255, 255, 255, 0.16); } }
 		/* 境目の目印: 表示だけ（触れない・ポインタイベントは来ない）。細い白の線（バーの高さに収める。上下にはみ出さない） */
@@ -569,7 +534,7 @@
 		.eff-shoe.is-drag img { transform: scale(1.1); }
 		/* 外した区間の蹄鉄は灰色に（filter は色の変換。opacity ではない） */
 		.eff-shoe[data-off="true"] img { filter: grayscale(1); }
-		/* 吹き出し（改善C）。蹄鉄をドラッグしている間・タップで常時表示にしたとき・キー操作の直後に、境目の目印の上に重ねて出す（行は増えない）。
+		/* 吹き出し。蹄鉄をドラッグしている間・タップで常時表示にしたとき・キー操作の直後に、境目の目印の上に重ねて出す（行は増えない）。
 		   横の位置と段（重なるときは上へ）は JS（placeEffTips）が決める。名前が長ければ名前だけ「…」で詰める */
 		.eff-tip {
 			position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 3;
@@ -590,12 +555,11 @@
 		/* 選択肢「効率を指定」の題の末尾の「？」。「（N種）」と一続き（nowrap）にして、狭い幅でも「（N種）」の行に収める。
 		   「？」（22px）が題の行を高くしないよう、上下の余白を負にして文字の行の高さに収める */
 		.scope-help { margin: -3px 0 -5px 2px; vertical-align: top; }
-		/* 2026-10-27（夜間のまとめ・作業3）
-		   (7) 数の小札（sp70緑・緑59種・追加／除外・シナリオ因子・遺伝子）は、2行以上に折り返すときだけ2列の表のように並べ、
-		       2つ目の小札の左端をそろえる（is-grid は layoutCountChips() が付け外す）。1行に並ぶときは今のまま（flex）
-		   (8) 「効率を指定（N種）?」を 360px 以上で1行に収めるため、選択肢の枠が狭い幅（480px 以下の2列・640〜1023px の4列）では
-		       選択肢の題の文字を 11px にし、選択肢の枠の内側とラジオとの間・選択肢どうしの間を詰める（文言は変えない）
-		   (9) チェック欄（シナリオ因子・遺伝子）の名前の欄の幅を「シナリオ因子」の6文字にそろえ、右の小札の先頭をそろえる */
+		/* 数の小札（sp70緑・緑59種・追加／除外・シナリオ因子・遺伝子）は、2行以上に折り返すときだけ2列の表のように並べ、
+		   2つ目の小札の左端をそろえる（is-grid は layoutCountChips() が付け外す）。1行に並ぶときは flex のまま。
+		   「効率を指定（N種）?」を 360px 以上で1行に収めるため、選択肢の枠が狭い幅（480px 以下の2列・640〜1023px の4列）では
+		   選択肢の題の文字を 11px にし、選択肢の枠の内側とラジオとの間・選択肢どうしの間を詰める。
+		   チェック欄（シナリオ因子・遺伝子）の名前の欄の幅は「シナリオ因子」の6文字にそろえ、右の小札の先頭をそろえる */
 		.count-chips.is-grid { display: grid; grid-template-columns: max-content max-content; justify-content: start; }
 		@media (max-width: 480px), (min-width: 640px) and (max-width: 1023.98px) {
 			#new-step-slot #step-panel-1 fieldset > .grid.gap-2 { column-gap: 4px; }
@@ -609,30 +573,28 @@
 			#new-step-slot #step-panel-1 fieldset > .grid.gap-2 > label .scope-help { margin-left: 0; }
 		}
 		#step-panel-1 .uma-checkrow-label > span { min-width: 6em; }
-		/* (6) ①と②のタブの幅をそろえる（中身の幅ではなく等分）。等分にすると 360px で「調整あり」のバッジと並べたときに
-		   ①の名前が数px 欠けるので、480px 以下ではタブの中の間を 4px に詰める */
+		/* ①と②のタブの幅をそろえる（中身の幅ではなく等分）。「調整あり」のバッジと並べると狭い幅で①の名前が欠けるので、
+		   タブの中の間を 480px 以下は 4px、374px 以下は 3px に詰める */
 		#new-step-card .step-tab { flex: 1 1 0; }
 		@media (max-width: 480px) { #new-step-card .step-tab { column-gap: 4px; } }
-		/* 2026-11-11（DA01）: 既定が134種になり、バッジが「122種（調整あり）」「139種（調整あり）」のとき 360px で①の名前が 1px 欠けるので、
-		   374px 以下は 3px に詰める（375px 以上は今のまま） */
 		@media (max-width: 374px) { #new-step-card .step-tab { column-gap: 3px; } }
 
-		/* ヘッダーのツール切替（アイコンだけのボタン。special.html と同じ寸法・左右の余白だけ詰める）と、画面の色の切り替えボタン（44px。C-139・微調整1・C）。
+		/* ヘッダーのツール切替（アイコンだけのボタン。special.html と同じ寸法・左右の余白だけ詰める）と、画面の色の切り替えボタン。
 		   いまの状態は data-theme-state で、3つのアイコンのうち1つだけを出す */
 		#tool-dropdown-btn { padding-inline: var(--uma-sp-2); }
-		/* 見出しの脇の一言（C-140・微調整2・D）。T212-B（デ92）: 「2nd Edition」のバッジは廃止した。一言はタイトルの右隣（同じ行）。
-		   大きさ（11px→最小8px）・2行の折り返し・間を詰めるかは fitHeaderTagline() が幅を測って決める（C-141・微調整3・A-2） */
+		/* 見出しの脇の一言。タイトルの右隣（同じ行）に置く。
+		   大きさ（11px→最小8px）・2行の折り返し・間を詰めるかは fitHeaderTagline() が幅を測って決める */
 		.header-tagline { white-space: nowrap; font-size: 11px; line-height: 1.2; font-weight: 600; }
 		.header-tagline[data-lines="2"] { white-space: normal; line-height: 1.05; }
 		.header-tagline[data-break-any] { overflow-wrap: anywhere; }
 		.hdr-row > h1 { flex: none; white-space: nowrap; }
 		header[data-hdr-tight] .hdr-row, header[data-hdr-tight] .hdr-bar, header[data-hdr-tight] .hdr-acts { column-gap: 4px; }
-		/* C-235: ツール切り替えと同じ 34×38px（アイコン 16px。special.html と同じ） */
+		/* ツール切り替えと同じ 34×38px（アイコン 16px。special.html と同じ） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
 		.theme-cycle-btn svg { display: none; width: 16px; height: 16px; flex: none; }
-		/* C-235: PC のタイトルは UmaStar と同じ値（上の余白 12px・内側 上下8px／左右20px・角丸 16px・カードとの間 8px・文字 26px）。スクロールで上に残さない */
+		/* PC のタイトルは UmaStar と同じ値（内側 上下8px／左右20px・カードとの間 8px・文字 26px）。スクロールで上に残さない */
 		@media (min-width: 641px) {
-			.exam-page-wrap { padding-top: 0; }   /* T234: 違いの一覧 54（帯は上端から始まる。スマホ幅と同じ） */
+			.exam-page-wrap { padding-top: 0; }   /* 帯は上端から始める（スマホ幅と同じ） */
 			.exam-header { margin-bottom: 8px; padding: 8px 20px; border-radius: 16px; }
 			.exam-header > [aria-hidden="true"] { border-radius: inherit; }
 			.exam-title { font-size: 1.625rem; line-height: 1.2; }
@@ -641,20 +603,19 @@
 		.theme-cycle-btn[data-theme-state="light"] svg[data-theme-icon="light"],
 		.theme-cycle-btn[data-theme-state="dark"] svg[data-theme-icon="dark"] { display: block; }
 
-		/* ===== スマホ（640px 以下）の余白 ―― special.html と同じ作りにする（C-140・微調整2・A） =====
-		   special.html の実測（375px）に合わせる: ページ外枠の左右・上の余白は 0／ヘッダーは画面の両端まで伸びる帯／
+		/* ===== スマホ（640px 以下）の余白 ―― special.html と同じ作り =====
+		   ページ外枠の左右・上の余白は 0／ヘッダーは画面の両端まで伸びる帯／
 		   カードは左右に 4px のすき間・内側 6px／カードの中の箱は内側 8px・箱どうしの間は 8px（タブの下は 4px）。
-		   境目も special と同じ 640px。**641px 以上（1280px など）は1つも変えない。**
-		   新UIの中（#new-step-slot）だけに当てる（旧UIは動作保証の外。恒久ルール20）。共通CSSは触らない。 */
+		   新UIの中（#new-step-slot）だけに当てる（旧UIは動作保証の外）。共通CSSは触らない。 */
 		@media (max-width: 640px) {
 			.exam-page-wrap { padding-left: 0; padding-right: 0; padding-top: 0; }
-			/* C-235: 上下の余白 6→4px（38px のボタンが入ってタイトルが 47px。UmaStar と同じ高さ） */
+			/* 上下の余白は、38px のボタンが入って帯が 47px になる値（UmaStar と同じ高さ） */
 			.exam-header { margin-bottom: var(--uma-sp-1); padding: var(--uma-sp-1) var(--uma-sp-3); border-radius: 0; border-width: 0 0 1px; box-shadow: none; }
-			/* C-140（微調整2・D）: タイトルの上下に余白（6px＝カードの内側の余白と同じ）を取り、special.html のタイトルと同じ大きさ（22px。360px 以下は20px）にそろえる */
+			/* 文字の大きさは special.html のタイトルと同じ（22px。360px 以下だけ 20px） */
 			.exam-title { font-size: 1.375rem; line-height: 1.2; }
-			#new-step-card { margin: 0 var(--uma-sp-1); padding: var(--uma-sp-1-5); border-radius: 0; } /* T212-E1 の取りこぼし（E2 で直した）: 入れ物は角丸なし */
+			#new-step-card { margin: 0 var(--uma-sp-1); padding: var(--uma-sp-1-5); border-radius: 0; } /* 入れ物は角丸なし */
 			#new-step-card .step-tabs { margin-bottom: var(--uma-sp-1); gap: 2px; }
-			#new-step-card .step-tab { padding: var(--uma-sp-1) 2px calc(var(--uma-sp-1) - 1px); } /* T212-E3: 下線 3px のぶん下の余白を 1px 減らす（高さは今のまま） */
+			#new-step-card .step-tab { padding: var(--uma-sp-1) 2px calc(var(--uma-sp-1) - 1px); } /* 下線 3px のぶん、下の余白を 1px 減らす */
 			#new-step-slot #step-panel-1 > p { margin-bottom: var(--uma-sp-1-5); }
 			#new-step-slot #step-panel-1 > .flex-wrap { margin-bottom: var(--uma-sp-2); }
 			#new-step-slot #step-panel-1 > .rounded-xl { margin-bottom: var(--uma-sp-2); }
@@ -673,19 +634,19 @@
 			#new-step-slot .exam-person-card .person-drop-zone { padding: var(--uma-sp-2-5); }
 			#new-step-slot #step-panel-2 > details > div { padding: var(--uma-sp-1-5) var(--uma-sp-2) var(--uma-sp-2); }
 		}
-		/* 狭い幅（360px 以下）: ヘッダーの左右の余白とボタンの間を詰める（special と同じ。画面の色のボタン 44px が入るぶん） */
+		/* 狭い幅（360px 以下）: ヘッダーの左右の余白とボタンの間を詰める（special と同じ） */
 		@media (max-width: 360px) {
 			.exam-header { padding-inline: var(--uma-sp-1-5); }
 			.exam-title { font-size: 1.25rem; }
 			#tool-dropdown-wrap { gap: var(--uma-sp-1); }
 		}
 
-		/* ===== ダーク（C-134 段5）=====
-		   <html data-theme="dark"> のときだけ効く。ライトの見た目は1つも変えていない。
-		   地と面は tokens.css の青黒（決定6）。このページの青（--uma-c-*）は、段の並びを裏返して
-		   淡い段を暗い面に、濃い段を明るい文字にする（色相は 210 のまま）。旧UI は崩れても直さない（決定8）。 */
+		/* ===== ダーク =====
+		   <html data-theme="dark"> のときだけ効く。
+		   地と面は tokens.css の青黒。このページの青（--uma-c-*）は、段の並びを裏返して
+		   淡い段を暗い面に、濃い段を明るい文字にする（色相は 210 のまま）。旧UI は崩れても直さない。 */
 		:root[data-theme="dark"] {
-			--uma-off: #71809b; --uma-off-bg: #263146;   /* T212-F: 押せない部品の灰（UmaExam のダーク。見本の値） */
+			--uma-off: #71809b; --uma-off-bg: #263146;   /* 押せない部品の灰 */
 			--uma-c-50: #11253b; --uma-c-100: #16304d; --uma-c-200: #1f4166; --uma-c-300: #2d5a8a;
 			--uma-c-400: #4a9ef5; --uma-c-500: #5aa9f7; --uma-c-600: #6fb4fa; --uma-c-700: #8cc4fb;
 			--uma-c-800: #a8d4ff; --uma-c-900: #cbe5ff; --uma-c-950: #e0f0ff;
@@ -695,7 +656,7 @@
 			--exam-total-th-bg: var(--uma-surface-muted); --exam-total-th-text: var(--uma-text-heading); --exam-total-th-border: var(--uma-border-strong);
 			--exam-total-td-bg: var(--uma-surface-sunken); --exam-total-td-border: var(--uma-border);
 			--exam-toggle-off-bg: var(--uma-surface); --exam-toggle-off-text: var(--uma-text-faint); --exam-toggle-off-border: var(--uma-border); --exam-toggle-on-text: #ffffff;
-			/* 効率で選ぶ（C-136）。結果画像はライトの値で読むので、ここは画面のバーにだけ効く */
+			/* 効率を指定。結合画像はライトの値で読むので、ここは画面だけに効く */
 			--exam-eff-turf-bg: #24331b; --exam-eff-turf-border: #47603a; --exam-eff-turf-text: #cfe3bd;
 			--exam-eff-bronze: #C9743C; --exam-eff-silver: #8C99B0; --exam-eff-gold: #E3B21C;
 			--exam-eff-rainbow-1: #F27AA3; --exam-eff-rainbow-2: #FFDC7A; --exam-eff-rainbow-3: #7BC97F; --exam-eff-rainbow-4: #66C7F0; --exam-eff-rainbow-5: #A68DDB;
@@ -711,7 +672,7 @@
 		:root[data-theme="dark"] .result-table th { background-color: var(--uma-surface-muted); color: var(--uma-text-muted); border-bottom-color: var(--uma-border); }
 		:root[data-theme="dark"] .result-table td { border-bottom-color: var(--uma-surface-muted); }
 		:root[data-theme="dark"] .result-table tr:hover td { background-color: var(--uma-surface-sunken); }
-		/* 先頭の列は横スクロールで固定（sticky）なので、不透明の面のまま（恒久ルール9。opacity は使わない） */
+		/* 先頭の列は横スクロールで固定（sticky）なので、不透明の面のまま（opacity を使うと重なり順が壊れる） */
 		:root[data-theme="dark"] .result-table td:first-child { background-color: var(--uma-surface); }
 		:root[data-theme="dark"] .found { color: var(--uma-success); }
 		:root[data-theme="dark"] .not-found { color: var(--uma-text-faint); }
@@ -733,9 +694,9 @@
 		/* 青の主ボタン（bg-blue-600）の hover は、ダークの表では blue-700 が淡い青になるので 600 のまま */
 		:root[data-theme="dark"] .hover\:bg-blue-700:hover { background-color: var(--color-blue-600); }
 
-		/* ===== C-144（2026-10-12）: UmaExam の配色（青み）。ライト・ダークのメリハリ =====
+		/* ===== UmaExam の配色（青み）。ライト・ダークのメリハリ =====
 		   面は4層（ページ → カード → パネル → オプション）。ライトはカードを淡い青にして、パネル・オプションへ内側ほど明るく、
-		   ダークは内側ほど一段ずつ明るくする。層の区切りは塗りの明度差と枠線の両方で取る（ゲート G3）。
+		   ダークは内側ほど一段ずつ明るくする。層の区切りは塗りの明度差と枠線の両方で取る。
 		   操作色は濃紺（ダークは青の塗り＋明るい縁）。値の一覧と根拠は DECISIONS の C-144。
 		   **結合画像（canvas）が読むトークン（--uma-text・シナリオ因子／遺伝子の色など）はライトの :root では変えない**
 		   （readTokensLight が :root の値を読むので、画像がバイト単位で変わらないよう、画面の文字色は body の側で上書きする） */
@@ -752,7 +713,7 @@
 			--uma-control-rim: 0 0 0 1px var(--uma-control);   /* 選んでいる塗りの部品は、ライトでも縁を 2px にして太さでも示す */
 			--uma-surface-inverse: #1d3d73;
 			--exam-hl: #ffc21a; --exam-hl-shadow: none;
-			--exam-head-l: #1d3d73; --exam-head-m: #1d3d73; --exam-head-r: #1d3d73; --exam-head-line: #10264d;   /* T212-D: 帯は濃い1色（紺） */
+			--exam-head-l: #1d3d73; --exam-head-m: #1d3d73; --exam-head-r: #1d3d73; --exam-head-line: #10264d;   /* 帯は濃い1色（紺） */
 			--exam-head-ink: #f3f7fd; --exam-head-btn: #ffffff; --exam-head-btn-ink: #0e1c3a;
 			--exam-sel-line: #1d4ed8; --exam-sel-bg: #c4dbfb;
 			--exam-badge-blue-bg: #c4dbfb; --exam-badge-blue-text: #0c3f94; --exam-badge-blue-line: #7ea6e6;
@@ -760,7 +721,7 @@
 			--exam-badge-green-bg: #bfeed8; --exam-badge-green-text: #0f5233; --exam-badge-green-line: #72c79d;
 			--exam-badge-pink-bg: #f4cfe8; --exam-badge-pink-text: #75125c; --exam-badge-pink-line: #d890bd;
 			--exam-badge-purple-bg: #d6d6fa; --exam-badge-purple-text: #33267f; --exam-badge-purple-line: #9d98e0;
-			/* 印（★の橙・●の緑）と淡い記号（★の空き・「−」）は、淡い面の上で 3:1 になるよう、色相と彩度を保って明度だけ下げる（ゲート G1・G2） */
+			/* 印（★の橙・●の緑）と淡い記号（★の空き・「−」）は、淡い面の上で 3:1 になるよう、色相と彩度を保って明度だけ下げる */
 			--color-amber-500: #c97000; --color-emerald-500: #179c5b; --uma-symbol-faint: #6d89b5;
 			--exam-toggle-on-text: #0e1c3a;
 			--exam-tabnum-bg: var(--uma-surface-muted); --exam-tabnum-text: var(--uma-text-subtle);
@@ -802,19 +763,18 @@
 			--color-slate-400: #9aa8c0; --color-slate-500: #b3bed2; --color-slate-600: #c6cfdf; --color-slate-700: #d9e0ec;
 			--color-slate-800: #f1f4fa; --color-slate-900: #f6f8fc; --color-slate-950: #fafbfd;
 		}
-		/* ページ（縞はそのまま。白へ抜ける光と下のグラデーションは外して、ページの色をそのまま見せる） */
+		/* ページの色をそのまま見せる */
 		body {
 			background-color: var(--uma-page-bg);
 			background-image: repeating-linear-gradient(115deg, var(--uma-page-stripe) 0px, var(--uma-page-stripe) 40px, transparent 40px, transparent 80px);
 			background-repeat: repeat; background-attachment: fixed;
 		}
 		:root[data-theme="dark"] body { background: var(--uma-page-ground); }
-		/* ヘッダーの帯（左の青 → 中央 → 右の暖色）と枠 */
+		/* ヘッダーの帯と枠 */
 		.exam-header { background-image: linear-gradient(90deg, var(--exam-head-l) 0%, var(--exam-head-m) 50%, var(--exam-head-r) 100%); border-color: var(--exam-head-line); }
-		/* タイトルの強調黄（色はくすませず、細い影で縁を出す） */
+		/* タイトルの強調黄 */
 		.exam-title .text-amber-400 { color: var(--exam-hl); text-shadow: var(--exam-hl-shadow); }
-		/* T212-D（デ50・デ57・デ62）: 帯は濃い1色（ぼかした丸は出さない）。題字と一言は明るい1色＋黄。
-		   ツール切り替え・画面の色のボタンは角 3px・影なし（大きさ・場所は今のまま） */
+		/* 帯は濃い1色（ぼかした丸は出さない）。題字と一言は明るい1色＋黄。ツール切り替え・画面の色のボタンは角 3px・影なし */
 		.exam-header > [aria-hidden="true"] { display: none; }
 		.exam-title { background-image: none; color: var(--exam-head-ink); }
 		.exam-header .header-tagline { color: var(--exam-head-ink); opacity: .85; }
@@ -842,28 +802,28 @@
 		/* ピンク・紫はバッジだけ（ハイライトのカードなどは、結合画像と同じシナリオ因子／遺伝子のトークンのまま） */
 		#badge-scenario-factors { background-color: var(--exam-badge-pink-bg); color: var(--exam-badge-pink-text); box-shadow: inset 0 0 0 1px var(--exam-badge-pink-line); }
 		#badge-genes { background-color: var(--exam-badge-purple-bg); color: var(--exam-badge-purple-text); box-shadow: inset 0 0 0 1px var(--exam-badge-purple-line); }
-		/* 画像の上の小さな丸ボタン（✕）。T58: 操作色の塗りに、その上の文字の色。ダークは明るい縁（inset なので大きさは変えない） */
+		/* 画像の上の小さな丸ボタン（✕）。操作色の塗りに、その上の文字の色。ダークは明るい縁（inset なので大きさは変えない） */
 		.person-image-remove { background-color: var(--uma-control); color: var(--uma-control-text); box-shadow: inset 0 0 0 1px var(--uma-control-edge); }
 		/* 結果の表（ライトの直書きをトークンへ。ダークの規則と同じ参照） */
 		.result-table th { background-color: var(--uma-surface-muted); color: var(--uma-text-muted); border-bottom-color: var(--uma-border); }
 		.result-table td { border-bottom-color: var(--uma-border); }
 		.result-table td:first-child { background-color: var(--uma-surface); }
-		/* 効率のバー（3-2）: 区間の個数は暗い文字（区間の色の上で 4.5 以上）。外した区間（灰）も同じ。目盛りの値は12px */
+		/* 効率のバー: 区間の個数は暗い文字（区間の色の上で 4.5 以上）。外した区間（灰）も同じ。目盛りの値は12px */
 		.eff-scale { font-size: 12px; }
-		/* 見出しの脇の一言（3-3）: 2行に折り返すときは、行の長さをそろえる（1文字だけ残る行を作らない） */
+		/* 見出しの脇の一言: 2行に折り返すときは、行の長さをそろえる（1文字だけ残る行を作らない） */
 		.header-tagline[data-lines="2"] { text-wrap: balance; }
 		/* 淡い記号（★の空き・「−」）。ダークは common.css の規則と同じ値 */
 		.text-slate-300 { color: var(--uma-symbol-faint); }
-		/* ②の「結合画像の表示」の模式図の sp70緑 の札（淡い地の上で 4.5 以上。結合画像そのものの色は変えない） */
+		/* ②の「結合画像の設定」の模式図の sp70緑 の札（淡い地の上で 4.5 以上。結合画像そのものの色は変えない） */
 		:root:not([data-theme="dark"]) .stitch-wire-card--b { color: #9e6900; }
 		/* 結果のまとめの「/17」「/53」と、カードの下の注記（淡い地の上で 4.5 以上） */
 		p > span.text-xs.font-medium.text-amber-400 { color: var(--exam-badge-gold-text); }
 		p > span.text-xs.font-medium.text-emerald-400 { color: var(--exam-badge-green-text); }
 		.text-\[var\(--uma-deco-strong\)\]\/70 { color: var(--uma-deco-strong); }
-		/* 結果の絞り込みのボタン（「すべて」など）の選んでいる塗り（Tailwind の bg-slate-900）は、黒系ではなく操作色（C-144・B の追補） */
+		/* 結果の絞り込みのボタン（「すべて」など）の選んでいる塗り（Tailwind の bg-slate-900）は、黒系ではなく操作色 */
 		button.bg-slate-900 { background-color: var(--uma-control); color: var(--uma-control-text); box-shadow: inset 0 0 0 1px var(--uma-control-edge), var(--uma-control-rim); }
 		:root[data-theme="dark"] button.bg-slate-900.text-white { color: var(--uma-control-text); }
-		/* ② 画像をアップロード（T56・C-258 の (2)。モック T43 の形。special.html と同じ値）
+		/* ② 画像をアップロード（special.html と同じ値）
 		   親A／親Bセットのタブの色。special の <style> の .person-col-blue / .person-col-red と同じ値を、
 		   共有部品の色付きタブ（css/shell.css の .uma-subtab--tinted）の変数へ写す（exam は結果の表にこの色を使っていないので、タブの分だけ持つ） */
 		.person-col-blue { --person-bg: #eef2f8; --person-fg: #2f4a80; --person-border-strong: #a9bcd8; --person-border-soft: #d0dbea; --person-tint: rgba(70, 105, 165, .05); }
@@ -872,13 +832,12 @@
 		:root[data-theme="dark"] .person-col-red  { --person-bg: #2e2022; --person-fg: #e6bdbd; --person-border-strong: #8d5a5e; --person-border-soft: #4e3437; --person-tint: rgba(210, 110, 110, .08); }
 		.uma-subtab.person-col-blue, .uma-subtab.person-col-red {
 			--uma-subtab-tint-bg: var(--person-bg); --uma-subtab-tint-fg: var(--person-fg); --uma-subtab-tint-line: var(--person-border-strong); }
-		/* (2)-5: セットの見出しを消し、「セットをクリア」はパネルの右上に重ねる */
+		/* 「セットをクリア」はパネルの右上に重ねる */
 		.upload-set-panel { position: relative; }
 		.upload-set-clear { position: absolute; top: 10px; right: 14px; margin: 0 !important; z-index: 1; }
-		/* (2)-6: タブの帯を行いっぱいに広げる（「＋親Bセット」が帯の半分の幅〔.uma-subtab の max-width〕で「…」に切れないように。モックと同じ） */
+		/* タブの帯を行いっぱいに広げる（「＋親Bセット」が帯の半分の幅〔.uma-subtab の max-width〕で「…」に切れないように） */
 		.uma-subtabs-row > #personset-tabs { flex: 1 1 0; min-width: 0; }
-		/* T76（C-258 の T69 への回答 1〜6・12。モック lab/upload-layout-mock.html の tool=exam・scene=new・add=lg。special.html と同じ値）
-		   親A・祖A1・祖A2 はどの幅でも横に3列（列の間 8px）。人の欄の枠は無し。各列は 見出し → 「追加」（76px）→ サムネイルを縦1列 */
+		/* 親A・祖A1・祖A2 はどの幅でも横に3列（列の間 8px。special.html と同じ値）。人の欄の枠は無し。各列は 見出し → 「追加」（76px）→ サムネイルを縦1列 */
 		.upload-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 		.upload-col { min-width: 0; display: flex; flex-direction: column; }
 		.upload-col > p { margin-bottom: 8px; }
@@ -896,13 +855,13 @@
 			.upload-bar-in { flex-direction: row; }
 			.upload-bar-in > .uma-btn { flex: 1 1 0; width: auto; }
 		}
-		/* 欄が出ている間は、右下のナビを欄の高さだけ上げ（大きさ・右の位置は今のまま）、ページの下に欄の高さぶんの余白を足す */
+		/* 欄が出ている間は、右下のナビを欄の高さだけ上げ、ページの下に欄の高さぶんの余白を足す */
 		body.has-upload-bar .uma-fab-nav,
 		body.has-upload-bar .uma-undo-fab { bottom: calc(var(--uma-fab-edge) + var(--upload-bar-h, 0px)); }
 		body.has-upload-bar { padding-bottom: var(--upload-bar-h, 0px); }
-		/* T123（C-324・おいもさんの決定 401・404〜406・408。モック lab/ocr-progress-btn-mock.html の形）: OCR・結合の処理中は、押したボタンが同じ位置・同じ高さのまま
-		   「回る印＋今の文（左）・％（右）」と 4px の帯に切り替わる（今のゲージの位置には何も出さない）。どちらのボタンから始めても主なボタンの塗り。色はトークンだけ。
-		   押せないことは aria-disabled で示し、disabled にしない（共通の .uma-btn:disabled は薄くなるため）。もう1つのボタンは disabled（薄く押せない）。special.html と同じ値 */
+		/* OCR・結合の処理中は、押したボタンが同じ位置・同じ高さのまま「回る印＋今の文（左）・％（右）」と 4px の帯に切り替わる。
+		   どちらのボタンから始めても主なボタンの塗り。色はトークンだけ（special.html と同じ値）。
+		   押せないことは aria-disabled で示し、disabled にしない（共通の .uma-btn:disabled は灰の見た目になるため）。もう1つのボタンは disabled */
 		.uma-btn.ocr-busy { flex-direction: column; align-items: stretch; justify-content: center; padding-top: 0; padding-bottom: 0; min-width: 0; cursor: default; scale: 1; transition: none; }
 		.uma-btn.ocr-busy.uma-btn--primary:hover { background: var(--uma-control); }
 		.uma-btn.ocr-busy > :not(.ocr-busy-in) { display: none; }
@@ -915,7 +874,7 @@
 		.ocr-busy-fill { display: block; height: 100%; border-radius: 2px; background: var(--uma-control-text); transition: width .3s; }
 		.ocr-spin { flex: none; width: 16px; height: 16px; animation: ocr-spin 1s linear infinite; }
 		@keyframes ocr-spin { to { transform: rotate(360deg); } }
-		/* 動画の取り込み（T139・決定 402・428・519〜522）。special.html の③の動画の入口と流れ（T59・T98・T105・T106・T117）を②へ写した。値は special.html と同じ。
+		/* 動画の取り込み。special.html の③の動画の入口・流れと同じ作り・同じ値。
 		   違いは3つ: 本文の箱は .exam-page-wrap・動画モードで隠すのは「OCR処理を開始する」（#process-btn。下の一体のボタンの名前を「OCR処理を開始する」にする）・
 		   セットの枠の線は style 属性で付いているので、結果を出している間の線を外すのに !important が要る */
 		.upload-thumbs .video-tile { flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; font-size: 11px; }
@@ -940,7 +899,7 @@
 		.video-pick-btn:focus-visible, .video-capture-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 2px; }
 		.video-pick-btn svg, .video-capture-btn svg { width: 20px; height: 20px; color: var(--uma-text-subtle); }
 		.video-pick-btn .video-alpha, .video-capture-btn .video-alpha { font-size: 10px; font-weight: 800; color: var(--uma-text-subtle); }
-		/* T212-H3（違いの一覧 27・デ86）: 入口の2つのボタンの字は折り返さない（狭い窓で「ウィンドウから取り込む」が2行になっていた）。479px 以下は字と絵を詰める */
+		/* 入口の2つのボタンの字は折り返さない。479px 以下は字と絵を詰める */
 		.video-pick-btn, .video-capture-btn { white-space: nowrap; }
 		@media (max-width: 479px) { .video-pick-row { gap: 6px; } .video-pick-btn, .video-capture-btn { gap: 4px; font-size: 11px; letter-spacing: -.02em; } .video-pick-btn svg, .video-capture-btn svg { width: 16px; height: 16px; } }
 		body[data-upload-mode="video"] .video-pick-btn, body[data-upload-mode="video"] .video-capture-btn { display: flex; }
@@ -961,14 +920,14 @@
 		.cap-fail { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; margin: 0 0 8px; border: 1px solid var(--uma-danger-border, #fecaca); border-radius: var(--uma-r-tool); background: var(--uma-danger-bg, #fef2f2); }
 		.cap-fail p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--uma-danger-text, #b91c1c); }
 		.cap-fail .uma-btn { flex: none; min-height: 44px; }
-		/* T212-H3追加（デザインの見直し。違いの一覧 38・おいもさんの決定 2026-11-23）: 左に注意のアイコン（ほかの失敗・警告の箱と同じ三角）。
-		   文の幅を今より狭くしない（折り返しを増やさない）ため、箱の余白と間を見本の 8px にし、「もう一度」の左右の余白を 8px に詰める */
+		/* 左に注意のアイコン（ほかの失敗・警告の箱と同じ三角）。
+		   文の折り返しを増やさないため、箱の余白と間を 8px にし、「もう一度」の左右の余白も 8px に詰める */
 		.cap-fail { gap: 8px; padding: 8px; }
 		.cap-fail > svg { margin-top: 0; }
 		.cap-fail p { flex: 1 1 auto; min-width: 0; }
 		.cap-fail .uma-btn { padding-left: 8px; padding-right: 8px; }
-		/* T212-H3追加2（違いの一覧 39・おいもさんの決定 デ103 2026-11-23）: 結合画像のセットの失敗の箱（appendStitchErrorBlock）にも左に注意のアイコン。
-		   文の幅を今より狭くしない（折り返しを増やさない）ため、左右の余白 6px＋アイコン 16px＋間 4px を今の左右の余白 16px×2 と同じ 32px に収める（上下は H3追加 と同じ 8px） */
+		/* 結合画像のセットの失敗の箱（appendStitchErrorBlock）。左に注意のアイコン。
+		   文の折り返しを増やさないため、左右の余白 6px＋アイコン 16px＋間 4px で合わせて 32px に収める */
 		.stitch-err { gap: 4px; padding: 8px 6px; }
 		.stitch-err-text { flex: 1 1 auto; min-width: 0; }
 		.cap-note { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--uma-border); border-radius: 0; background: var(--uma-surface-sunken); font-size: 12px; color: var(--uma-text-muted); }
@@ -1000,7 +959,7 @@
 		body[data-upload-mode="video"] .video-result { margin-top: 0; }
 		.video-result-head { justify-content: flex-end !important; gap: 6px; margin-bottom: 4px !important; }
 		.video-refresh-note { margin: 0 0 var(--uma-sp-2); text-align: right; }
-		/* T212-H3（デザインの見直し。違いの一覧 26・デ87・デ91）: ［画像を更新（補助）］［PNGをダウンロード（主・字）］。行は折り返さず、狭い幅は字と余白を詰める */
+		/* ［画像を更新（補助）］［PNGをダウンロード（主・字）］。行は折り返さず、狭い幅は字と余白を詰める */
 		.video-result-head > .uma-btn { flex: none; min-height: 36px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 		.video-result-head > [data-video-refresh] { gap: 5px; font-weight: 700; }
 		.video-result-head > [data-video-refresh] svg { width: 14px; height: 14px; }
@@ -1008,7 +967,7 @@
 		@media (max-width: 359px) { .video-result-head { gap: 4px; } .video-result-head > .uma-btn { padding: 0 5px; } .video-result-head > [data-video-refresh] svg { display: none; } }
 		.video-showcols { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: 12px; color: var(--uma-text-subtle); text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; cursor: pointer; }
 		.video-showcols:hover { color: var(--uma-text-heading); }
-		/* (2)-8: いちばん下の左の「!」（高度な解析オプション）。丸の線（--uma-border-strong）の中に灰の「!」（--uma-text-faint）・押せる範囲 44px */
+		/* いちばん下の左の「!」（高度な解析オプション）。丸の線（--uma-border-strong）の中に灰の「!」（--uma-text-faint）・押せる範囲 44px */
 		.adv-opts { margin-top: var(--uma-sp-3); }
 		.adv-opts-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -11px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 		.adv-opts-btn > span { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-full);
@@ -1018,10 +977,10 @@
 		.adv-opts-panel { margin-top: var(--uma-sp-1); padding: var(--uma-sp-2); border: 1px solid var(--uma-border); border-radius: var(--uma-r-xl); background: var(--uma-surface-sunken); }
 		.adv-opts-panel[hidden] { display: none; }
 		.adv-opts-title { margin: 0 0 var(--uma-sp-1); font-size: 11px; font-weight: 700; color: var(--uma-text-subtle); }
-		/* T212-E1（デザインの見直し。違いの一覧 3・4・20・28・29・30）: ページの地は無地（縞を出さない）。
-		   入れ物（カードの中のパネル・セットの箱・結合画像の設定の箱）は枠も角丸も持たない面（枠の太さは残して透明に。大きさ・場所は変えない）。
+		/* ページの地は無地（縞を出さない）。
+		   入れ物（カードの中のパネル・セットの箱・結合画像の設定の箱）は枠も角丸も持たない面（枠の太さは残して透明に。大きさ・場所を変えないため）。
 		   カードそのものは css/common.css の .glass-card。①の開閉の箱（一覧・コピー）は地を持たず、上に罫線1本の行（最後の行は下にも）。
-		   下の実行の欄は影をやめて上に 2px の線（上の余白を 1px 減らして高さは今のまま）。
+		   下の実行の欄は影なし・上に 2px の線。
 		   取り込み中・進み具合の箱は面と操作色の帯、めろっぷ・高度な解析オプションの箱は面。入力欄（textarea）は押せる部品なので枠を残す */
 		body { background-image: none; }
 		.glass-card .bg-slate-50\/50:not(textarea), .glass-card .upload-set-panel, .glass-card .stitch-show { border-color: transparent; border-radius: 0; }
@@ -1037,26 +996,24 @@
 		:is(#video-progress, .sr-video-progress) > div:first-child svg { color: var(--uma-control-mark); }
 		:is(#video-progress, .sr-video-progress) > div:nth-child(2) { background: var(--uma-rule); border-radius: 0; }
 		:is(#video-progress, .sr-video-progress) .video-prog-bar { background: var(--uma-control-mark); border-radius: 0; }
-		/* T212-E2（デザインの見直し。違いの一覧 7・11）: ツール切り替えのメニューは角なし・押せる部品と同じ線（影は浮いた合図として残す）。
+		/* ツール切り替えのメニューは角なし・押せる部品と同じ線（影は浮いた合図として残す）。
 		   知らせ（#toast）は角 3px。引き出し・小窓は css/shell.css と core */
 		#tool-dropdown-menu { border-radius: 0; border-color: var(--uma-rule-strong); }
 		#tool-dropdown-menu > :is(div, a) { border-radius: 0; }
 		#toast { border-radius: var(--uma-r-tool); }
-		/* T212-F（デザインの見直し。違いの一覧 5・9・22）: 道具の部品（ボタン・入力欄・選ぶ箱・札・「?」・✕）は角 3px。押せない部品は薄くせず灰で示す。
-		   ゲーム由来の印と合図の丸（段の番号・右下の丸ボタン・未読の点・「!」）は丸のまま。結合画像の設定の模式図・入口のオススメサポ・脚質オススメは変えない。
+		/* 道具の部品（ボタン・入力欄・選ぶ箱・札・「?」・✕）は角 3px。押せない部品は薄くせず灰で示す。
+		   ゲーム由来の印と合図の丸（段の番号・右下の丸ボタン・未読の点・「!」）は丸のまま。結合画像の設定の模式図は対象にしない。
 		   Tailwind の角丸のクラスを持つボタン・入力欄・警告の箱は、ここでまとめて 3px にする（ツール切り替えのメニューの中は角なし・アイコンの地は 3px） */
 		:is(button, a, select, textarea, input):is(.rounded-lg, .rounded-xl):not(:where(#tool-dropdown-menu *)), label.upload-add { border-radius: var(--uma-r-tool); }
 		.rounded-xl:is(.bg-amber-50, .bg-red-50) { border-radius: var(--uma-r-tool); }
 		#tool-dropdown-menu > button { border-radius: 0; }
 		#tool-dropdown-menu .w-7.h-7 { border-radius: var(--uma-r-tool); }
 		#tool-dropdown-menu span.rounded { border-radius: 0; }
-		/* T215（違いの一覧 40・41・43〜46）: 字を持たない箱の角。大きさ・場所・余白は変えない（枠は太さを残して色だけ透明にする）。
-		   40: 641px 以上のタイトルは、浮いたカード（角 16px・左右の余白）をやめて角の無い平らな帯（919: 幅は下のエリアと同じ。横いっぱいには広げない。枠は下の線だけ）
-		   （箱の大きさ・場所は直す前と同じ）。
-		   41・43・45・46 は面・角 3px、44 は画像の角 3px。セットごとの箱は左の人の色の線だけ残す。42（結合画像の設定の模式図の紙）は取り下げ（角 6px のまま） */
+		/* 字を持たない箱の角（面・画像とも 3px）。枠は太さを残して色だけ透明にする（大きさ・場所を変えないため）。
+		   641px 以上のタイトルは、角の無い平らな帯（幅は下のエリアと同じ。枠は下の線だけ）。
+		   セットごとの箱は左の人の色の線だけ残す。結合画像の設定の模式図の紙は対象にしない（角 6px） */
 		@media (min-width: 641px) {
 			body .exam-header { border-radius: 0; border-color: transparent transparent var(--exam-head-line); box-shadow: none; }
-			/* 919（2026-11-25）: 横いっぱいの帯はやめた（幅は下のエリアと同じ） */
 		}
 		:is(#stitch-result-content, .video-result) > div.bg-white\/70, body .stitch-show { border-color: transparent; border-radius: var(--uma-r-tool); }
 		:is(#stitch-result-content, .video-result) > div.bg-white\/70 img.w-full { border-radius: var(--uma-r-tool); }
@@ -1067,14 +1024,14 @@
 		.rc-tbl-wrap, body #result-drawer .rc-tbl-wrap { border-radius: var(--uma-r-tool); }
 		.person-image-list .group.rounded-lg { border-radius: var(--uma-r-tool); }
 		#dev-log, body .eff-panel, :is(#stitch-result-content, .video-result) .rounded-lg.bg-amber-50 { border-radius: var(--uma-r-tool); }
-		/* T212-G（デザインの見直し。違いの一覧 17）: 「★の数をコピー」は青をやめ、操作色（.uma-btn--neutral と同じ地・字・縁）。大きさ・場所は変えない */
+		/* 「★の数をコピー」は操作色（.uma-btn--neutral と同じ地・字・縁） */
 		#result-copy-btn { background-color: var(--uma-control); color: var(--uma-control-text); box-shadow: var(--uma-control-rim); }
 		#result-copy-btn:hover { background-color: var(--uma-control-hover); }
-		/* ===== 照合結果のスマホのヒートマップ（T100・C-290）=====
-		   640px 未満の新UIの引き出し（#result-drawer の中）だけ。PC と旧UI は今のまま。
+		/* ===== 照合結果のスマホのヒートマップ（special.html と同じ形）=====
+		   640px 未満の新UIの引き出し（#result-drawer の中）だけ。
 		   ★の記号の代わりに人のマスを★の数で塗り、数字を出す（★0・未検出は塗りなし、★不明は斜線に「?」）。
 		   文字は 13px（数字の大きな所）と 11px（それ以外）。列が5つ以上（.hm-dense）の表だけ 10px。
-		   青の3段は基準の面とマスの数字のコントラスト 4.5 以上・隣どうしの ΔE00 10 以上（ライト・ダークとも）。 */
+		   青の3段は、マスの数字とのコントラスト 4.5 以上・隣どうしの ΔE00 10 以上にする（ライト・ダークとも）。 */
 		:root {
 			--exam-hm-empty: #ffffff; --exam-hm-s1: #cbe5ff; --exam-hm-n1: #0c3b6b; --exam-hm-s2: #7cbcfb; --exam-hm-n2: #08284a; --exam-hm-s3: #0b6bcb; --exam-hm-n3: #ffffff;
 			--exam-hm-unk-base: #e6ebf3; --exam-hm-unk-line: #a9b6cb; --exam-hm-unk-text: #1f2d47; --exam-hm-gap: #f5f6fb;
@@ -1085,7 +1042,7 @@
 		}
 		.hm-num { display: none; }
 		@media (max-width: 639.98px) {
-			/* Deck (αテスト)へ送る（T104。special と同じ） */
+			/* Deck (αテスト)へ送る（special と同じ） */
 			#result-drawer #deck-alpha-send-note { margin-bottom: 10px; }
 			#result-drawer #deck-alpha-send-btn { min-height: 0; height: 30px; padding: 0 10px; border-radius: var(--uma-r-tool); gap: 6px; font-size: 11px; }
 			#result-drawer #deck-alpha-send-btn svg { width: 12px; height: 12px; }
@@ -1190,18 +1147,18 @@
 			#result-drawer .result-table.hm-dense th.hm-total-th { width: 34px; }
 			#result-drawer .result-table.hm-dense td:first-child { padding: 4px 2px 5px 4px; }
 		}
-		/* ===== 照合結果の引き出しの密度（T100。決定 216・217・219・221）=====
-		   引き出しの中だけ（旧UIは効かない）。色は面積も減らす: 上の欄とハイライトのセットの箱は地を塗らず、線と文字だけで親A・親Bを見分ける */
+		/* ===== 照合結果の引き出しの密度 =====
+		   引き出しの中だけ（旧UIは効かない）。上の欄とハイライトのセットの箱は地を塗らず、線と文字だけで親A・親Bを見分ける */
 		#result-drawer #stat-grid > div { background-color: transparent !important; }
 		#result-drawer #stat-grid > div.hm-stat-bd { border-left: 2px solid var(--exam-red-border-strong) !important; }
 		#result-drawer #exam-highlight-grid > div { background-color: transparent !important; }
 		#hl-note-btn { display: none; }
 		@media (max-width: 639.98px) {
-			/* 目覚め系の注記はスマホでは「？」の中へ（決定 228・242）。PC は今のまま */
+			/* 目覚め系の注記はスマホでは「？」の中へ */
 			#result-drawer #hl-note-btn { display: inline-flex; flex: none; margin-left: 2px; font-size: 11px; }
 			#result-drawer #exam-highlight > #hl-note { display: none; }
-			/* T212-H5（デザインの見直し。違いの一覧 18・デ64）: 「？」で開く補足は、浮いた小窓をやめ、見出しの行のすぐ下に開く説明の箱（中身を押し下げる）。
-			   箱の並びは flex の order で見出し → 説明 → ハイライトの表にする（ノードの場所・文は変えない） */
+			/* 「？」で開く補足は、見出しの行のすぐ下に開く説明の箱（中身を押し下げる）。
+			   箱の並びは flex の order で見出し → 説明 → ハイライトの表にする（ノードの場所は変えない） */
 			#result-drawer #exam-highlight:not(.hidden) { display: flex; flex-direction: column; }
 			#result-drawer #exam-highlight > #exam-highlight-grid { order: 2; }
 			#result-drawer #exam-highlight.hl-note-open > #hl-note {
@@ -1215,12 +1172,12 @@
 		#melop-copy-btn-A:hover { background-color: var(--exam-blue-bg); }
 		#melop-copy-btn-B:hover { background-color: var(--exam-red-bg); }
 		@media (min-width: 640px) {
-			/* 引き出しの幅の上限（決定 228・241）: 星取表の幅を基準に。検索とボタンの行が1行に入る幅まで表からはみ出す。
-			   結合画像のタブと、結果が無いときは今の幅のまま */
+			/* 引き出しの幅の上限: 星取表の幅を基準に。検索とボタンの行が1行に入る幅まで表からはみ出す。
+			   結合画像のタブと、結果が無いときは広げない */
 			#result-drawer:has(#result-tab-result[aria-selected="true"]):has(#result-wrap:not(.hidden)) { width: min(96vw, 530px); }
 			#result-drawer:has(#result-tab-result[aria-selected="true"]):has(#result-wrap:not(.hidden)):has(#exam-highlight-grid.hl-sets-2) { width: min(96vw, 750px); }
 			#result-drawer #result-drawer-slot { padding: 8px 12px; }
-			/* Deck (αテスト)へ送る: ボタンと停止の1行を同じ行に（T104。special と同じ） */
+			/* Deck (αテスト)へ送る: ボタンと停止の1行を同じ行に（special と同じ） */
 			#result-drawer #deck-alpha-send-note:not(.hidden) { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 			#result-drawer #deck-alpha-send-btn { flex: none; width: auto; min-height: 0; height: 28px; padding: 0 12px; border-radius: var(--uma-r-tool); gap: 6px; font-size: 11px; }
 			#result-drawer #deck-alpha-send-btn svg { width: 12px; height: 12px; }
@@ -1278,7 +1235,7 @@
 			#result-drawer #result-copy-slot svg { width: 12px; height: 12px; }
 			#result-drawer #melop-copy-note { order: 8; width: 100%; line-height: 14px; }
 
-			/* 表: 列を内容に近い幅へ（幅いっぱいに引き伸ばさない）。行を低く。列の並びは今のまま */
+			/* 表: 列を内容に近い幅へ（幅いっぱいに引き伸ばさない）。行を低く */
 			#result-drawer .rc-tbl-wrap { width: fit-content; max-width: 100%; margin-bottom: 12px; border-radius: 8px; }
 			#result-drawer .result-table { width: auto; }
 			#result-drawer .result-table th { padding: 3px 8px; border-bottom-width: 1px; font-size: 12px; line-height: 16px; white-space: nowrap; }
@@ -1304,12 +1261,11 @@
 		<span id="toast-message">コピーしました</span>
 	</div>
 
-	<!-- 下端の余白は右下固定ナビ（FAB）のぶん。展開しても本文の最後が隠れないようにする（F-26）。 -->
+	<!-- 下端の余白は右下固定ナビ（FAB）のぶん。展開しても本文の最後が隠れないようにする。 -->
 	<div class="exam-page-wrap w-full max-w-5xl mx-auto px-4 md:px-6 py-8 md:py-12"
 		style="padding-bottom: calc(var(--uma-fab-reserve) + env(safe-area-inset-bottom, 0px));">
 
-		<!-- ヘッダー（special.html と同じ作り。見出しの行の右端に、ツール切替と画面の色の切り替えを、アイコンだけのボタンで置く）。
-		     C-139（微調整1・C）: 冒頭の説明は「技能試験特化ツール」の1行だけ・見出しの「β版」「新UI」のバッジは外した・使い方ガイドは削除した -->
+		<!-- ヘッダー（special.html と同じ作り。見出しの行の右端に、ツール切替と画面の色の切り替えを、アイコンだけのボタンで置く） -->
 		<header class="exam-header relative mb-8 md:mb-10 rounded-3xl border border-[var(--uma-deco-soft-2)] bg-gradient-to-br from-[var(--uma-deco-soft)]/90 via-white/70 to-white p-5 md:p-8 shadow-sm">
 			<div aria-hidden="true" class="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
 				<div class="absolute -top-16 -right-10 w-56 h-56 rounded-full bg-[var(--uma-deco-border)]/40 blur-3xl"></div>
@@ -1318,9 +1274,7 @@
 			<div class="hdr-bar relative z-10 flex flex-row items-center justify-between gap-2 md:gap-4">
 				<!-- 左側：タイトルエリア -->
 				<div class="min-w-0">
-					<!-- タイトルの右に一言（C-140・微調整2・D）。「β版」は付けない（exam は機能の不備がほぼ無いため）。冒頭の説明の1行は、ここへ移した。
-					     T212-B（デ92）: 「2nd Edition」のバッジは廃止した。
-					     C-141（微調整3・A-2）: 折り返さない（flex-nowrap）。一言は狭い幅でもタイトルの右隣のまま、fitHeaderTagline() が大きさを決める -->
+					<!-- タイトルの右に一言。折り返さない（flex-nowrap）。一言は狭い幅でもタイトルの右隣のまま、fitHeaderTagline() が大きさを決める -->
 					<div class="hdr-row flex items-center flex-nowrap gap-x-2">
 						<h1 class="exam-title text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-[var(--uma-deco-grad-from)] via-[var(--uma-deco-grad-via)] to-[var(--uma-deco-grad-to)] bg-clip-text text-transparent">Uma<span class="text-amber-400">Exam</span> OCR</h1>
 						<span class="header-tagline text-slate-500">技能試験用ツール</span>
@@ -1366,7 +1320,7 @@
 							</div>
 						</div>
 
-						<!-- 新しい Deck の α版（T104・224。special と同じ形）。URL に ? も # も付けない（恒久ルール32） -->
+						<!-- 新しい Deck の α版（special と同じ形）。URL に ? も # も付けない（恒久ルール32） -->
 						<a href="deck-alpha.html" id="tool-deck-alpha" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-100/80 transition-colors group cursor-pointer">
 							<div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
 								<i data-lucide="layers" class="w-4 h-4"></i>
@@ -1374,7 +1328,7 @@
 							<p class="text-xs font-bold text-slate-800 group-hover:text-indigo-700 transition-colors">Deck (αテスト)</p>
 						</a>
 
-						<!-- お知らせ（2nd Edition の告知）を、いつでも読み直せる（C-140・微調整2・E） -->
+						<!-- お知らせを、いつでも読み直せる -->
 						<button type="button" id="announce-menu-btn" onclick="openAnnounceFromMenu()" class="flex w-full items-center gap-3 p-2.5 mt-1 rounded-xl hover:bg-slate-100/80 transition-colors cursor-pointer text-left">
 							<span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0"><i data-lucide="bell" class="w-4 h-4"></i></span>
 							<span class="text-xs font-bold text-slate-800">お知らせ</span>
@@ -1394,8 +1348,8 @@
 						<span id="deck-mode-btn-label">旧UIへ</span>
 					</button>
 
-					<!-- 画面の色の切り替え（C-139・微調整1・C(13)）。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
-					     いまの状態はアイコンで示し、読み上げの名前にも入れる（仕組みは js/theme.js のまま。cycleTheme()）。使い方ガイドのボタンの位置 -->
+					<!-- 画面の色の切り替え。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
+					     いまの状態はアイコンで示し、読み上げの名前にも入れる（仕組みは js/theme.js。cycleTheme()） -->
 					<button type="button" id="theme-cycle-btn" onclick="cycleTheme()" class="uma-btn uma-btn--secondary theme-cycle-btn" data-theme-state="auto" aria-label="画面の色：自動" title="画面の色：自動">
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="auto"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="light"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -1405,10 +1359,10 @@
 			</div>
 		</header>
 
-		<!-- シナリオ因子の一覧（C-2c）。1行に畳んだチェックの「?」から開く**見るだけ**のミニウィンドウ。
+		<!-- シナリオ因子の一覧。1行のチェックの「?」から開く**見るだけ**のミニウィンドウ。
 		     押して選ぶものではないので、候補のボタンではなく素の一覧（.uma-namelist）にする。
-		     中身は renderFactorList() が正本のデータから書く（1件ずつ手書きしない）。
-		     骨格は使い方ガイドと同じ .uma-overlay / .uma-overlay-backdrop。 -->
+		     中身は openFactorList() が正本の写しから書く（1件ずつ手書きしない）。
+		     骨格は .uma-overlay / .uma-overlay-backdrop。 -->
 		<div id="factor-list-backdrop" class="uma-overlay-backdrop" hidden onclick="closeFactorList()"></div>
 		<div id="factor-list-box" class="uma-overlay notice-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="factor-list-title">
 			<div class="help-head">
@@ -1425,10 +1379,10 @@
 			</div>
 		</div>
 
-		<!-- 遺伝子の一覧（段F）。上のシナリオ因子の一覧とまったく同じ作り。
+		<!-- 遺伝子の一覧。上のシナリオ因子の一覧とまったく同じ作り。
 		     **ここ（ページの外枠の直下）に置くのが要点。** .glass-card は backdrop-filter を
 		     持つので、その子孫に置くと position: fixed の基準が画面ではなくカードになり、
-		     箱が画面の外へ出る（F-61）。①②のカード（#new-step-card 以降）より前に置いてある。
+		     箱が画面の外へ出る。①②のカード（#new-step-card 以降）より前に置いてある。
 		     中身は openGeneList() が正本の写しから書く（1件ずつ手書きしない）。 -->
 		<div id="gene-list-backdrop" class="uma-overlay-backdrop" hidden onclick="closeGeneList()"></div>
 		<div id="gene-list-box" class="uma-overlay notice-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="gene-list-title">
@@ -1446,8 +1400,8 @@
 			</div>
 		</div>
 
-		<!-- 効率を指定（βテスト）の説明（C-136・改善2）。選択肢の題の「？」から開く**見るだけ**のミニウィンドウ。
-		     上のシナリオ因子・遺伝子の一覧と同じ作り（置き場所・閉じ方も。.glass-card の外に置くこと。F-61）。 -->
+		<!-- 効率を指定（βテスト）の説明。選択肢の題の「？」から開く**見るだけ**のミニウィンドウ。
+		     上のシナリオ因子・遺伝子の一覧と同じ作り（閉じ方も。.glass-card の外に置くこと）。 -->
 		<div id="eff-help-backdrop" class="uma-overlay-backdrop" hidden onclick="closeEffHelp()"></div>
 		<div id="eff-help-box" class="uma-overlay notice-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="eff-help-title">
 			<div class="help-head">
@@ -1464,7 +1418,7 @@
 			</div>
 		</div>
 
-		<!-- Deck (αテスト)に送る: 親Aセットと親Bセットの両方が送れるときに、どちらを送るかを選ぶ（T104） -->
+		<!-- Deck (αテスト)に送る: 親Aセットと親Bセットの両方が送れるときに、どちらを送るかを選ぶ -->
 		<div id="deck-alpha-send-backdrop" class="uma-overlay-backdrop" hidden onclick="closeDeckAlphaSendPicker()"></div>
 		<div id="deck-alpha-send-box" class="uma-overlay notice-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="deck-alpha-send-title">
 			<div class="help-head">
@@ -1482,22 +1436,21 @@
 		</div>
 
 		<!-- お知らせの小窓。履歴の中に30日以内の未読があれば自動で出て、ツール切替のメニューの「お知らせ」からいつでも読み直せる。
-		     ✕・OK・背景・Esc のどれで閉じても既読になる（special の C-16 と同じ作法）。 -->
+		     ✕・OK・背景・Esc のどれで閉じても既読になる。 -->
 		<div id="ui-notice-backdrop" class="uma-overlay-backdrop" hidden onclick="closeUiNotice()"></div>
 		<div id="ui-notice" class="uma-overlay notice-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="ui-notice-title-edition">
 			<button type="button" class="notice-close inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer" onclick="closeUiNotice()" aria-label="閉じる">
 				<i data-lucide="x" class="w-4 h-4"></i>
 			</button>
 			<div class="notice-body">
-				<!-- 2026-11-01（C-260 の (b)）: 古いお知らせ（画面の作りの案内〔layout〕・対象スキルの選び方の案内〔target〕）の本文を外した。 -->
 
-				<!-- 動画で取り込み（βテスト）のお知らせ（T182・2026-11-12）。文面・画像は js/announce.js の VIDEO.exam が持つ。openUiNotice('video') が中身を作る -->
+				<!-- 動画で取り込み（βテスト）のお知らせ。文面・画像は js/announce.js の VIDEO.exam が持つ。openUiNotice('video') が中身を作る -->
 				<div id="ui-notice-body-video" hidden></div>
 
-				<!-- 2nd Edition の告知（C-140・微調整2・E）。文面・画像は js/announce.js の ANNOUNCE が持つ。openUiNotice('edition') が中身を作る -->
+				<!-- 2nd Edition の告知。文面・画像は js/announce.js の ANNOUNCE が持つ。openUiNotice('edition') が中身を作る -->
 				<div id="ui-notice-body-edition" hidden></div>
 
-				<!-- 新シナリオへの対応の知らせ（段1a・2026-10-24。文面は 2026-10-25 に差し替え）。文面は js/announce.js の SCENARIO_PENDING が持つ。openUiNotice('scenario') が中身を作る。
+				<!-- 新シナリオへの対応の知らせ。文面は js/announce.js の SCENARIO_PENDING が持つ。openUiNotice('scenario') が中身を作る。
 				     小窓は1件ずつ出し、‹ n / N › で履歴の3件を行き来する（js/announce.js の history／decorate） -->
 				<div id="ui-notice-body-scenario" hidden></div>
 			</div>
@@ -1506,19 +1459,16 @@
 			</div>
 		</div>
 
-		<!-- ステップ1・2。以前は「①対象スキル（登録済み）」「②画像アップロード」を別々のカードで
-		     縦に並べていた。special.html と同じく1枚のカードに重ね、上のタブで切り替える
-		     （タブの骨格は css/shell.css）。①は登録済みで触る機会が少ないのに、②へ行くたびに
-		     ①の全高を通り過ぎる必要があったため。隠れている側の状況はタブのバッジで分かる
-		     （①＝対象の種数と調整の有無、②＝アップロード済みの枚数）。 -->
+		<!-- ①②は1枚のカードに重ね、タブで切り替える（タブの骨格は css/shell.css）
+		     （縦に並べると、①は触る機会が少ないのに、②へ行くたびに①の全高を通り過ぎることになるため）。
+		     隠れている側の状況はタブのバッジで分かる（①＝対象の種数と調整の有無、②＝アップロード済みの枚数）。 -->
 		<div id="new-step-card" class="glass-card rounded-2xl border border-slate-200/80 shadow-xs p-5 md:p-6 mb-6">
 			<div class="step-tabs" role="tablist" aria-label="入力の手順" onkeydown="onStepTabKeydown(event)">
 				<button type="button" role="tab" class="step-tab" id="step-tab-1"
 					aria-controls="step-panel-1" aria-selected="true" tabindex="0" onclick="selectStepTab(1)">
 					<span class="step-tab-num" aria-hidden="true">1</span>
-					<!-- 2026-10-27（夜間のまとめ・作業3）: 見出しの「（登録済み）」は削除した -->
 					<span id="step1-title" class="step-tab-label">対象スキル</span>
-					<!-- 135種 ／ 除外・追加があれば「（調整あり）」。updateSkillCountDisplays() が書く -->
+					<!-- 対象の種数。範囲・因子・遺伝子を既定から変えていれば「（調整あり）」。updateSkillCountDisplays() が書く -->
 					<span id="step1-skill-badge" class="step-tab-badge step-tab-badge--accent">135種</span>
 				</button>
 				<button type="button" role="tab" class="step-tab" id="step-tab-2"
@@ -1534,13 +1484,11 @@
 			<div id="new-step-slot">
 			<!-- ① 技能試験 対象スキル（登録済み・入力不要） -->
 			<div id="step-panel-1" class="step-panel" role="tabpanel" aria-labelledby="step-tab-1">
-			<!-- 2026-10-27（夜間のまとめ・作業3）: 冒頭の説明文「既定として登録済みの133種を対象にします。…」は削除した。
-			     既定の種数は「対象スキルの範囲」の「既定（135種）」が出す -->
 
 			<!-- 今の設定のバッジ。sp70緑・緑59種は常時、あとの4つは
 			     その設定を選んでいるときだけ出す（updateCategoryBadges が出し入れする）。
-			     追加と除外は排他（軸1の3択）なので、同時に出るのは最大5つ。
-			     2026-10-27（作業3）: 2行以上に折り返すときだけ、2列の表のように並べる（is-grid。layoutCountChips() が付け外す） -->
+			     追加と除外は排他（軸1）なので、同時に出るのは最大5つ。
+			     2行以上に折り返すときだけ、2列の表のように並べる（is-grid。layoutCountChips() が付け外す） -->
 			<div id="count-chips" class="count-chips flex flex-wrap gap-2 mb-4">
 				<span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
 					<i data-lucide="star" class="w-3 h-3"></i>
@@ -1562,21 +1510,17 @@
 					<i data-lucide="clapperboard" class="w-3 h-3"></i>
 					<span id="badge-scenario-factors-text">シナリオ因子：0種</span>
 				</span>
-				<!-- 遺伝子（段I。段F の積み残し）。**シナリオ因子の右隣**に置く ―― 帯は
-				     「常時2つ → 選んだときだけ出る4つ」の順で、後ろの4つは②の並び
-				     （追加／除外 → シナリオ因子 → 遺伝子）に合わせてある。色は印と同じ系統
-				     （因子＝--uma-catalog-*／遺伝子＝--uma-gene-*）なので、帯を見ただけで
-				     どちらの話かが分かる。アイコンは「?」の一覧の見出しと同じ dna。 -->
+				<!-- 遺伝子。**シナリオ因子の右隣**に置く（帯の並びを、下の設定の並びに合わせる）。
+				     色は結合画像の印と同じ系統（因子＝--uma-catalog-*／遺伝子＝--uma-gene-*）。 -->
 				<span id="badge-genes" class="hidden items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--uma-gene-soft)] text-[var(--uma-gene-text)]">
 					<i data-lucide="dna" class="w-3 h-3"></i>
 					<span id="badge-genes-text">遺伝子：0種</span>
 				</span>
 			</div>
 
-			<!-- 対象スキルの範囲（軸1・排他3択）と シナリオ因子（軸2・独立ON/OFF）
-			     画面に出す呼び名は「既定」「対象を広げる」「対象を絞る」で確定済み（C-46）。
-			     内部の値は default / expanded / curated（優劣を含まない中立な名前）で、
-			     呼び名が変わってもこの値は変えない。
+			<!-- 対象スキルの範囲（軸1・排他4択）と シナリオ因子（軸2・独立ON/OFF）
+			     内部の値は default / expanded / curated / efficiency（優劣を含まない中立な名前）で、
+			     画面の呼び名が変わってもこの値は変えない（保存データに入っているため）。
 			     各選択肢の種数は renderTargetScopeControls() が定数から数えて書く。 -->
 			<div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 mb-4">
 				<fieldset>
@@ -1584,8 +1528,7 @@
 					<!-- 「対象を広げる／絞る」に触れている間は、足す／外すスキル名を下の #scope-detail に出す
 					     （中身は renderScopeDetail() がデータから書く）。マウスだけでなく、キーボード・
 					     タップでラジオに焦点が来たときも同じ欄に出す。選択肢の上には何も重ねない。 -->
-					<!-- 4択（C-136 で「効率を指定」を足した）。640px 未満は2列×2段（縦3段だったときより1段減る。恒久ルール25）、
-					     640px 以上は横1列（3択のときと同じ段数）。種数の「（N種）」は途中で折り返さない -->
+					<!-- 640px 未満は2列×2段、640px 以上は横1列。種数の「（N種）」は途中で折り返さない -->
 					<div class="grid gap-2 grid-cols-2 sm:grid-cols-4">
 						<label for="scope-mode-default" class="flex items-start gap-2 rounded-lg border border-slate-200 bg-white p-2.5 cursor-pointer hover:border-[var(--uma-control-border)] transition-all"
 							onmouseenter="previewScopeDetail('default')" onmouseleave="previewScopeDetail(null)">
@@ -1610,7 +1553,7 @@
 								<span class="scope-sub block text-[11px] text-slate-500 mt-0.5">既定から12種を外します</span>
 							</span>
 						</label>
-						<!-- 効率を指定（βテスト・C-136）。種数は区間で対象にしているぶん（データを読めるまでは「…」）。
+						<!-- 効率を指定（βテスト）。種数は区間で対象にしているぶん（データを読めるまでは「…」）。
 						     選んでいる間は、下の #scope-detail の位置に区切りのバー（#eff-panel）を出す -->
 						<label for="scope-mode-efficiency" class="flex items-start gap-2 rounded-lg border border-slate-200 bg-white p-2.5 cursor-pointer hover:border-[var(--uma-control-border)] transition-all"
 							onmouseenter="previewScopeDetail('efficiency')" onmouseleave="previewScopeDetail(null)">
@@ -1622,16 +1565,13 @@
 					</div>
 					<!-- 足す／外すスキル名の欄。aria-live で、キーボード操作でも読み上げられる -->
 					<div id="scope-detail" class="scope-detail" aria-live="polite"></div>
-					<!-- 「効率で選ぶ」を選んでいる間だけ、#scope-detail の代わりに出す区切りのバー（C-136）。
-					     中身（4つの区間・3つのつまみ・値）は renderEffPanel() がデータから作る -->
+					<!-- 「効率を指定」を選んでいる間だけ、#scope-detail の代わりに出す区切りのバー。
+					     中身（4つの区間・蹄鉄・値）は renderEffPanel() がデータから作る -->
 					<div id="eff-panel" class="eff-panel" hidden></div>
 				</fieldset>
 
-				<!-- シナリオ因子は**まとめて1つのチェック**（64セッション目・段D）。
-				     それまでは24種の個別選択だったが、1種ずつ選び分ける実体的な需要が無かった。
-				     種数は renderScenarioFactorToggle() が正本のデータから書く（1件ずつ手書きしない）。
-				     **1行に畳んである**（C-2c。special の②の B・C と同じ形）: 「☑ シナリオ因子 24種 ?」。
-				     白いカードも「因子はスキルではないので別に数える」の説明文も置かない（冗長という判断）。
+				<!-- シナリオ因子は**まとめて1つのチェック**（1行の形）。
+				     種数は renderScenarioFactorToggle() が正本の写しから書く（1件ずつ手書きしない）。
 				     何が対象になるのかは「?」の一覧（#factor-list-box）で見る。 -->
 				<div class="uma-checkrow mt-2.5">
 					<label for="scenario-factors-all" class="uma-checkrow-label">
@@ -1643,13 +1583,8 @@
 						onclick="openFactorList()" aria-label="シナリオ因子の一覧を見る" title="シナリオ因子の一覧を見る">?</button>
 				</div>
 
-				<!-- 遺伝子（66セッション目・段F）。上のシナリオ因子と同じ1行の形。
-				     種数は renderAptitudeGeneToggle() が写しから書く（1件ずつ手書きしない）。
-				     **αの注記（#genes-alpha）は段H で削除した。** α という断りは
-				     「結合画像にはまだ反映されない」作りかけの状態を指していたもので、
-				     段H で反映したので用が済んだ。精度の話は冒頭の
-				     「※ OCR・★判定の精度は完全ではありません」が受け持つ。
-				     Special 側の「一部αテスト中」は**データの不完全さ**を指す別の話なので触らない。 -->
+				<!-- 遺伝子。上のシナリオ因子と同じ1行の形。
+				     種数は renderAptitudeGeneToggle() が正本の写しから書く（1件ずつ手書きしない）。 -->
 				<div class="uma-checkrow mt-2.5">
 					<label for="genes-all" class="uma-checkrow-label">
 						<input type="checkbox" id="genes-all" onchange="setAptitudeGenesAll(this.checked)" />
@@ -1666,18 +1601,15 @@
 				<summary class="flex items-center justify-between p-3.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
 					<span class="flex items-center gap-2">
 						<i data-lucide="list" class="w-4 h-4 text-slate-500"></i>
-						<!-- 「＋シナリオ因子N種」は因子を1種以上選んでいるときだけ出す（updateSkillCountDisplays が書く）。
-						     一覧には因子の行も並ぶが、種数は「スキル」と「シナリオ因子」で分けて示す。 -->
+						<!-- 「＋シナリオ因子N種」などは、選んでいるときだけ出す（updateSkillCountDisplays が書く）。
+						     一覧には因子・遺伝子の行も並ぶが、種数はスキルと分けて示す。 -->
 						<span>対象スキル<span id="registry-skill-count">135</span>種<span id="registry-factor-count"></span>の一覧を確認する</span>
 					</span>
 					<i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
 				</summary>
 				<div class="p-4 pt-2 border-t border-slate-200/60">
-					<!-- 凡例は **renderSkillRegistryList() が下の一覧と同じ材料から組み立てる**（段I）。
-					     手で書いていたときは、印を足しても凡例に足し忘れる／選んでいない区分の
-					     説明が残る、のどちらも起きた（'plain' の黒丸が凡例にも印にも無かったのがそれ）。
-					     いまは**一覧に実際に出ている区分だけ**が凡例に並ぶ（凡例と一覧が一対一）。
-					     記号そのものも SCREEN_MARK から出すので、色や形が2か所に分かれない。 -->
+					<!-- 凡例は **renderSkillRegistryList() が下の一覧と同じ材料から組み立てる**（手で書くと、印と凡例が食い違うため）。
+					     **一覧に実際に出ている区分だけ**が並び、記号も SCREEN_MARK から出す。 -->
 					<div class="flex items-start justify-between gap-2 mb-2">
 						<p id="registry-legend" class="text-[11px] text-slate-500 min-w-0"></p>
 						<button type="button" id="registry-sort-btn" class="copylist-btn shrink-0" aria-pressed="false" onclick="toggleRegistrySort()">効率の高い順</button>
@@ -1698,7 +1630,7 @@
 				<div class="p-4 pt-2 border-t border-slate-200/60">
 					<textarea id="skill-copy-textarea" readonly class="w-full h-28 text-xs p-2.5 rounded-lg border border-slate-200 bg-white font-mono text-slate-600 select-all focus:outline-none resize-y"></textarea>
 
-					<!-- 件数のヒント（左）と、コピーのボタン（右）。ボタンは文字なしのアイコンだけ（44px の正方形・縮まない。文字が縦に崩れていたため。読み上げの名前は「コピー」） -->
+					<!-- 件数のヒント（左）と、コピーのボタン（右）。ボタンは文字なしのアイコンだけ（44px の正方形・縮まない。読み上げの名前は「コピー」） -->
 					<div class="flex items-center justify-between gap-2 mt-2">
 						<span id="skill-copy-hint" class="text-[11px] text-slate-400 min-w-0"></span>
 						<button type="button" id="skill-copy-btn" onclick="copySkillList()" aria-label="コピー" title="コピー" class="inline-flex shrink-0 items-center justify-center w-11 h-11 rounded-lg bg-[var(--uma-control)] text-white hover:bg-[var(--uma-control-hover)] transition-all cursor-pointer">
@@ -1712,11 +1644,10 @@
 
 			<!-- ② 因子セットの画像アップロード（親Aセットのみでも判定可） -->
 			<div id="step-panel-2" class="step-panel" role="tabpanel" aria-labelledby="step-tab-2" hidden>
-			<!-- T56（C-258 の (2)-4・(2)-7）: 上の文（親Aセットのみでも判定できます・親Bセットを追加すると…・スキルが1-2行重なるように…）と
-			     「＋ 親Bセットも追加する」のボタンを消し、special.html と同じタブ（親Aセット／＋親Bセット）にした。
+			<!-- 親Aセット・親Bセットはタブで切り替える（special.html と同じ）。
 			     両方のパネルは常に DOM にあり（見えていないほうは hidden）、画像は保持される。OCR と画像結合は「画像のあるセット」が対象で、
-			     どちらのタブを見ているかは関係ない（special と同じ）。タブの色は結果の表と同じ（親A＝青 .person-col-blue／親B＝赤 .person-col-red） -->
-			<!-- 右端は入れ方の切り替え「静止画｜動画」（T139・決定 519。special.html の T106 と同じ作り）。押された状態は applyUploadMode() が入れる -->
+			     どちらのタブを見ているかは関係ない。タブの色は結果の表と同じ（親A＝青 .person-col-blue／親B＝赤 .person-col-red） -->
+			<!-- 右端は入れ方の切り替え「静止画｜動画」（special.html と同じ作り）。押された状態は applyUploadMode() が入れる -->
 			<div class="uma-subtabs-row video-tabrow mb-3">
 				<div id="personset-tabs" data-usd-el="personset-tabs" onkeydown="onPersonSetTabKeydown(event)"></div>
 				<div id="upload-mode" class="upload-mode" role="group" aria-label="画像の入れ方">
@@ -1733,12 +1664,8 @@
 			<!-- 親Bセット（タブで切り替える） -->
 			<div id="personset-B-wrap" class="hidden mb-4" hidden></div>
 
-			<!-- 本育成結果（T188）。タブ「本育成結果」を選んでいる間だけ見せる。中身は js/skill-result.js（special.html と同じ） -->
+			<!-- 本育成結果。タブ「本育成結果」を選んでいる間だけ見せる。中身は js/skill-result.js（special.html と同じ） -->
 			<div id="skillres-wrap" class="mb-4" hidden></div>
-
-			<!-- 「高度な解析オプション」は T56（C-258 の (2)-8）で、このパネルのいちばん下の「!」へ移した（#adv-opts） -->
-
-			<!-- OCR の進み具合のゲージ（#progress-wrap）は T123（C-324・決定 404）で無くした。進み具合は押したボタンの中に出す（startBtnBusy） -->
 
 			<!-- 画質警告表示（対象外として除外した画像がある場合） -->
 			<div id="quality-warn-wrap" class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 whitespace-pre-line flex gap-2">
@@ -1752,9 +1679,7 @@
 				<div id="error-content"></div>
 			</div>
 
-			<!-- ボタンは共通部品（css/common.css の .uma-btn）。59セッション目・段1 で
-			     生の Tailwind 直書きから移した（ホバーと無効の扱いが special と二重管理だったため）。 -->
-			<!-- T76（C-258 の T69 への回答 6・12）: 2つのボタンは画面の下に固定した欄（#upload-bar）に入れる。注記・「!」は今の流れのまま -->
+			<!-- 処理のボタンは2つ。画面の下に固定した欄（#upload-bar）に入れる -->
 			<div id="upload-bar" class="upload-bar"><div class="upload-bar-in">
 			<button id="process-btn" type="button" onclick="processImages()" class="uma-btn uma-btn--primary uma-btn--lg w-full" disabled>
 				<i data-lucide="play" class="w-4 h-4 fill-current"></i>
@@ -1765,22 +1690,18 @@
 				<span>OCR処理＋画像結合を開始する</span>
 			</button>
 			</div></div><!-- /#upload-bar -->
-			<!-- 結合の注記。**special.html と同じ文面**にしてある（段1）。
-			     それまでは special が「1枚だけならエラー」、exam が「枚数が多いほど時間がかかる」と、
-			     互いに相手の注意が抜けていた。片方を直すときはもう片方も直すこと。 -->
+			<!-- 結合の注記。**special.html と同じ文面**にしてある。片方を直すときはもう片方も直すこと。 -->
 			<p id="stitch-set-note" class="mt-1.5 text-[11px] text-slate-400 text-center">※親Aセット・親Bセットそれぞれで1枚にまとめて結合画像を生成します。</p>
-			<!-- 画像結合の進捗バー（#stitch-progress-wrap。段2）は T123（C-324・決定 404）で無くした。結合の進み具合も押したボタンの中に出す（startBtnBusy） -->
-			<!-- 「結合画像の表示」（結果画像に何を焼き込むか。検出数カード／シナリオ因子・遺伝子／印／凡例／集計条件）。
+			<!-- 「結合画像の設定」（結合画像に何を入れるか）。
 			     ここに置いてあるのは、切り替えを効かせるには結合をやり直す必要があるから
-			     （結果画像の引き出しに置くと、切り替えてもその場では何も変わらない）。
-			     開発用の設定ではないので、「高度な解析オプション」の中には入れていない。
-			     中身（チェック5つ＋結合画像の模式図）は renderStitchShowPanel() が作る。
+			     （結合画像の引き出しでは、「画像を更新」を押すまで変わらない）。
+			     中身（チェック5つ＋結合画像の模式図など）は renderStitchShowPanel() が作る。
 			     印のチェック（#opt-attr-icons。保存キー uma-exam-attr-icons）もこの中に入る。 -->
 			<div id="stitch-show-panel"></div>
-			<!-- めろっぷ！【LTC】専用拡張モード（βテスト・C-101）。入れて判定すると、判定の結果の画面に
+			<!-- めろっぷ！【LTC】専用拡張モード（βテスト）。入れて判定すると、判定の結果の画面に
 			     めろっぷ！【LTC】さんの因子管理シートへそのまま貼れる★の数のコピーボタンが増える
-			     （いまの「★の数をコピー」の中身と出方は変えない）。状態はブラウザに覚える（uma-exam-melop-mode）。
-			     切っているあいだは、読み取りも表示もコピーも今までと1文字も変わらない（拡張モードの処理を一切通らない）。 -->
+			     （「★の数をコピー」の中身と出方は変えない）。状態はブラウザに覚える（uma-exam-melop-mode）。
+			     切っているあいだは、拡張モードの処理を一切通らない。 -->
 			<div id="melop-mode-wrap" class="mt-3 rounded-xl border border-slate-200 bg-white p-3">
 				<label class="flex items-start gap-2.5 cursor-pointer">
 					<input id="opt-melop" type="checkbox" onchange="setMelopMode(this.checked)" class="mt-0.5 rounded text-[var(--uma-control)] focus:ring-[var(--uma-focus-ring)] w-4 h-4" />
@@ -1790,11 +1711,9 @@
 					</div>
 				</label>
 			</div>
-			<!-- 「高度な解析オプション」で出るもの（切り出しプレビュー・開発ログ）の置き場。
-			     以前は照合結果のいちばん下にあったが、オプションを入れた場所から遠く、結果を読む
-			     流れの邪魔でもあったので、新UIでは処理を始めるボタンの下へ移した。
-			     旧UIでは今までどおり結果の下（#old-devlog-slot）へ戻す。
-			     オプションを切れば隠れる（renderPreview / renderDevLog）のは今までどおり。 -->
+			<!-- 「高度な解析オプション」で出るもの（切り出しプレビュー・開発ログ）の置き場。オプションを切れば隠れる（renderPreview / renderDevLog）。
+			     照合結果の引き出しの中には置かない（オプションを入れた場所から遠く、結果を読む流れの邪魔になるため）。
+			     旧UIでは結果の下（#old-devlog-slot）へ戻す。 -->
 			<div id="new-devlog-slot">
 			<!-- 切り出し画像プレビュー -->
 			<div id="preview-wrap" class="hidden border-t border-slate-200 pt-6 mt-6">
@@ -1820,9 +1739,8 @@
 			</div>
 			</div><!-- /#new-devlog-slot -->
 
-			<!-- 高度な解析オプション（T56・C-258 の (2)-8。モック T43 の形）。パネルのいちばん下の左に、丸の線の中の灰色の「!」だけを置く
-			     （押せる範囲 44px。画質の警告・エラーの「!」は三角・黄／赤なので、丸・灰の線で分ける）。押すとすぐ下に今の2つが開く。
-			     2つのチェックの id（opt-devlog・opt-preview）と中身は今までどおり。special.html と同じ作り -->
+			<!-- 高度な解析オプション。パネルのいちばん下の左に、丸の線の中の灰色の「!」だけを置く
+			     （押せる範囲 44px。画質の警告・エラーの「!」は三角・黄／赤なので、丸・灰の線で分ける）。押すとすぐ下に2つのチェックが開く。special.html と同じ作り -->
 			<div id="adv-opts" class="adv-opts">
 				<button type="button" id="adv-opts-btn" class="adv-opts-btn" aria-expanded="false" aria-controls="adv-opts-panel" aria-label="高度な解析オプション" title="高度な解析オプション" onclick="toggleAdvancedOptions()"><span aria-hidden="true">!</span></button>
 				<div id="adv-opts-panel" class="adv-opts-panel" hidden>
@@ -1898,18 +1816,14 @@
 	</div>
 
 	<!-- ===== 引き出しパネル =====
-	     special.html と同じ骨格（css/shell.css の .uma-drawer）。行き先は2つ（照合結果 / 結果画像）で
-	     （旧 UmaSkill Deck の引き出しは T104 で外した）、背景の暗転は1枚を共有し、同時に開くのは1つだけ。開閉は openDrawer() /
-	     closeDrawer() が管理する。ボタンはこのページの既存の書き方（Tailwind のユーティリティ）で
-	     組む（共通部品 .uma-btn は読んでいない）。 -->
+	     special.html と同じ骨格（css/shell.css の .uma-drawer）。背景の暗転は1枚。
+	     開閉は openDrawer() / closeDrawer() が管理する。 -->
 	<div id="drawer-backdrop" class="uma-drawer-backdrop" hidden onclick="closeDrawer()"></div>
 
-	<!-- 照合結果（★の数）。表の列が人数ぶん増えるので、他より広い引き出しにする。 -->
 	<!-- ===== 判定の結果の引き出し（「照合結果」と「結果画像」を1枚にまとめ、中のタブで切り替える）=====
-	     以前は別々の引き出しだったが、どちらも「判定した結果」で、行き来のたびに開き直すのが手間だった。
-	     FAB の項目は2つのまま（どちらを押しても同じ引き出しが開き、押した方のタブが表になる）。
+	     FAB の項目は2つ（どちらを押しても同じ引き出しが開き、押した方のタブが表になる）。
 	     未読の印は「そのタブを実際に表示したとき」だけ外す（引き出しを開いただけでは外さない）。
-	     表の列が人数ぶん増えるので、他より広い引き出し（--wide）にする。タブを変えても幅は変わらない。 -->
+	     表の列が人数ぶん増えるので、他より広い引き出し（--wide）にする。 -->
 	<aside id="result-drawer" class="uma-drawer uma-drawer--wide" hidden role="dialog" aria-modal="true" aria-label="判定の結果">
 		<div class="uma-drawer-header">
 			<div class="flex items-center gap-2 min-w-0">
@@ -1958,9 +1872,9 @@
 				<div id="result-drawer-slot" class="uma-drawer-content">
 					<!-- 結果の実体。hidden クラスは「結果があるか」の印（setSectionReady が切り替える）。 -->
 					<div id="result-wrap" class="hidden">
-						<!-- ===== Deck (αテスト) へ送る（T104・224。special の T92 と同じ形） =====
-						     以前はここに旧 UmaSkill Deck への取り込みの案内があった。新UI で、親が読めている親セットが
-						     あるときだけ出す（updateDeckAlphaSendButton）。旧 Deck への受け渡し（writeOcrHandoff）は今のまま続ける。 -->
+						<!-- ===== Deck (αテスト) へ送る =====
+						     新UI で、親が読めている親セットがあるときだけ出す（updateDeckAlphaSendButton）。
+						     旧 Deck への受け渡し（writeOcrHandoff）も別に続けている。 -->
 						<div id="deck-alpha-send-note" class="hidden mb-6">
 							<button type="button" id="deck-alpha-send-btn" onclick="sendToDeckAlpha()" class="uma-btn uma-btn--primary uma-btn--lg btn-deck-accent deck-accent w-full" aria-haspopup="dialog">
 								<i data-lucide="send" class="w-4 h-4"></i>
@@ -1971,9 +1885,7 @@
 				<!-- サマリーカード（アップロード人数に応じてJSで生成） -->
 				<div id="stat-grid" class="grid grid-cols-4 gap-3 mb-6"></div>
 	
-				<!-- ハイライト（sp70緑・緑59種・シナリオ因子・遺伝子）。
-				     以前は「緑スキルハイライト」だったが、緑スキル以外（シナリオ因子）も
-				     並べるようになったので、上位の呼び方「ハイライト」にしてある。 -->
+				<!-- ハイライト（sp70緑・緑59種・シナリオ因子・遺伝子） -->
 				<div id="exam-highlight" class="hidden rounded-xl border border-[var(--uma-deco-border)] bg-[var(--uma-deco-soft)]/50 p-4 md:p-5 mb-6">
 					<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
 						<h3 class="text-xs font-bold text-[var(--uma-deco-text)] flex items-center gap-1.5">
@@ -1990,7 +1902,7 @@
 					<p id="hl-note" class="text-[11px] text-[var(--uma-deco-strong)]/70 mt-3">※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします（本体テーブルの表示・★の判定そのものには影響しません）。</p>
 				</div>
 	
-				<!-- 検索・絞り込み・コピーを包む箱（スマホで1つの格子に組む。T100。PC では効かない） -->
+				<!-- 検索・絞り込み・コピーを包む箱（スマホで1つの格子に組む。PC では効かない） -->
 				<div id="result-ctrlbox">
 				<!-- 検索・フィルターバー -->
 				<div class="rc-ctrl flex flex-col sm:flex-row items-center justify-between gap-3 mb-2">
@@ -2006,7 +1918,7 @@
 				</div>
 				<!-- 現在の絞り込み条件に該当する**表の行数**。「全員未検出」件数から因子セット全体の
 				     充足度（あとどれだけ足りていないか）を把握できるようにするための表示。
-				     表にはシナリオ因子の行も並ぶので、**この件数だけは因子込み**（数えているのは
+				     表にはシナリオ因子の行も並ぶので、**この件数だけは因子・遺伝子込み**（数えているのは
 				     スキルの数ではなく行の数なので、「件」のまま分けない）。 -->
 				<p id="filter-result-count" class="text-[11px] text-slate-400 mb-1"></p>
 				<p class="rc-scroll-note text-[11px] text-slate-400 mb-3">※ スマホ等の狭い画面では、スキル名列を固定したまま横スクロールで確認できます。</p>
@@ -2018,11 +1930,10 @@
 					<button type="button" id="table-toggle-B" onclick="toggleTableSet(1)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer">親Bセット</button>
 				</div>
 	
-				<!-- ★の数をコピーするボタン。以前は引き出しの見出し（「閉じる」の左）にあり、
-				     実機で気づかれなかったので、結果の一覧のすぐ上へ移した。
+				<!-- ★の数をコピーするボタン。引き出しの見出しに置くと気づかれないので、結果の一覧のすぐ上に置く。
 				     旧UIではカードの見出し（#old-copy-slot）へ戻る（placeSections）。 -->
 				<div id="result-copy-slot" class="flex flex-wrap justify-end gap-2 mb-2">
-					<!-- めろっぷ！【LTC】専用拡張モード（C-101）のコピー。拡張モードを入れて判定したときだけ出す
+					<!-- めろっぷ！【LTC】専用拡張モードのコピー。拡張モードを入れて判定したときだけ出す
 					     （親Bセットのほうは、親Bセットの結果があるときだけ）。出し入れは renderMelopCopyButtons()。 -->
 					<button type="button" id="melop-copy-btn-A" onclick="copyMelopSet(0)" hidden class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-blue-300 text-blue-700 text-xs font-semibold hover:bg-blue-50 transition-all shadow-xs cursor-pointer">
 						<i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
@@ -2077,15 +1988,12 @@
 						<span>入力画面に戻る</span>
 					</button>
 				</div>
-				<!-- 結合画像を見ながら表示を変えて作り直す（③）のパネルは、この引き出しの右下の丸ボタン
-				     （T212-H2 からは各セットの箱の「結合画像の設定」。パネルはこの <aside> の末尾）から開く。以前ここにあった「表示を変更」の
-				     折りたたみは、そのパネルに置き換えて廃止した（2026-09-15・41セッション目）。 -->
 				<div id="stitch-drawer-slot" class="uma-drawer-content">
 					<div id="stitch-result-wrap" class="hidden">
 						<div id="stitch-result-content" class="space-y-4"></div>
 					</div>
 				</div>
-				<!-- 保存するときの名前。結果を見てから名付けられるよう、画像の下（タブの下）に1つだけ置く（T272: 画像を画面に収める高さを増やすため、上から下へ移した）。
+				<!-- 保存するときの名前。結果を見てから名付けられるよう、画像の下（タブの下）に1つだけ置く（画像の上に置くと、画像を画面に収める高さが減る）。
 				     #stitch-result-wrap の**外**に置いてある。旧UIへ切り替えると
 				     #stitch-result-wrap は #old-stitch-slot へ移動するが、この欄は移動させない
 				     （旧UIは廃止に向かっている画面なので、新UIにだけ置く。
@@ -2109,14 +2017,12 @@
 			</div>
 		</div>
 		<!-- ===== 引き出しの中の「結合画像の設定」（③） =====
-		     T212-H2: 開くのは右下の丸ボタンでなく、各セットの箱の「PNGをダウンロード」の左の「結合画像の設定」（.stitch-set-btn。makeStitchSetBtn）。
-		     「結合画像の表示」のタブを表示していて結合画像があるときだけ出す。出し入れは updateDrawerStitchFab()
-		     （setSectionReady('stitch') とタブの切り替えから呼ぶ）。
+		     各セットの箱の「PNGをダウンロード」の左の「結合画像の設定」（.stitch-set-btn。makeStitchSetBtn）から開く。
+		     ボタンは、結合画像が見えているとき（「結合画像の表示」のタブ、または並べて表示）だけ出す。出し入れは updateDrawerStitchFab()。
 		     引き出し本体は fixed＋transform なので、パネルは absolute でその内側に張り付き、本文をスクロールしても画面上の位置は変わらない。
-		     押すと設定パネル（.uma-popover--drawer。641px 以上は引き出しの上寄り、640px 以下は引き出しの
-		     下辺からのシート・高さは半分まで・暗転なし）を開く。中身は②と同じ renderStitchShowPanel
-		     （模式図なし・id は drawer-）と「画像を更新」。更新の可否・案内・多重実行の防止は③の既存の
-		     実装（updateStitchRefreshUi / refreshStitchedImages）。更新後もパネルは開いたまま。
+		     パネル（.uma-popover--drawer）は、641px 以上は引き出しの上寄り、640px 以下は引き出しの
+		     下辺からのシート・高さは半分まで・暗転なし。中身は②と同じ renderStitchShowPanel
+		     （模式図なし・id は drawer-）と「画像を更新」（updateStitchRefreshUi / refreshStitchedImages）。更新後もパネルは開いたまま。
 		     閉じ方は ✕・パネルの外（引き出しの本文）のクリック・Esc（Esc は引き出しより先にこちらを閉じる）。
 		     旧UIでは引き出しを使わないので出ない。 -->
 		<div id="stitch-drawer-pop" class="uma-popover uma-popover--drawer" hidden role="dialog" aria-labelledby="stitch-drawer-pop-title">
@@ -2173,7 +2079,7 @@
 			</span>
 		</button>
 
-		<!-- T104（224）: 旧 UmaSkill Deck の引き出しをやめ、押すと deck-alpha.html を開く（fabOpenDeckAlpha）。旧 Deck の取り込み待ちのバッジは出さない -->
+		<!-- 押すと deck-alpha.html を開く（fabOpenDeckAlpha） -->
 		<button id="fab-item-deck" type="button" class="uma-fab-item deck-accent" onclick="fabOpenDeckAlpha()">
 			<span>Deck (αテスト)</span>
 			<span class="uma-fab-icon">
@@ -2221,37 +2127,30 @@
 		/* ============================================================
 		 * 技能試験 対象スキル（固定データ・このツール専用）
 		 *
-		 * 【恒久ルールの例外について】
-		 * common.js / special.html は「スキルリストの内容に関する
-		 * 決め打ち・ハードコードは禁止」という恒久ルールを持つ（汎用ツールとして
-		 * 任意のスキルリストに対応するため）。
-		 * 本ツール(exam.html)は「技能試験」という対象スキルが固定された用途に
-		 * 特化するものであり、対象スキル（2026-11-10 から134種）を事前登録することがユーザーの明示的な要望・
-		 * 承認事項である。よってこのファイルに限り、上記恒久ルールの意図的な
-		 * 例外として、スキル名をハードコードしている。
-		 * （このような例外を伴う特殊ツールを新設する際は、その都度ユーザーに
-		 * 　例外扱いとしてよいか確認すること。）
+		 * 【恒久ルールの例外】
+		 * common.js / special.html は「スキルリストの内容を決め打ちしない」という決まりを持つ。
+		 * このファイルだけは、対象スキルが固定された技能試験に特化したツールなので、
+		 * おいもさんの承認を得た例外として、対象スキル（135種）の名前をここに書いている。
+		 * （このような例外を増やすときは、その都度おいもさんに確認すること。）
 		 *
-		 * 【持ち方（2026-09-11・第2段階 手順1）】
+		 * 【持ち方】
 		 * 各スキルは「UmaSkill Deck マスター（uma-skill-deck-skills.json）の id」と
 		 * 「このツールでの表示名」の組で持つ。sp70緑・緑59種・目覚めペアの判定は
 		 * すべて id で行い、名前は表示・OCR照合・コピー用にだけ使う。
 		 * 名前をマスターから引かずにここへ残しているのは次の2つの理由による。
 		 *   1. exam はマスターJSONが読めない環境（file:// など）でも単体で動く。
 		 *      名前をマスターに頼ると、その性質を失う。
-		 *   2. 表示・コピーの表記を変えないため。名前は従来どおり「右回り〇」（U+3007）・
-		 *      「トリック(前)」（半角括弧）のままにする。マスター側は「○」（U+25CB）・
+		 *   2. 表示・コピーの表記を変えないため。名前は「右回り〇」（U+3007）・
+		 *      「トリック(前)」（半角括弧）で持つ。マスター側は「○」（U+25CB）・
 		 *      全角括弧で、揃えると利用者のスプレッドシート側の照合（VLOOKUP等）が
 		 *      黙って外れるおそれがある。
 		 * 名前とマスターの食い違いは npm run test:norm が見張る
 		 * （normalizeText 後の文字列がマスターと一致しなければ落ちる）。
 		 * ============================================================ */
-		// 2026-11-10（DA01・おいもさんの決定）: 既定の対象は「ツールの効率のデータ（data/skill-efficiency.json）で効率 4.40 以上のスキル」で134種。
-		// 狼煙を上げて（ex-1700）はマスターに無い拡張スキルで、id は data/extended-skills.json の独自ID（名前の照合は test:norm が拡張スキルの名前で見る）。
-		// 末尾ではなくゲーム内の並び（data/skill-display-order.json）の位置（勝負勘 の次）に入れた（一覧・コピー・表の並びがゲーム内の並びのまま揃うように）。
-		// 2026-11-30（DA05）: 同じ決まりで 閃脚気鋭・序（ex-1714・効率 6.626）を 狼煙を上げて の次に入れて135種。
-		// 2026-11-30（DA06）: 同じ決まりで 閃脚気鋭・破（ex-1731・効率 6.023）を 閃脚気鋭・序 の前（ゲーム内の並び）に入れて136種。
-		// 2026-12-01（DA08・C-433）: 閃脚気鋭・破（ex-1731）は 閃脚気鋭・序 とヒントLvを共有する上位の白（◎と同じ扱い）で、めろっぷの行も既定も持たないので外して135種。
+		// 既定の対象は「ツールの効率のデータ（data/skill-efficiency.json）で効率 4.40 以上のスキル」で135種。
+		// 狼煙を上げて（ex-1700）と 閃脚気鋭・序（ex-1714）はマスターに無い拡張スキルで、id は data/extended-skills.json の独自ID（名前の照合は test:norm が拡張スキルの名前で見る）。
+		// 末尾に足さず、ゲーム内の並び（data/skill-display-order.json）の位置に入れる（一覧・コピー・表の並びがゲーム内の並びで揃うように）。
+		// 閃脚気鋭・破（ex-1731）は 閃脚気鋭・序 とヒントLvを共有する上位の白（◎と同じ扱い）なので入れない（C-433）。
 		const EXAM_SKILL_LIST = [
 		{ id: '1', name: '右回り〇' },
 		{ id: '2', name: '左回り〇' },
@@ -2391,14 +2290,14 @@
 		];
 
 		// sp70緑（17種）。EXAM_SKILL_LISTの部分集合（マスターID）。
-		// 並び順はコピー機能の出力順になるので、従来の名前の並びをそのまま保っている。
+		// 並び順はコピー機能の出力順になるので、変えない。
 		const SP70_GREEN_17_IDS = [
 			'8', '9', '10', '11', '12', '156', '157', '181', '182', '183',
 			'184', '185', '186', '231', '256', '375', '376'
 		];
 
 		// 緑59種（適性証明系）。sp70緑17種をすべて含む上位集合。EXAM_SKILL_LISTの部分集合（マスターID）。
-		// 並び順はコピー機能の出力順になるので、従来の名前の並びをそのまま保っている。
+		// 並び順はコピー機能の出力順になるので、変えない。
 		const GREEN_59_IDS = [
 			'1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
 			'11', '12', '13', '14', '15', '16', '17', '18', '19', '20',
@@ -2428,21 +2327,21 @@
 		/* ============================================================
 		 * 対象スキルの範囲（軸1）と シナリオ因子（軸2）
 		 *
-		 * 軸1（排他3択・targetScopeMode）
-		 *   'default'  … EXAM_SKILL_LIST の135種そのまま（従来どおり・既定）
-		 *   'expanded' … 135種 ＋ EXPANDED_EXTRA_SKILL_LIST の5種
-		 *   'curated'  … 135種 − CURATED_EXCLUDED_IDS の12種
+		 * 軸1（排他4択・targetScopeMode）
+		 *   'default'    … EXAM_SKILL_LIST の135種そのまま（既定）
+		 *   'expanded'   … 135種 ＋ EXPANDED_EXTRA_SKILL_LIST の5種
+		 *   'curated'    … 135種 − CURATED_EXCLUDED_IDS の12種
+		 *   'efficiency' … 効率の区間で選んだスキル
 		 * 軸2（独立・selectedScenarioFactors）
 		 *   SCENARIO_INHERITANCE_FACTORS の24件から選んだぶんを、軸1の状態に
-		 *   関わらず足す。1種も選んでいなければ従来どおり何も足さない。
+		 *   関わらず足す。1種も選んでいなければ何も足さない。
 		 *
 		 * 内部の識別子は優劣を含まない中立な名前にすること（default / expanded /
-		 * curated / scenarioFactors）。画面に出す呼び名は「既定」「対象を広げる」
-		 * 「対象を絞る」で確定済み（C-46）。呼び名が変わってもこの識別子は変えない。
+		 * curated / efficiency / scenarioFactors）。画面の呼び名が変わってもこの識別子は変えない。
 		 *
-		 * EXAM_SKILL_LIST（135種）自体はこれまでどおり固定で、足し引きはすべて
+		 * EXAM_SKILL_LIST（135種）自体は固定で、足し引きはすべて
 		 * この下の定数と rebuildSkillList() で行う。135件という数は
-		 * tests/ocr/check-normalization.mjs が見張っているので動かさない。
+		 * tests/ocr/check-normalization.mjs が見張っている。
 		 * ============================================================ */
 
 		// 対象拡張（'expanded'）で足す5種。マスター445種にはあるが135種には無いもの。
@@ -2529,10 +2428,10 @@
 		 * マスターの表記（右回り○）でも同じ ID に着く。将来 Deck から来た名前で
 		 * skillList が差し替わっても、sp70緑・緑59種の集計が数え落とさないための備え。
 		 * ------------------------------------------------------------ */
-		// ①の「一覧を確認する」の表示の並び（スキルの既定の並び＝ゲーム内の並び。2026-10-27・おいもさんの決定）。
+		// ①の「一覧を確認する」の表示の並び（スキルの既定の並び＝ゲーム内の並び）。
 		// 正本は data/skill-display-order.json。exam は core を読まず file:// でも動く決まりなので、一覧に出る名前（135種・広げる5種・
-		// シナリオ因子・遺伝子）をこの順で埋め込む。食い違いは test:norm が見張る。**変えるのは一覧の表示の順だけ**
-		// （コピー・②の表・結合画像・sp70緑・緑59種は、これまでどおり EXAM_SKILL_LIST などの並び）。
+		// シナリオ因子・遺伝子）をこの順で埋め込む。食い違いは test:norm が見張る。**この並びを使うのは一覧の表示だけ**
+		// （コピー・②の表・結合画像・sp70緑・緑59種は、EXAM_SKILL_LIST などの並び）。
 		const EXAM_REGISTRY_DISPLAY_ORDER = [
 			'右回り〇', '左回り〇', '東京レース場〇', '中山レース場〇', '阪神レース場〇', '京都レース場〇',
 			'中京レース場〇', '札幌レース場〇', '函館レース場〇', '福島レース場〇', '新潟レース場〇', '小倉レース場〇',
@@ -2575,7 +2474,7 @@
 			EXAM_NAME_BY_ID[s.id] = s.name;
 			EXAM_ID_BY_NORM[normalizeText(s.name)] = s.id;
 		});
-		// スキル名からマスターIDを引く。表に無い名前（カスタム追加分・シナリオ因子）は null。
+		// スキル名からマスターIDを引く。表に無い名前（シナリオ因子・遺伝子など）は null。
 		function examSkillId(name) {
 			return EXAM_ID_BY_NORM[normalizeText(name)] || null;
 		}
@@ -2603,12 +2502,10 @@
 		 *   → 上限 = floor(最小距離 / 2)
 		 *
 		 * 現在のカタログの最小距離は 2（「豊食祭シナリオ・にんじん」と「…にんにく」、
-		 * 「メカウマ娘シナリオ・SPD」と「…STM」「…POW」）なので、上限は 1 になる。
-		 * 距離2まで緩めると、2文字の誤読で別のシナリオ名そのものになり得るため危険
-		 * （C-29 が完全一致だけにした理由）。
+		 * 「メカウマ娘シナリオ・SPD」と「…STM」）なので、上限は 1 になる。
+		 * 距離2まで緩めると、2文字の誤読で別のシナリオ名そのものになり得るため危険。
 		 *
-		 * さらに **1 で頭打ちにする**。将来カタログの名前どうしが離れても、
-		 * 2文字以上のずれは採らないと決めたため（47セッション目）。
+		 * さらに **1 で頭打ちにする**。カタログの名前どうしが離れても、2文字以上のずれは採らない。
 		 * 最小距離が 2 のままであることは tests/visual/run-smoke.mjs が見張る。
 		 * ------------------------------------------------------------ */
 		const SCENARIO_FACTOR_MIN_DISTANCE = (function () {
@@ -2659,14 +2556,11 @@
 		 *   ① どれかのOCR行の正規化文字列に、その名前の正規化文字列がそのまま入っている
 		 *      （＝common.js の「完全一致」と同じ判定を、後からもう一度かける）
 		 *   ② どれかのOCR行が、24種の中でその名前にだけ距離 SCENARIO_FACTOR_NEAR_LIMIT 以内で近い
-		 *      （nearestScenarioFactor。47セッション目に追加）
+		 *      （nearestScenarioFactor）。元画像のOCRが「アオハル杓シナリオ」のように
+		 *      1文字違いでしか読めないことがあり、①だけでは落ちるため。
 		 *
-		 * ②を足した理由: 実機で「アオハル杯シナリオ」を選んでいたのに検出されなかった。
-		 * 元画像のOCRが「アオハル杓シナリオ」「アオムハル杯シナリオ」と1文字違いでしか
-		 * 読めず、①だけでは落ちていた（判定は元画像のOCRで行う。結合画像は判定に使わない）。
-		 *
-		 * 白スキル135種側の判定には触らない。common.js を変えずに済ませるため、
-		 * 照合の中ではなくここで落としている。
+		 * 判定は元画像のOCRで行う（結合画像は使わない）。白スキル135種側の判定には触らない。
+		 * common.js を変えずに済ませるため、照合の中ではなくここで落としている。
 		 */
 		// run … 押した時点のスナップショット（captureRun）。渡されればそのシナリオ因子の選択を見る。
 		function applyScenarioFactorStrictMatch(res, lines, run) {
@@ -2697,14 +2591,12 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 遺伝子（10種・軸3。66セッション目・段F。**αテスト中**）
+		 * 遺伝子（10種・軸3）
 		 *
 		 * 正本は data/aptitude-genes.json（シナリオ因子と同じ追加カタログの置き場）。
 		 * ここにあるのはその写しで、exam.html が file:// でも単体で動く性質を保つため
 		 * （135種・シナリオ因子24種を埋め込んでいるのと同じ理由。冒頭のコメント参照）。
-		 * **exam は uma-skill-deck-core.js を読まないので、10件のために fetch の配線を
-		 * 増やすのは割に合わない**という判断（C-67 の7節 (5)）。正本との食い違いは
-		 * npm run test:norm が見張る。
+		 * 10件のために fetch の配線は増やさない。正本との食い違いは npm run test:norm が見張る。
 		 * ※ ここも名前だけを持つ。id は Deck 側（保存済みシートが指す鍵）の都合なので
 		 *   正本と core だけが持ち、exam は名前で受け渡す。
 		 *
