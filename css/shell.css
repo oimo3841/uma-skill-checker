@@ -1,28 +1,28 @@
 /* ============================================================
  * Uma Tools 共通スタイル — 3/3 画面の骨格（css/shell.css）
  *
- * special.html / exam.html で共有する。中身は
- *   ステップ1・2のタブ／右下の折りたたみFAB／引き出しパネル／
- *   手前に重ねるダイアログ（使い方ガイド・UI切り替えの告知）／「新UI」バッジ
- * の骨格。もともと special.html の <style> にあったものを、exam.html にも同じ
- * 画面構成を持ち込むために切り出した（2026-09-11）。
+ * special.html / exam.html / uma-skill-deck.html で共有する。中身は
+ *   ステップのタブ／帯のタブ／右下の折りたたみFAB／左下の「元に戻す」／引き出しパネル／
+ *   手前に重ねるダイアログ（使い方ガイド・お知らせなど）／小さな設定パネル
+ * の骨格。
  *
  * 前提:
  *   - 色・寸法は css/tokens.css のトークン経由。直書きの色は「ツールに依らない意味」
  *     （暗転＝slate-900 の半透明）のものだけ。押せる部品は --uma-control、未読の丸は
- *     --uma-notify（2026-09-15・43セッション目に橙の直書きをやめた）。
- *   - ツールごとに変える値（FAB の影）は :root のトークンにし、各HTMLの <style> で上書きする。
+ *     --uma-notify。
+ *   - ツールごとに変える値（本文の下端に空ける余白など）は :root のトークンにし、各HTMLの <style> で上書きする。
  *   - マークアップ側のボタンは共通部品（.uma-btn 等）を使っても、ページ固有の
  *     ユーティリティで書いてもよい。このファイルは骨格の箱だけを描く。
  *   - [hidden] の規則に !important が付いているのは、display:flex を持つ箱を
- *     hidden 属性で確実に消すため（F-13）。run-verify.mjs はこのファイルの !important を
+ *     hidden 属性で確実に消すため（同じ詳細度では、Tailwind の preflight の [hidden] が
+ *     後ろに来ないため効かない）。run-verify.mjs はこのファイルの !important を
  *     「[hidden] と prefers-reduced-motion に限る」という条件で検査する。
  * 読み込み順は tokens → common → shell → Tailwind → 各HTMLの<style>。
  * ============================================================ */
 
 :root {
 	/* 版数の印。tokens.css の --common-css-version と同じ文字列にする。 */
-	--uma-shell-css-version: "2026-11-23c";
+	--uma-shell-css-version: "2026-12-23a";
 
 	/* ===== 右下固定ナビ（FAB）の寸法 =====
 	   トーストの退避位置・本文の下端余白もこの変数から計算するので、
@@ -33,8 +33,7 @@
 	--uma-fab-icon: 36px;              /* サブボタンのアイコン丸の直径 */
 	--uma-fab-font: var(--uma-fs-sm);  /* サブボタンのラベル */
 	--uma-fab-reserve: 18rem;          /* 本文の下端に空ける余白（展開時の高さ+余白） */
-	/* メインボタンの影。メインボタンが3ツール共通の黒（--uma-control）になったので、影も無彩色で揃える
-	   （2026-09-15・43セッション目に special の緑系・exam の藍系の上書きを外した）。 */
+	/* メインボタンの影。どのツールでも同じ無彩色 */
 	--uma-fab-shadow: 0 10px 20px -6px rgba(15, 23, 42, .35);
 }
 
@@ -53,11 +52,10 @@
 }
 
 /* ============================================================
- * ステップ1・2のタブ
+ * ステップのタブ
  *
- * 以前は「①スキルリスト」「②画像アップロード」を別々のカードで縦に並べていた。
- * ①は一度用意したら触らないのに、②へ行くたびに①の全高をスクロールして
- * 通り過ぎる必要があった。1枚のカードに重ねてタブで切り替える。
+ * 各ステップの中身を1枚のカードに重ねて、タブで切り替える（別々のカードで縦に並べると、
+ * ②へ行くたびに、一度用意したら触らない①の全高をスクロールして通り過ぎることになる）。
  * 隠れている側の状況は、タブに出す件数バッジ（スキル件数／画像枚数）で分かる。
  * ============================================================ */
 .step-tabs {
@@ -66,11 +64,10 @@
 	border-bottom: 1px solid var(--uma-border);
 }
 .step-tab {
-	/* 等分（1 1 0）ではなく**中身の幅を基準に縮める**（1 1 auto）。min-width:0 とラベル側の
+	/* 等分（1 1 0）ではなく中身の幅を基準に縮める（1 1 auto）。min-width:0 とラベル側の
 	   省略で、狭い画面でも枠から溢れさせない。
-	   等分をやめた理由（C-63 の (2)）: ①のタブに「除外N種」のバッジを入れたところ、
-	   375px で3等分するとバッジと丸数字で幅を使い切り、**ラベルが1文字まで削られた**。
-	   中身を基準にすると、バッジを持つタブのぶんだけ取り分が増えて名前が読める。 */
+	   等分にすると、375px ではバッジを持つタブがバッジと丸数字で幅を使い切り、
+	   ラベルが1文字まで削られる。 */
 	flex: 1 1 auto; min-width: 0;
 	display: flex; align-items: center; gap: var(--uma-sp-2);
 	padding: var(--uma-sp-2) var(--uma-sp-2-5);
@@ -81,8 +78,8 @@
 	transition: color var(--uma-transition), border-color var(--uma-transition);
 }
 .step-tab:hover { color: var(--uma-text-heading); }
-.step-tab:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; border-radius: var(--uma-r-tool); } /* T212-E3: 輪の角 3px */
-/* 選んでいるタブの下線は操作の色（黒）。ページの色ではない */
+.step-tab:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; border-radius: var(--uma-r-tool); }
+/* 選んでいるタブの下線は操作の色。ページの色ではない */
 .step-tab[aria-selected="true"] { color: var(--uma-text-heading); border-bottom-color: var(--uma-control-mark); }
 .step-tab-num {
 	flex: none; width: 24px; height: 24px; border-radius: var(--uma-r-full);
@@ -99,45 +96,38 @@
 	padding: var(--uma-sp-0-5) var(--uma-sp-1-5); border-radius: var(--uma-r-tool);
 	background: var(--uma-surface-muted); color: var(--uma-text-subtle);
 }
-/* 注意を引く件数（いまは①の「除外N種」だけ。C-63 の (2)）。
+/* 注意を引く件数（①の「除外N種」）。
    「何かを外している」ことの印なので、他のバッジと同じ形のまま色だけ赤にする。
-   **枠のぶんは内側の余白から引く**（64セッション目・段E-3）。引かないと枠の無いバッジより
-   外側が 2px 大きくなり、並んだときに大きさが揃わない。**幅も 2px 増えるので、
-   狭い画面では折り返しの境目まで変わる**（exam のタブが1行から2行になるのを実測した）。 */
+   枠のぶんは内側の余白から引く。引かないと枠の無いバッジより外側が 2px 大きくなり、
+   並んだときに大きさが揃わない。幅も 2px 増えるので、狭い画面では折り返しの境目まで変わる。 */
 .step-tab-badge--alert {
 	background: var(--uma-danger-bg); color: var(--uma-danger-text);
 	border: 1px solid var(--uma-danger-border);
 	padding: calc(var(--uma-sp-0-5) - 1px) calc(var(--uma-sp-1-5) - 1px);
 }
-/* **そのステップに必要なものが揃っている**ことを表す件数（いまは②の「N種」だけ。
-   64セッション目・段E-3）。①の「除外N種」（--alert）と対になる ―― 赤は「外している
-   ものがある（注意）」、緑は「用意ができている」。**数が0のときは出さない**運用なので、
-   出ている＝揃っている、で意味が一致する。
-   名前は色（--green）でも用途（--count）でもなく、**何を表す件数か**を名乗らせている（F-59）。 */
+/* そのステップに必要なものが揃っていることを表す件数（②の「N種」）。
+   ①の「除外N種」（--alert）と対になる ―― 赤は「外しているものがある（注意）」、
+   緑は「用意ができている」。数が0のときは出さない運用なので、出ている＝揃っている、で意味が一致する。
+   名前は色（--green）でも用途（--count）でもなく、何を表す件数かを名乗らせている。 */
 .step-tab-badge--ready {
 	background: var(--uma-success-bg); color: var(--uma-success-text);
 }
 .step-tab-badge[hidden] { display: none !important; }
-/* 狭い画面では、タブの余白と間隔を詰めて名前に幅を回す（C-63 の (2)）。
-   ①に「除外N種」のバッジが入ったぶん、375px で名前が削られるため。
-   丸数字・バッジ・下線の扱いは変えない。 */
+/* 狭い画面では、タブの余白と間隔を詰めて名前に幅を回す（375px で、バッジのぶん名前が削られるため）。 */
 @media (max-width: 480px) {
 	.step-tabs { gap: var(--uma-sp-1); }
 	/* 名前とバッジが1行に収まらないときは、バッジを名前の下へ回す。
-	   名前を1〜2文字まで削るより、2行にするほうが読める（375px で実測）。
-	   **折り返した行は上に詰める**（64セッション目・段E-2）。既定の align-content は
-	   1行しかないタブ（バッジの無い③）の行を縦に伸ばし、`align-items: center` と相まって
-	   **そのタブだけ丸数字と名前が下へ沈んでいた**。 */
+	   名前を1〜2文字まで削るより、2行にするほうが読める。
+	   折り返した行は上に詰める。既定の align-content は1行しかないタブ（バッジの無いタブ）の行を縦に伸ばし、
+	   `align-items: center` と相まって、そのタブだけ丸数字と名前が下へ沈む。 */
 	.step-tab { gap: var(--uma-sp-1); padding-left: var(--uma-sp-1); padding-right: var(--uma-sp-1); flex-wrap: wrap; align-content: flex-start; }
-	/* **折り返しのきっかけになるのはバッジだけ**にする（64セッション目・段E-2）。
-	   basis が auto（＝名前の実寸）だと、名前が長いタブでは**名前そのものが丸数字の下へ
-	   回って**しまい、タブごとに名前の高さが変わっていた。basis を 0 にすると名前は
-	   残り幅まで縮んで（溢れは `text-overflow` で省略）、丸数字の隣に必ず並ぶ。
-	   min-width（4em）は残す ―― これが無いと名前が1文字まで削られ、バッジが名前の
-	   横に居座る（C-63 の (2) で実測した失敗。375px で名前の幅が 15px になる）。 */
+	/* 折り返しのきっかけになるのはバッジだけにする。basis が auto（＝名前の実寸）だと、
+	   名前が長いタブでは名前そのものが丸数字の下へ回り、タブごとに名前の高さが変わる。
+	   basis を 0 にすると名前は残り幅まで縮んで（溢れは `text-overflow` で省略）、丸数字の隣に必ず並ぶ。
+	   min-width（4em）が無いと名前が1文字まで削られ、バッジが名前の横に居座る。 */
 	.step-tab-label { flex: 1 1 0; min-width: 4em; }
 	.step-tab-num { width: 20px; height: 20px; }
-	/* 折り返したバッジは、右端ではなく**そのタブの左端**に置く（どのタブのものか分かるように）。
+	/* 折り返したバッジは、右端ではなくそのタブの左端に置く（どのタブのものか分かるように）。
 	   1行に収まるときは、名前が残り幅まで伸びるので見え方は変わらない。 */
 	.step-tab-badge { padding: var(--uma-sp-0-5) var(--uma-sp-1); margin-left: 0; }
 	/* 枠のぶんを引くのは、余白を詰めたここでも同じ（上の --alert と同じ理由）。 */
@@ -148,16 +138,15 @@
 #ui-mode-badge[hidden] { display: none !important; }
 
 /* ============================================================
- * 帯のタブ（.uma-subtabs）— タブの中で「どれを扱うか」を選ぶ2段目のタブ（C-54）
+ * 帯のタブ（.uma-subtabs）— タブの中で「どれを扱うか」を選ぶ2段目のタブ
  *
  * ステップのタブ（上の .step-tab）の下に置く、保存した編成／スキルセット／親A・親Bセットの
- * 切り替え。見た目はステップのタブと同じ規則（選択中は黒の下線＋濃い文字、未選択は灰）。
- * 帯は**横だけ**スクロールする（縦は動かない＝斜めスクロールにならない。C-51 の10節⑥）。
- * 狭い画面ではタブを固定幅にして「＋ 新規」＋3件が見え、4件目からは左右スワイプ。
- * **選択中のタブだけ幅を広げ、名前と件数まで読める**ようにする（C-54 の (8)）。
- * 描画は js/uma-skill-deck-core.js の tabStrip.html()（Exam で使うときは core.js を読み込む）。
+ * 切り替え。見た目はステップのタブと同じ規則（選択中は操作色の下線＋濃い文字、未選択は灰）。
+ * 帯は横だけスクロールする（縦は動かない＝斜めスクロールにならない）。
+ * 選択中のタブだけ幅を広げ、名前と件数まで読めるようにする。
+ * 描画は js/uma-skill-deck-core.js の tabStrip.html()（Exam は core.js を読まないので、exam.html が自前で描く）。
  * 色付き（.uma-subtab--tinted）は --uma-subtab-tint-* を持つクラスと組み合わせて使う
- * （special の親A／親Bセット＝ .person-col-blue / .person-col-red）。
+ * （special・exam の親A／親Bセット＝ .person-col-blue / .person-col-red）。
  * ============================================================ */
 .uma-subtabs-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-2); }
 .uma-subtabs {
@@ -181,7 +170,7 @@
 	background: var(--uma-surface-muted); color: var(--uma-text-subtle);
 }
 .uma-subtab:hover { color: var(--uma-text-heading); }
-.uma-subtab:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; border-radius: var(--uma-r-tool); } /* T212-E3: 輪の角 3px */
+.uma-subtab:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; border-radius: var(--uma-r-tool); }
 .uma-subtab[aria-selected="true"] { color: var(--uma-text-heading); border-bottom-color: var(--uma-control-mark); }
 .uma-subtab[aria-selected="true"] .uma-subtab-count { background: var(--uma-surface-inverse); color: var(--uma-text-inverse); }
 .uma-subtab--new { font-weight: 700; }
@@ -196,9 +185,8 @@
 }
 @media (max-width: 640px) {
 	.uma-subtabs { flex-basis: 100%; }   /* 見出しの下の行へ折り返し、帯に幅いっぱいを使う */
-	/* タブの幅は名前に合わせる（帯の半分まで）。それまでは 72px 固定で「＋新規＋3件が見える」ことを
-	   優先していたが、件数バッジのぶんで名前が2文字＋「…」になり読めなかった（C-55 の (2)）。
-	   名前の長さぶんだけ幅を取り、収まらないぶんは横スワイプで届く。件数バッジは flex: none なので
+	/* タブの幅は名前に合わせる（帯の半分まで。固定の幅にすると、件数バッジのぶんで名前が
+	   2文字＋「…」になり読めない）。収まらないぶんは横スワイプで届く。件数バッジは flex: none なので
 	   縮まず、名前の側が「…」で切れる。選択中はさらに広げる（帯の 3/4 まで）。 */
 	.uma-subtab { width: auto; min-width: 56px; max-width: 50%; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); }
 	.uma-subtab[aria-selected="true"] { max-width: 75%; }
@@ -209,11 +197,9 @@
 }
 
 /* ===== 画面固定ナビ（右下・折りたたみFAB） =====
-   画面右端に取っ手を常時出しておく方式をやめ、右下のメインボタン1つに畳んだ。
-   行き先は「UmaSkill Deck（引き出し）」「画像結合レビュー」「OCRの照合結果」の3つで、
-   メインボタンに近い順＝押す頻度の高い順に並べる。
+   行き先（結合画像・照合結果・Deck など）を右下のメインボタン1つに畳む。
 
-   ・.uma-fab-nav が fixed のクラスタ本体。子は「サブ3つ → メインボタン」の順。
+   ・.uma-fab-nav が fixed のクラスタ本体。子は「サブ → メインボタン」の順。
    ・展開状態は .open クラス1つで表す（JS側は setFabOpen() だけを触ればよい）。
    ・スマホの片手操作を基準に、右下 16px・タッチ領域 44px・間隔 12px を最低線にした。 */
 .uma-fab-nav {
@@ -222,15 +208,13 @@
 	bottom: calc(var(--uma-fab-edge) + env(safe-area-inset-bottom, 0px));
 	z-index: 70;
 	/* align-items: stretch で、サブボタンをこの箱の幅（＝いちばん長いラベルのボタンの幅）に
-	   揃える。箱そのものの幅は中身に合わせて決まるので、ラベルが変わっても自動で追従する
-	   （ピクセルで固定しない。2026-09-15・43セッション目）。メインボタンだけは丸のままに
-	   したいので、下の .uma-fab-main で align-self: flex-end に戻す。 */
+	   揃える。箱そのものの幅は中身に合わせて決まるので、ラベルが変わっても自動で追従する。
+	   メインボタンだけは丸のままにしたいので、下の .uma-fab-main で align-self: flex-end に戻す。 */
 	display: flex; flex-direction: column; align-items: stretch; gap: var(--uma-fab-gap);
 	/* 外枠そのものはクリックを受け取らない。畳んでいる間もこの箱は
-	   「見えないサブボタン3つ＋間隔＋メインボタン」ぶんの高さを持ち、右下に
-	   約170×250px の透明な板として居座る。何も指定しないと、その板の下にある
-	   テンプレート行の編集／複製／削除ボタンが、スクロール位置によって
-	   押せなくなる（実測で 900px幅は6箇所・375pxは8箇所がブロックされていた）。
+	   「見えないサブボタン＋間隔＋メインボタン」ぶんの高さを持ち、右下に
+	   透明な板として居座る。何も指定しないと、その板の下にあるボタンが、
+	   スクロール位置によって押せなくなる。
 	   受け取るのはメインボタンと、展開中のサブボタンだけ。 */
 	pointer-events: none;
 }
@@ -247,13 +231,11 @@
 	.uma-fab-nav { right: max(var(--uma-fab-edge), calc(50% - 512px)); }
 }
 
-/* ===== 画面固定の「元に戻す」（左下の黒いピル） =====
-   Deck の「即実行＋元に戻す」の受け皿。履歴がある間だけ出し、どのタブ・どのスクロール位置でも
-   同じ場所（左下＝右下の FAB と対称・同じ高さ）にある（C-55 の (4)(5)。56セッション目）。
-   もともと Deck 単独ページの左下にあった固定ボタンを共通部品にし、special にも出すようにした
-   （それまで special では②のパネルの下にインラインで出るだけで、①で除外しても見えなかった）。
-   ・表示／非表示は JS が hidden 属性で切り替える（Deck: 履歴 0 で隠す。special: 履歴 0 と、
-     引き出しを開いている間＝Deck の引き出しの中に Deck 自身の「元に戻す」があり二重に見えるため）。
+/* ===== 画面固定の「元に戻す」（左下） =====
+   「即実行＋元に戻す」の受け皿。履歴がある間だけ出し、どのタブ・どのスクロール位置でも
+   同じ場所（左下＝右下の FAB と対称・同じ高さ）にある。special と Deck 単独ページが使う。
+   ・履歴の有無での表示は JS が切り替える（Deck は hidden 属性、special は style.display。
+     special の hidden 属性は、引き出しを開いている間に隠すために使う）。
    ・PC では本文カラムの左端に揃える（FAB の右端と同じ計算。カラムの半幅はページが
      --uma-content-half で上書きできる。既定は special の 1024px カラム）。 */
 .uma-undo-fab {
@@ -263,7 +245,7 @@
 	z-index: 70;
 	display: inline-flex; align-items: center; gap: var(--uma-sp-2);
 	padding: var(--uma-sp-2-5) var(--uma-sp-4);
-	border: 0; border-radius: var(--uma-r-tool);   /* T212-F（違いの一覧 32・デ99）: 「元に戻す」は角 3px */
+	border: 0; border-radius: var(--uma-r-tool);
 	background: var(--uma-control); color: var(--uma-control-text);
 	font: inherit; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); font-weight: 600;
 	box-shadow: inset 0 0 0 1px var(--uma-control-edge), var(--uma-control-rim), var(--uma-shadow-3); cursor: pointer; white-space: nowrap;
@@ -274,7 +256,7 @@
 .uma-undo-fab-count {
 	font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); font-weight: 700;
 	padding: 0 var(--uma-sp-1-5); border-radius: 2px;
-	background: color-mix(in srgb, var(--uma-control-text) 20%, transparent);  /* 黒い地の上の白の 20%（ダークでは明るい地の上の暗い色の 20%） */
+	background: color-mix(in srgb, var(--uma-control-text) 20%, transparent);  /* 塗りの上の文字の色の 20% */
 }
 @media (min-width: 768px) {
 	.uma-undo-fab { left: max(var(--uma-fab-edge), calc(50% - var(--uma-content-half, 512px))); }
@@ -294,13 +276,14 @@
 	opacity: 0; transform: translateY(8px) scale(.96); pointer-events: none;
 	transition: opacity .18s ease, transform .18s ease, background-color var(--uma-transition);
 }
-/* 自前で指定する（F-13）。上の display:flex と同じ詳細度では、
+/* 自前で指定する。上の display:flex と同じ詳細度では、
    Tailwind preflight の [hidden]{display:none} が後ろに来ないため効かない。 */
 .uma-fab-item[hidden] { display: none !important; }
 .uma-fab-item:hover { background: var(--uma-surface-sunken); }
 .uma-fab-nav.open .uma-fab-item { opacity: 1; transform: none; pointer-events: auto; }
 /* 下（メインボタンに近い側）から順に現れる。最後の子はメインボタンなので、その1つ上（nth-last-child(2)）が
-   最下段＝最初。下から数えるのは、項目が3つ（special）でも4つ（exam）でも下側の遅延が変わらないようにするため。 */
+   最下段＝最初。下から数えるのは、項目の数がページで違っても下側の遅延が変わらないようにするため
+   （6つ目から先の遅れは special.html の <style> が足す）。 */
 .uma-fab-nav.open .uma-fab-item:nth-last-child(2) { transition-delay: 0s; }
 .uma-fab-nav.open .uma-fab-item:nth-last-child(3) { transition-delay: .03s; }
 .uma-fab-nav.open .uma-fab-item:nth-last-child(4) { transition-delay: .06s; }
@@ -314,11 +297,9 @@
 
 /* 新着バッジ。行き先に「まだ見ていない結果」があるときだけ出す。
    数を出さないドットにしているのは、結果が1件か複数かに意味がないため。
-   【2026-09-15・43セッション目】橙の直書き → 行き先ごとの色、と試したうえで、
-   **行き先を問わず1色の赤（--uma-notify）**に落ち着いた。色で行き先を言い分けるより、
-   「見ていないものがある」ことだけを一目で分かる方を採る。脈動の光も同じ色から作る。
-   【T173・決定 698・700〜702】脈動は**5回で止める**（見るまで光り続けると、放置中も描き直しが続くため）。
-   止まったあとも丸は出したまま（光の輪が出なくなるだけ。最後の 100% は輪なしなので、止まった見た目は脈動の無い丸と同じ）。
+   色は行き先を問わず1色の赤（--uma-notify）。脈動の光も同じ色から作る。
+   脈動は5回で止める（見るまで光り続けると、放置中も描き直しが続くため）。
+   止まったあとも丸は出したまま（最後の 100% は輪なしなので、止まった見た目は脈動の無い丸と同じ）。
    丸が隠れてから出れば CSS のアニメーションは最初から始まる。出たままで新しい結果が出たときは、
    各ページの markFabUnseen が replayFabPulse でもう一度5回光らせる。 */
 .uma-fab-dot {
@@ -335,14 +316,12 @@
 	100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--uma-notify) 0%, transparent); }
 }
 
-/* 畳んでいるときの未読の印は、メインボタンの右上に**赤い丸を1つだけ**出す
+/* 畳んでいるときの未読の印は、メインボタンの右上に赤い丸を1つだけ出す
    （未読の行き先がいくつあっても1つ。子項目を開けば行き先ごとの丸が見える）。
-   丸は .uma-fab-dot をそのまま使い、この箱を位置の基準にする。
-   周りに並べる・回す案は取りやめた（2026-09-15・43セッション目）。 */
+   丸は .uma-fab-dot をそのまま使い、この箱を位置の基準にする。 */
 .uma-fab-main { position: relative; display: flex; align-self: flex-end; }
 
-/* メインボタン。塗りは --uma-control（3ツール共通の黒。ページの色とは分ける）で、
-   影は --uma-fab-shadow。開いている間は＋アイコンを135度回して×にする。 */
+/* メインボタン。開いている間は＋アイコンを135度回して×にする。 */
 .uma-fab-toggle {
 	width: var(--uma-fab-size); height: var(--uma-fab-size); flex-shrink: 0;
 	border: none; border-radius: var(--uma-r-full);
@@ -375,11 +354,11 @@
 }
 
 /* ===== 引き出しパネル（スライドオーバー） =====
-   FABの3つの行き先（照合結果 / 画像結合レビュー / UmaSkill Deck）が
-   同じ骨格を共有する。同時に開くのは1つだけで、背景の暗転は1枚を使い回す。
+   照合結果と結合画像の引き出しが同じ骨格を共有する。
+   同時に開くのは1つだけで、背景の暗転は1枚を使い回す。
 
    注意: 背景の暗転に opacity は使わない。opacity<1 は新しいスタッキング
-   コンテキストを生成し、他要素の z-index 制御を壊す（F-7の実績）。
+   コンテキストを生成し、他要素の z-index 制御を壊す。
    半透明の背景色を持つ不透明な要素として実装する。 */
 .uma-drawer-backdrop {
 	position: fixed; inset: 0; z-index: 90;
@@ -407,7 +386,7 @@
 	background: var(--uma-surface); border-bottom: 1px solid var(--uma-border);
 }
 /* 中身は引き出しの中でスクロールする（本文側は body ごとスクロールを止める）。
-   iframe の引き出しだけは中の文書が自前でスクロールするので、外側は固定。 */
+   中に iframe を置くとき（--frame）は、中の文書が自前でスクロールするので外側は固定。 */
 .uma-drawer-body { flex: 1; min-height: 0; overflow-y: auto; background: var(--uma-drawer-bg); }
 .uma-drawer-body--frame { overflow: hidden; }
 .uma-drawer-body iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -416,10 +395,8 @@
 /* ===== 引き出しの中のタブ（照合結果／結合画像） =====
    ヘッダーと本文のあいだに固定で置き、中をスクロールしても見えたままにする。
    ステップのタブ（上の .step-tabs）と同じ見え方に合わせてある。
-   もとは exam.html の <style> にだけあったが、special も使うようになったので
-   ここ（画面の骨格）へ移した（C-62 の (9)）。**片方だけ直さないこと。**
-   exam … 1つの引き出しの中でパネルを切り替える（C-18）
-   special … 引き出しが2つのままなので、押すともう一方の引き出しへ切り替える（段5 は見送り中） */
+   exam … 1つの引き出しの中でパネルを切り替える
+   special … 引き出しが2つなので、押すともう一方の引き出しへ切り替える */
 .drawer-tabs {
 	flex-shrink: 0; display: flex; gap: var(--uma-sp-2);
 	padding: 0 var(--uma-sp-4); background: var(--uma-surface);
@@ -436,7 +413,7 @@
 .drawer-tab:hover:not(:disabled) { color: var(--uma-text-heading); }
 .drawer-tab[aria-selected="true"] { color: var(--uma-text-heading); border-bottom-color: var(--uma-control-mark); }
 .drawer-tab:disabled { color: var(--uma-text-faint); cursor: not-allowed; }
-.drawer-tab:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; border-radius: var(--uma-r-tool); } /* T212-E3: 輪の角 3px */
+.drawer-tab:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; border-radius: var(--uma-r-tool); }
 /* 未読の点はタブの文字の右に置く（FABの点と同じ見た目を借りるが、位置だけ流し込みに戻す） */
 .drawer-tab .uma-fab-dot { position: static; margin-left: var(--uma-sp-0-5); }
 .drawer-panel[hidden] { display: none !important; }
@@ -456,7 +433,7 @@
 }
 
 /* ============================================================
- * 手前に重ねるダイアログの骨格（使い方ガイド・UI切り替えの告知で共有）
+ * 手前に重ねるダイアログの骨格（使い方ガイド・お知らせなどで共有）
  * 引き出し（z 90/100）より手前、FAB（z 70）より手前。
  * 背景の暗さは引き出しの暗転と同じ値に揃える。
  * 中身の寸法は各ダイアログ側（.help-dialog / .notice-dialog）が持つ。
@@ -473,17 +450,16 @@
 	background: var(--uma-surface); border-radius: var(--uma-r-xl);
 	box-shadow: var(--uma-shadow-3);
 }
-/* display:flex を上で当てているので、hidden は自前で押す（F-13） */
+/* display:flex を上で当てているので、hidden は自前で押す */
 .uma-overlay[hidden] { display: none !important; }
 
 /* ============================================================
- * 小さな設定パネル（ポップオーバー）。exam の「結合画像の設定」が使う（2026-09-15・41セッション目）。
+ * 小さな設定パネル（ポップオーバー）。special・exam の「結合画像の設定」が使う。
  *   .uma-popover--fab    … 右下の FAB の項目から開く。.uma-overlay と併用して暗転つき（引き出しは閉じている前提）。
  *                          PC は FAB のメインボタンの真上に右揃えで浮かせ、640px 以下は下からのシート（高さは画面の半分まで）。
- *   .uma-popover--drawer … 引き出しの中の各セットの箱の「結合画像の設定」（.stitch-set-btn。T212-H2）から開く。引き出し本体（fixed＋transform）の
+ *   .uma-popover--drawer … 引き出しの中の各セットの箱の「結合画像の設定」（.stitch-set-btn）から開く。引き出し本体（fixed＋transform）の
  *                          内側に absolute で置くので、引き出しの本文をスクロールしても位置は変わらない。暗転なし。
  *                          640px 以下は引き出しの下辺からのシート（高さは引き出しの半分まで＝上側で画像が見える）。
- * 色はトークンだけを使う（ダークモードと配色の変更に備える）。
  * ============================================================ */
 .uma-popover {
 	display: flex; flex-direction: column;
@@ -503,10 +479,10 @@
 	font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); font-weight: 700; color: var(--uma-text-heading);
 }
 /* 見出しに添えるアイコンだけ別の色にできるようにしておく（既定は見出しの文字と同じ色）。
-   exam の「結合画像の設定」は結合画像の琥珀を入れて、何の設定かを色でも示している。 */
+   「結合画像の設定」は結合画像の琥珀を入れて、何の設定かを色でも示している。 */
 .uma-popover-title svg { color: var(--uma-popover-icon, currentColor); }
 .uma-popover-close {
-	flex-shrink: 0; width: 36px; height: 36px; border: 0; border-radius: var(--uma-r-tool); box-shadow: inset 0 0 0 1px var(--uma-rule-strong);   /* T212-F（デ59）: ✕ は角の四角（細い線。大きさは今のまま） */
+	flex-shrink: 0; width: 36px; height: 36px; border: 0; border-radius: var(--uma-r-tool); box-shadow: inset 0 0 0 1px var(--uma-rule-strong);   /* 線は内側の影で描く（大きさを変えない） */
 	display: flex; align-items: center; justify-content: center;
 	background: transparent; color: var(--uma-text-subtle); cursor: pointer;
 	transition: background-color var(--uma-transition), color var(--uma-transition);
@@ -523,10 +499,8 @@
 @media (min-width: 768px) {
 	.uma-popover--fab { right: max(var(--uma-fab-edge), calc(50% - 512px)); }
 }
-/* 引き出しの中の丸ボタン。右下の FAB のメインボタン（.uma-fab-toggle を併用）と同じ黒で、
-   一回り小さいだけ。押せるものは黒に揃える（43セッション目に琥珀からこちらへ戻した）。 */
-/* T212-H2（デザインの見直し。違いの一覧 25・デ78・デ83・デ84）: 引き出しの中の「結合画像の設定」は、右下の丸いボタンをやめ、
-   各セットの箱の見出しの「PNGをダウンロード」の左に字のボタン（.stitch-set-btn。special・exam の makeStitchSetBtn）を置く。
+/* 引き出しの中の「結合画像の設定」。各セットの箱の見出しの「PNGをダウンロード」の左に置く字のボタン
+   （.stitch-set-btn。special・exam の makeStitchSetBtn）。
    見出しの行は折り返さない（入らない幅は字と余白を詰め、セットの名前を省く）。押している間は太い枠 */
 .stitch-set-head { flex-wrap: nowrap; gap: 6px; white-space: nowrap; }
 .stitch-set-head > p { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -546,7 +520,7 @@
 	.stitch-set-head > .uma-btn { padding: 0 4px; }
 	.stitch-set-btn svg { display: none; }
 }
-/* 引き出しの中で開くもの。641px 以上は引き出しの上寄り（見出しのボタンの近く。T212-H2）、640px 以下は下辺からのシート（下の media） */
+/* 引き出しの中で開くもの。641px 以上は引き出しの上寄り（見出しのボタンの近く）、640px 以下は下辺からのシート（下の media） */
 .uma-popover--drawer {
 	position: absolute; z-index: 3;
 	right: var(--uma-sp-4);
@@ -590,9 +564,7 @@
 .help-tips ul { margin: 0; padding-left: var(--uma-sp-4); font-size: var(--uma-fs-sm); line-height: var(--uma-lh-md); color: var(--uma-warn-text); }
 .help-tips li + li { margin-top: var(--uma-sp-1); }
 /* ============================================================
- * UIの切り替えを知らせるモーダル
- * 既定を新UIにしたことは利用者が頼んだ変化ではないので、画面の中の案内枠ではなく
- * 一度だけ手前に出して確実に伝える。以後は右上のバッジから読み直せる。
+ * 小さめのダイアログ（お知らせ・一覧や説明の小窓）
  * ============================================================ */
 .notice-dialog { width: min(92vw, 420px); max-height: min(88vh, 640px); max-height: min(88dvh, 640px); }
 .notice-body { padding: var(--uma-sp-6) var(--uma-sp-5) var(--uma-sp-4); text-align: center; overflow-y: auto; }
@@ -614,21 +586,19 @@
 .ui-mode-badge:hover { background: var(--uma-accent-border); }
 
 /* ===== 「Deck 行き」の部品 =====
-   色は .deck-accent（css/tokens.css）の中で --uma-accent 系に写像された Deck の色になる。
-   以前は special.html が indigo のユーティリティを直書きしていたが、Deck の色を1か所で
-   変えられるようにトークン経由へ寄せた（2026-09-11・段2）。 */
+   色は .deck-accent（css/tokens.css）の中で --uma-accent 系に写像された Deck の色になる。 */
 /* スコープの中のアイコン（lucide が <i> を <svg class> に置き換えるので class で拾う） */
 .deck-accent .deck-icon, .btn-deck-accent .deck-icon { color: var(--uma-accent); }
-/* FAB の項目のうち Deck 行きのものは、アイコンの丸を Deck の色で塗る */
-.deck-accent .uma-fab-icon { background: var(--uma-deck-go); color: var(--uma-deck-go-ink); }   /* T212-G（違いの一覧 12）: Deck α の帯の緑 */
-/* T212-G（違いの一覧 12）: ツール切り替えの Deck の行のアイコンと、送るボタンの絵も同じ緑の地（大きさ・場所は変えない。絵は 16px の箱の中で 13px） */
+/* FAB の項目のうち Deck 行きのものは、アイコンの丸を Deck (αテスト) の帯の緑で塗る */
+.deck-accent .uma-fab-icon { background: var(--uma-deck-go); color: var(--uma-deck-go-ink); }
+/* ツール切り替えの Deck の行のアイコンと、送るボタンの絵も同じ緑の地（絵は 16px の箱の中で 13px） */
 #tool-deck-alpha > :first-child { background: var(--uma-deck-go); color: var(--uma-deck-go-ink); }
 #deck-alpha-send-btn > svg:first-child { padding: 2px; border-radius: 2px; background: var(--uma-deck-go); color: var(--uma-deck-go-ink); }
 /* 「結合画像」に属する項目のアイコンの丸（exam の「結合画像の表示」「結合画像の設定」、
    special の「画像結合レビュー」）。同じ琥珀に揃えて、行き先の仲間であることを色で示す。 */
 .stitch-accent-icon { background: var(--uma-stitch-soft); color: var(--uma-stitch-soft-text); }
 /* 「いま新UIにいる」ことを示す、二次ボタンの点灯状態（旧UIへ／新UIへ のボタン） */
-/* 選んでいる状態の表示は操作の色（黒）で示す */
+/* 選んでいる状態の表示は操作の色で示す */
 .uma-btn.is-on { border-color: var(--uma-control-border); background: var(--uma-control-soft); color: var(--uma-control-mark); }
 /* 結果の先頭に置く取り込み案内（未取り込みのとき。取り込み済みは各ページの緑のユーティリティ） */
 .deck-note { border: 1px solid var(--uma-accent-border); border-radius: var(--uma-r-tool); background: var(--uma-accent-soft); padding: var(--uma-sp-4); }
@@ -654,10 +624,10 @@
 }
 
 /* ============================================================
- * T212-E2（デザインの見直し。違いの一覧 7）: 引き出し・小窓は角なし。引き出しは左に、小窓は上に 3px の線（操作色）。
+ * 引き出し・小窓は角なし。引き出しは左に、小窓は上に 3px の線（操作色）。
  * 引き出しの見出しは帯の面。暗転の上に出すもの（引き出し・.uma-overlay）は大きな影を持たない。
- * 暗転なしで引き出しの中に浮かせる小窓（.uma-popover--drawer）は影を残す（見本の浮いたメニューと同じ）。
- * 線は ::before で上に重ねて描く（枠の太さ・中身の幅と場所は変えない）。
+ * 暗転なしで引き出しの中に浮かせる小窓（.uma-popover--drawer）は影を残す。
+ * 線は ::before で上に重ねて描く（枠にすると、中身の幅と場所が変わる）。
  * ============================================================ */
 .uma-drawer { box-shadow: none; }
 .uma-drawer::before, .uma-overlay::before, .uma-popover--drawer::before {
@@ -673,8 +643,8 @@
 }
 
 /* ============================================================
- * T212-E3（デザインの見直し。違いの一覧 8）: タブ（段・引き出しの中・セット）の下線は 3px・角なし。
- * 下線を 1px 太くしたぶん下の余白を 1px 減らし、タブの高さ・場所は今のまま。
+ * タブ（段・引き出しの中・セット）の下線は 3px・角なし。
+ * 上の基本の指定（2px）より太いぶん、下の余白を 1px 減らしてタブの高さ・場所を保つ。
  * （各ページが狭い幅で段のタブの余白を上書きしている所も、同じく下の余白を 1px 減らしている）
  * ============================================================ */
 .step-tab, .uma-subtab, .drawer-tab { border-bottom-width: 3px; }

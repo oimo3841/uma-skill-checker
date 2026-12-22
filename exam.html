@@ -18,9 +18,9 @@
 	     common.css の .glass-card の padding だけは、このページの余白と違うので下の <style> で戻す。
 	     common.css の「Tailwind を読めなかったときの保険」は、verifyTailwindLoaded() が .uma-tw-ready を付けると無効になる
 	     （付けないと hidden sm:inline が効かなくなる）。 -->
-	<link rel="stylesheet" href="css/tokens.css?v=2026-11-23c" />
-	<link rel="stylesheet" href="css/common.css?v=2026-11-23c" />
-	<link rel="stylesheet" href="css/shell.css?v=2026-11-23c" />
+	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23a" />
+	<link rel="stylesheet" href="css/common.css?v=2026-12-23a" />
+	<link rel="stylesheet" href="css/shell.css?v=2026-12-23a" />
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss-browser/4.1.11/index.global.js"></script>
 	<!-- Tailwind の dark: を、OS の設定ではなく <html data-theme> に従わせる。いまは dark: を1件も使っていない（色はパレット変数の上書きで替える）。
 	     将来だれかが dark: を書いたときに、利用者の選択を無視して OS に従ってしまわないための1行 -->
@@ -3005,7 +3005,7 @@
 		 * 「直したはずなのに直っていない」状態になる。3ファイルはそれぞれ :root に
 		 * 同じ版数の印を持つ。このページが読む3つを全部読み、期待値と食い違うものがあれば警告する。
 		 * ============================================================ */
-		const EXPECTED_COMMON_CSS_VERSION = '2026-11-23c';
+		const EXPECTED_COMMON_CSS_VERSION = '2026-12-23a';
 		const COMMON_CSS_FILES = [
 			['css/tokens.css', '--common-css-version'],
 			['css/common.css', '--uma-components-css-version'],
