@@ -5281,7 +5281,7 @@
 		 * ============================================================ */
 		/* 最後に見ていたタブを覚えておき、次に開いたときはそこから始める。
 		   ①（対象スキル）は一度整えたら触らず、以降はほぼ②（画像アップロード）から操作するため。
-		   保存が無い／壊れているときは①（今までどおり）。タブが無い旧UIでは働かない。 */
+		   保存が無い／壊れているときは①。タブが無い旧UIでは働かない。 */
 		const LAST_STEP_STORAGE_KEY = 'uma-exam-last-step';
 
 		function restoredStepTab() {
@@ -5301,7 +5301,7 @@
 			});
 			// 切り替えはすべてここを通るので、覚えるのもここ1か所でよい
 			writeStored(LAST_STEP_STORAGE_KEY, String(pick));
-			// 下に固定した欄（T76）はその場で出し入れする（ResizeObserver は次の描画まで遅れ、1こま欄の無い②・上がらないナビが見えるため）
+			// 下に固定した欄はその場で出し入れする（ResizeObserver は次の描画まで遅れ、1こま欄の無い②・上がらないナビが見えるため）
 			syncUploadBar();
 		}
 
@@ -5315,8 +5315,7 @@
 			document.getElementById('step-tab-' + next).focus();
 		}
 
-		/* ---------- ①②の左右スワイプ（C-139・微調整1・D。タッチ操作のときだけ） ----------
-		   special.html の①②③のスワイプ（C-132 の D）と同じ作り・同じ判定。
+		/* ---------- ①②の左右スワイプ（タッチ操作のときだけ） ----------
 		   横の動きが SWIPE_MIN_PX 以上で、縦の動きの SWIPE_RATIO 倍より大きいときだけ、隣のタブへ切り替える（左へ払うと①→②、右へ払うと②→①。端では何もしない）。
 		   次の場所から始まった動きは切り替えにしない：効率のバーのつまみ（効率を指定の枠の中）・横にスクロールできる場所・小窓や引き出し・入力欄・選択欄。
 		   旧UI（①②が別々のカード）では働かない。切り替えたあとのスクロール位置は、タブを押したときと同じ（動かさない） */
@@ -5360,11 +5359,11 @@
 		function updateImageCountBadge() {
 			const badge = document.getElementById('image-count-badge');
 			if (!badge) return;
-			// 動画から取った枚数は見せない（T139。special.html の T106 の (8) と同じ）
+			// 動画から取った画像はここの数に入れない（動画から取った枚数は見せない）
 			const total = persons.reduce((n, p) => n + personShownCount(p), 0);
 			badge.hidden = total === 0;
 			badge.textContent = total + '枚';
-			// 親A／親Bセットのタブの枚数も同じ機会に更新する（special と同じ）
+			// 親A／親Bセットのタブの「＋」（親Bセットに画像が無いときの印）も同じ機会に直す
 			renderPersonSetTabs();
 		}
 
@@ -5372,10 +5371,10 @@
 		 * OCR処理本体
 		 * ============================================================ */
 
-		// 動画から取った画の、小窓（ウマ娘詳細）の外に写る左右の端の背景を白で塗る（T139。special.html の T93 と同じ。大きさと座標は変えない）。
-		// 画面収録は画面の全幅なので、小窓の外の背景が左右に約13pxずつ写る。背景が暗い場面だと detectSkillRows（common.js）の文字帯に一覧のどの行も当たり、
-		// 行の検出が全部の画で止まる。端から続く「全体の半分以上の行で暗い」列だけを塗る（背景が明るい動画では1列も当たらず、画は変わらない）
-		// T213: 静止画（スクリーンショット）でも、背景が暗い場面（ホームの青空など）では同じように左右に写るので、静止画にも掛ける。isVideo … 開発ログの文の頭に「動画の画:」を付けるか
+		// 小窓（ウマ娘詳細）の外に写る左右の端の背景を白で塗る（大きさと座標は変えない。動画から取った画にも静止画にも掛ける）。
+		// 画面の全幅で写すと、小窓の外の背景が左右に約13pxずつ写る。背景が暗い場面（ホームの青空など）だと、detectSkillRows（common.js）の文字帯に
+		// 一覧のどの行も当たり、行の検出が止まる。端から続く「全体の半分以上の行で暗い」列だけを塗る（背景が明るければ1列も当たらず、画は変わらない）。
+		// isVideo … 開発ログの文の頭に「動画の画:」を付けるか
 		function maskVideoFrameMargins(base, diag, isVideo) {
 			const W = base.width, H = base.height;
 			const gray = toGray(getPixels(base));
@@ -5392,7 +5391,7 @@
 			diag.push((isVideo ? '動画の画: ' : '') + '小窓の外の暗い端を白で塗った（左 ' + left + 'px・右 ' + right + 'px）');
 		}
 
-		// 固有スキル帯（青帯のすぐ下の、全幅でない緑帯）の青帯の上端の y（上から順）。detectSkillRows（common.js）と同じ基準で探す（special.html と同じ）
+		// 固有スキル帯（青帯のすぐ下の、全幅でない緑帯）の青帯の上端の y（上から順）。detectSkillRows（common.js）と同じ基準で探す
 		function uniqueSkillBandTops(base) {
 			const W = base.width, H = base.height;
 			const imageData = getPixels(base);
@@ -5404,7 +5403,8 @@
 			return blueBands.filter(bb => thickGreen.some(g => g.a - bb.b >= 0 && g.a - bb.b <= gapLimit && !isWide(g))).map(bb => bb.a);
 		}
 
-		// 動画の画で、自分の固有スキル帯が画面の上へ流れ去ったあとに写る「次の人の固有スキル帯」から下を白で塗る（special.html の T93 と同じ）。
+		// 動画の画で、自分の固有スキル帯が画面の上へ流れ去ったあとに写る「次の人の固有スキル帯」から下を白で塗る。
+		// detectSkillRows は最初に見つけた固有スキル帯を自分のものとみなしてその下を読むので、塗らないと次の人の行を読む。
 		// 自分の帯の位置は、1枚目の帯の位置から、選ぶ側のずれ（video.shifts）を引いて見込む。st … 人ごとの控え（1枚目の帯の位置）。戻り値: 塗ったか
 		function cutNextPersonInVideoFrame(base, video, k, st, diag) {
 			const H = base.height;
@@ -5426,12 +5426,12 @@
 			return true;
 		}
 
-		// 右端のスクロールバーのつまみを白で塗る（T142・決定 543・547。special.html の T141 と同じ。T138 の案A′）。
+		// 右端のスクロールバーのつまみを白で塗る。
 		// つまみ（右端の幅約10px・灰色 約115 の縦の棒）の横の行はそれだけで暗い画素が約10px あり、行のすきまに
 		// 数画素の暗い点が重なると detectSkillRows（common.js）の「横に12px以上」に当たって2段が1本の帯につながり、
-		// 高さの条件で段ごと捨てられていた（抜けた段の★は上の段の★に足される）。右端の帯（x≥0.9W）で、縦に 0.03H 以上
+		// 高さの条件で段ごと捨てられる（抜けた段の★は上の段の★に足される）。右端の帯（x≥0.9W）で、縦に 0.03H 以上
 		// 続く暗い画素の列だけを塗る（文字の列は縦にそれほど続かない）。戻り値: 塗る前の右端の帯（塗らなければ null）。
-		// 行が取れなかったときは呼び出し側が restoreScrollbarThumb で戻し、画全体を読む道の読みを今と同じにする。
+		// 行が取れなかったときは、画全体を読む道の読みが変わらないよう、呼び出し側が restoreScrollbarThumb で戻す。
 		function maskScrollbarThumb(base, diag) {
 			const W = base.width, H = base.height, x0 = Math.round(W * 0.9);
 			if (x0 >= W) return null;
@@ -5461,12 +5461,11 @@
 			diag.push('行が取れないので、つまみを塗る前の画に戻した');
 		}
 
-		// 行の★の数（T142・決定 547。special.html の computeRowStarCountsSpecial〔T141〕と同じ。computeRowStarCounts〔common.js〕と
-		// 同じ範囲の取り方に、T138 の案B・案C を足したもの）。
-		// 案C: 金色の列の連なりのうち、幅 0.005W（最低 3px）未満のもの（星の縁が 2列のすきまで離れた切れ端）を★と数えない。
-		//      すきま 1列までを同じ★の続きとしてつなぐのは countGoldBlobs と同じ。
-		// 案B: 次の文字帯までが、すきまの中央値の 1.6 倍より遠い行（人の最後の段・段が抜けた上の段）は、★を数える範囲を
-		//      すきまの中央値までにする（次の人の青・赤の段や、下の段の★まで数えない）。reliable は今と同じ。
+		// 行の★の数。computeRowStarCounts（common.js）と同じ範囲の取り方に、次の2つを足したもの。
+		//   - 金色の列の連なりのうち、幅 0.005W（最低 3px）未満のもの（星の縁が 2列のすきまで離れた切れ端）を★と数えない。
+		//     すきま 1列までを同じ★の続きとしてつなぐのは countGoldBlobs と同じ。
+		//   - 次の文字帯までが、すきまの中央値の 1.6 倍より遠い行（人の最後の段・段が抜けた上の段）は、★を数える範囲を
+		//     すきまの中央値までにする（次の人の青・赤の段や、下の段の★まで数えない）。reliable は変えない。
 		function countRowStarBlobs(mask, W, x0, x1, y0, y1) {
 			x0 = Math.max(0, x0); x1 = Math.min(W, x1);
 			if (x1 <= x0 || y1 <= y0) return 0;
@@ -5481,13 +5480,12 @@
 			}
 			return Math.min(3, runs.filter(r => r[1] - r[0] + 1 >= minW).length);
 		}
-		// T179（決定 732。T178 の案 S7）: ★の置き場所で数える。速い動画で、★の左下に写った指のエフェクト（黄色い輪）を
-		// 3つ目の★と数えていた（T178-check-1 の 2-2）。
+		// ★の置き場所で数える（連なりの数だけで数えると、速い動画で★の左下に写った指のエフェクト〔黄色い輪〕を3つ目の★と数える）。
 		//   - 画ごとに「きれいな★」（金色の列の連なりで、幅 0.022〜0.034W・縦の中心が文字帯の下端から すきまの中央値の 0.15〜0.40）
 		//     の位置から、★の置き場所3つ（列の左端から1つ目までの位置・間隔・★の幅）を推定する（estimateStarSlots）。
 		//   - 置き場所に重なる連なり（重なりが ★0.3個ぶん、または連なりの幅の6割）がある置き場所の数を★にする（countStarsInSlots）。
-		//     窓の下端で★の先だけ写った細い切れ端も、置き場所に重なれば今どおり数える。幅の下限（案C の 0.005W）は今どおり。
-		//   - 推定できない画（きれいな★が4つ未満・間隔が取れない）は今までどおり連なりの数（countRowStarBlobs と同じ）。
+		//     窓の下端で★の先だけ写った細い切れ端も、置き場所に重なれば数える。幅の下限（0.005W）はここでも使う。
+		//   - 推定できない画（きれいな★が4つ未満・間隔が取れない）は連なりの数（countRowStarBlobs と同じ）。
 		//   special.html の computeRowStarCountsSpecial と同じ中身（両ページで同じ値を保つ）。
 		function rowGoldRuns(mask, W, x0, x1, y0, y1) {
 			x0 = Math.max(0, x0); x1 = Math.min(W, x1);
@@ -5551,7 +5549,7 @@
 				const y0 = band.b + 1;
 				let y1, reliable;
 				if (nextBand) {
-					// 案B: 次の文字帯が遠い行は、すきまの中央値まで
+					// 次の文字帯が遠い行は、すきまの中央値まで
 					y1 = (medGap > 0 && nextBand.a - band.b > medGap * 1.6) ? band.b + medGap : nextBand.a - 1;
 					reliable = true;
 				} else {
@@ -5566,7 +5564,7 @@
 				const x1 = (nextColX !== undefined) ? (nextColX - Math.round(W * 0.03)) : W;
 				return { x0: Math.max(0, x0), bandB: band.b, runs: rowGoldRuns(gold, W, x0, x1, y0, y1), reliable: reliable };
 			});
-			// T179（S7）: 置き場所を推定できた画は置き場所で、できない画は今までどおり連なりの数で
+			// 置き場所を推定できた画は置き場所で、できない画は連なりの数で
 			const slots = estimateStarSlots(items.filter(it => it), W, medGap);
 			const minW = Math.max(3, Math.round(W * 0.005));
 			return items.map(it => {
@@ -5577,7 +5575,7 @@
 		}
 
 		// 1人分の画像群を処理し、★情報つきのOCR行配列を返す
-		// video … 動画から取った画の控え（persons[].video）。その画だけ OCR の前に整える（T139。special.html の T93 と同じ）
+		// video … 動画から取った画の控え（persons[].video）。その画だけ OCR の前に整える
 		async function processPersonImages(worker, files, labelPrefix, usePre, multi, wantPreview, video) {
 			const videoState = {};
 			const lines = [];
@@ -5587,28 +5585,28 @@
 			// 結果画像に印を焼くための行の座標（画像ごと・files と同じ並び）。
 			// 行を検出できなかった画像・画質で飛ばした画像のところは null のまま残す。
 			const geometry = files.map(() => null);
-			const reads = [];   // 認識の頼み（画像・前処理の順。T185）
-			const retries = [];   // 因子一覧（6人分）の読み直しの頼み（読みの控えの配列になる Promise。T225）
+			const reads = [];   // 認識の頼み（画像・前処理の順）
+			const retries = [];   // 因子一覧（6人分）の読み直しの頼み（読みの控えの配列になる Promise）
 			for (let i = 0; i < files.length; i++) {
 				const file = files[i];
 				const diag = [];
 				let base = null, detection = null, img = null, cutNext = false, cutTail = false;
-				let listRange = null;   // T220: 因子一覧（1人分）の動画の画の本文の帯（行の切り出しと★の数は js/factor-list.js。special.html と同じ）
-				// T222: 因子一覧（6人分）の分けた画は、画に付いた印（札の位置。import6）で読む。画を足し引きして video が消えても印は残る（special.html と同じ）
+				let listRange = null;   // 因子一覧（1人分）の動画の画の本文の帯（行の切り出しと★の数は js/factor-list.js）
+				// 因子一覧（6人分）の分けた画は、画に付いた印（札の位置。import6）で読む。画を足し引きして video が消えても印は残る
 				const six = (window.UmaFactorList && file.factorList6) || null;
 				try {
 					img = await loadImage(file);
 					base = toBaseCanvas(img);
 					diag.push('画像サイズ ' + base.width + '×' + base.height);
 					// 印を焼くのに使う情報。行（rows）は検出できてから入れる。
-					// 元の大きさは、画面の形が印に対応しているかの判定（決定6）に使うので、
+					// 元の大きさは、画面の形が印に対応しているかの判定（attrIconProfileOf）に使うので、
 					// 行が取れなかった画像でも必ず控えておく。
 					geometry[i] = {
 						rows: null, columnXs: null,
 						scale: img.naturalWidth / base.width,
 						naturalW: img.naturalWidth, naturalH: img.naturalHeight
 					};
-					// 結合画像に1行も使わなかった動画の画は OCR しない（T166・決定 679。videoUnusedFiles）。大きさは画面の形の確かめ（決定6）に使うので控え、行は無いままにする
+					// 結合画像に1行も使わなかった動画の画は OCR しない（videoUnusedFiles）。大きさは画面の形の確かめに使うので控え、行は無いままにする
 					if (video && video.unusedFiles && video.unusedFiles.has(file)) {
 						diag.push('→ 結合画像に1行も使わなかった画のため、OCR と印の確かめから外します（動画の画）');
 						devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
@@ -5619,7 +5617,7 @@
 					// 画像は、辞書やしきい値を調整しても構造的に精度が出ないことを確認済み。
 					// ただし「推奨を下回る」と「読めない」は別物なので、前者は警告にとどめて
 					// OCRは実行し、後者（quality.ok===false）だけをスキップする。
-					// 因子一覧（6人分）の分けた画は、ぼやけの下限だけ別の値（T224・決定 948 の案1。js/factor-list.js の quality6）
+					// 因子一覧（6人分）の分けた画は、ぼやけの下限だけ別の値（js/factor-list.js の quality6）
 					const quality = six ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base);
 					if (quality.sharpness !== null) {
 						diag.push('鮮明度スコア ' + Math.round(quality.sharpness) + '（目安 ' + (six ? UmaFactorList.MIN_SHARPNESS6 : MIN_SHARPNESS_SCORE) + ' 以上）');
@@ -5631,7 +5629,7 @@
 						skipped.push({
 							label: labelPrefix, name: file.name,
 							reasons: quality.reasons, kinds: quality.rejectKinds,
-							fromVideo: !!(video && video.files.indexOf(file) >= 0)   // 動画・取り込みの画（OCR のあとの知らせで名前を並べない。T166）
+							fromVideo: !!(video && video.files.indexOf(file) >= 0)   // 動画・取り込みの画（OCR のあとの知らせで名前を並べない）
 						});
 						continue;
 					}
@@ -5645,8 +5643,8 @@
 					}
 
 					const vk = video ? video.files.indexOf(file) : -1;
-					// 小窓の外の暗い端は静止画にも塗る（T213・決定 903・904。ホームの青空の上で撮った静止画で行の検出が止まっていた）。
-					// 行が取れなかったときも塗る前に戻さない（塗るのは小窓の外の文字の無い列だけで、画像全体の読みにも要らない。動画の画と同じ）
+					// 小窓の外の暗い端は静止画にも塗る（ホームの青空の上で撮った静止画でも、行の検出が止まる）。
+					// 行が取れなかったときも塗る前に戻さない（塗るのは小窓の外の文字の無い列だけで、画像全体の読みにも要らない）
 					maskVideoFrameMargins(base, diag, vk >= 0);
 					if (vk >= 0) {
 						videoState.naturalH = img.naturalHeight;
@@ -5678,25 +5676,25 @@
 						geometry[i].columnXs = detection.columnXs;
 						if (detection.list6) geometry[i].list6 = true;   // 札が1列（印と蹄鉄の置き場所は札の左の余白。listCardMarkBox）
 					}
-					if (detection.list6) rowStars = UmaFactorList.rowStars6(base, detection);   // 因子一覧（6人分）の画（T222）
-					else if (listRange) rowStars = UmaFactorList.rowStars(base, detection, listRange);   // 因子一覧（1人分）の動画の画（T220）
+					if (detection.list6) rowStars = UmaFactorList.rowStars6(base, detection);   // 因子一覧（6人分）の画
+					else if (listRange) rowStars = UmaFactorList.rowStars(base, detection, listRange);   // 因子一覧（1人分）の動画の画
 					else rowStars = computeRowStarCountsExam(base, detection);
 					const stacked = stackRowsWithMeta(base, detection.rows);
 					target = stacked.canvas;
 					placements = stacked.placements;
 					diag.push('→ ' + detection.rows.length + '行を切り出し、★を判定してOCRへ');
 				} else if (six) {
-					// 灰色の札の無い6人分の画（青・赤・固有の緑だけ）。画像全体を読むと固有スキルの名前などが混ざるので読まない（T222。special.html と同じ）
+					// 灰色の札の無い6人分の画（青・赤・固有の緑だけ）。画像全体を読むと固有スキルの名前などが混ざるので読まない
 					diag.push('→ 灰色の札が無いため、この画は OCR しない（因子一覧）');
 					devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
 					continue;
 				} else if (cutNext) {
-					// 次の人の帯から上に自分の行がほとんど無い画（次の人の1枚目など）。画像全体を読むと次の人のスキルが混ざるので読まない（special.html の T93 と同じ）
+					// 次の人の帯から上に自分の行がほとんど無い画（次の人の1枚目など）。画像全体を読むと次の人のスキルが混ざるので読まない
 					diag.push('→ 次の人の帯から上で行が取れないため、この画は OCR しない（動画の画）');
 					devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
 					continue;
 				} else if (cutTail && videoTailIsThin(video, img.naturalWidth)) {
-					// 結合画像に使った所より下を白で塗ったあと（cutVideoTail）に行が取れず、結合画像にも1行ぶん受け持っていない画は、画像全体を読まない（T174・決定 703。special.html と同じ）。
+					// 結合画像に使った所より下を白で塗ったあと（cutVideoTail）に行が取れず、結合画像にも1行ぶん受け持っていない画は、画像全体を読まない。
 					// 読む行がほぼ残っていない画で、読むと能力の表などの無駄な文字が混ざり時間がのびる。行は無いままにする（印の確かめに当たらない）
 					diag.push('→ 白で塗ったあとに行が取れず、結合画像に受け持った所も1行に満たない（' + video.tailCut.used + 'px）画のため、OCR と印の確かめから外します（動画の画）');
 					devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
@@ -5709,21 +5707,21 @@
 				devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
 
 				// preprocessVariants（common.js）は multi のとき [二値化, 二値化の反転, 元の画像] を返す。
-				// 反転は認識にかけない（C-240。14ケース＋劣化させた28ケースで、反転だけが当てた行・★は0。認識が約3分の1減る）。
-				// common.js（凍結）は変えずに、ここで2番目を落とす。めろっぷのいちばん上の段の読み取りは3つのまま。
+				// 反転は認識にかけない（14ケース＋劣化させた28ケースで、反転だけが当てた行・★は0。認識が約3分の1減る）。
+				// common.js は変えずに、ここで2番目を落とす。めろっぷのいちばん上の段の読み取りは3つのまま。
 				const pre = usePre ? preprocessVariants(target, multi) : [target];
 				const variants = pre.length === 3 ? [pre[0], pre[2]] : pre;
-				// T185（決定 763）: 池（js/ocr-pool.js）の worker なら、読みを列に積んで次の画像を整えに進む（列が 2×本数 に達したら空くまで待つ）。
-				// 行は下で「画像・前処理」の順に並べ直すので、照合に渡す行は今までと同じ。ふつうの worker（池を作れなかったとき・検査）は今までどおり1回ずつ待つ（special.html と同じ）
+				// 池（js/ocr-pool.js）の worker なら、読みを列に積んで次の画像を整えに進む（列が 2×本数 に達したら空くまで待つ）。
+				// 照合に渡す行の順が変わらないよう、行は下で「画像・前処理」の順に並べ直す。ふつうの worker（池を作れなかったとき・検査）は1回ずつ待つ
 				for (let v = 0; v < variants.length; v++) {
 					if (worker.room) await worker.room();
-					// 画像全体の読み（行の検出に失敗した画）は、同じエンジンで前に読んだ画像全体に結果が左右されるので、池の「順に読む列」（1本が積んだ順に読む）へ（T185）
+					// 画像全体の読み（行の検出に失敗した画）は、同じエンジンで前に読んだ画像全体に結果が左右されるので、池の「順に読む列」（1本が積んだ順に読む）へ
 					const job = Promise.resolve().then(() => (!detection && worker.recognizeInOrder) ? worker.recognizeInOrder(variants[v]) : worker.recognize(variants[v])).then(res => ({ res: res }), err => ({ err: err }));
-					// 画像全体（幅 1800 の大きな画）は読み終わりを待ってから次へ（今までと同じく大きな画を1枚ずつ持つ。スマホのメモリのため）
+					// 画像全体（幅 1800 の大きな画）は読み終わりを待ってから次へ（大きな画を1枚ずつ持つ。スマホのメモリのため）
 					if (!worker.prepared || !detection) await job;
 					reads.push({ job: job, file: file, i: i, detection: detection, placements: placements, rowStars: rowStars });
 				}
-				// 因子一覧（6人分）の画は、1回目の読みで名前が決まらなかった灰色の札だけを大きくして読み直す（T225。js/factor-list.js の retry6。special.html と同じ）
+				// 因子一覧（6人分）の画は、1回目の読みで名前が決まらなかった灰色の札だけを大きくして読み直す（js/factor-list.js の retry6）
 				if (detection && detection.list6) {
 					const retry = UmaFactorList.retry6({
 						first: reads.slice(reads.length - variants.length), base: base, detection: detection, rowStars: rowStars, file: file, imageKey: i, worker: worker,
@@ -5764,7 +5762,7 @@
 		// opts.run … 押した時点のスナップショット（captureRun）。省略時はここで控える。
 		//            画像・対象スキル・シナリオ因子はこの run から読み、処理中の画面の変更は効かせない。
 		async function processImages(opts) {
-			if (landscapeBusy && !(opts && opts.run)) await landscapeReady();   // T145: 横画面の画像の切り出しを待つ
+			if (landscapeBusy && !(opts && opts.run)) await landscapeReady();   // 横画面の画像の切り出しを待つ
 			const run = (opts && opts.run) || captureRun();
 			const anyFiles = run.files.some(files => files.length > 0);
 			// 呼び出し元（processImagesAndStitch）が「判定できたか」を見て開くタブを決めるので、真偽を返す
@@ -5787,7 +5785,7 @@
 			const qualityWarnWrap = document.getElementById('quality-warn-wrap');
 			errorWrap.classList.add('hidden');
 			qualityWarnWrap.classList.add('hidden');
-			// T123（決定 405・408）: 「OCR処理を開始する」から来たときは、このボタンを処理中の表示にし、もう1つ（OCR処理＋画像結合）を押せなくする。
+			// 「OCR処理を開始する」から来たときは、このボタンを処理中の表示にし、もう1つ（OCR処理＋画像結合）を押せなくする。
 			// 「OCR処理＋画像結合」の中から呼ばれたときは、あちらがもう処理中の表示にしている（このボタンは押せないまま）
 			const ownBusy = !busyBtnId && startBtnBusy('process-btn');
 			const endOwnBusy = () => { if (ownBusy) { endBtnBusy(); updateProcessBtn(); } };
@@ -5798,8 +5796,8 @@
 			const wantPreview = document.getElementById('opt-preview').checked;
 
 			let worker = null;   // 認識に使う worker（池の worker か、池を作れなかったときの1本）
-			let solo = null;     // 池を作れなかったときの今までの1本（終わりに閉じる）
-			let pool = null;     // T185（決定 763〜765）: エンジンの池の1回（js/ocr-pool.js）。読み終わっても閉じない（5分・ページを離れたときに閉じる）
+			let solo = null;     // 池を作れなかったときの1本（終わりに閉じる）
+			let pool = null;     // エンジンの池の1回（js/ocr-pool.js）。読み終わっても閉じない（5分・ページを離れたときに閉じる）
 			let anySuccess = false;
 			const skippedAll = [];
 			const warnedAll = [];
@@ -5808,7 +5806,7 @@
 			const readEnds = persons.map(() => null);
 			let ocrPrepMs = 0;   // 主のスレッドの整えの合計
 
-			// めろっぷ！【LTC】専用拡張モード（C-101）のときだけ、行の並びのデータを読む。
+			// めろっぷ！【LTC】専用拡張モードのときだけ、行の並びのデータを読む。
 			// 読めなければこの回は拡張モードなしで判定する（いつもの判定には影響しない）。
 			if (run.melop) {
 				try { await loadMelopSheet(); }
@@ -5817,24 +5815,24 @@
 					run.melop = false;
 					showToast('めろっぷ用のデータを読み込めなかったため、拡張モードなしで判定します');
 				}
-				// 結合画像の効率の合計（C-136・段5）に使う。読めなければ合計の行を出さないだけ（知らせは出さない）
+				// 結合画像の効率の合計に使う。読めなければ合計の行を出さないだけ（知らせは出さない）
 				if (run.melop) {
 					try { await loadEffData(); } catch (err) { console.warn('効率のデータを読み込めませんでした（合計の行を出しません）', err); }
 				}
 			}
-			// Deck (αテスト) へ送るぶん（T104・232）。新UI の判定では毎回、いちばん上の段（青・赤）と緑因子を読み、
-			// 573行の辞書で照合する。読めなくても判定は続ける（送るときに「読めなかった」になるだけ。知らせは出さない）
+			// Deck (αテスト) へ送るぶん。新UI の判定では毎回、いちばん上の段（青・赤）と緑因子を読み、
+			// 並びのデータの全部の名前の辞書で照合する。読めなくても判定は続ける（送るときに「読めなかった」になるだけ。知らせは出さない）
 			if (run.deck) {
 				try { await loadMelopSheet(); }
 				catch (err) { console.warn('Deck へ送るための行の並びを読み込めませんでした', err); }
 				try { await loadGreenNames(); }
 				catch (err) { console.warn('緑因子の名前の一覧を読み込めませんでした', err); }
 			}
-			// T179（決定 734）: 並びでの拾い直しに使う、564行の名前とゲーム内の並び。どのモードでも読む。
+			// 並びでの拾い直しに使う、並びのデータの全部の名前とゲーム内の並び。どのモードでも読む。
 			// 読めなくても判定は続ける（拾い直さないだけ。知らせは出さない）
 			try { await loadMelopSheet(); await loadSkillDisplayOrder(); }
 			catch (err) { console.warn('並びでの拾い直しのデータを読み込めませんでした（拾い直しなしで判定します）', err); }
-			// 効率で選ぶ（C-136）。照合は拡張モードの辞書で行うので、並びのデータと効率のデータを読む。
+			// 効率で選ぶ。照合は拡張モードの辞書で行うので、並びのデータと効率のデータを読む。
 			// 押した時点でまだ読めていなければ、ここで読んで今の境目と区間で控える。読めなければ効率なしで判定する
 			if (run.scope === 'efficiency') {
 				try {
@@ -5852,7 +5850,7 @@
 				setProgress(0, 'OCRエンジンを初期化中…');
 				pool = window.UmaOcrPool ? await UmaOcrPool.open() : null;
 				if (!pool) {
-					// 池を1本も作れなかったときは今までの読み方（1本・順に読む）
+					// 池を1本も作れなかったときは、1本で順に読む
 					worker = solo = await Tesseract.createWorker();
 					await worker.loadLanguage('jpn');
 					await worker.initialize('jpn');
@@ -5865,18 +5863,18 @@
 				ocrClock.lap('準備（OCR の読み込み）');
 				ocrStage = '読み取り';
 
-				// T123（決定 406）: ％の分母は画像のある人数（前は6枠の数で、3人だと 33% で止まって見えた）。分子は先に済んだ人数
+				// ％の分母は画像のある人数（6枠の数で割ると、3人だと 33% で止まって見える）。分子は先に済んだ人数
 				const ocrTotal = run.files.filter(f => f.length > 0).length;
 				let ocrDone = 0;
-				// T185: 主のスレッドは人ごと・画像ごとに今と同じ順で整え、認識は池のエンジンが並べて読む（processPersonImages は整え終わると prepared を呼ぶ）。
-				// いちばん上の段（めろっぷの経路）・緑因子も同じ池で読む。照合は下で人ごとに今と同じ順に行う（照合に渡す行の並び・中身は今と同じ）
+				// 主のスレッドは人ごと・画像ごとに順に整え、認識は池のエンジンが並べて読む（processPersonImages は整え終わると prepared を呼ぶ）。
+				// いちばん上の段（めろっぷの経路）・緑因子も同じ池で読む。照合は下で人ごとに順に行う（照合に渡す行の並び・中身は、1本で順に読むときと同じ）
 				const runs = persons.map(() => null), tops = persons.map(() => null), greens = persons.map(() => null), melopSlots = persons.map(() => -1);
 				const wantTop = !!(run.melop || run.eff), deckTop = !wantTop && !!(run.deck && melopSheet), wantGreen = !!(run.deck && examGreenNames);
 				let firstShown = false;
 				for (let p = 0; p < persons.length; p++) {
 					const files = run.files[p];
 					if (files.length === 0) continue;
-					// ％は今のまま（決定 473）: 人ごとの区切り。池のときは、その人の結果を待つところで進める
+					// ％は人ごとの区切りで進める。池のときは、その人の結果を待つところで進める
 					if (!pool) { setProgress(ocrDone / ocrTotal, PERSON_LABELS[p] + 'を処理中…'); ocrDone++; }
 					else if (!firstShown) { setProgress(0, PERSON_LABELS[p] + 'を処理中…'); firstShown = true; }
 					const tp = performance.now();
@@ -5888,8 +5886,8 @@
 					runs[p] = job;
 					await Promise.race([prepared, job]);
 					ocrPrepMs += performance.now() - tp;
-					// めろっぷ！【LTC】専用拡張モード（C-101）・効率で選ぶ（C-136）・Deck (αテスト) へ送るぶん（T104・232）のいちばん上の段。
-					// 開発ログの【めろっぷ】の行は今までどおりこの人の行のすぐあとに出す（場所を取っておき、下で入れる）
+					// めろっぷ！【LTC】専用拡張モード・効率で選ぶ・Deck (αテスト) へ送るぶんのいちばん上の段。
+					// 開発ログの【めろっぷ】の行はこの人の行のすぐあとに出す（場所を取っておき、下で入れる）
 					if (wantTop) {
 						melopSlots[p] = devGeometry.length;
 						devGeometry.push(null);
@@ -5900,7 +5898,7 @@
 						tops[p] = readMelopTopRow(worker, files, melopSheet).catch(() => null);
 						if (!pool) await tops[p];
 					}
-					// T104: Deck (αテスト) へ送るときの緑因子（継承固有）。読めなくても判定は続ける
+					// Deck (αテスト) へ送るときの緑因子（継承固有）。読めなくても判定は続ける
 					if (wantGreen) {
 						greens[p] = readGreenFactor(worker, files).catch(() => null);
 						if (!pool) await greens[p];
@@ -5917,15 +5915,15 @@
 					// どちらも白スキルの判定には触らない。
 					personResults[p] = applyAptitudeGeneStrictMatch(
 						applyScenarioFactorStrictMatch(
-							// T242: 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする
-							// T245: 交流重賞○・閃脚気鋭・序 の取り違えの字も、照合に渡す写しで直す（examFixOcrLine）
+							// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする
+							// 交流重賞○・閃脚気鋭・序 の取り違えの字も、照合に渡す写しで直す（examFixOcrLine）
 							matchAllSkillsWithStars(UmaSeasonRows.applyToLines(result.lines).map(examFixOcrLine), run.skillList, run.skillIndex, {}), result.lines, run),
 						result.lines, run);
 					// 結果画像の印を焼くのに使う（判定・集計には一切関わらない）
 					personLines[p] = result.lines;
 					personGeometry[p] = result.geometry;
-					// めろっぷ！【LTC】専用拡張モード（C-101）。上の判定の結果には触らず、別に持つ。
-					// 効率で選ぶ（C-136）も同じ照合（564行の辞書・いちばん上の段）を使う
+					// めろっぷ！【LTC】専用拡張モード。上の判定の結果には触らず、別に持つ。
+					// 効率で選ぶときも同じ照合（並びのデータの全部の名前の辞書・いちばん上の段）を使う
 					if (wantTop) {
 						const top = await tops[p];
 						personMelop[p] = { top: top, res: matchMelopLines(result.lines.concat(top.extraLines), melopSheet) };
@@ -5935,14 +5933,14 @@
 								' / 固有★' + top.uniqueStars + ' / 右隣 ' + top.extraLines.map(l => l.text).join('｜'))
 							: 'いちばん上の段が見つからない');
 					} else if (deckTop) {
-						// T104（232）: 同じ読み取りを Deck (αテスト) へ送るぶんとして通す。コピーのボタンを出すかは今までどおり run.melop だけで決める
+						// 同じ読み取りを Deck (αテスト) へ送るぶんとして通す。コピーのボタンを出すかは run.melop だけで決める
 						try {
 							const top = await tops[p];
 							personMelop[p] = top ? { top: top, res: matchMelopLines(result.lines.concat(top.extraLines), melopSheet) } : null;
 						} catch (e) { personMelop[p] = null; }
 					}
-					// T179（決定 734）: いつもの判定への並びでの拾い直し（同点の行・2文字の名前の1字違いの行）。対象の範囲に入っている名前だけを足す。
-					// 上の564行の照合（personMelop）があればその結果を使う（照合を2回通さない）。無ければここで照合する
+					// いつもの判定への並びでの拾い直し（同点の行・2文字の名前の1字違いの行）。対象の範囲に入っている名前だけを足す。
+					// 上の全部の名前での照合（personMelop）があればその結果を使う（照合を2回通さない）。無ければここで照合する
 					if (melopSheet && skillOrderPosById) addOrderPicksInScope(personResults[p], result.lines, melopSheet, run, personMelop[p] ? personMelop[p].res : null);
 					if (wantGreen) personGreen[p] = await greens[p];
 					ocrEnds.push(PERSON_LABELS[p] + ' ' + ocrClock.sec(readEnds[p] != null ? readEnds[p] : performance.now() - ocrT0));
@@ -5959,7 +5957,7 @@
 				if (pool) pool.close();
 				if (solo) { try { await solo.terminate(); } catch (e) {} }
 				devGeometry = devGeometry.filter(x => x !== null);   // 入れずに終わった【めろっぷ】の行の場所（途中で止まったとき）
-				// T185: [時間] の行。人ごとの認識が重なるので、準備・エンジンの本数（先に用意していたか）・整えの合計・認識の合計・人ごとの終わりの時刻（押してから）で出す
+				// [時間] の行。人ごとの認識が重なるので、準備・エンジンの本数（先に用意していたか）・整えの合計・認識の合計・人ごとの終わりの時刻（押してから）で出す
 				if (ocrStage) ocrClock.lap(ocrStage);
 				else ocrClock.note(ocrTimeDetail(pool, ocrPrepMs, ocrEnds, ocrClock.sec));
 				devGeometry.push(ocrClock.line('OCR'));
@@ -5977,7 +5975,7 @@
 
 			if (!anySuccess) {
 				errorWrap.classList.remove('hidden');
-				const totalFiles = persons.reduce((s, p) => s + p.files.filter(f => !(p.video && p.video.unusedFiles && p.video.unusedFiles.has(f))).length, 0);   // 結合画像に使わなかった動画の画（OCR しない。T166）は数えない
+				const totalFiles = persons.reduce((s, p) => s + p.files.filter(f => !(p.video && p.video.unusedFiles && p.video.unusedFiles.has(f))).length, 0);   // 結合画像に使わなかった動画の画（OCR しない）は数えない
 				if (skippedAll.length > 0 && skippedAll.length === totalFiles) {
 					document.getElementById('error-content').textContent = '選んだ画像は、いずれもゲーム画面が小さすぎて読み取れませんでした。パソコン版をお使いの場合は、ゲームのウィンドウを大きくしてから撮り直してください。';
 				} else {
@@ -5998,17 +5996,17 @@
 			return true;
 		}
 
-		// OCR と画像結合の進み具合（段2 で結合のバーを別に持った）。T123 から、どちらも押したボタンの中に出す（setBusyProgress。今のゲージの位置には何も出さない）
+		// OCR と画像結合の進み具合。どちらも押したボタンの中に出す（setBusyProgress）
 		function setProgress(ratio, label) { setBusyProgress(ratio, label); }
 		function setStitchProgress(ratio, label) { setBusyProgress(ratio, label); }
 
 		/* ============================================================
-		 * 処理中のボタン（T123・C-324・おいもさんの決定 401・404〜406・408。モック lab/ocr-progress-btn-mock.html の形。special.html と同じ作り）
+		 * 処理中のボタン（special.html と同じ作り）
 		 *
-		 * OCR・結合の進み具合（今のゲージの文・％・帯）は、押したボタンの中に出す。文は setProgress・setStitchProgress に渡す文のまま。
-		 * 押したボタンは disabled にしない（共通の .uma-btn:disabled で薄くなるため）。aria-disabled で押せないことを示し、多重の実行は
-		 * 今のフラグ（stitchInProgress）と busyBtnId が防ぐ。下の欄のもう1つのボタンは disabled（一方の実行中はもう一方を押せない。決定 408）。
-		 * ボタンの元の中身（アイコンと文の span）は消さずに隠し、後ろに足す
+		 * OCR・結合の進み具合（文・％・帯）は、押したボタンの中に出す。文は setProgress・setStitchProgress に渡したもの。
+		 * 押したボタンは disabled にしない（共通の .uma-btn:disabled で灰に変わるため）。aria-disabled で押せないことを示し、多重の実行は
+		 * フラグ（stitchInProgress）と busyBtnId が防ぐ。下の欄のもう1つのボタンは disabled にする（一方の実行中はもう一方を押せない）。
+		 * ボタンの元の中身（アイコンと文の span）は消さずに隠し、後ろに足す（applyUploadMode が '#process-stitch-btn span' の文を書き換えるため）
 		 * ============================================================ */
 		const BUSY_SPIN_SVG = '<svg class="ocr-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
 		let busyBtnId = null;   // いま進み具合を出しているボタンの id（無ければ null）
@@ -6127,8 +6125,8 @@
 			const cols = used.length + 1;
 			grid.className = 'grid gap-3 mb-6 ' + (cols <= 2 ? 'grid-cols-2' : cols === 3 ? 'grid-cols-3' : cols === 4 ? 'grid-cols-4' : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-' + cols);
 
-			// 「対象スキル数」はスキルだけの数。シナリオ因子を選んでいれば、その数を数字の下に小さく添える
-			// （因子も照合の対象だが、スキルではないので同じ数字には足さない）。
+			// 「対象スキル数」はスキルだけの数。シナリオ因子・遺伝子を選んでいれば、その数を数字の下に小さく添える
+			// （どちらも照合の対象だが、スキルではないので同じ数字には足さない）。
 			let html = `
 				<div class="rounded-xl border border-slate-200 bg-slate-50/50 p-3 md:p-4 text-center">
 					<p class="text-[11px] font-medium text-slate-500 mb-1">対象スキル数</p>
@@ -6138,7 +6136,7 @@
 			used.forEach(i => {
 				const [color, label] = PERSON_STAT_META[i];
 				const c = HUE_HEX[color];
-				// 親Bセットの最初の枠（親Aセットの右隣）だけ境の線を付ける（引き出しの中。T100）
+				// 親Bセットの最初の枠（親Aセットの右隣）だけ境の線を付ける（引き出しの中）
 				const boundary = i >= 3 && used[0] < 3 && used.find(u => u >= 3) === i;
 				html += `
 				<div class="${boundary ? 'hm-stat-bd ' : ''}rounded-xl border p-3 md:p-4 text-center" style="border-color:${c.borderSoft};background-color:${c.bg};">
@@ -6147,14 +6145,14 @@
 				</div>`;
 			});
 			grid.innerHTML = html;
-			// スマホの1行の箱の列の数（T100。PC では使わない）
+			// 引き出しの中の、1行の箱の列の数
 			grid.style.setProperty('--hm-stat-n', cols);
 			grid.classList.toggle('hm-stat-tight', cols > 4);
 		}
 
-		// そのpersonが検出できた対象スキルの数（カスタム追加分も含むので ID には引き直さない）。
+		// そのpersonが検出できた対象スキルの数（ID に引き直さず、名前のまま数える）。
 		// run（captureRun）を渡せば、その OCR に使った対象スキルで数える（結合画像の側が使う）。
-		// **シナリオ因子は数えない**（スキルではないため。因子の該当状況は各人のシナリオ因子の行で示す）。
+		// シナリオ因子と遺伝子は数えない（スキルではないため。該当状況は各人の因子・遺伝子の行で示す）。
 		function countDetected(personIdx, run) {
 			const res = personResults[personIdx];
 			if (!res) return 0;
@@ -6179,28 +6177,19 @@
 
 		/* ------------------------------------------------------------
 		 * ハイライトに出す一覧の行（「名前：★の数」）を組み立てる。
-		 * **シナリオ因子と遺伝子が同じ規則を共有する**（66セッション目・段H）。
+		 * 画面のカードと結果画像、シナリオ因子と遺伝子で同じ並び・同じ文字列になるよう、規則はここ1つに置く。
 		 *
-		 * **出すのは検出したものだけ**（64セッション目・段E）。検出が3種以下ならその全部を
-		 * 1行ずつ、4種以上なら★の多い上位3種を出し、他があることを「他」の1文字で添える
-		 * （件数などの数字は付けない）。★が同数のときは正本（因子24件／遺伝子10件）の
+		 * 出すのは検出したものだけ（全種をまとめて対象にするので、未検出を並べると大半が「−」で埋まる）。
+		 * 検出が3種以下ならその全部を1行ずつ、4種以上なら★の多い上位3種を出し、他があることを
+		 * 「他」の1文字で添える（件数などの数字は付けない）。★が同数のときは正本（因子24件／遺伝子10件）の
 		 * 並び順を保つ。
-		 *
-		 * 以前は**選んだ**因子を並べ、未検出は「−」で最下位に沈めていた。24種をまとめて
-		 * 対象にする形（段D）にしたので、大半が常に未検出になり、「選んだのに出なかった」
-		 * という情報の値打ちが消えた。残り枠が「−」で埋まるだけなので出さない。
-		 *
-		 * 画面のカードと結果画像で同じ並び・同じ文字列を使うため、ここに1本化してある。
-		 * **カテゴリごとに規則を書き分けない**（段H で遺伝子を足したとき、上位3種・「他」の
-		 * 規則を写すのではなくこの関数を共有した。片方だけ直る取りこぼしを作らないため）。
 		 *
 		 * 戻り値: null（1種も選んでいない／1種も検出していない）
 		 *         ／{ items: [{name, stars, text}], more: boolean }
 		 * ------------------------------------------------------------ */
 		function catalogHighlightRows(selected, personIdx) {
 			if (selected.length === 0) return null;
-			// 検出したが★を読めなかったものは ★?（表の「?」と同じ意味）。
-			// 未検出（undefined）はそもそも並べないので、「−」はもう使わない。
+			// 検出したが★を読めなかったものは ★?（表の「?」と同じ意味）。未検出（undefined）はそもそも並べない。
 			const starText = (v) => (typeof v === 'number' ? '★' + v : '★?');
 			const rank = (v) => (typeof v === 'number' ? v : -0.5);
 			const found = selected
@@ -6232,8 +6221,7 @@
 			const sp70Ids = new Set(effectiveBaseIds(SP70_GREEN_17_IDS));
 			const greenIds = new Set(effectiveBaseIds(GREEN_59_IDS));
 			const green59Max = equivalence ? effectiveGreen59EquivalenceMax() : greenIds.size;
-			// カードの見出しも集計モードに連動させる。以前は「緑59種」で固定だったため、
-			// 実質53種モードだと「緑59種 18/53」と、見出しと分母が食い違って見えていた。
+			// カードの見出しも集計モードに連動させる（固定の名前にすると、見出しと分母が食い違う）。
 			const greenLabel = equivalence ? ('緑（実質' + green59Max + '種）') : ('緑（' + green59Max + '種個別）');
 			const factorCount = activeScenarioFactors().length;
 			const geneCount = activeAptitudeGenes().length;
@@ -6243,31 +6231,27 @@
 			grid.className = 'flex flex-col gap-3';
 
 			/* ------------------------------------------------------------
-			 * 並びの構造（2026-09-16・45セッション目に組み直し）
+			 * 並びの構造
 			 *
 			 *   セットの箱（親Aセット／親Bセット。色付きの2px枠）
 			 *     └ 人物のまとまり（親A・祖A1・祖A2。白い面＋人物名の見出し）
-			 *         └ カード（sp70緑・緑・シナリオ因子）
+			 *         └ カード（sp70緑・緑・シナリオ因子・遺伝子）
 			 *
-			 * 以前はセットの箱の中にカードを**カード単位**で並べていた。PC幅では1行に
-			 * 6枚入って人物ごとに揃って見えたが、**スマホ幅では2列**になるため
-			 * 「親Aのシナリオ因子の隣に祖A1のsp70緑」のように人物の区切りが行の途中に
-			 * 入り、どこまでが誰のものか分からなかった（シナリオ因子が加わって1人3枚に
-			 * なったことで目立つようになった）。
+			 * カードをセットの箱へ直に並べない。狭い幅では人物の区切りが行の途中に入り、
+			 * どこまでが誰のものか分からなくなるため。
 			 *
-			 * 段組みの区切り（Tailwind の sm / lg をそのまま使う）:
+			 * 段組みの区切り（Tailwind の sm / lg をそのまま使う。引き出しの中では <style> の #result-drawer の指定が上書きする）:
 			 *   〜639px … まとまりは縦に積む。まとまりの中は2列（3枚なら右下が空き、
 			 *              4枚なら1段目に sp70緑・緑、2段目にシナリオ因子・遺伝子）。
 			 *   640px〜 … 3枚なら横並び、4枚なら2列 × 2段のまま（理由は上の .hl-cards の但し書き）。
 			 *              まとまりはまだ縦に積む（横に並べるとまとまり1つで幅を使い切るため）。
-			 *   1024px〜… まとまりを横に2つずつ並べる（従来の見た目に近い）。
+			 *   1024px〜… まとまりを横に2つずつ並べる。
 			 *
-			 * まとまりの区別は**白い面**で付ける。セットの箱が既に色付きの2px枠なので、
+			 * まとまりの区別は白い面で付ける。セットの箱が既に色付きの2px枠なので、
 			 * まとまりにも枠を足すと入れ子が二重に見える（枠は1段だけにする）。
 			 *
-			 * 人物名は**まとまりの見出し**に1回だけ出し、カードの見出しからは外した
-			 * （「親A sp70緑」→「sp70緑」）。同じ名前が3回並ぶのをやめ、
-			 * カードの見出しを短くして狭い幅でも折り返さないようにする狙いもある。
+			 * 人物名はまとまりの見出しに1回だけ出し、カードの見出しには付けない
+			 * （狭い幅でもカードの見出しを折り返さないようにするため）。
 			 * ------------------------------------------------------------ */
 			const bySet = [[], []];
 			used.forEach(i => bySet[Math.floor(i / 3)].push(i));
@@ -6300,22 +6284,20 @@
 								<p class="text-[11px] font-medium text-emerald-700 mb-0.5">${greenLabel}</p>
 								<p class="text-base md:text-xl font-extrabold text-emerald-600">${greenCount}<span class="text-xs font-medium text-emerald-400">/${green59Max}</span></p>
 							</div>`;
-					/* 一覧を持つカード（シナリオ因子・遺伝子）。**2つで同じ組み方を共有する**
-					   （段H。色とカテゴリ名だけが違う。写すと片方だけ直る取りこぼしが出る）。
+					/* 一覧を持つカード（シナリオ因子・遺伝子）。2つで同じ組み方を共有する（色とカテゴリ名だけが違う）。
 
 					   行は「名前の列」と「：★N の列」の2列で組む。
-					   **1つの grid に全行の升目を入れる**のが肝で、行ごとに別の箱
-					   （flex の <p>）にすると2列目の幅が行ごとに決まり、★の縦位置が揃わない。
-					   grid-template-columns: minmax(0, 1fr) max-content
-					     1列目 … 残りの幅を全部使う。min が 0 なので中身より狭くなれて、
-					             `truncate` が効く（`auto` のままだと縮まず溢れる）。
-					     2列目 … **そのカードの中でいちばん長い「：★N」に合わせた1つの幅**。
-					             max-content は列単位で決まるので、全行が同じ幅になる。
-					             中身は**左に寄せる**（右に寄せると短い「：★?」だけ右へ流れて
-					             「：」の位置が行ごとにずれる。左に寄せれば「：」も★も揃う）。
-					   行は折り返さない。溢れたときに削るのは**名前だけ**（末尾を「…」に）。
-					   省略した名前の全文は title で出す（PC は hover、スマホは長押し。
-					   ①の一覧は総括チェック1つになったので、そちらでは確認できない）。 */
+					   1つの grid に全行の升目を入れる。行ごとに別の箱（flex の <p>）にすると
+					   2列目の幅が行ごとに決まり、★の縦位置が揃わない。
+					     grid-template-columns: minmax(0, 1fr) max-content
+					       1列目 … 残りの幅を全部使う。min が 0 なので中身より狭くなれて、
+					                `truncate` が効く（`auto` のままだと縮まず溢れる）。
+					       2列目 … そのカードの中でいちばん長い「：★N」に合わせた1つの幅。
+					                max-content は列単位で決まるので、全行が同じ幅になる。
+					                中身は左に寄せる（右に寄せると短い「：★?」だけ右へ流れて
+					                「：」の位置が行ごとにずれる）。
+					   行は折り返さない。溢れたときに削るのは名前だけ（末尾を「…」に）。
+					   省略した名前の全文は title で出す（PC は hover、スマホは長押し）。 */
 					const listCard = (rows, heading, tokens, kind) => {
 						if (!rows) return '';
 						const cells = rows.items.map(it =>
@@ -6350,7 +6332,7 @@
 					</div>`;
 			});
 			grid.innerHTML = html;
-			// 引き出しの中で親Aセットと親Bセットを同じ行に並べる印（T100）
+			// 引き出しの中で親Aセットと親Bセットを同じ行に並べる印
 			grid.classList.toggle('hl-sets-2', bySet[0].length > 0 && bySet[1].length > 0);
 		}
 
@@ -6358,7 +6340,7 @@
 		// .result-table th には既に background-color を指定するCSSルールがあり、
 		// クラスの指定だけでは優先度で負けて反映されないことがあるため、
 		// ここではインラインstyleで確実に上書きする。
-		// 値は <style> の :root の --exam-blue-* / --exam-red-*（ダークで差し替えるため変数にした。C-134 段5。ライトの値は同じ）。
+		// 値は <style> の :root の --exam-blue-* / --exam-red-*（ダークで差し替えるため変数）。
 		const HUE_HEX = {
 			blue: { bg: 'var(--exam-blue-bg)', text: 'var(--exam-blue-text)', borderStrong: 'var(--exam-blue-border-strong)', borderSoft: 'var(--exam-blue-border-soft)', tint: 'var(--exam-blue-tint)' },
 			red: { bg: 'var(--exam-red-bg)', text: 'var(--exam-red-text)', borderStrong: 'var(--exam-red-border-strong)', borderSoft: 'var(--exam-red-border-soft)', tint: 'var(--exam-red-tint)' }
@@ -6408,7 +6390,7 @@
 				const nameMinPx = 112, personColMinPx = 56, totalColMinPx = 56;
 				const minWidthPx = nameMinPx + used.length * personColMinPx + (showTotal ? totalColMinPx : 0);
 				table.style.minWidth = minWidthPx + 'px';
-				// スマホでは min-width を効かせず、列が5つ以上なら狭い列・小さな文字にする（T100。css の .hm-dense）
+				// スマホでは min-width を効かせず、列が5つ以上なら狭い列・小さな文字にする（css の .hm-dense）
 				table.classList.toggle('hm-dense', used.length + (showTotal ? 1 : 0) >= 5);
 			}
 		}
@@ -6417,8 +6399,8 @@
 			const btnLabel = document.getElementById('copy-btn-label');
 			const title = document.getElementById('copy-title');
 			const hint = document.getElementById('copy-hint');
-			// ボタンのラベルは、何がコピーされるかを言い切る。窓を出さないので、
-			// ボタンの文字だけで分かる必要がある。
+			// ボタンのラベルは、何がコピーされるかを言い切る（新UIではコピーする中身を画面に出さないので、
+			// ボタンの文字だけで分かる必要がある）。
 			btnLabel.textContent = used.length <= 1 ? '★の数をコピー' : '★の数をコピー（' + used.length + '列）';
 			if (title) title.textContent = used.length <= 1
 				? 'スプレッドシート貼り付け用データ'
@@ -6427,7 +6409,7 @@
 			hint.textContent = used.length <= 1
 				? '※' + names + 'の★の数です。スキル名は含みません'
 				: '※' + names + 'の★の数（タブ区切り）。スキル名は含みません';
-			// 窓を出さない画面では、この説明の行き場がボタンの title しかない
+			// 新UIではコピーする中身の欄を画面に出さないので、この説明の行き場がボタンの title しかない
 			const copyBtn = document.getElementById('result-copy-btn');
 			if (copyBtn) copyBtn.title = hint.textContent.replace(/^※/, '');
 		}
@@ -6463,8 +6445,8 @@
 			used.forEach(i => { foundCounts[i] = 0; });
 			const copyRows = [];
 
-			// 並び（表・コピー用データ）は従来どおり skillList＝スキル→シナリオ因子→遺伝子。
-			// **検出数はスキルの行だけ数える**（因子も遺伝子もスキルではないため）。
+			// 並び（表・コピー用データ）は skillList のまま＝スキル→シナリオ因子→遺伝子。
+			// 検出数はスキルの行だけ数える（因子も遺伝子もスキルではないため）。
 			skillList.forEach(skill => {
 				const rowVals = used.map(p => starsFor(p, skill));
 				if (!isScenarioFactor(skill) && !isAptitudeGene(skill)) {
@@ -6478,7 +6460,7 @@
 			document.getElementById('stat-total').textContent = skillOnlyList.length;
 			const statFactor = document.getElementById('stat-total-factor');
 			if (statFactor) {
-				// **合算せず並記**（「＋シナリオ因子24種＋遺伝子10種」）。どちらも無ければ行ごと出さない。
+				// 合算せず並記（「＋シナリオ因子24種＋遺伝子10種」）。どちらも無ければ行ごと出さない。
 				const note = extraCountNote();
 				statFactor.hidden = (note === '');
 				statFactor.textContent = note;
@@ -6496,7 +6478,7 @@
 			renderDevLog();
 		}
 
-		// 人のマスのスマホの塗り（T100）。未検出と★0は塗りなし・★不明は斜線・★1〜3は青の3段
+		// 人のマスのスマホの塗り。未検出と★0は塗りなし・★不明は斜線・★1〜3は青の3段
 		function heatClass(stars) {
 			if (stars === null) return 'hmu';
 			return stars ? 'hm' + stars : 'hm0';
@@ -6518,9 +6500,8 @@
 				'<span class="star-cell text-slate-300">' + '★'.repeat(3 - stars) + '</span>';
 		}
 
-		// スキル名の前に付けるカテゴリバッジ。記号と色は SCREEN_MARK が持つ1組だけで、
-		// **一覧・判定結果の表・結果画像が同じものを見る**（段I で 'plain' の黒丸も揃った）。
-		// 区分の判定は skillMarkKind() に一本化してある（一覧・結果画像と共有）。
+		// スキル名の前に付けるカテゴリバッジ。記号と色は SCREEN_MARK（一覧と共有）、
+		// 区分の判定は skillMarkKind()（一覧・結果画像と共有）が持つ。
 		function categoryBadge(skill) {
 			const m = SCREEN_MARK[skillMarkKind(skill)];
 			if (!m) return '';
@@ -6658,7 +6639,7 @@
 			parts.push('■ 実行環境\n  common.js 版: ' + (typeof COMMON_JS_VERSION !== 'undefined' ? COMMON_JS_VERSION : '(不明・古い版です)') +
 				'\n  緑59種カウントモード: ' + (countMode === 'equivalence' ? '実質' + effectiveGreen59EquivalenceMax() + '種（既定）' : '59種個別') +
 				'\n  画質しきい値: 横幅' + MIN_BASE_WIDTH_PX + 'px未満は対象外 / ' + RECOMMENDED_BASE_WIDTH_PX + 'px未満は警告 / 鮮明度スコア' + MIN_SHARPNESS_SCORE + '以上'
-				+ (factorListCaptureInfo ? '\n  ' + UmaFactorList.captureLine(factorListCaptureInfo) : ''));   // T223: 隠しの入口のウィンドウの取り込みだけ
+				+ (factorListCaptureInfo ? '\n  ' + UmaFactorList.captureLine(factorListCaptureInfo) : ''));   // 隠しの入口のウィンドウの取り込みだけ
 			if (devGeometry.length) parts.push('■ 行検出・★判定の内訳\n' + devGeometry.join('\n'));
 
 			// デバッグしやすいよう、件数だけでなく実際のOCRテキスト・正規化結果・
@@ -6695,11 +6676,9 @@
 			devWrap.classList.remove('hidden');
 		}
 
-		/* ★の数（タブ区切り）をコピーする。値は #copy-data が持つ。
-		   以前は「スプレッドシート貼り付け用データ」の窓を select() して execCommand していたが、
-		   窓を画面から外した（新UI）ので、値を直接クリップボードへ渡す形にした。
-		   execCommand は画面に出ている要素にしか効かないため、こちらが本筋。
-		   古いブラウザ・保護されていない文脈（file:// など）のときだけ従来の経路へ落ちる。 */
+		/* ★の数（タブ区切り）をコピーする。値は #copy-data が持つ（新UIでは画面に出さない）。
+		   execCommand は画面に出ている要素にしか効かないため、値を直接クリップボードへ渡す。
+		   古いブラウザ・保護されていない文脈（file:// など）のときだけ execCommand へ落ちる。 */
 		function copyToClipboard() {
 			const copyData = document.getElementById('copy-data');
 			const done = () => showToast('★データをクリップボードにコピーしました');
@@ -6716,11 +6695,11 @@
 		}
 
 		/* ============================================================
-		 * めろっぷ！【LTC】専用拡張モード（βテスト・C-101）
+		 * めろっぷ！【LTC】専用拡張モード（βテスト）
 		 *
-		 * めろっぷ！【LTC】さんのブック「因子入力等（因子管理シート）」は、★の数を
-		 * H38:J601（564行 × H＝親／I＝祖1／J＝祖2。2026-10-08 に562行から増えた）に貼ると、G列で継承の可能性を計算する。
-		 * このモードでは、判定の結果からその欄へそのまま貼れるデータ（564行 × 3列・タブ区切り）を
+		 * めろっぷ！【LTC】さんのブック「因子入力等（因子管理シート）」は、★の数を H〜J列
+		 * （H＝親／I＝祖1／J＝祖2）に貼ると、G列で継承の可能性を計算する。
+		 * このモードでは、判定の結果からその欄へそのまま貼れるデータ（シートの全部の行 × 3列・タブ区切り）を
 		 * 親Aセット・親Bセットごとに作る（1つの因子の欄は3列で、6列まとめて貼ると
 		 * あいだの式を上書きするため、セットごとに分ける）。
 		 *
@@ -6731,24 +6710,21 @@
 		 * - 継承固有（slot: unique）は名前を問わず固有の★だけ。親の行は親の列、祖1の行は祖1の列、
 		 *   祖2の行は祖2の列にだけ入れる（シートの式がそうなっている）。
 		 * - 青因子・赤因子・固有は画面のいちばん上の段にあり、いつもの読み取り（detectSkillRows の
-		 *   listTop より下）では読まない。**このモードのときだけ** readMelopTopRow() が別に読む。
-		 *   固有の右隣の1枠（同じ理由で読まれていなかった）もここで読み、下の照合に混ぜる。
-		 * - 照合はいつもの判定（personResults）とは別に、564行の名前の辞書でもう一度行う
-		 *   （matchMelopLines）。**いつもの判定・表示・「★の数をコピー」には一切触らない。**
-		 * - **モードが切れて判定したときは、読み取り・照合・出力の関数は1つも呼ばれない**（processImages の中の
-		 *   run.melop の分岐だけが入口）。呼ばれるのはボタンを隠したままにする renderMelopCopyButtons() だけ。
-		 *   検査は tests/visual/run-smoke.mjs の「めろっぷ」の塊。
-		 * - **T104（2026-11-05・232）で上の1つを変えた:** 新UI の判定では、モードが切れていても Deck (αテスト) へ送るために
-		 *   読み取りと照合を通す（run.deck）。**コピーのボタンを出すかは今までどおり run.melop だけで決める**（melopRunReady）。
+		 *   listTop より下）では読まないので、readMelopTopRow() が別に読む。
+		 *   固有の右隣の1枠（同じ理由でいつもは読まれない）もここで読み、下の照合に混ぜる。
+		 * - 照合はいつもの判定（personResults）とは別に、シートの全部の名前の辞書でもう一度行う
+		 *   （matchMelopLines）。この結果をいつもの判定に使うのは、並びでの拾い直し（addOrderPicksInScope）だけ。
+		 * - 読み取りと照合は、新UI の判定ではモードが切れていても通す（Deck (αテスト) へ送るため。run.deck）。
+		 *   コピーのボタンを出すかは run.melop だけで決める（melopRunReady）。
 		 * ============================================================ */
-		// data/ のうち exam.html だけが読むものの版（dataVersion と揃える。test:verify §1 が見る）
+		// このページがここから読む data/ の版（dataVersion と揃える。test:verify §1 が見る）
 		const EXAM_DATA_JSON_VERSIONS = {
 			'data/melop-sheet-rows.json': '2026-12-01a',
-			// 「効率で選ぶ（βテスト）」と結合画像の効率の合計が読む（C-136）
+			// 「効率で選ぶ（βテスト）」と結合画像の効率の合計が読む
 			'data/skill-efficiency.json': '2026-12-01a',
-			// Deck (αテスト) へ送るときの緑因子の名前（固有スキルの名前。T104）
+			// Deck (αテスト) へ送るときの緑因子の名前（固有スキルの名前）
 			'data/training-umamusume.json': '2026-11-30a',
-			// 並びでの拾い直し（T179・決定 734。pickRowsByGameOrderExam）に使うゲーム内の並び
+			// 並びでの拾い直し（pickRowsByGameOrderExam）に使うゲーム内の並び
 			'data/skill-display-order.json': '2026-11-30b'
 		};
 		// 効率の区間の蹄鉄（左から銅・銀・金・虹＝効率の低い区間から高い区間）。画像はファイル名の日付が版
@@ -6763,7 +6739,7 @@
 		const MELOP_MODE_STORAGE_KEY = 'uma-exam-melop-mode';
 		let melopModeEnabled = false;   // 保存値が無いときは OFF
 		let melopSheet = null;          // prepareMelopSheet() の戻り値（読み込めたら持ち続ける）
-		let personMelop = PERSON_LABELS.map(() => null); // 人ごとの { res, top }（拡張モード・効率・新UI の判定のとき。T104）
+		let personMelop = PERSON_LABELS.map(() => null); // 人ごとの { res, top }（拡張モード・効率・新UI の判定のとき）
 
 		function restoreMelopMode() {
 			melopModeEnabled = readStored(MELOP_MODE_STORAGE_KEY) === '1';
@@ -6815,18 +6791,18 @@
 		}
 
 		/* ほかの名前の中にそっくり含まれる名前（マイルCS ⊂ マイルCS南部杯、根幹距離〇 ⊂ 非根幹距離〇、
-		   レースの真髄・速 ⊂ レースの真髄・速+ など。いまのシートで16組）の取り違えを防ぐ（C-101 の追記）。
+		   レースの真髄・速 ⊂ レースの真髄・速+ など）の取り違えを防ぐ。
 		   common.js の照合は、行の中に名前がそっくり入っていれば「完全一致」で採る。長い名前が1文字でも
 		   読み違えられると（「マイルCS南部祀」）、長い名前は完全一致にならず、中にある短い名前だけが完全一致に
-		   なって、**長い名前の★が短い名前の行にも入っていた**（ほかの行で長い名前が読めていれば2重に数える）。
+		   なって、長い名前の★が短い名前の行にも入る（ほかの行で長い名前が読めていれば2重に数える）。
 		   そこで照合の前に、行ごとに次を満たすときだけ、その行を長い名前として読む（行の文字を長い名前に置き換える）:
-		     - 短い名前が行の中にそっくり入っていて、それを含む長い名前はどれも行の中にそっくりは入っていない
-		     - 長い名前と行の距離が、短い名前と行の距離より**小さい**。同じ距離のときは、短い名前の外にある文字が
-		       長い名前の外の文字と同じ位置・同じ数で、1文字ずつ同じ種類（漢字／かな／英数字）のときだけ
-		       （「非根幹距離〇」の「非」を別の漢字に読み違えた行は長い名前へ、「を根幹距離〇」のように
-		       行の前に付いた余計なかなは短い名前のまま。**種類まで同じでない同点は、今までどおり短い名前**）
-		     - その距離が、長い名前に許される距離（allowedDistance）以内
-		   組は並びのデータから作る（名前をここに書かない）。いつもの判定には使わない（拡張モードの照合だけ）。 */
+		   - 短い名前が行の中にそっくり入っていて、それを含む長い名前はどれも行の中にそっくりは入っていない
+		   - 長い名前と行の距離が、短い名前と行の距離より小さい。同じ距離のときは、短い名前の外にある文字が
+		     長い名前の外の文字と同じ位置・同じ数で、1文字ずつ同じ種類（漢字／かな／英数字）のときだけ
+		     （「非根幹距離〇」の「非」を別の漢字に読み違えた行は長い名前へ、「を根幹距離〇」のように
+		     行の前に付いた余計なかなは短い名前のまま）
+		   - その距離が、長い名前に許される距離（allowedDistance）以内
+		   組は並びのデータから作る（名前をここに書かない）。いつもの判定には使わない（matchMelopLines の照合だけ）。 */
 		function melopCharKind(ch) {
 			if (/\p{Script=Han}/u.test(ch) || ch === MELOP_PLUS_MARK) return 'kanji';
 			if (/[\p{Script=Hiragana}\p{Script=Katakana}ー]/u.test(ch)) return 'kana';
@@ -6874,7 +6850,7 @@
 			return melopSheet;
 		}
 
-		/** 因子一覧（6人分）の読み直し（T225）で「名前が決まった」とみなす読みの見分け。564行の名前そのものだけ（照合と同じ「+」の印を付けて比べる）。
+		/** 因子一覧（6人分）の読み直しで「名前が決まった」とみなす読みの見分け。並びのデータにある名前そのものだけ（照合と同じ「+」の印を付けて比べる）。
 		 *  並びのデータを読めていなければ、どの読みも決まっていない扱い（全部の札を読み直す） */
 		function factorListKnownName() {
 			const norms = new Set(melopSheet ? melopSheet.listDict.index.map(s => s.norm) : []);
@@ -6882,7 +6858,7 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * T245: 照合の前に、OCR の行の文字を直す（T243 の案1と、T244 の案ア・案イ）。UmaExam だけ。common.js は変えない。
+		 * 照合の前に、OCR の行の文字を直す。UmaExam だけ。common.js は変えない。
 		 * - 字の表: OCR が 交流重賞○・閃脚気鋭・序 で取り違える字。どれも照合に使うどのスキル名にも使われていない。
 		 *   「貴」は「重」（読み違いの「量」「里」を含む）のすぐ後ろだけを直す（common.js の表では「貴」は「覚」になる）。
 		 * - 閃脚気鋭・序 の決まり: 行の読みで1字目の「閃」と3字目の「気」が合っていれば、この名前とする
@@ -6902,38 +6878,38 @@
 			return text === line.text ? line : Object.assign({}, line, { text: text });
 		}
 
-		/* 564行の名前でもう一度照合する。シナリオ因子と遺伝子は、いつもの判定と同じ絞り込みを
+		/* 並びのデータの全部の名前でもう一度照合する。シナリオ因子と遺伝子は、いつもの判定と同じ絞り込みを
 		   24種・10種すべてを相手に掛ける（選択には関係なく。シートには全部の行がある）。 */
 		const MELOP_ALL_FACTORS = new Set(SCENARIO_INHERITANCE_FACTORS);
 		const MELOP_ALL_GENES = new Set(APTITUDE_GENES);
 		function matchMelopLines(lines, sheet) {
 			const marked = melopPreferContainingNames(
-				UmaSeasonRows.applyToLines(lines || []).map(examFixOcrLine).map(l => Object.assign({}, l, { text: melopMarkPlusLine(l.text) })), sheet);   // T242: 四季の行・T245: 取り違えの字
+				UmaSeasonRows.applyToLines(lines || []).map(examFixOcrLine).map(l => Object.assign({}, l, { text: melopMarkPlusLine(l.text) })), sheet);   // 四季の行と、取り違えの字も直す
 			let res = matchAllSkillsWithStars(marked, sheet.listDict.list, sheet.listDict.index, {});
 			res = applyScenarioFactorStrictMatch(res, marked, { factors: MELOP_ALL_FACTORS });
 			res = applyAptitudeGeneStrictMatch(res, marked, { genes: MELOP_ALL_GENES });
-			// T179: 並びでの拾い直し（同点の行・2文字の名前の1字違いの行）。並びのデータを読めていなければ何もしない
+			// 並びでの拾い直し（同点の行・2文字の名前の1字違いの行）。ゲーム内の並びを読めていなければ何もしない
 			res.orderPicks = pickRowsByGameOrderExam(res, marked, sheet);
 			return res;
 		}
 
 		/* ------------------------------------------------------------
-		 * T179（決定 734。special.html の T157〔632〕と T179 の K1〔733〕を UmaExam に写したもの）
-		 *   - 564行の名前（拡張モードの辞書）で照合した結果に対して、special.html と同じ2つの拾い直しを掛ける
-		 *     （pickRowsByGameOrderExam）。どちらも「同じ画のすぐ上・すぐ下〔行の番号 ±1〕の行が1つのスキルに決まっていて、
-		 *     ゲーム内の並び（data/skill-display-order.json）の間に入る候補が1つだけ」なら採る。決まらなければ何も足さない。
-		 *       ① 同点で捨てた行（照合の devAmbiguous で、絞り込めなかった行）… 生存候補の中から（T157）
-		 *       ② どの名前にも当たらなかった行で、読み（正規化して2〜3文字）が2文字の名前に距離1の行 … その名前の中から（K1。
-		 *          2文字の名前は1字違いを許さないので、速い動画で1枚にしか写らない行の読み違い〔巨歩 →「巨坂」〕が抜けていた）
+		 * 並びでの拾い直し（special.html と同じ2つ。pickRowsByGameOrderExam）
+		 *   - data/melop-sheet-rows.json の全部の名前で照合した結果に対して掛ける。どちらも「同じ画のすぐ上・すぐ下〔行の番号 ±1〕の行が
+		 *     1つのスキルに決まっていて、ゲーム内の並び（data/skill-display-order.json）の間に入る候補が1つだけ」なら採る。
+		 *     決まらなければ何も足さない。
+		 *       ① 同点で捨てた行（照合の devAmbiguous で、絞り込めなかった行）… 生存候補の中から
+		 *       ② どの名前にも当たらなかった行で、読み（正規化して2〜3文字）が2文字の名前に距離1の行 … その名前の中から
+		 *          （2文字の名前は1字違いを許さないので、速い動画で1枚にしか写らない行の読み違い〔巨歩 →「巨坂」〕が抜ける）
 		 *     上下に使うのは照合で決まった行だけ（拾い直しで足したものは使わない）。すでに別の行で出ているスキルは触らない。
 		 *   - 拡張モード・効率を指定・Deck へ送るぶんは、この照合（matchMelopLines）の結果をそのまま使うので、そのまま効く
-		 *     （効率を指定は、このあと今までどおり対象の区間で絞る）。
+		 *     （効率を指定は、このあと対象の区間で絞る）。
 		 *   - いつもの判定（対象スキルの範囲の名前だけで照合する personResults）には、addOrderPicksInScope で、
-		 *     564行の名前で照合して拾い直した名前のうち **今の対象の範囲に入っているものだけ** を足す
-		 *     （対象の範囲の名前だけで並びを見ると、範囲の外のスキルの行を範囲の中の字面の近い名前に取りかねないため。
-		 *     special.html が全部の名前で照合してから②の範囲で絞るのと同じ順）。その行がいつもの判定で別の名前に決まっていれば足さない。
-		 *   - 並びのデータは exam が core を読まないので、ここで読む（loadSkillDisplayOrder）。読めなければ（file:// など）拾い直さない。
-		 *   - 名前 → 独自ID は並びのデータ（data/melop-sheet-rows.json）の行の id。id の無い行・並びに無い id は上下にも候補にも使わない。
+		 *     全部の名前で照合して拾い直した名前のうち、今の対象の範囲に入っているものだけを足す
+		 *     （対象の範囲の名前だけで並びを見ると、範囲の外のスキルの行を範囲の中の字面の近い名前に取りかねないため）。
+		 *     その行がいつもの判定で別の名前に決まっていれば足さない。
+		 *   - ゲーム内の並びは、exam が core を読まないので、ここで読む（loadSkillDisplayOrder）。読めなければ（file:// など）拾い直さない。
+		 *   - 名前 → 独自ID は data/melop-sheet-rows.json の行の id。id の無い行・並びに無い id は上下にも候補にも使わない。
 		 * ------------------------------------------------------------ */
 		const SKILL_ORDER_PATH = 'data/skill-display-order.json';
 		let skillOrderPosById = null;   // Map: 独自ID → 並びの位置（読み込めたら持ち続ける）
@@ -6967,7 +6943,7 @@
 			});
 			return at;
 		}
-		/** res（564行の名前で照合した結果）に拾い直した名前を足し、足したもの [{ name, indexes, how, rowKey }] を返す。
+		/** res（並びのデータの全部の名前で照合した結果）に拾い直した名前を足し、足したもの [{ name, indexes, how, rowKey }] を返す。
 		 *  開発用に res.devOrderRows（行ごとの候補・上下・間の候補・採った名前）を残す */
 		function pickRowsByGameOrderExam(res, lines, sheet) {
 			res.devOrderRows = [];
@@ -7000,7 +6976,7 @@
 				return { up: up ? up.name : null, down: down ? down.name : null, adjacent: adjacent, inRange: inRange, picked: inRange.length === 1 ? inRange[0] : null };
 			};
 			const picks = [];
-			// ① 同点で捨てた行（T157）
+			// ① 同点で捨てた行
 			const doneTied = new Set();
 			(res.devAmbiguous || []).forEach(a => {
 				if (a.resolved || !a.rowKey || matchedAt.has(a.rowKey) || doneTied.has(a.rowKey)) return;
@@ -7013,7 +6989,7 @@
 				const index = lines.findIndex(l => l && l.rowKey === a.rowKey && normalizeText(l.text) === a.norm);
 				if (index !== -1) picks.push({ name: b.picked, indexes: [index], how: '並び', rowKey: a.rowKey });
 			});
-			// ② 2文字の名前に1字違いの、どの名前にも当たらなかった行（K1）。①で採った行は除く
+			// ② 2文字の名前に1字違いの、どの名前にも当たらなかった行。①で採った行は除く
 			const short = sheet.listDict.index.filter(s => s.norm && s.norm.length === 2);
 			const pickedRows = new Set(picks.map(pk => pk.rowKey));
 			const readings = new Map();
@@ -7046,9 +7022,9 @@
 			});
 			return added;
 		}
-		/** いつもの判定（対象スキルの範囲の名前で照合した res）に、564行の名前で照合して拾い直した名前のうち、
+		/** いつもの判定（対象スキルの範囲の名前で照合した res）に、並びのデータの全部の名前で照合して拾い直した名前のうち、
 		 *  今の対象の範囲（run.skillList）に入っているものだけを足す。足した名前の配列を返す。
-		 *  fullRes … すでに564行の名前で照合した結果（lines の後ろに行を足して照合したものでもよい。lines の外の行の拾い直しは使わない）。
+		 *  fullRes … すでに全部の名前で照合した結果（lines の後ろに行を足して照合したものでもよい。lines の外の行の拾い直しは使わない）。
 		 *  無ければここで照合する */
 		function addOrderPicksInScope(res, lines, sheet, run, fullRes) {
 			if (!skillOrderPosById || !sheet || !res) return [];
@@ -7074,7 +7050,7 @@
 		/* ------------------------------------------------------------
 		 * いちばん上の段（青因子・赤因子・固有・固有の右隣）の読み取り
 		 *
-		 * detectSkillRows()（common.js・凍結中）と同じ手がかり ――「青い帯のすぐ下に、全幅でない緑の帯」――
+		 * detectSkillRows()（common.js）と同じ手がかり ――「青い帯のすぐ下に、全幅でない緑の帯」――
 		 * で1段目（青・赤）と2段目（固有・右隣）の位置を決める。common.js は変えない。
 		 * 位置は帯の高さ（h）を単位にして決める（機種で幅が違っても、チップの高さに対する配置は同じ）。
 		 *   文字 … チップの左端から 0.76h（丸いアイコンの右）から、上端から 0.08h〜0.76h（★の上）
@@ -7259,8 +7235,8 @@
 					img = await loadImage(files[i]);
 					base = toBaseCanvas(img);
 				} catch (e) { continue; }
-				if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限（T224）
-				// T222: 因子一覧（6人分）の画は、青・赤・固有の緑の札を印の位置から読む（青の札の無い画は次の画へ）。
+				if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限
+				// 因子一覧（6人分）の画は、青・赤・固有の緑の札を印の位置から読む（青の札の無い画は次の画へ）。
 				// 固有の右隣の枠は無い（右隣にあたる因子は灰色の札として、いつもの行で読む）
 				if (window.UmaFactorList && files[i].factorList6) {
 					const six = UmaFactorList.topCards6(base, files[i], img.naturalHeight);
@@ -7302,7 +7278,7 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 出力（564行 × 3列）
+		 * 出力（シートの全部の行 × 3列）
 		 * ------------------------------------------------------------ */
 		function melopStarText(stars) {
 			return (stars === null || stars === undefined || stars === 0) ? '?' : String(stars);
@@ -7331,7 +7307,7 @@
 			return out;
 		}
 
-		// セット（0＝親A・1＝親B）の貼り付け用の文字列。564行 × 3列（親・祖1・祖2）のタブ区切り。
+		// セット（0＝親A・1＝親B）の貼り付け用の文字列。シートの全部の行 × 3列（親・祖1・祖2）のタブ区切り。
 		function buildMelopCopyText(setIdx, sheet) {
 			const cols = [0, 1, 2].map(k => melopPersonValues(setIdx * 3 + k, sheet));
 			return sheet.rows.map(r => cols.map(c => (c[r.row] !== undefined ? c[r.row] : '')).join('\t')).join('\n');
@@ -7393,19 +7369,19 @@
 		}
 
 		/* ============================================================
-		 * 効率で選ぶ（βテスト・C-136）
+		 * 効率で選ぶ（βテスト）
 		 *
 		 * 「対象スキルの範囲」の4つ目の選択肢（内部の値は 'efficiency'）。データは data/skill-efficiency.json
-		 * （独自ID か名前 → 評価点・消費スキルPt・効率）。対象は、拡張モードの並び（data/melop-sheet-rows.json）の行のうち
-		 * 効率を持つもの（継承固有・レース因子(スキル)・効率0の行はデータに無い。どの集計にも入らない）。**名前はここに書かない**（恒久ルール1）。
+		 * （独自ID → 評価点・消費スキルPt・効率）。対象は、拡張モードの並び（data/melop-sheet-rows.json）の行のうち
+		 * 効率を持つもの（継承固有・レース因子(スキル)・効率0の行はデータに無い。どの集計にも入らない）。名前はここに書かない。
 		 *
 		 * - 効率は千分率の整数で扱う（3.945 → 3945）。区間の判定・合計・保存の丸めで端数がぶれないように。
-		 * - **境目は「段の値」だけを取る**（改善B）。段の値＝対象の行の効率から重複を除いたもの。
+		 * - 境目は「段の値」だけを取る。段の値＝対象の行の効率から重複を除いたもの。
 		 *   ドラッグは最も近い段の値に吸い付き、←→ は1段・Shift＋←→ は5段動く。
-		 * - 区間は4つ（0＝銅・1＝銀・2＝金・3＝虹）。**境目ちょうどの値は下（左）の区間に入る**
+		 * - 区間は4つ（0＝銅・1＝銀・2＝金・3＝虹）。境目ちょうどの値は下（左）の区間に入る
 		 *   （区間1＝最小〜境目1、区間2＝境目1の次〜境目2、区間3＝境目2の次〜境目3、区間4＝境目3の次〜最大）。
 		 *   4つの区間のどれも1種以上を含むよう、境目1≧最小・境目1＜境目2＜境目3・境目3≦最大の1つ下の段の値に保つ。
-		 * - 最小・最大・段の値はデータから出す（数値をコードに書かない）。初期の境目は最小〜最大の等分点に最も近い段の値。
+		 * - 最小・最大・段の値・初期の境目（defaultBounds）はデータから出す（数値をコードに書かない）。
 		 * - 照合は常に拡張モードの辞書（matchMelopLines）で行い、範囲・区間の切り替えは結果を絞るのにだけ使う
 		 *   （範囲内の名前だけで照合すると、範囲外のスキルが字面の近い名前に化けるため）。
 		 * - 判定結果の表と「★の数をコピー」は、既定の135種の並びのまま（scopeBaseNames('efficiency') は135種を返す）。
@@ -7416,7 +7392,7 @@
 		const EFF_TIER_COUNT = 4;
 		const EFF_KEY_STEPS = 1;      // ←→ の1回（段の数）
 		const EFF_KEY_STEPS_BIG = 5;  // Shift＋←→
-		const EFF_SHOE_PX = 44;       // 蹄鉄の押せる範囲（箱）の大きさ。見た目の画像は 38px（微調整2・B）
+		const EFF_SHOE_PX = 44;       // 蹄鉄の押せる範囲（箱）の大きさ
 		const EFF_SHOE_IMG_PX = 38;   // 蹄鉄の見た目の大きさ
 		const EFF_SHOE_IMG_TOP_PX = 3; // 箱の上端から画像の上端まで（(44-38)/2）。ポインタの線は画像の上端に着く
 		const EFF_SHOE_GAP_MIN = 4;   // 蹄鉄どうしの最小の間隔（横）
@@ -7438,7 +7414,7 @@
 		function effFormat(milli) {
 			return (milli / 1000).toFixed(3);
 		}
-		// バーの上の値（C-142・微調整4・C）: 小数第2位まで。結合画像の範囲の表示（effRangeLabel）と同じ規則で、
+		// バーの上の値: 小数第2位まで。結合画像の範囲の表示（effRangeLabel）と同じ規則で、
 		// up=true なら切り上げ（境目・最大）、false なら切り捨て（最小）。千分率の整数で計算する（例: 7557→7.56・2740→2.74）
 		function effFormat2(milli, up) {
 			const h = up ? Math.ceil(milli / 10) : Math.floor(milli / 10);
@@ -7449,7 +7425,7 @@
 		   targets … 対象になり得る行（並びのデータの順＝data/skill-efficiency.json の順）。{ row, name, id, milli, score, sp }
 		   milliByRow … 行番号 → 効率（千分率）
 		   steps … 段の値（効率の重複を除いて小さい順）
-		   cum … 段の値ごとの個数の積み上げ（cum[i]＝効率が steps[i] 以下の行の数）。バーの区間の幅とつまみの位置はこれに比例させる
+		   cum … 段の値ごとの個数の積み上げ（cum[i]＝効率が steps[i] 以下の行の数）。バーの区間の幅と境目の位置はこれに比例させる
 		   total … 対象の行の数（cum の最後） */
 		function prepareEffData(json, sheet) {
 			const byId = new Map();
@@ -7490,7 +7466,7 @@
 			return effJsonPromise;
 		}
 
-		/* 一覧とコピーに出す効率（微調整1・A(5)(6)）。独自ID（examSkillId）で引く。値が無い行（シナリオ因子・遺伝子・継承固有・
+		/* 一覧とコピーに出す効率。独自ID（examSkillId）で引く。値が無い行（シナリオ因子・遺伝子・継承固有・
 		   レース因子(スキル)など）は出さない。読めなければ何も出さない（一覧・コピーは効率なしのまま）。 */
 		let effValueById = null;   // Map: 独自ID → 効率（千分率）
 		let effValuePromise = null;
@@ -7565,7 +7541,7 @@
 		}
 
 		/* 境目の段の番号3つを、4つの区間のどれも1種以上を含む形に直す。
-		   i0≧0・i0＜i1＜i2・i2≦（最後の番号−1）。直せなければ null。**何度かけても結果は変わらない**。 */
+		   i0≧0・i0＜i1＜i2・i2≦（最後の番号−1）。直せなければ null。何度かけても結果は変わらない。 */
 		function effFixStepIndexes(idx, d) {
 			const last = d.steps.length - 1;
 			const i = idx.slice().sort((a, b) => a - b);
@@ -7588,7 +7564,7 @@
 		}
 
 		/* 保存値の境目を、段の値に最も近い値に直し、4つの区間がどれも1種以上を含む形に直す。
-		   直せない形なら null（呼び出し側が初期値にする）。**何度かけても結果が変わらない**（恒久ルール28）。保存値そのものは書き換えない。 */
+		   直せない形なら null（呼び出し側が初期値にする）。何度かけても結果が変わらない。保存値そのものは書き換えない。 */
 		function normalizeEffBounds(raw, d) {
 			if (!Array.isArray(raw) || raw.length !== 3) return null;
 			if (!raw.every(v => typeof v === 'number' && Number.isFinite(v))) return null;
@@ -7615,12 +7591,12 @@
 			} catch (e) {}
 		}
 
-		// 区間の番号（0〜3）。**境目ちょうどの値は下（左）の区間**に入る
+		// 区間の番号（0〜3）。境目ちょうどの値は下（左）の区間に入る
 		function effTierOf(milli, bounds) {
 			return milli <= bounds[0] ? 0 : milli <= bounds[1] ? 1 : milli <= bounds[2] ? 2 : 3;
 		}
 
-		// 押した時点の境目と区間の切り替え（captureRun が控える）。新モードでないか、データが無ければ null
+		// 押した時点の境目と区間の切り替え（captureRun が控える）。効率を指定でないか、データが無ければ null
 		function effSnapshot() {
 			if (targetScopeMode !== 'efficiency' || !effData || !effBounds) return null;
 			return { bounds: effBounds.slice(), tiers: effTiers.slice() };
@@ -7666,11 +7642,11 @@
 			return items;
 		}
 
-		/* 結合画像の合計＝評価点の合計÷消費SPの合計（改善2・I1。効率の合計ではない）。
+		/* 結合画像の合計＝評価点の合計÷消費SPの合計（効率の合計ではない）。
 		   検出した対象（効率が0より大きく、継承固有・レース因子(スキル)を除く＝データにある行）を1種1回ずつ。
 		   効率を指定＝対象にした区間のものだけ／拡張モード＝データの効率が0より大きいもの全部。★は掛けない。
 		   評価点・消費spは整数で足し、最後に割る。作れなければ null（その人の行は出さない）。消費spの合計が0なら表示は「—」
-		   C-141（微調整3・B）: 「合計評価点（★補正）」＝ Σ(評価点 × ★の数) ÷ 3（★3＝1・★2＝2/3・★1＝1/3 の重み）。同じスキル（1種1回）。
+		   「合計評価点（★補正）」＝ Σ(評価点 × ★の数) ÷ 3（★3＝1・★2＝2/3・★1＝1/3 の重み）。同じスキル（1種1回）。
 		   評価点×★の数を整数で足し、最後に3で割る（途中で丸めない）。★が1〜3で読めていないスキル（★を測れなかった行）は★補正の合計に入れない（starSkipped に数える）。
 		   戻り値の starScore は Σ(評価点 × ★の数)（3で割る前の整数）・starCount はそこに入れた種数 */
 		function effTotals(personIdx, run) {
@@ -7688,13 +7664,12 @@
 			return { score: score, sp: sp, count: items.length, starScore: starScore, starCount: starCount, starSkipped: starSkipped };
 		}
 		// 「合計評価点（★補正）」の値の文字。Σ(評価点×★の数)÷3 の小数点以下を切り捨てた整数・3桁区切り（例: 18,491）。該当が無いときは「0」
-		// C-142（微調整4・B）: 小数第1位まで → 切り捨ての整数（おいもさんの指示）。Σ は整数で足し、最後に3で割って切り捨てる（途中で丸めない）
 		function effStarScoreText(tot) {
 			if (!tot || !tot.starCount) return '0';
 			return Math.floor(tot.starScore / 3).toLocaleString('en-US');
 		}
 		// 効率を指定の合計の帯（2行）。1行目「合計評価点/合計SP:6.123」（補正なしの評価点の合計÷消費SPの合計・小数3桁）・
-		// 2行目「合計評価点（★補正）:18,491」（C-141・微調整3・B。★の数で重みづけした合計。C-142 で切り捨ての整数・3桁区切り）。補正なしの単純な合計評価点は出さない。
+		// 2行目「合計評価点（★補正）:18,491」（★の数で重みづけした合計。切り捨ての整数・3桁区切り）。補正なしの単純な合計評価点は出さない。
 		// 該当が無い（消費SPの合計が0）ときは1行目の値が「—」・2行目の値が「0」
 		const EFF_STAR_TOTAL_LABEL = '合計評価点（★補正）';
 		function effTotalLines(tot) {
@@ -7706,14 +7681,14 @@
 			return '合計 ' + (tot.sp > 0 ? (tot.score / tot.sp).toFixed(3) : '—') + '（評価点/SP）';
 		}
 
-		/* ---------- 区切りのバー（微調整2・B。改善2・C3 の作りを置き換えた） ----------
-		   バーの中は区間ごとの色で塗る（外した区間は灰色）。**区間の幅と境目の位置は、スキルの個数
-		   （段の値ごとの個数の積み上げ）に比例させる**。境目はバーの上の細い目印（表示だけ。触れない）。
-		   ・境目を動かすのは**蹄鉄**。銅＝左の境目・銀＝中央の境目・金＝右の境目で、虹は動かない飾り。
+		/* ---------- 区切りのバー ----------
+		   バーの中は区間ごとの色で塗る（外した区間は灰色）。区間の幅と境目の位置は、スキルの個数
+		   （段の値ごとの個数の積み上げ）に比例させる。境目はバーの上の細い目印（表示だけ。触れない）。
+		   ・境目を動かすのは蹄鉄。銅＝左の境目・銀＝中央の境目・金＝右の境目で、虹は動かない飾り。
 		     蹄鉄はバーの下の1段の行に 銅・銀・金・虹 の順に置き、担当する境目より左に寄せる（近づくときは順番を保ったまま左へ詰める）。
 		     蹄鉄の上端から担当する境目の目印まで細い線（ポインタ）を引く。蹄鉄を横にドラッグすると境目が動き、タップすると吹き出しの常時表示が切り替わる。
 		   ・区間の ON/OFF は、バーの各区間のエリアをタップ（押せる範囲は最低24px。足りないときは隣から削る）。最後の1区間は外せない。
-		   ・つまみの値（段の値）と両端の最小値・最大値はバーの上。境目が近いときは、上の段へずらして重ならないようにする。 */
+		   ・境目の値（段の値）と両端の最小値・最大値はバーの上。境目が近いときは、左右か上の段へずらして重ならないようにする。 */
 		function renderEffPanel() {
 			const panel = document.getElementById('eff-panel');
 			const detail = document.getElementById('scope-detail');
@@ -7756,7 +7731,7 @@
 						? '<div class="eff-shoe eff-shoe--' + k + '" data-tier="' + k + '" data-idx="' + k + '" role="slider" tabindex="0">' + img + '</div>'
 						: '<div class="eff-shoe eff-shoe--' + k + '" data-tier="' + k + '" aria-hidden="true">' + img + '</div>';
 				}
-				// 蹄鉄の行の下の余裕領域。その左下に初期値に戻すボタン（44px。押せない状態にはしない。T212-H6 で右下から左下へ）
+				// 蹄鉄の行の下の余裕領域。その左下に初期値に戻すボタン（44px。押せない状態にはしない）
 				html += '</div><div class="eff-spare"><button type="button" class="uma-btn uma-btn--secondary eff-reset" id="eff-reset-btn" onclick="resetEffSettings()"'
 					+ ' aria-label="初期値に戻す" title="初期値に戻す"><span aria-hidden="true">↺</span></button></div></div>';
 				panel.innerHTML = html;
@@ -7857,7 +7832,6 @@
 				seg.style.width = pct(edges[k + 1] - edges[k]);
 				seg.setAttribute('data-on', effTiers[k] ? 'true' : 'false');
 				// 区間のスキルの個数。幅が狭くて入らない（文字＋左右4pxより狭い）ときは、バーの中には出さず、その区間の中央の真下に出す
-				// （どの区間も同じ規則。虹だけの特別扱いはしない）
 				const n = effTierCount(k);
 				const num = seg.querySelector('.eff-seg-n');
 				num.textContent = String(n);
@@ -7867,7 +7841,7 @@
 				if (under) {
 					under.textContent = String(n);
 					under.hidden = !num.hidden;
-					// C-144（3-2）: 区間の中央の真下。バーの幅の内側に収める（端の区間でも、はみ出し・欠けを作らない）
+					// 区間の中央の真下。バーの幅の内側に収める（端の区間でも、はみ出し・欠けを作らない）
 					const cx = (edges[k] + edges[k + 1]) / 2 * W;
 					const uw = under.hidden ? 0 : under.getBoundingClientRect().width;
 					under.style.left = Math.min(Math.max(cx, uw / 2), Math.max(W - uw / 2, uw / 2)) + 'px';
@@ -7913,11 +7887,11 @@
 			}
 			panel.classList.toggle('is-dragging', effDragIdx !== null);
 			// バーの上の値（両端の最小値・最大値と、境目の値）。バーの幅の内側に収める。
-			// C-142（微調整4・C）: 値は小数第2位（最小は切り捨て・境目と最大は切り上げ。結合画像の範囲の表示と同じ）。
-			// 重なるときは、①下二桁 ②値の位置をバーの幅の内側で左右にずらして、となりとの間を最小4px 空ける ③それでも1行に収まらないときだけ上の段へ。
+			// 値は小数第2位（最小は切り捨て・境目と最大は切り上げ。結合画像の範囲の表示と同じ）。
+			// 重なるときは、値の位置をバーの幅の内側で左右にずらして、となりとの間を GAP 以上空ける。それでも1行に収まらないときだけ上の段へ。
 			// 境目を寄せ切ると4つの値が重なり得るので、段の数は決め打ちしない（吹き出しの値は実際の境目なので小数3桁のまま）
 			const scale = panel.querySelector('.eff-scale');
-			const LINE = 16, GAP = 6;   // C-144（3-2）: 値の間を 4→6px（目盛りの文字を12pxにしたぶん詰まって見えないように）
+			const LINE = 16, GAP = 6;   // GAP … 値の間（目盛りの文字が詰まって見えない幅）
 			const items = ['min', '0', '1', '2', 'max'].map(key => {
 				const el = panel.querySelector('.eff-val[data-val="' + key + '"]');
 				if (key === 'min') el.textContent = effFormat2(d.min, false);
@@ -7928,7 +7902,7 @@
 				const left = key === 'min' ? 0 : key === 'max' ? W - w : Math.min(Math.max(x - w / 2, 0), Math.max(W - w, 0));
 				return { el: el, left: left, w: w };
 			});
-			// ② 1行のまま左右にずらす: 左から順に、となりとの間を GAP 以上に押し出し、右端からはみ出したら右から押し戻す
+			// 1行のまま左右にずらす: 左から順に、となりとの間を GAP 以上に押し出し、右端からはみ出したら右から押し戻す
 			const fit = items.map(it => it.left);
 			for (let i = 1; i < fit.length; i++) fit[i] = Math.max(fit[i], fit[i - 1] + items[i - 1].w + GAP);
 			const last = fit.length - 1;
@@ -7941,7 +7915,7 @@
 				items.forEach((it, i) => { it.left = Math.max(0, fit[i]); it.row = 0; });
 				valRights.push(W);
 			} else {
-				// ③ 1行に収まらない（値の幅の合計がバーより広い）ときだけ、従来どおり重なるものを上の段へ
+				// 1行に収まらない（値の幅の合計がバーより広い）ときだけ、重なるものを上の段へ
 				items.forEach(it => {
 					let row = valRights.findIndex(right => it.left >= right + GAP);
 					if (row === -1) { row = valRights.length; valRights.push(-Infinity); }
@@ -7958,9 +7932,9 @@
 			placeEffTips();
 		}
 
-		/* ---------- 吹き出し（改善C・微調整2のB） ----------
+		/* ---------- 吹き出し ----------
 		   蹄鉄をドラッグしている間・蹄鉄のタップで常時表示にしたとき・キー操作の直後に、その境目の目印の上に
-		   「蹄鉄｜スキル名｜効率｜評価点｜消費sp」の1行を出す（バーの上に重ねる。行は増えない）。規定はドラッグ中だけ。常時表示の状態は保存しない。
+		   「蹄鉄｜スキル名｜効率｜評価点｜消費sp」の1行を出す（バーの上に重ねる。行は増えない）。常時表示の状態は保存しない。
 		   スキルは、その境目の値（段の値）と効率が等しいもののうち、データの並びで最初のもの。蹄鉄は、そのスキルが入る区間（境目の値は左の区間）。
 		   スキル名はできるだけ全文を出し、収まらないときだけ末尾を「…」で詰める。横の位置は帯の枠と画面の幅の内側に寄せる。
 		   複数が重なるときは、重ならない最も低い段まで上へずらす。 */
@@ -8102,10 +8076,10 @@
 			return true;
 		}
 
-		/* 初期値に戻す（微調整1・A(1)）。区間の境目をデータの defaultBounds へ、蹄鉄は全部 ON へ。
+		/* 初期値に戻す。区間の境目をデータの defaultBounds へ、区間は全部 ON へ。
 		   保存値（境目・区間）は消す（初期値を保存しない）。確認の小窓は出さない。
 		   すでに初期値のときも押せる見た目のままにして、押したら「すでに初期値です」と知らせる。
-		   吹き出しの常時表示（保存していない状態）も規定（ドラッグ中だけ）に戻す。 */
+		   吹き出しの常時表示（保存していない状態）も切る。 */
 		function resetEffSettings() {
 			if (!effData) return;
 			const def = defaultEffBounds(effData);
@@ -8121,8 +8095,8 @@
 			refreshAfterTargetChange();
 		}
 
-		// 区間のエリアを押すと、その区間を対象に入れる／外すが切り替わる（蹄鉄ではなくバーの区間。微調整2のB）。
-		// **最後の1区間は外せない**（対象が0種になるため）。外す操作は受け付けず、短く知らせる（押せない状態〔disabled〕にはしない）
+		// 区間のエリアを押すと、その区間を対象に入れる／外すが切り替わる（蹄鉄ではなくバーの区間）。
+		// 最後の1区間は外せない（対象が0種になるため）。外す操作は受け付けず、短く知らせる（押せない状態〔disabled〕にはしない）
 		function toggleEffTier(k) {
 			if (!effData) return;
 			if (effTiers[k] && effTiers.filter(Boolean).length === 1) {
@@ -8142,11 +8116,9 @@
 		}
 
 		/* ============================================================
-		 * ①画像結合機能（親A/祖A1/祖A2、および親B/祖B1/祖B2セットの縦結合＋横結合）
-		 * ------------------------------------------------------------
-		 * 共通ロジック（stitchLog 〜 stitchConcatHorizontallyTopAligned）は
-		 * special.htmlと共有のため js/stitch.js に切り出し済み。以下は
-		 * exam.html専用のUI組み立て（バナー描画・セット単位の結合処理）のみ。
+		 * 画像結合（親A/祖A1/祖A2、および親B/祖B1/祖B2セットの縦結合＋横結合）
+		 * special.html と共通の処理は js/stitch.js。ここから下は、このページだけの
+		 * 組み立て（バナーの描画・セット単位の結合）。
 		 * ============================================================ */
 
 		/* ============================================================
@@ -8154,23 +8126,21 @@
 		 *
 		 * 結果画像の中のスキルパネルには、スキル名の左に灰色の〇が描かれている。
 		 * その〇の位置に、そのスキルがどの区分かを表す印を重ねる。
-		 * SNS に投稿した画像で、どの因子が何なのかを見分けられるようにするため。
 		 *
-		 * 既定は OFF（保存値が無ければ付けない）。OFF のときは印も凡例も一切出さず、
-		 * 結果画像は従来とまったく同じものになる。
+		 * 既定は OFF（保存値が無ければ付けない）。OFF のときは印も凡例も出さない。
 		 *
-		 * 位置の決め方: 〇の色は**見ない**（スクショの明るさや圧縮ノイズに左右されるため）。
+		 * 位置の決め方: 〇の色は見ない（スクショの明るさや圧縮ノイズに左右されるため）。
 		 *   スキル名 → 検出の根拠になったOCR行 → 元画像の行（detectSkillRows の rows）
-		 *   → 結合後の座標（stitchOnePerson の _sourcePlacements）と、静かな表引きでたどる。
+		 *   → 結合後の座標（stitchOnePerson の _sourcePlacements）とたどる。
 		 *
-		 * 描く順番: **必ず結合が終わったあとに焼く。** 結合の前に元画像へ描き込むと、
+		 * 描く順番: 必ず結合が終わったあとに焼く。結合の前に元画像へ描き込むと、
 		 *   継ぎ目を画素の突き合わせで決めている処理がその描き込みに引きずられて
 		 *   結合位置がズレる（js/stitch.js の stitchOnePerson の注意書きを参照）。
 		 * ============================================================ */
 
 		const ATTR_ICONS_STORAGE_KEY = 'uma-exam-attr-icons';
 		let attrIconsEnabled = false; // 保存値が無いときは OFF
-		// 効率を指定のときの「蹄鉄（効率の区間）」のチェック（改善2）。印のチェックと同じ場所に出るが、状態は別に記憶する
+		// 効率を指定のときの「蹄鉄（効率の区間）」のチェック。印のチェックと同じ場所に出るが、状態は別に記憶する
 		// （効率を指定のときの値はここ、ほかの3択と拡張モードの印は上の値。互いに影響しない）。保存値が無いときは ON
 		const EFF_SHOES_STORAGE_KEY = 'uma-exam-eff-shoes';
 		let effShoesEnabled = true;
@@ -8197,21 +8167,20 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 結合画像の表示（何を焼き込むか）
+		 * 結合画像の設定（何を焼き込むか）
 		 *
-		 * 印（上の attrIconsEnabled）のほかに、次の4つを ON/OFF できる。**既定はどれも ON**
-		 * （保存値が無ければ従来どおり全部出す）。
-		 *   banner     … 検出数カード（各人の検出数・sp70緑のカード）。内部の名前と保存キーは、
-		 *                分割前の「集計バナー」のものをそのまま使っている（キー名は変えない）。
+		 * 印（上の attrIconsEnabled）のほかに、次の4つを ON/OFF できる。既定はどれも ON。
+		 *   banner     … 検出数カード（各人の検出数・sp70緑のカード）。内部の名前と保存キーは
+		 *                「集計バナー」のもの（利用者の保存値があるので、キー名は変えない）。
 		 *                数え方の脚注「※「〇〇の目覚め」は…」の帯もこれに従う。
-		 *                列見出し（親A・祖A1・祖A2）は OFF でも常に出す。
-		 *   scenario   … シナリオ因子（各列の「因子名：★の数」の行）。**1件も選んでいなければ効かせない**
+		 *                列見出し（親A・祖A1・祖A2）は OFF でも出す。
+		 *   scenario   … シナリオ因子・遺伝子（各列の「名前：★の数」の行）。どちらも1件も選んでいなければ効かせない
 		 *                （出す行が無い。チェックは灰色にし、保存値は残す）。
-		 *                検出数カード OFF・シナリオ因子 ON なら、列見出しの下に因子の行だけを詰めて置く。
+		 *                検出数カード OFF・これが ON なら、列見出しの下にこの行だけを詰めて置く。
 		 *   legend     … 印の凡例（印の見かた・印の無い行の説明・印を付けなかった理由）。
-		 *                **印が OFF のときは効かせない**（凡例だけ出ても意味が無い）。
+		 *                印が OFF のときは効かせない（凡例だけ出ても意味が無い）。
 		 *   conditions … 集計条件（追加／除外スキル・シナリオ因子の一覧）。ほかの項目とは独立。
-		 * 補足欄（凡例＋集計条件）に出す行が0なら、欄ごと置かない（従来どおり）。
+		 * 補足欄（凡例＋集計条件）に出す行が0なら、欄ごと置かない。
 		 *
 		 * 切り替えは合成のときに読むだけで、OCR の判定・集計には一切関わらない。
 		 * ------------------------------------------------------------ */
@@ -8222,8 +8191,8 @@
 			conditions: 'uma-exam-stitch-conditions'
 		};
 		const stitchShow = { banner: true, scenario: true, legend: true, conditions: true };
-		// 形「3列｜2列」（T154・決定 586。UmaStar の T98 と同じ2択）。既定は3列。保存値が '2' のときだけ2列（無い・壊れた値は3列）。
-		// 2列の間は「集計条件」を描かず、チェックも隠す（決定 596・604。保存値は残し、3列に戻せばそのまま効く）
+		// 形「3列｜2列」（special.html と同じ2択）。既定は3列。保存値が '2' のときだけ2列（無い・壊れた値は3列）。
+		// 2列の間は「集計条件」を描かず、チェックも隠す（保存値は残し、3列に戻せばそのまま効く）
 		const STITCH_COLS_STORAGE_KEY = 'uma-exam-stitch-cols';
 		let stitchCols = 3;
 
@@ -8233,8 +8202,8 @@
 				stitchShow[key] = (v === null) ? true : v === '1';
 			});
 			stitchCols = readStored(STITCH_COLS_STORAGE_KEY) === '2' ? 2 : 3;
-			// 「シナリオ因子」は「集計バナー」から分けた項目。保存値が無ければバナー（いまは検出数カード）の
-			// 保存値を引き継ぐ（分割前にバナーを OFF にしていた人の見た目が変わらないように）。
+			// 「シナリオ因子」の保存値が無ければ、検出数カード（banner）の保存値を引き継ぐ
+			// （2つが1つの項目だったころに OFF にしていた人の見た目が変わらないように）。
 			if (readStored(STITCH_SHOW_STORAGE_KEYS.scenario) === null) stitchShow.scenario = stitchShow.banner;
 			syncStitchShowUi();
 		}
@@ -8250,7 +8219,7 @@
 			writeStored(STITCH_COLS_STORAGE_KEY, String(stitchCols));
 			syncStitchShowUi();
 		}
-		/* 入れる人（T188・決定 791〜793。special.html と同じ）: 「結合画像の設定」の中の「3人｜親と祖1｜親だけ」。取り込み直さずに、「画像を更新」で結合だけ作り直す。
+		/* 入れる人: 「結合画像の設定」の中の「3人｜親と祖1｜親だけ」。取り込み直さずに、「画像を更新」で結合だけ作り直す。
 		 * 保存しない（開き直すと3人）。絞るのは結合画像だけ（OCR は入っている全員を読み、照合結果・Deck へ送るぶんは変わらない）。
 		 * 押せるのは画像のある人がいる組だけ。実際に使う値は、選んだ値と画像のある人の数の小さいほう */
 		const STITCH_PERSONS_LABELS = { 3: '3人', 2: '親と祖1', 1: '親だけ' };
@@ -8280,34 +8249,34 @@
 		}
 
 		// 合成が実際に使う値。凡例は印が OFF なら OFF に、「シナリオ因子・遺伝子」は
-		// **どちらも1件も選んでいなければ** OFF に倒す（段H。片方だけでも行は出る）。
+		// どちらも1件も選んでいなければ OFF に倒す（片方だけでも行は出る）。
 		// run（下の captureRun() の戻り値）を渡せばその時点の値で、渡さなければ今の画面の値で答える。
-		// colsAs … 形を差し替えて答える（T250: 設定の欄と「画像を更新」の可否は、できる画の形で見る。stitchShapeCols）
+		// colsAs … 形を差し替えて答える（設定の欄と「画像を更新」の可否は、できる画の形で見る。stitchShapeCols）
 		function stitchShowEffective(run, colsAs) {
 			const show = run ? run.show : stitchShow;
 			const marks = run ? run.attrIcons : attrIconsEnabled;
 			const factorCount = run ? run.factors.size : selectedScenarioFactors.size;
 			const geneCount = run ? (run.genes ? run.genes.size : 0) : selectedGenes.size;
-			// 効率を指定（C-136・改善2）: 印の代わりに蹄鉄（「蹄鉄（効率の区間）」のチェック。印とは別に記憶する）を描き、
+			// 効率を指定: 印の代わりに蹄鉄（「蹄鉄（効率の区間）」のチェック。印とは別に記憶する）を描き、
 			// 凡例は出さない（区間まとめパネルが凡例に当たる）
 			const eff = (run ? run.scope : targetScopeMode) === 'efficiency';
-			// 形（T154）。run に cols が無い（古い形の run）ときは3列
+			// 形。run に cols が無いときは3列
 			const cols = (colsAs || (run ? run.cols : stitchCols)) === 2 ? 2 : 3;
 			return {
 				cols: cols,
 				banner: !!show.banner,
 				scenario: !!show.scenario && (factorCount + geneCount) > 0,
 				legend: !eff && !!show.legend && !!marks,
-				// 効率を指定では「集計条件」を出さない（最下段の「検出したシナリオ因子・遺伝子」の行も置かない。改善3）。
+				// 効率を指定では「集計条件」を出さない（最下段の「検出したシナリオ因子・遺伝子」の行も置かない）。
 				// 追加／除外スキルは効率を指定には無く、因子・遺伝子の検出は各人の帯の紫の行が受け持つ
-				// 2列では描かない（決定 596）
+				// 2列でも描かない
 				conditions: !eff && !!show.conditions && cols !== 2,
 				// 効率を指定のときだけ真偽値（蹄鉄を描くか）。それ以外は null
 				shoes: eff ? (run ? run.effShoes !== false : effShoesEnabled) : null
 			};
 		}
 
-		/* できる画の形（T250）: 2列を選んでいても、因子一覧の6人分の人が入る組は3列で組む（T240）。そういう組があれば、設定の欄の模式図と
+		/* できる画の形: 2列を選んでいても、因子一覧の6人分の人が入る組は3列で組む。そういう組があれば、設定の欄の模式図と
 		 * 「集計条件」のチェックは3列と同じにする（ボタンは2列のまま） */
 		function stitchShapeCols(cols, filesList, upTo) {
 			if (cols !== 2) return 3;
@@ -8317,22 +8286,20 @@
 		/* ------------------------------------------------------------
 		 * 実行のスナップショット（run）
 		 *
-		 * 「OCR処理を開始する」「OCR処理＋画像結合を開始する」を**押した時点**の設定と画像を控え、
+		 * 「OCR処理を開始する」「OCR処理＋画像結合を開始する」を押した時点の設定と画像を控え、
 		 * その回の OCR・合成はすべてここから読む。処理には数十秒かかるので、その間に画面で
-		 * チェックや範囲を変えても（変更と保存は通常どおり受け付ける）、その回の出力には
-		 * 影響させない。以前は合成のときにグローバルを直接読んでいたため、処理中に
-		 * 「結合画像の表示」を変えると変えたあとの設定で画像ができていた。
+		 * チェックや範囲を変えても（変更と保存は通常どおり受け付ける）、その回の出力には影響させない。
 		 *
 		 * 合成の関数（buildStitchedSetImage とその下請け）はグローバルを読まず、この run を受け取る。
 		 * 結果画像の引き出しからの「画像を更新」も、前回の OCR の run の表示設定だけを差し替えて
 		 * 同じ関数を呼ぶ（OCR はやり直さない）。
 		 *
 		 * 控えるもの:
-		 *   show / attrIcons … 結合画像の表示（検出数カード・シナリオ因子・凡例・集計条件／印）
+		 *   show / cols / persons / attrIcons / effShoes … 結合画像の設定
+		 *     （検出数カード・シナリオ因子・凡例・集計条件／形／入れる人／印／蹄鉄）
 		 *   scope / factors / genes / countMode … 集計に関わる設定
 		 *     （範囲・シナリオ因子・遺伝子（Set はどちらも複製）・集計モード）
-		 *   （setB〔親Bセットを開いているか〕は T56 で無くした。結合するセットは画像のあるセット＝files で決まる）
-		 *   files … 各人物の画像（File の参照の配列を複製。枚数と並び順を固定する）
+		 *   files … 各人物の画像（File の参照の配列を複製。枚数と並び順を固定する）。結合するセットは画像のあるセット
 		 *   skillList / skillIndex … 照合に使う対象スキル（rebuildSkillList は配列を作り直すので参照で足りる）
 		 *   skillOnlyList / factorOnlyList / geneOnlyList … 数える用（スキルだけ／因子だけ／遺伝子だけ）。同上
 		 * ------------------------------------------------------------ */
@@ -8342,7 +8309,7 @@
 				id: ++runSeq,
 				show: Object.assign({}, stitchShow),
 				cols: stitchCols,
-				persons: stitchPersonsEffective(),   // 入れる人（T188）
+				persons: stitchPersonsEffective(),   // 入れる人
 				attrIcons: attrIconsEnabled,
 				effShoes: effShoesEnabled,
 				scope: targetScopeMode,
@@ -8350,18 +8317,18 @@
 				genes: new Set(selectedGenes),
 				countMode: countMode,
 				files: persons.map(p => p.files.slice()),
-				// 動画から入れた人の控え（persons[].video。T139）。OCR の前に整える画と、結合を動画のずれで組み立てるかを、押した時点の値で決める
+				// 動画から入れた人の控え（persons[].video）。OCR の前に整える画と、結合を動画のずれで組み立てるかを、押した時点の値で決める
 				videos: persons.map(p => p.video),
 				skillList: skillList,
 				skillOnlyList: skillOnlyList,
 				factorOnlyList: factorOnlyList,
 				geneOnlyList: geneOnlyList,
 				skillIndex: skillIndex,
-				// めろっぷ！【LTC】専用拡張モード（C-101）。押した時点の状態で決める
+				// めろっぷ！【LTC】専用拡張モード。押した時点の状態で決める
 				melop: melopModeEnabled,
-				// Deck (αテスト) へ送るぶんを読むか（T104・232）。新UI の判定では毎回
+				// Deck (αテスト) へ送るぶんを読むか。新UI の判定では毎回
 				deck: newUi,
-				// 効率で選ぶ（C-136）。押した時点の境目と区間の切り替え。新モードでない・データがまだ無いときは null
+				// 効率で選ぶ。押した時点の境目と区間の切り替え。効率を指定でない・データがまだ無いときは null
 				eff: effSnapshot()
 			};
 		}
@@ -8371,20 +8338,19 @@
 		let lastStitchRun = null;
 
 		/* ------------------------------------------------------------
-		 * 結果画像の引き出しからの「画像を更新」（③）
+		 * 結果画像の引き出しからの「画像を更新」
 		 *
-		 * 結果画像を見ながら「結合画像の表示」を変え、**OCR を回さずに**合成だけやり直す。
+		 * 結果画像を見ながら「結合画像の設定」を変え、OCR を回さずに合成だけやり直す。
 		 * チェックを変えただけでは作り直さず、「画像を更新」のボタンで明示的に行う。
 		 *
 		 * 使う値: 前回の OCR の run（lastOcrRun）のうち、集計に関わる設定と画像はそのまま、
-		 *         表示設定（show / attrIcons）だけを今の値に差し替える。
-		 * 押せる条件（'ready'）: 表示中の画像を作ったときの表示設定と今の表示設定が違う。
+		 *         結合画像の設定（show / cols / persons / attrIcons / effShoes）だけを今の値に差し替える。
+		 * 押せる条件（'ready'）: 表示中の画像を作ったときの設定と今の設定が違う。
 		 * 押せない条件:
-		 *   'same'  … 表示設定が同じ（作り直しても同じ画像になる）
+		 *   'same'  … 設定が同じ（作り直しても同じ画像になる）
 		 *   'stale' … 前回の OCR 以降に、画像（枚数・並び）／範囲／シナリオ因子／集計モード／
-		 *              親Bセットの開閉が変わった。または結果画像より後に OCR だけ回した。
-		 *              表示設定だけ差し替えても OCR の結果と噛み合わないので、
-		 *              「OCR処理＋画像結合を開始する」からやり直してもらう（案内を出す）。
+		 *              効率の境目・区間が変わった。または結果画像より後に OCR だけ回した。
+		 *              設定だけ差し替えても OCR の結果と噛み合わないので、下のボタンからやり直してもらう（案内を出す）。
 		 *   'none'  … 結果画像がまだ無い
 		 * 判定は、引き出しを開いたとき・チェック操作時・画像の追加削除時・上の設定の変更時に
 		 * updateStitchRefreshUi() で行う（ボタンやパネルが無い場面では何もしない）。
@@ -8412,15 +8378,15 @@
 				cur.scope !== lastOcrRun.scope ||
 				!sameFactorSets(cur.factors, lastOcrRun.factors) ||
 				cur.countMode !== lastOcrRun.countMode ||
-				// 効率で選ぶ（C-136）：境目・区間の切り替えが変わったら OCR からやり直す
+				// 効率で選ぶ：境目・区間の切り替えが変わったら OCR からやり直す
 				JSON.stringify(cur.eff) !== JSON.stringify(lastOcrRun.eff)) return 'stale';
-			// 「集計条件」を描くかは、できる画の形で見る（T250）。選んだ形（cols）の違いはそのまま「更新できる」変更に数える
+			// 「集計条件」を描くかは、できる画の形で見る。選んだ形（cols）の違いはそのまま「更新できる」変更に数える
 			const asShape = (r) => stitchShowEffective(r, stitchShapeCols(r.cols, r.files, r.persons || 3));
 			const now = asShape(cur);
 			const shown = asShape(lastStitchRun);
 			const same = (cur.cols === 2) === (lastStitchRun.cols === 2) && now.banner === shown.banner && now.scenario === shown.scenario && now.legend === shown.legend &&
 				now.conditions === shown.conditions && cur.attrIcons === lastStitchRun.attrIcons &&
-				// 入れる人（T188）の変更も「更新できる」変更に数える
+				// 入れる人の変更も「更新できる」変更に数える
 				(cur.persons || 3) === (lastStitchRun.persons || 3) &&
 				// 効率を指定のときは蹄鉄のチェック（印とは別）の変更も「更新できる」変更に数える
 				now.shoes === shown.shoes;
@@ -8429,7 +8395,7 @@
 
 		// 「画像を更新」のボタンと案内を今の状態に合わせる（ボタンが無い場面では何もしない）
 		function updateStitchRefreshUi() {
-			updateVideoRefreshUi();   // OCR の前の②の「画像を更新」（T139。special.html の T117 と同じ）
+			updateVideoRefreshUi();   // OCR の前の②の「画像を更新」
 			const btn = document.getElementById('stitch-refresh-btn');
 			if (!btn) return;
 			const state = stitchRefreshState();
@@ -8460,7 +8426,7 @@
 				const run = Object.assign({}, lastOcrRun, {
 					show: Object.assign({}, stitchShow),
 					cols: stitchCols,
-					persons: stitchPersonsEffective(),   // 入れる人（T188）
+					persons: stitchPersonsEffective(),   // 入れる人
 					attrIcons: attrIconsEnabled,
 					effShoes: effShoesEnabled
 				});
@@ -8478,7 +8444,7 @@
 				stitchRefreshBusy = false;
 				updateProcessBtn(); // ファイルの有無に応じて正しい disabled 状態に戻す
 				updateStitchRefreshUi();
-				sweepStitchPngUrls();   // 作り直して使われなくなった結合画像の URL を手放す（T186）
+				sweepStitchPngUrls();   // 作り直して使われなくなった結合画像の URL を手放す
 			}
 		}
 
