@@ -1,9 +1,9 @@
-/* js/deck-alpha-images.js — Deck α の登録の画面へ、人ごとの結合画像を渡す部品（T126・決定 418。T119 の案1）。
+/* js/deck-alpha-images.js — Deck (αテスト) の登録の画面へ、人ごとの結合画像を渡す部品。
  * UmaStar（special.html）・UmaExam（exam.html）・登録の画面（deck-alpha-register.html）が読む。
  *
  * ■ 渡し方
  *   - 結合のとき（送るときではない）に、1人分の画像（枠を描いたあとの Canvas）を JPEG にして、uma-deck とは別の IndexedDB に書く。
- *     送るときは今までどおり localStorage に JSON を書いてすぐ新しいタブを開く（非同期を挟まないので、ポップアップで止められない）。
+ *     送るときは localStorage に JSON を書いてすぐ新しいタブを開く（非同期を挟まないので、ポップアップで止められない）。
  *   - 送る JSON の各人には印だけを入れる: img: { slot, token }。slot は「どのページの何人目か」（'star:0'〜'star:5'・'exam:0'〜'exam:5'）、
  *     token は「どの画像のファイルから作ったか」の印（tokenOf）。
  *   - 送る側は、結合したときのファイルと OCR の時点のファイルが同じときだけ印を入れる（OCR のあとに画像を入れ替えて結合し直すと、別の人の画像になるため）。
@@ -17,11 +17,11 @@
  *
  * ■ 形: DB 'uma-deck-images'（版 1）・store 'shots'（keyPath 'slot'）
  *   { slot, token, blob（image/jpeg）, w, h, at（書いた時刻 ms） }
- * 失敗しても画像が出ないだけで、結合・送る・登録は今までどおり動く（例外は外へ出さない）。
+ * 失敗しても画像が出ないだけで、結合・送る・登録は動く（例外は外へ出さない）。
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_IMAGES_JS_VERSION = '2026-11-08a';
+	const DECK_ALPHA_IMAGES_JS_VERSION = '2026-12-23a';
 	const DB_NAME = 'uma-deck-images';
 	const STORE = 'shots';
 	const MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -92,13 +92,11 @@
 		if (!slot) return Promise.resolve(null);
 		return tx('readonly', (st) => st.get(String(slot))).then((v) => v || null).catch(() => null);
 	}
-	/** slot を消す（登録できたあと） */
 	function remove(slots) {
 		const list = (slots || []).filter(Boolean).map(String);
 		if (!list.length) return Promise.resolve();
 		return tx('readwrite', (st) => { list.forEach((s) => st.delete(s)); }).catch(() => {});
 	}
-	/** 古いもの（MAX_AGE_MS より前に書いたもの）を消す */
 	function sweep() {
 		return tx('readwrite', (st) => { sweepIn(st, Date.now()); }).catch(() => {});
 	}

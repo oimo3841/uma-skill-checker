@@ -1,45 +1,34 @@
-/* css/deck-alpha.css — 新しい Deck の α版（T88・C-275）の見た目（deck-alpha.html と deck-alpha-register.html が読む）。版は 2026-12-20b（?v= と同じ）。
- * T94（2026-11-04・C-282）: 方眼紙デザイン。モック版14（lab/deck-v14/deck-v14.css）の版A（今の字体）を製品に移し、おいもさんの回答（T94 への連絡）を入れた。
- * 見本（FiveThirtyEight「Science Isn't Broken」）から読み取った全体の決まり:
- *   1. 背景は方眼紙。データの点も文字も方眼の上に置く    2. 区切りは太い黒の横線だけ。カード・角丸の枠・影は使わない
- *   3. 手順は黒丸の番号と、字間を空けた見出し            4. 選択は四角に×のチェック。色は強調の1色（JRA の深緑）だけで、ほかは黒と灰色
+/* css/deck-alpha.css — Deck (αテスト) の見た目（deck-alpha.html と deck-alpha-register.html が読む）。方眼紙のデザイン。
+ * 全体の決まり（下の説明の「決まり N」はこの番号）:
+ *   1. 背景は方眼紙。データの点も文字も方眼の上に置く    2. 区切りは太い黒の横線だけ。カード・角丸の枠・影は使わない（読み取り要確認の欄だけ角丸の枠）
+ *   3. 手順は黒丸の番号と、字間を空けた見出し            4. 選択は四角に×のチェックか黒（ダークでは白）の塗り。色は強調の1色（深緑）だけで、ほかは黒と灰色
  *   5. 結果は大きな太字で言い切り、補足は小さな灰色の文字
- * おいもさんの決定: ヒートマップは今の5段の区切りのまま色だけ深緑の濃淡（129）・選択中は黒（ダークでは白）の塗り（131）・本体と登録の画面の両方（127）。
- * T94 への連絡: 字体は今のまま（T94-1）・ライトの薄い2段を少し濃く（T94-3）・上段の帯は JRA のロゴの帯の緑 #1b7756、下段の帯は「ニュース」の帯の濃い緑 #0e4b2f、
- *   ライト・ダークとも同じ色で帯の上の文字は白（追加1・追加2・133。131 の例外＝帯の地の色。帯の上の選択中は白の塗り）・
- *   ツール切り替えとライト／ダークのボタンは UmaStar・UmaExam と同じ形（34×38px・角丸12px・アイコン 16px。追加4）。
- * 方眼: ページの地は 10px の目。表のマスは JS の寸法（縮小 18px・拡大 30px）を変えずに、マス自身が 2×2 の目（縮小 9px・拡大 15px）を持つ
- *   （マスの中の目はマスの左上から数えるので、名前の列や見出しの高さがどうでも必ずそろう。見た目の変更は CSS の中だけ）。空のマス（0）は地のまま＝目だけが見える。
- * T97（2026-11-04）: 表の上のピンチはブラウザ標準の拡大・縮小（142）・下段の帯を今の 2/3 程度に詰めた（4）・スマホだけ方眼の線を濃く（144）・「指定なし」の遺伝子の無効の行（141）。
- * T101（2026-11-05）: 方眼を表の画面の中央の領域（道具の行の下から下段の帯の上まで・左右いっぱい）の全体に敷く（表の外の空きにも出す）・
- *   スマホの方眼の線の色を T97 の前に戻す（194）。表のマスの目は T94 の形（マスの 2×2）のまま、表の入れ物（.vs）に1枚で持つ。
- * T102（2026-11-05・C-291）: 色の付いていない地の所すべてに方眼を見せる（列の見出し・左上の角・スキル名と「最大」の列・道具の行のボタン・引き出しの部品）。
- *   スクロールで表の上に重なる3つ（.vh・.vl・.vc）は不透明の地と方眼を1枚ずつ持つ。線の色は T101 よりわずかに薄く（文字の背景になるため）。
- * T103（2026-11-05）: 列の見出し・左上の欄・名前の列を position: sticky で固定（スクロールと同じコマで動くので、見出しがずれない）。スマホの表は1本指の移動をブラウザに渡さない。
- * 構造（骨格・見える範囲だけ描く表・小窓の積み重ね）は版13 のまま。sticky の表で opacity は使わない（恒久ルール9）。
- * 青・赤・緑の因子の札（色で種類を示す。C-271 の 22）と「分類ごと」の分類の色（C-274 の 14）は、データの色なので製品のトークンの色のまま。
+ * 例外: 上段と下段の帯は濃い緑の地に白の文字で、選択中は白の塗り。青・赤・緑の因子の札と「分類ごと」の分類の色は、データの色なので色で種類を示す。
+ * 方眼: ページの地は 10px の目。表の方眼はマスの 2×2（縮小 9px・拡大 15px。マスは縮小 18px・拡大 30px で、js/deck-alpha.js の dims と組）。
+ *   色の付いていない地には、どこも方眼を見せる。空のマス（0）は地のまま＝目だけが見える。
+ * 列の見出し・左上の欄・名前の列は position: sticky。sticky の表で opacity は使わない（重なり順が壊れる）。
  */
 :root {
 	/* ライト */
 	--gp-paper: #fbfbf8;      /* 地 */
-	--gp-grid: #eaede8;       /* 方眼の線（T102: 文字の背景になるので #e6e9e4 よりわずかに薄く） */
+	--gp-grid: #eaede8;       /* 方眼の線（文字の背景になるので、これより濃くしない） */
 	--gp-ink: #1b1f1c;        /* 文字・太い線・選択の塗り */
-	--gp-sub: #616863;        /* 補足の文字（Chat のモックの #6b726d を少し濃く。T97: #646b66 は方眼の線 #e6e9e4 の上で 4.47 だったので #616863 に。T102: スマホ・PC ともこの色〔205〕） */
+	--gp-sub: #616863;        /* 補足の文字（方眼の線の上でもコントラスト 4.5 以上になる濃さ。薄くしない） */
 	--gp-line: #c9cfca;       /* 一覧の行の細い線・無効の枠 */
-	--gp-acc: #014C2C;        /* 強調の1色（JRA の深緑） */
-	/* 5段の塗り（合計 1-2／3-4／5-6／7-8／9）。薄い3段はモックの #dcebe1 #b2d3bd #78ae8d を少し濃くした（T94-3。地から順に 1.35・1.45・1.44・1.60・2.17） */
+	--gp-acc: #014C2C;        /* 強調の1色（深緑） */
+	/* 5段の塗り（合計 1-2／3-4／5-6／7-8／9）。地から順に、隣との明るさの比は 1.35・1.45・1.44・1.60・2.17 */
 	--gp-s1: #cbdfd3; --gp-s2: #98bfa7; --gp-s3: #6aa382; --gp-s4: #3a8160; --gp-s5: #014C2C;
 	--gp-n1: #1b1f1c; --gp-n2: #1b1f1c; --gp-n3: #1b1f1c; --gp-n4: #fbfbf8; --gp-n5: #fbfbf8;   /* 5段の数字 */
 	--gp-cell-line: rgba(255, 255, 255, .45);  /* 塗ったマスの左上に残す方眼の線 */
 	--gp-sel: #1b1f1c; --gp-sel-text: #fbfbf8; /* 選択中（黒の塗り） */
 	--gp-unk: #646b66;
 	--gp-scrim: rgba(27, 31, 28, .4);
-	--gp-off: #a3aaa5; --gp-off-bg: #eef0ec;  /* 無効の行（T97・141）の名前とマス */
-	/* 上段と下段の帯（追加1・追加2・133）。ライト・ダークとも同じ */
+	--gp-off: #a3aaa5; --gp-off-bg: #eef0ec;  /* 無効の行の名前とマス */
+	/* 上段と下段の帯。ライト・ダークとも同じ */
 	--gp-band-top: #1b7756; --gp-band-bottom: #0e4b2f; --gp-band-text: #ffffff; --gp-band-sub: rgba(255, 255, 255, .8); --gp-band-line: rgba(255, 255, 255, .55);
 	--dk-sans: -apple-system, "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
 	--dk-mono: var(--uma-font-mono);
-	/* 製品の js（cssv() が読む --dk-h0〜--dk-s5・--dk-unk・--dk-sel）の名前はそのまま残す */
+	/* js/deck-alpha.js の「全体」の図が --dk-h0〜--dk-s5・--dk-unk・--dk-sel を名前で読む */
 	--dk-h0: transparent; --dk-s1: var(--gp-s1); --dk-s2: var(--gp-s2); --dk-s3: var(--gp-s3); --dk-s4: var(--gp-s4); --dk-s5: var(--gp-s5);
 	--dk-unk: var(--gp-unk); --dk-sel: var(--gp-sel); --dk-sel-text: var(--gp-sel-text);
 	--dk-friend: var(--gp-acc);
@@ -47,7 +36,7 @@
 	--dk-red-bg: var(--uma-card-type-2-bg); --dk-red-bd: var(--uma-card-type-2-border); --dk-red-tx: var(--uma-card-type-2-text);
 	--dk-green-bg: var(--uma-card-type-5-bg); --dk-green-bd: var(--uma-card-type-5-border); --dk-green-tx: var(--uma-card-type-5-text);
 	--dk-cat-scenario: #7F77DD; --dk-cat-outside: #1D9E75; --dk-cat-factor: #D85A30; --dk-cat-other: #888780;
-	/* 製品のトークンをこのページの中だけ差し替える */
+	/* 共通のトークン（css/tokens.css）をこのページの中だけ差し替える */
 	--uma-surface: var(--gp-paper);
 	--uma-text: var(--gp-ink);
 	--uma-text-subtle: var(--gp-sub);
@@ -62,7 +51,7 @@
 }
 :root:where([data-theme="dark"]) {
 	--gp-paper: #141815;
-	--gp-grid: #202621;  /* T102: #232a25 よりわずかに薄く（地との差を小さく） */
+	--gp-grid: #202621;
 	--gp-ink: #e6ebe7;
 	--gp-sub: #9aa59e;
 	--gp-line: #3a423c;
@@ -97,7 +86,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focu
 /* ---------- 骨格（スマホ: 縦に 見出し／道具／引き出し／表／下の帯。PC: 左に引き出し）。区切りは太い黒の横線だけ（決まり 2） ---------- */
 .app { height: 100dvh; display: flex; flex-direction: column; min-height: 0; }
 .top { flex: none; }
-/* 上段の帯（追加1・133）: JRA のロゴの帯の緑。文字は白 */
+/* 上段の帯。文字は白 */
 .hd { display: flex; align-items: center; gap: 6px; padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left)); min-height: 46px; background: var(--gp-band-top); color: var(--gp-band-text); }
 .hd h1 { font-size: 15px; margin: 0; font-weight: 700; white-space: nowrap; letter-spacing: .04em; }
 .hd h1 .muted { color: var(--gp-band-text); }
@@ -105,13 +94,13 @@ button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focu
 .tb { display: flex; align-items: center; gap: 4px; padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); border-bottom: 2px solid var(--gp-ink); overflow-x: auto; scrollbar-width: none; }
 .tb::-webkit-scrollbar { display: none; }
 .panes { border-bottom: 2px solid var(--gp-ink); max-height: 46dvh; overflow: auto; padding: 8px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 8px; }
-/* 表の画面の中央の領域（T101）: 全体に方眼を敷く。表を描いているときは、表の入れ物（.vs）が領域いっぱいに広がり、表のマスにそろえた目を持つ。
+/* 表の画面の中央の領域: 全体に方眼を敷く。表を描いているときは、表の入れ物（.vs）が領域いっぱいに広がり、表のマスにそろえた目を持つ。
  * 表の無いとき（「全体」の図・親がいないときの文）は、ページの地と同じ 10px の目（中身と一緒に動く） */
 .stage { flex: 1; min-height: 0; overflow: auto; position: relative; background-color: var(--gp-paper); background-image: linear-gradient(var(--gp-grid) 1px, transparent 1px), linear-gradient(90deg, var(--gp-grid) 1px, transparent 1px); background-size: 10px 10px; background-attachment: local; touch-action: pan-x pan-y pinch-zoom; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .stage.ov { overflow-x: hidden; }
-/* スマホの表（T103）: 1本指の移動は js が動かすので、ブラウザに渡さない（端の引っ張りと、ブラウザ自身のスクロールが混じるのを防ぐ）。ピンチはブラウザ標準のまま。「全体」の図は js が動かさないのでそのまま */
+/* スマホの表: 1本指の移動は js が動かすので、ブラウザに渡さない（端の引っ張りと、ブラウザ自身のスクロールが混じるのを防ぐ）。ピンチはブラウザ標準のまま。「全体」の図は js が動かさないのでそのまま */
 @media (max-width: 720px) { .stage:not(.ov) { touch-action: pinch-zoom; } }
-/* 下段の帯（追加2・133）: JRA の「ニュース」の帯の濃い緑。文字は白。帯の上の選択中は白の塗り（131 の例外の扱い） */
+/* 下段の帯。文字は白。帯の上の選択中は白の塗り */
 .dock { background: var(--gp-band-bottom); color: var(--gp-band-text); padding: 3px max(10px, env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 2px; }
 .dock .r1 { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .dock .r2 { display: flex; align-items: center; gap: 3px 6px; flex-wrap: wrap; }
@@ -132,7 +121,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focu
 .dock .btn[aria-pressed="true"], .dock .tag[aria-pressed="true"] { background: var(--gp-band-text); border-color: var(--gp-band-text); color: var(--gp-band-bottom); }
 .dock .btn:disabled, .dock .tag:disabled { background: transparent; border-color: var(--gp-band-line); color: var(--gp-band-sub); }
 @media (min-width: 721px) {
-	/* PC: 道具の行を出さず、左の列（340px）に5つの欄を全部並べる（C-273 の 8）。左の列だけ縦にスクロール */
+	/* PC: 道具の行を出さず、左の列（340px）に5つの欄を全部並べる。左の列だけ縦にスクロール */
 	.app { display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "panes stage" "dock dock"; }
 	.app.has-pane { grid-template-columns: 340px minmax(0, 1fr); grid-template-areas: "top top" "panes stage" "dock dock"; }
 	.top { grid-area: top; }
@@ -150,14 +139,13 @@ button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focu
 /* レース/周回セットのボタン（押すと一覧の小窓。登録の画面の「セット」の欄も同じ部品）。見出しの帯の上では白の線と文字 */
 .rsel { flex: 0 1 auto; margin-left: auto; min-width: 0; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; border: 1px solid var(--gp-ink); background: transparent; color: var(--gp-ink); padding: 0 8px; min-height: 36px; font-size: 12px; font-weight: 700; }
 .rsel .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-/* T108: 「レース／本育成編成なし」が1行に入らない幅は2行で（高さは今の 36px の中） */
+/* 「レース／本育成編成なし」が1行に入らない幅は2行で（高さは 36px のまま） */
 .rsel--two .t { white-space: normal; font-size: 11px; line-height: 1.2; text-align: left; }
 .rsel .car { color: var(--gp-sub); flex: none; font-weight: 400; }
 .hd .rsel { border-color: var(--gp-band-text); background: transparent; color: var(--gp-band-text); }
 .hd .rsel .car { color: var(--gp-band-text); }
 .hd .nudge { flex: none; }
-/* ツール切り替えとライト／ダークのボタン（追加4）: UmaStar・UmaExam の見出しのボタンと同じ形（34×38px・1px の枠・アイコン 16px）。
-   T212-D（デ57・デ62）: 3つのツールとも角 3px・影なし */
+/* ツール切り替えとライト／ダークのボタン: UmaStar・UmaExam の見出しのボタンと同じ形（34×38px・1px の枠・アイコン 16px・角 3px・影なし） */
 .hbtn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 38px; padding: 0; flex: none; border: 1px solid var(--uma-aux-border); border-radius: var(--uma-r-tool, 3px); background: var(--uma-aux-bg); color: var(--gp-ink); box-shadow: none; cursor: pointer; }
 .hbtn svg { width: 16px; height: 16px; flex: none; display: block; }
 /* ライト／ダークのアイコンは利用者の選択（自動／ライト／ダーク）を示す（UmaStar と同じ出し分け。js が data-theme-state を付ける） */
@@ -171,7 +159,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focu
 /* 見出しの行の「⋯」は PC だけ（スマホは道具の行の右端）。帯の上なので白の文字だけ */
 .hd .more { border: 0; background: transparent; color: var(--gp-band-text); }
 @media (max-width: 720px) { .hd .more { display: none; } }
-/* 引き出しの項目（項目名と選択肢を1行に。スマホは選択肢を横スクロール。C-271 の 12） */
+/* 引き出しの項目（項目名と選択肢を1行に。スマホは選択肢を横スクロール） */
 .it { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .it .opts { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 1px 0; }
 .it .opts::-webkit-scrollbar { display: none; }
@@ -186,7 +174,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focu
 .vp.vc .cnt { font-size: 10px; color: var(--gp-sub); padding: 2px 6px 0; line-height: 1.25; }
 .vp.vc button { height: auto; min-height: 20px; flex: none; }
 .vh th.m1 .vt { font-weight: 700; }
-/* 本育成設計の系譜図（横向き: 親 → 祖2人を縦に。線でつなぐ。C-271 の 13） */
+/* 本育成設計の系譜図（横向き: 親 → 祖2人を縦に。線でつなぐ） */
 .ped { display: flex; gap: 8px; align-items: stretch; }
 .ped .grp { flex: 1 1 0; min-width: 0; display: flex; align-items: center; }
 .ped .gps { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -204,7 +192,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focu
 .ped .pslot.cur { box-shadow: inset 0 0 0 1px var(--gp-ink); }
 .list [aria-current="true"] { font-weight: 700; }
 .gpl { margin: 0; padding-left: 1.2em; font-size: 12px; color: var(--gp-sub); display: flex; flex-direction: column; gap: 2px; }
-/* レース/周回セットの選択欄（UmaStar の「レース」の欄の形: 指定なし → 一覧の行）。選択は四角に×（決まり 4） */
+/* レース/周回セットの選択欄（UmaStar の「レース」の欄の形: デフォルト → レース指定なし／本育成編成なし → 一覧の行）。選択は四角に×（決まり 4） */
 .rlist { display: flex; flex-direction: column; }
 .ropt { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--gp-line); padding: 6px 2px; min-height: 48px; cursor: pointer; font-size: 13px; }
 .ropt.on { font-weight: 700; }
@@ -215,7 +203,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focu
 .ropt .rn { font-size: 11px; color: var(--gp-sub); font-family: var(--dk-mono); white-space: nowrap; font-weight: 400; }
 .rgh { font-size: 11px; font-weight: 700; color: var(--gp-sub); padding: 10px 2px 2px; }
 
-/* ---------- 部品（角丸・影なし。黒の線と塗りだけ。塗っていない部品は地が透明で方眼が見える〔T102〕） ---------- */
+/* ---------- 部品（角丸・影なし。黒の線と塗りだけ。塗っていない部品は地が透明で方眼が見える） ---------- */
 .chip, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--gp-ink); background: transparent; color: var(--gp-ink); padding: 0 12px; min-height: 36px; font-size: 13px; white-space: nowrap; }
 .chip[aria-pressed="true"], .btn[aria-pressed="true"] { background: var(--gp-sel); color: var(--gp-sel-text); border-color: var(--gp-sel); font-weight: 700; }
 .btn.pri { background: var(--gp-ink); color: var(--gp-paper); border-color: var(--gp-ink); font-weight: 700; }
@@ -223,7 +211,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focu
 .btn:disabled, .chip:disabled { color: var(--gp-sub); background: transparent; border-color: var(--gp-line); cursor: default; font-weight: 400; }
 .chip .n { font-size: 11px; color: inherit; padding: 0 6px; margin-left: 4px; }
 .tb .chip { padding: 0 10px; }
-/* 1つだけ選ぶ欄は、選択肢を1本につながった帯にまとめ、選んだ所だけを塗る（C-273 の 13） */
+/* 1つだけ選ぶ欄は、選択肢を1本につながった帯にまとめ、選んだ所だけを塗る */
 .seg { display: inline-flex; border: 1px solid var(--gp-ink); background: transparent; flex: none; }
 .seg button { border: 0; background: transparent; color: var(--gp-ink); padding: 0 10px; min-height: 36px; font-size: 13px; }
 .seg button + button { border-left: 1px solid var(--gp-ink); }
@@ -251,7 +239,7 @@ input.txt::placeholder { color: var(--gp-sub); }
 .legend { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 11px; color: var(--gp-sub); letter-spacing: 0; }
 .sw { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; border: 1px solid var(--gp-line); }
 .sw.unk { background-image: repeating-linear-gradient(45deg, var(--gp-unk) 0 1px, transparent 1px 5px); }
-/* 複数選べる欄は角の四角い札。先頭に四角のチェック、選ぶと黒く塗って×（決まり 4・131） */
+/* 複数選べる欄は角の四角い札。先頭に四角のチェック、選ぶと黒く塗って×（決まり 4） */
 .tag { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--gp-ink); background: transparent; color: var(--gp-ink); padding: 0 8px 0 6px; min-height: 30px; font-size: 12px; white-space: nowrap; flex: none; }
 .tag::before { content: ""; width: 11px; height: 11px; flex: none; border: 1px solid currentColor; box-sizing: border-box; }
 .tag[aria-pressed="true"] { background: var(--gp-sel); border-color: var(--gp-sel); color: var(--gp-sel-text); font-weight: 700; }
@@ -261,7 +249,7 @@ input.txt::placeholder { color: var(--gp-sub); }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .ph { display: none; }
 
-/* 因子の札（青・赤・緑）: データの色なので製品のトークンの色のまま。形は角の四角 */
+/* 因子の札（青・赤・緑）: データの色なので共通のトークンの色のまま。形は角の四角 */
 .fz { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--gp-line); padding: 1px 6px; font-size: 12px; white-space: nowrap; background: transparent; }
 .fz.b { background: var(--dk-blue-bg); border-color: var(--dk-blue-bd); color: var(--dk-blue-tx); }
 .fz.r { background: var(--dk-red-bg); border-color: var(--dk-red-bd); color: var(--dk-red-tx); }
@@ -270,11 +258,11 @@ input.txt::placeholder { color: var(--gp-sub); }
 .fz .k { font-size: 10px; opacity: 1; font-weight: 700; }
 
 /* ---------- 表（見える範囲だけ描く） ---------- */
-/* 表の入れ物は中央の領域より小さいとき（親やスキルが少ないとき）も領域いっぱいに広げ、表の外（右・下の空き）にも方眼を出す（T101）。
+/* 表の入れ物は中央の領域より小さいとき（親やスキルが少ないとき）も領域いっぱいに広げ、表の外（右・下の空き）にも方眼を出す。
  * 方眼（2×2 の目＝縮小 9px・拡大 15px）は入れ物に1枚で持ち、目の起点を本体の左上（名前の列の幅・見出しの高さ。js が background-position に入れる）に置く。
  * 本体（.vb）はマスの大きさの倍数の位置に置かれるので、目は必ずマスにそろい、スクロールしても中身と一緒に動く */
 .vs { position: relative; min-width: 100%; min-height: 100%; }
-/* T102: スクロールで本体の上に重なる3つ（列の見出し .vh・名前の列 .vl・左上の角 .vc）は、本体を隠すので不透明の地に方眼を持つ（th はマスごとに背景を持たず透明。持つ要素はこの3つだけ。T94 の惰性の検査のため）。
+/* スクロールで本体の上に重なる3つ（列の見出し .vh・名前の列 .vl・左上の角 .vc）は、本体を隠すので不透明の地に方眼を持つ。th は背景を持たず透明にする（マスごとに持たせると描画が重い）。
  * 目は入れ物と同じ線の並びになるよう、本体に接する辺（.vh は下・.vl は右・.vc は右と下）から数える。.vh は列と一緒に横へ、.vl は行と一緒に縦へ動くので、スクロールしてもマスにそろう */
 .vs, .vh, .vl, .vc { background-color: var(--gp-paper); background-image: linear-gradient(var(--gp-grid) 1px, transparent 1px), linear-gradient(90deg, var(--gp-grid) 1px, transparent 1px); background-size: 9px 9px; }
 .lv2 .vs, .lv2 .vh, .lv2 .vl, .lv2 .vc { background-size: 15px 15px; }
@@ -282,7 +270,7 @@ input.txt::placeholder { color: var(--gp-sub); }
 .vl { background-position: 100% 0; }
 .vc { background-position: 100% 100%; background-origin: border-box; } /* 下の太い線の分も含めて下の辺から数える */
 .vp { position: absolute; left: 0; top: 0; will-change: transform; }
-/* 固定（T103）: スクロールの知らせを待って動かすと、そのコマでは見出しが表と一緒に動いてずれ、すきまにマスが見える。position: sticky はスクロールと同じコマで効く。
+/* 固定: スクロールの知らせを待って動かすと、そのコマでは見出しが表と一緒に動いてずれ、すきまにマスが見える。position: sticky はスクロールと同じコマで効く。
  * 見出しの行（.vhr）は縦に固定し、中の見出しは表と一緒に横に動く。左上の欄（.vc）は行の中で横にも固定。名前の列（.vl）は横に固定し、表と一緒に縦に動く（入れ物 .vlw はマスの押しを通す） */
 .vhr { position: sticky; top: 0; z-index: 3; }
 .vlw { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
@@ -290,8 +278,7 @@ input.txt::placeholder { color: var(--gp-sub); }
 .vp.vl { pointer-events: auto; }
 .vp table { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 11px; }
 .vp td, .vp th { padding: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-/* マス: 方眼の上に置く。方眼は表の入れ物（.vs）に1枚で持つ（T94 では本体の .vb に持たせていた。T101 で中央の領域の全体に出すため .vs へ移した。
- * マスごとに背景を持たせると描画が重く、スマホの惰性のスクロールが止まる）。
+/* マス: 方眼の上に置く。方眼は表の入れ物（.vs）に1枚で持つ（マスごとに背景を持たせると描画が重く、スマホの惰性のスクロールが止まる）。
  * 空のマス（c0）は地のまま＝目だけが見える。塗ったマス（c1〜c5）は5段の深緑で、左上に方眼の線を1本残す */
 .vb td { text-align: center; border: 0; font-family: var(--dk-mono); font-variant-numeric: tabular-nums; position: relative; color: var(--gp-ink); background-color: transparent; }
 .vb td.c0 { color: var(--gp-sub); }
@@ -307,7 +294,7 @@ input.txt::placeholder { color: var(--gp-sub); }
 .vb td.gsep, .vl th.gsep { border-bottom: 2px solid var(--gp-ink); }
 .vb td.sA, .vb td.sB { box-shadow: inset 1px 0 0 var(--gp-sel), inset -1px 0 0 var(--gp-sel); }
 .vb tr.rf td { box-shadow: inset 0 1px 0 var(--gp-sel), inset 0 -1px 0 var(--gp-sel); }
-/* 親の名前と数の行（上に固定）: 方眼の上（T102）で、下は太い黒の線 */
+/* 親の名前と数の行（上に固定）: 方眼の上で、下は太い黒の線 */
 .vh th { vertical-align: bottom; border-bottom: 2px solid var(--gp-ink); border-right: 0; cursor: pointer; font-weight: 500; }
 .vh th .vt { writing-mode: vertical-rl; white-space: nowrap; margin: 0 auto; line-height: 1.1; display: block; }
 .vh th .cn { display: block; font-family: var(--dk-mono); font-variant-numeric: tabular-nums; font-size: 10px; color: var(--gp-sub); text-align: center; border-top: 1px solid var(--gp-line); padding-top: 2px; margin-top: 3px; }
@@ -316,17 +303,17 @@ input.txt::placeholder { color: var(--gp-sub); }
 .vh th.sA .cn, .vh th.sB .cn { color: var(--gp-sel-text); border-top-color: var(--gp-sel-text); }
 .vh th.sA .vt, .vh th.sB .vt { color: var(--gp-sel-text); }
 .vh th.role .vt { font-weight: 700; }
-/* スキル名と「最大」の列（左に固定）: 方眼の上（T102）。「最大」はマスと同じ5段 */
+/* スキル名と「最大」の列（左に固定）: 方眼の上。「最大」はマスと同じ5段 */
 .vl th { text-align: left; font-weight: 500; border-right: 0; border-bottom: 0; padding: 0 6px; cursor: pointer; }
 .vl th.gl { color: var(--gp-sub); }
-/* 「指定なし」の遺伝子の行（距離・脚質・バ場で条件の無い行。T97・141）: 無効なので行の名前もマスも薄く、マスは空（sticky の表なので opacity は使わず色だけ。恒久ルール9） */
+/* 「デフォルト」などで条件の無い遺伝子の行（距離・脚質・バ場）: 無効なので行の名前もマスも薄く、マスは空（sticky の表なので opacity は使わず色だけで示す） */
 .vl th.gl.off { color: var(--gp-off); cursor: default; }
 .vl th.mx.off, .vb td.off { background-color: var(--gp-off-bg); }
 .vl th.mx { text-align: center; padding: 0; font-family: var(--dk-mono); font-variant-numeric: tabular-nums; font-size: 10px; color: var(--gp-ink); border-left: 1px solid var(--gp-line); }
 .vl th.mx.c0 { color: var(--gp-sub); } .vl th.mx.c1 { background: var(--gp-s1); color: var(--gp-n1); } .vl th.mx.c2 { background: var(--gp-s2); color: var(--gp-n2); }
 .vl th.mx.c3 { background: var(--gp-s3); color: var(--gp-n3); } .vl th.mx.c4 { background: var(--gp-s4); color: var(--gp-n4); font-weight: 700; } .vl th.mx.c5 { background: var(--gp-s5); color: var(--gp-n5); font-weight: 700; }
 .vl tr.rf th { box-shadow: inset 0 1px 0 var(--gp-sel), inset 0 -1px 0 var(--gp-sel); }
-/* 「分類ごと」のとき、スキル名の欄の左端に分類の色の帯（C-274 の 14） */
+/* 「分類ごと」のとき、スキル名の欄の左端に分類の色の帯 */
 .vl th.cb { padding-left: 8px; box-shadow: inset 4px 0 0 var(--cb); }
 .vl th.cb.old { padding-left: 11px; box-shadow: inset 4px 0 0 var(--cb), inset 7px 0 0 var(--gp-line); }
 .vl th.cb-scenario { --cb: var(--dk-cat-scenario); } .vl th.cb-outside { --cb: var(--dk-cat-outside); } .vl th.cb-factor { --cb: var(--dk-cat-factor); } .vl th.cb-other { --cb: var(--dk-cat-other); }
@@ -337,7 +324,7 @@ input.txt::placeholder { color: var(--gp-sub); }
 .lv2 .vp table { font-size: 12px; }
 .empty { padding: 24px 16px; color: var(--gp-sub); font-size: 13px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 canvas.ov { display: block; }
-/* 対象スキルの列挙（序盤／中盤／終盤／その他。C-274 の 5・6） */
+/* 対象スキルの列挙（序盤／中盤／終盤／その他） */
 .kv { display: grid; grid-template-columns: minmax(5em, max-content) 1fr; gap: 4px 8px; font-size: 13px; }
 .kv dt { color: var(--gp-sub); font-size: 11px; font-weight: 700; padding-top: 2px; } .kv dd { margin: 0; }
 .tgt { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
@@ -373,7 +360,7 @@ canvas.ov { display: block; }
 .tslot .tl { font-size: 11px; font-weight: 700; color: var(--gp-sub); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .tslot label { font-weight: 500; color: var(--gp-ink); display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
 .tslot select { width: 100%; }
-/* データ出力の小窓（T269）。字は3段: 題17px・見出しとボタン14px・説明と件数12px。区切りの間は、区切りの中の間より広くする。
+/* データ出力の小窓。字は3段: 題17px・見出しとボタン14px・説明と件数12px。区切りの間は、区切りの中の間より広くする。
    小さいスマホでも3つ目の欄まで1画面に入るように、この小窓だけ高さの上限を広げて、間を詰める */
 @media (max-width: 720px) { .sheet:has(.xout) { max-height: 94dvh; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); } }
 .xout { display: flex; flex-direction: column; gap: 6px; }
@@ -383,7 +370,7 @@ canvas.ov { display: block; }
 .xh { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
 .xh small, .xd { font-size: 12px; font-weight: 400; color: var(--gp-sub); }
 .xd { margin: 0; line-height: 1.45; }
-/* 出力する内容は「選ぶもの」なので印（○）で示し、黒の塗りは「実行する」ボタンだけにする */
+/* 出力する内容は「選ぶもの」なので印（四角に×）で示し、黒の塗りは「実行する」ボタンだけにする */
 .xrange { display: flex; flex-direction: column; border-top: 1px solid var(--gp-line); }
 .xrange button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px; border: 0; border-bottom: 1px solid var(--gp-line); background: transparent; color: var(--gp-ink); font-size: 14px; text-align: left; }
 .xrange button::before { content: ""; box-sizing: border-box; width: 16px; height: 16px; flex: none; border: 1px solid var(--gp-ink); background: var(--gp-paper); }
@@ -406,7 +393,6 @@ canvas.ov { display: block; }
 .okbox b { font-size: 20px; }
 
 /* ---------- 登録の画面: カードをやめ、太い黒の線で区切り、黒丸の番号で手順を示す（決まり 2・3） ---------- */
-/* T126: 下の帯を無くしたので、下の余白は帯のぶんを空けない（決定 414） */
 .reg { max-width: 720px; margin: 0 auto; padding: 8px max(12px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 10px; counter-reset: step; }
 .card { background: transparent; border: 0; border-top: 2px solid var(--gp-ink); padding: 10px 0 12px; display: flex; flex-direction: column; gap: 8px; position: relative; }
 .reg .card::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--gp-ink); color: var(--gp-paper); font: 700 11px/1 var(--dk-mono); align-self: flex-start; }
@@ -483,32 +469,31 @@ details.fold[open] > summary::before { content: "▾"; }
 	.panes .plist { display: flex; }
 	.legend { gap: 6px; }
 }
-/* T104（2026-11-05・C-296）: UmaExam 用の表 */
-/* 表の角: UmaExam の表は「最大」「効率」の見出しを列の真上に置く（押すと大きい順。選択中は黒の塗り＝131） */
+/* ---------- UmaExam 用の表 ---------- */
+/* 表の角: UmaExam の表は「最大」「効率」の見出しを列の真上に置く（押すと大きい順。選択中は黒の塗り） */
 .vp.vc .chd { display: flex; align-items: stretch; justify-content: flex-end; min-height: 20px; }
 .vp.vc .chd .chn { flex: 1; min-width: 0; font-size: 11px; color: var(--gp-sub); padding: 2px 6px; white-space: nowrap; overflow: hidden; }
 .vp.vc .chd button { flex: none; padding: 2px 0; text-align: center; font-size: 10px; border-left: 1px solid var(--gp-line); }
 .vp.vc .chd button.sorted { background: var(--gp-sel); color: var(--gp-sel-text); border-left-color: var(--gp-sel); }
 /* 効率の列: 塗らない（ヒートマップの濃淡と混ざらないように文字だけ） */
 .vl th.ef { text-align: center; padding: 0; font-family: var(--dk-mono); font-variant-numeric: tabular-nums; font-size: 10px; font-weight: 400; color: var(--gp-ink); border-left: 1px solid var(--gp-line); cursor: default; }
-/* 本育成設計の充足 N/133 */
+/* 本育成設計の充足（種数／一覧の種数） */
 .plancov { margin-top: 4px; display: flex; align-items: baseline; gap: 6px; color: var(--gp-ink); }
 .plancov b { font-size: 20px; line-height: 1; }
 .plancov small { font-size: 10px; color: var(--gp-sub); letter-spacing: .12em; }
-/* 切り替え（セットの小窓の中。231） */
+/* UmaStar｜UmaExam の切り替え（セットの小窓の中） */
 .modeline { padding: 2px 0 8px; }
 .modeline .seg { display: flex; }
 .modeline .seg button { flex: 1; min-height: 40px; }
 
-/* ---------- T126（2026-11-08・決定 412〜417）: 登録の画面の作り直し（T119 のモック lab/deck-register-mock.html の形）。新しい色は無い（今のトークンだけ） ---------- */
-/* ① の欄（要望 (3)）。「登録する」はほかのボタンより大きく、①の中に置く（下の帯は無くした＝414） */
+/* ---------- 登録の画面の ① の欄。「登録する」はほかのボタンより大きく、①の中に置く ---------- */
 .regtop-grid { display: flex; flex-direction: column; gap: 8px; }
 .regact { display: flex; flex-direction: column; gap: 4px; }
 .regbig { min-height: 56px; width: 100%; font-size: 18px; letter-spacing: .08em; }
 .regact .sum { font-size: 12px; color: var(--gp-sub); }
-.regact .sum span { display: inline-block; } /* 文が長いときは「・★不明…」の前で折り返す（T115・361） */
+.regact .sum span { display: inline-block; } /* 文が長いときは「・★不明…」の前で折り返す */
 .reglines { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-/* ② の欄：親A／祖A1／祖A2 のタブ。選択は黒の塗り（.seg と同じ）。タブの帯は上に止める（sticky なので opacity は使わない＝恒久ルール9） */
+/* ② の欄：親A／祖A1／祖A2 のタブ。選択は黒の塗り（.seg と同じ）。タブの帯は上に止める（sticky なので opacity は使わない） */
 .ptabs { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 4px; padding: 4px 0; background-color: var(--gp-paper); background-image: linear-gradient(var(--gp-grid) 1px, transparent 1px), linear-gradient(90deg, var(--gp-grid) 1px, transparent 1px); background-size: 10px 10px; }
 .ptabrow { display: flex; width: 100%; }
 .ptabrow button { flex: 1 1 0; min-width: 0; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 700; white-space: nowrap; }
@@ -520,16 +505,16 @@ details.fold[open] > summary::before { content: "▾"; }
 .pleft { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .phead { display: flex; align-items: flex-start; gap: 8px; min-height: 28px; }
 .phead h2 { flex: 1; min-width: 0; }
-/* 一覧：白スキルと遺伝子を同じ形で。★の帯をいちばん長いスキル名のすぐ右にそろえる（要望 (2)） */
+/* 一覧：白スキルと遺伝子を同じ形で。★の帯をいちばん長いスキル名のすぐ右にそろえる */
 .skt { display: grid; grid-template-columns: minmax(0, max-content) max-content; justify-content: start; column-gap: 10px; }
 .skt .sk { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; border-bottom: 1px solid var(--gp-line); padding: 2px 0; font-size: 13px; }
 .skt .sk.unk .nm::after { content: " ★?"; color: var(--gp-ink); font-weight: 700; }
 .line .k.gk { min-width: 0; margin-left: 8px; }
-/* 「同一」を選んだ祖は見るだけ（押せない★・因子。決定 415） */
+/* 「同一」を選んだ祖は見るだけ（押せない★・因子） */
 .stars button:disabled { color: var(--gp-sub); cursor: default; }
 .stars button[aria-pressed="true"]:disabled { background: var(--gp-sub); color: var(--gp-paper); }
 .fzrow .fz:disabled { cursor: default; }
-/* 結合画像（決定 418） */
+/* 結合画像 */
 .pimg img { display: block; width: 100%; height: auto; border: 1px solid var(--gp-ink); }
 .pimgbtn { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
 .pimg.none { border: 1px dashed var(--gp-line); padding: 24px 12px; text-align: center; }
@@ -537,7 +522,7 @@ details.fold[open] > summary::before { content: "▾"; }
 /* 大きく見るとき、「閉じる」の下に画像がのぞかないように、小窓の下の余白を帯の側で持つ */
 #sheet.imgsheet { padding-bottom: 0; }
 #sheet.imgsheet .acts { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-/* PC（900px 以上。決定 412）：①は横に広げて右に「登録する」（280×72px）。②は左に一覧、右に画像（最大 560px・画面の幅 1600px 以上は 640px） */
+/* PC（900px 以上）：①は横に広げて右に「登録する」（280×72px）。②は左に一覧、右に画像（最大 560px・画面の幅 1600px 以上は 640px） */
 @media (min-width: 900px) {
 	.reg { max-width: 1240px; }
 	.regtop-grid { flex-direction: row; align-items: stretch; gap: 24px; }
@@ -556,7 +541,7 @@ details.fold[open] > summary::before { content: "▾"; }
 	.skt .stars button { min-width: 36px; min-height: 26px; font-size: 12px; }
 }
 @media (min-width: 1600px) { .reg { max-width: 1320px; } .pimgwrap { max-width: 640px; } }
-/* スマホ（899px 以下。決定 413・414）：「登録する」は①の先頭。「送る」と「持ち主」を1行に（入らない幅では折り返す） */
+/* スマホ（899px 以下）：「登録する」は①の先頭。「送る」と「持ち主」を1行に（入らない幅では折り返す） */
 @media (max-width: 899px) {
 	.skt .sk { min-height: 44px; }
 	.regact { order: -1; }
@@ -565,9 +550,9 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2026-12-21a"; }
+:root { --deck-alpha-css-version: "2026-12-23a"; }
 
-/* T268: 読み取り要確認（親の見出しの「！」と、親の小窓の欄） */
+/* 読み取り要確認（親の見出しの「！」と、親の小窓の欄） */
 .vh th { position: relative; }
 .vh th .ck { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid #f59e0b; border-radius: 50%; background: var(--uma-warn-bg); color: var(--uma-warn-text); font-size: 10px; font-weight: 700; line-height: 12px; text-align: center; pointer-events: none; }
 .ckbox { border: 1px solid var(--uma-warn-border); border-radius: 8px; background: var(--uma-warn-bg); color: var(--uma-warn-text); padding: 8px 10px; margin: 8px 0; font-size: 13px; }

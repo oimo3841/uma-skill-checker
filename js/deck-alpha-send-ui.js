@@ -1,15 +1,15 @@
-/* js/deck-alpha-send-ui.js — 結果の画面の「Deck (αテスト)に登録する」と、登録した内容の帯（T268・2026-12-19）。UmaStar（special.html）と UmaExam（exam.html）が読む。
+/* js/deck-alpha-send-ui.js — 結果の画面の「Deck (αテスト)に登録する」と、登録した内容の帯。UmaStar（special.html）と UmaExam（exam.html）が読む。
  *
  * - 押すと、確認の画面も別タブも開かずに、この画面の中で Deck へ登録する（登録の処理は js/deck-alpha-send.js）。
  * - Deck の部品（js/deck-alpha-data.js → core → send と公開データ）は、ボタンを出したときに裏で読み始める。
- *   読み込めなかったあとにもう一度押すと、今までの登録の画面（deck-alpha-register.html）に切り替える。
+ *   読み込めなかったあとにもう一度押すと、登録の画面（deck-alpha-register.html）に切り替える。
  * - 同じ読み取り結果は2回登録しない（帯が出ている間は、そのセットのボタンを出さない）。取り消せるのは、いちばん新しい登録だけ。
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_UI_JS_VERSION = '2026-12-22a';
-	const DATA_SRC = 'js/deck-alpha-data.js?v=2026-12-21a';
-	const NEXT_SRC = 'js/deck-alpha-core.js?v=2026-12-22a js/deck-alpha-send.js?v=2026-12-21a';
+	const DECK_ALPHA_SEND_UI_JS_VERSION = '2026-12-23a';
+	const DATA_SRC = 'js/deck-alpha-data.js?v=2026-12-23a';
+	const NEXT_SRC = 'js/deck-alpha-core.js?v=2026-12-23a js/deck-alpha-send.js?v=2026-12-23a';
 	const LABEL = 'Deck (αテスト)に登録する';
 
 	const CSS = `
@@ -109,7 +109,7 @@
 	/** 押したとき */
 	async function register(json) {
 		if (busy || isDone(json)) return;
-		// 部品を読み込めなかったあとは、今までの登録の画面へ（押した直後なので、新しいタブを開ける）
+		// 部品を読み込めなかったあとは、登録の画面へ（押した直後なので、新しいタブを開ける）
 		if (loadFailed && !window.UmaDeckSend) { load().catch(() => {}); cfg.viaPage(json); return; }
 		busy = true; failed = false; paint();
 		try {

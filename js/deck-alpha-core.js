@@ -1,32 +1,25 @@
-/* js/deck-alpha-core.js — 新しい Deck の α版（T88・C-275）の共通部分（deck-alpha.html と deck-alpha-register.html が読む）。
- * モック版13（lab/deck-v13/deck-v13-core.js。T87・C-274）を製品に移した。版13 から変えたのは、公開データを js/deck-alpha-data.js が読んで渡す形・
- * 保存先（IndexedDB の uma-deck）・縮小の列の名前の略称（C-275 の 7・8）・親を保存したときの navigator.storage.persist()（C-275 の 3）・仮のデータを外したこと（C-275 の 5）。
- * 今のツールの保存（localStorage）には触れない。
- * データの形は T74 の第1版（schema 1）からの差分で schema 2（C-271）。セットに①の脚質（lastStyle）を記録しない（C-272 の 1・2）。
- *   doc: { format:'uma-deck', schema:2, tool:'star', savedAt, data:{版}, next, sets:[], parents:[], plans:{ セットの鍵: {slots:[6], applied} } }
+/* js/deck-alpha-core.js — Deck (αテスト) の共通部分（データの形・保存・計算）。deck-alpha.html・deck-alpha-register.html と、
+ * UmaStar・UmaExam の結果の画面（js/deck-alpha-send-ui.js が裏で読む）が使う。先に js/deck-alpha-data.js が公開データを window.DECK_ALPHA_DATA に置く。
+ * 保存先は IndexedDB の uma-deck。ほかのツールの保存（localStorage）には触れない。
+ *
+ * ■ データの形（schema 2）
+ *   doc: { format:'uma-deck', schema:2, tool:'star', savedAt, data:{版}, next, sets:[], parents:[], plans:{ セットの鍵: {slots:[6], applied} }, none?, exam?, norace? }
  *   セット: { id, kind:'race'|'arc', raceId?, race?{レースの写し}, cat?(arc の距離 short…long か dirt), skills:{id:最後に入った送りの回}, sends }
- *     レースのセットの id は 'r:<レースの id>'、終了レースのカテゴリは 'arc:short|mile|medium|long|dirt'。「指定なし」の鍵は 'none'。
- *   親:  { id, uma, date, no, owner:'self'|'friend', sets:[セットの id], tags:{style}, blue:[種類,★]|null, red:[種類,★]|null,
- *          green:★|-1|null, skills:{id:★}, genes:{id:★}, gp:[ {link:id} | {uma, blue, red, green, skills, genes} ] }
- *   ★不明は -1、読めなかった因子は null。
- *   T268（2026-12-19）: 「Deck (αテスト)に登録する」で登録した親には check: { blue?: true, red?: true }（画像にあったのに種類が読めなかった青赤）が付く。無い親には付けない（移行はしない）。
- *     衣装が決まらないまま登録した親と祖は uma: null。直前の登録を取り消すための控えは meta の 'undo'（3日。書き出しのファイルには入れない）。
- *   第1版からの差分: bundles → sets（レースの一覧の行と結ぶ）・親の bundles → sets・tags は style だけ（距離・バ場はセットの条件）・
- *   targets（目標の6人・次善・必須）→ plans（セットごとの本育成設計の6人と絞り込みの状態）。
- * T108（2026-11-05）: UmaStar 用の「指定なし」を「デフォルト」に改名（鍵 'none'・保存の形は同じ）。独立したまとまり「レース指定なし／本育成編成なし」を足す:
- *   doc.norace = { id:'norace', kind:'norace', skills:{id:回}, sends }（送ったときだけ）・親の sets の 'norace'・親の from:'norace'（新しいモードから登録した印）。既存の親は今のまま。読み込み時に補わない。
- * T115（2026-11-06・357・358）: T108 で新しいモードの親を「デフォルト」から外した作りは取り消した（from:'norace' の親も「デフォルト」に出る。外すのは from:'exam' だけ）。
- *   「デフォルト」の行は defaultList（doc.none・doc.sets の全部・doc.norace を合わせたもの。技能試験は入れない。保存はしない）。
- * T97（2026-11-04・140）: 「指定なし」で送った②のスキルの一覧を doc.none = { id:'none', kind:'none', skills:{id:最後に入った送りの回}, sends } に持つ
- *   （レースのセットと同じ形・同じ数え方。一度も送っていなければ無い＝今までの保存データ・書き出しのファイルはそのまま読める）。
- * T104（2026-11-05・UmaExam 用の表）: schema は 2 のまま次を足す（どれも無くてよい＝今までの保存データ・書き出しのファイルはそのまま読める。移行はしない）。
- *   doc.exam = { id:'exam', kind:'exam', skills:{133種の id: 回}, sends }（技能試験の一覧。UmaExam から一度でも送ったときだけ）・
- *   親の sets の 'exam'（技能試験の表に出す印）・親の from:'exam'（UmaExam から新しく登録した親。UmaStar 用の表の「指定なし」に出さない＝233）・
- *   親と祖の sheet = { めろっぷの行で id の無い行の名前: ★ }・settings の mode（star|exam）・colMax・colEff。書き出しのファイルは1つのまま（tool:'star'。240）。
+ *     レースのセットの id は 'r:<レースの id>'、終了レースのカテゴリは 'arc:short|mile|medium|long|dirt'。「デフォルト」の鍵は 'none'。①の脚質は記録しない。
+ *   none・exam・norace: セットと同じ数え方の一覧 { id, kind, skills:{id:回}, sends }（id と kind はどれも自分の鍵と同じ）。一度でも送ったときだけある。
+ *     none＝「デフォルト」・exam＝技能試験（UmaExam から）・norace＝「レース指定なし／本育成編成なし」。
+ *   親: { id, uma, date, no, owner:'self'|'friend', sets:[セットの id。'exam'・'norace' も入る], tags:{style}, blue:[種類,★]|null, red:[種類,★]|null,
+ *         green:★|-1|null, skills:{id:★}, genes:{id:★}, gp:[ {link:id} | {uma, blue, red, green, skills, genes, sheet?} ], from?, sheet?, check? }
+ *     ★不明は -1、読めなかった因子は null。衣装が決まらないまま登録した親と祖は uma: null。
+ *     from: 'exam'＝UmaExam から新しく登録した親（「デフォルト」に出さない）・'norace'＝「レース指定なし／本育成編成なし」から登録した印（「デフォルト」にも出す）。
+ *     sheet: { めろっぷの行で id の無い行の名前: ★ }（UmaExam から登録したとき。祖にも付く）。
+ *     check: { blue?: true, red?: true }（画像にあったのに種類が読めなかった青赤）。「Deck (αテスト)に登録する」で登録した親だけに付く。
+ *   直前の登録を取り消すための控えは meta の 'undo'（3日。書き出しのファイルには入れない）。
+ * ? の付いた項目は無くてよい。無いデータも正しいので、読み込み時に補わない・移行しない。書き出しのファイルは2つの表で1つ（tool:'star'）。
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2026-12-22a';
+	const DECK_ALPHA_CORE_VERSION = '2026-12-23a';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;
@@ -40,13 +33,13 @@
 	const RED = Object.assign({}, SURF, DIST, STYLE);
 	const CAT = { scenario: 'シナリオスキル', outside: 'サポカ外', factor: 'シナリオ因子', other: 'そのほか' };
 	const GENE_KEY = { 'ap-turf': 'turf', 'ap-dirt': 'dirt', 'ap-nige': 'nige', 'ap-senko': 'senko', 'ap-sashi': 'sashi', 'ap-oikomi': 'oikomi', 'ap-short': 'short', 'ap-mile': 'mile', 'ap-medium': 'medium', 'ap-long': 'long' };
-	// 終了レースのカテゴリ（C-271 の 2・25）。ダートは距離にかかわらずダート
+	// 終了レースのカテゴリ。ダートは距離にかかわらずダート
 	const ARC = { short: '終了レース：短距離', mile: '終了レース：マイル', medium: '終了レース：中距離', long: '終了レース：長距離', dirt: '終了レース：ダート' };
 	const ARC_ORDER = ['short', 'mile', 'medium', 'long', 'dirt'];
 	// レース場の表示名（UmaStar の core の trackVenue と同じ語）
 	const VENUE = { track_sapporo: '札幌', track_hakodate: '函館', track_fukushima: '福島', track_niigata: '新潟', track_nakayama: '中山', track_tokyo: '東京', track_chukyo: '中京', track_kyoto: '京都', track_hanshin: '阪神', track_kokura: '小倉', track_oi: '大井', track_kawasaki: '川崎', track_funabashi: '船橋', track_morioka: '盛岡', track_longchamp: 'ロンシャン', track_santaanita: 'サンタアニタパーク', track_delmar: 'デルマー' };
 
-	/* 対象スキルの列挙の区分（C-274 の 5）: スキルのデータの区分 tags.phase から 0＝序盤・1＝中盤・2＝終盤・3＝その他。
+	/* 対象スキルの列挙の区分: スキルのデータの区分 tags.phase から 0＝序盤・1＝中盤・2＝終盤・3＝その他。
 	 * 2つの区分にまたがるスキルは早いほうに1回だけ */
 	const PHASE = ['序盤', '中盤', '終盤', 'その他'];
 	const PHASE_OF = { early: 0, start: 0, mid: 1, midpoint: 1, late: 2, second_half: 2, final_stage: 2, lastspurt: 2 };
@@ -70,7 +63,7 @@
 	function costume(id) { return COS.get(id) || null; }
 	function fullName(uma) { const c = costume(uma); return c ? '［' + c.title + '］' + c.chara : '（衣装が未定）'; }
 	function charaName(uma) { const c = costume(uma); return c ? c.chara : '？'; }
-	/** 縮小の列の名前: 衣装ごとの略称（5文字まで。data/deck-alpha/uma-abbrev.json）。無い衣装はキャラ名の頭5文字（C-275 の 7・8） */
+	/** 縮小の列の名前: 衣装ごとの略称（5文字まで。data/deck-alpha/uma-abbrev.json）。無い衣装はキャラ名の頭5文字 */
 	const ABBR = new Map((D.abbrev || []).map((e) => [e.id, e.abbr]));
 	function shortName(uma) { const c = costume(uma); return c ? ABBR.get(uma) || Array.from(c.chara).slice(0, 5).join('') : '？'; }
 	function uniqName(uma) { const c = costume(uma); return c ? c.uniq[c.uniq.length - 1] : ''; }
@@ -91,51 +84,51 @@
 	function activeRaces() { return D.races.filter((r) => r.selectable); }
 	function arcCatOf(r) { return r.surface === 'dirt' ? 'dirt' : (DIST[r.distanceCategory] ? r.distanceCategory : 'medium'); }
 	const NORACE_NAME = 'レース指定なし／本育成編成なし', NORACE_SHORT = 'レース／本育成編成なし';
-	/** セットの条件（遺伝子の行に使う距離・バ場。C-271 の 23・25） */
+	/** セットの条件（遺伝子の行に使う距離・バ場） */
 	function setCond(set) {
 		if (!set || set.kind === 'exam' || set.kind === 'norace') return { dist: null, surface: null };
 		if (set.kind === 'race') return { dist: DIST[set.race.distanceCategory] ? set.race.distanceCategory : null, surface: set.race.surface || null };
 		if (set.cat === 'dirt') return { dist: null, surface: 'dirt' };
 		return { dist: set.cat, surface: 'turf' };
 	}
-	/** セットのレースの日付。セットは登録した時のレースの写しを持つので、id が一覧にあれば一覧の日付を出す（延期などで一覧が変わったとき。T277）。表示だけで、保存してある写しは書き換えない */
+	/** セットのレースの日付。セットは登録した時のレースの写しを持つので、id が一覧にあれば一覧の日付を出す（延期などで一覧が変わったとき）。表示だけで、保存してある写しは書き換えない */
 	function setDateText(set) { return raceDateText(RACES.get(set.raceId) || set.race); }
 	function setName(set) { if (!set) return 'デフォルト'; if (set.kind === 'norace') return NORACE_NAME; if (set.kind === 'exam') return '技能試験'; return set.kind === 'race' ? (setDateText(set) ? setDateText(set) + ' ' : '') + set.race.name : ARC[set.cat]; }
 	/** 見出しのボタンの短い表記（UmaStar の帯のレースのボタンと同じ「京都 芝3000m」の形。終了レースはカテゴリの名前） */
 	function setShort(set) { if (!set) return 'デフォルト'; if (set.kind === 'norace') return NORACE_SHORT; if (set.kind === 'exam') return '技能試験'; return set.kind === 'race' ? (raceShortText(set.race) || set.race.name) : ARC[set.cat]; }
 	function newRaceSet(r) { return { id: 'r:' + r.id, kind: 'race', raceId: r.id, race: { id: r.id, name: r.name, date: r.date, dateLabel: r.dateLabel, venue: r.venue, surface: r.surface, distance: r.distance, distanceCategory: r.distanceCategory }, skills: {}, sends: 0 }; }
 	function newArcSet(cat) { return { id: 'arc:' + cat, kind: 'arc', cat, skills: {}, sends: 0 }; }
-	/** UmaStar の②から送られたスキルの一覧を足す（C-271 の 3）。前の一覧と OR。最新の送りに入っていたかは skills[id] === sends で分かる。①の脚質は記録しない（C-272 の 2） */
+	/** UmaStar の②から送られたスキルの一覧を足す。前の一覧と OR。最新の送りに入っていたかは skills[id] === sends で分かる。①の脚質は記録しない */
 	function addSend(set, ids) {
 		set.sends = (set.sends || 0) + 1;
 		ids.forEach((id) => { set.skills[id] = set.sends; });
 	}
-	/** 「デフォルト」の一覧（T97・140。一度も送っていなければ作る） */
+	/** 「デフォルト」の一覧（一度も送っていないときに作る） */
 	function newNoneList() { return { id: 'none', kind: 'none', skills: {}, sends: 0 }; }
-	/** 技能試験の一覧（T104。UmaExam から一度も送っていなければ保存データに無い） */
+	/** 技能試験の一覧（UmaExam から一度も送っていなければ保存データに無い） */
 	function newExamList() { return { id: 'exam', kind: 'exam', skills: {}, sends: 0 }; }
-	/** 「レース指定なし／本育成編成なし」の一覧（T108。形は「デフォルト」の一覧と同じ。送ったときだけ保存データに入る） */
+	/** 「レース指定なし／本育成編成なし」の一覧（形は「デフォルト」の一覧と同じ。送ったときだけ保存データに入る） */
 	function newNoRaceList() { return { id: 'norace', kind: 'norace', skills: {}, sends: 0 }; }
 	function cleanNoRace(n) { return n && typeof n === 'object' && n.skills && typeof n.skills === 'object' && typeof n.sends === 'number' && n.sends > 0 ? { id: 'norace', kind: 'norace', skills: n.skills, sends: n.sends } : null; }
 	function cleanExam(n) { return n && typeof n === 'object' && n.skills && typeof n.skills === 'object' && typeof n.sends === 'number' && n.sends > 0 ? { id: 'exam', kind: 'exam', skills: n.skills, sends: n.sends } : null; }
-	/** UmaStar 用の表の「デフォルト」に出す親か（UmaExam から新しく登録した親は出さない。レースのセットに入るのは親の小窓で選んだときだけ。233・245。T115・357: 新しいモードの親は出す） */
+	/** UmaStar 用の表の「デフォルト」に出す親か（UmaExam から新しく登録した親だけ出さない） */
 	function inNoneList(p) { return p.from !== 'exam'; }
-	/** 「デフォルト」の行の一覧（T115・358）: デフォルト・保存されているすべてのレースのセット（終了したレースのセットも含む）・新しいモードで送った一覧を合わせる。
+	/** 「デフォルト」の行の一覧: デフォルト・保存されているすべてのレースのセット（終了したレースのセットも含む）・新しいモードで送った一覧を合わせる。
 	 *  技能試験の一覧は入れない。一度も送っていなければ null（出ている親が持っているスキルになる）。kind が sendsKind に当たらないので「前回」の区別は付かない。保存しない */
 	function defaultList(doc) {
 		const skills = {};
 		[doc.none, doc.norace].concat(doc.sets).forEach((s) => { if (s && s.skills) Object.keys(s.skills).forEach((id) => { skills[id] = 1; }); });
 		return Object.keys(skills).length ? { id: 'none', kind: 'default', skills, sends: 1 } : null;
 	}
-	/** 送りの回を区別する一覧か（レースのセットと「指定なし」の一覧。終了レースのカテゴリでは区別しない） */
+	/** 送りの回を区別する一覧か（レースのセットと「デフォルト」「レース指定なし／本育成編成なし」の一覧。終了レースのカテゴリでは区別しない） */
 	function sendsKind(set) { return !!set && (set.kind === 'race' || set.kind === 'none' || set.kind === 'norace'); }
 	/** そのスキルが前回までの一覧にだけあるか */
 	function oldOnly(set, id) { return sendsKind(set) && set.sends > 1 && id in set.skills && set.skills[id] < set.sends; }
-	/** 「指定なし」の一覧の形を確かめる（崩れていれば無いものとする） */
+	/** 「デフォルト」の一覧の形を確かめる（崩れていれば無いものとする） */
 	function cleanNone(n) { return n && typeof n === 'object' && n.skills && typeof n.skills === 'object' && typeof n.sends === 'number' && n.sends > 0 ? { id: 'none', kind: 'none', skills: n.skills, sends: n.sends } : null; }
 
 	/**
-	 * 終了したレースを終了レースのカテゴリへ付け替える（C-271 の 2）。レースの一覧から消えたセットが対象。
+	 * 終了したレースを終了レースのカテゴリへ付け替える。レースの一覧から消えたセットが対象。
 	 * 親の sets を付け替え、スキルの一覧は OR でまとめ（区別しない）、本育成設計はカテゴリ側に無ければ移す。何度かけても結果は同じ。
 	 * 戻り値: 中身を書き換えた親の一覧と、付け替えたセットの名前
 	 */
@@ -155,7 +148,7 @@
 		return { changed: [...changed.values()], moved };
 	}
 
-	/* ---------- 保存（IndexedDB uma-deck。親1人1件 ＋ meta。C-275 の 3） ---------- */
+	/* ---------- 保存（IndexedDB uma-deck。親1人1件 ＋ meta） ---------- */
 	let dbP = null;
 	function openDb() {
 		if (dbP) return dbP;
@@ -187,7 +180,7 @@
 		putHead(doc) { return tx(['meta'], 'readwrite', (t) => t.objectStore('meta').put({ key: 'doc', value: docHead(doc) })); },
 		replaceAll(doc) { return tx(['parents', 'meta'], 'readwrite', (t) => { const s = t.objectStore('parents'); s.clear(); doc.parents.forEach((p) => s.put(p)); t.objectStore('meta').put({ key: 'doc', value: docHead(doc) }); }).then((r) => (doc.parents.length ? persistOnce(r) : r)); },
 		clear() { return tx(['parents', 'meta'], 'readwrite', (t) => { t.objectStore('parents').clear(); t.objectStore('meta').delete('doc'); t.objectStore('meta').delete(UNDO_KEY); }); },
-		/** 親の書き込み・削除と meta を1つのトランザクションで（途中で失敗したら何も変わらない。T268） */
+		/** 親の書き込み・削除と meta を1つのトランザクションで（途中で失敗したら何も変わらない） */
 		commit(c) {
 			const put = c.put || [];
 			return tx(['parents', 'meta'], 'readwrite', (t) => {
@@ -198,7 +191,7 @@
 		},
 		getMeta(key) { return openDb().then((db) => new Promise((res, rej) => { const q = db.transaction('meta', 'readonly').objectStore('meta').get(key); q.onsuccess = () => res(q.result ? q.result.value : null); q.onerror = () => rej(q.error); })); },
 	};
-	/** 親を保存したときに navigator.storage.persist() を1回呼ぶ（C-275 の 3・C-268 の B）。ページを開いている間に1回だけ。結果は待たず、失敗しても保存は成り立つ */
+	/** 親を保存したときに navigator.storage.persist() を1回呼ぶ（ブラウザに保存データを消されにくくする）。ページを開いている間に1回だけ。結果は待たず、失敗しても保存は成り立つ */
 	let persistAsked = false;
 	function persistOnce(r) {
 		if (!persistAsked) { persistAsked = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 使えない環境では何もしない */ } }
@@ -241,7 +234,7 @@
 		function famHas(p, sid) { const f = fam(p); if (ok(f[0].skills[sid])) return true; if (!gpOn) return false; return ok(f[1] && f[1].skills[sid]) || ok(f[2] && f[2].skills[sid]); }
 		function gpOnly(p, sid) { const f = fam(p); if (!gpOn || ok(f[0].skills[sid])) return false; return ok(f[1] && f[1].skills[sid]) || ok(f[2] && f[2].skills[sid]); }
 		function triple(p, sid) { const z = (v) => v >= th ? v : 0; const f = fam(p); return z(f[0].skills[sid]) + (gpOn ? z(f[1] && f[1].skills[sid]) + z(f[2] && f[2].skills[sid]) : 0); }
-		/* 遺伝子（C-271 の 23）: cond = { dist, surface, styles:[...] }。行は 距離・脚質・バ場 のうち条件の指定がある項目だけ */
+		/* 遺伝子の行: cond = { dist, surface, styles:[...] }。行は 距離・脚質・バ場 のうち条件の指定がある項目だけ */
 		function geneRowsOf(cond) {
 			const a = [];
 			if (cond.dist) a.push({ key: 'dist', keys: [cond.dist], label: DIST[cond.dist] });
@@ -256,11 +249,11 @@
 		/** 親と祖の、合う遺伝子の★の合計（全行。2組を探す・親Bのおすすめの並べ方に使う） */
 		function geneTotal(p, grows) { return grows.reduce((a, row) => a + geneFam(p, row), 0); }
 		function geneText(m, grows) { const keys = grows ? grows.flatMap((g) => g.keys) : []; const a = []; for (const k in (m.genes || {})) { const g = GENES.get(k); const nm = g ? g.name.replace('の遺伝子', '') : k; const inn = !grows || keys.includes(GENE_KEY[k]); a.push((inn ? '' : '（') + nm + '★' + m.genes[k] + (inn ? '' : '）')); } return a.join(' ') || 'なし'; }
-		// 行の母集団（「指定なし」のとき）: 登録されている全親（と祖）が持つスキル
+		// 行の母集団（「デフォルト」でスキルの一覧を一度も送っていないとき）: 登録されている全親（と祖）が持つスキル
 		const rowSet = new Set();
 		doc.parents.forEach((p) => { if (!inNoneList(p)) return; fam(p).forEach((m) => Object.keys(m.skills || {}).forEach((id) => rowSet.add(id))); });
 		const rows = [...rowSet].map(skill).sort((a, b) => a.order - b.order);
-		// 管理番号
+		// 登録日と番号（同じ日に2人以上いるときだけ番号を付ける）
 		const dup = {}; doc.parents.forEach((p) => { dup[p.date] = (dup[p.date] || 0) + 1; });
 		function code(p) { return p.date.slice(5).replace('-', '/') + (dup[p.date] > 1 ? '-' + p.no : ''); }
 		function codeFull(p) { return p.date + (dup[p.date] > 1 ? '-' + p.no : ''); }
@@ -269,7 +262,7 @@
 		return { doc, byId, th, gpOn, ok, member, fam, famHas, gpOnly, triple, geneRowsOf, geneStar, geneFam, geneTotal, geneText, rows, code, codeFull, gpParents };
 	}
 
-	/* ---------- 本育成設計（C-271 の 13〜17） ---------- */
+	/* ---------- 本育成設計 ---------- */
 	const POS = ['親A', '祖A1', '祖A2', '親B', '祖B1', '祖B2'];
 	function emptyPlan() { return { slots: [null, null, null, null, null, null], applied: false }; }
 	function planFull(pl) { return !!pl && pl.slots.every(Boolean); }
@@ -311,11 +304,11 @@
 		return { lack, list: out.slice(0, limit) };
 	}
 
-	/* ---------- 登録の画面: 祖が同一かを判断させる候補（C-272 の 13〜15）。
+	/* ---------- 登録の画面: 親・祖が登録済みの親と同一かを判断させる候補。
 	 * 衣装が同じ登録済みの親を候補にし（衣装が未定なら白スキルの一致が半分以上の親）、exact（衣装・白スキル・★が全部同じ）→ 白スキルの一致の多い順に5人まで。
-	 * 「同一」を選んだ状態で出すのは exact がいるとき（T115・359: 2人以上なら先頭＝いちばん新しく登録した親）。一致率は画面に出さない（並べる順にだけ使う）。
-	 * 緑の★は、登録の画面の人は greenStar・登録済みの人は green に持つ（T115・360）。どちらも分かっていて違うときは exact にしない。
-	 * 青・赤（[鍵, ★]）も同じ考え方で比べる（T116・365）: 鍵か★のどちらかが、両方で分かっていて違うときは exact にしない ---------- */
+	 * 「同一」を選んだ状態で出すのは exact がいるとき（2人以上なら先頭＝いちばん新しく登録した親）。一致率は画面に出さない（並べる順にだけ使う）。
+	 * 緑の★は、登録の画面の人は greenStar・登録済みの人は green に持つ。どちらも分かっていて違うときは exact にしない。
+	 * 青・赤（[鍵, ★]）も同じ考え方で比べる: 鍵か★のどちらかが、両方で分かっていて違うときは exact にしない ---------- */
 	function factorDiffers(a, b) {
 		if (!a || !b) return false;
 		if (a[0] && b[0] && a[0] !== b[0]) return true;
@@ -343,16 +336,16 @@
 		const tz = -now.getTimezoneOffset(); const sign = tz >= 0 ? '+' : '-'; const hh = String(Math.floor(Math.abs(tz) / 60)).padStart(2, '0'), mm = String(Math.abs(tz) % 60).padStart(2, '0');
 		const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 19) + sign + hh + ':' + mm;
 		const out = { format: 'uma-deck', schema: SCHEMA, tool: 'star', savedAt: local, data: doc.data, next: doc.next, sets: doc.sets, parents: doc.parents, plans: doc.plans };
-		if (doc.none) out.none = doc.none; // 「指定なし」の一覧（T97。送ったことがあるときだけ）
-		if (doc.exam) out.exam = doc.exam; // 技能試験の一覧（T104。送ったことがあるときだけ）
-		if (doc.norace) out.norace = doc.norace; // レース指定なし／本育成編成なしの一覧（T108。送ったことがあるときだけ）
+		if (doc.none) out.none = doc.none; // 「デフォルト」の一覧（送ったことがあるときだけ）
+		if (doc.exam) out.exam = doc.exam; // 技能試験の一覧（送ったことがあるときだけ）
+		if (doc.norace) out.norace = doc.norace; // レース指定なし／本育成編成なしの一覧（送ったことがあるときだけ）
 		return out;
 	}
 	function exportFileName() { const d = new Date(); return 'uma-deck-star-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json'; }
 	/**
-	 * 第1版（schema 1・版9 の書き出し）からの移行。何度かけても同じ結果になり、schema 2 のデータは変えない（恒久ルール28）。
+	 * 第1版（schema 1）の書き出しからの移行。何度かけても同じ結果になり、schema 2 のデータは変えない。
 	 * まとまり（bundles）はレースの一覧の行と結べないので、条件（距離・バ場）から終了レースのカテゴリへ入れる。欲しいスキル（want）はそのカテゴリのスキルの一覧へ。
-	 * 親の bundles → sets、tags は style だけ残す。目標の6人（targets.t1）は「指定なし」の本育成設計へ（次善・必須は捨てる）。
+	 * 親の bundles → sets、tags は style だけ残す。目標の6人（targets.t1）は「デフォルト」の本育成設計へ（次善・必須は捨てる）。
 	 */
 	function migrate1to2(j) {
 		const sets = [], map = {};
@@ -378,7 +371,7 @@
 	}
 	function daysSince(iso) { if (!iso) return null; const t = new Date(iso).getTime(); if (!isFinite(t)) return null; return Math.floor((Date.now() - t) / 86400000); }
 
-	/* ---------- 親を消す（紐づいている祖には中身を写してから消す。C-271 の 26） ---------- */
+	/* ---------- 親を消す（紐づいている祖には中身を写してから消す） ---------- */
 	function dependents(doc, id) { return doc.parents.filter((p) => (p.gp || []).some((g) => g.link === id)); }
 	function removeParent(doc, id) {
 		const deps = dependents(doc, id);
@@ -389,7 +382,7 @@
 		return { changed };
 	}
 
-	/* ---------- 直前の登録を取り消す（T268）。控え: { id, at, added:[親の id], before:[書き換えた親の前の形], lists:[{ key, prev }], settings:{cur,mode} }
+	/* ---------- 直前の登録を取り消す。控え: { id, at, added:[親の id], before:[書き換えた親の前の形], lists:[{ key, prev }], settings:{cur,mode} }
 	 * key は 'exam'・'norace'・'none' かレースのセットの id。prev が null の一覧は、その登録で作ったもの */
 	const UNDO_KEY = 'undo';
 	const UNDO_MAX_MS = 3 * 24 * 60 * 60 * 1000;
@@ -418,7 +411,7 @@
 		return true;
 	}
 
-	/* ---------- 読み取り要確認（T268。「Deck (αテスト)に登録する」で登録した親＝check のある親だけ） ---------- */
+	/* ---------- 読み取り要確認（「Deck (αテスト)に登録する」で登録した親＝check のある親だけ） ---------- */
 	function checkReasons(p) {
 		if (!p || !p.check) return [];
 		const a = [];
@@ -438,7 +431,7 @@
 	function setListHtml(doc, cur, opts) {
 		const o = opts || {};
 		const cnt = (id) => doc.parents.reduce((n, p) => n + ((p.sets || []).includes(id) ? 1 : 0), 0);
-		const nNone = doc.parents.filter(inNoneList).length; // 「デフォルト」に出る親の数（233）
+		const nNone = doc.parents.filter(inNoneList).length; // 「デフォルト」に出る親の数
 		const opt = (key, l1, l2, extra) => '<label class="ropt' + (key === cur ? ' on' : '') + '"><input type="radio" name="setpick" value="' + esc(key) + '"' + (key === cur ? ' checked' : '') + '><span class="rtx"><span class="l1">' + esc(l1) + '</span>' + (l2 ? '<span class="l2">' + esc(l2) + '</span>' : '') + '</span>' + (extra ? '<span class="rn">' + esc(extra) + '</span>' : '') + '</label>';
 		let h = '<div class="rlist" role="radiogroup" aria-label="レース/周回セット">' + opt('none', 'デフォルト', '', o.counts ? '親' + nNone + '人' : '') + opt('norace', NORACE_NAME, '', o.counts ? '親' + cnt('norace') + '人' : '');
 		activeRaces().forEach((r) => { const id = 'r:' + r.id; const has = doc.sets.some((s) => s.id === id); h += opt(id, (raceDateText(r) ? raceDateText(r) + ' ' : '') + r.name, raceShortText(r), o.counts ? (has ? '親' + cnt(id) + '人' : '親0人') : ''); });

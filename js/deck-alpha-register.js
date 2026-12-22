@@ -1,60 +1,42 @@
-/* js/deck-alpha-register.js — 新しい Deck の α版（T88・C-275）の登録の画面（UmaStar の OCR から送ったとき）。
- * モック版13（lab/deck-v13/deck-v13-register.js）の見た目と動きをそのまま移し、仮の OCR の結果の代わりに、UmaStar から送られたデータ（受け取りの口）を読む。
+/* js/deck-alpha-register.js — Deck (αテスト) の登録の画面（UmaStar・UmaExam から送られた親を確かめて登録する）。
+ * ふだんは UmaStar・UmaExam の「Deck (αテスト)に登録する」が、この画面を開かずに結果の画面で登録する（js/deck-alpha-send-ui.js）。
+ * この画面は、そこで部品を読み込めなかったときの切り替え先。登録の処理は js/deck-alpha-send.js（両方が使う）。
  *
- * ■ 受け取りの口（段4 の 4-2 で UmaStar が書く。C-275 の 1）
- *   UmaStar は localStorage の 'umaDeck:send' に下の JSON を書いてから、このページ（deck-alpha-register.html）を開く。
+ * ■ 受け取りの口（special.html・exam.html の buildDeckAlphaSend が書く。結果の画面での登録も同じ形を使う）
+ *   送る側は localStorage の 'umaDeck:send' に下の JSON を書いてから、このページ（deck-alpha-register.html）を開く。
  *   このページは開いたときに読み、登録できたら消す（登録せずに閉じたら残るので、開き直すと同じ内容で出る。次に送ると上書き）。
- *   { format: 'uma-deck-send', v: 1, sentAt: ISO の日時, from: 'star',
+ *   { format: 'uma-deck-send', v: 1, sentAt: ISO の日時, from: 'star'|'exam',
  *     race: UmaStar で今選んでいるレースの id（data/upcoming-races.json の id。無ければ null）,
+ *     noPlan: true（UmaStar が「レース指定なし／本育成編成なし」のときだけ付く）,
  *     style: ①の脚質（nige|senko|sashi|oikomi か null。親の脚質の札の初期値）,
- *     send: ②のスキルの一覧（スキルの id の配列。レースのセットへ送るときに前の一覧と OR で足す）,
- *     owner: 'self'|'friend'（省略は 'self'）,
+ *     send: スキルの一覧（スキルの id の配列。UmaStar は②の一覧・UmaExam は技能試験の一覧の全部）,
+ *     owner: 'self'|'friend'（省略は 'self'。持ち主はこの画面で選ぶ）,
  *     persons: [ 親A, 祖A1, 祖A2 ]（1人か3人。3人なら「親Aセット」を選べる）
- *       各人 = { uma: 衣装の id か null, green: [固有スキル名か null, ★（-1 は★不明）] か null, greenCands: [固有スキル名…] か null（衣装を決められないときの候補）,
- *               blue: [speed|stamina|power|guts|wit, ★] か null, red: [芝・距離・脚質の鍵, ★] か null, skills: { スキルの id: ★ }, genes: { 'ap-…': ★ } } }
- *   ★不明は -1、読めなかった因子は null（T73 の形）。uma が無くても green の固有スキル名から衣装を引く。
- *   T92（段4 の 4-2）: UmaStar（special.html の sendToDeckAlpha）がこの形で書く。uma は null（blue・red は下の T116）、green は③の画像の緑因子の読み取り
- *   （名前が決まらなければ [null, ★] と greenCands、緑因子の欄が見つからなければ null）。owner は 'self'（持ち主はこの画面で選ぶ）。
- *   T92-1: blue・red の null は「読んでいない」として、閉じた状態で出し（因子の行は「—」）、「要確認」にも入れない。
- *   読もうとして決まらなかったものは [null, ★] で送れば、今までどおり開いて「読めなかった」を出す。
- *   T116（2026-11-07）: UmaStar も blue・red を読んで送る（読み方は UmaExam と同じ）。いちばん上の段が写っていない入力は null、段があって名前が決まらなければ [null, ★]。
- *   T104（2026-11-05・C-296）: UmaExam からは from: 'exam'・send: 133種の id（2026-11-10〔DA01〕から134種・2026-11-30〔DA05〕から135種・同日〔DA06〕から136種・2026-12-01〔DA08〕から135種）・race と style は null・blue と red は読めた値（読めなければ [null, ★]）・
- *   persons[].sheet: { めろっぷの行で id の無い行の名前: ★ } を足して送る。セットは「技能試験（134種。2026-11-10 までは133種）」で固定・親Aにも「登録済みの〇〇と同一」を出す（234）。
- *   T115（2026-11-06・356〜363）: 右上にツール切り替えとライト／ダーク（Deck の本体と同じ。登録の前も後も）。UmaStar から送ったときも親Aに「同一」の候補を出す（UmaExam の 234 と同じ）。
- *   全部同じ親がいれば先頭（いちばん新しく登録した親）を「同一」に選んだ状態で出す。親Aを「同一」にして登録すると新しい親を作らず、読み取りの値を足し、送り先のセットに入れる。
- *   T126（2026-11-08・決定 418）: 各人に img: { slot, token } か null を足す（人ごとの結合画像の印。画像そのものは js/deck-alpha-images.js の別の IndexedDB）。
- *   slot で読み、書いてある token が印と同じときだけ出す。無ければ「結合画像はありません」。
+ *       各人 = { uma: 衣装の id か null, green: [固有スキル名か null, ★] か null, greenCands: [固有スキル名…] か null（衣装を決められないときの候補）,
+ *               blue: [speed|stamina|power|guts|wit か null, ★] か null, red: [芝・距離・脚質の鍵か null, ★] か null, skills: { スキルの id: ★ }, genes: { 'ap-…': ★ },
+ *               sheet: { めろっぷの行で id の無い行の名前: ★ }（UmaExam だけ）, img: { slot, token } か null（結合画像の印） } }
+ *   ★不明は -1。uma が無くても green の固有スキル名から衣装を引く。
+ *   null は「読んでいない・写っていない」（閉じた状態で「—」を出し、「要確認」に入れない）、[null, ★] は「読もうとして決まらなかった」（開いて「読めなかった」を出す）。
+ *   img は js/deck-alpha-images.js の別の IndexedDB を引く印。slot で読み、書いてある token が印と同じときだけ出す。無ければ「結合画像はありません」。
  *
- * ■ T126（2026-11-08・決定 412〜418・512）: 画面の作り直し（T119 のモック lab/deck-register-mock.js の形）
- *   ①に「送る・持ち主・セット・脚質・スキル」と大きめの「登録する」（PC は右に 280×72px・スマホは①の先頭に幅いっぱい）。下の帯は無くした（414）。
- *   ②は親A／祖A1／祖A2 のタブ。タブの中は左に衣装の見出し・同一の候補・青赤緑の1行・白スキルと遺伝子を同じ形で並べた一覧（既定で開く。★の帯をスキル名に寄せる）、
- *   右に（PC）その人の結合画像（幅は最大 560px、画面の幅 1600px 以上では 640px）。スマホはタブの下の「読み取り結果｜結合画像」で切り替える（413・案B）。
- *   「同一」を選んだ人も一覧と画像を残す（415）。祖は読み取りの値を保存しないので押せない（見るだけ）。親Aは足すので押せる（T119 のモックのとおり）。
- *   遺伝子の名前は「〜の遺伝子」のまま（416）。遺伝子の★もこの画面で直せる（417）。
- *
- * ■ T268（2026-12-19）: UmaStar・UmaExam の「Deck (αテスト)に登録する」は、この画面を開かずに結果の画面で登録する（js/deck-alpha-send-ui.js）。
- *   この画面は、そこで部品を読み込めなかったときの切り替え先。登録の処理は js/deck-alpha-send.js（両方が使う）。
- *
- * 以下は版13 の説明。
- * 考え方: 確かめる所を最小にする。読めて決まったものは1行にたたみ（青・赤・緑の因子は1行の3つのボタン。C-272 の 8）、押すと直す形に入る（9）。
- * 決められなかった所（衣装の候補・★不明・読めなかった因子・祖が登録済みの親と同一か）だけを開いて「要確認」の数を上に出す。
- * ★不明のまま登録してもよい（Deck では「?」）。親Aの衣装だけは決めないと登録できない。
- * 送り先のレース/周回セットは、UmaStar で今選んでいるレースが初期値。「デフォルト」（T108 で「指定なし」から改名）でも登録できる（C-271 の 5）。T108: UmaStar が「レース指定なし／本育成編成なし」のとき（送る形の noPlan: true）は、独立したまとまり（'norace'）が初期値。
- * レースのセットへ送るときは、UmaStar の②のスキルの一覧を一緒に入れる（前の一覧と OR。C-271 の 3）。T97（140）から「デフォルト」へ送るときも「デフォルト」の一覧へ入れる。①の脚質はセットに記録しない（C-272 の 1・2）。
- * 「脚質」の欄は親の脚質の札（その親を何の脚質で育てたか。C-272 の 2）。初期値は UmaStar の①の脚質（版10 のまま）。
- * 祖の紐づけ（C-272 の 13〜15）: 同じ衣装の登録済みの親を候補にし、候補ごとに「登録済みの〇〇と同一」の行。「同一」か「新規登録」を選ぶ。
- * 衣装・白スキル・★が全部同じ親がいれば、先頭（いちばん新しく登録した親）を「同一」に選んだ状態で出す（押し直せる。T115・359）。
+ * ■ 画面の決まり
+ *   確かめる所を最小にする。青・赤・緑の因子は1行の3つのボタンにたたみ、押すと直す形に入る。
+ *   決められなかった所（衣装の候補・★不明・読めなかった因子・登録済みの親と同一か）だけを開いて「要確認」の数を上に出す。
+ *   ★不明のまま登録してもよい（Deck では「?」）。親Aだけは、衣装を決めるか登録済みの親と「同一」を選ばないと登録できない。
+ *   セットの初期値は、UmaStar で今選んでいるレース（一覧に無ければ「デフォルト」）。noPlan なら「レース指定なし／本育成編成なし」。UmaExam からは「技能試験」で固定。
+ *   送り先のセットには、送られたスキルの一覧も足す（前の一覧と OR）。①の脚質はセットに記録しない。「脚質」の欄は、その親を何の脚質で育てたかの札。
+ *   「同一」: 同じ衣装の登録済みの親を候補にし、候補ごとに「登録済みの〇〇と同一」の行を出す。全部同じ親がいれば、先頭（いちばん新しく登録した親）を選んだ状態で出す。
+ *     親Aを「同一」にすると新しい親を作らず、読み取りの値をその親に足し、送り先のセットに入れる。祖を「同一」にすると読み取りの値は保存しないので、見るだけにする。
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-21b';
+	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-23a';
 	const K = window.DeckAlpha;
-	const U = window.UmaDeckSend; // 登録の処理（js/deck-alpha-send.js。T268）
+	const U = window.UmaDeckSend; // 登録の処理（js/deck-alpha-send.js）
 	const IMG = window.UmaDeckImages || null; // 人ごとの結合画像（js/deck-alpha-images.js。読めなくても画像が出ないだけ）
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
 	const INBOX = 'umaDeck:send';
-	// 画面の新しい文（決定 512 のまま）
 	const TEXT = { read: '読み取り結果', image: '結合画像', noImage: '結合画像はありません', zoom: '結合画像を大きく見る' };
 	// tab: 開いているタブ（0＝親A）。pane: スマホの「読み取り結果｜結合画像」。images[i]: undefined＝読み込み中・null＝無い・文字列＝object URL
 	const S = { doc: null, settings: null, ocr: null, scope: 'one', setKey: 'none', styles: [], owner: 'self', persons: [], done: null, tab: 0, pane: 'read', images: [] };
@@ -66,7 +48,7 @@
 		let loaded;
 		try { loaded = await K.store.load(); } catch (e) { $('#body').innerHTML = '<div class="empty"><span>この端末では保存が使えません（' + K.esc(e.message) + '）</span></div>'; return; }
 		S.settings = Object.assign({}, K.DEFAULT_SETTINGS, loaded.meta.settings || {});
-		// 色は js/theme.js（ほかのツールと同じ設定）が <head> で付けてある（T92）。?theme= のときだけ上書きする（撮影用）
+		// 色は js/theme.js（ほかのツールと同じ設定）が <head> で付けてある。?theme= のときだけ上書きする（撮影用）
 		if (th === 'light' || th === 'dark') K.applyTheme(th);
 		S.doc = K.assemble(loaded);
 		const ar = K.archiveEnded(S.doc);
@@ -84,7 +66,7 @@
 		loadImages();
 	}
 
-	/* ---------- 人ごとの結合画像（決定 418）。印（img）と同じ token の記録だけ出す ---------- */
+	/* ---------- 人ごとの結合画像。印（img）と同じ token の記録だけ出す ---------- */
 	async function loadImages() {
 		if (IMG) IMG.sweep();
 		// 結合した直後に送ると、書き終わる前に開くことがあるので、少し待って読み直す（合わせて約3秒）
@@ -120,7 +102,7 @@
 		const a = [];
 		if (p.link) return a; // 登録済みの親と同一にしたときは確かめる所が無い（祖は読み取りの値を保存しない。親Aは読み取りの値を足す）
 		if (!p.uma) a.push('衣装');
-		// 読んでいない青赤（null）は数えない（T92-1）
+		// 読んでいない青赤（null）は数えない
 		if (p.blue && !p.blue[0]) a.push('青'); else if (p.blue && p.blue[1] < 0) a.push('青の★');
 		if (p.red && !p.red[0]) a.push('赤'); else if (p.red && p.red[1] < 0) a.push('赤の★');
 		if (p.greenStar != null && p.greenStar < 0) a.push('緑の★');
@@ -130,36 +112,36 @@
 	}
 	function activePersons() { return S.scope === 'fam' ? S.persons : S.persons.slice(0, 1); }
 
-	/* ---------- 描画（T126: T119 のモックの形。①の欄＋②のタブ） ---------- */
+	/* ---------- 描画（①の欄＋②のタブ） ---------- */
 	const isOn = (i) => S.scope === 'fam' || i === 0;
-	/** ★の帯。ro は押せない（「同一」を選んだ祖は見るだけ。決定 415） */
+	/** ★の帯。ro は押せない（「同一」を選んだ祖は見るだけ） */
 	function starSeg(cur, allowUnknown, ro) {
 		const opts = [[1, '★1'], [2, '★2'], [3, '★3']].concat(allowUnknown ? [[-1, '?']] : []);
 		return '<span class="stars" role="group">' + opts.map(([v, t]) => '<button type="button" data-star="' + v + '" aria-pressed="' + (cur === v) + '"' + (ro ? ' disabled' : '') + '>' + t + '</button>').join('') + '</span>';
 	}
-	/** 因子の種類（1つだけ選ぶ）は1本につながった帯、脚質（複数選べる）は角の四角い札（C-273 の 13・14） */
+	/** 因子の種類（1つだけ選ぶ）は1本につながった帯、脚質（複数選べる）は角の四角い札 */
 	function kindChips(map, cur, attr) {
 		const ent = Object.entries(map);
 		if (attr === 'data-style') return '<span class="tags">' + ent.map(([v, t]) => '<button class="tag" type="button" ' + attr + '="' + v + '" aria-pressed="false">' + t + '</button>').join('') + '</span>';
 		return '<span class="seg sm' + (ent.length > 5 ? ' wrap' : '') + '" role="group">' + ent.map(([v, t]) => '<button type="button" ' + attr + '="' + v + '" aria-pressed="' + (cur === v) + '">' + t + '</button>').join('') + '</span>';
 	}
-	/** 衣装の表記（二つ名を小さめに、キャラ名と改行。UmaStar の①と似た配置。C-272 の 16） */
+	/** 衣装の表記（二つ名を小さめに、キャラ名と改行。UmaStar の①と似た配置） */
 	function cosHtml(uma) { const c = uma && K.costume(uma); return '<span class="cos">' + (c ? '<span class="ttl">［' + K.esc(c.title) + '］</span><span class="chara">' + K.esc(c.chara) + '</span>' : '<span class="chara">？</span>') + '</span>'; }
 	function smallBtn(act, i, text) { return '<button class="btn" type="button" data-act="' + act + '" data-i="' + i + '" style="min-height:32px;padding:0 8px;font-size:12px">' + text + '</button>'; }
 	function codeOf(p) { const dup = S.doc.parents.filter((x) => x.date === p.date).length; return p.date.slice(5).replace('-', '/') + (dup > 1 ? '-' + p.no : ''); }
 	function costumeOptions(sel) { const list = K.D.costumes.slice().sort((a, b) => (a.chara + a.title).localeCompare(b.chara + b.title, 'ja')); return '<option value="">（選ぶ）</option>' + list.map((c) => '<option value="' + c.id + '"' + (c.id === sel ? ' selected' : '') + '>' + K.esc(c.chara + '［' + c.title + '］') + '</option>').join(''); }
 	function curSet() { return S.exam ? K.findSet(S.doc, 'exam') : S.setKey === 'none' ? null : S.setKey === 'norace' ? K.findSet(S.doc, 'norace') : (S.doc.sets.find((x) => x.id === S.setKey) || K.newRaceSet(K.RACES.get(S.setKey.slice(2)))); }
 
-	/* ---------- ① の欄（要望 (3)。「登録する」はほかのボタンより大きく、①の中に置く。下の帯は無くした＝決定 414） ---------- */
+	/* ---------- ① の欄（「登録する」はほかのボタンより大きく、①の中に置く） ---------- */
 	function topCard() {
 		const setNow = curSet();
-		// 「デフォルト」へ送るときも②の一覧を「デフォルト」の一覧に足す（T97・140）。前の一覧の数は「デフォルト」の一覧から
+		// 「デフォルト」へ送るときも②の一覧を「デフォルト」の一覧に足す。前の一覧の数は「デフォルト」の一覧から
 		const into = setNow || S.doc.none || null;
 		const sendN = S.ocr.send.length, had = into && into.sends ? Object.keys(into.skills).length : 0;
 		const noFam = S.ocr.persons.length < 3;
 		const scopeLine = '<div class="line"><span class="k">送る</span><span class="seg" role="group" id="scopeSeg"><button type="button" data-scope="one" aria-pressed="' + (S.scope === 'one') + '">親Aだけ</button><button type="button" data-scope="fam" aria-pressed="' + (S.scope === 'fam') + '"' + (noFam ? ' disabled class="strike"' : '') + '>親Aセット</button></span></div>';
 		const ownerLine = '<div class="line"><span class="k">持ち主</span><span class="seg" role="group"><button type="button" data-owner="self" aria-pressed="' + (S.owner === 'self') + '">自分</button><button type="button" data-owner="friend" aria-pressed="' + (S.owner === 'friend') + '">フレンド</button></span></div>';
-		// UmaExam から: セットは「技能試験」だけ（97・100）。スキルの一覧は135種で決まっているので行を出さず、脚質の札も出さない
+		// UmaExam から: セットは「技能試験」だけ。スキルの一覧は決まっているので行を出さず、脚質の札も出さない
 		const lines = '<div class="linepair">' + scopeLine + ownerLine + '</div>' + (S.exam
 			? '<div class="line"><span class="k">セット</span><span>技能試験<span class="muted small">（135種）</span></span></div>'
 			: '<div class="line"><span class="k">セット</span><button class="rsel" type="button" id="setPick" aria-haspopup="dialog" aria-label="レース/周回セット：' + K.esc(K.setName(setNow)) + '" style="flex:1;justify-content:space-between;margin-left:0"><span class="t">' + K.esc(K.setName(setNow)) + '</span><span class="car" aria-hidden="true">▾</span></button></div>' +
@@ -168,14 +150,14 @@
 		const all = activePersons().flatMap(issues);
 		// 親Aの衣装が決まっていなくても、登録済みの親と「同一」を選べば登録できる（新しい親を作らない）
 		const can = !!(S.persons[0].uma || S.persons[0].link);
-		// 「?」のまま残るものがあるときだけ後ろの文を付ける（紐づけの選び残しは「?」にならない。T115・361）。狭い画面では「・★不明…」の前で折り返す
+		// 「?」のまま残るものがあるときだけ後ろの文を付ける（紐づけの選び残しは「?」にならない）。狭い画面では「・★不明…」の前で折り返す
 		const unknown = all.some((t) => t !== '紐づけ');
 		const sum = can ? '<span>' + (S.scope === 'fam' ? '親Aセット（3人）を登録' : '親Aだけ（1人）を登録') + '</span>' + (unknown ? '<span>・★不明などは「?」のまま</span>' : '') : '親Aの衣装を決めると登録できます';
 		const act = '<div class="regact"><button class="btn pri regbig" type="button" id="regBtn"' + (can ? '' : ' disabled') + '>登録する</button><span class="sum" id="regSum">' + sum + '</span></div>';
 		return '<section class="card regtop"><div class="regtop-grid"><div class="reglines">' + lines + '</div>' + act + '</div></section>';
 	}
 
-	/* ---------- ② の欄：親A／祖A1／祖A2 のタブ（要望 (2)）。3人とも描き、開いていないタブは隠す（画像は開いているタブの人だけ） ---------- */
+	/* ---------- ② の欄：親A／祖A1／祖A2 のタブ。3人とも描き、開いていないタブは隠す（画像は開いているタブの人だけ） ---------- */
 	function tabButtons() {
 		return S.persons.map((p, i) => {
 			const iss = isOn(i) ? issues(p) : [];
@@ -184,7 +166,7 @@
 		}).join('');
 	}
 	function tabsCard() {
-		// スマホ（決定 413・案B）: タブの下に「読み取り結果｜結合画像」。タブの帯と一緒に上に止める。送らない人のタブでは出さない
+		// スマホ: タブの下に「読み取り結果｜結合画像」。タブの帯と一緒に上に止める。送らない人のタブでは出さない
 		const sub = isPhone() && isOn(S.tab)
 			? '<span class="seg subrow" role="group"><button type="button" data-pane="read" aria-pressed="' + (S.pane === 'read') + '">' + TEXT.read + '</button><button type="button" data-pane="image" aria-pressed="' + (S.pane === 'image') + '">' + TEXT.image + '</button></span>' : '';
 		return '<section class="card ptabcard"><div class="ptabs"><span class="seg ptabrow" role="tablist">' + tabButtons() + '</span>' + sub + '</div>' +
@@ -207,17 +189,17 @@
 		if (isPhone()) return '<div class="pgrid">' + left + '</div>';
 		return '<div class="pgrid">' + left + '<div class="pimgwrap">' + (active ? imageBox(i) : '') + '</div></div>';
 	}
-	/** 祖の紐づけ（候補ごとに「登録済みの〇〇と同一」の行。「同一」か「新規登録」。C-272 の 13〜15） */
+	/** 登録済みの親との紐づけ（候補ごとに「登録済みの〇〇と同一」の行。「同一」か「新規登録」） */
 	function linkRows(p, i) {
 		if (!p.cands.length) return '';
 		return '<div class="links">' + p.cands.map((c) => '<div class="lrow"><span class="lt">登録済みの <button class="namebtn" type="button" data-view="' + c.p.id + '" aria-label="登録済みの ' + K.esc(K.fullName(c.p.uma)) + ' のデータを見る">' + K.esc(K.fullName(c.p.uma)) + '</button> <span class="muted small mono">' + K.esc(codeOf(c.p)) + '</span>' + (c.p.owner === 'friend' ? '<span class="muted small">・フレンド</span>' : '') + ' と同一</span><button class="btn" type="button" data-link="' + c.p.id + '" data-i="' + i + '" aria-pressed="' + (p.link === c.p.id) + '">同一</button></div>').join('') +
 			'<div class="lrow"><span class="lt"></span><button class="btn" type="button" data-nolink="' + i + '" aria-pressed="' + (p.linkMode === 'none') + '">新規登録</button></div></div>';
 	}
-	/** 祖を「同一」にしたときは読み取りの値を保存しないので、見るだけ（押せない）にする。親Aは足すので押せる（決定 415・T119 のモック） */
+	/** 祖を「同一」にしたときは読み取りの値を保存しないので、見るだけ（押せない）にする。親Aは足すので押せる */
 	const readOnly = (p, i) => !!p.link && i > 0;
 	function factorPart(p, i) {
 		const ro = readOnly(p, i);
-		// 因子の行（青・赤・緑の順で1行。押すと直す形に入る。C-272 の 8・9）
+		// 因子の行（青・赤・緑の順で1行。押すと直す形に入る）
 		const fzBtn = (kind, cls, text, need, title) => '<button class="fz ' + cls + (need ? ' need' : '') + '" type="button" data-act="toggle-' + kind + '" data-i="' + i + '" aria-pressed="' + !!p.open[kind] + '"' + (ro ? ' disabled' : '') + ' title="' + title + '" aria-label="' + title + '：' + K.esc(text) + '">' + K.esc(text) + '</button>';
 		const blueT = p.blue && p.blue[0] ? K.BLUE[p.blue[0]] + ' ' + K.starText(p.blue[1]) : p.blue ? '読めなかった' : K.blueText(null);
 		const redT = p.red && p.red[0] ? K.RED[p.red[0]] + ' ' + K.starText(p.red[1]) : p.red ? '読めなかった' : K.redText(null);
@@ -235,13 +217,13 @@
 		const cands = !p.uma && p.greenCands ? '<div class="line"><span class="k"></span><span class="need">緑因子が決められない</span></div><div class="cands">' + p.greenCands.map((n) => '<button class="cand" type="button" data-cand="' + K.esc(n) + '" data-i="' + i + '">' + cosHtml(K.UNIQ.get(n)) + '<span class="sc">' + K.esc(n) + '</span></button>').join('') + '</div>' : '';
 		return line + kindForm('blue', K.BLUE) + kindForm('red', K.RED) + greenForm + cands;
 	}
-	/** 白スキルと遺伝子を同じ形の行にする（要望 (2)。並びは白のあとに遺伝子。遺伝子の名前はデータのまま「〜の遺伝子」＝決定 416） */
+	/** 白スキルと遺伝子を同じ形の行にする（並びは白のあとに遺伝子。遺伝子の名前はデータのまま「〜の遺伝子」） */
 	function rowsOf(p) {
 		const white = Object.keys(p.skills).sort((a, b) => K.skill(a).order - K.skill(b).order).map((id) => ({ id, kind: 'skills', name: K.skill(id).name, star: p.skills[id] }));
 		const genes = Object.keys(p.genes).map((id) => ({ id, kind: 'genes', name: (K.GENES.get(id) || { name: id }).name, star: p.genes[id] }));
 		return white.concat(genes);
 	}
-	/** 一覧（既定で開く。★不明の行はいつも先頭に出す。C-272 の 10）。★の帯はいちばん長い名前のすぐ右にそろえる。遺伝子の★も直せる（決定 417） */
+	/** 一覧（既定で開く。★不明の行はいつも先頭に出す）。★の帯はいちばん長い名前のすぐ右にそろえる */
 	function listPart(p, i) {
 		const ro = readOnly(p, i);
 		const rows = rowsOf(p);
@@ -264,7 +246,7 @@
 		fitImages();
 		window.scrollTo(0, y);
 	}
-	/** T272: 結合画像を画面の高さに収める（js/stitch-fit.js）。PC は右の欄（上端が画面の上から 52px・高さ 100dvh−60px）に、スマホは「結合画像」の面に収める */
+	/** 結合画像を画面の高さに収める（js/stitch-fit.js）。PC は右の欄（上端が画面の上から 52px・高さ 100dvh−60px）に、スマホは「結合画像」の面に収める */
 	function fitImages() {
 		if (!window.UmaStitchFit) return;
 		$('#body').querySelectorAll('.pimg img').forEach((img) => UmaStitchFit.attach(img, { avail: () => Math.max(0, window.innerHeight - (isPhone() ? 190 : 76)) }));
@@ -295,7 +277,6 @@
 		on('[data-bluestar] [data-star]', (b) => { const p = S.persons[+b.closest('[data-bluestar]').dataset.bluestar]; p.blue = [p.blue ? p.blue[0] : null, +b.dataset.star]; });
 		on('[data-redstar] [data-star]', (b) => { const p = S.persons[+b.closest('[data-redstar]').dataset.redstar]; p.red = [p.red ? p.red[0] : null, +b.dataset.star]; });
 		on('[data-gstar] [data-star]', (b) => { S.persons[+b.closest('[data-gstar]').dataset.gstar].greenStar = +b.dataset.star; });
-		// 白スキルと遺伝子の★（遺伝子も直せる。決定 417）
 		on('[data-row] [data-star]', (b) => { const g = b.closest('[data-row]'); S.persons[+g.dataset.row][g.dataset.kind][g.dataset.id] = +b.dataset.star; });
 		on('[data-link]', (b) => { const p = S.persons[+b.dataset.i]; if (p.link === b.dataset.link) { p.link = null; p.linkMode = 'pick'; } else { p.link = b.dataset.link; p.linkMode = 'pick'; } });
 		on('[data-nolink]', (b) => { const p = S.persons[+b.dataset.nolink]; p.link = null; p.linkMode = p.linkMode === 'none' ? 'pick' : 'none'; });
@@ -307,9 +288,9 @@
 			'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>';
 		$('#sheet').hidden = false; $('#scrim').hidden = false; $('#sheet').scrollTop = 0; $('#sheet').classList.add('imgsheet');
 		$('#sheetIn [data-close]').onclick = closeSheet; $('#sheetIn [data-close]').focus({ preventScroll: true });
-		if (window.UmaStitchFit) UmaStitchFit.attach($('#sheetIn .bigimg'), { avail: () => Math.max(0, window.innerHeight - 170) });   // T272
+		if (window.UmaStitchFit) UmaStitchFit.attach($('#sheetIn .bigimg'), { avail: () => Math.max(0, window.innerHeight - 170) });
 	}
-	/* 登録済みの親のデータ（紐づけの候補の名前を押したとき。C-272 の 13） */
+	/* 登録済みの親のデータ（紐づけの候補の名前を押したとき） */
 	function fzChips(q) {
 		return '<span class="fz b' + (q.blue ? '' : ' none') + '" title="青因子">' + K.esc(K.blueText(q.blue)) + '</span><span class="fz r' + (q.red ? '' : ' none') + '" title="赤因子">' + K.esc(K.redText(q.red)) + '</span><span class="fz g' + (q.green == null ? ' none' : '') + '" title="緑因子">' + K.esc(K.uniqName(q.uma) || '固有') + ' ' + K.starText(q.green) + '</span>';
 	}
@@ -326,7 +307,7 @@
 		$('#sheet').hidden = false; $('#scrim').hidden = false; $('#sheet').scrollTop = 0;
 		$('#sheetIn [data-close]').onclick = closeSheet; $('#sheetIn [data-close]').focus({ preventScroll: true });
 	}
-	/* 送り先のレース/周回セット（UmaStar の「レース」の欄と同じ形の一覧。終了レースのカテゴリへは登録の画面から送らない。C-272 の 6） */
+	/* 送り先のレース/周回セット（UmaStar の「レース」の欄と同じ形の一覧。終了レースのカテゴリへは登録の画面から送らない） */
 	function openSetPicker() {
 		$('#sheetIn').innerHTML = '<h2 id="sheetTitle">レース/周回セット</h2>' + K.setListHtml(S.doc, S.setKey, { noArc: true }) + '<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>';
 		$('#sheet').hidden = false; $('#scrim').hidden = false;
@@ -337,7 +318,7 @@
 	function closeSheet() { $('#sheet').hidden = true; $('#scrim').hidden = true; $('#sheet').classList.remove('imgsheet'); }
 	$('#scrim').onclick = closeSheet; document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
-	/* ---------- 右上のツール切り替えとライト／ダーク（T115・356。Deck の本体と同じ形。この画面は Deck の本体ではないので「Deck (αテスト)」も押して移れる行にする） ---------- */
+	/* ---------- 右上のツール切り替えとライト／ダーク（Deck の本体と同じ形。この画面は Deck の本体ではないので「Deck (αテスト)」も押して移れる行にする） ---------- */
 	$('#toolBtn').onclick = () => {
 		$('#sheetIn').innerHTML = '<h2 id="sheetTitle">ツール切り替え</h2><div class="list"><a href="special.html" data-tool><span>UmaStar OCR</span></a><a href="exam.html" data-tool><span>UmaExam</span></a><a href="deck-alpha.html" data-tool><span>Deck (αテスト)</span></a></div>' +
 			'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>';
@@ -360,7 +341,7 @@
 		if (busy || (!main.uma && !main.link)) return;
 		busy = true;
 		try {
-			// 書く直前に保存の最新を読み直す（この画面を開いたあとに、ほかのタブで変えた分を消さない。T268）
+			// 書く直前に保存の最新を読み直す（この画面を開いたあとに、ほかのタブで変えた分を消さない）
 			const fresh = await U.loadDoc();
 			S.doc = fresh.doc; S.settings = fresh.settings;
 			S.persons.forEach((p) => { if (p.link && !S.doc.parents.some((x) => x.id === p.link)) { p.link = null; p.linkMode = null; refreshCands(p); } });
@@ -372,7 +353,7 @@
 		} catch (e) { toast('保存できませんでした'); }
 		finally { busy = false; }
 	}
-	/** 登録できたら、この送りの結合画像を消す（別の IndexedDB の記録と、この画面の object URL。決定 418 の消す仕組み） */
+	/** 登録できたら、この送りの結合画像を消す（別の IndexedDB の記録と、この画面の object URL） */
 	function dropImages() {
 		if (IMG) IMG.remove(S.ocr.persons.map((o) => o.img && o.img.slot));
 		S.images.forEach((u) => { if (u) URL.revokeObjectURL(u); });

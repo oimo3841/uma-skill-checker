@@ -1,30 +1,19 @@
-/* js/deck-alpha.js — 新しい Deck の α版（T88・C-275）の本体。モック版13（lab/deck-v13/deck-v13-deck.js。T87）の見た目と動きをそのまま移した。
- * 版13 から変えたのは、C-275 の 5（「⋯」の仮のデータ・終了をまねる・登録の画面を試すを入れない）・6（文の直し）・4（「ホーム画面に追加」の案内）と、
- * ツール切り替えの行をほかのツールのページへのリンクにしたこと。T92（段4 の 4-2）で「ホーム画面に追加」の案内を外し、ライト／ダークを js/theme.js の設定にそろえた。
- * T94（方眼紙デザイン・C-282）: 見出しのボタン（ツール切り替え・ライト／ダーク）を UmaStar と同じ形の svg にし、ライト／ダークのアイコンは利用者の選択（自動／ライト／ダーク）を示す。
- * ?theme= で開いた直後に色の見張り（MutationObserver）が表のモデルを作る前に描き直して出ていたエラーを直した（T94-4）。
- * T115（2026-11-06・357・358）: 「デフォルト」に新しいモードの親も出す（T108 で外した作りの取り消し）。「デフォルト」の行は、デフォルト・すべてのレースのセット・新しいモードで送った一覧を合わせたもの（「前回」の区別なし）。
- * T108（2026-11-05）: 「指定なし」を「デフォルト」に改名。独立したまとまり「レース指定なし／本育成編成なし」（鍵 'norace'。遺伝子の行と一覧の扱いは「デフォルト」と同じ）。
- * T97（2026-11-04）: 「指定なし」で送った一覧を「指定なし」の行に（140）・「指定なし」の遺伝子の3行を無効の形で出す（141）・表の上の2本指で段階を変えない（142）・
- * スマホで引き出しの外を押すと閉じる（143）。
- * T103（2026-11-05）: 列の見出し・左上の欄・名前の列を、スクロールの知らせを待って JS で動かすのをやめ、position: sticky で固定した（1コマ遅れて見出しがずれ、すきまにマスが見えていた）。
- * T101（2026-11-05）: 方眼を表の画面の中央の領域の全体に敷く（表の入れ物 .vs の目の起点を本体の左上に置く）・スマホで引き出しが開いているときも、
- * 見出しの帯のボタンと「⋯」は1回で効く（193）。
- * T104（2026-11-05・C-296）: UmaExam 用の表（技能試験の133種）。セットの小窓の中の「UmaStar｜UmaExam」で切り替える（案A）。効率の列（最大の右。見出しを押すと大きい順）・
- * 「表示」の「列」で最大・効率を出し入れ・充足は N/133（名前で絞っても分母は133）・本育成設計の充足。親の選択・絞り込み・並びは表ごとに覚える。
- * UmaExam から登録した親は技能試験の表にだけ出し、UmaStar 用の表の「指定なし」に出さない（233）。レースのセットには親の小窓で選んだときだけ入る（245）。以下は版13 の説明。
- * Deck 本体（ヒートマップの表・親の小窓・2組・本育成設計・レース/周回セット・バックアップ）。版12（T86・C-273）:
- * マスの塗りと数字は親と祖の合計の5段・親本人の★は左上の小さな数字・PC は左の列に5つの欄を全部並べる・1つだけ選ぶ欄は帯・複数選べる欄は札。
- * 版13（T87・C-274）: 縮小と遺伝子の行にも左上の親本人の★・分類の「そのほか」の札を外す・親の小窓と祖の詳細に対象スキルの列挙（序盤／中盤／終盤／その他）・
- * 親Bだけのときは「親Aのおすすめ」・スマホの惰性のスクロール・スキルの小窓は対象スキル数の多い順・文の変更・「分類ごと」の色の帯と凡例。
- * T268（2026-12-19）: 「読み取り要確認」の親の見出しに「！」・親の小窓に理由と「衣装を修正」「直前の登録を取り消す」。ほかのタブで登録したら読み直す。
- * 表は見える範囲だけ描く（T74 の (c)）。名前と最大の列・親の名前と数の行は、別の部品を重ねて固定する。
- * URL: ?theme=light|dark（見た目の固定）・?lv=0|1|2・?pane=parent|skill|view|sort|plan・?set=none|r:race-0002|arc:medium・?A=p3&B=p9・?six=1・
+/* js/deck-alpha.js — Deck (αテスト) の本体（ヒートマップの表・親の小窓・2組・本育成設計・レース/周回セット・データ出力）。
+ * データの形と計算は js/deck-alpha-core.js、見た目は css/deck-alpha.css。
+ *
+ * ■ 2つの表: UmaStar 用と UmaExam 用（技能試験）を、セットの小窓の「UmaStar｜UmaExam」で切り替える。親の選択・絞り込み・並びは表ごとに覚える。
+ *   - UmaStar 用の「デフォルト」の行は、「デフォルト」・すべてのレースのセット・「レース指定なし／本育成編成なし」で送った一覧を合わせたもの。
+ *   - UmaExam から登録した親は技能試験の表にだけ出し、「デフォルト」には出さない。レースのセットには親の小窓で選んだときだけ入る。
+ *   - 技能試験の充足の分母は、名前で絞っても一覧の全部の種数。
+ * ■ 表は見える範囲だけ描く。列の見出し・左上の欄・名前の列は css の position: sticky で固定する
+ *   （スクロールの知らせを待って JS で動かすと、1コマ遅れて見出しがずれ、すきまにマスが見える）。
+ * ■ 別のタブで登録・取り消しをしたら読み直す。
+ * ■ URL: ?theme=light|dark（見た目の固定）・?lv=0|1|2・?pane=parent|skill|view|sort|plan・?set=none|r:race-0002|arc:medium・?A=p3&B=p9・?six=1・
  *      ?sheet=data|card:p3|pair|set|tool・?mode=star|exam（撮影用）
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-21a';
+	const DECK_ALPHA_JS_VERSION = '2026-12-23a';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -44,7 +33,7 @@
 		S.settings = Object.assign({}, K.DEFAULT_SETTINGS, loaded.meta.settings || {});
 		if (Q.get('mode')) S.settings.mode = Q.get('mode');
 		S.mode = S.settings.mode === 'exam' ? 'exam' : 'star';
-		// 色は js/theme.js が <head> で付けてある（T92）。?theme= のときだけ上書きする（撮影用）
+		// 色は js/theme.js が <head> で付けてある。?theme= のときだけ上書きする（撮影用）
 		if (S.fixedTheme) K.applyTheme(S.fixedTheme);
 		S.doc = K.assemble(loaded);
 		await runArchive();
@@ -61,7 +50,7 @@
 		// 検査から読む口（画面には出ない）
 		window.__deckAlpha = { version: DECK_ALPHA_JS_VERSION, S, K, measure, draw: () => renderStage(true), openData, switchMode, renderAll, covRows, planCover, inertia: () => inert !== 0 };
 	}
-	/* ---------- T268: ほかのタブ（UmaStar・UmaExam の結果の画面）で登録・取り消しをしたら読み直す ---------- */
+	/* ---------- ほかのタブ（UmaStar・UmaExam の結果の画面）で登録・取り消しをしたら読み直す ---------- */
 	const readRev = () => { try { return localStorage.getItem(K.REV_KEY); } catch (e) { return null; } };
 	let seenRev = readRev();
 	async function loadUndo() { try { S.undo = await K.lastUndo(); } catch (e) { S.undo = null; } }
@@ -123,24 +112,24 @@
 	const isExam = () => S.mode === 'exam';
 	const curSet = () => isExam() ? K.findSet(S.doc, 'exam') : K.findSet(S.doc, S.settings.cur);
 	const curKey = () => isExam() ? 'exam' : (curSet() ? S.settings.cur : 'none');
-	/** セットを選んだとき: 「一覧」の絞りだけ戻す。脚質の絞りは利用者が自分で選ぶ（①の脚質は入れない。C-272 の 1。選んだ脚質はセットを変えても残る） */
+	/** セットを選んだとき: 「一覧」の絞りだけ戻す。脚質の絞りは利用者が自分で選ぶ（①の脚質は入れない。選んだ脚質はセットを変えても残る） */
 	function applySetDefaults() { S.sf.list = 'all'; }
 	function pickSet(key) { S.settings.cur = key; saveSettings(); applySetDefaults(); renderAll(); }
-	/** 遺伝子の行の条件: 距離とバ場はセットの条件、脚質は親(列)の脚質の絞り（C-271 の 23） */
+	/** 遺伝子の行の条件: 距離とバ場はセットの条件、脚質は親(列)の脚質の絞り */
 	function cond() { const c = K.setCond(curSet()); return { dist: c.dist, surface: c.surface, styles: [...S.pf.style] }; }
-	/** 「デフォルト」のときは 距離・脚質・バ場 の3行を出し、条件の無い行は無効（off: 行の名前もマスも薄く・マスは空。T97・141）。
-	 *  脚質は親(列)の脚質の絞りがあれば今までどおり数える行。行の keys が空なので★の数はどれも 0（2組を探す・おすすめの並べ方は変わらない） */
+	/** 「デフォルト」と「レース指定なし／本育成編成なし」では 距離・脚質・バ場 の3行を出し、条件の無い行は無効にする（off: 行の名前もマスも薄く・マスは空）。
+	 *  脚質の行は、親(列)の脚質の絞りがあれば数える。無効の行は keys が空なので★の数はどれも 0（2組を探す・おすすめの並べ方に影響しない） */
 	function grows() {
-		if (isExam()) return []; // 技能試験の表に遺伝子の行は無い（96・97）
+		if (isExam()) return []; // 技能試験の表に遺伝子の行は無い
 		const g = S.M.geneRowsOf(cond());
 		if (curSet() && curSet().kind !== 'norace') return g;
 		const st = g.find((r) => r.key === 'style');
 		return [{ key: 'dist', keys: [], label: '距離', off: true }, st || { key: 'style', keys: [], label: '脚質', off: true }, { key: 'surface', keys: [], label: 'バ場', off: true }];
 	}
-	/** 行の一覧を持つもの: セットを選んでいればそのセット、「デフォルト」なら送った一覧を全部合わせたもの（一度も送っていなければ無い。T115・358） */
+	/** 行の一覧を持つもの: セットを選んでいればそのセット、「デフォルト」なら送った一覧を全部合わせたもの（一度も送っていなければ無い） */
 	const listSet = () => { const c = curSet(); if (c && c.kind === 'norace') return c.sends ? c : null; return c || K.defaultList(S.doc); };
 
-	/* ---------- 本育成設計（セットごとに1つ保存。C-271 の 16） ---------- */
+	/* ---------- 本育成設計（セットごとに1つ保存） ---------- */
 	function plan() { const k = curKey(); return S.doc.plans[k] || (S.doc.plans[k] = K.emptyPlan()); }
 	const planActive = () => { const pl = S.doc.plans[curKey()]; return !!pl && pl.applied && K.planFull(pl); };
 
@@ -150,7 +139,7 @@
 		S.pm = new Map();
 		let ps = S.doc.parents.filter((p) => {
 			if (s && !(p.sets || []).includes(s.id)) return false;
-			if (!s && !K.inNoneList(p)) return false; // UmaExam から登録した親は「デフォルト」に出さない（233）
+			if (!s && !K.inNoneList(p)) return false; // UmaExam から登録した親は「デフォルト」に出さない
 			if (f.style.size && !(p.tags.style || []).some((x) => f.style.has(x))) return false;
 			if (f.owner.size && !f.owner.has(p.owner)) return false;
 			if (pa) { const m = K.planMatch(M, p, pl); if (!m) return false; S.pm.set(p.id, m); }
@@ -163,13 +152,13 @@
 		if (pa) ps = ps.filter((p) => S.pm.get(p.id) === 1).concat(ps.filter((p) => S.pm.get(p.id) === 2)); // (1) そのまま使える → (2) 祖にできる
 		return ps;
 	}
-	/** 一覧を送っていない「レース指定なし／本育成編成なし」の行: そのまとまりの親（と祖）が持つスキル（T108） */
+	/** 一覧を送っていない「レース指定なし／本育成編成なし」の行: そのまとまりの親（と祖）が持つスキル */
 	function noRaceRows() {
 		const set = new Set();
 		S.doc.parents.forEach((p) => { if ((p.sets || []).includes('norace')) S.M.fam(p).forEach((m) => Object.keys(m.skills || {}).forEach((id) => set.add(id))); });
 		return [...set].map(K.skill).sort((a, b) => a.order - b.order);
 	}
-	/** 行の母集団: セットを選んでいればそのセットのスキルの一覧、「デフォルト」なら送った一覧を全部合わせたもの（T115・358）。一度も送っていなければ親が持っているスキル全部（C-271 の 4） */
+	/** 行の母集団: セットを選んでいればそのセットのスキルの一覧、「デフォルト」なら送った一覧を全部合わせたもの。一度も送っていなければ親が持っているスキル全部 */
 	function visRowsRaw() {
 		const f = S.sf, q = f.q.trim(), s = listSet();
 		const base = s ? Object.keys(s.skills).map(K.skill).sort((a, b) => a.order - b.order) : (curSet() && curSet().kind === 'norace') ? noRaceRows() : S.M.rows;
@@ -202,7 +191,7 @@
 		return ps.map((p) => ({ kind: 'p', p }));
 	}
 
-	/* ---------- 文言の部品（青・赤・緑の因子は色で分かるので「青」「赤」「緑」の字は出さない。C-271 の 22） ---------- */
+	/* ---------- 文言の部品（青・赤・緑の因子は色で分かるので「青」「赤」「緑」の字は出さない） ---------- */
 	function nameOf(p) { return K.fullName(p.uma); }
 	function fzHtml(p) {
 		const g = p.green == null ? '—' : K.starText(p.green);
@@ -212,12 +201,12 @@
 	}
 
 	/* ---------- 引き出しの部品 ---------- */
-	/** 複数選べる欄: 角の四角い札（選んだ札は青で塗って「✓」。C-273 の 14） */
+	/** 複数選べる欄: 角の四角い札（見た目は css の .tag） */
 	function chips(el, items, isOn, onTap) { el.innerHTML = ''; items.forEach(([v, t, dis]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tag'; b.textContent = t; b.disabled = !!dis; b.setAttribute('aria-pressed', isOn(v) ? 'true' : 'false'); b.onclick = () => { onTap(v); renderAll(); }; el.appendChild(b); }); }
-	/** 1つだけ選ぶ欄: 1本につながった帯（選んだ所だけ塗る。C-273 の 13） */
+	/** 1つだけ選ぶ欄: 1本につながった帯（選んだ所だけ塗る） */
 	function segOf(el, items, isOn, onTap, label) { el.innerHTML = ''; const g = document.createElement('span'); g.className = 'seg sm'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); items.forEach(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', isOn(v) ? 'true' : 'false'); b.onclick = () => { onTap(v); renderAll(); }; g.appendChild(b); }); el.appendChild(g); }
 	const toggleSet = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
-	/** 充足の分母（UmaExam は名前で絞っていても133種。98） */
+	/** 充足の分母（UmaExam は名前で絞っていても一覧の全部） */
 	function covRows() { return isExam() ? Object.keys(curSet().skills).map(K.skill).sort((a, b) => a.order - b.order) : visRowsRaw(); }
 	/** どちらの表かで出す項目を変える（data-for="star"＝UmaStar 用だけ・data-for="exam"＝UmaExam 用だけ） */
 	function syncModeUi() {
@@ -238,12 +227,12 @@
 		const s = listSet(), two = K.sendsKind(s) && s.sends > 1;
 		$('#sf-listRow').hidden = !two;
 		if (two) segOf($('#sf-list'), [['all', '全部'], ['new', '最新の一覧'], ['old', '前回までだけ']], (v) => S.sf.list === v, (v) => { S.sf.list = v; }, 'スキルの一覧');
-		// 分類の「そのほか」の札は出さない（C-274 の 3）
+		// 分類の「そのほか」の札は出さない
 		chips($('#sf-cat'), Object.entries(K.CAT).filter(([v]) => v !== 'other'), (v) => S.sf.cat.has(v), (v) => toggleSet(S.sf.cat, v));
 		chips($('#sf-dist'), Object.entries(K.DIST), (v) => S.sf.dist.has(v), (v) => toggleSet(S.sf.dist, v));
 		chips($('#sf-style'), Object.entries(K.STYLE), (v) => S.sf.style.has(v), (v) => toggleSet(S.sf.style, v));
 		$('#cs').value = S.cs; $('#rs').value = S.rs;
-		$('#catLegendRow').hidden = S.rs !== 'cat'; // 分類の色の凡例は「分類ごと」のときだけ（C-274 の 15）
+		$('#catLegendRow').hidden = S.rs !== 'cat'; // 分類の色の凡例は「分類ごと」のときだけ
 		document.querySelectorAll('[data-th]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.th === S.settings.th ? 'true' : 'false'));
 		document.querySelectorAll('[data-lv]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.lv === S.lv ? 'true' : 'false'));
 		$('#gpToggle').setAttribute('aria-pressed', S.settings.gp ? 'true' : 'false');
@@ -253,7 +242,7 @@
 		$('#dotSort').hidden = S.cs === 'def' && S.rs === 'def';
 		$('#dotPlan').hidden = !planActive();
 	}
-	/** T108: 「レース指定なし／本育成編成なし」の見出し: 入るなら長い形、入らなければ短い形（レース／本育成編成なし）、それでも入らなければ短い形を2行で */
+	/** 「レース指定なし／本育成編成なし」の見出し: 入るなら長い形、入らなければ短い形（レース／本育成編成なし）、それでも入らなければ短い形を2行で */
 	function fitNoRaceLabel(s) {
 		const b = $('#setBtn'), t = $('#setText');
 		b.classList.remove('rsel--two');
@@ -269,12 +258,12 @@
 		fitNoRaceLabel(s);
 		$('#setBtn').setAttribute('aria-label', (isExam() ? 'セット：' : 'レース/周回セット：') + K.setName(s));
 		$('#setBtn').title = K.setName(s);
-		// ライト／ダークのボタンのアイコンは、UmaStar と同じく利用者の選択（自動／ライト／ダーク）を示す（T94・追加4。svg は data-theme-state で出し分け）
+		// アイコンは利用者の選択（自動／ライト／ダーク）を示す。今の色ではない（svg は data-theme-state で出し分け）
 		const st = window.UmaTheme && window.UmaTheme.get ? window.UmaTheme.get() : (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 		$('#themeBtn').setAttribute('data-theme-state', st === 'light' || st === 'dark' ? st : 'auto');
 	}
 
-	/* ---------- 本育成設計の系譜図（横向き: 親A → 祖A1・祖A2、親B → 祖B1・祖B2。C-271 の 13） ---------- */
+	/* ---------- 本育成設計の系譜図（横向き: 親A → 祖A1・祖A2、親B → 祖B1・祖B2） ---------- */
 	const pedHtml = (s, cur) => {
 		const slot = (i) => { const c = s[i] && K.costume(s[i]); return '<button class="pslot' + (i % 3 === 0 ? ' pp' : '') + (c ? '' : ' empty') + (i === cur ? ' cur' : '') + '" type="button" data-slot="' + i + '" aria-label="' + K.POS[i] + '：' + K.esc(c ? K.fullName(s[i]) : '未指定') + '"' + (i === cur ? ' aria-current="true"' : '') + '><span class="pl">' + K.POS[i] + '</span>' + (c ? '<span class="pn">' + K.esc(c.chara) + '</span><span class="pt">［' + K.esc(c.title) + '］</span>' : '<span class="pn muted">未指定</span>') + '</button>'; };
 		const grp = (k) => '<div class="grp">' + slot(k * 3) + '<span class="br" aria-hidden="true"></span><div class="gps">' + slot(k * 3 + 1) + slot(k * 3 + 2) + '</div></div>';
@@ -284,7 +273,7 @@
 		const pl = plan(), s = pl.slots;
 		$('#planTree').innerHTML = pedHtml(s, -1);
 		$('#planTree').querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => nav(() => slotSheet(+b.dataset.slot)); });
-		// PC の左の列: 6枠を縦に並べた簡単な形。押すと系譜図の小窓（C-273 の 10）
+		// PC の左の列: 6枠を縦に並べた簡単な形。押すと系譜図の小窓
 		$('#planList').innerHTML = s.map((u, i) => { const c = u && K.costume(u); return '<button class="pslot' + (i % 3 ? ' gp' : '') + (c ? '' : ' empty') + '" type="button" data-slot="' + i + '" aria-label="' + K.POS[i] + '：' + K.esc(c ? K.fullName(u) : '未指定') + '"><span class="pl">' + K.POS[i] + '</span>' + (c ? '<span class="pn">' + K.esc(c.chara) + '</span><span class="pt">［' + K.esc(c.title) + '］</span>' : '<span class="pn muted">未指定</span>') + '</button>'; }).join('');
 		$('#planList').querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => nav(() => slotSheet(+b.dataset.slot, true)); });
 		const full = K.planFull(pl), act = planActive();
@@ -294,7 +283,7 @@
 		else $('#planSum').textContent = left ? 'あと' + left + '人' : '';
 		if (isExam() && s.some(Boolean)) { const c = planCover(); $('#planSum').insertAdjacentHTML('beforeend', '<div class="plancov"><b class="mono">' + (c == null ? '—' : c) + '/' + covRows().length + '</b><small>充足</small></div>'); }
 	}
-	/** 本育成設計の6人の充足（238）: 片側の3人と衣装が全部合う親（◎そのまま使える）のうち、いちばん多く埋まる組み合わせの種数。片側に合う親がいなければその側は 0 種。どちらにもいなければ null */
+	/** 本育成設計の6人の充足: 片側の3人と衣装が全部合う親（◎そのまま使える）のうち、いちばん多く埋まる組み合わせの種数。片側に合う親がいなければその側は 0 種。どちらにもいなければ null */
 	function planCover() {
 		const M = S.M, s = plan().slots, rows = covRows();
 		const side = (k) => { const a = s[k * 3], g1 = s[k * 3 + 1], g2 = s[k * 3 + 2]; if (!a || !g1 || !g2) return []; return S.doc.parents.filter((p) => (p.sets || []).includes('exam')).filter((p) => { const f = M.fam(p).map((m) => m.uma); return f[0] === a && f[1] && f[2] && ((f[1] === g1 && f[2] === g2) || (f[1] === g2 && f[2] === g1)); }); };
@@ -306,9 +295,9 @@
 	$('#planGo').onclick = () => { const pl = plan(); if (!K.planFull(pl)) return; pl.applied = true; saveHead(); renderAll(); };
 	$('#planOff').onclick = () => { plan().applied = false; saveHead(); renderAll(); };
 	$('#planClear').onclick = () => { S.doc.plans[curKey()] = K.emptyPlan(); saveHead(); renderAll(); };
-	/** 枠を押したとき: テキスト検索で衣装を指定（C-271 の 14） */
+	/** 枠を押したとき: テキスト検索で衣装を指定 */
 	const kata = (t) => t.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
-	/** tree: PC の左の列の枠から開いたとき。上に横向きの系譜図を出し、枠を押すとその枠の衣装を探す（C-273 の 10） */
+	/** tree: PC の左の列の枠から開いたとき。上に横向きの系譜図を出し、枠を押すとその枠の衣装を探す */
 	function slotSheet(i, tree) {
 		const pl = plan(); const cur = pl.slots[i];
 		openSheet((tree ? '<div class="ped" id="sheetPed">' + pedHtml(pl.slots, i) + '</div>' : '') + '<h2 id="sheetTitle">' + K.POS[i] + 'の衣装<span class="sub">' + K.esc(cur ? K.fullName(cur) : '未指定') + '</span></h2>' +
@@ -339,7 +328,7 @@
 		if (S.lv === 1) return { cw: 18, rh: 18, nw: n ? 76 : 112, mw: 24, ew: 26, hh: six ? 92 : 76, fs: 10 };
 		return { cw: 30, rh: 30, nw: n ? 128 : 184, mw: 30, ew: 38, hh: six ? 150 : 136, fs: 12 };
 	}
-	/* マスの塗り（C-273 の 1〜3）: 親と祖の合計（親★＋祖1★＋祖2★、0〜9）の5段。1-2／3-4／5-6／7-8／9。0 は空のマス。
+	/* マスの塗り: 親と祖の合計（親★＋祖1★＋祖2★、0〜9）の5段。1-2／3-4／5-6／7-8／9。0 は空のマス。
 	 * 合計に入れるのは基準（★1以上／★2以上）を満たす★だけ。★不明は「★1以上」なら★1として足し、「★2以上」なら足さない（どちらも印を付ける）。
 	 * 「祖2人も数える」を切ったときは親本人だけ（0〜3）。6人で見るときは1人ずつ（0〜3）。 */
 	const lv5 = (n) => n <= 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5;
@@ -350,7 +339,7 @@
 		const parts = mem.map((m) => (m && m.skills[sid]) || 0);
 		return { n: parts.reduce((a, v) => a + starOf(v), 0), own: parts[0], unk: parts.some((v) => v < 0), parts };
 	}
-	/** 左上の親本人の★（持たないときは空）。縮小では中央の数字を出さずこれだけ出す（C-274 の 1） */
+	/** 左上の親本人の★（持たないときは空）。縮小では中央の数字を出さずこれだけ出す */
 	const ownHtml = (v) => v ? '<i class="own">' + (v < 0 ? '?' : v) + '</i>' : '';
 	/** [塗りの class, 拡大の中身, 縮小の中身] */
 	function cellInfo(col, sid) {
@@ -360,9 +349,9 @@
 		return ['c' + lv5(r.n) + (r.unk ? ' unk' : ''), own + (r.n ? r.n + (r.unk && S.M.th === 1 ? '?' : '') : ''), ownHtml(r.own)];
 	}
 	const rowMaxOf = (par, sid) => par.reduce((m, p) => Math.max(m, famSum(p, sid).n), 0);
-	/* 遺伝子の行（C-271 の 23）: 列 c の行 g の★の数。親の列は「祖2人も数える」なら祖2人も足す。6人で見るときは1人ずつ。塗りはマスと同じ5段 */
+	/* 遺伝子の行: 列 c の行 g の★の数。親の列は「祖2人も数える」なら祖2人も足す。6人で見るときは1人ずつ。塗りはマスと同じ5段 */
 	function geneAt(c, g) { return c.kind === 'p' ? S.M.geneFam(c.p, g) : S.M.geneStar(c.m, g); }
-	/** 遺伝子の行のマスの中身（マスと同じ表し方: 拡大は合計＋左上の親本人の★、縮小は左上の親本人の★だけ。C-274 の 1） */
+	/** 遺伝子の行のマスの中身（マスと同じ表し方: 拡大は合計＋左上の親本人の★、縮小は左上の親本人の★だけ） */
 	function geneCell(c, g, n) {
 		if (c.kind !== 'p') return S.lv === 2 && n ? String(n) : '';
 		const own = S.M.geneStar(S.M.fam(c.p)[0], g);
@@ -421,7 +410,7 @@
 		const colN = cols.map((c) => rows.reduce((n, s) => n + ((c.kind === 'p' ? M.famHas(c.p, s.id) : M.ok(c.m.skills[s.id])) ? 1 : 0), 0));
 		const R = GR + rows.length, showM = !isExam() || S.settings.colMax, showE = isExam() && S.settings.colEff, mw = showM ? d.mw : 0, ew = showE ? d.ew : 0, L = d.nw + mw + ew, totalW = L + cols.length * d.cw, totalH = d.hh + R * d.rh;
 		const keep = V && !force && V.key === S.lv + ':' + six + ':' + cols.length + ':' + rows.length;
-		// 入れ物（.vs）の方眼の目の起点は本体の左上（名前の列の幅 L・見出しの高さ）。css で領域いっぱいに広がる（T101）
+		// 入れ物（.vs）の方眼の目の起点は本体の左上（名前の列の幅 L・見出しの高さ）。css で領域いっぱいに広がる
 		stage.innerHTML = '<div class="vs" style="width:' + totalW + 'px;height:' + totalH + 'px;background-position:' + L + 'px ' + d.hh + 'px"><div class="vhr" style="width:' + totalW + 'px;height:' + d.hh + 'px"><div class="vp vh" id="vh"></div><div class="vp vc" id="vc" style="width:' + L + 'px;height:' + d.hh + 'px"></div></div><div class="vp vb" id="vb"></div><div class="vlw" style="width:' + totalW + 'px;height:' + totalH + 'px"><div class="vp vl" id="vl" style="width:' + L + 'px"></div></div></div>';
 		const vb = $('#vb'), vh = $('#vh'), vl = $('#vl'), vc = $('#vc');
 		if (!keep) { stage.scrollTop = 0; stage.scrollLeft = 0; }
@@ -456,7 +445,7 @@
 				if (y < GR && G[y].off) { lh += '<tr style="height:' + d.rh + 'px"><th class="gl off' + (y === GR - 1 ? ' gsep' : '') + '" data-gr="' + y + '" aria-disabled="true" style="' + fz(d.nw) + ';font-size:' + d.fs + 'px">' + K.esc(glabel(G[y])) + '</th><th class="mx off' + (y === GR - 1 ? ' gsep' : '') + '" style="' + fz(d.mw) + '"></th></tr>'; continue; }
 				if (y < GR) { const g = G[y]; let mx = 0, lvm = 0; cols.forEach((c) => { const n = geneAt(c, g); if (n > mx) { mx = n; lvm = geneLv(c, n); } }); lh += '<tr style="height:' + d.rh + 'px"><th class="gl' + (y === GR - 1 ? ' gsep' : '') + '" data-gr="' + y + '" style="' + fz(d.nw) + ';font-size:' + d.fs + 'px" title="' + K.esc(g.label) + 'の遺伝子の★の数">' + K.esc(glabel(g)) + '</th><th class="mx c' + lvm + (y === GR - 1 ? ' gsep' : '') + '" style="' + fz(d.mw) + '">' + mx + '</th></tr>'; continue; }
 				const s = rows[y - GR], n = rowMax[y - GR], lv = lv5(n);
-				// 「分類ごと」のときは、スキル名の欄の左端に分類の色の帯（C-274 の 14）
+				// 「分類ごと」のときは、スキル名の欄の左端に分類の色の帯
 				const kc = (K.oldOnly(s0, s.id) ? 'old' : '') + (S.rs === 'cat' ? ' cb cb-' + s.cat : '');
 				lh += '<tr style="height:' + d.rh + 'px"><th data-r="' + (y - GR) + '"' + (kc ? ' class="' + kc.trim() + '"' : '') + ' style="' + fz(d.nw) + ';font-size:' + d.fs + 'px" title="' + K.esc(s.name) + '">' + K.esc(s.name) + '</th>' + (showM ? '<th class="mx c' + lv + '" style="' + fz(mw) + '">' + n + '</th>' : '') + (showE ? '<th class="ef" style="' + fz(ew) + '">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(S.lv === 2 ? 3 : 2)) + '</th>' : '') + '</tr>';
 			}
@@ -466,7 +455,7 @@
 			for (let y = r0; y < r1; y++) {
 				bh += '<tr style="height:' + d.rh + 'px">';
 				for (let x = c0; x < c1; x++) { const c = cols[x]; const sel = c.kind === 'p' ? (c.p.id === S.A ? ' sA' : c.p.id === S.B ? ' sB' : '') : '';
-					if (y < GR && G[y].off) { bh += '<td class="c0 off' + (y === GR - 1 ? ' gsep' : '') + sel + '" data-g="' + y + '" data-c="' + x + '" style="' + fz(d.cw) + '"></td>'; continue; } // 無効の遺伝子の行（T97・141）: マスは空
+					if (y < GR && G[y].off) { bh += '<td class="c0 off' + (y === GR - 1 ? ' gsep' : '') + sel + '" data-g="' + y + '" data-c="' + x + '" style="' + fz(d.cw) + '"></td>'; continue; } // 無効の遺伝子の行: マスは空
 					if (y < GR) { const n = geneAt(c, G[y]); bh += '<td class="c' + geneLv(c, n) + (y === GR - 1 ? ' gsep' : '') + sel + '" data-g="' + y + '" data-c="' + x + '" style="' + fz(d.cw) + '">' + geneCell(c, G[y], n) + '</td>'; continue; }
 					const s = rows[y - GR]; const [cls, txt, txt1] = cellInfo(c, s.id);
 					bh += '<td class="' + cls + sel + '" data-r="' + (y - GR) + '" data-c="' + x + '" style="' + fz(d.cw) + '">' + (S.lv === 2 ? txt : txt1) + '</td>'; }
@@ -474,7 +463,7 @@
 			}
 			vb.innerHTML = bh + '</tbody></table>';
 			vb.style.transform = 'translate(' + (L + c0 * d.cw) + 'px,' + (d.hh + r0 * d.rh) + 'px)';
-			// 見出しと名前の列は css の sticky が固定する（T103）。ここで決めるのは、描いた範囲の始まりの位置だけ
+			// 見出しと名前の列は css の sticky が固定する。ここで決めるのは、描いた範囲の始まりの位置だけ
 			vh.style.transform = 'translateX(' + (L + c0 * d.cw) + 'px)';
 			vl.style.transform = 'translateY(' + (d.hh + r0 * d.rh) + 'px)';
 		}
@@ -500,12 +489,12 @@
 	function setLevel(lv, focus) { S.lv = lv; document.querySelectorAll('[data-lv]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.lv === lv ? 'true' : 'false')); renderStage(true); if (focus && V && V.focusTo) V.focusTo(focus.row, focus.col); }
 	document.querySelectorAll('[data-lv]').forEach((b) => { b.onclick = () => setLevel(+b.dataset.lv); });
 
-	/* 段階は「表示」の「全体／縮小／拡大」のボタンだけで変える。表の上の2本指（ピンチ）とトラックパッドの ctrl+ホイールで段階を切り替える処理は外し、
-	 * ブラウザ標準の拡大・縮小に任せる（T97・142。css の .stage の touch-action に pinch-zoom を足した）。
+	/* 段階は「表示」の「全体／縮小／拡大」のボタンだけで変える。表の上の2本指（ピンチ）とトラックパッドの ctrl+ホイールは段階に使わず、
+	 * ブラウザ標準の拡大・縮小に任せる（css の .stage の touch-action に pinch-zoom がある）。
 	 * スマホ: 1本指の移動を縦か横の一方に固定する（最初に大きく動いた向き）。2本目の指が触れたら止め、ピンチはブラウザに任せる。
-	 * 指を離したあとも、離す直前の速さで惰性で進み、だんだん遅くなって止まる（C-274 の 8。向きは固定したまま）。
-	 * 速さは離す直前 100ms の動きの平均（最後の1回の動きだけだと、離す瞬間の指の止まりで 0 に近くなり、すぐ止まっていた）。
-	 * 指を止めてから離したとき（最後の動きから 80ms 以上）は惰性を付けない。減り方は 1ms ごとに 0.998 倍（iPhone の標準のスクロールと同じくらい）。端に着いたら止める。
+	 * 指を離したあとも、離す直前の速さで惰性で進み、だんだん遅くなって止まる（向きは固定したまま）。
+	 * 速さは離す直前 100ms の動きの平均（最後の1回の動きだけだと、離す瞬間の指の止まりで 0 に近くなり、すぐ止まる）。
+	 * 指を止めてから離したとき（最後の動きから 80ms より後）は惰性を付けない。減り方は 1ms ごとに 0.998 倍（iPhone の標準のスクロールと同じくらい）。端に着いたら止める。
 	 * 動かしている間に表の見える範囲を描き直すと、指の下のマスの要素が入れ替わり、以後の touchmove・touchend が表（stage）まで上がってこない
 	 * （外された要素に届く）。そのため、受け口は触り始めた要素そのものに付ける（外されたあとも、その要素自身には届く）。 */
 	let pan = null, inert = 0;
@@ -531,7 +520,7 @@
 			const dt = Math.min(50, Math.max(0, ts - last)); last = ts;
 			if (Math.abs(v) < V_STOP) { inert = 0; return; }
 			pos -= v * dt;
-			const end = pos <= 0 || pos >= max; pos = Math.max(0, Math.min(max, pos)); // 端に着いたら止める
+			const end = pos <= 0 || pos >= max; pos = Math.max(0, Math.min(max, pos));
 			if (axis === 'x') stage.scrollLeft = pos; else stage.scrollTop = pos;
 			if (end) { inert = 0; return; }
 			v *= Math.pow(FRICTION, dt);
@@ -540,7 +529,7 @@
 		inert = requestAnimationFrame(step);
 	}
 
-	/* ---------- 小窓（下から出る）。nav で開いた小窓は積み重なり、「戻る」で前の小窓へ戻る（C-271 の 21） ---------- */
+	/* ---------- 小窓（下から出る）。nav で開いた小窓は積み重なり、「戻る」で前の小窓へ戻る ---------- */
 	let stack = [], curView = null;
 	function nav(fn) { if (curView) stack.push(curView); curView = fn; fn(); }
 	function back() { const fn = stack.pop(); curView = fn || null; if (fn) fn(); else closeSheet(); }
@@ -554,13 +543,12 @@
 	function bindClose() { $('#sheetIn').querySelectorAll('[data-close]').forEach((b) => { b.onclick = closeSheet; }); $('#sheetIn').querySelectorAll('[data-back]').forEach((b) => { b.onclick = back; }); }
 	let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2200); }
 
-	/** 対象スキル（表示中のスキルのうち、その人が基準を満たして持つもの）を★付きで「序盤」「中盤」「終盤」「その他」に分けて列挙する（C-274 の 5・6）。空の区分は出さない */
+	/** 対象スキル（表示中のスキルのうち、その人が基準を満たして持つもの）を★付きで「序盤」「中盤」「終盤」「その他」に分けて列挙する。空の区分は出さない */
 	function targetHtml(m, rows) {
 		const hit = rows.filter((s) => S.M.ok(m.skills[s.id]));
 		if (!hit.length) return '<span class="muted">なし</span>';
 		return '<div class="tgt">' + K.PHASE.map((ph, k) => { const a = hit.filter((s) => s.phase === k); return a.length ? '<div class="tgr"><span class="tgl">' + ph + '</span><span class="tgn">' + a.map((s) => K.esc(s.name) + '<span class="st">' + K.starText(m.skills[s.id]) + '</span>').join('、') + '</span></div>' : ''; }).join('') + '</div>';
 	}
-	/* 親の小窓 */
 	function parentSheet(p) {
 		const M = S.M, G = grows();
 		if (!M.byId.has(p.id)) { back(); return; }
@@ -570,7 +558,6 @@
 			const k2 = i + 1; const gpp = M.gpParents(m); const mm = rows.filter((s) => M.ok(m.skills[s.id])).length;
 			const who = m.missing ? '（消えた親）' : K.fullName(m.uma);
 			const det = m.missing ? '' : '<button class="btn" type="button" data-det="' + k2 + '" style="min-height:44px;padding:0 10px;font-size:12px">詳細</button>';
-			// 祖の親は、親ごとに改行する（C-271 の 20）
 			const gg = gpp ? '<div class="gg">祖' + k2 + 'の親</div><ul class="gpl">' + gpp.map((y) => '<li>' + K.esc(K.fullName(y.uma)) + ' <span class="fz r" title="赤因子">' + K.esc(K.redText(y.red)) + '</span></li>').join('') + '</ul>' : '<div class="gg">祖' + k2 + 'の親：分からない（紐づけなし）</div>';
 			return '<div class="gpb"><div class="gph"><span><b>祖' + k2 + '：' + K.esc(who) + '</b><br><span class="muted small">' + (m.linked ? (m.missing ? '紐づけ先なし' : '登録済み ' + M.code(M.byId.get(m.id))) : 'この親と一緒に登録') + '・対象スキル' + mm + '種</span></span>' + det + '</div>' +
 				'<div class="row">' + fzHtml(m) + '</div><div class="gg">遺伝子 ' + K.esc(M.geneText(m, isExam() ? null : G)) + '</div>' + gg + '</div>';
@@ -623,7 +610,7 @@
 	}
 	function skillSheet(s) {
 		const M = S.M, ps = visParents(), rows = visRowsRaw();
-		// 親ごとの対象スキル数（親の小窓の「対象スキル」と同じ数え方）の多い順。同じ数なら登録日の新しい順（C-274 の 9）
+		// 親ごとの対象スキル数（親の小窓の「対象スキル」と同じ数え方）の多い順。同じ数なら登録日の新しい順
 		const list = ps.map((p) => { const f = M.fam(p); const v = f[0].skills[s.id]; const go = M.gpOnly(p, s.id); return { p, v: v == null ? 0 : v, go, t: rows.filter((x) => M.ok(p.skills[x.id])).length }; }).filter((x) => x.v !== 0 || x.go)
 			.sort((a, b) => b.t - a.t || b.p.date.localeCompare(a.p.date) || b.p.no - a.p.no);
 		const tags = isExam() ? (K.EFF[s.id] == null ? [] : ['効率 ' + K.EFF[s.id].toFixed(3)]) : [K.CAT[s.cat]].concat(s.dist.map((d) => K.DIST[d]), s.style.map((d) => K.STYLE[d]), s.surface.map((d) => K.SURF[d]));
@@ -633,8 +620,8 @@
 			'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>');
 		$('#sheetIn').querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => nav(() => parentSheet(M.byId.get(b.dataset.p))); }); bindClose();
 	}
-	/* 親Bのおすすめ（本育成設計で絞り込んでいるときは、絞り込まれた親の中から。C-271 の 17）。
-	 * 親Bだけを選んでいるとき（親Aを外して親Bだけが残ったときも）は「親Aのおすすめ」: 親B の親と祖に対して親Aの候補を出す（C-274 の 7） */
+	/* 親Bのおすすめ（本育成設計で絞り込んでいるときは、絞り込まれた親の中から）。
+	 * 親Bだけを選んでいるとき（親Aを外して親Bだけが残ったときも）は「親Aのおすすめ」: 親B の親と祖に対して親Aの候補を出す */
 	const recFor = () => (!S.A && S.B && S.M.byId.get(S.B) ? 'A' : 'B');
 	$('#recB').onclick = () => {
 		const want = recFor(), base = want === 'A' ? 'B' : 'A';
@@ -675,7 +662,7 @@
 	}
 	$('#cov').onclick = openPairDetail; $('#cov').style.cursor = 'pointer';
 
-	/* ---------- 下の帯 ---------- */
+	/* ---------- 下の帯（親A・親B と充足） ---------- */
 	function renderDock() {
 		const M = S.M, sel = selected();
 		['A', 'B'].forEach((k) => { const p = S[k] && M.byId.get(S[k]); const el = $('#slot' + k + ' .nm'); el.textContent = p ? K.charaName(p.uma) + ' ' + M.code(p) : '未選択'; el.classList.toggle('none', !p); el.classList.toggle('fr', !!p && p.owner === 'friend'); });
@@ -693,11 +680,11 @@
 	$('#sixCols').onclick = () => { S.six = !S.six; renderAll(); };
 	$('#clearSel').onclick = () => { S.A = S.B = null; S.onlyMiss = false; S.six = false; renderAll(); };
 
-	/* ---------- 見出しの行（レース/周回セット・ツールの切り替え・ライト／ダーク。C-271 の 6） ---------- */
+	/* ---------- 見出しの行（レース/周回セット・ツールの切り替え・ライト／ダーク） ---------- */
 	const PER_MODE = ['A', 'B', 'rs', 'cs', 'pf', 'sf', 'onlyMiss', 'six', 'pane'];
 	const FRESH = () => ({ A: null, B: null, rs: 'def', cs: 'def', pf: { style: new Set(), owner: new Set() }, sf: { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }, onlyMiss: false, six: false, pane: null });
 	const memo = {};
-	/** UmaStar 用と UmaExam 用を切り替える。親の選択・絞り込み・並びは表ごとに覚える（開き直すと消えるのは今までどおり） */
+	/** UmaStar 用と UmaExam 用を切り替える。親の選択・絞り込み・並びは表ごとに覚える（保存はしないので、開き直すと消える） */
 	function switchMode(m) {
 		if (m === S.mode) return;
 		const keep = {}; PER_MODE.forEach((k) => { keep[k] = S[k]; }); memo[S.mode] = keep;
@@ -723,22 +710,21 @@
 	$('#setBtn').onclick = openSetPicker;
 	function openTool() {
 		nav(() => {
-			// 版13 では押しても移らなかった行を、ほかのツールのページへのリンクにした（見た目は同じ一覧の行）
 			openSheet('<h2 id="sheetTitle">ツール切り替え</h2><div class="list"><a href="special.html" data-tool><span>UmaStar OCR</span></a><a href="exam.html" data-tool><span>UmaExam</span></a><div><span><b>Deck (αテスト)</b></span><span class="sc">選択中</span></div></div>' +
 				'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
 			bindClose();
 		});
 	}
 	$('#toolBtn').onclick = openTool;
-	// ライト／ダークは、ほかのツールと同じ設定（js/theme.js の uma-tools-theme。T92・T88 の決めてほしいこと4 → B）。
-	// 描き直しは下の「色が変わったとき」が受け持つ（ほかのタブでの切り替え・OS の設定の変化も同じ道）。保存データの settings.theme は読まない（形は変えない）
+	// ライト／ダークは、ほかのツールと同じ設定（js/theme.js の uma-tools-theme）。描き直しは下の「色が変わったとき」が受け持つ。
+	// 保存データの settings.theme は読まない（形を変えないために残してある）
 	$('#themeBtn').onclick = () => {
 		const dark = document.documentElement.getAttribute('data-theme') === 'dark';
 		S.fixedTheme = null; window.UmaTheme.set(dark ? 'light' : 'dark');
 		renderHeader(); // 自動 → ライトのように色が変わらないときもアイコンを付け替える
 	};
 
-	/* ---------- 書き出しを促す（版9 の形。C-271 の 31） ---------- */
+	/* ---------- 書き出しを促す（まだ書き出していない・最後の書き出しから7日以上） ---------- */
 	function renderNudge() {
 		const el = $('#nudge'); const n = S.doc.parents.length; const d = K.daysSince(S.settings.lastExport);
 		if (!n) { el.hidden = true; return; }
@@ -748,7 +734,7 @@
 	}
 	$('#nudge').onclick = openData;
 
-	/* ---------- 表・テキストの書き出し（T269）。表計算ソフトでの管理と、利用者が自分で AI などに渡す用。読み込みには使えない（戻すのは JSON のバックアップ）。
+	/* ---------- 表・テキストの書き出し。表計算ソフトでの管理と、利用者が自分で AI などに渡す用。読み込みには使えない（戻すのは JSON のバックアップ）。
 	   表は1行に1人（親・祖1・祖2）で、スキルは1つを1列にして★の数を入れる。★が読めなかったものは ?、持っていないものは空。
 	   範囲 view＝今の表のとおり（セット・絞り込み・並び・「祖2人も数える」を反映）／all＝保存している親とスキルの全部 ---------- */
 	const X = { table: 'view', text: 'view' };
@@ -854,8 +840,7 @@
 			if (await saveFile(name, csv ? toCsv(exportTable(d)) : exportText(d), csv ? 'text/csv' : 'text/plain')) toast('書き出しました（' + name + '）');
 		}
 	}
-	/* ---------- データ出力（バックアップ・表データ・テキストデータ。C-275 の 3。版13 の仮のデータ・終了をまねる・登録の画面を試すは入れない＝C-275 の 5。
-	   「ホーム画面に追加」の案内は T92 で外した〔11/3 の C の却下〕） ---------- */
+	/* ---------- データ出力（バックアップ・表データ・テキストデータ） ---------- */
 	const OUT = { backup: 'バックアップ', table: '表データ', text: 'テキストデータ' };
 	const KINDS = ['backup', 'table', 'text'];
 	const lastDay = () => { const t = new Date(S.settings.lastExport || NaN); return isNaN(t) ? '-/-/-' : t.getFullYear() + '/' + (t.getMonth() + 1) + '/' + t.getDate(); };
@@ -905,7 +890,7 @@
 				add.forEach((q) => { (q.gp || []).forEach((g) => { if (g.link && map[g.link]) g.link = map[g.link]; }); });
 				// セットは同じ id なら一覧を OR でまとめる（区別は読み込んだ側の回をそのまま使わず、今のセットの回に揃える）
 				doc.sets.forEach((s) => { const t = S.doc.sets.find((x) => x.id === s.id); if (!t) S.doc.sets.push(s); else Object.keys(s.skills).forEach((id) => { if (!(id in t.skills)) t.skills[id] = Math.max(1, t.sends - 1); }); });
-				// 「指定なし」の一覧も同じ形で OR でまとめる（T97・140）
+				// 「デフォルト」「レース指定なし／本育成編成なし」の一覧も同じ形で OR でまとめる
 				if (doc.none) { if (!S.doc.none) S.doc.none = doc.none; else Object.keys(doc.none.skills).forEach((id) => { if (!(id in S.doc.none.skills)) S.doc.none.skills[id] = Math.max(1, S.doc.none.sends - 1); }); }
 				if (doc.norace) { if (!S.doc.norace) S.doc.norace = doc.norace; else Object.keys(doc.norace.skills).forEach((id) => { if (!(id in S.doc.norace.skills)) S.doc.norace.skills[id] = Math.max(1, S.doc.norace.sends - 1); }); }
 				if (doc.exam) { if (!S.doc.exam) S.doc.exam = doc.exam; else Object.keys(doc.exam.skills).forEach((id) => { if (!(id in S.doc.exam.skills)) S.doc.exam.skills[id] = S.doc.exam.sends; }); }
@@ -916,7 +901,7 @@
 		});
 	};
 
-	/* ---------- 道具・引き出し（スマホ: 押した1つだけ開く。PC: 左の列に5つの欄を全部並べる。C-273 の 8） ---------- */
+	/* ---------- 道具・引き出し（スマホ: 押した1つだけ開く。PC: 左の列に5つの欄を全部並べる） ---------- */
 	function applyPanes() {
 		const pc = !isNarrow();
 		document.querySelectorAll('[data-pane]').forEach((el) => { el.hidden = !pc && el.dataset.pane !== S.pane; });
@@ -927,10 +912,9 @@
 	$('#moreBtnPc').onclick = openData;
 	matchMedia('(max-width: 720px)').addEventListener('change', () => { if (S.doc) applyPanes(); });
 	document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { S.pane = S.pane === b.dataset.tab ? null : b.dataset.tab; applyPanes(); renderStage(true); }; });
-	/* スマホ: 5つの引き出しのどれかが開いているとき、開いている領域の外を押すと閉じる（T97・143）。そのタップは閉じるだけに使い、表のマスなどへは届けない。
+	/* スマホ: 5つの引き出しのどれかが開いているとき、開いている領域の外を押すと閉じる。そのタップは閉じるだけに使い、表のマスなどへは届けない。
 	 * 受けるのは click（指を動かさずに離したときだけ起きる）なので、表のスワイプ・スクロールでは閉じない。タブのボタンと小窓（とその下の幕）はそのまま通す。
-	 * 見出しの帯のボタン（レース/周回セット・ツール切り替え・ライト／ダークなど）と道具の行の「⋯」も、そのまま通して1回で効かせる（T101・193）。
-	 * そのとき引き出しは開いたまま（閉じるのは今までどおり、外を押したときとタブのボタン） */
+	 * 見出しの帯のボタンと道具の行の「⋯」も、そのまま通して1回で効かせる。そのとき引き出しは開いたまま */
 	document.addEventListener('click', (e) => {
 		if (!S.pane || !isNarrow() || !$('#sheet').hidden) return;
 		const t = e.target instanceof Element ? e.target : null;
@@ -947,14 +931,14 @@
 	$('#colEff').onclick = () => { S.settings.colEff = !S.settings.colEff; if (!S.settings.colEff && S.rs === 'eff') S.rs = 'def'; saveSettings(); renderAll(); };
 	$('#geneToggle').onclick = () => { S.settings.geneRows = !S.settings.geneRows; saveSettings(); renderAll(); };
 	let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { fitNoRaceLabel(curSet()); renderStage(true); }, 150); });
-	// 色が変わったとき（☾☀ のボタン・ほかのタブでの切り替え・OS の設定の変化。どれも js/theme.js が <html data-theme> を付け替える）に描き直す。
+	// 色が変わったとき（ライト／ダークのボタン・ほかのタブでの切り替え・OS の設定の変化。どれも js/theme.js が <html data-theme> を付け替える）に描き直す。
 	// ?theme= で固定しているあいだは、ほかから付け替えられても固定の色に戻す（撮影用）
 	new MutationObserver(() => {
 		if (S.fixedTheme && document.documentElement.getAttribute('data-theme') !== S.fixedTheme) { K.applyTheme(S.fixedTheme); return; }
-		if (!S.doc || !S.M) return; renderHeader(); renderStage(true); // 表のモデルを作る前（?theme= で開いた直後）は描かない（T94-4）
+		if (!S.doc || !S.M) return; renderHeader(); renderStage(true); // 表のモデルを作る前（?theme= で開いた直後）は描かない
 	}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-	function renderAll() { renderHeader(); renderFilters(); renderPlan(); applyPanes(); renderStage(true); renderDock(); renderNudge(); fitNoRaceLabel(curSet()); /* T108: 「未書き出し」が出ると見出しのボタンの幅が変わるので、そのあとで測る */ }
+	function renderAll() { renderHeader(); renderFilters(); renderPlan(); applyPanes(); renderStage(true); renderDock(); renderNudge(); fitNoRaceLabel(curSet()); /* 「未書き出し」が出ると見出しのボタンの幅が変わるので、そのあとで測る */ }
 
 	/* ---------- 確かめる用（検査。window.__deckAlpha から呼ぶ。画面には出ない） ---------- */
 	const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
