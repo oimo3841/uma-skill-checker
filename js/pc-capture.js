@@ -1,13 +1,13 @@
-/* PC のウィンドウの取り込み（T105）。special.html の③の動画モードの「ウィンドウから取り込む」が使う。
- * ゲームのウィンドウの絵を画面共有で読み、枠を除いて切り取り、圧縮して、今の動画と同じ流れ（出どころ → selectFrames → composePerson）へ渡す。
+/* PC のウィンドウの取り込み。special.html・exam.html の親の欄と js/skill-result.js（本育成結果）の、動画のときの「ウィンドウから取り込む」が使う。
+ * ゲームのウィンドウの絵を画面共有で読み、枠を除いて切り取り、圧縮して、動画と同じ流れ（出どころ → selectFrames → composePerson）へ渡す。
  * ゲームには干渉しない（読むだけ。操作・書き込み・注入をしない）。映像はこの PC の中だけで使い、外へ送らない。
  * 依存: js/video-frames.js（UmaVideoFrames）・js/stitch.js（stitchRowDiffSignal）の後に読む。試しのページ lab/pc-capture-diag.html もこの部品を使う。 */
 (function () {
 	'use strict';
-	const PC_CAPTURE_JS_VERSION = '2026-12-08a';
+	const PC_CAPTURE_JS_VERSION = '2026-12-23a';
 
-	// 取り込みの入口を出すか（決定 252・325。lab/pc-capture-mock.html は同じ文）
-	// 取り込みに要る機能があり、スマホでないときに出す。タッチパネルの有無では決めない（Surface はマウスをつないでも「タッチだけ」と判定された）
+	// 取り込みの入口を出すか。取り込みに要る機能があり、スマホでないときに出す。
+	// タッチパネルの有無では決めない（Surface はマウスをつないでも「タッチだけ」と判定された）
 	function shouldOffer() {
 		const nav = navigator, md = nav.mediaDevices;
 		if (!(md && typeof md.getDisplayMedia === 'function')) return { offer: false, why: 'getDisplayMedia なし' };
@@ -78,12 +78,12 @@
 		const top0 = blackRun(atT, edgeInset(atT, maxY), Math.floor(H * 0.3));
 		const w = W - left - right;
 		if (w < 32) return { ok: false, reason: 'aspect', warns };
-		// DMM版の横画面（T145）: 枠と黒い帯を除いた所が横長なら、その中の「ウマ娘詳細」のパネルを js/landscape-panel.js で見つけ、
-		// パネルを切り出す矩形（縦画面の DMM版の画と同じ形。outW・outH に拡大・縮小する）を返す。見つからなければ今までどおり 'aspect'
+		// DMM版の横画面: 枠と黒い帯を除いた所が横長なら、その中の「ウマ娘詳細」のパネルを js/landscape-panel.js で見つけ、
+		// パネルを切り出す矩形（縦画面の DMM版の画と同じ形。outW・outH に拡大・縮小する）を返す。見つからなければ 'aspect'
 		if (window.UmaLandscape && UmaLandscape.isLandscapeSize(w, H - bottom - top0)) {
 			const region = { x: left, y: top0, w, h: H - bottom - top0 };
 			let p = UmaLandscape.findPanel(img, region);
-			// 因子一覧（6人分は右の一覧が画の下まで続き、パネルの形に切ると画からはみ出して見つからない。T221・決定 937）。
+			// 因子一覧（6人分は右の一覧が画の下まで続き、パネルの形に切ると画からはみ出して見つからない）。
 			// 今の切り出しが見つけられないときだけ。js/factor-list.js のスイッチが false の間は見ない
 			if (!p.ok && window.UmaFactorList && UmaFactorList.ENABLED) {
 				const list = UmaFactorList.findListRect(img, region);
@@ -146,18 +146,18 @@
 		const med = (k) => best.map((r) => r[k]).sort((p, q) => p - q)[best.length >> 1];
 		const out = { ok: best.length / use.length >= 0.6, reason: '', x: med('x'), y: med('y'), w: med('w'), h: med('h'), samples: use.length, agree: best.length, how: best[0].how, warns: best[0].warns, title: med('title') };
 		out.aspect = +(out.h / out.w).toFixed(3);
-		// 横画面（T145）: 切り出した画の幅は detectOne と同じ（outW）。高さは中央値の矩形の縦横比で
+		// 横画面: 切り出した画の幅は detectOne と同じ（outW）。高さは中央値の矩形の縦横比で
 		if (best[0].outW) { out.outW = best[0].outW; out.outH = Math.round(out.h * out.outW / out.w); }
 		if (!out.ok) out.reason = 'unstable';
 		return out;
 	}
 	/* ── 切り取りの出どころ ─────────────────────────────
 	 * どの出どころにもかぶせられるように、描く先の座標を動かす（source.drawAt は (0,0)-(dw,dh) に描くので、拡大して左上へずらし、はみ出しを切る）。 */
-	// rect.outW があれば、切り取った所をその幅（高さは同じ比）に拡大・縮小した出どころにする（横画面のパネル。T145）
+	// rect.outW があれば、切り取った所をその幅（高さは同じ比）に拡大・縮小した出どころにする（横画面のパネル）
 	function cropSource(base, rect) {
 		const x = Math.max(0, rect.x), y = Math.max(0, rect.y);
 		const w = Math.min(rect.w, base.width - x), h = Math.min(rect.h, base.height - y);
-		// 横画面のパネル（T145）は録画と同じ切り出し（js/landscape-panel.js の cropSource。どの大きさで頼まれても出す大きさに描いてから写す。T156）
+		// 横画面のパネルは録画と同じ切り出し（js/landscape-panel.js の cropSource。どの大きさで頼まれても出す大きさに描いてから写す）
 		if (rect.outW && window.UmaLandscape) return UmaLandscape.cropSource(base, { x, y, w, h, outW: rect.outW, outH: Math.round(h * rect.outW / w) });
 		return UmaVideoFrames.canvasSource({
 			kind: 'crop:' + base.kind, exact: !!base.exact, width: w, height: h, duration: base.duration,
@@ -173,7 +173,7 @@
 	}
 
 	/*
-	 * 動かない部分を1枚の画にそろえる出どころ（T105 の2回目。おいもさんの試しで5回とも selectFrames の「本文の帯」で止まった原因への対処）。
+	 * 動かない部分を1枚の画にそろえる出どころ（これが無いと selectFrames が「本文の帯」を決められずに止まる）。
 	 * selectFrames は上端と下端を「2枚の差が 5 を超える最初の行・途切れる行」で決める。iPhone の画面収録では動かない行の差がほぼ 0 だが、
 	 * ここの圧縮（2秒ごとのキーフレーム・最初の1枚の粗さ）では、動かない部分のくっきりした行で差が 5 を超え、最初の1枚は全面で超える。写り込んだカーソルも同じ働きをする。
 	 * そこで、ここで多数の組を数えて本文の帯を決め、帯の外を1枚の画で塗り直してから渡す（selectFrames・composePerson は変えない）。
@@ -238,7 +238,7 @@
 	}
 
 	/*
-	 * 結合の素材の画からカーソルを消す（T105 の3回目。おいもさんの回答 279）。
+	 * 結合の素材の画からカーソルを消す。
 	 * カーソルの形や色は決め打ちしない。「スクロールで中身は動くが、カーソルは中身と一緒には動かない」ことを使う:
 	 * 同じ中身を写した別のフレーム（スクロール量が違う）を並べて区画ごとに比べ、自分だけが違い、ほかのフレームどうしは合う区画を、そのフレームの画素で置き換える。
 	 * カーソルが動いても、アイコンや文字に重なっても、同じ形で扱える。アイコンや文字は中身と一緒に動くので、どのフレームでも合い、置き換わらない。
@@ -247,9 +247,9 @@
 	 */
 	const POINTER = { poolMax: 40, BH: 16, BW: 16, minD: 80, sep: 60, sepVote: 16, refine: 10, extraMax: 16, extraRefine: 120, alignNear: 16, alignMax: 9, alignRatio: 1.2, maxW: 96, maxH: 128, learnMax: 8, spriteMinPx: 40, spriteMax: 32, spriteSure: 12, spriteVisible: 0.5, pad: 3, linePad: 4, lineExtra: 2, lineSame: 4, sameGap: 0.2, lineMinH: 6, lineMaxW: 48, lineMaxH: 100, lineWaitH: 32, ring: 12, ringMean: 10, ringHot: 0.03, hot: 40, hotCount: 4, meanMax: 10, maxHits: 4, sliceMs: 24, workers: 2 };
 	/*
-	 * 行の右の余白（スクロールバーの辺り）のカーソルを消す（T118。スクロールバーを引っ張って撮るとカーソルが残った。決定は C-327）。
-	 * 上の消し方は「中身と一緒に動く所」でしか使えない（スクロールバーは中身と一緒に動かない）ので、そこを探す範囲からも覚える範囲からも外してあり、
-	 * スクロールバーの上のカーソルは形も覚えられず、探されもしなかった。余白には中身が無いので、別の見分け方にする:
+	 * 行の右の余白（スクロールバーの辺り）のカーソルを消す（スクロールバーを引っ張って撮ると、カーソルがここに来る）。
+	 * 上の消し方は「中身と一緒に動く所」でしか使えない（スクロールバーは中身と一緒に動かない）ので、ここは探す範囲からも覚える範囲からも外してある。
+	 * 余白には中身が無いので、別の見分け方にする:
 	 *  1. 中身が動く列の右端を測り、その右を余白とする（幅の割合で決め打ちしない）。
 	 *  2. 余白の地を作る。同じ場所の多数のフレームの中央値（動くつまみとカーソルが消える）。上から下まで同じ色の列はその色（止まったままのカーソルも消える）。
 	 *  3. 地と違う長い縦の線が多くのフレームにあれば、スクロールバーのつまみとする。その色と、地とつまみの間の色（つまみの縁）はカーソルに数えない。
@@ -282,9 +282,9 @@
 		}
 		return null;
 	}
-	/* 中身が動く列の左端（半分の幅の画で。T156）。DMM版の横画面のパネルの切り出し（js/landscape-panel.js）では、一覧の左にパネルの縁と
+	/* 中身が動く列の左端（半分の幅の画で）。DMM版の横画面のパネルの切り出し（js/landscape-panel.js）では、一覧の左にパネルの縁と
 	 * ゲームの背景が入る。そこは中身と一緒に動かないので、下のカーソルの消し方（中身と一緒に動かない所を探す）で、背景の縦長の帯を
-	 * カーソルの形と覚えてしまい（7×94px）、1枚に何百か所も当たって、1枚に数分かかっていた（ページが動かなくなった）。
+	 * カーソルの形と覚えてしまい、1枚に何百か所も当たって数分かかり、ページが動かなくなる。
 	 * 左から見て、上から下まで散らばって変わる列（findMarginStart と同じ数え方）が初めて出る所。幅の 30% までに無ければ 0 */
 	function findContentStart(halves, hw, cH) {
 		const S = SCROLLBAR, pairs = halves.length - 1;
@@ -304,7 +304,7 @@
 		}
 		return 0;
 	}
-	// 重い繰り返しの途中で、ページに手番を返す（T156。カーソルを消す処理が主のスレッドを数分ふさいで、ページが動かなくなった）。
+	// 重い繰り返しの途中で、ページに手番を返す（カーソルを消す処理が主のスレッドを長くふさぐと、ページが動かなくなる）。
 	// setTimeout(0) は裏のタブで間引かれるので MessageChannel で（js/video-frames.js の yieldNow と同じ）
 	let yieldChannel = null;
 	const yieldWaiters = [];
@@ -322,7 +322,7 @@
 			if (signal && signal.aborted) throw Object.assign(new Error('取り消し'), { name: 'AbortError' });
 		};
 	}
-	// 余白の左の細い帯（strip）で、地（同じ場所の多数のフレームの中央値）と違う画素のある行（上下に boxPad）を地で塗る（T230）。違う画素が無ければ何も変えない
+	// 余白の左の細い帯（strip）で、地（同じ場所の多数のフレームの中央値）と違う画素のある行（上下に boxPad）を地で塗る。違う画素が無ければ何も変えない
 	async function paintStripRemnants(dx, margin, hE, cH) {
 		const S = SCROLLBAR, { x, w } = margin.strip, bg = margin.bg, mW = margin.mW;
 		const d = dx.getImageData(x, hE, w, cH).data, bad = new Uint8Array(cH);
@@ -478,7 +478,7 @@
 		return { x: [ox + X0, ox + X1 + 1], y: [Y0, Y1 + 1] };
 	}
 	/*
-	 * カーソルを消す計算の部品（T230。T201 の案1。おいもさんの決定 853「デザイン改定後に入れる」・901 により作り方は「外に出して主と Worker が同じ式を読む」）。
+	 * カーソルを消す計算の部品。
 	 * removePointer の画素の計算（相手とのずれ・覚える段の区画の比べ・一覧の端・形で探して置き換えの相手を選ぶ）を、主のスレッドと Worker が
 	 * 同じ関数で行う。Worker はこの関数の文字列（Function.prototype.toString）から作るので、中は外の変数を読まない（引数 C・breathe・stat だけ）。
 	 * Worker が作れないときは、同じ関数を主のスレッドで回す（答えは同じ）。
@@ -488,9 +488,8 @@
 	function makePointerCore(C, breathe, stat) {
 		const P = C.P, hw = C.hw, cH = C.cH, W = C.W, xEnd = C.xEnd, x0s = C.x0s, xLimit = C.xLimit, known = C.known, pool = C.pool;
 		const posAt = (t) => { let best = known[0]; for (const f of known) if (Math.abs(f.t - t) < Math.abs(best.t - t)) best = f; return best.pos; };
-		// a の行 ya〜 と b の行 yb〜 の区画の差（RGB の差の平均の平均と、差の大きい画素の数）
-		// 合うか（差の大きい画素が hotCount 以下で、平均が meanMax 未満）。速さ（T196・V5a）: 差の大きい画素が hotCount を超えたか、足し上げの平均が
-		// meanMax に達した時点で「合わない」と決める（どちらも数えるほど増えるだけなので、全部を数える形と答えは同じ）
+		// a の行 ya〜 と b の行 yb〜 の区画が合うか（RGB の差の大きい画素が hotCount 以下で、差の平均が meanMax 未満）。速さ: 差の大きい画素が
+		// hotCount を超えたか、足し上げの平均が meanMax に達した時点で「合わない」と決める（どちらも数えるほど増えるだけなので、全部を数える形と答えは同じ）
 		const cellSame = (a, ya, b, yb, x0, bw, n) => {
 			let s = 0, hot = 0;
 			const tot = bw * n;
@@ -502,8 +501,8 @@
 			return true;
 		};
 		// 自分との正確なずれ（見込み ±win 行）。一覧は行が同じ間隔で並ぶので、1行ぶんずれた所でも欄の形は合う。文字まで合う「はっきりした最小」でなければ相手にしない
-		// st: 比べる画素の間引き（行・列とも st ごと。既定 3）。行の上の置き換えの位置の確かめ（T167）は 6 で軽く測る
-		// 速さ（T196・V5a）: 答え（いちばん合うずれと、広く探すときは ±6 の外の次点）に関わらないずれは、差の足し上げが途中で上限を超えた時点で打ち切り、
+		// st: 比べる画素の間引き（行・列とも st ごと。既定 3）。行の上の置き換えの位置の確かめは 6 で軽く測る
+		// 速さ: 答え（いちばん合うずれと、広く探すときは ±6 の外の次点）に関わらないずれは、差の足し上げが途中で上限を超えた時点で打ち切り、
 		// Infinity とする（足し上げは増えるだけなので、打ち切ったずれの平均は上限より大きい）。上限は、見込みの近く（±refine）では「今までの最小
 		// （同じ値なら先のずれが勝つ）」と alignNear、広く探すときは alignMax × alignRatio（これより大きい平均は、最小にも、比の確かめを落とす次点にもならない）。
 		// 答えは全部を足し上げる形と同じ
@@ -580,11 +579,11 @@
 			}
 			return px;
 		};
-		// 行の上の置き換えに使う相手の位置が確か（T167）: 広く（±extraRefine 行）探しても、その位置がはっきりいちばん合う（形を覚える所の厳しい見方と同じ）。
-		// 一覧は行が同じ間隔で並ぶので、スクロールの途中のぶれた画では、記録の位置が1〜2行ずれたまま「合う」になることがあり、別の行の字と★を写し込んだ。
+		// 行の上の置き換えに使う相手の位置が確か: 広く（±extraRefine 行）探しても、その位置がはっきりいちばん合う（形を覚える所の厳しい見方と同じ）。
+		// 一覧は行が同じ間隔で並ぶので、スクロールの途中のぶれた画では、記録の位置が1〜2行ずれたまま「合う」になることがあり、別の行の字と★を写し込む。
 		// 同じ位置の相手（c.same）は、同じ止まりの中の画なので確か。1つの相手につき1回だけ測る
 		const sure = (me, c) => c.same || (c.sure != null ? c.sure : (c.sure = align(me, c.q.half, c.d, P.extraRefine, 6) === c.d));
-		// 覚える段（T167）。out: { samples, lineFix, lineWait }（行の上の置き換えは { x0, x1, y0, y1, t, qi, d, donor }。相手の画素は主のスレッドが donor（または qi）から読む）。
+		// 覚える段。out: { samples, lineFix, lineWait }（行の上の置き換えは { x0, x1, y0, y1, t, qi, d, donor }。相手の画素は主のスレッドが donor（または qi）から読む）。
 		// only: 確かめ直す所（lineWait の塊と一覧の端の行）。渡したときは、それに重なる塊だけを見て、形は覚えない（覚える段の結果を変えない）
 		const learnFrom = async (me, t, cands, out, only) => {
 			const odd = new Map();
@@ -652,7 +651,7 @@
 						if (px0.length >= P.spriteMinPx && pointerLike(px0, P.lineWaitH)) out.lineWait.push({ x0, x1, y0, y1, ry0, ry1, refD: ref.d });
 					}
 				}
-				// 形を覚える（縦画面。今までどおりの相手の選び方）
+				// 形を覚える（縦画面だけ。相手の位置の確かさ〔sure〕までは見ない）
 				if (only || C.landscape || edge) continue;
 				const { donor } = pair(false, false);
 				if (!donor) continue;
@@ -664,8 +663,7 @@
 			}
 		};
 		// 2. 画の中でカーソルの形を探す（帯の端で一部だけ写っていてもよい）
-		// 速さ（T196・V5a）: 形の画素を型付きの配列に並べ直して（順番はそのまま）、画の中に収まる位置では端の確かめを省く。
-		// 足す順番・打ち切りの条件・返す値は前と同じ
+		// 速さ: 形の画素を型付きの配列に並べ直して（順番はそのまま）、画の中に収まる位置では端の確かめを省く。
 		let SP = null;
 		const setSprite = (sprite) => {
 			const SN = sprite.px.length, SPX = new Int32Array(SN), SPY = new Int32Array(SN), SOFF = new Int32Array(SN), SR = new Uint8Array(SN), SG = new Uint8Array(SN), SB = new Uint8Array(SN);
@@ -711,7 +709,7 @@
 			}
 			return hits;
 		};
-		// 探す場所を絞る（T166・決定 676 の案 a）: カーソルが乗った所は、ずらして合わせた相手の画と合わない。覚える段（learnFrom）と同じ区画の比べで
+		// 探す場所を絞る: カーソルが乗った所は、ずらして合わせた相手の画と合わない。覚える段（learnFrom）と同じ区画の比べで
 		// どの相手とも合わない区画と、合わせる相手の無い行（一覧の先頭・末尾）・下の端の行・右の端と余白の近くだけに印を付け、そこだけ形を当てる
 		const searchMask = async (me, cands, xa, xb, ya, yb) => {
 			const sprite = SP.sprite, mw = xb - xa, mh = yb - ya;
@@ -744,7 +742,7 @@
 			const r = { searchAll: Math.max(0, (xb - xa) * (yb - ya)), searched: mask ? mask.reduce((s, v) => s + v, 0) : 0, manyHits: false, fallback: false, fixes: [] };
 			const hits = await findAll(me, xa, xb, ya, yb, mask);
 			if (!hits.length) return r;
-			// カーソルは1枚に1つ。何か所にも当たるなら、覚えた形はカーソルではない（一覧の縦線・背景の帯など）。置き換えない（T156）
+			// カーソルは1枚に1つ。何か所にも当たるなら、覚えた形はカーソルではない（一覧の縦線・背景の帯など）。置き換えない
 			if (hits.length > P.maxHits) { r.manyHits = true; return r; }
 			let sources = null;
 			// 3. カーソルのまわりまで自分と合い（位置が確か）、その場所にカーソルが写っていない相手の画素で、カーソルの所だけを置き換える
@@ -855,12 +853,12 @@
 		const hw = Math.round(W / 2), P = POINTER;
 		const times = sel.picks, stat = { sprite: null, samples: 0, frames: 0, cells: 0, boxes: [], leftCells: 0, pool: 0, extra: 0, bigLumps: 0, leftBoxes: [], margin: null, xStart: 0, manyHits: 0, searched: 0, searchAll: 0, lines: [], lineExtra: 0, lineSame: 0, candsMemo: 0, alignCut: 0, cellCut: 0 };
 		const breathe = makeBreather(signal, P.sliceMs), rp0 = performance.now();
-		// 中の小さな段の時間（ミリ秒。T196 の時間の測り）。drawAt・loadFile はほかの段の内訳
+		// 中の小さな段の時間（ミリ秒）。drawAt・loadFile はほかの段の内訳
 		const tm = stat.tm = { pool: 0, learn: 0, recheck: 0, learn2: 0, lines: 0, sprite: 0, margin: 0, encWait: 0, encTail: 0, drawAt: 0, loadFile: 0 };
 		let tmAt = performance.now();
 		const lap = (k) => { const n = performance.now(); tm[k] += n - tmAt; tmAt = n; };
 		const timedDraw = async (t, ctx) => { const a = performance.now(); try { await src.drawAt(t, ctx, W, H, signal); } finally { tm.drawAt += performance.now() - a; } };
-		// DMM版の横画面の切り出し（kind に landscape: が入る。T145）だけ、一覧の左の動かない所を探す範囲から外す（縦画面は今のまま）
+		// DMM版の横画面の切り出し（kind に landscape: が入る）だけ、一覧の左の動かない所を探す範囲から外す（縦画面は今のまま）
 		const landscape = /landscape:/.test(src.kind || '');
 		const known = track.filter((f) => f.pos != null).sort((a, b) => a.t - b.t);
 		if (!known.length) return stat;
@@ -887,7 +885,7 @@
 			q.half = halfOf(draw);
 		}
 		stat.pool = pool.length;
-		// 行の右の余白（T118）。測れないとき（相手が足りない・中身が右端まである）は null で、今までどおり
+		// 行の右の余白。測れないとき（相手が足りない・中身が右端まである）は null で、余白は直さない
 		let margin = null;
 		const mStart = findMarginStart(pool.map((q) => q.half), hw, cH);
 		if (mStart != null) {
@@ -895,7 +893,7 @@
 			const frames = pool.map((q) => q.band.getContext('2d', { willReadFrequently: true }).getImageData(mX, 0, mW, cH).data);
 			const bg = marginBackground(frames, mW, cH);
 			margin = { mX, mW, cH, bg, thumb: findThumb(frames, bg, mW, cH), start: mStart };
-			// 横画面（T230）: 余白の左の、中身が動く列との境（SCROLLBAR.pad の分）の細い帯。録画の始めにスクロールバーの上にあったカーソルの
+			// 横画面: 余白の左の、中身が動く列との境（SCROLLBAR.pad の分）の細い帯。録画の始めにスクロールバーの上にあったカーソルの
 			// 矢印の左の縁が、ここに縦の線として残る。帯の地は余白の左端の列（mX）の地をそのまま使う（溝は縦に一様）。
 			// 帯に入れる列は、カーソルのいないフレームで地とほぼ同じ列だけ（つまみとその縁の列は、どのフレームでも地と違う行が多いので入れない）。
 			// 塗るのは「地と違う行」だけで、きれいな行の画素は変えない
@@ -920,11 +918,11 @@
 		}
 		lap('pool');
 		const xLimit = margin ? margin.start : hw; // 上の消し方（別のフレームの画素で置き換える）はここより左だけ
-		const xStart = landscape ? findContentStart(pool.map((q) => q.half), hw, cH) : 0; // ここより右だけ（T156）
+		const xStart = landscape ? findContentStart(pool.map((q) => q.half), hw, cH) : 0; // ここより右だけ
 		const x0s = Math.ceil(xStart / P.BW) * P.BW; // 区画の左端の始まり（縦画面は 0）
 		stat.xStart = xStart;
 		const xEnd = Math.floor(hw * 0.965); // 右端はスクロールバー（中身と一緒に動かない本来の絵）なので見ない
-		// 画素の計算の部品（T230）。主のスレッドと Worker が同じ関数（makePointerCore）を使う。Worker は縦画面の取り込みだけ（横画面は分けられる計算が少ない・T201）。
+		// 画素の計算の部品。主のスレッドと Worker が同じ関数（makePointerCore）を使う。Worker は縦画面の取り込みだけ（横画面は分けられる計算が少ない）。
 		// 作れない・途中で失敗したときは、同じ関数を主のスレッドで回す（答えは同じ）
 		pool.forEach((q, i) => { q.qi = i; });
 		const coreCfg = { P, W, hw, cH, xEnd, x0s, xStart, xLimit, hasMargin: !!margin, landscape, known, pool };
@@ -952,7 +950,7 @@
 			meFile.set(me, file);
 			return me;
 		};
-		// 相手の集まりとのずれ（candsOf）の控え（T196・V5a）。同じ画（同じ file を読み直した画素・同じ配列）には同じ答えなので、覚える段・確かめ直し・
+		// 相手の集まりとのずれ（candsOf）の控え。同じ画（同じ file を読み直した画素・同じ配列）には同じ答えなので、覚える段・確かめ直し・
 		// 置き換えの段で測り直さない。行の上を置き換えた画（halfOf(draw) を取り直した配列）は別の画として測る。控えるのは相手への参照とずれだけ
 		const meFile = new WeakMap(), candsByFile = new Map(), candsByMe = new WeakMap();
 		const candsOf = async (me, t) => {
@@ -966,7 +964,7 @@
 		// 1. カーソルの形を、その動画の中から覚える。自分だけが違い、スクロール量の違う2枚が互いに合う（だから自分の側に何かが乗っている）小さな塊の、差のある画素の形
 		const samples = [];
 		// 止まっている画の間が離れていて比べる相手が足りないときに使う、スクロールの途中のフレーム（時間の近い順に extraMax 枚）
-		// pick（T167）: 候補 [{ t, g }] から取り直す画を選ぶ関数（既定は時間の近い順に most 枚）
+		// pick: 候補 [{ t, g }] から取り直す画を選ぶ関数（既定は時間の近い順に most 枚）
 		const extrasFor = async (me, t, wantedRow, most = P.extraMax, pick = null) => {
 			const myPos = posAt(t), wanted = [];
 			for (let tt = 0; tt < src.duration - 0.02; tt += 1 / 30) {
@@ -993,7 +991,7 @@
 			return list;
 		};
 		// 一覧の端（先頭・末尾）は1枚にしか写らず、スクロール量の違う相手が無い。一覧が止まっている間にカーソルが動いていれば、
-		// 同じ位置の別の時刻の画が相手になる（T167）。止まっている時間の中から、自分と離れた時刻を lineSame 枚まで等間隔に
+		// 同じ位置の別の時刻の画が相手になる。止まっている時間の中から、自分と離れた時刻を lineSame 枚まで等間隔に
 		const sameFor = async (me, t) => {
 			const myPos = posAt(t), list0 = known.filter((f) => f.pos === myPos && Math.abs(f.t - t) >= P.sameGap);
 			const list = [];
@@ -1010,7 +1008,7 @@
 			stat.lineSame += list.length;
 			return list;
 		};
-		// 行の上のカーソルを、覚える段で見つけた塊のまま置き換える（T167・案 d1）。file ごとの [{ x0, x1, y0, y1, data }]（等倍の画の座標・帯の中の行）。
+		// 行の上のカーソルを、覚える段で見つけた塊のまま置き換える。file ごとの [{ x0, x1, y0, y1, data }]（等倍の画の座標・帯の中の行）。
 		// 相手が1枚しか合わず、2枚目で確かめられなかった差の大きい塊は lineWait に残し、あとでその行を写すスクロールの途中の画と、
 		// 同じ位置の別の時刻の画を相手に足して確かめ直す
 		const lineFix = new Map(), lineWait = new Map();
@@ -1052,8 +1050,8 @@
 			for (const g of groups.values()) if (g.length > count) { count = g.length; best = g.reduce((u, v) => (v.px.length > u.px.length ? v : u)); }
 			return count >= 2 ? { sprite: best, count } : { sprite: null, count };
 		};
-		// DMM版の横画面（T166・決定 676 の案 c）は、形を覚えて画全体を総当たりで探す所を飛ばす（下で形を使わない）。覚える段の区画の比べは、
-		// 行の上のカーソルをその場で置き換えるため（T167・案 d1）に、横画面でも回す
+		// DMM版の横画面は、形を覚えて画全体を総当たりで探す所を飛ばす（下で形を使わない）。覚える段の区画の比べは、
+		// 行の上のカーソルをその場で置き換えるために、横画面でも回す
 		const edges = new Map();
 		let learned = false;
 		if (PW) {
@@ -1091,7 +1089,7 @@
 			if (e.length) edges.set(file, e);
 		}
 		lap('learn');
-		// 確かめ直す（T167）: 相手が1枚しか合わなかった差の大きい塊（速いスクロールで、止まっている画の間が離れている）と、一覧の端の行。
+		// 確かめ直す: 相手が1枚しか合わなかった差の大きい塊（速いスクロールで、止まっている画の間が離れている）と、一覧の端の行。
 		// 塊の行を写すスクロールの途中の画を lineExtra 枚まで、同じ位置の別の時刻の画を lineSame 枚まで、相手に足す（形は覚えない）
 		// 縦画面で形が決まっているとき（このあとの段で形は変わらない）は、画の確かめ直しが終わるたびに1つ前の画の形探しを Worker に渡し、
 		// 主のスレッドが次の画の確かめ直し（画を描く時間が大半）をする間に進める
@@ -1152,7 +1150,7 @@
 		const { sprite, count } = landscape ? { sprite: null, count: 0 } : pickSprite();
 		stat.samples = samples.length; stat.sprite = sprite ? { w: sprite.w, h: sprite.h, px: sprite.px.length, seen: count } : null;
 		const out = new Map();
-		// 余白の左端で切れた塊の、行の上の部分（T118）。まわりが合い、その場所の余白にカーソルが無い相手の画素で置き換える
+		// 余白の左端で切れた塊の、行の上の部分。まわりが合い、その場所の余白にカーソルが無い相手の画素で置き換える
 		const donorHasBlob = (q, ya, yb) => {
 			if (!q.mBlobs) q.mBlobs = findMarginBlobs(q.band.getContext('2d', { willReadFrequently: true }).getImageData(margin.mX, 0, margin.mW, cH).data, margin);
 			return q.mBlobs.some((b) => b.y0 < yb && b.y1 >= ya);
@@ -1267,11 +1265,11 @@
 				}));
 			};
 		}
-		const encoding = [], encodeAll = [], ENCODE_MAX = 2;   // 書き出し（PNG）の待ち（T195・V2。T196 で 3 → 2・決定 834）
+		const encoding = [], encodeAll = [], ENCODE_MAX = 2;   // 書き出し（PNG）の待ちと、同時に待つ枚数の上限
 		for (const file of uniq) {
 			const t = timeOf(file);
 			let me = await loadFile(file), done = 0;
-			// 0. 行の上のカーソル（T167・案 d1）: 覚える段で、自分だけが違い、スクロール量の違う2枚が互いに合う塊を見つけた所は、その相手の画素で置き換える
+			// 0. 行の上のカーソル: 覚える段で、自分だけが違い、スクロール量の違う2枚が互いに合う塊を見つけた所は、その相手の画素で置き換える
 			lap('lines');
 			const fixes = lineFix.get(file);
 			if (fixes) {
@@ -1285,7 +1283,7 @@
 			lap('lines');
 			if (fixBySprite) done += await fixBySprite(file, t, me);
 			lap('sprite');
-			// 4. 行の右の余白のカーソル（T118）
+			// 4. 行の右の余白のカーソル
 			if (margin) {
 				const d = dx.getImageData(margin.mX, hE, margin.mW, cH).data;
 				const blobs = findMarginBlobs(d, margin);
@@ -1296,10 +1294,10 @@
 					stat.margin.boxes.push({ t: +t.toFixed(2), x: box.x, y: box.y, px: b.pts.length });
 				}
 				if (blobs.length) stat.margin.frames++;
-				// DMM版の横画面（T156）: 余白（一覧の右の、中身と一緒に動かない所。スクロールバーの溝とゲームの背景）は、全部を余白の地
+				// DMM版の横画面: 余白（一覧の右の、中身と一緒に動かない所。スクロールバーの溝とゲームの背景）は、全部を余白の地
 				// （同じ場所の多数のフレームの中央値）で塗る。拡大したパネルではカーソルがつまみより大きく、つまみを引っ張る間はカーソルが
-				// つまみに乗ったまま動くので、つまみの色がカーソルの色になり（小さいウィンドウの録画で 121,200,111）、カーソルとつまみが
-				// 1つの縦長の塊になって大きさの上限で外れ、カーソルが残った。余白には読む中身が無いので、つまみごと塗る（縦画面は今のまま）
+				// つまみに乗ったまま動くので、つまみの色がカーソルの色になり、カーソルとつまみが1つの縦長の塊になって大きさの上限で外れ、
+				// カーソルが残る。余白には読む中身が無いので、つまみごと塗る（縦画面は塊ごとに塗る）
 				if (landscape) {
 					if (margin.strip) await paintStripRemnants(dx, margin, hE, cH);
 					if (!margin.bgImage) {
@@ -1313,7 +1311,7 @@
 			lap('margin');
 			if (done) {
 				stat.frames++;
-				// 書き出し（PNG）を待たずに次の画へ（T195・V2）。toBlob は頼んだ時点の画を写すので、draw に次の画を描いても出る File は前と同じ。
+				// 書き出し（PNG）を待たずに次の画へ。toBlob は頼んだ時点の画を写すので、draw に次の画を描いても出る File は変わらない。
 				// 同時に待つのは ENCODE_MAX 枚まで。out は最後にまとめて入れる（ループの中では使わない）
 				while (encoding.length >= ENCODE_MAX) await encoding.shift();
 				lap('encWait');
@@ -1337,9 +1335,9 @@
 		return stat;
 	}
 
-	/* ── 「カーソルを消す」を選んだときの重い直し（T247。T241 の測りの処理） ─────────────────────────
+	/* ── 「カーソルを消す」を選んだときの重い直し ─────────────────────────
 	 * removePointer が残す矢印（左の列・アイコンの所・置いたままの矢印）を、スクロールの量が違う別の時刻の画で直す。
-	 * かけるのは選んだ人だけ（呼ぶ側が cursorMode.on を見る）。選んでいないときの画は、これを通らないので今までと同じ。
+	 * かけるのは選んだ人だけ（呼ぶ側が cursorMode.on を見る）。選んでいないときの画は、これを通らない。
 	 *  1. 人ごとに、選んだ画の前後の画を 1/12 秒おきに読む（止まっている間の同じ画は捨てる）
 	 *  2. 選んだ画ごとに、中身の位置が合う画を最大12枚（ずれの量が違うもの）
 	 *  3. 合った画の過半と違う区画を中央値で埋める。画面に張り付いた塊（置いたままの矢印）も埋める
@@ -1625,7 +1623,7 @@
 		return stat;
 	}
 
-	/* ── 「カーソルを消す」の切り替え（T247） ───────────────────────────────
+	/* ── 「カーソルを消す」の切り替え ───────────────────────────────
 	 * 親A・親B・本育成結果で1つの状態を共有し、ページを開き直すと解除する（保存しない）。
 	 * 呼ぶ側（ページと js/skill-result.js）は、取り込みの画面の行（？の左）に html()、行のすぐ下に noteHtml() を置き、
 	 * 取り込みの組み立てのときに on() を見て removePointerDeep をかける。見えるのは動画のときだけ（下の CSS） */
@@ -1727,7 +1725,7 @@
 				W = w & ~1; H = h & ~1;
 				let cfg = null;
 				for (const codec of H264_CODECS) {
-					// 画質を優先する（T105 の4回目・おいもさんの決定 303）。前は 12Mbps・realtime で、実際は約 2.4Mbps だった
+					// 画質を優先する（12Mbps・latencyMode 'realtime' では、実際は約 2.4Mbps しか出なかった）
 					const c = { codec, width: W, height: H, bitrate, bitrateMode: 'variable', framerate: 30, latencyMode: 'quality', avc: { format: 'avc' } };
 					try { const s = await VideoEncoder.isConfigSupported(c); if (s.supported) { cfg = c; break; } } catch (e) { /* 次へ */ }
 				}
@@ -1773,9 +1771,9 @@
 			info: () => codecName + '・目標 ' + Math.round(bitrate / 1e6) + 'Mbps・画質優先' + (color ? '・' + (color.fullRange ? 'フルレンジ' : 'ふつうの範囲') : '')
 		};
 	}
-	/* ── 映像を右の余白に出すか（決定 333・348・349） ─────────────────────────────
+	/* ── 映像を右の余白に出すか ─────────────────────────────
 	 * 本文の幅は 720px までは詰めてよい。映像は高さ 400px（枠の中の 200px の2倍）より小さくなるなら、右に出す意味が薄いので枠の中に戻す（幅 971px 以上・高さ 499px 以上で右）。
-	 * 戻り値 { side, w, h, mainW, shift }。shift は本文を左へ寄せる量（中央のままで入るなら 0）。lab/pc-capture-mock.html の layoutCapture と同じ計算 */
+	 * 戻り値 { side, w, h, mainW, shift }。shift は本文を左へ寄せる量（中央のままで入るなら 0） */
 	const SIDE = { mainMin: 720, videoMinH: 400, edge: 16, ratio: 984 / 1804, wrapMax: 1024 };
 	function sideLayout(W, Vh, barH) {
 		const room = W - SIDE.mainMin - SIDE.edge * 2;           // 本文を一番詰めたときの右の余白
@@ -1791,18 +1789,17 @@
 
 	/* ── 取り込みの一回分 ─────────────────────────────
 	 * begin() は押した操作の中で呼ぶ（getDisplayMedia は操作の中でしか開けない）。選ぶのをやめたときは NotAllowedError のまま投げる。
-	 * ウィンドウの絵を読むだけで、ゲームには触れない（入力・操作・書き込みをしない）。映像はこの PC の中だけで使い、どこへも送らない。
 	 * hooks.onTick({ area, width, height, rest })  … 0.5秒ごと。area は今の領域（consensus の結果）、rest は残りの秒
 	 * hooks.onStop(reason) … 止まったとき1回。reason は stop（ボタン）・limit（上限）・ended（共有を止めた）・resize（途中で大きさが変わった）・error
 	 * 戻り値 { stream, stop(), open(signal), dispose() }。open は止まったあとに呼び、結合の流れへ渡す出どころを返す。見つからないときは capFail の付いたエラーを投げる */
 	const config = { limitSec: 180, detectMs: 700 };
 	const DISPLAY_OPTIONS = { video: { displaySurface: 'window', frameRate: { ideal: 30, max: 30 }, resizeMode: 'none', cursor: 'never' }, audio: false, selfBrowserSurface: 'exclude', monitorTypeSurfaces: 'exclude', surfaceSwitching: 'exclude', systemAudio: 'exclude' };
-	/* 取り込みの前後で、ゲームの画面（パネル）が見つからなかった区間を切り落とす（T156）。
+	/* 取り込みの前後で、ゲームの画面（パネル）が見つからなかった区間を切り落とす。
 	 * ウィンドウを選んでからゲームへ戻るまでの間（全画面のゲームは、ブラウザに切り替えている間に別の画になることがある）が動画の頭に入ると、
 	 * 選ぶ側（selectFrames）は最初の画を「同じ画面」の基準にするので、因子の画面の部分を使えず「因子の画面を見つけられませんでした」になりうる。
 	 * 窓を調べた結果（0.7秒ごと）のうち、まとめた矩形と同じ（±2px）結果が出た最初と最後の時刻の間だけを使う。差が TRIM.min 秒未満なら切らない
-	 * （始めから終わりまで見つかっていれば、最初の結果は 0 秒・最後の結果は終わりの 0.7 秒以内なので切らない。今までどおり）。
-	 * T156 の作り物（全画面の録画の前に 1.5秒の別の画）で、切らないと「本文の帯が想定の範囲の外」（band）・切ると 3人に分かれることを確かめた */
+	 * （始めから終わりまで見つかっていれば、最初の結果は 0 秒・最後の結果は終わりの 0.7 秒以内なので切らない）。
+	 * 実測（全画面の録画の前に 1.5秒の別の画を足した動画）: 切らないと「本文の帯が想定の範囲の外」（band）、切ると 3人に分かれる */
 	const TRIM = { min: 0.5 };
 	function matchSpan(list, a, duration) {
 		const ts = list.filter((r) => r.ok && r.at != null && Math.abs(r.x - a.x) <= 2 && Math.abs(r.y - a.y) <= 2 && Math.abs(r.w - a.w) <= 2 && Math.abs(r.h - a.h) <= 2).map((r) => r.at);
@@ -1818,7 +1815,7 @@
 		});
 	}
 	const capFail = (kind, msg) => Object.assign(new Error(msg || kind), { capFail: kind });
-	// 開発ログ（T156。おいもさんの環境での取り込みの様子を後から読めるように。js/landscape-panel.js の [横画面] の行と同じ出し方）
+	// 開発ログ（利用者の環境での取り込みの様子を後から読めるように。js/landscape-panel.js の [横画面] の行と同じ出し方）
 	function devLog(s) { try { if (typeof devGeometry !== 'undefined' && devGeometry && devGeometry.push) devGeometry.push(s); } catch (e) { /* 何もしない */ } }
 	// 窓を調べた結果のまとめ（大きさ・横画面と判定したか・パネルの見つけ方の結果・かかった時間）
 	function describeDetect(w, h, st, a) {
@@ -1831,13 +1828,13 @@
 	async function begin(hooks) {
 		const stream = await navigator.mediaDevices.getDisplayMedia(DISPLAY_OPTIONS);
 		const track = stream.getVideoTracks()[0];
-		// 診断用の控え（T223。映像の設定と、届いた・圧縮したフレームの数と間隔。取り込みの動きは変えない）
+		// 診断用の控え（映像の設定と、届いた・圧縮したフレームの数と間隔。取り込みの動きは変えない）
 		const SETTING_KEYS = ['width', 'height', 'frameRate', 'aspectRatio', 'displaySurface', 'resizeMode', 'logicalSurface', 'cursor', 'screenPixelRatio'];   // deviceId などは控えない
 		const settingsNow = () => { try { const s = track.getSettings ? track.getSettings() : {}; const o = {}; SETTING_KEYS.forEach((k) => { if (s[k] !== undefined) o[k] = s[k]; }); return o; } catch (e) { return {}; } };
 		const settingsAtStart = settingsNow();
 		let settingsAtStop = null;
 		const count = { received: 0, encoded: 0, dropped: 0, gapSumUs: 0, gapMaxUs: 0, gaps: 0 };
-		// 因子一覧が働くページ（スイッチ・隠しの入口）だけ、圧縮の目標を上げる（T224・H4。値は js/factor-list.js の CAPTURE_BITRATE）。ほかは今のまま
+		// 因子一覧が働くページ（スイッチ・隠しの入口）だけ、圧縮の目標を上げる（値は js/factor-list.js の CAPTURE_BITRATE）。ほかは encodeSink の既定
 		const sink = encodeSink(window.UmaFactorList && UmaFactorList.ENABLED && UmaFactorList.CAPTURE_BITRATE ? { bitrate: UmaFactorList.CAPTURE_BITRATE } : {});
 		const tap = track.clone();
 		const reader = new MediaStreamTrackProcessor({ track: tap }).readable.getReader();
@@ -1901,7 +1898,7 @@
 			if (rest <= 0) stop('limit');
 		}, 500);
 		track.addEventListener('ended', () => stop('ended'));
-		// 映像の大きさと設定・フレームの数（診断の文と診断用の保存。T223）
+		// 映像の大きさと設定・フレームの数（診断の文と診断用の保存）
 		const info = () => ({ width: c.w, height: c.h, settings: settingsAtStart, settingsAtStop,
 			frames: { received: count.received, encoded: count.encoded, dropped: count.dropped,
 				meanIntervalMs: count.gaps ? Math.round(count.gapSumUs / count.gaps / 100) / 10 : null, maxIntervalMs: Math.round(count.gapMaxUs / 100) / 10 } });
@@ -1927,9 +1924,9 @@
 				try {
 					const t1 = performance.now(), st = await steadySource(src, signal);
 					devLog(tag + '切り出し ' + src.width + 'x' + src.height + '・動く帯 ' + (st.band ? st.band.top + '〜' + st.band.bottom : 'なし') + '（' + Math.round(performance.now() - t1) + 'ms）');
-					// 因子一覧（6人分）はタブの帯を読むので、塗り直す前の出どころも渡す（T221。閉じるのは st.src だけでよい）
+					// 因子一覧（6人分）はタブの帯を読むので、塗り直す前の出どころも渡す（閉じるのは st.src だけでよい）
 					if (st.src !== src && window.UmaFactorList && UmaFactorList.ENABLED) st.src.unsteadied = src;
-					// 診断用の保存（T223・隠しの入口だけ）: 圧縮した映像と、その中の切り出しの矩形・使い始めの時刻
+					// 診断用の保存（隠しの入口だけ）: 圧縮した映像と、その中の切り出しの矩形・使い始めの時刻
 					if (window.UmaFactorList && UmaFactorList.TRIAL) st.src.captureDiag = { blob: sink.blob(), offset: cut ? span.t0 : 0, rect: { x: a.x, y: a.y, w: a.w, h: a.h },
 						info: Object.assign(info(), { how: a.how, outW: a.outW || null, outH: a.outH || null, durationSec: base.duration, codec: sink.info() }) };
 					return st.src;
