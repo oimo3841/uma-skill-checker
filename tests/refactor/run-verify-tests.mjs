@@ -1,0 +1,90 @@
+// test:verify の §1〜§5 が、リファクタリングの変更を正しく数えるかの検査（T281）。
+//
+//   npm run test:verify-self      （約2分。製品は変えない）
+//
+// リポジトリの写しを output/scratch/verify-tests/ に作り、そこでわざと変えて run-verify.mjs を回し、出た行を見る。
+// 写しには CLAUDE.md などが無いので「総合」は見ない（§1〜§5 の行だけを見る）。
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { ensureInternals, stripComments } from './lib/code.mjs';
+import { readProducts, REPO, git } from './lib/source.mjs';
+import { moveAll } from './lib/sample-move.mjs';
+
+ensureInternals();
+let ok = 0, ng = 0;
+const check = (c, label, d) => { if (c) ok++; else ng++; console.log((c ? '[OK] ' : '[NG] ') + label + (c ? '' : '  ' + JSON.stringify(d))); };
+
+const DIR = path.join(REPO, 'output', 'scratch', 'verify-tests');
+fs.rmSync(DIR, { recursive: true, force: true });
+fs.mkdirSync(path.dirname(DIR), { recursive: true });
+git(['clone', '--quiet', '--shared', REPO, DIR]);
+const inClone = (...a) => git(a, { cwd: DIR });
+inClone('config', 'user.name', 'verify-tests');
+inClone('config', 'user.email', 'verify-tests');
+// 検査の道具と製品は、作業ツリーの今の中身にそろえる
+fs.cpSync(path.join(REPO, 'tests'), path.join(DIR, 'tests'), { recursive: true });
+const now = readProducts(null);
+const put = (m) => { for (const [p, c] of m) fs.writeFileSync(path.join(DIR, p), c); };
+const commit = (msg) => { inClone('add', '-A'); inClone('commit', '-q', '--allow-empty', '-m', msg); };
+put(now);
+commit('base');
+const reset = () => { inClone('checkout', '-q', '--', '.'); inClone('clean', '-fdq'); };
+const verify = () => {
+	const r = spawnSync(process.execPath, [path.join(DIR, 'tests/visual/run-verify.mjs')], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 26 });
+	const out = r.stdout.split('=== 6.')[0].split('\n');
+	return { out, ng: out.filter((l) => l.startsWith('[NG]')), has: (s) => out.some((l) => l.includes(s)), err: r.stderr, done: r.stdout.includes('=== 6.') };
+};
+
+const today = new Date().toLocaleDateString('sv-SE');
+const SHARED = 'js/ocr-page-shared.js', VER = today + 'a', HEAD = "const OCR_PAGE_SHARED_JS_VERSION = '" + VER + "';\n";
+
+{
+	const r = verify();
+	check(r.done && r.ng.length === 0 && r.has(SHARED + ' はまだ無く、どのページも読んでいない'), '何も変えない写し: §1〜§5 に NG が無い', r.ng.length ? r.ng : r.err);
+}
+{
+	const m = new Map();
+	for (const p of now.keys()) if (/\.(html|js)$/.test(p) && !/^(index\.html|js\/common\.js)$/.test(p)) m.set(p, stripComments(p, now.get(p).toString('utf8')));
+	put(m);
+	const r = verify();
+	check(r.done && r.ng.length === 0, '全部の説明文を消した写し: §1〜§5 に NG が無い（exam.html の data-hdr-short を「失われた」と数えない）', r.ng);
+	reset();
+}
+const moved = moveAll(now, SHARED, HEAD, VER).h;
+{
+	put(moved);
+	const r = verify();
+	check(r.done && r.ng.length === 0, '両ページで同じ関数を ' + SHARED + ' へ移した写し: §1〜§5 に NG が無い', r.ng);
+	check(r.has('[移動] special.html から') && r.has('[移動] exam.html から'), '移った目印を [移動] の行に出す', r.out.filter((l) => l.includes('移動')));
+	check(r.has('special.html の ocr-page-shared.js の ?v= が ' + VER) && r.has('exam.html の ocr-page-shared.js の ?v= が ' + VER) && r.has(SHARED + ' が構文エラーなし') && r.has(SHARED + ' に版の定数'), '新しいファイルの版と構文を見ている', r.out.filter((l) => l.includes('shared')));
+	commit('moved');
+}
+{
+	// 移したあとの commit から: 版を下げる・画面の要素を本当に消す・共通ファイルの目印を消す
+	const s = moved.get(SHARED), html = moved.get('special.html');
+	const id = [...s.matchAll(/getElementById\('([^']+)'\)/g)].map((m) => m[1]).find((x) => html.includes(' id="' + x + '"') && !html.includes("getElementById('" + x + "')"));
+	const data = [...new Set([...s.matchAll(/\b(data-[a-z0-9-]+)/g)].map((m) => m[1]))].pop();
+	put([[SHARED, s.replace(VER, '2020-01-01a').replaceAll(data, 'data-zz')], ['special.html', html.replace(' id="' + id + '"', ' ')]]);
+	const r = verify();
+	check(r.ng.some((l) => l.includes(SHARED + ' の版が HEAD から逆行していない')), '共通ファイルの版を下げた写し → NG', r.ng);
+	check(r.ng.some((l) => l.includes('special.html の ocr-page-shared.js の ?v=')) && r.ng.some((l) => l.includes('exam.html の ocr-page-shared.js の ?v=')), '共通ファイルの版と ?v= がずれた写し → NG', r.ng);
+	check(!!id && r.ng.some((l) => l.includes('special.html の id が1つも失われていない') && l.includes(id)), '画面の要素（#' + id + '）を消した写し → 共通ファイルに探す所が残っていても NG', r.ng);
+	check(r.ng.some((l) => l.includes(SHARED + ' の data-* が1つも失われていない') && l.includes(data)), '共通ファイルから ' + data + ' を消した写し → NG', r.ng);
+	reset();
+}
+{
+	fs.rmSync(path.join(DIR, SHARED));
+	const r = verify();
+	check(r.ng.some((l) => l.includes(SHARED + ' はまだ無く、どのページも読んでいない')), 'ページが読むのに共通ファイルが無い写し → NG', r.ng);
+	reset();
+	put([[SHARED, moved.get(SHARED).replace(HEAD, '') + '\nfunction (']]);
+	put([['exam.html', moved.get('exam.html').replace(/[\t ]*<script src="js\/ocr-page-shared[^\n]*\n/, '')]]);
+	const q = verify();
+	check(q.ng.some((l) => l.includes('に版の定数')), '共通ファイルに版の定数が無い写し → NG', q.ng);
+	check(q.ng.some((l) => l.includes(SHARED + ' が構文エラーなし')), '共通ファイルの構文が壊れた写し → NG', q.ng);
+	check(q.ng.some((l) => l.includes('exam.html の ocr-page-shared.js の ?v=')), 'exam.html が共通ファイルを読まない写し → NG', q.ng);
+}
+fs.rmSync(DIR, { recursive: true, force: true });
+console.log('\n=== ' + (ng ? 'NG ' + ng + '件・' : '') + 'OK ' + ok + '件 ===');
+process.exit(ng ? 1 : 0);

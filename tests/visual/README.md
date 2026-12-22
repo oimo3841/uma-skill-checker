@@ -79,7 +79,8 @@ npm run test:visual:capture -- after --compare   # 変更後＋前後比較画�
 | `lib/serve.mjs` | テスト用の静的サーバ。`file://` だと JSON の fetch が CORS で落ちるため |
 | `lib/fixtures.mjs` | 代表データと、ページを開く／結果表を作るヘルパー |
 | `run-smoke.mjs` | 機能スモークテスト。版ずれ警告とCDN遮断時の案内が出ることも確認する |
-| `run-verify.mjs` | 納品前チェック。**リポジトリ実ファイルだけ**を見る |
+| `run-verify.mjs` | 納品前チェック。**リポジトリ実ファイルだけ**を見る（数え方を直したら `npm run test:verify-self`） |
+| `../refactor/` | 動きが変わっていないことを確かめる道具（コメントの整理・関数の移動のとき）。使い方は `tests/refactor/README.md` |
 | `run-capture.mjs` | スクリーンショットと前後比較画像 |
 
 ## 検査の回し方の決まり（恒久ルール22 の道具の部分）
@@ -116,11 +117,13 @@ npm run test:visual:capture -- after --compare   # 変更後＋前後比較画�
    どのページがどのファイルを読むかは `CSS_LINKS` に書いてある（読まないはずのファイルを読んでいないかも見る）。
    special.html と exam.html の**引き出しパネルの iframe `uma-skill-deck.html?v=`** も含む
    （deck.js の版に合わせる決まりだが、<script src> と違って目に付きにくく、実際に取り残されたことがある）。
-   **`js/stitch.js` も21セッション目から対象**（`STITCH_JS_VERSION` と special・exam の `?v=` の3点）
+   **`js/stitch.js` も21セッション目から対象**（`STITCH_JS_VERSION` と special・exam の `?v=` の3点）。
+   `js/ocr-page-shared.js`（両ページの共通の処理を移す先）は、ファイルができたときから3点一致に入る。無い間は、どのページも読んでいないことを見る
 2. 変更してはいけないファイル（`index.html` / `js/common.js`）が未変更か
    （`exam.html` は第2段階の着手で対象から外し、3〜5 の検査対象へ移した。
    `js/stitch.js` は21セッション目に凍結を解き、代わりに 1 の3点一致へ載せた）
-3. `id` と `data-*` が1つも失われていないか（HEAD と比較。`special.html` / `exam.html` / `uma-skill-deck.html` / 共有JS 2本）
+3. `id` と `data-*` が1つも失われていないか（HEAD と比較。`special.html` / `exam.html` / `uma-skill-deck.html` / 共有JS）。
+   3 と 4 は、コメントを除いた中身で数える。ページが読む共有JS へ移ったものは「失われた」とせず、`[移動]` の行で出す
 4. 消した class を JS が名前で掴んでいないか
    - `classList` / `className=` … そのページの JS でのみ危険
    - `querySelector` 系 … 文書全体を探すのでファイル横断で危険

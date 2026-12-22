@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { REPO_ROOT } from './lib/serve.mjs';
+import { classes, lostSelectors } from './lib/selector-assets.mjs';
 
 let ok = true;
 const warnings = [];
@@ -27,21 +28,6 @@ function head(p) {
 	const r = spawnSync('git', ['show', 'HEAD:' + p], { cwd: REPO_ROOT, encoding: 'utf8' });
 	return r.status === 0 ? r.stdout : '';
 }
-
-/** class 属性に現れるトークン（テンプレート内の ${...} は除く） */
-function classes(src) {
-	const out = new Set();
-	for (const m of src.matchAll(/class\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
-		for (const t of (m[1] || m[2] || '').split(/\s+/)) {
-			if (!t || t.includes('${') || ['+', "'", ':', '?'].includes(t)) continue;
-			out.add(t);
-		}
-	}
-	return out;
-}
-const ids = (s) => new Set([...s.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1])
-	.concat([...s.matchAll(/getElementById\('([^']+)'\)/g)].map((m) => m[1])));
-const datas = (s) => new Set([...s.matchAll(/\b(data-[a-z0-9-]+)/g)].map((m) => m[1]));
 
 /** classList / className = で名指ししているクラス（そのページのJSでのみ危険） */
 function grabLocal(sources) {
@@ -68,9 +54,18 @@ function grabQuery(sources) {
 
 const ALL_JS = ['special.html', 'uma-skill-deck.html', 'exam.html', 'index.html', 'card-event-input.html',
 	'js/common.js', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'js/stitch.js', 'js/skillset-cards.js', 'js/skillset-ocr.js', 'js/theme.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js', 'js/deck-alpha-send.js', 'js/deck-alpha-send-ui.js', 'js/stitch-fit.js'];
+/* UmaStar と UmaExam の両方が読む共通ファイルで、これから作るもの（T281。リファクタリングの順10〜12 で js/ocr-page-shared.js を作る）。
+   ファイルがまだ無い間は、どのページからも読まれていないことだけを見る。できたら、版の3点一致・構文・目印・class の検査にそのまま入る。
+   ページから別のファイルへ処理を移すときは、ここに1行足す。 */
+const PAGE_SHARED = [
+	{ file: 'js/ocr-page-shared.js', version: /OCR_PAGE_SHARED_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
+].map((x) => ({ ...x, exists: fs.existsSync(path.join(REPO_ROOT, x.file)) }));
+const sharedOf = (p) => PAGE_SHARED.filter((x) => x.exists && x.pages.includes(p)).map((x) => x.file);
+ALL_JS.push(...PAGE_SHARED.filter((x) => x.exists).map((x) => x.file));
 // 15セッション目: exam.html を「変更してはいけないファイル」から外し、
 // special.html と同じくセレクタ資産・class・構文の検査対象に移した（第2段階の着手）。
-const TARGETS = ['special.html', 'exam.html', 'uma-skill-deck.html', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck.js'];
+const TARGETS = ['special.html', 'exam.html', 'uma-skill-deck.html', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck.js',
+	...PAGE_SHARED.filter((x) => x.exists).map((x) => x.file)];
 
 console.log('=== 1. バージョン文字列の整合 ===');
 // 共通CSSは3ファイル（tokens / common / shell）で版は1つ。
@@ -251,6 +246,18 @@ for (const [p, pat, ver, name] of [
 	const q = [...read(p).matchAll(pat)].map((m) => m[1]);
 	check(q.length === 1 && q[0] === ver, `${p} の ${name} の ?v= が ${ver}`, q);
 }
+for (const x of PAGE_SHARED) {
+	const name = path.basename(x.file), pat = new RegExp('js/' + name.replace(/\./g, '\\.') + '(?:\\?v=([0-9a-z-]+))?', 'g');
+	// 読み込みの行だけを見る（説明文の中の名前は数えない）
+	const links = (p) => [...read(p).matchAll(/<script\b[^>]*\bsrc="([^"]*)"/g)].flatMap((m) => [...m[1].matchAll(pat)]).map((m) => m[1] || '(版なし)');
+	if (!x.exists) {
+		check(x.pages.every((p) => links(p).length === 0), x.file + ' はまだ無く、どのページも読んでいない', x.pages.map((p) => p + ': ' + links(p).length));
+		continue;
+	}
+	x.ver = (x.version.exec(read(x.file)) || [])[1];
+	check(!!x.ver, x.file + ' に版の定数（' + x.version.source.split(' ')[0] + '）がある', x.ver);
+	for (const p of x.pages) { const q = links(p); check(q.length === 1 && q[0] === x.ver, `${p} の ${name} の ?v= が ${x.ver}`, q); }
+}
 check(masterJsonVer === masterVer,
 	'js/uma-skill-deck-core.js の MASTER_JSON_VERSION がマスターの masterVersion と一致',
 	{ 'core.js': masterJsonVer, 'uma-skill-deck-skills.json': masterVer });
@@ -322,6 +329,7 @@ const VERSIONED = [
 	['js/effect-mode.js', effectModeVer, /EFFECT_MODE_JS_VERSION = '([^']+)'/],
 	['js/manual-color.js', manualColorVer, /MANUAL_COLOR_JS_VERSION = '([^']+)'/],
 	['js/stitch-fit.js', stitchFitVer, /STITCH_FIT_JS_VERSION = '([^']+)'/],
+	...PAGE_SHARED.filter((x) => x.exists && x.ver).map((x) => [x.file, x.ver, x.version]),
 	['css/tokens.css', cssVer, /--common-css-version:\s*"([^"]+)"/],
 	// マスターは JSON の中の masterVersion が版。**中身を変えたのに版を据え置く**と
 	// ?v= も動かず、公開側の10分キャッシュに古い本文が残り続ける（71セッション目・段7）。
@@ -562,13 +570,28 @@ const INTENTIONALLY_REMOVED = {
 	// 2026-11-08（T130）: 2列の模式図の左の上段（data-stitch-wire-top2）を消した（編成は3列目〔data-stitch-wire-col3〕へ移した）。免除は置かず、commit で HEAD から消える。
 	};
 
+/* §3・§4 は説明文（コメント）を除いた中身で数える（T281）。説明文の中にしか無い目印（例: exam.html の data-hdr-short）を数えると、
+   説明文を消しただけで「失われた」になるため。除くのは tests/refactor/strip-cli.mjs（構文を読んで、文字列の中の // などは残す）。 */
+const live = (() => {
+	const input = {};
+	for (const p of [...TARGETS, ...PAGE_SHARED.filter((x) => x.exists).map((x) => x.file)]) { input['HEAD:' + p] = head(p); input[p] = read(p); }
+	const r = spawnSync(process.execPath, ['--expose-internals', '--no-warnings', path.join(REPO_ROOT, 'tests/refactor/strip-cli.mjs')],
+		{ cwd: REPO_ROOT, input: JSON.stringify(input), encoding: 'utf8', maxBuffer: 1 << 28 });
+	let out = null;
+	try { out = r.status === 0 ? JSON.parse(r.stdout) : null; } catch (e) { out = null; }
+	check(!!out, '§3・§4 のために、製品のファイルから説明文を除けた', out ? undefined : (r.stderr || '').slice(-400));
+	return out || input;
+})();
+const liveShared = (p) => sharedOf(p).map((f) => live[f]).join('\n');
+
 console.log('\n=== 3. セレクタ資産（id / data-*）の保全 ===');
 for (const p of TARGETS) {
-	const b = head(p), a = read(p);
+	const lost = lostSelectors(live['HEAD:' + p], live[p], liveShared(p));
 	const allow = new Set(INTENTIONALLY_REMOVED[p] || []);
 	// 免除リストは id と data-* の両方に効かせる。JSが生成するマークアップでは、
 	// 部品ごと作り替えたときに id ではなく data-* が消えることのほうが多いため。
-	const gone = [...ids(b)].filter((x) => !ids(a).has(x)).concat([...datas(b)].filter((x) => !datas(a).has(x)));
+	const gone = [...lost.ids, ...lost.datas];
+	if (lost.moved.length > 0) console.log('     [移動] ' + p + ' から ' + sharedOf(p).join('・') + ' へ移った目印(' + lost.moved.length + '): ' + lost.moved.join(' '));
 	const excused = gone.filter((x) => allow.has(x));
 	const lostId = gone.filter((x) => !allow.has(x) && !x.startsWith('data-'));
 	const lostData = gone.filter((x) => !allow.has(x) && x.startsWith('data-'));
@@ -589,9 +612,10 @@ const SIBLINGS = {
 };
 const queryAll = grabQuery(ALL_JS.map(read));
 for (const [p, sources] of Object.entries(SIBLINGS)) {
-	const before = classes(head(p)), after = classes(read(p));
+	// 共通ファイルへ移った class は、消えたと数えない
+	const before = classes(live['HEAD:' + p]), after = new Set([...classes(live[p]), ...classes(liveShared(p))]);
 	const removed = [...before].filter((c) => !after.has(c));
-	const local = grabLocal(sources.map(read));
+	const local = grabLocal([...sources, ...sharedOf(p)].map(read));
 	check(removed.filter((c) => local.has(c)).length === 0,
 		p + ': 消したclassを同ページのJSが付け外ししていない', removed.filter((c) => local.has(c)));
 	check(removed.filter((c) => queryAll.has(c)).length === 0,
@@ -614,7 +638,7 @@ for (const p of ['special.html', 'exam.html', 'uma-skill-deck.html', 'css/styleg
 		check(r.status === 0, `${p} の<script>#${i} が構文エラーなし`, (r.stderr || '').slice(0, 160));
 	});
 }
-for (const p of ['js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'js/common.js', 'js/stitch.js', 'js/skillset-cards.js', 'js/skillset-ocr.js', 'js/theme.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js', 'js/stitch-fit.js']) {
+for (const p of ['js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'js/common.js', 'js/stitch.js', 'js/skillset-cards.js', 'js/skillset-ocr.js', 'js/theme.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js', 'js/stitch-fit.js', ...PAGE_SHARED.filter((x) => x.exists).map((x) => x.file)]) {
 	const r = spawnSync(process.execPath, ['--check', path.join(REPO_ROOT, p)], { encoding: 'utf8' });
 	check(r.status === 0, p + ' が構文エラーなし', (r.stderr || '').slice(0, 160));
 }
