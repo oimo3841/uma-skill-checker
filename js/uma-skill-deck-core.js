@@ -19,7 +19,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-23c';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-23d';
 
 	/* ============================================================
 	 * 定数
@@ -10118,31 +10118,6 @@
 	}
 
 	/* ============================================================
-	 * テンプレート管理UI（一覧・作成・編集・削除）。関数は createTemplateManager（スキルの説明・進化・編成パネルの部品のあと）
-	 *
-	 * 呼び出し元は「空のコンテナ要素」を1つ渡すだけでよい。中身の描画・
-	 * イベント処理はすべてこのモジュールが持つため、uma-skill-deck.html と
-	 * special.html で同じ挙動・同じ見た目になる。
-	 * ============================================================ */
-
-	/**
-	 * createTemplateManager の options（主なもの）:
-	 *   selectable        … true にすると各行にラジオが付き、1つを選択できる（OCRツール側で使う）
-	 *   draftScopeKey     … 文字列を渡すと「ドラフト」（保存しない一時的な対象スキルセット）を
-	 *                       一覧の先頭に出し、その内容を localStorage に永続化する。
-	 *                       省略するとテンプレートだけを扱う（uma-skill-deck.html はこちら）。
-	 *   onSelectionChange … 選択が変わったとき fn(selection|null)。selection は getSelection() と同じ形。
-	 *   onChange          … テンプレート/ドラフトが変化したとき fn()
-	 *   onViewChange      … 一覧⇄編集が切り替わったとき fn('list'|'editor')
-	 *   screenshotEntry   … { label, onClick } を渡すと、編集画面の入口の並び（「テキストで検索」と
-	 *                       「リストを貼り付けて追加」の間）に「スクショで追加」を出す。
-	 *                       押したときの処理は呼び出し元（special.html。撮影ガイドを開く）が持つ。
-	 *                       省略すると出ない（uma-skill-deck.html はこちら）。
-	 *
-	 * 呼び出し元がテンプレートIDやドラフトの区別を意識しなくて済むよう、
-	 * 選択結果は getSelection() が返す { kind, id, name, skillIds } に統一している。
-	 */
-	/* ============================================================
 	 * スキルの説明（ⓘ と名前の長押し）
 	 *
 	 * **要素に付ける部品**（`attachSkillInfo(el, { skillId, getLine })`）。編成パネル・周回因子セットの描画コードには
@@ -13898,6 +13873,31 @@
 		};
 	}
 
+	/* ============================================================
+	 * テンプレート管理UI（一覧・作成・編集・削除）
+	 *
+	 * 呼び出し元は「空のコンテナ要素」を1つ渡すだけでよい。中身の描画・
+	 * イベント処理はすべてこのモジュールが持つため、uma-skill-deck.html と
+	 * special.html で同じ挙動・同じ見た目になる。
+	 * ============================================================ */
+
+	/**
+	 * options（主なもの。ここに無いものは、関数の先頭で読む所に説明がある）:
+	 *   selectable        … true にすると各行にラジオが付き、1つを選択できる（OCRツール側で使う）
+	 *   draftScopeKey     … 文字列を渡すと「ドラフト」（保存しない一時的な対象スキルセット）を
+	 *                       一覧の先頭に出し、その内容を localStorage に永続化する。
+	 *                       省略するとテンプレートだけを扱う（uma-skill-deck.html はこちら）。
+	 *   onSelectionChange … 選択が変わったとき fn(selection|null)。selection は getSelection() と同じ形。
+	 *   onChange          … テンプレート/ドラフトが変化したとき fn()
+	 *   onViewChange      … 描画のたびに fn('list')（一覧と編集は1画面なので、いつも 'list'）
+	 *   screenshotEntry   … { label, onClick } を渡すと、編集画面の入口の並び（「テキストで検索」と
+	 *                       「リストを貼り付けて追加」の間）に「スクショで追加」を出す。
+	 *                       押したときの処理は呼び出し元（special.html。撮影ガイドを開く）が持つ。
+	 *                       省略すると出ない（uma-skill-deck.html はこちら）。
+	 *
+	 * 呼び出し元がテンプレートIDやドラフトの区別を意識しなくて済むよう、
+	 * 選択結果は getSelection() が返す { kind, id, name, skillIds } に統一している。
+	 */
 	function createTemplateManager(container, options) {
 		injectStyles();
 		const opts = options || {};
@@ -13908,15 +13908,11 @@
 		const setLabel = opts.setLabel || DEFAULT_SET_LABEL;
 		// A（スキルセット）を「同じ層に並ぶ選択肢の1つ」として見せるか。**B・C が並ぶ画面（special の②）だけ真。**
 		// 真のときは (1) A に見出し「スキルセット」を出し (2) それを枠の左上に接する出っ張りにして
-		// (3) A の中身を枠で囲う（段K）。Deck 単体ページは A しか無く、入れ物も「スキルセット」なので、
-		// 出すと「スキルセット（0／10件）」の下にもう一度「スキルセット」が出て二重に見える（実機で確認）。
-		// **C-69 では `sectionHeadings`（見出しを出すか）だった。** 段K で枠と出っ張りも同じ条件で出る
-		// ようになり、名前が実態より狭くなったので改名した（F-59 と同じ考え方。opts の鍵であって
-		// 保存データではないので、改名の影響は core・special.html・smoke に閉じる）。
+		// (3) A の中身を枠で囲う。Deck 単体ページは A しか無く、入れ物も「スキルセット」なので、
+		// 出すと「スキルセット（0／10件）」の下にもう一度「スキルセット」が出て二重に見える。
 		const sectionGrouping = !!opts.sectionGrouping;
 		/**
-		 * **A（スキルセット）と同じ行に並べる、ON/OFF だけの節**（C-2a。段K で A の下から同じ行へ移した）。
-		 * 中身は呼び出し元が渡す（`opts.screenshotEntry` と同じ手口）。
+		 * **A（スキルセット）と並べる、ON/OFF だけの節**。中身は呼び出し元が渡す（`opts.screenshotEntry` と同じ手口）。
 		 * **core は「何を ON にしているのか」を知らない。**
 		 *
 		 *   { key, label, names }
@@ -13925,41 +13921,36 @@
 		 *     names … 「?」で開く一覧に並べる名前の配列。配列か、開くたびに呼ぶ関数。
 		 *             **画面にもここにも名前を書かない**ので、呼び出し元がデータから作って渡す
 		 *
-		 * **種数（`count`）は段K で廃した。** 1行に件数のバッジを出していたが、375px で
-		 * 「スキルセット・シナリオ因子・遺伝子」の3つを1行に収めるには、バッジ2つぶんの
-		 * 101px が入らなかった（字を小さくしても埋まらない）。種数は「?」の一覧の見出し
-		 * （「シナリオ因子（24種）」）が引き続き出している。
-		 *
 		 * 渡さなければ節は1つも出ない（Deck 単体ページ・card-event-input.html）。
 		 */
 		const extraScopes = (Array.isArray(opts.extraScopes) ? opts.extraScopes : []).filter(s => s && s.key);
 		// 並びの行（A の見出し＋ B・C）を出すか。**どちらか一方でもあれば出す** ――
 		// extraScopes だけ渡して sectionGrouping を渡さなかったときに、節が黙って消えないようにする。
 		const grouped = sectionGrouping || extraScopes.length > 0;
-		// セット（段8・C-120。special だけ）。真のときは、選んでいる因子周回とその本育成編成（①）を1つの「セット」として扱う
-		// （①は setHub で選択に従う。②の「本育成編成」の小窓は無く、相手は常に同じセットの①）。Deck 単体ページは渡さない
+		// special だけ真。真のときは、選んでいる因子周回とその本育成編成（①）を1つの「セット」として扱う
+		// （①は setHub で選択に従う。②に「本育成編成」の小窓は無く、相手は常に同じセットの①）。Deck 単体ページは渡さない
 		const setBased = grouped && !!opts.setMode;
-		// 共通の見出しの帯の置き場（段8・B。中身は renderSetBar()）
+		// 共通の見出しの帯の置き場（中身は renderSetBar()）
 		const setBarEl = setBased && opts.setBar && opts.setBar.nodeType === 1 ? opts.setBar : null;
-		// C-235: レース条件のボタンを帯の外（ページのタイトルの行）に描くときの置き場。無ければ今までどおり帯の中
+		// レース条件のボタンを帯の外（ページのタイトルの行）に描くときの置き場。無ければ帯の中
 		const raceSlotEl = setBarEl && opts.raceSlot && opts.raceSlot.nodeType === 1 ? opts.raceSlot : null;
-		// C-235: 編成セットの小窓の入力の囲み（{ mode: 'save'|'rename', value }。開いていなければ null。保存しない）
+		// 編成セットの小窓の入力の囲み（{ mode: 'save'|'rename', value }。開いていなければ null。保存しない）
 		let setListEdit = null;
-		// シナリオ因子／遺伝子のチェックの置き場（段8・E。③の先頭の1行）
+		// シナリオ因子／遺伝子のチェックの置き場（③の先頭の1行）
 		const scopesBarEl = setBased && opts.scopesBar && opts.scopesBar.nodeType === 1 ? opts.scopesBar : null;
 		const scopesHostEl = () => q(container, 'extra-scopes') || (scopesBarEl ? q(scopesBarEl, 'extra-scopes') : null);
-		// 「?」で一覧を開いている節（C-2c）。保存しない（開き直すと閉じている）
+		// 「?」で一覧を開いている節。保存しない（開き直すと閉じている）
 		let scopeHelpKey = null;
 
 		// 選択中のID。null／DRAFT_SELECTION_ID＝「＋ 新規」（ドラフト＝未保存）、それ以外はテンプレートID。
-		// **編集対象＝タブで選んでいるもの**（C-53）。別画面の編集ビューと「開く」は無く、選んだものをその場で編集する。
+		// **編集対象＝タブで選んでいるもの**。選んだものをその場で編集する。
 		let selectedId = null;
-		// ドラフト（「＋ 新規」の中身）。draftScopeKey があれば localStorage に残す（今までどおり userData の外）。
+		// ドラフト（「＋ 新規」の中身）。draftScopeKey があれば localStorage に残す（userData の外）。
 		// 無ければメモリだけで持つ（ページを離れると消える）。
 		let draftScope = draftScopeKey ? loadDraftScope(draftScopeKey) : { skillIds: [], name: '', updatedAt: '' };
 		// 前回の続きがある場合は、そのまま使えるよう最初から選択しておく。
 		if (draftScope.skillIds.length > 0) selectedId = DRAFT_SELECTION_ID;
-		// 直前まで開いていたセット（段13・B2。special の②だけ）。F5 などで読み込み直したときに、そのセットを開く。
+		// 直前まで開いていたセット（special の②だけ）。F5 などで読み込み直したときに、そのセットを開く。
 		// 書き出しの対象外（umaSkillDeck:userData の外。「前回のタブ」と同じ扱い）。削除された・見つからないときは「＋新規」
 		const lastSetKey = setBased && draftScopeKey ? STORAGE_KEY_LAST_SET_PREFIX + draftScopeKey : null;
 		if (lastSetKey) {
@@ -13977,27 +13968,26 @@
 				if (id) global.localStorage.setItem(lastSetKey, id); else global.localStorage.removeItem(lastSetKey);
 			} catch (e) { /* 覚えられなくても動きは変えない */ }
 		}
-		// 後方互換の別名: いま編集している対象（{ kind: 'draft' } または { kind: 'template', obj }）。render() のたびに引き直す。
+		// いま編集している対象（{ kind: 'draft' } または { kind: 'template', obj }）。render() のたびに引き直す。
 		let editing = null;
-		// 分類（C-57 の (7)）: いま開いている分類のタブ。既定は「優先」（tiers に無い id が入る分類）
+		// いま開いている分類のタブ。既定は「優先」（tiers に無い id が入る分類）
 		let currentTier = TIER_DEFAULT;
-		// モード（C-57 の (9)）: null（両方 OFF）／'reclass'（再分類）／'delete'（削除）。保存しない（開き直すと OFF）
+		// モード: null（両方 OFF）／'reclass'（再分類）／'delete'（削除）。保存しない（開き直すと OFF）
 		let mode = null;
-		// 「理論値」の「?」の説明を開いているか（段5。保存しない）
+		// 「理論値」の「?」の説明を開いているか（保存しない）
 		let ptNeedHelpOpen = false;
-		// 「削除」のブラシの選択（段9 のパレットの名残。PALETTE_DELETE＝削除〔C-132〕／null＝何も選んでいない）。保存しない。
-		// ②因子周回 段4（C-226）: アイコンのパレットは無くしたので、初期は何も選んでいない
+		// ②の「削除」の状態（PALETTE_DELETE＝削除／null＝何も選んでいない）。保存しない。
 		const PALETTE_DELETE = 'delete';
 		let paletteSel = null;
-		// ②因子周回 段2: 「◎を○に変えるモード」（入口の◎のボタン）。画面の中だけの状態で保存しない（①の並べ替えと同じ）
+		// 「◎を○に変えるモード」（入口の◎のボタン）。画面の中だけの状態で保存しない（①の並べ替えと同じ）
 		let factorCircleMode = false;
-		// ②因子周回 段3: ②の表示（'cards'＝カード一覧／'table'＝星取表／'group'＝分類〔T29〕）と、星取表の列の漏斗（①の列のキー。null＝並べ替えなし）。
+		// ②の表示（'cards'＝カード一覧／'table'＝星取表／'group'＝分類）と、星取表の列の漏斗（①の列のキー。null＝並べ替えなし）。
 		// 画面の中だけの状態で保存しない（リロードでカード一覧に戻る）。切り替えのボタンを押すたびに FACTOR_VIEWS の順に回る
 		let factorView = 'cards';
 		let factorTableSort = null;
-		// T67: 列のソートをしているカードの ID（カードを変えて列の並びが変わっても、同じカードの列に付け替える。描いたときに覚える）
+		// 列のソートをしているカードの ID（カードを変えて列の並びが変わっても、同じカードの列に付け替える。描いたときに覚える）
 		let factorTableSortCardId = null;
-		// T52（C-262 の (5)(6)）: 星取表の種類の並べ替え（'heal'・'passive'・'debuff'。null＝なし。保存しない）。◎は factorCircleMode と同じ状態（◎を選ぶ＝モードの入り）。
+		// 星取表の種類の並べ替え（'heal'・'passive'・'debuff'。null＝なし。保存しない）。◎は factorCircleMode と同じ状態（◎を選ぶ＝モードの入り）。
 		// 星取表の列見出しのメニューの並べ替え（factorTableSort）・種類の並べ替え・◎は、有効なのは全部で1つだけ（setFactorSort で切り替える）
 		let factorToneSort = null;
 		function factorToneActive() { return factorCircleMode ? 'circle' : factorToneSort; }
@@ -14008,7 +13998,7 @@
 			factorCircleMode = kind === 'tone' && key === 'circle';
 			factorToneSort = kind === 'tone' && key !== 'circle' ? key : null;
 		}
-		// 名前つきのタブ（段7b の ⑫。special の②だけ）。tabNoun は確認・ボタンの呼び名（special は「因子周回」。無ければ setLabel）
+		// tabNoun は、名前つきのタブ（special の②だけ）の確認・ボタンの呼び名（special は「因子周回」。無ければ setLabel）
 		const tabNoun = opts.tabNoun || setLabel;
 		let nameEdit = null;       // 選んでいるタブの名前を編集中なら { value }（確定するまで保存しない）
 		let limitNotice = false;   // 「…は10件までです」の知らせを出しているか（次の操作で消える）
@@ -14017,26 +14007,15 @@
 			'<div class="usd-tm">' +
 				// 見出しと帯のタブ（保存したスキルセットを選ぶ。先頭は「＋ 新規」＝ドラフト）
 				'<div class="uma-subtabs-row" data-usd-el="head"></div>' +
-				/* 名前と 保存・リセット・複製・セットを削除（編成パネルと同じ並び。C-53）。
-				 *
-				 * **73セッション目: 「リセット」を入口の並びからここへ移した。**
-				 * あちらは「スキルを足す入口」の並びで、リセットだけが**足すのではなく消す**操作だった。
-				 * ここは**セットそのものを扱う行**（保存・複製・セットを削除）なので、
-				 * 「このタイトルのセットを作り直す」というリセットの位置づけと揃う。
-				 *
-				 * **「削除」→「セットを削除」。** 拡張後のリセット（中身を空にする）との差が
-				 * 読み取れるようにした。**同じパネルに「削除」が2つあった**
-				 * （ここと、下段の「追加済みスキルを消すモード」）ので、その衝突も解消する。
-				 * **下段の「削除」（モード）は変えない。** */
-				// 段7b の ⑫：special の②（grouped）では、名前の入力欄・「保存」「リセット」「セットを削除」を無くした。
-				// 名前・保存・リセット・削除はタブの ✎ ✓ ↩ × に移した（①本育成編成と同じ部品）。残るのは「複製」だけ
-				// （新しい流れに当てはまらない操作。保存済みの因子周回を選んだときだけ出す）。
+				// 名前と 保存・リセット・複製・セットを削除（編成パネルと同じ並び）。リセットは「足す入口」の並びでなく、セットそのものを扱うここに置く。
+				// 「セットを削除」は、下段の「削除」（追加済みスキルを消すモード）と読み分けられるように呼び分けている。
+				// special の②（grouped）では、名前・保存・リセット・削除はタブの ✎ ✓ ↩ × が持ち（①本育成編成と同じ部品）、
+				// ここには「複製」だけを出す（保存済みの因子周回を選んだときだけ）。
 				(grouped ? '' :
 				'<div class="usd-roster-row usd-tm-name-row">' +
 					'<input type="text" class="usd-input uma-input usd-name-input" data-usd-el="name-input" placeholder="' + esc('新しい' + setLabel + 'の名前') + '"/>' +
 					'<button type="button" class="uma-btn uma-btn--primary" data-usd-act="template-save">保存</button>' +
-					// **押せるときだけ赤く名乗る**（70セッション目・段1・⑪）。取り消しの効く操作だが、
-					// 保存の隣に居るので、他と同じ見た目だと押し間違える。
+					// **押せるときだけ赤く名乗る**。取り消しの効く操作だが、保存の隣に居るので、他と同じ見た目だと押し間違える。
 					// 消すものが1つも無いときは disabled で薄くなる（renderResetBtn）。
 					'<button type="button" class="uma-btn uma-btn--danger" data-usd-act="editor-clear-skills" data-usd-el="clear-skills">' +
 						'<i data-lucide="minus" class="w-3.5 h-3.5" style="display:inline;vertical-align:-2px;"></i> リセット' +
@@ -14044,17 +14023,10 @@
 					'<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="template-duplicate" data-usd-el="dup-btn">複製</button>' +
 					'<button type="button" class="uma-btn uma-btn--ghost" data-usd-act="template-delete" data-usd-el="del-btn">セットを削除</button>' +
 				'</div>') +
-				// ここから下が **A（スキルセット）** のひとまとまり（C-1）。special の②では、
-				// **A と同じ行に B（シナリオ因子）・C（遺伝子）が並ぶ**（C-2a ＋ 段K）。
-				// **囲んだだけで `data-usd-el` は1つも変えていない** ので、renderNameRow / renderTabs /
-				// renderTierRow / renderSelectedList は無変更（どれも q(container, '…') で引くだけで深さを見ない）。
+				// ここから下が **A（スキルセット）** のひとまとまり。B（シナリオ因子）・C（遺伝子）は A と同じ行に並べる
+				// （スキルの一覧の下に置くと、セットを切り替えたときにチェックの変化が見えない）。
 				// 見出しの呼び名は setLabel を通さない ―― A は special でも「スキルセット」のままで、
 				// 入れ物（因子セット）の呼び名とは別（DEFAULT_SET_LABEL の説明を読むこと）。
-				//
-				// **段K の組み替え**: 「スキルセット」「☑ シナリオ因子 ?」「☑ 遺伝子 ?」を同じ行に並べ、
-				// A の中身だけを枠で囲い、「スキルセット」をその枠の左上に接する出っ張りにした。
-				// それまでは A → B → C の縦並びで、**セットを切り替えたときに B・C のチェックが
-				// スキルの一覧の下（40種のセットで 700〜1300px 下）にあって見えなかった**（C-71 の10節）。
 				// 枠と出っ張りの見た目は css/common.css の .uma-section--framed / .uma-section-row。
 				'<div data-usd-el="section-a" class="uma-section' + (grouped ? ' uma-section--framed' : '') + '">' +
 					// 並びの行（A の見出し＋ B・C）。**3つとも無い画面では行ごと出さない**
@@ -14064,102 +14036,72 @@
 							(sectionGrouping ? '<p class="uma-section-head">スキルセット</p>' : '') +
 							// B・C …（opts.extraScopes。無ければ空のまま）。中身は renderExtraScopes() が描く
 							'<div data-usd-el="extra-scopes" class="usd-tm-scopes"></div>' +
-							// 必要スキルPt の合計（段7d の追加・A。special の②だけ。中身は renderPtNeed()）。広い幅だけここに出す（狭い幅は見出しの行の右端）
+							// 必要スキルPt の合計（special の②だけ。中身は renderPtNeed()）。広い幅だけここに出す（狭い幅は見出しの行の右端）
 							'<div class="usd-ptsum-slot" data-usd-el="pt-total-row"></div>' +
 						'</div>'
 					: '') +
 					'<div class="uma-section-body">' +
-					/* 入口の並び。**常に見えている。**
-					 *
-					 * **「スキルの追加」の畳む見出しは 73セッション目に外した**（段11 ⑩ で入れたもの）。
-					 * 入れた理由は「段9 で入口が増え、375px で3段・行の高さ 130px を占めた」こと。
-					 * その後、**並びを折り返さず横に送る形にして1段（30px）に収めた**ので、
-					 * 畳む理由が無くなった。**畳めること自体が、入口を一時的に隠せてしまう**ので、
-					 * 理由が無いなら置かないほうがよい（初めて開いた人に「足す手段が見えない画面」を
-					 * 作り得る）。開閉の状態（`entryRowOpen`）も一緒に取り除いた ――
-					 * **保存先は持っていなかった**ので、残る値の後始末は要らない。 */
+					// 入口の並び。**常に見えている。** 開閉できるようにしない（初めて開いた人に「足す手段が見えない画面」を作り得る）。
 					'<div class="usd-entry-row">' +
-						// 「オススメサポ」（本育成サポカ外スキル。special の②だけ）。入口列の先頭。0530272 のオススメサポの見た目（淡い3色のグラデーション・同じ色の縁）のまま。「脚質オススメ」は同じクラスで同じ見た目
+						// 「オススメサポ」（本育成サポカ外スキル。special の②だけ）。入口列の先頭
 						(setBased ? '<button type="button" class="uma-btn usd-outside-entry" data-usd-act="outside-open" data-usd-el="outside-open" aria-haspopup="dialog">' +
 							'<i data-lucide="sparkles" class="w-3.5 h-3.5" style="display:inline;vertical-align:-2px;"></i> オススメサポ</button>' : '') +
-							// 「脚質オススメ」（2026-10-21。special の②だけ）。オススメサポの直後。オススメサポと同じクラス（usd-outside-entry）
+							// 「脚質オススメ」（special の②だけ）。オススメサポと同じクラス（usd-outside-entry）で同じ見た目
 							(setBased ? '<button type="button" class="uma-btn usd-outside-entry" data-usd-act="style-open" data-usd-el="style-open" aria-haspopup="dialog">' +
 								'<i data-lucide="flag" class="w-3.5 h-3.5" style="display:inline;vertical-align:-2px;"></i> 脚質オススメ</button>' : '') +
-						// 4つの入口（条件で検索・緑スキル・テキストで検索・スクショで追加）。special の②（setBased）では行に置かず、虫眼鏡の小窓に並べる（C-235）
+						// 4つの入口（条件で検索・緑スキル・テキストで検索・スクショで追加）。special の②（setBased）では行に置かず、虫眼鏡の小窓に並べる
 						(setBased ? '' : entryPickHtml()) +
-						// 「未収録スキルを追加」（editor-pick-custom）は 2026-09-27 に廃止した（C-100）
-						/* **「リセット」はここから名前の行へ移した**（73セッション目）。
-						   C-3 では「消す範囲が位置から分かる」ようにA の中へ置いていたが、
-						   **消す範囲が B・C（シナリオ因子・遺伝子）まで広がった**ので、
-						   A の中に居ると逆に範囲が狭く読める。**名前の行＝セットそのものを扱う行**が正しい場所。 */
 					'</div>' +       // .usd-entry-row
-					// 分類の切り替え（超優先／優先／通常。C-57 の (7)）。追加の入口はいま選んでいる分類に足す
-					// 「本育成編成」（段7の E。special の②だけ。中身は renderRosterLink()）
+					// 「本育成編成」（special の②だけ。中身は renderRosterLink()）
 					'<div class="usd-roster-link" data-usd-el="roster-link" hidden></div>' +
 					'<div class="usd-tier-row" data-usd-el="tier-row"></div>' +
-					// 周回因子セットの必要スキルPt（段5。special の②だけ。中身は renderPtNeed()）
+					// 周回因子セットの必要スキルPt（special の②だけ。中身は renderPtNeed()）
 					'<div class="usd-ptneed" data-usd-el="pt-need" hidden></div>' +
 					'<div class="usd-mode-row">' +
 						'<p class="text-xs text-slate-500">追加済みスキル（<span data-usd-el="selected-count">0</span>種）</p>' +
-						// 「再分類」「削除」のモード（C-57 の (9)）。既定は両方 OFF＝パネルに操作が出ない（ゲームと同じ見え方）
+						// 「再分類」「削除」のモード。既定は両方 OFF＝パネルに操作が出ない（ゲームと同じ見え方）
 						'<button type="button" class="usd-mode-btn" data-usd-act="mode-reclass" data-usd-el="mode-reclass" aria-pressed="false">再分類</button>' +
 						'<button type="button" class="usd-mode-btn" data-usd-act="mode-delete" data-usd-el="mode-delete" aria-pressed="false">削除</button>' +
 					'</div>' +
 					'<div data-usd-el="selected-list" class="usd-panels"></div>' +
 					'</div>' +
 				'</div>' +
-				// 最下段の注記（「スキルの追加・削除はすぐに保存されます…」／「保存すると名前を付けて残せます…」）は
-				// C-62 の (7) で削除した。どちらも保存の作法を言うだけで、名前欄と「保存」がその場に見えている
-				// 画面では読む意味が無かった（renderNote() ごと外したので、描く対象も無い）。
 			'</div>';
 
-		/** 入口のボタン（Deck 単体ページは入口の行に、special の②は虫眼鏡の小窓に出す。C-235）。緑スキルの件数のバッジは描いたあとに入れる。
-		 *  並び（T28・2026-10-31 おいもさんの決定）: 条件で検索 → 緑スキル → テキストで検索 → スクショで追加（special だけ） → リストを貼り付けて追加 */
+		/** 入口のボタン（Deck 単体ページは入口の行に、special の②は虫眼鏡の小窓に出す）。緑スキルの件数のバッジは描いたあとに入れる。
+		 *  並び: 条件で検索 → 緑スキル → テキストで検索 → スクショで追加（special だけ） → リストを貼り付けて追加 */
 		function entryPickHtml() {
 			return '' +
 				'<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="editor-pick">' +
 					'<i data-lucide="filter" class="w-3.5 h-3.5" style="display:inline;vertical-align:-2px;"></i> 条件で検索' +
 				'</button>' +
-				// 「条件で検索」と「テキストで検索」の間（72セッション目・段9。おいもさんの指示）。
-				// 段8 でパッシブを「条件で検索」の母集団から外したので、**ここが唯一の入口**になる。
-				// 条件で選べないものを条件の隣に置くのは、利用者から見れば
-				// 「条件で探す／緑は名前で選ぶ／テキストで探す」という探し方の並びだから。
-				/* **色で名乗るのは草の芽のアイコン1つだけ**（72セッション目・段9 の追加のやり直し）。
-				   いったん面・枠・文字を緑で塗る形（`.uma-btn--danger` と同じ組み方）にしたが、
-				   **実機で他のボタンより明らかに大きく見えた** ―― 膨張色に加えて
-				   「緑スキルを追加（N種追加済み）」という長い文字でボタン自体が横に広がり、
-				   375px では入口の段数まで増えた（3段→4段）。
-				   いまは **地・枠・文字は他の入口と同じ黒系統**、呼び名も「緑スキル」に短くし、
-				   件数は**タブと同じ数字バッジ**（`.usd-entry-count`）にしてある。
-				   **0種のときは出さない**（数える意味が無い）。 */
+				// パッシブは「条件で検索」の母集団に入らないので、条件の隣に「緑スキル」の入口を置く。
+				// **色で名乗るのは草の芽のアイコン1つだけ。** 面・枠・文字まで緑で塗ると、膨張色で他のボタンより大きく見える。
+				// 件数は**タブと同じ数字バッジ**（`.usd-entry-count`）にする（文字で書くとボタンが横に広がり、入口が1段に収まらない）。
+				// **0種のときは出さない**（数える意味が無い）。
 				'<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="editor-pick-passive">' +
 					'<i data-lucide="sprout" class="w-3.5 h-3.5 usd-green-icon" style="display:inline;vertical-align:-2px;"></i> 緑スキル' +
 					'<span class="usd-entry-count" data-usd-el="passive-added" hidden></span>' +
 				'</button>' +
-				// テキストで検索（T28。スキル名の一部を打って探す新しい入口。識別子は editor-pick-search・モードは search）。アイコンは虫眼鏡。「新」の札は出さない
+				// テキストで検索（スキル名の一部を打って探す）
 				'<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="editor-pick-search">' +
 					'<i data-lucide="search" class="w-3.5 h-3.5" style="display:inline;vertical-align:-2px;"></i> テキストで検索' +
 				'</button>' +
-				// 4つ目の入口（スクショから読み取る）は呼び出し元が opts.screenshotEntry を渡したときだけ出す
-				// （special.html だけ。uma-skill-deck.html には出さない＝Deck 単体ページの入口は後続）。
-				// アイコンはツール内のアップロード枠と同じ lucide の upload-cloud（雲＋上矢印）。見た目は他の入口と揃える。
-				// 隣に「?」（撮影ガイド）を置いていたが外した: 入口を押せば必ずガイドが出るので情報を足さず、
-				// スマホ幅で「?」の直前に改行が入って並びが崩れたため（30セッション目・おいもさんの指示）。
+				// スクショから読み取る入口は、呼び出し元が opts.screenshotEntry を渡したときだけ出す（special.html だけ）。
+				// 隣に「?」（撮影ガイド）は置かない: 入口を押せば必ずガイドが出る。
 				(opts.screenshotEntry ?
 					'<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="editor-pick-screenshot">' +
 						'<i data-lucide="upload-cloud" class="w-3.5 h-3.5" style="display:inline;vertical-align:-2px;"></i> ' + esc(opts.screenshotEntry.label || 'スクショで追加') +
 					'</button>'
 				: '') +
-				// リストを貼り付けて追加（T28 で「テキストで検索」から改名し、並びの最後へ。中身・アイコン・識別子 editor-pick-text は今のまま）
+				// リストを貼り付けて追加
 				'<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="editor-pick-text">' +
 					'<i data-lucide="file-text" class="w-3.5 h-3.5" style="display:inline;vertical-align:-2px;"></i> リストを貼り付けて追加' +
 				'</button>' +
 				'';
 		}
-		// 段8・D（setBased）: 青灰色の枠をやめて①と同じ白いパネルにし、並びを組み替える。
-		//   「X Pt/N種 ? とチップ4つ」（pt-need）→ 継承固有・共通スキルのヒントLv（roster-link）→ 入口 → ランクと再分類・削除（tier-row）→ 一覧。
-		// 見出し「スキルセット」・合計のスロット・「追加済みスキル（N種）」の行は無い（再分類・削除は tier-row の右端に描く）。
-		// シナリオ因子／遺伝子のチェック（extra-scopes）は③の先頭の1行へ移す（段8・E。opts.scopesBar）
+		// setBased: ①と同じ白いパネルにし、並びを組み替える（合計の行 → カードのパネル → 絞り込み → 入口の行 → 一覧）。
+		// 見出し「スキルセット」・合計のスロット・「追加済みスキル（N種）」の行は無い。
 		if (setBased) {
 			const sec = q(container, 'section-a');
 			const body = sec.querySelector('.uma-section-body');
@@ -14168,7 +14110,7 @@
 			const row = sec.querySelector('.uma-section-row');
 			const scopesEl = q(container, 'extra-scopes');
 			if (scopesEl && scopesBarEl) {
-				// 段8・E: シナリオ因子／遺伝子のチェックと「?」は③のパネルの先頭の1行（opts.scopesBar）へ。意味・保存・小窓の中身は変えない
+				// シナリオ因子／遺伝子のチェックと「?」は③のパネルの先頭の1行（opts.scopesBar）へ移す
 				scopesBarEl.appendChild(scopesEl);
 				scopesBarEl.addEventListener('change', (e) => {
 					const box = e.target;
@@ -14183,8 +14125,8 @@
 			const modeRow = body.querySelector('.usd-mode-row');
 			if (modeRow) modeRow.parentNode.removeChild(modeRow);
 			['pt-need', 'roster-link'].forEach(k => { const el = q(container, k); body.insertBefore(el, body.firstChild ? body.querySelector('.usd-entry-row') : null); });
-			// 段9・D: スキルのまとまり（白い枠）＝ 入口の行 → 選んだスキルの一覧。
-			// ②因子周回 段4（C-226）: 入口の行は「横に送る入口のボタン｜右端の固定の塊（◎・表の切り替え・削除）」。どの幅でも1行（パレットの行は無くした）
+			// スキルのまとまり（白い枠）＝ 入口の行 → 選んだスキルの一覧。
+			// 入口の行は「横に送る入口のボタン｜右端の固定の塊（◎・表の切り替え・削除）」。どの幅でも1行
 			const group = global.document.createElement('div');
 			group.className = 'usd-skillgroup';
 			group.setAttribute('data-usd-el', 'skill-group');
@@ -14199,19 +14141,19 @@
 			group.appendChild(head);
 			group.appendChild(q(container, 'selected-list'));
 			body.appendChild(group);
-			// C-244: 合計の行と入口の行の間に、①と同じ絞り込みの選択欄（距離・脚質・バ場）。中身は renderFactorFilter()
+			// 合計の行と入口の行の間に、①と同じ絞り込みの選択欄（距離・脚質・バ場）。中身は renderFactorFilter()
 			const filterEl = global.document.createElement('div');
 			filterEl.className = 'usd-factor-filter';
 			filterEl.setAttribute('data-usd-el', 'factor-filter');
 			filterEl.hidden = true;
 			body.insertBefore(filterEl, group);
-			// T53（C-262 の (3)）: 合計の行と距離／脚質／バ場の行の間に、①と同じ様式のサポートカード6枚のパネル（育成ウマ娘の枠は無い）。中身は renderFactorCards()
+			// 合計の行と距離／脚質／バ場の行の間に、①と同じ様式のサポートカード6枚のパネル（育成ウマ娘の枠は無い）。中身は renderFactorCards()
 			const cardsEl = global.document.createElement('div');
 			cardsEl.className = 'usd-roster usd-factor-cards';
 			cardsEl.setAttribute('data-usd-el', 'factor-cards');
 			cardsEl.hidden = true;
 			body.insertBefore(cardsEl, filterEl);
-			// C-235: 合計の行と入口の行の文字の段（入らない幅だけ小さくする）。描き直しと幅の変化（タブを開いて見えたときを含む）で測り直す
+			// 合計の行と入口の行の文字の段（入らない幅だけ小さくする）。描き直しと幅の変化（タブを開いて見えたときを含む）で測り直す
 			if (typeof ResizeObserver === 'function') {
 				new ResizeObserver(() => fitSetHead()).observe(q(container, 'pt-need'));
 				new ResizeObserver(() => fitEntryHead()).observe(head);
@@ -14219,15 +14161,14 @@
 		}
 		// grouped（special の②）には名前の入力欄が無い（名前はタブの中で編集する）
 		const nameInput = grouped ? null : q(container, 'name-input');
-		// 編成パネル（①）が描き直したとき、必要Ptも描き直す（本育成のぶんが変わるため）。段5
-		// 編成（①）が変わったら、必要Ptと「本育成編成」の重なり・追加の一覧のグレーアウトも描き直す（段7の E・旧5。モーダルが開いたままでも映す）
+		// 編成（①）が変わったら、必要Pt・「本育成編成」の重なり・追加の一覧のグレーアウトも描き直す（モーダルが開いたままでも映す）
 		rosterPtListeners.push(function () { if (!container.isConnected) return; renderPtNeed(); renderRosterLink(); applyRosterHidden(); if (setBased) { renderSetBar(); renderSelectedList(); } });
-		// C-131: 同じものとして扱うスキルの組も読めたので、選べなくするスキルを組み直す（開いている一覧はここで描き直る）
+		// 同じものとして扱うスキルの組も読めたので、選べなくするスキルを組み直す（開いている一覧はここで描き直る）
 		recommendedListeners.push(function (st) { if (st !== 'ok' || !container.isConnected || !setBased) return; applyRosterHidden(); });
-		onSkillPtLoaded(function () { if (!container.isConnected || !grouped) return; renderTabs(); renderSelectedList(); if (setBased) applyRosterHidden(); });   // C-223: ①のヒントLv で選べる白が決まるため
+		onSkillPtLoaded(function () { if (!container.isConnected || !grouped) return; renderTabs(); renderSelectedList(); if (setBased) applyRosterHidden(); });   // ①のヒントLv で選べる白が決まるため
 
-		// C-132: 削除の状態では、タイルのどこを押しても（アイコン・名前を含む）そのスキルを②から外す（今までの ✕ と同じ処理。「元に戻す」に積む）。
-		// 名前の説明・アイコンの付与より先に受けるので、捕捉の段で受けて止める
+		// 削除の状態では、タイルのどこを押しても（名前を含む）そのスキルを②から外す（「元に戻す」に積む）。
+		// 名前の説明より先に受けるので、捕捉の段で受けて止める
 		if (setBased) {
 			q(container, 'selected-list').addEventListener('click', (e) => {
 				if (paletteSel !== PALETTE_DELETE) return;
@@ -14245,15 +14186,15 @@
 			if (act === 'name') return;   // 入力欄そのもの（input で受ける）
 			// 「…は10件までです」の知らせは、次の操作で消す
 			if (limitNotice && act !== 'template-tab') limitNotice = false;
-			// 描き直しで押したボタンが画面の中で動かないようにする（段7b の ⑥。special の②だけ）
-			// T52（C-262 の (7)）: 除外の段の＋は押したボタンが描き直しで消える（同じ手がかりの別の＋を探して位置を戻してしまう）ので、onTmAct の中で「次の＋」を基準に戻す
+			// 描き直しで押したボタンが画面の中で動かないようにする（special の②だけ）
+			// 除外の段の＋は押したボタンが描き直しで消える（同じ手がかりの別の＋を探して位置を戻してしまう）ので、onTmAct の中で「次の＋」を基準に戻す
 			const anchor = grouped && act !== 'factor-enable' ? captureAnchor(btn) : null;
 			try { onTmAct(btn, act); } finally { if (anchor) restoreAnchor(anchor, [container]); }
 		});
 		function onTmAct(btn, act) {
 			if (act === 'template-tab') {
 				const id = btn.dataset.tabId;
-				// 上限に達しているとき、選んでいない「＋新規」は押せない（帯の下に知らせを出す。段7b の ⑫）
+				// 上限に達しているとき、選んでいない「＋新規」は押せない（帯の下に知らせを出す）
 				if (grouped && (id === DRAFT_SELECTION_ID || !id) && currentTemplateId() && ensureUserData().templates.length >= TEMPLATE_LIMIT) { limitNotice = true; nameEdit = null; render(); }
 				else selectTab(id);
 			}
@@ -14266,31 +14207,31 @@
 			else if (act === 'template-delete') deleteTemplate(currentTemplateId());
 			else if (act === 'editor-pick') openEditorPicker('filter');
 			else if (act === 'editor-pick-passive') openEditorPicker('passive');
-			else if (act === 'editor-pick-search') openEditorPicker('search');   // テキストで検索（T28）
-			else if (act === 'editor-pick-text') openEditorPicker('paste');      // リストを貼り付けて追加（T28 で改名。識別子は変えない）
+			else if (act === 'editor-pick-search') openEditorPicker('search');
+			else if (act === 'editor-pick-text') openEditorPicker('paste');
 			else if (act === 'editor-pick-screenshot') { ensureEquivalentsLoaded(); if (opts.screenshotEntry && typeof opts.screenshotEntry.onClick === 'function') opts.screenshotEntry.onClick(); }
 			else if (act === 'template-skill-remove') removeSkillFromEditing(btn.dataset.skillId);
 			else if (act === 'editor-clear-skills') clearEditingSkills();
-			// 分類（C-57）: 分類のタブ・再分類／削除のモード・1件の移動
+			// 分類のタブ・再分類／削除のモード・1件の移動
 			else if (act === 'tier-tab') selectTier(Number(btn.dataset.tier));
 			else if (act === 'mode-reclass') setMode('reclass');
 			else if (act === 'mode-delete') setMode('delete');
 			else if (act === 'tier-move') moveSkillTier(btn.dataset.skillId, Number(btn.dataset.tier));
-			// B・C …（C-2a／C-2c）: 「?」で見るだけの一覧を開く。チェックそのものは change で受ける
+			// B・C …: 「?」で見るだけの一覧を開く。チェックそのものは change で受ける
 			// （label の中なので click は2回来る）
 			else if (act === 'scope-help') openScopeList(btn.dataset.scope);
 			else if (act === 'scope-help-close') closeScopeList();
 			else if (act === 'pt-need-help' && setBased) openPopover({ key: 'factor-help:' + draftScopeKey, title: '②の Pt', build: fillFactorHelp, btn: btn, opener: btn, refocus: '[data-usd-act="pt-need-help"]' });
 			else if (act === 'pt-need-help') { ptNeedHelpOpen = !ptNeedHelpOpen; renderPtNeed(); }
 			else if (act === 'pt-total-help') openPtTotalPopover(btn);
-			else if (act === 'factor-overlap-info') openFactorOverlapPopover(btn);   // C-242: ②のマイナスの Pt
-			// 入口の行の右端の「削除」（段9 のパレットの名残。C-226 でアイコンは無くした）
+			else if (act === 'factor-overlap-info') openFactorOverlapPopover(btn);   // ②のマイナスの Pt
+			// 入口の行の右端の「削除」
 			else if (act === 'palette-pick') pickPalette(btn.dataset.icon);
 			else if (act === 'factor-reset') openFactorResetPopover(btn);
-			// T53（C-262 の (3)）: ②のカードのパネル。名前・空きの枠で①と同じカード選択の小窓、× で外す
+			// ②のカードのパネル。名前・空きの枠で①と同じカード選択の小窓、× で外す
 			else if (act === 'factor-card-pick' && setBased) pickFactorCard(Number(btn.getAttribute('data-index')));
 			else if (act === 'factor-card-clear' && setBased) clearFactorCard(Number(btn.getAttribute('data-index')));
-			// T52（C-262 の (2)）: 合計の行の「X種」「LvX」。押すたびに1つ増える（最大の次は最小）。描き直したあとも同じ部品にフォーカスを戻す
+			// 合計の行の「X種」「LvX」。押すたびに1つ増える（最大の次は最小）。描き直したあとも同じ部品にフォーカスを戻す
 			else if (act === 'uniq-count-next' || act === 'uniq-level-next' || act === 'pt-parent-level-next') {
 				const v = Number(btn.getAttribute('data-next'));
 				const el = btn.getAttribute('data-usd-el');
@@ -14300,13 +14241,13 @@
 				focusNoScroll(container.querySelector('button[data-usd-el="' + el + '"]'));
 			}
 			else if (act === 'factor-circle-mode') {
-				// ②因子周回 段2: 「◎を○に変えるモード」の入り・切り（保存しない）。T52: 並べ替えの小窓の◎と同じ状態（入れると、ほかの並べ替えは切れる）
+				// 「◎を○に変えるモード」の入り・切り（保存しない）。並べ替えの小窓の◎と同じ状態（入れると、ほかの並べ替えは切れる）
 				if (factorCircleMode) setFactorSort(null); else setFactorSort('tone', 'circle');
 				render();
 				focusNoScroll(container.querySelector('button[data-usd-act="factor-circle-mode"]'));
 			}
 			else if (act === 'tone-sort-open') {
-				// T52（C-262 の (5)(6)）: 星取表の列見出しの並べ替えの入口。◎の候補が無いときは◎を選べない（操作の行の◎のボタンも出ていない）
+				// 星取表の列見出しの並べ替えの入口。◎の候補が無いときは◎を選べない（操作の行の◎のボタンも出ていない）
 				const cst = factorPtState(currentTarget());
 				const hasCircle = !!(cst && ((cst.circleCandidates && cst.circleCandidates.size > 0) || (cst.rosterCircle && cst.rosterCircle.candidates.size > 0)));
 				openToneSortPopover(btn, 'tone-sort:' + draftScopeKey, factorTableSort === null ? factorToneActive() : null, factorTableSort === null, hasCircle ? null : new Set(['circle']), (k) => {
@@ -14316,20 +14257,20 @@
 				}, cst && cst.noPlan ? 'circle' : null);
 			}
 			else if (act === 'factor-view') {
-				// ②因子周回 段3: 表示の切り替え（保存しない）。T29: カード一覧 → 表 → 分類 → カード一覧 と回る。押したボタンにフォーカスを戻す
+				// 表示の切り替え（保存しない）。カード一覧 → 表 → 分類 → カード一覧 と回る。押したボタンにフォーカスを戻す
 				factorView = nextFactorView(factorView);
 				render();
 				focusNoScroll(container.querySelector('button[data-usd-act="factor-view"]'));
 			}
 			else if (act === 'factor-col-menu') {
-				// 星取表の列見出し（C-225。①と同じメニュー）。開いているときにもう一度押すと閉じる
+				// 星取表の列見出し（①と同じメニュー）。開いているときにもう一度押すと閉じる
 				const key = Number(btn.getAttribute('data-member-key'));
 				if (skillInfoCur && skillInfoCur.key === 'factor-col-menu:' + draftScopeKey + ':' + key) { closeSkillInfo(); return; }
 				openFactorColMenu(btn, key);
 			}
 			else if (act === 'factor-enable') {
-				// 無効の行（C-225）: 左の＋のボタンを押すと②に足して有効にする（C-238 から＋のボタンだけ。名前は説明の小窓）
-				// T52（C-262 の (7)・T45 の A-3 の (ア)）: 押したボタンは描き直しで消えるので、「次の除外の行の＋」（無ければ除外の段の見出し）の画面上の位置を覚え、
+				// 無効の行: 左の＋のボタンを押すと②に足して有効にする（名前は説明の小窓）。
+				// 押したボタンは描き直しで消えるので、「次の除外の行の＋」（無ければ除外の段の見出し）の画面上の位置を覚え、
 				// 描き直した後に同じ位置へ戻す。フォーカスはその＋へ（無ければ1つ前の＋）。タイルの表示・星取表の表示で同じ
 				const offBtns = Array.from(container.querySelectorAll('button[data-usd-act="factor-enable"]'));
 				const at = offBtns.indexOf(btn);
@@ -14356,10 +14297,10 @@
 				if (focusId) focusNoScroll(container.querySelector('button[data-usd-act="factor-enable"][data-off-skill-id="' + String(focusId).replace(/"/g, '\\"') + '"]'));
 			}
 			else if (act === 'factor-circle-toggle') {
-				// ②の◎／○の切り替え（②因子周回 段2）。押したボタンにフォーカスを戻す（位置は上の captureAnchor で保つ）
+				// ②の◎／○の切り替え。押したボタンにフォーカスを戻す（位置は上の captureAnchor で保つ）
 				const id = btn.getAttribute('data-skill-id');
 				const keep = btn.getAttribute('aria-pressed') === 'true';
-				// C-245: ①に関わる○の行は①の roster.keepCircleIds を書く（①の切り替えと同じ処理。①が描き直り、②へ知らせる）。②の keepCircleIds は書かない
+				// ①に関わる○の行は①の roster.keepCircleIds を書く（①の切り替えと同じ処理。①が描き直り、②へ知らせる）。②の keepCircleIds は書かない
 				if (btn.getAttribute('data-usd-scope') === 'roster') { if (rosterOutsideSink && typeof rosterOutsideSink.setCircleKept === 'function' && rosterOutsideSink.setCircleKept(id, keep)) render(); }
 				else if (setFactorCircleKept(id, keep)) render();
 				focusNoScroll(container.querySelector('button[data-usd-act="factor-circle-toggle"][data-skill-id="' + id + '"]'));
@@ -14367,19 +14308,18 @@
 			else if (act === 'outside-open') openOutsideAdvisor(btn);
 			else if (act === 'style-open') openStyleAdvisor(btn);
 			else if (act === 'roster-link') openRosterLinkPopover(btn);
-			// 段8: 共通の見出しの帯
-			// C-235: 見出しは「編成セット 3/10」（保存済みの数／上限。無題は数えない）。入力の囲みは Esc・キャンセルでその部分だけ閉じる
+			// 共通の見出しの帯。入力の囲みは Esc・キャンセルでその部分だけ閉じる
 			else if (act === 'set-list') {
 				setListEdit = null;
 				openPopover({ key: 'set-list:' + draftScopeKey, titleHtml: setListTitleHtml(), build: fillSetList, btn: btn, opener: btn, refocus: '[data-usd-act="set-list"]',
 					onClose: () => { setListEdit = null; }, onEscape: closeSetListEdit });
 			}
-			// C-235: 虫眼鏡。4つの入口を縦に並べた小窓（1つを押すと小窓を閉じて、今と同じ画面へ）
+			// 虫眼鏡。4つの入口を縦に並べた小窓（1つを押すと小窓を閉じて、それぞれの画面へ）
 			else if (act === 'entry-search') openPopover({ key: 'entry-search:' + draftScopeKey, title: 'スキルを探して追加', build: fillEntrySearch, btn: btn, opener: btn, refocus: '[data-usd-act="entry-search"]' });
 			else if (act === 'set-total-help') openPopover({ key: 'set-total:' + draftScopeKey, title: '合計', build: fillSetTotalInfo, btn: btn, opener: btn, refocus: '[data-usd-act="set-total-help"]' });
 			else if (act === 'set-race') openPopover({ key: 'set-race:' + draftScopeKey, title: 'レース', build: fillRaceList, btn: btn, opener: btn, refocus: '[data-usd-act="set-race"]' });
 		}
-		// 段8: 帯（setBarEl）の操作も同じ処理へ渡す（名前の入力・確定・取り消し・一覧・合計の?）
+		// 帯（setBarEl）の操作も同じ処理へ渡す（名前の入力・確定・取り消し・一覧・合計の?）
 		if (setBarEl) {
 			setBarEl.addEventListener('click', (e) => {
 				const b = e.target.closest('[data-usd-act]');
@@ -14400,7 +14340,7 @@
 				else if (e.key === 'Escape' && nameEdit) { e.preventDefault(); e.stopPropagation(); nameEdit = null; render(); }
 			});
 		}
-		// C-235: レース条件のボタンの置き場（ページのタイトルの行。opts.raceSlot）。押したときの処理は帯と同じ
+		// レース条件のボタンの置き場（ページのタイトルの行。opts.raceSlot）。押したときの処理は帯と同じ
 		if (raceSlotEl) {
 			raceSlotEl.addEventListener('click', (e) => {
 				const b = e.target.closest('[data-usd-act]');
@@ -14416,7 +14356,7 @@
 			if (act === 'pt-parent-level') { setParentHintLevel(Number(box.value)); return; }
 			if (act === 'uniq-count') { setInheritedUnique('count', Number(box.value)); return; }
 			if (act === 'uniq-level') { setInheritedUnique('hintLevel', Number(box.value)); return; }
-			// C-244: ②の絞り込みの選択欄。同じセットの①の skillFilter に書く（①のパネルの受け口。脚質オススメの脚質と同じ作り）
+			// ②の絞り込みの選択欄。同じセットの①の skillFilter に書く（①のパネルの受け口。脚質オススメの脚質と同じ作り）
 			if (act === 'factor-filter') {
 				if (rosterOutsideSink && typeof rosterOutsideSink.setFilter === 'function') rosterOutsideSink.setFilter(box.getAttribute('data-axis'), box.value || '');
 				// 書かなかったとき（レースで固定した軸など）も、選択欄を保存値の形に描き直す（①の選択欄と同じ）
@@ -14429,7 +14369,7 @@
 		});
 		container.addEventListener('input', (e) => {
 			if (nameInput && e.target === nameInput) onNameInput();
-			// 名前つきのタブの入力欄（段7b の ⑫）。確定するまで保存しない。✓ は「＋新規」が空のあいだ押せない
+			// 名前つきのタブの入力欄。確定するまで保存しない。✓ は「＋新規」が空のあいだ押せない
 			if (grouped && e.target && e.target.getAttribute && e.target.getAttribute('data-usd-act') === 'name') {
 				if (nameEdit) nameEdit.value = e.target.value;
 				const commit = q(container, 'name-commit');
@@ -14457,8 +14397,7 @@
 			if (opts.onChange) opts.onChange();
 		}
 
-		// 一覧⇄編集の切り替えは無くなった（C-53）。呼び出し元の互換のため、描画のたびに 'list' を知らせる
-		// （「元に戻す」の scope は常に list）。
+		// 一覧と編集は1画面なので、描画のたびに 'list' を知らせる（「元に戻す」の scope は常に list）。
 		function fireViewChange(view) {
 			if (opts.onViewChange) opts.onViewChange(view);
 		}
@@ -14502,28 +14441,21 @@
 			renderExtraScopes();
 			renderRosterLink();
 			applyRosterHidden();
-			/* 入口の並びの「続きがある」の見せ方を測り直す（73セッション目の手直し）。
-			   **ここで呼ばないと、読み込んだ幅のままでは一度も測られない** ――
-			   window の resize でしか走らないので、その幅で開いた人には何も当たらなかった。 */
+			/* 入口の並びの「続きがある」の見せ方を測り直す。
+			   **ここで呼ばないと、読み込んだ幅のままでは一度も測られない**（ほかは window の resize でしか走らない）。 */
 			scanEntryRows();
-			// 段8: ①に、選んでいるセットを知らせる（変わったときだけ①が開き直す）
+			// ①に、選んでいるセットを知らせる（変わったときだけ①が開き直す）
 			if (setBased) setHubPublish(currentTemplateId() || '');
 			rememberLastSet();
 			fireViewChange('list');
 		}
 
-		/* ---------- B・C …（opts.extraScopes。C-2a） ---------- */
+		/* ---------- B・C …（opts.extraScopes） ---------- */
 
 		/**
-		 * 節（B・C …）を描く。**1行（チェック・呼び名・「?」）だけ**（C-2c）。
-		 *
-		 * **種数のバッジは段K で外した。** 「スキルセット」「シナリオ因子」「遺伝子」を
-		 * 375px でも1行に並べるため ―― バッジ2つで 101px あり、字を小さくしても
-		 * 収まらなかった（実測は同期フォルダの `special-stage-k-step0.md` の13節）。
-		 * **ON かどうかはチェックの四角そのもの**で読む（C-2c は「件数バッジの色で示す」
-		 * と決めていたが、その手がかりはここで無くなる）。**種数は「?」の一覧の見出し**
-		 * （「シナリオ因子（24種）」）が引き続き出している。
-		 * **exam の同じ1行にはバッジが残っている**（段K では exam を触らないと決めたため）。
+		 * 節（B・C …）を描く。**1行（チェック・呼び名・「?」）だけ。**
+		 * **ON かどうかはチェックの四角そのもの**で読む。種数は「?」の一覧の見出し（「シナリオ因子（24種）」）が出す
+		 * （ここに件数のバッジを足すと、375px で3つの節が1行に収まらない）。
 		 */
 		function renderExtraScopes() {
 			const el = scopesHostEl();
@@ -14546,16 +14478,14 @@
 		}
 
 		/**
-		 * 「?」で開く、**見るだけ**の一覧のミニウィンドウ（C-2c）。
+		 * 「?」で開く、**見るだけ**の一覧のミニウィンドウ。
 		 * 押して選ぶものではないので、候補のボタン（.usd-name-hit）ではなく素の一覧にする。
 		 * 中身（名前の配列）は呼び出し元が opts.extraScopes の names() で渡す
 		 * ―― core はここに何が並ぶのかを知らない。
 		 *
 		 * **置き場所は document.body の直下。** パネルの中に置くと画面の外へ出てしまう ――
 		 * special の②を包む `.glass-card` が `backdrop-filter` を持っていて、
-		 * **子孫の `position: fixed` が「画面」ではなく「そのカード」を基準にする**
-		 * （実測: 375px で箱の上端が -121px、1280px で -19px。C-2c の項目3の調査で判明）。
-		 * 全画面に重ねるものは body 直下、というのは special の撮影ガイドと同じ作法。
+		 * **子孫の `position: fixed` が「画面」ではなく「そのカード」を基準にする**。
 		 */
 		let scopeListEl = null;
 
@@ -14585,7 +14515,7 @@
 			scopeHelpKey = key;
 			renderExtraScopes();   // 「?」の aria-expanded を true にする
 			const close = scopeListEl.querySelector('[data-usd-el="scope-list-close"]');
-			// **preventScroll を付ける。** 付けないと、フォーカスを移すだけで画面が動く（C-65 と同じ）
+			// **preventScroll を付ける。** 付けないと、フォーカスを移すだけで画面が動く
 			if (close) { try { close.focus({ preventScroll: true }); } catch (e) { close.focus(); } }
 		}
 
@@ -14604,7 +14534,7 @@
 		/**
 		 * 節の ON/OFF。**「元に戻す」には積まない** ―― もう一度押せば戻る操作で、
 		 * いまの状態も画面に出ている。積むと、戻したいのはスキルの追加だったのに
-		 * チェックが戻る、ということが起きる（C-3 の「クリア」はまとめて戻すので、そちらには含める）。
+		 * チェックが戻る、ということが起きる（まとめて消すリセットは、チェックも含めて積む）。
 		 */
 		function setScope(key, on) {
 			if (!extraScopes.some(s => s.key === key)) return;
@@ -14613,10 +14543,8 @@
 			if (on) next[key] = true; else delete next[key];
 			if (!writeScopes(target, next)) return;
 			// **renderTabs() は呼ばない。** 帯のタブが出しているのはスキルの数で、ここでは変わらない。
-			// 呼ぶと revealSelectedTab() の scrollIntoView が走り、**帯まで画面が戻る**
-			// （B・C は帯より下にあるので、押した場所が動く。C-2c の項目3。実測 1280px で +106px／375px で +238px）。
 			renderExtraScopes();
-			// チェックが「リセット」の押せる条件に入った（73セッション目）ので、ここでも見直す
+			// チェックも「リセット」の押せる条件なので、ここでも見直す
 			renderResetBtn();
 			if (isSelected(target)) fireSelection();
 			fireChange();
@@ -14625,8 +14553,8 @@
 		function renderTabs() {
 			const list = ensureUserData().templates;
 			const onDraft = !currentTemplateId();
-			// 段8（setBased）: ②のタブの帯は無い（セットの名前・切り替え・合計は、ステップのタブの上の共通の帯＝renderSetBar）
-			// ②因子周回 段1（2026-10-27）: 空の行を残すと .usd-tm の gap（12px）だけ帯が下がるので隠す
+			// setBased: ②のタブの帯は無い（セットの名前・切り替え・合計は、ステップのタブの上の共通の帯＝renderSetBar）。
+			// 空の行を残すと .usd-tm の gap（12px）だけ帯が下がるので隠す
 			if (setBased) { q(container, 'head').innerHTML = ''; q(container, 'head').hidden = true; renderSetBar(); return; }
 			const items = [{
 				id: DRAFT_SELECTION_ID, label: '＋ ' + DRAFT_LABEL, isNew: true, selected: onDraft,
@@ -14637,13 +14565,13 @@
 				selected: t.templateId === selectedId, count: countSkillKinds(t.skillIds) + '種'
 			})));
 			if (grouped) {
-				// 段7b の ⑫：見出し「因子セット（X／10件）」を無くし、①と同じ名前つきのタブ（共有の namedTabsHtml）にした。
+				// ①と同じ名前つきのタブ（共有の namedTabsHtml）。
 				// 上限に達したら「＋新規」は薄く押せない見た目（選んでいるときは薄くしない）。押すと帯の下に知らせを出す
 				const full = list.length >= TEMPLATE_LIMIT;
 				items[0].className = 'usd-roster-tab' + (full && !onDraft ? ' usd-roster-tab--full' : '');
 				if (full && !onDraft) items[0].title = tabNoun + 'は' + TEMPLATE_LIMIT + '件までです';
 				items.forEach(it => { if (!it.className) it.className = 'usd-roster-tab'; });
-				const nameHadFocus = inputFocusedIn(q(container, 'head'), 'name');   // C-128: あったときだけ当て直す
+				const nameHadFocus = inputFocusedIn(q(container, 'head'), 'name');   // あったときだけ当て直す
 				q(container, 'head').innerHTML =
 					namedTabsHtml(items, { act: 'template-tab', ariaLabel: tabNoun, el: 'tabs', noun: tabNoun, edit: nameEdit, placeholder: tabNoun + 'の名前' }) +
 					(limitNotice ? '<p class="usd-roster-warn" data-usd-el="limit-notice">' + esc(tabNoun) + 'は' + TEMPLATE_LIMIT + '件までです。新しい' + esc(tabNoun) + 'を作るには、いまの' + esc(tabNoun) + 'を削除してください（名前の横の×）。</p>' : '');
@@ -14651,7 +14579,7 @@
 				if (strip) strip.classList.add('usd-hscroll');
 				revealSelectedTab(container, true);
 				refreshIcons();
-				// 名前の欄は、✎で開いた直後か、描き直しの前に focus があったときだけ（C-128）
+				// 名前の欄は、✎で開いた直後か、描き直しの前に focus があったときだけ
 				if (nameEdit && (nameEdit.focusOnce || nameHadFocus)) {
 					const input = q(container, 'name');
 					if (input && global.document.activeElement !== input) { focusNoScroll(input); input.setSelectionRange(input.value.length, input.value.length); }
@@ -14666,8 +14594,8 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 共通の見出しの帯（段8・B。special だけ＝setBased で opts.setBar を渡したとき）
-		 *   左：セット名（下線。押すと編成セットの小窓。C-235 で「✎｜3／10 ▾」の札とレース条件を帯から無くした。名前の入力・変更は小窓の中）
+		 * 共通の見出しの帯（special だけ＝setBased で opts.setBar を渡したとき）
+		 *   左：セット名（押すと編成セットの小窓。名前の入力・変更は小窓の中）
 		 *   右：「合計 N Pt（切れ者、①＋②）」と ?（式「合計 ＝ ① X ＋ ② Y」）
 		 * レース条件のボタンは、opts.raceSlot があればそこ（ページのタイトルの行）に描く。
 		 * 帯の置き場（sticky）は呼び出し元のページが決める。中身はここが描く
@@ -14676,11 +14604,11 @@
 			if (target.kind === 'template') return target.obj.name || '（名称未設定）';
 			return '無題（新規）';
 		}
-		/** レース条件のボタン（④・段9）。①の roster が持つ（帯は①の描き直しの知らせで描き直る）。選んでいるときは濃色 */
+		/** レース条件のボタン。①の roster が持つ（帯は①の描き直しの知らせで描き直る）。選んでいるときは濃色 */
 		function setRaceBtnHtml() {
-			// 段13・B1: 選んでいるときは条件の短い形（「京都 芝2200m」「芝 中距離」）を出す。入りきらなければ 11→10px（C-235）、それでも入らなければ「…」で切る。レース名の全文は選択欄の中で見る
+			// 選んでいるときは条件の短い形（「京都 芝2200m」「芝 中距離」）を出す。入りきらなければ 11→10px、それでも入らなければ「…」で切る。レース名の全文は選択欄の中で見る
 			const race = raceOfRoster(rosterOutsideSink.getRoster());
-			// T108: デフォルトは「レース指定」。新しいモードは「レース指定なし／本育成編成なし」、入りきらなければ「レース／本育成編成なし」（fitRaceSlot）
+			// レースも「本育成編成なし」も選んでいなければ「レース指定」。「レース指定なし／本育成編成なし」が入りきらなければ「レース／本育成編成なし」（fitRaceSlot）
 			const noPlan = isNoPlanRoster(rosterOutsideSink.getRoster());
 			const lab = race ? 'レース：' + (raceDateText(race) ? raceDateText(race) + ' ' : '') + race.name : (noPlan ? RACE_NO_PLAN_LABEL : 'レース指定');
 			const text = race ? (raceShortText(race) || 'レース') : (noPlan ? RACE_NO_PLAN_LABEL : 'レース指定');
@@ -14696,14 +14624,14 @@
 			b.removeAttribute('data-usd-tight');
 			const t = b.querySelector('.usd-setbar-race-text');
 			if (!t) return;
-			// T108: 新しいモードは、まず長い形で測り、入らなければ短い形（「レース／本育成編成なし」）
+			// 本育成編成なしのときは、まず長い形で測り、入らなければ短い形（「レース／本育成編成なし」）
 			if (b.hasAttribute('data-usd-short')) {
 				t.textContent = b.getAttribute('data-usd-long');
 				if (t.scrollWidth > t.clientWidth + 1) t.textContent = b.getAttribute('data-usd-short');
 			}
 			if (t.scrollWidth > t.clientWidth + 1) b.setAttribute('data-usd-tight', '');
 		}
-		// セット名の鉛筆（lucide の pencil・16px。字の ✎ はフォントで形と大きさが変わるので線画にする。T46）
+		// セット名の鉛筆（lucide の pencil・16px。字の ✎ はフォントで形と大きさが変わるので線画にする）
 		const SET_NAME_PEN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
 			+ '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>';
 		function renderSetBar() {
@@ -14712,8 +14640,8 @@
 			const list = ensureUserData().templates;
 			const sum = setSummaryOf(target);
 			const name = setNameOf(target);
-			// C-235: セット名（16px・太字）がそのまま一覧の小窓のボタン。読み上げの名前は「セットの一覧（3／10件）」（名前は title に）
-			// T57（C-258 の (1)・案C）: 名前 → 丸の中の鉛筆（lucide の pencil）→ N/10。どこを押しても同じ1つのボタン
+			// セット名（16px・太字）がそのまま一覧の小窓のボタン。名前 → 丸の中の鉛筆 → N/10 のどこを押しても同じ1つのボタン。
+			// 読み上げの名前は「セットの一覧（3／10件）」（名前は title に）
 			let left = '<button type="button" class="usd-setbar-name' + (target.kind === 'template' ? '' : ' usd-setbar-name--new') + '" data-usd-act="set-list" data-usd-el="set-name"'
 				+ ' aria-haspopup="dialog" aria-expanded="false" aria-label="セットの一覧（' + list.length + '／' + TEMPLATE_LIMIT + '件）" title="' + esc(name) + '">'
 				+ '<span class="usd-setbar-name-text" data-usd-el="set-name-text">' + esc(name) + '</span>'
@@ -14724,7 +14652,7 @@
 				else left += setRaceBtnHtml();
 			} else if (raceSlotEl) raceSlotEl.innerHTML = '';
 			let right = '';
-			// T108: 新しいモードでは右上の SP の積み上げと種類数のカウントを出さない
+			// 本育成編成なしのときは右上の SP の積み上げと種類数のカウントを出さない
 			const noPlanNow = isNoPlanRoster(linkedRosterOf(target));
 			if (typeof opts.onNoPlanChange === 'function') { try { opts.onNoPlanChange(noPlanNow); } catch (e) { /* 呼び出し元の不具合で帯を止めない */ } }
 			if (sum && !noPlanNow) {
@@ -14752,8 +14680,8 @@
 				+ (sum.overlapKinds > 0 ? ' − ' + sum.overlapKinds + '（①と②の両方にあるスキル：' + sum.overlapKinds + '種）' : ''));
 			k.setAttribute('data-usd-el', 'set-total-kinds-formula');
 			body.appendChild(k);
-			// C-246: K の中身（①で取得する低い Lv の白＝重なりが 'sure'）の名前を、②の並びで読点で並べる（文字だけ・押せない）。
-			// 名前は①の状態（①で◎なら◎の名前。C-245 の rosterCircle）。①の前段との重なり（'prev'）は K に入らないので出さない
+			// K の中身（①で取得する低い Lv の白＝重なりが 'sure'）の名前を、②の並びで読点で並べる（文字だけ・押せない）。
+			// 名前は①の状態（①で◎なら◎の名前。rosterCircle）。①の前段との重なり（'prev'）は K に入らないので出さない
 			if (sum.overlapKinds > 0) {
 				const link = sum.st && sum.st.rosterCircle ? sum.st.rosterCircle : null;
 				const names = sum.overlapSureIds.slice().sort(compareGameOrder)
@@ -14764,7 +14692,7 @@
 			}
 		}
 		/**
-		 * レース条件の選択欄（④・段9）。先頭に「デフォルト」、次に「レース指定なし／本育成編成なし」（T108）、続けて一覧の行（1行目＝日付＋レース名、2行目＝公開された条件だけ）。
+		 * レース条件の選択欄。先頭に「デフォルト」、次に「レース指定なし／本育成編成なし」、続けて一覧の行（1行目＝日付＋レース名、2行目＝公開された条件だけ）。
 		 * セットが持っているレースが一覧に無い（一覧から外れた・一覧が読めない）ときは、その行を一覧の先頭に出し、「（一覧から外れました）」と添える。
 		 * 選ぶと①の roster に書く（rosterOutsideSink.setRace。①が空のセットなら編成が作られる）。
 		 */
@@ -14796,7 +14724,7 @@
 					if (!input.checked || !rosterOutsideSink) return;
 					closeSkillInfo();
 					if (o.noPlan) rosterOutsideSink.setNoPlan();
-					else rosterOutsideSink.setRace(o.row);   // 2026-10-21: ②へは自動で足さない（足したいときは入口の「脚質オススメ」）
+					else rosterOutsideSink.setRace(o.row);   // ②へは自動で足さない（足したいときは入口の「脚質オススメ」）
 					if (typeof onPicked === 'function') onPicked();
 				});
 				lab.appendChild(input);
@@ -14818,12 +14746,12 @@
 			if (!a || !b || a.kind !== b.kind) return false;
 			return a.kind === 'draft' || (a.obj && b.obj && a.obj.templateId === b.obj.templateId);
 		}
-		/** 編成セットの小窓の見出し「編成セット 3/10」（保存済みの数／上限。無題は数えない。C-235） */
+		/** 編成セットの小窓の見出し「編成セット 3/10」（保存済みの数／上限。無題は数えない） */
 		function setListTitleHtml() {
 			return '編成セット<span class="usd-setlist-count" data-usd-el="set-count">' + ensureUserData().templates.length + '/' + TEMPLATE_LIMIT + '</span>';
 		}
 		/**
-		 * 名前の入力の止め方（C-235）。block＝保存を押せない、msg＝欄の下に出す一言（無ければ ''）。
+		 * 名前の入力の止め方。block＝保存を押せない、msg＝欄の下に出す一言（無ければ ''）。
 		 * 10/10（名前を付けて保存のときだけ）→ 空 → 同じ名前（名前を変えるときは、いまのセット自身は除く）の順
 		 */
 		function setNameProblemOf(value, mode) {
@@ -14870,7 +14798,7 @@
 			setListEdit = null;
 			closeSkillInfo();
 			if (mode === 'save') { saveCurrent(v); return; }
-			// 名前の変更: 付いている①の編成の名前も同じにする（今の名前の変更と同じ）
+			// 名前の変更: 付いている①の編成の名前も同じにする
 			const target = currentTarget();
 			if (target.kind !== 'template') return;
 			target.obj.name = v;
@@ -14883,7 +14811,7 @@
 			fireSelection();
 			fireChange();
 		}
-		/** 虫眼鏡の小窓（C-235）。4つの入口を今と同じ名前・アイコンで縦に並べる。1つを押すと小窓を閉じて、今と同じ画面へ */
+		/** 虫眼鏡の小窓。4つの入口を縦に並べる。1つを押すと小窓を閉じて、それぞれの画面へ */
 		function fillEntrySearch(body) {
 			const list = infoEl('div', 'usd-entry-search');
 			list.setAttribute('data-usd-el', 'entry-search-list');
@@ -14904,7 +14832,7 @@
 			refreshIcons();
 		}
 		/**
-		 * 編成セットの小窓（ラジオで切り替え・無題（新規）・選んだセットの操作）。C-235:
+		 * 編成セットの小窓（ラジオで切り替え・無題（新規）・選んだセットの操作）:
 		 *   無題を選んでいるとき …「名前を付けてセットを保存」（入力欄・キャンセル・保存の囲みを開く）と、小さく「空にする」（無題の①②の下書きを空にする）
 		 *   保存済みを選んでいるとき …「セット名を変更」（同じ囲み。今の名前から）と「削除」
 		 */
@@ -14952,7 +14880,7 @@
 			};
 			const row = infoEl('div', 'usd-setlist-ops');
 			const editing = setListEdit;
-			// 削除（保存済み＝そのセットを①②ごと削除）と空にする（無題＝①②の下書きを空にする）は、今の「削除」と同じ処理・同じ確認
+			// 削除（保存済み＝そのセットを①②ごと削除）と空にする（無題＝①②の下書きを空にする）は、同じ処理・同じ確認
 			const askReset = () => { closeSkillInfo(); askResetTab(); };
 			if (!curId) {
 				if (!editing) {
@@ -15020,14 +14948,13 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 「本育成編成」（段7の E・段7b の ⑬）。special の②（grouped）で、編成パネル（①）があるときだけ出す。
-		 * ボタンを押すと、**保存した編成の一覧**を小窓で出す（先頭は「なし」）。選んだ編成の●（その編成の絞り込みの決まりで数えた、
-		 * 本育成で得るスキル）を、そのセットから外す。**対象は「選んだ編成」**（段7 では①で選択中の編成だった。置き換え）。
-		 * 保存はセットごと（template.baseRosterId / ドラフトの baseRosterId＝編成の rosterId。選んだときだけ書く・触らなければ足さない・
-		 * 読み込み時に補わない。段7 の withRoster は読まない）。指す編成が無くなっていたら対象なしとして扱い、保存値は書き換えない。
+		 * 「本育成編成」。grouped で、編成パネル（①）があるときだけ使う。相手の編成の●（その編成の絞り込みの決まりで数えた、
+		 * 本育成で得るスキル）は、因子セットで追加できなくする（追加の一覧でグレーアウトして残す。pickerHiddenIds）。
+		 * setBased（special の②）では、相手は常に同じセットの①で、選ぶ小窓は無い。以下は setBased でないとき:
+		 *   - ボタンを押すと、**保存した編成の一覧**を小窓で出す（先頭は「なし」）
+		 *   - 保存はセットごと（template.baseRosterId / ドラフトの baseRosterId＝編成の rosterId。選んだときだけ書く・触らなければ足さない・
+		 *     読み込み時に補わない）。指す編成が無くなっていたら対象なしとして扱い、保存値は書き換えない
 		 *   - 選んだ時点で、そのセットのスキルのうち本育成で得るものを外す（通知と「元に戻す」）。「なし」で対象を解除（外したスキルは戻らない）
-		 *   - 対象がある間は、追加の一覧（条件で検索・緑スキル・名前を入れて探す・貼り付け・画像取り込み）で、対象の編成の●を
-		 *     グレーアウトで残して追加できなくする（pickerHiddenIds）
 		 *   - 選んだ編成の中身が後から変わっても自動では外さず、重なりの数だけ更新して小さく出す
 		 * ------------------------------------------------------------ */
 		/** 対象（ドラフト／テンプレート）に保存してある編成の rosterId（無ければ ''。指す先が在るかは確かめない） */
@@ -15039,7 +14966,7 @@
 		}
 		/** 対象が使っている保存済みの編成。指す先が無ければ null（対象なしとして扱う。保存値は書き換えない） */
 		function linkedRosterOf(target) {
-			// 段8（setBased）: 相手は常に同じセットの①。下書きのセットは下書きの編成、保存済みは付いている編成（無ければ null＝①が空）
+			// setBased: 相手は常に同じセットの①。下書きのセットは下書きの編成、保存済みは付いている編成（無ければ null＝①が空）
 			if (setBased) {
 				if (!target || target.kind === 'draft') return draftScopeKey ? loadDraftRoster(draftScopeKey) : null;
 				return setRosterOfTemplate(ensureUserData().templates.find(x => x.templateId === target.obj.templateId));
@@ -15060,29 +14987,29 @@
 			return true;
 		}
 		/** 選んだ編成の●（その編成の絞り込みの決まりで数えたもの）。編成パネルが無い画面・指す先が無いときは空 */
-		// 段8: 引数は編成そのもの（下書きの編成には保存済みの id が無いため）
+		// 引数は編成そのもの（下書きの編成には保存済みの id が無いため）
 		function rosterSureIdsOf(r) {
 			if (!grouped || !rosterPtSource || !r) return [];
 			return rosterPtInputsOf(r).sureIds;
 		}
-		/** 選んだ編成で「取得しない」にしたスキル（段7c の M。いま●のものだけ）。追加の一覧では、本育成で得るものとは別の理由で選べなくする */
+		/** 選んだ編成で「取得しない」にしたスキル（いま●のものだけ）。追加の一覧では、本育成で得るものとは別の理由で選べなくする */
 		function rosterOffIdsOf(r) {
 			if (!grouped || !rosterPtSource || !r) return [];
 			return rosterPtInputsOf(r).offIds;
 		}
-		/** 追加の一覧で選べなくするスキル（対象があるセットを編集しているときだけ）。モーダルが開いていれば描き直す（旧5）。 */
+		/** 追加の一覧で選べなくするスキル（対象があるセットを編集しているときだけ）。モーダルが開いていれば描き直す。 */
 		function applyRosterHidden() {
 			const linked = linkedRosterOf(currentTarget());
-			// C-131: 同じものとして扱うスキルの組の相手も「本育成で得るスキル」にする（右回り○を①で得るなら右回りの目覚めも。逆も同じ。組のデータが読めていなければ今までどおり）
-			// C-223: special の②（setBased）では、①での合計のヒントLv が低い白（rosterLowHintWhiteIdsOf）は選べる。組の相手は、選べないスキルの相手だけを足す
-			// T108: 新しいモードでは①で得るスキルを選べなくしない（①を使わない）
+			// 同じものとして扱うスキルの組の相手も「本育成で得るスキル」にする（右回り○を①で得るなら右回りの目覚めも。逆も同じ。組のデータが読めていなければ、組は見ない）
+			// setBased では、①での合計のヒントLv が低い白（rosterLowHintWhiteIdsOf）は選べる。組の相手は、選べないスキルの相手だけを足す
+			// 本育成編成なしのときは、①で得るスキルを選べなくしない（①を使わない）
 			const planOn = linked && !(setBased && isNoPlanRoster(linked));
 			const sure = planOn ? (setBased ? withEquivalents(grouped && rosterPtSource ? rosterFixedSureIdsOf(rosterPtInputsOf(linked)) : []) : rosterSureIdsOf(linked)) : [];
 			const off = planOn ? rosterOffIdsOf(linked).filter(id => sure.indexOf(id) === -1) : [];
 			const next = sure.concat(off);
-			// C-129: セットのレース条件（special の②＝setBased だけ。Deck 単体ページでは効かせない）
+			// セットのレース条件（special の②＝setBased だけ。Deck 単体ページでは効かせない）
 			const race = setBased && linked ? raceOfRoster(linked) : null;
-			// C-222: ①の絞り込み（special の②だけ。①の述語 filterPredicateOf と同じ材料）。絞り込んでいなければ null
+			// ①の絞り込み（special の②だけ。①の述語 filterPredicateOf と同じ材料）。絞り込んでいなければ null
 			const rsel = setBased && linked ? resolvedFilterOf(linked) : {};
 			const rfilter = Object.keys(rsel).length > 0 ? { sel: rsel, target: raceLockedTargetOf(race) } : null;
 			const changed = next.length !== pickerHiddenIds.length || next.some((id, i) => id !== pickerHiddenIds[i])
@@ -15100,29 +15027,28 @@
 			if (!el) return;
 			if (!grouped || !rosterPtSource) { el.hidden = true; el.innerHTML = ''; return; }
 			const target = currentTarget();
-			// C-235: special の②（setBased）の［継承固有｜種数▾｜Lv▾］［共通スキルのヒントLv｜Lv▾］は合計の行（renderSetHead）に移した。設定の枠の行は無い
+			// setBased の［継承固有｜種数｜Lv］［共通スキルのヒントLv｜Lv］は合計の行（renderSetHead）にあり、設定の枠の行は無い
 			if (setBased) { el.hidden = true; el.innerHTML = ''; return; }
 			const linked = linkedRosterOf(target);
 			const sure = new Set(linked ? rosterSureIdsOf(linked) : []);
 			const offSet = new Set(linked ? rosterOffIdsOf(linked) : []);
 			const overlap = linked ? (skillIdsOf(target) || []).filter(id => sure.has(id)).length : 0;
 			const offIn = linked ? (skillIdsOf(target) || []).filter(id => offSet.has(id)).length : 0;
-			// 対象なし＝輪郭だけ（aria-pressed=false）。対象あり＝暗い塗りで「本育成編成：{編成の名前}」（長ければ省略記号。aria-pressed=true）。
-			// 共有の .uma-btn--secondary は使わない（その :hover が押している状態の暗い地を上書きして、白い文字が白地に消えていた。段7b の ⑬）
-			// 段7c の O：選んだ編成の本育成の Pt をボタンに入れる。「本育成編成（{状態}_{XXXX}Pt）：{編成名}」（状態が「なし」のときは状態と「_」を省く）。
-			// 元データが使えないとき（読み込み中・失敗）は、かっこの中身を出さない。編成を選んでいないときは「本育成編成」だけ
+			// 対象なし＝輪郭だけ（aria-pressed=false）。対象あり＝暗い塗り（aria-pressed=true）。
+			// 共有の .uma-btn--secondary は使わない（その :hover が押している状態の暗い地を上書きして、白い文字が白地に消える）
+			// 元データが使えないとき（読み込み中・失敗）と、編成を選んでいないときは「本育成編成」だけ
 			const name = linked ? (linked.name || '（名称未設定）') : '';
 			const sum = linked ? rosterPtSummaryOf(linked) : null;
-			// 段7d の ⑩：選んだあとも編成の名前は出さない。「本育成編成：切れ者_7,993 Pt」（状態が「なし」なら「本育成編成：7,993 Pt」）。名前は title と aria-label に残す
+			// 編成の名前は出さない。「本育成編成：切れ者_7,993 Pt」（状態が「なし」なら「本育成編成：7,993 Pt」）。名前は title と aria-label に入れる
 			const label = linked && sum
 				? '本育成編成：' + (sum.statusLabel ? sum.statusLabel + '_' : '') + formatPtNumber(sum.total) + ' Pt'
 				: '本育成編成';
 			const fullLabel = linked ? label + '（' + name + '）' : label;
-			// 段7d の ⑪：右隣に「継承固有」（種類・ヒントLv）。ボタンと同じ1行に収め、収まらない幅ではこの行だけ横に送る（縦には増やさない）
+			// 右隣に「継承固有」（種類・ヒントLv）。ボタンと同じ1行に収め、収まらない幅ではこの行だけ横に送る（縦には増やさない）
 			const uq = resolveInheritedUnique(inheritedUniqueOf(target), skillPtData.rules);
 			const optList = (list, cur, fmt) => list.map(v => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + fmt(v) + '</option>').join('');
 			let h = '<div class="usd-roster-linkrow usd-hscroll" data-usd-no-trim="1" data-usd-el="roster-link-row">'
-				// 段8（setBased）: 「本育成編成」のボタンと小窓は無い（相手は常に同じセットの①）
+				// setBased: 「本育成編成」のボタンと小窓は無い（相手は常に同じセットの①）
 				+ (setBased ? '' : '<button type="button" class="usd-roster-linkbtn" data-usd-act="roster-link" data-usd-el="roster-link-btn"'
 				+ ' aria-pressed="' + (linked ? 'true' : 'false') + '" aria-haspopup="dialog" aria-expanded="false" title="' + esc(fullLabel) + '" aria-label="' + esc(fullLabel) + '">'
 				+ '<span class="usd-roster-linkname">' + esc(label) + '</span></button>')
@@ -15132,7 +15058,7 @@
 				+ '<select class="usd-uniq-sel" data-usd-act="uniq-level" data-usd-el="uniq-level" aria-label="継承固有のヒントレベル">' + optList(inheritedUniqueLevelChoices(skillPtData.rules), uq.hintLevel, v => 'Lv' + v) + '</select>'
 				+ '</span></div>';
 			if (overlap > 0) h += '<span class="usd-roster-note" data-usd-el="roster-link-overlap">このセットには、本育成で得るスキルが' + overlap + '種含まれています</span>';
-			// 取得しないにしたスキルがセットに入っているとき（段7c の M。自動では外さない）。0種なら出さない
+			// 取得しないにしたスキルがセットに入っているとき（自動では外さない）。0種なら出さない
 			if (offIn > 0) h += '<span class="usd-roster-note" data-usd-el="roster-link-off">このセットには、本育成編成で不要にしたスキルが' + offIn + '種含まれています</span>';
 			el.hidden = false;
 			el.innerHTML = h;
@@ -15204,25 +15130,20 @@
 			afterEditingSkillsChanged(target);
 		}
 		/**
-		 * 周回因子セットの必要スキルPt（段5）。**special の②だけ**（grouped）で、**本育成のぶんを渡す編成パネル（①）があるときだけ**出す
-		 * （Deck 単体ページには出ない）。3つの合計（超優先だけ／優先まで／通常まで）・うち本育成・Pt 未収録の件数・親由来のレベル F。
-		 * 計算は純粋関数 computeFactorSetPt。読み込み中は何も出さず、読めなかったときだけ知らせる。
-		 */
-		/**
-		 * ②の必要スキルPt の計算（段7d）。必要スキルPt の表示と、②の各行の Pt（⑬）が同じ結果を使う。
-		 * 本育成編成を選んでいるセットは、その編成の本育成（①の「X Pt/N種」と同じ値）。選んでいない（「なし」）セットは、編成の Pt を 0 として数える。
-		 * 出せない画面（Deck 単体ページ）は null。元データが使えないときは { inp }（r は無い）。
+		 * ②の必要スキルPt の計算。必要スキルPt の表示と、②の各行の Pt が同じ結果を使う。
+		 * 相手の編成があるセットは、その編成の本育成（①の「X Pt/N種」と同じ値）。無いセットは、編成の Pt を 0 として数える。
+		 * 出せない画面（Deck 単体ページ・編成パネルが無い画面）は null。元データが使えないときは { inp }（r は無い）。
 		 */
 		function factorPtState(target) {
 			if (!grouped || !rosterPtSource) return null;
 			const linkedRoster = linkedRosterOf(target);
-			// T108: 新しいモードでは①を計算に入れない（切れ者・勉強家の割引も、①で取得の扱いも無い）
+			// 本育成編成なしのときは①を計算に入れない（切れ者・勉強家の割引も、①で取得の扱いも無い）
 			const noPlan = setBased && isNoPlanRoster(linkedRoster);
 			const inp = linkedRoster && !noPlan ? rosterPtInputsOf(linkedRoster) : emptyRosterPtInputs();
 			if (inp.status !== 'ok') return { inp: inp };
 			const allIds = skillIdsOf(target) || [];
-			// 段8（setBased）: ①で得るスキル（①の表に出ている●でオンのもの）は②の Pt と種に数えない（因子セットから除いて計算する。自動では外さない）
-			// C-223: ただし①での合計のヒントLv が低い白（inp.lowHintIds）は②でも数える（親で安くなったぶんが②の帯の差になる）
+			// setBased: ①で得るスキル（①の表に出ている●でオンのもの）は②の Pt と種に数えない（因子セットから除いて計算する。自動では外さない）
+			// ただし①での合計のヒントLv が低い白（inp.lowHintIds）は②でも数える（親で安くなったぶんが②の帯の差になる）
 			const taken = setBased ? new Set(rosterFixedSureIdsOf(inp)) : new Set();
 			const ids = allIds.filter(id => !taken.has(id));
 			const rules = skillPtData.rules;
@@ -15239,9 +15160,9 @@
 				rosterCircle: factorRosterCircleOf(inp, allIds, plan) };
 		}
 		/**
-		 * ②の行のうち、①に関わる○（C-245・2026-10-30・おいもさんの決定）。①の◎の候補（①の表で◎／○の切り替えが出る行。①で取得する○で、Lv を問わない。
+		 * ②の行のうち、①に関わる○。①の◎の候補（①の表で◎／○の切り替えが出る行。①で取得する○で、Lv を問わない。
 		 * ②では差の行・「①で取得」の行になる）は、②の名前・説明の小窓・◎を○に変えるモードの切り替えを①の状態（roster.keepCircleIds）で出し、切り替えると①に書く。
-		 * ②独自の候補（plan.candidates。②の keepCircleIds で決まる）とは決まりの上で重ならないが、重なったときは②独自の側を優先する（今のまま）。
+		 * ②独自の候補（plan.candidates。②の keepCircleIds で決まる）とは決まりの上で重ならないが、重なったときは②独自の側を優先する。
 		 * 計算（Pt・種数）は変えない（①の◎の状態は、もともと①の由来として②の計算に入っている）。返り値は { candidates: Map(○ → ◎), circleOf: Map(○ → ◎) }
 		 */
 		function factorRosterCircleOf(inp, allIds, plan) {
@@ -15257,7 +15178,7 @@
 			return { candidates: candidates, circleOf: circleOf };
 		}
 		/**
-		 * ①と②の両方にあるスキル（C-223・C-178）。Map(②の id → 'sure'〔①で取得する・ヒントLv が低い白〕／'prev'〔①の前段として数えている〕)。並びは②の並び。
+		 * ①と②の両方にあるスキル。Map(②の id → 'sure'〔①で取得する・ヒントLv が低い白〕／'prev'〔①の前段として数えている〕)。並びは②の並び。
 		 * 'sure' は見出しの種数で1種に数える（①の種にも②の種にも入っているため）。'prev' は①の種に入っていないので引かない
 		 */
 		function factorOverlapOf(r, inp, ids) {
@@ -15269,9 +15190,9 @@
 			return out;
 		}
 		/**
-		 * ②の◎（②因子周回 段2・2026-10-28・おいもさんの決定）。②の○のうち、上の段の◎（circleUpOf）が引けるものは、Pt を数えるときだけ◎に差し替える
-		 * （①の C-165・C-168 と同じ数え方。○のヒントLv はそのまま＝◎の根の○に親の Lv が乗り、○は「前段として必要」に数える）。
-		 * 種数・ids・takenIds・C-178 の重なり・②の検索の範囲・③の表とコピー・Deck の記録・結合画像は○のまま（ここで差し替えるのは計算に渡す id だけ）。
+		 * ②の◎。②の○のうち、上の段の◎（circleUpOf）が引けるものは、Pt を数えるときだけ◎に差し替える
+		 * （①と同じ数え方。○のヒントLv はそのまま＝◎の根の○に親の Lv が乗り、○は「前段として必要」に数える）。
+		 * 種数・ids・takenIds・①との重なり・②の検索の範囲・③の表とコピー・Deck の記録・結合画像は○のまま（ここで差し替えるのは計算に渡す id だけ）。
 		 * 候補から外すもの: 上の段の◎が (a) ②にもある／(b) ①の計算の由来にある・①で取得する／(c) ①の前段にある（①が「金←◎←○」の金を取るとき）。
 		 * 2つの○が同じ◎を指すときは、先に出た○だけを候補にする（二重に差し替えない）。
 		 * 利用者が○に戻したもの（セットの keepCircleIds）は◎として数えない。setBased（special の②）だけ。
@@ -15307,7 +15228,7 @@
 			};
 			const keep = new Set(keepCircleIdsOf({ keepCircleIds: factorKeepCircleIdsOf(target) }));
 			const usedUp = new Set();
-			// C-223: ①で取得する○（ヒントLv が低いので②にも入れられるもの）は◎の候補にしない（◎で数えるかは①の切り替え1か所で決める）
+			// ①で取得する○（ヒントLv が低いので②にも入れられるもの）は◎の候補にしない（◎で数えるかは①の切り替え1か所で決める）
 			const rosterSure = new Set(inp.sureIds || []);
 			ups.forEach(([id, up]) => {
 				if (rosterSure.has(id)) return;
@@ -15334,7 +15255,7 @@
 				if (p && u.pt !== null && p.pt !== null && u.base !== null && p.base !== null) out.set(o, { pt: u.pt + p.pt, base: u.base + p.base, hintLevel: u.hintLevel });
 				else out.set(o, u);
 			});
-			// C-223: ①と②の両方にあるスキル（overlap）の行は、②に入れたことで変わったぶん（②の額 − ①の額）を出す（行の Pt の和＝②の帯を保つ）。
+			// ①と②の両方にあるスキル（overlap）の行は、②に入れたことで変わったぶん（②の額 − ①の額）を出す（行の Pt の和＝②の帯を保つ）。
 			// 額は系列の根でまとめる（①の◎に上げた行・前段の○も、根の L に親の Lv が乗って安くなるため）。②のほかの行が数えている項目はまとめに入れない。
 			// 同じ根の重なりが2つ以上あるときは、先の行にまとめて出し、後の行は 0。どれかが Pt 未収録なら差を出さない（行は「Pt 未収録」）
 			if (overlap && overlap.size > 0) {
@@ -15346,7 +15267,7 @@
 					rows.forEach(x => { if (x.rootSkillId !== g || other.has(x.skillId)) return; if (x.pt === null || x.pt === undefined) ok = false; else s += x.pt; });
 					return ok ? s : null;
 				};
-				// C-242: 行の値に入れた項目（①の側・②の側）をそのまま持たせる（マイナスの行の小窓が、行と同じ項目から文面を作る）
+				// 行の値に入れた項目（①の側・②の側）をそのまま持たせる（マイナスの行の小窓が、行と同じ項目から文面を作る）
 				const partsOf = (rows, g) => rows.filter(x => x.rootSkillId === g && !other.has(x.skillId)).map(x => Object.assign({}, x));
 				const usedRoot = new Set();
 				overlap.forEach((kind, id) => {
@@ -15363,7 +15284,7 @@
 			}
 			return out;
 		}
-		/** ②の行・脚質オススメの行の Pt の文字。①と重なる行（C-223）は差なので、負の数は「−60 Pt」 */
+		/** ②の行・脚質オススメの行の Pt の文字。①と重なる行は差なので、負の数は「−60 Pt」 */
 		function factorRowPtText(x) {
 			if (!x) return '';
 			if (x.base === null) return 'Pt 未収録';
@@ -15371,7 +15292,7 @@
 			return (x.pt < 0 ? '−' + Math.abs(x.pt) : String(x.pt)) + ' Pt';
 		}
 		/**
-		 * ②のマイナスの行の小窓の中身（C-242・2026-10-30・おいもさんの決定）。行の値に入れた項目（factorRowPts の rosterParts・factorParts）から作るので、
+		 * ②のマイナスの行の小窓の中身。行の値に入れた項目（factorRowPts の rosterParts・factorParts）から作るので、
 		 * 小窓の「= −N Pt」は行の値と同じになる。作れない行は null（押せる見た目も付けない）。
 		 * 返り値: { skillId, kind: 'level'（①でそのスキルを取得）｜'prev'（①で取る上位のスキルの前段）｜'circle'（①で◎に上げた○。○と◎の合算）,
 		 *   lowerId, upperId, rosterLv, factorLv, upperLv, rosterPt, factorPt, diff,
@@ -15439,7 +15360,7 @@
 			return { skillId: id, kind: kind, lowerId: lowerId, upperId: upperId, rosterLv: rosterLv, factorLv: factorLv, upperLv: upperLv,
 				rosterPt: x.rosterPt, factorPt: x.factorPt, diff: x.pt, groups: groups, routeCount: routeCount, sumLv: kind === 'prev' ? rosterLv : capped };
 		}
-		/** ②のマイナスの行の小窓（C-242）。題はスキル名。①の由来（カード名の行＋スキルの行）と、②で因子化したときの差 */
+		/** ②のマイナスの行の小窓。題はスキル名。①の由来（カード名の行＋スキルの行）と、②で因子化したときの差 */
 		function fillFactorOverlapInfo(body, id) {
 			const d = factorOverlapDetailOf(factorPtState(currentTarget()), id);
 			if (!d) { body.appendChild(infoEl('p', 'usd-info-desc--pending', 'Pt のデータを読み込めませんでした')); return; }
@@ -15488,8 +15409,8 @@
 				refocus: '[data-usd-act="factor-overlap-info"][data-skill-id="' + id + '"]' });
 		}
 		/**
-		 * セットの数字（段9・C-121。段8・B／D を置き換えた）。**ここ1か所**で数える（①の帯・②の帯・見出しの帯・「?」がすべてこの値を読む）。
-		 *   ②の Pt ＝ 継承固有 ＋ 共通スキル。共通スキルは**アイコンの有無に関係なく全部**数える（アイコンはメモ用。ランクの ON/OFF は廃止）。
+		 * セットの数字。**ここ1か所**で数える（①の帯・②の帯・見出しの帯・「?」がすべてこの値を読む）。
+		 *   ②の Pt ＝ 継承固有 ＋ 共通スキル。
 		 *   ②の種 ＝ 継承固有の種類数 ＋ 共通スキルの種（金と前段の白は1種）。**①で取得するスキルは②に数えない**（因子セットから除いて計算する。自動では外さない）。
 		 *   見出しの合計 ＝ ① ＋ ②（Pt も種も。①で取得するものは②から除いてあるので、重複して数えない）。
 		 * 共通スキルの Pt は、通常まで（＝すべて）を数えた累計から本育成編成と継承固有を引いた値（分類の割り振りに依らない）。
@@ -15500,7 +15421,7 @@
 			if (!st || !st.r || !st.r.ok) return null;
 			const r = st.r;
 			const uq = resolveInheritedUnique(inheritedUniqueOf(target), st.rules);
-			// T108: 新しいモードでは継承固有を数えない（「N種」は②のスキルの種だけ）
+			// 本育成編成なしのときは継承固有を数えない（「N種」は②のスキルの種だけ）
 			const uniqPt = st.noPlan ? 0 : r.inheritedUniquePt, uniqKinds = st.noPlan ? 0 : uq.count;
 			const commonPt = r.cuts[r.cuts.length - 1].total - r.roster.total - r.inheritedUniquePt;
 			const commonKinds = countSkillKinds(st.ids);
@@ -15509,21 +15430,21 @@
 			const rosterPt = rs ? rs.total : 0;
 			const rosterKinds = countSkillKinds((st.inp && st.inp.sureIds) || []);
 			const factorPt = uniqPt + commonPt, factorKinds = uniqKinds + commonKinds;
-			// C-223: ①で取得していて②にも入れた白（ヒントLv が低いもの）は、①の種にも②の種にも入っているので、見出しの種数で1種に数える（②の帯の種数には数える）
+			// ①で取得していて②にも入れた白（ヒントLv が低いもの）は、①の種にも②の種にも入っているので、見出しの種数で1種に数える（②の帯の種数には数える）
 			const overlapSure = (st.ids || []).filter(id => st.overlap && st.overlap.get(id) === 'sure');
 			const overlapKinds = overlapSure.length;
-			// C-178: ①で取る金と、②にあるその前段の白は、見出しの合計の種数だけ1種に数える（①の帯・②の帯の種数は変えない）。
-			// C-223: ①にもある白（overlapSure）は①の種で金と組になっている（countSkillKinds）ので、ここでは②の側から除く（二重に引かない）
+			// ①で取る金と、②にあるその前段の白は、見出しの合計の種数だけ1種に数える（①の帯・②の帯の種数は変えない。C-178）。
+			// ①にもある白（overlapSure）は①の種で金と組になっている（countSkillKinds）ので、ここでは②の側から除く（二重に引かない）
 			const crossPaired = countCrossPairedKinds((st.inp && st.inp.sureIds) || [], overlapKinds > 0 ? st.ids.filter(id => overlapSure.indexOf(id) === -1) : st.ids);
 			return { noPlan: !!st.noPlan, rosterPt: rosterPt, rosterKinds: rosterKinds, statusLabel: rs ? rs.statusLabel : '',
 				uniqPt: uniqPt, uniqKinds: uniqKinds, commonPt: commonPt, commonKinds: commonKinds,
 				factorPt: factorPt, factorKinds: factorKinds, crossPaired: crossPaired, overlapKinds: overlapKinds, overlapSureIds: overlapSure,
 				total: rosterPt + factorPt, totalKinds: rosterKinds + factorKinds - crossPaired - overlapKinds,
-				// T51（C-261）: 継承固有のヒントLv と共通スキルのヒントLv（②の帯の選択欄と同じ解き方の値。結合画像の「理論値SP」の欄が写しに入れる）
+				// 継承固有のヒントLv と共通スキルのヒントLv（②の帯の選択欄と同じ解き方の値。結合画像の「理論値SP」の欄が写しに入れる）
 				uniqLevel: uq.hintLevel, commonLevel: st.rules ? resolveParentHintLevel(parentHintLevelOf(target), st.rules) : null,
 				takenIds: st.takenIds, unpricedCount: r.unpricedCount, st: st };
 		}
-		/** ②の各行の Pt を描き直す（⑬）。行の Pt は、必要スキルPt に数えている値（親由来のレベルと本育成編成の割引を反映したもの） */
+		/** ②の各行の Pt を描き直す。行の Pt は、必要スキルPt に数えている値（親由来のレベルと本育成編成の割引を反映したもの） */
 		function renderPanelPts() {
 			if (!grouped) return;
 			const list = q(container, 'selected-list');
@@ -15533,14 +15454,14 @@
 			const taken = new Set(st && st.takenIds ? st.takenIds : []);
 			spans.forEach(sp => {
 				const id = sp.getAttribute('data-skill-id');
-				// 段8・D: ①で得るスキル（●でオン）は②に数えない。行は薄くして、Pt の代わりに「①で取得」（自動では外さない）
+				// ①で得るスキル（●でオン）は②に数えない。行は薄くして、Pt の代わりに「①で取得」（自動では外さない）
 				const panel = sp.closest ? sp.closest('.usd-panel') : null;
 				if (panel) panel.classList.toggle('usd-panel--taken', taken.has(id));
-				// ②因子周回 段2: ◎として数える行は◎＋前段の○の合算（rowPts）
+				// ◎として数える行は◎＋前段の○の合算（rowPts）
 				const x = !taken.has(id) && st && st.r && st.r.ok ? st.rowPts.get(id) : null;
-				// T108: 新しいモードでは行の Pt も出さない（スキルPt の積み上げをしない）
+				// 本育成編成なしのときは行の Pt も出さない（スキルPt の積み上げをしない）
 				if (st && st.noPlan) { sp.textContent = ''; return; }
-				// C-223: ①と重なる行の Pt は差。C-242（2026-10-30）: 名前の脇の文言はやめ、マイナスの Pt を押すと小窓（factorOverlapDetailOf が文面を作れる行だけ）
+				// ①と重なる行の Pt は差。マイナスの Pt を押すと小窓（factorOverlapDetailOf が文面を作れる行だけ）
 				const isOverlap = !!(x && x.overlap);
 				if (panel) { if (isOverlap) panel.setAttribute('data-usd-overlap', x.overlap); else panel.removeAttribute('data-usd-overlap'); }
 				if (taken.has(id)) { sp.textContent = '①で取得'; return; }
@@ -15562,7 +15483,7 @@
 			});
 			scanEntryRows();
 		}
-		/** 必要スキルPt の合計「合計：N Pt ?」（段7d の追加・A）。合計は「通常まで」の累計＝本育成編成 ＋ 継承固有 ＋ 超優先 ＋ 優先 ＋ 通常。（?）で内訳の小窓を開く */
+		/** 必要スキルPt の合計「合計：N Pt ?」。合計は「通常まで」の累計＝本育成編成 ＋ 継承固有 ＋ 超優先 ＋ 優先 ＋ 通常。（?）で内訳の小窓を開く */
 		function ptTotalHtml(r, el) {
 			const total = r.cuts[r.cuts.length - 1].total;
 			return '<span class="usd-ptsum' + (el === 'pt-total-head' ? ' usd-ptsum--head' : '') + '" data-usd-el="' + el + '">合計：<strong data-usd-el="pt-total-num">' + formatPtNumber(total) + '</strong> Pt'
@@ -15582,7 +15503,7 @@
 			openPopover({ key: 'pt-total:' + draftScopeKey, title: '必要スキルPtの合計', build: fillPtTotalInfo, btn: btn, opener: btn, refocus: '[data-usd-act="pt-total-help"]' });
 		}
 		/**
-		 * ②因子周回の絞り込みの選択欄（C-244）。①と同じ部品（rosterFilterRowHtml）で、値は同じセットの①（linkedRosterOf。applyRosterHidden と同じ）。
+		 * ②因子周回の絞り込みの選択欄。①と同じ部品（rosterFilterRowHtml）で、値は同じセットの①（linkedRosterOf。applyRosterHidden と同じ）。
 		 * ①が空のセットでも出す（選ぶと①の編成ができる）。描く中身が変わらなければ描き直さない（開いたセレクトを閉じない）。描き直したら、押していたセレクトにフォーカスを戻す
 		 */
 		let factorFilterHtml = '';
@@ -15600,7 +15521,7 @@
 			if (axis) focusNoScroll(el.querySelector('select[data-axis="' + axis + '"]'));
 		}
 		/**
-		 * ②因子周回のサポートカード6枚のパネル（T53・C-262 の (3)。モック lab/factor-mock.html の形）。①のカードのタイルと同じ部品（rosterCardTileHtml）で、
+		 * ②因子周回のサポートカード6枚のパネル。①のカードのタイルと同じ部品（rosterCardTileHtml）で、
 		 * 中身は同じセットの①に保存してあるカード（roster.outsideOptions.cards。②の星取表の列と同じ並び。空きは後ろ）。育成ウマ娘の枠は無く、
 		 * ①が2段組みになる幅（720px 以上）だけ、①の育成ウマ娘の枠と同じ位置・大きさの空白の領域を置く（何も描かない・押せない。CSS）。
 		 * 描く中身が変わらなければ描き直さない
@@ -15624,10 +15545,10 @@
 			el.hidden = false;
 		}
 		/**
-		 * ②のパネルのカードを直接選ぶ（T53）。①のカード選択の小窓（rosterOutsideSink.pickCard。オススメサポの残りの枠と同じ一覧＝SSR・SR）を開く。
+		 * ②のパネルのカードを直接選ぶ。①のカード選択の小窓（rosterOutsideSink.pickCard。オススメサポの残りの枠と同じ一覧＝SSR・SR）を開く。
 		 * 選べないもの: ①と同じカード・②のほかの枠のカードと同じキャラクター（グループのカードはメンバー全員で見る）・育成ウマ娘と同じキャラクター（選ぶ小窓が知らせる）。
 		 * ①と同じキャラクターの別のカードは選べる（オススメサポの候補と同じ決まり）
-		 * T110（新しいモード）: ①のカードと育成ウマ娘は判定に使わない。②のほかの枠のカードと同じキャラクターは選べないまま
+		 * 本育成編成なしのとき: ①のカードと育成ウマ娘は判定に使わない。②のほかの枠のカードと同じキャラクターは選べないまま
 		 */
 		function pickFactorCard(index) {
 			if (!rosterOutsideSink || typeof rosterOutsideSink.pickCard !== 'function') return;
@@ -15639,14 +15560,14 @@
 			rosterOutsideSink.pickCard({ used: (isNoPlanRoster(r) ? [] : ((r && r.cardIds) || []).filter(Boolean)).concat(others), charas: charas, members: true, onPick: (id) => setFactorCard(index, id) });
 		}
 		/**
-		 * ②のパネルの枠 index にカード id を入れる（T53・C-262 の (3)）。直接選んだカードは残りの枠の指定（outsideOptions.pinned）にまとめ、
+		 * ②のパネルの枠 index にカード id を入れる。直接選んだカードは残りの枠の指定（outsideOptions.pinned）にまとめ、
 		 * 列のカード（outsideOptions.cards）のその位置に入れる（空きなら後ろに足す）。②のスキルは変えない（星取表の列と除外の段だけが変わる）。
-		 * 指定の枚数が増えて「6 − 指定の枚数」を枚数が超えるときは、枚数をそこまで下げる（C-262 の (4)。枚数は 1 より下げないので、指定は5枚まで。6枚目は列のカードだけに入る）
+		 * 指定の枚数が増えて「6 − 指定の枚数」を枚数が超えるときは、枚数をそこまで下げる（枚数は 1 より下げないので、指定は5枚まで。6枚目は列のカードだけに入る）
 		 */
 		function setFactorCard(index, id) {
 			const r = rosterOutsideSink.getRoster();
 			const opt = outsideOptionsOf(r);
-			// T67: index はパネルの枠（種別の順に並べた位置）。書くのは保存の順（outsideCardIdsOf）の中の、そのカードの位置（空きなら後ろ）
+			// index はパネルの枠（種別の順に並べた位置）。書くのは保存の順（outsideCardIdsOf）の中の、そのカードの位置（空きなら後ろ）
 			const cards = outsideCardIdsOf(outsideOptionsRawOf(r).cards);
 			const old = opt.cards[index] || '';
 			if (old !== id) {
@@ -15660,18 +15581,18 @@
 				rosterOutsideSink.setOptions(patch);
 				afterFactorCardsChange();
 			}
-			// T67: 入れたカードは種別の順の位置に並ぶので、並んだあとの位置に focus を戻す
+			// 入れたカードは種別の順の位置に並ぶので、並んだあとの位置に focus を戻す
 			const shown = outsideOptionsOf(rosterOutsideSink.getRoster()).cards;
 			focusNoScroll(container.querySelector('[data-usd-el="factor-card-pick"][data-index="' + Math.min(Math.max(shown.indexOf(id), 0), ROSTER_CARD_SLOTS - 1) + '"]'));
 		}
-		/** ②のパネルの × （T53）。そのカードを列のカードと指定から外す（後ろの枠は詰める）。枚数は変えない。②のスキルは変えない */
+		/** ②のパネルの × 。そのカードを列のカードと指定から外す（後ろの枠は詰める）。枚数は変えない。②のスキルは変えない */
 		function clearFactorCard(index) {
 			if (!rosterOutsideSink) return;
 			const r = rosterOutsideSink.getRoster();
 			const opt = outsideOptionsOf(r);
 			const old = opt.cards[index];
 			if (!old) return;
-			// T67: 外すのは保存の順のまま（並べるのは読むとき）
+			// 外すのは保存の順のまま（並べるのは読むとき）
 			rosterOutsideSink.setOptions({ cards: outsideCardIdsOf(outsideOptionsRawOf(r).cards).filter(x => x !== old), pinned: opt.pinned.filter(x => x !== old) });
 			afterFactorCardsChange();
 			focusNoScroll(container.querySelector('[data-usd-el="factor-card-pick"][data-index="' + index + '"]'));
@@ -15682,9 +15603,8 @@
 			renderSelectedList();
 		}
 		/**
-		 * T112（回答 329〜331）: 新しいモードの入口の行。オススメサポを出さず、脚質オススメの右に「条件で検索」「テキストで検索」を出す。
+		 * 本育成編成なしのときの入口の行。オススメサポを出さず、脚質オススメの右に「条件で検索」「テキストで検索」を出す。
 		 * 押したときの動きは虫眼鏡の小窓の中の同じボタンと同じ（同じ act ＝ openEditorPicker）。見た目は入口のボタン（usd-outside-entry）。
-		 * 2つのボタンは新しいモードの間だけ行に置く（デフォルト・レースの行は今のまま）。
 		 */
 		function syncNoPlanEntry(noPlan) {
 			const outside = q(container, 'outside-open');
@@ -15708,12 +15628,12 @@
 			fitEntryHead();
 		}
 		function renderPtNeed() {
-			// C-244: 選択欄は Pt のデータの読み込みに関係なく出す
+			// 選択欄は Pt のデータの読み込みに関係なく出す
 			if (setBased) { renderFactorCards(); renderFactorFilter(); }
 			if (setBased) syncNoPlanEntry(isNoPlanRoster(linkedRosterOf(currentTarget())));
 			const el = q(container, 'pt-need');
 			if (!el) return;
-			// 段8: 帯の合計も同じ数字から出すので、ここで描き直す（継承固有・ヒントLv・ランクの ON/OFF の変更でも追随する）
+			// 帯の合計も同じ数字から出すので、ここで描き直す（継承固有・ヒントLv の変更でも追随する）
 			if (setBased) renderSetBar();
 			const slot = q(container, 'pt-total-row');
 			const hideIt = () => { el.hidden = true; el.innerHTML = ''; if (slot) slot.innerHTML = ''; };
@@ -15734,17 +15654,17 @@
 				+ '<span class="uma-badge uma-badge--accent" data-usd-el="pt-need-theory">理論値</span>'
 				+ '<button type="button" class="uma-help-btn" data-usd-act="pt-need-help" data-usd-el="pt-need-help-btn"'
 				+ ' aria-expanded="' + (ptNeedHelpOpen ? 'true' : 'false') + '" aria-label="理論値とは" title="理論値とは">?</button>'
-				// 合計（段7d の追加・A）。広い幅では「スキルセット　□シナリオ因子 ?　□遺伝子 ?」の行の右（スロット）に、狭い幅（CSS の @media）では
+				// 合計。広い幅では「スキルセット　□シナリオ因子 ?　□遺伝子 ?」の行の右（スロット）に、狭い幅（CSS の @media）では
 				// この見出しの行の右端に出す。どちらも同じ内容で、CSS が片方だけ見せる（行は増やさない）
 				+ ptTotalHtml(r, 'pt-total-head')
-				// チップ: 継承固有 → ＋超優先 → ＋優先 → ＋通常（段7d の追加・A。それぞれそのランクのぶんだけ。本育成編成は含めない）。収まらないときはこの行だけ横に送る
+				// チップ: 継承固有 → ＋超優先 → ＋優先 → ＋通常（それぞれそのランクのぶんだけ。本育成編成は含めない）。収まらないときはこの行だけ横に送る
 				+ '<span class="usd-ptneed-chips">'
 				+ '<span class="usd-ptneed-chip" data-usd-el="pt-need-uniq">継承固有：<strong>' + formatPtNumber(r.inheritedUniquePt) + '</strong> Pt</span>'
 				+ r.cuts.map(c => '<span class="usd-ptneed-chip" data-usd-el="pt-need-' + c.tier + '" data-cum="' + c.total + '">＋' + esc(tierLabel(c.tier)) + '：<strong>' + formatPtNumber(c.own) + '</strong> Pt</span>').join('')
 				+ '</span></div>';
 			if (slot) slot.innerHTML = ptTotalHtml(r, 'pt-total-row');
-			// 段7c の O の (4)：「（うち本育成 X）」の行は削除した（値の計算は変えていない）。補足文は（?）の中へ移した
-			// （重なるスキル〔本育成と因子セットの両方〕が、本育成だけでは L が上限未満のとき、合計が「超優先だけ」より小さくなりうることの説明。出る条件は今のまま）
+			// 下の「重なるスキルは…」の文は、本育成と因子セットの両方にあるスキルが、本育成だけではヒントLv が上限未満のとき、
+			// 合計が「超優先だけ」より小さくなりうることの説明
 			h += '<p class="uma-help-box" data-usd-el="pt-need-help-box"' + (ptNeedHelpOpen ? '' : ' hidden') + '>理論値（各スキルを最大のヒントレベルで得た場合のスキルPt）'
 				+ (r.roster.count > 0 && r.overlapRaisable > 0 ? '<span class="usd-ptneed-boxline" data-usd-el="pt-need-overlap">重なるスキルは、親から得ると、ヒントレベルが上がって安くなります。</span>' : '')
 				+ '</p>';
@@ -15760,8 +15680,8 @@
 		}
 
 		/**
-		 * ②の帯（段9・C-121。段8・D の1行目を置き換えた）。T52（C-262 の (1)(2)）: 薄い帯の中に「X Pt／N種」（押すと「②の Pt」の小窓）と、右寄せの部品
-		 * ［継承固有｜X種｜LvX］［共通スキル｜LvX］［↺］。収まらない幅（375px 未満）は文字を小さくし、それでも入らない幅だけ部品が2段目へ（fitSetHead）。
+		 * ②の帯。薄い帯の中に「X Pt／N種」（押すと「②の Pt」の小窓）と、右寄せの部品
+		 * ［継承固有｜X種｜LvX］［共通スキル｜LvX］［↺］。収まらない幅では文字を小さくし、それでも入らない幅だけ部品が2段目へ（fitSetHead）。
 		 * 小窓には「継承固有 720 Pt／6種」「共通スキル 7,693 Pt／98種」の2行だけ。
 		 */
 		function renderSetHead(el, st) {
@@ -15771,15 +15691,12 @@
 			const sum = setSummaryOf(target);
 			if (!sum) { el.hidden = true; el.innerHTML = ''; return; }
 			// data-cuts は検査用（画面には出さない）。分類（アイコンから導いた tiers）ごとの「そのランクのぶん」と「そのランクまでの累計」。
-			// 計算（computeFactorSetPt）の検証に使う。合計・種の表示には使わない（共通スキルはアイコンに関係なく全部数える）
+			// 計算（computeFactorSetPt）の検証に使う。合計・種の表示には使わない（共通スキルは分類に関係なく全部数える）
 			const cuts = JSON.stringify(r.cuts.map(c => ({ tier: c.tier, own: c.own, total: c.total })));
-			// C-235: 右寄せの部品2つ［継承固有｜6種▾｜Lv3▾］［共通スキルのヒントLv｜5▾］（設定の枠の行から移した。保存は今のまま）。
-			// 継承固有・共通スキルの「Pt／種」の2行は ? の小窓の中だけ。? の赤い点（①で取得するスキル）は無くした。↺ は入口の行の右端の塊へ
-			// T52（C-262 の (1)(2)）: select をやめ、「X種」「LvX」は押すたびに1つ増える部品（最大の次は最小）。↺ は合計の行の右端へ戻した（操作の行からは無くした）。
-			// 保存の形（inheritedUnique・parentHintLevel）と範囲・既定は今のまま。読み上げ名は今の値と、押すと何になるか
+			// 「X種」「LvX」は押すたびに1つ増える部品（最大の次は最小）。読み上げ名は今の値と、押すと何になるか
 			const rules = skillPtData.rules;
 			const uq0 = resolveInheritedUnique(inheritedUniqueOf(target), rules);
-			// T108: 新しいモードでは「継承固有」「共通スキル」を押せなくして薄く出し（値は消さない）、合計は「N種」だけにする（Pt を積み上げない・小窓も無い）
+			// 本育成編成なしのときは「継承固有」「共通スキル」を押せなくして薄く出し（値は消さない）、合計は「N種」だけにする（Pt を積み上げない・小窓も無い）
 			const noPlan = !!sum.noPlan;
 			const step = (act, el, name, list, cur, fmt) => {
 				const nx = cycleNext(list, cur);
@@ -15803,7 +15720,7 @@
 			cfg += resetBtnHtml('factor-reset', 'factor-reset', '②因子周回をリセット', !canResetFactor(target)) + '</span>';
 			el.innerHTML = '<div class="usd-setband usd-bandbox" data-usd-el="set-head" data-cuts="' + esc(cuts) + '">'
 				+ '<div class="usd-band-main">'
-				// 案d: 「?」は無く、合計の数字を押すと「②の Pt」の小窓（今の「?」と同じ中身。①の合計の行と同じ形）
+				// 合計の数字を押すと「②の Pt」の小窓（①の合計の行と同じ形）
 				+ (noPlan
 					? '<span class="usd-band-sum" data-usd-el="factor-sum"><strong class="usd-band-kinds" data-usd-el="factor-count">' + sum.factorKinds + '</strong><span class="usd-band-kunit">種</span></span>'
 					: '<button type="button" class="usd-band-sumbtn" data-usd-act="pt-need-help" data-usd-el="pt-need-help-btn"'
@@ -15818,7 +15735,7 @@
 		}
 		/**
 		 * 合計の行が1行に入らないときは文字を段階的に小さくし（data-usd-fit 1〜3）、それでも入らない幅だけ
-		 * 部品2つを2行目に折り返す（data-usd-wrap。折り返したら文字は元の大きさ）。C-235
+		 * 部品2つを2行目に折り返す（data-usd-wrap。折り返したら文字は元の大きさ）
 		 */
 		function fitSetHead() {
 			const band = q(container, 'set-head');
@@ -15836,14 +15753,14 @@
 		}
 		/**
 		 * 入口の行（オススメサポ・脚質オススメ｜右端の塊）が入らないときは、オススメサポ・脚質オススメの文字を段階的に小さくする（data-usd-fit 1〜3）。
-		 * それでも入らない幅（320px など）だけ、今の横に送る形（端のフェード・切り詰め）が残る。C-235
+		 * それでも入らない幅（320px など）だけ、横に送る形（端のフェード・切り詰め）になる
 		 */
 		function fitEntryHead() {
 			const head = container.querySelector('.usd-skillgroup-head');
 			const row = head ? head.querySelector('.usd-entry-row') : null;
 			if (!row || !row.offsetParent) return;
 			row.style.setProperty('--usd-entry-trim', '0px');
-			// T112（回答 331）: 新しいモードの3つのボタンは段6まで詰める。段6でも入らない幅は段3に戻して横に送る
+			// 本育成編成なしのときの3つのボタンは段6まで詰める。段6でも入らない幅は段3に戻して横に送る
 			const maxLv = q(container, 'noplan-filter') ? 6 : 3;
 			let fits = false;
 			for (let lv = 0; lv <= maxLv && !fits; lv++) {
@@ -15854,11 +15771,11 @@
 			measureEntryRowTrim(row);
 			updateEntryRowFade(row);
 		}
-		/** ②に消すものがあるか（スキルが1つでも）。↺ を押せるかの判定。C-226: アイコン（skillIcons）は②では読まないので数えない */
+		/** ②に消すものがあるか（スキルが1つでも）。↺ を押せるかの判定。セットに残る skillIcons は②では読まないので数えない */
 		function canResetFactor(target) {
 			return (skillIdsOf(target) || []).length > 0;
 		}
-		/** ②の「?」の小窓（段9）。C-235: 中身は「継承固有 720 Pt／6種」「共通スキル 7,693 Pt／98種」の2行だけ（合計の行から移した） */
+		/** 「②の Pt」の小窓。中身は「継承固有 720 Pt／6種」「共通スキル 7,693 Pt／98種」の2行だけ */
 		function fillFactorHelp(body) {
 			const sum = setSummaryOf(currentTarget());
 			if (!sum) { body.appendChild(infoEl('p', 'usd-info-desc--pending', 'Pt のデータを読み込めませんでした')); return; }
@@ -15881,8 +15798,7 @@
 			renderPtNeed();
 		}
 
-		// 分類の切り替え（超優先／優先／通常）と合計（C-57 の (7)）
-		// 種数（段7d の ⑫）。金スキルと前段の白スキルの組は1種で、**組は金の分類の側で数える**（白スキルの分類では数えない）
+		// 種数。金スキルと前段の白スキルの組は1種で、**組は金の分類の側で数える**（白スキルの分類では数えない）
 		function kindCountsOf(ids, tiers) {
 			const paired = pairedWhiteIds(ids);
 			const byTier = {};
@@ -15892,7 +15808,7 @@
 			return { byTier: byTier, total: total };
 		}
 		function renderTierRow() {
-			// 段9（setBased）: 分類のタブ（超優先／優先／通常）はアイコンのパレットに置き換わった
+			// setBased には分類のタブ（超優先／優先／通常）が無く、この枠には入口の行の右端の操作を描く
 			if (setBased) { renderPalette(); renderPtNeed(); return; }
 			const ids = editingSkillIds();
 			const tiers = tiersOf(currentTarget());
@@ -15904,7 +15820,7 @@
 					+ ' data-usd-act="tier-tab" data-tier="' + t.id + '" aria-selected="' + (t.id === currentTier ? 'true' : 'false') + '">'
 					+ esc(t.label) + '<span class="usd-tier-count" data-usd-el="tier-count-' + t.id + '">' + counts[t.id] + '</span></button>').join('') +
 				'</div>' +
-				// 段8・D（setBased）: 「設定数」は無く、右端に「再分類」「削除」（「追加済みスキル（N種）」の行から移した）
+				// setBased: 「設定数」は無く、右端に「再分類」「削除」
 				(setBased
 					? '<span class="usd-tier-ops">'
 						+ '<button type="button" class="usd-mode-btn" data-usd-act="mode-reclass" data-usd-el="mode-reclass" aria-pressed="false">再分類</button>'
@@ -15913,13 +15829,12 @@
 			renderPtNeed();
 		}
 
-		/* 「リセット」の押せる／押せない（73セッション目に条件を広げた）。
+		/* 「リセット」の押せる／押せない。
 		 * **消すものが1つも無いときだけ押せない。** スキルが0種でも、
 		 * B・C（シナリオ因子・遺伝子）のどちらかにチェックが入っていれば消すものは在る。
 		 * **`renderModes()` からだけでなく `setScope()` からも呼ぶ** ――
 		 * チェックの付け外しでは `renderSelectedList()` が走らないので、
-		 * ここを呼ばないと「チェックを入れたのに押せないまま」になる。
-		 * B・C を持たない画面（Deck 単体ページ）では `scopesOf()` が常に空なので、条件は従来どおり。 */
+		 * ここを呼ばないと「チェックを入れたのに押せないまま」になる。 */
 		function renderResetBtn() {
 			const clear = q(container, 'clear-skills');
 			if (!clear) return;
@@ -15928,9 +15843,9 @@
 			clear.disabled = n === 0 && scopes === 0;
 		}
 
-		// モードのボタンの押した状態（C-57 の (9)）。「すべて外す」は削除モードのときだけ出す
+		// モードのボタンの押した状態。「すべて外す」は削除モードのときだけ出す
 		function renderModes(count) {
-			if (!setBased) {   // 段9: 再分類・削除のボタン（モード）は無い。行ごとに × がある
+			if (!setBased) {   // setBased にモードのボタンは無い
 				const reclass = q(container, 'mode-reclass');
 				const del = q(container, 'mode-delete');
 				reclass.setAttribute('aria-pressed', mode === 'reclass' ? 'true' : 'false');
@@ -15939,10 +15854,7 @@
 				del.disabled = count === 0;
 			}
 			renderResetBtn();
-			/* 「緑スキル」の入口の件数バッジ（72セッション目・段9 の追加 → やり直しで括弧書きから
-			   **タブと同じ数字バッジ**へ変えた。括弧書きはボタンを横に広げすぎた）。
-			   **数えるのは追加済みスキルのうちパッシブであるもの**で、`count`（全体の種数）ではない。
-			   **0種のときは出さない。** */
+			// 「緑スキル」の入口の件数バッジ。**数えるのは追加済みスキルのうちパッシブであるもの**で、`count`（全体の種数）ではない。
 			const passiveAdded = q(container, 'passive-added');
 			if (passiveAdded) {
 				const n = countPassiveSkills(editingSkillIds());
@@ -15952,44 +15864,44 @@
 		}
 
 		/**
-		 * ②の◎／○の切り替え（②因子周回 段2）。「◎を○に変えるモード」のときだけ、候補の行の Pt の位置に出す。①の circle-toggle と同じ見た目（.usd-circle-btn・.usd-circle-mark）。押せる範囲は幅44px・行の高さいっぱい
+		 * ②の◎／○の切り替え。「◎を○に変えるモード」のときだけ、候補の行の Pt の位置に出す。①の circle-toggle と同じ見た目（.usd-circle-btn・.usd-circle-mark）。押せる範囲は幅44px・行の高さいっぱい
 		 */
 		function factorCircleToggleHtml(id, upId, on, roster) {
 			const label = on ? getSkillName(upId) + '：◎で数えています。○に戻す' : getSkillName(id) + '：○で数えています。◎に上げる';
-			// C-245: roster＝①に関わる○の行（押すと①の roster.keepCircleIds を書く。data-usd-scope="roster"）
+			// roster＝①に関わる○の行（押すと①の roster.keepCircleIds を書く。data-usd-scope="roster"）
 			return '<button type="button" class="usd-circle-btn usd-panel-circle" data-usd-act="factor-circle-toggle" data-usd-el="factor-circle-toggle" data-skill-id="' + esc(id) + '"'
 				+ (roster ? ' data-usd-scope="roster"' : '')
 				+ ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"><span class="usd-circle-mark" aria-hidden="true">' + (on ? '◎' : '○') + '</span></button>';
 		}
 		/**
-		 * ②の1行（setBased）。カード一覧のタイルと、星取表の行の名前セル（②因子周回 段3）が同じものを使う（名前・Pt〔①と重なる行のマイナスの Pt は押せるボタン。C-242〕・◎／○・マーカー・削除が同じ決まりになる）。
-		 * ②因子周回 段2: ◎の候補の○の行は、◎として数えるときは名前（と説明の小窓）を◎にする。◎／○の切り替えは「◎を○に変えるモード」のときだけ Pt の位置に出す。
-		 * 行の識別（data-skill-id）・マーカー・並び・削除は○の id のまま。Pt（①と重なる行のマイナスの Pt のボタンを含む。C-242）は renderPanelPts が入れる。
-		 * ②因子周回 段4（C-226）: 左端はパレットのアイコンのボタンに代えて、自動のマーカー（kinds＝factorMarkerKindsOf。ボタンではなく画像）
+		 * ②の1行（setBased）。カード一覧のタイルと、星取表の行の名前セルが同じものを使う（名前・Pt・◎／○・マーカー・削除が同じ決まりになる）。
+		 * ◎の候補の○の行は、◎として数えるときは名前（と説明の小窓）を◎にする。◎／○の切り替えは「◎を○に変えるモード」のときだけ Pt の位置に出す。
+		 * 行の識別（data-skill-id）・マーカー・並び・削除は○の id のまま。Pt（①と重なる行のマイナスの Pt のボタンを含む）は renderPanelPts が入れる。
+		 * 左端は自動のマーカー（kinds＝factorMarkerKindsOf。ボタンではなく画像）
 		 */
 		function factorPanelHtml(id, kinds, cands, circ, link) {
 			const name = getSkillName(id);
-			// C-245: ①に関わる○の行（link＝factorRosterCircleOf）は、名前・説明の小窓・切り替えを①の状態で出す
+			// ①に関わる○の行（link＝factorRosterCircleOf）は、名前・説明の小窓・切り替えを①の状態で出す
 			const linked = !cands.has(id) && !!link && link.candidates.has(id);
 			const up = linked ? link.candidates.get(id) : (cands.get(id) || null), on = linked ? link.circleOf.has(id) : circ.has(id);
 			const shownId = on ? up : id, shownName = on ? getSkillName(up) : name;
 			return '<div class="usd-panel" data-skill-id="' + esc(id) + '"' + (on ? ' data-usd-circle="' + esc(up) + '"' : '') + ' data-marker="' + esc(kinds.get(id) || 'other') + '">'
 				+ '<span class="usd-panel-marker">' + factorMarkerHtml(kinds.get(id) || 'other', 20) + '</span>'
 				+ '<span class="usd-panel-namescroll usd-hscroll" data-usd-el="panel-namescroll" data-usd-no-trim="1">'
-				// C-238: 名前の文字に①の表と同じ分類の色（回復・デバフ・パッシブ。◎で数えるときは◎の id で決める）
+				// 名前の文字に①の表と同じ分類の色（回復・デバフ・パッシブ。◎で数えるときは◎の id で決める）
 				+ '<button type="button" class="usd-panel-namebtn' + pickerNameToneClass(shownId) + '" data-usd-info="' + esc(shownId) + '" title="' + esc(shownName) + '">' + esc(shownName) + '</button></span>'
 				+ '<span class="usd-panel-pt" data-usd-el="panel-pt" data-skill-id="' + esc(id) + '"></span>'
 				// ◎を○に変えるモードのときだけ、Pt の位置（Pt は CSS で隠す）に◎／○の切り替え（◎の候補の行だけ）
 				+ (up && factorCircleMode ? factorCircleToggleHtml(id, up, on, linked) : '')
-				// 段G(4): 削除の状態のときだけ見える×（押せる範囲 44px）。押すとそのスキルを②から外す（パネルを押したときと同じ処理）
+				// 削除の状態のときだけ見える×（押せる範囲 44px）。押すとそのスキルを②から外す（パネルを押したときと同じ処理）
 				+ '<button type="button" class="usd-panel-xbtn" data-usd-act="template-skill-remove" data-usd-el="panel-x" data-skill-id="' + esc(id) + '" aria-label="' + esc(name + 'を削除') + '"><i data-lucide="x" aria-hidden="true"></i></button>'
 				+ '</div>';
 		}
 		/**
-		 * 星取表の材料（②因子周回 段3。C-225 で列をオススメサポのカードに作り直した）。
+		 * 星取表の材料。
 		 * 列＝同じセットの①に保存してあるオススメサポの提案のカード（roster.outsideOptions.cards。「追加」を押したときのもの・保存のとおりの枚数）。
 		 * 印は①の表と同じ関数（rosterSkillResultOf → visiblePartOf）で、①の編成のカードをそのカードに置き換えて数える（visibleItems＝①の絞り込みに合う行の sureMembers〔●〕／members〔○〕）。
-		 * 保存が無い（まだ「追加」を押していない・①が「なし」）ときは、空きの6枠（印は無い。今までの「①なし」と同じ）。
+		 * 保存が無い（まだ「追加」を押していない・①が「なし」）ときは、空きの6枠（印は無い）。
 		 * 返り値の res・roster は、列見出しのメニュー（イベントの小窓）と無効の段（factorOffIdsOf）が使う
 		 */
 		function factorTableSourceOf(target) {
@@ -16007,8 +15919,8 @@
 			return { cards: cards, marks: marks, res: res, roster: copy, saved: saved };
 		}
 		/**
-		 * 列のカード（オススメサポの提案のカード）が持つ（●か○）スキルの id（②因子周回 段4・C-226）。**星取表の列の●／○と、マーカーの「周回サポカ」が
-		 * 同じここを通る**（イベントの選択肢の扱いを1か所で決める＝D3）。印は src.marks（①の表と同じ visibleItems の sureMembers／members）
+		 * 列のカード（オススメサポの提案のカード）が持つ（●か○）スキルの id。**星取表の列の●／○と、マーカーの「周回サポカ」が
+		 * 同じここを通る**（イベントの選択肢の扱いを1か所で決める）。印は src.marks（①の表と同じ visibleItems の sureMembers／members）
 		 */
 		function factorCardSkillIdsOf(src) {
 			const keys = new Set(src.cards.map(m => m.key));
@@ -16017,13 +15929,13 @@
 			return out;
 		}
 		/**
-		 * ②のスキルの自動のマーカーの種類（②因子周回 段4・C-226）。返り値は Map（②の id → 'card'｜'star'｜'other'）。②のスキルすべてに1つ。
+		 * ②のスキルの自動のマーカーの種類。返り値は Map（②の id → 'card'｜'star'｜'other'）。②のスキルすべてに1つ。
 		 * 判定は「周回サポカ → サポカ外 → その他」の順に1つだけ:
-		 *   card ＝ 列のカードが持つ（factorCardSkillIdsOf）。カードが金を持つなら、その金の前段の白（outsideAncestorsFn）もカード（D2。白しか持たないとき②の金はカードにしない）。
-		 *          保存のカードが無いセットは0（D1）。
+		 *   card ＝ 列のカードが持つ（factorCardSkillIdsOf）。カードが金を持つなら、その金の前段の白（outsideAncestorsFn）もカード（白しか持たないとき②の金はカードにしない）。
+		 *          保存のカードが無いセットは0。
 		 *   star ＝ data/non-support-skills.json（脚質オススメの見出し「サポカ外」と同じ一覧）にある。読めていないときは無い扱い（読み終えたら描き直す）。
 		 *   other ＝ それ以外（親から継承）。
-		 * ①と重なる行（C-223）も同じ規則（②のスキルなので）。無効の段・星取表の表示だけの金の行は②のスキルではないので、ここに入らない（D11）。
+		 * ①と重なる行も同じ規則（②のスキルなので）。無効の段・星取表の表示だけの金の行は②のスキルではないので、ここに入らない。
 		 * 計算・保存には関わらない（表示だけ）
 		 */
 		function factorMarkerKindsOf(target, src) {
@@ -16040,7 +15952,7 @@
 			ids.forEach(id => out.set(id, card.has(id) ? 'card' : star.has(id) ? 'star' : 'other'));
 			return out;
 		}
-		// ★の一覧（サポカ外）は②を描くときに読む（小さいファイル。いままでは小窓を開いたときだけ読んでいた）。この画面からは1回だけ頼み、読み終えたら②を描き直す。
+		// ★の一覧（サポカ外）は②を描くときに読む（小さいファイル）。この画面からは1回だけ頼み、読み終えたら②を描き直す。
 		// 読めなかったときは★の印が付かない（その他になる）だけで、自動ではもう一度取りに行かない（小窓を開くと読み直す）
 		let factorStarRequested = false;
 		function ensureFactorStarLoaded() {
@@ -16050,10 +15962,10 @@
 			if (p) p.then(st => { if (st === 'ok' && container.isConnected) renderSelectedList(); });
 		}
 		/**
-		 * 無効のスキル（C-225）: オススメサポのカード（列）で得られるのに、②に入っていないスキル。保存せず、その都度割り出す。
+		 * 無効のスキル: オススメサポのカード（列）で得られるのに、②に入っていないスキル。保存せず、その都度割り出す。
 		 * 出さないもの: ①の絞り込み（距離・脚質・バ場。①の述語 filterPredicateOf）に合わないもの／②でもともと選べないもの
-		 * （②の追加の一覧と同じ判定: 検索の母集団 taggedSkillPool に無い〔金・固有・◎など〕・①で取得する〔isPickerExcluded。C-223 の決まりのまま〕・レース条件に合わない）。
-		 * Pt・種数・合計・画像結合・C-178 の重なり・◎の候補には使わない（②の id に入らない）。並びは因子画面の順
+		 * （②の追加の一覧と同じ判定: 検索の母集団 taggedSkillPool に無い〔金・固有・◎など〕・①で取得する〔isPickerExcluded〕・レース条件に合わない）。
+		 * Pt・種数・合計・画像結合・①との重なり・◎の候補には使わない（②の id に入らない）。並びは因子画面の順
 		 */
 		function factorOffIdsOf(ids, src) {
 			if (!setBased || src.saved.length === 0) return [];
@@ -16072,8 +15984,8 @@
 			return out.sort(compareGameOrder);
 		}
 		/**
-		 * 無効の段の見出し（C-225）。カード一覧と星取表で同じ文言。画面の呼び名は「“オススメサポ”で除外されたスキル」（C-232。引用符も出す）。
-		 * T123（おいもさんの決定 450・451）: 新しいモード（roster.noPlan）では「編成サポカで得られるスキルのうち未追加のスキル」（中身・＋の動きは同じ）。
+		 * 無効の段の見出し。カード一覧と星取表で同じ文言。
+		 * 本育成編成なし（roster.noPlan）のときは「編成サポカで得られるスキルのうち未追加のスキル」（中身・＋の動きは同じ）。
 		 * ＋のボタンの読み上げ（factorOffTileHtml）も同じ呼び名を使う
 		 */
 		function factorOffKindText() {
@@ -16081,8 +15993,8 @@
 		}
 		function factorOffHeadText(n) { return factorOffKindText() + ' ' + n + '件'; }
 		/**
-		 * 無効の行（C-225）。左の＋のボタン（factor-enable）を押すと②に足して有効にする（C-238: 追加はこのボタンだけ。パネルのほかの部分・名前では追加しない）。
-		 * 地は①の表で「取得しない」にした行と同じ薄い地・名前は薄い文字のまま。名前は説明の小窓のボタン（下線。C-238 で取り消しの線をやめた）。
+		 * 無効の行。左の＋のボタン（factor-enable）を押すと②に足して有効にする（追加はこのボタンだけ。パネルのほかの部分・名前では追加しない）。
+		 * 地は①の表で「取得しない」にした行と同じ薄い地・名前は薄い文字。名前は説明の小窓のボタン（下線）。
 		 * 行の識別は data-off-skill-id（②の行の data-skill-id は持たない＝削除・アイコン・Pt の対象にならない）。名前は横に送る（②の行と同じ）
 		 */
 		function factorOffTileHtml(id) {
@@ -16095,7 +16007,7 @@
 				+ '<button type="button" class="usd-panel-namebtn usd-panel-namebtn--off" data-usd-info="' + esc(id) + '" title="' + esc(name) + '">' + esc(name) + '</button></span>'
 				+ '</div>';
 		}
-		/** 無効の行を押したとき（C-225）: そのスキルを②に足す（追加の一覧で1つ足すのと同じ受け皿）。「元に戻す」に積む */
+		/** 無効の行を押したとき: そのスキルを②に足す（追加の一覧で1つ足すのと同じ受け皿）。「元に戻す」に積む */
 		function enableFactorOffSkill(id) {
 			const target = currentTarget();
 			if (!id || !findSkill(id)) return;
@@ -16114,8 +16026,8 @@
 			});
 		}
 		/**
-		 * 星取表の行の並び（②因子周回 段3）。②のスキル（因子画面の順）と、表示専用の金の行。
-		 * 金の行: ②の白の上の金（前段データの nextOf を金までたどる）で、②に無く、列のカード（C-225 からオススメサポのカード）のどれかが持つ（●か○）もの。②の白の最初の位置の前に置く。
+		 * 星取表の行の並び。②のスキル（因子画面の順）と、表示専用の金の行。
+		 * 金の行: ②の白の上の金（前段データの nextOf を金までたどる）で、②に無く、列のカード（オススメサポのカード）のどれかが持つ（●か○）もの。②の白の最初の位置の前に置く。
 		 * Pt を出さず、取得の集合・合計・種数・②には関わらない（因子化率のための表示）。
 		 * 並びは①の表と同じ arrangeStepUnits（金の直下に前段の白）。返り値は単位の配列（[先頭, ...直下の白]）。各行は { skillId, goldRef }
 		 */
@@ -16145,7 +16057,7 @@
 			return arrangeStepUnits(list);
 		}
 		/**
-		 * 星取表（②因子周回 段3。C-225 で作り直した）。①の表の部品（.usd-roster-grid 系・●／○の印・列見出しのメニューのボタン .usd-gh-menu）を使う。①の描画関数は使わない（①は変えない）。
+		 * 星取表。①の表の部品（.usd-roster-grid 系・●／○の印・列見出しのメニューのボタン .usd-gh-menu）を使う。①の描画関数は使わない。
 		 * 列見出しは①と同じ（カードの種別アイコン・768px 以上は短い名前・押すとメニュー「イベント/スキル」「ソート」）。イベントの小窓は見せるだけ。
 		 * 行は②のスキル（有効）と表示専用の金の行、その下に無効の段（見出しと件数・無効の行）
 		 */
@@ -16154,7 +16066,7 @@
 			let units = factorTableUnitsOf(sortedIds, src);
 			let offRows = offIds.slice();
 			// ソート（列見出しのメニュー）: その列が持つ（●か○）スキルのまとまりを上へ（安定ソート。金と直下の前段の白は崩さない）。もう一度で元の並び。無効の段の中も同じ決まりで並べる
-			// T67: 列はカードの種別の順に並ぶので、カードを変えると列の番号が動く。ソートは覚えたカードの ID の列に付け替える（無くなったら解除）
+			// 列はカードの種別の順に並ぶので、カードを変えると列の番号が動く。ソートは覚えたカードの ID の列に付け替える（無くなったら解除）
 			if (typeof factorTableSort === 'number') {
 				const ids = src.roster.cardIds || [];
 				if (factorTableSortCardId === null) factorTableSortCardId = ids[factorTableSort - 1] || null;
@@ -16162,7 +16074,7 @@
 			}
 			if (factorTableSort === null) factorTableSortCardId = null;
 			if (factorTableSort !== null && !cards.some(m => m.key === factorTableSort && m.label)) factorTableSort = null;
-			// T52: 種類の並べ替え（列見出しの入口の小窓）。①の表と同じ基準（rowToneOf）で、その種類を持つまとまりを上へ（安定ソート）。
+			// 種類の並べ替え（列見出しの入口の小窓）。①の表と同じ基準（rowToneOf）で、その種類を持つまとまりを上へ（安定ソート）。
 			// ◎（factorCircleMode）は◎／○の2つの状態を持つ行（②の候補と、①に関わる○の行）を上へ。無効の段の中も同じ決まりで並べる
 			const tone = factorToneActive();
 			let hasId = null;
@@ -16180,7 +16092,7 @@
 			const pt = skillPtData.skillPt;
 			const rarityOf = (id) => { const row = pt instanceof Map ? pt.get(id) : null; return row ? row.rarity : null; };
 			const colClass = (m) => m.no % 2 === 0 ? ' usd-roster-gc--alt' : '';
-			// 列見出し（①の表と同じ。C-187・C-205）: 印のアイコン（24px）だけのボタン。押すとメニュー。空きの枠は押せない（破線の枠だけ）。種別が決まらないカードは名前の先頭1文字。
+			// 列見出し（①の表と同じ）: 印のアイコン（24px）だけのボタン。押すとメニュー。空きの枠は押せない（破線の枠だけ）。種別が決まらないカードは名前の先頭1文字。
 			// ②では選択肢を選べないので、未選択の「!」と切り替え中の点は出さない
 			const colHead = (m) => {
 				const cap = m.shortLabel ? '<span class="usd-roster-gh-name">' + esc(m.shortLabel) + '</span>' : '';
@@ -16204,7 +16116,7 @@
 			};
 			let h = '<div class="usd-roster-grid-wrap usd-fstar" data-usd-el="factor-table"><div class="usd-roster-grid" role="table" aria-label="②のスキルとオススメサポのサポートカード" style="--usd-roster-cols:' + cards.length + '">';
 			h += '<div class="usd-roster-grow" role="row">'
-				// T52: ①の表と同じ「スキル名」＋4つのアイコンと漏斗1つ（範囲全体が並べ替えの入口。星取表の表示だけ）
+				// ①の表と同じ「スキル名」＋4つのアイコンと漏斗1つ（範囲全体が並べ替えの入口。星取表の表示だけ）
 				+ '<div class="usd-roster-gc usd-roster-gc--name usd-roster-gh usd-roster-gh--skill usd-fstar-gh" role="columnheader" aria-label="スキル名"><span class="usd-roster-ghtitle" aria-hidden="true">スキル名</span>'
 				+ toneSortHeadHtml(factorTableSort === null ? factorToneActive() : null, 'factor', isNoPlanRoster(linkedRosterOf(currentTarget()))) + '</div>'
 				+ cards.map(m => '<div class="usd-roster-gc usd-roster-gh usd-fstar-gh' + colClass(m) + (m.label ? '' : ' usd-roster-gh--empty') + '" role="columnheader"'
@@ -16224,7 +16136,7 @@
 					+ markCells(id)
 					+ '</div>';
 			}));
-			// 無効の段（C-225）: 見出しの行（表の幅いっぱい）と、無効の行（①の表の「取得しない」の行と同じ見た目）
+			// 無効の段: 見出しの行（表の幅いっぱい）と、無効の行（①の表の「取得しない」の行と同じ見た目）
 			if (offRows.length > 0) {
 				h += '<div class="usd-roster-grow" role="row" data-usd-el="factor-off-headrow"><div class="usd-roster-gc usd-fstar-offhead" role="cell" data-usd-el="factor-off-head" style="grid-column: 1 / -1">' + esc(factorOffHeadText(offRows.length)) + '</div></div>';
 				offRows.forEach(id => {
@@ -16236,7 +16148,7 @@
 			}
 			return h + '</div></div>';
 		}
-		/** 列見出しのメニュー（C-225。①の openColMenu と同じ形・文言）。「イベント/スキル」（そのカードにイベントがあるとき）と「ソート」 */
+		/** 列見出しのメニュー（①の openColMenu と同じ形・文言）。「イベント/スキル」（そのカードにイベントがあるとき）と「ソート」 */
 		function openFactorColMenu(btn, key) {
 			const src = factorTableSourceOf(currentTarget());
 			const m = src.cards.find(x => x.key === key && x.label);
@@ -16260,7 +16172,7 @@
 					if (hasEvents) add('colmenu-events', 'イベント/スキル', () => { openFactorEvents(key); });
 					add('colmenu-sort', 'ソート', () => {
 						closeSkillInfo();
-						// T52: 種類の並べ替え・◎と合わせて、有効なのは全部で1つだけ（◎のモードも切れるので、操作の行も描き直す）
+						// 種類の並べ替え・◎と合わせて、有効なのは全部で1つだけ（◎のモードも切れるので、操作の行も描き直す）
 						const wasCircle = factorCircleMode;
 						if (factorTableSort === key) setFactorSort(null); else setFactorSort('col', key);
 						if (wasCircle !== factorCircleMode) render(); else renderSelectedList();
@@ -16272,7 +16184,7 @@
 			});
 		}
 		/**
-		 * 列のカードの「イベント」と「取得できるスキル」の小窓（C-225）。①の小窓と同じ部品（buildEventsInfo）で、見せるだけ（②では選択肢を選べない・保存しない）。
+		 * 列のカードの「イベント」と「取得できるスキル」の小窓。①の小窓と同じ部品（buildEventsInfo）で、見せるだけ（②では選択肢を選べない・保存しない）。
 		 * 中身は列の印と同じ計算（①の編成のカードをオススメサポのカードに置き換えたもの）
 		 */
 		function openFactorEvents(key) {
@@ -16292,9 +16204,9 @@
 			});
 		}
 		/**
-		 * 分類の表示（T29・おいもさんの決定 2026-10-30）。分類（factorGroupOf）ごとに1行の見出し「中盤／直線／持久力回復 N件」を置き、
+		 * 分類の表示。分類（factorGroupOf）ごとに1行の見出し「中盤／直線／持久力回復 N件」を置き、
 		 * その下に②の行（カード一覧と同じ factorPanelHtml の行。並びは compareGameOrder のまま）を並べる。
-		 * 「“オススメサポ”で除外されたスキル」の行は、当たる分類の最後尾（今の行の見た目と＋のまま。段の見出しは出さない）。
+		 * 「“オススメサポ”で除外されたスキル」の行は、当たる分類の最後尾（行の見た目と＋は同じ。段の見出しは出さない）。
 		 * 件数は②のスキルの数（除外の行は数えない）。0件の分類は出さないが、除外の行だけが当たる分類は見出しを出して「0件」。
 		 * タグを持たない id（母集団の外）は最後の「その他」。パッシブの見出しだけ緑の文字
 		 */
@@ -16324,13 +16236,13 @@
 			const target = currentTarget();
 			const tiers = tiersOf(target);
 			const el = q(container, 'selected-list');
-			// 件数はセット全体（分類ごとの件数は分類の切り替えの側に出す）。段8（setBased）はこの行が無い
+			// 件数はセット全体（分類ごとの件数は分類の切り替えの側に出す）。setBasedはこの行が無い
 			const selCount = q(container, 'selected-count');
 			if (selCount) selCount.textContent = String(kindCountsOf(ids, tiers).total);
 			if (ids.length === 0 && mode) mode = null;
 			renderTierRow();
 			renderModes(ids.length);
-			// C-225: 無効の段（オススメサポのカードで得られるのに②に無いスキル）。②が空でも出す
+			// 無効の段（オススメサポのカードで得られるのに②に無いスキル）。②が空でも出す
 			const fsrc = setBased ? factorTableSourceOf(target) : null;
 			const offIds = fsrc ? factorOffIdsOf(ids, fsrc) : [];
 			const emptyNote = '<p class="text-xs text-slate-400" style="grid-column: 1 / -1;">まだスキルが選択されていません。</p>';
@@ -16339,25 +16251,23 @@
 				el.innerHTML = emptyNote;
 				return;
 			}
-			// 段9（setBased）: 分類ごとの見出しは無く、すべて並べる。行は「アイコン／名前／Pt」。
-			// C-132: ✕ は無くした（外すのはパレットの「削除」）。名前は「…」で切らず、名前の部分だけ横に送る（末尾で区別するスキルを見分けるため）
-			// ②因子周回 段1（2026-10-27）: パネルの並びは因子画面の順（compareGameOrder。一覧に無いものは末尾に ID の順）。
+			// setBased: 分類ごとの見出しは無く、すべて並べる。名前は「…」で切らず、名前の部分だけ横に送る（末尾で区別するスキルを見分けるため）。
+			// パネルの並びは因子画面の順（compareGameOrder。一覧に無いものは末尾に ID の順）。
 			// 並べ替えるのは表示だけで、保存の順（足した順）は変えない（③の表・コピー・Deck の記録・結合画像はその順のまま）
 			if (setBased) {
-				// ②因子周回 段4（C-226）: 行の左端の自動のマーカー（周回サポカ／サポカ外／その他）。★の一覧（サポカ外）は読み終えたら描き直す
+				// 行の左端の自動のマーカー（周回サポカ／サポカ外／その他）。★の一覧（サポカ外）は読み終えたら描き直す
 				const kinds = factorMarkerKindsOf(target, fsrc);
 				ensureFactorStarLoaded();
-				// ②因子周回 段2: ◎の候補の○の行は、◎として数えるときは名前（と説明の小窓）を◎にする。◎／○の切り替えは「◎を○に変えるモード」のときだけ Pt の位置に出す。
-				// 行の識別（data-skill-id）・マーカー・並び・削除は○の id のまま
+				// ◎の候補の○の行（factorPanelHtml）
 				const cst = factorPtState(target);
 				const cands = cst && cst.circleCandidates ? cst.circleCandidates : new Map();
 				const circ = cst && cst.circleOf ? cst.circleOf : new Map();
-				const link = cst && cst.rosterCircle ? cst.rosterCircle : null;   // C-245: ①に関わる○の行
+				const link = cst && cst.rosterCircle ? cst.rosterCircle : null;   // ①に関わる○の行
 				const sorted = ids.slice().sort(compareGameOrder);
 				const panelOf = (id) => factorPanelHtml(id, kinds, cands, circ, link);
-				// ②因子周回 段3: 星取表の表示（factorView。保存しない）。行の名前セルはカード一覧と同じパネルの部品（名前・Pt・◎／○・マーカー・削除）
+				// 星取表の表示（factorView。保存しない）。行の名前セルはカード一覧と同じパネルの部品
 				el.classList.toggle('usd-panels--table', factorView === 'table');
-				// C-225: 有効（②のスキル）の下に無効の段（見出しと件数・無効の行）。カード一覧と星取表の両方
+				// 有効（②のスキル）の下に無効の段（見出しと件数・無効の行）。カード一覧と星取表の両方
 				const offHtml = offIds.length > 0
 					? '<p class="usd-factor-offhead" data-usd-el="factor-off-head">' + esc(factorOffHeadText(offIds.length)) + '</p>' + offIds.map(factorOffTileHtml).join('') : '';
 				el.innerHTML = factorView === 'table' ? factorTableHtml(sorted, panelOf, fsrc, offIds)
@@ -16394,16 +16304,16 @@
 					+ (ops ? '<span class="usd-panel-ops">' + ops + '</span>' : '')
 					+ '</div>';
 			}).join('');
-			// 周回因子セット（special の②）の行は、①と同じく名前（button）を押すと説明の小窓（段7d の ⑬。ⓘ と長押しはやめた）。基礎Pt だけ（「いまの設定」は本育成の行にだけ）
+			// 周回因子セット（special の②）の行は、①と同じく名前（button）を押すと説明の小窓。基礎Pt だけ（「いまの設定」は本育成の行にだけ）
 			if (grouped) { attachSkillInfoIn(el, (id) => ({ skillId: id, trigger: 'self' })); renderPanelPts(); }
 			refreshIcons();
 		}
 
 		/**
-		 * ②のリセット（段9・C-121）。帯の右端の「↺」で小窓を開き、縦2つのボタン「スキル○種をすべて消す」（赤）／「やめる」。
+		 * ②のリセット。帯の右端の「↺」で小窓を開き、縦2つのボタン「スキル○種をすべて消す」（赤）／「やめる」。
 		 * **消すのは②のスキルの一覧だけ**（継承固有の設定・共通スキルのヒントLv・シナリオ因子／遺伝子のチェック・セット名・①は触らない）。
 		 * ○は消える共通スキルの種（継承固有は含めない）。実行したら右下の「元に戻す」で戻せる。
-		 * ②因子周回 段4（C-226）: 「アイコンだけすべて外す」は無くした（パレットのアイコンを無くしたため。保存してあるアイコン skillIcons は読まず・書かず・消さない）
+		 * 保存してあるアイコン（skillIcons）は読まず・書かず・消さない
 		 */
 		function openFactorResetPopover(btn) {
 			if (btn && btn.disabled) return;
@@ -16432,7 +16342,7 @@
 			const prevIds = snapshot(skillIdsOf(target) || []);
 			if (prevIds.length === 0) return;
 			const n = countSkillKinds(prevIds);
-			// ②因子周回 段2: 「すべて消す」は②の「○のまま数える」（keepCircleIds）も消す
+			// 「すべて消す」は②の「○のまま数える」（keepCircleIds）も消す
 			const prevKeep = snapshot(factorKeepProbeOf(target));
 			pushUndo({
 				scope: 'list',
@@ -16454,30 +16364,30 @@
 		}
 
 		/* ============================================================
-		 * オススメサポ（本育成サポカ外スキル・段3 入口と小窓／段4 追加の動き。C-123・2026-10-04。special の②だけ＝setBased）
+		 * オススメサポ（本育成サポカ外スキル。special の②だけ＝setBased）
 		 *
-		 * ②の帯の「↺」の隣のボタンから、小窓を開く。①の絞り込みに合う、②に追加できる白スキルを最も多く得られるサポートカードの組み合わせ
-		 * （5枚か6枚）と、そのカードで得られる白スキルの一覧を出し、チェックした白スキルを②に追加する。計算（outsideSolve）は純粋関数で、
-		 * ここは小窓の状態と描画だけ。**計算するのは、開いたとき・「外す」「戻す」・枚数の切り替えのときだけ**（チェックの付け外しでは再計算せず、フッターの数字だけを更新する）。
-		 * 保存するのは除外（①の roster.outsideCardExcluded・outsideSkillExcluded。段2・段5 の受け口経由）と、④（段10〜）の「種類」「除外」「枚数」と残りの枠の指定（段13）
-		 * （roster.outsideOptions。指定が無いセットは5枚から。変えたら自動で計算し直す）。チェックの状態は保存しない。
-		 * 追加は既存の一括追加と同じ受け皿（pickerSinkFor）。追加するスキルにアイコンは付けない（既存の追加の動きと同じ）。
+		 * 入口の行のボタンから、小窓を開く。①の絞り込みに合う、②に追加できる白スキルを最も多く得られるサポートカードの組み合わせと、
+		 * そのカードで得られる白スキルの一覧を出し、チェックした白スキルを②に追加する。計算（outsideSolve）は純粋関数で、
+		 * ここは小窓の状態と描画だけ。**計算するのは、開いたとき・「外す」「戻す」・「再計算」・条件の切り替えのときだけ**（チェックの付け外しでは再計算せず、フッターの数字だけを更新する）。
+		 * 保存するのは除外（カードは①の roster.outsideCardExcluded、スキルは距離の区分ごとの recommendExcluded）と、「種類」「除外」「枚数」・残りの枠・ピンの指定
+		 * （roster.outsideOptions。変えたら自動で計算し直す）。チェックの状態は保存しない。
+		 * 追加は既存の一括追加と同じ受け皿（pickerSinkFor）。
 		 * ============================================================ */
 		const OUTSIDE_MSG_PENDING = '①で未選択のスキル取得イベントがあります';
-		// T80（C-270・2026-11-02 おいもさんの文）: 見出しの？の小窓は2つの項目をいつも両方出す（[オススメロジック]・[除外中]。「除外中」の行の？は無くした）
+		// 見出しの？の小窓は2つの項目をいつも両方出す（[オススメロジック]・[除外中]）
 		const OUTSIDE_HELP_ITEMS = [
 			['[オススメロジック]', '条件に応じた本育成のサポカで得られないスキルを、できるだけ多く得られる組み合わせを自動計算します。ランダムイベントのスキルやリストに追加済みのスキルも数えます。金スキルは、因子化率の向上を加味して金スキル+白スキルで2個分として数えてオススメしていますが、表示上は金スキル+白スキルを1種類として数えています。'],
 			['[除外中]', 'ここで除外したスキルは、距離区分（短距離/マイル/中距離/長距離/距離指定なし）ごとに保存され、レース条件が変わっても適用されます。例：京都3000mで除外したスキルは、中山2500mのオススメサポの計算においても除外される。']
 		];
-		// 種類の指定を満たせないとき（段13・A2）: 種類ごとには足りているのに、組み合わせとして満たせないときの1行
+		// 種類の指定を満たせないとき: 種類ごとには足りているのに、組み合わせとして満たせないときの1行
 		const OUTSIDE_MSG_COMBO = 'この組み合わせでは指定を満たせません';
-		// T18: ピン止め。今のピンを全部入れられる組み合わせが無くなるとき（ピンを押した・小窓の中の操作）のトースト
-		const OUTSIDE_MSG_PIN_NG = '条件を満たすサポートカードの組がありません';   // T33（2026-10-31）: 折り返さないように「組み合わせ」→「組」
+		// ピン止め。今のピンを全部入れられる組み合わせが無くなるとき（ピンを押した・小窓の中の操作）のトースト
+		const OUTSIDE_MSG_PIN_NG = '条件を満たすサポートカードの組がありません';   // 折り返さないように「組み合わせ」でなく「組」
 		// 入れ直せなかったピンの行の Pt の代わりの文字（理由ごと。added は普通の追加済みの行・gold／unknown は行を出さない）
 		const OUTSIDE_PIN_REASON_TEXT = { none: '組み合わせなし', taken: '本育成で取得', off: '本育成で不要', distance: '①の絞り込み不一致', style: '①の絞り込み不一致', surface: '①の絞り込み不一致', race: 'レース条件不一致' };
 		const outsideUi = { el: null, open: false, count: OUTSIDE_COUNT_DEFAULT, token: 0, computing: false, result: null, checked: new Set(), excludedOpen: false, opener: null, applied: '', appliedKey: RECOMMEND_NONE_KEY, appliedDist: [], appliedLegacy: [], pinNone: [], focusPin: null };
 
-		/** いまの除外スキル（段F1）: 距離の区分（key）の除外（recommendExcluded）と、このセットだけの除外（以前の保存値 roster.outsideSkillExcluded）。引けるIDだけ */
+		/** いまの除外スキル: 距離の区分（key）の除外（recommendExcluded）と、このセットだけの除外（以前の保存値 roster.outsideSkillExcluded）。引けるIDだけ */
 		function outsideSkillState() {
 			const roster = rosterOutsideSink ? rosterOutsideSink.getRoster() : null;
 			const key = recommendDistKeyOf(roster || {});
@@ -16487,7 +16397,7 @@
 		function outsideSkillKey() { const s = outsideSkillState(); return s.key + '|' + s.dist.slice().sort().join(',') + '|' + s.legacy.slice().sort().join(','); }
 
 		/**
-		 * 本育成編成がそろっているか（C-185 からは、満たさなくても小窓は開く。満たさないときは見出しの右に注記を出し、欠けた編成のまま計算する）。育成ウマ娘が選ばれている・サポカが6枚そろっている・距離／脚質／バ場がすべて指定されている。
+		 * 本育成編成がそろっているか（満たさなくても小窓は開く。満たさないときは見出しの右に注記を出し、欠けた編成のまま計算する）。育成ウマ娘が選ばれている・サポカが6枚そろっている・距離／脚質／バ場がすべて指定されている。
 		 * 「指定なし」は resolvedFilterOf(roster) にその軸のキーが無いこと（未設定・空・知らない値）。①が空のセット（roster が無い）も満たさない。
 		 */
 		function outsideRosterReady(roster) {
@@ -16501,14 +16411,12 @@
 			return rosterSkillResultOf(roster).events.some(e => e.pending);
 		}
 
-		// 【INTENTIONALLY_REMOVED・2026-11-02（T80・C-270）】「除外中」の行の？とその小窓の文（outsideExclHelpText。区分ごとの1文）は消した。説明は見出しの？の小窓の [除外中] の項目（OUTSIDE_HELP_ITEMS）
-
 		function outsideMarkup() {
 			return '<div class="usd-modal-panel usd-out-panel" role="dialog" aria-modal="true" aria-label="オススメサポ">'
 				+ '<div class="usd-out-head">'
 				+ '<div class="usd-out-headl"><p class="usd-out-title"><span data-usd-el="outside-title">オススメサポ</span>'
 				+ '<button type="button" class="uma-help-btn" data-usd-act="outside-help" data-usd-el="outside-help" aria-haspopup="dialog" aria-expanded="false" aria-label="オススメサポの説明" title="オススメサポの説明">?</button></p>'
-				// C-244: 題名の右に①の絞り込みの値（例「中距離・先行・芝」。表示だけ。すべて未指定なら出さない。syncOutsideRosterSel）
+				// 題名の右に①の絞り込みの値（例「中距離・先行・芝」。表示だけ。すべて未指定なら出さない。syncOutsideRosterSel）
 				+ '<span class="usd-head-filter" data-usd-el="outside-roster-filter" hidden></span>'
 				+ '<span class="usd-out-incomplete" data-usd-el="outside-incomplete" role="status" hidden>本育成編成が完了していません</span></div>'
 				+ '<button type="button" class="usd-icon-btn uma-icon-btn" data-usd-act="outside-close" data-usd-el="outside-close" aria-label="閉じる"><i data-lucide="x" class="w-4 h-4"></i></button>'
@@ -16516,7 +16424,7 @@
 				+ '<div class="usd-out-body" data-usd-el="outside-body"><div data-usd-el="outside-main"></div></div>'
 				+ '<div class="usd-modal-foot usd-out-foot" data-usd-el="outside-foot" hidden>'
 				+ '<p class="usd-out-partial" data-usd-el="outside-partial" hidden>途中の結果です（時間内に探し切れませんでした）</p>'
-				// C-131: 1行目「得られるスキル XX種（追加済み YY種, 金スキル Z種）」と「N,NNN Pt」。2行目はボタンだけ（「選択 N種・M Pt」の行は無くした）
+				// 1行目「得られるスキル XX種（追加済み YY種, 金スキル Z種）」と「N,NNN Pt」。2行目はボタンだけ
 				+ '<p class="usd-out-total"><span class="usd-out-total-kinds" data-usd-el="outside-total"></span><span class="usd-out-total-pt" data-usd-el="outside-total-pt"></span></p>'
 				+ '<div class="usd-out-selrow">'
 				+ '<button type="button" class="uma-btn uma-btn--secondary usd-out-recalc" data-usd-act="outside-recalc" data-usd-el="outside-recalc" hidden><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 再計算</button>'
@@ -16540,7 +16448,7 @@
 				const act = b.dataset.usdAct;
 				if (act === 'outside-close') closeOutsideAdvisor();
 				else if (act === 'outside-help') openPopover({ key: 'outside-help', title: 'オススメサポ', build: (body) => {
-					// T80（C-270）: 項目ごとに1つの p（見出しの行＋本文）。入れ物の textContent は2項目を続けた文
+					// 項目ごとに1つの p（見出しの行＋本文）。入れ物の textContent は2項目を続けた文
 					const box = infoEl('div', 'usd-out-help'); box.setAttribute('data-usd-el', 'outside-help-text');
 					OUTSIDE_HELP_ITEMS.forEach(([head, text], i) => { const p = infoEl('p', ''); p.setAttribute('data-usd-el', 'outside-help-item'); const s = infoEl('strong', '', head); p.appendChild(s); p.appendChild(infoEl('br', '')); p.appendChild(document.createTextNode(text)); box.appendChild(p); });
 					body.appendChild(box);
@@ -16561,7 +16469,7 @@
 				else if (act === 'outside-restore-all') { if (rosterOutsideSink) rosterOutsideSink.clearExcluded(); if (!clearRecommendExcluded(outsideUi.appliedKey)) outsideRun(); }
 				else if (act === 'outside-recalc') outsideRun();
 				else if (act === 'outside-add') outsideAdd();
-				// 段13・C1: 残りの枠のカードを選ぶ（①のカード選択と同じ小窓）／指定を外す
+				// 残りの枠のカードを選ぶ（①のカード選択と同じ小窓）／指定を外す
 				else if (act === 'outside-pin-pick') outsidePickPinned(b);
 				else if (act === 'outside-unpin') {
 					const cur = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {}).pinned;
@@ -16583,7 +16491,7 @@
 			recommendExcludedListeners.push(() => { if (outsideUi.open && outsideUi.el && !outsideUi.el.hidden) outsideRun(); });
 			global.document.addEventListener('keydown', (e) => {
 				if (e.key !== 'Escape' || e.defaultPrevented || !outsideUi.open || outsideUi.el.hidden) return;
-				// T75: 上に重ねたピン止めの検索の小窓が開いている間は、そちらが閉じる（オススメサポは閉じない）
+				// 上に重ねたピン止めの検索の小窓が開いている間は、そちらが閉じる（オススメサポは閉じない）
 				if (isPinSearchPickerOpen()) return;
 				closeOutsideAdvisor();
 				e.preventDefault();
@@ -16592,7 +16500,7 @@
 			return el;
 		}
 
-		/** オススメサポの題名の右の①の絞り込みの値（C-244。表示だけ。値は計算と同じ①の編成の resolvedFilterOf。すべて未指定なら出さない） */
+		/** オススメサポの題名の右の①の絞り込みの値（表示だけ。値は計算と同じ①の編成の resolvedFilterOf。すべて未指定なら出さない） */
 		function syncOutsideRosterSel(roster) {
 			const sel = outsideUi.el ? q(outsideUi.el, 'outside-roster-filter') : null;
 			if (!sel) return;
@@ -16620,7 +16528,7 @@
 			if (outsideHasPendingEvents(roster)) toast(OUTSIDE_MSG_PENDING, 'warn');
 		}
 		/**
-		 * 小窓が開いている間の知らせの位置（段7）。フッター（「得られるスキル」の行）の上端より上に出すよう、ページの知らせが読む
+		 * 小窓が開いている間の知らせの位置。フッター（「得られるスキル」の行）の上端より上に出すよう、ページの知らせが読む
 		 * --usd-toast-bottom（画面の下端からの距離）を入れる。フッターが無いとき（候補なし）と、閉じたときは外す（ページの既定の位置に戻る）。
 		 */
 		function outsideSyncToastLift() {
@@ -16628,7 +16536,7 @@
 			const el = outsideUi.el;
 			const foot = el && outsideUi.open && !el.hidden ? q(el, 'outside-foot') : null;
 			if (!foot) { root.style.removeProperty('--usd-toast-bottom'); return; }
-			// フッターが無いとき（指定を満たせない・候補なし。段13）は、小窓の上端より上に出す（短くなった小窓の見出しを隠さない）
+			// フッターが無いとき（指定を満たせない・候補なし）は、小窓の上端より上に出す（短くなった小窓の見出しを隠さない）
 			const panel = el.querySelector('.usd-out-panel');
 			const top = foot.hidden ? (panel ? panel.getBoundingClientRect().top : global.innerHeight) : foot.getBoundingClientRect().top;
 			root.style.setProperty('--usd-toast-bottom', Math.max(0, Math.round(global.innerHeight - top + 8)) + 'px');
@@ -16658,22 +16566,22 @@
 			outsideUi.applied = outsideSkillKey();
 			outsideUi.computing = true;
 			outsideUi.result = null;
-			// C-247: 計算に使った問題を持っておく（ピンの判定・案A）。計算中は空
+			// 計算に使った問題を持っておく（ピンの判定で使う）。計算中は空
 			outsideSetHeld(null);
 			renderOutside();
 			let r;
-			// C-129: 「低効果」を除外しているときは、効果の段階のデータを先に読む（読めなければ低効果では何も外さず、計算は続ける）
+			// 「低効果」を除外しているときは、効果の段階のデータを先に読む（読めなければ低効果では何も外さず、計算は続ける）
 			const exNow = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : null).exclude;
 			if ((exNow[OUTSIDE_EXCLUDE_EXTRA_KEY] || []).indexOf('lowEffect') !== -1) {
 				try { await loadSkillEffectLevels(); } catch (e) { /* 読めなくても計算は止めない */ }
 				if (tok !== outsideUi.token || !outsideUi.open) return;
 			}
-			// C-131: 同じものとして扱うスキルの組を先に読む（読めなければ組を使わずに計算する）
+			// 同じものとして扱うスキルの組を先に読む（読めなければ組を使わずに計算する）
 			try { await ensureEquivalentsLoaded(); } catch (e) { /* 読めなくても計算は止めない */ }
 			if (tok !== outsideUi.token || !outsideUi.open) return;
-			// 枚数・種類・絞り込みは、セットの指定（roster.outsideOptions）を計算の側が読む（④・段10〜12）
+			// 枚数・種類・絞り込みは、セットの指定（roster.outsideOptions）を計算の側が読む
 			let prepared = null;
-			// T18: 保存したピン（skillPins）を渡す。組み合わせが無いピン（理由 none）は、押したばかりのピンなら外して保存を戻し（トースト）、
+			// 保存したピン（skillPins）を渡す。組み合わせが無いピン（理由 none）は、押したばかりのピンなら外して保存を戻し（トースト）、
 			// それ以外（小窓の外の変更のあとに開いたときなど）は、そのピンを除いて計算し直し、行は最上段に「組み合わせなし」で残す（保存は残す）
 			let pins = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : null).skillPins;
 			const none = [];
@@ -16705,16 +16613,16 @@
 			renderOutside();
 		}
 
-		/* ---- T18: ピン止めの画面（C-247 の口を使う。保存は roster.outsideOptions.skillPins・押した時点）---- */
+		/* ---- ピン止めの画面（保存は roster.outsideOptions.skillPins・押した時点）---- */
 		/** 今効いているピン（保存したピンから、組み合わせが無いとして外して計算しているもの〔pinNone〕を除いたもの。押した順） */
 		function outsideActivePins() {
 			const saved = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : null).skillPins;
 			return saved.filter(id => outsideUi.pinNone.indexOf(id) === -1);
 		}
 		/**
-		 * 場面A: 小窓の中の操作（over … { count, typeMin, pinned〔残りの枠のカード〕, excludeCardId〔外すカード〕}）のあとも、今のピンを全部入れられる組み合わせが残るか。
+		 * 小窓の中の操作（over … { count, typeMin, pinned〔残りの枠のカード〕, excludeCardId〔外すカード〕}）のあとも、今のピンを全部入れられる組み合わせが残るか。
 		 * 変えたあとの条件で問題を組み立て（outsideBuild）、判定（outsidePinFeasible）だけを回す。残らない（ng）ときだけ false。
-		 * 種類の指定そのものが満たせないとき・打ち切り・問題が作れないときは true（今までどおり計算に任せる）
+		 * 種類の指定そのものが満たせないとき・打ち切り・問題が作れないときは true（計算に任せる）
 		 */
 		function outsidePinsSurvive(over) {
 			const roster = rosterOutsideSink ? rosterOutsideSink.getRoster() : null;
@@ -16783,12 +16691,11 @@
 				+ ' aria-label="' + esc(name + (on ? '：ピン止め中。押すとピン止めを外します' : '：ピン止めしていません。押すとピン止めします')) + '">' + OUTSIDE_PIN_SVG + '</button>';
 		}
 
-		/* ---- T75（C-266 の (4)(5)。T71 のモック lab/outside-tile-mock.html）---- */
 		/** 対象Y種: そのカードで得られるスキルのうち、今の計算の対象のもの（カード名の小窓で「対象」の札が付くスキル＝openOutsideCardInfo の targets）の種数（countSkillKinds。金と前段の白で1種） */
 		function outsideTargetKindsOf(c) {
 			return c ? countSkillKinds((c.skillIds || []).concat(c.goldIds || [])) : 0;
 		}
-		/** 虫眼鏡のレンズの中にピン（lucide の pin を縮めた形。T66 のモックの SVG） */
+		/** 虫眼鏡のレンズの中にピン（lucide の pin を縮めた形） */
 		const OUTSIDE_PINSEARCH_SVG = '<svg class="usd-out-pinsearch-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">'
 			+ '<circle cx="10" cy="10" r="7"/><path d="m15.2 15.2 5.3 5.3"/>'
 			+ '<path d="M10 12.6v2.4"/><path d="M7.2 12.6h5.6v-.7a.9.9 0 0 0-.5-.8l-.8-.4a.9.9 0 0 1-.5-.8V7.6h.4a.9.9 0 0 0 0-1.8H8.6a.9.9 0 0 0 0 1.8H9v2.3a.9.9 0 0 1-.5.8l-.8.4a.9.9 0 0 0-.5.8Z"/></svg>';
@@ -16796,7 +16703,6 @@
 			return '<button type="button" class="usd-out-pin usd-out-pinsearch" data-usd-act="outside-pinsearch" data-usd-el="outside-pinsearch" aria-haspopup="dialog" aria-expanded="false"'
 				+ ' aria-label="' + esc(PIN_SEARCH_LABEL) + '" title="' + esc(PIN_SEARCH_LABEL) + '">' + OUTSIDE_PINSEARCH_SVG + '</button>';
 		}
-		// 【INTENTIONALLY_REMOVED・2026-11-02（T80・C-270）】outsideFitExcl（「除外中」を、行に入らない幅のときだけ短くする）は消した。表記はいつも短い形（renderOutside）
 		/**
 		 * ピン止めするスキルを探す（「除外中」の左のアイコン）。②の「テキストで検索」の部品の小窓（openPinSearchPicker）を、この小窓の上に重ねる。
 		 * 候補は白スキルと金スキル。選べないもの（理由の文つき）は、母集団の計算（outsidePopulationOf）に候補をピンとして渡して、入れ直せない理由を読む（今のピンの理由の文）。
@@ -16847,7 +16753,7 @@
 
 		/**
 		 * カードのタイル（2段）。[種別アイコン]｜[二つ名（小さめ）／名前]｜[レアリティのバッジ／＋N種 ×]。名前の部分を押すとカードの情報（outside-card-info）。
-		 * C-186: 面は無彩色・外枠は細い線1本（編成に入れ済みの番号つきは少し太い無彩色の線）。色が出るのは種別アイコンとレアリティバッジだけ。
+		 * 面は無彩色・外枠は細い線1本（編成に入れ済みの番号つきは少し太い無彩色の線）。色が出るのは種別アイコンとレアリティバッジだけ。
 		 * 「外す」「解除」は×印（見た目は小さく、押せる範囲は44px。読み上げは候補のカードは「外す」・編成のカードは「解除」）。「戻す」は文字のまま
 		 */
 		function outsideCardTileHtml(c, o) {
@@ -16859,13 +16765,13 @@
 			const n = cardTypeOrderOf(card);
 			const kind = cardKindText(n, card && card.rarity);
 			const glyph = o.btnText === '外す' || o.btnText === '解除';
-			// T75（C-266 の (4)・案2）: オススメのカードと残りの枠に指定したカードは、SSR の札を種別アイコンの下へ・下の段に「対象Y種」（o.target。結果に無いカードは出さない）。除外中のカード（「戻す」）は今のまま
+			// オススメのカードと残りの枠に指定したカードは、SSR の札を種別アイコンの下へ・下の段に「対象Y種」（o.target。結果に無いカードは出さない）。除外中のカード（「戻す」）には出さない
 			const t2 = o.el === 'outside-card' || o.el === 'outside-pinned';
 			return '<div class="usd-out-card' + (o.slot ? ' usd-out-card--pinned' : '') + (t2 ? ' usd-out-card--t2' : '') + '" data-usd-el="' + o.el + '" data-card-id="' + esc(c.cardId) + '"' + (o.slot ? ' data-slot="' + o.slot + '"' : '')
 				+ (n !== null ? ' data-type-order="' + n + '"' : '') + (card && card.rarity ? ' data-rarity="' + esc(card.rarity) + '"' : '') + '>'
 				+ '<span class="usd-out-card-lead">' + cardTypeIconHtml(n) + (t2 ? cardRarityIconHtml(card && card.rarity) : '') + '</span>'
 				+ '<button type="button" class="usd-out-card-main" data-usd-act="outside-card-info" data-usd-el="outside-card-main" data-card-id="' + esc(cardId) + '" aria-haspopup="dialog" aria-label="' + esc(label + (kind ? '（' + kind + '）' : '') + 'の情報') + '" title="' + esc(label) + '">'
-				// 残りの枠に指定したカード（段13・C1）は、①のカード枠と同じ番号の札を先頭に付けて、オススメで選んだカードと見分ける
+				// 残りの枠に指定したカードは、①のカード枠と同じ番号の札を先頭に付けて、オススメで選んだカードと見分ける
 				+ (o.slot ? '<span class="usd-roster-legend-no usd-out-card-slot" aria-hidden="true">' + o.slot + '</span>' : '')
 				+ '<span class="usd-out-card-names">' + (nick ? '<span class="usd-out-card-nick" data-usd-el="outside-card-nick">' + esc(nick) + '</span>' : '') + '<span class="usd-out-card-name" data-usd-el="outside-card-name">' + esc(name) + '</span></span></button>'
 				+ '<span class="usd-out-card-side">' + (t2 ? '' : cardRarityIconHtml(card && card.rarity))
@@ -16893,7 +16799,7 @@
 		}
 
 		/**
-		 * カード名を押したときの小窓（段6）。①のカード枠（番号付き）を押すと出る「イベント」と「取得できるスキル」の小窓と同じ部品（buildEventsInfo）を、小窓の上に重ねて出す。
+		 * カード名を押したときの小窓。①のカード枠（番号付き）を押すと出る「イベント」と「取得できるスキル」の小窓と同じ部品（buildEventsInfo）を、小窓の上に重ねて出す。
 		 * 番号の札は付けない（①の編成の列ではないので）。選択肢は表示だけ（その計算で選んだ前提の側を選んだ状態。保存しない）。
 		 * 取得できるスキルのうち、その計算で数えたもの（そのカードで得られ、母集団に入っているもの）の行に札「対象」。並び順は①の小窓と同じ。
 		 * そのカード1枚だけの編成として computeRosterSkills を呼ぶ（①と同じ計算）。閉じると、オススメサポの小窓に戻る。
@@ -16910,7 +16816,7 @@
 			const res = computeRosterSkills({ cardIds: [cardId] }, { eventChoices: eventChoices, autoChoose: true, isWanted: wanted });
 			const m = res.members.find(x => x.kind === 'card' && x.label);
 			const targets = new Set(c ? c.skillIds.concat(c.goldIds) : []);
-			// 段13・C4: 最初に見せるのは「取得できるスキル」（狭い幅のタブ。広い幅は2つとも見えている）
+			// 最初に見せるのは「取得できるスキル」（狭い幅のタブ。広い幅は2つとも見えている）
 			let pane = 1;
 			openPopover({ key: 'outside-card:' + cardId, title: label, wide: true,
 				build: (body) => { if (!m) { body.appendChild(infoEl('p', 'usd-info-desc--pending', 'カードの情報を読み込めませんでした')); return; }
@@ -16923,10 +16829,10 @@
 		}
 
 		/**
-		 * 残りの枠のカードを選ぶ（段13・C1）。①のカード選択の小窓（rosterOutsideSink.pickCard）を、この小窓の上に出す。
+		 * 残りの枠のカードを選ぶ。①のカード選択の小窓（rosterOutsideSink.pickCard）を、この小窓の上に出す。
 		 * 選んだカードは枠の順に指定へ足し（セットに保存）、計算し直す。指定済みのカードと、同じキャラクターのカードは選べない。
-		 * T159（決定 640）: 同じキャラクターはグループのカードのメンバー全員で見る（②のパネルの pickFactorCard と同じ。members: true）。
-		 * グループでないカードどうしは charaName の1人どうしの比べのまま
+		 * 同じキャラクターは、グループのカードならメンバー全員で見る（②のパネルの pickFactorCard と同じ。members: true）。
+		 * グループでないカードどうしは charaName の1人どうしの比べ
 		 */
 		function outsidePickPinned(btn) {
 			if (!rosterOutsideSink || typeof rosterOutsideSink.pickCard !== 'function') return;
@@ -16943,8 +16849,8 @@
 			} });
 		}
 		/**
-		 * 「5枚 ▾」の選択欄（④・段10）。1〜6枚の6つのチップ（T53 で 1〜3 を足した）。押したらすぐ閉じ、セットの指定（roster.outsideOptions.count）に書いて計算し直す。
-		 * 種類の指定の合計より少ない枚数は選べない（押せない）。段13・C1: 指定したカードの枚数を残りの枠が下回る枚数も選べない。
+		 * 「5枚 ▾」の選択欄。1〜6枚の6つのチップ。押したらすぐ閉じ、セットの指定（roster.outsideOptions.count）に書いて計算し直す。
+		 * 種類の指定の合計より少ない枚数と、指定したカードの枚数を残りの枠が下回る枚数は選べない（押せない）。
 		 */
 		function openOutsideCountPopover(btn) {
 			openPopover({ key: 'outside-count', title: '枚数', btn: btn, opener: btn, refocus: '[data-usd-el="outside-count-btn"]',
@@ -16973,7 +16879,7 @@
 				} });
 		}
 		/**
-		 * 「種類 ▾」の選択欄（④・段11）。スピード・スタミナ・パワー・根性・賢さ・友人の6行で、各行に「−」「数」「＋」。右下に「指定 N／5枚」。
+		 * 「種類 ▾」の選択欄。スピード・スタミナ・パワー・根性・賢さ・友人の6行で、各行に「−」「数」「＋」。右下に「指定 N／5枚」。
 		 * 合計は枚数まで（超える「＋」は押せない）。友人は 0〜1。押すたびにセットの指定（roster.outsideOptions.typeMin）に書いて、自動で計算し直す（選択欄は開いたまま）。
 		 */
 		function openOutsideTypesPopover(btn) {
@@ -16999,7 +16905,7 @@
 								const n = (next[t] || 0) + delta;
 								if (n < 0 || (delta > 0 && (outsideTypeMinSum(opt.typeMin) >= opt.count || (t === OUTSIDE_FRIEND_TYPE && n > OUTSIDE_FRIEND_MAX)))) return;
 								if (n === 0) delete next[t]; else next[t] = n;
-								// T18 場面A: 今のピンを全部入れられる組み合わせが無くなるなら、反映しない（数は元の値のまま）
+								// 今のピンを全部入れられる組み合わせが無くなるなら、反映しない（数は元の値のまま）
 								if (!outsidePinsSurviveOrToast({ typeMin: next })) { update(); return; }
 								if (rosterOutsideSink.setOptions({ typeMin: next })) { update(); outsideRun(); }
 							});
@@ -17032,7 +16938,7 @@
 				} });
 		}
 		/**
-		 * 「除外」の選択欄（段13・C2。2026-10-21・C-185 で押しボタン4つ［低効果］［デバフ］［視野］［持久力回復］と区分ごとの除外の一覧を出す欄を足し、段F1〔C-190〕でその欄を廃止して押しボタン4つだけにした）。
+		 * 「除外」の選択欄。押しボタン［低効果］［デバフ］［視野］［持久力回復］（逃げのときは［中団・後方］も）。
 		 * 押すと、その値を除外する／除外をやめる。外す規則は outsideExcludesSkill（ある軸で持つ値がすべて除外されているときだけ外す）。
 		 * 押すたびにセットの指定（roster.outsideOptions.exclude）に書いて、自動で計算し直す（選択欄は開いたまま）。オススメサポの母集団にだけ効く。
 		 */
@@ -17064,7 +16970,7 @@
 						list.appendChild(b);
 						chips.push(b);
 					});
-					// T270: 逃げのときだけ、5つ目「中団・後方」（押してある＝除外）
+					// 逃げのときだけ、5つ目「中団・後方」（押してある＝除外）
 					let posChip = null;
 					if (rosterOutsideSink && isFrontRunnerStyle(resolvedFilterOf(rosterOutsideSink.getRoster()).style)) {
 						posChip = infoEl('button', 'usd-out-segbtn usd-out-filterchip', POSITION_EXCLUDE_LABEL);
@@ -17092,11 +16998,11 @@
 		function outsideExcludeLabels(ex) {
 			return outsideExcludeChips().filter(c => (ex[c.key] || []).indexOf(c.v) !== -1).map(c => c.t);
 		}
-		/** オススメサポ・脚質オススメの小窓のスキル名に付ける説明の小窓の指定（名前を押すと説明が上に重なる。段F1 で区分の切り替えは廃止） */
+		/** オススメサポ・脚質オススメの小窓のスキル名に付ける説明の小窓の指定（名前を押すと説明が上に重なる） */
 		function recommendInfoOpts(id) {
 			return { skillId: id, trigger: 'self' };
 		}
-		/** オススメサポの小窓の中のスキル名だけ: 説明の小窓の下部に「このスキルが得られるサポートカード」（C-243）。脚質オススメは recommendInfoOpts のまま */
+		/** オススメサポの小窓の中のスキル名だけ: 説明の小窓の下部に「このスキルが得られるサポートカード」。脚質オススメは recommendInfoOpts のまま */
 		function outsideInfoOpts(id) {
 			return { skillId: id, trigger: 'self', foot: (body) => appendSkillCardsPanel(body, id) };
 		}
@@ -17117,7 +17023,7 @@
 			const excl = outsideExcludedIdsOf(roster);
 			const r = outsideUi.result;
 			const ok = !!(r && r.ok);
-			// 見出し行（④・段10。段13・C2 で「絞り込み」を「除外」に置き換えて「種類」の左へ）: 「カード」＋「除外：…▾」「種類 ▾」「5枚 ▾」。
+			// 見出し行: 「カード」＋「除外：…▾」「種類 ▾」「5枚 ▾」。
 			// 指定があるボタンは濃色。「種類 2」＝指定の合計枚数。「除外：デバフ・持久力回復」＝除外している値（入りきらない分は「…」）
 			const opt = outsideOptionsOf(roster);
 			const tSum = outsideTypeMinSum(opt.typeMin);
@@ -17133,7 +17039,7 @@
 				+ optBtn('outside-types-open', 'outside-types-btn', '種類' + (tSum > 0 ? ' ' + tSum : ''), tSum > 0)
 				+ optBtn('outside-count-open', 'outside-count-btn', opt.count + '枚', false)
 				+ '</span></div>';
-			// 結果のカードが無いとき（指定を満たせない・候補が無い）は、カードの欄とチェックリストの高さを取らない（段13・A3。空白を出さない）
+			// 結果のカードが無いとき（指定を満たせない・候補が無い）は、カードの欄とチェックリストの高さを取らない（空白を出さない）
 			const bare = !outsideUi.computing && !(ok && r.cards.length > 0);
 			// カード（2列×3行）。種数の増分の大きい順
 			h += '<div class="usd-out-cards' + (bare ? ' usd-out-cards--bare' : '') + '" data-usd-el="outside-cards">';
@@ -17145,29 +17051,29 @@
 					h += outsideCardTileHtml(c, { el: 'outside-card', gain: c.kindGain, target: outsideTargetKindsOf(c), act: 'outside-exclude', btnEl: 'outside-exclude', btnText: '外す' });
 				});
 			}
-			// 残りの枠（段13・C1。6 − 枚数）: 指定したカード（「外す」で指定を解除）か、「N サポカを選ぶ」（①のカード枠と同じ番号の札）
+			// 残りの枠（6 − 枚数）: 指定したカード（「外す」で指定を解除）か、「N サポカを選ぶ」（①のカード枠と同じ番号の札）
 			for (let s = opt.count + 1; s <= ROSTER_CARD_SLOTS; s++) {
 				const pid = opt.pinned[s - opt.count - 1];
 				if (pid) {
 					const pc = by.get(pid);
-					h += outsideCardTileHtml({ cardId: pid }, { el: 'outside-pinned', gain: pc ? pc.kindGain : undefined, target: pc ? outsideTargetKindsOf(pc) : undefined, act: 'outside-unpin', btnEl: 'outside-unpin', btnText: '解除', slot: s });   // 段13 の仕上げ: 指定したカードは「解除」（オススメのカードの「外す」と分ける）
+					h += outsideCardTileHtml({ cardId: pid }, { el: 'outside-pinned', gain: pc ? pc.kindGain : undefined, target: pc ? outsideTargetKindsOf(pc) : undefined, act: 'outside-unpin', btnEl: 'outside-unpin', btnText: '解除', slot: s });   // 指定したカードは「解除」（オススメのカードの「外す」と分ける）
 				} else {
 					h += '<button type="button" class="usd-out-slot" data-usd-act="outside-pin-pick" data-usd-el="outside-slot" data-slot="' + s + '" aria-label="' + s + '枚目のサポカを選ぶ">'
 						+ '<span class="usd-roster-legend-no" aria-hidden="true">' + s + '</span><span class="usd-out-slot-text">サポカを選ぶ</span></button>';
 				}
 			}
 			h += '</div>';
-			// 除外中（カードかスキルが1件以上あるときだけ）。「除外中：X枚・Y種（距離）▾」と、右端の「すべて戻す」（段F1・C-190。Y は距離の区分の除外と、このセットだけの除外〔以前の保存値〕の種数）
+			// 除外中（カードかスキルが1件以上あるときだけ）。「除外中：X枚・Y種（距離）▾」と、右端の「すべて戻す」（Y は距離の区分の除外と、このセットだけの除外〔以前の保存値〕の種数）
 			const exDist = outsideUi.appliedDist.filter(id => !!findSkill(id));
 			const exSet = outsideUi.appliedLegacy.filter(id => !!findSkill(id));
 			const exSkillN = new Set(exDist.concat(exSet)).size;
-			// T75（C-266 の (5)）: 左端にピン止めするスキルを探すアイコン。除外が1件も無いときは、同じ位置にアイコンだけの行（除外中の文・すべて戻す は出さない）
+			// 左端にピン止めするスキルを探すアイコン。除外が1件も無いときは、同じ位置にアイコンだけの行（除外中の文・すべて戻す は出さない）
 			if (excl.length === 0 && exSkillN === 0) {
 				h += '<div class="usd-out-excl usd-out-excl--none" data-usd-el="outside-pinrow"><div class="usd-out-exhead"><span class="usd-out-exleft">' + outsidePinSearchBtnHtml() + '</span></div></div>';
 			}
 			if (excl.length > 0 || exSkillN > 0) {
-				// T80（C-270）: 表記はいつも短い形「除外中：X枚・Y種（距離）」（カードの除外が0件なら枚数を書かない・スキルの除外が0件なら種数と距離を書かない）。
-				// ボタンは上の「カード」の行の「種類 5▾」と同じ部品（.usd-out-segbtn .usd-out-optbtn。長いときは「除外：…▾」と同じく「…」で切る）。アイコンとの間の縦の線と、隣の？は無くした。
+				// 表記はいつも短い形「除外中：X枚・Y種（距離）」（カードの除外が0件なら枚数を書かない・スキルの除外が0件なら種数と距離を書かない）。
+				// ボタンは上の「カード」の行の「種類 5▾」と同じ部品（.usd-out-segbtn .usd-out-optbtn。長いときは「…」で切る）。
 				// 読み上げ名は語を補った形（「除外中：カードX枚・スキルY種（距離）」。▾▴は入れない）
 				const dist = exSkillN > 0 ? '（' + recommendDistLabel(outsideUi.appliedKey) + '）' : '';
 				const parts = (excl.length > 0 ? [excl.length + '枚'] : []).concat(exSkillN > 0 ? [exSkillN + '種' + dist] : []);
@@ -17186,9 +17092,9 @@
 						excl.forEach(id => { h += outsideCardTileHtml({ cardId: id }, { el: 'outside-excl-card', act: 'outside-restore', btnEl: 'outside-restore', btnText: '戻す' }); });
 						h += '</div>';
 					}
-					// scope: dist＝距離の区分の除外（recommendExcluded）／set＝このセットだけの除外（以前の保存値 roster.outsideSkillExcluded。これまでどおり効かせ続け、「戻す」で外したときだけ保存値を消す）
+					// scope: dist＝距離の区分の除外（recommendExcluded）／set＝このセットだけの除外（以前の保存値 roster.outsideSkillExcluded。効かせ続け、「戻す」で外したときだけ保存値を消す）
 					const exRow = (id, scope) => '<div class="usd-out-exskill" data-usd-el="outside-excl-skill" data-scope="' + scope + '" data-skill-id="' + esc(id) + '">'
-						// C-238: 名前を押すと説明の小窓（下の attachSkillInfoIn。下線は②のパネルの名前と同じ）。除外中なので分類の色は付けない
+						// 名前を押すと説明の小窓（下の attachSkillInfoIn。下線は②のパネルの名前と同じ）。除外中なので分類の色は付けない
 						+ '<span class="usd-out-exskill-name"><button type="button" class="usd-panel-namebtn usd-out-exskill-namebtn" data-usd-info="' + esc(id) + '">' + esc(getSkillName(id)) + '</button></span>'
 						+ (scope === 'set' ? '<span class="usd-out-exscope" data-usd-el="outside-excl-scope">このセットのみ</span>' : '')
 						+ '<button type="button" class="usd-out-card-btn" data-usd-act="outside-restore-skill" data-usd-el="outside-restore-skill" data-scope="' + scope + '" data-skill-id="' + esc(id) + '" aria-label="' + esc(getSkillName(id) + 'を戻す') + '">戻す</button></div>';
@@ -17201,8 +17107,8 @@
 			// チェックリスト（白スキル。金スキルは出さない）
 			h += '<div class="usd-results usd-out-list' + (bare ? ' usd-out-list--bare' : '') + '" data-usd-el="outside-list">';
 			if (outsideUi.computing) h += '<p class="usd-out-note" data-usd-el="outside-busy">計算中…</p>';
-			// 種類の指定を満たせないとき（④・段11）: 結果を出さず、足りない種類を添える（チェックリストとフッターの数字は出さない。自動で緩めない）。
-			// 段13・A2: 種類ごとには足りているのに組み合わせとして満たせないときは、種類を並べず1行だけ
+			// 種類の指定を満たせないとき: 結果を出さず、足りない種類を添える（チェックリストとフッターの数字は出さない。自動で緩めない）。
+			// 種類ごとには足りているのに組み合わせとして満たせないときは、種類を並べず1行だけ
 			else if (ok && r.infeasible) {
 				const names = outsideTypeNames();
 				h += '<p class="usd-out-note usd-out-infeasible" data-usd-el="outside-infeasible">'
@@ -17214,7 +17120,7 @@
 			else if (!ok || r.cards.length === 0) h += '<p class="usd-out-note" data-usd-el="outside-empty">提案できるサポカがありません</p>';
 			else if (r.skills.length === 0 && outsidePinRowsOf(r).length === 0) h += '<p class="usd-out-note" data-usd-el="outside-none">得られるスキルがありません</p>';
 			else {
-				// T18: ピンを付けた行は最上段（押した順）。入れ直せなかったピン（場面B）も最上段に残し、Pt の代わりに理由・チェックは押せない
+				// ピンを付けた行は最上段（押した順）。入れ直せなかったピンも最上段に残し、Pt の代わりに理由・チェックは押せない
 				const top = outsidePinRowsOf(r);
 				const topIds = new Set(top.map(x => x.skillId));
 				const row = (s, pin) => {
@@ -17232,7 +17138,7 @@
 							? '<input type="checkbox" data-usd-el="outside-check-pinned" value="' + esc(s.skillId) + '" disabled/>'
 							: '<input type="checkbox" data-usd-el="outside-check" value="' + esc(s.skillId) + '"' + (outsideUi.checked.has(s.skillId) ? ' checked' : '') + '/>')
 						+ outsidePinBtnHtml(s.skillId, s.name, !!pin)
-						// C-238: 名前の文字に①の表と同じ分類の色（追加済みの灰色の行は灰色のまま）
+						// 名前の文字に①の表と同じ分類の色（追加済みの灰色の行は灰色のまま）
 						+ '<button type="button" class="usd-out-name usd-roster-skillname--btn usd-out-namebtn' + pickerNameToneClass(s.skillId) + '" data-usd-info="' + esc(s.skillId) + '">' + esc(s.name) + '</button>'
 						+ (reason
 							? '<span class="usd-out-pt usd-out-pinreason" data-usd-el="outside-pin-reason">' + esc(reason) + '</span></label>'
@@ -17249,19 +17155,19 @@
 			if (inc) inc.hidden = outsideRosterReady(roster);
 			syncOutsideRosterSel(roster);
 			outsideFitNicks(main);
-			// T18: ピンを押したあとの描き直しでは、同じスキルのピンのボタンへ戻す（計算が終わってから）
+			// ピンを押したあとの描き直しでは、同じスキルのピンのボタンへ戻す（計算が終わってから）
 			if (!outsideUi.computing && outsideUi.focusPin) {
 				const pb = main.querySelector('[data-usd-el="outside-pin"][data-skill-id="' + outsideUi.focusPin + '"]');
 				outsideUi.focusPin = null;
 				if (pb) focusNoScroll(pb);
 			}
 			updateOutsideFoot();
-			// 小窓の高さが変わったら、出ている知らせの位置も合わせる（段13。計算のあとで小窓が短くなる場合）
+			// 小窓の高さが変わったら、出ている知らせの位置も合わせる（計算のあとで小窓が短くなる場合）
 			if (outsideUi.open && toastLiftFn === outsideSyncToastLift) outsideSyncToastLift();
 		}
 
 		/**
-		 * フッター（2行。C-131）。1行目「得られるスキル XX種（追加済み YY種, 金スキル Z種）」と「N,NNN Pt」、2行目は［再計算］［追加］。チェックの付け外しではここだけを更新する。
+		 * フッター（2行）。1行目「得られるスキル XX種（追加済み YY種, 金スキル Z種）」と「N,NNN Pt」、2行目は［再計算］［追加］。チェックの付け外しではここだけを更新する。
 		 *   XX … チェックしている白スキル＋追加済みの白スキル（YY を含む）に、その前段を持つ金スキルを足して、種数（countSkillKinds。金と前段の白で1種）で数えたもの
 		 *   YY … 追加済みの白スキルの数（0 なら出さない）／Z … XX に入る金スキルの数（0 なら出さない）
 		 *   Pt … チェックしている白スキルの Pt の合計（追加済みは含めない）
@@ -17305,26 +17211,26 @@
 			q(el, 'outside-total').textContent = sum.kindsText;
 			q(el, 'outside-total-pt').textContent = sum.ptText;
 			q(el, 'outside-add').disabled = sum.checked.length === 0;
-			// T67: 計算中のほかは、状態が変わっていなくても「再計算」を出す（押したときの計算は outsideRun のまま）
+			// 計算中のほかは、状態が変わっていなくても「再計算」を出す（押したときの計算は outsideRun のまま）
 			q(el, 'outside-recalc').hidden = false;
 		}
 
-		/** 追加（段4）。チェックされた白スキルを、既存の一括追加と同じ受け皿で②に足す（2種以上なら「元に戻す」付きの知らせ）。足したら小窓を閉じる */
+		/** 追加。チェックされた白スキルを、既存の一括追加と同じ受け皿で②に足す（2種以上なら「元に戻す」付きの知らせ）。足したら小窓を閉じる */
 		function outsideAdd() {
 			const r = outsideUi.result;
 			if (!r || !r.ok) return;
 			const ids = r.skills.filter(s => !s.added && outsideUi.checked.has(s.skillId)).map(s => s.skillId);
 			if (ids.length === 0) return;
-			// C-225: 提案のカードを、このセットの①（roster.outsideOptions.cards）に保存する（②の星取表の列と無効の段の材料）。書くのはここ（「追加」）だけで、計算が終わるたびには書かない。
+			// 提案のカードを、このセットの①（roster.outsideOptions.cards）に保存する（②の星取表の列と無効の段の材料）。書くのはここ（「追加」）だけで、計算が終わるたびには書かない。
 			// 並びは小窓のカードの並び（増分の順。指定したカードは除く）のあとに、残りの枠に指定したカード（枠の順）。前の保存は置き換える
-			// T53（C-262 の (3)）: 「元に戻す」でカードも戻すので、書く前のカードを覚えておく
+			// 「元に戻す」でカードも戻すので、書く前のカードを覚えておく
 			let cardsBefore = null, cardsWritten = null;
 			if (rosterOutsideSink) {
 				const optNow = outsideOptionsOf(rosterOutsideSink.getRoster());
 				const pinnedNow = optNow.pinned;
 				const by = new Map(r.cards.map(c => [c.cardId, c]));
 				const order = (r.kindOrder || r.cards.map(c => c.cardId)).filter(id => by.has(id) && !by.get(id).pinned);
-				// T67: optNow.cards は並べたもの。戻すのは保存の順のまま
+				// optNow.cards は並べたもの。戻すのは保存の順のまま
 				const rNow = rosterOutsideSink.getRoster();
 				cardsBefore = outsideCardIdsOf(outsideOptionsRawOf(rNow).cards);
 				rosterOutsideSink.setOptions({ cards: order.concat(pinnedNow.filter(id => by.has(id))) });
@@ -17343,7 +17249,7 @@
 					undoneLabel: '追加した' + added.length + '種を取り消しました',
 					probe: () => sink.probe(),
 					apply: () => {
-						// T53: カード（outsideOptions.cards）も「追加」の前に戻す。追加のあとにパネルでカードを変えていたら、カードは今のまま（スキルだけ戻す）
+						// カード（outsideOptions.cards）も「追加」の前に戻す。追加のあとにパネルでカードを変えていたら、カードは今のまま（スキルだけ戻す）
 						if (rosterOutsideSink && cardsBefore && !isNoPlanRoster(rosterOutsideSink.getRoster()) && JSON.stringify(outsideOptionsOf(rosterOutsideSink.getRoster()).cards) === JSON.stringify(cardsWritten)) {
 							rosterOutsideSink.setOptions({ cards: cardsBefore });
 							renderFactorCards();
@@ -17355,25 +17261,24 @@
 		}
 
 		/**
-		 * 入口の行の右端の固定の塊（②因子周回 段4・C-226。段9 のパレット「削除 │ ◎ ○ △ ◇ ★ ✕」の行を無くした＝D5）。
-		 * C-235: 並びは「削除・虫眼鏡・◎（◎を○に変えるモード。候補が無いときは出さない）・表の切り替え（カード一覧／星取表）」で、**表が一番右**（T52: ↺ は合計の行へ戻した）。
+		 * 入口の行の右端の固定の塊。
+		 * 並びは「削除・虫眼鏡（4つの入口の小窓）・◎（◎を○に変えるモード。候補が無いときは出さない）・表示の切り替え」で、**表示の切り替えが一番右**。
 		 * 塊は横に送らない（入口のボタンだけが横に送られる）ので、狭い幅でも常に見える。
-		 * 「削除」はブラシの扱い（押すと削除の状態。タイルを押すとそのスキルを外す）のまま。選んでいるときは 2px の枠（aria-pressed）
+		 * 「削除」はブラシの扱い（押すと削除の状態。タイルを押すとそのスキルを外す）。選んでいるときは 2px の枠（aria-pressed）
 		 */
 		function renderPalette() {
 			const el = q(container, 'tier-row');
 			if (!el) return;
 			const del = paletteSel === PALETTE_DELETE;
-			// ②因子周回 段2: ◎のボタン（①の◎の漏斗のボタンから漏斗を無くし、◎そのものを押せるようにした形）。◎の候補が無いときは出さず、モードも切る
+			// ◎のボタン。◎の候補が無いときは出さず、モードも切る
 			const cst = factorPtState(currentTarget());
-			// C-245: ②独自の候補が無くても、①に関わる○の行（①の◎の候補）があれば出す
+			// ②独自の候補が無くても、①に関わる○の行（①の◎の候補）があれば出す
 			const hasCircle = !!(cst && ((cst.circleCandidates && cst.circleCandidates.size > 0) || (cst.rosterCircle && cst.rosterCircle.candidates.size > 0)));
 			if (!hasCircle) factorCircleMode = false;
-			// T112（回答 370。T108 の 307 を置き換え）: 新しいモードでは◎のボタンを出さず、モードにも入れない。保存してある値（keepCircleIds）は消さない。戻すと今までどおり出る
+			// 本育成編成なしのときは◎のボタンを出さず、モードにも入れない。保存してある値（keepCircleIds）は消さない（戻すとまた出る）
 			const circleOff = !!(cst && cst.noPlan);
 			if (circleOff && factorCircleMode) { setFactorSort(null); renderSelectedList(); }
 			const circleLabel = factorCircleMode ? '◎を○に変えるモードを終える' : '◎を○に変えるモード';
-			// C-235: 並びは［削除（ゴミ箱のアイコンだけ・28px の丸）］［虫眼鏡（4つの入口の小窓）］［◎］［表］（T52・C-262 の (1): ↺ は合計の行の右端へ戻した）
 			el.innerHTML = '<button type="button" class="usd-palette-clear usd-palette-del" data-usd-act="palette-pick" data-usd-el="palette-delete" data-icon="' + PALETTE_DELETE + '" aria-pressed="' + (del ? 'true' : 'false') + '"'
 					+ ' aria-label="削除" title="押したスキルを②から外す"><i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i></button>'
 				+ '<button type="button" class="usd-reset-btn usd-search-btn" data-usd-act="entry-search" data-usd-el="entry-search" aria-haspopup="dialog" aria-expanded="false" aria-label="スキルを探して追加" title="スキルを探して追加">'
@@ -17381,7 +17286,7 @@
 				+ (hasCircle && !circleOff ?'<button type="button" class="usd-factor-circlebtn" data-usd-act="factor-circle-mode" data-usd-el="factor-circle-mode" aria-pressed="' + (factorCircleMode ? 'true' : 'false') + '"'
 					+ ' aria-label="' + circleLabel + '" title="' + circleLabel + '"><span class="usd-roster-toneicon usd-roster-toneicon--circle" aria-hidden="true">'
 					+ '<svg class="usd-roster-tonesvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.8"/></svg></span></button>' : '')
-				// ②因子周回 段3: 表示の切り替え（T29: カード一覧 → 表 → 分類。カード一覧以外のときは◎のボタンと同じ選択の枠）
+				// 表示の切り替え（カード一覧以外のときは◎のボタンと同じ選択の枠）
 				+ factorViewBtnHtml(factorView);
 			// 削除の状態は、スキルのまとまりの印でタイルの見た目にも出す（控えめな破線の枠と、名前の取り消しの線）
 			const group = q(container, 'skill-group');
@@ -17429,11 +17334,11 @@
 		/**
 		 * 「サポカ外」の項目に出すもの（add）と、出さないもの（理由ごと。追加済み → 本育成編成 → レース条件 の順に1つだけ数える）。
 		 * 候補は non-support-skills.json の全件。①の距離・脚質・バ場と、目標のレース条件（距離を含む）に合うものだけを足す（matchesFilters。タグが空の距離・脚質は万能）。
-		 * **パッシブ（緑スキル）も白スキルと同じに、①の距離・脚質・バ場で絞る**（2026-10-16・C-164。タグに距離・脚質・バ場を持たないパッシブは残る。レース条件の扱いは同じ）。
+		 * **パッシブ（緑スキル）も白スキルと同じに、①の距離・脚質・バ場で絞る**（タグに距離・脚質・バ場を持たないパッシブは残る。レース条件の扱いは同じ）。
 		 * ①の条件に合わないものも、レース条件に合わないものと同じ「レース条件に合わないため」に数える。進化スキルは data に入っていない。
 		 */
 		function outsideSkillPlanOf() {
-			// T108: レース場の印（trackVenue）を持つスキルはこの項目に出さない。レースに合うものは「緑スキル（レース条件）」の項目に出る
+			// レース場の印（trackVenue）を持つスキルはこの項目に出さない。レースに合うものは「緑スキル（レース条件）」の項目に出る
 			const ids = (nonSupportState.status === 'ok' ? nonSupportState.ids : []).filter(id => ((getSkillTags(id) || {}).trackVenue || []).length === 0);
 			const target = currentTarget();
 			const cur = skillIdsOf(target) || [];
@@ -17443,7 +17348,7 @@
 			const filters = {};
 			Object.keys(sel).forEach(k => { filters[k] = [sel[k]]; });
 			const hasFilter = Object.keys(filters).length > 0;
-			const dist = raceLockedTargetOf(race);   // レースの距離が決まっているときは、区分だけでなくその距離で判定する（C-97）
+			const dist = raceLockedTargetOf(race);   // レースの距離が決まっているときは、区分だけでなくその距離で判定する
 			const plan = { add: [], already: [], roster: [], race: [] };
 			ids.forEach(id => {
 				const s = findSkill(id);
@@ -17463,7 +17368,7 @@
 		}
 
 		/* ============================================================
-		 * 脚質オススメ（2026-10-21。入口の列の「オススメサポ」の次。special の②だけ＝setBased）
+		 * 脚質オススメ（入口の列の「オススメサポ」の次。special の②だけ＝setBased）
 		 *
 		 * ①のレースと脚質に合わせて、②へまとめて足すスキルを選ぶ小窓。オススメサポと同じ usd-modal の器（openPopover は使わない。
 		 * スキル名を押すと説明を上に重ねるため。説明の小窓は共有の1つなので、器が共有の小窓だと説明を開いた時点で消える）。
@@ -17494,7 +17399,7 @@
 			const skip = { already: [], roster: [], race: [] };
 			const used = new Set(doc.skills.map(e => e.skillId));
 			const distKey = recommendDistKeyOf(roster);
-			const userEx = new Set(recommendExcludedIdsOf(distKey));   // C-185: 距離ごとの個別除外（隠さず「除外中」で出す）
+			const userEx = new Set(recommendExcludedIdsOf(distKey));   // 距離ごとの個別除外（隠さず「除外中」で出す）
 			const classify = (id, entry) => {
 				if (have.has(id)) return 'already';
 				if (isPickerExcluded(id)) return 'roster';
@@ -17530,7 +17435,7 @@
 				} else {
 					doc.skills.filter(e => e.section === sec.key).forEach(e => out.rows.push(rowOf(e.skillId, e)));
 				}
-				// T270: 逃げのときは、中団・後方が条件のスキルを出さない（切り替えは置かない）
+				// 逃げのときは、中団・後方が条件のスキルを出さない（切り替えは置かない）
 				if (isFrontRunnerStyle(style)) out.rows = out.rows.filter(r => !positionSkillIds.has(r.id));
 				return out;
 			});
@@ -17553,7 +17458,7 @@
 			const st = factorPtState(target);
 			if (!st || !st.r || !st.r.ok || !st.inp || !st.inp.settings) return null;
 			const all = st.ids.concat(ids.filter(id => st.ids.indexOf(id) === -1));
-			// ②因子周回 段2: ②に足したときの行と同じく、◎の候補の○は◎で数える（候補の決まりは足したあとの②で見る）
+			// ②に足したときの行と同じく、◎の候補の○は◎で数える（候補の決まりは足したあとの②で見る）
 			const setIds = (skillIdsOf(target) || []).concat(ids);
 			const plan = factorCirclePlan(target, st.inp, setIds, all);
 			const r = computeFactorSetPt({
@@ -17561,22 +17466,22 @@
 				statusId: st.inp.settings.status, umaHintLevel: st.inp.settings.umaHintLevel, enabledSkillIds: st.inp.enabledIds, offSkillIds: st.inp.offIds || [],
 				factorSkillIds: plan.pricedIds(all), tiers: plan.pricedTiers(tiersOf(target)), parentHintLevel: st.F, inheritedUnique: inheritedUniqueOf(target) || {}
 			});
-			// C-223: ①と重なる行（①のヒントLv が低い白・①の前段）は、足したときの差を出す（②の行と同じ）
+			// ①と重なる行（①のヒントLv が低い白・①の前段）は、足したときの差を出す（②の行と同じ）
 			return r.ok ? { r: r, base: st.r, rowPts: factorRowPts(r, plan.circleOf, factorOverlapOf(r, st.inp, all), all), circleOf: plan.circleOf } : null;
 		}
 		function stylePtText(x) {
-			return factorRowPtText(x);   // C-223: ①と重なる行は、足したときの差（−60 Pt など）
+			return factorRowPtText(x);   // ①と重なる行は、足したときの差（−60 Pt など）
 		}
 		/** 行の Pt（そのスキルを②に足したときのタイルの Pt）。モデルを作ったときに、足せる行を全部足して1回で数える */
 		function styleNoPlan() { return !!rosterOutsideSink && isNoPlanRoster(rosterOutsideSink.getRoster()); }
 		function styleRowPtText(row) {
-			if (row.gray || !styleUi.ptRows || styleNoPlan()) return '';   // T108: 新しいモードでは Pt を出さない
+			if (row.gray || !styleUi.ptRows || styleNoPlan()) return '';   // 本育成編成なしのときは Pt を出さない
 			return stylePtText(styleUi.ptRows.rowPts.get(row.id));
 		}
 		/** 「追加するスキル N種（合計 … Pt）」。合計は、チェックしたものを②に足したときの②の Pt の増え方（前段を含む）。Pt 未収録は合計に入れず、数を添える */
 		function styleHeadText(ids) {
 			let s = '追加するスキル ' + ids.length + '種';
-			if (styleNoPlan()) return s;   // T108: 新しいモードでは合計の Pt を出さない
+			if (styleNoPlan()) return s;   // 本育成編成なしのときは合計の Pt を出さない
 			const c = ids.length > 0 ? stylePtCalc(ids) : null;
 			if (ids.length > 0 && c) {
 				const last = c.r.cuts.length - 1;
@@ -17750,7 +17655,7 @@
 						h += '<div class="usd-sty-row' + (r.gray ? ' usd-sty-row--gray' : '') + '" data-usd-el="style-row" data-skill-id="' + esc(r.id) + '" data-state="' + (r.gray ? 'gray' : (on ? 'on' : 'off')) + '"'
 							+ (r.gray ? ' data-reason="' + r.reason + '"' : '') + ' data-checked="' + (on ? '1' : '0') + '">'
 							+ '<label class="usd-sty-check"><input type="checkbox" data-usd-el="style-check" value="' + esc(r.id) + '"' + (on ? ' checked' : '') + (r.gray ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(r.name + 'を追加する') + '"/></label>'
-							// C-238: 名前の文字に①の表と同じ分類の色（灰色の行は灰色のまま）
+							// 名前の文字に①の表と同じ分類の色（灰色の行は灰色のまま）
 							+ '<button type="button" class="usd-sty-name usd-roster-skillname--btn usd-out-namebtn' + (r.gray ? '' : pickerNameToneClass(r.id)) + '" data-usd-info="' + esc(r.id) + '">' + esc(r.name) + '</button>'
 							+ (r.reason === 'excluded' ? '<span class="usd-sty-pt usd-sty-tag" data-usd-el="style-row-pt">除外中（' + esc(m.distLabel) + '）</span>' : '<span class="usd-sty-pt" data-usd-el="style-row-pt">' + esc(styleRowPtText(r)) + '</span>') + '</div>';
 					});
@@ -17781,7 +17686,7 @@
 			closeStyleAdvisor();
 			commitAddPlan('脚質オススメ', plan);
 		}
-		/** C-132: 同じものをもう一度押すと選択が外れる。②因子周回 段4（C-226）: パレットのアイコンは無くしたので、選べるのは「削除」だけ */
+		/** 「削除」を押したとき。もう一度押すと選択が外れる */
 		function pickPalette(iconId) {
 			if (iconId !== PALETTE_DELETE) return;
 			paletteSel = paletteSel === iconId ? null : iconId;
@@ -17800,10 +17705,7 @@
 			renderSelectedList();
 		}
 
-		/**
-		 * 再分類（C-57 の (9)）。1件を移動先の分類へ移す。移動は「元に戻す」に積む
-		 * （C-56 では積まない案だったが、まとめて動かすと戻せないと痛い、というおいもさんの判断で積むことにした）。
-		 */
+		/** 再分類。1件を移動先の分類へ移す。移動は「元に戻す」に積む（まとめて動かすと、戻せないと痛い）。 */
 		function moveSkillTier(skillId, toTier) {
 			if (!TIERS.some(t => t.id === toTier)) return;
 			const target = currentTarget();
@@ -17828,10 +17730,10 @@
 			afterEditingSkillsChanged(target);
 		}
 
-		/* ---------- タブの選択・名前・保存・複製・削除（C-53） ---------- */
+		/* ---------- タブの選択・名前・保存・複製・削除 ---------- */
 		/**
 		 * 名前欄に入れたまま「保存」を押していない名前を、タブを離れる前に反映する。
-		 * 「タブを切り替えたら未保存の変更が捨てられる」のは望ましくない（おいもさんの判断）。
+		 * 「タブを切り替えたら未保存の変更が捨てられる」のは望ましくない。
 		 * ドラフトの名前は入力のたびにドラフトごと覚えているので、ここではテンプレートだけ。
 		 */
 		function flushPendingName() {
@@ -17869,16 +17771,16 @@
 			// テンプレートの名前は「保存」（またはタブを離れるとき）に反映する
 		}
 
-		// tiers（分類。C-57）と scopes（節の ON/OFF。C-2a）は持っているときだけ残す（空なら書かない）。
+		// tiers（分類）と scopes（節の ON/OFF）は持っているときだけ残す（空なら書かない）。
 		// **渡されなければ今のものを引き継ぐ**（片方を書き換えるときにもう片方を消さないため）
 		function persistDraft(skillIds, name, tiers, scopes, parentHintLevel, baseRosterId, inheritedUnique, skillIcons, keepCircleIds) {
-			const nextIcons = skillIcons !== undefined ? skillIcons : draftScope.skillIcons;   // アイコン（段9）。null で消す（持たない＝まだ触っていない）
-			const nextKeep = keepCircleIds !== undefined ? keepCircleIds : draftScope.keepCircleIds;   // ②の「○のまま数える」（段2）。null で消す
+			const nextIcons = skillIcons !== undefined ? skillIcons : draftScope.skillIcons;   // アイコン。null で消す（持たない＝まだ触っていない）
+			const nextKeep = keepCircleIds !== undefined ? keepCircleIds : draftScope.keepCircleIds;   // ②の「○のまま数える」。null で消す
 			const nextTiers = tiers !== undefined ? tiers : draftScope.tiers;
 			const nextScopes = scopes !== undefined ? scopes : draftScope.scopes;
-			const nextParent = parentHintLevel !== undefined ? parentHintLevel : draftScope.parentHintLevel;   // null で消す（段5）
-			const nextBase = baseRosterId !== undefined ? baseRosterId : draftScope.baseRosterId;   // null で消す（段7b の ⑬）
-			const nextUniq = inheritedUnique !== undefined ? inheritedUnique : draftScope.inheritedUnique;   // null で消す（段7d の ⑪）
+			const nextParent = parentHintLevel !== undefined ? parentHintLevel : draftScope.parentHintLevel;   // null で消す
+			const nextBase = baseRosterId !== undefined ? baseRosterId : draftScope.baseRosterId;   // null で消す
+			const nextUniq = inheritedUnique !== undefined ? inheritedUnique : draftScope.inheritedUnique;   // null で消す
 			if (draftScopeKey) return saveDraftScope(draftScopeKey, skillIds, name, nextTiers, setLabel, nextScopes, nextParent, nextBase, nextUniq, nextIcons, nextKeep);
 			const out = { skillIds: (skillIds || []).slice(), name: typeof name === 'string' ? name : '', updatedAt: nowIso() };
 			if (nextTiers && typeof nextTiers === 'object' && Object.keys(nextTiers).length > 0) out.tiers = Object.assign({}, nextTiers);
@@ -17891,11 +17793,7 @@
 			return out;
 		}
 
-		/**
-		 * 「保存」。テンプレートなら名前を反映するだけ（スキルは触った時点で保存済み）。
-		 * ドラフトなら、名前を付けてテンプレートを作り、そのタブへ移る（ドラフトは空になる＝二重管理を避ける）。
-		 */
-		/* ---- 名前つきのタブの操作（段7b の ⑫。special の②だけ） ---- */
+		/* ---- 名前つきのタブの操作（special の②だけ） ---- */
 		function startNameEdit() {
 			const target = currentTarget();
 			// 保存済みは今の名前から、「＋新規」は空から
@@ -17910,7 +17808,7 @@
 			if (target.kind === 'template') {
 				target.obj.name = value;
 				target.obj.updatedAt = nowIso();
-				// 段8（setBased）: 付いている編成の名前も同じにする
+				// setBased: 付いている編成の名前も同じにする
 				if (setBased) { const r = setRosterOfTemplate(target.obj); if (r) { r.name = String(value || ''); r.updatedAt = nowIso(); } }
 				saveUserData();
 				nameEdit = null;
@@ -17926,7 +17824,7 @@
 		function askResetTab() {
 			const isDelete = !!currentTemplateId();
 			if (setBased) {
-				// 段8: セットの削除は①②の両方を消す。「＋新規」は中身（①②の下書き）を空にする
+				// セットの削除は①②の両方を消す。「＋新規」は中身（①②の下書き）を空にする
 				const t = currentTarget();
 				openConfirmModal({
 					ariaLabel: isDelete ? 'セットの削除' : '＋新規を空にする',
@@ -17947,7 +17845,7 @@
 		function resetDraft() {
 			const prev = draftScope.skillIds.slice();
 			draftScope = persistDraft([], '', {}, {}, null, null, null, null, null);
-			// 段8（setBased）: 「＋新規」は①の下書きと対なので、①も空に戻す（①を開き直させる）
+			// setBased: 「＋新規」は①の下書きと対なので、①も空に戻す（①を開き直させる）
 			if (setBased && draftScopeKey) { clearDraftRoster(draftScopeKey); setHubPublish('', true); }
 			picker.excludeIds = picker.excludeIds.filter(id => prev.indexOf(id) === -1);
 			selectedId = null;
@@ -17959,6 +17857,11 @@
 			toast(tabNoun + 'をリセットしました');
 		}
 
+		/**
+		 * 「保存」。テンプレートなら名前を反映するだけ（スキルは触った時点で保存済み）。
+		 * ドラフトなら、名前を付けてテンプレートを作り、そのタブへ移る
+		 * （Deck 単体ページのドラフトは空になる＝二重管理を避ける。special の「＋新規」の中身は残す）。
+		 */
 		function saveCurrent(nameValue) {
 			const target = currentTarget();
 			const data = ensureUserData();
@@ -17973,24 +17876,24 @@
 				toast(setLabel + 'を保存しました');
 				return;
 			}
-			// 段8（setBased）: ①だけのセットもあるので、②のスキルが0件でも保存できる
+			// setBased: ①だけのセットもあるので、②のスキルが0件でも保存できる
 			if (draftScope.skillIds.length === 0 && !setBased) { toast('スキルを1件以上選んでください'); return; }
 			if (data.templates.length >= TEMPLATE_LIMIT) {
 				toast(setLabel + 'は最大' + TEMPLATE_LIMIT + '件までです。不要なものを削除してください');
 				return;
 			}
 			const t = { templateId: uid('tpl'), name: nameToSave, skillIds: draftScope.skillIds.slice(), createdAt: nowIso(), updatedAt: nowIso() };
-			// ドラフトの分類（C-57）と節の ON/OFF（C-2a）もテンプレートへ写す
+			// ドラフトの分類と節の ON/OFF もテンプレートへ写す
 			// （「優先」だけなら tiers は持たない／全部 OFF なら scopes は持たない）
 			setTemplateTiers(t, draftScope.tiers || {});
 			setTemplateScopes(t, draftScope.scopes || {});
-			if (typeof draftScope.parentHintLevel === 'number') t.parentHintLevel = draftScope.parentHintLevel;   // 親由来のレベル F（段5）
-			if (draftScope.inheritedUnique && typeof draftScope.inheritedUnique === 'object') t.inheritedUnique = Object.assign({}, draftScope.inheritedUnique);   // 継承固有（段7d の ⑪）
-			if (Array.isArray(draftScope.keepCircleIds) && draftScope.keepCircleIds.length > 0) t.keepCircleIds = draftScope.keepCircleIds.slice();   // ②の「○のまま数える」（段2）
-			// アイコン（段9）。②因子周回 段4（C-226）から②では読まず・書かないが、下書きに保存してある値は消さずにそのまま運ぶ（持たないときは何も書かない）
+			if (typeof draftScope.parentHintLevel === 'number') t.parentHintLevel = draftScope.parentHintLevel;   // 親由来のレベル F
+			if (draftScope.inheritedUnique && typeof draftScope.inheritedUnique === 'object') t.inheritedUnique = Object.assign({}, draftScope.inheritedUnique);   // 継承固有
+			if (Array.isArray(draftScope.keepCircleIds) && draftScope.keepCircleIds.length > 0) t.keepCircleIds = draftScope.keepCircleIds.slice();   // ②の「○のまま数える」
+			// ②ではアイコンを読まず・書かないが、下書きに保存してある値は消さずにそのまま運ぶ（持たないときは何も書かない）
 			if (setBased) { if (draftScope.skillIcons && typeof draftScope.skillIcons === 'object') t.skillIcons = Object.assign({}, draftScope.skillIcons); if (!(data.schemaVersion >= 7)) data.schemaVersion = 7; }
 			if (setBased) {
-				// 段8: 下書きの①（編成）に中身があれば、写し（新しい rosterId・名前はセット名）を作ってこのセットに付ける。下書きの①はそのまま残す
+				// 下書きの①（編成）に中身があれば、写し（新しい rosterId・名前はセット名）を作ってこのセットに付ける。下書きの①はそのまま残す
 				const dr = draftScopeKey ? loadDraftRoster(draftScopeKey) : null;
 				if (rosterHasContent(dr)) {
 					const r = Object.assign(emptyRoster(), snapshot(dr));
@@ -18002,11 +17905,11 @@
 					t.baseRosterId = r.rosterId;
 					if (!(data.schemaVersion >= 6)) data.schemaVersion = 6;
 				}
-			} else if (typeof draftScope.baseRosterId === 'string' && draftScope.baseRosterId) t.baseRosterId = draftScope.baseRosterId;   // 「本育成編成」の対象（段7b の ⑬）
+			} else if (typeof draftScope.baseRosterId === 'string' && draftScope.baseRosterId) t.baseRosterId = draftScope.baseRosterId;   // 「本育成編成」の対象
 			data.templates.push(t);
 			saveUserData();
 			if (grouped) {
-				// 段7b の ②：「＋新規」の中身は空に戻さない。保存した因子周回は別のもの（写し）で、
+				// 「＋新規」の中身は空に戻さない。保存した因子周回は別のもの（写し）で、
 				// 空になるのは入力した名前だけ。空にするかどうかは、利用者が「＋新規」の × で決める
 				draftScope = persistDraft(draftScope.skillIds, '', draftScope.tiers);
 			} else {
@@ -18022,15 +17925,15 @@
 			toast(setLabel + 'を保存しました');
 		}
 
-		/* ---------- スキルの追加（3つの入口） ---------- */
-		// 3つの入口はどれも同じ「選んだIDを編集中のセットへ足す」処理へ合流する。
+		/* ---------- スキルの追加 ---------- */
+		// 入口はどれも同じ「選んだIDを編集中のセットへ足す」処理へ合流する。
 		function openEditorPicker(mode) {
 			ensureEquivalentsLoaded();
 			openPicker(mode, editingSkillIds(), pickerSinkFor(currentTarget(), 'list'));
 		}
 		/**
-		 * 同じものとして扱うスキルの組（C-131）を、②の追加の一覧・オススメサポで最初に必要になったときに読む（special の②だけ。ページの読み込みでは読まない）。
-		 * 読めたら、選べなくするスキル（applyRosterHidden）を組み直す（recommendedListeners）。読めなくても知らせは出さない（組を使わない＝今までの動き）
+		 * 同じものとして扱うスキルの組を、②の追加の一覧・オススメサポで最初に必要になったときに読む（special の②だけ。ページの読み込みでは読まない）。
+		 * 読めたら、選べなくするスキル（applyRosterHidden）を組み直す（recommendedListeners）。読めなくても知らせは出さない（組を使わないだけ）
 		 */
 		function ensureEquivalentsLoaded() {
 			if (!setBased || !rosterPtSource) return Promise.resolve(recommendedState.status);
@@ -18039,11 +17942,11 @@
 		}
 
 		// ピッカーの受け皿（openPicker の第3引数。{scope, probe, add, remove}）。
-		// 3つの入口と、「スキルセット画面のスクショから読み取る」で共通。
+		// 各入口と、「スキルセット画面のスクショから読み取る」で共通。
 		function pickerSinkFor(target, scope) {
 			return {
 				scope: scope,
-				// 段F1: special の②へ足すときだけ、追加の知らせ（消えない・×つき）で出す（Deck 単体ページは今までどおりトースト）
+				// special の②へ足すときだけ、追加の知らせ（消えない・×つき）で出す（Deck 単体ページはトースト）
 				addNotice: setBased,
 				// 見るのは対象のセットの中身だけ。復元で変わるのはここだけなので、
 				// 他の状態を混ぜると正しく戻せても「戻っていない」と判定してしまう。
@@ -18054,7 +17957,7 @@
 					// 実際に足りるのは「まだ入っていないもの」だけ。すでに入っていたものは巻き込まない。
 					const fresh = ids.filter(id => cur.indexOf(id) === -1);
 					if (fresh.length === 0) return [];
-					// 足したものは、いま開いている分類に入れる（C-57 の (7)。「優先」なら tiers には書かない＝既定）
+					// 足したものは、いま開いている分類に入れる（「優先」なら tiers には書かない＝既定）
 					const nextTiers = tiersWithout(tiersOf(target), []);
 					fresh.forEach(id => { if (currentTier !== TIER_DEFAULT) nextTiers[id] = currentTier; else delete nextTiers[id]; });
 					if (!writeSkillIds(target, cur.concat(fresh), nextTiers)) return [];
@@ -18076,7 +17979,7 @@
 		}
 
 		/**
-		 * 外で照合を済ませた行（スキルセットOCR。コミット4）を、いま扱っている対象スキルセットへ足すモーダルを開く。
+		 * 外で照合を済ませた行（スキルセットOCR）を、いま扱っている対象スキルセットへ足すモーダルを開く。
 		 * 対象は選択中のもの（テンプレート／ドラフト）。足した分は Undo に積める（受け皿は入口と同じ pickerSinkFor）。
 		 */
 		function openSkillRowsPickerForSelection(rows, summary, options) {
@@ -18109,15 +18012,11 @@
 		}
 
 		/**
-		 * 編集中のセットの中身をリセットする（C-3 ＋ **73セッション目に消す範囲を広げた**）。
+		 * 編集中のセットの中身をリセットする（「このタイトルのセットを作り直す」操作）。
 		 *
 		 * **消すのは 追加済みスキル・その分類・B と C（節の ON/OFF）。**
 		 * **名前には触らない** ―― ドラフトのタブ名も、名前の入力欄の中身も、保存済みセットの名前も残す。
-		 * **「このタイトルのセットを作り直す」操作**という位置づけ（おいもさんの決定）。
-		 *
-		 * **C-69 の9節で決めた「消すのはスキルと分類だけ」は、この再設計で取り下げた。**
-		 * あちらは「チェックはもう一度押せば戻せるから、消したいスキルのほうに限る」という判断だったが、
-		 * **作り直すときにチェックだけ残るのは、残したかったのか消し忘れたのかが読めない。**
+		 * チェックも消すのは、作り直すときにチェックだけ残ると、残したかったのか消し忘れたのかが読めないため。
 		 *
 		 * ドラフトでもテンプレートでも**同じ動き**（見た目が同じなので、
 		 * 片方だけ出来ないと「なぜここには無いのか」を考えさせることになる）。
@@ -18130,10 +18029,10 @@
 			const ids = skillIdsOf(target);
 			const prevScopes = snapshot(scopesOf(target));
 			// **消すものが1つも無いときだけ何もしない。** スキルが0種でも、B・C のどちらかに
-			// チェックが入っていれば消すものは在る（73セッション目に押せる条件を広げた）。
+			// チェックが入っていれば消すものは在る。
 			if (!ids || (ids.length === 0 && Object.keys(prevScopes).length === 0)) return;
 			const prev = snapshot(ids);
-			const prevTiers = snapshot(tiersOf(target));   // 分類（C-57）も一緒に戻す
+			const prevTiers = snapshot(tiersOf(target));   // 分類も一緒に戻す
 			// 状態を変える前に積む。積んだ時点の probe() が「戻るべき姿」になる。
 			pushUndo({
 				scope: 'list',
@@ -18158,15 +18057,13 @@
 			afterEditingSkillsChanged(target);
 		}
 
-		// C-130・C: ②の「低効果を除外」（C-129）は、パレットの行の「逃げオススメ」「先差追オススメ」に置き換えて削除した（①の「低効果を除外」と、オススメサポの除外の「低効果」は残る）
-
 		function removeSkillFromEditing(skillId) {
 			const target = currentTarget();
 			const ids = skillIdsOf(target);
 			const idx = ids ? ids.indexOf(skillId) : -1;
 			if (idx === -1) return;
 			const name = getSkillName(skillId);
-			const prevTier = tierOf(tiersOf(target), skillId);   // 分類（C-57）も一緒に戻す
+			const prevTier = tierOf(tiersOf(target), skillId);   // 分類も一緒に戻す
 			pushUndo({
 				scope: 'list',
 				doneLabel: 'スキル「' + name + '」を外しました',
@@ -18205,7 +18102,7 @@
 			return t ? t.skillIds : null;
 		}
 
-		// 対象の「今の」分類（tiers。C-57）。持っていなければ空（＝全部「優先」）。返すのは写しではなく実体
+		// 対象の「今の」分類（tiers）。持っていなければ空（＝全部「優先」）。返すのは写しではなく実体
 		function tiersOf(target) {
 			if (!target) return {};
 			if (target.kind === 'draft') return draftScope.tiers || {};
@@ -18213,7 +18110,7 @@
 			return (t && t.tiers) || {};
 		}
 		/**
-		 * 対象の「今の」節の ON/OFF（scopes。C-2a）。持っていなければ空（＝全部 OFF）。
+		 * 対象の「今の」節の ON/OFF（scopes）。持っていなければ空（＝全部 OFF）。
 		 * **tiers とまったく同じ流儀**: 無い古いデータに補わない／既定（全部 OFF）なら項目ごと持たない。
 		 */
 		function scopesOf(target) {
@@ -18223,7 +18120,7 @@
 			return (t && t.scopes) || {};
 		}
 		/**
-		 * 対象の「今の」親由来のレベル F（段5。周回因子セットの必要Ptで使う）。持っていなければ undefined（＝使うところで既定として扱う）。
+		 * 対象の「今の」親由来のレベル F（周回因子セットの必要Ptで使う）。持っていなければ undefined（＝使うところで既定として扱う）。
 		 * **tiers・scopes と同じ流儀**: 無い古いデータに補わない／schemaVersion は上げない（無いのが既定の姿）。
 		 */
 		function parentHintLevelOf(target) {
@@ -18232,7 +18129,7 @@
 			const t = ensureUserData().templates.find(x => x.templateId === target.obj.templateId);
 			return t ? t.parentHintLevel : undefined;
 		}
-		// 継承固有（段7d の ⑪）。持っていなければ undefined（＝使うところで既定として扱う）。tiers・scopes と同じ流儀
+		// 継承固有。持っていなければ undefined（＝使うところで既定として扱う）。tiers・scopes と同じ流儀
 		function inheritedUniqueOf(target) {
 			if (!target) return undefined;
 			if (target.kind === 'draft') return draftScope.inheritedUnique;
@@ -18240,7 +18137,7 @@
 			return t ? t.inheritedUnique : undefined;
 		}
 		/**
-		 * ②の「○のまま数える」○の id（②因子周回 段2。セット／下書きの keepCircleIds）。持っていなければ undefined。形が崩れた値・知らない id は
+		 * ②の「○のまま数える」○の id（セット／下書きの keepCircleIds）。持っていなければ undefined。形が崩れた値・知らない id は
 		 * 使うところ（factorCirclePlan）で読まない。保存値は書き換えない。tiers・scopes と同じ流儀（無い古いデータに補わない）
 		 */
 		function factorKeepCircleIdsOf(target) {
@@ -18269,7 +18166,7 @@
 			return true;
 		}
 		/**
-		 * ②の◎／○の切り替え（段2）。①の setCircleKept と同じ決まり: 切り替えるのはその1つの id だけ・知らない id は書き換えない・1回の操作で1回「元に戻す」に積む
+		 * ②の◎／○の切り替え。①の setCircleKept と同じ決まり: 切り替えるのはその1つの id だけ・知らない id は書き換えない・1回の操作で1回「元に戻す」に積む
 		 */
 		function setFactorCircleKept(skillId, keep) {
 			const target = currentTarget();
@@ -18282,7 +18179,7 @@
 				scope: 'list',
 				doneLabel: keep ? '○のまま数えます：' + getSkillName(skillId) : '◎に上げて数えます：' + getSkillName(skillId),
 				undoneLabel: '◎／○の切り替えを戻しました',
-				quiet: true,   // C-245: 切り替えのトーストは出さない（元に戻したときのトーストは残す）
+				quiet: true,   // 切り替えのトーストは出さない（元に戻したときのトーストは出す）
 				probe: () => probeOf(factorKeepProbeOf(target)),
 				apply: () => {
 					if (!writeFactorKeepCircleIds(target, prev)) return false;
@@ -18352,11 +18249,11 @@
 			(ids || []).forEach(id => { delete out[id]; });
 			return out;
 		}
-		// 対象のスキルID一覧を、保存先まで書き換える。**テンプレートは触った時点で保存**（C-53。元に戻せる）。
+		// 対象のスキルID一覧を、保存先まで書き換える。**テンプレートは触った時点で保存**（元に戻せる）。
 		// tiers（分類）を渡したときはそれも書く。**渡さなければ tiers には触らない**（tiers を持たないデータに
-		// 空の tiers を書き足さない＝開いて触っただけでは保存データの姿が変わらない。C-51 の知見）。
-		// setBased（special の②）: ②因子周回 段4（C-226）から、スキルの並びだけを書く。アイコン（skillIcons）は読まず・書かず（保存してある値は消さない）、
-		// tiers にも触らない（Deck 単体ページの分類のタブが使う。段9 の「アイコンから導いて書き直す」はやめた）。tiers の引数は読まない。
+		// 空の tiers を書き足さない＝開いて触っただけでは保存データの姿が変わらない）。
+		// setBased（special の②）: スキルの並びだけを書く。アイコン（skillIcons）は読まず・書かず（保存してある値は消さない）、
+		// tiers にも触らない（Deck 単体ページの分類のタブが使う）。tiers の引数は読まない。
 		function writeSkillIds(target, ids, tiers) {
 			if (setBased) return writeSkillState(target, ids);
 			if (target.kind === 'draft') {
@@ -18371,7 +18268,7 @@
 			saveUserData();
 			return true;
 		}
-		/** setBased: スキルの並びだけを書く（下書きは下書きへ、テンプレートは保存まで）。アイコン（skillIcons）・tiers は保存してある値のまま（C-226） */
+		/** setBased: スキルの並びだけを書く（下書きは下書きへ、テンプレートは保存まで）。アイコン（skillIcons）・tiers は保存してある値のまま */
 		function writeSkillState(target, ids) {
 			if (target.kind === 'draft') {
 				draftScope = persistDraft(ids, draftScope.name, draftScope.tiers);
@@ -18386,7 +18283,7 @@
 			return true;
 		}
 		// テンプレートの tiers を書く。中身が空なら項目ごと消す（「優先」だけのセットは tiers を持たない＝旧データと同じ姿）。
-		// 初めて tiers を書くとき、保存データの schemaVersion を 4 に上げる（形が増えたことの記録。C-57）
+		// 初めて tiers を書くとき、保存データの schemaVersion を 4 に上げる（形が増えたことの記録）
 		function setTemplateTiers(t, tiers) {
 			const clean = {};
 			Object.keys(tiers || {}).forEach(id => { if (tiers[id] !== TIER_DEFAULT && TIERS.some(x => x.id === tiers[id])) clean[id] = tiers[id]; });
@@ -18396,8 +18293,8 @@
 				const data = ensureUserData();
 				if (!(data.schemaVersion >= 4)) data.schemaVersion = 4;
 			}
-			// 段9: Deck（setBased でない画面）で分類を変えたとき、アイコンを持つセットは、分類に合うようにアイコンを寄せる
-			// （special を開き直したときに、special が tiers を書き直して Deck の変更を消さないため）
+			// Deck（setBased でない画面）で分類を変えたとき、アイコンを持つセットは、分類に合うようにアイコンを寄せる
+			// （保存データの中で、アイコンと分類が食い違わないようにするため）
 			if (!setBased) reconcileIconsWithTiers(t);
 		}
 		/** アイコン（skillIcons）を持つセットだけ。分類（tiers）と食い違うスキルのアイコンを、分類の代表（超優先→◎・優先→○・通常→△）に直す。アイコン無しの通常は、そのまま */
@@ -18411,7 +18308,7 @@
 			});
 			t.skillIcons = next;
 		}
-		// テンプレートの scopes を書く（C-2a）。setTemplateTiers とまったく同じ形。
+		// テンプレートの scopes を書く。setTemplateTiers とまったく同じ形。
 		// 中身が空なら項目ごと消す（全部 OFF のセットは scopes を持たない＝旧データと同じ姿）。
 		// 初めて scopes を書くとき、保存データの schemaVersion を 5 に上げる（形が増えたことの記録）
 		function setTemplateScopes(t, scopes) {
@@ -18421,7 +18318,7 @@
 			const data = ensureUserData();
 			if (!(data.schemaVersion >= 5)) data.schemaVersion = 5;
 		}
-		// 1件の分類を書く（再分類。C-57 の (9)）
+		// 1件の分類を書く（再分類）
 		function writeTier(target, skillId, tier) {
 			const ids = skillIdsOf(target);
 			if (!ids || ids.indexOf(skillId) === -1) return false;
@@ -18450,13 +18347,13 @@
 			if (!t) return;
 			flushPendingName();
 			const copy = { templateId: uid('tpl'), name: t.name + '（コピー）', skillIds: t.skillIds.slice(), createdAt: nowIso(), updatedAt: nowIso() };
-			if (t.tiers) copy.tiers = Object.assign({}, t.tiers);   // 分類（C-57）も写す
-			if (t.scopes) copy.scopes = Object.assign({}, t.scopes); // 節の ON/OFF（C-2a）も写す
-			if (t.skillIcons && typeof t.skillIcons === 'object') copy.skillIcons = Object.assign({}, t.skillIcons);   // アイコン（段9）も写す
-			if (typeof t.parentHintLevel === 'number') copy.parentHintLevel = t.parentHintLevel;   // 親由来のレベル F（段5）も写す
-			if (t.inheritedUnique && typeof t.inheritedUnique === 'object') copy.inheritedUnique = Object.assign({}, t.inheritedUnique);   // 継承固有（段7d の ⑪）も写す
-			if (Array.isArray(t.keepCircleIds) && t.keepCircleIds.length > 0) copy.keepCircleIds = t.keepCircleIds.slice();   // ②の「○のまま数える」（段2）も写す
-			if (typeof t.baseRosterId === 'string' && t.baseRosterId) copy.baseRosterId = t.baseRosterId;   // 「本育成編成」の対象（段7b の ⑬）も写す
+			if (t.tiers) copy.tiers = Object.assign({}, t.tiers);   // 分類も写す
+			if (t.scopes) copy.scopes = Object.assign({}, t.scopes); // 節の ON/OFF も写す
+			if (t.skillIcons && typeof t.skillIcons === 'object') copy.skillIcons = Object.assign({}, t.skillIcons);   // アイコンも写す
+			if (typeof t.parentHintLevel === 'number') copy.parentHintLevel = t.parentHintLevel;   // 親由来のレベル F も写す
+			if (t.inheritedUnique && typeof t.inheritedUnique === 'object') copy.inheritedUnique = Object.assign({}, t.inheritedUnique);   // 継承固有も写す
+			if (Array.isArray(t.keepCircleIds) && t.keepCircleIds.length > 0) copy.keepCircleIds = t.keepCircleIds.slice();   // ②の「○のまま数える」も写す
+			if (typeof t.baseRosterId === 'string' && t.baseRosterId) copy.baseRosterId = t.baseRosterId;   // 「本育成編成」の対象も写す
 			data.templates.push(copy);
 			saveUserData();
 			// 複製したものをそのまま選ぶ（続けて名前を直せるように）
@@ -18474,7 +18371,7 @@
 			if (idx === -1) return;
 			const removed = snapshot(data.templates[idx]);
 			const label = removed.name || '（名称未設定）';
-			// 段8（setBased）: セットの削除は、付いている①の編成も一緒に消す（「元に戻す」で両方戻る）
+			// setBased: セットの削除は、付いている①の編成も一緒に消す（「元に戻す」で両方戻る）
 			const removedRoster = setBased ? (setRosterOfTemplate(removed) ? snapshot(setRosterOfTemplate(removed)) : null) : null;
 			pushUndo({
 				scope: 'list',
@@ -18520,8 +18417,8 @@
 				// name は画面に出る表示名（「✓『◯◯』の○件を照合します」、OCR結果の受け渡し先の
 				// 既定のシート名など）。タブと同じ呼び方にしておかないと、
 				// 選んだものと表示されるものの名前が食い違って見える。
-				// tiers（分類。C-57）は写しを渡す（無ければ空＝全部「優先」。呼び出し元は tierOf() で引く）
-				// scopes（節の ON/OFF。C-2a）も写しを渡す（呼び出し元は scopes.<key> === true で見る）
+				// tiers（分類）は写しを渡す（無ければ空＝全部「優先」。呼び出し元は tierOf() で引く）
+				// scopes（節の ON/OFF）も写しを渡す（呼び出し元は scopes.<key> === true で見る）
 				return { kind: 'draft', id: DRAFT_SELECTION_ID, name: draftScope.name || DRAFT_LABEL, skillIds: draftScope.skillIds.slice(), tiers: Object.assign({}, draftScope.tiers || {}), scopes: Object.assign({}, draftScope.scopes || {}) };
 			}
 			const t = ensureUserData().templates.find(x => x.templateId === selectedId);
@@ -18530,7 +18427,7 @@
 		}
 
 		/**
-		 * 選べるスキルセットの一覧（C-54 の (3)。編成パネルの「本育成スキルを除外する」で除外先を選ぶ）。
+		 * 選べるスキルセットの一覧（編成パネルの「本育成スキルを除外する」で除外先を選ぶ）。
 		 * 中身のあるドラフトが先頭、続けてテンプレート。返すのは { id, name, skillIds } の配列。
 		 */
 		function listSelections() {
@@ -18545,7 +18442,7 @@
 		}
 
 		/**
-		 * いま選んでいる対象スキルセットから、渡したIDを外す（C-51 の編成から使う）。
+		 * いま選んでいる対象スキルセットから、渡したIDを外す（編成から使う）。
 		 * 編集中かどうかに関係なく「選ばれているもの」に効かせる。返り値は外した件数。
 		 */
 		function removeSkillsFromSelection(ids) {
@@ -18561,9 +18458,9 @@
 			const n = before.length - after.length;
 			if (n === 0) return 0;
 			// 外すのは元に戻せない操作なので、他の破壊的な操作と同じく「即実行＋元に戻す」にする
-			// （確認ダイアログは挟まない。C-51 の修正4）。状態を変える前に積む。
+			// （確認ダイアログは挟まない）。状態を変える前に積む。
 			const prev = snapshot(before);
-			const prevTiers = snapshot(tiersOf(target));   // 分類（C-57）も一緒に戻す
+			const prevTiers = snapshot(tiersOf(target));   // 分類も一緒に戻す
 			pushUndo({
 				scope: 'list',
 				doneLabel: '本育成スキル' + n + '種をスキルセットから外しました',
@@ -18586,16 +18483,16 @@
 			render: render,
 			removeSkillsFromSelection: removeSkillsFromSelection,
 			listSelections: listSelections,
-			// 後方互換: 別画面の編集ビューは無くなった（C-53）。openEditor はそのタブを選ぶ、closeEditor は描き直すだけ
+			// 後方互換: 別画面の編集ビューは無い。openEditor はそのタブを選ぶ、closeEditor は描き直すだけ
 			isEditing: function () { return false; },
 			openEditor: function (templateId) { selectTab(templateId || DRAFT_SELECTION_ID); },
 			closeEditor: function () { flushPendingName(); render(); },
 			getSelection: getSelection,
-			// 段8: 選んでいるセットの数字（①・②・合計・②の N）。出せないときは null
+			// 選んでいるセットの数字（①・②・合計・②の N）。出せないときは null
 			getSetSummary: function () { return setBased ? setSummaryOf(currentTarget()) : null; },
-			// ②因子周回 段4（C-226）: いまのセットの②のスキルの自動のマーカーの種類 { スキルID: 'card'｜'star'｜'other' }（special の③の結果の表・結合画像が使う）。setBased でないときは空
+			// いまのセットの②のスキルの自動のマーカーの種類 { スキルID: 'card'｜'star'｜'other' }（special の③の結果の表・結合画像が使う）。setBased でないときは空
 			getMarkerKinds: function () { const out = {}; if (setBased) factorMarkerKindsOf(currentTarget()).forEach((k, id) => { out[id] = k; }); return out; },
-			// ②因子周回 段2: ②の◎の候補（○ → ◎）・◎として数えるもの・行の Pt・保存の keepCircleIds（検査のため。保存値は書き換えない）
+			// ②の◎の候補（○ → ◎）・◎として数えるもの・行の Pt・保存の keepCircleIds（検査のため。保存値は書き換えない）
 			getFactorCircles: function () {
 				const st = setBased ? factorPtState(currentTarget()) : null;
 				if (!st || !st.r || !st.r.ok) return null;
@@ -18604,7 +18501,7 @@
 					rowPts: Array.from(st.rowPts.entries()), keepCircleIds: keep === undefined ? null : snapshot(keep) };
 			},
 			setSelectedId: setSelectedId,
-			// スキルセットOCR（コミット4）: 照合済みの行を、いま扱っている対象スキルセットへ足すモーダル
+			// スキルセットOCR: 照合済みの行を、いま扱っている対象スキルセットへ足すモーダル
 			openSkillRowsPickerForSelection: openSkillRowsPickerForSelection,
 			// 旧API（テンプレートIDだけを扱う）。呼び出し元の移行が済むまで残す。
 			getSelectedTemplateId: function () { return selectedId; }
@@ -18806,7 +18703,7 @@
 	 * - カスタムスキル           … OCRの照合辞書は対象スキルセットの名前から作られ、
 	 *                              マスター由来かカスタムかを区別しない。つまり
 	 *                              カスタムスキルもOCRで読まれる。特別扱いはしない
-	 *                              （作る手段は 2026-09-27 に廃止したが、保存済みのものがセットに入っていれば今も読まれる）
+	 *                              （作る手段は無いが、保存済みのものがセットに入っていれば今も読まれる）
 	 *                              （常に手動扱いにすると、OCRが正しく読めた列まで
 	 *                                永久に枠が付いてノイズになる）
 	 */
@@ -18842,7 +18739,7 @@
 		MASTER_JSON_PATH: MASTER_JSON_PATH,
 		// マスターの版（取得URLの ?v=）。検査が「JSON の masterVersion と揃っているか」を見る。
 		MASTER_JSON_VERSION: MASTER_JSON_VERSION,
-		// data/ の6ファイルの版（同上。正本は各 JSON の dataVersion）。
+		// data/ のファイルの版（同上。正本は各 JSON の dataVersion）。
 		DATA_JSON_VERSIONS: DATA_JSON_VERSIONS,
 		TEMPLATE_LIMIT: TEMPLATE_LIMIT,
 		RECORD_LIMIT: RECORD_LIMIT,
@@ -18857,7 +18754,7 @@
 		// 設定
 		configure: function (next) {
 			config = Object.assign({}, config, next || {});
-			// 段8（C-120）の移行で読み込まなかったぶんの知らせ（トーストが差し込まれてから1回だけ）
+			// セットへの移行で読み込まなかったぶんの知らせ（トーストが差し込まれてから1回だけ）
 			if (next && typeof next.toast === 'function') { ensureUserData(); flushMigrationNotice(); }
 		},
 
@@ -18907,7 +18804,7 @@
 		 * `getExtraCatalog()` が返すのは core が正規化したあとの配列なので、それをもとに
 		 * ファイルを組み立て直すと、**ファイル階層のキー（`nextSerial` / `note` など）が
 		 * 丸ごと落ち、core が知らないエントリのキーも消える**。「1件足して貼ったら
-		 * 既存の全件から説明文が消えていた」という類の事故になる（C-64 の3節）。
+		 * 既存の全件から説明文が消えていた」という類の事故になる。
 		 *
 		 * カテゴリ名を呼び出し側に書かせないため、`isReferableSkillId()` と同じ判断を
 		 * ここに置いてある（作業用ページはカテゴリ名を知らずに済む）。
@@ -18924,7 +18821,7 @@
 		characterEventStatusOf: characterEventStatusOf,
 		getCharacterEventSkillsOf: getCharacterEventSkillsOf,
 		getCharacterEventOccurrencesOf: getCharacterEventOccurrencesOf,
-		// スキルPt（段1。画面は持たない。設計は skill-pt-calculation-step0.md）
+		// スキルPt のデータと計算（画面は持たない）
 		loadSkillPtData: loadSkillPtData,
 		getSkillPtData: function () { return skillPtData; },
 		isValidSkillPtRules: isValidSkillPtRules,
@@ -18935,30 +18832,30 @@
 		umaHintLevelChoices: umaHintLevelChoices,
 		buildSkillPtIndex: buildSkillPtIndex,
 		buildStepUpIndex: buildStepUpIndex,
-		// スキルの説明（段6）。名前の要素に ⓘ と長押しを付ける部品と、説明文の読み込み
+		// スキルの説明。名前の要素に ⓘ と長押しを付ける部品と、説明文の読み込み
 		attachSkillInfo: attachSkillInfo,
-		// C-238: スキル名の文字の色のクラス（①の表と同じ回復・デバフ・パッシブの見分け。どれでもなければ空文字）。special の③の表が使う
+		// スキル名の文字の色のクラス（①の表と同じ回復・デバフ・パッシブの見分け。どれでもなければ空文字）。special の③の表が使う
 		skillNameToneClass: function (skillId) { return pickerNameToneClass(skillId).trim(); },
-		// C-243: そのスキルが得られるサポートカード（SSR・SR。[{ cardId, rarity, typeOrder, title, name, how }]。並びは画面と同じ）。検査が数と並びを確かめる
+		// そのスキルが得られるサポートカード（SSR・SR。[{ cardId, rarity, typeOrder, title, name, how }]。並びは画面と同じ）。検査が数と並びを確かめる
 		cardsWithSkill: function (skillId) {
 			return cardsWithSkill(skillId).map(r => ({ cardId: r.card.id, rarity: r.card.rarity, typeOrder: cardTypeOrderOf(r.card), title: r.card.title || '', name: formatEntryShortLabel(r.card), isGroup: r.card.isGroup === true,
 				how: r.hint && r.event ? 'ヒント・イベント' : (r.hint ? 'ヒント' : 'イベント') }));
 		},
 		closeSkillInfo: closeSkillInfo,
-		openPopover: openPopover,   // 共有の小窓（段7）
+		openPopover: openPopover,   // 共有の小窓
 		ROSTER_LIMIT: ROSTER_LIMIT,
 		ROSTER_FILTER_AXIS_KEYS: ROSTER_FILTER_AXIS_KEYS.slice(),
 		loadSkillDescriptions: loadSkillDescriptions,
-		// 効果量の段階（C-129）。低効果の判定（読めていなければ false）
+		// 効果量の段階。低効果の判定（読めていなければ false）
 		loadSkillEffectLevels: loadSkillEffectLevels,
-		// スキルの進化（段2・3。C-145・C-146）。画面にも計算にもまだつながない
+		// スキルの進化
 		loadSkillEvolutions: loadSkillEvolutions,
 		isEvolvedSkillId: isEvolvedSkillId,
 		getEvolutionRowsOfUma: evolutionRowsOfUma,
 		getEvolutionRowsOfScenario: evolutionRowsOfScenario,
 		getEvolutionScenarioKey: evolutionScenarioKey,
 		computeEvolutionPlan: computeEvolutionPlan,
-		// 進化先が使える条件（C-152。説明文の＜…＞と、全体にかかる距離の限定）。説明文を読めていなければ null。検査と調査のため
+		// 進化先が使える条件（説明文の＜…＞と、全体にかかる距離の限定）。説明文を読めていなければ null。検査と調査のため
 		getEvolutionUsage: function (skillId) { return evolutionUsageOf(findSkill(skillId)); },
 		/** 選べない進化先の、選べなくしている条件の語の位置（画面が強調する。evolutionNgMarksOf） */
 		getEvolutionNgMarks: function (skillId, filter, race) { return evolutionNgMarksOf(skillId, filter, race); },
@@ -18968,7 +18865,7 @@
 			return { visibleIds: vp.visibleItems.map(it => it.skillId), takenIds: vp.takenIds.slice(), evoChoices: vp.evoPlan ? Object.assign({}, vp.evoPlan.choices) : null,
 				circleCandidates: Array.from(vp.circleCandidates.entries()), circleOf: Array.from(vp.circleOf.entries()) };
 		},
-		// 編成の本育成の Pt（①の「X Pt/N種」と同じ値。◎に上げる〔C-165〕を含む）。検査のため。元データが使えないときは null
+		// 編成の本育成の Pt（①の「X Pt/N種」と同じ値。◎に上げるぶんを含む）。検査のため。元データが使えないときは null
 		getRosterPtDetail: function (r) {
 			const copy = snapshot(r || {});
 			const inp = rosterPtInputsOf(copy);
@@ -18977,16 +18874,16 @@
 				statusId: inp.settings.status, umaHintLevel: inp.settings.umaHintLevel, offSkillIds: inp.offIds });
 			if (!pt.ok) return null;
 			return { total: pt.totalWithPrev, own: pt.total, prevTotal: pt.prevTotal, kinds: countSkillKinds(inp.sureIds),
-				lowHintIds: (inp.lowHintIds || []).slice(),   // C-223: ②でも選べる①の白（①での合計のヒントLv が低いもの）
+				lowHintIds: (inp.lowHintIds || []).slice(),   // ②でも選べる①の白（①での合計のヒントLv が低いもの）
 				items: pt.items.map(x => ({ skillId: x.skillId, pt: x.pt, base: x.base, hintLevel: x.hintLevel })),
 				prevItems: pt.prevItems.map(x => ({ skillId: x.skillId, pt: x.pt, base: x.base, hintLevel: x.hintLevel })) };
 		},
 		swipeDirectionOf: swipeDirectionOf,   // 左右スワイプでタブを切り替えるかの判定（special.html の①②③のタブと小窓のタブが共有）
-		swipeScrollersAt: swipeScrollersAt,   // T23: 指を置いた所の、送れる中身がある横に送れる部品と scrollLeft の一覧
-		swipeScrollerMoved: swipeScrollerMoved,   // T23: その一覧のどれかが送られたか（送られたら切り替えにしない）
-		circleComboOf: circleComboOf,   // ◎として数えている行の Pt（○の分と◎の分の合算。C-168）。検査のため
+		swipeScrollersAt: swipeScrollersAt,   // 指を置いた所の、送れる中身がある横に送れる部品と scrollLeft の一覧
+		swipeScrollerMoved: swipeScrollerMoved,   // その一覧のどれかが送られたか（送られたら切り替えにしない）
+		circleComboOf: circleComboOf,   // ◎として数えている行の Pt（○の分と◎の分の合算）。検査のため
 		compareSkillIds: compareSkillIds,
-		// スキルの既定の並び（2026-10-27）。各画面と skillset-ocr.js はこれだけを呼ぶ
+		// スキルの既定の並び。各画面と skillset-ocr.js はこれだけを呼ぶ
 		compareGameOrder: compareGameOrder,
 		getSkillDisplayOrderMeta: function () { return Object.assign({}, skillDisplayOrderMeta); },
 		getSkillTextIndexSize: function (opts) { return buildSkillTextIndex(opts).length; },
@@ -19002,41 +18899,40 @@
 		resolveParentHintLevel: resolveParentHintLevel,
 		parentHintLevelChoices: parentHintLevelChoices,
 		charactersOfCard: charactersOfCard,
-		umaSharedCharasOf: umaSharedCharasOf,   // 育成ウマ娘と同じキャラクターのカードか（C-168）。検査のため
-		// サポートカードの種類。データに type が入るまでは空配列を返す（C-51 の修正2）。
+		umaSharedCharasOf: umaSharedCharasOf,   // 育成ウマ娘と同じキャラクターのカードか。検査のため
+		// サポートカードの種類。データに type が無ければ空配列を返す。
 		listCardTypes: listCardTypes,
 		cardTypeOf: cardTypeOf,
 		isReferableSkillId: isReferableSkillId,
-		/** 検索に出してよい拡張スキルの id（C-91）。検査が自分の名簿と突き合わせるために出す。 */
+		/** 検索に出してよい拡張スキルの id。検査が自分の名簿と突き合わせるために出す。 */
 		getSearchableExtendedSkillIds: function () { return Array.from(searchableExtendedIds); },
 		skillCatalogKind: skillCatalogKind,
 		/**
 		 * その軸で**利用者に選ばせる選択肢**（`internalOnly` を落としたもの）。
 		 * 画面と同じ判断を外から借りられるようにしてある ―― `TAG_AXES` の `options` を
-		 * そのまま数えると `internalOnly` のぶんだけ食い違う（69セッション目に
-		 * `test:master` が落ちていたのがこれ）。**同じ規則を検査の側で書き写さない。**
+		 * そのまま数えると `internalOnly` のぶんだけ食い違う。**同じ規則を検査の側で書き写さない。**
 		 */
 		pickableOptions: pickableOptions,
 		/**
-		 * **利用者の絞り込みに出す軸**（`hiddenAxis` を落としたもの）。71セッション目・段8。
+		 * **利用者の絞り込みに出す軸**（`hiddenAxis` を落としたもの）。
 		 * `pickableOptions` と同じ考え方で、**検査の側に「どの軸を隠すか」を書き写さずに済む**ように公開する。
 		 */
 		pickableAxes: pickableAxes,
 		/**
-		 * 軸内の読み方の1文と、「ふつうと違う軸か」（73セッション目）。
+		 * 軸内の読み方の1文と、「ふつうと違う軸か」。
 		 * **`card-event-input.html` が同じ文を使う**ために公開する ――
 		 * 2か所で違うことを言わないため、かつ軸のキーを向こうに書かせないため。
 		 */
 		axisRuleHint: axisRuleHint,
 		axisHasSpecialRule: axisHasSpecialRule,
 		/**
-		 * **「条件で検索」の母集団から外すスキル**（`poolExcluded` の軸に値を持つもの＝いまはパッシブ67件）。
-		 * 段9 の「緑スキルを追加」の一覧がここから作られる。検査もこれを使って
+		 * **「条件で検索」の母集団から外すスキル**（`poolExcluded` の軸に値を持つもの＝パッシブ）。
+		 * 「緑スキルを追加」の一覧がここから作られる。検査もこれを使って
 		 * 「母集団に出ない」「緑スキルの一覧には出る」の両方を、軸のキーを書かずに見られる。
 		 */
 		getPoolExcludedSkills: getPoolExcludedSkills,
 		/**
-		 * 渡したIDのうちパッシブが何種あるか（段9 の追加）。入口のボタンの「（N種追加済み）」用。
+		 * 渡したIDのうちパッシブが何種あるか。入口のボタンの「（N種追加済み）」用。
 		 * **Deck 単体ページの比較シート編集も自前の入口を持つ**ので、数え方を借りられるように公開する。
 		 */
 		countPassiveSkills: countPassiveSkills,
@@ -19047,29 +18943,29 @@
 		getSkillTags: getSkillTags,
 		getSkillEntries: getSkillEntries,
 		matchesFilters: matchesFilters,
-		// 目標のレースの距離（C-97）。検査が判定の材料（レースの一覧・評価）を読むために公開する
+		// 目標のレースの距離。検査が判定の材料（レースの一覧・評価）を読むために公開する
 		evaluateTargetDistance: evaluateTargetDistance,
 		getRaceDistances: function () { return raceDistances; },
-		// これから開催されるレースの一覧（段7）。読めていなければ null
+		// これから開催されるレースの一覧。読めていなければ null
 		getUpcomingRaces: function () { return upcomingRaces ? upcomingRaces.map(r => Object.assign({}, r)) : null; },
 		loadUpcomingRaces: loadUpcomingRaces,
-		// コースの形の条件（小回り・直線コース。C-155）。検査が判定と表示の文を確かめるために公開する
+		// コースの形の条件（小回り・直線コース）。検査が判定と表示の文を確かめるために公開する
 		raceCourseMatches: raceCourseMatches,
 		courseConditionText: courseConditionText,
-		raceRejectsSkill: raceRejectsSkill, raceVenueRejectsSkill: raceVenueRejectsSkill,   // 検査のため（T231）
-		getSkillVenueLimits: function () { const o = {}; SKILL_VENUE_LIMITS.forEach((v, k) => { o[k] = v.slice(); }); return o; },   // 検査のため（T144）
-		raceBlocksSkill: raceBlocksSkill, raceLockedTargetOf: raceLockedTargetOf,   // 検査のため（レースで固定した距離の判定。2026-10-17）
+		raceRejectsSkill: raceRejectsSkill, raceVenueRejectsSkill: raceVenueRejectsSkill,   // 検査のため
+		getSkillVenueLimits: function () { const o = {}; SKILL_VENUE_LIMITS.forEach((v, k) => { o[k] = v.slice(); }); return o; },   // 検査のため
+		raceBlocksSkill: raceBlocksSkill, raceLockedTargetOf: raceLockedTargetOf,   // 検査のため（レースで固定した距離の判定）
 		getCourseConditionKeys: function () { return courseConditions ? Array.from(courseConditions.keys()) : null; },
 		getRaceDistancesMeta: function () { return raceDistancesMeta; },
 		tagLabel: tagLabel,
 		tagLabels: tagLabels,
-		// ②因子周回の「分類」の表示の分類（T29）。検査が母集団の分類の鍵を数えるのに使う（taggedSkillPool は読むだけ）
+		// ②因子周回の「分類」の表示の分類。検査が母集団の分類の鍵を数えるのに使う（taggedSkillPool は読むだけ）
 		factorGroupOf: factorGroupOf,
 		taggedSkillPool: function () { return taggedSkillPool().map(s => ({ id: s.id, name: s.name, tags: s.tags })); },
 		expandMergedValues: expandMergedValues,
-		// 結合画像の上段とタイトル（T37）: 育成ウマ娘・カードの id → { kind, id, title, name, typeOrder, typeIconUrl }（引けなければ null）
+		// 結合画像の上段とタイトル: 育成ウマ娘・カードの id → { kind, id, title, name, typeOrder, typeIconUrl }（引けなければ null）
 		stitchEntryOf: stitchEntryOf,
-		// T67: サポカの並び（種別の順→ID の降順）。結合画像の上段・①の6枚・②のカードの共通の規則
+		// サポカの並び（種別の順→ID の降順）。結合画像の上段・①の6枚・②のカードの共通の規則
 		sortCardIdsByType: sortCardIdsByType,
 		formatPtNumber: formatPtNumber,   // 3桁ごとの区切り（結合画像の想定SP が帯と同じ書き方にするため）
 
@@ -19090,20 +18986,20 @@
 		getTemplates: function () { return ensureUserData().templates; },
 		findTemplate: function (templateId) { return ensureUserData().templates.find(t => t.templateId === templateId) || null; },
 		createTemplateManager: createTemplateManager,
-		// 編成（C-51）。パネルは呼び出し元に依存しないので、どの画面にも差せる。
+		// 編成。パネルは呼び出し元に依存しないので、どの画面にも差せる。
 		createRosterPanel: createRosterPanel,
-		// 帯のタブ（共有部品。C-54）。special の親A／親Bセットのタブが使う
+		// 帯のタブ（共有部品）。special の親A／親Bセットのタブが使う
 		tabStrip: { html: tabStripHtml, reveal: revealSelectedTab, keydown: tabStripKeydown },
-		// スキルセットの分類（C-57）。呼び出し元（special の照合結果の表）が印を出すために使う
+		// スキルセットの分類。呼び出し元（special の照合結果の表）が印を出すために使う
 		tiers: { list: TIERS.map(t => ({ id: t.id, label: t.label })), defaultTier: TIER_DEFAULT, of: tierOf, label: tierLabel, markHtml: tierMarkHtml },
-		// ②のスキルの自動のマーカー（②因子周回 段4・C-226）。形（20×20 の SVG のパス）と色はここ1か所（FACTOR_MARKERS）。画面の印（html）と、結合画像の凡例（段5。Canvas の Path2D）が同じパスを使う。結合画像の枠は light.fill・塗りは imageTint（段5・C-227）。
+		// ②のスキルの自動のマーカー。形（20×20 の SVG のパス）と色はここ1か所（FACTOR_MARKERS）。画面の印（html）と、結合画像の凡例（Canvas の Path2D）が同じパスを使う。結合画像の枠は light.fill・塗りは imageTint。
 		// 種類の判定は、セットの画面（createTemplateManager の getMarkerKinds）が持つ（①の保存のカード・★の一覧を読むため）
 		markers: { list: FACTOR_MARKERS.map(m => ({ id: m.id, label: m.label, light: Object.assign({}, m.light), dark: Object.assign({}, m.dark), symbol: Object.assign({}, m.symbol), imageTint: m.imageTint })), frame: Object.assign({}, FACTOR_MARKER_FRAME), symbolColor: Object.assign({}, FACTOR_MARKER_SYMBOL), html: factorMarkerHtml },
-		// スキルのアイコン（段9・C-121）。表は SKILL_ICONS 1か所。tierOf は従来の分類への互換（◎＝1・○＝2・それ以外と無印＝3）
+		// スキルのアイコン。表は SKILL_ICONS 1か所。tierOf は従来の分類への互換（◎＝1・○＝2・それ以外と無印＝3）
 		icons: { list: SKILL_ICONS.map(i => ({ id: i.id, mark: i.mark, light: i.light, dark: i.dark })), defaultIcon: SKILL_ICON_DEFAULT, tierOf: iconTier, html: skillIconHtml, fromTiers: iconsFromTiers, toTiers: tiersFromIcons },
 		listRosters: listRosters,
 		computeRosterSkills: computeRosterSkills,
-		// 本育成サポカ外スキル（段1〜4・C-122・C-123）。検査から呼ぶ。setDeadline は検査用（画面の探索の締め切りを替える。null で戻す）
+		// 本育成サポカ外スキル。検査から呼ぶ。setDeadline は検査用（画面の探索の締め切りを替える。null で戻す）
 		outside: {
 			setDeadline: function (ms) { outsideDeadlineOverride = (typeof ms === 'number' && ms >= 0) ? ms : null; },
 			COUNT_CHOICES: OUTSIDE_COUNT_CHOICES.slice(), COUNT_DEFAULT: OUTSIDE_COUNT_DEFAULT, DEADLINE_MS: OUTSIDE_DEADLINE_MS,
@@ -19117,25 +19013,25 @@
 			getSkillExcluded: function () { return outsideSkillExcludedIdsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : null); },
 			setSkillExcluded: function (skillId, excluded) { return rosterOutsideSink ? rosterOutsideSink.setSkillExcluded(skillId, excluded) : false; },
 			clearExcluded: function () { return rosterOutsideSink ? rosterOutsideSink.clearExcluded() : false; },
-			// ④（段8〜）: レース条件。setRace はレースの一覧の行か null（デフォルト）。raceOf・lockedFilterOf・resolvedFilterOf は編成を引数に取る（読むだけ）
+			// レース条件。setRace はレースの一覧の行か null（デフォルト）。raceOf・lockedFilterOf・resolvedFilterOf は編成を引数に取る（読むだけ）
 			getRace: function () { return raceOfRoster(rosterOutsideSink ? rosterOutsideSink.getRoster() : null); },
 			setRace: function (row) { return rosterOutsideSink ? rosterOutsideSink.setRace(row) : false; },
-			// T108: 「レース指定なし／本育成編成なし」。isNoPlan は編成を引数に取る（読むだけ）。LABELS は special が使う文言
+			// 「レース指定なし／本育成編成なし」。isNoPlan は編成を引数に取る（読むだけ）。LABELS は special が使う文言
 			setNoPlan: function () { return rosterOutsideSink ? rosterOutsideSink.setNoPlan() : false; },
 			isNoPlan: isNoPlanRoster, NO_PLAN_LABEL: RACE_NO_PLAN_LABEL, NO_PLAN_SHORT: RACE_NO_PLAN_SHORT,
 			raceOf: raceOfRoster, lockedFilterOf: function (r) { return raceLockedFilterOf(raceOfRoster(r)); }, resolvedFilterOf: resolvedFilterOf,
-			// ④（段10〜）・段13: 「種類」「除外」「枚数」と残りの枠の指定（roster.outsideOptions）。setOptions は項目ごとの置き換え（{ count } / { typeMin } / { exclude } / { pinned }）
+			// 「種類」「除外」「枚数」と残りの枠の指定（roster.outsideOptions）。setOptions は項目ごとの置き換え（{ count } / { typeMin } / { exclude } / { pinned }）
 			optionsOf: outsideOptionsOf, rawOptionsOf: outsideOptionsRawOf,
 			getOptions: function () { return outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : null); },
 			setOptions: function (patch) { return rosterOutsideSink ? rosterOutsideSink.setOptions(patch) : false; },
 			filterAxes: function () { return outsideFilterAxes().map(a => a.key); }, EXCLUDE_DEFAULT: JSON.parse(JSON.stringify(OUTSIDE_EXCLUDE_DEFAULT)), excludesSkill: outsideExcludesSkill,
-			// C-185: 距離ごとの個別除外（userData の recommendExcluded）。keys は区分のキー（距離の軸の値＋none）、keyOf は編成の区分、idsOf は読める id、set は外す／戻す（元に戻すに積む）
+			// 距離ごとの個別除外（userData の recommendExcluded）。keys は区分のキー（距離の軸の値＋none）、keyOf は編成の区分、idsOf は読める id、set は外す／戻す（元に戻すに積む）
 			recommendExcluded: { keys: recommendDistKeys, keyOf: recommendDistKeyOf, label: recommendDistLabel, idsOf: recommendExcludedIdsOf, set: setRecommendExcluded, clear: clearRecommendExcluded },
 			isRaceConditionSkill: isRaceConditionSkill, raceConditionSkillIds: raceConditionSkillIds,
-			// ④（段11）: 種類の番号と表示名・友人の種類の番号
+			// 種類の番号と表示名・友人の種類の番号
 			typeNames: function () { return Array.from(outsideTypeNames().entries()); }, FRIEND_TYPE: OUTSIDE_FRIEND_TYPE,
-			// C-247: ピン止めの計算（画面と保存は次の作業）。solve・solveSync・build は args.pinSkillIds（populationOf は popOpts.pins）でピンを受ける。
-			// pinFeasible(prob, K, { pins, deadlineMs }) … 判定だけ（探索とは別）／pinCheck(pinIds, held?, { deadlineMs }) … 押した瞬間の判定（案A。結果のスキル → 持っている問題）／
+			// ピン止めの計算。solve・solveSync・build は args.pinSkillIds（populationOf は popOpts.pins）でピンを受ける。
+			// pinFeasible(prob, K, { pins, deadlineMs }) … 判定だけ（探索とは別）／pinCheck(pinIds, held?, { deadlineMs }) … 押した瞬間の判定（結果のスキル → 持っている問題）／
 			// heldProblem() … 表示中の結果の問題（{ prob, K, result }。無ければ null）／setHeld … 持つ問題を置く（検査用。null で空）／
 			// setPinJudge(fn) … 判定を差し替える（検査用。setDeadline と同じ形。null で戻す）／PIN_REASONS … 入れ直せなかった理由の値
 			pinFeasible: outsidePinFeasible, pinCheck: outsidePinCheck,
@@ -19155,7 +19051,7 @@
 		openSkillPicker: openSkillPicker,
 		openTextSkillPicker: openTextSkillPicker,
 		openSkillRowsPicker: openSkillRowsPicker,
-		// 緑スキルを追加（72セッション目・段9）。Deck 単体ページの比較シート編集が自前の並びから呼ぶ。
+		// 緑スキルを追加。Deck 単体ページの比較シート編集が自前の並びから呼ぶ。
 		openPassiveSkillPicker: openPassiveSkillPicker,
 		openTextSearchPicker: openTextSearchPicker,
 		closeSkillPicker: closePicker,
