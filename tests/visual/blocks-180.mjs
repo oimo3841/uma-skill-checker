@@ -7,7 +7,8 @@
 //      試しの切り替え（案1・案3・数の表示の置き場所）が無いこと・画面の欄に数を出さないこと・続けて押しても最後の設定の画像が出ること。
 //      T191（2026-11-17・決定 806〜820）: 「スキル・継承・育成情報」の行を入れない。2列は上段を左右に分ける（左 帯と顔の欄・右 「スピード〜賢さ」と適性。
 //      数ありは右の適性の下にスキル情報の欄・数なしは同じ並びで空ける）。1列・数ありは適性の下にスキル情報の欄。欄の左右の端は「スピード〜賢さ」の欄にそろえる。
-//      欄の文・字の大きさの3段・上下の真ん中・間隔・縁と影の色。設定をページごとに覚える（読めないときは既定）。
+//      欄の文・字の大きさ・上下の真ん中・間隔・縁と影の色。設定をページごとに覚える（読めないときは既定）。
+//      字の大きさは T265（2026-12-17・C-474・C-478「1.5版」）で3段から2段になった: 名前と数はパネルの名前と同じ・合計だけ約1.8倍。
 //      T192（2026-11-17・決定 822・823）: 欄の「（」と固有の四角の間はほかの間と同じ・項目と項目の間だけを見本の比（37÷14.25）で広げる。
 //      画像は作り物のスキル画面（SKILL_SYNTH。ゲームの画面は使わない）。
 //  (2) 動画の1〜3人（UmaStar・UmaExam）: blocks-80 の作り物の動画（SYNTH）を途中で切る。1人・2人・途中までの人・1枚だけの人・3人・0人／4人以上の止め・進み具合の段。
@@ -269,7 +270,7 @@ export async function register180(env) {
 			const HEAD = { faceEnd: 320, statsTop: 340, aptEnd: 550, tabsTop: 610, statsL: 60, statsR: 1100 };
 			const near = (a, b, e = 1) => Math.abs(a - b) <= e;
 			const listH = r1.sr.listH;
-			// スキル情報の欄の中身（T191・820）: 文と字の大きさの3段・上下の真ん中・間隔・「（」の空き
+			// スキル情報の欄の中身（T191・820・C-478）: 文と字の大きさの2段（合計の墨はパネルの名前の墨の約1.8倍）・上下の真ん中・間隔・「（」の空き
 			const cardOk = (sr, counts) => {
 				const p = sr.pieces || [], cd = sr.card;
 				const text = p.map((q) => q.kind === 'sq' ? '■' + q.s : q.s).join('|');
@@ -285,10 +286,12 @@ export async function register180(env) {
 				const item = [5, 8, 11].map((i) => gaps[i]);
 				const avg = fixed.reduce((a, b) => a + b, 0) / fixed.length;
 				const px = { name: p[0].px, num: p[5].px, all: p[1].px };
+				// 物差しは一覧のパネルの名前の墨の高さ（T265 の実測で、欄の幅の 0.0224 倍）。合計の数はその約 1.8 倍（画の実測の幅 1.69〜1.85。C-478）
+				const big = Math.round((p[1].bottom - p[1].top) / (cd.w * 0.0224) * 1000) / 1000;
 				const itemWide = Math.min(...item) > Math.max(...nameNum) + 1 && Math.max(...item) - Math.min(...item) <= 0.6 && Math.abs(item[0] / avg - 37 / 14.25) < 0.05;
 				const parenSame = Math.abs(gaps[2] - avg) <= 1;
-				return { text, want, offs, gaps, fixed, item, avg: Math.round(avg * 100) / 100, ratio: Math.round(item[0] / avg * 1000) / 1000, px, itemWide, parenSame,
-					ok: text === want && offs.every((o) => Math.abs(o) <= 0.75) && Math.max(...fixed) - Math.min(...fixed) <= 0.6 && px.name < px.num && px.num < px.all && itemWide && parenSame };
+				return { text, want, offs, gaps, fixed, item, avg: Math.round(avg * 100) / 100, ratio: Math.round(item[0] / avg * 1000) / 1000, px, big, itemWide, parenSame,
+					ok: text === want && offs.every((o) => Math.abs(o) <= 0.75) && Math.max(...fixed) - Math.min(...fixed) <= 0.6 && px.name === px.num && big >= 1.69 && big <= 1.85 && itemWide && parenSame };
 			};
 			const urls = [r1.url];
 			// 1列・数なし（既定・T191 818）: 上の欄は帯〜適性（「スキル・継承・育成情報」の行の手前まで）・その下に一覧
@@ -305,10 +308,11 @@ export async function register180(env) {
 			const cd1 = c1n.sr.card || {};
 			const sc1n = await scan(c1n.src, [0], cd1);
 			const k1 = cardOk(c1n.sr, r1.counts);
+			// 欄の高さ 73px は、T265 で合計の字を大きくしたあとの実測（作り物の画の幅 1160px のとき。その前は 56px）
 			assert(c1n.w === s1.w && near(cd1.x, HEAD.statsL) && near(cd1.x + cd1.w, HEAD.statsR) && cd1.y > HEAD.aptEnd && c1n.h > cd1.y + cd1.h && c1n.h === c1n.sr.topH + listH && c1n.sr.topH < c1n.sr.headH + 1 &&
-				near(cd1.h, Math.round(36 * s1.w / 745)) && sc1n.tabRows === 0 && c1n.pressed === 'true,false|true',
-				'T191 ' + NAME + ' 1列・数あり: 適性の下にスキル情報の欄（左右の端は「スピード〜賢さ」の欄と同じ・高さは見本の比）・「スキル…」の行は無い', { card: cd1, h: c1n.h, topH: c1n.sr.topH, tabRows: sc1n.tabRows, pressed: c1n.pressed });
-			assert(k1.ok, 'T191 ' + NAME + ' スキル情報の欄の文「スキル N（■固有 n　■進化 n　■金 n　■白 n）」・字の大きさは名前<数<合計・目に見える部分の上下の真ん中がそろう・間隔が一定（項目と項目の間だけ広い）', k1);
+				near(cd1.h, 73) && sc1n.tabRows === 0 && c1n.pressed === 'true,false|true',
+				'T191 ' + NAME + ' 1列・数あり: 適性の下にスキル情報の欄（左右の端は「スピード〜賢さ」の欄と同じ・高さは合計の大きな字に合う）・「スキル…」の行は無い', { card: cd1, h: c1n.h, topH: c1n.sr.topH, tabRows: sc1n.tabRows, pressed: c1n.pressed });
+			assert(k1.ok, 'T191 ' + NAME + ' スキル情報の欄の文「スキル N（■固有 n　■進化 n　■金 n　■白 n）」・字の大きさは名前＝数・合計はパネルの名前の約1.8倍・目に見える部分の上下の真ん中がそろう・間隔が一定（項目と項目の間だけ広い）', k1);
 			assert(k1.itemWide, 'T192 ' + NAME + ' 1列: スキル情報の欄の項目と項目の間（数と次の■）が名前と数の間より広い（見本の比 37÷14.25）', { item: k1.item, gaps: k1.gaps, ratio: k1.ratio });
 			assert(k1.parenSame, 'T192 ' + NAME + ' 1列: スキル情報の欄の「（」と固有の■の間がほかの間と同じ（±1px）', { paren: k1.gaps[2], avg: k1.avg });
 			assert(sc1n.ink > 200 && Math.abs(sc1n.inkMid - (cd1.y + cd1.h / 2)) <= 2.5 && sc1n.inside.every((v) => v === 255) &&
