@@ -5863,7 +5863,7 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 2列の結合画像（T98・C-285。決定 150〜155・161〜163・182〜184。モック lab/stitch-2col-video-mock.html）
+		 * 2列の結合画像
 		 *
 		 *  ┌ タイトルのバー（ON のとき。全幅）──────────────────────────────┐
 		 *  │ ［親A］                        │［祖A1］           │ 理論値SP          │ ← 3列目は人の上端から
@@ -5872,15 +5872,15 @@
 		 *  │                                │ 祖A2 の因子        │ ②因子周回編成（6枚）│
 		 *  │ 枠の見かた（1列目・2列目の下）                      │                   │
 		 *  └──────────────────────────────────────────────────┘
-		 *  ・T130: 本育成編成・因子周回編成は、1列目・2列目の上（上段）から3列目の星取表の下へ移した（1列に6枚・見出しは今の文）。上段は無い。
-		 *  ・人の画像は両側を削らない（小窓の左右の端で切るので、小窓の外の背景は落ちる。小窓の中の「‹ ›」は残る＝決定 178）。
+		 *  ・本育成編成・因子周回編成は、3列目の星取表の下に1列に6枚で置く。3列の形のような上段は無い。
+		 *  ・人の画像は両側を削らない（小窓の左右の端で切るので、小窓の外の背景は落ちる。小窓の中の「‹ ›」は残る）。
 		 *  ・祖の2人は同じ縮小率で、見出しと間を含めた2人の高さの合計を1列目（見出し＋親の上の欄＋因子）の高さにそろえる（拡大しない）。
 		 *  ・欠けた所は詰める: 理論値SP・星取表・本育成編成・因子周回編成がすべて OFF なら3列目は無い。
 		 *    星取表は、入りきらなければ行の高さを縮めて下端（枠の見かたの行の下端。無ければ親の列の下端）までに収める。
-		 *    編成を置くために縮めるのは3列の表の下限まで（T130）。
-		 *  ・T180（決定 728）: 下限まで縮めても編成が入らない（表の下に積むと左の下端を超える）ときだけ、編成2つを表の右（4列目）に
-		 *    縦に並べる。4列目の幅は理論値SP の欄と同じで、表の上端から。表は編成が無いとき（T98）と同じく左の下端まで使う（字は小さくならない）。
-		 *    画像の幅は4列目の分（間＋spW）だけ広がる。入るときは今のまま（表の下に積む）。
+		 *    編成を置くために縮めるのは3列の表の下限まで。
+		 *  ・下限まで縮めても編成が入らない（表の下に積むと左の下端を超える）ときだけ、編成2つを表の右（4列目）に
+		 *    縦に並べる。4列目の幅は理論値SP の欄と同じで、表の上端から。表は編成が無いときと同じく左の下端まで使う（字は小さくならない）。
+		 *    画像の幅は4列目の分（間＋spW）だけ広がる。
 		 *  ・画像の画素数が maxPixels を超えるときは全体を同じ割合で縮める。
 		 * ------------------------------------------------------------ */
 		const STITCH_MODAL_GREEN_MIN = 0.7;   // 小窓の上端の緑の帯（「ウマ娘詳細」）とみなす横幅の割合
@@ -5948,14 +5948,13 @@
 			const grands = [1, 2].map(k => ({ k: k, c: parts.canvases[k] })).filter(g => g.c);
 			const top = parts.top || null;
 			const show = (top && top.show) || STITCH_TOP_SHOW_ALL;
-			// T130: 本育成編成・因子周回編成は3列目（星取表の下）へ移した。1列目・2列目の上の上段は無い
 			const cardKeys = top ? ['roster', 'factor'].filter(k => show[k]) : [];
 			const hasSp = !!top && show.sp;
 			const data = parts.table || null;
 			const legend = parts.legend || null;
 			// 1列目・2列目
 			const sumGH = grands.reduce((s, g) => s + g.c.height, 0);
-			// T160（決定 646・655）: 親がいないときは祖を縮めずに横に並べる（1列目＝祖1・2列目＝祖2。祖が1人なら1列目だけ）
+			// 親がいないときは祖を縮めずに横に並べる（1列目＝祖1・2列目＝祖2。祖が1人なら1列目だけ）
 			const colH = parent ? parent.height : (grands.length ? Math.max(...grands.map(g => g.c.height)) : 0);
 			const gScale = (parent && grands.length) ? Math.min(1, colH / sumGH) : 1;
 			const gs = grands.map(g => ({ k: g.k, c: g.c, w: Math.max(1, Math.round(g.c.width * gScale)), h: Math.max(1, Math.round(g.c.height * gScale)) }));
@@ -5971,10 +5970,10 @@
 			if (legend) { const k = Math.min(1, spanW / legend.width); lw = Math.round(legend.width * k); lh = Math.round(legend.height * k); }
 			const legendY = personsY + colH + L.legendGap;
 			const leftBottom = legend ? legendY + lh : personsY + colH;
-			// 3列目: 上端から 理論値SP → 星取表 → ①本育成編成 → ②因子周回編成（T130。OFF の欄は詰める。欄の間は topAfter）。
-			// 編成は1列に6枚（cardCols×cardRows 枚）。星取表は下端を左の下端までに収めるよう行を縮める（T98）が、
+			// 3列目: 上端から 理論値SP → 星取表 → 本育成編成 → 因子周回編成（OFF の欄は詰める。欄の間は topAfter）。
+			// 編成は1列に6枚（cardCols×cardRows 枚）。星取表は下端を左の下端までに収めるよう行を縮めるが、
 			// 編成を置くために縮めるのは3列の表の下限（rowMin。rowCap 行を超えれば rowMinOver）まで。
-			// T180: それでも入らなければ、編成を表の右（4列目）へ移し、表は編成が無いときと同じ行の高さ（rowOld）にする
+			// それでも入らなければ、編成を表の右（4列目）へ移し、表は編成が無いときと同じ行の高さ（rowOld）にする
 			const has3 = hasSp || !!data || cardKeys.length > 0;
 			const spH = L.topHeadH + L.topHeadGap + L.spLine1H + L.spRows * L.spRowH;
 			const cardN = L.cardCols * L.cardRows;
@@ -5984,12 +5983,12 @@
 			let rowH = 0, tc = null, side = false;
 			if (data) {
 				const n = data.rows.length;
-				// 字の大きさを決めた画（tableFont）は行の高さを字に合わせて固定する（T265）
+				// 字の大きさを決めた画（tableFont）は行の高さを字に合わせて固定する
 				const rowOld = L.tableFont ? L.rowMax : Math.max(1, Math.min(L.rowMax, Math.floor((leftBottom - tableY) / (n + 2))));
 				const rowFit = Math.max(1, Math.min(L.rowMax, Math.floor((leftBottom - tableY - cardsTotal) / (n + 2))));
 				const floorRh = n > L.rowCap ? L.rowMinOver : L.rowMin;
 				rowH = Math.max(rowFit, Math.min(rowOld, floorRh));
-				// T180（決定 728）: 下限で止めた表の下に編成を積むと左の下端を超える → 編成は4列目へ・表は左の下端まで（T98 と同じ）
+				// 下限で止めた表の下に編成を積むと左の下端を超える → 編成は4列目へ・表は左の下端まで
 				if (cardKeys.length && rowH > rowFit) { side = true; rowH = rowOld; }
 				tc = stitchDrawTable(data, rowH, !!parts.list);
 			}
@@ -6023,8 +6022,8 @@
 				layout.bar = { x: L.margin, y: L.margin, w: W0 - L.margin * 2, h: L.barH };
 				layout.barFit = stitchDrawTitleBar(ctx, L.margin, L.margin, W0 - L.margin * 2, L.barH, parts.barText || '');
 			}
-			// 3列目の編成（T130）: 見出し（今の文のまま）＋1列に6枚。幅は3列目の幅で、上限は理論値SP の欄の幅（spW・400px。決定 499）。左に寄せる
-			// T180: 4列目に置くときは、幅は spW（理論値SP の欄と同じ）
+			// 3列目の編成: 見出し＋1列に6枚。幅は3列目の幅で、上限は理論値SP の欄の幅（spW）。左に寄せる
+			// 4列目に置くときは、幅は spW
 			const cardColW = side ? L.spW : Math.min(col3W, L.spW);
 			const cardX = side ? col4X : col3X;
 			cardKeys.forEach((k, i) => {
@@ -6042,7 +6041,7 @@
 				ctx.drawImage(g.c, x, gy, g.w, g.h);
 				layout.grands.push({ k: g.k, x: x, y: gy, w: g.w, h: g.h, scale: gScale });
 				if (parent) gy += g.h;
-				else x += g.w + L.innerGap;   // 親がいないときは横に並べる（T160）
+				else x += g.w + L.innerGap;   // 親がいないときは横に並べる
 			});
 			if (legend) {
 				ctx.drawImage(legend, L.margin, legendY, lw, lh);
@@ -6057,80 +6056,80 @@
 			return out;
 		}
 
-		// 指定セット（0=親A, 1=親B）の家系の1枚を返す（段6・C-228）。セット内の誰もアップロードしていない場合は null。
+		// 指定セット（0=親A, 1=親B）の結合画像1枚を返す。セット内の誰にも画像が無い場合は null。
 		// onPersonStart(label)：1人分の結合に着手する直前に呼ばれる進捗通知コールバック（任意）。
-		// withMarks：OCR の結果を使うか（C-63 の (7)）。**「画像を結合する（OCRしない）」からは false**＝枠・表・枠の見かたなし
-		// （タイトルのバーと3人だけ）。true のときは、OCR を押した時点の写し（stitchSnapshot）から表を作る（D10）。
-		// 人の画像は、枠を描いた後に両側を削る（T36。旧UI・OCRしない結合でも）。顔のアイコンは削る前に切り出して見出しへ。
-		// parts：結合画像の設定（T96・C-284。stitchPartsNow の値。省略なら今の設定）。星取表・上段の欄・枠の見かたは ON のときだけ描く。
+		// withMarks：OCR の結果を使うか。**「画像を結合する（OCRしない）」からは false**＝枠・表・枠の見かたなし
+		// （タイトルのバーと3人だけ）。true のときは、OCR を押した時点の写し（stitchSnapshot）から表を作る。
+		// 人の画像は、枠を描いた後に両側を削る（旧UI・OCRしない結合でも）。顔のアイコンは削る前に切り出して見出しへ。
+		// parts：結合画像の設定（stitchPartsNow の値。省略なら今の設定）。星取表・上段の欄・枠の見かたは ON のときだけ描く。
 		// 枠は新UI なら分類マーカーの ON／OFF で種類の色かシンプルの緑か（drawFactorFramesOnPerson）。3列のタイトルのバーは設定の ON のとき・人の見出しはいつも描く（2列は人の見出しを描かない）
-		// hold … 色を付ける画面の組み立て直しの材料を受け取る入れ物（T260。{ persons: [] }。省略なら控えない）
+		// hold … 色を付ける画面の組み立て直しの材料を受け取る入れ物（{ persons: [] }。省略なら控えない）
 		async function buildStitchedSetImage(setIdx, onPersonStart, withMarks, parts, hold) {
 			const opt = parts || stitchPartsNow();
 			const baseIdx = setIdx * 3;
 			const idxs = [0, 1, 2].map(r => baseIdx + r);
-			// 入れる人（T188・決定 791〜793）: 3人｜親と祖1｜親だけ。絞るのは結合画像だけ（OCR・照合結果・Deck へ送るぶんは全員のまま）
+			// 入れる人: 3人｜親と祖1｜親だけ。絞るのは結合画像だけ（OCR・照合結果・Deck へ送るぶんは全員のまま）
 			const upTo = opt.persons >= 1 && opt.persons <= 3 ? opt.persons : 3;
 			const activeIndexes = idxs.filter(i => persons[i].files.length > 0 && i - baseIdx < upTo);
 			if (activeIndexes.length === 0) return null;
 
 			const stitched = {};
 			const heads = {};
-			const headSix = {};     // T236: 人ごとの画が因子一覧の6人分か
-			const headOne = {};     // T253: 人ごとの画が因子一覧の1人分か（星取表の「画像なし」の列の人の名前の大きさ）
-			// 2列（T98）。旧UI はいつも3列。T240（おいもさんの決定）: 因子一覧の6人分の人が入る組は、2列を選んでいても3列と同じ並びにする
+			const headSix = {};     // 人ごとの画が因子一覧の6人分か
+			const headOne = {};     // 人ごとの画が因子一覧の1人分か（星取表の「画像なし」の列の人の名前の大きさ）
+			// 2列。旧UI はいつも3列。因子一覧の6人分の人が入る組は、2列を選んでいても3列と同じ並びにする
 			// （6人分の人の画はスキルのパネルが1列なので、2列の右の列に積む祖1・祖2 がとても小さくなる）
 			const twoCol = opt.cols === 2 && !opt.legacy && !stitchHasList6(activeIndexes.map(i => persons[i].files));
 			const wide = {};   // 2列に置く人（両側を削らない。stitchTwoColPerson）
 			const allWarnings = [];
-			const videoWarnLabels = [];   // 確かでない継ぎ目のある、動画から来た人（人の単位の警告。動画V1-2・T59）
+			const videoWarnLabels = [];   // 確かでない継ぎ目のある、動画から来た人（人の単位の警告）
 			let markCount = 0;   // セット内で実際に付けた枠の数（遺伝子の枠は数えない）
-			let geneFrameCount = 0;   // 遺伝子の枠の数（T51）
+			let geneFrameCount = 0;   // 遺伝子の枠の数
 
 			for (const idx of activeIndexes) {
 				const label = PERSON_LABELS[idx];
 				if (onPersonStart) onPersonStart(label);
-				// 動画から来た人（枠の画像が取り込んだフレームのまま）は、選ぶときのずれで組み立てる（C-259 の決定 1。stitchOnePerson の総当たりを通さない）
+				// 動画から来た人（枠の画像が取り込んだフレームのまま）は、選ぶときのずれで組み立てる（stitchOnePerson の総当たりを通さない）
 				const v = persons[idx].video;
 				const files = persons[idx].files;
 				const fromVideo = !!(v && window.UmaVideoFrames && v.files.length === files.length && v.files.every((f, i) => f === files[i]));
-				// 因子一覧（6人分）の画は、札の境目で分けた画を縦に積む（T221。js/factor-list.js の composeList6）
+				// 因子一覧（6人分）の画は、札の境目で分けた画を縦に積む（js/factor-list.js の composeList6）
 				const list6 = !!(window.UmaFactorList && UmaFactorList.isList6(files));
 				const contentCanvas = list6 ? await UmaFactorList.composeList6(files) : fromVideo
 					? await UmaVideoFrames.composePerson(files, v.shifts, v.uncertain, label, { still: v.still, anchorY: v.anchorY, ages: v.ages })
 					: await stitchOnePerson(files, label);
 				if (!contentCanvas) continue;
-				if (window.UmaEffectMode) await UmaEffectMode.paint(contentCanvas, files);   // 「エフェクトを消す」で覚えた画素（覚えが無ければ何もしない。T251）
+				if (window.UmaEffectMode) await UmaEffectMode.paint(contentCanvas, files);   // 「エフェクトを消す」で覚えた画素（覚えが無ければ何もしない）
 				if (fromVideo) {
 					devGeometry.push('[動画] ' + label + ': ' + (list6 ? '因子一覧の画を積んで組み立て（' : '動画のずれで組み立て（composePerson・') + files.length + '枚・高さ ' + contentCanvas.height + 'px）');
 					if (v.uncertain.some(Boolean)) videoWarnLabels.push(label);
 					noteVideoUnusedFiles(v, files, contentCanvas, label);
 				}
-				// T260: 手で付けた色（無ければ今までと同じ）。色を付ける画面（hold）と色のある人は、枠を描く前の画を控える
+				// 手で付けた色。色を付ける画面（hold）と色のある人は、枠を描く前の画を控える
 				const manual = window.UmaManualColor ? UmaManualColor.colorsFor(idx, files) : [];
 				const plain = (hold || manual.length) ? UmaManualColor.cloneCanvas(contentCanvas) : null;
 				// アイコンの位置は枠を描く前に測る（枠・塗りはパネルの上だけだが、念のため元の画素で）
 				const icon = stitchPersonIconBox(contentCanvas);
-				// 枠は**結合の後**に付ける（C-58 の作業C。前に描くと継ぎ目の判定が狂う）
+				// 枠は**結合の後**に付ける（前に描くと継ぎ目の判定が狂う）
 				if (withMarks) {
 					markCount += drawFactorFramesOnPerson(contentCanvas, idx, opt);
 					geneFrameCount += contentCanvas._geneFrameCount || 0;
 				}
 				heads[idx] = stitchHeadIconOf(contentCanvas, icon);
-				headSix[idx] = !!list6;   // 因子一覧の見出しの倍率（T236）
+				headSix[idx] = !!list6;   // 因子一覧の見出しの倍率に使う
 				headOne[idx] = !!(v && v.list && v.list.type === 'list1');
-				// 2列（T98）: 枠を描いた後の画像を両側を削らずに使う。親（セットの1人目）だけ1枚目の上の欄を足す（決定 151）
+				// 2列: 枠を描いた後の画像を両側を削らずに使う。親（セットの1人目）だけ1枚目の上の欄を足す
 				if (twoCol) wide[idx] = await stitchTwoColPerson(contentCanvas, files, idx === baseIdx);
 				const cropped = stitchSideCrop(contentCanvas, icon);
 				if (!cropped._sideCrop.ok) devGeometry.push('[結合画像] ' + label + ': 両側を削りませんでした（' + cropped._sideCrop.reason + '）');
 				stitched[idx] = cropped;
-				// T126（決定 418）: Deck α の登録の画面に出す1人分の画像を、別の IndexedDB に書いておく（待たない。新UI のときだけ）
+				// Deck α の登録の画面に出す1人分の画像を、別の IndexedDB に書いておく（待たない。新UI のときだけ）
 				if (deckMode && window.UmaDeckImages && !hold) {
 					const tk = UmaDeckImages.tokenOf(files);
 					deckAlphaShotToken[idx] = tk;
 					UmaDeckImages.save(DECK_ALPHA_IMG_FROM + ':' + idx, tk, cropped);
 				}
-				// T260: 手で付けた色を描いた画に差し替える（両側を削る範囲・顔のアイコン・Deck α の画像は色が無いときのまま）
+				// 手で付けた色を描いた画に差し替える（両側を削る範囲・顔のアイコン・Deck α の画像は色が無いときのまま）
 				if (plain) {
 					const person = { idx: idx, files: files.slice(), video: fromVideo ? v : null, plain: plain, crop: cropped._sideCrop,
 						normal: { cropped: cropped, wide: wide[idx] || null }, first: idx === baseIdx, twoCol: twoCol, withMarks: !!withMarks, parts: opt };
@@ -6146,18 +6145,18 @@
 				}
 			}
 			if (Object.keys(stitched).length === 0) return null;
-			// T236: 因子一覧の6人分だけの組は見出しを大きくする（3列だけ。2列は見出しの行が無い）
+			// 因子一覧の6人分だけの組は見出しを大きくする（3列だけ。2列は見出しの行が無い）
 			const headK = twoCol ? 1 : stitchListHeadK(Object.keys(stitched).map(i => headSix[i]));
 
 			const snap = (withMarks && stitchSnapshot && stitchSnapshot.results && stitchSnapshot.entries.length) ? stitchSnapshot : null;
 			const table = (snap && opt.table) ? stitchTableData(snap, idxs) : null;
-			// 枠の見かたの行は、分類マーカーを付けるときだけ（T96。旧UI は「種類の枠」が OFF でも今までどおり材料があれば描く）
+			// 枠の見かたの行は、分類マーカーを付けるときだけ（旧UI は「種類の枠」が OFF でも今までどおり材料があれば描く）
 			const legend = (opt.legacy || opt.marker)
 				? buildFactorFrameLegendBar(STITCH_LAYOUT.legendMaxW, STITCH_LAYOUT.legendRef, !!table || markCount > 0 || geneFrameCount > 0) : null;
 			const barSnap = snap || (withMarks ? stitchSnapshot : null) || captureStitchSnapshot();
-			// 上段（T37）: タイトルと同じ写し（OCR を押した時点。OCRしない結合は結合した時点）のセットから。セットが無ければ描かない
+			// 上段: タイトルと同じ写し（OCR を押した時点。OCRしない結合は結合した時点）のセットから。セットが無ければ描かない
 			const top = await stitchTopData(barSnap && barSnap.set, opt);
-			// 人の見出しの行の遺伝子（T51）: OCR の写しの人ごとの結果から。OCRしない結合では描かない
+			// 人の見出しの行の遺伝子: OCR の写しの人ごとの結果から。OCRしない結合では描かない
 			const geneSnap = (withMarks && stitchSnapshot && stitchSnapshot.results) ? stitchSnapshot : null;
 			const composeRaw = twoCol ? composeFamilyImage2 : composeFamilyImage;
 			const compose = (args) => stitchComposeWithInk(composeRaw, args);
@@ -6169,24 +6168,24 @@
 				genes: idxs.map(i => (geneSnap && stitched[i]) ? stitchGenesOfPerson(geneSnap, i) : null),
 				title: opt.title !== false,
 				headK: headK,
-				list: Object.keys(stitched).some(i => headSix[i] || headOne[i]),   // T253: 因子一覧（6人分・1人分）の画か
-				// T265: 字の大きさの物差し。全員が6人分なら 'six'、1人分が混ざる因子一覧は 'one'、因子画面は null（今までどおり）
+				list: Object.keys(stitched).some(i => headSix[i] || headOne[i]),   // 因子一覧（6人分・1人分）の画か
+				// 字の大きさの物差し。全員が6人分なら 'six'、1人分が混ざる因子一覧は 'one'、因子画面は null
 				inkKind: Object.keys(stitched).every(i => headSix[i]) ? 'six' : Object.keys(stitched).some(i => headSix[i] || headOne[i]) ? 'one' : null
 			};
 			const result = compose(composeArgs);
 			result._stitchWarnings = allWarnings;
 			result._videoWarnLabels = videoWarnLabels;
-			result._personLabels = Object.keys(stitched).map(i => PERSON_LABELS[i]);   // 結合画像に入れた人（T188。途中までの人の知らせに使う）
+			result._personLabels = Object.keys(stitched).map(i => PERSON_LABELS[i]);   // 結合画像に入れた人（途中までの人の知らせに使う）
 			result._markCount = markCount;
 			result._geneFrameCount = geneFrameCount;
-			// T260: この画像を同じ材料・同じ設定で作り直すための控え（色を付ける画面）
+			// この画像を同じ材料・同じ設定で作り直すための控え（色を付ける画面）
 			result._recipe = { setIdx: setIdx, parts: opt, withMarks: !!withMarks, files: persons.map(p => p.files.slice()), snap: stitchSnapshot };
 			if (hold) Object.assign(hold, { compose: compose, args: composeArgs, twoCol: twoCol, baseIdx: baseIdx });
 			return result;
 		}
 
 		/* ------------------------------------------------------------
-		 * 結合画像に手で色を付ける（T260。画面と位置の求め方は js/manual-color.js）
+		 * 結合画像に手で色を付ける（画面と位置の求め方は js/manual-color.js）
 		 * ------------------------------------------------------------ */
 		function stitchColorKey(list) {
 			return list.map(m => Math.round(m.box.left) + ',' + Math.round(m.box.top) + ':' + m.c).sort().join(' ');
@@ -6227,7 +6226,7 @@
 			}
 			return { person: person, box: box, x0: dx + box.left * s, x1: dx + box.right * s, y0: dy + box.top * s, y1: dy + box.bottom * s };
 		}
-		// T273（色を保存）: 人の画（枠を描く前。canvas）のパネルの箱と、OCR で読み取れたスキル名。{ box, name } の並び。
+		// 「色を保存」用。人の画（枠を描く前。canvas）のパネルの箱と、OCR で読み取れたスキル名。{ box, name } の並び。
 		// 置き場所の求め方は drawFactorFramesOnPerson と同じ（種類の枠の有無は問わない）。OCR をしていない・読めなかったパネルは入らない
 		function stitchPanelNamesOf(canvas, personIdx) {
 			const geo = personGeometry[personIdx], lines = personLines[personIdx], res = personResults[personIdx];
@@ -6297,7 +6296,7 @@
 					});
 				}
 				if (!spots.length) { showToast(UmaManualColor.TEXTS.noPanels); return; }
-				// T273: 色を保存のスキル名（OCR の結果から。OCR をしていなければ全部 null）。OCR をしたあとは求め直す
+				// 「色を保存」のスキル名（OCR の結果から。OCR をしていなければ全部 null）。OCR をしたあとは求め直す
 				const nameSpots = () => {
 					for (const person of hold.persons) {
 						const names = stitchPanelNamesOf(person.plain, person.idx);
@@ -6324,8 +6323,8 @@
 				};
 				UmaManualColor.open({
 					canvas: canvas, boxes: spots, colors: colors, render: render,
-					nameOf: i => spots[i].name,   // T273: 色を保存（OCR で読み取れたスキル名。読めていなければ null）
-					// T273: OCR をしていない結合画像のとき、「色を保存」の中で OCR する（結果が変わるので、あとで「画像を更新」が出る）
+					nameOf: i => spots[i].name,   // 「色を保存」用（OCR で読み取れたスキル名。読めていなければ null）
+					// OCR をしていない結合画像のとき、「色を保存」の中で OCR する（結果が変わるので、あとで「画像を更新」が出る）
 					needOcr: () => !spots.some(sp => sp.name),
 					ocrBlocked: () => (skillList.length === 0 ? UmaManualColor.TEXTS.ocrNeedTemplate : null),
 					runOcr: async () => {
@@ -6395,7 +6394,7 @@
 			b.addEventListener('click', () => openStitchColor(link, b));
 			return b;
 		}
-		// 保存のボタンはアイコンだけ（T260。読み上げ名と長押しの説明は「ダウンロード」）
+		// 保存のボタンはアイコンだけ（読み上げ名と長押しの説明は「ダウンロード」）
 		function setStitchDlContent(a) {
 			a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>';
 			a.setAttribute('aria-label', 'ダウンロード');
@@ -6403,7 +6402,7 @@
 			a.classList.add('stitch-dl-icon');
 		}
 
-		// スクショ群の下に帯を敷いて1枚にする（段3）。幅は広いほうに合わせ、余りは白で埋める。
+		// スクショ群の下に帯を敷いて1枚にする。幅は広いほうに合わせ、余りは白で埋める。
 		function stitchStackVertically(top, bottom) {
 			const out = document.createElement('canvas');
 			out.width = Math.max(top.width, bottom.width);
@@ -6416,13 +6415,13 @@
 			return out;
 		}
 
-		// 結合の進み具合。T123 から、押したボタンの中に出す（setBusyProgress。「画像を更新」〔引き出しの中〕のときは出す先のボタンが無いので出さない）
+		// 結合の進み具合。押したボタンの中に出す（「画像を更新」〔引き出しの中〕のときは出す先のボタンが無いので出さない）
 		function setStitchProgress(ratio, label) { setBusyProgress(ratio, label); }
 
-		// 処理中の多重実行を防ぐためのフラグ。「画像を結合する」ボタンは処理中disabledに
+		// 処理中の多重実行を防ぐためのフラグ。「画像を結合する」ボタンは処理中は押せなく
 		// なるが、連打でイベントが取りこぼされるケースに備えて二重の安全策とする。
 		let stitchInProgress = false;
-		// 「OCR処理＋画像結合」の最中か（C-61）。stitchInProgress とは別に持つ。
+		// 「OCR処理＋画像結合」の最中か。stitchInProgress とは別に持つ。
 		// 一体の処理は中で runImageStitching() を呼ぶので、同じフラグを使うと
 		// 「多重クリック防止」に自分で引っかかって結合が走らない。
 		let combinedInProgress = false;
@@ -6435,38 +6434,35 @@
 
 		// 「画像を結合する」ボタンから直接呼ばれるエントリーポイント。
 		// OCR処理（スキル照合）とは独立しており、スキルリスト未入力でも
-		// アップロード済みの画像だけで結合できる。親Aセット・親Bセットは
-		// それぞれ個別に結合し、別々の画像として出力する（親Bセットが非表示の
-		// 場合は、画像が入っていても結合をスキップする）。
-		// 処理中はボタンを無効化し、完了後の再クリックでは（container.innerHTMLを
-		// 都度クリアするため）前回の結合結果が新しい結果で上書きされる。
+		// 画像だけで結合できる。親Aセット・親Bセットは
+		// それぞれ個別に結合し、別々の画像として出力する。
 		//
 		// opts.keepClosed … 終わっても引き出しを自動で開かない
 		// opts.quiet      … 完了のトーストを出さない
 		//   どちらも「OCR処理＋画像結合」（processImagesAndStitch）から呼ぶとき用。
 		//   OCRの完了と結合の完了で2回知らせると、先のトーストが一瞬で消えて読めないので、
-		//   まとめて1回だけ知らせる（C-61）。
-		// opts.withMarks  … 分類の印を付けるか（**既定は付けない**。C-63 の (7)）。
+		//   まとめて1回だけ知らせる。
+		// opts.withMarks  … 分類の印を付けるか（**既定は付けない**）。
 		//   「画像を結合する（OCRしない）」は引数なしで呼ばれるので、**このボタンからは印が付かない**。
 		//   ボタンの名前どおりの動きにするための既定値で、印がほしいときは一体のボタンを押す。
 		// 戻り値: { anyOutput, anySuccess, anyFailure }。呼び出し元が文面と開き先を決めるのに使う。
 		async function runImageStitching(opts) {
-			if (landscapeBusy) await landscapeReady();   // T145: 横画面の画像の切り出しを待つ
+			if (landscapeBusy) await landscapeReady();   // 横画面の画像の切り出しを待つ
 			const quiet = !!(opts && opts.quiet);
 			const keepClosed = !!(opts && opts.keepClosed);
 			const withMarks = !!(opts && opts.withMarks);
-			// opts.refresh … 引き出しの「画像を更新」から（T96）。見ている最中の作り直しなので未読の印は立てない
+			// opts.refresh … 引き出しの「画像を更新」から。見ている最中の作り直しなので未読の印は立てない
 			const refresh = !!(opts && opts.refresh);
 			if (stitchInProgress) return { anyOutput: false, anySuccess: false, anyFailure: false }; // 多重クリック防止
 			stitchInProgress = true;
 			const stitchClock = makeStageClock();
 			let stitchTimed = false;
-			// 結合画像の設定は押した時点の値で全部のセットを作る（T96）。表示中の画像の設定として控え、「画像を更新」の可否に使う
+			// 結合画像の設定は押した時点の値で全部のセットを作る。表示中の画像の設定として控え、「画像を更新」の可否に使う
 			const parts = stitchPartsNow();
 			const filesAtStart = persons.map(p => p.files.slice());
 			const snapAtStart = stitchSnapshot;
 			updateStitchRefreshUi();
-			// T123（決定 407）: 「画像を結合する（OCRしない）」から来たときは、このボタンを処理中の表示にする（一体のボタンの中・「画像を更新」からはしない）
+			// 「画像を結合する（OCRしない）」から来たときは、このボタンを処理中の表示にする（一体のボタンの中・「画像を更新」からはしない）
 			const ownBusy = !refresh && !busyBtnId && startBtnBusy('stitch-btn');
 			const stitchBtn = document.getElementById('stitch-btn');
 			if (!ownBusy) stitchBtn.disabled = true;
@@ -6474,10 +6470,10 @@
 			const container = document.getElementById('stitch-result-content');
 
 			try {
-				// 対象セット・合計人数を先に数えて進捗バーの分母にする
+				// 対象セット・合計人数を先に数えて進み具合の分母にする
 				const targets = [];
 				for (let setIdx = 0; setIdx < PERSON_SETS.length; setIdx++) {
-					// 画像のあるセットはすべて結合する（C-54 の (1)。タブで隠れているかは関係ない）
+					// 画像のあるセットはすべて結合する（タブで隠れているかは関係ない）
 					const baseIdx = setIdx * 3;
 					const count = [0, 1, 2].filter(r => persons[baseIdx + r].files.length > 0).length;
 					if (count > 0) targets.push({ setIdx: setIdx, count: count });
@@ -6505,11 +6501,11 @@
 							done++;
 						}, withMarks, parts);
 						if (canvas) {
-							await stitchPngReady(canvas);   // PNG の object URL を作ってから出す。③と引き出しで同じ URL を使う（T133）
+							await stitchPngReady(canvas);   // PNG の object URL を作ってから出す。③と引き出しで同じ URL を使う
 							anyOutput = true;
 							anySuccess = true;
 							appendStitchResultBlock(container, set, canvas, { settings: true });
-							// ③の中にも出す（T98）: 動画モードの「OCR処理を開始する」（決定 177）と、③にすでに結合画像があるセット（古い画を残さない）
+							// ③の中にも出す: 動画モードの「OCR処理を開始する」と、③にすでに結合画像があるセット（古い画を残さない）
 							if ((withMarks && uploadMode === 'video') || videoShown[target.setIdx]) {
 								const b = target.setIdx * 3;
 								showVideoResult(target.setIdx, canvas);
@@ -6531,8 +6527,7 @@
 				// 「新着」を立てると、印を頼りに開いた人が空振りし、印そのものの意味が壊れる（exam と同じ扱い）。
 				setSectionReady('stitch', anyOutput);
 				if (anyOutput) {
-					// トーストは事実に合わせて出し分ける。以前は anyOutput だけを見ていたので、
-					// **1枚も結合できていなくても「画像を結合しました」と言っていた。**
+					// トーストは事実に合わせて出し分ける（anyOutput はエラーの帯だけでも true になるので、これだけで「結合しました」と言わない）
 					if (!quiet) showToast(stitchOutcomeText(anySuccess, anyFailure));
 					if (anySuccess && !refresh) markFabUnseen('stitch'); // 右下ナビに新着バッジを出す
 					if (!keepClosed) openDrawer('stitch');   // 結果は引き出しの中なので、そのまま開いて見せる
@@ -6548,38 +6543,31 @@
 				stitchInProgress = false;
 				updateProcessBtn(); // ファイルの有無に応じて正しいdisabled状態に戻す
 				updateStitchRefreshUi();
-				sweepStitchPngUrls();   // 作り直して使われなくなった結合画像の URL を手放す（T133）
+				sweepStitchPngUrls();   // 作り直して使われなくなった結合画像の URL を手放す
 			}
 		}
 
 		/* ------------------------------------------------------------
-		 * 「OCR処理＋画像結合を開始する（高負荷）」（C-61）
+		 * 「OCR処理＋画像結合を開始する」
 		 *
 		 * exam と同じ、**1回の操作で OCR から結合まで通す**入口。
-		 * C-59 では案(c) として挙げながら「並びが重くなる」ことを理由に採らず、
-		 * 状態表示（案(a)）だけで済ませていたが、**exam と同じ連続した体験を
-		 * special でも作ることのほうが、ボタンの数を抑えることより大事**という
-		 * おいもさんの判断で入れた。実際の使い方も「OCR を回してから結合する」が
-		 * 基本で、印も凡例も OCR の結果が前提になっている。
 		 *
 		 * 知らせ方は**まとめて1回**。OCR の完了と結合の完了で2回トーストを出すと、
 		 * 先のトーストが一瞬で置き換わって読めないため、両方の結末を1文にする。
-		 * 開く引き出しは exam と同じ考え方で、**判定できたなら照合結果のほう**
-		 * （結果画像には未読の印が立つので、右下のナビから見に行ける）。
 		 * ------------------------------------------------------------ */
 		async function processImagesAndStitch() {
 			if (combinedInProgress || stitchInProgress) return; // 多重クリック防止
 			combinedInProgress = true;
-			// 押したボタンを処理中の表示にし（T123。押せないが薄くしない）、もう1つは押せないようにする。この間 updateProcessBtn() は
+			// 押したボタンを処理中の表示にし（押せないが薄くしない）、もう1つは押せないようにする。この間 updateProcessBtn() は
 			// 何もしない（早期 return）ので、途中で個別のボタンが復活することはない。
 			startBtnBusy('process-stitch-btn');
-			updateStitchRefreshUi();   // ③の「画像を更新」も押せなくする（T117）
+			updateStitchRefreshUi();   // ③の「画像を更新」も押せなくする
 			try {
 				const judged = await processImages({ keepClosed: true, quiet: true });
-				// 分類の印が付くのは**この一体のボタンから来たときだけ**（C-63 の (7)）
+				// 分類の印が付くのは**この一体のボタンから来たときだけ**
 				const made = await runImageStitching({ keepClosed: true, quiet: true, withMarks: true });
 				showToast(combinedOutcomeText(judged, made));
-				// T272（おいもさんの決定 2026-12-21）: 結合画像が1枚でもできたら結合画像を先に開く（照合結果へはタブで）。
+				// 結合画像が1枚でもできたら結合画像を先に開く（照合結果へはタブで）。
 				// できなかったときは、判定まで進んでいれば照合結果、結合のエラーの帯だけなら結合のほう。
 				if (made.anySuccess) openDrawer('stitch');
 				else if (judged) openDrawer('result');
@@ -6608,13 +6596,13 @@
 		function appendStitchErrorBlock(container, set, message) {
 			const div = document.createElement('div');
 			div.className = 'stitch-err rounded-xl border border-red-200 bg-red-50 text-xs text-red-700 flex';
-			div.innerHTML = videoSvgTri('text-red-500') + '<div class="stitch-err-text"></div>';   // T212-H3追加2: 左に注意のアイコン（ほかの失敗の箱と同じ三角）
-			// T220（決定 934）: 読めない画像では js/common.js（凍結）の loadImage がイベントのまま失敗し、message が無い
+			div.innerHTML = videoSvgTri('text-red-500') + '<div class="stitch-err-text"></div>';   // 左に注意のアイコン（ほかの失敗の箱と同じ三角）
+			// 読めない画像では js/common.js（凍結）の loadImage がイベントのまま失敗し、message が無い
 			div.lastChild.textContent = message ? set.label + 'の画像結合に失敗しました: ' + message : set.label + 'の画像結合に失敗しました。画像を読み込めませんでした。';
 			container.appendChild(div);
 		}
 
-		/* 結合画像の PNG（T133・決定 488・489）。数MB の data URL の文字列で持つのをやめ、toBlob の Blob と object URL にする
+		/* 結合画像の PNG。数MB の data URL の文字列で持たず、toBlob の Blob と object URL にする
 		 * （iPhone の Safari で、ほかのアプリから戻ると再読み込みされるのを減らすため）。
 		 * - 同じ canvas からは1回だけ作り、③と引き出しの2つで同じ URL を使う（同じ PNG を2回作らない）。
 		 * - toBlob は非同期なので、appendStitchResultBlock の前に呼び出し元が待つ（画像が出るのは PNG を作り終えてから）。
@@ -6626,7 +6614,7 @@
 				canvas._stitchPng = new Promise((resolve) => {
 					try { canvas.toBlob(resolve, 'image/png'); } catch (e) { resolve(null); }
 				}).then((blob) => {
-					if (!blob) return null;   // 作れなければ appendStitchResultBlock が今の data URL に倒す
+					if (!blob) return null;   // 作れなければ appendStitchResultBlock が data URL を使う
 					const url = URL.createObjectURL(blob);
 					stitchPngUrls.add(url);
 					canvas._stitchPngNow = { blob, url };
@@ -6643,9 +6631,9 @@
 			}
 		}
 
-		// opts.settings … 見出しの「PNGをダウンロード」の左に「結合画像の設定」を置く（T212-H2。引き出しの中の箱だけ。③の動画の結果の箱には置かない）
+		// opts.settings … 見出しの保存のボタンの左に「結合画像の設定」を置く（引き出しの中の箱だけ。③の動画の結果の箱には置かない）
 		function appendStitchResultBlock(container, set, canvas, opts) {
-			// stitchPngReady を待ってから呼ぶ。PNG を作れなかった・待たずに呼ばれたときは今の data URL のまま
+			// stitchPngReady を待ってから呼ぶ。PNG を作れなかった・待たずに呼ばれたときは data URL を使う
 			const png = canvas._stitchPngNow || null;
 			const pngUrl = png ? png.url : canvas.toDataURL('image/png');
 
@@ -6653,7 +6641,7 @@
 			block.className = 'rounded-xl border border-slate-200 bg-white/70 p-3 md:p-4';
 			block.setAttribute('data-stitch-block', set.id);
 
-			// 人の単位の警告（動画から来た人で、確かでない継ぎ目のある人。モック T43 の vwarn。動画V1-2・T59）
+			// 人の単位の警告（動画から来た人で、確かでない継ぎ目のある人）
 			if (canvas._videoWarnLabels && canvas._videoWarnLabels.length) {
 				const vw = document.createElement('div');
 				vw.className = 'video-warn mb-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 flex gap-2';
@@ -6672,16 +6660,16 @@
 
 			const header = document.createElement('div');
 			header.className = 'flex items-center justify-between mb-3';
-			// 見出しの行はボタンだけ。誰のセットかは結合画像の中の札（親A・祖A1…）が言うので、字は出さない（T260）
+			// 見出しの行はボタンだけ。誰のセットかは結合画像の中の札（親A・祖A1…）が言うので、字は出さない
 			const downloadLink = document.createElement('a');
 			downloadLink.href = pngUrl;
 			// ファイル名は `YYMMDD_NNN_指定名称.png`。組み立てとイベントの張り方は js/stitch.js。
 			// 長押しやドラッグでの保存では click が飛ばないので、押した瞬間ではなく
 			// pointerdown で入れ直す作りになっている（stitchAttachSaveName のコメント参照）。
 			stitchAttachSaveName(downloadLink, currentStitchSaveName);
-			// スマホでは共有のシート（T122。stitchAttachSaveName の後に付ける）。共有に渡すのは手元の Blob（T133。押したあと非同期を挟まない）
+			// スマホでは共有のシート（stitchAttachSaveName の後に付ける）。共有に渡すのは手元の Blob（押したあと非同期を挟まない）
 			downloadLink._png = png;
-			downloadLink._canvas = canvas;   // T260: 色を付けたあとは差し替わる
+			downloadLink._canvas = canvas;   // 色を付けたあとは差し替わる
 			if (canvas._recipe) downloadLink.setAttribute('data-stitch-dl', String(canvas._recipe.setIdx));
 			UmaStitchShare.attach(downloadLink, () => downloadLink._png && downloadLink._png.blob);
 			downloadLink.className = 'uma-btn uma-btn--primary';
@@ -6695,7 +6683,7 @@
 			img.src = pngUrl;
 			img.className = 'w-full rounded-lg border border-slate-200';
 			block.appendChild(img);
-			if (window.UmaStitchFit) UmaStitchFit.attach(img);   // T272: 画面の高さに収める（js/stitch-fit.js）
+			if (window.UmaStitchFit) UmaStitchFit.attach(img);   // 画面の高さに収める（js/stitch-fit.js）
 
 			container.appendChild(block);
 		}
@@ -6752,18 +6740,16 @@
 		}
 
 		/* ============================================================
-		 * UmaSkill Deck 連携モード
+		 * UmaSkill Deck 連携モード（新UI）
 		 *
-		 * 既定はOFF。ヘッダーの「UmaSkill Deck連携」を押して初めて有効になり、
-		 * OFFのときは既存の動作（手入力リストでの照合）に一切影響しない。
+		 * 起動時に initUiMode が有効にする。無効（旧UI）のときは、手入力リストでの照合に一切影響しない。
 		 *
 		 * 流れ:
-		 *   1. UmaSkill Deckのテンプレート（対象スキルセット）を選ぶ
-		 *   2. 通常どおり画像をアップロードしてOCRを実行
-		 *      （照合辞書は選んだテンプレートのスキルだけ。common.jsの注入APIで渡す）
-		 *   3. 既存の結果テーブルで内容を確認
-		 *   4. 納得したら保存先（比較シート＋人物ごとの候補）を選んで書き込む
-		 *      （1人＝1候補まるごと。部分保存はしない）
+		 *   1. 対象スキルセットを選ぶ
+		 *   2. 画像を入れてOCRを実行
+		 *      （照合辞書は選んだもののスキルと遺伝子だけ。common.jsの注入APIで渡す）
+		 *   3. 結果テーブルで内容を確認
+		 *   4. 納得したら Deck (αテスト) へ送る
 		 * ============================================================ */
 		let deckMode = false;
 		let deckTemplateManager = null;
@@ -6773,7 +6759,7 @@
 		// 「保存したテンプレート」なのか「ドラフト」なのかを
 		// このファイル側で区別せずに済むよう、選択結果はこの1つにまとめて持つ。
 		let deckScope = null;
-		// 分類の印を結合画像に焼くか（C-58 の作業C）。保存値が無ければ ON
+		// 分類の印を結合画像に焼くか。保存値が無ければ ON
 		let tierMarksEnabled = true;
 
 		function loadTierMarksChoice() {
@@ -6791,11 +6777,10 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 「分類の印を付けられる材料が揃っているか」の状態表示（段0。C-59 の案(a)）
+		 * 「分類の印を付けられる材料が揃っているか」の状態表示
 		 *
-		 * **C-63 の (7) で役割が変わった。** それまでは「このまま結合したら印が付くか」を
-		 * 言っていたが、**印が付くのは「OCR処理＋画像結合を開始する」からだけ**になったので、
-		 * ここが言うのは「**その一体のボタンを押したとき**に印が付くか」だけになった。
+		 * **印が付くのは「OCR処理＋画像結合を開始する」からだけ**なので、ここが言うのは
+		 * 「**その一体のボタンを押したとき**に印が付くか」だけ。
 		 *
 		 * 知らせるのは押したあとではなく**押す前**。押してから「入っていなかった」と
 		 * 分かると、重い処理をもう一度やり直すことになるため。
@@ -6804,16 +6789,12 @@
 		 * 'none'（言うことが無い＝そのまま押せば付く）。文面だけを返す形にして、DOM に触るのは
 		 * 下の関数だけにしてある（スモークから文面を直接確かめられるように）。
 		 *
-		 * **場合分けは3通りに減った。**
-		 *   - 「OCR未実行」… C-62 の (8)-6 で削除（一体のボタンは OCR も走らせるので言うことが無い）
-		 *   - 「OCR済み」  … C-63 の (7)-2 で削除。**「OCRの結果があるので印も付けます」は嘘になった**
-		 *                    ―― OCR 済みでも「画像を結合する（OCRしない）」からは付かないため。
-		 *                    材料が揃っているときは**何も言わない**（言うべき注意が無い状態）。
-		 * 残る3つは、いずれも**ボタンの並びを見ても分からない**ことを言っている。
+		 * 材料が揃っているときは**何も言わない**。「OCRの結果があるので印も付けます」とは言わない
+		 * （OCR 済みでも「画像を結合する（OCRしない）」からは付かないため）。
 		 * ------------------------------------------------------------ */
 		function tierMarksStatusText() {
-			// 新UI（T96・C-284）: 「種類の枠」のチェックは「結合画像の設定」に替わった。言うのは、分類マーカーを付ける設定なのに
-			// ②が因子周回でなく種類の枠を付けられないときだけ（今の条件のまま。付けない設定のときの文は外した）
+			// 新UI: 言うのは、「結合画像の設定」で分類マーカーを付ける設定なのに
+			// ②が因子周回でなく種類の枠を付けられないときだけ（付けない設定のときは何も言わない）
 			if (deckMode) {
 				if (stitchParts.marker && Object.keys(deckTierByName).length === 0) {
 					return { tone: 'warn', text: '②で因子周回を選ぶと、種類の枠を付けられるようになります。' };
@@ -6836,7 +6817,7 @@
 		const TIER_MARKS_STATUS_TONE = {
 			warn: 'text-amber-700',
 			off: 'text-slate-400',
-			none: ''   // 何も言わない（C-62 の (8)-6・C-63 の (7)）。要素は残すが中身は空
+			none: ''   // 何も言わない。要素は残すが中身は空
 		};
 
 		function updateTierMarksStatus() {
@@ -6849,24 +6830,24 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 結合画像の設定（T96・C-284。おいもさんの決定 112〜118）
+		 * 結合画像の設定
 		 *
 		 * 装飾パーツを付けるか付けないかを5つのチェックで選ぶ（任意に組み合わせ）:
 		 *   marker … 分類マーカー（②のスキルの枠を種類の3色にし、「枠の見かた」の行を付ける。OFF なら②のスキルは全部同じ緑の枠＝シンプル）
-		 *   roster … 上段の「①本育成編成」／factor … 上段の「②因子周回編成」／sp … 上段の「理論値SP」
+		 *   roster … 「本育成編成」／factor … 「因子周回編成」／sp … 「理論値SP」
 		 *   table  … 星取表
-		 * タイトルのバーと人の見出しはいつも描く。遺伝子の枠はいつも遺伝子の色。
-		 * 初期値は全部 OFF（シンプル）。以後は選んだ状態を uma-special-stitch-parts に覚える。今の「種類の枠」の保存値（uma-special-tier-marks）は読まない。
+		 * 同じ保存値に、形（cols: 3＝3列・2＝両側を削らない2列）と「タイトルのバー」（title。初期値 ON）も持つ。
+		 * 人の見出しは3列ではいつも描く。遺伝子の枠はいつも遺伝子の色。
+		 * 装飾5つの初期値は全部 OFF（シンプル）。選んだ状態を uma-special-stitch-parts に覚える。「種類の枠」の保存値（uma-special-tier-marks）は読まない。
 		 * 旧UI は今までどおり（「種類の枠」のチェックで枠を付け、ほかは材料があれば描く。stitchPartsNow）。
-		 * 置き場所は③（模式図つき）と結合画像の引き出しの中のパネル（模式図なし）。どちらも同じ1つの状態を映す（syncStitchPartsUi）。
+		 * 置き場所は③と結合画像の引き出しの中のパネル（模式図つき）、右下のボタン群のパネル（模式図なし）。どれも同じ1つの状態を映す（syncStitchPartsUi）。
 		 * ------------------------------------------------------------ */
 		const STITCH_PARTS_STORAGE_KEY = 'uma-special-stitch-parts';
 		const STITCH_PART_KEYS = ['marker', 'roster', 'factor', 'sp', 'table'];
 		const STITCH_PART_LABELS = { marker: '分類マーカー', roster: '本育成編成', factor: '因子周回編成', sp: '理論値SP', table: '星取表' };
-		// シンプル（分類マーカー OFF）の枠の色。②のスキルを全部この緑で囲む（決定 113）。太さ・塗り方はほかの枠と同じ
+		// シンプル（分類マーカー OFF）の枠の色。②のスキルを全部この緑で囲む。太さ・塗り方はほかの枠と同じ
 		const STITCH_SIMPLE_COLOR = { frame: '#2F9E1F', tint: '#E6F5DA' };
-		// T98（C-285）: 形（cols: 3＝今の形・2＝両側を削らない2列）と、6つ目のチェック「タイトルのバー」（title。初期値 ON）を同じ保存値に足した。
-		// 装飾5つ（STITCH_PART_KEYS）はそのまま。チェックの並びは STITCH_CHECK_KEYS（5つ＋タイトルのバー）
+		// チェックの並び（装飾5つ＋タイトルのバー）
 		const STITCH_CHECK_KEYS = STITCH_PART_KEYS.concat(['title']);
 		STITCH_PART_LABELS.title = 'タイトルのバー';
 		function stitchPartsAll(on) {
@@ -6878,7 +6859,7 @@
 		}
 		let stitchParts = stitchPartsAll(false);
 
-		// 保存値を読む。無い・壊れている・知らない値は OFF（決定 115）。タイトルのバーは false のときだけ OFF・形は 2 のときだけ 2列（T98）
+		// 保存値を読む。無い・壊れている・知らない値は OFF。タイトルのバーは false のときだけ OFF・形は 2 のときだけ 2列
 		function loadStitchParts() {
 			const o = stitchPartsAll(false);
 			try {
@@ -6899,27 +6880,27 @@
 			writeStored(STITCH_PARTS_STORAGE_KEY, JSON.stringify(stitchParts));
 			syncStitchPartsUi();
 		}
-		// 形の2択（T98・決定 156・157・179）
+		// 形の2択
 		function setStitchCols(n) {
 			stitchParts.cols = Number(n) === 2 ? 2 : 3;
 			writeStored(STITCH_PARTS_STORAGE_KEY, JSON.stringify(stitchParts));
 			syncStitchPartsUi();
 		}
 
-		// T108: 新しいモードでは本育成編成・理論値SP を無効にする（保存値は変えない。デフォルトやレースに戻せば元のチェックに戻る）
+		// 「レース指定なし／本育成編成なし」のときは本育成編成・理論値SP を無効にする（保存値は変えない。デフォルトやレースに戻せば元のチェックに戻る。noPlanMode）
 		function stitchPartsShown() {
 			return (deckMode && noPlanMode) ? Object.assign({}, stitchParts, { roster: false, sp: false }) : stitchParts;
 		}
 		// 結合画像に使う設定。新UI は「結合画像の設定」。旧UI は今までどおり（種類の枠は tierMarksEnabled・ほかは材料があれば描く・3列・バーあり）。legacy で見分ける
 		function stitchPartsNow() {
 			if (deckMode) return Object.assign({ legacy: false, persons: stitchPersonsEffective() }, stitchPartsShown());
-			// 旧UI には「結合画像の設定」が無いので、入れる人はいつも全員（T188）
+			// 旧UI には「結合画像の設定」が無いので、入れる人はいつも全員
 			return Object.assign(stitchPartsAll(true), { marker: tierMarksEnabled, legacy: true, persons: 3 });
 		}
 		function sameStitchParts(a, b) {
 			return !!a && !!b && a.legacy === b.legacy && STITCH_CHECK_KEYS.every(k => !!a[k] === !!b[k]) && (a.cols || 3) === (b.cols || 3) && (a.persons || 3) === (b.persons || 3);
 		}
-		/* 入れる人（T188・決定 791〜793）: 「結合画像の設定」の中の「3人｜親と祖1｜親だけ」。取り込み直さずに、「画像を更新」と同じ形で結合だけ作り直す。
+		/* 入れる人: 「結合画像の設定」の中の「3人｜親と祖1｜親だけ」。取り込み直さずに、「画像を更新」と同じ形で結合だけ作り直す。
 		 * 保存しない（開き直すと3人）。絞るのは結合画像だけ（OCR は入っている全員を読む）。
 		 * 押せるのは、画像のある人がいる組だけ（どちらのセットにも祖2 の画像が無ければ「3人」は押せない。祖1 も無ければ「親と祖1」も押せない）。
 		 * 実際に使う値（stitchPersonsEffective）は、選んだ値と画像のある人の数の小さいほう（画像を足すと選んだ値まで戻る） */
@@ -6947,9 +6928,9 @@
 				b.setAttribute('aria-pressed', String(n === eff));
 				b.disabled = m > 0 && n > m;
 			});
-			syncStitchShapeUi();   // 模式図の形は、入っている画と入れる人で決まる（T250）
+			syncStitchShapeUi();   // 模式図の形は、入っている画と入れる人で決まる
 		}
-		/* 模式図の形（T250）: 2列を選んでいても、因子一覧の6人分の人が入る組は3列で組む（T240）ので、そういう組があれば3列の絵にする（ボタンは2列のまま）。
+		/* 模式図の形: 2列を選んでいても、因子一覧の6人分の人が入る組は3列で組むので、そういう組があれば3列の絵にする（ボタンは2列のまま）。
 		 * 画を入れた・消したときも updateProcessBtn → syncStitchPersonsUi から当て直す */
 		function stitchShapeCols(cols, filesList, upTo) {
 			if (cols !== 2) return 3;
@@ -6975,12 +6956,12 @@
 						' onchange="setStitchPart(\'' + k + '\', this.checked)" />' +
 					'<span class="stitch-show-text">' + STITCH_PART_LABELS[k] + '</span>' +
 				'</label>').join('');
-			// 形の2択（T98）: 2つ並べたボタン。選んだほうを反転の塗り（決定 179）
+			// 形の2択: 2つ並べたボタン。選んだほうを反転の塗り
 			const colsBtn = (n, bars) => '<button type="button" class="stitch-cols-btn" data-stitch-cols="' + n + '" aria-pressed="false" onclick="setStitchCols(' + n + ')">' +
 				'<i aria-hidden="true">' + bars + '</i><span>' + n + '列</span></button>';
 			const seg = '<div class="stitch-cols" role="group" aria-label="結合画像の形">' +
 				colsBtn(3, '<b></b><b></b><b></b>') + colsBtn(2, '<b class="is-wide"></b><b></b>') + '</div>' +
-				// 入れる人（T188・決定 791）。形の2択の下に同じ見た目の3択
+				// 入れる人。形の2択の下に同じ見た目の3択
 				'<div class="stitch-persons" role="group" aria-label="結合画像に入れる人"><span class="stitch-persons-label">入れる人</span><div class="stitch-persons-seg">' +
 				[3, 2, 1].map(n => '<button type="button" class="stitch-cols-btn" data-stitch-persons="' + n + '" aria-pressed="false" onclick="setStitchPersons(' + n + ')"><span>' + STITCH_PERSONS_LABELS[n] + '</span></button>').join('') +
 				'</div></div>';
@@ -6988,16 +6969,16 @@
 			// 人の列の行の枠は、分類マーカーが OFF なら全部緑・ON なら種類の色（.is-marker）。遺伝子の行はいつも遺伝子の色
 			const cards = '<i></i><i></i><i></i><i></i><i></i>';
 			const rows = (kinds) => kinds.map(k => '<span class="stitch-wire-row"' + (k ? ' data-kind="' + k + '"' : '') + '></span>').join('');
-			// 3列の1人分: 見出し＋因子の枠（1人の因子は2列。T106）
+			// 3列の1人分: 見出し＋因子の枠（1人の因子は2列）
 			const person = (kinds) => '<span class="stitch-wire-person"><span class="stitch-wire-head"><i></i><b></b></span>' +
 				'<span class="stitch-wire-panels">' + rows(kinds) + '</span></span>';
-			// 2列の因子の画面1人分: 1段目は青とピンクの枠、2段目の左は固有の緑、続けてスキルの枠が2列（T106。行の数は実際の画面に近い数）
+			// 2列の因子の画面1人分: 1段目は青とピンクの枠、2段目の左は固有の緑、続けてスキルの枠が2列（行の数は実際の画面に近い数）
 			const fac = (kinds) => '<span class="w2-fac"><span class="w2-face"></span><span class="stitch-wire-panels">' + rows(['sp', 'ap', 'uq', null].concat(kinds)) + '</span></span>';
 			const blanks = (n) => Array(n).fill(null);
 			const P2 = [null, null, null, null, null, null, 'card', 'other', 'other', 'other', 'other', null, null, 'card', null, null, null, 'other', 'other', null, null, null, null, 'other', null, null, null, null, null, null, null, null, 'gene', null].concat(blanks(6));
 			const G1 = [null, null, 'other', 'other', 'card', 'other', 'other', 'other', null, null, null, null, null, 'other', 'card', null, null, null, null, null, null, null, null, null, 'gene', null].concat(blanks(4));
 			const G2 = [null, null, null, null, null, null, null, 'card', 'other', 'other', 'star', 'other', 'other', 'other', null, null, 'other', 'other', null, null, null, null, null, null, null, null, null, null, null, null, null, null, 'gene', null, null, null, null, null, null, null];
-			// 2列の模式図（T98・決定 182〜184。T106 で作り直し。T130 で編成を右へ）: 帯 → 左に［親A（上の欄＋因子）｜祖A1 の下に祖A2 → 枠の見かた］、
+			// 2列の模式図: 帯 → 左に［親A（上の欄＋因子）｜祖A1 の下に祖A2 → 枠の見かた］、
 			// 右に［理論値SP → 星取表 → 本育成編成（1列に6枚） → 因子周回編成（1列に6枚）］
 			const cards6 = '<i></i>'.repeat(6);
 			const wire2 =
@@ -7101,7 +7082,7 @@
 			panel.addEventListener('focusout', e => setHot(keyOf(e), false));
 		}
 
-		// 新UI は「結合画像の設定」、旧UI は「種類の枠」のチェック（恒久ルール20）。引き出しの丸ボタンも新UI だけ
+		// 新UI は「結合画像の設定」、旧UI は「種類の枠」のチェック。引き出しの「結合画像の設定」のボタンも新UI だけ
 		function updateStitchPartsPlacement() {
 			const panel = document.getElementById('stitch-parts-panel');
 			const row = document.getElementById('tier-marks-row');
@@ -7112,7 +7093,7 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 結合画像の引き出しからの「画像を更新」（T96。exam.html の refreshStitchedImages と同じ動き）
+		 * 結合画像の引き出しからの「画像を更新」（exam.html の refreshStitchedImages と同じ動き）
 		 *
 		 * 結合画像を見ながら設定を変え、**OCR を回さずに**結合だけやり直す。チェックを変えただけでは作り直さず、ボタンで明示的に行う。
 		 * 押せる条件（'ready'）: 表示中の画像を作ったときの設定と今の設定が違う。
@@ -7142,7 +7123,7 @@
 
 		// 「画像を更新」のボタンと案内を今の状態に合わせる（ボタンが無い場面では何もしない）
 		function updateStitchRefreshUi() {
-			updateVideoRefreshUi();   // OCR の前の③の「画像を更新」（T117）
+			updateVideoRefreshUi();   // OCR の前の③の「画像を更新」
 			const btn = document.getElementById('stitch-refresh-btn');
 			if (!btn) return;
 			const state = stitchRefreshState();
@@ -7180,8 +7161,8 @@
 		}
 
 		/* 引き出しの中の「結合画像の設定」のパネル（exam の openStitchSettings('drawer') と同じ）。
-		 * T212-H2（デザインの見直し。違いの一覧 25・デ78・デ83・デ84）: 開くのは右下の丸いボタンでなく、各セットの箱の「PNGをダウンロード」の左の
-		 * 「結合画像の設定」（.stitch-set-btn。親A・親Bの両方の箱に置く。設定は1つで両方の画像に効く）。閉じたらフォーカスを押したボタンへ返す */
+		 * 開くのは、各セットの箱の保存のボタンの左の「結合画像の設定」（.stitch-set-btn。親A・親Bの両方の箱に置く。
+		 * 設定は1つで両方の画像に効く）。閉じたらフォーカスを押したボタンへ返す */
 		let stitchSettingsOpen = false;
 		let stitchSettingsSetId = null;   // 開いたボタンのセット（箱を作り直したときに押した形を戻す・フォーカスを返す先）
 		const stitchSetBtnShown = () => !!deckMode && !!sectionReady.stitch;
@@ -7222,7 +7203,7 @@
 			if (stitchSettingsOpen) closeStitchSettings();
 			else openStitchSettings(btn);
 		}
-		/* 右下のボタン群から開く「結合画像の設定」（T98・決定 171。exam の openStitchSettings('fab') と同じ動き）。
+		/* 右下のボタン群から開く「結合画像の設定」（exam の openStitchSettings('fab') と同じ動き）。
 		 * 暗転つき・引き出しは閉じている前提。閉じたらフォーカスをメインボタンへ返す（項目は畳まれて押せないので） */
 		let fabStitchSettingsOpen = false;
 		function fabOpenStitchSettings() {
@@ -7257,10 +7238,10 @@
 			if (!show && stitchSettingsOpen) closeStitchSettings({ keepFocus: true });
 		}
 
-		// 照合対象のスキル名 → 分類（1＝超優先／2＝優先／3＝通常。C-57 の (10)）。照合結果の表で名前の前に競馬の印を出すために持つ。
-		// Deck連携モードで対象スキルセットを選んだときだけ埋まる（旧UIの手貼りのリストでは空＝印は出ない）
+		// 照合対象のスキル名 → 分類（1＝超優先／2＝優先／3＝通常）。空でないかどうかで、種類の枠を付けられるかを見る（tierMarksStatusText）。
+		// Deck連携モードで対象スキルセットを選んだときだけ埋まる（旧UIの手貼りのリストでは空）
 		let deckTierByName = {};
-		// 照合対象のスキル名 → ②の自動のマーカーの種類（'card'｜'star'｜'other'。②因子周回 段4・C-226）。③の結果の表の名前の左の印に使う。
+		// 照合対象のスキル名 → ②の自動のマーカーの種類（'card'｜'star'｜'other'）。③の結果の表の名前の左の印に使う。
 		// 判定は core（getMarkerKinds）。表を描くたびに引く（①の保存のカード・★の一覧の読み込みに追随する）。Deck連携モードでセットを選んでいるときだけ
 		function deckMarkerKindByName() {
 			const out = {};
@@ -7269,7 +7250,7 @@
 			UmaSkillDeckCore.getSkillEntries(deckScope.skillIds).forEach(e => { if (kinds[e.id]) out[e.name] = kinds[e.id]; });
 			return out;
 		}
-		/** ③の表の名前 → ②のスキルの id（C-238。説明の小窓と文字の色に使う）。Deck連携が無ければ空 */
+		/** ③の表の名前 → ②のスキルの id（説明の小窓と文字の色に使う）。Deck連携が無ければ空 */
 		function deckSkillIdByName() {
 			const out = {};
 			if (!deckMode || !deckScope) return out;
@@ -7281,19 +7262,10 @@
 		const DECK_DRAFT_SCOPE_KEY = 'special';
 
 		/* ------------------------------------------------------------
-		 * ②の B・C ―― シナリオ因子と遺伝子を対象に含める（C-2a）
+		 * ②の B・C ―― シナリオ因子と遺伝子を対象に含める
 		 *
 		 * 因子セットは「A. スキルセット ＋ B. シナリオ因子 ＋ C. 遺伝子」の入れ物。
-		 * B・C は ON/OFF だけで、**1種ずつ選び分けられるようにはしない**
-		 * （exam が段D で個別24件をやめて総括チェック1つにしたのと同じ。C-68 の5節）。
-		 *
-		 * **1行に畳んである**（C-2c）: 「☑ シナリオ因子 ?」。
-		 * 折りたたみの見出しも、入れ子の白いカードも、「因子はスキルではないので別に数える」の
-		 * 説明文も置かない（冗長という判断。おいもさん）。何が対象になるのかは「?」の一覧で見る。
-		 *
-		 * **段K で A（スキルセット）と同じ行に移し、件数のバッジ（「24種」「10種」）を外した。**
-		 * 375px で3つを1行に収めるため（バッジ2つで 101px あり、字を小さくしても埋まらなかった）。
-		 * **種数は「?」の一覧の見出し**（「シナリオ因子（24種）」）が引き続き出している。
+		 * B・C は ON/OFF だけで、**1種ずつ選び分けられるようにはしない**（exam も総括チェック1つ）。
 		 * ------------------------------------------------------------ */
 		// key は保存データ（template.scopes）の鍵。**保存済みのセットが指し続けるので後から変えない。**
 		// category は core の追加カタログのカテゴリ（名前をここから取る。ソースに書かない）。
@@ -7307,11 +7279,11 @@
 			// 「?」を開くたびに並べ直す（収録データが増減しても直さなくてよい）
 			names: () => UmaSkillDeckCore.getCatalogEntries(s.category).map(e => e.name)
 		}));
-		// どの節を OCR の対象にするか（T56・C-258 の (2)-1。おいもさんの決定 2026-10-31〔T46 の回答 6〕）。
+		// どの節を OCR の対象にするか。
 		// 遺伝子はいつも対象・シナリオ因子は対象外。セットに保存した節の ON/OFF（template.scopes）は読まない
 		// （チェックの行は画面に出さない。保存の形は変えないので、保存済みの scopes はそのまま残る）。
 		const FACTOR_SCOPE_OCR = { scenarioFactors: false, genes: true };
-		// 節の中で OCR の対象にする因子（T60・C-258 の (2)-1 の続き。おいもさんの決定 2026-11-01）。
+		// 節の中で OCR の対象にする因子。
 		// 遺伝子は①の距離・脚質・バ場の指定（レースで固定した値を含む）に合うものだけ。指定の無い項目は、その項目の遺伝子を全部。
 		// 遺伝子の id の ap- の後ろの語は、その項目の値と同じ綴り（data/aptitude-genes.json の idNote）。どの項目の値でもない遺伝子は外さない。
 		function ocrFactorEntries(s) {
@@ -7331,16 +7303,12 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 因子の数え分け ―― **合算せず、節ごとに並べて書く**（段F-2）
+		 * 因子の数え分け ―― **合算せず、節ごとに並べて書く**（「＋シナリオ因子24種＋遺伝子10種」）
 		 *
-		 * 段F-2 まで Special は「＋ 因子 34種」とシナリオ因子と遺伝子を足していたが、
-		 * ②の選ぶ側（段K の横並び）では「シナリオ因子」「遺伝子」と**分けている**ので、
-		 * 数え方の書き方だけが取り残されていた。**Exam の extraCountNote() と同じ形**にする
-		 * （「＋シナリオ因子24種＋遺伝子10種」）。片方だけ直すとまた離れる（F-58）。
+		 * **Exam の extraCountNote() と同じ形。** 片方だけ直すと、両ページの書き方が離れる。
 		 *
 		 * **呼び名は FACTOR_SCOPES の label から取る**（ソースに書かない。恒久ルール1）。
-		 * **「因子」という曖昧な語は使わない** ―― ②では「シナリオ因子」と呼んでいるものを
-		 * ここだけ「因子」と呼ぶのが、段F-2 で直している食い違いそのものだった（恒久ルール19）。
+		 * **「因子」という曖昧な語は使わない**（②で「シナリオ因子」と呼んでいるものを、ここだけ「因子」と呼ぶと食い違う）。
 		 * ------------------------------------------------------------ */
 		// 印の種類（'factor' / 'gene'）→ 節の key。**節 → 印は CATALOG_MARKS が1対1で持つ**ので、
 		// 逆引きの表を別に持たず、そこから作る（2つ持つと片方が古くなる）。
@@ -7372,24 +7340,21 @@
 		}
 
 		/**
-		 * 「＋シナリオ因子24種＋遺伝子10種」。**合算しない**（段F-2）。
+		 * 「＋シナリオ因子24種＋遺伝子10種」。**合算しない**。
 		 *   keys  … 書く節（activeFactorScopeKeys の結果）。片方だけ ON ならその片方だけになる
 		 *   counts… 節の key → 数
-		 *   unit  … 種数なら '種'、検出数なら ''（検出数には「種」を付けない。元からそう書いている）
+		 *   unit  … 種数なら '種'、検出数なら ''（検出数には「種」を付けない）
 		 * どの節も含めていなければ空文字を返す。呼び出し側はそれで「行ごと出さない」を判断できる。
 		 */
 		function factorCountParts(keys, counts, unit) {
 			return keys.map(k => '＋' + FACTOR_SCOPE_LABEL[k] + (counts[k] || 0) + unit);
 		}
-		// 文字列で1本につなぐ形（factorCountNote）は、②の下の選択の注記だけが使っていた。
-		// その注記を68セッション目に削除したので、使い手がいなくなり一緒に消した
-		// （また要るようになったら factorCountParts(...).join('') で戻せる）。
 
 		/**
 		 * 統計カードの2行目用。**節ごとを「折り返さないまとまり」にする。**
 		 * 日本語は字と字の間ならどこでも折り返せるので、素の文字のまま入れると狭いカードで
 		 * 「＋シナリオ因子24種＋遺伝子10 ／ 種」のように**数と単位が別の行に割れる**
-		 * （375px と、6人ぶんを7列で並べたときに実際に起きた）。折り返すのは節と節の間だけにする。
+		 * （375px と、6人ぶんを7列で並べたときに実際に起きる）。折り返すのは節と節の間だけにする。
 		 * 埋めるのは FACTOR_SCOPES の label と数だけ（利用者の入力は入らない）なので、そのまま書ける。
 		 */
 		function factorCountHtml(keys, counts, unit) {
@@ -7398,7 +7363,7 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 因子の誤マッチのガード（C-2b）
+		 * 因子の誤マッチのガード
 		 *
 		 * common.js の照合は、完全一致で決まらなかった行をあいまい一致（編集距離）に回す。
 		 * 許す距離は名前の長さで決まり（allowedDistance）、6〜9文字なら 2 まで通る。
@@ -7410,12 +7375,12 @@
 		 *   ② どれかのOCR行が、同じカテゴリの中でその名前**だけ**に上限以内で近い
 		 *
 		 * **上限は数値で書かず、カタログから毎回計算する。** カタログが増えて名前どうしが
-		 * 近づいたときに、前提が黙って崩れないようにするため（exam の47セッション目と同じ考え方）。
+		 * 近づいたときに、前提が黙って崩れないようにするため（exam と同じ考え方）。
 		 *   真の名前 A が d 文字ぶん誤読された行に対して別の名前 B が選ばれるには
 		 *   d(行,B) < d(行,A) = d が要る。三角不等式から d(A,B) ≤ d(行,A)+d(行,B) < 2d。
 		 *   つまり 2d ≤ その集合の最小距離 なら取り違えは起こり得ない → 上限 = floor(最小距離/2)。
 		 *   さらに 1 で頭打ちにする（2文字以上のずれは採らないと決めてある）。
-		 * 2026-09-20 の実測では シナリオ因子＝最小距離2→上限1 ／ 遺伝子＝最小距離1→**上限0（完全一致のみ）**。
+		 * 実測では シナリオ因子＝最小距離2→上限1 ／ 遺伝子＝最小距離1→**上限0（完全一致のみ）**。
 		 *
 		 * **候補は選んでいるかどうかに関係なく、そのカテゴリ全部を相手にする。**
 		 * 選んでいない側を候補から外すと、同じ画像・同じ読みでも「何を選んでいるか」で
@@ -7454,7 +7419,7 @@
 		}
 
 		/**
-		 * 対象の節の中で、対象から外した因子（T60: レース条件に合わない遺伝子）の名前を含む行の文字を空にした写し。
+		 * 対象の節の中で、対象から外した因子（レース条件に合わない遺伝子）の名前を含む行の文字を空にした写し。
 		 * 辞書に無い遺伝子の行は、あいまい一致で一字違いの対象の遺伝子（「中距離の遺伝子」→「長距離の遺伝子」）に当たり、
 		 * ★と枠の行がずれるため。行の番号（skillSources が指す）は変えない。外したものが無ければ元の配列のまま
 		 */
@@ -7499,10 +7464,10 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * ③の照合は「全スキルの名前」で行い、②に無い名前に当たった行は捨てる（T95。おいもさんの決定 2026-11-04〔T93-2 の回答〕）
+		 * ③の照合は「全スキルの名前」で行い、②に無い名前に当たった行は捨てる
 		 *
-		 * 新UI の照合の辞書は②（と対象の遺伝子）の名前だけなので、②が少ないと OCR の行が似た名前の別のスキルに寄る
-		 * （画の「差しためらい」が「逃げためらい」に、「アオハル点火・賢」が「アオハル点火・速」に。T93 の §4-3）。
+		 * 辞書を②（と対象の遺伝子）の名前だけにすると、②が少ないとき OCR の行が似た名前の別のスキルに寄る
+		 * （画の「差しためらい」が「逃げためらい」に、「アオハル点火・賢」が「アオハル点火・速」に）。
 		 * common.js の照合（凍結）は変えず、呼び出し側で辞書を全スキルの名前にし、②に無い名前に当たったものを結果から外す。
 		 *   - 辞書の並びは skillList（②＋対象の遺伝子）→ マスター → 追加カタログ（シナリオ因子・遺伝子・拡張スキル）。
 		 *     buildSkillDictionary は正規化後が同じ名前を先のもので残すので、②の名前は skillList の表記のまま検出される
@@ -7510,17 +7475,14 @@
 		 *   - 進化スキルは入れない（因子の画面には出ない。Deck の取り込みの辞書と同じ扱い。core の isEvolvedSkillId は
 		 *     進化の一覧を読めていなければ false なので、processImages が先に loadSkillEvolutions を待つ）。
 		 *   - 外したものは detectedSkills・matchReasons・skillSources・skillStars から消し、開発ログ用に devOutsideScope に残す
-		 *     （画面の文は足さない）。因子の絞り込み（applyFactorStrictMatch）はこのあと今までどおり掛かる。
+		 *     （画面の文は足さない）。因子の絞り込み（applyFactorStrictMatch）はこのあとに掛かる。
 		 *   - 旧UI（deckMode でない）は今までどおり skillList だけで照合する。
-		 * ------------------------------------------------------------ */
-		/* ------------------------------------------------------------
-		 * T157（決定 630〜632。T150 の 453・544）
-		 *   - 因子の画面に ◎ のスキルと金スキルは出ない（継承できない。630）。③の照合の辞書から、名前に ◎ を含むものと
-		 *     金スキル（skill-pt.json の rarity が gold）を外す。②に ◎ だけを入れたときは、因子の ○ は「②に無い名前」として捨てる（631）。
+		 *   - 因子の画面に ◎ のスキルと金スキルは出ない（継承できない）。③の照合の辞書から、名前に ◎ を含むものと
+		 *     金スキル（skill-pt.json の rarity が gold）を外す。②に ◎ だけを入れたときは、因子の ○ は「②に無い名前」として捨てる。
 		 *   - ②の名簿では ◎ と ○ を別の項目として残す（重複の見方を「正規化＋◎の有無」にする）。common.js の
-		 *     buildSkillDictionary（凍結）は正規化が同じ名前を先の1件だけ残すので、②の名簿はこの関数で作る。
+		 *     buildSkillDictionary（凍結）は正規化が同じ名前を先の1件だけ残すので、②の名簿は buildScopeSkillDictionary で作る。
 		 *   - 同点で捨てた行は、同じ画のすぐ上・すぐ下（となりの行）の決まった行のスキルの並び（core の compareGameOrder）の間に
-		 *     入る候補が1つだけなら採る（632。pickTiedRowsByGameOrder）。決まらなければ今までどおり捨てる。
+		 *     入る候補が1つだけなら採る（pickTiedRowsByGameOrder）。決まらなければ捨てたまま。
 		 * ------------------------------------------------------------ */
 		function isDoubleCircleSkillName(name) { return String(name || '').indexOf('◎') !== -1; }
 		function buildScopeSkillDictionary(skillNames) {
@@ -7569,12 +7531,12 @@
 			} catch (e) { return false; }
 		}
 		/* ------------------------------------------------------------
-		 * T162（決定 660。T150 の字の形の案）
+		 * 同点の行を、読みの最後の字の形で決める
 		 *   - 同点で捨てた行のうち、並び（pickTiedRowsByGameOrder）でも決まらなかった行で、生存候補が「最後の1字だけが違う組」
 		 *     （正規化した名前の長さが同じで、最後の字の前までが同じ。レースの真髄・○、アオハル点火・○ など。組はデータの名前から見る）
-		 *     のときだけ、読みの最後の字の形で決める。形が当たる候補がちょうど1つのときだけ採り、0・2つ以上なら今までどおり捨てる。
-		 *   - 貝のつく字 → 賢（T150 の案の字だけ）、辶のつく字 → 速。
-		 *   - T163（決定 664）: 速 は、T162 で録画に出た6字に加えて、部首が辵・辶（康熙部首 162）のすべての漢字にする。
+		 *     のときだけ、読みの最後の字の形で決める。形が当たる候補がちょうど1つのときだけ採り、0・2つ以上なら捨てたまま。
+		 *   - 貝のつく字 → 賢（表に挙げた字だけ）、辶のつく字 → 速。
+		 *   - 速 は、表に挙げた字（録画の読みに出たもの）に加えて、部首が辵・辶（康熙部首 162）のすべての漢字にする。
 		 *     出どころは Unicode 18.0 の Unihan（Unihan_IRGSources.txt の kRSUnicode。2026-07-31 版）で、部首が 162 の字 1,227 字
 		 *     （統合漢字と拡張 A〜J・互換の区画にある統合漢字 U+FA24。互換漢字は lastLetterOf の NFKC で統合漢字に移るので入れない）。
 		 *     辶 の点が1つ・2つの違いは字の符号では分かれない（同じ字の字体の違い）ので、どちらも入る。
@@ -7645,7 +7607,7 @@
 			amb.forEach(a => {
 				if (a.resolved || !a.rowKey) return;
 				// 同じ行の別の読みで決まっている（推定〔距離1など〕で決まった読みは、照合の同点の判定から外れないので、同じ行に同点の読みも残る。
-				// 結果は変えずに、開発ログに「同じ行の別の読みで決まっている（スキル名）」を出す。T166・決定 681）
+				// 結果は変えずに、開発ログに「同じ行の別の読みで決まっている（スキル名）」を出す）
 				if (skillsAt.has(a.rowKey)) { a.bySameRow = Array.from(skillsAt.get(a.rowKey)); done.add(a.rowKey); return; }
 				if (done.has(a.rowKey)) return;
 				done.add(a.rowKey);
@@ -7663,7 +7625,7 @@
 				});
 				const survivors = Array.from(new Set(a.survivors || []));
 				// 上下の決まった行は、同点の行の**となり**（行の番号 ±1）のときだけ使う。間に決まっていない行があると、
-				// その行が別のスキル（または別の列・別の人の行）のことがあり、並びの間を言い切れない（T157。3人分の結合画像を1人として読んだ素材で、
+				// その行が別のスキル（または別の列・別の人の行）のことがあり、並びの間を言い切れない（3人分の結合画像を1人として読んだ素材で、
 				// 右の列の「右回り○」が、離れた上下の行の間の「小回り○」に決まった）
 				const adjacent = !!up && !!down && up.row === at.row - 1 && down.row === at.row + 1;
 				const inRange = !adjacent ? [] : survivors.filter(n => {
@@ -7674,7 +7636,7 @@
 				a.byOrder = { up: up ? up.name : null, down: down ? down.name : null, adjacent: adjacent, inRange: inRange.slice(), picked: inRange.length === 1 ? inRange[0] : null };
 				let picked = inRange.length === 1 ? inRange[0] : null;
 				if (!picked) {
-					// T162（660）: 並びで決まらないときだけ、読みの最後の字の形で決める。となりの行が決まっていれば、並びの間の候補の中だけで
+					// 並びで決まらないときだけ、読みの最後の字の形で決める。となりの行が決まっていれば、並びの間の候補の中だけで
 					a.byShape = pickTiedByLastCharShape(a.text, survivors, adjacent ? inRange : survivors);
 					if (a.byShape && a.byShape.picked) picked = a.byShape.picked;
 				}
@@ -7693,13 +7655,13 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * T179（決定 733。T178 の案 K1）: 2文字の名前の拾い直し
+		 * 2文字の名前の拾い直し
 		 *   - 2文字の名前は1字違いを許さない（common.js の allowedDistance）。速い動画でその行が1枚にしか写らず、2通りの読みが
-		 *     どちらも1字違い（巨歩 → 「巨坂」「巨執」）だと、どの名前にも当たらずに抜けていた（T178-check-1 の 2-1）。
-		 *   - どの名前にも当たらなかった行のうち、読み（正規化して2〜3文字）が辞書の2文字の名前に距離1の行を、T157 と同じ決まり
+		 *     どちらも1字違い（巨歩 → 「巨坂」「巨執」）だと、どの名前にも当たらずに抜けるため。
+		 *   - どの名前にも当たらなかった行のうち、読み（正規化して2〜3文字）が辞書の2文字の名前に距離1の行を、pickTiedRowsByGameOrder と同じ決まり
 		 *     （同じ画のすぐ上・すぐ下〔行の番号 ±1〕の行が1つのスキルに決まっていて、並びの間に入る候補が1つだけ）で採る。
-		 *     同じ行に読みが2つあれば、候補はどちらかの読みから距離1の名前すべて。決まらなければ今までどおり何も足さない。
-		 *   - 上下に使うのは照合で決まった行だけ（T157・この拾い直しで足したものは使わない）。すでに別の行で出ているスキルは触らない。
+		 *     同じ行に読みが2つあれば、候補はどちらかの読みから距離1の名前すべて。決まらなければ何も足さない。
+		 *   - 上下に使うのは照合で決まった行だけ（pickTiedRowsByGameOrder とこの拾い直しで足したものは使わない）。すでに別の行で出ているスキルは触らない。
 		 *   - 開発用に res.devShortByOrder（行ごとの読み・候補・上下・間の候補・採った名前）を残す（画面の文は足さない）。
 		 * ------------------------------------------------------------ */
 		function skillsByRowKey(res, lines) {
@@ -7721,7 +7683,7 @@
 			if (!short.length) return;
 			const idOf = (name) => { const id = allSkillIdByName.get(name); return (id !== undefined && gameOrderKnown(id)) ? id : null; };
 			const parseKey = (k) => { const m = /^(\d+):(\d+)$/.exec(String(k || '')); return m ? { img: Number(m[1]), row: Number(m[2]) } : null; };
-			// どの名前にも当たらなかった行（T157 で足した行も「当たった」に数える）の読み
+			// どの名前にも当たらなかった行（pickTiedRowsByGameOrder で足した行も「当たった」に数える）の読み
 			const assignedNow = skillsByRowKey(res, lines);
 			const readings = new Map();
 			lines.forEach((l, i) => {
@@ -7769,7 +7731,7 @@
 			});
 		}
 
-		/** 因子一覧（6人分）の読み直し（T225）で「名前が決まった」とみなす読みの見分け。照合の全部の名前（allSkillNamesDictionary）か、
+		/** 因子一覧（6人分）の読み直しで「名前が決まった」とみなす読みの見分け。照合の全部の名前（allSkillNamesDictionary）か、
 		 *  因子の画面に並ぶ名前の一覧（レースの因子など。UmaFactorList.factorNames6）そのものだけ */
 		async function factorListKnownName() {
 			const factors = await UmaFactorList.factorNames6();
@@ -7778,12 +7740,12 @@
 			return (text) => { const n = normalizeText(text); return norms.has(n) || factors.has(n); };
 		}
 		function matchWithAllSkillNames(lines) {
-			// T242: 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする（行の数と並びは変わらない）
+			// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする（行の数と並びは変わらない）
 			lines = UmaSeasonRows.applyToLines(lines);
 			if (!deckMode)return matchAllSkillsWithStars(lines, skillList, skillIndex, ocrErrorDictionary);
 			if (!allSkillNamesDict) allSkillNamesDict = allSkillNamesDictionary();
 			const res = matchAllSkillsWithStars(lines, allSkillNamesDict.list, allSkillNamesDict.index, ocrErrorDictionary);
-			// T179: 照合で決まった行（T157 で足す前）。K1 の上下に使う
+			// 照合で決まった行（pickTiedRowsByGameOrder で足す前）。pickShortRowsByGameOrder の上下に使う
 			const matchedAt = skillsByRowKey(res, lines);
 			pickTiedRowsByGameOrder(res, lines);
 			pickShortRowsByGameOrder(res, lines, matchedAt, allSkillNamesDict);
@@ -7819,17 +7781,16 @@
 		const UI_MODE_STORAGE_KEY = 'uma-special-ui-mode';       // 'new' | 'old'
 		const UI_NOTICE_STORAGE_KEY = 'uma-special-ui-notice';   // 見た告知のID
 		const UI_NOTICE_ID = '2026-09-new-ui-default';
-		// 2026-11-01（C-260 の (b)）: 画面の切り替えの告知（layout）・改修中の断り（alpha）・収録の告知（catalog）はお知らせの履歴から外した。
-		// 画面の切り替えの既読の印（UI_NOTICE_*）だけは、旧UIの保存値を効かせる印として残す（閉じたときに今までどおり書く）。
-		// 結合画像のリニューアルのお知らせ（C-260 の (c)）。文面・画像・番号は js/announce.js（UmaAnnounce.STITCH）。これも別のキー
+		// 画面の切り替えの既読の印（UI_NOTICE_*）は、旧UIの保存値を効かせる印として残す（お知らせを閉じたときに書く。画面の切り替えの告知そのものは、もう出さない）。
+		// 結合画像のリニューアルのお知らせ。文面・画像・番号は js/announce.js（UmaAnnounce.STITCH）。これも別のキー
 		const STITCH_NOTICE_STORAGE_KEY = 'uma-special-stitch-notice';
-		// 2nd Edition の告知（C-140・微調整2・E）。文面・画像・番号は js/announce.js（UmaAnnounce.ANNOUNCE。exam と共有）。これも別のキー
+		// 2nd Edition の告知。文面・画像・番号は js/announce.js（UmaAnnounce.ANNOUNCE。exam と共有）。これも別のキー
 		const EDITION_NOTICE_STORAGE_KEY = 'uma-special-edition-notice';
-		// 動画で取り込み（βテスト）のお知らせ（T182）。文面・画像・番号は js/announce.js（UmaAnnounce.VIDEO.special）。これも別のキー
+		// 動画で取り込み（βテスト）のお知らせ。文面・画像・番号は js/announce.js（UmaAnnounce.VIDEO.special）。これも別のキー
 		const VIDEO_NOTICE_STORAGE_KEY = 'uma-special-video-notice';
-		// 新シナリオへの未対応の知らせ（段1a）。文面・番号は js/announce.js（UmaAnnounce.SCENARIO_PENDING。exam と共有）。これも別のキー
+		// 新シナリオへの未対応の知らせ。文面・番号は js/announce.js（UmaAnnounce.SCENARIO_PENDING。exam と共有）。これも別のキー
 		const SCENARIO_NOTICE_STORAGE_KEY = 'uma-special-scenario-notice';
-		// 分類の印を結合画像に焼くか（C-58 の作業C）。**保存値が無ければ ON**（理由はチェックの脇のコメント）
+		// 分類の印を結合画像に焼くか。**保存値が無ければ ON**（理由はチェックの脇のコメント）
 		const TIER_MARKS_STORAGE_KEY = 'uma-special-tier-marks';
 
 		function readStored(key) {
@@ -7886,8 +7847,8 @@
 			const startNew = seen ? readStored(UI_MODE_STORAGE_KEY) !== 'old' : true;
 			try {
 				if (startNew) {
-					// 前回開いていたタブ（段7d の ③）。無い・壊れているときは①（本育成編成）。
-					// 表示開始時の直し (e)（2026-10-27）: 読み込みを待ってから飛ぶのをやめ、enterDeckMode の最初からこのタブを開く
+					// 前回開いていたタブ。無い・壊れているときは①（本育成編成）。
+					// 読み込みを待ってから飛ぶのではなく、enterDeckMode の最初からこのタブを開く
 					const savedTab = readStored(STEP_TAB_STORAGE_KEY);
 					const want = STEP_TAB_IDS.find(k => String(k) === savedTab);
 					const bootTab = want !== undefined ? want : 0;
@@ -7903,7 +7864,7 @@
 			}
 			document.documentElement.removeAttribute('data-boot');
 			/* 告知は「お知らせの履歴」（js/announce.js の history。このツールの新しい3件）を1件ずつ出す（exam の initUiMode と同じ扱い）。
-			   履歴の3件に、お知らせの日から30日目までの未読があれば、最新の1件で開く（C-260 の (a)。日付は開くかどうかだけに使う＝js/announce.js の autoOpenKind）。
+			   履歴の3件に、お知らせの日から30日目までの未読があれば、最新の1件で開く（日付は開くかどうかだけに使う＝js/announce.js の autoOpenKind）。
 			   閉じると、このツールの告知はすべて既読になる（古い告知の既読の印も含む）。
 			   ?notice=force: 文面の確認用。既読でも最新の1件から開き、何も書かない。 */
 			const autoKind = UmaAnnounce.autoOpenKind('special', noticeSeen);
@@ -7911,7 +7872,7 @@
 		}
 		/* ---------- 告知モーダル（使い方ガイドと同じ作法） ----------
 		   枠（背景・✕・OK・Esc）は1つで、中身だけ差し替える。**1件ずつ**出す。小窓の上にツール名と日付、本文と OK の間に ‹ n / N ›（js/announce.js の decorate）。
-		   kind: 'stitch' | 'edition' | 'scenario'（中身はどれも js/announce.js が作る。layout・alpha・catalog は 2026-11-01 に外した＝C-260 の (b)） */
+		   kind: 'stitch' | 'edition' | 'video' | 'scenario'（中身はどれも js/announce.js が作る） */
 		let uiNoticeOpen = false;
 		let uiNoticeKind = 'stitch';
 		let uiNoticeReturnFocus = null;
@@ -7982,7 +7943,7 @@
 			document.getElementById('ui-notice').hidden = true;
 			document.body.style.overflow = '';
 			// ?notice=force のときは、何も書かない（既読の状態を変えない）
-			// 画面の切り替えの既読の印（旧UIの保存値を効かせる印）は、履歴から外したあとも今までどおり書く（C-260 の (b)・2026-11-01）
+			// 画面の切り替えの既読の印（旧UIの保存値を効かせる印）も一緒に書く
 			if (!UmaAnnounce.isForced()) {
 				UmaAnnounce.allKinds('special').forEach(k => { if (NOTICE_KINDS[k]) NOTICE_KINDS[k].mark(); });
 				markUiNoticeSeen();
@@ -8004,14 +7965,14 @@
 			if (deckMode) exitDeckMode(); else enterDeckMode();
 		}
 
-		/** C-132: 誤認識の読み替え辞書の置き場。新UI＝「スクショで追加」の小窓の中／旧UI＝②の下（元の場所）。要素ごと移すので中身・保存・効く処理は変わらない */
+		/** 誤認識の読み替え辞書の置き場。新UI＝「スクショで追加」の小窓の中／旧UI＝②の下（元の場所）。要素ごと移すので中身・保存・効く処理は変わらない */
 		function placeOcrDict(inGuide) {
 			const box = document.getElementById('ocr-dict-box');
 			const slot = document.getElementById(inGuide ? 'skillset-guide-dict' : 'ocr-dict-home');
 			if (box && slot && box.parentNode !== slot) slot.appendChild(box);
 		}
 
-		// bootTab … 起動のとき（initUiMode）だけ渡す、最初から開くタブ（表示開始時の直し (e)）。渡さなければ今までどおり②
+		// bootTab … 起動のとき（initUiMode）だけ渡す、最初から開くタブ。渡さなければ②
 		async function enterDeckMode(bootTab) {
 			deckMode = true;
 			manualSkillState = {
@@ -8025,12 +7986,12 @@
 			document.getElementById('manual-skill-body').classList.add('hidden');
 			document.getElementById('deck-skill-body').classList.remove('hidden');
 			document.getElementById('step1-title').textContent = '因子周回';
-			// ①本育成編成のタブは Deck連携モードだけ出す（C-51 の11節①）。丸数字は見えているタブの順に付け直す
+			// ①本育成編成のタブは Deck連携モードだけ出す。丸数字は見えているタブの順に付け直す
 			document.getElementById('step-tab-0').hidden = false;
-			document.getElementById('deck-set-bar').hidden = false;   // 段8・B: 共通の見出しの帯
-			document.getElementById('hdr-race-slot').hidden = false;   // C-235: タイトルの行のレース条件
-			// 段8・E の③の先頭のシナリオ因子／遺伝子の行（#deck-scopes-bar）は、T56（C-258 の (2)-1）から出さない
-			placeOcrDict(true);   // C-132: 誤認識の読み替え辞書は「スクショで追加」の小窓の中へ
+			document.getElementById('deck-set-bar').hidden = false;   // 共通の見出しの帯
+			document.getElementById('hdr-race-slot').hidden = false;   // タイトルの行のレース条件
+			// ③の先頭のシナリオ因子／遺伝子の行（#deck-scopes-bar）は出さない（隠したまま。対象は FACTOR_SCOPE_OCR で決まる）
+			placeOcrDict(true);   // 誤認識の読み替え辞書は「スクショで追加」の小窓の中へ
 			renumberStepTabs();
 			const btn = document.getElementById('deck-mode-btn');
 			btn.classList.add('is-on');  // 点灯（Deck の色。css/shell.css の .uma-btn.is-on）
@@ -8039,13 +8000,13 @@
 			// 片道化（2026-09-15）: 新UIからは旧UIへ入れない。ボタンごと出さない（ラベルの更新は残す）
 			btn.hidden = true;
 			document.getElementById('old-ui-end-note').hidden = true;
-			// 「一部αテスト中」と「N種」は新UIだけの表示（C-62 の (4)(5)）。
+			// 「N種」は新UIだけの表示。
 			// 数は編成パネルが描けたところで onSureCountChange が入れ直す。
 			updateRosterBadge(0);
 			updateDeckEntryVisibility();
 			saveUiModeChoice();
-			// ①の中身が入れ替わるので、隠れたまま気付かれないことがないよう①を開いておく
-			// （起動のときは前回のタブを最初から開き、骨格が組み替わったので head の印 data-boot を外す。表示開始時の直し (e)）
+			// ②の中身が入れ替わるので、隠れたまま気付かれないことがないよう②を開いておく
+			// （起動のときは前回のタブを最初から開き、骨格が組み替わったので head の印 data-boot を外す）
 			selectStepTab(bootTab !== undefined && visibleStepTabs().indexOf(bootTab) !== -1 ? bootTab : 1, { noSave: true });
 			document.documentElement.removeAttribute('data-boot');
 
@@ -8060,13 +8021,12 @@
 			if (!deckMasterLoaded) {
 				UmaSkillDeckCore.configure({ toast: showToast });
 				UmaSkillDeckCore.onUndoChanged(renderDeckUndoButton);
-				// マスタースキルデータ（439件）は、このモードに入ったときだけ取りに行く。
-				// 既定の動作では読み込まないため、通常利用の初期表示は今までどおり。
-				// **戻り値を捨てない**（71セッション目・段7）。古い写しや組み込みサンプルに
+				// マスタースキルデータは、このモードに最初に入ったときだけ取りに行く。
+				// **戻り値を捨てない**。古い写しや組み込みサンプルに
 				// 落ちたことは core がトーストで知らせるので、ここは開発ログに残すだけ。
-				// 表示開始時の直し (b1)（2026-10-27）: ①の編成パネルが読むもの（収録データ・スキルPt・進化〔シナリオのイベント・要るスキルを含む〕・説明文）を、
+				// ①の編成パネルが読むもの（収録データ・スキルPt・進化〔シナリオのイベント・要るスキルを含む〕・説明文）を、
 				// マスターと同時に読み始める（どれもマスターを使わずに読める）。①はそれが全部そろってから1回で描く（読み終わるたびの描き直しをしない）。
-				// 失敗はそれぞれの読み込みの中で扱う（読めなければ今までどおり、その部分が無い形で描く）
+				// 失敗はそれぞれの読み込みの中で扱う（読めなければ、その部分が無い形で描く）
 				const trainingLoadP = UmaSkillDeckCore.loadTrainingSources(false);
 				const rosterExtrasP = Promise.all([
 					UmaSkillDeckCore.loadSkillPtData(false),
@@ -8080,31 +8040,28 @@
 					document.getElementById('deck-template-panel'),
 					{
 						selectable: true,
-						// ②の呼び名。**core の既定は「スキルセット」**（Deck 単体ページのタブ。C-66 の5節）で、
-						// ここだけ「セット」にする（段9・C-121。段8から①②を1つの「セット」として扱い、見出しの帯も「セット」なので、
-						// 「因子セット」だった保存・削除・上限の知らせも揃えた）。中身はスキルセット・シナリオ因子・遺伝子を束ねた入れ物（C-1）。
+						// ②の呼び名。**core の既定は「スキルセット」**（Deck 単体ページのタブ）で、
+						// ここだけ「セット」にする（①②を1つの「セット」として扱い、見出しの帯も「セット」なので）。
+						// 中身はスキルセット・シナリオ因子・遺伝子を束ねた入れ物。
 						setLabel: 'セット',
-						// 名前つきのタブ（✎ ✓ ↩ ×）の確認・ボタンの呼び名（段7b の ⑫。①の「編成」に当たる）。
-						// 因子セット（setLabel）は入れ物の呼び名のままで、画面の文言のうち「周回因子セット」だった所は「因子周回」にした（⑪）
+						// 名前つきのタブ（✎ ✓ ↩ ×）の確認・ボタンの呼び名（①の「編成」に当たる）。入れ物の呼び名（setLabel）とは別
 						tabNoun: '因子周回',
-						// 段8（C-120）: 因子周回と本育成編成（①）を1つの「セット」として扱う（①は選んでいる因子周回の編成を開く）
+						// 因子周回と本育成編成（①）を1つの「セット」として扱う（①は選んでいる因子周回の編成を開く）
 						setMode: true,
-						// 段8・B: 共通の見出しの帯（セット名・一覧・合計）の置き場。ステップのタブの上（sticky）
+						// 共通の見出しの帯（セット名・一覧・合計）の置き場。ステップのタブの上（sticky）
 						setBar: document.getElementById('deck-set-bar'),
-						// C-235: レース条件のボタンの置き場（タイトルの行・ボタン寄せ）
+						// レース条件のボタンの置き場（タイトルの行・ボタン寄せ）
 						raceSlot: document.getElementById('hdr-race-slot'),
-						// 段8・D: ②のタブの脇の「N種」を、②の先頭の N に合わせる
+						// ②のタブの脇の「N種」を、②の先頭の N に合わせる
 						onSetSummary: (sum) => updateSkillCountBadge(sum),
-						// T108: 「レース指定なし／本育成編成なし」の出し入れ（帯を描くたびに知らせが来る）
+						// 「レース指定なし／本育成編成なし」の出し入れ（帯を描くたびに知らせが来る）
 						onNoPlanChange: (on) => applyNoPlanMode(on),
-						// 段8・E: シナリオ因子／遺伝子のチェックの置き場（③の先頭の1行）
+						// シナリオ因子／遺伝子のチェックの置き場（③の先頭の1行。置き場ごと隠してある）
 						scopesBar: document.getElementById('deck-scopes-bar'),
-						// A（スキルセット）を「同じ層に並ぶ選択肢の1つ」として見せる（見出し＋出っ張り＋枠。段K）。
-						// ②には B（シナリオ因子）・C（遺伝子）が同じ行に並ぶので、どこまでが A なのかが要る。
+						// A（スキルセット）を「同じ層に並ぶ選択肢の1つ」として見せる（見出し＋出っ張り＋枠）。
 						// Deck 単体ページは A しか無いので渡さない（枠も出っ張りも出ない）。
-						// **C-69 では `sectionHeadings` という名前だった**（見出しだけを指していた。段K で改名）。
 						sectionGrouping: true,
-						// B・C（C-2a）。A の下に並ぶ、ON/OFF だけの節。**中身はここが渡す**
+						// B・C。ON/OFF だけの節。**中身はここが渡す**
 						// （core は「因子セット」も「シナリオ因子」も知らない。opts で差し込む）。
 						// 種数はカタログから数える（数字をここに書かない。恒久ルール1）。
 						extraScopes: FACTOR_SCOPES,
@@ -8116,18 +8073,15 @@
 						onChange: () => { onDeckScopeSelected(deckTemplateManager.getSelection()); },
 						// 「元に戻す」は、いま見ている画面（一覧か編集か）のぶんだけ出す
 						onViewChange: (view) => UmaSkillDeckCore.setUndoScope(view === 'editor' ? 'editor' : 'list'),
-						// スキルセットOCR: 編集画面の入口の並びに4つ目「スキルセットのスクショで追加」を出す。
-						// 押すと撮影ガイド（＝アップロードの画面）を開き、その中の「スクショを選ぶ」からファイル選択へ。
+						// スキルセットOCR: 編集画面の入口の並びに「スクショで追加」を出す（文言は core の既定）。
+						// 押すと撮影ガイド（＝画像を選ぶ画面）を開き、その中の「スクショを選ぶ」からファイル選択へ。
 						// ガイドは毎回出す（初回だけにしない）。「スキルセット画面」がどの画面かはこの機能の最大の躓きどころで、
-						// 「?」も外したので後から見る手段がガイド自身しか無いため（おいもさんの判断。F-43）。
-						// 71セッション目・段6: ラベルを渡すのをやめた。core の既定が「スクショで追加」なので、
-						// 同じ文字列を2か所に持たずに済む（撮影ガイドの見出しは special 側にあるので、そちらは直接直した）。
+						// 後から見る手段がガイド自身しか無いため。
 						screenshotEntry: { onClick: openSkillsetGuide }
 					}
 				);
-				// 編成パネル（C-51）。収録データ（育成ウマ娘・サポートカード）は
-				// この画面を開いたときだけ読む（起動時には読まない）。
-				// **戻り値を捨てない**（71セッション目・段7の続き）。読めなかったカテゴリは
+				// 編成パネル。収録データ（育成ウマ娘・サポートカード）は上で読み始めてある。
+				// **戻り値を捨てない**。読めなかったカテゴリは
 				// core がトーストで知らせるので、ここは開発ログに残すだけ。
 				const trainingLoad = await trainingLoadP;
 				const trainingNg = (trainingLoad.sources || []).filter((s) => !s.ok).map((s) => s.key);
@@ -8136,15 +8090,12 @@
 				deckRosterPanel = UmaSkillDeckCore.createRosterPanel(
 					document.getElementById('deck-roster-panel'),
 					{
-						// 「＋新規」の中身（未保存の編成）をブラウザに残す（C-53。タブを切り替えても消えない）
+						// 「＋新規」の中身（未保存の編成）をブラウザに残す（タブを切り替えても消えない）
 						draftKey: DECK_DRAFT_SCOPE_KEY,
-						// 段8（C-120）: 編成のタブを出さず、②で選んでいるセットの編成を開く
+						// 編成のタブを出さず、②で選んでいるセットの編成を開く
 						setMode: true,
-						// 表に出ている●の数を①のタブの項目名の脇に出す（C-62 の (5) → 段7の (2)）
+						// 表に出ている●の数を①のタブの項目名の脇に出す
 						onSureCountChange: (n) => updateRosterBadge(n)
-						// **段7（2026-10-03）で getScopeSkillIds・getScopeChoices・onRemoveFromScope・onHiddenIdsChange を外した。**
-						// ①の「本育成スキルを除外する」は廃止し、②の各セットの「本育成編成」（core の中で完結）に置き換えたため。
-						// 本育成のぶんの受け渡しは core の中（rosterPtSource）で行う（段5 と同じ）。
 					}
 				);
 			} else {
@@ -8201,11 +8152,8 @@
 			document.getElementById('deck-undo-count').textContent = count;
 		}
 
-		// ①本育成編成の見出しの開閉（C-52）は、開く箱が無くなったので削除した
-		// （「αテスト」は C-62 の (4) で常時表示に、「?」は C-63 の (3) で削除）。
-
 		/* ------------------------------------------------------------
-		 * 本育成で得るスキルの数（C-62 の (5) → 段7の (2)）
+		 * 本育成で得るスキルの数
 		 *
 		 * ①の表に出ている●の数（絞り込み中はその中の数）を、①のタブの項目名の脇に出す。
 		 * 編成パネルの onSureCountChange から呼ばれる。0種でも「0種」と出す。
@@ -8223,7 +8171,7 @@
 		// ここでは区別せず、skillIds と name だけを見る。
 		function onDeckScopeSelected(selection) {
 			deckScope = selection || null;
-			// Step 2 の選択が変わったら、Step 1 の「重なっています」の表示も描き直す（C-51 の修正5）
+			// ②の選択が変わったら、①も描き直す
 			if (deckRosterPanel) deckRosterPanel.render();
 			const badge = document.getElementById('skill-count-badge');
 			deckTierByName = {};
@@ -8240,12 +8188,12 @@
 				return;
 			}
 			const entries = UmaSkillDeckCore.getSkillEntries(deckScope.skillIds);
-			// 分類（C-57 の (10)）。tiers に無い id は「優先」（core の tiers.of が既定を返す）
+			// 分類。tiers に無い id は「優先」（core の tiers.of が既定を返す）
 			entries.forEach(e => { deckTierByName[e.name] = UmaSkillDeckCore.tiers.of(deckScope.tiers, e.id); });
-			// 対象の節の因子を足す（C-2b）。並びは「スキル → 因子」で、
+			// 対象の節の因子を足す。並びは「スキル → 因子」で、
 			// **数えるときは分ける**（因子はスキルではないので、対象スキル数・検出数に入れない）
-			// T56: 節は FACTOR_SCOPE_OCR で決まる（遺伝子だけ。セットの scopes は見ない）
-			// T60: 節の中の因子は ocrFactorEntries（遺伝子は①の距離・脚質・バ場の指定に合うものだけ）
+			// 節は FACTOR_SCOPE_OCR で決まる（遺伝子だけ。セットの scopes は見ない）
+			// 節の中の因子は ocrFactorEntries（遺伝子は①の距離・脚質・バ場の指定に合うものだけ）
 			const skillNames = entries.map(e => e.name);
 			const scopes = FACTOR_SCOPE_OCR;
 			const factorNames = [];
@@ -8253,7 +8201,7 @@
 				if (scopes[s.key] !== true) return;
 				ocrFactorEntries(s).forEach(e => factorNames.push(e.name));
 			});
-			// T157（決定 630・631）: ◎ と ○ は正規化で同じ字になるが、②の名簿では別の項目として両方残す（buildScopeSkillDictionary）
+			// ◎ と ○ は正規化で同じ字になるが、②の名簿では別の項目として両方残す（buildScopeSkillDictionary）
 			const dict = buildScopeSkillDictionary(skillNames.concat(factorNames));
 			setActiveSkillDictionary(dict);
 			skillList = dict.list;
@@ -8263,8 +8211,8 @@
 			// スキルと同じ名前の因子があったらスキルの側として数える（先に入っているほう）。
 			const skillNorms = new Set(skillNames.map(n => normalizeText(n)));
 			factorNormSet = new Set(factorNames.map(n => normalizeText(n)).filter(n => !skillNorms.has(n)));
-			// **どちらの節の因子か**を引けるようにする（段G。印を節ごとに分けるため）。
-			// 数え方は変えない ―― factorOnlyList は下でこれまでどおり1本のまま作る。
+			// **どちらの節の因子か**を引けるようにする（印が節ごとに違うため）。
+			// 数えるほうは分けない ―― factorOnlyList は下で1本のまま作る。
 			factorMarkByNorm = new Map();
 			FACTOR_SCOPES.forEach(s => {
 				const m = CATALOG_MARKS[s.key];
@@ -8277,19 +8225,15 @@
 			skillOnlyList = skillList.filter(n => !factorNormSet.has(normalizeText(n)));
 			factorOnlyList = skillList.filter(n => factorNormSet.has(normalizeText(n)));
 
-			// ②のタブのバッジは**スキルの数だけ**（因子の数は下の選択の注記が別に出す。
-			// 段K までは B・C の行の件数バッジも出していたが、375px で3つを1行に並べるために外した）。
+			// ②のタブのバッジは**スキルの数だけ**。
 			// ここに「＋シナリオ因子N種＋遺伝子N種」を足すと、375px でタブの折り返しが変わる
-			// （段E-2 で直した箇所）
 			updateSkillCountBadge();
-			if (deckScope.skillIds.length > 0) badge.classList.remove('hidden');   // ②が空のときは「N種」を出さない（C-164。updateSkillCountBadge が隠す）
+			if (deckScope.skillIds.length > 0) badge.classList.remove('hidden');   // ②が空のときは「N種」を出さない（updateSkillCountBadge が隠す）
 			parseOcrDictionary(); // 辞書に書かれたスキル名がリストに存在するか再確認する
 			updateProcessBtn();
 		}
 
-		// ②のタブの「N種」（段7d の ⑫）。金スキルと、その前段の白スキルを両方取るときは合わせて1種に数える。
-		// 前段のデータは本育成編成のパネルが読むので、読み終えたときにも数え直す（UmaSkillDeckCore.onSkillPtLoaded）
-		/* T108: 「レース指定なし／本育成編成なし」: ①のタブを薄くして押せなくする・①を開いていれば②へ移る（タブの記憶は書かない）・結合画像の設定を映し直す */
+		/* 「レース指定なし／本育成編成なし」: ①のタブを薄くして押せなくする・①を開いていれば②へ移る（タブの記憶は書かない）・結合画像の設定を映し直す */
 		function applyNoPlanMode(on) {
 			const v = !!on;
 			if (v === noPlanMode) return;
@@ -8301,12 +8245,14 @@
 			}
 			syncStitchPartsUi();
 		}
+		// ②のタブの「N種」。金スキルと、その前段の白スキルを両方取るときは合わせて1種に数える。
+		// 前段のデータは本育成編成のパネルが読むので、読み終えたときにも数え直す（UmaSkillDeckCore.onSkillPtLoaded）
 		function updateSkillCountBadge(setSum) {
 			const badge = document.getElementById('skill-count-badge');
 			if (!badge || !deckMode) return;
-			// 段8・D（C-120）: ②のタブの脇の「N種」は、②の先頭の「X Pt/N種」の N（ON のランクの種＋継承固有。①で得るものは除く）と同じ値
+			// ②のタブの脇の「N種」は、②の先頭の「X Pt/N種」の N（ON のランクの種＋継承固有。①で得るものは除く）と同じ値
 			const sum = setSum !== undefined ? setSum : (deckTemplateManager && deckTemplateManager.getSetSummary ? deckTemplateManager.getSetSummary() : null);
-			// ②にスキルが1つも無い（照合の対象が無い・「元に戻す」などで空にした）ときは「N種」を出さない（C-164。古い値も残さない）
+			// ②にスキルが1つも無い（照合の対象が無い・「元に戻す」などで空にした）ときは「N種」を出さない（古い値も残さない）
 			if (!deckScope || !deckScope.skillIds || deckScope.skillIds.length === 0) { badge.textContent = ''; badge.classList.add('hidden'); return; }
 			if (sum) { badge.textContent = sum.factorKinds + '種'; badge.classList.remove('hidden'); return; }
 			const ids = UmaSkillDeckCore.getSkillEntries(deckScope.skillIds).filter(e => !factorNormSet.has(normalizeText(e.name))).map(e => e.id);
@@ -8316,25 +8262,25 @@
 		if (UmaSkillDeckCore.onSkillPtLoaded) UmaSkillDeckCore.onSkillPtLoaded(updateSkillCountBadge);
 
 		/* ============================================================
-		 * スキルセット画面のスクショから読み取る（スキルセットOCR フェーズa コミット4）
+		 * スキルセット画面のスクショから読み取る（スキルセットOCR）
 		 *
-		 * 入口は Deck 連携モードのステップ①（#deck-ocr-entry）。読み取りの本体は js/skillset-ocr.js
+		 * 入口は②の編集画面の「スクショで追加」（openSkillsetGuide）。読み取りの本体は js/skillset-ocr.js
 		 * （runSkillsetOcr）、結果の選択と確定は core の openSkillRowsPicker（「テキストで検索」と同じ報告）で、
-		 * ここは「ファイル選択 → 進捗 → 結果を core へ渡す」だけ。機能はコミット2・3で入れたものを画面に出すだけ。
-		 * 利用者向けの文面は HANDOFF C-24「確定した文面4件」（要約は core の formatRowsSummary、画像単位の知らせ 4b はここ）。
+		 * ここは「ファイル選択 → 進捗 → 結果を core へ渡す」だけ。
+		 * 利用者向けの文は、要約が core の formatRowsSummary、画像単位の知らせがここ。
 		 * ============================================================ */
 		let skillsetOcrBusy = false;
 		let skillsetOcrDevLog = []; // 開発ログ用（利用者向けの文ではない。タブごとの内訳・幅・文字高・読み直しはここだけ）
 		let skillsetGuideOpen = false;
 		let skillsetGuideReturnFocus = null;
-		// 撮影ガイドの参考画像（「スキルセット詳細」画面の例。DMM 版のスクショを幅 600px の WebP に縮小したもの。B節の運用の例外）。
+		// 撮影ガイドの参考画像（「スキルセット詳細」画面の例。DMM 版のスクショを幅 600px の WebP に縮小したもの。公開してよいと承認された画像）。
 		// キャッシュ対策はファイル名の版（日付）で行う: 差し替えるときは新しい名前で保存してここを直す（?v= ではなく名前で）。
 		// 空にすると画像を出さない（無い画像を取りに行って 404 のコンソールエラーを出さないため。test:visual / test:master が見る）。
 		const SKILLSET_GUIDE_IMAGE = 'img/skillset-guide-2026-09-14.webp';
 
-		// 入口（core の編集画面の4つ目のボタン）を押すと、まず撮影ガイド＝アップロードの画面を開く。
+		// 入口（core の編集画面の「スクショで追加」）を押すと、まず撮影ガイド＝画像を選ぶ画面を開く。
 		// ファイル選択はその中の「スクショを選ぶ」から。OS のファイル選択の裏でガイドが開きっぱなしにならないよう、
-		// 選ぶ瞬間にガイドを閉じる。「?」は同じガイドを開くだけ。
+		// 選ぶ瞬間にガイドを閉じる。
 		function openSkillsetGuide() {
 			if (skillsetGuideOpen) return;
 			skillsetGuideOpen = true;
@@ -8359,16 +8305,14 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * スキルパネルの切り出し画像を大きく見る（31セッション目。Step 0 調査の項目5）
+		 * スキルパネルの切り出し画像を大きく見る
 		 *
 		 * 呼ばれ方は2つ。(1) ピッカーの要確認の行の「画像を見る」（core が onShowPanel で渡してくる）、
 		 * (2) 下の「文字を読み取れなかったスキルパネル」の区画の画像。
 		 *
 		 * **本文のスクロール止めは「元の値を覚えて戻す」。** 無条件に '' へ戻さない。
-		 * 実測では core のスキル選択モーダルは body のスクロールを止めていない（止めているのは
-		 * この画面の撮影ガイド・使い方・引き出しだけ）ので、いまは '' に戻しても同じ結果になる。
-		 * ただしこれは**ピッカーの上に重ねる初めての層**なので、将来ガイドや引き出しの中から開かれても
-		 * 相手の指定を解いてしまわないように、覚えて戻す形にしておく（Step 0 調査の項目5の注意）。
+		 * いまは '' に戻しても同じ結果になるが、これは**ほかの小窓の上に重ねる層**なので、
+		 * ガイドや引き出しの中から開かれても相手の指定を解いてしまわないようにする。
 		 * ---------------------------------------------------------- */
 		let skillsetPanelOpen = false;
 		let skillsetPanelReturnFocus = null;
@@ -8401,10 +8345,9 @@
 		}
 
 		/**
-		 * 「文字を読み取れなかったスキルパネル」の区画を描く（31セッション目・確定文面4aの置き換え）。
+		 * 「文字を読み取れなかったスキルパネル」の区画を描く。
 		 *
-		 * 数は出さない。**おいもさんの決定2＝手1**（重複除去はせず見せ方で引き受ける）により N は
-		 * 「足りない数」ではなくなったので、数字を出すと「N個足りない」と読まれ続ける。
+		 * 数は出さない。重複を除いていないので「足りない数」ではなく、数字を出すと「N個足りない」と読まれる。
 		 * 並べた画像を見れば数は分かるうえ、注意書きで「すでに追加済みのものが含まれることがあります」と伝える。
 		 *
 		 * **画像が取れなかった行のフォールバック**: その行だけ画像の代わりに同じ大きさの枠を出す。
@@ -8471,13 +8414,13 @@
 				await worker.loadLanguage('jpn');
 				await worker.initialize('jpn');
 				initialized = true;
-				// 辞書はマスター445種（対象スキルセットの中身ではない）。因子OCRの辞書とは混ぜない（buildMasterDictionary はローカル）
+				// 辞書はマスターの全スキル（対象スキルセットの中身ではない）。因子OCRの辞書とは混ぜない（buildMasterDictionary はローカル）
 				const dict = SkillsetOcr.buildMasterDictionary(UmaSkillDeckCore.getMasterSkills().map(s => ({ id: String(s.id), name: s.name })));
 				const merged = await SkillsetOcr.runSkillsetOcr(files, {
 					worker: worker, dict: dict,
 					onProgress: (step, info) => {
 						// 「枚」は画像の枚数（ここは画像を数えているので枚のまま）。中の括弧は
-						// スキルの表示単位なので「スキルパネル」（利用者向けの語。C-24「確定文面の変更」）
+						// スキルの表示単位なので「スキルパネル」（利用者向けの語）
 						const head = '読み取り中… ' + (info.index + 1) + '／' + info.total + '枚';
 						prog.textContent = step === 'card' ? head + '（スキルパネル ' + info.done + '／' + info.cards + '）' : head;
 					}
@@ -8498,13 +8441,13 @@
 
 		/**
 		 * 読み取りの結果を画面に出す（runSkillsetOcr / mergeSkillsetResults の戻り値）。
-		 *  - 4b（画像単位の知らせ）は入口の下の枠。小さすぎる画像は既存の buildImageQualityNotice() をそのまま使い、
-		 *    カードが1枚も見つからなかった画像だけ専用の文（C-24 4b-2）。
-		 *  - 要約（文面1〜3）と行は core へ渡す。読み取った白も金も無いときはピッカーを開かない
+		 *  - 画像単位の知らせは入口の下の枠。小さすぎる画像は既存の buildImageQualityNotice() をそのまま使い、
+		 *    カードが1枚も見つからなかった画像だけ専用の文。
+		 *  - 要約と行は core へ渡す。読み取った白も金も無いときはピッカーを開かない
 		 *    （選ぶものが無いモーダルを開かないため）。
 		 *  - 文字を読み取れなかったパネルは `merged.unreadableRows` を受けて**入口の下の専用の区画**に画像で並べる
-		 *    （31セッション目。確定文面4aの置き換え。数は出さない＝決定2＝手1）。ピッカーの開閉とは独立。
-		 *  - タブごとの内訳・設定数・幅・文字高・読み直しは開発ログにだけ残す（利用者向けの行から外す決定）。
+		 *    （renderUnreadablePanels）。ピッカーの開閉とは独立。
+		 *  - タブごとの内訳・設定数・幅・文字高・読み直しは開発ログにだけ残す（利用者向けの行には出さない）。
 		 */
 		function showSkillsetScreenshotResult(merged) {
 			const white = merged.white || { accepted: 0, review: 0, unreadable: 0 };
@@ -8521,7 +8464,7 @@
 				' / 金' + gold.kinds + '種（' + gold.cards + '枚）' + ' / 文字高 中央値' + (merged.inkHeight ? merged.inkHeight.median : '—') + 'px');
 			console.log(skillsetOcrDevLog.join('\n'));
 
-			// 4b: 画像単位の知らせ
+			// 画像単位の知らせ
 			const skipped = ((merged.quality && merged.quality.skipped) || []).map(s => ({ label: 'スキルセット画面', name: s.name, kinds: s.kinds }));
 			const noCards = perImage.filter(im => im.quality && im.quality.ok && !skipped.some(s => s.name === im.name) &&
 				((im.kindCounts && (im.kindCounts.lavender + im.kindCounts.gold + im.kindCounts.unknown)) || 0) === 0).map(im => im.name);
@@ -8538,7 +8481,7 @@
 			document.getElementById('deck-ocr-warn-content').textContent = blocks.join('\n\n');
 			warnWrap.classList.toggle('hidden', blocks.length === 0);
 
-			// 読み取れなかったスキルパネルの区画（31セッション目。確定文面4aの置き換え）。
+			// 読み取れなかったスキルパネルの区画。
 			// ピッカーを開くかどうかに関わらず、1つ以上あれば出す
 			const unreadableRows = Array.isArray(merged.unreadableRows) ? merged.unreadableRows : [];
 			renderUnreadablePanels(unreadableRows);
@@ -8560,10 +8503,6 @@
 		 *
 		 * 行き先2つ（照合結果 / 画像結合レビュー）で同じ骨格を使う。
 		 * 同時に開くのは1つだけで、背景の暗転は1枚を共有する。
-		 *
-		 * 以前は UmaSkill Deck（uma-skill-deck.html を iframe で読む）の引き出しもあったが、
-		 * T92 で旧 Deck を実質停止にし、FAB の項目は Deck (αテスト) のページを開くだけにしたので外した（124）。
-		 * 右の引き出しの作り直しは、あとの別の作業で扱う。
 		 * ============================================================ */
 
 		// 各引き出しの定義。onOpen / onClose はその引き出し固有の後始末。
@@ -8587,14 +8526,14 @@
 			const finish = () => { if (openDrawerKey !== key) el.hidden = true; };
 			el.addEventListener('transitionend', finish, { once: true });
 			setTimeout(finish, 400);
-			// 結合画像の引き出しの中の「結合画像の設定」は、引き出しと一緒に閉じる（T96）
+			// 結合画像の引き出しの中の「結合画像の設定」は、引き出しと一緒に閉じる
 			if (key === 'stitch') closeStitchSettings({ keepFocus: true });
 			if (def.onClose) def.onClose();
 		}
 
 		function openDrawer(key) {
 			applySideMode();
-			// T272: 並べているときは結合画像も照合結果の引き出しの中にあるので、どちらを開く指示でもそちらを開く
+			// 並べているときは結合画像も照合結果の引き出しの中にあるので、どちらを開く指示でもそちらを開く
 			if (sideOn && key === 'stitch') { key = 'result'; updateStitchSaveNameUi(); }
 			if (openDrawerKey === key) return;
 			if (openDrawerKey) collapseDrawer(openDrawerKey); // 開いていた別の引き出しを畳む
@@ -8608,7 +8547,7 @@
 			backdrop.hidden = false;
 			el.hidden = false;
 			document.getElementById('fab-nav').hidden = true;
-			// 固定の「元に戻す」も引き出しの間は隠す（もとは Deck の引き出しの中に Deck 自身の「元に戻す」があり二重に見えたため）
+			// 固定の「元に戻す」も引き出しの間は隠す
 			document.getElementById('deck-undo-btn').hidden = true;
 			// hidden を外した直後に .open を付けてもトランジションが走らないため、
 			// 一度レイアウトを確定させてからクラスを付ける。
@@ -8620,7 +8559,7 @@
 			// 見に行った時点で未読は消す（自動で開いた場合も同じ）。並べているときは両方見えているので両方消す。
 			if (sideOn) { fabUnseen.result = false; fabUnseen.stitch = false; updateFabBadges(); }
 			else if (fabUnseen[key]) { fabUnseen[key] = false; updateFabBadges(); }
-			else updateResultTabs();   // 未読が無くても、選択中のタブは引き直す（C-62 の (9)）
+			else updateResultTabs();   // 未読が無くても、選択中のタブは引き直す
 			document.getElementById(def.trigger).setAttribute('aria-expanded', 'true');
 			document.getElementById(def.close).focus();
 			if (window.lucide) lucide.createIcons();
@@ -8655,7 +8594,7 @@
 		/* ============================================================
 		 * 画面固定ナビ（右下・折りたたみFAB）
 		 *
-		 * 行き先は3つとも引き出しパネル。ここは「どれを開くか」を決めるだけで、
+		 * 照合結果と結合画像は引き出しパネルを開く。ここは「どれを開くか」を決めるだけで、
 		 * 開閉そのものは openDrawer() / closeDrawer() が持つ。
 		 *
 		 * 「新着」の判定は専用のフラグを増やさず、既にある完了の印をそのまま使う:
@@ -8666,7 +8605,6 @@
 		 * ============================================================ */
 		let fabOpen = false;
 		// 2つとも「未読 ＝ その引き出しをまだ開いていない」。開いたら消える。
-		// FAB の「Deck (αテスト)」はページを開くだけで、旧 Deck の取り込み待ちのバッジは出さない（T92・124）。
 		let fabUnseen = { stitch: false, result: false };
 
 		// 結果の実体と、まだ無いときに出す案内。両者は排他で切り替える。
@@ -8686,17 +8624,16 @@
 			document.getElementById(sec.empty).hidden = ready;
 			sectionReady[key] = !!ready;
 			updateResultTabs();
-			// 結合画像の引き出しの中の「結合画像の設定」の丸ボタンと「画像を更新」（T96）
+			// 結合画像の引き出しの中の「結合画像の設定」のボタンと「画像を更新」
 			if (key === 'stitch') { updateDrawerStitchFab(); updateStitchRefreshUi(); }
 		}
 
 		/* ------------------------------------------------------------
-		 * 引き出しの中のタブ（C-62 の (9)）
+		 * 引き出しの中のタブ
 		 *
-		 * **引き出しは2つのまま**（#result-drawer と #stitch-drawer）で、タブは
-		 * 「いま開いていないほうの引き出しへ行く」ための導線として置いてある。
-		 * 段5（1引き出し＋タブへ統合）は引き続き見送り中で、着手したときには
-		 * このタブ帯がそのまま中のパネルの切り替えになる（作り直しにならない）。
+		 * **引き出しは2つ**（#result-drawer と #stitch-drawer）で、タブは
+		 * 「いま開いていないほうの引き出しへ行く」ための導線。
+		 * 1つの引き出しにまとめる案は見送り中（C-60）。
 		 *
 		 * タブ帯は2つの引き出しに1本ずつあり、id の頭がその引き出しの名前
 		 * （`result-tab-*` と `stitch-tab-*`）。中身が無い行き先は押せず、
@@ -8714,8 +8651,7 @@
 			openDrawer(key);
 		}
 
-		// 2本のタブ帯の見た目（選択中・押せるか・ラベル・未読の点）を、いまの状態に合わせる。
-		/* T272: 並べる表示（幅1200px以上・照合結果と結合画像の両方がある）の出入り。
+		/* 並べる表示（幅1200px以上・照合結果と結合画像の両方がある）の出入り。
 		   並べる＝結合画像の中身と設定の小窓を、照合結果の引き出しの左の欄へ移す。やめる＝結合画像の引き出しへ戻す。 */
 		const sideMq = window.matchMedia ? window.matchMedia('(min-width: 1200px)') : null;
 		let sideOn = false;
@@ -8737,6 +8673,7 @@
 		}
 		if (sideMq && sideMq.addEventListener) sideMq.addEventListener('change', applySideMode);
 
+		// 2本のタブ帯の見た目（選択中・押せるか・ラベル・未読の点）を、いまの状態に合わせる。
 		function updateResultTabs() {
 			applySideMode();
 			RESULT_TAB_KEYS.forEach((strip) => {
@@ -8770,9 +8707,9 @@
 			next.click();
 		}
 
-		/* C-132: 「＋」の展開の「セット」「レース」。帯に同じボタンがあるときだけ出す（新UI・名前を編集していないとき）。
+		/* 「＋」の展開の「セット」「レース」。帯に同じボタンがあるときだけ出す（新UI・名前を編集していないとき）。
 		   レースが選ばれているときは、帯のボタンと同じ短い表記（例「京都 芝3000m」）を添える */
-		// C-235: 「セット」は帯のセット名（押すと編成セットの小窓）、「レース」はタイトルの行のレース条件のボタンを呼ぶ
+		// 「セット」は帯のセット名（押すと編成セットの小窓）、「レース」はタイトルの行のレース条件のボタンを呼ぶ
 		function fabSetBarBtn(act) {
 			const host = document.getElementById(act === 'set-race' ? 'hdr-race-slot' : 'deck-set-bar');
 			return host && !host.hidden ? host.querySelector('[data-usd-act="' + act + '"]') : null;
@@ -8786,7 +8723,7 @@
 			const on = !!raceBtn && raceBtn.getAttribute('aria-pressed') === 'true';
 			const text = document.getElementById('fab-race-text');
 			text.hidden = !on;
-			// T108: 新しいモードは短い形（「レース／本育成編成なし」）
+			// 「レース指定なし／本育成編成なし」のときは短い形（「レース／本育成編成なし」）
 			text.textContent = on ? (raceBtn.getAttribute('data-usd-short') || (raceBtn.textContent || '').replace('▾', '').trim()) : '';
 		}
 		function fabOpenSetBar(act) {
@@ -8814,7 +8751,7 @@
 			document.getElementById('fab-dot-stitch').hidden = !fabUnseen.stitch;
 			document.getElementById('fab-dot-result').hidden = !fabUnseen.result;
 			updateFabUnseenDot();
-			// 引き出しの中のタブにも同じ未読を映す（C-62 の (9)）
+			// 引き出しの中のタブにも同じ未読を映す
 			updateResultTabs();
 		}
 
@@ -8839,7 +8776,7 @@
 			replayFabPulse(key);
 		}
 
-		/* T173（決定 702）: 新しい結果が出たら、その行き先の赤い点（とメインボタンの点）を
+		/* 新しい結果が出たら、その行き先の赤い点（とメインボタンの点）を
 		 * もう一度5回光らせる。点が出たままで脈動を終えていても最初から光り直す。
 		 * 隠れている点はアニメーションを持たない（出たときに CSS が最初から光らせる）。
 		 * exam.html にも同じ関数がある。 */
@@ -8863,11 +8800,11 @@
 
 		// メニュー外タップで閉じる（開いたままスクロールして誤爆するのを防ぐ）
 		document.addEventListener('click', (e) => {
-			// 引き出しの中の「結合画像の設定」は、パネルと丸ボタンの外（引き出しの本文など）を押すと閉じる（T96。exam と同じ。
+			// 引き出しの中の「結合画像の設定」は、パネルと開くボタンの外（引き出しの本文など）を押すと閉じる（exam と同じ。
 			// 開いた直後に lucide.createIcons() がアイコンを作り直すので contains() ではなく composedPath() で見る）
 			if (stitchSettingsOpen) {
 				const path = e.composedPath ? e.composedPath() : [];
-				const onSetBtn = path.some(el => el && el.classList && el.classList.contains('stitch-set-btn'));   // T212-H2: 開くボタンは各セットの箱の「結合画像の設定」
+				const onSetBtn = path.some(el => el && el.classList && el.classList.contains('stitch-set-btn'));   // 開くボタンは各セットの箱の「結合画像の設定」
 				if (!path.includes(document.getElementById('stitch-drawer-pop')) && !onSetBtn) closeStitchSettings({ keepFocus: true });
 			}
 			if (!fabOpen) return;
@@ -8881,40 +8818,40 @@
 			if (skillsetPanelOpen) closeSkillsetPanel();
 			else if (uiNoticeOpen) closeUiNotice();
 			else if (skillsetGuideOpen) closeSkillsetGuide();
-			// 結合画像の引き出しの中の「結合画像の設定」は、引き出しより手前にあるので先に閉じる（T96）
+			// 結合画像の引き出しの中の「結合画像の設定」は、引き出しより手前にあるので先に閉じる
 			else if (stitchSettingsOpen) closeStitchSettings();
-			// 右下のボタン群から開いた「結合画像の設定」（T98）
+			// 右下のボタン群から開いた「結合画像の設定」
 			else if (fabStitchSettingsOpen) closeFabStitchSettings();
 			else if (openDrawerKey) closeDrawer();
 			else if (fabOpen) setFabOpen(false);
 			else return;
 			// 処理したことを知らせる。core 側もスキル選択モーダルの中のサブ画面を Esc で閉じるので、
-			// 印を立てないと「画像を閉じる」と「サブ画面を閉じる」が一度に起きる（32セッション目）。
+			// 印を立てないと「画像を閉じる」と「サブ画面を閉じる」が一度に起きる。
 			e.preventDefault();
 		});
 
 		/* ============================================================
-		 * Deck (αテスト) へ送る（T92・段4 の 4-2。C-275 の 1）
+		 * Deck (αテスト) へ送る
 		 *
-		 * ③の照合結果の「Deck (αテスト)に送る」（旧 UmaSkill Deck の取り込みの案内があった所。123）で、
-		 * 親セット（親と祖2人、または親だけ）の結果を localStorage の umaDeck:send に書き、
-		 * 新しいタブで deck-alpha-register.html を開く
+		 * ③の照合結果の「Deck (αテスト)に登録する」で、親セット（親と祖2人、または親だけ）の結果を
+		 * この画面の中で登録する（帯と取り消しは js/deck-alpha-send-ui.js）。
+		 * 部品を読み込めないときは、結果を localStorage の umaDeck:send に書き、新しいタブで deck-alpha-register.html を開く
 		 * （URL に ? も # も付けない＝恒久ルール32。形は js/deck-alpha-register.js の冒頭）。
 		 * 新しいタブにするのは、③の結果（画像・照合）をこのページに残すため。開けなければこのタブで開く。
-		 * FAB の「Deck (αテスト)」も同じ開き方で deck-alpha.html を開く（124）。
+		 * FAB の「Deck (αテスト)」も同じ開き方で deck-alpha.html を開く。
 		 * - 送るのは親セットの単位。親が読めているセットだけ。祖2人とも読めていれば3人、そうでなければ親だけ。
 		 *   親Aセット・親Bセットの両方で親が読めているときは、どちらを送るかを小窓で選ぶ。
 		 * - 白スキルは②のスキルの id（deckSkillIdByName）、遺伝子は遺伝子の id。★を測れなかったものは -1。
 		 *   シナリオ因子は③で読まない（FACTOR_SCOPE_OCR）ので送らない。
 		 * - 緑因子は、判定のときに readGreenFactor() が読んだもの（personGreen）。
-		 * - 青・赤因子は、判定のときに readTopBlueRed() が読んだもの（personTop。T116）。段が見つからなければ null、見つかって名前が決まらなければ [null, ★]。
-		 * - 持ち主（自分／フレンド）は登録の画面で選ぶ（ここでは 'self'）。
-		 * - 新UI（Deck連携）のあいだだけボタンと停止の1行を出す。旧UIは変えない。
+		 * - 青・赤因子は、判定のときに readTopBlueRed() が読んだもの（personTop）。段が見つからなければ null、見つかって名前が決まらなければ [null, ★]。
+		 * - 持ち主（自分／フレンド）は登録のあとに選ぶ（ここでは 'self'）。
+		 * - 新UI（Deck連携）のあいだだけボタンを出す。旧UIは変えない。
 		 * ============================================================ */
 		const DECK_ALPHA_SEND_KEY = 'umaDeck:send';
 		const DECK_ALPHA_REGISTER_URL = 'deck-alpha-register.html';
 		const DECK_ALPHA_URL = 'deck-alpha.html';
-		/* T126（決定 418）: 人ごとの結合画像は、結合のときに js/deck-alpha-images.js が別の IndexedDB に書く（buildStitchedSetImage）。
+		/* 人ごとの結合画像は、結合のときに js/deck-alpha-images.js が別の IndexedDB に書く（buildStitchedSetImage）。
 		 * 送る JSON には印（img: { slot, token }）だけを入れる。入れるのは、結合したときのファイル（deckAlphaShotToken）と
 		 * OCR の時点のファイル（deckAlphaOcrToken）が同じ人だけ（OCR のあとに画像を入れ替えて結合し直すと、別の人の画像になるため） */
 		const DECK_ALPHA_IMG_FROM = 'star';
@@ -8938,20 +8875,20 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 緑因子（継承固有）の読み取り（T92）
+		 * 緑因子（継承固有）の読み取り
 		 *
 		 * 因子の画面のいちばん上の段（左上＝青因子・右上＝赤因子・左下＝緑因子〔継承固有〕）は、いつもの読み取り
 		 * （detectSkillRows の listTop より下）では読まない。UmaExam のめろっぷ拡張モード（exam.html の
-		 * findMelopTopLayout・C-101）と同じ手がかり ――「青い帯のすぐ下に、全幅でない緑の帯」―― で左下のチップの位置を決め、
+		 * findMelopTopLayout）と同じ手がかり ――「青い帯のすぐ下に、全幅でない緑の帯」―― で左下のチップの位置を決め、
 		 * その白抜きの文字だけを OCR にかけて、育成ウマ娘の固有スキルの名前（data/training-umamusume.json の initialSkills）から選ぶ。
 		 * - 誤った名前を入れるより null を優先する: 1文字ずつの違い（levenshtein）が名前の長さの 1/3 以下で、
 		 *   2番目に近い名前より2文字以上近いときだけ決める。決まらなければ、近い名前が2つ以上あれば候補（greenCands）、無ければ null。
 		 * - 白い文字を拾う明るさの境を 215 → 180 の2段で試す（画質が落ちると白が濁る）。名前が決まった段で止める。
-		 * - T107: 境の2段で決まらないときだけ、緑の値の濃淡を残して読む（文字の高さ 96・128）。名前の決め方は同じ。
-		 *   RGB の最小はこの欄では青の値で、動画や JPEG では色の情報が粗くて線が崩れる。緑の値は線が鋭い（C-304）。
+		 * - 境の2段で決まらないときだけ、緑の値の濃淡を残して読む（文字の高さ 96・128）。名前の決め方は同じ。
+		 *   RGB の最小はこの欄では青の値で、動画や JPEG では色の情報が粗くて線が崩れる。緑の値は線が鋭い。
 		 * - ★はチップの下の金色の数（めろっぷと同じ数え方）。数えられなければ -1。
 		 * - 位置の見つかった最初の画像だけを使う（いちばん上の段が写っていない画像だけなら null）。
-		 * test-images の実物14人（Archive を含む）で 14人とも正しい名前・誤り 0（2026-11-03）。検査は tests/ocr/run-green-tests.mjs。
+		 * 実物の画像での検査は tests/ocr/run-green-tests.mjs。
 		 * ------------------------------------------------------------ */
 		const GREEN_TEXT_LEVELS = [215, 180];
 		const GREEN_GRAY_HEIGHTS = [96, 128];
@@ -9033,7 +8970,7 @@
 			ctx.putImageData(img, pad, pad);
 			return canvas;
 		}
-		/** チップの文字を緑の値の濃淡のまま、地を白・文字を黒に伸ばした切り出し（T107）。切り出す範囲は greenFactorTextCanvas と同じ */
+		/** チップの文字を緑の値の濃淡のまま、地を白・文字を黒に伸ばした切り出し。切り出す範囲は greenFactorTextCanvas と同じ */
 		function greenFactorGrayCanvas(base, L, targetH) {
 			const h = L.h;
 			const cx0 = Math.round(L.x0 + h * 0.76);
@@ -9085,13 +9022,13 @@
 			for (let i = 0; i < files.length; i++) {
 				let base, img;
 				try { img = await loadImage(files[i]); base = toBaseCanvas(img); } catch (e) { continue; }
-				if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限（T224）
-				// T222: 因子一覧（6人分）の画は、固有の緑の札を印の位置から読む（緑の札の無い画は次の画へ）
+				if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限
+				// 因子一覧（6人分）の画は、固有の緑の札を印の位置から読む（緑の札の無い画は次の画へ）
 				const six = (window.UmaFactorList && files[i].factorList6) ? UmaFactorList.topCards6(base, files[i], img.naturalHeight) : undefined;
 				const L = six !== undefined ? (six && six.green ? six.green.layout : null) : findGreenFactorLayout(base);
 				if (!L) continue;
 				const out = { name: null, stars: six ? six.green.stars : greenFactorStars(L), cands: null, texts: [] };
-				// 境の2段 → 緑の値の濃淡（T107）の順に試し、名前が決まった段で止まる
+				// 境の2段 → 緑の値の濃淡の順に試し、名前が決まった段で止まる
 				const tries = GREEN_TEXT_LEVELS.map(level => () => greenFactorTextCanvas(base, L, level))
 					.concat(GREEN_GRAY_HEIGHTS.map(height => () => greenFactorGrayCanvas(base, L, height)));
 				for (const makeCanvas of tries) {
@@ -9108,7 +9045,7 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * いちばん上の段の青因子・赤因子の読み取り（T116）
+		 * いちばん上の段の青因子・赤因子の読み取り
 		 *
 		 * exam.html の同じ名前の関数の写し（読み方は UmaExam と同じ。緑因子と同じく共有のファイルにはしない。js/common.js は変えない）。
 		 * 名前と中身を exam.html と同じに保つ（検査 blocks-127 が一致を確かめる）。読み方の説明は exam.html の同じ関数の上。
@@ -9259,8 +9196,8 @@
 			for (let i = 0; i < files.length; i++) {
 				let base, img;
 				try { img = await loadImage(files[i]); base = toBaseCanvas(img); } catch (e) { continue; }
-				if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限（T224）
-				// T222: 因子一覧（6人分）の画は、青・赤の札を印の位置から読む（青の札の無い画は次の画へ。戻り値の形は同じ）
+				if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限
+				// 因子一覧（6人分）の画は、青・赤の札を印の位置から読む（青の札の無い画は次の画へ。戻り値の形は同じ）
 				if (window.UmaFactorList && files[i].factorList6) {
 					const six = UmaFactorList.topCards6(base, files[i], img.naturalHeight);
 					if (!six || !six.blue) continue;
@@ -9331,7 +9268,7 @@
 			try {
 				const roster = deckRosterPanel ? deckRosterPanel.getRoster() : null;
 				race = roster && roster.race && roster.race.id ? roster.race.id : null;
-				noPlan = !!roster && UmaSkillDeckCore.outside.isNoPlan(roster);   // T108: 独立したまとまりへ送る
+				noPlan = !!roster && UmaSkillDeckCore.outside.isNoPlan(roster);   // 独立したまとまりへ送る
 				const sel = roster ? UmaSkillDeckCore.outside.resolvedFilterOf(roster) : {};
 				style = sel.style || null;
 			} catch (e) { race = null; style = null; noPlan = false; }
@@ -9341,8 +9278,8 @@
 			if (noPlan) out.noPlan = true;
 			return out;
 		}
-		/* T268: 押すと確認の画面を開かずに、この画面の中で登録する（帯と取り消しは js/deck-alpha-send-ui.js）。
-		   部品を読み込めないときは、今までどおり umaDeck:send に書いて登録の画面を開く */
+		/* 押すと確認の画面を開かずに、この画面の中で登録する（帯と取り消しは js/deck-alpha-send-ui.js）。
+		   部品を読み込めないときは、umaDeck:send に書いて登録の画面を開く */
 		function sendSetViaRegisterPage(json) {
 			try { localStorage.setItem(DECK_ALPHA_SEND_KEY, JSON.stringify(json)); }
 			catch (e) { showToast('送れませんでした'); return; }
@@ -9433,23 +9370,22 @@
 		}
 
 		/**
-		 * Deck への導線（FABの「Deck (αテスト)」・③の照合結果の「Deck (αテスト)に送る」）を、
+		 * Deck への導線（FABの「Deck (αテスト)」・③の照合結果の「Deck (αテスト)に登録する」）を、
 		 * 新UIのあいだだけ出す。旧UIはいずれ廃止する過渡的な姿なので、
 		 * そちらにDeckの入口を残しておくと「どちらでも同じことができる」ように
 		 * 見えてしまい、移行の判断を鈍らせる。
 		 *
-		 * 旧 UmaSkill Deck は T92 で実質停止にした（123・124）。③の取り込みの案内と FAB のバッジ・
-		 * 中で開く引き出しは外したが、OCR結果の受け渡し自体（writeOcrHandoff）は今のまま続ける
-		 * （uma-skill-deck.html を直接開けば従来どおり取り込める）。
+		 * 旧 UmaSkill Deck への入口は無いが、OCR結果の受け渡し（writeOcrHandoff）は続ける
+		 * （uma-skill-deck.html を直接開けば取り込める）。
 		 */
 		function updateDeckEntryVisibility() {
 			const item = document.getElementById('fab-item-deck');
 			if (item) item.hidden = !deckMode;
-			// 右下の「結合画像の設定」（T98）も新UIのあいだだけ。旧UI へ切り替えたら開いていたパネルも閉じる
+			// 右下の「結合画像の設定」も新UIのあいだだけ。旧UI へ切り替えたら開いていたパネルも閉じる
 			const settingsItem = document.getElementById('fab-item-settings');
 			if (settingsItem) settingsItem.hidden = !deckMode;
 			if (!deckMode) closeFabStitchSettings({ keepFocus: true });
-			// 結合画像の設定（T96）: 新UI は「結合画像の設定」、旧UI は「種類の枠」のチェック
+			// 結合画像の設定: 新UI は「結合画像の設定」、旧UI は「種類の枠」のチェック
 			updateStitchPartsPlacement();
 			fabSyncSetItems();
 			updateDeckAlphaSendButton();
@@ -9459,7 +9395,7 @@
 	</script>
 
 	<!-- ===== 引き出しパネル =====
-	     行き先は3つとも同じ骨格（.uma-drawer）。背景の暗転は1枚を共有し、
+	     行き先は2つとも同じ骨格（.uma-drawer）。背景の暗転は1枚を共有し、
 	     同時に開くのは1つだけ。開閉は openDrawer() / closeDrawer() が管理する。 -->
 	<div id="drawer-backdrop" class="uma-drawer-backdrop" hidden onclick="closeDrawer()"></div>
 
@@ -9477,14 +9413,10 @@
 				</button>
 			</div>
 		</div>
-		<!-- 引き出しの中のタブ（C-62 の (9)）。**引き出しは2つのまま**で、押すともう一方の
+		<!-- 引き出しの中のタブ。**引き出しは2つ**で、押すともう一方の
 		     引き出しへ切り替える（openDrawer が開いていた側を畳んでから開く）。
-		     exam は1つの引き出しの中でパネルを切り替えるが（C-18）、special で同じ形にするのが
-		     C-59 の段5 で、**段5 は引き続き見送り中**（理由と着手の条件は C-60 の6節）。
-		     ここで作ったタブ帯は、段5 に着手したときにそのまま「1つの引き出しの中のタブ」になるので、
-		     作り直しにはならない。
 		     中身がまだ無い行き先は押せない（ラベルにも「（なし）」を出す）。未読の点はタブの右に出すので、
-		     OCR＋結合を1回で走らせて照合結果が開いたとき、結合画像の側に点が見えて行けることが分かる。
+		     開いていない側に新しい結果があることが分かる。
 		     骨格の CSS は css/shell.css（.drawer-tabs / .drawer-tab）。 -->
 		<div class="drawer-tabs" role="tablist" aria-label="結果の種類" onkeydown="onResultTabKeydown(event)">
 			<button type="button" role="tab" class="drawer-tab" id="result-tab-stitch"
@@ -9515,10 +9447,8 @@
 			<div class="uma-drawer-content">
 				<div id="result-wrap" class="hidden">
 
-					<!-- ===== Deck (αテスト) へ送る（T92・123） =====
-					     以前はここに旧 UmaSkill Deck への取り込みの案内（見出し・本文・旧 Deck を開くボタン）があった。
-					     旧 Deck を実質停止にしたので、送るボタンと停止の1行だけにした（T212-A: 停止の1行も外した。台帳 031・デ97）。新UI で、親が読めている親セットが
-					     あるときだけ出す（updateDeckAlphaSendButton）。旧 Deck への受け渡し（writeOcrHandoff）は今のまま続ける。 -->
+					<!-- ===== Deck (αテスト) へ送る =====
+					     新UI で、親が読めている親セットがあるときだけ出す（updateDeckAlphaSendButton）。 -->
 					<div id="deck-alpha-send-note" class="hidden mb-6">
 						<button type="button" id="deck-alpha-send-btn" onclick="sendToDeckAlpha(this)" class="uma-btn uma-btn--primary uma-btn--lg btn-deck-accent deck-accent w-full" aria-haspopup="dialog">
 							<i data-lucide="send" class="w-4 h-4"></i>
@@ -9529,7 +9459,7 @@
 					<!-- サマリーカード（アップロード人数に応じてJSで生成） -->
 					<div id="stat-grid" class="grid grid-cols-4 gap-3 mb-6"></div>
 
-					<!-- 検索・絞り込み・コピーを包む箱（スマホで1つの格子に、PC で1本の行に組む。T100） -->
+					<!-- 検索・絞り込み・コピーを包む箱（スマホで1つの格子に、PC で1本の行に組む） -->
 					<div id="result-ctrlbox">
 					<!-- 検索・フィルターバー -->
 					<div class="rc-ctrl flex flex-col sm:flex-row items-center justify-between gap-3 mb-4">
@@ -9544,8 +9474,7 @@
 						</div>
 					</div>
 
-					<!-- ★の数をコピーするボタン。以前は引き出しの見出し（「閉じる」の左）にあり、
-					     実機で気づかれなかったので、結果の一覧のすぐ上へ移した。 -->
+					<!-- ★の数をコピーするボタン。引き出しの見出しに置くと気づかれないので、結果の一覧のすぐ上に置く。 -->
 					<div id="result-copy-slot" class="flex justify-end mb-2">
 						<button type="button" id="result-copy-btn" onclick="copyToClipboard()" class="uma-btn uma-btn--neutral">
 							<i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -9578,7 +9507,7 @@
 		</div>
 	</aside>
 
-	<!-- 画像結合レビュー（SNS投稿用・β）。中身は画像なのでDeckと同じ幅でよい。 -->
+	<!-- 画像結合レビュー（SNS投稿用・β）。中身は画像なので、幅は引き出しの基本のまま。 -->
 	<aside id="stitch-drawer" class="uma-drawer" hidden role="dialog" aria-modal="true" aria-label="画像結合レビュー">
 		<div class="uma-drawer-header">
 			<div class="flex items-center gap-2 min-w-0">
@@ -9591,7 +9520,7 @@
 				<span>閉じる</span>
 			</button>
 		</div>
-		<!-- 照合結果の引き出しと対になるタブ帯（C-62 の (9)）。同じ2つを同じ順で並べ、
+		<!-- 照合結果の引き出しと対になるタブ帯。同じ2つを同じ順で並べ、
 		     こちらでは「結合画像」が選択中。 -->
 		<div class="drawer-tabs" role="tablist" aria-label="結果の種類" onkeydown="onResultTabKeydown(event)">
 			<button type="button" role="tab" class="drawer-tab" id="stitch-tab-stitch"
@@ -9621,7 +9550,7 @@
 			<div class="uma-drawer-content">
 				<div id="stitch-result-wrap" class="hidden">
 					<div id="stitch-result-content" class="space-y-4"></div>
-					<!-- 保存するときの名前。結果を見てから名付けられるよう、画像の下に1つだけ置く（T272: 画像を画面に収める高さを増やすため、画像の上から下へ移した）。
+					<!-- 保存するときの名前。結果を見てから名付けられるよう、画像の下に1つだけ置く（画像の上に置くと、画像を画面に収める高さが減る）。
 					     #stitch-result-content の外なので、結果ブロックを作り直しても入力が消えない。
 					     使えない文字は打った時点で全角へ直す（ブラウザに任せると黙ってアンダーバーに
 					     変えられ、画面に出ている名前と実際のファイル名がずれるため）。 -->
@@ -9638,11 +9567,11 @@
 				</div>
 			</div>
 		</div>
-		<!-- ===== 引き出しの中の「結合画像の設定」（T96・C-284。exam.html の #stitch-drawer-pop と同じ作り） =====
-		     T212-H2: 開くのは右下の丸ボタンでなく、各セットの箱の「PNGをダウンロード」の左の「結合画像の設定」（.stitch-set-btn。makeStitchSetBtn）。
+		<!-- ===== 引き出しの中の「結合画像の設定」（exam.html の #stitch-drawer-pop と同じ作り） =====
+		     開くのは、各セットの箱の保存のボタンの左の「結合画像の設定」（.stitch-set-btn。makeStitchSetBtn）。
 		     新UI で結合画像があるときだけ出す（updateDrawerStitchFab）。
 		     押すと設定パネル（.uma-popover--drawer。641px 以上は引き出しの上寄り、640px 以下は引き出しの下辺からのシート）を開く。
-		     中身は③と同じ renderStitchPartsPanel（模式図つき〔T106〕・id は drawer-）と「画像を更新」。
+		     中身は③と同じ renderStitchPartsPanel（模式図つき・id は drawer-）と「画像を更新」。
 		     チェックを変えただけでは作り直さず、「画像を更新」で OCR を回さずに作り直す（updateStitchRefreshUi / refreshStitchedImages）。
 		     閉じ方は ✕・パネルの外（引き出しの本文）のクリック・Esc（Esc は引き出しより先にこちらを閉じる）。 -->
 		<div id="stitch-drawer-pop" class="uma-popover uma-popover--drawer" hidden role="dialog" aria-labelledby="stitch-drawer-pop-title">
@@ -9669,8 +9598,8 @@
 	</aside>
 
 	<!-- ===== 画面固定ナビ（右下・折りたたみFAB） =====
-	     子要素の並び順は「上→下」＝「使用頻度の低い→高い」。メインボタンに一番近い
-	     UmaSkill Deck が最頻用。バッジの出し入れは JS の updateFabBadges() が担当する。 -->
+	     子要素は書いた順に「上→下」へ並び、いちばん下がメインボタン。
+	     バッジの出し入れは JS の updateFabBadges() が担当する。 -->
 	<div id="fab-nav" class="uma-fab-nav">
 		<button id="fab-item-stitch" type="button" class="uma-fab-item" onclick="fabGoTo('stitch')">
 			<span>画像結合レビュー</span>
@@ -9688,7 +9617,7 @@
 			</span>
 		</button>
 
-		<!-- 結合画像の設定（T98・C-285。決定 171＝T96-2 の回答。exam.html の #fab-item-settings と同じ）。右下に浮かせる小さなパネル（#stitch-settings-pop）を開く。
+		<!-- 結合画像の設定（exam.html の #fab-item-settings と同じ）。右下に浮かせる小さなパネル（#stitch-settings-pop）を開く。
 		     結合画像が無くても開ける。「画像を更新」はここには置かない。新UIのあいだだけ出す（updateDeckEntryVisibility） -->
 		<button id="fab-item-settings" type="button" class="uma-fab-item" onclick="fabOpenStitchSettings()"
 			aria-controls="stitch-settings-pop" aria-expanded="false" hidden>
@@ -9699,10 +9628,8 @@
 		</button>
 
 		<!-- Deck へ向かうボタンだけは Deck 側のアクセント（藍）で塗り、行き先を色で示す。
-		     新UIのあいだだけ出す（updateDeckEntryVisibility）。既定の旧UIでは出さないので
-		     hidden を書いた状態で置いてある。
-		     T92（124）: 旧 UmaSkill Deck の引き出しをやめ、押すと deck-alpha.html を開く（fabOpenDeckAlpha）。
-		     旧 Deck の取り込み待ちのバッジは出さない。 -->
+		     新UIのあいだだけ出す（updateDeckEntryVisibility）ので、hidden を書いた状態で置いてある。
+		     押すと deck-alpha.html を開く（fabOpenDeckAlpha）。 -->
 		<button id="fab-item-deck" type="button" class="uma-fab-item deck-accent" onclick="fabOpenDeckAlpha()" hidden>
 			<span>Deck (αテスト)</span>
 			<span class="uma-fab-icon">
@@ -9710,7 +9637,7 @@
 			</span>
 		</button>
 
-		<!-- C-132: 帯の「セット」「レース」のボタンと同じ小窓を開く（帯のボタンはそのまま）。新UIのあいだだけ出す（updateDeckEntryVisibility）。
+		<!-- 帯の「セット」「レース」のボタンと同じ小窓を開く（帯のボタンはそのまま）。新UIのあいだだけ出す（updateDeckEntryVisibility）。
 		     レースが選ばれているときは、帯と同じ短い表記を添える（開くたびに fabSyncSetItems が入れ直す） -->
 		<button id="fab-item-set" type="button" class="uma-fab-item" onclick="fabOpenSetBar('set-list')" aria-haspopup="dialog" hidden>
 			<span>セット</span>
@@ -9739,7 +9666,7 @@
 		</span>
 	</div>
 
-	<!-- ===== 「結合画像の設定」（右下のボタン群から開く小さなパネル。T98・C-285。exam.html の #stitch-settings-pop と同じ作り） =====
+	<!-- ===== 「結合画像の設定」（右下のボタン群から開く小さなパネル。exam.html の #stitch-settings-pop と同じ作り） =====
 	     骨格は css/shell.css の .uma-overlay（暗転つき）＋ .uma-popover--fab。中身は③・引き出しと同じ renderStitchPartsPanel
 	     （模式図なし・id は fab- の接頭辞）で、状態は③・引き出しと同じ1つ（syncStitchPartsUi）。「画像を更新」は置かない。
 	     閉じ方は ✕・暗転・Esc（openFabStitchSettings / closeFabStitchSettings） -->
