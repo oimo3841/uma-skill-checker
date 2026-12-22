@@ -56,7 +56,7 @@
 	<script src="js/skillset-ocr.js?v=2026-12-23a"></script>
 	<!-- UmaSkill Deck連携モード用の共有モジュール（データ層・テンプレート管理UI・レコード書き込み）。
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
-	<script src="js/uma-skill-deck-core.js?v=2026-12-23d"></script>
+	<script src="js/uma-skill-deck-core.js?v=2026-12-23e"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
@@ -2037,7 +2037,6 @@
 		// アイコン（lucide の video・loader-2・triangle-alert を線画で直書き）
 		const VIDEO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect></svg>';
 		const VIDEO_SVG_WINDOW = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18"></path><path d="M7 6.5h.01"></path></svg>';
-		const VIDEO_SVG_DOWNLOAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>';
 		const VIDEO_SVG_SPIN ='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4 animate-spin text-green-600"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>';
 		const videoSvgTri = (cls) => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4 shrink-0 mt-0.5 ' + cls + '"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>';
 
@@ -4642,9 +4641,8 @@
 		 * 画像に描く文字列には、画面の部品の番号（①②③）を使わない（何も知らない人には意味が分からないため）。
 		 * ------------------------------------------------------------ */
 		const FACTOR_LEGEND_HEAD = '枠の見かた：';
-		// 行の高さ・字の大きさの上限の既定の値（描くときに読むのは STITCH_LAYOUT の legendLineH・legendFont。LINE_H は検査が読む）
+		// 行の高さの既定の値。検査が読む（描くときに読むのは STITCH_LAYOUT の legendLineH）
 		const FACTOR_LEGEND_LINE_H = 40;
-		const FACTOR_LEGEND_FONT_MAX = 22;
 		// 見本の塗りは、ゲームの画面のパネルの灰（226）に掛けた色で見せる
 		const FACTOR_LEGEND_PANEL_GRAY = 226;
 
@@ -4895,8 +4893,6 @@
 		};
 		// タイトルのバーの色（ゲームの「ウマ娘詳細」の帯を実画像2枚で読んだ中央値。上から下へのグラデーション）。文字は白（元の帯の文字に縁・影は無い）
 		const STITCH_BAR_COLORS = ['#94D709', '#82CE0A', '#6BC20C'];
-		const STITCH_BAR_FONT_MAX = 34;
-		const STITCH_BAR_FONT_MIN = 20;   // 表の字と同じ大きさまで（描くときに読むのは STITCH_LAYOUT の barFontMax・barFontMin）
 		// 表のヒートマップ: 1色の濃淡（青）。人の列は ★0〜3、合計の列は同じ帯で 0〜9 の連続
 		const STITCH_HEAT_STOPS = ['#F3F5F8', '#C9DCEE', '#6F9FD0', '#1F4E85'];
 		const STITCH_INK = '#333333';
@@ -6402,19 +6398,6 @@
 			a.classList.add('stitch-dl-icon');
 		}
 
-		// スクショ群の下に帯を敷いて1枚にする。幅は広いほうに合わせ、余りは白で埋める。
-		function stitchStackVertically(top, bottom) {
-			const out = document.createElement('canvas');
-			out.width = Math.max(top.width, bottom.width);
-			out.height = top.height + bottom.height;
-			const ctx = out.getContext('2d');
-			ctx.fillStyle = '#ffffff';
-			ctx.fillRect(0, 0, out.width, out.height);
-			ctx.drawImage(top, 0, 0);
-			ctx.drawImage(bottom, 0, top.height);
-			return out;
-		}
-
 		// 結合の進み具合。押したボタンの中に出す（「画像を更新」〔引き出しの中〕のときは出す先のボタンが無いので出さない）
 		function setStitchProgress(ratio, label) { setBusyProgress(ratio, label); }
 
@@ -6507,7 +6490,6 @@
 							appendStitchResultBlock(container, set, canvas, { settings: true });
 							// ③の中にも出す: 動画モードの「OCR処理を開始する」と、③にすでに結合画像があるセット（古い画を残さない）
 							if ((withMarks && uploadMode === 'video') || videoShown[target.setIdx]) {
-								const b = target.setIdx * 3;
 								showVideoResult(target.setIdx, canvas);
 							}
 						}
@@ -8039,7 +8021,6 @@
 				deckTemplateManager = UmaSkillDeckCore.createTemplateManager(
 					document.getElementById('deck-template-panel'),
 					{
-						selectable: true,
 						// ②の呼び名。**core の既定は「スキルセット」**（Deck 単体ページのタブ）で、
 						// ここだけ「セット」にする（①②を1つの「セット」として扱い、見出しの帯も「セット」なので）。
 						// 中身はスキルセット・シナリオ因子・遺伝子を束ねた入れ物。

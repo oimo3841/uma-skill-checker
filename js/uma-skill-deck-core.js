@@ -19,7 +19,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-23d';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-23e';
 
 	/* ============================================================
 	 * 定数
@@ -195,7 +195,7 @@
 	}
 	/**
 	 * スキルに付けるアイコン。special の②だけ。Pt・種・合計には一切影響しない（メモ用）。
-	 * 表はここ1か所。ゲームの画像に差し替えるときは、この表と skillIconHtml() だけを直す。
+	 * 表はここ1か所。ゲームの画像に差し替えるときは、この表だけを直す。
 	 * 保存は template.skillIcons（{ スキルID: アイコンID }。下書きは同じ名前の項目）。
 	 * 色（ライト／ダーク）は CSS の変数（--usd-icon-<id>）になる。記号の色は --usd-icon-fg。
 	 */
@@ -208,7 +208,6 @@
 		{ id: 'f', mark: '✕', light: '#5b6575', dark: '#9aa4b3' }
 	];
 	const SKILL_ICON_FG = { light: '#ffffff', dark: '#10151c' };
-	const SKILL_ICON_DEFAULT = 'a';   // パレットの初期の選択
 	function isSkillIconId(v) { return typeof v === 'string' && SKILL_ICONS.some(i => i.id === v); }
 	/** 保存してある skillIcons から、知らないアイコン・文字でない値を除く（ids を渡したときは、その中のスキルだけ残す） */
 	function cleanSkillIcons(icons, ids) {
@@ -221,23 +220,11 @@
 	/** アイコン → 分類（tiers）（Deck・結合画像の印との互換）。◎＝超優先（1）、○＝優先（2）、それ以外とアイコン無し＝通常（3） */
 	function iconTier(iconId) { return iconId === 'a' ? 1 : iconId === 'b' ? 2 : 3; }
 	const ICON_FOR_TIER = { 1: 'a', 2: 'b', 3: 'c' };
-	/** skillIcons から tiers を導く（優先〔2〕は既定なので書かない）。ids は並びの元になるスキルの id */
-	function tiersFromIcons(ids, icons) {
-		const out = {};
-		(ids || []).forEach(id => { const t = icons && icons[id] ? iconTier(icons[id]) : 3; if (t !== TIER_DEFAULT) out[id] = t; });
-		return out;
-	}
 	/** tiers から skillIcons を作る（超優先→◎、優先〔無い id も〕→○、通常→△）。移行と、skillIcons を持たないセットの読み取りに使う */
 	function iconsFromTiers(ids, tiers) {
 		const out = {};
 		(ids || []).forEach(id => { out[id] = ICON_FOR_TIER[tierOf(tiers, id)]; });
 		return out;
-	}
-	/** アイコンの丸（18px。丸い塗りに記号）。iconId が無い・知らないときは破線の丸（中は空） */
-	function skillIconHtml(iconId, extraClass) {
-		const ic = SKILL_ICONS.find(i => i.id === iconId);
-		const cls = 'usd-icon' + (ic ? '' : ' usd-icon--none') + (extraClass ? ' ' + extraClass : '');
-		return '<span class="' + cls + '"' + (ic ? ' data-icon="' + ic.id + '"' : '') + ' aria-hidden="true">' + (ic ? esc(ic.mark) : '') + '</span>';
 	}
 	/**
 	 * ②のスキルの自動のマーカー。②のスキルすべてに1つ、「周回サポカ → サポカ外 → その他」の順に1つだけ決まる（判定は factorMarkerKindsOf）。
@@ -982,10 +969,6 @@
 			toast('一時的な' + (label || DEFAULT_SET_LABEL) + 'の保存に失敗しました（ブラウザのストレージ容量を確認してください）');
 		}
 		return payload;
-	}
-
-	function clearDraftScope(scopeKey) {
-		try { global.localStorage.removeItem(draftStorageKey(scopeKey)); } catch (e) {}
 	}
 
 	/* ---- 編成のドラフト（「＋ 新規」の中身＝未保存の編成） ----
@@ -2530,11 +2513,6 @@
 			+ '--usd-card-text: var(--uma-card-type-' + n + '-text, var(--uma-text-heading));';
 	}
 
-	/** そのウマ娘で選べる★（initialSkills のしきい値）。データが無ければ空。 */
-	function starChoicesOf(uma) {
-		const rows = (uma && uma.initialSkills) || [];
-		return rows.map(r => r.minStar).filter(n => typeof n === 'number').sort((a, b) => a - b);
-	}
 	/**
 	 * 初期スキルとして使う行。**★は3で固定**し、
 	 * `minStar` が 3 以下の行のうち最大のものを採る。3以下の行が1つも無ければ、
@@ -12776,18 +12754,6 @@
 			const card = findCard(id);
 			return card ? formatEntryShortLabel(card) : '（読み込めません：' + id + '）';
 		}
-		function fullLabelOfCard(i) {
-			const id = roster.cardIds[i];
-			const card = id ? findCard(id) : null;
-			return card ? formatEntryLabel(card) : labelOfCard(i);
-		}
-		function cardSlotColorAttrs(i) {
-			const id = roster.cardIds[i];
-			const card = id ? findCard(id) : null;
-			const n = cardTypeOrderOf(card);
-			if (n === null) return '';
-			return ' data-type-order="' + n + '" style="' + cardTypeColorVars(n) + '"';
-		}
 
 		function searchEntries(kind, text, type) {
 			const query = normalizeSkillText(text || '');
@@ -12899,11 +12865,6 @@
 					: '<p class="usd-roster-note">' + hits.length + '件</p>');
 		}
 
-		/** イベントを選ぶ小窓を開いている列の、未選択の数。 */
-		function unselectedCountOf(res, memberKey) {
-			return res.events.filter(e => e.memberKey === memberKey && e.pending).length + (res.acquireEvents || []).filter(e => e.memberKey === memberKey && e.unseen).length;
-		}
-
 		function render() {
 			const res = computed();
 			const saved = listRosters();
@@ -12984,8 +12945,6 @@
 			/* ── 得られるスキルの表 ── */
 			const colClass = (m) => m.kind === 'uma' ? ' usd-roster-gc--uma' : m.kind === 'scenario' ? '' : (m.no % 2 === 0 ? ' usd-roster-gc--alt' : '');
 			const colName = (m) => m.kind === 'scenario' ? esc(m.label) : (m.kind === 'uma' ? '育成ウマ娘' : String(m.no)) + (m.label ? '：' + esc(m.label) : '（空き）');
-			// 並べ替えのボタンの絵: 漏斗。押していない＝輪郭、押している＝塗りつぶし（インラインの SVG。色は currentColor）
-			const funnelSvg = '<svg class="usd-roster-funnel" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 2.5h12L9.8 8v4.7L6.2 14.5V8z"/></svg>';
 			// 列見出し（3種の列で共通）: 印のアイコン（24px）だけのボタン。押すとメニュー（イベント/スキル・ソート）。
 			// サポカは種別アイコン、育成ウマ娘はキャラアイコン、シナリオはシナリオアイコン。未選択のイベントがあるあいだは左上に「!」、
 			// 結果・取得の段階を切り替えているイベントがあるときは右上に小さな点。サポカの空きの枠は押せない（破線の枠だけ）。種別が決まらないカードは名前の先頭1文字
@@ -13883,7 +13842,6 @@
 
 	/**
 	 * options（主なもの。ここに無いものは、関数の先頭で読む所に説明がある）:
-	 *   selectable        … true にすると各行にラジオが付き、1つを選択できる（OCRツール側で使う）
 	 *   draftScopeKey     … 文字列を渡すと「ドラフト」（保存しない一時的な対象スキルセット）を
 	 *                       一覧の先頭に出し、その内容を localStorage に永続化する。
 	 *                       省略するとテンプレートだけを扱う（uma-skill-deck.html はこちら）。
@@ -13901,7 +13859,6 @@
 	function createTemplateManager(container, options) {
 		injectStyles();
 		const opts = options || {};
-		const selectable = !!opts.selectable;
 		const draftScopeKey = opts.draftScopeKey || null;
 		// このセットの呼び名（DEFAULT_SET_LABEL の説明を読むこと）。Deck 単体ページは既定の
 		// 「スキルセット」、special の②は「因子セット」。**呼び名を出すところは必ずこれを通す。**
@@ -13968,8 +13925,6 @@
 				if (id) global.localStorage.setItem(lastSetKey, id); else global.localStorage.removeItem(lastSetKey);
 			} catch (e) { /* 覚えられなくても動きは変えない */ }
 		}
-		// いま編集している対象（{ kind: 'draft' } または { kind: 'template', obj }）。render() のたびに引き直す。
-		let editing = null;
 		// いま開いている分類のタブ。既定は「優先」（tiers に無い id が入る分類）
 		let currentTier = TIER_DEFAULT;
 		// モード: null（両方 OFF）／'reclass'（再分類）／'delete'（削除）。保存しない（開き直すと OFF）
@@ -14434,7 +14389,6 @@
 				selectedId = null;
 				fireSelection();
 			}
-			editing = currentTarget();
 			renderTabs();
 			renderNameRow();
 			renderSelectedList();
@@ -18427,21 +18381,6 @@
 		}
 
 		/**
-		 * 選べるスキルセットの一覧（編成パネルの「本育成スキルを除外する」で除外先を選ぶ）。
-		 * 中身のあるドラフトが先頭、続けてテンプレート。返すのは { id, name, skillIds } の配列。
-		 */
-		function listSelections() {
-			const out = [];
-			if (draftScope && draftScope.skillIds.length > 0) {
-				out.push({ id: DRAFT_SELECTION_ID, name: draftScope.name || DRAFT_LABEL, skillIds: draftScope.skillIds.slice() });
-			}
-			ensureUserData().templates.forEach(t => {
-				out.push({ id: t.templateId, name: t.name || '（名称未設定）', skillIds: t.skillIds.slice() });
-			});
-			return out;
-		}
-
-		/**
 		 * いま選んでいる対象スキルセットから、渡したIDを外す（編成から使う）。
 		 * 編集中かどうかに関係なく「選ばれているもの」に効かせる。返り値は外した件数。
 		 */
@@ -18482,7 +18421,6 @@
 		return {
 			render: render,
 			removeSkillsFromSelection: removeSkillsFromSelection,
-			listSelections: listSelections,
 			// 後方互換: 別画面の編集ビューは無い。openEditor はそのタブを選ぶ、closeEditor は描き直すだけ
 			isEditing: function () { return false; },
 			openEditor: function (templateId) { selectTab(templateId || DRAFT_SELECTION_ID); },
@@ -18980,7 +18918,6 @@
 		// ドラフト（保存しない一時的な対象スキルセット）
 		loadDraftScope: loadDraftScope,
 		saveDraftScope: saveDraftScope,
-		clearDraftScope: clearDraftScope,
 
 		// テンプレート
 		getTemplates: function () { return ensureUserData().templates; },
@@ -18995,8 +18932,6 @@
 		// ②のスキルの自動のマーカー。形（20×20 の SVG のパス）と色はここ1か所（FACTOR_MARKERS）。画面の印（html）と、結合画像の凡例（Canvas の Path2D）が同じパスを使う。結合画像の枠は light.fill・塗りは imageTint。
 		// 種類の判定は、セットの画面（createTemplateManager の getMarkerKinds）が持つ（①の保存のカード・★の一覧を読むため）
 		markers: { list: FACTOR_MARKERS.map(m => ({ id: m.id, label: m.label, light: Object.assign({}, m.light), dark: Object.assign({}, m.dark), symbol: Object.assign({}, m.symbol), imageTint: m.imageTint })), frame: Object.assign({}, FACTOR_MARKER_FRAME), symbolColor: Object.assign({}, FACTOR_MARKER_SYMBOL), html: factorMarkerHtml },
-		// スキルのアイコン。表は SKILL_ICONS 1か所。tierOf は従来の分類への互換（◎＝1・○＝2・それ以外と無印＝3）
-		icons: { list: SKILL_ICONS.map(i => ({ id: i.id, mark: i.mark, light: i.light, dark: i.dark })), defaultIcon: SKILL_ICON_DEFAULT, tierOf: iconTier, html: skillIconHtml, fromTiers: iconsFromTiers, toTiers: tiersFromIcons },
 		listRosters: listRosters,
 		computeRosterSkills: computeRosterSkills,
 		// 本育成サポカ外スキル。検査から呼ぶ。setDeadline は検査用（画面の探索の締め切りを替える。null で戻す）
