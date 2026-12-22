@@ -6,7 +6,7 @@
 // detectSkillRows〔common.js〕の高さの条件で段ごと捨てられていた。抜けた段の★は上の段に足されていた）:
 //  - A′: processPersonImages で detectSkillRows の前に、右端の帯（x≥0.9W）で縦に 0.03H 以上続く暗い画素の列を白で塗る
 //        （maskScrollbarThumb）。行が取れなかったとき（画全体を OCR する道）は塗る前の画に戻す。動画の画・スクショの両方。
-//  - B : ★を数える範囲は、次の文字帯がすきまの中央値の 1.6 倍より遠い行だけ、すきまの中央値まで（computeRowStarCountsSpecial）。
+//  - B : ★を数える範囲は、次の文字帯がすきまの中央値の 1.6 倍より遠い行だけ、すきまの中央値まで（computeRowStarCountsBySlots）。
 //  - C : ★の数え直しで、幅 0.005W（最低 3px）未満の金色の列の連なりを★と数えない。すきま1列までつなぐのは今と同じ（countRowStarBlobs）。
 //  - common.js（凍結）は変えない。common.js の detectSkillRows・computeRowStarCounts・countGoldBlobs はそのまま。
 // 画は作り物（Canvas で描く。W 1180 × H 2554＝動画の画と同じ大きさ）。OCR は作り物の worker（recognize に渡る画だけを見る）。
@@ -161,7 +161,7 @@ export async function register147(env) {
 				T.textRow(g, last + 330, 24);
 				const det = detectSkillRows(c, []);
 				const pick = (stars) => det.rows.map((row, i) => ({ y: det.bands[row.band].a, col: row.col, s: stars[i].stars, rel: stars[i].reliable })).filter((x) => x.col === 0);
-				const mine = pick(computeRowStarCountsSpecial(c, det));
+				const mine = pick(computeRowStarCountsBySlots(c, det));
 				const common = pick(computeRowStarCounts(c, det));
 				return { last, mine, common, nRows: det.rows.length };
 			});
@@ -205,11 +205,11 @@ export async function register147(env) {
 		} finally { await sp.page.context().close(); }
 	});
 
-	await block('T141つまみと★ ―― 呼び出し元: processPersonImages は塗ってから detectSkillRows・★は computeRowStarCountsSpecial で数える', async () => {
+	await block('T141つまみと★ ―― 呼び出し元: processPersonImages は塗ってから detectSkillRows・★は computeRowStarCountsBySlots で数える', async () => {
 		const fs = env.fs, path = env.path;
 		const sp = fs.readFileSync(path.join(env.REPO_ROOT, 'special.html'), 'utf8');
 		const body = sp.slice(sp.indexOf('async function processPersonImages('), sp.indexOf('async function processImages('));
 		assert(/const thumbSaved = maskScrollbarThumb\(base, diag\);\s*detection = detectSkillRows\(base, diag\);\s*if \(!detection\) restoreScrollbarThumb\(base, thumbSaved, diag\);/.test(body), 'detectSkillRows の直前に maskScrollbarThumb・行が取れなければ restoreScrollbarThumb（動画の画・スクショの両方）', null);
-		assert(/rowStars = computeRowStarCountsSpecial\(base, detection\)/.test(body) && !/computeRowStarCounts\(/.test(body), '★は computeRowStarCountsSpecial で数える（common.js の computeRowStarCounts は呼ばない）', null);
+		assert(/rowStars = computeRowStarCountsBySlots\(base, detection\)/.test(body) && !/computeRowStarCounts\(/.test(body), '★は computeRowStarCountsBySlots で数える（common.js の computeRowStarCounts は呼ばない）', null);
 	});
 }

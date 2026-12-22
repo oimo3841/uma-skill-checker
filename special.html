@@ -83,7 +83,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23c"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-23d"></script>
 	<style>
 		/* ①のタブ（本育成編成）の説明の箱の余白 */
 		.deck-panel-note { margin: 0 0 var(--uma-sp-2); }
@@ -2022,7 +2022,7 @@
 		function videoRefreshState(setIdx) {
 			const s = videoRestitch[setIdx];
 			if (!s) return 'none';
-			if (!sameStitchFileLists(videoSetFiles(setIdx), s.files)) return 'stale';
+			if (!sameFileLists(videoSetFiles(setIdx), s.files)) return 'stale';
 			return sameStitchParts(stitchPartsNow(), s.parts) ? 'same' : 'ready';
 		}
 		function updateVideoRefreshUi() {
@@ -2051,7 +2051,7 @@
 				if (!canvas) { showToast(stitchOutcomeText(false, false)); return; }
 				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
 				// 作っている間に画像を消した・足した（③の画像は外れている）なら、古い材料の画像を出さない
-				if (!videoRestitch[setIdx] || !sameStitchFileLists(videoSetFiles(setIdx), state.files)) return;
+				if (!videoRestitch[setIdx] || !sameFileLists(videoSetFiles(setIdx), state.files)) return;
 				showVideoResult(setIdx, canvas, state);
 				// 新しい画像が読み込まれるまで箱の高さが縮むと、スクロール位置が失われる。前の高さを最低の高さとして残す（引き出しと同じ）
 				const box = panel.querySelector('.video-result');
@@ -2524,47 +2524,6 @@
 		 * OCR処理本体
 		 * ============================================================ */
 
-		function computeRowStarCountsSpecial(baseCanvas, detection) {
-			const W = baseCanvas.width, H = baseCanvas.height;
-			const gold = goldMaskOf(getPixels(baseCanvas));
-			const bands = detection.bands || [];
-			const columnXs = detection.columnXs || [];
-			const gaps = [];
-			for (let i = 0; i + 1 < bands.length; i++) gaps.push(bands[i + 1].a - bands[i].b);
-			const medGap = gaps.length ? median(gaps) : 0;
-			const items = detection.rows.map(row => {
-				const band = bands[row.band];
-				if (!band) return null;
-				const nextBand = bands[row.band + 1];
-				const rowH = band.b - band.a + 1;
-				const y0 = band.b + 1;
-				let y1, reliable;
-				if (nextBand) {
-					// 次の文字帯が遠い行は、すきまの中央値まで
-					y1 = (medGap > 0 && nextBand.a - band.b > medGap * 1.6) ? band.b + medGap : nextBand.a - 1;
-					reliable = true;
-				} else {
-					y1 = band.b + (medGap > 0 ? medGap : Math.round(rowH * 2));
-					reliable = false;
-					if (y1 > H) y1 = H;
-				}
-				if (y1 <= y0) return null;
-				const colX = columnXs[row.col];
-				const nextColX = columnXs[row.col + 1];
-				const x0 = (colX !== undefined) ? colX : row.x;
-				const x1 = (nextColX !== undefined) ? (nextColX - Math.round(W * 0.03)) : W;
-				return { x0: Math.max(0, x0), bandB: band.b, runs: rowGoldRuns(gold, W, x0, x1, y0, y1), reliable: reliable };
-			});
-			// 置き場所を推定できた画は置き場所で、できない画は連なりの数で
-			const slots = estimateStarSlots(items.filter(it => it), W, medGap);
-			const minW = Math.max(3, Math.round(W * 0.005));
-			return items.map(it => {
-				if (!it) return { stars: 0, reliable: false };
-				const stars = slots ? countStarsInSlots(it.runs, it.x0, W, slots) : Math.min(3, it.runs.filter(q => q.w >= minW).length);
-				return { stars: stars, reliable: it.reliable };
-			});
-		}
-
 		// 1人分の画像群を処理し、★情報つきのOCR行配列を返す
 		// video … 動画から取った画の控え（persons[].video）。その画だけ OCR の前に整える
 		async function processPersonImages(worker, files, labelPrefix, usePre, multi, wantPreview, video) {
@@ -2668,7 +2627,7 @@
 					}
 					if (detection.list6) rowStars = UmaFactorList.rowStars6(base, detection);   // 因子一覧（6人分）の画
 					else if (listRange) rowStars = UmaFactorList.rowStars(base, detection, listRange);   // 因子一覧（1人分）の動画の画
-					else rowStars = computeRowStarCountsSpecial(base, detection);
+					else rowStars = computeRowStarCountsBySlots(base, detection);
 					const stacked = stackRowsWithMeta(base, detection.rows);
 					target = stacked.canvas;
 					placements = stacked.placements;
@@ -5171,7 +5130,7 @@
 			const shown = link._canvas, recipe = shown && shown._recipe;
 			if (!recipe || UmaManualColor.isOpen() || stitchInProgress || combinedInProgress || videoBusy) return;
 			// 画像や OCR の結果が変わったあとは、表示と同じ画像を作れない（「画像を更新」の案内と同じ文）
-			if (!sameStitchFileLists(persons.map(p => p.files), recipe.files) || recipe.snap !== stitchSnapshot) { showToast(stitchRefreshNoteText()); return; }
+			if (!sameFileLists(persons.map(p => p.files), recipe.files) || recipe.snap !== stitchSnapshot) { showToast(stitchRefreshNoteText()); return; }
 			const label = btn.textContent;
 			btn.disabled = true;
 			btn.textContent = UmaManualColor.TEXTS.busy;
@@ -5265,7 +5224,7 @@
 				let next = canvas;
 				if (old !== shown) {   // 別の作り方の画像（OCR の前の③など）は、その作り方で作り直す
 					const r = old._recipe;
-					if (!sameStitchFileLists(persons.map(p => p.files), r.files) || r.snap !== stitchSnapshot) continue;
+					if (!sameFileLists(persons.map(p => p.files), r.files) || r.snap !== stitchSnapshot) continue;
 					next = await buildStitchedSetImage(setIdx, null, r.withMarks, r.parts, { persons: [] });
 				}
 				const png = await stitchPngReady(next);
@@ -5908,15 +5867,10 @@
 		// 表示中の結合画像を作ったときの { parts, withMarks, files, snap }。結合画像が無ければ null
 		let lastStitchShown = null;
 
-		function sameStitchFileLists(a, b) {
-			if (a.length !== b.length) return false;
-			return a.every((list, i) => list.length === b[i].length && list.every((f, j) => f === b[i][j]));
-		}
-
 		function stitchRefreshState() {
 			if (!lastStitchShown || !sectionReady.stitch) return 'none';
 			if (lastStitchShown.snap !== stitchSnapshot) return 'stale';
-			if (!sameStitchFileLists(persons.map(p => p.files), lastStitchShown.files)) return 'stale';
+			if (!sameFileLists(persons.map(p => p.files), lastStitchShown.files)) return 'stale';
 			return sameStitchParts(stitchPartsNow(), lastStitchShown.parts) ? 'same' : 'ready';
 		}
 
@@ -6463,18 +6417,6 @@
 		 *   - 上下に使うのは照合で決まった行だけ（pickTiedRowsByGameOrder とこの拾い直しで足したものは使わない）。すでに別の行で出ているスキルは触らない。
 		 *   - 開発用に res.devShortByOrder（行ごとの読み・候補・上下・間の候補・採った名前）を残す（画面の文は足さない）。
 		 * ------------------------------------------------------------ */
-		function skillsByRowKey(res, lines) {
-			const at = new Map();
-			Object.keys(res.skillSources || {}).forEach(name => {
-				(res.skillSources[name] || []).forEach(i => {
-					const k = lines[i] && lines[i].rowKey;
-					if (!k) return;
-					if (!at.has(k)) at.set(k, new Set());
-					at.get(k).add(name);
-				});
-			});
-			return at;
-		}
 		function pickShortRowsByGameOrder(res, lines, matchedAt, dict) {
 			res.devShortByOrder = [];
 			if (!allSkillIdByName || !dict || !matchedAt) return;

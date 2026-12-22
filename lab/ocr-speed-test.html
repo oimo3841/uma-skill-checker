@@ -104,7 +104,7 @@
 </main>
 
 <script src="../js/common.js?v=2026-12-23a"></script>
-<script src="ocr-speed-test-product.js?v=2026-11-13a"></script>
+<script src="ocr-speed-test-product.js?v=2026-12-23a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.0.2/tesseract.min.js"></script>
 <script>
 (function () {
@@ -196,7 +196,7 @@
 		if (!detection) restoreScrollbarThumb(base, thumbSaved, diag);
 		let target, rows = 0;
 		if (detection) {
-			computeRowStarCountsSpecial(base, detection);
+			computeRowStarCountsBySlots(base, detection);
 			target = stackRowsWithMeta(base, detection.rows).canvas;
 			rows = detection.rows.length;
 		} else {

@@ -58,7 +58,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23c"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-23d"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -4642,47 +4642,6 @@
 		 * OCR処理本体
 		 * ============================================================ */
 
-		function computeRowStarCountsExam(baseCanvas, detection) {
-			const W = baseCanvas.width, H = baseCanvas.height;
-			const gold = goldMaskOf(getPixels(baseCanvas));
-			const bands = detection.bands || [];
-			const columnXs = detection.columnXs || [];
-			const gaps = [];
-			for (let i = 0; i + 1 < bands.length; i++) gaps.push(bands[i + 1].a - bands[i].b);
-			const medGap = gaps.length ? median(gaps) : 0;
-			const items = detection.rows.map(row => {
-				const band = bands[row.band];
-				if (!band) return null;
-				const nextBand = bands[row.band + 1];
-				const rowH = band.b - band.a + 1;
-				const y0 = band.b + 1;
-				let y1, reliable;
-				if (nextBand) {
-					// 次の文字帯が遠い行は、すきまの中央値まで
-					y1 = (medGap > 0 && nextBand.a - band.b > medGap * 1.6) ? band.b + medGap : nextBand.a - 1;
-					reliable = true;
-				} else {
-					y1 = band.b + (medGap > 0 ? medGap : Math.round(rowH * 2));
-					reliable = false;
-					if (y1 > H) y1 = H;
-				}
-				if (y1 <= y0) return null;
-				const colX = columnXs[row.col];
-				const nextColX = columnXs[row.col + 1];
-				const x0 = (colX !== undefined) ? colX : row.x;
-				const x1 = (nextColX !== undefined) ? (nextColX - Math.round(W * 0.03)) : W;
-				return { x0: Math.max(0, x0), bandB: band.b, runs: rowGoldRuns(gold, W, x0, x1, y0, y1), reliable: reliable };
-			});
-			// 置き場所を推定できた画は置き場所で、できない画は連なりの数で
-			const slots = estimateStarSlots(items.filter(it => it), W, medGap);
-			const minW = Math.max(3, Math.round(W * 0.005));
-			return items.map(it => {
-				if (!it) return { stars: 0, reliable: false };
-				const stars = slots ? countStarsInSlots(it.runs, it.x0, W, slots) : Math.min(3, it.runs.filter(q => q.w >= minW).length);
-				return { stars: stars, reliable: it.reliable };
-			});
-		}
-
 		// 1人分の画像群を処理し、★情報つきのOCR行配列を返す
 		// video … 動画から取った画の控え（persons[].video）。その画だけ OCR の前に整える
 		async function processPersonImages(worker, files, labelPrefix, usePre, multi, wantPreview, video) {
@@ -4787,7 +4746,7 @@
 					}
 					if (detection.list6) rowStars = UmaFactorList.rowStars6(base, detection);   // 因子一覧（6人分）の画
 					else if (listRange) rowStars = UmaFactorList.rowStars(base, detection, listRange);   // 因子一覧（1人分）の動画の画
-					else rowStars = computeRowStarCountsExam(base, detection);
+					else rowStars = computeRowStarCountsBySlots(base, detection);
 					const stacked = stackRowsWithMeta(base, detection.rows);
 					target = stacked.canvas;
 					placements = stacked.placements;
@@ -5869,18 +5828,6 @@
 			}
 			return skillOrderPromise;
 		}
-		function examRowSkills(res, lines) {
-			const at = new Map();
-			Object.keys(res.skillSources || {}).forEach(name => {
-				(res.skillSources[name] || []).forEach(i => {
-					const k = lines[i] && lines[i].rowKey;
-					if (!k) return;
-					if (!at.has(k)) at.set(k, new Set());
-					at.get(k).add(name);
-				});
-			});
-			return at;
-		}
 		/** res（並びのデータの全部の名前で照合した結果）に拾い直した名前を足し、足したもの [{ name, indexes, how, rowKey }] を返す。
 		 *  開発用に res.devOrderRows（行ごとの候補・上下・間の候補・採った名前）を残す */
 		function pickRowsByGameOrderExam(res, lines, sheet) {
@@ -5894,7 +5841,7 @@
 				return p === undefined ? null : p;
 			};
 			const parseKey = (k) => { const m = /^(\d+):(\d+)$/.exec(String(k || '')); return m ? { img: Number(m[1]), row: Number(m[2]) } : null; };
-			const matchedAt = examRowSkills(res, lines);
+			const matchedAt = skillsByRowKey(res, lines);
 			// 同じ画のすぐ上・すぐ下の決まった行と、その間に入る候補
 			const between = (key, cands) => {
 				const at = parseKey(key);
@@ -5969,7 +5916,7 @@
 			const full = fullRes || matchMelopLines(lines, sheet);
 			const scopeByNorm = new Map();
 			(run.skillList || []).forEach(n => { const k = normalizeText(n); if (k && !scopeByNorm.has(k)) scopeByNorm.set(k, n); });
-			const assigned = examRowSkills(res, lines);
+			const assigned = skillsByRowKey(res, lines);
 			const added = [];
 			(full.orderPicks || []).forEach(pk => {
 				const name = scopeByNorm.get(normalizeText(pk.name));
@@ -7133,10 +7080,6 @@
 		const STITCH_REFRESH_BUSY_LABEL = '更新中…';
 		let stitchRefreshBusy = false; // 「画像を更新」で作り直している最中（ボタンの文言用）
 
-		function sameFileLists(a, b) {
-			if (a.length !== b.length) return false;
-			return a.every((list, i) => list.length === b[i].length && list.every((f, j) => f === b[i][j]));
-		}
 		function sameFactorSets(a, b) {
 			if (a.size !== b.size) return false;
 			for (const n of a) if (!b.has(n)) return false;

@@ -35,7 +35,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23c';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23d';
 
 /* ============================================================
  * 画面の土台
@@ -363,6 +363,12 @@ function updateImageCountBadge() {
 	badge.textContent = total + '枚';
 	// 親A／親Bセットのタブの枚数も同じ機会に更新する
 	renderPersonSetTabs();
+}
+
+// 人ごとの画像の並び（File の配列の配列）が、枚数・順番・中身まで同じか
+function sameFileLists(a, b) {
+	if (a.length !== b.length) return false;
+	return a.every((list, i) => list.length === b[i].length && list.every((f, j) => f === b[i][j]));
 }
 
 /* ============================================================
@@ -1099,7 +1105,7 @@ function countRowStarBlobs(mask, W, x0, x1, y0, y1) {
 //   - 置き場所に重なる連なり（重なりが ★0.3個ぶん、または連なりの幅の6割）がある置き場所の数を★にする（countStarsInSlots）。
 //     窓の下端で★の先だけ写った細い切れ端も、置き場所に重なれば数える。幅の下限（0.005W）はここでも使う。
 //   - 推定できない画（きれいな★が4つ未満・間隔が取れない）は連なりの数（countRowStarBlobs と同じ）。
-//   computeRowStarCountsSpecial（special.html）と computeRowStarCountsExam（exam.html）が使う。
+//   この節の終わりの computeRowStarCountsBySlots が使う。
 function rowGoldRuns(mask, W, x0, x1, y0, y1) {
 	x0 = Math.max(0, x0); x1 = Math.min(W, x1);
 	const runs = [];
@@ -1147,6 +1153,48 @@ function countStarsInSlots(runs, x0, W, slots) {
 		if (runs.some(q => q.w >= minW && Math.min(b, q.x1 + 1) - Math.max(a, q.x0) >= Math.min(slots.starW * 0.3, q.w * 0.6))) n++;
 	}
 	return n;
+}
+
+// 行ごとの★の数 [{ stars, reliable }]。★の置き場所で数える版（js/common.js の computeRowStarCounts に条件を2つ足した別のもの）
+function computeRowStarCountsBySlots(baseCanvas, detection) {
+	const W = baseCanvas.width, H = baseCanvas.height;
+	const gold = goldMaskOf(getPixels(baseCanvas));
+	const bands = detection.bands || [];
+	const columnXs = detection.columnXs || [];
+	const gaps = [];
+	for (let i = 0; i + 1 < bands.length; i++) gaps.push(bands[i + 1].a - bands[i].b);
+	const medGap = gaps.length ? median(gaps) : 0;
+	const items = detection.rows.map(row => {
+		const band = bands[row.band];
+		if (!band) return null;
+		const nextBand = bands[row.band + 1];
+		const rowH = band.b - band.a + 1;
+		const y0 = band.b + 1;
+		let y1, reliable;
+		if (nextBand) {
+			// 次の文字帯が遠い行は、すきまの中央値まで
+			y1 = (medGap > 0 && nextBand.a - band.b > medGap * 1.6) ? band.b + medGap : nextBand.a - 1;
+			reliable = true;
+		} else {
+			y1 = band.b + (medGap > 0 ? medGap : Math.round(rowH * 2));
+			reliable = false;
+			if (y1 > H) y1 = H;
+		}
+		if (y1 <= y0) return null;
+		const colX = columnXs[row.col];
+		const nextColX = columnXs[row.col + 1];
+		const x0 = (colX !== undefined) ? colX : row.x;
+		const x1 = (nextColX !== undefined) ? (nextColX - Math.round(W * 0.03)) : W;
+		return { x0: Math.max(0, x0), bandB: band.b, runs: rowGoldRuns(gold, W, x0, x1, y0, y1), reliable: reliable };
+	});
+	// 置き場所を推定できた画は置き場所で、できない画は連なりの数で
+	const slots = estimateStarSlots(items.filter(it => it), W, medGap);
+	const minW = Math.max(3, Math.round(W * 0.005));
+	return items.map(it => {
+		if (!it) return { stars: 0, reliable: false };
+		const stars = slots ? countStarsInSlots(it.runs, it.x0, W, slots) : Math.min(3, it.runs.filter(q => q.w >= minW).length);
+		return { stars: stars, reliable: it.reliable };
+	});
 }
 
 /* ============================================================
@@ -1220,6 +1268,24 @@ function setProgress(ratio, label) { setBusyProgress(ratio, label); }
 
 // 結合の進み具合。押したボタンの中に出す（「画像を更新」〔引き出しの中〕のときは出す先のボタンが無いので出さない）
 function setStitchProgress(ratio, label) { setBusyProgress(ratio, label); }
+
+/* ============================================================
+ * スキルの照合の結果
+ * ============================================================ */
+
+// 照合の結果を、画の行（rowKey）→ その行で決まったスキル名の Set の形にする
+function skillsByRowKey(res, lines) {
+	const at = new Map();
+	Object.keys(res.skillSources || {}).forEach(name => {
+		(res.skillSources[name] || []).forEach(i => {
+			const k = lines[i] && lines[i].rowKey;
+			if (!k) return;
+			if (!at.has(k)) at.set(k, new Set());
+			at.get(k).add(name);
+		});
+	});
+	return at;
+}
 
 /* ============================================================
  * 結果の表・開発ログ・コピー

@@ -46,7 +46,7 @@ export async function register174(env) {
 		return { all, few, old };
 	};
 
-	for (const [file, fnName] of [['special.html', 'computeRowStarCountsSpecial'], ['exam.html', 'computeRowStarCountsExam']]) {
+	for (const [file, fnName] of [['special.html', 'computeRowStarCountsBySlots'], ['exam.html', 'computeRowStarCountsBySlots']]) {
 		await block('T179 ―― ' + file + ': ★は置き場所で数える（★の左下のエフェクトを3つ目と数えない・推定できない画は今までどおり）', async () => {
 			const sp = await openPage(browser, base, file, { width: 375, height: 812 }, EMPTY);
 			try {

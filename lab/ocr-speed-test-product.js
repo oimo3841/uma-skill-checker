@@ -1,9 +1,9 @@
 // lab/ocr-speed-test.html が使う、製品の関数の写し（T184・2026-11-13・origin/main 0f6db8b の special.html から）。
-// 今の置き場所は、はじめの5つが js/ocr-page-shared.js（T301）、computeRowStarCountsSpecial が special.html。
+// 今の置き場所は、6つとも js/ocr-page-shared.js（T301・T303）。
 // 製品の OCR と同じ前処理・同じ行の切り出し・同じ★の数え方で画像を整えるために、本文を一字も変えずに写した。
 // 製品の側が変わったら、検査（tests/visual/blocks-177.mjs）が「写しが製品と違う」で NG にする。そのときはこの写しを取り直す。
 // 使う common.js（凍結）の関数・定数: getPixels・toGray・DARK_LEVEL・goldMaskOf・median。
-// 写した関数: maskScrollbarThumb・restoreScrollbarThumb・rowGoldRuns・estimateStarSlots・countStarsInSlots・computeRowStarCountsSpecial
+// 写した関数: maskScrollbarThumb・restoreScrollbarThumb・rowGoldRuns・estimateStarSlots・countStarsInSlots・computeRowStarCountsBySlots
 
 function maskScrollbarThumb(base, diag) {
 	const W = base.width, H = base.height, x0 = Math.round(W * 0.9);
@@ -83,7 +83,7 @@ function countStarsInSlots(runs, x0, W, slots) {
 	return n;
 }
 
-function computeRowStarCountsSpecial(baseCanvas, detection) {
+function computeRowStarCountsBySlots(baseCanvas, detection) {
 	const W = baseCanvas.width, H = baseCanvas.height;
 	const gold = goldMaskOf(getPixels(baseCanvas));
 	const bands = detection.bands || [];

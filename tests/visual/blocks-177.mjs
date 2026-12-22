@@ -4,7 +4,7 @@
 //
 //  (1) 開く: 375・1280px で横スクロールなし・エラー0。noindex・Content-Security-Policy（フォームの送信の禁止・通信は OCR のエンジンの読み先だけ）。
 //      製品のページ（special.html・exam.html ほか）からリンクしていない。
-//  (2) 写し: lab/ocr-speed-test-product.js の6つの関数が製品（5つは js/ocr-page-shared.js・computeRowStarCountsSpecial は special.html）の同じ名前の関数と一字も違わない（行頭の字下げだけを除いて比べる）。
+//  (2) 写し: lab/ocr-speed-test-product.js の6つの関数が製品（js/ocr-page-shared.js）の同じ名前の関数と一字も違わない（行頭の字下げだけを除いて比べる）。
 //      製品の側が変わったら、ここが NG になる（写しを取り直す合図）。
 //  (3) 結果が出る: OCR のエンジン（tesseract.js）を作り物に差し替え（CDN の読み込みを横取り）、作り物の画像4枚で
 //      今の読み方 → 並べて読む 2本 → 並べて読む 1本＋先に用意 を回す。表に3行・「終わった」・認識の回数が同じ・
@@ -37,7 +37,7 @@ window.Tesseract = {
 	}
 };`;
 
-const FNS = ['maskScrollbarThumb', 'restoreScrollbarThumb', 'rowGoldRuns', 'estimateStarSlots', 'countStarsInSlots', 'computeRowStarCountsSpecial'];
+const FNS = ['maskScrollbarThumb', 'restoreScrollbarThumb', 'rowGoldRuns', 'estimateStarSlots', 'countStarsInSlots', 'computeRowStarCountsBySlots'];
 /** ソースから「function 名前(」で始まる関数の本文を括弧の対応で取り出し、行頭の字下げを除いた形にする。無ければ null */
 function fnText(src, name) {
 	const s = src.replace(/\r\n/g, '\n');
