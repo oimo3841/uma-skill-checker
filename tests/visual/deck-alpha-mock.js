@@ -15,7 +15,7 @@
 	/* ---------- 仮のデータ（親 n 人） ---------- */
 	// レースのセット（一覧の行）と、前からある終了レースのカテゴリ。race-0001 は一覧の selectable: false の行なので、開くと「終了レース：中距離」へ付け替わる
 	const MOCK_SETS = [
-		{ race: 'race-0002', style: 'sashi', w: 3, sends: 2 },
+		{ race: 'race-0008', style: 'sashi', w: 3, sends: 2 },
 		{ race: 'race-0003', style: 'senko', w: 2, sends: 1 },
 		{ race: 'race-0004', style: 'nige', w: 2, sends: 1 },
 		{ race: 'race-0005', style: 'oikomi', w: 1, sends: 1 },
@@ -113,7 +113,7 @@
 		const sendFor = (raceId) => { const rc = K.RACES.get(raceId); if (!rc) return []; const dist = rc.distanceCategory, sf = rc.surface; const all = [...K.SK.values()];
 			const a = all.filter((s) => s.cat === 'scenario').concat(all.filter((s) => s.cat === 'outside'), all.filter((s) => s.cat === 'other' && (s.dist.includes(dist) || s.surface.includes(sf)))).map((s) => s.id);
 			return a.slice(10, 50); };
-		const at = { a: ['race-0002', 'sashi'], b: ['race-0002', 'sashi'], c: ['race-0004', 'nige'], d: ['race-0003', 'senko'], e: [null, 'sashi'] }[c] || ['race-0002', 'sashi'];
+		const at = { a: ['race-0008', 'sashi'], b: ['race-0008', 'sashi'], c: ['race-0004', 'nige'], d: ['race-0003', 'senko'], e: [null, 'sashi'] }[c] || ['race-0008', 'sashi'];
 		const race = at[0], style = at[1], send = race ? sendFor(race) : [];
 		// 受け取りの口の形（js/deck-alpha-register.js の冒頭）。フレンドの場面（d）は owner で送る（版13 は場面の文字で決めていた）
 		const ret = (persons) => ({ format: 'uma-deck-send', v: 1, sentAt: new Date().toISOString(), from: 'star', race, style, send, owner: c === 'd' ? 'friend' : 'self', persons });

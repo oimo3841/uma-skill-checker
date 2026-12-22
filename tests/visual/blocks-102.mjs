@@ -33,7 +33,7 @@ export async function register102(env) {
 	UMAS.forEach((u) => uniqOf(u).forEach((n) => owners.set(n, (owners.get(n) || []).concat(u.id))));
 	const solo = UMAS.map((u) => ({ id: u.id, name: uniqOf(u).find((n) => owners.get(n).length === 1) })).filter((x) => x.name);
 	const G0 = solo[0], C1 = solo[1], C2 = solo[2];
-	const RACE = JSON.parse(read('data/upcoming-races.json')).races.find((r) => r.id === 'race-0002');
+	const RACE = JSON.parse(read('data/upcoming-races.json')).races.find((r) => r.selectable !== false && r.surface === 'turf' && r.distanceCategory === 'long');   // 選べる芝・長距離のレース（終わったレースは送り先にならない。T277 で id の直書きをやめた）
 	const IDS = Array.from({ length: 12 }, (_, i) => String(i + 1));
 
 	await block('T92 Deck α へ送る ―― 入口のリンク・略称のカタカナ・テーマの読み込み・「⋯」の案内が無い', async () => {
@@ -137,7 +137,7 @@ export async function register102(env) {
 			const r1 = await sent();
 			const p0 = r1.j && r1.j.persons[0];
 			assert(JSON.stringify(r1.opened) === JSON.stringify([['deck-alpha-register.html', '_blank']]), tag + ' 新しいタブで素の deck-alpha-register.html を開く', r1.opened);
-			assert(r1.j && r1.j.format === 'uma-deck-send' && r1.j.v === 1 && r1.j.from === 'star' && r1.j.owner === 'self' && r1.j.race === 'race-0002' && r1.j.style === 'sashi'
+			assert(r1.j && r1.j.format === 'uma-deck-send' && r1.j.v === 1 && r1.j.from === 'star' && r1.j.owner === 'self' && r1.j.race === RACE.id && r1.j.style === 'sashi'
 				&& r1.j.send.length === IDS.length && r1.j.persons.length === 1, tag + ' 送る JSON: 形・レース・脚質・②の一覧・1人', r1.j && { race: r1.j.race, style: r1.j.style, send: r1.j.send.length, n: r1.j.persons.length });
 			assert(p0 && p0.uma === null && p0.blue === null && p0.red === null && JSON.stringify(p0.green) === JSON.stringify([G0.name, 2]) && p0.greenCands === null
 				&& Object.keys(p0.skills).length === 4 && Object.values(p0.skills).sort().join() === '-1,1,2,3' && Object.keys(p0.genes).length === 1 && /^ap-/.test(Object.keys(p0.genes)[0]),
@@ -157,7 +157,7 @@ export async function register102(env) {
 			const g1 = await ev(() => ({ scope: [...document.querySelectorAll('#scopeSeg button')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '') + (b.disabled ? '(x)' : '')),
 				set: document.querySelector('#setPick .t').textContent, uma: window.__deckAlphaRegister.S.persons[0].uma, dis: document.getElementById('regBtn').disabled,
 				owner: [...document.querySelectorAll('[data-owner]')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), theme: document.documentElement.getAttribute('data-theme') }));
-			assert(g1.scope.join() === '親Aだけ*,親Aセット(x)' && /リーグ オブ ヒーローズ/.test(g1.set) && g1.uma === G0.id && !g1.dis && g1.owner.join() === '自分*,フレンド' && g1.theme === theme,
+			assert(g1.scope.join() === '親Aだけ*,親Aセット(x)' && g1.set.includes(RACE.name) && g1.uma === G0.id && !g1.dis && g1.owner.join() === '自分*,フレンド' && g1.theme === theme,
 				tag + ' 登録の画面（1人）: 緑因子の名前から衣装が決まり・送り先は UmaStar のレース・持ち主は自分', g1);
 			// T92-1: 読んでいない青・赤（null）は閉じた状態で、「要確認」に入れない
 			const br = await ev(() => { const fz = (k) => document.querySelector('[data-act="toggle-' + k + '"]');
@@ -175,7 +175,7 @@ export async function register102(env) {
 			await page.click('a:has-text("Deck (αテスト)を開く")');
 			await page.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc, null, { timeout: 15000 }); await page.waitForTimeout(300);
 			const d1 = await ev(() => { const S = window.__deckAlpha.S; const p = S.doc.parents[S.doc.parents.length - 1]; return { n: S.doc.parents.length, uma: p.uma, owner: p.owner, green: p.green, sets: p.sets, cols: document.querySelectorAll('.vh th[data-c]').length }; });
-			assert(d1.n === 1 && d1.uma === G0.id && d1.owner === 'friend' && d1.green === 2 && d1.sets.join() === 'r:race-0002' && d1.cols === 1, tag + ' Deck α の表に入る（衣装・フレンド・緑の★・セット）', d1);
+			assert(d1.n === 1 && d1.uma === G0.id && d1.owner === 'friend' && d1.green === 2 && d1.sets.join() === 'r:' + RACE.id && d1.cols === 1, tag + ' Deck α の表に入る（衣装・フレンド・緑の★・セット）', d1);
 
 			// (2) 親と祖2人（3人）＋親Bセットも読めている: 小窓で親Aセットを選んで送る
 			await openSpecial();

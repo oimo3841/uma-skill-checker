@@ -202,8 +202,8 @@ export async function register43(env) {
 		const overlap = NONSUP.filter((id) => expG.includes(id));
 		assert(overlap.length === 0 || overlap.every((id) => ids('green').includes(id) && !out.includes(id)), 'C-184 サポカ外と重なるレース場○は、緑スキルの項目に出て、サポカ外の項目からは除く', overlap);
 		// ほかのレース（レースが決まっているが脚質は逃げ）: 独立に数えた緑スキルと一致
-		// race-0001 は 2026-10-25b で選べなくなった（selectable: false）。選べるレース（日付が入った race-0002 と、全部公開された race-0004）で同じことを見る
-		for (const rid of ['race-0002', 'race-0004']) {
+		// race-0001 は 2026-10-25b で選べなくなった（selectable: false）。選べるレース（race-0004 と race-0005）で同じことを見る（race-0002 は 2026-12-22a で選べなくなった）
+		for (const rid of ['race-0004', 'race-0005']) {
 			await pickRaceInModal(sp.page, rid);
 			const mm = await readModal(sp.page);
 			const race = RACES.find((r) => r.id === rid);

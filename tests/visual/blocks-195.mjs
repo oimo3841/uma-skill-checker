@@ -22,7 +22,7 @@ export async function register195(env) {
 	const byLen = solo.slice().sort((a, b) => len(b) - len(a));
 	const G0 = byLen.find((x) => /マーベラスサンデー/.test(JSON.stringify(x.uma)) && /マベ/.test(JSON.stringify(x.uma))) || byLen[0];
 	const C1 = byLen.filter((x) => x.id !== G0.id)[0], C2 = byLen.filter((x) => x.id !== G0.id)[1];
-	const RACE = JSON.parse(read('data/upcoming-races.json')).races.find((r) => r.id === 'race-0002');
+	const RACE = JSON.parse(read('data/upcoming-races.json')).races.find((r) => r.selectable !== false && r.surface === 'turf' && r.distanceCategory === 'long');   // 選べる芝・長距離のレース（終わったレースは送り先にならない。T277 で id の直書きをやめた）
 	const IDS = Array.from({ length: 12 }, (_, i) => String(i + 1));
 
 	const newCtx = async (w, theme) => {

@@ -217,6 +217,7 @@ import { register260 } from './blocks-260.mjs';
 import { register269 } from './blocks-269.mjs';
 import { register270 } from './blocks-270.mjs';
 import { register273 } from './blocks-273.mjs';
+import { register277 } from './blocks-277.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15802,6 +15803,8 @@ await register269({ block, assert, browser, base, fs, path });
 await register270({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T273（2026-12-21）: 結合画像の色を付ける画面の「色を保存」（見出しは「T273」）。tests/visual/blocks-273.mjs
 await register273({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T277（2026-12-22）: Deck α の保存済みのレースのセットに一覧の日付を出す（見出しは「T277」）。tests/visual/blocks-277.mjs
+await register277({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 await browser.close();
 await close();

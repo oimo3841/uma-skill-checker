@@ -131,11 +131,11 @@ export async function register107(env) {
 			assert(io.has && io.same && io.old && (await cnt()) === 9, tag + ' 書き出し・読み込みで「指定なし」の一覧が戻る・一覧の無いファイルも読める', io);
 
 			// (6) レースのセットを選んだときの遺伝子の行は今までどおり（無効の行が無い）
-			await ev(() => { const S = window.__deckAlpha.S; S.doc.sets.find((x) => x.id === 'r:race-0002').skills = { [S.M.rows[0].id]: 1 }; }); // 一覧を空にして始めたので、この確かめの間だけ1行入れる（保存しない）
-			await page.click('#setBtn'); await page.check('input[value="r:race-0002"]'); await page.waitForTimeout(150);
+			await ev(() => { const S = window.__deckAlpha.S; S.doc.sets.find((x) => x.id === 'r:race-0008').skills = { [S.M.rows[0].id]: 1 }; }); // 一覧を空にして始めたので、この確かめの間だけ1行入れる（保存しない）
+			await page.click('#setBtn'); await page.check('input[value="r:race-0008"]'); await page.waitForTimeout(150);
 			const rg = await ev(() => ({ gl: [...document.querySelectorAll('.vl th.gl')].map((t) => t.textContent), off: document.querySelectorAll('.vl th.gl.off, .vb td.off').length, nums: [...document.querySelectorAll('.vb td[data-g]')].some((t) => t.textContent.trim()) }));
 			assert(rg.gl.length >= 2 && rg.off === 0 && rg.nums, tag + ' レースのセットの遺伝子の行は今までどおり（無効の行は無く、★が出る）', rg);
-			await ev(() => { window.__deckAlpha.S.doc.sets.find((x) => x.id === 'r:race-0002').skills = {}; });
+			await ev(() => { window.__deckAlpha.S.doc.sets.find((x) => x.id === 'r:race-0008').skills = {}; });
 			await page.click('#setBtn'); await page.check('input[value="none"]'); await page.waitForTimeout(150);
 
 			// (7) 下段の帯（依頼4）: 今の 2/3 程度（0.75 倍以下）。親A・親Bのボタンは押せる大きさで、文字が切れない

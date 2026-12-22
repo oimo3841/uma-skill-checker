@@ -126,7 +126,7 @@ export async function register99(env) {
 
 			// (2) レース/周回セットを選ぶ（LoH）→ 縮小・拡大
 			await page.click('#setBtn'); await look('03-set-ichiran');
-			await page.check('input[value="r:race-0002"]'); await page.waitForTimeout(150);
+			await page.check('input[value="r:race-0008"]'); await page.waitForTimeout(150);
 			const own = () => ev(() => { const tds = [...document.querySelectorAll('.vb td[data-r]')], g = [...document.querySelectorAll('.vb td[data-g]')]; const center = (a) => a.filter((t) => t.textContent.replace(t.querySelector('.own') ? t.querySelector('.own').textContent : '', '').trim()).length; return { set: document.getElementById('setText').textContent, cells: tds.length, own: tds.filter((t) => t.querySelector('.own')).length, center: center(tds), geneOwn: g.filter((t) => t.querySelector('.own')).length, gl: [...document.querySelectorAll('.vl th.gl')].map((t) => t.textContent) }; });
 			const lv1 = await own();
 			assert(lv1.cells > 0 && lv1.own > 0 && lv1.center === 0 && lv1.geneOwn > 0 && lv1.gl.length > 0, tag + ' 縮小: マスと遺伝子の行の左上に親本人の★・中央の数字なし（版13 のまま）', lv1);
@@ -245,7 +245,7 @@ export async function register99(env) {
 			await look('15-toroku-sumi');
 			await page.click('a:has-text("Deck (αテスト)を開く")'); await ready(); await page.waitForTimeout(300);
 			const reg = await ev(() => { const S = window.__deckAlpha.S; const p = S.doc.parents.slice().sort((a, b) => (+b.id.slice(1)) - (+a.id.slice(1)))[0]; const s = S.doc.sets.find((x) => x.id === S.settings.cur); return { n: S.doc.parents.length, cur: S.settings.cur, sets: p.sets, style: p.tags.style, sends: s && s.sends }; });
-			assert(reg.n === 101 && reg.cur === 'r:race-0002' && reg.sets.join() === 'r:race-0002' && reg.style.join() === 'sashi' && reg.sends === 3, tag + ' 登録した親が Deck に入り、送り先のセットを選んだ状態で開く（②の一覧は3回目の送り）', reg);
+			assert(reg.n === 101 && reg.cur === 'r:race-0008' && reg.sets.join() === 'r:race-0008' && reg.style.join() === 'sashi' && reg.sends === 3, tag + ' 登録した親が Deck に入り、送り先のセットを選んだ状態で開く（②の一覧は3回目の送り）', reg);
 			await look('16-toroku-go');
 			// 親Aセット（祖1 は登録済みと全部同じ →「同一」を選んだ状態）
 			await sendTo('b'); await openReg();
@@ -266,10 +266,10 @@ export async function register99(env) {
 			assert(/送られた親がありません。UmaStar か UmaExam の OCR の結果から送ってください/.test(rn.t) && rn.bar, tag + ' 受け取るものが無いときは「送られた親がありません」と Deck (αテスト)を開くボタンだけ', rn);
 
 			// (9) 一覧から消えたレース（UmaStar の欄に出なくなった）は、開いたときに終了レースのカテゴリへ付け替わる
-			await page.route('**/data/upcoming-races.json*', async (route) => { const r = await route.fetch(); const j = await r.json(); j.races.forEach((x) => { if (x.id === 'race-0002') x.selectable = false; }); await route.fulfill({ response: r, json: j }); });
+			await page.route('**/data/upcoming-races.json*', async (route) => { const r = await route.fetch(); const j = await r.json(); j.races.forEach((x) => { if (x.id === 'race-0008') x.selectable = false; }); await route.fulfill({ response: r, json: j }); });
 			await page.goto(base + '/deck-alpha.html'); await ready(); await page.waitForTimeout(300);
 			const arc = await ev(() => { const S = window.__deckAlpha.S; return { sets: S.doc.sets.map((s) => s.id), cur: S.settings.cur, hdr: document.getElementById('setText').textContent }; });
-			assert(!arc.sets.includes('r:race-0002') && arc.sets.includes('arc:long') && arc.cur === 'arc:long' && arc.hdr === '終了レース：長距離', tag + ' 終了したレースのセットは終了レース：長距離へ付け替わり、選んだ状態を引き継ぐ', arc);
+			assert(!arc.sets.includes('r:race-0008') && arc.sets.includes('arc:long') && arc.cur === 'arc:long' && arc.hdr === '終了レース：長距離', tag + ' 終了したレースのセットは終了レース：長距離へ付け替わり、選んだ状態を引き継ぐ', arc);
 			await page.unroute('**/data/upcoming-races.json*');
 
 			assert(wide.length === 0, tag + ' どの場面でもページの横スクロールなし', wide);

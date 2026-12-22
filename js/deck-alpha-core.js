@@ -26,7 +26,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2026-12-21a';
+	const DECK_ALPHA_CORE_VERSION = '2026-12-22a';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;
@@ -98,7 +98,9 @@
 		if (set.cat === 'dirt') return { dist: null, surface: 'dirt' };
 		return { dist: set.cat, surface: 'turf' };
 	}
-	function setName(set) { if (!set) return 'デフォルト'; if (set.kind === 'norace') return NORACE_NAME; if (set.kind === 'exam') return '技能試験'; return set.kind === 'race' ? (raceDateText(set.race) ? raceDateText(set.race) + ' ' : '') + set.race.name : ARC[set.cat]; }
+	/** セットのレースの日付。セットは登録した時のレースの写しを持つので、id が一覧にあれば一覧の日付を出す（延期などで一覧が変わったとき。T277）。表示だけで、保存してある写しは書き換えない */
+	function setDateText(set) { return raceDateText(RACES.get(set.raceId) || set.race); }
+	function setName(set) { if (!set) return 'デフォルト'; if (set.kind === 'norace') return NORACE_NAME; if (set.kind === 'exam') return '技能試験'; return set.kind === 'race' ? (setDateText(set) ? setDateText(set) + ' ' : '') + set.race.name : ARC[set.cat]; }
 	/** 見出しのボタンの短い表記（UmaStar の帯のレースのボタンと同じ「京都 芝3000m」の形。終了レースはカテゴリの名前） */
 	function setShort(set) { if (!set) return 'デフォルト'; if (set.kind === 'norace') return NORACE_SHORT; if (set.kind === 'exam') return '技能試験'; return set.kind === 'race' ? (raceShortText(set.race) || set.race.name) : ARC[set.cat]; }
 	function newRaceSet(r) { return { id: 'r:' + r.id, kind: 'race', raceId: r.id, race: { id: r.id, name: r.name, date: r.date, dateLabel: r.dateLabel, venue: r.venue, surface: r.surface, distance: r.distance, distanceCategory: r.distanceCategory }, skills: {}, sends: 0 }; }

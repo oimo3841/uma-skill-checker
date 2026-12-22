@@ -1,7 +1,7 @@
 // 段0b（2026-10-25・CODE-NEXT-7）の検査: 終わった対戦レース race-0001（data/upcoming-races.json の selectable: false）を選択欄から外す。
 // run-smoke.mjs の末尾から register52() で呼ばれる（塊の見出しはすべて「段0b」で始まる。`npm run test:visual -- --only=段0b` で回せる）。
 //
-// (1) 選択欄に race-0001 が出ない／(2) race-0002〜0007 は出る（データの selectable: false 以外の行）／(3) race-0001 を保存したセットを開くと、レースは保たれ「（一覧から外れました）」の扱い／
+// (1) 選択欄に race-0001 が出ない／(2) データの selectable: false 以外の行は出る／(3) race-0001 を保存したセットを開くと、レースは保たれ「（一覧から外れました）」の扱い／
 // (4) 合計・進化の判定が変更前と同じ（保存済みのセットで。selectable の項目だけを外した一覧と比べる）／(5) 行は消えていない（getUpcomingRaces は7行・race-0001 は selectable: false のまま）
 // レース名・id はデータから引く（恒久ルール1。race-0001 が「終わったレース」であることだけが、この検査の前提）。
 
@@ -41,17 +41,17 @@ export async function register52(env) {
 	const openRaceList = async (page) => { await page.click('#hdr-race-slot [data-usd-act="set-race"]'); await page.waitForSelector('[data-usd-el="race-list"]'); };
 
 	await block('段0b(1)(2)(5) 選択欄に終わったレース（selectable: false）が出ない／ほかの行（selectable: false 以外）はすべて出る／行は消えていない（getUpcomingRaces は全行・終わったレースは selectable: false のまま）', async () => {
-		assert(ENDED.length === 1 && ENDED[0] === 'race-0001' && RACES.length === 8 && SEL.length === 7, '段0b データ: selectable: false は race-0001 の1行だけ・全8行・選べるのは7行（2026-11-30〔DA06〕: race-0008 が増えた）', { ENDED, n: RACES.length, sel: SEL.length });
+		assert(ENDED.join() === 'race-0001,race-0002' && RACES.length === 8 && SEL.length === 6, '段0b データ: selectable: false は race-0001・race-0002 の2行だけ・全8行・選べるのは6行（2026-12-22〔T277〕: race-0002 が終わった）', { ENDED, n: RACES.length, sel: SEL.length });
 		for (const w of [390, 1280]) {
 			const sp = await openSp({ w, h: w === 1280 ? 900 : 844 });
 			await openRaceList(sp.page);
 			const rows = await raceRows(sp.page);
 			const ids = rows.map((r) => r.id);
 			assert(!ids.some((id) => ENDED.includes(id)), `段0b(1) ${w}px: 選択欄に終わったレース（${ENDED.join()}）は出ない`, ids);
-			assert(JSON.stringify(ids) === JSON.stringify(['', 'no-plan'].concat(SEL.map((r) => r.id))), `段0b(2) ${w}px: 「デフォルト」・新しいモードと、選べる全6行（race-0002〜0007）が並びどおりに出る`, ids);
+			assert(JSON.stringify(ids) === JSON.stringify(['', 'no-plan'].concat(SEL.map((r) => r.id))), `段0b(2) ${w}px: 「デフォルト」・新しいモードと、選べる全${SEL.length}行が並びどおりに出る`, ids);
 			assert(rows[0].checked && rows.slice(1).every((r) => !r.checked), `段0b(2) ${w}px: 何も選んでいないときは「デフォルト」に印`, rows.map((r) => r.checked));
 			const loaded = await sp.page.evaluate(() => UmaSkillDeckCore.getUpcomingRaces().map((r) => ({ id: r.id, selectable: r.selectable })));
-			assert(loaded.length === RACES.length && loaded.find((r) => r.id === 'race-0001').selectable === false && loaded.filter((r) => r.selectable === false).length === 1, `段0b(5) ${w}px: getUpcomingRaces は全行（隠すのは表示だけ）・race-0001 は selectable: false のまま`, loaded);
+			assert(loaded.length === RACES.length && loaded.find((r) => r.id === 'race-0001').selectable === false && loaded.filter((r) => r.selectable === false).length === ENDED.length, `段0b(5) ${w}px: getUpcomingRaces は全行（隠すのは表示だけ）・race-0001 は selectable: false のまま`, loaded);
 			assert(jsErrors(sp.errors).length === 0, `段0b(1) ${w}px: コンソールのエラー0`, jsErrors(sp.errors).slice(0, 3));
 			await sp.ctx.close();
 		}
