@@ -5,7 +5,7 @@
 	<!-- viewport-fit=cover が無いと env(safe-area-inset-bottom) が常に0になり、ノッチ端末で右下のFABがホームバーに潜る -->
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	<!-- 画面の色（ライト／ダーク）。CSS より先に、同期で読む（<html> の data-theme を本文の描画より前に付けるため。中身は js/theme.js の冒頭） -->
-	<script src="js/theme.js?v=2026-10-08b"></script>
+	<script src="js/theme.js?v=2026-12-23a"></script>
 	<!-- lucide が SVG に替えるまでの空の <i data-lucide> に場所を取らせる（替わった瞬間に文字がずれないように）。
 	     @layer base に置くので、Tailwind の w-4・h-4 など（utilities）が来ればそちらが勝つ。SVG に替わったあとは当たらない -->
 	<style>@layer base { i[data-lucide] { display: inline-block; width: 1em; height: 1em; } }</style>
@@ -33,30 +33,30 @@
 	<!-- 共通ロジック（OCR前処理・文字正規化・判定ロジックなど、special.html / exam.html で共有） -->
 	<script src="js/common.js?v=2026-09-26a"></script>
 	<!-- 春・夏・秋・冬ウマ娘○ の行だけの後処理（special.html と共有。common.js の後に読む） -->
-	<script src="js/season-rows.js?v=2026-12-08a"></script>
+	<script src="js/season-rows.js?v=2026-12-23a"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-11-08a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
-	<script src="js/stitch-share.js?v=2026-11-09a"></script>
-	<script src="js/stitch-fit.js?v=2026-12-23a"></script>
+	<script src="js/stitch-share.js?v=2026-12-23a"></script>
+	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
 	<script src="js/skill-result.js?v=2026-12-21a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-22a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
-	<script src="js/video-frames.js?v=2026-12-14a"></script>
+	<script src="js/video-frames.js?v=2026-12-23a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
 	<script src="js/pc-capture.js?v=2026-12-08a"></script>
 	<!-- 取り込む前の「エフェクトを消す」（special.html / exam.html で共有。pc-capture.js の後に読む） -->
-	<script src="js/effect-mode.js?v=2026-12-12a"></script>
+	<script src="js/effect-mode.js?v=2026-12-23a"></script>
 	<!-- DMM版の横画面の画からパネルを切り出す部品（special.html と共有。②の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
 	<script src="js/landscape-panel.js?v=2026-11-19a"></script>
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（special.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
 	<script src="js/factor-list.js?v=2026-11-30a"></script>
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
-	<script src="js/ocr-pool.js?v=2026-11-15a"></script>
+	<script src="js/ocr-pool.js?v=2026-12-23a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2026-12-06a"></script>
+	<script src="js/announce.js?v=2026-12-23a"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -1177,7 +1177,7 @@
 			#result-drawer:has(#result-tab-result[aria-selected="true"]):has(#result-wrap:not(.hidden)) { width: min(96vw, 530px); }
 			#result-drawer:has(#result-tab-result[aria-selected="true"]):has(#result-wrap:not(.hidden)):has(#exam-highlight-grid.hl-sets-2) { width: min(96vw, 750px); }
 			#result-drawer #result-drawer-slot { padding: 8px 12px; }
-			/* Deck (αテスト)へ送る: ボタンと停止の1行を同じ行に（special と同じ） */
+			/* Deck (αテスト)に登録するボタン: 横いっぱいにせず、小さく出す */
 			#result-drawer #deck-alpha-send-note:not(.hidden) { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 			#result-drawer #deck-alpha-send-btn { flex: none; width: auto; min-height: 0; height: 28px; padding: 0 12px; border-radius: var(--uma-r-tool); gap: 6px; font-size: 11px; }
 			#result-drawer #deck-alpha-send-btn svg { width: 12px; height: 12px; }
@@ -1839,8 +1839,8 @@
 		</div>
 
 		<!-- 引き出しの中のタブ。ヘッダーと本文のあいだに固定で置き、中をスクロールしても見えたままにする。
-		     結果画像がまだ無いときは、そちらへ「切り替えられない」（押せない）。押せないことは
-		     ラベルの「（なし）」でも分かるようにしてある。FAB の「結果画像」から来たときだけは、
+		     結合画像がまだ無いときは、そちらへ「切り替えられない」（押せない）。押せないことは
+		     ラベルの「（なし）」でも分かるようにしてある。FAB の「結合画像の表示」から来たときだけは、
 		     作り方の案内を読めるようにこのタブを表にする（updateResultTabs）。 -->
 		<div class="drawer-tabs" role="tablist" aria-label="結果の種類" onkeydown="onResultTabKeydown(event)">
 			<button type="button" role="tab" class="drawer-tab" id="result-tab-stitch"

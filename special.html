@@ -7,7 +7,7 @@
 	     ノッチ端末のホームバーにFABが潜り込む。 -->
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	<!-- 画面の色（ライト／ダーク）。CSS より先に、同期で読む（<html> の data-theme を本文の描画より前に付けるため。中身は js/theme.js の冒頭） -->
-	<script src="js/theme.js?v=2026-10-08b"></script>
+	<script src="js/theme.js?v=2026-12-23a"></script>
 	<!-- 新UIで開く人は、DOMContentLoaded で新UIの骨格に組み替わり前回のタブが開くまで、
 	     タブの並びと①②③の中身を見せない（旧UIの骨格〔スキルリストを貼る欄〕と、②が先に出てから前回のタブへ飛ぶのが見えないように）。
 	     印 data-boot が付くのは保存の UI が旧UI（'old'）でないときだけ。外すのは enterDeckMode（前回のタブを開いた直後）・exitDeckMode・initUiMode の最後。
@@ -47,7 +47,7 @@
 	<!-- 共通ロジック（OCR前処理・文字正規化・判定ロジックなど、special.html / exam.html で共有） -->
 	<script src="js/common.js?v=2026-09-26a"></script>
 	<!-- 春・夏・秋・冬ウマ娘○ の行だけの後処理（exam.html と共有。common.js の後・skillset-ocr.js の前に読む） -->
-	<script src="js/season-rows.js?v=2026-12-08a"></script>
+	<script src="js/season-rows.js?v=2026-12-23a"></script>
 	<!-- スキルセット画面のスクリーンショットからカードの矩形を取り出す純粋関数（スキルセットOCR）。
 	     ImageData を受け取って矩形を返すだけで DOM も fetch も使わない。tests/skillset/ のハーネスも同じ実体を読む。 -->
 	<script src="js/skillset-cards.js?v=2026-09-13c"></script>
@@ -60,28 +60,28 @@
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-11-08a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
-	<script src="js/stitch-share.js?v=2026-11-09a"></script>
-	<script src="js/stitch-fit.js?v=2026-12-23a"></script>
+	<script src="js/stitch-share.js?v=2026-12-23a"></script>
+	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- 結合画像に手で色を付ける -->
-	<script src="js/manual-color.js?v=2026-12-21a"></script>
+	<script src="js/manual-color.js?v=2026-12-23a"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
 	<script src="js/skill-result.js?v=2026-12-21a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-22a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
-	<script src="js/video-frames.js?v=2026-12-14a"></script>
+	<script src="js/video-frames.js?v=2026-12-23a"></script>
 	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
 	<script src="js/pc-capture.js?v=2026-12-08a"></script>
 	<!-- 取り込む前の「エフェクトを消す」（special.html / exam.html で共有。pc-capture.js の後に読む） -->
-	<script src="js/effect-mode.js?v=2026-12-12a"></script>
+	<script src="js/effect-mode.js?v=2026-12-23a"></script>
 	<!-- DMM版の横画面の画からパネルを切り出す部品（exam.html と共有。③の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
 	<script src="js/landscape-panel.js?v=2026-11-19a"></script>
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（exam.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
 	<script src="js/factor-list.js?v=2026-11-30a"></script>
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
-	<script src="js/ocr-pool.js?v=2026-11-15a"></script>
+	<script src="js/ocr-pool.js?v=2026-12-23a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2026-12-06a"></script>
+	<script src="js/announce.js?v=2026-12-23a"></script>
 	<style>
 		/* ①のタブ（本育成編成）の説明の箱の余白 */
 		.deck-panel-note { margin: 0 0 var(--uma-sp-2); }

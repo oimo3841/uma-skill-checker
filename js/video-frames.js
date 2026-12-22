@@ -1,43 +1,42 @@
 /**
- * 画面収録（動画）から、結合の素材にするフレームを選ぶ部品（T42・動画V1-1。C-248・C-259）。
+ * 画面収録（動画）から、結合の素材にするフレームを選ぶ部品。公開するグローバルは UmaVideoFrames の1つだけ。
  *
- * まだどのページからも読み込まない（V1-2 で special.html につなぐ）。公開するグローバルは UmaVideoFrames の1つだけ。
- * js/common.js・js/stitch.js（凍結）の関数を「呼ぶだけ」で、中身は変えない。読み込む順は common.js → stitch.js → この部品。
+ * js/common.js・js/stitch.js の関数を呼ぶので、読み込む順は common.js → stitch.js → この部品。
  * stitch.js の stitchLog は devGeometry（各ページの開発ログ）に書くので、無いページでは空の配列を用意する。
  *
- * 流れ（T39 の ①②④⑤⑥。数字の根拠は T39 の報告 §2〜§4）:
+ * 流れ:
  *  1. フレームの出どころ（source）から一定間隔（既定 0.25秒）で、横だけ 1/xs に間引いた画（縦は等倍）を取る。
- *     持つのは「本文が入りうる帯（0.30H〜0.92H）のグレー」「x=0.3W の列の色」「上の帯のグレー」だけ。
+ *     持つのは「本文が入りうる帯（既定 0.30H〜0.92H）のグレー」「x=0.3W の列の色」「上の帯のグレー」だけ。
  *     真っ白・真っ黒のフレーム（シークの直後に描けていないもの）は捨てる。
  *  2. 1枚目と上の帯が近いフレームだけを残す（末尾のコントロールセンター・別の画面を外す）。
  *  3. 数枚で stitchDetectHeaderFooter を呼んで本文の帯を決める（上端は組ごとの中央値）。
- *  4. となりのフレームどうしのずれを「直前のずれの近く」だけで探して軌跡を作る（①予測つき）。
+ *  4. となりのフレームどうしのずれを「直前のずれの近く」だけで探して軌跡を作る。
  *     測れない組（速すぎる）は、その間だけ 1/16 秒刻みで取り直す。
- *  5. 区画の頭（親・祖1・祖2 の青いパネル）を帯の中のどこでも見つけ、軌跡の上の位置で同じ頭をまとめて「アンカー」にする（T85）。
+ *  5. 区画の頭（親・祖1・祖2 の青いパネル）を帯の中のどこでも見つけ、軌跡の上の位置で同じ頭をまとめて「アンカー」にする。
  *     人の1枚目は頭が帯の上から 0.25W 以内（組み立てが頭を探す範囲）のフレーム。止まっているフレームを先に選ぶ。
- *  6. 軌跡から選ぶ。止まっている区間の真ん中の1枚を先に（T85。シークがずれても同じ画で、タッチのエフェクトも出ない）、
- *     止まり→止まりが本文の帯の 85% を超える所だけ動いている1枚を足す。選ぶ継ぎ目は「粗い全範囲 → 近くだけ細かく」で確かめる（⑤）。
+ *  6. 軌跡から選ぶ。止まっている区間の真ん中の1枚を先に（シークがずれても同じ画で、タッチのエフェクトも出ない）、
+ *     止まり→止まりが本文の帯の 85% を超える所だけ動いている1枚を足す。選ぶ継ぎ目は「粗い全範囲 → 近くだけ細かく」で確かめる。
  *     止まった組・戻った組は選ばない。
- *  7. 選んだ時刻だけ等倍で取り直して JPEG（品質 0.92）の File にする（④）。固定部分（本文の帯の上と下）は1枚目の画素にそろえる。
- *     取り直した画を縮めて縮小画と比べ、合わなければ次の画を待って取り直す（T85）。継ぎ目のずれは取り直した画どうしで測り直す（T85）。
- *  8. アンカーで人ごとに分ける。各人の継ぎ目のずれ（shifts）を返すので、composePerson で組み立てられる（⑥。
- *     stitchOnePerson の並び順と継ぎ目の総当たり〔stitchResolveOrder〕を通さない）。
+ *  7. 選んだ時刻だけ等倍で取り直して JPEG（品質 0.92）の File にする。固定部分（本文の帯の上と下）は1枚目の画素にそろえる。
+ *     取り直した画を縮めて縮小画と比べ、合わなければ次の画を待って取り直す。継ぎ目のずれは取り直した画どうしで測り直す。
+ *  8. アンカーで人ごとに分ける。各人の継ぎ目のずれ（shifts）を返すので、composePerson で組み立てられる
+ *     （stitchOnePerson の並び順と継ぎ目の総当たり〔stitchResolveOrder〕を通さない）。
  *
- * 重いループはメインのまま、約 24ms ごとに await で譲る（Web Worker は使わない。おいもさんの決定 2026-10-31）。
+ * 重いループはメインのまま、約 24ms ごとに await で譲る（Web Worker は使わない）。
  * opts.signal（AbortSignal）で取り消すと、次に譲ったところで name が 'AbortError' の例外で止まる。
- * 動画の読み込み・シーク・描画の待ちが返ってこないときも、取り消したらその場で止まる（untilAbort。T68）。
+ * 動画の読み込み・シーク・描画の待ちが返ってこないときも、取り消したらその場で止まる（untilAbort）。
  * opts.onProgress({ phase, done, total, ratio, persons }) に進捗を知らせる（phase: 'read' | 'select' | 'grab' | 'compose'）。
  *
- * フレームの出どころ（T90）: openSource は、まず MP4 を自分で分解して WebCodecs（VideoDecoder）で復号する出どころ（mp4Source。
+ * フレームの出どころ: openSource は、まず MP4 を自分で分解して WebCodecs（VideoDecoder）で復号する出どころ（mp4Source。
  * 時刻 t の画が必ず同じフレームになる）を試し、使えなければ video 要素のシーク（videoSource）に倒す。iPhone の Safari のシークは
- * 頼んだ時刻の画が毎回同じには描かれない（T90 の iPhone の記録）ので、同じ動画から毎回同じ結合画像を作るには復号の出どころが要る。
+ * 頼んだ時刻の画が毎回同じには描かれないので、同じ動画から毎回同じ結合画像を作るには復号の出どころが要る。
  *
- * 使い方（V1-2 の想定）:
- *   const src = await UmaVideoFrames.openSource(file, { signal }); // File / Blob / URL（T90。videoSource だけなら video 要素のシーク）
+ * 使い方:
+ *   const src = await UmaVideoFrames.openSource(file, { signal }); // File / Blob / URL
  *   try {
  *     const sel = await UmaVideoFrames.selectFrames(src, { signal, onProgress });
  *     for (const p of sel.persons) {
- *       const canvas = await UmaVideoFrames.composePerson(p.files, p.shifts, p.uncertain, label, { signal, still: p.still, ages: p.ages });
+ *       const canvas = await UmaVideoFrames.composePerson(p.files, p.shifts, p.uncertain, label, { signal, still: p.still, anchorY: p.anchorY, ages: p.ages });
  *       // canvas は stitchOnePerson の戻り値と同じ形（_stitchWarnings・_sourcePlacements・_profileHeader）
  *     }
  *   } finally { src.close(); }
@@ -45,16 +44,16 @@
 (function (global) {
 	'use strict';
 
-	const VIDEO_FRAMES_JS_VERSION = '2026-12-14a';
-	// 動画の読み込み（loadeddata まで）を待つ上限（T82。iPhone の実測は 0.17秒）
+	const VIDEO_FRAMES_JS_VERSION = '2026-12-23a';
+	// 動画の読み込み（loadeddata まで）を待つ上限（iPhone の実測は 0.17秒）
 	const LOAD_TIMEOUT_MS = 20000;
 
 	const DEFAULTS = {
 		fps: 4,              // 調べる間隔（1秒あたり）
-		xs: 6,               // 調べる画の横の間引き（②）
+		xs: 6,               // 調べる画の横の間引き
 		target: 0.45,        // 次の1枚との重なりの目安（本文の帯の高さに対する割合）
 		topBand: 0.36,       // 「同じ画面か」を見る上の帯の高さ（H に対する割合）
-		// T220（因子一覧。js/factor-list.js が渡す）: 画面の寸法の引数3つ。渡さなければ今までと同じ
+		// 画面の寸法の引数3つ。因子一覧（js/factor-list.js）だけが変えて渡す
 		bandTop: 0.30,       // 本文の帯が入りうる範囲の上限（H に対する割合。これより上で本文が始まる画面は失敗）
 		topBandEnd: null,    // 「同じ画面か」を見る上の帯の下端（H に対する割合）。null は topBand の高さで決める
 		headerMinRun: 0,     // 本文の帯を決めるとき、高さがこれ（H に対する割合）に満たない差の区間を外す。0 は外さない
@@ -64,33 +63,32 @@
 		fineDiv: 4,          // 速い区間の取り直しは 1/(fps×fineDiv) 秒刻み
 		minShift: 20,        // これ未満しか進まないフレームは選ばない
 		okBad: 0.022,        // 選ぶときの「つながる」の不一致率の上限
-		predWin: 48,         // 直前のずれ±max(predWin, 半分) だけ探す（①）
+		predWin: 48,         // 直前のずれ±max(predWin, 半分) だけ探す
 		coarseYs: 8, coarseXs: 4,
 		verYs: 4, verXs: 2,
-		verCoarse: true,     // 選ぶ継ぎ目の確かめも粗い全範囲 → 近くだけ（⑤）
-		grabType: 'image/jpeg', grabQ: 0.92,  // 取り直しの静止画（④。おいもさんの決定 2026-10-31）
+		verCoarse: true,     // 選ぶ継ぎ目の確かめも粗い全範囲 → 近くだけ
+		grabType: 'image/jpeg', grabQ: 0.92,  // 取り直しの静止画
 		normalizeFixed: true,
-		// 人の単位の警告に使う「確かでない継ぎ目」（T42 で見直した値。報告の「しきい値の見直し」）
+		// 人の単位の警告に使う「確かでない継ぎ目」
 		warnBadRate: 0.05,   // 選んだずれの不一致率がこれ以上
 		warnSecondRatio: 1.5, // 離れた位置の次点との比がこれ未満（似た行が続いて決め手が無い）
 		blankRatio: 0.985,   // 真っ白（250 以上）または真っ黒（5 以下）の画素がこの割合以上なら捨てる
 		grabRetry: 3,        // 取り直しで真っ白・真っ黒が出たら、少しずらして取り直す回数
-		// T85（T83 の案1＋案3）
 		preferStill: true,   // 止まっている区間の真ん中の1枚を先に選ぶ（止まり→止まりが maxGap を超える所だけ動いている1枚を足す）
 		maxGap: 0.85,        // 止まっている候補を選ぶ距離の上限（本文の帯の高さに対する割合）
-		minWeakOverlap: 0.2, // 基準をゆるめて認める継ぎ目・無理につなぐ前に先を探すときの、重なりの下限（本文の帯の高さに対する割合。T135）
+		minWeakOverlap: 0.2, // 基準をゆるめて認める継ぎ目・無理につなぐ前に先を探すときの、重なりの下限（本文の帯の高さに対する割合）
 		grabMatch: 0.03,     // 取り直した等倍の画を縮めて、選ぶときの縮小画と比べる不一致率の上限（badNear0）
 		remeasureWin: 48,    // 取り直した画どうしで、選ぶときのずれの ±この範囲を測り直す
 		nearWin: 12,         // 測れない組の、ほぼ止まっている見込みで探す範囲（±px）
-		microBad: 0.12,      // 1/60 秒ごとに足していくときの不一致率の上限（T109。範囲が狭いので、タッチのエフェクトが大きく写っていても認める）
-		maxSpeed: 8,         // となりのフレームのずれとして認める速さの上限（W/秒。T109。おいもさんの動画の速いスワイプで 3W/秒ほど）
+		microBad: 0.12,      // 1/60 秒ごとに足していくときの不一致率の上限（範囲が狭いので、タッチのエフェクトが大きく写っていても認める）
+		maxSpeed: 8,         // となりのフレームのずれとして認める速さの上限（W/秒。速いスワイプで 3W/秒ほど）
 		grabRetryDt: [0, 1 / 60, -1 / 60, 1 / 30, -1 / 30], // 取り直した画が縮小画と合わないとき、次の画を待って取り直す時刻（選んだ時刻からの差・秒）
 		deltaWin: 240,       // 取り直した画と縮小画のずれを探す範囲（±px）
-		// 速い動画（T136・決定 484）
-		fastSpeed: 0.55,     // スクロールしていた間の速さ（W/秒）がこれを超えたら速い動画（ふだんの速さの素材6本は 0.23〜0.33・速い動画 A-1・A-2・育成終了直後の動画は 0.92〜1.60。その間）
+		// 速い動画
+		fastSpeed: 0.55,     // スクロールしていた間の速さ（W/秒）がこれを超えたら速い動画（実測は、ふだんの速さの動画が 0.23〜0.33・速い動画が 0.92〜1.60。その間）
 		fastFps: 16,         // 速い動画を調べる間隔（1秒あたり）
 		lateAge: [0.45, 0.3], // 速い動画で、動いている画の候補は、はじき始めからこの秒数がたった画を、この順に先に試す（はじいた直後は指の位置にエフェクトが出る）
-		// 圧縮の立ち上がりの粗い画を使わない（T161）。null は「横画面の出どころ（kind に landscape: が入る）だけ」
+		// 圧縮の立ち上がりの粗い画を使わない。null は「横画面の出どころ（kind に landscape: が入る）だけ」
 		sharpPick: null,
 		sharpCands: 3,       // 選んだ画と同じ位置のまま続く画から、くっきりしているかを比べる画の数
 		sharpGain: 0.03,     // 比べた画のほうが鮮明度がこの割合を超えて高ければ取り替える
@@ -106,7 +104,7 @@
 	}
 	function isAbortError(e) { return !!e && e.name === 'AbortError'; }
 	function framesError(code, msg) { const e = new Error(msg); e.code = code; return e; }
-	// 待ちが返ってこなくても（動画の読み込み・シーク・作り物の画の描画）、取り消したらすぐ AbortError で抜ける（T68）
+	// 待ちが返ってこなくても（動画の読み込み・シーク・作り物の画の描画）、取り消したらすぐ AbortError で抜ける
 	function untilAbort(p, signal) {
 		if (!signal) return p;
 		if (signal.aborted) return Promise.reject(abortError());
@@ -142,11 +140,11 @@
 
 	/* ── フレームの出どころ ─────────────────────────────
 	 * source = { kind, width, height, duration, drawAt(t, ctx, dw, dh, signal, how) → Promise, close() }
-	 * how.waitFrame（T85）: シークし直して次の画が出るのを待ってから描く（取り直した画が縮小画と合わないときの取り直し）
-	 * drawAt は時刻 t の画を ctx の (0,0)-(dw,dh) に縮めて描く。動画ファイル・作り物の画・
-	 * 将来の PC のウィンドウの取り込み（録った映像を時刻で引ける形にして渡す）を同じ形で差し替える。 */
+	 * how.waitFrame: シークし直して次の画が出るのを待ってから描く（取り直した画が縮小画と合わないときの取り直し）
+	 * drawAt は時刻 t の画を ctx の (0,0)-(dw,dh) に縮めて描く。動画ファイル・作り物の画・PC のウィンドウの取り込み（js/pc-capture.js）・
+	 * 横画面のパネルの切り出し（js/landscape-panel.js）を、同じ形で差し替える。 */
 
-	// force: 同じ時刻でもシークし直す（取り直しで、描かれた画が古いとき。T85）
+	// force: 同じ時刻でもシークし直す（取り直しで、描かれた画が古いとき）
 	function seekVideo(v, t, signal, force) {
 		return new Promise((res, rej) => {
 			if (signal && signal.aborted) { rej(abortError()); return; }
@@ -168,9 +166,9 @@
 		});
 	}
 
-	/** 動画ファイル（File / Blob / URL の文字列）から。close() で後片付け。o.signal で読み込みの待ちの途中でも取り消せる（T68）
-	 * iPhone の Safari は、ページに置いていない video だと loadedmetadata のあと suspend して loadeddata が来ない（T68 の診断の A・B1）。
-	 * 見えない大きさでページに置いてから load() を呼ぶ（診断の B2。T77）。close() でページから外す。 */
+	/** 動画ファイル（File / Blob / URL の文字列）から。close() で後片付け。o.signal で読み込みの待ちの途中でも取り消せる
+	 * iPhone の Safari は、ページに置いていない video だと loadedmetadata のあと suspend して loadeddata が来ない。
+	 * 見えない大きさでページに置いてから load() を呼ぶ。close() でページから外す。 */
 	async function videoSource(input, o) {
 		const signal = (o && o.signal) || null;
 		if (signal && signal.aborted) throw abortError();
@@ -186,7 +184,7 @@
 		const close = () => { try { v.removeAttribute('src'); v.load(); v.remove(); } catch (e) { /* 何もしない */ } if (own) URL.revokeObjectURL(url); };
 		let loadTimer = null;
 		try {
-			// 読み込みの待ちには上限（既定 20秒。C-259 の 2026-11-02 の決定）。超えたら code 'load-timeout'（画面では「読み込めませんでした」の文）
+			// 読み込みの待ちには上限（既定 20秒）。超えたら code 'load-timeout'（画面では「読み込めませんでした」の文）
 			const limit = (o && o.loadTimeoutMs != null) ? o.loadTimeoutMs : LOAD_TIMEOUT_MS;
 			await untilAbort(new Promise((res, rej) => {
 				v.onloadeddata = res; v.onerror = () => rej(framesError('decode', '動画を読めない'));
@@ -200,8 +198,8 @@
 			if (!isFinite(D) || D <= 0) throw framesError('no-duration', '動画の長さが分からない');
 			return {
 				kind: 'video', width: v.videoWidth, height: v.videoHeight, duration: D,
-				// how.waitFrame: シークし直して、seeked のあと次の画が出る（requestVideoFrameCallback）のを待ってから描く（T85。T83 の案4。
-				// iPhone の Safari は seeked の時点で前の画のままのことがある〔推測〕。来ないときは 250ms で描く）
+				// how.waitFrame: シークし直して、seeked のあと次の画が出る（requestVideoFrameCallback）のを待ってから描く
+				// （iPhone の Safari は seeked の時点で前の画のままのことがある〔推測〕。来ないときは 250ms で描く）
 				async drawAt(t, ctx, dw, dh, signal, how) {
 					if (how && how.waitFrame && typeof v.requestVideoFrameCallback === 'function') {
 						let id = 0, timer = null;
@@ -218,11 +216,11 @@
 		} catch (e) { clearTimeout(loadTimer); close(); throw e; }
 	}
 
-	/** 作り物の画（検査）など: draw(t, ctx, dw, dh, how) が時刻 t の画を描く（how は drawAt と同じ。T85） */
+	/** 作り物の画（検査）など: draw(t, ctx, dw, dh, how) が時刻 t の画を描く（how は drawAt と同じ） */
 	function canvasSource(spec) {
 		return {
 			kind: spec.kind || 'canvas', width: spec.width, height: spec.height, duration: spec.duration,
-			exact: !!spec.exact,   // 同じ時刻には必ず同じ画を描く（エフェクトの置き換えは、これが真のときだけ。T90）
+			exact: !!spec.exact,   // 同じ時刻には必ず同じ画を描く（エフェクトの置き換えは、これが真のときだけ）
 			async drawAt(t, ctx, dw, dh, signal, how) {
 				if (signal && signal.aborted) throw abortError();
 				await untilAbort(spec.draw(t, ctx, dw, dh, how), signal);
@@ -231,8 +229,8 @@
 		};
 	}
 
-	/* ── MP4 を分解して WebCodecs で復号する出どころ（T90） ─────────────────────────────
-	 * iPhone の Safari では、video 要素のシークで「頼んだ時刻の画」が毎回同じには描かれない（T90 の iPhone の記録）。
+	/* ── MP4 を分解して WebCodecs で復号する出どころ ─────────────────────────────
+	 * iPhone の Safari では、video 要素のシークで「頼んだ時刻の画」が毎回同じには描かれない。
 	 * 動画ファイル（断片化していない MP4。iPhone の画面収録は hvc1）を自分で分解し、WebCodecs（VideoDecoder）で
 	 * フレームを順に復号して、時刻 t の画を「表示時刻が t 以下の最後のフレーム」と決めて描く。同じ動画なら何回通しても同じフレーム。
 	 * 復号は前へ進めるだけ。後ろへ戻る・まだ届いていない先の区間へ飛ぶときは、目当てのフレームの手前のキーフレームから復号し直す
@@ -265,8 +263,8 @@
 		return out;
 	}
 	const mp4Find = (list, type) => list.find((b) => b.type === type);
-	// colr の箱（nclx）が「フルレンジ」と書いているときの色の指定。圧縮の中身に印が無いと復号器がふつうの範囲と読み、236 以上が 255 に飛ぶ（PC の取り込み・T105・決定 258）。
-	// ふつうの範囲の動画（iPhone の画面収録）は null（復号器に何も足さず、今までどおり）
+	// colr の箱（nclx）が「フルレンジ」と書いているときの色の指定。圧縮の中身に印が無いと復号器がふつうの範囲と読み、236 以上が 255 に飛ぶ（PC の取り込み）。
+	// ふつうの範囲の動画（iPhone の画面収録）は null（復号器に何も足さない）
 	const COLR_NAMES = { primaries: { 1: 'bt709', 5: 'bt470bg', 6: 'smpte170m', 9: 'bt2020', 12: 'smpte432' }, transfer: { 1: 'bt709', 6: 'smpte170m', 8: 'linear', 13: 'iec61966-2-1', 16: 'pq', 18: 'hlg' }, matrix: { 0: 'rgb', 1: 'bt709', 5: 'bt470bg', 6: 'smpte170m', 9: 'bt2020-ncl' } };
 	function mp4FullRangeColor(dv, colr) {
 		if (!colr || colr.end - colr.body < 11 || str4(dv, colr.body) !== 'nclx' || !(dv.getUint8(colr.body + 10) & 0x80)) return null;
@@ -470,7 +468,7 @@
 				ctx.drawImage(f, 0, 0, dw, dh);
 			},
 			frameAt,
-			// 時刻 t に描く画の番号（表示順。drawAt と同じ決め方）。同じ番号の時刻は同じ画になる（T195。取り直しの控えの見出し）
+			// 時刻 t に描く画の番号（表示順。drawAt と同じ決め方）。同じ番号の時刻は同じ画になる（取り直しの控えの見出しに使う）
 			frameIndexAt(t) { return jAt(Math.max(0, t)); },
 			close() { if (closed) return; closed = true; dropQueue(); if (cur) { cur.close(); cur = null; } try { dec.close(); } catch (e) { /* 何もしない */ } buf = null; }
 		};
@@ -522,7 +520,7 @@
 		}
 		return isBlankGray(rows, ratio);
 	}
-	// ずれ dy（-R〜R）のうち不一致率が最小のもの（T85）
+	// ずれ dy（-R〜R）のうち不一致率が最小のもの
 	function nearShift(a, b, R) {
 		const w = a.w, h = a.h;
 		let best = { dy: 0, rate: 1 };
@@ -550,7 +548,7 @@
 		}
 		return best;
 	}
-	// 行ごとの差（d）で、差が threshold を超える行が続く区間（quiet 行以上の途切れで分ける）のうち、いちばん長いもの { start, end（次の行） }（T109）
+	// 行ごとの差（d）で、差が threshold を超える行が続く区間（quiet 行以上の途切れで分ける）のうち、いちばん長いもの { start, end（次の行） }
 	function longestDiffRun(d, threshold, quiet) {
 		let best = null, start = -1, last = -1;
 		const close = () => { if (start >= 0 && (!best || last + 1 - start > best.end - best.start)) best = { start, end: last + 1 }; };
@@ -575,13 +573,13 @@
 		return out;
 	}
 	// 範囲 [d0, d1] のずれだけを stitch と同じ数え方（差 > 24 を食い違い・白紙どうしは無効）で調べる
-	// 速さ（T196・T195-1。決定 833）: 範囲の真ん中から外へ順に調べ、ずれごとの食い違いの数え上げが、今の最小を超えた時点（同じ値なら、
-	// 小さいずれが勝つので、今の最小のずれより大きいずれは同じ値に達した時点）でそのずれを打ち切る。食い違いは数えるほど増えるだけなので、
+	// 速さ: 範囲の真ん中から外へ順に調べ、ずれごとの食い違いの数え上げが、今の最小を超えた時点（同じ値なら、小さいずれが勝つので、
+	// 今の最小のずれより大きいずれは同じ値に達した時点）でそのずれを打ち切る。食い違いは数えるほど増えるだけなので、
 	// 打ち切ったずれは最小にならない。答え（いちばん小さい不一致のうち最も小さいずれ・その不一致）は、端から全部を数える形と同じ
 	// 打ち切ったずれの数（検査と時間の測りで見る。selectFrames の stats.scanCut）
 	const scanStat = { cut: 0 };
-	// ずれを探すときの重なりの下限（T228・決定 877 の案A）: 本文の帯の高さの 12%（ただし 60行以上）。
-	// 重なりが 60〜90行のずれは、比べる行が 8〜11行しか無く、一覧の同じ形の行どうしが偶然そろって不一致がほぼ 0 になり、本当の小さなずれより先に選ばれた（T204）
+	// ずれを探すときの重なりの下限: 本文の帯の高さの 12%（ただし 60行以上）。
+	// 重なりが 60〜90行のずれは、比べる行が 8〜11行しか無く、一覧の同じ形の行どうしが偶然そろって不一致がほぼ 0 になり、本当の小さなずれより先に選ばれる
 	const minOverlap = (h) => Math.max(60, Math.round(h * 0.12));
 	function scanRange(a, b, d0, d1, ys, xs) {
 		const w = a.w, h = a.h, A = a.gray, B = b.gray;
@@ -617,7 +615,7 @@
 		const w = a.w, h = a.h, A = a.gray, B = b.gray;
 		const maxShift = h - minOverlap(h);
 		const rates = new Float64Array(Math.max(1, maxShift + 1)).fill(Infinity);
-		// 速さ（T196・T195-1）: 答えに要るのは最小と「最小から ±40 の外の次点」だけ。81 以上離れた2つのずれの、不一致の大きいほう（cap）は
+		// 速さ: 答えに要るのは最小と「最小から ±40 の外の次点」だけ。81 以上離れた2つのずれの、不一致の大きいほう（cap）は
 		// 次点より小さくならない（2つのうち少なくとも一方は最小から 41 以上離れている）。数え上げが cap を超えたずれは最小にも次点にもならないので、
 		// そこで打ち切って調べなかったことにする（Infinity のまま）。答え（shift・badRate・secondBadRate）は全部を数える形と同じ
 		const lowTo = new Float64Array(Math.max(1, maxShift + 1)).fill(Infinity);   // lowTo[d] = rates[1..d] の最小
@@ -691,7 +689,7 @@
 		for (let k = 0; k < 8; k++) probeAt.add(Math.round(k * (times.length * 0.8 - 1) / 7));
 		const small = [];
 		let blankSkipped = 0;
-		// 上の帯と本文が入りうる帯は重なるので、1回でまとめて読んで分ける（T195・V3。同じ画素なので値は同じ）
+		// 上の帯と本文が入りうる帯は重なるので、1回でまとめて読んで分ける
 		const readY0 = Math.min(topY, bandY0), readY1 = Math.max(topY + topH, bandY1), rowB = sw * 4;
 		for (let n = 0; n < times.length; n++) {
 			await pause();
@@ -729,15 +727,15 @@
 		const probes = same.filter((f) => f.probe).map((f) => f.probe);
 		if (probes.length < 2) throw framesError('too-few', '使えるフレームが少なすぎる');
 		const hf = stitchDetectHeaderFooter(probes, '動画の解析');
-		// 組ごとの「差が続く中でいちばん長い区間」（T109）。育成完了後の画面は、窓の上と下に背景と紙吹雪が動いていて、
+		// 組ごとの「差が続く中でいちばん長い区間」。育成完了後の画面は、窓の上と下に背景と紙吹雪が動いていて、
 		// 「最初に差が出る行」が画面のいちばん上のほうになる。窓の中の固定部分は動かないので、差の途切れ（100行以上。stitch と同じ長さ）で区間に分けると、
 		// スクロールする本文がいちばん長い区間になる。stitch は最小を取るので、演出が1組で上の方に出ると上端が上がる。解析側は中央値を使う
-		// 下端は、頭が中央値の近く（±0.02H）の区間の終わりの最大（T134）。一覧が止まっている組（撮り始めの数秒など）では本文に差が出ず、
-		// いちばん長い区間が窓の外の紙吹雪になる。その組の終わりまで最大に入れると、下端が画面の下まで伸びて「帯が想定の範囲の外」で止まっていた
+		// 下端は、頭が中央値の近く（±0.02H）の区間の終わりの最大。一覧が止まっている組（撮り始めの数秒など）では本文に差が出ず、
+		// いちばん長い区間が窓の外の紙吹雪になる。その組の終わりまで最大に入れると、下端が画面の下まで伸びて「帯が想定の範囲の外」で止まる
 		const runs = [];
 		for (let k = 0; k < probes.length - 1; k++) {
 			const r = longestDiffRun(stitchRowDiffSignal(probes[k], probes[k + 1]), 5, 100);
-			// T220: headerMinRun を渡されたら、短い差の区間は外す（一覧が止まっている時間が長い動画で、小さな差の区間が帯を決めないように）
+			// headerMinRun を渡されたら、短い差の区間は外す（一覧が止まっている時間が長い動画で、小さな差の区間が帯を決めないように）
 			if (r && (!opts.headerMinRun || r.end - r.start >= H * opts.headerMinRun)) runs.push(r);
 		}
 		if (runs.length) {
@@ -756,14 +754,14 @@
 			const g = new Uint8Array(pw * cH);
 			for (let y = 0; y < cH; y++) g.set(f.band.subarray((hE - bandY0 + y) * sw + mx, (hE - bandY0 + y) * sw + mx + pw), y * pw);
 			f.plane = { gray: g, w: pw, h: cH };
-			// 区画の頭（青いパネル）の上端。帯の中のどこでも（T85。T83 の案3。動画B の祖1 は帯の上から約 300px で止まっていた）
+			// 区画の頭（青いパネル）の上端。帯の中のどこでも
 			f.heads = blueStarts(f.col, hE - bandY0, footer - bandY0).map((y) => y - (hE - bandY0)).filter((y) => y >= 8);
 			f.band = null; f.probe = null; f.top = null; f.col = null;
 		}
 		for (const f of small) { f.band = null; f.probe = null; }
 
 		// 本文の帯（縮小画のグレー）を plane の形に。取り直した等倍の画を縮めて比べるときにも使う
-		// raw（任意のオブジェクト）を渡すと、読んだ本文の帯の画素（RGBA）を raw.d に入れて返す（T195・V3。同じ帯をもう一度読まない）
+		// raw（任意のオブジェクト）を渡すと、読んだ本文の帯の画素（RGBA）を raw.d に入れて返す（同じ帯をもう一度読まない）
 		function planeFromSmall(raw) {
 			const d = sctx.getImageData(0, hE, sw, cH).data;
 			const band = toGray(d);
@@ -773,14 +771,14 @@
 			if (raw) raw.d = d;
 			return { gray: g, w: pw, h: cH };
 		}
-		// 速い区間だけ細かく取り直す。縮小画・本文のグレーを同じ形で作る（真っ白・真っ黒なら null）。区切りの頭もここで調べる（T85）
+		// 速い区間だけ細かく取り直す。縮小画・本文のグレーを同じ形で作る（真っ白・真っ黒なら null）。区切りの頭もここで調べる
 		async function sampleEntry(t) {
 			await pause();
 			await untilAbort(source.drawAt(t, sctx, sw, H, signal), signal);
 			const raw = {};
 			const plane = planeFromSmall(raw);
 			if (!plane) { blankSkipped++; return null; }
-			// x=0.3W の列の色は、いま読んだ本文の帯の画素から取る（前は同じ列を別に読んでいた。同じ画素なので値は同じ）
+			// x=0.3W の列の色は、いま読んだ本文の帯の画素から取る
 			const cd = raw.d;
 			const col = new Uint8Array(cH * 3);
 			for (let y = 0; y < cH; y++) { const p = (y * sw + colX) * 4; col[y * 3] = cd[p]; col[y * 3 + 1] = cd[p + 1]; col[y * 3 + 2] = cd[p + 2]; }
@@ -833,29 +831,29 @@
 			if (prev != null && prev > 0) {
 				const win = Math.max(opts.predWin, Math.round(prev * 0.5));
 				const r = scanRange(a.plane, b.plane, prev - win, prev + win, opts.seamYs, opts.seamXs); local++;
-				// 予測の範囲の中の当たりは、基準の2倍まで認める（T85。タッチのエフェクトは画面に付いて動かないので、正しいずれでも不一致が増える）
+				// 予測の範囲の中の当たりは、基準の2倍まで認める（タッチのエフェクトは画面に付いて動かないので、正しいずれでも不一致が増える）
 				if (r.shift > 0 && r.badRate < opts.okBad * 2 && r.shift > prev - win + 1 && r.shift < prev + win - 1) return r.shift;
 				localFallback++;
 			}
 			// 粗い全範囲 → 当たりの近くだけ細かく
-			// 時間の割に遠すぎる当たりは、一覧の同じ形の行に合っただけ（T109。1/16 秒で 633px 戻った、など）。全範囲の当たりには使わない
+			// 時間の割に遠すぎる当たりは、一覧の同じ形の行に合っただけ（1/16 秒で 633px 戻った、など）。全範囲の当たりには使わない
 			const plausible = (s) => s <= Math.max(opts.predWin, W * opts.maxSpeed * (b.t - a.t));
 			const c = coarseScan(a.plane, b.plane, opts.coarseYs, opts.coarseXs); coarse++;
 			if (c.confident && plausible(c.shift)) {
 				const r = scanRange(a.plane, b.plane, c.shift - opts.coarseYs * 2, c.shift + opts.coarseYs * 2, opts.seamYs, opts.seamXs); local++;
 				if (r.shift > 0 && r.badRate < opts.okBad) return r.shift;
 			}
-			// 当たりが1つに決まる（次点との比 3 以上）なら、不一致が多くても（タッチのエフェクトが両方に写っている）軌跡のずれにする（T85）
+			// 当たりが1つに決まる（次点との比 3 以上）なら、不一致が多くても（タッチのエフェクトが両方に写っている）軌跡のずれにする
 			if (c.shift > 0 && plausible(c.shift) && c.badRate < opts.okBad * 3 && coarseRatio(c) >= 3) {
 				const r = scanRange(a.plane, b.plane, c.shift - opts.coarseYs * 2, c.shift + opts.coarseYs * 2, opts.seamYs, opts.seamXs); local++;
 				if (r.shift > 0 && r.badRate < opts.okBad * 3) { loose++; return r.shift; }
 			}
 			const cb = coarseScan(b.plane, a.plane, opts.coarseYs, opts.coarseXs); coarse++;
 			if (cb.confident && plausible(cb.shift)) { backs++; return -cb.shift; }
-			// ほぼ止まっている（1〜数px ずつ動く・タッチのエフェクトが出ている）。近くだけ少しゆるく（T85。粗い全範囲では次点と比べて決め手が無い）
+			// ほぼ止まっている（1〜数px ずつ動く・タッチのエフェクトが出ている）。近くだけ少しゆるく（粗い全範囲では次点と比べて決め手が無い）
 			const sm = nearShift(a.plane, b.plane, opts.nearWin);
 			if (sm.rate < opts.okBad * 2) { nears++; return sm.dy; }
-			// 速すぎて測れない。両方に区画の頭が見えていれば、頭の動いた量の近くだけ確かめる（T85。動画B の速いスワイプ）
+			// 速すぎて測れない。両方に区画の頭が見えていれば、頭の動いた量の近くだけ確かめる
 			for (const ya of a.heads || []) for (const yb of b.heads || []) {
 				const d = ya - yb;
 				if (d <= 0) continue;
@@ -866,7 +864,7 @@
 		}
 		// 選ぶ継ぎ目の確かめ。verCoarse のときは粗い全範囲（次点との比を見る）＋当たりの近くだけ細かく
 		// pred（軌跡の見込みのずれ）があり、粗い全範囲で決め手が無いとき（重なりが小さい継ぎ目）は、見込みの近くの当たりが
-		// 強ければ（不一致 okBad の半分未満）確かとみなす（T85。止まり→止まりは重なりが 15〜30% になる）
+		// 強ければ（不一致 okBad の半分未満）確かとみなす（止まり→止まりは重なりが 15〜30% になる）
 		function verifySeam(a, b, pred) {
 			verifies++;
 			if (!opts.verCoarse) return stitchMeasureSeam(a, b, opts.verYs, opts.verXs);
@@ -880,13 +878,13 @@
 			// 次点との比は粗い全範囲の値（同じ間引きどうしで比べる）
 			return { shift: r.shift, overlap: cH - r.shift, badRate: r.badRate, ratio: coarseRatio(c), confident: r.shift > 0 && r.badRate < 0.03 };
 		}
-		// 1/16 秒でもつながらない組（T109）。一覧は同じ高さの行が並ぶので、全範囲で探すと「数行先の位置」も同じくらい合って決め手が無い
+		// 1/16 秒でもつながらない組。一覧は同じ高さの行が並ぶので、全範囲で探すと「数行先の位置」も同じくらい合って決め手が無い
 		// （実例: 正しいずれ 131 の不一致 2.0%・7行先の 807 が 3.6%）。間の画を 1/60 秒ごとに取り、ごく近くだけを探して足していく。
 		// 探す範囲を行の高さの半分（0.04W）までにすれば、となりの行には合わない。途中で測れなければ null
-		// strict（速い動画の作り直しだけ・T136・決定 501）: はじき始めの組（A-1 の 1.625〜1.8125秒）は、止まっていた画の次のフレームで一気に約 100px 動き、
-		// 指の位置に大きなエフェクトも出る。見込み（0 の近く ±0.04W）の中に当たりが無いと、ずれ 0 と見込みの近くの「どちらも合わない」中で小さいほうを
-		// 選んで「止まっている（0）」や 3px と答え、軌跡が 3px・70px・1画面 と外れていた（正しくは 100・264・186px）。strict では、ずれ 0 は不一致が microBad 未満の
-		// ときだけ、見込みの近くの当たりは不一致が okBad の2倍未満のときだけ認める（正しい当たりは 1.6〜3.4%・外れた当たりは 5.4〜11%）。どちらでもなければ、
+		// strict（速い動画の作り直しだけ）: はじき始めの組は、止まっていた画の次のフレームで一気に約 100px 動き、指の位置に大きなエフェクトも出る。
+		// 見込み（0 の近く ±0.04W）の中に当たりが無いと、ずれ 0 と見込みの近くの「どちらも合わない」中で小さいほうを選んで
+		// 「止まっている（0）」や 3px と答え、軌跡が外れる。strict では、ずれ 0 は不一致が microBad 未満のときだけ、見込みの近くの当たりは
+		// 不一致が okBad の2倍未満のときだけ認める（実測では、正しい当たりは 1.6〜3.4%・外れた当たりは 5.4〜11%）。どちらでもなければ、
 		// 1フレームに進みうる範囲（maxSpeed の1/30秒ぶん）を探して、不一致が okBad の2倍未満で当たりが1つに決まる（±0.04W の外の次点との比 1.5 以上）ときだけ使う
 		async function microStep(a, b, strict) {
 			const win = Math.max(8, Math.round(W * 0.04));
@@ -980,11 +978,11 @@
 			const dur = tr[i1].t - tr[i0].t;
 			return { speed: dur > 0 ? travel / dur / W : 0, travel, dur, t0: tr[i0].t, t1: tr[i1].t };
 		}
-		// 速い動画（T136・決定 484 の B2）: スクロールしていた間の速さが fastSpeed（W/秒）を超えたら、調べる間隔を 1/fastFps 秒にして軌跡を作り直す。
-		// 速い動画（A-1・A-2）は、はじきの合間の止まりが 0.07〜0.1秒しかなく、0.25秒おきでは「止まっている画」（エフェクトが写らない）が見つからず、
-		// はじいた直後の動いている画（大きな蹄鉄・星が写る）ばかりを選んでいた（T129 §3）。1/16秒おきなら、指で止めた短い止まりも止まっている区間として拾える。
-		// ふだんの速さの動画（0.23〜0.33W/秒）は今までどおり（作り直さない）。タッチのエフェクトは iPhone の画面収録のもので、置き換え（effectVote）と同じく、
-		// 出どころが正確（復号・作り物）なときだけ。PC の取り込み（effectVote を切る）と video 要素のシークは今までどおり。opts.fastMode（true／false）で決め打ちできる
+		// 速い動画: スクロールしていた間の速さが fastSpeed（W/秒）を超えたら、調べる間隔を 1/fastFps 秒にして軌跡を作り直す。
+		// 速い動画は、はじきの合間の止まりが 0.07〜0.1秒しかなく、0.25秒おきでは「止まっている画」（エフェクトが写らない）が見つからず、
+		// はじいた直後の動いている画（大きな蹄鉄・星が写る）ばかりを選ぶ。1/16秒おきなら、指で止めた短い止まりも止まっている区間として拾える。
+		// ふだんの速さの動画は作り直さない。タッチのエフェクトは iPhone の画面収録のものなので、置き換え（effectVote）と同じく、
+		// 出どころが正確（復号・作り物）なときだけにし、PC の取り込み（effectVote を切る）と video 要素のシークではしない。opts.fastMode（true／false）で決め打ちできる
 		const fastOn = opts.fastMode === true || (opts.fastMode !== false && opts.effectVote !== false && source.exact === true);
 		const speedInfo = fastOn ? scrollSpeed() : null;
 		const fastVideo = !!speedInfo && (opts.fastMode === true || (speedInfo.speed > opts.fastSpeed && speedInfo.travel >= cH * 2));
@@ -1000,18 +998,17 @@
 			}
 			same.sort((p, q) => p.t - q.t);
 			for (const f of same) { f.stepPrev = undefined; f.strictStill = false; }
-			// 細かく取り直す間隔も 1/fastFps 秒（fineDiv 1）。1/64秒にすると動画のフレームの間隔（約1/30秒）より細かくなり、選ぶ段が画を足し続けて終わらなかった（T129）
+			// 細かく取り直す間隔も 1/fastFps 秒（fineDiv 1）。1/64秒にすると動画のフレームの間隔（約1/30秒）より細かくなり、選ぶ段が画を足し続けて終わらない
 			fine = fstep;
 			await buildTrack(true);
 		}
 
-		/* 圧縮の立ち上がりの粗い画を使わない（T161）。
-		 * PC の取り込み（js/pc-capture.js の encodeSink）と PC の録画は、撮り始めの画が粗く、止まっている間に少しずつくっきりする
-		 * （おいもさんの取り込み 2本〔T105〕で、止まったままの頭 1.4秒の鮮明度が 622 → 677・570 → 626）。スクロールで新しく出た所も同じ。
-		 * 選ぶ処理の頭の1枚は必ず最初の画（いちばん粗い）なので、横画面のパネルを拡大すると親の上の部分がにじみ（止まっている画は組み立てで
-		 * 優先されるので、その画の行が全部残る）、OCR の行の検出が外れ、次の画との継ぎ目の一致も下がって「ずれているかもしれません」が出た
-		 * （T161 のおいもさんの取り込み: 1枚目の鮮明度 169・ほか 193〜235）。横画面の出どころ（kind に landscape: が入る）だけ、次の2つをする。
-		 * 縦画面の動画（iPhone）・縦画面の取り込みは今のまま（opts.sharpPick で切り替えられる）。
+		/* 圧縮の立ち上がりの粗い画を使わない。
+		 * PC の取り込み（js/pc-capture.js の encodeSink）と PC の録画は、撮り始めの画が粗く、止まっている間に少しずつくっきりする。
+		 * スクロールで新しく出た所も同じ。選ぶ処理の頭の1枚は必ず最初の画（いちばん粗い）なので、そのままだと、横画面のパネルを拡大したときに
+		 * 親の上の部分がにじみ（止まっている画は組み立てで優先されるので、その画の行が全部残る）、OCR の行の検出が外れ、次の画との継ぎ目の一致も
+		 * 下がって「ずれているかもしれません」が出る。横画面の出どころ（kind に landscape: が入る）だけ、次の2つをする。
+		 * 縦画面の動画（iPhone）・縦画面の取り込みではしない（opts.sharpPick で切り替えられる）。
 		 *  (1) 頭: 軌跡で同じ位置のまま（となりとのずれ 0）続く画を sharpCands 枚まで等倍で描いて比べ、本文の帯の鮮明度が sharpGain を超えて高い画を頭にし、
 		 *      その前の画は使わない（選ぶ・継ぎ目の確かめも、くっきりした画の縮小画で行う）。
 		 *  (2) 取り直し: 選んだ画のあと、同じ位置のまま続く画を同じく比べ、くっきりした画で置き換える（同じ位置の画なので継ぎ目は変わらない） */
@@ -1044,7 +1041,7 @@
 			return cands;
 		}
 		let sharpHead = null;
-		// 時刻ごとの本文の帯の鮮明度（真っ白・真っ黒の画は null）を覚えて、頭の比べと取り直しの比べで使い回す（T195・V3。同じ時刻の画は同じ画素なので値も同じ。
+		// 時刻ごとの本文の帯の鮮明度（真っ白・真っ黒の画は null）を覚えて、頭の比べと取り直しの比べで使い回す（同じ時刻の画は同じ画素なので値も同じ。
 		// 数を1つ持つだけ）。等倍で描き直して読むのは、覚えていない時刻と、取り替える画の画素が要るときだけ
 		const sharpSeen = new Map();
 		if (sharpOn) {
@@ -1070,7 +1067,7 @@
 			}
 		}
 
-		// 止まっている区間（となりとのずれ 0 が続く所）。区間の真ん中の1枚を候補にする（T85。T83 の案1 (a)）。
+		// 止まっている区間（となりとのずれ 0 が続く所）。区間の真ん中の1枚を候補にする。
 		// 止まっている画はシークが前後にずれても同じ画で、タッチのエフェクトも出ない
 		let stillRuns = 0;
 		{
@@ -1090,10 +1087,10 @@
 			}
 			flush();
 		}
-		// 速い動画の末尾の行き過ぎ（T136）: 一覧の一番下に着いたあと、もう一度はじいて一番下を越え、跳ね返って止まる（A-1 の 4.03〜4.56秒・約 145px 越えた）。
-		// 1/16秒おきに調べると越えた所の画も候補に入り、選ぶと一覧の下の余白と指のエフェクトが末尾に入った（祖2 が 150px 長くなった）。
-		// 最後に止まった区間の位置から 0.03cH（T228・決定 877 の案D。T204: 0.06cH だと 51px 先の画が残った）より先の画は候補から外す（最後に止まった区間が末尾にあり、そこより前で 0.25cH を超えて先へ行っていないときだけ。
-		// 越えた量が小さい行き過ぎは、今までどおり選び終わったあとの末尾の置き換え〔T132〕で扱う）
+		// 速い動画の末尾の行き過ぎ: 一覧の一番下に着いたあと、もう一度はじいて一番下を越え、跳ね返って止まることがある。
+		// 1/16秒おきに調べると越えた所の画も候補に入り、選ぶと一覧の下の余白と指のエフェクトが末尾に入る。
+		// 最後に止まった区間の位置から 0.03cH（0.06cH だと行き過ぎの画が残る）より先の画は候補から外す（最後に止まった区間が末尾にあり、
+		// そこより前で 0.25cH を超えて先へ行っていないときだけ。越えた量が小さい行き過ぎは、選び終わったあとの末尾の置き換え〔settledEnd〕で扱う）
 		let overscrolled = 0;
 		if (fastVideo) {
 			const tr = same.filter((f) => pos.has(f));
@@ -1109,8 +1106,8 @@
 				}
 			}
 		}
-		// はじき始めの時刻（T136・決定 484 の B3。速い動画だけ）。はじいた直後は、指の位置にエフェクトが写る
-		// （A-2 の 1.714秒のはじき: はじいてから 0.22秒まで大きな蹄鉄と星・0.29〜0.41秒は淡い輪・0.47秒からは無い）。
+		// はじき始めの時刻（速い動画だけ）。はじいた直後は、指の位置にエフェクトが写る
+		// （実測の例: はじいてから 0.22秒まで大きな蹄鉄と星・0.29〜0.41秒は淡い輪・0.47秒からは無い）。
 		// はじき始め＝前へ minShift 以上進んだ組のうち、1つ前の組が止まっていた（minShift 未満）か、速さが1つ前の組から急に上がった組。
 		// ただし、はじき始めの組のすぐ次の組は数えない（はじき始めの組は途中から動くので速さが小さく出て、次の組が「急に上がった」に見える）。
 		// 指が離れた時刻はその組の中にあるので、次の組の速さで進んだとして組の終わりから戻して見積もる（組の始まりより前・終わりより後にはしない）
@@ -1133,7 +1130,7 @@
 		}
 		const ageOf = (f) => { let s = null; for (const x of releaseTs) if (x <= f.t + 1e-6) s = x; return s == null ? Infinity : f.t - s; };
 		// 動いている画の候補は、はじき始めから lateAge[0] 秒（エフェクトが消えた）→ lateAge[1] 秒（淡い輪だけ）たった画の順に先に試す（同じ組の中は元の順）。
-		// 残り（はじいた直後の画）は、時間のたったものから（止まり→止まりの間に足す画を「真ん中に近い順」で選ぶと、届く範囲の中でもはじいた直後の画になった）
+		// 残り（はじいた直後の画）は、時間のたったものから（止まり→止まりの間に足す画を「真ん中に近い順」で選ぶと、届く範囲の中でもはじいた直後の画になる）
 		const lateFirst = (list) => {
 			if (!releaseTs.length) return list;
 			const out = [];
@@ -1142,7 +1139,7 @@
 			rest.sort((p, q) => ageOf(same[q]) - ageOf(same[p]));
 			return out.concat(rest);
 		};
-		// 区切り（アンカー）: 頭の位置を軌跡の上の位置（pos＋頭の y）で覚え、同じ位置の頭は1つにまとめる（T85。T83 の案3）。
+		// 区切り（アンカー）: 頭の位置を軌跡の上の位置（pos＋頭の y）で覚え、同じ位置の頭は1つにまとめる。
 		// 人の1枚目は、頭が帯の上から 0.25W-8 以内（組み立ての stitchDetectFirstSkillPanelTop が頭を探す範囲）のフレームのうち、
 		// 止まっている区間の候補があればその中で、無ければ全部の中で、頭がいちばん上に近いもの（止まっている画はシークがずれても同じ画で、
 		// エフェクトも出ない。頭より上は組み立てで使わないので、中身は減らない）。範囲に入るフレームが無ければ頭がいちばん上に近いもの。
@@ -1154,9 +1151,9 @@
 		}
 		heads.sort((p, q) => p.abs - q.abs);
 		const headTol = Math.max(40, Math.round(cH * 0.05));
-		// 同じ頭にまとめる幅は、パネルの高さより小さい 0.06W まで広げる（T132・決定 482）。x=0.3W の列が頭のパネルの白い文字
+		// 同じ頭にまとめる幅は、パネルの高さより小さい 0.06W まで広げる。x=0.3W の列が頭のパネルの白い文字
 		// （「スタミナ」など）を横切ると、青が「パネルの上端」と「文字の下」の2回始まり、その差（約 45px）が headTol を超えて
-		// 別の頭になることがあった（速い動画 A-1 で区切りが4つ・祖2 のパネルの上が切れた。T129 §2）
+		// 別の頭になることがある（区切りが増え、パネルの上が切れる）
 		const groupTol = Math.max(headTol, Math.round(W * 0.06));
 		const groups = [];
 		for (const h of heads) {
@@ -1195,10 +1192,10 @@
 		const firstAbs = same[0].heads && same[0].heads.length ? same[0].heads[0] : null;
 		const anchorEntries = [same[0]];
 		same[0].anchorY = firstAbs;
-		// 「窓に入った頭」は、組のいちばん上の頭（パネルの上端）から nearTop 以内のものだけ（T166・決定 680）。文字の下の青（上端から約 0.032〜0.038W。
-		// 13本の録画で 37〜44px）だけが窓に入った画は、パネルの上がタブの下に隠れていて、1枚目にすると頭が欠けた（UmaExam の横画面の録画の祖A2。
-		// パネルの上端どうしの位置の揺れは 0〜10px）。上端が窓に入った画が無ければ、上端だけで間を取り直して探し、見つからなければ上端が
-		// 見えている画（窓の下でもよい。組み立ては anchorY の位置の頭から描く。T105）を1枚目にする
+		// 「窓に入った頭」は、組のいちばん上の頭（パネルの上端）から nearTop 以内のものだけ。文字の下の青（上端から約 0.032〜0.038W）だけが
+		// 窓に入った画は、パネルの上がタブの下に隠れていて、1枚目にすると頭が欠ける（パネルの上端どうしの位置の揺れは 0〜10px）。
+		// 上端が窓に入った画が無ければ、上端だけで間を取り直して探し、見つからなければ上端が
+		// 見えている画（窓の下でもよい。組み立ては anchorY の位置の頭から描く）を1枚目にする
 		const nearTop = Math.round(W * 0.02);
 		for (const g of groups) {
 			if (g[0].abs <= W * 0.25 - 8 || (firstAbs != null && g.some((h) => h.f === same[0]))) continue;
@@ -1206,7 +1203,7 @@
 			const inWin = top.filter((h) => h.y <= W * 0.25 - 8);
 			if (!inWin.length) { const h = await headIntoWindow(top, nearTop); if (h) inWin.push(h); }
 			let pool = inWin.filter((h) => h.f.stillRep);
-			// 速い動画で止まっている画が無ければ、はじき始めから時間のたった画を先に（T136・B3。区切りの1枚もエフェクトが写りにくい画に）
+			// 速い動画で止まっている画が無ければ、はじき始めから時間のたった画を先に（区切りの1枚もエフェクトが写りにくい画に）
 			for (const a of releaseTs.length ? opts.lateAge : []) if (!pool.length) pool = inWin.filter((h) => ageOf(h.f) >= a);
 			const from = pool.length ? pool : inWin.length ? inWin : top;
 			let best = from[0];
@@ -1241,7 +1238,7 @@
 					const prev = picks[picks.length - 2];
 					const r0 = verifySeam(prev.plane, fa.plane);
 					if (ok(r0)) { picks.pop(); seams.pop(); pushPick(prev, fa, r0); key = fa; continue; }
-					// 直前の1枚とアンカーが同じ画（近くのずれで合う。verifySeam は「ずれ 0」を表せない。T85）→ その前の1枚からの継ぎ目をそのまま使う
+					// 直前の1枚とアンカーが同じ画（近くのずれで合う。verifySeam は「ずれ 0」を表せない）→ その前の1枚からの継ぎ目をそのまま使う
 					const last = seams[seams.length - 1];
 					const sm = nearShift(key.plane, fa.plane, opts.nearWin);
 					if (last && last.shift > 0 && sm.rate < opts.okBad) {
@@ -1261,13 +1258,13 @@
 				}
 			}
 			let picked = false;
-			// 止まっている候補は、継ぎ目の基準を少しゆるめて（不一致 okBad の2倍まで・次点との比 warnSecondRatio 以上）認める（T90）。
+			// 止まっている候補は、継ぎ目の基準を少しゆるめて（不一致 okBad の2倍まで・次点との比 warnSecondRatio 以上）認める。
 			// 動いている1枚（タッチのエフェクトが写る）からの継ぎ目は不一致が膨らみ、iPhone と PC で画素がわずかに違うだけで基準をまたいで、
-			// 止まっている画の代わりに動いている画が選ばれることがあった（動画A の祖A2: PC は 15.5秒の止まり・iPhone は 16.625秒の動き）。
+			// 止まっている画の代わりに動いている画が選ばれることがある。
 			// 継ぎ目は取り直した画で測り直すので、ここでの基準は選ぶ画を決めるだけ。ゆるめて認めた継ぎ目は「弱い」として持つ
-			// ゆるめて認めるのは、重なりが本文の帯の高さの minWeakOverlap 以上のときだけ（T135・決定 494 の案A）。PC のホイールの取り込みで、
-			// にじんだ画の前後で軌跡が外れ、本当は重なりの無い止まった画が「形の似た別の行どうし」の小さな重なり（約1行）でこの基準を通り、
-			// 祖1 の1行が警告なしで抜けた（T124 §原因）
+			// ゆるめて認めるのは、重なりが本文の帯の高さの minWeakOverlap 以上のときだけ。PC のホイールの取り込みで、
+			// にじんだ画の前後で軌跡が外れると、本当は重なりの無い止まった画が「形の似た別の行どうし」の小さな重なり（約1行）でこの基準を通り、
+			// 1行が警告なしで抜ける
 			const enoughOverlap = (r) => cH - r.shift >= Math.round(cH * opts.minWeakOverlap);
 			const okStill = (r) => r && r.shift > 0 && isFinite(r.badRate) && r.badRate < opts.okBad * 2 && ratioOf(r) >= opts.warnSecondRatio && enoughOverlap(r);
 			const tryList = async (list, accept) => {
@@ -1286,7 +1283,7 @@
 				// 止まっている候補（位置が minShift〜maxGap 先）を遠いほうから
 				const st = [];
 				for (let j = end; j > k; j--) if (same[j].stillRep && gapOf(j) >= opts.minShift && gapOf(j) <= maxGap) st.push(j);
-				// 今の1枚が動いている画（タッチのエフェクトが写る。区切りの頭が動いている間に写った1枚など）なら、近いほうから（T109。遠い止まりを選ぶと、
+				// 今の1枚が動いている画（タッチのエフェクトが写る。区切りの頭が動いている間に写った1枚など）なら、近いほうから（遠い止まりを選ぶと、
 				// 動いている画の画素がそのまま結合画像に残る。近い止まりなら組み立てで重なる所をその画素で上書きできる）
 				if (!key.still) st.reverse();
 				if (await tryList(st, okStill)) continue;
@@ -1318,8 +1315,8 @@
 			}
 			const f = same[further];
 			if (f.t - key.t > fine + 1e-6 && await densify(key, f)) {
-				// 細かく取り直したフレームの位置を補う。1つ前のフレームから軌跡と同じ測り方で（T85。key から verifySeam で測ると、
-				// 止まっている区間で「ずれ 0」を表せず 1画面先にしてしまい、ほぼ同じ画を2枚目に選ぶことがあった。T83 §2）
+				// 細かく取り直したフレームの位置を補う。1つ前のフレームから軌跡と同じ測り方で（key から verifySeam で測ると、
+				// 止まっている区間で「ずれ 0」を表せず 1画面先にしてしまい、ほぼ同じ画を2枚目に選ぶことがある）
 				for (let j = idx(key) + 1; j < idx(f); j++) {
 					const e = same[j];
 					if (pos.has(e)) continue;
@@ -1336,8 +1333,8 @@
 				continue;
 			}
 			const r = verifySeam(key.plane, f.plane, pos.get(f) - pk);
-			// ほかに選べず次のフレームへ無理につなぐ前に: つながらないなら、その先のフレームを順に確かめ、つながる最初の1枚を選ぶ（T135・決定 494 の案B2）。
-			// 測れない組を「1画面分進んだ」とみなした位置は外れていることがあり、そのまま無理につなぐと同じ行が二重に入った（T124 §原因・11/5 201751）
+			// ほかに選べず次のフレームへ無理につなぐ前に: つながらないなら、その先のフレームを順に確かめ、つながる最初の1枚を選ぶ。
+			// 測れない組を「1画面分進んだ」とみなした位置は外れていることがあり、そのまま無理につなぐと同じ行が二重に入る
 			if (!ok(r)) {
 				let alt = null, ra = null;
 				for (let j = further + 1; j <= end; j++) {
@@ -1354,9 +1351,9 @@
 			}
 			pushPick(key, f, r, !ok(r)); key = f;
 		}
-		// 一番下で行き過ぎて戻った（ゴムのような跳ね返り）あとに止まった区間があれば、末尾の1枚をその区間の画に置き換える（T132・決定 483）。
+		// 一番下で行き過ぎて戻った（ゴムのような跳ね返り）あとに止まった区間があれば、末尾の1枚をその区間の画に置き換える。
 		// 行き過ぎた画は指が触れたばかりでエフェクトが写り、一覧の下の余白も入る。戻ったあとの止まった画は写っていない
-		// （速い動画 A-2 の 3.375秒 → 3.75秒。T129 §3 原因4）。末尾の1枚から −0.15cH〜+20px の位置の止まりだけを見る
+		// 末尾の1枚から −0.15cH〜+20px の位置の止まりだけを見る
 		let settledEnd = 0;
 		if (picks.length >= 2) {
 			const last = picks[picks.length - 1];
@@ -1373,26 +1370,26 @@
 		tm.selectMs = performance.now() - t1;
 		progress('select', 1, 1, { persons: anchorEntries.length });
 
-		// 6. 等倍で取り直す
+		// 7. 等倍で取り直す
 		const t2 = performance.now();
 		const full = document.createElement('canvas'); full.width = W; full.height = H;
 		const fctx = full.getContext('2d', { willReadFrequently: true });
 		const files = [];
 		// 固定部分（本文の帯より上・下）は1枚目の画素にそろえる。動画は圧縮の差で固定部分の1行だけが変わることがあり、
-		// stitch の上端・下端の検出（全組の最小・最大を取る）がそれに引きずられる（Exam の動画で上端 860 行に化けた）
+		// stitch の上端・下端の検出（全組の最小・最大を取る）がそれに引きずられる
 		let fixedTop = null, fixedBottom = null, grabRetries = 0;
 		const keepTop = Math.max(0, hE - 4), keepBottomY = Math.min(H, footer + 4);
 		const ext = opts.grabType === 'image/png' ? '.png' : '.jpg';
-		// 取り直した等倍の画を縮めて、選ぶときの縮小画と比べる（T85。T83 の案1 (b)）。iPhone の Safari ではシークした時刻と描かれた画が
-		// 合わないことがある（T83 §2）。合わなければ、同じ時刻（次の画が出るのを待つ＝案4）→ 少し後 の順に取り直し、いちばん合う画を使う
+		// 取り直した等倍の画を縮めて、選ぶときの縮小画と比べる。iPhone の Safari ではシークした時刻と描かれた画が
+		// 合わないことがある。合わなければ、同じ時刻（次の画が出るのを待つ）→ 少し後 の順に取り直し、いちばん合う画を使う
 		const grabPlanes = [], grabDeltas = [];
-		// タッチのエフェクトの置き換え（T90）: 動いている画（止まっている区間の画でない）のうち、止まっている画に覆われない所だけが
+		// タッチのエフェクトの置き換え: 動いている画（止まっている区間の画でない）のうち、止まっている画に覆われない所だけが
 		// 結合画像に残る（composePerson の o.still）。その所に写るエフェクト（蹄鉄・星・光。指の位置＝画面に付いていて、中身と一緒には
-		// 動かない）を、前後の実フレーム（1/60秒刻み・中身が 120px 以上ずれているもの2枚）との区画（16行×24列の縮小画）ごとの多数決で
-		// 見分ける: 自分だけが2枚と違い、2枚どうしは合う区画を、近いほうの画の画素で置き換える。出どころが正確（復号・作り物）なときだけ
-		// BH・BW は半分の幅の画（W/2）での区画の大きさ。T は区画の平均の差の基準。DMIN は候補の画の中身のずれの下限（エフェクトの大きさより大きく）
+		// 動かない）を、前後の実フレーム（1/60秒刻み・中身が DMIN 以上ずれているもの 2〜NALT 枚）との、区画ごとの多数決で
+		// 見分ける: 自分だけがほかの全部と違い、ほかどうしは全部合う区画を、時間の近い画の画素で置き換える。
 		// 出どころが「同じ時刻には必ず同じ画」（復号の出どころ・作り物）のときだけ。video 要素のシークでは、前後の画そのものが頼んだ時刻と合わない
-		// DSEP は候補どうしの中身のずれの下限（エフェクトが2枚で同じ中身の位置に重ならないように。最大3枚で、全部が互いに合う区画だけ置き換える）
+		// BH・BW は半分の幅の画（W/2）での区画の大きさ。T は区画の平均の差の基準。DMIN は候補の画の中身のずれの下限（エフェクトの大きさより大きく）
+		// DSEP は候補どうしの中身のずれの下限（エフェクトが2枚で同じ中身の位置に重ならないように）
 		const E3 = { on: opts.effectVote !== false && source.exact === true, BH: 16, BW: 16, T: 5, DMIN: 120, DSEP: 140, NALT: 3, Q: 6 };
 		const posG = [0];
 		for (let i = 0; i < seams.length; i++) posG.push(posG[i] + (seams[i].overlap != null ? cH - seams[i].overlap : cH));
@@ -1415,13 +1412,12 @@
 			for (let i = 0, p = 0; i < col.length; i++, p += 4) { const r = d[p], g = d[p + 1], b = d[p + 2]; col[i] = Math.max(r, g, b) - Math.min(r, g, b); }
 			return { gray: toGray(d), col: { gray: col, w: hw, h: cH }, w: hw, h: cH };
 		}
-		/* 取り直しの復号のやり直しを減らす（T195・V1。おいもさんの決定 763・830）。エフェクトの置き換えは前後の 1/60秒刻みの画を候補にするので、
-		 * 時刻が行ったり来たりして、後ろへ戻るたびにキーフレームから復号し直していた（縦の録画〔動画3〕で、取り直すの間に作り直し 35回・復号 約2,200枚）。
-		 * 選ぶ候補・多数決・置き換える画素は変えずに、なるべく時刻の順に流す（同じ時刻の画は同じ画素なので、控えた値は描き直した値と同じ）:
+		/* 取り直しの復号のやり直しを減らす。エフェクトの置き換えは前後の 1/60秒刻みの画を候補にするので、時刻が行ったり来たりすると、
+		 * 後ろへ戻るたびにキーフレームから復号し直しになる。なるべく時刻の順に流す（同じ時刻の画は同じ画素なので、控えた値は描き直した値と同じ）:
 		 *  (a) 前の候補（before）の時刻は先に決まっているので、選んだ時刻の画を描く前に、時刻の順に読んで控える（帯の縮小画のグレーだけ。控えは1枚ごとに捨てる。
-	 *      同じ1枚の間に読んだ候補の帯も控え、同じ画〔画の番号が同じ時刻〕を描き直さない。候補の帯は前から cands に持っていたものと同じ物）
+		 *      同じ1枚の間に読んだ候補の帯も控え、同じ画〔画の番号が同じ時刻〕を描き直さない）
 		 *  (b) 多数決に使う半分の幅の画は、自分の時刻にいる間に作る。後ろの候補で選ばれた画も、その画にいる間に作る
-		 *  (c) 後ろの候補（after）は時刻の順に流しながら選び（選び方は前と同じ。近い順＝時刻の順）、3枚そろったらその先は流さない
+		 *  (c) 後ろの候補（after）は時刻の順に流しながら選び（近い順＝時刻の順）、3枚そろったらその先は流さない
 		 *  置き換えの画素を写すのも時刻の順に（区画ごとに写す元は1つで、写す所は重ならないので、順番で結果は変わらない）。
 		 * 控えの見出しは画の番号（WebCodecs の出どころ）。作り物の出どころ（検査）は時刻。video 要素の出どころは置き換えをしないので通らない */
 		const frameKey = (t) => (typeof source.frameIndexAt === 'function' ? 'j' + source.frameIndexAt(t) : 't' + t);
@@ -1458,8 +1454,7 @@
 		}
 		let effectEarlyStops = 0;
 		const sameGray = (a, b) => { for (let i = 0; i < a.length; i += 61) if (a[i] !== b[i]) return false; return true; };
-		// 区画の平均の差（a の行 ya〜・b の行 yb〜、列 x0〜x0+bw）
-		// 区画の差: 平均（mean）と、行の平均が 3 を超える行の数（rows。横の縁の1行だけが違うものを除く）
+		// 区画の差（a の行 ya〜・b の行 yb〜、列 x0〜x0+bw）: 平均（mean）と、行の平均が 3 を超える行の数（rows。横の縁の1行だけが違うものを除く）
 		const blockDiff = (a, ya, b, yb, x0, bw, n) => { let s = 0, c = 0, rows = 0; for (let y = 0; y < n; y++) { const ra = (ya + y) * a.w, rb = (yb + y) * b.w; let rs = 0; for (let x = x0; x < x0 + bw; x++) rs += Math.abs(a.gray[ra + x] - b.gray[rb + x]); s += rs; c += bw; if (rs > 3 * bw) rows++; } return { mean: c ? s / c : 0, rows }; };
 		// owned[y]（画の中の行）が 0 の区間（[lo, hi)・8行以上）
 		function regionsOf(owned) {
@@ -1484,7 +1479,7 @@
 					let need = false;
 					for (let y = c.lo; y < c.hi; y++) if (!owned[y]) { need = true; break; }
 					if (!need) continue;
-					// 先に取り直した画（k < i）は、書き出し（T195・V2。待たずに進む）が終わるのを待ってから写す
+					// 先に取り直した画（k < i）は、書き出し（待たずに進む）が終わるのを待ってから写す
 					if (c.k > i || !(await fileAt(c.k))) { for (let y = c.lo; y < c.hi; y++) owned[y] = 1; continue; }
 					// 写す前に、選ぶときの縮小画どうしで重なりを測って確かめる（継ぎ目のずれの見込みが外れていたら写さない）
 					let off = posG[i] - posG[c.k];   // 自分の行 y は、止まっている画の行 y + off
@@ -1551,7 +1546,7 @@
 				for (const c of usable) { if (out.every((a) => Math.abs(a.d - c.d) >= E3.DSEP)) out.push(c); if (out.length === E3.NALT) break; }
 				return out;
 			};
-			// 自分 → 後ろの候補（復号は前へ進むだけで済む）→ 足りなければ前の候補（控えてあれば描かない。T195 の (a)）
+			// 自分 → 後ろの候補（復号は前へ進むだけで済む）→ 足りなければ前の候補（控えてあれば描かない。上の (a)）
 			// first（後ろの候補の1回目）: 時刻の順に流しながら choose と同じ選び方で選び、選んだ画はその画にいる間に半分の幅の画を作る（(b)）。
 			// 3枚そろったら、その先の候補は choose の結果を変えないので流さない（(c)）
 			const early = [];
@@ -1560,7 +1555,7 @@
 				for (const tt of list) {
 					if (tt < 0 || tt > D - 0.02) continue;
 					await pause();
-					// 同じ画の番号の時刻は同じ画（前は描き直して読み直していた）。この1枚の間に読んだ画（前もって控えた画・前の回の候補）は描かない
+					// 同じ画の番号の時刻は同じ画。この1枚の間に読んだ画（前もって控えた画・前の回の候補）は描かない
 					const key = frameKey(tt);
 					let g = wideKept.get(key), fresh = false;
 					if (!g) { await untilAbort(source.drawAt(tt, sctx, sw, H, signal), signal); g = wideBand(); fresh = true; wideKept.set(key, g); }
@@ -1598,7 +1593,7 @@
 			e3Trace({ i, t: p.t, cands: cands.map((c) => [c.t, c.d == null ? null : c.d, c.rate == null ? null : +c.rate.toFixed(3)]), alts: alts.map((c) => c.t) });
 			if (alts.length < 2) { effectNoAlt++; return; }
 			// 区画ごとの多数決（半分の幅の画で。自分と候補を時間の順に取る）
-			// 自分と、後ろの候補で選んだ画の半分の幅の画は作ってある（T195 の (b)）。残り（前の候補など）だけを時刻の順に作る
+			// 自分と、後ろの候補で選んだ画の半分の幅の画は作ってある（上の (b)）。残り（前の候補など）だけを時刻の順に作る
 			const trio = [{ t: p.t, d: 0, me: true, half: hmEarly }, ...alts].sort((x, y) => x.t - y.t);
 			for (const e of trio) if (!e.half) e.half = await halfBand(e.t);
 			const hm = trio.find((e) => e.me).half;
@@ -1642,7 +1637,7 @@
 			}
 			// 等倍で置き換える（区画ごとに、その行を写す時間の近い候補の画素で。候補ごとに等倍で1回描く）
 			const fx = (x) => Math.round(x * W / hw);
-			// 時刻の順に（T195。区画ごとに写す元は1つ・写す所は重ならないので、前の「近い順」と結果は同じ）
+			// 時刻の順に（区画ごとに写す元は1つ・写す所は重ならないので、順番で結果は変わらない）
 			for (const a of alts.slice().sort((x, y) => x.t - y.t)) {
 				const mine = flagged.filter((c) => c.src === a);
 				if (!mine.length) continue;
@@ -1653,12 +1648,11 @@
 			effectPicks++; effectBlocks += flagged.length;
 			if (opts.debug) (opts.debug.effects = opts.debug.effects || []).push({ t: p.t, regions, alts: alts.map((x) => ({ t: x.t, d: x.d, rate: +x.rate.toFixed(4) })), blocks: flagged.map((c) => [c.y, c.x0, +c.d.toFixed(1), +c.ee.toFixed(1), +c.k.toFixed(1), +c.ke.toFixed(1)]) });
 		}
-		// 取り直しで、止まっている画を同じ位置のくっきりした画に置き換える（T161。sharpOn・bandSharpness は「止まっている区間」の前）
+		// 取り直しで、止まっている画を同じ位置のくっきりした画に置き換える（sharpOn・bandSharpness は「止まっている区間」の前）
 		let sharpSwaps = 0, sharpTried = 0;
 		const sharpLog = [];
-		// 比べる画は別の canvas（sharpScratch。fctx と同じ作り）に描く（T195・V3）。前は fctx に描いて、選んだ時刻の画を丸ごと読んで控え（orig）、
-		// 比べた画も丸ごと読んで控え、最後にどちらかを書き戻していた。今は fctx に手を付けず、取り替えるときだけ、くっきりした画の画素を fctx に写す
-		// （写すのは、その画を描いたあと読んだ画素そのもの。前の putImageData と同じ値）。鮮明度は sharpSeen で使い回す
+		// 比べる画は別の canvas（sharpScratch。fctx と同じ作り）に描く。fctx には手を付けず、取り替えるときだけ、くっきりした画の画素を写す。
+		// 鮮明度は sharpSeen で使い回す
 		let sharpScratch = null, sharpSx = null, sharpScratchT = null;
 		async function sharperGrab(p) {
 			const cands = sameSpotCands(p);
@@ -1677,7 +1671,7 @@
 					s = isBlankCanvas(sharpSx, W, H, opts.blankRatio) ? null : bandSharpness(sharpSx);
 					sharpSeen.set(f.t, s);
 				}
-				if (s === null) continue;   // 真っ白・真っ黒の画は比べない（前と同じ）
+				if (s === null) continue;   // 真っ白・真っ黒の画は比べない
 				if (!best || s > best.s) best = { s, f, t: f.t };
 			}
 			const swap = !!best && best.s > s0 * (1 + opts.sharpGain);
@@ -1687,7 +1681,7 @@
 				else await untilAbort(source.drawAt(best.t, fctx, W, H, signal), signal);
 				sharpSwaps++;
 				sharpLog.push(p.t.toFixed(3) + '→' + best.t.toFixed(3) + '秒（' + Math.round(s0) + '→' + Math.round(best.s) + '）');
-			}   // 置き換えないときは fctx に選んだ時刻の画が残っている（今までと同じ画）
+			}   // 置き換えないときは fctx に選んだ時刻の画が残っている
 			tm.sharpMs = (tm.sharpMs || 0) + performance.now() - ts;
 			return swap ? best.f : null;
 		}
@@ -1706,10 +1700,10 @@
 			const g = planeFromSmall();
 			return g ? { plane: g, bad: badNear0(g, p.plane) } : null;
 		};
-		/* 書き出し（JPEG）を待たずに次の画へ進む（T195・V2。決定 763・830）。toBlob は頼んだ時点の画を写して書き出すので、
-		 * 頼んだあとで full に次の画を描いても、出る File は前と同じ。同時に待つのは GRAB_ENCODE_MAX 枚まで（1枚ごとに等倍の画の写しを持つので、
+		/* 書き出し（JPEG）を待たずに次の画へ進む。toBlob は頼んだ時点の画を写して書き出すので、頼んだあとで full に次の画を描いても、
+		 * 出る File は変わらない。同時に待つのは GRAB_ENCODE_MAX 枚まで（1枚ごとに等倍の画の写しを持つので、
 		 * iPhone のメモリを考えて少なく）。止まっている画の画素を写すとき（voteOutEffects）は、その画の File ができるのを待つ（fileAt）。最後にまとめて待つ */
-		const GRAB_ENCODE_MAX = 2;   // T196（決定 834）: 3 → 2（iPhone の縦の録画で写しの最大 約 24MB）
+		const GRAB_ENCODE_MAX = 2;   // iPhone の縦の録画で写しの最大 約 24MB
 		const fileWait = [];
 		let encPending = 0;
 		function startEncode(i, name) {
@@ -1727,7 +1721,7 @@
 		for (let i = 0; i < picks.length; i++) {
 			await pause();
 			const p = picks[i];
-			// 前の候補の帯を、選んだ時刻の画より先に時刻の順に読んで控える（T195・V1 の (a)。置き換えをする出どころだけ）
+			// 前の候補の帯を、選んだ時刻の画より先に時刻の順に読んで控える（上の (a)。置き換えをする出どころだけ）
 			if (E3.on) await prefetchBefore(p);
 			let t = p.t, tries = 0;
 			while (true) {
@@ -1738,7 +1732,7 @@
 				grabRetries++;
 				t = tries === 1 ? p.t : Math.min(D - 0.01, p.t + (tries - 1) / 120);
 			}
-			// 取り替えたら（T161）、取り直しの確かめも取り替えた画の縮小画と比べる（同じ位置の画。選んだ画の縮小画は粗いので合わない）
+			// 取り替えたら、取り直しの確かめも取り替えた画の縮小画と比べる（同じ位置の画。選んだ画の縮小画は粗いので合わない）
 			const q = (sharpOn && await sharperGrab(p)) || p;
 			let m = grabMatchOf(q);
 			if (m && m.bad >= opts.grabMatch) {
@@ -1764,7 +1758,7 @@
 				fctx.putImageData(best.img, 0, 0);
 				m = best.m;
 			}
-			// 動いている画のエフェクトを前後の実フレームとの多数決で置き換える（T90）。置き換えたら、測り直しに使う縮小画も作り直す
+			// 動いている画のエフェクトを前後の実フレームとの多数決で置き換える。置き換えたら、測り直しに使う縮小画も作り直す
 			if (opts.debug && i === 0) e3Trace({ on: E3.on, kind: source.kind, moving: picks.filter((q) => !q.still).length });
 			if (E3.on) {
 				const before = effectBlocks + effectCopiedRows;
@@ -1785,7 +1779,7 @@
 		wideKept.clear();
 		sc.width = sc.height = 0; altCanvas.width = altCanvas.height = 0; hc.width = hc.height = 0;
 		if (sharpScratch) { sharpScratch.width = sharpScratch.height = 0; sharpScratch = null; }
-		// となりどうしのずれを、取り直した画どうしで測り直す（T85。T83 の案1 (c)）。まず選ぶときのずれの近く（±remeasureWin）、
+		// となりどうしのずれを、取り直した画どうしで測り直す。まず選ぶときのずれの近く（±remeasureWin）、
 		// 外れたら粗い全範囲 → 近くだけ。どちらも確かでなければ選ぶときの値のまま「確かでない継ぎ目」にする
 		let remeasureMoved = 0, remeasureFull = 0, remeasureFail = 0, remeasureByDelta = 0;
 		for (let i = 0; i < seams.length; i++) {
@@ -1811,9 +1805,9 @@
 			if (shift !== s0) remeasureMoved++;
 			s.shift = shift; s.overlap = cH - shift;
 		}
-		// 確かでない継ぎ目の測り直し（T228・決定 888 の案P1＋P2。T207）。印だけを外し、ずれ・画素は変えない。
-		//  P2: 2枚が同じ位置（ずれ 0 の不一致が stillBad 未満）なら外す（測る範囲は 1行から。同じ位置の2枚が 1行の当たりで 5% を超えて印が付く）
-		//  P1: 取り込みは画を縮めて切り出すので、スクロールが半行になる（272.5行など）。整数では不一致が大きく次点との比も足りない。
+		// 確かでない継ぎ目の測り直し。印だけを外し、ずれ・画素は変えない。
+		//  ・2枚が同じ位置（ずれ 0 の不一致が stillBad 未満）なら外す（測る範囲は 1行から。同じ位置の2枚が 1行の当たりで 5% を超えて印が付く）
+		//  ・取り込みは画を縮めて切り出すので、スクロールが半行になる（272.5行など）。整数では不一致が大きく次点との比も足りない。
 		//      選んだずれ ±1 を半行きざみ（下の画の行 y と y+1 の平均）で測り、次点（最良から ±40 の外のいちばん小さい不一致）も ±0.5 で測って小さいほうを使う。
 		//      最良が選んだずれ ±1 にあり、不一致が warnBadRate 未満・比が warnSecondRatio 以上なら外す
 		const rateAt = (a, b, d) => {
@@ -1843,14 +1837,14 @@
 			}
 			if (m.rate <= 0 || second / m.rate >= opts.warnSecondRatio) { s.uncertain = false; uncertainCleared++; }
 		}
-		// 書き出しを全部待つ（T195・V2）。待ち終わってから等倍の画を手放す
+		// 書き出しを全部待つ。待ち終わってから等倍の画を手放す
 		for (let k = 0; k < picks.length; k++) await fileAt(k);
 		full.width = full.height = 0;
 		tm.grabMs = performance.now() - t2;
 		if (sharpHead && typeof stitchLog === 'function') stitchLog('動画: 撮り始めの粗い画を使わず、同じ位置のくっきりした画から始める: ' + sharpHead.from.toFixed(3) + '→' + sharpHead.to.toFixed(3) + '秒（本文の帯の鮮明度 ' + sharpHead.s0 + '→' + sharpHead.s1 + '・前の ' + sharpHead.dropped + '枚を使わない）');
 		if (sharpSwaps && typeof stitchLog === 'function') stitchLog('動画: 撮り始め・スクロールの直後の粗い画を、同じ位置のくっきりした画に取り替え（' + sharpSwaps + '/' + sharpTried + '枚。選んだ時刻→使った時刻・本文の帯の鮮明度）: ' + sharpLog.join('、'));
 
-		// 7. 人ごと: アンカー k からアンカー k+1 まで（次の人の1枚目も入れる。末尾は stitch が次の青いパネルの手前で切る）
+		// 8. 人ごと: アンカー k からアンカー k+1 まで（次の人の1枚目も入れる。末尾は stitch が次の青いパネルの手前で切る）
 		const persons = anchorEntries.map((a, j) => {
 			const s = picks.indexOf(a), e = j + 1 < anchorEntries.length ? picks.indexOf(anchorEntries[j + 1]) : picks.length - 1;
 			const fi = [];
@@ -1865,14 +1859,14 @@
 				shifts: sm.map((x) => (x.overlap != null ? cH - x.overlap : cH)),
 				weak: sm.map((x) => x.weak),
 				uncertain: sm.map((x) => x.uncertain),
-				still: fi.map((k) => !!picks[k].still),   // 止まっている区間の画か（組み立てで、その画素を優先する。T90）
-				// はじいてからの秒数（T158・決定 629。速い動画〔はじき始めが分かる〕だけ。はじく前の画は 99）。速い動画でなければ null
+				still: fi.map((k) => !!picks[k].still),   // 止まっている区間の画か（組み立てで、その画素を優先する）
+				// はじいてからの秒数（速い動画〔はじき始めが分かる〕だけ。はじく前の画は 99）。速い動画でなければ null
 				// （組み立てで、重なる所に時間のたった画の画素を残すのに使う）
 				ages: releaseTs.length ? fi.map((k) => +Math.min(99, ageOf(picks[k])).toFixed(3)) : null
 			};
 		});
 		tm.totalMs = performance.now() - T0;
-		// 手元の調べ用（T85）: opts.debug（空のオブジェクト）を渡すと、軌跡（時刻・位置・ずれ・頭・止まり）を入れて返す
+		// 手元の調べ用: opts.debug（空のオブジェクト）を渡すと、軌跡（時刻・位置・ずれ・頭・止まり）を入れて返す
 		if (opts.debug) opts.debug.track = same.map((f) => ({ t: f.t, pos: pos.has(f) ? pos.get(f) : null, step: f.stepPrev, heads: f.heads, fine: !!f.fine, still: !!f.still, rep: !!f.stillRep }));
 		if (opts.debug && releaseTs.length) { opts.debug.releaseTs = releaseTs.map((x) => +x.toFixed(4)); opts.debug.pickAges = picks.map((p) => +Math.min(99, ageOf(p)).toFixed(3)); }
 		return {
@@ -1889,20 +1883,9 @@
 		};
 	}
 
-	/* ── 組み立て（⑥） ─────────────────────────────── */
+	/* ── 組み立て ─────────────────────────────── */
 
-	/**
-	 * 選ぶ側で分かっているずれ（shifts）を使って1人分を組み立てる。戻り値は stitchOnePerson と同じ形の Canvas
-	 * （_stitchWarnings・_sourcePlacements・_profileHeader）。stitchOnePerson の「並び順と継ぎ目を総当たりで決める」所
-	 * （stitchResolveOrder）だけを飛ばし、それ以外（扱える画像かの確かめ・帯の検出・先頭のパネル・キャラクターの情報の欄・
-	 * 末尾の切り方）は stitch.js の関数をそのまま呼ぶ。
-	 * shifts[i] は files[i] → files[i+1] のスクロール量（px）。uncertain[i] が真の継ぎ目は _stitchWarnings に入れる。
-	 * o.still[i] が真の画（止まっている区間の画。タッチのエフェクトが写っていない）は、本文の帯を全部描いて、重なる所では
-	 * 動いている画の画素を上書きする（T90）。動いている画の画素が残るのは、止まっている画どうしの間で見えていない所だけ。
-	 * o.anchorY（persons[j].anchorY）を渡すと、1枚目の区切りの頭が帯の上のほうに無くても、その位置の頭から描く（T105）。
-	 * o.ages（persons[j].ages。速い動画だけ・はじいてからの秒数）を渡すと、止まっている画の描き直しの継ぎ目を「いちばん合う値＋1.5 以内の
-	 * いちばん上の行」に置き、動いている画どうしの重なりでは、はじいてから時間のたった画の画素を残す（T158・決定 629）。無ければ今までどおり。
-	 */
+	/** x=0.3W の列で、行 y の ±win の中の最初の青（区画の頭のパネルの上端）の行。無ければ null */
 	function findPanelNear(canvas, y, win = 12) {
 		const x = Math.floor(canvas.width * 0.3), y0 = Math.max(0, y - win), n = Math.min(canvas.height - y0, win * 2 + 1);
 		if (n <= 0) return null;
@@ -1910,6 +1893,18 @@
 		for (let i = 0; i < n; i++) if (isBlue(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])) return y0 + i;
 		return null;
 	}
+	/**
+	 * 選ぶ側で分かっているずれ（shifts）を使って1人分を組み立てる。戻り値は stitchOnePerson と同じ形の Canvas
+	 * （_stitchWarnings・_sourcePlacements・_profileHeader）。stitchOnePerson の「並び順と継ぎ目を総当たりで決める」所
+	 * （stitchResolveOrder）だけを飛ばし、それ以外（扱える画像かの確かめ・帯の検出・先頭のパネル・キャラクターの情報の欄・
+	 * 末尾の切り方）は stitch.js の関数をそのまま呼ぶ。
+	 * shifts[i] は files[i] → files[i+1] のスクロール量（px）。uncertain[i] が真の継ぎ目は _stitchWarnings に入れる。
+	 * o.still[i] が真の画（止まっている区間の画。タッチのエフェクトが写っていない）は、本文の帯を全部描いて、重なる所では
+	 * 動いている画の画素を上書きする。動いている画の画素が残るのは、止まっている画どうしの間で見えていない所だけ。
+	 * o.anchorY（persons[j].anchorY）を渡すと、1枚目の区切りの頭が帯の上のほうに無くても、その位置の頭から描く。
+	 * o.ages（persons[j].ages。速い動画だけ・はじいてからの秒数）を渡すと、止まっている画の描き直しの継ぎ目を「いちばん合う値＋1.5 以内の
+	 * いちばん上の行」に置き、動いている画どうしの重なりでは、はじいてから時間のたった画の画素を残す。
+	 */
 	async function composePerson(files, shifts, uncertain, groupLabel, o) {
 		o = o || {};
 		const pause = makeYielder(o.signal || null, o.sliceMs || DEFAULTS.sliceMs);
@@ -1959,7 +1954,7 @@
 		for (const ov of overlaps) totalContentHeight += contentHeight - ov;
 		let firstPanelTop = stitchDetectFirstSkillPanelTop(canvases[0], headerEnd);
 		// 区切りの頭が stitch の探す範囲（帯の上から 0.25W）の下で初めて写った画（ホイールを大きく回したときの動いている1枚）: 選ぶ側で分かっている
-		// 位置（o.anchorY）に頭があることを確かめて、その上を除く。探さないと帯の上端から描き、末尾の切り方が自分の頭で切って、人の画が途中で切れる（T105）
+		// 位置（o.anchorY）に頭があることを確かめて、その上を除く。探さないと帯の上端から描き、末尾の切り方が自分の頭で切って、人の画が途中で切れる
 		if (firstPanelTop === headerEnd && o.anchorY > 0) {
 			const found = findPanelNear(canvases[0], headerEnd + o.anchorY);
 			if (found != null) firstPanelTop = found;
@@ -1988,11 +1983,11 @@
 			tops.push(cursorY - ov);
 			cursorY += drawH;
 		}
-		// 止まっている画の画素を優先する（T90）: 止まっている画は本文の帯を全部描き直し、動いている画と重なる所を上書きする。
+		// 止まっている画の画素を優先する: 止まっている画は本文の帯を全部描き直し、動いている画と重なる所を上書きする。
 		// 出力の行ごとにどの画の画素かを持ち直して、_sourcePlacements（結合画像の上の枠の置き場所の表引き）も合わせる
 		const still = (o.still || []).map(Boolean);
-		// 速い動画（o.ages＝selectFrames の persons[].ages。はじいてからの秒数が分かる）のときだけ、下の (1)(2) をする（T158・決定 629 の案5′）。
-		// ふだんの動画（ages が無い・全部 99）は今までと同じ（結合画像はバイトまで同じ）
+		// 速い動画（o.ages＝selectFrames の persons[].ages。はじいてからの秒数が分かる）のときだけ、下の (1)(2) をする。
+		// ふだんの動画（ages が無い・全部 99）ではしない
 		const ages = Array.isArray(o.ages) && o.ages.length === canvases.length && o.ages.some((a) => a < 99) ? o.ages.map(Number) : null;
 		const SEAM_TOL = 1.5, AGE_GAP = 0.05;
 		// 出力の行 y0 から span 行の、いま描いてある画と画 i の行ごとの違い（横 4px おき・RGB の差の平均）
@@ -2028,7 +2023,7 @@
 				// 描き直しの上端（継ぎ目）は、上端から 160行の中で、いま描いてある画とこの画がいちばん合う行に置く（継ぎ目のずれが 1px あっても、
 				// 段の切れ目など平らな所なら目立たない）。先頭の画（0番）の行は動かさない
 				// (1) 速い動画では、いちばん合う値＋SEAM_TOL 以内の、いちばん上の行に置く（エフェクトの写った行は合わないので、いちばん合う行は
-				// エフェクトの下に来て、エフェクトが動いている画の側に残っていた。T150 の 550・A-2 の親）
+				// エフェクトの下に来て、エフェクトが動いている画の側に残る）
 				{
 					const span = Math.min(160, y1 - y0);
 					if (span > 8 && y0 > 0) {
@@ -2050,8 +2045,8 @@
 				stitchLog(groupLabel + ': 止まっている画の画素を優先（' + redrawn + '枚を描き直し・動いている画の画素が残る区間 ' + placements.filter((p) => !still[p.fileIndex]).length + '）');
 			}
 		}
-		// (2) 速い動画では、動いている画どうしの重なりで、はじいてから時間のたった画（AGE_GAP 秒以上たったもの）の画素を残す（T158・決定 629）。
-		// 今までは先の画を残すので、後ろに時間のたった画があっても、はじいた直後の画（エフェクトが写る）が残っていた（T150 の 550・動画8 の祖1）。
+		// (2) 速い動画では、動いている画どうしの重なりで、はじいてから時間のたった画（AGE_GAP 秒以上たったもの）の画素を残す。
+		// 先の画を残すままだと、後ろに時間のたった画があっても、はじいた直後の画（エフェクトが写る）が残る。
 		// 止まっている画の行には触らない。描き直しの上端は (1) と同じ決め方。若い画から順に描くので、いちばん時間のたった画が残る。枠は描き直したあとの持ち主で引き直す
 		if (ages && canvases.length > 1) {
 			const owner = new Int16Array(out.height);
@@ -2084,7 +2079,7 @@
 				stitchLog(groupLabel + ': 速い動画: 動いている画どうしの重なりで、はじいてから時間のたった画の画素を残す（' + redrawn + '区間を描き直し・ages=' + ages.join(',') + '）');
 			}
 		}
-		// (3) 継ぎ目の白い横線（T259・T256 の案1）: 本文の帯の下端は、一覧の下の白い地へ 1〜4px はみ出すことがあり、帯の下の縁が
+		// (3) 継ぎ目の白い横線: 本文の帯の下端は、一覧の下の白い地へ 1〜4px はみ出すことがあり、帯の下の縁が
 		// 継ぎ目になるとその行が残る。その継ぎ目の上の EDGE_REDRAW 行を、同じ中身を帯の内側（上端から EDGE_INNER 行以上）に持つ
 		// 次の画で描き直す。出力の高さは変えない。帯の上の縁が継ぎ目の所は線が出ないので触らない（触ると、上の (1) で止まっている画の
 		// 下に隠した動いている画の行が戻る）。
@@ -2143,7 +2138,7 @@
 		composePerson,
 		isAbortError,
 		untilAbort,
-		// 検査用（T196）: ずれを測る2つの計算と、打ち切ったずれの数
+		// 検査用: ずれを測る2つの計算と、打ち切ったずれの数
 		_scan: Object.freeze({ scanRange, coarseScan, stat: scanStat })
 	});
 })(typeof window !== 'undefined' ? window : globalThis);

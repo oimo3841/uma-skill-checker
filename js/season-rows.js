@@ -1,15 +1,15 @@
 /**
- * season-rows.js — 「春・夏・秋・冬ウマ娘○」の行だけの後処理（T242。T239 の案S）。
+ * season-rows.js — 「春・夏・秋・冬ウマ娘○」の行だけの後処理。
  *
  * 4つの名前は先頭の1字しか違わないので、「娘」や「○」が崩れて読まれると4つが同点になり、
- * 照合（js/common.js・凍結）はどれにも決められない。そこで、「ウマ」を含み、先頭以外が
+ * 照合（js/common.js）はどれにも決められない。そこで、「ウマ」を含み、先頭以外が
  * 「ウマ娘○」に近い読みがある行は、先頭の字だけを同じ行の読みの多数決で決める。
  * 読みが割れた行・先頭が4字のどれでもない行は何も変えない。
  *
- * 依存: js/common.js の normalizeText / levenshtein / allowedDistance（common.js は変えない）。
+ * 依存: js/common.js の normalizeText / levenshtein / allowedDistance。
  * 読む場所: exam.html（照合の前の行の書き換え）・special.html（同）・js/skillset-ocr.js（カード1枚の読み）。
  */
-const SEASON_ROWS_JS_VERSION = '2026-12-08a';
+const SEASON_ROWS_JS_VERSION = '2026-12-23a';
 
 (function (global) {
 	'use strict';

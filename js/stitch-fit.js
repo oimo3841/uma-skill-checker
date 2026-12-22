@@ -1,7 +1,7 @@
-/* js/stitch-fit.js — 結合画像を、画面の高さに収まる大きさで出す部品（T272・おいもさんの決定 2026-12-21「1案」）。
+/* js/stitch-fit.js — 結合画像を、画面の高さに収まる大きさで出す部品。
  *
- * 目的: 結合画像が「幅いっぱい・高さ自動」で出ていて、PC では画面からはみ出していた。
- *       出した時点で、画面に収まる大きさ（px）を決めて、そのあとの拡大・縮小は普通の拡大に任せる。
+ * 目的: 「幅いっぱい・高さ自動」だと PC では画面からはみ出すので、出した時点で、画面に収まる大きさ（px）を決める。
+ *       そのあとの拡大・縮小は普通の拡大に任せる。
  *
  * 作り:
  *   - 画像を <div class="stitch-fit-box">（横にだけスクロールできる枠）に入れ、幅を px で決める
@@ -13,11 +13,10 @@
  *     ピンチ（スマホ）は devicePixelRatio も画面の大きさも変えないので、何もしなくても細部を見られる。
  *   - 画像の幅が枠より大きくなった（拡大した）ときは、枠の中で横にスクロールして見る。
  *
- * 使い方: UmaStitchFit.attach(img[, { avail: () => 見える高さ(px) }])。画像を DOM に入れたあとで呼ぶ。同じ画像に2回呼んでも1回分。
- * 凍結の js/common.js・js/stitch.js は触らない。 */
+ * 使い方: UmaStitchFit.attach(img[, { avail: () => 見える高さ(px) }])。画像を DOM に入れたあとで呼ぶ。同じ画像に2回呼んでも1回分。 */
 (function () {
 	'use strict';
-	const STITCH_FIT_JS_VERSION = '2026-12-23a';
+	const STITCH_FIT_JS_VERSION = '2026-12-23b';
 	const CSS = [
 		'.stitch-fit-box{overflow-x:auto;overflow-y:hidden;text-align:center;line-height:0}',
 		'.stitch-fit-box>img{display:inline-block;max-width:none;height:auto;vertical-align:top}'

@@ -4,13 +4,10 @@
  * exam.html（UmaExam OCR）と special.html（UmaStar OCR）が読む。**文面・画像のパス・告知の番号（ID）・日付は、
  * すべてこのファイルの ANNOUNCE に書く**（後から文面を直すときは、ここだけを直す）。
  *
- * 出し方は、これまでの告知（画面の作りの告知・対象スキルの告知・改修中の断り・収録の告知）と同じ:
+ * 出し方:
  *   ・各ページの #ui-notice の小窓に、中身だけ差し替えて出す（✕・OK・背景・Esc のどれで閉じても既読）
- *   ・既読の印は、ページごとのキーに「告知のID」を値として書く（ID を変えれば、もう一度出せる）
- *       exam    … uma-exam-edition-notice
- *       special … uma-special-edition-notice（結合画像のリニューアルのお知らせ〔STITCH〕は uma-special-stitch-notice）
- *   ・小窓は1回の読み込みで1枚だけ（先に出す告知があるときは、次の読み込みで出す）
- * 足したのは、次の3点だけ:
+ *   ・既読の印は、ページごと・告知ごとのキー（uma-exam-edition-notice など）に「告知のID」を値として書く（ID を変えれば、もう一度出せる）
+ *   ・小窓は1回の読み込みで1枚だけ。ほかの告知は、小窓の ‹ n / N › でめくる
  *   ・画像を載せられる（img/ の日付つきの名前。alt つき）
  *   ・URL に ?notice=force を付けると、既読でも出す（このときは既読を書かない。文面の確認用）
  *   ・ツール切替のメニューの「お知らせ」から、いつでも読み直せる
@@ -18,21 +15,21 @@
  * このファイルは DOM を作るだけで、保存や開閉の処理は持たない（各ページの openUiNotice / closeUiNotice が持つ）。
  * 公開するグローバルは UmaAnnounce の1つだけ。
  * ============================================================ */
-const ANNOUNCE_JS_VERSION = '2026-12-06a';
+const ANNOUNCE_JS_VERSION = '2026-12-23a';
 
 (function () {
 	'use strict';
 
 	/* ---------- 告知の定義（ここだけを直せば、両方のツールの文面・画像が変わる） ---------- */
 	const ANNOUNCE = {
-		id: '2026-10-11-exam-2nd-edition',  // 告知の番号。既読の印の値。べつの告知を出すときは変える（C-142 で文面を改めたので番号も改めた）
+		id: '2026-10-11-exam-2nd-edition',  // 告知の番号。既読の印の値。べつの告知を出すときは変える
 		date: '2026-10-11',
-		label: 'お知らせ',                 // 小窓の読み上げの名前（見出しの文字は出さない。C-142・微調整4・E）
-		pages: ['exam'],                   // どのページに出すか（'exam'＝exam.html・'special'＝special.html）。UmaStar の告知は完成後に足す
+		label: 'お知らせ',                 // 小窓の読み上げの名前（見出しの文字は出さない）
+		pages: ['exam'],                   // どのページに出すか（'exam'＝exam.html・'special'＝special.html）
 		sections: [
 			{
 				heading: 'UmaExam OCR',
-				lead: '新機能「効率を指定」モードを追加し、全体の文面も見直しました。',  // C-260 の (b): 「含め」だけを直した（ID は据え置き）
+				lead: '新機能「効率を指定」モードを追加し、全体の文面も見直しました。',
 				lines: [
 					'評価点÷SPの「効率」で対象スキルを区別します。',
 					'蹄鉄をドラッグして区間を調整、バーをタップすると区間が対象から外れます。',
@@ -46,9 +43,9 @@ const ANNOUNCE_JS_VERSION = '2026-12-06a';
 		],
 	};
 
-	/* ---------- 結合画像のリニューアルのお知らせ（C-260 の (c)・UmaStar だけ。2026-11-01） ----------
+	/* ---------- 結合画像のリニューアルのお知らせ（UmaStar だけ） ----------
 	 * 形は ANNOUNCE と同じ（中身は fill が作る）。ANNOUNCE と違い、節の見出しは隠さない（小窓の最初の行）。
-	 * 画像は結合画像の全体を半分に縮めたもの。画像の代わりの説明文は付けない（alt=""。おいもさんの判断）。
+	 * 画像は結合画像の全体を半分に縮めたもの。画像の代わりの説明文は付けない（alt=""）。
 	 * 既読の印は special の uma-special-stitch-notice に id を書く。 */
 	const STITCH = {
 		id: '2026-11-01-stitch-renewal',
@@ -68,10 +65,10 @@ const ANNOUNCE_JS_VERSION = '2026-12-06a';
 	};
 	const STITCH_TITLE_ID = 'ui-notice-title-stitch';
 
-	/* ---------- 動画で取り込み（βテスト）のお知らせ（T182・UmaStar と UmaExam に1件ずつ。2026-11-12） ----------
+	/* ---------- 動画で取り込み（βテスト）のお知らせ（UmaStar と UmaExam に1件ずつ） ----------
 	 * 形は STITCH と同じ（中身は fill が作る。節の見出しは隠さない＝小窓の最初の行）。文面はおいもさんの原文のまま（ページごと）。
 	 * 箇条（lines）の「・」は .announce-lines li::before が付ける（文字には入れない）。tail は箇条の後ろの1文（UmaStar だけ）。
-	 * 画像はページごとに1枚（おいもさんが用意したものを横 1100px に縮めた）。画像の代わりの説明文は付けない（alt=""。決定 724）。
+	 * 画像はページごとに1枚（横 1100px）。画像の代わりの説明文は付けない（alt=""）。
 	 * 既読の印は uma-special-video-notice／uma-exam-video-notice に id を書く（両ページで同じ id）。 */
 	const VIDEO_ID = '2026-11-12-video-beta';
 	const VIDEO_HEADING = '動画で取り込み（βテスト）';
@@ -119,12 +116,9 @@ const ANNOUNCE_JS_VERSION = '2026-12-06a';
 	};
 	const VIDEO_TITLE_ID = 'ui-notice-title-video';
 
-	/* ---------- 新シナリオへの未対応の知らせ（暫定。段1a・2026-10-24。文面は 2026-10-25 に全面差し替え） ----------
-	 * 新シナリオ（10月26日 12:00 開始）を含むゲームの更新に、ツールが対応するまでの断り。
-	 * 既読の印は edition とは別のキー（uma-exam-scenario-notice / uma-special-scenario-notice）に ID を書く（ID は文面を差し替えても変えない）。
-	 * 対応が済んだら on を false にする（入れ替えの commit で。履歴からも外れる）。
-	 * 2026-10-26（駿大祭の受け入れ）: 箇条を入れ替えた。UmaStar・UmaExam ＝イベントのスキルが一部未対応のカード・衣装／UmaStar だけ ＝シナリオのイベントのスキル（①のシナリオの列）。
-	 * 2026-10-26（新シナリオの仕上げ）: イベントのスキルと駿大祭のイベントを入れたので on を false にした（履歴からも外れる）。 */
+	/* ---------- 新シナリオへの未対応の知らせ ----------
+	 * 新シナリオを含むゲームの更新に、ツールが対応するまでの断り。いまは対応が済んでいるので on は false（出さない。履歴からも外れる）。
+	 * 既読の印は edition とは別のキー（uma-exam-scenario-notice / uma-special-scenario-notice）に ID を書く（ID は文面を差し替えても変えない）。 */
 	const SCENARIO_PENDING = {
 		on: false,
 		id: 'scenario-pending-20261024',
@@ -142,12 +136,11 @@ const ANNOUNCE_JS_VERSION = '2026-12-06a';
 	};
 	const SCENARIO_TITLE_ID = 'ui-notice-title-scenario';
 
-	/* ---------- お知らせの履歴（日付つき。各ツールで新しい3件を見られる。2026-10-25） ----------
+	/* ---------- お知らせの履歴（日付つき。各ツールで新しい3件を見られる） ----------
 	 * 並びは新しい順（同じ日付は、この並び）。date は、そのお知らせを入れた commit の日付（日本時間）。
-	 * pages＝どのツールに出すか。scenario は SCENARIO_PENDING.on が false になったら履歴から外れる（edition は ANNOUNCE.pages に従う）。
-	 * 本文は、stitch・scenario・edition とも、このファイルが作る。
-	 * 2026-11-01（C-260 の (b)）: 古いお知らせ（catalog 09/27・alpha 09/19・target 09/15・layout 09/11）を外した（本文・既読の読み書きも各ページから外した）。
-	 * 2026-11-12（T182）: 動画で取り込み（video）を両ツールの先頭に足した。video の行は1行で書く（検査が、この行だけを外した「足す前」の状態を作るため）。 */
+	 * pages＝どのツールに出すか。scenario は SCENARIO_PENDING.on が false なら履歴から外れる（edition は ANNOUNCE.pages に従う）。
+	 * 本文は、どれもこのファイルが作る。
+	 * video の行は1行で書く（検査が、この行だけを外した状態を作るため）。 */
 	const HISTORY_MAX = 3;
 	const NOTICE_LIST = [
 		{ kind: 'video', date: '2026/11/12', pages: ['exam', 'special'], commit: 'T182' },
@@ -167,7 +160,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-06a';
 		}).slice(0, HISTORY_MAX).map(function (n) { return { kind: n.kind, date: n.date }; });
 	}
 
-	/* ---------- 自動で開くかどうか（C-260 の (a)・2026-10-31） ----------
+	/* ---------- 自動で開くかどうか ----------
 	 * 日付は「読み込みのときに自動で開くか」だけに使う。‹ n / N › でめくれる件数は、自動で開いたときもメニューから開いたときも同じ（history の3件）。
 	 * お知らせの日（NOTICE_LIST の date・日本時間）を0日目として、AUTO_OPEN_DAYS 日目まで自動で出す。
 	 * 履歴の3件のうち、その範囲の中で未読のものがあれば、最新の1件で開く（履歴は新しい順なので、最新の1件も範囲の中）。
@@ -274,7 +267,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-06a';
 			'.announce-tail { margin-top: var(--uma-sp-1-5); }',
 			// 画像は、ライトの見た目で作ってある（ダークでも違和感なく見えるよう、暗い面の上に縁取りをつける）
 			'.announce-fig { margin: var(--uma-sp-2) 0 0; }',
-			// 小窓の上のツール名と日付・本文と OK の間の ‹ n / N ›（2026-10-25）
+			// 小窓の上のツール名と日付・本文と OK の間の ‹ n / N ›
 			'.notice-head { display: flex; align-items: baseline; gap: var(--uma-sp-2); margin: 0 0 var(--uma-sp-3); padding-right: 2.5rem; text-align: left; }',
 			'.notice-head-tool { font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); font-weight: 700; color: var(--uma-text-heading); }',
 			'.notice-head-date { font-size: 11px; line-height: var(--uma-lh-sm); color: var(--uma-text-muted); font-variant-numeric: tabular-nums; }',
@@ -306,8 +299,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-06a';
 		def = def || ANNOUNCE;
 		ensureStyle();
 		root.textContent = '';
-		// C-142（微調整4・E）: 見出し（「2nd Edition になりました」）とアイコンは出さない。読み上げの名前「お知らせ」は、見えない見出しで持つ
-		// （各ページの小窓の aria-labelledby が titleId を指す）。2nd Edition の小窓の最初の行は各ツールの節の見出し（「UmaExam OCR」）
+		// 見出しとアイコンは出さない。読み上げの名前「お知らせ」は、見えない見出しで持つ（各ページの小窓の aria-labelledby が titleId を指す）
 		const h = el('h2', 'announce-sr', def.label);
 		h.id = titleId || TITLE_ID;
 		root.appendChild(h);
@@ -320,7 +312,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-06a';
 				sec.lines.forEach(function (t) { ul.appendChild(el('li', '', t)); });
 				s.appendChild(ul);
 			}
-			// 箇条の後ろの1文（T182 の UmaStar の「レース欄に…」。本文と同じ形）
+			// 箇条の後ろの1文（本文と同じ形）
 			if (sec.tail) s.appendChild(el('p', 'announce-lead announce-tail', sec.tail));
 			(sec.images || []).forEach(function (im) {
 				const fig = el('figure', 'announce-fig');
@@ -355,7 +347,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-06a';
 		root.appendChild(sec);
 	}
 
-	/** この告知を、そのページ（'exam'／'special'）に出すか（C-142・微調整4・E。定義の pages） */
+	/** この告知を、そのページ（'exam'／'special'）に出すか（定義の pages） */
 	function isFor(page) {
 		return (ANNOUNCE.pages || []).indexOf(page) !== -1;
 	}

@@ -1,8 +1,8 @@
-/* 結合画像に手で色を付ける（T260・T255-1〜6 のおいもさんの決定）。special.html（UmaStar）だけが読む。
+/* 結合画像に手で色を付ける。special.html（UmaStar）だけが読む。
  *
  * 持つもの:
  *  - 8色と、付けた色の控え（人ごと。ページを開き直すと消える。保存データは増やさない）
- *  - パネルの位置の求め方（因子の画面）: 今の行の検出（js/common.js の detectSkillRows・因子一覧は detectRows6）を呼び、
+ *  - パネルの位置の求め方（因子の画面）: 行の検出（js/common.js の detectSkillRows・因子一覧は detectRows6）を呼び、
  *    足りない所（青・赤の因子、固有の緑とその隣、行が取れなかった画）は、まわりのパネルを画素で確かめて足す（格子で足す）。
  *  - 色を付ける画面（拡大／全体・下の1行に8色・パネルを押すと色が付き、もう一度押すと外れる・すべて外したあとに元に戻せる）
  * 結合画像の組み立て直しは呼び出し側（special.html・js/skill-result.js）が持つ。この画面は渡された関数を呼んで出来た画像を出すだけ。
@@ -10,7 +10,7 @@
  */
 (function () {
 	'use strict';
-	const MANUAL_COLOR_JS_VERSION = '2026-12-21a';
+	const MANUAL_COLOR_JS_VERSION = '2026-12-23a';
 
 	// 色（名前は読み上げ用。frame＝枠・tint＝白や灰の地に掛ける薄い色）
 	const COLORS = [
@@ -47,7 +47,7 @@
 		fail: '色を付ける画面を開けませんでした'
 	});
 
-	/* ───────── 保存した色の組み合わせ（T273） ─────────
+	/* ───────── 保存した色の組み合わせ ─────────
 	 * 「色を保存」: 色を付けたパネルのスキル名（OCR で読み取れたもの）と色を、1つの組み合わせとして残す（上書き）。
 	 * 次の結合画像で「色を付ける」を開いたとき、同じ名前のパネルに同じ色を付ける。名前が読み取れていないパネルは保存も付与もしない。
 	 * 保存先は localStorage（このブラウザの中だけ）。 */
@@ -257,8 +257,8 @@
 	 *   render(colors) … 色を控えて、その色を描いた結合画像（canvas）を作って返す
 	 *   close(canvas, changed) … 閉じたときに呼ぶ（画面の結合画像を差し替える）
 	 *   saveLink(a)    … 保存のリンクの中身と名前を付ける。getBlob を渡して呼ぶ
-	 *   needOcr()・ocrBlocked()・runOcr() … 名前が1つも無い（OCR をしていない）とき、「色を保存」の中で OCR するための関数（T273。省けば OCR はしない）
-	 *   nameOf(i)      … i 番目の場所のスキル名（OCR で読み取れたもの。T273「色を保存」に使う）。読み取れていなければ null。関数ごと省けば保存の機能は出さない
+	 *   needOcr()・ocrBlocked()・runOcr() … 名前が1つも無い（OCR をしていない）とき、「色を保存」の中で OCR するための関数（省けば OCR はしない）
+	 *   nameOf(i)      … i 番目の場所のスキル名（OCR で読み取れたもの。「色を保存」に使う）。読み取れていなければ null。関数ごと省けば保存の機能は出さない
 	 */
 	function open(target) {
 		if (current) return;
@@ -387,7 +387,7 @@
 		});
 		zoomBtn.addEventListener('click', () => { st.zoomed = !st.zoomed; layout(true); });
 
-		/* ── 色の保存（T273） ── */
+		/* ── 色の保存 ── */
 		const nameAt = (i) => (target.nameOf ? target.nameOf(i) : null) || null;
 		let noteTimer = 0;
 		function note(text) {
@@ -419,8 +419,6 @@
 				yes.focus({ preventScroll: true });
 			});
 		}
-		// 付けた色を保存の組み合わせにする（名前が読み取れたパネルだけ。同じ名前が違う色なら、あとのパネルの色）
-		// OCR をしていない画像（どのパネルにも名前が無い）のときは、「OCRして色を保存しますか？」と聞き、はいなら OCR してから保存する
 		// OCR をする（「OCR中…」の間は保存のボタンを押せない）。画面が閉じられたら null・できたら true・できなければ false
 		async function doOcr() {
 			st.ocring = true;
@@ -440,6 +438,8 @@
 			Object.keys(st.colors).forEach((k) => { const n = nameAt(Number(k)); if (n) map[n] = st.colors[k]; else skipped++; });
 			return { map: map, skipped: skipped };
 		};
+		// 付けた色を保存の組み合わせにする（名前が読み取れたパネルだけ。同じ名前が違う色なら、あとのパネルの色）
+		// OCR をしていない画像（どのパネルにも名前が無い）のときは、「OCRして色を保存しますか？」と聞き、はいなら OCR してから保存する
 		async function saveColors() {
 			let got = collect();
 			if (!Object.keys(got.map).length) {

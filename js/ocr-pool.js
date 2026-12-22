@@ -1,24 +1,24 @@
 /**
- * OCR のエンジンの池（T185・決定 763〜765）。special.html・exam.html の OCR（processImages）が使う。
- * js/common.js・js/stitch.js（凍結）は変えない。スキルセットの OCR（js/skillset-ocr.js）は使わない。公開するグローバルは UmaOcrPool の1つだけ。
+ * OCR のエンジンの池。special.html・exam.html の OCR（processImages）が使う。
+ * スキルセットの OCR（js/skillset-ocr.js）は使わない。公開するグローバルは UmaOcrPool の1つだけ。
  *
- * - 池: tesseract.js のエンジン（Tesseract.createWorker。製品と同じ jpn・同じ設定）を N 本持つ。
- *   N はスマホ（OS で見る：iOS・iPadOS・Android。ポインターでは判定しない＝325）が 2、PC は論理コア 8 以上なら 3、それより少なければ 2（764）。
- *   作るのに失敗したエンジンは数えない（本数が1つ減る）。1本も作れなければ open() は null を返し、呼び出し元は今までの1本・順の読み方に戻る。
- * - 列: recognize(canvas) で積んだ画を、空いたエンジンが先頭から読む。呼び出し元が「人・画像・前処理」の順に並べ直せば、照合に渡す行は今までと同じになる。
+ * - 池: tesseract.js のエンジン（Tesseract.createWorker。jpn・設定は PARAMS）を N 本持つ。
+ *   N はスマホ（OS で見る：iOS・iPadOS・Android。ポインターでは判定しない）が 2、PC は論理コア 8 以上なら 3、それより少なければ 2。
+ *   作るのに失敗したエンジンは数えない（本数が1つ減る）。1本も作れなければ open() は null を返し、呼び出し元は自分で1本を作って順に読む。
+ * - 列: recognize(canvas) で積んだ画を、空いたエンジンが先頭から読む。呼び出し元が「人・画像・前処理」の順に並べ直せば、照合に渡す行は1本で順に読んだときと同じになる。
  *   room() は列が 2×N 未満になるまで待つ（メモリを抑える）。
- * - 順に読む列（T185 の確かめ）: Tesseract は、同じエンジンで前に「画像全体」（行の検出に失敗した画を幅 1800 にしたもの）を読んでいると、次の「画像全体」の
- *   読みが少し変わる（test-images 17ケース・認識 232回で、変わったのはそれだけ。行を積んだ画・緑因子などの小さな画は、前に何を読んでいても同じ）。
- *   そこで「画像全体」は recognizeInOrder(canvas) で、1回の OCR の中では決まった1本のエンジンが積んだ順に読む（今までの1本で順に読んだときと同じ履歴）。
+ * - 順に読む列: Tesseract は、同じエンジンで前に「画像全体」（行の検出に失敗した画を幅 1800 にしたもの）を読んでいると、次の「画像全体」の
+ *   読みが少し変わる（行を積んだ画・緑因子などの小さな画は、前に何を読んでいても同じ）。
+ *   そこで「画像全体」は recognizeInOrder(canvas) で、1回の OCR の中では決まった1本のエンジンが積んだ順に読む（1本で順に読んだときと同じ履歴になる）。
  *   そのエンジンは OCR が終わったら初期化し直す（initialize＋setParameters。次の回は新しいエンジンと同じ状態から読む）。
- * - 先に用意（765）: prewarm() で用意を始める（スクショは画像を選んだとき・動画と取り込みは組み立てが終わったとき）。ページを開いたときには呼ばない。
+ * - 先に用意: prewarm() で用意を始める（スクショは画像を選んだとき・動画と取り込みは組み立てが終わったとき）。ページを開いたときには呼ばない。
  *   読み終わっても閉じずに使い回し、ページを離れたとき（pagehide）・5分使わなかったときに閉じる。読み取りに失敗したエンジンは作り直す。
  * - 同時に2つの OCR は走らせない: open() は前の回が close() するまで待つ。用意の途中で open() したら、1本目の用意を待って続ける（残りは用意ができしだい加わる）。
  * - 自動の検査（navigator.webdriver）では、画像を入れただけでは用意しない（検査のたびにエンジンを読まないため）。configure({ prewarm: true }) で入れる。
  */
 (function () {
 	'use strict';
-	const OCR_POOL_JS_VERSION = '2026-11-15a';
+	const OCR_POOL_JS_VERSION = '2026-12-23a';
 	const PARAMS = { tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300' };
 	const IDLE_MS = 5 * 60 * 1000;
 
@@ -48,7 +48,7 @@
 	function note(s) { st.log.push(s); if (st.log.length > 50) st.log.shift(); }
 	const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-	/** 端末から本数を決める（764）。env を渡すと、その値で決める（検査用） */
+	/** 端末から本数を決める。env を渡すと、その値で決める（検査用） */
 	function sizeFor(env) {
 		const nav = env || (typeof navigator !== 'undefined' ? navigator : {});
 		const ua = nav.userAgent || '';
@@ -123,7 +123,7 @@
 		return st.firstReady;
 	}
 
-	/** 先に用意する（765）。画像を選んだとき・動画の組み立てが終わったときに呼ぶ。自動の検査では configure({ prewarm: true }) のときだけ */
+	/** 先に用意する。画像を選んだとき・動画の組み立てが終わったときに呼ぶ。自動の検査では configure({ prewarm: true }) のときだけ */
 	function prewarm(reason) {
 		if (!cfg.prewarm) return false;
 		note('先に用意: ' + (reason || ''));
@@ -243,7 +243,7 @@
 
 	/**
 	 * OCR の1回を始める。前の回が終わるまで待ち、1本目のエンジンの用意を待つ。
-	 * 戻り値: 回（{ worker(onPrepared), recognize, recognizeInOrder, room, size(), warm, waitMs, stats, close() }）。1本も作れなければ null（呼び出し元は今までの読み方に戻る）
+	 * 戻り値: 回（{ worker(onPrepared), recognize, recognizeInOrder, room, size(), warm, waitMs, stats, close() }）。1本も作れなければ null（呼び出し元は自分で1本を作って順に読む）
 	 * warm … 押した時点でエンジンが1本以上用意できていたか（先に用意が効いたか）
 	 */
 	async function open() {

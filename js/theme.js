@@ -1,33 +1,32 @@
 /* ============================================================
  * Uma Tools の画面の色（ライト／ダーク）を決める（js/theme.js）
  *
- * special.html / exam.html / uma-skill-deck.html / css/styleguide.html が <head> の先頭近くで**同期で**読む
+ * special.html・exam.html・uma-skill-deck.html・Deck (αテスト) の2ページ・css/styleguide.html が <head> の先頭近くで**同期で**読む
  * （defer / async / module を付けない）。<html> に data-theme を付けるのを body の解析より前に
  * 済ませるので、ライトが一瞬見えてからダークに替わる、ということが起きない。
  * Deck の引き出し（iframe）も同じファイルを読み、保存値・OS の設定・storage イベントで自力で追従する
- * （親から渡す仕組みは要らない。dark-mode-step0.md §4-3）。
+ * （親から渡す仕組みは要らない）。
  *
  * 保存の鍵は uma-tools-theme。値は 'light' ／ 'dark'。**「自動」は鍵を持たない**（無い＝自動）。
  * 鍵は利用者が選ぶまで書かない。壊れた値（light／dark 以外）は自動として扱い、書き換えない。
  * localStorage が使えない環境（プライベートモードなど）でも落ちない（読めなければ自動。選んだものはその画面の中だけ覚える）。
  * この鍵は Deck の書き出し・取り込み（umaSkillDeck:userData だけを扱う）には入らない。
  *
- * <html data-theme> は**常に 'light' か 'dark' のどちらか**（属性が無い状態を作らない。§4-1）。
+ * <html data-theme> は**常に 'light' か 'dark' のどちらか**（属性が無い状態を作らない）。
  * 自動のときは OS の設定（prefers-color-scheme）に従い、OS の設定が変わったら付け替える。
  *
- * 切り替えの部品（special／exam の「？」の小窓の「画面の色」の行・スタイルガイド）は、
- * [data-uma-theme-picker] の中の [data-theme-choice="auto|light|dark"] のボタン。このファイルが付け外しまで面倒を見る。
+ * 切り替えの部品（css/styleguide.html の「画面の色」）は、[data-uma-theme-picker] の中の [data-theme-choice="auto|light|dark"] のボタン。
+ * このファイルが付け外しまで面倒を見る。special・exam・Deck (αテスト) の切り替えボタンは、window.UmaTheme の get・set を呼ぶ。
  *
  * 版は THEME_JS_VERSION。読むページの ?v= と一致させる（tests/visual/run-verify.mjs が検査する）。
  * ============================================================ */
-var THEME_JS_VERSION = '2026-10-08b';
+var THEME_JS_VERSION = '2026-12-23a';
 
 (function () {
 	'use strict';
 	var KEY = 'uma-tools-theme';
 
-	/* **OS の設定（prefers-color-scheme）に従うか。** 段1〜6 の間は false で止めていた（決定13）。
-	   段7（2026-10-08・C-135）で、切り替えの部品と同じ commit で true にした。 */
+	// OS の設定（prefers-color-scheme）に従うか。false にすると、自動のときは data-theme を付けない
 	var FOLLOW_OS = true;
 
 	var root = document.documentElement;
