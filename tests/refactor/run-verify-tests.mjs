@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ensureInternals, stripComments } from './lib/code.mjs';
 import { readProducts, REPO, git } from './lib/source.mjs';
-import { moveAll } from './lib/sample-move.mjs';
+import { moveAll, moveBack } from './lib/sample-move.mjs';
 
 ensureInternals();
 let ok = 0, ng = 0;
@@ -24,7 +24,9 @@ inClone('config', 'user.name', 'verify-tests');
 inClone('config', 'user.email', 'verify-tests');
 // 検査の道具と製品は、作業ツリーの今の中身にそろえる
 fs.cpSync(path.join(REPO, 'tests'), path.join(DIR, 'tests'), { recursive: true });
-const now = readProducts(null);
+const SHARED = 'js/ocr-page-shared.js';
+// 同じ関数はもう SHARED へ移してある（T301〜T303）ので、両ページへ戻した写し（移す前の形）を基準にして、移す変更を試す
+const now = moveBack(readProducts(null), SHARED).h;
 const put = (m) => { for (const [p, c] of m) fs.writeFileSync(path.join(DIR, p), c); };
 const commit = (msg) => { inClone('add', '-A'); inClone('commit', '-q', '--allow-empty', '-m', msg); };
 put(now);
@@ -37,7 +39,7 @@ const verify = () => {
 };
 
 const today = new Date().toLocaleDateString('sv-SE');
-const SHARED = 'js/ocr-page-shared.js', VER = today + 'z', HEAD = "const OCR_PAGE_SHARED_JS_VERSION = '" + VER + "';\n";
+const VER = today + 'z', HEAD = "const OCR_PAGE_SHARED_JS_VERSION = '" + VER + "';\n";
 
 {
 	const r = verify();

@@ -3,6 +3,25 @@
 import { jsStatements, htmlTokens, pageScripts, pureInit } from './code.mjs';
 
 /**
+ * moveAll の前の形を作る（T303）: 共通ファイル file の関数・定数を全部、両ページのいちばん長い <script> の頭へ戻した写しを返す。
+ * 両ページで同じ関数はもう全部 file へ移してあり、今の製品のままでは「移す」ことを試せないため。
+ * @returns {{ h: Map, fns: string[] }} fns … 戻した関数の名前
+ */
+export function moveBack(now, file) {
+	const text = (p) => now.get(p).toString('utf8').replace(/\r\n/g, '\n');
+	const src = text(file), list = jsStatements(src, file).filter((x) => !x.names.some((n) => /_JS_VERSION$/.test(n)));
+	const code = list.map((x) => src.slice(x.node.start, x.node.end)).join('\n');
+	const h = new Map(now);
+	const back = (p, s) => h.set(p, now.get(p).toString('utf8').includes('\r\n') ? s.replace(/\n/g, '\r\n') : s);
+	back(file, [...list].reverse().reduce((s, x) => s.slice(0, x.node.start) + s.slice(x.node.end), src));
+	for (const p of ['special.html', 'exam.html']) {
+		const html = text(p), main = pageScripts(htmlTokens(html)).filter((s) => s.code).map((s) => s.code).sort((a, b) => b.length - a.length)[0];
+		back(p, html.replace(main, () => '\n' + code + '\n' + main));
+	}
+	return { h, fns: list.filter((x) => x.kind === 'fn').flatMap((x) => x.names) };
+}
+
+/**
  * 製品の写し（now: パス → 中身）の両ページで中身の同じ関数と、値だけの定数を、全部1つのファイル file へ移した写しを返す。
  * file がもうあるとき（js/ocr-page-shared.js。T301）は、その後ろに足し、版だけを ver に替える。
  * @param {string} head file の先頭に置く行（版の定数） @param {string} ver ?v= に書く版

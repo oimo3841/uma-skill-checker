@@ -8,7 +8,7 @@
 import { ensureInternals, stripComments, parseJs, htmlTokens, pageScripts } from './lib/code.mjs';
 import { compareProducts } from './lib/same.mjs';
 import { readProducts } from './lib/source.mjs';
-import { moveAll } from './lib/sample-move.mjs';
+import { moveAll, moveBack } from './lib/sample-move.mjs';
 
 ensureInternals();
 let ok = 0, ng = 0;
@@ -90,17 +90,26 @@ const text = (p) => now.get(p).toString('utf8');
 }
 // 両ページで中身の同じ関数と、値だけの定数を、全部1つのファイルへ移す（T280 の試作と同じこと）
 const SHARED = 'js/zz-same-test.js';
-const { h: movedCopy, picked } = moveAll(now, SHARED, "const ZZ_SAME_TEST_JS_VERSION = '2026-01-01a';\n", '2026-01-01a');
+// 同じ関数は全部 js/ocr-page-shared.js へ移してある（T301〜T303）ので、両ページへ戻した写し（移す前の形）を作ってから移す
+const { h: before, fns: backFns } = moveBack(now, 'js/ocr-page-shared.js');
+const { h: movedCopy, picked } = moveAll(before, SHARED, "const ZZ_SAME_TEST_JS_VERSION = '2026-01-01a';\n", '2026-01-01a');
 {
-	const r = compareProducts(now, movedCopy);
+	const real = compareProducts(before, now);
+	check(backFns.length >= 145 && real.verdict === 'moved' && real.moves.filter((m) => m.kind === 'fn').length === backFns.length * 2, '両ページに戻した関数 ' + backFns.length + '個を js/ocr-page-shared.js へ移した、今の製品 → 同じ', real.verdict === 'moved' ? undefined : { fns: backFns.length, problems: real.problems.slice(0, 5) });
+	const r = compareProducts(before, movedCopy);
 	const fns = picked.filter((q) => q.x.kind === 'fn').length;
-	// もう js/ocr-page-shared.js へ移した関数（T301 から）は、ページに残っていないので数に足して見る
-	const done = (text('js/ocr-page-shared.js').match(/^(?:async )?function /gm) || []).length;
-	check(fns >= 20 && fns + done >= 145 && r.verdict === 'moved' && r.moves.filter((m) => m.kind === 'fn').length === fns * 2, '両ページで同じ関数 ' + fns + '個と定数 ' + (picked.length - fns) + '個を1つのファイルへ移した写し → 同じ', r.verdict === 'moved' ? undefined : { fns, moves: r.moves.length, problems: r.problems.slice(0, 5) });
+	const names = new Set(picked.flatMap((q) => q.x.names));
+	check(fns >= 145 && backFns.every((n) => names.has(n)) && r.verdict === 'moved' && r.moves.filter((m) => m.kind === 'fn').length === fns * 2, '両ページで同じ関数 ' + fns + '個と定数 ' + (picked.length - fns) + '個を1つのファイルへ移した写し → 同じ', r.verdict === 'moved' ? undefined : { fns, moves: r.moves.length, problems: r.problems.slice(0, 5) });
 	const h2 = new Map(movedCopy), f = picked.filter((q) => q.x.kind === 'fn')[7].x;
 	const at = movedCopy.get(SHARED).indexOf('function ' + f.names[0]), body = movedCopy.get(SHARED).indexOf('{', at) + 1;
 	h2.set(SHARED, movedCopy.get(SHARED).slice(0, body) + ';' + movedCopy.get(SHARED).slice(body));
-	check(compareProducts(now, h2).verdict === 'different', '移した先で ' + f.names[0] + ' に1文字足した写し → 違う');
+	check(compareProducts(before, h2).verdict === 'different', '移した先で ' + f.names[0] + ' に1文字足した写し → 違う');
+	// 移し忘れ（移した先に無い）・片方のページにだけ書き戻し
+	const h3 = new Map(movedCopy); h3.set(SHARED, movedCopy.get(SHARED).replace(picked.find((q) => q.x === f).code.slice(f.node.start, f.node.end), ''));
+	const lost = compareProducts(before, h3);
+	check(lost.verdict === 'different' && lost.problems.some((p) => p.what.startsWith('無くなった: ' + f.names[0])), '移した先に ' + f.names[0] + ' が無い写し → 違う（無くなった）');
+	const h4 = new Map(movedCopy); h4.set('special.html', movedCopy.get('special.html').toString('utf8').replace('</body>', '<script>function ' + f.names[0] + '() {}</script></body>'));
+	check(compareProducts(before, h4).verdict === 'different', '片方のページに ' + f.names[0] + ' を書き戻した写し → 違う');
 }
 
 console.log('\n=== (3) 動く部分を1文字だけ変える ===');

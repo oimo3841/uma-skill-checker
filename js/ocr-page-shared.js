@@ -1,16 +1,41 @@
+
+/* 押すと確認の画面を開かずに、この画面の中で登録する（帯と取り消しは js/deck-alpha-send-ui.js）。
+   部品を読み込めないときは、umaDeck:send に書いて登録の画面を開く */
+function sendSetViaRegisterPage(json) {
+	try { localStorage.setItem(DECK_ALPHA_SEND_KEY, JSON.stringify(json)); }
+	catch (e) { showToast('送れませんでした'); return; }
+	openDeckAlphaPage(DECK_ALPHA_REGISTER_URL);
+}
+
+function sendSetToDeckAlpha(setIdx) {
+	if (window.UmaDeckSendUI) UmaDeckSendUI.register(buildDeckAlphaSend(setIdx));
+	else sendSetViaRegisterPage(buildDeckAlphaSend(setIdx));
+}
+
+/** まだ登録していないセットの番号 */
+function deckAlphaUnsentSets() {
+	return deckAlphaSendableSets().filter(i => !(window.UmaDeckSendUI && UmaDeckSendUI.isDone(buildDeckAlphaSend(i))));
+}
 /**
  * ocr-page-shared.js
  * UmaStar OCR（special.html）と UmaExam OCR（exam.html）で中身の同じ処理。直すときはここだけを直す。
  *
  * - 両ページの <head> で、ほかの共有ファイルのあとに読む。名前はどれもページの全体から見える（同じ名前をページに書くと、そちらが勝つ）。
  * - ページの側にある次の変数を、呼ばれたときに読み書きする。どれも両ページにあり、最初の値は同じ（let・const・var の別は違うものがある）:
- *   画面 … PERSON_SETS・persons・personResults・previewCanvases・skillResultTab・uploadMode・busyBtnId・fabUnseen
- *   動画・取り込み … VIDEO_TEXTS・videoBusy・videoPartial・videoShown・videoRestitch・videoSmallWindow・lastCaptureArea・factorListDiagCtrl・devGeometry
+ *   画面 … PERSON_SETS・persons・personResults・previewCanvases・skillResultTab・activePersonSet・uploadMode・busyBtnId・fabUnseen・fabOpen・openDrawerKey・uiNoticeOpen・uiNoticeReturnFocus
+ *   動画・取り込み … VIDEO_TEXTS・videoBusy・videoPending・videoPartial・factorListSetBDot・videoShown・videoRestitch・videoSmallWindow・lastCaptureArea・factorListDiagCtrl・devGeometry
  *   画像 … personThumbs・personThumbQueue・landscapeBusy・landscapePending・stitchPngUrls・stitchInProgress・stitchPersonsSel
- * - ページの側にある次の関数を、名前で呼ぶ: videoSetMembers・expandVideoTile（押したとき）・updateFabBadges
+ * - ページの側にある次の値は、両ページで中身が違う。値はページに置き、ここでは名前で読む:
+ *   UPLOAD_MODE_STORAGE_KEY・STITCH_SAVE_NAME_STORAGE_KEY・UI_NOTICE_STORAGE_KEY・EDITION_NOTICE_STORAGE_KEY・SCENARIO_NOTICE_STORAGE_KEY（保存の鍵）・UI_NOTICE_ID・NOTICE_KINDS・PERSON_LABELS
+ *   （DECK_ALPHA_URL・DECK_ALPHA_REGISTER_URL・DECK_ALPHA_SEND_KEY・GREEN_TEXT_LEVELS・GREEN_GRAY_HEIGHTS は両ページで同じ。これもページに置いてある）
+ * - ページの側にある次の関数は、両ページで中身が違う。ここでは名前で呼ぶ:
+ *   画面 … showToast・updateProcessBtn・buildSetPanel・renderPersonSetTabs・renderPersonImageList・setFabOpen・updateFabUnseenDot・updateResultTabs・showUiNoticeKind
+ *   動画・取り込み … startPcCapture（押したとき）・onVideoChosen・updateVideoRefreshUi・autoStitchVideoSet
+ *   ほか … currentStitchSaveName・greenUniqueNames・buildDeckAlphaSend
+ * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23b';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23c';
 
 /* ============================================================
  * 画面の土台
@@ -147,6 +172,197 @@ function markFabUnseen(key) {
 	fabUnseen[key] = true;
 	updateFabBadges();
 	replayFabPulse(key);
+}
+
+function initVideoEntry() {
+	uploadMode = readStored(UPLOAD_MODE_STORAGE_KEY) === 'video' ? 'video' : 'shot';
+	const shotBtn = document.querySelector('[data-upload-mode-btn="shot"]');
+	const videoBtn = document.querySelector('[data-upload-mode-btn="video"]');
+	if (shotBtn) shotBtn.textContent = videoText('video.entry.shot');
+	if (videoBtn) videoBtn.innerHTML = escapeHtml(videoText('video.entry.video')) + '<span class="video-alpha" aria-hidden="true">' + escapeHtml(videoText('video.entry.alpha')) + '</span>';
+	applyUploadMode();
+}
+
+function setUploadMode(mode) {
+	if (videoBusy || mode === uploadMode) return;
+	uploadMode = mode === 'video' ? 'video' : 'shot';
+	writeStored(UPLOAD_MODE_STORAGE_KEY, uploadMode);
+	PERSON_SETS.forEach((set, i) => clearCaptureStage(i));
+	applyUploadMode();
+	updateVideoRefreshUi();
+}
+
+function toggleFab(e) {
+	// 直後の document クリック（外側タップ判定）で開いた瞬間に閉じないようにする
+	if (e) e.stopPropagation();
+	setFabOpen(!fabOpen);
+}
+
+function updateFabBadges() {
+	document.getElementById('fab-dot-stitch').hidden = !fabUnseen.stitch;
+	document.getElementById('fab-dot-result').hidden = !fabUnseen.result;
+	updateFabUnseenDot();
+	// 引き出しの中のタブにも同じ未読を映す
+	updateResultTabs();
+}
+
+/** 右下のボタン群の「Deck (αテスト)」 */
+function fabOpenDeckAlpha() {
+	setFabOpen(false);
+	openDeckAlphaPage(DECK_ALPHA_URL);
+}
+
+/* ============================================================
+ * お知らせの小窓と、既読の印
+ *
+ * 既読の印の鍵（*_NOTICE_STORAGE_KEY）と、お知らせの種類の表（NOTICE_KINDS）はページごとに違うので、ページに置く。
+ * ============================================================ */
+
+// 読めない／壊れているときは「未読」扱い。もう一度案内するだけで害がない。
+function hasSeenUiNotice() {
+	return readStored(UI_NOTICE_STORAGE_KEY) === UI_NOTICE_ID;
+}
+
+function markUiNoticeSeen() {
+	if (hasSeenUiNotice()) return;
+	writeStored(UI_NOTICE_STORAGE_KEY, UI_NOTICE_ID);
+}
+
+function hasSeenEditionNotice() {
+	return readStored(EDITION_NOTICE_STORAGE_KEY) === UmaAnnounce.ANNOUNCE.id;
+}
+
+function markEditionNoticeSeen() {
+	if (hasSeenEditionNotice()) return;
+	writeStored(EDITION_NOTICE_STORAGE_KEY, UmaAnnounce.ANNOUNCE.id);
+}
+
+function hasSeenScenarioNotice() {
+	return readStored(SCENARIO_NOTICE_STORAGE_KEY) === UmaAnnounce.SCENARIO_PENDING.id;
+}
+
+function markScenarioNoticeSeen() {
+	if (hasSeenScenarioNotice()) return;
+	writeStored(SCENARIO_NOTICE_STORAGE_KEY, UmaAnnounce.SCENARIO_PENDING.id);
+}
+
+function noticeSeen(kind) { return NOTICE_KINDS[kind].seen(); }
+
+function openUiNotice(kind) {
+	if (uiNoticeOpen) return;
+	// 引き出しが開いている上には重ねない
+	if (openDrawerKey) return;
+	showUiNoticeKind(kind);
+	uiNoticeOpen = true;
+	uiNoticeReturnFocus = document.activeElement;
+	document.getElementById('ui-notice-backdrop').hidden = false;
+	document.getElementById('ui-notice').hidden = false;
+	document.body.style.overflow = 'hidden';
+	if (window.lucide) lucide.createIcons();
+	document.getElementById('ui-notice-ok').focus();
+}
+
+/* ============================================================
+ * 人ごとの枠と、入れた画像（persons[].files）
+ * ============================================================ */
+
+function renderPersonUploadGrid() {
+	document.getElementById('personset-A-wrap').innerHTML = buildSetPanel(0);
+	document.getElementById('personset-B-wrap').innerHTML = buildSetPanel(1);
+
+	if (window.lucide) lucide.createIcons();
+
+	document.querySelectorAll('.person-file-input').forEach(input => {
+		input.addEventListener('change', (e) => {
+			const idx = Number(e.target.dataset.person);
+			addPersonFiles(idx, Array.from(e.target.files));
+			e.target.value = '';
+		});
+	});
+	document.querySelectorAll('.person-drop-zone').forEach(zone => {
+		const idx = Number(zone.dataset.person);
+		['dragenter', 'dragover'].forEach(ev => {
+			zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add('drop-active'); });
+		});
+		['dragleave', 'dragend'].forEach(ev => {
+			zone.addEventListener(ev, () => { zone.classList.remove('drop-active'); });
+		});
+		zone.addEventListener('drop', (e) => {
+			e.preventDefault();
+			zone.classList.remove('drop-active');
+			const files = Array.from(e.dataTransfer.files).filter(f => f.type.indexOf('image/') === 0);
+			if (files.length) addPersonFiles(idx, files);
+		});
+	});
+
+	// フルリビルド直後でも、既にアップロード済みのファイルがあればサムネイルを復元する
+	persons.forEach((_, idx) => renderPersonImageList(idx));
+	renderPersonSetTabs();
+}
+
+function selectPersonSet(idx) {
+	skillResultTab = idx === 'skill';
+	if (!skillResultTab) activePersonSet = Number(idx) || 0;
+	if (!skillResultTab && activePersonSet === 1) factorListSetBDot = false;   // 親Bセットを開いたら丸を消す
+	renderPersonSetTabs();
+}
+
+// 指定セット（0=親A, 1=親B）の3枠すべてのアップロード済み画像をクリアする
+function clearPersonSet(setIdx) {
+	const baseIdx = setIdx * 3;
+	[0, 1, 2].forEach(r => { persons[baseIdx + r].files = []; videoTouched(baseIdx + r); });
+	[0, 1, 2].forEach(r => renderPersonImageList(baseIdx + r));
+	updateProcessBtn();
+}
+
+function addPersonFiles(personIdx, files) {
+	const list = persons[personIdx].files;
+	const added = [];
+	files.forEach(f => {
+		const dup = list.some(u => u.name === f.name && (u.size === f.size || (u._landscape && u._landscape.srcSize === f.size)));
+		if (!dup) { list.push(f); added.push(f); }
+	});
+	videoTouched(personIdx);
+	renderPersonImageList(personIdx);
+	updateProcessBtn();
+	cropLandscapeFiles(personIdx, added);
+	// 画像を選んだときに OCR のエンジンを先に用意する（ページを開いたときには用意しない）
+	if (added.length && window.UmaOcrPool) UmaOcrPool.prewarm('画像を選んだ');
+}
+
+// 横画面の画像を、パネルを切り出した画像に置き換える（決まりは各ページの landscapePending の説明）
+function cropLandscapeFiles(personIdx, files) {
+	if (!window.UmaLandscape || !files.length) return;
+	landscapeBusy++;
+	landscapePending = landscapePending.then(async () => {
+		let changed = false;
+		for (const f of files) {
+			const g = await UmaLandscape.cropFile(f);
+			if (g === f) continue;
+			g._landscape.srcSize = f.size;
+			const list = persons[personIdx].files, i = list.indexOf(f);
+			if (i >= 0) { list[i] = g; changed = true; }
+		}
+		if (changed) renderPersonImageList(personIdx);
+	}).catch(() => {}).finally(() => { landscapeBusy--; });
+}
+
+function removePersonImage(personIdx, fileIdx) {
+	persons[personIdx].files.splice(fileIdx, 1);
+	videoTouched(personIdx);
+	renderPersonImageList(personIdx);
+	updateProcessBtn();
+}
+
+function updateImageCountBadge() {
+	const badge = document.getElementById('image-count-badge');
+	if (!badge) return;
+	// 動画から取った画像はここの数に入れない（動画から取った枚数は見せない）
+	const total = persons.reduce((n, p) => n + personShownCount(p), 0);
+	badge.hidden = total === 0;
+	badge.textContent = total + '枚';
+	// 親A／親Bセットのタブの枚数も同じ機会に更新する
+	renderPersonSetTabs();
 }
 
 /* ============================================================
@@ -495,6 +711,97 @@ function videoTileHtml(personIdx, files, thumbFiles) {
 
 // 横画面の画の切り出しが全部終わるまで待つ
 async function landscapeReady() { while (landscapeBusy > 0) await landscapePending; }
+
+// セットの3人の名前（親・祖1・祖2）
+const videoSetMembers = (si) => [0, 1, 2].map(r => PERSON_LABELS[si * 3 + r]);
+
+function onVideoFileInput(input) {
+	const f = input.files && input.files[0];
+	if (f) onVideoChosen(f);
+	else { videoPending = null; input.value = ''; }   // 選ばずに戻った（0本）: 何も読まずに③のまま
+}
+
+function showCaptureFail(setIdx, kind) {
+	const stage = captureStage(setIdx);
+	videoSetPanel(setIdx).classList.add('cap-on');
+	stage.innerHTML = '<div class="cap-fail" id="cap-fail" role="alert">' + videoSvgTri('text-red-500') + '<p>' + escapeHtml(videoText('video.cap.fail.' + kind)) + '</p><button type="button" class="uma-btn uma-btn--secondary" id="cap-retry" onclick="startPcCapture()">' + escapeHtml(videoText('video.cap.retry')) + '</button></div>';
+}
+
+// 止まった: 処理の箱へ（上限のときは上に1行）。処理は動画と同じ onVideoChosen
+function onCaptureStopped(setIdx, session, reason) {
+	removeCaptureVideo();
+	captureStage(setIdx).innerHTML = reason === 'limit' ? '<p class="cap-note" id="cap-note">' + escapeHtml(videoText('video.cap.limit')) + '</p>' : '';
+	videoBusy = null;
+	videoPending = { setIdx };
+	onVideoChosen(session, { capture: true });
+}
+
+function setVideoBusyUi(on) {
+	PERSON_SETS.forEach(set => { const w = document.getElementById('personset-' + set.id + '-wrap'); if (w) w.classList.toggle('video-busy', on); });
+	document.querySelectorAll('[data-upload-mode-btn]').forEach(x => { x.disabled = on; });
+	document.querySelectorAll('.video-pick-btn, .video-capture-btn').forEach(x => { x.disabled = on; });
+	document.querySelectorAll('.upload-set-clear > button:first-child').forEach(x => { x.disabled = on && !!(videoBusy && videoBusy.capture); });
+	document.body.classList.toggle('cap-flow', on && !!(videoBusy && videoBusy.capture));
+	updateProcessBtn();
+}
+
+/* 6人分の因子一覧の動画（部品は js/factor-list.js。スイッチ FACTOR_LIST_ENABLED が false の間は使わない）。
+ * 取れたタブのセット（1人目→親Aセット・2人目→親Bセット）は3つの欄を空にしてから取れた人を入れ、
+ * それぞれを結合して出す。写っていないタブのセットは変えない。知らせは結合画像ができたセットだけを言う。
+ * rect … 横画面の切り出し（窓が小さいときの知らせ）。smallWas … 取り込む前の videoSmallWindow。
+ * 戻り値 { stitched（結合画像が全部できたか）, doneText（知らせの文か null） }。取り込みの終わりの処理は呼び出し元の onVideoChosen */
+async function applyFactorList6(list, rect, smallWas, clock) {
+	smallWas.forEach((v, i) => { videoSmallWindow[i] = v; });
+	list.sets.forEach(g => {
+		[0, 1, 2].forEach(r => {
+			const idx = g.set * 3 + r, p = g.persons[r];
+			persons[idx].files = p ? p.files.slice() : [];
+			persons[idx].video = p ? { files: p.files.slice(), shifts: [], uncertain: p.uncertain ? [true] : [], still: [], ages: null, anchorY: 0, expanded: false, list: { type: 'list6' } } : null;
+		});
+		// 一覧の最後まで写っていない人（セットごとに最後の1人まで）は、知らせ（video.warn.partial）を結合画像の上に出す
+		const partial = g.persons.findIndex(p => p.partial);
+		videoPartial[g.set] = partial >= 0 ? PERSON_LABELS[g.set * 3 + partial] : null;
+		noteSmallWindow(g.set, rect);
+		devGeometry.push('[動画] ' + PERSON_SETS[g.set].label + '（因子一覧・6人分）: ' + g.persons.map(p => p.cards + '札').join('／') + 'を入れました（置き換え）' + (videoPartial[g.set] ? '・' + videoPartial[g.set] + ' は途中まで（一覧の終わりが写っていない）' : ''));
+	});
+	const first = list.sets[0];
+	renderVideoProgress(first.set, 1 + first.persons.length, 1, first.persons.length);
+	list.sets.forEach(g => {
+		clearVideoResult(g.set);
+		[0, 1, 2].forEach(r => renderPersonImageList(g.set * 3 + r));
+	});
+	const abortBtn = document.querySelector('#video-progress [data-video-act="abort"]');
+	if (abortBtn) abortBtn.disabled = true;
+	clock.lap('画像の一覧に入れる');
+	const done = [];
+	for (const g of list.sets) if (await autoStitchVideoSet(g.set)) done.push(g.set);
+	let doneText = null;
+	if (done.length === 2) doneText = videoText('video.list.done6both', { セット1: PERSON_SETS[done[0]].label, セット2: PERSON_SETS[done[1]].label });
+	else if (done.length === 1) doneText = videoText('video.list.done6one', { セット: PERSON_SETS[done[0]].label });
+	// 親Bセットに入ったら（親Bセットだけでも）、タブに未読の丸。親Bセットを見ているときは付けない
+	if (list.sets.some(g => g.set === 1)) {
+		factorListSetBDot = !(activePersonSet === 1 && !skillResultTab);
+		renderPersonSetTabs();
+	}
+	return { stitched: done.length === list.sets.length, doneText: doneText };
+}
+
+function expandVideoTile(personIdx) {
+	const v = persons[personIdx].video;
+	if (v) v.expanded = true;
+	renderPersonImageList(personIdx);
+}
+
+// 利用者がその人の枠の画像を消す・足すをした。動画から来た印を外す（結合は stitchOnePerson に戻る）
+function videoTouched(personIdx) {
+	if (!persons[personIdx].video) return;
+	persons[personIdx].video = null;
+	// 途中までの人の知らせも、その人の枠を変えたら消す
+	const si = Math.floor(personIdx / 3);
+	if (videoPartial[si] === PERSON_LABELS[personIdx]) videoPartial[si] = null;
+	// ③の中の結合画像も古くなるので外し、3列を出す
+	clearVideoResult(Math.floor(personIdx / 3));
+}
 
 /* ============================================================
  * 段ごとの秒（開発ログの [時間] の行）
@@ -993,6 +1300,46 @@ function renderPreview() {
 	wrap.classList.remove('hidden');
 }
 
+function updateCopyLabels(used) {
+	const btnLabel = document.getElementById('copy-btn-label');
+	const title = document.getElementById('copy-title');
+	const hint = document.getElementById('copy-hint');
+	// ボタンのラベルは、何がコピーされるかを言い切る（コピーする中身は画面に出さないので、
+	// ボタンの文字だけで分かる必要がある）。
+	btnLabel.textContent = used.length <= 1 ? '★の数をコピー' : '★の数をコピー（' + used.length + '列）';
+	if (title) title.textContent = used.length <= 1
+		? 'スプレッドシート貼り付け用データ'
+		: 'スプレッドシート貼り付け用データ（' + used.length + '列）';
+	const names = used.map(i => PERSON_LABELS[i]).join('・');
+	hint.textContent = used.length <= 1
+		? '※' + names + 'の★の数です。スキル名は含みません'
+		: '※' + names + 'の★の数（タブ区切り）。スキル名は含みません';
+	// コピーする中身の欄は画面に出さないので、この説明の行き場がボタンの title しかない
+	const copyBtn = document.getElementById('result-copy-btn');
+	if (copyBtn) copyBtn.title = hint.textContent.replace(/^※/, '');
+}
+
+/* ★の数（タブ区切り）をコピーする。値は #copy-data が持つ（新UIでは画面に出さない）。
+   execCommand は画面に出ている要素にしか効かないため、値を直接クリップボードへ渡す。
+   古いブラウザ・保護されていない文脈（file:// など）のときだけ execCommand へ落ちる。 */
+function copyToClipboard() {
+	const copyData = document.getElementById('copy-data');
+	const done = () => showToast('★データをクリップボードにコピーしました');
+	if (navigator.clipboard && navigator.clipboard.writeText) {
+		navigator.clipboard.writeText(copyData.value).then(done, () => { legacyCopy(copyData); done(); });
+		return;
+	}
+	legacyCopy(copyData);
+	done();
+}
+
+function copyDevLog() {
+	const text = document.getElementById('dev-log').textContent;
+	if (navigator.clipboard && navigator.clipboard.writeText) {
+		navigator.clipboard.writeText(text).then(() => showToast('開発ログをコピーしました'));
+	}
+}
+
 /* ============================================================
  * 画像結合
  * ============================================================ */
@@ -1095,8 +1442,43 @@ function stitchPersonsEffective() {
 	return m ? Math.min(stitchPersonsSel, m) : stitchPersonsSel;
 }
 
+// 入力のたびに、使えない文字を全角へ直してから覚える。
+function onStitchSaveNameInput() {
+	const el = document.getElementById('stitch-save-name');
+	if (!el) return;
+	const fixed = stitchSanitizeSaveNameInput(el.value);
+	const changed = fixed !== el.value;
+	if (changed) {
+		// カーソルの位置は保つ（置き換えは1文字→1文字なので長さは変わらない）
+		const pos = el.selectionStart;
+		el.value = fixed;
+		try { el.setSelectionRange(pos, pos); } catch (e) {}
+	}
+	document.getElementById('stitch-save-name-note').hidden = !changed;
+	writeStored(STITCH_SAVE_NAME_STORAGE_KEY, fixed);
+	updateStitchSaveNameUi();
+}
+
+// 見本の表示と、並んでいる保存リンクの名前を今の状態に合わせる。
+function updateStitchSaveNameUi() {
+	const preview = document.getElementById('stitch-save-name-preview');
+	if (preview) {
+		preview.textContent = stitchFormatSaveName(
+			stitchTodayStamp(), stitchPeekSaveSeq(), currentStitchSaveName());
+	}
+	stitchRefreshSaveNames(document.getElementById('stitch-result-content'));
+}
+
+// 前回入力した名前を戻す。読めなければ空欄のまま（害がない）。
+function initStitchSaveName() {
+	const el = document.getElementById('stitch-save-name');
+	if (!el) return;
+	el.value = stitchSanitizeSaveNameInput(readStored(STITCH_SAVE_NAME_STORAGE_KEY) || '');
+	updateStitchSaveNameUi();
+}
+
 /* ============================================================
- * 緑因子（継承固有）の読み取り。読み方の説明は special.html の readGreenFactor のまとまりの上
+ * 緑因子（継承固有）の読み取り。読み方の説明は special.html の「緑因子（継承固有）の読み取り」
  * ============================================================ */
 
 function findGreenFactorLayout(base) {
@@ -1217,6 +1599,34 @@ function pickGreenFactorName(text, names) {
 	if (best.d / best.len <= 1 / 3 && (!second || second.d - best.d >= 2)) return { name: best.n, cands: null };
 	const close = scored.filter(s => s.d / s.len <= 1 / 3 && s.d - best.d <= 1).slice(0, 5).map(s => s.n);
 	return { name: null, cands: close.length >= 2 ? close : null };
+}
+
+/** 1人分の画像から緑因子を読む。いちばん上の段が見つからなければ null */
+async function readGreenFactor(worker, files) {
+	const names = greenUniqueNames();
+	for (let i = 0; i < files.length; i++) {
+		let base, img;
+		try { img = await loadImage(files[i]); base = toBaseCanvas(img); } catch (e) { continue; }
+		if (!((window.UmaFactorList && files[i].factorList6) ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base)).ok) continue;   // 6人分の画は別の下限
+		// 因子一覧（6人分）の画は、固有の緑の札を印の位置から読む（緑の札の無い画は次の画へ）
+		const six = (window.UmaFactorList && files[i].factorList6) ? UmaFactorList.topCards6(base, files[i], img.naturalHeight) : undefined;
+		const L = six !== undefined ? (six && six.green ? six.green.layout : null) : findGreenFactorLayout(base);
+		if (!L) continue;
+		const out = { name: null, stars: six ? six.green.stars : greenFactorStars(L), cands: null, texts: [] };
+		// 境の2段 → 緑の値の濃淡の順に試し、名前が決まった段で止まる
+		const tries = GREEN_TEXT_LEVELS.map(level => () => greenFactorTextCanvas(base, L, level))
+			.concat(GREEN_GRAY_HEIGHTS.map(height => () => greenFactorGrayCanvas(base, L, height)));
+		for (const makeCanvas of tries) {
+			const res = await worker.recognize(makeCanvas());
+			const text = ((res.data && res.data.text) || '').replace(/\s+/g, '');
+			out.texts.push(text);
+			const pick = pickGreenFactorName(text, names);
+			if (pick.name) { out.name = pick.name; out.cands = null; break; }
+			if (pick.cands && !out.cands) out.cands = pick.cands;
+		}
+		return out;
+	}
+	return null;
 }
 
 /* ============================================================

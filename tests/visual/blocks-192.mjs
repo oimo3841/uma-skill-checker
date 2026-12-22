@@ -29,8 +29,8 @@ const HEAD_K6 = 2;
 
 // 壊した写し（T223_BREAK）: [ファイル（{page} はページ）, 直す前, 直した後]
 const BREAKS = {
-	keep: ['{page}.html', 'if (!skillResultTab && activePersonSet === 1) factorListSetBDot = false;', ''],
-	nodot: ['{page}.html', 'factorListSetBDot = !(activePersonSet === 1 && !skillResultTab);', 'factorListSetBDot = false;'],
+	keep: ['js/ocr-page-shared.js', 'if (!skillResultTab && activePersonSet === 1) factorListSetBDot = false;', ''],
+	nodot: ['js/ocr-page-shared.js', 'factorListSetBDot = !(activePersonSet === 1 && !skillResultTab);', 'factorListSetBDot = false;'],
 	face: ['js/factor-list.js', 'faceRing: 0.126,', 'faceRing: 0.096,'],
 	// T250: 顔の上を切る・顔の右を広げる・タイトルのバーを大きくする・UmaExam の帯の見出しを大きくする・1人分の見出しを大きくする・模式図を2列のままにする
 	cut: ['special.html', 'const y0 = face ? face.y : ', 'const y0 = face ? face.y + Math.round(face.h * 0.12) : '],
