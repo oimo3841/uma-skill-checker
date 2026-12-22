@@ -3,11 +3,14 @@
  * UmaStar OCR（special.html）と UmaExam OCR（exam.html）で中身の同じ処理。直すときはここだけを直す。
  *
  * - 両ページの <head> で、ほかの共有ファイルのあとに読む。名前はどれもページの全体から見える（同じ名前をページに書くと、そちらが勝つ）。
- * - ページの側にある次の名前を、呼ばれたときに読む。どれも両ページにあり、最初の値は同じ:
- *   VIDEO_TEXTS・PERSON_SETS・persons・videoPartial・videoSmallWindow・personThumbs・stitchPngUrls
+ * - ページの側にある次の変数を、呼ばれたときに読み書きする。どれも両ページにあり、最初の値は同じ（let・const・var の別は違うものがある）:
+ *   画面 … PERSON_SETS・persons・personResults・previewCanvases・skillResultTab・uploadMode・busyBtnId・fabUnseen
+ *   動画・取り込み … VIDEO_TEXTS・videoBusy・videoPartial・videoShown・videoRestitch・videoSmallWindow・lastCaptureArea・factorListDiagCtrl・devGeometry
+ *   画像 … personThumbs・personThumbQueue・landscapeBusy・landscapePending・stitchPngUrls・stitchInProgress・stitchPersonsSel
+ * - ページの側にある次の関数を、名前で呼ぶ: videoSetMembers・expandVideoTile（押したとき）・updateFabBadges
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23a';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23b';
 
 /* ============================================================
  * 画面の土台
@@ -93,6 +96,57 @@ function openDeckAlphaPage(url) {
 	const w = window.open(url, '_blank');
 	if (w) { try { w.opener = null; } catch (e) { /* 開いたタブとつながっていなくてよい */ } }
 	else location.href = url;
+}
+
+/* 画面の下に固定した処理のボタンの欄。HTML では③（UmaExam は②。下も同じ）のボタンの場所に書いてあるが、開くときに body の直下へ移す
+   （.glass-card は backdrop-filter を持つので、その子孫だと position: fixed の基準が画面ではなくカードになる）。
+   欄は③のパネルが見えている間だけ出す。出ている間は、中身の左右を③のパネルにそろえ、欄の高さを --upload-bar-h に入れて body に has-upload-bar を付ける
+   （CSS が右下のナビなどを欄の高さだけ上げ、ページの下に同じだけ余白を足す）。欄の大きさ・③の大きさが変わるたびに呼ぶ */
+function syncUploadBar() {
+	const bar = document.getElementById('upload-bar');
+	const panel = document.getElementById('step-panel-2');
+	if (!bar || !panel) return;
+	// 本育成結果のタブを見ている間は欄を出さない（OCR・親A／親B の結合のボタンだけなので）
+	const shown = panel.getClientRects().length > 0 && !(typeof skillResultTab !== 'undefined' && skillResultTab);
+	if (bar.hidden !== !shown) bar.hidden = !shown;
+	if (shown) {
+		const pr = panel.getBoundingClientRect();
+		bar.firstElementChild.style.marginLeft = Math.round(pr.left) + 'px';
+		bar.firstElementChild.style.width = Math.round(pr.width) + 'px';
+	}
+	document.documentElement.style.setProperty('--upload-bar-h', (shown ? Math.round(bar.getBoundingClientRect().height) : 0) + 'px');
+	document.body.classList.toggle('has-upload-bar', shown);
+}
+
+function applySkillResultTab() {
+	const wrap = document.getElementById('skillres-wrap');
+	if (wrap) wrap.hidden = !skillResultTab;
+	document.body.classList.toggle('skillres-on', skillResultTab);
+	if (typeof syncUploadBar === 'function') syncUploadBar();
+}
+
+const PROCESS_BTN_LABEL = { shot: 'OCR処理＋画像結合を開始する', video: 'OCR処理を開始する' };
+
+function applyUploadMode() {
+	document.body.setAttribute('data-upload-mode', uploadMode);
+	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.setAttribute('aria-pressed', String(b.getAttribute('data-upload-mode-btn') === uploadMode)); });
+	const label = document.querySelector('#process-stitch-btn span');
+	if (label) label.textContent = PROCESS_BTN_LABEL[uploadMode];
+	// 引き出しの「画像を更新」の案内の文の「」の中も、下のボタンの名前に合わせる
+	const note = document.getElementById('stitch-refresh-note');
+	if (note) note.textContent = stitchRefreshNoteText();
+	if (typeof syncUploadBar === 'function') syncUploadBar();
+}
+
+function stitchRefreshNoteText() {
+	return '画像や集計の設定が変わったため、「' + PROCESS_BTN_LABEL[uploadMode] + '」からやり直してください。';
+}
+
+// 結果が新しく出たときに呼ぶ。結果を作り直した場合も「新着」に戻す。
+function markFabUnseen(key) {
+	fabUnseen[key] = true;
+	updateFabBadges();
+	replayFabPulse(key);
 }
 
 /* ============================================================
@@ -262,6 +316,186 @@ function videoRestitchState(setIdx, parts) {
 	return { parts: parts, files: videoSetFiles(setIdx).map(list => list.slice()) };
 }
 
+// 見つかったら青い枠と残り時間を出す（探している間は出さない）
+function renderCaptureTick(t) {
+	const vid = document.getElementById('cap-video'), time = document.getElementById('cap-time'), frame = document.getElementById('cap-frame');
+	if (!vid || !time || !frame) return;
+	const found = !!(t.area && t.area.ok && t.width);
+	if (found) lastCaptureArea = t.area;
+	time.hidden = !found;
+	frame.hidden = !found;
+	layoutCapture();
+	if (!found) return;
+	const sec = Math.ceil(t.rest);
+	time.lastChild.textContent = videoText('video.cap.remain', { t: Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') });
+	// 映像は枠の中に縦横比のまま入っている（object-fit: contain）
+	const bw = vid.clientWidth, bh = vid.clientHeight, q = Math.min(bw / t.width, bh / t.height);
+	const ox = (bw - t.width * q) / 2, oy = (bh - t.height * q) / 2;
+	frame.style.left = (ox + t.area.x * q) + 'px';
+	frame.style.top = (oy + t.area.y * q) + 'px';
+	frame.style.width = (t.area.w * q) + 'px';
+	frame.style.height = (t.area.h * q) + 'px';
+}
+
+// 前の取り込みの箱（進捗・失敗）を消す
+function clearVideoBoxes() {
+	['video-progress', 'video-error'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
+	clearFactorListDiag();
+}
+
+function clearFactorListDiag() {
+	if (factorListDiagCtrl) { factorListDiagCtrl.abort(); factorListDiagCtrl = null; }
+	const el = document.getElementById('factorlist-diag');
+	if (!el) return;
+	el.querySelectorAll('a[href]').forEach(a => URL.revokeObjectURL(a.href));
+	el.remove();
+}
+
+function showFactorListDiag(record) {
+	clearFactorListDiag();
+	const el = document.createElement('div');
+	el.id = 'factorlist-diag';
+	el.className = 'mb-3 flex flex-wrap items-center gap-2';
+	const btn = document.createElement('button');
+	btn.type = 'button';
+	btn.className = 'uma-btn uma-btn--secondary factorlist-diag-btn';
+	btn.style.minHeight = '44px';
+	btn.textContent = videoText('video.list.diag.btn');
+	el.appendChild(btn);
+	btn.addEventListener('click', async () => {
+		if (videoBusy || btn.disabled) return;
+		btn.disabled = true;
+		el.querySelectorAll('a[href]').forEach(a => URL.revokeObjectURL(a.href));
+		el.querySelectorAll('.factorlist-diag-file, .factorlist-diag-fail').forEach(x => x.remove());
+		const ctrl = factorListDiagCtrl = new AbortController();
+		try {
+			const zips = await UmaFactorList.diagZips(record, { signal: ctrl.signal, onProgress: (r) => { btn.textContent = videoText('video.list.diag.busy', { N: Math.round(r * 100) }); } });
+			if (ctrl.signal.aborted) return;
+			zips.forEach((z, i) => {
+				const a = document.createElement('a');
+				a.className = 'uma-btn uma-btn--primary factorlist-diag-file';
+				a.style.minHeight = '44px';
+				a.href = URL.createObjectURL(z.blob);
+				a.download = z.name;
+				a.textContent = videoText('video.list.diag.file', { N: i + 1, MB: Math.max(1, Math.round(z.blob.size / 1048576)) });
+				el.appendChild(a);
+			});
+			devGeometry.push('[因子一覧] 診断用の画: ' + zips.map(z => z.name + ' ' + (z.blob.size / 1048576).toFixed(1) + 'MB').join('・'));
+			if (zips.length === 1) el.querySelector('.factorlist-diag-file').click();
+		} catch (e) {
+			if (ctrl.signal.aborted) return;
+			console.error(e);
+			devGeometry.push('[因子一覧] 診断用の画を作れませんでした: ' + (e && e.message));
+			const p = document.createElement('p');
+			p.className = 'factorlist-diag-fail text-xs text-red-700';
+			p.setAttribute('role', 'alert');
+			p.textContent = videoText('video.list.diag.fail');
+			el.appendChild(p);
+		} finally {
+			btn.disabled = false;
+			btn.textContent = videoText('video.list.diag.btn');
+		}
+	});
+	insertVideoBox(el);
+}
+
+// 進み具合の箱のアイコン（lucide の loader-2 を線画で直書き）
+const VIDEO_SVG_SPIN ='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4 animate-spin text-green-600"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>';
+
+// 段: 0 読み込み・1〜3 人（親・祖1・祖2）・4 完了。割合は部品の onProgress の ratio（読む 0〜0.45・選ぶ 0.45〜0.75・取り直す 0.75〜1）
+// count … 人の段の数（取り込みが終わって1人・2人と分かったときだけ渡す。完了の段は 1＋count。省略は3人）
+function renderVideoProgress(setIdx, step, ratio, count) {
+	const n = count >= 1 && count <= 3 ? count : 3;
+	const names = [videoText('video.prog.read')].concat(videoSetMembers(setIdx).slice(0, n).map(p => videoText('video.prog.person', { 人: p })), [videoText('video.prog.done')]);
+	const deep = !!(videoBusy && videoBusy.deep), at = deep && videoBusy.cursorAt != null ? videoBusy.cursorAt : null;
+	if (deep) names.splice(names.length - 1, 0, videoText('video.prog.cursorStep'));
+	if (videoBusy && videoBusy.fx) names.splice(names.length - 1, 0, videoText('video.prog.effectStep'));
+	const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+	let el = document.getElementById('video-progress');
+	if (!el) {
+		el = document.createElement('div');
+		el.id = 'video-progress';
+		el.className = 'mb-3 p-4 rounded-xl bg-green-50 border border-green-200';
+		el.setAttribute('role', 'status');
+		el.setAttribute('aria-live', 'polite');
+		el.innerHTML = '<div class="flex justify-between text-xs font-semibold text-green-900 mb-2"><span class="flex items-center gap-1.5">' + VIDEO_SVG_SPIN
+			+ '<span class="video-prog-label"></span></span><span class="video-prog-pct"></span></div>'
+			+ '<div class="h-2 bg-green-200/70 rounded-full overflow-hidden"><div class="video-prog-bar h-full bg-green-600 rounded-full"></div></div>'
+			+ '<ol class="video-steps"></ol>'
+			+ '<div class="video-prog-foot"><small>' + escapeHtml(videoText('video.prog.foot')) + '</small>'
+			+ '<button type="button" class="uma-btn uma-btn--secondary" data-video-act="abort" style="min-height:44px">' + escapeHtml(videoText('video.btn.abort')) + '</button></div>';
+		el.querySelector('[data-video-act="abort"]').addEventListener('click', () => { if (videoBusy) videoBusy.ctrl.abort(); });
+		if (videoBusy && videoBusy.capture) captureStage(setIdx).appendChild(el);
+		else insertVideoBox(el);
+	}
+	el.querySelector('.video-prog-label').textContent = (at != null && step === names.length - 2 ? videoText('video.prog.cursor', { 人: videoSetMembers(setIdx)[at] }) : names[step]) + (step < names.length - 1 ? '…' : '');
+	el.querySelector('.video-prog-pct').textContent = pct + '%';
+	el.querySelector('.video-prog-bar').style.width = pct + '%';
+	el.querySelector('.video-steps').innerHTML = names.map((n, i) => {
+		const st = i < step ? 'done' : (i === step ? 'now' : 'todo');
+		return '<li data-st="' + st + '"><i>' + (st === 'done' ? '✓' : (st === 'now' ? '▸' : '・')) + '</i>' + escapeHtml(n) + '</li>';
+	}).join('');
+}
+
+// 部品の進捗 → 段。選ぶ段の後半は選び終えた人の数（persons）が来るので、その人を今の段にする。取り直す段は最後の人のまま（段は戻さない）
+function onVideoProgress(p) {
+	if (!videoBusy) return;
+	let step = videoBusy.step;
+	if (p.phase === 'read') step = 0;
+	else if (p.phase === 'select') {
+		step = Math.max(step, 1 + Math.max(0, Math.min(2, (p.persons || 1) - 1)));
+		if (p.persons) videoBusy.seen = Math.max(videoBusy.seen || 0, p.persons);
+	}
+	// 取り直す段は、選ぶ段で見つけた最後の人（1人・2人の動画で、居ない祖2 の段へ飛ばないように。人の数が来なければ祖2）
+	else if (p.phase === 'grab') step = Math.max(step, 1 + Math.max(0, Math.min(2, (videoBusy.seen || 3) - 1)));
+	videoBusy.step = step;
+	videoBusy.ratio = p.ratio || 0;
+	renderVideoProgress(videoBusy.setIdx, step, p.ratio || 0);
+}
+
+// 因子画面の判定が当てはまらないとき・成功しても3人に満たないとき・横画面の切り出しが失敗したときに呼ぶ。
+// 因子一覧なら1人分 { type: 'list1', sel, range }／6人分 { type: 'list6', sets }、それ以外は null（因子画面として取り込んだ結果のまま）
+async function factorListImport(src, selOpts, signal) {
+	if (!factorListOn()) return null;
+	return UmaFactorList.importOne(src, selOpts, { signal: signal, ratioFloor: videoBusy && videoBusy.ratio, log: (s) => devGeometry.push(s) });
+}
+
+// そのセットの③（UmaExam は②）に出した結合画像を外し、3列（親ごとの画像）を出す
+function clearVideoResult(setIdx) {
+	videoShown[setIdx] = false;
+	videoRestitch[setIdx] = null;
+	const panel = videoSetPanel(setIdx);
+	if (!panel) return;
+	const box = panel.querySelector('.video-result');
+	if (box) box.remove();
+	panel.classList.remove('video-has-result');
+	const cols = panel.querySelector('.upload-cols');
+	if (cols) cols.hidden = false;
+	sweepStitchPngUrls();
+}
+
+/* 窓が小さいときの知らせ。DMM版の横画面の取り込み・録画で、パネルの切り出しの幅が LANDSCAPE_SMALL_W 未満なら、
+ * 結果の所に video.warn.window を出す。目安: 録画で切り出し 468px は全部の画が読めず、608px は読めた。
+ * その間の、拡大の倍率が約2倍になる 570px（1170px へ 2.05倍）を境にする。縦画面・スクショには出さない */
+const LANDSCAPE_SMALL_W = 570;
+
+// rect … 録画は wrapSource の切り出しの矩形（src.landscape.rect）、取り込みは見つけた領域（横画面のときだけ how が 'landscape'）
+function noteSmallWindow(setIdx, rect) {
+	const w = rect && (rect.how === undefined || rect.how === 'landscape') && rect.w > 0 ? rect.w : null;
+	videoSmallWindow[setIdx] = w != null && w < LANDSCAPE_SMALL_W;
+	if (w != null) devGeometry.push('[横画面] 切り出しの幅 ' + Math.round(w) + 'px（' + LANDSCAPE_SMALL_W + 'px 未満で「ウィンドウが小さい」の知らせ）' + (videoSmallWindow[setIdx] ? ' → 知らせる' : ''));
+}
+
+// thumbFiles … renderPersonImageList の縮小画像の控え（img の data-thumb がこの並びの番号）
+function videoTileHtml(personIdx, files, thumbFiles) {
+	if (!files.length) return '';
+	return '<button type="button" class="video-tile" onclick="expandVideoTile(' + personIdx + ')">' + personThumbImgHtml(files[0], thumbFiles, ' alt=""')
+		+ escapeHtml(videoText('video.tile.text')) + '<small>' + escapeHtml(videoText('video.tile.hint')) + '</small></button>';
+}
+
+// 横画面の画の切り出しが全部終わるまで待つ
+async function landscapeReady() { while (landscapeBusy > 0) await landscapePending; }
+
 /* ============================================================
  * 段ごとの秒（開発ログの [時間] の行）
  * ============================================================ */
@@ -347,6 +581,12 @@ function cutVideoTail(base, video, file, naturalH, diag) {
 	return true;
 }
 
+function noteVideoUnusedFiles(v, files, canvas, label) {
+	v.unusedFiles = videoUnusedFiles(files, canvas);
+	v.tailCut = videoTailCut(files, canvas);
+	if (v.unusedFiles.size) devGeometry.push('[動画] ' + label + ': 結合画像に1行も使わなかった画 ' + v.unusedFiles.size + '枚（' + files.filter(f => v.unusedFiles.has(f)).map(f => f.name).join('・') + '）は OCR と印の確かめから外します');
+}
+
 /* ============================================================
  * サムネイルの縮小画像
  * ============================================================ */
@@ -391,6 +631,38 @@ function releaseUnusedThumbs() {
 		t.dead = true;
 		if (t.url) URL.revokeObjectURL(t.url);
 	}
+}
+
+function personThumb(file) {
+	let t = personThumbs.get(file);
+	if (!t) {
+		t = { url: '', dead: false };
+		t.ready = personThumbQueue = personThumbQueue.then(() => (t.dead ? '' : makePersonThumbUrl(file))).then((url) => {
+			if (t.dead) { if (url) URL.revokeObjectURL(url); return ''; }   // 作っている間に枠から消えた
+			t.url = url;
+			return url;
+		});
+		personThumbs.set(file, t);
+	}
+	return t;
+}
+
+// 縮小画像の img の HTML。できていれば src を付け、まだなら data-thumb（thumbFiles の番号）だけ付けて後で入れる（fillPersonThumbs）
+function personThumbImgHtml(file, thumbFiles, attrs) {
+	const t = personThumb(file);
+	if (t.url) return '<img src="' + t.url + '"' + attrs + ' />';
+	thumbFiles.push(file);
+	return '<img data-thumb="' + (thumbFiles.length - 1) + '"' + attrs + ' />';
+}
+
+function fillPersonThumbs(container, thumbFiles) {
+	container.querySelectorAll('img[data-thumb]').forEach((img) => {
+		const file = thumbFiles[Number(img.getAttribute('data-thumb'))];
+		if (!file) return;
+		personThumb(file).ready.then((url) => {
+			if (url && img.isConnected) { img.src = url; img.removeAttribute('data-thumb'); }
+		});
+	});
 }
 
 /* ============================================================
@@ -571,6 +843,78 @@ function countStarsInSlots(runs, x0, W, slots) {
 }
 
 /* ============================================================
+ * 処理中のボタン
+ *
+ * OCR・結合の進み具合（文・％・帯）は、押したボタンの中に出す。文は setProgress・setStitchProgress に渡したもの。
+ * 押したボタンは disabled にしない（共通の .uma-btn:disabled で灰に変わるため）。aria-disabled で押せないことを示し、多重の実行は
+ * busyBtnId と各ページの処理中の印（stitchInProgress など）が防ぐ。下の欄のほかのボタンは disabled にする。
+ * ボタンの元の中身（アイコンと文の span）は消さずに隠し、後ろに足す（applyUploadMode が '#process-stitch-btn span' の文を書き換えるため）
+ * ============================================================ */
+
+const BUSY_SPIN_SVG = '<svg class="ocr-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+
+function lockBusyButtons() {
+	if (!busyBtnId) return;
+	document.querySelectorAll('#upload-bar .upload-bar-in > .uma-btn').forEach(b => { b.disabled = b.id !== busyBtnId; });
+}
+
+/** id のボタンを処理中の表示に切り替える。ほかのボタンがもう処理中なら何もしない（false） */
+function startBtnBusy(id) {
+	const btn = document.getElementById(id);
+	if (!btn || busyBtnId) return false;
+	busyBtnId = id;
+	const h = Math.round(btn.getBoundingClientRect().height);
+	btn.dataset.idleClass = btn.className;
+	btn.className = 'uma-btn uma-btn--primary uma-btn--lg ocr-busy' + (btn.classList.contains('w-full') ? ' w-full' : '');
+	if (h > 0) btn.style.height = h + 'px';   // 高さは切り替える前のまま（固定の欄の高さを変えない）
+	const box = document.createElement('span');
+	box.className = 'ocr-busy-in';
+	box.innerHTML = '<span class="ocr-busy-row"><span class="ocr-busy-label">' + BUSY_SPIN_SVG + '<span class="ocr-busy-text" data-busy-text></span></span><span class="ocr-busy-pct" data-busy-pct>0%</span></span>'
+		+ '<span class="ocr-busy-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-busy-track><span class="ocr-busy-fill" data-busy-fill style="width:0%"></span></span>';
+	btn.appendChild(box);
+	btn.disabled = false;
+	btn.setAttribute('aria-disabled', 'true');
+	btn.setAttribute('aria-busy', 'true');
+	lockBusyButtons();
+	return true;
+}
+
+function setBusyProgress(ratio, label) {
+	const btn = busyBtnId ? document.getElementById(busyBtnId) : null;
+	const box = btn ? btn.querySelector('.ocr-busy-in') : null;
+	if (!box) return;
+	const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+	box.querySelector('[data-busy-text]').textContent = label;
+	box.querySelector('[data-busy-pct]').textContent = pct + '%';
+	box.querySelector('[data-busy-fill]').style.width = pct + '%';
+	box.querySelector('[data-busy-track]').setAttribute('aria-valuenow', String(pct));
+}
+
+/** 処理中の表示を元のボタンに戻す（disabled は呼び出し元が updateProcessBtn で決める） */
+function endBtnBusy() {
+	const btn = busyBtnId ? document.getElementById(busyBtnId) : null;
+	busyBtnId = null;
+	if (!btn) return;
+	const box = btn.querySelector('.ocr-busy-in');
+	if (box) box.remove();
+	// 戻すときも色をすぐ切り替える（共通の .uma-btn の色の移り変わりの間、白い字が淡い地に乗らないように）
+	btn.style.transition = 'none';
+	if (btn.dataset.idleClass) btn.className = btn.dataset.idleClass;
+	delete btn.dataset.idleClass;
+	btn.style.height = '';
+	void btn.offsetWidth;
+	btn.style.transition = '';
+	btn.removeAttribute('aria-disabled');
+	btn.removeAttribute('aria-busy');
+}
+
+// OCR の進み具合。押したボタンの中に出す
+function setProgress(ratio, label) { setBusyProgress(ratio, label); }
+
+// 結合の進み具合。押したボタンの中に出す（「画像を更新」〔引き出しの中〕のときは出す先のボタンが無いので出さない）
+function setStitchProgress(ratio, label) { setBusyProgress(ratio, label); }
+
+/* ============================================================
  * 結果の表・開発ログ・コピー
  * ============================================================ */
 
@@ -623,6 +967,30 @@ function formatEntry(u) {
 
 function legacyCopy(el) {
 	try { el.select(); document.execCommand('copy'); } catch (e) {}
+}
+
+// 戻り値: 数値=★の数 / null=検出できたが★を計測できなかった / undefined=未検出
+function starsFor(personIdx, skill) {
+	const res = personResults[personIdx];
+	if (!res) return undefined;
+	if (!res.detectedSkills.has(skill)) return undefined;
+	const s = res.skillStars[skill];
+	return (s === null || s === undefined) ? null : s;
+}
+
+function renderPreview() {
+	const wrap = document.getElementById('preview-wrap');
+	const box = document.getElementById('debug-preview');
+	box.innerHTML = '';
+	if (!previewCanvases.length) { wrap.classList.add('hidden'); return; }
+	previewCanvases.forEach(p => {
+		const label = document.createElement('p');
+		label.className = 'text-xs text-slate-500 font-mono';
+		label.textContent = p.name;
+		box.appendChild(label);
+		box.appendChild(p.canvas);
+	});
+	wrap.classList.remove('hidden');
 }
 
 /* ============================================================
@@ -710,6 +1078,21 @@ function stitchPersonsMax() {
 function stitchShapeCols(cols, filesList, upTo) {
 	if (cols !== 2) return 3;
 	return PERSON_SETS.some((set, si) => stitchHasList6([0, 1, 2].filter(r => r < upTo).map(r => filesList[si * 3 + r]))) ? 3 : 2;
+}
+
+// どの img も使わなくなった結合画像の PNG の URL を手放す（決まりは各ページの stitchPngUrls の説明）
+function sweepStitchPngUrls() {
+	if (stitchInProgress) return;
+	const used = new Set(Array.from(document.querySelectorAll('img'), (img) => img.getAttribute('src')));
+	for (const url of stitchPngUrls) {
+		if (!used.has(url)) { URL.revokeObjectURL(url); stitchPngUrls.delete(url); }
+	}
+}
+
+// 入れる人の、実際に使う値。選んだ値と、画像のある人の数の小さいほう
+function stitchPersonsEffective() {
+	const m = stitchPersonsMax();
+	return m ? Math.min(stitchPersonsSel, m) : stitchPersonsSel;
 }
 
 /* ============================================================
@@ -982,4 +1365,20 @@ async function melopRecognizeName(worker, canvas, candidates) {
 	const res = await worker.recognize(canvas);
 	const text = ((res.data && res.data.text) || '').replace(/\s+/g, '');
 	return { text: text, name: melopPickName(text, candidates) };
+}
+
+/* ============================================================
+ * Deck α へ送る親セット
+ * ============================================================ */
+
+/** 親セット（0＝親A・1＝親B）の送る人の番号。親が読めていなければ空 */
+function deckAlphaSendIndexes(setIdx) {
+	const p = setIdx * 3;
+	if (!personResults[p]) return [];
+	return personResults[p + 1] && personResults[p + 2] ? [p, p + 1, p + 2] : [p];
+}
+
+/** 送れる親セットの番号の一覧 */
+function deckAlphaSendableSets() {
+	return PERSON_SETS.map((s, i) => i).filter(i => deckAlphaSendIndexes(i).length > 0);
 }

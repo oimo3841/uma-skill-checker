@@ -2,6 +2,7 @@
 //  (1) 定義は共通ファイルに1つだけ・どちらのページにも残っていない（片方のページに書き戻すと、あとから読まれるそちらが勝ち、直しが片方に効かなくなる）
 //  (2) 移す前にどの検査も動かしていなかった関数の動き: 開発ログの1行（formatEntry）・コピーの古い方法（legacyCopy）
 //  (3) UmaExam の側で動かしていなかった関数の動き: 取り込み中の枠（renderCaptureBox）・映像の片付け（removeCaptureVideo）。両方のページで見る
+//  (4) T302 で移した32個のうち、UmaExam の側で動かしていなかった関数の動き: 取り込み中の青い枠と残り時間（renderCaptureTick）。両方のページで見る
 // run-smoke.mjs の末尾から register301() で呼ばれる（`npm run test:visual -- --only=T301`）。
 
 const PAGES = ['special.html', 'exam.html'];
@@ -14,7 +15,7 @@ export async function register301({ block, assert, browser, base, openPage, fs, 
 	await block('T301(1) 両ページで共有する関数の定義は js/ocr-page-shared.js に1つだけ（どちらのページにも同じ名前の定義が無い・両ページが読む）', async () => {
 		const namesOf = (src, indent) => [...src.matchAll(new RegExp('^' + indent + '(?:async )?(?:function|const|let|var) +([A-Za-z_$][\\w$]*)', 'gm'))].map((m) => m[1]);
 		const names = namesOf(read(SHARED), '').filter((n) => n !== 'OCR_PAGE_SHARED_JS_VERSION');
-		assert(names.length >= 82 && new Set(names).size === names.length, 'T301(1) 共通ファイルの名前は82個以上・重なり無し', names.length);
+		assert(names.length >= 118 && new Set(names).size === names.length, 'T301(1) 共通ファイルの名前は118個以上・重なり無し', names.length);
 		for (const f of PAGES) {
 			const src = read(f), own = new Set(namesOf(src, '\\t\\t'));
 			assert(own.size > 200, 'T301(1) ' + f + ' の名前を数えられている', own.size);
@@ -91,6 +92,40 @@ export async function register301({ block, assert, browser, base, openPage, fs, 
 			assert(r.gone && !r.side && r.props === '' && r.boxStays, 'T301(3) ' + file + ' 映像だけが消え、本文の位置の指定が残らない', r);
 			assert(r.cleared, 'T301(3) ' + file + ' 枠を片付けると空に戻る', r.cleared);
 			assert(jsErrors(errors).length === 0, 'T301(3) ' + file + ' エラー0', jsErrors(errors));
+			await ctx.close();
+		});
+
+		await block('T301(4) ' + file + ': 取り込み中の青い枠と残り時間（見つかる前は出ない・見つかった領域に重なる・見失うと消える）', async () => {
+			const { ctx, page, errors } = await openPage(browser, base, file, { width: 1280, height: 900 });
+			const r = await page.evaluate(() => {
+				selectStepTab(2);
+				renderCaptureTick({ rest: 10 });   // 枠が無くても止まらない
+				renderCaptureBox(0, new MediaStream());
+				const vid = document.getElementById('cap-video'), time = document.getElementById('cap-time'), frame = document.getElementById('cap-frame');
+				const look = () => ({ time: time.hidden ? null : time.lastChild.textContent, frame: frame.hidden ? null : ['left', 'top', 'width', 'height'].map((k) => parseFloat(frame.style[k])), area: lastCaptureArea });
+				const out = { before: null, tests: [] };
+				renderCaptureTick({ rest: 180, width: 1920, height: 1080, area: { ok: false } });
+				out.before = look();
+				const area = { ok: true, x: 480, y: 270, w: 960, h: 540 };
+				for (const [width, height, rest] of [[1920, 1080, 180], [1920, 1080, 59.2], [1920, 4320, 0.1]]) {
+					renderCaptureTick({ rest, width, height, area });
+					out.tests.push({ ...look(), box: [vid.clientWidth, vid.clientHeight], size: [width, height] });
+				}
+				renderCaptureTick({ rest: 5, width: 1920, height: 1080, area: null });
+				out.lost = look();
+				clearCaptureStage(0); removeCaptureVideo();
+				return out;
+			});
+			assert(r.before.time === null && r.before.frame === null && r.before.area === null, 'T301(4) ' + file + ' 見つかる前は、枠も残り時間も出ない', r.before);
+			assert(r.tests.map((t) => t.time).join('|') === '残り 3:00|残り 1:00|残り 0:01', 'T301(4) ' + file + ' 残り時間は、秒を切り上げて 分:秒 で出る', r.tests.map((t) => t.time));
+			for (const t of r.tests) {
+				// 映像は縦横比のまま真ん中に入る。領域 (480, 270)〜(1440, 810) の画面の上の位置
+				const [bw, bh] = t.box, q = Math.min(bw / t.size[0], bh / t.size[1]), ox = (bw - t.size[0] * q) / 2, oy = (bh - t.size[1] * q) / 2;
+				const want = [ox + 480 * q, oy + 270 * q, 960 * q, 540 * q];
+				assert(bw > 100 && bh > 50 && t.frame && want.every((v, i) => Math.abs(v - t.frame[i]) < 0.1), 'T301(4) ' + file + ' 青い枠が、映像の中の見つかった領域に重なる（映像 ' + t.size.join('×') + '）', { got: t.frame, want, box: t.box });
+			}
+			assert(r.lost.time === null && r.lost.frame === null && r.lost.area && r.lost.area.w === 960, 'T301(4) ' + file + ' 見失うと枠も残り時間も消え、最後に見つけた領域は覚えている', r.lost);
+			assert(jsErrors(errors).length === 0, 'T301(4) ' + file + ' エラー0', jsErrors(errors));
 			await ctx.close();
 		});
 	}
