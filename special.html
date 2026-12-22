@@ -8,7 +8,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	<!-- 画面の色（ライト／ダーク）。CSS より先に、同期で読む（<html> の data-theme を本文の描画より前に付けるため。中身は js/theme.js の冒頭） -->
 	<script src="js/theme.js?v=2026-10-08b"></script>
-	<!-- 表示開始時の直し (e)（2026-10-27）: 新UIで開く人は、DOMContentLoaded で新UIの骨格に組み替わり前回のタブが開くまで、
+	<!-- 新UIで開く人は、DOMContentLoaded で新UIの骨格に組み替わり前回のタブが開くまで、
 	     タブの並びと①②③の中身を見せない（旧UIの骨格〔スキルリストを貼る欄〕と、②が先に出てから前回のタブへ飛ぶのが見えないように）。
 	     印 data-boot が付くのは保存の UI が旧UI（'old'）でないときだけ。外すのは enterDeckMode（前回のタブを開いた直後）・exitDeckMode・initUiMode の最後。
 	     load でも必ず外す（組み替えが失敗しても中身が隠れたままにならないように）。保存データは読むだけ -->
@@ -21,7 +21,7 @@
 		})();
 	</script>
 	<style>html[data-boot] .step-tabs, html[data-boot] .step-panel { visibility: hidden; }</style>
-	<!-- 表示開始時の直し (d2)（2026-10-27）: lucide が SVG に替えるまでの空の <i data-lucide> に場所を取らせる（替わった瞬間に文字がずれないように）。
+	<!-- lucide が SVG に替えるまでの空の <i data-lucide> に場所を取らせる（替わった瞬間に文字がずれないように）。
 	     @layer base に置くので、Tailwind の w-4・h-4 など（utilities）が来ればそちらが勝つ。SVG に替わったあとは当たらない -->
 	<style>@layer base { i[data-lucide] { display: inline-block; width: 1em; height: 1em; } }</style>
 	<title>UmaStar OCR</title>
@@ -39,79 +39,66 @@
 	<!-- Tailwind の dark: を、OS の設定ではなく <html data-theme> に従わせる。いまは dark: を1件も使っていない（色はパレット変数の上書きで替える）。
 	     将来だれかが dark: を書いたときに、利用者の選択を無視して OS に従ってしまわないための1行 -->
 	<style type="text/tailwindcss">@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));</style>
-	<!-- 表示開始時の直し (f)（2026-10-27）: tesseract.js は OCR を始めるとき（Tesseract.createWorker）だけ使うので defer（解析を止めない。DOMContentLoaded の前には読み終わる） -->
+	<!-- tesseract.js は OCR を始めるとき（Tesseract.createWorker）だけ使うので defer（解析を止めない。DOMContentLoaded の前には読み終わる） -->
 	<script defer src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.0.2/tesseract.min.js"></script>
-	<!-- Lucide Icons（表示開始時の直し (d1)・2026-10-27: 版を固定する。@latest は毎回 unpkg の転送が1往復多く、将来アイコン名が変わると崩れるため。
-	     1.62.0 は固定した日の @latest と同じ中身〔バイト一致を確かめた〕。上げるときは exam.html・uma-skill-deck.html も一緒に） -->
+	<!-- Lucide Icons（版を固定する。@latest は毎回 unpkg の転送が1往復多く、将来アイコン名が変わると崩れるため。
+	     上げるときは exam.html・uma-skill-deck.html も一緒に） -->
 	<script src="https://unpkg.com/lucide@1.62.0/dist/umd/lucide.min.js"></script>
 	<!-- 共通ロジック（OCR前処理・文字正規化・判定ロジックなど、special.html / exam.html で共有） -->
 	<script src="js/common.js?v=2026-09-26a"></script>
-	<!-- 春・夏・秋・冬ウマ娘○ の行だけの後処理（T242。exam.html と共有。common.js の後・skillset-ocr.js の前に読む） -->
+	<!-- 春・夏・秋・冬ウマ娘○ の行だけの後処理（exam.html と共有。common.js の後・skillset-ocr.js の前に読む） -->
 	<script src="js/season-rows.js?v=2026-12-08a"></script>
-	<!-- スキルセット画面のスクリーンショットからカードの矩形を取り出す純粋関数（スキルセットOCR・フェーズa）。
+	<!-- スキルセット画面のスクリーンショットからカードの矩形を取り出す純粋関数（スキルセットOCR）。
 	     ImageData を受け取って矩形を返すだけで DOM も fetch も使わない。tests/skillset/ のハーネスも同じ実体を読む。 -->
 	<script src="js/skillset-cards.js?v=2026-09-13c"></script>
 	<!-- スキルセットOCRの読み取り本体（画質ゲート → カードの切り出し → OCR → マスター445種への照合 → 和集合）。
-	     common.js と skillset-cards.js のあとに読む。コミット2の時点では画面からまだ呼んでいない。 -->
+	     common.js と skillset-cards.js のあとに読む。 -->
 	<script src="js/skillset-ocr.js?v=2026-12-08a"></script>
 	<!-- UmaSkill Deck連携モード用の共有モジュール（データ層・テンプレート管理UI・レコード書き込み）。
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-core.js?v=2026-12-23d"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-11-08a"></script>
-	<!-- 結合画像の保存をスマホでは共有のシートにする（T122。exam.html / special.html で共有） -->
+	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-11-09a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23a"></script>
-	<!-- 結合画像に手で色を付ける（T260） -->
+	<!-- 結合画像に手で色を付ける -->
 	<script src="js/manual-color.js?v=2026-12-21a"></script>
-	<!-- 本育成結果（T188・決定 775・783〜788）。③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
+	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
 	<script src="js/skill-result.js?v=2026-12-21a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-11-08a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-22a"></script>
-	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（動画V1・T42。③の動画の入口が使う。common.js・stitch.js の後に読む） -->
+	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-14a"></script>
-	<!-- PC のウィンドウの取り込み（T105。③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
+	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
 	<script src="js/pc-capture.js?v=2026-12-08a"></script>
-	<!-- 取り込む前の「エフェクトを消す」（T251。special.html / exam.html で共有。pc-capture.js の後に読む） -->
+	<!-- 取り込む前の「エフェクトを消す」（special.html / exam.html で共有。pc-capture.js の後に読む） -->
 	<script src="js/effect-mode.js?v=2026-12-12a"></script>
-	<!-- DMM版の横画面の画からパネルを切り出す部品（T145。exam.html と共有。③の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
+	<!-- DMM版の横画面の画からパネルを切り出す部品（exam.html と共有。③の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
 	<script src="js/landscape-panel.js?v=2026-11-19a"></script>
-	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（T220・T221。exam.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
+	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（exam.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
 	<script src="js/factor-list.js?v=2026-11-30a"></script>
-	<!-- OCR のエンジンの池（T185。並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
+	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-11-15a"></script>
-	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有。C-140・微調整2・E） -->
+	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-06a"></script>
 	<style>
-		/* Deck連携モードの①のタブ（本育成編成）の見出し行（C-51 の11節①②）。
-		   ①〜③はステップのタブ（css/shell.css の .step-tab）に載せたので、ここには Step の枠は無い。
-		   見出し・「任意」・「?」（説明。C-52）・「αテスト」（注記。C-52 の文字ボタン）を1行に並べ、
-		   押したものの箱がその直下にインラインで開く。任意であることは「任意」の印だけで示し、
-		   文字を小さくしたり薄くしたりしない（おまけに見えると使われないため）。 */
-		/* .deck-panel-head / -title / -opt は段7（2026-10-03）で見出しの行ごと削除した */
+		/* ①のタブ（本育成編成）の説明の箱の余白 */
 		.deck-panel-note { margin: 0 0 var(--uma-sp-2); }
-		/* 赤い配色（旧 .deck-panel-note--alpha）は css/common.css の .uma-help-box--alpha へ移した
-		   （段F で exam の遺伝子の行も使うようになったため。C-62 の (9) と同じ運び）。
-		   ここに残るのは、このパネルの余白だけ。 */
-		/* ヘッダーの画面の色の切り替えボタン（C-139・微調整1・C(13)。44px。使い方・注意の「？」の位置）と、狭い幅でのツール切替（段7b の ⓪）。
-		   「新UI」「一部αテスト中」のバッジは外した（①のタブの中の赤い注意書きは残す）。 */
-		/* C-235: ツール切り替えと同じ 34×38px（アイコン 16px） */
+		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
 		.theme-cycle-btn svg { display: none; width: 16px; height: 16px; flex: none; }
 		.theme-cycle-btn[data-theme-state="auto"] svg[data-theme-icon="auto"],
 		.theme-cycle-btn[data-theme-state="light"] svg[data-theme-icon="light"],
 		.theme-cycle-btn[data-theme-state="dark"] svg[data-theme-icon="dark"] { display: block; }
-		/* ツール切替は、どの幅でもアイコンだけのボタン（UmaExam と同じ。2026-10-25）。余白も UmaExam と同じ */
+		/* ツール切替は、どの幅でもアイコンだけのボタン。余白は UmaExam と同じ */
 		#tool-dropdown-btn { padding-inline: var(--uma-sp-2); }
-		/* ===== 段7c（2026-10-03・C-115）: 画面の最終調整 =====
-		   (6) スマホ（640px 以下）: ①本育成編成を1画面（スクロールなし）に収める。ヘッダーは画面の両端まで伸びる帯にし、余白を詰める。
-		   (7) デスクトップ（641px 以上）: ①のタブで下端までスクロールしたとき、表が画面いっぱいになる。
+		/* ===== 画面ごとの置き方（スマホ＝640px 以下／デスクトップ＝641px 以上）=====
 		   共有の CSS（tokens／common／shell）は触らず、このページの上書きだけで行う。 */
 		/* 右下のメインボタン（FAB）の置き場（高さ）。ボタンの寸法の変数から計算する */
 		:root { --usd-fab-dock: calc(var(--uma-fab-size) + var(--uma-fab-edge) + var(--uma-sp-2) + env(safe-area-inset-bottom, 0px)); }
 		.page-wrap { padding-bottom: calc(var(--uma-fab-reserve) + env(safe-area-inset-bottom, 0px)); }
-		/* C-235: タイトルの行（「β版」「2nd Edition」「チャンミ/LoH用ツール」は消した。すべての幅）。
-		   スクロールしても上に残す（地は不透明）。帯（.deck-set-bar）はその下に残る（top＝タイトルの高さ。syncStickyTop が --site-header-h に入れる）。
+		/* タイトルの行。スクロールしても上に残す（地は不透明）。帯（.deck-set-bar）はその下に残る（top＝タイトルの高さ。syncStickyTop が --site-header-h に入れる）。
 		   z-index は帯（40）より上・右下の「＋」（70）と小窓（90〜）より下。ツール切り替えのメニューはこの中に開く */
 		.site-header { position: sticky; top: 0; z-index: 45; background-color: var(--uma-surface); }
 		.hdr-row > h1 { flex: none; white-space: nowrap; }
@@ -121,7 +108,7 @@
 		.hdr-race[hidden] { display: none; }
 		@media (min-width: 641px) {
 			/* PC: 上の余白 12px・タイトルの内側 上下8px／左右20px・角丸 16px・カードとの間 8px・文字 26px（タイトル 56px） */
-			.page-wrap { padding-top: 0; }   /* T234: 違いの一覧 54（帯は上端から始まる。スマホ幅と同じ） */
+			.page-wrap { padding-top: 0; }   /* 帯は上端から始める（スマホ幅と同じ） */
 			.site-header { margin-bottom: 8px; padding: 8px 20px; border-radius: 16px; }
 			.site-header > [aria-hidden="true"] { border-radius: inherit; }
 			.site-header h1 { font-size: 1.625rem; line-height: 1.2; }
@@ -133,70 +120,68 @@
 		@media (max-width: 640px) {
 			/* FAB を小さく・端に寄せて、表を覆う量を減らす */
 			:root { --uma-fab-size: 44px; --uma-fab-edge: 8px; }
-			/* C-132（段7c の (6)「①を1画面に収める」を置き換えた）: ①②③ともページ全体をスクロールする。
+			/* C-132: ①②③ともページ全体をスクロールする。
 			   本文の下の余白は、右下の「＋」の置き場（--usd-fab-dock）だけ。最下端までスクロールすると、最後の行が「＋」の直上で止まる
 			   （展開した項目は本文の上に重なる。左下の「元に戻す」と知らせは「＋」より低いので、これで足りる） */
 			.page-wrap, body[data-step-tab="0"] .page-wrap { padding: 0 0 max(0px, calc(var(--usd-fab-dock) - var(--uma-sp-1-5))); }
 			.main-card, body[data-step-tab="0"] .main-card { margin-bottom: 0; }
 			/* スクロールしても残すのは、帯（.deck-set-bar・sticky）と、その直下の ①の表の列見出し／②の入口の行だけ。
 			   帯の高さは JS が --usd-sticky-top に入れる（core の ①の列見出しも同じ値を読む）。
-			   ②因子周回 段4（C-226）: パレットの行を無くし、◎・表の切り替え・削除を入口の行の右端に移したので、残すのは入口の行（入口のボタン｜右端の固定の塊）ごと */
+			   ②は入口の行（入口のボタン｜右端の、◎・表の切り替え・削除の塊）ごと残す */
 			#deck-template-panel .usd-skillgroup .usd-skillgroup-head { position: sticky; top: var(--usd-sticky-top, 0px); z-index: 30;
 				margin: 0 -8px; padding: 0 8px 6px; background: var(--uma-group-bg); border-bottom: 1px solid var(--uma-group-line); }
-			/* 入口のボタンの位置と周りの地は、パレットの行があったときと同じ（塊は入口のボタンより低くして、行の高さを入口のボタンで決める。下の線はボタンの下 6px より外） */
+			/* 塊は入口のボタンより低くして、行の高さを入口のボタンで決める。下の線はボタンの下 6px より外 */
 			#deck-template-panel .usd-skillgroup .usd-factor-tools { padding: 0; }
 			/* ヘッダーは画面の両端まで伸びる帯。タイトルは左、右にレース条件・ツール切替・画面の色の切り替え。
-			   C-235: 上下の余白 6→4px（38px のボタンが入って帯が 47px になる値） */
+			   上下の余白は、38px のボタンが入って帯が 47px になる値 */
 			.site-header { margin-bottom: var(--uma-sp-1); padding: var(--uma-sp-1) var(--uma-sp-3); border-radius: 0; border-width: 0 0 1px; box-shadow: none; }
-			/* C-140（微調整2・D）: 文字を一段大きくした（20→22px。exam.html のタイトルと同じ大きさ）。360px 以下は従来の20px */
+			/* 文字の大きさは exam.html のタイトルと同じ（22px）。360px 以下だけ 20px */
 			.site-header h1 { font-size: 1.375rem; line-height: 1.2; }
-			.main-card { margin: 0 var(--uma-sp-1); padding: var(--uma-sp-1-5); border-radius: 0; } /* T212-E1 の取りこぼし（E2 で直した）: 入れ物は角丸なし */
+			.main-card { margin: 0 var(--uma-sp-1); padding: var(--uma-sp-1-5); border-radius: 0; } /* 入れ物は角丸なし */
 			.main-card .step-tabs { margin-bottom: var(--uma-sp-1); }
-			.main-card .step-tab { padding: var(--uma-sp-1) 2px calc(var(--uma-sp-1) - 1px); } /* T212-E3: 下線 3px のぶん下の余白を 1px 減らす（高さは今のまま） */
+			.main-card .step-tab { padding: var(--uma-sp-1) 2px calc(var(--uma-sp-1) - 1px); } /* 下線 3px のぶん、下の余白を 1px 減らす */
 			.main-card .step-tabs { gap: 2px; }
 			/* 旧UIの注記など、ヘッダーの下に出る箱も左右の余白は main-card と揃える */
 			.old-ui-end-note { margin-inline: var(--uma-sp-1); }
 		}
-		/* 狭い幅（360px 以下）: ヘッダーの左右の余白（12px→6px）と、右のボタンの間（8px→4px）を詰めて、タイトル・レース条件・ボタンを1行に収める（C-139・微調整1・C(13)） */
+		/* 狭い幅（360px 以下）: ヘッダーの左右の余白（6px）と、右のボタンの間（4px）を詰めて、タイトル・レース条件・ボタンを1行に収める */
 		@media (max-width: 360px) {
 			.site-header { padding-inline: var(--uma-sp-1-5); }
 			.site-header h1 { font-size: 1.25rem; }
 			.header-actions { gap: var(--uma-sp-1); }
 		}
-		/* ===== 段9（C-121）: ①②の帯・設定の枠・スキルのまとまりの色（変数）=====
+		/* ===== ①②の帯・設定の枠・スキルのまとまりの色（変数）=====
 		   色や形の追加は共有の CSS（tokens／common／shell）ではなく、このページの変数でやる（core の .usd-bandbox などが読む）。
 		     --uma-band       … ①②の「Pt／種」の薄い帯の地
 		     --uma-dash       … ②の設定の枠の破線（アイコンの無い丸の破線も同じ色）
 		     --uma-group-bg   … ②のスキルのまとまり（白い枠）の面　／　--uma-group-line … その枠の線
 		     --uma-config-bg  … ②の設定の枠（破線）の地（ダークで、まとまりの面とも濃淡で見分けるため、設定の枠だけ別に持つ）
-		   **値（ライト・ダークとも）は css/tokens.css へ移した**（C-134 段2。Deck の引き出し・Deck 単体も同じ値を使うため）。
-		   ダークは帯 #2d4160／設定の枠は一段沈めた面と破線／まとまりは背景より一段明るい面と線 → 濃淡と線の種類の両方で見分ける。 */
+		   値（ライト・ダークとも）は css/tokens.css にある（Deck の引き出し・Deck 単体も同じ値を使うため）。
+		   ダークは、設定の枠＝一段沈めた面と破線／まとまり＝背景より一段明るい面と線。濃淡と線の種類の両方で見分ける。 */
 		:root[data-theme="dark"] body { background: var(--uma-page-ground); color: var(--uma-text); }
-		/* ダーク（C-134 段4）: このページの色（緑のアクセント・親A／親Bの人物色）。地と面は tokens.css の青黒にそろえ（決定6）、
-		   緑や青・赤は色相を保って明るい側へ。淡い面は同じ色相の暗い面へ */
+		/* ダーク: このページの色（緑のアクセント・親A／親Bの人物色）。緑や青・赤は色相を保って明るい側へ。淡い面は同じ色相の暗い面へ */
 		:root[data-theme="dark"] {
 			--uma-accent: #4ade80; --uma-accent-hover: #86efac; --uma-accent-soft: #12301f;
 			--uma-accent-soft-text: #8be3ac; --uma-accent-border: #1f5a37; --uma-accent-ring: #4ade80;
 		}
 		:root[data-theme="dark"] .person-col-blue { --person-bg: #1b2738; --person-fg: #b4c8e6; --person-border-strong: #4d6a93; --person-border-soft: #2d3d54; --person-tint: rgba(110, 150, 210, .08); }
 		:root[data-theme="dark"] .person-col-red  { --person-bg: #2e2022; --person-fg: #e6bdbd; --person-border-strong: #8d5a5e; --person-border-soft: #4e3437; --person-tint: rgba(210, 110, 110, .08); }
-		/* 段8・B（C-120）: 共通の見出しの帯。カードの左右の端まで伸ばし、スクロールしても画面の上に残す。
-		   C-235: タイトルの行も上に残すので、帯はその直下（--site-header-h。syncStickyTop が入れる）。
+		/* 共通の見出しの帯。カードの左右の端まで伸ばし、スクロールしても画面の上に残す。
+		   タイトルの行も上に残すので、帯はその直下（--site-header-h。syncStickyTop が入れる）。
 		   中身の並びと文字の大きさは core（.usd-setbar）。ここは置き場だけ */
 		.deck-set-bar { position: sticky; top: var(--site-header-h, 0px); z-index: 40; margin: calc(-1 * var(--uma-card-pad)) calc(-1 * var(--uma-card-pad)) var(--uma-sp-2);
 			padding: 1px var(--uma-card-pad); background: var(--uma-surface); border-bottom: 1px solid var(--uma-border);
 			border-radius: var(--uma-r-xl) var(--uma-r-xl) 0 0; }
 		.deck-set-bar[hidden] { display: none; }
-		/* 段8・E: ③の先頭の1行（シナリオ因子／遺伝子のチェック）。中身の並びは core（.usd-tm-scopes） */
+		/* シナリオ因子／遺伝子のチェックの行（③の先頭。今は出していない）。中身の並びは core（.usd-tm-scopes） */
 		.deck-scopes-bar { margin-bottom: var(--uma-sp-2); padding-top: var(--uma-sp-1); }
 		.deck-scopes-bar[hidden] { display: none; }
 		@media (max-width: 640px) {
 			.deck-set-bar { margin: calc(-1 * var(--uma-sp-1-5)) calc(-1 * var(--uma-sp-1-5)) var(--uma-sp-1); padding: 0 var(--uma-sp-2); border-radius: var(--uma-r-lg) var(--uma-r-lg) 0 0; }
 		}
-		/* C-132: 「＋」の展開の「セット」「レース」（共有の shell.css は触らない）。項目が2つ増えたぶんの出る順の遅れと、
-		   レースの短い表記（ラベルの右に小さく・1行に収める）。アイコンの丸は帯のボタンと同じ地 */
-		/* 項目が2つ増えたぶん、641px 以上で本文の下に空ける余白（展開しても本文の最後が隠れない量）も増やす（共有の 18rem／20rem に、2項目ぶん） */
-		/* T98: 「結合画像の設定」を足して6項目になったので、1項目ぶん（項目 44px＋間）増やした */
+		/* 「＋」の展開の項目が、共有の shell.css の想定より多いぶんの上書き（shell.css は触らない）。
+		   項目の出る順の遅れと、641px 以上で本文の下に空ける余白（展開しても本文の最後が隠れない量。共有の値は 18rem／20rem）。
+		   レースの短い表記はラベルの右に小さく・1行に収める。アイコンの丸は帯のボタンと同じ地 */
 		:root { --uma-fab-reserve: 29rem; }
 		@media (min-width: 768px) { :root { --uma-fab-reserve: 32rem; } }
 		.uma-fab-nav.open .uma-fab-item:nth-last-child(6) { transition-delay: .12s; }
@@ -209,15 +194,14 @@
 		   共有部品の色付きタブ（css/shell.css の .uma-subtab--tinted）の変数へ写す。 */
 		.uma-subtab.person-col-blue, .uma-subtab.person-col-red {
 			--uma-subtab-tint-bg: var(--person-bg); --uma-subtab-tint-fg: var(--person-fg); --uma-subtab-tint-line: var(--person-border-strong); }
-		/* ③ 画像をアップロード（T56・C-258 の (2)。モック T43 の形。exam.html と同じ値）
-		   (2)-2: セットの見出しを消し、「セットをクリア」はパネルの右上に重ねる */
+		/* ③ 画像をアップロード（exam.html と同じ値）
+		   「セットをクリア」はパネルの右上に重ねる */
 		.upload-set-panel { position: relative; }
 		.upload-set-panel.person-col-blue, .upload-set-panel.person-col-red { border-color: var(--person-border-soft); background-color: var(--person-tint); }
 		.upload-set-clear { position: absolute; top: 10px; right: 14px; margin: 0 !important; z-index: 1; }
-		/* (2)-6: タブの帯を行いっぱいに広げる（「＋親Bセット」が帯の半分の幅〔.uma-subtab の max-width〕で「…」に切れないように。モックと同じ） */
+		/* タブの帯を行いっぱいに広げる（「＋親Bセット」が帯の半分の幅〔.uma-subtab の max-width〕で「…」に切れないように） */
 		.uma-subtabs-row > #personset-tabs { flex: 1 1 0; min-width: 0; }
-		/* T76（C-258 の T69 への回答。モック lab/upload-layout-mock.html の scene=new・add=lg。exam.html と同じ値）
-		   親A・祖A1・祖A2 はどの幅でも横に3列（列の間 8px）。人の欄の枠は無し。各列は 見出し → 「追加」（76px）→ サムネイルを縦1列 */
+		/* 親A・祖A1・祖A2 はどの幅でも横に3列（列の間 8px。exam.html と同じ値）。人の欄の枠は無し。各列は 見出し → 「追加」→ サムネイルを縦1列 */
 		.upload-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 		.upload-col { min-width: 0; display: flex; flex-direction: column; }
 		.upload-col > p { margin-bottom: 8px; }
@@ -238,13 +222,13 @@
 			.upload-bar-in { flex-direction: row; }
 			.upload-bar-in > .uma-btn { flex: 1 1 0; width: auto; }
 		}
-		/* 欄が出ている間は、右下のナビと左下の「元に戻す」を欄の高さだけ上げ（大きさ・左右の位置は今のまま）、ページの下に欄の高さぶんの余白を足す */
+		/* 欄が出ている間は、右下のナビと左下の「元に戻す」を欄の高さだけ上げ、ページの下に欄の高さぶんの余白を足す */
 		body.has-upload-bar .uma-fab-nav,
 		body.has-upload-bar .uma-undo-fab { bottom: calc(var(--uma-fab-edge) + var(--upload-bar-h, 0px)); }
 		body.has-upload-bar { padding-bottom: var(--upload-bar-h, 0px); }
-		/* T123（C-324・おいもさんの決定 401・404〜407。モック lab/ocr-progress-btn-mock.html の形）: OCR・結合の処理中は、押したボタンが同じ位置・同じ高さのまま
-		   「回る印＋今の文（左）・％（右）」と 4px の帯に切り替わる（今のゲージの位置には何も出さない）。どのボタンから始めても主なボタンの塗り。色はトークンだけ。
-		   押せないことは aria-disabled で示し、disabled にしない（共通の .uma-btn:disabled は薄くなるため）。高さは切り替える前の高さを startBtnBusy が入れる。exam.html と同じ値 */
+		/* OCR・結合の処理中は、押したボタンが同じ位置・同じ高さのまま「回る印＋今の文（左）・％（右）」と 4px の帯に切り替わる。
+		   どのボタンから始めても主なボタンの塗り。色はトークンだけ（exam.html と同じ値）。
+		   押せないことは aria-disabled で示し、disabled にしない（共通の .uma-btn:disabled は灰の見た目になるため）。高さは切り替える前の高さを startBtnBusy が入れる */
 		.uma-btn.ocr-busy { flex-direction: column; align-items: stretch; justify-content: center; padding-top: 0; padding-bottom: 0; min-width: 0; cursor: default; scale: 1; transition: none; }
 		.uma-btn.ocr-busy.uma-btn--primary:hover { background: var(--uma-control); }
 		.uma-btn.ocr-busy > :not(.ocr-busy-in) { display: none; }
@@ -257,10 +241,9 @@
 		.ocr-busy-fill { display: block; height: 100%; border-radius: 2px; background: var(--uma-control-text); transition: width .3s; }
 		.ocr-spin { flex: none; width: 16px; height: 16px; animation: ocr-spin 1s linear infinite; }
 		@keyframes ocr-spin { to { transform: rotate(360deg); } }
-		/* 動画の入口と流れ（動画V1-2・T59。C-258 の (3)。モック T43 の lab/upload-mock.html の動画の場面と同じ値。色は今のトークンだけ）
-		   入口: タブの行の右端のアイコン（lucide の video 22px・右上に小さな「α」・押せる範囲 44px）。タブの行は折り返さない */
+		/* 動画の入口と流れ。タブの行は折り返さない */
 		.uma-subtabs-row.video-tabrow { flex-wrap: nowrap; gap: var(--uma-sp-1); }
-		/* 入れ方の切り替え「静止画｜動画」（T106・決定 273）。見た目の作りは「3列｜2列」（.stitch-cols）と同じ: 2つ並べたボタン・選んだほうを反転の塗り。
+		/* 入れ方の切り替え「静止画｜動画」。見た目の作りは「3列｜2列」（.stitch-cols）と同じ: 2つ並べたボタン・選んだほうを反転の塗り。
 		   タブの行の高さを変えないよう枠は 32px にし、押せる高さは ::after で 44px まで広げる（枠を丸めるために overflow は使わない） */
 		.upload-mode { flex: none; display: flex; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); }
 		.upload-mode-btn { position: relative; height: 30px; padding: 0 10px; border: 0; background: var(--uma-surface); color: var(--uma-text-heading); font: inherit; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; white-space: nowrap;
@@ -271,7 +254,7 @@
 		.upload-mode-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; }
 		.upload-mode-btn[aria-pressed="true"] { background: var(--uma-surface-inverse); color: var(--uma-text-inverse); }
 		.upload-mode-btn .video-alpha { font-size: 10px; font-weight: 800; margin-left: 1px; align-self: flex-start; margin-top: 6px; }
-		/* 動画モード（T98・C-285）: body の data-upload-mode="video" のあいだ、人ごとの「追加」の代わりにセットに1つの「動画を選ぶ」
+		/* 動画モード: body の data-upload-mode="video" のあいだ、人ごとの「追加」の代わりにセットに1つの「動画を選ぶ」
 		   （同じ点線の枠・高さ 76px・セットの幅いっぱい）。下の欄は「OCR処理を開始する」だけ（「画像を結合する（OCRしない）」は出さない） */
 		.video-pick-row { display: flex; gap: 8px; }
 		.video-pick-btn, .video-capture-btn { flex: 1 1 0; min-width: 0; }
@@ -282,18 +265,18 @@
 		.video-pick-btn:focus-visible, .video-capture-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 2px; }
 		.video-pick-btn svg, .video-capture-btn svg { width: 20px; height: 20px; color: var(--uma-text-subtle); }
 		.video-pick-btn .video-alpha, .video-capture-btn .video-alpha { font-size: 10px; font-weight: 800; color: var(--uma-text-subtle); }
-		/* T212-H3（違いの一覧 27・デ86）: 入口の2つのボタンの字は折り返さない（狭い窓で「ウィンドウから取り込む」が2行になっていた）。479px 以下は字と絵を詰める */
+		/* 入口の2つのボタンの字は折り返さない。479px 以下は字と絵を詰める */
 		.video-pick-btn, .video-capture-btn { white-space: nowrap; }
 		@media (max-width: 479px) { .video-pick-row { gap: 6px; } .video-pick-btn, .video-capture-btn { gap: 4px; font-size: 11px; letter-spacing: -.02em; } .video-pick-btn svg, .video-capture-btn svg { width: 16px; height: 16px; } }
 		body[data-upload-mode="video"] .video-pick-btn, body[data-upload-mode="video"] .video-capture-btn { display: flex; }
-		/* PC のウィンドウの取り込み（T105。T105 のモックのまま）。取り込み中から処理の間は入口の代わりに .video-cap-stage へ出す */
+		/* PC のウィンドウの取り込み。取り込み中から処理の間は入口の代わりに .video-cap-stage へ出す */
 		.upload-set-panel.cap-on .video-pick-row { display: none; }
 		.cap-box { display: flex; align-items: stretch; gap: 16px; padding: 12px; margin: 0 0 8px; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-lg); background: var(--uma-surface); }
 		.cap-video { flex: none; height: 200px; aspect-ratio: 984 / 1804; position: relative; border: 1px solid var(--uma-border); border-radius: 4px; overflow: hidden; background: var(--uma-surface-muted); }
 		.cap-video video { display: block; width: 100%; height: 100%; object-fit: contain; }
-		/* ゲームの画面を囲む枠（決定 322。青は承認済み） */
+		/* ゲームの画面を囲む枠 */
 		.cap-frame { position: absolute; box-sizing: border-box; border: 2px solid #0a7cff; pointer-events: none; }
-		/* 取り込み中の映像は、窓に余裕があれば本文の右の余白に出す（決定 333・348）。.glass-card の backdrop-filter の中では fixed の基準がカードになるので、映像は body の直下へ移す。大きさと本文の寄せは layoutCapture が決める（決定 349） */
+		/* 取り込み中の映像は、窓に余裕があれば本文の右の余白に出す。.glass-card の backdrop-filter の中では fixed の基準がカードになるので、映像は body の直下へ移す。大きさと本文の寄せは layoutCapture が決める */
 		body.cap-side .cap-video { position: fixed; z-index: 40; top: 16px; right: 16px; width: var(--cap-side-w); height: var(--cap-side-h); }
 		body.cap-side .page-wrap { position: relative; left: calc(var(--cap-main-shift) * -1); max-width: min(64rem, var(--cap-main-max)); }
 		.cap-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
@@ -306,14 +289,14 @@
 		.cap-fail { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; margin: 0 0 8px; border: 1px solid var(--uma-danger-border, #fecaca); border-radius: var(--uma-r-tool); background: var(--uma-danger-bg, #fef2f2); }
 		.cap-fail p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--uma-danger-text, #b91c1c); }
 		.cap-fail .uma-btn { flex: none; min-height: 44px; }
-		/* T212-H3追加（デザインの見直し。違いの一覧 38・おいもさんの決定 2026-11-23）: 左に注意のアイコン（ほかの失敗・警告の箱と同じ三角）。
-		   文の幅を今より狭くしない（折り返しを増やさない）ため、箱の余白と間を見本の 8px にし、「もう一度」の左右の余白を 8px に詰める */
+		/* 左に注意のアイコン（ほかの失敗・警告の箱と同じ三角）。
+		   文の折り返しを増やさないため、箱の余白と間を 8px にし、「もう一度」の左右の余白も 8px に詰める */
 		.cap-fail { gap: 8px; padding: 8px; }
 		.cap-fail > svg { margin-top: 0; }
 		.cap-fail p { flex: 1 1 auto; min-width: 0; }
 		.cap-fail .uma-btn { padding-left: 8px; padding-right: 8px; }
-		/* T212-H3追加2（違いの一覧 39・おいもさんの決定 デ103 2026-11-23）: 結合画像のセットの失敗の箱（appendStitchErrorBlock）にも左に注意のアイコン。
-		   文の幅を今より狭くしない（折り返しを増やさない）ため、左右の余白 6px＋アイコン 16px＋間 4px を今の左右の余白 16px×2 と同じ 32px に収める（上下は H3追加 と同じ 8px） */
+		/* 結合画像のセットの失敗の箱（appendStitchErrorBlock）。左に注意のアイコン。
+		   文の折り返しを増やさないため、左右の余白 6px＋アイコン 16px＋間 4px で合わせて 32px に収める */
 		.stitch-err { gap: 4px; padding: 8px 6px; }
 		.stitch-err-text { flex: 1 1 auto; min-width: 0; }
 		.cap-note { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--uma-border); border-radius: 0; background: var(--uma-surface-sunken); font-size: 12px; color: var(--uma-text-muted); }
@@ -322,7 +305,7 @@
 		body.cap-flow .video-busy .upload-cols, body.cap-flow .video-busy .upload-set-clear > button:first-child { opacity: .55; pointer-events: none; }
 		body[data-upload-mode="video"] .upload-add { display: none; }
 		body[data-upload-mode="video"] #stitch-btn { display: none; }
-		/* T106: 動画モードでは「セットをクリア」と「？」を「動画を選ぶ」の上の行に置く（(1) 枠に重ねない・(6)）。「親A」などの字は結合画像を出す前は無し（(5)。枠が3人とも空のときは列そのものが高さ0） */
+		/* 動画モードでは「セットをクリア」と「？」を「動画を選ぶ」の上の行に置く（枠に重ねない）。「親A」などの字は、結合画像を出す前は無し（枠が3人とも空のときは列そのものが高さ0） */
 		.video-howto-btn, .video-howto-box { display: none; }
 		body[data-upload-mode="video"] .upload-set-clear { position: static; justify-content: flex-end; gap: 8px; margin: 0 0 8px !important; }
 		body[data-upload-mode="video"] .upload-set-clear > button:first-child { margin-right: auto; }
@@ -344,30 +327,30 @@
 		.video-tile:hover { background: var(--uma-surface-sunken); }
 		.video-tile img { width: 44px; height: 32px; object-fit: cover; border-radius: 4px; border: 1px solid var(--uma-border); }
 		.video-tile small { margin-left: auto; font-weight: 600; color: var(--uma-text-subtle); font-size: 11px; }
-		/* 取り込みが成功したあと自動で結合した画像を③の中に出す（T82。C-258 の T69 への回答 7〜9・モック T69 の vdone／vwarn）。
+		/* 取り込みが成功したあと自動で結合した画像を③の中に出す。
 		   結果の箱がセットの枠の中で枠が2重にならないよう、出ている間はセットの枠の線を外す */
 		.upload-set-panel.video-has-result { border-color: transparent; }
 		.video-result { margin: 16px 0 12px; }
 		body[data-upload-mode="video"] .video-result { margin-top: 0; }
-		/* ③の結合画像の上の行（T106 の (9)(10)）: 右に控えめなダウンロードのアイコン。見出しは無し。OCR の前はその左に「画像を更新」（T117） */
+		/* ③の結合画像の上の行。見出しは無し */
 		.video-result-head { justify-content: flex-end !important; gap: 6px; margin-bottom: 4px !important; }
 		.video-refresh-note { margin: 0 0 var(--uma-sp-2); text-align: right; }
-		/* T212-H3（デザインの見直し。違いの一覧 26・デ87・デ91）: ［画像を更新（補助）］［PNGをダウンロード（主・字）］。行は折り返さず、狭い幅は字と余白を詰める */
+		/* ［画像を更新（補助）］［PNGをダウンロード（主・字）］。行は折り返さず、狭い幅は字と余白を詰める */
 		.video-result-head > .uma-btn { flex: none; min-height: 36px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 		.video-result-head > [data-video-refresh] { gap: 5px; font-weight: 700; }
 		.video-result-head > [data-video-refresh] svg { width: 14px; height: 14px; }
 		@media (max-width: 429px) { .video-result-head > .uma-btn { padding: 0 7px; font-size: 11px; } }
 		@media (max-width: 359px) { .video-result-head { gap: 4px; } .video-result-head > .uma-btn { padding: 0 5px; } .video-result-head > [data-video-refresh] svg { display: none; } }
-		/* T260: 見出しの行の「色を付ける」と、アイコンだけのダウンロード。引き出しで「結合画像の設定」が無いとき・セットの名前が無いときも右に寄せる */
+		/* 見出しの行の「色を付ける」と、アイコンだけのダウンロード。引き出しで「結合画像の設定」が無いとき・セットの名前が無いときも右に寄せる */
 		.stitch-color-btn[hidden] { display: none; }
 		.stitch-set-head > .stitch-color-btn:first-child, .stitch-set-head > p + .stitch-color-btn { margin-left: auto; }
 		.uma-btn.stitch-dl-icon { min-width: 40px; }
 		.stitch-dl-icon svg { width: 18px; height: 18px; }
-		.sr-result-head .uma-btn.stitch-dl-icon { min-height: 36px; padding-top: 0; padding-bottom: 0; }   /* 見出しの行を高くしない（T260） */
-		/* 3列を出す／隠す字のボタン（文は VIDEO_TEXTS の video.result.show／hide。今の「セットをクリア」と同じ字の作り・押せる高さ 44px） */
+		.sr-result-head .uma-btn.stitch-dl-icon { min-height: 36px; padding-top: 0; padding-bottom: 0; }   /* 見出しの行を高くしない */
+		/* 3列を出す／隠す字のボタン（文は VIDEO_TEXTS の video.result.show／hide。「セットをクリア」と同じ字の作り・押せる高さ 44px） */
 		.video-showcols { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: 12px; color: var(--uma-text-subtle); text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; cursor: pointer; }
 		.video-showcols:hover { color: var(--uma-text-heading); }
-		/* (2)-8: いちばん下の左の「!」（高度な解析オプション）。丸の線（--uma-border-strong）の中に灰の「!」（--uma-text-faint）・押せる範囲 44px */
+		/* いちばん下の左の「!」（高度な解析オプション）。丸の線（--uma-border-strong）の中に灰の「!」（--uma-text-faint）・押せる範囲 44px */
 		.adv-opts { margin-top: var(--uma-sp-3); }
 		.adv-opts-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -11px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 		.adv-opts-btn > span { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-full);
@@ -389,7 +372,7 @@
 			--uma-accent-soft-text: #016630;  /* green-800 */
 			--uma-accent-border: #b9f8cf;     /* green-200 */
 			--uma-accent-ring: #008236;       /* green-700 */
-			/* 右下のメインボタンは3ツール共通の黒（tokens.css の --uma-fab-bg）になったので、
+			/* 右下のメインボタンは3ツール共通の黒（tokens.css の --uma-fab-bg）なので、
 			   影もページの色ではなく shell.css の既定（暗い中間色）に任せる。ここで上書きしない。 */
 		}
 		body {
@@ -402,8 +385,6 @@
 			background-repeat: repeat, no-repeat, no-repeat, no-repeat;
 			background-attachment: fixed, fixed, fixed, fixed;
 		}
-		/* .glass-card / :focus-visible / prefers-reduced-motion は css/common.css へ移した。
-		   （両ツールで同じ意図の定義が別々に存在していたため） */
 		.result-table { border-collapse: separate; border-spacing: 0; width: 100%; }
 		.result-table th {
 			background-color: var(--uma-surface-muted); font-weight: 600;
@@ -416,7 +397,7 @@
 			font-size: var(--uma-fs-md); line-height: var(--uma-lh-md);
 		}
 		.result-table tr:hover td { background-color: var(--uma-surface-sunken); }
-		/* C-238: スキル名は説明の小窓を開くボタン（②のパネルの名前と同じ下線）。回復・デバフ・パッシブの文字の色は core のクラス（usd-roster-skillname--*）。
+		/* スキル名は説明の小窓を開くボタン（②のパネルの名前と同じ下線）。回復・デバフ・パッシブの文字の色は core のクラス（usd-roster-skillname--*）。
 		   因子（◆♡）はスキルではないので文字のまま */
 		.result-skillname { font: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left;
 			text-decoration: underline; text-decoration-color: var(--uma-border-strong); text-underline-offset: 2px; }
@@ -424,11 +405,8 @@
 		.result-skillname:hover { text-decoration-color: currentColor; }
 
 		/* ===== 結果表の人物列 =====
-		   親Aセット＝青系統／親Bセット＝赤系統。値は Tailwind v4 のパレット実測値。
-		   以前はインラインstyleで当てていた（「クラスでは優先度で負ける」ため、と
-		   コメントに残っていた）が、Tailwindのユーティリティは @layer utilities に
-		   入るため、レイヤーに属さないこの指定の方が強い。前提が変わったのでクラスに戻した。
-		   exam.html を合流させるときは、このブロックごと共通化できる。 */
+		   親Aセット＝青系統／親Bセット＝赤系統。
+		   Tailwindのユーティリティは @layer utilities に入るので、レイヤーに属さないこの指定の方が強い。 */
 		.person-col-blue { --person-bg: #eef2f8; --person-fg: #2f4a80; --person-border-strong: #a9bcd8; --person-border-soft: #d0dbea; --person-tint: rgba(70, 105, 165, .05); }
 		.person-col-red  { --person-bg: #f8f0f0; --person-fg: #843a3a; --person-border-strong: #d8afaf; --person-border-soft: #ecd8d8; --person-tint: rgba(165, 80, 80, .05); }
 		.result-table th.person-col { background-color: var(--person-bg); color: var(--person-fg); }
@@ -439,8 +417,6 @@
 		.result-table td.person-total { background-color: var(--uma-surface-sunken); border-left: 2px solid var(--uma-border); }
 		.found { color: var(--uma-success); font-weight: 600; }
 		.not-found { color: var(--uma-text-faint); }
-		/* Tailwindのユーティリティは @layer utilities に入るため、レイヤーに属さない
-		   このルールの方が強い。以前は !important で押していたが不要になった。 */
 		.drop-active { border-color: var(--uma-control-mark); background-color: var(--uma-control-soft); transform: scale(1.005); }
 		.dev-log {
 			font-family: var(--uma-font-mono);
@@ -463,10 +439,6 @@
 		.copy-source-hidden { position: absolute; width: 1px; height: 1px; margin: -1px;
 			padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-		/* ステップのタブ・FAB・引き出し・ダイアログ（ガイド／告知）・「新UI」バッジの骨格は
-		   css/shell.css へ移した（exam.html と共有するため）。Deck（藍）のスコープ
-		   .btn-deck-accent / .deck-accent は css/tokens.css にある。 */
-
 		/* 旧UIの画面先頭の注記（更新終了。2026-09-15 片道化）。共有CSSは触らず、このページに閉じる。
 		   色は css/tokens.css の警告の色（不透明。opacity は使わない。B節ルール9・F-7）。
 		   display は指定していないので hidden 属性はそのまま効く。 */
@@ -481,13 +453,13 @@
 		.old-ui-end-note-title { margin: 0 0 var(--uma-sp-1); font-size: var(--uma-fs-md); line-height: var(--uma-lh-md); font-weight: 700; }
 		.old-ui-end-note-text { margin: 0; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-md); text-wrap: pretty; }
 		.old-ui-end-note-nb { white-space: nowrap; }  /* 「新UIへ」の途中で折り返さない（375px） */
-		/* 告知の文面の改行位置を整える（exam.html と同じ .nb。C-62 の (11)） */
+		/* 告知の文面の改行位置を整える（exam.html と同じ .nb） */
 		.nb { white-space: nowrap; }
 
-		/* ===== C-144（2026-10-12）: UmaStar の配色（ライト＝暖色・ダーク＝ほぼモノトーン）。ライト・ダークのメリハリ =====
-		   面は4層（ページ → カード → パネル → オプション）。内側ほど明るく、層の区切りは塗りの明度差と枠線の両方で取る（ゲート G3）。
+		/* ===== UmaStar の配色（ライト＝暖色・ダーク＝ほぼモノトーン）=====
+		   面は4層（ページ → カード → パネル → オプション）。内側ほど明るく、層の区切りは塗りの明度差と枠線の両方で取る。
 		   操作色は濃い茶（ダークは暖かい灰の塗り＋明るい縁）。値の一覧と根拠は DECISIONS の C-144。
-		   結合画像（canvas）が読むトークン（印の色・シナリオ因子・遺伝子）は変えていない。タイトルの緑（UmaStar）も変えない */
+		   結合画像（canvas）が読むトークン（印の色・シナリオ因子・遺伝子）はここで変えない */
 		:root {
 			--uma-glass-bg: #f6eedf; --uma-card-border: #c9b490; --uma-card-shadow: 0 2px 10px rgba(110, 80, 30, .18);
 			--uma-panel-bg: #fbf6ec; --uma-panel-border: #bfa982;
@@ -505,9 +477,9 @@
 			--uma-gold-row-bar: #ffc83d;   /* 金スキルの行・進化の小窓の金スキルの見出しの左バー（ダークと同じ色） */
 			--uma-drawer-bg: #f6eedf;
 			--star-page: #efe6d8; --star-stripe: rgba(120, 90, 40, .05);
-			--star-head-l: #43321a; --star-head-m: #43321a; --star-head-r: #43321a; --star-head-line: #2c2010;   /* T212-D: 帯は濃い1色（焦げ茶。デ50・デ51） */
+			--star-head-l: #43321a; --star-head-m: #43321a; --star-head-r: #43321a; --star-head-line: #2c2010;   /* 帯は濃い1色（焦げ茶） */
 			--star-head-ink: #fbf3e2; --star-head-btn: #fffdf8; --star-head-btn-ink: #2a2216;
-			--star-menu-cur: #ece0c9;   /* T212-G: ツール切り替えの今のツールの行の地（見本の帯の色） */
+			--star-menu-cur: #ece0c9;   /* ツール切り替えの今のツールの行の地 */
 			--star-hl: #ffc21a; --star-hl-shadow: none;
 			--star-badge-green-bg: #cdebd3; --star-badge-green-text: #1d5a35; --star-badge-green-line: #86bf98;
 			--star-badge-red-bg: #fde3e0; --star-badge-red-text: #a3221a; --star-badge-red-line: #e29a94;
@@ -540,7 +512,7 @@
 			--uma-drawer-bg: #1d1c1a;
 			--star-head-l: #3d3122; --star-head-m: #3d3122; --star-head-r: #3d3122; --star-head-line: #6b5a3c;
 			--star-head-ink: #fbf3e2; --star-head-btn: #383632; --star-head-btn-ink: #f3f1ec;
-			--star-menu-cur: #302e2a;   /* T212-G */
+			--star-menu-cur: #302e2a;
 			--star-hl: #ffc21a; --star-hl-shadow: none;
 			--star-badge-green-bg: #1b5340; --star-badge-green-text: #a0f0cb; --star-badge-green-line: #3fa27a;
 			--star-badge-red-bg: #7a2a3a; --star-badge-red-text: #ffd0d6; --star-badge-red-line: #ff8a9a;
@@ -558,7 +530,7 @@
 			--color-slate-400: #a9a59a; --color-slate-500: #bdb9b0; --color-slate-600: #cfcbc0; --color-slate-700: #e0dcd2;
 			--color-slate-800: #f3f1ec; --color-slate-900: #f7f5f1; --color-slate-950: #fbfaf7;
 		}
-		/* ページ（縞はそのまま。白へ抜ける光とグラデーションは外して、ページの色をそのまま見せる） */
+		/* ページの色をそのまま見せる */
 		body {
 			background-color: var(--star-page);
 			background-image: repeating-linear-gradient(115deg, var(--star-stripe) 0px, var(--star-stripe) 40px, transparent 40px, transparent 80px);
@@ -567,10 +539,9 @@
 		:root[data-theme="dark"] body { background: var(--uma-page-ground); }
 		/* ヘッダーの帯と枠 */
 		.site-header { background-image: linear-gradient(90deg, var(--star-head-l) 0%, var(--star-head-m) 50%, var(--star-head-r) 100%); border-color: var(--star-head-line); }
-		/* タイトルの強調黄（色はくすませず、細い影で縁を出す。UmaStar の緑はそのまま） */
+		/* タイトルの強調黄（細い影で縁を出す） */
 		.site-header h1 .text-amber-400 { color: var(--star-hl); text-shadow: var(--star-hl-shadow); }
-		/* T212-D（デ50・デ51・デ57・デ62）: 帯は濃い1色（ぼかした丸は出さない）。題字は明るい1色＋黄。
-		   ツール切り替え・画面の色のボタンは角 3px・影なし（大きさ・場所は今のまま） */
+		/* 帯は濃い1色（ぼかした丸は出さない）。題字は明るい1色＋黄。ツール切り替え・画面の色のボタンは角 3px・影なし */
 		.site-header > [aria-hidden="true"] { display: none; }
 		.site-header h1 { background-image: none; color: var(--star-head-ink); }
 		.site-header #tool-dropdown-btn, .site-header .theme-cycle-btn { border-radius: var(--uma-r-tool); box-shadow: none; background: var(--star-head-btn); border-color: var(--star-head-line); color: var(--star-head-btn-ink); }
@@ -579,9 +550,9 @@
 		.deck-set-bar { background: var(--uma-glass-bg); border-bottom-color: var(--uma-border); }
 		/* パネル（カードの中の一段）とオプション */
 		.glass-card .bg-slate-50\/50 { background-color: var(--uma-panel-bg); border-color: var(--uma-panel-border); }
-		/* T212-E1（デザインの見直し。違いの一覧 3・4・28・29・30）: ページの地は無地（縞を出さない）。
-		   入れ物（カードの中のパネル・セットの箱・結合画像の設定の箱）は枠も角丸も持たない面（枠の太さは残して透明に。大きさ・場所は変えない）。
-		   カードそのものは css/common.css の .glass-card。下の実行の欄は影をやめて上に 2px の線（上の余白を 1px 減らして高さは今のまま）。
+		/* ページの地は無地（縞を出さない）。
+		   入れ物（カードの中のパネル・セットの箱・結合画像の設定の箱）は枠も角丸も持たない面（枠の太さは残して透明に。大きさ・場所を変えないため）。
+		   カードそのものは css/common.css の .glass-card。下の実行の欄は影なし・上に 2px の線。
 		   取り込み中・進み具合の箱は面と操作色の帯、高度な解析オプションの箱は面。入力欄（textarea）は押せる部品なので枠を残す */
 		body { background-image: none; }
 		.glass-card .bg-slate-50\/50:not(textarea), .glass-card .upload-set-panel, .glass-card .stitch-show { border-color: transparent; border-radius: 0; }
@@ -595,26 +566,23 @@
 		:is(#video-progress, .sr-video-progress) > div:first-child svg { color: var(--uma-control-mark); }
 		:is(#video-progress, .sr-video-progress) > div:nth-child(2) { background: var(--uma-rule); border-radius: 0; }
 		:is(#video-progress, .sr-video-progress) .video-prog-bar { background: var(--uma-control-mark); border-radius: 0; }
-		/* T212-E2（デザインの見直し。違いの一覧 7・11）: ツール切り替えのメニューは角なし・押せる部品と同じ線（影は浮いた合図として残す）。
+		/* ツール切り替えのメニューは角なし・押せる部品と同じ線（影は浮いた合図として残す）。
 		   知らせ（#toast）は角 3px。引き出し・小窓は css/shell.css と core */
 		#tool-dropdown-menu { border-radius: 0; border-color: var(--uma-rule-strong); }
 		#tool-dropdown-menu > :is(div, a) { border-radius: 0; }
 		#toast { border-radius: var(--uma-r-tool); }
-		/* T212-F（デザインの見直し。違いの一覧 5・9・22）: 道具の部品（ボタン・入力欄・選ぶ箱・札・「?」・✕）は角 3px。押せない部品は薄くせず灰で示す。
-		   ゲーム由来の印と合図の丸（段の番号・右下の丸ボタン・未読の点・「!」）は丸のまま。結合画像の設定の模式図・入口のオススメサポ・脚質オススメは変えない。
+		/* 道具の部品（ボタン・入力欄・選ぶ箱・札・「?」・✕）は角 3px。押せない部品は薄くせず灰で示す。
+		   ゲーム由来の印と合図の丸（段の番号・右下の丸ボタン・未読の点・「!」）は丸のまま。結合画像の設定の模式図・入口のオススメサポ・脚質オススメは対象にしない。
 		   Tailwind の角丸のクラスを持つボタン・入力欄・警告の箱は、ここでまとめて 3px にする（ツール切り替えのメニューの中は角なし・アイコンの地は 3px） */
 		:is(button, a, select, textarea, input):is(.rounded-lg, .rounded-xl):not(:where(#tool-dropdown-menu *)), label.upload-add { border-radius: var(--uma-r-tool); }
 		.rounded-xl:is(.bg-amber-50, .bg-red-50) { border-radius: var(--uma-r-tool); }
 		#tool-dropdown-menu > button { border-radius: 0; }
 		#tool-dropdown-menu .w-7.h-7 { border-radius: var(--uma-r-tool); }
 		#tool-dropdown-menu span.rounded { border-radius: 0; }
-		/* T215（違いの一覧 40・41・43〜46）: 字を持たない箱の角。大きさ・場所・余白は変えない（枠は太さを残して色だけ透明にする）。
-		   40: 641px 以上のタイトルは、浮いたカード（角 16px・左右の余白）をやめて角の無い平らな帯（919: 幅は下のエリアと同じ。横いっぱいには広げない。枠は下の線だけ）
-		   （箱の大きさ・場所は直す前と同じ）。
-		   41・43・45・46 は面・角 3px、44 は画像の角 3px。42（結合画像の設定の模式図の紙）は取り下げ（角 6px のまま） */
+		/* 字を持たない箱の角（面・画像とも 3px）。枠は太さを残して色だけ透明にする（大きさ・場所を変えないため）。
+		   641px 以上のタイトルは、角の無い平らな帯（幅は下のエリアと同じ。枠は下の線だけ）。結合画像の設定の模式図の紙は対象にしない（角 6px） */
 		@media (min-width: 641px) {
 			body .site-header { border-radius: 0; border-color: transparent transparent var(--star-head-line); box-shadow: none; }
-			/* 919（2026-11-25）: 横いっぱいの帯と、映像を右に置く間の逃がし（body.cap-side）はやめた。 */
 		}
 		:is(#stitch-result-content, .video-result) > div.bg-white\/70, body .stitch-show { border-color: transparent; border-radius: var(--uma-r-tool); }
 		:is(#stitch-result-content, .video-result) > div.bg-white\/70 img.w-full { border-radius: var(--uma-r-tool); }
@@ -622,8 +590,8 @@
 		.rc-tbl-wrap, body #result-drawer .rc-tbl-wrap { border-radius: var(--uma-r-tool); }
 		.person-image-list .group.rounded-lg, #skillset-guide-img { border-radius: var(--uma-r-tool); }
 		#ocr-dict-box, #dev-log, :is(#stitch-result-content, .video-result) .rounded-lg.bg-amber-50 { border-radius: var(--uma-r-tool); }
-		/* T212-G（デザインの見直し。違いの一覧 2・12）: UmaStar の緑は「パッシブ」と「用意ができている」だけ。見出しのアイコン・件数の札・右下の項目・
-		   ツール切り替えの今のツールの行は、操作色の淡い地・帯の色にする（Deck 行きの印は css/shell.css の緑 #1b7756）。大きさ・場所は変えない */
+		/* UmaStar の緑は「パッシブ」と「用意ができている」だけ。見出しのアイコン・件数の札・右下の項目・
+		   ツール切り替えの今のツールの行は、操作色の淡い地・帯の色にする（Deck 行きの印は css/shell.css の緑） */
 		#tool-dropdown-menu > div.bg-green-50\/80 { background: var(--star-menu-cur); border-color: transparent; color: var(--uma-text-heading); }
 		#tool-dropdown-menu > div.bg-green-50\/80 > div:first-child { background: var(--star-head-m); color: var(--star-head-ink); }
 		#tool-dropdown-menu > div.bg-green-50\/80 p.text-green-900 { color: var(--uma-text-heading); }
@@ -634,21 +602,21 @@
 		label.upload-add.group:hover svg { color: var(--uma-text-heading); }
 		/* タブの番号の丸（選ぶ前）・バッジ（淡色・押せない。緑＝ピル「2nd Edition」と②の件数、赤＝①の件数） */
 		.step-tab-num { background: var(--star-tabnum-bg); color: var(--star-tabnum-text); }
-		/* T108: 「レース指定なし／本育成編成なし」の①のタブ（押せない）。①の中身は消さない。件数のバッジは出さない */
-		.step-tab:disabled { opacity: 1; color: var(--uma-off); cursor: not-allowed; }   /* T212-F（違いの一覧 9・デ63）: 薄くせず灰で示す */
+		/* 「レース指定なし／本育成編成なし」の①のタブ（押せない）。①の中身は消さない。件数のバッジは出さない */
+		.step-tab:disabled { opacity: 1; color: var(--uma-off); cursor: not-allowed; }   /* 薄くせず灰で示す */
 		.step-tab:disabled .step-tab-num { background: var(--uma-off-bg); color: var(--uma-off); }
 		.step-tab:disabled:hover { color: var(--uma-off); }
 		.step-tab:disabled .step-tab-badge { display: none; }
-		.stitch-show-item.is-off { opacity: 1; color: var(--uma-off); cursor: not-allowed; }   /* T212-F: 薄くせず灰で示す */
+		.stitch-show-item.is-off { opacity: 1; color: var(--uma-off); cursor: not-allowed; }   /* 薄くせず灰で示す */
 		.stitch-show-item.is-off input { cursor: not-allowed; }
 		.step-tab-badge--ready { background: var(--star-badge-green-bg); color: var(--star-badge-green-text); border-color: var(--star-badge-green-line); }
 		.step-tab-badge--ready { box-shadow: inset 0 0 0 1px var(--star-badge-green-line); }
 		.step-tab-badge--alert { background: var(--star-badge-red-bg); color: var(--star-badge-red-text); border-color: var(--star-badge-red-line); }
-		/* ==== 段G(6) 操作できる部品の強調（UmaStar だけ。Exam・Deck は変えない）====
+		/* ==== 操作できる部品の強調（UmaStar だけ。Exam・Deck は変えない）====
 		   4段階: 通常＝細い枠（1px）／設定済み＝細い枠＋うすい地色／選択中＝太い枠（2px。排他の選択＝どれか1つが選ばれている状態だけ）／
 		   主な操作＝塗りつぶし（1画面に1つ。.uma-btn--primary）。
 		   色は今のトークンだけ: 選択中の枠＝--uma-control-mark（ライトは濃い茶・ダークはクリーム色の輪）、設定済みの地＝--uma-control-soft。新しい色相は作らない。
-		   細い枠だけ、地との差が 3:1 に届くよう、同じ色相のまま少し濃い値 --usd-ui-line を置いた（ライト #8f7a52・ダークは今の --uma-aux-border のまま）。
+		   細い枠だけ、地との差が 3:1 に届くよう、同じ色相のまま少し濃い値 --usd-ui-line を使う。
 		   2px は「1px の枠＋内側の 1px の輪」にして、部品の大きさを変えない。 */
 		:root { --usd-ui-sel: var(--uma-control-mark); --usd-ui-set: var(--uma-control-soft); }
 		/* 通常 */
@@ -656,7 +624,7 @@
 		body .usd-roster-linkbtn, body .usd-circle-mark {
 			border: 1px solid var(--usd-ui-line); background-color: var(--uma-aux-bg); box-shadow: none;
 		}
-		/* T80（C-270）: オススメサポの「除外中」の左のアイコンの丸い枠も、ピルと同じ細い枠と地（core の .usd-out-pin.usd-out-pinsearch より強い指定にする） */
+		/* オススメサポの「除外中」の左のアイコンの丸い枠も、ピルと同じ細い枠と地（core の .usd-out-pin.usd-out-pinsearch より強い指定にする） */
 		body .usd-out-pin.usd-out-pinsearch { border-color: var(--usd-ui-line); background-color: var(--uma-aux-bg); }
 		body .usd-setbar-race, body .usd-roster-filtersel { height: 28px; border-radius: var(--uma-r-tool); color: var(--uma-text-heading); font-size: 11px; font-weight: 600; }
 		body .usd-roster-filtersel { padding-top: 0; padding-bottom: 0; }
@@ -676,7 +644,7 @@
 		body .usd-out-segbtn:not(.usd-out-optbtn):not(.usd-out-filterchip)[aria-pressed="true"], body .usd-roster-choice--on, body .usd-link-opt--on {
 			background-color: var(--uma-surface); border-color: var(--usd-ui-sel); color: var(--uma-text-heading); box-shadow: inset 0 0 0 1px var(--usd-ui-sel);
 		}
-		/* 2026-10-27（夜間のまとめ・作業4(1)）: イベントの小窓の選んだ選択肢のボタンは、太い枠（上のまま）に加えて、地を設定済みの色（--usd-ui-set）に */
+		/* イベントの小窓の選んだ選択肢のボタンは、太い枠（上のまま）に加えて、地を設定済みの色（--usd-ui-set）に */
 		body .usd-roster-choice--on { background-color: var(--usd-ui-set); }
 		/* タイル:通常は細い枠。太い枠は選んでいるものだけ（①＝いま選んでいる枠・オススメサポ＝自分で選んだ（固定した）カード） */
 		body .usd-out-card--pinned { border-color: var(--usd-ui-sel); }
@@ -685,22 +653,21 @@
 		body .usd-roster-umabox.usd-roster-pickbox--filled .usd-roster-clearbtn, :root[data-theme="dark"] body .usd-roster-umabox.usd-roster-pickbox--filled .usd-roster-clearbtn { color: var(--uma-text-subtle); border-left-color: var(--uma-border); }
 		body .usd-roster-umabox.usd-roster-pickbox--filled .usd-roster-clearbtn:hover, :root[data-theme="dark"] body .usd-roster-umabox.usd-roster-pickbox--filled .usd-roster-clearbtn:hover { background: var(--uma-surface-muted); color: var(--uma-text-heading); }
 		body .usd-roster-pickbox.usd-roster-pickbox--sel { border-color: var(--usd-ui-sel); box-shadow: inset 0 0 0 1px var(--usd-ui-sel); }
-		/* 進化の選択画面の進化先・「進化しない」の行（排他）は、2026-10-24 の見直しで core の CSS に移した（左 4px の縦バー＋選んでいる行は内側 2px の枠）。「進化 N／最大」のボタンは 1px（地色が付いた設定済み） */
+		/* 進化の選択画面の進化先・「進化しない」の行（排他）の見た目は core の CSS にある。「進化 N／最大」のボタンは 1px（地色が付いた設定済み） */
 		body .usd-evo-btn { border-width: 1px; }
-		/* ①②のリセットのシートのボタン（3つとも 2px だった）: 通常は細い枠（1px）。色（淡いピンク・赤み・細い枠の色）は今のまま */
+		/* ①②のリセットのシートのボタン: 通常は細い枠（1px） */
 		body .usd-reset-ops .usd-reset-soft, body .usd-reset-ops .usd-reset-danger, body .usd-reset-ops .uma-btn--ghost { border-width: 1px; }
 		body .usd-reset-ops .uma-btn--ghost { border-color: var(--usd-ui-line); }
-		/* 照合結果の絞り込み（すべて／誰かが検出／全員未検出。排他）: 通常は細い枠・選んでいるものは 2px（それまでは枠なし・選んでいるものは塗りつぶし） */
+		/* 照合結果の絞り込み（すべて／誰かが検出／全員未検出。排他）: 通常は細い枠・選んでいるものは 2px */
 		body .uma-pill { border: 1px solid var(--usd-ui-line); background-color: var(--uma-surface); }
 		body .uma-pill:hover:not(.active):not(:disabled) { background-color: var(--uma-surface-muted); }
 		body .uma-pill.active { background-color: var(--uma-surface); color: var(--uma-text-heading); border-color: var(--usd-ui-sel); box-shadow: inset 0 0 0 1px var(--usd-ui-sel); }
-		/* 特別な固有スキルの行（ダーク）: くすまない4色のグラデーション＋ピンクの縁と光 */
+		/* 特別な固有スキルの行（ダーク）: 4色のグラデーション＋左の縦バー（ピンク） */
 		:root[data-theme="dark"] .usd-roster-grow--unique {
 			background: linear-gradient(90deg, #1f7a64 0%, #2a62b5 35%, #7a40b8 70%, #b03a8a 100%);
-			/* 段G(5): 縁（ピンクの 1.5px）と光は無くし、左の縦バーに置き換えた。バーの色は 0530272 での縁の色（#ffc2ec）のまま。地のグラデーションは今のまま */
 			--usd-unique-row-bar: #ffc2ec;
 		}
-		/* 画像の上の小さな丸ボタン（✕）。T58: 操作色の塗りに、その上の文字の色。ダークは明るい縁（inset なので大きさは変えない） */
+		/* 画像の上の小さな丸ボタン（✕）。操作色の塗りに、その上の文字の色。ダークは明るい縁（inset なので大きさは変えない） */
 		.person-image-remove { background-color: var(--uma-control); color: var(--uma-control-text); box-shadow: inset 0 0 0 1px var(--uma-control-edge); }
 		/* ダーク: 金スキルの行の参考の Pt と、回復の名前の青（金の地の上で 4.5 以上）。特別な固有スキルの行の文字は白 */
 		/* 名前の色（回復・パッシブ・デバフ）は、ダークの本文の色（#f3f1ec）からライト以上に離す（色相はそのまま） */
@@ -708,12 +675,12 @@
 		:root[data-theme="dark"] body .usd-roster-grow--gold .usd-roster-skillname--heal, :root[data-theme="dark"] body .usd-ev-skill--gold .usd-ev-tone--heal, :root[data-theme="dark"] body .usd-roster-choice--on .usd-ev-tone--heal { color: #86c2ff; }
 		:root[data-theme="dark"] body .usd-roster-grow--gold .usd-roster-skillname--debuff, :root[data-theme="dark"] body .usd-ev-skill--gold .usd-ev-tone--debuff, :root[data-theme="dark"] body .usd-roster-choice--on .usd-ev-tone--debuff { color: #ffaaa2; }
 		:root[data-theme="dark"] .usd-roster-grow--gold .usd-roster-pt--ref { color: #cfc4a4; }
-		/* 2026-10-27（夜間のまとめ・作業4）: イベントの小窓のダーク。金の地の上の「未選択」の行の灰色は①の金の行の参考の Pt と同じ色に、
-		   選んだ選択肢の地（--usd-ui-set）の上の条件外・スキルなしの灰色は一段明るい灰色に（どちらも 4.5:1 に届かせるため。色相は灰のまま） */
+		/* イベントの小窓のダーク。金の地の上の「未選択」の行の灰色は①の金の行の参考の Pt と同じ色に、
+		   選んだ選択肢の地（--usd-ui-set）の上の条件外・スキルなしの灰色は一段明るい灰色に（どちらも 4.5:1 に届かせるため） */
 		:root[data-theme="dark"] body .usd-ev-skill--gold.usd-ev-skill--maybe :is(.usd-ev-skill-name, .usd-ev-skill-pt, .usd-ev-skill-desc) { color: #cfc4a4; }
 		:root[data-theme="dark"] body .usd-roster-choice--on :is(.usd-roster-choiceskill--dim, .usd-roster-choiceskill--none) { color: var(--uma-text-subtle); text-decoration-color: var(--uma-text-subtle); }
 		:root[data-theme="dark"] body .usd-roster-grow--unique :is(.usd-roster-skillname, .usd-roster-pt) { color: #ffffff; }
-		/* 「結合画像の設定」（T96・C-284）。チェックの一覧と模式図を並べる形は UmaExam の「結合画像の設定」（exam.html の .stitch-show）と同じ。
+		/* 「結合画像の設定」。チェックの一覧と模式図を並べる形は UmaExam の「結合画像の設定」（exam.html の .stitch-show）と同じ。
 		   中身は JS が作る（renderStitchPartsPanel）。色・余白は css/tokens.css のトークンから取る。共通CSSは触らず、このページに閉じる */
 		.stitch-show { display: flex; align-items: stretch; gap: var(--uma-sp-4);
 			margin-top: var(--uma-sp-3); padding: var(--uma-sp-3);
@@ -732,7 +699,7 @@
 		.stitch-show-check { flex-shrink: 0; width: 1rem; height: 1rem; margin-top: 1px; accent-color: var(--uma-control-mark); cursor: pointer; }
 		/* 模式図: 結合画像の並び。大きさは --u（模式図の幅の 1/100。既定 1.5px＝幅 150px）の倍数で決め、置き場所ごとに --u だけ変える。
 		   3列: 帯 → 上段〔理論値SP｜本育成編成｜因子周回編成〕 → 星取表＋3人の列 → 枠の見かた。
-		   2列（T106）: 実際の結合画像（T98-final-shots-3 の static-2col-on・2661×3961）の比率を測った値。幅を 100 として 親 43.4・祖 36・3列目 17、親の高さ 133（上の欄 44＋因子 89） */
+		   2列: 実際の結合画像の比率を測った値。幅を 100 として 親 43.4・祖 36・3列目 17、親の高さ 133（上の欄 44＋因子 89） */
 		.stitch-wire { --u: 1.5px; flex: 0 0 auto; width: calc(100 * var(--u)); }
 		.stitch-wire-sheet { display: flex; flex-direction: column; gap: calc(2 * var(--u)); padding: calc(3.4 * var(--u)); background: #fff;
 			border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-sm); box-sizing: border-box; width: 100%; }
@@ -756,7 +723,7 @@
 		.stitch-wire-head { display: flex; align-items: center; gap: calc(1.33 * var(--u)); height: calc(4 * var(--u)); }
 		.stitch-wire-head i { width: calc(4 * var(--u)); height: calc(4 * var(--u)); border-radius: 50%; background: var(--uma-border-strong); }
 		.stitch-wire-head b { display: block; width: 50%; height: calc(2 * var(--u)); border-radius: var(--u); background: var(--uma-text-subtle); }
-		/* 人の因子は2列（T106 の (2)(A)。実際の画面と同じ。3列の模式図にも当てはめる） */
+		/* 人の因子は2列（3列の模式図にも当てはめる） */
 		.stitch-wire-panels { display: grid; grid-template-columns: 1fr 1fr; gap: calc(1.33 * var(--u)) calc(.8 * var(--u)); padding: calc(1 * var(--u)); background: var(--uma-surface-sunken); align-content: start; }
 		.stitch-wire-row { display: block; min-width: 0; height: calc(3.33 * var(--u)); border-radius: 1px; background: #e2e2e2; border: 1px solid transparent; box-sizing: border-box; }
 		/* 人の列の行の枠: 分類マーカー OFF は全部シンプルの緑（STITCH_SIMPLE_COLOR と同じ）。ON は種類の色（.is-marker）。遺伝子の行はいつも遺伝子の色 */
@@ -773,7 +740,7 @@
 		.stitch-wire-legend b { display: block; flex: 1 1 auto; height: calc(2 * var(--u)); border-radius: var(--u); background: var(--uma-border-strong); }
 		.stitch-wire .is-hot { box-shadow: 0 0 0 2px var(--uma-focus-ring); }
 		:root[data-theme="dark"] .stitch-wire-sheet { background: var(--uma-surface-muted); }
-		/* 形の2択（T98・C-285。決定 156・157・179。モック lab/stitch-2col-video-mock.html の .seg）: 2つ並べたボタン・選んだほうを反転の塗り（今のトークン） */
+		/* 形の2択: 2つ並べたボタン・選んだほうを反転の塗り */
 		.stitch-cols { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 var(--uma-sp-1-5); border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); overflow: hidden; }
 		.stitch-cols-btn { min-height: 40px; border: 0; background: var(--uma-surface); color: var(--uma-text-heading); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
 			display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -783,23 +750,22 @@
 		.stitch-cols-btn i { display: inline-flex; gap: 2px; }
 		.stitch-cols-btn i b { display: block; width: 5px; height: 12px; border-radius: 1px; background: currentColor; }
 		.stitch-cols-btn i b.is-wide { width: 8px; }
-		/* 入れる人（T188・決定 791）: 「形」の2択の下に、ラベル＋3択（見た目は .stitch-cols-btn と同じ。押せない組は薄く） */
+		/* 入れる人: 「形」の2択の下に、ラベル＋3択（見た目は .stitch-cols-btn と同じ） */
 		.stitch-persons { display: flex; align-items: center; gap: var(--uma-sp-2); margin: 0 0 var(--uma-sp-1-5); }
 		.stitch-persons-label { font-size: 11px; font-weight: 700; color: var(--uma-text-heading); white-space: nowrap; }
 		.stitch-persons-seg { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); overflow: hidden; }
 		.stitch-persons-seg .stitch-cols-btn { min-height: 36px; font-size: 12px; padding: 0 4px; }
-		.stitch-persons-seg .stitch-cols-btn:disabled { opacity: 1; color: var(--uma-off); background: var(--uma-off-bg); cursor: default; }   /* T212-F: 薄くせず灰で示す */
-		/* 本育成結果のタブ（T188）を見ている間は、親A・親B のための部品を隠す（「静止画｜動画」は T193 から見せる） */
+		.stitch-persons-seg .stitch-cols-btn:disabled { opacity: 1; color: var(--uma-off); background: var(--uma-off-bg); cursor: default; }   /* 薄くせず灰で示す */
+		/* 本育成結果のタブを見ている間は、親A・親B のための部品を隠す（「静止画｜動画」は見せる） */
 		body.skillres-on #stitch-set-note, body.skillres-on #tier-marks-row, body.skillres-on #tier-marks-status, body.skillres-on #stitch-parts-panel,
 		body.skillres-on #adv-opts, body.skillres-on #preview-wrap, body.skillres-on #dev-wrap, body.skillres-on #quality-warn-wrap, body.skillres-on #error-wrap,
 		body.skillres-on #video-progress, body.skillres-on #video-error { display: none !important; }
-		/* T193: 本育成結果にも動画の入口ができたので、「静止画｜動画」は本育成結果のタブでも見せる（親A と同じ入口。前は場所を残して見えなくしていた） */
-		/* 2列の模式図（T98。T106 で実際の比率に。下の .w2-* の値は幅を 100 とした実測） */
+		/* 2列の模式図（下の .w2-* の値は幅を 100 とした実測） */
 		.stitch-wire-sheet--2 { gap: calc(1.5 * var(--u)); padding: calc(1.2 * var(--u)); width: fit-content; max-width: 100%; }
 		.stitch-wire-2 { display: flex; gap: calc(1 * var(--u)); align-items: stretch; }
 		.stitch-wire-2l { flex: none; width: calc(80 * var(--u)); display: flex; flex-direction: column; gap: calc(1.5 * var(--u)); }
 		.stitch-wire-2r { flex: none; width: calc(15.8 * var(--u)); display: flex; flex-direction: column; gap: calc(1.5 * var(--u)); }
-		/* T130: 編成は3列目（星取表の下）に1列に6枚 */
+		/* 編成は3列目（星取表の下）に1列に6枚 */
 		.stitch-wire-sheet--2 .stitch-wire-cards { width: auto; flex: none; grid-template-columns: 1fr; grid-auto-rows: calc(2.8 * var(--u)); gap: calc(.8 * var(--u)); }
 		.stitch-wire-sheet--2 .stitch-wire-sp { display: flex; flex-direction: column; gap: calc(1.2 * var(--u)); width: auto; height: calc(8.4 * var(--u)); flex: none; }
 		.stitch-wire-sheet--2 .stitch-wire-sp b { display: block; height: calc(1 * var(--u)); border-radius: 1px; background: var(--uma-border-strong); }
@@ -832,17 +798,17 @@
 		.stitch-wire-sheet--2 .stitch-wire-legend { padding-left: 0; }
 		.stitch-wire-sheet--2 .stitch-wire-legend b { flex: 0 0 40%; }
 		.stitch-wire-sheet--2 .stitch-wire-legend i { width: calc(2.6 * var(--u)); height: calc(1.8 * var(--u)); }
-		/* ③の6つのチェックは2列3行（T106 の (7)）。引き出し・右下のパネルは1列6行のまま */
+		/* ③の6つのチェックは2列3行。引き出し・右下のパネルは1列6行のまま */
 		#stitch-parts-panel .stitch-show-list { display: grid; grid-template-columns: max-content max-content; gap: var(--uma-sp-0-5) var(--uma-sp-1); }
 		#stitch-parts-panel .stitch-show-text { white-space: nowrap; }
 		/* 引き出しの中の「結合画像の設定」の「画像を更新」の段（exam.html と同じ）。骨格は css/shell.css の .uma-popover--drawer */
 		#stitch-drawer-pop, #stitch-settings-pop { --uma-popover-icon: var(--uma-stitch-accent); }
-		/* T272（おいもさんの決定 2026-12-21「幅1200px以上なら自動で並べる」）: PC の幅が足りて、照合結果と結合画像の両方があるときは、
+		/* PC の幅が足りて（1200px 以上）、照合結果と結合画像の両方があるときは、
 		   照合結果の引き出しの左に結合画像（#side-stitch-pane）を置いて並べる（タブは隠す）。.side は applySideMode が付け外す。
 		   結合画像の中身（#stitch-result-wrap）と設定の小窓（#stitch-drawer-pop）は、並べているあいだだけここへ移る。 */
 		#side-stitch-pane { display: none; }
 		@media (min-width: 1200px) {
-			/* 幅 = 左の欄 + 照合結果の表の幅（下の T100 の :has の幅 750px に合わせる。:has の規則より強くするため html を前に付ける） */
+			/* 幅 = 左の欄 + 照合結果の表の幅（下の :has の幅 750px に合わせる。:has の規則より強くするため html を前に付ける） */
 			#result-drawer.side { width: min(96vw, calc(clamp(380px, 36vw, 640px) + 750px)) !important; }
 			#result-drawer.side { display: grid; grid-template-columns: clamp(380px, 36vw, 640px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 			#result-drawer.side > .uma-drawer-header { grid-column: 1 / -1; grid-row: 1; }
@@ -850,12 +816,12 @@
 			#result-drawer.side > #side-stitch-pane { display: block; grid-column: 1; grid-row: 2; min-height: 0; overflow-y: auto; border-right: 1px solid var(--uma-border); background: var(--uma-drawer-bg); }
 			#result-drawer.side > .uma-drawer-body { grid-column: 2; grid-row: 2; min-height: 0; }
 		}
-		/* 右下のボタン群から開く「結合画像の設定」（T98）。下に固定した欄が出ている間は、右下のボタン群と同じだけ上げる（640px 以下の下からのシートは除く） */
+		/* 右下のボタン群から開く「結合画像の設定」。下に固定した欄が出ている間は、右下のボタン群と同じだけ上げる（640px 以下の下からのシートは除く） */
 		@media (min-width: 641px) {
 			body.has-upload-bar #stitch-settings-pop { bottom: calc(var(--uma-fab-edge) + var(--uma-fab-size) + var(--uma-fab-gap) + var(--upload-bar-h, 0px) + env(safe-area-inset-bottom, 0px)); }
 		}
 		.uma-popover-body .stitch-show { margin-top: 0; }
-		/* 引き出しの中の「結合画像の設定」（T106 の (11)）: 縦に大きく（下の段に上限）・余白を減らす・1列6行の右に模式図 */
+		/* 引き出しの中の「結合画像の設定」: 縦に大きく（下の段に上限）・余白を減らす・1列6行の右に模式図 */
 		#stitch-drawer-pop .uma-popover-head { padding-top: var(--uma-sp-1); padding-bottom: var(--uma-sp-1); }
 		#stitch-drawer-pop .uma-popover-body { padding: var(--uma-sp-2); }
 		#stitch-drawer-pop .stitch-show { padding: var(--uma-sp-2); gap: var(--uma-sp-2); }
@@ -865,37 +831,36 @@
 		.stitch-refresh-note { margin: 0; flex: 1 1 16rem; font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); color: var(--uma-warn-text); }
 		.stitch-refresh-note[hidden] { display: none; }
 		@media (max-width: 640px) {
-			/* 狭い画面でも③のパネルはチェックの一覧の右に模式図を置く（開いた最初の位置で両方見える。T98）。
-			   模式図の幅は、2列3行のチェック（約 204px）と余白を除いた残り（T106。--u が幅の 1/100）。
-			   スクロールせずに6つとも見えるよう、見出しと「3列｜2列」を同じ行に置き、行の余白を詰める（T106 の (7)。390×600 の静止画モードで下の欄より上） */
+			/* 狭い画面でも③のパネルはチェックの一覧の右に模式図を置く（開いた最初の位置で両方見えるように）。
+			   模式図の幅は、2列3行のチェック（約 204px）と余白を除いた残り（--u が幅の 1/100）。
+			   スクロールせずに6つとも見えるよう、見出しと「3列｜2列」を同じ行に置き、行の余白を詰める（390×600 の静止画モードで下の欄より上に収める） */
 			#stitch-parts-panel .stitch-show { gap: var(--uma-sp-2); padding: 6px 8px; }
 			#stitch-parts-panel .stitch-show-body { flex: none; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--uma-sp-1); }
 			#stitch-parts-panel .stitch-show-title { margin: 0; gap: var(--uma-sp-1); }
 			#stitch-parts-panel .stitch-cols { margin: 0 0 var(--uma-sp-1); }
 			#stitch-parts-panel .stitch-cols-btn { min-height: 30px; font-size: 12px; gap: 3px; }
 			#stitch-parts-panel .stitch-show-list { grid-column: 1 / -1; }
-			/* 入れる人（T188）: 狭い画面では行いっぱいに置き、字と余白を詰める（模式図を右へ押し出さない） */
+			/* 入れる人: 狭い画面では行いっぱいに置き、字と余白を詰める（模式図を右へ押し出さない） */
 			#stitch-parts-panel .stitch-persons { grid-column: 1 / -1; gap: var(--uma-sp-1); margin: 0 0 var(--uma-sp-1); }
 			#stitch-parts-panel .stitch-persons-seg .stitch-cols-btn { min-height: 28px; font-size: 11px; padding: 0 2px; white-space: nowrap; }
 			#stitch-parts-panel .stitch-show-item { padding-top: 1px; padding-bottom: 1px; }
 			#stitch-parts-panel .stitch-wire { align-self: flex-start; --u: min(1.5px, calc((100vw - 258px) / 100)); }
-			/* T205（決定 874）: 引き出しの小窓（#stitch-drawer-pop）の「入れる人」にも③と同じ置き方を当てる（字と余白を詰め、1行に）。
-			   模式図も③と同じ式で狭い画面だけ縮める（上限は小窓のいままでの 1.3px。390px 以上の幅は変わらない） */
+			/* 引き出しの小窓（#stitch-drawer-pop）の「入れる人」にも③と同じ置き方を当てる（字と余白を詰め、1行に）。
+			   模式図も③と同じ式で狭い画面だけ縮める（上限 1.3px） */
 			#stitch-drawer-pop .stitch-persons { gap: var(--uma-sp-1); margin: 0 0 var(--uma-sp-1); }
 			#stitch-drawer-pop .stitch-persons-seg .stitch-cols-btn { min-height: 32px; font-size: 11px; padding: 0 2px; white-space: nowrap; }
 			#stitch-drawer-pop .stitch-wire { --u: min(1.3px, calc((100vw - 258px) / 100)); }
 			/* 下からのシートの上限（shell.css は引き出しの半分）を、このパネルだけ広げる。「画像を更新」まで見えるように */
 			#stitch-drawer-pop { max-height: 82%; }
 			#stitch-parts-panel .stitch-show-item { padding-left: var(--uma-sp-1); padding-right: 0; }
-			/* T234（作業3・T232 の案D）: 親Aの「追加」の枠の高さを 60px にそろえる（小さいスマホの③で、6つのチェックを下の欄より上に収める） */
+			/* 親Aの「追加」の枠の高さは 60px（小さいスマホの③で、6つのチェックを下の欄より上に収める） */
 			.upload-add.person-drop-zone { height: 60px; min-height: 0; }
 		}
-		/* ===== 照合結果のスマホのヒートマップ（T100・C-290。exam.html と同じ形）=====
+		/* ===== 照合結果のスマホのヒートマップ（exam.html と同じ形）=====
 		   640px 未満の引き出し（#result-drawer の中）だけ。★の記号の代わりに人のマスを★の数で塗り、数字を出す
 		   （★0・未検出は塗りなし、★不明は斜線に「?」）。文字は 13px と 11px。列が5つ以上（.hm-dense）の表だけ 10px。
-		   緑の3段は段1 のモックで確かめた値（基準の面とマスの数字のコントラスト 4.5 以上）。
-		   T212-G（デザインの見直し。違いの一覧 16・デ53・デ55）: 塗りは琥珀の3段（見本 dg20 の既定の値。緑は「パッシブ」と「用意ができている」だけに使う）。
-		   ライトの★3 だけ、白い字との比 4.5 を保つため見本の #a66a00 を1段だけ濃い #a56900 にした（4.48 → 4.54） */
+		   塗りは琥珀の3段（緑は「パッシブ」と「用意ができている」だけに使うため）。マスの数字と地の比は 4.5 以上にする
+		   （ライトの★3 の #a56900 は白い字との比 4.54 で、これより明るくすると届かない） */
 		:root {
 			--star-hm-empty: #fffdf8; --star-hm-s1: #f6e3b4; --star-hm-n1: #4d3300; --star-hm-s2: #e9bd5a; --star-hm-n2: #3a2600; --star-hm-s3: #a56900; --star-hm-n3: #ffffff;
 			--star-hm-unk-base: #ece7dd; --star-hm-unk-line: #b5ab98; --star-hm-unk-text: #3d3428; --star-hm-gap: #f6eedf;
@@ -905,7 +870,7 @@
 			--star-hm-unk-base: #34322e; --star-hm-unk-line: #5c5a55; --star-hm-unk-text: #f3f1ec; --star-hm-gap: #1d1c1a;
 		}
 		.hm-num { display: none; }
-		/* 上の欄は地を塗らず、線と文字だけで親A・親Bを見分ける（決定 221） */
+		/* 上の欄は地を塗らず、線と文字だけで親A・親Bを見分ける */
 		#result-drawer #stat-grid > div { background-color: transparent !important; }
 		#result-drawer #stat-grid > div.hm-stat-bd { border-left: 2px solid var(--person-border-strong) !important; }
 		@media (max-width: 639.98px) {
@@ -973,9 +938,9 @@
 			#result-drawer .result-table.hm-dense th.hm-total-th { width: 34px; }
 			#result-drawer .result-table.hm-dense td:first-child { padding: 4px 2px 5px 4px; }
 		}
-		/* ===== 照合結果の引き出しの密度と幅（T100。決定 219・228・241・244。exam.html と同じ形）===== */
+		/* ===== 照合結果の引き出しの密度と幅（exam.html と同じ形）===== */
 		@media (min-width: 640px) {
-			/* 引き出しの幅の上限: 星取表の幅を基準に。検索とボタンの行が1行に入る幅まで表からはみ出す。結果が無いときは今の幅のまま */
+			/* 引き出しの幅の上限: 星取表の幅を基準に。検索とボタンの行が1行に入る幅まで表からはみ出す。結果が無いときは広げない */
 			#result-drawer:has(#result-wrap:not(.hidden)) { width: min(96vw, 530px); }
 			#result-drawer:has(#result-wrap:not(.hidden)):has(#stat-grid.hm-has-b) { width: min(96vw, 750px); }
 			#result-drawer .uma-drawer-content { padding: 8px 12px; }
@@ -1005,7 +970,7 @@
 			#result-drawer #result-copy-slot button { min-height: 0; height: 28px; padding: 0 10px; border-radius: var(--uma-r-tool); gap: 4px; font-size: 11px; }
 			#result-drawer #result-copy-slot svg { width: 12px; height: 12px; }
 
-			/* 表: 列を内容に近い幅へ（幅いっぱいに引き伸ばさない）。行を低く。列の並びは今のまま */
+			/* 表: 列を内容に近い幅へ（幅いっぱいに引き伸ばさない）。行を低く */
 			#result-drawer .rc-tbl-wrap { width: fit-content; max-width: 100%; margin-bottom: 12px; border-radius: 8px; }
 			#result-drawer .result-table { width: auto; }
 			#result-drawer .result-table th { padding: 3px 8px; border-bottom-width: 1px; font-size: 12px; line-height: 16px; white-space: nowrap; }
@@ -1028,16 +993,16 @@
 	<!-- トースト通知 -->
 	<!-- 右下は固定ナビ（FAB）が占めるので、トーストはその1段上に出す。
 	     位置はFABの寸法変数から計算するので、FABを大きくしても自動で追従する。
-	     オススメサポの小窓が開いている間は、core が --usd-toast-bottom を入れて小窓のフッターの上に出す（段7・2026-10-04）。 -->
+	     オススメサポの小窓が開いている間は、core が --usd-toast-bottom を入れて小窓のフッターの上に出す。 -->
 	<div id="toast" class="fixed z-50 transform translate-y-16 opacity-0 pointer-events-none flex items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm font-medium"
 		style="bottom: var(--usd-toast-bottom, calc(var(--uma-fab-edge) + var(--uma-fab-size) + var(--uma-sp-4) + env(safe-area-inset-bottom, 0px))); right: max(1.25rem, calc(50% - 512px));">
 		<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400" data-toast-icon="ok"></i>
-		<!-- 注意の知らせ（段13・A4）。注意の見た目は、ほかの注意書きと同じ alert-triangle と amber -->
+		<!-- 注意の知らせ。注意の見た目は、ほかの注意書きと同じ alert-triangle と amber -->
 		<i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 hidden" data-toast-icon="warn"></i>
 		<span id="toast-message">コピーしました</span>
 	</div>
 
-	<!-- 画面左下に固定した「元に戻す」（Deck の「即実行＋元に戻す」の受け皿。css/shell.css の .uma-undo-fab。C-55 の (4)(5)）。
+	<!-- 画面左下に固定した「元に戻す」（Deck の「即実行＋元に戻す」の受け皿。css/shell.css の .uma-undo-fab）。
 	     履歴がある間だけ出す（表示は renderDeckUndoButton が style.display で切り替える。hidden 属性は
 	     引き出しを開いている間の非表示に使う＝Deck の引き出しの中に Deck 自身の「元に戻す」があり二重に見えるため）。
 	     ①②③どのタブにいても同じ場所にあるので、①で本育成スキルを除外したときにもここに出る。 -->
@@ -1048,7 +1013,7 @@
 	</button>
 
 	<!-- 下端の余白は右下固定ナビ（FAB）のぶん。展開しても本文の最後が隠れないようにする。
-	     量は --uma-fab-reserve（スマホ18rem / PC20rem）。サブボタンの実高は
+	     量は --uma-fab-reserve（値は上の <style>）。サブボタンの実高は
 	     アイコン丸＋上下パディング＋罫線で決まり、44px より大きくなる点に注意。
 	     実際に足りているかは tests/visual の「最下部で本文がFABに被らない」で機械的に見ている。 -->
 	<div class="page-wrap w-full max-w-5xl mx-auto px-4 md:px-6 py-8 md:py-12">
@@ -1059,19 +1024,17 @@
 				<div class="absolute -top-16 -right-10 w-56 h-56 rounded-full bg-green-200/40 blur-3xl"></div>
 				<div class="absolute -bottom-20 -left-10 w-48 h-48 rounded-full bg-amber-200/30 blur-3xl"></div>
 			</div>
-			<!-- 段7b（⓪）: タイトル・ツール切替・？ を、375px でも1行に並べる（flex-row を常に）。 -->
+			<!-- タイトル・ツール切替・画面の色のボタンを、375px でも1行に並べる（flex-row を常に）。 -->
 				<div class="hdr-bar relative z-10 flex flex-row items-center justify-between gap-2 md:gap-4">
 					<!-- 左側：タイトルエリア -->
 					<div class="hdr-title min-w-0">
-					<!-- C-235: 「β版」「2nd Edition」「チャンミ/LoH用ツール」は消した（すべての幅）。タイトルは縮めない -->
+					<!-- タイトルは縮めない -->
 					<div class="hdr-row flex items-center flex-nowrap gap-x-2">
 						<h1 class="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-green-800 via-green-700 to-green-500 bg-clip-text text-transparent">Uma<span class="text-amber-400">Star</span> OCR</h1>
 					</div>
-					<!-- 3行の注意書き（OCR の精度・解像度・加工画像）は、段7（2026-10-03）に「使い方・注意」のポップアップの
-					     「注意」の欄へ移した（ヘッダーを短くするため。文言は変えていない）。 -->
 				</div>
 
-				<!-- C-235: レース条件の部品（帯から移した）。タイトルとボタンの間・ボタン寄せ。中身は core が描く（opts.raceSlot。新UIのときだけ） -->
+				<!-- レース条件の部品。タイトルとボタンの間・ボタン寄せ。中身は core が描く（opts.raceSlot。新UIのときだけ） -->
 				<div id="hdr-race-slot" class="hdr-race" hidden></div>
 
 				<!-- 右側：アクションボタン群 -->
@@ -1116,7 +1079,7 @@
 								</div>
 							</a>
 
-							<!-- 新しい Deck の α版（T92・段4 の 4-2）。URL に ? も # も付けない（恒久ルール32） -->
+							<!-- 新しい Deck の α版。URL に ? も # も付けない（恒久ルール32） -->
 							<a href="deck-alpha.html" id="tool-deck-alpha" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-100/80 transition-colors group cursor-pointer">
 								<div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
 									<i data-lucide="layers" class="w-4 h-4"></i>
@@ -1124,7 +1087,7 @@
 								<p class="text-xs font-bold text-slate-800 group-hover:text-indigo-700 transition-colors">Deck (αテスト)</p>
 							</a>
 
-							<!-- お知らせ（2nd Edition の告知）を、いつでも読み直せる（C-140・微調整2・E） -->
+							<!-- お知らせを、いつでも読み直せる -->
 							<button type="button" id="announce-menu-btn" onclick="openAnnounceFromMenu()" class="flex w-full items-center gap-3 p-2.5 mt-1 rounded-xl hover:bg-slate-100/80 transition-colors cursor-pointer text-left">
 								<span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0"><i data-lucide="bell" class="w-4 h-4"></i></span>
 								<span class="text-xs font-bold text-slate-800">お知らせ</span>
@@ -1152,8 +1115,8 @@
 						<span id="deck-mode-btn-label">旧UIへ</span>
 					</button>
 
-					<!-- 画面の色の切り替え（C-139・微調整1・C(13)）。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
-					     いまの状態はアイコンで示し、読み上げの名前にも入れる（仕組みは js/theme.js のまま。cycleTheme()）。使い方・注意の「？」の位置（「？」と小窓は削除した） -->
+					<!-- 画面の色の切り替え。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
+					     いまの状態はアイコンで示し、読み上げの名前にも入れる（仕組みは js/theme.js。cycleTheme()） -->
 					<button type="button" id="theme-cycle-btn" onclick="cycleTheme()" class="uma-btn uma-btn--secondary theme-cycle-btn" data-theme-state="auto" aria-label="画面の色：自動" title="画面の色：自動">
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="auto"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="light"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -1163,14 +1126,8 @@
 			</div>
 		</header>
 
-		<!-- 使い方ガイド（オーバーレイ）
-		     以前は本文の上に差し込むパネルで、開くと下の入力欄が押し下げられ、閉じるには
-		     ヘッダーのボタンまで戻る必要があった。手前に重ねる形にし、閉じる手段を
-		     ✕・「閉じる」・背景タップ・Esc の4つ用意してある。
-		     文面は「①でリストを用意 → ②で画像 → 判定 → 結果」の流れだけに絞り、
-		     画像の注意は撮影のときに要るものだけ残した（画質の注意はヘッダーにある）。 -->
-		<!-- 撮影ガイド（スキルセットOCR。使い方ガイドと同じオーバーレイの作り）
-		     入口「スキルセットのスクショで追加」を押すと毎回開き、ここから「スクショを選ぶ」でファイル選択へ進む
+		<!-- 撮影ガイド（スキルセットOCR。手前に重ねるオーバーレイ）
+		     入口「スクショで追加」を押すと毎回開き、ここから「スクショを選ぶ」でファイル選択へ進む
 		     ＝アップロードの画面そのものがガイドを兼ねる（開いた瞬間に例が見える）。「?」は置かない（入口が唯一の経路）。
 		     参考画像は SKILLSET_GUIDE_IMAGE（img/ の縮小版 WebP。読めなければ画像だけ消えて文は残る）。 -->
 		<div id="skillset-guide-backdrop" class="uma-overlay-backdrop" hidden onclick="closeSkillsetGuide()"></div>
@@ -1178,7 +1135,7 @@
 			<div class="help-head">
 				<h2 id="skillset-guide-title" class="help-title">
 					<i data-lucide="upload-cloud" class="w-4 h-4"></i>
-					<!-- 71セッション目・段6: 入口のボタンと同じ文言に揃える（「スキルセットのスクショで追加」→「スクショで追加」）。
+					<!-- 入口のボタンと同じ文言に揃える。
 					     ボタン側は core の既定（opts.screenshotEntry.label を省くとこの文字列が出る）を使っている。 -->
 					<span>スクショで追加</span>
 				</h2>
@@ -1191,7 +1148,7 @@
 				<p class="text-xs text-slate-500 mt-1">読み取った白スキルを、いま編集しているスキルセットに追加します。金スキルは対象外です。</p>
 				<!-- src は開くときに SKILLSET_GUIDE_IMAGE から入れる（空なら画像を出さない＝無い画像を取りに行って 404 を出さない） -->
 				<img id="skillset-guide-img" alt="スキルセット詳細画面の例" class="mt-3 rounded-lg border border-slate-200 max-h-[50vh] w-auto mx-auto block" hidden onerror="this.hidden = true">
-				<!-- C-132: 新UIのあいだ、誤認識の読み替え辞書（#ocr-dict-box）をここに移す -->
+				<!-- 新UIのあいだ、誤認識の読み替え辞書（#ocr-dict-box）をここに移す -->
 				<div id="skillset-guide-dict"></div>
 				<div class="mt-4 flex flex-wrap gap-2 justify-end">
 					<button type="button" class="uma-btn uma-btn--secondary" onclick="closeSkillsetGuide()">閉じる</button>
@@ -1203,7 +1160,7 @@
 			</div>
 		</div>
 
-		<!-- スキルパネルの切り出し画像を大きく見る（31セッション目）。撮影ガイドと同じ骨格で、
+		<!-- スキルパネルの切り出し画像を大きく見る。撮影ガイドと同じ骨格で、
 		     閉じ方も ✕・「閉じる」・背景タップ・Esc の4通り。.uma-overlay は z-index 111 で、
 		     スキル選択モーダル（core の .usd-modal・z-index 80）の上にそのまま重なる＝重ね順の変更は要らない。 -->
 		<div id="skillset-panel-backdrop" class="uma-overlay-backdrop" hidden onclick="closeSkillsetPanel()"></div>
@@ -1234,17 +1191,16 @@
 				<i data-lucide="x" class="w-4 h-4"></i>
 			</button>
 			<div class="notice-body">
-				<!-- 動画で取り込み（βテスト）のお知らせ（T182・2026-11-12）。文面・画像は js/announce.js の VIDEO.special が持つ。openUiNotice('video') が中身を作る -->
+				<!-- 動画で取り込み（βテスト）のお知らせ。文面・画像は js/announce.js の VIDEO.special が持つ。openUiNotice('video') が中身を作る -->
 				<div id="ui-notice-body-video" hidden></div>
 
-				<!-- 2026-11-01（C-260 の (b)）: 古いお知らせ（画面の切り替え〔layout〕・改修中〔alpha〕・収録〔catalog〕）の本文を外した。
-				     結合画像のリニューアルのお知らせ（C-260 の (c)・2026-11-01）。文面・画像は js/announce.js の STITCH が持つ。openUiNotice('stitch') が中身を作る -->
+				<!-- 結合画像のリニューアルのお知らせ。文面・画像は js/announce.js の STITCH が持つ。openUiNotice('stitch') が中身を作る -->
 				<div id="ui-notice-body-stitch" hidden></div>
 
-				<!-- 2nd Edition の告知（C-140・微調整2・E）。文面・画像は js/announce.js の ANNOUNCE が持つ（exam と共有）。openUiNotice('edition') が中身を作る -->
+				<!-- 2nd Edition の告知。文面・画像は js/announce.js の ANNOUNCE が持つ（exam と共有）。openUiNotice('edition') が中身を作る -->
 				<div id="ui-notice-body-edition" hidden></div>
 
-				<!-- 新シナリオへの対応の知らせ（段1a・2026-10-24。文面は 2026-10-25 に差し替え）。文面は js/announce.js の SCENARIO_PENDING が持つ（exam と共有）。openUiNotice('scenario') が中身を作る。
+				<!-- 新シナリオへの対応の知らせ。文面は js/announce.js の SCENARIO_PENDING が持つ（exam と共有）。openUiNotice('scenario') が中身を作る。
 				     小窓は1件ずつ出し、‹ n / N › で履歴の3件を行き来する（js/announce.js の history／decorate） -->
 				<div id="ui-notice-body-scenario" hidden></div>
 			</div>
@@ -1263,16 +1219,16 @@
 			<p class="old-ui-end-note-text">今後、新しい機能はこの画面には追加されません。<span class="old-ui-end-note-nb">画面上部の「新UIへ」</span>から、最新の画面に切り替えられます。</p>
 		</div>
 
-		<!-- ステップ1・2。別々のカードで縦に並べていたものを1枚に重ね、タブで切り替える。
-		     ①は一度用意したら触らないのに、②へ行くたびに①の全高を通り過ぎる必要があったため。 -->
+		<!-- ①②③は1枚のカードに重ね、タブで切り替える
+		     （縦に並べると、①は一度用意したら触らないのに、②へ行くたびに①の全高を通り過ぎることになるため）。 -->
 		<div class="main-card glass-card shadow-xs mb-6">
-			<!-- タブの id と画面の番号（C-51 の11節①）:
+			<!-- タブの id と画面の番号:
 			       step-tab-0 … ① 本育成編成（Deck連携モードだけ。旧UIでは hidden）
 			       step-tab-1 … ② 周回因子セット（旧UIでは「スキルリストを入力」）
 			       step-tab-2 … ③ 画像をアップロード
-			     ①を後から足したので id は 0 始まり。id を振り直すと既存の処理と検査の参照が全部変わるため、
+			     id は 0 始まり。id を振り直すと既存の処理と検査の参照が全部変わるため、
 			     画面の番号（丸数字の中身）は enterDeckMode / exitDeckMode が見えるタブの順に付け直す。 -->
-			<!-- 段8・B（C-120）: 共通の見出しの帯（セット名・✎・一覧・合計）。①②③の上に置き、スクロールしても画面の上に残す（sticky）。
+			<!-- 共通の見出しの帯（セット名・✎・一覧・合計）。①②③の上に置き、スクロールしても画面の上に残す（sticky）。
 			     中身は core の createTemplateManager（setBar）が描く。新UIだけ（旧UIでは hidden） -->
 			<div id="deck-set-bar" class="deck-set-bar" hidden></div>
 			<div class="step-tabs" role="tablist" aria-label="入力の手順" onkeydown="onStepTabKeydown(event)">
@@ -1280,8 +1236,7 @@
 					aria-controls="step-panel-0" aria-selected="false" tabindex="-1" onclick="selectStepTab(0)" hidden>
 					<span class="step-tab-num" aria-hidden="true">1</span>
 					<span class="step-tab-label">本育成編成</span>
-					<!-- 本育成で得るスキルの数（表に出ている●の数。段7の (2) で「除外X種」→「X種」に）。
-					     C-62 の (5) → C-63 の (2) でここへ移した。②の件数バッジと同じ位置・同じ形で、色だけ赤。
+					<!-- 本育成で得るスキルの数（表に出ている●の数）。②の件数バッジと同じ位置・同じ形で、色だけ赤。
 					     値は編成パネルの onSureCountChange が入れる。 -->
 					<span id="deck-roster-excluded" class="step-tab-badge step-tab-badge--alert" hidden></span>
 				</button>
@@ -1289,8 +1244,7 @@
 					aria-controls="step-panel-1" aria-selected="true" tabindex="0" onclick="selectStepTab(1)">
 					<span class="step-tab-num" aria-hidden="true">1</span>
 					<span id="step1-title" class="step-tab-label">スキルリストを入力</span>
-					<!-- ②の件数。①の「除外N種」と同じ形（.step-tab-badge）で、色だけ緑
-					     （揃っている＝--ready）。64セッション目・段E-3 に Tailwind の直書きから移した。
+					<!-- ②の件数。①の件数と同じ形（.step-tab-badge）で、色だけ緑（揃っている＝--ready）。
 					     出し入れは class の hidden で行う（JS が4か所で付け外ししている）。 -->
 					<span id="skill-count-badge" class="hidden step-tab-badge step-tab-badge--ready"></span>
 				</button>
@@ -1303,13 +1257,10 @@
 				</button>
 			</div>
 
-			<!-- ① 本育成編成（Deck連携モードだけ。C-51）。中身（編成パネル）は js/uma-skill-deck-core.js の
+			<!-- ① 本育成編成（Deck連携モードだけ）。中身（編成パネル）は js/uma-skill-deck-core.js の
 			     createRosterPanel() が #deck-roster-panel に描画する。選ばなくても②だけで使える（任意）。 -->
 			<div id="step-panel-0" class="step-panel" role="tabpanel" aria-labelledby="step-tab-0" hidden>
-				<!-- 見出しの行（「本育成のウマ娘/サポートカードの編成」「任意」）は段7（2026-10-03）で削除した
-				     （任意かどうかは示さない。パネルの名前は下の aria-label に残す）。
-				     **「?」（説明）は C-63 の (3) で削除した。** 使い方は「使い方・注意」にある。
-				     **αテスト中の注記（赤い注意書き）は段7c（2026-10-03）で削除した**（C-115）。 -->
+				<!-- 見出しの行は置かない（パネルの名前は下の aria-label に残す） -->
 				<div id="deck-roster-panel" aria-label="本育成のウマ娘/サポートカードの編成"></div>
 			</div>
 
@@ -1341,24 +1292,24 @@
 			     ここで作成・編集したテンプレートはUmaSkill Deck側にもそのまま反映される。 -->
 			<div id="deck-skill-body" class="hidden">
 				<div id="deck-loading-note" class="text-xs text-slate-500 mb-3">テンプレートを読み込んでいます…</div>
-				<!-- ② 周回因子セット（C-51 の11節①）。編成（①）は別のタブ #step-panel-0 に移した。
+				<!-- ② 周回因子セット。編成（①）は別のタブ #step-panel-0。
 				     見出しはタブが担うので、ここには枠も見出しも置かない。 -->
 				<div id="deck-template-panel"></div>
-				<!-- スキルセットOCR（フェーズa コミット4・改訂）: ゲームの「スキルセット詳細」画面のスクショから白スキルを読み取り、
-				     対象スキルセットへ足す。入口のボタン「スキルセットのスクショで追加」と「?」（撮影ガイド）は core の編集画面の
-				     入口の並び（「テキストで検索」の後ろ。2026-09-27 に右隣の「未収録スキルを追加」を廃止したので、いまは並びの最後）に、createTemplateManager の
+				<!-- スキルセットOCR: ゲームの「スキルセット詳細」画面のスクショから白スキルを読み取り、
+				     対象スキルセットへ足す。入口のボタン「スクショで追加」は core の編集画面の
+				     入口の並びに、createTemplateManager の
 				     screenshotEntry で出す。ここにあるのは、そのボタンが呼ぶ部品（ファイル選択・進捗・画像単位の知らせ）。
 				     読み取りは js/skillset-ocr.js、結果の選択と確定は core の openSkillRowsPicker（「テキストで検索」と同じ報告）。 -->
 				<div id="deck-ocr-status">
 					<input type="file" id="deck-ocr-files" accept="image/*" multiple hidden onchange="runSkillsetScreenshots(this.files)">
 					<p id="deck-ocr-progress" class="text-xs text-slate-500 mt-2" hidden></p>
-					<!-- 画像単位の知らせ（4b）。因子OCRの画質警告（#quality-warn-wrap）と同じ見た目。表示は classList の hidden -->
+					<!-- 画像単位の知らせ。因子OCRの画質警告（#quality-warn-wrap）と同じ見た目。表示は classList の hidden -->
 					<div id="deck-ocr-warn" class="hidden mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 whitespace-pre-line flex gap-2">
 						<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
 						<div id="deck-ocr-warn-content"></div>
 					</div>
-					<!-- 文字を読み取れなかったスキルパネル（31セッション目）。確定文面4aの置き換え。
-					     警告ではなく事実の知らせなので、4b の琥珀色ではなく落ち着いた地にする。
+					<!-- 文字を読み取れなかったスキルパネル。
+					     警告ではなく事実の知らせなので、上の知らせの琥珀色ではなく落ち着いた地にする。
 					     ここを要確認の行（ピッカーの中）とは**別の区画**にしたのは、注意書きが指している
 					     「テキストで検索」「条件でスキルを検索」の入口がピッカーの外＝編集画面にあるため。
 					     読み取れなかった行が1つ以上あるときだけ出す（0のときは見出しごと出さない）。 -->
@@ -1368,16 +1319,9 @@
 						<div id="deck-ocr-panels-list" class="mt-2 flex flex-wrap gap-2"></div>
 					</div>
 				</div>
-				<!-- 「元に戻す」はここ（②のパネルの下・インライン）ではなく、画面左下に固定した #deck-undo-btn に移した
-				     （C-55 の (4)(5)。①で除外したときにも同じ場所に出る）。
-				     **同じ場所にあった選択の注記（#deck-selected-note・「✓「◯◯」のN種＋…を照合します」）は
-				     68セッション目に削除した。** この注記に固有の情報が1つも無かったため ――
-				     セット名は直前に自分で選んだ操作の繰り返し、因子・遺伝子の内訳は②の B・C のチェックが
-				     すでに示している、「N種」は結果の「対象スキル数」カードが出している。
-				     （切り替え直後に画面外へ出る問題も、これで消えた。位置の調整は要らなくなった。） -->
 			</div>
 
-			<!-- 誤認識の読み替え辞書（任意）。C-132: 新UIでは「スクショで追加」の小窓（#skillset-guide-dict）へ移す（enterDeckMode）。
+			<!-- 誤認識の読み替え辞書（任意）。新UIでは「スクショで追加」の小窓（#skillset-guide-dict）へ移す（enterDeckMode）。
 			     旧UIではここ（#ocr-dict-home）に戻す。保存の形・中身・効く処理は変えない（id はそのまま） -->
 			<div id="ocr-dict-home">
 			<details id="ocr-dict-box" class="group mt-4 rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden">
@@ -1390,9 +1334,7 @@
 					<i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
 				</summary>
 				<div class="p-4 pt-1 border-t border-slate-200/60">
-					<!-- 何をするものかを1行で言い切り、書き方と入手先は箇条書きに分ける。
-					     以前は同じ内容を1つの段落に詰めていて、どこまでが説明でどこからが
-					     手順なのかを読み分ける必要があった。 -->
+					<!-- 何をするものかを1行で言い切り、書き方と入手先は箇条書きに分ける。 -->
 					<p class="text-[11px] text-slate-500 leading-relaxed mb-1.5">
 						OCRの読み取りミスを補正します。1行に1組ずつ記述してください。内容はブラウザに自動保存されます。
 					</p>
@@ -1414,16 +1356,15 @@
 			<!-- ステップ2：親A・祖A1・祖A2（＋任意で親B・祖B1・祖B2）の画像アップロード -->
 			<div id="step-panel-2" class="step-panel" role="tabpanel" aria-labelledby="step-tab-2" hidden>
 
-			<!-- 親Aセット・親Bセットは帯のタブで切り替える（C-54 の (1)。それまでは「＋ 親Bセットも追加する」で
-			     B を開閉していた）。両方のパネルは常に DOM にあり（見えていないほうは hidden）、アップロード済みの
+			<!-- 親Aセット・親Bセットは帯のタブで切り替える。
+			     両方のパネルは常に DOM にあり（見えていないほうは hidden）、アップロード済みの
 			     画像は保持される。OCR と画像結合は「画像のあるセット」を対象にし、どちらのタブを見ているかは関係ない。
 			     タブの色は結果の表と同じ（親A＝青 .person-col-blue／親B＝赤 .person-col-red）。 -->
-			<!-- 段8・E（C-120）: シナリオ因子／遺伝子のチェック（節の ON/OFF）とそれぞれの「?」。②から③のパネルの先頭の1行へ移した。
-			     中身は core の createTemplateManager（scopesBar）が描く。
-			     T56（C-258 の (2)-1）: この行は画面に出さない（いつも hidden）。遺伝子はいつも OCR の対象・シナリオ因子は対象外（FACTOR_SCOPE_OCR）。
+			<!-- シナリオ因子／遺伝子のチェック（節の ON/OFF）とそれぞれの「?」の置き場。中身は core の createTemplateManager（scopesBar）が描く。
+			     この行は画面に出さない（いつも hidden）。遺伝子はいつも OCR の対象・シナリオ因子は対象外（FACTOR_SCOPE_OCR）。
 			     置き場は core が節のチェックを②へ戻さないために残す（保存の形〔template.scopes〕は変えない） -->
 			<div id="deck-scopes-bar" class="deck-scopes-bar" hidden></div>
-			<!-- 右端は入れ方の切り替え「静止画｜動画」（T106・決定 273。「3列｜2列」と同じ見た目の作り。動画はαテスト・UmaStar だけ）。押された状態は applyUploadMode() が入れる -->
+			<!-- 右端は入れ方の切り替え「静止画｜動画」（「3列｜2列」と同じ見た目の作り）。押された状態は applyUploadMode() が入れる -->
 			<div class="uma-subtabs-row video-tabrow mb-3">
 				<div id="personset-tabs" data-usd-el="personset-tabs" onkeydown="onPersonSetTabKeydown(event)"></div>
 				<div id="upload-mode" class="upload-mode" role="group" aria-label="画像の入れ方">
@@ -1431,16 +1372,12 @@
 					<button type="button" class="upload-mode-btn" data-upload-mode-btn="video" aria-pressed="false" onclick="setUploadMode('video')"></button>
 				</div>
 			</div>
-			<!-- multiple: iPhone の写真の一覧の画面を複数選択にする。1本も選ばずに完了（右上のチェック）すると 0本で戻り、何も読まずに③のまま（T90）。使うのは1本目だけ -->
+			<!-- multiple: iPhone の写真の一覧の画面を複数選択にする。1本も選ばずに完了（右上のチェック）すると 0本で戻り、何も読まずに③のまま。使うのは1本目だけ -->
 			<input id="video-file-input" type="file" accept="video/*" multiple class="hidden" onchange="onVideoFileInput(this)" />
 			<div id="personset-A-wrap" class="mb-3"></div>
 			<div id="personset-B-wrap" class="mb-3" hidden></div>
-			<!-- 本育成結果（T188）。タブ「本育成結果」を選んでいる間だけ見せる（selectSkillResultTab）。中身は js/skill-result.js -->
+			<!-- 本育成結果。タブ「本育成結果」を選んでいる間だけ見せる（selectSkillResultTab）。中身は js/skill-result.js -->
 			<div id="skillres-wrap" class="mb-3" hidden></div>
-
-			<!-- 「高度な解析オプション」は T56（C-258 の (2)-8）で、このパネルのいちばん下の「!」へ移した（#adv-opts） -->
-
-			<!-- OCR の進み具合のゲージ（#progress-wrap）は T123（C-324・決定 404）で無くした。進み具合は押したボタンの中に出す（startBtnBusy） -->
 
 			<!-- 画質警告表示（対象外として除外した画像がある場合） -->
 			<div id="quality-warn-wrap" class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 whitespace-pre-line flex gap-2">
@@ -1454,18 +1391,9 @@
 				<div id="error-content"></div>
 			</div>
 
-			<!-- ボタンは3つ。**並び・大きさ・色は exam.html と同じ**にしてある（C-62 の (8)）。
-			     exam … OCR処理を開始する（黒塗り・大） → OCR処理＋画像結合を開始する（枠線・大）
-			     special … 上の2つに加えて「画像を結合する」（標準の大きさ・白地＋罫線）が3つ目に付く。
-			     C-61 では special だけ一体のボタンを先頭に置いていたが、2つのツールを行き来する人には
-			     並びが入れ替わるほうが負担になるので、exam に合わせて戻した。
-			     3つ目の「画像を結合する」は special だけの操作で、**残す**（スキルリスト未入力でも
-			     押せることを special が保ってきた仕様で、やめると退行になる）。
-			     文言は「（SNS投稿用）」から「（OCRしない）」へ変えた ―― このボタンの他との違いは
-			     出力の用途ではなく「OCRを走らせないこと」なので、そこを言う。
-			     T56（C-258 の (2)-9）: special は「OCR処理を開始する」を消し、一体のボタンを先頭の主なボタン（黒塗り）にした。
-			     名前の「（高負荷）」も外した（exam も同じ）。ボタンは2つ（一体のボタン → 画像を結合する）。
-			     T76（C-258 の T69 への回答 6）: 2つのボタンは画面の下に固定した欄（#upload-bar）に入れる。注記・種類の枠・「!」は今の流れのまま -->
+			<!-- 処理のボタンは2つ（一体のボタン＝主・黒塗り → 画像を結合する）。画面の下に固定した欄（#upload-bar）に入れる。
+			     「画像を結合する」は**残す**（スキルリスト未入力でも押せることを保ってきた仕様で、やめると退行になる）。
+			     文言の「（OCRしない）」は、このボタンの他との違いが「OCRを走らせないこと」なので付けている。 -->
 			<div id="upload-bar" class="upload-bar"><div class="upload-bar-in">
 			<button id="process-stitch-btn" type="button" onclick="processImagesAndStitch()" class="uma-btn uma-btn--primary uma-btn--lg w-full" disabled>
 				<i data-lucide="layers" class="w-4 h-4"></i>
@@ -1480,9 +1408,7 @@
 				<span>画像を結合する（OCRしない）</span>
 			</button>
 			</div></div><!-- /#upload-bar -->
-			<!-- 結合の注記。**exam.html と同じ文面**にしてある（段1）。
-			     それまでは special が「1枚だけならエラー」、exam が「枚数が多いほど時間がかかる」と、
-			     互いに相手の注意が抜けていた。片方を直すときはもう片方も直すこと。 -->
+			<!-- 結合の注記。**exam.html と同じ文面**にしてある。片方を直すときはもう片方も直すこと。 -->
 			<p id="stitch-set-note" class="mt-1.5 text-[11px] text-slate-400 text-center">※親Aセット・親Bセットそれぞれで1枚にまとめて結合画像を生成します。</p>
 
 			<!-- 分類の印を結合画像に付けるかの切り替え（C-58 の作業C。段5〔C-227〕から印ではなく種類の枠。保存キー・id は同じ）。結果画像の見た目が変わる設定なので、
@@ -1495,24 +1421,19 @@
 				<input type="checkbox" id="opt-tier-marks" class="rounded text-[var(--uma-control)] focus:ring-[var(--uma-focus-ring)] w-4 h-4" checked onchange="setTierMarksEnabled(this.checked)">
 				<span>種類の枠（周回サポカ・サポカ外・その他）を付ける</span>
 			</label>
-			<!-- 「結合画像の設定」（T96・C-284。おいもさんの決定 112・116〜118）。新UI では上の「種類の枠」のチェックの代わりにこれを出す
-			     （旧UI は今までどおり上のチェック。恒久ルール20。出し分けは updateStitchPartsPlacement）。
-			     中身は renderStitchPartsPanel（チェック5つ＋模式図。UmaExam の「結合画像の設定」と同じ形）。保存キーは uma-special-stitch-parts -->
+			<!-- 「結合画像の設定」。新UI では上の「種類の枠」のチェックの代わりにこれを出す
+			     （旧UI は上のチェック。出し分けは updateStitchPartsPlacement）。
+			     中身は renderStitchPartsPanel（チェック＋模式図。UmaExam の「結合画像の設定」と同じ形）。保存キーは uma-special-stitch-parts -->
 			<div id="stitch-parts-panel" hidden></div>
 
-			<!-- 印を付けられるかどうかの状態表示（段0。C-59 の案(a)）。
+			<!-- 印を付けられるかどうかの状態表示。
 			     結合はOCRと独立して押せるので、OCRを回していない・周回因子セットを選んでいない・
-			     旧UIにいる、のいずれでも**印が黙って出ない**状態になる（C-58 で印を足したときに
-			     できた穴）。押したあとのトーストではなく**押す前に読める場所**へ出す。
+			     旧UIにいる、のいずれでも**印が黙って出ない**状態になる。押したあとのトーストではなく**押す前に読める場所**へ出す。
 			     文面の組み立ては tierMarksStatusText()。 -->
 			<p id="tier-marks-status" class="mt-1 text-[11px] text-center leading-relaxed"></p>
 
-			<!-- 画像結合の進捗バー（#stitch-progress-wrap）は T123（C-324・決定 404・407）で無くした。進み具合は押したボタンの中に出す（startBtnBusy） -->
-
-			<!-- 「高度な解析オプション」で出るもの（切り出しプレビュー・開発ログ）。
-			     以前は照合結果の引き出しのいちばん下にあったが、オプションを入れた場所から遠く、
-			     結果を読む流れの邪魔でもあったので、処理を始めるボタンの下へ移した。
-			     オプションを切れば隠れる（renderPreview / renderDevLog）のは今までどおり。 -->
+			<!-- 「高度な解析オプション」で出るもの（切り出しプレビュー・開発ログ）。オプションを切れば隠れる（renderPreview / renderDevLog）。
+			     照合結果の引き出しの中には置かない（オプションを入れた場所から遠く、結果を読む流れの邪魔になるため）。 -->
 			<!-- 切り出し画像プレビュー -->
 			<div id="preview-wrap" class="hidden border-t border-slate-200 pt-6 mt-6">
 				<h3 class="text-xs font-bold text-slate-700 mb-3 flex items-center gap-1.5">
@@ -1536,9 +1457,8 @@
 				<div id="dev-log" class="dev-log rounded-xl border border-amber-200 bg-amber-50/80 p-4 text-amber-900 max-h-80 overflow-y-auto"></div>
 			</div>
 
-			<!-- 高度な解析オプション（T56・C-258 の (2)-8。モック T43 の形）。パネルのいちばん下の左に、丸の線の中の灰色の「!」だけを置く
-			     （押せる範囲 44px。画質の警告・エラーの「!」は三角・黄／赤なので、丸・灰の線で分ける）。押すとすぐ下に今の2つが開く。
-			     2つのチェックの id（opt-devlog・opt-preview）と中身は今までどおり。exam.html と同じ作り -->
+			<!-- 高度な解析オプション。パネルのいちばん下の左に、丸の線の中の灰色の「!」だけを置く
+			     （押せる範囲 44px。画質の警告・エラーの「!」は三角・黄／赤なので、丸・灰の線で分ける）。押すとすぐ下に2つのチェックが開く。exam.html と同じ作り -->
 			<div id="adv-opts" class="adv-opts">
 				<button type="button" id="adv-opts-btn" class="adv-opts-btn" aria-expanded="false" aria-controls="adv-opts-panel" aria-label="高度な解析オプション" title="高度な解析オプション" onclick="toggleAdvancedOptions()"><span aria-hidden="true">!</span></button>
 				<div id="adv-opts-panel" class="adv-opts-panel" hidden>
@@ -1573,17 +1493,16 @@
 		// skillList     … 照合・表の**並び**に使う（スキル → 因子）。コピー用データの行もこの並び。
 		// skillOnlyList … 「スキル」と付く数を数えるのはこちら（因子を含めない）。
 		// factorOnlyList… 選んでいる節（B・C）の因子だけ。因子の数はここから出す。
-		//                 **表に出すときは節ごとに数え直して並べる**（段F-2。countFactorsByScope）。
+		//                 **表に出すときは節ごとに数え直して並べる**（countFactorsByScope）。
 		// 3つは onDeckScopeSelected() / parseSkillList() が同時に作り直す（片方だけ古い、が起きないように）。
-		// **exam の3本立て（C-68 の5節）と同じ形**にしてある。
 		let skillList = [];
 		let skillOnlyList = [];
 		let factorOnlyList = [];
 		// 因子の名前（正規化後）。印を出すかどうかと、誤マッチのガードの判定に使う
 		let factorNormSet = new Set();
-		// 因子の名前（正規化後）→ 印の種類（'factor' / 'gene'）。段G で印を節ごとに分けたので、
-		// 「因子かどうか」だけでは足りず、**どちらの節か**を引く必要が出た。
-		// **段F-2 からは数え分けもここを引く**（countFactorsByScope）。印と数が同じ出どころなので、
+		// 因子の名前（正規化後）→ 印の種類（'factor' / 'gene'）。印は節ごとに違うので、
+		// 「因子かどうか」だけでは足りず、**どちらの節か**を引く必要がある。
+		// **数え分けもここを引く**（countFactorsByScope）。印と数が同じ出どころなので、
 		// 「◇が付いているのに遺伝子として数えられていない」が起こらない。
 		let factorMarkByNorm = new Map();
 		let skillIndex = [];
@@ -1596,26 +1515,23 @@
 		let ocrErrorDictionary = {};
 		const DICT_STORAGE_KEY = 'uma-special-ocr-dict';
 
-		// 「親Aセット（親A+祖A1+祖A2）」「親Bセット（親B+祖B1+祖B2）」の2セット構成。
-		// Examと同じ「因子元の系統」の考え方・命名・親-祖-祖のツリー図デザインを
-		// そのままSpecialにも適用する（当初は単純な3人×2セットとして実装したが、
-		// デザインの一貫性のためExamと同一の家系ラベル・ビジュアルに統一した）。
-		// 2セットは帯のタブで切り替える（C-54。selectPersonSet()）。スキルリストは
+		// 「親Aセット（親A+祖A1+祖A2）」「親Bセット（親B+祖B1+祖B2）」の2セット構成（命名・色は exam.html と同じ）。
+		// 2セットは帯のタブで切り替える（selectPersonSet()）。スキルリストは
 		// 2セットで共通（1つのリストで親A〜祖B2まで全員を照合する）。
 		const PERSON_SETS = [
 			{ id: 'A', label: '親Aセット', hue: 'blue' },
 			{ id: 'B', label: '親Bセット', hue: 'red' }
 		];
 		const PERSON_LABELS = ['親A', '祖A1', '祖A2', '親B', '祖B1', '祖B2'];
-		// バッジ・統計カードの配色。Examと同様に、セット単位の色相（青系統/赤系統）を
+		// バッジ・統計カードの配色。セット単位の色相（青系統/赤系統）を
 		// そのセット内の3人全員に適用する（PERSON_SETSのhueから自動生成）。
 		const PERSON_COLORS = [];
 		PERSON_SETS.forEach(set => { PERSON_COLORS.push(set.hue, set.hue, set.hue); });
-		// video … 動画から入れた人だけ { files, shifts, uncertain, expanded }（動画V1-2・T59）。files がその人の枠の画像と同じ並びのときだけ、
+		// video … 動画から入れた人だけ { files, shifts, uncertain, expanded }。files がその人の枠の画像と同じ並びのときだけ、
 		// 結合は選ぶときのずれで組み立てる（composePerson）。利用者がその人の枠の画像を消す・足すをしたら null（stitchOnePerson に戻る）。保存はしない
 		const persons = PERSON_LABELS.map(() => ({ files: [], video: null }));
 		let personResults = PERSON_LABELS.map(() => null); // matchAllSkillsWithStars() の戻り値を格納
-		// 結合画像に分類の印を焼くために控えるもの（C-58 の作業C）。personResults[p].skillSources の
+		// 結合画像に分類の印を付けるために控えるもの。personResults[p].skillSources の
 		// 添字は personLines[p] を指し、personGeometry[p] は画像ごとの { rows, columnXs, scale, … }。
 		let personLines = PERSON_LABELS.map(() => null);
 		let personGeometry = PERSON_LABELS.map(() => null);
@@ -1624,10 +1540,9 @@
 		 * 共通CSS（css/tokens.css / common.css / shell.css）の版の照合
 		 *
 		 * 古い版がキャッシュに残ったまま新しいHTMLが読まれると、
-		 * 「直したはずなのに直っていない」状態になる（js側で実績がある）。
+		 * 「直したはずなのに直っていない」状態になる。
 		 * 3ファイルはそれぞれ :root に同じ版数の印を持つ。このページが読む3つを
 		 * 全部読み、期待値と食い違うものがあれば警告する。
-		 * common.js が版数を文字列定数で持っているのと同じ方式。
 		 * ============================================================ */
 		const EXPECTED_COMMON_CSS_VERSION = '2026-11-23c';
 		// このページが読む共通CSSと、それぞれの版の印
@@ -1701,17 +1616,17 @@
 			restoreOcrDictionary();
 			initStitchSaveName();
 			loadTierMarksChoice();
-			// 結合画像の設定（T96）: ③（模式図つき）と結合画像の引き出しの中（模式図つき・見出しなし。模式図は T106 の (11)）の2か所に置き、保存値を読む
+			// 結合画像の設定: ③（模式図つき）・結合画像の引き出しの中（模式図つき・見出しなし）・右下のボタン群のパネル（模式図・見出しなし）の3か所に置き、保存値を読む
 			renderStitchPartsPanel(document.getElementById('stitch-parts-panel'), { idPrefix: '' });
 			renderStitchPartsPanel(document.getElementById('stitch-parts-panel-drawer'), { idPrefix: 'drawer-', title: false });
 			renderStitchPartsPanel(document.getElementById('stitch-parts-panel-fab'), { idPrefix: 'fab-', wire: false, title: false });
 			loadStitchParts();
-			// 引き出しの中のタブ（C-62 の (9)）を初期状態（どちらも「（なし）」で押せない）にする
+			// 引き出しの中のタブを初期状態（どちらも「（なし）」で押せない）にする
 			updateResultTabs();
 			// どちらのUIで開くかを決める（未読なら新UI＋告知モーダル）。
 			// 初期化が済んでから出したいので、ここを通す時点で他の準備は終わっている。
 			initUiMode();
-			// 既定は旧UIなので、Deckの入口は出さない状態から始める
+			// Deck の入口は新UIのあいだだけ出す
 			// （マークアップ側にも hidden を書いてあるが、状態を1か所で決められるようここでも通す）。
 			updateDeckEntryVisibility();
 			if (window.lucide) lucide.createIcons();
@@ -1782,8 +1697,8 @@
 			}
 		});
 
-		/* 画面の色の切り替えボタン（C-139・微調整1・C(13)）。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
-		   仕組みは js/theme.js（UmaTheme・保存の鍵・OS の設定への追従）のまま。いまの状態はアイコン（data-theme-state）と、
+		/* 画面の色の切り替えボタン。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
+		   仕組みは js/theme.js（UmaTheme・保存の鍵・OS の設定への追従）。いまの状態はアイコン（data-theme-state）と、
 		   読み上げの名前（aria-label）に出す。他のタブ・引き出しで選び直したときは storage イベントで追従する。 */
 		const THEME_CYCLE_ORDER = ['auto', 'light', 'dark'];
 		const THEME_CYCLE_LABEL = { auto: '自動', light: 'ライト', dark: 'ダーク' };
@@ -1804,7 +1719,7 @@
 		}
 		window.addEventListener('storage', (e) => { if (e.key === 'uma-tools-theme' || e.key === null) syncThemeCycleBtn(); });
 		document.addEventListener('DOMContentLoaded', syncThemeCycleBtn);
-		// kind … 'warn' で注意のアイコン（段13・A4）。それ以外は完了のアイコン
+		// kind … 'warn' で注意のアイコン。それ以外は完了のアイコン
 		function showToast(msg, kind) {
 			const toast = document.getElementById('toast');
 			document.getElementById('toast-message').textContent = msg;
@@ -1825,7 +1740,7 @@
 			factorOnlyList = [];
 			factorNormSet = new Set();
 			factorMarkByNorm = new Map();
-			// T157（決定 630・631）: ◎ は因子の画面に出ないので照合の索引に入れない（○ と正規化が同じで、○ の行が ◎ でも出ていた）。
+			// ◎ は因子の画面に出ないので照合の索引に入れない（○ と正規化が同じなので、入れると ○ の行が ◎ でも出る）。
 			// リスト（skillList）には残す。◎ だけを書いたときは、○ の行は出ない
 			skillIndex = skillList.filter(raw => !isDoubleCircleSkillName(raw)).map(raw => ({ raw: raw, norm: normalizeText(raw) }));
 
@@ -1853,10 +1768,8 @@
 		/* ============================================================
 		 * 親A/祖A1/祖A2（親Bセットも同様）のアップロード欄
 		 * ============================================================ */
-		// 人の欄の見出しは、上の図と同じ「親A」「祖A1」「祖A2」を文字だけで出す（T56・C-258 の (2)-3 の (ア)。
-		// それまでの丸の印〔親・祖1・祖2〕は消した。高さは丸のあったときと同じ 24px）
-		// T76（C-258 の T69 への回答 1・3・4）: 人の欄は枠の無い列（.upload-col）。画像を足すボタンの見える字は「追加」（76px）、
-		// 今の文「親Aのスクショを選択」は読み上げ名と title に残す。サムネイルは縦1列（.upload-thumbs）
+		// 人の欄は枠の無い列（.upload-col）。見出しは「親A」「祖A1」「祖A2」を文字だけで出す。画像を足すボタンの見える字は「追加」、
+		// 「親Aのスクショを選択」は読み上げ名と title に入れる。サムネイルは縦1列（.upload-thumbs）
 		function buildPersonUploadCard(idx) {
 			const label = PERSON_LABELS[idx];
 			return `
@@ -1875,12 +1788,11 @@
 				</div>`;
 		}
 
-		// T76（C-258 の T69 への回答 5）: 3列の上の家系の図（親A → 祖A1・祖A2 の丸。buildSetTreeDiagram）は消した（列の見出しと同じことを言っていたため）
 		function buildSetPanel(setIdx) {
 			const set = PERSON_SETS[setIdx];
 			const baseIdx = setIdx * 3;
 			const cards = [0, 1, 2].map(r => buildPersonUploadCard(baseIdx + r)).join('');
-			// T56（C-258 の (2)-2）: 見出し「親Aセット（1人分だけでもOK）」は消した（図と入力欄で分かるため）。「セットをクリア」はパネルの右上に重ねる
+			// 「セットをクリア」はパネルの右上に重ねる
 			return `
 				<div class="upload-set-panel ${HUE_CLASS[set.hue]} rounded-2xl border p-4">
 					<div class="upload-set-clear flex items-center justify-between mb-1">
@@ -1933,15 +1845,15 @@
 			renderPersonSetTabs();
 		}
 
-		/* 画面の下に固定した処理のボタンの欄（T76・C-258 の T69 への回答 6）。HTML では③のボタンの場所に書いてあるが、開くときに body の直下へ移す
-		   （.glass-card は backdrop-filter を持つので、その子孫だと position: fixed の基準が画面ではなくカードになる。F-61）。
+		/* 画面の下に固定した処理のボタンの欄。HTML では③のボタンの場所に書いてあるが、開くときに body の直下へ移す
+		   （.glass-card は backdrop-filter を持つので、その子孫だと position: fixed の基準が画面ではなくカードになる）。
 		   欄は③のパネルが見えている間だけ出す。出ている間は、中身の左右を③のパネルにそろえ、欄の高さを --upload-bar-h に入れて body に has-upload-bar を付ける
 		   （CSS が右下のナビと左下の「元に戻す」を欄の高さだけ上げ、ページの下に同じだけ余白を足す）。欄の大きさ・③の大きさが変わるたびに呼ぶ */
 		function syncUploadBar() {
 			const bar = document.getElementById('upload-bar');
 			const panel = document.getElementById('step-panel-2');
 			if (!bar || !panel) return;
-			// 本育成結果のタブ（T188）を見ている間は欄を出さない（OCR・親A／親B の結合のボタンだけなので）
+			// 本育成結果のタブを見ている間は欄を出さない（OCR・親A／親B の結合のボタンだけなので）
 			const shown = panel.getClientRects().length > 0 && !(typeof skillResultTab !== 'undefined' && skillResultTab);
 			if (bar.hidden !== !shown) bar.hidden = !shown;
 			if (shown) {
@@ -1962,9 +1874,9 @@
 			syncUploadBar();
 		});
 
-		/* 親A／親Bセットのタブ（C-54 の (1)）。帯の描画は core の共有部品（tabStrip）。
+		/* 親A／親Bセットのタブ。帯の描画は core の共有部品（tabStrip）。
 		   見えていないセットも画像は保持され、OCR と画像結合の対象になる（タブは「どちらを見せるか」だけ）。
-		   タブに画像の枚数は出さない（T212-H1。以前は「N枚」を出していた）。 */
+		   タブに画像の枚数は出さない（狭い幅でもタブを1行に収めるため）。 */
 		let activePersonSet = 0;
 		// その人の枠の枚数のうち、画面に数を出してよい分（動画から取った画を除く）
 		const personShownCount = (p) => p.video ? p.files.filter(f => !p.video.files.includes(f)).length : p.files.length;
@@ -1973,19 +1885,18 @@
 			if (!slot || !window.UmaSkillDeckCore) return;
 			const items = PERSON_SETS.map((set, i) => {
 				const n = [0, 1, 2].reduce((s, r) => s + persons[i * 3 + r].files.length, 0);
-				// T56（C-258 の (2)-6）: 親Bセットは画像が1枚も無いあいだ「＋親Bセット」（入れると「親Bセット」）
+				// 親Bセットは画像が1枚も無いあいだ「＋親Bセット」（入れると「親Bセット」）
 				const label = i > 0 && n === 0 ? '＋' + set.label : set.label;
-				// T212-H1（デザインの見直し。違いの一覧 24・デ68・デ72）: タブに「N枚」を出さない（狭い幅でもタブが1行に収まる）
 				return { id: String(i), label: label, count: null, selected: !skillResultTab && i === activePersonSet,
 					className: 'uma-subtab--tinted ' + HUE_CLASS[set.hue], title: set.label };
 			});
-			// T188（決定 783・784）: 3つ目のタブ「本育成結果」。枚数はこのタブの画像だけ（persons には入れないので、ステップのタブの枚数・OCR には混ざらない）
+			// 3つ目のタブ「本育成結果」。枚数はこのタブの画像だけ（persons には入れないので、ステップのタブの枚数・OCR には混ざらない）
 			if (window.UmaSkillResult) {
 				items.push({ id: 'skill', label: '本育成結果', count: null, selected: skillResultTab, className: 'skillres-tab', title: '本育成結果' });
 			}
 			slot.innerHTML = UmaSkillDeckCore.tabStrip.html(items, { act: 'personset-tab', ariaLabel: '因子元のセット' });
 			if (factorListSetBDot) {
-				// 6人分の因子一覧で親Bセットに入ったことの未読の丸（T223・決定 943）。引き出しのタブの未読の丸（.drawer-tab .uma-fab-dot）と同じ見た目で、名前の右に置く
+				// 6人分の因子一覧で親Bセットに入ったことの未読の丸。引き出しのタブの未読の丸（.drawer-tab .uma-fab-dot）と同じ見た目で、名前の右に置く
 				const tab = slot.querySelector('.uma-subtab[data-tab-id="1"]');
 				if (tab) tab.insertAdjacentHTML('beforeend', '<span class="uma-fab-dot factorlist-setb-dot" aria-hidden="true" style="position:static;flex:none"></span>');
 			}
@@ -1995,9 +1906,9 @@
 			});
 			applySkillResultTab();
 		}
-		// 親Bセットのタブの未読の丸（T223・決定 943）。付けるのは applyFactorList6、消すのは親Bセットを開いたとき。保存しない（var: 読み込みの途中で renderPersonSetTabs が先に呼ばれても困らないように）
+		// 親Bセットのタブの未読の丸。付けるのは applyFactorList6、消すのは親Bセットを開いたとき。保存しない（var: 読み込みの途中で renderPersonSetTabs が先に呼ばれても困らないように）
 		var factorListSetBDot = false;
-		/* 本育成結果のタブ（T188）。選んでいる間は、OCR・結合のボタンの欄・「結合画像の設定」・「静止画｜動画」など、親A・親B のための部品を隠す
+		/* 本育成結果のタブ。選んでいる間は、OCR・結合のボタンの欄・「結合画像の設定」など、親A・親B のための部品を隠す
 		 * （body の skillres-on。隠し方は CSS。下に固定したボタンの欄は syncUploadBar が出さない）。activePersonSet は最後に見ていたセットのまま持つ */
 		var skillResultTab = false;   // var: 読み込みの途中で renderPersonSetTabs・syncUploadBar が先に呼ばれても困らないように
 		function applySkillResultTab() {
@@ -2009,7 +1920,7 @@
 		function selectPersonSet(idx) {
 			skillResultTab = idx === 'skill';
 			if (!skillResultTab) activePersonSet = Number(idx) || 0;
-			if (!skillResultTab && activePersonSet === 1) factorListSetBDot = false;   // T223（決定 943）: 親Bセットを開いたら丸を消す
+			if (!skillResultTab && activePersonSet === 1) factorListSetBDot = false;   // 親Bセットを開いたら丸を消す
 			renderPersonSetTabs();
 		}
 		document.addEventListener('DOMContentLoaded', () => {
@@ -2018,12 +1929,12 @@
 			UmaSkillResult.mount(wrap, {
 				stitchOnePerson: (files, label) => stitchOnePerson(files, label),
 				attachSaveName: (a) => stitchAttachSaveName(a, currentStitchSaveName),
-				// T260: 手で色を付ける・見出しの行の形（UmaExam は渡さない＝今のまま）
+				// 手で色を付ける・見出しの行の形（UmaExam は渡さない）
 				color: { offered: () => deckMode, setDlContent: setStitchDlContent },
 				toast: (text) => showToast(text),
 				onChange: () => renderPersonSetTabs(),
 				storageKey: 'uma-special-skillres-form',
-				// T193: 動画の入口（親A と同じ文・アイコン・取り込みを出すかの判断）
+				// 動画の入口（親A と同じ文・アイコン・取り込みを出すかの判断）
 				video: { text: videoText, svg: VIDEO_SVG, svgWindow: VIDEO_SVG_WINDOW, svgSpin: VIDEO_SVG_SPIN, svgTri: videoSvgTri, captureOffered: () => captureOffered() },
 				log: (line) => devGeometry.push(line)
 			});
@@ -2038,21 +1949,21 @@
 		});
 
 		/* ============================================================
-		 * 動画の入口と流れ（動画V1-2・T59。C-258 の (3)・C-259。αテスト・UmaStar だけ。UmaExam には置かない）
+		 * 動画の入口と流れ
 		 *
-		 * 入口＝タブの行の右端の「静止画｜動画」（T106）・「動画を選ぶ」＝すぐファイルの選択（小窓は T106 で無くした）。画像が入っているセットは確かめずに置き換える（決定 272）・
-		 * 進捗＝割合のバーと段の一覧（モック T43 の vprog の v=1。目安の時間は出さない）・終わった後＝③の中に結合画像（知らせの文は T106 で無くした）・
-		 * 人の単位の警告（vwarn）・失敗＝タブのすぐ下の赤の箱（verr。長さの上限は設けない）・取り消した後＝トースト（vcancel）。
-		 * 動画そのものは保存しない（保存データの形は変えない）。処理の部品は js/video-frames.js（V1-1・T42）。
+		 * 入口＝タブの行の右端の「静止画｜動画」・「動画を選ぶ」＝すぐファイルの選択。画像が入っているセットは確かめずに置き換える・
+		 * 進捗＝割合のバーと段の一覧（目安の時間は出さない）・終わった後＝③の中に結合画像（成功の文は出さない）・
+		 * 人の単位の警告・失敗＝タブのすぐ下の赤の箱（長さの上限は設けない）・取り消した後＝トースト。
+		 * 動画そのものは保存しない（保存データの形は変えない）。処理の部品は js/video-frames.js。
 		 * ============================================================ */
 		// 画面に出す文はすべてここから使う（キーは Handoff の文面の一覧 text-list/T59-video-texts.csv の ID と同じ）。
 		// {人}・{N} はその時の値を差し込む（videoText）
 		const VIDEO_TEXTS = {
-			// T106（決定 273）: 入口は「静止画｜動画」の2つ並びの切り替え。動画の側に小さく「α」（T182・決定 746 で「β」に改めた）
+			// 入口は「静止画｜動画」の2つ並びの切り替え。動画の側に小さく「β」
 			'video.entry.shot': '静止画',
 			'video.entry.video': '動画',
 			'video.entry.alpha': 'β',
-			// 「エフェクトを消す」（T251・βテスト。video.time は URL に ?effectmode=1 を付けたページだけの、取り込みにかかった秒数）
+			// 「エフェクトを消す」（βテスト。video.time は URL に ?effectmode=1 を付けたページだけの、取り込みにかかった秒数）
 			'video.mode.effect': 'エフェクトを消す',
 			'video.mode.effectNote': '指の光や輪を減らします。少し時間がかかります',
 			'video.prog.effectStep': 'エフェクトを消しています',
@@ -2060,12 +1971,12 @@
 			'video.time.off': '取り込みにかかった時間：{秒}秒（エフェクトを消す：なし）',
 			'video.time.skip': '取り込みにかかった時間：{秒}秒（エフェクトを消す：この動画では使いません）',
 			'video.time.fail': '取り込みにかかった時間：{秒}秒（エフェクトを消す：できませんでした）',
-			// 「カーソルを消す」（T247）
+			// 「カーソルを消す」
 			'video.mode.cursor': 'カーソルを消す',
 			'video.mode.cursorNote': 'マウスの矢印の消し残りを減らします。少し時間がかかります',
 			'video.prog.cursor': '{人} のカーソルを消しています',
 			'video.prog.cursorStep': 'カーソルを消しています',
-			// T106（決定 274）: 「セットをクリア」の右の「？」の中の文
+			// 「セットをクリア」の右の「？」の中の文
 			'video.howto.title': '撮り方',
 			'video.howto.step1': '・親から祖2の一番下までゆっくりスクロール。',
 			'video.howto.step2': '・スクロールの一時停止の前後で、スキルの行が1〜2行重なるようにする。',
@@ -2095,26 +2006,26 @@
 			'video.tile.text': '動画の画像',
 			'video.tile.hint': '押すと全部を表示',
 			'video.warn.person': '{人} の結合の一部がずれているかもしれません。結果の画像を見て、ずれていたら動画を撮り直すか、スクショで入れ直してください。',
-			// 窓が小さいときの知らせ（T166・決定 677。原文どおり）と、OCR のあとの知らせの動画の画の1行（{N}＝枚数）
+			// 窓が小さいときの知らせ（文面はおいもさんの原文どおり）と、OCR のあとの知らせの動画の画の1行（{N}＝枚数）
 			'video.warn.window': 'ウィンドウが小さいため文字がぼやけて読み取れないことがあります。大きくしてから撮り直してください。',
 			'video.warn.blurry': '動画の画 {N}枚がぼやけていて読み取れませんでした。',
 			'video.err.unreadable': '動画を読み込めませんでした。このブラウザでは再生できない形式かもしれません（例: iPhone で撮った動画を Android で開いたとき）。撮った端末で開き直すか、スクショで入れてください。',
 			'video.err.noscreen': '動画の中に継承の画面（因子の一覧）が見つかりませんでした。因子の一覧を開いてから撮り直してください。',
-			// T220（決定 929・927・932）: 因子一覧の取り込みのスイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）が true のときだけ使う文
+			// 因子一覧の取り込みのスイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）が true のときだけ使う文
 			'video.err.noscreenList': '動画の中に因子の画面（継承・因子一覧）が見つかりませんでした。因子の画面を開いてから撮り直してください。',
 			'video.howto.list': '・「因子一覧」も使えます。6人分は1人目→2人目の順にスクロール。',
 			'video.list.done1': '{セット}の親を取得しました',
-			// T223（決定 944）: 隠しの入口だけ。6人分の取り込みのあとの、診断用の画の保存（{N}・{MB} はファイルの番号と大きさ）
+			// 隠しの入口だけ。6人分の取り込みのあとの、診断用の画の保存（{N}・{MB} はファイルの番号と大きさ）
 			'video.list.diag.btn': '診断用の画を保存',
 			'video.list.diag.busy': '準備中… {N}%',
 			'video.list.diag.file': 'ファイル{N}を保存（{MB}MB）',
 			'video.list.diag.fail': '診断用の画を作れませんでした。',
-			// T221（決定 927・928・933）: 6人分の知らせ。両方のタブが取れたとき・片方だけのとき
+			// 6人分の知らせ。両方のタブが取れたとき・片方だけのとき
 			'video.list.done6both': '{セット1}と{セット2}を取得しました',
 			'video.list.done6one': '{セット}を取得しました',
-			// T188（決定 772）: 1〜3人を受け入れるので、この文は0人・4人以上のときだけ出る（文は案。おいもさんの確かめ待ち）
+			// 1〜3人を受け入れるので、この文は0人・4人以上のときだけ出る
 			'video.err.split': '人ごとに分けられませんでした（見つかった人の区切りは {N}人分。取り込めるのは親から祖2 までの1〜3人分です）。',
-			// T188（決定 789）: 2枚以上あって途中までの人（文は案）
+			// 2枚以上あって途中までの人
 			'video.warn.partial': '{人} は一覧の最後まで写っていないようです。結合画像は写っている所までです。',
 			'video.err.fast': 'スクロールが速すぎて、画面をつなげられない所がありました。スクロールの一時停止の前後で、スキルの行が1〜2行重なるように撮り直してください。',
 			'video.err.keep': '入っていた画像はそのままです。',
@@ -2123,7 +2034,7 @@
 		function videoText(key, vars) {
 			return VIDEO_TEXTS[key].replace(/\{([^}]+)\}/g, (m, k) => (vars && k in vars) ? String(vars[k]) : m);
 		}
-		// アイコン（lucide の video・loader-2・triangle-alert をモックと同じく線画で直書き）
+		// アイコン（lucide の video・loader-2・triangle-alert を線画で直書き）
 		const VIDEO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect></svg>';
 		const VIDEO_SVG_WINDOW = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18"></path><path d="M7 6.5h.01"></path></svg>';
 		const VIDEO_SVG_DOWNLOAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>';
@@ -2137,8 +2048,8 @@
 
 		const videoSetMembers = (si) => [0, 1, 2].map(r => PERSON_LABELS[si * 3 + r]);
 
-		/* 動画モード（T98・C-285。決定 158・159・174〜177）
-		 * 入口は「静止画｜動画」の2つ並びの切り替え（#upload-mode。T106・決定 273。「3列｜2列」と同じ見た目の作り）。動画モードでは、人ごとの「追加」の代わりにセットに1つの「動画を選ぶ」
+		/* 動画モード
+		 * 入口は「静止画｜動画」の2つ並びの切り替え（#upload-mode。「3列｜2列」と同じ見た目の作り）。動画モードでは、人ごとの「追加」の代わりにセットに1つの「動画を選ぶ」
 		 * （押すとすぐファイルの選択）、下の欄のボタンは「OCR処理を開始する」だけ。
 		 * 切り替えても入っている画像はそのまま（入れ方と下のボタンだけが変わる）。モードは保存して次に開いたときもそのまま。
 		 * 見た目の出し分けは body の data-upload-mode（CSS）。下の一体のボタンの名前だけ JS で入れ替える */
@@ -2158,7 +2069,7 @@
 			document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.setAttribute('aria-pressed', String(b.getAttribute('data-upload-mode-btn') === uploadMode)); });
 			const label = document.querySelector('#process-stitch-btn span');
 			if (label) label.textContent = PROCESS_BTN_LABEL[uploadMode];
-			// 引き出しの「画像を更新」の案内の文の「」の中も、下のボタンの名前に合わせる（T98・決定 197）
+			// 引き出しの「画像を更新」の案内の文の「」の中も、下のボタンの名前に合わせる
 			const note = document.getElementById('stitch-refresh-note');
 			if (note) note.textContent = stitchRefreshNoteText();
 			if (typeof syncUploadBar === 'function') syncUploadBar();
@@ -2175,8 +2086,8 @@
 			updateVideoRefreshUi();
 		}
 		document.addEventListener('DOMContentLoaded', initVideoEntry);
-		// 「動画を選ぶ」: すぐファイルの選択を開く（小窓は T106 で無くした）。ファイルの選択は、押した操作の中で開く（iPhone の Safari は操作の外からは開かない）。
-		// 画像が入っているセットでは確かめずに置き換える（決定 272）。置き換えるのは取り込みが成功したときだけ
+		// 「動画を選ぶ」: すぐファイルの選択を開く。ファイルの選択は、押した操作の中で開く（iPhone の Safari は操作の外からは開かない）。
+		// 画像が入っているセットでは確かめずに置き換える。置き換えるのは取り込みが成功したときだけ
 		function openVideoImport() {
 			if (videoBusy || stitchInProgress || combinedInProgress || !window.UmaVideoFrames) return;
 			videoPending = { setIdx: activePersonSet };
@@ -2194,12 +2105,12 @@
 		function onVideoFileInput(input) {
 			const f = input.files && input.files[0];
 			if (f) onVideoChosen(f);
-			else { videoPending = null; input.value = ''; }   // 選ばずに戻った（0本）: 何も読まずに③のまま（T90）
+			else { videoPending = null; input.value = ''; }   // 選ばずに戻った（0本）: 何も読まずに③のまま
 		}
 
-		/* ── PC のウィンドウの取り込み（T105。部品は js/pc-capture.js。文・状態・置き場所はT105 のモックのまま） ───
+		/* ── PC のウィンドウの取り込み（部品は js/pc-capture.js） ───
 		 * 取り込むのは選んだウィンドウの絵だけで、ゲームには触れない。映像はこの PC の中だけで使う。
-		 * 流れ: 入口 → ウィンドウを選ぶ → 探している → 見つかった（青い枠・残り時間） → 止める／上限 → 今の動画と同じ処理（onVideoChosen） */
+		 * 流れ: 入口 → ウィンドウを選ぶ → 探している → 見つかった（青い枠・残り時間） → 止める／上限 → 動画と同じ処理（onVideoChosen） */
 		function captureOffered() { return !!(window.UmaPcCapture && UmaPcCapture.shouldOffer().offer); }
 		function captureStage(setIdx) { return videoSetPanel(setIdx).querySelector('.video-cap-stage'); }
 		function clearCaptureStage(setIdx) {
@@ -2214,7 +2125,7 @@
 			if (v) v.remove();
 			layoutCapture();
 		}
-		// 映像を右の余白に出すか、枠の中に戻すか（決定 333・348・349）。枠が見えていない間（別のタブ）は本文を動かさない
+		// 映像を右の余白に出すか、枠の中に戻すか。枠が見えていない間（別のタブ）は本文を動かさない
 		function layoutCapture() {
 			const vid = document.getElementById('cap-video'), box = document.getElementById('cap-box');
 			const root = document.documentElement, bar = document.getElementById('upload-bar');
@@ -2297,7 +2208,7 @@
 			const stopBtn = document.getElementById('cap-stop');
 			stopBtn.addEventListener('click', () => session.stop('stop'));
 		}
-		// 止まった: 処理の箱へ（上限のときは上に1行）。処理は今の動画と同じ onVideoChosen
+		// 止まった: 処理の箱へ（上限のときは上に1行）。処理は動画と同じ onVideoChosen
 		function onCaptureStopped(setIdx, session, reason) {
 			removeCaptureVideo();
 			captureStage(setIdx).innerHTML = reason === 'limit' ? '<p class="cap-note" id="cap-note">' + escapeHtml(videoText('video.cap.limit')) + '</p>' : '';
@@ -2311,7 +2222,7 @@
 			['video-progress', 'video-error'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
 			clearFactorListDiag();
 		}
-		/* T223（決定 944。exam.html と同じ）: 隠しの入口（?factorlist=1）だけ。6人分の因子一覧の取り込みのあと、診断用の画（人の画・使った元の倍率のコマ・値の JSON）を
+		/* 隠しの入口（?factorlist=1）だけ（exam.html と同じ）。6人分の因子一覧の取り込みのあと、診断用の画（人の画・使った元の倍率のコマ・値の JSON）を
 		 * 保存するボタンを、タブの行のすぐ下に出す。作るのは js/factor-list.js の diagZips（どこにも送らない）。ファイルが1つなら作った所で保存し、
 		 * 分かれたときは1つずつ押して保存する。次の取り込みを始めたら消す。印の無いページには要素も作らない */
 		var factorListDiagCtrl = null;
@@ -2385,7 +2296,7 @@
 		}
 
 		// 段: 0 読み込み・1〜3 人（親・祖1・祖2）・4 完了。割合は部品の onProgress の ratio（読む 0〜0.45・選ぶ 0.45〜0.75・取り直す 0.75〜1）
-		// count … 人の段の数（T188。取り込みが終わって1人・2人と分かったときだけ渡す。完了の段は 1＋count。省略は3人）
+		// count … 人の段の数（取り込みが終わって1人・2人と分かったときだけ渡す。完了の段は 1＋count。省略は3人）
 		function renderVideoProgress(setIdx, step, ratio, count) {
 			const n = count >= 1 && count <= 3 ? count : 3;
 			const names = [videoText('video.prog.read')].concat(videoSetMembers(setIdx).slice(0, n).map(p => videoText('video.prog.person', { 人: p })), [videoText('video.prog.done')]);
@@ -2427,17 +2338,17 @@
 				step = Math.max(step, 1 + Math.max(0, Math.min(2, (p.persons || 1) - 1)));
 				if (p.persons) videoBusy.seen = Math.max(videoBusy.seen || 0, p.persons);
 			}
-			// 取り直す段は、選ぶ段で見つけた最後の人（T188: 1人・2人の動画で、居ない祖2 の段へ飛ばない。人の数が来なければ今までどおり祖2）
+			// 取り直す段は、選ぶ段で見つけた最後の人（1人・2人の動画で、居ない祖2 の段へ飛ばないように。人の数が来なければ祖2）
 			else if (p.phase === 'grab') step = Math.max(step, 1 + Math.max(0, Math.min(2, (videoBusy.seen || 3) - 1)));
 			videoBusy.step = step;
 			videoBusy.ratio = p.ratio || 0;
 			renderVideoProgress(videoBusy.setIdx, step, p.ratio || 0);
 		}
-		/* 動画の人の数（T188・決定 772・789）。selectFrames が分けた人（persons）から、入れる人を決める。
-		 *  - 最後の人が1枚しか無ければ外す（親の一覧を最後までスクロールすると、次の人の頭が必ず写る。T187）
+		/* 動画の人の数。selectFrames が分けた人（persons）から、入れる人を決める。
+		 *  - 最後の人が1枚しか無ければ外す（親の一覧を最後までスクロールすると、次の人の頭が必ず写る）
 		 *  - 残りが1〜3人なら通す。0人・4人以上は止める（error。found は見つかった人数）
 		 *  - partial … 途中までの人の番号（0〜2）か -1。3人に満たず、外した人も無い（次の人の頭が写っていない）とき、最後の人は一覧の最後まで写っていない見込み。
-		 *    3人のときの祖2 は、一覧の終わりの先が「継承の履歴」で次の人が無いので見分けない（今までどおり） */
+		 *    3人のときの祖2 は、一覧の終わりの先が「継承の履歴」で次の人が無いので見分けない */
 		function videoPersonsToKeep(list) {
 			const keep = (list || []).slice();
 			let dropped = false;
@@ -2445,7 +2356,7 @@
 			if (keep.length < 1 || keep.length > 3) return { error: true, found: (list || []).length };
 			return { keep: keep, dropped: dropped, partial: keep.length < 3 && !dropped ? keep.length - 1 : -1 };
 		}
-		// 途中までの人（T188・決定 789）。セットごとに人のラベルか null。結合画像の上に video.warn.partial を出す。その人の枠を変えたら消す（videoTouched）
+		// 途中までの人。セットごとに人のラベルか null。結合画像の上に video.warn.partial を出す。その人の枠を変えたら消す（videoTouched）
 		const videoPartial = [null, null];
 		function appendPartialNote(setIdx, box, canvas) {
 			const label = videoPartial[setIdx];
@@ -2459,24 +2370,24 @@
 			box.firstElementChild.insertBefore(vw, box.firstElementChild.firstChild);
 		}
 
-		// 失敗の文（e.code ごと。人が3人でないときは code 'persons'）。長すぎる動画の失敗は出さない（V1-2 では上限を設けない。C-259）
+		// 失敗の文（e.code ごと。人が3人でないときは code 'persons'）。長すぎる動画の失敗は出さない（上限を設けない）
 		function videoErrorKey(e) {
 			const c = e && e.code;
 			if (c === 'persons') return 'video.err.split';
 			if (c === 'band' || c === 'too-few') return factorListOn() ? 'video.err.noscreenList' : 'video.err.noscreen';
 			if (c === 'too-many' || c === 'track') return 'video.err.fast';
-			return 'video.err.unreadable';   // decode・load-timeout（読み込みの待ちの上限 20秒。T82）・no-video-track・no-duration・blank-grab・seek-timeout・encode ほか
+			return 'video.err.unreadable';   // decode・load-timeout（読み込みの待ちの上限 20秒）・no-video-track・no-duration・blank-grab・seek-timeout・encode ほか
 		}
-		/* 因子一覧の動画（T220・T221・決定 925〜937。部品は js/factor-list.js。exam.html と同じ）。
-		 * スイッチ（FACTOR_LIST_ENABLED）が false の間は、見分けも文も使わない（今の取り込みと同じ動き） */
+		/* 因子一覧の動画（部品は js/factor-list.js。exam.html と同じ）。
+		 * スイッチ（FACTOR_LIST_ENABLED）が false の間は、見分けも文も使わない */
 		function factorListOn() { return !!(window.UmaFactorList && UmaFactorList.ENABLED); }
-		// 今の因子画面の判定が当てはまらないとき・成功しても3人に満たないとき・横画面の切り出しが失敗したときに呼ぶ。
-		// 因子一覧なら1人分 { type: 'list1', sel, range }／6人分 { type: 'list6', sets }、それ以外は null（今の流れの結果のまま）
+		// 因子画面の判定が当てはまらないとき・成功しても3人に満たないとき・横画面の切り出しが失敗したときに呼ぶ。
+		// 因子一覧なら1人分 { type: 'list1', sel, range }／6人分 { type: 'list6', sets }、それ以外は null（因子画面として取り込んだ結果のまま）
 		async function factorListImport(src, selOpts, signal) {
 			if (!factorListOn()) return null;
 			return UmaFactorList.importOne(src, selOpts, { signal: signal, ratioFloor: videoBusy && videoBusy.ratio, log: (s) => devGeometry.push(s) });
 		}
-		/* 6人分の因子一覧（T221・決定 926・927・933・936）: 取れたタブのセット（1人目→親Aセット・2人目→親Bセット）は3つの欄を空にしてから取れた人を入れ、
+		/* 6人分の因子一覧: 取れたタブのセット（1人目→親Aセット・2人目→親Bセット）は3つの欄を空にしてから取れた人を入れ、
 		 * それぞれを結合して出す。写っていないタブのセットは変えない。知らせは結合画像ができたセットだけを言う。
 		 * rect … 横画面の切り出し（窓が小さいときの知らせ）。smallWas … 取り込む前の videoSmallWindow。
 		 * 戻り値 { stitched（結合画像が全部できたか）, doneText（知らせの文か null） }。取り込みの終わりの処理は呼び出し元の onVideoChosen */
@@ -2488,7 +2399,7 @@
 					persons[idx].files = p ? p.files.slice() : [];
 					persons[idx].video = p ? { files: p.files.slice(), shifts: [], uncertain: p.uncertain ? [true] : [], still: [], ages: null, anchorY: 0, expanded: false, list: { type: 'list6' } } : null;
 				});
-				// 一覧の最後まで写っていない人（セットごとに最後の1人まで。決定 938）は、今の知らせ（video.warn.partial）を結合画像の上に出す
+				// 一覧の最後まで写っていない人（セットごとに最後の1人まで）は、知らせ（video.warn.partial）を結合画像の上に出す
 				const partial = g.persons.findIndex(p => p.partial);
 				videoPartial[g.set] = partial >= 0 ? PERSON_LABELS[g.set * 3 + partial] : null;
 				noteSmallWindow(g.set, rect);
@@ -2508,7 +2419,7 @@
 			let doneText = null;
 			if (done.length === 2) doneText = videoText('video.list.done6both', { セット1: PERSON_SETS[done[0]].label, セット2: PERSON_SETS[done[1]].label });
 			else if (done.length === 1) doneText = videoText('video.list.done6one', { セット: PERSON_SETS[done[0]].label });
-			// T223（決定 943）: 親Bセットに入ったら（親Bセットだけでも）、タブに未読の丸。親Bセットを見ているときは付けない
+			// 親Bセットに入ったら（親Bセットだけでも）、タブに未読の丸。親Bセットを見ているときは付けない
 			if (list.sets.some(g => g.set === 1)) {
 				factorListSetBDot = !(activePersonSet === 1 && !skillResultTab);
 				renderPersonSetTabs();
@@ -2525,7 +2436,7 @@
 			insertVideoBox(el);
 		}
 		/* 取り込みが成功したら、自動で「画像を結合する（OCRしない）」と同じ処理（buildStitchedSetImage の withMarks なし）をそのセットだけに行い、
-		 * 結合画像を③のセットの枠の中に出す（T82。C-258 の T69 への回答 7〜9・モック lab/upload-layout-mock.html の vdone／vwarn・res=inline）。
+		 * 結合画像を③のセットの枠の中に出す。
 		 *  - ずれの警告が無いとき: 3列（親ごとの画像）は隠し、結果の下の字のボタン（video.result.show／hide）で出す／隠す
 		 *  - ずれの警告があるとき: 3列も出し、警告の人の列だけサムネイルを全部見せる（ほかの人は「動画から N枚」のまま）
 		 * 結合画像の引き出しは開かない・中身も変えない（OCR は下の「OCR処理を開始する」で行う） */
@@ -2545,11 +2456,11 @@
 			if (cols) cols.hidden = false;
 			sweepStitchPngUrls();
 		}
-		/* ③に結合画像を出しているセットの印（T98）。OCR のあとの結合（runImageStitching）が③も作り直すかを見る。 */
+		/* ③に結合画像を出しているセットの印。OCR のあとの結合（runImageStitching）が③も作り直すかを見る。 */
 		const videoShown = [false, false];
-		/* 窓が小さいときの知らせ（T166・決定 677）。DMM版の横画面の取り込み・録画で、パネルの切り出しの幅が LANDSCAPE_SMALL_W 未満なら、
-		 * 結果の所に video.warn.window を出す。目安: 録画で切り出し 468px（パネル 458px）は全部の画が鮮明度 98〜105 で読めず、608px（パネル 594px）は
-		 * 173〜177 で読めた（T165 §3-1・§4）。その間の、拡大の倍率が約2倍になる 570px（1170px へ 2.05倍）を境にする。縦画面・スクショには出さない */
+		/* 窓が小さいときの知らせ。DMM版の横画面の取り込み・録画で、パネルの切り出しの幅が LANDSCAPE_SMALL_W 未満なら、
+		 * 結果の所に video.warn.window を出す。目安: 録画で切り出し 468px は全部の画が読めず、608px は読めた。
+		 * その間の、拡大の倍率が約2倍になる 570px（1170px へ 2.05倍）を境にする。縦画面・スクショには出さない */
 		const LANDSCAPE_SMALL_W = 570;
 		const videoSmallWindow = [false, false];
 		let lastCaptureArea = null;   // 取り込みの途中で見つけた領域（renderCaptureTick が覚える。how と w を見る）
@@ -2559,10 +2470,9 @@
 			videoSmallWindow[setIdx] = w != null && w < LANDSCAPE_SMALL_W;
 			if (w != null) devGeometry.push('[横画面] 切り出しの幅 ' + Math.round(w) + 'px（' + LANDSCAPE_SMALL_W + 'px 未満で「ウィンドウが小さい」の知らせ）' + (videoSmallWindow[setIdx] ? ' → 知らせる' : ''));
 		}
-		// 結果の所（③の結合画像の上）に、窓が小さいときの知らせを出す
-		/* OCR のあとの画質の知らせ（T166・決定 677）。文面は common.js の buildImageQualityNotice（凍結）のまま組み、ぼやけて読めなかった動画・取り込みの画
+		/* OCR のあとの画質の知らせ。文面は common.js の buildImageQualityNotice（凍結）のまま組み、ぼやけて読めなかった動画・取り込みの画
 		 * （skipped の fromVideo）の「・人: 画の名前」の行だけを抜いて、video.warn.blurry の1行（「動画の画 N枚が…」）にまとめる。抜いて空になった段は段ごと外し、
-		 * 1行はその段の場所に置く。スクショの画・小さすぎた画は今のまま名前を並べる */
+		 * 1行はその段の場所に置く。スクショの画・小さすぎた画は名前を並べる */
 		function videoQualityNotice(skipped, warned) {
 			const text = buildImageQualityNotice(skipped, warned);
 			const has = (s, k) => (s.kinds || []).indexOf(k) !== -1;
@@ -2589,7 +2499,7 @@
 			vw.innerHTML = videoSvgTri('text-amber-500') + '<div>' + escapeHtml(videoText('video.warn.window')) + '</div>';
 			box.firstElementChild.insertBefore(vw, box.firstElementChild.firstChild);
 		}
-		/* OCR の前の③の「画像を更新」（T117・Chat 381・382。T106 の (9) で無くしたものを、OCR の前に限って戻した。引き出しの refreshStitchedImages と同じ考え方）。
+		/* OCR の前の③の「画像を更新」（引き出しの refreshStitchedImages と同じ考え方）。
 		 * 取り込みの自動の結合で作った③の画像を、取り込み直さずに今の設定で作り直す。チェックを変えただけでは作り直さない。対象はそのセットだけで、引き出しは変えない。
 		 * videoRestitch … セットごとの { parts, files }。OCR の前の③の画像があるときだけ持つ。OCR のあとの③の画像は持たない（作り直すのは引き出しのボタン）。
 		 * 押せる（'ready'）: 作ったときの設定と今の設定が違う。押せない: 'same' 設定が同じ／'stale' 画像の並びが変わった（案内を出す）／処理中 */
@@ -2631,7 +2541,7 @@
 			try {
 				const canvas = await buildStitchedSetImage(setIdx, null, false, state.parts);
 				if (!canvas) { showToast(stitchOutcomeText(false, false)); return; }
-				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す（T133）
+				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
 				// 作っている間に画像を消した・足した（③の画像は外れている）なら、古い材料の画像を出さない
 				if (!videoRestitch[setIdx] || !sameStitchFileLists(videoSetFiles(setIdx), state.files)) return;
 				showVideoResult(setIdx, canvas, state);
@@ -2664,20 +2574,20 @@
 			appendStitchResultBlock(box, PERSON_SETS[setIdx], canvas);
 			appendSmallWindowNote(setIdx, box);
 			appendPartialNote(setIdx, box, canvas);
-			// ③の結果の行（保存はアイコンのボタン。T260）
+			// ③の結果の行（保存はアイコンのボタン）
 			const dl = box.querySelector('a.uma-btn');
 			if (dl) {
 				const head = dl.parentElement;
 				head.classList.add('video-result-head');
-				// ダウンロードは地のあるアイコンの主ボタン（T260。ノードは替えない）
+				// ダウンロードは地のあるアイコンの主ボタン（ノードは替えない）
 				dl.className = 'uma-btn uma-btn--primary video-dl-btn';
 				setStitchDlContent(dl);
-				// 「画像を更新」はダウンロードの左（行を増やさない。T117）。案内（stale のときだけ）はその行の下
+				// 「画像を更新」はダウンロードの左（行を増やさない）。案内（stale のときだけ）はその行の下
 				if (restitch) {
 					videoRestitch[setIdx] = restitch;
 					const rb = document.createElement('button');
 					rb.type = 'button';
-					rb.className = 'uma-btn uma-btn--secondary';   // T212-H3: 「画像を更新」は補助（線）
+					rb.className = 'uma-btn uma-btn--secondary';   // 「画像を更新」は補助（線）
 					rb.setAttribute('data-video-refresh', String(setIdx));
 					rb.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span></span>';
 					rb.addEventListener('click', () => refreshVideoResult(setIdx));
@@ -2732,17 +2642,17 @@
 		function videoTouched(personIdx) {
 			if (!persons[personIdx].video) return;
 			persons[personIdx].video = null;
-			// 途中までの人の知らせも、その人の枠を変えたら消す（T188）
+			// 途中までの人の知らせも、その人の枠を変えたら消す
 			const si = Math.floor(personIdx / 3);
 			if (videoPartial[si] === PERSON_LABELS[personIdx]) videoPartial[si] = null;
-			// ③の中の結合画像も古くなるので外し、3列を出す（T82）
+			// ③の中の結合画像も古くなるので外し、3列を出す
 			clearVideoResult(Math.floor(personIdx / 3));
 		}
 
-		// 動画（File）か、フレームの出どころ（UmaVideoFrames.videoSource／canvasSource の形）を受け取り、選んだフレームを入れ先のセットの3人の枠へ入れる。
+		// onVideoChosen（下）: 動画（File）か、フレームの出どころ（UmaVideoFrames.videoSource／canvasSource の形）を受け取り、選んだフレームを入れ先のセットの3人の枠へ入れる。
 		// 戻り値 { ok, aborted?, error? }。取り消し・失敗のときは枠を変えない
 		// o.capture: input は取り込みの一回分（UmaPcCapture.begin の戻り値）。カーソルを消す処理を足し、失敗は枠の中の案内と「もう一度」で出す
-		/* 段ごとの秒（T161・決定 663）。開発ログに [時間] の行を1行出す。速くする直しはしない（OCR の速さの作業 445・446 でまとめて行う）。
+		/* 段ごとの秒。開発ログに [時間] の行を1行出す。
 		 * lap(name) … 前の lap（なければ作った時）から今までを name の段として数える。name が無ければ数えずに起点だけ進める */
 		function makeStageClock() {
 			const t0 = performance.now();
@@ -2752,12 +2662,12 @@
 			return {
 				sec,
 				lap(name, extra) { const now = performance.now(); if (name) parts.push(name + ' ' + sec(now - at) + (extra || '')); at = now; },
-				note(text) { if (text) parts.push(text); },   // 秒を数えない段（T185 の OCR の内訳）
+				note(text) { if (text) parts.push(text); },   // 秒を数えない段（OCR の内訳）
 				line(head) { return '[時間] ' + head + ': ' + parts.concat(['合計 ' + sec(performance.now() - t0)]).join('・'); }
 			};
 		}
-		/* OCR の [時間] の行の内訳（T185）。並べて読むと人ごとの時間が重なるので、エンジンの本数（先に用意していたか）・認識の回数と
-		 * エンジンの時間の合計・主のスレッドの整えの合計・人ごとの終わりの時刻（押してから）を出す。pool が null なら今までの読み方（1本） */
+		/* OCR の [時間] の行の内訳。並べて読むと人ごとの時間が重なるので、エンジンの本数（先に用意していたか）・認識の回数と
+		 * エンジンの時間の合計・主のスレッドの整えの合計・人ごとの終わりの時刻（押してから）を出す。pool が null なら1本で順に読む */
 		function ocrTimeDetail(pool, prepMs, ends, sec) {
 			const parts = [];
 			if (pool) {
@@ -2795,22 +2705,22 @@
 			factorListCaptureInfo = null;
 			let sel = null;
 			let src = null;
-			// 「エフェクトを消す」（T251）: 始めた時の状態。fxState は秒数の文（?effectmode=1 のページだけ）に出す
+			// 「エフェクトを消す」: 始めた時の状態。fxState は秒数の文（?effectmode=1 のページだけ）に出す
 			const fxWanted = !!(window.UmaEffectMode && UmaEffectMode.on());
 			let fxState = fxWanted ? 'skip' : 'off';
 			if (window.UmaEffectMode) UmaEffectMode.showTime(null);
 			try {
-				// 読み込み・シークの待ちが返ってこなくても「取り消す」でその場で抜ける（T68。前は読み込みの待ちが取り消しを聞いておらず、押しても何も起きなかった）
-				// 出どころは openSource（T90。MP4 を分解して WebCodecs で復号。使えなければ video 要素のシークに倒す）
+				// 読み込み・シークの待ちが返ってこなくても「取り消す」でその場で抜ける
+				// 出どころは openSource（MP4 を分解して WebCodecs で復号。使えなければ video 要素のシークに倒す）
 				src = capture ? await UmaVideoFrames.untilAbort(input.open(ctrl.signal), ctrl.signal)
 					: (input && typeof input.drawAt === 'function') ? input : await UmaVideoFrames.openSource(input, { signal: ctrl.signal });
 				const selOpts = { labels: videoSetMembers(setIdx), signal: ctrl.signal, onProgress: onVideoProgress };
-				let list = null;   // 因子一覧（T220・T221）
-				// T145: DMM版の横画面の録画は、パネルを切り出した出どころにする（縦長の動画はそのまま。取り込みは pc-capture.js が切り出す）
+				let list = null;   // 因子一覧
+				// DMM版の横画面の録画は、パネルを切り出した出どころにする（縦長の動画はそのまま。取り込みは pc-capture.js が切り出す）
 				if (!capture && src !== input && window.UmaLandscape) {
 					try { src = await UmaVideoFrames.untilAbort(UmaLandscape.wrapSource(src, { signal: ctrl.signal }), ctrl.signal); }
 					catch (e) {
-						// T221: 横画面の6人分は右の一覧がパネルの形からはみ出して切り出せない。そのときは切り出す前の画を因子一覧として見分ける（スイッチが false の間は何もしない）
+						// 横画面の6人分は右の一覧がパネルの形からはみ出して切り出せない。そのときは切り出す前の画を因子一覧として見分ける（スイッチが false の間は何もしない）
 						if (UmaVideoFrames.isAbortError(e)) throw e;
 						list = await factorListImport(src, selOpts, ctrl.signal);
 						if (!list || list.type !== 'list6') throw e;
@@ -2822,15 +2732,15 @@
 				const smallWas = videoSmallWindow.slice();
 				noteSmallWindow(setIdx, capture ? lastCaptureArea : (src.landscape && src.landscape.rect));
 				// タッチのエフェクトの置き換え（effectVote）は iPhone の動画のためのもの。カーソルが写った画の行を別の画へ写してしまうので、取り込みでは切る
-				// DMM版の横画面の録画（wrapSource が切り出した出どころ。PC で撮ったのでカーソルが写る）も取り込みと同じに扱う（T156・決定 637）
+				// DMM版の横画面の録画（wrapSource が切り出した出どころ。PC で撮ったのでカーソルが写る）も取り込みと同じに扱う
 				const debug = {}, pcVideo = capture || !!src.landscape;
 				if (pcVideo) { selOpts.debug = debug; selOpts.effectVote = false; }
-				// 「カーソルを消す」（T247）: 取り込みを始めた時に選んでいて、PC で撮った画のときだけ、重い直しを足す
+				// 「カーソルを消す」: 取り込みを始めた時に選んでいて、PC で撮った画のときだけ、重い直しを足す
 				videoBusy.deep = !!(pcVideo && window.UmaPcCapture && UmaPcCapture.cursorMode.on());
-				// 「エフェクトを消す」（T251）: 今の自動の置き換え（effectVote）がかかる画（PC で撮った画でなく、出どころが正確）にだけ足す
+				// 「エフェクトを消す」: 自動の置き換え（effectVote）がかかる画（PC で撮った画でなく、出どころが正確）にだけ足す
 				videoBusy.fx = fxWanted && !pcVideo && src.exact === true;
-				// T188（決定 772・789）: 1〜3人を受け入れる。1枚しか写っていない最後の人（次の人の頭だけ）は外す。0人・4人以上は止める
-				// T220・T221: 今の因子画面の判定が当てはまらないとき（失敗・人が3人に満たない）だけ、因子一覧かを見分ける（factorListImport。スイッチが false の間は何もしない）
+				// 1〜3人を受け入れる。1枚しか写っていない最後の人（次の人の頭だけ）は外す。0人・4人以上は止める
+				// 因子画面の判定が当てはまらないとき（失敗・人が3人に満たない）だけ、因子一覧かを見分ける（factorListImport。スイッチが false の間は何もしない）
 				let kept = null;
 				if (!list) {
 					try {
@@ -2845,12 +2755,12 @@
 					}
 					if (!list && kept.keep.length < 3) list = await factorListImport(src, selOpts, ctrl.signal);
 				}
-				// 6人分の因子一覧は applyFactorList6 が親Aセット・親Bセットに入れて結合する（T221）。それ以外は今のセットに入れて結合する
+				// 6人分の因子一覧は applyFactorList6 が親Aセット・親Bセットに入れて結合する。それ以外は取り込みを始めたセットに入れて結合する
 				let stitched, doneText = null;
 				if (list && list.type === 'list6') {
 					const rect = capture ? lastCaptureArea : ((list.landscape && list.landscape.rect) || (src.landscape && src.landscape.rect));
-					videoBusy.deep = false;   // 6人分は追加の直しをしない（段も出さない。T247）
-					videoBusy.fx = false;   // 6人分は今の自動の置き換えも通らないので、足さない（T251）
+					videoBusy.deep = false;   // 6人分は追加の直しをしない（段も出さない）
+					videoBusy.fx = false;   // 6人分は自動の置き換えも通らないので、足さない
 					({ stitched, doneText } = await applyFactorList6(list, rect, smallWas, clock));
 				} else {
 					if (list) {
@@ -2869,7 +2779,7 @@
 						clock.lap(videoText('video.mode.cursor') + '（追加）');
 					}
 					if (videoBusy.fx) {
-						// 元の画は変えず、直せる画素を覚えるだけ（結合画像を組み立てたあとに描く。T251）
+						// 元の画は変えず、直せる画素を覚えるだけ（結合画像を組み立てたあとに描く）
 						const n = sel.persons.length;
 						const step = (r) => { if (videoBusy) renderVideoProgress(setIdx, 1 + n, r, n); };
 						step(0);
@@ -2877,7 +2787,7 @@
 						fxState = fx.ok ? 'on' : 'fail';
 						clock.lap(videoText('video.mode.effect'));
 					}
-					// 因子一覧（1人分）は今のセットの親の欄に入れ（決定 932）、祖1・祖2 の欄は空にする（決定 935。persons は1人なので下の「入らなかった枠」になる）
+					// 因子一覧（1人分）は取り込みを始めたセットの親の欄に入れ、祖1・祖2 の欄は空にする（persons は1人なので下の「入らなかった枠」になる）
 					[0, 1, 2].forEach(r => {
 						const idx = setIdx * 3 + r;
 						const p = sel.persons[r];
@@ -2905,9 +2815,9 @@
 				clock.lap('組み立て（結合画像）');
 				lastVideoTimeLine = clock.line(capture ? '取り込み' : '動画');
 				devGeometry.push(lastVideoTimeLine);
-				// T223（決定 944）: 隠しの入口だけ、6人分の取り込みの診断用の画の保存のボタンを出す
+				// 隠しの入口だけ、6人分の取り込みの診断用の画の保存のボタンを出す
 				if (list && list.type === 'list6' && UmaFactorList.TRIAL) showFactorListDiag(UmaFactorList.diagRecord(list, { capture, input, src, labels: PERSON_LABELS, log: devGeometry.slice(logFrom) }));
-				// T185（決定 765）: 動画・取り込みは組み立て（結合画像）が終わってから OCR のエンジンを先に用意する（取り込みの最中には持たない）
+				// 動画・取り込みは組み立て（結合画像）が終わってから OCR のエンジンを先に用意する（取り込みの最中には持たない）
 				if (window.UmaOcrPool) UmaOcrPool.prewarm(capture ? '取り込みの組み立てのあと' : '動画の組み立てのあと');
 				document.getElementById('video-progress').remove();
 				if (capture) clearCaptureStage(setIdx);
@@ -2932,33 +2842,33 @@
 				return { ok: false, error: capKind || (e && e.code) || 'error' };
 			} finally {
 				if (src && src !== input && typeof src.close === 'function') { try { src.close(); } catch (e) { /* 閉じられなくてもよい */ } }
-				if (capture && window.UmaFactorList && UmaFactorList.TRIAL && input.info) factorListCaptureInfo = input.info();   // T223: 診断の文
+				if (capture && window.UmaFactorList && UmaFactorList.TRIAL && input.info) factorListCaptureInfo = input.info();   // 診断の文
 				if (capture) input.dispose();
 				videoBusy = null;
 				setVideoBusyUi(false);
 			}
 		}
 
-		/* 結合画像に1行も使わなかった動画・取り込みの画（T166・決定 679）。一覧の下（継承の履歴）まで撮った画は、組み立ての末尾の切り方で
-		 * 結合画像に入らないのに、OCR が読むと「列 1本」になり、「列がちょうど2本でない画が1枚でもあれば、その人には印を付けない」に当たっていた。
+		/* 結合画像に1行も使わなかった動画・取り込みの画。一覧の下（継承の履歴）まで撮った画は、組み立ての末尾の切り方で
+		 * 結合画像に入らないのに、OCR が読むと「列 1本」になり、「列がちょうど2本でない画が1枚でもあれば、その人には印を付けない」に当たってしまう。
 		 * 組み立て（composePerson）の _sourcePlacements に1行も無い画を persons[].video.unusedFiles に控え、processPersonImages が OCR しない */
 		function videoUnusedFiles(files, canvas) {
 			const used = new Set(((canvas && canvas._sourcePlacements) || []).filter(p => p.srcY1 > p.srcY0).map(p => p.fileIndex));
 			return new Set(used.size ? files.filter((f, i) => !used.has(i)) : []);
 		}
 		// 結合画像のいちばん下を受け持った画と、その画で使った所の下端（元の画の y）。その下は一覧の末尾（組み立ての末尾の切り方）より下で、
-		// 継承の履歴などが写る（UmaExam の横画面の録画の祖A2 は、この画が「列 1本」になって印が付かなかった。T166）。無ければ null
+		// 継承の履歴などが写る（そのまま OCR すると「列 1本」になって印が付かないことがある）。無ければ null
 		function videoTailCut(files, canvas) {
 			const pl = ((canvas && canvas._sourcePlacements) || []).filter(p => p.srcY1 > p.srcY0);
 			if (!pl.length) return null;
 			const last = pl.reduce((a, b) => (b.outY0 + b.srcY1 - b.srcY0 > a.outY0 + a.srcY1 - a.srcY0 ? b : a));
-			// used … その画が結合画像に受け持った高さ（元の画の px。T174 の videoTailIsThin が使う）
+			// used … その画が結合画像に受け持った高さ（元の画の px。videoTailIsThin が使う）
 			const used = pl.filter(p => p.fileIndex === last.fileIndex).reduce((s, p) => s + p.srcY1 - p.srcY0, 0);
 			return files[last.fileIndex] ? { file: files[last.fileIndex], y: last.srcY1, used: used } : null;
 		}
-		// 結合画像のいちばん下を受け持った画が、結合画像に1行ぶんも受け持っていないか（T174・決定 703）。受け持った高さが元の画の幅の 6%
+		// 結合画像のいちばん下を受け持った画が、結合画像に1行ぶんも受け持っていないか。受け持った高さが元の画の幅の 6%
 		// （1行の高さは幅の約 8%）未満なら、その画にしか写っていない行は無い。白で塗ったあとに行が取れないとき、画像全体を読まずに外す見分けに使う。
-		// 1行以上受け持った画は今までどおり画像全体を読む（UmaExam の録画の親A の最後の画〔131px〕は、画像全体の読みが一覧の末尾の行を拾っていた）
+		// 1行以上受け持った画は画像全体を読む（画像全体の読みが一覧の末尾の行を拾うことがあるため）
 		function videoTailIsThin(video, naturalW) {
 			const tc = video && video.tailCut;
 			return !!(tc && tc.used >= 0 && naturalW > 0 && tc.used < naturalW * 0.06);
@@ -2968,7 +2878,7 @@
 			v.tailCut = videoTailCut(files, canvas);
 			if (v.unusedFiles.size) devGeometry.push('[動画] ' + label + ': 結合画像に1行も使わなかった画 ' + v.unusedFiles.size + '枚（' + files.filter(f => v.unusedFiles.has(f)).map(f => f.name).join('・') + '）は OCR と印の確かめから外します');
 		}
-		// 結合画像のいちばん下を受け持った画で、使った所より下を白で塗る（T166。cutNextPersonInVideoFrame と同じ塗り方）。戻り値: 塗ったか
+		// 結合画像のいちばん下を受け持った画で、使った所より下を白で塗る（cutNextPersonInVideoFrame と同じ塗り方）。戻り値: 塗ったか
 		function cutVideoTail(base, video, file, naturalH, diag) {
 			const tc = video && video.tailCut;
 			if (!tc || tc.file !== file || !(naturalH > 0)) return false;
@@ -2981,9 +2891,9 @@
 			return true;
 		}
 
-		// 取り込んだセットだけを「画像を結合する（OCRしない）」と同じく結合して③の中に出す（T82）。進捗は取り込みの箱の「完了」のまま（呼び出し元）。
+		// 取り込んだセットだけを「画像を結合する（OCRしない）」と同じく結合して③の中に出す。進捗は取り込みの箱の「完了」のまま（呼び出し元）。
 		// 取り込み中の印（videoBusy）は呼び出し元が持ったまま（3列と処理のボタンは押せないまま）。戻り値: 結合画像ができたか。
-		// 結合に失敗したときは③の中に今の結合の失敗の帯（appendStitchErrorBlock の文）を出し、3列は出したまま
+		// 結合に失敗したときは③の中に結合の失敗の帯（appendStitchErrorBlock の文）を出し、3列は出したまま
 		async function autoStitchVideoSet(setIdx) {
 			const set = PERSON_SETS[setIdx];
 			stitchInProgress = true;
@@ -2991,7 +2901,7 @@
 				const parts = stitchPartsNow();
 				const canvas = await buildStitchedSetImage(setIdx, null, false, parts);
 				if (!canvas) return false;
-				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す（T133）
+				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
 				showVideoResult(setIdx, canvas, videoRestitchState(setIdx, parts));
 				return true;
 			} catch (e) {
@@ -3011,7 +2921,7 @@
 			}
 		}
 
-		// いちばん下の「!」（高度な解析オプション。T56・C-258 の (2)-8）を押すと、すぐ下に2つのチェックを開く／閉じる
+		// いちばん下の「!」（高度な解析オプション）を押すと、すぐ下に2つのチェックを開く／閉じる
 		function toggleAdvancedOptions() {
 			const panel = document.getElementById('adv-opts-panel');
 			panel.hidden = !panel.hidden;
