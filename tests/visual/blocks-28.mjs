@@ -86,6 +86,8 @@ export async function register28(env) {
 	const RANK = new Map(EFF.stages.map((s) => [s.key, s.rank]));
 	const LOWMAX = RANK.get(EFF.lowEffectMax.key !== undefined ? EFF.lowEffectMax.key : EFF.lowEffectMax);
 	const LOW = new Set(EFF.entries.filter((e) => RANK.get(e.maxStage) <= LOWMAX).map((e) => e.skillId));
+	// T270（C-487）: ①の脚質が逃げのときは、中団・後方が条件のスキルを「脚質オススメ」に出さない
+	const POSITION_IDS = new Set(readJson('data/position-condition-skills.json').entries.map((e) => String(e.skillId)));
 	const CARDS6 = ['card-0248', 'card-0249', 'card-0250', 'card-0251', 'card-0252', 'card-0253'];
 	const T = '#deck-template-panel ';
 	const BTN = T + '[data-usd-el="style-open"]';
@@ -125,6 +127,7 @@ export async function register28(env) {
 	/** 検査の側で、データのタグから組み立てた期待値（①の距離・脚質・バ場だけ。レースなし）。パッシブも白スキルと同じに絞る（C-164。タグに距離・脚質・バ場を持たないものは残る） */
 	const expectedIds = (f, have = [], hidden = []) => NS_IDS.filter((id) => {
 		if (have.includes(id) || hidden.includes(id)) return false;
+		if (f.style === 'nige' && POSITION_IDS.has(id)) return false;
 		const t = skillOf(id).tags;
 		const ok = (axis, v) => !v || (t[axis] || []).length === 0 || (t[axis] || []).includes(v);
 		const surf = !f.surface || (t.surface || []).every((x) => x === f.surface);
@@ -179,6 +182,9 @@ export async function register28(env) {
 			assert(jsErrors(sp.errors).length === 0, 'サポカ外(3) ' + label + ': コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 			await sp.ctx.close();
 		}
+		// T270: 逃げのシナリオで外れるスキルが実際にあり（空の確かめでない）、同じ条件で脚質だけ無ければ期待に入る
+		const posOut = expectedIds({ distance: SHD.distance, surface: SHD.surface }).filter((id) => POSITION_IDS.has(id));
+		assert(posOut.length > 0 && posOut.every((id) => !seen[1].split(',').includes(id)), 'サポカ外(3) 逃げのときは、中団・後方が条件のスキル（' + posOut.length + '種）が候補に出ない', posOut);
 		// 「①の条件なし」と「本育成編成で 291 を得る」は同じになる（291 は低効果で、どちらでも出さない）。残りの4通りは違う
 		assert(LOW.has('291') && new Set(seen).size === 3, 'サポカ外(3) ①の条件・レース・本育成編成を変えると、候補が変わる（5つのシナリオで3通り。291 は低効果で出さないので、条件なしと本育成編成のシナリオは同じ。T108: レース場を外したので、中距離・先行・芝とレースのシナリオも同じ）', seen.map((s) => s.split(',').length));
 		assert(NS_IDS.every((id) => !skillOf(id).raceDistance), 'サポカ外(3) 全' + NS_IDS.length + '件にレースの距離の限定（raceDistance）は無い（上の期待値の組み立てに入れていない）', NS_IDS.filter((id) => skillOf(id).raceDistance));

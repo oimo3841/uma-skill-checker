@@ -89,7 +89,8 @@ const CASES = [
 }
 // バーが縮んだ状態（従来の見た目）の位置・高さの基準（修正前に測った値）
 // 2026-10-26: シナリオ因子が24→25種（駿大祭シナリオ）になり、因子の一覧のシートが1行ぶん伸びて上限に近づいた（top 87→84・高さ 757→760。意図した変化）
-const BASE = { 'exam-factor-list': { top: 84, height: 760 }, 'exam-gene-list': { top: 479, height: 365 }, 'deck-picker': { top: 127, height: 717 } };
+// deck-picker は、2026-10-30 の決定（C-241 の (4)。スマホ幅では画面の上 12px まで使う・高さ固定）から: 844 − 12 = 832（T311 で直した。前は top 127・高さ 717）
+const BASE = { 'exam-factor-list': { top: 84, height: 760 }, 'exam-gene-list': { top: 479, height: 365 }, 'deck-picker': { top: 12, height: 832 } };
 let fails = 0;
 for (const c of CASES) for (const scheme of ['light', 'dark']) for (const simulate of [false, true]) {
 	const { ctx, page } = await open(c.file, scheme, simulate, c.seed);

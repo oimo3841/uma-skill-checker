@@ -150,6 +150,9 @@ export async function register103(env) {
 		const fs = env.fs, path = env.path;
 		const sp = fs.readFileSync(path.join(env.REPO_ROOT, 'special.html'), 'utf8');
 		assert(/processPersonImages\(worker, files, PERSON_LABELS\[p\], usePre, multi, wantPreview, images\.videos\[p\] \|\| null\)/.test(sp), 'processImages は persons[p].video（無ければ null）を渡す', null);
-		assert((sp.match(/processPersonImages\(/g) || []).length === 2, 'processPersonImages の呼び出しは processImages の1か所だけ（定義と合わせて2）', null);
+		// 定義は js/ocr-page-shared.js に1つ（T308）。ページの側にあるのは呼び出しだけ
+		const shared = fs.readFileSync(path.join(env.REPO_ROOT, 'js/ocr-page-shared.js'), 'utf8');
+		const n = [(sp.match(/processPersonImages\(/g) || []).length, (shared.match(/processPersonImages\(/g) || []).length, (shared.match(/function processPersonImages\(/g) || []).length];
+		assert(n[0] === 1 && n[1] === 1 && n[2] === 1, 'processPersonImages の呼び出しは processImages の1か所だけ（定義は共通ファイルに1つ）', n);
 	});
 }
