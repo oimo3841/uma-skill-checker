@@ -22,26 +22,28 @@ function deckAlphaUnsentSets() {
  *
  * - 両ページの <head> で、ほかの共有ファイルのあとに読む。名前はどれもページの全体から見える（同じ名前をページに書くと、そちらが勝つ）。
  * - ページの側にある次の変数を、呼ばれたときに読み書きする。どれも両ページにあり、最初の値は同じ（let・const・var の別は違うものがある）:
- *   画面 … PERSON_SETS・persons・personResults・previewCanvases・skillResultTab・activePersonSet・uploadMode・busyBtnId・fabUnseen・fabOpen・openDrawerKey・uiNoticeOpen・uiNoticeReturnFocus
- *   動画・取り込み … VIDEO_TEXTS・videoBusy・videoPending・videoPartial・factorListSetBDot・videoShown・videoRestitch・videoSmallWindow・lastCaptureArea・factorListDiagCtrl・devGeometry
+ *   画面 … PERSON_SETS・persons・personResults・previewCanvases・skillResultTab・activePersonSet・uploadMode・busyBtnId・fabUnseen・fabOpen・openDrawerKey・uiNoticeOpen・uiNoticeReturnFocus・uiNoticeKind
+ *   動画・取り込み … VIDEO_TEXTS・videoBusy・videoPending・videoPartial・factorListSetBDot・videoShown・videoRestitch・videoRefreshBusy・videoSmallWindow・lastCaptureArea・factorListDiagCtrl・devGeometry
  *   画像 … personThumbs・personThumbQueue・landscapeBusy・landscapePending・stitchPngUrls・stitchInProgress・stitchPersonsSel
  * - ページの側にある次の値は、両ページで中身が違う。値はページに置き、ここでは名前で読む:
  *   UPLOAD_MODE_STORAGE_KEY・STITCH_SAVE_NAME_STORAGE_KEY・UI_NOTICE_STORAGE_KEY・EDITION_NOTICE_STORAGE_KEY・SCENARIO_NOTICE_STORAGE_KEY（保存の鍵）・UI_NOTICE_ID・NOTICE_KINDS・PERSON_LABELS・TOAST_LIFT_ONLY_WHEN_HIT
- *   （DECK_ALPHA_URL・DECK_ALPHA_REGISTER_URL・DECK_ALPHA_SEND_KEY・GREEN_TEXT_LEVELS・GREEN_GRAY_HEIGHTS は両ページで同じ。これもページに置いてある）
+ *   PAGE_KEY（お知らせの表の鍵）・PAGE_NAME（コンソールの警告の頭）・UPLOAD_ADD_HOVER・UPLOAD_ICON_HOVER（「追加」に触れたときの色）・VIDEO_NOTICE_STORAGE_KEY・EXPECTED_COMMON_CSS_VERSION
+ *   （DECK_ALPHA_URL・DECK_ALPHA_REGISTER_URL・DECK_ALPHA_SEND_KEY・GREEN_TEXT_LEVELS・GREEN_GRAY_HEIGHTS・COMMON_CSS_FILES・STITCH_REFRESH_LABEL・STITCH_REFRESH_BUSY_LABEL は両ページで同じ。これもページに置いてある）
  * - ページの側にある次の関数は、両ページで中身が違う。ここでは名前で呼ぶ:
- *   画面 … showToast・updateProcessBtn・buildSetPanel・renderPersonSetTabs・renderPersonImageList・setFabOpen・updateFabUnseenDot・updateResultTabs・showUiNoticeKind
- *   動画・取り込み … startPcCapture（押したとき）・onVideoChosen・updateVideoRefreshUi・autoStitchVideoSet
- *   ほか … currentStitchSaveName・greenUniqueNames・buildDeckAlphaSend
+ *   画面 … ocrBusy（OCR の最中か）・showToast・updateProcessBtn・buildSetPanel・renderPersonSetTabs・renderPersonImageList・setFabOpen・updateFabUnseenDot・updateResultTabs・showUiNoticeKind
+ *   動画・取り込み … onVideoChosen・videoRefreshState・autoStitchVideoSet
+ *   画像結合 … syncStitchShowUi（設定の全部のパネルへ状態を映す）
+ *   ほか … greenUniqueNames・buildDeckAlphaSend
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23f';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23g';
 
 /* ============================================================
  * 画面の土台
  * ============================================================ */
 
-// 読み込まれている共通 CSS の版（:root の変数）。EXPECTED_COMMON_CSS_VERSION との比べは各ページがする
+// 読み込まれている共通 CSS の版（:root の変数）。EXPECTED_COMMON_CSS_VERSION との比べは verifyCommonCssVersion
 function loadedCssVersion(prop) {
 	const raw = getComputedStyle(document.documentElement).getPropertyValue(prop);
 	return (raw || '').trim().replace(/^["']|["']$/g, '');
@@ -50,6 +52,39 @@ function loadedCssVersion(prop) {
 // Tailwind v4 は :root に --spacing などを定義するので、その有無で読めたかを見る。読めないときの扱いは各ページの verifyTailwindLoaded
 function isTailwindLoaded() {
 	return getComputedStyle(document.documentElement).getPropertyValue('--spacing').trim() !== '';
+}
+
+// 共通 CSS の版が、このページの待つ版と同じか。違えば知らせを出す
+function verifyCommonCssVersion() {
+	const bad = COMMON_CSS_FILES
+		.map(([file, prop]) => [file, loadedCssVersion(prop)])
+		.filter(([, v]) => v !== EXPECTED_COMMON_CSS_VERSION);
+	if (bad.length === 0) return true;
+	const msg = bad.map(([file, v]) => v
+		? file + ' が古い版です（読込:' + v + ' / 期待:' + EXPECTED_COMMON_CSS_VERSION + '）'
+		: file + ' を読み込めていません').join('。')
+		+ '。キャッシュを消して再読み込みしてください。';
+	console.warn('[' + PAGE_NAME + '] ' + msg);
+	showToast(msg);
+	return false;
+}
+
+// Tailwind（CDN）を読めたか。生成は非同期なので、少し待って remainingTries 回まで試す。読めなければ案内を出す
+function verifyTailwindLoaded(remainingTries) {
+	if (isTailwindLoaded()) {
+		// css/common.css に置いた保険（Tailwindが無いときだけ効く .hidden）を無効化する。
+		// これを付けないと、hidden と sm:inline を併記した要素まで隠れてしまう。
+		document.documentElement.classList.add('uma-tw-ready');
+		return;
+	}
+	if (remainingTries > 0) {
+		setTimeout(function () { verifyTailwindLoaded(remainingTries - 1); }, 800);
+		return;
+	}
+	const msg = '表示に必要な外部ファイルを読み込めませんでした。ページを再読み込みしてください。'
+		+ '広告ブロッカーや社内ネットワークが cdnjs.cloudflare.com を遮断している場合は、許可設定が必要です。';
+	console.warn('[' + PAGE_NAME + '] ' + msg);
+	showToast(msg);
 }
 
 function toggleToolDropdown() {
@@ -276,6 +311,15 @@ function markScenarioNoticeSeen() {
 	writeStored(SCENARIO_NOTICE_STORAGE_KEY, UmaAnnounce.SCENARIO_PENDING.id);
 }
 
+function hasSeenVideoNotice() {
+	return readStored(VIDEO_NOTICE_STORAGE_KEY) === UmaAnnounce.VIDEO[PAGE_KEY].id;
+}
+
+function markVideoNoticeSeen() {
+	if (hasSeenVideoNotice()) return;
+	writeStored(VIDEO_NOTICE_STORAGE_KEY, UmaAnnounce.VIDEO[PAGE_KEY].id);
+}
+
 function noticeSeen(kind) { return NOTICE_KINDS[kind].seen(); }
 
 function openUiNotice(kind) {
@@ -292,9 +336,66 @@ function openUiNotice(kind) {
 	document.getElementById('ui-notice-ok').focus();
 }
 
+// ‹（新しい側へ）・›（古い側へ）
+function navUiNotice(dir) {
+	if (!uiNoticeOpen) return;
+	const hist = UmaAnnounce.history(PAGE_KEY);
+	const i = hist.map(h => h.kind).indexOf(uiNoticeKind);
+	const j = i + (dir === 'older' ? 1 : -1);
+	if (i === -1 || j < 0 || j >= hist.length) return;
+	showUiNoticeKind(hist[j].kind);
+	if (window.lucide) lucide.createIcons();
+}
+
+// ✕・OK・背景・Esc のどれで閉じても、このツールの告知をすべて既読にする（履歴の3件と、古い告知の既読の印）
+function closeUiNotice() {
+	if (!uiNoticeOpen) return;
+	uiNoticeOpen = false;
+	document.getElementById('ui-notice-backdrop').hidden = true;
+	document.getElementById('ui-notice').hidden = true;
+	document.body.style.overflow = '';
+	// ?notice=force のときは、何も書かない（既読の状態を変えない）
+	// 画面の切り替えの既読の印も一緒に書く
+	if (!UmaAnnounce.isForced()) {
+		UmaAnnounce.allKinds(PAGE_KEY).forEach(k => { if (NOTICE_KINDS[k]) NOTICE_KINDS[k].mark(); });
+		markUiNoticeSeen();
+	}
+	// 読み直した場合は開いた元（メニュー）へ、初回表示なら元の位置へ返す
+	if (uiNoticeReturnFocus && typeof uiNoticeReturnFocus.focus === 'function') uiNoticeReturnFocus.focus();
+	uiNoticeReturnFocus = null;
+}
+
+// ツール切替のメニューの「お知らせ」: メニューを閉じて、最新の1件から開く（読み直し。閉じても既読の状態は変わらない＝すでに既読）
+function openAnnounceFromMenu() {
+	const menu = document.getElementById('tool-dropdown-menu');
+	if (menu) menu.classList.add('hidden');
+	const hist = UmaAnnounce.history(PAGE_KEY);
+	if (hist.length) openUiNotice(hist[0].kind);
+}
+
 /* ============================================================
  * 人ごとの枠と、入れた画像（persons[].files）
  * ============================================================ */
+
+// 人の欄は枠の無い列（.upload-col）。見出しは「親A」「祖A1」「祖A2」を文字だけで出す。画像を足すボタンの見える字は「追加」、
+// 「親Aのスクショを選択」は読み上げ名と title に入れる。サムネイルは縦1列（.upload-thumbs）
+function buildPersonUploadCard(idx) {
+	const label = PERSON_LABELS[idx];
+	return `
+		<div class="upload-col" data-person="${idx}">
+			<p class="text-xs font-bold text-slate-700 flex items-center gap-1.5 min-h-6">
+				${label}
+			</p>
+			<label class="person-drop-zone upload-add group block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 bg-white ${UPLOAD_ADD_HOVER} transition-all text-center" data-person="${idx}" aria-label="${label}のスクショを選択" title="${label}のスクショを選択">
+				<input type="file" accept="image/*" multiple class="hidden person-file-input" data-person="${idx}" />
+				<div class="flex flex-col items-center justify-center gap-1">
+					<i data-lucide="upload-cloud" class="w-5 h-5 text-slate-500 ${UPLOAD_ICON_HOVER}"></i>
+					<p class="text-[11px] font-medium text-slate-600">追加</p>
+				</div>
+			</label>
+			<div class="person-image-list upload-thumbs" data-person="${idx}"></div>
+		</div>`;
+}
 
 function renderPersonUploadGrid() {
 	document.getElementById('personset-A-wrap').innerHTML = buildSetPanel(0);
@@ -568,6 +669,20 @@ function videoRestitchState(setIdx, parts) {
 	return { parts: parts, files: videoSetFiles(setIdx).map(list => list.slice()) };
 }
 
+// OCR の前の結合画像の「画像を更新」のボタンと案内を、今の状態に合わせる
+function updateVideoRefreshUi() {
+	document.querySelectorAll('[data-video-refresh]').forEach(btn => {
+		const setIdx = Number(btn.getAttribute('data-video-refresh'));
+		const state = videoRefreshState(setIdx);
+		btn.disabled = !!videoBusy || stitchInProgress || ocrBusy() || state !== 'ready';
+		btn.setAttribute('data-state', state);
+		btn.querySelector('span').textContent = videoRefreshBusy === setIdx ? STITCH_REFRESH_BUSY_LABEL : STITCH_REFRESH_LABEL;
+		const note = btn.closest('.video-result').querySelector('.video-refresh-note');
+		note.textContent = stitchRefreshNoteText();
+		note.hidden = state !== 'stale';
+	});
+}
+
 // 見つかったら青い枠と残り時間を出す（探している間は出さない）
 function renderCaptureTick(t) {
 	const vid = document.getElementById('cap-video'), time = document.getElementById('cap-time'), frame = document.getElementById('cap-frame');
@@ -751,10 +866,48 @@ async function landscapeReady() { while (landscapeBusy > 0) await landscapePendi
 // セットの3人の名前（親・祖1・祖2）
 const videoSetMembers = (si) => [0, 1, 2].map(r => PERSON_LABELS[si * 3 + r]);
 
+// 「動画を選ぶ」: すぐファイルの選択を開く。ファイルの選択は、押した操作の中で開く（iPhone の Safari は操作の外からは開かない）。
+// 画像が入っているセットでは確かめずに置き換える。置き換えるのは取り込みが成功したときだけ
+function openVideoImport() {
+	if (videoBusy || stitchInProgress || ocrBusy() || !window.UmaVideoFrames) return;
+	videoPending = { setIdx: activePersonSet };
+	const input = document.getElementById('video-file-input');
+	input.value = '';
+	input.click();
+}
+
 function onVideoFileInput(input) {
 	const f = input.files && input.files[0];
 	if (f) onVideoChosen(f);
 	else { videoPending = null; input.value = ''; }   // 選ばずに戻った（0本）: 何も読まずに③のまま
+}
+
+// 取り込みのボタン（video.btn.capture）と「もう一度」（video.cap.retry）。ウィンドウの選択は押した操作の中で開く
+async function startPcCapture() {
+	if (videoBusy || stitchInProgress || ocrBusy() || !window.UmaVideoFrames || !window.UmaPcCapture) return;
+	const setIdx = activePersonSet;
+	videoBusy = { ctrl: new AbortController(), setIdx, step: 0, capture: true };
+	let session = null, stopped = false;
+	try {
+		const onStop = (reason) => {
+			if (stopped) return;
+			stopped = true;
+			Promise.resolve().then(() => onCaptureStopped(setIdx, session, reason));
+		};
+		lastCaptureArea = null;
+		session = await UmaPcCapture.begin({ onTick: renderCaptureTick, onStop });
+	} catch (e) {
+		videoBusy = null;
+		// 選ぶのをやめた: 入口に戻す（案内は出さない）
+		clearCaptureStage(setIdx);
+		if (!e || e.name !== 'NotAllowedError') { console.error(e); clearVideoBoxes(); showVideoError(e); }
+		return;
+	}
+	clearVideoBoxes();
+	setVideoBusyUi(true);
+	renderCaptureBox(setIdx, session.stream);
+	const stopBtn = document.getElementById('cap-stop');
+	stopBtn.addEventListener('click', () => session.stop('stop'));
 }
 
 function showCaptureFail(setIdx, kind) {
@@ -1228,6 +1381,191 @@ function computeRowStarCountsBySlots(baseCanvas, detection) {
 }
 
 /* ============================================================
+ * OCR の本体（1人分）
+ * ============================================================ */
+// 1人分の画像群を処理し、★情報つきのOCR行配列を返す
+// video … 動画から取った画の控え（persons[].video）。その画だけ OCR の前に整える
+async function processPersonImages(worker, files, labelPrefix, usePre, multi, wantPreview, video) {
+	const videoState = {};
+	const lines = [];
+	const skipped = [];
+	// 足切りはしないが品質が推奨を下回った画像（利用者への注意表示用）
+	const warned = [];
+	// 結合画像に種類の枠・印を描くための行の座標（画像ごと・files と同じ並び）。
+	// 行を検出できなかった画像・画質で飛ばした画像のところは null のまま残す。
+	const geometry = files.map(() => null);
+	const reads = [];   // 認識の頼み（画像・前処理の順）
+	const retries = [];   // 因子一覧（6人分）の読み直しの頼み（読みの控えの配列になる Promise）
+	for (let i = 0; i < files.length; i++) {
+		const file = files[i];
+		const diag = [];
+		let base = null, detection = null, img = null, cutNext = false, cutTail = false;
+		let listRange = null;   // 因子一覧（1人分）の動画の画の本文の帯（行の切り出しと★の数は js/factor-list.js）
+		// 因子一覧（6人分）の分けた画は、画に付いた印（札の位置。import6）で読む。画を足し引きして video が消えても印は残る
+		const six = (window.UmaFactorList && file.factorList6) || null;
+		try {
+			img = await loadImage(file);
+			base = toBaseCanvas(img);
+			diag.push('画像サイズ ' + base.width + '×' + base.height);
+			// 枠・印を描くのに使う情報。行（rows）は検出できてから入れる。
+			// 元画像へ戻す倍率は、行が取れなかった画像でも控えておく。
+			geometry[i] = {
+				rows: null, columnXs: null,
+				scale: img.naturalWidth / base.width,
+				naturalW: img.naturalWidth, naturalH: img.naturalHeight
+			};
+			// 結合画像に1行も使わなかった動画の画は OCR しない（videoUnusedFiles）。大きさだけ控え、行は無いままにする
+			if (video && video.unusedFiles && video.unusedFiles.has(file)) {
+				diag.push('→ 結合画像に1行も使わなかった画のため、OCR と印の確かめから外します（動画の画）');
+				devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
+				continue;
+			}
+
+			// 画質による事前チェック（common.js参照）。SNS再共有や画像結合ツールを経由した
+			// 画像は、辞書やしきい値を調整しても構造的に精度が出ないことを確認済み。
+			// ただし「推奨を下回る」と「読めない」は別物なので、前者は警告にとどめて
+			// OCRは実行し、後者（quality.ok===false）だけをスキップする。
+			// 因子一覧（6人分）の分けた画は、ぼやけの下限だけ別の値（js/factor-list.js の quality6）
+			const quality = six ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base);
+			if (quality.sharpness !== null) {
+				diag.push('鮮明度スコア ' + Math.round(quality.sharpness) + '（目安 ' + (six ? UmaFactorList.MIN_SHARPNESS6 : MIN_SHARPNESS_SCORE) + ' 以上）');
+			}
+			if (!quality.ok) {
+				diag.push('→ 画質が基準未満のため対象外と判定し、OCRをスキップします');
+				quality.reasons.forEach(r => diag.push('  ・' + r));
+				devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
+				skipped.push({
+					label: labelPrefix, name: file.name,
+					reasons: quality.reasons, kinds: quality.rejectKinds,
+					fromVideo: !!(video && video.files.indexOf(file) >= 0)   // 動画・取り込みの画（OCR のあとの知らせで名前を並べない）
+				});
+				continue;
+			}
+			if (quality.warnings.length > 0) {
+				diag.push('→ 推奨品質は下回るが読み取りは可能と判断し、OCRを実行します');
+				quality.warnings.forEach(r => diag.push('  ・' + r));
+				warned.push({
+					label: labelPrefix, name: file.name,
+					reasons: quality.warnings, kinds: quality.warnKinds
+				});
+			}
+
+			const vk = video ? video.files.indexOf(file) : -1;
+			// 小窓の外の暗い端は静止画にも塗る（ホームの青空の上で撮った静止画でも、行の検出が止まる）。
+			// 行が取れなかったときも塗る前に戻さない（塗るのは小窓の外の文字の無い列だけで、画像全体の読みにも要らない）
+			maskVideoFrameMargins(base, diag, vk >= 0);
+			if (vk >= 0) {
+				videoState.naturalH = img.naturalHeight;
+				cutTail = cutVideoTail(base, video, file, img.naturalHeight, diag);
+				if (video.list && video.list.type === 'list1') {
+					const bottom = cutTail ? Math.min(video.list.range.bottom, video.tailCut.y / img.naturalHeight) : video.list.range.bottom;
+					listRange = { top: video.list.range.top, bottom: bottom };
+				} else if (!video.list) cutNext = cutNextPersonInVideoFrame(base, video, vk, videoState, diag);
+			}
+			if (six) detection = UmaFactorList.detectRows6(base, file, img.naturalHeight, diag);
+			else if (listRange) detection = UmaFactorList.detectRows(base, diag, listRange);
+			else {
+				const thumbSaved = maskScrollbarThumb(base, diag);
+				detection = detectSkillRows(base, diag);
+				if (!detection) restoreScrollbarThumb(base, thumbSaved, diag);
+			}
+		} catch (err) {
+			console.error(err);
+			diag.push('画像の読み込みに失敗: ' + err);
+			devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
+			continue;
+		}
+
+		let target, placements = [], rowStars = [];
+		if (detection) {
+			// rows / columnXs は toBaseCanvas() 後の座標。元画像へ戻す倍率は上で控えてある
+			if (geometry[i]) {
+				geometry[i].rows = detection.rows;
+				geometry[i].columnXs = detection.columnXs;
+				if (detection.list6) geometry[i].list6 = true;   // 札が1列（枠・印の置き場所が変わる）
+			}
+			if (detection.list6) rowStars = UmaFactorList.rowStars6(base, detection);   // 因子一覧（6人分）の画
+			else if (listRange) rowStars = UmaFactorList.rowStars(base, detection, listRange);   // 因子一覧（1人分）の動画の画
+			else rowStars = computeRowStarCountsBySlots(base, detection);
+			const stacked = stackRowsWithMeta(base, detection.rows);
+			target = stacked.canvas;
+			placements = stacked.placements;
+			diag.push('→ ' + detection.rows.length + '行を切り出し、★を判定してOCRへ');
+		} else if (six) {
+			// 灰色の札の無い6人分の画（青・赤・固有の緑だけ）。画像全体を読むと固有スキルの名前などが混ざるので読まない
+			diag.push('→ 灰色の札が無いため、この画は OCR しない（因子一覧）');
+			devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
+			continue;
+		} else if (cutNext) {
+			// 次の人の帯から上に自分の行がほとんど無い画（次の人の1枚目など）。画像全体を読むと次の人のスキルが混ざるので読まない
+			diag.push('→ 次の人の帯から上で行が取れないため、この画は OCR しない（動画の画）');
+			devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
+			continue;
+		} else if (cutTail && videoTailIsThin(video, img.naturalWidth)) {
+			// 結合画像に使った所より下を白で塗ったあと（cutVideoTail）に行が取れず、結合画像にも1行ぶん受け持っていない画は、画像全体を読まない。
+			// 読む行がほぼ残っていない画で、読むと能力の表などの無駄な文字が混ざり時間がのびる。行は無いままにする（印の確かめに当たらない）
+			diag.push('→ 白で塗ったあとに行が取れず、結合画像に受け持った所も1行に満たない（' + video.tailCut.used + 'px）画のため、OCR と印の確かめから外します（動画の画）');
+			devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
+			continue;
+		} else {
+			target = scaleCanvas(base, 1800);
+			diag.push('→ 行検出に失敗。画像全体をOCRへ（この画像の★は判定できません）');
+		}
+		if (wantPreview) previewCanvases.push({ name: labelPrefix + ': ' + file.name, canvas: target });
+		devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
+
+		// preprocessVariants（common.js）は multi のとき [二値化, 二値化の反転, 元の画像] を返す。
+		// 反転は認識にかけない（14ケース＋劣化させた28ケースで、反転だけが当てた行・★は0。認識が約3分の1減る）。
+		// common.js は変えずに、ここで2番目を落とす。スキルセット画面・めろっぷのいちばん上の段は3つのまま。
+		const pre = usePre ? preprocessVariants(target, multi) : [target];
+		const variants = pre.length === 3 ? [pre[0], pre[2]] : pre;
+		// 池（js/ocr-pool.js）の worker なら、読みを列に積んで次の画像を整えに進む（列が 2×本数 に達したら空くまで待つ）。
+		// 照合に渡す行の順が変わらないよう、行は下で「画像・前処理」の順に並べ直す。ふつうの worker（池を作れなかったとき・検査）は1回ずつ待つ
+		for (let v = 0; v < variants.length; v++) {
+			if (worker.room) await worker.room();
+			// 画像全体の読み（行の検出に失敗した画）は、同じエンジンで前に読んだ画像全体に結果が左右されるので、池の「順に読む列」（1本が積んだ順に読む）へ
+			const job = Promise.resolve().then(() => (!detection && worker.recognizeInOrder) ? worker.recognizeInOrder(variants[v]) : worker.recognize(variants[v])).then(res => ({ res: res }), err => ({ err: err }));
+			// 画像全体（幅 1800 の大きな画）は読み終わりを待ってから次へ（大きな画を1枚ずつ持つ。スマホのメモリのため）
+			if (!worker.prepared || !detection) await job;
+			reads.push({ job: job, file: file, i: i, detection: detection, placements: placements, rowStars: rowStars });
+		}
+		// 因子一覧（6人分）の画は、1回目の読みで名前が決まらなかった灰色の札だけを大きくして読み直す（js/factor-list.js の retry6）
+		if (detection && detection.list6) {
+			const retry = UmaFactorList.retry6({
+				first: reads.slice(reads.length - variants.length), base: base, detection: detection, rowStars: rowStars, file: file, imageKey: i, worker: worker,
+				known: factorListKnownName()
+			}).then((got) => { if (got.rows.length) devGeometry.push('【' + labelPrefix + ' ' + file.name + '】読み直した灰色の札 ' + got.rows.length + '／' + detection.rows.length + '枚（因子一覧）'); return got.reads; },
+				(err) => { console.error('OCR retry failed: ' + file.name, err); return []; });
+			if (!worker.prepared) await retry;
+			retries.push(retry);
+		}
+	}
+	if (worker.prepared) worker.prepared();   // この人の整えが終わった（呼び出し元は次の人の整えに進む）
+	for (const p of retries) reads.push.apply(reads, await p);
+	for (const r of reads) {
+		const got = await r.job;
+		try {
+			if (got.err) throw got.err;
+			const res = got.res;
+			if (r.detection) {
+				const rawLines = extractLinesWithBBox(res.data);
+				// 第2引数以降で「どの画像のどの行から来たOCR行か」を持たせる。
+				// 同じ画像を前処理違いで読み直した結果は同じ rowKey になり、
+				// 判定側が「同じ項目の読み直し」と「別の項目」を区別できる。
+				const withStars = attachStarsToLines(rawLines, r.placements, r.rowStars, r.i);
+				lines.push.apply(lines, withStars);
+			} else {
+				const rawLines = extractLines(res.data).map(l => Object.assign({}, l, { stars: null, starsReliable: false, rowKey: null }));
+				lines.push.apply(lines, rawLines);
+			}
+		} catch (err) {
+			console.error('OCR failed: ' + r.file.name, err);
+		}
+	}
+	return { lines: lines, skipped: skipped, warned: warned, geometry: geometry };
+}
+
+/* ============================================================
  * 処理中のボタン
  *
  * OCR・結合の進み具合（文・％・帯）は、押したボタンの中に出す。文は setProgress・setStitchProgress に渡したもの。
@@ -1320,6 +1658,11 @@ function skillsByRowKey(res, lines) {
 /* ============================================================
  * 結果の表・開発ログ・コピー
  * ============================================================ */
+
+// 結果のある人の番号
+function activePersonIndexes() {
+	return PERSON_LABELS.map((_, i) => i).filter(i => personResults[i]);
+}
 
 // 2人分以上の結果が並ぶ場合にのみ「★合計」列を出す（1人だけならその人の★数と同じになり冗長なため）。
 // ヘッダー・本体テーブル・「該当なし」時のcolspan計算で共通して使う。
@@ -1555,6 +1898,14 @@ function stitchPersonsMax(filesList) {
 	return m;
 }
 
+// 入れる人（3人｜親と祖1｜親だけ）を選ぶ。決まりは各ページの stitchPersonsSel の説明
+function setStitchPersons(n) {
+	const v = Number(n);
+	if (!(v >= 1 && v <= 3)) return;
+	stitchPersonsSel = v;
+	syncStitchShowUi();
+}
+
 /* できる画の列の数: 2列を選んでいても、因子一覧の6人分の人が入る組は3列で組むので、そういう組があれば3。
  * 設定の欄の模式図と、UmaExam の「集計条件」のチェックもこの数に合わせる（ボタンは2列のまま） */
 function stitchShapeCols(cols, filesList, upTo) {
@@ -1584,6 +1935,12 @@ function stitchTargetSets(filesList, upTo) {
 	const has = (setIdx, r) => filesList[setIdx * 3 + r].length > 0;
 	return PERSON_SETS.map((set, setIdx) => ({ setIdx: setIdx, count: [0, 1, 2].filter(r => r < n && has(setIdx, r)).length }))
 		.filter(t => [0, 1, 2].some(r => has(t.setIdx, r)));
+}
+
+/** いま入力されている指定名称。入力欄がまだ無い場面でも落ちないようにする。 */
+function currentStitchSaveName() {
+	const el = document.getElementById('stitch-save-name');
+	return el ? el.value : '';
 }
 
 // 入力のたびに、使えない文字を全角へ直してから覚える。
@@ -1935,4 +2292,12 @@ function deckAlphaSendIndexes(setIdx) {
 /** 送れる親セットの番号の一覧 */
 function deckAlphaSendableSets() {
 	return PERSON_SETS.map((s, i) => i).filter(i => deckAlphaSendIndexes(i).length > 0);
+}
+
+// 「登録」の欄を、送れるセットがあるときだけ出す
+function updateDeckAlphaSendButton() {
+	const note = document.getElementById('deck-alpha-send-note');
+	const on = deckAlphaSendableSets().length > 0;
+	if (note) note.classList.toggle('hidden', !on);
+	if (window.UmaDeckSendUI) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
 }

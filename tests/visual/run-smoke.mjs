@@ -223,6 +223,7 @@ import { register301 } from './blocks-301.mjs';
 import { register305 } from './blocks-305.mjs';
 import { register306 } from './blocks-306.mjs';
 import { register307 } from './blocks-307.mjs';
+import { register308 } from './blocks-308.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15554,6 +15555,8 @@ await register305({ block, assert, browser, base, openPage });
 await register306({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T307: 旧UI を消したあと・UmaExam の処理中の画像（見出しは「T307」）。tests/visual/blocks-307.mjs
 await register307({ block, assert, browser, base, openPage });
+// T308: 両ページで1つにした関数の、ページごとの値（見出しは「T308」）。tests/visual/blocks-308.mjs
+await register308({ block, assert, browser, base, openPage });
 
 await browser.close();
 await close();

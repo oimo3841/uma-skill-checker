@@ -313,10 +313,10 @@ export async function register178(env) {
 	});
 
 	await block('T185(6) 画像全体の読み（行の検出に失敗した画）は1回の OCR の中で1本のエンジンが積んだ順に読み、OCR のあとにそのエンジンを初期化し直す', async () => {
-		for (const f of ['special.html', 'exam.html']) {
-			const s = read(f);
+		for (const f of ['js/ocr-page-shared.js']) {   // 本体は共通ファイルに1つ（T308）
+			const s = read(f).replace(/\r\n/g, '\n');
 			const a = s.indexOf('async function processPersonImages');
-			const body = s.slice(a, s.indexOf('\n\t\t}\n', a));
+			const body = s.slice(a, s.indexOf('\n}\n', a));
 			assert(body.includes('(!detection && worker.recognizeInOrder) ? worker.recognizeInOrder(variants[v]) : worker.recognize(variants[v])') && (body.match(/recognizeInOrder\(/g) || []).length === 1,
 				`T185(6) ${f}: processPersonImages は行が取れなかった画（画像全体）だけを順に読む列へ積む`);
 		}

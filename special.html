@@ -81,7 +81,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23f"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-23g"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -1436,6 +1436,11 @@
 			{ id: 'A', label: '親Aセット', hue: 'blue' },
 			{ id: 'B', label: '親Bセット', hue: 'red' }
 		];
+		// js/ocr-page-shared.js が使う、このページの値
+		const PAGE_KEY = 'special';        // お知らせ（js/announce.js）の、ページごとの表の鍵
+		const PAGE_NAME = 'UmaStar OCR';   // コンソールの警告の頭
+		const UPLOAD_ADD_HOVER = 'hover:bg-green-50/40 hover:border-green-400';   // 「追加」に触れたときの色
+		const UPLOAD_ICON_HOVER = 'group-hover:text-green-600';
 		const PERSON_LABELS = ['親A', '祖A1', '祖A2', '親B', '祖B1', '祖B2'];
 		// バッジ・統計カードの配色。セット単位の色相（青系統/赤系統）を
 		// そのセット内の3人全員に適用する（PERSON_SETSのhueから自動生成）。
@@ -1471,20 +1476,6 @@
 			return loadedCssVersion('--common-css-version');
 		}
 
-		function verifyCommonCssVersion() {
-			const bad = COMMON_CSS_FILES
-				.map(([file, prop]) => [file, loadedCssVersion(prop)])
-				.filter(([, v]) => v !== EXPECTED_COMMON_CSS_VERSION);
-			if (bad.length === 0) return true;
-			const msg = bad.map(([file, v]) => v
-				? file + ' が古い版です（読込:' + v + ' / 期待:' + EXPECTED_COMMON_CSS_VERSION + '）'
-				: file + ' を読み込めていません').join('。')
-				+ '。キャッシュを消して再読み込みしてください。';
-			console.warn('[UmaStar OCR] ' + msg);
-			showToast(msg);
-			return false;
-		}
-
 
 		/* ============================================================
 		 * 外部スタイル（Tailwind CDN）の読み込み確認
@@ -1498,23 +1489,6 @@
 		 * その有無で「読み込めたか」が判定できる。
 		 * 生成は非同期なので、すぐには確定しない。少し待って数回試す。
 		 * ============================================================ */
-
-		function verifyTailwindLoaded(remainingTries) {
-			if (isTailwindLoaded()) {
-				// css/common.css に置いた保険（Tailwindが無いときだけ効く .hidden）を無効化する。
-				// これを付けないと、hidden と sm:inline を併記した要素まで隠れてしまう。
-				document.documentElement.classList.add('uma-tw-ready');
-				return;
-			}
-			if (remainingTries > 0) {
-				setTimeout(function () { verifyTailwindLoaded(remainingTries - 1); }, 800);
-				return;
-			}
-			const msg = '表示に必要な外部ファイルを読み込めませんでした。ページを再読み込みしてください。'
-				+ '広告ブロッカーや社内ネットワークが cdnjs.cloudflare.com を遮断している場合は、許可設定が必要です。';
-			console.warn('[UmaStar OCR] ' + msg);
-			showToast(msg);
-		}
 
 		document.addEventListener('DOMContentLoaded', () => {
 			verifyTailwindLoaded(5);
@@ -1614,25 +1588,6 @@
 		/* ============================================================
 		 * 親A/祖A1/祖A2（親Bセットも同様）のアップロード欄
 		 * ============================================================ */
-		// 人の欄は枠の無い列（.upload-col）。見出しは「親A」「祖A1」「祖A2」を文字だけで出す。画像を足すボタンの見える字は「追加」、
-		// 「親Aのスクショを選択」は読み上げ名と title に入れる。サムネイルは縦1列（.upload-thumbs）
-		function buildPersonUploadCard(idx) {
-			const label = PERSON_LABELS[idx];
-			return `
-				<div class="upload-col" data-person="${idx}">
-					<p class="text-xs font-bold text-slate-700 flex items-center gap-1.5 min-h-6">
-						${label}
-					</p>
-					<label class="person-drop-zone upload-add group block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 bg-white hover:bg-green-50/40 hover:border-green-400 transition-all text-center" data-person="${idx}" aria-label="${label}のスクショを選択" title="${label}のスクショを選択">
-						<input type="file" accept="image/*" multiple class="hidden person-file-input" data-person="${idx}" />
-						<div class="flex flex-col items-center justify-center gap-1">
-							<i data-lucide="upload-cloud" class="w-5 h-5 text-slate-500 group-hover:text-green-600"></i>
-							<p class="text-[11px] font-medium text-slate-600">追加</p>
-						</div>
-					</label>
-					<div class="person-image-list upload-thumbs" data-person="${idx}"></div>
-				</div>`;
-		}
 
 		function buildSetPanel(setIdx) {
 			const set = PERSON_SETS[setIdx];
@@ -1827,47 +1782,11 @@
 		const UPLOAD_MODE_STORAGE_KEY = 'uma-special-upload-mode';
 		let uploadMode = 'shot';
 		document.addEventListener('DOMContentLoaded', initVideoEntry);
-		// 「動画を選ぶ」: すぐファイルの選択を開く。ファイルの選択は、押した操作の中で開く（iPhone の Safari は操作の外からは開かない）。
-		// 画像が入っているセットでは確かめずに置き換える。置き換えるのは取り込みが成功したときだけ
-		function openVideoImport() {
-			if (videoBusy || stitchInProgress || combinedInProgress || !window.UmaVideoFrames) return;
-			videoPending = { setIdx: activePersonSet };
-			const input = document.getElementById('video-file-input');
-			input.value = '';
-			input.click();
-		}
 
 		/* ── PC のウィンドウの取り込み（部品は js/pc-capture.js） ───
 		 * 取り込むのは選んだウィンドウの絵だけで、ゲームには触れない。映像はこの PC の中だけで使う。
 		 * 流れ: 入口 → ウィンドウを選ぶ → 探している → 見つかった（青い枠・残り時間） → 止める／上限 → 動画と同じ処理（onVideoChosen） */
 		window.addEventListener('resize', layoutCapture);
-		// 取り込みのボタン（video.btn.capture）と「もう一度」（video.cap.retry）。ウィンドウの選択は押した操作の中で開く
-		async function startPcCapture() {
-			if (videoBusy || stitchInProgress || combinedInProgress || !window.UmaVideoFrames || !window.UmaPcCapture) return;
-			const setIdx = activePersonSet;
-			videoBusy = { ctrl: new AbortController(), setIdx, step: 0, capture: true };
-			let session = null, stopped = false;
-			try {
-				const onStop = (reason) => {
-					if (stopped) return;
-					stopped = true;
-					Promise.resolve().then(() => onCaptureStopped(setIdx, session, reason));
-				};
-				lastCaptureArea = null;
-				session = await UmaPcCapture.begin({ onTick: renderCaptureTick, onStop });
-			} catch (e) {
-				videoBusy = null;
-				// 選ぶのをやめた: 入口に戻す（案内は出さない）
-				clearCaptureStage(setIdx);
-				if (!e || e.name !== 'NotAllowedError') { console.error(e); clearVideoBoxes(); showVideoError(e); }
-				return;
-			}
-			clearVideoBoxes();
-			setVideoBusyUi(true);
-			renderCaptureBox(setIdx, session.stream);
-			const stopBtn = document.getElementById('cap-stop');
-			stopBtn.addEventListener('click', () => session.stop('stop'));
-		}
 
 		/* 隠しの入口（?factorlist=1）だけ（exam.html と同じ）。6人分の因子一覧の取り込みのあと、診断用の画（人の画・使った元の倍率のコマ・値の JSON）を
 		 * 保存するボタンを、タブの行のすぐ下に出す。作るのは js/factor-list.js の diagZips（どこにも送らない）。ファイルが1つなら作った所で保存し、
@@ -1899,18 +1818,6 @@
 			if (!s) return 'none';
 			if (!sameFileLists(videoSetFiles(setIdx), s.files)) return 'stale';
 			return sameStitchParts(stitchPartsNow(), s.parts) ? 'same' : 'ready';
-		}
-		function updateVideoRefreshUi() {
-			document.querySelectorAll('[data-video-refresh]').forEach(btn => {
-				const setIdx = Number(btn.getAttribute('data-video-refresh'));
-				const state = videoRefreshState(setIdx);
-				btn.disabled = !!videoBusy || stitchInProgress || combinedInProgress || state !== 'ready';
-				btn.setAttribute('data-state', state);
-				btn.querySelector('span').textContent = videoRefreshBusy === setIdx ? STITCH_REFRESH_BUSY_LABEL : STITCH_REFRESH_LABEL;
-				const note = btn.closest('.video-result').querySelector('.video-refresh-note');
-				note.textContent = stitchRefreshNoteText();
-				note.hidden = state !== 'stale';
-			});
 		}
 		async function refreshVideoResult(setIdx) {
 			if (videoBusy || stitchInProgress || combinedInProgress) return;
@@ -2392,188 +2299,6 @@
 		 * OCR処理本体
 		 * ============================================================ */
 
-		// 1人分の画像群を処理し、★情報つきのOCR行配列を返す
-		// video … 動画から取った画の控え（persons[].video）。その画だけ OCR の前に整える
-		async function processPersonImages(worker, files, labelPrefix, usePre, multi, wantPreview, video) {
-			const videoState = {};
-			const lines = [];
-			const skipped = [];
-			// 足切りはしないが品質が推奨を下回った画像（利用者への注意表示用）
-			const warned = [];
-			// 結合画像に種類の枠を描くための行の座標（画像ごと・files と同じ並び）。
-			// 行を検出できなかった画像・画質で飛ばした画像のところは null のまま残す。
-			const geometry = files.map(() => null);
-			const reads = [];   // 認識の頼み（画像・前処理の順）
-			const retries = [];   // 因子一覧（6人分）の読み直しの頼み（読みの控えの配列になる Promise）
-			for (let i = 0; i < files.length; i++) {
-				const file = files[i];
-				const diag = [];
-				let base = null, detection = null, img = null, cutNext = false, cutTail = false;
-				let listRange = null;   // 因子一覧（1人分）の動画の画の本文の帯（行の切り出しと★の数は js/factor-list.js）
-				// 因子一覧（6人分）の分けた画は、画に付いた印（札の位置。import6）で読む。画を足し引きして video が消えても印は残る
-				const six = (window.UmaFactorList && file.factorList6) || null;
-				try {
-					img = await loadImage(file);
-					base = toBaseCanvas(img);
-					diag.push('画像サイズ ' + base.width + '×' + base.height);
-					// 枠を描くのに使う情報。行（rows）は検出できてから入れる。
-					// 元画像へ戻す倍率は、行が取れなかった画像でも控えておく。
-					geometry[i] = {
-						rows: null, columnXs: null,
-						scale: img.naturalWidth / base.width,
-						naturalW: img.naturalWidth, naturalH: img.naturalHeight
-					};
-					// 結合画像に1行も使わなかった動画の画は OCR しない（videoUnusedFiles）。大きさだけ控え、行は無いままにする
-					if (video && video.unusedFiles && video.unusedFiles.has(file)) {
-						diag.push('→ 結合画像に1行も使わなかった画のため、OCR と印の確かめから外します（動画の画）');
-						devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
-						continue;
-					}
-
-					// 画質による事前チェック（common.js参照）。SNS再共有や画像結合ツールを経由した
-					// 画像は、辞書やしきい値を調整しても構造的に精度が出ないことを確認済み。
-					// ただし「推奨を下回る」と「読めない」は別物なので、前者は警告にとどめて
-					// OCRは実行し、後者（quality.ok===false）だけをスキップする。
-					// 因子一覧（6人分）の分けた画は、ぼやけの下限だけ別の値（js/factor-list.js の quality6）
-					const quality = six ? UmaFactorList.quality6(assessImageQuality(base)) : assessImageQuality(base);
-					if (quality.sharpness !== null) {
-						diag.push('鮮明度スコア ' + Math.round(quality.sharpness) + '（目安 ' + (six ? UmaFactorList.MIN_SHARPNESS6 : MIN_SHARPNESS_SCORE) + ' 以上）');
-					}
-					if (!quality.ok) {
-						diag.push('→ 画質が基準未満のため対象外と判定し、OCRをスキップします');
-						quality.reasons.forEach(r => diag.push('  ・' + r));
-						devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
-						skipped.push({
-							label: labelPrefix, name: file.name,
-							reasons: quality.reasons, kinds: quality.rejectKinds,
-							fromVideo: !!(video && video.files.indexOf(file) >= 0)   // 動画・取り込みの画（OCR のあとの知らせで名前を並べない）
-						});
-						continue;
-					}
-					if (quality.warnings.length > 0) {
-						diag.push('→ 推奨品質は下回るが読み取りは可能と判断し、OCRを実行します');
-						quality.warnings.forEach(r => diag.push('  ・' + r));
-						warned.push({
-							label: labelPrefix, name: file.name,
-							reasons: quality.warnings, kinds: quality.warnKinds
-						});
-					}
-
-					const vk = video ? video.files.indexOf(file) : -1;
-					// 小窓の外の暗い端は静止画にも塗る（ホームの青空の上で撮った静止画でも、行の検出が止まる）。
-					// 行が取れなかったときも塗る前に戻さない（塗るのは小窓の外の文字の無い列だけで、画像全体の読みにも要らない）
-					maskVideoFrameMargins(base, diag, vk >= 0);
-					if (vk >= 0) {
-						videoState.naturalH = img.naturalHeight;
-						cutTail = cutVideoTail(base, video, file, img.naturalHeight, diag);
-						if (video.list && video.list.type === 'list1') {
-							const bottom = cutTail ? Math.min(video.list.range.bottom, video.tailCut.y / img.naturalHeight) : video.list.range.bottom;
-							listRange = { top: video.list.range.top, bottom: bottom };
-						} else if (!video.list) cutNext = cutNextPersonInVideoFrame(base, video, vk, videoState, diag);
-					}
-					if (six) detection = UmaFactorList.detectRows6(base, file, img.naturalHeight, diag);
-					else if (listRange) detection = UmaFactorList.detectRows(base, diag, listRange);
-					else {
-						const thumbSaved = maskScrollbarThumb(base, diag);
-						detection = detectSkillRows(base, diag);
-						if (!detection) restoreScrollbarThumb(base, thumbSaved, diag);
-					}
-				} catch (err) {
-					console.error(err);
-					diag.push('画像の読み込みに失敗: ' + err);
-					devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
-					continue;
-				}
-
-				let target, placements = [], rowStars = [];
-				if (detection) {
-					// rows / columnXs は toBaseCanvas() 後の座標。元画像へ戻す倍率は上で控えてある
-					if (geometry[i]) {
-						geometry[i].rows = detection.rows;
-						geometry[i].columnXs = detection.columnXs;
-						if (detection.list6) geometry[i].list6 = true;   // 札が1列（枠の置き場所は札そのもの。drawFactorFramesOnPerson）
-					}
-					if (detection.list6) rowStars = UmaFactorList.rowStars6(base, detection);   // 因子一覧（6人分）の画
-					else if (listRange) rowStars = UmaFactorList.rowStars(base, detection, listRange);   // 因子一覧（1人分）の動画の画
-					else rowStars = computeRowStarCountsBySlots(base, detection);
-					const stacked = stackRowsWithMeta(base, detection.rows);
-					target = stacked.canvas;
-					placements = stacked.placements;
-					diag.push('→ ' + detection.rows.length + '行を切り出し、★を判定してOCRへ');
-				} else if (six) {
-					// 灰色の札の無い6人分の画（青・赤・固有の緑だけ）。画像全体を読むと固有スキルの名前などが混ざるので読まない
-					diag.push('→ 灰色の札が無いため、この画は OCR しない（因子一覧）');
-					devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
-					continue;
-				} else if (cutNext) {
-					// 次の人の帯から上に自分の行がほとんど無い画（次の人の1枚目など）。画像全体を読むと次の人のスキルが混ざるので読まない
-					diag.push('→ 次の人の帯から上で行が取れないため、この画は OCR しない（動画の画）');
-					devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
-					continue;
-				} else if (cutTail && videoTailIsThin(video, img.naturalWidth)) {
-					// 結合画像に使った所より下を白で塗ったあと（cutVideoTail）に行が取れず、結合画像にも1行ぶん受け持っていない画は、画像全体を読まない。
-					// 読む行がほぼ残っていない画で、読むと能力の表などの無駄な文字が混ざり時間がのびる。行は無いままにする（印の確かめに当たらない）
-					diag.push('→ 白で塗ったあとに行が取れず、結合画像に受け持った所も1行に満たない（' + video.tailCut.used + 'px）画のため、OCR と印の確かめから外します（動画の画）');
-					devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
-					continue;
-				} else {
-					target = scaleCanvas(base, 1800);
-					diag.push('→ 行検出に失敗。画像全体をOCRへ（この画像の★は判定できません）');
-				}
-				if (wantPreview) previewCanvases.push({ name: labelPrefix + ': ' + file.name, canvas: target });
-				devGeometry.push('【' + labelPrefix + ' ' + file.name + '】\n  ' + diag.join('\n  '));
-
-				// preprocessVariants（common.js）は multi のとき [二値化, 二値化の反転, 元の画像] を返す。
-				// 反転は認識にかけない（14ケース＋劣化させた28ケースで、反転だけが当てた行・★は0。認識が約3分の1減る）。
-				// common.js は変えずに、ここで2番目を落とす。スキルセット画面・めろっぷのいちばん上の段は3つのまま。
-				const pre = usePre ? preprocessVariants(target, multi) : [target];
-				const variants = pre.length === 3 ? [pre[0], pre[2]] : pre;
-				// 池（js/ocr-pool.js）の worker なら、読みを列に積んで次の画像を整えに進む（列が 2×本数 に達したら空くまで待つ）。
-				// 照合に渡す行の順が変わらないよう、行は下で「画像・前処理」の順に並べ直す。ふつうの worker（池を作れなかったとき・検査）は1回ずつ待つ
-				for (let v = 0; v < variants.length; v++) {
-					if (worker.room) await worker.room();
-					// 画像全体の読み（行の検出に失敗した画）は、同じエンジンで前に読んだ画像全体に結果が左右されるので、池の「順に読む列」（1本が積んだ順に読む）へ
-					const job = Promise.resolve().then(() => (!detection && worker.recognizeInOrder) ? worker.recognizeInOrder(variants[v]) : worker.recognize(variants[v])).then(res => ({ res: res }), err => ({ err: err }));
-					// 画像全体（幅 1800 の大きな画）は読み終わりを待ってから次へ（大きな画を1枚ずつ持つ。スマホのメモリのため）
-					if (!worker.prepared || !detection) await job;
-					reads.push({ job: job, file: file, i: i, detection: detection, placements: placements, rowStars: rowStars });
-				}
-				// 因子一覧（6人分）の画は、1回目の読みで名前が決まらなかった灰色の札だけを大きくして読み直す（js/factor-list.js の retry6）
-				if (detection && detection.list6) {
-					const retry = UmaFactorList.retry6({
-						first: reads.slice(reads.length - variants.length), base: base, detection: detection, rowStars: rowStars, file: file, imageKey: i, worker: worker,
-						known: factorListKnownName()
-					}).then((got) => { if (got.rows.length) devGeometry.push('【' + labelPrefix + ' ' + file.name + '】読み直した灰色の札 ' + got.rows.length + '／' + detection.rows.length + '枚（因子一覧）'); return got.reads; },
-						(err) => { console.error('OCR retry failed: ' + file.name, err); return []; });
-					if (!worker.prepared) await retry;
-					retries.push(retry);
-				}
-			}
-			if (worker.prepared) worker.prepared();   // この人の整えが終わった（呼び出し元は次の人の整えに進む）
-			for (const p of retries) reads.push.apply(reads, await p);
-			for (const r of reads) {
-				const got = await r.job;
-				try {
-					if (got.err) throw got.err;
-					const res = got.res;
-					if (r.detection) {
-						const rawLines = extractLinesWithBBox(res.data);
-						// 第2引数以降で「どの画像のどの行から来たOCR行か」を持たせる。
-						// 同じ画像を前処理違いで読み直した結果は同じ rowKey になり、
-						// 判定側が「同じ項目の読み直し」と「別の項目」を区別できる。
-						const withStars = attachStarsToLines(rawLines, r.placements, r.rowStars, r.i);
-						lines.push.apply(lines, withStars);
-					} else {
-						const rawLines = extractLines(res.data).map(l => Object.assign({}, l, { stars: null, starsReliable: false, rowKey: null }));
-						lines.push.apply(lines, rawLines);
-					}
-				} catch (err) {
-					console.error('OCR failed: ' + r.file.name, err);
-				}
-			}
-			return { lines: lines, skipped: skipped, warned: warned, geometry: geometry };
-		}
-
 		/* 押した時点の人ごとの画像の控え { files, videos }。1回の処理（読み取り・結合・Deck へ渡す画像の印）はどれもこの控えを使い、
 		 * 処理中に画像を足した・消した分は入れない（終わったあとに「画像を更新」の案内が出る。stitchRefreshState）。
 		 * 控えるのは File への参照の並びだけ（画像の中身は写さない）。videos … 動画から入れた人の persons[].video。足し引きで外れるので一緒に控える */
@@ -2764,13 +2489,12 @@
 
 		let busyBtnId = null;   // いま進み具合を出しているボタンの id（無ければ null）
 
+		// OCR の最中か（js/ocr-page-shared.js が使う。UmaExam は busyBtnId で見る）
+		function ocrBusy() { return combinedInProgress; }
+
 		/* ============================================================
 		 * 結果表示
 		 * ============================================================ */
-
-		function activePersonIndexes() {
-			return [0, 1, 2, 3, 4, 5].filter(i => personResults[i]);
-		}
 
 		// PERSON_COLORS・PERSON_LABELSから動的に生成（手動での並記は更新漏れの元になるため避ける）
 		const PERSON_STAT_META = {};
@@ -5336,12 +5060,6 @@
 		 * ============================================================ */
 		const STITCH_SAVE_NAME_STORAGE_KEY = 'uma-special-save-name';
 
-		/** いま入力されている指定名称。入力欄がまだ無い場面でも落ちないようにする。 */
-		function currentStitchSaveName() {
-			const el = document.getElementById('stitch-save-name');
-			return el ? el.value : '';
-		}
-
 		/* ============================================================
 		 * 対象スキルセット（UmaSkill Deck と共有）
 		 *
@@ -5411,7 +5129,7 @@
 		 * 同じ保存値に、形（cols: 3＝3列・2＝両側を削らない2列）と「タイトルのバー」（title。初期値 ON）も持つ。
 		 * 人の見出しは3列ではいつも描く。遺伝子の枠はいつも遺伝子の色。
 		 * 装飾5つの初期値は全部 OFF（シンプル）。選んだ状態を uma-special-stitch-parts に覚える。
-		 * 置き場所は③と結合画像の引き出しの中のパネル（模式図つき）、右下のボタン群のパネル（模式図なし）。どれも同じ1つの状態を映す（syncStitchPartsUi）。
+		 * 置き場所は③と結合画像の引き出しの中のパネル（模式図つき）、右下のボタン群のパネル（模式図なし）。どれも同じ1つの状態を映す（syncStitchShowUi）。
 		 * ------------------------------------------------------------ */
 		const STITCH_PARTS_STORAGE_KEY = 'uma-special-stitch-parts';
 		const STITCH_PART_KEYS = ['marker', 'roster', 'factor', 'sp', 'table'];
@@ -5442,20 +5160,20 @@
 				}
 			} catch (e) { /* 読めなければ全部 OFF */ }
 			stitchParts = o;
-			syncStitchPartsUi();
+			syncStitchShowUi();
 		}
 
 		function setStitchPart(key, on) {
 			if (STITCH_CHECK_KEYS.indexOf(key) < 0) return;
 			stitchParts[key] = !!on;
 			writeStored(STITCH_PARTS_STORAGE_KEY, JSON.stringify(stitchParts));
-			syncStitchPartsUi();
+			syncStitchShowUi();
 		}
 		// 形の2択
 		function setStitchCols(n) {
 			stitchParts.cols = Number(n) === 2 ? 2 : 3;
 			writeStored(STITCH_PARTS_STORAGE_KEY, JSON.stringify(stitchParts));
-			syncStitchPartsUi();
+			syncStitchShowUi();
 		}
 
 		// 「レース指定なし／本育成編成なし」のときは本育成編成・理論値SP を無効にする（保存値は変えない。デフォルトやレースに戻せば元のチェックに戻る。noPlanMode）
@@ -5476,12 +5194,6 @@
 		 * 実際に使う値（stitchPersonsEffective）は、選んだ値と画像のある人の数の小さいほう（画像を足すと選んだ値まで戻る） */
 		const STITCH_PERSONS_LABELS = { 3: '3人', 2: '親と祖1', 1: '親だけ' };
 		var stitchPersonsSel = 3;   // var: 読み込みの途中で updateProcessBtn が先に呼ばれても困らないように
-		function setStitchPersons(n) {
-			const v = Number(n);
-			if (!(v >= 1 && v <= 3)) return;
-			stitchPersonsSel = v;
-			syncStitchPartsUi();
-		}
 		function syncStitchPersonsUi() {
 			const eff = stitchPersonsEffective(), m = stitchPersonsMax();
 			document.querySelectorAll('[data-stitch-persons]').forEach(b => {
@@ -5589,12 +5301,12 @@
 					(withWire ? wire : '') +
 				'</div>';
 			bindStitchShowHighlight(container.querySelector('[data-stitch-show-panel]'));
-			syncStitchPartsUi();
+			syncStitchShowUi();
 			if (window.lucide) lucide.createIcons();
 		}
 
 		// 置いてある全部のパネルへ、いまの状態（形・チェック・模式図）を映す
-		function syncStitchPartsUi() {
+		function syncStitchShowUi() {
 			const parts = stitchPartsShown();
 			const cols = stitchParts.cols === 2 ? 2 : 3;
 			document.querySelectorAll('[data-stitch-show-panel]').forEach(panel => {
@@ -5728,7 +5440,7 @@
 			stitchSettingsSetId = btn ? btn.getAttribute('data-stitch-set') : null;
 			document.querySelectorAll('.stitch-set-btn').forEach(b => b.setAttribute('aria-expanded', String(b === btn)));
 			pop.hidden = false;
-			syncStitchPartsUi();
+			syncStitchShowUi();
 			if (window.lucide) lucide.createIcons();
 			// 出ている最中の知らせも小窓に重ならないように逃がす（次に出すぶんは showToast が測る）
 			updateToastLift();
@@ -5763,7 +5475,7 @@
 			document.getElementById('stitch-settings-pop').hidden = false;
 			document.getElementById('fab-item-settings').setAttribute('aria-expanded', 'true');
 			document.body.style.overflow = 'hidden';
-			syncStitchPartsUi();
+			syncStitchShowUi();
 			if (window.lucide) lucide.createIcons();
 			// 出ている最中の知らせも小窓に重ならないように逃がす（次に出すぶんは showToast が測る）
 			updateToastLift();
@@ -6320,13 +6032,6 @@
 			if (hasSeenStitchNotice()) return;
 			writeStored(STITCH_NOTICE_STORAGE_KEY, UmaAnnounce.STITCH.id);
 		}
-		function hasSeenVideoNotice() {
-			return readStored(VIDEO_NOTICE_STORAGE_KEY) === UmaAnnounce.VIDEO.special.id;
-		}
-		function markVideoNoticeSeen() {
-			if (hasSeenVideoNotice()) return;
-			writeStored(VIDEO_NOTICE_STORAGE_KEY, UmaAnnounce.VIDEO.special.id);
-		}
 
 		/* 起動時に前回のタブで開いて準備を進め、必要なら告知モーダルを出す。 */
 		async function initUiMode() {
@@ -6381,16 +6086,6 @@
 			if (body) body.scrollTop = 0;
 		}
 
-		// ‹（新しい側へ）・›（古い側へ）
-		function navUiNotice(dir) {
-			if (!uiNoticeOpen) return;
-			const hist = UmaAnnounce.history('special');
-			const i = hist.map(h => h.kind).indexOf(uiNoticeKind);
-			const j = i + (dir === 'older' ? 1 : -1);
-			if (i === -1 || j < 0 || j >= hist.length) return;
-			showUiNoticeKind(hist[j].kind);
-			if (window.lucide) lucide.createIcons();
-		}
 		document.addEventListener('DOMContentLoaded', () => {
 			const dlg = document.getElementById('ui-notice');
 			if (!dlg) return;
@@ -6400,32 +6095,6 @@
 				if (b) navUiNotice(b.getAttribute('data-notice-nav'));
 			});
 		});
-
-		// ✕・OK・背景・Esc のどれで閉じても、このツールの告知をすべて既読にする（履歴の3件と、古い告知の既読の印）
-		function closeUiNotice() {
-			if (!uiNoticeOpen) return;
-			uiNoticeOpen = false;
-			document.getElementById('ui-notice-backdrop').hidden = true;
-			document.getElementById('ui-notice').hidden = true;
-			document.body.style.overflow = '';
-			// ?notice=force のときは、何も書かない（既読の状態を変えない）
-			// 画面の切り替えの既読の印も一緒に書く
-			if (!UmaAnnounce.isForced()) {
-				UmaAnnounce.allKinds('special').forEach(k => { if (NOTICE_KINDS[k]) NOTICE_KINDS[k].mark(); });
-				markUiNoticeSeen();
-			}
-			// 読み直した場合は開いた元（メニュー）へ、初回表示なら元の位置へ返す
-			if (uiNoticeReturnFocus && typeof uiNoticeReturnFocus.focus === 'function') uiNoticeReturnFocus.focus();
-			uiNoticeReturnFocus = null;
-		}
-
-		// ツール切替のメニューの「お知らせ」: メニューを閉じて、最新の1件から開く（読み直し。閉じても既読の状態は変わらない＝すでに既読）
-		function openAnnounceFromMenu() {
-			const menu = document.getElementById('tool-dropdown-menu');
-			if (menu) menu.classList.add('hidden');
-			const hist = UmaAnnounce.history('special');
-			if (hist.length) openUiNotice(hist[0].kind);
-		}
 
 		// 対象スキルセットの準備。bootTab … 最初から開くタブ
 		async function enterDeckMode(bootTab) {
@@ -6622,7 +6291,7 @@
 				tab.disabled = v;
 				if (v && tab.getAttribute('aria-selected') === 'true') selectStepTab(1, { noSave: true });
 			}
-			syncStitchPartsUi();
+			syncStitchShowUi();
 		}
 		// ②のタブの「N種」。金スキルと、その前段の白スキルを両方取るときは合わせて1種に数える。
 		// 前段のデータは本育成編成のパネルが読むので、読み終えたときにも数え直す（UmaSkillDeckCore.onSkillPtLoaded）
@@ -7270,12 +6939,6 @@
 			return null;
 		}
 
-		function updateDeckAlphaSendButton() {
-			const note = document.getElementById('deck-alpha-send-note');
-			const on = deckAlphaSendableSets().length > 0;
-			if (note) note.classList.toggle('hidden', !on);
-			if (window.UmaDeckSendUI) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
-		}
 		/** 送る JSON（js/deck-alpha-register.js の冒頭の形） */
 		function buildDeckAlphaSend(setIdx) {
 			const idByName = deckSkillIdByName();
@@ -7679,7 +7342,7 @@
 
 	<!-- ===== 「結合画像の設定」（右下のボタン群から開く小さなパネル。exam.html の #stitch-settings-pop と同じ作り） =====
 	     骨格は css/shell.css の .uma-overlay（暗転つき）＋ .uma-popover--fab。中身は③・引き出しと同じ renderStitchPartsPanel
-	     （模式図なし・id は fab- の接頭辞）で、状態は③・引き出しと同じ1つ（syncStitchPartsUi）。「画像を更新」は置かない。
+	     （模式図なし・id は fab- の接頭辞）で、状態は③・引き出しと同じ1つ（syncStitchShowUi）。「画像を更新」は置かない。
 	     閉じ方は ✕・暗転・Esc（openFabStitchSettings / closeFabStitchSettings） -->
 	<div id="stitch-settings-backdrop" class="uma-overlay-backdrop" hidden onclick="closeFabStitchSettings()"></div>
 	<div id="stitch-settings-pop" class="uma-overlay uma-popover uma-popover--fab" hidden role="dialog" aria-modal="true" aria-labelledby="stitch-settings-title">

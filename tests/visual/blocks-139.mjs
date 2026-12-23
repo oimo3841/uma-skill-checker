@@ -148,10 +148,10 @@ export async function register139(env) {
 		assert(a.rosterIn3 && a.factorIn3 && !a.leftCards && a.sp.y === a.people.y, 'T130(4): 編成は3列目にあり、左（人の列）の上に上段は無い・3列目と人の上端がそろう', a);
 		assert(a.sp.bottom <= a.table.y && a.table.bottom <= a.roster.y && a.roster.bottom <= a.factor.y && a.factor.bottom <= a.people.bottom + 1, 'T130(4): 3列目は 理論値SP → 星取表 → 本育成編成 → 因子周回編成（人の列の下端より上）', a);
 		assert(oneCol(a.rc) && oneCol(a.fc), 'T130(4): 編成は1列に6つ', { rc: a.rc, fc: a.fc });
-		await page.evaluate(() => { Object.assign(stitchParts, { sp: false, table: false }); syncStitchPartsUi(); });
+		await page.evaluate(() => { Object.assign(stitchParts, { sp: false, table: false }); syncStitchShowUi(); });
 		const b = await read();
 		assert(b.col3 && !b.sp && !b.table && b.roster && b.factor && b.roster.y === b.people.y, 'T130(4): 理論値SP・星取表 OFF でも編成が ON なら3列目が出て、編成が上端から', b);
-		await page.evaluate(() => { Object.assign(stitchParts, { roster: false, factor: false }); syncStitchPartsUi(); });
+		await page.evaluate(() => { Object.assign(stitchParts, { roster: false, factor: false }); syncStitchShowUi(); });
 		const c = await read();
 		assert(!c.col3, 'T130(4): 4つとも OFF なら3列目は無い', c);
 		assert(jsErrors(errors).length === 0, 'T130(4): コンソールエラー0', jsErrors(errors).slice(0, 3));

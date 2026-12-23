@@ -17,7 +17,7 @@ export async function register301({ block, assert, browser, base, openPage, fs, 
 	await block('T301(1) 両ページで共有する関数の定義は js/ocr-page-shared.js に1つだけ（どちらのページにも同じ名前の定義が無い・両ページが読む）', async () => {
 		const namesOf = (src, indent) => [...src.matchAll(new RegExp('^' + indent + '(?:async )?(?:function|const|let|var) +([A-Za-z_$][\\w$]*)', 'gm'))].map((m) => m[1]);
 		const names = namesOf(read(SHARED), '').filter((n) => n !== 'OCR_PAGE_SHARED_JS_VERSION');
-		assert(names.length >= 159 && new Set(names).size === names.length, 'T301(1) 共通ファイルの名前は159個以上・重なり無し', names.length);
+		assert(names.length >= 178 && new Set(names).size === names.length, 'T301(1) 共通ファイルの名前は178個以上・重なり無し', names.length);
 		for (const f of PAGES) {
 			const src = read(f), own = new Set(namesOf(src, '\\t\\t'));
 			assert(own.size > 200, 'T301(1) ' + f + ' の名前を数えられている', own.size);

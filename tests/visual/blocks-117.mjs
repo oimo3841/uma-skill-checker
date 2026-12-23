@@ -132,7 +132,7 @@ export async function register117(env) {
 		assert(near(pct(m.sp.h), 8.4, 1.5) && m.sp.y === m.table.y - (m.table.y - m.sp.y) && m.sp.bottom <= m.table.y, 'T106(2)(C) 理論値SP の欄の高さは実物（8.4）に近く、星取表の上にある', { h: pct(m.sp.h) });
 		assert(m.inside, 'T106(2) 中身が模式図の枠の外にはみ出さない', null);
 		// (D): 星取表を ON／OFF しても理論値SP が消えない
-		const set = (p) => sp.page.evaluate((p) => { Object.keys(p).forEach((k) => { stitchParts[k] = p[k]; }); syncStitchPartsUi(); }, p);
+		const set = (p) => sp.page.evaluate((p) => { Object.keys(p).forEach((k) => { stitchParts[k] = p[k]; }); syncStitchShowUi(); }, p);
 		await set({ table: false });
 		const a = await read();
 		await set({ table: true });
@@ -159,7 +159,7 @@ export async function register117(env) {
 		});
 		assert(m.persons === 3 && m.grids.length === 3 && m.grids.every((n) => n === 2), 'T106(2) 3列の模式図: 3人ともスキルの枠は2列', m);
 		assert(m.inside && m.right <= m.panelRight && m.w > 90, 'T106(2) 3列の模式図は枠の中に収まる', m);
-		await sp.page.evaluate(() => { stitchParts.table = false; stitchParts.sp = false; stitchParts.roster = false; stitchParts.factor = false; syncStitchPartsUi(); });
+		await sp.page.evaluate(() => { stitchParts.table = false; stitchParts.sp = false; stitchParts.roster = false; stitchParts.factor = false; syncStitchShowUi(); });
 		const off = await sp.page.evaluate(() => document.querySelector('#stitch-parts-panel [data-stitch-wire-cols="3"]').getBoundingClientRect().width);
 		assert(Math.abs(off - m.w) < 1, 'T106(2) 3列の模式図の幅は欄を消しても変わらない（実物も 2206px のまま）', { off, on: m.w });
 		await sp.ctx.close();

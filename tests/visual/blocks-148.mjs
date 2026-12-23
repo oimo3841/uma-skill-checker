@@ -207,8 +207,11 @@ export async function register148(env) {
 
 	await block('T142examつまみと★ ―― 呼び出し元: processPersonImages は塗ってから detectSkillRows・★は computeRowStarCountsBySlots で数える', async () => {
 		const fs = env.fs, path = env.path;
-		const sp = fs.readFileSync(path.join(env.REPO_ROOT, 'exam.html'), 'utf8');
-		const body = sp.slice(sp.indexOf('async function processPersonImages('), sp.indexOf('async function processImages('));
+		const text = (f) => fs.readFileSync(path.join(env.REPO_ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+		const sh = text('js/ocr-page-shared.js');   // 本体は共通ファイルに1つ（T308）
+		const at = sh.indexOf('async function processPersonImages(');
+		const body = sh.slice(at, sh.indexOf('\n}\n', at));
+		assert(at >= 0 && !text('exam.html').includes('function processPersonImages('), 'exam.html に別の processPersonImages は無い');
 		assert(/const thumbSaved = maskScrollbarThumb\(base, diag\);\s*detection = detectSkillRows\(base, diag\);\s*if \(!detection\) restoreScrollbarThumb\(base, thumbSaved, diag\);/.test(body), 'detectSkillRows の直前に maskScrollbarThumb・行が取れなければ restoreScrollbarThumb（動画の画・スクショの両方）', null);
 		assert(/rowStars = computeRowStarCountsBySlots\(base, detection\)/.test(body) && !/computeRowStarCounts\(/.test(body), '★は computeRowStarCountsBySlots で数える（common.js の computeRowStarCounts は呼ばない）', null);
 	});
