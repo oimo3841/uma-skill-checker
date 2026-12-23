@@ -30,14 +30,14 @@ function deckAlphaUnsentSets() {
  *   DRAWERS（引き出しの表）・PAGE_KEY（お知らせの表の鍵）・PAGE_NAME（コンソールの警告の頭）・UPLOAD_ADD_HOVER・UPLOAD_ICON_HOVER（「追加」に触れたときの色）・VIDEO_NOTICE_STORAGE_KEY・EXPECTED_COMMON_CSS_VERSION
  *   （DECK_ALPHA_URL・DECK_ALPHA_REGISTER_URL・DECK_ALPHA_SEND_KEY・GREEN_TEXT_LEVELS・GREEN_GRAY_HEIGHTS・COMMON_CSS_FILES・PERSON_COLORS・VIDEO_SVG・VIDEO_SVG_WINDOW・STITCH_REFRESH_LABEL・STITCH_REFRESH_BUSY_LABEL は両ページで同じ。これもページに置いてある）
  * - ページの側にある次の関数は、両ページで中身が違う。ここでは名前で呼ぶ:
- *   画面 … ocrBusy（OCR の最中か）・showToast・updateProcessBtn・uploadSetPanelTag・renderPersonSetTabs・updateResultTabs・fabSyncSetItems（UmaStar だけ）・showUiNoticeKind
+ *   画面 … ocrBusy（OCR の最中か）・showToast・updateProcessBtn・selectStepTab・uploadSetPanelTag・renderPersonSetTabs・updateResultTabs・fabSyncSetItems（UmaStar だけ）・showUiNoticeKind
  *   動画・取り込み … onVideoChosen・videoRefreshState・autoStitchVideoSet
  *   画像結合 … syncStitchShowUi（設定の全部のパネルへ状態を映す）・stitchRefreshState・stitchSetBtnShown・drawerStitchSettingsOpen・closeStitchSettings
  *   ほか … greenUniqueNames・buildDeckAlphaSend
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23h';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23i';
 
 /* ============================================================
  * 画面の土台
@@ -326,6 +326,15 @@ function closeDrawer() {
 	// 戻り先のフォーカスは、閉じている間も押せるメインFABに返す。
 	// サブボタンは畳まれると pointer-events:none になるため戻り先にできない。
 	document.getElementById('fab-toggle').focus();
+}
+
+// 「入力画面に戻る」。引き出しを閉じて、その結果を作るためのボタンまで連れて行く。
+// ボタンのあるタブの番号は両ページとも 2（画面の丸数字は UmaStar が③、UmaExam が②）
+function backToInput(buttonId) {
+	closeDrawer();
+	selectStepTab(2);
+	const el = document.getElementById(buttonId);
+	el.scrollIntoView({ behavior: fabReduceMotion() ? 'auto' : 'smooth', block: 'center' });
 }
 
 /** 右下のボタン群の「Deck (αテスト)」 */

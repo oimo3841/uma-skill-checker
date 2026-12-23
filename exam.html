@@ -58,7 +58,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23h"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-23i"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -8761,14 +8761,6 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			def.triggers.forEach(id => document.getElementById(id).setAttribute('aria-expanded', 'true'));
 			document.getElementById(def.close).focus();
 			if (window.lucide) lucide.createIcons();
-		}
-
-		// 「入力画面に戻る」。引き出しを閉じて、その結果を作るためのボタン（②のタブの中）まで連れて行く。
-		function backToInput(buttonId) {
-			closeDrawer();
-			selectStepTab(2);
-			const el = document.getElementById(buttonId);
-			el.scrollIntoView({ behavior: fabReduceMotion() ? 'auto' : 'smooth', block: 'center' });
 		}
 
 		let fabOpen = false;

@@ -224,6 +224,7 @@ import { register305 } from './blocks-305.mjs';
 import { register306 } from './blocks-306.mjs';
 import { register307 } from './blocks-307.mjs';
 import { register308 } from './blocks-308.mjs';
+import { register309 } from './blocks-309.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15557,6 +15558,8 @@ await register306({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 await register307({ block, assert, browser, base, openPage });
 // T308: 両ページで1つにした関数の、ページごとの値（見出しは「T308」）。tests/visual/blocks-308.mjs
 await register308({ block, assert, browser, base, openPage });
+// T309: 引き出しを閉じたあとのタブと「結合画像の設定」（見出しは「T309」）。tests/visual/blocks-309.mjs
+await register309({ block, assert, browser, base, openPage });
 
 await browser.close();
 await close();

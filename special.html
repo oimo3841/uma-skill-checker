@@ -81,7 +81,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23h"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-23i"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -6435,7 +6435,9 @@
 
 		// 各引き出しの定義。onOpen / onClose はその引き出し固有の後始末。
 		const DRAWERS = {
-			result: { el: 'result-drawer', close: 'result-drawer-close', triggers: ['fab-item-result'] },
+			// onClose: 左右に並べているときは「結合画像の設定」がこちらの中にあるので、引き出しと一緒に閉じる
+			result: { el: 'result-drawer', close: 'result-drawer-close', triggers: ['fab-item-result'],
+				onClose: () => closeStitchSettings({ keepFocus: true }) },
 			// onOpen で見本（通し番号）を出し直す。前回の保存で番号が進んでいたり、
 			// 開きっぱなしで日付をまたいでいたりしても、開いたときの表示が今の値になる。
 			// onClose: 中の「結合画像の設定」は、引き出しと一緒に閉じる
@@ -6478,13 +6480,6 @@
 			def.triggers.forEach(id => document.getElementById(id).setAttribute('aria-expanded', 'true'));
 			document.getElementById(def.close).focus();
 			if (window.lucide) lucide.createIcons();
-		}
-
-		// 「入力画面に戻る」。引き出しを閉じて、その結果を作るためのボタンまで連れて行く。
-		function backToInput(buttonId) {
-			closeDrawer();
-			const el = document.getElementById(buttonId);
-			el.scrollIntoView({ behavior: fabReduceMotion() ? 'auto' : 'smooth', block: 'center' });
 		}
 
 		/* ============================================================
