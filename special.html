@@ -81,7 +81,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23g"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-23h"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -1588,28 +1588,9 @@
 		/* ============================================================
 		 * 親A/祖A1/祖A2（親Bセットも同様）のアップロード欄
 		 * ============================================================ */
-
-		function buildSetPanel(setIdx) {
-			const set = PERSON_SETS[setIdx];
-			const baseIdx = setIdx * 3;
-			const cards = [0, 1, 2].map(r => buildPersonUploadCard(baseIdx + r)).join('');
-			// 「セットをクリア」はパネルの右上に重ねる
-			return `
-				<div class="upload-set-panel ${HUE_CLASS[set.hue]} rounded-2xl border p-4">
-					<div class="upload-set-clear flex items-center justify-between mb-1">
-						<button type="button" onclick="clearPersonSet(${setIdx})" class="text-[11px] text-slate-400 hover:text-red-600 underline underline-offset-2 cursor-pointer">セットをクリア</button>
-						${window.UmaEffectMode ? UmaEffectMode.html(videoText('video.mode.effect'), videoText('video.mode.effectNote')) : ''}${captureOffered() ? UmaPcCapture.cursorMode.html(videoText('video.mode.cursor'), videoText('video.mode.cursorNote')) : ''}
-						<button type="button" class="uma-help-btn video-howto-btn" aria-expanded="false" aria-label="${escapeHtml(videoText('video.howto.btn'))}" title="${escapeHtml(videoText('video.howto.btn'))}" onclick="toggleVideoHowto(this)">?</button>
-					</div>
-					${captureOffered() ? UmaPcCapture.cursorMode.noteHtml(videoText('video.mode.cursorNote')) : ''}${window.UmaEffectMode ? UmaEffectMode.noteHtml(videoText('video.mode.effectNote')) : ''}
-					<div class="uma-help-box video-howto-box" hidden><strong>${escapeHtml(videoText('video.howto.title'))}</strong><br>${factorListOn() ? escapeHtml(videoText('video.howto.list')) + '<br>' : ''}${escapeHtml(videoText('video.howto.step1'))}<br>${escapeHtml(videoText('video.howto.step2'))}${captureOffered() ? '<br><br><strong>' + escapeHtml(videoText('video.howto.capTitle')) + '</strong><br>' + escapeHtml(videoText('video.howto.cap')) : ''}</div>
-					<div class="video-pick-row">
-						<button type="button" class="video-pick-btn upload-add-video" onclick="openVideoImport()">${VIDEO_SVG}<span>${escapeHtml(videoText('video.btn.pick'))}</span><span class="video-alpha" aria-hidden="true">${escapeHtml(videoText('video.entry.alpha'))}</span></button>
-						${captureOffered() ? '<button type="button" class="video-capture-btn" onclick="startPcCapture()">' + VIDEO_SVG_WINDOW + '<span>' + escapeHtml(videoText('video.btn.capture')) + '</span><span class="video-alpha" aria-hidden="true">' + escapeHtml(videoText('video.entry.alpha')) + '</span></button>' : ''}
-					</div>
-					<div class="video-cap-stage"></div>
-					<div class="upload-cols">${cards}</div>
-				</div>`;
+		// 1セット分の欄の外枠（js/ocr-page-shared.js の buildSetPanel が使う）
+		function uploadSetPanelTag(set) {
+			return `<div class="upload-set-panel ${HUE_CLASS[set.hue]} rounded-2xl border p-4">`;
 		}
 
 		document.addEventListener('DOMContentLoaded', () => {
@@ -2130,26 +2111,6 @@
 		const personThumbs = new Map();   // File → { url: 作り終えたら object URL・まだなら '', ready: Promise<url>, dead: 手放したか }
 		let personThumbQueue = Promise.resolve();
 
-		function renderPersonImageList(personIdx) {
-			const container = document.querySelector('.person-image-list[data-person="' + personIdx + '"]');
-			const v = persons[personIdx].video;
-			const fromVideo = (v && !v.expanded) ? new Set(v.files) : null;
-			const shown = persons[personIdx].files.map((file, idx) => ({ file, idx })).filter(x => !(fromVideo && fromVideo.has(x.file)));
-			const thumbFiles = [];
-			const tile = fromVideo ? videoTileHtml(personIdx, persons[personIdx].files.filter(f => fromVideo.has(f)), thumbFiles) : '';
-			container.innerHTML = tile + shown.map(({ file, idx }) => `
-				<div class="group relative rounded-lg border border-slate-200 overflow-hidden bg-white shadow-2xs">
-					${personThumbImgHtml(file, thumbFiles, ' class="w-full h-14 object-cover"')}
-					<button type="button" onclick="removePersonImage(${personIdx}, ${idx})" class="person-image-remove absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors">
-						<i data-lucide="x" class="w-3 h-3"></i>
-					</button>
-				</div>
-			`).join('');
-			fillPersonThumbs(container, thumbFiles);
-			releaseUnusedThumbs();
-			if (window.lucide) lucide.createIcons();
-		}
-
 		function updateProcessBtn() {
 			// 「OCR処理＋画像結合」「画像を結合する」の処理中は、押したボタンを処理中の表示にし、もう1つは無効にしたまま動かさない。
 			// 途中で processImages() / runImageStitching() が自分のぶんを戻そうとするので、
@@ -2173,8 +2134,9 @@
 			updateTierMarksStatus();
 			// 画像が増減したら、結合画像の「画像を更新」が押せるかも見直す
 			updateStitchRefreshUi();
-			// 入れる人の押せる組も見直す
+			// 入れる人の押せる組と、模式図の形も見直す
 			syncStitchPersonsUi();
+			syncStitchShapeUi();
 		}
 
 		/* ============================================================
@@ -2543,20 +2505,6 @@
 		// 色の実値は<style>の .person-col-blue / .person-col-red が変数で持つ。
 		const HUE_CLASS = { blue: 'person-col-blue', red: 'person-col-red' };
 
-		// 表示中の列(used内の各personIdx)について、色と「セットの境目に区切り線を
-		// 入れるか」を計算する。ヘッダー・本体テーブルの両方で同じルールを使い、
-		// 親Aセット＝青系統／親Bセット＝赤系統の帯として視覚的に区別できるようにする。
-		function buildColumnMeta(used) {
-			let prevSetIdx = null;
-			return used.map(i => {
-				const hue = PERSON_COLORS[i];
-				const setIdx = Math.floor(i / 3);
-				const boundary = prevSetIdx !== null && setIdx !== prevSetIdx;
-				prevSetIdx = setIdx;
-				return { idx: i, hue: hue, hueClass: HUE_CLASS[hue], boundary: boundary };
-			});
-		}
-
 		function renderTableHeader(used) {
 			const thead = document.getElementById('result-thead');
 			const nameWidth = used.length <= 1 ? 'w-2/5' : used.length === 2 ? 'w-1/3' : used.length <= 4 ? 'w-1/4' : 'w-1/5';
@@ -2572,7 +2520,7 @@
 			let html = `<tr><th class="${nameWidth}">${nameHead}</th>`;
 			meta.forEach(m => {
 				const boundary = m.boundary ? ' person-set-boundary' : '';
-				html += `<th class="text-center person-col ${m.hueClass}${boundary}">${PERSON_LABELS[m.idx]}</th>`;
+				html += `<th class="text-center person-col ${HUE_CLASS[m.hue]}${boundary}">${PERSON_LABELS[m.idx]}</th>`;
 			});
 			if (showTotal) {
 				html += '<th class="hm-total-th text-center person-total">★合計</th>';
@@ -2662,7 +2610,7 @@
 
 				const cells = meta.map((m, idx) => {
 					const boundary = m.boundary ? ' person-set-boundary' : '';
-					return `<td class="hm-cell ${heatClass(vals[idx])}${m.boundary ? ' hm-bd' : ''} text-center person-col ${m.hueClass}${boundary}"><span class="hm-st">${starBadge(vals[idx])}</span><span class="hm-num">${heatNumber(vals[idx])}</span></td>`;
+					return `<td class="hm-cell ${heatClass(vals[idx])}${m.boundary ? ' hm-bd' : ''} text-center person-col ${HUE_CLASS[m.hue]}${boundary}"><span class="hm-st">${starBadge(vals[idx])}</span><span class="hm-num">${heatNumber(vals[idx])}</span></td>`;
 				}).join('');
 
 				// ★合計はコピー用データには含めない（表示のみ・集計の目安）。
@@ -4318,29 +4266,6 @@
 		 *    画像の幅は4列目の分（間＋spW）だけ広がる。
 		 *  ・画像の画素数が maxPixels を超えるときは全体を同じ割合で縮める。
 		 * ------------------------------------------------------------ */
-		/**
-		 * 2列に置く1人分（枠を描いた後・両側を削る前の結合画像から）。左右は小窓の端で切る。withTop なら親の1枚目の上の欄
-		 * （小窓の上端の帯〜結合画像の描き始めの行）を先頭に足す。小窓の帯が見つからなければ、切らず・足さない。
-		 * 返す Canvas に _twoCol（{ band, topH, srcW }）を添える
-		 */
-		async function stitchTwoColPerson(canvas, files, withTop) {
-			const pl = (canvas._sourcePlacements || [])[0];
-			let band = null, src = null;
-			if (pl && files[pl.fileIndex]) {
-				try { src = await stitchFileCanvas(files[pl.fileIndex]); band = stitchModalBand(src); } catch (e) { band = null; }
-			}
-			if (band && src.width !== canvas.width) band = null;
-			const topH = (band && withTop && pl.srcY0 > band.top) ? pl.srcY0 - band.top : 0;
-			const L0 = band ? band.L : 0, R0 = band ? band.R : canvas.width;
-			const out = document.createElement('canvas');
-			out.width = R0 - L0;
-			out.height = topH + canvas.height;
-			const ctx = out.getContext('2d');
-			if (topH) ctx.drawImage(src, L0, band.top, out.width, topH, 0, 0, out.width, topH);
-			ctx.drawImage(canvas, L0, 0, out.width, canvas.height, 0, topH, out.width, canvas.height);
-			out._twoCol = { band: band, topH: topH, srcW: canvas.width };
-			return out;
-		}
 
 		/**
 		 * 2列の1枚を組み立てる（同期。検査はここを直接呼ぶ）。
@@ -5194,17 +5119,8 @@
 		 * 実際に使う値（stitchPersonsEffective）は、選んだ値と画像のある人の数の小さいほう（画像を足すと選んだ値まで戻る） */
 		const STITCH_PERSONS_LABELS = { 3: '3人', 2: '親と祖1', 1: '親だけ' };
 		var stitchPersonsSel = 3;   // var: 読み込みの途中で updateProcessBtn が先に呼ばれても困らないように
-		function syncStitchPersonsUi() {
-			const eff = stitchPersonsEffective(), m = stitchPersonsMax();
-			document.querySelectorAll('[data-stitch-persons]').forEach(b => {
-				const n = Number(b.getAttribute('data-stitch-persons'));
-				b.setAttribute('aria-pressed', String(n === eff));
-				b.disabled = m > 0 && n > m;
-			});
-			syncStitchShapeUi();   // 模式図の形は、入っている画と入れる人で決まる
-		}
 		/* 模式図の形: 2列を選んでいても、3列で組む組があれば3列の絵にする（stitchShapeCols。ボタンは2列のまま）。
-		 * 画を入れた・消したときも updateProcessBtn → syncStitchPersonsUi から当て直す */
+		 * 画を入れた・消したときも updateProcessBtn から当て直す */
 		function syncStitchShapeUi() {
 			if (!document.querySelector('[data-stitch-show-panel]')) return;   // パネルを作る前（読み込みの途中）は何もしない
 			const cols = stitchShapeCols(stitchParts.cols, persons.map(p => p.files), stitchPersonsEffective());
@@ -5327,28 +5243,10 @@
 				panel.querySelectorAll('.stitch-wire-sheet').forEach(el => el.classList.toggle('is-marker', !!stitchParts.marker));
 			});
 			syncStitchPersonsUi();
+			syncStitchShapeUi();   // 模式図の形は、入っている画と入れる人で決まる
 			updateTierMarksStatus();
 			// 設定が変わったので、「画像を更新」が押せるかも見直す
 			updateStitchRefreshUi();
-		}
-
-		// チェックに触れている間（hover / focus）、模式図の対応する部分を強調する（exam と同じ）
-		function bindStitchShowHighlight(panel) {
-			if (!panel) return;
-			const keyOf = (e) => {
-				const t = (e.target && e.target.closest) ? e.target.closest('[data-stitch-hot]') : null;
-				return t ? t.getAttribute('data-stitch-hot') : null;
-			};
-			const setHot = (key, on) => {
-				if (!key) return;
-				// 分類マーカーは枠の見かたの行と3人の列（枠の色）を強調する
-				const parts = key === 'marker' ? ['marker', 'people'] : [key];
-				parts.forEach(p => panel.querySelectorAll('[data-stitch-part="' + p + '"]').forEach(el => el.classList.toggle('is-hot', on)));
-			};
-			panel.addEventListener('mouseover', e => setHot(keyOf(e), true));
-			panel.addEventListener('mouseout', e => setHot(keyOf(e), false));
-			panel.addEventListener('focusin', e => setHot(keyOf(e), true));
-			panel.addEventListener('focusout', e => setHot(keyOf(e), false));
 		}
 
 		/* ------------------------------------------------------------
@@ -5373,20 +5271,6 @@
 			if (lastStitchShown.snap !== stitchSnapshot) return 'stale';
 			if (!sameFileLists(persons.map(p => p.files), lastStitchShown.images.files)) return 'stale';
 			return sameStitchParts(stitchPartsNow(), lastStitchShown.parts) ? 'same' : 'ready';
-		}
-
-		// 「画像を更新」のボタンと案内を今の状態に合わせる（ボタンが無い場面では何もしない）
-		function updateStitchRefreshUi() {
-			updateVideoRefreshUi();   // OCR の前の③の「画像を更新」
-			const btn = document.getElementById('stitch-refresh-btn');
-			if (!btn) return;
-			const state = stitchRefreshState();
-			btn.disabled = stitchInProgress || combinedInProgress || state !== 'ready';
-			btn.setAttribute('data-state', state);
-			const label = document.getElementById('stitch-refresh-label');
-			if (label) label.textContent = stitchRefreshBusy ? STITCH_REFRESH_BUSY_LABEL : STITCH_REFRESH_LABEL;
-			const note = document.getElementById('stitch-refresh-note');
-			if (note) note.hidden = state !== 'stale';
 		}
 
 		// 前回の結合と同じ材料のまま、設定だけを今の値にして結合画像を作り直す
@@ -5446,6 +5330,8 @@
 			updateToastLift();
 			document.getElementById('stitch-drawer-pop-close').focus();
 		}
+		// 引き出しの中の「結合画像の設定」が開いているか（js/ocr-page-shared.js も使う）
+		function drawerStitchSettingsOpen() { return stitchSettingsOpen; }
 		function closeStitchSettings(opts) {
 			if (!stitchSettingsOpen) return;
 			stitchSettingsOpen = false;
@@ -5490,12 +5376,6 @@
 			document.getElementById('fab-item-settings').setAttribute('aria-expanded', 'false');
 			if (!openDrawerKey) document.body.style.overflow = '';
 			if (!(opts && opts.keepFocus)) { const t = document.getElementById('fab-toggle'); if (t) t.focus(); }
-		}
-		// 「結合画像の設定」のボタン（.stitch-set-btn）は、結合画像があるときだけ出す。出せない状態になったら、開いていたパネルも一緒に閉じる
-		function updateDrawerStitchFab() {
-			const show = stitchSetBtnShown();
-			document.querySelectorAll('.stitch-set-btn').forEach(b => { b.hidden = !show; });
-			if (!show && stitchSettingsOpen) closeStitchSettings({ keepFocus: true });
 		}
 
 		// 照合対象のスキル名 → 分類（1＝超優先／2＝優先／3＝通常）。空でないかどうかで、種類の枠を付けられるかを見る（tierMarksStatusText）。
@@ -6555,29 +6435,16 @@
 
 		// 各引き出しの定義。onOpen / onClose はその引き出し固有の後始末。
 		const DRAWERS = {
-			result: { el: 'result-drawer', close: 'result-drawer-close', trigger: 'fab-item-result' },
+			result: { el: 'result-drawer', close: 'result-drawer-close', triggers: ['fab-item-result'] },
 			// onOpen で見本（通し番号）を出し直す。前回の保存で番号が進んでいたり、
 			// 開きっぱなしで日付をまたいでいたりしても、開いたときの表示が今の値になる。
-			stitch: { el: 'stitch-drawer', close: 'stitch-drawer-close', trigger: 'fab-item-stitch', onOpen: updateStitchSaveNameUi }
+			// onClose: 中の「結合画像の設定」は、引き出しと一緒に閉じる
+			stitch: { el: 'stitch-drawer', close: 'stitch-drawer-close', triggers: ['fab-item-stitch'], onOpen: updateStitchSaveNameUi,
+				onClose: () => closeStitchSettings({ keepFocus: true }) }
 		};
 
 		let openDrawerKey = null;
 		let drawerBackdropTimer = null;
-
-		// 引き出しを1枚たたむ。閉じるアニメーションが終わってから hidden にする
-		// （transitionend が来ないことがあるので、保険のタイマーも置く）。
-		function collapseDrawer(key) {
-			const def = DRAWERS[key];
-			const el = document.getElementById(def.el);
-			el.classList.remove('open');
-			document.getElementById(def.trigger).setAttribute('aria-expanded', 'false');
-			const finish = () => { if (openDrawerKey !== key) el.hidden = true; };
-			el.addEventListener('transitionend', finish, { once: true });
-			setTimeout(finish, 400);
-			// 結合画像の引き出しの中の「結合画像の設定」は、引き出しと一緒に閉じる
-			if (key === 'stitch') closeStitchSettings({ keepFocus: true });
-			if (def.onClose) def.onClose();
-		}
 
 		function openDrawer(key) {
 			applySideMode();
@@ -6608,28 +6475,9 @@
 			if (sideOn) { fabUnseen.result = false; fabUnseen.stitch = false; updateFabBadges(); }
 			else if (fabUnseen[key]) { fabUnseen[key] = false; updateFabBadges(); }
 			else updateResultTabs();   // 未読が無くても、選択中のタブは引き直す
-			document.getElementById(def.trigger).setAttribute('aria-expanded', 'true');
+			def.triggers.forEach(id => document.getElementById(id).setAttribute('aria-expanded', 'true'));
 			document.getElementById(def.close).focus();
 			if (window.lucide) lucide.createIcons();
-		}
-
-		function closeDrawer() {
-			if (!openDrawerKey) return;
-			const key = openDrawerKey;
-			openDrawerKey = null;
-			collapseDrawer(key);
-
-			const backdrop = document.getElementById('drawer-backdrop');
-			backdrop.classList.add('closing');
-			document.body.style.overflow = '';
-			document.getElementById('fab-nav').hidden = false;
-			document.getElementById('deck-undo-btn').hidden = false;
-			clearTimeout(drawerBackdropTimer);
-			drawerBackdropTimer = setTimeout(() => { if (!openDrawerKey) backdrop.hidden = true; }, 400);
-
-			// 戻り先のフォーカスは、閉じている間も押せるメインFABに返す。
-			// サブボタンは畳まれると pointer-events:none になるため戻り先にできない。
-			document.getElementById('fab-toggle').focus();
 		}
 
 		// 「入力画面に戻る」。引き出しを閉じて、その結果を作るためのボタンまで連れて行く。
@@ -6774,29 +6622,6 @@
 			setFabOpen(false);
 			const btn = fabSetBarBtn(act);
 			if (btn) btn.click();
-		}
-
-		function setFabOpen(open) {
-			if (open) fabSyncSetItems();
-			fabOpen = open;
-			document.getElementById('fab-nav').classList.toggle('open', open);
-			document.getElementById('fab-toggle').setAttribute('aria-expanded', String(open));
-			// 開いている間は、メインボタンの赤丸を隠す（行き先ごとの丸が見えるため）
-			updateFabUnseenDot();
-		}
-
-		/* 畳んでいるときの未読の印。exam.html と同じ規則で、メインボタンの右上に
-		 * 赤い丸を1つだけ出す（未読の行き先がいくつあっても1つ）。開いている間は出さない。
-		 * 出ていない行き先の未読はこの丸にも数えない。 */
-		function updateFabUnseenDot() {
-			const dot = document.getElementById('fab-unseen-dot');
-			if (!dot) return;
-			const shown = (key) => {
-				const item = document.getElementById('fab-item-' + key);
-				return !item || !item.hidden;
-			};
-			const any = ['result', 'stitch'].some((k) => fabUnseen[k] && shown(k));
-			dot.hidden = fabOpen || !any;
 		}
 
 		function fabGoTo(key) {

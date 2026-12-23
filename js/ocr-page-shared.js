@@ -22,22 +22,22 @@ function deckAlphaUnsentSets() {
  *
  * - 両ページの <head> で、ほかの共有ファイルのあとに読む。名前はどれもページの全体から見える（同じ名前をページに書くと、そちらが勝つ）。
  * - ページの側にある次の変数を、呼ばれたときに読み書きする。どれも両ページにあり、最初の値は同じ（let・const・var の別は違うものがある）:
- *   画面 … PERSON_SETS・persons・personResults・previewCanvases・skillResultTab・activePersonSet・uploadMode・busyBtnId・fabUnseen・fabOpen・openDrawerKey・uiNoticeOpen・uiNoticeReturnFocus・uiNoticeKind
+ *   画面 … PERSON_SETS・persons・personResults・previewCanvases・skillResultTab・activePersonSet・uploadMode・busyBtnId・fabUnseen・fabOpen・openDrawerKey・drawerBackdropTimer・uiNoticeOpen・uiNoticeReturnFocus・uiNoticeKind
  *   動画・取り込み … VIDEO_TEXTS・videoBusy・videoPending・videoPartial・factorListSetBDot・videoShown・videoRestitch・videoRefreshBusy・videoSmallWindow・lastCaptureArea・factorListDiagCtrl・devGeometry
- *   画像 … personThumbs・personThumbQueue・landscapeBusy・landscapePending・stitchPngUrls・stitchInProgress・stitchPersonsSel
+ *   画像 … personThumbs・personThumbQueue・landscapeBusy・landscapePending・stitchPngUrls・stitchInProgress・stitchRefreshBusy・stitchPersonsSel
  * - ページの側にある次の値は、両ページで中身が違う。値はページに置き、ここでは名前で読む:
  *   UPLOAD_MODE_STORAGE_KEY・STITCH_SAVE_NAME_STORAGE_KEY・UI_NOTICE_STORAGE_KEY・EDITION_NOTICE_STORAGE_KEY・SCENARIO_NOTICE_STORAGE_KEY（保存の鍵）・UI_NOTICE_ID・NOTICE_KINDS・PERSON_LABELS・TOAST_LIFT_ONLY_WHEN_HIT
- *   PAGE_KEY（お知らせの表の鍵）・PAGE_NAME（コンソールの警告の頭）・UPLOAD_ADD_HOVER・UPLOAD_ICON_HOVER（「追加」に触れたときの色）・VIDEO_NOTICE_STORAGE_KEY・EXPECTED_COMMON_CSS_VERSION
- *   （DECK_ALPHA_URL・DECK_ALPHA_REGISTER_URL・DECK_ALPHA_SEND_KEY・GREEN_TEXT_LEVELS・GREEN_GRAY_HEIGHTS・COMMON_CSS_FILES・STITCH_REFRESH_LABEL・STITCH_REFRESH_BUSY_LABEL は両ページで同じ。これもページに置いてある）
+ *   DRAWERS（引き出しの表）・PAGE_KEY（お知らせの表の鍵）・PAGE_NAME（コンソールの警告の頭）・UPLOAD_ADD_HOVER・UPLOAD_ICON_HOVER（「追加」に触れたときの色）・VIDEO_NOTICE_STORAGE_KEY・EXPECTED_COMMON_CSS_VERSION
+ *   （DECK_ALPHA_URL・DECK_ALPHA_REGISTER_URL・DECK_ALPHA_SEND_KEY・GREEN_TEXT_LEVELS・GREEN_GRAY_HEIGHTS・COMMON_CSS_FILES・PERSON_COLORS・VIDEO_SVG・VIDEO_SVG_WINDOW・STITCH_REFRESH_LABEL・STITCH_REFRESH_BUSY_LABEL は両ページで同じ。これもページに置いてある）
  * - ページの側にある次の関数は、両ページで中身が違う。ここでは名前で呼ぶ:
- *   画面 … ocrBusy（OCR の最中か）・showToast・updateProcessBtn・buildSetPanel・renderPersonSetTabs・renderPersonImageList・setFabOpen・updateFabUnseenDot・updateResultTabs・showUiNoticeKind
+ *   画面 … ocrBusy（OCR の最中か）・showToast・updateProcessBtn・uploadSetPanelTag・renderPersonSetTabs・updateResultTabs・fabSyncSetItems（UmaStar だけ）・showUiNoticeKind
  *   動画・取り込み … onVideoChosen・videoRefreshState・autoStitchVideoSet
- *   画像結合 … syncStitchShowUi（設定の全部のパネルへ状態を映す）
+ *   画像結合 … syncStitchShowUi（設定の全部のパネルへ状態を映す）・stitchRefreshState・stitchSetBtnShown・drawerStitchSettingsOpen・closeStitchSettings
  *   ほか … greenUniqueNames・buildDeckAlphaSend
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23g';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23h';
 
 /* ============================================================
  * 画面の土台
@@ -263,12 +263,69 @@ function toggleFab(e) {
 	setFabOpen(!fabOpen);
 }
 
+// 右下のボタン群を開く・畳む
+function setFabOpen(open) {
+	if (open && typeof fabSyncSetItems === 'function') fabSyncSetItems();   // 「セット」「レース」の項目は UmaStar だけ
+	fabOpen = open;
+	document.getElementById('fab-nav').classList.toggle('open', open);
+	document.getElementById('fab-toggle').setAttribute('aria-expanded', String(open));
+	// 開いている間は、メインボタンの赤丸を隠す（行き先ごとの丸が見えるため）
+	updateFabUnseenDot();
+}
+
+/* 畳んでいるときの未読の印。メインボタンの右上に赤い丸を1つだけ出す（未読の行き先がいくつあっても1つ）。開いている間は出さない。
+ * 出ていない行き先の未読はこの丸にも数えない。 */
+function updateFabUnseenDot() {
+	const dot = document.getElementById('fab-unseen-dot');
+	if (!dot) return;
+	const shown = (key) => {
+		const item = document.getElementById('fab-item-' + key);
+		return !item || !item.hidden;
+	};
+	const any = ['result', 'stitch'].some((k) => fabUnseen[k] && shown(k));
+	dot.hidden = fabOpen || !any;
+}
+
 function updateFabBadges() {
 	document.getElementById('fab-dot-stitch').hidden = !fabUnseen.stitch;
 	document.getElementById('fab-dot-result').hidden = !fabUnseen.result;
 	updateFabUnseenDot();
 	// 引き出しの中のタブにも同じ未読を映す
 	updateResultTabs();
+}
+
+// 引き出し（各ページの DRAWERS）を1枚たたむ。閉じるアニメーションが終わってから hidden にする
+// （transitionend が来ないことがあるので、保険のタイマーも置く）
+function collapseDrawer(key) {
+	const def = DRAWERS[key];
+	const el = document.getElementById(def.el);
+	el.classList.remove('open');
+	def.triggers.forEach(id => document.getElementById(id).setAttribute('aria-expanded', 'false'));
+	const finish = () => { if (openDrawerKey !== key) el.hidden = true; };
+	el.addEventListener('transitionend', finish, { once: true });
+	setTimeout(finish, 400);
+	if (def.onClose) def.onClose();
+}
+
+// 開いている引き出しを閉じる
+function closeDrawer() {
+	if (!openDrawerKey) return;
+	const key = openDrawerKey;
+	openDrawerKey = null;
+	collapseDrawer(key);
+
+	const backdrop = document.getElementById('drawer-backdrop');
+	backdrop.classList.add('closing');
+	document.body.style.overflow = '';
+	document.getElementById('fab-nav').hidden = false;
+	const undoBtn = document.getElementById('deck-undo-btn');   // 固定の「元に戻す」（UmaStar だけ）
+	if (undoBtn) undoBtn.hidden = false;
+	clearTimeout(drawerBackdropTimer);
+	drawerBackdropTimer = setTimeout(() => { if (!openDrawerKey) backdrop.hidden = true; }, 400);
+
+	// 戻り先のフォーカスは、閉じている間も押せるメインFABに返す。
+	// サブボタンは畳まれると pointer-events:none になるため戻り先にできない。
+	document.getElementById('fab-toggle').focus();
 }
 
 /** 右下のボタン群の「Deck (αテスト)」 */
@@ -397,6 +454,30 @@ function buildPersonUploadCard(idx) {
 		</div>`;
 }
 
+// 1セット分の欄（人の枠3つ・動画の入口）。外枠の開始タグ（色の付け方）は各ページの uploadSetPanelTag
+function buildSetPanel(setIdx) {
+	const set = PERSON_SETS[setIdx];
+	const baseIdx = setIdx * 3;
+	const cards = [0, 1, 2].map(r => buildPersonUploadCard(baseIdx + r)).join('');
+	// 「セットをクリア」はパネルの右上に重ねる
+	return `
+		${uploadSetPanelTag(set)}
+			<div class="upload-set-clear flex items-center justify-between mb-1">
+				<button type="button" onclick="clearPersonSet(${setIdx})" class="text-[11px] text-slate-400 hover:text-red-600 underline underline-offset-2 cursor-pointer">セットをクリア</button>
+				${window.UmaEffectMode ? UmaEffectMode.html(videoText('video.mode.effect'), videoText('video.mode.effectNote')) : ''}${captureOffered() ? UmaPcCapture.cursorMode.html(videoText('video.mode.cursor'), videoText('video.mode.cursorNote')) : ''}
+				<button type="button" class="uma-help-btn video-howto-btn" aria-expanded="false" aria-label="${escapeHtml(videoText('video.howto.btn'))}" title="${escapeHtml(videoText('video.howto.btn'))}" onclick="toggleVideoHowto(this)">?</button>
+			</div>
+			${captureOffered() ? UmaPcCapture.cursorMode.noteHtml(videoText('video.mode.cursorNote')) : ''}${window.UmaEffectMode ? UmaEffectMode.noteHtml(videoText('video.mode.effectNote')) : ''}
+			<div class="uma-help-box video-howto-box" hidden><strong>${escapeHtml(videoText('video.howto.title'))}</strong><br>${factorListOn() ? escapeHtml(videoText('video.howto.list')) + '<br>' : ''}${escapeHtml(videoText('video.howto.step1'))}<br>${escapeHtml(videoText('video.howto.step2'))}${captureOffered() ? '<br><br><strong>' + escapeHtml(videoText('video.howto.capTitle')) + '</strong><br>' + escapeHtml(videoText('video.howto.cap')) : ''}</div>
+			<div class="video-pick-row">
+				<button type="button" class="video-pick-btn upload-add-video" onclick="openVideoImport()">${VIDEO_SVG}<span>${escapeHtml(videoText('video.btn.pick'))}</span><span class="video-alpha" aria-hidden="true">${escapeHtml(videoText('video.entry.alpha'))}</span></button>
+				${captureOffered() ? '<button type="button" class="video-capture-btn" onclick="startPcCapture()">' + VIDEO_SVG_WINDOW + '<span>' + escapeHtml(videoText('video.btn.capture')) + '</span><span class="video-alpha" aria-hidden="true">' + escapeHtml(videoText('video.entry.alpha')) + '</span></button>' : ''}
+			</div>
+			<div class="video-cap-stage"></div>
+			<div class="upload-cols">${cards}</div>
+		</div>`;
+}
+
 function renderPersonUploadGrid() {
 	document.getElementById('personset-A-wrap').innerHTML = buildSetPanel(0);
 	document.getElementById('personset-B-wrap').innerHTML = buildSetPanel(1);
@@ -476,6 +557,27 @@ function cropLandscapeFiles(personIdx, files) {
 		}
 		if (changed) renderPersonImageList(personIdx);
 	}).catch(() => {}).finally(() => { landscapeBusy--; });
+}
+
+// 動画から入れた画像は、閉じている間は「動画の画像」の1行（videoTileHtml）にまとめ、ほかの画像だけをサムネイルで並べる
+function renderPersonImageList(personIdx) {
+	const container = document.querySelector('.person-image-list[data-person="' + personIdx + '"]');
+	const v = persons[personIdx].video;
+	const fromVideo = (v && !v.expanded) ? new Set(v.files) : null;
+	const shown = persons[personIdx].files.map((file, idx) => ({ file, idx })).filter(x => !(fromVideo && fromVideo.has(x.file)));
+	const thumbFiles = [];
+	const tile = fromVideo ? videoTileHtml(personIdx, persons[personIdx].files.filter(f => fromVideo.has(f)), thumbFiles) : '';
+	container.innerHTML = tile + shown.map(({ file, idx }) => `
+		<div class="group relative rounded-lg border border-slate-200 overflow-hidden bg-white shadow-2xs">
+			${personThumbImgHtml(file, thumbFiles, ' class="w-full h-14 object-cover"')}
+			<button type="button" onclick="removePersonImage(${personIdx}, ${idx})" class="person-image-remove absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors">
+				<i data-lucide="x" class="w-3 h-3"></i>
+			</button>
+		</div>
+	`).join('');
+	fillPersonThumbs(container, thumbFiles);
+	releaseUnusedThumbs();
+	if (window.lucide) lucide.createIcons();
 }
 
 function removePersonImage(personIdx, fileIdx) {
@@ -1664,6 +1766,19 @@ function activePersonIndexes() {
 	return PERSON_LABELS.map((_, i) => i).filter(i => personResults[i]);
 }
 
+// 表示中の列（used 内の各 personIdx）について、色相と「セットの境目に区切り線を入れるか」を計算する。見出しと本体の両方で同じ決まりを使い、
+// 親Aセット＝青系統／親Bセット＝赤系統の帯として見分けられるようにする。色相を色に直すのは各ページ（HUE_CLASS／HUE_HEX）
+function buildColumnMeta(used) {
+	let prevSetIdx = null;
+	return used.map(i => {
+		const hue = PERSON_COLORS[i];
+		const setIdx = Math.floor(i / 3);
+		const boundary = prevSetIdx !== null && setIdx !== prevSetIdx;
+		prevSetIdx = setIdx;
+		return { idx: i, hue: hue, boundary: boundary };
+	});
+}
+
 // 2人分以上の結果が並ぶ場合にのみ「★合計」列を出す（1人だけならその人の★数と同じになり冗長なため）。
 // ヘッダー・本体テーブル・「該当なし」時のcolspan計算で共通して使う。
 function shouldShowTotalColumn(used) {
@@ -1867,6 +1982,31 @@ async function stitchFileCanvas(f) {
 	return c;
 }
 
+/**
+ * 2列の結合画像に置く1人分（枠・印を描いた後、両側を削る前の結合画像から）。左右は小窓の端で切る。withTop なら親の1枚目の上の欄
+ * （小窓の上端の帯〜結合画像の描き始めの行）を先頭に足す。小窓の帯が見つからなければ、切らず・足さない。
+ * 静止画（stitchOnePerson）も動画（UmaVideoFrames.composePerson）も _sourcePlacements の1つ目（どの画の何行目から描き始めたか）で読む。
+ * 返す Canvas に _twoCol（{ band, topH, srcW }）を添える
+ */
+async function stitchTwoColPerson(canvas, files, withTop) {
+	const pl = (canvas._sourcePlacements || [])[0];
+	let band = null, src = null;
+	if (pl && files && files[pl.fileIndex]) {
+		try { src = await stitchFileCanvas(files[pl.fileIndex]); band = stitchModalBand(src); } catch (e) { band = null; }
+	}
+	if (band && src.width !== canvas.width) band = null;
+	const topH = (band && withTop && pl.srcY0 > band.top) ? pl.srcY0 - band.top : 0;
+	const L0 = band ? band.L : 0, R0 = band ? band.R : canvas.width;
+	const out = document.createElement('canvas');
+	out.width = R0 - L0;
+	out.height = topH + canvas.height;
+	const ctx = out.getContext('2d');
+	if (topH) ctx.drawImage(src, L0, band.top, out.width, topH, 0, 0, out.width, topH);
+	ctx.drawImage(canvas, L0, 0, out.width, canvas.height, 0, topH, out.width, canvas.height);
+	out._twoCol = { band: band, topH: topH, srcW: canvas.width };
+	return out;
+}
+
 function appendStitchErrorBlock(container, set, message) {
 	const div = document.createElement('div');
 	div.className = 'stitch-err rounded-xl border border-red-200 bg-red-50 text-xs text-red-700 flex';
@@ -1904,6 +2044,56 @@ function setStitchPersons(n) {
 	if (!(v >= 1 && v <= 3)) return;
 	stitchPersonsSel = v;
 	syncStitchShowUi();
+}
+
+// 「入れる人」のボタンに、いまの値と押せる組を映す
+function syncStitchPersonsUi() {
+	const eff = stitchPersonsEffective(), m = stitchPersonsMax();
+	document.querySelectorAll('[data-stitch-persons]').forEach(b => {
+		const n = Number(b.getAttribute('data-stitch-persons'));
+		b.setAttribute('aria-pressed', String(n === eff));
+		b.disabled = m > 0 && n > m;
+	});
+}
+
+// チェックに触れている間（hover / focus）、模式図の対応する部分を強調する
+function bindStitchShowHighlight(panel) {
+	if (!panel) return;
+	const keyOf = (e) => {
+		const t = (e.target && e.target.closest) ? e.target.closest('[data-stitch-hot]') : null;
+		return t ? t.getAttribute('data-stitch-hot') : null;
+	};
+	const setHot = (key, on) => {
+		if (!key) return;
+		// 分類マーカー（UmaStar だけ）は枠の見かたの行と3人の列（枠の色）を強調する
+		const parts = key === 'marker' ? ['marker', 'people'] : [key];
+		parts.forEach(p => panel.querySelectorAll('[data-stitch-part="' + p + '"]').forEach(el => el.classList.toggle('is-hot', on)));
+	};
+	panel.addEventListener('mouseover', e => setHot(keyOf(e), true));
+	panel.addEventListener('mouseout', e => setHot(keyOf(e), false));
+	panel.addEventListener('focusin', e => setHot(keyOf(e), true));
+	panel.addEventListener('focusout', e => setHot(keyOf(e), false));
+}
+
+// 「画像を更新」のボタンと案内を今の状態に合わせる（ボタンが無い場面では何もしない）
+function updateStitchRefreshUi() {
+	updateVideoRefreshUi();   // OCR の前の「画像を更新」
+	const btn = document.getElementById('stitch-refresh-btn');
+	if (!btn) return;
+	const state = stitchRefreshState();
+	btn.disabled = stitchInProgress || ocrBusy() || state !== 'ready';
+	btn.setAttribute('data-state', state);
+	const label = document.getElementById('stitch-refresh-label');
+	if (label) label.textContent = stitchRefreshBusy ? STITCH_REFRESH_BUSY_LABEL : STITCH_REFRESH_LABEL;
+	const note = document.getElementById('stitch-refresh-note');
+	if (note) note.hidden = state !== 'stale';
+}
+
+// 「結合画像の設定」のボタン（.stitch-set-btn）は、出せるとき（stitchSetBtnShown）だけ出す。出せない状態になったら、開いていたパネルも一緒に閉じる
+function updateDrawerStitchFab() {
+	const show = stitchSetBtnShown();
+	document.querySelectorAll('.stitch-set-btn').forEach(b => { b.hidden = !show; });
+	if (!show && drawerStitchSettingsOpen()) closeStitchSettings({ keepFocus: true });
 }
 
 /* できる画の列の数: 2列を選んでいても、因子一覧の6人分の人が入る組は3列で組むので、そういう組があれば3。
