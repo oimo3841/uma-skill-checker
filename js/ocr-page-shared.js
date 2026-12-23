@@ -35,7 +35,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23e';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23f';
 
 /* ============================================================
  * 画面の土台
@@ -1548,9 +1548,10 @@ function stitchPngReady(canvas) {
 	return canvas._stitchPng;
 }
 
-function stitchPersonsMax() {
+function stitchPersonsMax(filesList) {
+	const lists = filesList || persons.map(p => p.files);
 	let m = 0;
-	PERSON_SETS.forEach((set, si) => { [0, 1, 2].forEach(r => { if (persons[si * 3 + r].files.length) m = Math.max(m, r + 1); }); });
+	PERSON_SETS.forEach((set, si) => { [0, 1, 2].forEach(r => { if (lists[si * 3 + r].length) m = Math.max(m, r + 1); }); });
 	return m;
 }
 
@@ -1570,9 +1571,9 @@ function sweepStitchPngUrls() {
 	}
 }
 
-// 入れる人の、実際に使う値。選んだ値と、画像のある人の数の小さいほう
-function stitchPersonsEffective() {
-	const m = stitchPersonsMax();
+// 入れる人の、実際に使う値。選んだ値と、画像のある人の数の小さいほう。filesList … 人ごとの画像の並び（省略なら今の画面の画像）
+function stitchPersonsEffective(filesList) {
+	const m = stitchPersonsMax(filesList);
 	return m ? Math.min(stitchPersonsSel, m) : stitchPersonsSel;
 }
 

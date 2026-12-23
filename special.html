@@ -83,7 +83,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23e"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-23f"></script>
 	<style>
 		/* ①のタブ（本育成編成）の説明の箱の余白 */
 		.deck-panel-note { margin: 0 0 var(--uma-sp-2); }
@@ -2045,12 +2045,12 @@
 			if (videoRefreshState(setIdx) !== 'ready') { updateVideoRefreshUi(); return; }
 			const panel = videoSetPanel(setIdx);
 			const shownH = panel.querySelector('.video-result').offsetHeight;
-			const state = videoRestitchState(setIdx, stitchPartsNow());
+			const state = videoRestitchState(setIdx, stitchPartsNow()), images = capturePersonImages();
 			videoRefreshBusy = setIdx;
 			stitchInProgress = true;
 			updateProcessBtn();
 			try {
-				const canvas = await buildStitchedSetImage(setIdx, null, false, state.parts);
+				const canvas = await buildStitchedSetImage(setIdx, null, false, state.parts, null, images);
 				if (!canvas) { showToast(stitchOutcomeText(false, false)); return; }
 				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
 				// 作っている間に画像を消した・足した（③の画像は外れている）なら、古い材料の画像を出さない
@@ -2251,7 +2251,8 @@
 						if (!p) { persons[idx].files = []; persons[idx].video = null; return; }
 						const frames = p.files.slice();
 						persons[idx].files = frames;
-						persons[idx].video = { files: frames, shifts: p.shifts.slice(), uncertain: p.uncertain.slice(), still: (p.still || []).slice(), ages: p.ages ? p.ages.slice() : null, anchorY: p.anchorY, expanded: false };
+						// files は枠の並びとは別の配列にする（枠に足す・消すと、処理中の控え〔capturePersonImages〕の並びまで変わるため）
+						persons[idx].video = { files: frames.slice(), shifts: p.shifts.slice(), uncertain: p.uncertain.slice(), still: (p.still || []).slice(), ages: p.ages ? p.ages.slice() : null, anchorY: p.anchorY, expanded: false };
 						if (list) persons[idx].video.list = { type: 'list1', range: list.range };   // OCR の行の切り出し（processPersonImages）
 					});
 					videoPartial[setIdx] = !list && kept.partial >= 0 ? PERSON_LABELS[setIdx * 3 + kept.partial] : null;
@@ -2312,11 +2313,12 @@
 			const set = PERSON_SETS[setIdx];
 			stitchInProgress = true;
 			try {
-				const parts = stitchPartsNow();
-				const canvas = await buildStitchedSetImage(setIdx, null, false, parts);
+				// 組み立てに使う画像と、「画像を更新」の可否に使う控えは、始めた時点の画像
+				const images = capturePersonImages(), state = videoRestitchState(setIdx, stitchPartsNow(images.files));
+				const canvas = await buildStitchedSetImage(setIdx, null, false, state.parts, null, images);
 				if (!canvas) return false;
 				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
-				showVideoResult(setIdx, canvas, videoRestitchState(setIdx, parts));
+				showVideoResult(setIdx, canvas, state);
 				return true;
 			} catch (e) {
 				// 失敗は③の中の帯で知らせる（コンソールには出さない）
@@ -2710,12 +2712,21 @@
 			return { lines: lines, skipped: skipped, warned: warned, geometry: geometry };
 		}
 
+		/* 押した時点の人ごとの画像の控え { files, videos }。1回の処理（読み取り・結合・Deck へ渡す画像の印）はどれもこの控えを使い、
+		 * 処理中に画像を足した・消した分は入れない（終わったあとに「画像を更新」の案内が出る。stitchRefreshState）。
+		 * 控えるのは File への参照の並びだけ（画像の中身は写さない）。videos … 動画から入れた人の persons[].video。足し引きで外れるので一緒に控える */
+		function capturePersonImages() {
+			return { files: persons.map(p => p.files.slice()), videos: persons.map(p => p.video) };
+		}
+
 		// opts.keepClosed … 判定のあとに照合結果の引き出しを自動で開かない
 		//                   （「OCR処理＋画像結合」のときは、結合まで終わってから開き先を決めるため）
 		// opts.quiet      … 完了のトーストを出さない（同上。まとめて1回だけ知らせる）
+		// opts.images     … 読む画像の控え（capturePersonImages）。省略ならここで控える
 		// 戻り値: 判定まで進めたか（true / false）。呼び出し元が開き先を決めるのに使う。
 		async function processImages(opts) {
-			if (landscapeBusy) await landscapeReady();   // 横画面の画像の切り出しを待つ
+			if (landscapeBusy && !(opts && opts.images)) await landscapeReady();   // 横画面の画像の切り出しを待つ
+			const images = (opts && opts.images) || capturePersonImages();
 			// 対象の遺伝子は押した時点の①の距離・脚質・バ場の指定で決める（辞書をここで作り直す。結合画像の写しの geneNames も同じ時点）
 			if (deckMode && deckTemplateManager) onDeckScopeSelected(deckTemplateManager.getSelection());
 			if (skillList.length === 0) {
@@ -2725,7 +2736,7 @@
 				showToast(deckMode ? 'テンプレートを選択してください' : 'スキルリストを解析してください');
 				return false;
 			}
-			const anyFiles = persons.some(p => p.files.length > 0);
+			const anyFiles = images.files.some(files => files.length > 0);
 			if (!anyFiles) { showToast('少なくとも1人分の画像を選んでください'); return false; }
 
 			devGeometry = [];
@@ -2790,14 +2801,14 @@
 				if (deckMode) { try { if (!UmaSkillDeckCore.getSkillPtData().meta.loaded) await UmaSkillDeckCore.loadSkillPtData(false); } catch (e) {} }
 
 				// ％の分母は画像のある人数（6枠の数で割ると、3人だと 33% で止まって見える）。分子は先に済んだ人数
-				const ocrTotal = persons.filter(x => x.files.length > 0).length;
+				const ocrTotal = images.files.filter(files => files.length > 0).length;
 				let ocrDone = 0;
 				// 主のスレッドは人ごと・画像ごとに順に整え、認識は池のエンジンが並べて読む（processPersonImages は整え終わると prepared を呼ぶ）。
 				// 緑因子・青と赤の因子も同じ池で読む。照合は下で人ごとに順に行う（照合に渡す行の並び・中身は、1本で順に読むときと同じ）
 				const runs = persons.map(() => null), greens = persons.map(() => null), tops = persons.map(() => null);
 				let firstShown = false;
 				for (let p = 0; p < persons.length; p++) {
-					const files = persons[p].files;
+					const files = images.files[p];
 					if (files.length === 0) continue;
 					// ％は人ごとの区切りで進める。池のときは、その人の結果を待つところで進める
 					if (!pool) { setProgress(ocrDone / ocrTotal, PERSON_LABELS[p] + 'を処理中…'); ocrDone++; }
@@ -2806,7 +2817,7 @@
 					let prepDone = null;
 					const prepared = new Promise(r => { prepDone = r; });
 					if (pool) worker = pool.worker(prepDone);
-					const run = processPersonImages(worker, files, PERSON_LABELS[p], usePre, multi, wantPreview, persons[p].video || null);
+					const run = processPersonImages(worker, files, PERSON_LABELS[p], usePre, multi, wantPreview, images.videos[p] || null);
 					run.then(() => { readEnds[p] = performance.now() - ocrT0; }, () => {});
 					runs[p] = run;
 					await Promise.race([prepared, run]);
@@ -2820,13 +2831,13 @@
 				// Deck α へ送るときの青・赤因子。新UI のときだけ読む。白スキルの照合に影響しないよう、全員の読み取りのあとで読む。読めなくても判定は続ける
 				if (deckMode) {
 					for (let p = 0; p < persons.length; p++) {
-						if (persons[p].files.length === 0) continue;
-						tops[p] = readTopBlueRed(pool ? pool.worker() : worker, persons[p].files).catch(() => null);
+						if (images.files[p].length === 0) continue;
+						tops[p] = readTopBlueRed(pool ? pool.worker() : worker, images.files[p]).catch(() => null);
 						if (!pool) await tops[p];
 					}
 				}
 				for (let p = 0; p < persons.length; p++) {
-					const files = persons[p].files;
+					const files = images.files[p];
 					if (!runs[p]) continue;
 					if (pool) { if (ocrDone > 0) setProgress(ocrDone / ocrTotal, PERSON_LABELS[p] + 'を処理中…'); ocrDone++; }   // 1人目は整えの前に出してある
 					const result = await runs[p];
@@ -2874,7 +2885,7 @@
 
 			if (!anySuccess) {
 				errorWrap.classList.remove('hidden');
-				const totalFiles = persons.reduce((s, p) => s + p.files.filter(f => !(p.video && p.video.unusedFiles && p.video.unusedFiles.has(f))).length, 0);   // 結合画像に使わなかった動画の画（OCR しない）は数えない
+				const totalFiles = images.files.reduce((s, files, i) => { const v = images.videos[i]; return s + files.filter(f => !(v && v.unusedFiles && v.unusedFiles.has(f))).length; }, 0);   // 結合画像に使わなかった動画の画（OCR しない）は数えない
 				if (skippedAll.length > 0 && skippedAll.length === totalFiles) {
 					document.getElementById('error-content').textContent = '選んだ画像は、いずれもゲーム画面が小さすぎて読み取れませんでした。パソコン版をお使いの場合は、ゲームのウィンドウを大きくしてから撮り直してください。';
 				} else {
@@ -4883,13 +4894,15 @@
 		// parts：結合画像の設定（stitchPartsNow の値。省略なら今の設定）。星取表・上段の欄・枠の見かたは ON のときだけ描く。
 		// 枠は新UI なら分類マーカーの ON／OFF で種類の色かシンプルの緑か（drawFactorFramesOnPerson）。3列のタイトルのバーは設定の ON のとき・人の見出しはいつも描く（2列は人の見出しを描かない）
 		// hold … 色を付ける画面の組み立て直しの材料を受け取る入れ物（{ persons: [] }。省略なら控えない）
-		async function buildStitchedSetImage(setIdx, onPersonStart, withMarks, parts, hold) {
-			const opt = parts || stitchPartsNow();
+		// images … 結合する画像の控え（capturePersonImages。省略なら今の画面の画像）。途中で待つので、persons は直に読まない
+		async function buildStitchedSetImage(setIdx, onPersonStart, withMarks, parts, hold, images) {
+			images = images || capturePersonImages();
+			const opt = parts || stitchPartsNow(images.files);
 			const baseIdx = setIdx * 3;
 			const idxs = [0, 1, 2].map(r => baseIdx + r);
 			// 入れる人: 3人｜親と祖1｜親だけ。絞るのは結合画像だけ（OCR・照合結果・Deck へ送るぶんは全員のまま）
 			const upTo = opt.persons >= 1 && opt.persons <= 3 ? opt.persons : 3;
-			const activeIndexes = idxs.filter(i => persons[i].files.length > 0 && i - baseIdx < upTo);
+			const activeIndexes = idxs.filter(i => images.files[i].length > 0 && i - baseIdx < upTo);
 			if (activeIndexes.length === 0) return null;
 
 			const stitched = {};
@@ -4898,7 +4911,7 @@
 			const headOne = {};     // 人ごとの画が因子一覧の1人分か（星取表の「画像なし」の列の人の名前の大きさ）
 			// 2列。旧UI はいつも3列。因子一覧の6人分の人が入る組は、2列を選んでいても3列と同じ並びにする
 			// （6人分の人の画はスキルのパネルが1列なので、2列の右の列に積む祖1・祖2 がとても小さくなる）
-			const twoCol = opt.cols === 2 && !opt.legacy && !stitchHasList6(activeIndexes.map(i => persons[i].files));
+			const twoCol = opt.cols === 2 && !opt.legacy && !stitchHasList6(activeIndexes.map(i => images.files[i]));
 			const wide = {};   // 2列に置く人（両側を削らない。stitchTwoColPerson）
 			const allWarnings = [];
 			const videoWarnLabels = [];   // 確かでない継ぎ目のある、動画から来た人（人の単位の警告）
@@ -4909,8 +4922,8 @@
 				const label = PERSON_LABELS[idx];
 				if (onPersonStart) onPersonStart(label);
 				// 動画から来た人（枠の画像が取り込んだフレームのまま）は、選ぶときのずれで組み立てる（stitchOnePerson の総当たりを通さない）
-				const v = persons[idx].video;
-				const files = persons[idx].files;
+				const v = images.videos[idx];
+				const files = images.files[idx];
 				const fromVideo = !!(v && window.UmaVideoFrames && v.files.length === files.length && v.files.every((f, i) => f === files[i]));
 				// 因子一覧（6人分）の画は、札の境目で分けた画を縦に積む（js/factor-list.js の composeList6）
 				const list6 = !!(window.UmaFactorList && UmaFactorList.isList6(files));
@@ -4998,7 +5011,7 @@
 			result._markCount = markCount;
 			result._geneFrameCount = geneFrameCount;
 			// この画像を同じ材料・同じ設定で作り直すための控え（色を付ける画面）
-			result._recipe = { setIdx: setIdx, parts: opt, withMarks: !!withMarks, files: persons.map(p => p.files.slice()), snap: stitchSnapshot };
+			result._recipe = { setIdx: setIdx, parts: opt, withMarks: !!withMarks, images: images, snap: stitchSnapshot };
 			if (hold) Object.assign(hold, { compose: compose, args: composeArgs, twoCol: twoCol, baseIdx: baseIdx });
 			return result;
 		}
@@ -5096,7 +5109,7 @@
 			const shown = link._canvas, recipe = shown && shown._recipe;
 			if (!recipe || UmaManualColor.isOpen() || stitchInProgress || combinedInProgress || videoBusy) return;
 			// 画像や OCR の結果が変わったあとは、表示と同じ画像を作れない（「画像を更新」の案内と同じ文）
-			if (!sameFileLists(persons.map(p => p.files), recipe.files) || recipe.snap !== stitchSnapshot) { showToast(stitchRefreshNoteText()); return; }
+			if (!sameFileLists(persons.map(p => p.files), recipe.images.files) || recipe.snap !== stitchSnapshot) { showToast(stitchRefreshNoteText()); return; }
 			const label = btn.textContent;
 			btn.disabled = true;
 			btn.textContent = UmaManualColor.TEXTS.busy;
@@ -5104,7 +5117,7 @@
 			try {
 				await new Promise(r => setTimeout(r, 30));   // 「準備中…」を出してから始める
 				const hold = { persons: [] };
-				const canvas = await buildStitchedSetImage(recipe.setIdx, null, recipe.withMarks, recipe.parts, hold);
+				const canvas = await buildStitchedSetImage(recipe.setIdx, null, recipe.withMarks, recipe.parts, hold, recipe.images);
 				const spots = [], colors = {};
 				for (const person of hold.persons) {
 					const have = UmaManualColor.colorsFor(person.idx, person.files);
@@ -5150,7 +5163,7 @@
 						if (combinedInProgress) return false;
 						combinedInProgress = true;
 						try {
-							if (!(await processImages({ keepClosed: true, quiet: true }))) return false;
+							if (!(await processImages({ keepClosed: true, quiet: true, images: recipe.images }))) return false;
 							nameSpots();
 							return true;
 						} catch (e) {
@@ -5190,8 +5203,8 @@
 				let next = canvas;
 				if (old !== shown) {   // 別の作り方の画像（OCR の前の③など）は、その作り方で作り直す
 					const r = old._recipe;
-					if (!sameFileLists(persons.map(p => p.files), r.files) || r.snap !== stitchSnapshot) continue;
-					next = await buildStitchedSetImage(setIdx, null, r.withMarks, r.parts, { persons: [] });
+					if (!sameFileLists(persons.map(p => p.files), r.images.files) || r.snap !== stitchSnapshot) continue;
+					next = await buildStitchedSetImage(setIdx, null, r.withMarks, r.parts, { persons: [] }, r.images);
 				}
 				const png = await stitchPngReady(next);
 				const url = png ? png.url : next.toDataURL('image/png');
@@ -5248,9 +5261,10 @@
 		// opts.withMarks  … 分類の印を付けるか（**既定は付けない**）。
 		//   「画像を結合する（OCRしない）」は引数なしで呼ばれるので、**このボタンからは印が付かない**。
 		//   ボタンの名前どおりの動きにするための既定値で、印がほしいときは一体のボタンを押す。
+		// opts.images     … 結合する画像の控え（capturePersonImages）。省略ならここで控える
 		// 戻り値: { anyOutput, anySuccess, anyFailure }。呼び出し元が文面と開き先を決めるのに使う。
 		async function runImageStitching(opts) {
-			if (landscapeBusy) await landscapeReady();   // 横画面の画像の切り出しを待つ
+			if (landscapeBusy && !(opts && opts.images)) await landscapeReady();   // 横画面の画像の切り出しを待つ
 			const quiet = !!(opts && opts.quiet);
 			const keepClosed = !!(opts && opts.keepClosed);
 			const withMarks = !!(opts && opts.withMarks);
@@ -5261,8 +5275,8 @@
 			const stitchClock = makeStageClock();
 			let stitchTimed = false;
 			// 結合画像の設定は押した時点の値で全部のセットを作る。表示中の画像の設定として控え、「画像を更新」の可否に使う
-			const parts = stitchPartsNow();
-			const filesAtStart = persons.map(p => p.files.slice());
+			const images = (opts && opts.images) || capturePersonImages();
+			const parts = stitchPartsNow(images.files);
 			const snapAtStart = stitchSnapshot;
 			updateStitchRefreshUi();
 			// 「画像を結合する（OCRしない）」から来たときは、このボタンを処理中の表示にする（一体のボタンの中・「画像を更新」からはしない）
@@ -5274,7 +5288,7 @@
 
 			try {
 				// 対象セット・合計人数を先に数えて進み具合の分母にする
-				const targets = stitchTargetSets(persons.map(p => p.files), parts.persons);
+				const targets = stitchTargetSets(images.files, parts.persons);
 				const totalPersons = targets.reduce((s, t) => s + t.count, 0);
 
 				if (targets.length === 0) {
@@ -5296,7 +5310,7 @@
 						const canvas = await buildStitchedSetImage(target.setIdx, (label) => {
 							setStitchProgress(done / totalPersons, set.label + ' ' + label + 'を結合中…');
 							done++;
-						}, withMarks, parts);
+						}, withMarks, parts, null, images);
 						if (canvas) {
 							await stitchPngReady(canvas);   // PNG の object URL を作ってから出す。③と引き出しで同じ URL を使う
 							anyOutput = true;
@@ -5304,7 +5318,9 @@
 							appendStitchResultBlock(container, set, canvas, { settings: true });
 							// ③の中にも出す: 動画モードの「OCR処理を開始する」と、③にすでに結合画像があるセット（古い画を残さない）
 							if ((withMarks && uploadMode === 'video') || videoShown[target.setIdx]) {
-								showVideoResult(target.setIdx, canvas);
+								// 処理中にこのセットの画像が変わっていたら、③には古い画像を出さない（videoTouched と同じ。引き出しには案内つきで出る）
+								if (sameFileLists(videoSetFiles(target.setIdx), images.files.slice(target.setIdx * 3, target.setIdx * 3 + 3))) showVideoResult(target.setIdx, canvas);
+								else clearVideoResult(target.setIdx);
 							}
 						}
 					} catch (e) {
@@ -5317,7 +5333,7 @@
 				}
 
 				setStitchProgress(1, '完了');
-				lastStitchShown = anySuccess ? { parts: parts, withMarks: withMarks, files: filesAtStart, snap: snapAtStart } : null;
+				lastStitchShown = anySuccess ? { parts: parts, withMarks: withMarks, images: images, snap: snapAtStart } : null;
 				// 引き出しはエラーの帯だけでも開ける（中止の理由を読めるように）。
 				// **未読の印は結合画像が1枚でもできたときだけ**立てる。1枚もできていないのに
 				// 「新着」を立てると、印を頼りに開いた人が空振りし、印そのものの意味が壊れる（exam と同じ扱い）。
@@ -5359,9 +5375,12 @@
 			startBtnBusy('process-stitch-btn');
 			updateStitchRefreshUi();   // ③の「画像を更新」も押せなくする
 			try {
-				const judged = await processImages({ keepClosed: true, quiet: true });
+				// 押した時点の画像で OCR も結合も行う（処理中に画像を足した・消しても、この回には入れない）
+				if (landscapeBusy) await landscapeReady();   // 横画面の画像の切り出しを待つ
+				const images = capturePersonImages();
+				const judged = await processImages({ keepClosed: true, quiet: true, images: images });
 				// 分類の印が付くのは**この一体のボタンから来たときだけ**
-				const made = await runImageStitching({ keepClosed: true, quiet: true, withMarks: true });
+				const made = await runImageStitching({ keepClosed: true, quiet: true, withMarks: true, images: images });
 				showToast(combinedOutcomeText(judged, made));
 				// 結合画像が1枚でもできたら結合画像を先に開く（照合結果へはタブで）。
 				// できなかったときは、判定まで進んでいれば照合結果、結合のエラーの帯だけなら結合のほう。
@@ -5623,8 +5642,9 @@
 			return (deckMode && noPlanMode) ? Object.assign({}, stitchParts, { roster: false, sp: false }) : stitchParts;
 		}
 		// 結合画像に使う設定。新UI は「結合画像の設定」。旧UI は今までどおり（種類の枠は tierMarksEnabled・ほかは材料があれば描く・3列・バーあり）。legacy で見分ける
-		function stitchPartsNow() {
-			if (deckMode) return Object.assign({ legacy: false, persons: stitchPersonsEffective() }, stitchPartsShown());
+		// filesList … 「入れる人」を決める人ごとの画像の並び（省略なら今の画面の画像）
+		function stitchPartsNow(filesList) {
+			if (deckMode) return Object.assign({ legacy: false, persons: stitchPersonsEffective(filesList) }, stitchPartsShown());
 			// 旧UI には「結合画像の設定」が無いので、入れる人はいつも全員
 			return Object.assign(stitchPartsAll(true), { marker: tierMarksEnabled, legacy: true, persons: 3 });
 		}
@@ -5817,20 +5837,20 @@
 		 * 押せる条件（'ready'）: 表示中の画像を作ったときの設定と今の設定が違う。
 		 * 押せない条件:
 		 *   'same'  … 設定が同じ
-		 *   'stale' … 表示中の画像を作ったあとに、画像（枚数・並び）が変わった、または OCR を回し直した（案内を出す）
+		 *   'stale' … 表示中の画像を作り始めたあとに、画像（枚数・並び）が変わった、または OCR を回し直した（案内を出す）
 		 *   'none'  … 結合画像がまだ無い
 		 * 作り直すときは、表示中の画像と同じ入口（OCR の結果を使うか＝withMarks）のまま、設定だけを今の値にする。
 		 * ------------------------------------------------------------ */
 		const STITCH_REFRESH_LABEL = '画像を更新';
 		const STITCH_REFRESH_BUSY_LABEL = '更新中…';
 		let stitchRefreshBusy = false;
-		// 表示中の結合画像を作ったときの { parts, withMarks, files, snap }。結合画像が無ければ null
+		// 表示中の結合画像を作ったときの { parts, withMarks, images, snap }。結合画像が無ければ null
 		let lastStitchShown = null;
 
 		function stitchRefreshState() {
 			if (!lastStitchShown || !sectionReady.stitch) return 'none';
 			if (lastStitchShown.snap !== stitchSnapshot) return 'stale';
-			if (!sameFileLists(persons.map(p => p.files), lastStitchShown.files)) return 'stale';
+			if (!sameFileLists(persons.map(p => p.files), lastStitchShown.images.files)) return 'stale';
 			return sameStitchParts(stitchPartsNow(), lastStitchShown.parts) ? 'same' : 'ready';
 		}
 
@@ -5860,7 +5880,7 @@
 			if (slot) slot.style.minHeight = slot.offsetHeight + 'px';
 			updateStitchRefreshUi();
 			try {
-				await runImageStitching({ keepClosed: true, quiet: true, refresh: true, withMarks: lastStitchShown.withMarks });
+				await runImageStitching({ keepClosed: true, quiet: true, refresh: true, withMarks: lastStitchShown.withMarks, images: lastStitchShown.images });
 				const imgs = Array.from(document.querySelectorAll('#stitch-result-content img'));
 				await Promise.all(imgs.map(img => img.decode().catch(() => {})));
 				if (body) body.scrollTop = scrollTop;

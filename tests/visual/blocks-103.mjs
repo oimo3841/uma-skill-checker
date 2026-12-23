@@ -149,7 +149,7 @@ export async function register103(env) {
 	await block('T93動画の画のOCR ―― 呼び出し元: processImages が人ごとの persons[].video を渡す', async () => {
 		const fs = env.fs, path = env.path;
 		const sp = fs.readFileSync(path.join(env.REPO_ROOT, 'special.html'), 'utf8');
-		assert(/processPersonImages\(worker, files, PERSON_LABELS\[p\], usePre, multi, wantPreview, persons\[p\]\.video \|\| null\)/.test(sp), 'processImages は persons[p].video（無ければ null）を渡す', null);
+		assert(/processPersonImages\(worker, files, PERSON_LABELS\[p\], usePre, multi, wantPreview, images\.videos\[p\] \|\| null\)/.test(sp), 'processImages は persons[p].video（無ければ null）を渡す', null);
 		assert((sp.match(/processPersonImages\(/g) || []).length === 2, 'processPersonImages の呼び出しは processImages の1か所だけ（定義と合わせて2）', null);
 	});
 }

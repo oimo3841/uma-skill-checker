@@ -221,6 +221,7 @@ import { register277 } from './blocks-277.mjs';
 import { register282 } from './blocks-282.mjs';
 import { register301 } from './blocks-301.mjs';
 import { register305 } from './blocks-305.mjs';
+import { register306 } from './blocks-306.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -8757,7 +8758,8 @@ await block('special と exam の操作感を揃える（59セッション目・
 	const src = await page.evaluate(() => document.documentElement.outerHTML);
 	assert(src.includes('onclick="runImageStitching()"'),
 		'C-63 (7): 「画像を結合する（OCRしない）」は引数なしで呼ぶ（＝印なし）');
-	assert(src.includes("runImageStitching({ keepClosed: true, quiet: true, withMarks: true })"),
+	// images は押した時の画像の控え（T306）
+	assert(src.includes("runImageStitching({ keepClosed: true, quiet: true, withMarks: true, images: images })"),
 		'C-63 (7): 一体のボタンだけが withMarks: true で呼ぶ');
 
 	// 段3) 帯の骨格は js/stitch.js（exam と共通）。special 側に作り直しが残っていないこと
@@ -15810,6 +15812,8 @@ await register282({ block, assert, browser, base, fs, path, REPO_ROOT });
 await register301({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T305: 片方のページだけ直っていなかった動き7つ（見出しは「T305」）。tests/visual/blocks-305.mjs
 await register305({ block, assert, browser, base, openPage });
+// T306: 処理中に足した・消した画像（UmaStar。見出しは「T306」）。tests/visual/blocks-306.mjs
+await register306({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 await browser.close();
 await close();
