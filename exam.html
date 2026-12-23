@@ -18,9 +18,9 @@
 	     common.css の .glass-card の padding だけは、このページの余白と違うので下の <style> で戻す。
 	     common.css の「Tailwind を読めなかったときの保険」は、verifyTailwindLoaded() が .uma-tw-ready を付けると無効になる
 	     （付けないと hidden sm:inline が効かなくなる）。 -->
-	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23a" />
-	<link rel="stylesheet" href="css/common.css?v=2026-12-23a" />
-	<link rel="stylesheet" href="css/shell.css?v=2026-12-23a" />
+	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23b" />
+	<link rel="stylesheet" href="css/common.css?v=2026-12-23b" />
+	<link rel="stylesheet" href="css/shell.css?v=2026-12-23b" />
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss-browser/4.1.11/index.global.js"></script>
 	<!-- Tailwind の dark: を、OS の設定ではなく <html data-theme> に従わせる。いまは dark: を1件も使っていない（色はパレット変数の上書きで替える）。
 	     将来だれかが dark: を書いたときに、利用者の選択を無視して OS に従ってしまわないための1行 -->
@@ -222,8 +222,6 @@
 			bottom: calc(var(--uma-fab-edge) + var(--uma-fab-size) + var(--uma-sp-4)
 				+ env(safe-area-inset-bottom, 0px) + var(--uma-toast-lift, 0px));
 		}
-		/* 告知の文面: 語の途中で折れないよう、文節を .nb（改行しない）で括る。文言は変えない */
-		.nb { white-space: nowrap; }
 		.notice-text { text-wrap: pretty; }
 		/* ★の数のコピー元。「スプレッドシート貼り付け用データ」の窓としては出さないが、
 		   値をコピーするために DOM には残す。display:none だと選択できなくなるので、
@@ -395,8 +393,6 @@
 			.stitch-show { flex-direction: column; }
 			.stitch-wire { width: 120px; align-self: center; }
 		}
-		.deck-note-btn { background: var(--uma-control); }
-		.deck-note-btn:hover { background: var(--uma-control-hover); }
 		.star-cell { font-weight: 700; letter-spacing: 0.05em; }
 		.mode-btn { padding: 0.25rem 0.75rem; border-radius: var(--uma-r-tool); font-weight: 500; cursor: pointer; transition: all 0.15s; }
 		/* 緑スキルの数え方の切り替え。押せる部品だが、**何を数えるのか＝緑スキル**を
@@ -614,8 +610,6 @@
 			#new-step-slot #step-panel-2 > .mb-4, #new-step-slot #step-panel-2 > details { margin-bottom: var(--uma-sp-2); }
 			#new-step-slot .exam-set-panel { padding: var(--uma-sp-2); }
 			#new-step-slot .exam-set-panel .grid { gap: var(--uma-sp-2); }
-			#new-step-slot .exam-person-card { padding: var(--uma-sp-2); }
-			#new-step-slot .exam-person-card .person-drop-zone { padding: var(--uma-sp-2-5); }
 			#new-step-slot #step-panel-2 > details > div { padding: var(--uma-sp-1-5) var(--uma-sp-2) var(--uma-sp-2); }
 		}
 		/* 狭い幅（360px 以下）: ヘッダーの左右の余白とボタンの間を詰める（special と同じ） */
@@ -2913,7 +2907,7 @@
 		 * 「直したはずなのに直っていない」状態になる。3ファイルはそれぞれ :root に
 		 * 同じ版数の印を持つ。このページが読む3つを全部読み、期待値と食い違うものがあれば警告する。
 		 * ============================================================ */
-		const EXPECTED_COMMON_CSS_VERSION = '2026-12-23a';
+		const EXPECTED_COMMON_CSS_VERSION = '2026-12-23b';
 		const COMMON_CSS_FILES = [
 			['css/tokens.css', '--common-css-version'],
 			['css/common.css', '--uma-components-css-version'],

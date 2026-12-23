@@ -11,12 +11,12 @@
  */
 
 // このファイルの版。ツール上部の「読み込み状況」に出す。HTML側の ?v= と必ず一致させる。
-const UMA_SKILL_DECK_JS_VERSION = '2026-12-23b';
+const UMA_SKILL_DECK_JS_VERSION = '2026-12-23c';
 
 // 読み込むべき共通CSS（tokens.css・common.css・shell.css）の版。3ファイルで1つの版。
 // 古い版がキャッシュに残ったまま新しいHTMLが読まれると、
 // 「直したはずなのに直っていない」状態になるため、起動時に照合する。
-const EXPECTED_COMMON_CSS_VERSION = '2026-12-23a';
+const EXPECTED_COMMON_CSS_VERSION = '2026-12-23b';
 // このページが読む共通CSSと、それぞれが :root に持つ版の印
 const COMMON_CSS_FILES = [
 	['css/tokens.css', '--common-css-version'],

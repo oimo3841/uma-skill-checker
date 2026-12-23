@@ -22,7 +22,7 @@
 
 :root {
 	/* 版数の印。tokens.css の --common-css-version と同じ文字列にする。 */
-	--uma-shell-css-version: "2026-12-23a";
+	--uma-shell-css-version: "2026-12-23b";
 
 	/* ===== 右下固定ナビ（FAB）の寸法 =====
 	   トーストの退避位置・本文の下端余白もこの変数から計算するので、
@@ -134,8 +134,6 @@
 	.step-tab-badge--alert { padding: calc(var(--uma-sp-0-5) - 1px) calc(var(--uma-sp-1) - 1px); }
 }
 .step-panel[hidden] { display: none !important; }
-/* Tailwind の preflight が来なかった場合の保険（F-13と同じ理由で自前でも指定する） */
-#ui-mode-badge[hidden] { display: none !important; }
 
 /* ============================================================
  * 帯のタブ（.uma-subtabs）— タブの中で「どれを扱うか」を選ぶ2段目のタブ
@@ -385,11 +383,8 @@
 	gap: var(--uma-sp-3); padding: var(--uma-sp-3) var(--uma-sp-4);
 	background: var(--uma-surface); border-bottom: 1px solid var(--uma-border);
 }
-/* 中身は引き出しの中でスクロールする（本文側は body ごとスクロールを止める）。
-   中に iframe を置くとき（--frame）は、中の文書が自前でスクロールするので外側は固定。 */
+/* 中身は引き出しの中でスクロールする（本文側は body ごとスクロールを止める）。 */
 .uma-drawer-body { flex: 1; min-height: 0; overflow-y: auto; background: var(--uma-drawer-bg); }
-.uma-drawer-body--frame { overflow: hidden; }
-.uma-drawer-body iframe { width: 100%; height: 100%; border: 0; display: block; }
 .uma-drawer-content { padding: var(--uma-sp-4); }
 
 /* ===== 引き出しの中のタブ（照合結果／結合画像） =====
@@ -544,25 +539,6 @@
 	flex-shrink: 0; display: flex; justify-content: flex-end;
 	padding: var(--uma-sp-3) var(--uma-sp-5); border-top: 1px solid var(--uma-border);
 }
-.help-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--uma-sp-4); }
-.help-steps > li { display: flex; gap: var(--uma-sp-3); align-items: flex-start; }
-.help-num {
-	flex: none; width: 24px; height: 24px; border-radius: var(--uma-r-full);
-	display: flex; align-items: center; justify-content: center;
-	font-size: var(--uma-fs-xs); font-weight: 700;
-	background: var(--uma-surface-inverse); color: var(--uma-text-inverse);
-}
-.help-step-title { margin: 0 0 var(--uma-sp-1); font-size: var(--uma-fs-md); line-height: var(--uma-lh-md); font-weight: 700; color: var(--uma-text-heading); }
-.help-step-text { margin: 0; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-md); color: var(--uma-text-muted); }
-.help-step-text + .help-step-text { margin-top: var(--uma-sp-1); }
-.help-step-text[hidden] { display: none !important; }
-.help-tips {
-	margin-top: var(--uma-sp-5); padding: var(--uma-sp-3) var(--uma-sp-4);
-	border: 1px solid var(--uma-warn-border); border-radius: var(--uma-r-tool); background: var(--uma-warn-bg);
-}
-.help-tips-title { margin: 0 0 var(--uma-sp-1-5); display: flex; align-items: center; gap: var(--uma-sp-1-5); font-size: var(--uma-fs-sm); font-weight: 700; color: var(--uma-warn-text); }
-.help-tips ul { margin: 0; padding-left: var(--uma-sp-4); font-size: var(--uma-fs-sm); line-height: var(--uma-lh-md); color: var(--uma-warn-text); }
-.help-tips li + li { margin-top: var(--uma-sp-1); }
 /* ============================================================
  * 小さめのダイアログ（お知らせ・一覧や説明の小窓）
  * ============================================================ */
@@ -576,19 +552,8 @@
 /* ✕はカードの右上に浮かせる（見出しを中央に置きたいので、頭に行を作らない） */
 .notice-close { position: absolute; top: var(--uma-sp-2); right: var(--uma-sp-2); }
 
-/* 右上の「新UI」バッジ。押すと告知を読み直せる。
-   色はそのスコープのアクセント（special は .deck-accent を付けて Deck の色、exam はページの青）。 */
-.ui-mode-badge {
-	cursor: pointer; transition: background-color var(--uma-transition);
-	background: var(--uma-accent-soft); color: var(--uma-accent-soft-text);
-	border: 1px solid var(--uma-accent-border);
-}
-.ui-mode-badge:hover { background: var(--uma-accent-border); }
-
 /* ===== 「Deck 行き」の部品 =====
    色は .deck-accent（css/tokens.css）の中で --uma-accent 系に写像された Deck の色になる。 */
-/* スコープの中のアイコン（lucide が <i> を <svg class> に置き換えるので class で拾う） */
-.deck-accent .deck-icon, .btn-deck-accent .deck-icon { color: var(--uma-accent); }
 /* FAB の項目のうち Deck 行きのものは、アイコンの丸を Deck (αテスト) の帯の緑で塗る */
 .deck-accent .uma-fab-icon { background: var(--uma-deck-go); color: var(--uma-deck-go-ink); }
 /* ツール切り替えの Deck の行のアイコンと、送るボタンの絵も同じ緑の地（絵は 16px の箱の中で 13px） */
@@ -597,14 +562,6 @@
 /* 「結合画像」に属する項目のアイコンの丸（exam の「結合画像の表示」「結合画像の設定」、
    special の「画像結合レビュー」）。同じ琥珀に揃えて、行き先の仲間であることを色で示す。 */
 .stitch-accent-icon { background: var(--uma-stitch-soft); color: var(--uma-stitch-soft-text); }
-/* 「いま新UIにいる」ことを示す、二次ボタンの点灯状態（旧UIへ／新UIへ のボタン） */
-/* 選んでいる状態の表示は操作の色で示す */
-.uma-btn.is-on { border-color: var(--uma-control-border); background: var(--uma-control-soft); color: var(--uma-control-mark); }
-/* 結果の先頭に置く取り込み案内（未取り込みのとき。取り込み済みは各ページの緑のユーティリティ） */
-.deck-note { border: 1px solid var(--uma-accent-border); border-radius: var(--uma-r-tool); background: var(--uma-accent-soft); padding: var(--uma-sp-4); }
-.deck-note-title { color: var(--uma-accent-soft-text); }
-.deck-note-text { color: var(--uma-accent-soft-text); }
-.ui-mode-badge:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 2px; }
 
 @media (max-width: 640px) {
 	/* 狭い画面では下から出るシートにする（片手で ✕ に届く位置に「閉じる」を置くため） */

@@ -30,9 +30,9 @@
 	     Tailwindのユーティリティは @layer utilities に入るため、レイヤーに属さない
 	     これらの方が強い。読み込み順は tokens → common → shell → Tailwind → 下の<style>で、
 	     「共通の土台 → ユーティリティ → このページ固有の上書き」の三層になる。 -->
-	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23a" />
-	<link rel="stylesheet" href="css/common.css?v=2026-12-23a" />
-	<link rel="stylesheet" href="css/shell.css?v=2026-12-23a" />
+	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23b" />
+	<link rel="stylesheet" href="css/common.css?v=2026-12-23b" />
+	<link rel="stylesheet" href="css/shell.css?v=2026-12-23b" />
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss-browser/4.1.11/index.global.js"></script>
 	<!-- Tailwind の dark: を、OS の設定ではなく <html data-theme> に従わせる。いまは dark: を1件も使っていない（色はパレット変数の上書きで替える）。
 	     将来だれかが dark: を書いたときに、利用者の選択を無視して OS に従ってしまわないための1行 -->
@@ -83,8 +83,6 @@
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-23f"></script>
 	<style>
-		/* ①のタブ（本育成編成）の説明の箱の余白 */
-		.deck-panel-note { margin: 0 0 var(--uma-sp-2); }
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
 		.theme-cycle-btn svg { display: none; width: 16px; height: 16px; flex: none; }
@@ -442,8 +440,6 @@
 		.copy-source-hidden { position: absolute; width: 1px; height: 1px; margin: -1px;
 			padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-		/* 告知の文面の改行位置を整える（exam.html と同じ .nb） */
-		.nb { white-space: nowrap; }
 
 		/* ===== UmaStar の配色（ライト＝暖色・ダーク＝ほぼモノトーン）=====
 		   面は4層（ページ → カード → パネル → オプション）。内側ほど明るく、層の区切りは塗りの明度差と枠線の両方で取る。
@@ -1462,7 +1458,7 @@
 		 * 3ファイルはそれぞれ :root に同じ版数の印を持つ。このページが読む3つを
 		 * 全部読み、期待値と食い違うものがあれば警告する。
 		 * ============================================================ */
-		const EXPECTED_COMMON_CSS_VERSION = '2026-12-23a';
+		const EXPECTED_COMMON_CSS_VERSION = '2026-12-23b';
 		// このページが読む共通CSSと、それぞれの版の印
 		const COMMON_CSS_FILES = [
 			['css/tokens.css', '--common-css-version'],

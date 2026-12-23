@@ -29,7 +29,7 @@
 :root {
 	/* 版数の印。tokens.css の --common-css-version と同じ文字列にする
 	   （run-verify.mjs が一致を検査し、各ページも起動時に照合する）。 */
-	--uma-components-css-version: "2026-12-23a";
+	--uma-components-css-version: "2026-12-23b";
 }
 
 /* ============================================================
@@ -108,19 +108,6 @@ html:not(.uma-tw-ready) .hidden { display: none; }
 	border-radius: var(--uma-r-tool);
 	background: var(--uma-surface);
 	margin-bottom: var(--uma-sp-2);
-}
-.uma-list-row--selectable {
-	cursor: pointer;
-	transition: border-color var(--uma-transition), background-color var(--uma-transition);
-}
-.uma-list-row--selectable:hover {
-	border-color: var(--uma-border-strong);
-	background: var(--uma-surface-sunken);
-}
-/* 選んでいる行。選択は操作の結果なので、ページの色ではなく操作の色で示す */
-.uma-list-row--selected {
-	border-color: var(--uma-control-mark);
-	background: var(--uma-control-soft);
 }
 
 /* ============================================================
@@ -272,11 +259,6 @@ html:not(.uma-tw-ready) .hidden { display: none; }
 	font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); color: var(--uma-text);
 }
 .uma-help-box[hidden] { display: none; }
-/* αテスト中であることの常時表示の注記。告知ダイアログは一度閉じると
-   出ないので、作りかけの機能にはこちらを使う。 */
-.uma-help-box--alpha {
-	border-color: var(--uma-danger-border); background: var(--uma-danger-bg); color: var(--uma-danger-text);
-}
 .uma-disclose {
 	--uma-disclose-color: var(--uma-danger-text);
 	font: inherit; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs);
@@ -307,10 +289,6 @@ html:not(.uma-tw-ready) .hidden { display: none; }
 }
 button.uma-section-head { cursor: pointer; }
 button.uma-section-head:hover { color: var(--uma-text-heading); }
-/* 畳める節の向きの印。開いているとき下向き／閉じていると右向き。
-   印そのもの（lucide の chevron-down）は使う側が置く。ここは向きだけを受け持つ。 */
-.uma-section-caret { transition: transform var(--uma-transition); }
-.uma-section-head[aria-expanded="false"] .uma-section-caret { transform: rotate(-90deg); }
 .uma-section-body { display: flex; flex-direction: column; gap: var(--uma-sp-3); }
 .uma-section-body[hidden] { display: none; }
 
