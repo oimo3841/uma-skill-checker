@@ -83,7 +83,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23d"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-23e"></script>
 	<style>
 		/* ①のタブ（本育成編成）の説明の箱の余白 */
 		.deck-panel-note { margin: 0 0 var(--uma-sp-2); }
@@ -433,6 +433,11 @@
 			   （「まとめてコピー」など）もトーストで結果を知らせるため、
 			   Tailwindの z-50 のままだと引き出しの裏に隠れて見えない。 */
 			z-index: 110;
+			/* 右下は固定ナビ（FAB）が占めるので、その1段上に出す（FABの寸法変数から計算する）。
+			   オススメサポの小窓が開いている間は、core が --usd-toast-bottom を入れて小窓のフッターの上に出す。
+			   「結合画像の設定」の小窓が開いている間は、updateToastLift() が測った量（--uma-toast-lift）だけ上へ逃がす。 */
+			right: max(1.25rem, calc(50% - 512px));
+			bottom: calc(var(--usd-toast-bottom, calc(var(--uma-fab-edge) + var(--uma-fab-size) + var(--uma-sp-4) + env(safe-area-inset-bottom, 0px))) + var(--uma-toast-lift, 0px));
 		}
 		.star-cell { font-weight: 700; letter-spacing: 0.05em; }
 		/* ★の数のコピー元。「スプレッドシート貼り付け用データ」の窓としては出さないが、
@@ -993,11 +998,7 @@
 <body class="min-h-screen text-slate-800 antialiased selection:bg-green-600 selection:text-white">
 
 	<!-- トースト通知 -->
-	<!-- 右下は固定ナビ（FAB）が占めるので、トーストはその1段上に出す。
-	     位置はFABの寸法変数から計算するので、FABを大きくしても自動で追従する。
-	     オススメサポの小窓が開いている間は、core が --usd-toast-bottom を入れて小窓のフッターの上に出す。 -->
-	<div id="toast" class="fixed z-50 transform translate-y-16 opacity-0 pointer-events-none flex items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm font-medium"
-		style="bottom: var(--usd-toast-bottom, calc(var(--uma-fab-edge) + var(--uma-fab-size) + var(--uma-sp-4) + env(safe-area-inset-bottom, 0px))); right: max(1.25rem, calc(50% - 512px));">
+	<div id="toast" class="fixed z-50 transform translate-y-16 opacity-0 pointer-events-none flex items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm font-medium">
 		<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400" data-toast-icon="ok"></i>
 		<!-- 注意の知らせ。注意の見た目は、ほかの注意書きと同じ alert-triangle と amber -->
 		<i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 hidden" data-toast-icon="warn"></i>
@@ -1690,11 +1691,13 @@
 
 		window.addEventListener('storage', (e) => { if (e.key === 'uma-tools-theme' || e.key === null) syncThemeCycleBtn(); });
 		document.addEventListener('DOMContentLoaded', syncThemeCycleBtn);
+		const TOAST_LIFT_ONLY_WHEN_HIT = true;   // 知らせは、いつもの位置で「結合画像の設定」の小窓に重なるときだけ上へ逃がす（updateToastLift）
 		// kind … 'warn' で注意のアイコン。それ以外は完了のアイコン
 		function showToast(msg, kind) {
 			const toast = document.getElementById('toast');
 			document.getElementById('toast-message').textContent = msg;
 			toast.querySelectorAll('[data-toast-icon]').forEach(el => { el.classList.toggle('hidden', el.getAttribute('data-toast-icon') !== (kind === 'warn' ? 'warn' : 'ok')); });
+			updateToastLift();
 			toast.classList.remove('translate-y-16', 'opacity-0', 'pointer-events-none');
 			setTimeout(() => {
 				toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
@@ -2370,7 +2373,8 @@
 			// 「OCR処理＋画像結合」「画像を結合する」の処理中は、押したボタンを処理中の表示にし、もう1つは無効にしたまま動かさない。
 			// 途中で processImages() / runImageStitching() が自分のぶんを戻そうとするので、
 			// ここで一括して押さえないと、OCRが終わった瞬間に個別のボタンが復活してしまう。
-			if (busyBtnId) { lockBusyButtons(); return; }
+			// 枚数だけは、処理中に画像を足し引きしたぶんもすぐ出す
+			if (busyBtnId) { lockBusyButtons(); updateImageCountBadge(); return; }
 			if (combinedInProgress) return;
 			const anyFiles = persons.some(p => p.files.length > 0);
 			// 一体のボタンの押せる条件は、対象スキルセットが空でなく、画像が1枚以上あること（exam とは条件が違う）。
@@ -3119,44 +3123,6 @@
 				document.getElementById('filter-' + f).classList.toggle('active', f === type);
 			});
 			filterResults();
-		}
-
-		// resolveTiedCandidates() が記録した診断情報（common.js参照）を人間が読める形に整形する。
-		// 「曖昧タイがなぜ解決した/しなかったか」を、rowKeyの有無まで含めて確認できるようにする。
-		function formatAmbiguousEntry(u) {
-			const rowKeyStr = u.rowKey ? ('rowKey=' + u.rowKey) : 'rowKey=なし（bbox取得失敗の可能性）';
-			const lines = ['    "' + u.text + '"' + (u.norm ? ' / 正規化: ' + u.norm : '') + ' / ' + rowKeyStr];
-			lines.push('      タイ候補: ' + u.tied.join(' / '));
-			if (u.source === 'キャッシュ再利用') {
-				lines.push('      判定: 同じ誤読文字列の絞り込み結果を再利用 → ' + (u.resolved || '(解決できず)'));
-			} else {
-				(u.candidates || []).forEach(c => {
-					if (!c.alreadyDetected) {
-						lines.push('      候補「' + c.raw + '」: 未検出のため生存');
-						return;
-					}
-					const checkStr = (c.checks || []).map(ck =>
-						'this=' + (ck.thisRowKey || 'null') + ' / other=' + (ck.otherRowKey || 'null') + ' → ' + (ck.result ? '別行と断定' : '断定できず')
-					).join(' , ');
-					lines.push('      候補「' + c.raw + '」: 検出済み（' + (c.provablyOther ? '別行と断定→除外' : '別行と断定できず→残存') + '） [' + checkStr + ']');
-				});
-				lines.push('      生存候補: ' + (u.survivors && u.survivors.length ? u.survivors.join(' / ') : 'なし'));
-				lines.push('      結果: ' + (u.resolved ? '「' + u.resolved + '」に確定' : '解決できず（曖昧のまま）'));
-			}
-			// 同じ行の別の読みで決まっていて、並び・字の形を見なかった行（pickTiedRowsByGameOrder）
-			if (u.bySameRow) lines.push('      同じ行の別の読みで決まっている（' + u.bySameRow.join(' / ') + '）');
-			// 照合のあとの並びでの拾い直し（pickTiedRowsByGameOrder）
-			if (u.byOrder) {
-				lines.push('      並び: 上 ' + (u.byOrder.up || 'なし') + ' / 下 ' + (u.byOrder.down || 'なし') + (u.byOrder.adjacent ? '' : '（となりの行でない）') + ' / 間の候補 ' + (u.byOrder.inRange.length ? u.byOrder.inRange.join(' / ') : 'なし')
-					+ ' → ' + (u.byOrder.picked ? '「' + u.byOrder.picked + '」に確定' : '決まらない'));
-			}
-			// 並びで決まらないときの字の形（pickTiedByLastCharShape）
-			if (u.byShape) {
-				lines.push('      字の形: 最後の字 ' + (u.byShape.last || 'なし') + ' → 候補 ' + (u.byShape.matched.length ? u.byShape.matched.join(' / ') : 'なし')
-					+ '（' + (u.byShape.candidates.length ? u.byShape.candidates.join(' / ') : 'なし') + ' の中）'
-					+ ' → ' + (u.byShape.picked ? '「' + u.byShape.picked + '」に確定' : '決まらない'));
-			}
-			return lines.join('\n');
 		}
 
 		function renderDevLog() {
@@ -5308,16 +5274,10 @@
 
 			try {
 				// 対象セット・合計人数を先に数えて進み具合の分母にする
-				const targets = [];
-				for (let setIdx = 0; setIdx < PERSON_SETS.length; setIdx++) {
-					// 画像のあるセットはすべて結合する（タブで隠れているかは関係ない）
-					const baseIdx = setIdx * 3;
-					const count = [0, 1, 2].filter(r => persons[baseIdx + r].files.length > 0).length;
-					if (count > 0) targets.push({ setIdx: setIdx, count: count });
-				}
+				const targets = stitchTargetSets(persons.map(p => p.files), parts.persons);
 				const totalPersons = targets.reduce((s, t) => s + t.count, 0);
 
-				if (totalPersons === 0) {
+				if (targets.length === 0) {
 					setSectionReady('stitch', false);
 					return { anyOutput: false, anySuccess: false, anyFailure: false };
 				}
@@ -5941,12 +5901,15 @@
 			pop.hidden = false;
 			syncStitchPartsUi();
 			if (window.lucide) lucide.createIcons();
+			// 出ている最中の知らせも小窓に重ならないように逃がす（次に出すぶんは showToast が測る）
+			updateToastLift();
 			document.getElementById('stitch-drawer-pop-close').focus();
 		}
 		function closeStitchSettings(opts) {
 			if (!stitchSettingsOpen) return;
 			stitchSettingsOpen = false;
 			document.getElementById('stitch-drawer-pop').hidden = true;
+			updateToastLift();   // 小窓が閉じたら、逃がしていた知らせを元の位置へ
 			document.querySelectorAll('.stitch-set-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
 			const btn = document.querySelector('.stitch-set-btn[data-stitch-set="' + stitchSettingsSetId + '"]');
 			stitchSettingsSetId = null;
@@ -5973,6 +5936,8 @@
 			document.body.style.overflow = 'hidden';
 			syncStitchPartsUi();
 			if (window.lucide) lucide.createIcons();
+			// 出ている最中の知らせも小窓に重ならないように逃がす（次に出すぶんは showToast が測る）
+			updateToastLift();
 			document.getElementById('stitch-settings-close').focus();
 		}
 		function closeFabStitchSettings(opts) {
@@ -5980,6 +5945,7 @@
 			fabStitchSettingsOpen = false;
 			document.getElementById('stitch-settings-backdrop').hidden = true;
 			document.getElementById('stitch-settings-pop').hidden = true;
+			updateToastLift();   // 小窓が閉じたら、逃がしていた知らせを元の位置へ
 			document.getElementById('fab-item-settings').setAttribute('aria-expanded', 'false');
 			if (!openDrawerKey) document.body.style.overflow = '';
 			if (!(opts && opts.keepFocus)) { const t = document.getElementById('fab-toggle'); if (t) t.focus(); }

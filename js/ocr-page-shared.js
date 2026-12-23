@@ -26,7 +26,7 @@ function deckAlphaUnsentSets() {
  *   動画・取り込み … VIDEO_TEXTS・videoBusy・videoPending・videoPartial・factorListSetBDot・videoShown・videoRestitch・videoSmallWindow・lastCaptureArea・factorListDiagCtrl・devGeometry
  *   画像 … personThumbs・personThumbQueue・landscapeBusy・landscapePending・stitchPngUrls・stitchInProgress・stitchPersonsSel
  * - ページの側にある次の値は、両ページで中身が違う。値はページに置き、ここでは名前で読む:
- *   UPLOAD_MODE_STORAGE_KEY・STITCH_SAVE_NAME_STORAGE_KEY・UI_NOTICE_STORAGE_KEY・EDITION_NOTICE_STORAGE_KEY・SCENARIO_NOTICE_STORAGE_KEY（保存の鍵）・UI_NOTICE_ID・NOTICE_KINDS・PERSON_LABELS
+ *   UPLOAD_MODE_STORAGE_KEY・STITCH_SAVE_NAME_STORAGE_KEY・UI_NOTICE_STORAGE_KEY・EDITION_NOTICE_STORAGE_KEY・SCENARIO_NOTICE_STORAGE_KEY（保存の鍵）・UI_NOTICE_ID・NOTICE_KINDS・PERSON_LABELS・TOAST_LIFT_ONLY_WHEN_HIT
  *   （DECK_ALPHA_URL・DECK_ALPHA_REGISTER_URL・DECK_ALPHA_SEND_KEY・GREEN_TEXT_LEVELS・GREEN_GRAY_HEIGHTS は両ページで同じ。これもページに置いてある）
  * - ページの側にある次の関数は、両ページで中身が違う。ここでは名前で呼ぶ:
  *   画面 … showToast・updateProcessBtn・buildSetPanel・renderPersonSetTabs・renderPersonImageList・setFabOpen・updateFabUnseenDot・updateResultTabs・showUiNoticeKind
@@ -35,7 +35,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23d';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23e';
 
 /* ============================================================
  * 画面の土台
@@ -94,6 +94,36 @@ function readStored(key) {
 
 function writeStored(key, value) {
 	try { localStorage.setItem(key, value); } catch (e) {}
+}
+
+/* 「結合画像の設定」のパネルが開いている間、トーストをパネルの上辺より上へ逃がす。
+ * 引き出しの中のパネルは右下に浮いていて、「画像を更新」を押した直後のトーストが
+ * その下端に重なるため。
+ * 逃がす量は実測で決める（PC は浮かせたパネル、640px 以下は下からのシートで
+ * 高さが変わるため、固定値では足りたり空きすぎたりする）。
+ * ・パネルが閉じているときは 0（変数ごと外す）。
+ * ・UmaStar は、いつもの位置で小窓に重ならなければ動かさない（PC の幅では小窓が上のほうに出て、上へ逃がすと引き出しの見出しの下のボタンに重なるため）。
+ *   UmaExam は、小窓が開いていればいつも上辺より上へ出す（TOAST_LIFT_ONLY_WHEN_HIT）。
+ * ・トーストは隠れている間も translate で下にずれているだけなので、位置の計算には
+ *   getComputedStyle の bottom（= CSS の calc の結果）を使う。 */
+function updateToastLift() {
+	const toast = document.getElementById('toast');
+	if (!toast) return;
+	// いま入っている逃がし量を差し引いて、本来の「画面下からの距離」を出す。
+	// **変数を消してから getComputedStyle を読み直してはいけない**: 同じ turn の中では
+	// 計算値が消す前の値のまま返り、基準が逃がした後の位置になって差が 0 になる
+	// （一度も上がらない）。差し引きなら1回の読みで足りる。
+	const lifted = parseFloat(toast.style.getPropertyValue('--uma-toast-lift')) || 0;
+	const base = (parseFloat(getComputedStyle(toast).bottom) || 0) - lifted;
+	// 画面に出ているほうの小窓（引き出しの中・右下のボタン群から）。閉じた引き出しの中に残っているものは数えない
+	const pop = ['stitch-drawer-pop', 'stitch-settings-pop'].map(id => document.getElementById(id)).find(el => el && el.getClientRects().length > 0);
+	if (!pop) { toast.style.removeProperty('--uma-toast-lift'); return; }
+	// パネルの上辺より上に出すのに要る「画面下からの距離」
+	const box = pop.getBoundingClientRect();
+	const need = (window.innerHeight - box.top) + 12;
+	const clear = TOAST_LIFT_ONLY_WHEN_HIT && window.innerHeight - base - toast.offsetHeight >= box.bottom;
+	if (need > base && !clear) toast.style.setProperty('--uma-toast-lift', Math.round(need - base) + 'px');
+	else toast.style.removeProperty('--uma-toast-lift');
 }
 
 function fabReduceMotion() {
@@ -1338,6 +1368,44 @@ function formatEntry(u) {
 	return '    "' + u.text + '"' + confStr + '\n      正規化: ' + u.norm + '\n     ' + bestStr;
 }
 
+// resolveTiedCandidates() が記録した診断情報（common.js参照）を人間が読める形に整形する。
+// 「曖昧タイがなぜ解決した/しなかったか」を、rowKeyの有無まで含めて確認できるようにする。
+function formatAmbiguousEntry(u) {
+	const rowKeyStr = u.rowKey ? ('rowKey=' + u.rowKey) : 'rowKey=なし（bbox取得失敗の可能性）';
+	const lines = ['    "' + u.text + '"' + (u.norm ? ' / 正規化: ' + u.norm : '') + ' / ' + rowKeyStr];
+	lines.push('      タイ候補: ' + u.tied.join(' / '));
+	if (u.source === 'キャッシュ再利用') {
+		lines.push('      判定: 同じ誤読文字列の絞り込み結果を再利用 → ' + (u.resolved || '(解決できず)'));
+	} else {
+		(u.candidates || []).forEach(c => {
+			if (!c.alreadyDetected) {
+				lines.push('      候補「' + c.raw + '」: 未検出のため生存');
+				return;
+			}
+			const checkStr = (c.checks || []).map(ck =>
+				'this=' + (ck.thisRowKey || 'null') + ' / other=' + (ck.otherRowKey || 'null') + ' → ' + (ck.result ? '別行と断定' : '断定できず')
+			).join(' , ');
+			lines.push('      候補「' + c.raw + '」: 検出済み（' + (c.provablyOther ? '別行と断定→除外' : '別行と断定できず→残存') + '） [' + checkStr + ']');
+		});
+		lines.push('      生存候補: ' + (u.survivors && u.survivors.length ? u.survivors.join(' / ') : 'なし'));
+		lines.push('      結果: ' + (u.resolved ? '「' + u.resolved + '」に確定' : '解決できず（曖昧のまま）'));
+	}
+	// 同じ行の別の読みで決まっていて、並び・字の形を見なかった行（pickTiedRowsByGameOrder）
+	if (u.bySameRow) lines.push('      同じ行の別の読みで決まっている（' + u.bySameRow.join(' / ') + '）');
+	// 照合のあとの並びでの拾い直し（pickTiedRowsByGameOrder）
+	if (u.byOrder) {
+		lines.push('      並び: 上 ' + (u.byOrder.up || 'なし') + ' / 下 ' + (u.byOrder.down || 'なし') + (u.byOrder.adjacent ? '' : '（となりの行でない）') + ' / 間の候補 ' + (u.byOrder.inRange.length ? u.byOrder.inRange.join(' / ') : 'なし')
+			+ ' → ' + (u.byOrder.picked ? '「' + u.byOrder.picked + '」に確定' : '決まらない'));
+	}
+	// 並びで決まらないときの字の形（pickTiedByLastCharShape）
+	if (u.byShape) {
+		lines.push('      字の形: 最後の字 ' + (u.byShape.last || 'なし') + ' → 候補 ' + (u.byShape.matched.length ? u.byShape.matched.join(' / ') : 'なし')
+			+ '（' + (u.byShape.candidates.length ? u.byShape.candidates.join(' / ') : 'なし') + ' の中）'
+			+ ' → ' + (u.byShape.picked ? '「' + u.byShape.picked + '」に確定' : '決まらない'));
+	}
+	return lines.join('\n');
+}
+
 function legacyCopy(el) {
 	try { el.select(); document.execCommand('copy'); } catch (e) {}
 }
@@ -1506,6 +1574,15 @@ function sweepStitchPngUrls() {
 function stitchPersonsEffective() {
 	const m = stitchPersonsMax();
 	return m ? Math.min(stitchPersonsSel, m) : stitchPersonsSel;
+}
+
+// 結合するセットと、進み具合の分母にする人数。画像のあるセットはすべて結合する（タブでどちらを見ているかは関係ない）。
+// 人数は「入れる人」（upTo … 1＝親だけ・2＝親と祖1・3＝3人。ほかの値は3人）の中の、画像のある人だけを数える
+function stitchTargetSets(filesList, upTo) {
+	const n = upTo >= 1 && upTo <= 3 ? upTo : 3;
+	const has = (setIdx, r) => filesList[setIdx * 3 + r].length > 0;
+	return PERSON_SETS.map((set, setIdx) => ({ setIdx: setIdx, count: [0, 1, 2].filter(r => r < n && has(setIdx, r)).length }))
+		.filter(t => [0, 1, 2].some(r => has(t.setIdx, r)));
 }
 
 // 入力のたびに、使えない文字を全角へ直してから覚える。

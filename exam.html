@@ -58,7 +58,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23d"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-23e"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -3765,34 +3765,7 @@
 			if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHeaderTagline);
 		});
 
-		/* 「結合画像の設定」のパネルが開いている間、トーストをパネルの上辺より上へ逃がす。
-		 * 引き出しの中のパネルは右下に浮いていて、「画像を更新」を押した直後のトーストが
-		 * その下端に重なるため。
-		 * 逃がす量は実測で決める（PC は浮かせたパネル、640px 以下は下からのシートで
-		 * 高さが変わるため、固定値では足りたり空きすぎたりする）。
-		 * ・パネルが閉じているときは 0（変数ごと外す）。
-		 * ・重なっていなければ動かさない。
-		 * ・トーストは隠れている間も translate で下にずれているだけなので、位置の計算には
-		 *   getComputedStyle の bottom（= CSS の calc の結果）を使う。 */
-		function updateToastLift() {
-			const toast = document.getElementById('toast');
-			if (!toast) return;
-			// いま入っている逃がし量を差し引いて、本来の「画面下からの距離」を出す。
-			// **変数を消してから getComputedStyle を読み直してはいけない**: 同じ turn の中では
-			// 計算値が消す前の値のまま返り、基準が逃がした後の位置になって差が 0 になる
-			// （一度も上がらない）。差し引きなら1回の読みで足りる。
-			const lifted = parseFloat(toast.style.getPropertyValue('--uma-toast-lift')) || 0;
-			const base = (parseFloat(getComputedStyle(toast).bottom) || 0) - lifted;
-			const pop = stitchSettingsOpen
-				? document.getElementById(stitchSettingsOpen === 'fab' ? 'stitch-settings-pop' : 'stitch-drawer-pop')
-				: null;
-			if (!pop || pop.hidden) { toast.style.removeProperty('--uma-toast-lift'); return; }
-			// パネルの上辺より上に出すのに要る「画面下からの距離」
-			const need = (window.innerHeight - pop.getBoundingClientRect().top) + 12;
-			if (need > base) toast.style.setProperty('--uma-toast-lift', Math.round(need - base) + 'px');
-			else toast.style.removeProperty('--uma-toast-lift');
-		}
-
+		const TOAST_LIFT_ONLY_WHEN_HIT = false;   // 「結合画像の設定」の小窓が開いていれば、いつも小窓の上辺より上へ出す（updateToastLift）
 		function showToast(msg) {
 			const toast = document.getElementById('toast');
 			document.getElementById('toast-message').textContent = msg;
@@ -5518,31 +5491,6 @@
 			filterResults();
 		}
 
-		// resolveTiedCandidates() が記録した診断情報（common.js参照）を人間が読める形に整形する。
-		// 「曖昧タイがなぜ解決した/しなかったか」を、rowKeyの有無まで含めて確認できるようにする。
-		function formatAmbiguousEntry(u) {
-			const rowKeyStr = u.rowKey ? ('rowKey=' + u.rowKey) : 'rowKey=なし（bbox取得失敗の可能性）';
-			const lines = ['    "' + u.text + '"' + (u.norm ? ' / 正規化: ' + u.norm : '') + ' / ' + rowKeyStr];
-			lines.push('      タイ候補: ' + u.tied.join(' / '));
-			if (u.source === 'キャッシュ再利用') {
-				lines.push('      判定: 同じ誤読文字列の絞り込み結果を再利用 → ' + (u.resolved || '(解決できず)'));
-			} else {
-				(u.candidates || []).forEach(c => {
-					if (!c.alreadyDetected) {
-						lines.push('      候補「' + c.raw + '」: 未検出のため生存');
-						return;
-					}
-					const checkStr = (c.checks || []).map(ck =>
-						'this=' + (ck.thisRowKey || 'null') + ' / other=' + (ck.otherRowKey || 'null') + ' → ' + (ck.result ? '別行と断定' : '断定できず')
-					).join(' , ');
-					lines.push('      候補「' + c.raw + '」: 検出済み（' + (c.provablyOther ? '別行と断定→除外' : '別行と断定できず→残存') + '） [' + checkStr + ']');
-				});
-				lines.push('      生存候補: ' + (u.survivors && u.survivors.length ? u.survivors.join(' / ') : 'なし'));
-				lines.push('      結果: ' + (u.resolved ? '「' + u.resolved + '」に確定' : '解決できず（曖昧のまま）'));
-			}
-			return lines.join('\n');
-		}
-
 		function renderDevLog() {
 			const devWrap = document.getElementById('dev-wrap');
 			const devLog = document.getElementById('dev-log');
@@ -5552,6 +5500,7 @@
 			// 実際にブラウザで読み込まれている common.js の版を明示する。
 			// 更新したはずの内容が反映されていない（キャッシュ・貼り忘れ等）ことを切り分けるため。
 			parts.push('■ 実行環境\n  common.js 版: ' + (typeof COMMON_JS_VERSION !== 'undefined' ? COMMON_JS_VERSION : '(不明・古い版です)') +
+				'\n  common.css 版: ' + (loadedCssVersion('--common-css-version') || '(読み込めていません)') +
 				'\n  緑59種カウントモード: ' + (countMode === 'equivalence' ? '実質' + effectiveGreen59EquivalenceMax() + '種（既定）' : '59種個別') +
 				'\n  画質しきい値: 横幅' + MIN_BASE_WIDTH_PX + 'px未満は対象外 / ' + RECOMMENDED_BASE_WIDTH_PX + 'px未満は警告 / 鮮明度スコア' + MIN_SHARPNESS_SCORE + '以上'
 				+ (factorListCaptureInfo ? '\n  ' + UmaFactorList.captureLine(factorListCaptureInfo) : ''));   // 隠しの入口のウィンドウの取り込みだけ
@@ -5929,6 +5878,13 @@
 				added.push(name);
 			});
 			res.devOrderPicksInScope = added;
+			// 開発ログの「並び: …」の行（formatAmbiguousEntry）。並びで決まっても、対象の範囲に無くて足さなかった名前は「決まらない」と出す
+			(full.devOrderRows || []).forEach(row => {
+				const a = (res.devAmbiguous || []).find(u => u.rowKey === row.rowKey && !u.resolved);
+				if (!a || a.byOrder || row.kind !== '同点') return;
+				const name = row.picked ? scopeByNorm.get(normalizeText(row.picked)) : null;
+				a.byOrder = { up: row.up, down: row.down, adjacent: row.adjacent, inRange: row.inRange, picked: name && added.includes(name) ? name : null };
+			});
 			return added;
 		}
 
@@ -7069,7 +7025,7 @@
 		 * 押せる条件（'ready'）: 表示中の画像を作ったときの設定と今の設定が違う。
 		 * 押せない条件:
 		 *   'same'  … 設定が同じ（作り直しても同じ画像になる）
-		 *   'stale' … 前回の OCR 以降に、画像（枚数・並び）／範囲／シナリオ因子／集計モード／
+		 *   'stale' … 前回の OCR 以降に、画像（枚数・並び）／範囲／シナリオ因子／遺伝子／集計モード／
 		 *              効率の境目・区間が変わった。または結果画像より後に OCR だけ回した。
 		 *              設定だけ差し替えても OCR の結果と噛み合わないので、下のボタンからやり直してもらう（案内を出す）。
 		 *   'none'  … 結果画像がまだ無い
@@ -7094,6 +7050,7 @@
 			if (!sameFileLists(cur.files, lastOcrRun.files) ||
 				cur.scope !== lastOcrRun.scope ||
 				!sameFactorSets(cur.factors, lastOcrRun.factors) ||
+				!sameFactorSets(cur.genes, lastOcrRun.genes) ||
 				cur.countMode !== lastOcrRun.countMode ||
 				// 効率で選ぶ：境目・区間の切り替えが変わったら OCR からやり直す
 				JSON.stringify(cur.eff) !== JSON.stringify(lastOcrRun.eff)) return 'stale';
@@ -9042,18 +8999,12 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			let anySuccess = false; // 結合画像が1枚でもできたか
 
 			// 対象セット・合計人数を先に数えて進み具合の分母にする
-			const targets = [];
-			for (let setIdx = 0; setIdx < PERSON_SETS.length; setIdx++) {
-				// 親Bセットも画像があれば結合する（タブでどちらを見ているかは関係ない）
-				const baseIdx = setIdx * 3;
-				const count = [0, 1, 2].filter(r => run.files[baseIdx + r].length > 0).length;
-				if (count > 0) targets.push({ setIdx: setIdx, count: count });
-			}
+			const targets = stitchTargetSets(run.files, run.persons);
 			const totalPersons = targets.reduce((s, t) => s + t.count, 0);
 			const stitchClock = makeStageClock();
 
 			try {
-				if (withProgress && totalPersons > 0) setStitchProgress(0, '画像結合を準備中…');
+				if (withProgress && targets.length > 0) setStitchProgress(0, '画像結合を準備中…');
 				let done = 0;
 				for (const target of targets) {
 					const set = PERSON_SETS[target.setIdx];
@@ -9077,7 +9028,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 						done += target.count; // 失敗したセット分だけ進捗を進めて次に備える
 					}
 				}
-				if (withProgress && totalPersons > 0) setStitchProgress(1, '完了');
+				if (withProgress && targets.length > 0) setStitchProgress(1, '完了');
 			} finally {
 				// 進み具合はボタンの中。表示を戻すのは呼び出し元（processImagesAndStitch）
 				devGeometry.push(stitchClock.line('結合'));
@@ -9887,7 +9838,8 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		/** 送る JSON（js/deck-alpha-register.js の冒頭の形） */
 		function buildDeckAlphaSend(setIdx) {
 			const starOf = (v) => (typeof v === 'number' && v > 0) ? v : -1;
-			const factorOf = (hit, keys) => hit ? [keys[hit.name] || null, starOf(hit.stars)] : [null, -1];
+			// 読み取りが終わっていて段かチップが無ければ null（写っていない。UmaStar と同じ）。読み取りが途中で止まった人は [null, -1]（読めなかった）
+			const factorOf = (hit, keys, done) => hit ? [keys[hit.name] || null, starOf(hit.stars)] : done ? null : [null, -1];
 			const persons = deckAlphaSendIndexes(setIdx).map(i => {
 				const skills = {}, genes = {}, sheet = {};
 				const m = personMelop[i];
@@ -9912,8 +9864,8 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 					uma: null,
 					green: g ? [g.name, starOf(g.stars)] : null,
 					greenCands: g && !g.name && g.cands ? g.cands.slice() : null,
-					blue: factorOf(top && top.blue, DECK_ALPHA_BLUE_KEY),
-					red: factorOf(top && top.red, DECK_ALPHA_RED_KEY),
+					blue: factorOf(top && top.blue, DECK_ALPHA_BLUE_KEY, !!(m && m.top)),
+					red: factorOf(top && top.red, DECK_ALPHA_RED_KEY, !!(m && m.top)),
 					skills: skills, genes: genes, sheet: sheet,
 					img: deckAlphaImgOf(i)
 				};

@@ -220,6 +220,7 @@ import { register273 } from './blocks-273.mjs';
 import { register277 } from './blocks-277.mjs';
 import { register282 } from './blocks-282.mjs';
 import { register301 } from './blocks-301.mjs';
+import { register305 } from './blocks-305.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15807,6 +15808,8 @@ await register277({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 await register282({ block, assert, browser, base, fs, path, REPO_ROOT });
 // T301（2026-12-23）: 両ページで共有する関数（js/ocr-page-shared.js。見出しは「T301」）。tests/visual/blocks-301.mjs
 await register301({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T305: 片方のページだけ直っていなかった動き7つ（見出しは「T305」）。tests/visual/blocks-305.mjs
+await register305({ block, assert, browser, base, openPage });
 
 await browser.close();
 await close();
