@@ -235,7 +235,7 @@ import { clickEvents, clickSort } from './lib/col-menu.mjs';
 // 排他ロック（同時に走らせてよい test:visual は1本だけ）と、塊ごとの時間の記録（計器）
 import { acquireOrExit, isAlive } from './lib/lock.mjs';
 import { timeStamp, timesFilePath, readRecords, formatSummary } from './lib/block-times.mjs';
-import { onlyMatches, loadWeights, buildPlan, listBlocks } from './lib/shard-plan.mjs';
+import { onlyMatches, loadWeights, buildPlan, listBlocks, blockAt } from './lib/shard-plan.mjs';
 import { installReadyProbe, setReadyHook, reloadReady } from './lib/page-ready.mjs';
 import { NOTICE_ALLOW } from './lib/empty-allow.mjs';
 import { loadSpec as __loadSpec, value as __specValue } from './lib/design-spec.mjs';
@@ -295,7 +295,7 @@ function assert(cond, label, extra) {
  *   これで、1番目の塊のクリックが30秒待って投げ、39番目にある本命の項目まで届かなかった。
  * ------------------------------------------------------------ */
 const ARGV = process.argv.slice(2);
-// --list-json: 一覧を1行の JSON（BLOCK_LIST [{no,title}]）で出す。シャードの割り振り（lib/shard-plan.mjs）が読む
+// --list-json: 一覧を1行の JSON（BLOCK_LIST [{no,title,at}]。at は block( を呼んだ [ファイル, 行, 列]）で出す。シャードの割り振り（lib/shard-plan.mjs）と test:select が読む
 const LIST_JSON = ARGV.includes('--list-json');
 const LIST_ONLY = ARGV.includes('--list') || LIST_JSON;
 const ONLY = ARGV.filter((a) => a.startsWith('--only='))
@@ -402,7 +402,7 @@ async function openPage(...args) {
 async function block(title, fn) {
 	blockCount++;
 	const no = blockCount;
-	if (LIST_ONLY) { listed.push(LIST_JSON ? { no, title } : no + '\t' + title); return; }
+	if (LIST_ONLY) { listed.push(LIST_JSON ? { no, title, at: blockAt() } : no + '\t' + title); return; }
 	if (!inThisShard(no, title)) return;
 	// 数字だけの指定は番号としてだけ当てる（2026-10-29。以前は見出しの部分一致にも当たり、--only=5 が「段5」などの塊まで回していた）
 	if (!onlyMatches(ONLY, no, title)) return;

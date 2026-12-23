@@ -59,6 +59,7 @@ function serialize(doc) {
 
 function main() {
 	const { rows, numbering } = currentBlocks();
+	if (numbering !== 'runtime') { console.error('塊の一覧が取れない（node scripts/select-blocks.mjs --check-numbers で理由を見る）'); process.exit(3); }
 	const prev = loadMarks(REPO_ROOT);
 	const overrides = (prev && prev.overrides) || [];
 	const keys = new Set(rows.map((r) => r.key));
@@ -71,7 +72,7 @@ function main() {
 		const orphanOv = overrides.filter((o) => !keys.has(keyOf(o.file, o.title, o.ord)));
 		const stale = rows.filter((r) => listed.has(r.key) && listed.get(r.key).marks !== r.auto.marks);
 		console.log('=== 塊の印の一覧の確かめ（' + MARKS_FILE + '） ===');
-		console.log('塊 ' + rows.length + '（番号は' + (numbering === 'runtime' ? '実行時の一覧' : '静的に数えたもの') + '）・一覧の自動の印 ' + listed.size + '・人の手直し ' + overrides.length);
+		console.log('塊 ' + rows.length + '・一覧の自動の印 ' + listed.size + '・人の手直し ' + overrides.length);
 		for (const r of missing) console.log('[NG] 一覧に無い塊（すべてに当たる扱い）: #' + r.no + ' ' + r.title.slice(0, 70) + '（' + path.basename(r.file) + (r.ord > 1 ? '・' + r.ord + '番目' : '') + '）');
 		for (const e of orphan) console.log('[NG] 一覧にだけある鍵: ' + e.title.slice(0, 70) + '（' + path.basename(e.file) + (e.ord > 1 ? '・' + e.ord + '番目' : '') + '）');
 		for (const o of orphanOv) console.log('[NG] 人の手直しにだけある鍵: ' + o.title.slice(0, 70) + '（' + path.basename(o.file) + '）');
@@ -101,7 +102,7 @@ function main() {
 		return;
 	}
 	console.log('=== 塊の印（' + MARKS_FILE + '） ===');
-	console.log('塊 ' + rows.length + '（番号は' + (numbering === 'runtime' ? '実行時の一覧' : '静的に数えたもの') + '）・人の手直し ' + overrides.length);
+	console.log('塊 ' + rows.length + '・人の手直し ' + overrides.length);
 	console.log('印の数ごとの塊: ' + [...nCount].sort((a, b) => a[0] - b[0]).map(([n, c]) => (n === 0 ? '*（すべて）' : n + 'つ') + ' ' + c).join('・'));
 	console.log('印ごとの当たる塊（* を含む）: ' + MARK_LETTERS.map((k) => k + ' ' + per[k]).join('・'));
 	console.log('多い組み合わせ: ' + [...dist].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, c]) => k + ' ' + c).join('・'));

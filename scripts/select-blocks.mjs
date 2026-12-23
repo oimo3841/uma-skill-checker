@@ -5,7 +5,8 @@
 //   npm run test:select -- --base=A --head=B     … commit の範囲 A..B の差から選ぶ（作業ツリーは見ない。バックテスト用）
 //   npm run test:select -- --json=<path>         … 結果を JSON でも書く（--json=- なら JSON だけを標準出力へ）
 //   npm run test:select -- --no-core             … 「核」の塊を足さない（内訳を見るとき）
-//   npm run test:select -- --list                … 静的に数えた塊の一覧（番号・見出し・ファイルと行）だけを出す
+//   npm run test:select -- --list                … 塊の一覧（番号・見出し・ファイルと行）だけを出す
+//   npm run test:select -- --check-numbers       … 番号が run-smoke.mjs と一致するかだけを見る（test:verify の §11 が呼ぶ）
 //   npm run test:select -- --check-sets          … tests/visual/block-sets.json の項目がそれぞれ1塊に当たるかだけを見る
 //   npm run test:select -- --budget=15           … 見込み（並列 N=3）が15分に収まるよう、(2) だけで選んだ塊を当たりの弱い順に外す
 //                                                  （段1・段2 の push の前は既定の出力が標準。見込みが15分を超えるときだけ使ってよい。恒久ルール22・2026-10-30）
@@ -38,15 +39,14 @@
 //   run-smoke.mjs の塊の中の直しと、新しい塊のファイルの登録の行だけなら段3 にしない。T127）と、段3 かもしれない変更
 //   （core・2ページで共有の部品・保存の鍵）は、その旨を出す（中身で決めるのは人）。
 //
-// 塊の番号は、run-smoke.mjs と blocks-*.mjs の block( の並びから静的に数える（npm run test:visual -- --list と同じ番号。
-// 実行して確かめるときは --list と見比べる）。番号は塊が増えるとずれるので、その時点の作業ツリー（または --head）の番号で出す。
-// for (const x of [字面の配列]) の中の block( は要素の数だけ数える（T33・2026-10-31。字面でない繰り返しの中にあれば、標準エラーに注意を出す）。
+// 塊の番号・見出し・場所は、run-smoke.mjs --list-json（検査を走らせずに一覧だけ出す）から取る。--head のときはその commit を output/scratch/ に
+// 書き出して一覧を取る。取れなかったときは番号をそのまま回せないので、コマンドを出さず、作業ツリーなら失敗（終了コード 3）で終わる。
 // 消したファイル（git rm）は変えたファイルの一覧と段の見立てにだけ入れ、塊を探す対象から外す（T33）。
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { loadWeights, weightLookup, planShards, listBlocks } from '../tests/visual/lib/shard-plan.mjs';
+import { loadWeights, weightLookup, planShards, listBlocks, blockAt } from '../tests/visual/lib/shard-plan.mjs';
 import { loadMarks, marksTable, marksHit, withOrd, keyOf } from './block-marks-lib.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -102,13 +102,12 @@ function readText(rel) {
 	return t;
 }
 
-// ---------------------------------------------------------------- 塊の索引（静的）
-const BLOCK_RE = /^\s*await (?:block|noticeBlock)\(\s*/;   // noticeBlock（お知らせの日付を固定する塊）も塊として数える（T111）
+// ---------------------------------------------------------------- 塊の索引
+// noticeBlock（お知らせの日付を固定する塊）も塊。for (…) await block( のように、繰り返しや条件と1行に書いた塊も読む
+const BLOCK_RE = /^\s*(?:(?:for|while|if)\s*\(.*?\)\s*\{?\s*)?await (?:block|noticeBlock)\(\s*/;
 const REGISTER_RE = /^\s*await (register\w+)\(/;
-/** block( の直後の文字列の見出しを読む。連結や ${} があれば prefix（前方一致で照合）。 */
-function parseTitle(line) {
-	const m = BLOCK_RE.exec(line);
-	let i = m[0].length;
+/** block( の直後（line の i 文字目）の文字列の見出しを読む。連結や ${} があれば prefix（前方一致で照合）。 */
+function parseTitle(line, i) {
 	const q = line[i];
 	if (q !== '\'' && q !== '"' && q !== '`') return { title: '', dynamic: true };
 	let out = '';
@@ -124,149 +123,40 @@ function parseTitle(line) {
 	return { title: out, dynamic: rest.startsWith('+') };
 }
 
-/** 対応するかっこの位置（s[open] が開きかっこ）。引用符の中は数えない。見つからなければ -1 */
-function closeOf(s, open) {
-	let depth = 0, q = null;
-	for (let i = open; i < s.length; i++) {
-		const c = s[i];
-		if (q) { if (c === '\\') { i++; continue; } if (c === q) q = null; continue; }
-		if (c === '\'' || c === '"' || c === '`') { q = c; continue; }
-		if ('([{'.includes(c)) depth++;
-		else if (')]}'.includes(c) && --depth === 0) return i;
+/** --head の commit を output/scratch/ に書き出し、その run-smoke.mjs の一覧を取る。取れなければ null */
+function listBlocksOfHead(smoke) {
+	const PUSH = 'listed.push(LIST_JSON ? { no, title }';
+	const hasAt = smoke.includes('at: blockAt()');
+	// 一覧の引数を知らない古い版は、検査を走らせてしまうので実行しない
+	if (!hasAt && !smoke.includes(PUSH)) return null;
+	const scratch = path.join(REPO_ROOT, 'output', 'scratch');
+	fs.mkdirSync(scratch, { recursive: true });
+	const dir = fs.mkdtempSync(path.join(scratch, 'select-head-'));
+	try {
+		const run = (args) => execFileSync('git', args, { cwd: REPO_ROOT, env: { ...process.env, GIT_INDEX_FILE: path.join(dir, '.index') }, stdio: 'ignore' });
+		run(['read-tree', HEAD]);
+		run(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', 'lab', 'img']);   // 一覧に要らない大きなフォルダ
+		run(['checkout-index', '-a', '--prefix=' + path.relative(REPO_ROOT, dir).split(path.sep).join('/') + '/']);
+		const file = path.join(dir, VISUAL, 'run-smoke.mjs');
+		// 塊の場所を出さない版（T312 より前）には、場所を出す所を足す
+		if (!hasAt) fs.writeFileSync(file, smoke.replace(PUSH, 'listed.push(LIST_JSON ? { no, title, at: blockAt() }') + '\n' + blockAt.toString() + '\n');
+		return listBlocks(file, dir);
+	} catch (e) {
+		return null;
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
 	}
-	return -1;
-}
-/**
- * 行が for (const x of [字面]) で始まるなら、その行に並ぶ for (… of [字面]) それぞれの配列の中身（角かっこの内側）を返す。
- * 束ねる名前は分割代入（[w, h]・{ a, b }）でもよい。1行に2つ以上並ぶ形（for (w of [...]) for (theme of [...]) {）も全部（T111）。
- * for で始まらない・字面でない for が混じるなら null。
- */
-function literalLoops(line) {
-	if (!/^\s*for\s*\(/.test(line)) return null;
-	const out = [];
-	const re = /for\s*\(\s*(?:const|let|var)\s+/g;
-	let m;
-	let count = 0;
-	while ((m = re.exec(line))) {
-		count++;
-		let p = m.index + m[0].length;
-		if (line[p] === '[' || line[p] === '{') { const e = closeOf(line, p); if (e < 0) return null; p = e + 1; }
-		else { const id = /^[\w$]+/.exec(line.slice(p)); if (!id) return null; p += id[0].length; }
-		const of = /^\s+of\s+/.exec(line.slice(p));
-		if (!of) return null;
-		p += of[0].length;
-		if (line[p] !== '[') return null;
-		const e = closeOf(line, p);
-		if (e < 0) return null;
-		out.push(line.slice(p + 1, e));
-		re.lastIndex = e;
-	}
-	const allFor = (line.match(/\bfor\s*\(/g) || []).length;
-	return count > 0 && count === allFor ? out : null;
-}
-const LOOP_ANY_RE =/^\s*(?:for|while)\s*\(/;
-/** 配列の字面 [a, b, ...] の中身（角かっこの内側）の要素の数。引用符・かっこの中のカンマは数えない */
-function countLiteralItems(inner) {
-	let n = 0, depth = 0, q = null, any = false;
-	for (let i = 0; i < inner.length; i++) {
-		const c = inner[i];
-		if (q) { if (c === '\\') { i++; continue; } if (c === q) q = null; continue; }
-		if (c === '\'' || c === '"' || c === '`') { q = c; any = true; continue; }
-		if ('([{'.includes(c)) { depth++; any = true; continue; }
-		if (')]}'.includes(c)) { depth--; continue; }
-		if (c === ',' && depth === 0) { if (any) n++; any = false; continue; }
-		if (c.trim()) any = true;
-	}
-	return n + (any ? 1 : 0);
-}
-/** 字面でない繰り返しの中の塊の注意（実行時の一覧で引き直せなかったときだけ標準エラーに出す。T111） */
-const loopNotes = [];
-/** block( の行（0始まり i）を囲む for (const x of [字面]) の回数の積。字面でない繰り返しの中なら1と数えて覚えておく（戻り値の looped） */
-function loopTimes(lines, i) {
-	let times = 1;
-	let looped = false;
-	let loopLine = -1;   // いちばん外側の字面の繰り返しの行（0始まり）。同じ繰り返しの中の塊をまとめて回す並びにするため（T111）
-	let loopAnyLine = -1;
-	let ind = indentOf(lines[i]);
-	for (let k = i - 1; k >= 0 && ind > 0; k--) {
-		const l = lines[k];
-		if (!l.trim() || isComment(l)) continue;
-		const li = indentOf(l);
-		if (li >= ind) continue;
-		ind = li;
-		// 1行に for (... of [字面]) が2つ以上並ぶ形（blocks-99 の for (w of [...]) for (theme of [...]) {）は、全部の積（T111）
-		const m = literalLoops(l);
-		if (m) { for (const inner of m) times *= Math.max(1, countLiteralItems(inner)); loopLine = k; }
-		else if (LOOP_ANY_RE.test(l)) {
-			if (!looped) loopAnyLine = k;   // いちばん内側の字面でない繰り返しの行
-			looped = true;
-			loopNotes.push((i + 1) + '行目の block( は字面でない繰り返し（' + (k + 1) + '行目）の中にあり、1つと数えた');
-		}
-	}
-	return { times, looped, loopLine, loopAnyLine };
-}
-
-/**
- * 静的に数えた塊を、実行時の一覧（run-smoke.mjs --list-json）の番号へ引き直す（T111・2026-11-07）。
- * 字面でない繰り返しの中の塊は実行時に何個にもなる（または 0 個）ので、静的な番号だけでは後ろのほうでずれていた
- * （T112 で select の #885 が実際は T106 の塊だった）。見出しの前方一致で静的な塊と実行時の塊を先頭から順に対応させ、
- * 1対多（繰り返し）・1対0（条件つき）を許す。最後まで食い違いなく対応できたときだけ、実行時の数・番号で並べ直した配列を返す。
- * 対応できなければ null（静的な番号のまま使い、注意を出す）。
- */
-let alignFail = '';
-function alignToRuntime(stat, runtime) {
-	const out = [];
-	const starts = (r, s) => r != null && r.title.startsWith(s.title);
-	let j = 0;
-	for (let i = 0; i < stat.length; i++) {
-		const s = stat[i];
-		if (s.looped) {
-			// 同じ字面でない繰り返しの中の塊（連続する loopKey の組）を、実行時に当たるだけ「組の1周」ずつ対応させる（0周もある）
-			let e = i;
-			while (e + 1 < stat.length && stat[e + 1].loopKey === s.loopKey) e++;
-			const group = stat.slice(i, e + 1);
-			const after = stat[e + 1];
-			// 実行時の塊が繰り返しの後ろの塊にも当たり、後ろの見出しのほうが長い（より確か）なら、繰り返しはそこで終わり
-			const afterStrong = (r, gs) => after != null && after.title.length > 0 && starts(r, after) && after.title.length >= gs.title.length;
-			let progressed = true;
-			while (progressed && j < runtime.length) {
-				progressed = false;
-				for (const gs of group) {
-					if (j < runtime.length && starts(runtime[j], gs) && !afterStrong(runtime[j], gs)) {
-						out.push({ ...gs, no: out.length + 1, runtimeTitle: runtime[j].title, dynamic: true });
-						j++;
-						progressed = true;
-					}
-				}
-			}
-			i = e;
-			continue;
-		}
-		// 字面の繰り返しで増やした写し（同じ行の塊）は、まとめて飛ばせるように次の別の塊を見る
-		let k = i + 1;
-		while (k < stat.length && stat[k].file === s.file && stat[k].start === s.start) k++;
-		const next = stat[k];
-		if (!starts(runtime[j], s)) {
-			// この塊が実行時に 0 個（条件つき。blocks-126 の if (SHOTS) の画像）: 実行時の次の塊が次の静的な塊に当たる
-			if (next != null && next.title.length > 0 && starts(runtime[j], next)) { i = k - 1; continue; }
-			alignFail = '静的 ' + s.file + ':' + s.start + '「' + s.title.slice(0, 30) + '」と実行時 #' + (j + 1) + '「' + (runtime[j] ? runtime[j].title.slice(0, 30) : '（終わり）') + '」';
-			return null;
-		}
-		out.push({ ...s, no: out.length + 1, runtimeTitle: runtime[j].title });
-		j++;
-	}
-	if (j !== runtime.length) alignFail = '実行時の #' + (j + 1) + '「' + runtime[j].title.slice(0, 30) + '」から後ろに当たる静的な塊が無い';
-	return j === runtime.length ? out : null;
 }
 
 /**
  * 塊の索引を作る。戻り値:
- *   blocks: [{ no, title, dynamic, file, start, end }]（start・end は1始まりの行。end を含む）
+ *   blocks: [{ no, title, runtimeTitle, dynamic, file, start, end }]（start・end は1始まりの行。end を含む。title はソースから読める見出しの先頭）
  *   files: { file: { lines, blockIdx: [blocks の添字], preambleEnd } }
  *   harness: run-smoke.mjs の塊の外の行の範囲（[from, to] の配列）
  */
 let prefetched = false;
-let numbering = 'static';   // 'runtime'＝実行時の一覧で引き直した番号（T111）
+let numbering = 'static';   // 'runtime'＝run-smoke.mjs の番号。'static'＝ソースから数えただけで、そのまま回せない番号
+let numberingWhy = '';       // 'static' になった理由
 export function buildIndex() {
 	if (!prefetched) { prefetched = true; prefetchHead(); }
 	const smokeRel = VISUAL + '/run-smoke.mjs';
@@ -274,6 +164,8 @@ export function buildIndex() {
 	if (smoke == null) throw new Error(smokeRel + ' が読めない');
 	const importMap = new Map();
 	for (const m of smoke.matchAll(/import\s*\{\s*(register\w+)\s*\}\s*from\s*'\.\/([\w.-]+\.mjs)'/g)) importMap.set(m[1], VISUAL + '/' + m[2]);
+	const runtime = HEAD ? listBlocksOfHead(smoke) : listBlocks(path.join(REPO_ROOT, smokeRel), REPO_ROOT);
+	const atLines = new Set((runtime || []).filter((r) => r.at).map((r) => VISUAL + '/' + r.at[0] + ':' + r.at[1]));
 	const files = {};
 	const blocks = [];
 	const fileLines = (rel) => {
@@ -283,71 +175,62 @@ export function buildIndex() {
 			const lines = t.split('\n');
 			// 区切り＝block( の行と register の行
 			const bounds = [];
-			lines.forEach((l, i) => { if (BLOCK_RE.test(l) || (rel === smokeRel && REGISTER_RE.test(l))) bounds.push(i + 1); });
+			lines.forEach((l, i) => { if (BLOCK_RE.test(l) || atLines.has(rel + ':' + (i + 1)) || (rel === smokeRel && REGISTER_RE.test(l))) bounds.push(i + 1); });
 			files[rel] = { lines, bounds, blockIdx: [], preambleEnd: bounds.length ? bounds[0] - 1 : lines.length };
 		}
 		return files[rel];
 	};
-	const addBlocksOf = (rel, onlyLine) => {
+	/** rel の line 行目（1始まり）の塊を足す。col は見出しの始まり（0始まり） */
+	const addBlock = (rel, line, col, extra) => {
 		const f = fileLines(rel);
-		const found = [];
-		f.lines.forEach((l, i) => {
-			if (!BLOCK_RE.test(l)) return;
-			if (onlyLine != null && i + 1 !== onlyLine) return;
-			const start = i + 1;
-			const nextB = f.bounds.find((b) => b > start);
-			const end = nextB ? nextB - 1 : f.lines.length;
-			const t = parseTitle(l);
-			// T33: for (const x of [...]) の中の block( は、実行すると配列の要素の数だけ塊になる（blocks-74 のピン画面(1) は light・dark の2つ）。
-			// 静的に1つと数えると、その後ろの番号が実行時（--list）より1つ小さくずれていた
-			found.push({ t, start, end, ...loopTimes(f.lines, i) });
-		});
-		const push = (b) => {
-			blocks.push({ no: blocks.length + 1, title: b.t.title, dynamic: b.t.dynamic || b.times > 1 || b.looped, looped: b.looped, loopKey: b.looped ? rel + ':' + b.loopAnyLine : null, file: rel, start: b.start, end: b.end });
-			f.blockIdx.push(blocks.length - 1);
-		};
-		// 同じ字面の繰り返しの中に塊が複数あれば、実行と同じく「1周目の全部 → 2周目の全部」の順に並べる（T111。blocks-96 の T76画像アップロード(1)〜(3)）
-		for (let n = 0; n < found.length; n++) {
-			const b = found[n];
-			if (b.times <= 1 || b.loopLine < 0) { push(b); continue; }
-			let e = n;
-			while (e + 1 < found.length && found[e + 1].loopLine === b.loopLine && found[e + 1].times === b.times) e++;
-			for (let r = 0; r < b.times; r++) for (let k = n; k <= e; k++) push(found[k]);
-			n = e;
-		}
+		const next = f.bounds.find((b) => b > line);
+		f.blockIdx.push(blocks.length);
+		blocks.push({ no: blocks.length + 1, ...parseTitle(f.lines[line - 1], col), file: rel, start: line, end: next ? next - 1 : f.lines.length, ...extra });
+	};
+	const addStatic = (rel, line) => {
+		const m = BLOCK_RE.exec(fileLines(rel).lines[line - 1]);
+		if (m) addBlock(rel, line, m[0].length);
 	};
 	const sf = fileLines(smokeRel);
 	// run-smoke.mjs を上から読み、block( はその場で、register は呼んだ位置で、そのファイルの塊を並べる
 	let lastRegister = 0;
 	sf.lines.forEach((l, i) => {
-		if (BLOCK_RE.test(l)) addBlocksOf(smokeRel, i + 1);
+		addStatic(smokeRel, i + 1);
 		const r = REGISTER_RE.exec(l);
-		if (r && importMap.has(r[1])) { addBlocksOf(importMap.get(r[1])); lastRegister = i + 1; }
+		if (r && importMap.has(r[1])) { const rel = importMap.get(r[1]); fileLines(rel).lines.forEach((x, k) => addStatic(rel, k + 1)); lastRegister = i + 1; }
 	});
-	// 作業ツリーのときは、実行時の一覧で番号を引き直す（T111。--head のときはその commit を実行できないので静的な番号のまま）
-	if (!HEAD) {
-		const runtime = listBlocks(path.join(REPO_ROOT, VISUAL, 'run-smoke.mjs'), REPO_ROOT);
-		const aligned = runtime ? alignToRuntime(blocks, runtime) : null;
-		if (aligned) {
-			blocks.length = 0;
-			for (const f of Object.values(files)) f.blockIdx = [];
-			for (const b of aligned) { blocks.push(b); files[b.file].blockIdx.push(blocks.length - 1); }
-			numbering = 'runtime';
-		} else {
-			numbering = 'static';
-			console.error('select-blocks: 注意: 実行時の一覧（run-smoke.mjs --list-json）' + (runtime ? 'と静的な索引を対応させられなかった（' + alignFail + '）' : 'が取れなかった') + '。番号は静的に数えたもので、後ろのほうで実際の番号とずれることがある（--list と見比べる）');
-			for (const n of loopNotes) console.error('select-blocks: 注意: ' + n);
-		}
-	} else {
-		numbering = 'static';
-		for (const n of loopNotes) console.error('select-blocks: 注意: ' + n + '。番号は --list（実行時）と見比べる');
-	}
+	// 一覧が取れたら、番号と並びは一覧のものに置き換える
+	numberingWhy = runtime ? numberByRuntime(runtime, blocks, files, addBlock) : 'run-smoke.mjs --list-json の一覧が取れない' + (HEAD ? '（' + HEAD + ' の版）' : '（node tests/visual/run-smoke.mjs --list で理由を見る）');
+	numbering = numberingWhy ? 'static' : 'runtime';
 	// run-smoke.mjs の最後の塊の終わりは、次の区切り（register の行）の前まで。最後の register の後ろは検査の土台。
 	const smokeBlocks = sf.blockIdx.map((k) => blocks[k]);
 	const harness = [[1, sf.preambleEnd]];
 	const lastEnd = smokeBlocks.length ? Math.max(...smokeBlocks.map((b) => b.end)) : sf.preambleEnd;
 	if (lastRegister > 0) harness.push([Math.max(lastEnd, lastRegister) + 1, sf.lines.length]);
 	return { blocks, files, harness, smokeRel };
+}
+
+/** blocks を一覧の番号・並びの塊に置き換え、'' を返す。ソースの場所か見出しが合わない塊があれば、置き換えずに理由を返す */
+function numberByRuntime(runtime, blocks, files, addBlock) {
+	const times = new Map();
+	for (const r of runtime) times.set(String(r.at), (times.get(String(r.at)) || 0) + 1);
+	const stat = blocks.splice(0);
+	const statIdx = Object.values(files).map((f) => [f, f.blockIdx]);
+	for (const f of Object.values(files)) f.blockIdx = [];
+	for (const r of runtime) {
+		const rel = r.at && VISUAL + '/' + r.at[0];
+		const line = rel && files[rel] ? files[rel].lines[r.at[1] - 1] : null;
+		const call = line == null ? null : /^(?:block|noticeBlock)\(\s*/.exec(line.slice(r.at[2] - 1));
+		if (call) addBlock(rel, r.at[1], r.at[2] - 1 + call[0].length, { runtimeTitle: r.title });
+		const b = call && blocks[blocks.length - 1];
+		if (!b || b.no !== r.no || !b.title || !r.title.startsWith(b.title)) {
+			blocks.splice(0, blocks.length, ...stat);
+			for (const [f, k] of statIdx) f.blockIdx = k;
+			return '塊 #' + r.no + '「' + r.title.slice(0, 40) + '」の見出しを、呼び出した所（' + (r.at ? r.at[0] + ':' + r.at[1] : '不明') + '）から読めない。tests/visual/ 直下のファイルで、見出しの先頭を文字で書いて block( を直に呼ぶ形にする';
+		}
+		if (times.get(String(r.at)) > 1) b.dynamic = true;
+	}
+	return '';
 }
 
 // ---------------------------------------------------------------- diff
@@ -885,7 +768,7 @@ export function main() {
 			const e = estimate(idx.blocks, [...keep]);
 			if (!e.source || e.parallelSec <= BUDGET * 60) break;
 			keep.delete(no);
-			dropped.push({ no, title: idx.blocks[no - 1].title, score: Math.round((score.get(no) || 0) * 1000) / 1000 });
+			dropped.push({ no, title: idx.blocks[no - 1].runtimeTitle || idx.blocks[no - 1].title, score: Math.round((score.get(no) || 0) * 1000) / 1000 });
 		}
 		nos = nos.filter((no) => keep.has(no));
 	}
@@ -894,12 +777,13 @@ export function main() {
 	const result = {
 		base: base, baseShort, head: HEAD || '(作業ツリー)', blockCount: idx.blocks.length, numbering,
 		changedFiles, stage, stage3: [...new Set(stage3)], stage3Maybe: [...new Set(stage3Maybe)], full: [...new Set(full)], otherChecks: [...otherChecks],
-		selected: nos.map((no) => ({ no, title: idx.blocks[no - 1].title, reasons: reasons.get(no) })),
+		selected: nos.map((no) => ({ no, title: idx.blocks[no - 1].runtimeTitle || idx.blocks[no - 1].title, reasons: reasons.get(no) })),
 		selectedBeforeCore: [...selectedBeforeCore].sort((a, b) => a - b),
 		dimensionSensitive: dimAdded ? [...new Set(dimWhy)] : [],
 		partsExpanded,
 		broad, estimate: est, budget: BUDGET, dropped,
-		only: nos.join(','),
+		only: numbering === 'runtime' ? nos.join(',') : null,   // null＝番号をそのまま回せない
+		numberingWhy,
 		purpose,
 	};
 	if (JSON_OUT === '-') { process.stdout.write(JSON.stringify(result) + '\n'); return result; }   // --json=- は JSON だけを標準出力へ
@@ -987,7 +871,8 @@ const mmss = (s) => Math.floor(s / 60) + '分' + String(Math.round(s % 60)).padS
 function printResult(r) {
 	const out = [];
 	out.push('=== 回す塊の選び方（scripts/select-blocks.mjs） ===');
-	out.push('差: ' + r.baseShort + ' … ' + r.head + '・変えたファイル ' + r.changedFiles.length + '本・塊は全部で ' + r.blockCount + '個' + (r.numbering === 'runtime' ? '（番号は実行時の一覧で引き直したもの）' : '（番号は静的に数えたもの。後ろのほうでずれることがある）'));
+	out.push('差: ' + r.baseShort + ' … ' + r.head + '・変えたファイル ' + r.changedFiles.length + '本・塊は全部で ' + r.blockCount + '個' + (r.numbering === 'runtime' ? '（番号は run-smoke.mjs と同じ）' : ''));
+	if (r.numbering !== 'runtime') out.push('【番号をそのまま回せない】' + r.numberingWhy + '。下の番号は仮のもので、コマンドは出さない');
 	r.changedFiles.forEach((f) => out.push('  ' + f));
 	out.push('');
 	out.push('段の見立て: 段' + r.stage + (r.stage === 3 ? '（push の前に全体を1回。下の理由が「表示用の定数・文言だけ」なら段2 でよい。決めるのは人）' : r.stage === 2 ? '（関係する塊＋核。全体はしない）' : '（関係する塊。全体はしない）'));
@@ -1005,7 +890,7 @@ function printResult(r) {
 	out.push('');
 	const e = r.estimate;
 	out.push('選んだ塊: ' + r.selected.length + '個' + (e.source ? '・見込み 並列 N=3 で約 ' + mmss(e.parallelSec) + '（直列なら約 ' + mmss(e.serialSec) + '。塊ごとの時間は ' + e.source + (e.unknownBlocks ? '・記録の無い ' + e.unknownBlocks + '塊は中央値 ' + e.medianSec + '秒で仮置き' : '') + '）' : '・' + e.note));
-	if (r.selected.length > 0) out.push('コマンド: npm run test:visual:parallel -- --only=' + r.only);
+	if (r.selected.length > 0 && r.only) out.push('コマンド: npm run test:visual:parallel -- --only=' + r.only);
 	if (r.budget != null) out.push('--budget=' + r.budget + '分: 当たりの弱い ' + r.dropped.length + '塊を外した（夜間の全体で拾う）' + (r.dropped.length ? ': ' + r.dropped.map((d) => '#' + d.no).join(' ') : ''));
 	else if (e.source && e.parallelSec > 900) out.push('見込みが15分を超える。--budget=15 で当たりの弱い塊から外してよい（恒久ルール22。外した塊は夜間の全体で拾う）');
 	out.push('');
@@ -1034,14 +919,16 @@ function printPurpose(out, p) {
 	out.push('印で絞った場合: ' + p.narrowed.count + '塊・並列 N=3 で' + t(p.narrowed.parallelSec) + '（直列 ' + t(p.narrowed.serialSec) + '）・外した ' + (p.droppedByMark + p.droppedByPage) + '塊'
 		+ '（印が当たらない ' + p.droppedByMark + (p.textPages || p.droppedByPage ? '・文章のときの見た目で、変えた文の出るページ（' + (p.textPages || []).join('・') + '）を開かない ' + p.droppedByPage : '') + '）');
 	if (p.textPagesWhy) out.push('  文章のときの見た目: ' + p.textPagesWhy);
-	if (p.narrowed.count > 0 && p.narrowed.count < p.now.count) out.push('印で絞った場合のコマンド: npm run test:visual:parallel -- --only=' + p.narrowed.only);
+	if (p.narrowed.count > 0 && p.narrowed.count < p.now.count && numbering === 'runtime') out.push('印で絞った場合のコマンド: npm run test:visual:parallel -- --only=' + p.narrowed.only);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 	try {
 		if (ARGV.includes('--list')) {
-			// 静的に数えた塊の番号・見出し・場所（npm run test:visual -- --list と見比べる用）
-			for (const b of buildIndex().blocks) console.log(b.no + '\t' + b.title + (b.dynamic ? '…' : '') + '\t' + b.file + ':' + b.start + '-' + b.end);
+			for (const b of buildIndex().blocks) console.log(b.no + '\t' + (b.runtimeTitle || b.title + (b.dynamic ? '…' : '')) + '\t' + b.file + ':' + b.start + '-' + b.end);
+		} else if (ARGV.includes('--check-numbers')) {
+			const n = buildIndex().blocks.length;
+			if (numbering === 'runtime') console.log('塊 ' + n + '個の番号が run-smoke.mjs と一致');
 		} else if (ARGV.includes('--check-sets')) {
 			// block-sets.json の項目が、それぞれちょうど1塊に当たるか
 			const blocks = buildIndex().blocks;
@@ -1055,7 +942,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 				console.log(key + ': ' + (sets[key] || []).length + '項目');
 			}
 			console.log(bad === 0 ? 'block-sets.json: すべて1塊に当たる' : 'block-sets.json: ' + bad + '件 直す');
-			process.exit(bad === 0 ? 0 : 1);
+			process.exitCode = bad === 0 ? 0 : 1;
 		} else main();
+		if (numbering !== 'runtime') {
+			console.error('select-blocks: 番号をそのまま回せない: ' + numberingWhy);
+			if (!HEAD) process.exitCode = 3;
+		}
 	} catch (e) { console.error('select-blocks: ' + (e && e.message ? e.message : e)); process.exit(2); }
 }

@@ -12,7 +12,8 @@ npm run test:visual:parallel # 同じ全塊を --shard=k/3 の3本に分けて�
 #   ・塊ごとの時間は output/scratch/block-times-<日時>[-sKofN].jsonl に残り、終了時に上位20と占有率を出す（lib/block-times.mjs）
 npm run test:select          # 変更（origin/main との差）から回す塊を選び、--only=番号の並び・理由・時間の見込みを出す（scripts/select-blocks.mjs。恒久ルール22）
 #   ・「核」と「データに敏感な塊」の一覧は block-sets.json（見出しの先頭で書く。--check-sets で1塊ずつ当たるか見る）
-#   ・--base=A --head=B で commit の範囲から・--budget=10 で見込みを10分に収める（当たりの弱い塊から外す）・--list で静的に数えた塊の一覧
+#   ・--base=A --head=B で commit の範囲から・--budget=10 で見込みを10分に収める（当たりの弱い塊から外す）・--list で塊の一覧
+#   ・「番号をそのまま回せない」と出たら、書いてある塊の見出しの書き方を直す（作業ツリーなら終了コード 3。コマンドは出ない）
 #   ・--only は数字だけなら番号にだけ当たる（見出しの部分一致には使わない）
 npm run test:verify          # 納品前チェック（版数・セレクタ資産・構文）
 npm run test:master          # マスターデータ・8軸タグの検証（件数・フィルター・タグのコピー）
@@ -131,6 +132,8 @@ npm run test:visual:capture -- after --compare   # 変更後＋前後比較画�
 5. JS の構文（HTML埋め込みの `<script>` も抽出して確認）
 6. `common.css` に `!important` が増えていないか（詳細度で解決する方針のため）。`tokens.css` は0件、
    `shell.css` は `[hidden]` の規則と `prefers-reduced-motion` の中だけに限る（F-13）
+7. 個人情報の混入・8. 恒久ルールの2か所の一致・9. push の関門・10. `data/` の形
+11. `test:select` が出す塊の番号が `run-smoke.mjs` と一致するか（`node scripts/select-blocks.mjs --check-numbers`）
 
 4 で名前が挙がったものは、**必ず実物を見て判断すること**。
 JS が自分で作った要素に同じクラスを付けているだけ、という誤検知もある。

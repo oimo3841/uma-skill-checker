@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { REPO_ROOT } from './lib/serve.mjs';
 import { classes, lostSelectors } from './lib/selector-assets.mjs';
 
@@ -24,6 +24,9 @@ function warn(label, detail) {
 	console.log('[警告] ' + label + (detail !== undefined ? '  ' + JSON.stringify(detail) : ''));
 }
 const read = (p) => fs.readFileSync(path.join(REPO_ROOT, p), 'utf8');
+// §11 の確かめ。数秒かかるので、ほかの節と同時に進める
+const blockNumbers = new Promise((done) => execFile(process.execPath, [path.join(REPO_ROOT, 'scripts/select-blocks.mjs'), '--check-numbers'], { cwd: REPO_ROOT, encoding: 'utf8' },
+	(err, stdout, stderr) => done({ ok: !err && stdout.trim() !== '', out: (stdout + stderr).trim() })));
 function head(p) {
 	const r = spawnSync('git', ['show', 'HEAD:' + p], { cwd: REPO_ROOT, encoding: 'utf8' });
 	return r.status === 0 ? r.stdout : '';
@@ -774,6 +777,13 @@ console.log('\n=== 10. 収録データ（data/）の形 ===');
 	if (r.stderr) console.log(r.stderr.trimEnd());
 	// 件数は data/ の実ファイルから（§1 と同じ数え方。数を書き写すと、ファイルを足したときに古くなる）
 	check(r.status === 0, 'data/ の' + dataFiles.length + 'ファイルが決めた形どおり');
+}
+
+console.log('\n=== 11. test:select の番号 ===');
+{
+	const r = await blockNumbers;
+	console.log(r.out);
+	check(r.ok, 'test:select が出す塊の番号が run-smoke.mjs の番号と一致する');
 }
 
 if (warnings.length > 0) {

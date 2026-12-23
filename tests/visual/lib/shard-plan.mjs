@@ -94,7 +94,17 @@ export function planShards(items, n, weights) {
 }
 
 /**
- * run-smoke.mjs --list-json で、実行時の塊の一覧（番号・見出し）を取る。取れなければ null。
+ * run-smoke.mjs の block() の中で呼び、block( か noticeBlock( を書いた所の [ファイル名, 行, 列] を返す（分からなければ null）。
+ * test:select が古い commit の run-smoke.mjs に写して使うので、外の変数を使わない。
+ */
+export function blockAt() {
+	const caller = new Error().stack.split('\n').slice(1).find((l) => !/[ .](?:blockAt|block|noticeBlock) (?:\[as \w+\] )?\(/.test(l));
+	const m = /([\w.-]+\.mjs):(\d+):(\d+)\)?$/.exec(caller || '');
+	return m ? [m[1], Number(m[2]), Number(m[3])] : null;
+}
+
+/**
+ * run-smoke.mjs --list-json で、実行時の塊の一覧（番号・見出し・場所）を取る。取れなければ null。
  * （塊は登録した順にその場で回るので、割り振りの前に全体の一覧を別の処理で取る。--list は検査を走らせず、ロックも取らない）
  */
 export function listBlocks(smokePath, cwd) {
