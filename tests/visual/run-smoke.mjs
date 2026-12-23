@@ -681,6 +681,9 @@ await block('special.html（UmaStar OCR）', async () => {
 	await page.click('#stitch-empty button');
 	await page.waitForTimeout(700);
 	assert(!(await page.isVisible('#stitch-drawer')), 'special: 案内から入力画面に戻れる');
+	// T309: 実行のボタンのある③のタブへ移る。このあとの確かめは②で続けるので、②へ戻す
+	assert(await page.isVisible('#stitch-btn'), 'special: 「入力画面に戻る」は③のタブを開く（実行ボタンはそこにある）');
+	await page.evaluate(() => selectStepTab(1));
 	assert(await page.evaluate(() => document.body.style.overflow) === '',
 		'special: 引き出しを閉じると本文のスクロールが戻る');
 

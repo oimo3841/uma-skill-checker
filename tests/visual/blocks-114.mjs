@@ -243,7 +243,7 @@ export async function register114(env) {
 			thB: document.querySelectorAll('#result-thead th')[4] ? cs(document.querySelectorAll('#result-thead th')[4]).backgroundColor : null,
 			togA: [cs(document.getElementById('table-toggle-A')).color, cs(document.getElementById('table-toggle-A')).backgroundColor],
 			togB: [cs(document.getElementById('table-toggle-B')).color, cs(document.getElementById('table-toggle-B')).backgroundColor],
-			tableW: r(document.getElementById('result-table-el')).width,
+			tableW: Math.round(r(document.getElementById('result-table-el')).width * 100) / 100,   // 小数の丸めの誤差（0.0001px）だけを落とす
 			bodyHs: (() => { const b = document.querySelector('#result-drawer .uma-drawer-body'); return b.scrollWidth > b.clientWidth; })(),
 			labelsShown: sets.map((x) => [...x.querySelectorAll('[data-person-group]')].map((g) => [...g.querySelectorAll('.hl-card--center p:first-child')].filter((p) => p.getClientRects().length).length)),
 			groupH: [...document.querySelectorAll('[data-person-group]')].map((g) => Math.round(r(g).height)),
