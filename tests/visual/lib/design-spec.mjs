@@ -44,7 +44,7 @@ export function align(spec, id) { return value(spec, id).align; }
 /** 方針の切り替えが入っているか（false の間は、検査は製品に 3px を要求しない）。 */
 export function cornerApplied(spec) { return spec.corner.applied === true; }
 
-const FILES = ['css/shell.css', 'css/common.css', 'css/tokens.css', 'css/deck-alpha.css', 'special.html', 'exam.html', 'card-event-input.html', 'uma-skill-deck.html', 'deck-alpha.html', 'deck-alpha-register.html', 'js/uma-skill-deck-core.js', 'js/skill-result.js', 'js/pc-capture.js'];
+const FILES = ['css/shell.css', 'css/common.css', 'css/tokens.css', 'css/deck-alpha.css', 'special.html', 'exam.html', 'card-event-input.html', 'uma-skill-deck.html', 'deck-alpha.html', 'deck-alpha-register.html', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck-styles.js', 'js/skill-result.js', 'js/pc-capture.js'];
 
 const blank = (s) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
 

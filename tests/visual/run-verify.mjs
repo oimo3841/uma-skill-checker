@@ -54,13 +54,16 @@ function grabQuery(sources) {
 
 const ALL_JS = ['special.html', 'uma-skill-deck.html', 'exam.html', 'card-event-input.html',
 	'js/common.js', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'js/stitch.js', 'js/skillset-cards.js', 'js/skillset-ocr.js', 'js/theme.js', 'js/announce.js', 'js/video-frames.js', 'js/pc-capture.js', 'js/landscape-panel.js', 'js/factor-list.js', 'js/stitch-share.js', 'js/deck-alpha-images.js', 'js/deck-alpha-send-ui.js', 'js/ocr-pool.js', 'js/season-rows.js', 'js/effect-mode.js', 'js/manual-color.js', 'js/deck-alpha-send.js', 'js/deck-alpha-send-ui.js', 'js/stitch-fit.js'];
-/* UmaStar と UmaExam の両方が読む共通ファイル（T281 で用意し、T301 で js/ocr-page-shared.js を作った）。
+/* いくつかのページが読む共通ファイル（T281 で用意し、T301 で js/ocr-page-shared.js を作った）。
    ファイルがまだ無い間は、どのページからも読まれていないことだけを見る。できたら、版の3点一致・構文・目印・class の検査にそのまま入る。
-   ページから別のファイルへ処理を移すときは、ここに1行足す。 */
+   ページから別のファイルへ処理を移すときは、ここに1行足す。
+   from は、js のファイルから分けたときの元のファイル（移った目印・class を、元のファイルから「失われた」と数えない）。 */
 const PAGE_SHARED = [
 	{ file: 'js/ocr-page-shared.js', version: /OCR_PAGE_SHARED_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
+	// T310: core が作る部品の見た目の指定（CSS の文字列）を分けたもの。core より前に読む（順は §1 の最後で見る）
+	{ file: 'js/uma-skill-deck-styles.js', version: /UMA_SKILL_DECK_STYLES_JS_VERSION = '([^']+)'/, pages: ['special.html', 'uma-skill-deck.html', 'card-event-input.html'], from: 'js/uma-skill-deck-core.js' },
 ].map((x) => ({ ...x, exists: fs.existsSync(path.join(REPO_ROOT, x.file)) }));
-const sharedOf = (p) => PAGE_SHARED.filter((x) => x.exists && x.pages.includes(p)).map((x) => x.file);
+const sharedOf = (p) => PAGE_SHARED.filter((x) => x.exists && (x.pages.includes(p) || x.from === p)).map((x) => x.file);
 ALL_JS.push(...PAGE_SHARED.filter((x) => x.exists).map((x) => x.file));
 // 15セッション目: exam.html を「変更してはいけないファイル」から外し、
 // special.html と同じくセレクタ資産・class・構文の検査対象に移した（第2段階の着手）。
@@ -257,6 +260,14 @@ for (const x of PAGE_SHARED) {
 	x.ver = (x.version.exec(read(x.file)) || [])[1];
 	check(!!x.ver, x.file + ' に版の定数（' + x.version.source.split(' ')[0] + '）がある', x.ver);
 	for (const p of x.pages) { const q = links(p); check(q.length === 1 && q[0] === x.ver, `${p} の ${name} の ?v= が ${x.ver}`, q); }
+}
+// T310: core を読むページは、どれも（lab/ のモックも）見た目の指定（js/uma-skill-deck-styles.js）を core より前に読む。
+// 片方だけ読むと core が止まるが、ページを開かなくても、ここで分かるようにする
+{
+	const src = (p) => [...read(p).replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b[^>]*\bsrc="([^"?]*)/g)].map((m) => m[1]);
+	const pages = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.html'], { cwd: REPO_ROOT, encoding: 'utf8' }).split('\n').filter((p) => p && fs.existsSync(path.join(REPO_ROOT, p)));
+	const at = pages.map((p) => { const s = src(p); return { p, core: s.findIndex((x) => x.endsWith('js/uma-skill-deck-core.js')), css: s.findIndex((x) => x.endsWith('js/uma-skill-deck-styles.js')) }; }).filter((x) => x.core >= 0 || x.css >= 0);
+	check(at.length > 0 && at.every((x) => x.css >= 0 && x.css < x.core), 'core.js を読むページは、見た目の指定（js/uma-skill-deck-styles.js）を core.js より前に読む（' + at.map((x) => x.p).join('・') + '）', at.filter((x) => !(x.css >= 0 && x.css < x.core)));
 }
 check(masterJsonVer === masterVer,
 	'js/uma-skill-deck-core.js の MASTER_JSON_VERSION がマスターの masterVersion と一致',

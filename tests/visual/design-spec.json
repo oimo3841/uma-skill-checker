@@ -35,12 +35,12 @@
   "appliedNote": "T234（2026-12-06・決定 968・969）: 違いの一覧 47〜53・55 の8種の部品を製品に入れた（適用の範囲は部品だけ。scope が parts の間、検査は appliedScope の部品の規則が 3px であることを製品の CSS から読んで要求する）。8種以外の宣言（引き出し・小窓・見出し・card-event-input・旧 Deck など）は、おいもさんが範囲を決めるまで要求しない。全部に広げるときは scope を all にする（all にすると tests/visual/blocks-188.mjs が、例外以外の角が 3px でない製品の宣言を NG にする）。",
   "appliedScope": [
     { "file": "exam.html", "selector": ".hl-card--center", "diffNo": 47, "note": "ハイライトの件数札（金・緑の2種。引き出しの中の指定3つを含む）" },
-    { "file": "js/uma-skill-deck-core.js", "selector": ".usd-ev-skill--gold", "diffNo": 48, "note": "イベントの小窓の金スキルの行" },
-    { "file": "js/uma-skill-deck-core.js", "selector": ".usd-panel", "diffNo": 49, "note": "スキルのパネル（通常・取得済み・外した行）" },
+    { "file": "js/uma-skill-deck-styles.js", "selector": ".usd-ev-skill--gold", "diffNo": 48, "note": "イベントの小窓の金スキルの行" },
+    { "file": "js/uma-skill-deck-styles.js", "selector": ".usd-panel", "diffNo": 49, "note": "スキルのパネル（通常・取得済み・外した行）" },
     { "file": "exam.html", "selector": "#exam-highlight .flex.items-center.gap-1.text-xs.bg-white", "diffNo": 50, "note": "ハイライトの切り替え（実質53種｜59種個別）の外の枠" },
     { "file": "exam.html", "selector": ".mode-btn", "diffNo": 50, "note": "同じ切り替えの中のボタン" },
     { "file": "exam.html", "selector": "label.flex.items-start.gap-2.rounded-lg", "diffNo": 51, "note": "対象スキルの範囲の選ぶ札" },
-    { "file": "js/uma-skill-deck-core.js", "selector": ".uma-btn.usd-outside-entry", "diffNo": 52, "note": "オススメサポ・脚質オススメのボタン" },
+    { "file": "js/uma-skill-deck-styles.js", "selector": ".uma-btn.usd-outside-entry", "diffNo": 52, "note": "オススメサポ・脚質オススメのボタン" },
     { "file": "exam.html", "selector": ".eff-seg--0", "diffNo": 53, "note": "効率の帯の左端（左側だけ丸い）" },
     { "file": "exam.html", "selector": ".eff-seg--3", "diffNo": 53, "note": "効率の帯の右端（右側だけ丸い）" },
     { "file": "js/announce.js", "selector": ".announce-fig img", "diffNo": 55, "note": "お知らせの画像" }
@@ -70,9 +70,9 @@
     { "where": "exam.html", "selector": ".stitch-wire-mark・.cap-dot・.adv-opts-btn > span・.adv-opts-btn:focus-visible" },
     { "where": "card-event-input.html", "selector": ".cei-chip（錠剤形）" },
     { "where": "uma-skill-deck.html", "selector": "旧 Deck の効果タイプのドット・候補名チップ・.deck-cand-x・.star-tile.is-edited::after・コントロールエリアの .uma-pill" },
-    { "where": "js/uma-skill-deck-core.js", "selector": "件数バッジ・.usd-tsearch-mark・.usd-opt input・.usd-evo-bang・.usd-gh-bang・.usd-roster-resdot・小窓の行の点・.usd-help-dot::after・.usd-palette-btn・.usd-icon" }
+    { "where": "js/uma-skill-deck-styles.js", "selector": "件数バッジ・.usd-tsearch-mark・.usd-opt input・.usd-evo-bang・.usd-gh-bang・.usd-roster-resdot・小窓の行の点・.usd-help-dot::after・.usd-palette-btn・.usd-icon" }
   ],
-  "roundDeclCounts": { "css/shell.css": 5, "css/common.css": 2, "css/deck-alpha.css": 3, "special.html": 6, "exam.html": 4, "card-event-input.html": 1, "uma-skill-deck.html": 5, "js/uma-skill-deck-core.js": 11 },
+  "roundDeclCounts": { "css/shell.css": 5, "css/common.css": 2, "css/deck-alpha.css": 3, "special.html": 6, "exam.html": 4, "card-event-input.html": 1, "uma-skill-deck.html": 5, "js/uma-skill-deck-styles.js": 11 },
   "staticScanIgnore": [
     { "file": "special.html", "selector": "#result-drawer .rc-tbl-wrap", "why": "同じファイルの「.rc-tbl-wrap, body #result-drawer .rc-tbl-wrap」（3px。920）があとから上書きする" },
     { "file": "exam.html", "selector": "#result-drawer .rc-tbl-wrap", "why": "同じ。920" }

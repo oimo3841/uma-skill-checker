@@ -402,7 +402,7 @@ export async function register50(env) {
 		// Exam・Deck は変えていない（段G の CSS・トークンは special.html の中だけ）
 		const exam = fs.readFileSync(path.join(REPO_ROOT, 'exam.html'), 'utf8'), deck = fs.readFileSync(path.join(REPO_ROOT, 'uma-skill-deck.html'), 'utf8'), special = fs.readFileSync(path.join(REPO_ROOT, 'special.html'), 'utf8');
 		assert(special.indexOf('--usd-ui-line') !== -1 && exam.indexOf('--usd-ui-line') === -1 && deck.indexOf('--usd-ui-line') === -1, '段G(6) 細い枠のトークン（--usd-ui-line）は special.html にだけある（Exam・Deck には無い）');
-		const core = fs.readFileSync(path.join(REPO_ROOT, 'js/uma-skill-deck-core.js'), 'utf8');
+		const core = fs.readFileSync(path.join(REPO_ROOT, 'js/uma-skill-deck-styles.js'), 'utf8');
 		assert(core.indexOf('.usd-mode-btn[aria-pressed="true"] { background: var(--uma-control);') !== -1 && core.indexOf('.usd-roster-togglebtn[aria-pressed="true"] { background: var(--uma-control);') !== -1, '段G(6) 共有の core の CSS（Deck も読む）は、押している状態の塗りのまま（変えたのは special.html の上書きだけ）');
 	});
 }

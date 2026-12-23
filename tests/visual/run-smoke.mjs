@@ -5720,7 +5720,7 @@ await block('「元に戻す」の契約（special.html のドラフト／uma-sk
 
 	// 「元に戻しました：」＋実行時の文、という連結はやめた（「戻した結果、外れた」とも読めるため）。
 	// 画面は上で見ているので、ここではソースに残っていないことを見る。
-	const leftover = ['js/uma-skill-deck-core.js', 'js/uma-skill-deck.js', 'special.html', 'uma-skill-deck.html', 'exam.html']
+	const leftover = ['js/uma-skill-deck-core.js', 'js/uma-skill-deck-styles.js', 'js/uma-skill-deck.js', 'special.html', 'uma-skill-deck.html', 'exam.html']
 		.filter((p) => fs.readFileSync(path.join(REPO_ROOT, p), 'utf8').includes('元に戻しました：'));
 	assert(leftover.length === 0, 'undo: 「元に戻しました：」という接頭辞がソースに残っていない', leftover);
 }
@@ -15209,7 +15209,7 @@ await block('本育成パネルの追加修正（段7b。ヘッダー・タブ�
 		// 使い方の文（「タブ②で因子周回を1つ選びます」）は、使い方・注意の小窓ごと C-139（微調整1・C(13)）で削除した。画面に残る文言の検査は上の1件で足りる
 		await sp.ctx.close();
 		// 画面に出る文字列のリテラル（コメントを除く）にも残っていない
-		const src = fs.readFileSync(path.join(REPO_ROOT, 'js/uma-skill-deck-core.js'), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l));
+		const src = ['js/uma-skill-deck-core.js', 'js/uma-skill-deck-styles.js'].map((f) => fs.readFileSync(path.join(REPO_ROOT, f), 'utf8')).join('\n').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l));
 		const html = fs.readFileSync(path.join(REPO_ROOT, 'special.html'), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|<!--|-->)/.test(l));
 		const left = src.concat(html).filter((l) => l.includes('周回因子セット') && /['"`>][^'"`<]*周回因子セット/.test(l));
 		assert(left.length === 0, '段7b(⑪): core と special.html の、コメントでない行に「周回因子セット」が残っていない', left.slice(0, 3));

@@ -484,7 +484,7 @@ const DIM_FUNCS = new Set([
 	'colHead',                                                           // ①の表・②の星取表の列見出し
 	'syncStickyTop',                                                     // special のタイトルの行と帯の上に残る高さ
 ]);
-// core の中の CSS（CORE_STYLES の文字列）はきっかけにしない（指示の範囲は .css のファイル。入れてもバックテストの数は同じだった。2026-10-30）
+// core の部品の CSS（js/uma-skill-deck-styles.js の文字列。前は core の中の CORE_STYLES）はきっかけにしない（指示の範囲は .css のファイル。入れてもバックテストの数は同じだった。2026-10-30）
 // test:visual 以外の検査（変えた場所 → npm の名前）
 const OTHER_CHECKS = [
 	[/^data\//, 'npm run check:catalog'],

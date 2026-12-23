@@ -35,7 +35,7 @@ async function open(file, scheme, simulate, seedRoster) {
 	const page = await ctx.newPage();
 	page.setDefaultTimeout(8000);
 	if (simulate) {
-		await page.route(/\.css(\?|$)|uma-skill-deck-core\.js(\?|$)/, async (route) => {
+		await page.route(/\.css(\?|$)|uma-skill-deck-(core|styles)\.js(\?|$)/, async (route) => {
 			const resp = await route.fetch();
 			await route.fulfill({ response: resp, body: unitFix(await resp.text()) });
 		});

@@ -383,7 +383,7 @@ export async function register49(env) {
 	});
 
 	await block('段F1(c) 廃止した部品が無い: 「個別に除外」の小窓・区分のピル・説明の小窓の「（区分）のオススメから外す」切り替えは、コードにも画面にも残っていない', async () => {
-		const src = fs.readFileSync(path.join(REPO_ROOT, 'js/uma-skill-deck-core.js'), 'utf8');
+		const src = ['js/uma-skill-deck-core.js', 'js/uma-skill-deck-styles.js'].map((f) => fs.readFileSync(path.join(REPO_ROOT, f), 'utf8')).join('\n');
 		const gone = ['個別に除外', 'outside-individual', 'info-recommend-toggle', 'recommendExcludeAction', 'のオススメから外す\'', 'のオススメに戻す\''];
 		const left = gone.filter((s) => src.indexOf(s) !== -1);
 		assert(left.length === 0, '段F1(c) コアのコードに、廃止した部品の印が残っていない', left);

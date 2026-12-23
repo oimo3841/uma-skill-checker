@@ -87,6 +87,16 @@ const moved = moveAll(now, SHARED, HEAD, VER).h;
 	check(q.ng.some((l) => l.includes(SHARED + ' が構文エラーなし')), '共通ファイルの構文が壊れた写し → NG', q.ng);
 	check(q.ng.some((l) => l.includes('exam.html の ocr-page-shared.js の ?v=')), 'exam.html が共通ファイルを読まない写し → NG', q.ng);
 }
+{
+	// T310: core が作る部品の見た目の指定（js/uma-skill-deck-styles.js）を読み忘れた・core より後に読む・lab/ のモックが core だけを読む写し
+	reset();
+	const TAG = /[\t ]*<script src="js\/uma-skill-deck-styles[^\n]*\n/, line = TAG.exec(moved.get('special.html').toString())[0], deck = String(moved.get('uma-skill-deck.html'));
+	put([['special.html', String(moved.get('special.html')).replace(TAG, '')], ['uma-skill-deck.html', deck.replace(TAG, '').replace(/([\t ]*<script src="js\/uma-skill-deck-core[^\n]*\n)/, (m) => m + line)],
+		['lab/t310-mock.html', '<script src="../js/uma-skill-deck-core.js?v=x"></script>\n']]);
+	const r = verify(), l = r.ng.find((x) => x.includes('js/uma-skill-deck-styles.js）を core.js より前に読む')) || '', bad = l.slice(l.lastIndexOf('[{'));
+	check(r.ng.some((x) => x.includes('special.html の uma-skill-deck-styles.js の ?v=')), '見た目の指定のファイルを読み忘れた写し → NG', r.ng);
+	check(['special.html', 'uma-skill-deck.html', 'lab/t310-mock.html'].every((p) => bad.includes('"' + p + '"')) && !bad.includes('card-event-input'), '読み忘れ・順の逆・lab/ のモックの読み忘れを、core を読む全ページの検査が名指しする', l);
+}
 fs.rmSync(DIR, { recursive: true, force: true });
 console.log('\n=== ' + (ng ? 'NG ' + ng + '件・' : '') + 'OK ' + ok + '件 ===');
 process.exit(ng ? 1 : 0);

@@ -169,7 +169,7 @@ export async function registerDark(env) {
 		assert(extra.length === 0, 'ダーク5: ダークにだけ在る変数は --uma-page-ground と Tailwind のパレット（--color-*）だけ（綴りの間違いで効いていない値が無い）', extra);
 		// Tailwind のパレットの上書き（段3）: 製品が使う色のクラスの色相が、すべて表に在る
 		const used = new Set();
-		for (const f of ['special.html', 'exam.html', 'uma-skill-deck.html', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck.js']) {
+		for (const f of ['special.html', 'exam.html', 'uma-skill-deck.html', 'js/uma-skill-deck-core.js', 'js/uma-skill-deck-styles.js', 'js/uma-skill-deck.js']) {
 			const s = fs.readFileSync(path.join(REPO_ROOT, f), 'utf8');
 			for (const m of s.matchAll(/\b(?:[a-z-]+:)*(?:bg|text|border|ring|from|via|to|fill|stroke|outline|divide|accent|decoration|placeholder)-([a-z]+)-(?:50|[1-9]00|950)\b/g)) used.add(m[1]);
 		}
