@@ -222,6 +222,7 @@ import { register282 } from './blocks-282.mjs';
 import { register301 } from './blocks-301.mjs';
 import { register305 } from './blocks-305.mjs';
 import { register306 } from './blocks-306.mjs';
+import { register307 } from './blocks-307.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15814,6 +15815,8 @@ await register301({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 await register305({ block, assert, browser, base, openPage });
 // T306: 処理中に足した・消した画像（UmaStar。見出しは「T306」）。tests/visual/blocks-306.mjs
 await register306({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T307: 旧UI を消したあと・UmaExam の処理中の画像（見出しは「T307」）。tests/visual/blocks-307.mjs
+await register307({ block, assert, browser, base, openPage });
 
 await browser.close();
 await close();

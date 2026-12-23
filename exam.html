@@ -4246,7 +4246,8 @@
 						if (!p) { persons[idx].files = []; persons[idx].video = null; return; }
 						const frames = p.files.slice();
 						persons[idx].files = frames;
-						persons[idx].video = { files: frames, shifts: p.shifts.slice(), uncertain: p.uncertain.slice(), still: (p.still || []).slice(), ages: p.ages ? p.ages.slice() : null, anchorY: p.anchorY, expanded: false };
+						// files は枠の並びとは別の配列にする（枠に足す・消すと、処理中の控え〔captureRun の videos〕の並びまで変わるため）
+						persons[idx].video = { files: frames.slice(), shifts: p.shifts.slice(), uncertain: p.uncertain.slice(), still: (p.still || []).slice(), ages: p.ages ? p.ages.slice() : null, anchorY: p.anchorY, expanded: false };
 						if (list) persons[idx].video.list = { type: 'list1', range: list.range };   // OCR の行の切り出し（processPersonImages）
 					});
 					videoPartial[setIdx] = !list && kept.partial >= 0 ? PERSON_LABELS[setIdx * 3 + kept.partial] : null;
