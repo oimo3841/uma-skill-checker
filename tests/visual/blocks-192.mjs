@@ -391,7 +391,7 @@ export async function register192(env) {
 				}
 				for (const cols of [3, 2]) for (let si = 0; si < 2; si++) {
 					if (file === 'special') {
-						const c = await buildStitchedSetImage(si, null, false, Object.assign(stitchPartsNow(), { cols, marker: false, legacy: false, title: true }));
+						const c = await buildStitchedSetImage(si, null, false, Object.assign(stitchPartsNow(), { cols, marker: false, title: true }));
 						if (cols === 3) {
 							const L = c._layout;
 							out.final.push({ cols, si, size: [c.width, c.height], bar: L.bar && L.bar.h, barFont: L.barFit && L.barFit.size,
@@ -497,7 +497,7 @@ export async function register192(env) {
 			const oneImp = await runImport(page, 'list1');
 			const one = await page.evaluate(async (file) => {
 				if (file === 'special') {
-					const c = await buildStitchedSetImage(0, null, false, Object.assign(stitchPartsNow(), { cols: 3, marker: false, legacy: false, title: true }));
+					const c = await buildStitchedSetImage(0, null, false, Object.assign(stitchPartsNow(), { cols: 3, marker: false, title: true }));
 					return { kept: c._layout.heads.map((h) => !h.icon), size: c._layout.heads.map((h) => h.label.size), bar: c._layout.bar.h };
 				}
 				const b0 = stitchDrawPersonBanner, got = [];

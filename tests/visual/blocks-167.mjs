@@ -92,7 +92,7 @@ export async function register167(env) {
 						const c = document.createElement('canvas'); c.width = 1000; c.height = 400;
 						c._sourcePlacements = [{ fileIndex: 0, srcY0: 0, srcY1: 250, outY0: 0 }, { fileIndex: 1, srcY0: 50, srcY1: 250, outY0: 250 }];
 						devGeometry = [];
-						const n = special ? drawFactorFramesOnPerson(c, 0, { legacy: false, marker: false }) : drawAttrIconsOnPerson(c, 0, run);
+						const n = special ? drawFactorFramesOnPerson(c, 0, { marker: false }) : drawAttrIconsOnPerson(c, 0, run);
 						return { n: special ? n : n.drawn, log: devGeometry.filter((l) => /置きたかった行/.test(l)) };
 					};
 					return { names, one: drawOnce(false), two: drawOnce(true) };

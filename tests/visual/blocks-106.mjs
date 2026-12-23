@@ -81,23 +81,23 @@ export async function register106(env) {
 				window.stitchOnePerson = keep.s; persons[0].files = keep.f; stitchSnapshot = keep.snap; personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r;
 			}
 		};
-		window.__parts = (on, extra) => Object.assign(stitchPartsAll(false), { legacy: false }, Object.fromEntries((on || []).map((k) => [k, true])), extra || {});
+		window.__parts = (on, extra) => Object.assign(stitchPartsAll(false), Object.fromEntries((on || []).map((k) => [k, true])), extra || {});
 	`;
 
-	await block('T96結合画像の設定(1) 初めて開いた人: ③のパネル（見出し「結合画像の設定」・チェック5つの名前と並び・模式図）は全部 OFF。今の「種類の枠」が ON の保存値でも OFF・旧UI は「種類の枠」のチェックのまま', async () => {
+	await block('T96結合画像の設定(1) 初めて開いた人: ③のパネル（見出し「結合画像の設定」・チェック5つの名前と並び・模式図）は全部 OFF。今の「種類の枠」が ON の保存値でも OFF', async () => {
 		const read = async (pre) => {
 			const { ctx, page, errors } = await openSp({ pre });
 			const r = await page.evaluate(() => {
 				const panel = document.getElementById('stitch-parts-panel');
 				const labels = Array.from(panel.querySelectorAll('.stitch-show-item')).map((l) => l.textContent.trim());
-				return { panelShown: !panel.hidden && panel.getClientRects().length > 0, rowShown: !document.getElementById('tier-marks-row').hidden,
+				return { panelShown: !panel.hidden && panel.getClientRects().length > 0,
 					title: (panel.querySelector('.stitch-show-title') || {}).textContent, labels,
 					checked: Array.from(panel.querySelectorAll('input[data-stitch-part-key]')).map((i) => i.checked),
 					drawerChecked: Array.from(document.querySelectorAll('#stitch-parts-panel-drawer input[data-stitch-part-key]')).map((i) => i.checked),
 					drawerIds: Array.from(document.querySelectorAll('#stitch-parts-panel-drawer input')).map((i) => i.id),
 					wire: !!panel.querySelector('.stitch-wire'), drawerWire: !!document.querySelector('#stitch-parts-panel-drawer .stitch-wire'),
 					drawerTitle: !!document.querySelector('#stitch-parts-panel-drawer .stitch-show-title'),
-					now: stitchPartsNow(), status: document.getElementById('tier-marks-status').textContent, deckMode };
+					now: stitchPartsNow(), status: document.getElementById('tier-marks-status').textContent };
 			});
 			await ctx.close();
 			return Object.assign(r, { errors: jsErrors(errors) });
@@ -105,24 +105,15 @@ export async function register106(env) {
 		const fresh = await read(null);
 		const oldOn = await read({ 'uma-special-tier-marks': '1' });
 		const broken = await read({ 'uma-special-stitch-parts': '{oops' });
-		assert(fresh.deckMode && fresh.panelShown && !fresh.rowShown, 'T96(1): 新UI では③に「結合画像の設定」を出し、「種類の枠」のチェックは出さない', fresh);
+		assert(fresh.panelShown, 'T96(1): ③に「結合画像の設定」を出す', fresh);
 		assert(fresh.title === '結合画像の設定' && JSON.stringify(fresh.labels) === JSON.stringify(LABELS6), 'T96(1): 見出し「結合画像の設定」・チェックは 分類マーカー／本育成編成／因子周回編成／理論値SP／星取表／タイトルのバー（T98）の順（括弧の補足なし）', { title: fresh.title, labels: fresh.labels });
 		assert(fresh.wire && fresh.drawerWire && !fresh.drawerTitle && fresh.drawerIds.join(',') === KEYS6.map((k) => 'drawer-opt-stitch-' + k).join(','), 'T96(1): ③は模式図つき・引き出しの中も模式図つきで見出しなし（T106 の (11)。id は drawer-）', { wire: fresh.wire, drawerWire: fresh.drawerWire, ids: fresh.drawerIds });
 		[fresh, oldOn, broken].forEach((x, i) => {
 			assert(x.checked.slice(0, 5).every((c) => !c) && x.drawerChecked.slice(0, 5).every((c) => !c) && x.checked[5] === true && x.drawerChecked[5] === true && KEYS.every((k) => x.now[k] === false) && x.now.title === true && x.now.cols === 3, 'T96(1): 全部 OFF・タイトルのバーは ON・3列（T98）（' + ['保存値なし', '「種類の枠」ON の保存値あり', '壊れた保存値'][i] + '）', { checked: x.checked, now: x.now });
 		});
 		assert(fresh.status === '', 'T96(1): 全部 OFF のとき③の下の「種類の枠は付けません」の文は出さない', fresh.status);
-		// 旧UI: 告知の既読と保存値 'old' を入れて開き直す（blocks-18 と同じ手順。恒久ルール20）
-		const { ctx, page, errors } = await openSp();
-		await page.evaluate(() => { localStorage.setItem(UI_NOTICE_STORAGE_KEY, UI_NOTICE_ID); localStorage.setItem('uma-special-ui-mode', 'old'); });
-		await reloadReady(page);
-		await page.waitForTimeout(400);
-		const old = await page.evaluate(() => ({ deckMode, panelShown: !document.getElementById('stitch-parts-panel').hidden, rowShown: !document.getElementById('tier-marks-row').hidden,
-			row: document.getElementById('tier-marks-row').textContent.trim(), checked: document.getElementById('opt-tier-marks').checked, now: stitchPartsNow() }));
-		await ctx.close();
-		assert(!old.deckMode && !old.panelShown && old.rowShown && old.row === '種類の枠（周回サポカ・サポカ外・その他）を付ける' && old.checked && old.now.legacy && old.now.marker && old.now.table,
-			'T96(1): 旧UI は今までどおり「種類の枠」のチェック（既定 ON）でパネルを出さない', old);
-		assert(fresh.errors.length + oldOn.errors.length + broken.errors.length + jsErrors(errors).length === 0, 'T96(1): コンソールエラー0', fresh.errors.concat(oldOn.errors, broken.errors, jsErrors(errors)).slice(0, 3));
+		// 旧UIで「種類の枠」のチェックを出すことの検査は、旧UIを製品から消したので外した（T307・2026-12-23。保存値 'old' の人が新UIで開くことは blocks-307 が見る）
+		assert(fresh.errors.length + oldOn.errors.length + broken.errors.length === 0, 'T96(1): コンソールエラー0', fresh.errors.concat(oldOn.errors, broken.errors).slice(0, 3));
 	});
 
 	await block('T96結合画像の設定(2) 選んだ設定は保存キー uma-special-stitch-parts に覚え、再読み込みのあとも残る・③と引き出しのどちらで変えても同じ設定・模式図はチェックに合わせて消える', async () => {
@@ -152,14 +143,12 @@ export async function register106(env) {
 		await ctx.close();
 	});
 
-	await block('T96結合画像の設定(3) 結合画像: 全部 OFF・1つずつ ON の5通り・全部 ON の7通りで、ON のパーツだけを描く（バーと人の見出しはいつも）・全部 OFF は②のスキルを同じ緑の枠・全部 ON は旧来の組み立て（legacy）と同じ画', async () => {
+	await block('T96結合画像の設定(3) 結合画像: 全部 OFF・1つずつ ON の5通り・全部 ON の7通りで、ON のパーツだけを描く（バーと人の見出しはいつも）・全部 OFF は②のスキルを同じ緑の枠', async () => {
 		const { ctx, page, errors } = await openSp({ roster: R1S, ids: IDS });
 		const r = await page.evaluate(async (KEYS) => {
 			const out = {};
 			const combos = [['none', []]].concat(KEYS.map((k) => [k, [k]])).concat([['all', KEYS]]);
 			for (const [name, on] of combos) { const x = await __build(__parts(on)); delete x.c; out[name] = x; }
-			const legacy = await __build(Object.assign(stitchPartsAll(true), { legacy: true }));
-			out.allSame = legacy.url === out.all.url;
 			Object.keys(out).forEach((k) => { if (out[k] && out[k].url) out[k].url = out[k].url.length; });
 			out.L = { margin: STITCH_LAYOUT.margin, spW: STITCH_LAYOUT.spW, zone: STITCH_LAYOUT.gap * 2 + STITCH_LAYOUT.sepW };
 			out.simpleStyle = factorFrameStyleOf('simple');
@@ -180,7 +169,7 @@ export async function register106(env) {
 		assert(r.table.table && !r.table.top && !r.table.legend && r.table.green > 100, 'T96(3): 星取表だけ: 星取表あり・上段・枠の見かたなし・枠は緑', r.table);
 		assert(r.all.top && JSON.stringify(r.all.top.keys) === '["sp","roster","factor"]' && r.all.top.h === 228 && r.all.top.seps === 2 && r.all.table && r.all.legend && r.all.teal > 100 && r.all.green === 0,
 			'T96(3): 全部 ON: 上段3欄（区切り2本・高さ 228）・星取表・枠の見かた・種類の色の枠', r.all);
-		assert(r.allSame, 'T96(3): 全部 ON の画は、旧来の組み立て（種類の枠 ON・ほかは材料があれば描く）と1画素も違わない', r.allSame);
+		// 全部 ON の画が旧来の組み立て（legacy）と同じことの検査は、旧来の組み立てを消したので外した（T307）
 		assert(r.roster.bodyY === 28 + 70 + 20 + 176 + 30 && r.sp.bodyY === 28 + 70 + 20 + 228 + 30, 'T96(3): 中段の上端は描いた上段の高さに合わせる（レイアウトが崩れない）', { roster: r.roster.bodyY, sp: r.sp.bodyY });
 		assert(jsErrors(errors).length === 0, 'T96(3): コンソールエラー0', jsErrors(errors).slice(0, 3));
 		await ctx.close();

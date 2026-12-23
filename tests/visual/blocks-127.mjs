@@ -37,13 +37,13 @@ export async function register127(env) {
 		await page.goto(base + '/special.html', { waitUntil: 'load', timeout: 60000 });
 		await waitPageReady(page);
 		for (let i = 0; i < 3; i++) if (await page.isVisible('#ui-notice')) await page.click('[data-act="notice-ok"]');
-		await page.waitForFunction(() => typeof deckMode !== 'undefined' && deckMode && skillList.length > 0, null, { timeout: 20000 });
+		await page.waitForFunction(() => typeof skillList !== 'undefined' && skillList.length > 0, null, { timeout: 20000 });
 		return { ctx, page, errs };
 	}
 
 	/** 偽の OCR で processImages を通す。呼ばれた順を返す。top … readTopBlueRed の代わり */
 	const runFlow = (page, opts) => page.evaluate(async (opts) => {
-		const orig = { ppi: processPersonImages, top: readTopBlueRed, green: readGreenFactor, tess: window.Tesseract, deck: deckMode };
+		const orig = { ppi: processPersonImages, top: readTopBlueRed, green: readGreenFactor, tess: window.Tesseract };
 		const calls = [];
 		processPersonImages = async (w, files, label) => { calls.push('white:' + label); return { lines: [{ text: 'テスト', stars: null, starsReliable: false, rowKey: '0:0' }], skipped: [], warned: [], geometry: [null] }; };
 		readGreenFactor = async () => { calls.push('green'); return null; };
@@ -53,13 +53,12 @@ export async function register127(env) {
 			return { blue: { name: 'パワー', text: '', stars: 3 }, red: { name: '芝', text: '', stars: 0 } };
 		};
 		window.Tesseract = { createWorker: async () => ({ loadLanguage: async () => {}, initialize: async () => {}, setParameters: async () => {}, recognize: async () => ({ data: { text: '', lines: [] } }), terminate: async () => {} }) };
-		deckMode = opts.deck;
 		persons.forEach((p) => { p.files = []; });
 		[0, 1, 2].forEach((i) => { persons[i].files = [new File(['x'], 'p' + i + '.png', { type: 'image/png' })]; });
 		let threw = null, ret = null;
 		try { ret = await processImages({ keepClosed: true, quiet: true }); } catch (e) { threw = String(e); }
 		const out = { calls, threw, ret, errShown: !document.getElementById('error-wrap').classList.contains('hidden'), top: personTop.slice(0, 3), results: personResults.slice(0, 3).map((r) => !!r) };
-		processPersonImages = orig.ppi; readTopBlueRed = orig.top; readGreenFactor = orig.green; window.Tesseract = orig.tess; deckMode = orig.deck;
+		processPersonImages = orig.ppi; readTopBlueRed = orig.top; readGreenFactor = orig.green; window.Tesseract = orig.tess;
 		return out;
 	}, opts);
 
@@ -139,10 +138,10 @@ export async function register127(env) {
 		} finally { await ctx.close(); }
 	});
 
-	await block('T116 判定の流れ: 新UI だけ読む・全員の白スキルのあとで読む・失敗しても判定は続く・結果の画面に出さない', async () => {
+	await block('T116 判定の流れ: 全員の白スキルのあとで読む・失敗しても判定は続く・結果の画面に出さない', async () => {
 		const T = await openStar(); const { page } = T;
 		try {
-			const r = await runFlow(page, { deck: true });
+			const r = await runFlow(page, {});
 			const c = r.calls;
 			const lastWhite = c.map((x) => x.startsWith('white:')).lastIndexOf(true), firstTop = c.findIndex((x) => x.startsWith('top:'));
 			assert(c.filter((x) => x.startsWith('white:')).length === 3 && c.filter((x) => x.startsWith('top:')).join() === 'top:p0.png,top:p1.png,top:p2.png', '画像のある3人を1回ずつ読む', c);
@@ -157,10 +156,9 @@ export async function register127(env) {
 				return { withTop, without };
 			});
 			assert(html.withTop.length > 0 && html.withTop === html.without, '読んだ青・赤があってもなくても結果の画面は同じ', html.withTop.length);
-			const f = await runFlow(page, { deck: true, topThrows: true });
+			const f = await runFlow(page, { topThrows: true });
 			assert(f.threw === null && f.results.every(Boolean) && f.top.every((t) => t === null) && f.calls.filter((x) => x.startsWith('top:')).length === 3 && !f.errShown, '読み取りが失敗しても判定は続き、その人は null（次の人も読む・エラーの枠を出さない）', f);
-			const off = await runFlow(page, { deck: false });
-			assert(!off.calls.some((x) => x.startsWith('top:')) && off.results.every(Boolean), '旧UI では読まない', off.calls);
+			// 旧UIでは読まないことの検査は、旧UIを製品から消したので外した（T307・2026-12-23。保存値 'old' の人が新UIで開くことは blocks-307 が見る）
 			assert(T.errs.filter((e) => !/テスト用の失敗/.test(e)).length === 0, 'エラーなし', T.errs);
 		} finally { await T.ctx.close(); }
 	});

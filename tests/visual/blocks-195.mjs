@@ -56,7 +56,6 @@ export async function register195(env) {
 		await page.waitForFunction(() => typeof skillList !== 'undefined' && skillList.length > 0);
 		for (let i = 0; i < 3; i++) if (await page.isVisible('#ui-notice').catch(() => false)) await page.click('#ui-notice-ok, [data-act="notice-ok"]').catch(() => {});
 		if (file === 'special.html') {
-			await page.waitForFunction(() => typeof deckMode !== 'undefined' && deckMode);
 			await page.evaluate(async () => { await UmaSkillDeckCore.loadTrainingSources(); });
 		}
 		await page.evaluate(() => { window.__opened = []; window.open = (u, t) => { window.__opened.push([u, t]); return {}; }; });

@@ -5,7 +5,7 @@
 //  - 新UI の③は、skillList（②＋対象の遺伝子）→ マスター → 追加カタログ（進化スキルを除く）の順の辞書で照合し（common.js の照合はそのまま）、
 //    ②に無い名前に当たったものは結果（detectedSkills・skillStars・skillSources・matchReasons）から外して devOutsideScope に残す（開発ログに出す）。
 //  - ②の名前は skillList の表記のまま検出される（buildSkillDictionary は正規化後が同じ名前を先のもので残す）。②にしか無い名前も辞書に入る。
-//  - 旧UI（deckMode でない）は今までどおり skillList だけで照合し、全スキルの辞書は作らない。
+//  - 旧UI（skillList だけで照合）の検査は、旧UIを製品から消したので外した（T307・2026-12-23。保存値 'old' の人が新UIで開くことは blocks-307 が見る）
 // 行は作り物（OCR はしない。照合の関数に行をそのまま渡す）。名前はマスターから規則で選ぶ（ソースにスキル名を書かない）。
 
 export async function register105(env) {
@@ -105,29 +105,6 @@ export async function register105(env) {
 		} finally { await sp.page.context().close(); }
 	});
 
-	await block('T95全スキルで照合 ―― 旧UI（deckMode でない）は skillList だけで照合し、全スキルの辞書を作らない', async () => {
-		const sp = await open();
-		try {
-			const r = await sp.page.evaluate(() => {
-				const T = window.__t95;
-				const p = T.pair();
-				if (!p) return { nopair: true };
-				T.setScope([p.A]);
-				const lines = [T.line(p.B, 3, '0:0'), T.line(p.A, 1, '0:1')];
-				const saved = deckMode;
-				deckMode = false;
-				try {
-					const r1 = matchWithAllSkillNames(lines);
-					const r0 = matchAllSkillsWithStars(lines, skillList, skillIndex, ocrErrorDictionary);
-					return { same: JSON.stringify(T.det(r1)) === JSON.stringify(T.det(r0)), det: T.det(r1), noField: r1.devOutsideScope === undefined, noDict: allSkillNamesDict === null };
-				} finally { deckMode = saved; }
-			});
-			assert(!r.nopair, 'マスターに、正規化後の距離が許容の内の2つの名前がある（検査の前提）', r);
-			if (r.nopair) return;
-			assert(r.same && r.det.length === 1 && r.noField && r.noDict, '旧UI は matchAllSkillsWithStars(skillList) と同じ結果で、devOutsideScope も全スキルの辞書も無い', r);
-		} finally { await sp.page.context().close(); }
-	});
-
 	await block('T95全スキルで照合 ―― 開発ログに「全スキルで照合して②に無い名前に当たった行（捨てた）」が人ごとに出る', async () => {
 		const sp = await open();
 		try {
@@ -154,7 +131,7 @@ export async function register105(env) {
 		const fs = env.fs, path = env.path;
 		const sp = fs.readFileSync(path.join(env.REPO_ROOT, 'special.html'), 'utf8');
 		assert(/personResults\[p\] = applyFactorStrictMatch\(matchWithAllSkillNames\(matchLines\), matchLines\);/.test(sp), 'processImages は因子の絞り込みの前に matchWithAllSkillNames を通す', null);
-		assert((sp.match(/matchAllSkillsWithStars\(lines, /g) || []).length === 2 && (sp.match(/matchAllSkillsWithStars\(matchLines/g) || []).length === 0, 'common.js の照合を行で呼ぶのは matchWithAllSkillNames の中の2か所だけ（旧UI・全スキル）', null);
-		assert(/allSkillNamesDict = null;\r?\n\s*if \(deckMode\) \{ try \{ await UmaSkillDeckCore\.loadSkillEvolutions\(false\); \} catch \(e\) \{\} \}/.test(sp), 'processImages は押すたびに辞書を捨て、新UI では進化の一覧を待ってから照合する', null);
+		assert((sp.match(/matchAllSkillsWithStars\(lines, /g) || []).length === 1 && (sp.match(/matchAllSkillsWithStars\(matchLines/g) || []).length === 0, 'common.js の照合を行で呼ぶのは matchWithAllSkillNames の中の1か所だけ', null);
+		assert(/allSkillNamesDict = null;\r?\n\s*try \{ await UmaSkillDeckCore\.loadSkillEvolutions\(false\); \} catch \(e\) \{\}/.test(sp), 'processImages は押すたびに辞書を捨て、進化の一覧を待ってから照合する', null);
 	});
 }

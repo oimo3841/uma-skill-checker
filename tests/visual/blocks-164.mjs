@@ -129,6 +129,8 @@ window.__synth164 = (function () {
 })();
 `;
 
+import { USER_DATA } from './lib/fixtures.mjs';
+
 export async function register164(env) {
 	const { block, assert, browser, base, openPage } = env;
 	const openHost = async () => {
@@ -183,7 +185,7 @@ export async function register164(env) {
 	const SEC = '\\d+\\.\\d秒';
 	for (const page of ['special.html', 'exam.html']) {
 		await block('T161(3) ' + page + ': 開発ログに段ごとの秒の行（取り込み・動画・OCR・結合）', async () => {
-			const sp = await openPage(browser, base, page, { width: 375, height: 812 }, EMPTY);
+			const sp = await openPage(browser, base, page, { width: 375, height: 812 }, page === 'special.html' ? USER_DATA : EMPTY);
 			sp.page.setDefaultTimeout(120000);
 			try {
 				const r = await sp.page.evaluate(async () => {
@@ -213,9 +215,9 @@ export async function register164(env) {
 					window.Tesseract = { createWorker: async () => ({ loadLanguage: async () => {}, initialize: async () => {}, setParameters: async () => {}, terminate: async () => {} }) };
 					processPersonImages = async () => ({ lines: [], skipped: [], warned: [], geometry: null });
 					let ocrErr = null;
-					// UmaStar はスキルリストが空だと OCR の前に案内を出して戻る（①のテンプレートを選んでいない）。名前の並び（文字列の配列）を1つ入れる
-					if (typeof skillList !== 'undefined' && Array.isArray(skillList) && !skillList.length) skillList = ['スピードスター'];
-					let ocrRet = null; const toast = []; const st0 = window.showToast; window.showToast = (m) => { toast.push(m); }; const dm = typeof deckMode !== 'undefined' ? deckMode : null; if (dm) deckMode = false; try { ocrRet = await processImages({ keepClosed: true, quiet: true }); } catch (e) { ocrErr = String(e); } finally { window.Tesseract = T; processPersonImages = ppi; window.showToast = st0; if (dm) deckMode = dm; } ocrErr = ocrErr || (ocrRet === false ? "戻り値 false・" + toast.join("／") + "・files " + (typeof persons !== "undefined" ? persons.map((p) => p.files.length).join(",") : "?") : null);
+					// UmaStar は②のセットを選んでいないと OCR の前に案内を出して戻るので、選んでおく。青・赤と緑の読み取りはここでは見ない
+					if (typeof deckTemplateManager !== 'undefined') { deckTemplateManager.setSelectedId('tpl_demo01'); readTopBlueRed = async () => null; readGreenFactor = async () => null; }
+					let ocrRet = null; const toast = []; const st0 = window.showToast; window.showToast = (m) => { toast.push(m); }; try { ocrRet = await processImages({ keepClosed: true, quiet: true }); } catch (e) { ocrErr = String(e); } finally { window.Tesseract = T; processPersonImages = ppi; window.showToast = st0; } ocrErr = ocrErr || (ocrRet === false ? "戻り値 false・" + toast.join("／") + "・files " + (typeof persons !== "undefined" ? persons.map((p) => p.files.length).join(",") : "?") : null);
 					lines.ocr = devGeometry.filter((l) => /^\[時間\]/.test(l));
 					devGeometry.length = 0;
 					let stErr = null;

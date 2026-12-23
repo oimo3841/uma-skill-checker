@@ -205,12 +205,15 @@ export async function openPage(browser, base, file, viewport = { width: 1280, he
 
 /**
  * UmaStar OCR に「OCRが終わった状態」を作る。
- * 実際の操作と同じく、スキルリストを貼って解析ボタンを押してから、
+ * 対象スキルを PICK の12種にしてから（遺伝子は足さない・②の選択は変えない）、
  * 合成した行を本物の照合関数に通して結果表を描く。
  */
 export async function seedSpecialResults(page) {
-	await page.fill('#skill-list', PICK.map((s) => s.name).join('\n'));
-	await page.click('button[onclick="parseSkillList()"]');
+	await page.evaluate((names) => {
+		const dict = buildScopeSkillDictionary(names);
+		skillList = dict.list; skillIndex = dict.index;
+		skillOnlyList = skillList.slice(); factorOnlyList = []; factorNormSet = new Set(); factorMarkByNorm = new Map();
+	}, PICK.map((s) => s.name));
 	await page.waitForTimeout(300);
 	await page.evaluate((picked) => {
 		const mk = (offset, missing) => {

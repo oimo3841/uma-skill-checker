@@ -16,11 +16,11 @@ export async function register115(env) {
 	const root = REPO_ROOT || process.cwd();
 	const shot = async (page, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
-	/** exam.html を開く（uiMode='old' なら旧UI で開く） */
-	const open = async (w, theme, uiMode) => {
+	/** exam.html を開く */
+	const open = async (w, theme) => {
 		const mobile = w < 640;
 		const ctx = await browser.newContext({ viewport: { width: w, height: mobile ? 812 : 800 }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
-		await ctx.addInitScript(([t, m]) => { try { if (!sessionStorage.getItem('__t104e')) { sessionStorage.setItem('__t104e', '1'); localStorage.clear(); localStorage.setItem('uma-tools-theme', t); if (m) localStorage.setItem('uma-exam-ui-mode', m); } } catch (e) { /* 無ければよい */ } }, [theme, uiMode || null]);
+		await ctx.addInitScript((t) => { try { if (!sessionStorage.getItem('__t104e')) { sessionStorage.setItem('__t104e', '1'); localStorage.clear(); localStorage.setItem('uma-tools-theme', t); } } catch (e) { /* 無ければよい */ } }, theme);
 		const page = await ctx.newPage();
 		page.setDefaultTimeout(30000);
 		const errs = [];
@@ -108,14 +108,7 @@ export async function register115(env) {
 		assert(tool.href === 'deck-alpha.html' && tool.text === 'Deck (αテスト)' && tool.vis, 'ツール切り替えに「Deck (αテスト)」の行', tool);
 		assert(errs.length === 0, 'コンソールのエラー0', errs);
 		await ctx.close();
-		// 旧UI
-		const old = await open(1280, 'light');
-		await old.page.evaluate(() => exitNewUi());
-		await judge(old.page, 'a', false);
-		const oldState = await old.page.evaluate(() => ({ newUi, hidden: document.getElementById('deck-alpha-send-note').classList.contains('hidden'), runDeck: lastOcrRun.deck, melop: personMelop.every((m) => m === null), green: personGreen.every((g) => g === null) }));
-		assert(oldState.newUi === false && oldState.hidden, '旧UIでは出さない（F-29②）', oldState);
-		assert(oldState.runDeck === false && oldState.melop && oldState.green, '旧UIの判定では読まない（動きは今のまま）', oldState);
-		await old.ctx.close();
+		// 旧UIでは出さない・読まないことの検査は、旧UIを製品から消したので外した（T307・2026-12-23。保存値 'old' の人が新UIで開くことは blocks-307 が見る）
 	});
 
 	await block('T104 exam 送る ―― 232: 拡張モードを切っていても読む・コピーのボタンは出ない。旧UIの判定では読まない。読めなくても判定は続く', async () => {

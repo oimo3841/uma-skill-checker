@@ -305,8 +305,8 @@ export async function register135(env) {
 		assert(st === '画像を選ぶ', 'T123(2) UmaStar ③のタブ', st);
 		await sp.ctx.close();
 		const ex = await openExam(390, 'light');
-		const et = await ex.page.evaluate(() => ({ tab: document.querySelector('#step-tab-2 .step-tab-label').textContent, h2: document.querySelector('#old-step2-card h2').textContent }));
-		assert(et.tab === '画像を選ぶ' && et.h2 === '因子セットの画像を選ぶ', 'T123(2) UmaExam ②のタブと見出し', et);
+		const et = await ex.page.evaluate(() => ({ tab: document.querySelector('#step-tab-2 .step-tab-label').textContent }));
+		assert(et.tab === '画像を選ぶ', 'T123(2) UmaExam ②のタブ', et);
 		// 押して出る文: 画像が無いときのトースト（UmaExam。本物の showToast の文を読む）
 		const toast = await ex.page.evaluate(async () => {
 			for (let i = 0; i < 6; i++) persons[i].files = [];

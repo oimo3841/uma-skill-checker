@@ -72,14 +72,12 @@ export async function register174(env) {
 				const d = allSkillNamesDictionary();
 				allSkillNamesDict = d;
 				// ③の照合の入口（matchWithAllSkillNames）。巨歩が②の範囲の外なら devOutsideScope に移るので、どちらかにあればよい
-				const keep = deckMode;
-				deckMode = true;
 				let viaEntry;
-				try {
+				{
 					const res = matchWithAllSkillNames(kyoho.map((l) => Object.assign({}, l)));
 					const out = (res.devOutsideScope || []).find((o) => o.name === '巨歩');
 					viaEntry = res.detectedSkills.has('巨歩') ? { stars: res.skillStars['巨歩'], reason: res.matchReasons['巨歩'] } : (out ? { stars: out.stars, reason: out.reason } : null);
-				} finally { deckMode = keep; }
+				}
 				const runK = (lines) => {
 					const res = matchAllSkillsWithStars(lines, d.list, d.index, ocrErrorDictionary);
 					const at = typeof skillsByRowKey === 'function' ? skillsByRowKey(res, lines) : null;

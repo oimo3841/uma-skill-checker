@@ -453,7 +453,7 @@ export async function register114(env) {
 		page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
 		page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
 		await page.goto(base + '/special.html', { waitUntil: 'load', timeout: 60000 });
-		await page.waitForFunction(() => typeof deckMode !== 'undefined' && deckMode && skillList.length > 0, null, { timeout: 20000 });
+		await page.waitForFunction(() => typeof skillList !== 'undefined' && skillList.length > 0, null, { timeout: 20000 });
 		for (let i = 0; i < 3; i++) if (await page.isVisible('#ui-notice').catch(() => false)) await page.click('[data-act="notice-ok"]').catch(() => {});
 		await page.evaluate((sets) => {
 			const mk = (p) => {

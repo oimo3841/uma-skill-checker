@@ -8,13 +8,11 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	<!-- 画面の色（ライト／ダーク）。CSS より先に、同期で読む（<html> の data-theme を本文の描画より前に付けるため。中身は js/theme.js の冒頭） -->
 	<script src="js/theme.js?v=2026-12-23a"></script>
-	<!-- 新UIで開く人は、DOMContentLoaded で新UIの骨格に組み替わり前回のタブが開くまで、
-	     タブの並びと①②③の中身を見せない（旧UIの骨格〔スキルリストを貼る欄〕と、②が先に出てから前回のタブへ飛ぶのが見えないように）。
-	     印 data-boot が付くのは保存の UI が旧UI（'old'）でないときだけ。外すのは enterDeckMode（前回のタブを開いた直後）・exitDeckMode・initUiMode の最後。
-	     load でも必ず外す（組み替えが失敗しても中身が隠れたままにならないように）。保存データは読むだけ -->
+	<!-- DOMContentLoaded で前回のタブが開くまで、タブの並びと①②③の中身を見せない（②が先に出てから前回のタブへ飛ぶのが見えないように）。
+	     印 data-boot を外すのは enterDeckMode（前回のタブを開いた直後）と initUiMode の最後。
+	     load でも必ず外す（準備が失敗しても中身が隠れたままにならないように） -->
 	<script>
 		(function () {
-			try { if (localStorage.getItem('uma-special-ui-mode') === 'old') return; } catch (e) { /* 読めなければ新UI（initUiMode と同じ） */ }
 			var root = document.documentElement;
 			root.setAttribute('data-boot', '');
 			window.addEventListener('load', function () { root.removeAttribute('data-boot'); });
@@ -54,7 +52,7 @@
 	<!-- スキルセットOCRの読み取り本体（画質ゲート → カードの切り出し → OCR → マスター445種への照合 → 和集合）。
 	     common.js と skillset-cards.js のあとに読む。 -->
 	<script src="js/skillset-ocr.js?v=2026-12-23a"></script>
-	<!-- UmaSkill Deck連携モード用の共有モジュール（データ層・テンプレート管理UI・レコード書き込み）。
+	<!-- UmaSkill Deck と共有するモジュール（データ層・テンプレート管理UI・レコード書き込み）。
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-core.js?v=2026-12-23e"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
@@ -143,8 +141,6 @@
 			.main-card .step-tabs { margin-bottom: var(--uma-sp-1); }
 			.main-card .step-tab { padding: var(--uma-sp-1) 2px calc(var(--uma-sp-1) - 1px); } /* 下線 3px のぶん、下の余白を 1px 減らす */
 			.main-card .step-tabs { gap: 2px; }
-			/* 旧UIの注記など、ヘッダーの下に出る箱も左右の余白は main-card と揃える */
-			.old-ui-end-note { margin-inline: var(--uma-sp-1); }
 		}
 		/* 狭い幅（360px 以下）: ヘッダーの左右の余白（6px）と、右のボタンの間（4px）を詰めて、タイトル・レース条件・ボタンを1行に収める */
 		@media (max-width: 360px) {
@@ -446,20 +442,6 @@
 		.copy-source-hidden { position: absolute; width: 1px; height: 1px; margin: -1px;
 			padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-		/* 旧UIの画面先頭の注記（更新終了。2026-09-15 片道化）。共有CSSは触らず、このページに閉じる。
-		   色は css/tokens.css の警告の色（不透明。opacity は使わない。B節ルール9・F-7）。
-		   display は指定していないので hidden 属性はそのまま効く。 */
-		.old-ui-end-note {
-			margin-bottom: var(--uma-sp-6);
-			padding: var(--uma-sp-4) var(--uma-sp-5);
-			border: 1px solid var(--uma-warn-border);
-			border-radius: var(--uma-r-tool);
-			background: var(--uma-warn-bg);
-			color: var(--uma-warn-text);
-		}
-		.old-ui-end-note-title { margin: 0 0 var(--uma-sp-1); font-size: var(--uma-fs-md); line-height: var(--uma-lh-md); font-weight: 700; }
-		.old-ui-end-note-text { margin: 0; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-md); text-wrap: pretty; }
-		.old-ui-end-note-nb { white-space: nowrap; }  /* 「新UIへ」の途中で折り返さない（375px） */
 		/* 告知の文面の改行位置を整える（exam.html と同じ .nb） */
 		.nb { white-space: nowrap; }
 
@@ -764,7 +746,7 @@
 		.stitch-persons-seg .stitch-cols-btn { min-height: 36px; font-size: 12px; padding: 0 4px; }
 		.stitch-persons-seg .stitch-cols-btn:disabled { opacity: 1; color: var(--uma-off); background: var(--uma-off-bg); cursor: default; }   /* 薄くせず灰で示す */
 		/* 本育成結果のタブを見ている間は、親A・親B のための部品を隠す（「静止画｜動画」は見せる） */
-		body.skillres-on #stitch-set-note, body.skillres-on #tier-marks-row, body.skillres-on #tier-marks-status, body.skillres-on #stitch-parts-panel,
+		body.skillres-on #stitch-set-note, body.skillres-on #tier-marks-status, body.skillres-on #stitch-parts-panel,
 		body.skillres-on #adv-opts, body.skillres-on #preview-wrap, body.skillres-on #dev-wrap, body.skillres-on #quality-warn-wrap, body.skillres-on #error-wrap,
 		body.skillres-on #video-progress, body.skillres-on #video-error { display: none !important; }
 		/* 2列の模式図（下の .w2-* の値は幅を 100 とした実測） */
@@ -1037,7 +1019,7 @@
 					</div>
 				</div>
 
-				<!-- レース条件の部品。タイトルとボタンの間・ボタン寄せ。中身は core が描く（opts.raceSlot。新UIのときだけ） -->
+				<!-- レース条件の部品。タイトルとボタンの間・ボタン寄せ。中身は core が描く（opts.raceSlot） -->
 				<div id="hdr-race-slot" class="hdr-race" hidden></div>
 
 				<!-- 右側：アクションボタン群 -->
@@ -1096,27 +1078,6 @@
 								<span class="text-xs font-bold text-slate-800">お知らせ</span>
 							</button>
 						</div>
-					<!-- 新UI（UmaSkill Deck連携）と旧UI（手入力リスト）の切り替え。既定は旧UIで、
-					     押して初めて新UIになる（既存の使い方には一切影響させない）。
-					     ラベルは「Deck連携モード（ON/OFF）」だったが、開発の経緯を知らないと
-					     何が起きるのか分からないので、行き先そのものを書く形に変えた。
-					     アイコンは状態で変えない（付け替えると押すたびに形が変わって落ち着かない）。 -->
-					<!-- 新UIが既定になったので、このボタンは「戻る手段」として普通に置くだけでよい。
-					     以前あったNEWバッジ・脈打ち・吹き出しは、旧UIが既定だった頃の告知なので撤去した
-					     （いま旧UIにいるのは、モーダルを読んだうえで自分で戻った人だけ）。 -->
-					<!-- 色はこのツール自身の緑（Deck の色＝グレーは「Deck 行き」のものに限る。
-					     FABのDeck項目・Deckの引き出し・取り込み案内・告知の＜新機能＞の段）。
-					     新UIのあいだの点灯（.is-on）も css/shell.css がページのアクセントで描く。 -->
-					<!-- 【片道化・2026-09-15】旧UIは更新を終了した。新UIにいる間はこのボタンを出さず
-					     （新しく旧UIへ入る経路を塞ぐ）、旧UIにいる間だけ「新UIへ」として出す（出口は必ず残す）。
-					     出し入れは enterDeckMode()／exitDeckMode() が hidden 属性で行う。
-					     既定が新UIなので、初期表示で「旧UIへ」が一瞬見えないよう最初から hidden にしておく。
-					     .uma-btn[hidden] は css/common.css が display:none で押している（F-13）。 -->
-					<button id="deck-mode-btn" type="button" onclick="toggleDeckMode()" class="uma-btn uma-btn--secondary" hidden
-						title="以前のUIに戻します（スキルリストを手で貼り付ける形）">
-						<i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-						<span id="deck-mode-btn-label">旧UIへ</span>
-					</button>
 
 					<!-- 画面の色の切り替え。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
 					     いまの状態はアイコンで示し、読み上げの名前にも入れる（仕組みは js/theme.js。cycleTheme()） -->
@@ -1151,8 +1112,34 @@
 				<p class="text-xs text-slate-500 mt-1">読み取った白スキルを、いま編集しているスキルセットに追加します。金スキルは対象外です。</p>
 				<!-- src は開くときに SKILLSET_GUIDE_IMAGE から入れる（空なら画像を出さない＝無い画像を取りに行って 404 を出さない） -->
 				<img id="skillset-guide-img" alt="スキルセット詳細画面の例" class="mt-3 rounded-lg border border-slate-200 max-h-[50vh] w-auto mx-auto block" hidden onerror="this.hidden = true">
-				<!-- 新UIのあいだ、誤認識の読み替え辞書（#ocr-dict-box）をここに移す -->
-				<div id="skillset-guide-dict"></div>
+				<!-- 誤認識の読み替え辞書（任意） -->
+				<div id="skillset-guide-dict">
+					<details id="ocr-dict-box" class="group mt-4 rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden">
+						<summary class="flex items-center justify-between p-3.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+							<span class="flex items-center gap-2">
+								<i data-lucide="book-marked" class="w-4 h-4 text-slate-500"></i>
+								<span>誤認識の読み替え辞書（任意）</span>
+								<span id="dict-count-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-green-800"></span>
+							</span>
+							<i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+						</summary>
+						<div class="p-4 pt-1 border-t border-slate-200/60">
+							<!-- 何をするものかを1行で言い切り、書き方と入手先は箇条書きに分ける。 -->
+							<p class="text-[11px] text-slate-500 leading-relaxed mb-1.5">
+								OCRの読み取りミスを補正します。1行に1組ずつ記述してください。内容はブラウザに自動保存されます。
+							</p>
+							<ul class="text-[11px] text-slate-500 leading-relaxed list-disc list-outside pl-4 space-y-0.5 mb-2">
+								<li>フォーマット：<code class="px-1 rounded bg-slate-200 text-slate-700">誤った文字列 = 正しいスキル名</code>（<code class="px-1 rounded bg-slate-200 text-slate-700">→</code> や タブ区切りも可）</li>
+								<li>文字列の取得：下部の開発用ログ「誤字候補」「その他未一致」からコピーできます。</li>
+							</ul>
+							<textarea id="ocr-dict" oninput="parseOcrDictionary()" class="w-full h-24 text-xs p-3 rounded-xl border border-slate-200 bg-white focus:border-[var(--uma-control-mark)] focus:ring-2 focus:ring-[var(--uma-control-soft)] font-mono transition-all outline-none resize-y" placeholder="例：&#10;を回り〇 = 左回り○&#10;急隆下 = 急降下"></textarea>
+							<div class="mt-2 flex items-center justify-between">
+								<span id="dict-status" class="text-[11px] text-slate-500"></span>
+								<button type="button" onclick="clearOcrDictionary()" class="text-[11px] text-slate-500 hover:text-red-600 underline underline-offset-2 cursor-pointer">辞書をクリア</button>
+							</div>
+						</div>
+					</details>
+				</div>
 				<div class="mt-4 flex flex-wrap gap-2 justify-end">
 					<button type="button" class="uma-btn uma-btn--secondary" onclick="closeSkillsetGuide()">閉じる</button>
 					<button id="skillset-guide-pick" type="button" class="uma-btn uma-btn--primary" onclick="pickSkillsetScreenshots()">
@@ -1213,30 +1200,20 @@
 		</div>
 
 
-		<!-- 【片道化・2026-09-15】旧UIの画面先頭に常時出す注記。閉じるボタンは付けない
-		     （閉じられると状況が伝わらないため）。新UIでは出さない。
-		     出し入れは enterDeckMode()／exitDeckMode() が hidden 属性で行う。
-		     ①のタブの中ではなく手前に置いてあるのは、②のタブを開いているときも見えるようにするため。 -->
-		<div id="old-ui-end-note" class="old-ui-end-note" role="note" hidden>
-			<p class="old-ui-end-note-title">この画面は更新を終了しました</p>
-			<p class="old-ui-end-note-text">今後、新しい機能はこの画面には追加されません。<span class="old-ui-end-note-nb">画面上部の「新UIへ」</span>から、最新の画面に切り替えられます。</p>
-		</div>
-
 		<!-- ①②③は1枚のカードに重ね、タブで切り替える
 		     （縦に並べると、①は一度用意したら触らないのに、②へ行くたびに①の全高を通り過ぎることになるため）。 -->
 		<div class="main-card glass-card shadow-xs mb-6">
 			<!-- タブの id と画面の番号:
-			       step-tab-0 … ① 本育成編成（Deck連携モードだけ。旧UIでは hidden）
-			       step-tab-1 … ② 周回因子セット（旧UIでは「スキルリストを入力」）
+			       step-tab-0 … ① 本育成編成
+			       step-tab-1 … ② 周回因子セット
 			       step-tab-2 … ③ 画像をアップロード
-			     id は 0 始まり。id を振り直すと既存の処理と検査の参照が全部変わるため、
-			     画面の番号（丸数字の中身）は enterDeckMode / exitDeckMode が見えるタブの順に付け直す。 -->
+			     id は 0 始まり（画面の丸数字とは1つずれる）。id を振り直すと既存の処理と検査の参照が全部変わるので、このままにする。 -->
 			<!-- 共通の見出しの帯（セット名・✎・一覧・合計）。①②③の上に置き、スクロールしても画面の上に残す（sticky）。
-			     中身は core の createTemplateManager（setBar）が描く。新UIだけ（旧UIでは hidden） -->
+			     中身は core の createTemplateManager（setBar）が描く。準備ができるまで hidden（enterDeckMode が外す） -->
 			<div id="deck-set-bar" class="deck-set-bar" hidden></div>
 			<div class="step-tabs" role="tablist" aria-label="入力の手順" onkeydown="onStepTabKeydown(event)">
 				<button type="button" role="tab" class="step-tab" id="step-tab-0"
-					aria-controls="step-panel-0" aria-selected="false" tabindex="-1" onclick="selectStepTab(0)" hidden>
+					aria-controls="step-panel-0" aria-selected="false" tabindex="-1" onclick="selectStepTab(0)">
 					<span class="step-tab-num" aria-hidden="true">1</span>
 					<span class="step-tab-label">本育成編成</span>
 					<!-- 本育成で得るスキルの数（表に出ている●の数）。②の件数バッジと同じ位置・同じ形で、色だけ赤。
@@ -1245,22 +1222,22 @@
 				</button>
 				<button type="button" role="tab" class="step-tab" id="step-tab-1"
 					aria-controls="step-panel-1" aria-selected="true" tabindex="0" onclick="selectStepTab(1)">
-					<span class="step-tab-num" aria-hidden="true">1</span>
-					<span id="step1-title" class="step-tab-label">スキルリストを入力</span>
+					<span class="step-tab-num" aria-hidden="true">2</span>
+					<span id="step1-title" class="step-tab-label">因子周回</span>
 					<!-- ②の件数。①の件数と同じ形（.step-tab-badge）で、色だけ緑（揃っている＝--ready）。
 					     出し入れは class の hidden で行う（JS が4か所で付け外ししている）。 -->
 					<span id="skill-count-badge" class="hidden step-tab-badge step-tab-badge--ready"></span>
 				</button>
 				<button type="button" role="tab" class="step-tab" id="step-tab-2"
 					aria-controls="step-panel-2" aria-selected="false" tabindex="-1" onclick="selectStepTab(2)">
-					<span class="step-tab-num" aria-hidden="true">2</span>
+					<span class="step-tab-num" aria-hidden="true">3</span>
 					<span class="step-tab-label">画像を選ぶ</span>
 					<!-- 隠れている側の状況が分かるよう、アップロード済みの枚数をここに出す -->
 					<span id="image-count-badge" class="step-tab-badge" hidden></span>
 				</button>
 			</div>
 
-			<!-- ① 本育成編成（Deck連携モードだけ）。中身（編成パネル）は js/uma-skill-deck-core.js の
+			<!-- ① 本育成編成。中身（編成パネル）は js/uma-skill-deck-core.js の
 			     createRosterPanel() が #deck-roster-panel に描画する。選ばなくても②だけで使える（任意）。 -->
 			<div id="step-panel-0" class="step-panel" role="tabpanel" aria-labelledby="step-tab-0" hidden>
 				<!-- 見出しの行は置かない（パネルの名前は下の aria-label に残す） -->
@@ -1269,31 +1246,11 @@
 
 			<div id="step-panel-1" class="step-panel" role="tabpanel" aria-labelledby="step-tab-1">
 
-			<div id="manual-skill-body">
-			<p class="text-xs text-slate-500 mb-3">スプレッドシートから1列分（改行区切り）コピーしてそのまま貼り付けできます。親A〜祖B2まで、すべてに対して同じリストで照合します。</p>
-
-			<textarea id="skill-list" class="w-full h-28 text-xs md:text-sm p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-[var(--uma-control-mark)] focus:ring-2 focus:ring-[var(--uma-control-soft)] font-mono transition-all outline-none resize-y" placeholder="例：&#10;根幹距離○&#10;右回り○&#10;直線コース○"></textarea>
-
-			<div class="mt-3 flex items-center justify-between gap-3">
-				<div class="flex items-center gap-2">
-					<button type="button" onclick="parseSkillList()" class="uma-btn uma-btn--neutral">
-						<i data-lucide="list-checks" class="w-4 h-4"></i>
-						<span>リストを解析する</span>
-					</button>
-					<button type="button" onclick="clearSkillList()" class="uma-btn uma-btn--secondary">
-						<i data-lucide="eraser" class="w-4 h-4"></i>
-						<span>クリア</span>
-					</button>
-				</div>
-				<div id="skill-count" class="text-xs font-medium text-slate-500"></div>
-			</div>
-			</div><!-- /#manual-skill-body -->
-
-			<!-- ===== UmaSkill Deck連携モードのテンプレート選択 =====
+			<!-- ===== UmaSkill Deck と共有するテンプレートの選択 =====
 			     中身（一覧・編集・スキル選択モーダル）は js/uma-skill-deck-core.js が描画する。
 			     uma-skill-deck.html と同じコンポーネント・同じlocalStorageを共有するため、
 			     ここで作成・編集したテンプレートはUmaSkill Deck側にもそのまま反映される。 -->
-			<div id="deck-skill-body" class="hidden">
+			<div id="deck-skill-body">
 				<div id="deck-loading-note" class="text-xs text-slate-500 mb-3">テンプレートを読み込んでいます…</div>
 				<!-- ② 周回因子セット。編成（①）は別のタブ #step-panel-0。
 				     見出しはタブが担うので、ここには枠も見出しも置かない。 -->
@@ -1323,36 +1280,6 @@
 					</div>
 				</div>
 			</div>
-
-			<!-- 誤認識の読み替え辞書（任意）。新UIでは「スクショで追加」の小窓（#skillset-guide-dict）へ移す（enterDeckMode）。
-			     旧UIではここ（#ocr-dict-home）に戻す。保存の形・中身・効く処理は変えない（id はそのまま） -->
-			<div id="ocr-dict-home">
-			<details id="ocr-dict-box" class="group mt-4 rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden">
-				<summary class="flex items-center justify-between p-3.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-					<span class="flex items-center gap-2">
-						<i data-lucide="book-marked" class="w-4 h-4 text-slate-500"></i>
-						<span>誤認識の読み替え辞書（任意）</span>
-						<span id="dict-count-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-green-800"></span>
-					</span>
-					<i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
-				</summary>
-				<div class="p-4 pt-1 border-t border-slate-200/60">
-					<!-- 何をするものかを1行で言い切り、書き方と入手先は箇条書きに分ける。 -->
-					<p class="text-[11px] text-slate-500 leading-relaxed mb-1.5">
-						OCRの読み取りミスを補正します。1行に1組ずつ記述してください。内容はブラウザに自動保存されます。
-					</p>
-					<ul class="text-[11px] text-slate-500 leading-relaxed list-disc list-outside pl-4 space-y-0.5 mb-2">
-						<li>フォーマット：<code class="px-1 rounded bg-slate-200 text-slate-700">誤った文字列 = 正しいスキル名</code>（<code class="px-1 rounded bg-slate-200 text-slate-700">→</code> や タブ区切りも可）</li>
-						<li>文字列の取得：下部の開発用ログ「誤字候補」「その他未一致」からコピーできます。</li>
-					</ul>
-					<textarea id="ocr-dict" oninput="parseOcrDictionary()" class="w-full h-24 text-xs p-3 rounded-xl border border-slate-200 bg-white focus:border-[var(--uma-control-mark)] focus:ring-2 focus:ring-[var(--uma-control-soft)] font-mono transition-all outline-none resize-y" placeholder="例：&#10;を回り〇 = 左回り○&#10;急隆下 = 急降下"></textarea>
-					<div class="mt-2 flex items-center justify-between">
-						<span id="dict-status" class="text-[11px] text-slate-500"></span>
-						<button type="button" onclick="clearOcrDictionary()" class="text-[11px] text-slate-500 hover:text-red-600 underline underline-offset-2 cursor-pointer">辞書をクリア</button>
-					</div>
-				</div>
-			</details>
-			</div><!-- /#ocr-dict-home -->
 
 			</div><!-- /#step-panel-1 -->
 
@@ -1414,24 +1341,12 @@
 			<!-- 結合の注記。**exam.html と同じ文面**にしてある。片方を直すときはもう片方も直すこと。 -->
 			<p id="stitch-set-note" class="mt-1.5 text-[11px] text-slate-400 text-center">※親Aセット・親Bセットそれぞれで1枚にまとめて結合画像を生成します。</p>
 
-			<!-- 分類の印を結合画像に付けるかの切り替え（C-58 の作業C。段5〔C-227〕から印ではなく種類の枠。保存キー・id は同じ）。結果画像の見た目が変わる設定なので、
-			     切り替えてもその場では何も変わらない引き出しの中ではなく、**結合を始める場所**に置く
-			     （C-30 で exam に入れたときと同じ判断）。既定は ON ―― 印が出るのは②で周回因子セットを
-			     選んだときだけで、選ぶこと自体が利用者の明示的な操作なので、そこから更にもう一段
-			     チェックを入れさせる意味が薄いため（exam の属性アイコンが既定 OFF なのは、あちらが
-			     対象スキルを選ばない＝誰の画像にも勝手に付くため）。保存キー uma-special-tier-marks。 -->
-			<label id="tier-marks-row" class="mt-2 flex items-center justify-center gap-2 text-[11px] text-slate-500 cursor-pointer select-none">
-				<input type="checkbox" id="opt-tier-marks" class="rounded text-[var(--uma-control)] focus:ring-[var(--uma-focus-ring)] w-4 h-4" checked onchange="setTierMarksEnabled(this.checked)">
-				<span>種類の枠（周回サポカ・サポカ外・その他）を付ける</span>
-			</label>
-			<!-- 「結合画像の設定」。新UI では上の「種類の枠」のチェックの代わりにこれを出す
-			     （旧UI は上のチェック。出し分けは updateStitchPartsPlacement）。
+			<!-- 「結合画像の設定」。
 			     中身は renderStitchPartsPanel（チェック＋模式図。UmaExam の「結合画像の設定」と同じ形）。保存キーは uma-special-stitch-parts -->
-			<div id="stitch-parts-panel" hidden></div>
+			<div id="stitch-parts-panel"></div>
 
 			<!-- 印を付けられるかどうかの状態表示。
-			     結合はOCRと独立して押せるので、OCRを回していない・周回因子セットを選んでいない・
-			     旧UIにいる、のいずれでも**印が黙って出ない**状態になる。押したあとのトーストではなく**押す前に読める場所**へ出す。
+			     結合はOCRと独立して押せるので、OCRを回していない・周回因子セットを選んでいない、のどちらでも**印が黙って出ない**状態になる。押したあとのトーストではなく**押す前に読める場所**へ出す。
 			     文面の組み立ては tierMarksStatusText()。 -->
 			<p id="tier-marks-status" class="mt-1 text-[11px] text-center leading-relaxed"></p>
 
@@ -1497,7 +1412,7 @@
 		// skillOnlyList … 「スキル」と付く数を数えるのはこちら（因子を含めない）。
 		// factorOnlyList… 選んでいる節（B・C）の因子だけ。因子の数はここから出す。
 		//                 **表に出すときは節ごとに数え直して並べる**（countFactorsByScope）。
-		// 3つは onDeckScopeSelected() / parseSkillList() が同時に作り直す（片方だけ古い、が起きないように）。
+		// 3つは onDeckScopeSelected() が同時に作り直す（片方だけ古い、が起きないように）。
 		let skillList = [];
 		let skillOnlyList = [];
 		let factorOnlyList = [];
@@ -1611,7 +1526,6 @@
 			renderPersonUploadGrid();
 			restoreOcrDictionary();
 			initStitchSaveName();
-			loadTierMarksChoice();
 			// 結合画像の設定: ③（模式図つき）・結合画像の引き出しの中（模式図つき・見出しなし）・右下のボタン群のパネル（模式図・見出しなし）の3か所に置き、保存値を読む
 			renderStitchPartsPanel(document.getElementById('stitch-parts-panel'), { idPrefix: '' });
 			renderStitchPartsPanel(document.getElementById('stitch-parts-panel-drawer'), { idPrefix: 'drawer-', title: false });
@@ -1619,11 +1533,8 @@
 			loadStitchParts();
 			// 引き出しの中のタブを初期状態（どちらも「（なし）」で押せない）にする
 			updateResultTabs();
-			// どちらのUIで開くかを決める（未読なら新UI＋告知モーダル）。
-			// 初期化が済んでから出したいので、ここを通す時点で他の準備は終わっている。
+			// 前回のタブを開き、未読のお知らせがあれば出す。他の準備が終わってから
 			initUiMode();
-			// Deck の入口は新UIのあいだだけ出す
-			// （マークアップ側にも hidden を書いてあるが、状態を1か所で決められるようここでも通す）。
 			updateDeckEntryVisibility();
 			if (window.lucide) lucide.createIcons();
 		});
@@ -1702,41 +1613,6 @@
 			setTimeout(() => {
 				toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
 			}, 2500);
-		}
-
-		function parseSkillList() {
-			const input = document.getElementById('skill-list').value.trim();
-			if (!input) { showToast('スキルリストを入力してください'); return; }
-			skillList = input.split(/[\n,\t]/).map(s => s.trim()).filter(s => s.length > 0);
-			if (skillList.length === 0) { showToast('有効なスキルが見つかりません'); return; }
-			// 旧UIには因子の節（B・C）が無いので、3本立ては「全部スキル」になる
-			skillOnlyList = skillList.slice();
-			factorOnlyList = [];
-			factorNormSet = new Set();
-			factorMarkByNorm = new Map();
-			// ◎ は因子の画面に出ないので照合の索引に入れない（○ と正規化が同じなので、入れると ○ の行が ◎ でも出る）。
-			// リスト（skillList）には残す。◎ だけを書いたときは、○ の行は出ない
-			skillIndex = skillList.filter(raw => !isDoubleCircleSkillName(raw)).map(raw => ({ raw: raw, norm: normalizeText(raw) }));
-
-			document.getElementById('skill-count').textContent = '✓ ' + skillList.length + '個解析完了';
-			const badge = document.getElementById('skill-count-badge');
-			badge.textContent = skillList.length + '種';
-			badge.classList.remove('hidden');
-			showToast(skillList.length + '種をセットしました');
-			parseOcrDictionary(); // 辞書に書かれたスキル名がリストに存在するか再確認する
-			updateProcessBtn();
-		}
-
-		function clearSkillList() {
-			document.getElementById('skill-list').value = '';
-			skillList = [];
-			skillIndex = [];
-			document.getElementById('skill-count').textContent = '';
-			const badge = document.getElementById('skill-count-badge');
-			badge.textContent = '';
-			badge.classList.add('hidden');
-			updateProcessBtn();
-			showToast('入力したスキルリストをクリアしました');
 		}
 
 		/* ============================================================
@@ -1837,7 +1713,7 @@
 				stitchOnePerson: (files, label) => stitchOnePerson(files, label),
 				attachSaveName: (a) => stitchAttachSaveName(a, currentStitchSaveName),
 				// 手で色を付ける・見出しの行の形（UmaExam は渡さない）
-				color: { offered: () => deckMode, setDlContent: setStitchDlContent },
+				color: { offered: () => true, setDlContent: setStitchDlContent },
 				toast: (text) => showToast(text),
 				onChange: () => renderPersonSetTabs(),
 				storageKey: 'uma-special-skillres-form',
@@ -2380,8 +2256,8 @@
 			if (combinedInProgress) return;
 			const anyFiles = persons.some(p => p.files.length > 0);
 			// 一体のボタンの押せる条件は、対象スキルセットが空でなく、画像が1枚以上あること（exam とは条件が違う）。
-			// 新UIでは遺伝子がいつも辞書に入るので、辞書（skillList）ではなく②のスキルの数で見る
-			const hasSkills = deckMode ? !!(deckScope && deckScope.skillIds && deckScope.skillIds.length > 0) : skillList.length > 0;
+			// 遺伝子がいつも辞書に入るので、辞書（skillList）ではなく②のスキルの数で見る
+			const hasSkills = !!(deckScope && deckScope.skillIds && deckScope.skillIds.length > 0);
 			const canOcr = (hasSkills && anyFiles);
 			const comboBtn = document.getElementById('process-stitch-btn');
 			// 動画を取り込んでいる間は、枠の中身がまだ決まっていないので処理のボタンも押せない
@@ -2389,7 +2265,7 @@
 			const stitchBtn = document.getElementById('stitch-btn');
 			if (stitchBtn) stitchBtn.disabled = !anyFiles || !!videoBusy || videoRefreshBusy >= 0;
 			updateImageCountBadge();
-			// 結合ボタンの下の状態表示。UIの切り替え・対象スキルセットの選択・画像の増減は
+			// 結合ボタンの下の状態表示。対象スキルセットの選択・画像の増減は
 			// すべてここを通るので、状態表示の更新もここへ乗せる（呼び忘れが起きない）。
 			updateTierMarksStatus();
 			// 画像が増減したら、結合画像の「画像を更新」が押せるかも見直す
@@ -2405,24 +2281,21 @@
 		 * ②のタブの #skill-count-badge、画像の枚数は③のタブの #image-count-badge が受け持つ
 		 * （隠れている側を見に行かなくても、足りているか分かるようにするため）。
 		 * ============================================================ */
-		// タブは 0（①本育成編成。Deck連携モードだけ）・1（②周回因子セット／旧UIはスキルリスト）・2（③画像）。
+		// タブは 0（①本育成編成）・1（②周回因子セット）・2（③画像）。
 		// id の番号と画面の丸数字は別物（html 側のコメント参照）。
 		const STEP_TAB_IDS = [0, 1, 2];
 		// 「レース指定なし／本育成編成なし」のときの印（core の onNoPlanChange が入れる）。①のタブを薄くして押せなくする。丸数字は付け直さない
 		let noPlanMode = false;
-		function visibleStepTabs() {
-			return STEP_TAB_IDS.filter(k => { const t = document.getElementById('step-tab-' + k); return t && !t.hidden; });
-		}
-		/** 押して移れるタブ（←→キー・スワイプが使う）。見えているタブから、無効にした①を除く */
+		/** 押して移れるタブ（←→キー・スワイプが使う）。無効にした①を除く */
 		function usableStepTabs() {
-			return visibleStepTabs().filter(k => !(noPlanMode && k === 0));
+			return STEP_TAB_IDS.filter(k => !(noPlanMode && k === 0));
 		}
 		// 前回開いていたタブ。F5 で戻る。書き出しの対象外（umaSkillDeck:userData の外）。初めての訪問は①（本育成編成）
 		const STEP_TAB_STORAGE_KEY = 'umaSkillDeck:stepTab';
-		// opts.noSave … 画面の組み替え（新UI／旧UIの切り替えの途中）で自動に開くときは、記憶を書き換えない
+		// opts.noSave … 自動で開くとき（起動・本育成編成なしへの切り替え）は、記憶を書き換えない
 		function selectStepTab(n, opts) {
 			if (noPlanMode && Number(n) === 0) n = 1;   // 本育成編成なしのときは①を開かない
-			if (deckMode && !(opts && opts.noSave) && STEP_TAB_IDS.indexOf(Number(n)) !== -1) writeStored(STEP_TAB_STORAGE_KEY, String(Number(n)));
+			if (!(opts && opts.noSave) && STEP_TAB_IDS.indexOf(Number(n)) !== -1) writeStored(STEP_TAB_STORAGE_KEY, String(Number(n)));
 			// どのタブを見ているかの印（CSS が①のタブだけ、本文の下の余白を詰めて表を画面いっぱいにする）
 			document.body.setAttribute('data-step-tab', String(n));
 			STEP_TAB_IDS.forEach(k => {
@@ -2437,15 +2310,8 @@
 			// 下に固定した欄はその場で出し入れする（ResizeObserver は次の描画まで遅れ、1こま欄の無い③・上がらないナビが見えるため）
 			syncUploadBar();
 		}
-		// 見えているタブの順に丸数字を 1 から付け直す（①が隠れる旧UIでは②③が 1・2 になる）
-		function renumberStepTabs() {
-			visibleStepTabs().forEach((k, i) => {
-				const num = document.querySelector('#step-tab-' + k + ' .step-tab-num');
-				if (num) num.textContent = String(i + 1);
-			});
-		}
 
-		// WAI-ARIA のタブの作法：←→で隣へ、Home/Endで端へ（移動と同時に切り替える）。隠れているタブは飛ばす
+		// WAI-ARIA のタブの作法：←→で隣へ、Home/Endで端へ（移動と同時に切り替える）。無効にした①は飛ばす
 		function onStepTabKeydown(e) {
 			const tabs = usableStepTabs();
 			const cur = tabs.find(k => document.getElementById('step-tab-' + k).getAttribute('aria-selected') === 'true');
@@ -2464,7 +2330,7 @@
 
 		/* ---------- スマホでスクロールしても残す帯の高さ ----------
 		   タイトルの行の高さ＋帯（#deck-set-bar・sticky）の高さを --usd-sticky-top に入れる。①の表の列見出しと②の入口の行（どちらもスマホだけ sticky）は、
-		   この値を top にして帯の直下に残る。帯が隠れている（旧UI）ときは帯の高さを 0 とする。
+		   この値を top にして帯の直下に残る。帯が隠れている（準備中）ときは帯の高さを 0 とする。
 		   帯の top にはタイトルの高さ（--site-header-h）を入れる */
 		function syncStickyTop() {
 			const header = document.querySelector('header.site-header');
@@ -2506,7 +2372,7 @@
 		let swipeStart = null;
 		document.addEventListener('touchstart', (e) => {
 			swipeStart = null;
-			if (!deckMode || e.touches.length !== 1 || anyLayerOpen() || swipeBlockedAt(e.target)) return;
+			if (e.touches.length !== 1 || anyLayerOpen() || swipeBlockedAt(e.target)) return;
 			const t = e.touches[0];
 			swipeStart = { x: t.clientX, y: t.clientY, scrollers: UmaSkillDeckCore.swipeScrollersAt(e.target, document.body) };
 		}, { passive: true });
@@ -2728,12 +2594,12 @@
 			if (landscapeBusy && !(opts && opts.images)) await landscapeReady();   // 横画面の画像の切り出しを待つ
 			const images = (opts && opts.images) || capturePersonImages();
 			// 対象の遺伝子は押した時点の①の距離・脚質・バ場の指定で決める（辞書をここで作り直す。結合画像の写しの geneNames も同じ時点）
-			if (deckMode && deckTemplateManager) onDeckScopeSelected(deckTemplateManager.getSelection());
+			if (deckTemplateManager) onDeckScopeSelected(deckTemplateManager.getSelection());
 			if (skillList.length === 0) {
 				// 足りないのは②なので、案内だけ出して放置せずタブごと連れて行く
 				// （③のタブから押すボタンなので、②は隠れている）。
 				selectStepTab(1);
-				showToast(deckMode ? 'テンプレートを選択してください' : 'スキルリストを解析してください');
+				showToast('テンプレートを選択してください');
 				return false;
 			}
 			const anyFiles = images.files.some(files => files.length > 0);
@@ -2796,9 +2662,9 @@
 				// 全スキルの名前の辞書は、この OCR のあいだ1つを使い回す（②・遺伝子・読み込み済みのデータが変わるので押すたびに作り直す）。
 				// 進化スキルを辞書から外すには進化の一覧が要るので、読めていなければ先に待つ（読めなくても照合は続ける＝外さないだけ）
 				allSkillNamesDict = null;
-				if (deckMode) { try { await UmaSkillDeckCore.loadSkillEvolutions(false); } catch (e) {} }
+				try { await UmaSkillDeckCore.loadSkillEvolutions(false); } catch (e) {}
 				// 金スキルを辞書から外すには skill-pt.json のレアリティが要る。起動時に読み始めているので、読み終えていなければ待つ
-				if (deckMode) { try { if (!UmaSkillDeckCore.getSkillPtData().meta.loaded) await UmaSkillDeckCore.loadSkillPtData(false); } catch (e) {} }
+				try { if (!UmaSkillDeckCore.getSkillPtData().meta.loaded) await UmaSkillDeckCore.loadSkillPtData(false); } catch (e) {}
 
 				// ％の分母は画像のある人数（6枠の数で割ると、3人だと 33% で止まって見える）。分子は先に済んだ人数
 				const ocrTotal = images.files.filter(files => files.length > 0).length;
@@ -2822,19 +2688,15 @@
 					runs[p] = run;
 					await Promise.race([prepared, run]);
 					ocrPrepMs += performance.now() - tp;
-					// Deck α へ送るときの緑因子（継承固有）。新UI のときだけ読む。読めなくても判定は続ける
-					if (deckMode) {
-						greens[p] = readGreenFactor(worker, files).catch(() => null);
-						if (!pool) await greens[p];
-					}
+					// Deck α へ送るときの緑因子（継承固有）。読めなくても判定は続ける
+					greens[p] = readGreenFactor(worker, files).catch(() => null);
+					if (!pool) await greens[p];
 				}
-				// Deck α へ送るときの青・赤因子。新UI のときだけ読む。白スキルの照合に影響しないよう、全員の読み取りのあとで読む。読めなくても判定は続ける
-				if (deckMode) {
-					for (let p = 0; p < persons.length; p++) {
-						if (images.files[p].length === 0) continue;
-						tops[p] = readTopBlueRed(pool ? pool.worker() : worker, images.files[p]).catch(() => null);
-						if (!pool) await tops[p];
-					}
+				// Deck α へ送るときの青・赤因子。白スキルの照合に影響しないよう、全員の読み取りのあとで読む。読めなくても判定は続ける
+				for (let p = 0; p < persons.length; p++) {
+					if (images.files[p].length === 0) continue;
+					tops[p] = readTopBlueRed(pool ? pool.worker() : worker, images.files[p]).catch(() => null);
+					if (!pool) await tops[p];
 				}
 				for (let p = 0; p < persons.length; p++) {
 					const files = images.files[p];
@@ -2846,19 +2708,17 @@
 					if (result.warned.length > 0) warnedAll.push.apply(warnedAll, result.warned);
 					// 因子は照合の後で絞る（言い切れないものを落とす）。スキルの判定には触らない
 					// レース条件で外した遺伝子の行は照合に回さない（行の番号は保つ。写しの行〔personLines〕はそのまま）
-					// 新UI では全スキルの名前で照合し、②（と対象の遺伝子）に無い名前に当たった行は捨てる（matchWithAllSkillNames）
+					// 全スキルの名前で照合し、②（と対象の遺伝子）に無い名前に当たった行は捨てる（matchWithAllSkillNames）
 					const matchLines = maskOutOfScopeFactorLines(result.lines);
 					personResults[p] = applyFactorStrictMatch(matchWithAllSkillNames(matchLines), matchLines);
 					personLines[p] = result.lines;
 					personGeometry[p] = result.geometry;
 					if (window.UmaDeckImages) deckAlphaOcrToken[p] = UmaDeckImages.tokenOf(files);
-					if (deckMode) personGreen[p] = await greens[p];
+					personGreen[p] = await greens[p];
 					ocrEnds.push(PERSON_LABELS[p] + ' ' + ocrClock.sec(readEnds[p] != null ? readEnds[p] : performance.now() - ocrT0));
 				}
-				if (deckMode) {
-					for (let p = 0; p < persons.length; p++) if (tops[p]) personTop[p] = await tops[p];
-					ocrEnds.push('青と赤の因子 ' + ocrClock.sec(performance.now() - ocrT0));
-				}
+				for (let p = 0; p < persons.length; p++) if (tops[p]) personTop[p] = await tops[p];
+				ocrEnds.push('青と赤の因子 ' + ocrClock.sec(performance.now() - ocrT0));
 				ocrStage = null;
 			} catch (err) {
 				console.error(err);
@@ -3388,12 +3248,10 @@
 		 * OCRを回していない人・セットを選んでいないときは、種類が分からないので1つも描かない。
 		 */
 		// parts … 結合画像の設定（stitchPartsNow の値。省略なら今の設定）。
-		//   新UI で分類マーカーが OFF（シンプル）なら、②で選んだスキルを全部同じ緑（STITCH_SIMPLE_COLOR）で囲む。ON なら種類の色。
-		//   旧UI は「種類の枠」が OFF なら1つも描かない
+		//   分類マーカーが OFF（シンプル）なら、②で選んだスキルを全部同じ緑（STITCH_SIMPLE_COLOR）で囲む。ON なら種類の色。
 		// skip … 手で色を付けたパネル（{ box, c }）。そのパネルには分類マーカーを描かない（数・凡例・左右の端は、描いたときと同じ）
 		function drawFactorFramesOnPerson(canvas, personIdx, parts, skip) {
 			const opt = parts || stitchPartsNow();
-			if (opt.legacy && !opt.marker) return 0;
 			const geo = personGeometry[personIdx];
 			const lines = personLines[personIdx];
 			const res = personResults[personIdx];
@@ -3405,7 +3263,7 @@
 					': 列がちょうど2本にならない画像があり、置き場所を決められないため枠を描きませんでした');
 				return 0;
 			}
-			const kindByName = (opt.legacy || opt.marker) ? stitchKindByName() : stitchSimpleKindByName();
+			const kindByName = opt.marker ? stitchKindByName() : stitchSimpleKindByName();
 			const geneSet = new Set(stitchGeneNames());
 			// rowKey（"画像の番号:行の番号"）→ 種類
 			const kindByRowKey = {};
@@ -3650,7 +3508,7 @@
 		 *    6枚より少なければ左上から詰める。0枚なら見出しだけ。高さは枚数で変えない。理論値SP が取れなければ見出しだけ。
 		 *  ・「理論値SP」の欄は6行（見出し・「合計 Pt／N種／状態」・「①　本育成編成：N Pt」・「②　因子周回：N Pt」・
 		 *    「・継承固有N種／ヒントLvN含む」・「・共通スキルヒントLvN」）。上段の高さはこの6行が入る 228。
-		 *  ・旧UI と「OCRしない結合」のうち写しにセットが無いときは描かない。
+		 *  ・写しにセットが無いときは描かない。
 		 * 画像に描く文字列に、画面の部品の番号（①②③）は使わない（②は「因子周回スキル」）。
 		 * 例外は上段の見出し（①本育成編成・②因子周回編成）と理論値SP の内訳（「①　本育成編成：」「②　因子周回：」の行）だけ。
 		 * 凡例・表・タイトルには使わない。
@@ -3779,9 +3637,9 @@
 		// OCR を押した時点の②の選択と結果の写し。表の行・★・種類・バーの文字は、この写しから描く
 		let stitchSnapshot = null;
 
-		/** OCR を押した時点の写し（結果は OCR が済んでから results に入れる）。Deck連携でセットを選んでいないときは表を作らない */
+		/** OCR を押した時点の写し（結果は OCR が済んでから results に入れる）。セットを選んでいないときは表を作らない */
 		function captureStitchSnapshot() {
-			const entries = (deckMode && deckScope) ? UmaSkillDeckCore.getSkillEntries(deckScope.skillIds)
+			const entries = deckScope ? UmaSkillDeckCore.getSkillEntries(deckScope.skillIds)
 				.map(e => ({ id: e.id, name: e.name }))
 				.sort((a, b) => UmaSkillDeckCore.compareGameOrder(a.id, b.id)) : [];
 			// ボタンの中に鉛筆と N/10 もあるので、名前の部分だけを読む
@@ -3826,13 +3684,13 @@
 		}
 
 		/**
-		 * 写しのうち上段とタイトルの材料。セットがあるとき（Deck連携でセットを選んでいる）だけ。旧UI などは null（上段を描かない）。
+		 * 写しのうち上段とタイトルの材料。セットを選んでいるときだけ。選んでいなければ null（上段を描かない）。
 		 * umaId・rosterCards（本育成のカード。空きの枠は除く）・factorCards（因子周回のカード＝オススメサポの「追加」で書かれたもの）・
 		 * sp（理論値SP の数字と文字だけ。取れなければ null）。
 		 * 参照は持たない（あとで画面が変わっても写しのまま）
 		 */
 		function captureStitchSetPart() {
-			if (!(deckMode && deckScope)) return null;
+			if (!deckScope) return null;
 			let roster = null;
 			try { roster = deckRosterPanel ? deckRosterPanel.getRoster() : null; } catch (e) { roster = null; }
 			// 本育成編成なしのときは、①（育成ウマ娘・本育成のカード）と理論値SP を写さない。因子周回のカードは写す
@@ -3870,7 +3728,7 @@
 		/** シンプルの枠: ②で選んだスキルの名前 → 'simple'。OCR の写しがあればその②（押した時点）、無ければ今の②。シナリオ因子・遺伝子は入らない */
 		function stitchSimpleKindByName() {
 			const entries = stitchSnapshot ? stitchSnapshot.entries
-				: ((deckMode && deckScope) ? UmaSkillDeckCore.getSkillEntries(deckScope.skillIds) : []);
+				: (deckScope ? UmaSkillDeckCore.getSkillEntries(deckScope.skillIds) : []);
 			const out = {};
 			(entries || []).forEach(e => { if (e && e.name) out[e.name] = 'simple'; });
 			return out;
@@ -3878,7 +3736,7 @@
 
 		/**
 		 * バーの文字（「セット名｜[題]育成ウマ娘｜レース条件」）。無い部分は抜く（「｜｜」にしない）。
-		 * 育成ウマ娘は写しにセットがあるときだけ（旧UI は「セット名｜レース条件」）。未設定・引けない ID は抜く
+		 * 育成ウマ娘は写しにセットがあるときだけ。未設定・引けない ID は抜く
 		 */
 		function stitchBarText(snap) {
 			if (!snap) return '';
@@ -3951,7 +3809,7 @@
 
 		/**
 		 * 両側を削った Canvas（範囲は stitchPanelRange。削らないときは元の Canvas をそのまま返す）。
-		 * 返す Canvas に _sideCrop（{ L, R, ok, reason?, frameChecked, srcW }）を添える。枠を描いた後の Canvas に使う（旧UI・OCRしない結合でも）。
+		 * 返す Canvas に _sideCrop（{ L, R, ok, reason?, frameChecked, srcW }）を添える。枠を描いた後の Canvas に使う（OCRしない結合でも）。
 		 */
 		function stitchSideCrop(canvas, icon) {
 			const r = Object.assign({ srcW: canvas.width }, stitchPanelRange(canvas, icon));
@@ -4890,9 +4748,9 @@
 		// onPersonStart(label)：1人分の結合に着手する直前に呼ばれる進捗通知コールバック（任意）。
 		// withMarks：OCR の結果を使うか。**「画像を結合する（OCRしない）」からは false**＝枠・表・枠の見かたなし
 		// （タイトルのバーと3人だけ）。true のときは、OCR を押した時点の写し（stitchSnapshot）から表を作る。
-		// 人の画像は、枠を描いた後に両側を削る（旧UI・OCRしない結合でも）。顔のアイコンは削る前に切り出して見出しへ。
+		// 人の画像は、枠を描いた後に両側を削る（OCRしない結合でも）。顔のアイコンは削る前に切り出して見出しへ。
 		// parts：結合画像の設定（stitchPartsNow の値。省略なら今の設定）。星取表・上段の欄・枠の見かたは ON のときだけ描く。
-		// 枠は新UI なら分類マーカーの ON／OFF で種類の色かシンプルの緑か（drawFactorFramesOnPerson）。3列のタイトルのバーは設定の ON のとき・人の見出しはいつも描く（2列は人の見出しを描かない）
+		// 枠は分類マーカーの ON／OFF で種類の色かシンプルの緑か（drawFactorFramesOnPerson）。3列のタイトルのバーは設定の ON のとき・人の見出しはいつも描く（2列は人の見出しを描かない）
 		// hold … 色を付ける画面の組み立て直しの材料を受け取る入れ物（{ persons: [] }。省略なら控えない）
 		// images … 結合する画像の控え（capturePersonImages。省略なら今の画面の画像）。途中で待つので、persons は直に読まない
 		async function buildStitchedSetImage(setIdx, onPersonStart, withMarks, parts, hold, images) {
@@ -4909,9 +4767,9 @@
 			const heads = {};
 			const headSix = {};     // 人ごとの画が因子一覧の6人分か
 			const headOne = {};     // 人ごとの画が因子一覧の1人分か（星取表の「画像なし」の列の人の名前の大きさ）
-			// 2列。旧UI はいつも3列。因子一覧の6人分の人が入る組は、2列を選んでいても3列と同じ並びにする
+			// 2列。因子一覧の6人分の人が入る組は、2列を選んでいても3列と同じ並びにする
 			// （6人分の人の画はスキルのパネルが1列なので、2列の右の列に積む祖1・祖2 がとても小さくなる）
-			const twoCol = opt.cols === 2 && !opt.legacy && !stitchHasList6(activeIndexes.map(i => images.files[i]));
+			const twoCol = opt.cols === 2 && !stitchHasList6(activeIndexes.map(i => images.files[i]));
 			const wide = {};   // 2列に置く人（両側を削らない。stitchTwoColPerson）
 			const allWarnings = [];
 			const videoWarnLabels = [];   // 確かでない継ぎ目のある、動画から来た人（人の単位の警告）
@@ -4955,8 +4813,8 @@
 				const cropped = stitchSideCrop(contentCanvas, icon);
 				if (!cropped._sideCrop.ok) devGeometry.push('[結合画像] ' + label + ': 両側を削りませんでした（' + cropped._sideCrop.reason + '）');
 				stitched[idx] = cropped;
-				// Deck α の登録の画面に出す1人分の画像を、別の IndexedDB に書いておく（待たない。新UI のときだけ）
-				if (deckMode && window.UmaDeckImages && !hold) {
+				// Deck α の登録の画面に出す1人分の画像を、別の IndexedDB に書いておく（待たない）
+				if (window.UmaDeckImages && !hold) {
 					const tk = UmaDeckImages.tokenOf(files);
 					deckAlphaShotToken[idx] = tk;
 					UmaDeckImages.save(DECK_ALPHA_IMG_FROM + ':' + idx, tk, cropped);
@@ -4982,8 +4840,8 @@
 
 			const snap = (withMarks && stitchSnapshot && stitchSnapshot.results && stitchSnapshot.entries.length) ? stitchSnapshot : null;
 			const table = (snap && opt.table) ? stitchTableData(snap, idxs) : null;
-			// 枠の見かたの行は、分類マーカーを付けるときだけ（旧UI は「種類の枠」が OFF でも今までどおり材料があれば描く）
-			const legend = (opt.legacy || opt.marker)
+			// 枠の見かたの行は、分類マーカーを付けるときだけ
+			const legend = opt.marker
 				? buildFactorFrameLegendBar(STITCH_LAYOUT.legendMaxW, STITCH_LAYOUT.legendRef, !!table || markCount > 0 || geneFrameCount > 0) : null;
 			const barSnap = snap || (withMarks ? stitchSnapshot : null) || captureStitchSnapshot();
 			// 上段: タイトルと同じ写し（OCR を押した時点。OCRしない結合は結合した時点）のセットから。セットが無ければ描かない
@@ -5222,7 +5080,6 @@
 			b.type = 'button';
 			b.className = 'uma-btn uma-btn--secondary stitch-color-btn';
 			b.textContent = UmaManualColor.TEXTS.title;
-			b.hidden = !deckMode;
 			b.addEventListener('click', () => openStitchColor(link, b));
 			return b;
 		}
@@ -5490,9 +5347,9 @@
 		}
 
 		/* ============================================================
-		 * UmaSkill Deck 連携モード（新UI）
+		 * 対象スキルセット（UmaSkill Deck と共有）
 		 *
-		 * 起動時に initUiMode が有効にする。無効（旧UI）のときは、手入力リストでの照合に一切影響しない。
+		 * 起動時に initUiMode が enterDeckMode で準備する。
 		 *
 		 * 流れ:
 		 *   1. 対象スキルセットを選ぶ
@@ -5501,7 +5358,6 @@
 		 *   3. 結果テーブルで内容を確認
 		 *   4. 納得したら Deck (αテスト) へ送る
 		 * ============================================================ */
-		let deckMode = false;
 		let deckTemplateManager = null;
 		let deckRosterPanel = null;
 		// 選択中の対象スキルセット。共有モジュールの getSelection() が返す
@@ -5509,22 +5365,6 @@
 		// 「保存したテンプレート」なのか「ドラフト」なのかを
 		// このファイル側で区別せずに済むよう、選択結果はこの1つにまとめて持つ。
 		let deckScope = null;
-		// 分類の印を結合画像に焼くか。保存値が無ければ ON
-		let tierMarksEnabled = true;
-
-		function loadTierMarksChoice() {
-			const v = readStored(TIER_MARKS_STORAGE_KEY);
-			tierMarksEnabled = (v !== '0');
-			const el = document.getElementById('opt-tier-marks');
-			if (el) el.checked = tierMarksEnabled;
-			updateTierMarksStatus();
-		}
-
-		function setTierMarksEnabled(on) {
-			tierMarksEnabled = !!on;
-			writeStored(TIER_MARKS_STORAGE_KEY, tierMarksEnabled ? '1' : '0');
-			updateTierMarksStatus();
-		}
 
 		/* ------------------------------------------------------------
 		 * 「分類の印を付けられる材料が揃っているか」の状態表示
@@ -5535,7 +5375,7 @@
 		 * 知らせるのは押したあとではなく**押す前**。押してから「入っていなかった」と
 		 * 分かると、重い処理をもう一度やり直すことになるため。
 		 *
-		 * 戻り値は { text, tone }。tone は 'warn'（このままでは付かない）／'off'（付けない設定）／
+		 * 戻り値は { text, tone }。tone は 'warn'（このままでは付かない）／
 		 * 'none'（言うことが無い＝そのまま押せば付く）。文面だけを返す形にして、DOM に触るのは
 		 * 下の関数だけにしてある（スモークから文面を直接確かめられるように）。
 		 *
@@ -5543,22 +5383,9 @@
 		 * （OCR 済みでも「画像を結合する（OCRしない）」からは付かないため）。
 		 * ------------------------------------------------------------ */
 		function tierMarksStatusText() {
-			// 新UI: 言うのは、「結合画像の設定」で分類マーカーを付ける設定なのに
+			// 言うのは、「結合画像の設定」で分類マーカーを付ける設定なのに
 			// ②が因子周回でなく種類の枠を付けられないときだけ（付けない設定のときは何も言わない）
-			if (deckMode) {
-				if (stitchParts.marker && Object.keys(deckTierByName).length === 0) {
-					return { tone: 'warn', text: '②で因子周回を選ぶと、種類の枠を付けられるようになります。' };
-				}
-				return { tone: 'none', text: '' };
-			}
-			if (!tierMarksEnabled) {
-				return { tone: 'off', text: '種類の枠は付けません（上のチェックを入れると付きます）。' };
-			}
-			if (!deckMode) {
-				// 旧UIの手貼りのリストには分類が無い（exitDeckMode が deckTierByName を空にする）
-				return { tone: 'warn', text: '種類の枠は新UIでのみ付けられます。' };
-			}
-			if (Object.keys(deckTierByName).length === 0) {
+			if (stitchParts.marker && Object.keys(deckTierByName).length === 0) {
 				return { tone: 'warn', text: '②で因子周回を選ぶと、種類の枠を付けられるようになります。' };
 			}
 			return { tone: 'none', text: '' };
@@ -5566,7 +5393,6 @@
 
 		const TIER_MARKS_STATUS_TONE = {
 			warn: 'text-amber-700',
-			off: 'text-slate-400',
 			none: ''   // 何も言わない。要素は残すが中身は空
 		};
 
@@ -5588,8 +5414,7 @@
 		 *   table  … 星取表
 		 * 同じ保存値に、形（cols: 3＝3列・2＝両側を削らない2列）と「タイトルのバー」（title。初期値 ON）も持つ。
 		 * 人の見出しは3列ではいつも描く。遺伝子の枠はいつも遺伝子の色。
-		 * 装飾5つの初期値は全部 OFF（シンプル）。選んだ状態を uma-special-stitch-parts に覚える。「種類の枠」の保存値（uma-special-tier-marks）は読まない。
-		 * 旧UI は今までどおり（「種類の枠」のチェックで枠を付け、ほかは材料があれば描く。stitchPartsNow）。
+		 * 装飾5つの初期値は全部 OFF（シンプル）。選んだ状態を uma-special-stitch-parts に覚える。
 		 * 置き場所は③と結合画像の引き出しの中のパネル（模式図つき）、右下のボタン群のパネル（模式図なし）。どれも同じ1つの状態を映す（syncStitchPartsUi）。
 		 * ------------------------------------------------------------ */
 		const STITCH_PARTS_STORAGE_KEY = 'uma-special-stitch-parts';
@@ -5639,17 +5464,15 @@
 
 		// 「レース指定なし／本育成編成なし」のときは本育成編成・理論値SP を無効にする（保存値は変えない。デフォルトやレースに戻せば元のチェックに戻る。noPlanMode）
 		function stitchPartsShown() {
-			return (deckMode && noPlanMode) ? Object.assign({}, stitchParts, { roster: false, sp: false }) : stitchParts;
+			return noPlanMode ? Object.assign({}, stitchParts, { roster: false, sp: false }) : stitchParts;
 		}
-		// 結合画像に使う設定。新UI は「結合画像の設定」。旧UI は今までどおり（種類の枠は tierMarksEnabled・ほかは材料があれば描く・3列・バーあり）。legacy で見分ける
+		// 結合画像に使う設定（「結合画像の設定」で選んだものと、入れる人）
 		// filesList … 「入れる人」を決める人ごとの画像の並び（省略なら今の画面の画像）
 		function stitchPartsNow(filesList) {
-			if (deckMode) return Object.assign({ legacy: false, persons: stitchPersonsEffective(filesList) }, stitchPartsShown());
-			// 旧UI には「結合画像の設定」が無いので、入れる人はいつも全員
-			return Object.assign(stitchPartsAll(true), { marker: tierMarksEnabled, legacy: true, persons: 3 });
+			return Object.assign({ persons: stitchPersonsEffective(filesList) }, stitchPartsShown());
 		}
 		function sameStitchParts(a, b) {
-			return !!a && !!b && a.legacy === b.legacy && STITCH_CHECK_KEYS.every(k => !!a[k] === !!b[k]) && (a.cols || 3) === (b.cols || 3) && (a.persons || 3) === (b.persons || 3);
+			return !!a && !!b && STITCH_CHECK_KEYS.every(k => !!a[k] === !!b[k]) && (a.cols || 3) === (b.cols || 3) && (a.persons || 3) === (b.persons || 3);
 		}
 		/* 入れる人: 「結合画像の設定」の中の「3人｜親と祖1｜親だけ」。取り込み直さずに、「画像を更新」と同じ形で結合だけ作り直す。
 		 * 保存しない（開き直すと3人）。絞るのは結合画像だけ（OCR は入っている全員を読む）。
@@ -5783,7 +5606,7 @@
 				panel.querySelectorAll('input[data-stitch-part-key]').forEach(input => {
 					const key = input.getAttribute('data-stitch-part-key');
 					input.checked = !!parts[key];
-					const off = !!(deckMode && noPlanMode) && (key === 'roster' || key === 'sp');
+					const off = noPlanMode && (key === 'roster' || key === 'sp');
 					input.disabled = off;
 					const item = input.closest('.stitch-show-item');
 					if (item) item.classList.toggle('is-off', off);
@@ -5818,16 +5641,6 @@
 			panel.addEventListener('mouseout', e => setHot(keyOf(e), false));
 			panel.addEventListener('focusin', e => setHot(keyOf(e), true));
 			panel.addEventListener('focusout', e => setHot(keyOf(e), false));
-		}
-
-		// 新UI は「結合画像の設定」、旧UI は「種類の枠」のチェック。引き出しの「結合画像の設定」のボタンも新UI だけ
-		function updateStitchPartsPlacement() {
-			const panel = document.getElementById('stitch-parts-panel');
-			const row = document.getElementById('tier-marks-row');
-			if (panel) panel.hidden = !deckMode;
-			if (row) row.hidden = !!deckMode;
-			updateTierMarksStatus();
-			updateDrawerStitchFab();
 		}
 
 		/* ------------------------------------------------------------
@@ -5898,7 +5711,7 @@
 		 * 設定は1つで両方の画像に効く）。閉じたらフォーカスを押したボタンへ返す */
 		let stitchSettingsOpen = false;
 		let stitchSettingsSetId = null;   // 開いたボタンのセット（箱を作り直したときに押した形を戻す・フォーカスを返す先）
-		const stitchSetBtnShown = () => !!deckMode && !!sectionReady.stitch;
+		const stitchSetBtnShown = () => !!sectionReady.stitch;
 		function makeStitchSetBtn(set) {
 			const b = document.createElement('button');
 			b.type = 'button';
@@ -5970,7 +5783,7 @@
 			if (!openDrawerKey) document.body.style.overflow = '';
 			if (!(opts && opts.keepFocus)) { const t = document.getElementById('fab-toggle'); if (t) t.focus(); }
 		}
-		// 「結合画像の設定」のボタン（.stitch-set-btn）は、新UI で結合画像があるときだけ出す。出せない状態になったら、開いていたパネルも一緒に閉じる
+		// 「結合画像の設定」のボタン（.stitch-set-btn）は、結合画像があるときだけ出す。出せない状態になったら、開いていたパネルも一緒に閉じる
 		function updateDrawerStitchFab() {
 			const show = stitchSetBtnShown();
 			document.querySelectorAll('.stitch-set-btn').forEach(b => { b.hidden = !show; });
@@ -5978,25 +5791,24 @@
 		}
 
 		// 照合対象のスキル名 → 分類（1＝超優先／2＝優先／3＝通常）。空でないかどうかで、種類の枠を付けられるかを見る（tierMarksStatusText）。
-		// Deck連携モードで対象スキルセットを選んだときだけ埋まる（旧UIの手貼りのリストでは空）
+		// 対象スキルセットを選んだときだけ埋まる
 		let deckTierByName = {};
 		// 照合対象のスキル名 → ②の自動のマーカーの種類（'card'｜'star'｜'other'）。③の結果の表の名前の左の印に使う。
-		// 判定は core（getMarkerKinds）。表を描くたびに引く（①の保存のカード・★の一覧の読み込みに追随する）。Deck連携モードでセットを選んでいるときだけ
+		// 判定は core（getMarkerKinds）。表を描くたびに引く（①の保存のカード・★の一覧の読み込みに追随する）。セットを選んでいるときだけ
 		function deckMarkerKindByName() {
 			const out = {};
-			if (!deckMode || !deckScope || !deckTemplateManager || typeof deckTemplateManager.getMarkerKinds !== 'function') return out;
+			if (!deckScope || !deckTemplateManager || typeof deckTemplateManager.getMarkerKinds !== 'function') return out;
 			const kinds = deckTemplateManager.getMarkerKinds();
 			UmaSkillDeckCore.getSkillEntries(deckScope.skillIds).forEach(e => { if (kinds[e.id]) out[e.name] = kinds[e.id]; });
 			return out;
 		}
-		/** ③の表の名前 → ②のスキルの id（説明の小窓と文字の色に使う）。Deck連携が無ければ空 */
+		/** ③の表の名前 → ②のスキルの id（説明の小窓と文字の色に使う）。セットを選んでいなければ空 */
 		function deckSkillIdByName() {
 			const out = {};
-			if (!deckMode || !deckScope) return out;
+			if (!deckScope) return out;
 			UmaSkillDeckCore.getSkillEntries(deckScope.skillIds).forEach(e => { if (!(e.name in out)) out[e.name] = e.id; });
 			return out;
 		}
-		let deckMasterLoaded = false;
 		// 「ドラフト」（保存しない一時的な対象スキルセット）の保存先。userData とは別の名前空間。
 		const DECK_DRAFT_SCOPE_KEY = 'special';
 
@@ -6163,7 +5975,7 @@
 		 * ★と枠の行がずれるため。行の番号（skillSources が指す）は変えない。外したものが無ければ元の配列のまま
 		 */
 		function maskOutOfScopeFactorLines(lines) {
-			if (!deckMode || !Array.isArray(lines)) return lines;
+			if (!Array.isArray(lines)) return lines;
 			const outNorms = [];
 			FACTOR_SCOPES.forEach(s => {
 				if (FACTOR_SCOPE_OCR[s.key] !== true) return;
@@ -6215,7 +6027,6 @@
 		 *     進化の一覧を読めていなければ false なので、processImages が先に loadSkillEvolutions を待つ）。
 		 *   - 外したものは detectedSkills・matchReasons・skillSources・skillStars から消し、開発ログ用に devOutsideScope に残す
 		 *     （画面の文は足さない）。因子の絞り込み（applyFactorStrictMatch）はこのあとに掛かる。
-		 *   - 旧UI（deckMode でない）は今までどおり skillList だけで照合する。
 		 *   - 因子の画面に ◎ のスキルと金スキルは出ない（継承できない）。③の照合の辞書から、名前に ◎ を含むものと
 		 *     金スキル（skill-pt.json の rarity が gold）を外す。②に ◎ だけを入れたときは、因子の ○ は「②に無い名前」として捨てる。
 		 *   - ②の名簿では ◎ と ○ を別の項目として残す（重複の見方を「正規化＋◎の有無」にする）。common.js の
@@ -6469,7 +6280,6 @@
 		function matchWithAllSkillNames(lines) {
 			// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする（行の数と並びは変わらない）
 			lines = UmaSeasonRows.applyToLines(lines);
-			if (!deckMode)return matchAllSkillsWithStars(lines, skillList, skillIndex, ocrErrorDictionary);
 			if (!allSkillNamesDict) allSkillNamesDict = allSkillNamesDictionary();
 			const res = matchAllSkillsWithStars(lines, allSkillNamesDict.list, allSkillNamesDict.index, ocrErrorDictionary);
 			// 照合で決まった行（pickTiedRowsByGameOrder で足す前）。pickShortRowsByGameOrder の上下に使う
@@ -6489,26 +6299,15 @@
 			res.devOutsideScope = outside;
 			return res;
 		}
-		// Deckモードに入る前の手入力リストの状態。モードを抜けたらそのまま復元する。
-		let manualSkillState = null;
 		/* ------------------------------------------------------------
-		 * どちらのUIで開くか と、切り替えの告知モーダル
-		 *
-		 * 判定は2段階。
-		 *   告知モーダルをまだ見ていない人 … 保存されたUIの選択に関係なく新UIで開き、モーダルを出す
-		 *   見た後                          … 最後に選んだUIで開く（旧UIへ戻った人は次回も旧UI）
-		 *
-		 * 一律に新UIへ寄せるのは、旧UIが既定だった期間の保存値では
-		 * 「自分で旧UIを選んだ人」と「既定のままだった人」を区別できないため。
-		 * 一度だけ全員に新UIとモーダルを見せ、その後は本人の選択を尊重する。
+		 * 起動と、告知モーダル
 		 *
 		 * 既読の印は「告知のID」を値として持つ。将来べつの告知を出すときは
 		 * IDを変えるだけで、そのときだけもう一度出せる。
 		 * ------------------------------------------------------------ */
-		const UI_MODE_STORAGE_KEY = 'uma-special-ui-mode';       // 'new' | 'old'
 		const UI_NOTICE_STORAGE_KEY = 'uma-special-ui-notice';   // 見た告知のID
 		const UI_NOTICE_ID = '2026-09-new-ui-default';
-		// 画面の切り替えの既読の印（UI_NOTICE_*）は、旧UIの保存値を効かせる印として残す（お知らせを閉じたときに書く。画面の切り替えの告知そのものは、もう出さない）。
+		// 画面の切り替えの既読の印（UI_NOTICE_*）は、お知らせを閉じたときに書く（画面の切り替えの告知そのものは、もう出さない）。
 		// 結合画像のリニューアルのお知らせ。文面・画像・番号は js/announce.js（UmaAnnounce.STITCH）。これも別のキー
 		const STITCH_NOTICE_STORAGE_KEY = 'uma-special-stitch-notice';
 		// 2nd Edition の告知。文面・画像・番号は js/announce.js（UmaAnnounce.ANNOUNCE。exam と共有）。これも別のキー
@@ -6517,8 +6316,6 @@
 		const VIDEO_NOTICE_STORAGE_KEY = 'uma-special-video-notice';
 		// 新シナリオへの未対応の知らせ。文面・番号は js/announce.js（UmaAnnounce.SCENARIO_PENDING。exam と共有）。これも別のキー
 		const SCENARIO_NOTICE_STORAGE_KEY = 'uma-special-scenario-notice';
-		// 分類の印を結合画像に焼くか。**保存値が無ければ ON**（理由はチェックの脇のコメント）
-		const TIER_MARKS_STORAGE_KEY = 'uma-special-tier-marks';
 
 		function hasSeenStitchNotice() {
 			return readStored(STITCH_NOTICE_STORAGE_KEY) === UmaAnnounce.STITCH.id;
@@ -6534,30 +6331,20 @@
 			if (hasSeenVideoNotice()) return;
 			writeStored(VIDEO_NOTICE_STORAGE_KEY, UmaAnnounce.VIDEO.special.id);
 		}
-		function saveUiModeChoice() {
-			writeStored(UI_MODE_STORAGE_KEY, deckMode ? 'new' : 'old');
-		}
 
-		/* 起動時にどちらのUIで開くかを決め、必要なら告知モーダルを出す。 */
+		/* 起動時に前回のタブで開いて準備を進め、必要なら告知モーダルを出す。 */
 		async function initUiMode() {
-			const seen = hasSeenUiNotice();
-			// 未読なら保存値を見ずに新UI。既読なら最後の選択に従う（既定は新UI）。
-			const startNew = seen ? readStored(UI_MODE_STORAGE_KEY) !== 'old' : true;
+			// 前回開いていたタブ。無い・壊れているときは①（本育成編成）。
+			// 読み込みを待ってから飛ぶのではなく、enterDeckMode の最初からこのタブを開く
+			const savedTab = readStored(STEP_TAB_STORAGE_KEY);
+			const want = STEP_TAB_IDS.find(k => String(k) === savedTab);
+			const bootTab = want !== undefined ? want : 0;
 			try {
-				if (startNew) {
-					// 前回開いていたタブ。無い・壊れているときは①（本育成編成）。
-					// 読み込みを待ってから飛ぶのではなく、enterDeckMode の最初からこのタブを開く
-					const savedTab = readStored(STEP_TAB_STORAGE_KEY);
-					const want = STEP_TAB_IDS.find(k => String(k) === savedTab);
-					const bootTab = want !== undefined ? want : 0;
-					await enterDeckMode(bootTab);
-					// 見えないタブのときは①（読み込みのあとで確かめる。前回のタブが見えていれば、すでに開いているので見た目は変わらない）
-					selectStepTab(visibleStepTabs().indexOf(bootTab) !== -1 ? bootTab : 0, { noSave: true });
-				}
-				else exitDeckMode();
+				await enterDeckMode(bootTab);
+				// 読み込みのあとで、もう一度同じタブを開く（すでに開いていれば見た目は変わらない）
+				selectStepTab(bootTab, { noSave: true });
 			} catch (e) {
-				// 新UIの準備（マスターデータの取得など）に失敗しても、告知だけは出す。
-				// 「何も言われずに知らない画面になっている」のがいちばん困るため。
+				// 準備（マスターデータの取得など）に失敗しても、告知だけは出す。
 				console.error('[UmaStar OCR] UIの初期化に失敗しました', e);
 			}
 			document.documentElement.removeAttribute('data-boot');
@@ -6626,7 +6413,7 @@
 			document.getElementById('ui-notice').hidden = true;
 			document.body.style.overflow = '';
 			// ?notice=force のときは、何も書かない（既読の状態を変えない）
-			// 画面の切り替えの既読の印（旧UIの保存値を効かせる印）も一緒に書く
+			// 画面の切り替えの既読の印も一緒に書く
 			if (!UmaAnnounce.isForced()) {
 				UmaAnnounce.allKinds('special').forEach(k => { if (NOTICE_KINDS[k]) NOTICE_KINDS[k].mark(); });
 				markUiNoticeSeen();
@@ -6644,187 +6431,101 @@
 			if (hist.length) openUiNotice(hist[0].kind);
 		}
 
-		function toggleDeckMode() {
-			if (deckMode) exitDeckMode(); else enterDeckMode();
-		}
-
-		/** 誤認識の読み替え辞書の置き場。新UI＝「スクショで追加」の小窓の中／旧UI＝②の下（元の場所）。要素ごと移すので中身・保存・効く処理は変わらない */
-		function placeOcrDict(inGuide) {
-			const box = document.getElementById('ocr-dict-box');
-			const slot = document.getElementById(inGuide ? 'skillset-guide-dict' : 'ocr-dict-home');
-			if (box && slot && box.parentNode !== slot) slot.appendChild(box);
-		}
-
-		// bootTab … 起動のとき（initUiMode）だけ渡す、最初から開くタブ。渡さなければ②
+		// 対象スキルセットの準備。bootTab … 最初から開くタブ
 		async function enterDeckMode(bootTab) {
-			deckMode = true;
-			manualSkillState = {
-				skillList: skillList.slice(),
-				skillIndex: skillIndex.slice(),
-				countText: document.getElementById('skill-count').textContent,
-				badgeText: document.getElementById('skill-count-badge').textContent,
-				badgeHidden: document.getElementById('skill-count-badge').classList.contains('hidden')
-			};
-
-			document.getElementById('manual-skill-body').classList.add('hidden');
-			document.getElementById('deck-skill-body').classList.remove('hidden');
-			document.getElementById('step1-title').textContent = '因子周回';
-			// ①本育成編成のタブは Deck連携モードだけ出す。丸数字は見えているタブの順に付け直す
-			document.getElementById('step-tab-0').hidden = false;
 			document.getElementById('deck-set-bar').hidden = false;   // 共通の見出しの帯
 			document.getElementById('hdr-race-slot').hidden = false;   // タイトルの行のレース条件
 			// ③の先頭のシナリオ因子／遺伝子の行（#deck-scopes-bar）は出さない（隠したまま。対象は FACTOR_SCOPE_OCR で決まる）
-			placeOcrDict(true);   // 誤認識の読み替え辞書は「スクショで追加」の小窓の中へ
-			renumberStepTabs();
-			const btn = document.getElementById('deck-mode-btn');
-			btn.classList.add('is-on');  // 点灯（Deck の色。css/shell.css の .uma-btn.is-on）
-			btn.title = '以前のUIに戻します（スキルリストを手で貼り付ける形）';
-			document.getElementById('deck-mode-btn-label').textContent = '旧UIへ';
-			// 片道化（2026-09-15）: 新UIからは旧UIへ入れない。ボタンごと出さない（ラベルの更新は残す）
-			btn.hidden = true;
-			document.getElementById('old-ui-end-note').hidden = true;
-			// 「N種」は新UIだけの表示。
-			// 数は編成パネルが描けたところで onSureCountChange が入れ直す。
+			// 「N種」の数は、編成パネルが描けたところで onSureCountChange が入れ直す。
 			updateRosterBadge(0);
 			updateDeckEntryVisibility();
-			saveUiModeChoice();
-			// ②の中身が入れ替わるので、隠れたまま気付かれないことがないよう②を開いておく
-			// （起動のときは前回のタブを最初から開き、骨格が組み替わったので head の印 data-boot を外す）
-			selectStepTab(bootTab !== undefined && visibleStepTabs().indexOf(bootTab) !== -1 ? bootTab : 1, { noSave: true });
+			// 前回のタブを最初から開き、head の印 data-boot を外す
+			selectStepTab(bootTab, { noSave: true });
 			document.documentElement.removeAttribute('data-boot');
 
-			// 選択が済むまでは照合対象が無い状態にする
-			deckScope = null;
-			skillList = [];
-			skillIndex = [];
-			clearActiveSkillDictionary();
-			document.getElementById('skill-count-badge').classList.add('hidden');
 			updateProcessBtn();
 
-			if (!deckMasterLoaded) {
-				UmaSkillDeckCore.configure({ toast: showToast });
-				UmaSkillDeckCore.onUndoChanged(renderDeckUndoButton);
-				// マスタースキルデータは、このモードに最初に入ったときだけ取りに行く。
-				// **戻り値を捨てない**。古い写しや組み込みサンプルに
-				// 落ちたことは core がトーストで知らせるので、ここは開発ログに残すだけ。
-				// ①の編成パネルが読むもの（収録データ・スキルPt・進化〔シナリオのイベント・要るスキルを含む〕・説明文）を、
-				// マスターと同時に読み始める（どれもマスターを使わずに読める）。①はそれが全部そろってから1回で描く（読み終わるたびの描き直しをしない）。
-				// 失敗はそれぞれの読み込みの中で扱う（読めなければ、その部分が無い形で描く）
-				const trainingLoadP = UmaSkillDeckCore.loadTrainingSources(false);
-				const rosterExtrasP = Promise.all([
-					UmaSkillDeckCore.loadSkillPtData(false),
-					UmaSkillDeckCore.loadSkillEvolutions(false),
-					UmaSkillDeckCore.loadSkillDescriptions()
-				].map((p) => Promise.resolve(p).catch(() => {})));
-				const masterLoad = await UmaSkillDeckCore.loadMasterSkills(false);
-				if (!masterLoad.ok) console.warn('[UmaStar] Deck連携の収録スキルデータは ' + masterLoad.source + ' から読んだ', masterLoad);
-				deckMasterLoaded = true;
-				deckTemplateManager = UmaSkillDeckCore.createTemplateManager(
-					document.getElementById('deck-template-panel'),
-					{
-						// ②の呼び名。**core の既定は「スキルセット」**（Deck 単体ページのタブ）で、
-						// ここだけ「セット」にする（①②を1つの「セット」として扱い、見出しの帯も「セット」なので）。
-						// 中身はスキルセット・シナリオ因子・遺伝子を束ねた入れ物。
-						setLabel: 'セット',
-						// 名前つきのタブ（✎ ✓ ↩ ×）の確認・ボタンの呼び名（①の「編成」に当たる）。入れ物の呼び名（setLabel）とは別
-						tabNoun: '因子周回',
-						// 因子周回と本育成編成（①）を1つの「セット」として扱う（①は選んでいる因子周回の編成を開く）
-						setMode: true,
-						// 共通の見出しの帯（セット名・一覧・合計）の置き場。ステップのタブの上（sticky）
-						setBar: document.getElementById('deck-set-bar'),
-						// レース条件のボタンの置き場（タイトルの行・ボタン寄せ）
-						raceSlot: document.getElementById('hdr-race-slot'),
-						// ②のタブの脇の「N種」を、②の先頭の N に合わせる
-						onSetSummary: (sum) => updateSkillCountBadge(sum),
-						// 「レース指定なし／本育成編成なし」の出し入れ（帯を描くたびに知らせが来る）
-						onNoPlanChange: (on) => applyNoPlanMode(on),
-						// シナリオ因子／遺伝子のチェックの置き場（③の先頭の1行。置き場ごと隠してある）
-						scopesBar: document.getElementById('deck-scopes-bar'),
-						// A（スキルセット）を「同じ層に並ぶ選択肢の1つ」として見せる（見出し＋出っ張り＋枠）。
-						// Deck 単体ページは A しか無いので渡さない（枠も出っ張りも出ない）。
-						sectionGrouping: true,
-						// B・C。ON/OFF だけの節。**中身はここが渡す**
-						// （core は「因子セット」も「シナリオ因子」も知らない。opts で差し込む）。
-						// 種数はカタログから数える（数字をここに書かない。恒久ルール1）。
-						extraScopes: FACTOR_SCOPES,
-						// 保存しない一時的な対象スキルセットを一覧の先頭に出し、
-						// その内容をブラウザに残す（次に開いたときも続きから使える）。
-						draftScopeKey: DECK_DRAFT_SCOPE_KEY,
-						onSelectionChange: onDeckScopeSelected,
-						// 選択中のものの中身が変わったら照合辞書を作り直す
-						onChange: () => { onDeckScopeSelected(deckTemplateManager.getSelection()); },
-						// 「元に戻す」は、いま見ている画面（一覧か編集か）のぶんだけ出す
-						onViewChange: (view) => UmaSkillDeckCore.setUndoScope(view === 'editor' ? 'editor' : 'list'),
-						// スキルセットOCR: 編集画面の入口の並びに「スクショで追加」を出す（文言は core の既定）。
-						// 押すと撮影ガイド（＝画像を選ぶ画面）を開き、その中の「スクショを選ぶ」からファイル選択へ。
-						// ガイドは毎回出す（初回だけにしない）。「スキルセット画面」がどの画面かはこの機能の最大の躓きどころで、
-						// 後から見る手段がガイド自身しか無いため。
-						screenshotEntry: { onClick: openSkillsetGuide }
-					}
-				);
-				// 編成パネル。収録データ（育成ウマ娘・サポートカード）は上で読み始めてある。
-				// **戻り値を捨てない**。読めなかったカテゴリは
-				// core がトーストで知らせるので、ここは開発ログに残すだけ。
-				const trainingLoad = await trainingLoadP;
-				const trainingNg = (trainingLoad.sources || []).filter((s) => !s.ok).map((s) => s.key);
-				if (trainingNg.length) console.warn('[UmaStar] 収録データを読めなかった: ' + trainingNg.join(' / '), trainingLoad);
-				await rosterExtrasP;
-				deckRosterPanel = UmaSkillDeckCore.createRosterPanel(
-					document.getElementById('deck-roster-panel'),
-					{
-						// 「＋新規」の中身（未保存の編成）をブラウザに残す（タブを切り替えても消えない）
-						draftKey: DECK_DRAFT_SCOPE_KEY,
-						// 編成のタブを出さず、②で選んでいるセットの編成を開く
-						setMode: true,
-						// 表に出ている●の数を①のタブの項目名の脇に出す
-						onSureCountChange: (n) => updateRosterBadge(n)
-					}
-				);
-			} else {
-				deckTemplateManager.render();
-			}
+			UmaSkillDeckCore.configure({ toast: showToast });
+			UmaSkillDeckCore.onUndoChanged(renderDeckUndoButton);
+			// マスタースキルデータを取りに行く。
+			// **戻り値を捨てない**。古い写しや組み込みサンプルに
+			// 落ちたことは core がトーストで知らせるので、ここは開発ログに残すだけ。
+			// ①の編成パネルが読むもの（収録データ・スキルPt・進化〔シナリオのイベント・要るスキルを含む〕・説明文）を、
+			// マスターと同時に読み始める（どれもマスターを使わずに読める）。①はそれが全部そろってから1回で描く（読み終わるたびの描き直しをしない）。
+			// 失敗はそれぞれの読み込みの中で扱う（読めなければ、その部分が無い形で描く）
+			const trainingLoadP = UmaSkillDeckCore.loadTrainingSources(false);
+			const rosterExtrasP = Promise.all([
+				UmaSkillDeckCore.loadSkillPtData(false),
+				UmaSkillDeckCore.loadSkillEvolutions(false),
+				UmaSkillDeckCore.loadSkillDescriptions()
+			].map((p) => Promise.resolve(p).catch(() => {})));
+			const masterLoad = await UmaSkillDeckCore.loadMasterSkills(false);
+			if (!masterLoad.ok) console.warn('[UmaStar] 収録スキルデータは ' + masterLoad.source + ' から読んだ', masterLoad);
+			deckTemplateManager = UmaSkillDeckCore.createTemplateManager(
+				document.getElementById('deck-template-panel'),
+				{
+					// ②の呼び名。**core の既定は「スキルセット」**（Deck 単体ページのタブ）で、
+					// ここだけ「セット」にする（①②を1つの「セット」として扱い、見出しの帯も「セット」なので）。
+					// 中身はスキルセット・シナリオ因子・遺伝子を束ねた入れ物。
+					setLabel: 'セット',
+					// 名前つきのタブ（✎ ✓ ↩ ×）の確認・ボタンの呼び名（①の「編成」に当たる）。入れ物の呼び名（setLabel）とは別
+					tabNoun: '因子周回',
+					// 因子周回と本育成編成（①）を1つの「セット」として扱う（①は選んでいる因子周回の編成を開く）
+					setMode: true,
+					// 共通の見出しの帯（セット名・一覧・合計）の置き場。ステップのタブの上（sticky）
+					setBar: document.getElementById('deck-set-bar'),
+					// レース条件のボタンの置き場（タイトルの行・ボタン寄せ）
+					raceSlot: document.getElementById('hdr-race-slot'),
+					// ②のタブの脇の「N種」を、②の先頭の N に合わせる
+					onSetSummary: (sum) => updateSkillCountBadge(sum),
+					// 「レース指定なし／本育成編成なし」の出し入れ（帯を描くたびに知らせが来る）
+					onNoPlanChange: (on) => applyNoPlanMode(on),
+					// シナリオ因子／遺伝子のチェックの置き場（③の先頭の1行。置き場ごと隠してある）
+					scopesBar: document.getElementById('deck-scopes-bar'),
+					// A（スキルセット）を「同じ層に並ぶ選択肢の1つ」として見せる（見出し＋出っ張り＋枠）。
+					// Deck 単体ページは A しか無いので渡さない（枠も出っ張りも出ない）。
+					sectionGrouping: true,
+					// B・C。ON/OFF だけの節。**中身はここが渡す**
+					// （core は「因子セット」も「シナリオ因子」も知らない。opts で差し込む）。
+					// 種数はカタログから数える（数字をここに書かない。恒久ルール1）。
+					extraScopes: FACTOR_SCOPES,
+					// 保存しない一時的な対象スキルセットを一覧の先頭に出し、
+					// その内容をブラウザに残す（次に開いたときも続きから使える）。
+					draftScopeKey: DECK_DRAFT_SCOPE_KEY,
+					onSelectionChange: onDeckScopeSelected,
+					// 選択中のものの中身が変わったら照合辞書を作り直す
+					onChange: () => { onDeckScopeSelected(deckTemplateManager.getSelection()); },
+					// 「元に戻す」は、いま見ている画面（一覧か編集か）のぶんだけ出す
+					onViewChange: (view) => UmaSkillDeckCore.setUndoScope(view === 'editor' ? 'editor' : 'list'),
+					// スキルセットOCR: 編集画面の入口の並びに「スクショで追加」を出す（文言は core の既定）。
+					// 押すと撮影ガイド（＝画像を選ぶ画面）を開き、その中の「スクショを選ぶ」からファイル選択へ。
+					// ガイドは毎回出す（初回だけにしない）。「スキルセット画面」がどの画面かはこの機能の最大の躓きどころで、
+					// 後から見る手段がガイド自身しか無いため。
+					screenshotEntry: { onClick: openSkillsetGuide }
+				}
+			);
+			// 編成パネル。収録データ（育成ウマ娘・サポートカード）は上で読み始めてある。
+			// **戻り値を捨てない**。読めなかったカテゴリは
+			// core がトーストで知らせるので、ここは開発ログに残すだけ。
+			const trainingLoad = await trainingLoadP;
+			const trainingNg = (trainingLoad.sources || []).filter((s) => !s.ok).map((s) => s.key);
+			if (trainingNg.length) console.warn('[UmaStar] 収録データを読めなかった: ' + trainingNg.join(' / '), trainingLoad);
+			await rosterExtrasP;
+			deckRosterPanel = UmaSkillDeckCore.createRosterPanel(
+				document.getElementById('deck-roster-panel'),
+				{
+					// 「＋新規」の中身（未保存の編成）をブラウザに残す（タブを切り替えても消えない）
+					draftKey: DECK_DRAFT_SCOPE_KEY,
+					// 編成のタブを出さず、②で選んでいるセットの編成を開く
+					setMode: true,
+					// 表に出ている●の数を①のタブの項目名の脇に出す
+					onSureCountChange: (n) => updateRosterBadge(n)
+				}
+			);
 			document.getElementById('deck-loading-note').classList.add('hidden');
 			// 前回の続き（保存しておいた一時的な対象スキルセット）があれば、そのまま使えるようにする
 			onDeckScopeSelected(deckTemplateManager.getSelection());
 			if (window.lucide) lucide.createIcons();
-		}
-
-		function exitDeckMode() {
-			deckMode = false;
-			UmaSkillDeckCore.closeSkillPicker();
-			document.getElementById('deck-skill-body').classList.add('hidden');
-			document.getElementById('manual-skill-body').classList.remove('hidden');
-			document.getElementById('step1-title').textContent = 'スキルリストを入力';
-			document.getElementById('step-tab-0').hidden = true;
-			document.getElementById('deck-set-bar').hidden = true;
-			document.getElementById('hdr-race-slot').hidden = true;
-			document.getElementById('deck-scopes-bar').hidden = true;
-			placeOcrDict(false);
-			renumberStepTabs();
-			const btn = document.getElementById('deck-mode-btn');
-			btn.classList.remove('is-on');
-			btn.title = '新しいUIに切り替えます（セットをUmaSkill Deckから選べます）';
-			document.getElementById('deck-mode-btn-label').textContent = '新UIへ';
-			// 片道化（2026-09-15）: 旧UIにいる間は「新UIへ」（出口）と更新終了の注記を必ず出す
-			btn.hidden = false;
-			document.getElementById('old-ui-end-note').hidden = false;
-			document.getElementById('deck-roster-excluded').hidden = true;
-			updateDeckEntryVisibility();
-			saveUiModeChoice();
-			selectStepTab(1, { noSave: true });
-			document.documentElement.removeAttribute('data-boot');
-
-			clearActiveSkillDictionary();
-			deckTierByName = {};   // 手貼りのリストには分類が無い（印を出さない）
-			if (manualSkillState) {
-				skillList = manualSkillState.skillList;
-				skillIndex = manualSkillState.skillIndex;
-				document.getElementById('skill-count').textContent = manualSkillState.countText;
-				const badge = document.getElementById('skill-count-badge');
-				badge.textContent = manualSkillState.badgeText;
-				badge.classList.toggle('hidden', manualSkillState.badgeHidden);
-			}
-			updateProcessBtn();
 		}
 
 		function renderDeckUndoButton(count) {
@@ -6931,7 +6632,7 @@
 		// 前段のデータは本育成編成のパネルが読むので、読み終えたときにも数え直す（UmaSkillDeckCore.onSkillPtLoaded）
 		function updateSkillCountBadge(setSum) {
 			const badge = document.getElementById('skill-count-badge');
-			if (!badge || !deckMode) return;
+			if (!badge) return;
 			// ②のタブの脇の「N種」は、②の先頭の「X Pt/N種」の N（ON のランクの種＋継承固有。①で得るものは除く）と同じ値
 			const sum = setSum !== undefined ? setSum : (deckTemplateManager && deckTemplateManager.getSetSummary ? deckTemplateManager.getSetSummary() : null);
 			// ②にスキルが1つも無い（照合の対象が無い・「元に戻す」などで空にした）ときは「N種」を出さない（古い値も残さない）
@@ -7385,7 +7086,7 @@
 			next.click();
 		}
 
-		/* 「＋」の展開の「セット」「レース」。帯に同じボタンがあるときだけ出す（新UI・名前を編集していないとき）。
+		/* 「＋」の展開の「セット」「レース」。帯に同じボタンがあるときだけ出す（名前を編集していないとき）。
 		   レースが選ばれているときは、帯のボタンと同じ短い表記（例「京都 芝3000m」）を添える */
 		// 「セット」は帯のセット名（押すと編成セットの小窓）、「レース」はタイトルの行のレース条件のボタンを呼ぶ
 		function fabSetBarBtn(act) {
@@ -7395,8 +7096,8 @@
 		function fabSyncSetItems() {
 			const set = document.getElementById('fab-item-set'), race = document.getElementById('fab-item-race');
 			if (!set || !race) return;
-			const raceBtn = deckMode ? fabSetBarBtn('set-race') : null;
-			set.hidden = !(deckMode && fabSetBarBtn('set-list'));
+			const raceBtn = fabSetBarBtn('set-race');
+			set.hidden = !fabSetBarBtn('set-list');
 			race.hidden = !raceBtn;
 			const on = !!raceBtn && raceBtn.getAttribute('aria-pressed') === 'true';
 			const text = document.getElementById('fab-race-text');
@@ -7486,7 +7187,6 @@
 		 * - 緑因子は、判定のときに readGreenFactor() が読んだもの（personGreen）。
 		 * - 青・赤因子は、判定のときに readTopBlueRed() が読んだもの（personTop）。段が見つからなければ null、見つかって名前が決まらなければ [null, ★]。
 		 * - 持ち主（自分／フレンド）は登録のあとに選ぶ（ここでは 'self'）。
-		 * - 新UI（Deck連携）のあいだだけボタンを出す。旧UIは変えない。
 		 * ============================================================ */
 		const DECK_ALPHA_SEND_KEY = 'umaDeck:send';
 		const DECK_ALPHA_REGISTER_URL = 'deck-alpha-register.html';
@@ -7576,7 +7276,7 @@
 
 		function updateDeckAlphaSendButton() {
 			const note = document.getElementById('deck-alpha-send-note');
-			const on = deckMode && deckAlphaSendableSets().length > 0;
+			const on = deckAlphaSendableSets().length > 0;
 			if (note) note.classList.toggle('hidden', !on);
 			if (window.UmaDeckSendUI) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
 		}
@@ -7652,8 +7352,7 @@
 		 * 反映は自動では行わず、Deck側が「読み込む」ボタンを出して利用者が
 		 * 選んだときだけ取り込む（取り込み口は js/uma-skill-deck.js 側）。
 		 *
-		 * スキルIDではなく名前で渡しているのは、Deck連携モードを使わずに
-		 * 手入力リストで判定した結果も持ち込めるようにするため。
+		 * スキルIDではなく名前で渡す（受け取り側が名前で引くため）。
 		 * ============================================================ */
 		// ※ 同じキー名が js/uma-skill-deck.js の受け取り側にもある。
 		//    片方を変えるときは必ず両方を直すこと。
@@ -7675,7 +7374,7 @@
 				return { index: i, label: PERSON_LABELS[i], stars: stars, unknownStars: unknownStars };
 			});
 
-			const scope = (deckMode && deckScope)
+			const scope = deckScope
 				? { kind: deckScope.kind, id: deckScope.kind === 'template' ? deckScope.id : '', name: deckScope.name }
 				: { kind: 'manual', id: '', name: '手入力のスキルリスト' };
 
@@ -7697,26 +7396,16 @@
 		}
 
 		/**
-		 * Deck への導線（FABの「Deck (αテスト)」・③の照合結果の「Deck (αテスト)に登録する」）を、
-		 * 新UIのあいだだけ出す。旧UIはいずれ廃止する過渡的な姿なので、
-		 * そちらにDeckの入口を残しておくと「どちらでも同じことができる」ように
-		 * 見えてしまい、移行の判断を鈍らせる。
+		 * セットの準備の具合で変わる部品（右下の「セット」「レース」・Deck への登録のボタン・未読の丸など）をまとめて直す。
 		 *
 		 * 旧 UmaSkill Deck への入口は無いが、OCR結果の受け渡し（writeOcrHandoff）は続ける
 		 * （uma-skill-deck.html を直接開けば取り込める）。
 		 */
 		function updateDeckEntryVisibility() {
-			const item = document.getElementById('fab-item-deck');
-			if (item) item.hidden = !deckMode;
-			// 右下の「結合画像の設定」も新UIのあいだだけ。旧UI へ切り替えたら開いていたパネルも閉じる
-			const settingsItem = document.getElementById('fab-item-settings');
-			if (settingsItem) settingsItem.hidden = !deckMode;
-			if (!deckMode) closeFabStitchSettings({ keepFocus: true });
-			// 結合画像の設定: 新UI は「結合画像の設定」、旧UI は「種類の枠」のチェック
-			updateStitchPartsPlacement();
+			updateTierMarksStatus();
+			updateDrawerStitchFab();
 			fabSyncSetItems();
 			updateDeckAlphaSendButton();
-			// Deck の項目を出し入れしたら、畳んでいるときの赤丸も数え直す
 			updateFabUnseenDot();
 		}
 	</script>
@@ -7775,7 +7464,7 @@
 				<div id="result-wrap" class="hidden">
 
 					<!-- ===== Deck (αテスト) へ送る =====
-					     新UI で、親が読めている親セットがあるときだけ出す（updateDeckAlphaSendButton）。 -->
+					     親が読めている親セットがあるときだけ出す（updateDeckAlphaSendButton）。 -->
 					<div id="deck-alpha-send-note" class="hidden mb-6">
 						<button type="button" id="deck-alpha-send-btn" onclick="sendToDeckAlpha(this)" class="uma-btn uma-btn--primary uma-btn--lg btn-deck-accent deck-accent w-full" aria-haspopup="dialog">
 							<i data-lucide="send" class="w-4 h-4"></i>
@@ -7896,7 +7585,7 @@
 		</div>
 		<!-- ===== 引き出しの中の「結合画像の設定」（exam.html の #stitch-drawer-pop と同じ作り） =====
 		     開くのは、各セットの箱の保存のボタンの左の「結合画像の設定」（.stitch-set-btn。makeStitchSetBtn）。
-		     新UI で結合画像があるときだけ出す（updateDrawerStitchFab）。
+		     結合画像があるときだけ出す（updateDrawerStitchFab）。
 		     押すと設定パネル（.uma-popover--drawer。641px 以上は引き出しの上寄り、640px 以下は引き出しの下辺からのシート）を開く。
 		     中身は③と同じ renderStitchPartsPanel（模式図つき・id は drawer-）と「画像を更新」。
 		     チェックを変えただけでは作り直さず、「画像を更新」で OCR を回さずに作り直す（updateStitchRefreshUi / refreshStitchedImages）。
@@ -7945,9 +7634,9 @@
 		</button>
 
 		<!-- 結合画像の設定（exam.html の #fab-item-settings と同じ）。右下に浮かせる小さなパネル（#stitch-settings-pop）を開く。
-		     結合画像が無くても開ける。「画像を更新」はここには置かない。新UIのあいだだけ出す（updateDeckEntryVisibility） -->
+		     結合画像が無くても開ける。「画像を更新」はここには置かない。 -->
 		<button id="fab-item-settings" type="button" class="uma-fab-item" onclick="fabOpenStitchSettings()"
-			aria-controls="stitch-settings-pop" aria-expanded="false" hidden>
+			aria-controls="stitch-settings-pop" aria-expanded="false">
 			<span>結合画像の設定</span>
 			<span class="uma-fab-icon stitch-accent-icon">
 				<i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
@@ -7955,16 +7644,15 @@
 		</button>
 
 		<!-- Deck へ向かうボタンだけは Deck 側のアクセント（藍）で塗り、行き先を色で示す。
-		     新UIのあいだだけ出す（updateDeckEntryVisibility）ので、hidden を書いた状態で置いてある。
 		     押すと deck-alpha.html を開く（fabOpenDeckAlpha）。 -->
-		<button id="fab-item-deck" type="button" class="uma-fab-item deck-accent" onclick="fabOpenDeckAlpha()" hidden>
+		<button id="fab-item-deck" type="button" class="uma-fab-item deck-accent" onclick="fabOpenDeckAlpha()">
 			<span>Deck (αテスト)</span>
 			<span class="uma-fab-icon">
 				<i data-lucide="layers" class="w-4 h-4"></i>
 			</span>
 		</button>
 
-		<!-- 帯の「セット」「レース」のボタンと同じ小窓を開く（帯のボタンはそのまま）。新UIのあいだだけ出す（updateDeckEntryVisibility）。
+		<!-- 帯の「セット」「レース」のボタンと同じ小窓を開く（帯のボタンはそのまま）。帯に同じボタンがあるときだけ出す（fabSyncSetItems）。
 		     レースが選ばれているときは、帯と同じ短い表記を添える（開くたびに fabSyncSetItems が入れ直す） -->
 		<button id="fab-item-set" type="button" class="uma-fab-item" onclick="fabOpenSetBar('set-list')" aria-haspopup="dialog" hidden>
 			<span>セット</span>

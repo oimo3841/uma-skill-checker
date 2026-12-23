@@ -71,7 +71,7 @@ export async function register90(env) {
 	}, sel);
 	/** 押す（一体のボタンと同じ processImages）→ 結合画像（印つき）。OCR と人の画像は作り物 */
 	const RUN = async (lines) => {
-		const keep = { ppi: processPersonImages, tess: window.Tesseract, s: window.stitchOnePerson, t: tierMarksEnabled };
+		const keep = { ppi: processPersonImages, tess: window.Tesseract, s: window.stitchOnePerson };
 		const W = 1179, H = 2342;
 		const rows = []; for (let y = 10; y < H - 60; y += 80) { rows.push({ y: y, h: 60, col: 0 }); rows.push({ y: y, h: 60, col: 1 }); }
 		const geo = { rows: rows, columnXs: [Math.round(W * 0.19) + 50, Math.round(W * 0.60) + 50], scale: 1, naturalW: W, naturalH: H };
@@ -84,7 +84,6 @@ export async function register90(env) {
 			[[Math.round(W * 0.19), Math.round(W * 0.58)], [Math.round(W * 0.60), Math.round(W * 0.98)]].forEach(([a, b]) => { for (let y = 10; y < H - 60; y += 80) { g.fillStyle = 'rgb(226,226,226)'; g.fillRect(a, y, b - a, 60); } });
 			c._sourcePlacements = []; c._profileHeader = { kept: false, ratio: 0.31, height: 0 }; return c; };
 		window.stitchOnePerson = async () => mkPerson();
-		tierMarksEnabled = true;
 		window.__t60keep = keep;
 		return judged;
 	};
@@ -112,7 +111,7 @@ export async function register90(env) {
 	};
 	const RESTORE = () => {
 		const k = window.__t60keep;
-		if (k) { processPersonImages = k.ppi; window.Tesseract = k.tess; window.stitchOnePerson = k.s; tierMarksEnabled = k.t; }
+		if (k) { processPersonImages = k.ppi; window.Tesseract = k.tess; window.stitchOnePerson = k.s; }
 		persons.forEach((p) => { p.files = []; });
 	};
 

@@ -320,7 +320,7 @@ export async function register191(env) {
 				if (file === 'special') window.stitchSimpleKindByName = () => Object.fromEntries(pool.map((n) => [n, 'simple']));
 				for (cols of [3, 2]) for (let si = 0; si < 2; si++) {
 					const c = file === 'special'
-						? await buildStitchedSetImage(si, null, true, Object.assign(stitchPartsNow(), { cols, marker: false, legacy: false }))
+						? await buildStitchedSetImage(si, null, true, Object.assign(stitchPartsNow(), { cols, marker: false }))
 						: await buildStitchedSetImage(si, Object.assign({}, run, { cols }), null);
 					out.sizes.push(c ? [c.width, c.height] : null);
 				}

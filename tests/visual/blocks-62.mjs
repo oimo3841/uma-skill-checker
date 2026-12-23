@@ -76,16 +76,15 @@ export async function register62(env) {
 			if (kindsByRow[key]) kindByName[name] = kindsByRow[key];
 		}));
 		const names = lines.map((l) => l.text).filter((n) => kindByName[n] || (factorRows || []).indexOf(n.slice(1)) !== -1);
-		const prev = { g: personGeometry[0], l: personLines[0], r: personResults[0], t: tierMarksEnabled, k: window.deckMarkerKindByName };
+		const prev = { g: personGeometry[0], l: personLines[0], r: personResults[0], k: window.deckMarkerKindByName };
 		personGeometry[0] = [{ scale: 1, columnXs: XS, rows }];
 		personLines[0] = lines;
 		personResults[0] = { detectedSkills: new Set(names), skillSources: Object.fromEntries(lines.map((l, i) => [l.text, [i]])), skillStars: {}, matchReasons: {} };
-		tierMarksEnabled = true;
 		window.deckMarkerKindByName = () => kindByName;
 		const before = g.getImageData(0, 0, W, H).data.slice();
 		c._sourcePlacements = [];
 		const count = drawFactorFramesOnPerson(c, 0);
-		personGeometry[0] = prev.g; personLines[0] = prev.l; personResults[0] = prev.r; tierMarksEnabled = prev.t; window.deckMarkerKindByName = prev.k;
+		personGeometry[0] = prev.g; personLines[0] = prev.l; personResults[0] = prev.r; window.deckMarkerKindByName = prev.k;
 		const d = g.getImageData(0, 0, W, H).data;
 		const px = (x, y) => { const k = (Math.round(y) * W + Math.round(x)) * 4; return [d[k], d[k + 1], d[k + 2]]; };
 		const hex = (a) => '#' + a.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
@@ -253,11 +252,11 @@ export async function register62(env) {
 		await ctx.close();
 	});
 
-	await block('結合画像の枠(5) 枠は結合の後に描く・設定 OFF なら描かない・列が2本でない画像や行の間隔が測れない人には描かない（開発ログに理由）', async () => {
+	await block('結合画像の枠(5) 枠は結合の後に描く・列が2本でない画像や行の間隔が測れない人には描かない（開発ログに理由）', async () => {
 		const { ctx, page, errors } = await openSp();
 		const r = await page.evaluate(async () => {
 			const kindByName = { A: 'card', B: 'star' };
-			const keep = { k: window.deckMarkerKindByName, s: window.stitchOnePerson, f: persons[0].files, g: personGeometry[0], l: personLines[0], r: personResults[0], t: tierMarksEnabled };
+			const keep = { k: window.deckMarkerKindByName, s: window.stitchOnePerson, f: persons[0].files, g: personGeometry[0], l: personLines[0], r: personResults[0] };
 			window.deckMarkerKindByName = () => kindByName;
 			const setPerson = (geo) => {
 				personGeometry[0] = geo;
@@ -273,25 +272,20 @@ export async function register62(env) {
 			window.drawFactorFramesOnPerson = function (c, i) { order.push('frames'); return origDraw(c, i); };
 			persons[0].files = [{ name: 'a.png' }, { name: 'b.png' }];
 			setPerson(GOOD);
-			tierMarksEnabled = true;
 			const withBar = await buildStitchedSetImage(0, null, true);
 			window.drawFactorFramesOnPerson = origDraw;
 			devGeometry = [];
-			tierMarksEnabled = false;
-			// T96（C-284）: 「種類の枠」のチェックが効くのは旧UI だけになった（新UI は「結合画像の設定」で、分類マーカー OFF はシンプルの緑の枠）。旧UI の設定で見る
-			const offCount = drawFactorFramesOnPerson(canvas(), 0, { legacy: true, marker: false });
-			tierMarksEnabled = true;
 			setPerson([{ scale: 1, columnXs: [200, 350, 500], rows: GOOD[0].rows }]);
 			const threeCols = drawFactorFramesOnPerson(canvas(), 0);
 			setPerson([{ scale: 1, columnXs: [200, 500], rows: [{ y: 48, h: 24, col: 0 }, { y: 48, h: 24, col: 1 }] }]);
 			const noStep = drawFactorFramesOnPerson(canvas(), 0);
 			const dev = devGeometry.slice();
 			window.deckMarkerKindByName = keep.k; window.stitchOnePerson = keep.s; persons[0].files = keep.f;
-			personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r; tierMarksEnabled = keep.t;
-			return { order, legend: !!withBar._layout.legend, offCount, threeCols, noStep, dev };
+			personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r;
+			return { order, legend: !!withBar._layout.legend, threeCols, noStep, dev };
 		});
 		assert(r.order.join() === 'stitch,frames' && r.legend, '結合画像の枠(5): 枠は1人分の結合の後に描き、枠があれば凡例の帯が付く', r);
-		assert(r.offCount === 0, '結合画像の枠(5): 「種類の枠を付ける」が OFF なら描かない（T96: 旧UI の設定）', r.offCount);
+		// 「種類の枠を付ける」が OFF のときの検査は旧UIだけの設定なので外した（T307）
 		assert(r.threeCols === 0 && r.noStep === 0 && r.dev.some((s) => s.includes('[種類の枠]') && s.includes('列がちょうど2本')) && r.dev.some((s) => s.includes('[種類の枠]') && s.includes('行の間隔')),
 			'結合画像の枠(5): 列が2本でない・行の間隔が測れないときは描かず、開発ログに理由を残す', r);
 		assert(jsErrors(errors).length === 0, '結合画像の枠(5): コンソールエラー0', jsErrors(errors).slice(0, 3));

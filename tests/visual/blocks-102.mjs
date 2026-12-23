@@ -94,7 +94,7 @@ export async function register102(env) {
 				await page.goto(base + '/special.html', { waitUntil: 'load', timeout: 60000 });
 				await waitPageReady(page);
 				for (let i = 0; i < 3; i++) if (await page.isVisible('#ui-notice')) await page.click('[data-act="notice-ok"]');
-				await page.waitForFunction(() => typeof deckMode !== 'undefined' && deckMode && skillList.length > 0, null, { timeout: 20000 });
+				await page.waitForFunction(() => typeof skillList !== 'undefined' && skillList.length > 0, null, { timeout: 20000 });
 				await ev(async () => { await UmaSkillDeckCore.loadTrainingSources(); });
 				// 送るときに新しいタブを開く代わりに、開いた URL を控える
 				await ev(() => { window.__opened = []; window.open = (u, t) => { window.__opened.push([u, t]); return {}; }; });

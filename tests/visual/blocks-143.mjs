@@ -238,7 +238,7 @@ export async function register143(env) {
 		await page.goto(base + '/special.html', { waitUntil: 'load', timeout: 60000 });
 		await waitPageReady(page);
 		for (let i = 0; i < 3; i++) if (await page.isVisible('#ui-notice')) await page.click('[data-act="notice-ok"]');
-		await page.waitForFunction(() => typeof deckMode !== 'undefined' && deckMode && skillList.length > 0, null, { timeout: 20000 });
+		await page.waitForFunction(() => typeof skillList !== 'undefined' && skillList.length > 0, null, { timeout: 20000 });
 		const r = await page.evaluate(async () => {
 			// 偽の OCR（blocks-127 と同じ差し替え）と、作り物の1人分の結合（stitchOnePerson）
 			processPersonImages = async () => ({ lines: [{ text: skillList[0], stars: 2, starsReliable: true, rowKey: '0:0' }], skipped: [], warned: [], geometry: [null] });
@@ -305,9 +305,9 @@ export async function register143(env) {
 			persons[0].files = [new File(['z'], 'z.png', { type: 'image/png' })];
 			await processImages({ keepClosed: true });
 			const send2 = buildDeckAlphaSend(0);
-			return { newUi, recs: recs.map((v) => v && { w: v.w, type: v.blob.type }), marks1: send1.persons.map((p) => p.img && p.img.slot), marks2: send2.persons.map((p) => p.img && p.img.slot) };
+			return { recs: recs.map((v) => v && { w: v.w, type: v.blob.type }), marks1: send1.persons.map((p) => p.img && p.img.slot), marks2: send2.persons.map((p) => p.img && p.img.slot) };
 		});
-		assert(r.newUi && r.recs.every((v) => v && v.type === 'image/jpeg' && v.w > 0), '結合のときに3人分の JPEG を別の DB に書く（印を焼いたあと）', r.recs);
+		assert(r.recs.every((v) => v && v.type === 'image/jpeg' && v.w > 0), '結合のときに3人分の JPEG を別の DB に書く（印を焼いたあと）', r.recs);
 		assert(r.marks1.join() === 'exam:0,exam:1,exam:2', '送る JSON に人ごとの印を入れる', r.marks1);
 		assert(r.marks2.join() === ',exam:1,exam:2', 'OCR の時点のファイルが結合のときと違う人には印を入れない', r.marks2);
 		assert(errs.length === 0, 'コンソールのエラーなし', errs);

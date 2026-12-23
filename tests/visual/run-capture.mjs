@@ -41,21 +41,12 @@ async function shot(page, name, opts = {}) {
 /* ---- special.html ---- */
 {
 	const { ctx, page } = await openPage(browser, base, 'special.html');
-	// 既定は新UIで、初回は切り替えの告知モーダルが出る（C-16）。閉じてから撮る。
-	// また seedSpecialResults は旧UIにしかない入力欄（#skill-list）へ貼るので、
-	// 旧UIのうちに済ませてから新UIへ戻す（run-smoke.mjs と同じ手順。F-29③）。
+	// 初回はお知らせのモーダルが出る。閉じてから撮る
 	await page.waitForTimeout(2500);
 	if (await page.isVisible('#ui-notice')) await page.click('[data-act="notice-ok"]');
 	await page.waitForTimeout(300);
 	await shot(page, 'special-01-top');
-	// 片道化（C-32）で新UIから旧UIへは入れないので、保存値 'old' で開き直して仕込む
-	// 画面のお知らせの既読も入れる（2026-10-31・C-260 の (a): お知らせは日付で自動で出ないことがあり、閉じて既読にする手順を通らなくても 'old' が効くように）
-	await page.evaluate(() => { localStorage.setItem(UI_NOTICE_STORAGE_KEY, UI_NOTICE_ID); localStorage.setItem('uma-special-ui-mode', 'old'); });
-	await page.reload({ waitUntil: 'domcontentloaded' });
-	await page.waitForTimeout(2000);
 	await seedSpecialResults(page);
-	await page.click('#deck-mode-btn');
-	await page.waitForTimeout(1500);
 	await page.evaluate((names) => { skillList = names; renderResults(); }, PICK.map((s) => s.name));
 	await shot(page, 'special-02-input-only');
 	// トーストが消えるまで待つ（消える前だとFABのバッジに重なる）
@@ -164,10 +155,6 @@ for (const width of [1280, 375]) {
 		await page.evaluate(() => openUiNotice());
 		await shot(page, n('09-notice'), { fullPage: false, wait: 400 });
 		await page.evaluate(() => closeUiNotice());
-		// 片道化（C-32）で新UIから旧UIへは入れないので、保存値 'old' で開き直して撮る
-		await page.evaluate(() => localStorage.setItem('uma-exam-ui-mode', 'old'));
-		await page.reload({ waitUntil: 'domcontentloaded' });
-		await shot(page, n('10-old-ui'), { wait: 1500 });
 	}
 	await ctx.close();
 }

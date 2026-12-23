@@ -111,11 +111,7 @@ export async function register108(env) {
 		for (let i = 0; i < 2; i++) if (await page.isVisible('#ui-notice').catch(() => false)) await page.click('[data-act="notice-ok"]');
 		const s3 = await settingsOf(page);
 		assert(s3.now.cols === 3 && s3.now.title === true, 'T98(1): 知らない値は3列・バーあり', s3.now);
-		// 旧UI: 2列を保存していても3列・バーあり・右下の項目は出さない
-		await page.evaluate(() => { localStorage.setItem('uma-special-stitch-parts', JSON.stringify({ cols: 2, title: false })); localStorage.setItem(UI_NOTICE_STORAGE_KEY, UI_NOTICE_ID); localStorage.setItem('uma-special-ui-mode', 'old'); });
-		await reloadReady(page);
-		const old = await page.evaluate(() => ({ deckMode, now: stitchPartsNow(), fab: !document.getElementById('fab-item-settings').hidden }));
-		assert(!old.deckMode && old.now.legacy && old.now.cols === 3 && old.now.title === true && !old.fab, 'T98(1): 旧UI はいつも3列・バーあり・右下の「結合画像の設定」は出さない', old);
+		// 旧UIはいつも3列・バーありの検査は、旧UIを製品から消したので外した（T307・2026-12-23。保存値 'old' の人が新UIで開くことは blocks-307 が見る）
 		assert(jsErrors(errors).length === 0, 'T98(1): コンソールエラー0', jsErrors(errors).slice(0, 3));
 		await ctx.close();
 	});

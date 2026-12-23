@@ -502,22 +502,13 @@ await block('special.html（UmaStar OCR）', async () => {
 	assert((await page.getAttribute('html', 'class') || '').includes('uma-tw-ready'),
 		'special: Tailwind の読み込みを検出できている');
 
-	// 既定は新UIで、初回は切り替えの告知モーダルが出る。ここから先は旧UI側の
-	// 入力欄（#skill-list）を使うので、モーダルを閉じてから旧UIへ移る。
-	// 告知そのものの出方は、この後ろの専用ブロックでまとめて見ている。
-	// 片道化（2026-09-15・C-32）で新UIに「旧UIへ」は出なくなったので、旧UIへは
-	// 保存値 'old' を直接セットして開き直す（モーダルを閉じて既読になった後なら保存値が効く）。
+	// 初回はお知らせのモーダルが出るので、閉じてから進む（告知そのものの出方は、この後ろの専用ブロックでまとめて見ている）
 	await page.waitForTimeout(2500);
 	if (await page.isVisible('#ui-notice')) await page.click('[data-act="notice-ok"]');
 	await page.waitForTimeout(300);
-	// 画面のお知らせの既読も入れる（2026-10-31・C-260 の (a): お知らせは日付で自動で出ないことがあり、閉じて既読にする手順を通らなくても 'old' が効くように）
-	await page.evaluate(() => { localStorage.setItem(UI_NOTICE_STORAGE_KEY, UI_NOTICE_ID); localStorage.setItem('uma-special-ui-mode', 'old'); });
-	await page.reload({ waitUntil: 'domcontentloaded' });
-	await page.waitForTimeout(2000);
 
-	// スキルリストの解析（hidden の付け外し・件数バッジ）
+	// 対象スキルと結果を仕込む（hidden の付け外し）。手入力のリストを解析したときの件数バッジの検査は、旧UIを消したので外した（T307）
 	await seedSpecialResults(page);
-	assert(await page.isVisible('#skill-count-badge'), 'special: スキル件数バッジが出る');
 	// 結果は引き出しの中にあるので、見えているかではなく「結果があるか」を見る。
 	// #result-wrap の hidden が「結果があるか」の印、引き出しの開閉はそれとは別。
 	assert(!(await page.evaluate(() => document.getElementById('result-wrap').classList.contains('hidden'))),
@@ -525,12 +516,8 @@ await block('special.html（UmaStar OCR）', async () => {
 	assert(await page.evaluate(() => document.getElementById('result-empty').hidden),
 		'special: 結果があるので「まだありません」の案内は消える');
 	assert((await page.$$('#result-tbody tr')).length === PICK.length, 'special: 表の行数', (await page.$$('#result-tbody tr')).length);
-
-	// ここから先は Deck への受け渡しを見る。Deck の入口は新UIにしか出さないので、
-	// 新UIへ切り替えてから進む（切り替えの表示そのものは、後半でまとめて確かめる）。
-	// リストの入力欄は旧UIにしか無いため、seedSpecialResults は旧UIのうちに済ませてある。
-	await page.click('#deck-mode-btn');
-	await page.waitForTimeout(1800);
+	// 対象スキルを今の②の選択（まだ何も選んでいない）に戻してから進む
+	await page.evaluate(() => onDeckScopeSelected(deckTemplateManager.getSelection()));
 
 	// 照合結果が出た直後。まだ引き出しを開いていないので未読。
 	// T92（123・124）: 旧 UmaSkill Deck の取り込みの案内とバッジはやめ、結果の上は「Deck (αテスト)に登録する」と停止の1行。
@@ -1128,11 +1115,8 @@ await block('special.html（UmaStar OCR）', async () => {
 		await page.waitForTimeout(300);
 	}
 
-	// Deck まわりはここまで。以降は旧UIに戻して確かめる。
-	// 片道化（C-32）で新UIから旧UIへは入れないので、保存値 'old' で開き直す
-	// （ここから先の検査は仕込んだ結果に依存しない）。
-	// 画面のお知らせの既読も入れる（2026-10-31・C-260 の (a): お知らせは日付で自動で出ないことがあり、閉じて既読にする手順を通らなくても 'old' が効くように）
-	await page.evaluate(() => { localStorage.setItem(UI_NOTICE_STORAGE_KEY, UI_NOTICE_ID); localStorage.setItem('uma-special-ui-mode', 'old'); });
+	// Deck まわりはここまで。以降は仕込んだ結果に依存しないので、開き直して確かめる
+	await page.evaluate(() => localStorage.setItem('umaSkillDeck:stepTab', '1'));
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await page.waitForTimeout(2000);
 
@@ -1147,8 +1131,8 @@ await block('special.html（UmaStar OCR）', async () => {
 	}));
 	const step0 = await stepState();
 	assert(step0.tab1 === 'true' && step0.panel1 && !step0.panel2,
-		'special: 初期表示は①のパネルだけが出ている', step0);
-	assert(step0.title === 'スキルリストを入力', 'special: ①の見出しが短縮されている', step0.title);
+		'special: 覚えていたタブ（因子周回）のパネルだけが出ている', step0);
+	assert(step0.title === '因子周回', 'special: 見出しが短縮されている', step0.title);
 
 	await page.click('#step-tab-2');
 	await page.waitForTimeout(300);
@@ -1180,82 +1164,11 @@ await block('special.html（UmaStar OCR）', async () => {
 	});
 	assert(imgBadge.hidden === true, 'special: 画像が無いうちは②の枚数バッジを出さない', imgBadge);
 
-	/* --- 新UI／旧UIの切り替え表示 ---
-	 * 片道化（2026-09-15・C-32）: 新UIに「旧UIへ」は出さない。旧UIには「新UIへ」（出口）と
-	 * 更新終了の注記 #old-ui-end-note を常時出す。旧UIの DOM・ロジックは残っている（削除は未実施）。
-	 *
-	 * 【片道化で書き換えた検査の記録】（run-verify.mjs の INTENTIONALLY_REMOVED と同じ要領で残す）
-	 *   新UIから「旧UIへ」を押す手順を含んでいた検査は、保存値 'old' を直接セットして開き直す形に
-	 *   書き換えた。書き換えで通らず外した検査は無い。
-	 *   - special 本体（上）: 仕込み前に旧UIへ入る手順 → 保存値 'old' ＋ reload
-	 *   - special 本体（ここ）: 「旧UIへ戻ると表示も元に戻る」「Deckの入口も引っ込む」の往復 → 保存値 'old' ＋ reload で同じ表示を見る
-	 *   - special 告知ブロック: 「旧UIへ切り替え → 選んだUIが保存される」 → 保存値 'old' ＋ reload。
-	 *     保存のほうは逆向き（旧UI →「新UIへ」で 'new' が保存される）で見る
-	 *   - exam 告知ブロック: 「旧UIへ：中身が本文のカードへ移る」 → 保存値 'old' ＋ reload ＋ 結果の仕込み
-	 *   - exam タブの記憶: 「旧UI → 新UIへ戻しても覚えたタブを開く」 → 保存値 'old' ＋ reload →「新UIへ」
-	 *   - run-capture.mjs: special の仕込み・旧UIの撮影も同じ手
-	 *   exitNewUi() / exitDeckMode() を直接呼ぶ検査（結合画像の保存名。C-25）は落ちないのでそのまま。
-	 * 【方針】旧UIの検査はカナリアとして残すが、今後、共有部分の変更で旧UIの検査が落ちたときの既定は
-	 *   「検査を外して記録に残す」（旧UIは動作保証の範囲外）。新UI向けの新しい検査を旧UIにも足すことはしない。
-	 */
-	const uiState = () => page.evaluate(() => ({
-		label: document.getElementById('deck-mode-btn-label').textContent,
-		// 「新UI」のバッジは段7b の ⓪で無くした。新UIかどうかは、新UIだけに出る①のステップのタブで見る
-		badge: !document.getElementById('step-tab-0').hidden,
-		title: document.getElementById('step1-title').textContent,
-		btnShown: !document.getElementById('deck-mode-btn').hidden,
-		note: !document.getElementById('old-ui-end-note').hidden
-	}));
-	const oldUi = await uiState();
-	assert(oldUi.label === '新UIへ' && oldUi.badge === false && oldUi.btnShown,
-		'special: 保存値 old で開くと旧UIで、ボタンは「新UIへ」として出る・バッジは出さない', oldUi);
-	assert(oldUi.note, 'special: 旧UIでは更新終了の注記が出る', oldUi);
-	const noteText = await page.evaluate(() => ({
-		text: document.getElementById('old-ui-end-note').textContent.replace(/\s+/g, ''),
-		closeBtn: !!document.querySelector('#old-ui-end-note button'),
-		visible: document.getElementById('old-ui-end-note').getClientRects().length > 0,
-		bg: getComputedStyle(document.getElementById('old-ui-end-note')).backgroundColor,
-		opacity: getComputedStyle(document.getElementById('old-ui-end-note')).opacity
-	}));
-	assert(noteText.text.includes('この画面は更新を終了しました')
-		&& noteText.text.includes('今後、新しい機能はこの画面には追加されません。画面上部の「新UIへ」から、最新の画面に切り替えられます。'),
-		'special: 注記の文面が決めたとおり', noteText);
-	assert(!noteText.closeBtn && noteText.visible, 'special: 注記に閉じるボタンは無く、実際に描画されている', noteText);
-	assert(noteText.bg === 'rgb(255, 251, 235)' && noteText.opacity === '1',
-		'special: 注記の地は警告の色（不透明）で opacity を使っていない', noteText);
-
-	// 旧UIはいずれ廃止するので、そちらにDeckの入口は残さない。
-	// FABの項目と、結果引き出しの取り込み案内の2か所だけが入口。
-	const deckEntry = () => page.evaluate(() => ({
-		fab: !document.getElementById('fab-item-deck').hidden,
-		note: !document.getElementById('deck-alpha-send-note').classList.contains('hidden')
-	}));
-	assert((await deckEntry()).fab === false, 'special: 旧UIではFABにDeckの項目を出さない');
-	// hidden 属性が効いていること自体も見る（display:flex に負けないか。F-13）
-	assert(!(await page.isVisible('#fab-item-deck')), 'special: 旧UIのDeck項目は実際に描画されない');
-
-	await page.click('#deck-mode-btn');
-	await page.waitForTimeout(1500);
-	assert((await deckEntry()).fab === true, 'special: 新UIではFABにDeckの項目が出る');
-	const newUi = await uiState();
-	assert(newUi.label === '旧UIへ' && newUi.badge === true,
-		'special: 新UIに入るとボタンのラベルが「旧UIへ」になり「新UI」バッジが出る', newUi);
-	assert(!newUi.btnShown && !newUi.note,
-		'special: 新UIでは「旧UIへ」を出さず、更新終了の注記も出ない（片道化）', newUi);
-	assert(!(await page.isVisible('#deck-mode-btn')), 'special: 隠した「旧UIへ」は実際に描画されない（F-13）');
-	assert(newUi.title === '因子周回', 'special: 新UIの①の見出しが短縮されている', newUi.title);
-	assert((await stepState()).panel1, 'special: 新UIへ切り替えると①が開いた状態になる');
-	// 往復（新UI →「旧UIへ」）は片道化で無くなった。保存値 'old' で開き直して同じ表示を見る
-	// 画面のお知らせの既読も入れる（2026-10-31・C-260 の (a): お知らせは日付で自動で出ないことがあり、閉じて既読にする手順を通らなくても 'old' が効くように）
-	await page.evaluate(() => { localStorage.setItem(UI_NOTICE_STORAGE_KEY, UI_NOTICE_ID); localStorage.setItem('uma-special-ui-mode', 'old'); });
-	await page.reload({ waitUntil: 'domcontentloaded' });
-	await page.waitForTimeout(2000);
-	const backUi = await uiState();
-	assert(backUi.label === '新UIへ' && backUi.badge === false && backUi.title === 'スキルリストを入力' && backUi.btnShown && backUi.note,
-		'special: 保存値 old で開き直すと旧UIの表示に戻る（「新UIへ」と注記が出る）', backUi);
-	const backEntry = await deckEntry();
-	assert(backEntry.fab === false && backEntry.note === false,
-		'special: 旧UIで開き直すとDeckの入口（FAB・取り込み案内）も出ない', backEntry);
+	/* 【T307（2026-12-23）で外した検査】旧UI（手入力のリスト）を製品から消したので、次を外した：
+	 *   「旧UIへ／新UIへ」のボタンとラベル・更新終了の注記（文面・地の色）・旧UIで Deck の入口を出さないこと・保存値 'old' で旧UIが開くこと（special）。
+	 *   保存値 'old' を持つ人が新UIで開くことは blocks-307 の T307(2) が見る。 */
+	// FABの項目と、結果引き出しの送る案内の2か所が Deck への入口
+	assert(await page.evaluate(() => !document.getElementById('fab-item-deck').hidden), 'special: FABにDeckの項目が出る');
 
 	// 375px で横スクロールが出ていないこと
 	await page.setViewportSize({ width: 375, height: 812 });
@@ -1268,11 +1181,6 @@ await block('special.html（UmaStar OCR）', async () => {
 	   中身を基準に縮める形（flex: 1 1 auto）＋狭い画面での余白の詰めを入れてある。
 	   ここでは①のタブが他より広く取れていること（＝バッジのぶんを取り戻していること）と、
 	   ラベルに文字が残っていることを見る。 */
-	const narrowTabs = await page.evaluate(() => {
-		// バッジが出るのは新UIだけなので、いったん新UIへ戻して測る
-		localStorage.setItem('uma-special-ui-mode', 'new');
-		return null;
-	});
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await page.waitForTimeout(2500);
 	const tabW = await page.evaluate(() => {
@@ -1298,8 +1206,6 @@ await block('special.html（UmaStar OCR）', async () => {
 	assert(tabW.clipped[0] === false && tabW.clipped[1] === false,
 		'special(375px): バッジを持つ①②の名前が「…」で切れない（バッジは名前の下へ回る）', tabW);
 	assert(!tabW.overflow, 'special(375px): タブを折り返しても横スクロールは出ない', tabW);
-	// 画面のお知らせの既読も入れる（2026-10-31・C-260 の (a): お知らせは日付で自動で出ないことがあり、閉じて既読にする手順を通らなくても 'old' が効くように）
-	await page.evaluate(() => { localStorage.setItem(UI_NOTICE_STORAGE_KEY, UI_NOTICE_ID); localStorage.setItem('uma-special-ui-mode', 'old'); });
 
 	assert(errors.length === 0, 'special: コンソールエラーなし', errors.slice(0, 3));
 	await ctx.close();
@@ -1986,19 +1892,15 @@ await block('special.html — ステップ①の入口「スキルセット画�
  * ============================================================ */
 await noticeBlock('special.html — 既定は新UI／切り替えの告知モーダル', async () => {
 {
-	// 画面の状態をまとめて読む。どのUIで開いたかは①の見出しで判る。
+	// 画面の状態をまとめて読む
 	const uiState = (page) => page.evaluate(() => ({
 		notice: !document.getElementById('ui-notice').hidden,
 		backdrop: !document.getElementById('ui-notice-backdrop').hidden,
 		badge: !document.getElementById('step-tab-0').hidden,
 		title: document.getElementById('step1-title').textContent,
-		label: document.getElementById('deck-mode-btn-label').textContent,
-		btnShown: !document.getElementById('deck-mode-btn').hidden,
-		endNote: !document.getElementById('old-ui-end-note').hidden,
 		noticeText: document.getElementById('ui-notice').textContent.replace(/\s+/g, ''),
 		scrollLocked: document.body.style.overflow === 'hidden',
-		seen: localStorage.getItem('uma-special-ui-notice'),
-		mode: localStorage.getItem('uma-special-ui-mode')
+		seen: localStorage.getItem('uma-special-ui-notice')
 	}));
 
 	// 1. 初回訪問：新UIで開き、モーダルが出る
@@ -2006,9 +1908,8 @@ await noticeBlock('special.html — 既定は新UI／切り替えの告知モー
 		const { ctx, page, errors } = await openPage(browser, base, 'special.html');
 		await page.waitForTimeout(2500);
 		const first = await uiState(page);
-		assert(first.title === '因子周回' && first.badge && first.label === '旧UIへ',
+		assert(first.title === '因子周回' && first.badge,
 			'special: 初回は新UIで開く', first);
-		assert(!first.btnShown && !first.endNote, 'special: 初回（新UI）では「旧UIへ」も更新終了の注記も出ない（片道化）', first);
 		// 片道化で「右上の『旧UIへ』から、いつでも元の画面に戻せます。」は削った（新UIから旧UIへは行けない）
 		// 2026-11-01（T55・C-260 の (b)(c)）: 画面の切り替えの告知は外した。初めての人に出るのは履歴の最新の1件（結合画像のリニューアル）
 		assert(first.noticeText.includes('結合画像のリニューアル') && !first.noticeText.includes('スキルの選び方が新しくなりました') && !first.noticeText.includes('旧UIへ'),
@@ -2050,25 +1951,6 @@ await noticeBlock('special.html — 既定は新UI／切り替えの告知モー
 		await page.click('[data-act="notice-ok"]');
 		await page.waitForTimeout(300);
 
-		// 4. 保存値 'old'（以前に旧UIを選んだ人）→ 再読み込み → 旧UIで開く・告知は出ない
-		//    片道化（C-32）で新UIから旧UIへ入る手順は無くなったので、保存値を直接セットする
-		await page.evaluate(() => localStorage.setItem('uma-special-ui-mode', 'old'));
-		await page.reload({ waitUntil: 'domcontentloaded' });
-		await page.waitForTimeout(2000);
-		const old = await uiState(page);
-		assert(old.title === 'スキルリストを入力' && old.label === '新UIへ' && !old.badge,
-			'special: 既読なら最後に選んだ旧UIで開く', old);
-		assert(old.btnShown && old.endNote, 'special: 旧UIでは「新UIへ」（出口）と更新終了の注記が出る', old);
-		assert(!old.notice, 'special: 旧UIで開いてもモーダルは出ない', old);
-		// 出口は生きている：「新UIへ」で新UIへ移り、選んだUIが保存される
-		await page.click('#deck-mode-btn');
-		await page.waitForTimeout(1500);
-		const exited = await uiState(page);
-		assert(exited.title === '因子周回' && exited.mode === 'new' && !exited.btnShown && !exited.endNote,
-			'special: 旧UIから「新UIへ」で新UIへ移り、選んだUIが保存される', exited);
-		await page.evaluate(() => localStorage.setItem('uma-special-ui-mode', 'old'));
-		await page.reload({ waitUntil: 'domcontentloaded' });
-		await page.waitForTimeout(2000);
 		// 5節で撤去した旧告知が復活していないこと
 		assert(await page.evaluate(() => !document.getElementById('deck-mode-new-badge')
 			&& !document.getElementById('new-ui-coach') && !document.getElementById('new-ui-welcome')),
@@ -2078,17 +1960,6 @@ await noticeBlock('special.html — 既定は新UI／切り替えの告知モー
 		await ctx.close();
 	}
 
-	// 5. 「旧UI」の保存値だけを持つ人（既読の印なし）は、一度だけ新UIへ寄せる
-	{
-		const { ctx, page } = await openPage(browser, base, 'special.html');
-		await page.evaluate(() => localStorage.setItem('uma-special-ui-mode', 'old'));
-		await page.reload({ waitUntil: 'domcontentloaded' });
-		await page.waitForTimeout(2500);
-		const s = await uiState(page);
-		assert(s.title === '因子周回' && s.notice,
-			'special: 既読の印が無ければ、保存が「旧UI」でも新UIで開いてモーダルを出す', s);
-		await ctx.close();
-	}
 
 	// 2. 閉じ方は4通り。どれで閉じても既読になる（✕・背景・Esc。OKは上で確認済み）
 	for (const [how, act] of [['✕', async (page) => page.click('[data-act="notice-close"]')],
@@ -2119,14 +1990,11 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	const { ctx, page, errors } = await openPage(browser, base, 'exam.html');
 
 	assert((await page.title()).includes('UmaExam OCR'), 'exam: HTTP で読み込める', await page.title());
-	// 既定は新UIで、初回は切り替えの告知モーダルが出る。このブロックは新UI（タブ・引き出し）を
-	// 前提に進むので、モーダルを閉じてから「新UIにいる」ことを明示しておく（F-29③。告知そのものの
-	// 出方は、この後ろの専用ブロックでまとめて見ている）。
+	// 初回はお知らせのモーダルが出るので、閉じてから進む（告知そのものの出方は、この後ろの専用ブロックでまとめて見ている）
 	await page.waitForTimeout(800);
 	if (await page.isVisible('#ui-notice')) await page.click('#ui-notice-ok');
 	await page.waitForTimeout(300);
-	assert(await page.evaluate(() => newUi === true && !document.getElementById('new-step-card').hidden
-		&& document.getElementById('old-step1-card').hidden && !document.getElementById('fab-nav').hidden),
+	assert(await page.evaluate(() => !document.getElementById('new-step-card').hidden && !document.getElementById('fab-nav').hidden),
 		'exam: 新UI（タブ・引き出し・FAB）で開いている');
 
 	const registry = await page.evaluate(() => ({
@@ -3219,8 +3087,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	await page.waitForTimeout(400);
 	const bottomFit = await page.evaluate(() => {
 		const nav = document.getElementById('fab-nav').getBoundingClientRect();
-		const cards = [...document.querySelectorAll('.glass-card')];
-		return { navTop: Math.round(nav.top), lastBottom: Math.round(cards[cards.length - 1].getBoundingClientRect().bottom) };
+		// 前は最後の .glass-card が旧UIの隠れたカード（高さ0）で、いつも通っていた。今の画面の中身（②のパネル。カードの内側の余白は含めない）で見る（T307）
+		return { navTop: Math.round(nav.top), lastBottom: Math.round(document.getElementById('step-panel-2').getBoundingClientRect().bottom) };
 	});
 	assert(bottomFit.lastBottom <= bottomFit.navTop, 'exam: 最下部で本文がFABに被らない', bottomFit);
 	await page.keyboard.press('Escape');
@@ -4717,28 +4585,24 @@ await block('uma-skill-deck.html（UmaSkill Deck）', async () => {
 });
 
 /* ============================================================
- * exam.html — 既定は新UI／切り替えの告知モーダル／旧UIとの往復
+ * exam.html — 開いたときの画面とお知らせのモーダル
  *
- * special の C-16 と同じ作法。exam の旧UI／新UIは「画面構成そのもの」の切り替えで、
- * 中身の要素（①②のパネル・結果・結果画像・ガイドの本文）は placeSections() で
- * 置き場の間を移る。「どちらのUIで開くか」と「既読か」が localStorage に残るので、
- * まっさらな文脈を使って通しで見る。閉じ方4通りは文脈を分けて1通りずつ確かめる。
+ * 「既読か」が localStorage に残るので、まっさらな文脈を使って通しで見る。閉じ方4通りは文脈を分けて1通りずつ確かめる。
+ *
+ * 【T307（2026-12-23）で外した検査】旧UI（結果を本文のカードで出す画面）を製品から消したので、次を外した：
+ *   「旧UIへ／新UIへ」のボタンとラベル・更新終了の注記（文面・地の色・置き場所）・旧UIで中身が本文のカードへ移ること・
+ *   旧UIでのコピーの窓と結果のカード・旧UIで Deck の入口を出さないこと・新UIへ戻したときの置き場。
+ *   保存値 'old' を持つ人が新UIで開くことは blocks-307 の T307(2) が見る。
  * ============================================================ */
-await noticeBlock('exam.html — 既定は新UI／切り替えの告知モーダル／旧UIとの往復', async () => {
+await noticeBlock('exam.html — 開いたときの画面とお知らせのモーダル', async () => {
 {
 	const uiState = (page) => page.evaluate(() => ({
 		notice: !document.getElementById('ui-notice').hidden,
 		backdrop: !document.getElementById('ui-notice-backdrop').hidden,
 		newCard: !document.getElementById('new-step-card').hidden,
-		oldCards: [!document.getElementById('old-step1-card').hidden, !document.getElementById('old-step2-card').hidden],
 		fab: !document.getElementById('fab-nav').hidden,
-		label: document.getElementById('deck-mode-btn-label').textContent,
-		btnShown: !document.getElementById('deck-mode-btn').hidden,
-		// 更新終了の注記は #old-step1-card の中にあるので、カードごと見えるか（描画されているか）で見る
-		endNote: document.getElementById('old-ui-end-note').getClientRects().length > 0,
 		scrollLocked: document.body.style.overflow === 'hidden',
 		seen: localStorage.getItem('uma-exam-ui-notice'),
-		mode: localStorage.getItem('uma-exam-ui-mode'),
 		// 中身の置き場（どの箱の中にいるか）
 		panel1In: document.getElementById('step-panel-1').parentElement.id,
 		resultIn: document.getElementById('result-wrap').parentElement.id,
@@ -4751,10 +4615,8 @@ await noticeBlock('exam.html — 既定は新UI／切り替えの告知モーダ
 		const { ctx, page, errors } = await openPage(browser, base, 'exam.html');
 		await page.waitForTimeout(800);
 		const first = await uiState(page);
-		assert(first.newCard && !first.oldCards[0] && !first.oldCards[1] && first.fab && first.label === '旧UIへ',
-			'exam: 初回は新UI（タブ・FAB）で開き、旧UIのカードは出ない', first);
-		assert(!first.btnShown && !first.endNote, 'exam: 初回（新UI）では「旧UIへ」も更新終了の注記も出ない（片道化）', first);
-		assert(!(await page.isVisible('#deck-mode-btn')), 'exam: 隠した「旧UIへ」は実際に描画されない（inline-flex に負けない。F-13）');
+		assert(first.newCard && first.fab,
+			'exam: 初回はタブ・FAB の画面で開く', first);
 		assert(first.panel1In === 'new-step-slot' && first.resultIn === 'result-drawer-slot' && first.copyIn === 'result-copy-slot'
 			&& first.devIn === 'new-devlog-slot',
 			'exam: 新UIでは中身がタブ・引き出し・ダイアログの中にある', first);
@@ -4798,86 +4660,7 @@ await noticeBlock('exam.html — 既定は新UI／切り替えの告知モーダ
 			assert((await page.$('#ui-mode-badge')) === null, 'exam: 見出しに「新UI」のバッジは無い');
 		await page.waitForTimeout(300);
 
-		// 旧UI：中身が本文のカードにあり、FAB と Deck の入口が無い。受け渡しの書き込みは続く。
-		// 片道化（C-32）で新UIから旧UIへは入れないので、保存値 'old' で開き直してから結果を仕込む
-		await page.evaluate(() => localStorage.setItem('uma-exam-ui-mode', 'old'));
-		await page.reload({ waitUntil: 'domcontentloaded' });
-		await page.waitForTimeout(1500);
-		await page.evaluate(() => {
-			const mk = (names, offset) => matchAllSkillsWithStars(
-				names.map((n, i) => ({ text: n, stars: ((i + offset) % 3) + 1, starsReliable: true, rowKey: 'r' + i })),
-				skillList, skillIndex, {});
-			personResults = PERSON_LABELS.map(() => null);
-			personResults[0] = mk(skillList, 0);
-			renderResults();
-			writeOcrHandoff();
-		});
-		await page.waitForTimeout(300);
-		const old = await uiState(page);
-		assert(old.mode === 'old' && old.label === '新UIへ', 'exam: 保存値 old で開くと旧UIで、ラベルが「新UIへ」になる', old);
-		assert(old.btnShown && old.endNote, 'exam: 旧UIでは「新UIへ」（出口）と更新終了の注記が出る', old);
-		const endNote = await page.evaluate(() => {
-			const el = document.getElementById('old-ui-end-note');
-			return {
-				text: el.textContent.replace(/\s+/g, ''),
-				closeBtn: !!el.querySelector('button'),
-				inOldCard: document.getElementById('old-step1-card').contains(el) && !document.getElementById('old-step1-slot').contains(el),
-				first: document.getElementById('old-step1-card').firstElementChild === el,
-				bg: getComputedStyle(el).backgroundColor, opacity: getComputedStyle(el).opacity
-			};
-		});
-		assert(endNote.text.includes('この画面は更新を終了しました')
-			&& endNote.text.includes('今後、新しい機能はこの画面には追加されません。画面上部の「新UIへ」から、最新の画面に切り替えられます。'),
-			'exam: 注記の文面が決めたとおり', endNote);
-		assert(!endNote.closeBtn && endNote.inOldCard && endNote.first,
-			'exam: 注記に閉じるボタンは無く、#old-step1-card の先頭に直接置かれている（移動対象の外）', endNote);
-		assert(endNote.bg === 'rgb(255, 251, 235)' && endNote.opacity === '1',
-			'exam: 注記の地は警告の色（不透明）で opacity を使っていない', endNote);
-		assert(!old.newCard && old.oldCards[0] && old.oldCards[1] && !old.fab, 'exam: 旧UIでは①②が別々のカードで縦に並び、FABは出ない', old);
-		assert(old.panel1In === 'old-step1-slot' && old.resultIn === 'old-result-slot' && old.copyIn === 'old-copy-slot'
-			&& old.devIn === 'old-devlog-slot',
-			'exam: 旧UIでは中身が本文のカードとアコーディオンの中へ移る', old);
-		assert(await page.evaluate(() => ({
-			window: !document.getElementById('copy-data-wrap').classList.contains('copy-source-hidden'),
-			newSlotHidden: document.getElementById('result-copy-slot').hidden,
-		})).then((x) => x.window && x.newSlotHidden),
-			'exam: 旧UIでは窓を今までどおり出し、新UI用のボタンの置き場は畳む');
-		assert(await page.isVisible('#old-result-card') && await page.isVisible('#result-tbody') && await page.isVisible('#result-copy-btn'),
-			'exam: 旧UIでは照合結果が本文のカードとして出て、「まとめてコピー」も見出しにある');
-		assert(await page.evaluate(() => document.getElementById('deck-alpha-send-note').classList.contains('hidden')),
-			'exam: 旧UIでは Deck の入口（取り込み案内）を出さない（F-29②）');
-		assert(await page.evaluate(() => !!JSON.parse(localStorage.getItem('umaSkillDeck:ocrHandoff:exam') || 'null')),
-			'exam: 受け渡しの書き込み自体は旧UIでも続いている');
-
-		// 再読み込み → 旧UIで開く・告知は出ない
-		await page.reload({ waitUntil: 'domcontentloaded' });
-		await page.waitForTimeout(1500);
-		const old2 = await uiState(page);
-		assert(!old2.newCard && old2.oldCards[0] && old2.label === '新UIへ' && !old2.notice,
-			'exam: 既読なら最後に選んだ旧UIで開き、モーダルは出ない', old2);
-
-		// 新UIへ戻る：中身がタブ・引き出しへ戻り、①のタブが開いている
-		await page.click('#deck-mode-btn');
-		await page.waitForTimeout(600);
-		const back = await uiState(page);
-		assert(back.newCard && back.fab && back.panel1In === 'new-step-slot' && back.resultIn === 'result-drawer-slot',
-			'exam: 新UIへ戻ると中身もタブ・引き出しへ戻る', back);
-		assert(back.mode === 'new' && !back.btnShown && !back.endNote,
-			'exam: 新UIへ戻ると選んだUIが保存され、「旧UIへ」と注記は出ない（片道化）', back);
-		assert(await page.evaluate(() => document.getElementById('step-tab-1').getAttribute('aria-selected') === 'true' && document.getElementById('step-panel-2').hidden),
-			'exam: 新UIへ戻ったときは①のタブが開いている');
 		assert(errors.length === 0, 'exam: 切り替え・告知まわりでコンソールエラーが出ない', errors.slice(0, 3));
-		await ctx.close();
-	}
-
-	// 2. 「旧UI」の保存値だけを持つ人（既読の印なし）は、一度だけ新UIへ寄せる
-	{
-		const { ctx, page } = await openPage(browser, base, 'exam.html');
-		await page.evaluate(() => { localStorage.setItem('uma-exam-ui-mode', 'old'); localStorage.removeItem('uma-exam-ui-notice'); });
-		await page.reload({ waitUntil: 'domcontentloaded' });
-		await page.waitForTimeout(1500);
-		const s = await uiState(page);
-		assert(s.newCard && s.notice, 'exam: 既読の印が無ければ、保存が「旧UI」でも新UIで開いてモーダルを出す', s);
 		await ctx.close();
 	}
 
@@ -4916,8 +4699,7 @@ await noticeBlock('exam.html — 既定は新UI／切り替えの告知モーダ
  * ①（対象スキル）は一度整えたら触らず、以降はほぼ②（画像アップロード）から
  * 操作するので、次に開いたときは最後のタブから始める。
  * 保存が残るかどうかを見るので、まっさらな文脈を使う。
- * 日付は NOTICE_FIXED_TIME に固定する（T127・決定 455）: 告知を閉じて既読にしてから「旧UI」の保存値で開き直す流れなので、
- * 告知が自動で出ない日（UmaExam は 2026-11-11 から）には旧UIに入れず「新UIへ」が出ない。
+ * 日付は NOTICE_FIXED_TIME に固定する（T127・決定 455）。旧UIから戻したときの検査は、旧UIを消したので外した（T307）。
  * ============================================================ */
 await noticeBlock('exam.html — 最後に使ったステップのタブを覚える', async () => {
 {
@@ -4940,15 +4722,6 @@ await noticeBlock('exam.html — 最後に使ったステップのタブを覚�
 		await page.waitForTimeout(1500);
 		const after = await tabState(page);
 		assert(after.tab2 === 'true' && after.tab1 === 'false', 'exam: 次に開いたときは最後のタブ（②）から始まる', after);
-
-		// 旧UIにはタブが無い。旧UIから新UIへ戻したときも、覚えたタブを開く
-		// （片道化（C-32）で新UIから旧UIへは入れないので、保存値 'old' で開き直してから「新UIへ」を押す）
-		await page.evaluate(() => localStorage.setItem('uma-exam-ui-mode', 'old'));
-		await page.reload({ waitUntil: 'domcontentloaded' });
-		await page.waitForTimeout(1500);
-		await page.click('#deck-mode-btn');
-		await page.waitForTimeout(600);
-		assert((await tabState(page)).tab2 === 'true', 'exam: 旧UIから新UIへ戻しても、覚えたタブを開く');
 
 		// 壊れた値は①として扱う（読めない値でも画面が止まらない）
 		await page.evaluate(() => localStorage.setItem('uma-exam-last-step', '{壊れた値}'));
@@ -6153,27 +5926,7 @@ await block('結合画像を保存するときのファイル名（special / exa
 	});
 	assert(examSave === stamp + '_001_技能試験.png', 'ファイル名(exam): exam でも同じ形式で名前が付く', examSave);
 
-	// 旧UIには名前の欄を置かない。旧UIで保存したものは指定名称なしになる。
-	await page.evaluate(() => exitNewUi());
-	await page.waitForTimeout(400);
-	const oldUi = await page.evaluate(() => {
-		const link = document.querySelector('#stitch-result-content a[download]');
-		link.addEventListener('click', (e) => e.preventDefault());
-		link.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-		link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-		return {
-			download: link.download,
-			nameWrapInOldSlot: document.getElementById('old-stitch-slot').contains(document.getElementById('stitch-name-wrap')),
-		};
-	});
-	assert(oldUi.download === stamp + '_002.png', 'ファイル名(exam): 旧UIでの保存は指定名称なしになる', oldUi.download);
-	assert(!oldUi.nameWrapInOldSlot, 'ファイル名(exam): 名前の欄は旧UIへ移動しない');
-
-	// 新UIへ戻せば、また名前が付く
-	await page.evaluate(() => enterNewUi());
-	await page.waitForTimeout(400);
-	const backToNew = await page.evaluate(() => document.querySelector('#stitch-result-content a[download]').download);
-	assert(backToNew === stamp + '_003_技能試験.png', 'ファイル名(exam): 新UIへ戻すと名前が付き直す', backToNew);
+	// 旧UIでは名前を付けない、の検査は、旧UIを消したので外した（T307）
 
 	assert(errors.length === 0, 'ファイル名(exam): コンソールエラーが出ない', errors.slice(0, 3));
 	await ctx.close();
@@ -6967,19 +6720,7 @@ await block('exam.html — 結果画像の引き出しの「表示を変更」�
 	assert(narrow.sw === narrow.cw && narrow.drawerSw <= narrow.drawerCw && narrow.open && Math.abs(narrow.left) < 1 && Math.abs(narrow.right) < 1 && Math.abs(narrow.bottom) < 1 && narrow.height <= narrow.drawerH / 2 + 1,
 		'表示を変更: 375px では引き出しの下辺からのシートになり、高さは半分まで、横スクロールが出ない', narrow);
 
-	// 旧UIには出ない（#stitch-name-wrap と同じ扱い。#stitch-result-wrap だけが旧UIへ移る）
-	const oldUi = await page.evaluate(() => {
-		closeDrawer();
-		placeSections('old');
-		const r = {
-			wrapInOldSlot: document.getElementById('old-stitch-slot').contains(document.getElementById('stitch-drawer-fab')) || document.getElementById('old-stitch-slot').contains(document.getElementById('stitch-drawer-pop')),
-			resultInOldSlot: document.getElementById('old-stitch-slot').contains(document.getElementById('stitch-result-wrap')),
-			oldCardShown: !document.getElementById('old-stitch-card').hidden
-		};
-		placeSections('new');
-		return r;
-	});
-	assert(!oldUi.wrapInOldSlot && oldUi.resultInOldSlot, '表示を変更: 丸ボタンとパネルは旧UIへ移動しない（結合画像だけが移る）', oldUi);
+	// 旧UIへ移動しない、の検査は、旧UIを消したので外した（T307）
 
 	await page.evaluate(() => {
 		stitchOnePerson = window.__origStitch;
@@ -7793,8 +7534,6 @@ for (const [file, w, h] of [['exam.html', 1280, 900], ['exam.html', 375, 812], [
 	const { ctx, page, errors } = await openPage(browser, base, file, { width: w, height: h });
 	await page.evaluate(() => { if (typeof closeUiNotice === 'function') closeUiNotice(); });
 	await page.waitForTimeout(200);
-	// special の Deck の項目は新UIのときだけ出る。4項目そろった状態で測る
-	if (file === 'special.html') await page.evaluate(() => { deckMode = true; updateDeckEntryVisibility(); });
 	await page.evaluate(() => setFabOpen(true));
 	await page.waitForTimeout(400);
 	const fab = await page.evaluate(() => {
@@ -8538,8 +8277,8 @@ await block('因子を照合の対象に含める（C-2b）', async () => {
 			skillSources: Object.fromEntries(names.filter(Boolean).map((n) => [n, [lines.findIndex((l) => l.text === n)]])),
 			skillStars: {}, matchReasons: {},
 		});
-		const prev = { g: personGeometry[0], l: personLines[0], r: personResults[0], t: tierMarksEnabled };
-		personGeometry[0] = geo; personLines[0] = lines; tierMarksEnabled = true;
+		const prev = { g: personGeometry[0], l: personLines[0], r: personResults[0] };
+		personGeometry[0] = geo; personLines[0] = lines;
 		const count = (names) => {
 			personResults[0] = mk(names);
 			const c = document.createElement('canvas');
@@ -8550,7 +8289,7 @@ await block('因子を照合の対象に含める（C-2b）', async () => {
 		const both = count([factor, gene, skill]);
 		const zero = count([factor, gene]);
 		const onlySkill = count([skill]);
-		personGeometry[0] = prev.g; personLines[0] = prev.l; personResults[0] = prev.r; tierMarksEnabled = prev.t;
+		personGeometry[0] = prev.g; personLines[0] = prev.l; personResults[0] = prev.r;
 		return { both, zero, onlySkill, 使った名前: { factor, gene, skill } };
 	});
 	assert(!!spZero.使った名前.factor && !!spZero.使った名前.gene && !!spZero.使った名前.skill && spZero.zero === 0,
@@ -8640,7 +8379,7 @@ await block('因子を照合の対象に含める（C-2b）', async () => {
  * special と exam の操作感を揃える（59セッション目・C-59 の段0〜段3）
  *
  * 段0 … 結合ボタンの下の状態表示。OCR を回さずに結合すると印が黙って出ない状態があり、
- *        その3通り（旧UI／周回因子セット未選択／OCR未実行）を押す前に知らせる。
+ *        その2通り（周回因子セット未選択／OCR未実行）を押す前に知らせる。
  * 段1 … exam のボタンが共通部品（.uma-btn）になり、common.css を読むようになった。
  *        注記の文言と結果の見出しが両ツールで揃っている。
  * 段2 … exam に結合の進捗バーが付いた。
@@ -8697,7 +8436,6 @@ await block('special と exam の操作感を揃える（59セッション目・
 
 	// 段0-4) 印を付けない設定のときは、その旨だけを出す（OCR の有無に関わらず）
 	// T96（C-284）: 新UI は「結合画像の設定」の「分類マーカー」。OFF（シンプル）のときの「種類の枠は付けません」の文は外した（何も言わない）。
-	// 旧UI の「種類の枠」のチェックが今までどおり出ることは blocks-106 の T96(1) で見る
 	await page.uncheck('#opt-stitch-marker');
 	await page.waitForTimeout(200);
 	const s3 = await status();
@@ -8829,8 +8567,7 @@ await block('special の「OCR処理＋画像結合を開始する（高負荷�
 	// 「個別に実行することもできます」の説明は C-62 の (8)-4 で削除した
 	assert(!(await page.content()).includes('個別に実行することもできます'),
 		'C-62 (8): 「個別に実行することもできます」は無い');
-	assert((await page.textContent('#tier-marks-row')).trim() === '種類の枠（周回サポカ・サポカ外・その他）を付ける',
-		'C-62 (8) → C-63 (7) → 段5(C-227): チェックの文言（印ではなく種類の枠）');
+	// 「種類の枠」のチェック（#tier-marks-row）の文言の検査は、旧UIだけのチェックを消したので外した（T307）
 
 	// 押せる条件。画像を足す前・足したあと・セットを外したあとの3通り
 	assert(L.combo.disabled && L.stitch.disabled,

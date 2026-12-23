@@ -837,7 +837,7 @@ async function runListSixOcr(page, v, file, imp, o) {
 				}
 				pool.close();
 				window.stitchSimpleKindByName = () => Object.fromEntries(names.map((n) => [n, 'simple']));
-				for (let si = 0; si < 2; si++) await buildStitchedSetImage(si, null, true, Object.assign(stitchPartsNow(), { cols: 3, marker: false, legacy: false }));
+				for (let si = 0; si < 2; si++) await buildStitchedSetImage(si, null, true, Object.assign(stitchPartsNow(), { cols: 3, marker: false }));
 			}
 		} finally { window[name] = orig; }
 		for (let i = 0; i < 6; i++) {

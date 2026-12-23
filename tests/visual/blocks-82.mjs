@@ -151,8 +151,7 @@ export async function register82(env) {
 	await block('T51結合画像の次の直し(4) 遺伝子の枠: ②のスキルの枠と同じ位置・同じ太さで、枠 #BE185D・塗り #FCE7F0（白地は 252,231,240）／遺伝子の枠は②の枠の数に数えない／写しに遺伝子が無い（③の「遺伝子」のチェックなし）なら枠を描かない', async () => {
 		const { ctx, page, errors } = await openSp();
 		const r = await page.evaluate((G) => {
-			const keep = { k: window.deckMarkerKindByName, snap: stitchSnapshot, t: tierMarksEnabled, g: personGeometry[0], l: personLines[0], r: personResults[0] };
-			tierMarksEnabled = true;
+			const keep = { k: window.deckMarkerKindByName, snap: stitchSnapshot, g: personGeometry[0], l: personLines[0], r: personResults[0] };
 			const nm = 'X0';
 			const run = (kindByName, geneNames, names) => {
 				stitchSnapshot = { entries: [], kindByName: kindByName, geneNames: geneNames, results: null };
@@ -165,7 +164,7 @@ export async function register82(env) {
 			const card = run({ [G[0]]: 'card', [nm]: 'card' }, [], [G[0], nm]);
 			const off = run({ [nm]: 'card' }, [], [G[0], nm]);
 			const cardColor = factorFrameStyleOf('card');
-			window.deckMarkerKindByName = keep.k; stitchSnapshot = keep.snap; tierMarksEnabled = keep.t; personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r;
+			window.deckMarkerKindByName = keep.k; stitchSnapshot = keep.snap; personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r;
 			return { gene, card, off, style: factorFrameStyleOf('gene'), cardFrame: cardColor && cardColor.frame, cssGene: getComputedStyle(document.documentElement).getPropertyValue('--uma-mark-gene').trim() };
 		}, GENES);
 		assert(r.style && r.style.frame === '#BE185D' && r.style.tint === '#FCE7F0' && r.style.marker === null, 'T51(4): 遺伝子の色は G1（枠 #BE185D・塗り #FCE7F0・②のマーカーなし）', r.style);
@@ -271,8 +270,7 @@ export async function register82(env) {
 	await block('T51結合画像の次の直し(9) 実際の組み立て（buildStitchedSetImage）: 遺伝子があれば枠と見出しの行の「名前：★N」・凡例の「遺伝子」／写しに遺伝子が無ければどれも描かない／「OCRしない」結合は描かない／旧UI（写しにセットなし）は上段なし', async () => {
 		const { ctx, page, errors } = await openSp({ roster: R1S, ids: IDS });
 		const r = await page.evaluate(async (G) => {
-			const keep = { s: window.stitchOnePerson, f: persons[0].files, snap: stitchSnapshot, t: tierMarksEnabled, g: personGeometry[0], l: personLines[0], r: personResults[0] };
-			tierMarksEnabled = true;
+			const keep = { s: window.stitchOnePerson, f: persons[0].files, snap: stitchSnapshot, g: personGeometry[0], l: personLines[0], r: personResults[0] };
 			// __person(1179, 2342) のパネルの行（左の列 0.19W・右の列 0.60W・y = 10 + 80k・高さ 60）を OCR の行として持たせる
 			const W = 1179, H = 2342;
 			const rows = []; for (let y = 10, k = 0; y < H - 60; y += 80, k++) { rows.push({ y: y, h: 60, col: 0 }); rows.push({ y: y, h: 60, col: 1 }); }
@@ -295,7 +293,7 @@ export async function register82(env) {
 			const off = await build(snapOf([]), true);
 			const noOcr = await build(snapOf([G[1]]), false);
 			const legacy = await build(Object.assign(snapOf([G[1]], null), { entries: [] }), true);
-			window.stitchOnePerson = keep.s; persons[0].files = keep.f; stitchSnapshot = keep.snap; tierMarksEnabled = keep.t; personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r;
+			window.stitchOnePerson = keep.s; persons[0].files = keep.f; stitchSnapshot = keep.snap; personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r;
 			return { on, off, noOcr, legacy };
 		}, GENES);
 		assert(r.on.gene === 1 && r.on.mark === 0 && r.on.head && JSON.stringify(r.on.head.texts) === JSON.stringify([GENES[1] + '：★3']) && r.on.hasLegendGene && r.on.legend,

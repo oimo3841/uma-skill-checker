@@ -357,6 +357,11 @@ for (const p of ['js/common.js']) {
    免除ではなく記録として1行ずつ残す（なぜ消えたのかを後から追えるようにする）。
    免除したものは実行のたびに [免除] として表示されるので、放置に気付ける。 */
 const INTENTIONALLY_REMOVED = {
+	// 2026-12-23（T307）: 両ページの旧UI（special は手入力のリスト、exam は結果を本文のカードで出す画面）を消した。
+	// 切り替えのボタン・更新終了の注記・旧UIだけの入力欄（#skill-list・#opt-tier-marks）と置き場（#old-…-card／-slot）が無くなった。
+	// 保存値 'old' を持つ人は新UIで開く（blocks-307 の T307(2)）。commit が進んだら空に戻す。
+	'special.html': ['deck-mode-btn', 'deck-mode-btn-label', 'old-ui-end-note', 'manual-skill-body', 'skill-list', 'skill-count', 'ocr-dict-home', 'tier-marks-row', 'opt-tier-marks'],
+	'exam.html': ['deck-mode-btn', 'deck-mode-btn-label', 'old-ui-end-note', 'old-step1-card', 'old-step1-slot', 'old-step2-card', 'old-step2-slot', 'old-stitch-card', 'old-stitch-slot', 'old-result-card', 'old-copy-slot', 'old-result-slot', 'old-devlog-slot'],
 	// 2026-10-25（CODE-NEXT-4）: exam のめろっぷの説明の下の常時の1行（#melop-scenario-note）を外して免除していた。
 	// 2026-10-26（駿大祭の受け入れ）: 同じ id で①の「新シナリオへの対応が未完了です。」の1行を出したので、免除は空に戻した。
 	// 2026-10-26（公開前の追加）: めろっぷの行を新シナリオに合わせたので、①のその1行（#melop-scenario-note）を消した（依頼の指示）。

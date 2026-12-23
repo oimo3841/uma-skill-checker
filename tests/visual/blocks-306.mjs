@@ -25,7 +25,7 @@ export async function register306({ block, assert, browser, base, openPage, fs, 
 		}
 		for (let i = 0; i < 3; i++) if (await page.isVisible('#ui-notice').catch(() => false)) await page.click('#ui-notice-ok, [data-act="notice-ok"]').catch(() => {});
 		await page.evaluate(() => { deckTemplateManager.openEditor('tpl_t306'); });
-		await page.waitForFunction(() => deckMode && deckScope && deckScope.skillIds.length > 0 && skillList.length > 0);
+		await page.waitForFunction(() => deckScope && deckScope.skillIds.length > 0 && skillList.length > 0);
 		await page.evaluate(() => {
 			selectStepTab(2);
 			window.UmaOcrPool = null;

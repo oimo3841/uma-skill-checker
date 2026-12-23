@@ -13,7 +13,7 @@
 //  (3) 並び: データから「1文字だけ違い同点になる組」と、並びで組の1つだけをはさむ上下のスキルを選び、上・同点・下の3行を渡すと、
 //      はさまれた1つが出る（★は同点の行の★）。上下を組の全部をはさむ位置にする・同点の行だけ別の画に置く・上の行を1つ離す
 //      （となりの行でない）と、今までどおり出ない。
-//  (4) 旧UI（手入力のリスト・parseSkillList）: ◎ を照合の索引に入れない。リスト＝◎だけ → ○ の行は出ない・両方 → ○ だけ（リストには両方）。
+//  (4) は旧UI（手入力のリスト）の照合の検査だった。旧UIを製品から消したので外した（T307・2026-12-23。保存値 'old' の人が新UIで開くことは blocks-307 が見る）
 // 壊す確認: (1) は辞書の ◎ を外すのをやめる・②の名簿を buildSkillDictionary に戻すと NG、(2) は金を外すのをやめると NG、
 // (3) は pickTiedRowsByGameOrder を呼ばないと NG（T157 の報告）。
 // スキル名は検査の側に書かない（恒久ルール1。データから読んだ名前と id だけ）。
@@ -161,39 +161,6 @@ export async function register160(env) {
 			assert(!r.otherImg.detected.some((n) => r.group.includes(n)), 'T157(3) 同点の行だけ別の画: 上下が無いので決めない', { ...info, detected: r.otherImg.detected });
 			assert(!r.gap.detected.some((n) => r.group.includes(n)), 'T157(3) 上の決まった行と同点の行の間に決まっていない行がある（となりでない）: 決めない', { ...info, detected: r.gap.detected });
 			assert(jsErrors(sp.errors).length === 0, 'T157(3) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
-		} finally { await sp.ctx.close(); }
-	});
-
-	await block('T157 (4) 旧UI の◎と○（453）: 手入力のリストに◎だけなら○の行は出ない・両方なら○だけが出る（リストには両方残る）', async () => {
-		const rdj = (p) => JSON.parse(fs.readFileSync(path.join(REPO_ROOT, p), 'utf8'));
-		const names = [...new Set(rdj('uma-skill-deck-skills.json').skills.map((s) => s.name).concat(rdj('data/extended-skills.json').entries.map((e) => e.name)))];
-		const set = new Set(names);
-		const dbl = names.find((n) => /◎$/.test(n) && set.has(n.replace(/◎$/, '○')));
-		assert(!!dbl, 'T157(4) データに ◎ と ○ の組がある', null);
-		if (!dbl) return;
-		const cir = dbl.replace(/◎$/, '○');
-		const sp = await openPage(browser, base, 'special.html', { width: 1280, height: 900 }, EMPTY);
-		try {
-			await sp.page.evaluate(() => { localStorage.setItem(UI_NOTICE_STORAGE_KEY, UI_NOTICE_ID); localStorage.setItem('uma-special-ui-mode', 'old'); });
-			await reloadReady(sp.page);
-			for (let i = 0; i < 2; i++) if (await sp.page.isVisible('#ui-notice')) await sp.page.click('[data-act="notice-ok"]');
-			const r = await sp.page.evaluate(({ dbl, cir }) => {
-				const run = (list) => {
-					document.getElementById('skill-list').value = list.join('\n');
-					parseSkillList();
-					const res = matchWithAllSkillNames([{ text: cir, conf: 90, stars: 2, starsReliable: true, rowKey: '0:0' }]);
-					return { list: skillList.slice(), detected: Array.from(res.detectedSkills) };
-				};
-				return { deckMode, cir: run([cir]), dbl: run([dbl]), both: run([dbl, cir]), bothR: run([cir, dbl]) };
-			}, { dbl, cir });
-			assert(r.deckMode === false, 'T157(4) 旧UI で開いている', r.deckMode);
-			assert(r.cir.detected.includes(cir) && !r.cir.detected.includes(dbl), 'T157(4) リスト＝○だけ: ○ が出る', r.cir.detected);
-			assert(r.dbl.detected.length === 0, 'T157(4) リスト＝◎だけ: ○ の行は ◎ でも出ない', r.dbl.detected);
-			for (const k of ['both', 'bothR']) {
-				assert(r[k].list.includes(dbl) && r[k].list.includes(cir), 'T157(4) リスト＝両方（' + k + '）: リストには両方残る', r[k].list);
-				assert(r[k].detected.length === 1 && r[k].detected[0] === cir, 'T157(4) リスト＝両方（' + k + '）: ○ だけが出る', r[k].detected);
-			}
-			assert(jsErrors(sp.errors).length === 0, 'T157(4) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		} finally { await sp.ctx.close(); }
 	});
 }

@@ -80,9 +80,9 @@ export async function register63(env) {
 			if (det) det.rows.forEach((row, ri) => lines.push({ text: 'S' + i + ':' + ri, rowKey: i + ':' + ri }));
 		}
 		const kind = {}; lines.forEach((l) => { kind[l.text] = 'card'; });
-		const keep = { k: window.deckMarkerKindByName, snap: stitchSnapshot, g: personGeometry[0], l: personLines[0], r: personResults[0], t: tierMarksEnabled };
-		const restore = () => { window.deckMarkerKindByName = keep.k; stitchSnapshot = keep.snap; personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r; tierMarksEnabled = keep.t; };
-		stitchSnapshot = null; tierMarksEnabled = true;
+		const keep = { k: window.deckMarkerKindByName, snap: stitchSnapshot, g: personGeometry[0], l: personLines[0], r: personResults[0] };
+		const restore = () => { window.deckMarkerKindByName = keep.k; stitchSnapshot = keep.snap; personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r; };
+		stitchSnapshot = null;
 		window.deckMarkerKindByName = () => kind;
 		personGeometry[0] = geometry; personLines[0] = lines;
 		personResults[0] = { detectedSkills: new Set(lines.map((l) => l.text)), skillSources: Object.fromEntries(lines.map((l, i) => [l.text, [i]])), skillStars: {}, matchReasons: {} };

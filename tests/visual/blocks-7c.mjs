@@ -497,7 +497,7 @@ export async function register7c(env) {
 		// 取りに行くのは special が編成パネルを作るときだけ
 		{
 			const tag = '段7c(N) 読み込み: ';
-			const fetched = async (file, oldMode) => {
+			const fetched = async (file) => {
 				const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 				const page = await ctx.newPage();
 				const reqs = [];
@@ -505,15 +505,6 @@ export async function register7c(env) {
 				await page.addInitScript((d) => localStorage.setItem('umaSkillDeck:userData', JSON.stringify(d)), USER_DATA);
 				await page.goto(base + '/' + file, { waitUntil: 'networkidle' });
 				await page.waitForTimeout(800);
-				if (oldMode) {
-					// 告知を閉じて既読にしたあとなら、保存値 'old' が効く（新UIから旧UIへ入る手順はもう無い）
-					for (let i = 0; i < 2; i++) if (await page.isVisible('#ui-notice')) await page.click('[data-act="notice-ok"]');
-					// 画面のお知らせの既読も入れる（2026-10-31・C-260 の (a): お知らせは日付で自動で出ないことがあり、閉じて既読にする手順を通らなくても 'old' が効くように）
-					await page.evaluate(() => { localStorage.setItem(UI_NOTICE_STORAGE_KEY, UI_NOTICE_ID); localStorage.setItem('uma-special-ui-mode', 'old'); });
-					reqs.length = 0;
-					await reloadReady(page);
-					await page.waitForTimeout(800);
-				}
 				await ctx.close();
 				return reqs;
 			};
@@ -521,10 +512,9 @@ export async function register7c(env) {
 				const r = await fetched(file);
 				assert(r.length === 0, tag + file + ' の読み込みでは取りに行かない', r);
 			}
-			const oldUi = await fetched('special.html', true);
-			assert(oldUi.length === 0, tag + 'special の旧UI（編成パネルを作らない）でも取りに行かない', oldUi);
+			// 旧UIでも取りに行かないことの検査は、旧UIを製品から消したので外した（T307・2026-12-23。保存値 'old' の人が新UIで開くことは blocks-307 が見る）
 			const newUi = await fetched('special.html');
-			assert(newUi.length === 1 && newUi[0].endsWith('?v=' + scenReal.dataVersion), tag + 'special の新UI（編成パネルを作る）では1回だけ、版つきで取りに行く', newUi);
+			assert(newUi.length === 1 && newUi[0].endsWith('?v=' + scenReal.dataVersion), tag + 'special（編成パネルを作る）では1回だけ、版つきで取りに行く', newUi);
 		}
 	});
 

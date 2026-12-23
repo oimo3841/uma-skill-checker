@@ -285,7 +285,7 @@ export async function register86(env) {
 			await page.waitForFunction(() => typeof deckScope !== 'undefined' && deckScope && skillList.length > 0, null, { timeout: 15000 }).catch(() => {});
 			const r = await page.evaluate(async (G) => {
 				const sf = UmaSkillDeckCore.getCatalogEntries('scenarioFactor').map((e) => e.name);
-				const keep = { ppi: processPersonImages, tess: window.Tesseract, s: window.stitchOnePerson, t: tierMarksEnabled };
+				const keep = { ppi: processPersonImages, tess: window.Tesseract, s: window.stitchOnePerson };
 				// OCR の代わり: 親A の画像1枚の行に、遺伝子2つ（★3・★1）とシナリオ因子1つ（★2）を固定で返す。行の位置は 1179×2342 の合成の1人分（左の列の 3段目・4段目・5段目）
 				const W = 1179, H = 2342;
 				const rows = []; for (let y = 10; y < H - 60; y += 80) { rows.push({ y: y, h: 60, col: 0 }); rows.push({ y: y, h: 60, col: 1 }); }
@@ -305,13 +305,12 @@ export async function register86(env) {
 					[[Math.round(W * 0.19), Math.round(W * 0.58)], [Math.round(W * 0.60), Math.round(W * 0.98)]].forEach(([a, b]) => { for (let y = 10; y < H - 60; y += 80) { g.fillStyle = 'rgb(226,226,226)'; g.fillRect(a, y, b - a, 60); } });
 					c._sourcePlacements = []; c._profileHeader = { kept: false, ratio: 0.31, height: 0 }; return c; };
 				window.stitchOnePerson = async () => mkPerson();
-				tierMarksEnabled = true;
 				const texts = []; const o = CanvasRenderingContext2D.prototype.fillText;
 				CanvasRenderingContext2D.prototype.fillText = function (s) { texts.push(String(s)); return o.apply(this, arguments); };
 				let c = null, err = null;
 				try { c = await buildStitchedSetImage(0, null, true); } catch (e) { err = String(e); } finally { CanvasRenderingContext2D.prototype.fillText = o; }
 				const L = c ? c._layout : null;
-				processPersonImages = keep.ppi; window.Tesseract = keep.tess; window.stitchOnePerson = keep.s; tierMarksEnabled = keep.t;
+				processPersonImages = keep.ppi; window.Tesseract = keep.tess; window.stitchOnePerson = keep.s;
 				persons.forEach((p) => { p.files = []; });
 				return { judged, det, snapGenes, err, gene: c ? c._geneFrameCount : null, head: L && L.heads[0] ? (L.heads[0].genes || null) : null,
 					gTexts: texts.filter((s) => /：★/.test(s)), legendGene: texts.includes(' 遺伝子'), sfDrawn: texts.some((s) => s.includes(sf[0])) };

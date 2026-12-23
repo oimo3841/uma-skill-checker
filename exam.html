@@ -222,24 +222,6 @@
 			bottom: calc(var(--uma-fab-edge) + var(--uma-fab-size) + var(--uma-sp-4)
 				+ env(safe-area-inset-bottom, 0px) + var(--uma-toast-lift, 0px));
 		}
-		/* 「旧UIへ／新UIへ」の、新UI中の点灯（選んでいる状態なので操作の色＝黒） */
-		#deck-mode-btn.is-on { border-color: var(--uma-control-border); background: var(--uma-control-soft); color: var(--uma-control-mark); }
-		/* 片道化（2026-09-15）: 新UIの間はこのボタンを出さない。Tailwind の inline-flex が display を
-		   当てているので、hidden 属性を自前で押す（F-13。css/shell.css の .uma-fab-item[hidden] と同じ理由） */
-		#deck-mode-btn[hidden] { display: none !important; }
-		/* 旧UIの画面先頭の注記（更新終了。2026-09-15 片道化）。共有CSSは触らず、このページに閉じる。
-		   色は css/tokens.css の警告の色（不透明。opacity は使わない。B節ルール9・F-7）。
-		   #old-step1-card の中に直接置いてあるので、カードごと新UIでは隠れる（placeSections の移動対象には入れない）。 */
-		.old-ui-end-note {
-			margin-bottom: var(--uma-sp-5);
-			padding: var(--uma-sp-4) var(--uma-sp-5);
-			border: 1px solid var(--uma-warn-border);
-			border-radius: var(--uma-r-tool);
-			background: var(--uma-warn-bg);
-			color: var(--uma-warn-text);
-		}
-		.old-ui-end-note-title { margin: 0 0 var(--uma-sp-1); font-size: var(--uma-fs-md); line-height: var(--uma-lh-md); font-weight: 700; }
-		.old-ui-end-note-text { margin: 0; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-md); text-wrap: pretty; }
 		/* 告知の文面: 語の途中で折れないよう、文節を .nb（改行しない）で括る。文言は変えない */
 		.nb { white-space: nowrap; }
 		.notice-text { text-wrap: pretty; }
@@ -608,7 +590,7 @@
 		/* ===== スマホ（640px 以下）の余白 ―― special.html と同じ作り =====
 		   ページ外枠の左右・上の余白は 0／ヘッダーは画面の両端まで伸びる帯／
 		   カードは左右に 4px のすき間・内側 6px／カードの中の箱は内側 8px・箱どうしの間は 8px（タブの下は 4px）。
-		   新UIの中（#new-step-slot）だけに当てる（旧UIは動作保証の外）。共通CSSは触らない。 */
+		   ①②のパネルの置き場（#new-step-slot）の中だけに当てる。共通CSSは触らない。 */
 		@media (max-width: 640px) {
 			.exam-page-wrap { padding-left: 0; padding-right: 0; padding-top: 0; }
 			/* 上下の余白は、38px のボタンが入って帯が 47px になる値（UmaStar と同じ高さ） */
@@ -646,7 +628,7 @@
 		/* ===== ダーク =====
 		   <html data-theme="dark"> のときだけ効く。
 		   地と面は tokens.css の青黒。このページの青（--uma-c-*）は、段の並びを裏返して
-		   淡い段を暗い面に、濃い段を明るい文字にする（色相は 210 のまま）。旧UI は崩れても直さない。 */
+		   淡い段を暗い面に、濃い段を明るい文字にする（色相は 210 のまま）。 */
 		:root[data-theme="dark"] {
 			--uma-off: #71809b; --uma-off-bg: #263146;   /* 押せない部品の灰 */
 			--uma-c-50: #11253b; --uma-c-100: #16304d; --uma-c-200: #1f4166; --uma-c-300: #2d5a8a;
@@ -1030,7 +1012,7 @@
 		#result-copy-btn { background-color: var(--uma-control); color: var(--uma-control-text); box-shadow: var(--uma-control-rim); }
 		#result-copy-btn:hover { background-color: var(--uma-control-hover); }
 		/* ===== 照合結果のスマホのヒートマップ（special.html と同じ形）=====
-		   640px 未満の新UIの引き出し（#result-drawer の中）だけ。
+		   640px 未満の引き出し（#result-drawer の中）だけ。
 		   ★の記号の代わりに人のマスを★の数で塗り、数字を出す（★0・未検出は塗りなし、★不明は斜線に「?」）。
 		   文字は 13px（数字の大きな所）と 11px（それ以外）。列が5つ以上（.hm-dense）の表だけ 10px。
 		   青の3段は、マスの数字とのコントラスト 4.5 以上・隣どうしの ΔE00 10 以上にする（ライト・ダークとも）。 */
@@ -1150,7 +1132,7 @@
 			#result-drawer .result-table.hm-dense td:first-child { padding: 4px 2px 5px 4px; }
 		}
 		/* ===== 照合結果の引き出しの密度 =====
-		   引き出しの中だけ（旧UIは効かない）。上の欄とハイライトのセットの箱は地を塗らず、線と文字だけで親A・親Bを見分ける */
+		   引き出しの中だけ。上の欄とハイライトのセットの箱は地を塗らず、線と文字だけで親A・親Bを見分ける */
 		#result-drawer #stat-grid > div { background-color: transparent !important; }
 		#result-drawer #stat-grid > div.hm-stat-bd { border-left: 2px solid var(--exam-red-border-strong) !important; }
 		#result-drawer #exam-highlight-grid > div { background-color: transparent !important; }
@@ -1337,19 +1319,6 @@
 						</button>
 					</div>
 
-					<!-- 旧UI（結果をカードで縦に並べる画面）と新UI（引き出し）の切り替え。既定は新UI。
-					     ラベルは行き先そのものを書く（F-29①）。アイコンは状態で変えない。 -->
-					<!-- 【片道化・2026-09-15】旧UIは更新を終了した。新UIにいる間はこのボタンを出さず
-					     （新しく旧UIへ入る経路を塞ぐ）、旧UIにいる間だけ「新UIへ」として出す（出口は必ず残す）。
-					     出し入れは enterNewUi()／exitNewUi() が hidden 属性で行う。
-					     既定が新UIなので、初期表示で「旧UIへ」が一瞬見えないよう最初から hidden にしておく。
-					     Tailwind の inline-flex が display を当てているので、[hidden] は上の <style> で自前に押す（F-13）。 -->
-					<button id="deck-mode-btn" type="button" onclick="toggleUiMode()" class="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-2 rounded-xl shadow-xs transition-all cursor-pointer" hidden
-						title="以前の画面に戻します（結果をカードで縦に並べる形）">
-						<i data-lucide="arrow-left-right" class="w-4 h-4 text-[var(--uma-deco-muted)]"></i>
-						<span id="deck-mode-btn-label">旧UIへ</span>
-					</button>
-
 					<!-- 画面の色の切り替え。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。
 					     いまの状態はアイコンで示し、読み上げの名前にも入れる（仕組みは js/theme.js。cycleTheme()） -->
 					<button type="button" id="theme-cycle-btn" onclick="cycleTheme()" class="uma-btn uma-btn--secondary theme-cycle-btn" data-theme-state="auto" aria-label="画面の色：自動" title="画面の色：自動">
@@ -1482,7 +1451,7 @@
 				</button>
 			</div>
 
-			<!-- ①②のパネルの置き場。旧UIでは #old-step1-card / #old-step2-card へ移す（placeSections） -->
+			<!-- ①②のパネルの置き場 -->
 			<div id="new-step-slot">
 			<!-- ① 技能試験 対象スキル（登録済み・入力不要） -->
 			<div id="step-panel-1" class="step-panel" role="tabpanel" aria-labelledby="step-tab-1">
@@ -1714,8 +1683,7 @@
 				</label>
 			</div>
 			<!-- 「高度な解析オプション」で出るもの（切り出しプレビュー・開発ログ）の置き場。オプションを切れば隠れる（renderPreview / renderDevLog）。
-			     照合結果の引き出しの中には置かない（オプションを入れた場所から遠く、結果を読む流れの邪魔になるため）。
-			     旧UIでは結果の下（#old-devlog-slot）へ戻す。 -->
+			     照合結果の引き出しの中には置かない（オプションを入れた場所から遠く、結果を読む流れの邪魔になるため）。 -->
 			<div id="new-devlog-slot">
 			<!-- 切り出し画像プレビュー -->
 			<div id="preview-wrap" class="hidden border-t border-slate-200 pt-6 mt-6">
@@ -1769,50 +1737,6 @@
 
 			</div><!-- /#step-panel-2 -->
 			</div><!-- /#new-step-slot -->
-		</div>
-
-		<!-- ===== 旧UIの置き場（既定では出さない） =====
-		     ①②を別々のカードで縦に並べ、結果・結果画像も本文のカードとして出す、以前の画面構成。
-		     中身（#step-panel-1 / #step-panel-2 / #result-wrap / #stitch-result-wrap /
-		     まとめてコピー）は新UIと同じ要素を placeSections() で移して使い回す。
-		     旧UIを畳むときはこの4つの箱と、placeSections() ごと消す。 -->
-		<div id="old-step1-card" class="glass-card rounded-2xl border border-slate-200/80 shadow-xs p-5 md:p-6 mb-6" hidden>
-			<!-- 【片道化・2026-09-15】旧UIの画面先頭に常時出す注記。閉じるボタンは付けない
-			     （閉じられると状況が伝わらないため）。placeSections() の移動対象（#step-panel-1 等）の中ではなく
-			     この箱に直接置いてあるので、新UIへ持っていかれず、カードごと隠れる（C-25 の保存名の欄と同じ手）。 -->
-			<div id="old-ui-end-note" class="old-ui-end-note" role="note">
-				<p class="old-ui-end-note-title">この画面は更新を終了しました</p>
-				<p class="old-ui-end-note-text">今後、新しい機能はこの画面には追加されません。<span class="nb">画面上部の「新UIへ」</span>から、最新の画面に切り替えられます。</p>
-			</div>
-			<div class="flex items-center gap-2 mb-4">
-				<span class="flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold">1</span>
-				<h2 class="text-sm font-bold text-slate-800">技能試験 対象スキル（登録済み・入力不要）</h2>
-			</div>
-			<div id="old-step1-slot"></div>
-		</div>
-		<div id="old-step2-card" class="glass-card rounded-2xl border border-slate-200/80 shadow-xs p-5 md:p-6 mb-6" hidden>
-			<div class="flex items-center gap-2 mb-2">
-				<span class="flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold">2</span>
-				<h2 class="text-sm font-bold text-slate-800">因子セットの画像を選ぶ</h2>
-			</div>
-			<div id="old-step2-slot"></div>
-		</div>
-		<div id="old-stitch-card" class="glass-card rounded-2xl border border-slate-200/80 shadow-xs p-5 md:p-6 mb-8 transition-all" hidden>
-			<div class="flex items-center gap-2 mb-4">
-				<span class="flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold">4</span>
-				<h2 class="text-sm font-bold text-slate-800">画像結合プレビュー（β・SNS投稿用）</h2>
-			</div>
-			<div id="old-stitch-slot"></div>
-		</div>
-		<div id="old-result-card" class="glass-card rounded-2xl border border-slate-200/80 shadow-xs p-5 md:p-6 transition-all" hidden>
-			<div class="flex items-center justify-between mb-5">
-				<div class="flex items-center gap-2">
-					<span class="flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold">3</span>
-					<h2 class="text-sm font-bold text-slate-800">照合結果（★の数）</h2>
-				</div>
-				<span id="old-copy-slot" class="contents"></span>
-			</div>
-			<div id="old-result-slot"></div>
 		</div>
 
 	</div>
@@ -1875,7 +1799,7 @@
 					<!-- 結果の実体。hidden クラスは「結果があるか」の印（setSectionReady が切り替える）。 -->
 					<div id="result-wrap" class="hidden">
 						<!-- ===== Deck (αテスト) へ送る =====
-						     新UI で、親が読めている親セットがあるときだけ出す（updateDeckAlphaSendButton）。
+						     親が読めている親セットがあるときだけ出す（updateDeckAlphaSendButton）。
 						     旧 Deck への受け渡し（writeOcrHandoff）も別に続けている。 -->
 						<div id="deck-alpha-send-note" class="hidden mb-6">
 							<button type="button" id="deck-alpha-send-btn" onclick="sendToDeckAlpha()" class="uma-btn uma-btn--primary uma-btn--lg btn-deck-accent deck-accent w-full" aria-haspopup="dialog">
@@ -1932,8 +1856,7 @@
 					<button type="button" id="table-toggle-B" onclick="toggleTableSet(1)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer">親Bセット</button>
 				</div>
 	
-				<!-- ★の数をコピーするボタン。引き出しの見出しに置くと気づかれないので、結果の一覧のすぐ上に置く。
-				     旧UIではカードの見出し（#old-copy-slot）へ戻る（placeSections）。 -->
+				<!-- ★の数をコピーするボタン。引き出しの見出しに置くと気づかれないので、結果の一覧のすぐ上に置く。 -->
 				<div id="result-copy-slot" class="flex flex-wrap justify-end gap-2 mb-2">
 					<!-- めろっぷ！【LTC】専用拡張モードのコピー。拡張モードを入れて判定したときだけ出す
 					     （親Bセットのほうは、親Bセットの結果があるときだけ）。出し入れは renderMelopCopyButtons()。 -->
@@ -1962,9 +1885,8 @@
 					</table>
 				</div>
 	
-				<!-- コピー用エリア（窓）。新UIでは出さない（コピーはボタンに一本化）。
-				     旧UIは「元の画面」なので今までどおり出す。placeSections が切り替える。 -->
-				<div id="copy-data-wrap" class="rounded-xl border border-slate-200 bg-slate-50 p-4 mb-6">
+				<!-- コピーの元の欄。画面には出さず、値だけを持つ（コピーはボタンに一本化）。 -->
+				<div id="copy-data-wrap" class="copy-source-hidden rounded-xl border border-slate-200 bg-slate-50 p-4 mb-6">
 					<div class="flex items-center justify-between mb-2">
 						<p class="text-xs font-semibold text-slate-700" id="copy-title">スプレッドシート貼り付け用データ</p>
 						<span class="text-[11px] text-slate-400" id="copy-hint"></span>
@@ -1973,10 +1895,6 @@
 						<textarea id="copy-data" readonly class="w-full h-24 text-xs p-2.5 rounded-lg border border-slate-200 bg-white font-mono text-slate-600 select-all focus:outline-none"></textarea>
 					</div>
 				</div>
-	
-				<!-- 旧UIでの置き場。旧UIは「元の画面」なので、プレビュー・開発ログは結果の下のまま。
-				     中身は新UIと同じ要素を placeSections() が移してくる。 -->
-				<div id="old-devlog-slot"></div>
 					</div>
 				</div>
 			</div>
@@ -1996,10 +1914,7 @@
 					</div>
 				</div>
 				<!-- 保存するときの名前。結果を見てから名付けられるよう、画像の下（タブの下）に1つだけ置く（画像の上に置くと、画像を画面に収める高さが減る）。
-				     #stitch-result-wrap の**外**に置いてある。旧UIへ切り替えると
-				     #stitch-result-wrap は #old-stitch-slot へ移動するが、この欄は移動させない
-				     （旧UIは廃止に向かっている画面なので、新UIにだけ置く。
-				      旧UIで保存した場合は指定名称なしの `260912_001.png` になる）。
+				     #stitch-result-wrap の**外**に置いてある。
 				     出し入れは setSectionReady('stitch', …) が行う。 -->
 				<!-- 左右の余白は下の #stitch-drawer-slot と同じ .uma-drawer-content に合わせる。
 				     下の余白はスロット側が持つので、こちらの下だけ 0 にする
@@ -2025,8 +1940,7 @@
 		     パネル（.uma-popover--drawer）は、641px 以上は引き出しの上寄り、640px 以下は引き出しの
 		     下辺からのシート・高さは半分まで・暗転なし。中身は②と同じ renderStitchShowPanel
 		     （模式図なし・id は drawer-）と「画像を更新」（updateStitchRefreshUi / refreshStitchedImages）。更新後もパネルは開いたまま。
-		     閉じ方は ✕・パネルの外（引き出しの本文）のクリック・Esc（Esc は引き出しより先にこちらを閉じる）。
-		     旧UIでは引き出しを使わないので出ない。 -->
+		     閉じ方は ✕・パネルの外（引き出しの本文）のクリック・Esc（Esc は引き出しより先にこちらを閉じる）。 -->
 		<div id="stitch-drawer-pop" class="uma-popover uma-popover--drawer" hidden role="dialog" aria-labelledby="stitch-drawer-pop-title">
 			<div class="uma-popover-head">
 				<h2 id="stitch-drawer-pop-title" class="uma-popover-title">
@@ -3072,7 +2986,7 @@
 			initStitchSaveName();
 			renderSkillCopyTextarea();
 			updateProcessBtn();
-			// どちらのUIで開くかを決める（未読なら新UI＋告知モーダル）。他の準備が終わってから
+			// 最後に見ていたタブで開き、未読のお知らせがあれば出す。他の準備が終わってから
 			initUiMode();
 			if (window.lucide) lucide.createIcons();
 		});
@@ -4537,7 +4451,7 @@
 		 * ============================================================ */
 		/* 最後に見ていたタブを覚えておき、次に開いたときはそこから始める。
 		   ①（対象スキル）は一度整えたら触らず、以降はほぼ②（画像アップロード）から操作するため。
-		   保存が無い／壊れているときは①。タブが無い旧UIでは働かない。 */
+		   保存が無い／壊れているときは①。 */
 		const LAST_STEP_STORAGE_KEY = 'uma-exam-last-step';
 
 		function restoredStepTab() {
@@ -4574,7 +4488,7 @@
 		/* ---------- ①②の左右スワイプ（タッチ操作のときだけ） ----------
 		   横の動きが SWIPE_MIN_PX 以上で、縦の動きの SWIPE_RATIO 倍より大きいときだけ、隣のタブへ切り替える（左へ払うと①→②、右へ払うと②→①。端では何もしない）。
 		   次の場所から始まった動きは切り替えにしない：効率のバーのつまみ（効率を指定の枠の中）・横にスクロールできる場所・小窓や引き出し・入力欄・選択欄。
-		   旧UI（①②が別々のカード）では働かない。切り替えたあとのスクロール位置は、タブを押したときと同じ（動かさない） */
+		   切り替えたあとのスクロール位置は、タブを押したときと同じ（動かさない） */
 		const SWIPE_MIN_PX = 60;
 		const SWIPE_RATIO = 2;
 		// 横にスクロールする作りの部品・つまみの操作・入力欄・小窓など（中身が収まっていて、いまは送れないときも含めて外す）
@@ -4594,7 +4508,7 @@
 		let swipeStart = null;
 		document.addEventListener('touchstart', (e) => {
 			swipeStart = null;
-			if (!newUi || e.touches.length !== 1 || anyLayerOpen() || swipeBlockedAt(e.target)) return;
+			if (e.touches.length !== 1 || anyLayerOpen() || swipeBlockedAt(e.target)) return;
 			const t = e.touches[0];
 			swipeStart = { x: t.clientX, y: t.clientY };
 		}, { passive: true });
@@ -4602,7 +4516,7 @@
 		document.addEventListener('touchend', (e) => {
 			const s = swipeStart;
 			swipeStart = null;
-			if (!s || !newUi || e.changedTouches.length !== 1) return;
+			if (!s || e.changedTouches.length !== 1) return;
 			const t = e.changedTouches[0];
 			const dx = t.clientX - s.x, dy = t.clientY - s.y;
 			if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) <= SWIPE_RATIO * Math.abs(dy)) return;
@@ -4862,7 +4776,7 @@
 					try { await loadEffData(); } catch (err) { console.warn('効率のデータを読み込めませんでした（合計の行を出しません）', err); }
 				}
 			}
-			// Deck (αテスト) へ送るぶん。新UI の判定では毎回、いちばん上の段（青・赤）と緑因子を読み、
+			// Deck (αテスト) へ送るぶん。判定では毎回、いちばん上の段（青・赤）と緑因子を読み、
 			// 並びのデータの全部の名前の辞書で照合する。読めなくても判定は続ける（送るときに「読めなかった」になるだけ。知らせは出さない）
 			if (run.deck) {
 				try { await loadMelopSheet(); }
@@ -5561,7 +5475,7 @@
 		 *   固有の右隣の1枠（同じ理由でいつもは読まれない）もここで読み、下の照合に混ぜる。
 		 * - 照合はいつもの判定（personResults）とは別に、シートの全部の名前の辞書でもう一度行う
 		 *   （matchMelopLines）。この結果をいつもの判定に使うのは、並びでの拾い直し（addOrderPicksInScope）だけ。
-		 * - 読み取りと照合は、新UI の判定ではモードが切れていても通す（Deck (αテスト) へ送るため。run.deck）。
+		 * - 読み取りと照合は、モードが切れていても通す（Deck (αテスト) へ送るため。run.deck）。
 		 *   コピーのボタンを出すかは run.melop だけで決める（melopRunReady）。
 		 * ============================================================ */
 		// このページがここから読む data/ の版（dataVersion と揃える。test:verify §1 が見る）
@@ -5586,7 +5500,7 @@
 		const MELOP_MODE_STORAGE_KEY = 'uma-exam-melop-mode';
 		let melopModeEnabled = false;   // 保存値が無いときは OFF
 		let melopSheet = null;          // prepareMelopSheet() の戻り値（読み込めたら持ち続ける）
-		let personMelop = PERSON_LABELS.map(() => null); // 人ごとの { res, top }（拡張モード・効率・新UI の判定のとき）
+		let personMelop = PERSON_LABELS.map(() => null); // 人ごとの { res, top }（判定のたびに作る）
 
 		function restoreMelopMode() {
 			melopModeEnabled = readStored(MELOP_MODE_STORAGE_KEY) === '1';
@@ -7004,8 +6918,8 @@
 				skillIndex: skillIndex,
 				// めろっぷ！【LTC】専用拡張モード。押した時点の状態で決める
 				melop: melopModeEnabled,
-				// Deck (αテスト) へ送るぶんを読むか。新UI の判定では毎回
-				deck: newUi,
+				// Deck (αテスト) へ送るぶんを読むか。画面からの判定では毎回
+				deck: true,
 				// 効率で選ぶ。押した時点の境目と区間の切り替え。効率を指定でない・データがまだ無いときは null
 				eff: effSnapshot()
 			};
@@ -8812,7 +8726,7 @@
 				}
 				mark.kinds.forEach(k => usedMarkKinds.add(k));
 				if (mark.suppressed) markSuppressed.add(mark.suppressed);
-				// 印を焼いたあとの1人分を、別の IndexedDB に書いておく（待たない。新UI のときだけ）
+				// 印を焼いたあとの1人分を、別の IndexedDB に書いておく（待たない）
 				if (deckShot) {
 					const tk = UmaDeckImages.tokenOf(run.files[idx]);
 					deckAlphaShotToken[idx] = tk;
@@ -9135,39 +9049,27 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		 * ============================================================ */
 		const STITCH_SAVE_NAME_STORAGE_KEY = 'uma-exam-save-name';
 
-		/**
-		 * いま入力されている指定名称。
-		 * **旧UIでは常に空**にする。入力欄は新UIの引き出しにしか置いていないので、
-		 * 旧UIで保存した人には見えないまま名前が付くことになり、辻褄が合わないため。
-		 */
+		/** いま入力されている指定名称 */
 		function currentStitchSaveName() {
-			if (!newUi) return '';
 			const el = document.getElementById('stitch-save-name');
 			return el ? el.value : '';
 		}
 
 		/* ============================================================
-		 * 旧UI／新UIの切り替えと、切り替えの告知モーダル
+		 * 開いたときの準備と、お知らせのモーダル
 		 *
-		 * exam の旧UI／新UIは「画面構成そのもの」の切り替え（special は「入力の仕方」）。
-		 *   新UI … ①②はタブ、照合結果・結合画像は右下の＋から開く引き出し、ガイドはダイアログ
-		 *   旧UI … ①②は別々のカード、結果・結果画像は本文のカード、ガイドはアコーディオン
-		 * DOM は1つのまま。中身の要素を placeSections() で置き場の間で移し替える。
-		 *
-		 * どちらで開くかは2段階: 告知が未読なら保存値に関係なく新UI、既読なら最後の選択。
+		 * ①②はタブ、照合結果・結合画像は右下の＋から開く引き出し、ガイドはダイアログ。
 		 * 既読の印は「告知のID」で持つ。
 		 * ============================================================ */
-		const UI_MODE_STORAGE_KEY = 'uma-exam-ui-mode';       // 'new' | 'old'
 		const UI_NOTICE_STORAGE_KEY = 'uma-exam-ui-notice';   // 見た告知のID
 		const UI_NOTICE_ID = '2026-09-exam-drawer-layout';
-		// 画面の作りの既読の印（UI_NOTICE_*）は、旧UIの保存値を効かせる印として残す（お知らせを閉じたときに書く。画面の作りの告知そのものは、もう出さない）。
+		// 画面の作りの既読の印（UI_NOTICE_*）は、お知らせを閉じたときに書く（画面の作りの告知そのものは、もう出さない）。
 		// 2nd Edition の告知。文面・画像・番号は js/announce.js（UmaAnnounce.ANNOUNCE。special と共有）。これも別のキー
 		const EDITION_NOTICE_STORAGE_KEY = 'uma-exam-edition-notice';
 		// 動画で取り込み（βテスト）のお知らせ。文面・画像・番号は js/announce.js（UmaAnnounce.VIDEO.exam）。これも別のキー
 		const VIDEO_NOTICE_STORAGE_KEY = 'uma-exam-video-notice';
 		// 新シナリオへの未対応の知らせ。文面・番号は js/announce.js（UmaAnnounce.SCENARIO_PENDING。special と共有）。これも別のキー
 		const SCENARIO_NOTICE_STORAGE_KEY = 'uma-exam-scenario-notice';
-		let newUi = true;
 
 		function hasSeenVideoNotice() {
 			return readStored(VIDEO_NOTICE_STORAGE_KEY) === UmaAnnounce.VIDEO.exam.id;
@@ -9176,16 +9078,12 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			if (hasSeenVideoNotice()) return;
 			writeStored(VIDEO_NOTICE_STORAGE_KEY, UmaAnnounce.VIDEO.exam.id);
 		}
-		function saveUiModeChoice() {
-			writeStored(UI_MODE_STORAGE_KEY, newUi ? 'new' : 'old');
-		}
 
-		/* 起動時にどちらのUIで開くかを決め、必要なら告知モーダルを出す。 */
+		/* 起動時に、最後に見ていたタブで開き、必要ならお知らせのモーダルを出す。 */
 		function initUiMode() {
-			const seen = hasSeenUiNotice();
-			const startNew = seen ? readStored(UI_MODE_STORAGE_KEY) !== 'old' : true;
 			try {
-				if (startNew) enterNewUi(); else exitNewUi();
+				selectStepTab(restoredStepTab());
+				updateDeckAlphaSendButton();
 			} catch (e) {
 				console.error('[UmaExam OCR] UIの初期化に失敗しました', e);
 			}
@@ -9195,79 +9093,6 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			   ?notice=force: 文面の確認用。既読でも最新の1件から開き、何も書かない。 */
 			const autoKind = UmaAnnounce.autoOpenKind('exam', noticeSeen);
 			if (autoKind) openUiNotice(autoKind);
-		}
-
-		/* 中身の要素を、新UIの置き場（タブ・引き出し・ダイアログ）と旧UIの置き場（本文のカード）の間で移す。
-		   同じノードを動かすだけなので、開いている <details>・入力値・結果はそのまま残る。 */
-		function placeSections(mode) {
-			const move = (id, slotId) => {
-				const el = document.getElementById(id), slot = document.getElementById(slotId);
-				if (el && slot && el.parentElement !== slot) slot.appendChild(el);
-			};
-			const isNew = mode === 'new';
-			move('step-panel-1', isNew ? 'new-step-slot' : 'old-step1-slot');
-			move('step-panel-2', isNew ? 'new-step-slot' : 'old-step2-slot');
-			move('result-wrap', isNew ? 'result-drawer-slot' : 'old-result-slot');
-			move('result-copy-btn', isNew ? 'result-copy-slot' : 'old-copy-slot');
-			move('stitch-result-wrap', isNew ? 'stitch-drawer-slot' : 'old-stitch-slot');
-			// 「高度な解析オプション」で出るもの。新UIは処理ボタンの下、旧UIは結果の下
-			move('preview-wrap', isNew ? 'new-devlog-slot' : 'old-devlog-slot');
-			move('dev-wrap', isNew ? 'new-devlog-slot' : 'old-devlog-slot');
-			document.getElementById('new-step-card').hidden = !isNew;
-			document.getElementById('old-step1-card').hidden = isNew;
-			document.getElementById('old-step2-card').hidden = isNew;
-			// 結果のカードは「結果があるか」に従う（旧UIのときだけ見える）
-			document.getElementById('old-result-card').hidden = isNew || document.getElementById('result-wrap').classList.contains('hidden');
-			document.getElementById('old-stitch-card').hidden = isNew || document.getElementById('stitch-result-wrap').classList.contains('hidden');
-			// 旧UIでは指定名称を付けない決まりなので、往復したら保存リンクの名前を入れ直す
-			// （旧UI → `260912_001.png`、新UI → `260912_001_9月因子.png`）。
-			updateStitchSaveNameUi();
-			// コピー用の窓は旧UIだけ。新UIはコピーのボタンに一本化する（値は隠したまま持つ）
-			document.getElementById('copy-data-wrap').classList.toggle('copy-source-hidden', isNew);
-			document.getElementById('result-copy-slot').hidden = !isNew;
-			document.getElementById('fab-nav').hidden = !isNew;
-			if (isNew) {
-				// 最後に見ていたタブから始める（旧UIから戻ったときも同じ）
-				selectStepTab(restoredStepTab());
-			} else {
-				// 旧UIは縦並びなので両方のパネルを出す
-				document.getElementById('step-panel-1').hidden = false;
-				document.getElementById('step-panel-2').hidden = false;
-			}
-		}
-
-		function enterNewUi() {
-			newUi = true;
-			placeSections('new');
-			const btn = document.getElementById('deck-mode-btn');
-			btn.classList.add('is-on');
-			btn.title = '以前の画面に戻します（結果をカードで縦に並べる形）';
-			document.getElementById('deck-mode-btn-label').textContent = '旧UIへ';
-			// 片道化（2026-09-15）: 新UIからは旧UIへ入れない。ボタンごと出さない（ラベルの更新は残す）
-			btn.hidden = true;
-			saveUiModeChoice();
-			updateDeckAlphaSendButton();
-			if (window.lucide) lucide.createIcons();
-		}
-
-		function exitNewUi() {
-			// 開いているものは先に閉じる（引き出し・FAB）
-			if (newUi) { closeDrawer(); setFabOpen(false); }
-			newUi = false;
-			placeSections('old');
-			const btn = document.getElementById('deck-mode-btn');
-			btn.classList.remove('is-on');
-			btn.title = '新しい画面に切り替えます（結果は右下の＋ボタンから開く引き出しに出ます）';
-			document.getElementById('deck-mode-btn-label').textContent = '新UIへ';
-			// 片道化（2026-09-15）: 旧UIにいる間は「新UIへ」（出口）を必ず出す。更新終了の注記は #old-step1-card と一緒に出る
-			btn.hidden = false;
-			saveUiModeChoice();
-			updateDeckAlphaSendButton();
-			if (window.lucide) lucide.createIcons();
-		}
-
-		function toggleUiMode() {
-			if (newUi) exitNewUi(); else enterNewUi();
 		}
 
 		/* ---------- 告知モーダル（使い方ガイドと同じ作法） ----------
@@ -9334,7 +9159,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			document.getElementById('ui-notice').hidden = true;
 			document.body.style.overflow = '';
 			// ?notice=force のときは、何も書かない（既読の状態を変えない）
-			// 画面の作りの既読の印（旧UIの保存値を効かせる印）も一緒に書く
+			// 画面の作りの既読の印も一緒に書く
 			if (!UmaAnnounce.isForced()) {
 				UmaAnnounce.allKinds('exam').forEach(k => { if (NOTICE_KINDS[k]) NOTICE_KINDS[k].mark(); });
 				markUiNoticeSeen();
@@ -9376,7 +9201,6 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		}
 
 		function openDrawer(key) {
-			if (!newUi) return;  // 旧UIでは結果は本文のカードに出る（引き出しは使わない）
 			if (openDrawerKey === key) return;
 			if (openDrawerKey) collapseDrawer(openDrawerKey); // 開いていた別の引き出しを畳む
 			clearTimeout(drawerBackdropTimer);
@@ -9449,7 +9273,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			document.getElementById(sec.wrap).classList.toggle('hidden', !ready);
 			document.getElementById(sec.empty).hidden = ready;
 			// 保存するときの名前の欄も、結果画像があるときだけ出す（無いときは案内だけ見せる）。
-			// #stitch-result-wrap の外にあるので、旧UIへ移動することはない。
+			// #stitch-result-wrap の外に置いてある。
 			if (key === 'stitch') {
 				document.getElementById('stitch-name-wrap').hidden = !ready;
 				updateStitchSaveNameUi();
@@ -9459,8 +9283,6 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			}
 			// 「結合画像の表示」のタブが押せるかは、結果があるかで決まる
 			updateResultTabs();
-			// 旧UIでは結果を本文のカードで出す。カードの外枠も「結果があるか」に合わせる（新UIでは常に隠す）
-			document.getElementById('old-' + key + '-card').hidden = newUi || !ready;
 		}
 
 		function setFabOpen(open) {
@@ -9513,7 +9335,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 
 		/* 'drawer' を開くのは、各セットの箱の「PNGをダウンロード」の左の「結合画像の設定」（.stitch-set-btn。
 		 * 親A・親Bの両方の箱に置く。設定は1つで両方の画像に効く。special.html と同じ） */
-		const stitchSetBtnShown = () => newUi && (resultTab === 'stitch' || isSideMode()) && !document.getElementById('stitch-result-wrap').classList.contains('hidden');
+		const stitchSetBtnShown = () => (resultTab === 'stitch' || isSideMode()) && !document.getElementById('stitch-result-wrap').classList.contains('hidden');
 		function makeStitchSetBtn(set) {
 			const b = document.createElement('button');
 			b.type = 'button';
@@ -9522,7 +9344,6 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			b.setAttribute('aria-controls', 'stitch-drawer-pop');
 			b.setAttribute('aria-expanded', String(stitchSettingsOpen === 'drawer' && stitchSettingsSetId === set.id));
 			b.innerHTML = '<i data-lucide="sliders-horizontal"></i><span>結合画像の設定</span>';
-			b.hidden = !newUi;
 			b.addEventListener('click', () => toggleDrawerStitchSettings(b));
 			if (window.lucide) setTimeout(() => lucide.createIcons(), 0);
 			return b;
@@ -9577,7 +9398,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			else openStitchSettings('drawer', btn);
 		}
 
-		// 「結合画像の設定」のボタン（.stitch-set-btn）は、新UI で「結合画像の表示」のタブを表示している（または左右に並べている）とき、
+		// 「結合画像の設定」のボタン（.stitch-set-btn）は、「結合画像の表示」のタブを表示している（または左右に並べている）とき、
 		// 結合画像があるときだけ出す。出せない状態になったら、開いていたパネルも一緒に閉じる。
 		function updateDrawerStitchFab() {
 			const show = stitchSetBtnShown();
@@ -9636,7 +9457,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			if (!dr) return;
 			const both = !document.getElementById('stitch-result-wrap').classList.contains('hidden')
 				&& !document.getElementById('result-wrap').classList.contains('hidden');
-			const on = !!(sideMq && sideMq.matches && both && newUi);
+			const on = !!(sideMq && sideMq.matches && both);
 			if (on === dr.classList.contains('side')) return;
 			dr.classList.toggle('side', on);
 			if (on) { fabUnseen.result = false; fabUnseen.stitch = false; }
@@ -9782,7 +9603,6 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		 * - 各人の skills／genes／sheet は、めろっぷの表の辞書で照合した結果（personMelop）から作り、画面の判定（personResults）に
 		 *   id のあるものはそちらを優先する。id の無い行は sheet に名前で入れる。135種の外の id も skills に入れる。★を測れなかったものは -1。
 		 * - 青・赤は readMelopTopRow が読んだもの（読めなければ [null, ★]）。緑は readGreenFactor が読んだもの。
-		 * - 新UI のあいだだけボタンを出す。旧UIは変えない。
 		 * ============================================================ */
 		const DECK_ALPHA_SEND_KEY = 'umaDeck:send';
 		const DECK_ALPHA_REGISTER_URL = 'deck-alpha-register.html';
@@ -9832,7 +9652,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 
 		function updateDeckAlphaSendButton() {
 			const note = document.getElementById('deck-alpha-send-note');
-			const on = newUi && deckAlphaSendableSets().length > 0;
+			const on = deckAlphaSendableSets().length > 0;
 			if (note) note.classList.toggle('hidden', !on);
 			if (window.UmaDeckSendUI) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
 		}
