@@ -89,7 +89,7 @@ export function jsStatements(rawSrc, name = '') {
 		const fn = n.type === 'FunctionDeclaration';
 		const decl = n.type === 'VariableDeclaration';
 		list.push({
-			key: tx.join('\u0001') + '\u0002' + shape(n), texts: tx, lines: tokens.slice(from, ti).map((t) => t.loc.start.line),
+			key: tx.join('\u0001') + '\u0002' + shape(n), texts: tx, lines: tokens.slice(from, ti).map((t) => t.loc.start.line), starts: tokens.slice(from, ti).map((t) => t.start),
 			kind: fn ? 'fn' : decl ? 'decl' : 'other', declKind: decl ? n.kind : null,
 			names: fn || n.type === 'ClassDeclaration' ? [n.id.name] : decl ? n.declarations.flatMap((d) => patternNames(d.id)) : [],
 			node: n, line: n.loc.start.line, endLine: n.loc.end.line, directive: n.directive || null,
@@ -97,6 +97,19 @@ export function jsStatements(rawSrc, name = '') {
 	}
 	return list;
 }
+/** いちばん外側の文が関数（function 文か、関数を1つだけ入れた定数）なら、その関数の構文の木を返す */
+export function functionNode(st) {
+	const init = st.kind === 'decl' && st.node.declarations.length === 1 ? st.node.declarations[0].init : null;
+	return st.kind === 'fn' ? st.node : init && /^(?:Arrow)?FunctionExpression$/.test(init.type) ? init : null;
+}
+
+/** 関数の、名前と書き方（function か => か）を除いた中身の鍵。size は中身の字句の数 */
+export function functionBody(st, fn) {
+	const inside = (n) => st.texts.filter((t, i) => st.starts[i] >= n.start && st.starts[i] < n.end).map((t) => (t === st.names[0] ? '<自分>' : t));
+	const body = inside(fn.body);
+	return { bodyKey: [!!fn.async, !!fn.generator, ...fn.params.map((p) => inside(p).join('\u0001')), body.join('\u0001'), shape(fn.params), shape(fn.body)].join('\u0002'), size: body.length };
+}
+
 function patternNames(p) {
 	if (!p) return [];
 	if (p.type === 'Identifier') return [p.name];

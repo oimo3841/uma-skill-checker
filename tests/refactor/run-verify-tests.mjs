@@ -1,13 +1,13 @@
-// test:verify の §1〜§5 が、リファクタリングの変更を正しく数えるかの検査（T281）。
+// test:verify の §1〜§5 が、リファクタリングの変更を正しく数えるか（T281）と、§12・§13 の見張りが効くか（T313）の検査。
 //
 //   npm run test:verify-self      （約2分。製品は変えない）
 //
 // リポジトリの写しを output/scratch/verify-tests/ に作り、そこでわざと変えて run-verify.mjs を回し、出た行を見る。
-// 写しには CLAUDE.md などが無いので「総合」は見ない（§1〜§5 の行だけを見る）。
+// 写しには CLAUDE.md などが無いので「総合」は見ない（§1〜§5 と §12・§13 の行だけを見る）。
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ensureInternals, stripComments } from './lib/code.mjs';
+import { ensureInternals, jsStatements, stripComments } from './lib/code.mjs';
 import { readProducts, REPO, git } from './lib/source.mjs';
 import { moveAll, moveBack } from './lib/sample-move.mjs';
 
@@ -31,11 +31,14 @@ const put = (m) => { for (const [p, c] of m) fs.writeFileSync(path.join(DIR, p),
 const commit = (msg) => { inClone('add', '-A'); inClone('commit', '-q', '--allow-empty', '-m', msg); };
 put(now);
 commit('base');
+// §13 が比べる相手。写しの origin/main は手元の main を指し、古いことがあるので、今の commit にそろえる
+const mainHere = () => inClone('update-ref', 'refs/remotes/origin/main', 'HEAD');
 const reset = () => { inClone('checkout', '-q', '--', '.'); inClone('clean', '-fdq'); };
 const verify = () => {
 	const r = spawnSync(process.execPath, [path.join(DIR, 'tests/visual/run-verify.mjs')], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 26 });
 	const out = r.stdout.split('=== 6.')[0].split('\n');
-	return { out, ng: out.filter((l) => l.startsWith('[NG]')), has: (s) => out.some((l) => l.includes(s)), err: r.stderr, done: r.stdout.includes('=== 6.') };
+	const part = (n) => ((r.stdout.split('\n=== ' + n + '. ')[1] || '').split('\n\n=== ')[0]).trim().split('\n').slice(1);
+	return { out, ng: out.filter((l) => l.startsWith('[NG]')), has: (s) => out.some((l) => l.includes(s)), err: r.stderr, done: r.stdout.includes('=== 6.'), same: part(12), marks: part(13) };
 };
 
 const today = new Date().toLocaleDateString('sv-SE');
@@ -96,6 +99,42 @@ const moved = moveAll(now, SHARED, HEAD, VER).h;
 	const r = verify(), l = r.ng.find((x) => x.includes('js/uma-skill-deck-styles.js）を core.js より前に読む')) || '', bad = l.slice(l.lastIndexOf('[{'));
 	check(r.ng.some((x) => x.includes('special.html の uma-skill-deck-styles.js の ?v=')), '見た目の指定のファイルを読み忘れた写し → NG', r.ng);
 	check(['special.html', 'uma-skill-deck.html', 'lab/t310-mock.html'].every((p) => bad.includes('"' + p + '"')) && !bad.includes('card-event-input'), '読み忘れ・順の逆・lab/ のモックの読み忘れを、core を読む全ページの検査が名指しする', l);
+}
+{
+	// T313: 見張り2つ。今の製品（関数を共通のファイルへ移してある形）を基準にして、わざと崩す
+	reset();
+	const real = readProducts(null), str = (p) => real.get(p).toString('utf8');
+	put(real);
+	commit('real');
+	mainHere();
+	const FN = '\nfunction watchSampleA(list) {\n\tconst out = [];\n\tfor (const x of list) if (x && x.id) out.push(x.id + 1); // 説明\n\treturn out;\n}\n';
+	const FN2 = FN.replace('watchSampleA', 'watchSampleB').replace(' // 説明', '').replace('\tconst out = [];\n', '\tconst out  =  [];\n\n');
+	const add = (p, code) => { const s = str(p), i = s.lastIndexOf('</script>'); return [p, s.slice(0, i) + code + s.slice(i)]; };
+	const sharedSrc = str(SHARED).replace(/\r\n/g, '\n'), copied = jsStatements(sharedSrc, SHARED).filter((x) => x.kind === 'fn' && x.endLine - x.line > 5)[0];
+	const copy = '\n' + sharedSrc.slice(copied.node.start, copied.node.end) + '\n', name = copied.names[0];
+	{
+		const r = verify();
+		check(r.same.length === 1 && r.same[0].startsWith('[OK]') && r.marks.length === 1 && r.marks[0].startsWith('[OK]'), '今の製品: 見張り2つとも、[OK] の1行だけを出す', [r.same, r.marks]);
+	}
+	put([add('special.html', FN + copy + '\nfunction watchShortA() { return false; }\n'), add('exam.html', FN2 + '\n// 名前の変更だけ\nfunction watchShortB() { return false; }\n')]);
+	{
+		const r = verify(), t = r.same.join('\n');
+		check(r.same[0].startsWith('[NG]') && t.includes('watchSampleA') && t.includes('watchSampleB') && t.includes('js/ocr-page-shared.js に1つだけ書いて'), '両ページに、名前と説明文だけ違う同じ関数を書いた写し → NG と、場所・直し方', r.same);
+		check(t.includes(' ' + name) && t.includes('共通のファイルの ' + name + ' を使う'), '共通のファイルの関数（' + name + '）をページにも書いた写し → NG と、場所・直し方', r.same);
+		check(!t.includes('watchShort') && r.same[0].includes('"2組"'), '中身が「return false;」だけの、名前の違う関数は数えない', r.same);
+		check(r.marks.length === 1 && r.marks[0].startsWith('[OK]'), '印の無い説明文を足しただけでは、経緯の知らせは出ない', r.marks);
+	}
+	reset();
+	{
+		// 説明文に印を足す・文字列の中と版は数えない・同じ印の行を別のファイルへ移すだけなら数えない
+		const from = 'js/uma-skill-deck-core.js', line = str(from).split(/\r?\n/).find((l) => /^\s*(?:\/\/|\*).*\bC-\d+/.test(l) && !/\*\//.test(l));
+		put([add('special.html', "\n// T9999 で直した（決定 9998・2026-01-02 おいもさん）\nconst watchText = 'T9997 2026-01-03'; // js/x.js?v=2026-01-04a\n"),
+			[from, str(from).replace(line, line.replace(/C-\d+/g, ''))], add('exam.html', '\n// ' + line.trim().replace(/^(?:\/\/|\*)/, '') + '\n')]);
+		const r = verify(), t = r.marks.join('\n');
+		check(r.marks[0].startsWith('[警告]') && ['T9999 +1', '決定9998 +1', '2026-01-02 +1', 'special.html:', '直し方'].every((s) => t.includes(s)), '説明文に管理番号・決定の番号・日付を足した写し → 知らせと、場所・直し方', r.marks);
+		check(!/T9997|2026-01-03|2026-01-04/.test(r.marks[0]) && !/C-\d+ \+/.test(r.marks[0]), '文字列の中・ファイルの版・別のファイルへ移した説明文は数えない', r.marks);
+		check(!r.marks.some((l) => l.startsWith('[NG]')) && r.same[0].startsWith('[OK]'), '経緯の知らせでは止めない（NG を出さない）', r.marks);
+	}
 }
 fs.rmSync(DIR, { recursive: true, force: true });
 console.log('\n=== ' + (ng ? 'NG ' + ng + '件・' : '') + 'OK ' + ok + '件 ===');

@@ -27,6 +27,9 @@ const read = (p) => fs.readFileSync(path.join(REPO_ROOT, p), 'utf8');
 // §11 の確かめ。数秒かかるので、ほかの節と同時に進める
 const blockNumbers = new Promise((done) => execFile(process.execPath, [path.join(REPO_ROOT, 'scripts/select-blocks.mjs'), '--check-numbers'], { cwd: REPO_ROOT, encoding: 'utf8' },
 	(err, stdout, stderr) => done({ ok: !err && stdout.trim() !== '', out: (stdout + stderr).trim() })));
+// §12・§13 の見張り。これも同時に進める
+const watching = new Promise((done) => execFile(process.execPath, ['--expose-internals', '--no-warnings', path.join(REPO_ROOT, 'tests/refactor/watch-cli.mjs')], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 1 << 26 },
+	(err, stdout, stderr) => { try { done(JSON.parse(stdout)); } catch (e) { const m = '見張りの道具が動かない: ' + (stderr || String(err)).slice(-400); done({ sameError: m, marksError: m }); } }));
 function head(p) {
 	const r = spawnSync('git', ['show', 'HEAD:' + p], { cwd: REPO_ROOT, encoding: 'utf8' });
 	return r.status === 0 ? r.stdout : '';
@@ -784,6 +787,33 @@ console.log('\n=== 11. test:select の番号 ===');
 	const r = await blockNumbers;
 	console.log(r.out);
 	check(r.ok, 'test:select が出す塊の番号が run-smoke.mjs の番号と一致する');
+}
+
+console.log('\n=== 12. 両ページの同じ関数 ===');
+{
+	const { same, sameError } = await watching;
+	check(!!same && same.length === 0, 'special.html・exam.html・js/ocr-page-shared.js に、同じ中身の関数が2か所以上に無い', sameError || (same.length ? same.length + '組' : undefined));
+	for (const g of (same || []).slice(0, 20)) {
+		const at = (l) => l.map((f) => f.file + ':' + f.line + ' ' + f.name).join(' ／ ');
+		const shared = g.filter((f) => f.shared), pages = g.filter((f) => !f.shared);
+		console.log('     ' + at(g) + '（' + g[0].lines + '行）');
+		console.log('       直し方: ' + (shared.length ? at(pages) + ' を消し、共通のファイルの ' + shared[0].name + ' を使う' : 'js/ocr-page-shared.js に1つだけ書いて両ページから消し、共通のファイルの版と ?v= を上げる'));
+	}
+	if (same && same.length > 20) console.log('     ほか ' + (same.length - 20) + '組');
+}
+
+console.log('\n=== 13. 説明文の中の作業の経緯 ===');
+{
+	const { marks, marksError } = await watching;
+	if (marksError) warn('説明文の中の作業の経緯を確かめられなかった', marksError);
+	else if (!marks.length) console.log('[OK] 製品のファイルの説明文に、管理番号・決定の番号・日付が増えていない');
+	else {
+		warn('製品のファイルの説明文に、管理番号・決定の番号・日付が増えた（' + marks.map((m) => m.mark + ' +' + m.added).join('・') + '）');
+		const places = new Map(marks.flatMap((m) => m.places.map((p) => [p.file + ':' + p.line, p.text])));
+		[...places].slice(0, 20).forEach(([at, text]) => console.log('     ' + at + '  ' + (text.length > 100 ? text.slice(0, 100) + '…' : text)));
+		if (places.size > 20) console.log('     ほか ' + (places.size - 20) + '行');
+		console.log('       直し方: いつ・どの作業で決めたかは消し（commit と記録に残る）、知らずに直すと壊れる理由だけを書く');
+	}
 }
 
 if (warnings.length > 0) {

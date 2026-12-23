@@ -13,7 +13,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ensureInternals, htmlTokens, jsStatements, pageScripts } from './lib/code.mjs';
+import { ensureInternals } from './lib/code.mjs';
+import { functionsOf as listFunctions } from './lib/functions.mjs';
 import { REPO } from './lib/source.mjs';
 
 ensureInternals();
@@ -21,22 +22,8 @@ const args = process.argv.slice(2);
 const opt = (n, d) => { const a = args.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
 const dir = path.resolve(REPO, opt('dir', 'output/scratch/fn-cover'));
 
-/** ページの中の、いちばん外側の関数: 名前 → { key, sizes（記録に出る中身の字数）, lines, line } */
-function functionsOf(file) {
-	const out = new Map();
-	for (const s of pageScripts(htmlTokens(fs.readFileSync(path.join(REPO, file), 'utf8')))) {
-		if (s.src) continue;
-		for (const st of jsStatements(s.code, file)) {
-			const init = st.kind === 'decl' && st.node.declarations.length === 1 ? st.node.declarations[0].init : null;
-			const fn = st.kind === 'fn' ? st.node : init && /^(?:Arrow)?FunctionExpression$/.test(init.type) ? init : null;
-			if (!fn) continue;
-			const n = fn.end - fn.start;
-			// async の関数は、記録の始まりが async の語の前か後かが形で違うので、両方を当てる
-			out.set(st.names[0], { key: st.key, sizes: fn.async ? [n, n - 'async '.length] : [n], line: s.line + st.line - 1, lines: st.endLine - st.line + 1 });
-		}
-	}
-	return out;
-}
+/** 名前 → 関数。同じ名前が2つあるときは、あとのもの（動くほう） */
+const functionsOf = (file) => new Map(listFunctions(file, fs.readFileSync(path.join(REPO, file), 'utf8')).map((f) => [f.name, f]));
 const S = functionsOf('special.html'), E = functionsOf('exam.html');
 
 const hit = new Map(), blocks = new Set(), others = new Set();
