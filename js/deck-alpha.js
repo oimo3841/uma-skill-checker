@@ -13,7 +13,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-23a';
+	const DECK_ALPHA_JS_VERSION = '2026-12-24a';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -495,6 +495,8 @@
 	 * 指を離したあとも、離す直前の速さで惰性で進み、だんだん遅くなって止まる（向きは固定したまま）。
 	 * 速さは離す直前 100ms の動きの平均（最後の1回の動きだけだと、離す瞬間の指の止まりで 0 に近くなり、すぐ止まる）。
 	 * 指を止めてから離したとき（最後の動きから 80ms より後）は惰性を付けない。減り方は 1ms ごとに 0.998 倍（iPhone の標準のスクロールと同じくらい）。端に着いたら止める。
+	 * 間隔と速さは、指が動いた・離れた時刻（イベントの timeStamp）で測る。処理した時刻で測ると、間に描き直しが入ったとき、払っても「止めてから離した」と読み違える。
+	 * timeStamp は差だけを使うので、基準が performance.now() と違ってもよい。値が無い・戻る・進まないときは、処理した時刻で測る。
 	 * 動かしている間に表の見える範囲を描き直すと、指の下のマスの要素が入れ替わり、以後の touchmove・touchend が表（stage）まで上がってこない
 	 * （外された要素に届く）。そのため、受け口は触り始めた要素そのものに付ける（外されたあとも、その要素自身には届く）。 */
 	let pan = null, inert = 0;
@@ -502,19 +504,23 @@
 	stage.addEventListener('touchstart', (e) => {
 		cancelAnimationFrame(inert); inert = 0; if (pan) panOff();
 		if (!isNarrow() || e.touches.length !== 1 || S.lv === 0) return;
-		const t = e.touches[0]; pan = { x: t.clientX, y: t.clientY, sl: stage.scrollLeft, st: stage.scrollTop, axis: null, hist: [], tg: e.target };
+		const t = e.touches[0]; pan = { x: t.clientX, y: t.clientY, sl: stage.scrollLeft, st: stage.scrollTop, axis: null, hist: [], tg: e.target, clock: 'ev', ts: 0 };
 		pan.tg.addEventListener('touchmove', panMove, { passive: false }); pan.tg.addEventListener('touchend', panEnd); pan.tg.addEventListener('touchcancel', panOff);
 	}, { passive: true });
 	function panOff() { if (!pan) return; pan.tg.removeEventListener('touchmove', panMove, { passive: false }); pan.tg.removeEventListener('touchend', panEnd); pan.tg.removeEventListener('touchcancel', panOff); pan = null; }
-	function panMove(e) { if (!pan || e.touches.length !== 1) return; const t = e.touches[0]; const dx = t.clientX - pan.x, dy = t.clientY - pan.y; if (!pan.axis) { if (Math.hypot(dx, dy) < 6) return; pan.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; } e.preventDefault(); const now = performance.now(); if (pan.axis === 'x') stage.scrollLeft = pan.sl - dx; else stage.scrollTop = pan.st - dy; pan.hist.push({ t: now, p: pan.axis === 'x' ? t.clientX : t.clientY }); while (pan.hist.length > 2 && now - pan.hist[0].t > SAMPLE_MS) pan.hist.shift(); }
-	function panEnd() {
+	/** イベントの時刻（ev）と処理した時刻（now）。ev が使えない値なら、この指の動きは now で測る */
+	function panTime(e) { const ev = e.timeStamp; if (!(ev > 0) || ev < pan.ts) pan.clock = 'now'; pan.ts = ev; return { ev, now: performance.now() }; }
+	function panMove(e) { if (!pan || e.touches.length !== 1) return; const t = e.touches[0]; const dx = t.clientX - pan.x, dy = t.clientY - pan.y; if (!pan.axis) { if (Math.hypot(dx, dy) < 6) return; pan.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; } e.preventDefault(); const at = panTime(e), c = pan.clock; if (pan.axis === 'x') stage.scrollLeft = pan.sl - dx; else stage.scrollTop = pan.st - dy; pan.hist.push({ t: at, p: pan.axis === 'x' ? t.clientX : t.clientY }); while (pan.hist.length > 2 && at[c] - pan.hist[0].t[c] > SAMPLE_MS) pan.hist.shift(); }
+	function panEnd(e) {
 		if (!pan || !pan.axis) { panOff(); return; }
-		const axis = pan.axis, h = pan.hist; panOff();
+		const axis = pan.axis, h = pan.hist, at = panTime(e); let c = pan.clock; panOff();
 		if (h.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		const a = h[0], b = h[h.length - 1], now = performance.now();
-		if (now - b.t > HOLD_MS || b.t - a.t < 1) return;
-		let v = Math.max(-V_MAX, Math.min(V_MAX, (b.p - a.p) / (b.t - a.t))); // px/ms（指の動き。スクロールは逆向き）
-		let last = now, pos = axis === 'x' ? stage.scrollLeft : stage.scrollTop;
+		const a = h[0], b = h[h.length - 1];
+		if (b.t[c] - a.t[c] < 1) c = 'now';
+		const span = b.t[c] - a.t[c];
+		if (at[c] - b.t[c] > HOLD_MS || span < 1) return;
+		let v = Math.max(-V_MAX, Math.min(V_MAX, (b.p - a.p) / span)); // px/ms（指の動き。スクロールは逆向き）
+		let last = at.now, pos = axis === 'x' ? stage.scrollLeft : stage.scrollTop;
 		const max = axis === 'x' ? stage.scrollWidth - stage.clientWidth : stage.scrollHeight - stage.clientHeight;
 		const step = (ts) => {
 			const dt = Math.min(50, Math.max(0, ts - last)); last = ts;

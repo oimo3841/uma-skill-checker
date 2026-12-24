@@ -161,6 +161,22 @@ export async function register99(env) {
 				const end = await ev(() => document.getElementById('stage').scrollTop);
 				assert(rel > 0 && end > rel, tag + ' スワイプして離したあとも惰性で進む', { rel, end });
 				await ev(() => { const s = document.getElementById('stage'); s.scrollTop = 0; s.scrollLeft = 0; });
+				// 惰性を付けるかは、処理した時刻でなく、指が動いた・離れた時刻（timeStamp）で決める。時刻と処理の遅れを決めた値で送って確かめる
+				// ts: k 番目（0〜7。0 が触り始め・7 が離す）のイベントの timeStamp。late: 離す処理の前に入れる遅れ（ms）
+				const swipe = (kind, late) => ev(async ([kind, late]) => {
+					const st = document.getElementById('stage'), tg = st.querySelector('.vb td'); st.scrollTop = 0;
+					const busy = (ms) => { const t = performance.now(); while (performance.now() - t < ms); };
+					const ts = { page: (k) => 5000 + 12 * k, epoch: (k) => 1.7e12 + 12 * k, hold: (k) => 5000 + 12 * k + (k === 7 ? 200 : 0), zero: () => 0, same: () => 5000, back: (k) => 5000 - 12 * k }[kind];
+					const fire = (type, k) => { const t = new Touch({ identifier: 1, target: tg, clientX: 250, clientY: 560 - 200 * Math.min(k, 6) / 6 }); const e = new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] }); Object.defineProperty(e, 'timeStamp', { value: ts(k) }); tg.dispatchEvent(e); };
+					fire('touchstart', 0); for (let k = 1; k <= 6; k++) { busy(8); fire('touchmove', k); } busy(late); fire('touchend', 7);
+					const on = window.__deckAlpha.inertia(); while (window.__deckAlpha.inertia()) await new Promise((r) => requestAnimationFrame(r));
+					const end = st.scrollTop; st.scrollTop = 0; return { on, end };
+				}, [kind, late]);
+				for (const [kind, late, on, name] of [
+					['page', 8, true, '払って離すと惰性が付く'], ['page', 150, true, '離す処理が 150ms 遅れても、払っていれば惰性が付く'], ['epoch', 150, true, 'timeStamp の基準が performance.now() と違っても同じ'],
+					['hold', 8, false, '指を 200ms 止めてから離すと惰性が付かない'],
+					['zero', 8, true, 'timeStamp が 0 のときは処理した時刻で測る（払う）'], ['zero', 150, false, 'timeStamp が 0 のときは処理した時刻で測る（止めてから離す）'], ['same', 8, true, 'timeStamp が進まないときも処理した時刻で測る'], ['back', 8, true, 'timeStamp が戻るときも処理した時刻で測る'],
+				]) { const r = await swipe(kind, late); assert(r.on === on && (r.end > 201) === on, tag + ' 惰性: ' + name, r); }
 			}
 
 			// (5) 本育成設計: 枠を押して衣装を探す → 6人を入れて絞り込み
