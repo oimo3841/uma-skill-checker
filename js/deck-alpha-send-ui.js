@@ -7,7 +7,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_UI_JS_VERSION = '2026-12-23a';
+	const DECK_ALPHA_SEND_UI_JS_VERSION = '2026-12-25a';
 	const DATA_SRC = 'js/deck-alpha-data.js?v=2026-12-23a';
 	const NEXT_SRC = 'js/deck-alpha-core.js?v=2026-12-23a js/deck-alpha-send.js?v=2026-12-23a';
 	const LABEL = 'Deck (αテスト)に登録する';
@@ -131,7 +131,7 @@
 		if (d.owner === owner) return;
 		let ok = false;
 		try { ok = await window.UmaDeckSend.setOwner(d.parentId, owner); } catch (e) { /* 下の知らせ */ }
-		if (ok) { d.owner = owner; paint(); } else cfg.toast('保存できませんでした');
+		if (ok) { d.owner = owner; paint(); } else cfg.toast('保存できませんでした', 'warn');
 	}
 	async function undo(key) {
 		const d = done.get(key); if (!d || busy) return;
@@ -141,7 +141,7 @@
 		busy = false;
 		if (ok) { done.delete(key); latest = null; } else d.noUndo = true;
 		paint();
-		cfg.toast(ok ? '取り消しました' : '取り消せませんでした');
+		cfg.toast(ok ? '取り消しました' : '取り消せませんでした', ok ? undefined : 'warn');
 	}
 
 	/** ほかのタブ（Deck）で消した・取り消した親の帯は外す */

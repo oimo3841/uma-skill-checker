@@ -225,6 +225,7 @@ import { register306 } from './blocks-306.mjs';
 import { register307 } from './blocks-307.mjs';
 import { register308 } from './blocks-308.mjs';
 import { register309 } from './blocks-309.mjs';
+import { register331 } from './blocks-331.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15563,6 +15564,8 @@ await register307({ block, assert, browser, base, openPage });
 await register308({ block, assert, browser, base, openPage });
 // T309: 引き出しを閉じたあとのタブと「結合画像の設定」（見出しは「T309」）。tests/visual/blocks-309.mjs
 await register309({ block, assert, browser, base, openPage });
+// T331: 総点検で見つかった不具合8件の直し（見出しは「T331」）。tests/visual/blocks-331.mjs
+await register331({ block, assert, browser, base, openPage, seedSpecialResults });
 
 await browser.close();
 await close();

@@ -3,7 +3,7 @@
    部品を読み込めないときは、umaDeck:send に書いて登録の画面を開く */
 function sendSetViaRegisterPage(json) {
 	try { localStorage.setItem(DECK_ALPHA_SEND_KEY, JSON.stringify(json)); }
-	catch (e) { showToast('送れませんでした'); return; }
+	catch (e) { showToast('送れませんでした', 'warn'); return; }
 	openDeckAlphaPage(DECK_ALPHA_REGISTER_URL);
 }
 
@@ -37,7 +37,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-23i';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-25a';
 
 /* ============================================================
  * 画面の土台
@@ -65,7 +65,7 @@ function verifyCommonCssVersion() {
 		: file + ' を読み込めていません').join('。')
 		+ '。キャッシュを消して再読み込みしてください。';
 	console.warn('[' + PAGE_NAME + '] ' + msg);
-	showToast(msg);
+	showToast(msg, 'warn');
 	return false;
 }
 
@@ -84,12 +84,27 @@ function verifyTailwindLoaded(remainingTries) {
 	const msg = '表示に必要な外部ファイルを読み込めませんでした。ページを再読み込みしてください。'
 		+ '広告ブロッカーや社内ネットワークが cdnjs.cloudflare.com を遮断している場合は、許可設定が必要です。';
 	console.warn('[' + PAGE_NAME + '] ' + msg);
-	showToast(msg);
+	showToast(msg, 'warn');
 }
 
 function toggleToolDropdown() {
 	const menu = document.getElementById('tool-dropdown-menu');
 	menu.classList.toggle('hidden');
+}
+
+/** 開いているツール切り替えのメニューを閉じる（Esc）。閉じたら true */
+function closeToolDropdown() {
+	const menu = document.getElementById('tool-dropdown-menu');
+	if (!menu || menu.classList.contains('hidden')) return false;
+	const inside = menu.contains(document.activeElement);
+	menu.classList.add('hidden');
+	if (inside) document.getElementById('tool-dropdown-btn').focus();
+	return true;
+}
+
+/** 照合結果の絞り込みで比べる形。丸の字（○・〇・◯）は同じ字として扱う */
+function skillFilterKey(text) {
+	return String(text).toLowerCase().replace(/[〇◯]/g, '○').trim();
 }
 
 /* 画面の色の切り替えボタン。1つのボタンを押すたびに 自動 → ライト → ダーク → 自動。

@@ -21,7 +21,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-23a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-25a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -571,7 +571,7 @@
 		try {
 			await new Promise((r) => setTimeout(r, 30));
 			const spots = spotsOf(b);
-			if (!spots.length) { if (st.host.toast) st.host.toast(M.TEXTS.noPanels); return; }
+			if (!spots.length) { if (st.host.toast) st.host.toast(M.TEXTS.noPanels, 'warn'); return; }
 			const colors = {};
 			colorList(b).forEach((m) => { colors[m.i] = m.c; });
 			const canvas = composeColored(b);
@@ -593,7 +593,7 @@
 			});
 		} catch (e) {
 			console.error(e);
-			if (st.host.toast) st.host.toast(M.TEXTS.fail);
+			if (st.host.toast) st.host.toast(M.TEXTS.fail, 'warn');
 		} finally {
 			btn.disabled = false;
 			btn.textContent = label;
@@ -1401,7 +1401,7 @@
 		s.textContent = SR_CSS;
 		document.head.appendChild(s);
 	}
-	/** host = { stitchOnePerson(files, label), attachSaveName(link), toast(text), onChange(n), storageKey（設定を覚える localStorage のキー。ページごと）,
+	/** host = { stitchOnePerson(files, label), attachSaveName(link), toast(text, kind)〔kind … 失敗の知らせは 'warn'〕, onChange(n), storageKey（設定を覚える localStorage のキー。ページごと）,
 	 *          video（無ければ動画の入口を出さない）: { text(key, vars)〔ページの videoText〕, svg, svgWindow, svgSpin, svgTri(cls), captureOffered() },
 	 *          color（無ければ「色を付ける」を出さない）: { offered(), setDlContent(link) },
 	 *          log(line)（開発ログ。無くてもよい） } */

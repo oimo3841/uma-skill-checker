@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-23f';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-25a';
 
 	/* ============================================================
 	 * 定数
@@ -887,7 +887,7 @@
 		try {
 			global.localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(userData));
 		} catch (e) {
-			toast('保存に失敗しました（ブラウザのストレージ容量を確認してください）');
+			toast('保存に失敗しました（ブラウザのストレージ容量を確認してください）', 'warn');
 		}
 	}
 
@@ -967,7 +967,7 @@
 		try {
 			global.localStorage.setItem(draftStorageKey(scopeKey), JSON.stringify(payload));
 		} catch (e) {
-			toast('一時的な' + (label || DEFAULT_SET_LABEL) + 'の保存に失敗しました（ブラウザのストレージ容量を確認してください）');
+			toast('一時的な' + (label || DEFAULT_SET_LABEL) + 'の保存に失敗しました（ブラウザのストレージ容量を確認してください）', 'warn');
 		}
 		return payload;
 	}
@@ -986,7 +986,7 @@
 	}
 	function saveDraftRoster(key, roster) {
 		try { global.localStorage.setItem(STORAGE_KEY_DRAFT_ROSTER_PREFIX + String(key), JSON.stringify(roster)); }
-		catch (e) { toast('編成の一時保存に失敗しました（ブラウザのストレージ容量を確認してください）'); }
+		catch (e) { toast('編成の一時保存に失敗しました（ブラウザのストレージ容量を確認してください）', 'warn'); }
 	}
 	function clearDraftRoster(key) {
 		try { global.localStorage.removeItem(STORAGE_KEY_DRAFT_ROSTER_PREFIX + String(key)); } catch (e) {}
@@ -1348,7 +1348,7 @@
 			const msg = '収録データを読み込めませんでした（' + emptyCategories.join('・') + '）。'
 				+ '通信できないときは、ページを開き直すと直ることがあります。';
 			try { global.console.warn('[UmaSkillDeck] ' + msg); } catch (e) {}
-			toast(msg);
+			toast(msg, 'warn');
 		} else {
 			/* 取れなかったが、写しがあったので中身は埋まった場合も知らせる（上の検査は「1件も読めなかったカテゴリ」しか見ない）。
 			 * シナリオ因子・遺伝子は組み込みの写しで、拡張スキルは `localStorage` の写しで件数が埋まる。
@@ -1362,7 +1362,7 @@
 						+ stale.map(s => s.category + '←' + s.from).join(' / '));
 				} catch (e) {}
 				toast('収録データを取得できなかったので、前に読み込んだものを使っています。'
-					+ '通信できないときは、ページを開き直すと直ることがあります。');
+					+ '通信できないときは、ページを開き直すと直ることがあります。', 'warn');
 			}
 		}
 		writeCacheIfChanged(STORAGE_KEY_EXTRA_CATALOG, cachedRaw, nextCache, nowIso());
@@ -1802,7 +1802,7 @@
 		const msg = MASTER_FALLBACK_NOTICE[source];
 		if (!msg) return;
 		try { global.console.warn('[UmaSkillDeck] ' + msg + '（source=' + source + '）'); } catch (e) {}
-		toast(msg);
+		toast(msg, 'warn');
 	}
 
 	/* ============================================================
@@ -1850,7 +1850,7 @@
 		if (failed.length > 0) {
 			const msg = '収録データを読み込めませんでした（' + failed.join('・') + '）。';
 			try { global.console.warn('[UmaSkillDeck] ' + msg); } catch (e) {}
-			toast(msg);
+			toast(msg, 'warn');
 		}
 		return trainingMeta;
 	}
@@ -6024,7 +6024,7 @@
 			if (global.console) global.console.warn('[UmaSkillDeckCore] 元に戻せませんでした', {
 				scope: entry.scope, applied: ok, changed: after !== before, reachedBaseline: after === entry.baseline
 			});
-			toast('元に戻せませんでした');
+			toast('元に戻せませんでした', 'warn');
 			return false;
 		}
 		stack.pop();
@@ -10230,7 +10230,7 @@
 			// 進化の決定には、進化の対応と説明文（使える条件の＜…＞）の両方が要る
 			const st = evolutionState.status, sd = skillDescState.status;
 			if (st === 'failed' || st === 'absent' || sd === 'failed') {
-				toast('進化のデータを読み込めませんでした');
+				toast('進化のデータを読み込めませんでした', 'warn');
 				if (sd === 'failed') loadSkillDescriptions().then(function () { render(); });   // 次に押したときに使えるよう、もう一度読む
 				return;
 			}
@@ -10815,9 +10815,9 @@
 			}
 			return modalHost;
 		}
-		// オススメサポの小窓の上でカードを選んでいるときは、Escape で選ぶ小窓だけを閉じる（オススメサポの小窓は閉じない）
+		// 育成ウマ娘・サポカを選ぶ小窓は Escape で閉じる。オススメサポの小窓の上で選んでいるときは、選ぶ小窓だけを閉じる（オススメサポの小窓は閉じない）
 		global.document.addEventListener('keydown', function (e) {
-			if (e.key !== 'Escape' || !picking || !picking.external) return;
+			if (e.key !== 'Escape' || e.defaultPrevented || !picking || skillInfoCur) return;   // skillInfoCur … 手前に別の小窓があれば、そちらを先に閉じる
 			e.preventDefault();
 			e.stopPropagation();
 			picking = null;

@@ -55,7 +55,7 @@
 	<!-- UmaSkill Deck と共有するモジュール（データ層・テンプレート管理UI・レコード書き込み）。
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-styles.js?v=2026-12-23a"></script>
-	<script src="js/uma-skill-deck-core.js?v=2026-12-23f"></script>
+	<script src="js/uma-skill-deck-core.js?v=2026-12-25a"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
@@ -64,9 +64,9 @@
 	<!-- 結合画像に手で色を付ける -->
 	<script src="js/manual-color.js?v=2026-12-23a"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
-	<script src="js/skill-result.js?v=2026-12-23a"></script>
+	<script src="js/skill-result.js?v=2026-12-25a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-23a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-25a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-23a"></script>
 	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -82,7 +82,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23i"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-25a"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -799,7 +799,7 @@
 			#result-drawer.side { display: grid; grid-template-columns: clamp(380px, 36vw, 640px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 			#result-drawer.side > .uma-drawer-header { grid-column: 1 / -1; grid-row: 1; }
 			#result-drawer.side > .drawer-tabs { display: none; }
-			#result-drawer.side > #side-stitch-pane { display: block; grid-column: 1; grid-row: 2; min-height: 0; overflow-y: auto; border-right: 1px solid var(--uma-border); background: var(--uma-drawer-bg); }
+			#result-drawer.side > #side-stitch-pane { display: block; grid-column: 1; grid-row: 2; min-height: 0; overflow-y: auto; border-right: 1px solid var(--uma-border); background: var(--uma-drawer-bg); padding: 8px 12px; }   /* 余白は右側（この幅の .uma-drawer-content）と同じ */
 			#result-drawer.side > .uma-drawer-body { grid-column: 2; grid-row: 2; min-height: 0; }
 		}
 		/* 右下のボタン群から開く「結合画像の設定」。下に固定した欄が出ている間は、右下のボタン群と同じだけ上げる（640px 以下の下からのシートは除く） */
@@ -977,11 +977,11 @@
 <body class="min-h-screen text-slate-800 antialiased selection:bg-green-600 selection:text-white">
 
 	<!-- トースト通知 -->
-	<div id="toast" class="fixed z-50 transform translate-y-16 opacity-0 pointer-events-none flex items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm font-medium">
+	<div id="toast" hidden class="fixed z-50 transform translate-y-16 opacity-0 pointer-events-none flex items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm font-medium">
 		<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400" data-toast-icon="ok"></i>
 		<!-- 注意の知らせ。注意の見た目は、ほかの注意書きと同じ alert-triangle と amber -->
 		<i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 hidden" data-toast-icon="warn"></i>
-		<span id="toast-message">コピーしました</span>
+		<span id="toast-message"></span>
 	</div>
 
 	<!-- 画面左下に固定した「元に戻す」（Deck の「即実行＋元に戻す」の受け皿。css/shell.css の .uma-undo-fab）。
@@ -1575,13 +1575,17 @@
 		document.addEventListener('DOMContentLoaded', syncThemeCycleBtn);
 		const TOAST_LIFT_ONLY_WHEN_HIT = true;   // 知らせは、いつもの位置で「結合画像の設定」の小窓に重なるときだけ上へ逃がす（updateToastLift）
 		// kind … 'warn' で注意のアイコン。それ以外は完了のアイコン
+		let toastTimer = 0;
 		function showToast(msg, kind) {
 			const toast = document.getElementById('toast');
 			document.getElementById('toast-message').textContent = msg;
+			toast.hidden = false;   // 1つめの知らせまでは出さない（Tailwind を読めないと、隠すクラスが効かないため）
 			toast.querySelectorAll('[data-toast-icon]').forEach(el => { el.classList.toggle('hidden', el.getAttribute('data-toast-icon') !== (kind === 'warn' ? 'warn' : 'ok')); });
 			updateToastLift();
+			void toast.offsetWidth;   // hidden を外した直後でも、下から出る動きが付くように
 			toast.classList.remove('translate-y-16', 'opacity-0', 'pointer-events-none');
-			setTimeout(() => {
+			clearTimeout(toastTimer);   // 前の知らせを消すタイマーで、この知らせが早く消えないように
+			toastTimer = setTimeout(() => {
 				toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
 			}, 2500);
 		}
@@ -1647,7 +1651,7 @@
 				attachSaveName: (a) => stitchAttachSaveName(a, currentStitchSaveName),
 				// 手で色を付ける・見出しの行の形（UmaExam は渡さない）
 				color: { offered: () => true, setDlContent: setStitchDlContent },
-				toast: (text) => showToast(text),
+				toast: (text, kind) => showToast(text, kind),
 				onChange: () => renderPersonSetTabs(),
 				storageKey: 'uma-special-skillres-form',
 				// 動画の入口（親A と同じ文・アイコン・取り込みを出すかの判断）
@@ -1812,7 +1816,7 @@
 			updateProcessBtn();
 			try {
 				const canvas = await buildStitchedSetImage(setIdx, null, false, state.parts, null, images);
-				if (!canvas) { showToast(stitchOutcomeText(false, false)); return; }
+				if (!canvas) { showToast(stitchOutcomeText(false, false), 'warn'); return; }
 				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
 				// 作っている間に画像を消した・足した（③の画像は外れている）なら、古い材料の画像を出さない
 				if (!videoRestitch[setIdx] || !sameFileLists(videoSetFiles(setIdx), state.files)) return;
@@ -1827,7 +1831,7 @@
 			} catch (e) {
 				// 失敗したら③の今の画像を残す
 				devGeometry.push('[動画] ③の作り直しに失敗しました: ' + (e && e.message));
-				showToast(stitchOutcomeText(false, false));
+				showToast(stitchOutcomeText(false, false), 'warn');
 			} finally {
 				videoRefreshBusy = -1;
 				stitchInProgress = false;
@@ -2593,7 +2597,7 @@
 
 		function filterResults() {
 			const tbody = document.getElementById('result-tbody');
-			const query = document.getElementById('table-search').value.toLowerCase().trim();
+			const query = skillFilterKey(document.getElementById('table-search').value);
 			const used = activePersonIndexes();
 			const meta = buildColumnMeta(used);
 			const showTotal = shouldShowTotalColumn(used);
@@ -2607,7 +2611,7 @@
 
 				if (currentFilter === 'found' && !anyFound) return;
 				if (currentFilter === 'not-found' && anyFound) return;
-				if (query && !skill.toLowerCase().includes(query)) return;
+				if (query && !skillFilterKey(skill).includes(query)) return;
 
 				const cells = meta.map((m, idx) => {
 					const boundary = m.boundary ? ' person-set-boundary' : '';
@@ -4631,7 +4635,7 @@
 						spots.push(stitchPanelSpot(canvas, hold, person, box));
 					});
 				}
-				if (!spots.length) { showToast(UmaManualColor.TEXTS.noPanels); return; }
+				if (!spots.length) { showToast(UmaManualColor.TEXTS.noPanels, 'warn'); return; }
 				// 「色を保存」のスキル名（OCR の結果から。OCR をしていなければ全部 null）。OCR をしたあとは求め直す
 				const nameSpots = () => {
 					for (const person of hold.persons) {
@@ -4688,7 +4692,7 @@
 				});
 			} catch (e) {
 				console.error(e);
-				showToast(UmaManualColor.TEXTS.fail);
+				showToast(UmaManualColor.TEXTS.fail, 'warn');
 			} finally {
 				stitchInProgress = false;
 				btn.disabled = false;
@@ -4843,7 +4847,7 @@
 				setSectionReady('stitch', anyOutput);
 				if (anyOutput) {
 					// トーストは事実に合わせて出し分ける（anyOutput はエラーの帯だけでも true になるので、これだけで「結合しました」と言わない）
-					if (!quiet) showToast(stitchOutcomeText(anySuccess, anyFailure));
+					if (!quiet) showToast(stitchOutcomeText(anySuccess, anyFailure), anyFailure || !anySuccess ? 'warn' : undefined);
 					if (anySuccess && !refresh) markFabUnseen('stitch'); // 右下ナビに新着バッジを出す
 					if (!keepClosed) openDrawer('stitch');   // 結果は引き出しの中なので、そのまま開いて見せる
 				}
@@ -4884,7 +4888,7 @@
 				const judged = await processImages({ keepClosed: true, quiet: true, images: images });
 				// 分類の印が付くのは**この一体のボタンから来たときだけ**
 				const made = await runImageStitching({ keepClosed: true, quiet: true, withMarks: true, images: images });
-				showToast(combinedOutcomeText(judged, made));
+				showToast(combinedOutcomeText(judged, made), made.anyFailure || (!judged && !made.anySuccess) ? 'warn' : undefined);
 				// 結合画像が1枚でもできたら結合画像を先に開く（照合結果へはタブで）。
 				// できなかったときは、判定まで進んでいれば照合結果、結合のエラーの帯だけなら結合のほう。
 				if (made.anySuccess) openDrawer('stitch');
@@ -6324,7 +6328,7 @@
 			const files = Array.from(fileList || []);
 			if (!files.length || skillsetOcrBusy) return;
 			if (typeof SkillsetOcr === 'undefined' || typeof Tesseract === 'undefined') {
-				showToast('表示に必要な外部ファイルを読み込めませんでした。ページを再読み込みしてください。');
+				showToast('表示に必要な外部ファイルを読み込めませんでした。ページを再読み込みしてください。', 'warn');
 				return;
 			}
 			// 入口のボタンは core が編集画面に描く（data-usd-act）。処理中は押せなくする（編集画面を閉じていれば無い）
@@ -6359,7 +6363,7 @@
 				console.error(err);
 				showToast(initialized
 					? 'OCR処理に失敗しました。別の画像を試してください。'
-					: 'OCR処理の初期化に失敗しました。ネットワーク接続を確認してください。');
+					: 'OCR処理の初期化に失敗しました。ネットワーク接続を確認してください。', 'warn');
 			} finally {
 				if (worker) { try { await worker.terminate(); } catch (e) {} }
 				prog.hidden = true;
@@ -6423,7 +6427,7 @@
 						row.raw ? '読み取った文字:「' + row.raw + '」' : '文字を読み取れませんでした')
 				});
 			} else if (blocks.length === 0 && unreadableRows.length === 0) {
-				showToast('スキルセット画面のスキルが見つかりませんでした');
+				showToast('スキルセット画面のスキルが見つかりませんでした', 'warn');
 			}
 		}
 
@@ -6650,6 +6654,7 @@
 			// 右下のボタン群から開いた「結合画像の設定」
 			else if (fabStitchSettingsOpen) closeFabStitchSettings();
 			else if (openDrawerKey) closeDrawer();
+			else if (closeToolDropdown()) { /* ツール切り替えのメニューを閉じた */ }
 			else if (fabOpen) setFabOpen(false);
 			else return;
 			// 処理したことを知らせる。core 側もスキル選択モーダルの中のサブ画面を Esc で閉じるので、
@@ -6800,7 +6805,7 @@
 			if (noPlan) out.noPlan = true;
 			return out;
 		}
-		if (window.UmaDeckSendUI) UmaDeckSendUI.init({ toast: (t) => showToast(t), viaPage: sendSetViaRegisterPage, openDeck: () => openDeckAlphaPage(DECK_ALPHA_URL), refresh: () => updateDeckAlphaSendButton() });
+		if (window.UmaDeckSendUI) UmaDeckSendUI.init({ toast: (t, kind) => showToast(t, kind), viaPage: sendSetViaRegisterPage, openDeck: () => openDeckAlphaPage(DECK_ALPHA_URL), refresh: () => updateDeckAlphaSendButton() });
 		/** 「Deck (αテスト)に登録する」。まだ登録していない親セットが2つあれば小窓で選ぶ（ボタンの文はセットの呼び名。親だけのときは「親A」など） */
 		function sendToDeckAlpha(btn) {
 			const sets = deckAlphaUnsentSets();

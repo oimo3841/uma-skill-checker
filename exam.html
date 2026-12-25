@@ -40,9 +40,9 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2026-12-23a"></script>
+	<script src="js/skill-result.js?v=2026-12-25a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-23a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-25a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-23a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -58,7 +58,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-23i"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-25a"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -229,12 +229,12 @@
 		.copy-source-hidden { position: absolute; width: 1px; height: 1px; margin: -1px;
 			padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 		/* PC の幅が足りて（1200px 以上）、結合画像と照合結果の両方があるときは、タブを隠して、
-		   左に結合画像・右に照合結果を並べる（.side は updateSideMode が付け外す）。左右それぞれが中でスクロールする。 */
+		   左に結合画像・右に照合結果を並べる（.side は updateSideMode が付け外す）。左右それぞれが中でスクロールする。
+		   並べている間は、どちらのパネルにも hidden を付けない（syncResultPanels）。hidden の付いた要素は Tailwind の決まりで必ず消え、ここの CSS では出せない。 */
 		@media (min-width: 1200px) {
 			#result-drawer.side { width: min(96vw, calc(clamp(380px, 36vw, 640px) + 750px)) !important; }   /* 左の欄 + 照合結果の表の幅（750px）。幅を決める :has の規則（下）に負けないよう !important */
 			#result-drawer.side .drawer-tabs { display: none; }
 			#result-drawer.side .uma-drawer-body { display: grid; grid-template-columns: clamp(380px, 36vw, 640px) minmax(0, 1fr); overflow: hidden; }
-			#result-drawer.side .drawer-panel[hidden] { display: block !important; }
 			#result-drawer.side #result-panel-stitch { grid-column: 1; grid-row: 1; min-height: 0; overflow-y: auto; border-right: 1px solid var(--uma-border); }
 			#result-drawer.side #result-panel-result { grid-column: 2; grid-row: 1; min-height: 0; overflow-y: auto; }
 		}
@@ -1234,9 +1234,9 @@
 <body class="min-h-screen text-slate-800 antialiased selection:bg-[var(--uma-control)] selection:text-white">
 
 	<!-- トースト通知 -->
-	<div id="toast" class="fixed transform translate-y-16 opacity-0 pointer-events-none flex items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm font-medium">
+	<div id="toast" hidden class="fixed transform translate-y-16 opacity-0 pointer-events-none flex items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm font-medium">
 		<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
-		<span id="toast-message">コピーしました</span>
+		<span id="toast-message"></span>
 	</div>
 
 	<!-- 下端の余白は右下固定ナビ（FAB）のぶん。展開しても本文の最後が隠れないようにする。 -->
@@ -3650,12 +3650,16 @@
 		});
 
 		const TOAST_LIFT_ONLY_WHEN_HIT = false;   // 「結合画像の設定」の小窓が開いていれば、いつも小窓の上辺より上へ出す（updateToastLift）
+		let toastTimer = 0;
 		function showToast(msg) {
 			const toast = document.getElementById('toast');
 			document.getElementById('toast-message').textContent = msg;
+			toast.hidden = false;   // 1つめの知らせまでは出さない（Tailwind を読めないと、隠すクラスが効かないため）
 			updateToastLift();
+			void toast.offsetWidth;   // hidden を外した直後でも、下から出る動きが付くように
 			toast.classList.remove('translate-y-16', 'opacity-0', 'pointer-events-none');
-			setTimeout(() => {
+			clearTimeout(toastTimer);   // 前の知らせを消すタイマーで、この知らせが早く消えないように
+			toastTimer = setTimeout(() => {
 				toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
 			}, 2500);
 		}
@@ -4996,7 +5000,7 @@
 
 		function filterResults() {
 			const tbody = document.getElementById('result-tbody');
-			const query = document.getElementById('table-search').value.toLowerCase().trim();
+			const query = skillFilterKey(document.getElementById('table-search').value);
 			// 「誰かが検出」「全員未検出」の判定・件数は、現在テーブルに表示している
 			// 列（親A/親B表示トグルを反映）を基準にする。隠している側の検出結果は含めない。
 			const used = tableVisiblePersonIndexes(activePersonIndexes());
@@ -5011,7 +5015,7 @@
 
 				if (currentFilter === 'found' && !anyFound) return;
 				if (currentFilter === 'not-found' && anyFound) return;
-				if (query && !skill.toLowerCase().includes(query)) return;
+				if (query && !skillFilterKey(skill).includes(query)) return;
 
 				matchCount++;
 
@@ -8465,6 +8469,13 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		// （止めないと、同じ結合画像が何枚も並ぶ）。
 		let stitchInProgress = false;
 
+		// 照合のあとの結合で、できなかったセットがあるときの知らせ（文は UmaStar と同じ）。失敗が無ければ ''
+		function stitchFailureText() {
+			const box = document.getElementById('stitch-result-content');
+			if (!box.querySelector('.stitch-err')) return '';
+			return box.querySelector('img') ? '照合が完了しました。一部のセットは結合できませんでした' : '照合が完了しました。画像は結合できませんでした';
+		}
+
 		// 「OCR処理＋画像結合を開始する」ボタンから呼ばれるエントリーポイント。
 		// OCR処理(processImages)を先に実行し、その後に画像結合を行う。
 		// 前回の結合結果は、runImageStitching が消してから作り直す。
@@ -8479,6 +8490,10 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				const run = captureRun();
 				const judged = await processImages({ keepClosed: true, run: run });
 				const made = await runImageStitching(run);
+				if (judged && made) {
+					const text = stitchFailureText();
+					if (text) showToast(text);
+				}
 				// 結合画像が1枚でもできたら、まとめた引き出しを「結合画像」のタブで開く。照合結果には未読の印が残るので、
 				// タブ（または FAB の「OCRの照合結果」）から見に行ける。結合画像が無ければ「照合結果」、照合もできず結合のエラーの帯だけなら「結合画像」。
 				const stitchMade = !!document.querySelector('#stitch-result-content [data-stitch-block]');
@@ -8891,18 +8906,26 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		/* ---------- まとめた引き出しの中のタブ ---------- */
 		let resultTab = 'result';
 
+		// 選んでいるタブの中身だけを出す。左右に並べている間（updateSideMode）は両方を出す
+		function syncResultPanels() {
+			const side = isSideMode();
+			['result', 'stitch'].forEach(k => {
+				const panel = document.getElementById('result-panel-' + k);
+				if (panel) panel.hidden = !side && k !== resultTab;
+			});
+		}
+
 		function selectResultTab(tab) {
 			const pick = tab === 'stitch' ? 'stitch' : 'result';
 			resultTab = pick;
 			['result', 'stitch'].forEach(k => {
 				const on = k === pick;
 				const btn = document.getElementById('result-tab-' + k);
-				const panel = document.getElementById('result-panel-' + k);
-				if (!btn || !panel) return;
+				if (!btn) return;
 				btn.setAttribute('aria-selected', String(on));
 				btn.tabIndex = on ? 0 : -1;
-				panel.hidden = !on;
 			});
+			syncResultPanels();
 			// 結合画像のタブを表にしたときは、見本（通し番号）を出し直す。前回の保存で番号が
 			// 進んでいたり、開きっぱなしで日付をまたいでいたりしても、表示が今の値になる。
 			if (pick === 'stitch') { updateStitchSaveNameUi(); updateStitchRefreshUi(); }
@@ -8942,7 +8965,8 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			const on = !!(sideMq && sideMq.matches && both);
 			if (on === dr.classList.contains('side')) return;
 			dr.classList.toggle('side', on);
-			if (on) { fabUnseen.result = false; fabUnseen.stitch = false; }
+			syncResultPanels();
+			if (on) { fabUnseen.result = false; fabUnseen.stitch = false; updateStitchSaveNameUi(); updateStitchRefreshUi(); }
 			updateDrawerStitchFab();
 			if (window.UmaStitchFit) requestAnimationFrame(() => UmaStitchFit.refresh());
 		}
@@ -8988,6 +9012,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			else if (effHelpOpen) closeEffHelp();
 			else if (uiNoticeOpen) closeUiNotice();
 			else if (openDrawerKey) closeDrawer();
+			else if (closeToolDropdown()) return;
 			else if (fabOpen) setFabOpen(false);
 		});
 
