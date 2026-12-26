@@ -149,6 +149,38 @@ export async function register339({ block, assert, browser, base, openPage, seed
 		await ctx.close();
 	});
 
+	for (const file of PAGES) await block('T339(2) ' + file + ': 自動で出るお知らせ・更新履歴も「戻る」で閉じ、ページに残る', async () => {
+		const { ctx, page, errors } = await start(file), tag = 'T339(2) ' + file + ' ';
+		const st = () => page.evaluate(() => ({ open: uiNoticeOpen, mark: (history.state && history.state.umaLayer) || 0, n: openBackLayers().length, menu: !document.getElementById('tool-dropdown-menu').classList.contains('hidden') }));
+		const back = async () => { await page.goBack({ waitUntil: 'commit' }).catch(() => {}); await page.waitForTimeout(550); };
+		// ページを開いたときに自動で出る小窓（読み込みの途中で開く）
+		await page.goto(base + '/README.md').catch(() => {});
+		await page.goto(base + '/' + file + '?notice=force', { waitUntil: 'load' });
+		await page.waitForSelector('#ui-notice', { state: 'visible', timeout: 15000 }); await page.waitForTimeout(600);
+		const a = await st(), url = page.url();
+		assert(a.open && a.mark === 1 && a.n === 1, tag + '自動で開いた小窓も、履歴の印は1つ', a);
+		await back();
+		const b = page.url() === url ? await st() : null;
+		assert(b && !b.open && b.mark === 0, tag + '「戻る」で自動の小窓だけが閉じ、ページに残る', b || page.url());
+		await back();
+		assert(page.url().endsWith('README.md'), tag + '閉じたあとの「戻る」は1回で前のページへ戻る', page.url());
+		// メニューから更新履歴を開く（メニューが閉じて小窓が開く）
+		await page.goto(base + '/' + file, { waitUntil: 'load' }); await page.waitForTimeout(600);
+		const seen = () => page.evaluate(() => Object.keys(localStorage).filter((k) => /-notice$/.test(k)).sort().join());
+		await page.evaluate(() => { if (uiNoticeOpen) closeUiNotice(); Object.keys(localStorage).filter((k) => /-notice$/.test(k)).forEach((k) => localStorage.removeItem(k)); });
+		await page.waitForTimeout(300);
+		for (const [name, more, read] of [['更新履歴', null, false], ['「お知らせ」のタブ', '#ui-notice-tab-notice', true]]) {
+			await page.click('#tool-dropdown-btn'); await page.waitForTimeout(120); await page.click('#announce-menu-btn'); await page.waitForTimeout(400);
+			if (more) { await page.click(more); await page.waitForTimeout(150); }
+			const c = await st();
+			assert(c.open && !c.menu && c.mark === 1, tag + name + ' メニューから開いても、履歴の印は1つ', c);
+			await back();
+			const d = await st();
+			assert(!d.open && !d.menu && d.mark === 0 && ((await seen()) !== '') === read, tag + name + ' 「戻る」1回で閉じる。既読になるのは「お知らせ」を見たときだけ', { d, seen: await seen() });
+		}
+		assert(jsErrors(errors).length === 0, tag + 'お知らせと「戻る」でエラー0', jsErrors(errors));
+		await ctx.close();
+	});
 	/* ---------- (3) ---------- */
 	for (const file of PAGES) for (const w of [320, 360, 390]) await block('T339(3) ' + file + '（' + w + 'px）: 手順のタブが1段・「セットをクリア」が名前に重ならない', async () => {
 		const { ctx, page } = await start(file, w, 740);
