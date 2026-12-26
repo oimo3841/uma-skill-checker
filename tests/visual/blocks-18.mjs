@@ -296,23 +296,22 @@ export async function register18(env) {
 	/* ====================================================================
 	 * E: 誤認識の読み替え辞書
 	 * ==================================================================== */
-	await block('C132E 誤認識の読み替え辞書は「スクショで追加」の小窓の中にあり、②の下には無い／保存の形（キー・中身）は変わらない／旧UIでは元の場所', async () => {
+	// 2026-12-26（T339）: 辞書は③の「!」（高度な解析オプション）の中へ移した。場所と開き方は blocks-339 の T339(5) が見る。ここは保存の形を見る
+	await block('C132E 誤認識の読み替え辞書は「スクショで追加」の小窓にも②にも無く、③の「!」の中にある／保存の形（キー・中身）は変わらない', async () => {
 		const sp = await openSp({ ids: LONG.slice(0, 2) });
 		const p = sp.page;
 		await p.evaluate(() => localStorage.setItem('uma-special-ocr-dict', 'あいう = テスト'));
 		await reloadReady(p);
 		await p.waitForTimeout(500);
-		const where = await p.evaluate(() => ({ inGuide: !!document.querySelector('#skillset-guide-box #ocr-dict-box'), inPanel: !!document.querySelector('#step-panel-1 #ocr-dict-box'), value: document.getElementById('ocr-dict').value }));
-		assert(where.inGuide && !where.inPanel, 'C132E 新UIでは「スクショで追加」の小窓の中にあり、②の下には無い', where);
+		const where = await p.evaluate(() => ({ inGuide: !!document.querySelector('#skillset-guide-box #ocr-dict-box'), inPanel: !!document.querySelector('#step-panel-1 #ocr-dict-box'), inAdv: !!document.querySelector('#step-panel-2 #adv-opts-panel #ocr-dict-box'), value: document.getElementById('ocr-dict').value }));
+		assert(!where.inGuide && !where.inPanel && where.inAdv, 'C132E 「スクショで追加」の小窓にも②にも無く、③の「!」の中にある', where);
 		assert(where.value === 'あいう = テスト', 'C132E 保存してある中身がそのまま読まれる（キーは uma-special-ocr-dict のまま）', where);
-		await pickEntry(p, 'editor-pick-screenshot');
-		await p.waitForTimeout(200);
-		const vis = await p.evaluate(() => { const d = document.getElementById('ocr-dict-box'); return { shown: d.getClientRects().length > 0, guide: !document.getElementById('skillset-guide-box').hidden }; });
-		assert(vis.guide && vis.shown, 'C132E 「スクショで追加」を押すと、小窓の中に辞書が見える', vis);
+		await p.evaluate(() => selectStepTab(2));
+		await p.click('#adv-opts-btn');
 		await p.click('#ocr-dict-box summary');
 		await p.fill('#ocr-dict', 'かきく = テスト2');
 		const saved = await p.evaluate(() => localStorage.getItem('uma-special-ocr-dict'));
-		assert(saved === 'かきく = テスト2', 'C132E 小窓の中で書き換えても、同じキーに同じ形で保存される', saved);
+		assert(saved === 'かきく = テスト2', 'C132E 書き換えても、同じキーに同じ形で保存される', saved);
 		await sp.ctx.close();
 		// 旧UIでは元の場所にあることの検査は、旧UIを製品から消したので外した（T307・2026-12-23。保存値 'old' の人が新UIで開くことは blocks-307 が見る）
 	});

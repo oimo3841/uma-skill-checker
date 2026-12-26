@@ -21,7 +21,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-25a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-26a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -1051,7 +1051,7 @@
 		const el = document.createElement('div');
 		el.className = 'sr-video-error rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 flex gap-2';
 		el.setAttribute('role', 'alert');
-		el.innerHTML = (st.host.video.svgTri ? st.host.video.svgTri('text-red-500') : '') + '<div class="video-error-text">' + esc(videoErrorText(e)) + '<br>' + esc(vt('video.err.keep')) + '</div>';
+		el.innerHTML = (st.host.video.svgTri ? st.host.video.svgTri('text-red-500') : '') + '<div class="video-error-text">' + esc(videoErrorText(e)) + (st.files.length ? '<br>' + esc(vt('video.err.keep')) : '') + '</div>';
 		stage().appendChild(el);
 	}
 	// 取り込みの失敗（親A の showCaptureFail と同じ箱・「もう一度」）。画面が見つからない・動かないは本育成結果の文

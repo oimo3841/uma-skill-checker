@@ -630,7 +630,7 @@ export async function register19(env) {
 			});
 			assert(Math.abs(r.btn.w - spec.w) < 0.6 && Math.abs(r.btn.h - spec.h) < 0.6 && r.pad === spec.pad && r.border.split(' ')[0] === spec.border.split(' ')[0] && r.radius === spec.radius,   /* C-144: 枠と地の色はツールごとの補助ボタンの色（寸法・枠の太さ・角丸は同じ） */
 				'微調整1C2(' + w + 'px): ツール切替は special の375px のアイコンだけのボタンと同じ寸法・枠・角丸・地（' + spec.w + '×' + spec.h + 'px）', { exam: { w: r.btn.w, h: r.btn.h, pad: r.pad, radius: r.radius }, spec });
-			assert(r.text === '' && r.icons === 1 && r.aria === 'ツール切替' && r.title === 'ツール切替', '微調整1C2(' + w + 'px): ラベル「ツール切替」と下向きの矢印は外し、読み上げ用の名前は残す', { text: r.text, icons: r.icons, aria: r.aria });
+			assert(r.text === '' && r.icons === 1 && r.aria === 'ツール切り替え' && r.title === 'ツール切り替え', '微調整1C2(' + w + 'px): ラベル「ツール切り替え」と下向きの矢印は外し、読み上げ用の名前は残す', { text: r.text, icons: r.icons, aria: r.aria });
 			// 見出しの行の右端: ツール切替 → 画面の色のボタンの順に、ヘッダーの内側の右端にそろう。タイトルと同じ行
 			const padR = parseFloat(r.cs);
 			assert(Math.abs(r.theme.r - (r.hd.r - padR - 1)) < 2 && r.btn.r <= r.theme.x && Math.abs((r.btn.y + r.btn.h / 2) - (r.h1.y + r.h1.h / 2)) < r.theme.h && r.theme.y < r.h1.b,

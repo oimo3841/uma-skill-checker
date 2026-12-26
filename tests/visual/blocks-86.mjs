@@ -109,9 +109,10 @@ export async function register86(env) {
 	};
 
 	// モック（?scene=new&badge=a）の実測（T56 で測った値。special のモックは縦の位置がタブの行で 2px 下がるだけ。相対の値は同じ）
+	// clear … 「セットをクリア」の［パネルの上端から, 右端から］。T339（問3の6）: 429px 以下は名前の1つ上の行へ移したので、375px の人の欄は 15px 下がる
 	const MOCK = {
-		special: { 375: { cardTop: 17, cardH: [100, 100, 100] }, 1280: { cardTop: 17, cardH: [116, 116, 116] } },  // T234（T232 の案D）: 640px 以下の UmaStar は親Aの「追加」の枠を 60px にした（375px の高さ 116 → 100）。 T76: 3列・家系の図なし・人の欄の枠なし（前は cardTop 97・cardH 143 前後・firstFromCard 481／172）
-		exam: { 375: { cardTop: 9, cardH: [116, 116, 116] }, 1280: { cardTop: 17, cardH: [116, 116, 116] } },  // T76: 同上（前は 375 が 89・123 前後・401、1280 が 97・143・176）
+		special: { 375: { clear: [11, 17], cardTop: 32, cardH: [100, 100, 100] }, 1280: { clear: [11, 15], cardTop: 17, cardH: [116, 116, 116] } },  // T234（T232 の案D）: 640px 以下の UmaStar は親Aの「追加」の枠を 60px にした（375px の高さ 116 → 100）。 T76: 3列・家系の図なし・人の欄の枠なし（前は cardTop 97・cardH 143 前後・firstFromCard 481／172）
+		exam: { 375: { clear: [3, 9], cardTop: 24, cardH: [116, 116, 116] }, 1280: { clear: [11, 15], cardTop: 17, cardH: [116, 116, 116] } },  // T76: 同上（前は 375 が 89・123 前後・401、1280 が 97・143・176）
 		tabs: { 375: { a: 59, b: 69 }, 1280: { a: 63, b: 74 } },
 	};
 
@@ -129,8 +130,8 @@ export async function register86(env) {
 					&& /person-col-blue/.test(m.tabs[0].cls) && /person-col-red/.test(m.tabs[1].cls) && m.tabs.slice(0, 2).every((t) => /uma-subtab--tinted/.test(t.cls)) && !/uma-subtab--tinted/.test(m.tabs[2].cls),
 					tag + ': タブは「親Aセット」（選択・青）「＋親Bセット」（赤）・高さ 30・幅はモックと同じ・字が「…」で切れない', { tabs: m.tabs, h: m.tabsH });
 				assert(m.setPanelTexts.length === 0, tag + ': セットの見出し（「親Aセット（…）」）が無い', m.setPanelTexts);
-				assert(m.clear && m.clear.w === 57 && m.clear.h === 17 && m.clear.y - m.setPanel.y === 11 && m.setPanel.r - m.clear.r === 15,
-					tag + ': 「セットをクリア」はパネルの右上（上 11・右 15）・57×17', { clear: m.clear, panel: m.setPanel });
+				assert(m.clear && m.clear.w === 57 && m.clear.h === 17 && m.clear.y - m.setPanel.y === mk.clear[0] && m.setPanel.r - m.clear.r === mk.clear[1] && (w > 429 || m.clear.b <= m.cards[0].y),
+					tag + ': 「セットをクリア」はパネルの右上（上 ' + mk.clear[0] + '・右 ' + mk.clear[1] + '）・57×17（429px 以下は名前の上の行）', { clear: m.clear, panel: m.setPanel });
 				assert(m.headsA.map((h) => h.text).join(',') === '親A,祖A1,祖A2' && m.headsB.map((h) => h.text).join(',') === '親B,祖B1,祖B2' && m.headsA.every((h) => h.spans === 0 && h.h === 24),
 					tag + ': 人の欄の見出しは文字だけ（丸の印なし）・高さ 24', { a: m.headsA, b: m.headsB });
 				assert(m.cards.length === 3 && m.cards[0].y - m.setPanel.y === mk.cardTop && m.cards.every((c, i) => Math.abs(c.h - mk.cardH[i]) <= 1),

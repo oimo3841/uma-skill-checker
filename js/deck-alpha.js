@@ -15,7 +15,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-26b';
+	const DECK_ALPHA_JS_VERSION = '2026-12-26c';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -555,7 +555,13 @@
 	function closeSheet() { $('#sheet').hidden = true; $('#scrim').hidden = true; stack = []; curView = null; }
 	$('#scrim').onclick = closeSheet; document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 	function bindClose() { $('#sheetIn').querySelectorAll('[data-close]').forEach((b) => { b.onclick = closeSheet; }); $('#sheetIn').querySelectorAll('[data-back]').forEach((b) => { b.onclick = back; }); }
-	let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2200); }
+	/** act = { label, run } を渡すと、知らせの右にボタンを付け、押せるように長めに出す */
+	let toastT; function toast(t, act) {
+		const el = $('#toast'); el.textContent = t; el.classList.toggle('has-act', !!act); el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, act ? 8000 : 2200);
+		if (!act) return;
+		const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-act'; b.textContent = act.label;
+		b.onclick = () => { el.hidden = true; act.run(); }; el.append(b);
+	}
 
 	/** 対象スキル（表示中のスキルのうち、その人が基準を満たして持つもの）を★付きで「序盤」「中盤」「終盤」「その他」に分けて列挙する。空の区分は出さない */
 	function targetHtml(m, rows) {
@@ -945,17 +951,50 @@
 		if (!await saveFile(name, text, 'application/json')) return;
 		S.settings.lastExport = new Date().toISOString(); saveSettings(); renderNudge(); toast('書き出しました（' + name + '・' + Math.round(text.length / 1024) + 'KB）'); (curView || dataView)();
 	}
+	/** 保存日時（buildExport の 2026-12-25T20:42:38+09:00）を 2026/12/25 20:42 の形に。書いてある時刻のまま出す */
+	const savedAtText = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(s || ''); return m ? m[1] + '/' + m[2] + '/' + m[3] + ' ' + m[4] + ':' + m[5] : String(s || '不明'); };
+	const savedNow = async () => K.assemble(await K.store.load());
+	/** バックアップで置き換える。知らせの「元に戻す」で、置き換える前のデータと選択に戻せる */
+	async function replaceWith(doc) {
+		const before = { doc: await savedNow(), A: S.A, B: S.B, cur: S.settings.cur, memo: Object.assign({}, memo) };
+		await K.store.replaceAll(doc); S.doc = await savedNow(); await runArchive();
+		S.A = S.B = null; Object.keys(memo).forEach((k) => { delete memo[k]; });
+		if (!K.findSet(S.doc, S.settings.cur)) S.settings.cur = 'none';
+		applySetDefaults(); rebuild(); closeSheet(); renderAll();
+		const after = JSON.stringify(await savedNow());
+		toast('置き換えました（親' + doc.parents.length + '人）', { label: '元に戻す', run: () => undoReplace(before, after) });
+	}
+	async function undoReplace(before, after) {
+		try {
+			// 置き換えたあとに親を足した・直したときは、それを消さないように戻さない
+			if (JSON.stringify(await savedNow()) !== after) { toast('元に戻せませんでした'); return; }
+			await K.store.replaceAll(before.doc); S.doc = await savedNow();
+		} catch (e) { toast('元に戻せませんでした'); return; }
+		S.A = before.A; S.B = before.B; S.settings.cur = before.cur; Object.assign(memo, before.memo);
+		applySetDefaults(); rebuild(); closeSheet(); renderAll(); toast('元に戻しました');
+	}
+	/** 同じ親かを見る中身: 本人と祖の衣装・因子。id・登録日・持ち主・送り先のセットは見ない。登録済みの親に紐づけた祖は、その親の中身で見る */
+	function parentBody(p, list) {
+		const sorted = (o) => Object.keys(o || {}).sort().map((k) => [k, o[k]]);
+		const one = (g) => { const q = g.link ? list.find((x) => x.id === g.link) || {} : g; return [q.uma || null, q.blue || null, q.red || null, q.green == null ? null : q.green, sorted(q.skills), sorted(q.genes)]; };
+		return JSON.stringify([one(p)].concat((p.gp || []).map(one)));
+	}
 	$('#importFile').onchange = async () => {
 		const f = $('#importFile').files[0]; if (!f) return; const text = await f.text(); const r = K.parseImport(text);
 		if (r.error) { nav(() => { openSheet('<h2 id="sheetTitle">読み込めません</h2><div class="errbox">' + K.esc(r.error) + '</div><p class="small muted">' + K.esc(f.name) + '</p><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>'); bindClose(); }); return; }
 		const doc = r.doc;
 		nav(() => {
-			openSheet('<h2 id="sheetTitle">読み込む<span class="sub">' + K.esc(f.name) + '</span></h2><dl class="kv"><dt>親</dt><dd>' + doc.parents.length + '人（今は' + S.doc.parents.length + '人）</dd><dt>保存日時</dt><dd>' + K.esc(doc.savedAt || '不明') + '</dd><dt>版</dt><dd>' + r.fromSchema + (r.migrated ? '（今の形に直して読みます）' : '') + '</dd></dl>' +
+			openSheet('<h2 id="sheetTitle">読み込む<span class="sub">' + K.esc(f.name) + '</span></h2><dl class="kv"><dt>親</dt><dd>' + doc.parents.length + '人（今は' + S.doc.parents.length + '人）</dd><dt>保存日時</dt><dd>' + K.esc(savedAtText(doc.savedAt)) + '</dd><dt>版</dt><dd>' + r.fromSchema + (r.migrated ? '（今の形に直して読みます）' : '') + '</dd></dl>' +
 				'<div class="acts"><button class="btn pri" type="button" data-rep>置き換える</button><button class="btn" type="button" data-add>今のデータに足す</button><button class="btn" type="button" data-close>やめる</button></div>', '[data-close]');
-			$('#sheetIn [data-rep]').onclick = async () => { await K.store.replaceAll(doc); S.doc = K.assemble(await K.store.load()); await runArchive(); S.A = S.B = null; Object.keys(memo).forEach((k) => { delete memo[k]; }); if (!K.findSet(S.doc, S.settings.cur)) S.settings.cur = 'none'; applySetDefaults(); rebuild(); closeSheet(); renderAll(); toast('置き換えました（親' + doc.parents.length + '人）'); };
+			$('#sheetIn [data-rep]').onclick = () => replaceWith(doc);
 			$('#sheetIn [data-add]').onclick = async () => {
-				const have = new Set(S.doc.parents.map((p) => p.id)); let next = S.doc.next; const map = {}; const add = [];
-				doc.parents.forEach((p) => { const q = JSON.parse(JSON.stringify(p)); if (have.has(q.id)) { map[p.id] = 'p' + next; q.id = 'p' + next; next++; } add.push(q); });
+				// すでにいる同じ親は足さない（その親を祖に紐づけた親は、いる方の親に付け替える）。新しい id は、どちらのデータでも使っていない番号から
+				const have = new Set(S.doc.parents.map((p) => p.id)), mine = new Map(S.doc.parents.map((p) => [parentBody(p, S.doc.parents), p.id]));
+				let next = Math.max(S.doc.next, doc.next, ...S.doc.parents.concat(doc.parents).map((p) => (+String(p.id).replace(/^p/, '') || 0) + 1)); const map = {}; const add = [];
+				doc.parents.forEach((p) => {
+					const same = mine.get(parentBody(p, doc.parents)); if (same) { map[p.id] = same; return; }
+					const q = JSON.parse(JSON.stringify(p)); if (have.has(q.id)) { map[p.id] = 'p' + next; q.id = 'p' + next; next++; } add.push(q);
+				});
 				add.forEach((q) => { (q.gp || []).forEach((g) => { if (g.link && map[g.link]) g.link = map[g.link]; }); });
 				// セットは同じ id なら一覧を OR でまとめる（区別は読み込んだ側の回をそのまま使わず、今のセットの回に揃える）
 				doc.sets.forEach((s) => { const t = S.doc.sets.find((x) => x.id === s.id); if (!t) S.doc.sets.push(s); else Object.keys(s.skills).forEach((id) => { if (!(id in t.skills)) t.skills[id] = Math.max(1, t.sends - 1); }); });

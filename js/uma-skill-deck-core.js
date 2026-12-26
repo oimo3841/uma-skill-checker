@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-26a';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-26b';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -687,7 +687,8 @@
 	// 既定値を持たせておくことで、設定し忘れても動作は壊れない。
 	let config = {
 		toast: function () { /* 呼び出し元が configure() で差し込む */ },
-		confirm: function (msg) { return global.confirm(msg); }
+		confirm: function (msg) { return global.confirm(msg); },
+		syncTabs: false   // 真なら、同じ画面を開いた別のタブの変更を取り込み、保存のときに合わせる（special.html だけ）
 	};
 
 	/* ============================================================
@@ -862,9 +863,142 @@
 		toast(msg);
 	}
 
+	/* ============================================================
+	 * 2つのタブで同時に開いたとき（config.syncTabs。special.html だけ）
+	 *
+	 * 保存は1つの鍵に丸ごと書くので、そのまま書くと、別のタブがあとから足したものを消す。そこで
+	 *   ・書く直前（mergeBeforeWrite）… 保存の中身が、このタブが最後に読んだ・書いたものと違えば、両方の変更を合わせて書く
+	 *   ・見えている間・戻ってきたとき（pullSaved）… 別のタブの変更を読み、画面を描き直す
+	 * 合わせ方は「最後に見た中身」を元にした3つの比べ。片方だけが変えた所はその値、両方が変えた所は足したものを両方残し、
+	 * 1つしか入らない値はこのタブの値にする。片方が消し、もう片方が直したものは残す。保存データの形は変えない。
+	 * ============================================================ */
+	const savedSeen = {};   // 鍵 → このタブが最後に読んだ・書いた文字列
+	const savedListeners = [];   // pullSaved で取り込んだあとに呼ぶもの（fn(userDataChanged)）
+	const MERGE_ID_KEYS = ['templateId', 'rosterId', 'recordId', 'customId'];
+	const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+	const sameValue = (a, b) => (a === undefined) === (b === undefined) && stableStringify(a) === stableStringify(b);
+	const isBlank = (v) => v === undefined || v === null || v === '' || (typeof v === 'object' && Object.keys(v).length === 0);
+	const mergeIdKeyOf = (list) => MERGE_ID_KEYS.find(k => list.length > 0 && list.every(x => isPlain(x) && typeof x[k] === 'string'));
+
+	// base … 最後に見た中身／mine … このタブ／theirs … 保存されているもの（別のタブ）
+	function mergeSaved(base, mine, theirs, key) {
+		if (sameValue(mine, theirs) || sameValue(base, theirs)) return mine;
+		if (sameValue(base, mine)) return theirs;
+		if (isPlain(mine) && isPlain(theirs)) {
+			const out = {}, b = isPlain(base) ? base : {};
+			Object.keys(mine).concat(Object.keys(theirs).filter(k => !(k in mine))).forEach(k => {
+				const v = mergeSaved(b[k], mine[k], theirs[k], k);
+				if (v !== undefined) out[k] = v;
+			});
+			return out;
+		}
+		if (Array.isArray(mine) && Array.isArray(theirs)) return mergeSavedList(Array.isArray(base) ? base : [], mine, theirs, key);
+		if (key === 'updatedAt' || key === 'schemaVersion') return mine > theirs ? mine : theirs;
+		return isBlank(mine) ? theirs : mine;
+	}
+	function mergeSavedList(base, mine, theirs, key) {
+		const idKey = mergeIdKeyOf(mine.concat(theirs));
+		if (idKey) {
+			const by = (list) => new Map(list.map(x => [x[idKey], x])), b = by(base), t = by(theirs), m = by(mine);
+			const merged = mine.filter(x => t.has(x[idKey]) || !sameValue(b.get(x[idKey]), x))   // 別のタブが消し、こちらは変えていないものだけ外す
+				.map(x => t.has(x[idKey]) ? mergeSaved(b.get(x[idKey]), x, t.get(x[idKey])) : x);
+			return merged.concat(theirs.filter(x => !m.has(x[idKey]) && !sameValue(b.get(x[idKey]), x)));
+		}
+		if (!mine.concat(theirs).every(x => x === null || typeof x !== 'object')) return mine;
+		const kept = mine.map(x => (x !== null && base.includes(x) && !theirs.includes(x) ? null : x));
+		const added = theirs.filter(x => x !== null && !base.includes(x) && !mine.includes(x));
+		if (key !== 'cardIds') return kept.filter(x => x !== null).concat(added);
+		// サポカの枠は数が決まっている。空いている枠にだけ入れる
+		return kept.map(x => (x === null && added.length ? added.shift() : x));
+	}
+	// セット（template ＋ roster）として食い違わないように整える
+	function mergeUserData(base, mine, theirs) {
+		const out = Object.assign({}, mergeSaved(base, mine, theirs));
+		const sides = [mine, theirs], rostersOf = (d) => (d && d.rosters) || [], find = (list, k, id) => list.find(x => x[k] === id);
+		out.templates = (out.templates || []).slice(); out.rosters = rostersOf(out).slice();
+		sides.forEach(d => (d.templates || []).forEach(t => {
+			const rid = t.baseRosterId, cur = find(out.templates, 'templateId', t.templateId), r = rid && find(rostersOf(d), 'rosterId', rid);
+			if (!r) return;
+			// 片方でセットを消し、もう片方でそのセットの①を直していた: セットごと残す
+			if (!cur) { if (!sameValue(find(rostersOf(base), 'rosterId', rid), r)) { out.templates.push(t); if (!find(out.rosters, 'rosterId', rid)) out.rosters.push(r); } return; }
+			if (cur.baseRosterId === rid) { if (!find(out.rosters, 'rosterId', rid)) out.rosters.push(r); return; }
+			// 両方のタブで、空だった①に初めて入れた: 1つの編成に合わせる
+			const at = out.rosters.findIndex(x => x.rosterId === cur.baseRosterId), other = find(out.rosters, 'rosterId', rid);
+			if (at < 0 || !other || find(rostersOf(base), 'rosterId', rid)) return;
+			out.rosters[at] = Object.assign(mergeSaved(undefined, out.rosters[at], other), { rosterId: cur.baseRosterId });
+			out.rosters = out.rosters.filter(x => x !== other);
+		}));
+		if (out.rosters.length === 0 && !sides.some(d => d.rosters)) delete out.rosters;   // 無いものは補わない（loadUserData と同じ理由）
+		return out;
+	}
+	// 中身を入れ替える。画面が掴んでいるオブジェクトが古くならないよう、同じものは入れ物を残して書き換える
+	function adoptInto(target, next) {
+		Object.keys(target).forEach(k => { if (!(k in next)) delete target[k]; });
+		Object.keys(next).forEach(k => {
+			const a = target[k], b = next[k];
+			if (a === b) return;
+			const idKey = Array.isArray(a) && Array.isArray(b) ? mergeIdKeyOf(a.concat(b)) : null;
+			if (!idKey) { target[k] = b; return; }
+			const old = new Map(a.map(x => [x[idKey], x]));
+			const list = b.map(x => { const o = old.get(x[idKey]); if (!o || o === x) return x; adoptInto(o, x); return o; });
+			a.splice.apply(a, [0, a.length].concat(list));
+		});
+	}
+	function parseSaved(raw) {
+		try { const v = raw ? JSON.parse(raw) : null; return isPlain(v) ? v : null; } catch (e) { return null; }
+	}
+	function readSaved(key) {
+		const raw = global.localStorage.getItem(key);
+		savedSeen[key] = raw;
+		return raw;
+	}
+	function writeSaved(key, value) {
+		const raw = JSON.stringify(value);
+		global.localStorage.setItem(key, raw);
+		savedSeen[key] = raw;
+	}
+	// 別のタブが書いていれば合わせたものを、そうでなければ mine をそのまま返す
+	function mergeBeforeWrite(key, mine, merge) {
+		if (!config.syncTabs) return mine;
+		const raw = global.localStorage.getItem(key);
+		const theirs = raw === savedSeen[key] ? null : parseSaved(raw);
+		if (!theirs) return mine;
+		scheduleSavedChanged();
+		return (merge || mergeSaved)(parseSaved(savedSeen[key]) || undefined, mine, theirs);
+	}
+	// 書くときに合わせた: いまの処理が終わったら、ほかの部品も描き直す
+	let savedChangedTimer = 0;
+	function scheduleSavedChanged() {
+		if (!savedChangedTimer) savedChangedTimer = global.setTimeout(function () { savedChangedTimer = 0; emitSavedChanged(true); }, 0);
+	}
+	function emitSavedChanged(userChanged) {
+		savedListeners.forEach(fn => { try { fn(userChanged); } catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] 別のタブの変更の取り込みで例外', e); } });
+	}
+	function pullSaved() {
+		if (!config.syncTabs || !userData || (global.document && global.document.hidden)) return;
+		let changed = false, drafts = false;
+		try {
+			drafts = Object.keys(savedSeen).some(k => k !== STORAGE_KEY_USER && global.localStorage.getItem(k) !== savedSeen[k]);
+			const raw = global.localStorage.getItem(STORAGE_KEY_USER);
+			if (raw !== savedSeen[STORAGE_KEY_USER] && parseSaved(raw)) {
+				const base = parseSaved(savedSeen[STORAGE_KEY_USER]) || undefined;
+				const next = mergeUserData(base, userData, loadUserData());
+				changed = !sameValue(next, userData);
+				if (changed) { adoptInto(userData, next); dropStaleUndo(); }
+			}
+		} catch (e) { return; }
+		if (changed || drafts) emitSavedChanged(changed);
+	}
+	if (global.addEventListener) {
+		global.addEventListener('storage', (e) => { if (e.key === null || String(e.key).indexOf('umaSkillDeck:') === 0) pullSaved(); });
+		global.addEventListener('pageshow', pullSaved);
+		global.addEventListener('focus', pullSaved);
+		if (global.document) global.document.addEventListener('visibilitychange', pullSaved);
+	}
+
 	function loadUserData() {
 		try {
-			const raw = global.localStorage.getItem(STORAGE_KEY_USER);
+			const raw = readSaved(STORAGE_KEY_USER);
 			if (!raw) return createEmptyUserData();
 			const parsed = JSON.parse(raw);
 			if (!parsed || typeof parsed !== 'object') return createEmptyUserData();
@@ -880,7 +1014,7 @@
 			const migI = migrateUserDataToIcons(parsed);
 			if (mig.changed || migI.changed) {
 				if (mig.changed) noteMigration(mig);
-				try { global.localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(parsed)); } catch (e) { /* 保存は次の書き込みで */ }
+				try { writeSaved(STORAGE_KEY_USER, parsed); } catch (e) { /* 保存は次の書き込みで */ }
 			}
 			return parsed;
 		} catch (e) {
@@ -890,7 +1024,9 @@
 
 	function saveUserData() {
 		try {
-			global.localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(userData));
+			const next = mergeBeforeWrite(STORAGE_KEY_USER, userData, mergeUserData);
+			if (next !== userData) { adoptInto(userData, next); dropStaleUndo(); }
+			writeSaved(STORAGE_KEY_USER, userData);
 		} catch (e) {
 			toast('保存に失敗しました（ブラウザのストレージ容量を確認してください）', 'warn');
 		}
@@ -932,7 +1068,7 @@
 
 	function loadDraftScope(scopeKey) {
 		try {
-			const raw = global.localStorage.getItem(draftStorageKey(scopeKey));
+			const raw = readSaved(draftStorageKey(scopeKey));
 			if (!raw) return { skillIds: [], name: '', updatedAt: '' };
 			const parsed = JSON.parse(raw);
 			if (!parsed || !Array.isArray(parsed.skillIds)) return { skillIds: [], name: '', updatedAt: '' };
@@ -959,7 +1095,7 @@
 
 	// label … 失敗を知らせるときの呼び名（呼び出し元の setLabel）。渡さなければ既定の呼び名
 	function saveDraftScope(scopeKey, skillIds, name, tiers, label, scopes, parentHintLevel, baseRosterId, inheritedUnique, skillIcons, keepCircleIds) {
-		const payload = { skillIds: (skillIds || []).slice(), name: typeof name === 'string' ? name : '', updatedAt: nowIso() };
+		let payload = { skillIds: (skillIds || []).slice(), name: typeof name === 'string' ? name : '', updatedAt: nowIso() };
 		// 触っていない項目は書かない（ドラフトの姿を変えない）
 		if (tiers && typeof tiers === 'object' && Object.keys(tiers).length > 0) payload.tiers = Object.assign({}, tiers);
 		if (scopes && typeof scopes === 'object' && Object.keys(scopes).length > 0) payload.scopes = Object.assign({}, scopes);
@@ -970,7 +1106,9 @@
 		if (skillIcons && typeof skillIcons === 'object') payload.skillIcons = Object.assign({}, skillIcons);
 		if (Array.isArray(keepCircleIds) && keepCircleIds.length > 0) payload.keepCircleIds = keepCircleIds.slice();
 		try {
-			global.localStorage.setItem(draftStorageKey(scopeKey), JSON.stringify(payload));
+			// 別のタブで空にした下書きに、こちらで足していたときは、こちらの中身を残す
+			payload = mergeBeforeWrite(draftStorageKey(scopeKey), payload, (b, m, t) => ((t.skillIds || []).length === 0 && m.skillIds.length > 0 ? m : mergeSaved(b, m, t)));
+			writeSaved(draftStorageKey(scopeKey), payload);
 		} catch (e) {
 			toast('一時的な' + (label || DEFAULT_SET_LABEL) + 'の保存に失敗しました（ブラウザのストレージ容量を確認してください）', 'warn');
 		}
@@ -981,20 +1119,27 @@
 	   スキルセットのドラフト（上）と同じ考え方で userData の外に置く（書き出し・取り込みの対象外）。
 	   タブを切り替えてもページを閉じても、保存していない編成を失わないためのもの。 */
 	const STORAGE_KEY_DRAFT_ROSTER_PREFIX = 'umaSkillDeck:draftRoster:';
-	function loadDraftRoster(key) {
+	// own … 読んだ中身をこのタブの編成にする①のパネルだけ真。ほかの読み手（②）が「最後に見た中身」を進めると、
+	// ①が次に書くとき、別のタブの変更を自分の変更と取り違えて消す
+	function loadDraftRoster(key, own) {
 		try {
-			const raw = global.localStorage.getItem(STORAGE_KEY_DRAFT_ROSTER_PREFIX + String(key));
+			const at = STORAGE_KEY_DRAFT_ROSTER_PREFIX + String(key);
+			const raw = own ? readSaved(at) : global.localStorage.getItem(at);
 			if (!raw) return null;
 			const parsed = JSON.parse(raw);
 			return (parsed && typeof parsed === 'object') ? parsed : null;
 		} catch (e) { return null; }
 	}
+	// 返すのは、書いた中身（別のタブの変更と合わせたときは roster と別のもの）
 	function saveDraftRoster(key, roster) {
-		try { global.localStorage.setItem(STORAGE_KEY_DRAFT_ROSTER_PREFIX + String(key), JSON.stringify(roster)); }
+		const at = STORAGE_KEY_DRAFT_ROSTER_PREFIX + String(key);
+		try { roster = mergeBeforeWrite(at, roster); writeSaved(at, roster); }
 		catch (e) { toast('編成の一時保存に失敗しました（ブラウザのストレージ容量を確認してください）', 'warn'); }
+		return roster;
 	}
 	function clearDraftRoster(key) {
-		try { global.localStorage.removeItem(STORAGE_KEY_DRAFT_ROSTER_PREFIX + String(key)); } catch (e) {}
+		const at = STORAGE_KEY_DRAFT_ROSTER_PREFIX + String(key);
+		try { global.localStorage.removeItem(at); savedSeen[at] = null; } catch (e) {}
 	}
 
 	/* ============================================================
@@ -5546,6 +5691,8 @@
 	//   scope       … このエントリが属する画面（'list' / 'editor' / 'sheet'）。
 	//   baseline    … 省略可。操作の前に取っておいた probe() の値。操作が途中で中止され得る
 	//                 （確認ダイアログを挟む等）ために push を操作の後へ回す場合だけ渡す。
+	//   outside     … 省略可。true ＝ 保存データ（userData・下書き）に触らない操作（ページの画像など）。
+	//                 別のタブの変更を取り込んでも捨てない（dropStaleUndo）。
 	//
 	// ■ 守ること
 	//   - pushUndo は状態を変更する前に呼ぶ（baseline を渡す場合を除く）。
@@ -5613,7 +5760,7 @@
 		const stack = undoStackFor(entry.scope);
 		stack.push({
 			apply: entry.apply, probe: entry.probe, baseline: baseline,
-			doneLabel: entry.doneLabel, undoneLabel: entry.undoneLabel, scope: entry.scope
+			doneLabel: entry.doneLabel, undoneLabel: entry.undoneLabel, scope: entry.scope, outside: entry.outside === true
 		});
 		if (stack.length > UNDO_STACK_LIMIT) stack.shift();
 		// entry.quiet … true ならトーストを出さない（元に戻すには積む）
@@ -5663,6 +5810,12 @@
 
 	function clearUndo() {
 		undoStacks = {};
+		notifyUndoChanged();
+	}
+
+	// 保存データが外から変わった: 積んである復元は古い中身を書き戻すので捨てる（別のタブの変更を消さないため）
+	function dropStaleUndo() {
+		Object.keys(undoStacks).forEach(k => { undoStacks[k] = undoStacks[k].filter(x => x.outside); });
 		notifyUndoChanged();
 	}
 
@@ -10442,7 +10595,7 @@
 
 		/** ドラフト（未保存の編成）を保存先から戻す。無ければ空の編成。 */
 		function restoreDraftRoster() {
-			const d = draftKey ? loadDraftRoster(draftKey) : null;
+			const d = draftKey ? loadDraftRoster(draftKey, true) : null;
 			const base = emptyRoster();
 			if (!d) return base;
 			const r = Object.assign(base, snapshot(d));
@@ -10461,11 +10614,30 @@
 				const t = ensureUserData().templates.find(x => x.templateId === setTplId);
 				if (t) roster.name = String(t.name || '');
 				// ①が空だったセットに初めて入れたとき：編成を作ってセットに付ける
-				if (!selectedId) { if (attachRosterToTemplate(setTplId, snapshot(roster))) selectedId = roster.rosterId; return; }
+				if (!selectedId) { if (attachRosterToTemplate(setTplId, snapshot(roster))) { selectedId = roster.rosterId; takeStoredRoster(); } return; }
 			}
-			if (selectedId) saveRoster(snapshot(roster));
-			else if (draftKey) saveDraftRoster(draftKey, snapshot(roster));
+			if (selectedId) { saveRoster(snapshot(roster)); takeStoredRoster(); }
+			else if (draftKey) takeStoredRoster(saveDraftRoster(draftKey, snapshot(roster)));
 		}
+		// 開いている編成と、保存されている編成の違い（id と更新の時刻は見ない）
+		const rosterBody = (r) => stableStringify(Object.assign({}, r, { rosterId: '', updatedAt: '', createdAt: '', cardIds: rosterCardSlotsOf(r.cardIds) }));
+		/** 保存のときに別のタブの変更と合わさっていたら、開いている編成もその中身にする（古いまま次に書くと、相手の変更を消すため） */
+		function takeStoredRoster(stored) {
+			if (!config.syncTabs) return;
+			const r = stored || findRoster(selectedId);
+			if (!r || rosterBody(r) === rosterBody(roster)) return;
+			roster = snapshot(r);
+			roster.cardIds = rosterCardSlotsOf(roster.cardIds);
+		}
+		// 別のタブの変更を取り込んだとき: 開いている編成が変わっていれば開き直す
+		savedListeners.push(function () {
+			if (!container.isConnected) return;
+			const t = setTplId ? ensureUserData().templates.find(x => x.templateId === setTplId) : null;
+			const id = setBased ? (t ? String(t.baseRosterId || '') : '') : selectedId;
+			const stored = (id && findRoster(id)) || (t ? Object.assign(emptyRoster(), { name: String(t.name || '') }) : restoreDraftRoster());
+			if (id === selectedId && rosterBody(stored) === rosterBody(roster)) return;
+			if (setBased) loadForSet(t ? setTplId : ''); else loadSelected(id);
+		});
 		/** setBased: セットを開く。下書きは下書きの編成、保存済みは付いている編成。付いていなければ空の編成（触ったときに作る） */
 		function loadForSet(templateId) {
 			setTplId = templateId || '';
@@ -11676,6 +11848,16 @@
 				if (id) global.localStorage.setItem(lastSetKey, id); else global.localStorage.removeItem(lastSetKey);
 			} catch (e) { /* 覚えられなくても動きは変えない */ }
 		}
+		// 別のタブの変更を取り込んだとき: 下書きも読み直し、変わっていれば描き直す（開いているセットはタブごとのまま）
+		savedListeners.push(function (userChanged) {
+			if (!container.isConnected) return;
+			const next = draftScopeKey ? loadDraftScope(draftScopeKey) : draftScope;
+			if (!userChanged && sameValue(next, draftScope)) return;
+			draftScope = next;
+			if (!selectedId && draftScope.skillIds.length > 0) selectedId = DRAFT_SELECTION_ID;
+			render();
+			fireSelection();
+		});
 		// いま開いている分類のタブ。既定は「優先」（tiers に無い id が入る分類）
 		let currentTier = TIER_DEFAULT;
 		// モード: null（両方 OFF）／'reclass'（再分類）／'delete'（削除）。保存しない（開き直すと OFF）
@@ -12335,6 +12517,11 @@
 				if (t.scrollWidth > t.clientWidth + 1) t.textContent = b.getAttribute('data-usd-short');
 			}
 			if (t.scrollWidth > t.clientWidth + 1) b.setAttribute('data-usd-tight', '');
+			// 「レース／本育成編成なし」は最後まで見せる。10px でも入らなければ、もう1段小さく
+			// （1px に満たない不足でも「…」になるので、丸めない幅で比べる）
+			const words = document.createRange();
+			words.selectNodeContents(t);
+			if (b.hasAttribute('data-usd-short') && words.getBoundingClientRect().width > t.getBoundingClientRect().width + 0.01) b.setAttribute('data-usd-tight', '2');
 		}
 		// セット名の鉛筆（lucide の pencil・16px。字の ✎ はフォントで形と大きさが変わるので線画にする）
 		const SET_NAME_PEN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'

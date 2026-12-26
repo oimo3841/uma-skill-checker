@@ -11,7 +11,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-23a';
+	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-26a';
 
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
@@ -1785,6 +1785,7 @@
 		// ページのタイトルの行に置いたとき（opts.raceSlot）。入りきらなければ 11→10px（fitRaceSlot）、それでも入らなければ「…」
 		'.usd-setbar-race { max-width: 100%; }',
 		'.usd-setbar-race[data-usd-tight] { font-size: 10px; padding: 0 6px; }',
+		'.usd-setbar-race[data-usd-tight="2"], .usd-setbar-race[data-usd-tight="2"] .usd-setbar-race-text { font-size: 9px; } .usd-setbar-race[data-usd-tight="2"] { padding: 0 3px; }',
 		// レースの選択欄の行（1行目＝日付＋名前、2行目＝公開された条件）
 		'.usd-race-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }',
 		'.usd-race-cond { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); overflow-wrap: anywhere; }',

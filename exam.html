@@ -40,7 +40,7 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2026-12-25a"></script>
+	<script src="js/skill-result.js?v=2026-12-26a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-25a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
@@ -58,9 +58,9 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-26a"></script>
+	<script src="js/update-log.js?v=2026-12-26b"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-26a"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-26b"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -408,7 +408,10 @@
 		.step-tab-label { font-size: var(--uma-fs-md); line-height: var(--uma-lh-md); }
 		/* 480px 以下ではバッジ（「122種（調整あり）」）と並べる幅が無いので、共通CSS（shell.css の
 		   640px 以下の 11px）と同じ大きさに戻す。 */
-		@media (max-width: 480px) { .step-tab-label { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); } }
+		@media (max-width: 480px) { .step-tab-label { font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); }
+			/* 数は1段に収める（単位なし・番号の丸を少し小さく） */
+			.step-tab-unit { display: none; }
+			.step-tab-num { width: 18px; height: 18px; } }
 
 		/* 「対象スキルの範囲」で足す5種／外す12種の名前を出す欄（#scope-detail）。
 		   重ねる吹き出しにしないのは、どこに出しても隣か下の選択肢に重なり、重なった側が押せなくなるため。
@@ -815,6 +818,8 @@
 		/* 「セットをクリア」はパネルの右上に重ねる */
 		.upload-set-panel { position: relative; }
 		.upload-set-clear { position: absolute; top: 10px; right: 14px; margin: 0 !important; z-index: 1; }
+		/* 幅の狭い画面では、3人目の名前（祖A2）に重なるので、名前の1つ上の行に右寄せで置く */
+		@media (max-width: 429px) { body:not([data-upload-mode="video"]) .upload-set-clear { position: static; justify-content: flex-end; margin: -6px 0 4px !important; } }
 		/* タブの帯を行いっぱいに広げる（「＋親Bセット」が帯の半分の幅〔.uma-subtab の max-width〕で「…」に切れないように） */
 		.uma-subtabs-row > #personset-tabs { flex: 1 1 0; min-width: 0; }
 		/* 親A・祖A1・祖A2 はどの幅でも横に3列（列の間 8px。special.html と同じ値）。人の欄の枠は無し。各列は 見出し → 「追加」（76px）→ サムネイルを縦1列 */
@@ -839,6 +844,12 @@
 		body.has-upload-bar .uma-fab-nav,
 		body.has-upload-bar .uma-undo-fab { bottom: calc(var(--uma-fab-edge) + var(--upload-bar-h, 0px)); }
 		body.has-upload-bar { padding-bottom: var(--upload-bar-h, 0px); }
+		/* スマホを横向きにしたとき（高さ 500px 以下）は、処理のボタン2つと右下の「＋」を、下の欄に横1列で並べる */
+		@media (orientation: landscape) and (max-height: 500px) {
+			.upload-bar-in { flex-direction: row; padding-right: calc(var(--uma-fab-size) + 12px); }
+			.upload-bar-in > .uma-btn { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 8px; }
+			body.has-upload-bar .uma-fab-nav { bottom: calc((var(--upload-bar-h, 0px) + env(safe-area-inset-bottom, 0px) - var(--uma-fab-size)) / 2); }
+		}
 		/* OCR・結合の処理中は、押したボタンが同じ位置・同じ高さのまま「回る印＋今の文（左）・％（右）」と 4px の帯に切り替わる。
 		   どちらのボタンから始めても主なボタンの塗り。色はトークンだけ（special.html と同じ値）。
 		   押せないことは aria-disabled で示し、disabled にしない（共通の .uma-btn:disabled は灰の見た目になるため）。もう1つのボタンは disabled */
@@ -1237,7 +1248,9 @@
 
 	<!-- トースト通知 -->
 	<div id="toast" hidden class="fixed transform translate-y-16 opacity-0 pointer-events-none flex items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm font-medium">
-		<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+		<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400" data-toast-icon="ok"></i>
+		<!-- 注意の知らせ。注意の見た目は、ほかの注意書きと同じ alert-triangle と amber -->
+		<i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 hidden" data-toast-icon="warn"></i>
 		<span id="toast-message"></span>
 	</div>
 
@@ -1266,7 +1279,7 @@
 				<div class="hdr-acts relative flex items-center gap-2 shrink-0" id="tool-dropdown-wrap">
 
 					<!-- ツール切り替えドロップダウン -->
-					<button id="tool-dropdown-btn" type="button" onclick="toggleToolDropdown()" class="uma-btn uma-btn--secondary" aria-label="ツール切替" title="ツール切替">
+					<button id="tool-dropdown-btn" type="button" onclick="toggleToolDropdown()" class="uma-btn uma-btn--secondary" aria-label="ツール切り替え" title="ツール切り替え">
 						<i data-lucide="layout-grid" class="w-4 h-4 text-[var(--uma-control-mark)]"></i>
 					</button>
 
@@ -1795,6 +1808,8 @@
 				<div id="result-drawer-slot" class="uma-drawer-content">
 					<!-- 結果の実体。hidden クラスは「結果があるか」の印（setSectionReady が切り替える）。 -->
 					<div id="result-wrap" class="hidden">
+						<!-- OCR のあとに①のスキルか画像を変えたとき（syncResultStaleNote） -->
+						<p id="result-stale-note" class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800" role="status" hidden></p>
 						<!-- ===== Deck (αテスト) へ送る =====
 						     親が読めている親セットがあるときだけ出す（updateDeckAlphaSendButton）。
 						     旧 Deck への受け渡し（writeOcrHandoff）も別に続けている。 -->
@@ -1960,6 +1975,14 @@
 			</div>
 		</div>
 	</aside>
+
+	<!-- 画面左下に固定した「元に戻す」（「セットをクリア」の受け皿。special.html と同じ形・css/shell.css の .uma-undo-fab）。
+	     戻せるものがある間だけ出す（style.display）。hidden 属性は、引き出しを開いている間の非表示に使う -->
+	<button id="deck-undo-btn" type="button" class="uma-undo-fab" onclick="performPageUndo()" style="display:none;">
+		<i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+		<span>元に戻す</span>
+		<span id="deck-undo-count" class="uma-undo-fab-count"></span>
+	</button>
 
 	<!-- ===== 画面固定ナビ（右下・折りたたみFAB） =====
 	     子要素の並び順は「上→下」＝「使用頻度の低い→高い」。バッジの出し入れは updateFabBadges()。
@@ -3159,8 +3182,11 @@
 			// ①のタブのバッジ。範囲・因子・遺伝子のどれかが既定から離れているときは、それが分かるようにする。
 			// 因子の数はここには足さない（「シナリオ因子：N種」のバッジが別に出ている）。
 			const badge = document.getElementById('step1-skill-badge');
-			if (badge) badge.textContent = shown + '種' + (isTargetAdjusted() ? '（調整あり）' : '');
+			// 幅の狭い画面では、1段に収まるよう「調整 476種」と短く書く
+			if (badge) badge.textContent = !isTargetAdjusted() ? shown + '種' : (narrowTabMq.matches ? '調整 ' + shown + '種' : shown + '種（調整あり）');
 		}
+		const narrowTabMq = window.matchMedia('(max-width: 480px)');
+		narrowTabMq.addEventListener('change', () => updateSkillCountDisplays());
 
 		function updateCategoryBadges() {
 			const sp70Count = effectiveBaseIds(SP70_GREEN_17_IDS).length;
@@ -3514,7 +3540,7 @@
 			// 範囲・区間を変えたら、結果画像の「画像を更新」は OCR からやり直す扱いになる（stitchRefreshState）
 			updateStitchRefreshUi();
 			if (activePersonIndexes().length > 0 && !(opts && opts.quiet)) {
-				showToast('対象スキルを変えました。今の結果に反映するには、もう一度判定してください');
+				showToast('対象スキルを変えました。今の結果に反映するには、もう一度判定してください', 'warn');
 			}
 		}
 
@@ -3653,18 +3679,26 @@
 		});
 
 		const TOAST_LIFT_ONLY_WHEN_HIT = false;   // 「結合画像の設定」の小窓が開いていれば、いつも小窓の上辺より上へ出す（updateToastLift）
-		let toastTimer = 0;
-		function showToast(msg) {
-			const toast = document.getElementById('toast');
-			document.getElementById('toast-message').textContent = msg;
-			toast.hidden = false;   // 1つめの知らせまでは出さない（Tailwind を読めないと、隠すクラスが効かないため）
-			updateToastLift();
-			void toast.offsetWidth;   // hidden を外した直後でも、下から出る動きが付くように
-			toast.classList.remove('translate-y-16', 'opacity-0', 'pointer-events-none');
-			clearTimeout(toastTimer);   // 前の知らせを消すタイマーで、この知らせが早く消えないように
-			toastTimer = setTimeout(() => {
-				toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
-			}, 2500);
+
+		/* 左下の「元に戻す」。UmaStar は js/uma-skill-deck-core.js の pushUndo／performUndo を使い、このページは同じ約束（apply・probe・undoneLabel）の小さなものを持つ */
+		const PAGE_UNDO_MAX = 20;
+		const pageUndo = [];
+		function renderPageUndo() {
+			document.getElementById('deck-undo-btn').style.display = pageUndo.length ? 'inline-flex' : 'none';
+			document.getElementById('deck-undo-count').textContent = pageUndo.length;
+		}
+		function pushPageUndo(entry) {
+			pageUndo.push(entry);
+			if (pageUndo.length > PAGE_UNDO_MAX) pageUndo.shift();
+			renderPageUndo();
+		}
+		function performPageUndo() {
+			const entry = pageUndo[pageUndo.length - 1];
+			if (!entry) return;
+			if (!entry.apply() || entry.probe() !== 'true') { showToast('元に戻せませんでした', 'warn'); return; }
+			pageUndo.pop();
+			renderPageUndo();
+			showToast(entry.undoneLabel);
 		}
 
 		/* ============================================================
@@ -3820,7 +3854,7 @@
 			updateProcessBtn();
 			try {
 				const canvas = await buildVideoPreviewSetImage(setIdx, state.files);
-				if (!canvas) { showToast('画像を結合できませんでした'); return; }
+				if (!canvas) { showToast(stitchOutcomeText(false, false), 'warn'); return; }
 				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
 				// 作っている間に画像を消した・足した（②の画像は外れている）なら、古い材料の画像を出さない
 				if (!videoRestitch[setIdx] || !sameFileLists(videoSetFiles(setIdx), state.files)) return;
@@ -3835,7 +3869,7 @@
 			} catch (e) {
 				// 失敗したら②の今の画像を残す
 				devGeometry.push('[動画] ②の作り直しに失敗しました: ' + (e && e.message));
-				showToast('画像を結合できませんでした');
+				showToast(stitchOutcomeText(false, false), 'warn');
 			} finally {
 				videoRefreshBusy = -1;
 				stitchInProgress = false;
@@ -4247,7 +4281,7 @@
 			UmaSkillResult.mount(wrap, {
 				stitchOnePerson: (files, label) => stitchOnePerson(files, label),
 				attachSaveName: (a) => stitchAttachSaveName(a, currentStitchSaveName),
-				toast: (text) => showToast(text),
+				toast: (text, kind) => showToast(text, kind),
 				onChange: () => renderPersonSetTabs(),
 				storageKey: 'uma-exam-skillres-form',
 				// 動画の入口（親A と同じ文・アイコン・取り込みを出すかの判断）
@@ -4291,7 +4325,13 @@
 
 		const processBtn = document.getElementById('process-btn');
 
+		// 照合結果のいちばん上の1行（syncResultStaleNote）が見る、今の①の対象スキル
+		const RESULT_STALE_SKILL_TEXT = '①のスキルを変えました。もう一度OCRをすると反映されます。';
+		function skillListKey(list) { return list.slice().sort().join('\n'); }
+		function ocrSkillsKey() { return skillListKey(skillList); }
+
 		function updateProcessBtn() {
+			syncResultStaleNote();
 			// 対象スキルは常に135種登録済みのため、画像の有無だけで判定する。
 			const anyFiles = persons.some(p => p.files.length > 0);
 			// 処理中は、押したボタンは処理中の表示のまま・もう1つは押せないまま（途中で画像を足し引きしても戻さない）
@@ -4409,7 +4449,7 @@
 			const run = (opts && opts.run) || captureRun();
 			const anyFiles = run.files.some(files => files.length > 0);
 			// 呼び出し元（processImagesAndStitch）が「判定できたか」を見て開くタブを決めるので、真偽を返す
-			if (!anyFiles) { showToast('少なくとも1人分の画像を選んでください'); return false; }
+			if (!anyFiles) { showToast('少なくとも1人分の画像を選んでください', 'warn'); return false; }
 
 			devGeometry = [];
 			if (lastVideoTimeLine) devGeometry.push(lastVideoTimeLine + '（直前の取り込み・動画）');
@@ -4456,7 +4496,7 @@
 				catch (err) {
 					console.warn('めろっぷ用の行の並びを読み込めませんでした', err);
 					run.melop = false;
-					showToast('めろっぷ用のデータを読み込めなかったため、拡張モードなしで判定します');
+					showToast('めろっぷ用のデータを読み込めなかったため、拡張モードなしで判定します', 'warn');
 				}
 				// 結合画像の効率の合計に使う。読めなければ合計の行を出さないだけ（知らせは出さない）
 				if (run.melop) {
@@ -4484,7 +4524,7 @@
 				} catch (err) {
 					console.warn('効率のデータを読み込めませんでした', err);
 					run.eff = null;
-					showToast('効率のデータを読み込めなかったため、効率なしで判定します');
+					showToast('効率のデータを読み込めなかったため、効率なしで判定します', 'warn');
 				}
 			}
 
@@ -4628,6 +4668,7 @@
 			}
 
 			renderResults();
+			setOcrBasis(run.files, skillListKey(run.skillList));
 			// 判定が終わるたびに UmaSkill Deck へ渡す（親A/親B列の表示トグルでは書き直さない）
 			writeOcrHandoff();
 			updateDeckAlphaSendButton();
@@ -4676,7 +4717,7 @@
 		function toggleTableSet(setIdx) {
 			const other = setIdx === 0 ? 1 : 0;
 			if (tableSetVisible[setIdx] && !tableSetVisible[other]) {
-				showToast('少なくとも一方のセットは表示してください');
+				showToast('少なくとも一方のセットは表示してください', 'warn');
 				return;
 			}
 			tableSetVisible[setIdx] = !tableSetVisible[setIdx];
@@ -5803,7 +5844,7 @@
 				console.warn('効率のデータを読み込めませんでした', err);
 				effLoadFailed = true;
 				renderTargetScopeControls();
-				showToast('効率のデータを読み込めませんでした');
+				showToast('効率のデータを読み込めませんでした', 'warn');
 			});
 		}
 
@@ -6384,7 +6425,7 @@
 		function toggleEffTier(k) {
 			if (!effData) return;
 			if (effTiers[k] && effTiers.filter(Boolean).length === 1) {
-				showToast('最後の1区間は外せません');
+				showToast('最後の1区間は外せません', 'warn');
 				return;
 			}
 			effTiers[k] = !effTiers[k];
@@ -6666,7 +6707,12 @@
 				const imgs = Array.from(document.querySelectorAll('#stitch-result-content img'));
 				await Promise.all(imgs.map(img => img.decode().catch(() => {})));
 				if (body) body.scrollTop = scrollTop;
-				showToast('結合画像を更新しました');
+				const failed = !!document.querySelector('#stitch-result-content .stitch-err');
+				if (imgs.length && !failed) showToast('結合画像を更新しました');
+				else showToast(stitchOutcomeText(imgs.length > 0, failed), 'warn');
+			} catch (e) {
+				console.error(e);
+				showToast(stitchOutcomeText(false, false), 'warn');
 			} finally {
 				if (slot) slot.style.minHeight = '';
 				if (body) body.scrollTop = scrollTop;
@@ -8495,7 +8541,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				const made = await runImageStitching(run);
 				if (judged && made) {
 					const text = stitchFailureText();
-					if (text) showToast(text);
+					if (text) showToast(text, 'warn');
 				}
 				// 結合画像が1枚でもできたら、まとめた引き出しを「結合画像」のタブで開く。照合結果には未読の印が残るので、
 				// タブ（または FAB の「OCRの照合結果」）から見に行ける。結合画像が無ければ「照合結果」、照合もできず結合のエラーの帯だけなら「結合画像」。
@@ -8587,6 +8633,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 
 			const block = document.createElement('div');
 			block.className = 'rounded-xl border border-slate-200 bg-white/70 p-3 md:p-4';
+			block.setAttribute('data-stitch-block', set.id);   // 結合画像ができたかの見分け（processImagesAndStitch）
 
 			// 人の単位の警告（動画から来た人で、確かでない継ぎ目のある人）
 			if (canvas._videoWarnLabels && canvas._videoWarnLabels.length) {
@@ -8766,6 +8813,8 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			backdrop.hidden = false;
 			el.hidden = false;
 			document.getElementById('fab-nav').hidden = true;
+			// 固定の「元に戻す」も引き出しの間は隠す
+			document.getElementById('deck-undo-btn').hidden = true;
 			// hidden を外した直後に .open を付けてもトランジションが走らないため、
 			// 一度レイアウトを確定させてからクラスを付ける。
 			void el.offsetWidth;
@@ -8799,7 +8848,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			// 保存するときの名前の欄も、結果画像があるときだけ出す（無いときは案内だけ見せる）。
 			// #stitch-result-wrap の外に置いてある。
 			if (key === 'stitch') {
-				document.getElementById('stitch-name-wrap').hidden = !ready;
+				syncStitchNameWrap();
 				updateStitchSaveNameUi();
 				updateStitchRefreshUi();
 				// 各セットの箱の「結合画像の設定」のボタンも同じタイミングで出し入れする
@@ -9197,7 +9246,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			});
 			return { format: 'uma-deck-send', v: 1, sentAt: new Date().toISOString(), from: 'exam', race: null, style: null, send: EXAM_SKILL_LIST.map(s => s.id), owner: 'self', persons: persons };
 		}
-		if (window.UmaDeckSendUI) UmaDeckSendUI.init({ toast: (t) => showToast(t), viaPage: sendSetViaRegisterPage, openDeck: () => openDeckAlphaPage(DECK_ALPHA_URL), refresh: () => updateDeckAlphaSendButton() });
+		if (window.UmaDeckSendUI) UmaDeckSendUI.init({ toast: (t, kind) => showToast(t, kind), viaPage: sendSetViaRegisterPage, openDeck: () => openDeckAlphaPage(DECK_ALPHA_URL), refresh: () => updateDeckAlphaSendButton() });
 		/** 「Deck (αテスト)に登録する」。まだ登録していない親セットが2つあれば小窓で選ぶ（ボタンの文はセットの呼び名。親だけのときは「親A」など） */
 		let deckAlphaSendPickerOpen = false;
 		function sendToDeckAlpha() {

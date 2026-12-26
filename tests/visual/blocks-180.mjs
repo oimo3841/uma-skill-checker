@@ -569,6 +569,7 @@ export async function register180(env) {
 			assert(v1.n === '5,4,3' && v1.img.w < v3.img.w / 2, 'T188(3) ' + NAME + ' 取り込み直さずに（枠は 5／4／3 のまま）親だけの結合画像に作り直す', { before: v3.img, after: v1.img, n: v1.n });
 			// OCR は全員を読む・引き出しの結合画像は親だけ
 			await page.evaluate(STUB_OCR);
+			if (file === 'special') await page.evaluate((id) => deckTemplateManager.setSelectedId(id), USER_DATA.templates[0].templateId);   // ②が空だと、このボタンは②へ移るだけ（T339）
 			const done = await page.evaluate(() => Promise.race([processImagesAndStitch().then(() => 'done', (e) => 'err ' + e.message), new Promise((r) => setTimeout(() => r('timeout'), 90000))]));
 			assert(done === 'done', 'T188(3) ' + NAME + ' 「OCR処理＋画像結合」が終わる（OCR は作り物）', done);
 			const drawerWait = await page.waitForFunction(() => document.querySelectorAll('#stitch-result-content img').length > 0 && document.querySelector('#stitch-result-content img').complete && document.querySelector('#stitch-result-content img').naturalWidth > 0, null, { timeout: 30000 })

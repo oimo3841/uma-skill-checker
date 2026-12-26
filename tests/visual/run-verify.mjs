@@ -385,7 +385,8 @@ const INTENTIONALLY_REMOVED = {
 	// 2026-12-23（T307）: 両ページの旧UI（special は手入力のリスト、exam は結果を本文のカードで出す画面）を消した。
 	// 切り替えのボタン・更新終了の注記・旧UIだけの入力欄（#skill-list・#opt-tier-marks）と置き場（#old-…-card／-slot）が無くなった。
 	// 保存値 'old' を持つ人は新UIで開く（blocks-307 の T307(2)）。消した commit が HEAD になったので、免除は空に戻した。
-	'special.html': [],
+	// 2026-12-26（T339）: 誤認識の読み替え辞書を「スクショで追加」の小窓から③の「!」へ移し、小窓の中の置き場 #skillset-guide-dict を消した（おいもさんの決定）
+	'special.html': ['skillset-guide-dict'],
 	'exam.html': [],
 	// 2026-10-25（CODE-NEXT-4）: exam のめろっぷの説明の下の常時の1行（#melop-scenario-note）を外して免除していた。
 	// 2026-10-26（駿大祭の受け入れ）: 同じ id で①の「新シナリオへの対応が未完了です。」の1行を出したので、免除は空に戻した。
