@@ -21,7 +21,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-26a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-26b';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -953,6 +953,39 @@
 		}
 		return { warnings: keep, review };
 	}
+	/**
+	 * 動画のコマの継ぎ目の横線を消す。コマの一覧の帯は、下の縁に窓の枠の行が 1〜4px 入ることがあり、継ぎ目に残るとスキルのパネルを横切って、
+	 * パネルが2つの短い塊に分かれ、数に入らなくなる（countSkills）。継ぎ目の上の数行を、同じ中身を帯の内側に持つ次のコマで描き直す。
+	 * すぐ上の行どうしが同じ中身だと確かめられた継ぎ目だけ（どの 16 行も、違う画素が 5% まで）。高さは変えない。戻り値は描き直した継ぎ目の数
+	 */
+	const SEAM_REDRAW = { rows: 8, inner: 4, block: 16, blocks: 10, least: 3, diff: 24, max: 0.05 };
+	async function redrawSeamEdges(files, list) {
+		const pl = list._sourcePlacements || [], R = SEAM_REDRAW, w = list.width;
+		if (pl.length < 2) return 0;
+		const lc = list.getContext('2d', { willReadFrequently: true });
+		let n = 0;
+		for (let k = 0; k + 1 < pl.length; k++) {
+			const p = pl[k], q = pl[k + 1], src = q.srcY0 - R.rows, dst = q.outY0 - R.rows;
+			// 比べる行: 描き直す行のすぐ上を block 行ずつ、2枚とも帯の内側にある分だけ
+			const nb = Math.min(R.blocks, Math.floor(Math.min(src - pl[0].srcY0 - R.inner, p.srcY1 - p.srcY0 - R.rows) / R.block)), h = nb * R.block;
+			if (q.srcY1 <= q.srcY0 || nb < R.least) continue;
+			const c = await fileCanvas(files[q.fileIndex]);
+			try {
+				if (c.width !== w) continue;
+				const a = lc.getImageData(0, dst - h, w, h).data, b = c.getContext('2d').getImageData(0, src - h, w, h).data;
+				let same = true;
+				for (let m = 0; m < nb && same; m++) {
+					let bad = 0;
+					for (let i = m * R.block * w * 4, e = i + R.block * w * 4; i < e; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > R.diff * 3) bad++;
+					same = bad <= R.block * w * R.max;
+				}
+				if (!same) continue;
+				lc.drawImage(c, 0, src, w, R.rows, 0, dst, w, R.rows);
+				p.srcY1 -= R.rows; q.srcY0 = src; q.outY0 = dst; n++;
+			} finally { c.width = c.height = 0; }
+		}
+		return n;
+	}
 	async function build() {
 		if (st.busy || !st.files.length) return;
 		const files = st.files.slice();
@@ -967,6 +1000,7 @@
 			} else {
 				const list = await st.host.stitchOnePerson(files, t('sr.title'));
 				const seams = await reviewSeamWarnings(files, list);
+				if (st.video && files.every((f) => st.video.files.includes(f))) await redrawSeamEdges(files, list);
 				if (window.UmaEffectMode) await window.UmaEffectMode.paint(list, files);   // 「エフェクトを消す」で覚えた画素
 				const parts = prepareParts(list, first);
 				const counts = countSkills(parts.body);
@@ -1426,7 +1460,7 @@
 
 	window.UmaSkillResult = Object.freeze({
 		version: SKILL_RESULT_JS_VERSION, texts: SR_TEXTS,
-		mount, prepareParts, compose, countSkills, modalBand, eraseScrollThumb, findRowGap, headLayout, drawSkillCard, cardMetrics, reviewSeamWarnings, judgeSeam, judgeHalfSeam,
+		mount, prepareParts, compose, countSkills, modalBand, eraseScrollThumb, findRowGap, headLayout, drawSkillCard, cardMetrics, reviewSeamWarnings, redrawSeamEdges, judgeSeam, judgeHalfSeam,
 		trimLeadingOverscroll, listTopGap, framesOf, runVideo,
 		// タブの枚数。動画から取った画は数えない（親A の personShownCount と同じ）
 		count: () => st.video ? st.files.filter((f) => !st.video.files.includes(f)).length : st.files.length,

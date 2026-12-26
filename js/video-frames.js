@@ -44,7 +44,7 @@
 (function (global) {
 	'use strict';
 
-	const VIDEO_FRAMES_JS_VERSION = '2026-12-23a';
+	const VIDEO_FRAMES_JS_VERSION = '2026-12-26a';
 	// 動画の読み込み（loadeddata まで）を待つ上限（iPhone の実測は 0.17秒）
 	const LOAD_TIMEOUT_MS = 20000;
 
@@ -644,6 +644,27 @@
 		for (let d = 1; d <= maxShift; d++) if (Math.abs(d - shift) > 40 && rates[d] < second) second = rates[d];
 		return { shift, badRate: best, secondBadRate: second, confident: shift > 0 && best < 0.03 && (!isFinite(second) || second / best >= 2) };
 	}
+	// 縮小画どうしのずれ d（a の行 y ＝ b の行 y - d。正＝b のほうが先へ進んでいる）が、全範囲で探してもいちばん合う位置か。一覧は同じ高さの行が並ぶので、
+	// 見込みの近くだけを見ると、何行かずれた所でも合い、別の行の名前と★を写し込む
+	function onlyThere(a, b, d, ys, xs) {
+		const w = a.w, h = a.h, max = h - minOverlap(h);
+		// ずれ k（正: a の y+k が b の y）の不一致の割合。lim を超えたら打ち切る
+		const rate = (k, lim) => {
+			const A = (k > 0 ? a : b).gray, B = (k > 0 ? b : a).gray, m = Math.abs(k), tot = Math.ceil((h - m) / ys) * Math.ceil(w / xs), stop = lim * tot;
+			let bad = 0, ink = 0;
+			for (let y = 0; y < h - m; y += ys) {
+				const ra = (y + m) * w, rb = y * w;
+				for (let x = 0; x < w; x += xs) { const p = A[ra + x], q = B[rb + x]; if (p < 240 || q < 240) ink++; if (Math.abs(p - q) > 24) bad++; }
+				if (bad > stop) return Infinity;
+			}
+			return ink >= tot * 0.05 ? bad / tot : Infinity;
+		};
+		let near = Infinity;
+		for (let k = d - 6; k <= d + 6; k++) if (k && Math.abs(k) <= max) near = Math.min(near, rate(k, near));
+		if (near === Infinity) return false;
+		for (let k = -max; k <= max; k++) if (k && Math.abs(k - d) > 6 && rate(k, near) < near) return false;
+		return true;
+	};
 
 	/* ── 選ぶ ─────────────────────────────── */
 
@@ -1490,8 +1511,8 @@
 					// 正しいずれでも不一致が 5% を超え、写せなくなる）: 見込み ±6 の最小が、±8〜14 の最小の 0.6 倍未満で、0.2 未満
 					else {
 						const peak = (a, b, d0) => { const c = scanRange(a, b, d0 - 6, d0 + 6, 2, 2), lo = scanRange(a, b, d0 - 14, d0 - 8, 2, 2), hi = scanRange(a, b, d0 + 8, d0 + 14, 2, 2); const edge = Math.min(lo.badRate, hi.badRate); return c.shift > 0 && c.badRate < 0.2 && c.badRate < edge * 0.6 ? c.shift : 0; };
-						if (off > 0) { const s2 = peak(sp, mp, off); if (s2) { okOff = true; off = s2; } }
-						else if (off < 0) { const s2 = peak(mp, sp, -off); if (s2) { okOff = true; off = -s2; } }
+						if (off > 0) { const s2 = peak(sp, mp, off); if (s2) { okOff = onlyThere(sp, mp, s2, opts.coarseYs, opts.coarseXs); off = s2; } }
+						else if (off < 0) { const s2 = peak(mp, sp, -off); if (s2) { okOff = onlyThere(mp, sp, s2, opts.coarseYs, opts.coarseXs); off = -s2; } }
 						else okOff = badNear0(mp, sp) < 0.08;
 					}
 					if (!okOff) continue;
@@ -1538,7 +1559,7 @@
 					if (f.shift > 0 && f.badRate <= b.badRate) { const rr = scanRange(pm, c.plane, f.shift - 10, f.shift + 10, 2, 2); if (rr.shift > 0) r = { d: rr.shift, rate: rr.badRate }; }
 					else if (b.shift > 0) { const rr = scanRange(c.plane, pm, b.shift - 10, b.shift + 10, 2, 2); if (rr.shift > 0) r = { d: -rr.shift, rate: rr.badRate }; }
 				}
-				if (r && r.rate < 0.04) { c.d = r.d; c.rate = r.rate; }
+				if (r && r.rate < 0.04 && Math.abs(r.d) >= E3.DMIN && onlyThere(pm, c.plane, r.d, opts.coarseYs, opts.coarseXs)) { c.d = r.d; c.rate = r.rate; }
 			};
 			const choose = () => {
 				const usable = cands.filter((c) => c.d != null && Math.abs(c.d) >= E3.DMIN).sort((a, b) => Math.abs(a.t - p.t) - Math.abs(b.t - p.t));
@@ -1781,7 +1802,7 @@
 		if (sharpScratch) { sharpScratch.width = sharpScratch.height = 0; sharpScratch = null; }
 		// となりどうしのずれを、取り直した画どうしで測り直す。まず選ぶときのずれの近く（±remeasureWin）、
 		// 外れたら粗い全範囲 → 近くだけ。どちらも確かでなければ選ぶときの値のまま「確かでない継ぎ目」にする
-		let remeasureMoved = 0, remeasureFull = 0, remeasureFail = 0, remeasureByDelta = 0;
+		let remeasureMoved = 0, remeasureFar = 0, remeasureFull = 0, remeasureFail = 0, remeasureByDelta = 0;
 		for (let i = 0; i < seams.length; i++) {
 			await pause();
 			const s = seams[i], a = grabPlanes[i], b = grabPlanes[i + 1];
@@ -1802,6 +1823,12 @@
 				else if (known && s0 !== sel0 && s0 >= opts.minShift && s0 <= cH - 60) { shift = s0; remeasureByDelta++; }
 			}
 			if (shift == null) { remeasureFail++; s.uncertain = true; continue; }
+			// 見込みが何行かずれていると、見込みの近くの別の行に合う。全範囲で探して、離れた所が2倍以上よく合うならそちらにする
+			const far = shift > 0 && onlyThere(a, b, shift, opts.coarseYs, opts.coarseXs) ? { confident: false } : coarseScan(a, b, opts.coarseYs, opts.coarseXs);
+			if (far.confident && Math.abs(far.shift - shift) > 20) {
+				const f = scanRange(a, b, far.shift - 16, far.shift + 16, opts.seamYs, opts.seamXs), n = scanRange(a, b, shift, shift, opts.seamYs, opts.seamXs);
+				if (f.shift > 0 && f.badRate * 2 <= n.badRate) { shift = f.shift; remeasureFar++; }
+			}
 			if (shift !== s0) remeasureMoved++;
 			s.shift = shift; s.overlap = cH - shift;
 		}
@@ -1876,7 +1903,7 @@
 			anchors: anchorEntries.map((a) => ({ t: a.t, y: a.anchorY })),
 			picks: picks.map((p) => p.t), seams, files, persons,
 			stats: { sampled: times.length, blankSkipped, sameScreen: same.length, dropped, densified, stills, backs, local, localFallback, coarse, verifies, grabRetries,
-				nears, headHints, predVerifies, loose, micros, stillRuns, stillPicks: picks.filter((p) => p.still).length, grabMismatch, grabFixed, grabShifted, remeasureMoved, remeasureFull, remeasureByDelta, remeasureFail, uncertainCleared,
+				nears, headHints, predVerifies, loose, micros, stillRuns, stillPicks: picks.filter((p) => p.still).length, grabMismatch, grabFixed, grabShifted, remeasureMoved, remeasureFar, remeasureFull, remeasureByDelta, remeasureFail, uncertainCleared,
 				effectPicks, effectBlocks, effectNoAlt, effectCands, effectCopiedRows, effectEarlyStops, settledEnd, scanCut: scanStat.cut - scanCut0,
 				scrollSpeed: speedInfo ? +speedInfo.speed.toFixed(3) : null, fast: fastVideo, fastAdded, releases: releaseTs.length, microWide, overscrolled, sharpOn, sharpHead: sharpHead ? +sharpHead.to.toFixed(3) : null, sharpTried, sharpSwaps },
 			tm
@@ -2139,6 +2166,6 @@
 		isAbortError,
 		untilAbort,
 		// 検査用: ずれを測る2つの計算と、打ち切ったずれの数
-		_scan: Object.freeze({ scanRange, coarseScan, stat: scanStat })
+		_scan: Object.freeze({ scanRange, coarseScan, onlyThere, stat: scanStat })
 	});
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2026-12-26c';
+const UPDATE_LOG_JS_VERSION = '2026-12-26d';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2026/12/26", "tools": "UmaStar・UmaExam", "text": "動画の結合画像で、別の行の名前が入るおそれと、本育成結果のスキルの数が少なく出る不具合を直しました。", "task": "T348"},
 		{"date": "2026/12/26", "tools": "全ツール", "text": "画面の名前や案内の文を、短く分かりやすくしました。", "task": "T339"},
 		{"date": "2026/12/26", "tools": "UmaStar・UmaExam", "text": "スマホの「戻る」で、開いている小窓だけを閉じるようにしました。画像と結果は消えません。", "task": "T339"},
 		{"date": "2026/12/26", "tools": "UmaStar・UmaExam", "text": "「セットをクリア」で消した画像を、「元に戻す」で戻せるようにしました。", "task": "T339"},

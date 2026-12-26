@@ -228,6 +228,7 @@ import { register309 } from './blocks-309.mjs';
 import { register331 } from './blocks-331.mjs';
 import { register341 } from './blocks-341.mjs';
 import { register342 } from './blocks-342.mjs';
+import { register343 } from './blocks-343.mjs';
 import { register339 } from './blocks-339.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
@@ -15574,6 +15575,8 @@ await register331({ block, assert, browser, base, openPage, seedSpecialResults }
 await register341({ block, assert, browser, base, openPage, REPO_ROOT });
 // T342: 更新履歴の画面（見出しは「T342」）。tests/visual/blocks-342.mjs
 await register342({ block, assert, browser, base, openPage });
+// T348: 動画の結合画像に別の行を写し込まない検査と、本育成結果の継ぎ目の横線（見出しは「T348」）。tests/visual/blocks-343.mjs
+await register343({ block, assert, browser, base });
 
 // T339: blocks-339.mjs
 await register339({ block, assert, browser, base, openPage, seedSpecialResults, USER_DATA, TEMPLATE_ID });

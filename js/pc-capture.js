@@ -4,7 +4,7 @@
  * 依存: js/video-frames.js（UmaVideoFrames）・js/stitch.js（stitchRowDiffSignal）の後に読む。試しのページ lab/pc-capture-diag.html もこの部品を使う。 */
 (function () {
 	'use strict';
-	const PC_CAPTURE_JS_VERSION = '2026-12-23a';
+	const PC_CAPTURE_JS_VERSION = '2026-12-26a';
 
 	// 取り込みの入口を出すか。取り込みに要る機能があり、スマホでないときに出す。
 	// タッチパネルの有無では決めない（Surface はマウスをつないでも「タッチだけ」と判定された）
@@ -245,7 +245,7 @@
 	 * 比べる相手が足りない区画・相手どうしが合わない区画は、塗らずに残す（壊すほうを避ける）。
 	 * iPhone の動画（カーソルが無い）の流れに入れないよう、ここ（取り込みの側）に置く。js/video-frames.js の選ぶ処理は変えない。
 	 */
-	const POINTER = { poolMax: 40, BH: 16, BW: 16, minD: 80, sep: 60, sepVote: 16, refine: 10, extraMax: 16, extraRefine: 120, alignNear: 16, alignMax: 9, alignRatio: 1.2, maxW: 96, maxH: 128, learnMax: 8, spriteMinPx: 40, spriteMax: 32, spriteSure: 12, spriteVisible: 0.5, pad: 3, linePad: 4, lineExtra: 2, lineSame: 4, sameGap: 0.2, lineMinH: 6, lineMaxW: 48, lineMaxH: 100, lineWaitH: 32, ring: 12, ringMean: 10, ringHot: 0.03, hot: 40, hotCount: 4, meanMax: 10, maxHits: 4, sliceMs: 24, workers: 2 };
+	const POINTER = { poolMax: 40, BH: 16, BW: 16, minD: 80, sep: 60, sepVote: 16, refine: 10, extraMax: 16, extraRefine: 120, wideMin: 0.12, wideRatio: 1.2, wideTol: 6, moveFar: 300, moveRatio: 1.6, moveMax: 5, stuckDiff: 24, stuckShare: 0.5, stuckOther: 0.35, stuckSd: 40, stuckRatio: 1.5, alignNear: 16, alignMax: 9, alignRatio: 1.2, maxW: 96, maxH: 128, learnMax: 8, spriteMinPx: 40, spriteMax: 32, spriteSure: 12, spriteVisible: 0.5, pad: 3, linePad: 4, lineExtra: 2, lineSame: 4, sameGap: 0.2, lineMinH: 6, lineMaxW: 48, lineMaxH: 100, lineWaitH: 32, ring: 12, ringMean: 10, ringHot: 0.03, hot: 40, hotCount: 4, meanMax: 10, maxHits: 4, sliceMs: 24, workers: 2 };
 	/*
 	 * 行の右の余白（スクロールバーの辺り）のカーソルを消す（スクロールバーを引っ張って撮ると、カーソルがここに来る）。
 	 * 上の消し方は「中身と一緒に動く所」でしか使えない（スクロールバーは中身と一緒に動かない）ので、ここは探す範囲からも覚える範囲からも外してある。
@@ -535,6 +535,54 @@
 			if (win <= P.refine) return best.m <= P.alignNear ? best.d : null;
 			return best.m <= P.alignMax && best.m * P.alignRatio <= other ? best.d : null;
 		};
+		/* 全範囲で探した位置。一覧は同じ高さの行が並ぶので、見込みの近くだけを見ると、何行かずれた所でも「合う」になり、別の行の名前と★を写し込む。
+		 * 画の高さの wideMin 以上が重なるずれを全部比べ、離れた次点よりはっきり合う所（wideRatio 倍）だけを答えにする。決まらなければ null。
+		 * 速さ: 横 8・縦 2 画素の平均に縮めた画を、縦は3つおきに比べる（ずれは 2 行きざみ。使う側は ±wideTol 行で突き合わせる） */
+		const smalls = new WeakMap();
+		const smallOf = (img) => {
+			let s = smalls.get(img);
+			if (s) return s;
+			const w = Math.floor((hw - 32) / 8), h = cH >> 1, g = new Uint8Array(w * h);
+			for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) {
+				let v = 0;
+				for (let r = 0; r < 2; r++) for (let c = 0, p = ((y * 2 + r) * hw + 8 + x * 8) * 4 + 1; c < 8; c++, p += 4) v += img[p];
+				g[k] = v >> 4;
+			}
+			smalls.set(img, s = { w, h, g });
+			return s;
+		};
+		const wide = (me, q, d0, strict) => {
+			const A = smallOf(me), B = smallOf(q), w = A.w, h = A.h, max = h - Math.ceil(h * P.wideMin), ms = new Float64Array(max * 2 + 1).fill(Infinity);
+			let cap = Infinity, bd = null;
+			const ratio = strict ? P.moveRatio : P.wideRatio;
+			// 見込みの所（d0）から外へ順に比べる（はじめに小さい値が出るほど、ほかのずれを早く打ち切れる。答えは順番によらない）
+			const c0 = Math.max(-max, Math.min(max, Math.round((d0 || 0) / 2)));
+			for (let k = 0; k <= max * 4; k++) {
+				const d = c0 + (k & 1 ? (k + 1) >> 1 : -(k >> 1));
+				if (d < -max || d > max) continue;
+				const y0 = Math.max(0, d), y1 = Math.min(h, h + d), n = Math.ceil((y1 - y0) / 3) * w, lim = cap * ratio * n;
+				let s = 0;
+				for (let y = y0; y < y1 && s <= lim; y += 3) for (let x = 0, p = y * w, r = (y - d) * w; x < w; x++, p++, r++) s += Math.abs(A.g[p] - B.g[r]);
+				if (s > lim) continue;
+				const m = ms[d + max] = s / n;
+				if (m < cap) { cap = m; bd = d; }
+			}
+			if (bd == null) return null;
+			for (let d = -max; d <= max; d++) if (Math.abs(d - bd) > P.wideTol && ms[d + max] < cap * ratio) return null;
+			return strict && cap > P.moveMax ? null : bd * 2;
+		};
+		// 自分とのずれと、その位置が確かか { d, sure }。記録の位置の近く（align）で合い、全範囲（wide）で探しても同じ所がいちばん合うときだけ確か。
+		// 違うときは、記録の位置から moveFar 行までで、はっきり合う所（次点の moveRatio 倍・差の平均 moveMax まで）だけ、そちらで測り直す。
+		// それより離れた答えは使わない: 本当の所が重なりの外だと、全範囲の答えは似た名前の並ぶ別の行（別の人の一覧など）になる
+		const locate = (me, q, d0) => {
+			let d = align(me, q, d0);
+			// 速く動いている間の画は、記録の位置が少しずれていることがある。広く探す（厳しく見る）
+			if (d == null) d = align(me, q, d0, P.extraRefine);
+			if (d != null) { const w = wide(me, q, d); if (w != null && Math.abs(d - w) <= P.wideTol) return { d, sure: true }; }
+			const w = wide(me, q, d0, true);
+			if (w != null && Math.abs(w - d0) <= P.moveFar) { const m = align(me, q, w); if (m != null && Math.abs(m - w) <= P.wideTol) return { d: m, sure: true }; }
+			return { d, sure: false };
+		};
 		// 相手の集まりとのずれ（並べ方は 止まっている画が先・時間の近い順）
 		const candsOf0 = async (me, t) => {
 			const list = [], myPos = posAt(t);
@@ -542,10 +590,8 @@
 				await breathe();
 				const d0 = q.pos - myPos;
 				if (Math.abs(d0) < P.minD) continue;
-				let d = align(me, q.half, d0);
-				// 速く動いている間の画は、記録の位置が少しずれていることがある。広く探す（厳しく見る）
-				if (d == null) d = align(me, q.half, d0, P.extraRefine);
-				if (d != null && Math.abs(d) >= P.minD) list.push({ q, d, dt: Math.abs(q.t - t) });
+				const { d, sure } = locate(me, q.half, d0);
+				if (d != null && Math.abs(d) >= P.minD) list.push({ q, d, dt: Math.abs(q.t - t), sure });
 			}
 			return list.sort((u, v) => (v.q.still - u.q.still) || (u.dt - v.dt));
 		};
@@ -579,10 +625,26 @@
 			}
 			return px;
 		};
-		// 行の上の置き換えに使う相手の位置が確か: 広く（±extraRefine 行）探しても、その位置がはっきりいちばん合う（形を覚える所の厳しい見方と同じ）。
-		// 一覧は行が同じ間隔で並ぶので、スクロールの途中のぶれた画では、記録の位置が1〜2行ずれたまま「合う」になることがあり、別の行の字と★を写し込む。
-		// 同じ位置の相手（c.same）は、同じ止まりの中の画なので確か。1つの相手につき1回だけ測る
-		const sure = (me, c) => c.same || (c.sure != null ? c.sure : (c.sure = align(me, c.q.half, c.d, P.extraRefine, 6) === c.d));
+		// 画素を写す相手の位置が確か（全範囲で探しても、その位置がはっきりいちばん合う）。確かでない相手の画素は写さない（カーソルが残るほうを取る）。
+		// 1つの相手につき1回だけ測る
+		const sure = (me, c) => { if (c.sure == null) { const w = wide(me, c.q.half, c.d); c.sure = w != null && Math.abs(w - c.d) <= P.wideTol; } return c.sure; };
+		/* 画面に張り付いた塊か: スクロール量の違う相手の、画面の同じ場所に同じ画素がある（置いたままのカーソル）。
+		 * ホイールで一気に動く録画では、塊の行を写す相手のスクロール量が1つしか無く、2枚の相手で確かめられないので、これで確かめる。
+		 * カーソルは白と黒の差が大きいので、塊の濃淡が相手の画素よりはっきり強いことも見る（逆なら、カーソルは相手のほうにある。写すと増える）。
+		 * まわりまで画面の同じ場所と合う（行の間隔ちょうどのスクロール）・相手の側も張り付いている、なら決められないので使わない */
+		const stuck = (me, c, px, ring) => {
+			const h = c.q.half, eq = (a, p, b, r) => (Math.abs(a[p] - b[r]) + Math.abs(a[p + 1] - b[r + 1]) + Math.abs(a[p + 2] - b[r + 2])) / 3 <= P.stuckDiff;
+			let mine = 0, theirs = 0, s = 0, s2 = 0, t = 0, t2 = 0;
+			for (const [x, y] of px) {
+				const p = (y * hw + x) * 4, r = ((y - c.d) * hw + x) * 4, v = me[p + 1], w = h[r + 1];
+				if (eq(me, p, h, p)) mine++;
+				if (eq(h, r, me, r)) theirs++;
+				s += v; s2 += v * v; t += w; t2 += w * w;
+			}
+			const n = px.length, sd = (a, b) => Math.sqrt(Math.max(0, b / n - (a / n) * (a / n))), sm = sd(s, s2);
+			return mine >= n * P.stuckShare && theirs <= n * P.stuckOther && sm >= P.stuckSd && sm >= sd(t, t2) * P.stuckRatio
+				&& ring.filter((e) => cell(me, e.y, h, e.y, e.x)).length <= ring.length * 0.5;
+		};
 		// 覚える段。out: { samples, lineFix, lineWait }（行の上の置き換えは { x0, x1, y0, y1, t, qi, d, donor }。相手の画素は主のスレッドが donor（または qi）から読む）。
 		// only: 確かめ直す所（lineWait の塊と一覧の端の行）。渡したときは、それに重なる塊だけを見て、形は覚えない（覚える段の結果を変えない）
 		const learnFrom = async (me, t, cands, out, only) => {
@@ -629,6 +691,7 @@
 				{
 					let { donor, ok } = pair(edge, true);
 					if (!donor && !edge && only) ({ donor } = pair(true, true));
+					if (!donor && !edge) donor = ok.find((c) => { if (c.same || !sure(me, c)) return false; const px = hotPx(me, c, y0, y1, x0, Math.min(x1, xLimit)); return px.length >= P.spriteMinPx && pointerLike(px, P.lineWaitH) && stuck(me, c, px, ring); }) || null;
 					if (donor) {
 						// 差のある画素（余白の画素は数えない。余白は下で塗る）がカーソルらしい形・大きさなら、その四角と少しの余裕を相手の画素で置き換える。
 						// まわりの区画（ring）は相手と合っているので、そこまではみ出してよい
@@ -752,6 +815,7 @@
 				const RY0 = Math.max(0, Y0 - P.ring), RY1 = Math.min(cH, Y1 + P.ring), RX0 = Math.max(0, X0 - P.ring), RX1 = Math.min(xEnd, xLimit, X1 + P.ring);
 				const good = async (c) => {
 					if (!rowsOk(c, RY0, RY1 - RY0)) { why.rows++; return false; }
+					if (!sure(me, c)) { why.far.push(c.d); return false; }
 					let s = 0, n = 0, hot = 0;
 					for (let y = RY0; y < RY1; y++) for (let x = RX0; x < RX1; x++) {
 						if (y >= Y0 && y < Y1 && x >= X0 && x < X1) continue;
@@ -765,7 +829,7 @@
 					if ((await findAll(c.q.half, Math.max(0, X0 - sprite.w), Math.min(hw - 1, X1), Math.max(0, Y0 - c.d - sprite.h), Math.min(cH, Y1 - c.d))).length) { why.sprite.push(c.d); return false; }
 					return true;
 				};
-				const why = { rows: 0, ring: [], sprite: [] };
+				const why = { rows: 0, far: [], ring: [], sprite: [] };
 				let c = await findAsync(cands, good);
 				if (!c) {
 					if (!sourcesFor) { r.fallback = true; return r; }
@@ -776,7 +840,7 @@
 			}
 			return r;
 		};
-		return { pool, posAt, align, cell, rowsOk, candsOf0, learnFrom, uncovered, setSprite, spriteFix };
+		return { pool, posAt, align, locate, sure, cell, rowsOk, candsOf0, learnFrom, uncovered, setSprite, spriteFix };
 	}
 	// Worker の中身（上の部品の文字列と、この関数の文字列から Blob を作る。外の変数を読まない）。メッセージ: init（設定と相手の集まりを渡す）・
 	// learn（画の半分の幅の画素 me と時刻 t → 相手とのずれ・覚える段の結果・一覧の端）・sprite-set（覚えた形）・sprite（me → 形で探した結果）
@@ -927,7 +991,7 @@
 		pool.forEach((q, i) => { q.qi = i; });
 		const coreCfg = { P, W, hw, cH, xEnd, x0s, xStart, xLimit, hasMargin: !!margin, landscape, known, pool };
 		const core = makePointerCore(coreCfg, breathe, stat);
-		const { posAt, align, cell, rowsOk } = core;
+		const { posAt, align, locate, sure, rowsOk } = core;
 		const checkAbort = () => { if (signal && signal.aborted) throw Object.assign(new Error('取り消し'), { name: 'AbortError' }); };
 		let PW = null;
 		const spriteJobs = new Map();
@@ -981,11 +1045,11 @@
 				await breathe();
 				await timedDraw(w.t, dx2d);
 				const qh = halfOf(extraCanvas);
-				const d = align(me, qh, Math.round(w.g), P.extraRefine);
-				if (d == null || Math.abs(d) < P.minD) continue;
+				const { d, sure } = locate(me, qh, Math.round(w.g));
+				if (d == null || !sure || Math.abs(d) < P.minD) continue;
 				const band = document.createElement('canvas'); band.width = W; band.height = cH;
 				band.getContext('2d').drawImage(extraCanvas, 0, hE, W, cH, 0, 0, W, cH);
-				list.push({ q: { band, half: qh, t: w.t, still: false, pos: myPos + d }, d, dt: Math.abs(w.t - t) });
+				list.push({ q: { band, half: qh, t: w.t, still: false, pos: myPos + d }, d, dt: Math.abs(w.t - t), sure });
 			}
 			stat.extra += list.length;
 			return list;
@@ -1159,7 +1223,7 @@
 			const S = SCROLLBAR, X1 = xLimit, X0 = Math.max(0, X1 - S.reach), Y0 = Math.max(0, b.y0 - S.up), Y1 = Math.min(cH, b.y1 + 1 + S.down);
 			const RY0 = Math.max(0, Y0 - P.ring), RY1 = Math.min(cH, Y1 + P.ring), RX0 = Math.max(0, X0 - P.ring);
 			const good = (c) => {
-				if (!rowsOk(c, Y0, Y1 - Y0)) return false;
+				if (!rowsOk(c, Y0, Y1 - Y0) || !sure(me, c)) return false;
 				let s = 0, n = 0, hot = 0;
 				for (let y = RY0; y < RY1; y++) for (let x = RX0; x < X1; x++) {
 					if ((y >= Y0 && y < Y1 && x >= X0) || y - c.d < 0 || y - c.d >= cH) continue;
