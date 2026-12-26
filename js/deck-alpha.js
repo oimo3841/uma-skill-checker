@@ -15,7 +15,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-26c';
+	const DECK_ALPHA_JS_VERSION = '2026-12-26d';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -371,9 +371,9 @@
 		const ps = visParents(), rows = visRows(ps), cols = columns(ps);
 		stage.classList.toggle('ov', S.lv === 0); stage.classList.toggle('lv2', S.lv === 2);
 		stage.onscroll = null;
-		if (isExam() && !S.doc.parents.some((p) => (p.sets || []).includes('exam'))) { V = null; stage.innerHTML = '<div class="empty"><span>技能試験の親はまだいません。UmaExam の OCR から送ってください。</span></div>'; return; }
-		if (S.doc.parents.length && !isExam() && !curSet() && !S.doc.parents.some(K.inNoneList)) { V = null; stage.innerHTML = '<div class="empty"><span>UmaStar の親はまだいません。UmaStar の OCR から送ってください。</span></div>'; return; }
-		if (!S.doc.parents.length) { V = null; stage.innerHTML = '<div class="empty"><span>まだ親がいません。UmaStar か UmaExam の OCR から送るか、バックアップを読み込んでください。</span><button class="btn" type="button" id="emptyData">バックアップ</button></div>'; $('#emptyData').onclick = openData; return; }
+		if (isExam() && !S.doc.parents.some((p) => (p.sets || []).includes('exam'))) { V = null; stage.innerHTML = '<div class="empty"><span>技能試験の親はまだいません。UmaExam の照合結果から登録できます。</span></div>'; return; }
+		if (S.doc.parents.length && !isExam() && !curSet() && !S.doc.parents.some(K.inNoneList)) { V = null; stage.innerHTML = '<div class="empty"><span>UmaStar の親はまだいません。UmaStar の照合結果から登録できます。</span></div>'; return; }
+		if (!S.doc.parents.length) { V = null; stage.innerHTML = '<div class="empty"><span>まだ親がいません。UmaStar・UmaExam の照合結果から登録できます。</span><button class="btn" type="button" id="emptyData">バックアップ</button></div>'; $('#emptyData').onclick = openData; return; }
 		const s = curSet();
 		if (s && !S.doc.parents.some((p) => (p.sets || []).includes(s.id))) { V = null; stage.innerHTML = '<div class="empty"><span>このセットにはまだ親がいません。</span><button class="btn" type="button" id="emptyNone">デフォルトで見る</button></div>'; $('#emptyNone').onclick = () => pickSet('none'); return; }
 		if (!cols.length || !rows.length) { V = null; stage.innerHTML = '<div class="empty"><span>条件に合う親かスキルがありません。</span><button class="btn" type="button" id="emptyClear">絞り込みを外す</button></div>'; $('#emptyClear').onclick = () => { S.pf = { style: new Set(), owner: new Set() }; S.sf = { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }; $('#sf-q').value = ''; S.onlyMiss = false; const pl = S.doc.plans[curKey()]; if (pl) { pl.applied = false; saveHead(); } renderAll(); }; return; }
@@ -651,7 +651,8 @@
 			const r = K.recommendB(M, P, ps, rows, grows(), 8);
 			openSheet('<h2 id="sheetTitle">親' + want + 'のおすすめ<span class="sub">親' + base + ' ' + K.esc(nameOf(P)) + ' と先代' + (supOn() ? '・サポカ' : '') + 'が持たない' + r.lack.length + '種を多く埋める順' + (isExam() ? '（同数なら★の合計）' : '（同数なら★の合計、次に遺伝子の★）') + (planActive() ? '・本育成設計で絞った' + ps.length + '人から' : '') + '</span></h2>' +
 				'<div class="recs" style="display:flex;flex-direction:column;gap:6px">' + r.list.map((x) => '<div class="rec"><span class="' + (x.p.owner === 'friend' ? 'fr' : '') + '">' + K.esc(nameOf(x.p)) + ' <span class="muted mono small">' + M.code(x.p) + '</span></span><span class="sc">埋める ' + x.n + '/' + r.lack.length + '・★' + x.st + (isExam() ? '' : '・遺伝子★' + x.g) + '</span><button class="btn pri" type="button" data-b="' + x.p.id + '">' + want + 'にする</button></div>').join('') + '</div>' +
-				'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>');
+				// 候補がいないときの文は「閉じる」と同じ行に置く（小窓の高さを増やさない）
+				'<div class="acts">' + (r.list.length ? '' : '<span class="small muted" style="align-self:center">候補がいません。</span>') + '<button class="btn" type="button" data-close>閉じる</button></div>');
 			$('#sheetIn').querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => { S[want] = b.dataset.b; closeSheet(); renderAll(); }; }); bindClose();
 		});
 	};

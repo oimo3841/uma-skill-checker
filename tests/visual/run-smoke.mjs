@@ -658,7 +658,7 @@ await block('special.html（UmaStar OCR）', async () => {
 	// 別の引き出しへ乗り換えても、同時に2枚開かない
 	await page.evaluate(() => openDrawer('stitch'));
 	await page.waitForTimeout(700);
-	assert(await page.isVisible('#stitch-drawer'), 'special: 画像結合レビューの引き出しが開く');
+	assert(await page.isVisible('#stitch-drawer'), 'special: 結合画像の引き出しが開く');
 	assert(!(await page.evaluate(() => document.getElementById('result-drawer').classList.contains('open'))),
 		'special: 乗り換えると前の引き出しが畳まれる');
 	// 結合結果はまだ無いので、行き止まりにせず案内を出す
@@ -3036,8 +3036,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	await page.waitForTimeout(700);
 	let t2 = await tabState2();
 	const wideWidth = t2.width;
-	assert(t2.drawer && t2.resultSel === 'true' && t2.stitchSel === 'false', 'exam: 「OCRの照合結果」からは照合結果のタブで開く', t2);
-	assert(t2.stitchDisabled && t2.stitchLabel === '結合画像の表示（なし）', 'exam: 結合画像がまだ無いタブは押せず、ラベルでもそれが分かる', t2);
+	assert(t2.drawer && t2.resultSel === 'true' && t2.stitchSel === 'false', 'exam: 右下の「照合結果」からは照合結果のタブで開く', t2);
+	assert(t2.stitchDisabled && t2.stitchLabel === '結合画像（なし）', 'exam: 結合画像がまだ無いタブは押せず、ラベルでもそれが分かる', t2);
 
 	// FAB の「結果画像」からは、結果が無くてもそのタブを表にして案内を読ませる（行き止まりを作らない）
 	await page.evaluate(() => fabGoTo('stitch'));

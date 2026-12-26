@@ -58,7 +58,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-26b"></script>
+	<script src="js/update-log.js?v=2026-12-26c"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-26b"></script>
 	<style>
@@ -1102,7 +1102,6 @@
 			#result-drawer .rc-pills { grid-column: 1 / -1; grid-row: 2; font-size: 11px; }
 			#result-drawer .rc-pills button { height: 24px; padding: 0 10px; font-size: 11px; line-height: 22px; }
 			#result-drawer #filter-result-count { grid-column: 1 / -1; grid-row: 3; line-height: 14px; }
-			#result-drawer .rc-scroll-note { display: none; }
 			#result-drawer #table-set-toggle-wrap { grid-column: 1 / -1; grid-row: 4; gap: 6px; }
 			#result-drawer #table-set-toggle-wrap button { height: 24px; padding: 0 8px; }
 			/* めろっぷのコピーが出ているときは、コピーのボタンの列を幅いっぱいの行へ（検索が痩せないように） */
@@ -1221,7 +1220,6 @@
 			#result-drawer #result-copy-slot { order: 4; margin-left: auto; gap: 4px; }
 			#result-drawer #result-ctrlbox::before { content: ''; order: 5; flex-basis: 100%; height: 0; }
 			#result-drawer #filter-result-count { order: 6; line-height: 14px; }
-			#result-drawer .rc-scroll-note { order: 7; line-height: 14px; }
 			#result-drawer #result-copy-slot button { height: 28px; padding: 0 10px; border-radius: var(--uma-r-tool); gap: 4px; font-size: 11px; }
 			#result-drawer #result-copy-slot svg { width: 12px; height: 12px; }
 			#result-drawer #melop-copy-note { order: 8; width: 100%; line-height: 14px; }
@@ -1760,11 +1758,11 @@
 	     FAB の項目は2つ（どちらを押しても同じ引き出しが開き、押した方のタブが表になる）。
 	     未読の印は「そのタブを実際に表示したとき」だけ外す（引き出しを開いただけでは外さない）。
 	     表の列が人数ぶん増えるので、他より広い引き出し（--wide）にする。 -->
-	<aside id="result-drawer" class="uma-drawer uma-drawer--wide" hidden role="dialog" aria-modal="true" aria-label="判定の結果">
+	<aside id="result-drawer" class="uma-drawer uma-drawer--wide" hidden role="dialog" aria-modal="true" aria-label="結果">
 		<div class="uma-drawer-header">
 			<div class="flex items-center gap-2 min-w-0">
 				<i data-lucide="clipboard-check" class="w-4 h-4 text-[var(--uma-deco)] shrink-0"></i>
-				<p class="text-sm font-bold text-slate-800 truncate">判定の結果</p>
+				<p class="text-sm font-bold text-slate-800 truncate">結果</p>
 			</div>
 			<div class="flex items-center gap-2 shrink-0">
 				<button id="result-drawer-close" type="button" onclick="closeDrawer()" class="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-2 rounded-xl shadow-xs transition-all cursor-pointer">
@@ -1776,13 +1774,13 @@
 
 		<!-- 引き出しの中のタブ。ヘッダーと本文のあいだに固定で置き、中をスクロールしても見えたままにする。
 		     結合画像がまだ無いときは、そちらへ「切り替えられない」（押せない）。押せないことは
-		     ラベルの「（なし）」でも分かるようにしてある。FAB の「結合画像の表示」から来たときだけは、
+		     ラベルの「（なし）」でも分かるようにしてある。FAB の「結合画像」から来たときだけは、
 		     作り方の案内を読めるようにこのタブを表にする（updateResultTabs）。 -->
 		<div class="drawer-tabs" role="tablist" aria-label="結果の種類" onkeydown="onResultTabKeydown(event)">
 			<button type="button" role="tab" class="drawer-tab" id="result-tab-stitch"
 				aria-controls="result-panel-stitch" aria-selected="false" tabindex="-1" onclick="selectResultTab('stitch')">
 				<i data-lucide="image" class="w-3.5 h-3.5"></i>
-				<span id="result-tab-stitch-label">結合画像の表示</span>
+				<span id="result-tab-stitch-label">結合画像</span>
 				<span id="result-tab-dot-stitch" class="uma-fab-dot" hidden></span>
 			</button>
 			<button type="button" role="tab" class="drawer-tab" id="result-tab-result"
@@ -1809,7 +1807,7 @@
 					<!-- 結果の実体。hidden クラスは「結果があるか」の印（setSectionReady が切り替える）。 -->
 					<div id="result-wrap" class="hidden">
 						<!-- OCR のあとに①のスキルか画像を変えたとき（syncResultStaleNote） -->
-						<p id="result-stale-note" class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800" role="status" hidden></p>
+						<p id="result-stale-note" class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800" style="text-wrap: balance" role="status" hidden></p>
 						<!-- ===== Deck (αテスト) へ送る =====
 						     親が読めている親セットがあるときだけ出す（updateDeckAlphaSendButton）。
 						     旧 Deck への受け渡し（writeOcrHandoff）も別に続けている。 -->
@@ -1837,7 +1835,7 @@
 						</div>
 					</div>
 					<div id="exam-highlight-grid" class="grid gap-3"></div>
-					<p id="hl-note" class="text-[11px] text-[var(--uma-deco-strong)]/70 mt-3">※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします（本体テーブルの表示・★の判定そのものには影響しません）。</p>
+					<p id="hl-note" class="text-[11px] text-[var(--uma-deco-strong)]/70 mt-3">※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします。</p>
 				</div>
 	
 				<!-- 検索・絞り込み・コピーを包む箱（スマホで1つの格子に組む。PC では効かない） -->
@@ -1858,8 +1856,7 @@
 				     充足度（あとどれだけ足りていないか）を把握できるようにするための表示。
 				     表にはシナリオ因子の行も並ぶので、**この件数だけは因子・遺伝子込み**（数えているのは
 				     スキルの数ではなく行の数なので、「件」のまま分けない）。 -->
-				<p id="filter-result-count" class="text-[11px] text-slate-400 mb-1"></p>
-				<p class="rc-scroll-note text-[11px] text-slate-400 mb-3">※ スマホ等の狭い画面では、スキル名列を固定したまま横スクロールで確認できます。</p>
+				<p id="filter-result-count" class="text-[11px] text-slate-400 mb-3"></p>
 	
 				<!-- 親A/親B列の表示切替（両方の結果がある時だけ表示・スマホで片方ずつ見たい場合向け） -->
 				<div id="table-set-toggle-wrap" class="hidden flex flex-wrap items-center gap-2 mb-3">
@@ -1947,7 +1944,7 @@
 		</div>
 		<!-- ===== 引き出しの中の「結合画像の設定」（③） =====
 		     各セットの箱の「PNGをダウンロード」の左の「結合画像の設定」（.stitch-set-btn。makeStitchSetBtn）から開く。
-		     ボタンは、結合画像が見えているとき（「結合画像の表示」のタブ、または並べて表示）だけ出す。出し入れは updateDrawerStitchFab()。
+		     ボタンは、結合画像が見えているとき（「結合画像」のタブ、または並べて表示）だけ出す。出し入れは updateDrawerStitchFab()。
 		     引き出し本体は fixed＋transform なので、パネルは absolute でその内側に張り付き、本文をスクロールしても画面上の位置は変わらない。
 		     パネル（.uma-popover--drawer）は、641px 以上は引き出しの上寄り、640px 以下は引き出しの
 		     下辺からのシート・高さは半分まで・暗転なし。中身は②と同じ renderStitchShowPanel
@@ -1990,7 +1987,7 @@
 	     行き先を色で示す。 -->
 	<div id="fab-nav" class="uma-fab-nav">
 		<button id="fab-item-stitch" type="button" class="uma-fab-item" onclick="fabGoTo('stitch')">
-			<span>結合画像の表示</span>
+			<span>結合画像</span>
 			<span class="uma-fab-icon stitch-accent-icon">
 				<i data-lucide="image" class="w-4 h-4"></i>
 				<span id="fab-dot-stitch" class="uma-fab-dot" hidden></span>
@@ -1998,7 +1995,7 @@
 		</button>
 
 		<button id="fab-item-result" type="button" class="uma-fab-item" onclick="fabGoTo('result')">
-			<span>OCRの照合結果</span>
+			<span>照合結果</span>
 			<span class="uma-fab-icon" style="background: var(--uma-deco-soft); color: var(--uma-deco-strong);">
 				<i data-lucide="list-checks" class="w-4 h-4"></i>
 				<span id="fab-dot-result" class="uma-fab-dot" hidden></span>
@@ -2006,7 +2003,7 @@
 		</button>
 
 		<!-- 結合画像の設定。引き出しではなく、右下に浮かせる小さなパネル（#stitch-settings-pop）を開く。
-		     結合画像が無くても開ける。「画像を更新」はここには置かない（更新は「結合画像の表示」の画面から）。 -->
+		     結合画像が無くても開ける。「画像を更新」はここには置かない（更新は「結合画像」の画面から）。 -->
 		<button id="fab-item-settings" type="button" class="uma-fab-item" onclick="fabGoTo('settings')"
 			aria-controls="stitch-settings-pop" aria-expanded="false">
 			<span>結合画像の設定</span>
@@ -3523,8 +3520,8 @@
 		// 判定済みの結果（personResults）は消さない（アップロードした画像も残る）が、
 		// 照合そのものはやり直さないと新しい対象に対する結果にならない。
 		// 表は次の判定まで前のままになるので、結果が出ている状態で切り替えたときだけ
-		// 「もう一度判定する」と知らせる。
-		// opts.quiet … 「もう一度判定してください」を出さない（効率のデータを読み終えて表示を作り直すときなど）
+		// もう一度 OCR をするよう知らせる。
+		// opts.quiet … その知らせを出さない（効率のデータを読み終えて表示を作り直すときなど）
 		function refreshAfterTargetChange(opts) {
 			rebuildSkillList();
 			renderTargetScopeControls();
@@ -3540,7 +3537,7 @@
 			// 範囲・区間を変えたら、結果画像の「画像を更新」は OCR からやり直す扱いになる（stitchRefreshState）
 			updateStitchRefreshUi();
 			if (activePersonIndexes().length > 0 && !(opts && opts.quiet)) {
-				showToast('対象スキルを変えました。今の結果に反映するには、もう一度判定してください', 'warn');
+				showToast('対象スキルを変えました。もう一度OCRをすると反映されます。', 'warn');
 			}
 		}
 
@@ -8544,7 +8541,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 					if (text) showToast(text, 'warn');
 				}
 				// 結合画像が1枚でもできたら、まとめた引き出しを「結合画像」のタブで開く。照合結果には未読の印が残るので、
-				// タブ（または FAB の「OCRの照合結果」）から見に行ける。結合画像が無ければ「照合結果」、照合もできず結合のエラーの帯だけなら「結合画像」。
+				// タブ（または FAB の「照合結果」）から見に行ける。結合画像が無ければ「照合結果」、照合もできず結合のエラーの帯だけなら「結合画像」。
 				const stitchMade = !!document.querySelector('#stitch-result-content [data-stitch-block]');
 				if (made && stitchMade) { selectResultTab('stitch'); openDrawer('result'); }
 				else if (judged) { selectResultTab('result'); openDrawer('result'); }
@@ -8854,7 +8851,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				// 各セットの箱の「結合画像の設定」のボタンも同じタイミングで出し入れする
 				updateDrawerStitchFab();
 			}
-			// 「結合画像の表示」のタブが押せるかは、結果があるかで決まる
+			// 「結合画像」のタブが押せるかは、結果があるかで決まる
 			updateResultTabs();
 		}
 
@@ -8866,7 +8863,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				openStitchSettings('fab', document.getElementById('fab-toggle'));
 				return;
 			}
-			// 「OCRの照合結果」「結合画像の表示」はどちらも同じ引き出し。押した方のタブを表にしてから開く
+			// 「照合結果」「結合画像」はどちらも同じ引き出し。押した方のタブを表にしてから開く
 			if (key === 'result' || key === 'stitch') {
 				selectResultTab(key);
 				openDrawer('result');
@@ -8879,7 +8876,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		 * 「結合画像の設定」パネル
 		 *   'fab'    … 右下のボタン群から。#stitch-settings-pop（暗転つき・引き出しは閉じている）。
 		 *              「画像を更新」は置かない。
-		 *   'drawer' … 引き出しの「結合画像の表示」タブの中の各セットの箱の「結合画像の設定」（.stitch-set-btn）から。
+		 *   'drawer' … 引き出しの「結合画像」タブの中の各セットの箱の「結合画像の設定」（.stitch-set-btn）から。
 		 *              #stitch-drawer-pop（暗転なし・引き出しの内側に浮かせる）。「画像を更新」を置く。
 		 * 同時に開くのは1つ。閉じ方は ✕・外側のクリック・Esc（Esc はこのパネルを引き出しより先に閉じる）。
 		 * 閉じたらフォーカスを開いたボタンへ返す。
@@ -9030,10 +9027,10 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			const stitchTab = document.getElementById('result-tab-stitch');
 			if (!stitchTab) return;
 			const hasStitch = !document.getElementById('stitch-result-wrap').classList.contains('hidden');
-			// 結合画像がまだ無いあいだは、そちらへ切り替えられない。ただし FAB の「結合画像の表示」から
+			// 結合画像がまだ無いあいだは、そちらへ切り替えられない。ただし FAB の「結合画像」から
 			// 来たときは表になっているので、作り方の案内（#stitch-empty）を読める。
 			stitchTab.disabled = !hasStitch && resultTab !== 'stitch';
-			document.getElementById('result-tab-stitch-label').textContent = hasStitch ? '結合画像の表示' : '結合画像の表示（なし）';
+			document.getElementById('result-tab-stitch-label').textContent = hasStitch ? '結合画像' : '結合画像（なし）';
 			document.getElementById('result-tab-dot-result').hidden = !fabUnseen.result;
 			document.getElementById('result-tab-dot-stitch').hidden = !fabUnseen.stitch;
 		}

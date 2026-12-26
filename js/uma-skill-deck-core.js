@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-26b';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-26c';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -571,10 +571,8 @@
 	function axisRuleHint(axis) {
 		return axis.exclusive
 			// 動き（制限のタグが無いスキルの扱い）を変えるときは文面も直す
-			? '選んだ制限を持つスキル、または制限なし（OR）'
-			: axis.emptyMeansNone
-				? '選んだもののいずれかに一致（OR）。'
-				: '選んだもののいずれかに一致（OR）';
+			? '選んだ制限を持つスキル、または制限なし'
+			: '選んだもののどれかに一致';
 	}
 
 	/**
@@ -5993,9 +5991,8 @@
 	// オススメサポの「除外中」の行の左のアイコンの読み上げ名・title と、そこから開く小窓の題
 	const PIN_SEARCH_LABEL = 'ピン止めするスキルを探す';
 	const PICKER_MODES = {
-		// 見出しには**全軸に共通して成り立つこと＝軸間はAND**だけを書く。軸内の読み方は軸ごとに違うので、
-		// **その軸のパネルの注記**が言う（renderPickerFilterAxes の hint）。
-		filter: { title: '条件で検索（軸間はAND）', commit: true },
+		// 軸ごとの読み方は、**その軸のパネルの注記**が言う（renderPickerFilterAxes の hint）。
+		filter: { title: '条件で検索', commit: true },
 		paste: { title: 'リストを貼り付けて追加', commit: true },
 		/* **スキル名の一部を打って探す「テキストで検索」。**
 		 * 候補を押すと小窓の中の「追加候補」の欄に並び（まだ②には入らない）、下の帯の「追加（N種）」でまとめて足す＝ commit: true。
@@ -6254,10 +6251,10 @@
 				' id="usd-panel-' + axis.key + '" aria-labelledby="usd-tab-' + axis.key + '"' +
 				' data-usd-axis="' + axis.key + '" tabindex="0">' +
 				// 軸名はパネルの中に出さない。**タブで選んだ軸が開いている**ので、そこで名乗る必要がない。
-				// 「いずれかに一致（OR）」の説明は残す ―― こちらは軸名ではなく**選択肢の読み方**で、初見では分からない。
+				// 「どれかに一致」の説明は残す ―― こちらは軸名ではなく**選択肢の読み方**で、初見では分からない。
 				'<div class="usd-axis-head">' +
 					'<p class="usd-axis-hint">' + hint + '</p>' +
-					'<button type="button" class="usd-link-btn" data-usd-act="filter-clear-axis" data-usd-axis="' + axis.key + '">この軸を解除</button>' +
+					'<button type="button" class="usd-link-btn" data-usd-act="filter-clear-axis" data-usd-axis="' + axis.key + '">解除</button>' +
 				'</div>' +
 				'<div class="usd-opts-wrap">' +
 					'<div class="usd-opts" data-usd-el="axis-options">' + opts + '</div>' +
@@ -6570,12 +6567,12 @@
 	}
 
 	/**
-	 * 件数バッジ・「この軸を解除」の活性・「絞り込み中」の一覧をまとめて更新する。
+	 * 件数バッジ・軸ごとの「解除」の活性・「絞り込み中」の一覧をまとめて更新する。
 	 * タブ化すると他の軸に入れた条件が視界から消えるので、この3つで補っている。
 	 */
 	function refreshPickerFilterUi() {
 		if (!pickerEl) return;
-		// 目標のレースの距離。件数バッジ・「この軸を解除」・「絞り込み中」に d を含める。
+		// 目標のレースの距離。件数バッジ・軸ごとの「解除」・「絞り込み中」に d を含める。
 		// 評価は1回だけ行い、下の3か所で使い回す。
 		const target = currentTargetDistance();
 		const targetOk = target.state === 'ok';
@@ -6600,7 +6597,7 @@
 			const tab = pickerEl.querySelector('.usd-tab[data-usd-axis="' + axis.key + '"]');
 			if (tab) tab.setAttribute('aria-label', axis.label + (n ? '（' + n + '件選択中）' : ''));
 			const clearBtn = pickerEl.querySelector('[data-usd-act="filter-clear-axis"][data-usd-axis="' + axis.key + '"]');
-			// 入力欄にエラーの文字が残っているときも「この軸を解除」で消せるようにする
+			// 入力欄にエラーの文字が残っているときも軸ごとの「解除」で消せるようにする
 			if (clearBtn) clearBtn.disabled = n === 0 && !(axis.targetDistance && pickerTargetDistanceText !== '');
 		});
 
@@ -6608,7 +6605,7 @@
 		if (!summary) return;
 		const active = pickableAxes().filter(a => pickerFilters[a.key].length > 0 || (a.targetDistance && targetOk));
 		if (active.length === 0) {
-			summary.innerHTML = '<span>条件なし（すべてのスキルを表示）</span>';
+			summary.innerHTML = '<span>条件なし</span>';
 			return;
 		}
 		summary.innerHTML = '<span class="usd-summary-label">絞り込み中</span>' +
@@ -6658,7 +6655,7 @@
 		renderPickerResults();
 	}
 
-	/** 目標のレースの距離を空にする（変数と入力欄の両方）。「この軸を解除」「すべて解除」から。 */
+	/** 目標のレースの距離を空にする（変数と入力欄の両方）。軸ごとの「解除」「すべて解除」から。 */
 	function clearTargetDistance() {
 		pickerTargetDistanceText = '';
 		const input = q(pickerEl, 'target-distance');
@@ -10898,7 +10895,7 @@
 			};
 			h += '<div class="usd-roster-sec">';
 			if (res.items.length === 0) {
-				h += '<p class="usd-roster-note">育成ウマ娘とサポートカードを選ぶと、ここに出ます。</p>';
+				h += '<p class="usd-roster-note">育成ウマ娘とサポカを選ぶと、スキルが出ます。</p>';
 			} else {
 				const members = res.members;
 				// 前段の1行（「ヒントLv0：…」）
@@ -14137,7 +14134,7 @@
 			// 無効の段（オススメサポのカードで得られるのに②に無いスキル）。②が空でも出す
 			const fsrc = setBased ? factorTableSourceOf(target) : null;
 			const offIds = fsrc ? factorOffIdsOf(ids, fsrc) : [];
-			const emptyNote = '<p class="text-xs text-slate-400" style="grid-column: 1 / -1;">まだスキルが選択されていません。</p>';
+			const emptyNote = '<p class="text-xs text-slate-400" style="grid-column: 1 / -1;">' + (setBased ? '虫めがねからスキルを追加' : 'まだスキルが選択されていません。') + '</p>';
 			if (ids.length === 0 && offIds.length === 0) {
 				el.classList.remove('usd-panels--table');
 				el.innerHTML = emptyNote;

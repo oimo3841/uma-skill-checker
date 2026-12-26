@@ -7,6 +7,7 @@
 //  (6) 「セットをクリア」の「元に戻す」
 //  (7) UmaStar を2つのタブで開いたとき
 //  (8) Deck のバックアップの読み込み
+//  (9) 画面の文言（結果の画面の名前・何も無いときの文）と、Deck「親Bのおすすめ」の候補がいないときの高さ
 // run-smoke.mjs の末尾から register339() で呼ばれる（`npm run test:visual -- --only=T339`）。
 
 export async function register339({ block, assert, browser, base, openPage, seedSpecialResults, USER_DATA, TEMPLATE_ID }) {
@@ -547,5 +548,45 @@ export async function register339({ block, assert, browser, base, openPage, seed
 		assert(z.n === 32 && z.ids === 32 && z.show === 32 && z.bad === 0, 'T339(8) 番号が重なる別の親も、1人も欠けずに足される', { n: z.n, ids: z.ids, show: z.show, bad: z.bad });
 		assert(errors.length === 0, 'T339(8) エラー0', errors);
 		await ctx.close();
+	});
+
+	await block('T339(9) 結果の画面の名前（右下・題・タブ）と、結果や選んだスキルが無いときの文', async () => {
+		const texts = (page, sels) => page.evaluate((sels) => sels.map((q) => { const e = document.querySelector(q); return e ? e.textContent.trim() : null; }), sels);
+		const FAB = ['#fab-item-stitch > span', '#fab-item-result > span'], TTL = (id) => '#' + id + ' .uma-drawer-header p';
+		const sp = await start('special.html', 360, 740, EMPTY);
+		const a = await texts(sp.page, [...FAB, TTL('result-drawer'), TTL('stitch-drawer'), '#result-empty p + p', '#stitch-empty p + p']);
+		assert(a.join('|') === '結合画像|照合結果|照合結果|結合画像|②でスキル、③で画像を選んでOCRすると、結果が出ます。|1人につき2枚以上の画像を選んで結合すると、ここに出ます。', 'T339(9) UmaStar の名前と案内', a);
+		const list = await sp.page.evaluate(() => { selectStepTab(1); return [...document.querySelectorAll('[data-usd-el="selected-list"]')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()); });
+		assert(list.join() === '虫めがねからスキルを追加', 'T339(9) ②が空のときの文', list);
+		assert(jsErrors(sp.errors).length === 0, 'T339(9) UmaStar エラー0', sp.errors);
+		await sp.ctx.close();
+		const ex = await start('exam.html');
+		const b = await texts(ex.page, [...FAB, TTL('result-drawer'), '#result-tab-stitch-label', '#hl-note']);
+		assert(b.slice(0, 4).join('|') === '結合画像|照合結果|結果|結合画像' && /1カウントします。$/.test(b[4]), 'T339(9) UmaExam の名前と注記', b);
+		assert(await ex.page.evaluate(() => !document.querySelector('.rc-scroll-note') && document.getElementById('result-drawer').getAttribute('aria-label') === '結果'), 'T339(9) 横スクロールの注意書きが無い・読み上げの名前も「結果」', null);
+		assert(jsErrors(ex.errors).length === 0, 'T339(9) UmaExam エラー0', ex.errors);
+		await ex.ctx.close();
+	});
+
+	await block('T339(9) Deck 「親Bのおすすめ」の候補がいないとき: 文が「閉じる」と同じ行に出て、小窓の高さは増えない', async () => {
+		for (const [w, h] of [[320, 568], [360, 740], [1280, 850]]) {
+			const ctx = await browser.newContext({ viewport: { width: w, height: h } }); const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+			const ready = () => page.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc);
+			await page.goto(base + '/deck-alpha.html'); await ready();
+			await page.addScriptTag({ url: base + '/tests/visual/deck-alpha-mock.js' });
+			await page.evaluate(async () => { const d = window.__deckAlphaMock.makeMock(12, 11); d.parents = d.parents.filter((p) => !(p.gp || []).some((g) => g.link)).slice(0, 1); await window.DeckAlpha.store.replaceAll(d); });
+			await page.reload(); await ready();
+			const r = await page.evaluate(() => {
+				const S = window.__deckAlpha.S; S.A = S.doc.parents[0].id; document.getElementById('recB').click();
+				const sheet = document.getElementById('sheet'), acts = sheet.querySelector('.acts'), t = acts.querySelector('span'), b = acts.querySelector('button');
+				const q = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, b: x.bottom, h: x.height }; };
+				const now = q(sheet).h, tb = q(t), bb = q(b), text = t.textContent; t.remove();
+				return { n: S.doc.parents.length, text, now, blank: q(sheet).h, tb, bb };
+			});
+			assert(r.n === 1 && r.text === '候補がいません。' && r.now === r.blank, 'T339(9) ' + w + 'px 文を足しても高さが同じ', r);
+			assert(r.tb.t >= r.bb.t && r.tb.b <= r.bb.b && r.tb.r <= r.bb.l && r.tb.h < 24 && r.bb.h >= 32, 'T339(9) ' + w + 'px 「閉じる」と重ならず、1行で並ぶ', r);
+			assert(errors.length === 0, 'T339(9) ' + w + 'px エラー0', errors);
+			await ctx.close();
+		}
 	});
 }

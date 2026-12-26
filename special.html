@@ -56,14 +56,14 @@
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-styles.js?v=2026-12-26a"></script>
 	<script src="js/support-engine.js?v=2026-12-26a"></script>
-	<script src="js/uma-skill-deck-core.js?v=2026-12-26b"></script>
+	<script src="js/uma-skill-deck-core.js?v=2026-12-26c"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- 結合画像に手で色を付ける -->
-	<script src="js/manual-color.js?v=2026-12-23a"></script>
+	<script src="js/manual-color.js?v=2026-12-26b"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
 	<script src="js/skill-result.js?v=2026-12-26a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
@@ -83,7 +83,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-26b"></script>
+	<script src="js/update-log.js?v=2026-12-26c"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-26b"></script>
 	<style>
@@ -6470,7 +6470,7 @@
 		/* ============================================================
 		 * 引き出しパネル（スライドオーバー）
 		 *
-		 * 行き先2つ（照合結果 / 画像結合レビュー）で同じ骨格を使う。
+		 * 行き先2つ（照合結果 / 結合画像）で同じ骨格を使う。
 		 * 同時に開くのは1つだけで、背景の暗転は1枚を共有する。
 		 * ============================================================ */
 
@@ -6936,12 +6936,12 @@
 	     同時に開くのは1つだけ。開閉は openDrawer() / closeDrawer() が管理する。 -->
 	<div id="drawer-backdrop" class="uma-drawer-backdrop" hidden onclick="closeDrawer()"></div>
 
-	<!-- 照合結果（★の数）。表の列が人数ぶん増えるので、他より広い引き出しにする。 -->
+	<!-- 照合結果。表の列が人数ぶん増えるので、他より広い引き出しにする。 -->
 	<aside id="result-drawer" class="uma-drawer uma-drawer--wide" hidden role="dialog" aria-modal="true" aria-label="照合結果">
 		<div class="uma-drawer-header">
 			<div class="flex items-center gap-2 min-w-0">
 				<i data-lucide="list-checks" class="w-4 h-4 shrink-0"></i>
-				<p class="text-sm font-bold text-slate-800 truncate">照合結果（★の数）</p>
+				<p class="text-sm font-bold text-slate-800 truncate">照合結果</p>
 			</div>
 			<div class="flex items-center gap-2 shrink-0">
 				<button id="result-drawer-close" type="button" onclick="closeDrawer()" class="uma-btn uma-btn--secondary">
@@ -6975,7 +6975,7 @@
 			<div id="result-empty" class="uma-drawer-empty">
 				<i data-lucide="list-checks"></i>
 				<p class="text-sm font-bold text-slate-600">まだ照合結果がありません</p>
-				<p class="text-xs">スキルリストと画像を用意して「OCR処理＋画像結合を開始する」を押すと、ここに結果が出ます。</p>
+				<p class="text-xs">②でスキル、③で画像を選んでOCRすると、結果が出ます。</p>
 				<button type="button" onclick="backToInput('process-stitch-btn')" class="uma-btn uma-btn--secondary">
 					<i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
 					<span>入力画面に戻る</span>
@@ -6984,7 +6984,7 @@
 			<div class="uma-drawer-content">
 				<div id="result-wrap" class="hidden">
 					<!-- OCR のあとに②のスキルか画像を変えたとき（syncResultStaleNote） -->
-					<p id="result-stale-note" class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800" role="status" hidden></p>
+					<p id="result-stale-note" class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800" style="text-wrap: balance" role="status" hidden></p>
 
 					<!-- ===== Deck (αテスト) へ送る =====
 					     親が読めている親セットがあるときだけ出す（updateDeckAlphaSendButton）。 -->
@@ -7046,12 +7046,12 @@
 		</div>
 	</aside>
 
-	<!-- 画像結合レビュー（SNS投稿用・β）。中身は画像なので、幅は引き出しの基本のまま。 -->
-	<aside id="stitch-drawer" class="uma-drawer" hidden role="dialog" aria-modal="true" aria-label="画像結合レビュー">
+	<!-- 結合画像（SNS投稿用・β）。中身は画像なので、幅は引き出しの基本のまま。 -->
+	<aside id="stitch-drawer" class="uma-drawer" hidden role="dialog" aria-modal="true" aria-label="結合画像">
 		<div class="uma-drawer-header">
 			<div class="flex items-center gap-2 min-w-0">
 				<i data-lucide="images" class="w-4 h-4 text-amber-600 shrink-0"></i>
-				<p class="text-sm font-bold text-slate-800 truncate">画像結合レビュー</p>
+				<p class="text-sm font-bold text-slate-800 truncate">結合画像</p>
 				<span class="text-[11px] text-slate-400 truncate hidden sm:inline">β・SNS投稿用</span>
 			</div>
 			<button id="stitch-drawer-close" type="button" onclick="closeDrawer()" class="uma-btn uma-btn--secondary">
@@ -7080,7 +7080,7 @@
 			<div id="stitch-empty" class="uma-drawer-empty">
 				<i data-lucide="images"></i>
 				<p class="text-sm font-bold text-slate-600">まだ画像結合の結果がありません</p>
-				<p class="text-xs">1人につき2枚以上のスクリーンショットを入れて「OCR処理＋画像結合を開始する」か「画像を結合する（OCRしない）」を押すと、ここに結果が出ます。</p>
+				<p class="text-xs" style="text-wrap: balance">1人につき2枚以上の画像を選んで結合すると、ここに出ます。</p>
 				<button type="button" onclick="backToInput('stitch-btn')" class="uma-btn uma-btn--secondary">
 					<i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
 					<span>入力画面に戻る</span>
@@ -7141,7 +7141,7 @@
 	     バッジの出し入れは JS の updateFabBadges() が担当する。 -->
 	<div id="fab-nav" class="uma-fab-nav">
 		<button id="fab-item-stitch" type="button" class="uma-fab-item" onclick="fabGoTo('stitch')">
-			<span>画像結合レビュー</span>
+			<span>結合画像</span>
 			<span class="uma-fab-icon stitch-accent-icon">
 				<i data-lucide="images" class="w-4 h-4"></i>
 				<span id="fab-dot-stitch" class="uma-fab-dot" hidden></span>
@@ -7149,7 +7149,7 @@
 		</button>
 
 		<button id="fab-item-result" type="button" class="uma-fab-item" onclick="fabGoTo('result')">
-			<span>OCRの照合結果</span>
+			<span>照合結果</span>
 			<span class="uma-fab-icon" style="background: var(--uma-surface-muted); color: var(--uma-text-heading);">
 				<i data-lucide="list-checks" class="w-4 h-4"></i>
 				<span id="fab-dot-result" class="uma-fab-dot" hidden></span>

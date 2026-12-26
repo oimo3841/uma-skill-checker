@@ -5,7 +5,7 @@
 //  (1) 選択済みのチェックが他の軸にも出る不具合を直す（「その他」で2つ選んだあと、ほかの軸を開くと、選んでいない選択肢に印が透けていた）。
 //      原因: 選んでいない軸のパネルは同じマスに重ねて visibility: hidden で隠しているのに、印（input:checked::after）が visibility: visible を
 //      書いていて、子が親の hidden を破っていた。同じ形の距離のエラーの文も直した。
-//  (2) 軸の説明文: 排他の軸「選んだ制限を持つスキル、または制限なし（OR）」／空を「該当なし」と読む軸「選んだもののいずれかに一致（OR）。」
+//  (2) 軸の説明文: 排他の軸「選んだ制限を持つスキル、または制限なし」／ほかの軸「選んだもののどれかに一致」
 //  (3) 距離の軸の「入れると、その距離のレースで発動するスキルに絞る（区分は距離から決まる）」を消す
 //  (4) スマホ幅: 軸の選択肢を開いても結果が最低3行見える・閉じたら結果が最大限見える。押せる範囲・文字の大きさ・PC 幅の見た目は不変。
 // 寸法の固定値は、変更前の commit（22cac86）の見た目を実測したもの（実装の側の値を読んで書いていない）:
@@ -128,7 +128,7 @@ export async function register67(env) {
 		}
 	});
 
-	await block('検索の小窓(3) 軸の説明文: バ場「選んだ制限を持つスキル、または制限なし（OR）」・効果タイプ／フェーズ／コース位置／距離の目安／その他「選んだもののいずれかに一致（OR）。」・距離／脚質は今のまま／距離の軸に「入れると、その距離のレースで…」が無い', async () => {
+	await block('検索の小窓(3) 軸の説明文: バ場「選んだ制限を持つスキル、または制限なし」・ほかの軸「選んだもののどれかに一致」／距離の軸に「入れると、その距離のレースで…」が無い', async () => {
 		const sp = await openPicker(1280, 900, 'light');
 		const r = await sp.page.evaluate(() => {
 			const hints = {};
@@ -136,8 +136,8 @@ export async function register67(env) {
 			const panelText = document.querySelector('.usd-modal:not([hidden]) .usd-modal-panel').textContent;
 			return { hints, panelText, hintEl: !!document.querySelector('.usd-target-distance-hint'), oldTag: /この軸のタグが無いスキル/.test(panelText), oldDist: /その距離のレースで発動する|区分は距離から決まる/.test(panelText) };
 		});
-		const want = { distance: '選んだもののいずれかに一致（OR）', style: '選んだもののいずれかに一致（OR）', surface: '選んだ制限を持つスキル、または制限なし（OR）' };
-		['effect', 'phase', 'coursePos', 'distanceMark', 'scenario'].forEach((a) => { want[a] = '選んだもののいずれかに一致（OR）。'; });
+		const want = { distance: '選んだもののどれかに一致', style: '選んだもののどれかに一致', surface: '選んだ制限を持つスキル、または制限なし' };
+		['effect', 'phase', 'coursePos', 'distanceMark', 'scenario'].forEach((a) => { want[a] = '選んだもののどれかに一致'; });
 		assert(JSON.stringify(Object.keys(r.hints).sort()) === JSON.stringify(Object.keys(want).sort()), '検索の小窓(3) 軸は8つ（前提）', Object.keys(r.hints));
 		for (const a of Object.keys(want)) assert(r.hints[a] === want[a], '検索の小窓(3) ' + a + ' の説明文は「' + want[a] + '」', r.hints[a]);
 		assert(!r.oldTag && !r.oldDist && !r.hintEl, '検索の小窓(3) 小窓に古い文（「この軸のタグが無いスキル」「その距離のレースで発動する…」）が無い', { oldTag: r.oldTag, oldDist: r.oldDist, hintEl: r.hintEl });

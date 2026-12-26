@@ -253,7 +253,7 @@ export async function register273(env) {
 			await tap(page, 0, 0);
 			await page.click('.mc-save');
 			await page.waitForSelector('.mc-note');
-			assert((await page.textContent('.mc-note')) === 'OCRするには、テンプレートを選択してください' && !(await page.$('.mc-ask')), 'T273 テンプレートが無いときは、聞かずにそう知らせる');
+			assert((await page.textContent('.mc-note')) === 'OCRするには、②でスキルを選んでください' && !(await page.$('.mc-ask')), 'T273 テンプレートが無いときは、聞かずにそう知らせる');
 			await stubOcr(page, false);
 			await page.waitForTimeout(2200);
 			await page.click('.mc-save');
@@ -275,7 +275,7 @@ export async function register273(env) {
 			// テンプレートが未選択のときは聞かず、そう知らせる
 			await openColor(page);
 			await page.waitForSelector('.mc-note');
-			assert((await page.textContent('.mc-note')) === 'OCRするには、テンプレートを選択してください' && !(await page.$('.mc-ask')), 'T273 テンプレートが無いときは、聞かずにそう知らせる');
+			assert((await page.textContent('.mc-note')) === 'OCRするには、②でスキルを選んでください' && !(await page.$('.mc-ask')), 'T273 テンプレートが無いときは、聞かずにそう知らせる');
 			await closeColor(page);
 			await stubOcr(page);
 			await page.click('#stitch-result-content .stitch-color-btn >> nth=0');
