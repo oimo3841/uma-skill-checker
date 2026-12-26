@@ -148,7 +148,7 @@ export async function register351({ block, assert, browser, base, openPage, REPO
 				return { code: r.status, ng: r.stdout.split('\n').filter((l) => l.startsWith('[NG]')), out: r.stdout };
 			};
 			const good = run({ unplaced: [other] });
-			assert(good.code === 0 && good.ng.length === 0 && /名前だけのスキルが残る 1）/.test(good.out), 'T351(4) done の行に unplaced があっても通り、残っている枚数が出る', good.ng);
+			assert(good.code === 0 && good.ng.length === 0 && good.out.includes('名前だけのスキルが残る ' + (doc.entries.filter((e, i) => i !== at && e.status === 'done' && e.unplaced).length + 1) + '）'), 'T351(4) done の行に unplaced があっても通り、残っている枚数が出る', good.ng);
 			// 育成ウマ娘のイベント
 			fs.writeFileSync(file, JSON.stringify(doc, null, '\t'));
 			const tFile = path.join(dir, 'training-event-skills.json'), tDoc = json('data/training-event-skills.json');

@@ -196,8 +196,8 @@ export async function register43(env) {
 		const lowBack = new Set(lowA || []);
 		REC.equivalentPairs.forEach((p) => p.skillIds.forEach((id, i) => { if ((lowA || []).includes(id)) lowBack.add(p.skillIds[1 - i]); }));
 		const lowRows = all.filter((r) => lowBack.has(r.id));
-		assert(all.length === 31 && lowRows.length === 2 && lowRows.every((r) => r.state === 'on') && on === 26 + lowRows.length && out.length === 5 && /^追加するスキル 28種（合計 /.test(m.head),
-			'C-184→C-223 代表の編成A（逃げ×中山 芝2500m）: 緑6・シナリオ14・ためらい4・サポカ外5・斜行2＝31種、既定ON 28（Step 0 の実測 26 ＋ ①の Lv2 以下の白とその組の相手 2種）', { total: all.length, on, low: lowRows.map((r) => [r.id, r.state]), outside: out.length, head: m.head });
+		assert(all.length === 30 && lowRows.length === 2 && lowRows.every((r) => r.state === 'on') && on === 25 + lowRows.length && out.length === 4 && /^追加するスキル 27種（合計 /.test(m.head),
+			'C-184→C-223 代表の編成A（逃げ×中山 芝2500m）: 緑6・シナリオ14・ためらい4・サポカ外4・斜行2＝30種、既定ON 27（2026-12-27（T353）: 遊び心がサポカで得られるようになりサポカ外から外れた。25 ＋ ①の Lv2 以下の白とその組の相手 2種）', { total: all.length, on, low: lowRows.map((r) => [r.id, r.state]), outside: out.length, head: m.head });
 		// 重なり（サポカ外にも入っているレース場○）は緑スキル側に出る
 		const overlap = NONSUP.filter((id) => expG.includes(id));
 		assert(overlap.length === 0 || overlap.every((id) => ids('green').includes(id) && !out.includes(id)), 'C-184 サポカ外と重なるレース場○は、緑スキルの項目に出て、サポカ外の項目からは除く', overlap);

@@ -41,6 +41,10 @@ export async function register23(env) {
 			else sides.forEach((side) => side.forEach((r) => put(r, sides.every((s) => s.some((x) => x.skillId === r.skillId)))));
 			by.forEach((v) => out.push(Object.assign({ eventKey: 'uma:' + entry.umaId + '#' + idx }, v)));
 		});
+		// 名前だけ分かっているスキル（T351）は△
+		(entry.unplaced || []).forEach((r) => {
+			out.push({ eventKey: 'uma:' + entry.umaId + '#seeded', skillId: r.skillId, sure: false, hintLevel: r.hintLevel });
+		});
 		return out;
 	};
 	const norm = (list) => list.map((x) => [x.eventKey, x.skillId, x.sure ? 1 : 0, x.hintLevel].join('|')).sort();

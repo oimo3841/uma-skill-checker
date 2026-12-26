@@ -208,17 +208,25 @@ export async function register28(env) {
 
 	await block('サポカ外(7) パッシブも①の距離で絞る: 遊び心（ex-0990）は短距離の①では「サポカ外」に出ず、中距離・長距離では出る／①の条件なしでは全種から低効果・緑スキルに出るものを除いたもの', async () => {
 		const YU = 'ex-0990';
+		// 遊び心はサポカのヒントで得られるようになり、今の一覧には無い。パッシブで距離のタグが一部だけの例がほかに無いので、一覧に足して見る
+		const route = async (page) => {
+			await page.route('**/data/non-support-skills.json*', async (r) => {
+				const doc = await (await r.fetch()).json();
+				doc.entries.push({ skillId: YU, name: skillOf(YU).name });
+				await r.fulfill({ json: doc });
+			});
+		};
 		assert((skillOf(YU).tags.passive || []).length > 0 && skillOf(YU).tags.distance.join() === 'long,medium', 'サポカ外(7) 前提: 遊び心はパッシブで、距離のタグは長距離・中距離', skillOf(YU).tags);
 		assert(!LOW.has(YU), 'サポカ外(7) 前提: 遊び心は低効果ではない', true);
 		for (const [d, want] of [['short', false], ['medium', true], ['long', true]]) {
-			const sp = await openSp({ roster: { skillFilter: { distance: d } } });
+			const sp = await openSp({ roster: { skillFilter: { distance: d } }, route });
 			const r = await pressOutside(sp.page);
 			assert(r.open && r.outside.some((x) => x.id === YU) === want, 'サポカ外(7) 距離 ' + d + ': 遊び心は候補に' + (want ? '出る' : '出ない'), r.outside.map((x) => x.id));
 			await sp.ctx.close();
 		}
-		const sp = await openSp({ roster: {} });
+		const sp = await openSp({ roster: {}, route });
 		const r = await pressOutside(sp.page);
-		assert(r.open && r.outside.some((x) => x.id === YU) && r.outside.length === NS_IDS.filter((id) => !LOW.has(id)).length, 'サポカ外(7) ①の条件なしでは、パッシブも含む全' + NS_IDS.length + '種から低効果を除いたもの', r.outside.length);
+		assert(r.open && r.outside.some((x) => x.id === YU) && r.outside.length === NS_IDS.filter((id) => !LOW.has(id)).length + 1, 'サポカ外(7) ①の条件なしでは、パッシブも含む全' + NS_IDS.length + '種から低効果を除いたもの', r.outside.length);
 		await sp.ctx.close();
 	});
 
