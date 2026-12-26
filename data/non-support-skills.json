@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-12-01a",
+	"dataVersion": "2026-12-27b",
 	"category": "nonSupportSkill",
 	"entries": [
 		{
@@ -99,10 +99,6 @@
 			"name": "連綿"
 		},
 		{
-			"skillId": "ex-0990",
-			"name": "遊び心"
-		},
-		{
 			"skillId": "ex-1673",
 			"name": "規格外"
 		},
@@ -121,6 +117,10 @@
 		{
 			"skillId": "ex-1714",
 			"name": "閃脚気鋭・序"
+		},
+		{
+			"skillId": "ex-1732",
+			"name": "想いのままに"
 		}
 	]
 }

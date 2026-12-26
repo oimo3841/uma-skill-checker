@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-12-01a",
+	"dataVersion": "2026-12-27b",
 	"category": "trainingEventSkill",
 	"entries": [
 		{
@@ -30063,6 +30063,36 @@
 							]
 						}
 					]
+				}
+			]
+		},
+		{
+			"umaId": "uma-0277",
+			"status": "done",
+			"events": [],
+			"unplaced": [
+				{
+					"skillId": "ex-0531",
+					"name": "立ち合い"
+				},
+				{
+					"skillId": "159",
+					"name": "遊びはおしまいっ！"
+				}
+			]
+		},
+		{
+			"umaId": "uma-0278",
+			"status": "done",
+			"events": [],
+			"unplaced": [
+				{
+					"skillId": "245",
+					"name": "たぎる血潮"
+				},
+				{
+					"skillId": "307",
+					"name": "登竜門"
 				}
 			]
 		}

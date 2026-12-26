@@ -1,6 +1,6 @@
 {
 	"category": "skillEffectLevel",
-	"dataVersion": "2026-11-30b",
+	"dataVersion": "2026-12-27b",
 	"stages": [
 		{
 			"key": "ほんのちょっと",
@@ -9183,6 +9183,76 @@
 			"skillId": "ex-1731",
 			"name": "閃脚気鋭・破",
 			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1732",
+			"name": "想いのままに",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1733",
+			"name": "先触れ",
+			"maxStage": "ちょっと"
+		},
+		{
+			"skillId": "ex-1734",
+			"name": "手ごたえ上々",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1735",
+			"name": "芝直線○",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1736",
+			"name": "芝コーナー○",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1737",
+			"name": "沸き立つ感情",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1738",
+			"name": "新風の旗印",
+			"maxStage": "少し"
+		},
+		{
+			"skillId": "ex-1739",
+			"name": "万事快調",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1740",
+			"name": "高雅たれ、不撓たれ",
+			"maxStage": "少し"
+		},
+		{
+			"skillId": "ex-1742",
+			"name": "舞いて踊りて天翔けの夢",
+			"maxStage": "すごく"
+		},
+		{
+			"skillId": "ex-1745",
+			"name": "雲上の杜若",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1746",
+			"name": "焔蝶乱舞",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1747",
+			"name": "不滅の熾火",
+			"maxStage": "すごく"
+		},
+		{
+			"skillId": "ex-1748",
+			"name": "燎原に舞う白鳥",
+			"maxStage": "すごく"
 		}
 	],
 	"note": "スキルの効果量の段階。ゲーム内で表示される説明文の効果の大きさを表す語から決めた、そのスキルに含まれる最も大きい効果の段階（maxStage）。stages は小さい順で、rank が大きいほど効果が大きい。「副詞なし」は効果の大きさを表す語が付かないもの。時間の表現（少しの間など）は数えない。maxStage が null のものは段階を決めていない（効果の表現が無い、または stages に無い大きさの表現を含む）。rank が lowEffectMax.rank 以下のものを低効果とする。ここに無い skillId は未収録。"

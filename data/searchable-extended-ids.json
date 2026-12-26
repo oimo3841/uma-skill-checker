@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-12-01a",
+	"dataVersion": "2026-12-27b",
 	"category": "searchableExtendedId",
 	"entries": [
 		{
@@ -93,6 +93,26 @@
 		{
 			"skillId": "ex-1716",
 			"name": "勝利の糸口"
+		},
+		{
+			"skillId": "ex-1732",
+			"name": "想いのままに"
+		},
+		{
+			"skillId": "ex-1733",
+			"name": "先触れ"
+		},
+		{
+			"skillId": "ex-1734",
+			"name": "手ごたえ上々"
+		},
+		{
+			"skillId": "ex-1735",
+			"name": "芝直線○"
+		},
+		{
+			"skillId": "ex-1736",
+			"name": "芝コーナー○"
 		}
 	]
 }

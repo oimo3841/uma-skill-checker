@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-11-30a",
+	"dataVersion": "2026-12-27b",
 	"category": "skillEvolution",
 	"entries": [
 		{
@@ -4831,6 +4831,38 @@
 			"baseSkillId": "ex-1718",
 			"evolvedSkillIds": [
 				"ex-1730"
+			]
+		},
+		{
+			"kind": "uma",
+			"umaId": "uma-0277",
+			"baseSkillId": "ex-0007",
+			"evolvedSkillIds": [
+				"ex-1745"
+			]
+		},
+		{
+			"kind": "uma",
+			"umaId": "uma-0277",
+			"baseSkillId": "ex-0427",
+			"evolvedSkillIds": [
+				"ex-1746"
+			]
+		},
+		{
+			"kind": "uma",
+			"umaId": "uma-0278",
+			"baseSkillId": "ex-0632",
+			"evolvedSkillIds": [
+				"ex-1747"
+			]
+		},
+		{
+			"kind": "uma",
+			"umaId": "uma-0278",
+			"baseSkillId": "ex-1737",
+			"evolvedSkillIds": [
+				"ex-1748"
 			]
 		},
 		{

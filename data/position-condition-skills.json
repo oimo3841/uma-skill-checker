@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-12-20a",
+	"dataVersion": "2026-12-26a",
 	"category": "positionCondition",
 	"note": "脚質が逃げのとき、検索とオススメから外すスキル（発動に中団・後方の位置が要るもの）。公式の説明文の位置の語から決めた独自の分類。脚質のタグ（＜作戦・…＞）を持つスキルは脚質の絞り込みで外れるので載せない。kept は、説明文に中団・後方があるが外さないもの。足すときは dataVersion と js/uma-skill-deck-core.js の DATA_JSON_VERSIONS を上げる。check:catalog が漏れを確かめる。",
 	"entries": [
@@ -39,7 +39,8 @@
 		{"skillId":"344","name":"プレリュード","position":"中団"},
 		{"skillId":"394","name":"いざ我が道へ！","position":"中団"},
 		{"skillId":"410","name":"ここが狙い目","position":"中団"},
-		{"skillId":"411","name":"元気バクハツ","position":"中団"}
+		{"skillId":"411","name":"元気バクハツ","position":"中団"},
+		{"skillId":"ex-1734","name":"手ごたえ上々","position":"中団"}
 	],
 	"kept": [
 		{"skillId":"419","name":"夢の途中","reason":"中団以前は逃げでも満たせる"},

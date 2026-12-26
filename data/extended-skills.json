@@ -1,7 +1,7 @@
 {
-	"dataVersion": "2026-11-30b",
+	"dataVersion": "2026-12-27b",
 	"category": "extendedSkill",
-	"nextSerial": "ex-1732",
+	"nextSerial": "ex-1749",
 	"note": "マスター（uma-skill-deck-skills.json）の445種に無いスキル。name はゲーム画面の表示そのまま（全角・半角・中黒「・」を含めて変えない）。id は保存済みの比較シートが指し続ける不変の鍵なので、表記を直しても id は変えない。更新は「既存の行は id を引き継いで中身を直す」「新しいものは末尾に足して nextSerial を1つ進める」の2つだけで、既存の行は消さない。tagsPending が付いている間は8軸のタグが未設定で、条件での絞り込みの母集団には入れない（8軸すべてが空のタグは「条件を持たない＝万能スキル」という別の意味になるため、未設定はこの印で示す）。tagsPending と tags はどちらか一方だけを持つ。形は npm run check:catalog が確かめる。",
 	"entries": [
 		{
@@ -35817,6 +35817,362 @@
 				"trackVenue": [],
 				"effect": [
 					"accel_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1732",
+			"name": "想いのままに",
+			"tags": {
+				"distance": [],
+				"style": [
+					"oikomi"
+				],
+				"surface": [],
+				"phase": [
+					"second_half"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1733",
+			"name": "先触れ",
+			"tags": {
+				"distance": [
+					"medium"
+				],
+				"style": [],
+				"surface": [],
+				"phase": [
+					"mid"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1734",
+			"name": "手ごたえ上々",
+			"tags": {
+				"distance": [],
+				"style": [],
+				"surface": [],
+				"phase": [
+					"mid"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1735",
+			"name": "芝直線○",
+			"tags": {
+				"distance": [],
+				"style": [],
+				"surface": [
+					"turf"
+				],
+				"phase": [],
+				"coursePos": [
+					"straight"
+				],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1736",
+			"name": "芝コーナー○",
+			"tags": {
+				"distance": [],
+				"style": [],
+				"surface": [
+					"turf"
+				],
+				"phase": [],
+				"coursePos": [
+					"corner"
+				],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1737",
+			"name": "沸き立つ感情",
+			"tags": {
+				"distance": [],
+				"style": [
+					"oikomi"
+				],
+				"surface": [],
+				"phase": [
+					"second_half"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1738",
+			"name": "新風の旗印",
+			"tags": {
+				"distance": [
+					"medium"
+				],
+				"style": [],
+				"surface": [],
+				"phase": [
+					"mid"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1739",
+			"name": "万事快調",
+			"tags": {
+				"distance": [],
+				"style": [],
+				"surface": [],
+				"phase": [
+					"mid"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1740",
+			"name": "高雅たれ、不撓たれ",
+			"tags": {
+				"distance": [],
+				"style": [],
+				"surface": [],
+				"phase": [
+					"final_stage",
+					"mid"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward",
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1742",
+			"name": "舞いて踊りて天翔けの夢",
+			"tags": {
+				"distance": [],
+				"style": [],
+				"surface": [],
+				"phase": [],
+				"coursePos": [
+					"final_corner"
+				],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			},
+			"raceDistance": {
+				"min": 2000,
+				"scope": "part"
+			}
+		},
+		{
+			"id": "ex-1745",
+			"name": "雲上の杜若",
+			"tags": {
+				"distance": [],
+				"style": [
+					"nige",
+					"senko"
+				],
+				"surface": [],
+				"phase": [
+					"second_half"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"target_speed_up"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1746",
+			"name": "焔蝶乱舞",
+			"tags": {
+				"distance": [
+					"medium",
+					"mile"
+				],
+				"style": [],
+				"surface": [],
+				"phase": [
+					"late"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			}
+		},
+		{
+			"id": "ex-1747",
+			"name": "不滅の熾火",
+			"tags": {
+				"distance": [],
+				"style": [
+					"oikomi"
+				],
+				"surface": [
+					"turf"
+				],
+				"phase": [
+					"lastspurt"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
+				],
+				"scenario": [],
+				"passive": [],
+				"distanceMark": []
+			},
+			"raceDistance": {
+				"min": 2000,
+				"scope": "all"
+			}
+		},
+		{
+			"id": "ex-1748",
+			"name": "燎原に舞う白鳥",
+			"tags": {
+				"distance": [],
+				"style": [
+					"oikomi"
+				],
+				"surface": [],
+				"phase": [
+					"second_half"
+				],
+				"coursePos": [],
+				"rarity": [],
+				"inherited": [],
+				"environment": [],
+				"trackVenue": [],
+				"effect": [
+					"move_forward"
 				],
 				"scenario": [],
 				"passive": [],

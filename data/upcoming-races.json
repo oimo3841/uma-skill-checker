@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-12-22a",
+	"dataVersion": "2026-12-26a",
 	"category": "upcomingRace",
 	"note": "これから開催されるレースの一覧（公式のお知らせで公開された条件だけ。公開されていない項目は null）。オススメサポのレース条件に使う。並びは画面に出す順。過ぎたレースは、データ更新の作業で手で入れ替える。値の語はスキルのタグと同じ（venue は trackVenue、direction・season・weather・ground・time は environment、surface はバ場、distanceCategory は距離）。course（inner／outer）は表示だけに使う。time は、昼のレースでナイターのスキルを外すときだけ使う。rule は特殊ルール（no_debuff＝デバフなし）。",
 	"races": [
@@ -95,16 +95,16 @@
 			"name": "チャンピオンズミーティング MILE",
 			"date": null,
 			"dateLabel": "3月下旬",
-			"venue": null,
+			"venue": "track_tokyo",
 			"surface": "turf",
-			"distance": null,
+			"distance": 1600,
 			"distanceCategory": "mile",
-			"direction": null,
+			"direction": "left_turn",
 			"course": null,
-			"season": null,
-			"weather": null,
-			"ground": null,
-			"time": null,
+			"season": "season_spring",
+			"weather": "weather_sunny",
+			"ground": "ground_good",
+			"time": "time_day",
 			"rule": "no_debuff"
 		},
 		{
@@ -140,6 +140,23 @@
 			"ground": null,
 			"time": null,
 			"rule": null
+		},
+		{
+			"id": "race-0009",
+			"name": "チャンピオンズミーティング CLASSIC",
+			"date": null,
+			"dateLabel": "6月下旬",
+			"venue": null,
+			"surface": "turf",
+			"distance": null,
+			"distanceCategory": "medium",
+			"direction": null,
+			"course": null,
+			"season": null,
+			"weather": null,
+			"ground": null,
+			"time": null,
+			"rule": "no_debuff"
 		}
 	]
 }

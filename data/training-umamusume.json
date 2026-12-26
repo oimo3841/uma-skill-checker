@@ -1,7 +1,7 @@
 {
-	"dataVersion": "2026-11-30a",
+	"dataVersion": "2026-12-27b",
 	"category": "trainingUmamusume",
-	"nextSerial": "uma-0277",
+	"nextSerial": "uma-0279",
 	"note": "育成ウマ娘（勝負服ごと）。initialSkills は★ごとの初期スキルで、minStar が現在の★以下の行のうち minStar が最大のものを使う（各行はその★での全部であって、前の行との差分ではない）。awakeningSkills は覚醒レベルごと。スキルの参照は skillId が本体で、name は照合のための控え（表示には使わない）。skillId はマスター（uma-skill-deck-skills.json）か拡張スキル（extended-skills.json）のどちらかの id。dataStatus は done（確かめて載せた）／none（無いと確かめた）／pending（未確認）。更新は「既存の行は id を引き継いで中身を直す」「新しいものは末尾に足して nextSerial を1つ進める」の2つだけで、既存の行は消さない。形は npm run check:catalog が確かめる。releaseOrder は実装の順の番号（整数）で、1 がいちばん古く、新しいほど大きい（重複・欠番なし）。同じお知らせで2人が実装されたときは、お知らせで先に書かれている方が大きい番号。新しい衣装は、公式のお知らせのガチャの告知の日付の順で、今の最大の次から続ける。実装日（日付）は持たない。",
 	"entries": [
 		{
@@ -21579,6 +21579,160 @@
 				"awakening": "done"
 			},
 			"releaseOrder": 275
+		},
+		{
+			"id": "uma-0277",
+			"title": "青藍なるアネモネ",
+			"charaName": "ヴィルシーナ",
+			"initialStar": 3,
+			"initialSkills": [
+				{
+					"minStar": 3,
+					"skills": [
+						{
+							"skillId": "ex-1740",
+							"name": "高雅たれ、不撓たれ"
+						}
+					]
+				}
+			],
+			"awakeningSkills": [
+				{
+					"level": 0,
+					"skills": [
+						{
+							"skillId": "40",
+							"name": "ペースアップ"
+						},
+						{
+							"skillId": "357",
+							"name": "灯を胸に"
+						},
+						{
+							"skillId": "179",
+							"name": "下り坂巧者"
+						}
+					]
+				},
+				{
+					"level": 2,
+					"skills": [
+						{
+							"skillId": "260",
+							"name": "素直な一歩"
+						}
+					]
+				},
+				{
+					"level": 3,
+					"skills": [
+						{
+							"skillId": "ex-0007",
+							"name": "アガッてきた！"
+						}
+					]
+				},
+				{
+					"level": 4,
+					"skills": [
+						{
+							"skillId": "156",
+							"name": "シンパシー"
+						}
+					]
+				},
+				{
+					"level": 5,
+					"skills": [
+						{
+							"skillId": "ex-0427",
+							"name": "燃ゆる魂"
+						}
+					]
+				}
+			],
+			"dataStatus": {
+				"initial": "done",
+				"awakening": "done"
+			},
+			"releaseOrder": 278
+		},
+		{
+			"id": "uma-0278",
+			"title": "レゾルート・スワン",
+			"charaName": "ウインバリアシオン",
+			"initialStar": 3,
+			"initialSkills": [
+				{
+					"minStar": 3,
+					"skills": [
+						{
+							"skillId": "ex-1742",
+							"name": "舞いて踊りて天翔けの夢"
+						}
+					]
+				}
+			],
+			"awakeningSkills": [
+				{
+					"level": 0,
+					"skills": [
+						{
+							"skillId": "281",
+							"name": "急襲"
+						},
+						{
+							"skillId": "56",
+							"name": "仕掛け抜群"
+						},
+						{
+							"skillId": "ex-1732",
+							"name": "想いのままに"
+						}
+					]
+				},
+				{
+					"level": 2,
+					"skills": [
+						{
+							"skillId": "247",
+							"name": "推力十分"
+						}
+					]
+				},
+				{
+					"level": 3,
+					"skills": [
+						{
+							"skillId": "ex-0632",
+							"name": "烈火の如く"
+						}
+					]
+				},
+				{
+					"level": 4,
+					"skills": [
+						{
+							"skillId": "156",
+							"name": "シンパシー"
+						}
+					]
+				},
+				{
+					"level": 5,
+					"skills": [
+						{
+							"skillId": "ex-1737",
+							"name": "沸き立つ感情"
+						}
+					]
+				}
+			],
+			"dataStatus": {
+				"initial": "done",
+				"awakening": "done"
+			},
+			"releaseOrder": 277
 		}
 	]
 }
