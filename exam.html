@@ -57,8 +57,10 @@
 	<script src="js/ocr-pool.js?v=2026-12-23a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
+	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
+	<script src="js/update-log.js?v=2026-12-26a"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-25a"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-26a"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -1401,7 +1403,8 @@
 		</div>
 
 		<!-- お知らせの小窓。履歴の中に30日以内の未読があれば自動で出て、ツール切替のメニューの「お知らせ」からいつでも読み直せる。
-		     ✕・OK・背景・Esc のどれで閉じても既読になる。 -->
+		     ✕・OK・背景・Esc のどれで閉じても既読になる（「更新履歴」のタブだけを見て閉じたときは、既読にしない）。
+		     上の「更新履歴」「お知らせ」のタブと、更新履歴の一覧は js/update-log.js が作る。 -->
 		<div id="ui-notice-backdrop" class="uma-overlay-backdrop" hidden onclick="closeUiNotice()"></div>
 		<div id="ui-notice" class="uma-overlay notice-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="ui-notice-title-edition">
 			<button type="button" class="notice-close inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer" onclick="closeUiNotice()" aria-label="閉じる">
@@ -8721,6 +8724,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			const dlg = document.getElementById('ui-notice');
 			if (!dlg) return;
 			UmaAnnounce.mountChrome(dlg);
+			UmaUpdateLog.mountTabs(dlg, selectNoticeTab);
 			dlg.addEventListener('click', (e) => {
 				const b = e.target.closest && e.target.closest('[data-notice-nav]');
 				if (b) navUiNotice(b.getAttribute('data-notice-nav'));

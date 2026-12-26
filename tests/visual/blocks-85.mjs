@@ -125,6 +125,7 @@ export async function register85(env) {
 					await r.page.click('#tool-dropdown-btn');
 					await r.page.waitForTimeout(200);
 					await r.page.click('#announce-menu-btn');
+					await r.page.click('#ui-notice-tab-notice');   // 先に開くのは「更新履歴」のタブ
 					await r.page.waitForTimeout(200);
 				}
 				const d = await dlg(r.page);
@@ -165,6 +166,7 @@ export async function register85(env) {
 					await r.page.click('#tool-dropdown-btn');
 					await r.page.waitForTimeout(200);
 					await r.page.click('#announce-menu-btn');
+					await r.page.click('#ui-notice-tab-notice');   // 先に開くのは「更新履歴」のタブ
 					await r.page.waitForTimeout(200);
 					const dm = await dlg(r.page);
 					assert(dm.open && dm.kind === 'stitch', `T55お知らせ(3) ${day.label}: メニューの「お知らせ」からは (c) が開く`, JSON.stringify({ open: dm.open, kind: dm.kind }));

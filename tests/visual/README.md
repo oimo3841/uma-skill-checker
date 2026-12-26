@@ -134,6 +134,7 @@ npm run test:visual:capture -- after --compare   # 変更後＋前後比較画�
    `shell.css` は `[hidden]` の規則と `prefers-reduced-motion` の中だけに限る（F-13）
 7. 個人情報の混入・8. 恒久ルールの2か所の一致・9. push の関門・10. `data/` の形
 11. `test:select` が出す塊の番号が `run-smoke.mjs` と一致するか（`node scripts/select-blocks.mjs --check-numbers`）
+12. 両ページの同じ関数・13. 説明文の中の作業の経緯・14. 更新履歴の書き忘れ（どれも `tests/refactor/README.md`）
 
 4 で名前が挙がったものは、**必ず実物を見て判断すること**。
 JS が自分で作った要素に同じクラスを付けているだけ、という誤検知もある。

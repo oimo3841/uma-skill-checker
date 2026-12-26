@@ -144,6 +144,7 @@ export async function register20e(env) {
 				const menu = await page.evaluate(() => { const b = document.getElementById('announce-menu-btn'); const r = b.getBoundingClientRect(); const m = document.getElementById('tool-dropdown-menu').getBoundingClientRect(); return { text: b.textContent.trim(), w: r.width, h: r.height, inMenu: r.left >= m.left - 0.5 && r.right <= m.right + 0.5 && r.bottom <= m.bottom + 0.5, menuVisible: !document.getElementById('tool-dropdown-menu').classList.contains('hidden'), vw: document.documentElement.clientWidth, right: r.right }; });
 				assert(menu.text === 'お知らせ' && menu.menuVisible && menu.inMenu && menu.h >= 36 && menu.right <= menu.vw, '微調整2E4(' + t.name + '・' + w + 'px): メニューに「お知らせ」の項目がある（メニューの枠の中・押せる大きさ）', menu);
 				await page.click('#announce-menu-btn');
+				await page.click('#ui-notice-tab-notice');   // 先に開くのは「更新履歴」のタブ
 				await page.waitForTimeout(150);
 				const st = await page.evaluate(() => ({ open: !document.getElementById('ui-notice').hidden, kind: uiNoticeKind, menuHidden: document.getElementById('tool-dropdown-menu').classList.contains('hidden') }));
 				assert(st.open && st.kind === 'edition' && st.menuHidden, '微調整2E4(' + t.name + '・' + w + 'px): 押すと2nd Edition の告知が出て、メニューは閉じる', st);

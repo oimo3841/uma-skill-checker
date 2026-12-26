@@ -30,6 +30,9 @@ const blockNumbers = new Promise((done) => execFile(process.execPath, [path.join
 // §12・§13 の見張り。これも同時に進める
 const watching = new Promise((done) => execFile(process.execPath, ['--expose-internals', '--no-warnings', path.join(REPO_ROOT, 'tests/refactor/watch-cli.mjs')], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 1 << 26 },
 	(err, stdout, stderr) => { try { done(JSON.parse(stdout)); } catch (e) { const m = '見張りの道具が動かない: ' + (stderr || String(err)).slice(-400); done({ sameError: m, marksError: m }); } }));
+// §14 の確かめ。これも同時に進める
+const updateLog = new Promise((done) => execFile(process.execPath, ['--expose-internals', '--no-warnings', path.join(REPO_ROOT, 'tests/refactor/check-update-log.mjs')], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 1 << 26 },
+	(err, stdout, stderr) => done({ ok: !err && stdout.includes('=== 更新履歴: OK ==='), out: (stdout + stderr).trim() })));
 function head(p) {
 	const r = spawnSync('git', ['show', 'HEAD:' + p], { cwd: REPO_ROOT, encoding: 'utf8' });
 	return r.status === 0 ? r.stdout : '';
@@ -68,6 +71,7 @@ const PAGE_SHARED = [
 	{ file: 'js/ocr-page-shared.js', version: /OCR_PAGE_SHARED_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
 	// T310: core が作る部品の見た目の指定（CSS の文字列）を分けたもの。core より前に読む（順は §1 の最後で見る）
 	{ file: 'js/uma-skill-deck-styles.js', version: /UMA_SKILL_DECK_STYLES_JS_VERSION = '([^']+)'/, pages: ['special.html', 'uma-skill-deck.html', 'card-event-input.html'], from: 'js/uma-skill-deck-core.js' },
+	{ file: 'js/update-log.js', version: /UPDATE_LOG_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html', 'deck-alpha.html'] },
 ].map((x) => ({ ...x, exists: fs.existsSync(path.join(REPO_ROOT, x.file)) }));
 const sharedOf = (p) => PAGE_SHARED.filter((x) => x.exists && (x.pages.includes(p) || x.from === p)).map((x) => x.file);
 ALL_JS.push(...PAGE_SHARED.filter((x) => x.exists).map((x) => x.file));
@@ -814,6 +818,13 @@ console.log('\n=== 13. 説明文の中の作業の経緯 ===');
 		if (places.size > 20) console.log('     ほか ' + (places.size - 20) + '行');
 		console.log('       直し方: いつ・どの作業で決めたかは消し（commit と記録に残る）、知らずに直すと壊れる理由だけを書く');
 	}
+}
+
+console.log('\n=== 14. 更新履歴の書き忘れ ===');
+{
+	const r = await updateLog;
+	console.log(r.out.split('\n').filter((l) => !l.startsWith('=== ')).join('\n'));
+	check(r.ok, '製品を変えた作業には、更新履歴の行（js/update-log.js）か、載せない理由がある');
 }
 
 if (warnings.length > 0) {
