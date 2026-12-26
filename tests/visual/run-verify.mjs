@@ -68,6 +68,8 @@ const PAGE_SHARED = [
 	{ file: 'js/ocr-page-shared.js', version: /OCR_PAGE_SHARED_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
 	// T310: core が作る部品の見た目の指定（CSS の文字列）を分けたもの。core より前に読む（順は §1 の最後で見る）
 	{ file: 'js/uma-skill-deck-styles.js', version: /UMA_SKILL_DECK_STYLES_JS_VERSION = '([^']+)'/, pages: ['special.html', 'uma-skill-deck.html', 'card-event-input.html'], from: 'js/uma-skill-deck-core.js' },
+	// T341: オススメサポの探索の部品を分けたもの。core より前に読む（Deck α は data-next で読む。版は blocks-341 が見る）
+	{ file: 'js/support-engine.js', version: /SUPPORT_ENGINE_JS_VERSION = '([^']+)'/, pages: ['special.html', 'uma-skill-deck.html', 'card-event-input.html'], from: 'js/uma-skill-deck-core.js' },
 ].map((x) => ({ ...x, exists: fs.existsSync(path.join(REPO_ROOT, x.file)) }));
 const sharedOf = (p) => PAGE_SHARED.filter((x) => x.exists && (x.pages.includes(p) || x.from === p)).map((x) => x.file);
 ALL_JS.push(...PAGE_SHARED.filter((x) => x.exists).map((x) => x.file));
@@ -267,13 +269,15 @@ for (const x of PAGE_SHARED) {
 	check(!!x.ver, x.file + ' に版の定数（' + x.version.source.split(' ')[0] + '）がある', x.ver);
 	for (const p of x.pages) { const q = links(p); check(q.length === 1 && q[0] === x.ver, `${p} の ${name} の ?v= が ${x.ver}`, q); }
 }
-// T310: core を読むページは、どれも（lab/ のモックも）見た目の指定（js/uma-skill-deck-styles.js）を core より前に読む。
+// T310・T341: core を読むページは、どれも（lab/ のモックも）見た目の指定（js/uma-skill-deck-styles.js）と探索の部品（js/support-engine.js）を core より前に読む。
 // 片方だけ読むと core が止まるが、ページを開かなくても、ここで分かるようにする
 {
 	const src = (p) => [...read(p).replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b[^>]*\bsrc="([^"?]*)/g)].map((m) => m[1]);
 	const pages = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.html'], { cwd: REPO_ROOT, encoding: 'utf8' }).split('\n').filter((p) => p && fs.existsSync(path.join(REPO_ROOT, p)));
-	const at = pages.map((p) => { const s = src(p); return { p, core: s.findIndex((x) => x.endsWith('js/uma-skill-deck-core.js')), css: s.findIndex((x) => x.endsWith('js/uma-skill-deck-styles.js')) }; }).filter((x) => x.core >= 0 || x.css >= 0);
-	check(at.length > 0 && at.every((x) => x.css >= 0 && x.css < x.core), 'core.js を読むページは、見た目の指定（js/uma-skill-deck-styles.js）を core.js より前に読む（' + at.map((x) => x.p).join('・') + '）', at.filter((x) => !(x.css >= 0 && x.css < x.core)));
+	for (const [file, label] of [['js/uma-skill-deck-styles.js', '見た目の指定'], ['js/support-engine.js', '探索の部品']]) {
+		const at = pages.map((p) => { const s = src(p); return { p, core: s.findIndex((x) => x.endsWith('js/uma-skill-deck-core.js')), css: s.findIndex((x) => x.endsWith(file)) }; }).filter((x) => x.core >= 0 || x.css >= 0);
+		check(at.length > 0 && at.every((x) => x.css >= 0 && x.css < x.core), 'core.js を読むページは、' + label + '（' + file + '）を core.js より前に読む（' + at.map((x) => x.p).join('・') + '）', at.filter((x) => !(x.css >= 0 && x.css < x.core)));
+	}
 }
 check(masterJsonVer === masterVer,
 	'js/uma-skill-deck-core.js の MASTER_JSON_VERSION がマスターの masterVersion と一致',

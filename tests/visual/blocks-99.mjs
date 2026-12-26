@@ -23,7 +23,7 @@ export async function register99(env) {
 	const UMAS = JSON.parse(read('data/training-umamusume.json')).entries;
 	const UMA = new Map(UMAS.map((u) => [u.id, u]));
 	const shortOf = (id) => ABBR.get(id) || Array.from(UMA.get(id).charaName).slice(0, 5).join('');
-	const NEW_FILES = ['deck-alpha.html', 'deck-alpha-register.html', 'js/deck-alpha-data.js', 'js/deck-alpha-core.js', 'js/deck-alpha.js', 'js/deck-alpha-register.js', 'css/deck-alpha.css', 'data/deck-alpha/uma-abbrev.json'];
+	const NEW_FILES = ['deck-alpha.html', 'deck-alpha-register.html', 'js/deck-alpha-data.js', 'js/deck-alpha-core.js', 'js/deck-alpha.js', 'js/deck-alpha-support.js', 'js/deck-alpha-register.js', 'css/deck-alpha.css', 'data/deck-alpha/uma-abbrev.json'];
 
 	await block('T88 Deck α ―― 版の一致・略称のデータ・どこからもリンクしない・「家系」が無い', async () => {
 		// 版: HTML の ?v= と各 JS の定数・CSS の印が同じ（恒久ルール4 の3点一致を、このページの分だけここで見る）

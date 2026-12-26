@@ -226,6 +226,7 @@ import { register307 } from './blocks-307.mjs';
 import { register308 } from './blocks-308.mjs';
 import { register309 } from './blocks-309.mjs';
 import { register331 } from './blocks-331.mjs';
+import { register341 } from './blocks-341.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15566,6 +15567,8 @@ await register308({ block, assert, browser, base, openPage });
 await register309({ block, assert, browser, base, openPage });
 // T331: 総点検で見つかった不具合8件の直し（見出しは「T331」）。tests/visual/blocks-331.mjs
 await register331({ block, assert, browser, base, openPage, seedSpecialResults });
+// T341: Deck (αテスト) の技能試験の表の「オススメサポ」（見出しは「T341」）。tests/visual/blocks-341.mjs
+await register341({ block, assert, browser, base, openPage, REPO_ROOT });
 
 await browser.close();
 await close();
