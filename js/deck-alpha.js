@@ -15,7 +15,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-26a';
+	const DECK_ALPHA_JS_VERSION = '2026-12-26b';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -548,7 +548,7 @@
 	function nav(fn) { if (curView) stack.push(curView); curView = fn; fn(); }
 	function back() { const fn = stack.pop(); curView = fn || null; if (fn) fn(); else closeSheet(); }
 	function openSheet(html, focusSel) {
-		$('#sheetIn').innerHTML = html; $('#sheet').hidden = false; $('#scrim').hidden = false; $('#sheet').scrollTop = 0;
+		$('#sheetIn').innerHTML = html; $('#sheet').hidden = false; $('#scrim').hidden = false; $('#sheet').scrollTop = 0; $('#sheet').classList.remove('imgsheet');
 		const acts = $('#sheetIn .acts'); if (acts && stack.length) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = '戻る'; b.setAttribute('data-back', ''); b.style.flex = '0 0 auto'; acts.insertBefore(b, acts.firstChild); }
 		const c = $('#sheetIn ' + (focusSel || '.acts .btn')); if (c) c.focus({ preventScroll: true });
 	}
@@ -768,8 +768,19 @@
 	$('#setBtn').onclick = openSetPicker;
 	function openTool() {
 		nav(() => {
-			openSheet('<h2 id="sheetTitle">ツール切り替え</h2><div class="list"><a href="special.html" data-tool><span>UmaStar OCR</span></a><a href="exam.html" data-tool><span>UmaExam</span></a><div><span><b>Deck (αテスト)</b></span><span class="sc">選択中</span></div></div>' +
+			openSheet('<h2 id="sheetTitle">ツール切り替え</h2><div class="list"><a href="special.html" data-tool><span>UmaStar OCR</span></a><a href="exam.html" data-tool><span>UmaExam</span></a><div><span><b>Deck (αテスト)</b></span><span class="sc">選択中</span></div><button type="button" id="logOpen"><span>更新履歴</span></button></div>' +
 				'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
+			$('#logOpen').onclick = openLog;
+			bindClose();
+		});
+	}
+	/** 更新履歴（UmaStar・UmaExam のお知らせの小窓と同じ一覧。js/update-log.js） */
+	function openLog() {
+		nav(() => {
+			openSheet('<h2 id="sheetTitle">更新履歴</h2><div id="updateLog"></div><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
+			window.UmaUpdateLog.fill($('#updateLog'));
+			// imgsheet … 小窓の下の余白を下のボタンの帯の側で持つ（送ったとき、帯の下に字がのぞかないように）
+			$('#sheet').classList.add('imgsheet');
 			bindClose();
 		});
 	}

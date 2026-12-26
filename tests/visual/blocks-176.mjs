@@ -140,6 +140,7 @@ export async function register176(env) {
 				await r.page.click('#tool-dropdown-btn');
 				await r.page.waitForTimeout(200);
 				await r.page.click('#announce-menu-btn');
+				await r.page.click('#ui-notice-tab-notice');   // 先に開くのは「更新履歴」のタブ
 				await r.page.waitForTimeout(250);
 				const dm = await dlg(r.page);
 				assert(dm.open && dm.kind === 'video' && JSON.stringify(dm.rows) === JSON.stringify(TEXT[name]), `T182(2) ${name}: メニューの「お知らせ」から動画のお知らせを読み直せる`, JSON.stringify({ open: dm.open, kind: dm.kind }));

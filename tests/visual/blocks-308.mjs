@@ -129,6 +129,7 @@ export async function register308({ block, assert, browser, base, openPage }) {
 				toggleToolDropdown();
 				const hist = UmaAnnounce.history(key).map((h) => h.kind);
 				openAnnounceFromMenu();
+				document.getElementById('ui-notice-tab-notice').click();   // 先に開くのは「更新履歴」のタブ
 				out.open = [shown(), document.getElementById('tool-dropdown-menu').classList.contains('hidden'), uiNoticeKind === hist[0]];
 				out.walk = [];
 				navUiNotice('newer'); out.walk.push(uiNoticeKind);

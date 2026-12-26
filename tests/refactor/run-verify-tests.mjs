@@ -33,6 +33,7 @@ put(now);
 commit('base');
 // §13 が比べる相手。写しの origin/main は手元の main を指し、古いことがあるので、今の commit にそろえる
 const mainHere = () => inClone('update-ref', 'refs/remotes/origin/main', 'HEAD');
+mainHere();
 const reset = () => { inClone('checkout', '-q', '--', '.'); inClone('clean', '-fdq'); };
 const verify = () => {
 	const r = spawnSync(process.execPath, [path.join(DIR, 'tests/visual/run-verify.mjs')], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -135,6 +136,35 @@ const moved = moveAll(now, SHARED, HEAD, VER).h;
 		check(!/T9997|2026-01-03|2026-01-04/.test(r.marks[0]) && !/C-\d+ \+/.test(r.marks[0]), '文字列の中・ファイルの版・別のファイルへ移した説明文は数えない', r.marks);
 		check(!r.marks.some((l) => l.startsWith('[NG]')) && r.same[0].startsWith('[OK]'), '経緯の知らせでは止めない（NG を出さない）', r.marks);
 	}
+}
+{
+	// T342: 更新履歴の書き忘れ。写しに本当に commit して、その差で検査を回す
+	reset();
+	put(readProducts(null));
+	commit('real');
+	mainHere();
+	const start = String(inClone('rev-parse', 'HEAD')).trim(), LOG = 'js/update-log.js', src = fs.readFileSync(path.join(DIR, LOG), 'utf8'), page = fs.readFileSync(path.join(DIR, 'special.html'), 'utf8');
+	const day = (n) => new Date(Date.now() + 9 * 3600e3 - n * 864e5).toISOString().slice(0, 10).replace(/-/g, '/');
+	const at = page.lastIndexOf('</script>'), changed = page.slice(0, at) + '\nwindow.t9001Sample = 1;\n' + page.slice(at);
+	const row = (date, text = '試しの行。') => src.replace(/(LOG\s*=\s*\[)/, "$1\n{ date: '" + date + "', tools: 'UmaStar', text: '" + text + "', task: 'T9001' },");
+	const run = (files, msg) => {
+		inClone('checkout', '-q', '--detach', start);
+		put(files);
+		commit(msg);
+		const r = spawnSync(process.execPath, [path.join(DIR, 'tests/refactor/check-update-log.mjs')], { cwd: DIR, encoding: 'utf8' });
+		return { code: r.status, out: r.stdout + r.stderr };
+	};
+	const is = (label, r, code, text) => check(r.code === code && r.out.includes(text), '更新履歴: ' + label, r);
+	const P = ['special.html', changed];
+	check(row(day(0)) !== src, '更新履歴: 試しの行を足せている', LOG);
+	is('製品が変わり、行も理由も無い → 止まる', run([P], '[T9001] change'), 1, '[NG] T9001: 製品が変わったのに');
+	is('行がある → 通る', run([P, [LOG, row(day(0))]], '[T9001] change'), 0, '[OK] T9001: 履歴に 1行');
+	is('理由がある → 通る', run([P], '[T9001] change\n\nUpdate-Log: none internal - sample'), 0, '[OK] T9001: 載せない（internal: sample）');
+	is('理由の種類が決まりに無い → 止まる', run([P], '[T9001] change\n\nUpdate-Log: none other - sample'), 1, '[NG] T9001: 製品が変わったのに');
+	is('別の作業の行しか無い → 止まる', run([P, [LOG, row(day(0))]], '[T9002] change'), 1, '[NG] T9002: 製品が変わったのに');
+	is('説明文だけの変更 → 行が無くても通る', run([['special.html', page.slice(0, at) + '\n// sample\n' + page.slice(at)]], '[T9001] comment'), 0, '[OK] T9001: 利用者に届く中身は変わっていない');
+	is('足した行の日付が古い → 止まる', run([P, [LOG, row(day(0)).replace("date: '" + day(0) + "', tools: 'UmaStar', text: '試しの行。'", "date: '2020/01/01', tools: 'UmaStar', text: '試しの行。'")]], '[T9001] change'), 1, '[NG] ');
+	is('行の文に作業の番号がある → 止まる', run([P, [LOG, row(day(0), 'T9001 の行。')]], '[T9001] change'), 1, '[NG] 更新履歴の行の形');
 }
 fs.rmSync(DIR, { recursive: true, force: true });
 console.log('\n=== ' + (ng ? 'NG ' + ng + '件・' : '') + 'OK ' + ok + '件 ===');

@@ -37,7 +37,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-25a';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-26a';
 
 /* ============================================================
  * 画面の土台
@@ -403,15 +403,34 @@ function markVideoNoticeSeen() {
 
 function noticeSeen(kind) { return NOTICE_KINDS[kind].seen(); }
 
-function openUiNotice(kind) {
+// この回に「お知らせ」のタブを見たか（「更新履歴」だけを見て閉じたときは、既読にしない）
+let uiNoticeRead = false;
+
+// 小窓の「更新履歴」（'log'）と「お知らせ」（'notice'）のタブを切り替える
+function selectNoticeTab(name) {
+	const dlg = document.getElementById('ui-notice');
+	UmaUpdateLog.showTab(dlg, name);
+	dlg.setAttribute('aria-labelledby', name === 'log' ? 'ui-notice-tab-log' : NOTICE_KINDS[uiNoticeKind].title());
+	if (name === 'notice') uiNoticeRead = true;
+}
+
+// kind … 出すお知らせ（お知らせが1件も無いときは null。「お知らせ」のタブを出さない）。tab … 先に開くタブ
+function openUiNotice(kind, tab = 'notice') {
 	if (uiNoticeOpen) return;
 	// 引き出しが開いている上には重ねない
 	if (openDrawerKey) return;
-	showUiNoticeKind(kind);
+	if (kind) showUiNoticeKind(kind);
+	document.getElementById('ui-notice-tab-notice').hidden = !kind;
+	UmaUpdateLog.fill(document.getElementById('ui-notice-log'), {
+		hasNotice: k => UmaAnnounce.history(PAGE_KEY).some(h => h.kind === k),
+		openNotice: k => { showUiNoticeKind(k); selectNoticeTab('notice'); document.getElementById('ui-notice-tab-notice').focus(); },
+	});
+	uiNoticeRead = false;
 	uiNoticeOpen = true;
 	uiNoticeReturnFocus = document.activeElement;
 	document.getElementById('ui-notice-backdrop').hidden = false;
 	document.getElementById('ui-notice').hidden = false;
+	selectNoticeTab(tab);   // 見える状態にしてから選ぶ（隠れている間は、スクロールの位置を一番上へ戻せない）
 	document.body.style.overflow = 'hidden';
 	if (window.lucide) lucide.createIcons();
 	document.getElementById('ui-notice-ok').focus();
@@ -428,7 +447,8 @@ function navUiNotice(dir) {
 	if (window.lucide) lucide.createIcons();
 }
 
-// ✕・OK・背景・Esc のどれで閉じても、このツールの告知をすべて既読にする（履歴の3件と、古い告知の既読の印）
+// ✕・OK・背景・Esc のどれで閉じても、このツールの告知をすべて既読にする（履歴の3件と、古い告知の既読の印）。
+// 「お知らせ」のタブを一度も出さずに閉じたときは、既読にしない
 function closeUiNotice() {
 	if (!uiNoticeOpen) return;
 	uiNoticeOpen = false;
@@ -437,7 +457,7 @@ function closeUiNotice() {
 	document.body.style.overflow = '';
 	// ?notice=force のときは、何も書かない（既読の状態を変えない）
 	// 画面の切り替えの既読の印も一緒に書く
-	if (!UmaAnnounce.isForced()) {
+	if (uiNoticeRead && !UmaAnnounce.isForced()) {
 		UmaAnnounce.allKinds(PAGE_KEY).forEach(k => { if (NOTICE_KINDS[k]) NOTICE_KINDS[k].mark(); });
 		markUiNoticeSeen();
 	}
@@ -446,12 +466,12 @@ function closeUiNotice() {
 	uiNoticeReturnFocus = null;
 }
 
-// ツール切替のメニューの「お知らせ」: メニューを閉じて、最新の1件から開く（読み直し。閉じても既読の状態は変わらない＝すでに既読）
+// ツール切替のメニューの「お知らせ」: メニューを閉じて、「更新履歴」のタブで開く。隣の「お知らせ」のタブは最新の1件
 function openAnnounceFromMenu() {
 	const menu = document.getElementById('tool-dropdown-menu');
 	if (menu) menu.classList.add('hidden');
 	const hist = UmaAnnounce.history(PAGE_KEY);
-	if (hist.length) openUiNotice(hist[0].kind);
+	openUiNotice(hist.length ? hist[0].kind : null, 'log');
 }
 
 /* ============================================================

@@ -207,6 +207,7 @@ async function register51Body(env) {
 			await menuOpen(r.page);
 			assert(await r.page.locator('#announce-menu-btn').isVisible(), `履歴(5) ${t.name}: メニューに「お知らせ」の行がある`, '');
 			await r.page.click('#announce-menu-btn');
+			await r.page.click('#ui-notice-tab-notice');   // 先に開くのは「更新履歴」のタブ
 			await r.page.waitForTimeout(200);
 			const d = await dlg(r.page);
 			assert(d.open && d.kind === HIST[t.name][0][0] && d.count === '1 / ' + N, `履歴(5) ${t.name}: メニューから最新の1件（1 / ${N}）で開く`, JSON.stringify({ open: d.open, kind: d.kind, count: d.count }));
@@ -419,6 +420,7 @@ async function register51Body(env) {
 					assert(!(await noticeOpen(r.page)), `履歴(11) ${t.name}/${who}: 31日目は自動では出ない`, '');
 					await menuOpen(r.page);
 					await r.page.click('#announce-menu-btn');
+					await r.page.click('#ui-notice-tab-notice');   // 先に開くのは「更新履歴」のタブ
 					await r.page.waitForTimeout(200);
 					const d = await dlg(r.page);
 					assert(d.open && d.kind === HIST[t.name][0][0] && d.count === '1 / ' + N, `履歴(11) ${t.name}/${who}: 31日目でもメニューから最新の1件（1 / ${N}）で開く`, JSON.stringify({ open: d.open, kind: d.kind, count: d.count }));

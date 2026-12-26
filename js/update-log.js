@@ -1,0 +1,213 @@
+/* ============================================================
+ * 更新履歴（UmaStar OCR・UmaExam OCR・Deck (αテスト) で同じ一覧）
+ * ------------------------------------------------------------
+ * 文は、すべて下の LOG に書く（新しい順）。製品を変えたら、同じ push で1行足す。書き忘れは npm run test:verify が止める。
+ *   date   … 公開した日（日本時間）
+ *   tools  … UmaStar・UmaExam・Deck・全ツール・UmaSimple。2つなら「・」でつなぐ
+ *   text   … 利用者の言葉で「〜しました。」。65字まで
+ *   task   … 作業の番号（画面には出さない。検査が commit と突き合わせる）。2つなら空白でつなぐ
+ *   notice … くわしい説明がお知らせ（js/announce.js の NOTICE_LIST の kind）にある行だけ
+ *
+ * 出す場所:
+ *   ・special.html・exam.html … お知らせの小窓（#ui-notice）の「更新履歴」のタブ。開閉と既読は js/ocr-page-shared.js が持つ
+ *   ・deck-alpha.html … 「ツール切り替え」の「更新履歴」（js/deck-alpha.js の openLog）
+ * 公開するグローバルは UmaUpdateLog の1つだけ。
+ * ============================================================ */
+const UPDATE_LOG_JS_VERSION = '2026-12-26a';
+
+(function () {
+	'use strict';
+
+	const LOG = [
+		{"date": "2026/12/26", "tools": "Deck", "text": "技能試験の表に、未所持スキルを補うサポカを探す「オススメサポ」を追加しました。", "task": "T341"},
+		{"date": "2026/12/26", "tools": "UmaExam", "text": "PC で結合画像が表示されない不具合と、結合に失敗しても知らせが出ない不具合を直しました。", "task": "T331"},
+		{"date": "2026/12/26", "tools": "UmaStar・UmaExam", "text": "知らせがすぐ消えることがある不具合と、Esc で閉じない小窓があった不具合を直しました。", "task": "T331"},
+		{"date": "2026/12/26", "tools": "UmaStar", "text": "PC で結合画像の横の文字が欠ける不具合と、失敗の知らせに ✓ が付く不具合を直しました。", "task": "T331"},
+		{"date": "2026/12/24", "tools": "Deck", "text": "表をすばやく払ったとき、途中で止まることがある不具合を直しました。", "task": "T315"},
+		{"date": "2026/12/23", "tools": "UmaStar", "text": "「入力画面に戻る」を押しても、ほかのタブのままになる不具合を直しました。", "task": "T309"},
+		{"date": "2026/12/23", "tools": "UmaStar・UmaExam", "text": "処理中に画像を足したり消したりすると、結合画像の中身がずれることがある不具合を直しました。", "task": "T306 T307"},
+		{"date": "2026/12/23", "tools": "UmaStar・UmaExam", "text": "画像の枚数や進み具合の％が正しく出ないことがある不具合を直しました。", "task": "T305"},
+		{"date": "2026/12/23", "tools": "UmaSimple", "text": "UmaSimple OCR を終了しました。これまでのページを開くと UmaStar OCR に移ります。", "task": "T282"},
+		{"date": "2026/12/22", "tools": "UmaStar・Deck", "text": "チャンピオンズミーティングとリーグ オブ ヒーローズの日程を更新しました。", "task": "T277"},
+		{"date": "2026/12/22", "tools": "UmaStar", "text": "「色を付ける」に「色を保存」を追加しました。次の結合画像でも同じ色を使えます。", "task": "T273"},
+		{"date": "2026/12/21", "tools": "全ツール", "text": "結合画像の全体が画面に収まるようにしました。UmaStar と UmaExam では、照合結果より先に結合画像が開きます。", "task": "T272"},
+		{"date": "2026/12/21", "tools": "全ツール", "text": "UmaStar と UmaExam の結果の画面から、ボタン1回で Deck に登録できるようにしました。", "task": "T268"},
+		{"date": "2026/12/20", "tools": "Deck", "text": "「データ出力」を追加しました。登録内容を表（CSV）やテキストで出せます。", "task": "T269"},
+		{"date": "2026/12/20", "tools": "UmaStar", "text": "脚質が逃げのとき、中団・後方が条件のスキルを、検索とオススメに出さないようにしました。", "task": "T270"},
+		{"date": "2026/12/19", "tools": "UmaExam", "text": "因子一覧の結合画像で、検出数・因子・遺伝子の文字を大きくしました。", "task": "T265"},
+		{"date": "2026/12/17", "tools": "UmaStar・UmaExam", "text": "結合画像の見出しと数字を大きくしました。", "task": "T265"},
+		{"date": "2026/12/14", "tools": "UmaStar", "text": "結合画像に「色を付ける」を追加しました。スキルのパネルに8色で印を付けられます。", "task": "T260"},
+		{"date": "2026/12/14", "tools": "UmaStar・UmaExam", "text": "動画から作る結合画像の継ぎ目に、白い横線が入る不具合を直しました。", "task": "T259"},
+		{"date": "2026/12/12", "tools": "UmaStar・UmaExam", "text": "動画の取り込みに「エフェクトを消す」を追加しました。指の光や輪を減らします。", "task": "T251"},
+		{"date": "2026/12/09", "tools": "UmaStar・UmaExam", "text": "PC の動画の取り込みに「カーソルを消す」を追加しました。マウスの矢印の消し残りを減らします。", "task": "T247"},
+		{"date": "2026/12/09", "tools": "UmaStar・UmaExam", "text": "「本育成結果」の画像を入れる画面を、親A・親B と同じ形にそろえました。", "task": "T247"},
+		{"date": "2026/12/09", "tools": "UmaStar・UmaExam", "text": "因子一覧（6人分）の結合画像の、文字と見出しの大きさを直しました。", "task": "T250 T253"},
+		{"date": "2026/12/08", "tools": "UmaExam", "text": "「交流重賞○」「閃脚気鋭・序」を読み落とすことがある不具合を直しました。", "task": "T245"},
+		{"date": "2026/12/08", "tools": "UmaStar・UmaExam", "text": "「春ウマ娘○」など四季のスキルを読み間違えることがある不具合を直しました。", "task": "T242"},
+		{"date": "2026/12/08", "tools": "UmaStar・UmaExam", "text": "因子一覧（6人分）の結合画像で、2列を選ぶと祖が小さくなる不具合を直しました。", "task": "T240"},
+		{"date": "2026/12/07", "tools": "UmaStar・UmaExam", "text": "因子一覧の結合画像で、見出しの顔と文字の大きさを直し、左端に線が入る不具合を直しました。", "task": "T230 T236"},
+		{"date": "2026/12/06", "tools": "UmaStar・UmaExam", "text": "PC の「ウィンドウから取り込む」の処理を速くしました。", "task": "T230"},
+		{"date": "2026/12/06", "tools": "UmaStar・UmaExam", "text": "動画から作る結合画像で、継ぎ目がずれることがある不具合と、ずれていないのに注意が出る不具合を直しました。", "task": "T228 T229"},
+		{"date": "2026/12/06", "tools": "UmaStar・UmaExam", "text": "「本育成結果」を PC で取り込んだとき、上の欄の並びが崩れることがある不具合を直しました。", "task": "T229"},
+		{"date": "2026/12/06", "tools": "UmaStar", "text": "小さいスマホで、③のチェックの欄が下のボタンに重なる不具合を直しました。", "task": "T234"},
+		{"date": "2026/12/06", "tools": "UmaStar", "text": "選んだレースのレース場では使えないスキルを、取得に数えないようにしました。", "task": "T231"},
+		{"date": "2026/12/02", "tools": "UmaStar", "text": "ビリーヴとデュランダルのイベントで得られるスキルを直しました。", "task": "DA09"},
+		{"date": "2026/12/01", "tools": "UmaExam", "text": "既定の対象スキルに「閃脚気鋭・序」を追加し、135種にしました。", "task": "DA05 DA06 DA08"},
+		{"date": "2026/12/01", "tools": "全ツール", "text": "11/30 のゲーム更新の育成ウマ娘2人・サポートカード3枚・新しいスキルと、レースの日程を追加しました。", "task": "DA05 DA06 DA07"},
+		{"date": "2026/11/30", "tools": "UmaStar・UmaExam", "text": "動画の取り込みで「因子一覧」を使えるようにしました。6人分をまとめて取り込めます。", "task": "T225"},
+		{"date": "2026/11/27", "tools": "UmaStar・UmaExam", "text": "画像を読み込めずに結合できなかったとき、理由が出るようにしました。", "task": "T220"},
+		{"date": "2026/11/23", "tools": "UmaStar・UmaExam", "text": "全体のデザインを見直しました。「結合画像の設定」は、結果の画面の「PNGをダウンロード」の左に移りました。", "task": "T212"},
+		{"date": "2026/11/23", "tools": "UmaStar・UmaExam", "text": "左右に暗い背景が写ったスクショで、スキルを読み取れないことがある不具合を直しました。", "task": "T213"},
+		{"date": "2026/11/21", "tools": "UmaStar", "text": "スマホの「結合画像の設定」で、ボタンの文字が縦に割れる不具合を直しました。", "task": "T205"},
+		{"date": "2026/11/19", "tools": "UmaStar・UmaExam", "text": "動画の取り込みを速くしました。", "task": "T195 T196"},
+		{"date": "2026/11/18", "tools": "UmaStar・UmaExam", "text": "「本育成結果」でも動画から取り込めるようにしました。", "task": "T193"},
+		{"date": "2026/11/17", "tools": "UmaStar・UmaExam", "text": "「本育成結果」を追加しました。スキル画面のスクショを1枚の画像にまとめられます。", "task": "T188 T189 T191 T192"},
+		{"date": "2026/11/17", "tools": "UmaStar・UmaExam", "text": "結合画像に入れる人を「3人｜親と祖1｜親だけ」から選べるようにしました。", "task": "T188"},
+		{"date": "2026/11/17", "tools": "全ツール", "text": "育成ウマ娘 デアリングタクトと新しいスキルを追加しました。", "task": "DA03 DA04"},
+		{"date": "2026/11/16", "tools": "UmaExam", "text": "画像を表示するときに使うメモリを減らしました。", "task": "T186"},
+		{"date": "2026/11/15", "tools": "UmaStar・UmaExam", "text": "OCR の処理を速くしました。", "task": "T185"},
+		{"date": "2026/11/12", "tools": "UmaStar・UmaExam", "text": "動画から画像の結合と OCR ができるようになりました（βテスト）。", "task": "T182", "notice": "video"},
+		{"date": "2026/11/01", "tools": "UmaStar", "text": "結合画像をリニューアルし、1枚で編成と因子をまとめて見られるようにしました。", "task": "T55", "notice": "stitch"},
+		{"date": "2026/10/11", "tools": "UmaExam", "text": "「効率を指定」モードを追加し、全体の文面も見直しました。", "task": "T0", "notice": "edition"},
+	];
+
+	// はじめに出す件数と、「前の更新を見る」で増える件数の目安（同じ日付の途中では切らない）
+	const STEP = 10;
+
+	function el(tag, cls, text) {
+		const e = document.createElement(tag);
+		if (cls) e.className = cls;
+		if (text !== undefined) e.textContent = text;
+		return e;
+	}
+
+	/** n 件目までを出すとき、同じ日付の行を分けないための終わりの位置 */
+	function cut(n) {
+		let i = Math.min(n, LOG.length);
+		while (i < LOG.length && LOG[i].date === LOG[i - 1].date) i++;
+		return i;
+	}
+
+	/** root の中に一覧を作る（呼ぶたびに、はじめの件数から作り直す）。
+	 *  opts.hasNotice(kind)・opts.openNotice(kind) を渡すと、お知らせのある行に「くわしく」を出す */
+	function fill(root, opts) {
+		ensureStyle();
+		root.textContent = '';
+		root.classList.add('ulog');
+		let shown = 0;
+		const more = el('button', 'ulog-more', '前の更新を見る');
+		more.type = 'button';
+		function add() {
+			const to = cut(shown + STEP);
+			let list = null, date = '', first = null;
+			for (; shown < to; shown++) {
+				const r = LOG[shown];
+				if (r.date !== date) {
+					date = r.date;
+					const day = el('section', 'ulog-day');
+					day.appendChild(el('h3', 'ulog-date', date));
+					list = day.appendChild(el('ul', 'ulog-list'));
+					root.insertBefore(day, more);
+				}
+				const li = list.appendChild(el('li', 'ulog-row'));
+				li.appendChild(el('b', 'ulog-tool', r.tools + '：'));
+				li.appendChild(document.createTextNode(r.text));
+				if (r.notice && opts && opts.hasNotice(r.notice)) {
+					const b = li.appendChild(el('button', 'ulog-link', 'くわしく'));
+					b.type = 'button';
+					b.onclick = function () { opts.openNotice(r.notice); };
+				}
+				if (!first) first = li;
+			}
+			more.hidden = shown >= LOG.length;
+			return first;
+		}
+		root.appendChild(more);
+		add();
+		// 足した最初の行へフォーカスを移す（最後まで出すとボタンが消えるので、置き去りにしない）
+		more.onclick = function () {
+			const first = add();
+			first.tabIndex = -1;
+			first.focus({ preventScroll: true });
+		};
+	}
+
+	/** お知らせの小窓に「更新履歴」「お知らせ」のタブと、一覧の入れ物を足す（1回だけ）。タブを選ぶと onSelect(name) を呼ぶ */
+	function mountTabs(dialog, onSelect) {
+		ensureStyle();
+		const body = dialog.querySelector('.notice-body');
+		const bar = el('div', 'drawer-tabs notice-tabs');
+		bar.setAttribute('role', 'tablist');
+		bar.setAttribute('aria-label', '更新履歴とお知らせ');
+		[['log', '更新履歴'], ['notice', 'お知らせ']].forEach(function (d) {
+			const b = bar.appendChild(el('button', 'drawer-tab', d[1]));
+			b.type = 'button';
+			b.id = 'ui-notice-tab-' + d[0];
+			b.dataset.tab = d[0];
+			b.setAttribute('role', 'tab');
+			b.setAttribute('aria-controls', 'ui-notice-panel');
+			b.onclick = function () { onSelect(d[0]); };
+		});
+		bar.addEventListener('keydown', function (e) {
+			const tabs = Array.from(bar.children).filter(function (b) { return !b.hidden; });
+			const i = tabs.indexOf(document.activeElement);
+			const next = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+			if (i === -1 || next === undefined) return;
+			e.preventDefault();
+			tabs[next].focus();
+			onSelect(tabs[next].dataset.tab);
+		});
+		body.id = 'ui-notice-panel';
+		body.setAttribute('role', 'tabpanel');
+		dialog.insertBefore(bar, body);
+		const box = body.appendChild(el('div'));
+		box.id = 'ui-notice-log';
+	}
+
+	/** 小窓に出すタブを切り替える（name は 'log' か 'notice'） */
+	function showTab(dialog, name) {
+		dialog.dataset.show = name;
+		dialog.querySelectorAll('.notice-tabs [role="tab"]').forEach(function (b) {
+			const on = b.dataset.tab === name;
+			b.setAttribute('aria-selected', String(on));
+			b.tabIndex = on ? 0 : -1;
+			if (on) dialog.querySelector('.notice-body').setAttribute('aria-labelledby', b.id);
+		});
+		dialog.querySelector('.notice-body').scrollTop = 0;
+	}
+
+	let styled = false;
+	function ensureStyle() {
+		if (styled) return;
+		styled = true;
+		const css = [
+			'.ulog { text-align: left; }',
+			'.ulog-day { padding: 0 0 10px; }',
+			'.ulog-day + .ulog-day { border-top: 1px solid var(--ulog-line); padding-top: 10px; }',
+			'.ulog-date { margin: 0 0 4px; font-size: 12px; line-height: 1.4; font-weight: 400; color: var(--ulog-sub); font-variant-numeric: tabular-nums; }',
+			'.ulog-list { margin: 0; padding: 0; list-style: none; }',
+			'.ulog-row { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ulog-ink); outline: none; }',
+			'.ulog-row + .ulog-row { margin-top: 8px; }',
+			'.ulog-tool { font-weight: 700; }',
+			'.ulog-link { margin: 0 0 0 4px; padding: 4px; border: 0; background: none; font: inherit; color: var(--ulog-link); text-decoration: underline; cursor: pointer; }',
+			'.ulog-more { display: block; width: 100%; min-height: 44px; margin: 2px 0 0; border: 1px solid var(--ulog-line); border-radius: 3px; background: transparent; color: var(--ulog-ink); font: inherit; font-size: 14px; cursor: pointer; }',
+			'.ulog-more[hidden] { display: none; }',
+			// 色は、出す場所（お知らせの小窓・Deck の小窓）の色に合わせる
+			'.notice-dialog { --ulog-line: var(--uma-border); --ulog-sub: var(--uma-text-muted); --ulog-ink: var(--uma-text-heading); --ulog-link: var(--uma-control); }',
+			'.sheet { --ulog-line: var(--gp-line); --ulog-sub: var(--gp-sub); --ulog-ink: var(--gp-ink); --ulog-link: var(--gp-ink); }',
+			// 小窓の上の2つのタブ（引き出しのタブと同じ部品）。右上の ✕ の場所を空ける
+			'.notice-tabs { padding-right: 3rem; padding-top: 4px; }',
+			'.notice-tabs .drawer-tab[hidden] { display: none; }',
+			'.notice-dialog[data-show="log"] .notice-pager, .notice-dialog[data-show="log"] .notice-body > :not(#ui-notice-log) { display: none; }',
+			'.notice-dialog[data-show="notice"] #ui-notice-log { display: none; }',
+			'.notice-dialog[data-show] .notice-body { padding-top: var(--uma-sp-4); }',
+			'.notice-dialog[data-show="log"] .notice-foot { padding-top: var(--uma-sp-3); }',
+		].join('\n');
+		const s = el('style');
+		s.id = 'update-log-style';
+		s.textContent = css;
+		document.head.appendChild(s);
+	}
+
+	window.UmaUpdateLog = { LOG: LOG, STEP: STEP, fill: fill, mountTabs: mountTabs, showTab: showTab, version: UPDATE_LOG_JS_VERSION };
+})();
