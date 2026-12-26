@@ -23,6 +23,7 @@
     "test:sheets": "node tests/layout/run-sheet-tests.mjs",
     "test:melop-import": "node tests/melop/run-melop-import-tests.mjs",
     "check:privacy": "node tests/privacy/check-privacy.mjs",
+    "test:privacy": "node tests/privacy/run-privacy-tests.mjs",
     "check:catalog": "node tests/catalog/check-catalog.mjs",
     "accept:data": "node scripts/accept-data.mjs",
     "check:rules": "node tests/rules/check-rules-sync.mjs",

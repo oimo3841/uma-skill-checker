@@ -1,5 +1,5 @@
 // 追跡中の全ファイルと、push しようとしている範囲のコミットメッセージを走査して、
-// 個人情報の混入を検出する。
+// 個人情報と、鍵（GitHub・Cloudflare など。形は key-patterns.mjs）の混入を検出する。
 //
 //   npm run check:privacy        … 単体で回す
 //   npm run test:verify          … 納品前チェックの §7 からも呼ばれる
@@ -39,6 +39,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { KEY_RULES, findKeys, maskKeys } from './key-patterns.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -247,6 +248,7 @@ const secrets = secretPaths();
 say('=== 個人情報の走査（追跡中のファイル ' + files.length + '件） ===');
 say('     検査: ' + rules.map((r) => r.label).join(' / ') + ' / メールアドレス / '
 	+ (secrets.length ? secrets.map((s) => s.label).join(' / ') : '（実パスの検査は設定が無いので省略）'));
+say('     鍵の検査: ' + KEY_RULES.map((r) => r.label).join(' / ') + '（見つけても値は出力しない・免除はできない）');
 const rootFrom = process.env.UMA_SKILLSET_ASSETS && process.env.UMA_SKILLSET_ASSETS.trim()
 	? '環境変数 UMA_SKILLSET_ASSETS'
 	: '.skillset-assets.json';
@@ -259,6 +261,10 @@ say('     パスの形の検査だけ対象外: ' + [...SELF].join(' / '));
 say('       （検査の定義・免除の記録・説明そのものなので構造上必ず当たる。メールアドレスと root の検査は効かせている）');
 
 const hits = [];
+/** 鍵の検査。免除（allowlist.json）は見ない。値は hits に入れない。 */
+const scanKeys = (where, lineNo, line) => {
+	for (const k of findKeys(line)) hits.push({ file: where, line: lineNo, rule: k.id, match: k.label, text: '(値は出力しない)', key: true });
+};
 let scanned = 0;
 let skippedBinary = 0;
 
@@ -274,7 +280,7 @@ for (const file of files) {
 
 	const push = (rule, match, lineNo, line) => {
 		if (isExempt(file, rule, match)) { exempted++; say(`     [免除] ${file}:${lineNo} ${rule} ${JSON.stringify(match)}`); return; }
-		hits.push({ file, line: lineNo, rule, match, text: line.trim().slice(0, 160) });
+		hits.push({ file, line: lineNo, rule, match, text: maskKeys(line).trim().slice(0, 160) });
 	};
 
 	// 1) パスの形（自分自身の2ファイルは対象外。理由は SELF の説明）
@@ -300,6 +306,9 @@ for (const file of files) {
 
 	// 3) 書いてはいけない実パスそのもの／そのフォルダ名（全ファイル）
 	scanSecrets(text, src, push);
+
+	// 4) 鍵（全ファイル。この検査自身のファイルも見る）
+	src.forEach((line, i) => scanKeys(file, i + 1, line));
 }
 
 say(`     走査 ${scanned}件 / バイナリのため飛ばした ${skippedBinary}件`);
@@ -338,6 +347,28 @@ function commitMessages(range) {
 		});
 }
 
+/** 範囲の各 commit が足した行。読めなければ null。 */
+function addedLines(range) {
+	const args = ['log', ...(range === 'all' ? ['--all'] : [range]), '-p', '-m', '-U0', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--format=%x1e%H'];
+	const r = spawnSync('git', ['-c', 'core.quotePath=false', ...args], { cwd: REPO_ROOT, maxBuffer: 2 ** 30 });
+	if (r.status !== 0) return null;
+	const out = [];
+	let sha = '', file = '', line = 0, inHunk = false;
+	const buf = r.stdout;
+	for (let at = 0; at < buf.length;) {
+		let end = buf.indexOf(10, at);
+		if (end < 0) end = buf.length;
+		const l = buf.toString('utf8', at, end);
+		at = end + 1;
+		if (l[0] === '\x1e') { sha = l.slice(1); inHunk = false; }
+		else if (l.startsWith('diff --git ')) inHunk = false;
+		else if (!inHunk && l.startsWith('+++ ')) file = l.slice(4).replace(/^b\//, '').trim();
+		else if (l.startsWith('@@ ')) { inHunk = true; line = Number((/\+(\d+)/.exec(l) || [])[1] || 0); }
+		else if (inHunk && l[0] === '+') out.push({ sha, file, line: line++, text: l.slice(1) });
+	}
+	return out;
+}
+
 {
 	const range = commitRangeArg();
 	const rangeLabel = range === 'all' ? '全履歴（--all）' : range;
@@ -363,7 +394,7 @@ function commitMessages(range) {
 			const src = c.body.split('\n');
 			const push = (rule, match, lineNo, line) => {
 				if (isExemptCommit(c.sha, rule, match)) { exempted++; say(`     [免除] ${where}:${lineNo} ${rule} ${JSON.stringify(match)}`); return; }
-				hits.push({ file: where, line: lineNo, rule, match, text: line.trim().slice(0, 160) });
+				hits.push({ file: where, line: lineNo, rule, match, text: maskKeys(line).trim().slice(0, 160) });
 			};
 			// 1) パスの形（ファイルの中身と同じ5規則。SELF の除外は無い）
 			for (const rule of rules) {
@@ -384,8 +415,18 @@ function commitMessages(range) {
 			}
 			// 3) 書いてはいけない実パスそのもの／そのフォルダ名
 			scanSecrets(c.body, src, push);
+			// 4) 鍵
+			src.forEach((line, i) => scanKeys(where, i + 1, line));
 		}
 		say(`     走査 ${commits.length}件（件名＋本文＋トレーラの全文）`);
+
+		// 途中の commit で入れて後の commit で消した鍵も、push すると履歴から読める。足した行を全部見る
+		const added = addedLines(range);
+		if (!added) { ng++; say('[NG] 途中の commit の中身を読めないため、鍵の検査ができない'); }
+		else {
+			for (const a of added) scanKeys(`commit ${a.sha.slice(0, 7)} の ${a.file}`, a.line, a.text);
+			say(`     途中の commit で足した行 ${added.length}行も、鍵の検査をした`);
+		}
 	}
 }
 
@@ -408,13 +449,17 @@ for (const [cfg, what] of [
 /* ───────────────────────── 結果 ───────────────────────── */
 
 if (hits.length === 0) {
-	say('[OK] 個人情報の混入は検出されなかった（0件）');
+	say('[OK] 個人情報・鍵の混入は検出されなかった（0件）');
 } else {
 	ng++;
-	say(`[NG] 個人情報の疑いを ${hits.length}件 検出した`);
+	say(`[NG] 個人情報・鍵の疑いを ${hits.length}件 検出した`);
 	for (const h of hits) {
 		say(`       ${h.file}:${h.line}  [${h.rule}]  ${JSON.stringify(h.match)}`);
 		say(`         | ${h.text}`);
+	}
+	if (hits.some((h) => h.key)) {
+		say('     鍵の疑いがあるときは、push しないで止まり、おいもさんに知らせる（値は書かない）。');
+		say('     本物なら、消すより先に発行元で無効にする。未push の commit からも取り除く。免除はできない。');
 	}
 	say('     誤検出なら tests/privacy/allowlist.json の exceptions に');
 	say('     { "file": ..., "rule": ..., "match": ..., "reason": ... } を理由つきで足す。');
