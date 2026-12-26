@@ -190,7 +190,7 @@ export async function register70(env) {
 		assert(d && JSON.stringify(d.skillFilter) === JSON.stringify({ style: 'nige', surface: 'dirt' }) && !d.umaId && !(d.cardIds || []).some(Boolean), '②絞り込み欄(3) ①が空の下書きのセット: ②で選ぶと下書きの①に skillFilter が書かれる（育成ウマ娘・カードは空のまま）', d);
 		await goTab(p, 0);
 		const after = await p.evaluate((P) => ({ html: document.querySelector(P + '.usd-roster-sec').innerHTML, h: Math.round(document.querySelector(P + '.usd-roster-sec').getBoundingClientRect().height), row: !!document.querySelector(P + '[data-usd-el="filter-row"]') }), P);
-		assert(!before.row && !after.row && before.html === after.html && before.h === after.h && /育成ウマ娘とサポートカードを選ぶと、ここに出ます。/.test(after.html),
+		assert(!before.row && !after.row && before.html === after.html && before.h === after.h && /育成ウマ娘とサポカを選ぶと、スキルが出ます。/.test(after.html),
 			'②絞り込み欄(3) ①が空のときの①のパネルは、②で選んだあとも同じ（選択欄は出ない・中身と高さが同じ）', { before: before.h, after: after.h, rowBefore: before.row, rowAfter: after.row });
 		await goTab(p, 1);
 		const e2 = await readRow(p, FF, 'factor-filter');

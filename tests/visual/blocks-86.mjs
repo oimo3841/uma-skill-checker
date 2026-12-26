@@ -184,8 +184,8 @@ export async function register86(env) {
 			'T56(3) UmaStar: ボタンは「OCR処理＋画像結合を開始する」→「画像を結合する（OCRしない）」の2つ（「OCR処理を開始する」なし）', { lg: s.lg.map((b) => b.id + ':' + b.text), ocr: sx.ocr });
 		assert(/uma-btn--primary/.test(s.lg[0].cls) && /uma-btn--lg/.test(s.lg[0].cls) && !/accent-outline/.test(s.lg[0].cls) && ((s.lg[0].bg === s.primary.bg && s.lg[0].fg === s.primary.fg) || sx.offBtn),
 			'T56(3) UmaStar: 一体のボタンは黒塗りの主なボタン（uma-btn--primary・大）', { btn: s.lg[0], primary: s.primary });
-		assert(sx.empty.includes('「OCR処理＋画像結合を開始する」') && !sx.empty.includes('「OCR処理を開始する」') && sx.back === "backToInput('process-stitch-btn')",
-			'T56(3) UmaStar: 照合結果が空のときの案内は今あるボタンの名前・「入力画面に戻る」はそのボタンへ', sx);
+		assert(sx.empty === '②でスキル、③で画像を選んでOCRすると、結果が出ます。' && sx.back === "backToInput('process-stitch-btn')",
+			'T56(3) UmaStar: 照合結果が空のときの案内は、②と③でやること・「入力画面に戻る」は今あるボタンへ', sx);
 		assert(jsErrors(sp.errors).length === 0, 'T56(3) UmaStar: コンソールエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
 		const ex = await openTool('exam', 375);

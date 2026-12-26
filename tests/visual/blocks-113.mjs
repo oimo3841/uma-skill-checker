@@ -86,7 +86,7 @@ export async function register113(env) {
 				// 技能試験の表へ切り替えても親はいない
 				await T.ev(() => window.__deckAlpha.switchMode('exam')); await T.page.waitForTimeout(100);
 				const e = await T.ev(() => document.querySelector('.stage .empty').innerText);
-				assert(e === '技能試験の親はまだいません。UmaExam の OCR から送ってください。', tag + ' UmaStar から登録した親は技能試験の表に出ない', e);
+				assert(e === '技能試験の親はまだいません。UmaExam の照合結果から登録できます。', tag + ' UmaStar から登録した親は技能試験の表に出ない', e);
 				assert(T.errs.length === 0, tag + ' コンソールのエラー 0', T.errs);
 			} finally { await T.ctx.close(); }
 		});
@@ -314,14 +314,14 @@ export async function register113(env) {
 			await ev(async () => { await window.DeckAlpha.store.clear(); await window.DeckAlpha.store.putMeta('settings', Object.assign({}, window.DeckAlpha.DEFAULT_SETTINGS)); });
 			await T.openDeck();
 			const e0 = await ev(() => document.querySelector('.stage .empty span').textContent);
-			assert(e0 === 'まだ親がいません。UmaStar か UmaExam の OCR から送るか、バックアップを読み込んでください。', '親が1人もいないときの文', e0);
+			assert(e0 === 'まだ親がいません。UmaStar・UmaExam の照合結果から登録できます。', '親が1人もいないときの文', e0);
 			// UmaExam の親だけのとき: UmaStar 用の「指定なし」は空
 			const u = await ev(() => window.DeckAlpha.D.costumes.filter((c) => c.uniq.length).slice(0, 3).map((c) => c.id));
 			await T.send({ from: 'exam', send: IDS, persons: [person(u[0], starsFrom(0, 40, 2)), person(u[1], starsFrom(40, 20, 1)), person(u[2], starsFrom(60, 20, 1))] });
 			await T.openReg(); await T.doReg();
 			await T.openDeck('?mode=star');
 			const e1 = await ev(() => document.querySelector('.stage .empty span').textContent);
-			assert(e1 === 'UmaStar の親はまだいません。UmaStar の OCR から送ってください。', 'UmaExam の親だけのとき、UmaStar 用の表は空の文', e1);
+			assert(e1 === 'UmaStar の親はまだいません。UmaStar の照合結果から登録できます。', 'UmaExam の親だけのとき、UmaStar 用の表は空の文', e1);
 			await T.openDeck();
 			const exp = await ev(() => { const a = window.__deckAlpha; const j = a.K.buildExport(a.S.doc); return { text: JSON.stringify(j), name: a.K.exportFileName() }; });
 			const j = JSON.parse(exp.text);

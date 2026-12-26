@@ -204,13 +204,13 @@ export async function register114(env) {
 		}
 	});
 
-	await block('T100ヒートマップ exam ―― PC（640px・1280px）は★の記号のまま: 数字なし・表の幅の指定・注記あり。コピーの中身は人の順に★の数', async () => {
+	await block('T100ヒートマップ exam ―― PC（640px・1280px）は★の記号のまま: 数字なし・表の幅の指定・横スクロールの注記なし。コピーの中身は人の順に★の数', async () => {
 		for (const w of [640, 1280]) for (const theme of ['light', 'dark']) {
 			const { ctx, page, errs, fix } = await open(w, 900, theme, 'ab');
 			const m = await probe(page);
 			const c = m.cells;
 			assert(c.h1.starVisible && !c.h1.numVisible && c.h1.bg !== PALETTE[theme].s1 && c.h3.bg !== PALETTE[theme].s3, w + '/' + theme + ' ★の記号のまま・塗らない', c.h1);
-			assert(m.noteVisible && m.inlineMinW === '504px' && m.computedMinW === '504px' && m.layout === 'auto', w + '/' + theme + ' 注記あり・min-width のまま', { n: m.noteVisible, i: m.inlineMinW, c: m.computedMinW, l: m.layout });
+			assert(!m.noteVisible && m.inlineMinW === '504px' && m.computedMinW === '504px' && m.layout === 'auto', w + '/' + theme + ' 横スクロールの注記は出さない・min-width のまま', { n: m.noteVisible, i: m.inlineMinW, c: m.computedMinW, l: m.layout });
 			assert(errs.length === 0, w + '/' + theme + ' コンソールのエラー0', errs);
 			// コピーの中身（表示の形によらない。人の順にタブ区切り・★不明は空）
 			const want = await page.evaluate(({ unk }) => skillList.map((n, r) => [0, 1, 2, 3, 4, 5].map((p) => { const v = [0, 1, 2, 3][(r + p) % 4]; return (!v || (p === 1 && n === unk)) ? '' : String(v); }).join('\t')).join('\n'), fix);
@@ -340,7 +340,7 @@ export async function register114(env) {
 	});
 
 	// ===== 引き出しの幅と目覚め系の注記（決定 228・241〜243）=====
-	const NOTE = '※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします（本体テーブルの表示・★の判定そのものには影響しません）。';
+	const NOTE = '※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします。';
 	const widthProbe = (page) => page.evaluate(() => {
 		const r = (el) => el.getBoundingClientRect();
 		const vis = (el) => !!el && el.getClientRects().length > 0;
