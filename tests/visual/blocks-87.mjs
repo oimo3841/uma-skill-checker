@@ -64,13 +64,13 @@ export async function register87(env) {
 	});
 
 	for (const w of [375, 1280]) {
-		await block(`T57セット名と文言(2) ${w}px UmaStar の一体のボタン: ②のスキルが無いと押せず案内が出る・1つ以上で押せる`, async () => {
+		await block(`T57セット名と文言(2) ${w}px UmaStar の一体のボタン: ②のスキルが無いと②への案内になる・1つ以上で開始できる`, async () => {
 			const read = (page) => page.evaluate(() => {
 				persons.forEach((p) => { p.files = []; });
 				persons[0].files = [new File([new Uint8Array([137, 80, 78, 71])], 'a.png', { type: 'image/png' })];
 				updateProcessBtn();
 				const b = document.getElementById('process-stitch-btn'), st = document.getElementById('stitch-btn'), msg = document.getElementById('tier-marks-status');
-				return { dis: b.disabled, stitchDis: st.disabled, msg: msg ? msg.textContent : null, tone: msg ? msg.getAttribute('data-tone') : null, dict: skillList.length,
+				return { dis: b.disabled, text: b.innerText.trim(), stitchDis: st.disabled, msg: msg ? msg.textContent : null, tone: msg ? msg.getAttribute('data-tone') : null, dict: skillList.length,
 					sw: document.documentElement.scrollWidth, iw: window.innerWidth };
 			});
 			// ②は「選んであるが中身が空」（保存したセットの skillIds が空。遺伝子だけが照合の辞書に入る）。下書きが空のときは選択が無い（deckScope が null）ので、保存したセットを選ぶ
@@ -83,7 +83,7 @@ export async function register87(env) {
 			await none.page.waitForTimeout(200);
 			const a = await read(none.page);
 			assert(a.dict > 0, `T57(2) ${w}px: ②が空でも照合の辞書には遺伝子が入っている（前提）`, a.dict);
-			assert(a.dis === true, `T57(2) ${w}px: ②のスキルが無いと「OCR処理＋画像結合を開始する」は押せない`, a);
+			assert(!a.dis && a.text === '先に②でスキルを選ぶ', `T57(2) ${w}px: ②のスキルが無いと、開始のボタンは「先に②でスキルを選ぶ」になる（T339。押したときの動きは T339(1)）`, a);
 			assert(a.msg === '②で因子周回を選ぶと、種類の枠を付けられるようになります。' && a.tone === 'warn', `T57(2) ${w}px: ②が空のときの案内は今までどおり`, a);
 			assert(a.stitchDis === false, `T57(2) ${w}px: 「画像を結合する（OCRしない）」は画像があれば押せる（今のまま）`, a);
 			assert(a.sw <= a.iw, `T57(2) ${w}px: 横スクロールなし`, a);
@@ -94,7 +94,7 @@ export async function register87(env) {
 			await none.ctx.close();
 			const one = await openSp({ w, ids: ['1'] });
 			const b = await read(one.page);
-			assert(b.dis === false, `T57(2) ${w}px: ②のスキルが1つ以上で画像があれば押せる`, b);
+			assert(!b.dis && b.text === 'OCR処理＋画像結合を開始する', `T57(2) ${w}px: ②のスキルが1つ以上で画像があれば開始できる`, b);
 			assert(b.msg === '' && b.tone === 'none', `T57(2) ${w}px: ②にスキルがあれば案内は出ない`, b);
 			assert(jsErrors(one.errors).length === 0, `T57(2) ${w}px: コンソールのエラー0（②あり）`, one.errors);
 			await one.ctx.close();
