@@ -550,6 +550,47 @@ export async function register339({ block, assert, browser, base, openPage, seed
 		await ctx.close();
 	});
 
+	await block('T339(8) Deck: 「今のデータに足す」で同じ親がいたら、バックアップの側のセットの所属を今の親に足す', async () => {
+		const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+		const page = await ctx.newPage(); const errors = [];
+		page.setDefaultTimeout(5000); page.on('pageerror', (e) => errors.push(String(e)));
+		const ready = () => page.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc);
+		await page.goto(base + '/deck-alpha.html'); await ready(); await page.addScriptTag({ url: base + '/tests/visual/deck-alpha-mock.js' });
+		// 今の Deck: 1人目は A だけ・2人目はどこにも入っていない・3人目は A。バックアップ: 1人目は B だけ・2人目は B・3人目は A（同じ）
+		const backup = await page.evaluate(async () => {
+			const K = window.DeckAlpha, race = K.activeRaces(), A = K.newRaceSet(race[0]), B = K.newRaceSet(race[1]);
+			const d = window.__deckAlphaMock.makeMock(6, 11); d.sets = [A]; d.parents.forEach((p) => { p.sets = []; });
+			const b = JSON.parse(JSON.stringify(d)); b.sets = [JSON.parse(JSON.stringify(A)), B];
+			d.parents[0].sets = [A.id]; d.parents[2].sets = [A.id]; b.parents[0].sets = [B.id]; b.parents[1].sets = [B.id]; b.parents[2].sets = [A.id];
+			await K.store.replaceAll(d); window.__ids = { A: A.id, B: B.id };
+			return { doc: K.buildExport(b), A: A.id, B: B.id, first: d.parents.map((p) => p.id) };
+		});
+		await page.reload(); await ready();
+		const open = async () => {
+			await page.evaluate(() => window.__deckAlpha.openData());
+			await page.setInputFiles('#importFile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup.doc)) });
+			await page.waitForSelector('#sheetIn [data-rep]');
+		};
+		const sets = () => page.evaluate(async (ids) => { const d = window.DeckAlpha.assemble(await window.DeckAlpha.store.load()), S = window.__deckAlpha.S.doc; const of = (x) => ids.slice(0, 4).map((id) => (x.parents.find((p) => p.id === id).sets || []).join('+')).join(' / '); return { n: d.parents.length, saved: of(d), shown: of(S) }; }, backup.first);
+		const msg = () => page.evaluate(() => { const t = document.getElementById('toast'); return t.hidden ? '' : [...t.childNodes].map((e) => e.textContent).join(' '); });
+		const want = [backup.A + '+' + backup.B, backup.B, backup.A, ''].join(' / ');
+		await open(); await page.click('#sheetIn [data-add]'); await page.waitForTimeout(400);
+		const a = await sets();
+		assert(a.n === 6 && a.shown === want && a.saved === want, 'T339(8) 今の所属は残り、バックアップの側だけの所属が足される（保存も）', { a, want });
+		assert(await msg() === '足しました（親0人）', 'T339(8) 知らせの文は変わらない', await msg());
+		await open(); await page.click('#sheetIn [data-add]'); await page.waitForTimeout(400);
+		const b = await sets();
+		assert(b.n === 6 && b.saved === want, 'T339(8) もう一度足しても、所属は重ならない', b);
+		// 置き換えたあとの「元に戻す」で、所属も戻る
+		await open(); await page.click('#sheetIn [data-rep]'); await page.waitForSelector('#toast button');
+		const c = await sets();
+		await page.click('#toast button'); await page.waitForFunction(() => document.getElementById('toast').textContent === '元に戻しました');
+		const d = await sets();
+		assert(c.saved === [backup.B, backup.B, backup.A, ''].join(' / ') && d.saved === want && d.shown === want, 'T339(8) 置き換えの「元に戻す」で、セットの所属も元に戻る', { c, d });
+		assert(errors.length === 0, 'T339(8) 所属 エラー0', errors);
+		await ctx.close();
+	});
+
 	await block('T339(9) 結果の画面の名前（右下・題・タブ）と、結果や選んだスキルが無いときの文', async () => {
 		const texts = (page, sels) => page.evaluate((sels) => sels.map((q) => { const e = document.querySelector(q); return e ? e.textContent.trim() : null; }), sels);
 		const FAB = ['#fab-item-stitch > span', '#fab-item-result > span'], TTL = (id) => '#' + id + ' .uma-drawer-header p';

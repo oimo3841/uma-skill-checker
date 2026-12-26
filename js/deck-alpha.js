@@ -15,7 +15,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-26d';
+	const DECK_ALPHA_JS_VERSION = '2026-12-26e';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -989,11 +989,11 @@
 				'<div class="acts"><button class="btn pri" type="button" data-rep>置き換える</button><button class="btn" type="button" data-add>今のデータに足す</button><button class="btn" type="button" data-close>やめる</button></div>', '[data-close]');
 			$('#sheetIn [data-rep]').onclick = () => replaceWith(doc);
 			$('#sheetIn [data-add]').onclick = async () => {
-				// すでにいる同じ親は足さない（その親を祖に紐づけた親は、いる方の親に付け替える）。新しい id は、どちらのデータでも使っていない番号から
-				const have = new Set(S.doc.parents.map((p) => p.id)), mine = new Map(S.doc.parents.map((p) => [parentBody(p, S.doc.parents), p.id]));
+				// すでにいる同じ親は足さず、バックアップの側だけが入っているセットに、いる方の親を入れる（その親を祖に紐づけた親は、いる方の親に付け替える）。新しい id は、どちらのデータでも使っていない番号から
+				const have = new Set(S.doc.parents.map((p) => p.id)), mine = new Map(S.doc.parents.map((p) => [parentBody(p, S.doc.parents), p])), joined = new Set();
 				let next = Math.max(S.doc.next, doc.next, ...S.doc.parents.concat(doc.parents).map((p) => (+String(p.id).replace(/^p/, '') || 0) + 1)); const map = {}; const add = [];
 				doc.parents.forEach((p) => {
-					const same = mine.get(parentBody(p, doc.parents)); if (same) { map[p.id] = same; return; }
+					const same = mine.get(parentBody(p, doc.parents)); if (same) { map[p.id] = same.id; const more = (p.sets || []).filter((id) => !(same.sets || []).includes(id)); if (more.length) { same.sets = (same.sets || []).concat(more); joined.add(same); } return; }
 					const q = JSON.parse(JSON.stringify(p)); if (have.has(q.id)) { map[p.id] = 'p' + next; q.id = 'p' + next; next++; } add.push(q);
 				});
 				add.forEach((q) => { (q.gp || []).forEach((g) => { if (g.link && map[g.link]) g.link = map[g.link]; }); });
@@ -1004,7 +1004,7 @@
 				if (doc.norace) { if (!S.doc.norace) S.doc.norace = doc.norace; else Object.keys(doc.norace.skills).forEach((id) => { if (!(id in S.doc.norace.skills)) S.doc.norace.skills[id] = Math.max(1, S.doc.norace.sends - 1); }); }
 				if (doc.exam) { if (!S.doc.exam) S.doc.exam = doc.exam; else Object.keys(doc.exam.skills).forEach((id) => { if (!(id in S.doc.exam.skills)) S.doc.exam.skills[id] = S.doc.exam.sends; }); }
 				S.doc.next = Math.max(next, S.doc.next); S.doc.parents = S.doc.parents.concat(add);
-				await K.store.putParents(add); await saveHead(); await runArchive(); rebuild(); closeSheet(); renderAll(); toast('足しました（親' + add.length + '人）');
+				await K.store.putParents(add.concat([...joined])); await saveHead(); await runArchive(); rebuild(); closeSheet(); renderAll(); toast('足しました（親' + add.length + '人）');
 			};
 			bindClose();
 		});
