@@ -17,7 +17,7 @@
 (function (global) {
 	'use strict';
 
-	const FACTOR_LIST_JS_VERSION = '2026-12-27a';
+	const FACTOR_LIST_JS_VERSION = '2026-12-27b';
 	// 因子一覧の取り込みのスイッチ
 	const FACTOR_LIST_ENABLED = true;
 	// 隠しの入口（不具合の調べに使う）: URL の ?factorlist=1 は、読み込んだ時点の1回だけ見る
@@ -1216,7 +1216,8 @@
 		faceRing: 0.126, faceRingFrom: 0.55,   // 輪の幅は、顔の矩形のこの高さから下で測る
 		faceGap: 4,                  // 顔と左の札の間にあける長さ（px）
 		// 灰色の札の行は、まず今の大きさ（common.js の stackRowsWithMeta）で読み、名前が決まらなかった行だけを今の大きさと高さ readH2（px）で読み直す（retry6）
-		readH2: 108
+		readH2: 108,
+		clear3: [80, 205]        // 3人分の読み直しの明るさ: この値以下を黒・以上を白に伸ばす（札の灰色の地は 222 前後・字は 70 前後。地が灰色のままだと、「ー」の多い名前の行が崩れて読まれる）
 	});
 
 	/* ── 6人分の画の画質の判定と、OCR に渡す画 ─────────────
@@ -1274,6 +1275,13 @@
 		return { canvas, placements };
 	}
 
+	// 画の明るさを clear3 の範囲で伸ばして、灰色の地を白・字を黒にする（canvas を書き換える）
+	function clearInk(canvas) {
+		const ctx = canvas.getContext('2d'), img = ctx.getImageData(0, 0, canvas.width, canvas.height), d = img.data, [lo, hi] = OPT6R.clear3;
+		for (let p = 0; p < d.length; p += 4) d[p] = d[p + 1] = d[p + 2] = (d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11 - lo) * 255 / (hi - lo);
+		ctx.putImageData(img, 0, 0);
+	}
+
 	/* 因子の画面に並ぶ名前のうち、UmaStar の照合の辞書に無いもの（レースの因子など）も「名前が決まった」とみなすための名前の集まり
 	 * （data/melop-sheet-rows.json の行の名前を正規化したもの。UmaExam の照合の辞書と同じ元）。灰色の札の約2割がレースの因子で、
 	 * 辞書だけで見ると毎回読み直しになる。版の表を2か所に持たないように、?v= を付けず毎回確かめ直して読む（cache: 'no-cache'）。
@@ -1293,8 +1301,8 @@
 	 * 6人分の画1枚の読み直し（ページの processPersonImages が、この画の1回目の読みを積んだあとに呼ぶ）。
 	 * o: { first（この画の1回目の読み [{ job（{ res } か { err } になる Promise）, placements }]）, base, detection, rowStars, file, imageKey, worker,
 	 *      known（unnamedRows6 に渡す。関数か、関数になる Promise） }
-	 * 1回目の読みがそろうのを待ち、名前が決まらなかった行があれば、その行を並べ直した画（stackRetry6。前処理はしない）を1回読む。
-	 * 戻り値 { rows（読み直した行の番号）, reads（processPersonImages の読みの控えと同じ形。0か1つ） }
+	 * 1回目の読みがそろうのを待ち、名前が決まらなかった行があれば、その行を並べ直した画（stackRetry6）を1回読む（3人分は、clearInk をかけた画も読む）。
+	 * 戻り値 { rows（読み直した行の番号）, reads（processPersonImages の読みの控えと同じ形。0か1つ。3人分は0か2つ） }
 	 */
 	async function retry6(o) {
 		const lines = [];
@@ -1306,11 +1314,15 @@
 		const rows = unnamedRows6(lines, o.detection.rows.length, o.imageKey, await o.known);
 		const reads = [];
 		if (!rows.length) return { rows, reads };
-		const stacked = global.UmaFactorList.stackRetry6(o.base, o.detection.rows, rows);   // 公開の名前で呼ぶ（検査が差し替えて、渡した画を控える）
-		if (o.worker.room) await o.worker.room();
-		const job = Promise.resolve().then(() => o.worker.recognize(stacked.canvas)).then((res) => ({ res }), (err) => ({ err }));
-		if (!o.worker.prepared) await job;   // 池でない1本の worker は1回ずつ
-		reads.push({ job, file: o.file, i: o.imageKey, detection: o.detection, placements: stacked.placements, rowStars: o.rowStars });
+		// 3人分は、そのままの画と clearInk の画の両方を読む（どちらか片方でしか読めない名前がある）
+		for (const clear of o.file.factorList6 && o.file.factorList6.people === 3 ? [false, true] : [false]) {
+			const stacked = global.UmaFactorList.stackRetry6(o.base, o.detection.rows, rows);   // 公開の名前で呼ぶ（検査が差し替えて、渡した画を控える）
+			if (clear) clearInk(stacked.canvas);
+			if (o.worker.room) await o.worker.room();
+			const job = Promise.resolve().then(() => o.worker.recognize(stacked.canvas)).then((res) => ({ res }), (err) => ({ err }));
+			if (!o.worker.prepared) await job;   // 池でない1本の worker は1回ずつ
+			reads.push({ job, file: o.file, i: o.imageKey, detection: o.detection, placements: stacked.placements, rowStars: o.rowStars });
+		}
 		return { rows, reads };
 	}
 

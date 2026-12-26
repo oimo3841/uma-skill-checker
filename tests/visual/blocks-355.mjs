@@ -4,6 +4,7 @@
 //  (1) 親Aセット: 3人の札の並び・顔・長く止まったカーソルのまねが残らない・知らせ・結合画像・親Bセットは変わらない
 //  (2) 親Bセットで始めたら親Bセットに入る。一覧の途中から撮った動画・横画面（PC の録画）の3人分
 //  (3) 見分け: 6人分・1人分・札の無い小窓を3人分と間違えない。因子の画面が無い動画は「見つかりませんでした」の文
+//  (4) 読み直し: 3人分だけ、そのままの画と、灰色の地を白・字を黒にした画の2つを読む（6人分はそのままの画の1つだけ）
 import { openVideoPage } from './blocks-189.mjs';
 import { SIX } from './blocks-190.mjs';
 
@@ -129,6 +130,24 @@ export async function register355(env) {
 			const want = await sp.page.evaluate(() => videoText('video.err.noscreenList'));
 			assert(!n.ok && !!n.error && n.error.startsWith(want) && n.slots.every((s) => s.old), `T355(3) ${N} 因子の画面が無く動きも無い動画は「見つかりませんでした」の文（「読み込めませんでした」ではない）`, [n.error, want]);
 			assert(unexpected(sp.errors).length === 0, `T355(3) ${N} 想定の外のコンソールのエラーなし`, unexpected(sp.errors).slice(0, 3));
+			await sp.ctx.close();
+		});
+
+		await block(`T355(4) ${N} 読み直し: 3人分だけ、地と字の差をはっきりさせた画も読む`, async () => {
+			const sp = await open(file);
+			const r = await sp.page.evaluate(async () => {
+				const one = async (people) => {
+					const base = document.createElement('canvas'); base.width = 400; base.height = 60;
+					const x = base.getContext('2d'); x.fillStyle = 'rgb(222,222,222)'; x.fillRect(0, 0, 400, 60); x.fillStyle = 'rgb(105,55,20)'; x.fillRect(100, 10, 200, 40);
+					const seen = [], worker = { prepared() {}, recognize: async (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, set = new Set(); for (let q = 0; q < d.length; q += 4) set.add(d[q] + ',' + d[q + 1] + ',' + d[q + 2]); seen.push([set.has('222,222,222'), set.has('105,55,20'), set.has('0,0,0')]); return { data: { lines: [] } }; } };
+					const got = await UmaFactorList.retry6({ first: [], base, detection: { rows: [{ x: 0, y: 0, w: 400, h: 60 }] }, rowStars: [{ stars: 1, reliable: true }], file: { factorList6: { people } }, imageKey: 0, worker, known: () => false });
+					await Promise.all(got.reads.map((q) => q.job));
+					return { rows: got.rows, reads: got.reads.length, same: got.reads.every((q) => JSON.stringify(q.placements) === JSON.stringify(got.reads[0].placements)), seen };
+				};
+				return { three: await one(3), six: await one(6) };
+			});
+			assert(same(r.three, { rows: [0], reads: 2, same: true, seen: [[true, true, false], [false, false, true]] }), `T355(4) ${N} 3人分は2つ（そのまま・灰色が白で字が黒）を、同じ並びで読む`, r.three);
+			assert(same(r.six, { rows: [0], reads: 1, same: true, seen: [[true, true, false]] }), `T355(4) ${N} 6人分はそのままの画の1つだけ`, r.six);
 			await sp.ctx.close();
 		});
 	}
