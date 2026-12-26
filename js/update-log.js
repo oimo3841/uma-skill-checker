@@ -10,7 +10,7 @@
  *
  * 出す場所:
  *   ・special.html・exam.html … お知らせの小窓（#ui-notice）の「更新履歴」のタブ。開閉と既読は js/ocr-page-shared.js が持つ
- *   ・deck-alpha.html … 「ツール切り替え」の「更新履歴」（js/deck-alpha.js の openLog）
+ *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
 const UPDATE_LOG_JS_VERSION = '2026-12-26a';
@@ -133,6 +133,7 @@ const UPDATE_LOG_JS_VERSION = '2026-12-26a';
 
 	/** お知らせの小窓に「更新履歴」「お知らせ」のタブと、一覧の入れ物を足す（1回だけ）。タブを選ぶと onSelect(name) を呼ぶ */
 	function mountTabs(dialog, onSelect) {
+		if (dialog.querySelector('.notice-tabs')) return;
 		ensureStyle();
 		const body = dialog.querySelector('.notice-body');
 		const bar = el('div', 'drawer-tabs notice-tabs');

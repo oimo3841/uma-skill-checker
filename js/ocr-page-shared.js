@@ -420,6 +420,8 @@ function openUiNotice(kind, tab = 'notice') {
 	// 引き出しが開いている上には重ねない
 	if (openDrawerKey) return;
 	if (kind) showUiNoticeKind(kind);
+	// 読み込みの途中で自動で開くこともあるので、タブはここで用意する（2回目からは何もしない）
+	UmaUpdateLog.mountTabs(document.getElementById('ui-notice'), selectNoticeTab);
 	document.getElementById('ui-notice-tab-notice').hidden = !kind;
 	UmaUpdateLog.fill(document.getElementById('ui-notice-log'), {
 		hasNotice: k => UmaAnnounce.history(PAGE_KEY).some(h => h.kind === k),

@@ -8891,7 +8891,7 @@ await block('C-62 の (9): 結合画像への導線（引き出しの中のタ�
 
 	assert((await page.$('#result-drawer')) !== null && (await page.$('#stitch-drawer')) !== null,
 		'C-62 (9): 引き出しは2つのまま（段5 は見送り中）');
-	const strips = await page.$$eval('.drawer-tabs', (els) => els.length);
+	const strips = await page.$$eval('.drawer-tabs:not(.notice-tabs)', (els) => els.length);   // お知らせの小窓のタブは数えない
 	assert(strips === 2, 'C-62 (9): タブ帯は2つの引き出しに1本ずつ', strips);
 	// T272: 幅1200px以上は結合画像と照合結果が左右に並びタブが隠れるので、タブの動きはそれより狭い幅で確かめる
 	await page.setViewportSize({ width: 1199, height: 900 });

@@ -113,6 +113,10 @@ export async function register342({ block, assert, browser, base, openPage }) {
 			assert((await seenKeys(page)).includes('video-notice'), tag + '自動で開いたお知らせは、閉じると既読になる', null);
 			await wipe(); await fromMenu(page); await page.keyboard.press('Escape');
 			assert(await seenKeys(page) === '', tag + '前の回に「お知らせ」を見ていても、次の回には持ち越さない', await seenKeys(page));
+			await page.goto(new URL(file + '?notice=force', page.url()).href);
+			await page.waitForSelector('#ui-notice', { state: 'visible', timeout: 15000 });
+			const f = await look(page, '#ui-notice');
+			assert(f.open && f.tab === 'お知らせ' && f.rows === 0 && f.tabs.join() === '更新履歴,お知らせ', tag + 'ページを開いたときに自動で出る小窓も、「お知らせ」のタブで開く', f);
 			assert(jsErrors(errors).length === 0, tag + 'エラー0', jsErrors(errors));
 			await ctx.close();
 		});
