@@ -8724,7 +8724,6 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			const dlg = document.getElementById('ui-notice');
 			if (!dlg) return;
 			UmaAnnounce.mountChrome(dlg);
-			UmaUpdateLog.mountTabs(dlg, selectNoticeTab);
 			dlg.addEventListener('click', (e) => {
 				const b = e.target.closest && e.target.closest('[data-notice-nav]');
 				if (b) navUiNotice(b.getAttribute('data-notice-nav'));
