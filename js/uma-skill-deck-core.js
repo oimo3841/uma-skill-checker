@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-26c';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-26d';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -2032,7 +2032,7 @@
 		return entry.groupName.trim();
 	}
 
-	/** 育成ウマ娘のイベントの行。鍵は umaId。entries に無い衣装（新しい衣装）は null＝イベント無しとして動く */
+	/** 育成ウマ娘のイベントの行。鍵は umaId。entries に無い衣装（新しい衣装）は null＝イベント無しとして動く。名前だけ分かっているスキルは unplaced（サポートカードと同じく△） */
 	function findUmaEventRow(umaId) {
 		const doc = trainingSources.trainingEventSkill;
 		const rows = (doc && doc.entries) || [];
@@ -2048,7 +2048,8 @@
 	/**
 	 * イベントスキルの状態。'done'（確かめた）/ 'none'（無いと確かめた）/
 	 * 'seeded'（シートから取り込んだまま。スキルは分かっているが、何回目か・選択肢・レベルは未確認）/
-	 * 'pending'（未確認＝行が無い）
+	 * 'pending'（未確認＝行が無い）。
+	 * 'done' の行は、名前だけ分かっているスキル（unplaced）を chain と一緒に持ってよい（その分は △）
 	 */
 	function eventStatusOf(cardId) {
 		const row = findEventRow(cardId);
@@ -2114,7 +2115,7 @@
 	 *   - 選択肢が1つのイベント … 成功側が●
 	 *   - 選択肢が2つ以上のイベント … evOpts で選んだ（または自動・既定で選ばれた）選択肢があれば、その成功側だけが●。無ければ
 	 *     各選択肢の成功側が△で、**すべての選択肢の成功側に入っているもの**だけ●（どれを選んでも得られる）
-	 *   - 'seeded'（取り込んだまま） … 全部△
+	 *   - 'seeded'（取り込んだまま） … 全部△。'done' の行の unplaced（名前だけ分かっているスキル）も△
 	 *   - 失敗側にだけあるスキルは出さない
 	 * 同じスキルが複数のイベントから来たら、どこか1つでも●なら●。
 	 */
@@ -2148,12 +2149,12 @@
 	/**
 	 * イベントの行から、**イベントごとの出現**を引く（スキルPt の計算が由来として使う）。
 	 * 返り値は [{ skillId, name, sure, hintLevel, eventKey }]。
-	 *   - eventKey … どのイベントか（`keyBase + '#' + 回の並びの位置`。seeded は `keyBase + '#seeded'`）。
+	 *   - eventKey … どのイベントか（`keyBase + '#' + 回の並びの位置`。unplaced は `keyBase + '#seeded'`）。
 	 *     **同じイベントの中の複数の選択肢に同じスキルがあっても、1行にまとめる**（hintLevel はその中の最大、sure は「どれかで●なら●」）。
 	 *     別のイベントに同じスキルがあれば、別の行（スキルPt では加算する）。
 	 *   - hintLevel … 数（0以上の整数）。取り込んだまま（seeded）など、レベルを持たないものは null。
 	 * ●・△の決まりは eventRowSkills と同じ（選択肢が1つなら成功側が●／2つ以上なら、すべての選択肢の成功側に入るものだけ●・ほかは△／
-	 * seeded は全部△）。
+	 * seeded と、done の行の unplaced は全部△）。
 	 */
 	function eventRowOccurrences(row, eventsKey, keyBase, evOpts) {
 		if (!row) return [];
@@ -2175,9 +2176,7 @@
 			});
 			byId.forEach(v => out.push(v));
 		};
-		if (row.status === 'seeded') {
-			pushEvent(keyBase + '#seeded', (row.unplaced || []).map(ref => ({ ref: ref, sure: false })));
-		} else if (row.status === 'done') {
+		if (row.status === 'done') {
 			(row[eventsKey] || []).forEach((ev, idx) => {
 				// 取得の切り替え（roster.acquirePicks）: acquireMode が "user" のイベントは、有効な段階を選んでいなければ起きなかったものとして何も数えない
 				if (!acquiredOf(ev, keyBase + '#' + idx, evOpts)) return;
@@ -2202,6 +2201,8 @@
 				pushEvent(keyBase + '#' + idx, refs);
 			});
 		}
+		// 名前だけ分かっているスキル。確かめた回（chain）と同じ行にあってもよい
+		if (row.status === 'seeded' || row.status === 'done') pushEvent(keyBase + '#seeded', (row.unplaced || []).map(ref => ({ ref: ref, sure: false })));
 		return out;
 	}
 
@@ -3156,7 +3157,7 @@
 	 *   - カードは SSR・SR だけ（R は載せない）。グループのカードも含む（共通イベントは groupMembers の全員ぶん。charactersOfCard と同じ決まり）。
 	 *   - ヒント: dataStatus.hint が done のときの hintSkills（①・オススメサポの点数と同じ）。
 	 *   - イベント: 行が done ならすべてのイベントのすべての選択肢（段階も全部。編成の選択には左右されない）。結果が分かれる選択肢は成功側（先頭の結果）だけ
-	 *     （点数の計算と同じ。因子周回で編成するカードは大成功を前提に採用を決めるので、失敗側でしか得られないカードは出さない）。seeded なら unplaced。
+	 *     （点数の計算と同じ。因子周回で編成するカードは大成功を前提に採用を決めるので、失敗側でしか得られないカードは出さない）。seeded と done の unplaced（名前だけ分かっているスキル）も載せる。
 	 * 返り値は [{ card, hint, event }]。並びは SSR → SR、種別の順（typeOrder。無いものは後ろ）、カードの題の順（日本語の順）、id。
 	 * 読み込んだデータの入れ物が変わったら作り直す（検査でデータを差し替えたとき）。
 	 * ------------------------------------------------------------ */
@@ -3164,7 +3165,8 @@
 	function eventRowAllSkillIds(row, eventsKey, add) {
 		if (!row) return;
 		const put = (ref) => { if (ref && typeof ref.skillId === 'string' && ref.skillId) add(ref.skillId); };
-		if (row.status === 'seeded') { (row.unplaced || []).forEach(put); return; }
+		if (row.status !== 'seeded' && row.status !== 'done') return;
+		(row.unplaced || []).forEach(put);
 		if (row.status !== 'done') return;
 		(row[eventsKey] || []).forEach(ev => {
 			if (!ev) return;

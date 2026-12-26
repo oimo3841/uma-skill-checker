@@ -227,6 +227,7 @@ import { register308 } from './blocks-308.mjs';
 import { register309 } from './blocks-309.mjs';
 import { register331 } from './blocks-331.mjs';
 import { register341 } from './blocks-341.mjs';
+import { register351 } from './blocks-351.mjs';
 import { register342 } from './blocks-342.mjs';
 import { register343 } from './blocks-343.mjs';
 import { register339 } from './blocks-339.mjs';
@@ -15580,6 +15581,9 @@ await register343({ block, assert, browser, base });
 
 // T339: blocks-339.mjs
 await register339({ block, assert, browser, base, openPage, seedSpecialResults, USER_DATA, TEMPLATE_ID });
+
+// T351: 確かめたイベントと名前だけのスキルを一緒に持つサポートカード（見出しは「T351」）。tests/visual/blocks-351.mjs
+await register351({ block, assert, browser, base, openPage, REPO_ROOT });
 
 await browser.close();
 await close();

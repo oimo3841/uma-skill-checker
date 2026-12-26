@@ -115,7 +115,7 @@ const ENTRY_KEYS = {
 	// groupName（グループのサポートカードの正式な名称）は 2026-09-30 に入った。グループのカードの行にだけあってよい（§2 で見る）
 	supportCard: { need: ['id', 'title', 'charaName', 'type', 'typeOrder', 'hintSkills', 'dataStatus', 'rarity', 'isGroup'], opt: ['groupMembers', 'groupName'] },
 	// 2026-09-27・C-102 で形を作り替えた（それまでは { cardId, status, skills } の平たい一覧。行は0件だった）。
-	// chain（確かめた形）と unplaced（シートから取り込んだまま）は status でどちらを持つかが決まる（§5）
+	// chain（確かめた回）と unplaced（名前だけ分かっているスキル）の持ち方は status で決まる（§5。done は両方を持ってよい）
 	supportCardEventSkill: { need: ['cardId', 'status'], opt: ['chain', 'unplaced'] },
 	// キャラクター共通のイベント（C-102 の区切り3）。回の番号が無いだけで、中身の形は連続イベントと同じ
 	characterEventSkill: { need: ['charaName', 'status'], opt: ['events', 'unplaced'] },
@@ -1486,14 +1486,23 @@ console.log('\n=== 5. ★・覚醒レベル・状態・種類 ===');
 		if (st.hint !== 'done' && n > 0) statusProblems.push(w + '.dataStatus.hint: done でないのに中身がある');
 	});
 
-	// イベントの状態と中身（C-102）。done は chain だけ・seeded は unplaced だけ・none はどちらも持たない
+	// イベントの状態と中身（C-102）。done は chain（名前だけ分かっているスキルが残っていれば unplaced も）・seeded は unplaced だけ・none はどちらも持たない
 	docs.supportCardEventSkill.entries.forEach((e, i) => {
 		const w = 'supportCardEventSkill[' + i + ']';
 		const has = (k) => Object.prototype.hasOwnProperty.call(e, k);
 		const len = (k) => isArr(e[k]) ? e[k].length : 0;
 		if (e.status === 'done') {
 			if (len('chain') === 0) statusProblems.push(w + '.status: done なのに chain が無い（空）');
-			if (has('unplaced')) statusProblems.push(w + '.status: done なのに unplaced がある（確かめたら全部 chain へ移す）');
+			if (has('unplaced')) {
+				if (len('unplaced') === 0) statusProblems.push(w + '.unplaced: 空（残りが無ければキーごと消す）');
+				// 確かめて chain へ移したスキルの消し忘れ（失敗側の結果も見る）
+				const placed = new Set();
+				(isArr(e.chain) ? e.chain : []).forEach((ev) => (isObj(ev) && isArr(ev.choices) ? ev.choices : []).forEach((c) => {
+					if (!isObj(c)) return;
+					[c.skills].concat(isArr(c.results) ? c.results : []).forEach((l) => { if (isArr(l)) l.forEach((ref) => { if (isObj(ref)) placed.add(ref.skillId); }); });
+				}));
+				(isArr(e.unplaced) ? e.unplaced : []).forEach((ref) => { if (isObj(ref) && placed.has(ref.skillId)) statusProblems.push(w + '.unplaced: chain にもあるスキル（' + ref.skillId + '）。確かめたら unplaced から消す'); });
+			}
 		} else if (e.status === 'seeded') {
 			if (len('unplaced') === 0) statusProblems.push(w + '.status: seeded なのに unplaced が無い（空）');
 			if (has('chain')) statusProblems.push(w + '.status: seeded なのに chain がある');
@@ -1501,7 +1510,7 @@ console.log('\n=== 5. ★・覚醒レベル・状態・種類 ===');
 			if (has('chain') || has('unplaced')) statusProblems.push(w + '.status: none なのに chain か unplaced がある');
 		}
 	});
-	// キャラクター共通のイベントも同じ決まり（chain の代わりに events）
+	// キャラクター共通のイベントは、done は events だけ（unplaced は持たない）・seeded と none は上と同じ
 	docs.characterEventSkill.entries.forEach((e, i) => {
 		const w = 'characterEventSkill[' + i + ']';
 		const has = (k) => Object.prototype.hasOwnProperty.call(e, k);
@@ -2074,13 +2083,28 @@ console.log('\n=== 11. スキルPt（' + PT_RULES_FILE + '／届いたら ' + PT
 			const seenUma = new Set();
 			(isArr(d.entries) ? d.entries : []).forEach((en, i) => {
 				const w = 'entries[' + i + ']';
-				if (!checkKeys(en, { need: ['umaId', 'status', 'events'], opt: [] }, w, unknown, missing)) return;
+				if (!checkKeys(en, { need: ['umaId', 'status', 'events'], opt: ['unplaced'] }, w, unknown, missing)) return;
 				if (!isStr(en.umaId)) { bad.push(w + '.umaId: 空でない文字列'); return; }
 				if (seenUma.has(en.umaId)) dup.push(w + ': ' + en.umaId); seenUma.add(en.umaId);
 				if (!umaIds.has(en.umaId)) unregistered.push(w + '.umaId: ' + en.umaId + '（training-umamusume.json に無い）');
 				if (en.status !== 'done' && en.status !== 'none') bad.push(w + '.status: done か none（' + String(en.status) + '）');
 				if (!isArr(en.events)) { bad.push(w + '.events: 配列'); return; }
 				const byName = new Map();
+				// 任意項目 unplaced: 名前だけ分かっているスキル { skillId, name }（サポートカードの unplaced と同じ。done の行だけ・空にしない・events にあるものは書かない）
+				if (en.unplaced !== undefined) {
+					const wu = w + '.unplaced', inEvents = JSON.stringify(en.events), seen = new Set();
+					if (en.status !== 'done') bad.push(wu + ': status が done の行だけが持つ');
+					if (!isArr(en.unplaced) || en.unplaced.length === 0) bad.push(wu + ': 空でない配列（残りが無ければキーごと消す）');
+					else en.unplaced.forEach((ref, j) => {
+						const wr = wu + '[' + j + ']';
+						if (!checkKeys(ref, SKILL_REF_KEYS, wr, unknown, missing)) return;
+						if (!nameOf.has(ref.skillId)) unregistered.push(wr + ': ' + ref.skillId);
+						else if (nameOf.get(ref.skillId) !== ref.name) nameDiff.push(wr + ': ' + ref.skillId);
+						if (seen.has(ref.skillId)) bad.push(wr + ': 同じスキルが2回ある（' + ref.skillId + '）');
+						seen.add(ref.skillId);
+						if (inEvents.includes('"skillId":' + JSON.stringify(ref.skillId))) bad.push(wr + ': events にもあるスキル（' + ref.skillId + '）。確かめたら unplaced から消す');
+					});
+				}
 				en.events.forEach((ev, j) => {
 					const we = w + '.events[' + j + ']';
 					if (!checkKeys(ev, { need: ['eventName', 'condition', 'choices'], opt: ['defaultChoice', 'acquireMode', 'acquireNote', 'acquireOptions', 'randomResult'] }, we, unknown, missing)) return;
@@ -2293,6 +2317,7 @@ console.log('\n=== 7. 進み具合（情報。検査には影響しない） ===
 	}
 	console.log('       ヒント: ' + countBy(cards, (e) => (e.dataStatus || {}).hint));
 	console.log('       イベント: done ' + ev.filter((e) => e.status === 'done').length
+		+ '（うち名前だけのスキルが残る ' + ev.filter((e) => e.status === 'done' && isArr(e.unplaced)).length + '）'
 		+ ' / seeded（取り込んだまま） ' + ev.filter((e) => e.status === 'seeded').length
 		+ ' / none ' + ev.filter((e) => e.status === 'none').length
 		+ ' / 未記載（未確認） ' + Math.max(0, cards.length - ev.length));
