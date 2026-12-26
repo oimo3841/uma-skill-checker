@@ -37,7 +37,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-26b';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-27a';
 
 /* ============================================================
  * 画面の土台
@@ -1146,7 +1146,7 @@ function onVideoProgress(p) {
 // 因子一覧なら1人分 { type: 'list1', sel, range }／6人分 { type: 'list6', sets }、それ以外は null（因子画面として取り込んだ結果のまま）
 async function factorListImport(src, selOpts, signal) {
 	if (!factorListOn()) return null;
-	return UmaFactorList.importOne(src, selOpts, { signal: signal, ratioFloor: videoBusy && videoBusy.ratio, log: (s) => devGeometry.push(s) });
+	return UmaFactorList.importOne(src, selOpts, { signal: signal, ratioFloor: videoBusy && videoBusy.ratio, setIdx: videoBusy ? videoBusy.setIdx : 0, log: (s) => devGeometry.push(s) });
 }
 
 // そのセットの③（UmaExam は②）に出した結合画像を外し、3列（親ごとの画像）を出す
@@ -1273,7 +1273,7 @@ async function applyFactorList6(list, rect, smallWas, clock) {
 		const partial = g.persons.findIndex(p => p.partial);
 		videoPartial[g.set] = partial >= 0 ? PERSON_LABELS[g.set * 3 + partial] : null;
 		noteSmallWindow(g.set, rect);
-		devGeometry.push('[動画] ' + PERSON_SETS[g.set].label + '（因子一覧・6人分）: ' + g.persons.map(p => p.cards + '札').join('／') + 'を入れました（置き換え）' + (videoPartial[g.set] ? '・' + videoPartial[g.set] + ' は途中まで（一覧の終わりが写っていない）' : ''));
+		devGeometry.push('[動画] ' + PERSON_SETS[g.set].label + '（因子一覧・' + (list.people || 6) + '人分）: ' + g.persons.map(p => p.cards + '札').join('／') + 'を入れました（置き換え）' + (videoPartial[g.set] ? '・' + videoPartial[g.set] + ' は途中まで（一覧の終わりが写っていない）' : ''));
 	});
 	const first = list.sets[0];
 	renderVideoProgress(first.set, 1 + first.persons.length, 1, first.persons.length);

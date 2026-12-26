@@ -17,7 +17,7 @@
 (function (global) {
 	'use strict';
 
-	const FACTOR_LIST_JS_VERSION = '2026-12-23a';
+	const FACTOR_LIST_JS_VERSION = '2026-12-27a';
 	// 因子一覧の取り込みのスイッチ
 	const FACTOR_LIST_ENABLED = true;
 	// 隠しの入口（不具合の調べに使う）: URL の ?factorlist=1 は、読み込んだ時点の1回だけ見る
@@ -38,6 +38,9 @@
 		tabD: [0.07, 0.14], tabCover: [0.4, 0.56], tabEdge: 0.06,
 		// 1人分: 全幅の緑（「所持因子」。実測 d=0.385〜0.389）のあと、左の列だけの緑（固有の札。実測 d=0.52〜0.53）
 		headD: [0.35, 0.43], headCover: 0.85, uniqD: [0.49, 0.57], uniqLeft: 0.08, uniqRight: [0.44, 0.54],
+		// 3人分（育成完了直後の小窓。タブが無く、親・祖1・祖2 が1列に続く）: タイトルの帯の高さ・一覧の範囲（d）と、札の間隔（幅に対する比。実測 0.107）・札の数の下限。
+		// タブのある6人分と札の形が同じなので、タブの帯が来る高さ（flatD）の左右の端（flatX）が一覧の地の灰色であることも見る
+		title3H: [0.065, 0.11], list3D: [0.095, 1.52], pitch3: [0.1, 0.114], cards3: 5, flatD: [0.107, 0.117], flatX: [0.04, 0.955],
 		// 1人分を取り込むときの selectFrames の寸法（d）: 本文の帯の上限・「同じ画面か」を見る帯の下端（どちらも「所持因子」の帯より上）と、
 		// 本文の帯の決め方で外す短い差の区間（画の高さに対する比）
 		selBandTop: 0.33, selTopEnd: 0.36, selHeaderMinRun: 0.15,
@@ -61,7 +64,7 @@
 
 	/* ── 見分け ───────────────────────────── */
 
-	/** img（ImageData の形。画の上のほうだけでよい）を見分ける。戻り値 null か { type: 'list1' | 'list6', titleTop（px）, tab?（1|2）, tabBand? } */
+	/** img（ImageData の形。画の上のほうだけでよい）を見分ける。戻り値 null か { type: 'list1' | 'list6' | 'list3', titleTop（px）, tab?（1|2）, tabBand?（list3 はタイトルの帯） } */
 	function classifyFrame(img) {
 		const W = img.width, H = img.height;
 		if (W < 40 || H < 40) return null;
@@ -86,7 +89,26 @@
 			&& b2.l < OPT.uniqLeft && within(b2.r, OPT.uniqRight)) {
 			return { type: 'list1', titleTop: title.a };
 		}
-		return null;
+		return isList3(img, title) ? { type: 'list3', titleTop: title.a, tabBand: [title.a, title.b] } : null;
+	}
+
+	// タイトルの帯 title の下が、タブの無い1列の札の並びか
+	function isList3(img, title) {
+		const W = img.width, H = img.height, d = img.data, y = (v) => Math.round(title.a + W * v);
+		const th = (title.b - title.a) / W;
+		if (th < OPT.title3H[0] || th > OPT.title3H[1]) return false;
+		for (let j = y(OPT.flatD[0]); j <= y(OPT.flatD[1]); j++) for (const fx of OPT.flatX) {
+			const p = (Math.min(H - 1, j) * W + Math.round(W * fx)) * 4, max = Math.max(d[p], d[p + 1], d[p + 2]), min = Math.min(d[p], d[p + 1], d[p + 2]);
+			if (min < 228 || max > 248 || max - min > 8) return false;
+		}
+		const view = { getImageData: (x0, y0, w, h) => {
+			const out = new Uint8ClampedArray(w * h * 4);
+			for (let j = 0; j < h; j++) out.set(d.subarray(((y0 + j) * W + x0) * 4, ((y0 + j) * W + x0 + w) * 4), j * w * 4);
+			return { data: out, width: w, height: h };
+		} };
+		const cards = scanCards(view, W, y(OPT.list3D[0]), Math.min(H, y(OPT.list3D[1])));
+		const even = cards.filter((c, i) => i && (c.a - cards[i - 1].a) / W >= OPT.pitch3[0] && (c.a - cards[i - 1].a) / W <= OPT.pitch3[1]).length;
+		return even + 1 >= OPT.cards3;
 	}
 
 	const isTitleGreen = (r, g, b) => g >= 150 && b <= 70 && g - r >= 35 && g - b >= 110;
@@ -175,9 +197,11 @@
 				const r = classifySmall();
 				if (r) found.push(Object.assign(scaled(r, rect.outW / small.width), { rect }));
 			}
-			return found.find((r) => r.type === 'list1') || found[0] || null;
+			return firstOf(found);
 		} finally { full.width = full.height = 0; small.width = small.height = 0; }
 	}
+
+	const firstOf = (found) => found.find((r) => r.type === 'list1') || found.find((r) => r.type === 'list6') || found[0] || null;
 
 	/** detect の戻り値に合う出どころ（rect があれば切り出した出どころ。閉じると元の出どころも閉じる） */
 	function sourceFor(source, found) {
@@ -215,8 +239,8 @@
 	/**
 	 * ページの取り込みから呼ぶ入口: 出どころを見分けて、因子一覧なら取り込み直す。
 	 * 戻り値は、1人分なら { type: 'list1', sel（persons は1人）, source, range: { top, bottom }（本文の帯。画の高さに対する比） }、
-	 * 6人分なら import6 の戻り値 { type: 'list6', sets }。因子一覧でない・見分けられない画は null。
-	 * o: { signal, ratioFloor（今の流れが進んだ割合。進み具合が戻らないように、ここからの割合に詰める）, log(文) }
+	 * 6人分なら import6 の戻り値 { type: 'list6', sets }（3人分も同じ形で、sets は o.setIdx の1つだけ）。因子一覧でない・見分けられない画は null。
+	 * o: { signal, setIdx（取り込みを始めたセット。3人分を入れる）, ratioFloor（今の流れが進んだ割合。進み具合が戻らないように、ここからの割合に詰める）, log(文) }
 	 * 見分けたあとの選び・結合の失敗は例外のまま返す（その動画の失敗の文になる）
 	 */
 	async function importOne(source, selOpts, o) {
@@ -227,10 +251,10 @@
 		catch (e) { if (V().isAbortError(e)) throw e; log('[因子一覧] 見分けられませんでした: ' + (e && e.message)); return null; }
 		log('[因子一覧] 見分け: ' + (found ? found.type : '当てはまらない') + '（' + Math.round(performance.now() - t0) + 'ms）');
 		if (!found) return null;
-		if (found.type === 'list6') {
+		if (found.type === 'list6' || found.type === 'list3') {
 			// ウィンドウの取り込みの出どころは、動かない部分（タブの帯も）を1枚の画で塗り直している（pc-capture の steadySource）。タブを読むので塗り直す前を使う
 			const base = source.unsteadied || source;
-			return import6(sourceFor(base, found), found, { signal, onProgress: selOpts.onProgress, ratioFloor: o && o.ratioFloor, log });
+			return import6(sourceFor(base, found), found, { signal, onProgress: selOpts.onProgress, ratioFloor: o && o.ratioFloor, setIdx: o && o.setIdx, log });
 		}
 		const src = sourceFor(source, found);
 		const opts = Object.assign({}, selOpts);
@@ -390,6 +414,13 @@
 		// 札の下のこの範囲が一覧の地の灰色なら、その人の一覧はそこで終わり。実測（素材3本の一覧の終わり）: 灰色は札の下端 + 幅 × 0.029〜0.033 から
 		// 0.099〜0.105 まで（その下は「閉じる」の白い欄）。[0.045, 0.12] だと、本物の録画では終わりに当たらない
 		endGrey: [0.04, 0.09],
+		endGrey3: [0.037, 0.052],   // 3人分は一覧の終わりの灰色が低い（実測 札の下端 + 幅 × 0.030〜0.057）
+		faceUp3: 0.043,          // 3人分の顔の上端。faceUp だと、親の顔のすぐ上の「因子」の帯が入る
+		// 3人分の控え: 同じ高さに止まっている間の控えは sameMost 個まで、全部で most 個まで（止まっている間のカーソルが載った控えばかりにしない）
+		most: 24, sameMost: 3,
+		// 3人分の控えの汚れ（エフェクト・カーソル）: 札とまわりの色の画 [幅, 高さ] を札の地と比べ、何も描かれていない所の、base を超えた差の平均。
+		// いちばん小さい控えとの差が near 以内の控えだけから写す
+		stainSize: [170, 30], stainPad: 0.16, stainFlat: 8, stainBase: 2, stainNear: 0.003,
 		cropX: [0.025, 0.945],   // 人の画の左右（顔の欄と札）
 		sliceX: [0.2, 0.935],    // 札を写す左右
 		faceX: [0.025, 0.19], faceUp: 0.048, faceDown: 0.115,   // 青い札の左の顔（札の上端から）
@@ -506,7 +537,7 @@
 
 	/* 札の並びをつなぐ。コマ f の札 f.cards（{ a, kind, sig, … }）を、続きの分かっている並び（chunk）の何番目に当てるかを決める。
 	 * 並びは、重なりの無い飛びがあれば2つ以上になり、あとのコマが両方に重なれば1つに戻る */
-	const sampleOf = (f, c) => ({ f, a: c.a, sig: c.sig, look: c.look || null, face: c.face || null, endGrey: !!c.endGrey, sharp: c.sharp || 0 });
+	const sampleOf = (f, c) => ({ f, a: c.a, sig: c.sig, look: c.look || null, face: c.face || null, endGrey: !!c.endGrey, sharp: c.sharp || 0, wide: c.wide || null });
 	// 札の名前の所のくっきりさ（common.js の鮮明度と同じラプラシアンの分散。縮めたコマで測る）。取り込みの圧縮で字が崩れたコマ・
 	// 二重に写ったコマは、同じ札のほかのコマより下がる（実測: 崩れたコマ 942・ほかのコマ 1019・1051）
 	function nameSharp(ctx, W, card) {
@@ -519,7 +550,47 @@
 		return n ? s2 / n - (s / n) * (s / n) : 0;
 	}
 	function newRow(f, c) { return { kind: c.kind, samples: [sampleOf(f, c)] }; }
-	function addSample(row, f, c) { if (row.samples.length < 12) row.samples.push(sampleOf(f, c)); else if (c.endGrey) row.samples[0].endGrey = true; }
+	function addSample(row, f, c) {
+		if (c.wide) {
+			const same = row.samples.filter((s) => Math.abs(s.a - c.a) <= 2);
+			if (same.length < OPT6.sameMost && row.samples.length < OPT6.most) row.samples.push(sampleOf(f, c));
+			else if (c.endGrey) row.samples[0].endGrey = true;
+			return;
+		}
+		if (row.samples.length < 12) row.samples.push(sampleOf(f, c)); else if (c.endGrey) row.samples[0].endGrey = true;
+	}
+	// 札とそのまわりの色の画（3人分の控えの汚れを見る）
+	function wideLook(work, canvas, W, card) {
+		const [tw, th] = OPT6.stainSize, h = card.b - card.a + 1, pad = Math.round(h * OPT6.stainPad);
+		work.canvas.width = tw; work.canvas.height = th;
+		work.drawImage(canvas, Math.round(W * OPT6.sigX[0]), card.a - pad, Math.round(W * (OPT6.sigX[1] - OPT6.sigX[0])), h + pad * 2, 0, 0, tw, th);
+		const d = work.getImageData(0, 0, tw, th).data, out = new Uint8Array(tw * th * 3);
+		for (let i = 0; i < tw * th; i++) { out[i * 3] = d[i * 4]; out[i * 3 + 1] = d[i * 4 + 1]; out[i * 3 + 2] = d[i * 4 + 2]; }
+		return out;
+	}
+	// 同じ種類の札の控え全部の、画素ごとの中央値（札の地。名前と★は札ごとに違うので残らない）
+	function cardGround(samples) {
+		const [tw, th] = OPT6.stainSize, out = new Uint8Array(tw * th * 3), v = new Uint8Array(samples.length);
+		for (let i = 0; i < out.length; i++) { for (let k = 0; k < v.length; k++) v[k] = samples[k].wide[i]; v.sort(); out[i] = v[v.length >> 1]; }
+		return out;
+	}
+	// 1枚の札の控え samples のうち、エフェクト・カーソルの汚れがいちばん少ないもの（同じくらいなら全部）。
+	// 控えどうしの多数決では、止まったカーソルが載った控えのほうが多いと汚れを選ぶので、札の地 ground と比べる
+	function cleanest(samples, ground) {
+		const [tw, th] = OPT6.stainSize, n = tw * th;
+		const off = samples.map((s) => { const o = new Uint8Array(n); for (let i = 0; i < n; i++) { const p = i * 3; o[i] = Math.max(Math.abs(s.wide[p] - ground[p]), Math.abs(s.wide[p + 1] - ground[p + 1]), Math.abs(s.wide[p + 2] - ground[p + 2])); } return o; });
+		// 何も描かれていない所: 地が平らで、どれかの控えで、まわりの画素まで地と同じ（字と縁は、控えごとの半画素のずれが汚れに見えるので外す）
+		const blank = new Uint8Array(n), around = [];
+		for (let y = -1; y <= 1; y++) for (let x = -2; x <= 2; x++) around.push(y * tw + x);
+		for (let y = 1; y < th - 1; y++) for (let x = 2; x < tw - 2; x++) {
+			const i = y * tw + x;
+			if (!around.every((q) => [0, 1, 2].every((c) => Math.abs(ground[i * 3 + c] - ground[(i + q) * 3 + c]) <= OPT6.stainFlat))) continue;
+			if (off.some((o) => around.every((q) => o[i + q] <= OPT6.stainBase))) blank[i] = 1;
+		}
+		samples.forEach((s, k) => { let sum = 0; for (let i = 0; i < n; i++) if (blank[i] && off[k][i] > OPT6.stainBase) sum += off[k][i] - OPT6.stainBase; s.stain = sum / n; });
+		const least = Math.min.apply(null, samples.map((s) => s.stain));
+		return samples.filter((s) => s.stain <= least + OPT6.stainNear);
+	}
 	// f と並び chunk の当てはめのうち、いちばん良いもの { j（f の先頭の札が当たる番号。負なら前にはみ出す）, raw, score } か null
 	function matchChunk(f, chunk) {
 		const cur = f.cards, rows = chunk.rows;
@@ -729,13 +800,16 @@
 	}
 
 	/**
-	 * 6人分の因子一覧を取り込む。source は sourceFor の戻り値（切り出し済み）、found は detect の戻り値（type 'list6'）。
+	 * 6人分・3人分の因子一覧を取り込む。source は sourceFor の戻り値（切り出し済み）、found は detect の戻り値（type 'list6'・'list3'）。
+	 * 3人分はタブが無いので、小窓が出ている間を1つの区間にして、o.setIdx のセットに入れる。
 	 * 戻り値 { type: 'list6', sets: [{ set（0＝1人目のタブ→親Aセット／1＝2人目のタブ→親Bセット）, persons: [{ files, uncertain, partial（一覧の最後まで写っていない）, cards（札の数） }], from, to }] }
 	 * 写っていないタブのセットは sets に入らない。札が1枚も並ばなければ code 'too-few' の例外。
 	 * o: { signal, onProgress({ phase: 'read', ratio }), ratioFloor, log(文) }
 	 */
 	async function import6(source, found, o) {
 		const signal = (o && o.signal) || null, log = (o && o.log) || (() => {});
+		const single = found.type === 'list3', kindName = single ? '3人分' : '6人分', endGrey = single ? OPT6.endGrey3 : OPT6.endGrey;
+		const faceUp = single ? OPT6.faceUp3 : OPT6.faceUp, setOf = (tab) => (single ? (o && o.setIdx) || 0 : tab - 1);
 		const floor = Math.max(0, Math.min(0.9, (o && o.ratioFloor) || 0));
 		const progress = (r) => { if (o && o.onProgress) o.onProgress({ phase: 'read', ratio: floor + (1 - floor) * r }); };
 		const t0 = performance.now();
@@ -768,15 +842,16 @@
 			const f = { t: at, tab: 0, cards: [] };
 			if (greenShare(titleY, [0.1, 0.9], isTabGreen) > OPT6.titleCover) {
 				const L = greenShare(tabY, OPT6.tabLeft, isTabGreen), R = greenShare(tabY, OPT6.tabRight, isTabGreen);
-				f.tab = L > OPT6.tabOn && R < OPT6.tabOff ? 1 : R > OPT6.tabOn && L < OPT6.tabOff ? 2 : 0;
+				f.tab = single ? 1 : L > OPT6.tabOn && R < OPT6.tabOff ? 1 : R > OPT6.tabOn && L < OPT6.tabOff ? 2 : 0;
 			}
 			if (f.tab) {
 				f.extent = listExtent(sx, Math.round(W * OPT6.listGreyX), top, bottom);
 				f.cards = scanCards(sx, W, top, bottom);
 				for (const c of f.cards) {
 					Object.assign(c, cardSample(work, small, W, c));
+					if (single) c.wide = wideLook(work, small, W, c);
 					c.sharp = nameSharp(sx, W, c);
-					const g0 = Math.round(c.b + W * OPT6.endGrey[0]), g1 = Math.round(c.b + W * OPT6.endGrey[1]);
+					const g0 = Math.round(c.b + W * endGrey[0]), g1 = Math.round(c.b + W * endGrey[1]);
 					if (g1 < bottom) {
 						const d = sx.getImageData(c.x, g0, 1, g1 - g0).data;
 						let grey = true;
@@ -784,7 +859,7 @@
 						c.endGrey = grey;
 					}
 					if (c.kind === 'blue') {
-						const y0 = Math.round(c.a - W * OPT6.faceUp), y1 = Math.round(c.a + W * OPT6.faceDown);
+						const y0 = Math.round(c.a - W * faceUp), y1 = Math.round(c.a + W * OPT6.faceDown);
 						if (y0 >= top - 1 && y1 <= bottom) {
 							const x = Math.round(W * OPT6.faceX[0]);
 							c.face = grayThumb(work, small, x, Math.max(0, y0), Math.round(W * OPT6.faceX[1]) - x, y1 - Math.max(0, y0), 32, 32);
@@ -814,7 +889,7 @@
 			const allH = [], steps = [];
 			frames.forEach((f) => f.cards.forEach((c) => allH.push(c.b - c.a + 1)));
 			const cardH = median(allH);
-			if (!cardH) throw listError('too-few', '因子一覧（6人分）の札が見つからない');
+			if (!cardH) throw listError('too-few', '因子一覧（' + kindName + '）の札が見つからない');
 			const whole = (c) => Math.abs(c.b - c.a + 1 - cardH) <= Math.max(2, cardH * OPT6.cardTol);
 			frames.forEach((f) => f.cards.forEach((c, i) => {
 				const n = f.cards[i + 1];
@@ -866,12 +941,12 @@
 			for (const { tab, from, to, seq } of built) {
 				if (seq.tailSkipped > 0) seq.tailCovered = seq.tail.length > 0 && seq.tail.every((f) => { const raw = cache.get(f.t); return !!raw && shownIn(raw.cards.filter(whole), everyChunk, pitch); });
 				const persons = splitPersons(seq, found.titleTop * s + W * OPT6.peekLine);
-				log('[因子一覧] ' + tab + '人目のタブ ' + from.toFixed(2) + '〜' + to.toFixed(2) + '秒: 札 ' + persons.map((p) => p.rows.length + (p.partial ? '（途中まで）' : '')).join('／')
+				log('[因子一覧] ' + (single ? '' : tab + '人目のタブ ') + from.toFixed(2) + '〜' + to.toFixed(2) + '秒: 札 ' + persons.map((p) => p.rows.length + (p.partial ? '（途中まで）' : '')).join('／')
 					+ '（控えが1つの札 ' + seq.rows.filter((r) => r.samples.length === 1).length + '・使わなかったコマ ' + seq.skipped + '・重なりの無い飛び ' + seq.gaps
 					+ (seq.tailSkipped > 0 ? '・終わりの ' + seq.tail.map((f) => f.t.toFixed(2) + '秒').join(',') + ' の札は' + (seq.tailCovered ? 'ほかのコマに写っている' : '確かめられない') : '') + '）');
-				if (persons.length) sets.push({ set: tab - 1, persons, from, to, gaps: seq.gaps, skipped: seq.skipped, jumped: seq.jumped, tailSkipped: seq.tailSkipped, tailCovered: !!seq.tailCovered });
+				if (persons.length) sets.push({ set: setOf(tab), persons, from, to, gaps: seq.gaps, skipped: seq.skipped, jumped: seq.jumped, tailSkipped: seq.tailSkipped, tailCovered: !!seq.tailCovered });
 			}
-			if (!sets.length) throw listError('too-few', '因子一覧（6人分）のタブの区間が無い');
+			if (!sets.length) throw listError('too-few', '因子一覧（' + kindName + '）の区間が無い');
 			// 2. 使うコマを決めて、等倍で読み直して並べる
 			full.width = FW; full.height = FH;
 			const fx = full.getContext('2d', { willReadFrequently: true });
@@ -888,6 +963,9 @@
 			let done = 0;
 			for (const group of sets) {
 				const scale = Math.min(1, OPT6.outW / cw, OPT6.outHMax / Math.max.apply(null, group.persons.map((p) => heightOf(p.rows.length))));
+				const grounds = {};
+				if (single) group.persons.forEach((p) => p.rows.forEach((row) => { (grounds[row.kind] = grounds[row.kind] || []).push.apply(grounds[row.kind], row.samples); }));
+				Object.keys(grounds).forEach((k) => { grounds[k] = cardGround(grounds[k]); });
 				const tasks = new Map();   // コマの時刻 → することの並び
 				const task = (t, job) => { if (!tasks.has(t)) tasks.set(t, []); tasks.get(t).push(job); };
 				group.persons.forEach((p) => {
@@ -900,18 +978,20 @@
 					p.rows.forEach((row, i) => {
 						// 余白まで一覧の中に写っている控えがあれば、その中から選ぶ
 						const inner = row.samples.filter((q) => q.a / s - margin >= fTop && q.a / s + fullH + margin <= fBottom);
-						const m = medoid(inner.length ? inner : row.samples, (a, b) => lookDiff(a.look, b.look));
+						const pool = single ? cleanest(inner.length ? inner : row.samples, grounds[row.kind]) : inner.length ? inner : row.samples;
+						const m = medoid(pool, (a, b) => lookDiff(a.look, b.look));
 						// 似た控え（near）の中で、名前の所がいちばんくっきりした控え（圧縮で崩れた・二重に写ったコマを避ける）。
 						// 似た控えがまとめて崩れている（見た目の差が lookPick 以内のほかの控えより、くっきりさが mushRatio 倍に満たない）ときは、そちらから選ぶ。
 						// くっきりさがほぼ同じ控えの中では、もう読むと決めたコマを使う（読み直すコマを増やさない）
 						const sharpest = (list) => Math.max.apply(null, list.map((q) => q.sharp));
-						const wide = (inner.length ? inner : row.samples).filter((q) => lookDiff(q.look, m.best.look) <= OPT6.lookPick);
+						const wide = pool.filter((q) => lookDiff(q.look, m.best.look) <= OPT6.lookPick);
 						const from = sharpest(m.near) >= sharpest(wide) * OPT6.mushRatio ? m.near : wide;
 						const good = from.filter((q) => q.sharp >= sharpest(from) * OPT6.sharpKeep);
 						const pick = good.find((q) => tasks.has(q.f.t)) || good.reduce((a, b) => (b.sharp > a.sharp ? b : a));
 						task(pick.f.t, { p, i, sig: pick.sig, a: pick.a });
 						p.diag.rows.push({ kind: row.kind, at: pick.f.t, samples: row.samples.length, inner: inner.length, near: m.near.length,
 							gapBefore: !!row.gapBefore, joined: !!row.joined, sampleTimes: row.samples.map((q) => q.f.t), nearTimes: m.near.map((q) => q.f.t),
+							stain: pick.stain == null ? undefined : [Math.round(pick.stain * 1000) / 1000].concat(row.samples.map((q) => (q.stain == null ? null : Math.round(q.stain * 1000) / 1000))),
 							sharp: row.samples.map((q) => Math.round(q.sharp)), look: row.samples.map((q) => Math.round(lookDiff(q.look, m.best.look) * 10) / 10) });
 					});
 					const faces = p.rows[0].kind === 'blue' ? p.rows[0].samples.filter((q) => q.face) : [];
@@ -940,7 +1020,7 @@
 						const a = hit ? hit.a : Math.round(job.a / s);
 						const c = job.p.canvas.getContext('2d');
 						if (job.face) {
-							const fy = Math.max(fTop, Math.round(a - FW * OPT6.faceUp));
+							const fy = Math.max(fTop, Math.round(a - FW * faceUp));
 							const fxl = Math.round(FW * OPT6.faceX[0]);
 							const box = faceBox(fx, fxl, fy, Math.round(FW * OPT6.faceX[1]) - fxl, Math.min(fBottom, Math.round(a + FW * OPT6.faceDown)) - fy);
 							if (box) {
@@ -981,7 +1061,7 @@
 						piece.width = piece.height = 0;
 						if (!blob) throw listError('encode', '静止画にできない');
 						const file = new File([blob], 'factor-list-' + (group.set ? 'B' : 'A') + '-' + (r + 1) + '-' + (k + 1) + '.jpg', { type: 'image/jpeg' });
-						file.factorList6 = Object.freeze({ part: k, parts: cut.length, scale, cards: cut[k].cards, face: k === 0 ? (p.face || null) : null, screenW: FW });
+						file.factorList6 = Object.freeze({ part: k, parts: cut.length, scale, cards: cut[k].cards, face: k === 0 ? (p.face || null) : null, screenW: FW, people: single ? 3 : 6 });
 						files.push(file);
 					}
 					p.canvas.width = p.canvas.height = 0;
@@ -990,9 +1070,9 @@
 					progress(0.95 + 0.05 * done / total);
 				}
 			}
-			log('[因子一覧] 6人分: ' + sets.map((g) => (g.set ? '親B' : '親A') + ' ' + g.persons.map((p) => p.cards + '枚' + (p.uncertain ? '（確かでない）' : '')).join('／')).join('・')
+			log('[因子一覧] ' + kindName + ': ' + sets.map((g) => (g.set ? '親B' : '親A') + ' ' + g.persons.map((p) => p.cards + '枚' + (p.uncertain ? '（確かでない）' : '')).join('／')).join('・')
 				+ '（コマ ' + reads + '回・' + ((performance.now() - t0) / 1000).toFixed(1) + '秒）');
-			return { type: 'list6', sets, landscape: source.landscape || null,
+			return { type: 'list6', people: single ? 3 : 6, sets, landscape: source.landscape || null,
 				geometry: { w: FW, h: FH, cardH: fullH, pitch: fullPitch, listTop: fTop, listBottom: fBottom, duration: source.duration, reads } };
 		} finally { small.width = small.height = 0; full.width = full.height = 0; work.canvas.width = work.canvas.height = 0; cache.clear(); }
 	}
@@ -1124,6 +1204,7 @@
 		edgeFrom: 0.19,          // 札の左右の端を探し始める列（画の幅の比。顔の欄より右）
 		textY: [0.16, 0.84],     // 名前の切り出し（札の高さに対する比）
 		rowX: [0.057, 0.71],     // 灰色の札の行の切り出し（● の右〜★の手前）
+		rowX3: 0.066,            // 3人分の左の端（● が右に寄っていて、rowX だと ● の端が入り、読み違いが増える。実測 ● は 0.062 まで・名前は 0.070 から）
 		nameLeft: 0.078,         // 名前の左端
 		topX: [0.065, 0.715],    // 青・赤・固有の緑の白い字を切り出す範囲
 		starCx: [0.758, 0.818, 0.877], starHalf: 0.018,   // ★3つの中心と、見る幅の半分
@@ -1276,16 +1357,16 @@
 		const cards = cards6(base, file, naturalH);
 		const grey = cards ? cards.filter((c) => c.kind === 'gray') : [];
 		if (!grey.length) { if (diag) diag.push('[因子一覧] 灰色の札が無い（6人分）'); return null; }
-		const rows = [], bands = [];
+		const rows = [], bands = [], people = file.factorList6.people || 6, from = people === 3 ? OPT6R.rowX3 : OPT6R.rowX[0];
 		grey.forEach((c, i) => {
 			const cw = c.x1 - c.x0;
-			const x = c.x0 + Math.round(cw * OPT6R.rowX[0]), w = Math.round(cw * (OPT6R.rowX[1] - OPT6R.rowX[0]));
+			const x = c.x0 + Math.round(cw * from), w = Math.round(cw * (OPT6R.rowX[1] - from));
 			const y = c.a + Math.round(c.h * OPT6R.textY[0]), h = Math.round(c.h * (OPT6R.textY[1] - OPT6R.textY[0]));
 			bands.push({ a: y, b: y + h - 1 });
 			rows.push({ x, y, w, h, col: 0, band: i, card: { a: c.a, h: c.h, x0: c.x0, x1: c.x1 } });
 		});
 		const c0 = grey[0], columnXs = [c0.x0 + Math.round((c0.x1 - c0.x0) * OPT6R.nameLeft)];
-		if (diag) diag.push('[因子一覧] 灰色の札 ' + rows.length + '枚（6人分・札の左右 x=' + c0.x0 + '〜' + c0.x1 + '）');
+		if (diag) diag.push('[因子一覧] 灰色の札 ' + rows.length + '枚（' + people + '人分・札の左右 x=' + c0.x0 + '〜' + c0.x1 + '）');
 		return { rows, columns: 1, list6: true, listTop: rows[0].y, bands, columnXs };
 	}
 
@@ -1348,7 +1429,7 @@
 			const c = classifyFrame({ data, width: sw, height: sh });
 			if (c) found.push({ type: c.type, rect });
 		}
-		return found.find((r) => r.type === 'list1') || found[0] || null;
+		return firstOf(found);
 	}
 
 	/* ── 診断用の画の保存（隠しの入口 ?factorlist=1 で開いたページだけが使う） ─────────────────

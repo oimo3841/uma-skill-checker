@@ -44,7 +44,7 @@
 (function (global) {
 	'use strict';
 
-	const VIDEO_FRAMES_JS_VERSION = '2026-12-26a';
+	const VIDEO_FRAMES_JS_VERSION = '2026-12-27a';
 	// 動画の読み込み（loadeddata まで）を待つ上限（iPhone の実測は 0.17秒）
 	const LOAD_TIMEOUT_MS = 20000;
 
@@ -747,7 +747,9 @@
 		// 3. 本文の帯
 		const probes = same.filter((f) => f.probe).map((f) => f.probe);
 		if (probes.length < 2) throw framesError('too-few', '使えるフレームが少なすぎる');
-		const hf = stitchDetectHeaderFooter(probes, '動画の解析');
+		let hf;
+		// stitch の例外には code が無い（そのままだと「動画を読み込めませんでした」の文になる）
+		try { hf = stitchDetectHeaderFooter(probes, '動画の解析'); } catch (e) { e.code = 'too-few'; throw e; }
 		// 組ごとの「差が続く中でいちばん長い区間」。育成完了後の画面は、窓の上と下に背景と紙吹雪が動いていて、
 		// 「最初に差が出る行」が画面のいちばん上のほうになる。窓の中の固定部分は動かないので、差の途切れ（100行以上。stitch と同じ長さ）で区間に分けると、
 		// スクロールする本文がいちばん長い区間になる。stitch は最小を取るので、演出が1組で上の方に出ると上端が上がる。解析側は中央値を使う
