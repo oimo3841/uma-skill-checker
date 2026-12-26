@@ -75,14 +75,14 @@ export async function register117(env) {
 		});
 	}
 
-	await block('T106 静止画モードの枠は今のまま: 親A などの字と「追加」・「セットをクリア」は右上に重ねる・「？」は無い', async () => {
+	await block('T106 静止画モードの枠は今のまま: 親A などの字と「追加」・「セットをクリア」は右上（429px 以下は名前の1つ上の行。T339）・「？」は無い', async () => {
 		const sp = await open({ w: 390, mode: 'shot' });
 		const m = await sp.page.evaluate(() => {
 			const p = document.querySelector('#personset-A-wrap .upload-set-panel');
 			const row = p.querySelector('.upload-set-clear');
 			return { labels: [...p.querySelectorAll('.upload-col > p')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()), pos: getComputedStyle(row).position, adds: [...p.querySelectorAll('.upload-add')].filter((e) => e.getClientRects().length).length, q: p.querySelector('.video-howto-btn').getClientRects().length, pick: p.querySelector('.video-pick-btn').getClientRects().length };
 		});
-		assert(m.labels.join() === '親A,祖A1,祖A2' && m.pos === 'absolute' && m.adds === 3 && m.q === 0 && m.pick === 0, 'T106 静止画モードは親A・祖A1・祖A2・「追加」3つ・右上の「セットをクリア」のまま', m);
+		assert(m.labels.join() === '親A,祖A1,祖A2' && m.pos === 'static' && m.adds === 3 && m.q === 0 && m.pick === 0, 'T106 静止画モードは親A・祖A1・祖A2・「追加」3つ・右上の「セットをクリア」のまま', m);
 		await sp.ctx.close();
 	});
 

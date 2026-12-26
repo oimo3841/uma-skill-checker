@@ -226,6 +226,7 @@ import { register307 } from './blocks-307.mjs';
 import { register308 } from './blocks-308.mjs';
 import { register309 } from './blocks-309.mjs';
 import { register331 } from './blocks-331.mjs';
+import { register339 } from './blocks-339.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -6517,7 +6518,7 @@ await block('exam.html — 結果画像の引き出しの「表示を変更」�
 	const ready = await page.evaluate(() => {
 		const fabShown = () => stitchSetBtnShown();   // T212-H2: 箱の「結合画像の設定」を出す条件
 		selectResultTab('stitch');
-		document.getElementById('stitch-result-content').innerHTML = '<p id="stitch-dummy">結果画像</p>';
+		document.getElementById('stitch-result-content').innerHTML = '<img id="stitch-dummy" alt="結果画像">';   // 名前の欄は、画像があるときだけ出る（T339）
 		setSectionReady('stitch', true);
 		const on = { fab: fabShown(), name: !document.getElementById('stitch-name-wrap').hidden, empty: document.getElementById('stitch-empty').hidden };
 		selectResultTab('result');
@@ -8591,12 +8592,13 @@ await block('special の「OCR処理＋画像結合を開始する（高負荷�
 	L = await look();
 	assert(!L.combo.disabled && !L.stitch.disabled,
 		'C-61: セット＋画像がそろえば2つとも押せる', L);
-	// セットを外す（＝対象スキルが空）と、一体は押せず、「画像を結合する」だけ残る
+	// セットを外す（＝対象スキルが空）と、一体は「先に②でスキルを選ぶ」になる（T339 の問1。動きは blocks-339 で見る）。「画像を結合する」は押せるまま
 	await page.evaluate(() => { onDeckScopeSelected(null); });
 	await page.waitForTimeout(300);
 	L = await look();
-	assert(L.combo.disabled && !L.stitch.disabled,
-		'C-61: セットが空でも「画像を結合する」だけは押せる（special が保ってきた仕様）', L);
+	const comboText = (await page.textContent('#process-stitch-btn')).trim();
+	assert(!L.combo.disabled && comboText === '先に②でスキルを選ぶ' && !L.stitch.disabled,
+		'C-61: セットが空のとき、一体は「先に②でスキルを選ぶ」になり、「画像を結合する」は押せる', { comboText, L });
 
 	// 一体の処理の間は2つとも押せないまま（updateProcessBtn が早期 return する）
 	const busy = await page.evaluate(() => {
@@ -15566,6 +15568,9 @@ await register308({ block, assert, browser, base, openPage });
 await register309({ block, assert, browser, base, openPage });
 // T331: 総点検で見つかった不具合8件の直し（見出しは「T331」）。tests/visual/blocks-331.mjs
 await register331({ block, assert, browser, base, openPage, seedSpecialResults });
+
+// T339: blocks-339.mjs
+await register339({ block, assert, browser, base, openPage, seedSpecialResults, USER_DATA, TEMPLATE_ID });
 
 await browser.close();
 await close();

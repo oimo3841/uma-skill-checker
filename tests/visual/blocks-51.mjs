@@ -237,7 +237,7 @@ async function register51Body(env) {
 			});
 			assert(b.text === '' && b.cls.indexOf('uma-btn--secondary') !== -1, `履歴(6) ${t.name}: ツール切り替えのボタンに文字が無い`, JSON.stringify(b));
 			assert(b.kids.length === 1 && /layout-grid|svg/.test(b.kids[0]), `履歴(6) ${t.name}: ボタンの中身はアイコン1つだけ（▾ も無い）`, JSON.stringify(b.kids));
-			if (t.name === 'exam') assert(b.aria === 'ツール切替' && b.title === 'ツール切替', '履歴(6) exam: UmaExam の基準の部品（aria-label・title）は変更前のまま', JSON.stringify(b));
+			if (t.name === 'exam') assert(b.aria === 'ツール切り替え' && b.title === 'ツール切り替え', '履歴(6) exam: UmaExam の基準の部品（aria-label・title）は変更前のまま', JSON.stringify(b));
 			else assert(b.aria === 'ツール切り替え', '履歴(6) special: aria-label は「ツール切り替え」', JSON.stringify(b));
 			assert(b.bellText === 'お知らせ' && b.bellIcon && b.bellLast, `履歴(6) ${t.name}: メニューの最後に「お知らせ」の行（ベルのアイコン）`, JSON.stringify(b));
 			const spans = await r.page.evaluate(() => [...document.getElementById('tool-dropdown-menu').querySelectorAll('span')].map((s) => s.textContent.trim()));

@@ -297,7 +297,7 @@ export async function register135(env) {
 		const src = (f) => fs.readFileSync(path.join(REPO_ROOT, f), 'utf8');
 		for (const f of ['special.html', 'exam.html']) {
 			const s = src(f);
-			assert(s.includes("showToast('少なくとも1人分の画像を選んでください')") && !s.includes('少なくとも1人分の画像をアップロードしてください'), 'T123(2) ' + f + ': トーストの文', '');
+			assert(s.includes("showToast('少なくとも1人分の画像を選んでください'") && !s.includes('少なくとも1人分の画像をアップロードしてください'), 'T123(2) ' + f + ': トーストの文', '');
 			assert(s.includes("'選んだ画像は、いずれもゲーム画面が小さすぎて読み取れませんでした。パソコン版をお使いの場合は、ゲームのウィンドウを大きくしてから撮り直してください。'") && !s.includes('アップロードされた画像は'), 'T123(2) ' + f + ': エラーの文（後ろは今のまま）', '');
 		}
 		const sp = await openStar(390, 'light');

@@ -30,14 +30,14 @@ function deckAlphaUnsentSets() {
  *   DRAWERS（引き出しの表）・PAGE_KEY（お知らせの表の鍵）・PAGE_NAME（コンソールの警告の頭）・UPLOAD_ADD_HOVER・UPLOAD_ICON_HOVER（「追加」に触れたときの色）・VIDEO_NOTICE_STORAGE_KEY・EXPECTED_COMMON_CSS_VERSION
  *   （DECK_ALPHA_URL・DECK_ALPHA_REGISTER_URL・DECK_ALPHA_SEND_KEY・GREEN_TEXT_LEVELS・GREEN_GRAY_HEIGHTS・COMMON_CSS_FILES・PERSON_COLORS・VIDEO_SVG・VIDEO_SVG_WINDOW・STITCH_REFRESH_LABEL・STITCH_REFRESH_BUSY_LABEL は両ページで同じ。これもページに置いてある）
  * - ページの側にある次の関数は、両ページで中身が違う。ここでは名前で呼ぶ:
- *   画面 … ocrBusy（OCR の最中か）・showToast・updateProcessBtn・selectStepTab・uploadSetPanelTag・renderPersonSetTabs・updateResultTabs・fabSyncSetItems（UmaStar だけ）・showUiNoticeKind
+ *   画面 … ocrBusy（OCR の最中か）・updateProcessBtn・selectStepTab・uploadSetPanelTag・renderPersonSetTabs・updateResultTabs・fabSyncSetItems（UmaStar だけ）・showUiNoticeKind
  *   動画・取り込み … onVideoChosen・videoRefreshState・autoStitchVideoSet
  *   画像結合 … syncStitchShowUi（設定の全部のパネルへ状態を映す）・stitchRefreshState・stitchSetBtnShown・drawerStitchSettingsOpen・closeStitchSettings
- *   ほか … greenUniqueNames・buildDeckAlphaSend
+ *   ほか … greenUniqueNames・buildDeckAlphaSend・pushPageUndo（左下の「元に戻す」に積む）・ocrSkillsKey（今の対象のスキル）
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-25a';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-26a';
 
 /* ============================================================
  * 画面の土台
@@ -146,6 +146,22 @@ function writeStored(key, value) {
 	try { localStorage.setItem(key, value); } catch (e) {}
 }
 
+// kind … 'warn' で注意のアイコン。それ以外は完了のアイコン
+let toastTimer = 0;
+function showToast(msg, kind) {
+	const toast = document.getElementById('toast');
+	document.getElementById('toast-message').textContent = msg;
+	toast.hidden = false;   // 1つめの知らせまでは出さない（Tailwind を読めないと、隠すクラスが効かないため）
+	toast.querySelectorAll('[data-toast-icon]').forEach(el => { el.classList.toggle('hidden', el.getAttribute('data-toast-icon') !== (kind === 'warn' ? 'warn' : 'ok')); });
+	updateToastLift();
+	void toast.offsetWidth;   // hidden を外した直後でも、下から出る動きが付くように
+	toast.classList.remove('translate-y-16', 'opacity-0', 'pointer-events-none');
+	clearTimeout(toastTimer);   // 前の知らせを消すタイマーで、この知らせが早く消えないように
+	toastTimer = setTimeout(() => {
+		toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
+	}, 2500);
+}
+
 /* 「結合画像の設定」のパネルが開いている間、トーストをパネルの上辺より上へ逃がす。
  * 引き出しの中のパネルは右下に浮いていて、「画像を更新」を押した直後のトーストが
  * その下端に重なるため。
@@ -235,12 +251,17 @@ const PROCESS_BTN_LABEL = { shot: 'OCR処理＋画像結合を開始する', vid
 function applyUploadMode() {
 	document.body.setAttribute('data-upload-mode', uploadMode);
 	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.setAttribute('aria-pressed', String(b.getAttribute('data-upload-mode-btn') === uploadMode)); });
-	const label = document.querySelector('#process-stitch-btn span');
-	if (label) label.textContent = PROCESS_BTN_LABEL[uploadMode];
+	syncProcessBtnLabel();
 	// 引き出しの「画像を更新」の案内の文の「」の中も、下のボタンの名前に合わせる
 	const note = document.getElementById('stitch-refresh-note');
 	if (note) note.textContent = stitchRefreshNoteText();
 	if (typeof syncUploadBar === 'function') syncUploadBar();
+}
+
+// 一体のボタンの名前。UmaStar は、画像はあるが②のスキルが空のとき、②へ移るボタンになる（needsSkillsFirst は UmaStar だけにある）
+function syncProcessBtnLabel() {
+	const label = document.querySelector('#process-stitch-btn span');
+	if (label) label.textContent = typeof needsSkillsFirst === 'function' && needsSkillsFirst() ? '先に②でスキルを選ぶ' : PROCESS_BTN_LABEL[uploadMode];
 }
 
 function stitchRefreshNoteText() {
@@ -333,8 +354,7 @@ function closeDrawer() {
 	backdrop.classList.add('closing');
 	document.body.style.overflow = '';
 	document.getElementById('fab-nav').hidden = false;
-	const undoBtn = document.getElementById('deck-undo-btn');   // 固定の「元に戻す」（UmaStar だけ）
-	if (undoBtn) undoBtn.hidden = false;
+	document.getElementById('deck-undo-btn').hidden = false;   // 固定の「元に戻す」
 	clearTimeout(drawerBackdropTimer);
 	drawerBackdropTimer = setTimeout(() => { if (!openDrawerKey) backdrop.hidden = true; }, 400);
 
@@ -342,6 +362,92 @@ function closeDrawer() {
 	// サブボタンは畳まれると pointer-events:none になるため戻り先にできない。
 	document.getElementById('fab-toggle').focus();
 }
+
+/* ------------------------------------------------------------
+ * スマホの「戻る」
+ *
+ * 引き出し・小窓・色を付ける画面・右下のメニューが開いている間は、「戻る」でいちばん手前の1つだけを閉じる（画像と結果は残る）。
+ * 何も開いていなければ、前のページへ戻る（ふつうの動き）。
+ * - 開いている数だけ、履歴に印（state.umaLayer）を積む。URL は変えない（恒久ルール32）。
+ *   ×・Esc・外側を押して閉じたときは、積んだぶんを戻す。だから開け閉めしても「戻る」を押す回数は増えない。
+ * - 閉じる処理は Esc と同じ道を通す（どれから閉じるかの順を1か所にするため）。Esc で閉じない作りの小窓（スキルを選ぶ画面）は、外側を押したのと同じにする。
+ * - 開け閉めは画面の変化を見て知る（開く処理のほうには何も足さない）。
+ * ------------------------------------------------------------ */
+const BACK_LAYER_SELECTOR = '[aria-modal="true"], .uma-popover, .usd-modal, .usd-roster-modal, #tool-dropdown-menu:not(.hidden), #fab-nav.open, #exam-highlight.hl-note-open';
+let backPushed = 0;        // 履歴に積んである印の数（今の項目の state.umaLayer）
+let backWaitTimer = 0;     // 自分で戻した分（history.go）の popstate を待っている間だけ立つ
+let backSyncTimer = 0;
+let backHoldUntil = 0;     // ページを移るリンクを押した直後は、history.go で移動を取り消さないよう待つ
+let backGivenUp = null;    // 「戻る」で閉じられなかったときの層の並び。変わるまで積み直さない（「戻る」が効かないページにしないため）
+
+/** 開いている層（手前ほど後ろ） */
+function openBackLayers() {
+	const els = [...document.querySelectorAll(BACK_LAYER_SELECTOR)].filter(el => !el.hidden && el.getClientRects().length > 0
+		&& !(el.classList.contains('uma-drawer') && !el.classList.contains('open')));   // 閉じかけの引き出しは数えない
+	return els.filter(el => { const wrap = el.parentElement && el.parentElement.closest('.usd-modal, .usd-roster-modal'); return !wrap; });   // 外枠と中の箱を二重に数えない
+}
+
+function sameLayers(a, b) { return !!a && !!b && a.length === b.length && a.every((el, i) => el === b[i]); }
+
+function scheduleBackSync(ms) {
+	clearTimeout(backSyncTimer);
+	backSyncTimer = setTimeout(syncBackLayers, ms || 0);
+}
+
+function syncBackLayers() {
+	backSyncTimer = 0;
+	if (backWaitTimer) return;   // popstate のあとでもう一度呼ばれる
+	const layers = openBackLayers(), n = layers.length;
+	if (backGivenUp && !sameLayers(backGivenUp, layers)) backGivenUp = null;
+	if (n > backPushed) {
+		if (backGivenUp) return;
+		// 戻ったときに、ブラウザが積んだ時点のスクロール位置へ動かさないようにする
+		history.scrollRestoration = 'manual';
+		while (backPushed < n) history.pushState({ umaLayer: ++backPushed }, '');
+	} else if (n < backPushed) {
+		const wait = backHoldUntil - Date.now();
+		if (wait > 0) { scheduleBackSync(wait); return; }
+		const extra = backPushed - n;
+		backWaitTimer = setTimeout(() => { backWaitTimer = 0; backPushed = historyLayer(); scheduleBackSync(); }, 1000);   // popstate が来ないときの保険
+		history.go(-extra);
+	} else if (n === 0 && history.scrollRestoration !== 'auto') history.scrollRestoration = 'auto';
+}
+
+function historyLayer() { return (history.state && history.state.umaLayer) || 0; }
+
+/** いちばん手前の層を1つ閉じる。閉じる（または中の1段を戻す）処理が動いたら true */
+function closeTopBackLayer() {
+	const before = openBackLayers();
+	if (!before.length) return false;
+	const top = before[before.length - 1], act = document.activeElement;
+	const esc = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
+	const handled = !(act && top.contains(act) ? act : top).dispatchEvent(esc);
+	if (handled || !sameLayers(before, openBackLayers())) return true;
+	const modal = before.filter(el => el.classList.contains('usd-modal')).pop();
+	if (!modal) return false;
+	modal.click();
+	return true;
+}
+
+window.addEventListener('popstate', () => {
+	backPushed = historyLayer();
+	if (backWaitTimer) { clearTimeout(backWaitTimer); backWaitTimer = 0; scheduleBackSync(30); return; }   // 自分で戻した分
+	let ok = true;
+	for (let i = openBackLayers().length - backPushed; i > 0 && ok; i--) ok = closeTopBackLayer();
+	if (!ok) backGivenUp = openBackLayers();
+	scheduleBackSync(400);   // 閉じるのを待つ画面（色を付ける画面）があるので、少し置いてからそろえる
+});
+window.addEventListener('pageshow', () => { backPushed = historyLayer(); scheduleBackSync(); });
+document.addEventListener('click', (e) => {
+	const a = e.target.closest && e.target.closest('a[href]');
+	if (a && !a.hasAttribute('download') && a.target !== '_blank') backHoldUntil = Date.now() + 1500;
+}, true);
+document.addEventListener('DOMContentLoaded', () => {
+	backPushed = historyLayer();   // 開いたまま再読み込み・別のページから戻ったとき
+	new MutationObserver(() => { if (!backSyncTimer) scheduleBackSync(); })
+		.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+	scheduleBackSync();
+});
 
 // 「入力画面に戻る」。引き出しを閉じて、その結果を作るためのボタンまで連れて行く。
 // ボタンのあるタブの番号は両ページとも 2（画面の丸数字は UmaStar が③、UmaExam が②）
@@ -544,11 +650,70 @@ function selectPersonSet(idx) {
 }
 
 // 指定セット（0=親A, 1=親B）の3枠すべてのアップロード済み画像をクリアする
+// 確認は出さずにすぐ消し、左下の「元に戻す」で戻せるようにする（積む先は各ページの pushPageUndo）
 function clearPersonSet(setIdx) {
 	const baseIdx = setIdx * 3;
+	if (videoSetFiles(setIdx).some(list => list.length > 0)) {
+		const kept = keepClearedSet(setIdx);
+		pushPageUndo({
+			apply: () => restoreClearedSet(kept),
+			// 消した画像が、いま全部入っているか
+			probe: () => String(kept.files.every((list, r) => list.every(f => persons[baseIdx + r].files.includes(f)))),
+			doneLabel: PERSON_SETS[setIdx].label + 'の画像を消しました',
+			undoneLabel: '消した画像を戻しました'
+		});
+	}
 	[0, 1, 2].forEach(r => { persons[baseIdx + r].files = []; videoTouched(baseIdx + r); });
 	[0, 1, 2].forEach(r => renderPersonImageList(baseIdx + r));
 	updateProcessBtn();
+}
+
+/* 「セットをクリア」で消したものの控え。画像（File の並び）と、動画から入れた印・③の中の結合画像の箱（作り直さずに同じ箱を戻す）を持つ。
+   箱の中の画像は手放さずに残すので（sweepStitchPngUrls）、箱を持つのは新しいほうから CLEARED_BOX_MAX 件まで */
+const CLEARED_BOX_MAX = 4;
+let clearedSets = [];
+
+function keepClearedSet(setIdx) {
+	const baseIdx = setIdx * 3, panel = videoSetPanel(setIdx);
+	const box = panel && persons.slice(baseIdx, baseIdx + 3).some(p => p.video) ? panel.querySelector('.video-result') : null;
+	const kept = {
+		setIdx: setIdx, files: videoSetFiles(setIdx).map(list => list.slice()), videos: [0, 1, 2].map(r => persons[baseIdx + r].video),
+		partial: videoPartial[setIdx], small: videoSmallWindow[setIdx], restitch: videoRestitch[setIdx],
+		box: box, colsHidden: !!box && panel.querySelector('.upload-cols').hidden
+	};
+	clearedSets.push(kept);
+	clearedSets.slice(0, -CLEARED_BOX_MAX).forEach(k => { k.box = null; });
+	clearedSets = clearedSets.slice(-CLEARED_BOX_MAX);
+	return kept;
+}
+
+// クリアのあとに足した画像は消さず、戻した画像の後ろに続ける（その人の「動画から入れた」印は外す。手で足した画像が混ざるため）
+function restoreClearedSet(kept) {
+	if (videoBusy || busyBtnId || stitchInProgress) return false;   // 取り込み・処理の途中は中身を入れ替えない
+	const setIdx = kept.setIdx, baseIdx = setIdx * 3;
+	let added = false;
+	clearVideoResult(setIdx);
+	[0, 1, 2].forEach(r => {
+		const p = persons[baseIdx + r];
+		const extra = p.files.filter(f => !kept.files[r].some(k => k === f || (k.name === f.name && k.size === f.size)));
+		if (extra.length) added = true;
+		p.files = kept.files[r].concat(extra);
+		p.video = extra.length ? null : kept.videos[r];
+	});
+	videoPartial[setIdx] = added ? null : kept.partial;
+	videoSmallWindow[setIdx] = kept.small;
+	const panel = videoSetPanel(setIdx);
+	if (kept.box && !added && panel) {
+		videoShown[setIdx] = true;
+		videoRestitch[setIdx] = kept.restitch;
+		panel.querySelector('.video-howto-box').after(kept.box);
+		panel.classList.add('video-has-result');
+		panel.querySelector('.upload-cols').hidden = kept.colsHidden;
+	}
+	clearedSets = clearedSets.filter(k => k !== kept);
+	[0, 1, 2].forEach(r => renderPersonImageList(baseIdx + r));
+	updateProcessBtn();
+	return true;
 }
 
 function addPersonFiles(personIdx, files) {
@@ -611,13 +776,22 @@ function removePersonImage(personIdx, fileIdx) {
 	updateProcessBtn();
 }
 
+/** 手順のタブに出す数。単位（種・枚）は、幅の狭い画面では出さない（.step-tab-unit。各ページの <style>） */
+function setTabCount(badge, n, unit) {
+	badge.textContent = n;
+	const u = document.createElement('span');
+	u.className = 'step-tab-unit';
+	u.textContent = unit;
+	badge.appendChild(u);
+}
+
 function updateImageCountBadge() {
 	const badge = document.getElementById('image-count-badge');
 	if (!badge) return;
 	// 動画から取った画像はここの数に入れない（動画から取った枚数は見せない）
 	const total = persons.reduce((n, p) => n + personShownCount(p), 0);
 	badge.hidden = total === 0;
-	badge.textContent = total + '枚';
+	setTabCount(badge, total, '枚');
 	// 親A／親Bセットのタブの枚数も同じ機会に更新する
 	renderPersonSetTabs();
 }
@@ -746,7 +920,7 @@ function showVideoError(e) {
 	el.className = 'mb-3 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 flex gap-2';
 	el.setAttribute('role', 'alert');
 	el.innerHTML = videoSvgTri('text-red-500') + '<div class="video-error-text">' + escapeHtml(videoText(videoErrorKey(e), { N: e && e.found != null ? e.found : '' }))
-		+ '<br>' + escapeHtml(videoText('video.err.keep')) + '</div>';
+		+ (persons.some(p => p.files.length > 0) ? '<br>' + escapeHtml(videoText('video.err.keep')) : '') + '</div>';
 	insertVideoBox(el);
 }
 
@@ -1767,6 +1941,36 @@ function setStitchProgress(ratio, label) { setBusyProgress(ratio, label); }
  * スキルの照合の結果
  * ============================================================ */
 
+/* 照合結果のいちばん上の1行。OCR のあとに対象のスキルか画像を変えると出し、OCR をやり直すか、変えたものを元に戻すと消える。
+   ページの側にある値を読む: ocrSkillsKey()（今の対象のスキル）・RESULT_STALE_SKILL_TEXT（スキルを変えたときの文） */
+let ocrBasis = null;   // 今出ている照合結果を読んだときの { files: 人ごとの画像の並び, skills: 対象のスキル }
+
+function setOcrBasis(files, skills) {
+	ocrBasis = { files: files, skills: skills };
+	syncResultStaleNote();
+}
+
+function syncResultStaleNote() {
+	const el = document.getElementById('result-stale-note');
+	if (!el) return;
+	const text = !ocrBasis ? '' : (ocrSkillsKey() !== ocrBasis.skills ? RESULT_STALE_SKILL_TEXT
+		: (sameFileLists(persons.map(p => p.files), ocrBasis.files) ? '' : '画像を変えました。もう一度OCRをすると反映されます。'));
+	if (el.textContent !== text) el.textContent = text;
+	el.hidden = !text;
+}
+
+/** 結合の結末を1つの文にする（トースト用） */
+function stitchOutcomeText(anySuccess, anyFailure) {
+	if (!anySuccess) return '画像を結合できませんでした';
+	return anyFailure ? '一部のセットは結合できませんでした' : '画像を結合しました';
+}
+
+/** 「保存するときの名前」の欄は、結合画像が1枚でもあるときだけ出す（エラーの帯だけのときは出さない） */
+function syncStitchNameWrap() {
+	const wrap = document.getElementById('stitch-name-wrap');
+	if (wrap) wrap.hidden = !document.querySelector('#stitch-result-content img');
+}
+
 // 照合の結果を、画の行（rowKey）→ その行で決まったスキル名の Set の形にする
 function skillsByRowKey(res, lines) {
 	const at = new Map();
@@ -2131,6 +2335,7 @@ function stitchShapeCols(cols, filesList, upTo) {
 function sweepStitchPngUrls() {
 	if (stitchInProgress) return;
 	const used = new Set(Array.from(document.querySelectorAll('img'), (img) => img.getAttribute('src')));
+	clearedSets.forEach((k) => { if (k.box) k.box.querySelectorAll('img').forEach((img) => used.add(img.getAttribute('src'))); });   // 「元に戻す」で戻せる箱
 	for (const url of stitchPngUrls) {
 		if (!used.has(url)) { URL.revokeObjectURL(url); stitchPngUrls.delete(url); }
 	}

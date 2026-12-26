@@ -95,7 +95,7 @@ export async function register54(env) {
 			await page.evaluate(() => document.getElementById('scope-mode-curated').click());
 			await page.waitForTimeout(300);
 			const c = await measureExam(page);
-			assert(Math.abs(c.tab1 - c.tab2) <= 1 && !c.label1Cut && /調整あり/.test(c.badge1), tag + '「調整あり」: ①②のタブの幅の差 1px 以内・①の名前は欠けない', [c.tab1, c.tab2, c.badge1, c.label1Cut]);
+			assert(Math.abs(c.tab1 - c.tab2) <= 1 && !c.label1Cut && (w <= 480 ? /^調整 \d+種$/ : /調整あり/).test(c.badge1), tag + '「調整あり」（480px 以下は「調整 N種」。T339）: ①②のタブの幅の差 1px 以内・①の名前は欠けない', [c.tab1, c.tab2, c.badge1, c.label1Cut]);
 			assert(c.chipTexts.length === 5 && (c.chipRows === 1 ? !c.grid : (c.grid && c.col2.every((x) => Math.abs(x - c.col2[0]) <= 1))), tag + '小札5つ: 1行なら今のまま／折り返すときは2列の表で2つ目の左端がそろう', c);
 			assert(a.sw <= a.vw && b.sw <= b.vw && c.sw <= c.vw, tag + '横スクロールなし', [a.sw, b.sw, c.sw, a.vw]);
 			const ct = await page.evaluate(scanTextContrastInPage, '#step-panel-1');

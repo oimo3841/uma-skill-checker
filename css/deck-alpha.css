@@ -353,6 +353,8 @@ canvas.ov { display: block; }
 .rec .sc { grid-column: 1; font-family: var(--dk-mono); font-size: 12px; color: var(--gp-sub); }
 .rec .btn { grid-row: 1 / span 2; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(110px + env(safe-area-inset-bottom)); background: var(--gp-ink); color: var(--gp-paper); border: 0; font-size: 13px; padding: 8px 14px; z-index: 50; max-width: 92vw; }
+.toast.has-act { width: max-content; }   /* 左端を画面の中央に置くので、指定しないと幅が半分までになり、ボタンが折り返す */
+.toast .toast-act { margin: 0 -6px 0 12px; vertical-align: middle; min-height: 32px; padding: 0 12px; border: 0; background: var(--gp-paper); color: var(--gp-ink); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .nudge { display: inline-flex; align-items: center; gap: 4px; border: 1px dashed var(--gp-band-text); background: transparent; color: var(--gp-band-text); padding: 0 8px; min-height: 30px; font-size: 12px; white-space: nowrap; font-weight: 700; }
 .nudge.ok { border-style: solid; border-color: var(--gp-band-line); color: var(--gp-band-sub); font-weight: 400; }
 .tier { display: grid; grid-template-columns: 1fr; gap: 6px; }
@@ -550,7 +552,7 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2026-12-23a"; }
+:root { --deck-alpha-css-version: "2026-12-26a"; }
 
 /* 読み取り要確認（親の見出しの「！」と、親の小窓の欄） */
 .vh th { position: relative; }

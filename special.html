@@ -54,8 +54,8 @@
 	<script src="js/skillset-ocr.js?v=2026-12-23a"></script>
 	<!-- UmaSkill Deck と共有するモジュール（データ層・テンプレート管理UI・レコード書き込み）。
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
-	<script src="js/uma-skill-deck-styles.js?v=2026-12-23a"></script>
-	<script src="js/uma-skill-deck-core.js?v=2026-12-25a"></script>
+	<script src="js/uma-skill-deck-styles.js?v=2026-12-26a"></script>
+	<script src="js/uma-skill-deck-core.js?v=2026-12-26a"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
@@ -64,7 +64,7 @@
 	<!-- 結合画像に手で色を付ける -->
 	<script src="js/manual-color.js?v=2026-12-23a"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
-	<script src="js/skill-result.js?v=2026-12-25a"></script>
+	<script src="js/skill-result.js?v=2026-12-26a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-25a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
@@ -82,7 +82,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-25a"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-26a"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -141,6 +141,12 @@
 			.main-card .step-tab { padding: var(--uma-sp-1) 2px calc(var(--uma-sp-1) - 1px); } /* 下線 3px のぶん、下の余白を 1px 減らす */
 			.main-card .step-tabs { gap: 2px; }
 		}
+		/* 手順のタブは、幅の狭い画面では数だけ（単位なし）にして1段に収める */
+		@media (max-width: 480px) {
+			.step-tab-unit { display: none; }
+			.main-card .step-tab { column-gap: 3px; }
+			.step-tab-num { width: 18px; height: 18px; }
+		}
 		/* 狭い幅（360px 以下）: ヘッダーの左右の余白（6px）と、右のボタンの間（4px）を詰めて、タイトル・レース条件・ボタンを1行に収める */
 		@media (max-width: 360px) {
 			.site-header { padding-inline: var(--uma-sp-1-5); }
@@ -196,6 +202,8 @@
 		.upload-set-panel { position: relative; }
 		.upload-set-panel.person-col-blue, .upload-set-panel.person-col-red { border-color: var(--person-border-soft); background-color: var(--person-tint); }
 		.upload-set-clear { position: absolute; top: 10px; right: 14px; margin: 0 !important; z-index: 1; }
+		/* 幅の狭い画面では、3人目の名前（祖A2）に重なるので、名前の1つ上の行に右寄せで置く */
+		@media (max-width: 429px) { body:not([data-upload-mode="video"]) .upload-set-clear { position: static; justify-content: flex-end; margin: -6px 0 4px !important; } }
 		/* タブの帯を行いっぱいに広げる（「＋親Bセット」が帯の半分の幅〔.uma-subtab の max-width〕で「…」に切れないように） */
 		.uma-subtabs-row > #personset-tabs { flex: 1 1 0; min-width: 0; }
 		/* 親A・祖A1・祖A2 はどの幅でも横に3列（列の間 8px。exam.html と同じ値）。人の欄の枠は無し。各列は 見出し → 「追加」→ サムネイルを縦1列 */
@@ -223,6 +231,12 @@
 		body.has-upload-bar .uma-fab-nav,
 		body.has-upload-bar .uma-undo-fab { bottom: calc(var(--uma-fab-edge) + var(--upload-bar-h, 0px)); }
 		body.has-upload-bar { padding-bottom: var(--upload-bar-h, 0px); }
+		/* スマホを横向きにしたとき（高さ 500px 以下）は、処理のボタン2つと右下の「＋」を、下の欄に横1列で並べる */
+		@media (orientation: landscape) and (max-height: 500px) {
+			.upload-bar-in { flex-direction: row; padding-right: calc(var(--uma-fab-size) + 12px); }
+			.upload-bar-in > .uma-btn { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 8px; }
+			body.has-upload-bar .uma-fab-nav { bottom: calc((var(--upload-bar-h, 0px) + env(safe-area-inset-bottom, 0px) - var(--uma-fab-size)) / 2); }
+		}
 		/* OCR・結合の処理中は、押したボタンが同じ位置・同じ高さのまま「回る印＋今の文（左）・％（右）」と 4px の帯に切り替わる。
 		   どのボタンから始めても主なボタンの塗り。色はトークンだけ（exam.html と同じ値）。
 		   押せないことは aria-disabled で示し、disabled にしない（共通の .uma-btn:disabled は灰の見た目になるため）。高さは切り替える前の高さを startBtnBusy が入れる */
@@ -1024,7 +1038,7 @@
 
 					<!-- ツール切り替えドロップダウン -->
 					<div class="relative flex items-center gap-2" id="tool-dropdown-wrap">
-						<button id="tool-dropdown-btn" type="button" onclick="toggleToolDropdown()" class="uma-btn uma-btn--secondary" aria-label="ツール切り替え" title="ツール切替">
+						<button id="tool-dropdown-btn" type="button" onclick="toggleToolDropdown()" class="uma-btn uma-btn--secondary" aria-label="ツール切り替え" title="ツール切り替え">
 							<i data-lucide="layout-grid" class="w-4 h-4 text-[var(--uma-control-mark)]"></i>
 						</button>
 
@@ -1109,34 +1123,6 @@
 				<p class="text-xs text-slate-500 mt-1">読み取った白スキルを、いま編集しているスキルセットに追加します。金スキルは対象外です。</p>
 				<!-- src は開くときに SKILLSET_GUIDE_IMAGE から入れる（空なら画像を出さない＝無い画像を取りに行って 404 を出さない） -->
 				<img id="skillset-guide-img" alt="スキルセット詳細画面の例" class="mt-3 rounded-lg border border-slate-200 max-h-[50vh] w-auto mx-auto block" hidden onerror="this.hidden = true">
-				<!-- 誤認識の読み替え辞書（任意） -->
-				<div id="skillset-guide-dict">
-					<details id="ocr-dict-box" class="group mt-4 rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden">
-						<summary class="flex items-center justify-between p-3.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-							<span class="flex items-center gap-2">
-								<i data-lucide="book-marked" class="w-4 h-4 text-slate-500"></i>
-								<span>誤認識の読み替え辞書（任意）</span>
-								<span id="dict-count-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-green-800"></span>
-							</span>
-							<i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
-						</summary>
-						<div class="p-4 pt-1 border-t border-slate-200/60">
-							<!-- 何をするものかを1行で言い切り、書き方と入手先は箇条書きに分ける。 -->
-							<p class="text-[11px] text-slate-500 leading-relaxed mb-1.5">
-								OCRの読み取りミスを補正します。1行に1組ずつ記述してください。内容はブラウザに自動保存されます。
-							</p>
-							<ul class="text-[11px] text-slate-500 leading-relaxed list-disc list-outside pl-4 space-y-0.5 mb-2">
-								<li>フォーマット：<code class="px-1 rounded bg-slate-200 text-slate-700">誤った文字列 = 正しいスキル名</code>（<code class="px-1 rounded bg-slate-200 text-slate-700">→</code> や タブ区切りも可）</li>
-								<li>文字列の取得：下部の開発用ログ「誤字候補」「その他未一致」からコピーできます。</li>
-							</ul>
-							<textarea id="ocr-dict" oninput="parseOcrDictionary()" class="w-full h-24 text-xs p-3 rounded-xl border border-slate-200 bg-white focus:border-[var(--uma-control-mark)] focus:ring-2 focus:ring-[var(--uma-control-soft)] font-mono transition-all outline-none resize-y" placeholder="例：&#10;を回り〇 = 左回り○&#10;急隆下 = 急降下"></textarea>
-							<div class="mt-2 flex items-center justify-between">
-								<span id="dict-status" class="text-[11px] text-slate-500"></span>
-								<button type="button" onclick="clearOcrDictionary()" class="text-[11px] text-slate-500 hover:text-red-600 underline underline-offset-2 cursor-pointer">辞書をクリア</button>
-							</div>
-						</div>
-					</details>
-				</div>
 				<div class="mt-4 flex flex-wrap gap-2 justify-end">
 					<button type="button" class="uma-btn uma-btn--secondary" onclick="closeSkillsetGuide()">閉じる</button>
 					<button id="skillset-guide-pick" type="button" class="uma-btn uma-btn--primary" onclick="pickSkillsetScreenshots()">
@@ -1323,7 +1309,9 @@
 			     文言の「（OCRしない）」は、このボタンの他との違いが「OCRを走らせないこと」なので付けている。 -->
 			<div id="upload-bar" class="upload-bar"><div class="upload-bar-in">
 			<button id="process-stitch-btn" type="button" onclick="processImagesAndStitch()" class="uma-btn uma-btn--primary uma-btn--lg w-full" disabled>
-				<i data-lucide="layers" class="w-4 h-4"></i>
+				<i data-lucide="layers" class="w-4 h-4" data-start-icon="start"></i>
+				<!-- ②のスキルが空のとき（needsSkillsFirst） -->
+				<i data-lucide="arrow-left" class="w-4 h-4 hidden" data-start-icon="skills"></i>
 				<span>OCR処理＋画像結合を開始する</span>
 			</button>
 
@@ -1395,6 +1383,32 @@
 							</div>
 						</label>
 					</div>
+					<!-- 誤認識の読み替え辞書（任意） -->
+					<details id="ocr-dict-box" class="group mt-4 rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden">
+						<summary class="flex items-center justify-between p-3.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+							<span class="flex items-center gap-2">
+								<i data-lucide="book-marked" class="w-4 h-4 text-slate-500"></i>
+								<span>誤認識の読み替え辞書（任意）</span>
+								<span id="dict-count-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-green-800"></span>
+							</span>
+							<i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+						</summary>
+						<div class="p-4 pt-1 border-t border-slate-200/60">
+							<!-- 何をするものかを1行で言い切り、書き方と入手先は箇条書きに分ける。 -->
+							<p class="text-[11px] text-slate-500 leading-relaxed mb-1.5">
+								OCRの読み取りミスを補正します。1行に1組ずつ記述してください。内容はブラウザに自動保存されます。
+							</p>
+							<ul class="text-[11px] text-slate-500 leading-relaxed list-disc list-outside pl-4 space-y-0.5 mb-2">
+								<li>フォーマット：<code class="px-1 rounded bg-slate-200 text-slate-700">誤った文字列 = 正しいスキル名</code>（<code class="px-1 rounded bg-slate-200 text-slate-700">→</code> や タブ区切りも可）</li>
+								<li>文字列の取得：下部の開発用ログ「誤字候補」「その他未一致」からコピーできます。</li>
+							</ul>
+							<textarea id="ocr-dict" oninput="parseOcrDictionary()" class="w-full h-24 text-xs p-3 rounded-xl border border-slate-200 bg-white focus:border-[var(--uma-control-mark)] focus:ring-2 focus:ring-[var(--uma-control-soft)] font-mono transition-all outline-none resize-y" placeholder="例：&#10;を回り〇 = 左回り○&#10;急隆下 = 急降下"></textarea>
+							<div class="mt-2 flex items-center justify-between">
+								<span id="dict-status" class="text-[11px] text-slate-500"></span>
+								<button type="button" onclick="clearOcrDictionary()" class="text-[11px] text-slate-500 hover:text-red-600 underline underline-offset-2 cursor-pointer">辞書をクリア</button>
+							</div>
+						</div>
+					</details>
 				</div>
 			</div>
 
@@ -1544,17 +1558,30 @@
 			status.textContent = count === 0 && invalid === 0 ? '' : msg;
 			status.className = 'text-[11px] ' + ((invalid > 0 || unknown.length > 0) ? 'text-red-600' : 'text-slate-500');
 
+			// ②を変えるたびにも呼ばれるので、欄の中身が変わったときだけ書く（別のタブで書いた辞書を、古い中身で上書きしない）
+			if (raw === dictSaved) return;
+			dictSaved = raw;
 			try { localStorage.setItem(DICT_STORAGE_KEY, raw); } catch (e) {}
 		}
+		let dictSaved = null;   // このタブが最後に読んだ・書いた辞書
 
 		function restoreOcrDictionary() {
 			let saved = '';
 			try { saved = localStorage.getItem(DICT_STORAGE_KEY) || ''; } catch (e) { saved = ''; }
+			dictSaved = saved;
 			if (saved) {
 				document.getElementById('ocr-dict').value = saved;
 				parseOcrDictionary();
 			}
 		}
+
+		// 別のタブで辞書を書いたら、こちらの欄にも出す（書いている途中の欄は書き換えない）
+		window.addEventListener('storage', (e) => {
+			const el = document.getElementById('ocr-dict');
+			if (e.key !== DICT_STORAGE_KEY || document.activeElement === el || el.value === (e.newValue || '')) return;
+			el.value = dictSaved = e.newValue || '';
+			parseOcrDictionary();
+		});
 
 		function clearOcrDictionary() {
 			document.getElementById('ocr-dict').value = '';
@@ -1574,21 +1601,6 @@
 		window.addEventListener('storage', (e) => { if (e.key === 'uma-tools-theme' || e.key === null) syncThemeCycleBtn(); });
 		document.addEventListener('DOMContentLoaded', syncThemeCycleBtn);
 		const TOAST_LIFT_ONLY_WHEN_HIT = true;   // 知らせは、いつもの位置で「結合画像の設定」の小窓に重なるときだけ上へ逃がす（updateToastLift）
-		// kind … 'warn' で注意のアイコン。それ以外は完了のアイコン
-		let toastTimer = 0;
-		function showToast(msg, kind) {
-			const toast = document.getElementById('toast');
-			document.getElementById('toast-message').textContent = msg;
-			toast.hidden = false;   // 1つめの知らせまでは出さない（Tailwind を読めないと、隠すクラスが効かないため）
-			toast.querySelectorAll('[data-toast-icon]').forEach(el => { el.classList.toggle('hidden', el.getAttribute('data-toast-icon') !== (kind === 'warn' ? 'warn' : 'ok')); });
-			updateToastLift();
-			void toast.offsetWidth;   // hidden を外した直後でも、下から出る動きが付くように
-			toast.classList.remove('translate-y-16', 'opacity-0', 'pointer-events-none');
-			clearTimeout(toastTimer);   // 前の知らせを消すタイマーで、この知らせが早く消えないように
-			toastTimer = setTimeout(() => {
-				toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
-			}, 2500);
-		}
 
 		/* ============================================================
 		 * 親A/祖A1/祖A2（親Bセットも同様）のアップロード欄
@@ -2116,7 +2128,18 @@
 		const personThumbs = new Map();   // File → { url: 作り終えたら object URL・まだなら '', ready: Promise<url>, dead: 手放したか }
 		let personThumbQueue = Promise.resolve();
 
+		/** 画像は入っているが②のスキルが空か。このとき一体のボタンは「先に②でスキルを選ぶ」になり、押すと②へ移る */
+		function needsSkillsFirst() {
+			// ②の用意ができる前（deckTemplateManager が無い）は、空かどうか分からないので今までどおり押せないまま
+			return !!deckTemplateManager && !(deckScope && deckScope.skillIds && deckScope.skillIds.length > 0) && persons.some(p => p.files.length > 0);
+		}
+		function goPickSkills() {
+			selectStepTab(1);
+			showToast('②でスキルを選んでください', 'warn');
+		}
+
 		function updateProcessBtn() {
+			syncResultStaleNote();
 			// 「OCR処理＋画像結合」「画像を結合する」の処理中は、押したボタンを処理中の表示にし、もう1つは無効にしたまま動かさない。
 			// 途中で processImages() / runImageStitching() が自分のぶんを戻そうとするので、
 			// ここで一括して押さえないと、OCRが終わった瞬間に個別のボタンが復活してしまう。
@@ -2130,7 +2153,9 @@
 			const canOcr = (hasSkills && anyFiles);
 			const comboBtn = document.getElementById('process-stitch-btn');
 			// 動画を取り込んでいる間は、枠の中身がまだ決まっていないので処理のボタンも押せない
-			if (comboBtn) comboBtn.disabled = !canOcr || !!videoBusy || videoRefreshBusy >= 0;
+			if (comboBtn) comboBtn.disabled = !(canOcr || needsSkillsFirst()) || !!videoBusy || videoRefreshBusy >= 0;
+			syncProcessBtnLabel();
+			document.querySelectorAll('#process-stitch-btn [data-start-icon]').forEach(el => { el.classList.toggle('hidden', (el.getAttribute('data-start-icon') === 'skills') !== needsSkillsFirst()); });
 			const stitchBtn = document.getElementById('stitch-btn');
 			if (stitchBtn) stitchBtn.disabled = !anyFiles || !!videoBusy || videoRefreshBusy >= 0;
 			updateImageCountBadge();
@@ -2266,6 +2291,10 @@
 		 * OCR処理本体
 		 * ============================================================ */
 
+		// 照合結果のいちばん上の1行（syncResultStaleNote）が見る、今の②のスキル。並べ替え・分類の変更では変わらない
+		const RESULT_STALE_SKILL_TEXT = '②のスキルを変えました。もう一度OCRをすると反映されます。';
+		function ocrSkillsKey() { return deckScope && deckScope.skillIds ? deckScope.skillIds.slice().sort().join('\n') : ''; }
+
 		/* 押した時点の人ごとの画像の控え { files, videos }。1回の処理（読み取り・結合・Deck へ渡す画像の印）はどれもこの控えを使い、
 		 * 処理中に画像を足した・消した分は入れない（終わったあとに「画像を更新」の案内が出る。stitchRefreshState）。
 		 * 控えるのは File への参照の並びだけ（画像の中身は写さない）。videos … 動画から入れた人の persons[].video。足し引きで外れるので一緒に控える */
@@ -2283,11 +2312,11 @@
 			const images = (opts && opts.images) || capturePersonImages();
 			// 対象の遺伝子は押した時点の①の距離・脚質・バ場の指定で決める（辞書をここで作り直す。結合画像の写しの geneNames も同じ時点）
 			if (deckTemplateManager) onDeckScopeSelected(deckTemplateManager.getSelection());
+			const skillsAtStart = ocrSkillsKey();
 			if (skillList.length === 0) {
 				// 足りないのは②なので、案内だけ出して放置せずタブごと連れて行く
 				// （③のタブから押すボタンなので、②は隠れている）。
-				selectStepTab(1);
-				showToast('テンプレートを選択してください');
+				goPickSkills();
 				return false;
 			}
 			const anyFiles = images.files.some(files => files.length > 0);
@@ -2445,6 +2474,7 @@
 			stitchSnap.results = personResults;
 			stitchSnapshot = stitchSnap;
 			renderResults();
+			setOcrBasis(images.files, skillsAtStart);
 			updateTierMarksStatus(); // OCR の結果ができたので、結合ボタンの下の表示も切り替える
 			if (!(opts && opts.quiet)) showToast('照合が完了しました');
 			// 結果は引き出しの中にあるので、判定が終わったらそのまま開いて見せる。
@@ -4749,12 +4779,6 @@
 		// 「多重クリック防止」に自分で引っかかって結合が走らない。
 		let combinedInProgress = false;
 
-		/** 結合の結末を1つの文にする（トースト用）。OCR と一緒に回したときもこれを使う。 */
-		function stitchOutcomeText(anySuccess, anyFailure) {
-			if (!anySuccess) return '画像を結合できませんでした';
-			return anyFailure ? '一部のセットは結合できませんでした' : '画像を結合しました';
-		}
-
 		// 「画像を結合する」ボタンから直接呼ばれるエントリーポイント。
 		// OCR処理（スキル照合）とは独立しており、スキルリスト未入力でも
 		// 画像だけで結合できる。親Aセット・親Bセットは
@@ -4876,6 +4900,7 @@
 		 * ------------------------------------------------------------ */
 		async function processImagesAndStitch() {
 			if (combinedInProgress || stitchInProgress) return; // 多重クリック防止
+			if (needsSkillsFirst()) { goPickSkills(); return; }
 			combinedInProgress = true;
 			// 押したボタンを処理中の表示にし（押せないが薄くしない）、もう1つは押せないようにする。この間 updateProcessBtn() は
 			// 何もしない（早期 return）ので、途中で個別のボタンが復活することはない。
@@ -5290,11 +5315,15 @@
 			if (slot) slot.style.minHeight = slot.offsetHeight + 'px';
 			updateStitchRefreshUi();
 			try {
-				await runImageStitching({ keepClosed: true, quiet: true, refresh: true, withMarks: lastStitchShown.withMarks, images: lastStitchShown.images });
+				const made = await runImageStitching({ keepClosed: true, quiet: true, refresh: true, withMarks: lastStitchShown.withMarks, images: lastStitchShown.images });
 				const imgs = Array.from(document.querySelectorAll('#stitch-result-content img'));
 				await Promise.all(imgs.map(img => img.decode().catch(() => {})));
 				if (body) body.scrollTop = scrollTop;
-				showToast('結合画像を更新しました');
+				if (made.anySuccess && !made.anyFailure) showToast('結合画像を更新しました');
+				else showToast(stitchOutcomeText(made.anySuccess, made.anyFailure), 'warn');
+			} catch (e) {
+				console.error(e);
+				showToast(stitchOutcomeText(false, false), 'warn');
 			} finally {
 				if (slot) slot.style.minHeight = '';
 				if (body) body.scrollTop = scrollTop;
@@ -5995,7 +6024,7 @@
 
 			updateProcessBtn();
 
-			UmaSkillDeckCore.configure({ toast: showToast });
+			UmaSkillDeckCore.configure({ toast: showToast, syncTabs: true });
 			UmaSkillDeckCore.onUndoChanged(renderDeckUndoButton);
 			// マスタースキルデータを取りに行く。
 			// **戻り値を捨てない**。古い写しや組み込みサンプルに
@@ -6078,6 +6107,9 @@
 			if (window.lucide) lucide.createIcons();
 		}
 
+		// 共有の処理（js/ocr-page-shared.js）が左下の「元に戻す」に積むときの入口
+		function pushPageUndo(entry) { UmaSkillDeckCore.pushUndo(Object.assign({ scope: 'list', quiet: true, outside: true }, entry)); }
+
 		function renderDeckUndoButton(count) {
 			const btn = document.getElementById('deck-undo-btn');
 			if (!btn) return;
@@ -6094,7 +6126,7 @@
 		function updateRosterBadge(count) {
 			const el = document.getElementById('deck-roster-excluded');
 			if (!el) return;
-			el.textContent = count + '種';
+			setTabCount(el, count, '種');
 			el.hidden = false;
 		}
 
@@ -6187,9 +6219,9 @@
 			const sum = setSum !== undefined ? setSum : (deckTemplateManager && deckTemplateManager.getSetSummary ? deckTemplateManager.getSetSummary() : null);
 			// ②にスキルが1つも無い（照合の対象が無い・「元に戻す」などで空にした）ときは「N種」を出さない（古い値も残さない）
 			if (!deckScope || !deckScope.skillIds || deckScope.skillIds.length === 0) { badge.textContent = ''; badge.classList.add('hidden'); return; }
-			if (sum) { badge.textContent = sum.factorKinds + '種'; badge.classList.remove('hidden'); return; }
+			if (sum) { setTabCount(badge, sum.factorKinds, '種'); badge.classList.remove('hidden'); return; }
 			const ids = UmaSkillDeckCore.getSkillEntries(deckScope.skillIds).filter(e => !factorNormSet.has(normalizeText(e.name))).map(e => e.id);
-			badge.textContent = (skillOnlyList.length - (ids.length - UmaSkillDeckCore.countSkillKinds(ids))) + '種';
+			setTabCount(badge, skillOnlyList.length - (ids.length - UmaSkillDeckCore.countSkillKinds(ids)), '種');
 			badge.classList.remove('hidden');
 		}
 		if (UmaSkillDeckCore.onSkillPtLoaded) UmaSkillDeckCore.onSkillPtLoaded(updateSkillCountBadge);
@@ -6517,7 +6549,7 @@
 			sectionReady[key] = !!ready;
 			updateResultTabs();
 			// 結合画像の引き出しの中の「結合画像の設定」のボタンと「画像を更新」
-			if (key === 'stitch') { updateDrawerStitchFab(); updateStitchRefreshUi(); }
+			if (key === 'stitch') { syncStitchNameWrap(); updateDrawerStitchFab(); updateStitchRefreshUi(); }
 		}
 
 		/* ------------------------------------------------------------
@@ -6947,6 +6979,8 @@
 			</div>
 			<div class="uma-drawer-content">
 				<div id="result-wrap" class="hidden">
+					<!-- OCR のあとに②のスキルか画像を変えたとき（syncResultStaleNote） -->
+					<p id="result-stale-note" class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800" role="status" hidden></p>
 
 					<!-- ===== Deck (αテスト) へ送る =====
 					     親が読めている親セットがあるときだけ出す（updateDeckAlphaSendButton）。 -->
@@ -7055,7 +7089,7 @@
 					     #stitch-result-content の外なので、結果ブロックを作り直しても入力が消えない。
 					     使えない文字は打った時点で全角へ直す（ブラウザに任せると黙ってアンダーバーに
 					     変えられ、画面に出ている名前と実際のファイル名がずれるため）。 -->
-					<div class="mt-4">
+					<div id="stitch-name-wrap" class="mt-4" hidden>
 						<label for="stitch-save-name" class="block text-xs font-bold text-slate-700 mb-1.5">保存するときの名前（任意）</label>
 						<input type="text" id="stitch-save-name" maxlength="40" placeholder="例：9月因子"
 							oninput="onStitchSaveNameInput()" class="uma-input" />

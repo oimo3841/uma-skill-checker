@@ -19,7 +19,8 @@ export async function register96(env) {
 	const WIDTHS = [375, 1280];
 	const NAME = { special: 'UmaStar', exam: 'UmaExam' };
 	const BTNS = {
-		special: 'process-stitch-btn:OCR処理＋画像結合を開始する|stitch-btn:画像を結合する（OCRしない）',
+		// この塊は②のスキルが空のまま画像を入れるので、一体は②へ移るボタンになる（T339 の問1）
+		special: 'process-stitch-btn:先に②でスキルを選ぶ|stitch-btn:画像を結合する（OCRしない）',
 		exam: 'process-btn:OCR処理を開始する|process-stitch-btn:OCR処理＋画像結合を開始する',
 	};
 	const LABELS = ['親A', '祖A1', '祖A2', '親B', '祖B1', '祖B2'];
