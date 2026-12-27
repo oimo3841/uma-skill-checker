@@ -83,7 +83,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-27c"></script>
+	<script src="js/update-log.js?v=2026-12-27d"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-27a"></script>
 	<style>
@@ -1375,7 +1375,7 @@
 							<input id="opt-devlog" type="checkbox" class="mt-0.5 rounded text-[var(--uma-control)] focus:ring-[var(--uma-focus-ring)] w-4 h-4" />
 							<div>
 								<span class="text-xs font-semibold text-slate-800">開発用ログ出力</span>
-								<p class="text-[11px] text-slate-500 mt-0.5">判定根拠や不一致テキストの内訳を結果エリアに表示</p>
+								<p class="text-[11px] text-slate-500 mt-0.5">判定根拠や不一致テキストの内訳を表示</p>
 							</div>
 						</label>
 
@@ -1404,7 +1404,7 @@
 							</p>
 							<ul class="text-[11px] text-slate-500 leading-relaxed list-disc list-outside pl-4 space-y-0.5 mb-2">
 								<li>フォーマット：<code class="px-1 rounded bg-slate-200 text-slate-700">誤った文字列 = 正しいスキル名</code>（<code class="px-1 rounded bg-slate-200 text-slate-700">→</code> や タブ区切りも可）</li>
-								<li>文字列の取得：下部の開発用ログ「誤字候補」「その他未一致」からコピーできます。</li>
+								<li>文字列の取得：開発用ログ「誤字候補」「その他未一致」からコピーできます。</li>
 							</ul>
 							<textarea id="ocr-dict" oninput="parseOcrDictionary()" class="w-full h-24 text-xs p-3 rounded-xl border border-slate-200 bg-white focus:border-[var(--uma-control-mark)] focus:ring-2 focus:ring-[var(--uma-control-soft)] font-mono transition-all outline-none resize-y" placeholder="例：&#10;を回り〇 = 左回り○&#10;急隆下 = 急降下"></textarea>
 							<div class="mt-2 flex items-center justify-between">
@@ -5059,7 +5059,7 @@
 			// 言うのは、「結合画像の設定」で分類マーカーを付ける設定なのに
 			// ②が因子周回でなく種類の枠を付けられないときだけ（付けない設定のときは何も言わない）
 			if (stitchParts.marker && Object.keys(deckTierByName).length === 0) {
-				return { tone: 'warn', text: '②で因子周回を選ぶと、種類の枠を付けられるようになります。' };
+				return { tone: 'warn', text: '②でスキルを選ぶと、分類マーカーを付けられます。' };
 			}
 			return { tone: 'none', text: '' };
 		}

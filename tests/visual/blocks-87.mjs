@@ -4,7 +4,7 @@
 // 決め（UmaStar＝special.html・UmaExam＝exam.html）:
 //  (1) js/stitch.js の結合の失敗の文（1人の画像が1枚だけ）の「読み取りだけなら「OCR処理を開始する」で行えます。」は UmaStar では出さない（文を足さない）。UmaExam は今のまま。
 //  (2) UmaStar の「OCR処理＋画像結合を開始する」は、②のスキルが1つ以上あり画像が1枚以上のときだけ押せる（遺伝子はいつも辞書に入るが、それでは押せない）。
-//      ②が空のときの案内は今までどおり（③の「②で因子周回を選ぶと、種類の枠を付けられるようになります。」）。「画像を結合する（OCRしない）」は画像があれば押せる（今のまま）。
+//      ②が空のときの案内は今までどおり（③の「②でスキルを選ぶと、分類マーカーを付けられます。」）。「画像を結合する（OCRしない）」は画像があれば押せる（今のまま）。
 //  (3) 文言4か所（special・exam の結合の注記・exam の結合画像の設定の欄の下の文〔消す〕・exam のめろっぷの行）。
 //  (4) セット名: 下線なし・名前の右に丸 28px（線 --uma-border-strong・地 --uma-surface-muted）の中の鉛筆 16px・N/10 は 12px の薄い字（--uma-text-subtle）・押せる高さ 44px・帯の高さ不変。
 //  (5) 外したお知らせだけが使っていた CSS（.notice-catalog*・.notice-new*・.notice-deck-name・.notice-icon・.notice-title）が製品のファイルに残っていない。
@@ -84,7 +84,7 @@ export async function register87(env) {
 			const a = await read(none.page);
 			assert(a.dict > 0, `T57(2) ${w}px: ②が空でも照合の辞書には遺伝子が入っている（前提）`, a.dict);
 			assert(!a.dis && a.text === '先に②でスキルを選ぶ', `T57(2) ${w}px: ②のスキルが無いと、開始のボタンは「先に②でスキルを選ぶ」になる（T339。押したときの動きは T339(1)）`, a);
-			assert(a.msg === '②で因子周回を選ぶと、種類の枠を付けられるようになります。' && a.tone === 'warn', `T57(2) ${w}px: ②が空のときの案内は今までどおり`, a);
+			assert(a.msg === '②でスキルを選ぶと、分類マーカーを付けられます。' && a.tone === 'warn', `T57(2) ${w}px: ②が空のときの案内は今までどおり`, a);
 			assert(a.stitchDis === false, `T57(2) ${w}px: 「画像を結合する（OCRしない）」は画像があれば押せる（今のまま）`, a);
 			assert(a.sw <= a.iw, `T57(2) ${w}px: 横スクロールなし`, a);
 			// 画像が無ければ押せない（今のまま）

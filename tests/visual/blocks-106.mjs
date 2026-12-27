@@ -247,7 +247,7 @@ export async function register106(env) {
 			setStitchPart('marker', false);
 			return { a, b, shown, tier: Object.keys(deckTierByName).length };
 		});
-		assert(r.tier === 0 && r.a.tone === 'none' && r.b.tone === 'warn' && r.b.text === '②で因子周回を選ぶと、種類の枠を付けられるようになります。' && r.shown === r.b.text,
+		assert(r.tier === 0 && r.a.tone === 'none' && r.b.tone === 'warn' && r.b.text === '②でスキルを選ぶと、分類マーカーを付けられます。' && r.shown === r.b.text,
 			'T96(6): 分類マーカー ON で②が因子周回でないときだけ今の注意の文を出す', r);
 		assert(jsErrors(errors).length === 0, 'T96(6): コンソールエラー0', jsErrors(errors).slice(0, 3));
 		await ctx.close();

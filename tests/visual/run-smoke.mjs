@@ -8416,7 +8416,7 @@ await block('special と exam の操作感を揃える（59セッション目・
 	// T96（C-284）: 新UI の「種類の枠」のチェックは「結合画像の設定」の「分類マーカー」になり、既定は OFF。注意の文は分類マーカーが ON のときだけ出すので入れてから見る
 	await page.evaluate(() => setStitchPart('marker', true));
 	const s0 = await status();
-	assert(s0.shown && s0.tone === 'warn' && s0.text === '②で因子周回を選ぶと、種類の枠を付けられるようになります。',
+	assert(s0.shown && s0.tone === 'warn' && s0.text === '②でスキルを選ぶと、分類マーカーを付けられます。',
 		'段0: セット未選択のときは「②で選ぶと付けられる」と出る', s0);
 
 	// 段0-2) セットを選ぶと**何も言わなくなる**（status() が③へ移しているので②へ戻してから押す）。

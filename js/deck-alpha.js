@@ -18,7 +18,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-27a';
+	const DECK_ALPHA_JS_VERSION = '2026-12-27b';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -667,7 +667,7 @@
 	function confirmDelete(p) {
 		const M = S.M, deps = K.dependents(S.doc, p.id);
 		const depList = deps.length ? '<div class="list">' + deps.map((q) => '<div><span>' + K.esc(nameOf(q)) + ' <span class="muted mono small">' + M.code(q) + '</span></span><span class="sc">祖として紐づけ</span></div>').join('') + '</div>' : '';
-		const body = deps.length ? '<div class="warnbox">' + deps.length + '人の祖として紐づいています。消すと、その祖は今の中身を写した「紐づけなし」になります（祖の親の赤因子は分からなくなります）。</div>' + depList : '<p class="small muted">この親を消します。元に戻せません。</p>';
+		const body = deps.length ? '<div class="warnbox">' + deps.length + '人の祖になっています。消しても祖の中身は残りますが、祖の親の赤因子は分からなくなります。</div>' + depList : '<p class="small muted">この親を消します。元に戻せません。</p>';
 		openSheet('<h2 id="sheetTitle">消す<span class="sub">' + K.esc(nameOf(p)) + ' ' + M.codeFull(p) + '</span></h2>' + body +
 			'<div class="acts"><button class="btn danger" type="button" data-go>消す</button><button class="btn" type="button" data-close>やめる</button></div>', '[data-close]');
 		$('#sheetIn [data-go]').onclick = async () => { const r = K.removeParent(S.doc, p.id); try { await K.store.deleteParent(p.id); if (r.changed.length) await K.store.putParents(r.changed); } catch (e) { toast('消せませんでした'); return; } if (S.A === p.id) S.A = null; if (S.B === p.id) S.B = null; closeSheet(); rebuild(); renderAll(); toast('消しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : '')); };
