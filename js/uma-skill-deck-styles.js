@@ -11,7 +11,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-26a';
+	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-27a';
 
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
@@ -467,7 +467,7 @@
 		'.usd-tab-count, .usd-entry-count { min-width: 17px; height: 17px;',
 		'  padding: 0 5px; border-radius: var(--uma-r-full); font-size: var(--uma-fs-2xs); font-weight: 700;',
 		'  line-height: 17px; text-align: center; color: var(--uma-control-text); background: var(--uma-control); }',
-		'.usd-tab-count { position: absolute; top: 3px; right: var(--uma-sp-1); border-radius: 2px; }',   // 条件で検索のタブの数の印は角 2px（「元に戻す」の数の印と同じ）。入口の .usd-entry-count は丸のまま
+		'.usd-tab-count { position: absolute; top: 3px; right: var(--uma-sp-1); border-radius: var(--uma-r-count, 2px); }',   // 条件で検索のタブの数の印は角 2px（「元に戻す」の数の印と同じ）。入口の .usd-entry-count は丸のまま
 		'.usd-entry-count { display: inline-block; margin-left: var(--uma-sp-1-5); vertical-align: 1px; }',
 		'[data-usd-rows="1"] .usd-tab[aria-selected="true"] .usd-tab-count { top: 7px; }',
 		'.usd-tab-count[hidden], .usd-entry-count[hidden] { display: none; }',
@@ -1293,7 +1293,7 @@
 		'.usd-roster-tonefunnel { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); pointer-events: none; }',
 		'.usd-roster-tonefunnel[data-on="1"] .usd-roster-funnel path { fill: currentColor; }',
 		// 並べている種類のアイコンの印（ベースカラーの枠）
-		'.usd-roster-toneicon.usd-roster-toneicon--on { outline: 2px solid var(--uma-control-mark); outline-offset: 1px; border-radius: 3px; }',
+		'.usd-roster-toneicon.usd-roster-toneicon--on { outline: 2px solid var(--uma-control-mark); outline-offset: 1px; border-radius: var(--uma-r-tool); }',
 		// 並べ替えの小窓。選択肢は高さ 44px。アイコンの色は列見出しと同じ変数
 		'.usd-sort-list { display: flex; flex-direction: column; gap: 6px;',
 		'  --usd-tone-icon-heal: #2a7fd4; --usd-tone-icon-debuff: #d4363f; --usd-tone-icon-fg: #ffffff; --usd-tone-icon-passive: var(--uma-green-skill); --usd-tone-icon-circle: var(--uma-text-heading); }',
@@ -1306,7 +1306,7 @@
 		'.usd-sort-opt .usd-roster-toneicon { flex: none; }',
 		'.usd-roster-tone { display: flex; flex-direction: column; align-items: center; gap: 2px; }',
 		'.usd-roster-tone + .usd-roster-tone { margin-left: -7px; }',
-		'.usd-roster-toneicon { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 3px; }',
+		'.usd-roster-toneicon { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: var(--uma-r-tool); }',
 		'.usd-roster-toneicon--heal { background: var(--usd-tone-icon-heal); color: var(--usd-tone-icon-fg); }',
 		'.usd-roster-toneicon--debuff { background: var(--usd-tone-icon-debuff); color: var(--usd-tone-icon-fg); }',
 		'.usd-roster-toneicon--passive { color: var(--usd-tone-icon-passive); }',
@@ -1625,7 +1625,7 @@
 		'  background: var(--uma-surface); color: var(--uma-text-heading); font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }',
 		'.usd-sc-label { flex: 1 1 auto; min-width: 0; }',
 		'.usd-sc-n { flex: none; font-weight: 400; font-size: 12px; color: var(--uma-text-subtle); font-variant-numeric: tabular-nums; }',
-		'.usd-sc-chev { flex: none; width: 16px; height: 16px; color: var(--uma-text-subtle); transition: transform .15s; }',
+		'.usd-sc-chev { flex: none; width: 16px; height: 16px; color: var(--uma-text-subtle); transition: transform calc(.15s * var(--uma-motion)); }',
 		'.usd-sc-toggle[aria-expanded="true"] .usd-sc-chev { transform: rotate(180deg); }',
 		'.usd-sc-list { display: flex; flex-direction: column; border-top: 1px solid var(--uma-surface-muted); }',
 		'.usd-sc-list[hidden] { display: none; }',

@@ -11,7 +11,7 @@
 // 寸法はモック（lab/upload-mock.html?tool=special&scene=new&sn=c。名前「LoHトプロ」・3/10）を同じ測り方で測った値。帯の高さは変更前の製品（a4832be）の値。
 import { reloadReady } from './lib/page-ready.mjs';
 import { loadSpec as __loadSpec, value as __specValue } from './lib/design-spec.mjs';
-const TOOL_R = __specValue(__loadSpec(), 'toolCorner');   // T216: 道具の部品の角は決まりの一覧から読む（3px）
+const TOOL_R = __specValue(__loadSpec(), 'toolCornerOcr');   // T216: 道具の部品の角は決まりの一覧から読む（UmaStar・UmaExam は 0px。T362）
 
 export async function register87(env) {
 	const { block, assert, browser, base, openPage, fs, path, REPO_ROOT } = env;
@@ -165,13 +165,13 @@ export async function register87(env) {
 					order: [nm, pen, cnt].map((e) => e ? Math.round(e.getBoundingClientRect().left) : null), aria: btn.getAttribute('aria-label'), title: btn.title,
 					snap: captureStitchSnapshot().setName, tok, sw: document.documentElement.scrollWidth, iw: window.innerWidth };
 			});
-			assert(m.nameText === 'LoHトプロ' && m.nameFs === '16px' && m.deco === 'none/none', `T57(4) ${w}px: 名前は 16px・下線なし`, m);
-			assert(m.pen && m.pen.w === 28 && m.pen.h === 28 && m.penRadius === TOOL_R && m.penLine === m.tok.line && m.penBg === m.tok.bg && m.penFg === m.tok.heading,
-				`T57(4) ${w}px: 名前の右に角 3px の 28×28（T212-F・線 --uma-border-strong・地 --uma-surface-muted・鉛筆は --uma-text-heading）`, m);
+			assert(m.nameText === 'LoHトプロ' && m.nameFs === '14.9px' && m.deco === 'none/none', `T57(4) ${w}px: 名前は 14.9px（字間を空けたぶん小さい。T362）・下線なし`, m);
+			assert(m.pen && m.pen.w === 28 && m.pen.h === 28 && m.penRadius === TOOL_R && m.penLine === m.tok.heading && m.penBg === m.tok.bg && m.penFg === m.tok.heading,
+				`T57(4) ${w}px: 名前の右に角 0 の 28×28（T362・線は墨色・地 --uma-surface-muted・鉛筆は --uma-text-heading）`, m);
 			assert(m.svg && m.svg.w === 16 && m.svg.h === 16, `T57(4) ${w}px: 丸の中の鉛筆は 16×16`, m.svg);
 			assert(m.cntText === '3/10' && m.cntFs === '12px' && m.cntFg === m.tok.subtle, `T57(4) ${w}px: N/10 は「3/10」・12px・薄い字（--uma-text-subtle）`, m);
 			assert(m.order[0] < m.order[1] && m.order[1] < m.order[2], `T57(4) ${w}px: 並びは 名前 → 鉛筆 → N/10`, m.order);
-			assert(m.hit === 44 && m.btn.h === 44 && Math.abs(m.btn.w - 132.3) <= 0.5, `T57(4) ${w}px: 押せる高さ 44px・ボタンの幅はモックと同じ 132.3px（±0.5）`, m);
+			assert(m.hit === 44 && m.btn.h === 44 && Math.abs(m.btn.w - 135) <= 0.5, `T57(4) ${w}px: 押せる高さ 44px・ボタンの幅は 135px（±0.5。字 14.9px・字間 .08em。T362 の前は 132.3px）`, m);
 			assert(m.barH === 36, `T57(4) ${w}px: 帯の高さは変更前と同じ 36px`, m.barH);
 			assert(m.aria === 'セットの一覧（3／10件）' && m.title === 'LoHトプロ' && m.snap === 'LoHトプロ', `T57(4) ${w}px: 読み上げの名前・title・結合画像の写しのセット名は今のまま`, m);
 			assert(m.sw <= m.iw, `T57(4) ${w}px: 横スクロールなし`, m);

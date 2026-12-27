@@ -44,7 +44,7 @@ export async function register20d(env) {
 		await sp.ctx.close();
 		assert(setName > 0, '微調整2D1: special のセット名の文字サイズを読めた（' + setName + 'px）', setName);
 		// C-235: 641px 以上は両ツールとも 26px（PC のタイトルの見直し）
-		const want = (w) => (w <= 360 ? 20 : w <= 640 ? 22 : 26);
+		const want = (w) => (w <= 360 ? 16.6 : w <= 640 ? 18.3 : 21.6)   /* T362: 字間を空けたぶん小さくした（幅は前と同じ） */;
 		for (const w of [320, 360, 361, 375, 393, 600, 640, 641, 1280]) {
 			const a = await openTool('special', w), b = await openTool('exam', w);
 			const pa = await probe(a.page), pb = await probe(b.page);

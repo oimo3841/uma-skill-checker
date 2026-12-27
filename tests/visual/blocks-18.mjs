@@ -84,9 +84,9 @@ export async function register18(env) {
 			const b = document.querySelector('#deck-template-panel [data-usd-el="palette-delete"]');
 			const t = document.querySelector(sel);
 			const n = t.querySelector('.usd-panel-namebtn');
-			return { pressed: b.getAttribute('aria-pressed'), ring: getComputedStyle(b).boxShadow, border: getComputedStyle(t).borderTopStyle, line: getComputedStyle(n).textDecorationLine };
+			return { pressed: b.getAttribute('aria-pressed'), bg: getComputedStyle(b).backgroundColor, border: getComputedStyle(t).borderTopStyle, line: getComputedStyle(n).textDecorationLine };
 		}, tile(ids[0]));
-		assert(st.pressed === 'true' && st.ring !== 'none' && (await pressed(p)).join() === 'delete', 'C132A2 「削除」は選択中の見た目（輪）になる', { st, pressed: await pressed(p) });
+		assert(st.pressed === 'true' && st.bg === 'rgb(38, 34, 28)' && (await pressed(p)).join() === 'delete', 'C132A2 「削除」は選択中の見た目（墨色の塗り。T362）になる', { st, pressed: await pressed(p) });
 		assert(look0 !== 'dashed' && st.border !== 'dashed' && !/line-through/.test(st.line), 'C132A2 削除の状態でも、タイルの見た目は変えない（段G(4): 点線の枠・赤い取り消し線はやめた。代わりに右に×。詳しくは段G の検査）', { look0, st });
 		const undo0 = await p.evaluate(() => UmaSkillDeckCore.undoCount ? UmaSkillDeckCore.undoCount() : null);
 		await p.click(tile(ids[1]) + ' .usd-panel-namebtn');

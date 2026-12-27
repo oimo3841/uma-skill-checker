@@ -71,6 +71,10 @@ export function scanTextContrastInPage(rootSel) {
 				// 不透明なグラデーション（スキルパネルの地・オススメサポのボタン・カードの地など）なら、その色の止まりを候補にする
 				const stops = firstLayerStops(cs.backgroundImage);
 				if (stops) { cands = stops; break; }
+				// ごく薄い線の模様（方眼など。url を含まず、どの色も不透明度 .12 以下）は、線の無い所と線の上の両方を候補にする
+				const tints = (cs.backgroundImage.match(/(rgba?\([^)]*\)|color\([^)]*\)|oklch\([^)]*\)|oklab\([^)]*\))/g) || []).map(toRgba);
+				const ground = toRgba(cs.backgroundColor);
+				if (!/url\(/.test(cs.backgroundImage) && tints.length && tints.every((c) => c[3] <= 0.12) && ground[3] >= 0.999) { cands = [ground, ...tints.map((c) => over(c, ground))]; break; }
 				// 画像・半透明のグラデーションの背景。上に重なった面がほぼ覆っている（85% 以上。.glass-card の 88〜92% など）なら、
 				// その要素の背景色（無ければ白）で代える（誤差は小さい）。覆っていなければ決められない
 				if (cover >= 0.85) {

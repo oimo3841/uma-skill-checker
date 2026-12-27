@@ -248,7 +248,7 @@ import { onlyMatches, loadWeights, buildPlan, listBlocks, blockAt } from './lib/
 import { installReadyProbe, setReadyHook, reloadReady } from './lib/page-ready.mjs';
 import { NOTICE_ALLOW } from './lib/empty-allow.mjs';
 import { loadSpec as __loadSpec, value as __specValue } from './lib/design-spec.mjs';
-const TOOL_R = __specValue(__loadSpec(), 'toolCorner');   // T216: 道具の部品の角は決まりの一覧から読む（3px）
+const TOOL_R = __specValue(__loadSpec(), 'toolCornerOcr');   // T216: 道具の部品の角は決まりの一覧から読む（UmaStar・UmaExam は 0px。T362）
 
 let fails = 0;
 let okCount = 0;   // 計器: OK の件数（塊ごとの差分を記録する）
@@ -566,10 +566,9 @@ await block('special.html（UmaStar OCR）', async () => {
 		const el = document.getElementById('filter-not-found');
 		return { cls: el.className, bg: getComputedStyle(el).backgroundColor, bc: getComputedStyle(el).borderTopColor, ring: getComputedStyle(el).boxShadow };
 	});
-	// 段G(6)（2026-10-22）: 選んでいるものは塗りつぶしではなく 2px の枠（--usd-ui-sel。1px の枠＋内側の 1px の輪）。地は通常の地。（C-144 の「操作色の塗り」は主な操作だけ）
-	assert(pill.cls.includes('uma-pill') && pill.cls.includes('active') && pill.bg === await tokRgb(page, 'var(--uma-surface)')
-		&& pill.bc === await tokRgb(page, 'var(--usd-ui-sel)') && pill.ring.indexOf(await tokRgb(page, 'var(--usd-ui-sel)')) !== -1,
-		'special: 絞り込みの選択状態は 2px の枠になる（塗りつぶしではない）', pill);
+	// T362: どれか1つを選ぶ部品の選択は、2px の枠でなく墨色の塗り
+	assert(pill.cls.includes('uma-pill') && pill.cls.includes('active') && pill.bg === 'rgb(38, 34, 28)' && pill.bc === 'rgb(38, 34, 28)' && pill.ring === 'none',
+		'special: 絞り込みの選択状態は墨色の塗りになる（T362）', pill);
 	await page.click('#filter-all');
 	await page.waitForTimeout(200);
 
@@ -626,7 +625,7 @@ await block('special.html（UmaStar OCR）', async () => {
 	});
 	// C-132: Deck の下に「セット」「レース」を足して5項目になった（下から 0 / .03 / .06 / .09 / .12 秒）
 	// T98: 「結合画像の設定」を足して6項目（下から 0 / .03 / .06 / .09 / .12 / .15 秒）
-	assert(fabDelays.join(',') === '0.15s,0.12s,0.09s,0.06s,0.03s,0s', 'special: 右下ナビの6項目の展開の遅延が下から順に揃う', fabDelays);
+	assert(fabDelays.join(',') === '0s,0s,0s,0s,0s,0s', 'special: 右下ナビの6項目は遅れなしで同時に出る（動きなし。T362）', fabDelays);
 	// 一度開いたので照合結果の未読は下りている。
 	assert(!(await page.isVisible('#fab-dot-result')), 'special: 一度開くと未読バッジが下りる');
 
@@ -1096,10 +1095,10 @@ await block('special.html（UmaStar OCR）', async () => {
 			return { タブ: read(tabBadge), 入口: read(document.querySelector('[data-usd-el="entry-search-list"] [data-usd-el="passive-added"]')) };
 		});
 		await page.keyboard.press('Escape');
-		// T212-F（違いの一覧 33）: 条件で検索のタブの数の印は角 2px。入口の数の印は丸のまま（入口は変更禁止の基準の部品）。角のほかは同じ形
-		assert(JSON.stringify(Object.assign({}, badgeSame.タブ, { r: '' })) === JSON.stringify(Object.assign({}, badgeSame.入口, { r: '' })) && badgeSame.タブ.r === '2px' && badgeSame.入口.r === '999px'
+		// T212-F（違いの一覧 33）: 条件で検索のタブの数の印は角 0（T362）。入口の数の印は丸のまま（入口は変更禁止の基準の部品）。角のほかは同じ形
+		assert(JSON.stringify(Object.assign({}, badgeSame.タブ, { r: '' })) === JSON.stringify(Object.assign({}, badgeSame.入口, { r: '' })) && badgeSame.タブ.r === '0px' && badgeSame.入口.r === '999px'
 			&& badgeSame.入口.bg !== 'rgba(0, 0, 0, 0)',
-			'段9: 件数は「条件で検索」のタブに出るのと同じ数字バッジの形（地・文字色・高さ・字。角はタブ 2px・入口は丸）', badgeSame);
+			'段9: 件数は「条件で検索」のタブに出るのと同じ数字バッジの形（地・文字色・高さ・字。角はタブ 0・入口は丸）', badgeSame);
 
 		/* (10) **0種のときは出さない。**「リセット」でセットごと空にして見る。
 		   **`hidden` 属性で見る** ―― 中身が空文字かどうかではなく、実際に消えているか。 */
@@ -6780,7 +6779,7 @@ await block('exam.html — 右下のボタン群の「結合画像の設定」',
 	});
 	assert(nav.order === 'fab-item-stitch,fab-item-result,fab-item-settings,fab-item-deck', '結合画像の設定: 右下のボタン群の並び', nav.order);
 	assert(nav.label === '結合画像の設定' && nav.popHidden, '結合画像の設定: 項目のラベルと、初期はパネルが閉じていること', nav);
-	assert(nav.delays.join(',') === '0.09s,0.06s,0.03s,0s', '結合画像の設定: 4項目の展開の遅延は下から 0/.03/.06/.09 秒', nav.delays);
+	assert(nav.delays.join(',') === '0s,0s,0s,0s', '結合画像の設定: 4項目は遅れなしで同時に出る（動きなし。T362）', nav.delays);
 
 	// 結合画像が無い状態で、メインボタン → 項目 の順に押して開く
 	assert(!nav.hasStitch, '結合画像の設定: 結合画像が無い状態から始める');
@@ -8758,10 +8757,10 @@ await block('C-62（61セッション目）: 棚卸しで挙がった11件', asy
 	});
 	assert(pills.length >= 3 && pills[0].all && pills.slice(1).every((p) => p.typed),
 		'C-62 (1): 先頭が「すべて」で、あとは種類ごとの色が付いた候補', { n: pills.length });
-	// 段G(6)（2026-10-22）: 選んでいるもの（排他）は塗りつぶしではなく 2px の枠（--usd-ui-sel。1px の枠＋内側の 1px の輪）。地は通常の地・文字は見出しの色（C-144 の「操作色に白」の塗りは主な操作だけ）
-	assert(pills[0].pressed === 'true' && pills[0].bg === await tokRgb(page, 'var(--uma-surface)') && pills[0].fg === await tokRgb(page, 'var(--uma-text-heading)')
-		&& pills[0].bc === await tokRgb(page, 'var(--usd-ui-sel)') && pills[0].ring.indexOf(await tokRgb(page, 'var(--usd-ui-sel)')) !== -1,
-		'C-62 (1): 「すべて」は選択中で、2px の枠（塗りつぶしではない）', pills[0]);
+	// T362: どれか1つを選ぶ部品の選択は、2px の枠でなく墨色の塗り
+	assert(pills[0].pressed === 'true' && pills[0].bg === 'rgb(38, 34, 28)' && pills[0].fg === 'rgb(255, 255, 255)'
+		&& pills[0].bc === 'rgb(38, 34, 28)' && pills[0].ring === 'none',
+		'C-62 (1): 「すべて」は選択中で、墨色の塗りに白い字（T362）', pills[0]);
 	// C-186（2026-10-21）: 種類の色の塗りをやめて、無彩色の面＋左の種別アイコンにした。種類ごとに違うのはアイコン（詳しくは blocks-45）
 	const typedBg = pills.slice(1).map((p) => p.bg);
 	const pillIcons = await page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="roster-modal-host"] .usd-roster-pill--typed')).map((b) => (b.querySelector('img') || {}).src || null));
@@ -9076,7 +9075,7 @@ await noticeBlock('C-62 の (11・裏）: 初めて開く人には最新の1件�
 		&& btns.stitch.cls === 'uma-btn uma-btn--accent-outline uma-btn--lg w-full',
 		'段1: exam の2つのボタンが special と同じ共通部品になっている', { ocr: btns.ocr.cls, stitch: btns.stitch.cls });
 	// T76: ボタンは画面の下に固定した欄（#upload-bar の中の flex の並び）へ移った。flex の子は inline-flex が flex に変わる（前は inline-flex・2つ目に mt-2）
-	assert(btns.ocr.display === 'flex' && btns.ocr.weight === '700' && btns.ocr.radius === TOOL_R,   // T212-F（違いの一覧 5）: ボタンの角 3px
+	assert(btns.ocr.display === 'flex' && btns.ocr.weight === '700' && btns.ocr.radius === TOOL_R,   // T362: UmaExam のボタンの角は 0
 		'段1: 共通部品の指定が実際に効いている（common.css を読めている）', btns.ocr);
 	assert(btns.css !== '', '段1: exam が common.css を読んでいる（版の印が取れる）', btns.css);
 	assert(btns.twReady === true,

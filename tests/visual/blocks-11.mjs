@@ -682,8 +682,8 @@ export async function register11(env) {
 		for (let i = 0; i < rb.stops.length - 1; i++) for (const t of [0.25, 0.5, 0.75]) { const x = rgb(rb.stops[i]), y = rgb(rb.stops[i + 1]); mixes.push('rgb(' + x.map((v, k) => Math.round(v + (y[k] - v) * t)).join(', ') + ')'); }
 		const min = Math.min.apply(null, rb.stops.concat(mixes).map((c) => ratio(rb.text, c)));
 		assert(rb.stops.every((c) => rb.image.indexOf(c) !== -1) && /gradient/.test(rb.image) && rb.rowImage !== null && rb.image === rb.rowImage && rb.image.indexOf(rb.rainbow) === -1
-			&& rb.border === rb.edge && rb.cls === rb.styleCls && rb.image === rb.styleImage && rb.border === rb.styleBorder && rb.text === rb.textVar && rgb(rb.text).every((v) => v <= 10) && min >= 4.5 && (rb.iconColor === null || rb.iconColor === rb.text),
-			'オススメサポ(G) 段7（段F0 で C-187 を取り消して 0530272 の見た目に戻した。脚質オススメも同じクラス・同じ指定）: 入口のボタンは、①の固有スキルの行と同じ淡いグラデーション（--usd-skill-unique-*。指定が行と一字一句同じ・虹色は使わない）・縁も同じ色に黒い文字。文字と3色（間の色を含む）とのコントラスト比は最小 ' + min.toFixed(2) + '（4.5 以上）',
+			&& rb.border === 'rgb(38, 34, 28)' && rb.cls === rb.styleCls && rb.image === rb.styleImage && rb.border === rb.styleBorder && rb.text === rb.textVar && rgb(rb.text).every((v) => v <= 10) && min >= 4.5 && (rb.iconColor === null || rb.iconColor === rb.text),
+			'オススメサポ(G) 段7（段F0 で C-187 を取り消して 0530272 の見た目に戻した。脚質オススメも同じクラス・同じ指定）: 入口のボタンは、①の固有スキルの行と同じ淡いグラデーション（--usd-skill-unique-*。指定が行と一字一句同じ・虹色は使わない）・縁は墨色の線（T362）・黒い文字。文字と3色（間の色を含む）とのコントラスト比は最小 ' + min.toFixed(2) + '（4.5 以上）',
 			{ image: rb.image, rowImage: rb.rowImage, border: rb.border, edge: rb.edge, text: rb.text, min: min });
 		await sp.ctx.close();
 		// 1280px

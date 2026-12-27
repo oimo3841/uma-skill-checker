@@ -10,7 +10,7 @@
  */
 (function () {
 	'use strict';
-	const MANUAL_COLOR_JS_VERSION = '2026-12-26b';
+	const MANUAL_COLOR_JS_VERSION = '2026-12-27a';
 
 	// 色（名前は読み上げ用。frame＝枠・tint＝白や灰の地に掛ける薄い色）
 	const COLORS = [
@@ -232,7 +232,7 @@
 		'.mc-sw[aria-pressed="true"]>span::after{content:"✓"}',
 		'.mc-top>a[aria-disabled="true"]{opacity:.5}',
 		'.mc-ask{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5)}',
-		'.mc-ask-box{width:100%;max-width:320px;padding:16px;border:1px solid var(--uma-border);border-radius:var(--uma-r-card,8px);background:var(--uma-surface);color:var(--uma-text-heading)}',
+		'.mc-ask-box{width:100%;max-width:320px;padding:16px;border:1px solid var(--uma-border);border-radius:var(--uma-r-md);background:var(--uma-surface);color:var(--uma-text-heading)}',
 		'.mc-ask-text{margin:0 0 16px;font-size:14px;font-weight:700;line-height:1.5}',
 		'.mc-ask-btns{display:flex;gap:8px}',
 		'.mc-ask-btns>.uma-btn{flex:1;min-height:44px}',

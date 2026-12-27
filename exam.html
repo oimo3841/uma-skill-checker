@@ -18,9 +18,9 @@
 	     common.css の .glass-card の padding だけは、このページの余白と違うので下の <style> で戻す。
 	     common.css の「Tailwind を読めなかったときの保険」は、verifyTailwindLoaded() が .uma-tw-ready を付けると無効になる
 	     （付けないと hidden sm:inline が効かなくなる）。 -->
-	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23b" />
-	<link rel="stylesheet" href="css/common.css?v=2026-12-23b" />
-	<link rel="stylesheet" href="css/shell.css?v=2026-12-23b" />
+	<link rel="stylesheet" href="css/tokens.css?v=2026-12-27a" />
+	<link rel="stylesheet" href="css/common.css?v=2026-12-27a" />
+	<link rel="stylesheet" href="css/shell.css?v=2026-12-27a" />
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss-browser/4.1.11/index.global.js"></script>
 	<!-- Tailwind の dark: を、OS の設定ではなく <html data-theme> に従わせる。いまは dark: を1件も使っていない（色はパレット変数の上書きで替える）。
 	     将来だれかが dark: を書いたときに、利用者の選択を無視して OS に従ってしまわないための1行 -->
@@ -44,7 +44,7 @@
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」の選ぶボタンの左。special.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-25a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-27a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-27a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -60,7 +60,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-27e"></script>
+	<script src="js/update-log.js?v=2026-12-27f"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-27b"></script>
 	<style>
@@ -155,13 +155,6 @@
 		.step-tab-badge--accent { background: var(--uma-deco-soft); color: var(--uma-deco-strong); }
 		body {
 			background-color: var(--uma-page-bg);
-			background-image:
-				repeating-linear-gradient(115deg, var(--uma-page-stripe) 0px, var(--uma-page-stripe) 40px, transparent 40px, transparent 80px),
-				radial-gradient(ellipse 720px 300px at 50% -4%, var(--uma-page-glow), transparent 70%),
-				radial-gradient(ellipse 600px 260px at 90% 100%, var(--uma-page-warm), transparent 70%),
-				linear-gradient(180deg, var(--uma-page-mid) 0%, var(--uma-page-high) 42%, #ffffff 100%);
-			background-repeat: repeat, no-repeat, no-repeat, no-repeat;
-			background-attachment: fixed, fixed, fixed, fixed;
 		}
 		.glass-card {
 			background: rgba(255, 255, 255, 0.88);
@@ -198,7 +191,7 @@
 		   横スクロールを発生させる方式と組み合わせて使う） */
 		.result-table th:first-child, .result-table td:first-child {
 			position: sticky; left: 0; z-index: 1;
-			box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.12);
+			box-shadow: 1px 0 0 var(--uma-border-strong);
 		}
 		.result-table td:first-child { background-color: #fff; }
 		.result-table th:first-child { z-index: 2; }
@@ -213,10 +206,10 @@
 			font-size: 0.725rem; line-height: 1.6; white-space: pre-wrap; word-break: break-all;
 		}
 		#debug-preview canvas {
-			max-width: 100%; border: 1px solid #e2e8f0; border-radius: 0.5rem; background: #fff;
+			max-width: 100%; border: 1px solid #e2e8f0; border-radius: var(--uma-r-tool); background: #fff;
 		}
 		#toast {
-			transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+			transition: all calc(.3s * var(--uma-motion)) cubic-bezier(0.16, 1, 0.3, 1);
 			/* 引き出し（z-index:100）より前に出す。引き出しの中の操作（「まとめてコピー」など）も
 			   トーストで結果を知らせるため、Tailwind の z-50 のままだと引き出しの裏に隠れて見えない。 */
 			z-index: 110;
@@ -272,7 +265,7 @@
 		   大きさは px で決め打ち（縮尺の見本なので、文字の大きさの設定に追従させない）。 */
 		.stitch-wire { flex: 0 0 auto; width: 128px; }
 		.stitch-wire-sheet { display: flex; flex-direction: column; gap: 3px; padding: 5px; background: #fff;
-			border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-sm);
+			border: 1px solid var(--uma-border-strong); border-radius: 6px;
 			font-size: 7px; line-height: 1; color: var(--uma-text-subtle); }
 		.stitch-wire [hidden] { display: none; }
 		.stitch-wire-sheet > div { border-radius: 2px; }
@@ -378,11 +371,11 @@
 		   **シナリオ因子のカードには付けない**（一覧なので上から順に並ぶ形のままにする）。
 		   中身が伸びていないとき（因子を選んでいない・カードの高さが揃っているとき）は、
 		   中央に寄せても見た目は変わらない。 */
-		/* ハイライトの切り替え（実質53種｜59種個別）の外の枠は角 3px（中のボタンは .mode-btn の角） */
+		/* ハイライトの切り替え（実質53種｜59種個別）の外の枠の角（中のボタンは .mode-btn の角） */
 		#exam-highlight .flex.items-center.gap-1.text-xs.bg-white { border-radius: var(--uma-r-tool); }
-		/* 対象スキルの範囲の選ぶ札は角 3px */
+		/* 対象スキルの範囲の選ぶ札の角 */
 		label.flex.items-start.gap-2.rounded-lg { border-radius: var(--uma-r-tool); }
-		.hl-card--center { display: flex; flex-direction: column; justify-content: center; border-radius: 3px; }
+		.hl-card--center { display: flex; flex-direction: column; justify-content: center; border-radius: var(--uma-r-tool); }
 		/* 引き出しの中の「結合画像の設定」（③）の「画像を更新」の段。骨格は css/shell.css の .uma-popover--drawer */
 		.stitch-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-2) var(--uma-sp-3); padding: var(--uma-sp-3) 0 0; }
 		/* 作り直せないときの案内。色は css/tokens.css の警告の色（opacity は使わない） */
@@ -398,7 +391,7 @@
 			.stitch-wire { width: 120px; align-self: center; }
 		}
 		.star-cell { font-weight: 700; letter-spacing: 0.05em; }
-		.mode-btn { padding: 0.25rem 0.75rem; border-radius: var(--uma-r-tool); font-weight: 500; cursor: pointer; transition: all 0.15s; }
+		.mode-btn { padding: 0.25rem 0.75rem; border-radius: var(--uma-r-tool); font-weight: 500; cursor: pointer; transition: all calc(.15s * var(--uma-motion)); }
 		/* 緑スキルの数え方の切り替え。押せる部品だが、**何を数えるのか＝緑スキル**を
 		   色が示すので、「操作できる部品は黒」の例外として緑で塗る（tokens.css の注記）。 */
 		.mode-btn.active { background-color: var(--uma-green-skill); color: #fff; }
@@ -445,9 +438,9 @@
 		.registry-eff { flex: none; white-space: nowrap; }
 		.mode-btn:not(.active) { color: var(--uma-green-skill); }
 		.mode-btn:not(.active):hover { background-color: var(--uma-green-skill-soft); }
-		.copylist-btn { padding: 0.375rem 0.875rem; border-radius: var(--uma-r-tool); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.15s; border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
+		.copylist-btn { padding: 0.375rem 0.875rem; border-radius: var(--uma-r-tool); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all calc(.15s * var(--uma-motion)); border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
 		.copylist-btn:hover { background-color: #f1f5f9; }
-		.copylist-btn.active { background-color: var(--uma-control); color: var(--uma-control-text); border-color: var(--uma-control-edge); box-shadow: var(--uma-control-rim); }
+		.copylist-btn.active { background-color: var(--uma-sel-bg); color: var(--uma-sel-ink); border-color: var(--uma-sel-bg); }
 
 		/* 効率を指定（βテスト）の区切りのバー。#scope-detail の位置に出す（選んでいる間だけ）。
 		   バーを4つの区間（左から 銅・銀・金・虹）の色で塗り、各区間の蹄鉄はバーの下に置く。区間の名前の文字は出さない。
@@ -473,13 +466,13 @@
 			display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none;
 		}
 		/* 柄は、タイルの縦の中央（14px）に、上下対称に置く（矢印の頂点の組が (8,5)(18,14)(8,23)。--exam-eff-chevron）。背景の縦位置も中央 */
-		.eff-seg--0 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-bronze); border-radius: 3px 0 0 3px; }
+		.eff-seg--0 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-bronze); border-radius: var(--uma-r-tool) 0 0 var(--uma-r-tool); }
 		.eff-seg--1 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-silver); }
 		.eff-seg--2 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-gold); }
 		.eff-seg--3 {
 			background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x,
 				linear-gradient(90deg, var(--exam-eff-rainbow-1), var(--exam-eff-rainbow-2), var(--exam-eff-rainbow-3), var(--exam-eff-rainbow-4), var(--exam-eff-rainbow-5));
-			border-radius: 0 3px 3px 0;
+			border-radius: 0 var(--uma-r-tool) var(--uma-r-tool) 0;
 		}
 		/* 区間のスキルの個数（数字のみ。濃いグレーの14px・白の縁。幅が狭くて入らないときは JS が隠す） */
 		.eff-seg-n { color: var(--exam-eff-seg-n); font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; -webkit-text-stroke: 2.5px var(--exam-eff-seg-n-edge); paint-order: stroke fill; pointer-events: none; }
@@ -513,9 +506,9 @@
 		/* 蹄鉄: 押せる範囲は箱の44px・見た目の画像は38px。銅・銀・金は横にドラッグして境目を動かす（縦のスクロールは妨げない）。虹は飾り */
 		.eff-shoe {
 			position: absolute; top: 30px; z-index: 1; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
-			border-radius: 8px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+			border-radius: var(--uma-r-tool); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 		}
-		.eff-shoe img { display: block; width: 38px; height: 38px; flex: none; pointer-events: none; user-select: none; -webkit-user-drag: none; transition: transform .12s; }
+		.eff-shoe img { display: block; width: 38px; height: 38px; flex: none; pointer-events: none; user-select: none; -webkit-user-drag: none; transition: transform calc(.12s * var(--uma-motion)); }
 		.eff-shoe--3 { pointer-events: none; cursor: default; }
 		.eff-shoe.is-drag { cursor: grabbing; }
 		.eff-shoe.is-drag img { transform: scale(1.1); }
@@ -584,7 +577,7 @@
 			.exam-page-wrap { padding-top: 0; }   /* 帯は上端から始める（スマホ幅と同じ） */
 			.exam-header { margin-bottom: 8px; padding: 8px 20px; border-radius: 16px; }
 			.exam-header > [aria-hidden="true"] { border-radius: inherit; }
-			.exam-title { font-size: 1.625rem; line-height: 1.2; }
+			.exam-title { font-size: 1.35rem; line-height: 1.2; }
 		}
 		.theme-cycle-btn[data-theme-state="auto"] svg[data-theme-icon="auto"],
 		.theme-cycle-btn[data-theme-state="light"] svg[data-theme-icon="light"],
@@ -598,8 +591,8 @@
 			.exam-page-wrap { padding-left: 0; padding-right: 0; padding-top: 0; }
 			/* 上下の余白は、38px のボタンが入って帯が 47px になる値（UmaStar と同じ高さ） */
 			.exam-header { margin-bottom: var(--uma-sp-1); padding: var(--uma-sp-1) var(--uma-sp-3); border-radius: 0; border-width: 0 0 1px; box-shadow: none; }
-			/* 文字の大きさは special.html のタイトルと同じ（22px。360px 以下だけ 20px） */
-			.exam-title { font-size: 1.375rem; line-height: 1.2; }
+			/* 文字の大きさは special.html のタイトルと同じ（18.3px。360px 以下だけ 16.6px） */
+			.exam-title { font-size: 1.14375rem; line-height: 1.2; }
 			#new-step-card { margin: 0 var(--uma-sp-1); padding: var(--uma-sp-1-5); border-radius: 0; } /* 入れ物は角丸なし */
 			#new-step-card .step-tabs { margin-bottom: var(--uma-sp-1); gap: 2px; }
 			#new-step-card .step-tab { padding: var(--uma-sp-1) 2px calc(var(--uma-sp-1) - 1px); } /* 下線 3px のぶん、下の余白を 1px 減らす */
@@ -622,7 +615,7 @@
 		/* 狭い幅（360px 以下）: ヘッダーの左右の余白とボタンの間を詰める（special と同じ） */
 		@media (max-width: 360px) {
 			.exam-header { padding-inline: var(--uma-sp-1-5); }
-			.exam-title { font-size: 1.25rem; }
+			.exam-title { font-size: 1.0375rem; }
 			#tool-dropdown-wrap { gap: var(--uma-sp-1); }
 		}
 
@@ -652,7 +645,7 @@
 			--exam-eff-mark-bg: #ffffff; --exam-eff-mark-edge: rgba(0, 0, 0, .7);
 			--exam-eff-tip-bg: #1b2433; --exam-eff-tip-border: #47603a; --exam-eff-tip-text: #e6edf5; --exam-eff-tip-sep: #3a4555;
 		}
-		:root[data-theme="dark"] body { background: var(--uma-page-ground); color: var(--uma-text); }
+		:root[data-theme="dark"] body { background-color: var(--uma-page-ground); color: var(--uma-text); }
 		:root[data-theme="dark"] .glass-card { background: var(--uma-glass-bg); }
 		:root[data-theme="dark"] .result-table th { background-color: var(--uma-surface-muted); color: var(--uma-text-muted); border-bottom-color: var(--uma-border); }
 		:root[data-theme="dark"] .result-table td { border-bottom-color: var(--uma-surface-muted); }
@@ -674,7 +667,7 @@
 		:root[data-theme="dark"] .eff-scale, :root[data-theme="dark"] .eff-msg { color: var(--uma-text-muted); }
 		:root[data-theme="dark"] .copylist-btn { border-color: var(--uma-aux-border); background: var(--uma-aux-bg); color: var(--uma-text-heading); }
 		:root[data-theme="dark"] .copylist-btn:hover { background-color: var(--uma-surface-muted); }
-		:root[data-theme="dark"] .copylist-btn.active { background-color: var(--uma-control); border-color: var(--uma-control-edge); color: var(--uma-control-text); }
+		:root[data-theme="dark"] .copylist-btn.active { background-color: var(--uma-sel-bg); border-color: var(--uma-sel-bg); color: var(--uma-sel-ink); }
 		:root[data-theme="dark"] svg path[stroke="#cbd5e1"] { stroke: var(--uma-border-strong); }
 		/* 青の主ボタン（bg-blue-600）の hover は、ダークの表では blue-700 が淡い青になるので 600 のまま */
 		:root[data-theme="dark"] .hover\:bg-blue-700:hover { background-color: var(--color-blue-600); }
@@ -687,15 +680,14 @@
 		   （readTokensLight が :root の値を読むので、画像がバイト単位で変わらないよう、画面の文字色は body の側で上書きする） */
 		:root {
 			--uma-page-bg: #dfe8f5;
-			--uma-glass-bg: #edf3fc; --uma-card-border: #92aedb; --uma-card-shadow: 0 2px 10px rgba(40, 80, 150, .20);
+			--uma-glass-bg: #edf3fc; --uma-card-border: #92aedb;
 			--uma-panel-bg: #f6f9fe; --uma-panel-border: #8aa7d4;
 			--uma-surface: #ffffff; --uma-option-border: #7f9ccb;
 			--uma-surface-sunken: #f6f9fe; --uma-surface-muted: #dce6f6; --uma-surface-group: #dce6f6;
 			--uma-text-heading: #0e1c3a; --uma-text-muted: #2c3c5c; --uma-text-subtle: #4a5b7c; --uma-text-faint: #566789;
 			--uma-border: #a9bddd; --uma-border-strong: #7f9ccb; --uma-dash: #7a96c4;
 			--uma-control: #1d3d73; --uma-control-hover: #142c55; --uma-control-soft: #c4dbfb; --uma-control-border: #7f9ccb;
-			--uma-aux-bg: #ffffff; --uma-aux-border: #7f9ccb;
-			--uma-control-rim: 0 0 0 1px var(--uma-control);   /* 選んでいる塗りの部品は、ライトでも縁を 2px にして太さでも示す */
+			--uma-aux-bg: #ffffff; --uma-aux-border: var(--uma-ink);
 			--uma-surface-inverse: #1d3d73;
 			--exam-hl: #ffc21a; --exam-hl-shadow: none;
 			--exam-head-l: #1d3d73; --exam-head-m: #1d3d73; --exam-head-r: #1d3d73; --exam-head-line: #10264d;   /* 帯は濃い1色（紺） */
@@ -721,7 +713,7 @@
 		:root:not([data-theme="dark"]) body { --uma-text: #0e1c3a; }
 		:root[data-theme="dark"] {
 			--uma-page-ground: #171e2b;
-			--uma-glass-bg: #212b3c; --uma-card-border: #455a7c; --uma-card-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+			--uma-glass-bg: #212b3c; --uma-card-border: #455a7c;
 			--uma-panel-bg: #2a364b; --uma-panel-border: #51668b;
 			--uma-surface: #324058; --uma-option-border: #6379a0;
 			--uma-surface-sunken: #2a364b; --uma-surface-muted: #2f3d57; --uma-surface-group: #2f3d57;
@@ -729,8 +721,8 @@
 			--color-amber-500: oklch(76.9% 0.188 70.08); --color-emerald-500: oklch(69.6% 0.17 162.48); --uma-symbol-faint: #717d92; --exam-toggle-on-text: #ffffff;
 			--uma-border: #4a5e80; --uma-border-strong: #6379a0; --uma-dash: #7388ad;
 			--uma-control: #3466cc; --uma-control-hover: #3d72dc; --uma-control-text: #ffffff; --uma-control-edge: #8fb4f5;
-			--uma-control-rim: 0 0 0 1px #8fb4f5; --uma-control-mark: #f1f4fa; --uma-control-soft: #2f4a78; --uma-control-border: #6379a0;
-			--uma-aux-bg: #2c3a54; --uma-aux-border: #9db4dc;
+			--uma-control-mark: #f1f4fa; --uma-control-soft: #2f4a78; --uma-control-border: #6379a0;
+			--uma-aux-bg: #2c3a54; --uma-aux-border: var(--uma-ink);
 			--uma-surface-inverse: #f1f4fa; --uma-text-inverse: #212b3c;
 			--exam-badge-pink-bg: #57244e; --exam-badge-pink-text: #ffc2ec; --exam-badge-pink-line: #b45aa3;
 			--exam-badge-purple-bg: #3a2f78; --exam-badge-purple-text: #d6cfff; --exam-badge-purple-line: #7a6ad0;
@@ -748,22 +740,15 @@
 			--color-slate-400: #9aa8c0; --color-slate-500: #b3bed2; --color-slate-600: #c6cfdf; --color-slate-700: #d9e0ec;
 			--color-slate-800: #f1f4fa; --color-slate-900: #f6f8fc; --color-slate-950: #fafbfd;
 		}
-		/* ページの色をそのまま見せる */
-		body {
-			background-color: var(--uma-page-bg);
-			background-image: repeating-linear-gradient(115deg, var(--uma-page-stripe) 0px, var(--uma-page-stripe) 40px, transparent 40px, transparent 80px);
-			background-repeat: repeat; background-attachment: fixed;
-		}
-		:root[data-theme="dark"] body { background: var(--uma-page-ground); }
 		/* ヘッダーの帯と枠 */
 		.exam-header { background-image: linear-gradient(90deg, var(--exam-head-l) 0%, var(--exam-head-m) 50%, var(--exam-head-r) 100%); border-color: var(--exam-head-line); }
 		/* タイトルの強調黄 */
 		.exam-title .text-amber-400 { color: var(--exam-hl); text-shadow: var(--exam-hl-shadow); }
-		/* 帯は濃い1色（ぼかした丸は出さない）。題字と一言は明るい1色＋黄。ツール切り替え・画面の色のボタンは角 3px・影なし */
+		/* 帯は濃い1色（ぼかした丸は出さない）。題字と一言は明るい1色＋黄。ツール切り替え・画面の色のボタンは影なし */
 		.exam-header > [aria-hidden="true"] { display: none; }
 		.exam-title { background-image: none; color: var(--exam-head-ink); }
 		.exam-header .header-tagline { color: var(--exam-head-ink); opacity: .85; }
-		.exam-header #tool-dropdown-btn, .exam-header .theme-cycle-btn { border-radius: var(--uma-r-tool); box-shadow: none; background: var(--exam-head-btn); border-color: var(--exam-head-line); color: var(--exam-head-btn-ink); }
+		.exam-header #tool-dropdown-btn, .exam-header .theme-cycle-btn { border-radius: var(--uma-r-tool); box-shadow: none; background: var(--exam-head-btn); border-color: var(--uma-ink); color: var(--exam-head-btn-ink); }
 		/* カード */
 		.glass-card { background: var(--uma-glass-bg); box-shadow: var(--uma-card-shadow); }
 		/* パネル（カードの中の一段：「対象スキルの範囲」・一覧の開閉・②の入力の枠）とオプション（選べる箱） */
@@ -805,9 +790,10 @@
 		p > span.text-xs.font-medium.text-amber-400 { color: var(--exam-badge-gold-text); }
 		p > span.text-xs.font-medium.text-emerald-400 { color: var(--exam-badge-green-text); }
 		.text-\[var\(--uma-deco-strong\)\]\/70 { color: var(--uma-deco-strong); }
-		/* 結果の絞り込みのボタン（「すべて」など）の選んでいる塗り（Tailwind の bg-slate-900）は、黒系ではなく操作色 */
-		button.bg-slate-900 { background-color: var(--uma-control); color: var(--uma-control-text); box-shadow: inset 0 0 0 1px var(--uma-control-edge), var(--uma-control-rim); }
-		:root[data-theme="dark"] button.bg-slate-900.text-white { color: var(--uma-control-text); }
+		/* 結果の絞り込みのボタン（「すべて」など）。線は内側に描く（大きさを変えない）。選んでいるもの（Tailwind の bg-slate-900）は塗り */
+		.rc-pills button { background-color: var(--uma-aux-bg); color: var(--uma-text-heading); box-shadow: inset 0 0 0 1px var(--uma-ink); }
+		.rc-pills button:hover { background-color: var(--uma-surface-muted); }
+		.rc-pills button.bg-slate-900, :root[data-theme="dark"] .rc-pills button.bg-slate-900.text-white { background-color: var(--uma-sel-bg); color: var(--uma-sel-ink); box-shadow: none; }
 		/* ② 画像をアップロード（special.html と同じ値）
 		   親A／親Bセットのタブの色。special の <style> の .person-col-blue / .person-col-red と同じ値を、
 		   共有部品の色付きタブ（css/shell.css の .uma-subtab--tinted）の変数へ写す（exam は結果の表にこの色を使っていないので、タブの分だけ持つ） */
@@ -863,8 +849,8 @@
 		.ocr-busy-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
 		.ocr-busy-text { overflow: hidden; text-overflow: ellipsis; }
 		.ocr-busy-pct { flex: none; font-variant-numeric: tabular-nums; }
-		.ocr-busy-track { display: block; height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--uma-control-text) 28%, transparent); }
-		.ocr-busy-fill { display: block; height: 100%; border-radius: 2px; background: var(--uma-control-text); transition: width .3s; }
+		.ocr-busy-track { display: block; height: 4px; overflow: hidden; background: color-mix(in srgb, var(--uma-control-text) 28%, transparent); }
+		.ocr-busy-fill { display: block; height: 100%; background: var(--uma-control-text); transition: width calc(.3s * var(--uma-motion)); }
 		.ocr-spin { flex: none; width: 16px; height: 16px; animation: ocr-spin 1s linear infinite; }
 		@keyframes ocr-spin { to { transform: rotate(360deg); } }
 		/* 動画の取り込み。special.html の③の動画の入口・流れと同じ作り・同じ値。
@@ -904,7 +890,7 @@
 		body[data-upload-mode="video"] .video-pick-btn, body[data-upload-mode="video"] .video-capture-btn { display: flex; }
 		.upload-set-panel.cap-on .video-pick-row { display: none; }
 		.cap-box { display: flex; align-items: stretch; gap: 16px; padding: 12px; margin: 0 0 8px; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-lg); background: var(--uma-surface); }
-		.cap-video { flex: none; height: 200px; aspect-ratio: 984 / 1804; position: relative; border: 1px solid var(--uma-border); border-radius: 4px; overflow: hidden; background: var(--uma-surface-muted); }
+		.cap-video { flex: none; height: 200px; aspect-ratio: 984 / 1804; position: relative; border: 1px solid var(--uma-border); border-radius: var(--uma-r-tool); overflow: hidden; background: var(--uma-surface-muted); }
 		.cap-video video { display: block; width: 100%; height: 100%; object-fit: contain; }
 		.cap-frame { position: absolute; box-sizing: border-box; border: 2px solid #0a7cff; pointer-events: none; }
 		body.cap-side .cap-video { position: fixed; z-index: 40; top: 16px; right: 16px; width: var(--cap-side-w); height: var(--cap-side-h); }
@@ -951,7 +937,7 @@
 		.video-busy { opacity: .55; pointer-events: none; }
 		.video-tile { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--uma-border); border-radius: var(--uma-r-tool); background: var(--uma-surface); font-size: 12px; font-weight: 700; color: var(--uma-text-heading); grid-column: 1 / -1; text-align: left; cursor: pointer; }
 		.video-tile:hover { background: var(--uma-surface-sunken); }
-		.video-tile img { width: 44px; height: 32px; object-fit: cover; border-radius: 4px; border: 1px solid var(--uma-border); }
+		.video-tile img { width: 44px; height: 32px; object-fit: cover; border-radius: var(--uma-r-tool); border: 1px solid var(--uma-border); }
 		.video-tile small { margin-left: auto; font-weight: 600; color: var(--uma-text-subtle); font-size: 11px; }
 		.upload-set-panel.video-has-result { border-color: transparent !important; }
 		.video-result { margin: 16px 0 12px; }
@@ -976,12 +962,10 @@
 		.adv-opts-panel { margin-top: var(--uma-sp-1); padding: var(--uma-sp-2); border: 1px solid var(--uma-border); border-radius: var(--uma-r-xl); background: var(--uma-surface-sunken); }
 		.adv-opts-panel[hidden] { display: none; }
 		.adv-opts-title { margin: 0 0 var(--uma-sp-1); font-size: 11px; font-weight: 700; color: var(--uma-text-subtle); }
-		/* ページの地は無地（縞を出さない）。
-		   入れ物（カードの中のパネル・セットの箱・結合画像の設定の箱）は枠も角丸も持たない面（枠の太さは残して透明に。大きさ・場所を変えないため）。
+		/* 入れ物（カードの中のパネル・セットの箱・結合画像の設定の箱）は枠も角丸も持たない面（枠の太さは残して透明に。大きさ・場所を変えないため）。
 		   カードそのものは css/common.css の .glass-card。①の開閉の箱（一覧・コピー）は地を持たず、上に罫線1本の行（最後の行は下にも）。
 		   下の実行の欄は影なし・上に 2px の線。
 		   取り込み中・進み具合の箱は面と操作色の帯、めろっぷ・高度な解析オプションの箱は面。入力欄（textarea）は押せる部品なので枠を残す */
-		body { background-image: none; }
 		.glass-card .bg-slate-50\/50:not(textarea), .glass-card .upload-set-panel, .glass-card .stitch-show { border-color: transparent; border-radius: 0; }
 		.glass-card details.exam-fold { background: transparent; border-color: var(--uma-rule) transparent transparent; border-radius: 0; }
 		.glass-card details.exam-fold:not(:has(~ details.exam-fold)) { border-bottom-color: var(--uma-rule); }
@@ -995,20 +979,55 @@
 		:is(#video-progress, .sr-video-progress) > div:first-child svg { color: var(--uma-control-mark); }
 		:is(#video-progress, .sr-video-progress) > div:nth-child(2) { background: var(--uma-rule); border-radius: 0; }
 		:is(#video-progress, .sr-video-progress) .video-prog-bar { background: var(--uma-control-mark); border-radius: 0; }
-		/* ツール切り替えのメニューは角なし・押せる部品と同じ線（影は浮いた合図として残す）。
-		   知らせ（#toast）は角 3px。引き出し・小窓は css/shell.css と core */
+		/* ツール切り替えのメニューは角なし・押せる部品と同じ線・影なし。引き出し・小窓は css/shell.css と core */
 		#tool-dropdown-menu { border-radius: 0; border-color: var(--uma-rule-strong); }
 		#tool-dropdown-menu > :is(div, a) { border-radius: 0; }
 		#toast { border-radius: var(--uma-r-tool); }
-		/* 道具の部品（ボタン・入力欄・選ぶ箱・札・「?」・✕）は角 3px。押せない部品は薄くせず灰で示す。
+		/* ===== 形・線・動き（方眼ノート。special.html と exam.html で同じ値）=====
+		   角は直角・影なし・動きなし。区切りは太い横線、地は 10px の方眼、ボタンの線は見出しの字の色。
+		   選んだ印（どれか1つを選ぶもの）は --uma-sel-bg の塗り。丸（段の番号・右下の丸ボタン・未読の点）と、結合画像の設定の模式図は対象にしない */
+		:root {
+			--uma-r-tool: 0px; --uma-r-sm: 0px; --uma-r-md: 0px; --uma-r-lg: 0px; --uma-r-xl: 0px; --uma-r-count: 0px;
+			--radius-sm: 0px; --radius-md: 0px; --radius-lg: 0px; --radius-xl: 0px; --radius-2xl: 0px; --radius-3xl: 0px;
+			--uma-motion: 0; --default-transition-duration: 0s;
+			--uma-shadow-1: 0 0 0 0 transparent; --uma-shadow-2: 0 0 0 0 transparent; --uma-shadow-3: 0 0 0 0 transparent; --uma-fab-shadow: 0 0 0 0 transparent;
+			--uma-control-rim: 0 0 0 0 transparent; --uma-skillpanel-shadow: none;
+			--uma-ink: var(--uma-text-heading);
+			--uma-sel-bg: var(--uma-ink); --uma-sel-ink: var(--uma-surface);
+			--uma-grid-line: rgba(60, 90, 70, .1);
+			--uma-grid: linear-gradient(var(--uma-grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--uma-grid-line) 1px, transparent 1px);
+			--uma-block-rule: inset 0 -2px 0 var(--uma-ink);
+		}
+		:root[data-theme="dark"] { --uma-grid-line: rgba(200, 230, 210, .07); }
+		body, .glass-card, .uma-drawer-body { background-image: var(--uma-grid); background-size: 10px 10px; }
+		.glass-card { --uma-card-shadow: none; }
+		/* 見出しの字間。題は、空けたぶん字を小さくして前と同じ幅に収める（UmaStar と同じ大きさ） */
+		.exam-header h1, .uma-drawer-header :is(h2, h3), .uma-popover-title, .help-title, .notice-dialog :is(h2, h3) { letter-spacing: .08em; }
+		/* ボタンの線 */
+		.uma-popover-close { box-shadow: inset 0 0 0 1px var(--uma-ink); }
+		:is(.upload-mode, .stitch-cols, .stitch-persons-seg, .sr-cols, .fs-cols, .effect-mode-btn, .cursor-mode-btn) { border-color: var(--uma-ink); }
+		:is(.upload-mode-btn:last-child, .stitch-cols-btn + .stitch-cols-btn, .sr-cols-btn + .sr-cols-btn) { border-left-color: var(--uma-ink); }
+		.glass-card .rounded-full.text-xs { border-radius: var(--uma-r-tool); }
+		#result-drawer-close { border-color: var(--uma-ink); }
+		/* 選んだ印 */
+		:is(.upload-mode-btn, .stitch-cols-btn, .sr-cols-btn, .fs-col, .effect-mode-btn, .cursor-mode-btn)[aria-pressed="true"] { background: var(--uma-sel-bg); color: var(--uma-sel-ink); }
+		/* 入れ物は下の太い線、表は外まわりの線 */
+		.glass-card :is(.bg-slate-50\/50:not(textarea, details), .upload-set-panel, .stitch-show, #melop-mode-wrap) { box-shadow: var(--uma-block-rule); }
+		body #result-drawer #stat-grid, #exam-highlight { box-shadow: var(--uma-block-rule); }
+		.rc-tbl-wrap { box-shadow: 0 0 0 1px var(--uma-ink); }
+		/* 暗い幕なしで浮く小窓とメニュー・右下の項目は、影の代わりに線で地と分ける */
+		.uma-popover, #tool-dropdown-menu, .uma-fab-item { border-color: var(--uma-ink); }
+		#tool-dropdown-menu, #toast { box-shadow: none; }
+		:is(.shadow-2xs, .shadow-xs, .shadow-sm) { --tw-shadow: 0 0 #0000; }
+		/* 道具の部品（ボタン・入力欄・選ぶ箱・札・「?」・✕）は角 --uma-r-tool。押せない部品は薄くせず灰で示す。
 		   ゲーム由来の印と合図の丸（段の番号・右下の丸ボタン・未読の点・「!」）は丸のまま。結合画像の設定の模式図は対象にしない。
-		   Tailwind の角丸のクラスを持つボタン・入力欄・警告の箱は、ここでまとめて 3px にする（ツール切り替えのメニューの中は角なし・アイコンの地は 3px） */
+		   Tailwind の角丸のクラスを持つボタン・入力欄・警告の箱は、ここでまとめて --uma-r-tool にする */
 		:is(button, a, select, textarea, input):is(.rounded-lg, .rounded-xl):not(:where(#tool-dropdown-menu *)), label.upload-add { border-radius: var(--uma-r-tool); }
 		.rounded-xl:is(.bg-amber-50, .bg-red-50) { border-radius: var(--uma-r-tool); }
 		#tool-dropdown-menu > button { border-radius: 0; }
 		#tool-dropdown-menu .w-7.h-7 { border-radius: var(--uma-r-tool); }
 		#tool-dropdown-menu span.rounded { border-radius: 0; }
-		/* 字を持たない箱の角（面・画像とも 3px）。枠は太さを残して色だけ透明にする（大きさ・場所を変えないため）。
+		/* 字を持たない箱の角（面・画像とも --uma-r-tool）。枠は太さを残して色だけ透明にする（大きさ・場所を変えないため）。
 		   641px 以上のタイトルは、角の無い平らな帯（幅は下のエリアと同じ。枠は下の線だけ）。
 		   セットごとの箱は左の人の色の線だけ残す。結合画像の設定の模式図の紙は対象にしない（角 6px） */
 		@media (min-width: 641px) {
@@ -1073,12 +1092,12 @@
 			#result-drawer [data-person-group] { display: grid; grid-template-columns: 2.7em minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: 4px; padding: 0; border-radius: 0; background: transparent; }
 			#result-drawer [data-person-group] > p { margin: 0; line-height: 14px; }
 			#result-drawer [data-person-group] .hl-cards { display: contents; }
-			#result-drawer .hl-card--center { display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 1px 4px; border-radius: 3px; }
+			#result-drawer .hl-card--center { display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 1px 4px; border-radius: var(--uma-r-tool); }
 			#result-drawer .hl-card--center p { margin: 0; line-height: 14px; }
 			#result-drawer .hl-card--center p:last-child { font-size: 13px; line-height: 17px; }
 			#result-drawer .hl-card--center p:last-child span { font-size: 11px; }
 			/* シナリオ因子・遺伝子の一覧は人の行の下に幅いっぱいで置く。見出しは一覧の左（1行減らす） */
-			#result-drawer [data-hl-card] { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 6px; padding: 1px 4px; border-radius: 6px; }
+			#result-drawer [data-hl-card] { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 6px; padding: 1px 4px; border-radius: var(--uma-r-tool); }
 			#result-drawer [data-hl-card] p { margin: 0; line-height: 14px; }
 			/* 親Aセット＋親Bセットは同じ行に2列で並べる。sp70緑・緑の見出しは各セットの最初の人にだけ出す（列がそろう小さな表の形）。文字は 10px */
 			#result-drawer #exam-highlight-grid.hl-sets-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
@@ -1086,7 +1105,7 @@
 			#result-drawer #exam-highlight-grid.hl-sets-2 > div > p { font-size: 10px; line-height: 13px; }
 			#result-drawer .hl-sets-2 [data-person-group] { grid-template-columns: 22px minmax(0, 0.6fr) minmax(0, 1fr); gap: 1px; }
 			#result-drawer .hl-sets-2 [data-person-group] > p { font-size: 10px; line-height: 13px; white-space: nowrap; }
-			#result-drawer .hl-sets-2 .hl-card--center { flex-direction: column; align-items: center; padding: 0; border-radius: 3px; }
+			#result-drawer .hl-sets-2 .hl-card--center { flex-direction: column; align-items: center; padding: 0; border-radius: var(--uma-r-tool); }
 			#result-drawer .hl-sets-2 .hl-card--center p { font-size: 10px; line-height: 13px; white-space: nowrap; }
 			#result-drawer .hl-sets-2 .hl-card--center p:last-child { font-size: 13px; line-height: 15px; }
 			#result-drawer .hl-sets-2 .hl-card--center p:last-child span { font-size: 10px; }
@@ -1205,12 +1224,12 @@
 			#result-drawer [data-person-group] { display: grid; grid-template-columns: 2.7em repeat(4, minmax(0, 1fr)); align-items: center; gap: 2px 4px; padding: 0; border-radius: 0; background: transparent; }
 			#result-drawer [data-person-group] > p { margin: 0; line-height: 14px; }
 			#result-drawer [data-person-group] .hl-cards { display: contents; }
-			#result-drawer .hl-card--center { grid-column: span 2; display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 0 4px; border-radius: 3px; }
+			#result-drawer .hl-card--center { grid-column: span 2; display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 0 4px; border-radius: var(--uma-r-tool); }
 			#result-drawer .hl-card--center p { margin: 0; line-height: 14px; }
 			#result-drawer .hl-card--center p:last-child { font-size: 13px; line-height: 17px; }
 			#result-drawer .hl-card--center p:last-child span { font-size: 11px; }
 			/* シナリオ因子・遺伝子の一覧は人の行の下に上下で。見出しは一覧の左 */
-			#result-drawer [data-hl-card] { grid-column: 2 / span 4; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 6px; padding: 0 4px; border-radius: 6px; }
+			#result-drawer [data-hl-card] { grid-column: 2 / span 4; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 6px; padding: 0 4px; border-radius: var(--uma-r-tool); }
 			#result-drawer [data-hl-card] p { margin: 0; line-height: 14px; }
 			#result-drawer #exam-highlight > p { margin-top: 3px; line-height: 14px; }
 
@@ -2943,7 +2962,7 @@
 		 * 「直したはずなのに直っていない」状態になる。3ファイルはそれぞれ :root に
 		 * 同じ版数の印を持つ。このページが読む3つを全部読み、期待値と食い違うものがあれば警告する。
 		 * ============================================================ */
-		const EXPECTED_COMMON_CSS_VERSION = '2026-12-23b';
+		const EXPECTED_COMMON_CSS_VERSION = '2026-12-27a';
 		const COMMON_CSS_FILES = [
 			['css/tokens.css', '--common-css-version'],
 			['css/common.css', '--uma-components-css-version'],

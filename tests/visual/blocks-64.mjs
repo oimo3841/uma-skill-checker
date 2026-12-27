@@ -14,7 +14,7 @@
 
 import { reloadReady } from './lib/page-ready.mjs';
 import { loadSpec as __loadSpec, value as __specValue } from './lib/design-spec.mjs';
-const TOOL_R = __specValue(__loadSpec(), 'toolCorner');   // T216: 道具の部品の角は決まりの一覧から読む（3px）
+const TOOL_R = __specValue(__loadSpec(), 'toolCornerOcr');   // T216: 道具の部品の角は決まりの一覧から読む（UmaStar・UmaExam は 0px。T362）
 export async function register64(env) {
 	const { block, assert, browser, base, openPage, fs, path, REPO_ROOT } = env;
 	const jsErrors = (errors) => errors.filter((m) => !/Failed to load resource|status of 404|status of 500/.test(m));
@@ -207,8 +207,8 @@ export async function register64(env) {
 
 	await block('自動で選ばない(5) 札の見た目: 「自動」は案3（--uma-warn-bg・--uma-warn-text・枠 --uma-warn-border・角 --uma-r-sm）・「確定」は変更前のまま・同じ小窓で色と角が違う・大きさは同じ 32×14（ライト・ダーク × 1280・390・360）', async () => {
 		if (!pre('自動で選ばない(5)')) return;
-		// 「確定」の札の色は変更前の commit ce28f00 で測った値。「自動」はトークンの値を同じページで読む
-		const FIXED = { light: { bg: 'rgb(239, 228, 207)', color: 'rgb(106, 91, 69)' }, dark: { bg: 'rgb(64, 62, 57)', color: 'rgb(189, 185, 176)' } };
+		// 「確定」の札の色は T362 の見本の値（無彩色の地と薄い字）。「自動」はトークンの値を同じページで読む
+		const FIXED = { light: { bg: 'rgb(238, 230, 216)', color: 'rgb(95, 89, 79)' }, dark: { bg: 'rgb(61, 59, 55)', color: 'rgb(189, 184, 174)' } };
 		for (const theme of ['light', 'dark']) for (const w of [1280, 390, 360]) {
 			const tag = '自動で選ばない(5) ' + theme + ' ' + w + 'px: ';
 			// 「自動」と「確定」が同じ小窓に並ぶ形は、今のデータでは印を外したときの吾妻の列だけ（確定の箱は吾妻のカードだけが持つ）
@@ -231,7 +231,7 @@ export async function register64(env) {
 			assert(/usd-roster-autotag--auto/.test(auto.cls) && auto.bg === tok.bg && auto.color === tok.color && auto.radius === tok.radius && auto.shadow === tok.shadow,
 				tag + '「自動」は --uma-warn-bg／--uma-warn-text／枠 --uma-warn-border／角 --uma-r-tool（T212-F で 3px）', { auto, tok });
 			assert(!/usd-roster-autotag--auto/.test(fixed.cls) && fixed.bg === FIXED[theme].bg && fixed.color === FIXED[theme].color && fixed.radius === TOOL_R && fixed.shadow === 'none',
-				tag + '「確定」は変更前のまま（' + FIXED[theme].bg + '・' + FIXED[theme].color + '・角 3px〔T212-F〕・枠なし）', fixed);
+				tag + '「確定」は変更前のまま（' + FIXED[theme].bg + '・' + FIXED[theme].color + '・角 0〔T362〕・枠なし）', fixed);
 			assert(auto.bg !== fixed.bg && auto.color !== fixed.color, tag + '「自動」と「確定」は塗り・文字色が違う（角は T212-F でどちらも 3px）', { auto, fixed });
 			assert(auto.w === 32 && auto.h === 14 && fixed.w === 32 && fixed.h === 14, tag + '大きさは 32×14 で同じ（今と同じ）', { auto: [auto.w, auto.h], fixed: [fixed.w, fixed.h] });
 			const hs = await sp.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

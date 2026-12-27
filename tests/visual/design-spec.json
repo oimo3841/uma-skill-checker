@@ -3,6 +3,7 @@
 "updated": "2026-11-25",
 "items": {
   "toolCorner": { "de": "デ57・デ62・デ99（T212-F・違いの一覧 5・22）", "topic": "道具の部品（ボタン・丸かったボタン・失敗でない小さな部品）の角", "answer": "角 3px の四角。製品に入っている（T212-F）。検査の「角 3px」の期待値はここから読む", "quote": "(ア) 3つのツールとも 3px", "kind": "corner", "value": "3px" },
+  "toolCornerOcr": { "de": "T362（2026-12-27 の依頼）", "topic": "UmaStar・UmaExam の道具の部品の角", "answer": "角は 0（直角）。Deck と旧 Deck は toolCorner の 3px のまま。ページの :root で --uma-r-tool ほかを 0px にしている", "quote": "角丸：角は直角（方眼ノートにそろえる）", "kind": "corner", "value": "0px" },
   "de52": { "de": "デ52", "topic": "メニューの「β版」を外す", "answer": "「チャンミ/LoH用OCR（β版）」の「β版」を外す（UmaStar・UmaExam の両方）", "quote": "これを機に外します。ほぼ機能は揃ったとみなします", "kind": "text" },
   "de55": { "de": "デ55", "topic": "★の表の塗り方の型", "answer": "UmaStar＝琥珀・UmaExam＝青", "quote": "どちらも見本の既定でOKです。", "kind": "color", "value": { "star": "amber", "exam": "blue" } },
   "de56": { "de": "デ56", "topic": "「Deck 行き」の色", "answer": "帯の緑 #1b7756", "quote": "(ア) 帯の緑 #1b7756", "kind": "color", "value": "#1b7756" },
@@ -65,14 +66,13 @@
     { "where": "css/shell.css", "selector": "メインボタン（右下の丸ボタン）" },
     { "where": "css/common.css", "selector": "ラジオ（input[type=radio] とその ::before）" },
     { "where": "css/deck-alpha.css", "selector": ".reg .card::before・.ph::before（番号の丸）" },
-    { "where": "css/deck-alpha.css", "selector": ".vh th .ck（読み取り要確認の丸い「！」の印。T268）" },
     { "where": "special.html", "selector": ".cap-dot・.adv-opts-btn > span・.adv-opts-btn:focus-visible・.stitch-wire-head i・.w2-hero::before・.w2-face::before" },
     { "where": "exam.html", "selector": ".stitch-wire-mark・.cap-dot・.adv-opts-btn > span・.adv-opts-btn:focus-visible" },
     { "where": "card-event-input.html", "selector": ".cei-chip（錠剤形）" },
     { "where": "uma-skill-deck.html", "selector": "旧 Deck の効果タイプのドット・候補名チップ・.deck-cand-x・.star-tile.is-edited::after・コントロールエリアの .uma-pill" },
     { "where": "js/uma-skill-deck-styles.js", "selector": "件数バッジ・.usd-tsearch-mark・.usd-opt input・.usd-evo-bang・.usd-gh-bang・.usd-roster-resdot・小窓の行の点・.usd-help-dot::after・.usd-palette-btn・.usd-icon" }
   ],
-  "roundDeclCounts": { "css/shell.css": 5, "css/common.css": 2, "css/deck-alpha.css": 3, "special.html": 6, "exam.html": 4, "card-event-input.html": 1, "uma-skill-deck.html": 5, "js/uma-skill-deck-styles.js": 11 },
+  "roundDeclCounts": { "css/shell.css": 5, "css/common.css": 2, "css/deck-alpha.css": 2, "special.html": 6, "exam.html": 4, "card-event-input.html": 1, "uma-skill-deck.html": 5, "js/uma-skill-deck-styles.js": 11 },
   "staticScanIgnore": [
     { "file": "special.html", "selector": "#result-drawer .rc-tbl-wrap", "why": "同じファイルの「.rc-tbl-wrap, body #result-drawer .rc-tbl-wrap」（3px。920）があとから上書きする" },
     { "file": "exam.html", "selector": "#result-drawer .rc-tbl-wrap", "why": "同じ。920" }

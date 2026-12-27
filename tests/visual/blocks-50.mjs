@@ -54,7 +54,7 @@ export async function register50(env) {
 	/** 色のトークンを、いまのテーマで解いた色（rgb）にして返す */
 	const tokens = (page) => page.evaluate(() => {
 		const probe = (name) => { const e = document.createElement('i'); e.style.cssText = 'background-color: var(' + name + ')'; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; };
-		return { line: probe('--usd-ui-line'), sel: probe('--usd-ui-sel'), set: probe('--usd-ui-set'), surface: probe('--uma-surface'), control: probe('--uma-control'), heading: probe('--uma-text-heading'), muted: probe('--uma-text-muted') };
+		return { fill: probe('--uma-sel-bg'), field: probe('--usd-ui-field'), line: probe('--usd-ui-line'), sel: probe('--usd-ui-sel'), set: probe('--usd-ui-set'), surface: probe('--uma-surface'), control: probe('--uma-control'), heading: probe('--uma-text-heading'), muted: probe('--uma-text-muted') };
 	});
 	/** 部品の計算された見た目（枠の太さ・色・地・影）。2px＝1px の枠＋内側の 1px の輪 のものは ring に出す */
 	const look = (page, sel) => page.evaluate((sel) => {
@@ -64,13 +64,14 @@ export async function register50(env) {
 		const ring = /inset/.test(cs.boxShadow) ? (/(rgba?\([^)]*\))\s+0px\s+0px\s+0px\s+1px\s+inset/.exec(cs.boxShadow) || [])[1] || 'other' : null;
 		return { bw: cs.borderTopWidth, bs: cs.borderTopStyle, bc: cs.borderTopColor, bg: cs.backgroundColor, ring, shadow: cs.boxShadow, color: cs.color, h: Math.round(e.getBoundingClientRect().height * 10) / 10, w: Math.round(e.getBoundingClientRect().width * 10) / 10 };
 	}, sel);
-	/** 通常・設定済み・選択中・主な操作 のどれかに分ける（tk＝tokens の結果）。分からなければ 'other' */
+	/** 通常・設定済み・選択中（太い枠）・選択中（塗り）・主な操作 のどれかに分ける（tk＝tokens の結果）。分からなければ 'other' */
 	const stageOf = (l, tk) => {
 		if (!l) return null;
 		const sameC = (a, b) => JSON.stringify(rgb(a)) === JSON.stringify(rgb(b));
 		const thick = (l.bw === '2px') || (l.ring && sameC(l.ring, tk.sel) && sameC(l.bc, tk.sel));
 		if (sameC(l.bg, tk.control) && !thick) return 'primary';
 		if (thick && sameC(l.bc, tk.sel)) return 'selected';
+		if (sameC(l.bg, tk.fill) && sameC(l.bc, tk.fill) && !l.ring) return 'filled';   // T362: どれか1つを選ぶ部品の選択は墨色の塗り
 		if (l.bw === '1px' && sameC(l.bg, tk.set) && !l.ring) return 'set';
 		if (l.bw === '1px' && !l.ring) return 'normal';
 		return 'other';
@@ -162,13 +163,13 @@ export async function register50(env) {
 			// 金: 今のまま（0530272 と同一。ライトは透明のバー＝見えない・ダークは 4px の金のバー）
 			// C-197（79b40ff）でライトの金スキルの左バーを #ffc83d（rgb(255, 200, 61)）に変えた。ダークと同じ色。意図した変更なので、ライトのバーの期待値だけをこの色に合わせる（地・文字色・ダークは 0530272 のまま）
 			const goldBarWant = theme === 'light' ? 'rgb(255, 200, 61) 4px 0px 0px 0px inset' : B.gold.nameBoxShadow;
-			assert(m.gold.nameShadow === goldBarWant && m.gold.nameBg === B.gold.nameBg && m.gold.rowShadow === 'none' && m.gold.skillnameColor === B.gold.skillnameColor, tag + '金スキルの行は今のまま（名前のセルの左のバー・地・文字色が 0530272 と同一）', { now: m.gold, base: B.gold });
+			assert(m.gold.nameShadow === goldBarWant && m.gold.nameBg === B.gold.nameBg && m.gold.rowShadow === 'none' && m.gold.skillnameColor === (theme === 'light' ? 'rgb(38, 34, 28)' : 'rgb(245, 243, 239)'), tag + '金スキルの行は今のまま（名前のセルの左のバー・地が 0530272 と同一。文字は見出しの色）', { now: m.gold, base: B.gold });
 			for (const kind of ['unique', 'evo']) {
 				const bar = barOf(m[kind].nameShadow), want = outlineOf(B[kind].rowOutline);
 				assert(m[kind].outlineStyle === 'none' && m[kind].rowShadow === 'none', tag + kind + ': 枠線（outline）と光（box-shadow）は無い', { outline: m[kind].outlineStyle, shadow: m[kind].rowShadow });
 				assert(!!bar && bar.px === 4 && JSON.stringify(rgb(bar.color)) === JSON.stringify(rgb(want)), tag + kind + ': 名前のセルの左端に 4px の縦バー。色は 0530272 での枠線の色（' + want + '）そのまま', { bar, want });
 				assert(m[kind].bgImage === B[kind].rowBgImage && m[kind].nameBg === 'rgba(0, 0, 0, 0)', tag + kind + ': 地のグラデーションは 0530272 と同一（識別性を落とさない）', { now: m[kind].bgImage, base: B[kind].rowBgImage });
-				assert(m[kind].skillnameColor === B[kind].skillnameColor && m[kind].ptColor === B[kind].ptColor, tag + kind + ': 文字色は 0530272 と同一（コントラストは同じ）', { now: [m[kind].skillnameColor, m[kind].ptColor], base: [B[kind].skillnameColor, B[kind].ptColor] });
+				assert(m[kind].skillnameColor === (kind === 'unique' && theme === 'light' ? 'rgb(38, 34, 28)' : B[kind].skillnameColor) && m[kind].ptColor === B[kind].ptColor, tag + kind + ': 文字色は 0530272 と同一（コントラストは同じ）', { now: [m[kind].skillnameColor, m[kind].ptColor], base: [B[kind].skillnameColor, B[kind].ptColor] });
 			}
 			// 金と同じ作り: 3種のバーは同じ幅・同じ高さ（名前のセルいっぱい＝同じ上下の余白）
 			const goldBar = barOf(m.gold.nameShadow);
@@ -223,6 +224,7 @@ export async function register50(env) {
 			const tk = await tokens(sp.page);
 			const tag = '段G(6) ' + theme + ': ';
 			assert(ratio(tk.line, tk.surface) >= 3 && ratio(tk.line, tk.set) >= 3, tag + '細い枠 ' + tk.line + ' は、通常の地（' + ratio(tk.line, tk.surface).toFixed(2) + ':1）・設定済みの地色（' + ratio(tk.line, tk.set).toFixed(2) + ':1）とも 3:1 以上', tk);
+			assert(tk.fill === (theme === 'light' ? 'rgb(38, 34, 28)' : 'rgb(245, 243, 239)') && ratio(tk.field, tk.surface) >= 3, tag + '選択の塗りは墨色（T362）・選ぶ箱の線 ' + tk.field + ' は地と 3:1 以上（' + ratio(tk.field, tk.surface).toFixed(2) + ':1）', tk);
 			assert(ratio(tk.sel, tk.surface) >= 3 && ratio(tk.sel, tk.set) >= 3, tag + '選択中の枠 ' + tk.sel + ' は地（' + ratio(tk.sel, tk.surface).toFixed(2) + ':1）・設定済みの地色（' + ratio(tk.sel, tk.set).toFixed(2) + ':1）と 3:1 以上', tk);
 			const hue = (c) => { const [r, g, b] = rgb(c).map((v) => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d === 0) return 0; const hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return Math.round(((hh * 60) + 360) % 360); };
 			const aux = await sp.page.evaluate(() => { const e = document.createElement('i'); e.style.cssText = 'background-color: var(--uma-aux-border)'; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; });
@@ -239,7 +241,7 @@ export async function register50(env) {
 			const tk = await tokens(p);
 			const tiles = () => p.evaluate(() => Array.from(document.querySelectorAll('#deck-roster-panel [data-usd-el="roster-tile"]')).map((t) => { const cs = getComputedStyle(t); return { i: t.getAttribute('data-index'), bw: cs.borderTopWidth, bc: cs.borderTopColor, bs: cs.borderTopStyle, pinned: t.classList.contains('usd-out-card--pinned'), h: Math.round(t.getBoundingClientRect().height * 10) / 10 }; }));
 			const t0 = await tiles();
-			assert(t0.length === 6 && t0.every((t) => t.bw === '1px' && t.bs === 'solid' && !t.pinned && JSON.stringify(rgb(t.bc)) === JSON.stringify(rgb(tk.line))), tag + 'カードの6枚のタイルは、通常は細い枠（1px・細い枠の色）', t0);
+			assert(t0.length === 6 && t0.every((t) => t.bw === '1px' && t.bs === 'solid' && !t.pinned && JSON.stringify(rgb(t.bc)) === JSON.stringify(rgb(tk.field))), tag + 'カードの6枚のタイルは、通常は細い枠（1px・細い枠の色）', t0);
 			const uma0 = await look(p, '#deck-roster-panel .usd-roster-umabox');
 			assert(uma0.bw === '1px' && stageOf(uma0, tk) === 'normal' && JSON.stringify(rgb(uma0.bg)) === JSON.stringify(rgb(tk.surface)), tag + '育成ウマ娘のタイルも細い枠（1px）・濃い塗りではない（地は通常の地）', uma0);
 			// 選んでいる枠だけ太くなる（カードの選択の窓を開く）
@@ -259,7 +261,7 @@ export async function register50(env) {
 			assert(stageOf(st0, tk) === 'normal', tag + '勉強家（押していない）は通常（1px・通常の地）', st0);
 			await q.click('#deck-roster-panel [data-usd-act="pt-status"]'); await settle(q);
 			const st1 = await look(q, '#deck-roster-panel [data-usd-act="pt-status"]');
-			assert(stageOf(st1, tk) === 'selected' && JSON.stringify(rgb(st1.bg)) === JSON.stringify(rgb(tk.surface)) && st1.h === st0.h && st1.w === st0.w, tag + '勉強家を押すと選択中（2px の枠・塗りつぶしではない）。大きさは変わらない', { st0, st1 });
+			assert(stageOf(st1, tk) === 'filled' && st1.h === st0.h && st1.w === st0.w, tag + '勉強家を押すと選択中（墨色の塗り。T362）。大きさは変わらない', { st0, st1 });
 			const flt = await look(q, '#deck-roster-panel .usd-roster-filtersel--on');
 			assert(stageOf(flt, tk) === 'set', tag + '値が入った距離・脚質・バ場の選択は設定済み（1px の枠＋うすい地色）', flt);
 			const race = await look(q, '[data-usd-el="set-race-btn"]');
@@ -286,7 +288,7 @@ export async function register50(env) {
 			assert(stageOf(del0, tk) === 'normal', tag + '削除（選んでいない）は通常（1px）', del0);
 			await p.click(T + '[data-usd-el="palette-delete"]'); await sleep(p, 250);
 			const del1 = await look(p, T + '[data-usd-el="palette-delete"]');
-			assert(stageOf(del1, tk) === 'selected' && del1.h === del0.h && del1.w === del0.w, tag + '削除を選ぶと選択中（2px。大きさは変わらない）', { del0, del1 });
+			assert(stageOf(del1, tk) === 'filled' && del1.h === del0.h && del1.w === del0.w, tag + '削除を選ぶと選択中（墨色の塗り。大きさは変わらない）', { del0, del1 });
 			await p.click(T + '[data-usd-el="palette-delete"]'); await sleep(p, 200);
 			// ②の画面には塗りつぶし（主な操作）が無い
 			const fills2 = await p.evaluate((control) => Array.from(document.querySelectorAll('#deck-template-panel button')).filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).backgroundColor === control; }).map((e) => e.className), tk.control);
@@ -302,7 +304,7 @@ export async function register50(env) {
 			const prim = await p.evaluate((control) => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] button')).filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).backgroundColor === control; }).map((e) => e.getAttribute('data-usd-el')), tk.control);
 			assert(prim.length === 1 && prim[0] === 'outside-add', tag + 'オススメサポ: 塗りつぶし（主な操作）は「追加」の1つだけ', prim);
 			const cards = await p.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] .usd-out-card')).map((c) => { const cs = getComputedStyle(c); return { pinned: c.classList.contains('usd-out-card--pinned'), bw: cs.borderTopWidth, bc: cs.borderTopColor }; }));
-			assert(cards.length > 0 && cards.every((c) => c.pinned ? (c.bw === '2px' && JSON.stringify(rgb(c.bc)) === JSON.stringify(rgb(tk.sel))) : (c.bw === '1px' && JSON.stringify(rgb(c.bc)) === JSON.stringify(rgb(tk.line)))), tag + 'オススメサポ: カードのタイルは通常 1px・自分で選んだ（固定した）カードだけ 2px', cards);
+			assert(cards.length > 0 && cards.every((c) => c.pinned ? (c.bw === '2px' && JSON.stringify(rgb(c.bc)) === JSON.stringify(rgb(tk.sel))) : (c.bw === '1px' && JSON.stringify(rgb(c.bc)) === JSON.stringify(rgb(tk.field)))), tag + 'オススメサポ: カードのタイルは通常 1px・自分で選んだ（固定した）カードだけ 2px', cards);
 			await p.keyboard.press('Escape'); await sleep(p, 300);
 			if (await p.isVisible('[data-usd-el="outside-modal"]')) { await p.click('[data-usd-el="outside-close"]').catch(() => {}); await sleep(p, 300); }
 			// 脚質オススメの小窓
@@ -313,7 +315,7 @@ export async function register50(env) {
 			const onIdx = styles.findIndex((s) => s.on === 'true');
 			const stylesLook = [];
 			for (let i = 0; i < styles.length; i++) stylesLook.push(stageOf(await look(p, SMd + '[data-usd-el="style-btn"]:nth-of-type(' + (i + 1) + ')'), tk));
-			assert(styles.length === 4 && onIdx >= 0 && stylesLook.filter((s) => s === 'selected').length === 1 && stylesLook[onIdx] === 'selected' && stylesLook.filter((s) => s === 'normal').length === 3, tag + '脚質オススメ: 脚質（排他）は、選んでいる1つだけ 2px・ほかは通常', { styles, stylesLook });
+			assert(styles.length === 4 && onIdx >= 0 && stylesLook.filter((s) => s === 'filled').length === 1 && stylesLook[onIdx] === 'filled' && stylesLook.filter((s) => s === 'normal').length === 3, tag + '脚質オススメ: 脚質（排他）は、選んでいる1つだけ墨色の塗り・ほかは通常', { styles, stylesLook });
 			// レースのボタン: ①でレースを選んでいれば押している状態（設定済み）・選んでいなければ通常（この編成はレース無し）
 			const raceBtn = await look(p, SMd + '[data-usd-el="style-race-btn"]');
 			const racePressed = await p.evaluate(() => document.querySelector('[data-usd-el="style-modal"] [data-usd-el="style-race-btn"]').getAttribute('aria-pressed'));
@@ -338,7 +340,7 @@ export async function register50(env) {
 			const racePressed = await p.evaluate(() => document.querySelector('[data-usd-el="style-modal"] [data-usd-el="style-race-btn"]').getAttribute('aria-pressed'));
 			assert(racePressed === 'true' && stageOf(raceBtn, tk) === 'set', tag + 'レースを選んでいるときのレースのボタンは設定済み（1px の枠＋うすい地色）', { racePressed, raceBtn, tk });
 			const pickedStyle = await look(p, '[data-usd-el="style-modal"] [data-usd-el="style-btn"][aria-pressed="true"]');
-			assert(stageOf(pickedStyle, tk) === 'selected' && pickedStyle.h === 32, tag + '選んでいる脚質は 2px の枠・大きさは変わらない（高さ32px）', pickedStyle);
+			assert(stageOf(pickedStyle, tk) === 'filled' && pickedStyle.h === 32, tag + '選んでいる脚質は墨色の塗り・大きさは変わらない（高さ32px）', pickedStyle);
 			assert(jsErrors(sp.errors).length === 0, tag + 'コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 			await sp.ctx.close();
 		}
@@ -363,8 +365,8 @@ export async function register50(env) {
 				assert(r2.bw === '1px' && r2.h >= 44, tag + '②のリセットのシートの「やめる」も細い枠（1px）', r2);
 			}
 			const pills = await p.evaluate(() => ['filter-all', 'filter-found', 'filter-not-found'].map((id) => { const e = document.getElementById(id), cs = getComputedStyle(e); return { id, active: e.classList.contains('active'), bw: cs.borderTopWidth, bc: cs.borderTopColor, bg: cs.backgroundColor, ring: cs.boxShadow }; }));
-			assert(pills.filter((x) => x.active).length === 1 && pills.find((x) => x.active).id === 'filter-all' && JSON.stringify(rgb(pills[0].bc)) === JSON.stringify(rgb(tk.sel)) && pills[0].ring.indexOf(tk.sel) !== -1 && JSON.stringify(rgb(pills[0].bg)) === JSON.stringify(rgb(tk.surface))
-				&& pills.slice(1).every((x) => x.bw === '1px' && JSON.stringify(rgb(x.bc)) === JSON.stringify(rgb(tk.line)) && x.ring === 'none'), tag + '照合結果の絞り込み: 選んでいる「すべて」だけ 2px の枠（塗りつぶしではない）・ほかは 1px', pills);
+			assert(pills.filter((x) => x.active).length === 1 && pills.find((x) => x.active).id === 'filter-all' && JSON.stringify(rgb(pills[0].bc)) === JSON.stringify(rgb(tk.fill)) && pills[0].ring === 'none' && JSON.stringify(rgb(pills[0].bg)) === JSON.stringify(rgb(tk.fill))
+				&& pills.slice(1).every((x) => x.bw === '1px' && JSON.stringify(rgb(x.bc)) === JSON.stringify(rgb(tk.line)) && x.ring === 'none'), tag + '照合結果の絞り込み: 選んでいる「すべて」だけ墨色の塗り・ほかは 1px', pills);
 			assert(jsErrors(sp.errors).length === 0, tag + 'コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 			await sp.ctx.close();
 		}

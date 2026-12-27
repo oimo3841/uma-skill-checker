@@ -68,14 +68,14 @@ export async function register48(env) {
 	await block('段F0(a) 入口のオススメサポは 0530272 の見た目と同一: 計算された見た目（枠・背景・文字色・高さ・角丸・アイコン）が固定値と一致し、切り出しの画素のハッシュも一致する（1280・390・360px × ライト・ダーク）', async () => {
 		for (const [w, h, theme] of CONDS) {
 			const sp = await openSp(w, h, theme);
-			const k = w + '-' + theme, want = BASE[k] && Object.assign({}, BASE[k], { radius: '3px' }), tag = '段F0(a) ' + w + 'px・' + theme + ': ';
+			const k = w + '-' + theme, want = BASE[k] && Object.assign({}, BASE[k], { radius: '0px', border: Array(4).fill('1px solid ' + (theme === 'light' ? 'rgb(38, 34, 28)' : 'rgb(245, 243, 239)')), boxShadow: 'rgba(0, 0, 0, 0) 0px 0px 0px 0px' }), tag = '段F0(a) ' + w + 'px・' + theme + ': ';
 			const m = await measure(sp.page, SEL.outside);
 			assert(!!m && !!want, tag + 'オススメサポのボタンがある', !!m);
 			// C-235: 入口の行が入らない幅（390・360px）は、オススメサポ・脚質オススメの文字と左右の余白を段階的に小さくする（data-usd-fit）。
 			// その幅では文字の大きさ・行の高さ・余白・アイコンの大きさ・幅だけが変わってよく、ほかの見た目（枠・地・文字色・高さ・角丸・アイコン）は 0530272 のまま。画素の一致は小さくしない幅（1280px）で見る
 			const fit = await sp.page.evaluate(() => (document.querySelector('#deck-template-panel .usd-skillgroup-head') || { getAttribute: () => null }).getAttribute('data-usd-fit'));
 			const bad = FIELDS.filter((f) => !(fit && ['pad', 'fontSize', 'lineHeight', 'gap', 'icon'].includes(f)) && JSON.stringify(m[f]) !== JSON.stringify(want[f]));
-			assert(bad.length === 0 && (fit || m.w === want.w) && m.h === want.h && (!fit || /^(9|10)px$/.test(m.fontSize)), tag + '計算された見た目が 0530272 と同一（枠 ' + (m && m.border[0]) + '・高さ ' + (m && m.h) + '・角丸 ' + (m && m.radius) + (fit ? '。C-235 の段 ' + fit + ' で文字 ' + m.fontSize + '・余白だけ小さい' : '') + '）', bad.map((f) => [f, m[f], want[f]]));
+			assert(bad.length === 0 && (fit || m.w === want.w) && m.h === want.h && (!fit || /^(9|10)px$/.test(m.fontSize)), tag + '計算された見た目が、縁（墨色の線）と角（0）のほかは 0530272 と同一（枠 ' + (m && m.border[0]) + '・高さ ' + (m && m.h) + '・角丸 ' + (m && m.radius) + (fit ? '。C-235 の段 ' + fit + ' で文字 ' + m.fontSize + '・余白だけ小さい' : '') + '）', bad.map((f) => [f, m[f], want[f]]));
 			// C-235: 390・360px は入口の行に残るボタンが減って行が横に送られなくなった（端のフェードの重ね描きが無い）ため、周りの画素が 0530272 と同じにならない。画素の一致は 1280px で見る
 			if (fit || w !== 1280) { await sp.ctx.close(); continue; }
 			// C-244: 合計の行と入口の行の間に②の絞り込みの選択欄が入った。選択欄が見えていると、Chromium がボタンの文字を描く画素が変わる
@@ -89,6 +89,9 @@ export async function register48(env) {
 			// カードの角丸が 0 だと、Chromium がボタンのアイコンを描く画素が2つだけ1段変わる（ボタンの位置・計算された見た目は同じ。
 			// 切り出す間だけカードの角丸を前の 16px に戻すと、変更前と全画素が一致することを確かめた）。同じ理由で、切り出す間だけカードの角丸を戻す
 			await sp.page.addStyleTag({ content: '.glass-card { border-radius: 16px; }' });
+			// T362: ボタンの縁（墨色の線）・影（無し）と、まとまりの地の色を変えた。塗り・字・アイコンの画素は変えていないので、切り出す間だけ前の値に戻して 0530272 と比べる
+			const g0 = theme === 'light' ? 'rgb(255, 253, 248)' : 'rgb(44, 43, 41)';
+			await sp.page.addStyleTag({ content: '.uma-btn.usd-outside-entry { border-color: ' + BASE[k].border[0].replace('1px solid ', '') + ' !important; box-shadow: ' + BASE[k].boxShadow + ' !important; } #deck-template-panel .usd-skillgroup { background: ' + g0 + ' !important; }' });
 			const ph = await cropHash(sp.page, SEL.outside);
 			// ②因子周回 段1（2026-10-27）: ボタンの上端が整数の位置にあるときは、0530272 で上端を整数の位置にそろえて測った値（pixelSha256IntY）と比べる
 			// （0530272 の 390・360px は上端が小数の位置で、にじみの分だけ画素が違う。値の出どころは f0-baseline-0530272.json の _noteIntY）
