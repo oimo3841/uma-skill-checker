@@ -40,13 +40,15 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2026-12-26b"></script>
+	<script src="js/skill-result.js?v=2026-12-27a"></script>
+	<!-- 撮るゲームの画面を示す絵（「本育成結果」の選ぶボタンの左。special.html と共有） -->
+	<script src="js/shot-guide.js?v=2026-12-27a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-25a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-27a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
-	<script src="js/pc-capture.js?v=2026-12-26a"></script>
+	<script src="js/pc-capture.js?v=2026-12-27a"></script>
 	<!-- 取り込む前の「エフェクトを消す」（special.html / exam.html で共有。pc-capture.js の後に読む） -->
 	<script src="js/effect-mode.js?v=2026-12-23a"></script>
 	<!-- DMM版の横画面の画からパネルを切り出す部品（special.html と共有。②の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
@@ -56,11 +58,11 @@
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-12-23a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2026-12-23a"></script>
+	<script src="js/announce.js?v=2026-12-27a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-27d"></script>
+	<script src="js/update-log.js?v=2026-12-27e"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-27a"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-27b"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -820,7 +822,7 @@
 		.upload-set-clear { position: absolute; top: 10px; right: 14px; margin: 0 !important; z-index: 1; }
 		/* 幅の狭い画面では、3人目の名前（祖A2）に重なるので、名前の1つ上の行に右寄せで置く */
 		@media (max-width: 429px) { body:not([data-upload-mode="video"]) .upload-set-clear { position: static; justify-content: flex-end; margin: -6px 0 4px !important; } }
-		/* タブの帯を行いっぱいに広げる（「＋親Bセット」が帯の半分の幅〔.uma-subtab の max-width〕で「…」に切れないように） */
+		/* タブの帯を行いっぱいに広げる（「親Bセット」などが帯の半分の幅〔.uma-subtab の max-width〕で「…」に切れないように） */
 		.uma-subtabs-row > #personset-tabs { flex: 1 1 0; min-width: 0; }
 		/* 親A・祖A1・祖A2 はどの幅でも横に3列（列の間 8px。special.html と同じ値）。人の欄の枠は無し。各列は 見出し → 「追加」（76px）→ サムネイルを縦1列 */
 		.upload-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -880,7 +882,14 @@
 		.upload-mode-btn:last-child { border-radius: 0 calc(var(--uma-r-tool) - 1px) calc(var(--uma-r-tool) - 1px) 0; border-left: 1px solid var(--uma-border-strong); }
 		.upload-mode-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; }
 		.upload-mode-btn[aria-pressed="true"] { background: var(--uma-surface-inverse); color: var(--uma-text-inverse); }
-		.upload-mode-btn .video-alpha { font-size: 10px; font-weight: 800; margin-left: 1px; align-self: flex-start; margin-top: 6px; }
+		/* スマホ: タブ4つと「静止画｜動画」を1行に収める。押せる高さは 44px のまま */
+		@media (max-width: 640px) {
+			#personset-tabs .uma-subtab { min-width: 0; max-width: none; padding-left: 5px; padding-right: 5px; }
+			#personset-tabs .skillres-tab { font-size: 10px; }
+			.skillres-tab-rest { display: none; }
+			.upload-mode-btn { height: 26px; padding: 0 6px; font-size: 12px; }
+			.upload-mode-btn::after { top: -9px; bottom: -9px; }
+		}
 		.video-pick-row { display: flex; gap: 8px; }
 		.video-pick-btn, .video-capture-btn { flex: 1 1 0; min-width: 0; }
 		.video-pick-btn, .video-capture-btn { display: none; width: 100%; min-height: 76px; margin: 0 0 8px; padding: 10px 4px; align-items: center; justify-content: center; gap: 8px;
@@ -889,7 +898,6 @@
 		.video-pick-btn:hover:not(:disabled), .video-capture-btn:hover:not(:disabled) { border-color: var(--uma-control-mark); }
 		.video-pick-btn:focus-visible, .video-capture-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 2px; }
 		.video-pick-btn svg, .video-capture-btn svg { width: 20px; height: 20px; color: var(--uma-text-subtle); }
-		.video-pick-btn .video-alpha, .video-capture-btn .video-alpha { font-size: 10px; font-weight: 800; color: var(--uma-text-subtle); }
 		/* 入口の2つのボタンの字は折り返さない。479px 以下は字と絵を詰める */
 		.video-pick-btn, .video-capture-btn { white-space: nowrap; }
 		@media (max-width: 479px) { .video-pick-row { gap: 6px; } .video-pick-btn, .video-capture-btn { gap: 4px; font-size: 11px; letter-spacing: -.02em; } .video-pick-btn svg, .video-capture-btn svg { width: 16px; height: 16px; } }
@@ -2892,7 +2900,7 @@
 		/* ------------------------------------------------------------
 		 * 親A（親A・祖A1・祖A2）／親B（親B・祖B1・祖B2）の2セット・計6枠。
 		 * ウマ娘の因子継承画面の構成（親のセットを2つ組み合わせる）を再現する。
-		 * セットはタブ（親Aセット／＋親Bセット）で切り替え、画像を入れたセットだけが
+		 * セットはタブ（親Aセット／親Bセット）で切り替え、画像を入れたセットだけが
 		 * OCR と画像結合の対象になる。
 		 * インデックス 0-2 = 親Aセット（親A/祖A1/祖A2）、3-5 = 親Bセット（親B/祖B1/祖B2）。
 		 *
@@ -3714,7 +3722,6 @@
 		const VIDEO_TEXTS = {
 			'video.entry.shot': '静止画',
 			'video.entry.video': '動画',
-			'video.entry.alpha': 'β',
 			// 「エフェクトを消す」（βテスト。video.time は URL に ?effectmode=1 を付けたページだけの、取り込みにかかった秒数）
 			'video.mode.effect': 'エフェクトを消す',
 			'video.mode.effectNote': '指の光や輪を減らします。少し時間がかかります',
@@ -4229,20 +4236,18 @@
 		   special.html の renderPersonSetTabs と同じ形・同じ動き。exam は core を読まないので、帯の HTML（core の tabStrip と同じ組み立て・
 		   css/shell.css の .uma-subtabs）とキーボードの作法（←→ Home End）をここで持つ。
 		   見えていないセットも画像は保持され、OCR と画像結合の対象になる（タブは「どちらを見せるか」だけ）。
-		   タブに画像の枚数は出さない（狭い幅でもタブを1行に収めるため）。親Bセットは画像が1枚も無いあいだ「＋親Bセット」（入れると「親Bセット」） */
+		   タブに画像の枚数は出さない（狭い幅でもタブを1行に収めるため）。*/
 		const PERSON_SET_HUE_CLASS = { blue: 'person-col-blue', red: 'person-col-red' };
 		let activePersonSet = 0;
 		function renderPersonSetTabs() {
 			const slot = document.getElementById('personset-tabs');
 			if (!slot) return;
 			const items = PERSON_SETS.map((set, i) => {
-				const n = [0, 1, 2].reduce((s, r) => s + persons[i * 3 + r].files.length, 0);
-				const label = i > 0 && n === 0 ? '＋' + set.label : set.label;
 				const on = i === activePersonSet;
 				return '<button type="button" role="tab" class="uma-subtab uma-subtab--tinted ' + PERSON_SET_HUE_CLASS[set.hue] + '"'
 					+ ' data-usd-act="personset-tab" data-tab-id="' + i + '"'
 					+ ' aria-selected="' + (on && !skillResultTab ? 'true' : 'false') + '" tabindex="' + (on && !skillResultTab ? '0' : '-1') + '" title="' + set.label + '">'
-					+ '<span class="uma-subtab-label">' + label + '</span>'
+					+ '<span class="uma-subtab-label">' + set.label + '</span>'
 					+ '</button>';
 			}).join('');
 			// 3つ目のタブ「本育成結果」。このタブの画像は persons には入れない（親A・親B の OCR には混ざらない）
@@ -4250,7 +4255,7 @@
 			if (window.UmaSkillResult) {
 				skillTab ='<button type="button" role="tab" class="uma-subtab skillres-tab" data-usd-act="personset-tab" data-tab-id="skill"'
 					+ ' aria-selected="' + (skillResultTab ? 'true' : 'false') + '" tabindex="' + (skillResultTab ? '0' : '-1') + '" title="本育成結果">'
-					+ '<span class="uma-subtab-label">本育成結果</span></button>';
+					+ '<span class="uma-subtab-label">本育成<span class="skillres-tab-rest">結果</span></span></button>';   // 狭い画面では「本育成」と出す（「結果」は CSS が隠す）
 			}
 			slot.innerHTML = '<div class="uma-subtabs" role="tablist" aria-label="因子元のセット">' + items + skillTab + '</div>';
 			if (factorListSetBDot) {

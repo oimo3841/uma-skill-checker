@@ -21,7 +21,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-26b';
+	const SKILL_RESULT_JS_VERSION = '2026-12-27a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -729,13 +729,16 @@
 		// 動画から来た画は、親A と同じく「動画の画像」の1行（押すと全部）で見せる
 		const tile = !!(n && st.video && !st.video.expanded);
 		const imgOf = (f, i) => { const th = thumbOf(f); return '<img ' + (th.url ? 'src="' + th.url + '"' : 'data-sr-thumb="' + i + '"') + ' alt="" />'; };
+		const pickRow = '<div class="sr-pick-row">' +
+			'<label class="uma-btn uma-btn--secondary sr-pick"><input type="file" accept="image/*" multiple hidden data-sr-input /><span>' + esc(t('sr.btn.pick')) + '</span></label>' +
+			(n && !videoOffered() ? '<button type="button" class="sr-clear" data-sr-act="clear">' + esc(t('sr.btn.clear')) + '</button>' : '') +
+			'</div>';
+		// 画像を選ぶまでは、撮る画面の絵を選ぶボタンの左に出す
+		const guide = !n && videoOffered() && !!window.UmaShotGuide;
 		r.innerHTML =
 			'<div class="sr-panel' + (st.stageEl && st.stageEl.querySelector('.cap-box') ? ' sr-cap-on' : '') + '" data-sr-panel>' +
-				(videoOffered() ? headHtml() + videoRowHtml() : '<p class="sr-lead">' + esc(t('sr.lead')) + '</p>') +
-				'<div class="sr-pick-row">' +
-					'<label class="uma-btn uma-btn--secondary sr-pick"><input type="file" accept="image/*" multiple hidden data-sr-input /><span>' + esc(t('sr.btn.pick')) + '</span></label>' +
-					(n && !videoOffered() ? '<button type="button" class="sr-clear" data-sr-act="clear">' + esc(t('sr.btn.clear')) + '</button>' : '') +
-				'</div>' +
+				(videoOffered() ? headHtml() + (guide ? '' : videoRowHtml()) : '<p class="sr-lead">' + esc(t('sr.lead')) + '</p>') +
+				(guide ? window.UmaShotGuide.html('uma', videoRowHtml() + pickRow) : pickRow) +
 				'<div data-sr-stage></div>' +
 				(tile ? '<div class="sr-thumbs" data-sr-thumbs><button type="button" class="video-tile" data-sr-act="vtile">' + imgOf(st.files[0], 0) +
 					esc(vt('video.tile.text')) + '<small>' + esc(vt('video.tile.hint')) + '</small></button></div>' : '') +
@@ -1027,10 +1030,9 @@
 	function captureOffered() { const v = st.host && st.host.video; return !!(v && v.captureOffered && v.captureOffered() && window.UmaPcCapture); }
 	function videoRowHtml() {
 		const v = st.host.video, dis = st.vbusy || st.busy ? ' disabled' : '';
-		const alpha = '<span class="video-alpha" aria-hidden="true">' + esc(vt('video.entry.alpha')) + '</span>';
 		return '<div class="sr-video-row video-pick-row"><input type="file" accept="video/*" hidden data-sr-video-input />' +
-			'<button type="button" class="video-pick-btn" data-sr-act="video"' + dis + '>' + (v.svg || '') + '<span>' + esc(vt('video.btn.pick')) + '</span>' + alpha + '</button>' +
-			(captureOffered() ? '<button type="button" class="video-capture-btn" data-sr-act="capture"' + dis + '>' + (v.svgWindow || '') + '<span>' + esc(vt('video.btn.capture')) + '</span>' + alpha + '</button>' : '') +
+			'<button type="button" class="video-pick-btn" data-sr-act="video"' + dis + '>' + (v.svg || '') + '<span>' + esc(vt('video.btn.pick')) + '</span></button>' +
+			(captureOffered() ? '<button type="button" class="video-capture-btn" data-sr-act="capture"' + dis + '>' + (v.svgWindow || '') + '<span>' + esc(vt('video.btn.capture')) + '</span></button>' : '') +
 			'</div>';
 	}
 	function stage() {

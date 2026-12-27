@@ -10,7 +10,7 @@
 const OF = {
 	'special.html': {
 		key: 'special', name: 'UmaStar OCR', pre: 'uma-special-', other: 'uma-exam-', drawer: 'stitch', triggers: ['fab-item-stitch'],
-		notices: ['scenario', 'stitch', 'ui', 'video'], busy: 'combinedInProgress = true', idle: 'combinedInProgress = false',
+		notices: ['fsel', 'scenario', 'stitch', 'ui', 'video'], busy: 'combinedInProgress = true', idle: 'combinedInProgress = false',
 		hover: ['hover:bg-green-50/40', 'hover:border-green-400'], iconHover: 'group-hover:text-green-600',
 	},
 	'exam.html': {

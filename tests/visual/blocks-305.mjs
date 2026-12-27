@@ -80,7 +80,7 @@ export async function register305({ block, assert, browser, base, openPage }) {
 				return out;
 			});
 			assert(r.before.badge === '1枚' && !r.before.busy, 'T305(2) ' + file + ' 前提: 1枚', r.before);
-			assert(r.added.badge === '3枚' && r.added.set !== r.before.set, 'T305(2) ' + file + ' 処理中に2枚足すと 3枚になり、親A・親Bのタブの枚数も変わる', r);
+			assert(r.added.badge === '3枚' && r.added.set === r.before.set, 'T305(2) ' + file + ' 処理中に2枚足すと 3枚になる（親A・親Bのタブの名前は変わらない。T359）', r);
 			assert(r.removed.badge === '2枚', 'T305(2) ' + file + ' 処理中に1枚消すと 2枚になる', r.removed);
 			assert([r.added, r.removed].every((s) => s.busy && !s.dis), 'T305(2) ' + file + ' ボタンは処理中の表示のまま', r);
 			assert(r.after.badge === '2枚' && !r.after.busy, 'T305(2) ' + file + ' 終わったあとも同じ枚数', r.after);

@@ -58,6 +58,7 @@ export async function register260(env) {
 	const prepare = async (markers) => {
 		const sp = await openPage(browser, base, 'special.html', { width: 1280, height: 900 }, EMPTY);
 		const page = sp.page;
+		if (await page.isVisible('#ui-notice')) await page.click('#ui-notice-ok');   // お知らせが自動で開く日は閉じておく
 		page.setDefaultTimeout(120000);
 		await page.addScriptTag({ content: TOOLS });
 		await page.evaluate(() => __t260.addPeople());

@@ -6,7 +6,7 @@
 //      画像はページごとに1枚（alt=""・横 1100px の PNG）で、小窓の幅に収まる。375・1280px・横スクロールなし・エラー0。
 //  (2) 履歴と自動で開く日付: 両ツールの履歴の先頭が video（2026/11/12）。初めての人には0日目・30日目に video で自動で開き、31日目は出ない。
 //      閉じると uma-*-video-notice に告知の ID を書き、開き直すと出ない。メニューの「お知らせ」・?notice=force でも video から開く（force は何も書かない）。
-//  (3) 動画の表記: 入口の切り替え「動画β」・動画を選ぶボタンの小さな字が「β」。動画の機能の字・読み上げ名・title に α が無い。
+//  (3) 動画の表記: 入口の切り替え「動画」・動画を選ぶボタンに「β」が無い（T359 で外した）。動画の機能の字・読み上げ名・title に α が無い。
 //      Deck (αテスト) とイベントスキル未収録の赤字（αテスト中）は今のまま。めろっぷのモードは「めろっぷ！【LTC】専用拡張モード」。
 // 文面・ID・日付・画像の名前は検査の側に直書きする（実装から読んで作らない）。日付は withNoticeClock(…, { video: true }) で固定する
 // （その間も video のお知らせを外さない＝実データ。ほかのお知らせの塊は lib/fixtures.mjs の取り決めで video を外して見る）。
@@ -173,7 +173,7 @@ export async function register176(env) {
 		}
 	});
 
-	await block('T182(3) 動画の表記は β（入口「動画β」・動画を選ぶボタンの小さな字）／動画の機能の字・読み上げ名・title に α が無い／Deck (αテスト)・イベントスキル未収録の赤字は今のまま／めろっぷのモードの名前に「（βテスト）」が無い', async () => {
+	await block('T182(3) 動画の表記に β が無い（入口「動画」・動画を選ぶボタン。T359）／動画の機能の字・読み上げ名・title に α が無い／Deck (αテスト)・イベントスキル未収録の赤字は今のまま／めろっぷのモードの名前に「（βテスト）」が無い', async () => {
 		for (const name of ['special', 'exam']) {
 			const r = await openPage(browser, base, FILE[name], { width: 1280, height: 900 });
 			await r.page.evaluate((n) => { localStorage.setItem('uma-' + n + '-upload-mode', 'video'); }, name);
@@ -186,8 +186,8 @@ export async function register176(env) {
 				const pick = document.querySelector('.video-pick-btn');
 				return { mode: document.body.getAttribute('data-upload-mode'), entry: vb ? vb.textContent : null, marks, pick: pick ? pick.textContent : null, alpha, text: VIDEO_TEXTS['video.entry.alpha'] };
 			});
-			assert(s.mode === 'video' && s.entry === '動画β' && s.text === 'β', `T182(3) ${name}: 入口の切り替えは「動画β」`, JSON.stringify(s));
-			assert(s.marks.length >= 2 && s.marks.every((t) => t === 'β') && /^動画を選ぶβ$/.test((s.pick || '').trim()), `T182(3) ${name}: 動画を選ぶボタンの小さな字も「β」（.video-alpha ${s.marks.length}か所）`, JSON.stringify({ marks: s.marks, pick: s.pick }));
+			assert(s.mode === 'video' && s.entry === '動画' && s.text === undefined, `T182(3) ${name}: 入口の切り替えは「動画」`, JSON.stringify(s));
+			assert(s.marks.length === 0 && /^動画を選ぶ$/.test((s.pick || '').trim()), `T182(3) ${name}: 動画を選ぶボタンにも「β」が無い`, JSON.stringify({ marks: s.marks, pick: s.pick }));
 			assert(s.alpha.length === 0, `T182(3) ${name}: 動画の機能の字・読み上げ名・title に α が無い`, JSON.stringify(s.alpha));
 			if (name === 'special') {
 				const deck = await r.page.evaluate(() => document.body.textContent.includes('Deck (αテスト)'));

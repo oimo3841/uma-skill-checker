@@ -135,9 +135,9 @@ export async function register247(env) {
 			s = await look(page, '[data-sr-panel]');
 			assert(st && st.includes('スクショを、上から順に') && !st.includes('撮り方') && !s.btn && s.note === null && s.q && s.clear === 'セットをクリア',
 				'T247(2) ' + NAME + ' 静止画も同じ行（モードのボタンなし）・静止画の説明は？の中', { st, s });
-			// 静止画の「画像を選ぶ」の下は 8px（2026-12-09 おいもさんの決定）。画像の一覧が出るときも同じ
+			// 静止画の「画像を選ぶ」の下は 8px。画像を選ぶ前は、撮る画面の絵とボタンの組（.shot-guide）の下（2026-12-09 おいもさんの決定）。画像の一覧が出るときも同じ
 			const gaps = () => page.evaluate(() => {
-				const els = ['.sr-pick-row', '.sr-thumbs', '.sr-show'].map((c) => document.querySelector('[data-sr-panel] > ' + c)).filter((e) => e && e.getClientRects().length);
+				const els = ['.shot-guide', '.sr-pick-row', '.sr-thumbs', '.sr-show'].map((c) => document.querySelector('[data-sr-panel] > ' + c)).filter((e) => e && e.getClientRects().length);
 				return els.slice(1).map((e, i) => Math.round(e.getBoundingClientRect().top - els[i].getBoundingClientRect().bottom));
 			});
 			const g0 = await gaps();

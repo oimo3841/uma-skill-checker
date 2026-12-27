@@ -6,8 +6,8 @@
 //        結合画像は、③のチェック無しで、読めた遺伝子に枠と人の見出しの行の「名前：★N」・「枠の見かた」の「遺伝子」（C-261 の回答 2: いつも出す）。
 //  (2)-2・(2)-5 セットの見出し（「親Aセット（1人分だけでもOK）」／「親Aセット（親A＋祖A1＋祖A2）」）を消し、「セットをクリア」はパネルの右上（上 10px・右 14px）。
 //  (2)-3 人の欄の見出しは (ア) 文字だけの「親A」「祖A1」「祖A2」（丸の印なし・高さ 24px）。
-//  (2)-4・(2)-7 UmaExam の上の文3つと「＋ 親Bセットも追加する」を消し、UmaStar と同じタブ（親Aセット／＋親Bセット）。結合は画像のあるセット（タブに関係なし）。
-//  (2)-6 「＋親Bセット」（親B に画像が1枚でも入ると「親Bセット」）。
+//  (2)-4・(2)-7 UmaExam の上の文3つと「＋ 親Bセットも追加する」を消し、UmaStar と同じタブ（親Aセット／親Bセット。T359 で「＋」を外した）。結合は画像のあるセット（タブに関係なし）。
+//  (2)-6 「親Bセット」（T359 で、画像が無いときの「＋」を外した）。
 //  (2)-8 「高度な解析オプション」はパネルのいちばん下の左の「!」（丸の線 --uma-border-strong・灰の字 --uma-text-faint・22px の丸・押せる 44px）。押すとすぐ下に今の2つ。
 //  (2)-9 UmaStar: 「OCR処理を開始する」を消し、「OCR処理＋画像結合を開始する」（（高負荷）なし）を黒塗りの主なボタン（uma-btn--primary）に。「画像を結合する（OCRしない）」は残す。
 //        UmaExam: 「OCR処理を開始する」は今のまま・一体のボタンは名前だけ「OCR処理＋画像結合を開始する」。
@@ -113,22 +113,22 @@ export async function register86(env) {
 	const MOCK = {
 		special: { 375: { clear: [11, 17], cardTop: 32, cardH: [100, 100, 100] }, 1280: { clear: [11, 15], cardTop: 17, cardH: [116, 116, 116] } },  // T234（T232 の案D）: 640px 以下の UmaStar は親Aの「追加」の枠を 60px にした（375px の高さ 116 → 100）。 T76: 3列・家系の図なし・人の欄の枠なし（前は cardTop 97・cardH 143 前後・firstFromCard 481／172）
 		exam: { 375: { clear: [3, 9], cardTop: 24, cardH: [116, 116, 116] }, 1280: { clear: [11, 15], cardTop: 17, cardH: [116, 116, 116] } },  // T76: 同上（前は 375 が 89・123 前後・401、1280 が 97・143・176）
-		tabs: { 375: { a: 59, b: 69 }, 1280: { a: 63, b: 74 } },
+		tabs: { 375: { a: 53, b: 52 }, 1280: { a: 63, b: 62 } },   // T359: 親B の「＋」を外し、スマホの字を小さくした（実測）
 	};
 
 	for (const tool of ['special', 'exam']) {
 		const name = tool === 'special' ? 'UmaStar' : 'UmaExam';
-		await block('T56画像アップロード(1) ' + name + ' の画面の寸法（375・1280px。モックと同じ）: タブ 30px・「親Aセット」' + MOCK.tabs[375].a + '／「＋親Bセット」' + MOCK.tabs[375].b + 'px（切れない）・セットの見出しなし・「セットをクリア」は右上（上 11・右 15＝枠の 1px を含む）・人の欄の見出しは文字だけ 24px・欄の位置と高さ・「!」は 44×44（丸 22px）でいちばん下の左・横スクロールなし', async () => {
+		await block('T56画像アップロード(1) ' + name + ' の画面の寸法（375・1280px。モックと同じ）: タブ 30px・「親Aセット」' + MOCK.tabs[375].a + '／「親Bセット」' + MOCK.tabs[375].b + 'px（切れない）・セットの見出しなし・「セットをクリア」は右上（上 11・右 15＝枠の 1px を含む）・人の欄の見出しは文字だけ 24px・欄の位置と高さ・「!」は 44×44（丸 22px）でいちばん下の左・横スクロールなし', async () => {
 			for (const w of WIDTHS) {
 				const { ctx, page, errors } = await openTool(tool, w);
 				const m = await page.evaluate(MEASURE);
 				const mk = MOCK[tool][w];
 				const tag = 'T56(1) ' + name + ' ' + w + 'px';
 				// T188（決定 783・784）: 3つ目のタブ「本育成結果」（色の付かないタブ）が加わった。親A・親B のタブの幅はモックのまま
-				assert(m.tabs.length === 3 && m.tabs[0].label === '親Aセット' && m.tabs[1].label === '＋親Bセット' && m.tabs[2].label === '本育成結果' && m.tabs[0].sel === 'true' && m.tabs[1].sel === 'false' && m.tabs[2].sel === 'false'
+				assert(m.tabs.length === (tool === 'special' ? 4 : 3) && m.tabs[0].label === '親Aセット' && m.tabs[1].label === '親Bセット' && m.tabs[2].label === '本育成結果' && m.tabs[0].sel === 'true' && m.tabs[1].sel === 'false' && m.tabs[2].sel === 'false'
 					&& m.tabs.every((t) => !t.cut && t.h === 30) && m.tabs[0].w === MOCK.tabs[w].a && m.tabs[1].w === MOCK.tabs[w].b && m.tabsH === 30
 					&& /person-col-blue/.test(m.tabs[0].cls) && /person-col-red/.test(m.tabs[1].cls) && m.tabs.slice(0, 2).every((t) => /uma-subtab--tinted/.test(t.cls)) && !/uma-subtab--tinted/.test(m.tabs[2].cls),
-					tag + ': タブは「親Aセット」（選択・青）「＋親Bセット」（赤）・高さ 30・幅はモックと同じ・字が「…」で切れない', { tabs: m.tabs, h: m.tabsH });
+					tag + ': タブは「親Aセット」（選択・青）「親Bセット」（赤）・高さ 30・幅はモックと同じ・字が「…」で切れない', { tabs: m.tabs, h: m.tabsH });
 				assert(m.setPanelTexts.length === 0, tag + ': セットの見出し（「親Aセット（…）」）が無い', m.setPanelTexts);
 				assert(m.clear && m.clear.w === 57 && m.clear.h === 17 && m.clear.y - m.setPanel.y === mk.clear[0] && m.setPanel.r - m.clear.r === mk.clear[1] && (w > 429 || m.clear.b <= m.cards[0].y),
 					tag + ': 「セットをクリア」はパネルの右上（上 ' + mk.clear[0] + '・右 ' + mk.clear[1] + '）・57×17（429px 以下は名前の上の行）', { clear: m.clear, panel: m.setPanel });
@@ -208,11 +208,12 @@ export async function register86(env) {
 			await page.evaluate(() => { addPersonFiles(3, [new File([new Uint8Array([137, 80, 78, 71])], 'b.png', { type: 'image/png' })]); });
 			const l1 = await label();
 			// T188: 3つ目のタブ「本育成結果」（枚数は本育成結果の画像だけ。親B の画像では付かない）
-			assert(l0 === '親Aセット*,＋親Bセット,本育成結果' && l1 === '親Aセット*,親Bセット,本育成結果', tag + ': 親B に画像が入ると「＋親Bセット」→「親Bセット」（枚数は出さない。T212-H1）', { l0, l1 });
+			const rest = ',本育成結果' + (tool === 'special' ? ',因子選択' : '');
+			assert(l0 === '親Aセット*,親Bセット' + rest && l1 === l0, tag + ': 親B のタブは、画像が無くても入っても「親Bセット」（「＋」も枚数も出さない。T359・T212-H1）', { l0, l1 });
 			await page.click('#personset-tabs [data-tab-id="1"]');
 			const v1 = await vis(); const l2 = await label();
 			const kept = await page.evaluate(() => persons[3].files.length);
-			assert(!v1.A && v1.B && l2 === '親Aセット,親Bセット*,本育成結果' && kept === 1, tag + ': 押すと親Bセットのパネル（画像は保持）', { v1, l2, kept });
+			assert(!v1.A && v1.B && l2 === '親Aセット,親Bセット*' + rest && kept === 1, tag + ': 押すと親Bセットのパネル（画像は保持）', { v1, l2, kept });
 			await page.focus('#personset-tabs [data-tab-id="1"]');
 			await page.keyboard.press('ArrowLeft');
 			const v2 = await vis();

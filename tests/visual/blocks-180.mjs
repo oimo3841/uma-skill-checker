@@ -195,7 +195,7 @@ export async function register180(env) {
 			const sp = await open(file, { w: 390, h: 844, fakeNav: true });
 			const { page, errors } = sp;
 			const tabs = await page.evaluate(() => [...document.querySelectorAll('#personset-tabs .uma-subtab')].map((b) => b.textContent.trim()));
-			assert(tabs.length === 3 && /本育成結果/.test(tabs[2]), 'T188(1) ' + NAME + ' タブの行に3つ目「本育成結果」', tabs);
+			assert(tabs.length === (NAME === 'UmaStar' ? 4 : 3) && /本育成結果/.test(tabs[2]), 'T188(1) ' + NAME + ' タブの行に3つ目「本育成結果」', tabs);
 			await page.click('#personset-tabs [data-tab-id="skill"]');
 			const hid = await page.evaluate((file) => {
 				const vis = (id) => { const el = document.getElementById(id); return !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); };

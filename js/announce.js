@@ -15,7 +15,7 @@
  * このファイルは DOM を作るだけで、保存や開閉の処理は持たない（各ページの openUiNotice / closeUiNotice が持つ）。
  * 公開するグローバルは UmaAnnounce の1つだけ。
  * ============================================================ */
-const ANNOUNCE_JS_VERSION = '2026-12-23a';
+const ANNOUNCE_JS_VERSION = '2026-12-27a';
 
 (function () {
 	'use strict';
@@ -116,6 +116,31 @@ const ANNOUNCE_JS_VERSION = '2026-12-23a';
 	};
 	const VIDEO_TITLE_ID = 'ui-notice-title-video';
 
+	/* ---------- 「因子選択」の取り込みのお知らせ（UmaStar だけ） ----------
+	 * 形は VIDEO と同じ（中身は fill が作る）。画像は結合画像の上の部分を縮めたもの（alt=""）。
+	 * 既読の印は special の uma-special-fsel-notice に id を書く。 */
+	const FSEL = {
+		id: '2026-12-27-factor-select',
+		date: '2026-12-27',
+		label: 'お知らせ',
+		pages: ['special'],
+		sections: [
+			{
+				heading: '「因子選択」の取り込み',
+				lead: '育成完了後の「因子選択」の動画から、選択肢を横に並べた1枚の画像を作れるようになりました。',
+				lines: [
+					'③の「因子選択」のタブで動画を選びます。PC では、ゲームのウィンドウから直接取り込めます。',
+					'列の名前のボタンで、見比べる列だけを残せます。',
+					'②で選んだスキルに枠が付きます。',
+				],
+				images: [
+					{ src: 'img/announce-fsel-2026-12-27.png', alt: '' },
+				],
+			},
+		],
+	};
+	const FSEL_TITLE_ID = 'ui-notice-title-fsel';
+
 	/* ---------- 新シナリオへの未対応の知らせ ----------
 	 * 新シナリオを含むゲームの更新に、ツールが対応するまでの断り。いまは対応が済んでいるので on は false（出さない。履歴からも外れる）。
 	 * 既読の印は edition とは別のキー（uma-exam-scenario-notice / uma-special-scenario-notice）に ID を書く（ID は文面を差し替えても変えない）。 */
@@ -140,9 +165,10 @@ const ANNOUNCE_JS_VERSION = '2026-12-23a';
 	 * 並びは新しい順（同じ日付は、この並び）。date は、そのお知らせを入れた commit の日付（日本時間）。
 	 * pages＝どのツールに出すか。scenario は SCENARIO_PENDING.on が false なら履歴から外れる（edition は ANNOUNCE.pages に従う）。
 	 * 本文は、どれもこのファイルが作る。
-	 * video の行は1行で書く（検査が、この行だけを外した状態を作るため）。 */
+	 * fsel・video の行は1行で書く（検査が、この行だけを外した状態を作るため）。 */
 	const HISTORY_MAX = 3;
 	const NOTICE_LIST = [
+		{ kind: 'fsel', date: '2026/12/27', pages: ['special'], commit: 'T359' },
 		{ kind: 'video', date: '2026/11/12', pages: ['exam', 'special'], commit: 'T182' },
 		{ kind: 'stitch', date: '2026/11/01', pages: ['special'], commit: 'T55' },
 		{ kind: 'scenario', date: '2026/10/24', pages: ['exam', 'special'], commit: '054dbee' },
@@ -358,7 +384,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-23a';
 	}
 
 	window.UmaAnnounce = {
-		ANNOUNCE: ANNOUNCE, TITLE_ID: TITLE_ID, STITCH: STITCH, STITCH_TITLE_ID: STITCH_TITLE_ID, VIDEO: VIDEO, VIDEO_TITLE_ID: VIDEO_TITLE_ID, fill: fill, isFor: isFor, isForced: isForced, version: ANNOUNCE_JS_VERSION,
+		ANNOUNCE: ANNOUNCE, TITLE_ID: TITLE_ID, STITCH: STITCH, STITCH_TITLE_ID: STITCH_TITLE_ID, VIDEO: VIDEO, VIDEO_TITLE_ID: VIDEO_TITLE_ID, FSEL: FSEL, FSEL_TITLE_ID: FSEL_TITLE_ID, fill: fill, isFor: isFor, isForced: isForced, version: ANNOUNCE_JS_VERSION,
 		SCENARIO_PENDING: SCENARIO_PENDING, SCENARIO_TITLE_ID: SCENARIO_TITLE_ID, fillScenario: fillScenario, isScenarioFor: isScenarioFor,
 		NOTICE_LIST: NOTICE_LIST, HISTORY_MAX: HISTORY_MAX, TOOL_NAME: TOOL_NAME, history: history, allKinds: allKinds, decorate: decorate, mountChrome: ensureChrome,
 		AUTO_OPEN_DAYS: AUTO_OPEN_DAYS, noticeAgeDays: noticeAgeDays, isFresh: isFresh, autoOpenKind: autoOpenKind,

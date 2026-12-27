@@ -13,12 +13,14 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2026-12-27d';
+const UPDATE_LOG_JS_VERSION = '2026-12-27e';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2026/12/27", "tools": "UmaStar", "text": "③に「因子選択」のタブを追加し、育成完了後の選択肢を1枚の画像で見比べられるようにしました。", "task": "T359"},
+		{"date": "2026/12/27", "tools": "UmaStar・UmaExam", "text": "「本育成」の動画や画像を選ぶ所に、撮る画面の絵を出しました。スマホのタブも小さくしました。", "task": "T359"},
 		{"date": "2026/12/27", "tools": "UmaStar・UmaExam・Deck", "text": "いくつかの案内の文を、分かりやすくしました。", "task": "T361"},
 		{"date": "2026/12/27", "tools": "Deck", "text": "★の条件を両方OFFにできるようにするなど、表とオススメサポを使いやすくしました。", "task": "T357"},
 		{"date": "2026/12/27", "tools": "UmaStar・UmaExam", "text": "育成完了後の「因子一覧」（親・祖1・祖2の3人分）の動画を、取り込めるようにしました。", "task": "T355"},

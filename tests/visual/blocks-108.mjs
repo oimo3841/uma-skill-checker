@@ -255,8 +255,8 @@ export async function register108(env) {
 					files: persons.map((p) => p.files.length).join(','), saved: localStorage.getItem('uma-special-upload-mode'), sw: document.documentElement.scrollWidth, iw: window.innerWidth };
 			});
 			const a = await st();
-			assert(a.mode === 'shot' && a.labels.join() === '静止画,動画β' && a.alpha && a.pressed === 'true,false' && !a.pick && a.adds === 3 && JSON.stringify(a.bar) === '["OCR処理＋画像結合を開始する","画像を結合する（OCRしない）"]',
-				`T98(5) ${w}px 静止画（初期値）: 切り替えは「静止画｜動画α」で静止画が ON・人ごとの「追加」・下は2つのボタン`, a);
+			assert(a.mode === 'shot' && a.labels.join() === '静止画,動画' && !a.alpha && a.pressed === 'true,false' && !a.pick && a.adds === 3 && JSON.stringify(a.bar) === '["OCR処理＋画像結合を開始する","画像を結合する（OCRしない）"]',
+				`T98(5) ${w}px 静止画（初期値）: 切り替えは「静止画｜動画」（T359 で β を外した）で静止画が ON・人ごとの「追加」・下は2つのボタン`, a);
 			await page.click('[data-upload-mode-btn="video"]');
 			const b = await st();
 			assert(b.mode === 'video' && b.pressed === 'false,true' && b.pick && b.pickText.replace(/β$/, '') === '動画を選ぶ' && b.adds === 0 && (b.cap ? Math.abs(b.pickW - b.capW) <= 1 && Math.abs(b.pickW + b.capW + (b.iw <= 479 ? 6 : 8) - b.colsW) <= 1 : b.pickW === b.colsW) && b.pickH === 76,

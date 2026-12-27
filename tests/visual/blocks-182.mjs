@@ -61,12 +61,12 @@ export async function register182(env) {
 			await page.click('[data-upload-mode-btn="video"]');
 			const vid = await look();
 			const t = await T(page);
-			const want = (await vtext(page, 'video.btn.pick')) + (await vtext(page, 'video.entry.alpha'));
-			assert(vid.pick && vid.pickText === want && /(^|\s)video-pick-btn(\s|$)/.test(vid.pickCls || '') && /(^|\s)video-pick-btn(\s|$)/.test(vid.parentCls || '') && vid.pickH === 76 && !vid.img && !vid.leadShot && vid.leadVideo && vid.leadVideoText.startsWith(t['sr.lead.video']) && vid.inHelp,
-				'T193(1) ' + NAME + ' 動画のときは親A と同じ「動画を選ぶ β」（同じ class・高さ 76px）・「画像を選ぶ」と静止画の案内は隠れ、動画の案内（sr.lead.video）', vid);
+			const want = await vtext(page, 'video.btn.pick');
+			assert(vid.pick && vid.pickText === want && /(^|\s)video-pick-btn(\s|$)/.test(vid.pickCls || '') && /(^|\s)video-pick-btn(\s|$)/.test(vid.parentCls || '') && vid.pickH === 49 && !vid.img && !vid.leadShot && vid.leadVideo && vid.leadVideoText.startsWith(t['sr.lead.video']) && vid.inHelp,
+				'T193(1) ' + NAME + ' 動画のときは親A と同じ「動画を選ぶ」（同じ class。左に撮る画面の絵が付くので、2つのボタンは縦に並ぶ。T359）・「画像を選ぶ」と静止画の案内は隠れ、動画の案内（sr.lead.video）', vid);
 			const offer = await page.evaluate(() => captureOffered());
-			const wantCap = (await vtext(page, 'video.btn.capture')) + (await vtext(page, 'video.entry.alpha'));
-			assert(offer ? (vid.cap === true && vid.capText === wantCap) : vid.cap === null, 'T193(1) ' + NAME + ' 「ウィンドウから取り込む β」は親A と同じく取り込める端末だけ（この端末: ' + offer + '）', vid);
+			const wantCap = await vtext(page, 'video.btn.capture');
+			assert(offer ? (vid.cap === true && vid.capText === wantCap) : vid.cap === null, 'T193(1) ' + NAME + ' 「ウィンドウから取り込む」は親A と同じく取り込める端末だけ（この端末: ' + offer + '）', vid);
 			assert(vid.sw <= 0, 'T193(1) ' + NAME + ' 390px で横にはみ出さない', vid.sw);
 			await page.click('[data-upload-mode-btn="shot"]');
 			const back = await look();

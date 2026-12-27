@@ -391,7 +391,7 @@ async function runCapture(v) {
 	});
 }
 /** --skill（T193）: 本育成結果のタブの動画。ページを開いて「本育成結果」→「動画」→「動画を選ぶ」に録画を渡し、自動の組み立てのあと「結合画像の設定」で3つの形を作る。
- *  見ること: 入口（「静止画｜動画」・「動画を選ぶ β」・「ウィンドウから取り込む β」が見え、「画像を選ぶ」は隠れる）／コマに分かれて組み立てまで済む・失敗の箱が出ない／
+ *  見ること: 入口（「静止画｜動画」・「動画を選ぶ」・「ウィンドウから取り込む」が見え、「画像を選ぶ」は隠れる）／コマに分かれて組み立てまで済む・失敗の箱が出ない／
  *  スキルの数 69（固有1・進化1・金7・白60）／形ごとの大きさ（±2）／先頭の引っぱりすぎのコマを外した数／「動画の画像」の1行・タブの枚数に数えない／
  *  知らせ（つなぎ目）が出ない／コンソールのエラー 0・375px で横にはみ出さない／UmaStar と UmaExam で同じ PNG。
  *  DMM版の録画は「ウィンドウから取り込む」の画にも変え（ウィンドウの枠1px・タイトルバー32px。--capture と同じ作り）、取り込みの一回分（open・dispose）として
@@ -441,7 +441,7 @@ async function runSkill() {
 				const pick = document.querySelector('[data-sr-act="video"]'), cap = document.querySelector('[data-sr-act="capture"]');
 				return { mode: vis(document.getElementById('upload-mode')), pick: vis(pick), pickText: pick && pick.textContent.trim(), cap: !cap || vis(cap), img: vis(document.querySelector('.sr-pick')) };
 			});
-			check(ui.mode && ui.pick && /動画を選ぶ\s*β/.test(ui.pickText || '') && ui.cap && !ui.img, NAME + ': 入口（「静止画｜動画」・「動画を選ぶ β」が見え、「画像を選ぶ」は隠れる）', JSON.stringify(ui));
+			check(ui.mode && ui.pick && /^\s*動画を選ぶ\s*$/.test(ui.pickText || '') && ui.cap && !ui.img, NAME + ': 入口（「静止画｜動画」・「動画を選ぶ」が見え、「画像を選ぶ」は隠れる）', JSON.stringify(ui));
 			const t0 = Date.now();
 			const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-sr-act="video"]')]);
 			await chooser.setFiles(path.join(SKILL_DIR, v.name));

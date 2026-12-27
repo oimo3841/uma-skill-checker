@@ -4,7 +4,7 @@
  * 依存: js/video-frames.js（UmaVideoFrames）・js/stitch.js（stitchRowDiffSignal）の後に読む。試しのページ lab/pc-capture-diag.html もこの部品を使う。 */
 (function () {
 	'use strict';
-	const PC_CAPTURE_JS_VERSION = '2026-12-26a';
+	const PC_CAPTURE_JS_VERSION = '2026-12-27a';
 
 	// 取り込みの入口を出すか。取り込みに要る機能があり、スマホでないときに出す。
 	// タッチパネルの有無では決めない（Surface はマウスをつないでも「タッチだけ」と判定された）
@@ -1889,6 +1889,7 @@
 		return '取り込み ' + w + 'x' + h + '・調べた ' + st.n + ' 回（平均 ' + (st.n ? Math.round(st.ms / st.n) : 0) + 'ms・最大 ' + Math.round(st.max) + 'ms）・判定 ' + kinds + ' → ' + res;
 	}
 	const AREA_FAIL = { blank: 'blank', none: 'blank', aspect: 'aspect', unstable: 'unstable', 'too-small-image': 'small' };
+	/* hooks.finder（省略可。因子選択）… 画（ImageData）から画面の場所を探す関数。渡すと、場所は青い枠を出すためだけに使い、open は切り出さずに取り込んだ映像をそのまま返す（場所を決めるのは受け取る側） */
 	async function begin(hooks) {
 		const stream = await navigator.mediaDevices.getDisplayMedia(DISPLAY_OPTIONS);
 		const track = stream.getVideoTracks()[0];
@@ -1922,14 +1923,14 @@
 			const t0 = performance.now();
 			if (!dc || dc.width !== w || dc.height !== h) { dc = new OffscreenCanvas(w, h); dx = dc.getContext('2d', { willReadFrequently: true }); }
 			dx.drawImage(frame, 0, 0, w, h);
-			const r = detectOne(dx.getImageData(0, 0, w, h));
+			const r = (hooks.finder || detectOne)(dx.getImageData(0, 0, w, h));
 			const k = r.ok ? r.how : r.reason + (r.landscape ? ':' + r.landscape : '');
 			const ms = performance.now() - t0;
 			dstat.n++; dstat.ms += ms; dstat.max = Math.max(dstat.max, ms); dstat.kinds[k] = (dstat.kinds[k] || 0) + 1;
 			r.at = (us - c.us0) / 1e6;   // 圧縮した動画の中の時刻（秒）
 			areas.push(r);
 			if (areas.length > 300) areas.shift();
-			area = consensus(areas);
+			area = hooks.finder ? areas.slice().reverse().find((q) => q.ok) || null : consensus(areas);
 		}
 		const loop = (async () => {
 			let lastDetect = -Infinity, baseUs = null;
@@ -1973,6 +1974,10 @@
 				if (reason === 'resize') throw capFail('unstable');
 				if (reason === 'error') throw new Error('取り込みの読み取りの失敗');
 				if (!c.begun) throw capFail('blank');
+				if (hooks.finder) {
+					devLog('[取り込み] ' + describeDetect(c.w, c.h, dstat, area));
+					return UmaVideoFrames.untilAbort(sink.end(c.lastUs + 33333), signal);
+				}
 				const a = area || consensus(areas);
 				// 横画面と判定した回が1回でもあれば [横画面]、なければ [取り込み] の行にする
 				const tag = Object.keys(dstat.kinds).some((k) => /landscape|no-band|panel-cut/.test(k)) ? '[横画面] ' : '[取り込み] ';

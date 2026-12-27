@@ -61,6 +61,7 @@ export async function register273(env) {
 			await page.goto(base + '/special.html');
 			await page.waitForTimeout(1500);
 		}
+		if (await page.isVisible('#ui-notice')) await page.click('#ui-notice-ok');   // お知らせが自動で開く日は閉じておく
 		page.setDefaultTimeout(120000);
 		await page.addScriptTag({ content: TOOLS });
 		await page.evaluate(() => __t273.addPeople());
