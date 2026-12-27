@@ -230,6 +230,7 @@ import { register341 } from './blocks-341.mjs';
 import { register351 } from './blocks-351.mjs';
 import { register357 } from './blocks-357.mjs';
 import { register355 } from './blocks-355.mjs';
+import { register359 } from './blocks-359.mjs';
 import { register342 } from './blocks-342.mjs';
 import { register343 } from './blocks-343.mjs';
 import { register339 } from './blocks-339.mjs';
@@ -1162,9 +1163,9 @@ await block('special.html（UmaStar OCR）', async () => {
 	// 親A／親Bセットは帯のタブで切り替える（C-54）。B のタブを押すと B のパネルだけが見える
 	const setTabs = await page.evaluate(() => [...document.querySelectorAll('#personset-tabs .uma-subtab')].map(t => ({
 		label: t.querySelector('.uma-subtab-label').textContent, selected: t.getAttribute('aria-selected'), tinted: t.classList.contains('uma-subtab--tinted') })));
-	// T56（C-258 の (2)-6）: 親B に画像が無いあいだは「＋親Bセット」（入ると「親Bセット」。blocks-86 の T56画像アップロード(4) が見る）
+	// T359: 親B のタブは画像が無くても「親Bセット」（「＋」を外した）。4つ目に「因子選択」が加わった（中身は blocks-359 が見る）
 	// T188（決定 783・784）: 3つ目のタブ「本育成結果」が加わった（色の付かないタブ。中身は blocks-180 が見る）
-		assert(setTabs.length === 3 && setTabs[0].label === '親Aセット' && setTabs[0].selected === 'true' && setTabs[1].label === '＋親Bセット' && setTabs.slice(0, 2).every(t => t.tinted)
+		assert(setTabs.length === 4 && setTabs[0].label === '親Aセット' && setTabs[0].selected === 'true' && setTabs[1].label === '親Bセット' && setTabs.slice(0, 2).every(t => t.tinted)
 			&& setTabs[2].label === '本育成結果' && setTabs[2].selected === 'false' && !setTabs[2].tinted,
 		'special: ③に親A／親Bセットのタブがあり、既定は親A', setTabs);
 	await page.click('#personset-tabs .uma-subtab[data-tab-id="1"]');
@@ -2057,9 +2058,9 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	await page.waitForTimeout(300);
 	const step2 = await stepState();
 	assert(step2.tab2 === 'true' && !step2.panel1 && step2.panel2, 'exam: ②のタブを押すとパネルが入れ替わる', step2);
-	// T56（C-258 の (2)-7）: exam も「＋ 親Bセットも追加する」を消し、special と同じタブ（親Aセット／＋親Bセット）にした
+	// T56（C-258 の (2)-7）: exam も「＋ 親Bセットも追加する」を消し、special と同じタブ（親Aセット／親Bセット）にした
 	assert(await page.isVisible('#process-btn') && !(await page.$('#setb-toggle-btn')) && await page.isVisible('#personset-tabs .uma-subtab[data-tab-id="1"]'),
-		'exam: ②に実行ボタンと親A／＋親Bセットのタブがある（「親Bセットも追加する」は無い）');
+		'exam: ②に実行ボタンと親A／親Bセットのタブがある（「親Bセットも追加する」は無い）');
 	await page.keyboard.press('ArrowLeft');
 	await page.waitForTimeout(300);
 	assert((await stepState()).panel1, 'exam: ←キーで①へ戻る');
@@ -15592,6 +15593,9 @@ await register357({ block, assert, browser, base, openPage, REPO_ROOT });
 
 // T355: 育成完了直後の小窓の因子一覧（3人分）の取り込み（見出しは「T355」）。tests/visual/blocks-355.mjs
 await register355({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+
+// T359: ③のタブ「因子選択」と、タブの大きさ・撮る画面の絵（見出しは「T359」）。tests/visual/blocks-359.mjs
+await register359({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 
 await browser.close();
 await close();

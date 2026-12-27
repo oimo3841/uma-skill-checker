@@ -173,19 +173,18 @@ export async function register89(env) {
 				const rr = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right) }; };
 				const seg = document.getElementById('upload-mode'), row = seg.parentElement, btns = [...seg.querySelectorAll('button')];
 				const on = (b) => { const c = getComputedStyle(b); return c.backgroundColor + '/' + c.color; };
-				const alpha = btns[1].querySelector('.video-alpha');
 				const c3 = document.querySelector('#stitch-parts-panel .stitch-cols-btn[aria-pressed="true"]'), c2 = document.querySelector('#stitch-parts-panel .stitch-cols-btn[aria-pressed="false"]');
 				const hit = (b) => { const r = b.getBoundingClientRect(); return [[r.x + r.width / 2, r.y + r.height / 2], [r.x + r.width / 2, r.y - 5], [r.x + r.width / 2, r.bottom + 5]].every(([x, y]) => document.elementFromPoint(x, y) === b); };
 				return { role: seg.getAttribute('role'), inRow: !!row.querySelector('#personset-tabs'), last: row.lastElementChild === seg, row: rr(row), tabs: rr(document.getElementById('personset-tabs')), seg: rr(seg),
 					texts: btns.map((b) => b.textContent), pressed: btns.map((b) => b.getAttribute('aria-pressed')), fills: btns.map(on), colsOn: on(c3), colsOff: on(c2), hit: btns.map(hit),
-					alphaHidden: alpha.getAttribute('aria-hidden'), mode: document.body.getAttribute('data-upload-mode'), sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+					mode: document.body.getAttribute('data-upload-mode'), sw: document.documentElement.scrollWidth, iw: window.innerWidth,
 					script: [...document.scripts].map((s) => s.getAttribute('src') || '').filter((s) => /js\/(common|stitch|video-frames)\.js/.test(s)).map((s) => s.replace(/\?.*/, '')) };
 			});
 			const m = await read();
 			assert(m.role === 'group' && m.inRow && m.last && m.seg.right <= m.row.right, `T59(1) ${w}px 切り替えはタブの行の右端`, m);
-			assert(m.texts.join() === '静止画,動画β' && m.alphaHidden === 'true', `T59(1) ${w}px 左が「静止画」・右が「動画」に小さく「β」（読み上げない。T182 で α から β）`, m.texts);
+			assert(m.texts.join() === '静止画,動画', `T59(1) ${w}px 左が「静止画」・右が「動画」（T359 で β を外した）`, m.texts);
 			assert(m.pressed.join() === 'true,false' && m.mode === 'shot' && m.fills[0] === m.colsOn && m.fills[1] === m.colsOff, `T59(1) ${w}px 初期は静止画が ON。塗りは「3列｜2列」と同じ`, m);
-			assert(m.row.h === 32 && m.seg.y >= m.row.y - 2 && m.seg.h === 32, `T59(1) ${w}px タブの行の高さは今の 32px のまま`, { row: m.row, seg: m.seg });
+			assert(m.row.h === (w < 641 ? 30 : 32) && m.seg.y >= m.row.y - 2 && m.seg.h === (w < 641 ? 28 : 32), `T59(1) ${w}px タブの行の高さは 32px（スマホは 30px・切り替えは 28px。T359）`, { row: m.row, seg: m.seg });
 			assert(m.hit.every(Boolean), `T59(1) ${w}px 押せる高さは枠の上下にも広がる（44px）`, m.hit);
 			await sp.page.click('[data-upload-mode-btn="video"]');
 			const v = await read();

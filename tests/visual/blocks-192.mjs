@@ -29,8 +29,8 @@ const HEAD_K6 = 2;
 
 // 壊した写し（T223_BREAK）: [ファイル（{page} はページ）, 直す前, 直した後]
 const BREAKS = {
-	keep: ['js/ocr-page-shared.js', 'if (!skillResultTab && activePersonSet === 1) factorListSetBDot = false;', ''],
-	nodot: ['js/ocr-page-shared.js', 'factorListSetBDot = !(activePersonSet === 1 && !skillResultTab);', 'factorListSetBDot = false;'],
+	keep: ['js/ocr-page-shared.js', 'if (set && activePersonSet === 1) factorListSetBDot = false;', ''],
+	nodot: ['js/ocr-page-shared.js', 'factorListSetBDot = !(activePersonSet === 1 && !skillResultTab && !factorSelectOn());', 'factorListSetBDot = false;'],
 	face: ['js/factor-list.js', 'faceRing: 0.126,', 'faceRing: 0.096,'],
 	// T250: 顔の上を切る・顔の右を広げる・タイトルのバーを大きくする・UmaExam の帯の見出しを大きくする・1人分の見出しを大きくする・模式図を2列のままにする
 	cut: ['special.html', 'const y0 = face ? face.y : ', 'const y0 = face ? face.y + Math.round(face.h * 0.12) : '],
@@ -189,7 +189,7 @@ export async function register192(env) {
 			assert(before.dots === 0, `T223(1) ${N} 前提: 取り込む前は丸が無い`, before);
 			const six = await importSix(page, BOTH);
 			const a = await page.evaluate(() => ({ dots: __t223.dots(), tabs: __t223.tabs(), look: __t223.dotLook(), active: activePersonSet }));
-			assert(six.ok && a.dots === 1 && a.active === 0 && same(a.tabs.map((t) => t.dot), [false, true, false]), `T223(1) ${N} 6人分の取り込みのあと、親Bセットのタブにだけ丸`, a);
+			assert(six.ok && a.dots === 1 && a.active === 0 && same(a.tabs.map((t) => t.dot), a.tabs.map((t, i) => i === 1)) && a.tabs.length >= 3, `T223(1) ${N} 6人分の取り込みのあと、親Bセットのタブにだけ丸`, a);
 			const L = a.look;
 			assert(L && L.w >= 8 && L.w <= 14 && L.w === L.h && /999|50%|9999/.test(L.radius) && L.bg === L.notify && L.hidden === 'true' && L.text === '' && L.inTab && L.inStrip && L.overflow <= 0, `T223(1) ${N} 丸は通知の赤（--uma-notify）の円・読み上げない・タブの中・360px で横にはみ出さない`, L);
 			assert(a.tabs.every((t) => t.cut <= 0) && same(a.tabs.map((t) => t.h), before.tabs.map((t) => t.h)), `T223(1) ${N} 360px でもタブの名前は切れず、高さは変わらない`, [a.tabs, before.tabs]);

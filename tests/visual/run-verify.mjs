@@ -73,6 +73,10 @@ const PAGE_SHARED = [
 	{ file: 'js/uma-skill-deck-styles.js', version: /UMA_SKILL_DECK_STYLES_JS_VERSION = '([^']+)'/, pages: ['special.html', 'uma-skill-deck.html', 'card-event-input.html'], from: 'js/uma-skill-deck-core.js' },
 	// T341: オススメサポの探索の部品を分けたもの。core より前に読む（Deck α は data-next で読む。版は blocks-341 が見る）
 	{ file: 'js/support-engine.js', version: /SUPPORT_ENGINE_JS_VERSION = '([^']+)'/, pages: ['special.html', 'uma-skill-deck.html', 'card-event-input.html'], from: 'js/uma-skill-deck-core.js' },
+	// T359: 撮る画面を示す絵（両ページ）と、因子選択の取り込み（UmaStar）
+	{ file: 'js/shot-guide.js', version: /SHOT_GUIDE_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
+	{ file: 'js/factor-select.js', version: /FACTOR_SELECT_JS_VERSION = '([^']+)'/, pages: ['special.html'] },
+	{ file: 'js/factor-select-panel.js', version: /FACTOR_SELECT_PANEL_JS_VERSION = '([^']+)'/, pages: ['special.html'] },
 	{ file: 'js/update-log.js', version: /UPDATE_LOG_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html', 'deck-alpha.html'] },
 ].map((x) => ({ ...x, exists: fs.existsSync(path.join(REPO_ROOT, x.file)) }));
 const sharedOf = (p) => PAGE_SHARED.filter((x) => x.exists && (x.pages.includes(p) || x.from === p)).map((x) => x.file);

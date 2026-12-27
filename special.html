@@ -65,27 +65,32 @@
 	<!-- 結合画像に手で色を付ける -->
 	<script src="js/manual-color.js?v=2026-12-26b"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
-	<script src="js/skill-result.js?v=2026-12-26b"></script>
+	<script src="js/skill-result.js?v=2026-12-27a"></script>
+	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
+	<script src="js/shot-guide.js?v=2026-12-27a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-25a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-27a"></script>
 	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
-	<script src="js/pc-capture.js?v=2026-12-26a"></script>
+	<script src="js/pc-capture.js?v=2026-12-27a"></script>
 	<!-- 取り込む前の「エフェクトを消す」（special.html / exam.html で共有。pc-capture.js の後に読む） -->
 	<script src="js/effect-mode.js?v=2026-12-23a"></script>
 	<!-- DMM版の横画面の画からパネルを切り出す部品（exam.html と共有。③の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
 	<script src="js/landscape-panel.js?v=2026-12-23a"></script>
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（exam.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
 	<script src="js/factor-list.js?v=2026-12-27b"></script>
+	<!-- 「因子選択」の動画から選択肢を横に並べた1枚を作る部品と、③のタブの中身（video-frames.js・pc-capture.js・skill-result.js の後に読む） -->
+	<script src="js/factor-select.js?v=2026-12-27a"></script>
+	<script src="js/factor-select-panel.js?v=2026-12-27a"></script>
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-12-23a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-23a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-27c"></script>
+	<script src="js/update-log.js?v=2026-12-27d"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-27a"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-27b"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -207,7 +212,7 @@
 		.upload-set-clear { position: absolute; top: 10px; right: 14px; margin: 0 !important; z-index: 1; }
 		/* 幅の狭い画面では、3人目の名前（祖A2）に重なるので、名前の1つ上の行に右寄せで置く */
 		@media (max-width: 429px) { body:not([data-upload-mode="video"]) .upload-set-clear { position: static; justify-content: flex-end; margin: -6px 0 4px !important; } }
-		/* タブの帯を行いっぱいに広げる（「＋親Bセット」が帯の半分の幅〔.uma-subtab の max-width〕で「…」に切れないように） */
+		/* タブの帯を行いっぱいに広げる（「親Bセット」などが帯の半分の幅〔.uma-subtab の max-width〕で「…」に切れないように） */
 		.uma-subtabs-row > #personset-tabs { flex: 1 1 0; min-width: 0; }
 		/* 親A・祖A1・祖A2 はどの幅でも横に3列（列の間 8px。exam.html と同じ値）。人の欄の枠は無し。各列は 見出し → 「追加」→ サムネイルを縦1列 */
 		.upload-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -267,7 +272,14 @@
 		.upload-mode-btn:last-child { border-radius: 0 calc(var(--uma-r-tool) - 1px) calc(var(--uma-r-tool) - 1px) 0; border-left: 1px solid var(--uma-border-strong); }
 		.upload-mode-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: -2px; }
 		.upload-mode-btn[aria-pressed="true"] { background: var(--uma-surface-inverse); color: var(--uma-text-inverse); }
-		.upload-mode-btn .video-alpha { font-size: 10px; font-weight: 800; margin-left: 1px; align-self: flex-start; margin-top: 6px; }
+		/* スマホ: タブ4つと「静止画｜動画」を1行に収める。押せる高さは 44px のまま */
+		@media (max-width: 640px) {
+			#personset-tabs .uma-subtab { min-width: 0; max-width: none; padding-left: 5px; padding-right: 5px; }
+			#personset-tabs .skillres-tab { font-size: 10px; }
+			.skillres-tab-rest { display: none; }
+			.upload-mode-btn { height: 26px; padding: 0 6px; font-size: 12px; }
+			.upload-mode-btn::after { top: -9px; bottom: -9px; }
+		}
 		/* 動画モード: body の data-upload-mode="video" のあいだ、人ごとの「追加」の代わりにセットに1つの「動画を選ぶ」
 		   （同じ点線の枠・高さ 76px・セットの幅いっぱい）。下の欄は「OCR処理を開始する」だけ（「画像を結合する（OCRしない）」は出さない） */
 		.video-pick-row { display: flex; gap: 8px; }
@@ -278,7 +290,6 @@
 		.video-pick-btn:hover:not(:disabled), .video-capture-btn:hover:not(:disabled) { border-color: var(--uma-control-mark); }
 		.video-pick-btn:focus-visible, .video-capture-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 2px; }
 		.video-pick-btn svg, .video-capture-btn svg { width: 20px; height: 20px; color: var(--uma-text-subtle); }
-		.video-pick-btn .video-alpha, .video-capture-btn .video-alpha { font-size: 10px; font-weight: 800; color: var(--uma-text-subtle); }
 		/* 入口の2つのボタンの字は折り返さない。479px 以下は字と絵を詰める */
 		.video-pick-btn, .video-capture-btn { white-space: nowrap; }
 		@media (max-width: 479px) { .video-pick-row { gap: 6px; } .video-pick-btn, .video-capture-btn { gap: 4px; font-size: 11px; letter-spacing: -.02em; } .video-pick-btn svg, .video-capture-btn svg { width: 16px; height: 16px; } }
@@ -759,7 +770,9 @@
 		.stitch-persons-seg { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); overflow: hidden; }
 		.stitch-persons-seg .stitch-cols-btn { min-height: 36px; font-size: 12px; padding: 0 4px; }
 		.stitch-persons-seg .stitch-cols-btn:disabled { opacity: 1; color: var(--uma-off); background: var(--uma-off-bg); cursor: default; }   /* 薄くせず灰で示す */
-		/* 本育成結果のタブを見ている間は、親A・親B のための部品を隠す（「静止画｜動画」は見せる） */
+		/* 因子選択のタブは動画だけなので、「静止画」は押せない（薄くせず灰で示す） */
+		body.fsel-on [data-upload-mode-btn="shot"] { background: var(--uma-off-bg); color: var(--uma-off); cursor: default; }
+		/* 本育成結果・因子選択のタブを見ている間は、親A・親B のための部品を隠す（「静止画｜動画」は見せる） */
 		body.skillres-on #stitch-set-note, body.skillres-on #tier-marks-status, body.skillres-on #stitch-parts-panel,
 		body.skillres-on #adv-opts, body.skillres-on #preview-wrap, body.skillres-on #dev-wrap, body.skillres-on #quality-warn-wrap, body.skillres-on #error-wrap,
 		body.skillres-on #video-progress, body.skillres-on #video-error { display: none !important; }
@@ -1295,6 +1308,8 @@
 			<div id="personset-B-wrap" class="mb-3" hidden></div>
 			<!-- 本育成結果。タブ「本育成結果」を選んでいる間だけ見せる（selectSkillResultTab）。中身は js/skill-result.js -->
 			<div id="skillres-wrap" class="mb-3" hidden></div>
+			<!-- 因子選択。タブ「因子選択」を選んでいる間だけ見せる。中身は js/factor-select-panel.js -->
+			<div id="fsel-wrap" class="mb-3" hidden></div>
 
 			<!-- 画質警告表示（対象外として除外した画像がある場合） -->
 			<div id="quality-warn-wrap" class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 whitespace-pre-line flex gap-2">
@@ -1631,18 +1646,21 @@
 		function renderPersonSetTabs() {
 			const slot = document.getElementById('personset-tabs');
 			if (!slot || !window.UmaSkillDeckCore) return;
-			const items = PERSON_SETS.map((set, i) => {
-				const n = [0, 1, 2].reduce((s, r) => s + persons[i * 3 + r].files.length, 0);
-				// 親Bセットは画像が1枚も無いあいだ「＋親Bセット」（入れると「親Bセット」）
-				const label = i > 0 && n === 0 ? '＋' + set.label : set.label;
-				return { id: String(i), label: label, count: null, selected: !skillResultTab && i === activePersonSet,
-					className: 'uma-subtab--tinted ' + HUE_CLASS[set.hue], title: set.label };
-			});
+			const otherTab = skillResultTab || factorSelectTab;
+			const items = PERSON_SETS.map((set, i) => ({ id: String(i), label: set.label, count: null, selected: !otherTab && i === activePersonSet,
+				className: 'uma-subtab--tinted ' + HUE_CLASS[set.hue], title: set.label }));
 			// 3つ目のタブ「本育成結果」。枚数はこのタブの画像だけ（persons には入れないので、ステップのタブの枚数・OCR には混ざらない）
 			if (window.UmaSkillResult) {
 				items.push({ id: 'skill', label: '本育成結果', count: null, selected: skillResultTab, className: 'skillres-tab', title: '本育成結果' });
 			}
+			// 4つ目のタブ「因子選択」。親A・親B・本育成結果とは別に持つ
+			if (window.UmaFactorSelectPanel) {
+				items.push({ id: 'fsel', label: '因子選択', count: null, selected: factorSelectTab, className: 'skillres-tab fsel-tab', title: '因子選択' });
+			}
 			slot.innerHTML = UmaSkillDeckCore.tabStrip.html(items, { act: 'personset-tab', ariaLabel: '因子元のセット' });
+			// 狭い画面では「本育成」と出す（「結果」は CSS が隠す）
+			const skillLabel = slot.querySelector('.uma-subtab[data-tab-id="skill"] .uma-subtab-label');
+			if (skillLabel) skillLabel.innerHTML = '本育成<span class="skillres-tab-rest">結果</span>';
 			if (factorListSetBDot) {
 				// 6人分の因子一覧で親Bセットに入ったことの未読の丸。引き出しのタブの未読の丸（.drawer-tab .uma-fab-dot）と同じ見た目で、名前の右に置く
 				const tab = slot.querySelector('.uma-subtab[data-tab-id="1"]');
@@ -1650,7 +1668,7 @@
 			}
 			PERSON_SETS.forEach((set, i) => {
 				const wrap = document.getElementById('personset-' + set.id + '-wrap');
-				if (wrap) wrap.hidden = skillResultTab || i !== activePersonSet;
+				if (wrap) wrap.hidden = otherTab || i !== activePersonSet;
 			});
 			applySkillResultTab();
 		}
@@ -1658,6 +1676,7 @@
 		var factorListSetBDot = false;
 		/* 本育成結果のタブ。選んでいる間は、OCR・結合のボタンの欄・「結合画像の設定」など、親A・親B のための部品を隠す
 		 * （body の skillres-on。隠し方は CSS。下に固定したボタンの欄は syncUploadBar が出さない）。activePersonSet は最後に見ていたセットのまま持つ */
+		var factorSelectTab = false;   // 因子選択のタブを選んでいるか。skillResultTab と同時には true にならない（selectPersonSet）
 		var skillResultTab = false;   // var: 読み込みの途中で renderPersonSetTabs・syncUploadBar が先に呼ばれても困らないように
 		document.addEventListener('DOMContentLoaded', () => {
 			const wrap = document.getElementById('skillres-wrap');
@@ -1676,6 +1695,70 @@
 			});
 			renderPersonSetTabs();
 		});
+		/* 因子選択のタブ。枠を付ける札は、親A・親B の OCR と同じ読み取り・同じ照合で決める。照合の辞書はこの画面だけのものを作り、
+		 * processImages が使う allSkillNamesDict には触らない（この画面の読み取りは親A・親B の OCR と重なることがある） */
+		document.addEventListener('DOMContentLoaded', () => {
+			const wrap = document.getElementById('fsel-wrap');
+			if (!wrap || !window.UmaFactorSelectPanel) return;
+			UmaFactorSelectPanel.mount(wrap, {
+				storageKey: 'uma-special-fsel-form',
+				toast: (text, kind) => showToast(text, kind),
+				log: (line) => devGeometry.push(line),
+				attachSaveName: (a) => stitchAttachSaveName(a, currentStitchSaveName),
+				setDlContent: setStitchDlContent,
+				undo: (entry) => pushPageUndo(entry),
+				video: { text: videoText, svg: VIDEO_SVG, svgWindow: VIDEO_SVG_WINDOW, svgSpin: VIDEO_SVG_SPIN, svgTri: videoSvgTri, captureOffered: () => captureOffered() },
+				marks: {
+					key: () => (skillList || []).slice().sort().join('\n'),
+					read: readFactorSelectNames,
+					match: matchFactorSelectNames,
+					kinds: factorSelectKinds,
+					draw: (ctx, marks) => {
+						const styled = marks.map(m => ({ box: m.box, style: factorFrameStyleOf(m.kind) })).filter(m => m.style);
+						styled.forEach(m => tintFactorPanel(ctx, m.box, m.style.tint));
+						styled.forEach(m => strokeFactorFrame(ctx, m.box, m.style.frame));
+					},
+					legend: (width, font) => stitchWithLayout({ legendFont: font, legendLineH: Math.round(font * 1.8) }, () => buildFactorFrameLegendBar(width, 0, true, { wrap: true })),
+					note: () => (skillList.length === 0 ? '②でスキルを選ぶと、選んだスキルに枠が付きます。' : Object.keys(deckTierByName).length === 0 ? '②で因子周回を選ぶと、種類の枠を付けられるようになります。' : '')
+				}
+			});
+		});
+		/** 選択肢ごとに文字を読む。戻り値 [{ lines, rows: 灰色の札の並び（行の鍵） }] */
+		async function readFactorSelectNames(options, signal) {
+			const stop = () => { if (signal && signal.aborted) throw new DOMException('取り消し', 'AbortError'); };
+			const pool = window.UmaOcrPool ? await UmaOcrPool.open() : null;
+			if (!pool) throw new Error('OCR のエンジンを用意できない');
+			try {
+				const out = [];
+				for (const op of options) {
+					stop();
+					const res = await processPersonImages(pool.worker(() => {}), op.files, op.label, true, true, false, null);
+					const rows = [];
+					res.geometry.forEach((g, i) => ((g && g.rows) || []).forEach((_, j) => rows.push(i + ':' + j)));
+					out.push({ lines: res.lines, rows: rows });
+				}
+				stop();
+				await Promise.all([UmaSkillDeckCore.loadSkillEvolutions(false).catch(() => {}),
+					UmaSkillDeckCore.getSkillPtData().meta.loaded ? null : UmaSkillDeckCore.loadSkillPtData(false).catch(() => {})]);
+				return out;
+			} finally { pool.close(); }
+		}
+		/** 読んだ文字 → 選択肢ごとの、灰色の札の並びの名前（②で選んだものだけ。それ以外は null） */
+		function matchFactorSelectNames(text) {
+			const dict = allSkillNamesDictionary();
+			return text.map(t => {
+				const lines = maskOutOfScopeFactorLines(t.lines), res = applyFactorStrictMatch(matchWithAllSkillNames(lines, dict), lines), byRow = {};
+				res.detectedSkills.forEach(name => (res.skillSources[name] || []).forEach(i => { if (lines[i]) byRow[lines[i].rowKey] = name; }));
+				return t.rows.map(key => byRow[key] || null);
+			});
+		}
+		/** 名前 → 枠の種類。分類マーカーを付けない・付けられないスキルは緑の枠（シンプル）、遺伝子はいつも遺伝子の色 */
+		function factorSelectKinds(marker) {
+			const out = {}, kinds = marker ? deckMarkerKindByName() : {};
+			if (deckScope) UmaSkillDeckCore.getSkillEntries(deckScope.skillIds).forEach(e => { if (!marker) out[e.name] = 'simple'; else if (kinds[e.name]) out[e.name] = kinds[e.name]; });
+			currentGeneNames().forEach(n => { out[n] = 'gene'; });
+			return out;
+		}
 		function onPersonSetTabKeydown(ev) {
 			if (window.UmaSkillDeckCore) UmaSkillDeckCore.tabStrip.keydown(ev, (id) => selectPersonSet(id));
 		}
@@ -1695,10 +1778,9 @@
 		// 画面に出す文はすべてここから使う（キーは Handoff の文面の一覧 text-list/T59-video-texts.csv の ID と同じ）。
 		// {人}・{N} はその時の値を差し込む（videoText）
 		const VIDEO_TEXTS = {
-			// 入口は「静止画｜動画」の2つ並びの切り替え。動画の側に小さく「β」
+			// 入口は「静止画｜動画」の2つ並びの切り替え
 			'video.entry.shot': '静止画',
 			'video.entry.video': '動画',
-			'video.entry.alpha': 'β',
 			// 「エフェクトを消す」（βテスト。video.time は URL に ?effectmode=1 を付けたページだけの、取り込みにかかった秒数）
 			'video.mode.effect': 'エフェクトを消す',
 			'video.mode.effectNote': '指の光や輪を減らします。少し時間がかかります',
@@ -3136,7 +3218,8 @@
 		}
 
 		// totalWidth     … 行の幅の上限（Canvas の幅は中身に合わせて詰め、これを超えない。超えるなら字を縮める）
-		// referenceWidth・opts … 使わない（受け取るだけ）
+		// opts.wrap      … true なら字を縮めずに、種類の区切りで次の行へ送る（因子選択。列が少ない画でも字の大きさをそろえる）
+		// referenceWidth … 使わない（受け取るだけ）
 		// 枠を1つも置いていないときは null（行そのものを置かない）
 		// 文字の色は補助テキストの色（js/stitch.js の STITCH_NOTE_COLOR）
 		function buildFactorFrameLegendBar(totalWidth, referenceWidth, hasFrames, opts) {
@@ -3163,6 +3246,7 @@
 			const padX = 2;
 			const widthAt = (d) => padX * 2 + segsAt(d).reduce((s, g) => s + g.w, 0);
 			let d = STITCH_LAYOUT.legendFont;
+			if (opts && opts.wrap && widthAt(d) > totalWidth) return buildFactorFrameLegendLines(totalWidth, d, segsAt(d));
 			while (d > 6 && widthAt(d) > totalWidth) d--;
 			const c = document.createElement('canvas');
 			c.width = Math.max(1, Math.min(Math.floor(totalWidth), Math.ceil(widthAt(d))));
@@ -3174,18 +3258,38 @@
 			ctx.textAlign = 'left';
 			const cy = c.height / 2;
 			let x = padX;
-			segsAt(d).forEach(g => {
-				if (g.mark) {
-					drawFactorLegendSample(ctx, g.mark, x + g.w / 2, cy, d * 0.95);
-				} else if (g.gene) {
-					drawGeneLegendSample(ctx, x, cy, d);
-				} else {
-					ctx.font = font(d);
-					ctx.fillStyle = STITCH_NOTE_COLOR;
-					ctx.fillText(g.text, x, cy);
-				}
-				x += g.w;
-			});
+			segsAt(d).forEach(g => { drawFactorLegendSeg(ctx, g, x, cy, d); x += g.w; });
+			c._fontSize = d;
+			return c;
+		}
+		// 凡例の部品を1つ描く（種類の見本・遺伝子の見本・字）
+		function drawFactorLegendSeg(ctx, g, x, cy, d) {
+			if (g.mark) {
+				drawFactorLegendSample(ctx, g.mark, x + g.w / 2, cy, d * 0.95);
+			} else if (g.gene) {
+				drawGeneLegendSample(ctx, x, cy, d);
+			} else {
+				ctx.font = 'bold ' + d + 'px sans-serif';
+				ctx.fillStyle = STITCH_NOTE_COLOR;
+				ctx.fillText(g.text, x, cy);
+			}
+		}
+		// 行を分けた凡例。segs … buildFactorFrameLegendBar の部品の並び（見出し、［見本・名前］の組の繰り返し）。組の途中では分けない
+		function buildFactorFrameLegendLines(totalWidth, d, segs) {
+			const padX = 2, rows = [[segs[0]]], widthOf = (row) => padX * 2 + row.reduce((s, g) => s + g.w, 0);
+			for (let i = 1; i < segs.length; i += 2) {
+				const row = rows[rows.length - 1], pair = segs.slice(i, i + 2);
+				if (widthOf(row.concat(pair)) > totalWidth) rows.push(pair); else row.push(...pair);
+			}
+			const line = STITCH_LAYOUT.legendLineH, c = document.createElement('canvas');
+			c.width = Math.max(1, Math.min(Math.floor(totalWidth), Math.ceil(Math.max(...rows.map(widthOf)))));
+			c.height = line * rows.length;
+			const ctx = c.getContext('2d');
+			ctx.fillStyle = '#ffffff';
+			ctx.fillRect(0, 0, c.width, c.height);
+			ctx.textBaseline = 'middle';
+			ctx.textAlign = 'left';
+			rows.forEach((row, r) => { let x = padX; row.forEach(g => { drawFactorLegendSeg(ctx, g, x, line * (r + 0.5), d); x += g.w; }); });
 			c._fontSize = d;
 			return c;
 		}
@@ -5903,15 +6007,17 @@
 			const norms = new Set(allSkillNamesDict.index.map(s => s.norm));
 			return (text) => { const n = normalizeText(text); return norms.has(n) || factors.has(n); };
 		}
-		function matchWithAllSkillNames(lines) {
+		// ownDict … 省略なら processImages と共有の辞書（allSkillNamesDict）
+		function matchWithAllSkillNames(lines, ownDict) {
 			// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする（行の数と並びは変わらない）
 			lines = UmaSeasonRows.applyToLines(lines);
-			if (!allSkillNamesDict) allSkillNamesDict = allSkillNamesDictionary();
-			const res = matchAllSkillsWithStars(lines, allSkillNamesDict.list, allSkillNamesDict.index, ocrErrorDictionary);
+			if (!ownDict && !allSkillNamesDict) allSkillNamesDict = allSkillNamesDictionary();
+			const dict = ownDict || allSkillNamesDict;
+			const res = matchAllSkillsWithStars(lines, dict.list, dict.index, ocrErrorDictionary);
 			// 照合で決まった行（pickTiedRowsByGameOrder で足す前）。pickShortRowsByGameOrder の上下に使う
 			const matchedAt = skillsByRowKey(res, lines);
 			pickTiedRowsByGameOrder(res, lines);
-			pickShortRowsByGameOrder(res, lines, matchedAt, allSkillNamesDict);
+			pickShortRowsByGameOrder(res, lines, matchedAt, dict);
 			const inScope = new Set(skillList);
 			const outside = [];
 			Array.from(res.detectedSkills).forEach(name => {

@@ -37,7 +37,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-27a';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-27b';
 
 /* ============================================================
  * 画面の土台
@@ -227,8 +227,8 @@ function syncUploadBar() {
 	const bar = document.getElementById('upload-bar');
 	const panel = document.getElementById('step-panel-2');
 	if (!bar || !panel) return;
-	// 本育成結果のタブを見ている間は欄を出さない（OCR・親A／親B の結合のボタンだけなので）
-	const shown = panel.getClientRects().length > 0 && !(typeof skillResultTab !== 'undefined' && skillResultTab);
+	// 本育成結果・因子選択のタブを見ている間は欄を出さない（OCR・親A／親B の結合のボタンだけなので）
+	const shown = panel.getClientRects().length > 0 && !(typeof skillResultTab !== 'undefined' && skillResultTab) && !factorSelectOn();
 	if (bar.hidden !== !shown) bar.hidden = !shown;
 	if (shown) {
 		const pr = panel.getBoundingClientRect();
@@ -239,18 +239,35 @@ function syncUploadBar() {
 	document.body.classList.toggle('has-upload-bar', shown);
 }
 
+/** 因子選択のタブを見ているか（このタブは UmaStar だけにある。UmaExam には factorSelectTab が無い） */
+function factorSelectOn() { return typeof factorSelectTab !== 'undefined' && factorSelectTab; }
+
 function applySkillResultTab() {
 	const wrap = document.getElementById('skillres-wrap');
 	if (wrap) wrap.hidden = !skillResultTab;
-	document.body.classList.toggle('skillres-on', skillResultTab);
+	const fsel = factorSelectOn(), fselWrap = document.getElementById('fsel-wrap');
+	if (fselWrap) fselWrap.hidden = !fsel;
+	document.body.classList.toggle('skillres-on', skillResultTab || fsel);
+	if (document.body.classList.contains('fsel-on') !== fsel) {
+		document.body.classList.toggle('fsel-on', fsel);
+		applyUploadMode();
+		if (fsel) UmaFactorSelectPanel.show();
+	}
 	if (typeof syncUploadBar === 'function') syncUploadBar();
 }
 
 const PROCESS_BTN_LABEL = { shot: 'OCR処理＋画像結合を開始する', video: 'OCR処理を開始する' };
 
+function syncUploadModeDisabled() {
+	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.disabled = !!videoBusy || (factorSelectOn() && b.getAttribute('data-upload-mode-btn') === 'shot'); });
+}
+
 function applyUploadMode() {
-	document.body.setAttribute('data-upload-mode', uploadMode);
-	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.setAttribute('aria-pressed', String(b.getAttribute('data-upload-mode-btn') === uploadMode)); });
+	// 因子選択のタブは動画だけ。見ている間は「動画」として出し、「静止画」を押せなくする（選んである入れ方は変えない）
+	const mode = factorSelectOn() ? 'video' : uploadMode;
+	document.body.setAttribute('data-upload-mode', mode);
+	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.setAttribute('aria-pressed', String(b.getAttribute('data-upload-mode-btn') === mode)); });
+	syncUploadModeDisabled();
 	syncProcessBtnLabel();
 	// 引き出しの「画像を更新」の案内の文の「」の中も、下のボタンの名前に合わせる
 	const note = document.getElementById('stitch-refresh-note');
@@ -280,12 +297,12 @@ function initVideoEntry() {
 	const shotBtn = document.querySelector('[data-upload-mode-btn="shot"]');
 	const videoBtn = document.querySelector('[data-upload-mode-btn="video"]');
 	if (shotBtn) shotBtn.textContent = videoText('video.entry.shot');
-	if (videoBtn) videoBtn.innerHTML = escapeHtml(videoText('video.entry.video')) + '<span class="video-alpha" aria-hidden="true">' + escapeHtml(videoText('video.entry.alpha')) + '</span>';
+	if (videoBtn) videoBtn.textContent = videoText('video.entry.video');
 	applyUploadMode();
 }
 
 function setUploadMode(mode) {
-	if (videoBusy || mode === uploadMode) return;
+	if (videoBusy || factorSelectOn() || mode === uploadMode) return;
 	uploadMode = mode === 'video' ? 'video' : 'shot';
 	writeStored(UPLOAD_MODE_STORAGE_KEY, uploadMode);
 	PERSON_SETS.forEach((set, i) => clearCaptureStage(i));
@@ -622,8 +639,8 @@ function buildSetPanel(setIdx) {
 			${captureOffered() ? UmaPcCapture.cursorMode.noteHtml(videoText('video.mode.cursorNote')) : ''}${window.UmaEffectMode ? UmaEffectMode.noteHtml(videoText('video.mode.effectNote')) : ''}
 			<div class="uma-help-box video-howto-box" hidden><strong>${escapeHtml(videoText('video.howto.title'))}</strong><br>${factorListOn() ? escapeHtml(videoText('video.howto.list')) + '<br>' : ''}${escapeHtml(videoText('video.howto.step1'))}<br>${escapeHtml(videoText('video.howto.step2'))}${captureOffered() ? '<br><br><strong>' + escapeHtml(videoText('video.howto.capTitle')) + '</strong><br>' + escapeHtml(videoText('video.howto.cap')) : ''}</div>
 			<div class="video-pick-row">
-				<button type="button" class="video-pick-btn upload-add-video" onclick="openVideoImport()">${VIDEO_SVG}<span>${escapeHtml(videoText('video.btn.pick'))}</span><span class="video-alpha" aria-hidden="true">${escapeHtml(videoText('video.entry.alpha'))}</span></button>
-				${captureOffered() ? '<button type="button" class="video-capture-btn" onclick="startPcCapture()">' + VIDEO_SVG_WINDOW + '<span>' + escapeHtml(videoText('video.btn.capture')) + '</span><span class="video-alpha" aria-hidden="true">' + escapeHtml(videoText('video.entry.alpha')) + '</span></button>' : ''}
+				<button type="button" class="video-pick-btn upload-add-video" onclick="openVideoImport()">${VIDEO_SVG}<span>${escapeHtml(videoText('video.btn.pick'))}</span></button>
+				${captureOffered() ? '<button type="button" class="video-capture-btn" onclick="startPcCapture()">' + VIDEO_SVG_WINDOW + '<span>' + escapeHtml(videoText('video.btn.capture')) + '</span></button>' : ''}
 			</div>
 			<div class="video-cap-stage"></div>
 			<div class="upload-cols">${cards}</div>
@@ -666,8 +683,10 @@ function renderPersonUploadGrid() {
 
 function selectPersonSet(idx) {
 	skillResultTab = idx === 'skill';
-	if (!skillResultTab) activePersonSet = Number(idx) || 0;
-	if (!skillResultTab && activePersonSet === 1) factorListSetBDot = false;   // 親Bセットを開いたら丸を消す
+	if (typeof factorSelectTab !== 'undefined') factorSelectTab = idx === 'fsel';
+	const set = !skillResultTab && !factorSelectOn();
+	if (set) activePersonSet = Number(idx) || 0;
+	if (set && activePersonSet === 1) factorListSetBDot = false;   // 親Bセットを開いたら丸を消す
 	renderPersonSetTabs();
 }
 
@@ -1249,8 +1268,8 @@ function onCaptureStopped(setIdx, session, reason) {
 
 function setVideoBusyUi(on) {
 	PERSON_SETS.forEach(set => { const w = document.getElementById('personset-' + set.id + '-wrap'); if (w) w.classList.toggle('video-busy', on); });
-	document.querySelectorAll('[data-upload-mode-btn]').forEach(x => { x.disabled = on; });
-	document.querySelectorAll('.video-pick-btn, .video-capture-btn').forEach(x => { x.disabled = on; });
+	document.querySelectorAll('[data-upload-mode-btn]').forEach(x => { x.disabled = on || (factorSelectOn() && x.getAttribute('data-upload-mode-btn') === 'shot'); });
+	document.querySelectorAll('.video-pick-btn, .video-capture-btn').forEach(x => { if (!x.closest('#fsel-wrap')) x.disabled = on; });
 	document.querySelectorAll('.upload-set-clear > button:first-child').forEach(x => { x.disabled = on && !!(videoBusy && videoBusy.capture); });
 	document.body.classList.toggle('cap-flow', on && !!(videoBusy && videoBusy.capture));
 	updateProcessBtn();
@@ -1291,7 +1310,7 @@ async function applyFactorList6(list, rect, smallWas, clock) {
 	else if (done.length === 1) doneText = videoText('video.list.done6one', { セット: PERSON_SETS[done[0]].label });
 	// 親Bセットに入ったら（親Bセットだけでも）、タブに未読の丸。親Bセットを見ているときは付けない
 	if (list.sets.some(g => g.set === 1)) {
-		factorListSetBDot = !(activePersonSet === 1 && !skillResultTab);
+		factorListSetBDot = !(activePersonSet === 1 && !skillResultTab && !factorSelectOn());
 		renderPersonSetTabs();
 	}
 	return { stitched: done.length === list.sets.length, doneText: doneText };
