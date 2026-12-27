@@ -231,6 +231,7 @@ import { register351 } from './blocks-351.mjs';
 import { register357 } from './blocks-357.mjs';
 import { register355 } from './blocks-355.mjs';
 import { register359 } from './blocks-359.mjs';
+import { register363 } from './blocks-363.mjs';
 import { register342 } from './blocks-342.mjs';
 import { register343 } from './blocks-343.mjs';
 import { register339 } from './blocks-339.mjs';
@@ -15595,6 +15596,9 @@ await register355({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 
 // T359: ③のタブ「因子選択」と、タブの大きさ・撮る画面の絵（見出しは「T359」）。tests/visual/blocks-359.mjs
 await register359({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+
+// T363: 「因子選択」の選択肢の数（最大7つ）（見出しは「T363」）。tests/visual/blocks-363.mjs
+await register363({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 
 await browser.close();
 await close();

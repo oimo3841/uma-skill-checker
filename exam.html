@@ -42,7 +42,7 @@
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
 	<script src="js/skill-result.js?v=2026-12-27a"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」の選ぶボタンの左。special.html と共有） -->
-	<script src="js/shot-guide.js?v=2026-12-27a"></script>
+	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-27a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
@@ -60,7 +60,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-27f"></script>
+	<script src="js/update-log.js?v=2026-12-27g"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-27b"></script>
 	<style>
@@ -1005,14 +1005,15 @@
 		.exam-header h1, .uma-drawer-header :is(h2, h3), .uma-popover-title, .help-title, .notice-dialog :is(h2, h3) { letter-spacing: .08em; }
 		/* ボタンの線 */
 		.uma-popover-close { box-shadow: inset 0 0 0 1px var(--uma-ink); }
-		:is(.upload-mode, .stitch-cols, .stitch-persons-seg, .sr-cols, .fs-cols, .effect-mode-btn, .cursor-mode-btn) { border-color: var(--uma-ink); }
-		:is(.upload-mode-btn:last-child, .stitch-cols-btn + .stitch-cols-btn, .sr-cols-btn + .sr-cols-btn) { border-left-color: var(--uma-ink); }
+		/* 本育成・因子選択・取り込みの部品の規則は、あとから <style> で足されるので、body を付けて勝たせる */
+		body :is(.upload-mode, .stitch-cols, .stitch-persons-seg, .sr-cols, .fs-cols, .effect-mode-btn, .cursor-mode-btn) { border-color: var(--uma-ink); }
+		body :is(.upload-mode-btn:last-child, .stitch-cols-btn + .stitch-cols-btn, .sr-cols-btn + .sr-cols-btn) { border-left-color: var(--uma-ink); }
 		.glass-card .rounded-full.text-xs { border-radius: var(--uma-r-tool); }
 		#result-drawer-close { border-color: var(--uma-ink); }
 		/* 選んだ印 */
-		:is(.upload-mode-btn, .stitch-cols-btn, .sr-cols-btn, .fs-col, .effect-mode-btn, .cursor-mode-btn)[aria-pressed="true"] { background: var(--uma-sel-bg); color: var(--uma-sel-ink); }
+		body :is(.upload-mode-btn, .stitch-cols-btn, .sr-cols-btn, .fs-col, .effect-mode-btn, .cursor-mode-btn)[aria-pressed="true"] { background: var(--uma-sel-bg); color: var(--uma-sel-ink); }
 		/* 入れ物は下の太い線、表は外まわりの線 */
-		.glass-card :is(.bg-slate-50\/50:not(textarea, details), .upload-set-panel, .stitch-show, #melop-mode-wrap) { box-shadow: var(--uma-block-rule); }
+		.glass-card :is(.bg-slate-50\/50:not(textarea, details), .upload-set-panel, .stitch-show, .sr-show, .cap-box, #melop-mode-wrap) { box-shadow: var(--uma-block-rule); }
 		body #result-drawer #stat-grid, #exam-highlight { box-shadow: var(--uma-block-rule); }
 		.rc-tbl-wrap { box-shadow: 0 0 0 1px var(--uma-ink); }
 		/* 暗い幕なしで浮く小窓とメニュー・右下の項目は、影の代わりに線で地と分ける */

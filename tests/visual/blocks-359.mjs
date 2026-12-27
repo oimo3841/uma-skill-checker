@@ -10,7 +10,7 @@ import { openPage, withNoticeClock } from './lib/fixtures.mjs';
 import { reloadReady } from './lib/page-ready.mjs';
 
 // 作り物の「因子選択」。値は画面の幅に対する比（実際の画面の実測）
-const SCENE = String.raw`
+export const SCENE = String.raw`
 window.__fsel = (function () {
 	const U = 720, px = (r) => Math.round(U * r), H = 1000, DOT = 150, STEP = px(24 / 1083), CL = Math.round(U * 0.044), CW = px(0.912), CH = px(0.0877), PITCH = U * 0.111, FIRST = px(0.0475);
 	const TOP = DOT + px(0.03), BOT = DOT + px(0.985), VIEW = U * 0.977, BITS = 10;
@@ -28,7 +28,7 @@ window.__fsel = (function () {
 		if (tagOf(id)) { x.fillStyle = 'rgb(255,10,95)'; const h = px(0.031); x.beginPath(); x.roundRect(CL + px(0.55), y - px(0.0125), px(0.335), h, h / 2); x.fill(); x.fillStyle = '#fff'; x.fillRect(CL + px(0.6), y - px(0.002), px(0.24), px(0.008)); }
 	}
 	const contentOf = (n) => PITCH * n + U * 0.0365, maxOf = (n) => Math.max(0, contentOf(n) - VIEW);
-	/** plan … [{ op, from, to, dur }]（from・to は送った量。0〜1）。間の横の送りは op が変わる所に入れる */
+	/** plan … [{ op, from, to, dur }]（from・to は送った量。0〜1）。間の横の送りは op が変わる所に入れる。o: { wide … 横画面, dot … 点の間隔の倍率 } */
 	function source(counts, plan, o) {
 		o = o || {};
 		const n = counts.length, segs = []; let t0 = 0;
@@ -44,7 +44,7 @@ window.__fsel = (function () {
 			const g = segs.find((q) => t < q.t1) || segs[segs.length - 1], k = Math.min(1, (t - g.t0) / (g.t1 - g.t0));
 			x.fillStyle = '#fff'; x.fillRect(0, 0, U, H); x.fillStyle = 'rgb(155,197,255)'; x.fillRect(0, 0, U, 90);
 			const lit = g.swipe ? g.b.op : g.a.op;
-			for (let i = 0; i < n; i++) { x.fillStyle = i === lit ? 'rgb(134,210,28)' : 'rgb(122,61,20)'; x.beginPath(); x.arc(U / 2 + (i - (n - 1) / 2) * STEP, DOT, STEP * 0.31, 0, 7); x.fill(); }
+			for (let i = 0; i < n; i++) { x.fillStyle = i === lit ? 'rgb(134,210,28)' : 'rgb(122,61,20)'; x.beginPath(); x.arc(U / 2 + (i - (n - 1) / 2) * STEP * (o.dot || 1), DOT, STEP * (o.dot || 1) * 0.31, 0, 7); x.fill(); }
 			if (g.swipe) { list(x, g.a.op, g.a.to, -k * U); list(x, g.b.op, g.b.from, (1 - k) * U); return; }
 			list(x, g.a.op, g.a.from + (g.a.to - g.a.from) * k, 0);
 			// 指の光（スクロールの間だけ、名前の右の地の上を動く）

@@ -5,7 +5,7 @@
  * 色はゲームの画面の色なので、ダークでも変えない */
 (function () {
 	'use strict';
-	const SHOT_GUIDE_JS_VERSION = '2026-12-27a';
+	const SHOT_GUIDE_JS_VERSION = '2026-12-27b';
 	const W = 100, H = 103;
 	const NAMES = { uma: '撮る画面：ウマ娘詳細', factor: '撮る画面：因子選択' };
 	const rect = (x, y, w, h, fill, rx, stroke, sw) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (rx || 0) + '" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="' + (sw || 4) + '"' : '') + '/>';
@@ -48,7 +48,7 @@
 	}
 	const CSS = [
 		'.shot-guide{display:flex;gap:8px;align-items:stretch;margin:0 0 8px}',
-		'.shot-guide-pic{display:block;flex:none;border-radius:3px;box-shadow:0 0 0 1px var(--uma-border-strong)}',
+		'.shot-guide-pic{display:block;flex:none;border-radius:var(--uma-r-tool);box-shadow:0 0 0 1px var(--uma-border-strong)}',
 		'.shot-guide-btns{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center}',
 		// 動画の2つのボタンは絵の高さいっぱいに。狭い幅では上下に並べる
 		'.shot-guide .video-pick-row{flex:1 1 auto;margin:0}',

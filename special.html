@@ -67,7 +67,7 @@
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
 	<script src="js/skill-result.js?v=2026-12-27a"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
-	<script src="js/shot-guide.js?v=2026-12-27a"></script>
+	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-27a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
@@ -81,14 +81,14 @@
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（exam.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
 	<script src="js/factor-list.js?v=2026-12-27b"></script>
 	<!-- 「因子選択」の動画から選択肢を横に並べた1枚を作る部品と、③のタブの中身（video-frames.js・pc-capture.js・skill-result.js の後に読む） -->
-	<script src="js/factor-select.js?v=2026-12-27a"></script>
-	<script src="js/factor-select-panel.js?v=2026-12-27a"></script>
+	<script src="js/factor-select.js?v=2026-12-27b"></script>
+	<script src="js/factor-select-panel.js?v=2026-12-27b"></script>
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-12-23a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-27f"></script>
+	<script src="js/update-log.js?v=2026-12-27g"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-27b"></script>
 	<style>
@@ -595,16 +595,20 @@
 		body button.usd-setbar-name { font-size: 14.9px; }
 		/* ボタンの線 */
 		.uma-popover-close { box-shadow: inset 0 0 0 1px var(--uma-ink); }
-		:is(.upload-mode, .stitch-cols, .stitch-persons-seg, .sr-cols, .fs-cols, .effect-mode-btn, .cursor-mode-btn) { border-color: var(--uma-ink); }
-		:is(.upload-mode-btn:last-child, .stitch-cols-btn + .stitch-cols-btn, .sr-cols-btn + .sr-cols-btn) { border-left-color: var(--uma-ink); }
+		/* 本育成・因子選択・取り込みの部品の規則は、あとから <style> で足されるので、body を付けて勝たせる */
+		body :is(.upload-mode, .stitch-cols, .stitch-persons-seg, .sr-cols, .fs-cols, .effect-mode-btn, .cursor-mode-btn) { border-color: var(--uma-ink); }
+		body :is(.upload-mode-btn:last-child, .stitch-cols-btn + .stitch-cols-btn, .sr-cols-btn + .sr-cols-btn) { border-left-color: var(--uma-ink); }
 		body .uma-btn.usd-outside-entry { border-color: var(--uma-ink); }
 		/* ダークの --uma-control-mark は線と面の色で、字には暗い。字とアイコンは見出しの字の色にする */
 		:root[data-theme="dark"] :is(.usd-tab[aria-selected="true"] .usd-tab-main, .uma-btn--accent-outline, .usd-out-pin[aria-pressed="true"], #tool-dropdown-btn > svg) { color: var(--uma-text-heading); }
 		/* 選んだ印 */
-		:is(.upload-mode-btn, .stitch-cols-btn, .sr-cols-btn, .fs-col, .effect-mode-btn, .cursor-mode-btn)[aria-pressed="true"] { background: var(--uma-sel-bg); color: var(--uma-sel-ink); }
+		body :is(.upload-mode-btn, .stitch-cols-btn, .sr-cols-btn, .fs-col, .effect-mode-btn, .cursor-mode-btn)[aria-pressed="true"] { background: var(--uma-sel-bg); color: var(--uma-sel-ink); }
 		/* 入れ物は下の太い線、表は外まわりの線 */
-		.glass-card :is(.bg-slate-50\/50:not(textarea, details), .upload-set-panel, .stitch-show), body .usd-bandbox, body .usd-skillgroup { box-shadow: var(--uma-block-rule); }
+		.glass-card :is(.bg-slate-50\/50:not(textarea, details), .upload-set-panel, .stitch-show, .sr-show, .cap-box), body .usd-bandbox, body .usd-skillgroup { box-shadow: var(--uma-block-rule); }
 		body #result-drawer #stat-grid { box-shadow: var(--uma-block-rule); }
+		/* ①②の育成ウマ娘・サポカの枠。640px 以下は2つの枠が1つの面になるので、線は面の下に1本（②は面が無いので引かない） */
+		@media (min-width: 641px) { body .usd-roster-sub { box-shadow: var(--uma-block-rule); } }
+		@media (max-width: 640px) { body .usd-roster-lower:not(.usd-factor-cards *) { box-shadow: var(--uma-block-rule); } }
 		.rc-tbl-wrap, body .usd-roster-grid-wrap { box-shadow: 0 0 0 1px var(--uma-ink); }
 		/* 暗い幕なしで浮く小窓とメニュー・右下の項目は、影の代わりに線で地と分ける */
 		.uma-popover, #tool-dropdown-menu, .uma-fab-item { border-color: var(--uma-ink); }

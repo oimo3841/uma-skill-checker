@@ -9,7 +9,7 @@
  * 欄の見た目は js/skill-result.js の .sr-* を使う（同じページで先に mount される）。文はすべて FS_TEXTS と、ページの動画の文（host.video.text） */
 (function () {
 	'use strict';
-	const FACTOR_SELECT_PANEL_JS_VERSION = '2026-12-27a';
+	const FACTOR_SELECT_PANEL_JS_VERSION = '2026-12-27b';
 
 	const FS_TEXTS = {
 		'fs.title': '因子選択',
@@ -397,7 +397,7 @@
 	}
 	/** 取り込み中の画（ImageData）から「因子選択」の一覧の場所を探す（js/pc-capture.js の hooks.finder） */
 	function finder(img) {
-		const F = window.UmaFactorSelect, f = F.findList(img);
+		const F = window.UmaFactorSelect, f = F.findList(img, true);
 		return f ? Object.assign({ ok: true, reason: '', how: 'factor-select', warns: [] }, F.rectOf(f, img.width, img.height)) : { ok: false, reason: 'band', warns: [] };
 	}
 	async function startCapture() {

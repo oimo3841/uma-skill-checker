@@ -1,7 +1,9 @@
 /**
- * ゲームの「因子選択」の画面（育成完了のあと、最大6つの選択肢から因子を選ぶ画面）の動画を、選択肢ごとの札の並びにする。
+ * ゲームの「因子選択」の画面（育成完了のあと、いくつかの選択肢から因子を選ぶ画面）の動画を、選択肢ごとの札の並びにする。
  * 公開するグローバルは UmaFactorSelect の1つだけ。画面の部品（ボタン・欄）は持たない（js/factor-select-panel.js）。
  * js/common.js（凍結）の関数は使わない。札の小さな画の比べ方は js/factor-list.js と同じ考え方。
+ *
+ * 選択肢の数は決め打ちにせず、見出しの下の点の数で決める（ゲームの更新で増えることがある）。
  *
  * 流れ:
  *  1. locate: 見出しの下の点の列（茶色の点が並び、1つだけ黄緑）を探し、その下の札の左右の端から一覧の場所を決める。
@@ -13,12 +15,13 @@
  */
 (function (global) {
 	'use strict';
-	const FACTOR_SELECT_JS_VERSION = '2026-12-27a';
+	const FACTOR_SELECT_JS_VERSION = '2026-12-27b';
 
 	const OPT = Object.freeze({
 		// 点の列。U は画面の幅（札の左右の端から決める）
-		dotW: [4, 44], dotStep: [1.15, 2.6], dotTol: 0.14,
+		dotW: [4, 44], dotStep: [1.15, 2.6], dotTol: 0.14, dotMax: 12,
 		stepOverU: 24 / 1083,      // 点の間隔
+		stepLoose: [1.12, 0.89, 1.26, 0.79, 1.42, 0.7, 1.6],   // 点の間隔が違う画面のとき、札を探す幅に掛ける倍率（近い順）
 		cardOverU: 0.912,          // 札の幅
 		probeN: 14, needAgree: 3,  // 場所を探すコマの数と、そろうのに要る数
 		cropUp: 0.062, cropDown: 1.04,   // 切り出す範囲（点の高さから上・下。U の比）
@@ -45,7 +48,8 @@
 		gap: 0.022, gapRight: 0.007,       // 詰めた札の、名前と★の間・★と右端の間
 		groundN: 9,
 		// 並べた1枚（札の画の U を outU にそろえたときの px）
-		outU: 1180, margin: 20, colGap: 28, labelH: 100, labelFont: 61, maxArea: 12e6, chunkH: 3000,
+		outU: 1180, margin: 20, colGap: 28, labelH: 100, labelFont: 61, chunkH: 3000,
+		maxArea: 12e6, areaCols: 6, areaTop: 15.5e6,   // 1枚の画素の数の上限（6列まで）と、列がそれより多いときに列の数に合わせて広げる上限（iPhone の canvas は約 16.7e6 まで。下に付く「枠の見かた」の分を空けておく）
 		list3Skip: 0.197           // 3人分の因子一覧の札は、名前と★の間がこれだけ短い（U の比）
 	});
 
@@ -88,7 +92,7 @@
 				while (like(ok[l - 1]) && Math.abs(ok[l].c - ok[l - 1].c - step) <= tol) l--;
 				while (like(ok[r + 1]) && Math.abs(ok[r + 1].c - ok[r].c - step) <= tol) r++;
 				const n = r - l + 1;
-				if (n < 2 || n > 8) continue;
+				if (n < 2 || n > OPT.dotMax) continue;
 				seen.push({ y, n, lit: i - l, x: ok[l].c, step: (ok[r].c - ok[l].c) / (n - 1), w: w0 });
 			}
 		}
@@ -104,8 +108,8 @@
 	}
 
 	/** 点の列 dots の下の札の左右の端。{ l, r } か null（一覧が横に動いている途中など） */
-	function findCards(img, dots) {
-		const W = img.width, H = img.height, d = img.data, U = dots.step / OPT.stepOverU, cx = dots.x + dots.step * (dots.n - 1) / 2;
+	function findCards(img, dots, k) {
+		const W = img.width, H = img.height, d = img.data, U = dots.step / OPT.stepOverU * (k || 1), cx = dots.x + dots.step * (dots.n - 1) / 2;
 		const y0 = Math.round(dots.y + U * 0.045), y1 = Math.min(H, Math.round(dots.y + U * 0.4));
 		if (y1 - y0 < U * 0.2) return null;
 		const share = (x) => { let n = 0, c = 0; for (let y = y0; y < y1; y += 2) { const p = (y * W + x) * 4; n++; if (Math.min(d[p], d[p + 1], d[p + 2]) < 240) c++; } return c / n; };
@@ -120,11 +124,12 @@
 		return Math.abs(w / U - OPT.cardOverU) < 0.06 && Math.abs((out.l + out.r) / 2 - cx) < U * 0.02 ? out : null;
 	}
 
-	/** 1枚の画の「因子選択」の一覧の場所。{ dots, l, r, U } か null */
-	function findList(img) {
+	/** 1枚の画の「因子選択」の一覧の場所。{ dots, l, r, U } か null。loose … 点の間隔がいつもと違っても、札の幅から探す */
+	function findList(img, loose) {
 		const dots = findDots(img);
 		if (!dots) return null;
-		const c = findCards(img, dots);
+		let c = findCards(img, dots);
+		for (let i = 0; !c && loose && i < OPT.stepLoose.length; i++) c = findCards(img, dots, OPT.stepLoose[i]);
 		return c ? { dots, l: c.l, r: c.r, U: (c.r - c.l + 1) / OPT.cardOverU } : null;
 	}
 	/** findList の結果 → 切り出しの矩形（js/landscape-panel.js の cropSource の形）。画の大きさは W×H */
@@ -139,20 +144,22 @@
 	async function locate(source, o) {
 		const signal = (o && o.signal) || null, W = source.width, H = source.height;
 		const c = document.createElement('canvas'); c.width = W; c.height = H;
-		const ctx = c.getContext('2d', { willReadFrequently: true }), found = [];
+		const ctx = c.getContext('2d', { willReadFrequently: true }), found = [], loose = [];
 		try {
 			for (let i = 0; i < OPT.probeN; i++) {
 				abortCheck(signal);
 				await V().untilAbort(source.drawAt(source.duration * (i + 0.5) / OPT.probeN, ctx, W, H, signal), signal);
-				const f = findList(ctx.getImageData(0, 0, W, H));
+				const img = ctx.getImageData(0, 0, W, H), f = findList(img), g = f || findList(img, true);
 				if (f) found.push(f);
+				if (g) loose.push(g);
 			}
 		} finally { c.width = c.height = 0; }
-		let best = [];
-		found.forEach((f) => {
-			const t = Math.max(2, f.U * 0.006), own = found.filter((g) => Math.abs(g.l - f.l) <= t && Math.abs(g.r - f.r) <= t && Math.abs(g.dots.y - f.dots.y) <= t);
-			if (own.length > best.length) best = own;
-		});
+		const agree = (list) => list.reduce((best, f) => {
+			const t = Math.max(2, f.U * 0.006), own = list.filter((g) => Math.abs(g.l - f.l) <= t && Math.abs(g.r - f.r) <= t && Math.abs(g.dots.y - f.dots.y) <= t);
+			return own.length > best.length ? own : best;
+		}, []);
+		let best = agree(found);
+		if (best.length < OPT.needAgree) best = agree(loose);
 		if (best.length < Math.min(OPT.needAgree, OPT.probeN)) throw fail('band', '「因子選択」の画面が見つからない（' + best.length + '/' + OPT.probeN + '）');
 		const n = median(best.map((f) => f.dots.n)), own = best.filter((f) => f.dots.n === n);
 		const mid = (g) => median(own.map(g)), l = mid((f) => f.l), r = mid((f) => f.r);
@@ -524,7 +531,8 @@
 		const list = on.map((k) => R.options[k]), g = R.geometry, u = OPT.outU / R.unit;   // u … 札の画 → 標準の大きさ
 		const colW = g.w * u, M = OPT.margin, GAP = OPT.colGap, LAB = OPT.labelH;
 		const W0 = M * 2 + colW * list.length + GAP * (list.length - 1), H0 = M * 2 + LAB + Math.max.apply(null, list.map((op) => op.pic.height * u));
-		const k = Math.min(1, Math.sqrt(OPT.maxArea / (W0 * H0))), W = Math.round(W0 * k), leg = o && o.legend ? o.legend(W - Math.round(M * k) * 2, k) : null;
+		const area = Math.min(OPT.areaTop, OPT.maxArea * Math.max(1, list.length / OPT.areaCols));   // 7列でも、1列の幅が6列のときと同じになる
+		const k = Math.min(1, Math.sqrt(area / (W0 * H0))), W = Math.round(W0 * k), leg = o && o.legend ? o.legend(W - Math.round(M * k) * 2, k) : null;
 		const c = document.createElement('canvas'); c.width = W; c.height = Math.round(H0 * k) + (leg ? leg.height + Math.round(M * k) : 0);
 		const x = c.getContext('2d', { willReadFrequently: true }), boxes = [];
 		x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
