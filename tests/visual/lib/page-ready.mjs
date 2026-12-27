@@ -110,6 +110,8 @@ export function setReadyHook(fn) { readyHook = typeof fn === 'function' ? fn : n
  */
 export async function reloadReady(page, { timeout } = {}) {
 	await installReadyProbe(page);
+	// 小窓を閉じると、ページが積んだ履歴を戻す（ocr-page-shared.js）。戻し終わる前に読み直すと ERR_ABORTED になるので、済むまで待つ（開いたままの小窓の分は待たない）
+	await page.waitForFunction(() => typeof openBackLayers !== 'function' || historyLayer() <= openBackLayers().length, null, { timeout: 2000 }).catch(() => {});
 	await page.reload(timeout ? { waitUntil: 'load', timeout } : { waitUntil: 'load' });
 	const t0 = performance.now();
 	try {
