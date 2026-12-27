@@ -1368,6 +1368,19 @@ console.log('\n=== 14. スキルの効率（' + EFF_FILE + '） ===');
 		check(ptCompared > 0, EFF_FILE + ': skill-pt.json と突き合わせられる行がある（' + ptCompared + '行）');
 		none(ptDiff, EFF_FILE + ': 消費スキルPt が skill-pt.json の基礎値と一致（skill-pt.json に載っている行）');
 
+		/* Deck の UmaExam の表は、対象スキルを効率の3段階に分ける（js/deck-alpha.js の TIER_MIN = 7 と 5.6）。
+		   境目は値の無いすき間に置いてあるので、UmaExam の固定リストの効率が境目の近くに来たら決め直す。
+		   いちばん上の段は「sp70緑」と名乗るので、exam.html の SP70緑17種と同じであること */
+		const examSrc = fs.readFileSync(path.join(REPO_ROOT, 'exam.html'), 'utf8');
+		const idsOf = (name, re) => { const i = examSrc.indexOf('const ' + name + ' = ['); return i < 0 ? [] : [...examSrc.slice(i, examSrc.indexOf('];', i)).matchAll(re)].map((m) => m[1]); };
+		const examIds = idsOf('EXAM_SKILL_LIST', /id: '(\d+)'/g), sp70 = new Set(idsOf('SP70_GREEN_17_IDS', /'(\d+)'/g));
+		const effById = new Map(rows.map((e) => [String(e.skillId), e.efficiency]));
+		const listed = examIds.filter((id) => effById.has(id));
+		check(listed.length > 0 && sp70.size > 0, EFF_FILE + ': exam.html の固定リストと突き合わせられる（' + listed.length + '種）');
+		none(listed.filter((id) => { const v = effById.get(id); return (v > 5.45 && v < 5.8) || (v > 6.7 && v < 7.5); }).map((id) => id + ': ' + effById.get(id)),
+			EFF_FILE + ': Deck の段階の境目（7 と 5.6）の近くに、固定リストの効率が無い');
+		none(listed.filter((id) => (effById.get(id) >= 7) !== sp70.has(id)).map((id) => id + ': ' + effById.get(id)),
+			EFF_FILE + ': 効率 7 以上の固定リストのスキルが、SP70緑17種と同じ');
 		const effs = rows.map((e) => e.efficiency).filter((v) => typeof v === 'number');
 		console.log('     ' + rows.length + '行・段の値 ' + stepMilli.length + '個・初期の境目 ' + JSON.stringify(db) + '・skill-pt.json と突き合わせ ' + ptCompared + '行・効率 '
 			+ (effs.length ? Math.min(...effs) + '〜' + Math.max(...effs) : '-') + '）');

@@ -10,7 +10,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const SUPPORT_ENGINE_JS_VERSION = '2026-12-26a';
+	const SUPPORT_ENGINE_JS_VERSION = '2026-12-27a';
 
 	const OUTSIDE_FRIEND_TYPE = 6;          // 種類の番号（友人・グループ）
 	const OUTSIDE_FRIEND_MAX = 1;           // 友人は1枚まで
@@ -85,6 +85,23 @@
 	function outsideMaskOr(a, b) { const r = new Int32Array(a.length); for (let i = 0; i < a.length; i++) r[i] = a[i] | b[i]; return r; }
 	function outsideMaskSubset(a, b) { for (let i = 0; i < a.length; i++) if ((a[i] & ~b[i]) !== 0) return false; return true; }
 	function outsideMaskGain(m, cov) { let n = 0; for (let i = 0; i < m.length; i++) n += outsidePopcount32(m[i] & ~cov[i]); return n; }
+	/** 重みの表（weights: 番号 → 0以上の整数）。8ビットずつの値の合計を、語×4 の並びに 256 個ずつ持つ */
+	function outsideWeightTable(weights, W) {
+		const t = new Float64Array(Math.max(1, W) * 4 * 256);
+		for (let b = 0; b < Math.max(1, W) * 4; b++) {
+			for (let v = 1; v < 256; v++) { const low = 31 - Math.clz32(v & -v); t[b * 256 + v] = t[b * 256 + (v & (v - 1))] + (weights[b * 8 + low] || 0); }
+		}
+		return t;
+	}
+	/** ビット列 m の重みの合計。cov を渡すと、cov に無いビットだけ */
+	function outsideWeightOf(t, m, cov) {
+		let n = 0;
+		for (let i = 0; i < m.length; i++) {
+			const x = cov ? m[i] & ~cov[i] : m[i];
+			if (x !== 0) { const b = i * 1024; n += t[b + (x & 255)] + t[b + 256 + ((x >>> 8) & 255)] + t[b + 512 + ((x >>> 16) & 255)] + t[b + 768 + (x >>> 24)]; }
+		}
+		return n;
+	}
 	/**
 	 * 他の選択肢の部分集合になる選択肢を落とす（中身が同じなら先に出たものを残す。入力の並びが決まっていれば結果も決まる）。
 	 * canDom(x, o) … x が o を落としてよいか（種類の指定があるときは同じ種類どうしだけ、無いときも友人は友人以外を落とさない。
@@ -124,14 +141,17 @@
 
 	/* ---- 探索の部品（データを知らない。groups だけを見る）----
 	   groups: [{ key, options: [{ card, ssr, m（Int32Array）か bits（番号の配列）, type（種類の番号。無くてもよい）}] }]。グループ＝キャラクター（1グループから高々1枚）。
-	   選ぶ枚数は K まで。評価は ビットの数（和集合）。
+	   選ぶ枚数は K まで。評価は ビットの数（和集合）。cons.weights があれば、ビットの重みの合計（和集合）。
 	   cons（無くてもよい）:{ typeMin: { 種類: 最低の枚数 }, friendType, friendMax, fill: [{ key, types: [種類…] }] }
 	     - friendType の選択肢は、選ぶ組の中で friendMax 枚まで（種類の指定に関係なく）
 	     - typeMin: 選んだ組（増分が正のカード）に、残りの枚数で「使っていないキャラクター」（fill。無ければ groups から作る）を種類ごとに足して満たせる組だけを数える
 	       （満たせない枝は落とす。照合は二部グラフの増加路。不足を埋めるカードは増分0 として、組み立てで足す）。根から満たせなければ state().infeasible */
 	function outsideEngine(groupsIn, W, K, consIn) {
+		const weights = consIn && consIn.weights ? outsideWeightTable(consIn.weights, W) : null;
+		const pop = weights ? (m) => outsideWeightOf(weights, m, null) : outsideMaskPop;
+		const gain = weights ? (m, cov) => outsideWeightOf(weights, m, cov) : outsideMaskGain;
 		const groups = groupsIn.map(g => ({ key: g.key, opts: g.options.map(o => ({ card: o.card, ssr: o.ssr ? 1 : 0, m: o.m || outsideMaskOf(o.bits, W), ref: o, type: typeof o.type === 'number' ? o.type : null })) }));
-		groups.forEach(g => g.opts.forEach(o => { o.pc = outsideMaskPop(o.m); }));
+		groups.forEach(g => g.opts.forEach(o => { o.pc = pop(o.m); }));
 		const G = groups.length;
 		const zero = () => new Int32Array(Math.max(1, W));
 		// 友人の上限と、種類の最低枚数
@@ -202,13 +222,13 @@
 		if (req !== null) groups.forEach(g => g.opts.forEach(o => { let n = 0; for (let i = 0; i < W; i++) n += outsidePopcount32(o.m[i] & req[i]); if (n > reqMaxPer) reqMaxPer = n; }));
 		// (a) 貪欲法の解を出発点にして、枝刈りを早く効かせる（種類の不足を埋められる途中までの組だけを使う）
 		bases.forEach((bm, bi) => {
-			let cov = bm, covN = outsideMaskPop(bm); const used = new Set(); const picks = [], pg = [];
+			let cov = bm, covN = pop(bm); const used = new Set(); const picks = [], pg = [];
 			if (covN > 0 && reqOk(cov) && feasible(picks, pg, K)) { const c0 = candidateOf(covN, picks, bi); if (better(c0, best)) best = c0; }
 			for (let k = 0; k < K; k++) {
 				let bg = 0, bo = null, bgi = -1;
 				for (let g = 0; g < G; g++) {
 					if (used.has(g)) continue;
-					for (const o of groups[g].opts) { if (!allowed(o, picks)) continue; const gn = outsideMaskGain(o.m, cov); if (gn > bg) { bg = gn; bo = o; bgi = g; } }
+					for (const o of groups[g].opts) { if (!allowed(o, picks)) continue; const gn = gain(o.m, cov); if (gn > bg) { bg = gn; bo = o; bgi = g; } }
 				}
 				if (!bo) break;
 				used.add(bgi); picks.push(bo); pg.push(bgi); cov = outsideMaskOr(cov, bo.m); covN += bg;
@@ -219,7 +239,7 @@
 		// （req を含む組が最初から最良にあるので、締め切りで止まった途中の結果も必ずピンを含む）
 		if (req !== null && cons.seed &&Array.isArray(cons.seed.picks)) {
 			const bi = typeof cons.seed.base === 'number' && cons.seed.base >= 0 && cons.seed.base < bases.length ? cons.seed.base : 0;
-			let cov = bases[bi], covN = outsideMaskPop(cov); const used = new Set(); const picks = [], pg = [];
+			let cov = bases[bi], covN = pop(cov); const used = new Set(); const picks = [], pg = [];
 			let valid = true;
 			cons.seed.picks.forEach(s => {
 				const o = groups[s.g] && groups[s.g].opts[s.oi];
@@ -227,14 +247,14 @@
 				used.add(s.g); picks.push(o); pg.push(s.g); cov = outsideMaskOr(cov, o.m);
 			});
 			if (valid && picks.length <= K) {
-				covN = outsideMaskPop(cov);
+				covN = pop(cov);
 				const consider = () => { if (covN > 0 && reqOk(cov) && feasible(picks, pg, K - picks.length)) { const c = candidateOf(covN, picks, bi); if (better(c, best)) best = c; } };
 				consider();
 				for (let k = picks.length; k < K; k++) {
 					let bg = 0, bo = null, bgi = -1;
 					for (let g = 0; g < G; g++) {
 						if (used.has(g)) continue;
-						for (const o of groups[g].opts) { if (!allowed(o, picks)) continue; const gn = outsideMaskGain(o.m, cov); if (gn > bg) { bg = gn; bo = o; bgi = g; } }
+						for (const o of groups[g].opts) { if (!allowed(o, picks)) continue; const gn = gain(o.m, cov); if (gn > bg) { bg = gn; bo = o; bgi = g; } }
 					}
 					if (!bo) break;
 					used.add(bgi); picks.push(bo); pg.push(bgi); cov = outsideMaskOr(cov, bo.m); covN += bg;
@@ -248,7 +268,7 @@
 		const popFrame = (f) => { if (f.picked) { pickStack.pop(); pickGroupStack.pop(); } stack.pop(); };
 		// 出発点ごとに根を積む（番号の小さいものから探す）
 		for (let bi = bases.length - 1; bi >= 0; bi--) {
-			stack.push({ cands: groups.map((_, g) => g), left: K, cov: bases[bi], covN: outsideMaskPop(bases[bi]), order: null, gains: null, i: 0, os: null, oi: 0, picked: false, root: true, base: bi });
+			stack.push({ cands: groups.map((_, g) => g), left: K, cov: bases[bi], covN: pop(bases[bi]), order: null, gains: null, i: 0, os: null, oi: 0, picked: false, root: true, base: bi });
 		}
 		const worth = (ub, f) => {
 			const B = best ? best.score : 0;
@@ -293,9 +313,9 @@
 						const tg = f.need ? {} : null;   // 不足している種類ごとの、この群の最大の増分
 						for (const o of groups[g].opts) {
 							if (!allowed(o, pickStack)) continue;
-							if (tg && o.type !== null && f.need.some(x => x[0] === o.type)) { const gn0 = outsideMaskGain(o.m, f.cov); if (gn0 > (tg[o.type] || 0)) tg[o.type] = gn0; if (gn0 > mx) mx = gn0; continue; }
+							if (tg && o.type !== null && f.need.some(x => x[0] === o.type)) { const gn0 = gain(o.m, f.cov); if (gn0 > (tg[o.type] || 0)) tg[o.type] = gn0; if (gn0 > mx) mx = gn0; continue; }
 							if (o.pc <= mx) continue;
-							const gn = outsideMaskGain(o.m, f.cov); if (gn > mx) mx = gn;
+							const gn = gain(o.m, f.cov); if (gn > mx) mx = gn;
 						}
 						if (mx > 0) gs.push([mx, g, tg]);
 					}
@@ -376,7 +396,7 @@
 					// 並べ替えた frame:この枝だけの上限で届かなければ、この枝だけ飛ばす（種類の不足があるときは使わない。不足の枠を数え分けられないため）
 					if (ubPick !== null && !f.need && !worth(ubPick, f)) { f.i++; continue; }
 					const g = f.order[f.i];
-					f.os = groups[g].opts.map(o => ({ o: o, gn: outsideMaskGain(o.m, f.cov) })).filter(x => x.gn > 0 && allowed(x.o, pickStack))
+					f.os = groups[g].opts.map(o => ({ o: o, gn: gain(o.m, f.cov) })).filter(x => x.gn > 0 && allowed(x.o, pickStack))
 						.sort((a, b) => (b.gn - a.gn) || (a.o.card < b.o.card ? -1 : a.o.card > b.o.card ? 1 : 0)).map(x => x.o);
 					f.oi = 0;
 				}
@@ -385,7 +405,7 @@
 					const nc = outsideMaskOr(f.cov, o.m);
 					pickStack.push(o);
 					pickGroupStack.push(f.order[f.i]);
-					stack.push({ cands: f.order.slice(f.i + 1), left: f.left - 1, cov: nc, covN: outsideMaskPop(nc), order: null, gains: null, i: 0, os: null, oi: 0, picked: true, base: f.base });
+					stack.push({ cands: f.order.slice(f.i + 1), left: f.left - 1, cov: nc, covN: pop(nc), order: null, gains: null, i: 0, os: null, oi: 0, picked: true, base: f.base });
 				} else { f.i++; f.os = null; }
 			}
 			finished = true;

@@ -187,7 +187,7 @@ export async function register99(env) {
 			assert(hit > 0, tag + ' 本育成設計の枠: ひらがなで衣装が見つかる', hit);
 			await page.click('#cosList [data-cos]');
 			const filled = await ev(() => { const S = window.__deckAlpha.S, M = S.M; const set = S.doc.sets.find((s) => s.id === S.settings.cur); const ps = S.doc.parents.filter((p) => (p.sets || []).includes(set.id) && M.fam(p).length === 3 && M.fam(p).every((m) => m.uma)); const a = ps[0], b = ps[3]; const pl = S.doc.plans[S.settings.cur]; pl.slots = M.fam(a).map((m) => m.uma).concat(M.fam(b).map((m) => m.uma)); window.__deckAlpha.draw(); return pl.slots.length; });
-			await ev(() => document.querySelector('[data-th="1"]').click()); // 全体を描き直す（基準は★1以上のまま）
+			await ev(() => window.__deckAlpha.renderAll()); // 全体を描き直す
 			await page.click('#planGo'); await page.waitForTimeout(150);
 			const plan = await ev(() => ({ sum: document.getElementById('planSum').innerText, cols: document.querySelectorAll('.vh th[data-c]').length, dot: !document.getElementById('dotPlan').hidden }));
 			assert(filled === 6 && /そのまま使える/.test(plan.sum) && plan.cols > 0 && plan.dot, tag + ' 本育成設計で絞り込む（◎ そのまま使える・○ 祖にできる）', plan);
@@ -210,7 +210,7 @@ export async function register99(env) {
 			// 親Bだけにする（親Aの小窓で「親Bにする」）→「親Aのおすすめ」
 			await page.click('#slotA'); await page.click('#sheetIn [data-pick="B"]'); await page.waitForTimeout(150);
 			await page.click('#recB');
-			const recA = await ev(() => ({ h: document.querySelector('#sheetIn h2').innerText.replace(/\s+/g, ' '), btn: (document.querySelector('#sheetIn [data-b]') || {}).textContent }));
+			const recA = await ev(() => ({ h: document.querySelector('#sheetIn h2').innerText.replace(/\s+/g, ' '), btn: (document.querySelector('#sheetIn [data-b] .go') || {}).textContent }));
 			assert(/^親Aのおすすめ 親B .+ と先代が持たない\d+種を多く埋める順/.test(recA.h) && recA.btn === 'Aにする', tag + ' 親Aのおすすめ: 「親B 〇 と先代が持たない…」と「Aにする」', recA);
 			await page.click('#sheetIn [data-b]'); await page.waitForTimeout(150);
 			await page.click('#slotA'); await look('11-oya-komado'); await closeSheet();

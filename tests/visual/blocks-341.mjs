@@ -90,36 +90,36 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		const T = 'T341(3) ' + w + '/' + theme + ' ';
 		const { ctx, page, errors, go, view, sup, again } = await open({ w, h, theme });
 		const v0 = await view(), [cov0, all] = num(v0.cov);
-		assert(v0.btn && v0.on === 'false' && v0.head === null && v0.cov === cov0 + '/' + LIST.length + '充足' && v0.miss === all - cov0, T + '前: 帯にボタンがあり、「サポ」の列は無い', v0);
-		const v1 = await sup(), [m1, g1] = num(v1.sub);
+		assert(v0.btn && v0.on === 'false' && v0.head === null && v0.cov === cov0 + '/' + LIST.length + '親A＋B' && v0.miss === all - cov0, T + '前: 帯にボタンがあり、「サポ」の列は無い', v0);
+		const v1 = await sup(), [g1, m1] = num(v1.sub);
 		assert(m1 === v0.miss && g1 === v1.plus.reduce((a, b) => a + b, 0) && v1.cards.length === 6 && v1.imgs, T + '小窓: 6枚・種数の合計が見出しと合い、アイコンが出る', v1);
 		assert(v1.acts.join() === '表に反映,閉じる' && v1.rows === 1 && v1.over <= 0, T + '小窓: ボタンは1段・横スクロールなし', v1);
 		// 除外と戻す
 		const v2 = await again(() => page.click('#sheet .supx'));
-		assert(!v2.cards.includes(v1.cards[0]) && v2.ex.join() === v1.cards[0] && num(v2.sub)[1] <= g1 && v2.acts[0] === '除外中 1枚', T + '×: そのカードが外れて組み直す', v2);
+		assert(!v2.cards.includes(v1.cards[0]) && v2.ex.join() === v1.cards[0] && num(v2.sub)[0] <= g1 && v2.acts[0] === '除外中 1枚', T + '×: そのカードが外れて組み直す', v2);
 		await page.click('#sheet [data-ex]'); await page.waitForSelector('#sheet [data-r]');
 		assert((await view()).over <= 0, T + '除外中の一覧: 横スクロールなし', null);
 		await page.click('#sheet [data-r]'); await page.waitForSelector('#supN');
 		assert(JSON.stringify((await view()).cards) === JSON.stringify(v1.cards) && (await view()).ex.length === 0, T + '戻す: 元の6枚に戻る', await view());
 		// 枚数
 		await again(() => page.selectOption('#supN', '3')); const v3 = await view();
-		assert(v3.cards.length === 3 && num(v3.sub)[1] < g1, T + '枚数を3枚にすると3枚で組み直す', v3);
+		assert(v3.cards.length === 3 && num(v3.sub)[0] < g1, T + '枚数を3枚にすると3枚で組み直す', v3);
 		await again(() => page.selectOption('#supN', '6'));
 		// 除外を残したまま反映
-		const v4 = await again(() => page.click('#sheet .supx')), g4 = num(v4.sub)[1];
+		const v4 = await again(() => page.click('#sheet .supx')), g4 = num(v4.sub)[0];
 		const before = await page.evaluate(() => { const { S, K, covRows } = __deckAlpha; return K.findPairs(S.M, S.doc.parents, covRows(), [], 8).top.map((x) => x.n); });
 		await page.click('#sheet [data-on]'); const v5 = await view();
-		assert(!v5.sheet && v5.on === 'true' && v5.head === 'サポ' && v5.dots > 0 && v5.cov === cov0 + '/' + all + '充足＋サポカ' + g4 && v5.miss === all - cov0 - g4, T + '表に反映: 「サポ」の列・充足＋サポカ・未所持スキルの数', v5);
+		assert(!v5.sheet && v5.on === 'true' && v5.head === 'サポ' && v5.dots > 0 && v5.cov === cov0 + '親＋' + g4 + 'サポカ/' + all && v5.miss === all - cov0 - g4, T + '表に反映: 「サポ」の列・帯の「親＋サポカ」・未所持スキルの数', v5);
 		await page.click('#onlyMiss'); const only = await page.evaluate(() => +/(\d+)種/.exec(document.querySelector('#vc .cnt').innerText)[1]);
 		assert(only === v5.miss, T + '「未所持スキル」の行の数が帯と同じ', { only, miss: v5.miss });
 		await page.click('#onlyMiss');
-		await page.click('#recPair'); const pair = await page.evaluate(() => ({ t: document.querySelector('#sheetTitle').innerText, n: [...document.querySelectorAll('#sheet .rec .sc')].map((e) => +/^(\d+)/.exec(e.innerText)[1]), want: (() => { const { S, covRows } = __deckAlpha, su = new Set(S.settings.sup.skills), ps = S.doc.parents, out = []; ps.forEach((a, i) => ps.slice(i + 1).forEach((b) => out.push(covRows().filter((r) => su.has(r.id) || S.M.famHas(a, r.id) || S.M.famHas(b, r.id)).length))); return out.sort((x, y) => y - x).slice(0, 8); })() }));
-		assert(pair.t.includes('スキル' + all + '種の充足＋サポカが多い順') && JSON.stringify(pair.n) === JSON.stringify(pair.want) && pair.n[0] > before[0], T + '2組を探す: サポカで得られるスキルも数えた多い順', { pair, before });
+		await page.click('#recPair'); const pair = await page.evaluate(() => ({ t: document.querySelector('#sheetTitle').innerText, n: [...document.querySelectorAll('#sheet .rec2 .rn b')].map((e) => +e.innerText), want: (() => { const { S, covRows } = __deckAlpha, su = new Set(S.settings.sup.skills), ps = S.doc.parents, out = []; ps.forEach((a, i) => ps.slice(i + 1).forEach((b) => out.push(covRows().filter((r) => su.has(r.id) || S.M.famHas(a, r.id) || S.M.famHas(b, r.id)).length))); return out.sort((x, y) => y - x).slice(0, 8); })() }));
+		assert(pair.t.includes('スキル' + all + '種を親とサポカで多く持つ順') && JSON.stringify(pair.n) === JSON.stringify(pair.want) && pair.n[0] > before[0], T + '2組を探す: サポカで得られるスキルも数えた多い順', { pair, before });
 		await page.click('#sheet [data-close]');
 		await page.click('#recB'); assert(/先代・サポカが持たない\d+種/.test(await page.innerText('#sheetTitle')), T + '親Bのおすすめ: サポカの分を除いて数える', await page.innerText('#sheetTitle')); await page.click('#sheet [data-close]');
 		// 開き直し
 		await go('', ''); const v6 = await view();
-		assert(v6.btn && v6.on === 'true' && v6.head === 'サポ' && JSON.stringify(v6.sup) === JSON.stringify(v5.sup) && v6.ex.join() === v1.cards[0], T + '開き直しても、反映と除外が残る（親を選んでいなくても反映をやめられる）', v6);
+		assert(v6.btn && v6.on === 'true' && v6.head === 'サポ' && JSON.stringify(v6.sup) === JSON.stringify(v5.sup) && v6.ex.join() === v1.cards[0], T + '開き直しても、反映と除外が残る', v6);
 		await go(); const v7 = await sup();
 		assert(v7.acts.join() === '除外中 1枚,反映をやめる,閉じる' && JSON.stringify(v7.cards) === JSON.stringify(v4.cards), T + '反映中の組を開くと「反映をやめる」だけが出る', v7);
 		const v8 = await again(() => page.click('#sheet .supx'));
@@ -134,15 +134,15 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		const full = [...FOUR.slice(0, 2), parent(2, () => true)];
 		const { ctx, page, errors, go, view, sup, again } = await open({ families: full, A: 'p1', B: '' });
 		const a = await sup();
-		assert(a.cards.length === 6 && num(a.sub)[0] === a.miss, 'T341(4) 親Aだけ: 小窓が出る', a);
+		assert(a.cards.length === 6 && num(a.sub)[1] === a.miss, 'T341(4) 親Aだけ: 小窓が出る', a);
 		await page.click('#sheet [data-close]');
 		await go('p1', 'p3'); const b = await sup();
-		assert(b.sub === '未所持スキル0種' && b.cards.length === 0 && b.acts.join() === '閉じる' && b.rest === null, 'T341(4) 未所持スキルが無い: 0種と出て、反映は出ない', b);
+		assert(b.sub.replace(/\s+/g, '') === '0/0種効率0.0' && b.cards.length === 0 && b.acts.join() === '閉じる' && b.rest === null, 'T341(4) 未所持スキルが無い: 0種と出て、反映は出ない', b);
 		await page.click('#sheet [data-close]');
-		await go('p1', ''); await sup();
+		await page.click('#clearSel'); await go('p1', ''); await sup();
 		await page.evaluate(() => { __deckAlpha.S.settings.supEx = DeckAlphaSupport.candidates(); });
 		const c = await again(() => page.selectOption('#supN', '5'));
-		assert(c.cards.length === 0 && num(c.sub)[1] === 0 && !c.acts.includes('表に反映') && c.acts[0] === '除外中 ' + c.ex.length + '枚' && num(/残り\d+/.exec(c.rest)[0])[0] + num(/サポカ外\d+/.exec(c.rest)[0])[0] === c.miss, 'T341(4) 全部除外: 0枚でも壊れず、残りとサポカ外に分かれる', { ...c, ex: c.ex.length });
+		assert(c.cards.length === 0 && num(c.sub)[0] === 0 && !c.acts.includes('表に反映') && c.acts[0] === '除外中 ' + c.ex.length + '枚' && num(/残り\d+/.exec(c.rest)[0])[0] + num(/サポカ外\d+/.exec(c.rest)[0])[0] === c.miss, 'T341(4) 全部除外: 0枚でも壊れず、残りとサポカ外に分かれる', { ...c, ex: c.ex.length });
 		assert(/サポカ外(\d+)/.exec(c.rest)[1] === /サポカ外(\d+)/.exec(a.rest)[1], 'T341(4) 「サポカ外」の数は除外で変わらない', [a.rest, c.rest].map((x) => /サポカ外\d+/.exec(x)[0]));
 		await page.click('#sheet [data-close]');
 		// UmaStar 用の表では、反映中でも列・ボタン・数に出ない

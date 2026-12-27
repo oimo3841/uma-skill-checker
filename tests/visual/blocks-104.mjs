@@ -88,7 +88,7 @@ export async function register104(env) {
 			// (2) 上段・下段の帯（追加1・追加2・133）: 色は固定値。文字は白
 			const bands = await ev(() => {
 				const cs = (s) => getComputedStyle(document.querySelector(s));
-				return { hd: cs('.hd').backgroundColor, hdText: cs('.hd h1').color, hdSub: cs('.hd h1 .muted').color, dock: cs('.dock').backgroundColor, dockText: cs('.dock .slot').color, cov: cs('#cov').color, miss: cs('#miss').color, slotB: cs('#slotA b').backgroundColor, btn: cs('#recB').color, btnBd: cs('#recB').borderTopColor, btnBg: cs('#recB').backgroundColor };
+				return { hd: cs('.hd').backgroundColor, hdText: cs('.hd h1').color, hdSub: cs('.hd h1 .muted').color, dock: cs('.dock').backgroundColor, dockText: cs('.dock .slot').color, cov: cs('#cov').color, miss: cs('#miss').color, slotB: cs('#slotA b').backgroundColor, btn: cs('#recPair').color, btnBd: cs('#recPair').borderTopColor, btnBg: cs('#recPair').backgroundColor };
 			});
 			assert(bands.hd === BAND_TOP && bands.hdText === WHITE && bands.hdSub === WHITE, tag + ' 上段の帯は #1b7756 で題の文字は白（追加1・133）', bands);
 			assert(bands.dock === BAND_BOTTOM && bands.dockText === WHITE && bands.cov === WHITE && bands.slotB === WHITE && bands.btn === WHITE && bands.btnBd === WHITE && /rgba\(0, 0, 0, 0\)|transparent/.test(bands.btnBg), tag + ' 下段の帯は #0e4b2f で文字・線・A/B の四角は白（追加2・133）', bands);
@@ -110,7 +110,7 @@ export async function register104(env) {
 			}, S1[theme]);
 			// background-size は縦横の線の2層ぶん並ぶ（"10px 10px, 10px 10px"）
 			assert(grid.bodySize === '10px 10px, 10px 10px' && grid.bodyImg, tag + ' ページの地は 10px の方眼（決まり 1）', grid);
-			assert(grid.vbSize === '9px 9px, 9px 9px' && grid.vbImg && [100, 136].includes(grid.gridAt[0]) && grid.gridAt[1] === 76 && grid.vbAt[0] % 18 === 0 && grid.vbAt[1] % 18 === 0, tag + ' 縮小の表は 2×2 の目（9px）の方眼の上にあり、目の起点は本体の左上で、本体はマスの倍数の位置に置かれる', grid);
+			assert(grid.vbSize === '9px 9px, 9px 9px' && grid.vbImg && grid.gridAt[0] >= 100 && grid.gridAt[1] === 76 && grid.vbAt[0] % 18 === 0 && grid.vbAt[1] % 18 === 0, tag + ' 縮小の表は 2×2 の目（9px）の方眼の上にあり、目の起点は本体の左上で、本体はマスの倍数の位置に置かれる', grid);
 			assert(/rgba\(0, 0, 0, 0\)|transparent/.test(grid.td0Bg) && grid.td0Img === 'none', tag + ' 空のマスは地のまま（塗りも背景も無い）', grid);
 			assert(grid.td1Bg === S1[theme] && grid.td1Img === 'none', tag + ' 段1 のマスは深緑の塗り（T94-3 の値）で目は無い', grid);
 			assert(grid.radius.every((r) => r === '0px'), tag + ' ボタン・札・帯・表の角が丸くない（決まり 2）', grid.radius);

@@ -147,7 +147,7 @@ export async function register107(env) {
 			await ev(() => document.querySelector('.vh th[data-c="1"]').click()); await page.click('#sheetIn [data-pick="B"]'); await page.waitForTimeout(150);
 			const d1 = await dock();
 			const minH = pc ? 34 : 36;
-			assert(d0.h <= DOCK_BEFORE[w].none * 0.75 && d1.h <= DOCK_BEFORE[w].ab * 0.75 && d1.h >= DOCK_BEFORE[w].ab * 0.5, tag + ' 下段の帯の高さが今の 2/3 程度（未選択 ' + DOCK_BEFORE[w].none + '→' + d0.h + '・親A/B ' + DOCK_BEFORE[w].ab + '→' + d1.h + '）', { d0, d1 });
+			assert(d0.h <= 101 /* T357: 6つのボタンを常に出し、字を2行にする */ && d1.h <= DOCK_BEFORE[w].ab * 0.75 && d1.h >= DOCK_BEFORE[w].ab * 0.5, tag + ' 下段の帯の高さが今の 2/3 程度（未選択 ' + DOCK_BEFORE[w].none + '→' + d0.h + '・親A/B ' + DOCK_BEFORE[w].ab + '→' + d1.h + '）', { d0, d1 });
 			assert(d1.slotA[1] >= minH && d1.slotB[1] >= minH && d1.slotA[0] >= 100 && d0.cut.length === 0 && d1.cut.length === 0 && d1.recB[0] <= d1.recB[1], tag + ' 親A・親Bのボタンは ' + minH + 'px 以上で、帯の中の文字が切れない', { d0, d1 });
 			await look('04-dock');
 

@@ -85,7 +85,7 @@ export async function register110(env) {
 					R.corner = { line: cT ? +(cH / cT).toFixed(3) : 0, off: cT ? +(cOff / cT).toFixed(3) : 0 };
 					// ★0 の「最大」と ★0 のマス: 上の辺の線
 					const edge = (sel) => { let t = 0, h = 0; for (const e of document.querySelectorAll(sel)) { const r = e.getBoundingClientRect(); if (r.top < vc.bottom + 1 || r.bottom > sr.bottom - 1 || r.left < (sel.includes('.vb') ? vc.right + 1 : sr.left - 1) || r.right > sr.right - 1) continue; for (let x = r.left + 2; x < r.right - 1; x++) { t++; if (on(x, r.top)) h++; } } return { n: t, share: t ? +(h / t).toFixed(3) : 0 }; };
-					R.mx0 = edge('.vl th.mx.c0'); R.td0 = edge('.vb td.c0:not(.unk):not(.off)');
+					R.mx0 = edge('.vl th.mx.c0:not(.z0):not(.zs)'); R.td0 = edge('.vb td.c0:not(.unk):not(.off):not(.z0):not(.zs)'); // 赤・青の行は地の色が重なる
 					// 部品の面に線が見えるか（文字のない所も文字の間も数える）
 					const face = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(); let t = 0, h = 0; for (let y = Math.ceil(r.top) + 1; y < r.bottom - 1 && y < img.height; y++) for (let x = Math.ceil(r.left) + 1; x < r.right - 1 && x < img.width; x++) { t++; if (on(x, y)) h++; } return t ? +(h / t).toFixed(3) : 0; });
 					R.tabsOff = face('.tb .tab[aria-pressed="false"]'); R.moreSp = face('#moreBtn');

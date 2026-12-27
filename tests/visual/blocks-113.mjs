@@ -78,7 +78,7 @@ export async function register113(env) {
 				});
 				const nw = w === 375 ? 76 : 112;
 				assert(r.mode === 'star' && r.setText === 'デフォルト' && r.aria === 'レース/周回セット：デフォルト', tag + ' 開くと UmaStar 用の表・「デフォルト」', r);
-				assert(r.cols.join() === nw + ',24' && r.corner === '最大' && !r.chd && r.ef === 0 && !r.eff, tag + ' 名前と最大の2列だけ・効率の列は無い・角は今の「最大」', r.cols);
+				assert(r.cols[0] >= nw && r.cols.slice(1).join() === '24' && r.corner === '最大' && !r.chd && r.ef === 0 && !r.eff, tag + ' 名前と最大の2列だけ・効率の列は無い・角は今の「最大」', r.cols);
 				assert(r.rs === 'def,few,max,cat', tag + ' スキル(行)の並びは今の4つ', r.rs);
 				assert(r.rows === r.own && r.cnt.includes(r.parents + '人') && r.cnt.includes(r.listN + '種') && r.gl === 3, tag + ' 親14人・行はレースのセットの一覧の合計（T115・358）・遺伝子の3行', r.cnt);
 				assert(!r.exam && !/"exam"|"sheet"|"from"/.test(r.exp) && !r.hasFrom, tag + ' 保存データと書き出しに doc.exam・sheet・from が増えない', r.exam);
@@ -121,7 +121,7 @@ export async function register113(env) {
 				assert(IDS.length === 135 && t1.cnt.includes('2人') && t1.cnt.includes('135種') && t1.keys === 135 && t1.named, tag + ' 親2人・135行・135種とも名前が引ける', t1.cnt);
 				assert(t1.fromExam === 2 && t1.sheet && t1.sends === 2, tag + ' 親は sets:[exam]・from:exam、親と祖に sheet が残る・送りの回 2', t1);
 				const nw = w === 375 ? 76 : 112;
-				assert(t1.cols.join() === nw + ',24,26' && t1.hd === '最大,効率', tag + ' 列は 名前・最大・効率 の順（効率は最大の右）', t1.cols);
+				assert(t1.cols[0] >= nw && t1.cols.slice(1).join() === '24,26' && t1.hd === '最大,効率', tag + ' 列は 名前・最大・効率 の順（効率は最大の右）', t1.cols);
 				assert(t1.rs === 'def,few,max,eff' && t1.gl === 0 && !t1.style && !t1.cat && t1.list && !t1.gene && t1.col, tag + ' 並びに「効率の高い順」・遺伝子の行と脚質・分類の欄は無い・「列」がある', t1);
 				await look('01-表-UmaExam');
 				// 効率の値（見えている行）がデータと一致（縮小は小数2桁）
@@ -154,10 +154,10 @@ export async function register113(env) {
 				await look('04-表示の欄');
 				await page.click('#colEff'); await page.waitForTimeout(100);
 				const c2 = await ev(() => ({ cols: [...document.querySelectorAll('.vl colgroup col')].map((c) => parseInt(c.style.width, 10)), eff: !!document.getElementById('sortEff'), ef: document.querySelectorAll('.vl th.ef').length, set: window.__deckAlpha.S.settings.colEff, press: document.getElementById('colEff').getAttribute('aria-pressed'), bp: document.querySelector('.vs').style.backgroundPosition }));
-				assert(c2.cols.join() === nw + ',24' && !c2.eff && c2.ef === 0 && c2.set === false && c2.press === 'false' && c2.bp.startsWith((nw + 24) + 'px'), tag + ' 効率を消すと列が減る（方眼の起点も動く）', c2);
+				assert(c2.cols[0] >= nw && c2.cols.slice(1).join() === '24' && !c2.eff && c2.ef === 0 && c2.set === false && c2.press === 'false' && c2.bp.startsWith((c2.cols[0] + 24) + 'px'), tag + ' 効率を消すと列が減る（方眼の起点も動く）', c2);
 				await page.click('#colMax'); await page.waitForTimeout(100);
 				const c3 = await ev(() => ({ cols: [...document.querySelectorAll('.vl colgroup col')].map((c) => parseInt(c.style.width, 10)), mx: document.querySelectorAll('.vl th.mx').length, btn: document.querySelectorAll('.vc .chd button').length }));
-				assert(c3.cols.join() === String(nw) && c3.mx === 0 && c3.btn === 0, tag + ' 最大も消せる', c3);
+				assert(c3.cols.length === 1 && c3.cols[0] >= nw && c3.mx === 0 && c3.btn === 0, tag + ' 最大も消せる', c3);
 				await page.click('#colMax'); await page.waitForTimeout(60); await page.click('#colEff'); await page.waitForTimeout(100);
 				// 列の設定は開き直しても残る
 				const saved = await ev(async () => (await window.DeckAlpha.store.load()).meta.settings);
@@ -167,22 +167,22 @@ export async function register113(env) {
 				const pick = async (k, idx) => { await page.click('.vh th[data-c="' + idx + '"]'); await page.waitForSelector('#sheetIn [data-pick]'); await page.click('#sheetIn [data-pick="' + k + '"]'); await page.waitForTimeout(100); };
 				await pick('A', 1); await pick('B', 0);
 				const cov1 = await ev(() => { const a = window.__deckAlpha, S = a.S; const n = a.covRows().filter((r) => S.M.famHas(S.M.byId.get(S.A), r.id) || S.M.famHas(S.M.byId.get(S.B), r.id)).length; return { t: document.getElementById('cov').textContent, n }; });
-				assert(cov1.t === cov1.n + '/135充足' && cov1.n > 100, tag + ' 親A・親Bの充足が N/135', cov1);
+				assert(cov1.t === cov1.n + '/135親A＋B' && cov1.n > 100, tag + ' 親A・親Bの充足が N/135', cov1);
 				await look('02-表-親A親Bを選ぶ');
 				await tab('skill');
 				await page.fill('#sf-q', '円弧'); await page.waitForTimeout(350);
 				const cov2 = await ev(() => ({ t: document.getElementById('cov').textContent, cnt: document.querySelector('.vc .cnt') ? document.querySelector('.vc .cnt').textContent : '', miss: document.getElementById('miss').textContent }));
-				assert(/\/135充足$/.test(cov2.t) && cov2.t === cov1.t && !cov2.cnt.includes('135種'), tag + ' 名前で絞っても分母は135（充足も変わらない）', cov2);
+				assert(/\/135親A＋B$/.test(cov2.t) && cov2.t === cov1.t && !cov2.cnt.includes('135種'), tag + ' 名前で絞っても分母は135（充足も変わらない）', cov2);
 				await page.fill('#sf-q', ''); await page.waitForTimeout(350);
 				await tab('skill');
 				// 2組の詳細・親の小窓・スキルの小窓
 				await page.click('#cov'); await page.waitForSelector('#sheetTitle');
 				const det = await ev(() => document.getElementById('sheetIn').innerText);
-				assert(/2組の充足/.test(det) && /\/135/.test(det) && !/（6人の合計）/.test(det) && noFamily(det), tag + ' 2組の詳細は N/135・遺伝子の行が無い', det.slice(0, 60));
+				assert(/親A＋親B/.test(det) && /\/135/.test(det) && !/（6人の合計）/.test(det) && noFamily(det), tag + ' 2組の詳細は N/135・遺伝子の行が無い', det.slice(0, 60));
 				await ev(() => document.getElementById('scrim').click());
 				await page.click('.vh th[data-c="0"]'); await page.waitForSelector('#sheetIn [data-pick]');
 				const ps = await ev(() => { const dts = [...document.querySelectorAll('#sheetIn dl.kv dt')].map((d) => d.textContent); return { dts, tgl: [...document.querySelectorAll('#sheetIn .tgl')].map((x) => x.textContent), t: document.getElementById('sheetIn').innerText }; });
-				assert(ps.dts.includes('セット') && !ps.dts.includes('脚質') && ps.tgl.length > 0 && !/（/.test((ps.t.match(/遺伝子[^\n]*/) || [''])[0].replace(/（6人の合計）/, '')) && noFamily(ps.t), tag + ' 親の小窓: セットの欄を残す（245）・脚質の欄は出さない・対象スキルは序盤などに分ける（237）', ps.dts);
+				assert(ps.dts.includes('セット') && !ps.dts.includes('脚質') && ps.tgl.length > 0 && !/（/.test((ps.t.match(/遺伝子[^\n]*/) || [''])[0].replace(/（6人の合計）/, '')) && noFamily(ps.t), tag + ' 親の小窓: セットの欄を残す（245）・脚質の欄は出さない・対象スキルは段階に分ける（T357）', ps.dts);
 				await ev(() => document.getElementById('scrim').click());
 				await page.click('.vl th[data-r="0"]'); await page.waitForSelector('#sheetTitle');
 				const sk = await ev(() => document.querySelector('#sheetTitle .sub').textContent);
@@ -208,8 +208,8 @@ export async function register113(env) {
 					out.t = document.getElementById('planTree').innerText; out.dock = document.getElementById('cov').textContent;
 					return out;
 				});
-				assert(pl.empty === null && pl.none === '—/135充足', tag + ' 本育成設計: 6人が空なら出さない・合う親がいなければ —/135', pl);
-				assert(pl.oneSide === pl.oneN + '/135充足' && pl.both === pl.bothN + '/135充足' && pl.both !== pl.oneSide, tag + ' 片側だけ合う・両側が合うときの種数', pl);
+				assert(pl.empty === null && pl.none === '—/1356人', tag + ' 本育成設計: 6人が空なら出さない・合う親がいなければ —/135', pl);
+				assert(pl.oneSide === pl.oneN + '/1356人' && pl.both === pl.bothN + '/1356人' && pl.both !== pl.oneSide, tag + ' 片側だけ合う・両側が合うときの種数', pl);
 				await look('05-本育成設計の充足');
 				await ev(() => { const a = window.__deckAlpha; a.S.doc.plans.exam = a.K.emptyPlan(); a.renderAll(); });
 				await tab('plan');
@@ -232,7 +232,7 @@ export async function register113(env) {
 				await page.click('#setBtn'); await page.waitForSelector('.modeline');
 				await page.click('.modeline [data-mode="exam"]'); await page.waitForTimeout(150);
 				const back = await ev(() => { const S = window.__deckAlpha.S; return { A: S.A, B: S.B, open: !document.getElementById('sheet').hidden, cov: document.getElementById('cov').textContent }; });
-				assert(back.A === AB[0] && back.B === AB[1] && !back.open && /\/135充足$/.test(back.cov), tag + ' UmaExam に戻すと親の選択が戻る・小窓は閉じる', back);
+				assert(back.A === AB[0] && back.B === AB[1] && !back.open && /\/135親A＋B$/.test(back.cov), tag + ' UmaExam に戻すと親の選択が戻る・小窓は閉じる', back);
 				// 文に「家系」が無い・横スクロールなし・エラー 0
 				const txt = await ev(() => document.body.innerText);
 				assert(noFamily(txt), tag + ' 画面の文に「家系」が無い');

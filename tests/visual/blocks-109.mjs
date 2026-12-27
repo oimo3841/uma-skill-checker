@@ -87,7 +87,7 @@ export async function register109(env) {
 				const cells = await ev(() => {
 					const st = document.getElementById('stage').getBoundingClientRect(), vc = document.getElementById('vc').getBoundingClientRect(), vh = document.getElementById('vh').getBoundingClientRect();
 					const top = Math.max(st.top, vc.bottom, vh.bottom) + 2, left = Math.max(st.left, vc.right) + 2;
-					return [...document.querySelectorAll('.vb td.c0:not(.unk):not(.off)')].map((t) => { const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, txt: t.textContent.trim() }; })
+					return [...document.querySelectorAll('.vb td.c0:not(.unk):not(.off):not(.z0):not(.zs)') /* 赤・青の行は地の色が重なる */].map((t) => { const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, txt: t.textContent.trim() }; })
 						.filter((r) => r.x >= left && r.y >= top && r.x + r.w <= st.right - 2 && r.y + r.h <= st.bottom - 2).slice(0, 6);
 				});
 				const half = g.lv === 2 ? 15 : 9, res = [];
@@ -115,7 +115,7 @@ export async function register109(env) {
 					// (1) 表の入れ物が中央の領域いっぱいに広がり、方眼を持つ。目の起点は本体の左上
 					const cover = g && g.vs.x <= g.stage.x + 0.5 && g.vs.y <= g.stage.y + 0.5 && g.vs.x + g.vs.w >= g.stage.x + g.stage.w - 0.5 && g.vs.y + g.vs.h >= g.stage.y + g.stage.h - 0.5;
 					const wantSize = lv === 1 ? '9px 9px, 9px 9px' : '15px 15px, 15px 15px';
-					assert(cover && g.size === wantSize && [76, 100, 128, 136, 158, 214].includes(g.gp[0]) && [76, 136].includes(g.gp[1]), tag + ' 親' + n + '人・' + lvName + ': 表の入れ物が中央の領域いっぱいに広がり、マスの 2×2 の目（' + (lv === 1 ? 9 : 15) + 'px）の方眼を持つ', g);
+					assert(cover && g.size === wantSize && g.gp[0] >= 76 /* T357: 名前の列は空きがあれば広がる */ && [76, 136].includes(g.gp[1]), tag + ' 親' + n + '人・' + lvName + ': 表の入れ物が中央の領域いっぱいに広がり、マスの 2×2 の目（' + (lv === 1 ? 9 : 15) + 'px）の方眼を持つ', g);
 					// (2) 表の外の空きに方眼が出ていて、単色の地の所が無い
 					const e = await emptyGrid(g);
 					const hasEmpty = g.table.w < g.stage.w - 24 || g.table.h < g.stage.h - 24; // 表の外に空きがあるはずのとき（親3人は必ず右に空きがある）

@@ -1,4 +1,4 @@
-/* js/deck-alpha-support.js — Deck (αテスト) の「オススメサポ」の計算。未所持スキルを最も多く埋めるサポートカードの組を出す。
+/* js/deck-alpha-support.js — Deck (αテスト) の「オススメサポ」の計算。未所持スキルを最も多く埋める（または効率の合計が最も大きくなる）サポートカードの組を出す。
  * 探索の部品は js/support-engine.js（UmaStar のオススメサポと同じもの）。画面は js/deck-alpha.js。
  *
  * ■ 候補と数え方は UmaStar のオススメサポと同じ:
@@ -9,7 +9,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SUPPORT_JS_VERSION = '2026-12-26a';
+	const DECK_ALPHA_SUPPORT_JS_VERSION = '2026-12-27a';
 	const E = window.UmaSupportEngine;
 	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json'];
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
@@ -50,12 +50,14 @@
 	}
 
 	/**
-	 * 未所持スキルを最も多く埋める組を探す。
+	 * 未所持スキルを最も多く埋める組を探す。eff（スキルの id → 効率）を渡すと、種類数でなく、埋まるスキルの効率の合計が最も大きい組を探す。
 	 *   miss … 未所持スキルの id／all … 一覧のスキルの id 全部／count … 枚数（1〜6）／excluded … 除外したカードの id
 	 * 返り値: { cards: [{ id, title, chara, rarity, type, typeOrder, add（新しく埋まる未所持スキル）, skills（得られるスキル全部） }]（埋まる数の多い順）,
 	 *   got（埋まる種数）, rest（除外していないカードを足せば得られるもの・除外したカードでだけ得られるもの）, never（どのカードでも得られないもの）, partial（締め切りで止めた） }
 	 */
-	async function solve({ miss, all, count, excluded }) {
+	async function solve({ miss, all, count, excluded, eff }) {
+		// 効率は小数第3位まであるので、1000倍の整数で比べる
+		const weight = eff ? (id) => Math.round((eff[id] || 0) * 1000) : () => 1;
 		const { list, byId } = await load();
 		const W = Math.max(1, Math.ceil(miss.length / 32)), idx = new Map(miss.map((id, i) => [id, i]));
 		const mk = (ids) => E.outsideMaskOf(ids.map((id) => idx.get(id)).filter((i) => i !== undefined), W);
@@ -69,11 +71,11 @@
 			byChara.get(c.chara).push(...o);
 		});
 		const groups = [...byChara.keys()].sort().map((key) => ({ key, options: E.outsidePareto(byChara.get(key), canDom).filter((o) => E.outsideMaskPop(o.m) > 0) })).filter((g) => g.options.length);
-		const r = await E.outsideRunAsync(E.outsideEngine(groups, W, count, { friendType: E.OUTSIDE_FRIEND_TYPE, friendMax: E.OUTSIDE_FRIEND_MAX }), E.OUTSIDE_DEADLINE_MS, E.OUTSIDE_SLICE_MS);
+		const r = await E.outsideRunAsync(E.outsideEngine(groups, W, count, { friendType: E.OUTSIDE_FRIEND_TYPE, friendMax: E.OUTSIDE_FRIEND_MAX, weights: eff ? miss.map(weight) : null }), E.OUTSIDE_DEADLINE_MS, E.OUTSIDE_SLICE_MS);
 
 		const left = new Set(miss), want = new Set(all), cards = [];
 		const rem = (r.best ? r.best.picks : []).map((x) => ({ card: byId.get(x.card), skills: skillsOf(byId.get(x.card), x.ref, want) })).sort((a, b) => (a.card.id < b.card.id ? -1 : 1));
-		const gain = (x) => x.skills.filter((id) => left.has(id)).length;
+		const gain = (x) => x.skills.reduce((n, id) => n + (left.has(id) ? weight(id) : 0), 0);
 		while (rem.length) {
 			// 1枚決めるごとに並べ直す（同じ数なら前の並びのまま＝未所持スキルをもともと多く持つカードが先）
 			rem.sort((a, b) => gain(b) - gain(a));

@@ -35,6 +35,8 @@
 	--dk-blue-bg: var(--uma-card-type-1-bg); --dk-blue-bd: var(--uma-card-type-1-border); --dk-blue-tx: var(--uma-card-type-1-text);
 	--dk-red-bg: var(--uma-card-type-2-bg); --dk-red-bd: var(--uma-card-type-2-border); --dk-red-tx: var(--uma-card-type-2-text);
 	--dk-green-bg: var(--uma-card-type-5-bg); --dk-green-bd: var(--uma-card-type-5-border); --dk-green-tx: var(--uma-card-type-5-text);
+	/* 行の地: だれも持たない（薄い赤）・サポカで確保できる（薄い青） */
+	--gp-none: rgba(214, 72, 60, .17); --gp-sup: rgba(38, 118, 214, .17);
 	--dk-cat-scenario: #7F77DD; --dk-cat-outside: #1D9E75; --dk-cat-factor: #D85A30; --dk-cat-other: #888780;
 	/* 共通のトークン（css/tokens.css）をこのページの中だけ差し替える */
 	--uma-surface: var(--gp-paper);
@@ -63,6 +65,7 @@
 	--gp-unk: #9aa59e;
 	--gp-scrim: rgba(0, 0, 0, .6);
 	--gp-off: #5b645e; --gp-off-bg: #1c211d;
+	--gp-none: rgba(224, 96, 84, .26); --gp-sup: rgba(84, 156, 240, .28);
 	--dk-cat-scenario: #AFA9EC; --dk-cat-outside: #5DCAA5; --dk-cat-factor: #F0997B; --dk-cat-other: #B4B2A9;
 }
 
@@ -349,11 +352,21 @@ canvas.ov { display: block; }
 .list { display: flex; flex-direction: column; font-size: 13px; }
 .list > div, .list > button, .list > a { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--gp-line); padding: 6px 0; min-height: 44px; background: transparent; border-left: 0; border-right: 0; border-top: 0; text-align: left; width: 100%; color: inherit; text-decoration: none; }
 .list .sc { font-family: var(--dk-mono); font-size: 12px; color: var(--gp-sub); white-space: nowrap; }
-.rec { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; border-bottom: 1px solid var(--gp-line); padding: 6px 0; font-size: 13px; }
-.rec .sc { grid-column: 1; font-family: var(--dk-mono); font-size: 12px; color: var(--gp-sub); }
-.rec .btn { grid-row: 1 / span 2; }
+/* 親を並べる行（おすすめ・2組を探す・空いた枠）: 数 → 名前 → 小さなボタン。行全体が押せる */
+.recs { display: flex; flex-direction: column; border-top: 1px solid var(--gp-line); }
+.rec2 { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; width: 100%; min-height: 52px; padding: 4px 0; border: 0; border-bottom: 1px solid var(--gp-line); background: transparent; color: var(--gp-ink); text-align: left; font-size: 13px; line-height: 1.35; }
+.rec2 .rn { font-family: var(--dk-mono); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--gp-sub); white-space: nowrap; }
+.rec2 .rn b { font-size: 26px; line-height: 1; color: var(--gp-ink); letter-spacing: -.02em; }
+.rec2 .rt { min-width: 0; display: flex; flex-direction: column; }
+.rec2 .rt.two > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec2 .pl { color: var(--gp-sub); margin-right: 2px; }
+.rec2 .rs, .rec2 .ro { font-size: 11px; color: var(--gp-sub); }
+.rec2 .go { border: 1px solid var(--gp-ink); border-radius: var(--uma-r-tool, 3px); padding: 0 8px; min-width: 64px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+@media (hover: hover) { .rec2:hover .go { background: var(--gp-sel); color: var(--gp-sel-text); } }
+@media (max-width: 720px) { .rec2 { grid-template-columns: 74px minmax(0, 1fr) auto; column-gap: 6px; } .rec2 .go { padding: 0 5px; min-width: 54px; } .rec2 .mono.small { font-size: 10px; } }
+@media (min-width: 721px) { .rec2 { min-height: 44px; } .rec2 .rt.two { flex-direction: row; align-items: baseline; gap: 6px; } .rec2 .rt.two .rs { margin-left: auto; } }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(110px + env(safe-area-inset-bottom)); background: var(--gp-ink); color: var(--gp-paper); border: 0; font-size: 13px; padding: 8px 14px; z-index: 50; max-width: 92vw; }
-.toast.has-act { width: max-content; }   /* 左端を画面の中央に置くので、指定しないと幅が半分までになり、ボタンが折り返す */
+.toast { width: max-content; }   /* 左端を画面の中央に置くので、指定しないと幅が半分までになり、折り返す */
 .toast .toast-act { margin: 0 -6px 0 12px; vertical-align: middle; min-height: 32px; padding: 0 12px; border: 0; background: var(--gp-paper); color: var(--gp-ink); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .nudge { display: inline-flex; align-items: center; gap: 4px; border: 1px dashed var(--gp-band-text); background: transparent; color: var(--gp-band-text); padding: 0 8px; min-height: 30px; font-size: 12px; white-space: nowrap; font-weight: 700; }
 .nudge.ok { border-style: solid; border-color: var(--gp-band-line); color: var(--gp-band-sub); font-weight: 400; }
@@ -553,7 +566,7 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2026-12-26b"; }
+:root { --deck-alpha-css-version: "2026-12-27a"; }
 
 /* オススメサポの小窓: 1枚を2行（アイコン・名前・種数／得られるスキル）にし、右端に × */
 .sheet .suph { flex-wrap: nowrap; white-space: nowrap; }
@@ -578,6 +591,60 @@ details.fold[open] > summary::before { content: "▾"; }
 
 /* 読み取り要確認（親の見出しの「！」と、親の小窓の欄） */
 .vh th { position: relative; }
-.vh th .ck { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid #f59e0b; border-radius: 50%; background: var(--uma-warn-bg); color: var(--uma-warn-text); font-size: 10px; font-weight: 700; line-height: 12px; text-align: center; pointer-events: none; }
+.vh th .ck { position: absolute; top: 0; left: 0; width: 100%; height: 10px; background: #f59e0b; color: #1b1f1c; font: 700 8px/10px sans-serif; text-align: center; pointer-events: none; }
+.vh th .cn { margin-top: 1px; padding-top: 1px; line-height: 1.1; }
 .ckbox { border: 1px solid var(--uma-warn-border); border-radius: 8px; background: var(--uma-warn-bg); color: var(--uma-warn-text); padding: 8px 10px; margin: 8px 0; font-size: 13px; }
 .ckbox p { margin: 0 0 6px; }
+
+/* 行の地: z0＝だれも持たない（赤）・zs＝反映中のサポカで確保できる（青）。親が持つマスの緑はそのまま */
+.vl th.z0, .vb td.z0 { background-color: var(--gp-none); }
+.vl th.zs:not(.mx), .vl th.mx.c0.zs, .vb td.c0.zs { background-color: var(--gp-sup); }
+.vl th.mx.c0.z0, .vl th.mx.c0.zs { color: var(--gp-ink); }
+
+/* 下の帯のボタンはいつも全部出す。まだ使えないものは破線と薄い字 */
+.dock .btn { gap: 0; }
+.dock .tag span + span { margin-left: -5px; }
+.dock [aria-disabled="true"] { border-color: var(--gp-band-line); border-style: dashed; color: var(--gp-band-sub); }
+@media (max-width: 720px) {
+	/* スマホは1段に並べ、字を2行にする */
+	.dock .r2 { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+	.dock .r2 > button { flex-direction: column; gap: 0; padding: 0; min-height: 40px; font-size: 11px; line-height: 1.25; }
+	.dock .r2 > button span + span { margin-left: 0; }
+	.dock .r2 > .tag::before { display: none; }
+}
+/* 帯の数（反映中）: 「親＋サポカ/分母」。サポカは青い字 */
+.cv2 { display: inline-flex; align-items: flex-start; }
+.cv2 small { letter-spacing: 0; }
+.cv2 i { font-style: normal; font-size: 14px; line-height: 20px; }
+.cov .cs, .cov .cs small { color: #a9d2ff; }
+@media (min-width: 721px) { .cov { margin-right: 8px; } }
+@media (max-width: 720px) { .cov { font-size: 17px; } .cv2 i { font-size: 12px; line-height: 17px; } }
+
+/* 幅の狭いスマホ: 上の帯の「技能試験」を最後まで出す */
+@media (max-width: 380px) { .hd { gap: 4px; padding-left: 8px; padding-right: 8px; } .hd .nudge { padding: 0 4px; font-size: 11px; } .hd .rsel { padding: 0 5px; } .hd h1 { font-size: 14px; letter-spacing: 0; } .hd h1 .small { font-size: 11px; } }
+/* 凡例: 1行に収める（反映中は「サポ」が増える） */
+@media (max-width: 720px) { .it .legend { gap: 5px; font-size: 10.5px; } .legend .sw { margin-right: 2px; } }
+@media (max-width: 400px) { .it .legend:has(#lgSup:not([hidden])) { gap: 3px; font-size: 10px; } .legend:has(#lgSup:not([hidden])) .sw { width: 10px; height: 10px; margin-right: 1px; } }
+/* スマホの小窓: 下の余白はボタンの帯の側で持つ（帯の下に行がのぞかないように） */
+@media (max-width: 720px) {
+	.sheet, .sheet:has(.xout) { padding-bottom: 0; }
+	.sheet .acts { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+	.sheet:has(.xout) .acts { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+
+/* オススメサポの見出し: 数と効率（2行）・「種類数｜効率」・枚数 */
+.suph .sup2 { display: inline-flex; flex-direction: column; font: 400 11px/1.25 var(--dk-mono); }
+.sup2 b { font-weight: 400; }
+.suph .supby { margin-left: auto; }
+.suph .supby button { min-height: 32px; padding: 0 8px; font-size: 12px; }
+.suph .supby + .sel { margin-left: 0; }
+@media (max-width: 720px) { .suph { gap: 6px; } .suph .supby button { min-height: 36px; padding: 0 6px; } .suph .sel { min-height: 36px; } }
+.supg small { font-weight: 400; font-size: 10.5px; color: var(--gp-sub); margin-left: 5px; }
+
+/* 対象スキル（技能試験の表）: 効率の3段階 */
+.tgt.eftier { gap: 6px; }
+.eftier .tgr { grid-template-columns: 6.6em 1fr; }
+.kv dd.kvwide { grid-column: 2; }
+@media (max-width: 720px) { .kv dd.kvwide { grid-column: 1 / -1; } }
+.eftier .tgl { letter-spacing: 0; color: var(--gp-ink); }
+.eftier .tgl small { display: block; font-weight: 400; font-size: 10.5px; color: var(--gp-sub); }
