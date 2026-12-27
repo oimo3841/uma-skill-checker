@@ -37,7 +37,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-27b';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-27c';
 
 /* ============================================================
  * 画面の土台
@@ -239,8 +239,28 @@ function syncUploadBar() {
 	document.body.classList.toggle('has-upload-bar', shown);
 }
 
-/** 因子選択のタブを見ているか（このタブは UmaStar だけにある。UmaExam には factorSelectTab が無い） */
+/** 因子選択のタブを見ているか */
 function factorSelectOn() { return typeof factorSelectTab !== 'undefined' && factorSelectTab; }
+
+/** 因子選択のタブの、選択肢ごとの文字を読む（親A・親B の OCR と同じ読み取り）。loadData … 照合に使うデータの読み込み。戻り値 [{ lines, rows: 灰色の札の並び（行の鍵） }] */
+async function readFactorSelectLines(options, signal, loadData) {
+	const stop = () => { if (signal && signal.aborted) throw new DOMException('取り消し', 'AbortError'); };
+	const pool = window.UmaOcrPool ? await UmaOcrPool.open() : null;
+	if (!pool) throw new Error('OCR のエンジンを用意できない');
+	try {
+		const out = [];
+		for (const op of options) {
+			stop();
+			const res = await processPersonImages(pool.worker(() => {}), op.files, op.label, true, true, false, null);
+			const rows = [];
+			res.geometry.forEach((g, i) => ((g && g.rows) || []).forEach((_, j) => rows.push(i + ':' + j)));
+			out.push({ lines: res.lines, rows: rows });
+		}
+		stop();
+		await loadData();
+		return out;
+	} finally { pool.close(); }
+}
 
 function applySkillResultTab() {
 	const wrap = document.getElementById('skillres-wrap');
@@ -250,7 +270,6 @@ function applySkillResultTab() {
 	document.body.classList.toggle('skillres-on', skillResultTab || fsel);
 	if (document.body.classList.contains('fsel-on') !== fsel) {
 		document.body.classList.toggle('fsel-on', fsel);
-		applyUploadMode();
 		if (fsel) UmaFactorSelectPanel.show();
 	}
 	if (typeof syncUploadBar === 'function') syncUploadBar();
@@ -259,14 +278,12 @@ function applySkillResultTab() {
 const PROCESS_BTN_LABEL = { shot: 'OCR処理＋画像結合を開始する', video: 'OCR処理を開始する' };
 
 function syncUploadModeDisabled() {
-	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.disabled = !!videoBusy || (factorSelectOn() && b.getAttribute('data-upload-mode-btn') === 'shot'); });
+	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.disabled = !!videoBusy; });
 }
 
 function applyUploadMode() {
-	// 因子選択のタブは動画だけ。見ている間は「動画」として出し、「静止画」を押せなくする（選んである入れ方は変えない）
-	const mode = factorSelectOn() ? 'video' : uploadMode;
-	document.body.setAttribute('data-upload-mode', mode);
-	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.setAttribute('aria-pressed', String(b.getAttribute('data-upload-mode-btn') === mode)); });
+	document.body.setAttribute('data-upload-mode', uploadMode);
+	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.setAttribute('aria-pressed', String(b.getAttribute('data-upload-mode-btn') === uploadMode)); });
 	syncUploadModeDisabled();
 	syncProcessBtnLabel();
 	// 引き出しの「画像を更新」の案内の文の「」の中も、下のボタンの名前に合わせる
@@ -302,7 +319,7 @@ function initVideoEntry() {
 }
 
 function setUploadMode(mode) {
-	if (videoBusy || factorSelectOn() || mode === uploadMode) return;
+	if (videoBusy || mode === uploadMode) return;
 	uploadMode = mode === 'video' ? 'video' : 'shot';
 	writeStored(UPLOAD_MODE_STORAGE_KEY, uploadMode);
 	PERSON_SETS.forEach((set, i) => clearCaptureStage(i));
