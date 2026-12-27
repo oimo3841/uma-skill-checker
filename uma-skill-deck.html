@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
 	<meta charset="UTF-8" />
+	<!-- 動かすのは、このサイトに置いたプログラムだけ。最初のプログラムより前に書く（後ろに書くと、前の分に効かない）。 -->
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<!-- 画面の色（ライト／ダーク）。CSS より先に、同期で読む（<html> の data-theme を本文の描画より前に付けるため。中身は js/theme.js の冒頭） -->
 	<script src="js/theme.js?v=2026-12-23a"></script>
@@ -15,19 +17,19 @@
 	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23b" />
 	<link rel="stylesheet" href="css/common.css?v=2026-12-23b" />
 	<link rel="stylesheet" href="css/shell.css?v=2026-12-23b" />
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss-browser/4.1.11/index.global.js"></script>
+	<script src="third_party/tailwindcss-browser/4.1.11/index.global.js"></script>
 	<!-- Tailwind の dark: を、OS の設定ではなく <html data-theme> に従わせる。いまは dark: を1件も使っていない（色はパレット変数の上書きで替える）。
 	     将来だれかが dark: を書いたときに、利用者の選択を無視して OS に従ってしまわないための1行 -->
 	<style type="text/tailwindcss">@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));</style>
-	<!-- Lucide Icons（2026-10-27: 版を固定。1.62.0 は固定した日の @latest と同じ中身。上げるときは special.html・exam.html も一緒に） -->
-	<script src="https://unpkg.com/lucide@1.62.0/dist/umd/lucide.min.js"></script>
+	<!-- Lucide Icons（版を上げるとアイコン名が変わって崩れることがある。上げるときは special.html・exam.html も一緒に） -->
+	<script src="third_party/lucide/1.62.0/lucide.min.js"></script>
 	<!-- 共有モジュール（データ層・テンプレート管理UI・レコード書き込み。special.htmlのDeck連携モードと共有） -->
 	<script src="js/uma-skill-deck-styles.js?v=2026-12-26a"></script>
 	<script src="js/support-engine.js?v=2026-12-27a"></script>
 	<script src="js/uma-skill-deck-core.js?v=2026-12-27a"></script>
-	<script src="js/uma-skill-deck.js?v=2026-12-23c"></script>
+	<script src="js/uma-skill-deck.js?v=2026-12-27a"></script>
 	<style>
-		/* Tailwind の hidden と同義。CDNを読めなかった場合でも非表示要素が
+		/* Tailwind の hidden と同義。Tailwind を読めなかった場合でも非表示要素が
 		   全部見えてしまわないための保険で、このページは意図的に残している。
 		   （css/common.css にも html:not(.uma-tw-ready) 限定の同趣旨の保険があるが、
 		     こちらは常時有効。このページには hidden と sm:inline を併記した要素が

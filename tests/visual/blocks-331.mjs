@@ -175,17 +175,17 @@ export async function register331({ block, assert, browser, base, openPage, seed
 		await ctx.close();
 	});
 
-	for (const file of PAGES) await block('T331(8) ' + file + ': 外部の部品を読めないとき、開いた直後に知らせの箱が出ない', async () => {
+	for (const file of PAGES) await block('T331(8) ' + file + ': 部品（third_party/）を読めないとき、開いた直後に知らせの箱が出ない', async () => {
 		const ctx = await browser.newContext({ viewport: { width: 1280, height: 850 } });
 		const page = await ctx.newPage();
-		await page.route((u) => u.hostname !== '127.0.0.1', (r) => r.abort());
+		await page.route((u) => u.hostname !== '127.0.0.1' || u.pathname.includes('/third_party/'), (r) => r.abort());
 		await page.goto(base + '/' + file, { waitUntil: 'load' });
 		const look = () => page.evaluate(() => { const t = document.getElementById('toast'); return { shown: t.getClientRects().length > 0, text: document.getElementById('toast-message').textContent }; });
 		const a = await look();
 		assert(!a.shown && a.text === '', 'T331(8) ' + file + ' 開いた直後は箱も字も出ない', a);
 		await page.waitForFunction(() => document.getElementById('toast-message').textContent !== '', null, { timeout: 15000 });
 		const z = await look();
-		assert(z.shown && z.text.startsWith('表示に必要な外部ファイルを読み込めませんでした'), 'T331(8) ' + file + ' 理由の案内は出る', z);
+		assert(z.shown && z.text === '表示に必要なファイルを読み込めませんでした。ページを再読み込みしてください。', 'T331(8) ' + file + ' 理由の案内は出る', z);
 		await ctx.close();
 	});
 }

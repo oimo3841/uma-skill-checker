@@ -111,7 +111,7 @@ export async function register308({ block, assert, browser, base, openPage }) {
 			assert(r.ok.join() === 'true,0', 'T308(2) ' + file + ' 版が合っていれば何も出さない', r.ok);
 			assert(r.bad[0] === false && r.bad[2].startsWith('css/tokens.css が古い版です（読込:2000-01-01a / 期待:') && r.bad[2].endsWith('。css/shell.css を読み込めていません。キャッシュを消して再読み込みしてください。') && r.bad[1] === '[' + P.name + '] ' + r.bad[2],
 				'T308(2) ' + file + ' 古い版・読めないファイルの名前を知らせ、記録にはツールの名前が付く', r.bad);
-			assert(r.tw[0] === false && r.tw[2].startsWith('表示に必要な外部ファイルを読み込めませんでした。') && r.tw[1] === '[' + P.name + '] ' + r.tw[2] && r.twOk.join() === 'true,0', 'T308(2) ' + file + ' 外部の見た目が読めないときも同じ・読めたら印を付ける', { tw: r.tw, ok: r.twOk });
+			assert(r.tw[0] === false && r.tw[2] === '表示に必要なファイルを読み込めませんでした。ページを再読み込みしてください。' && r.tw[1] === '[' + P.name + '] ' + r.tw[2] && r.twOk.join() === 'true,0', 'T308(2) ' + file + ' Tailwind が読めないときも同じ・読めたら印を付ける', { tw: r.tw, ok: r.twOk });
 			assert(r.refresh.ready === 'true,false,ready,true,false,ready,true,画像を更新' && r.refresh.same === 'true,true,same,true,true,same,true,画像を更新' && r.refresh.stale === 'true,true,stale,false,true,stale,false,画像を更新',
 				'T308(2) ' + file + ' 「画像を更新」が押せるのは設定が変わったときだけ・やり直しが要るときだけ案内が出る', r.refresh);
 			assert(r.stitching === 'true,true,ready,true,true,ready,true,画像を更新' && r.videoBusy === 'true,更新中…', 'T308(2) ' + file + ' 結合中・読み取り中は押せない', { s: r.stitching, v: r.videoBusy });

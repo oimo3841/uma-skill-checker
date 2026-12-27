@@ -268,7 +268,7 @@ node tests/skillset/build-blurry-truth.mjs --set=2026-09-12a --universe=2026-09-
 - **ブラウザの使い方** `lib/browser.mjs` / `lib/ocr.mjs`
   Node には PNG デコーダも canvas も無いので、既存の tests/ocr と同じくヘッドレス
   ブラウザの中で処理する。OCR は `fixtures/ocr-host.html` を開き、special.html と
-  同じ版の Tesseract.js（CDN）と `js/common.js` を読む。**照合ロジックは複製しない。**
+  同じ `third_party/` の Tesseract.js と `js/common.js` を読む。**照合ロジックは複製しない。**
 - **Node から common.js を使う** `lib/common-in-node.mjs`
   `js/common.js` は読み込み時に関数と定数を定義するだけ（DOM に触るのは関数の中だけ）
   なので、`vm` で評価すればブラウザ無しで正規化・距離判定を呼べる。
@@ -280,7 +280,7 @@ node tests/skillset/build-blurry-truth.mjs --set=2026-09-12a --universe=2026-09-
 
 ## ネットワークとブラウザ
 
-- OCRエンジン（tesseract.js）と日本語辞書は CDN から取るため**ネットワーク接続が必要**。
+- OCRエンジン（tesseract.js）と日本語辞書は `third_party/` から読む（ネットワーク接続は要らない）。
 - 動画の復号には、この環境では **Google Chrome**（`channel: 'chrome'`）が要る。
   受け取った iPhone の画面収録は HEVC(hvc1) で、Playwright 同梱の Chromium は
   proprietary codec を持たない。同梱 Chromium でも「読めた」ように見える

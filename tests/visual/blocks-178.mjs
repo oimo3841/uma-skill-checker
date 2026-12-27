@@ -122,7 +122,8 @@ export async function register178(env) {
 			if (Array.isArray(v)) return v.map((x) => ser(x, d + 1));
 			const o = {}; for (const k of Object.keys(v).sort()) { const x = ser(v[k], d + 1); if (x !== undefined) o[k] = x; } return o;
 		};
-		const g = (n) => { try { return eval(n); } catch (e) { return undefined; } };
+		const at = { personLines: () => personLines, personResults: () => personResults, personGreen: () => personGreen, personTop: () => personTop, personMelop: () => personMelop, devGeometry: () => devGeometry };
+		const g = (n) => { try { return at[n](); } catch (e) { return undefined; } };   // await のあとの eval はページの CSP が止める
 		return { ok, progress, lines: JSON.stringify(ser(g('personLines'), 0)), results: JSON.stringify(ser(g('personResults'), 0)),
 			green: JSON.stringify(ser(g('personGreen'), 0)), top: JSON.stringify(ser(g('personTop'), 0)), melop: JSON.stringify(ser(g('personMelop'), 0)),
 			nLines: (g('personLines') || []).map((l) => (l ? l.length : null)),
@@ -157,7 +158,7 @@ export async function register178(env) {
 		}
 		const sp = read('special.html');
 		const sk = (/async function runSkillsetScreenshots[\s\S]*?\n\t\t}\n/.exec(sp) || [''])[0];
-		assert(sk.length > 0 && /Tesseract\.createWorker\(\)/.test(sk) && !/UmaOcrPool/.test(sk), 'T185(1) スキルセットの OCR（runSkillsetScreenshots）は池を使わず今までどおり1本を作る');
+		assert(sk.length > 0 && /Tesseract\.createWorker\(ocrEngineOptions\(\)\)/.test(sk) && !/UmaOcrPool/.test(sk), 'T185(1) スキルセットの OCR（runSkillsetScreenshots）は池を使わず今までどおり1本を作る');
 		assert(!/UmaOcrPool/.test(read('js/skillset-ocr.js')), 'T185(1) skillset-ocr.js は池を使わない');
 		assert(jsErrors(errors).length === 0, 'T185(1) エラー0', errors.slice(0, 3));
 		await ctx.close();

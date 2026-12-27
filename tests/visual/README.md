@@ -79,7 +79,7 @@ npm run test:visual:capture -- after --compare   # 変更後＋前後比較画�
 |---|---|
 | `lib/serve.mjs` | テスト用の静的サーバ。`file://` だと JSON の fetch が CORS で落ちるため |
 | `lib/fixtures.mjs` | 代表データと、ページを開く／結果表を作るヘルパー |
-| `run-smoke.mjs` | 機能スモークテスト。版ずれ警告とCDN遮断時の案内が出ることも確認する |
+| `run-smoke.mjs` | 機能スモークテスト。版ずれ警告と、Tailwind を読めないときの案内が出ることも確認する |
 | `run-verify.mjs` | 納品前チェック。**リポジトリ実ファイルだけ**を見る（数え方を直したら `npm run test:verify-self`） |
 | `../refactor/` | 動きが変わっていないことを確かめる道具（コメントの整理・関数の移動のとき）。使い方は `tests/refactor/README.md` |
 | `run-capture.mjs` | スクリーンショットと前後比較画像 |

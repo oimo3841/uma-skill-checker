@@ -18,7 +18,7 @@
  */
 (function () {
 	'use strict';
-	const OCR_POOL_JS_VERSION = '2026-12-23a';
+	const OCR_POOL_JS_VERSION = '2026-12-27a';
 	const PARAMS = { tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300' };
 	const IDLE_MS = 5 * 60 * 1000;
 
@@ -64,7 +64,7 @@
 	function libNow() { return (typeof window !== 'undefined' && window.Tesseract) || null; }
 
 	async function makeEngine(lib) {
-		const w = await lib.createWorker();
+		const w = await lib.createWorker(ocrEngineOptions());
 		try {
 			await w.loadLanguage('jpn');
 			await w.initialize('jpn');

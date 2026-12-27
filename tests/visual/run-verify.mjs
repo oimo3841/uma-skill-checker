@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { REPO_ROOT } from './lib/serve.mjs';
 import { classes, lostSelectors } from './lib/selector-assets.mjs';
@@ -834,6 +835,30 @@ console.log('\n=== 14. 更新履歴の書き忘れ ===');
 	const r = await updateLog;
 	console.log(r.out.split('\n').filter((l) => !l.startsWith('=== ')).join('\n'));
 	check(r.ok, '製品を変えた作業には、更新履歴の行（js/update-log.js）か、載せない理由がある');
+}
+
+console.log('\n=== 15. 外の部品（third_party/）と、ページの守りの設定 ===');
+// 部品は配布元のままの中身で持つ（1バイトでも変わると OCR の結果や見た目が変わりうる）。ページは部品を外から読まない。
+{
+	const DIR = 'third_party';
+	const walk = (d) => fs.readdirSync(path.join(REPO_ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
+	const sums = new Map(read(DIR + '/SHA256SUMS').split(/\r?\n/).filter(Boolean).map((l) => [DIR + '/' + l.slice(66), l.slice(0, 64)]));
+	const parts = walk(DIR).filter((f) => !/\/(README\.md|SHA256SUMS)$|LICENSE\.txt$/.test(f));
+	const bad = parts.filter((f) => sums.get(f) !== crypto.createHash('sha256').update(fs.readFileSync(path.join(REPO_ROOT, f))).digest('hex'));
+	check(parts.length > 0 && bad.length === 0 && [...sums.keys()].every((f) => parts.includes(f)), '部品 ' + parts.length + 'ファイルの中身が SHA256SUMS のとおり', bad.length ? bad : undefined);
+	const eol = spawnSync('git', ['check-attr', 'text', '--', parts[0]], { cwd: REPO_ROOT, encoding: 'utf8' }).stdout || '';
+	check(/: unset\s*$/.test(eol), '部品の改行を Git が変えない（.gitattributes の -text）');
+	for (const p of ['special.html', 'exam.html', 'uma-skill-deck.html']) {
+		const s = read(p), meta = s.search(/<meta http-equiv="Content-Security-Policy"/), first = s.search(/<(script|style|link)\b/);
+		check(meta > 0 && meta < first, p + ' の守りの設定（CSP）が、最初の読み込みより前にある');
+		const outside = [...s.matchAll(/<(?:script|link|img|iframe|source)\b[^>]*?\b(?:src|href)="((?:https?:)?\/\/[^"]+)"/g)].map((m) => m[1]).filter((u) => !u.startsWith('https://oimo3841.github.io/'));
+		check(outside.length === 0, p + ' が外から部品を読まない', outside.length ? outside : undefined);
+		const lost = [...s.matchAll(/\b(?:src|href)="(third_party\/[^"?]+)"/g)].map((m) => m[1]).filter((f) => !sums.has(f));
+		check(lost.length === 0, p + ' が読む部品が third_party/ にある', lost.length ? lost : undefined);
+	}
+	const made = [...sums.keys()].length && ['workerPath', 'corePath', 'langPath'].every((k) => read('js/ocr-page-shared.js').includes(k + ':'));
+	const bare = ['special.html', 'exam.html', 'js/ocr-pool.js'].filter((f) => /createWorker\(\s*\)/.test(read(f)));
+	check(made && bare.length === 0, 'OCR のエンジンを作る所は、どれも自分のサイトの読み先（ocrEngineOptions）を渡す', bare.length ? bare : undefined);
 }
 
 if (warnings.length > 0) {

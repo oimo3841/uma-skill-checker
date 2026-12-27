@@ -11,7 +11,7 @@
  */
 
 // このファイルの版。ツール上部の「読み込み状況」に出す。HTML側の ?v= と必ず一致させる。
-const UMA_SKILL_DECK_JS_VERSION = '2026-12-23c';
+const UMA_SKILL_DECK_JS_VERSION = '2026-12-27a';
 
 // 読み込むべき共通CSS（tokens.css・common.css・shell.css）の版。3ファイルで1つの版。
 // 古い版がキャッシュに残ったまま新しいHTMLが読まれると、
@@ -34,11 +34,10 @@ function loadedCommonCssVersion() {
 }
 
 	/* ============================================================
-	 * 外部スタイル（Tailwind CDN）の読み込み確認
+	 * Tailwind の読み込み確認
 	 *
 	 * このページの見た目の大半は Tailwind のユーティリティに依存している。
-	 * CDNが落ちている・広告ブロッカーや社内プロキシに遮断されている場合、
-	 * 読み込みに失敗して表示が崩れる。利用者が原因を推測できないため、
+	 * 読み込みに失敗すると表示が崩れ、利用者は原因を推測できないため、
 	 * 検出して案内を出す。
 	 *
 	 * Tailwind v4 は :root にテーマ変数（--spacing など）を定義するので、
@@ -60,8 +59,7 @@ function loadedCommonCssVersion() {
 			setTimeout(function () { verifyTailwindLoaded(remainingTries - 1); }, 800);
 			return;
 		}
-		const msg = '表示に必要な外部ファイルを読み込めませんでした。ページを再読み込みしてください。'
-			+ '広告ブロッカーや社内ネットワークが cdnjs.cloudflare.com を遮断している場合は、許可設定が必要です。';
+		const msg = '表示に必要なファイルを読み込めませんでした。ページを再読み込みしてください。';
 		console.warn('[UmaSkill Deck] ' + msg);
 		showToast(msg);
 	}

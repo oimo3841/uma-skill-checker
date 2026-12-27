@@ -14,7 +14,7 @@
 // ケース名・スキル名はこのファイルに書かない（test:stitch の expect.json と同じ考え方）。
 //
 // 育成ウマ娘のデータ（data/training-umamusume.json）を fetch するので、file:// ではなく http で開く。
-// OCR エンジン（tesseract.js）と日本語辞書は CDN から取るので、ネットワーク接続が要る。
+// OCR エンジン（tesseract.js）と日本語辞書は third_party/ から読む（ネットワーク接続は要らない）。
 
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
@@ -77,7 +77,7 @@ async function runInPage({ files, degrade }) {
 			return new File([b], f.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' });
 		}));
 	}
-	const worker = await Tesseract.createWorker();
+	const worker = await Tesseract.createWorker(ocrEngineOptions());
 	await worker.loadLanguage('jpn');
 	await worker.initialize('jpn');
 	// special.html の processImages() と同じ設定

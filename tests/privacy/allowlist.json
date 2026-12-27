@@ -30,6 +30,18 @@
 			"rule": "mydrive",
 			"match": "マイドライブ",
 			"reason": "23セッション目の commit（個人情報の走査の機械化）のメッセージ本文が、検査する規則の名前として「マイドライブ」と書いたもの。パスの一部ではなく、Google ドライブ共通の既定フォルダ名。push 済みで直せないので、このコミットだけ免除する。以後のコミットメッセージには規則名も書かない。"
+		},
+		{
+			"file": "third_party/tesseract.js-core/4.0.2/tesseract-core-simd.wasm.js",
+			"rule": "unix-home",
+			"match": "/home/",
+			"reason": "配布元のままの部品の中の、作り物の置き場所の名前（Emscripten の既定の /home/web_user）。人のフォルダではない。中身は SHA256SUMS で固定している"
+		},
+		{
+			"file": "third_party/tesseract.js-core/4.0.2/tesseract-core.wasm.js",
+			"rule": "unix-home",
+			"match": "/home/",
+			"reason": "配布元のままの部品の中の、作り物の置き場所の名前（Emscripten の既定の /home/web_user）。人のフォルダではない。中身は SHA256SUMS で固定している"
 		}
 	]
 }

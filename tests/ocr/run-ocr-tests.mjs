@@ -47,8 +47,9 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { startServer } from '../visual/lib/serve.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -112,7 +113,7 @@ async function resolveBaseDictionary(browser, arg) {
 		// 実際に exam.html を開いて定数を読む（持ち方が名前の配列から {id, name} に
 		// 変わっても追従できるように、どちらの形でも名前だけを取り出す）。
 		const page = await browser.newPage();
-		await page.goto(pathToFileURL(path.join(ROOT, 'exam.html')).href, { waitUntil: 'load' });
+		await page.goto(srv.base + '/exam.html', { waitUntil: 'load' });
 		const names = await page.evaluate(() =>
 			EXAM_SKILL_LIST.map((s) => (typeof s === 'string' ? s : s.name)));
 		await page.close();
@@ -214,7 +215,7 @@ async function runOcrInPage({ files, groupLabel, useStitched, dictNames, errDict
 
 	let worker = null;
 	try {
-		worker = await Tesseract.createWorker();
+		worker = await Tesseract.createWorker(ocrEngineOptions());
 		await worker.loadLanguage('jpn');
 		await worker.initialize('jpn');
 		await worker.setParameters({
@@ -311,12 +312,16 @@ async function runOcrInPage({ files, groupLabel, useStitched, dictNames, errDict
 	return out;
 }
 
+// ページは http で開く（file:// では、ページの守りの設定〔CSP〕の 'self' と OCR の部品の読み込みが製品と同じにならない）
+let srv = null;
+
 async function main() {
 	const cases = await discoverCases();
 	if (cases.length === 0) {
 		console.log(`[警告] ${TEST_IMAGES_DIR} にテストケースが見つかりません。`);
 		return;
 	}
+	srv = await startServer();
 	const browser = await chromium.launch();
 	const { names: dictNames, catalogNames, catalogs } = await resolveDictionary(browser);
 	const page = await browser.newPage();
@@ -327,7 +332,7 @@ async function main() {
 		if (m.type() === 'error') consoleErrors.push(m.text());
 	});
 	page.on('requestfailed', (r) => consoleErrors.push(`[requestfailed] ${r.url()} : ${r.failure()?.errorText}`));
-	await page.goto(pathToFileURL(path.join(ROOT, PAGE_NAME)).href, { waitUntil: 'load' });
+	await page.goto(srv.base + '/' + PAGE_NAME, { waitUntil: 'load' });
 
 	console.log(`対象ページ: ${PAGE_NAME}`);
 	console.log(`モード: ${USE_STITCHED ? '画像結合してからOCR' : '元画像をそのままOCR'}`);
@@ -426,6 +431,7 @@ async function main() {
 	}
 
 	await browser.close();
+	await srv.close();
 	console.log(`結果JSON/整形画像: ${OUTPUT_DIR}`);
 	if (failed > 0) process.exitCode = 1;
 

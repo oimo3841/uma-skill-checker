@@ -131,10 +131,10 @@ export async function register163(env) {
 	`;
 	// ページの中で作り物を入れて fn を回し、必ず元に戻す
 	const withFakes = (page, heights, W, fnSrc, args) => page.evaluate(async ({ heights, W, fnSrc, args }) => {
-		const T = window.__t160;
+		const T = window.__t160, run = eval('(' + fnSrc + ')');   // eval は最初の await より前に（あとではページの CSP が止める）
 		await loadEffData();
 		const files = await T.install(heights, W);
-		try { return await (eval('(' + fnSrc + ')'))(T, files, args); }
+		try { return await run(T, files, args); }
 		finally { T.uninstall(); }
 	}, { heights, W, fnSrc: fnSrc.toString(), args: args || null });
 

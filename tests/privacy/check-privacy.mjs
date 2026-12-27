@@ -296,6 +296,8 @@ for (const file of files) {
 
 	// 2) メールアドレス（全ファイル。許可リストにあるものは出さない）
 	for (let i = 0; i < src.length; i++) {
+		// 「@」の無い行に当たることは無い。先に外さないと、画像などを文字にした長い1行（third_party/）で何分もかかる
+		if (!src[i].includes('@')) continue;
 		EMAIL_RE.lastIndex = 0;
 		let m;
 		while ((m = EMAIL_RE.exec(src[i])) !== null) {
@@ -406,6 +408,7 @@ function addedLines(range) {
 			}
 			// 2) メールアドレス（許可リストにあるものは出さない。Co-Authored-By の noreply はここで通る）
 			for (let i = 0; i < src.length; i++) {
+				if (!src[i].includes('@')) continue;
 				EMAIL_RE.lastIndex = 0;
 				let m;
 				while ((m = EMAIL_RE.exec(src[i])) !== null) {

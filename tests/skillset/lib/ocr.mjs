@@ -1,28 +1,28 @@
 // カード切り出し画像のOCRと、劣化版の生成・文字の高さの実測をブラウザの中で行う層。
 //
-// tests/skillset/fixtures/ocr-host.html を file:// で開く。このページは
-// special.html と同じ版の Tesseract.js（CDN）と js/common.js を読み込むので、
+// tests/skillset/fixtures/ocr-host.html を http で開く。このページは
+// special.html と同じ third_party/ の Tesseract.js と js/common.js を読み込むので、
 // 前処理・照合は製品と同じ実装がそのまま動く（ロジックの複製をしない）。
-// Tesseract の言語データは CDN から取るためネットワーク接続が要る。
+// Tesseract の部品と言語データも third_party/ から読む（ネットワーク接続は要らない）。
 
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { startServer } from '../../visual/lib/serve.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const HOST = path.join(__dirname, '..', 'fixtures', 'ocr-host.html');
+const HOST = '/tests/skillset/fixtures/ocr-host.html';
 
 export const DEFAULT_PSM = '7'; // 1行だけを読む。カード1枚＝1行なので 6（段組）より素直
 
 export async function openOcr(options = {}) {
+	const srv = await startServer();
 	const browser = await chromium.launch();
 	const page = await browser.newPage();
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(String(e)));
-	await page.goto(pathToFileURL(HOST).href, { waitUntil: 'load' });
+	await page.goto(srv.base + HOST, { waitUntil: 'load' });
 	await page.waitForFunction(() => typeof Tesseract !== 'undefined', null, { timeout: 60000 });
-	await page.evaluate(async (psm) => {
-		window.__worker = await Tesseract.createWorker();
+	await page.evaluate(async ([psm, parts]) => {
+		// 読み先は js/ocr-page-shared.js の ocrEngineOptions と同じ（同梱の Chromium は SIMD が動く）
+		window.__worker = await Tesseract.createWorker({ workerPath: parts + 'tesseract.js/4.0.2/worker.min.js', corePath: parts + 'tesseract.js-core/4.0.2/tesseract-core-simd.wasm.js', langPath: parts + 'tessdata/4.0.0' });
 		await window.__worker.loadLanguage('jpn');
 		await window.__worker.initialize('jpn');
 		await window.__worker.setParameters({
@@ -198,6 +198,6 @@ export async function openOcr(options = {}) {
 				});
 				return { baseWidth: base.width, baseHeight: base.height, natural: { w: img.naturalWidth, h: img.naturalHeight }, rows, diag };
 			}, dataUrl),
-		close: () => browser.close()
+		close: async () => { await browser.close(); await srv.close(); }
 	};
 }

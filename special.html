@@ -2,6 +2,9 @@
 <html lang="ja">
 <head>
 	<meta charset="UTF-8" />
+	<!-- 動かすのは、このサイトに置いたプログラムだけ。最初のプログラムより前に書く（後ろに書くと、前の分に効かない）。
+	     'wasm-unsafe-eval'・worker-src の blob:・connect-src の data: を外すと OCR が、script-src の 'unsafe-inline' を外すとボタン（onclick）が動かない -->
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' blob: data:; form-action 'none'; base-uri 'none'" />
 	<!-- viewport-fit=cover は右下固定ナビ（FAB）が env(safe-area-inset-bottom) を
 	     読めるようにするために必要。これが無いと env() は常に 0 を返し、
 	     ノッチ端末のホームバーにFABが潜り込む。 -->
@@ -33,15 +36,14 @@
 	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23b" />
 	<link rel="stylesheet" href="css/common.css?v=2026-12-23b" />
 	<link rel="stylesheet" href="css/shell.css?v=2026-12-23b" />
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss-browser/4.1.11/index.global.js"></script>
+	<script src="third_party/tailwindcss-browser/4.1.11/index.global.js"></script>
 	<!-- Tailwind の dark: を、OS の設定ではなく <html data-theme> に従わせる。いまは dark: を1件も使っていない（色はパレット変数の上書きで替える）。
 	     将来だれかが dark: を書いたときに、利用者の選択を無視して OS に従ってしまわないための1行 -->
 	<style type="text/tailwindcss">@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));</style>
 	<!-- tesseract.js は OCR を始めるとき（Tesseract.createWorker）だけ使うので defer（解析を止めない。DOMContentLoaded の前には読み終わる） -->
-	<script defer src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.0.2/tesseract.min.js"></script>
-	<!-- Lucide Icons（版を固定する。@latest は毎回 unpkg の転送が1往復多く、将来アイコン名が変わると崩れるため。
-	     上げるときは exam.html・uma-skill-deck.html も一緒に） -->
-	<script src="https://unpkg.com/lucide@1.62.0/dist/umd/lucide.min.js"></script>
+	<script defer src="third_party/tesseract.js/4.0.2/tesseract.min.js"></script>
+	<!-- Lucide Icons（版を上げるとアイコン名が変わって崩れることがある。上げるときは exam.html・uma-skill-deck.html も一緒に） -->
+	<script src="third_party/lucide/1.62.0/lucide.min.js"></script>
 	<!-- 共通ロジック（OCR前処理・文字正規化・判定ロジックなど、special.html / exam.html で共有） -->
 	<script src="js/common.js?v=2026-12-23a"></script>
 	<!-- 春・夏・秋・冬ウマ娘○ の行だけの後処理（exam.html と共有。common.js の後・skillset-ocr.js の前に読む） -->
@@ -84,13 +86,13 @@
 	<script src="js/factor-select.js?v=2026-12-27b"></script>
 	<script src="js/factor-select-panel.js?v=2026-12-27b"></script>
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
-	<script src="js/ocr-pool.js?v=2026-12-23a"></script>
+	<script src="js/ocr-pool.js?v=2026-12-27a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
 	<script src="js/update-log.js?v=2026-12-27f"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-27b"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-27c"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -1515,11 +1517,10 @@
 
 
 		/* ============================================================
-		 * 外部スタイル（Tailwind CDN）の読み込み確認
+		 * Tailwind の読み込み確認
 		 *
 		 * このページの見た目の大半は Tailwind のユーティリティに依存している。
-		 * CDNが落ちている・広告ブロッカーや社内プロキシに遮断されている場合、
-		 * 読み込みに失敗して表示が崩れる。利用者が原因を推測できないため、
+		 * 読み込みに失敗すると表示が崩れ、利用者は原因を推測できないため、
 		 * 検出して案内を出す。
 		 *
 		 * Tailwind v4 は :root にテーマ変数（--spacing など）を定義するので、
@@ -2453,7 +2454,7 @@
 				pool = window.UmaOcrPool ? await UmaOcrPool.open() : null;
 				if (!pool) {
 					// 池を1本も作れなかったときは、1本で順に読む
-					worker = solo = await Tesseract.createWorker();
+					worker = solo = await Tesseract.createWorker(ocrEngineOptions());
 					await worker.loadLanguage('jpn');
 					await worker.initialize('jpn');
 					await worker.setParameters({
@@ -6485,7 +6486,7 @@
 			const files = Array.from(fileList || []);
 			if (!files.length || skillsetOcrBusy) return;
 			if (typeof SkillsetOcr === 'undefined' || typeof Tesseract === 'undefined') {
-				showToast('表示に必要な外部ファイルを読み込めませんでした。ページを再読み込みしてください。', 'warn');
+				showToast('表示に必要なファイルを読み込めませんでした。ページを再読み込みしてください。', 'warn');
 				return;
 			}
 			// 入口のボタンは core が編集画面に描く（data-usd-act）。処理中は押せなくする（編集画面を閉じていれば無い）
@@ -6500,7 +6501,7 @@
 			let initialized = false;
 			try {
 				// 因子OCR（processImages）と同じ手順で worker を作り、終わったら必ず terminate する
-				worker = await Tesseract.createWorker();
+				worker = await Tesseract.createWorker(ocrEngineOptions());
 				await worker.loadLanguage('jpn');
 				await worker.initialize('jpn');
 				initialized = true;

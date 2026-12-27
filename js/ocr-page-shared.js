@@ -37,7 +37,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-27b';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-27c';
 
 /* ============================================================
  * 画面の土台
@@ -69,7 +69,7 @@ function verifyCommonCssVersion() {
 	return false;
 }
 
-// Tailwind（CDN）を読めたか。生成は非同期なので、少し待って remainingTries 回まで試す。読めなければ案内を出す
+// Tailwind を読めたか。生成は非同期なので、少し待って remainingTries 回まで試す。読めなければ案内を出す
 function verifyTailwindLoaded(remainingTries) {
 	if (isTailwindLoaded()) {
 		// css/common.css に置いた保険（Tailwindが無いときだけ効く .hidden）を無効化する。
@@ -81,10 +81,21 @@ function verifyTailwindLoaded(remainingTries) {
 		setTimeout(function () { verifyTailwindLoaded(remainingTries - 1); }, 800);
 		return;
 	}
-	const msg = '表示に必要な外部ファイルを読み込めませんでした。ページを再読み込みしてください。'
-		+ '広告ブロッカーや社内ネットワークが cdnjs.cloudflare.com を遮断している場合は、許可設定が必要です。';
+	const msg = '表示に必要なファイルを読み込めませんでした。ページを再読み込みしてください。';
 	console.warn('[' + PAGE_NAME + '] ' + msg);
 	showToast(msg, 'warn');
+}
+
+// OCR の部品（third_party/）の読み先。Tesseract.createWorker には必ずこれを渡す（渡さないと配布元を読みに行き、ページの守りの設定で止まる）。
+// blob: の Worker の中から読むので、絶対の URL にする。corePath を渡すと部品の中の SIMD の見分けが働かないので、同じ見分けをここで行う
+function ocrEngineOptions() {
+	const at = (p) => new URL('third_party/' + p, location.href).href;
+	const simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+	return {
+		workerPath: at('tesseract.js/4.0.2/worker.min.js'),
+		corePath: at('tesseract.js-core/4.0.2/' + (simd ? 'tesseract-core-simd.wasm.js' : 'tesseract-core.wasm.js')),
+		langPath: at('tessdata/4.0.0')
+	};
 }
 
 function toggleToolDropdown() {

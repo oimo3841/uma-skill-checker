@@ -129,10 +129,10 @@ export async function register157(env) {
 	};
 	// ページの中で作り物を入れて fn を回し、必ず元に戻す
 	const withFakes = (page, heights, o, fnSrc, args) => page.evaluate(async ({ heights, o, fnSrc, args }) => {
-		const T = window.__t154;
+		const T = window.__t154, run = eval('(' + fnSrc + ')');   // eval は最初の await より前に（あとではページの CSP が止める）
 		if (o && o.eff) await loadEffData();
 		const files = await T.install(heights, o);
-		try { return await (eval('(' + fnSrc + ')'))(T, files, args); }
+		try { return await run(T, files, args); }
 		finally { T.uninstall(); }
 	}, { heights, o, fnSrc: fnSrc.toString(), args: args || null });
 

@@ -232,6 +232,7 @@ import { register357 } from './blocks-357.mjs';
 import { register355 } from './blocks-355.mjs';
 import { register359 } from './blocks-359.mjs';
 import { register363 } from './blocks-363.mjs';
+import { register366 } from './blocks-366.mjs';
 import { register342 } from './blocks-342.mjs';
 import { register343 } from './blocks-343.mjs';
 import { register339 } from './blocks-339.mjs';
@@ -4913,9 +4914,9 @@ await block('uma-skill-deck.html — OCR受け取り口（2ソース: special / 
 });
 
 /* ============================================================
- * 失敗時の案内（版ずれ・CDN遮断）が実際に出るか
+ * 失敗時の案内（版ずれ・Tailwind を読めない）が実際に出るか
  * ============================================================ */
-await block('失敗時の案内（版ずれ・CDN遮断）が実際に出るか', async () => {
+await block('失敗時の案内（版ずれ・Tailwind を読めない）が実際に出るか', async () => {
 {
 	// 1) 共通CSSの版がずれている場合（3ファイルのうち shell.css だけが古い、という取り残しも捕まえる）
 	const ctx = await browser.newContext();
@@ -4942,12 +4943,12 @@ await block('失敗時の案内（版ずれ・CDN遮断）が実際に出るか'
 	await page.route('**/tailwindcss-browser/**', (r) => r.abort());
 	await page.goto(base + '/special.html', { waitUntil: 'domcontentloaded' });
 	await page.waitForTimeout(6000);
-	assert(warns.some((w) => w.includes('外部ファイルを読み込めませんでした')), 'CDN遮断を検出して案内が出る');
+	assert(warns.some((w) => w.includes('] 表示に必要なファイルを読み込めませんでした。ページを再読み込みしてください。') && !/cdnjs|広告ブロッカー/.test(w)), 'Tailwind を読めないことを検出して案内が出る（T366: 配布元の名前を出さない）', warns);
 	const hiddenWorks = await page.evaluate(() => {
 		const el = document.getElementById('stitch-drawer');   // 閉じている引き出し（.uma-drawer[hidden]。C-139 で使い方の小窓を削除したので、同じ作りのこちらで見る）
 		return el ? getComputedStyle(el).display === 'none' : null;
 	});
-	assert(hiddenWorks === true, 'CDN遮断時も hidden の保険が効いている', hiddenWorks);
+	assert(hiddenWorks === true, 'Tailwind を読めないときも hidden の保険が効いている', hiddenWorks);
 	await ctx.close();
 }
 });
@@ -15600,6 +15601,9 @@ await register359({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 
 // T363: 「因子選択」の選択肢の数（最大7つ）（見出しは「T363」）。tests/visual/blocks-363.mjs
 await register363({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+
+// T366: 外の部品を自分のサイトから読む・ページの守りの設定（見出しは「T366」）。tests/visual/blocks-366.mjs
+await register366({ block, assert, browser, base });
 
 await browser.close();
 await close();

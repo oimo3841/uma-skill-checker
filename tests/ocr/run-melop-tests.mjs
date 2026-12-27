@@ -18,7 +18,7 @@
 // ケース名・スキル名はこのファイルに書かない（test:stitch の expect.json と同じ考え方）。
 //
 // 並びのデータ（data/melop-sheet-rows.json）を fetch するので、file:// ではなく http で開く。
-// OCR エンジン（tesseract.js）と日本語辞書は CDN から取るので、ネットワーク接続が要る。
+// OCR エンジン（tesseract.js）と日本語辞書は third_party/ から読む（ネットワーク接続は要らない）。
 
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
@@ -74,7 +74,7 @@ async function discoverCases() {
 async function runInPage({ files, rowsWanted }) {
 	const fileObjs = await Promise.all(files.map(async (f) => new File([await (await fetch(f.dataUrl)).blob()], f.name, { type: f.type })));
 	const sheet = await loadMelopSheet();
-	const worker = await Tesseract.createWorker();
+	const worker = await Tesseract.createWorker(ocrEngineOptions());
 	await worker.loadLanguage('jpn');
 	await worker.initialize('jpn');
 	// exam.html の processImages() と同じ設定

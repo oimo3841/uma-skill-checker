@@ -11,7 +11,7 @@
 // 数えるもの: 読めた数・誤り（目標 0。誤りが1件でもあれば NG）・読めなかった数と OCR の文字列。読めなかっただけでは NG にしない。
 // 関数は special.html の readTopBlueRed() を**そのまま**呼ぶ（OCR の設定は processImages と同じ）。
 // 関数が exam.html の readMelopTopRow と同じ結果を出すことは、同じ画像を同じ正解で見る tests/ocr/run-melop-tests.mjs と揃う。
-// OCR エンジンと日本語辞書は CDN から取るので、ネットワーク接続が要る。
+// OCR エンジンと日本語辞書は third_party/ から読む（ネットワーク接続は要らない）。
 
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
@@ -59,7 +59,7 @@ async function casesIn(dir, prefix) {
 /** ページの中: 1人分の File の配列を読む。切り出しも返す */
 const PAGE_HELPER = () => {
 	window.__readTop = async (files) => {
-		const worker = await Tesseract.createWorker();
+		const worker = await Tesseract.createWorker(ocrEngineOptions());
 		await worker.loadLanguage('jpn');
 		await worker.initialize('jpn');
 		await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300' });

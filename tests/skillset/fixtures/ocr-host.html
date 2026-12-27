@@ -6,9 +6,9 @@
 <!--
   カード切り出し画像のOCRと、js/common.js の照合ロジックを
   そのまま呼び出すためだけの検証用ページ。製品からは参照しない。
-  製品と同じ条件にするため、Tesseract の版とCDNは special.html に合わせている。
+  製品と同じ条件にするため、Tesseract は special.html と同じ third_party/ のものを読む。
 -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.0.2/tesseract.min.js"></script>
+<script src="../../../third_party/tesseract.js/4.0.2/tesseract.min.js"></script>
 <script src="../../../js/common.js"></script>
 <script src="../../../js/skillset-cards.js"></script>
 <script src="../../../js/season-rows.js"></script>

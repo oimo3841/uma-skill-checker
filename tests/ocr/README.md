@@ -38,7 +38,7 @@ npm run test:ocr -- --page=special --dict=deck --expect=連綿
 名前を取り出す。ソースを正規表現で拾ってはいない）。
 
 初回のみ `npm install` と `npx playwright install chromium` が必要。
-OCRエンジン(tesseract.js)と日本語辞書は CDN から取得するため**ネットワーク接続が必要**。
+OCRエンジン(tesseract.js)と日本語辞書は製品と同じ `third_party/` のものを読む（ネットワーク接続は要らない）。
 
 ## 追加カタログ（シナリオ因子など）の照合
 
