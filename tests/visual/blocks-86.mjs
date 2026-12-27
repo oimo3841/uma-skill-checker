@@ -125,7 +125,7 @@ export async function register86(env) {
 				const mk = MOCK[tool][w];
 				const tag = 'T56(1) ' + name + ' ' + w + 'px';
 				// T188（決定 783・784）: 3つ目のタブ「本育成結果」（色の付かないタブ）が加わった。親A・親B のタブの幅はモックのまま
-				assert(m.tabs.length === (tool === 'special' ? 4 : 3) && m.tabs[0].label === '親Aセット' && m.tabs[1].label === '親Bセット' && m.tabs[2].label === '本育成結果' && m.tabs[0].sel === 'true' && m.tabs[1].sel === 'false' && m.tabs[2].sel === 'false'
+				assert(m.tabs.length === 4 && m.tabs[0].label === '親Aセット' && m.tabs[1].label === '親Bセット' && m.tabs[2].label === '本育成結果' && m.tabs[0].sel === 'true' && m.tabs[1].sel === 'false' && m.tabs[2].sel === 'false'
 					&& m.tabs.every((t) => !t.cut && t.h === 30) && m.tabs[0].w === MOCK.tabs[w].a && m.tabs[1].w === MOCK.tabs[w].b && m.tabsH === 30
 					&& /person-col-blue/.test(m.tabs[0].cls) && /person-col-red/.test(m.tabs[1].cls) && m.tabs.slice(0, 2).every((t) => /uma-subtab--tinted/.test(t.cls)) && !/uma-subtab--tinted/.test(m.tabs[2].cls),
 					tag + ': タブは「親Aセット」（選択・青）「親Bセット」（赤）・高さ 30・幅はモックと同じ・字が「…」で切れない', { tabs: m.tabs, h: m.tabsH });
@@ -208,7 +208,7 @@ export async function register86(env) {
 			await page.evaluate(() => { addPersonFiles(3, [new File([new Uint8Array([137, 80, 78, 71])], 'b.png', { type: 'image/png' })]); });
 			const l1 = await label();
 			// T188: 3つ目のタブ「本育成結果」（枚数は本育成結果の画像だけ。親B の画像では付かない）
-			const rest = ',本育成結果' + (tool === 'special' ? ',因子選択' : '');
+			const rest = ',本育成結果,因子選択';
 			assert(l0 === '親Aセット*,親Bセット' + rest && l1 === l0, tag + ': 親B のタブは、画像が無くても入っても「親Bセット」（「＋」も枚数も出さない。T359・T212-H1）', { l0, l1 });
 			await page.click('#personset-tabs [data-tab-id="1"]');
 			const v1 = await vis(); const l2 = await label();

@@ -57,9 +57,12 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2026-12-27a"></script>
+	<script src="js/skill-result.js?v=2026-12-27b"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」の選ぶボタンの左。special.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
+	<!-- ②のタブ「因子選択」の中身（選択肢の札を読んで横に並べる。special.html と共有。factor-select.js は video-frames.js の関数を、使うときに参照する） -->
+	<script src="js/factor-select.js?v=2026-12-27c"></script>
+	<script src="js/factor-select-panel.js?v=2026-12-27c"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-27a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
@@ -77,9 +80,9 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-27h"></script>
+	<script src="js/update-log.js?v=2026-12-27i"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-27b"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-27c"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -1690,6 +1693,8 @@
 
 			<!-- 本育成結果。タブ「本育成結果」を選んでいる間だけ見せる。中身は js/skill-result.js（special.html と同じ） -->
 			<div id="skillres-wrap" class="mb-4" hidden></div>
+			<!-- 因子選択（js/factor-select-panel.js が中身を作る） -->
+			<div id="fsel-wrap" class="mb-4" hidden></div>
 
 			<!-- 画質警告表示（対象外として除外した画像がある場合） -->
 			<div id="quality-warn-wrap" class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 whitespace-pre-line flex gap-2">
@@ -4279,11 +4284,12 @@
 		function renderPersonSetTabs() {
 			const slot = document.getElementById('personset-tabs');
 			if (!slot) return;
+			const otherTab = skillResultTab || factorSelectTab;
 			const items = PERSON_SETS.map((set, i) => {
-				const on = i === activePersonSet;
+				const on = !otherTab && i === activePersonSet;
 				return '<button type="button" role="tab" class="uma-subtab uma-subtab--tinted ' + PERSON_SET_HUE_CLASS[set.hue] + '"'
 					+ ' data-usd-act="personset-tab" data-tab-id="' + i + '"'
-					+ ' aria-selected="' + (on && !skillResultTab ? 'true' : 'false') + '" tabindex="' + (on && !skillResultTab ? '0' : '-1') + '" title="' + set.label + '">'
+					+ ' aria-selected="' + (on ? 'true' : 'false') + '" tabindex="' + (on ? '0' : '-1') + '" title="' + set.label + '">'
 					+ '<span class="uma-subtab-label">' + set.label + '</span>'
 					+ '</button>';
 			}).join('');
@@ -4294,7 +4300,10 @@
 					+ ' aria-selected="' + (skillResultTab ? 'true' : 'false') + '" tabindex="' + (skillResultTab ? '0' : '-1') + '" title="本育成結果">'
 					+ '<span class="uma-subtab-label">本育成<span class="skillres-tab-rest">結果</span></span></button>';   // 狭い画面では「本育成」と出す（「結果」は CSS が隠す）
 			}
-			slot.innerHTML = '<div class="uma-subtabs" role="tablist" aria-label="因子元のセット">' + items + skillTab + '</div>';
+			// 4つ目のタブ「因子選択」。親A・親B・本育成結果とは別に持つ
+			const fselTab = !window.UmaFactorSelectPanel ? '' : '<button type="button" role="tab" class="uma-subtab skillres-tab fsel-tab" data-usd-act="personset-tab" data-tab-id="fsel"'
+				+ ' aria-selected="' + (factorSelectTab ? 'true' : 'false') + '" tabindex="' + (factorSelectTab ? '0' : '-1') + '" title="因子選択"><span class="uma-subtab-label">因子選択</span></button>';
+			slot.innerHTML = '<div class="uma-subtabs" role="tablist" aria-label="因子元のセット">' + items + skillTab + fselTab + '</div>';
 			if (factorListSetBDot) {
 				// 6人分の因子一覧で親Bセットに入ったことの未読の丸。引き出しのタブの未読の丸（.drawer-tab .uma-fab-dot）と同じ見た目で、名前の右に置く
 				const tab = slot.querySelector('.uma-subtab[data-tab-id="1"]');
@@ -4303,7 +4312,7 @@
 			PERSON_SETS.forEach((set, i) => {
 				const wrap = document.getElementById('personset-' + set.id + '-wrap');
 				if (!wrap) return;
-				const off = skillResultTab || i !== activePersonSet;
+				const off = otherTab || i !== activePersonSet;
 				wrap.hidden = off;
 				wrap.classList.toggle('hidden', off);
 			});
@@ -4311,6 +4320,7 @@
 		}
 		/* 本育成結果のタブ。選んでいる間は、OCR のボタンの欄・「結合画像の設定」・「静止画｜動画」など、親A・親B のための部品を隠す。
 		 * activePersonSet は最後に見ていたセットのまま持つ */
+		var factorSelectTab = false;   // 因子選択のタブを選んでいるか。skillResultTab と同時には true にならない（selectPersonSet）
 		var skillResultTab = false;   // var: 読み込みの途中で renderPersonSetTabs・syncUploadBar が先に呼ばれても困らないように
 		// 親Bセットのタブの未読の丸。付けるのは applyFactorList6、消すのは親Bセットを開いたとき。保存しない（var: 読み込みの途中で renderPersonSetTabs が先に呼ばれても困らないように）
 		var factorListSetBDot = false;
@@ -4329,6 +4339,87 @@
 			});
 			renderPersonSetTabs();
 		});
+		/* 因子選択のタブ。印（効率で選ぶときは蹄鉄）を付ける札は、親A・親B の OCR と同じ読み取り・同じ照合で決める。
+		 * 印を付けるか・凡例を出すかは「結合画像の設定」と同じ値を使い、印の形・色・置き場所は因子一覧の結合画像と同じ（札の左の余白） */
+		document.addEventListener('DOMContentLoaded', () => {
+			const wrap = document.getElementById('fsel-wrap');
+			if (!wrap || !window.UmaFactorSelectPanel) return;
+			const eff = () => targetScopeMode === 'efficiency', on = () => (eff() ? effShoesEnabled : attrIconsEnabled);
+			UmaFactorSelectPanel.mount(wrap, {
+				toast: (text, kind) => showToast(text, kind),
+				log: (line) => devGeometry.push(line),
+				attachSaveName: (a) => stitchAttachSaveName(a, currentStitchSaveName),
+				undo: (entry) => pushPageUndo(entry),
+				video: { text: videoText, svg: VIDEO_SVG, svgWindow: VIDEO_SVG_WINDOW, svgSpin: VIDEO_SVG_SPIN, svgTri: videoSvgTri, captureOffered: () => captureOffered() },
+				marks: {
+					toggle: { get: on, set: setAttrIcons, html: () => (eff() ? '蹄鉄（効率の区間）' : '印<span class="sr-show-sub">（★●◆◇✕）</span>') },
+					gutter: LIST_CARD_MARK_CX + LIST_CARD_MARK_D * 0.8,
+					key: () => (on() ? JSON.stringify([targetScopeMode, Array.from(selectedScenarioFactors).sort(), Array.from(selectedGenes).sort(), effSnapshot()]) : ''),
+					read: (options, signal) => readFactorSelectLines(options, signal, loadFactorSelectData),
+					match: matchFactorSelectMarks,
+					kinds: (shown) => (shown ? FACTOR_SELECT_KINDS : {}),
+					draw: drawFactorSelectMarks,
+					legend: buildFactorSelectLegend
+				}
+			});
+		});
+		let factorSelectShoes = null;   // 蹄鉄の画像（loadFactorSelectData が読む）
+		async function loadFactorSelectData() {
+			// 読めなくても、いつもの判定だけで印を付ける（processImages と同じ）
+			try { await loadMelopSheet(); await loadSkillDisplayOrder(); } catch (err) { console.warn('並びでの拾い直しのデータを読み込めませんでした（拾い直しなしで判定します）', err); }
+			try { await loadEffData(); } catch (err) { console.warn('効率のデータを読み込めませんでした', err); }
+			factorSelectShoes = await loadEffIconImages();
+		}
+		// 印の種類。蹄鉄は 'eff0'（銅）〜'eff3'（虹）
+		const FACTOR_SELECT_KINDS = Object.fromEntries(MARK_KIND_ORDER.concat(['eff0', 'eff1', 'eff2', 'eff3']).map(k => [k, k]));
+		/** 読んだ文字 → 選択肢ごとの、灰色の札の並びの印の種類（付けない札は null） */
+		function matchFactorSelectMarks(text) {
+			const run = captureRun();
+			return text.map(t => {
+				const byRow = {}, put = (sources, kind) => (sources || []).forEach(i => { if (t.lines[i]) byRow[t.lines[i].rowKey] = kind; });
+				if (run.scope === 'efficiency') {
+					if (run.eff && melopSheet) {
+						const res = matchMelopLines(t.lines, melopSheet);
+						effItemsOf(res, run.eff).forEach(it => put(res.skillSources[it.dictName], 'eff' + it.tier));
+					}
+				} else {
+					const res = judgeFactorLines(t.lines, run);
+					if (melopSheet && skillOrderPosById) addOrderPicksInScope(res, t.lines, melopSheet, run, null);
+					res.detectedSkills.forEach(name => { const kind = stitchMarkKind(name, run); if (kind) put(res.skillSources[name], kind); });
+					const removed = curatedRemovedSources(t.lines, run);
+					Object.keys(removed).forEach(name => put(removed[name], 'removed'));
+				}
+				return t.rows.map(key => byRow[key] || null);
+			});
+		}
+		function drawFactorSelectMarks(ctx, marks) {
+			const colors = attrMarkColors(), frame = effFrameColors();
+			ctx.imageSmoothingEnabled = true;
+			ctx.imageSmoothingQuality = 'high';
+			marks.forEach(m => {
+				const h = m.box.bottom - m.box.top, cx = m.box.left - h * LIST_CARD_MARK_CX, cy = (m.box.top + m.box.bottom) / 2, shoe = /^eff(\d)$/.exec(m.kind);
+				if (!shoe) { if (colors) drawSkillMark(ctx, m.kind, cx, cy, h * LIST_CARD_MARK_D, colors); }
+				else if (factorSelectShoes) drawEffFramedIcon(ctx, factorSelectShoes[shoe[1]], Number(shoe[1]), cx, cy, h * LIST_CARD_SHOES, frame);
+			});
+		}
+		/** 画像の下に置く凡例。「結合画像の設定」の凡例を外していれば、印の凡例は出さない（蹄鉄の区間は、ほかに書く所が無いのでいつも出す） */
+		function buildFactorSelectLegend(width, font, kinds) {
+			const ctx = document.createElement('canvas').getContext('2d'), m = { fontSize: font, pad: 0, lineH: Math.round(font * 1.8) };
+			ctx.font = 'bold ' + font + 'px sans-serif';
+			const shoes = [3, 2, 1, 0].filter(k => kinds.includes('eff' + k));
+			if (shoes.length) {
+				const snap = effSnapshot(), frame = effFrameColors();
+				if (!snap || !factorSelectShoes) return null;
+				return stitchDrawNoteBar(width, m, buildMarkLegendLines(ctx, shoes, width, font, { head: '蹄鉄の見かた（効率の区間）：', label: k => effRangeLabel(k, snap.bounds) })
+					.map(segs => segs.map(it => (it.type === 'mark' ? { type: 'mark', w: it.w, draw: (c2, cx, cy, d) => drawEffFramedIcon(c2, factorSelectShoes[it.kind], it.kind, cx, cy, d * 1.25, frame) } : it))));
+			}
+			const colors = stitchShow.legend ? attrMarkColors() : null;
+			if (!colors) return null;
+			const rows = buildMarkLegendLines(ctx, MARK_KIND_ORDER.filter(k => kinds.includes(k)), width, font)
+				.map(segs => segs.map(it => (it.type === 'mark' ? { type: 'mark', w: it.w, draw: (c2, cx, cy, d) => drawSkillMark(c2, it.kind, cx, cy, d, colors) } : it)));
+			stitchWrapText(ctx, MARK_LEGEND_NOTE, width).forEach(line => rows.push(stitchNoteTextRow(ctx, line)));
+			return stitchDrawNoteBar(width, m, rows);
+		}
 		// WAI-ARIA のタブの作法（←→で隣へ、Home/End で端へ）。選んだあと、選んだタブへフォーカスを戻す（core の tabStripKeydown と同じ）
 		function onPersonSetTabKeydown(ev) {
 			const strip = ev.target && ev.target.closest ? ev.target.closest('.uma-subtabs') : null;
@@ -4478,6 +4569,18 @@
 		/* ============================================================
 		 * OCR処理本体
 		 * ============================================================ */
+
+		/** 1人分（因子選択では1つの選択肢の分）の読んだ行を、対象スキルと照合する */
+		function judgeFactorLines(lines, run) {
+			// 因子と遺伝子だけを後処理で絞り込む（許す「ずれ」の上限が違うので2本立て）。
+			// どちらも白スキルの判定には触らない。
+			return applyAptitudeGeneStrictMatch(
+				applyScenarioFactorStrictMatch(
+					// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする
+					// 交流重賞○・閃脚気鋭・序 の取り違えの字も、照合に渡す写しで直す（examFixOcrLine）
+					matchAllSkillsWithStars(UmaSeasonRows.applyToLines(lines).map(examFixOcrLine), run.skillList, run.skillIndex, {}), lines, run),
+				lines, run);
+		}
 
 		// opts.keepClosed … 判定後に照合結果の引き出しを自動で開かない（OCR＋結合のときは、
 		//                   結合が終わった時点で結果画像の方を開くため）。
@@ -4633,14 +4736,7 @@
 					if (result.lines.length > 0) anySuccess = true;
 					if (result.skipped.length > 0) skippedAll.push.apply(skippedAll, result.skipped);
 					if (result.warned.length > 0) warnedAll.push.apply(warnedAll, result.warned);
-					// 因子と遺伝子だけを後処理で絞り込む（許す「ずれ」の上限が違うので2本立て）。
-					// どちらも白スキルの判定には触らない。
-					personResults[p] = applyAptitudeGeneStrictMatch(
-						applyScenarioFactorStrictMatch(
-							// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする
-							// 交流重賞○・閃脚気鋭・序 の取り違えの字も、照合に渡す写しで直す（examFixOcrLine）
-							matchAllSkillsWithStars(UmaSeasonRows.applyToLines(result.lines).map(examFixOcrLine), run.skillList, run.skillIndex, {}), result.lines, run),
-						result.lines, run);
+					personResults[p] = judgeFactorLines(result.lines, run);
 					// 結果画像の印を焼くのに使う（判定・集計には一切関わらない）
 					personLines[p] = result.lines;
 					personGeometry[p] = result.geometry;
@@ -5991,9 +6087,12 @@
 		function effPersonItems(personIdx, snapOrRun) {
 			const snap = (snapOrRun && snapOrRun.bounds) ? snapOrRun : (snapOrRun ? snapOrRun.eff : effSnapshot());
 			const m = personMelop[personIdx];
-			if (!snap || !effData || !melopSheet || !m) return null;
+			return snap && effData && melopSheet && m ? effItemsOf(m.res, snap) : null;
+		}
+		/** 拡張モードの照合の結果 res のうち、対象にした区間のもの（effPersonItems の戻り値の形） */
+		function effItemsOf(res, snap) {
 			const items = [];
-			m.res.detectedSkills.forEach(dictName => {
+			res.detectedSkills.forEach(dictName => {
 				const row = melopSheet.rowByDictName[dictName];
 				if (!row) return;
 				const milli = effData.milliByRow.get(row.row);
@@ -6001,7 +6100,7 @@
 				const tier = effTierOf(milli, snap.bounds);
 				if (!snap.tiers[tier]) return;
 				items.push({ row: row.row, name: row.name, id: row.id || null, milli: milli, tier: tier,
-					stars: m.res.skillStars[dictName], dictName: dictName });
+					stars: res.skillStars[dictName], dictName: dictName });
 			});
 			return items;
 		}
@@ -7485,18 +7584,20 @@
 		 *
 		 * 記号は文字ではなく drawSkillMark() で描く。黒の● と 緑の● は色でしか
 		 * 違わないので、単色の文字として描くと凡例が凡例にならない。
+		 * o … { head（先頭の語）, label(k)（記号の右の語） }。省けば印の凡例
 		 */
-		function buildMarkLegendLines(ctx, kinds, maxWidth, fontSize) {
+		function buildMarkLegendLines(ctx, kinds, maxWidth, fontSize, o) {
+			const head = o ? o.head : MARK_LEGEND_HEAD, labelOf = o ? o.label : (k) => MARK_LEGEND_LABEL[k];
 			const glyphW = fontSize * 1.35;
 			const sep = ' ／ ';
 			// 「区切り＋記号＋説明」を1つのかたまりにして、その境目でだけ折り返す。
 			// 部品ごとに折り返すと、行頭が「／」だけになる。
-			const groups = [[{ type: 'text', text: MARK_LEGEND_HEAD, w: ctx.measureText(MARK_LEGEND_HEAD).width }]];
+			const groups = [[{ type: 'text', text: head, w: ctx.measureText(head).width }]];
 			kinds.forEach((k, i) => {
 				const g = [];
 				if (i > 0) g.push({ type: 'text', text: sep, w: ctx.measureText(sep).width });
 				g.push({ type: 'mark', kind: k, w: glyphW });
-				const label = ' ' + MARK_LEGEND_LABEL[k];
+				const label = ' ' + labelOf(k);
 				g.push({ type: 'text', text: label, w: ctx.measureText(label).width });
 				groups.push(g);
 			});

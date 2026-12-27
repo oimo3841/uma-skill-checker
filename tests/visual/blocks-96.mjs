@@ -230,7 +230,7 @@ export async function register96(env) {
 			const kept = await page.evaluate(() => persons[1].files.length);
 			assert(kept === 1, tag + ': 親Aセットの画像は保持', kept);
 			// T139（決定 519）: UmaExam にも同じ入口を置いた（前の期待値は「UmaExam には動画の入口は無い」）
-			assert(m.video && m.video.row && m.video.last && m.video.rect.h === 32, tag + ': 入れ方の切り替え（静止画｜動画）はタブの行の右端（' + (tool === 'special' ? 'T106' : 'T139') + '）', m.video);
+			assert(m.video && m.video.row && m.video.last && m.video.rect.h === 28, tag + ': 入れ方の切り替え（静止画｜動画）はタブの行の右端（' + (tool === 'special' ? 'T106' : 'T139') + '）', m.video);
 			const vChooser = await pickVideo(page);
 			const pend = await page.evaluate(() => videoPending && videoPending.setIdx);
 			assert(!!vChooser && pend === 1, tag + ': 「動画を選ぶ」ですぐファイルの選択が開く（入れる先は今見ている親Bセット）', { chooser: !!vChooser, pend });

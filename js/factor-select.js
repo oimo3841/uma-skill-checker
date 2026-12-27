@@ -1,5 +1,5 @@
 /**
- * ゲームの「因子選択」の画面（育成完了のあと、いくつかの選択肢から因子を選ぶ画面）の動画を、選択肢ごとの札の並びにする。
+ * ゲームの「因子選択」の画面（育成完了のあと、いくつかの選択肢から因子を選ぶ画面）の動画か、分けて撮った何枚かの画像を、選択肢ごとの札の並びにする。
  * 公開するグローバルは UmaFactorSelect の1つだけ。画面の部品（ボタン・欄）は持たない（js/factor-select-panel.js）。
  * js/common.js（凍結）の関数は使わない。札の小さな画の比べ方は js/factor-list.js と同じ考え方。
  *
@@ -12,10 +12,11 @@
  *  3. 一覧の右のスクロールバーから、写っている札が上から何番目かを決める。同じ番号の札どうしの中身が合うかも確かめる。
  *     似た名前の札が続いても行がずれず、写らなかった札があれば番号の抜けで分かる。
  *  4. 札ごとに、スクロールの位置の違うコマを重ねて、紙吹雪・指の光・カーソルを除く。
+ * 画像（importImages）は、1枚ごとに1 の場所を探して同じ大きさ・同じ場所にそろえ、1枚を1コマとして2 から先へ同じように通す。
  */
 (function (global) {
 	'use strict';
-	const FACTOR_SELECT_JS_VERSION = '2026-12-27b';
+	const FACTOR_SELECT_JS_VERSION = '2026-12-27c';
 
 	const OPT = Object.freeze({
 		// 点の列。U は画面の幅（札の左右の端から決める）
@@ -34,6 +35,8 @@
 		view: 0.977,               // スクロールの割合に使う一覧の高さ（U の比）。つまみの長さ＝溝の長さ × view ÷ 中身の高さ
 		firstTop: 0.0475,          // 一番上に送ったときの1枚目の札の上端（点の高さから。U の比）
 		endPad: 0.0365,            // 中身の高さのうち、札の間隔 × 枚数 より余る分（U の比）
+		barTolFew: 0.02,           // つまみの長さの読みの違いの上限（下の barTol の、画像のとき。一番下では3pxほど短く読める。ほかのコマで補えないので広く取る）
+		shareLow: 0.35, allPad: 0.0507,            // 同じ余りの細かい実測。画像では、つまみの長さから出した枚数でスクロールの割合を決め直すのに使う（1枚だけで番号を決めるため）
 		barTol: 0.012,             // つまみの長さの違いがこれ以内のコマだけ使う（端を越えて引っぱると、つまみが縮む）
 		fit: 0.015, off: 0.15,     // スクロールの割合を合わせ込む範囲と、札の位置のずれの上限（札の間隔の比）
 		tagUp: 0.0155, under: 0.005, sideOut: 0.006,   // 札の外に足して写す長さ（上は「トレーナーアビリティ」の印の分。U の比）
@@ -50,6 +53,7 @@
 		// 並べた1枚（札の画の U を outU にそろえたときの px）
 		outU: 1180, margin: 20, colGap: 28, labelH: 100, labelFont: 61, chunkH: 3000,
 		maxArea: 12e6, areaCols: 6, areaTop: 15.5e6,   // 1枚の画素の数の上限（6列まで）と、列がそれより多いときに列の数に合わせて広げる上限（iPhone の canvas は約 16.7e6 まで。下に付く「枠の見かた」の分を空けておく）
+		stillSec: 10, stillSameU: 0.003, stillEdge: 3,   // 画像: 1枚を何秒目のコマとして扱うか（離して、続きのコマと見なさないようにする）・拡大縮小しないで重ねる大きさの違い・札の左端のずれの上限（px）
 		list3Skip: 0.197           // 3人分の因子一覧の札は、名前と★の間がこれだけ短い（U の比）
 	});
 
@@ -107,8 +111,8 @@
 		return best;
 	}
 
-	/** 点の列 dots の下の札の左右の端。{ l, r } か null（一覧が横に動いている途中など） */
-	function findCards(img, dots, k) {
+	/** 点の列 dots の下の札の左右の端。{ l, r } か null（一覧が横に動いている途中など）。min … 札のある列と見なす、白でない画素の割合 */
+	function findCards(img, dots, k, min) {
 		const W = img.width, H = img.height, d = img.data, U = dots.step / OPT.stepOverU * (k || 1), cx = dots.x + dots.step * (dots.n - 1) / 2;
 		const y0 = Math.round(dots.y + U * 0.045), y1 = Math.min(H, Math.round(dots.y + U * 0.4));
 		if (y1 - y0 < U * 0.2) return null;
@@ -117,19 +121,23 @@
 		for (const side of [-1, 1]) {
 			let x = Math.round(cx + side * U * 0.3), miss = 0, last = x;
 			const end = cx + side * U * 0.56;
-			for (; side < 0 ? x > Math.max(0, end) : x < Math.min(W - 1, end); x += side) { if (share(x) > 0.55) { last = x; miss = 0; } else if (++miss > 3) break; }
+			for (; side < 0 ? x > Math.max(0, end) : x < Math.min(W - 1, end); x += side) { if (share(x) > (min || 0.55)) { last = x; miss = 0; } else if (++miss > 3) break; }
 			out[side < 0 ? 'l' : 'r'] = last;
 		}
 		const w = out.r - out.l + 1;
 		return Math.abs(w / U - OPT.cardOverU) < 0.06 && Math.abs((out.l + out.r) / 2 - cx) < U * 0.02 ? out : null;
 	}
 
-	/** 1枚の画の「因子選択」の一覧の場所。{ dots, l, r, U } か null。loose … 点の間隔がいつもと違っても、札の幅から探す */
-	function findList(img, loose) {
+	/**
+	 * 1枚の画の「因子選択」の一覧の場所。{ dots, l, r, U } か null。loose … 点の間隔がいつもと違っても、札の幅から探す。
+	 * every … 見つからないとき、札の右の「i」の白い所で切れていないかも見る（画像は1枚ずつ必ず見つけたい。動画は見つかったコマの多数で決めるので要らない）
+	 */
+	function findList(img, loose, every) {
 		const dots = findDots(img);
 		if (!dots) return null;
 		let c = findCards(img, dots);
 		for (let i = 0; !c && loose && i < OPT.stepLoose.length; i++) c = findCards(img, dots, OPT.stepLoose[i]);
+		for (let i = 0; !c && every && i <= OPT.stepLoose.length; i++) c = findCards(img, dots, i ? OPT.stepLoose[i - 1] : 1, OPT.shareLow);
 		return c ? { dots, l: c.l, r: c.r, U: (c.r - c.l + 1) / OPT.cardOverU } : null;
 	}
 	/** findList の結果 → 切り出しの矩形（js/landscape-panel.js の cropSource の形）。画の大きさは W×H */
@@ -166,6 +174,47 @@
 		const f = { l, r, U: (r - l + 1) / OPT.cardOverU, dots: { n, x: mid((q) => q.dots.x), step: mid((q) => q.dots.step), y: mid((q) => q.dots.y), w: mid((q) => q.dots.w) } };
 		const rect = rectOf(f, W, H);
 		return { rect, n, agree: own.length, U: f.U, l: f.l - rect.x, r: f.r + 1 - rect.x, dots: { x: f.dots.x - rect.x, step: f.dots.step, y: f.dots.y - rect.y, w: f.dots.w } };
+	}
+
+	/**
+	 * 画像のファイルの並びを、動画と同じ形の出どころにする。戻り値 { source, place（locate の戻り値の形）, times（使える画像の時刻）, indexOf(時刻) → 何枚目か }。
+	 * 画面の大きさや余白が違う画像も、札の左端と点の高さで同じ場所に重ねる。点の数が多数と違う画像・画面が見つからない画像は使わない。1枚も使えなければ code 'band' の例外。
+	 * 元の大きさの画は持ち続けず、使うたびに読み直す
+	 */
+	async function openImages(files, o) {
+		const signal = (o && o.signal) || null, all = [];
+		const decode = async (file) => {
+			const url = URL.createObjectURL(file), img = new Image();
+			try { img.src = url; await V().untilAbort(img.decode(), signal); return img; } finally { URL.revokeObjectURL(url); }
+		};
+		for (let i = 0; i < files.length; i++) {
+			abortCheck(signal);
+			let img = null;
+			try { img = await decode(files[i]); } catch (e) { if (V().isAbortError(e)) throw e; continue; }
+			const c = document.createElement('canvas'), W = c.width = img.naturalWidth, H = c.height = img.naturalHeight, x = c.getContext('2d', { willReadFrequently: true });
+			x.drawImage(img, 0, 0);
+			const f = W && H ? findList(x.getImageData(0, 0, W, H), true, true) : null;
+			c.width = c.height = 0;
+			if (f) all.push({ i, W, H, f });
+		}
+		if (!all.length) throw fail('band', '「因子選択」の画面が見つからない（画像 ' + files.length + '枚）');
+		const many = (n) => all.filter((q) => q.f.dots.n === n).length, n = all.reduce((a, q) => (many(q.f.dots.n) > many(a) ? q.f.dots.n : a), all[0].f.dots.n), own = all.filter((q) => q.f.dots.n === n);
+		// 同じ端末の画像どうしは、1px の読みの揺れをそろえる
+		const near = (p, q) => p.W === q.W && p.H === q.H && Math.abs(p.f.l - q.f.l) <= 2 && Math.abs(p.f.r - q.f.r) <= 2 && Math.abs(p.f.dots.y - q.f.dots.y) <= 2;
+		own.forEach((q) => { const same = own.filter((p) => near(p, q)), mid = (g) => median(same.map(g)); q.l = mid((p) => p.f.l); q.r = mid((p) => p.f.r); q.y = mid((p) => p.f.dots.y); q.dots = { x: mid((p) => p.f.dots.x), step: mid((p) => p.f.dots.step), w: mid((p) => p.f.dots.w) }; q.U = (q.r - q.l + 1) / OPT.cardOverU; });
+		const ref = own.reduce((a, q) => (q.U > a.U ? q : a)), U = ref.U, w = Math.round(U), h = Math.round(U * (OPT.cropUp + OPT.cropDown)), l = Math.round((U - (ref.r - ref.l + 1)) / 2), y = Math.round(U * OPT.cropUp);
+		own.forEach((q) => { q.k = Math.abs(q.U / U - 1) < OPT.stillSameU ? 1 : U / q.U; q.x0 = Math.round(l - q.l * q.k); q.y0 = Math.round(y - q.y * q.k); });
+		const at = (t) => own.find((q) => q.i === Math.floor(t / OPT.stillSec));
+		return {
+			source: { kind: '画像', width: w, height: h, duration: files.length * OPT.stillSec, async drawAt(t, ctx) {
+				const q = at(t), img = await decode(files[q.i]);
+				ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+				ctx.imageSmoothingQuality = 'high';
+				ctx.drawImage(img, q.x0, q.y0, q.W * q.k, q.H * q.k);
+			} },
+			place: { rect: { x: 0, y: 0, w, h, scale: 1, outW: w, outH: h }, n, agree: own.length, U, l, r: l + ref.r + 1 - ref.l, dots: { x: l + ref.dots.x - ref.l, step: ref.dots.step, y, w: ref.dots.w } },
+			times: own.map((q) => q.i * OPT.stillSec), indexOf: (t) => Math.floor(t / OPT.stillSec)
+		};
 	}
 
 	// 札の地の色の種類（札でなければ null）
@@ -271,21 +320,22 @@
 	/* ── スクロールの位置 → 札の番号 ───────────────── */
 	/**
 	 * 1つの選択肢のコマ frames（readFrame の形に t を足したもの）から、スクロールバーのつまみの位置と札の番号の関係を決める。
+	 * few … コマが少ない（画像から作る）。割合を合わせ込めないので、一覧の枚数がちょうど整数になる値にする
 	 * 戻り値 { pitch, at(コマ) → 札の番号の並び（使えないコマは null）, count（一覧の札の枚数。スクロールバーが無ければ null） } か null
 	 */
-	function fitScroll(frames, L, pitch) {
+	function fitScroll(frames, L, pitch, few) {
 		const U = L.U, first = L.dots.y + U * OPT.firstTop, bars = frames.filter((f) => f.bar && f.cards.length);
 		const lens = bars.map((f) => f.bar.b - f.bar.a + 1).sort((p, q) => p - q);
 		const len = lens.length ? median(lens.slice(lens.length >> 2)) : 0;
 		const track = median(bars.map((f) => f.bar.tb - f.bar.ta + 1)), top = Math.min.apply(null, bars.map((f) => f.bar.ta).concat(Infinity));
 		const still = !len || len >= track * 0.97;   // 1画面に収まる一覧
-		const okBar = (f) => still || (f.bar && Math.abs(f.bar.b - f.bar.a + 1 - len) <= Math.max(2, len * OPT.barTol));
+		const okBar = (f) => still || (f.bar && Math.abs(f.bar.b - f.bar.a + 1 - len) <= Math.max(2, len * (few ? OPT.barTolFew : OPT.barTol)));
 		const own = frames.filter((f) => f.cards.length && okBar(f));
 		if (!own.length) return null;
-		const s0 = still ? 0 : U * OPT.view / len;
+		const s1 = still ? 0 : U * OPT.view / len, s0 = few && !still ? (Math.round((s1 * track - U * OPT.endPad) / pitch) * pitch + U * OPT.allPad) / track : s1, wide = few ? 3 : 15;
 		// 割合を少しずつ変えて、札の位置が間隔のそろった並びにいちばん合う値にする
 		let best = null;
-		for (let k = still ? 0 : -15; k <= (still ? 0 : 15); k++) {
+		for (let k = still ? 0 : -wide; k <= (still ? 0 : wide); k++) {
 			const s = s0 * (1 + OPT.fit * k / 15);
 			let x = 0, y = 0, n = 0;
 			own.forEach((f) => f.cards.forEach((c) => { const v = 2 * Math.PI * (c.a - first + (still ? 0 : s * (f.bar.a - top))) / pitch; x += Math.cos(v); y += Math.sin(v); n++; }));
@@ -524,12 +574,12 @@
 	/* ── 横に並べた1枚 ───────────────── */
 	/**
 	 * importVideo の戻り値 R から、選択肢 on（options の番号の並び）を横1段に並べた画を作る。
-	 * o: { legend(幅) → 下に置く画（省けば無し） }
+	 * o: { legend(幅) → 下に置く画（省けば無し）, gutter（列の左に、印を置くためにあける幅。札の高さに対する比。省けば 0） }
 	 * 戻り値 { canvas, boxes: [{ op（options の番号）, row, i（OCR の灰色の札の番号。色の札は -1）, kind, x0, x1, y0, y1, tag（「トレーナーアビリティ」の印の場所。無ければ null） }] }。枠の色は呼ぶ側が boxes の場所に描く
 	 */
 	function compose(R, on, o) {
 		const list = on.map((k) => R.options[k]), g = R.geometry, u = OPT.outU / R.unit;   // u … 札の画 → 標準の大きさ
-		const colW = g.w * u, M = OPT.margin, GAP = OPT.colGap, LAB = OPT.labelH;
+		const gut = (o && o.gutter ? o.gutter : 0) * g.cardH * u, colW = g.w * u + gut, M = OPT.margin, GAP = OPT.colGap, LAB = OPT.labelH;
 		const W0 = M * 2 + colW * list.length + GAP * (list.length - 1), H0 = M * 2 + LAB + Math.max.apply(null, list.map((op) => op.pic.height * u));
 		const area = Math.min(OPT.areaTop, OPT.maxArea * Math.max(1, list.length / OPT.areaCols));   // 7列でも、1列の幅が6列のときと同じになる
 		const k = Math.min(1, Math.sqrt(area / (W0 * H0))), W = Math.round(W0 * k), leg = o && o.legend ? o.legend(W - Math.round(M * k) * 2, k) : null;
@@ -539,7 +589,7 @@
 		x.imageSmoothingQuality = 'high';
 		const font = Math.round(OPT.labelFont * k), s = u * k;
 		list.forEach((op, j) => {
-			const cx = Math.round((M + j * (colW + GAP)) * k), top = Math.round((M + LAB) * k);
+			const cx = Math.round((M + j * (colW + GAP) + gut) * k), top = Math.round((M + LAB) * k);
 			// 列の名前
 			x.font = 'bold ' + font + 'px sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
 			const lx = cx + Math.round(g.inset * s), bh = Math.round(font * 1.42), bw = Math.round(x.measureText(op.label).width + font * 0.75), by = Math.round(M * k);
@@ -565,11 +615,12 @@
 	/**
 	 * 動画（js/video-frames.js の出どころ）を、選択肢ごとの札の画にする。
 	 * 戻り値 { n（選択肢の数。点の数）, options: [{ index, label, cards: [{ row（上から何番目）, kind, canvas }], count, missing, partial }], unseen（一度も写らなかった選択肢の名前）, unit（札の画の U） }
-	 * o: { signal, onProgress(0〜1), log(文) }
+	 * o: { signal, onProgress(0〜1), log(文), still（画像から作るとき。openImages の戻り値）, total（画像の枚数） }
+	 * 画像から作ったときは still（{ unused: 使わなかった画像が何枚目か }）が付く。写っていない選択肢は、撮らなかっただけなので unseen に入れない
 	 */
 	async function importVideo(source, o) {
 		const signal = (o && o.signal) || null, log = (o && o.log) || (() => {}), progress = (r) => { if (o && o.onProgress) o.onProgress(r); };
-		const t0 = performance.now(), L = await locate(source, { signal }), R = L.rect, U = L.U;
+		const still = (o && o.still) || null, t0 = performance.now(), L = still ? still.place : await locate(source, { signal }), R = L.rect, U = L.U, leftTol = still ? OPT.stillEdge : 1;
 		progress(0.08);
 		const c = document.createElement('canvas'); c.width = R.w; c.height = R.h;
 		const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -592,7 +643,7 @@
 			return cache.get(at);
 		}
 		let edge = null;   // 札の左端の位置（全部のコマの中央値）
-		const usable = (f) => f.lit >= 0 && f.home && f.cards.length > 0 && (edge == null || Math.abs(f.left - edge) <= 1);
+		const usable = (f) => f.lit >= 0 && f.home && f.cards.length > 0 && (edge == null || Math.abs(f.left - edge) <= leftTol);
 		// 同じ所に止まっている間は、札の小さな画を間引く
 		const places = new Map();
 		function takeLooks(f) {
@@ -603,9 +654,9 @@
 		}
 		try {
 			// 1. 一定の間隔で読む
-			const frames = [], N = Math.max(1, Math.floor((source.duration - 0.02) / OPT.step) + 1);
+			const frames = [], N = still ? still.times.length : Math.max(1, Math.floor((source.duration - 0.02) / OPT.step) + 1), used = new Set();
 			for (let i = 0; i < N; i++) {
-				const f = await read(i * OPT.step);
+				const f = await read(still ? still.times[i] : i * OPT.step);
 				if (usable(f)) takeLooks(f);
 				frames.push(f);
 				progress(0.08 + 0.5 * (i + 1) / N);
@@ -619,7 +670,7 @@
 			// 2. 選択肢ごとに、札の番号を決める
 			const options = [], unseen = [];
 			for (let k = 0; k < L.n; k++) {
-				const own = frames.filter((f) => f.lit === k && usable(f)), fit = own.length ? fitScroll(own, L, pitch) : null;
+				const own = frames.filter((f) => f.lit === k && usable(f)), fit = own.length ? fitScroll(own, L, pitch, !!still) : null;
 				if (!fit) { unseen.push(labelOf(k, L.n)); continue; }
 				const rows = new Map();
 				const put = (f) => { const ids = fit.at(f); if (ids) f.cards.forEach((q, i) => { if (!q.look) return; if (!rows.has(ids[i])) rows.set(ids[i], []); rows.get(ids[i]).push({ t: f.t, a: q.a, b: q.b, kind: q.kind, look: q.look }); }); return ids; };
@@ -632,6 +683,8 @@
 					if (b.f.t - a.f.t > 1.5 || (a.ids[0] === b.ids[0] && Math.abs(a.f.cards[0].a - b.f.cards[0].a) < 6) || !lacks().some((v) => v >= lo && v <= hi)) continue;
 					for (let t = a.f.t + OPT.dense; t < b.f.t - 0.01; t += OPT.dense) { const f = await read(t); if (f.lit === k && usable(f) && !f.cards[0].look) { takeLooks(f); put(f); extra++; } }
 				}
+				if (!rows.size) { unseen.push(labelOf(k, L.n)); continue; }
+				seen.forEach((q) => used.add(q.f.t));
 				options.push({ index: k, label: labelOf(k, L.n), fit, rows, extra, frames: own.length, used: seen.length });
 			}
 			if (!options.length) throw fail('too-few', '「因子選択」の札が並ばない');
@@ -685,6 +738,7 @@
 				op.missing = 0;
 				for (let i = 0; i <= last; i++) if (!op.rows.has(i)) op.missing++;
 				op.partial = op.count > last + 1;
+				if (still) op.count = last + 1;   // 写っていない下の分の余白は空けない
 				log('[因子選択] ' + op.label + ': 札 ' + cards.length + '/' + op.count + '枚・コマ ' + op.used + '/' + op.frames + '（読み足し ' + op.extra + '）・並びの合い ' + op.fit.score.toFixed(3)
 					+ (op.missing ? '・途中の抜け ' + op.missing : '') + (op.partial ? '・終わりが写っていない' : '') + (op.strange ? '・中身の合わない札 ' + op.strange : ''));
 				delete op.rows; delete op.fit;
@@ -693,9 +747,15 @@
 			for (const op of options) { op.files = await readFiles(op, U, signal); delete op.read; }
 			progress(1);
 			log('[因子選択] 点 ' + L.n + '個・切り出し ' + R.x + ',' + R.y + ' ' + R.w + 'x' + R.h + '・札の間隔 ' + pitch.toFixed(2) + 'px・コマ ' + reads + '回・' + ((performance.now() - t0) / 1000).toFixed(1) + '秒');
-			return { n: L.n, options, unseen, unit: U, pitch, geometry: plain, ms: Math.round(performance.now() - t0), reads };
+			return { n: L.n, options, unseen: still ? [] : unseen, still: still ? { unused: Array.from({ length: o.total }, (_, i) => i + 1).filter((i) => !Array.from(used).some((t) => still.indexOf(t) === i - 1)) } : null, unit: U, pitch, geometry: plain, ms: Math.round(performance.now() - t0), reads };
 		} finally { c.width = c.height = 0; workCanvas.width = workCanvas.height = 0; cache.clear(); }
 	}
 
-	global.UmaFactorSelect = Object.freeze({ VERSION: FACTOR_SELECT_JS_VERSION, OPT, findDots, findList, rectOf, locate, readFrame, fitScroll, labelOf, importVideo, compose });
+	/** 画像のファイルの並びから作る。戻り値・o は importVideo と同じ */
+	async function importImages(files, o) {
+		const still = await openImages(files, o);
+		return importVideo(still.source, Object.assign({}, o, { still, total: files.length }));
+	}
+
+	global.UmaFactorSelect = Object.freeze({ VERSION: FACTOR_SELECT_JS_VERSION, OPT, findDots, findList, rectOf, locate, readFrame, fitScroll, labelOf, importVideo, importImages, compose });
 })(typeof window !== 'undefined' ? window : globalThis);
