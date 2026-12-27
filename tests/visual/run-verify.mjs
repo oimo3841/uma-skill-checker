@@ -317,6 +317,31 @@ check(JSON.stringify(Object.keys(dataVerTable).sort()) === JSON.stringify(dataFi
 		'exam.html が指す蹄鉄の画像4枚が img/ に実在し、img/ に余分な蹄鉄の画像が無い（名前は「horseshoe-番号-色-日付.png」）',
 		{ exam: referred, img: onDisk });
 }
+// (4) 紹介カードとアイコン（T365）。head が指す画像が img/ に無いと、リンクのカードやタブの絵が黙って出なくなる。
+//     カードの画像の住所は絶対指定なので、ページの住所（og:url）と頭がそろっているかも見る。
+{
+	const missing = [];
+	const bases = new Set();
+	for (const page of ['special.html', 'index.html', 'exam.html', 'deck-alpha.html']) {
+		const src = read(page);
+		const url = /<meta property="og:url" content="([^"]+)"/.exec(src);
+		const image = /<meta property="og:image" content="([^"]+)"/.exec(src);
+		const icons = [...src.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*\shref="([^"]+)"/g)].map((m) => m[1]);
+		if (!url) missing.push(page + ': og:url が無い');
+		else bases.add(url[1].replace(/[^/]*$/, ''));
+		const files = [...icons];
+		if (!image || !/\/img\/[^/]+$/.test(image[1])) missing.push(page + ': og:image が無いか img/ を指していない');
+		else {
+			bases.add(image[1].replace(/img\/[^/]+$/, ''));
+			files.push('img/' + image[1].split('/').pop());
+		}
+		if (icons.length !== 4) missing.push(page + ': アイコンの行が4本でない（' + icons.length + '本）');
+		for (const f of files) if (!fs.existsSync(path.join(REPO_ROOT, f))) missing.push(page + ': ' + f + ' が無い');
+	}
+	check(missing.length === 0, '4ページの og:image とアイコンのファイルが img/ にある', missing);
+	check(bases.size === 1 && [...bases][0].startsWith('https://'),
+		'4ページの og:url と og:image の住所の頭がすべて同じ', [...bases]);
+}
 
 /* --- 版の日付と逆行の検査（18セッション目に追加） ---
    3点一致は「定数と ?v= が揃っているか」しか見ないので、
