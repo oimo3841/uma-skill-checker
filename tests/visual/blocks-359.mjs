@@ -321,31 +321,29 @@ export async function register359(env) {
 		assert(jsErrors(sp.errors).filter((m) => !/因子選択|band/.test(m)).length === 0, 'T359(5) コンソールのエラーは0', jsErrors(sp.errors));
 		await sp.ctx.close();
 	});
-	await block('T359(6) お知らせの小窓: UmaStar だけ・文と画像は承認された形・自動で開いて閉じると既読・UmaExam には出ない（390・1280px）', async () => {
-		const DAY = '2026-12-27T12:00:00+09:00', KEY = 'uma-special-fsel-notice';
+	await block('T359(6) お知らせの小窓: UmaStar・UmaExam の文と画像・自動で開いて閉じると既読（390・1280px）', async () => {
+		const DAY = '2026-12-27T12:00:00+09:00', LEAD = '育成完了後の「因子選択」の動画や画像から、選択肢を横に並べた1枚の画像を作れるようになりました。', COLS = '列の名前のボタンで、見比べる列だけを残せます。';
+		const PAGES = [['special', '③', '②で選んだスキルに枠が付きます。', ['img/announce-fsel-2026-12-27.png', 1100, 526, true]], ['exam', '②', '「印」を選ぶと、対象スキルに印が付きます。', ['img/announce-fsel-exam-2026-12-27.png', 1100, 480, true]]];
 		const read = (page) => page.evaluate(() => {
 			const d = document.getElementById('ui-notice'), b = [...d.querySelectorAll('.notice-body > div[id^="ui-notice-body-"]')].filter((x) => !x.hidden), sec = b[0] && b[0].querySelector('.announce-sec'), im = b[0] && b[0].querySelector('img'), r = d.getBoundingClientRect(), i = im && im.getBoundingClientRect();
 			return { open: !d.hidden, ids: b.map((x) => x.id), rows: sec ? [...sec.querySelectorAll('h3, p, li')].map((e) => e.textContent) : [], img: im && [im.getAttribute('src'), im.naturalWidth, im.naturalHeight, i.left >= r.left && i.right <= r.right], head: d.querySelector('.notice-head-date') ? d.querySelector('.notice-head-date').textContent + ' ' + d.querySelector('.notice-pager-count').textContent : '', label: (document.getElementById(d.getAttribute('aria-labelledby')) || {}).textContent, over: document.documentElement.scrollWidth - innerWidth };
 		});
 		await withNoticeClock(DAY, async () => {
-			for (const w of [390, 1280]) {
-				const r = await openPage(env.browser, base, 'special.html', { width: w, height: 844 });
+			for (const [file, tab, mark, pic] of PAGES) for (const w of [390, 1280]) {
+				const N = file + ' ' + w + 'px', r = await openPage(env.browser, base, file + '.html', { width: w, height: 844 });
 				await r.page.waitForSelector('#ui-notice', { state: 'visible' });
 				await r.page.waitForFunction(() => [...document.querySelectorAll('#ui-notice-body-fsel img')].every((i) => i.complete && i.naturalWidth));
 				const d = await read(r.page);
-				assert(same(d.ids, ['ui-notice-body-fsel']) && same(d.rows, ['「因子選択」の取り込み', '育成完了後の「因子選択」の動画から、選択肢を横に並べた1枚の画像を作れるようになりました。', '③の「因子選択」のタブで動画を選びます。PC では、ゲームのウィンドウから直接取り込めます。', '列の名前のボタンで、見比べる列だけを残せます。', '②で選んだスキルに枠が付きます。']), `T359(6) ${w}px 自動で開き、文が承認された形と同じ`, d);
-				assert(same(d.img, ['img/announce-fsel-2026-12-27.png', 1100, 526, true]) && d.head === '2026/12/27 1 / 3' && d.label === 'お知らせ' && d.over <= 0, `T359(6) ${w}px 画像・日付・3件のうちの1件目・横にはみ出さない`, d);
+				assert(same(d.ids, ['ui-notice-body-fsel']) && same(d.rows, ['「因子選択」の取り込み', LEAD, tab + 'の「因子選択」のタブで動画か画像を選びます。PC では、ゲームのウィンドウから直接取り込めます。', COLS, mark]), `T359(6) ${N} 自動で開き、文が承認された形と同じ`, d);
+				assert(same(d.img, pic) && d.head === '2026/12/27 1 / 3' && d.label === 'お知らせ' && d.over <= 0, `T359(6) ${N} 画像・日付・3件のうちの1件目・横にはみ出さない`, d);
 				await r.page.click('[data-notice-nav="older"]');
-				assert(same((await read(r.page)).ids, ['ui-notice-body-video']), `T359(6) ${w}px 次は動画のお知らせ`);
+				assert(same((await read(r.page)).ids, ['ui-notice-body-video']), `T359(6) ${N} 次は動画のお知らせ`);
 				await r.page.click('#ui-notice-ok');
-				assert(await r.page.evaluate((k) => localStorage.getItem(k), KEY) === '2026-12-27-factor-select', `T359(6) ${w}px 閉じると既読になる`);
+				assert(await r.page.evaluate((k) => localStorage.getItem(k), 'uma-' + file + '-fsel-notice') === '2026-12-27-factor-select', `T359(6) ${N} 閉じると既読になる`);
 				await r.page.waitForTimeout(250); await reloadReady(r.page); await r.page.waitForTimeout(1500);
-				assert(!(await read(r.page)).open && jsErrors(r.errors).length === 0, `T359(6) ${w}px 開き直しても出ない・エラー0`, jsErrors(r.errors));
+				assert(!(await read(r.page)).open && jsErrors(r.errors).length === 0, `T359(6) ${N} 開き直しても出ない・エラー0`, jsErrors(r.errors));
 				await r.ctx.close();
 			}
-			const e = await openPage(env.browser, base, 'exam.html', { width: 390, height: 844 });
-			assert(await e.page.evaluate(() => UmaAnnounce.history('exam').every((h) => h.kind !== 'fsel') && !document.getElementById('ui-notice-body-fsel')), 'T359(6) UmaExam には出ない');
-			await e.ctx.close();
 		}, { fsel: true });
 	});
 }

@@ -103,7 +103,7 @@
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-12-23a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2026-12-27a"></script>
+	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
 	<script src="js/update-log.js?v=2026-12-27i"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
@@ -6080,7 +6080,7 @@
 		const EDITION_NOTICE_STORAGE_KEY = 'uma-special-edition-notice';
 		// 動画で取り込み（βテスト）のお知らせ。文面・画像・番号は js/announce.js（UmaAnnounce.VIDEO.special）。これも別のキー
 		const VIDEO_NOTICE_STORAGE_KEY = 'uma-special-video-notice';
-		// 「因子選択」の取り込みのお知らせ。文面・画像・番号は js/announce.js（UmaAnnounce.FSEL）。これも別のキー
+		// 「因子選択」の取り込みのお知らせ。文面・画像・番号は js/announce.js（UmaAnnounce.FSEL.special）。これも別のキー
 		const FSEL_NOTICE_STORAGE_KEY = 'uma-special-fsel-notice';
 		// 新シナリオへの未対応の知らせ。文面・番号は js/announce.js（UmaAnnounce.SCENARIO_PENDING。exam と共有）。これも別のキー
 		const SCENARIO_NOTICE_STORAGE_KEY = 'uma-special-scenario-notice';
@@ -6094,11 +6094,11 @@
 		}
 
 		function hasSeenFselNotice() {
-			return readStored(FSEL_NOTICE_STORAGE_KEY) === UmaAnnounce.FSEL.id;
+			return readStored(FSEL_NOTICE_STORAGE_KEY) === UmaAnnounce.FSEL.special.id;
 		}
 		function markFselNoticeSeen() {
 			if (hasSeenFselNotice()) return;
-			writeStored(FSEL_NOTICE_STORAGE_KEY, UmaAnnounce.FSEL.id);
+			writeStored(FSEL_NOTICE_STORAGE_KEY, UmaAnnounce.FSEL.special.id);
 		}
 
 		/* 起動時に前回のタブで開いて準備を進め、必要なら告知モーダルを出す。 */
@@ -6146,7 +6146,7 @@
 			Object.keys(NOTICE_KINDS).forEach(k => { document.getElementById(NOTICE_KINDS[k].body).hidden = k !== uiNoticeKind; });
 			if (uiNoticeKind === 'stitch') UmaAnnounce.fill(document.getElementById('ui-notice-body-stitch'), UmaAnnounce.STITCH, UmaAnnounce.STITCH_TITLE_ID);
 			if (uiNoticeKind === 'edition') UmaAnnounce.fill(document.getElementById('ui-notice-body-edition'));
-			if (uiNoticeKind === 'fsel') UmaAnnounce.fill(document.getElementById('ui-notice-body-fsel'), UmaAnnounce.FSEL, UmaAnnounce.FSEL_TITLE_ID);
+			if (uiNoticeKind === 'fsel') UmaAnnounce.fill(document.getElementById('ui-notice-body-fsel'), UmaAnnounce.FSEL.special, UmaAnnounce.FSEL_TITLE_ID);
 			if (uiNoticeKind === 'video') UmaAnnounce.fill(document.getElementById('ui-notice-body-video'), UmaAnnounce.VIDEO.special, UmaAnnounce.VIDEO_TITLE_ID);
 			if (uiNoticeKind === 'scenario') UmaAnnounce.fillScenario(document.getElementById('ui-notice-body-scenario'), 'special');
 			const dlg = document.getElementById('ui-notice');

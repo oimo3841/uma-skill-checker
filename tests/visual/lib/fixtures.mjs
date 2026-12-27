@@ -100,7 +100,7 @@ export async function routeScenarioPendingOff(target) {
 /* T182（2026-11-12）: 動画で取り込みのお知らせ（NOTICE_LIST の先頭の video の行・両ツール）を足した。お知らせの仕組みを見る塊（日付を固定する
  * withNoticeClock の間）は、それより前に書かれていて、履歴の件数・並び・最新の1件を直書きしている。そこで、日付を固定している間は、
  * announce.js から video の行だけを外した「足す前」の状態で開く（仕組み・ほかのお知らせはそのまま）。video そのものは blocks-176 が、
- * withNoticeClock(t, fn, { video: true }) で実データのまま見る。T359: あとから足した fsel（UmaStar だけ）の行も同じに外す（{ fsel: true } なら実データのまま。見るのは blocks-359）。外すかどうかは route を足すときの値で決める（あとで値が戻っても、その page／context は外したまま）。 */
+ * withNoticeClock(t, fn, { video: true }) で実データのまま見る。T359: あとから足した fsel の行も同じに外す（{ fsel: true } なら実データのまま。見るのは blocks-359）。外すかどうかは route を足すときの値で決める（あとで値が戻っても、その page／context は外したまま）。 */
 let videoNoticeOff = '';   // 外す種類（'fsel|video'・'fsel'）。空なら外さない
 /** いま video・fsel のお知らせを外して開くか */
 export function currentVideoNoticeOff() { return !!videoNoticeOff; }
