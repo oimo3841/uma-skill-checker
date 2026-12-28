@@ -237,6 +237,7 @@ import { register343 } from './blocks-343.mjs';
 import { register339 } from './blocks-339.mjs';
 import { register371 } from './blocks-371.mjs';
 import { register376 } from './blocks-376.mjs';
+import { register379 } from './blocks-379.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15607,6 +15608,9 @@ await register363({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 
 // T376: 「因子選択」の結合画像の、列の名前の下の数（見出しは「T376」）。tests/visual/blocks-376.mjs
 await register376({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+
+// T379: 3文字の名前（一匹狼など）の行の後処理（見出しは「T379」）。tests/visual/blocks-379.mjs
+await register379({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 
 await browser.close();
 await close();

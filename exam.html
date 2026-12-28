@@ -80,9 +80,9 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29a"></script>
+	<script src="js/update-log.js?v=2026-12-29b"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-28a"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-29a"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -5511,6 +5511,7 @@
 		];
 		const EXAM_SENKYAKU_NAME = '閃脚気鋭・序';
 		function examFixOcrLine(line) {
+			line = fixShortNameChars(line);   // 「匹」「狼」の読み違いの字（js/ocr-page-shared.js。UmaStar と共有）
 			let text = EXAM_OCR_CHAR_FIXES.reduce((t, f) => t.replace(f[0], f[1]), String(line.text == null ? '' : line.text));
 			const norm = normalizeText(text);
 			const low = line.conf !== null && line.conf !== undefined && line.conf < CONF_THRESHOLD;
@@ -5639,6 +5640,11 @@
 				const pn = normalizeText(b.picked);
 				picks.push({ name: b.picked, indexes: rs.filter(r => levenshtein(r.norm, pn) === 1).map(r => r.index), how: '2文字の1字違い→並び', rowKey: key });
 			});
+			// ③ 3文字の名前の行（pickThreeCharRows。js/ocr-page-shared.js）。①②で採った行は除く
+			pickThreeCharRows(res, lines, sheet.listDict.index, matchedAt, new Set(picks.map(pk => pk.rowKey)), (a, b) => {
+				const pa = posOf(a), pb = posOf(b);
+				return pa === null || pb === null ? null : pa - pb;
+			}).forEach(pk => picks.push(pk));
 			// 先に全部の行で決めてから足す。すでに別の行で出ているスキルは触らない
 			picks.forEach(pk => {
 				if (res.detectedSkills.has(pk.name)) return;

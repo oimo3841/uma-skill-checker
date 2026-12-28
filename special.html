@@ -105,9 +105,9 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29a"></script>
+	<script src="js/update-log.js?v=2026-12-29b"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-28a"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-29a"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -6046,12 +6046,17 @@
 				res.devShortByOrder.push({ rowKey: key, texts: rs.map(r => lines[r.index].text), candidates: cands, up: up ? up.name : null, down: down ? down.name : null, adjacent: adjacent, inRange: inRange, picked: picked });
 				if (!picked) return;
 				const pn = normalizeText(picked);
-				picks.push({ name: picked, indexes: rs.filter(r => levenshtein(r.norm, pn) === 1).map(r => r.index) });
+				picks.push({ name: picked, indexes: rs.filter(r => levenshtein(r.norm, pn) === 1).map(r => r.index), rowKey: key, how: '2文字の1字違い→並び' });
 			});
+			// 3文字の名前の行（pickThreeCharRows。js/ocr-page-shared.js）。上で採った行は除く
+			pickThreeCharRows(res, lines, dict.index, matchedAt, new Set(picks.map(pk => pk.rowKey)), (a, b) => {
+				const ia = idOf(a), ib = idOf(b);
+				return ia === null || ib === null ? null : UmaSkillDeckCore.compareGameOrder(ia, ib);
+			}).forEach(pk => picks.push(pk));
 			picks.forEach(pk => {
 				if (res.detectedSkills.has(pk.name)) return;
 				res.detectedSkills.add(pk.name);
-				res.matchReasons[pk.name] = '推定（2文字の1字違い→並びで拾い直し）';
+				res.matchReasons[pk.name] = '推定（' + pk.how + 'で拾い直し）';
 				res.skillSources[pk.name] = pk.indexes;
 				if (res.skillStars) res.skillStars[pk.name] = pickStarsFromSources(pk.indexes, lines);
 			});
@@ -6068,7 +6073,8 @@
 		// ownDict … 省略なら processImages と共有の辞書（allSkillNamesDict）
 		function matchWithAllSkillNames(lines, ownDict) {
 			// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする（行の数と並びは変わらない）
-			lines = UmaSeasonRows.applyToLines(lines);
+			// 「匹」「狼」の読み違いの字も、照合に渡す写しで直す（fixShortNameChars）
+			lines = UmaSeasonRows.applyToLines(lines).map(fixShortNameChars);
 			if (!ownDict && !allSkillNamesDict) allSkillNamesDict = allSkillNamesDictionary();
 			const dict = ownDict || allSkillNamesDict;
 			const res = matchAllSkillsWithStars(lines, dict.list, dict.index, ocrErrorDictionary);

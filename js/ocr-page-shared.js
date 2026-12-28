@@ -37,7 +37,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-28a';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-29a';
 
 /* ============================================================
  * 画面の土台
@@ -2041,6 +2041,80 @@ function skillsByRowKey(res, lines) {
 		});
 	});
 	return at;
+}
+
+/* ------------------------------------------------------------
+ * 3文字の名前の行の後処理（照合に渡す写しと、照合のあとの拾い直し）
+ *   3文字の名前は1字違いまでしか許さず（common.js の allowedDistance）、1字違いでも信頼度が低い読み（CONF_THRESHOLD 未満）は捨てる。
+ *   画数の多い字が続く名前は、2字の読み違いか信頼度のどちらかで、写っている行が抜ける。
+ * ------------------------------------------------------------ */
+// 「匹」「狼」の読み違いの字。左の字は、収録しているどの名前にも使われていない字だけにする（使われている字を足すと、その名前が読めなくなる）
+const SHORT_NAME_CHAR_FIXES = [[/[医匿囚區]/g, '匹'], [/[鍋鵜獄狸鵠]/g, '狼']];
+/** 照合に渡す行の写し。直す字が無ければ、渡された行をそのまま返す（読んだ行は書き換えない） */
+function fixShortNameChars(line) {
+	const before = String(line.text == null ? '' : line.text);
+	const text = SHORT_NAME_CHAR_FIXES.reduce((t, f) => t.replace(f[0], f[1]), before);
+	return text === before ? line : Object.assign({}, line, { text: text });
+}
+
+/**
+ * どの名前にも当たらなかった行を、3文字の名前から拾い直す。採る行の配列 [{ name, indexes, rowKey, how }] を返す（res には足さない）。
+ *   候補 … (あ) どれかの読みと1字違いまでの名前
+ *          (い) 2つ以上ある読みのどれから見ても、2字違いまででいちばん近い、ただ1つの名前
+ *          （2字違いというだけの名前は候補にしない。「小回り○」の行の崩れた読みに、別の3文字の名前が当たる）
+ *   (1) 同じ画のすぐ上・すぐ下の行が決まっていれば、ゲーム内の並びの間に入る候補が1つだけのときに採る。
+ *   (2) 上下のどちらかが分からない行は、(あ) と (い) の両方に当たる名前だけを採る。分かっている側の並びと食い違う名前は採らない。
+ *   信頼度は見ない（低い信頼度で捨てられた行を拾うため）。
+ * index … 照合の辞書 [{ raw, norm }]。matchedAt … 照合で決まった行（skillsByRowKey）。taken … もう拾い直した行の rowKey の Set。
+ * compareOrder(a, b) … ゲーム内の並びで a が先なら負。どちらかの並びが分からなければ null
+ */
+function pickThreeCharRows(res, lines, index, matchedAt, taken, compareOrder) {
+	const names = index.filter(s => s.norm && (s.norm.length === 2 || s.norm.length === 3));   // 2文字の名前は、競り合う候補として数えるだけ（採らない）
+	const assigned = skillsByRowKey(res, lines);
+	const rows = new Map();
+	lines.forEach((l, i) => {
+		if (!l || !l.rowKey || assigned.has(l.rowKey) || taken.has(l.rowKey)) return;
+		const norm = normalizeText(l.text);
+		if (norm.length < 2 || norm.length > 5) return;
+		if (!rows.has(l.rowKey)) rows.set(l.rowKey, []);
+		rows.get(l.rowKey).push({ index: i, norm: norm });
+	});
+	const nameAt = (img, row) => {
+		const set = matchedAt.get(img + ':' + row);
+		return set && set.size === 1 ? set.values().next().value : null;
+	};
+	const nearest = (norm) => {
+		let min = 3, hits = [];
+		index.forEach(s => {
+			const d = s.norm ? levenshtein(norm, s.norm) : 3;
+			if (d < min) { min = d; hits = [s]; } else if (d === min && d < 3) hits.push(s);
+		});
+		return hits.length === 1 ? hits[0] : null;
+	};
+	const picks = [];
+	rows.forEach((reads, key) => {
+		const m = /^(\d+):(\d+)$/.exec(String(key));
+		if (!m) return;
+		const first = reads.length >= 2 ? nearest(reads[0].norm) : null;
+		const agreed = first && first.norm.length === 3 && reads.every(r => nearest(r.norm) === first) ? first : null;
+		const near = (s) => reads.some(r => levenshtein(r.norm, s.norm) <= 1);
+		const cands = names.filter(s => s === agreed || near(s));
+		if (!cands.length) return;
+		const up = nameAt(m[1], Number(m[2]) - 1), down = nameAt(m[1], Number(m[2]) + 1);
+		const placed = cands.map(s => ({ s: s, a: up === null ? null : compareOrder(up, s.raw), b: down === null ? null : compareOrder(s.raw, down) }))
+			.filter(p => !(p.a !== null && p.a >= 0) && !(p.b !== null && p.b >= 0));
+		const between = placed.filter(p => p.a !== null && p.b !== null);
+		let got = null, how = '';
+		if (between.length) {
+			if (between.length === 1 && between[0].s.norm.length === 3) { got = between[0].s; how = '3文字の名前→並び'; }
+		} else if (agreed && near(agreed) && placed.some(p => p.s === agreed)) {
+			got = agreed;
+			how = '3文字の名前→読みの一致';
+		}
+		if (!got) return;
+		picks.push({ name: got.raw, indexes: reads.filter(r => levenshtein(r.norm, got.norm) <= 2).map(r => r.index), rowKey: key, how: how });
+	});
+	return picks;
 }
 
 /* ============================================================
