@@ -107,7 +107,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29c"></script>
+	<script src="js/update-log.js?v=2026-12-29d"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29d"></script>
 	<style>
@@ -4847,7 +4847,10 @@
 				const judged = await processImages({ keepClosed: true, quiet: true, images: images });
 				// 分類の印が付くのは**この一体のボタンから来たときだけ**
 				const made = await runImageStitching({ keepClosed: true, quiet: true, withMarks: true, images: images });
-				showToast(combinedOutcomeText(judged, made), made.anyFailure || (!judged && !made.anySuccess) ? 'warn' : undefined);
+				// 読み取りだけ失敗して結合画像ができたときは、引き出しが赤い枠を隠すので、同じ文を知らせに出す
+				const readFailed = !judged && made.anySuccess && !made.anyFailure && uploadMode !== 'video' && !document.getElementById('error-wrap').classList.contains('hidden');
+				showToast(readFailed ? document.getElementById('error-content').textContent.split('\n')[0] : combinedOutcomeText(judged, made),
+					readFailed || made.anyFailure || (!judged && !made.anySuccess) ? 'warn' : undefined);
 				// 結合画像が1枚でもできたら結合画像を先に開く（照合結果へはタブで）。
 				// できなかったときは、判定まで進んでいれば照合結果、結合のエラーの帯だけなら結合のほう。
 				if (made.anySuccess) openDrawer('stitch');
@@ -4864,7 +4867,8 @@
 		 * 「OCR処理＋画像結合」の結末を1文にする。
 		 * judged … processImages() の戻り値（判定まで進めたか）
 		 * made   … runImageStitching() の戻り値（{ anyOutput, anySuccess, anyFailure }）
-		 * OCRが駄目だったときは、その理由が本文の赤い枠に出ているので、ここでは結合の結末だけを言う。
+		 * OCRが駄目だったときは、その理由が本文の赤い枠に出ているので、ここでは結合の結末だけを言う
+		 * （静止画で結合画像が全部できたときは、呼び出し元が赤い枠の文をそのまま知らせる）。
 		 */
 		function combinedOutcomeText(judged, made) {
 			if (!judged) return stitchOutcomeText(made.anySuccess, made.anyFailure);

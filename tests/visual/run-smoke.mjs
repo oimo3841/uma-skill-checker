@@ -240,6 +240,7 @@ import { register371 } from './blocks-371.mjs';
 import { register376 } from './blocks-376.mjs';
 import { register379 } from './blocks-379.mjs';
 import { register385 } from './blocks-385.mjs';
+import { register389 } from './blocks-389.mjs';
 import { register387 } from './blocks-387.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
@@ -15618,6 +15619,8 @@ await register379({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 // T366: 外の部品を自分のサイトから読む・ページの守りの設定（見出しは「T366」）。tests/visual/blocks-366.mjs
 // T385: 画面の操作で起きた不具合8件の直し（見出しは「T385」）。tests/visual/blocks-385.mjs
 await register385({ block, assert, browser, base, openPage, seedSpecialResults, fs, path, REPO_ROOT });
+// T389: 読み取りだけ失敗したときの知らせ（見出しは「T389」）。tests/visual/blocks-389.mjs
+await register389({ block, assert, browser, base, openPage, seedSpecialResults, fs, path, REPO_ROOT });
 
 await register366({ block, assert, browser, base });
 

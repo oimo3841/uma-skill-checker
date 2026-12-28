@@ -82,7 +82,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29c"></script>
+	<script src="js/update-log.js?v=2026-12-29d"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29d"></script>
 	<style>
@@ -8503,6 +8503,10 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				// 結合画像が1枚でもできたら、まとめた引き出しを「結合画像」のタブで開く。照合結果には未読の印が残るので、
 				// タブ（または FAB の「照合結果」）から見に行ける。結合画像が無ければ「照合結果」、照合もできず結合のエラーの帯だけなら「結合画像」。
 				const stitchMade = !!document.querySelector('#stitch-result-content [data-stitch-block]');
+				// 読み取りだけ失敗して結合画像ができたときは、引き出しが赤い枠を隠すので、同じ文を知らせに出す
+				if (!judged && stitchMade && !stitchFailureText() && uploadMode !== 'video' && !document.getElementById('error-wrap').classList.contains('hidden')) {
+					showToast(document.getElementById('error-content').textContent.split('\n')[0], 'warn');
+				}
 				if (made && stitchMade) { selectResultTab('stitch'); openDrawer('result'); }
 				else if (judged) { selectResultTab('result'); openDrawer('result'); }
 				else if (made) { selectResultTab('stitch'); openDrawer('result'); }
