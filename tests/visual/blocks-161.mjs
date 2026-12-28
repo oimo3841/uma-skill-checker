@@ -191,9 +191,8 @@ export async function register161(env) {
 
 	await block('T158速い動画の組み立て(5) UmaStar ③・UmaExam ②: 動画から来た人の記録に ages を持ち、composePerson に渡す', async () => {
 		const sp = fs.readFileSync(path.join(REPO_ROOT, 'special.html'), 'utf8'), ex = fs.readFileSync(path.join(REPO_ROOT, 'exam.html'), 'utf8');
-		assert(/\.video = \{[^}\n]*still: \(p\.still \|\| \[\]\)\.slice\(\), ages: p\.ages \? p\.ages\.slice\(\) : null,/.test(sp), 'T158速い動画の組み立て(5) special.html: 取り込んだ人の記録（persons[].video）に ages', null);
+		assert(/\.video = \{[^}\n]*still: \(p\.still \|\| \[\]\)\.slice\(\), ages: p\.ages \? p\.ages\.slice\(\) : null,/.test(fs.readFileSync(path.join(REPO_ROOT, 'js/ocr-page-shared.js'), 'utf8')), 'T158速い動画の組み立て(5) 両ページ共通の取り込み（ocr-page-shared.js）: 取り込んだ人の記録（persons[].video）に ages', null);
 		assert(/composePerson\(files, v\.shifts, v\.uncertain, label, \{ still: v\.still, anchorY: v\.anchorY, ages: v\.ages \}\)/.test(sp), 'T158速い動画の組み立て(5) special.html: composePerson に ages を渡す', null);
-		assert(/\.video = \{[^}\n]*still: \(p\.still \|\| \[\]\)\.slice\(\), ages: p\.ages \? p\.ages\.slice\(\) : null,/.test(ex), 'T158速い動画の組み立て(5) exam.html: 取り込んだ人の記録（persons[].video）に ages', null);
 		assert(/composePerson\(files, video\.shifts, video\.uncertain, label, \{ still: video\.still, anchorY: video\.anchorY, ages: video\.ages \}\)/.test(ex), 'T158速い動画の組み立て(5) exam.html: composePerson に ages を渡す', null);
 	});
 }
