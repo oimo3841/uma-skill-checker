@@ -66,7 +66,7 @@
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
 	<script src="js/factor-select-panel.js?v=2026-12-29a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-27a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-29a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-27a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -84,7 +84,7 @@
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
 	<script src="js/update-log.js?v=2026-12-29b"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-29c"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-29d"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -3564,6 +3564,8 @@
 		function setTargetScopeMode(mode) {
 			if (TARGET_SCOPE_MODES.indexOf(mode) === -1 || mode === targetScopeMode) return;
 			targetScopeMode = mode;
+			// 前に読み込みに失敗していても、選び直したらもう一度読みに行く
+			if (mode === 'efficiency') effLoadFailed = false;
 			// 選んだ瞬間は、触れていた選択肢より選んだ選択肢の中身を優先して出す
 			// （タップ操作では mouseleave が来ないことがあり、前に触れた方が残るため）。
 			scopeDetailPreview = null;
@@ -4377,6 +4379,8 @@
 		//            画像・対象スキル・シナリオ因子はこの run から読み、処理中の画面の変更は効かせない。
 		async function processImages(opts) {
 			if (landscapeBusy && !(opts && opts.run)) await landscapeReady();   // 横画面の画像の切り出しを待つ
+			// 処理中のボタンは disabled にしない（aria-disabled だけ）ので、もう一度押されたらここで止める
+			if (!(opts && opts.run) && busyBtnId) return false;
 			const run = (opts && opts.run) || captureRun();
 			const anyFiles = run.files.some(files => files.length > 0);
 			// 呼び出し元（processImagesAndStitch）が「判定できたか」を見て開くタブを決めるので、真偽を返す
@@ -4623,7 +4627,9 @@
 		// 結果テーブル表示専用：activePersonIndexes()のうち、tableSetVisibleでON
 		// になっているセット（親A=0-2 / 親B=3-5）の分だけに絞り込む。
 		function tableVisiblePersonIndexes(used) {
-			return used.filter(i => tableSetVisible[Math.floor(i / 3)]);
+			const shown = used.filter(i => tableSetVisible[Math.floor(i / 3)]);
+			// 隠したセットだけが残ったとき（片方だけで読み直したとき）は、切り替えのボタンも出ないので全部出す
+			return shown.length ? shown : used;
 		}
 
 		// 親A/親Bの両方に結果がある時だけトグルUIを表示する。

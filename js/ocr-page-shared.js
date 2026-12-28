@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-29c';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-29d';
 
 /* ============================================================
  * 画面の土台
@@ -296,7 +296,7 @@ function applySkillResultTab() {
 const PROCESS_BTN_LABEL = { shot: 'OCR処理＋画像結合を開始する', video: 'OCR処理を開始する' };
 
 function syncUploadModeDisabled() {
-	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.disabled = !!videoBusy; });
+	document.querySelectorAll('[data-upload-mode-btn]').forEach(b => { b.disabled = !!videoBusy || !!busyBtnId; });
 }
 
 function applyUploadMode() {
@@ -337,7 +337,7 @@ function initVideoEntry() {
 }
 
 function setUploadMode(mode) {
-	if (videoBusy || mode === uploadMode) return;
+	if (videoBusy || busyBtnId || mode === uploadMode) return;
 	uploadMode = mode === 'video' ? 'video' : 'shot';
 	writeStored(UPLOAD_MODE_STORAGE_KEY, uploadMode);
 	PERSON_SETS.forEach((set, i) => clearCaptureStage(i));
@@ -740,6 +740,7 @@ function clearPersonSet(setIdx) {
 		});
 	}
 	[0, 1, 2].forEach(r => { persons[baseIdx + r].files = []; videoTouched(baseIdx + r); });
+	clearVideoResult(setIdx);   // 静止画から作った結合画像は videoTouched では外れない
 	[0, 1, 2].forEach(r => renderPersonImageList(baseIdx + r));
 	updateProcessBtn();
 }
@@ -751,7 +752,7 @@ let clearedSets = [];
 
 function keepClearedSet(setIdx) {
 	const baseIdx = setIdx * 3, panel = videoSetPanel(setIdx);
-	const box = panel && persons.slice(baseIdx, baseIdx + 3).some(p => p.video) ? panel.querySelector('.video-result') : null;
+	const box = panel ? panel.querySelector('.video-result') : null;
 	const kept = {
 		setIdx: setIdx, files: videoSetFiles(setIdx).map(list => list.slice()), videos: [0, 1, 2].map(r => persons[baseIdx + r].video),
 		partial: videoPartial[setIdx], small: videoSmallWindow[setIdx], restitch: videoRestitch[setIdx],
@@ -1546,7 +1547,7 @@ function onCaptureStopped(setIdx, session, reason) {
 
 function setVideoBusyUi(on) {
 	PERSON_SETS.forEach(set => { const w = document.getElementById('personset-' + set.id + '-wrap'); if (w) w.classList.toggle('video-busy', on); });
-	document.querySelectorAll('[data-upload-mode-btn]').forEach(x => { x.disabled = on || (factorSelectOn() && x.getAttribute('data-upload-mode-btn') === 'shot'); });
+	document.querySelectorAll('[data-upload-mode-btn]').forEach(x => { x.disabled = on || !!busyBtnId || (factorSelectOn() && x.getAttribute('data-upload-mode-btn') === 'shot'); });
 	document.querySelectorAll('.video-pick-btn, .video-capture-btn').forEach(x => { if (!x.closest('#fsel-wrap')) x.disabled = on; });
 	document.querySelectorAll('.upload-set-clear > button:first-child').forEach(x => { x.disabled = on && !!(videoBusy && videoBusy.capture); });
 	document.body.classList.toggle('cap-flow', on && !!(videoBusy && videoBusy.capture));
@@ -2218,6 +2219,7 @@ function startBtnBusy(id) {
 	btn.setAttribute('aria-disabled', 'true');
 	btn.setAttribute('aria-busy', 'true');
 	lockBusyButtons();
+	syncUploadModeDisabled();
 	return true;
 }
 
@@ -2236,6 +2238,7 @@ function setBusyProgress(ratio, label) {
 function endBtnBusy() {
 	const btn = busyBtnId ? document.getElementById(busyBtnId) : null;
 	busyBtnId = null;
+	syncUploadModeDisabled();
 	if (!btn) return;
 	const box = btn.querySelector('.ocr-busy-in');
 	if (box) box.remove();

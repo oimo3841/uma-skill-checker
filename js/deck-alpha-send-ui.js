@@ -7,7 +7,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_UI_JS_VERSION = '2026-12-27a';
+	const DECK_ALPHA_SEND_UI_JS_VERSION = '2026-12-29a';
 	const DATA_SRC = 'js/deck-alpha-data.js?v=2026-12-23a';
 	const NEXT_SRC = 'js/deck-alpha-core.js?v=2026-12-23a js/deck-alpha-send.js?v=2026-12-23a';
 	const LABEL = 'Deck (αテスト)に登録する';
@@ -122,8 +122,10 @@
 			failed = true;
 		}
 		busy = false;
-		cfg.refresh();
-		if (!failed) return;
+		const ng = failed;
+		cfg.refresh();   // 中で呼ぶ sync() が failed を消すので、失敗の知らせはそのあとに出し直す
+		if (!ng) return;
+		failed = true;
 		paint();
 	}
 
