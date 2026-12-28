@@ -107,7 +107,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29d"></script>
+	<script src="js/update-log.js?v=2026-12-29e"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29d"></script>
 	<style>
@@ -2231,6 +2231,8 @@
 			// 失敗したら前の結果に戻す（表が残ったまま中身だけ空になると、絞り込みで列がずれる）
 			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, green: personGreen, top: personTop, token: deckAlphaOcrToken, snapshot: stitchSnapshot };
 			const restoreResult = () => {
+				// この回の結合画像は、戻す前の「この回に読めたもの」で作る（前の読み取りの数や表を混ぜない）
+				if (opts) opts.failedRead = { results: personResults, lines: personLines, geometry: personGeometry };
 				personResults = prevResult.results; personLines = prevResult.lines; personGeometry = prevResult.geometry; personGreen = prevResult.green;
 				personTop = prevResult.top; deckAlphaOcrToken = prevResult.token; stitchSnapshot = prevResult.snapshot;
 			};
@@ -4365,6 +4367,20 @@
 		// images … 結合する画像の控え（capturePersonImages。省略なら今の画面の画像）。途中で待つので、persons は直に読まない
 		async function buildStitchedSetImage(setIdx, onPersonStart, withMarks, parts, hold, images) {
 			images = images || capturePersonImages();
+			const read = images.readData;
+			if (!read) return composeStitchedSet(setIdx, onPersonStart, withMarks, parts, hold, images);
+			// 読み取りに失敗した回：画面の照合結果（前の回）はそのまま、描くあいだだけこの回に読めたものにする
+			const kept = { results: personResults, lines: personLines, geometry: personGeometry, snapshot: stitchSnapshot };
+			const use = (d) => { personResults = d.results; personLines = d.lines; personGeometry = d.geometry; stitchSnapshot = d.snapshot || null; };
+			use(read);
+			try {
+				const canvas = await composeStitchedSet(setIdx, onPersonStart, withMarks, parts, hold, images);
+				// 作り直せるかは、戻したあとの写しと比べて決める
+				if (canvas && canvas._recipe) canvas._recipe.snap = kept.snapshot;
+				return canvas;
+			} finally { use(kept); }
+		}
+		async function composeStitchedSet(setIdx, onPersonStart, withMarks, parts, hold, images) {
 			const opt = parts || stitchPartsNow(images.files);
 			const baseIdx = setIdx * 3;
 			const idxs = [0, 1, 2].map(r => baseIdx + r);
@@ -4844,11 +4860,13 @@
 				// 押した時点の画像で OCR も結合も行う（処理中に画像を足した・消しても、この回には入れない）
 				if (landscapeBusy) await landscapeReady();   // 横画面の画像の切り出しを待つ
 				const images = capturePersonImages();
-				const judged = await processImages({ keepClosed: true, quiet: true, images: images });
+				const ocr = { keepClosed: true, quiet: true, images: images };
+				const judged = await processImages(ocr);
 				// 分類の印が付くのは**この一体のボタンから来たときだけ**
-				const made = await runImageStitching({ keepClosed: true, quiet: true, withMarks: true, images: images });
+				const made = await runImageStitching({ keepClosed: true, quiet: true, withMarks: true,
+					images: ocr.failedRead ? Object.assign({}, images, { readData: ocr.failedRead }) : images });
 				// 読み取りだけ失敗して結合画像ができたときは、引き出しが赤い枠を隠すので、同じ文を知らせに出す
-				const readFailed = !judged && made.anySuccess && !made.anyFailure && uploadMode !== 'video' && !document.getElementById('error-wrap').classList.contains('hidden');
+				const readFailed = !judged && made.anySuccess && !made.anyFailure && !document.getElementById('error-wrap').classList.contains('hidden');
 				showToast(readFailed ? document.getElementById('error-content').textContent.split('\n')[0] : combinedOutcomeText(judged, made),
 					readFailed || made.anyFailure || (!judged && !made.anySuccess) ? 'warn' : undefined);
 				// 結合画像が1枚でもできたら結合画像を先に開く（照合結果へはタブで）。
@@ -4868,7 +4886,7 @@
 		 * judged … processImages() の戻り値（判定まで進めたか）
 		 * made   … runImageStitching() の戻り値（{ anyOutput, anySuccess, anyFailure }）
 		 * OCRが駄目だったときは、その理由が本文の赤い枠に出ているので、ここでは結合の結末だけを言う
-		 * （静止画で結合画像が全部できたときは、呼び出し元が赤い枠の文をそのまま知らせる）。
+		 * （結合画像が全部できたときは、呼び出し元が赤い枠の文をそのまま知らせる）。
 		 */
 		function combinedOutcomeText(judged, made) {
 			if (!judged) return stitchOutcomeText(made.anySuccess, made.anyFailure);

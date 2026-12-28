@@ -242,6 +242,7 @@ import { register379 } from './blocks-379.mjs';
 import { register385 } from './blocks-385.mjs';
 import { register389 } from './blocks-389.mjs';
 import { register387 } from './blocks-387.mjs';
+import { register394 } from './blocks-394.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15621,6 +15622,8 @@ await register379({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 await register385({ block, assert, browser, base, openPage, seedSpecialResults, fs, path, REPO_ROOT });
 // T389: 読み取りだけ失敗したときの知らせ（見出しは「T389」）。tests/visual/blocks-389.mjs
 await register389({ block, assert, browser, base, openPage, seedSpecialResults, fs, path, REPO_ROOT });
+// T394: 読み取りに失敗したときの結合画像と知らせ（見出しは「T394」）。tests/visual/blocks-394.mjs
+await register394({ block, assert, browser, base, openPage, seedSpecialResults, fs, path, REPO_ROOT });
 
 await register366({ block, assert, browser, base });
 

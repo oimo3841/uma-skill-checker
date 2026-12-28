@@ -82,7 +82,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29d"></script>
+	<script src="js/update-log.js?v=2026-12-29e"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29d"></script>
 	<style>
@@ -4394,6 +4394,8 @@
 			// 失敗したら前の結果に戻す（表が残ったまま中身だけ空になると、絞り込みで列がずれる）
 			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, melop: personMelop, green: personGreen, run: lastOcrRun };
 			const restoreResult = () => {
+				// この回の結合画像は、戻す前の「この回に読めたもの」で作る（前の読み取りの数や印を混ぜない）
+				run.readData = { results: personResults, lines: personLines, geometry: personGeometry, melop: personMelop };
 				personResults = prevResult.results; personLines = prevResult.lines; personGeometry = prevResult.geometry;
 				personMelop = prevResult.melop; personGreen = prevResult.green; lastOcrRun = prevResult.run;
 				renderMelopCopyButtons();
@@ -6607,18 +6609,25 @@
 			return true;
 		}
 
+		// 表示中の結果画像のもとになる run。読み取りに失敗した回の画像は、その回が基準
+		// （lastOcrRun は画面の照合結果に合わせて前の回に戻っている）
+		function stitchBaseRun() {
+			return (lastStitchRun && lastStitchRun.readData && (!lastOcrRun || lastStitchRun.id > lastOcrRun.id)) ? lastStitchRun : lastOcrRun;
+		}
+
 		function stitchRefreshState() {
-			if (!lastOcrRun || !lastStitchRun) return 'none';
+			const base = stitchBaseRun();
+			if (!base || !lastStitchRun) return 'none';
 			// 結果画像より後に OCR だけ回した（personResults はもう別の run のもの）
-			if (lastStitchRun.id !== lastOcrRun.id) return 'stale';
+			if (lastStitchRun.id !== base.id) return 'stale';
 			const cur = captureRun();
-			if (!sameFileLists(cur.files, lastOcrRun.files) ||
-				cur.scope !== lastOcrRun.scope ||
-				!sameFactorSets(cur.factors, lastOcrRun.factors) ||
-				!sameFactorSets(cur.genes, lastOcrRun.genes) ||
-				cur.countMode !== lastOcrRun.countMode ||
+			if (!sameFileLists(cur.files, base.files) ||
+				cur.scope !== base.scope ||
+				!sameFactorSets(cur.factors, base.factors) ||
+				!sameFactorSets(cur.genes, base.genes) ||
+				cur.countMode !== base.countMode ||
 				// 効率で選ぶ：境目・区間の切り替えが変わったら OCR からやり直す
-				JSON.stringify(cur.eff) !== JSON.stringify(lastOcrRun.eff)) return 'stale';
+				JSON.stringify(cur.eff) !== JSON.stringify(base.eff)) return 'stale';
 			// 「集計条件」を描くかは、できる画の形で見る。選んだ形（cols）の違いはそのまま「更新できる」変更に数える
 			const asShape = (r) => stitchShowEffective(r, stitchShapeCols(r.cols, r.files, r.persons || 3));
 			const now = asShape(cur);
@@ -6648,7 +6657,7 @@
 			if (slot) slot.style.minHeight = slot.offsetHeight + 'px';
 			updateStitchRefreshUi();
 			try {
-				const run = Object.assign({}, lastOcrRun, {
+				const run = Object.assign({}, stitchBaseRun(), {
 					show: Object.assign({}, stitchShow),
 					cols: stitchCols,
 					persons: stitchPersonsEffective(),   // 入れる人
@@ -8270,6 +8279,16 @@
 		// onPersonStart(label) … 1人分の結合に着手する直前に呼ばれる進捗通知（任意）。
 		async function buildStitchedSetImage(setIdx, run, onPersonStart) {
 			if (!run) throw new Error('buildStitchedSetImage: run（押した時点のスナップショット）が要ります');
+			const read = run.readData;
+			if (!read) return composeStitchedSet(setIdx, run, onPersonStart);
+			// 読み取りに失敗した回：画面の照合結果（前の回）はそのまま、描くあいだだけこの回に読めたものにする
+			const kept = { results: personResults, lines: personLines, geometry: personGeometry, melop: personMelop };
+			const use = (d) => { personResults = d.results; personLines = d.lines; personGeometry = d.geometry; personMelop = d.melop; };
+			use(read);
+			try { return await composeStitchedSet(setIdx, run, onPersonStart); }
+			finally { use(kept); }
+		}
+		async function composeStitchedSet(setIdx, run, onPersonStart) {
 			const baseIdx = setIdx * 3;
 			// 入れる人: 絞るのは結合画像だけ（OCR・照合結果・Deck へ送るぶんは全員のまま）。run に無ければ3人
 			const upTo = run.persons >= 1 && run.persons <= 3 ? run.persons : 3;
@@ -8504,7 +8523,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				// タブ（または FAB の「照合結果」）から見に行ける。結合画像が無ければ「照合結果」、照合もできず結合のエラーの帯だけなら「結合画像」。
 				const stitchMade = !!document.querySelector('#stitch-result-content [data-stitch-block]');
 				// 読み取りだけ失敗して結合画像ができたときは、引き出しが赤い枠を隠すので、同じ文を知らせに出す
-				if (!judged && stitchMade && !stitchFailureText() && uploadMode !== 'video' && !document.getElementById('error-wrap').classList.contains('hidden')) {
+				if (!judged && stitchMade && !stitchFailureText() && !document.getElementById('error-wrap').classList.contains('hidden')) {
 					showToast(document.getElementById('error-content').textContent.split('\n')[0], 'warn');
 				}
 				if (made && stitchMade) { selectResultTab('stitch'); openDrawer('result'); }

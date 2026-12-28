@@ -13,13 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2026-12-29d';
+const UPDATE_LOG_JS_VERSION = '2026-12-29e';
 
 (function () {
 	'use strict';
 
 	const LOG = [
-		{"date": "2026/12/29", "tools": "UmaStar・UmaExam", "text": "読み取りに失敗して結合画像だけができたとき、失敗を知らせるようにしました。", "task": "T389"},
+		{"date": "2026/12/29", "tools": "UmaStar・UmaExam", "text": "読み取りに失敗したとき、失敗を知らせ、前の読み取りの数が結合画像に混ざらないようにしました。", "task": "T394"},
 		{"date": "2026/12/29", "tools": "UmaStar・UmaExam", "text": "「セットをクリア」や「色を付ける」など、画面の操作で起きる不具合を直しました。", "task": "T385"},
 		{"date": "2026/12/29", "tools": "UmaStar・UmaExam", "text": "「一匹狼」など3文字の名前のスキルが、写っているのに検出されないことがある不具合を直しました。", "task": "T379"},
 		{"date": "2026/12/29", "tools": "UmaStar・UmaExam", "text": "「因子選択」の画像で、選択肢ごとのスキルの数を列の名前の下に出し、UmaExam の印の位置のずれも直しました。", "task": "T376"},
