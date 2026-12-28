@@ -1,7 +1,7 @@
 {
-	"dataVersion": "2026-11-17a",
+	"dataVersion": "2026-12-28a",
 	"category": "deckCostumeAbbrev",
-	"trainingVersion": "2026-11-16a",
+	"trainingVersion": "2026-12-28b",
 	"maxLength": 5,
 	"note": "新しい Deck（α版）の縮小の列の名前に使う、衣装ごとの略称（5文字まで）。scripts/build-deck-abbrev.mjs が作る（手で直さない）。無い衣装はキャラ名の頭5文字を出す。",
 	"entries": [
@@ -1100,6 +1100,14 @@
 		{
 			"id": "uma-0274",
 			"abbr": "通常タクト"
+		},
+		{
+			"id": "uma-0277",
+			"abbr": "正月シーナ"
+		},
+		{
+			"id": "uma-0278",
+			"abbr": "正月シオン"
 		}
 	]
 }

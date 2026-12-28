@@ -177,14 +177,14 @@ export async function register115(env) {
 		});
 		const s = j.s;
 		assert(s.format === 'uma-deck-send' && s.v === 1 && s.from === 'exam' && s.race === null && s.style === null && s.owner === 'self', '先頭の項目', { f: s.format, from: s.from, race: s.race, style: s.style, owner: s.owner });
-		assert(s.send.length === 135 && JSON.stringify(s.send) === JSON.stringify(j.ids), 'send は135種の id（EXAM_SKILL_LIST のまま）', s.send.length);
+		assert(s.send.length === 137 && JSON.stringify(s.send) === JSON.stringify(j.ids), 'send は137種の id（EXAM_SKILL_LIST のまま）', s.send.length);
 		assert(s.persons.length === 3, '祖2人とも読めていれば3人', s.persons.length);
 		const p0 = s.persons[0];
 		assert(p0.uma === null && JSON.stringify(p0.blue) === '["power",3]' && JSON.stringify(p0.red) === '["nige",2]', '青・赤は読めた値を Deck α の鍵で', { b: p0.blue, r: p0.red });
 		assert(JSON.stringify(p0.green) === '[null,2]' && p0.greenCands === null, '緑は読み取りの値（名前が決まらなければ [null, ★]）', p0.green);
-		assert(j.firstIds.every((id) => p0.skills[id] !== undefined), '画面の判定の135種が skills に id で入る', j.firstIds);
+		assert(j.firstIds.every((id) => p0.skills[id] !== undefined), '画面の判定の137種が skills に id で入る', j.firstIds);
 		assert(p0.skills[j.firstIds[1]] === -1, '★を測れなかったものは -1', p0.skills[j.firstIds[1]]);
-		assert(p0.skills[j.row.outside.id] !== undefined, '135種の外の id も skills に入る', j.row.outside);
+		assert(p0.skills[j.row.outside.id] !== undefined, '137種の外の id も skills に入る', j.row.outside);
 		assert(p0.sheet[j.row.noId.name] !== undefined && Object.keys(p0.sheet).length === 1, 'id の無い行は sheet に名前で入る', p0.sheet);
 		assert(p0.genes[j.row.gene.id] !== undefined && !p0.skills[j.row.gene.id], '遺伝子は genes に入る', p0.genes);
 		assert(errs.length === 0, 'コンソールのエラー0', errs);
@@ -219,8 +219,8 @@ export async function register115(env) {
 			const pa = doc.parents[0];
 			return { n: doc.parents.length, from: pa.from, sets: pa.sets, exam: doc.exam && doc.exam.sends, examKeys: doc.exam && Object.keys(doc.exam.skills).length, none: doc.none ? Object.keys(doc.none.skills || {}).length : 0, inNone: K.inNoneList ? K.inNoneList(pa) : null, gp: (pa.gp || []).length, sheet: Object.keys(pa.sheet || {}).length, skills: Object.keys(pa.skills).length };
 		});
-		assert(saved.n === 1 && saved.from === 'exam' && saved.sets.join() === 'exam' && saved.exam === 1 && saved.examKeys === 135, '技能試験のまとまりにだけ入る（233）・doc.exam は135種', saved);
-		assert(saved.gp === 2 && saved.sheet === 1 && saved.skills >= 9, '祖2人・sheet・135種の外の id が保存される', saved);
+		assert(saved.n === 1 && saved.from === 'exam' && saved.sets.join() === 'exam' && saved.exam === 1 && saved.examKeys === 137, '技能試験のまとまりにだけ入る（233）・doc.exam は137種', saved);
+		assert(saved.gp === 2 && saved.sheet === 1 && saved.skills >= 9, '祖2人・sheet・137種の外の id が保存される', saved);
 		await reg.close();
 
 		// Deck α の表: UmaExam 用に1人・UmaStar 用の「指定なし」には出ない
