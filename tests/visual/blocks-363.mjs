@@ -2,7 +2,7 @@
 // run-smoke.mjs の末尾から register363() で呼ばれる（`npm run test:visual -- --only=T363`）。
 //  (1) 7列の名前・札の並び・★・横画面の録画・点の間隔が今と違う画面・8つ以上でも止まらない・1列の幅が6列のときと同じ・列の名前のボタンが幅360pxで1段に収まる・外す／戻す
 //  (2) 画像: 1つの選択肢を分けて撮った画像が1列になる・選ぶ順を問わない・複数の選択肢を列に分ける・大きさや余白の違う画像・抜けと一番下の知らせ・関係ない画像・足す／外す／クリア／元に戻す
-//  (3) UmaExam: 対象スキルの札の左に印・列を外しても同じ札・「結合画像の設定」と同じ設定・対象の選び方を変えると付け替わり、読み直さない・効率は蹄鉄
+//  (3) UmaExam: 対象スキルの札の〇の上に印・列を外しても同じ札・「結合画像の設定」と同じ設定・対象の選び方を変えると付け替わり、読み直さない・効率は蹄鉄
 import { openVideoPage } from './blocks-189.mjs';
 import { SCENE } from './blocks-359.mjs';
 
@@ -134,21 +134,22 @@ export async function register363(env) {
 		const r = await page.evaluate((c) => __fsel.run(c), C);
 		await ready(page);
 		assert(r.r.ok && r.warn.length === 0 && same((await back(page)).cols, await want(page, C)), 'T363(3) 列と札の並びは、UmaStar と同じく元の画面と同じ', r);
-		assert(await page.evaluate(() => !attrIconsEnabled && !document.querySelector('#fsel-wrap [data-fs-marker]').checked && __reads === 0 && UmaFactorSelectPanel.peek().last.marks === 0), 'T363(3) 印は、結合画像の設定と同じく、はじめは付かない（名前も読まない）');
+		assert(await page.evaluate(() => !attrIconsEnabled && !document.querySelector('#fsel-wrap [data-fs-marker]').checked && UmaFactorSelectPanel.peek().last.marks === 0), 'T363(3) 印は、結合画像の設定と同じく、はじめは付かない');
 		await page.click('#fsel-wrap [data-fs-marker]');
 		await page.waitForFunction(() => UmaFactorSelectPanel.peek().names && UmaFactorSelectPanel.peek().last.marks > 0);
 		await page.waitForTimeout(400); await ready(page);
-		// 札の左の余白に、対象の種類どおりの印があるか（印の無い札の左は白）
+		// 札の〇（中心は札の高さの 0.332）の上に、対象の種類どおりの印があるか。印の無い札は〇のまま。札の外（左）は白
 		const check = () => page.evaluate(async () => {
 			const q = await __fsel.readBack(), run = captureRun(), eff = run.scope === 'efficiency', kinds = {}, bad = [], seen = {}; let on = 0;
 			if (eff) effTargets().forEach((t) => { kinds[t.name] = 'eff' + effTierOf(t.milli, run.eff.bounds); });
 			else buildSkillRegistryRows(false).forEach((s) => { kinds[s.name] = s.state === 'scopeRemoved' ? 'removed' : stitchMarkKind(s.name, run); });
 			const got = UmaFactorSelectPanel.peek().names;
 			q.boxes.forEach((b) => {
-				const h = b.y1 - b.y0, want = b.i >= 0 ? kinds[__names[b.op][b.i]] || null : null, have = b.i >= 0 ? got[b.op][b.i] : null; let ink = 0;
-				for (let u = 0.3; u <= 0.6; u += 0.05) for (let v = 0.35; v <= 0.65; v += 0.05) { const c = q.px(b.x0 - h * u, b.y0 + h * v); if (Math.min(c[0], c[1], c[2]) < 225) ink++; }
+				const h = b.y1 - b.y0, want = b.i >= 0 ? kinds[__names[b.op][b.i]] || null : null, have = b.i >= 0 ? got[b.op][b.i] : null; let ball = 0, out = 0;
+				for (let u = 0.27; u <= 0.39; u += 0.04) for (let v = 0.44; v <= 0.56; v += 0.04) { const c = q.px(b.x0 + h * u, b.y0 + h * v); if (Math.abs(c[0] - 150) + Math.abs(c[1] - 165) + Math.abs(c[2] - 235) < 30) ball++; }
+				for (let u = 0.08; u <= 0.2; u += 0.05) { const c = q.px(b.x0 - h * u, b.y0 + h * 0.5); if (Math.min(c[0], c[1], c[2]) < 250) out++; }
 				if (want) { on++; seen[want] = (seen[want] || 0) + 1; }
-				if (want !== have || !!want !== ink > 3) bad.push([b.op, b.row, b.i >= 0 && __names[b.op][b.i], want, have, ink]);
+				if (want !== have || (b.i >= 0 && ball !== (want ? 0 : 16)) || out) bad.push([b.op, b.row, b.i >= 0 && __names[b.op][b.i], want, have, ball, out]);
 			});
 			return { on, seen, bad: bad.slice(0, 6), w: q.w, h: q.h, reads: __reads };
 		});
@@ -170,10 +171,10 @@ export async function register363(env) {
 		const m4 = await check(), l4 = await label();
 		assert(m4.on > 5 && Object.keys(m4.seen).every((k) => /^eff/.test(k)) && m4.bad.length === 0 && m4.reads === 6 && l4[0] === '蹄鉄（効率の区間）', 'T363(3) 「効率」では、区間の蹄鉄が付く', [m4, l4]);
 		await scope('default');
-		// 印を消す: 余白も凡例も無くなり、ページの「結合画像の設定」も同じ値になる
+		// 印を消す: 凡例も無くなり、ページの「結合画像の設定」も同じ値になる
 		await page.click('#fsel-wrap [data-fs-marker]'); await page.waitForTimeout(500); await ready(page);
-		const off = await page.evaluate(() => ({ w: UmaFactorSelectPanel.peek().png.w, on: attrIconsEnabled, saved: localStorage.getItem(ATTR_ICONS_STORAGE_KEY), marks: UmaFactorSelectPanel.peek().last.marks }));
-		assert(off.w < m1.w && off.on === false && off.saved === '0' && off.marks === 0, 'T363(3) 印を外すと、印も左の余白も無くなり、結合画像の設定と同じ値になる', [off, m1.w]);
+		const off = await page.evaluate(() => ({ w: UmaFactorSelectPanel.peek().png.w, h: UmaFactorSelectPanel.peek().png.h, on: attrIconsEnabled, saved: localStorage.getItem(ATTR_ICONS_STORAGE_KEY), marks: UmaFactorSelectPanel.peek().last.marks }));
+		assert(off.w === m1.w && off.h < m1.h && off.on === false && off.saved === '0' && off.marks === 0, 'T363(3) 印を外すと、印と見かたが無くなり（列の幅は同じ）、結合画像の設定と同じ値になる', [off, m1.w, m1.h]);
 		await page.evaluate(() => { selectPersonSet('0'); setAttrIcons(true); }); await page.waitForTimeout(200); await page.evaluate(() => selectPersonSet('fsel'));
 		await page.waitForTimeout(900); await ready(page);
 		assert((await label())[1] === true && (await check()).bad.length === 0, 'T363(3) 結合画像の設定で印を入れると、因子選択にも付く');

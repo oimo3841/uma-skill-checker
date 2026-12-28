@@ -16,7 +16,7 @@
  */
 (function (global) {
 	'use strict';
-	const FACTOR_SELECT_JS_VERSION = '2026-12-27c';
+	const FACTOR_SELECT_JS_VERSION = '2026-12-29a';
 
 	const OPT = Object.freeze({
 		// 点の列。U は画面の幅（札の左右の端から決める）
@@ -52,6 +52,8 @@
 		groundN: 9,
 		// 並べた1枚（札の画の U を outU にそろえたときの px）
 		outU: 1180, margin: 20, colGap: 28, labelH: 100, labelFont: 61, chunkH: 3000,
+		// 列の名前の下の数の段（札の高さに対する比）。row … 数の字を札の字の右に置く・stack … 札の字の下に置く
+		count: { row: { box: 1.53, value: 1.46, label: 0.456 }, stack: { box: 2.125, value: 1.41, label: 0.45 }, under: 0.24, split: 0.18, pad: 0.29 },
 		maxArea: 12e6, areaCols: 6, areaTop: 15.5e6,   // 1枚の画素の数の上限（6列まで）と、列がそれより多いときに列の数に合わせて広げる上限（iPhone の canvas は約 16.7e6 まで。下に付く「枠の見かた」の分を空けておく）
 		stillSec: 10, stillSameU: 0.003, stillEdge: 3,   // 画像: 1枚を何秒目のコマとして扱うか（離して、続きのコマと見なさないようにする）・拡大縮小しないで重ねる大きさの違い・札の左端のずれの上限（px）
 		list3Skip: 0.197           // 3人分の因子一覧の札は、名前と★の間がこれだけ短い（U の比）
@@ -572,14 +574,38 @@
 	}
 
 	/* ── 横に並べた1枚 ───────────────── */
+	/** 列の名前の下の数の段。x0・y0 … 左上, w … 幅（札と同じ）, h … 札の高さ（px） */
+	function drawCounts(x, cells, stack, x0, y0, w, h) {
+		const C = OPT.count, q = stack ? C.stack : C.row, gap = Math.round(C.split * h), bh = Math.round(q.box * h), bw = (w - gap * (cells.length - 1)) / cells.length, pad = C.pad * h, line = Math.max(2, Math.round(h * 0.03));
+		const lf = Math.round(q.label * h);
+		x.save();
+		x.textBaseline = 'alphabetic';
+		cells.forEach((c, i) => {
+			const a = Math.round(x0 + i * (bw + gap)), b = Math.round(x0 + i * (bw + gap) + bw), text = String(c.value);
+			x.fillStyle = c.bg; x.fillRect(a, y0, b - a, bh);
+			x.strokeStyle = c.border; x.lineWidth = line; x.strokeRect(a + line / 2, y0 + line / 2, b - a - line, bh - line);
+			x.font = 'bold ' + lf + 'px sans-serif';
+			// 桁が多くて入らないときは、その数だけ縮める
+			const room = b - a - pad * 2 - (stack ? 0 : x.measureText(c.label).width + pad * 0.5), full = Math.round(q.value * h);
+			x.font = 'bold ' + full + 'px sans-serif';
+			const vf = Math.min(full, Math.floor(full * room / x.measureText(text).width)), base = y0 + (stack ? bh - h * 0.25 : bh / 2 + full * 0.36);
+			x.font = 'bold ' + lf + 'px sans-serif'; x.fillStyle = c.lc; x.textAlign = stack ? 'center' : 'left';
+			x.fillText(c.label, stack ? (a + b) / 2 : a + pad, stack ? y0 + h * 0.6 : base);
+			x.font = 'bold ' + vf + 'px sans-serif'; x.fillStyle = c.vc; x.textAlign = stack ? 'center' : 'right';
+			x.fillText(text, stack ? (a + b) / 2 : b - pad, base);
+		});
+		x.restore();
+	}
+
 	/**
 	 * importVideo の戻り値 R から、選択肢 on（options の番号の並び）を横1段に並べた画を作る。
-	 * o: { legend(幅) → 下に置く画（省けば無し）, gutter（列の左に、印を置くためにあける幅。札の高さに対する比。省けば 0） }
+	 * o: { legend(幅) → 下に置く画（省けば無し）, counts（列の名前の下に置く数の段。省けば段ごと無し）: { stack（字の下に数を置くか）, cells: [{ label, value（数の字）, bg, border, lc（字の色）, vc（数の色） }]（選択肢の番号ごと） } }
 	 * 戻り値 { canvas, boxes: [{ op（options の番号）, row, i（OCR の灰色の札の番号。色の札は -1）, kind, x0, x1, y0, y1, tag（「トレーナーアビリティ」の印の場所。無ければ null） }] }。枠の色は呼ぶ側が boxes の場所に描く
 	 */
 	function compose(R, on, o) {
 		const list = on.map((k) => R.options[k]), g = R.geometry, u = OPT.outU / R.unit;   // u … 札の画 → 標準の大きさ
-		const gut = (o && o.gutter ? o.gutter : 0) * g.cardH * u, colW = g.w * u + gut, M = OPT.margin, GAP = OPT.colGap, LAB = OPT.labelH;
+		const counts = (o && o.counts) || null, C = OPT.count, cs = counts && (counts.stack ? C.stack : C.row), ch = g.cardH * u;
+		const colW = g.w * u, M = OPT.margin, GAP = OPT.colGap, LAB = OPT.labelH + (cs ? (cs.box + C.under) * ch : 0);
 		const W0 = M * 2 + colW * list.length + GAP * (list.length - 1), H0 = M * 2 + LAB + Math.max.apply(null, list.map((op) => op.pic.height * u));
 		const area = Math.min(OPT.areaTop, OPT.maxArea * Math.max(1, list.length / OPT.areaCols));   // 7列でも、1列の幅が6列のときと同じになる
 		const k = Math.min(1, Math.sqrt(area / (W0 * H0))), W = Math.round(W0 * k), leg = o && o.legend ? o.legend(W - Math.round(M * k) * 2, k) : null;
@@ -589,7 +615,7 @@
 		x.imageSmoothingQuality = 'high';
 		const font = Math.round(OPT.labelFont * k), s = u * k;
 		list.forEach((op, j) => {
-			const cx = Math.round((M + j * (colW + GAP) + gut) * k), top = Math.round((M + LAB) * k);
+			const cx = Math.round((M + j * (colW + GAP)) * k), top = Math.round((M + LAB) * k);
 			// 列の名前
 			x.font = 'bold ' + font + 'px sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
 			const lx = cx + Math.round(g.inset * s), bh = Math.round(font * 1.42), bw = Math.round(x.measureText(op.label).width + font * 0.75), by = Math.round(M * k);
@@ -597,6 +623,7 @@
 			if (x.roundRect) x.roundRect(lx, by, bw, bh, Math.round(font * 0.33)); else x.rect(lx, by, bw, bh);
 			x.fill();
 			x.fillStyle = '#ffffff'; x.fillText(op.label, lx + Math.round(font * 0.375), by + bh / 2 + font * 0.04);
+			if (cs) drawCounts(x, counts.cells[on[j]], !!counts.stack, lx, Math.round((M + OPT.labelH) * k), Math.round((g.w - 2 * g.inset) * s), ch * k);
 			x.drawImage(op.pic, 0, 0, op.pic.width, op.pic.height, cx, top, Math.round(op.pic.width * s), Math.round(op.pic.height * s));
 			let gray = 0;
 			op.cards.forEach((q) => {

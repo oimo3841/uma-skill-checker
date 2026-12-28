@@ -3,13 +3,14 @@
  *
  * - 列は最後の1つを外せない（外す列を選び直すときに空の画像にならないように）。外した列はページを開き直すか、新しい動画を取り込むまで覚える。画像を足す・外すときは、同じ選択肢の列の外し方と色を引き継ぐ。
  * - 札に付ける印（UmaStar は②で選んだスキルの枠と分類マーカー、UmaExam は対象スキルの印）は、ページの host.marks が決める。名前の読み取り（OCR）は、印を付けるものがあるとき（host.marks.key が空でないとき）だけ行う。
- *   画像は読み取りを待たずに出し、読み終わったら枠を付けて描き直す。②の選択を変えたあとは、読んだ文字を照合し直すだけ（読み直さない）。
+ *   画像は読み取りを待たずに出し、読み終わったら枠と数を付けて描き直す。②の選択を変えたあとは、読んだ文字を照合し直すだけ（読み直さない）。
+ * - 列の名前の下の数（UmaStar は選んだスキルの数と★合計、UmaExam は検出と sp70緑）も、読んだ文字から host.marks.match が数える。読み取り中と読めなかったときは「–」（0 と分ける）。
  * - 枠と手で付けた色は「選択肢の番号・札の番号」で持つので、列を外しても残りの列の同じ札に付く。色を付けた札には分類マーカーを描かない。
  * - 入口はページの「静止画｜動画」（body の data-upload-mode）で出し分ける。画像の並ぶ順は、上から何番目の札が写っているかで決まるので、選ぶ順は問わない。
  * 欄の見た目と小さな画は js/skill-result.js のもの（.sr-*・makeThumbUrl）を使う（同じページで先に mount される）。文はすべて FS_TEXTS と、ページの動画の文（host.video.text） */
 (function () {
 	'use strict';
-	const FACTOR_SELECT_PANEL_JS_VERSION = '2026-12-27c';
+	const FACTOR_SELECT_PANEL_JS_VERSION = '2026-12-29a';
 
 	const FS_TEXTS = {
 		'fs.title': '因子選択',
@@ -32,7 +33,7 @@
 		'fs.cleared': '因子選択の画像を消しました',
 		'fs.restored': '消した画像を戻しました',
 		'fs.reading': 'スキルの名前を読み取っています…',
-		'fs.readfail': 'スキルの名前を読み取れなかったため、枠は付いていません。',
+		'fs.readfail': 'スキルの名前を読み取れなかったため、{物}は出せていません。',
 		'fs.warn.unseen': '{列} は動画に写っていません。',
 		'fs.warn.partial': '{列} は一番下まで写っていないようです。画像は写っている所までです。',
 		'fs.warn.doubt': '{列} の因子が抜けているか、ずれているかもしれません。抜けていたら動画を撮り直してください。',
@@ -61,6 +62,7 @@
 		marker: false,
 		text: null,          // 読み取った行（host.marks.read の戻り値）
 		names: null, nameKey: '', readKey: '',   // names[選択肢][灰色の札の番号] = 名前
+		counts: null,        // counts[選択肢] = 数の並び（host.marks.cells の並び。数えられなかったものは null）
 		reading: false, readFail: false, readCtrl: null,
 		png: null,           // { url, blob, w, h }
 		canvas: null, drawn: '', gen: 0,
@@ -75,13 +77,18 @@
 	const frameBox = (b) => ({ left: b.x0, right: b.x1, top: b.y0, bottom: b.y1, starFrom: b.x1, starTo: b.x1, line: Math.max(2, Math.round((b.y1 - b.y0) * LINE_OVER_CARD)) });
 	const toggle = () => (st.host.marks && st.host.marks.toggle) || null;
 	const kindsNow = () => (st.names && st.host.marks ? st.host.marks.kinds(st.marker) : {});
+	/** 列の名前の下の数の段（compose の counts）。出さないときは null */
+	function countRow() {
+		const q = st.R && st.host.marks ? st.host.marks.cells() : null;
+		return q && { stack: q.stack, cells: st.R.options.map((_, k) => q.cells.map((c, i) => { const v = st.counts && st.counts[k] ? st.counts[k][i] : null; return Object.assign({ value: v == null ? '–' : v }, c); })) };
+	}
 	/** 今の列・枠・色（colors を渡せばその色）で1枚を組む */
 	function build(colors) {
 		const on = onCols(), kinds = kindsNow(), map = colors || st.colors;
 		const nameOf = (b) => (b.i >= 0 && st.names && st.names[b.op] ? st.names[b.op][b.i] : null);
 		const used = new Set();
 		on.forEach((k) => ((st.names && st.names[k]) || []).forEach((n) => { if (n && kinds[n]) used.add(kinds[n]); }));
-		const out = window.UmaFactorSelect.compose(st.R, on, { gutter: st.marker && st.host.marks ? st.host.marks.gutter : 0, legend: st.marker && used.size ? (w, k) => st.host.marks.legend(w, Math.round(LEGEND_FONT * k), Array.from(used)) : null });
+		const out = window.UmaFactorSelect.compose(st.R, on, { counts: countRow(), legend: st.marker && used.size ? (w, k) => st.host.marks.legend(w, Math.round(LEGEND_FONT * k), Array.from(used)) : null });
 		const ctx = out.canvas.getContext('2d', { willReadFrequently: true });
 		const marks = [], own = [];
 		out.boxes.forEach((b) => {
@@ -108,7 +115,7 @@
 		out.marks = marks.length;
 		return out;
 	}
-	const signature = () => JSON.stringify([onCols(), st.marker, st.colors, st.nameKey, kindsNow()]);
+	const signature = () => JSON.stringify([onCols(), st.marker, st.colors, st.nameKey, kindsNow(), countRow()]);
 	function setPng(next) {
 		if (st.png) URL.revokeObjectURL(st.png.url);
 		st.png = next;
@@ -139,16 +146,16 @@
 		el.style.width = Math.floor(Math.min(box.clientWidth, Math.max(byHeight, COL_MIN * st.last.cols.length))) + 'px';
 	}
 
-	/* ───────── スキルの名前（枠を付ける札を決める） ───────── */
+	/* ───────── スキルの名前（枠を付ける札と、列ごとの数を決める） ───────── */
 	/** ②の選択に合わせて、名前を読む・照合し直す。何も選んでいなければ枠なし */
 	async function syncNames() {
 		const M = st.host.marks;
 		syncToggle();
 		if (!st.R || !M || st.vbusy) return;
 		const key = M.key();
-		if (!key) { st.names = null; st.nameKey = ''; refresh(); return; }
+		if (!key) { st.names = st.counts = null; st.nameKey = ''; refresh(); return; }
 		if (st.text) {
-			if (st.nameKey !== key) { st.names = M.match(st.text); st.nameKey = key; }
+			if (st.nameKey !== key) { const q = M.match(st.text); st.names = q.names; st.counts = q.counts; st.nameKey = key; }
 			refresh();
 			return;
 		}
@@ -263,7 +270,7 @@
 	function renderNote() {
 		const el = st.root && st.root.querySelector('[data-fs-note]');
 		if (!el) return;
-		const note = !st.R ? '' : st.reading ? t('fs.reading') : st.readFail ? t('fs.readfail') : (st.marker && st.host.marks && st.host.marks.note ? st.host.marks.note() : '');
+		const note = !st.R ? '' : st.reading ? t('fs.reading') : st.readFail ? t('fs.readfail', { 物: st.host.marks.what() }) : (st.marker && st.host.marks && st.host.marks.note ? st.host.marks.note() : '');
 		el.innerHTML = (st.reading ? SPIN() : '') + '<span>' + esc(note) + '</span>';
 		el.hidden = !note;
 	}
@@ -346,12 +353,12 @@
 	function put(state) {
 		if (st.readCtrl) st.readCtrl.abort();
 		st.readCtrl = null; st.gen++;
-		Object.assign(st, { R: null, files: [], off: {}, colors: {}, text: null, names: null, nameKey: '', reading: false, readFail: false, drawn: '', last: null, canvas: null }, state);
+		Object.assign(st, { R: null, files: [], off: {}, colors: {}, text: null, names: null, counts: null, nameKey: '', reading: false, readFail: false, drawn: '', last: null, canvas: null }, state);
 		setPng(null);
 		releaseThumbs();
 	}
 	function clear() {
-		const keep = { R: st.R, files: st.files, off: st.off, colors: st.colors, text: st.text, names: st.names, nameKey: st.nameKey };
+		const keep = { R: st.R, files: st.files, off: st.off, colors: st.colors, text: st.text, names: st.names, counts: st.counts, nameKey: st.nameKey };
 		put({});
 		clearStage();
 		render();
@@ -575,9 +582,9 @@
 	].join('\n');
 	/** host = { storageKey（分類マーカーを覚える localStorage のキー）, toast(text), log(line), attachSaveName(link), setDlContent(link), undo(entry)（左下の「元に戻す」）,
 	 *          video: { text(key, vars), svg, svgWindow, svgSpin, svgTri(cls), captureOffered() },
-	 *          marks（無ければ枠を付けない）: { key() 今の②の選択の印（何も無ければ ''）, read(options, signal) 名前を読む, match(text) → names[選択肢][灰色の札の番号],
+	 *          marks（無ければ枠を付けない）: { key() 今の②の選択の印（何も無ければ ''）, read(options, signal) 名前を読む, match(text) → { names[選択肢][灰色の札の番号], counts[選択肢] = 数の並び },
 	 *                 kinds(marker) → { 名前: 種類 }, draw(ctx, [{ box, kind }]), legend(幅, 字の px, 使った種類の並び) → 画か null, note() 分類マーカーを付けられないときの文,
-	 *                 gutter（列の左にあける幅。札の高さに対する比）, toggle（印のチェックをページの設定と共有するとき）: { get(), set(on), html() 名前 } } } */
+	 *                 cells() → 数の段の形 { stack, cells: [{ label, bg, border, lc, vc }] }（出さなければ null）, what() 読めなかったときの文に入れる物の名前, toggle（印のチェックをページの設定と共有するとき）: { get(), set(on), html() 名前 } } } */
 	function mount(root, host) {
 		if (!document.getElementById('fs-style')) {
 			const s = document.createElement('style');
@@ -612,8 +619,9 @@
 	window.UmaFactorSelectPanel = Object.freeze({
 		version: FACTOR_SELECT_PANEL_JS_VERSION, texts: FS_TEXTS, mount, show, runVideo, addImages, finder,
 		busy: () => !!st.vbusy,
+		sync: () => { if (st.host && st.shown) syncNames(); },   // ページの側の設定（印・検出数カード）が変わった
 		// 検査用: 今の状態
 		peek: () => ({ files: st.files.length, unused: st.R && st.R.still ? st.R.still.unused : [], options: st.R ? st.R.options.map((o) => ({ label: o.label, cards: o.cards.length, count: o.count })) : null, on: st.R ? onCols() : [], marker: st.marker, colors: Object.assign({}, st.colors),
-			names: st.names, reading: st.reading, readFail: !!st.readFail, png: st.png ? { url: st.png.url, w: st.png.w, h: st.png.h } : null, last: st.last || null })
+			names: st.names, counts: st.counts, reading: st.reading, readFail: !!st.readFail, png: st.png ? { url: st.png.url, w: st.png.w, h: st.png.h } : null, last: st.last || null })
 	});
 })();

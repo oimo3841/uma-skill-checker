@@ -236,6 +236,7 @@ import { register342 } from './blocks-342.mjs';
 import { register343 } from './blocks-343.mjs';
 import { register339 } from './blocks-339.mjs';
 import { register371 } from './blocks-371.mjs';
+import { register376 } from './blocks-376.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15603,6 +15604,9 @@ await register359({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 
 // T363: 「因子選択」の選択肢の数（最大7つ）（見出しは「T363」）。tests/visual/blocks-363.mjs
 await register363({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+
+// T376: 「因子選択」の結合画像の、列の名前の下の数（見出しは「T376」）。tests/visual/blocks-376.mjs
+await register376({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 
 await browser.close();
 await close();

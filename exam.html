@@ -61,8 +61,8 @@
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」の選ぶボタンの左。special.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<!-- ②のタブ「因子選択」の中身（選択肢の札を読んで横に並べる。special.html と共有。factor-select.js は video-frames.js の関数を、使うときに参照する） -->
-	<script src="js/factor-select.js?v=2026-12-27c"></script>
-	<script src="js/factor-select-panel.js?v=2026-12-27c"></script>
+	<script src="js/factor-select.js?v=2026-12-29a"></script>
+	<script src="js/factor-select-panel.js?v=2026-12-29a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-27a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
@@ -80,7 +80,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-28d"></script>
+	<script src="js/update-log.js?v=2026-12-29a"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-28a"></script>
 	<style>
@@ -4345,7 +4345,8 @@
 			renderPersonSetTabs();
 		});
 		/* 因子選択のタブ。印（効率で選ぶときは蹄鉄）を付ける札は、親A・親B の OCR と同じ読み取り・同じ照合で決める。
-		 * 印を付けるか・凡例を出すかは「結合画像の設定」と同じ値を使い、印の形・色・置き場所は因子一覧の結合画像と同じ（札の左の余白） */
+		 * 印を付けるか・凡例を出すかは「結合画像の設定」と同じ値を使い、印の形・色は親・祖の結合画像と同じで、同じように札の〇の上に重ねる。
+		 * 列の名前の下の数は、結合画像の「検出数カード」と同じ設定・同じ数え方 */
 		document.addEventListener('DOMContentLoaded', () => {
 			const wrap = document.getElementById('fsel-wrap');
 			if (!wrap || !window.UmaFactorSelectPanel) return;
@@ -4358,8 +4359,9 @@
 				video: { text: videoText, svg: VIDEO_SVG, svgWindow: VIDEO_SVG_WINDOW, svgSpin: VIDEO_SVG_SPIN, svgTri: videoSvgTri, captureOffered: () => captureOffered() },
 				marks: {
 					toggle: { get: on, set: setAttrIcons, html: () => (eff() ? '蹄鉄（効率の区間）' : '印<span class="sr-show-sub">（★●◆◇✕）</span>') },
-					gutter: LIST_CARD_MARK_CX + LIST_CARD_MARK_D * 0.8,
-					key: () => (on() ? JSON.stringify([targetScopeMode, Array.from(selectedScenarioFactors).sort(), Array.from(selectedGenes).sort(), effSnapshot()]) : ''),
+					cells: () => (stitchShow.banner ? FACTOR_SELECT_CELLS : null),
+					what: () => [stitchShow.banner ? '数' : '', on() ? (eff() ? '蹄鉄' : '印') : ''].filter(Boolean).join('と'),
+					key: () => (on() || stitchShow.banner ? JSON.stringify([targetScopeMode, Array.from(selectedScenarioFactors).sort(), Array.from(selectedGenes).sort(), effSnapshot(), stitchShow.legend]) : ''),
 					read: (options, signal) => readFactorSelectLines(options, signal, loadFactorSelectData),
 					match: matchFactorSelectMarks,
 					kinds: (shown) => (shown ? FACTOR_SELECT_KINDS : {}),
@@ -4375,36 +4377,48 @@
 			try { await loadEffData(); } catch (err) { console.warn('効率のデータを読み込めませんでした', err); }
 			factorSelectShoes = await loadEffIconImages();
 		}
+		const FACTOR_SELECT_CELLS = { stack: false, cells: [
+			{ label: '検出', bg: '#f5f8ff', border: '#cfe0fb', lc: '#3c5a99', vc: '#0f3fc9' },
+			{ label: 'sp70緑', bg: '#fffaf0', border: '#f5dfae', lc: '#a9720b', vc: '#c96a00' }
+		] };
 		// 印の種類。蹄鉄は 'eff0'（銅）〜'eff3'（虹）
 		const FACTOR_SELECT_KINDS = Object.fromEntries(MARK_KIND_ORDER.concat(['eff0', 'eff1', 'eff2', 'eff3']).map(k => [k, k]));
-		/** 読んだ文字 → 選択肢ごとの、灰色の札の並びの印の種類（付けない札は null） */
+		/** 読んだ文字 → names: 選択肢ごとの、灰色の札の並びの印の種類（付けない札は null）・counts: 選択肢ごとの [検出, sp70緑]（親・祖の結合画像と同じ数え方。「効率」でも既定の対象で数える） */
 		function matchFactorSelectMarks(text) {
-			const run = captureRun();
-			return text.map(t => {
+			const run = captureRun(), sp70Ids = new Set(run.scope === 'efficiency' ? SP70_GREEN_17_IDS : effectiveBaseIds(SP70_GREEN_17_IDS, run)), names = [], counts = [];
+			text.forEach(t => {
 				const byRow = {}, put = (sources, kind) => (sources || []).forEach(i => { if (t.lines[i]) byRow[t.lines[i].rowKey] = kind; });
-				if (run.scope === 'efficiency') {
-					if (run.eff && melopSheet) {
-						const res = matchMelopLines(t.lines, melopSheet);
-						effItemsOf(res, run.eff).forEach(it => put(res.skillSources[it.dictName], 'eff' + it.tier));
-					}
+				const eff = run.scope === 'efficiency', full = eff && melopSheet ? matchMelopLines(t.lines, melopSheet) : null, res = judgeFactorLines(t.lines, run);
+				if (melopSheet && skillOrderPosById) addOrderPicksInScope(res, t.lines, melopSheet, run, full);
+				counts.push([detectedCountOf(res, run), categoryCountOf(res, sp70Ids, false)]);
+				if (eff) {
+					if (run.eff && full) effItemsOf(full, run.eff).forEach(it => put(full.skillSources[it.dictName], 'eff' + it.tier));
 				} else {
-					const res = judgeFactorLines(t.lines, run);
-					if (melopSheet && skillOrderPosById) addOrderPicksInScope(res, t.lines, melopSheet, run, null);
 					res.detectedSkills.forEach(name => { const kind = stitchMarkKind(name, run); if (kind) put(res.skillSources[name], kind); });
 					const removed = curatedRemovedSources(t.lines, run);
 					Object.keys(removed).forEach(name => put(removed[name], 'removed'));
 				}
-				return t.rows.map(key => byRow[key] || null);
+				names.push(t.rows.map(key => byRow[key] || null));
 			});
+			return { names: names, counts: counts };
 		}
+		// 札の〇（札の高さに対する比。スマホ・PC の画で同じ）: 左端から中心まで・〇を隠す丸の半径・印の差し渡し・蹄鉄の差し渡し。
+		// 名前までの空きが親・祖の画より狭いので、横に張り出す印は、中心からの張り出しが reach を超えない大きさにする
+		const FSEL_CIRCLE = { cx: 0.332, wipe: 0.19, mark: 0.378, shoes: 0.43, reach: 0.225 };
+		const FSEL_MARK_REACH = { sp70: 0.742, factor: 0.76, gene: 0.76 };   // 差し渡し1のときの、中心からの張り出し（drawSkillMark の形）
 		function drawFactorSelectMarks(ctx, marks) {
 			const colors = attrMarkColors(), frame = effFrameColors();
 			ctx.imageSmoothingEnabled = true;
 			ctx.imageSmoothingQuality = 'high';
 			marks.forEach(m => {
-				const h = m.box.bottom - m.box.top, cx = m.box.left - h * LIST_CARD_MARK_CX, cy = (m.box.top + m.box.bottom) / 2, shoe = /^eff(\d)$/.exec(m.kind);
-				if (!shoe) { if (colors) drawSkillMark(ctx, m.kind, cx, cy, h * LIST_CARD_MARK_D, colors); }
-				else if (factorSelectShoes) drawEffFramedIcon(ctx, factorSelectShoes[shoe[1]], Number(shoe[1]), cx, cy, h * LIST_CARD_SHOES, frame);
+				const h = m.box.bottom - m.box.top, cx = m.box.left + h * FSEL_CIRCLE.cx, cy = (m.box.top + m.box.bottom) / 2, shoe = /^eff(\d)$/.exec(m.kind);
+				if (shoe) { if (factorSelectShoes) drawEffFramedIcon(ctx, factorSelectShoes[shoe[1]], Number(shoe[1]), cx, cy, h * FSEL_CIRCLE.shoes, frame); return; }
+				if (!colors) return;
+				// 〇が印の形の外に残らないよう、札の地の色で消してから重ねる
+				const c = ctx.getImageData(Math.round(m.box.left + h * 0.1), Math.round(cy), 1, 1).data;
+				ctx.fillStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+				ctx.beginPath(); ctx.arc(cx, cy, h * FSEL_CIRCLE.wipe, 0, Math.PI * 2); ctx.fill();
+				drawSkillMark(ctx, m.kind, cx, cy, h * Math.min(FSEL_CIRCLE.mark, FSEL_CIRCLE.reach / (FSEL_MARK_REACH[m.kind] || 0.5)), colors);
 			});
 		}
 		/** 画像の下に置く凡例。「結合画像の設定」の凡例を外していれば、印の凡例は出さない（蹄鉄の区間は、ほかに書く所が無いのでいつも出す） */
@@ -4913,7 +4927,9 @@
 		// シナリオ因子と遺伝子は数えない（スキルではないため。該当状況は各人の因子・遺伝子の行で示す）。
 		function countDetected(personIdx, run) {
 			const res = personResults[personIdx];
-			if (!res) return 0;
+			return res ? detectedCountOf(res, run) : 0;
+		}
+		function detectedCountOf(res, run) {
 			return (run ? run.skillOnlyList : skillOnlyList).filter(s => res.detectedSkills.has(s)).length;
 		}
 
@@ -4923,7 +4939,9 @@
 		// equivalence=true の場合、AWAKENING_PAIR_MAP で対応づけられるスキル同士は1カウントに畳み込む。
 		function countCategory(personIdx, idSet, equivalence) {
 			const res = personResults[personIdx];
-			if (!res) return 0;
+			return res ? categoryCountOf(res, idSet, equivalence) : 0;
+		}
+		function categoryCountOf(res, idSet, equivalence) {
 			const counted = new Set();
 			res.detectedSkills.forEach(name => {
 				const id = examSkillId(name);
@@ -7053,6 +7071,7 @@
 			syncStitchPersonsUi();
 			// 表示設定が変わったので、「画像を更新」が押せるかも見直す
 			updateStitchRefreshUi();
+			if (factorSelectTab) UmaFactorSelectPanel.sync();   // 因子選択の画像はすぐ作り直す
 		}
 
 		/* ------------------------------------------------------------
