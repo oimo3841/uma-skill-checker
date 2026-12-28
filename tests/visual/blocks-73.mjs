@@ -27,9 +27,10 @@ export async function register73(env) {
 	// 2026-12-27（T353）: 新しいサポカ（card-0572・0573）が候補に入り R1 78→80・R2 44→47（2枚を外すと前の値のまま）
 	// 変更の前（d499a61）の結果（5枚・既定の除外・②は空・締め切り 30 秒）
 	const BEFORE = {
+		// 2026-12-28（T375）: card-0573・0574 の名前だけだったスキルに回が入り R2 47→50・R3 53→55（データを前の版に戻すと前の値）
 		R1: { score: 80, cards: ['card-0559', 'card-0572', 'card-0534', 'card-0538', 'card-0543'] },
-		R2: { score: 47, cards: ['card-0554', 'card-0544', 'card-0573', 'card-0488', 'card-0546'] },
-		R3: { score: 53, cards: ['card-0534', 'card-0509', 'card-0538', 'card-0359', 'card-0557'] }
+		R2: { score: 50, cards: ['card-0554', 'card-0544', 'card-0573', 'card-0574', 'card-0488'] },
+		R3: { score: 55, cards: ['card-0534', 'card-0538', 'card-0574', 'card-0557', 'card-0359'] }
 	};
 
 	const openSp = async () => {

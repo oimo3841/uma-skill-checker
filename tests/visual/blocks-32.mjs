@@ -83,8 +83,10 @@ export async function register32(env) {
 	// 衣装ごとに比べて、変わったのは uma-0249・uma-0275（騎士デュランダル卿の詩・衣装のイベント）と uma-0276（衣装のイベントと、閃脚気鋭・破 ← 序 を◎の組として数える形）の3行だけ。この3衣装を除いた273衣装は受け入れ前と同じ。real・r2・vary は変わらない
 	// 2026-12-27（T353・衣装 uma-0277・uma-0278 の受け入れ）: solo271 は 4b6dd3d279e7fe14 から 0a77173f19cdb111 に（CANON 7b55fa8e6aeb7dce→164d13399c37b5f1）。
 	// 変わったのは足した2行だけ: この2衣装を除いた276衣装は受け入れ前の版と同じ出力（並べて確かめた）。real・r2・vary は変わらない
-	const HASH = { solo271: '0a77173f19cdb111', real: 'dfe31ce0c3722f6b', r2: '97a3462802fc5e54', vary: '9265b3639458bec3' };
-	const CANON = { solo271: '164d13399c37b5f1', real: '0a1a56e7d28cb8f8', r2: '3a5cdf27564fec57', vary: '8d022e98a6cc681b' };   // 並べ替えた形。変更前（d2e8499）で測った値
+	// 2026-12-28（T375・uma-0277・uma-0278 のイベント）: solo271 は 0a77173f19cdb111 から f3776eb3f3e05bfc に（CANON 164d13399c37b5f1→5421bd9c3c6627e3）。
+	// 278衣装を1つずつ比べて、変わったのはこの2衣装だけ。real・r2・vary は変わらない
+	const HASH = { solo271: 'f3776eb3f3e05bfc', real: 'dfe31ce0c3722f6b', r2: '97a3462802fc5e54', vary: '9265b3639458bec3' };
+	const CANON = { solo271: '5421bd9c3c6627e3', real: '0a1a56e7d28cb8f8', r2: '3a5cdf27564fec57', vary: '8d022e98a6cc681b' };   // 並べ替えた形。変更前（d2e8499）で測った値
 
 	await block('◎合算(1) 計算の層は変わらない: 271衣装の単独・REAL・絞り込み・VARY の出力ハッシュが変更前と同一', async () => {
 		const sp = await openSp({ roster: R1 });
