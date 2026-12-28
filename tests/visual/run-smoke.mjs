@@ -8519,8 +8519,8 @@ await block('special と exam の操作感を揃える（59セッション目・
 	const src = await page.evaluate(() => document.documentElement.outerHTML);
 	assert(src.includes('onclick="runImageStitching()"'),
 		'C-63 (7): 「画像を結合する（OCRしない）」は引数なしで呼ぶ（＝印なし）');
-	// images は押した時の画像の控え（T306）
-	assert(src.includes("runImageStitching({ keepClosed: true, quiet: true, withMarks: true, images: images })"),
+	// images は押した時の画像の控え（T306）。読み取りに失敗した回は控えに読めたものを足すので、引数は印の指定までを見る（T394）
+	assert(src.includes("runImageStitching({ keepClosed: true, quiet: true, withMarks: true,"),
 		'C-63 (7): 一体のボタンだけが withMarks: true で呼ぶ');
 
 	// 段3) 帯の骨格は js/stitch.js（exam と共通）。special 側に作り直しが残っていないこと
