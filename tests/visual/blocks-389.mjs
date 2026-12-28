@@ -61,7 +61,7 @@ export async function register389({ block, assert, browser, base, openPage, seed
 		for (const width of [390, 1280]) {
 			const id = 'T389 ' + file + ' ' + width + 'px';
 			for (const [read, want] of [['none', OCR_FAIL], ['init', INIT_FAIL]]) {
-				await block(id + ': 読み取りだけ失敗（' + read + '）は、結合画像の上に失敗の文を出す', async () => {
+				await block('T389 ' + file + ' ' + width + 'px' + ': 読み取りだけ失敗（' + read + '）は、結合画像の上に失敗の文を出す', async () => {
 					if (!hasImages()) return assert(false, '前提: test-images/' + DIR + ' がある（メインから写す）');
 					const { ctx, page, errors, state: s } = await run(file, width, read, 'ok');
 					assert(s.stitched && s.shown && s.warn && s.onTop && s.inside && !s.sideScroll && s.text === want, id + ' ' + read + ' 失敗の知らせ', s);
@@ -70,7 +70,7 @@ export async function register389({ block, assert, browser, base, openPage, seed
 					await ctx.close();
 				});
 			}
-			await block(id + ': 両方成功の知らせは今までどおり', async () => {
+			await block('T389 ' + file + ' ' + width + 'px' + ': 両方成功の知らせは今までどおり', async () => {
 				if (!hasImages()) return assert(false, '前提: test-images/' + DIR + ' がある（メインから写す）');
 				const { ctx, errors, state: s } = await run(file, width, 'ok', 'ok');
 				const want = file === 'special.html' ? '照合と画像結合が完了しました' : '照合が完了しました';
@@ -78,7 +78,7 @@ export async function register389({ block, assert, browser, base, openPage, seed
 				assert(errors.length === 0, id + ' 両方成功 エラー0', errors);
 				await ctx.close();
 			});
-			await block(id + ': 読み取りも結合も失敗の知らせは今までどおり', async () => {
+			await block('T389 ' + file + ' ' + width + 'px' + ': 読み取りも結合も失敗の知らせは今までどおり', async () => {
 				if (!hasImages()) return assert(false, '前提: test-images/' + DIR + ' がある（メインから写す）');
 				const { ctx, errors, state: s } = await run(file, width, 'none', 'fail');
 				// UmaStar は結合の結末を知らせる。UmaExam はこの場合の知らせを出さない
