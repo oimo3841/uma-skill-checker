@@ -80,7 +80,7 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- 結合画像に手で色を付ける -->
-	<script src="js/manual-color.js?v=2026-12-27a"></script>
+	<script src="js/manual-color.js?v=2026-12-28a"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
 	<script src="js/skill-result.js?v=2026-12-27b"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
@@ -105,9 +105,9 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-28a"></script>
+	<script src="js/update-log.js?v=2026-12-28b"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-27c"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-28a"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -1606,7 +1606,7 @@
 			raw.split(/\r?\n/).forEach(line => {
 				const t = line.trim();
 				if (!t) return;
-				const parts = t.split(/\s*(?:=|→|=>|\t)\s*/);
+				const parts = t.split(/\s*(?:=>|=|→|\t)\s*/);
 				if (parts.length < 2 || !parts[0] || !parts[1]) { invalid++; return; }
 				dict[parts[0].trim()] = parts.slice(1).join('').trim();
 			});
@@ -2449,6 +2449,13 @@
 			previewCanvases = [];
 			// 結合画像の表は、押した時点の②の選択と、この OCR の結果から描く。結果が揃うまでは前の写しも捨てる
 			const stitchSnap = captureStitchSnapshot();
+			const listAtStart = new Set(skillList);
+			// 失敗したら前の結果に戻す（表が残ったまま中身だけ空になると、絞り込みで列がずれる）
+			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, green: personGreen, top: personTop, token: deckAlphaOcrToken, snapshot: stitchSnapshot };
+			const restoreResult = () => {
+				personResults = prevResult.results; personLines = prevResult.lines; personGeometry = prevResult.geometry; personGreen = prevResult.green;
+				personTop = prevResult.top; deckAlphaOcrToken = prevResult.token; stitchSnapshot = prevResult.snapshot;
+			};
 			stitchSnapshot = null;
 			personResults = persons.map(() => null);
 			personLines = persons.map(() => null);
@@ -2562,6 +2569,7 @@
 				errorWrap.classList.remove('hidden');
 				document.getElementById('error-content').textContent = 'OCR処理の初期化に失敗しました。ネットワーク接続を確認してください。\n' + err;
 				ocrStage = (ocrStage || '準備') + '（止まった）';
+				restoreResult();
 				return false;
 			} finally {
 				if (pool) pool.close();
@@ -2588,11 +2596,13 @@
 				} else {
 					document.getElementById('error-content').textContent = 'OCR処理に失敗しました。別の画像を試してください。';
 				}
+				restoreResult();
 				return false;
 			}
 
 			stitchSnap.results = personResults;
 			stitchSnapshot = stitchSnap;
+			resultSkillSet = listAtStart;
 			renderResults();
 			setOcrBasis(images.files, skillsAtStart);
 			updateTierMarksStatus(); // OCR の結果ができたので、結合ボタンの下の表示も切り替える
@@ -2702,7 +2712,7 @@
 			used.forEach(i => { foundCounts[i] = 0; foundFactorCounts[i] = countFactorsByScope([]); });
 			const copyRows = [];
 
-			skillList.forEach(skill => {
+			resultSkillList().forEach(skill => {
 				// 因子かどうかは factorNormSet が決める。どの節かは印から引く。
 				const scopeKey = factorNormSet.has(normalizeText(skill))
 					? FACTOR_SCOPE_KEY_BY_MARK[factorMarkByNorm.get(normalizeText(skill))] : undefined;
@@ -2755,7 +2765,7 @@
 			const markerKindByName = deckMarkerKindByName();
 			const skillIdByName = deckSkillIdByName();
 
-			skillList.forEach(skill => {
+			resultSkillList().forEach(skill => {
 				const vals = used.map(p => starsFor(p, skill));
 				const anyFound = vals.some(v => v !== undefined);
 
@@ -4855,7 +4865,7 @@
 							updateStitchRefreshUi();
 						}
 					},
-					close: (now, changed) => changed ? stitchSwapShownImages(link, now) : null,
+					close: (now, changed) => changed ? stitchSwapShownImages(link, now).catch(e => { console.error(e); showToast('画像を更新できませんでした', 'warn'); }) : null,
 					saveLink: (a, getBlob) => {
 						stitchAttachSaveName(a, currentStitchSaveName);
 						UmaStitchShare.attach(a, getBlob);

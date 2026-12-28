@@ -10,7 +10,7 @@
  */
 (function () {
 	'use strict';
-	const MANUAL_COLOR_JS_VERSION = '2026-12-27a';
+	const MANUAL_COLOR_JS_VERSION = '2026-12-28a';
 
 	// 色（名前は読み上げ用。frame＝枠・tint＝白や灰の地に掛ける薄い色）
 	const COLORS = [
@@ -493,7 +493,8 @@
 			st.closing = true;
 			closeBtn.disabled = true;
 			if (st.running) await st.running;
-			await target.close(st.canvas, st.changed);
+			// 差し替えが失敗しても閉じる（閉じている途中のまま、閉じるも Esc も効かなくなる）
+			try { await target.close(st.canvas, st.changed); } catch (e) { console.error(e); }
 			current = null;
 			setPng(null);
 			document.removeEventListener('keydown', onKey, true);

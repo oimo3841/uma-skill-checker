@@ -80,9 +80,9 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-28a"></script>
+	<script src="js/update-log.js?v=2026-12-28b"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-27c"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-28a"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -3614,9 +3614,8 @@
 
 		function copySkillList() {
 			const ta = document.getElementById('skill-copy-textarea');
-			ta.select();
-			document.execCommand('copy');
-			showToast('スキル名をコピーしました');
+			if (legacyCopy(ta)) showToast('スキル名をコピーしました');
+			else showCopyFailed();
 		}
 
 		/* ============================================================
@@ -4604,6 +4603,13 @@
 			const ocrClock = makeStageClock();
 			let ocrStage = null;
 			previewCanvases = [];
+			// 失敗したら前の結果に戻す（表が残ったまま中身だけ空になると、絞り込みで列がずれる）
+			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, melop: personMelop, green: personGreen, run: lastOcrRun };
+			const restoreResult = () => {
+				personResults = prevResult.results; personLines = prevResult.lines; personGeometry = prevResult.geometry;
+				personMelop = prevResult.melop; personGreen = prevResult.green; lastOcrRun = prevResult.run;
+				renderMelopCopyButtons();
+			};
 			personResults = PERSON_LABELS.map(() => null);
 			personLines = PERSON_LABELS.map(() => null);
 			personGeometry = PERSON_LABELS.map(() => null);
@@ -4776,6 +4782,7 @@
 				document.getElementById('error-content').textContent = 'OCR処理の初期化に失敗しました。ネットワーク接続を確認してください。\n' + err;
 				ocrStage = (ocrStage || '準備') + '（止まった）';
 				endOwnBusy();
+				restoreResult();
 				return false;
 			} finally {
 				if (pool) pool.close();
@@ -4805,9 +4812,11 @@
 				} else {
 					document.getElementById('error-content').textContent = 'OCR処理に失敗しました。別の画像を試してください。';
 				}
+				restoreResult();
 				return false;
 			}
 
+			resultSkillSet = new Set(run.skillList);
 			renderResults();
 			setOcrBasis(run.files, skillListKey(run.skillList));
 			// 判定が終わるたびに UmaSkill Deck へ渡す（親A/親B列の表示トグルでは書き直さない）
@@ -5144,7 +5153,7 @@
 
 			// 並び（表・コピー用データ）は skillList のまま＝スキル→シナリオ因子→遺伝子。
 			// 検出数はスキルの行だけ数える（因子も遺伝子もスキルではないため）。
-			skillList.forEach(skill => {
+			resultSkillList().forEach(skill => {
 				const rowVals = used.map(p => starsFor(p, skill));
 				if (!isScenarioFactor(skill) && !isAptitudeGene(skill)) {
 					rowVals.forEach((v, idx) => { if (v !== undefined) foundCounts[used[idx]]++; });
@@ -5193,8 +5202,9 @@
 			const showTotal = shouldShowTotalColumn(used);
 			let tableHtml = '';
 			let matchCount = 0;
+			const shownSkills = resultSkillList();
 
-			skillList.forEach(skill => {
+			shownSkills.forEach(skill => {
 				const vals = used.map(p => starsFor(p, skill));
 				const anyFound = vals.some(v => v !== undefined);
 
@@ -5239,7 +5249,7 @@
 			const filterNames = used.length <= 1
 				? { all: 'すべて', found: '検出のみ', 'not-found': '未検出のみ' }
 				: { all: 'すべて', found: '誰かが検出', 'not-found': '全員未検出' };
-			countLabel.textContent = '「' + filterNames[currentFilter] + '」に該当: ' + matchCount + '件' + (query ? '（絞り込みキーワード適用後）' : '') + ' / 全' + skillList.length + '件中';
+			countLabel.textContent = '「' + filterNames[currentFilter] + '」に該当: ' + matchCount + '件' + (query ? '（絞り込みキーワード適用後）' : '') + ' / 全' + shownSkills.length + '件中';
 
 			if (window.lucide) lucide.createIcons();
 		}
@@ -5824,9 +5834,9 @@
 				ta.style.position = 'fixed';
 				ta.style.opacity = '0';
 				document.body.appendChild(ta);
-				legacyCopy(ta);
+				const ok = legacyCopy(ta);
 				ta.remove();
-				done();
+				if (ok) done(); else showCopyFailed();
 			};
 			if (navigator.clipboard && navigator.clipboard.writeText) {
 				navigator.clipboard.writeText(text).then(done, legacy);
@@ -8559,7 +8569,7 @@
 						{ cards: show.banner, factors: show.scenario, totalText: totalText, ink: ink }));
 				}
 				contentCanvases.push(contentCanvas);
-				personMeta.push({ idx: idx, label: label, sp70Count: sp70Count, greenCount: greenCount });
+				personMeta.push({ idx: idx, label: label, sp70Count: sp70Count, greenCount: greenCount, countMode: run.countMode });
 			}
 
 			if (contentCanvases.length === 0) return null;
@@ -8830,10 +8840,10 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 					btn.className = 'uma-btn uma-btn--secondary';
 					btn.textContent = m.label + 'のコメントをコピー';
 					btn.onclick = () => {
-						const text = buildExamCopyComment(m.sp70Count, m.greenCount, countMode);
+						const text = buildExamCopyComment(m.sp70Count, m.greenCount, m.countMode);   // 数を数えたときの数え方で説明を書く
 						if (navigator.clipboard && navigator.clipboard.writeText) {
-							navigator.clipboard.writeText(text).then(() => showToast(m.label + 'のコメントをコピーしました'));
-						}
+							navigator.clipboard.writeText(text).then(() => showToast(m.label + 'のコメントをコピーしました'), showCopyFailed);
+						} else showCopyFailed();
 					};
 					copyWrap.appendChild(btn);
 				});

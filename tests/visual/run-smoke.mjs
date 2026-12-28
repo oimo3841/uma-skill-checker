@@ -235,6 +235,7 @@ import { register363 } from './blocks-363.mjs';
 import { register342 } from './blocks-342.mjs';
 import { register343 } from './blocks-343.mjs';
 import { register339 } from './blocks-339.mjs';
+import { register371 } from './blocks-371.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15584,6 +15585,9 @@ await register343({ block, assert, browser, base });
 
 // T339: blocks-339.mjs
 await register339({ block, assert, browser, base, openPage, seedSpecialResults, USER_DATA, TEMPLATE_ID });
+
+// T371: 誤った表示の直し（見出しは「T371」）。tests/visual/blocks-371.mjs
+await register371({ block, assert, browser, base, openPage, seedSpecialResults, fs, path, REPO_ROOT });
 
 // T351: 確かめたイベントと名前だけのスキルを一緒に持つサポートカード（見出しは「T351」）。tests/visual/blocks-351.mjs
 await register351({ block, assert, browser, base, openPage, REPO_ROOT });

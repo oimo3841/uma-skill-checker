@@ -37,7 +37,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-27c';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-28a';
 
 /* ============================================================
  * 画面の土台
@@ -2052,6 +2052,12 @@ function activePersonIndexes() {
 	return PERSON_LABELS.map((_, i) => i).filter(i => personResults[i]);
 }
 
+// 結果を読んだときの対象のスキル。あとから足したスキルは読んでいないので、表とコピーに出さない（null＝絞らない）
+let resultSkillSet = null;
+function resultSkillList() {
+	return resultSkillSet ? skillList.filter(s => resultSkillSet.has(s)) : skillList;
+}
+
 // 表示中の列（used 内の各 personIdx）について、色相と「セットの境目に区切り線を入れるか」を計算する。見出しと本体の両方で同じ決まりを使い、
 // 親Aセット＝青系統／親Bセット＝赤系統の帯として見分けられるようにする。色相を色に直すのは各ページ（HUE_CLASS／HUE_HEX）
 function buildColumnMeta(used) {
@@ -2150,9 +2156,12 @@ function formatAmbiguousEntry(u) {
 	return lines.join('\n');
 }
 
+// 戻り値: コピーできたか
 function legacyCopy(el) {
-	try { el.select(); document.execCommand('copy'); } catch (e) {}
+	try { el.select(); return document.execCommand('copy'); } catch (e) { return false; }
 }
+
+function showCopyFailed() { showToast('コピーできませんでした', 'warn'); }
 
 // 戻り値: 数値=★の数 / null=検出できたが★を計測できなかった / undefined=未検出
 function starsFor(personIdx, skill) {
@@ -2203,12 +2212,12 @@ function updateCopyLabels(used) {
 function copyToClipboard() {
 	const copyData = document.getElementById('copy-data');
 	const done = () => showToast('★データをクリップボードにコピーしました');
+	const legacy = () => { if (legacyCopy(copyData)) done(); else showCopyFailed(); };
 	if (navigator.clipboard && navigator.clipboard.writeText) {
-		navigator.clipboard.writeText(copyData.value).then(done, () => { legacyCopy(copyData); done(); });
+		navigator.clipboard.writeText(copyData.value).then(done, legacy);
 		return;
 	}
-	legacyCopy(copyData);
-	done();
+	legacy();
 }
 
 function copyDevLog() {
