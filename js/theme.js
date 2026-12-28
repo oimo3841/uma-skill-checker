@@ -20,11 +20,14 @@
  *
  * 版は THEME_JS_VERSION。読むページの ?v= と一致させる（tests/visual/run-verify.mjs が検査する）。
  * ============================================================ */
-var THEME_JS_VERSION = '2026-12-23a';
+var THEME_JS_VERSION = '2026-12-29a';
 
 (function () {
 	'use strict';
 	var KEY = 'uma-tools-theme';
+
+	// ページどうしで使う保存場所の名前。どのページもこのファイルを最初に読むので、ここに置く（値は変えない。変えると保存と受け渡しが切れる）
+	window.UmaPageKeys = { THEME: KEY, DECK_SEND: 'umaDeck:send' };
 
 	// OS の設定（prefers-color-scheme）に従うか。false にすると、自動のときは data-theme を付けない
 	var FOLLOW_OS = true;

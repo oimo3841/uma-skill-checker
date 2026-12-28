@@ -1,8 +1,15 @@
 
+// 緑因子の読み取りの境（白い文字を拾う明るさ・濃淡のまま読むときの文字の高さ）
+const GREEN_TEXT_LEVELS = [215, 180];
+const GREEN_GRAY_HEIGHTS = [96, 128];
+// 登録の JSON の青・赤因子の鍵
+const DECK_ALPHA_BLUE_KEY = { 'スピード': 'speed', 'スタミナ': 'stamina', 'パワー': 'power', '根性': 'guts', '賢さ': 'wit' };
+const DECK_ALPHA_RED_KEY = { '芝': 'turf', 'ダート': 'dirt', '短距離': 'short', 'マイル': 'mile', '中距離': 'medium', '長距離': 'long', '逃げ': 'nige', '先行': 'senko', '差し': 'sashi', '追込': 'oikomi' };
+
 /* 押すと確認の画面を開かずに、この画面の中で登録する（帯と取り消しは js/deck-alpha-send-ui.js）。
    部品を読み込めないときは、umaDeck:send に書いて登録の画面を開く */
 function sendSetViaRegisterPage(json) {
-	try { localStorage.setItem(DECK_ALPHA_SEND_KEY, JSON.stringify(json)); }
+	try { localStorage.setItem(UmaPageKeys.DECK_SEND, JSON.stringify(json)); }
 	catch (e) { showToast('送れませんでした', 'warn'); return; }
 	openDeckAlphaPage(DECK_ALPHA_REGISTER_URL);
 }
@@ -23,21 +30,21 @@ function deckAlphaUnsentSets() {
  * - 両ページの <head> で、ほかの共有ファイルのあとに読む。名前はどれもページの全体から見える（同じ名前をページに書くと、そちらが勝つ）。
  * - ページの側にある次の変数を、呼ばれたときに読み書きする。どれも両ページにあり、最初の値は同じ（let・const・var の別は違うものがある）:
  *   画面 … PERSON_SETS・persons・personResults・previewCanvases・skillResultTab・activePersonSet・uploadMode・busyBtnId・fabUnseen・fabOpen・openDrawerKey・drawerBackdropTimer・uiNoticeOpen・uiNoticeReturnFocus・uiNoticeKind
- *   動画・取り込み … VIDEO_TEXTS・videoBusy・videoPending・videoPartial・factorListSetBDot・videoShown・videoRestitch・videoRefreshBusy・videoSmallWindow・lastCaptureArea・factorListDiagCtrl・devGeometry
+ *   動画・取り込み … videoBusy・videoPending・videoPartial・factorListSetBDot・videoShown・videoRestitch・videoRefreshBusy・videoSmallWindow・lastCaptureArea・factorListDiagCtrl・devGeometry
  *   画像 … personThumbs・personThumbQueue・landscapeBusy・landscapePending・stitchPngUrls・stitchInProgress・stitchRefreshBusy・stitchPersonsSel
  * - ページの側にある次の値は、両ページで中身が違う。値はページに置き、ここでは名前で読む:
  *   UPLOAD_MODE_STORAGE_KEY・STITCH_SAVE_NAME_STORAGE_KEY・UI_NOTICE_STORAGE_KEY・EDITION_NOTICE_STORAGE_KEY・SCENARIO_NOTICE_STORAGE_KEY（保存の鍵）・UI_NOTICE_ID・NOTICE_KINDS・PERSON_LABELS・TOAST_LIFT_ONLY_WHEN_HIT
  *   DRAWERS（引き出しの表）・PAGE_KEY（お知らせの表の鍵）・PAGE_NAME（コンソールの警告の頭）・UPLOAD_ADD_HOVER・UPLOAD_ICON_HOVER（「追加」に触れたときの色）・VIDEO_NOTICE_STORAGE_KEY・EXPECTED_COMMON_CSS_VERSION
- *   （DECK_ALPHA_URL・DECK_ALPHA_REGISTER_URL・DECK_ALPHA_SEND_KEY・GREEN_TEXT_LEVELS・GREEN_GRAY_HEIGHTS・COMMON_CSS_FILES・PERSON_COLORS・VIDEO_SVG・VIDEO_SVG_WINDOW・STITCH_REFRESH_LABEL・STITCH_REFRESH_BUSY_LABEL は両ページで同じ。これもページに置いてある）
+ *   （DECK_ALPHA_URL・DECK_ALPHA_REGISTER_URL・COMMON_CSS_FILES・PERSON_COLORS・VIDEO_SVG・VIDEO_SVG_WINDOW・STITCH_REFRESH_LABEL・STITCH_REFRESH_BUSY_LABEL は両ページで同じ。これもページに置いてある）
  * - ページの側にある次の関数は、両ページで中身が違う。ここでは名前で呼ぶ:
  *   画面 … ocrBusy（OCR の最中か）・updateProcessBtn・selectStepTab・uploadSetPanelTag・renderPersonSetTabs・updateResultTabs・fabSyncSetItems（UmaStar だけ）・showUiNoticeKind
- *   動画・取り込み … onVideoChosen・videoRefreshState・autoStitchVideoSet
+ *   動画・取り込み … onVideoChosenEnd・videoRefreshState・autoStitchVideoSet
  *   画像結合 … syncStitchShowUi（設定の全部のパネルへ状態を映す）・stitchRefreshState・stitchSetBtnShown・drawerStitchSettingsOpen・closeStitchSettings
  *   ほか … greenUniqueNames・buildDeckAlphaSend・pushPageUndo（左下の「元に戻す」に積む）・ocrSkillsKey（今の対象のスキル）
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-29b';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-29c';
 
 /* ============================================================
  * 画面の土台
@@ -878,6 +885,81 @@ function sameFileLists(a, b) {
 // その人の枠の枚数のうち、画面に数を出してよい分（動画から取った画を除く）
 const personShownCount = (p) => p.video ? p.files.filter(f => !p.video.files.includes(f)).length : p.files.length;
 
+// 画面に出す文はすべてここから使う（キーは Handoff の文面の一覧 text-list/T59-video-texts.csv の ID と同じ）。
+// {人}・{N} はその時の値を差し込む（videoText）
+const VIDEO_TEXTS = {
+	// 入口は「静止画｜動画」の2つ並びの切り替え
+	'video.entry.shot': '静止画',
+	'video.entry.video': '動画',
+	// 「エフェクトを消す」（βテスト。video.time は URL に ?effectmode=1 を付けたページだけの、取り込みにかかった秒数）
+	'video.mode.effect': 'エフェクトを消す',
+	'video.mode.effectNote': '指の光や輪を減らします。少し時間がかかります',
+	'video.prog.effectStep': 'エフェクトを消しています',
+	'video.time.on': '取り込みにかかった時間：{秒}秒（エフェクトを消す：あり）',
+	'video.time.off': '取り込みにかかった時間：{秒}秒（エフェクトを消す：なし）',
+	'video.time.skip': '取り込みにかかった時間：{秒}秒（エフェクトを消す：この動画では使いません）',
+	'video.time.fail': '取り込みにかかった時間：{秒}秒（エフェクトを消す：できませんでした）',
+	// 「カーソルを消す」
+	'video.mode.cursor': 'カーソルを消す',
+	'video.mode.cursorNote': 'マウスの矢印の消し残りを減らします。少し時間がかかります',
+	'video.prog.cursor': '{人} のカーソルを消しています',
+	'video.prog.cursorStep': 'カーソルを消しています',
+	// 「セットをクリア」の右の「？」の中の文
+	'video.howto.title': '撮り方',
+	'video.howto.step1': '・親から祖2の一番下までゆっくりスクロール。',
+	'video.howto.step2': '・スクロールの一時停止の前後で、スキルの行が1〜2行重なるようにする。',
+	'video.howto.btn': '撮り方を見る',
+	'video.btn.pick': '動画を選ぶ',
+	'video.btn.capture': 'ウィンドウから取り込む',
+	'video.howto.capTitle': 'ウィンドウから取り込む',
+	'video.howto.cap': 'ゲームの因子の画面を開いてから押します。ウィンドウの一覧でウマ娘の画面を選び、親から祖2 までスクロールして、止めてください。映像はこの PC の中だけで使います。',
+	'video.cap.remain': '残り {t}',
+	'video.cap.stop': '取り込みを止める',
+	'video.cap.limit': '3分で止めました',
+	'video.cap.retry': 'もう一度',
+	'video.cap.fail.small': 'ウィンドウが小さく、結合できない大きさです。ウィンドウを大きくして、もう一度取り込んでください。',
+	'video.cap.fail.large': 'ウィンドウが大きく、結合できない大きさです。ウィンドウを小さくして、もう一度取り込んでください。',
+	'video.cap.fail.blank': '画面が真っ黒か真っ白です。ウィンドウを最小化していないか確かめてください。',
+	'video.cap.fail.aspect': 'ゲームの画面を見つけられませんでした。選んだウィンドウがウマ娘か確かめてください。',
+	'video.cap.fail.unstable': 'ゲームの画面の場所が定まりませんでした。ウィンドウの大きさを変えずに、もう一度取り込んでください。',
+	'video.cap.fail.band': 'ゲームの因子の画面を見つけられませんでした。因子の画面を開いてから取り込んでください。',
+	'video.cap.fail.toofew': '動きが読み取れませんでした。因子の画面をスクロールしてください。',
+	'video.prog.read': '動画を読み込み中',
+	'video.prog.person': '{人} のフレームを選んでいます',
+	'video.prog.done': '完了',
+	'video.prog.foot': '処理中もほかの画面は見られます',
+	'video.btn.abort': '取り消す',
+	'video.result.show': '親ごとの画像を見る',
+	'video.result.hide': '親ごとの画像を隠す',
+	'video.tile.text': '動画の画像',
+	'video.tile.hint': '押すと全部を表示',
+	'video.warn.person': '{人} の結合の一部がずれているかもしれません。結果の画像を見て、ずれていたら動画を撮り直すか、スクショで入れ直してください。',
+	// 窓が小さいときの知らせ（文面はおいもさんの原文どおり）と、OCR のあとの知らせの動画の画の1行（{N}＝枚数）
+	'video.warn.window': 'ウィンドウが小さいため文字がぼやけて読み取れないことがあります。大きくしてから撮り直してください。',
+	'video.warn.blurry': '動画の画 {N}枚がぼやけていて読み取れませんでした。',
+	'video.err.unreadable': '動画を読み込めませんでした。このブラウザでは再生できない形式かもしれません（例: iPhone で撮った動画を Android で開いたとき）。撮った端末で開き直すか、スクショで入れてください。',
+	'video.err.noscreen': '動画の中に継承の画面（因子の一覧）が見つかりませんでした。因子の一覧を開いてから撮り直してください。',
+	// 因子一覧の取り込みのスイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）が true のときだけ使う文
+	'video.err.noscreenList': '動画の中に因子の画面（継承・因子一覧）が見つかりませんでした。因子の画面を開いてから撮り直してください。',
+	'video.howto.list': '・「因子一覧」も使えます。6人分は1人目→2人目の順にスクロール。',
+	'video.list.done1': '{セット}の親を取得しました',
+	// 隠しの入口だけ。6人分の取り込みのあとの、診断用の画の保存（{N}・{MB} はファイルの番号と大きさ）
+	'video.list.diag.btn': '診断用の画を保存',
+	'video.list.diag.busy': '準備中… {N}%',
+	'video.list.diag.file': 'ファイル{N}を保存（{MB}MB）',
+	'video.list.diag.fail': '診断用の画を作れませんでした。',
+	// 6人分の知らせ。両方のタブが取れたとき・片方だけのとき
+	'video.list.done6both': '{セット1}と{セット2}を取得しました',
+	'video.list.done6one': '{セット}を取得しました',
+	// 1〜3人を受け入れるので、この文は0人・4人以上のときだけ出る
+	'video.err.split': '人ごとに分けられませんでした（見つかった人の区切りは {N}人分。取り込めるのは親から祖2 までの1〜3人分です）。',
+	// 2枚以上あって途中までの人
+	'video.warn.partial': '{人} は一覧の最後まで写っていないようです。結合画像は写っている所までです。',
+	'video.err.fast': 'スクロールが速すぎて、画面をつなげられない所がありました。スクロールの一時停止の前後で、スキルの行が1〜2行重なるように撮り直してください。',
+	'video.err.keep': '入っていた画像はそのままです。',
+	'video.toast.cancel': '取り消しました。入っていた画像はそのままです'
+};
+
 function videoText(key, vars) {
 	return VIDEO_TEXTS[key].replace(/\{([^}]+)\}/g, (m, k) => (vars && k in vars) ? String(vars[k]) : m);
 }
@@ -1283,6 +1365,174 @@ function showCaptureFail(setIdx, kind) {
 	const stage = captureStage(setIdx);
 	videoSetPanel(setIdx).classList.add('cap-on');
 	stage.innerHTML = '<div class="cap-fail" id="cap-fail" role="alert">' + videoSvgTri('text-red-500') + '<p>' + escapeHtml(videoText('video.cap.fail.' + kind)) + '</p><button type="button" class="uma-btn uma-btn--secondary" id="cap-retry" onclick="startPcCapture()">' + escapeHtml(videoText('video.cap.retry')) + '</button></div>';
+}
+
+// 直前の取り込み・動画の [時間] の行。OCR を始めると開発ログが空になるので、OCR の行の前に入れ直す
+let lastVideoTimeLine = null;
+// 動画（File）か、フレームの出どころ（UmaPcCapture.begin の戻り値か、UmaVideoFrames.videoSource／canvasSource の形）を受け取り、
+// 選んだフレームを入れ先のセットの3人の枠へ入れる。戻り値 { ok, aborted?, error? }。取り消し・失敗のときは枠を変えない
+// o.capture: input は取り込みの一回分。カーソルを消す処理を足し、失敗は枠の中の案内と「もう一度」で出す
+async function onVideoChosen(input, o) {
+	const capture = !!(o && o.capture);
+	const pend = videoPending;
+	videoPending = null;
+	if (!pend || !input || videoBusy || !window.UmaVideoFrames) return { ok: false };
+	const setIdx = pend.setIdx;
+	clearVideoBoxes();
+	const ctrl = new AbortController();
+	videoBusy = { ctrl, setIdx, step: 0, capture };
+	setVideoBusyUi(true);
+	renderVideoProgress(setIdx, 0, 0);
+	const t0 = performance.now();
+	const clock = makeStageClock();
+	const logFrom = devGeometry.length;
+	factorListCaptureInfo = null;
+	let sel = null;
+	let src = null;
+	// 「エフェクトを消す」: 始めた時の状態。fxState は秒数の文（?effectmode=1 のページだけ）に出す
+	const fxWanted = !!(window.UmaEffectMode && UmaEffectMode.on());
+	let fxState = fxWanted ? 'skip' : 'off';
+	if (window.UmaEffectMode) UmaEffectMode.showTime(null);
+	try {
+		// 読み込み・シークの待ちが返ってこなくても「取り消す」でその場で抜ける
+		// 出どころは openSource（MP4 を分解して WebCodecs で復号。使えなければ video 要素のシークに倒す）
+		src = capture ? await UmaVideoFrames.untilAbort(input.open(ctrl.signal), ctrl.signal)
+			: (input && typeof input.drawAt === 'function') ? input : await UmaVideoFrames.openSource(input, { signal: ctrl.signal });
+		const selOpts = { labels: videoSetMembers(setIdx), signal: ctrl.signal, onProgress: onVideoProgress };
+		let list = null;   // 因子一覧
+		// DMM版の横画面の録画は、パネルを切り出した出どころにする（縦長の動画はそのまま。取り込みは pc-capture.js が切り出す）
+		if (!capture && src !== input && window.UmaLandscape) {
+			try { src = await UmaVideoFrames.untilAbort(UmaLandscape.wrapSource(src, { signal: ctrl.signal }), ctrl.signal); }
+			catch (e) {
+				// 横画面の6人分は右の一覧がパネルの形からはみ出して切り出せない。そのときは切り出す前の画を因子一覧として見分ける（スイッチが false の間は何もしない）
+				if (UmaVideoFrames.isAbortError(e)) throw e;
+				list = await factorListImport(src, selOpts, ctrl.signal);
+				if (!list || list.type !== 'list6') throw e;
+			}
+		}
+		ctrl.signal.throwIfAborted && ctrl.signal.throwIfAborted();
+		clock.lap(list ? '動画を開く（因子一覧の見分けと結合を含む）' : capture ? '取り込みのあとの処理（圧縮の仕上げ・切り出し・動く帯）' : src.landscape ? '動画を開く（横画面の切り出しを含む）' : '動画を開く');
+		devGeometry.push('[動画] 出どころ: ' + (src.kind || '?') + (src.fallback ? '（倒した理由 ' + src.fallback + '）' : '') + (src.codec ? '・' + src.codec : ''));
+		const smallWas = videoSmallWindow.slice();
+		noteSmallWindow(setIdx, capture ? lastCaptureArea : (src.landscape && src.landscape.rect));
+		// タッチのエフェクトの置き換え（effectVote）は iPhone の動画のためのもの。カーソルが写った画の行を別の画へ写してしまうので、取り込みでは切る
+		// DMM版の横画面の録画（wrapSource が切り出した出どころ。PC で撮ったのでカーソルが写る）も取り込みと同じに扱う
+		const debug = {}, pcVideo = capture || !!src.landscape;
+		if (pcVideo) { selOpts.debug = debug; selOpts.effectVote = false; }
+		// 「カーソルを消す」: 取り込みを始めた時に選んでいて、PC で撮った画のときだけ、重い直しを足す
+		videoBusy.deep = !!(pcVideo && window.UmaPcCapture && UmaPcCapture.cursorMode.on());
+		// 「エフェクトを消す」: 自動の置き換え（effectVote）がかかる画（PC で撮った画でなく、出どころが正確）にだけ足す
+		videoBusy.fx = fxWanted && !pcVideo && src.exact === true;
+		// 1〜3人を受け入れる。1枚しか写っていない最後の人（次の人の頭だけ）は外す。0人・4人以上は止める
+		// 因子画面の判定が当てはまらないとき（失敗・人が3人に満たない）だけ、因子一覧かを見分ける（factorListImport。スイッチが false の間は何もしない）
+		let kept = null;
+		if (!list) {
+			try {
+				sel = await UmaVideoFrames.untilAbort(UmaVideoFrames.selectFrames(src, selOpts), ctrl.signal);
+				clock.lap('選ぶ', selectTimeDetail(sel, clock.sec));
+				kept = videoPersonsToKeep(sel.persons);
+				if (kept.error) { const e = new Error('人が1〜3人に分かれない: ' + sel.persons.length); e.code = 'persons'; e.found = kept.found; throw e; }
+			} catch (e) {
+				if (UmaVideoFrames.isAbortError(e)) throw e;
+				list = await factorListImport(src, selOpts, ctrl.signal);
+				if (!list) throw e;
+			}
+			if (!list && kept.keep.length < 3) list = await factorListImport(src, selOpts, ctrl.signal);
+		}
+		// 6人分の因子一覧は applyFactorList6 が親Aセット・親Bセットに入れて結合する。それ以外は取り込みを始めたセットに入れて結合する
+		let stitched, doneText = null;
+		if (list && list.type === 'list6') {
+			const rect = capture ? lastCaptureArea : ((list.landscape && list.landscape.rect) || (src.landscape && src.landscape.rect));
+			videoBusy.deep = false;   // 6人分は追加の直しをしない（段も出さない）
+			videoBusy.fx = false;   // 6人分は自動の置き換えも通らないので、足さない
+			({ stitched, doneText } = await applyFactorList6(list, rect, smallWas, clock));
+		} else {
+			if (list) {
+				sel = list.sel;
+				kept = { keep: sel.persons, dropped: false, partial: -1 };   // 因子一覧（1人分）は「一覧の最後まで写っていない」の知らせを出さない
+				clock.lap('因子一覧の見分けと選び', selectTimeDetail(sel, clock.sec));
+			}
+			if (kept.dropped) devGeometry.push('[動画] 最後の人は1枚だけ（次の人の頭）なので外しました（' + sel.persons.length + '人 → ' + kept.keep.length + '人）');
+			sel.persons = kept.keep;
+			if (pcVideo && window.UmaPcCapture) { await UmaVideoFrames.untilAbort(UmaPcCapture.removePointer(src, sel, debug.track || [], ctrl.signal), ctrl.signal); clock.lap(videoText('video.mode.cursor')); }
+			if (videoBusy.deep) {
+				const n = sel.persons.length;
+				const step = (pi, r) => { videoBusy.cursorAt = pi; renderVideoProgress(setIdx, 1 + n, (pi + r) / n, n); };
+				step(0, 0);
+				await UmaVideoFrames.untilAbort(UmaPcCapture.removePointerDeep(src, sel, debug.track || [], ctrl.signal, step), ctrl.signal);
+				clock.lap(videoText('video.mode.cursor') + '（追加）');
+			}
+			if (videoBusy.fx) {
+				// 元の画は変えず、直せる画素を覚えるだけ（結合画像を組み立てたあとに描く）
+				const n = sel.persons.length;
+				const step = (r) => { if (videoBusy) renderVideoProgress(setIdx, 1 + n, r, n); };
+				step(0);
+				const fx = await UmaVideoFrames.untilAbort(UmaEffectMode.remove(list ? list.source : src, sel, { signal: ctrl.signal, onProgress: step }), ctrl.signal);
+				fxState = fx.ok ? 'on' : 'fail';
+				clock.lap(videoText('video.mode.effect'));
+			}
+			// 因子一覧（1人分）は取り込みを始めたセットの親の欄に入れ、祖1・祖2 の欄は空にする（persons は1人なので下の「入らなかった枠」になる）
+			[0, 1, 2].forEach(r => {
+				const idx = setIdx * 3 + r;
+				const p = sel.persons[r];
+				// 入らなかった枠は空にする（前の画像を残さない）
+				if (!p) { persons[idx].files = []; persons[idx].video = null; return; }
+				const frames = p.files.slice();
+				persons[idx].files = frames;
+				// files は枠の並びとは別の配列にする（枠に足す・消すと、処理中の控え〔capturePersonImages〕の並びまで変わるため）
+				persons[idx].video = { files: frames.slice(), shifts: p.shifts.slice(), uncertain: p.uncertain.slice(), still: (p.still || []).slice(), ages: p.ages ? p.ages.slice() : null, anchorY: p.anchorY, expanded: false };
+				if (list) persons[idx].video.list = { type: 'list1', range: list.range };   // OCR の行の切り出し（processPersonImages）
+			});
+			videoPartial[setIdx] = !list && kept.partial >= 0 ? PERSON_LABELS[setIdx * 3 + kept.partial] : null;
+			devGeometry.push('[動画] ' + PERSON_SETS[setIdx].label + (list ? ' の親（因子一覧）' : '') + ': ' + sel.persons.map(p => p.files.length).join('／') + '枚を入れました（置き換え・'
+				+ Math.round(performance.now() - t0) + 'ms・確かでない継ぎ目 ' + sel.persons.map(p => p.uncertain.filter(Boolean).length).join('／') + '）'
+				+ (!list && videoPartial[setIdx] ? '・' + videoPartial[setIdx] + ' は途中まで（次の人の頭が写っていない）' : ''));
+			renderVideoProgress(setIdx, (videoBusy.deep || videoBusy.fx ? 2 : 1) + sel.persons.length, 1, sel.persons.length);
+			clearVideoResult(setIdx);
+			[0, 1, 2].forEach(r => renderPersonImageList(setIdx * 3 + r));
+			// 自動の結合が終わるまで進捗の箱は「完了 100%」のまま残す。結合は取り消せないので「取り消す」は押せなくする
+			const abortBtn = document.querySelector('#video-progress [data-video-act="abort"]');
+			if (abortBtn) abortBtn.disabled = true;
+			clock.lap('画像の一覧に入れる');
+			stitched = await autoStitchVideoSet(setIdx);
+			if (list && stitched) doneText = videoText('video.list.done1', { セット: PERSON_SETS[setIdx].label });
+		}
+		clock.lap('組み立て（結合画像）');
+		lastVideoTimeLine = clock.line(capture ? '取り込み' : '動画');
+		devGeometry.push(lastVideoTimeLine);
+		// 隠しの入口だけ、6人分の取り込みの診断用の画の保存のボタンを出す
+		if (list && list.type === 'list6' && UmaFactorList.TRIAL) showFactorListDiag(UmaFactorList.diagRecord(list, { capture, input, src, labels: PERSON_LABELS, log: devGeometry.slice(logFrom) }));
+		// 動画・取り込みは組み立て（結合画像）が終わってから OCR のエンジンを先に用意する（取り込みの最中には持たない）
+		if (window.UmaOcrPool) UmaOcrPool.prewarm(capture ? '取り込みの組み立てのあと' : '動画の組み立てのあと');
+		document.getElementById('video-progress').remove();
+		if (capture) clearCaptureStage(setIdx);
+		if (doneText) showToast(doneText);
+		if (window.UmaEffectMode && UmaEffectMode.trial()) UmaEffectMode.showTime(videoText('video.time.' + fxState, { 秒: ((performance.now() - t0) / 1000).toFixed(1) }));
+		return { ok: true, stitched };
+	} catch (e) {
+		clock.lap('止まった段');
+		devGeometry.push(clock.line((capture ? '取り込み' : '動画') + '（止まった）'));
+		const el = document.getElementById('video-progress');
+		if (el) el.remove();
+		if (capture) clearCaptureStage(setIdx);
+		if (UmaVideoFrames.isAbortError(e)) {
+			showToast(videoText('video.toast.cancel'));
+			return { ok: false, aborted: true };
+		}
+		const capKind = capture && e && (e.capFail || { band: 'band', 'too-few': 'toofew' }[e.code]);
+		if (!capKind) console.error(e);   // 取り込みの案内で知らせる失敗（窓が小さいなど）は不具合ではない
+		devGeometry.push('[動画] 取り込めませんでした（code=' + (e && e.code) + '）: ' + (e && e.message));
+		if (capKind) showCaptureFail(setIdx, capKind);
+		else showVideoError(e);
+		return { ok: false, error: capKind || (e && e.code) || 'error' };
+	} finally {
+		if (src && src !== input && typeof src.close === 'function') { try { src.close(); } catch (e) { /* 閉じられなくてもよい */ } }
+		if (capture && window.UmaFactorList && UmaFactorList.TRIAL && input.info) factorListCaptureInfo = input.info();   // 診断の文
+		if (capture) input.dispose();
+		videoBusy = null;
+		setVideoBusyUi(false);
+		onVideoChosenEnd();
+	}
 }
 
 // 止まった: 処理の箱へ（上限のときは上に1行）。処理は動画と同じ onVideoChosen

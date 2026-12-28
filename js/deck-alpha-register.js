@@ -30,13 +30,13 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-28a';
+	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-29a';
 	const K = window.DeckAlpha;
 	const U = window.UmaDeckSend; // 登録の処理（js/deck-alpha-send.js）
 	const IMG = window.UmaDeckImages || null; // 人ごとの結合画像（js/deck-alpha-images.js。読めなくても画像が出ないだけ）
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
-	const INBOX = 'umaDeck:send';
+	const INBOX = window.UmaPageKeys.DECK_SEND;
 	const TEXT = { read: '読み取り結果', image: '結合画像', noImage: '結合画像はありません', zoom: '結合画像を大きく見る' };
 	// tab: 開いているタブ（0＝親A）。pane: スマホの「読み取り結果｜結合画像」。images[i]: undefined＝読み込み中・null＝無い・文字列＝object URL
 	const S = { doc: null, settings: null, ocr: null, scope: 'one', setKey: 'none', styles: [], owner: 'self', persons: [], done: null, tab: 0, pane: 'read', images: [] };

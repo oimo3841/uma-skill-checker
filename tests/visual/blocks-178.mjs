@@ -190,17 +190,19 @@ export async function register178(env) {
 			assert(t.created === 0 && (await poolState(page)).prewarm === false, 'T185(2) 自動の検査（webdriver）では、画像を選んでも用意しない', t);
 			await ctx.close();
 		}
-		const shared = read('js/ocr-page-shared.js');
+		const shared = read('js/ocr-page-shared.js').replace(/\r\n/g, '\n');
+		{
+			// 動画・取り込みの本体は両ページで共有（js/ocr-page-shared.js）
+			const a = shared.indexOf('async function onVideoChosen');
+			const body = shared.slice(a, shared.indexOf('\n}\n', a));
+			const iStitch = body.indexOf('await autoStitchVideoSet(setIdx)'), iPre = body.indexOf('UmaOcrPool.prewarm(');
+			assert(a > 0 && iStitch > 0 && iPre > iStitch && body.indexOf('UmaOcrPool.prewarm(', iPre + 1) < 0, 'T185(2) 動画・取り込みは組み立て（autoStitchVideoSet）のあとに1回だけ用意する', { iStitch, iPre });
+		}
 		for (const f of ['special.html', 'exam.html']) {
 			const s = read(f);
-			const a = s.indexOf('async function onVideoChosen');
-			const b = s.indexOf('\n\t\t}\n', a);
-			const body = s.slice(a, b);
-			const iStitch = body.indexOf('await autoStitchVideoSet(setIdx)'), iPre = body.indexOf('UmaOcrPool.prewarm(');
-			assert(iStitch > 0 && iPre > iStitch && body.indexOf('UmaOcrPool.prewarm(', iPre + 1) < 0, `T185(2) ${f}: 動画・取り込みは組み立て（autoStitchVideoSet）のあとに1回だけ用意する`, { iStitch, iPre });
 			const at = shared.indexOf('\nfunction addPersonFiles'), af = shared.slice(at, shared.indexOf('\n}\n', at));   // 両ページで共有（js/ocr-page-shared.js。T303）
 			assert(at > 0 && !s.includes('function addPersonFiles') && /if \(added\.length && window\.UmaOcrPool\) UmaOcrPool\.prewarm\(/.test(af), `T185(2) ${f}: 画像を選んだ（足した画像がある）ときに用意する`);
-			assert((s.match(/UmaOcrPool\.prewarm\(/g) || []).length === 1 && (shared.match(/UmaOcrPool\.prewarm\(/g) || []).length === 1, `T185(2) ${f}: 先に用意を呼ぶのはその2か所だけ（ページを開いたときには呼ばない）`);
+			assert(!s.includes('UmaOcrPool.prewarm(') && (shared.match(/UmaOcrPool\.prewarm\(/g) || []).length === 2, `T185(2) ${f}: 先に用意を呼ぶのは共通の2か所だけ（ページを開いたときには呼ばない）`);
 		}
 	});
 

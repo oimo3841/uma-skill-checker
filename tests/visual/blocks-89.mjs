@@ -118,9 +118,9 @@ export function stripHtmlComments(html) {
 	return { text: parts.join(''), scripts };
 }
 /** T59(10) の「表の文を表の外に直書きしていない」の判定（T214 で関数に。A3 の確かめが同じ判定を写しに当てる）。
- *  src: special.html の中身・T: 文面の表（VIDEO_TEXTS）。表そのものを除き、コメントを除いてから、表の文（6字以上・{…} を含まない）を探す。 */
+ *  src: special.html か js/ocr-page-shared.js の中身・T: 文面の表（VIDEO_TEXTS。js/ocr-page-shared.js にある）。表があれば除き、コメントを除いてから、表の文（6字以上・{…} を含まない）を探す。 */
 export function findOutsideDup(src, T) {
-	const tbl = /const VIDEO_TEXTS = \{([\s\S]*?)\r?\n\t\t\};/.exec(src);
+	const tbl = /const VIDEO_TEXTS = \{([\s\S]*?)\r?\n\};/.exec(src);
 	const stripped = stripHtmlComments(tbl ? src.replace(tbl[0], '') : src);
 	const outside = stripped.text;
 	const dup = Object.entries(T).filter(([, v]) => v.length >= 6 && !/\{/.test(v) && outside.includes(v) && !/^(OCR処理|画像を結合)/.test(v));
@@ -480,10 +480,15 @@ export async function register89(env) {
 		assert(T['video.prog.person'] === '{人} のフレームを選んでいます' && T['video.err.split'] === MOCK.err.split('{N}') && T['video.warn.person'] === MOCK.warn('{人}'),
 			'T59(10) 数や名前が入る文は {人}・{N} で書く', T);
 		assert(!Object.values(T).some((t) => /含め/.test(t)), 'T59(10) 文面に「含め…」「含められません」を使わない', null);
-		// 画面の文がすべて表から来ている（コードの中に同じ文を直書きしていない）: special.html の中で、表の値が表の外に出てこない
+		// 画面の文がすべて表から来ている（コードの中に同じ文を直書きしていない）: special.html と js/ocr-page-shared.js の中で、表の値が表の外に出てこない
 		// T214: 画面に出ないコメント（HTML・CSS・JS）の中の字は数えない（stripHtmlComments・findOutsideDup。T212-H3 の CSS のコメントの「ウィンドウから取り込む」で NG になっていた）
 		const od = findOutsideDup(fs.readFileSync(path.join(REPO_ROOT, 'special.html'), 'utf8'), T);
-		assert(od.tbl && od.scriptsOk && od.dup.length === 0, 'T59(10) 表の文を表の外に直書きしていない（special.html。コメントの中は数えない・コメントを除いたあとの JS が構文として読める）', { dup: od.dup, scripts: od.scripts });
+		assert(!od.tbl && od.scriptsOk && od.dup.length === 0, 'T59(10) 表の文を表の外に直書きしていない（special.html。コメントの中は数えない・コメントを除いたあとの JS が構文として読める）', { dup: od.dup, scripts: od.scripts });
+		// 共通ファイルは JS だけなので、表を除いた残りを <script> に包んで同じ判定に当てる
+		const shared = fs.readFileSync(path.join(REPO_ROOT, 'js/ocr-page-shared.js'), 'utf8').replace(/\r\n/g, '\n');
+		const tbl = /const VIDEO_TEXTS = \{[\s\S]*?\n\};/.exec(shared);
+		const os = findOutsideDup('<script>' + (tbl ? shared.replace(tbl[0], '') : shared) + '</script>', T);
+		assert(!!tbl && os.scriptsOk && os.dup.length === 0, 'T59(10) 表の文を表の外に直書きしていない（js/ocr-page-shared.js）', { dup: os.dup });
 		// CSV（Handoff の text-list。置き場は .skillset-assets.json の "textList"。無い環境では飛ばす）
 		let csvPath = null;
 		try { const cfg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.skillset-assets.json'), 'utf8')); if (cfg.textList) csvPath = path.join(cfg.textList, 'T59-video-texts.csv'); } catch { /* 無い */ }

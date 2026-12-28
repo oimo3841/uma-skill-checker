@@ -21,7 +21,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-27b';
+	const SKILL_RESULT_JS_VERSION = '2026-12-29a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -1095,8 +1095,7 @@
 		const text = kind === 'band' || kind === 'toofew' ? t('sr.cap.fail.' + kind) : vt('video.cap.fail.' + kind);
 		stage().innerHTML = '<div class="cap-fail sr-cap-fail" role="alert"><p>' + esc(text) + '</p><button type="button" class="uma-btn uma-btn--secondary" data-sr-act="capture">' + esc(vt('video.cap.retry')) + '</button></div>';
 	}
-	// DMM版の横画面の切り出しの幅が小さいとき（親A の LANDSCAPE_SMALL_W〔570px〕と同じ境）
-	const LANDSCAPE_SMALL_W = 570;
+	// DMM版の横画面の切り出しの幅が小さいとき（境の LANDSCAPE_SMALL_W は js/ocr-page-shared.js。親A と同じ）
 	function isSmallWindow(rect) {
 		const w = rect && (rect.how === undefined || rect.how === 'landscape') && rect.w > 0 ? rect.w : null;
 		return w != null && w < LANDSCAPE_SMALL_W;
