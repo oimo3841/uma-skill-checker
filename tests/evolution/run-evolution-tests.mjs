@@ -613,7 +613,7 @@ console.log('\n=== §8 衣装の小窓（育成ウマ娘のイベントの小窓
 	const withCond = [...tgt.values()].filter((t) => t.cond !== null);
 	const nonEmpty = withCond.filter((t) => Object.keys(t.cond).length > 0);
 	const emptyAll = withCond.filter((t) => Object.keys(t.cond).length === 0);
-	assert(nonEmpty.length === 18 && emptyAll.length === 23, 'conditions を持つ進化先は41件（all あり18・all が空23。2026-11-30a: ex-1725・ex-1201・ex-1726）', { nonEmpty: nonEmpty.length, emptyAll: emptyAll.length });
+	assert(nonEmpty.length === 19 && emptyAll.length === 23, 'conditions を持つ進化先は42件（all あり19・all が空23。2026-12-28b: ex-1744）', { nonEmpty: nonEmpty.length, emptyAll: emptyAll.length });
 	const mk10 = (o) => Object.assign({ id: 'c', name: '試験用', venue: null, surface: 'turf', distance: 2000, distanceCategory: 'medium', direction: null, course: null, season: null, weather: null, ground: null, time: null, rule: null }, o);
 	// 試験用のレース: 全部決まっている／各項目が決まっていない／場だけ違う、など
 	const T10 = [
@@ -749,7 +749,7 @@ console.log('\n=== §8 衣装の小窓（育成ウマ娘のイベントの小窓
 	// (3) conditions（18件の all あり）: 合わない軸の値すべてを、説明文の中から探して強調する。判定の期待は §10 と同じ
 	const withAll = [];
 	evolutions.entries.forEach((e) => Object.keys(e.conditions || {}).forEach((id) => { const all = e.conditions[id].all || {}; if (Object.keys(all).length && !withAll.some((x) => x.id === id)) withAll.push({ id, all }); }));
-	assert(withAll.length === 18, 'conditions で all を持つ進化先は18件', withAll.length);
+	assert(withAll.length === 19, 'conditions で all を持つ進化先は19件', withAll.length);
 	const T11 = [
 		mk11({ id: 't-kyoto-r-aut-good', venue: 'track_kyoto', direction: 'right_turn', season: 'season_autumn', ground: 'ground_good', distance: 1600, distanceCategory: 'mile' }),
 		mk11({ id: 't-tokyo-l-spr-bad', venue: 'track_tokyo', direction: 'left_turn', season: 'season_spring', ground: 'ground_bad', distance: 1200, distanceCategory: 'short' }),

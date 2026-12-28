@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-27a';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-28a';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -56,18 +56,18 @@
 	const DATA_JSON_VERSIONS = {
 		'data/scenario-inheritance-factors.json': '2026-10-26b',
 		'data/aptitude-genes.json': '2026-09-19a',
-		'data/extended-skills.json': '2026-12-27b',
+		'data/extended-skills.json': '2026-12-28b',
 		// 「条件で検索」の母集団に入れる拡張スキルの id の一覧。拡張スキルと同じ経路（loadExtraCatalog）で読む
-		'data/searchable-extended-ids.json': '2026-12-27b',
+		'data/searchable-extended-ids.json': '2026-12-28b',
 		// 検索に出さないスキル（継承できないもの）の id の一覧。同じ経路で読む
 		'data/search-excluded-skills.json': '2026-11-08a',
 		// 脚質が逃げのときに外すスキル（中団・後方が条件）。同じ経路で読む
 		'data/position-condition-skills.json': '2026-12-26a',
 		// サポカで得られないスキル（独自カテゴリ3だけ）。②の「サポカ外」ボタンの候補。loadNonSupportSkills() が読む
-		'data/non-support-skills.json': '2026-12-27b',
-		'data/training-umamusume.json': '2026-12-27b',
-		'data/support-cards.json': '2026-12-27b',
-		'data/support-card-event-skills.json': '2026-12-27b',
+		'data/non-support-skills.json': '2026-12-28b',
+		'data/training-umamusume.json': '2026-12-28b',
+		'data/support-cards.json': '2026-12-28b',
+		'data/support-card-event-skills.json': '2026-12-28b',
 		// キャラクター共通のイベント
 		'data/character-event-skills.json': '2026-12-01a',
 		// レースの距離の一覧。スキルではないので EXTRA_CATALOG_SOURCES にも TRAINING_SOURCES にも入れず、loadRaceDistances() が読む
@@ -75,11 +75,11 @@
 		// スキルPt の割引率の表。ゲームの公知の値で、スキル名を含まない
 		'data/skill-pt-rules.json': '2026-09-30a',
 		// スキルの基礎Pt とレアリティ。loadSkillPtData が読む
-		'data/skill-pt.json': '2026-12-27b',
+		'data/skill-pt.json': '2026-12-28b',
 		// スキルのステップアップの前段。loadSkillPtData が skill-pt.json と一緒に読む
-		'data/skill-step-up.json': '2026-12-27b',
+		'data/skill-step-up.json': '2026-12-28b',
 		// スキルの公式の説明文。ページの読み込みでは取りに行かない（ⓘ・長押しを最初に開いたときだけ）
-		'data/skill-descriptions.json': '2026-12-27b',
+		'data/skill-descriptions.json': '2026-12-28b',
 		// シナリオの固定イベントで得られるスキルとヒントレベル。編成パネルを作るときにだけ読む
 		'data/scenario-event-skills.json': '2026-10-27a',
 		// これから開催されるレースの一覧（公式のお知らせの公開情報）。loadUpcomingRaces() が読む。
@@ -87,21 +87,21 @@
 		'data/upcoming-races.json': '2026-12-26a',
 		// スキルの効果量の段階（説明文の、効果の大きさを表す語から決めた段階）。「低効果を除外」とオススメサポの「低効果」が使う。
 		// ページの読み込みでは取りに行かない（最初に必要になったときに1回だけ。loadSkillEffectLevels）
-		'data/skill-effect-levels.json': '2026-12-27b',
+		'data/skill-effect-levels.json': '2026-12-28b',
 		// 脚質オススメの小窓が使うスキル（項目＋脚質の形）と、同じものとして扱うスキルの組（equivalentPairs）。
 		// ページの読み込みでは取りに行かない（最初に必要になったときに1回だけ。loadRecommendedSkills）
 		'data/recommended-skills.json': '2026-10-21a',
 		// 育成ウマ娘のイベントで得られるスキル
-		'data/training-event-skills.json': '2026-12-27b',
+		'data/training-event-skills.json': '2026-12-28b',
 		// スキルの進化の対応。ページの読み込みでは取りに行かない（loadSkillEvolutions）
-		'data/skill-evolutions.json': '2026-12-27b',
+		'data/skill-evolutions.json': '2026-12-28b',
 		// 「このスキルは、これらのスキルを取得しているときだけ有効」の対応（大逃げの要るスキル）。skill-evolutions.json と一緒に読む
 		'data/skill-requires.json': '2026-10-17a',
 		// コースの形の条件（小回り・直線コース）に当たるレース場・バ場・距離。loadUpcomingRaces() がレースの一覧と一緒に読む。exam は読まない
 		'data/course-conditions.json': '2026-10-14a',
 		// スキルの既定の並び（ゲーム内の並び）。entries の順がそのまま既定の並び。
 		// loadMasterSkills が収録スキルデータと一緒に読み、compareGameOrder が使う。exam は読まない（埋め込みの順で持つ）
-		'data/skill-display-order.json': '2026-12-27b'
+		'data/skill-display-order.json': '2026-12-28b'
 	};
 
 	/** URL にクエリを1つ足す（既にクエリが付いていれば `&` でつなぐ）。 */
