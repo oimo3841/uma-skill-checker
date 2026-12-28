@@ -240,6 +240,7 @@ import { register371 } from './blocks-371.mjs';
 import { register376 } from './blocks-376.mjs';
 import { register379 } from './blocks-379.mjs';
 import { register385 } from './blocks-385.mjs';
+import { register387 } from './blocks-387.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15619,6 +15620,9 @@ await register379({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 await register385({ block, assert, browser, base, openPage, seedSpecialResults, fs, path, REPO_ROOT });
 
 await register366({ block, assert, browser, base });
+
+// T387: 実装前の印と、共通イベントの「未確認」（見出しは「T387」）。tests/visual/blocks-387.mjs
+await register387({ block, assert, browser, base, openPage, REPO_ROOT });
 
 await browser.close();
 await close();

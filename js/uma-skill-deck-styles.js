@@ -11,7 +11,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-27a';
+	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-29a';
 
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
@@ -384,6 +384,12 @@
 		'.usd-name-hit--card > .usd-name-hit-label:first-child { grid-column: 2; }',
 		'.usd-name-hit-label, .usd-name-hit-main { min-width: 0; overflow-wrap: anywhere; }',
 		'.usd-name-hit-main { display: flex; flex-direction: column; gap: 1px; }',
+		// 実装前の印（「12/28〜」）。名前の横に置き、行の高さを変えない
+		'.usd-name-hit-label--soon { display: flex; align-items: center; gap: var(--uma-sp-1-5); }',
+		'.usd-name-hit-name { min-width: 0; white-space: nowrap; }',
+		'.usd-name-hit-name--wrap { white-space: normal; overflow-wrap: anywhere; }',
+		'.usd-name-soon { flex: none; white-space: nowrap; box-sizing: border-box; height: 16px; padding: 0 5px; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-full);',
+		'  font-size: 10px; line-height: 14px; font-weight: 700; color: var(--uma-text-heading); }',
 		// 育成ウマ娘の候補。種類が無いので色では分けられない。★取り表の列と
 		// 同じ薄い灰（--uma-table-col-alt）と白を交互にして、行の切れ目だけが分かるようにする。
 		'.usd-name-hit--plain { border-color: var(--uma-border); background: var(--uma-surface); color: var(--uma-text); }',

@@ -38,11 +38,13 @@ export async function register28(env) {
 		const charaDoc = new Map(CHARA.map((c) => [c.charaName, c]));
 		const evDoc = new Map(EVS.map((e) => [e.cardId, e]));
 		const missingChara = [];
+		let pendingChara = 0;   // 共通イベントが「未確認」と書いてある行（status が pending）に当たる、カードとキャラクターの組の数
 		CARDS.forEach((c) => {
 			collectSkillIds(c.hintSkills, raw);
 			collectSkillIds(evDoc.get(c.id), raw);
 			(c.isGroup ? c.groupMembers : [c.charaName]).forEach((name) => {
 				if (!charaDoc.has(name)) { missingChara.push(c.id + ':' + name); return; }
+				if (charaDoc.get(name).status === 'pending') pendingChara++;
 				collectSkillIds(charaDoc.get(name), raw);
 			});
 		});
@@ -65,8 +67,8 @@ export async function register28(env) {
 		}, CARDS.map((c) => c.id));
 		const hitCore = ids.filter((id) => viaCore.got.includes(id));
 		assert(hitCore.length === 0, 'サポカ外(1)(b) 製品の計算で得られるスキル（' + viaCore.got.length + '種・△を含む）に、公開用の' + ids.length + '件が1件も入らない', hitCore);
-		assert(viaCore.got.length > 500 && viaCore.missing === 0 && viaCore.unconfirmed === 0,
-			'サポカ外(1)(b) ' + CARDS.length + '枚とも未収録・引けないスキルが0で、集合が空でない', { 種: viaCore.got.length, 未収録: viaCore.unconfirmed, 引けない: viaCore.missing });
+		assert(viaCore.got.length > 500 && viaCore.missing === 0 && viaCore.unconfirmed === pendingChara,
+			'サポカ外(1)(b) ' + CARDS.length + '枚とも引けないスキルが0で、未収録は「未確認」と書いた共通イベント（' + pendingChara + '件）だけ・集合が空でない', { 種: viaCore.got.length, 未収録: viaCore.unconfirmed, 引けない: viaCore.missing });
 		assert(jsErrors(sp.errors).length === 0, 'サポカ外(1) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		assert(missingChara.length === 0, 'サポカ外(1) 全カードのキャラクター（グループはメンバー全員）が共通イベントのデータに載っている', missingChara.slice(0, 5));
 		await sp.ctx.close();

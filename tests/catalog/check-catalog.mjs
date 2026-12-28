@@ -107,13 +107,13 @@ const ENTRY_KEYS = {
 	// raceDistance（レースの距離の限定）は 2026-09-26・C-97 で許可した（おいもさんの承認）。中身の形は RACE_DISTANCE_KEYS と §2-2
 	extendedSkill: { need: ['id', 'name'], opt: ['tags', 'tagsPending', 'raceDistance'] },
 	// releaseOrder は実装の順の番号（1 が最古・新しいほど大きい）。2026-11-08 の T140 で足した（おいもさんの決定 524・530）
-	trainingUmamusume: { need: ['id', 'title', 'charaName', 'initialStar', 'initialSkills', 'awakeningSkills', 'dataStatus'], opt: ['releaseOrder'] },
+	trainingUmamusume: { need: ['id', 'title', 'charaName', 'initialStar', 'initialSkills', 'awakeningSkills', 'dataStatus'], opt: ['releaseOrder', 'releaseAt'] },
 	// type（種類）と typeOrder（ゲーム内で扱われる順番）は、どちらもデータが持つ値。
 	// **名前も番号もこのスクリプトに書かない**（恒久ルール1）。見るのは値どうしの整合だけ。
 	// rarity・isGroup・groupMembers は 2026-09-27（C-102 の区切り3）に data-work の公開用データで入った。
 	// groupMembers はグループのカード（isGroup が true）の行にだけある（§2 で見る）
 	// groupName（グループのサポートカードの正式な名称）は 2026-09-30 に入った。グループのカードの行にだけあってよい（§2 で見る）
-	supportCard: { need: ['id', 'title', 'charaName', 'type', 'typeOrder', 'hintSkills', 'dataStatus', 'rarity', 'isGroup'], opt: ['groupMembers', 'groupName'] },
+	supportCard: { need: ['id', 'title', 'charaName', 'type', 'typeOrder', 'hintSkills', 'dataStatus', 'rarity', 'isGroup'], opt: ['groupMembers', 'groupName', 'releaseAt'] },
 	// 2026-09-27・C-102 で形を作り替えた（それまでは { cardId, status, skills } の平たい一覧。行は0件だった）。
 	// chain（確かめた回）と unplaced（名前だけ分かっているスキル）の持ち方は status で決まる（§5。done は両方を持ってよい）
 	supportCardEventSkill: { need: ['cardId', 'status'], opt: ['chain', 'unplaced'] },
@@ -215,6 +215,12 @@ const DATA_STATUS_KEYS = {
 const STATUS_VALUES = ['done', 'none', 'pending'];
 // done（確かめた）／none（無いと確かめた）／seeded（シートから取り込んだまま。C-102）
 const EVENT_STATUS_VALUES = ['done', 'none', 'seeded'];
+// 共通イベントだけは pending（まだ分からないと書いた行）も持てる。行が無いのは書き忘れとして扱う（画面の検査 サポカ外(1)）
+const CHARA_STATUS_VALUES = EVENT_STATUS_VALUES.concat('pending');
+// 実装の日時（任意）。日本時間の ISO 8601。画面はこの時刻まで「月/日〜」の印を出す
+const RELEASE_AT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?\+09:00$/;
+const releaseAtOk = (v) => typeof v === 'string' && RELEASE_AT_RE.test(v) && !isNaN(Date.parse(v))
+	&& new Date(Date.parse(v) + 9 * 3600000).toISOString().slice(0, 10) === v.slice(0, 10);
 const STAR_MIN = 1, STAR_MAX = 5;
 // 覚醒レベルに上限は設けない（0以上の整数・昇順・重複なし だけを見る）。
 // レベルの上限はゲーム側で変わりうるので、決め打ちにすると、増えたときに
@@ -471,6 +477,7 @@ docs.trainingUmamusume.entries.forEach((e, i) => {
 	const w = 'trainingUmamusume[' + i + ']';
 	if (!checkKeys(e, ENTRY_KEYS.trainingUmamusume, w, unknownKeys, missingKeys)) return;
 	if (!isStr(e.id) || !isStr(e.title) || !isStr(e.charaName)) badTypes.push(w + ': id / title / charaName は空でない文字列');
+	if (e.releaseAt !== undefined && !releaseAtOk(e.releaseAt)) badTypes.push(w + '.releaseAt: 日本時間の ISO 8601（例 2027-01-01T12:00:00+09:00）。' + JSON.stringify(e.releaseAt));
 	if ('releaseOrder' in e) {
 		if (!isInt(e.releaseOrder) || e.releaseOrder < 1) badTypes.push(w + ': releaseOrder は正の整数: ' + JSON.stringify(e.releaseOrder));
 		else if (umaReleaseOrderSeen.has(e.releaseOrder)) badTypes.push(w + ': releaseOrder ' + e.releaseOrder + ' が ' + umaReleaseOrderSeen.get(e.releaseOrder) + ' と重複');
@@ -505,6 +512,7 @@ docs.supportCard.entries.forEach((e, i) => {
 	const w = 'supportCard[' + i + ']';
 	if (!checkKeys(e, ENTRY_KEYS.supportCard, w, unknownKeys, missingKeys)) return;
 	if (!isStr(e.id) || !isStr(e.title) || !isStr(e.charaName)) badTypes.push(w + ': id / title / charaName は空でない文字列');
+	if (e.releaseAt !== undefined && !releaseAtOk(e.releaseAt)) badTypes.push(w + '.releaseAt: 日本時間の ISO 8601（例 2027-01-01T12:00:00+09:00）。' + JSON.stringify(e.releaseAt));
 	if (!isStr(e.type)) badTypes.push(w + ': type は空でない文字列');
 	if (!isInt(e.typeOrder) || e.typeOrder < 1) badTypes.push(w + ': typeOrder は1以上の整数');
 	readSkillRefs(e.hintSkills, w + '.hintSkills');
@@ -548,7 +556,7 @@ docs.characterEventSkill.entries.forEach((e, i) => {
 	const w = 'characterEventSkill[' + i + ']';
 	if (!checkKeys(e, ENTRY_KEYS.characterEventSkill, w, unknownKeys, missingKeys)) return;
 	if (!isStr(e.charaName)) badTypes.push(w + ': charaName は空でない文字列');
-	if (!EVENT_STATUS_VALUES.includes(e.status)) badTypes.push(w + '.status: ' + JSON.stringify(e.status));
+	if (!CHARA_STATUS_VALUES.includes(e.status)) badTypes.push(w + '.status: ' + JSON.stringify(e.status));
 	if (e.events !== undefined) readEventChain(e.events, w + '.events', false);
 	if (e.unplaced !== undefined) {
 		readSkillRefs(e.unplaced, w + '.unplaced');
@@ -1536,6 +1544,8 @@ console.log('\n=== 5. ★・覚醒レベル・状態・種類 ===');
 			if (has('events')) statusProblems.push(w + '.status: seeded なのに events がある');
 		} else if (e.status === 'none') {
 			if (has('events') || has('unplaced')) statusProblems.push(w + '.status: none なのに events か unplaced がある');
+		} else if (e.status === 'pending') {
+			if (has('events') || has('unplaced')) statusProblems.push(w + '.status: pending なのに events か unplaced がある（名前が分かっていれば seeded）');
 		}
 	});
 
@@ -2342,7 +2352,8 @@ console.log('\n=== 7. 進み具合（情報。検査には影響しない） ===
 		const ce = docs.characterEventSkill.entries;
 		console.log('     キャラクター共通のイベント: done ' + ce.filter((e) => e.status === 'done').length
 			+ ' / seeded ' + ce.filter((e) => e.status === 'seeded').length
-			+ ' / none ' + ce.filter((e) => e.status === 'none').length);
+			+ ' / none ' + ce.filter((e) => e.status === 'none').length
+			+ ' / pending（未確認） ' + ce.filter((e) => e.status === 'pending').length);
 	}
 }
 

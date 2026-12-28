@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-28b';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-29a';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -2567,6 +2567,16 @@
 	function listCards() {
 		const src = trainingSources.supportCard;
 		return ((src && src.entries) || []).slice();
+	}
+
+	/**
+	 * 実装前の印の文（「12/28〜」）。行の releaseAt（実装の日時。日本時間の ISO 8601）が今より先のときだけ返し、それ以外は ''。
+	 * 月日は文字列から読む（端末の時間帯で日付がずれないように）。
+	 */
+	function releaseSoonLabelOf(entry) {
+		const s = entry && entry.releaseAt;
+		const m = typeof s === 'string' && /^\d{4}-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2})?\+09:00$/.exec(s);
+		return m && Date.now() < Date.parse(s) ? Number(m[1]) + '/' + Number(m[2]) + '〜' : '';
 	}
 
 	/**
@@ -10693,7 +10703,8 @@
 				.map(e => ({ id: e.id, label: formatEntryLabel(e), used: used.indexOf(e.id) !== -1,
 					// ②のカードのパネルから開いたとき（ext.members）は、グループのカードのメンバー全員で重なりを見る（①と同じ）
 					sameChara: !!ext && used.indexOf(e.id) === -1 && (ext.members ? outsideCharasOfCard(e).some(n => ext.charas.indexOf(n) !== -1) : ext.charas.indexOf(e.charaName) !== -1),
-					typeOrder: kind === 'card' ? cardTypeOrderOf(e) : null, rarity: kind === 'card' ? e.rarity : '' }));
+					typeOrder: kind === 'card' ? cardTypeOrderOf(e) : null, rarity: kind === 'card' ? e.rarity : '',
+					soon: ext ? '' : releaseSoonLabelOf(e) }));
 		}
 
 		/** 育成ウマ娘と同じキャラクターのカードを入れようとしたときの知らせ。重ならなければ ''。判定は umaSharedCharasOf */
@@ -10774,17 +10785,30 @@
 			const rarityPlace = picking && picking.external ? '' : CARD_PLACE_ROSTER;   // ②のオススメサポの残りの枠から開いたときは SSR・SR の両方
 			const tail = (h) => cardRarityIconHtml(h.rarity, rarityPlace);
 			const typeAttr = (h) => (h.typeOrder === null || h.typeOrder === undefined) ? '' : ' data-type-order="' + h.typeOrder + '"';
+			const label = (h) => h.soon
+				? '<span class="usd-name-hit-label usd-name-hit-label--soon"><span class="usd-name-hit-name">' + esc(h.label) + '</span><span class="usd-name-soon">' + esc(h.soon) + '</span></span>'
+				: '<span class="usd-name-hit-label">' + esc(h.label) + '</span>';
 			box.innerHTML = '<div class="usd-name-list">' + shown.map((h, i) => (h.used || h.sameChara)
 				? '<span class="usd-name-hit usd-name-hit--added' + (plain ? '' : ' usd-name-hit--card') + '"' + (plain ? '' : typeAttr(h)) + '>' + (plain ? '' : lead(h))
-					+ '<span class="usd-name-hit-main"><span class="usd-name-hit-label">' + esc(h.label) + '</span><span class="usd-name-added">' + (h.used ? 'この編成に入っています' : '同じキャラクターが入っています') + '</span></span>' + (plain ? '' : tail(h)) + '</span>'
+					+ '<span class="usd-name-hit-main">' + label(h) + '<span class="usd-name-added">' + (h.used ? 'この編成に入っています' : '同じキャラクターが入っています') + '</span></span>' + (plain ? '' : tail(h)) + '</span>'
 				: '<button type="button" class="usd-name-hit'
 					+ (plain ? ' usd-name-hit--plain' + (i % 2 === 1 ? ' usd-name-hit--row-alt' : '') : ' usd-name-hit--card') + '"'
 					+ ' data-usd-act="take" data-entry-id="' + esc(h.id) + '"' + (plain ? '' : typeAttr(h)) + '>' + (plain ? '' : lead(h))
-					+ '<span class="usd-name-hit-label">' + esc(h.label) + '</span>' + (plain ? '' : tail(h)) + '</button>'
+					+ label(h) + (plain ? '' : tail(h)) + '</button>'
 			).join('') + '</div>'
 				+ (hits.length > shown.length
 					? '<p class="usd-roster-note">全' + hits.length + '件のうち ' + shown.length + '件を出しています。名前を入れると絞り込めます。</p>'
 					: '<p class="usd-roster-note">' + hits.length + '件</p>');
+			fitSoonNames(box);
+		}
+
+		// 印のある行は、名前と印を1行に収める（名前の字を 10px まで小さくする。それでも入らない幅では折り返して、名前は欠かさない）
+		function fitSoonNames(box) {
+			box.querySelectorAll('.usd-name-hit-label--soon > .usd-name-hit-name').forEach(el => {
+				let size = parseFloat(getComputedStyle(el).fontSize);
+				while (el.scrollWidth > el.clientWidth && size > 10) { size = Math.max(10, size - 0.5); el.style.fontSize = size + 'px'; }
+				if (el.scrollWidth > el.clientWidth) el.classList.add('usd-name-hit-name--wrap');
+			});
 		}
 
 		function render() {
