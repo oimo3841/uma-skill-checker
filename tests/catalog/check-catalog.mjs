@@ -174,8 +174,8 @@ const MELOP_TOP_KEYS = { need: ['dataVersion', 'category', 'rows'], opt: ['note'
 const MELOP_ROW_KEYS = { need: ['row', 'group', 'name'], opt: ['id', 'slot', 'column'] };
 const MELOP_CATEGORY_NAME = 'melopSheetRows';
 const MELOP_SLOTS = ['blue', 'red', 'unique'];
-const MELOP_FIRST_ROW = 38;
-const MELOP_LAST_ROW = 616;   // 2026-10-26: シートに8行（新スキル7・駿大祭シナリオ）が増えて 602→610。2026-11-10（DA01）: 狼煙を上げて の1行で 610→611。2026-11-17（DA03）: 静寂を裂いて の1行で 611→612。2026-11-30（DA05）: 勝利の糸口・軌道に乗って・誠実な一歩・閃脚気鋭・序 の4行で 612→616。2026-11-30（DA06）: 閃脚気鋭・破 の1行で 616→617。2026-12-01（DA08）: 閃脚気鋭・破 の1行を外して 617→616
+const MELOP_FIRST_ROW = 40;
+const MELOP_LAST_ROW = 623;   // 2026-12-28（T372）: シートの見出しが2行増えて 38〜621→40〜623（行数は同じ）。2026-12-28（T370）: 新しい白スキル5行で 616→621。2026-10-26: シートに8行（新スキル7・駿大祭シナリオ）が増えて 602→610。2026-11-10（DA01）: 狼煙を上げて の1行で 610→611。2026-11-17（DA03）: 静寂を裂いて の1行で 611→612。2026-11-30（DA05）: 勝利の糸口・軌道に乗って・誠実な一歩・閃脚気鋭・序 の4行で 612→616。2026-11-30（DA06）: 閃脚気鋭・破 の1行で 616→617。2026-12-01（DA08）: 閃脚気鋭・破 の1行を外して 617→616
 
 /* スキルの既定の並び（data/skill-display-order.json。2026-10-27）。形は { dataVersion, category, note, entries: [{ id }] }。§19 */
 const DISPLAY_ORDER_FILE = 'skill-display-order.json';

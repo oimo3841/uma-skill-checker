@@ -236,6 +236,9 @@ import { register366 } from './blocks-366.mjs';
 import { register342 } from './blocks-342.mjs';
 import { register343 } from './blocks-343.mjs';
 import { register339 } from './blocks-339.mjs';
+import { register371 } from './blocks-371.mjs';
+import { register376 } from './blocks-376.mjs';
+import { register379 } from './blocks-379.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -250,7 +253,7 @@ import { onlyMatches, loadWeights, buildPlan, listBlocks, blockAt } from './lib/
 import { installReadyProbe, setReadyHook, reloadReady } from './lib/page-ready.mjs';
 import { NOTICE_ALLOW } from './lib/empty-allow.mjs';
 import { loadSpec as __loadSpec, value as __specValue } from './lib/design-spec.mjs';
-const TOOL_R = __specValue(__loadSpec(), 'toolCorner');   // T216: 道具の部品の角は決まりの一覧から読む（3px）
+const TOOL_R = __specValue(__loadSpec(), 'toolCornerOcr');   // T216: 道具の部品の角は決まりの一覧から読む（UmaStar・UmaExam は 0px。T362）
 
 let fails = 0;
 let okCount = 0;   // 計器: OK の件数（塊ごとの差分を記録する）
@@ -568,10 +571,9 @@ await block('special.html（UmaStar OCR）', async () => {
 		const el = document.getElementById('filter-not-found');
 		return { cls: el.className, bg: getComputedStyle(el).backgroundColor, bc: getComputedStyle(el).borderTopColor, ring: getComputedStyle(el).boxShadow };
 	});
-	// 段G(6)（2026-10-22）: 選んでいるものは塗りつぶしではなく 2px の枠（--usd-ui-sel。1px の枠＋内側の 1px の輪）。地は通常の地。（C-144 の「操作色の塗り」は主な操作だけ）
-	assert(pill.cls.includes('uma-pill') && pill.cls.includes('active') && pill.bg === await tokRgb(page, 'var(--uma-surface)')
-		&& pill.bc === await tokRgb(page, 'var(--usd-ui-sel)') && pill.ring.indexOf(await tokRgb(page, 'var(--usd-ui-sel)')) !== -1,
-		'special: 絞り込みの選択状態は 2px の枠になる（塗りつぶしではない）', pill);
+	// T362: どれか1つを選ぶ部品の選択は、2px の枠でなく墨色の塗り
+	assert(pill.cls.includes('uma-pill') && pill.cls.includes('active') && pill.bg === 'rgb(38, 34, 28)' && pill.bc === 'rgb(38, 34, 28)' && pill.ring === 'none',
+		'special: 絞り込みの選択状態は墨色の塗りになる（T362）', pill);
 	await page.click('#filter-all');
 	await page.waitForTimeout(200);
 
@@ -628,7 +630,7 @@ await block('special.html（UmaStar OCR）', async () => {
 	});
 	// C-132: Deck の下に「セット」「レース」を足して5項目になった（下から 0 / .03 / .06 / .09 / .12 秒）
 	// T98: 「結合画像の設定」を足して6項目（下から 0 / .03 / .06 / .09 / .12 / .15 秒）
-	assert(fabDelays.join(',') === '0.15s,0.12s,0.09s,0.06s,0.03s,0s', 'special: 右下ナビの6項目の展開の遅延が下から順に揃う', fabDelays);
+	assert(fabDelays.join(',') === '0s,0s,0s,0s,0s,0s', 'special: 右下ナビの6項目は遅れなしで同時に出る（動きなし。T362）', fabDelays);
 	// 一度開いたので照合結果の未読は下りている。
 	assert(!(await page.isVisible('#fab-dot-result')), 'special: 一度開くと未読バッジが下りる');
 
@@ -1098,10 +1100,10 @@ await block('special.html（UmaStar OCR）', async () => {
 			return { タブ: read(tabBadge), 入口: read(document.querySelector('[data-usd-el="entry-search-list"] [data-usd-el="passive-added"]')) };
 		});
 		await page.keyboard.press('Escape');
-		// T212-F（違いの一覧 33）: 条件で検索のタブの数の印は角 2px。入口の数の印は丸のまま（入口は変更禁止の基準の部品）。角のほかは同じ形
-		assert(JSON.stringify(Object.assign({}, badgeSame.タブ, { r: '' })) === JSON.stringify(Object.assign({}, badgeSame.入口, { r: '' })) && badgeSame.タブ.r === '2px' && badgeSame.入口.r === '999px'
+		// T212-F（違いの一覧 33）: 条件で検索のタブの数の印は角 0（T362）。入口の数の印は丸のまま（入口は変更禁止の基準の部品）。角のほかは同じ形
+		assert(JSON.stringify(Object.assign({}, badgeSame.タブ, { r: '' })) === JSON.stringify(Object.assign({}, badgeSame.入口, { r: '' })) && badgeSame.タブ.r === '0px' && badgeSame.入口.r === '999px'
 			&& badgeSame.入口.bg !== 'rgba(0, 0, 0, 0)',
-			'段9: 件数は「条件で検索」のタブに出るのと同じ数字バッジの形（地・文字色・高さ・字。角はタブ 2px・入口は丸）', badgeSame);
+			'段9: 件数は「条件で検索」のタブに出るのと同じ数字バッジの形（地・文字色・高さ・字。角はタブ 0・入口は丸）', badgeSame);
 
 		/* (10) **0種のときは出さない。**「リセット」でセットごと空にして見る。
 		   **`hidden` 属性で見る** ―― 中身が空文字かどうかではなく、実際に消えているか。 */
@@ -2024,8 +2026,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		// 見出しの一言（2nd Edition のバッジの脇。微調整2・D で見出しの下の <p> から移した）
 		header: document.querySelector('header .header-tagline').textContent
 	}));
-	assert(registry.rows === 135 && registry.total === '135' && registry.badge === '135種',
-		'exam: 組み込みの135種が登録されている（①のタブのバッジは「135種」）', registry);
+	assert(registry.rows === 137 && registry.total === '137' && registry.badge === '137種',
+		'exam: 組み込みの137種が登録されている（①のタブのバッジは「137種」）', registry);
 	assert(registry.header.trim() === '技能試験用ツール' && !/\d+種/.test(registry.header),
 		'exam: ヘッダーの見出しに種数を書かない（C-139・微調整1・C(9)で冒頭は「技能試験特化ツール」の1行になった。2026-10-27 に「技能試験用ツール」）', registry.header.slice(0, 40));
 	assert(registry.sp70 === 'sp70緑：17種' && registry.green === '緑59種（実質53種）',
@@ -2068,12 +2070,12 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	assert((await stepState()).panel1, 'exam: ←キーで①へ戻る');
 	// 対象の範囲を既定から動かすとバッジに「（調整あり）」が付き、戻せば消える
 	await page.evaluate(() => setTargetScopeMode('expanded'));
-	assert(await page.textContent('#step1-skill-badge') === '140種（調整あり）', 'exam: 対象を広げると①のバッジに（調整あり）が付く');
+	assert(await page.textContent('#step1-skill-badge') === '142種（調整あり）', 'exam: 対象を広げると①のバッジに（調整あり）が付く');
 	assert(await page.evaluate(() => !document.getElementById('badge-scope-added').classList.contains('hidden')
 		&& document.getElementById('badge-scope-added-text').textContent === '追加5種'),
 		'exam: 対象を広げると「追加5種」のバッジが出る');
 	await page.evaluate(() => setTargetScopeMode('curated'));
-	assert(await page.textContent('#step1-skill-badge') === '123種（調整あり）', 'exam: 対象を絞ると「123種（調整あり）」になる');
+	assert(await page.textContent('#step1-skill-badge') === '125種（調整あり）', 'exam: 対象を絞ると「125種（調整あり）」になる');
 	assert(await page.evaluate(() => !document.getElementById('badge-scope-removed').classList.contains('hidden')
 		&& document.getElementById('badge-scope-removed-text').textContent === '除外12種'
 		&& document.querySelectorAll('#skill-registry-list .registry-removed').length === 12),
@@ -2302,8 +2304,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		return { both, factorOnly, geneOnly, none };
 	});
 	assert(geneSplit.both.note === '＋シナリオ因子25種＋遺伝子10種'
-		&& geneSplit.both.skill === 123 && geneSplit.both.factor === 25 && geneSplit.both.gene === 10
-		&& geneSplit.both.all === 158,
+		&& geneSplit.both.skill === 125 && geneSplit.both.factor === 25 && geneSplit.both.gene === 10
+		&& geneSplit.both.all === 160,
 		'段F(exam): 両方 ON なら「＋シナリオ因子25種＋遺伝子10種」と並記する（合算しない。2026-10-26: 因子24→25種）', geneSplit.both);
 	assert(geneSplit.factorOnly.note === '＋シナリオ因子25種' && geneSplit.geneOnly.note === '＋遺伝子10種'
 		&& geneSplit.none.note === '',
@@ -2325,20 +2327,20 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 			copyLines: document.getElementById('skill-copy-textarea').value.split('\n').length
 		};
 	});
-	assert(splitCounts.skillOnly === 123 && splitCounts.factorOnly === 25 && splitCounts.all === 148,
-		'exam: シナリオ因子を ON にすると、数える配列はスキル123・因子25に分かれる（並びの skillList は148のまま。2026-10-26: 因子24→25種）', splitCounts);
-	assert(splitCounts.badge === '123種（調整あり）' && splitCounts.registry === '123',
-		'exam: ①のバッジ・一覧の見出しは、因子を足してもスキルだけの数（123）', splitCounts);
+	assert(splitCounts.skillOnly === 125 && splitCounts.factorOnly === 25 && splitCounts.all === 150,
+		'exam: シナリオ因子を ON にすると、数える配列はスキル125・因子25に分かれる（並びの skillList は150のまま。2026-10-26: 因子24→25種）', splitCounts);
+	assert(splitCounts.badge === '125種（調整あり）' && splitCounts.registry === '125',
+		'exam: ①のバッジ・一覧の見出しは、因子を足してもスキルだけの数（125）', splitCounts);
 	// 一覧は「外した12種」も取り消し線で残すので 135＋因子25＝160行。数だけがスキルの123になる。
-	assert(splitCounts.rows === 160,
-		'exam: 一覧の行そのものにはシナリオ因子も並ぶ（135＋因子25＝160行）', splitCounts);
+	assert(splitCounts.rows === 162,
+		'exam: 一覧の行そのものにはシナリオ因子も並ぶ（137＋因子25＝162行）', splitCounts);
 	// 表記: 因子も並ぶ／書き出される場所には「＋シナリオ因子N種」を添える
-	assert(splitCounts.registryHead === '対象スキル123種＋シナリオ因子25種の一覧を確認する',
-		'exam: 一覧の見出しは「対象スキル123種＋シナリオ因子25種の一覧を確認する」', splitCounts.registryHead);
-		assert(splitCounts.copyHint === 'スキル123種＋シナリオ因子25種・ 148行' && splitCounts.copyLines === 148,
-		'exam: スキル名のコピーの見出しは「スキル123種＋シナリオ因子25種・ 148行」（種数を分けて書き、行数は実際の148行。微調整2のCで短くした）', splitCounts);
+	assert(splitCounts.registryHead === '対象スキル125種＋シナリオ因子25種の一覧を確認する',
+		'exam: 一覧の見出しは「対象スキル125種＋シナリオ因子25種の一覧を確認する」', splitCounts.registryHead);
+		assert(splitCounts.copyHint === 'スキル125種＋シナリオ因子25種・ 150行' && splitCounts.copyLines === 150,
+		'exam: スキル名のコピーの見出しは「スキル125種＋シナリオ因子25種・ 150行」（種数を分けて書き、行数は実際の150行。微調整2のCで短くした）', splitCounts);
 	await page.evaluate(() => { setScenarioFactorsAll(false); setAptitudeGenesAll(false); setTargetScopeMode('default'); });
-	assert(await page.textContent('#step1-skill-badge') === '135種', 'exam: 調整を戻すとバッジも「135種」に戻る');
+	assert(await page.textContent('#step1-skill-badge') === '137種', 'exam: 調整を戻すとバッジも「137種」に戻る');
 	assert(await page.evaluate(() => ['badge-scope-added', 'badge-scope-removed', 'badge-scenario-factors', 'badge-genes']
 		.every((id) => document.getElementById(id).classList.contains('hidden'))),
 		'exam: 既定に戻すと4つの追加バッジは出ない');
@@ -2406,13 +2408,13 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 			oldGone: !document.getElementById('deck-handoff-note') && !document.getElementById('fab-dot-deck') && !document.getElementById('deck-drawer') && !document.getElementById('deck-drawer-trigger') };
 	});
 	let p = await readExam();
-	assert(p && p.source === 'exam' && p.scope.kind === 'manual' && p.scope.name === '技能試験' && p.skillNames.length === 135,
-		'exam: 判定が終わると :exam キーへ payload が書かれる（source=exam・scope=manual「技能試験」・135件）',
+	assert(p && p.source === 'exam' && p.scope.kind === 'manual' && p.scope.name === '技能試験' && p.skillNames.length === 137,
+		'exam: 判定が終わると :exam キーへ payload が書かれる（source=exam・scope=manual「技能試験」・137件）',
 		p && { source: p.source, scope: p.scope, n: p.skillNames.length });
 	assert(p && p.persons.length === 2 && p.persons[0].label === '親A' && p.persons[1].label === '親B'
-		&& Object.keys(p.persons[0].stars).length === 134 && p.persons[0].unknownStars.length === 1
+		&& Object.keys(p.persons[0].stars).length === 136 && p.persons[0].unknownStars.length === 1
 		&& Object.keys(p.persons[1].stars).length === 20,
-		'exam: persons は special と同じ形（親A 134件＋★不明1件・親B 20件）', p && p.persons.map((x) => [x.label, Object.keys(x.stars).length, x.unknownStars.length]));
+		'exam: persons は special と同じ形（親A 136件＋★不明1件・親B 20件）', p && p.persons.map((x) => [x.label, Object.keys(x.stars).length, x.unknownStars.length]));
 	let n = await noteState();
 	assert(n.visible && n.text === 'Deck (αテスト)に登録する' && n.oldGone,
 		'exam: 結果の先頭に「Deck (αテスト)に登録する」（停止の1行は T212-A で外した）・旧 Deck の案内とバッジと引き出しは無い', n);
@@ -2534,8 +2536,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		const r = resolveHandoffSkills(pendingOcrHandoff().payload);
 		return { resolved: r.resolved.length, unresolved: r.unresolved, ids: new Set(r.resolved.map((x) => x.id)).size };
 	});
-	assert(resolved.resolved === 135 && resolved.ids === 135 && resolved.unresolved.length === 0,
-		'exam: exam の表記（〇・半角括弧）のまま135件すべてが Deck 側で別々の ID に解決する', resolved);
+	assert(resolved.resolved === 137 && resolved.ids === 137 && resolved.unresolved.length === 0,
+		'exam: exam の表記（〇・半角括弧）のまま137件すべてが Deck 側で別々の ID に解決する', resolved);
 	await deckFrame.locator('[data-ocr-act="import"]').click();
 	await page.waitForTimeout(600);
 	const dlg = await frame.evaluate(() => ({
@@ -2545,8 +2547,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		name: document.querySelector('[data-ocr-el="record-name"]').value,
 		warn: !!document.querySelector('.usd-modal-panel .ocr-warn')
 	}));
-	assert(dlg.title === 'UmaExam OCRの結果を読み込む' && dlg.lead.includes('スキル135件') && !dlg.warn,
-		'exam: 取り込みダイアログは「UmaExam OCR」・135件・未解決の警告なし', dlg);
+	assert(dlg.title === 'UmaExam OCRの結果を読み込む' && dlg.lead.includes('スキル137件') && !dlg.warn,
+		'exam: 取り込みダイアログは「UmaExam OCR」・137件・未解決の警告なし', dlg);
 	assert(dlg.record === '__new__' && dlg.name === '技能試験 候補比較',
 		'exam: 取り込み先の既定は新しい比較シート「技能試験 候補比較」', dlg);
 	await deckFrame.locator('[data-ocr-act="apply"]').click();
@@ -2566,8 +2568,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 			b445: v('445', '親B'),  // 親B は先頭20件だけ → 未検出 0
 		};
 	});
-	assert(rec && rec.skills === 135 && rec.labels.join('・') === '親A・親B',
-		'exam: 比較シートが135件・親A/親B の2候補で作られる', rec);
+	assert(rec && rec.skills === 137 && rec.labels.join('・') === '親A・親B',
+		'exam: 比較シートが137件・親A/親B の2候補で作られる', rec);
 	assert(rec && rec.a1 === 1 && rec.a5 === 0 && rec.a70 === 1 && rec.b1 === 2 && rec.b445 === 0,
 		'exam: 比較シートに★が入る（★不明は0・表記ゆれの名前も正しい ID に入る）', rec);
 	const ex = await readExam();
@@ -2583,13 +2585,13 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	p = await readExam();
 	// Deck へ渡す skillNames は**因子を含めたまま**（Deck 側はカタログの◆として取り込む）。
 	// 140種＋シナリオ因子25種＝165件。この165は「渡した行数」であって「スキル数」ではない。
-	assert(p && !p.imported && p.scope.name === '技能試験（調整あり）' && p.skillNames.length === 165,
-		'exam: 判定し直すと新しい payload（調整あり・165件＝スキル140＋シナリオ因子25）になり未取り込みに戻る', p && { imported: p.imported, scope: p.scope, n: p.skillNames.length });
+	assert(p && !p.imported && p.scope.name === '技能試験（調整あり）' && p.skillNames.length === 167,
+		'exam: 判定し直すと新しい payload（調整あり・167件＝スキル142＋シナリオ因子25）になり未取り込みに戻る', p && { imported: p.imported, scope: p.scope, n: p.skillNames.length });
 	assert(await page.evaluate(() => {
 		const f = new Set(SCENARIO_INHERITANCE_FACTORS);
 		const pay = JSON.parse(localStorage.getItem('umaSkillDeck:ocrHandoff:exam'));
-		return pay.skillNames.filter((x) => !f.has(x)).length === 140 && pay.skillNames.filter((x) => f.has(x)).length === 25;
-	}), 'exam: 渡した165件の内訳はスキル140件・シナリオ因子25件');
+		return pay.skillNames.filter((x) => !f.has(x)).length === 142 && pay.skillNames.filter((x) => f.has(x)).length === 25;
+	}), 'exam: 渡した167件の内訳はスキル142件・シナリオ因子25件');
 	// 「スキル」と付く数からは因子を外す。検出数もスキルだけを数える（因子は全員が検出済みの種でも増えない）。
 	const factorSplit = await page.evaluate(() => ({
 		skillOnly: skillOnlyList.length, factorOnly: factorOnlyList.length, all: skillList.length,
@@ -2603,11 +2605,11 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		detected0: countDetected(0),
 		detectedWithFactors: skillList.filter((s) => personResults[0].detectedSkills.has(s)).length
 	}));
-	assert(factorSplit.skillOnly === 140 && factorSplit.factorOnly === 25 && factorSplit.all === 165
-		&& factorSplit.badge === '140種（調整あり）' && factorSplit.registry === '140' && factorSplit.statTotal === '140',
-		'exam: ①のバッジ・一覧の見出し・「対象スキル数」カードは、因子を除いた140', factorSplit);
-	assert(factorSplit.detected0 === 140 && factorSplit.detectedWithFactors === 165 && factorSplit.statFound1 === '140',
-		'exam: 検出数はスキルだけを数える（因子込みなら165になるところを140）', factorSplit);
+	assert(factorSplit.skillOnly === 142 && factorSplit.factorOnly === 25 && factorSplit.all === 167
+		&& factorSplit.badge === '142種（調整あり）' && factorSplit.registry === '142' && factorSplit.statTotal === '142',
+		'exam: ①のバッジ・一覧の見出し・「対象スキル数」カードは、因子を除いた142', factorSplit);
+	assert(factorSplit.detected0 === 142 && factorSplit.detectedWithFactors === 167 && factorSplit.statFound1 === '142',
+		'exam: 検出数はスキルだけを数える（因子込みなら167になるところを142）', factorSplit);
 	assert(!factorSplit.statFactorHidden && factorSplit.statFactor === '＋シナリオ因子25種',
 		'exam: 「対象スキル数」カードの下に「＋シナリオ因子25種」が出る', factorSplit);
 	n = await noteState();
@@ -2619,9 +2621,9 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		return { resolved: r.resolved.length, unresolved: r.unresolved, uraId: hit ? hit.id : null,
 			kind: hit ? UmaSkillDeckCore.skillCatalogKind(hit.id) : null };
 	});
-	assert(factorResolve.resolved === 165 && factorResolve.unresolved.length === 0
+	assert(factorResolve.resolved === 167 && factorResolve.unresolved.length === 0
 		&& factorResolve.uraId === 'sf-ura' && factorResolve.kind === 'scenarioFactor',
-		'exam: シナリオ因子も含めて165件すべてが解決し、URAシナリオはカタログの sf-ura に着く', factorResolve);
+		'exam: シナリオ因子も含めて167件すべてが解決し、URAシナリオはカタログの sf-ura に着く', factorResolve);
 	await deckFrame.locator('[data-ocr-act="import"]').click();
 	await page.waitForTimeout(600);
 	const warn = await frame.evaluate(() => {
@@ -2631,8 +2633,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	assert(warn === null, 'exam: シナリオ因子を混ぜても「見つからなかった」警告は出ない', warn);
 	const factorDlg = await frame.evaluate(() =>
 		document.querySelector('.usd-modal-panel .text-xs.text-slate-500').textContent);
-	assert(factorDlg.includes('スキル140件・シナリオ因子25件を取り込みます'),
-		'deck: 取り込みダイアログも「スキル140件・シナリオ因子25件」と分けて書く', factorDlg);
+	assert(factorDlg.includes('スキル142件・シナリオ因子25件を取り込みます'),
+		'deck: 取り込みダイアログも「スキル142件・シナリオ因子25件」と分けて書く', factorDlg);
 	// 取り込んだシートで、カタログ由来の行に◆が付き、名前が「（不明なスキル）」にならないこと。
 	// 行の格子はシートを開いている間だけ描かれるので、取り込んだシートを開いてから見る。
 	await deckFrame.locator('[data-ocr-act="apply"]').click();
@@ -6782,7 +6784,7 @@ await block('exam.html — 右下のボタン群の「結合画像の設定」',
 	});
 	assert(nav.order === 'fab-item-stitch,fab-item-result,fab-item-settings,fab-item-deck', '結合画像の設定: 右下のボタン群の並び', nav.order);
 	assert(nav.label === '結合画像の設定' && nav.popHidden, '結合画像の設定: 項目のラベルと、初期はパネルが閉じていること', nav);
-	assert(nav.delays.join(',') === '0.09s,0.06s,0.03s,0s', '結合画像の設定: 4項目の展開の遅延は下から 0/.03/.06/.09 秒', nav.delays);
+	assert(nav.delays.join(',') === '0s,0s,0s,0s', '結合画像の設定: 4項目は遅れなしで同時に出る（動きなし。T362）', nav.delays);
 
 	// 結合画像が無い状態で、メインボタン → 項目 の順に押して開く
 	assert(!nav.hasStitch, '結合画像の設定: 結合画像が無い状態から始める');
@@ -8760,10 +8762,10 @@ await block('C-62（61セッション目）: 棚卸しで挙がった11件', asy
 	});
 	assert(pills.length >= 3 && pills[0].all && pills.slice(1).every((p) => p.typed),
 		'C-62 (1): 先頭が「すべて」で、あとは種類ごとの色が付いた候補', { n: pills.length });
-	// 段G(6)（2026-10-22）: 選んでいるもの（排他）は塗りつぶしではなく 2px の枠（--usd-ui-sel。1px の枠＋内側の 1px の輪）。地は通常の地・文字は見出しの色（C-144 の「操作色に白」の塗りは主な操作だけ）
-	assert(pills[0].pressed === 'true' && pills[0].bg === await tokRgb(page, 'var(--uma-surface)') && pills[0].fg === await tokRgb(page, 'var(--uma-text-heading)')
-		&& pills[0].bc === await tokRgb(page, 'var(--usd-ui-sel)') && pills[0].ring.indexOf(await tokRgb(page, 'var(--usd-ui-sel)')) !== -1,
-		'C-62 (1): 「すべて」は選択中で、2px の枠（塗りつぶしではない）', pills[0]);
+	// T362: どれか1つを選ぶ部品の選択は、2px の枠でなく墨色の塗り
+	assert(pills[0].pressed === 'true' && pills[0].bg === 'rgb(38, 34, 28)' && pills[0].fg === 'rgb(255, 255, 255)'
+		&& pills[0].bc === 'rgb(38, 34, 28)' && pills[0].ring === 'none',
+		'C-62 (1): 「すべて」は選択中で、墨色の塗りに白い字（T362）', pills[0]);
 	// C-186（2026-10-21）: 種類の色の塗りをやめて、無彩色の面＋左の種別アイコンにした。種類ごとに違うのはアイコン（詳しくは blocks-45）
 	const typedBg = pills.slice(1).map((p) => p.bg);
 	const pillIcons = await page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="roster-modal-host"] .usd-roster-pill--typed')).map((b) => (b.querySelector('img') || {}).src || null));
@@ -9078,7 +9080,7 @@ await noticeBlock('C-62 の (11・裏）: 初めて開く人には最新の1件�
 		&& btns.stitch.cls === 'uma-btn uma-btn--accent-outline uma-btn--lg w-full',
 		'段1: exam の2つのボタンが special と同じ共通部品になっている', { ocr: btns.ocr.cls, stitch: btns.stitch.cls });
 	// T76: ボタンは画面の下に固定した欄（#upload-bar の中の flex の並び）へ移った。flex の子は inline-flex が flex に変わる（前は inline-flex・2つ目に mt-2）
-	assert(btns.ocr.display === 'flex' && btns.ocr.weight === '700' && btns.ocr.radius === TOOL_R,   // T212-F（違いの一覧 5）: ボタンの角 3px
+	assert(btns.ocr.display === 'flex' && btns.ocr.weight === '700' && btns.ocr.radius === TOOL_R,   // T362: UmaExam のボタンの角は 0
 		'段1: 共通部品の指定が実際に効いている（common.css を読めている）', btns.ocr);
 	assert(btns.css !== '', '段1: exam が common.css を読んでいる（版の印が取れる）', btns.css);
 	assert(btns.twReady === true,
@@ -10817,9 +10819,9 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 	assert(flow.eff.calls.match === 1 && flow.eff.calls.dictRows.every((n) => n === flow.eff.dictFull) && flow.eff.runEff,
 		'効率(8): 効率で選ぶで判定すると、拡張モードの辞書の全部（範囲で絞らない）で照合する', flow.eff.calls);
 	assert(JSON.stringify(flow.eff.snap) === JSON.stringify(flow.def.snap) && flow.eff.snap.copy.length > 0 && !flow.eff.melopBtn && !flow.def.melopBtn,
-		'効率(8): 判定結果の表と「★の数をコピー」は既定の135種と同じ（めろっぷ用のボタンは出ない。T104・232 で、既定でも Deck へ送るために拡張の照合は通す）', { eff: flow.eff.snap, def: flow.def.snap });
-	assert(flow.namesOk && flow.starsHasPick && flow.starsNoUnique && flow.def.payload.skillNames.length === 135,
-		'効率(8): Deck へは効率の対象のうち独自IDのあるものを渡し、継承固有は除く（既定では従来どおり135種）', flow);
+		'効率(8): 判定結果の表と「★の数をコピー」は既定の137種と同じ（めろっぷ用のボタンは出ない。T104・232 で、既定でも Deck へ送るために拡張の照合は通す）', { eff: flow.eff.snap, def: flow.def.snap });
+	assert(flow.namesOk && flow.starsHasPick && flow.starsNoUnique && flow.def.payload.skillNames.length === 137,
+		'効率(8): Deck へは効率の対象のうち独自IDのあるものを渡し、継承固有は除く（既定では従来どおり137種）', flow);
 
 	// (9) 「画像を更新」: 範囲や区間を変えたら OCR からやり直す扱い
 	const stale = await page.evaluate(() => {
@@ -11469,7 +11471,7 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 	await page.click('label[for="scope-mode-default"]');
 	const back = await page.evaluate(() => ({ panel: document.getElementById('eff-panel').hidden, detail: document.getElementById('scope-detail').hidden,
 		reg: document.getElementById('registry-skill-count').textContent, minis: document.querySelectorAll('#skill-registry-list .eff-mini').length }));
-	assert(back.panel && !back.detail && back.reg === '135' && back.minis === 0, '効率(12): 既定に戻すとバーは消え、一覧は135種に戻る', back);
+	assert(back.panel && !back.detail && back.reg === '137' && back.minis === 0, '効率(12): 既定に戻すとバーは消え、一覧は137種に戻る', back);
 
 	await page.evaluate(() => { ['uma-exam-eff-bounds', 'uma-exam-eff-tiers', 'uma-exam-target-scope'].forEach((k) => localStorage.removeItem(k)); });
 	assert(errors.length === 0, '効率: コンソールエラーなし', errors.slice(0, 3));
@@ -15587,6 +15589,9 @@ await register343({ block, assert, browser, base });
 // T339: blocks-339.mjs
 await register339({ block, assert, browser, base, openPage, seedSpecialResults, USER_DATA, TEMPLATE_ID });
 
+// T371: 誤った表示の直し（見出しは「T371」）。tests/visual/blocks-371.mjs
+await register371({ block, assert, browser, base, openPage, seedSpecialResults, fs, path, REPO_ROOT });
+
 // T351: 確かめたイベントと名前だけのスキルを一緒に持つサポートカード（見出しは「T351」）。tests/visual/blocks-351.mjs
 await register351({ block, assert, browser, base, openPage, REPO_ROOT });
 
@@ -15601,6 +15606,12 @@ await register359({ block, assert, browser, base, openPage, fs, path, REPO_ROOT,
 
 // T363: 「因子選択」の選択肢の数（最大7つ）（見出しは「T363」）。tests/visual/blocks-363.mjs
 await register363({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+
+// T376: 「因子選択」の結合画像の、列の名前の下の数（見出しは「T376」）。tests/visual/blocks-376.mjs
+await register376({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
+
+// T379: 3文字の名前（一匹狼など）の行の後処理（見出しは「T379」）。tests/visual/blocks-379.mjs
+await register379({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 
 // T366: 外の部品を自分のサイトから読む・ページの守りの設定（見出しは「T366」）。tests/visual/blocks-366.mjs
 await register366({ block, assert, browser, base });

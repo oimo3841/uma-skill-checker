@@ -15,7 +15,7 @@ const OF = {
 	},
 	'exam.html': {
 		key: 'exam', name: 'UmaExam OCR', pre: 'uma-exam-', other: 'uma-special-', drawer: 'result', triggers: ['fab-item-result', 'fab-item-stitch'],
-		notices: ['edition', 'scenario', 'ui', 'video'], busy: "busyBtnId = 'process-btn'", idle: 'busyBtnId = null',
+		notices: ['edition', 'fsel', 'scenario', 'ui', 'video'], busy: "busyBtnId = 'process-btn'", idle: 'busyBtnId = null',
 		hover: ['hover:bg-[var(--uma-control-soft)]/40', 'hover:border-[var(--uma-control-border-strong)]'], iconHover: 'group-hover:text-[var(--uma-control-mark)]',
 	},
 };

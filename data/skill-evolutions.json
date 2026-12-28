@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-12-27b",
+	"dataVersion": "2026-12-28b",
 	"category": "skillEvolution",
 	"entries": [
 		{
@@ -3382,8 +3382,18 @@
 			"umaId": "uma-0191",
 			"baseSkillId": "ex-0273",
 			"evolvedSkillIds": [
-				"ex-1498"
-			]
+				"ex-1498",
+				"ex-1744"
+			],
+			"conditions": {
+				"ex-1744": {
+					"all": {
+						"trackVenue": [
+							"track_tokyo"
+						]
+					}
+				}
+			}
 		},
 		{
 			"kind": "uma",

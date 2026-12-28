@@ -74,10 +74,10 @@ const PAGE_SHARED = [
 	{ file: 'js/uma-skill-deck-styles.js', version: /UMA_SKILL_DECK_STYLES_JS_VERSION = '([^']+)'/, pages: ['special.html', 'uma-skill-deck.html', 'card-event-input.html'], from: 'js/uma-skill-deck-core.js' },
 	// T341: オススメサポの探索の部品を分けたもの。core より前に読む（Deck α は data-next で読む。版は blocks-341 が見る）
 	{ file: 'js/support-engine.js', version: /SUPPORT_ENGINE_JS_VERSION = '([^']+)'/, pages: ['special.html', 'uma-skill-deck.html', 'card-event-input.html'], from: 'js/uma-skill-deck-core.js' },
-	// T359: 撮る画面を示す絵（両ページ）と、因子選択の取り込み（UmaStar）
+	// T359・T363: 撮る画面を示す絵と、因子選択の取り込み
 	{ file: 'js/shot-guide.js', version: /SHOT_GUIDE_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
-	{ file: 'js/factor-select.js', version: /FACTOR_SELECT_JS_VERSION = '([^']+)'/, pages: ['special.html'] },
-	{ file: 'js/factor-select-panel.js', version: /FACTOR_SELECT_PANEL_JS_VERSION = '([^']+)'/, pages: ['special.html'] },
+	{ file: 'js/factor-select.js', version: /FACTOR_SELECT_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
+	{ file: 'js/factor-select-panel.js', version: /FACTOR_SELECT_PANEL_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
 	{ file: 'js/update-log.js', version: /UPDATE_LOG_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html', 'deck-alpha.html'] },
 ].map((x) => ({ ...x, exists: fs.existsSync(path.join(REPO_ROOT, x.file)) }));
 const sharedOf = (p) => PAGE_SHARED.filter((x) => x.exists && (x.pages.includes(p) || x.from === p)).map((x) => x.file);
@@ -317,6 +317,31 @@ check(JSON.stringify(Object.keys(dataVerTable).sort()) === JSON.stringify(dataFi
 		&& referred.every((f) => /^horseshoe-[1-4]-[a-z]+-\d{4}-\d{2}-\d{2}\.png$/.test(f)),
 		'exam.html が指す蹄鉄の画像4枚が img/ に実在し、img/ に余分な蹄鉄の画像が無い（名前は「horseshoe-番号-色-日付.png」）',
 		{ exam: referred, img: onDisk });
+}
+// (4) 紹介カードとアイコン（T365）。head が指す画像が img/ に無いと、リンクのカードやタブの絵が黙って出なくなる。
+//     カードの画像の住所は絶対指定なので、ページの住所（og:url）と頭がそろっているかも見る。
+{
+	const missing = [];
+	const bases = new Set();
+	for (const page of ['special.html', 'index.html', 'exam.html', 'deck-alpha.html']) {
+		const src = read(page);
+		const url = /<meta property="og:url" content="([^"]+)"/.exec(src);
+		const image = /<meta property="og:image" content="([^"]+)"/.exec(src);
+		const icons = [...src.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*\shref="([^"]+)"/g)].map((m) => m[1]);
+		if (!url) missing.push(page + ': og:url が無い');
+		else bases.add(url[1].replace(/[^/]*$/, ''));
+		const files = [...icons];
+		if (!image || !/\/img\/[^/]+$/.test(image[1])) missing.push(page + ': og:image が無いか img/ を指していない');
+		else {
+			bases.add(image[1].replace(/img\/[^/]+$/, ''));
+			files.push('img/' + image[1].split('/').pop());
+		}
+		if (icons.length !== 4) missing.push(page + ': アイコンの行が4本でない（' + icons.length + '本）');
+		for (const f of files) if (!fs.existsSync(path.join(REPO_ROOT, f))) missing.push(page + ': ' + f + ' が無い');
+	}
+	check(missing.length === 0, '4ページの og:image とアイコンのファイルが img/ にある', missing);
+	check(bases.size === 1 && [...bases][0].startsWith('https://'),
+		'4ページの og:url と og:image の住所の頭がすべて同じ', [...bases]);
 }
 
 /* --- 版の日付と逆行の検査（18セッション目に追加） ---

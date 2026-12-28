@@ -1,6 +1,6 @@
 {
 	"category": "skillEffectLevel",
-	"dataVersion": "2026-12-27b",
+	"dataVersion": "2026-12-28b",
 	"stages": [
 		{
 			"key": "ほんのちょっと",
@@ -9233,6 +9233,11 @@
 			"skillId": "ex-1742",
 			"name": "舞いて踊りて天翔けの夢",
 			"maxStage": "すごく"
+		},
+		{
+			"skillId": "ex-1744",
+			"name": "我が神話に陶酔せよ",
+			"maxStage": "副詞なし"
 		},
 		{
 			"skillId": "ex-1745",

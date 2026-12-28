@@ -15,7 +15,7 @@
  * このファイルは DOM を作るだけで、保存や開閉の処理は持たない（各ページの openUiNotice / closeUiNotice が持つ）。
  * 公開するグローバルは UmaAnnounce の1つだけ。
  * ============================================================ */
-const ANNOUNCE_JS_VERSION = '2026-12-27a';
+const ANNOUNCE_JS_VERSION = '2026-12-27b';
 
 (function () {
 	'use strict';
@@ -116,28 +116,29 @@ const ANNOUNCE_JS_VERSION = '2026-12-27a';
 	};
 	const VIDEO_TITLE_ID = 'ui-notice-title-video';
 
-	/* ---------- 「因子選択」の取り込みのお知らせ（UmaStar だけ） ----------
+	/* ---------- 「因子選択」の取り込みのお知らせ（ページごとに、タブの番号・印の文・画像が違う） ----------
 	 * 形は VIDEO と同じ（中身は fill が作る）。画像は結合画像の上の部分を縮めたもの（alt=""）。
-	 * 既読の印は special の uma-special-fsel-notice に id を書く。 */
+	 * 既読の印は uma-special-fsel-notice／uma-exam-fsel-notice に id を書く。 */
+	const fselNotice = function (page, tab, mark, img) {
+		return {
+			id: '2026-12-27-factor-select', date: '2026-12-27', label: 'お知らせ', pages: [page],
+			sections: [
+				{
+					heading: '「因子選択」の取り込み',
+					lead: '育成完了後の「因子選択」の動画や画像から、選択肢を横に並べた1枚の画像を作れるようになりました。',
+					lines: [
+						tab + 'の「因子選択」のタブで動画か画像を選びます。PC では、ゲームのウィンドウから直接取り込めます。',
+						'列の名前のボタンで、見比べる列だけを残せます。',
+						mark,
+					],
+					images: [{ src: img, alt: '' }],
+				},
+			],
+		};
+	};
 	const FSEL = {
-		id: '2026-12-27-factor-select',
-		date: '2026-12-27',
-		label: 'お知らせ',
-		pages: ['special'],
-		sections: [
-			{
-				heading: '「因子選択」の取り込み',
-				lead: '育成完了後の「因子選択」の動画から、選択肢を横に並べた1枚の画像を作れるようになりました。',
-				lines: [
-					'③の「因子選択」のタブで動画を選びます。PC では、ゲームのウィンドウから直接取り込めます。',
-					'列の名前のボタンで、見比べる列だけを残せます。',
-					'②で選んだスキルに枠が付きます。',
-				],
-				images: [
-					{ src: 'img/announce-fsel-2026-12-27.png', alt: '' },
-				],
-			},
-		],
+		special: fselNotice('special', '③', '②で選んだスキルに枠が付きます。', 'img/announce-fsel-2026-12-27.png'),
+		exam: fselNotice('exam', '②', '「印」を選ぶと、対象スキルに印が付きます。', 'img/announce-fsel-exam-2026-12-27.png'),
 	};
 	const FSEL_TITLE_ID = 'ui-notice-title-fsel';
 
@@ -168,7 +169,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-27a';
 	 * fsel・video の行は1行で書く（検査が、この行だけを外した状態を作るため）。 */
 	const HISTORY_MAX = 3;
 	const NOTICE_LIST = [
-		{ kind: 'fsel', date: '2026/12/27', pages: ['special'], commit: 'T359' },
+		{ kind: 'fsel', date: '2026/12/27', pages: ['exam', 'special'], commit: 'T359' },
 		{ kind: 'video', date: '2026/11/12', pages: ['exam', 'special'], commit: 'T182' },
 		{ kind: 'stitch', date: '2026/11/01', pages: ['special'], commit: 'T55' },
 		{ kind: 'scenario', date: '2026/10/24', pages: ['exam', 'special'], commit: '054dbee' },

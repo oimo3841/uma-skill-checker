@@ -18,7 +18,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-27b';
+	const DECK_ALPHA_JS_VERSION = '2026-12-28a';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -670,7 +670,7 @@
 		const body = deps.length ? '<div class="warnbox">' + deps.length + '人の祖になっています。消しても祖の中身は残りますが、祖の親の赤因子は分からなくなります。</div>' + depList : '<p class="small muted">この親を消します。元に戻せません。</p>';
 		openSheet('<h2 id="sheetTitle">消す<span class="sub">' + K.esc(nameOf(p)) + ' ' + M.codeFull(p) + '</span></h2>' + body +
 			'<div class="acts"><button class="btn danger" type="button" data-go>消す</button><button class="btn" type="button" data-close>やめる</button></div>', '[data-close]');
-		$('#sheetIn [data-go]').onclick = async () => { const r = K.removeParent(S.doc, p.id); try { await K.store.deleteParent(p.id); if (r.changed.length) await K.store.putParents(r.changed); } catch (e) { toast('消せませんでした'); return; } if (S.A === p.id) S.A = null; if (S.B === p.id) S.B = null; closeSheet(); rebuild(); renderAll(); toast('消しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : '')); };
+		$('#sheetIn [data-go]').onclick = async () => { const before = JSON.parse(JSON.stringify(S.doc)), r = K.removeParent(S.doc, p.id); try { await K.store.commit({ del: [p.id], put: r.changed }); } catch (e) { await backToSaved(before); toast('消せませんでした'); return; } if (S.A === p.id) S.A = null; if (S.B === p.id) S.B = null; closeSheet(); rebuild(); renderAll(); toast('消しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : '')); };
 		bindClose();
 	}
 	function skillSheet(s) {
@@ -1062,10 +1062,16 @@
 	/** 保存日時（buildExport の 2026-12-25T20:42:38+09:00）を 2026/12/25 20:42 の形に。書いてある時刻のまま出す */
 	const savedAtText = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(s || ''); return m ? m[1] + '/' + m[2] + '/' + m[3] + ' ' + m[4] + ':' + m[5] : String(s || '不明'); };
 	const savedNow = async () => K.assemble(await K.store.load());
+	/** 書き込みに失敗したとき、画面を保存されている中身に合わせる（読めなければ、書き換える前の控えにする） */
+	async function backToSaved(before) {
+		try { S.doc = await savedNow(); } catch (e) { S.doc = before; }
+		rebuild(); renderAll();
+	}
 	/** バックアップで置き換える。知らせの「元に戻す」で、置き換える前のデータと選択に戻せる */
 	async function replaceWith(doc) {
 		const before = { doc: await savedNow(), A: S.A, B: S.B, cur: S.settings.cur, memo: Object.assign({}, memo), view: S.settings.view };
-		await K.store.replaceAll(doc); S.doc = await savedNow(); await runArchive();
+		try { await K.store.replaceAll(doc); } catch (e) { toast('保存できませんでした'); return; }
+		S.doc = await savedNow(); await runArchive();
 		// 置き換えたデータでは同じ番号が別の親になるので、覚えていた選択は捨てる
 		S.A = S.B = null; S.onlyMiss = false; S.six = false; Object.keys(memo).forEach((k) => { delete memo[k]; }); delete S.settings.view; saveSettings();
 		if (!K.findSet(S.doc, S.settings.cur)) S.settings.cur = 'none';
@@ -1097,6 +1103,7 @@
 				'<div class="acts"><button class="btn pri" type="button" data-rep>置き換える</button><button class="btn" type="button" data-add>今のデータに足す</button><button class="btn" type="button" data-close>やめる</button></div>', '[data-close]');
 			$('#sheetIn [data-rep]').onclick = () => replaceWith(doc);
 			$('#sheetIn [data-add]').onclick = async () => {
+				const before = JSON.parse(JSON.stringify(S.doc));
 				// すでにいる同じ親は足さず、バックアップの側だけが入っているセットに、いる方の親を入れる（その親を祖に紐づけた親は、いる方の親に付け替える）。新しい id は、どちらのデータでも使っていない番号から
 				const have = new Set(S.doc.parents.map((p) => p.id)), mine = new Map(S.doc.parents.map((p) => [parentBody(p, S.doc.parents), p])), joined = new Set();
 				let next = Math.max(S.doc.next, doc.next, ...S.doc.parents.concat(doc.parents).map((p) => (+String(p.id).replace(/^p/, '') || 0) + 1)); const map = {}; const add = [];
@@ -1112,7 +1119,8 @@
 				if (doc.norace) { if (!S.doc.norace) S.doc.norace = doc.norace; else Object.keys(doc.norace.skills).forEach((id) => { if (!(id in S.doc.norace.skills)) S.doc.norace.skills[id] = Math.max(1, S.doc.norace.sends - 1); }); }
 				if (doc.exam) { if (!S.doc.exam) S.doc.exam = doc.exam; else Object.keys(doc.exam.skills).forEach((id) => { if (!(id in S.doc.exam.skills)) S.doc.exam.skills[id] = S.doc.exam.sends; }); }
 				S.doc.next = Math.max(next, S.doc.next); S.doc.parents = S.doc.parents.concat(add);
-				await K.store.putParents(add.concat([...joined])); await saveHead(); await runArchive(); rebuild(); closeSheet(); renderAll(); toast('足しました（親' + add.length + '人）');
+				try { await K.store.putParents(add.concat([...joined])); await K.store.putHead(S.doc); } catch (e) { await backToSaved(before); toast('保存できませんでした'); return; }
+				await runArchive(); rebuild(); closeSheet(); renderAll(); toast('足しました（親' + add.length + '人）');
 			};
 			bindClose();
 		});

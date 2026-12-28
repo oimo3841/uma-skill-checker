@@ -429,7 +429,7 @@ export async function registerDark(env) {
 		await sp.page.evaluate(() => openDrawer('result'));
 		await sp.page.waitForTimeout(700);
 		const drawerBg = await sp.page.evaluate(() => getComputedStyle(document.querySelector('#result-drawer .uma-drawer-body')).backgroundColor);
-		assert(drawerBg === 'rgb(29, 28, 26)', 'ダーク12: 引き出しの地は暗い（--uma-drawer-bg）', drawerBg);   // C-144: UmaStar のダークの引き出し #1d1c1a
+		assert(drawerBg === 'rgb(41, 40, 37)', 'ダーク12: 引き出しの地は暗い（--uma-drawer-bg）', drawerBg);   // T362: UmaStar のダークの引き出し #292825
 		await sp.ctx.close();
 		console.log('     [参考] Deck 375px のライトのコントラスト比の不足（直していない・' + lightReport.length + '件）:\n       ' + (lightReport.join('\n       ') || 'なし'));
 	});

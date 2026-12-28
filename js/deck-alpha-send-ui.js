@@ -7,7 +7,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_UI_JS_VERSION = '2026-12-25a';
+	const DECK_ALPHA_SEND_UI_JS_VERSION = '2026-12-27a';
 	const DATA_SRC = 'js/deck-alpha-data.js?v=2026-12-23a';
 	const NEXT_SRC = 'js/deck-alpha-core.js?v=2026-12-23a js/deck-alpha-send.js?v=2026-12-23a';
 	const LABEL = 'Deck (αテスト)に登録する';
@@ -15,7 +15,7 @@
 	const CSS = `
 #result-drawer #deck-alpha-send-note.dads-col:not(.hidden), #deck-alpha-send-note.dads-col:not(.hidden) { display: block; }
 #deck-alpha-send-btn[hidden] { display: none !important; }
-.dads-band { box-sizing: border-box; max-width: 420px; border: 1px solid var(--color-green-200, #b9f8cf); border-radius: 12px; background: var(--uma-success-bg); color: var(--uma-success-text); padding: 9px 10px 10px; margin-top: 8px; text-align: left; }
+.dads-band { box-sizing: border-box; max-width: 420px; border: 1px solid var(--color-green-200, #b9f8cf); border-radius: var(--uma-r-lg); background: var(--uma-success-bg); color: var(--uma-success-text); padding: 9px 10px 10px; margin-top: 8px; text-align: left; }
 .dads-band:first-of-type { margin-top: 0; }
 #deck-alpha-send-btn:not([hidden]) + .dads-band { margin-top: 8px; }
 .dads-band.warn { border-color: var(--uma-warn-border); background: var(--uma-warn-bg); color: var(--uma-warn-text); }
@@ -25,11 +25,11 @@
 .dads-band .dads-note { font-size: min(11.5px, 2.95vw); line-height: 16px; margin-top: 6px; }
 .dads-band .dads-fix { font-size: min(12.5px, 3.2vw); font-weight: 700; line-height: 18px; margin-top: 6px; }
 .dads-own { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 12px; font-weight: 700; }
-.dads-seg { display: inline-flex; border: 1px solid var(--uma-control-border); border-radius: 8px; overflow: hidden; background: var(--uma-surface); }
+.dads-seg { display: inline-flex; border: 1px solid var(--uma-control-border); border-radius: var(--uma-r-md); overflow: hidden; background: var(--uma-surface); }
 .dads-seg button { border: 0; background: transparent; color: var(--uma-text); min-height: 30px; padding: 0 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .dads-seg button[aria-pressed="true"] { background: var(--uma-control); color: var(--uma-control-text, #fff); }
 .dads-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 7px; }
-.dads-acts button { border: 1px solid var(--uma-control-border); border-radius: 8px; background: var(--uma-surface); color: var(--uma-text); min-height: 32px; padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.dads-acts button { border: 1px solid var(--uma-control-border); border-radius: var(--uma-r-md); background: var(--uma-surface); color: var(--uma-text); min-height: 32px; padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .dads-fail { margin: 6px 0 0; font-size: 11px; line-height: 14px; color: var(--uma-warn-text); }
 `;
 

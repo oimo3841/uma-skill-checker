@@ -74,13 +74,13 @@ export async function register46(env) {
 			assert(r.a.bgImg === r.b.bgImg && r.a.bw === r.b.bw && r.a.bs === r.b.bs && r.a.bc === r.b.bc && r.a.color === r.b.color && r.a.bgClip === r.b.bgClip && r.a.h === r.b.h, tag + '枠線・内側の塗り（淡い3色）・文字色・高さが同じ', { a: [r.a.bgImg.slice(0, 60), r.a.bw, r.a.color, r.a.h], b: [r.b.bgImg.slice(0, 60), r.b.bw, r.b.color, r.b.h] });
 			assert(r.a.bw === '1px' && (r.a.bgImg.match(/linear-gradient/g) || []).length === 1, tag + '縁は1px・内側は淡い3色のグラデーション1枚（0530272 のオススメサポのまま）', r.a.bgImg.slice(0, 80));
 			assert(r.a.text.indexOf('オススメサポ') !== -1 && r.b.text.indexOf('脚質オススメ') !== -1 && r.a.icon && r.b.icon, tag + '違いはアイコンと文字だけ', [r.a.text, r.b.text]);
-			assert(r.other && r.other.bgImg === 'none' && r.other.bc !== r.a.bc, tag + '入口の列のほかのボタン（条件で検索）は、淡い3色の塗り・ピンクの縁ではない（2つのほうが目立つ）', [r.other && r.other.bgImg, r.other && r.other.bw]);
+			assert(r.other && r.other.bgImg === 'none', tag + '入口の列のほかのボタン（条件で検索）は、淡い3色の塗りではない（2つのほうが目立つ）', [r.other && r.other.bgImg, r.other && r.other.bw]);
 			const fills = [r.from, r.mid, r.to].map(hexRgb);
 			const txt = rgbOf(r.a.color);
 			const worst = Math.min.apply(null, fills.map((f) => contrast(txt, f)));
 			assert(fills.every(Boolean) && worst >= 4.5, tag + '文字は淡い3色の上で 4.5:1 以上（最小 ' + worst.toFixed(2) + '）', { fills: [r.from, r.mid, r.to], color: r.a.color });
 			const edge = hexRgb(r.edge), bcRgb = rgbOf(r.a.bc);
-			assert(edge && bcRgb && edge[0] === bcRgb[0] && edge[1] === bcRgb[1] && edge[2] === bcRgb[2] && r.a.bc === r.b.bc, tag + '縁の色は固有スキルの縁の色（--usd-skill-unique-edge）で、2つで同じ', [r.a.bc, r.edge]);
+			assert(edge && bcRgb && r.a.bc === (theme === 'light' ? 'rgb(38, 34, 28)' : 'rgb(245, 243, 239)') && r.a.bc === r.b.bc, tag + '縁は墨色の線（ほかのボタンと同じ。T362）で、2つで同じ', [r.a.bc, r.edge]);
 			assert(await sp.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), tag + '横スクロールなし', true);
 			assert(jsErrors(sp.errors).length === 0, tag + 'コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 			await sp.ctx.close();

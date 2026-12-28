@@ -132,12 +132,12 @@ export async function register76(env) {
 
 	// T27（2026-10-31・おいもさんの決定）で「条件で検索」の一覧にも同じ表し方を当てた（取り消し線＋薄く・短い表記）。この塊の「条件で検索」の部分はその形を見る
 	await block('T26緑スキル(2) 範囲: 「条件で検索」の選べない行は T27 で緑スキルと同じ表し方（取り消し線＋薄く・短い表記）・オススメサポ・脚質オススメの選べない行は変更前の実測値のまま（ライト・ダーク）', async () => {
-		// 変更前（246a76d）の 375×812 の実測値。オススメサポは②に追加済みの行（.usd-row--excluded）、脚質オススメは灰色の行（.usd-sty-row--gray）
+		// 変更前（246a76d）の 375×812 の形に、T362 の見本の字の色を当てた値。オススメサポは②に追加済みの行（.usd-row--excluded）、脚質オススメは灰色の行（.usd-sty-row--gray）
 		const BEFORE = {
-			light: { out: { row: 'rgb(113, 98, 80)', bg: 'rgba(0, 0, 0, 0)', deco: 'underline', reason: 'rgb(106, 91, 69)', accent: 'auto', opacity: '1' },
-				sty: { row: 'rgb(42, 34, 22)', bg: 'rgba(0, 0, 0, 0)', name: 'rgb(113, 98, 80)', deco: 'underline', accent: 'auto', opacity: '1' } },
-			dark: { out: { row: 'rgb(169, 165, 154)', bg: 'rgba(0, 0, 0, 0)', deco: 'underline', reason: 'rgb(189, 185, 176)', accent: 'auto', opacity: '1' },
-				sty: { row: 'rgb(243, 241, 236)', bg: 'rgba(0, 0, 0, 0)', name: 'rgb(169, 165, 154)', deco: 'underline', accent: 'auto', opacity: '1' } },
+			light: { out: { row: 'rgb(95, 89, 79)', bg: 'rgba(0, 0, 0, 0)', deco: 'underline', reason: 'rgb(95, 89, 79)', accent: 'auto', opacity: '1' },
+				sty: { row: 'rgb(38, 34, 28)', bg: 'rgba(0, 0, 0, 0)', name: 'rgb(95, 89, 79)', deco: 'underline', accent: 'auto', opacity: '1' } },
+			dark: { out: { row: 'rgb(189, 184, 174)', bg: 'rgba(0, 0, 0, 0)', deco: 'underline', reason: 'rgb(189, 184, 174)', accent: 'auto', opacity: '1' },
+				sty: { row: 'rgb(245, 243, 239)', bg: 'rgba(0, 0, 0, 0)', name: 'rgb(189, 184, 174)', deco: 'underline', accent: 'auto', opacity: '1' } },
 		};
 		for (const theme of ['light', 'dark']) {
 			const tag = 'T26緑スキル(2) ' + theme + ': ';

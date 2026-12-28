@@ -13,6 +13,23 @@
 	     @layer base に置くので、Tailwind の w-4・h-4 など（utilities）が来ればそちらが勝つ。SVG に替わったあとは当たらない -->
 	<style>@layer base { i[data-lucide] { display: inline-block; width: 1em; height: 1em; } }</style>
 	<title>UmaExam OCR</title>
+	<meta name="description" content="ウマ娘の技能試験で使うスキルがあるかを、画像からまとめて確かめられます。非公式ツールです。" />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="Uma Tools" />
+	<meta property="og:locale" content="ja_JP" />
+	<meta property="og:title" content="UmaExam OCR｜技能試験のスキルを照合" />
+	<meta property="og:description" content="ウマ娘の技能試験で使うスキルがあるかを、画像からまとめて確かめられます。非公式ツールです。" />
+	<meta property="og:url" content="https://oimo3841.github.io/uma-skill-checker/exam.html" />
+	<meta property="og:image" content="https://oimo3841.github.io/uma-skill-checker/img/card-exam-2026-12-27.png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="UmaExam OCR 技能試験のスキルを画像からまとめて照合" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<link rel="icon" type="image/png" sizes="16x16" href="img/icon-exam-16-2026-12-27.png" />
+	<link rel="icon" type="image/png" sizes="32x32" href="img/icon-exam-32-2026-12-27.png" />
+	<link rel="icon" type="image/png" sizes="192x192" href="img/icon-exam-192-2026-12-27.png" />
+	<link rel="apple-touch-icon" sizes="180x180" href="img/icon-exam-180-2026-12-27.png" />
+	<meta name="apple-mobile-web-app-title" content="UmaExam" />
 	<!-- 共通スタイル（3ファイル・版は1つ）。Tailwindより先に読み込む。
 	       tokens.css … デザイントークン（変数だけ）
 	       common.css … 共通部品（ボタン・入力欄・バッジ・カード）
@@ -21,9 +38,9 @@
 	     common.css の .glass-card の padding だけは、このページの余白と違うので下の <style> で戻す。
 	     common.css の「Tailwind を読めなかったときの保険」は、verifyTailwindLoaded() が .uma-tw-ready を付けると無効になる
 	     （付けないと hidden sm:inline が効かなくなる）。 -->
-	<link rel="stylesheet" href="css/tokens.css?v=2026-12-23b" />
-	<link rel="stylesheet" href="css/common.css?v=2026-12-23b" />
-	<link rel="stylesheet" href="css/shell.css?v=2026-12-23b" />
+	<link rel="stylesheet" href="css/tokens.css?v=2026-12-27a" />
+	<link rel="stylesheet" href="css/common.css?v=2026-12-27a" />
+	<link rel="stylesheet" href="css/shell.css?v=2026-12-27a" />
 	<script src="third_party/tailwindcss-browser/4.1.11/index.global.js"></script>
 	<!-- Tailwind の dark: を、OS の設定ではなく <html data-theme> に従わせる。いまは dark: を1件も使っていない（色はパレット変数の上書きで替える）。
 	     将来だれかが dark: を書いたときに、利用者の選択を無視して OS に従ってしまわないための1行 -->
@@ -42,11 +59,14 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2026-12-27a"></script>
+	<script src="js/skill-result.js?v=2026-12-27b"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」の選ぶボタンの左。special.html と共有） -->
-	<script src="js/shot-guide.js?v=2026-12-27a"></script>
+	<script src="js/shot-guide.js?v=2026-12-27b"></script>
+	<!-- ②のタブ「因子選択」の中身（選択肢の札を読んで横に並べる。special.html と共有。factor-select.js は video-frames.js の関数を、使うときに参照する） -->
+	<script src="js/factor-select.js?v=2026-12-29a"></script>
+	<script src="js/factor-select-panel.js?v=2026-12-29a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-25a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-27a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-27a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -58,13 +78,13 @@
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（special.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
 	<script src="js/factor-list.js?v=2026-12-27b"></script>
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
-	<script src="js/ocr-pool.js?v=2026-12-27a"></script>
+	<script src="js/ocr-pool.js?v=2026-12-29a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2026-12-27a"></script>
+	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-27f"></script>
+	<script src="js/update-log.js?v=2026-12-29b"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-27c"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-29b"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -157,13 +177,6 @@
 		.step-tab-badge--accent { background: var(--uma-deco-soft); color: var(--uma-deco-strong); }
 		body {
 			background-color: var(--uma-page-bg);
-			background-image:
-				repeating-linear-gradient(115deg, var(--uma-page-stripe) 0px, var(--uma-page-stripe) 40px, transparent 40px, transparent 80px),
-				radial-gradient(ellipse 720px 300px at 50% -4%, var(--uma-page-glow), transparent 70%),
-				radial-gradient(ellipse 600px 260px at 90% 100%, var(--uma-page-warm), transparent 70%),
-				linear-gradient(180deg, var(--uma-page-mid) 0%, var(--uma-page-high) 42%, #ffffff 100%);
-			background-repeat: repeat, no-repeat, no-repeat, no-repeat;
-			background-attachment: fixed, fixed, fixed, fixed;
 		}
 		.glass-card {
 			background: rgba(255, 255, 255, 0.88);
@@ -200,7 +213,7 @@
 		   横スクロールを発生させる方式と組み合わせて使う） */
 		.result-table th:first-child, .result-table td:first-child {
 			position: sticky; left: 0; z-index: 1;
-			box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.12);
+			box-shadow: 1px 0 0 var(--uma-border-strong);
 		}
 		.result-table td:first-child { background-color: #fff; }
 		.result-table th:first-child { z-index: 2; }
@@ -215,10 +228,10 @@
 			font-size: 0.725rem; line-height: 1.6; white-space: pre-wrap; word-break: break-all;
 		}
 		#debug-preview canvas {
-			max-width: 100%; border: 1px solid #e2e8f0; border-radius: 0.5rem; background: #fff;
+			max-width: 100%; border: 1px solid #e2e8f0; border-radius: var(--uma-r-tool); background: #fff;
 		}
 		#toast {
-			transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+			transition: all calc(.3s * var(--uma-motion)) cubic-bezier(0.16, 1, 0.3, 1);
 			/* 引き出し（z-index:100）より前に出す。引き出しの中の操作（「まとめてコピー」など）も
 			   トーストで結果を知らせるため、Tailwind の z-50 のままだと引き出しの裏に隠れて見えない。 */
 			z-index: 110;
@@ -274,7 +287,7 @@
 		   大きさは px で決め打ち（縮尺の見本なので、文字の大きさの設定に追従させない）。 */
 		.stitch-wire { flex: 0 0 auto; width: 128px; }
 		.stitch-wire-sheet { display: flex; flex-direction: column; gap: 3px; padding: 5px; background: #fff;
-			border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-sm);
+			border: 1px solid var(--uma-border-strong); border-radius: 6px;
 			font-size: 7px; line-height: 1; color: var(--uma-text-subtle); }
 		.stitch-wire [hidden] { display: none; }
 		.stitch-wire-sheet > div { border-radius: 2px; }
@@ -380,11 +393,11 @@
 		   **シナリオ因子のカードには付けない**（一覧なので上から順に並ぶ形のままにする）。
 		   中身が伸びていないとき（因子を選んでいない・カードの高さが揃っているとき）は、
 		   中央に寄せても見た目は変わらない。 */
-		/* ハイライトの切り替え（実質53種｜59種個別）の外の枠は角 3px（中のボタンは .mode-btn の角） */
+		/* ハイライトの切り替え（実質53種｜59種個別）の外の枠の角（中のボタンは .mode-btn の角） */
 		#exam-highlight .flex.items-center.gap-1.text-xs.bg-white { border-radius: var(--uma-r-tool); }
-		/* 対象スキルの範囲の選ぶ札は角 3px */
+		/* 対象スキルの範囲の選ぶ札の角 */
 		label.flex.items-start.gap-2.rounded-lg { border-radius: var(--uma-r-tool); }
-		.hl-card--center { display: flex; flex-direction: column; justify-content: center; border-radius: 3px; }
+		.hl-card--center { display: flex; flex-direction: column; justify-content: center; border-radius: var(--uma-r-tool); }
 		/* 引き出しの中の「結合画像の設定」（③）の「画像を更新」の段。骨格は css/shell.css の .uma-popover--drawer */
 		.stitch-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-2) var(--uma-sp-3); padding: var(--uma-sp-3) 0 0; }
 		/* 作り直せないときの案内。色は css/tokens.css の警告の色（opacity は使わない） */
@@ -400,7 +413,7 @@
 			.stitch-wire { width: 120px; align-self: center; }
 		}
 		.star-cell { font-weight: 700; letter-spacing: 0.05em; }
-		.mode-btn { padding: 0.25rem 0.75rem; border-radius: var(--uma-r-tool); font-weight: 500; cursor: pointer; transition: all 0.15s; }
+		.mode-btn { padding: 0.25rem 0.75rem; border-radius: var(--uma-r-tool); font-weight: 500; cursor: pointer; transition: all calc(.15s * var(--uma-motion)); }
 		/* 緑スキルの数え方の切り替え。押せる部品だが、**何を数えるのか＝緑スキル**を
 		   色が示すので、「操作できる部品は黒」の例外として緑で塗る（tokens.css の注記）。 */
 		.mode-btn.active { background-color: var(--uma-green-skill); color: #fff; }
@@ -447,9 +460,9 @@
 		.registry-eff { flex: none; white-space: nowrap; }
 		.mode-btn:not(.active) { color: var(--uma-green-skill); }
 		.mode-btn:not(.active):hover { background-color: var(--uma-green-skill-soft); }
-		.copylist-btn { padding: 0.375rem 0.875rem; border-radius: var(--uma-r-tool); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.15s; border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
+		.copylist-btn { padding: 0.375rem 0.875rem; border-radius: var(--uma-r-tool); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all calc(.15s * var(--uma-motion)); border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
 		.copylist-btn:hover { background-color: #f1f5f9; }
-		.copylist-btn.active { background-color: var(--uma-control); color: var(--uma-control-text); border-color: var(--uma-control-edge); box-shadow: var(--uma-control-rim); }
+		.copylist-btn.active { background-color: var(--uma-sel-bg); color: var(--uma-sel-ink); border-color: var(--uma-sel-bg); }
 
 		/* 効率を指定（βテスト）の区切りのバー。#scope-detail の位置に出す（選んでいる間だけ）。
 		   バーを4つの区間（左から 銅・銀・金・虹）の色で塗り、各区間の蹄鉄はバーの下に置く。区間の名前の文字は出さない。
@@ -475,13 +488,13 @@
 			display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none;
 		}
 		/* 柄は、タイルの縦の中央（14px）に、上下対称に置く（矢印の頂点の組が (8,5)(18,14)(8,23)。--exam-eff-chevron）。背景の縦位置も中央 */
-		.eff-seg--0 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-bronze); border-radius: 3px 0 0 3px; }
+		.eff-seg--0 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-bronze); border-radius: var(--uma-r-tool) 0 0 var(--uma-r-tool); }
 		.eff-seg--1 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-silver); }
 		.eff-seg--2 { background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x, var(--exam-eff-gold); }
 		.eff-seg--3 {
 			background: var(--exam-eff-sheen), var(--exam-eff-chevron) 0 50% / 28px 28px repeat-x,
 				linear-gradient(90deg, var(--exam-eff-rainbow-1), var(--exam-eff-rainbow-2), var(--exam-eff-rainbow-3), var(--exam-eff-rainbow-4), var(--exam-eff-rainbow-5));
-			border-radius: 0 3px 3px 0;
+			border-radius: 0 var(--uma-r-tool) var(--uma-r-tool) 0;
 		}
 		/* 区間のスキルの個数（数字のみ。濃いグレーの14px・白の縁。幅が狭くて入らないときは JS が隠す） */
 		.eff-seg-n { color: var(--exam-eff-seg-n); font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; -webkit-text-stroke: 2.5px var(--exam-eff-seg-n-edge); paint-order: stroke fill; pointer-events: none; }
@@ -515,9 +528,9 @@
 		/* 蹄鉄: 押せる範囲は箱の44px・見た目の画像は38px。銅・銀・金は横にドラッグして境目を動かす（縦のスクロールは妨げない）。虹は飾り */
 		.eff-shoe {
 			position: absolute; top: 30px; z-index: 1; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
-			border-radius: 8px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+			border-radius: var(--uma-r-tool); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 		}
-		.eff-shoe img { display: block; width: 38px; height: 38px; flex: none; pointer-events: none; user-select: none; -webkit-user-drag: none; transition: transform .12s; }
+		.eff-shoe img { display: block; width: 38px; height: 38px; flex: none; pointer-events: none; user-select: none; -webkit-user-drag: none; transition: transform calc(.12s * var(--uma-motion)); }
 		.eff-shoe--3 { pointer-events: none; cursor: default; }
 		.eff-shoe.is-drag { cursor: grabbing; }
 		.eff-shoe.is-drag img { transform: scale(1.1); }
@@ -586,7 +599,7 @@
 			.exam-page-wrap { padding-top: 0; }   /* 帯は上端から始める（スマホ幅と同じ） */
 			.exam-header { margin-bottom: 8px; padding: 8px 20px; border-radius: 16px; }
 			.exam-header > [aria-hidden="true"] { border-radius: inherit; }
-			.exam-title { font-size: 1.625rem; line-height: 1.2; }
+			.exam-title { font-size: 1.35rem; line-height: 1.2; }
 		}
 		.theme-cycle-btn[data-theme-state="auto"] svg[data-theme-icon="auto"],
 		.theme-cycle-btn[data-theme-state="light"] svg[data-theme-icon="light"],
@@ -600,8 +613,8 @@
 			.exam-page-wrap { padding-left: 0; padding-right: 0; padding-top: 0; }
 			/* 上下の余白は、38px のボタンが入って帯が 47px になる値（UmaStar と同じ高さ） */
 			.exam-header { margin-bottom: var(--uma-sp-1); padding: var(--uma-sp-1) var(--uma-sp-3); border-radius: 0; border-width: 0 0 1px; box-shadow: none; }
-			/* 文字の大きさは special.html のタイトルと同じ（22px。360px 以下だけ 20px） */
-			.exam-title { font-size: 1.375rem; line-height: 1.2; }
+			/* 文字の大きさは special.html のタイトルと同じ（18.3px。360px 以下だけ 16.6px） */
+			.exam-title { font-size: 1.14375rem; line-height: 1.2; }
 			#new-step-card { margin: 0 var(--uma-sp-1); padding: var(--uma-sp-1-5); border-radius: 0; } /* 入れ物は角丸なし */
 			#new-step-card .step-tabs { margin-bottom: var(--uma-sp-1); gap: 2px; }
 			#new-step-card .step-tab { padding: var(--uma-sp-1) 2px calc(var(--uma-sp-1) - 1px); } /* 下線 3px のぶん、下の余白を 1px 減らす */
@@ -624,7 +637,7 @@
 		/* 狭い幅（360px 以下）: ヘッダーの左右の余白とボタンの間を詰める（special と同じ） */
 		@media (max-width: 360px) {
 			.exam-header { padding-inline: var(--uma-sp-1-5); }
-			.exam-title { font-size: 1.25rem; }
+			.exam-title { font-size: 1.0375rem; }
 			#tool-dropdown-wrap { gap: var(--uma-sp-1); }
 		}
 
@@ -654,7 +667,7 @@
 			--exam-eff-mark-bg: #ffffff; --exam-eff-mark-edge: rgba(0, 0, 0, .7);
 			--exam-eff-tip-bg: #1b2433; --exam-eff-tip-border: #47603a; --exam-eff-tip-text: #e6edf5; --exam-eff-tip-sep: #3a4555;
 		}
-		:root[data-theme="dark"] body { background: var(--uma-page-ground); color: var(--uma-text); }
+		:root[data-theme="dark"] body { background-color: var(--uma-page-ground); color: var(--uma-text); }
 		:root[data-theme="dark"] .glass-card { background: var(--uma-glass-bg); }
 		:root[data-theme="dark"] .result-table th { background-color: var(--uma-surface-muted); color: var(--uma-text-muted); border-bottom-color: var(--uma-border); }
 		:root[data-theme="dark"] .result-table td { border-bottom-color: var(--uma-surface-muted); }
@@ -676,7 +689,7 @@
 		:root[data-theme="dark"] .eff-scale, :root[data-theme="dark"] .eff-msg { color: var(--uma-text-muted); }
 		:root[data-theme="dark"] .copylist-btn { border-color: var(--uma-aux-border); background: var(--uma-aux-bg); color: var(--uma-text-heading); }
 		:root[data-theme="dark"] .copylist-btn:hover { background-color: var(--uma-surface-muted); }
-		:root[data-theme="dark"] .copylist-btn.active { background-color: var(--uma-control); border-color: var(--uma-control-edge); color: var(--uma-control-text); }
+		:root[data-theme="dark"] .copylist-btn.active { background-color: var(--uma-sel-bg); border-color: var(--uma-sel-bg); color: var(--uma-sel-ink); }
 		:root[data-theme="dark"] svg path[stroke="#cbd5e1"] { stroke: var(--uma-border-strong); }
 		/* 青の主ボタン（bg-blue-600）の hover は、ダークの表では blue-700 が淡い青になるので 600 のまま */
 		:root[data-theme="dark"] .hover\:bg-blue-700:hover { background-color: var(--color-blue-600); }
@@ -689,15 +702,14 @@
 		   （readTokensLight が :root の値を読むので、画像がバイト単位で変わらないよう、画面の文字色は body の側で上書きする） */
 		:root {
 			--uma-page-bg: #dfe8f5;
-			--uma-glass-bg: #edf3fc; --uma-card-border: #92aedb; --uma-card-shadow: 0 2px 10px rgba(40, 80, 150, .20);
+			--uma-glass-bg: #edf3fc; --uma-card-border: #92aedb;
 			--uma-panel-bg: #f6f9fe; --uma-panel-border: #8aa7d4;
 			--uma-surface: #ffffff; --uma-option-border: #7f9ccb;
 			--uma-surface-sunken: #f6f9fe; --uma-surface-muted: #dce6f6; --uma-surface-group: #dce6f6;
 			--uma-text-heading: #0e1c3a; --uma-text-muted: #2c3c5c; --uma-text-subtle: #4a5b7c; --uma-text-faint: #566789;
 			--uma-border: #a9bddd; --uma-border-strong: #7f9ccb; --uma-dash: #7a96c4;
 			--uma-control: #1d3d73; --uma-control-hover: #142c55; --uma-control-soft: #c4dbfb; --uma-control-border: #7f9ccb;
-			--uma-aux-bg: #ffffff; --uma-aux-border: #7f9ccb;
-			--uma-control-rim: 0 0 0 1px var(--uma-control);   /* 選んでいる塗りの部品は、ライトでも縁を 2px にして太さでも示す */
+			--uma-aux-bg: #ffffff; --uma-aux-border: var(--uma-ink);
 			--uma-surface-inverse: #1d3d73;
 			--exam-hl: #ffc21a; --exam-hl-shadow: none;
 			--exam-head-l: #1d3d73; --exam-head-m: #1d3d73; --exam-head-r: #1d3d73; --exam-head-line: #10264d;   /* 帯は濃い1色（紺） */
@@ -723,7 +735,7 @@
 		:root:not([data-theme="dark"]) body { --uma-text: #0e1c3a; }
 		:root[data-theme="dark"] {
 			--uma-page-ground: #171e2b;
-			--uma-glass-bg: #212b3c; --uma-card-border: #455a7c; --uma-card-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+			--uma-glass-bg: #212b3c; --uma-card-border: #455a7c;
 			--uma-panel-bg: #2a364b; --uma-panel-border: #51668b;
 			--uma-surface: #324058; --uma-option-border: #6379a0;
 			--uma-surface-sunken: #2a364b; --uma-surface-muted: #2f3d57; --uma-surface-group: #2f3d57;
@@ -731,8 +743,8 @@
 			--color-amber-500: oklch(76.9% 0.188 70.08); --color-emerald-500: oklch(69.6% 0.17 162.48); --uma-symbol-faint: #717d92; --exam-toggle-on-text: #ffffff;
 			--uma-border: #4a5e80; --uma-border-strong: #6379a0; --uma-dash: #7388ad;
 			--uma-control: #3466cc; --uma-control-hover: #3d72dc; --uma-control-text: #ffffff; --uma-control-edge: #8fb4f5;
-			--uma-control-rim: 0 0 0 1px #8fb4f5; --uma-control-mark: #f1f4fa; --uma-control-soft: #2f4a78; --uma-control-border: #6379a0;
-			--uma-aux-bg: #2c3a54; --uma-aux-border: #9db4dc;
+			--uma-control-mark: #f1f4fa; --uma-control-soft: #2f4a78; --uma-control-border: #6379a0;
+			--uma-aux-bg: #2c3a54; --uma-aux-border: var(--uma-ink);
 			--uma-surface-inverse: #f1f4fa; --uma-text-inverse: #212b3c;
 			--exam-badge-pink-bg: #57244e; --exam-badge-pink-text: #ffc2ec; --exam-badge-pink-line: #b45aa3;
 			--exam-badge-purple-bg: #3a2f78; --exam-badge-purple-text: #d6cfff; --exam-badge-purple-line: #7a6ad0;
@@ -750,22 +762,15 @@
 			--color-slate-400: #9aa8c0; --color-slate-500: #b3bed2; --color-slate-600: #c6cfdf; --color-slate-700: #d9e0ec;
 			--color-slate-800: #f1f4fa; --color-slate-900: #f6f8fc; --color-slate-950: #fafbfd;
 		}
-		/* ページの色をそのまま見せる */
-		body {
-			background-color: var(--uma-page-bg);
-			background-image: repeating-linear-gradient(115deg, var(--uma-page-stripe) 0px, var(--uma-page-stripe) 40px, transparent 40px, transparent 80px);
-			background-repeat: repeat; background-attachment: fixed;
-		}
-		:root[data-theme="dark"] body { background: var(--uma-page-ground); }
 		/* ヘッダーの帯と枠 */
 		.exam-header { background-image: linear-gradient(90deg, var(--exam-head-l) 0%, var(--exam-head-m) 50%, var(--exam-head-r) 100%); border-color: var(--exam-head-line); }
 		/* タイトルの強調黄 */
 		.exam-title .text-amber-400 { color: var(--exam-hl); text-shadow: var(--exam-hl-shadow); }
-		/* 帯は濃い1色（ぼかした丸は出さない）。題字と一言は明るい1色＋黄。ツール切り替え・画面の色のボタンは角 3px・影なし */
+		/* 帯は濃い1色（ぼかした丸は出さない）。題字と一言は明るい1色＋黄。ツール切り替え・画面の色のボタンは影なし */
 		.exam-header > [aria-hidden="true"] { display: none; }
 		.exam-title { background-image: none; color: var(--exam-head-ink); }
 		.exam-header .header-tagline { color: var(--exam-head-ink); opacity: .85; }
-		.exam-header #tool-dropdown-btn, .exam-header .theme-cycle-btn { border-radius: var(--uma-r-tool); box-shadow: none; background: var(--exam-head-btn); border-color: var(--exam-head-line); color: var(--exam-head-btn-ink); }
+		.exam-header #tool-dropdown-btn, .exam-header .theme-cycle-btn { border-radius: var(--uma-r-tool); box-shadow: none; background: var(--exam-head-btn); border-color: var(--uma-ink); color: var(--exam-head-btn-ink); }
 		/* カード */
 		.glass-card { background: var(--uma-glass-bg); box-shadow: var(--uma-card-shadow); }
 		/* パネル（カードの中の一段：「対象スキルの範囲」・一覧の開閉・②の入力の枠）とオプション（選べる箱） */
@@ -807,9 +812,10 @@
 		p > span.text-xs.font-medium.text-amber-400 { color: var(--exam-badge-gold-text); }
 		p > span.text-xs.font-medium.text-emerald-400 { color: var(--exam-badge-green-text); }
 		.text-\[var\(--uma-deco-strong\)\]\/70 { color: var(--uma-deco-strong); }
-		/* 結果の絞り込みのボタン（「すべて」など）の選んでいる塗り（Tailwind の bg-slate-900）は、黒系ではなく操作色 */
-		button.bg-slate-900 { background-color: var(--uma-control); color: var(--uma-control-text); box-shadow: inset 0 0 0 1px var(--uma-control-edge), var(--uma-control-rim); }
-		:root[data-theme="dark"] button.bg-slate-900.text-white { color: var(--uma-control-text); }
+		/* 結果の絞り込みのボタン（「すべて」など）。線は内側に描く（大きさを変えない）。選んでいるもの（Tailwind の bg-slate-900）は塗り */
+		.rc-pills button { background-color: var(--uma-aux-bg); color: var(--uma-text-heading); box-shadow: inset 0 0 0 1px var(--uma-ink); }
+		.rc-pills button:hover { background-color: var(--uma-surface-muted); }
+		.rc-pills button.bg-slate-900, :root[data-theme="dark"] .rc-pills button.bg-slate-900.text-white { background-color: var(--uma-sel-bg); color: var(--uma-sel-ink); box-shadow: none; }
 		/* ② 画像をアップロード（special.html と同じ値）
 		   親A／親Bセットのタブの色。special の <style> の .person-col-blue / .person-col-red と同じ値を、
 		   共有部品の色付きタブ（css/shell.css の .uma-subtab--tinted）の変数へ写す（exam は結果の表にこの色を使っていないので、タブの分だけ持つ） */
@@ -865,8 +871,8 @@
 		.ocr-busy-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
 		.ocr-busy-text { overflow: hidden; text-overflow: ellipsis; }
 		.ocr-busy-pct { flex: none; font-variant-numeric: tabular-nums; }
-		.ocr-busy-track { display: block; height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--uma-control-text) 28%, transparent); }
-		.ocr-busy-fill { display: block; height: 100%; border-radius: 2px; background: var(--uma-control-text); transition: width .3s; }
+		.ocr-busy-track { display: block; height: 4px; overflow: hidden; background: color-mix(in srgb, var(--uma-control-text) 28%, transparent); }
+		.ocr-busy-fill { display: block; height: 100%; background: var(--uma-control-text); transition: width calc(.3s * var(--uma-motion)); }
 		.ocr-spin { flex: none; width: 16px; height: 16px; animation: ocr-spin 1s linear infinite; }
 		@keyframes ocr-spin { to { transform: rotate(360deg); } }
 		/* 動画の取り込み。special.html の③の動画の入口・流れと同じ作り・同じ値。
@@ -906,7 +912,7 @@
 		body[data-upload-mode="video"] .video-pick-btn, body[data-upload-mode="video"] .video-capture-btn { display: flex; }
 		.upload-set-panel.cap-on .video-pick-row { display: none; }
 		.cap-box { display: flex; align-items: stretch; gap: 16px; padding: 12px; margin: 0 0 8px; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-lg); background: var(--uma-surface); }
-		.cap-video { flex: none; height: 200px; aspect-ratio: 984 / 1804; position: relative; border: 1px solid var(--uma-border); border-radius: 4px; overflow: hidden; background: var(--uma-surface-muted); }
+		.cap-video { flex: none; height: 200px; aspect-ratio: 984 / 1804; position: relative; border: 1px solid var(--uma-border); border-radius: var(--uma-r-tool); overflow: hidden; background: var(--uma-surface-muted); }
 		.cap-video video { display: block; width: 100%; height: 100%; object-fit: contain; }
 		.cap-frame { position: absolute; box-sizing: border-box; border: 2px solid #0a7cff; pointer-events: none; }
 		body.cap-side .cap-video { position: fixed; z-index: 40; top: 16px; right: 16px; width: var(--cap-side-w); height: var(--cap-side-h); }
@@ -953,7 +959,7 @@
 		.video-busy { opacity: .55; pointer-events: none; }
 		.video-tile { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--uma-border); border-radius: var(--uma-r-tool); background: var(--uma-surface); font-size: 12px; font-weight: 700; color: var(--uma-text-heading); grid-column: 1 / -1; text-align: left; cursor: pointer; }
 		.video-tile:hover { background: var(--uma-surface-sunken); }
-		.video-tile img { width: 44px; height: 32px; object-fit: cover; border-radius: 4px; border: 1px solid var(--uma-border); }
+		.video-tile img { width: 44px; height: 32px; object-fit: cover; border-radius: var(--uma-r-tool); border: 1px solid var(--uma-border); }
 		.video-tile small { margin-left: auto; font-weight: 600; color: var(--uma-text-subtle); font-size: 11px; }
 		.upload-set-panel.video-has-result { border-color: transparent !important; }
 		.video-result { margin: 16px 0 12px; }
@@ -978,12 +984,10 @@
 		.adv-opts-panel { margin-top: var(--uma-sp-1); padding: var(--uma-sp-2); border: 1px solid var(--uma-border); border-radius: var(--uma-r-xl); background: var(--uma-surface-sunken); }
 		.adv-opts-panel[hidden] { display: none; }
 		.adv-opts-title { margin: 0 0 var(--uma-sp-1); font-size: 11px; font-weight: 700; color: var(--uma-text-subtle); }
-		/* ページの地は無地（縞を出さない）。
-		   入れ物（カードの中のパネル・セットの箱・結合画像の設定の箱）は枠も角丸も持たない面（枠の太さは残して透明に。大きさ・場所を変えないため）。
+		/* 入れ物（カードの中のパネル・セットの箱・結合画像の設定の箱）は枠も角丸も持たない面（枠の太さは残して透明に。大きさ・場所を変えないため）。
 		   カードそのものは css/common.css の .glass-card。①の開閉の箱（一覧・コピー）は地を持たず、上に罫線1本の行（最後の行は下にも）。
 		   下の実行の欄は影なし・上に 2px の線。
 		   取り込み中・進み具合の箱は面と操作色の帯、めろっぷ・高度な解析オプションの箱は面。入力欄（textarea）は押せる部品なので枠を残す */
-		body { background-image: none; }
 		.glass-card .bg-slate-50\/50:not(textarea), .glass-card .upload-set-panel, .glass-card .stitch-show { border-color: transparent; border-radius: 0; }
 		.glass-card details.exam-fold { background: transparent; border-color: var(--uma-rule) transparent transparent; border-radius: 0; }
 		.glass-card details.exam-fold:not(:has(~ details.exam-fold)) { border-bottom-color: var(--uma-rule); }
@@ -997,20 +1001,56 @@
 		:is(#video-progress, .sr-video-progress) > div:first-child svg { color: var(--uma-control-mark); }
 		:is(#video-progress, .sr-video-progress) > div:nth-child(2) { background: var(--uma-rule); border-radius: 0; }
 		:is(#video-progress, .sr-video-progress) .video-prog-bar { background: var(--uma-control-mark); border-radius: 0; }
-		/* ツール切り替えのメニューは角なし・押せる部品と同じ線（影は浮いた合図として残す）。
-		   知らせ（#toast）は角 3px。引き出し・小窓は css/shell.css と core */
+		/* ツール切り替えのメニューは角なし・押せる部品と同じ線・影なし。引き出し・小窓は css/shell.css と core */
 		#tool-dropdown-menu { border-radius: 0; border-color: var(--uma-rule-strong); }
 		#tool-dropdown-menu > :is(div, a) { border-radius: 0; }
 		#toast { border-radius: var(--uma-r-tool); }
-		/* 道具の部品（ボタン・入力欄・選ぶ箱・札・「?」・✕）は角 3px。押せない部品は薄くせず灰で示す。
+		/* ===== 形・線・動き（方眼ノート。special.html と exam.html で同じ値）=====
+		   角は直角・影なし・動きなし。区切りは太い横線、地は 10px の方眼、ボタンの線は見出しの字の色。
+		   選んだ印（どれか1つを選ぶもの）は --uma-sel-bg の塗り。丸（段の番号・右下の丸ボタン・未読の点）と、結合画像の設定の模式図は対象にしない */
+		:root {
+			--uma-r-tool: 0px; --uma-r-sm: 0px; --uma-r-md: 0px; --uma-r-lg: 0px; --uma-r-xl: 0px; --uma-r-count: 0px;
+			--radius-sm: 0px; --radius-md: 0px; --radius-lg: 0px; --radius-xl: 0px; --radius-2xl: 0px; --radius-3xl: 0px;
+			--uma-motion: 0; --default-transition-duration: 0s;
+			--uma-shadow-1: 0 0 0 0 transparent; --uma-shadow-2: 0 0 0 0 transparent; --uma-shadow-3: 0 0 0 0 transparent; --uma-fab-shadow: 0 0 0 0 transparent;
+			--uma-control-rim: 0 0 0 0 transparent; --uma-skillpanel-shadow: none;
+			--uma-ink: var(--uma-text-heading);
+			--uma-sel-bg: var(--uma-ink); --uma-sel-ink: var(--uma-surface);
+			--uma-grid-line: rgba(60, 90, 70, .1);
+			--uma-grid: linear-gradient(var(--uma-grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--uma-grid-line) 1px, transparent 1px);
+			--uma-block-rule: inset 0 -2px 0 var(--uma-ink);
+		}
+		:root[data-theme="dark"] { --uma-grid-line: rgba(200, 230, 210, .07); }
+		body, .glass-card, .uma-drawer-body { background-image: var(--uma-grid); background-size: 10px 10px; }
+		.glass-card { --uma-card-shadow: none; }
+		/* 見出しの字間。題は、空けたぶん字を小さくして前と同じ幅に収める（UmaStar と同じ大きさ） */
+		.exam-header h1, .uma-drawer-header :is(h2, h3), .uma-popover-title, .help-title, .notice-dialog :is(h2, h3) { letter-spacing: .08em; }
+		/* ボタンの線 */
+		.uma-popover-close { box-shadow: inset 0 0 0 1px var(--uma-ink); }
+		/* 本育成・因子選択・取り込みの部品の規則は、あとから <style> で足されるので、body を付けて勝たせる */
+		body :is(.upload-mode, .stitch-cols, .stitch-persons-seg, .sr-cols, .fs-cols, .effect-mode-btn, .cursor-mode-btn) { border-color: var(--uma-ink); }
+		body :is(.upload-mode-btn:last-child, .stitch-cols-btn + .stitch-cols-btn, .sr-cols-btn + .sr-cols-btn) { border-left-color: var(--uma-ink); }
+		.glass-card .rounded-full.text-xs { border-radius: var(--uma-r-tool); }
+		#result-drawer-close { border-color: var(--uma-ink); }
+		/* 選んだ印 */
+		body :is(.upload-mode-btn, .stitch-cols-btn, .sr-cols-btn, .fs-col, .effect-mode-btn, .cursor-mode-btn)[aria-pressed="true"] { background: var(--uma-sel-bg); color: var(--uma-sel-ink); }
+		/* 入れ物は下の太い線、表は外まわりの線 */
+		.glass-card :is(.bg-slate-50\/50:not(textarea, details), .upload-set-panel, .stitch-show, .sr-show, .cap-box, #melop-mode-wrap) { box-shadow: var(--uma-block-rule); }
+		body #result-drawer #stat-grid, #exam-highlight { box-shadow: var(--uma-block-rule); }
+		.rc-tbl-wrap { box-shadow: 0 0 0 1px var(--uma-ink); }
+		/* 暗い幕なしで浮く小窓とメニュー・右下の項目は、影の代わりに線で地と分ける */
+		.uma-popover, #tool-dropdown-menu, .uma-fab-item { border-color: var(--uma-ink); }
+		#tool-dropdown-menu, #toast { box-shadow: none; }
+		:is(.shadow-2xs, .shadow-xs, .shadow-sm) { --tw-shadow: 0 0 #0000; }
+		/* 道具の部品（ボタン・入力欄・選ぶ箱・札・「?」・✕）は角 --uma-r-tool。押せない部品は薄くせず灰で示す。
 		   ゲーム由来の印と合図の丸（段の番号・右下の丸ボタン・未読の点・「!」）は丸のまま。結合画像の設定の模式図は対象にしない。
-		   Tailwind の角丸のクラスを持つボタン・入力欄・警告の箱は、ここでまとめて 3px にする（ツール切り替えのメニューの中は角なし・アイコンの地は 3px） */
+		   Tailwind の角丸のクラスを持つボタン・入力欄・警告の箱は、ここでまとめて --uma-r-tool にする */
 		:is(button, a, select, textarea, input):is(.rounded-lg, .rounded-xl):not(:where(#tool-dropdown-menu *)), label.upload-add { border-radius: var(--uma-r-tool); }
 		.rounded-xl:is(.bg-amber-50, .bg-red-50) { border-radius: var(--uma-r-tool); }
 		#tool-dropdown-menu > button { border-radius: 0; }
 		#tool-dropdown-menu .w-7.h-7 { border-radius: var(--uma-r-tool); }
 		#tool-dropdown-menu span.rounded { border-radius: 0; }
-		/* 字を持たない箱の角（面・画像とも 3px）。枠は太さを残して色だけ透明にする（大きさ・場所を変えないため）。
+		/* 字を持たない箱の角（面・画像とも --uma-r-tool）。枠は太さを残して色だけ透明にする（大きさ・場所を変えないため）。
 		   641px 以上のタイトルは、角の無い平らな帯（幅は下のエリアと同じ。枠は下の線だけ）。
 		   セットごとの箱は左の人の色の線だけ残す。結合画像の設定の模式図の紙は対象にしない（角 6px） */
 		@media (min-width: 641px) {
@@ -1075,12 +1115,12 @@
 			#result-drawer [data-person-group] { display: grid; grid-template-columns: 2.7em minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: 4px; padding: 0; border-radius: 0; background: transparent; }
 			#result-drawer [data-person-group] > p { margin: 0; line-height: 14px; }
 			#result-drawer [data-person-group] .hl-cards { display: contents; }
-			#result-drawer .hl-card--center { display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 1px 4px; border-radius: 3px; }
+			#result-drawer .hl-card--center { display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 1px 4px; border-radius: var(--uma-r-tool); }
 			#result-drawer .hl-card--center p { margin: 0; line-height: 14px; }
 			#result-drawer .hl-card--center p:last-child { font-size: 13px; line-height: 17px; }
 			#result-drawer .hl-card--center p:last-child span { font-size: 11px; }
 			/* シナリオ因子・遺伝子の一覧は人の行の下に幅いっぱいで置く。見出しは一覧の左（1行減らす） */
-			#result-drawer [data-hl-card] { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 6px; padding: 1px 4px; border-radius: 6px; }
+			#result-drawer [data-hl-card] { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 6px; padding: 1px 4px; border-radius: var(--uma-r-tool); }
 			#result-drawer [data-hl-card] p { margin: 0; line-height: 14px; }
 			/* 親Aセット＋親Bセットは同じ行に2列で並べる。sp70緑・緑の見出しは各セットの最初の人にだけ出す（列がそろう小さな表の形）。文字は 10px */
 			#result-drawer #exam-highlight-grid.hl-sets-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
@@ -1088,7 +1128,7 @@
 			#result-drawer #exam-highlight-grid.hl-sets-2 > div > p { font-size: 10px; line-height: 13px; }
 			#result-drawer .hl-sets-2 [data-person-group] { grid-template-columns: 22px minmax(0, 0.6fr) minmax(0, 1fr); gap: 1px; }
 			#result-drawer .hl-sets-2 [data-person-group] > p { font-size: 10px; line-height: 13px; white-space: nowrap; }
-			#result-drawer .hl-sets-2 .hl-card--center { flex-direction: column; align-items: center; padding: 0; border-radius: 3px; }
+			#result-drawer .hl-sets-2 .hl-card--center { flex-direction: column; align-items: center; padding: 0; border-radius: var(--uma-r-tool); }
 			#result-drawer .hl-sets-2 .hl-card--center p { font-size: 10px; line-height: 13px; white-space: nowrap; }
 			#result-drawer .hl-sets-2 .hl-card--center p:last-child { font-size: 13px; line-height: 15px; }
 			#result-drawer .hl-sets-2 .hl-card--center p:last-child span { font-size: 10px; }
@@ -1207,12 +1247,12 @@
 			#result-drawer [data-person-group] { display: grid; grid-template-columns: 2.7em repeat(4, minmax(0, 1fr)); align-items: center; gap: 2px 4px; padding: 0; border-radius: 0; background: transparent; }
 			#result-drawer [data-person-group] > p { margin: 0; line-height: 14px; }
 			#result-drawer [data-person-group] .hl-cards { display: contents; }
-			#result-drawer .hl-card--center { grid-column: span 2; display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 0 4px; border-radius: 3px; }
+			#result-drawer .hl-card--center { grid-column: span 2; display: flex; flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 4px; padding: 0 4px; border-radius: var(--uma-r-tool); }
 			#result-drawer .hl-card--center p { margin: 0; line-height: 14px; }
 			#result-drawer .hl-card--center p:last-child { font-size: 13px; line-height: 17px; }
 			#result-drawer .hl-card--center p:last-child span { font-size: 11px; }
 			/* シナリオ因子・遺伝子の一覧は人の行の下に上下で。見出しは一覧の左 */
-			#result-drawer [data-hl-card] { grid-column: 2 / span 4; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 6px; padding: 0 4px; border-radius: 6px; }
+			#result-drawer [data-hl-card] { grid-column: 2 / span 4; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 6px; padding: 0 4px; border-radius: var(--uma-r-tool); }
 			#result-drawer [data-hl-card] p { margin: 0; line-height: 14px; }
 			#result-drawer #exam-highlight > p { margin-top: 3px; line-height: 14px; }
 
@@ -1433,6 +1473,9 @@
 			</button>
 			<div class="notice-body">
 
+				<!-- 「因子選択」の取り込みのお知らせ。文面・画像は js/announce.js の FSEL.exam が持つ。openUiNotice('fsel') が中身を作る -->
+				<div id="ui-notice-body-fsel" hidden></div>
+
 				<!-- 動画で取り込み（βテスト）のお知らせ。文面・画像は js/announce.js の VIDEO.exam が持つ。openUiNotice('video') が中身を作る -->
 				<div id="ui-notice-body-video" hidden></div>
 
@@ -1458,7 +1501,7 @@
 					<span class="step-tab-num" aria-hidden="true">1</span>
 					<span id="step1-title" class="step-tab-label">対象スキル</span>
 					<!-- 対象の種数。範囲・因子・遺伝子を既定から変えていれば「（調整あり）」。updateSkillCountDisplays() が書く -->
-					<span id="step1-skill-badge" class="step-tab-badge step-tab-badge--accent">135種</span>
+					<span id="step1-skill-badge" class="step-tab-badge step-tab-badge--accent">137種</span>
 				</button>
 				<button type="button" role="tab" class="step-tab" id="step-tab-2"
 					aria-controls="step-panel-2" aria-selected="false" tabindex="-1" onclick="selectStepTab(2)">
@@ -1523,14 +1566,14 @@
 							onmouseenter="previewScopeDetail('default')" onmouseleave="previewScopeDetail(null)">
 							<input type="radio" id="scope-mode-default" name="target-scope-mode" value="default" class="mt-0.5 accent-[var(--uma-control)] cursor-pointer" onchange="setTargetScopeMode('default')" onfocus="previewScopeDetail('default')" onblur="previewScopeDetail(null)" checked />
 							<span>
-								<span class="block text-xs font-semibold text-slate-800">既定<span class="whitespace-nowrap">（<span id="scope-count-default">135</span>種）</span></span>
+								<span class="block text-xs font-semibold text-slate-800">既定<span class="whitespace-nowrap">（<span id="scope-count-default">137</span>種）</span></span>
 							</span>
 						</label>
 						<label for="scope-mode-expanded" class="flex items-start gap-2 rounded-lg border border-slate-200 bg-white p-2.5 cursor-pointer hover:border-[var(--uma-control-border)] transition-all"
 							onmouseenter="previewScopeDetail('expanded')" onmouseleave="previewScopeDetail(null)">
 							<input type="radio" id="scope-mode-expanded" name="target-scope-mode" value="expanded" class="mt-0.5 accent-[var(--uma-control)] cursor-pointer" onchange="setTargetScopeMode('expanded')" onfocus="previewScopeDetail('expanded')" onblur="previewScopeDetail(null)" />
 							<span>
-								<span class="block text-xs font-semibold text-slate-800">対象を広げる<span class="whitespace-nowrap">（<span id="scope-count-expanded">140</span>種）</span></span>
+								<span class="block text-xs font-semibold text-slate-800">対象を広げる<span class="whitespace-nowrap">（<span id="scope-count-expanded">142</span>種）</span></span>
 								<span class="scope-sub block text-[11px] text-slate-500 mt-0.5">既定に5種を足します</span>
 							</span>
 						</label>
@@ -1538,7 +1581,7 @@
 							onmouseenter="previewScopeDetail('curated')" onmouseleave="previewScopeDetail(null)">
 							<input type="radio" id="scope-mode-curated" name="target-scope-mode" value="curated" class="mt-0.5 accent-[var(--uma-control)] cursor-pointer" onchange="setTargetScopeMode('curated')" onfocus="previewScopeDetail('curated')" onblur="previewScopeDetail(null)" />
 							<span>
-								<span class="block text-xs font-semibold text-slate-800">対象を絞る<span class="whitespace-nowrap">（<span id="scope-count-curated">123</span>種）</span></span>
+								<span class="block text-xs font-semibold text-slate-800">対象を絞る<span class="whitespace-nowrap">（<span id="scope-count-curated">125</span>種）</span></span>
 								<span class="scope-sub block text-[11px] text-slate-500 mt-0.5">既定から12種を外します</span>
 							</span>
 						</label>
@@ -1592,7 +1635,7 @@
 						<i data-lucide="list" class="w-4 h-4 text-slate-500"></i>
 						<!-- 「＋シナリオ因子N種」などは、選んでいるときだけ出す（updateSkillCountDisplays が書く）。
 						     一覧には因子・遺伝子の行も並ぶが、種数はスキルと分けて示す。 -->
-						<span>対象スキル<span id="registry-skill-count">135</span>種<span id="registry-factor-count"></span>の一覧を確認する</span>
+						<span>対象スキル<span id="registry-skill-count">137</span>種<span id="registry-factor-count"></span>の一覧を確認する</span>
 					</span>
 					<i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
 				</summary>
@@ -1655,6 +1698,8 @@
 
 			<!-- 本育成結果。タブ「本育成結果」を選んでいる間だけ見せる。中身は js/skill-result.js（special.html と同じ） -->
 			<div id="skillres-wrap" class="mb-4" hidden></div>
+			<!-- 因子選択（js/factor-select-panel.js が中身を作る） -->
+			<div id="fsel-wrap" class="mb-4" hidden></div>
 
 			<!-- 画質警告表示（対象外として除外した画像がある場合） -->
 			<div id="quality-warn-wrap" class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 whitespace-pre-line flex gap-2">
@@ -2073,7 +2118,7 @@
 		 * 【恒久ルールの例外】
 		 * common.js / special.html は「スキルリストの内容を決め打ちしない」という決まりを持つ。
 		 * このファイルだけは、対象スキルが固定された技能試験に特化したツールなので、
-		 * おいもさんの承認を得た例外として、対象スキル（135種）の名前をここに書いている。
+		 * おいもさんの承認を得た例外として、対象スキル（137種）の名前をここに書いている。
 		 * （このような例外を増やすときは、その都度おいもさんに確認すること。）
 		 *
 		 * 【持ち方】
@@ -2090,7 +2135,7 @@
 		 * 名前とマスターの食い違いは npm run test:norm が見張る
 		 * （normalizeText 後の文字列がマスターと一致しなければ落ちる）。
 		 * ============================================================ */
-		// 既定の対象は「ツールの効率のデータ（data/skill-efficiency.json）で効率 4.40 以上のスキル」で135種。
+		// 既定の対象は「ツールの効率のデータ（data/skill-efficiency.json）で効率 4.40 以上のスキル」で137種。
 		// 狼煙を上げて（ex-1700）と 閃脚気鋭・序（ex-1714）はマスターに無い拡張スキルで、id は data/extended-skills.json の独自ID（名前の照合は test:norm が拡張スキルの名前で見る）。
 		// 末尾に足さず、ゲーム内の並び（data/skill-display-order.json）の位置に入れる（一覧・コピー・表の並びがゲーム内の並びで揃うように）。
 		// 閃脚気鋭・破（ex-1731）は 閃脚気鋭・序 とヒントLvを共有する上位の白（◎と同じ扱い）なので入れない（C-433）。
@@ -2224,6 +2269,9 @@
 		{ id: '404', name: '勝負勘' },
 		{ id: 'ex-1700', name: '狼煙を上げて' },
 		{ id: 'ex-1714', name: '閃脚気鋭・序' },
+		// 2026-12-28（T370）: 同じ決まりで 芝直線〇・芝コーナー〇（効率 6.17）を足して137種。
+		{ id: 'ex-1735', name: '芝直線〇' },
+		{ id: 'ex-1736', name: '芝コーナー〇' },
 		{ id: '441', name: '右回りの目覚め' },
 		{ id: '440', name: '左回りの目覚め' },
 		{ id: '442', name: '春の目覚め' },
@@ -2271,9 +2319,9 @@
 		 * 対象スキルの範囲（軸1）と シナリオ因子（軸2）
 		 *
 		 * 軸1（排他4択・targetScopeMode）
-		 *   'default'    … EXAM_SKILL_LIST の135種そのまま（既定）
-		 *   'expanded'   … 135種 ＋ EXPANDED_EXTRA_SKILL_LIST の5種
-		 *   'curated'    … 135種 − CURATED_EXCLUDED_IDS の12種
+		 *   'default'    … EXAM_SKILL_LIST の137種そのまま（既定）
+		 *   'expanded'   … 137種 ＋ EXPANDED_EXTRA_SKILL_LIST の5種
+		 *   'curated'    … 137種 − CURATED_EXCLUDED_IDS の12種
 		 *   'efficiency' … 効率の区間で選んだスキル
 		 * 軸2（独立・selectedScenarioFactors）
 		 *   SCENARIO_INHERITANCE_FACTORS の24件から選んだぶんを、軸1の状態に
@@ -2282,14 +2330,14 @@
 		 * 内部の識別子は優劣を含まない中立な名前にすること（default / expanded /
 		 * curated / efficiency / scenarioFactors）。画面の呼び名が変わってもこの識別子は変えない。
 		 *
-		 * EXAM_SKILL_LIST（135種）自体は固定で、足し引きはすべて
-		 * この下の定数と rebuildSkillList() で行う。135件という数は
+		 * EXAM_SKILL_LIST（137種）自体は固定で、足し引きはすべて
+		 * この下の定数と rebuildSkillList() で行う。137件という数は
 		 * tests/ocr/check-normalization.mjs が見張っている。
 		 * ============================================================ */
 
-		// 対象拡張（'expanded'）で足す5種。マスター445種にはあるが135種には無いもの。
+		// 対象拡張（'expanded'）で足す5種。マスター445種にはあるが137種には無いもの。
 		// id はマスター（uma-skill-deck-skills.json）のID。名前はマスターの表記と同じ
-		// （〇・括弧の食い違いが無いので、135種のような読み替えは要らない）。
+		// （〇・括弧の食い違いが無いので、137種のような読み替えは要らない）。
 		const EXPANDED_EXTRA_SKILL_LIST = [
 			{ id: '37', name: '集中力' },
 			{ id: '93', name: '仕掛け準備' },
@@ -2298,7 +2346,7 @@
 			{ id: '161', name: '前列狙い' }
 		];
 
-		// 絞り込み（'curated'）で135種から外す12種（マスターID）。
+		// 絞り込み（'curated'）で137種から外す12種（マスターID）。
 		// 名前ではなくIDで持つのは、exam の表記（トリック(前)＝半角括弧）と
 		// マスターの表記（トリック（前）＝全角括弧）の食い違いを避けるため。
 		const CURATED_EXCLUDED_IDS = [
@@ -2323,7 +2371,7 @@
 		 * UmaSkill Deck も uma-skill-deck-core.js からこの同じファイルを読む）。
 		 * （素材フォルダの reference/ はスキルセットOCR系の正本置き場なので混ぜない）
 		 * ここにあるのはその写しで、exam.html が file:// でも単体で動く性質を
-		 * 保つため（135種を埋め込んでいるのと同じ理由。冒頭のコメント参照）。
+		 * 保つため（137種を埋め込んでいるのと同じ理由。冒頭のコメント参照）。
 		 * 正本・core の写し・ここの写しの3者の食い違いは npm run test:norm が見張る。
 		 * ※ ここは名前だけを持つ。id は Deck 側（保存済みシートが指す鍵）の都合なので
 		 *   正本と core だけが持ち、exam は名前で受け渡す（Deck が名前からIDへ解決する）。
@@ -2372,7 +2420,7 @@
 		 * skillList が差し替わっても、sp70緑・緑59種の集計が数え落とさないための備え。
 		 * ------------------------------------------------------------ */
 		// ①の「一覧を確認する」の表示の並び（スキルの既定の並び＝ゲーム内の並び）。
-		// 正本は data/skill-display-order.json。exam は core を読まず file:// でも動く決まりなので、一覧に出る名前（135種・広げる5種・
+		// 正本は data/skill-display-order.json。exam は core を読まず file:// でも動く決まりなので、一覧に出る名前（137種・広げる5種・
 		// シナリオ因子・遺伝子）をこの順で埋め込む。食い違いは test:norm が見張る。**この並びを使うのは一覧の表示だけ**
 		// （コピー・②の表・結合画像・sp70緑・緑59種は、EXAM_SKILL_LIST などの並び）。
 		const EXAM_REGISTRY_DISPLAY_ORDER = [
@@ -2398,14 +2446,14 @@
 			'無三', 'ダート直線〇', 'ダートコーナー〇', '熱狂的', '光差す方へ', '駆け降り',
 			'登竜門', '影を追って', '精神力', '弾ける足取り', '急降下', '華麗な足取り',
 			'余勢を駆って', 'サンタアニタパークレース場〇', 'デルマーレース場〇', '実直な走り', 'ポイントマン', '勝負勘',
-			'狼煙を上げて', '閃脚気鋭・序', 'URAシナリオ', 'アオハル杯シナリオ', 'クライマックスシナリオ', 'グランドライブシナリオ',
-			'グランドマスターズシナリオ', "L'Arcシナリオ", 'U.A.F.シナリオ・スフィア', 'U.A.F.シナリオ・ファイト', 'U.A.F.シナリオ・フリー', '豊食祭シナリオ・にんじん',
-			'豊食祭シナリオ・にんにく', '豊食祭シナリオ・じゃがいも', '豊食祭シナリオ・唐辛子', '豊食祭シナリオ・いちご', 'メカウマ娘シナリオ・SPD', 'メカウマ娘シナリオ・STM',
-			'メカウマ娘シナリオ・POW', 'メカウマ娘シナリオ・GUTS', 'メカウマ娘シナリオ・WIT', 'Legendsシナリオ', '無人島シナリオ', '温泉郷シナリオ',
-			'Dreamsシナリオ', 'トレセン軒シナリオ', '駿大祭シナリオ', '芝の遺伝子', 'ダートの遺伝子', '短距離の遺伝子',
-			'マイルの遺伝子', '中距離の遺伝子', '長距離の遺伝子', '逃げの遺伝子', '先行の遺伝子', '差しの遺伝子',
-			'追込の遺伝子', '右回りの目覚め', '左回りの目覚め', '春の目覚め', '夏の目覚め', '秋の目覚め',
-			'冬の目覚め'
+			'狼煙を上げて', '閃脚気鋭・序', '芝直線〇', '芝コーナー〇', 'URAシナリオ', 'アオハル杯シナリオ',
+			'クライマックスシナリオ', 'グランドライブシナリオ', 'グランドマスターズシナリオ', "L'Arcシナリオ", 'U.A.F.シナリオ・スフィア', 'U.A.F.シナリオ・ファイト',
+			'U.A.F.シナリオ・フリー', '豊食祭シナリオ・にんじん', '豊食祭シナリオ・にんにく', '豊食祭シナリオ・じゃがいも', '豊食祭シナリオ・唐辛子', '豊食祭シナリオ・いちご',
+			'メカウマ娘シナリオ・SPD', 'メカウマ娘シナリオ・STM', 'メカウマ娘シナリオ・POW', 'メカウマ娘シナリオ・GUTS', 'メカウマ娘シナリオ・WIT', 'Legendsシナリオ',
+			'無人島シナリオ', '温泉郷シナリオ', 'Dreamsシナリオ', 'トレセン軒シナリオ', '駿大祭シナリオ', '芝の遺伝子',
+			'ダートの遺伝子', '短距離の遺伝子', 'マイルの遺伝子', '中距離の遺伝子', '長距離の遺伝子', '逃げの遺伝子',
+			'先行の遺伝子', '差しの遺伝子', '追込の遺伝子', '右回りの目覚め', '左回りの目覚め', '春の目覚め',
+			'夏の目覚め', '秋の目覚め', '冬の目覚め'
 		];
 		const EXAM_SKILL_NAMES = EXAM_SKILL_LIST.map(s => s.name);
 		const EXPANDED_EXTRA_SKILL_NAMES = EXPANDED_EXTRA_SKILL_LIST.map(s => s.name);
@@ -2502,7 +2550,7 @@
 		 *      （nearestScenarioFactor）。元画像のOCRが「アオハル杓シナリオ」のように
 		 *      1文字違いでしか読めないことがあり、①だけでは落ちるため。
 		 *
-		 * 判定は元画像のOCRで行う（結合画像は使わない）。白スキル135種側の判定には触らない。
+		 * 判定は元画像のOCRで行う（結合画像は使わない）。白スキル137種側の判定には触らない。
 		 * common.js を変えずに済ませるため、照合の中ではなくここで落としている。
 		 */
 		// run … 押した時点のスナップショット（captureRun）。渡されればそのシナリオ因子の選択を見る。
@@ -2538,14 +2586,14 @@
 		 *
 		 * 正本は data/aptitude-genes.json（シナリオ因子と同じ追加カタログの置き場）。
 		 * ここにあるのはその写しで、exam.html が file:// でも単体で動く性質を保つため
-		 * （135種・シナリオ因子24種を埋め込んでいるのと同じ理由。冒頭のコメント参照）。
+		 * （137種・シナリオ因子24種を埋め込んでいるのと同じ理由。冒頭のコメント参照）。
 		 * 10件のために fetch の配線は増やさない。正本との食い違いは npm run test:norm が見張る。
 		 * ※ ここも名前だけを持つ。id は Deck 側（保存済みシートが指す鍵）の都合なので
 		 *   正本と core だけが持ち、exam は名前で受け渡す。
 		 *
 		 * 白スキル445種のマスターとは別カテゴリなので examSkillId() では引けない
 		 * （＝ sp70緑・緑59種の集計には一切入らない）。シナリオ因子とも別枠で数える
-		 * （並記。「対象スキル135種＋シナリオ因子24種＋遺伝子10種」）。
+		 * （並記。「対象スキル137種＋シナリオ因子24種＋遺伝子10種」）。
 		 *
 		 * **照合は完全一致のみ**。理由は下の APTITUDE_GENE_NEAR_LIMIT を参照。
 		 * ------------------------------------------------------------ */
@@ -2664,7 +2712,7 @@
 		// skillOnlyList … 「スキル」と付く数を数えるのはこちら（因子も遺伝子も含めない）。
 		// factorOnlyList… 選んでいるシナリオ因子だけ。因子の数はここから出す。
 		// geneOnlyList  … 選んでいる遺伝子だけ。遺伝子の数はここから出す。
-		// **数え分けは合算せず並記する**（「対象スキル135種＋シナリオ因子24種＋遺伝子10種」）。
+		// **数え分けは合算せず並記する**（「対象スキル137種＋シナリオ因子24種＋遺伝子10種」）。
 		// 選ぶときに2つに分けているのだから、数えるときも分ける。
 		// 4つは rebuildSkillList() が同時に作り直す（片方だけ古い、が起きないように）。
 		let skillList = EXAM_SKILL_NAMES.slice();
@@ -2690,7 +2738,7 @@
 		/* ------------------------------------------------------------
 		 * 軸1（対象スキルの範囲）・軸2（シナリオ因子）・軸3（遺伝子）の状態
 		 *
-		 * EXAM_SKILL_LIST（135種）は固定値のまま変更せず、足し引きはすべてこの3つの軸で行う。
+		 * EXAM_SKILL_LIST（137種）は固定値のまま変更せず、足し引きはすべてこの3つの軸で行う。
 		 * 照合と結果の表が参照する skillList / skillIndex は、3つの軸を反映して
 		 * rebuildSkillList() が都度作り直す（影響を skillList の中身の差し替えだけに閉じ込める）。
 		 * ------------------------------------------------------------ */
@@ -2732,7 +2780,7 @@
 		 *   'gene'    … 遺伝子 10種
 		 *   'added'   … 「対象を広げる」で足した5種（そのモードのときだけ）
 		 *   'removed' … 「対象を絞る」で外した12種（そのモードのときだけ）
-		 *   null      … 135種の外・選んでいないシナリオ因子など（印を付けない）
+		 *   null      … 137種の外・選んでいないシナリオ因子など（印を付けない）
 		 *
 		 * 軸1は排他なので、'added' と 'removed' が同時に現れることはない。
 		 * ------------------------------------------------------------ */
@@ -2838,7 +2886,7 @@
 			const m = mode || targetScopeMode;
 			if (m === 'expanded') return EXAM_SKILL_NAMES.concat(EXPANDED_EXTRA_SKILL_NAMES);
 			if (m === 'curated') return EXAM_SKILL_NAMES.filter(n => !CURATED_EXCLUDED_ID_SET.has(examSkillId(n)));
-			// 'efficiency'（効率で選ぶ）も135種を返す。判定結果の表と「★の数をコピー」は135種の並びのまま変えないため
+			// 'efficiency'（効率で選ぶ）も137種を返す。判定結果の表と「★の数をコピー」は137種の並びのまま変えないため
 			// （効率の対象の照合は拡張モードの辞書で別に行う。effPersonItems）
 			return EXAM_SKILL_NAMES.slice();
 		}
@@ -2879,7 +2927,7 @@
 		}
 
 		// 実際に照合・表示・コピーで使う対象スキル。
-		// 並びは「軸1の基準リスト → シナリオ因子 → 遺伝子」。既定の135種の並びは動かさない
+		// 並びは「軸1の基準リスト → シナリオ因子 → 遺伝子」。既定の137種の並びは動かさない
 		// （利用者のスプレッドシート側の照合が黙って外れないため）。
 		// シナリオ因子も遺伝子もスキルではないので、**数える用の配列は分けて持つ**
 		// （「スキル◯種」と書いてある数に混ざると、表記と食い違って誤解を生む）。
@@ -2893,7 +2941,7 @@
 			skillIndex = skillList.map(raw => ({ raw: raw, norm: normalizeText(raw) }));
 		}
 
-		// 既定（135種・シナリオ因子なし・遺伝子なし）から離れているか。
+		// 既定（137種・シナリオ因子なし・遺伝子なし）から離れているか。
 		// ①のタブのバッジと Deck への受け渡し名で「調整あり」を出すのに使う。
 		function isTargetAdjusted() {
 			return targetScopeMode !== 'default' || selectedScenarioFactors.size > 0 || selectedGenes.size > 0;
@@ -2945,7 +2993,7 @@
 		 * 「直したはずなのに直っていない」状態になる。3ファイルはそれぞれ :root に
 		 * 同じ版数の印を持つ。このページが読む3つを全部読み、期待値と食い違うものがあれば警告する。
 		 * ============================================================ */
-		const EXPECTED_COMMON_CSS_VERSION = '2026-12-23b';
+		const EXPECTED_COMMON_CSS_VERSION = '2026-12-27a';
 		const COMMON_CSS_FILES = [
 			['css/tokens.css', '--common-css-version'],
 			['css/common.css', '--uma-components-css-version'],
@@ -3568,9 +3616,8 @@
 
 		function copySkillList() {
 			const ta = document.getElementById('skill-copy-textarea');
-			ta.select();
-			document.execCommand('copy');
-			showToast('スキル名をコピーしました');
+			if (legacyCopy(ta)) showToast('スキル名をコピーしました');
+			else showCopyFailed();
 		}
 
 		/* ============================================================
@@ -4244,11 +4291,12 @@
 		function renderPersonSetTabs() {
 			const slot = document.getElementById('personset-tabs');
 			if (!slot) return;
+			const otherTab = skillResultTab || factorSelectTab;
 			const items = PERSON_SETS.map((set, i) => {
-				const on = i === activePersonSet;
+				const on = !otherTab && i === activePersonSet;
 				return '<button type="button" role="tab" class="uma-subtab uma-subtab--tinted ' + PERSON_SET_HUE_CLASS[set.hue] + '"'
 					+ ' data-usd-act="personset-tab" data-tab-id="' + i + '"'
-					+ ' aria-selected="' + (on && !skillResultTab ? 'true' : 'false') + '" tabindex="' + (on && !skillResultTab ? '0' : '-1') + '" title="' + set.label + '">'
+					+ ' aria-selected="' + (on ? 'true' : 'false') + '" tabindex="' + (on ? '0' : '-1') + '" title="' + set.label + '">'
 					+ '<span class="uma-subtab-label">' + set.label + '</span>'
 					+ '</button>';
 			}).join('');
@@ -4259,7 +4307,10 @@
 					+ ' aria-selected="' + (skillResultTab ? 'true' : 'false') + '" tabindex="' + (skillResultTab ? '0' : '-1') + '" title="本育成結果">'
 					+ '<span class="uma-subtab-label">本育成<span class="skillres-tab-rest">結果</span></span></button>';   // 狭い画面では「本育成」と出す（「結果」は CSS が隠す）
 			}
-			slot.innerHTML = '<div class="uma-subtabs" role="tablist" aria-label="因子元のセット">' + items + skillTab + '</div>';
+			// 4つ目のタブ「因子選択」。親A・親B・本育成結果とは別に持つ
+			const fselTab = !window.UmaFactorSelectPanel ? '' : '<button type="button" role="tab" class="uma-subtab skillres-tab fsel-tab" data-usd-act="personset-tab" data-tab-id="fsel"'
+				+ ' aria-selected="' + (factorSelectTab ? 'true' : 'false') + '" tabindex="' + (factorSelectTab ? '0' : '-1') + '" title="因子選択"><span class="uma-subtab-label">因子選択</span></button>';
+			slot.innerHTML = '<div class="uma-subtabs" role="tablist" aria-label="因子元のセット">' + items + skillTab + fselTab + '</div>';
 			if (factorListSetBDot) {
 				// 6人分の因子一覧で親Bセットに入ったことの未読の丸。引き出しのタブの未読の丸（.drawer-tab .uma-fab-dot）と同じ見た目で、名前の右に置く
 				const tab = slot.querySelector('.uma-subtab[data-tab-id="1"]');
@@ -4268,7 +4319,7 @@
 			PERSON_SETS.forEach((set, i) => {
 				const wrap = document.getElementById('personset-' + set.id + '-wrap');
 				if (!wrap) return;
-				const off = skillResultTab || i !== activePersonSet;
+				const off = otherTab || i !== activePersonSet;
 				wrap.hidden = off;
 				wrap.classList.toggle('hidden', off);
 			});
@@ -4276,6 +4327,7 @@
 		}
 		/* 本育成結果のタブ。選んでいる間は、OCR のボタンの欄・「結合画像の設定」・「静止画｜動画」など、親A・親B のための部品を隠す。
 		 * activePersonSet は最後に見ていたセットのまま持つ */
+		var factorSelectTab = false;   // 因子選択のタブを選んでいるか。skillResultTab と同時には true にならない（selectPersonSet）
 		var skillResultTab = false;   // var: 読み込みの途中で renderPersonSetTabs・syncUploadBar が先に呼ばれても困らないように
 		// 親Bセットのタブの未読の丸。付けるのは applyFactorList6、消すのは親Bセットを開いたとき。保存しない（var: 読み込みの途中で renderPersonSetTabs が先に呼ばれても困らないように）
 		var factorListSetBDot = false;
@@ -4294,6 +4346,101 @@
 			});
 			renderPersonSetTabs();
 		});
+		/* 因子選択のタブ。印（効率で選ぶときは蹄鉄）を付ける札は、親A・親B の OCR と同じ読み取り・同じ照合で決める。
+		 * 印を付けるか・凡例を出すかは「結合画像の設定」と同じ値を使い、印の形・色は親・祖の結合画像と同じで、同じように札の〇の上に重ねる。
+		 * 列の名前の下の数は、結合画像の「検出数カード」と同じ設定・同じ数え方 */
+		document.addEventListener('DOMContentLoaded', () => {
+			const wrap = document.getElementById('fsel-wrap');
+			if (!wrap || !window.UmaFactorSelectPanel) return;
+			const eff = () => targetScopeMode === 'efficiency', on = () => (eff() ? effShoesEnabled : attrIconsEnabled);
+			UmaFactorSelectPanel.mount(wrap, {
+				toast: (text, kind) => showToast(text, kind),
+				log: (line) => devGeometry.push(line),
+				attachSaveName: (a) => stitchAttachSaveName(a, currentStitchSaveName),
+				undo: (entry) => pushPageUndo(entry),
+				video: { text: videoText, svg: VIDEO_SVG, svgWindow: VIDEO_SVG_WINDOW, svgSpin: VIDEO_SVG_SPIN, svgTri: videoSvgTri, captureOffered: () => captureOffered() },
+				marks: {
+					toggle: { get: on, set: setAttrIcons, html: () => (eff() ? '蹄鉄（効率の区間）' : '印<span class="sr-show-sub">（★●◆◇✕）</span>') },
+					cells: () => (stitchShow.banner ? FACTOR_SELECT_CELLS : null),
+					what: () => [stitchShow.banner ? '数' : '', on() ? (eff() ? '蹄鉄' : '印') : ''].filter(Boolean).join('と'),
+					key: () => (on() || stitchShow.banner ? JSON.stringify([targetScopeMode, Array.from(selectedScenarioFactors).sort(), Array.from(selectedGenes).sort(), effSnapshot(), stitchShow.legend]) : ''),
+					read: (options, signal) => readFactorSelectLines(options, signal, loadFactorSelectData),
+					match: matchFactorSelectMarks,
+					kinds: (shown) => (shown ? FACTOR_SELECT_KINDS : {}),
+					draw: drawFactorSelectMarks,
+					legend: buildFactorSelectLegend
+				}
+			});
+		});
+		let factorSelectShoes = null;   // 蹄鉄の画像（loadFactorSelectData が読む）
+		async function loadFactorSelectData() {
+			// 読めなくても、いつもの判定だけで印を付ける（processImages と同じ）
+			try { await loadMelopSheet(); await loadSkillDisplayOrder(); } catch (err) { console.warn('並びでの拾い直しのデータを読み込めませんでした（拾い直しなしで判定します）', err); }
+			try { await loadEffData(); } catch (err) { console.warn('効率のデータを読み込めませんでした', err); }
+			factorSelectShoes = await loadEffIconImages();
+		}
+		const FACTOR_SELECT_CELLS = { stack: false, cells: [
+			{ label: '検出', bg: '#f5f8ff', border: '#cfe0fb', lc: '#3c5a99', vc: '#0f3fc9' },
+			{ label: 'sp70緑', bg: '#fffaf0', border: '#f5dfae', lc: '#a9720b', vc: '#c96a00' }
+		] };
+		// 印の種類。蹄鉄は 'eff0'（銅）〜'eff3'（虹）
+		const FACTOR_SELECT_KINDS = Object.fromEntries(MARK_KIND_ORDER.concat(['eff0', 'eff1', 'eff2', 'eff3']).map(k => [k, k]));
+		/** 読んだ文字 → names: 選択肢ごとの、灰色の札の並びの印の種類（付けない札は null）・counts: 選択肢ごとの [検出, sp70緑]（親・祖の結合画像と同じ数え方。「効率」でも既定の対象で数える） */
+		function matchFactorSelectMarks(text) {
+			const run = captureRun(), sp70Ids = new Set(run.scope === 'efficiency' ? SP70_GREEN_17_IDS : effectiveBaseIds(SP70_GREEN_17_IDS, run)), names = [], counts = [];
+			text.forEach(t => {
+				const byRow = {}, put = (sources, kind) => (sources || []).forEach(i => { if (t.lines[i]) byRow[t.lines[i].rowKey] = kind; });
+				const eff = run.scope === 'efficiency', full = eff && melopSheet ? matchMelopLines(t.lines, melopSheet) : null, res = judgeFactorLines(t.lines, run);
+				if (melopSheet && skillOrderPosById) addOrderPicksInScope(res, t.lines, melopSheet, run, full);
+				counts.push([detectedCountOf(res, run), categoryCountOf(res, sp70Ids, false)]);
+				if (eff) {
+					if (run.eff && full) effItemsOf(full, run.eff).forEach(it => put(full.skillSources[it.dictName], 'eff' + it.tier));
+				} else {
+					res.detectedSkills.forEach(name => { const kind = stitchMarkKind(name, run); if (kind) put(res.skillSources[name], kind); });
+					const removed = curatedRemovedSources(t.lines, run);
+					Object.keys(removed).forEach(name => put(removed[name], 'removed'));
+				}
+				names.push(t.rows.map(key => byRow[key] || null));
+			});
+			return { names: names, counts: counts };
+		}
+		// 札の〇（札の高さに対する比。スマホ・PC の画で同じ）: 左端から中心まで・〇を隠す丸の半径・印の差し渡し・蹄鉄の差し渡し。
+		// 名前までの空きが親・祖の画より狭いので、横に張り出す印は、中心からの張り出しが reach を超えない大きさにする
+		const FSEL_CIRCLE = { cx: 0.332, wipe: 0.19, mark: 0.378, shoes: 0.43, reach: 0.225 };
+		const FSEL_MARK_REACH = { sp70: 0.742, factor: 0.76, gene: 0.76 };   // 差し渡し1のときの、中心からの張り出し（drawSkillMark の形）
+		function drawFactorSelectMarks(ctx, marks) {
+			const colors = attrMarkColors(), frame = effFrameColors();
+			ctx.imageSmoothingEnabled = true;
+			ctx.imageSmoothingQuality = 'high';
+			marks.forEach(m => {
+				const h = m.box.bottom - m.box.top, cx = m.box.left + h * FSEL_CIRCLE.cx, cy = (m.box.top + m.box.bottom) / 2, shoe = /^eff(\d)$/.exec(m.kind);
+				if (shoe) { if (factorSelectShoes) drawEffFramedIcon(ctx, factorSelectShoes[shoe[1]], Number(shoe[1]), cx, cy, h * FSEL_CIRCLE.shoes, frame); return; }
+				if (!colors) return;
+				// 〇が印の形の外に残らないよう、札の地の色で消してから重ねる
+				const c = ctx.getImageData(Math.round(m.box.left + h * 0.1), Math.round(cy), 1, 1).data;
+				ctx.fillStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+				ctx.beginPath(); ctx.arc(cx, cy, h * FSEL_CIRCLE.wipe, 0, Math.PI * 2); ctx.fill();
+				drawSkillMark(ctx, m.kind, cx, cy, h * Math.min(FSEL_CIRCLE.mark, FSEL_CIRCLE.reach / (FSEL_MARK_REACH[m.kind] || 0.5)), colors);
+			});
+		}
+		/** 画像の下に置く凡例。「結合画像の設定」の凡例を外していれば、印の凡例は出さない（蹄鉄の区間は、ほかに書く所が無いのでいつも出す） */
+		function buildFactorSelectLegend(width, font, kinds) {
+			const ctx = document.createElement('canvas').getContext('2d'), m = { fontSize: font, pad: 0, lineH: Math.round(font * 1.8) };
+			ctx.font = 'bold ' + font + 'px sans-serif';
+			const shoes = [3, 2, 1, 0].filter(k => kinds.includes('eff' + k));
+			if (shoes.length) {
+				const snap = effSnapshot(), frame = effFrameColors();
+				if (!snap || !factorSelectShoes) return null;
+				return stitchDrawNoteBar(width, m, buildMarkLegendLines(ctx, shoes, width, font, { head: '蹄鉄の見かた（効率の区間）：', label: k => effRangeLabel(k, snap.bounds) })
+					.map(segs => segs.map(it => (it.type === 'mark' ? { type: 'mark', w: it.w, draw: (c2, cx, cy, d) => drawEffFramedIcon(c2, factorSelectShoes[it.kind], it.kind, cx, cy, d * 1.25, frame) } : it))));
+			}
+			const colors = stitchShow.legend ? attrMarkColors() : null;
+			if (!colors) return null;
+			const rows = buildMarkLegendLines(ctx, MARK_KIND_ORDER.filter(k => kinds.includes(k)), width, font)
+				.map(segs => segs.map(it => (it.type === 'mark' ? { type: 'mark', w: it.w, draw: (c2, cx, cy, d) => drawSkillMark(c2, it.kind, cx, cy, d, colors) } : it)));
+			stitchWrapText(ctx, MARK_LEGEND_NOTE, width).forEach(line => rows.push(stitchNoteTextRow(ctx, line)));
+			return stitchDrawNoteBar(width, m, rows);
+		}
 		// WAI-ARIA のタブの作法（←→で隣へ、Home/End で端へ）。選んだあと、選んだタブへフォーカスを戻す（core の tabStripKeydown と同じ）
 		function onPersonSetTabKeydown(ev) {
 			const strip = ev.target && ev.target.closest ? ev.target.closest('.uma-subtabs') : null;
@@ -4336,7 +4483,7 @@
 
 		function updateProcessBtn() {
 			syncResultStaleNote();
-			// 対象スキルは常に135種登録済みのため、画像の有無だけで判定する。
+			// 対象スキルは常に137種登録済みのため、画像の有無だけで判定する。
 			const anyFiles = persons.some(p => p.files.length > 0);
 			// 処理中は、押したボタンは処理中の表示のまま・もう1つは押せないまま（途中で画像を足し引きしても戻さない）
 			if (busyBtnId) {
@@ -4444,6 +4591,18 @@
 		 * OCR処理本体
 		 * ============================================================ */
 
+		/** 1人分（因子選択では1つの選択肢の分）の読んだ行を、対象スキルと照合する */
+		function judgeFactorLines(lines, run) {
+			// 因子と遺伝子だけを後処理で絞り込む（許す「ずれ」の上限が違うので2本立て）。
+			// どちらも白スキルの判定には触らない。
+			return applyAptitudeGeneStrictMatch(
+				applyScenarioFactorStrictMatch(
+					// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする
+					// 交流重賞○・閃脚気鋭・序 の取り違えの字も、照合に渡す写しで直す（examFixOcrLine）
+					matchAllSkillsWithStars(UmaSeasonRows.applyToLines(lines).map(examFixOcrLine), run.skillList, run.skillIndex, {}), lines, run),
+				lines, run);
+		}
+
 		// opts.keepClosed … 判定後に照合結果の引き出しを自動で開かない（OCR＋結合のときは、
 		//                   結合が終わった時点で結果画像の方を開くため）。
 		// opts.run … 押した時点のスナップショット（captureRun）。省略時はここで控える。
@@ -4460,6 +4619,13 @@
 			const ocrClock = makeStageClock();
 			let ocrStage = null;
 			previewCanvases = [];
+			// 失敗したら前の結果に戻す（表が残ったまま中身だけ空になると、絞り込みで列がずれる）
+			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, melop: personMelop, green: personGreen, run: lastOcrRun };
+			const restoreResult = () => {
+				personResults = prevResult.results; personLines = prevResult.lines; personGeometry = prevResult.geometry;
+				personMelop = prevResult.melop; personGreen = prevResult.green; lastOcrRun = prevResult.run;
+				renderMelopCopyButtons();
+			};
 			personResults = PERSON_LABELS.map(() => null);
 			personLines = PERSON_LABELS.map(() => null);
 			personGeometry = PERSON_LABELS.map(() => null);
@@ -4598,14 +4764,7 @@
 					if (result.lines.length > 0) anySuccess = true;
 					if (result.skipped.length > 0) skippedAll.push.apply(skippedAll, result.skipped);
 					if (result.warned.length > 0) warnedAll.push.apply(warnedAll, result.warned);
-					// 因子と遺伝子だけを後処理で絞り込む（許す「ずれ」の上限が違うので2本立て）。
-					// どちらも白スキルの判定には触らない。
-					personResults[p] = applyAptitudeGeneStrictMatch(
-						applyScenarioFactorStrictMatch(
-							// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする
-							// 交流重賞○・閃脚気鋭・序 の取り違えの字も、照合に渡す写しで直す（examFixOcrLine）
-							matchAllSkillsWithStars(UmaSeasonRows.applyToLines(result.lines).map(examFixOcrLine), run.skillList, run.skillIndex, {}), result.lines, run),
-						result.lines, run);
+					personResults[p] = judgeFactorLines(result.lines, run);
 					// 結果画像の印を焼くのに使う（判定・集計には一切関わらない）
 					personLines[p] = result.lines;
 					personGeometry[p] = result.geometry;
@@ -4639,6 +4798,7 @@
 				document.getElementById('error-content').textContent = 'OCR処理の初期化に失敗しました。ネットワーク接続を確認してください。\n' + err;
 				ocrStage = (ocrStage || '準備') + '（止まった）';
 				endOwnBusy();
+				restoreResult();
 				return false;
 			} finally {
 				if (pool) pool.close();
@@ -4668,9 +4828,11 @@
 				} else {
 					document.getElementById('error-content').textContent = 'OCR処理に失敗しました。別の画像を試してください。';
 				}
+				restoreResult();
 				return false;
 			}
 
+			resultSkillSet = new Set(run.skillList);
 			renderResults();
 			setOcrBasis(run.files, skillListKey(run.skillList));
 			// 判定が終わるたびに UmaSkill Deck へ渡す（親A/親B列の表示トグルでは書き直さない）
@@ -4767,7 +4929,9 @@
 		// シナリオ因子と遺伝子は数えない（スキルではないため。該当状況は各人の因子・遺伝子の行で示す）。
 		function countDetected(personIdx, run) {
 			const res = personResults[personIdx];
-			if (!res) return 0;
+			return res ? detectedCountOf(res, run) : 0;
+		}
+		function detectedCountOf(res, run) {
 			return (run ? run.skillOnlyList : skillOnlyList).filter(s => res.detectedSkills.has(s)).length;
 		}
 
@@ -4777,7 +4941,9 @@
 		// equivalence=true の場合、AWAKENING_PAIR_MAP で対応づけられるスキル同士は1カウントに畳み込む。
 		function countCategory(personIdx, idSet, equivalence) {
 			const res = personResults[personIdx];
-			if (!res) return 0;
+			return res ? categoryCountOf(res, idSet, equivalence) : 0;
+		}
+		function categoryCountOf(res, idSet, equivalence) {
 			const counted = new Set();
 			res.detectedSkills.forEach(name => {
 				const id = examSkillId(name);
@@ -5007,7 +5173,7 @@
 
 			// 並び（表・コピー用データ）は skillList のまま＝スキル→シナリオ因子→遺伝子。
 			// 検出数はスキルの行だけ数える（因子も遺伝子もスキルではないため）。
-			skillList.forEach(skill => {
+			resultSkillList().forEach(skill => {
 				const rowVals = used.map(p => starsFor(p, skill));
 				if (!isScenarioFactor(skill) && !isAptitudeGene(skill)) {
 					rowVals.forEach((v, idx) => { if (v !== undefined) foundCounts[used[idx]]++; });
@@ -5056,8 +5222,9 @@
 			const showTotal = shouldShowTotalColumn(used);
 			let tableHtml = '';
 			let matchCount = 0;
+			const shownSkills = resultSkillList();
 
-			skillList.forEach(skill => {
+			shownSkills.forEach(skill => {
 				const vals = used.map(p => starsFor(p, skill));
 				const anyFound = vals.some(v => v !== undefined);
 
@@ -5102,7 +5269,7 @@
 			const filterNames = used.length <= 1
 				? { all: 'すべて', found: '検出のみ', 'not-found': '未検出のみ' }
 				: { all: 'すべて', found: '誰かが検出', 'not-found': '全員未検出' };
-			countLabel.textContent = '「' + filterNames[currentFilter] + '」に該当: ' + matchCount + '件' + (query ? '（絞り込みキーワード適用後）' : '') + ' / 全' + skillList.length + '件中';
+			countLabel.textContent = '「' + filterNames[currentFilter] + '」に該当: ' + matchCount + '件' + (query ? '（絞り込みキーワード適用後）' : '') + ' / 全' + shownSkills.length + '件中';
 
 			if (window.lucide) lucide.createIcons();
 		}
@@ -5194,13 +5361,13 @@
 		 * ============================================================ */
 		// このページがここから読む data/ の版（dataVersion と揃える。test:verify §1 が見る）
 		const EXAM_DATA_JSON_VERSIONS = {
-			'data/melop-sheet-rows.json': '2026-12-01a',
+			'data/melop-sheet-rows.json': '2026-12-28b',
 			// 「効率で選ぶ（βテスト）」と結合画像の効率の合計が読む
-			'data/skill-efficiency.json': '2026-12-01a',
+			'data/skill-efficiency.json': '2026-12-28b',
 			// Deck (αテスト) へ送るときの緑因子の名前（固有スキルの名前）
-			'data/training-umamusume.json': '2026-12-27b',
+			'data/training-umamusume.json': '2026-12-28b',
 			// 並びでの拾い直し（pickRowsByGameOrderExam）に使うゲーム内の並び
-			'data/skill-display-order.json': '2026-12-27b'
+			'data/skill-display-order.json': '2026-12-28b'
 		};
 		// 効率の区間の蹄鉄（左から銅・銀・金・虹＝効率の低い区間から高い区間）。画像はファイル名の日付が版
 		// （差し替えるときは新しい名前にする。test:verify §1 が img/ の実ファイルとの一致を見る）
@@ -5346,6 +5513,7 @@
 		];
 		const EXAM_SENKYAKU_NAME = '閃脚気鋭・序';
 		function examFixOcrLine(line) {
+			line = fixShortNameChars(line);   // 「匹」「狼」の読み違いの字（js/ocr-page-shared.js。UmaStar と共有）
 			let text = EXAM_OCR_CHAR_FIXES.reduce((t, f) => t.replace(f[0], f[1]), String(line.text == null ? '' : line.text));
 			const norm = normalizeText(text);
 			const low = line.conf !== null && line.conf !== undefined && line.conf < CONF_THRESHOLD;
@@ -5474,6 +5642,11 @@
 				const pn = normalizeText(b.picked);
 				picks.push({ name: b.picked, indexes: rs.filter(r => levenshtein(r.norm, pn) === 1).map(r => r.index), how: '2文字の1字違い→並び', rowKey: key });
 			});
+			// ③ 3文字の名前の行（pickThreeCharRows。js/ocr-page-shared.js）。①②で採った行は除く
+			pickThreeCharRows(res, lines, sheet.listDict.index, matchedAt, new Set(picks.map(pk => pk.rowKey)), (a, b) => {
+				const pa = posOf(a), pb = posOf(b);
+				return pa === null || pb === null ? null : pa - pb;
+			}).forEach(pk => picks.push(pk));
 			// 先に全部の行で決めてから足す。すでに別の行で出ているスキルは触らない
 			picks.forEach(pk => {
 				if (res.detectedSkills.has(pk.name)) return;
@@ -5687,9 +5860,9 @@
 				ta.style.position = 'fixed';
 				ta.style.opacity = '0';
 				document.body.appendChild(ta);
-				legacyCopy(ta);
+				const ok = legacyCopy(ta);
 				ta.remove();
-				done();
+				if (ok) done(); else showCopyFailed();
 			};
 			if (navigator.clipboard && navigator.clipboard.writeText) {
 				navigator.clipboard.writeText(text).then(done, legacy);
@@ -5714,7 +5887,7 @@
 		 * - 最小・最大・段の値・初期の境目（defaultBounds）はデータから出す（数値をコードに書かない）。
 		 * - 照合は常に拡張モードの辞書（matchMelopLines）で行い、範囲・区間の切り替えは結果を絞るのにだけ使う
 		 *   （範囲内の名前だけで照合すると、範囲外のスキルが字面の近い名前に化けるため）。
-		 * - 判定結果の表と「★の数をコピー」は、既定の135種の並びのまま（scopeBaseNames('efficiency') は135種を返す）。
+		 * - 判定結果の表と「★の数をコピー」は、既定の137種の並びのまま（scopeBaseNames('efficiency') は137種を返す）。
 		 * ============================================================ */
 		const EFF_DATA_PATH = 'data/skill-efficiency.json';
 		const EFF_BOUNDS_STORAGE_KEY = 'uma-exam-eff-bounds';
@@ -5956,9 +6129,12 @@
 		function effPersonItems(personIdx, snapOrRun) {
 			const snap = (snapOrRun && snapOrRun.bounds) ? snapOrRun : (snapOrRun ? snapOrRun.eff : effSnapshot());
 			const m = personMelop[personIdx];
-			if (!snap || !effData || !melopSheet || !m) return null;
+			return snap && effData && melopSheet && m ? effItemsOf(m.res, snap) : null;
+		}
+		/** 拡張モードの照合の結果 res のうち、対象にした区間のもの（effPersonItems の戻り値の形） */
+		function effItemsOf(res, snap) {
 			const items = [];
-			m.res.detectedSkills.forEach(dictName => {
+			res.detectedSkills.forEach(dictName => {
 				const row = melopSheet.rowByDictName[dictName];
 				if (!row) return;
 				const milli = effData.milliByRow.get(row.row);
@@ -5966,7 +6142,7 @@
 				const tier = effTierOf(milli, snap.bounds);
 				if (!snap.tiers[tier]) return;
 				items.push({ row: row.row, name: row.name, id: row.id || null, milli: milli, tier: tier,
-					stars: m.res.skillStars[dictName], dictName: dictName });
+					stars: res.skillStars[dictName], dictName: dictName });
 			});
 			return items;
 		}
@@ -6903,6 +7079,7 @@
 			syncStitchPersonsUi();
 			// 表示設定が変わったので、「画像を更新」が押せるかも見直す
 			updateStitchRefreshUi();
+			if (factorSelectTab) UmaFactorSelectPanel.sync();   // 因子選択の画像はすぐ作り直す
 		}
 
 		/* ------------------------------------------------------------
@@ -7450,18 +7627,20 @@
 		 *
 		 * 記号は文字ではなく drawSkillMark() で描く。黒の● と 緑の● は色でしか
 		 * 違わないので、単色の文字として描くと凡例が凡例にならない。
+		 * o … { head（先頭の語）, label(k)（記号の右の語） }。省けば印の凡例
 		 */
-		function buildMarkLegendLines(ctx, kinds, maxWidth, fontSize) {
+		function buildMarkLegendLines(ctx, kinds, maxWidth, fontSize, o) {
+			const head = o ? o.head : MARK_LEGEND_HEAD, labelOf = o ? o.label : (k) => MARK_LEGEND_LABEL[k];
 			const glyphW = fontSize * 1.35;
 			const sep = ' ／ ';
 			// 「区切り＋記号＋説明」を1つのかたまりにして、その境目でだけ折り返す。
 			// 部品ごとに折り返すと、行頭が「／」だけになる。
-			const groups = [[{ type: 'text', text: MARK_LEGEND_HEAD, w: ctx.measureText(MARK_LEGEND_HEAD).width }]];
+			const groups = [[{ type: 'text', text: head, w: ctx.measureText(head).width }]];
 			kinds.forEach((k, i) => {
 				const g = [];
 				if (i > 0) g.push({ type: 'text', text: sep, w: ctx.measureText(sep).width });
 				g.push({ type: 'mark', kind: k, w: glyphW });
-				const label = ' ' + MARK_LEGEND_LABEL[k];
+				const label = ' ' + labelOf(k);
 				g.push({ type: 'text', text: label, w: ctx.measureText(label).width });
 				groups.push(g);
 			});
@@ -7940,7 +8119,7 @@
 
 		/* ------------------------------------------------------------
 		 * 結果画像の補助テキスト（対象スキルをどう調整したか）。
-		 * 既定（135種・調整なし）のときは空配列＝何も足さない。
+		 * 既定（137種・調整なし）のときは空配列＝何も足さない。
 		 * シナリオ因子の「因子名：★の数」は人ごとの値なので、各人のバナーに焼く
 		 * （stitchDrawPersonBanner）。ここは全員に共通する「何を対象にしたか」だけを書く。
 		 * ------------------------------------------------------------ */
@@ -8324,8 +8503,8 @@
 			if (activeIndexes.length === 0) return null;
 
 			const equivalence = (run.countMode === 'equivalence');
-			// 効率を指定: 結合画像の「検出」「sp70緑」のカード（とコメントのコピー）は、既定の135種・sp70緑17種を
-			// 母数とした集計にする（同じ画像を既定で判定したときと同じ値。判定の表も135種のまま）
+			// 効率を指定: 結合画像の「検出」「sp70緑」のカード（とコメントのコピー）は、既定の137種・sp70緑17種を
+			// 母数とした集計にする（同じ画像を既定で判定したときと同じ値。判定の表も137種のまま）
 			const effScope = (run.scope === 'efficiency');
 			const sp70Ids = new Set(effScope ? SP70_GREEN_17_IDS : effectiveBaseIds(SP70_GREEN_17_IDS, run));
 			const greenIds = new Set(effScope ? GREEN_59_IDS : effectiveBaseIds(GREEN_59_IDS, run));
@@ -8417,7 +8596,7 @@
 						{ cards: show.banner, factors: show.scenario, totalText: totalText, ink: ink }));
 				}
 				contentCanvases.push(contentCanvas);
-				personMeta.push({ idx: idx, label: label, sp70Count: sp70Count, greenCount: greenCount });
+				personMeta.push({ idx: idx, label: label, sp70Count: sp70Count, greenCount: greenCount, countMode: run.countMode });
 			}
 
 			if (contentCanvases.length === 0) return null;
@@ -8688,10 +8867,10 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 					btn.className = 'uma-btn uma-btn--secondary';
 					btn.textContent = m.label + 'のコメントをコピー';
 					btn.onclick = () => {
-						const text = buildExamCopyComment(m.sp70Count, m.greenCount, countMode);
+						const text = buildExamCopyComment(m.sp70Count, m.greenCount, m.countMode);   // 数を数えたときの数え方で説明を書く
 						if (navigator.clipboard && navigator.clipboard.writeText) {
-							navigator.clipboard.writeText(text).then(() => showToast(m.label + 'のコメントをコピーしました'));
-						}
+							navigator.clipboard.writeText(text).then(() => showToast(m.label + 'のコメントをコピーしました'), showCopyFailed);
+						} else showCopyFailed();
 					};
 					copyWrap.appendChild(btn);
 				});
@@ -8722,10 +8901,20 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		// 画面の作りの既読の印（UI_NOTICE_*）は、お知らせを閉じたときに書く（画面の作りの告知そのものは、もう出さない）。
 		// 2nd Edition の告知。文面・画像・番号は js/announce.js（UmaAnnounce.ANNOUNCE。special と共有）。これも別のキー
 		const EDITION_NOTICE_STORAGE_KEY = 'uma-exam-edition-notice';
+		// 「因子選択」の取り込みのお知らせ。文面・画像・番号は js/announce.js（UmaAnnounce.FSEL.exam）。これも別のキー
+		const FSEL_NOTICE_STORAGE_KEY = 'uma-exam-fsel-notice';
 		// 動画で取り込み（βテスト）のお知らせ。文面・画像・番号は js/announce.js（UmaAnnounce.VIDEO.exam）。これも別のキー
 		const VIDEO_NOTICE_STORAGE_KEY = 'uma-exam-video-notice';
 		// 新シナリオへの未対応の知らせ。文面・番号は js/announce.js（UmaAnnounce.SCENARIO_PENDING。special と共有）。これも別のキー
 		const SCENARIO_NOTICE_STORAGE_KEY = 'uma-exam-scenario-notice';
+
+		function hasSeenFselNotice() {
+			return readStored(FSEL_NOTICE_STORAGE_KEY) === UmaAnnounce.FSEL.exam.id;
+		}
+		function markFselNoticeSeen() {
+			if (hasSeenFselNotice()) return;
+			writeStored(FSEL_NOTICE_STORAGE_KEY, UmaAnnounce.FSEL.exam.id);
+		}
 
 		/* 起動時に、最後に見ていたタブで開き、必要ならお知らせのモーダルを出す。 */
 		function initUiMode() {
@@ -8745,7 +8934,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 
 		/* ---------- 告知モーダル（使い方ガイドと同じ作法） ----------
 		   枠（背景・✕・OK・Esc）は1つで、中身だけ差し替える。**1件ずつ**出す。小窓の上にツール名と日付、本文と OK の間に ‹ n / N ›（js/announce.js の decorate）。
-		   kind: 'edition' | 'video' | 'scenario'（中身はどれも js/announce.js が作る） */
+		   kind: 'edition' | 'fsel' | 'video' | 'scenario'（中身はどれも js/announce.js が作る） */
 		let uiNoticeOpen = false;
 		let uiNoticeKind = 'edition';
 		let uiNoticeReturnFocus = null;
@@ -8753,6 +8942,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		// 種類ごとの、本文の要素・読み上げの見出し・既読の読み書き
 		const NOTICE_KINDS = {
 			edition: { body: 'ui-notice-body-edition', title: () => UmaAnnounce.TITLE_ID, seen: hasSeenEditionNotice, mark: markEditionNoticeSeen },
+			fsel: { body: 'ui-notice-body-fsel', title: () => UmaAnnounce.FSEL_TITLE_ID, seen: hasSeenFselNotice, mark: markFselNoticeSeen },
 			video: { body: 'ui-notice-body-video', title: () => UmaAnnounce.VIDEO_TITLE_ID, seen: hasSeenVideoNotice, mark: markVideoNoticeSeen },
 			scenario: { body: 'ui-notice-body-scenario', title: () => UmaAnnounce.SCENARIO_TITLE_ID, seen: hasSeenScenarioNotice, mark: markScenarioNoticeSeen },
 		};
@@ -8762,6 +8952,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			uiNoticeKind = NOTICE_KINDS[kind] ? kind : 'edition';
 			Object.keys(NOTICE_KINDS).forEach(k => { document.getElementById(NOTICE_KINDS[k].body).hidden = k !== uiNoticeKind; });
 			if (uiNoticeKind === 'edition') UmaAnnounce.fill(document.getElementById('ui-notice-body-edition'));
+			if (uiNoticeKind === 'fsel') UmaAnnounce.fill(document.getElementById('ui-notice-body-fsel'), UmaAnnounce.FSEL.exam, UmaAnnounce.FSEL_TITLE_ID);
 			if (uiNoticeKind === 'video') UmaAnnounce.fill(document.getElementById('ui-notice-body-video'), UmaAnnounce.VIDEO.exam, UmaAnnounce.VIDEO_TITLE_ID);
 			if (uiNoticeKind === 'scenario') UmaAnnounce.fillScenario(document.getElementById('ui-notice-body-scenario'), 'exam');
 			const dlg = document.getElementById('ui-notice');
@@ -9079,12 +9270,12 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		 * Deck（uma-skill-deck.html）側がそれを見つけてバナーを出し、利用者が「読み込む」を
 		 * 押したときだけ比較シートへ取り込む（自動では反映しない）。special.html と同じ仕組み。
 		 *
-		 * exam の対象は、135種を「対象スキルの範囲」で増減したもの（効率を指定では効率の対象）＋シナリオ因子・遺伝子で、
+		 * exam の対象は、137種を「対象スキルの範囲」で増減したもの（効率を指定では効率の対象）＋シナリオ因子・遺伝子で、
 		 * Deck のテンプレートには紐づかない。そのため scope は kind:'manual' で渡し、取り込み先の既定は
 		 * 新しい比較シート（既定名「技能試験 候補比較」）になる。既存のシートは取り込みダイアログで選べる。
 		 *
 		 * スキル名は exam の表記（右回り〇・トリック(前)）のまま渡す。Deck 側の
-		 * 名前→ID 解決が正規化で吸収する（tests/visual/run-smoke.mjs が135件すべて
+		 * 名前→ID 解決が正規化で吸収する（tests/visual/run-smoke.mjs が137件すべて
 		 * 解決することを見ている）。解決できない名前は、Deck 側で
 		 * 「見つからなかったため取り込みません」と一覧で知らせる。
 		 * ============================================================ */
@@ -9092,7 +9283,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		// ※ 同じキー名が js/uma-skill-deck.js の受け取り側（OCR_HANDOFF_SOURCES）にもある。
 		//    片方を変えるときは必ず両方を直すこと。
 		const OCR_HANDOFF_STORAGE_KEY = 'umaSkillDeck:ocrHandoff:exam';
-		// 対象の範囲を変えた人・シナリオ因子か遺伝子を選んでいる人は、対象が既定の135種と違うことが
+		// 対象の範囲を変えた人・シナリオ因子か遺伝子を選んでいる人は、対象が既定の137種と違うことが
 		// Deck 側でも分かるようにする。
 		function handoffScopeName() {
 			return isTargetAdjusted() ? '技能試験（調整あり）' : '技能試験';
@@ -9162,9 +9353,9 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		 * 右下のボタン群の「Deck (αテスト)」も同じ開き方で deck-alpha.html を開く。
 		 * - 送るのは親セットの単位。親が読めているセットだけ。祖2人とも読めていれば3人、そうでなければ親だけ。
 		 *   親Aセット・親Bセットの両方で親が読めているときは、どちらを送るかを小窓で選ぶ。
-		 * - send は135種の id（EXAM_SKILL_LIST が正本。「対象スキルの範囲」を変えていても135種を全部送る）。race・style は null。
+		 * - send は137種の id（EXAM_SKILL_LIST が正本。「対象スキルの範囲」を変えていても137種を全部送る）。race・style は null。
 		 * - 各人の skills／genes／sheet は、めろっぷの表の辞書で照合した結果（personMelop）から作り、画面の判定（personResults）に
-		 *   id のあるものはそちらを優先する。id の無い行は sheet に名前で入れる。135種の外の id も skills に入れる。★を測れなかったものは -1。
+		 *   id のあるものはそちらを優先する。id の無い行は sheet に名前で入れる。137種の外の id も skills に入れる。★を測れなかったものは -1。
 		 * - 青・赤は readMelopTopRow が読んだもの（読めなければ [null, ★]）。緑は readGreenFactor が読んだもの。
 		 * ============================================================ */
 		const DECK_ALPHA_SEND_KEY = 'umaDeck:send';

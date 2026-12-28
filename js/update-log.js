@@ -13,12 +13,22 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2026-12-27f';
+const UPDATE_LOG_JS_VERSION = '2026-12-29b';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2026/12/29", "tools": "UmaStar・UmaExam", "text": "「一匹狼」など3文字の名前のスキルが、写っているのに検出されないことがある不具合を直しました。", "task": "T379"},
+		{"date": "2026/12/29", "tools": "UmaStar・UmaExam", "text": "「因子選択」の画像で、選択肢ごとのスキルの数を列の名前の下に出し、UmaExam の印の位置のずれも直しました。", "task": "T376"},
+		{"date": "2026/12/28", "tools": "UmaStar・Deck", "text": "12/28に追加した衣装とサポートカードに、足りなかったイベントとヒントLvを入れました。", "task": "T375"},
+		{"date": "2026/12/28", "tools": "UmaExam", "text": "「めろっぷ用に★をコピー」で、一部のスキルの★が違う行に入る不具合を直しました。", "task": "T372"},
+		{"date": "2026/12/28", "tools": "全ツール", "text": "コピーや保存に失敗したときに失敗と分かるようにするなど、表示の不具合を直しました。", "task": "T371"},
+		{"date": "2026/12/28", "tools": "全ツール", "text": "進化スキル「我が神話に陶酔せよ」を追加し、UmaExam の既定に芝直線○・芝コーナー○を足して137種にしました。", "task": "T370"},
+		{"date": "2026/12/27", "tools": "UmaExam", "text": "②に「因子選択」のタブを追加し、育成完了後の選択肢を1枚の画像で見比べられるようにしました。", "task": "T363"},
+		{"date": "2026/12/27", "tools": "UmaStar", "text": "「因子選択」を、画像からも取り込めるようにしました。", "task": "T363"},
+		{"date": "2026/12/27", "tools": "全ツール", "text": "タブやホーム画面に出るアイコンと、リンクを貼ったときの紹介カードを付けました。", "task": "T365"},
+		{"date": "2026/12/27", "tools": "UmaStar・UmaExam", "text": "画面の見た目を、直角の枠と太い線、方眼の地にそろえました。UmaStar の色も白に近い灰にしました。", "task": "T362"},
 		{"date": "2026/12/27", "tools": "UmaStar", "text": "「因子選択」の画像で、最大7つの選択肢を並べられるようにしました。", "task": "T363"},
 		{"date": "2026/12/27", "tools": "UmaStar", "text": "③に「因子選択」のタブを追加し、育成完了後の選択肢を1枚の画像で見比べられるようにしました。", "task": "T359"},
 		{"date": "2026/12/27", "tools": "UmaStar・UmaExam", "text": "「本育成」の動画や画像を選ぶ所に、撮る画面の絵を出しました。スマホのタブも小さくしました。", "task": "T359"},
@@ -209,7 +219,7 @@ const UPDATE_LOG_JS_VERSION = '2026-12-27f';
 			'.ulog-row + .ulog-row { margin-top: 8px; }',
 			'.ulog-tool { font-weight: 700; }',
 			'.ulog-link { margin: 0 0 0 4px; padding: 4px; border: 0; background: none; font: inherit; color: var(--ulog-link); text-decoration: underline; cursor: pointer; }',
-			'.ulog-more { display: block; width: 100%; min-height: 44px; margin: 2px 0 0; border: 1px solid var(--ulog-line); border-radius: 3px; background: transparent; color: var(--ulog-ink); font: inherit; font-size: 14px; cursor: pointer; }',
+			'.ulog-more { display: block; width: 100%; min-height: 44px; margin: 2px 0 0; border: 1px solid var(--ulog-line); border-radius: var(--uma-r-tool); background: transparent; color: var(--ulog-ink); font: inherit; font-size: 14px; cursor: pointer; }',
 			'.ulog-more[hidden] { display: none; }',
 			// 色は、出す場所（お知らせの小窓・Deck の小窓）の色に合わせる
 			'.notice-dialog { --ulog-line: var(--uma-border); --ulog-sub: var(--uma-text-muted); --ulog-ink: var(--uma-text-heading); --ulog-link: var(--uma-control); }',

@@ -30,7 +30,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-23a';
+	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-28a';
 	const K = window.DeckAlpha;
 	const U = window.UmaDeckSend; // 登録の処理（js/deck-alpha-send.js）
 	const IMG = window.UmaDeckImages || null; // 人ごとの結合画像（js/deck-alpha-images.js。読めなくても画像が出ないだけ）
@@ -143,7 +143,7 @@
 		const ownerLine = '<div class="line"><span class="k">持ち主</span><span class="seg" role="group"><button type="button" data-owner="self" aria-pressed="' + (S.owner === 'self') + '">自分</button><button type="button" data-owner="friend" aria-pressed="' + (S.owner === 'friend') + '">フレンド</button></span></div>';
 		// UmaExam から: セットは「技能試験」だけ。スキルの一覧は決まっているので行を出さず、脚質の札も出さない
 		const lines = '<div class="linepair">' + scopeLine + ownerLine + '</div>' + (S.exam
-			? '<div class="line"><span class="k">セット</span><span>技能試験<span class="muted small">（135種）</span></span></div>'
+			? '<div class="line"><span class="k">セット</span><span>技能試験<span class="muted small">（137種）</span></span></div>'
 			: '<div class="line"><span class="k">セット</span><button class="rsel" type="button" id="setPick" aria-haspopup="dialog" aria-label="レース/周回セット：' + K.esc(K.setName(setNow)) + '" style="flex:1;justify-content:space-between;margin-left:0"><span class="t">' + K.esc(K.setName(setNow)) + '</span><span class="car" aria-hidden="true">▾</span></button></div>' +
 				'<div class="line"><span class="k">脚質</span>' + kindChips(K.STYLE, null, 'data-style') + '</div>' +
 				(sendN ? '<div class="line"><span class="k">スキル</span><span>②の' + sendN + '種' + (had ? '<span class="muted small">（前の一覧 ' + had + '種に足す）</span>' : '') + '</span></div>' : ''));

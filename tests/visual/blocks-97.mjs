@@ -12,7 +12,7 @@
 // 変更前の製品（2596f01）では、縦の線と？があり表記が「除外中 カード1枚・スキル2種（長距離） ▾」で、②の小窓に R が出るので、この塊は NG になる（T80 の報告に結果）。
 import { reloadReady } from './lib/page-ready.mjs';
 import { loadSpec as __loadSpec, value as __specValue } from './lib/design-spec.mjs';
-const TOOL_R = __specValue(__loadSpec(), 'toolCorner');   // T216: 道具の部品の角は決まりの一覧から読む（3px）
+const TOOL_R = __specValue(__loadSpec(), 'toolCornerOcr');   // T216: 道具の部品の角は決まりの一覧から読む（UmaStar・UmaExam は 0px。T362）
 
 export async function register97(env) {
 	const { block, assert, browser, base, openPage, fs, path, REPO_ROOT } = env;
@@ -109,7 +109,7 @@ export async function register97(env) {
 			assert(!a.sep && !a.help, tag + 'アイコンと「除外中」の間の縦の線と、隣の？は無い', { sep: a.sep, help: a.help });
 			assert(/\busd-out-segbtn\b/.test(a.cls) && /\busd-out-optbtn\b/.test(a.cls) && sameStyle(a.tgStyle, a.tyStyle) && a.toggle && a.toggle[3] === 28,
 				tag + '「除外中」は「種類 ▾」のボタンと同じ部品（同じクラス・高さ 28px・枠の線・角・地・文字の computed style が同じ）', { cls: a.cls, tg: a.tgStyle, ty: a.tyStyle });
-			assert(roundFrame(a) && a.iconStyle.bc === a.tgStyle.borderTopColor && a.iconStyle.bg === a.tgStyle.backgroundColor, tag + 'アイコンは角 3px の枠（28 × 28・線 1px・絵 20px・押せる範囲 44 × 44）。線と地の色はピルと同じ', { icon: a.icon, st: a.iconStyle, svg: a.iconSvg, hit: a.iconHit });
+			assert(roundFrame(a) && a.iconStyle.bc === a.tgStyle.borderTopColor && a.iconStyle.bg === a.tgStyle.backgroundColor, tag + 'アイコンは角 0 の枠（28 × 28・線 1px・絵 20px・押せる範囲 44 × 44）。線と地の色はピルと同じ', { icon: a.icon, st: a.iconStyle, svg: a.iconSvg, hit: a.iconHit });
 			assert(a.iconLabel === 'ピン止めするスキルを探す' && a.iconTitle === 'ピン止めするスキルを探す', tag + 'アイコンの読み上げ名・title は今のまま', { l: a.iconLabel, t: a.iconTitle });
 			assert(a.head && a.head[3] === 28 && sameRow(a.icon, a.toggle) && sameRow(a.toggle, a.restore) && a.restore[0] > a.toggle[0] + a.toggle[2], tag + '行の高さ 28px・アイコン → 除外中 → 右端の「すべて戻す」が同じ行', { head: a.head, icon: a.icon, tg: a.toggle, ra: a.restore });
 			assert(a.labelCut === false, tag + '文は「…」で切れていない', a.labelCut);
@@ -140,7 +140,7 @@ export async function register97(env) {
 			await openOut(spD.page);
 			const d = await readRow(spD.page);
 			assert(d.pinrow && !d.exclRow && !d.toggle && !d.restore && !d.sep && d.head && d.head[3] === 28 && roundFrame(d) && d.icon[0] === a.icon[0] && d.icon[1] === a.icon[1],
-				tag + '除外が無いときは同じ位置にアイコンだけの行（28px）。アイコンは同じ角 3px の枠', { head: d.head, icon: d.icon, st: d.iconStyle });
+				tag + '除外が無いときは同じ位置にアイコンだけの行（28px）。アイコンは同じ角 0 の枠', { head: d.head, icon: d.icon, st: d.iconStyle });
 			assert(!d.scrollX && jsErrors(spD.errors).length === 0, tag + '除外なしで横スクロールなし・コンソールのエラー0', jsErrors(spD.errors).slice(0, 3));
 			await spD.ctx.close();
 			// E: 数の多い除外（カード3枚・スキル12種・距離指定なし）。375px でも1行・「…」で切れない・すべて戻すは同じ行

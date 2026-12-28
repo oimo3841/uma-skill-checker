@@ -408,10 +408,10 @@ function check(cond, label, detail) {
 }
 const ids = report.ids;
 console.log('■ exam.html の組み込み135種（ID と名前の組）とマスター（ex- は拡張スキル）の整合');
-check(ids.size === 135 && ids.uniqueIds === 135 && ids.uniqueNames === 135,
-	'135件・ID と名前に重複なし', { size: ids.size, uniqueIds: ids.uniqueIds, uniqueNames: ids.uniqueNames });
+check(ids.size === 137 && ids.uniqueIds === 137 && ids.uniqueNames === 137,
+	'137件・ID と名前に重複なし', { size: ids.size, uniqueIds: ids.uniqueIds, uniqueNames: ids.uniqueNames });
 check(ids.problems.length === 0, '135件すべての id がマスター（ex- は拡張スキル）にあり、normalizeText 後の名前が一致', ids.problems);
-check(ids.extIds.join() === 'ex-1700,ex-1714', 'マスターに無い id（拡張スキル）は ex-1700・ex-1714 の2件', ids.extIds);
+check(ids.extIds.join() === 'ex-1700,ex-1714,ex-1735,ex-1736', 'マスターに無い id（拡張スキル）は ex-1700・ex-1714・ex-1735・ex-1736 の4件', ids.extIds);
 check(ids.lookupViaMasterName.length === 0, 'マスター表記の名前からも examSkillId() で同じ id に着く', ids.lookupViaMasterName);
 check(ids.sp70 === 17, 'sp70緑は17件', ids.sp70);
 check(ids.green59 === 59 && ids.green59Unique === 59, '緑59種は59件（重複なし）', { green59: ids.green59, unique: ids.green59Unique });
@@ -435,8 +435,8 @@ check(scope.curatedSize === 12 && scope.curatedUnique === 12,
 	'絞り込みで外すのは12種（重複なし）', { size: scope.curatedSize, unique: scope.curatedUnique });
 check(scope.curatedNotInExam.length === 0, '外す12種がすべて135種にある', scope.curatedNotInExam);
 console.log('    外す12種: ' + scope.curatedNames.join(' / '));
-check(scope.counts.default === 135 && scope.counts.expanded === 140 && scope.counts.curated === 123,
-	'3つのモードの種数が 135 / 140 / 123', scope.counts);
+check(scope.counts.default === 137 && scope.counts.expanded === 142 && scope.counts.curated === 125,
+	'3つのモードの種数が 137 / 142 / 125', scope.counts);
 check(scope.factorMismatch.length === 0,
 	'exam.html のシナリオ因子が正本（data/scenario-inheritance-factors.json）と一致', scope.factorMismatch);
 console.log(`    シナリオ因子: ${scope.factorSize}種`);

@@ -1,6 +1,6 @@
-// T359: ③のタブ「因子選択」（UmaStar だけ）と、タブ・「静止画｜動画」の大きさ・撮る画面の絵（UmaStar・UmaExam）。作り物の画（canvasSource）で見る。
+// T359: タブ「因子選択」（取り込みは UmaStar で見る。UmaExam の印と、画像からの取り込みは blocks-363）と、タブ・「静止画｜動画」の大きさ・撮る画面の絵（UmaStar・UmaExam）。作り物の画（canvasSource）で見る。
 // run-smoke.mjs の末尾から register359() で呼ばれる（`npm run test:visual -- --only=T359`）。本物の画面収録は Git に入れないので、ここでは見ない。
-//  (1) タブの並び・字・高さ（360・390・1280px）・「静止画」は押せない・ほかのタブに戻ると入れ方が元に戻る・絵
+//  (1) タブの並び・字・高さ（360・390・1280px）・「静止画｜動画」で入口が替わる・絵
 //  (2) 取り込み: 6列の名前・札の並び（札ごとの番号の升を結合画像から読み戻す）・★・指の光が残らない・スクロールバーの無い短い列・横画面の録画・3つの選択肢
 //  (3) 列を外す・戻す: 残った列が広がる・保存する画像も同じ・最後の1列は外せない・外した列の色が戻る
 //  (4) 枠: ②で選んだスキルの札だけに付く・分類マーカー・列を外したあとも同じ札・「トレーナーアビリティ」の印に線が重ならない・手で付けた色
@@ -101,7 +101,7 @@ const GREEN = hex('#2F9E1F'), RED = hex('#E53935');
 export async function register359(env) {
 	const { block, assert, base } = env;
 	const jsErrors = (errors) => errors.filter((m) => !/Failed to load resource|status of 404|status of 500/.test(m));
-	const open = async (file) => { const sp = await openVideoPage(env, base, file, 'on'); sp.page.setDefaultTimeout(30000); if (file === 'special') await sp.page.addScriptTag({ content: SCENE }); return sp; };
+	const open = async (file) => { const sp = await openVideoPage(env, base, file, 'on'); sp.page.setDefaultTimeout(30000); await sp.page.addScriptTag({ content: SCENE }); return sp; };
 	const openTab = async (page) => { await page.click('#personset-tabs [data-tab-id="fsel"]'); await page.waitForSelector('#fsel-wrap .sr-panel'); };
 	const ready = (page) => page.waitForFunction(() => UmaFactorSelectPanel.peek().png && document.querySelector('#fsel-wrap .fs-box img'));
 	const back = (page) => page.evaluate(async () => { const r = await __fsel.readBack(); delete r.px; return r; });
@@ -110,7 +110,7 @@ export async function register359(env) {
 		const N = file === 'special' ? 'UmaStar' : 'UmaExam';
 		await block(`T359(1) ${N} タブの並びと大きさ・「＋」「β」が無い・撮る画面の絵（360・390・1280px）`, async () => {
 			const sp = await open(file), page = sp.page;
-			const labels = ['親Aセット', '親Bセット', '本育成'].concat(file === 'special' ? ['因子選択'] : []);
+			const labels = ['親Aセット', '親Bセット', '本育成', '因子選択'];
 			for (const w of [360, 390, 1280]) {
 				await page.setViewportSize({ width: w, height: 800 });
 				const m = await page.evaluate(() => {
@@ -133,17 +133,21 @@ export async function register359(env) {
 			await page.click('#personset-tabs [data-tab-id="skill"]');
 			const pic = await page.evaluate(() => { const p = document.querySelector('#skillres-wrap .shot-guide-pic'), b = document.querySelector('#skillres-wrap .video-pick-btn'), r = p.getBoundingClientRect(), q = b.getBoundingClientRect(); return { name: p.getAttribute('aria-label'), size: [Math.round(r.width), Math.round(r.height)], left: r.right < q.left, h: Math.round(q.height), text: p.textContent, img: p.querySelectorAll('image,text').length }; });
 			assert(pic.name === '撮る画面：ウマ娘詳細' && same(pic.size, [100, 103]) && pic.left && pic.h >= 44 && !pic.text && !pic.img, `T359(1) ${N} 本育成の選ぶボタンの左に絵（字も写真も無い）`, pic);
-			if (file === 'special') {
+			{
 				await page.click('[data-upload-mode-btn="shot"]');
-				const pick = await page.evaluate(() => { const p = document.querySelector('#skillres-wrap .shot-guide-pic').getBoundingClientRect(), b = document.querySelector('#skillres-wrap .sr-pick').getBoundingClientRect(); return p.right < b.left && b.top >= p.top && b.bottom <= p.bottom; });
-				assert(pick, 'T359(1) 静止画でも「画像を選ぶ」の左に絵');
+				const pick = await page.evaluate(() => { const p = document.querySelector('#skillres-wrap .shot-guide-pic').getBoundingClientRect(), b = document.querySelector('#skillres-wrap .sr-pick').getBoundingClientRect(); return p.right < b.left && b.top >= p.top && b.bottom <= p.bottom && Math.round(b.height); });
+				assert(pick, `T359(1) ${N} 静止画でも「画像を選ぶ」の左に絵`);
 				await openTab(page);
-				const f = await page.evaluate(() => { const s = document.querySelector('[data-upload-mode-btn="shot"]'), v = document.querySelector('[data-upload-mode-btn="video"]'), p = document.querySelector('#fsel-wrap .shot-guide-pic'); return { shot: s.disabled, op: getComputedStyle(s).opacity, pressed: v.getAttribute('aria-pressed'), mode: document.body.getAttribute('data-upload-mode'), saved: localStorage.getItem('uma-special-upload-mode'), pic: p && p.getAttribute('aria-label'), bar: document.getElementById('upload-bar').hidden, hidden: ['personset-A-wrap', 'personset-B-wrap', 'skillres-wrap'].every((i) => document.getElementById(i).hidden) }; });
-				assert(f.shot && f.op === '1' && f.pressed === 'true' && f.mode === 'video' && f.saved === 'shot' && f.pic === '撮る画面：因子選択' && f.bar && f.hidden, 'T359(1) 因子選択は動画だけ: 「静止画」は灰で押せない・選んである入れ方は変えない・下の処理のボタンは出ない', f);
+				const look = () => page.evaluate(() => { const see = (q) => { const e = document.querySelector('#fsel-wrap ' + q), r = e && e.getBoundingClientRect(); return r && r.width ? [Math.round(r.left), Math.round(r.height)] : null; }, p = document.querySelector('#fsel-wrap .shot-guide-pic'); return { image: see('.sr-pick'), video: see('.video-pick-btn'), right: p.getBoundingClientRect().right, pic: p.getAttribute('aria-label'), bar: document.getElementById('upload-bar').hidden, hidden: ['personset-A-wrap', 'personset-B-wrap', 'skillres-wrap'].every((i) => document.getElementById(i).hidden), off: document.querySelectorAll('[data-upload-mode-btn]:disabled').length }; });
+				const f = await look();
+				assert(f.image && !f.video && f.image[0] > f.right && f.image[1] === pick && f.pic === '撮る画面：因子選択' && f.bar && f.hidden && !f.off, `T359(1) ${N} 因子選択の「静止画」: 絵の右に「画像を選ぶ」だけが出る（本育成と同じ大きさ）・下の処理のボタンは出ない`, [f, pick]);
+				await page.click('[data-upload-mode-btn="video"]');
+				const v = await look();
+				assert(!v.image && v.video && v.video[0] > v.right && v.video[1] >= 44 && !v.off, `T359(1) ${N} 因子選択の「動画」: 絵の右に「動画を選ぶ」`, v);
 				await page.click('#personset-tabs [data-tab-id="0"]');
-				const g = await page.evaluate(() => ({ shot: document.querySelector('[data-upload-mode-btn="shot"]').disabled, mode: document.body.getAttribute('data-upload-mode'), wrap: document.getElementById('fsel-wrap').hidden, a: document.getElementById('personset-A-wrap').hidden }));
-				assert(!g.shot && g.mode === 'shot' && g.wrap && !g.a, 'T359(1) 親Aセットに戻ると「静止画」のまま', g);
-			} else assert(await page.evaluate(() => !document.getElementById('fsel-wrap') && !window.UmaFactorSelectPanel), 'T359(1) UmaExam に因子選択のタブは無い');
+				const g = await page.evaluate(() => ({ mode: document.body.getAttribute('data-upload-mode'), wrap: document.getElementById('fsel-wrap').hidden, a: document.getElementById('personset-A-wrap').hidden }));
+				assert(g.mode === 'video' && g.wrap && !g.a, `T359(1) ${N} 親Aセットに戻る（選んだ入れ方のまま）`, g);
+			}
 			assert(jsErrors(sp.errors).length === 0, `T359(1) ${N} コンソールのエラーは0`, jsErrors(sp.errors));
 			await sp.ctx.close();
 		});
@@ -317,31 +321,29 @@ export async function register359(env) {
 		assert(jsErrors(sp.errors).filter((m) => !/因子選択|band/.test(m)).length === 0, 'T359(5) コンソールのエラーは0', jsErrors(sp.errors));
 		await sp.ctx.close();
 	});
-	await block('T359(6) お知らせの小窓: UmaStar だけ・文と画像は承認された形・自動で開いて閉じると既読・UmaExam には出ない（390・1280px）', async () => {
-		const DAY = '2026-12-27T12:00:00+09:00', KEY = 'uma-special-fsel-notice';
+	await block('T359(6) お知らせの小窓: UmaStar・UmaExam の文と画像・自動で開いて閉じると既読（390・1280px）', async () => {
+		const DAY = '2026-12-27T12:00:00+09:00', LEAD = '育成完了後の「因子選択」の動画や画像から、選択肢を横に並べた1枚の画像を作れるようになりました。', COLS = '列の名前のボタンで、見比べる列だけを残せます。';
+		const PAGES = [['special', '③', '②で選んだスキルに枠が付きます。', ['img/announce-fsel-2026-12-27.png', 1100, 526, true]], ['exam', '②', '「印」を選ぶと、対象スキルに印が付きます。', ['img/announce-fsel-exam-2026-12-27.png', 1100, 480, true]]];
 		const read = (page) => page.evaluate(() => {
 			const d = document.getElementById('ui-notice'), b = [...d.querySelectorAll('.notice-body > div[id^="ui-notice-body-"]')].filter((x) => !x.hidden), sec = b[0] && b[0].querySelector('.announce-sec'), im = b[0] && b[0].querySelector('img'), r = d.getBoundingClientRect(), i = im && im.getBoundingClientRect();
 			return { open: !d.hidden, ids: b.map((x) => x.id), rows: sec ? [...sec.querySelectorAll('h3, p, li')].map((e) => e.textContent) : [], img: im && [im.getAttribute('src'), im.naturalWidth, im.naturalHeight, i.left >= r.left && i.right <= r.right], head: d.querySelector('.notice-head-date') ? d.querySelector('.notice-head-date').textContent + ' ' + d.querySelector('.notice-pager-count').textContent : '', label: (document.getElementById(d.getAttribute('aria-labelledby')) || {}).textContent, over: document.documentElement.scrollWidth - innerWidth };
 		});
 		await withNoticeClock(DAY, async () => {
-			for (const w of [390, 1280]) {
-				const r = await openPage(env.browser, base, 'special.html', { width: w, height: 844 });
+			for (const [file, tab, mark, pic] of PAGES) for (const w of [390, 1280]) {
+				const N = file + ' ' + w + 'px', r = await openPage(env.browser, base, file + '.html', { width: w, height: 844 });
 				await r.page.waitForSelector('#ui-notice', { state: 'visible' });
 				await r.page.waitForFunction(() => [...document.querySelectorAll('#ui-notice-body-fsel img')].every((i) => i.complete && i.naturalWidth));
 				const d = await read(r.page);
-				assert(same(d.ids, ['ui-notice-body-fsel']) && same(d.rows, ['「因子選択」の取り込み', '育成完了後の「因子選択」の動画から、選択肢を横に並べた1枚の画像を作れるようになりました。', '③の「因子選択」のタブで動画を選びます。PC では、ゲームのウィンドウから直接取り込めます。', '列の名前のボタンで、見比べる列だけを残せます。', '②で選んだスキルに枠が付きます。']), `T359(6) ${w}px 自動で開き、文が承認された形と同じ`, d);
-				assert(same(d.img, ['img/announce-fsel-2026-12-27.png', 1100, 526, true]) && d.head === '2026/12/27 1 / 3' && d.label === 'お知らせ' && d.over <= 0, `T359(6) ${w}px 画像・日付・3件のうちの1件目・横にはみ出さない`, d);
+				assert(same(d.ids, ['ui-notice-body-fsel']) && same(d.rows, ['「因子選択」の取り込み', LEAD, tab + 'の「因子選択」のタブで動画か画像を選びます。PC では、ゲームのウィンドウから直接取り込めます。', COLS, mark]), `T359(6) ${N} 自動で開き、文が承認された形と同じ`, d);
+				assert(same(d.img, pic) && d.head === '2026/12/27 1 / 3' && d.label === 'お知らせ' && d.over <= 0, `T359(6) ${N} 画像・日付・3件のうちの1件目・横にはみ出さない`, d);
 				await r.page.click('[data-notice-nav="older"]');
-				assert(same((await read(r.page)).ids, ['ui-notice-body-video']), `T359(6) ${w}px 次は動画のお知らせ`);
+				assert(same((await read(r.page)).ids, ['ui-notice-body-video']), `T359(6) ${N} 次は動画のお知らせ`);
 				await r.page.click('#ui-notice-ok');
-				assert(await r.page.evaluate((k) => localStorage.getItem(k), KEY) === '2026-12-27-factor-select', `T359(6) ${w}px 閉じると既読になる`);
+				assert(await r.page.evaluate((k) => localStorage.getItem(k), 'uma-' + file + '-fsel-notice') === '2026-12-27-factor-select', `T359(6) ${N} 閉じると既読になる`);
 				await r.page.waitForTimeout(250); await reloadReady(r.page); await r.page.waitForTimeout(1500);
-				assert(!(await read(r.page)).open && jsErrors(r.errors).length === 0, `T359(6) ${w}px 開き直しても出ない・エラー0`, jsErrors(r.errors));
+				assert(!(await read(r.page)).open && jsErrors(r.errors).length === 0, `T359(6) ${N} 開き直しても出ない・エラー0`, jsErrors(r.errors));
 				await r.ctx.close();
 			}
-			const e = await openPage(env.browser, base, 'exam.html', { width: 390, height: 844 });
-			assert(await e.page.evaluate(() => UmaAnnounce.history('exam').every((h) => h.kind !== 'fsel') && !document.getElementById('ui-notice-body-fsel')), 'T359(6) UmaExam には出ない');
-			await e.ctx.close();
 		}, { fsel: true });
 	});
 }

@@ -197,7 +197,7 @@ export async function register339({ block, assert, browser, base, openPage, seed
 		}));
 		assert(m.every((t) => t.one), 'T339(3) ' + file + ' ' + w + 'px 数が名前と同じ段にある', m);
 		if (w >= 360) assert(m.every((t) => !t.cut), 'T339(3) ' + file + ' ' + w + 'px 名前が切れない', m);
-		assert(m.map((t) => t.badge).join() === (file === 'special.html' ? '82,182,12' : '調整 135種,12'), 'T339(3) ' + file + ' ' + w + 'px 出る数', m.map((t) => t.badge));
+		assert(m.map((t) => t.badge).join() === (file === 'special.html' ? '82,182,12' : '調整 137種,12'), 'T339(3) ' + file + ' ' + w + 'px 出る数', m.map((t) => t.badge));
 		const c = await box(page, '.upload-set-clear > button:first-child'), names = await page.evaluate(() => [...document.querySelectorAll('.upload-col > p')].slice(0, 3).map((e) => Math.round(e.getBoundingClientRect().top)));
 		assert(c.b <= names[2] + 2, 'T339(3) ' + file + ' ' + w + 'px 「セットをクリア」は名前の上の行', { c, names });
 		const set = await box(page, '.upload-set-panel');

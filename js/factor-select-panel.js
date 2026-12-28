@@ -1,36 +1,46 @@
-/* 「因子選択」（育成の終わりに、どの因子にするか選ぶ画面）のタブの中身。動画から選択肢を横に並べた1枚の画像を作り、列の名前のボタンで列を外す・戻す。
- * 動画から札の画を作るのと1枚に並べるのは js/factor-select.js。親A〜祖B2 の枠（persons）・照合結果・Deck へ送るぶんには入れない。
+/* 「因子選択」（育成の終わりに、どの因子にするか選ぶ画面）のタブの中身。動画か、分けて撮った画像から選択肢を横に並べた1枚の画像を作り、列の名前のボタンで列を外す・戻す。
+ * 札の画を作るのと1枚に並べるのは js/factor-select.js。親A〜祖B2 の枠（persons）・照合結果・Deck へ送るぶんには入れない。
  *
- * - 列は最後の1つを外せない（外す列を選び直すときに空の画像にならないように）。外した列はページを開き直すか、新しい動画を取り込むまで覚える。
- * - 枠（②で選んだスキル・分類マーカー）は、ページが host.marks を渡したときだけ付く。名前の読み取り（OCR）は、②でスキルを選んでいるときだけ行う。
- *   画像は読み取りを待たずに出し、読み終わったら枠を付けて描き直す。②の選択を変えたあとは、読んだ文字を照合し直すだけ（読み直さない）。
+ * - 列は最後の1つを外せない（外す列を選び直すときに空の画像にならないように）。外した列はページを開き直すか、新しい動画を取り込むまで覚える。画像を足す・外すときは、同じ選択肢の列の外し方と色を引き継ぐ。
+ * - 札に付ける印（UmaStar は②で選んだスキルの枠と分類マーカー、UmaExam は対象スキルの印）は、ページの host.marks が決める。名前の読み取り（OCR）は、印を付けるものがあるとき（host.marks.key が空でないとき）だけ行う。
+ *   画像は読み取りを待たずに出し、読み終わったら枠と数を付けて描き直す。②の選択を変えたあとは、読んだ文字を照合し直すだけ（読み直さない）。
+ * - 列の名前の下の数（UmaStar は選んだスキルの数と★合計、UmaExam は検出と sp70緑）も、読んだ文字から host.marks.match が数える。読み取り中と読めなかったときは「–」（0 と分ける）。
  * - 枠と手で付けた色は「選択肢の番号・札の番号」で持つので、列を外しても残りの列の同じ札に付く。色を付けた札には分類マーカーを描かない。
- * - 動画だけの画面なので、ページは「静止画」を押せなくする（js/ocr-page-shared.js の applyUploadMode）。
- * 欄の見た目は js/skill-result.js の .sr-* を使う（同じページで先に mount される）。文はすべて FS_TEXTS と、ページの動画の文（host.video.text） */
+ * - 入口はページの「静止画｜動画」（body の data-upload-mode）で出し分ける。画像の並ぶ順は、上から何番目の札が写っているかで決まるので、選ぶ順は問わない。
+ * 欄の見た目と小さな画は js/skill-result.js のもの（.sr-*・makeThumbUrl）を使う（同じページで先に mount される）。文はすべて FS_TEXTS と、ページの動画の文（host.video.text） */
 (function () {
 	'use strict';
-	const FACTOR_SELECT_PANEL_JS_VERSION = '2026-12-27b';
+	const FACTOR_SELECT_PANEL_JS_VERSION = '2026-12-29a';
 
 	const FS_TEXTS = {
 		'fs.title': '因子選択',
 		'fs.lead': '「因子選択」の動画から、選択肢を横に並べた1枚の画像を作ります。',
+		'fs.lead.shot': '「因子選択」の画像から、選択肢ごとに1列にまとめた1枚の画像を作ります。選択肢が1つだけでも作れます。',
+		'fs.howto.shot1': '・上下の因子が少し重なるように、一番下まで分けて撮る。',
+		'fs.howto.shot2': '・画面の全体を撮る（「因子選択」の下の点と、右のスクロールバーを切らない）。',
 		'fs.howto1': '・選択肢ごとに、一番下までゆっくりスクロール。',
 		'fs.howto2': '・左右の矢印で、すべての選択肢を映す。',
 		'fs.cap': 'ゲームの「因子選択」を開いてから押します。ウィンドウの一覧でウマ娘の画面を選び、選択肢ごとに一番下までスクロールして、止めてください。映像はこの PC の中だけで使います。',
+		'fs.pick': '画像を選ぶ',
 		'fs.clear': 'クリア',
 		'fs.settings': '結合画像の設定',
 		'fs.cols': '並べる列',
 		'fs.keep1': '1列は残してください',
 		'fs.marker': '分類マーカー',
+		'fs.prog.read.shot': '画像を読み込み中',
 		'fs.prog.make': '結合画像を作っています',
 		'fs.done': '因子選択の画像を作りました',
 		'fs.cleared': '因子選択の画像を消しました',
 		'fs.restored': '消した画像を戻しました',
 		'fs.reading': 'スキルの名前を読み取っています…',
-		'fs.readfail': 'スキルの名前を読み取れなかったため、枠は付いていません。',
+		'fs.readfail': 'スキルの名前を読み取れなかったため、{物}は出せていません。',
 		'fs.warn.unseen': '{列} は動画に写っていません。',
 		'fs.warn.partial': '{列} は一番下まで写っていないようです。画像は写っている所までです。',
 		'fs.warn.doubt': '{列} の因子が抜けているか、ずれているかもしれません。抜けていたら動画を撮り直してください。',
+		'fs.warn.unused': '{枚目} は「因子選択」の画面と分からなかったため、使っていません。',
+		'fs.warn.doubt.shot': '{列} の因子が抜けているか、ずれているかもしれません。抜けていたら、その所の画像を足してください。',
+		'fs.err.noscreen.shot': '画像の中に「因子選択」の画面が見つかりませんでした。画面の全体が写った画像を選んでください。',
+		'fs.err.unreadable.shot': '画像から作れませんでした。',
 		'fs.err.noscreen': '動画の中に「因子選択」の画面が見つかりませんでした。「因子選択」を開いてから撮り直してください。',
 		'fs.cap.fail.band': '「因子選択」の画面を見つけられませんでした。「因子選択」を開いてから取り込んでください。'
 	};
@@ -44,12 +54,15 @@
 
 	const st = {
 		host: null, root: null, shown: false,
-		R: null,             // UmaFactorSelect.importVideo の戻り値
+		R: null,             // UmaFactorSelect.importVideo・importImages の戻り値
+		files: [],           // 選んだ画像（動画から作ったときは空）
+		thumbs: new Map(),   // File → { url, ready }
 		off: {},             // 外した列 { 選択肢の番号: true }
 		colors: {},          // 手で付けた色 { '選択肢:札の番号': 色の番号 }
 		marker: false,
 		text: null,          // 読み取った行（host.marks.read の戻り値）
 		names: null, nameKey: '', readKey: '',   // names[選択肢][灰色の札の番号] = 名前
+		counts: null,        // counts[選択肢] = 数の並び（host.marks.cells の並び。数えられなかったものは null）
 		reading: false, readFail: false, readCtrl: null,
 		png: null,           // { url, blob, w, h }
 		canvas: null, drawn: '', gen: 0,
@@ -62,13 +75,20 @@
 
 	/* ───────── 1枚の画像 ───────── */
 	const frameBox = (b) => ({ left: b.x0, right: b.x1, top: b.y0, bottom: b.y1, starFrom: b.x1, starTo: b.x1, line: Math.max(2, Math.round((b.y1 - b.y0) * LINE_OVER_CARD)) });
+	const toggle = () => (st.host.marks && st.host.marks.toggle) || null;
 	const kindsNow = () => (st.names && st.host.marks ? st.host.marks.kinds(st.marker) : {});
+	/** 列の名前の下の数の段（compose の counts）。出さないときは null */
+	function countRow() {
+		const q = st.R && st.host.marks ? st.host.marks.cells() : null;
+		return q && { stack: q.stack, cells: st.R.options.map((_, k) => q.cells.map((c, i) => { const v = st.counts && st.counts[k] ? st.counts[k][i] : null; return Object.assign({ value: v == null ? '–' : v }, c); })) };
+	}
 	/** 今の列・枠・色（colors を渡せばその色）で1枚を組む */
 	function build(colors) {
 		const on = onCols(), kinds = kindsNow(), map = colors || st.colors;
 		const nameOf = (b) => (b.i >= 0 && st.names && st.names[b.op] ? st.names[b.op][b.i] : null);
-		const any = on.some((k) => st.names && st.names[k] && st.names[k].some((n) => n && kinds[n]));
-		const out = window.UmaFactorSelect.compose(st.R, on, { legend: st.marker && any ? (w, k) => st.host.marks.legend(w, Math.round(LEGEND_FONT * k)) : null });
+		const used = new Set();
+		on.forEach((k) => ((st.names && st.names[k]) || []).forEach((n) => { if (n && kinds[n]) used.add(kinds[n]); }));
+		const out = window.UmaFactorSelect.compose(st.R, on, { counts: countRow(), legend: st.marker && used.size ? (w, k) => st.host.marks.legend(w, Math.round(LEGEND_FONT * k), Array.from(used)) : null });
 		const ctx = out.canvas.getContext('2d', { willReadFrequently: true });
 		const marks = [], own = [];
 		out.boxes.forEach((b) => {
@@ -95,7 +115,7 @@
 		out.marks = marks.length;
 		return out;
 	}
-	const signature = () => JSON.stringify([onCols(), st.marker, st.colors, st.nameKey, kindsNow()]);
+	const signature = () => JSON.stringify([onCols(), st.marker, st.colors, st.nameKey, kindsNow(), countRow()]);
 	function setPng(next) {
 		if (st.png) URL.revokeObjectURL(st.png.url);
 		st.png = next;
@@ -126,15 +146,16 @@
 		el.style.width = Math.floor(Math.min(box.clientWidth, Math.max(byHeight, COL_MIN * st.last.cols.length))) + 'px';
 	}
 
-	/* ───────── スキルの名前（枠を付ける札を決める） ───────── */
+	/* ───────── スキルの名前（枠を付ける札と、列ごとの数を決める） ───────── */
 	/** ②の選択に合わせて、名前を読む・照合し直す。何も選んでいなければ枠なし */
 	async function syncNames() {
 		const M = st.host.marks;
+		syncToggle();
 		if (!st.R || !M || st.vbusy) return;
 		const key = M.key();
-		if (!key) { st.names = null; st.nameKey = ''; refresh(); return; }
+		if (!key) { st.names = st.counts = null; st.nameKey = ''; refresh(); return; }
 		if (st.text) {
-			if (st.nameKey !== key) { st.names = M.match(st.text); st.nameKey = key; }
+			if (st.nameKey !== key) { const q = M.match(st.text); st.names = q.names; st.counts = q.counts; st.nameKey = key; }
 			refresh();
 			return;
 		}
@@ -153,6 +174,13 @@
 		renderNote();
 		if (st.text) syncNames();
 	}
+	/** 印のチェックをページの設定と共有しているとき（host.marks.toggle）、今の値と名前に合わせる */
+	function syncToggle() {
+		const T = toggle(), el = T && st.root && st.root.querySelector('[data-fs-marker]');
+		if (!T) return;
+		st.marker = T.get();
+		if (el) { el.checked = st.marker; el.nextElementSibling.innerHTML = T.html(); }
+	}
 	function refresh() {
 		renderNote();
 		if (st.R && signature() !== st.drawn) redraw();
@@ -166,10 +194,12 @@
 				(st.R ? '<button type="button" class="text-[11px] text-slate-400 hover:text-red-600 underline underline-offset-2 cursor-pointer" data-fs-act="clear"' + (st.vbusy ? ' disabled' : '') + '>' + esc(t('fs.clear')) + '</button>' : '<span class="fs-gap"></span>') +
 				'<button type="button" class="uma-help-btn video-howto-btn" data-fs-act="howto" aria-expanded="' + st.howto + '" aria-label="' + label + '" title="' + label + '">?</button>' +
 			'</div>' +
-			'<div class="uma-help-box video-howto-box"' + (st.howto ? '' : ' hidden') + '>' + esc(t('fs.lead')) +
+			'<div class="uma-help-box video-howto-box"' + (st.howto ? '' : ' hidden') + '>' +
+			'<div class="sr-lead-shot">' + esc(t('fs.lead.shot')) + '<br><br><strong>' + esc(vt('video.howto.title')) + '</strong><br>' + esc(t('fs.howto.shot1')) + '<br>' + esc(t('fs.howto.shot2')) + '</div>' +
+			'<div class="sr-lead-video">' + esc(t('fs.lead')) +
 				'<br><br><strong>' + esc(vt('video.howto.title')) + '</strong><br>' + esc(t('fs.howto1')) + '<br>' + esc(t('fs.howto2')) +
 				(captureOffered() ? '<br><br><strong>' + esc(vt('video.howto.capTitle')) + '</strong><br>' + esc(t('fs.cap')) : '') +
-			'</div>';
+			'</div></div>';
 	}
 	function videoRowHtml() {
 		const v = st.host.video, dis = st.vbusy ? ' disabled' : '';
@@ -178,34 +208,49 @@
 			(captureOffered() ? '<button type="button" class="video-capture-btn" data-fs-act="capture"' + dis + '>' + (v.svgWindow || '') + '<span>' + esc(vt('video.btn.capture')) + '</span></button>' : '') +
 			'</div>';
 	}
+	function pickRowHtml() {
+		return '<div class="sr-pick-row"><label class="uma-btn uma-btn--secondary sr-pick"' + (st.vbusy ? ' aria-disabled="true"' : '') + '><input type="file" accept="image/*" multiple hidden data-fs-images' + (st.vbusy ? ' disabled' : '') + ' /><span>' + esc(t('fs.pick')) + '</span></label></div>';
+	}
+	/* 選んだ画像の小さな画 */
+	function thumbOf(file) {
+		let th = st.thumbs.get(file);
+		if (!th) { th = { url: '' }; th.ready = window.UmaSkillResult.makeThumbUrl(file).then((url) => { if (st.thumbs.get(file) !== th) { URL.revokeObjectURL(url); return ''; } th.url = url; return url; }); st.thumbs.set(file, th); }
+		return th;
+	}
+	function releaseThumbs() { for (const [file, th] of st.thumbs) if (st.files.indexOf(file) < 0) { st.thumbs.delete(file); if (th.url) URL.revokeObjectURL(th.url); } }
+	function thumbsHtml() {
+		return !st.files.length ? '' : '<div class="sr-thumbs">' + st.files.map((f, i) => { const th = thumbOf(f); return '<div class="sr-thumb"><img ' + (th.url ? 'src="' + th.url + '"' : 'data-fs-thumb="' + i + '"') + ' alt="" /><span class="sr-thumb-no">' + (i + 1) + '</span>' +
+			'<button type="button" class="sr-thumb-x" data-fs-remove="' + i + '" aria-label="' + (i + 1) + '枚目を外す"' + (st.vbusy ? ' disabled' : '') + '>×</button></div>'; }).join('') + '</div>';
+	}
 	// 列の名前。狭い画面では「再獲得」と「因子N」の2行に分ける
 	const nameHtml = (s) => { const m = /^(再獲得)(因子\d+)$/.exec(s); return m ? '<span>' + m[1] + '</span><span>' + m[2] + '</span>' : '<span>' + esc(s) + '</span>'; };
 	function settingsHtml() {
 		if (!st.R && !st.host.marks) return '';
 		return '<div class="sr-show">' +
 			'<p class="sr-show-title"><i data-lucide="sliders-horizontal"></i><span>' + esc(t('fs.settings')) + '</span></p>' +
-			(st.R ? '<div class="fs-cols" role="group" aria-label="' + esc(t('fs.cols')) + '" style="--fs-n:' + st.R.options.length + '">' + st.R.options.map((op, k) =>
+			(st.R && st.R.options.length > 1 ? '<div class="fs-cols" role="group" aria-label="' + esc(t('fs.cols')) + '" style="--fs-n:' + st.R.options.length + '">' + st.R.options.map((op, k) =>
 				'<button type="button" class="fs-col" data-fs-col="' + k + '" aria-label="' + esc(op.label) + '" aria-pressed="' + !st.off[k] + '">' + nameHtml(op.label) + '</button>').join('') + '</div>' : '') +
-			(st.host.marks ? '<div class="sr-show-list"><label class="sr-show-item"><input type="checkbox" class="sr-show-check" data-fs-marker' + (st.marker ? ' checked' : '') + ' /><span>' + esc(t('fs.marker')) + '</span></label></div>' : '') +
+			(st.host.marks ? '<div class="sr-show-list"><label class="sr-show-item"><input type="checkbox" class="sr-show-check" data-fs-marker' + (st.marker ? ' checked' : '') + ' /><span>' + (toggle() ? toggle().html() : esc(t('fs.marker'))) + '</span></label></div>' : '') +
 		'</div>';
 	}
 	function warnings() {
 		const R = st.R, join = (list) => list.map((o) => o.label || o).join('・'), out = [];
 		if (R.unit < SMALL_U) out.push(vt('video.warn.window'));
+		if (R.still && R.still.unused.length) out.push(t('fs.warn.unused', { 枚目: R.still.unused.map((i) => i + '枚目').join('・') }));
 		if (R.unseen.length) out.push(t('fs.warn.unseen', { 列: join(R.unseen) }));
 		const partial = R.options.filter((o) => o.partial), doubt = R.options.filter((o) => o.missing || o.strange);
 		if (partial.length) out.push(t('fs.warn.partial', { 列: join(partial) }));
-		if (doubt.length) out.push(t('fs.warn.doubt', { 列: join(doubt) }));
+		if (doubt.length) out.push(t(R.still ? 'fs.warn.doubt.shot' : 'fs.warn.doubt', { 列: join(doubt) }));
 		return out;
 	}
 	function render() {
 		const r = st.root;
 		if (!r || !st.shown) return;
-		const row = videoRowHtml(), warns = st.R ? warnings() : [];
+		const row = videoRowHtml() + pickRowHtml(), warns = st.R ? warnings() : [];
 		r.innerHTML = '<div class="sr-panel fs-panel' + (st.stageEl && st.stageEl.querySelector('.cap-box') ? ' sr-cap-on' : '') + '" data-fs-panel>' + headHtml() +
-			(st.R || !window.UmaShotGuide ? row : window.UmaShotGuide.html('factor', row)) +
+			(st.R || st.files.length || !window.UmaShotGuide ? row : window.UmaShotGuide.html('factor', row)) +
 			'<input type="file" accept="video/*" hidden data-fs-input />' +
-			'<div data-fs-stage></div>' + settingsHtml() +
+			'<div data-fs-stage></div>' + thumbsHtml() + settingsHtml() +
 			'<p class="sr-note fs-note" role="status" data-fs-note hidden></p>' +
 			(st.R ? '<div class="sr-result"><div class="sr-result-block">' +
 				(warns.length ? '<div class="sr-warn" role="status">' + warns.map((s) => '<p>' + esc(s) + '</p>').join('') + '</div>' : '') +
@@ -217,6 +262,7 @@
 			const m = st.stageEl.querySelector('video');
 			if (m && m.paused) m.play().catch(() => { /* 流れなくても取り込みは続く */ });
 		}
+		r.querySelectorAll('img[data-fs-thumb]').forEach((img) => { const f = st.files[Number(img.getAttribute('data-fs-thumb'))]; thumbOf(f).ready.then((url) => { if (url && img.isConnected) { img.src = url; img.removeAttribute('data-fs-thumb'); } }); });
 		if (window.lucide && r.querySelector('[data-lucide]')) { try { window.lucide.createIcons(); } catch (e) { /* アイコンが無くても動く */ } }
 		renderNote();
 		renderResult();
@@ -224,7 +270,7 @@
 	function renderNote() {
 		const el = st.root && st.root.querySelector('[data-fs-note]');
 		if (!el) return;
-		const note = !st.R ? '' : st.reading ? t('fs.reading') : st.readFail ? t('fs.readfail') : (st.marker && st.host.marks && st.host.marks.note ? st.host.marks.note() : '');
+		const note = !st.R ? '' : st.reading ? t('fs.reading') : st.readFail ? t('fs.readfail', { 物: st.host.marks.what() }) : (st.marker && st.host.marks && st.host.marks.note ? st.host.marks.note() : '');
 		el.innerHTML = (st.reading ? SPIN() : '') + '<span>' + esc(note) + '</span>';
 		el.hidden = !note;
 	}
@@ -245,7 +291,7 @@
 			a.setAttribute('data-fs-dl', '');
 			// PNG ができるまで押せない（共有のシートは押した瞬間に画像が要る。js/stitch-share.js）
 			a.addEventListener('click', (e) => { if (!st.png) { e.preventDefault(); e.stopImmediatePropagation(); } });
-			if (st.host.setDlContent) st.host.setDlContent(a);
+			if (st.host.setDlContent) st.host.setDlContent(a); else a.textContent = window.UmaSkillResult.texts['sr.dl'];
 			if (st.host.attachSaveName) st.host.attachSaveName(a);
 			if (window.UmaStitchShare) window.UmaStitchShare.attach(a, () => st.png && st.png.blob);
 			head.appendChild(a);
@@ -271,12 +317,15 @@
 		redraw();
 	}
 	function loadSettings() {
+		if (toggle()) { st.marker = toggle().get(); return; }
 		try { const v = JSON.parse(localStorage.getItem(st.host.storageKey) || 'null'); st.marker = !!(v && v.marker === true); } catch (e) { st.marker = false; }
 	}
 	function setMarker(on) {
 		st.marker = on;
-		try { localStorage.setItem(st.host.storageKey, JSON.stringify({ marker: on })); } catch (e) { /* 覚えられなくても動く */ }
+		if (toggle()) toggle().set(on);
+		else try { localStorage.setItem(st.host.storageKey, JSON.stringify({ marker: on })); } catch (e) { /* 覚えられなくても動く */ }
 		refresh();
+		if (toggle()) syncNames();   // 印を付けると決めてから読む
 	}
 	function openColor() {
 		const M = window.UmaManualColor;
@@ -304,11 +353,12 @@
 	function put(state) {
 		if (st.readCtrl) st.readCtrl.abort();
 		st.readCtrl = null; st.gen++;
-		Object.assign(st, { R: null, off: {}, colors: {}, text: null, names: null, nameKey: '', reading: false, readFail: false, drawn: '', last: null, canvas: null }, state);
+		Object.assign(st, { R: null, files: [], off: {}, colors: {}, text: null, names: null, counts: null, nameKey: '', reading: false, readFail: false, drawn: '', last: null, canvas: null }, state);
 		setPng(null);
+		releaseThumbs();
 	}
 	function clear() {
-		const keep = { R: st.R, off: st.off, colors: st.colors, text: st.text, names: st.names, nameKey: st.nameKey };
+		const keep = { R: st.R, files: st.files, off: st.off, colors: st.colors, text: st.text, names: st.names, counts: st.counts, nameKey: st.nameKey };
 		put({});
 		clearStage();
 		render();
@@ -322,7 +372,7 @@
 	}
 	function clearStage() { if (st.stageEl) st.stageEl.textContent = ''; }
 	function renderProgress(step, ratio) {
-		const names = [vt('video.prog.read'), t('fs.prog.make'), vt('video.prog.done')], pct = Math.max(0, Math.min(100, Math.round(ratio * 100))), s = stage();
+		const names = [st.vbusy && st.vbusy.still ? t('fs.prog.read.shot') : vt('video.prog.read'), t('fs.prog.make'), vt('video.prog.done')], pct = Math.max(0, Math.min(100, Math.round(ratio * 100))), s = stage();
 		let el = s.querySelector('.fs-progress');
 		if (!el) {
 			el = document.createElement('div');
@@ -346,11 +396,11 @@
 		}).join('');
 	}
 	const notFound = (e) => !!e && (e.code === 'band' || e.code === 'too-few');
-	function showError(e) {
+	function showError(e, still) {
 		const el = document.createElement('div');
 		el.className = 'fs-error rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 flex gap-2';
 		el.setAttribute('role', 'alert');
-		el.innerHTML = (st.host.video.svgTri ? st.host.video.svgTri('text-red-500') : '') + '<div>' + esc(notFound(e) ? t('fs.err.noscreen') : vt('video.err.unreadable')) + (st.R ? '<br>' + esc(vt('video.err.keep')) : '') + '</div>';
+		el.innerHTML = (st.host.video.svgTri ? st.host.video.svgTri('text-red-500') : '') + '<div>' + esc(still ? t(notFound(e) ? 'fs.err.noscreen.shot' : 'fs.err.unreadable.shot') : notFound(e) ? t('fs.err.noscreen') : vt('video.err.unreadable')) + (st.R ? '<br>' + esc(vt('video.err.keep')) : '') + '</div>';
 		stage().appendChild(el);
 	}
 	function showCaptureFail(kind) {
@@ -394,6 +444,60 @@
 			if (capture && typeof input.dispose === 'function') input.dispose();
 			if (st.vbusy) { st.vbusy = null; render(); }
 		}
+	}
+	/* ───────── 画像 ───────── */
+	/** 前の結果 st.R が画像からのものなら、列の外し方と手の色を、同じ選択肢の列へ引き継ぐ */
+	function carried(R) {
+		const old = st.R, off = {}, colors = {};
+		if (old && old.still && old.n === R.n) {
+			const to = old.options.map((op) => R.options.findIndex((q) => q.index === op.index));
+			to.forEach((k, i) => { if (k >= 0 && st.off[i]) off[k] = true; });
+			Object.keys(st.colors).forEach((key) => { const p = key.split(':'), k = to[p[0]]; if (k >= 0) colors[k + ':' + p[1]] = st.colors[key]; });
+			if (R.options.every((_, k) => off[k])) R.options.forEach((_, k) => { delete off[k]; });
+		}
+		return { off, colors };
+	}
+	/** 画像の並び files から作り直す。置き換えるのは成功したときだけ（取り消し・失敗では、選んだ画像も前のまま） */
+	async function runImages(files) {
+		const V = window.UmaVideoFrames;
+		if (!files.length || st.vbusy || !V || !window.UmaFactorSelect) return { ok: false };
+		const ctrl = new AbortController(), prev = st.files, log = (line) => { if (st.host.log) st.host.log(line); };
+		st.vbusy = { ctrl, still: true };
+		st.files = files;
+		clearStage();
+		renderProgress(0, 0);
+		render();
+		try {
+			log('[因子選択] 画像 ' + files.length + '枚');
+			const R = await window.UmaFactorSelect.importImages(files, { signal: ctrl.signal, log, onProgress: (r) => renderProgress(r < 0.62 ? 0 : 1, r) });
+			const old = st.R;
+			put(Object.assign({ R, files }, carried(R)));
+			if (old) old.options.forEach((op) => { op.pic.width = op.pic.height = 0; });
+			clearStage();
+			st.vbusy = null;
+			render();
+			await redraw();
+			if (st.host.toast) st.host.toast(t('fs.done'));
+			syncNames();
+			return { ok: true, options: R.options.length };
+		} catch (e) {
+			st.files = prev;
+			releaseThumbs();
+			clearStage();
+			if (V.isAbortError(e)) { if (st.host.toast) st.host.toast(st.R ? vt('video.toast.cancel') : vt('video.toast.cancel').split('。')[0]); return { ok: false, aborted: true }; }
+			if (!notFound(e)) console.error(e);
+			log('[因子選択] 画像から作れませんでした（' + ((e && e.code) || '不明') + '）: ' + (e && e.message));
+			showError(e, true);
+			return { ok: false, error: (e && e.code) || 'error' };
+		} finally { if (st.vbusy) { st.vbusy = null; render(); } }
+	}
+	function addImages(list) {
+		const add = Array.from(list || []).filter((f) => /^image\//.test(f.type || 'image/') && !st.files.some((u) => u.name === f.name && u.size === f.size));
+		return add.length ? runImages(st.files.concat(add)) : Promise.resolve({ ok: false });
+	}
+	function removeImage(i) {
+		if (st.vbusy) return;
+		if (st.files.length === 1) clear(); else runImages(st.files.filter((_, k) => k !== i));
 	}
 	/** 取り込み中の画（ImageData）から「因子選択」の一覧の場所を探す（js/pc-capture.js の hooks.finder） */
 	function finder(img) {
@@ -442,9 +546,10 @@
 
 	/* ───────── 操作 ───────── */
 	function onClick(e) {
-		const el = e.target.closest && e.target.closest('[data-fs-act],[data-fs-col]');
+		const el = e.target.closest && e.target.closest('[data-fs-act],[data-fs-col],[data-fs-remove]');
 		if (!el || el.disabled) return;
 		if (el.hasAttribute('data-fs-col')) { flip(Number(el.getAttribute('data-fs-col'))); return; }
+		if (el.hasAttribute('data-fs-remove')) { removeImage(Number(el.getAttribute('data-fs-remove'))); return; }
 		const act = el.getAttribute('data-fs-act');
 		if (act === 'howto') {
 			st.howto = !st.howto;
@@ -461,7 +566,7 @@
 	}
 	const FS_CSS = [
 		'.fs-panel .fs-gap{margin-right:auto}',
-		'.fs-panel .sr-video-row{display:flex}',
+		'.fs-panel .sr-pick[aria-disabled="true"]{background:var(--uma-off-bg);color:var(--uma-off);border-color:var(--uma-border);cursor:default}',
 		'.fs-panel .video-pick-btn,.fs-panel .video-capture-btn{display:flex}',
 		'.fs-cols{display:grid;grid-template-columns:repeat(var(--fs-n),minmax(0,1fr));margin:0 0 var(--uma-sp-1-5);border:1px solid var(--uma-border-strong);border-radius:var(--uma-r-tool);overflow:hidden}',
 		'.fs-col{min-width:0;min-height:44px;padding:0;border:0;background:var(--uma-surface);color:var(--uma-text-heading);font:inherit;font-size:11px;font-weight:700;line-height:1.3;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap}',
@@ -477,8 +582,9 @@
 	].join('\n');
 	/** host = { storageKey（分類マーカーを覚える localStorage のキー）, toast(text), log(line), attachSaveName(link), setDlContent(link), undo(entry)（左下の「元に戻す」）,
 	 *          video: { text(key, vars), svg, svgWindow, svgSpin, svgTri(cls), captureOffered() },
-	 *          marks（無ければ枠を付けない）: { key() 今の②の選択の印（何も無ければ ''）, read(options, signal) 名前を読む, match(text) → names[選択肢][灰色の札の番号],
-	 *                 kinds(marker) → { 名前: 種類 }, draw(ctx, [{ box, kind }]), legend(幅, 字の px) → 画, note() 分類マーカーを付けられないときの文 } } */
+	 *          marks（無ければ枠を付けない）: { key() 今の②の選択の印（何も無ければ ''）, read(options, signal) 名前を読む, match(text) → { names[選択肢][灰色の札の番号], counts[選択肢] = 数の並び },
+	 *                 kinds(marker) → { 名前: 種類 }, draw(ctx, [{ box, kind }]), legend(幅, 字の px, 使った種類の並び) → 画か null, note() 分類マーカーを付けられないときの文,
+	 *                 cells() → 数の段の形 { stack, cells: [{ label, bg, border, lc, vc }] }（出さなければ null）, what() 読めなかったときの文に入れる物の名前, toggle（印のチェックをページの設定と共有するとき）: { get(), set(on), html() 名前 } } } */
 	function mount(root, host) {
 		if (!document.getElementById('fs-style')) {
 			const s = document.createElement('style');
@@ -492,6 +598,7 @@
 		root.addEventListener('click', onClick);
 		root.addEventListener('change', (e) => {
 			if (e.target.hasAttribute('data-fs-marker')) { setMarker(e.target.checked); return; }
+			if (e.target.hasAttribute('data-fs-images')) { const list = Array.from(e.target.files || []); e.target.value = ''; addImages(list); return; }
 			if (!e.target.hasAttribute('data-fs-input')) return;
 			const f = e.target.files && e.target.files[0];
 			e.target.value = '';
@@ -510,10 +617,11 @@
 	}
 
 	window.UmaFactorSelectPanel = Object.freeze({
-		version: FACTOR_SELECT_PANEL_JS_VERSION, texts: FS_TEXTS, mount, show, runVideo, finder,
+		version: FACTOR_SELECT_PANEL_JS_VERSION, texts: FS_TEXTS, mount, show, runVideo, addImages, finder,
 		busy: () => !!st.vbusy,
+		sync: () => { if (st.host && st.shown) syncNames(); },   // ページの側の設定（印・検出数カード）が変わった
 		// 検査用: 今の状態
-		peek: () => ({ options: st.R ? st.R.options.map((o) => ({ label: o.label, cards: o.cards.length, count: o.count })) : null, on: st.R ? onCols() : [], marker: st.marker, colors: Object.assign({}, st.colors),
-			names: st.names, reading: st.reading, readFail: !!st.readFail, png: st.png ? { url: st.png.url, w: st.png.w, h: st.png.h } : null, last: st.last || null })
+		peek: () => ({ files: st.files.length, unused: st.R && st.R.still ? st.R.still.unused : [], options: st.R ? st.R.options.map((o) => ({ label: o.label, cards: o.cards.length, count: o.count })) : null, on: st.R ? onCols() : [], marker: st.marker, colors: Object.assign({}, st.colors),
+			names: st.names, counts: st.counts, reading: st.reading, readFail: !!st.readFail, png: st.png ? { url: st.png.url, w: st.png.w, h: st.png.h } : null, last: st.last || null })
 	});
 })();

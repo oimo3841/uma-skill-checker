@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-12-27b",
+	"dataVersion": "2026-12-28d",
 	"category": "trainingEventSkill",
 	"entries": [
 		{
@@ -30069,30 +30069,366 @@
 		{
 			"umaId": "uma-0277",
 			"status": "done",
-			"events": [],
-			"unplaced": [
+			"events": [
 				{
-					"skillId": "ex-0531",
-					"name": "立ち合い"
+					"eventName": "運も女王にふさわしく",
+					"condition": "",
+					"choices": [
+						{
+							"skills": [
+								{
+									"skillId": "ex-0531",
+									"name": "立ち合い",
+									"hintLevel": 1
+								}
+							]
+						}
+					]
 				},
 				{
-					"skillId": "159",
-					"name": "遊びはおしまいっ！"
+					"eventName": "完璧はひとりにしてならず",
+					"condition": "",
+					"choices": [
+						{
+							"skills": []
+						},
+						{
+							"skills": [
+								{
+									"skillId": "159",
+									"name": "遊びはおしまいっ！",
+									"hintLevel": 1
+								}
+							]
+						}
+					]
+				},
+				{
+					"eventName": "闇にのべる手",
+					"condition": "",
+					"choices": [
+						{
+							"skills": []
+						},
+						{
+							"skills": [
+								{
+									"skillId": "260",
+									"name": "素直な一歩",
+									"hintLevel": 1
+								}
+							]
+						}
+					]
+				},
+				{
+					"eventName": "描くべき姿を",
+					"condition": "",
+					"choices": [
+						{
+							"results": [
+								[
+									{
+										"skillId": "98",
+										"name": "ギアシフト",
+										"hintLevel": 3
+									}
+								],
+								[
+									{
+										"skillId": "98",
+										"name": "ギアシフト",
+										"hintLevel": 1
+									}
+								]
+							]
+						},
+						{
+							"skills": []
+						}
+					]
+				},
+				{
+					"eventName": "My Very Own Triple Tiara",
+					"condition": "クラシックの桜花賞・オークス・秋華賞(トリプルティアラ)で1着",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"skills": [
+								{
+									"skillId": "301",
+									"name": "みなぎる闘志",
+									"hintLevel": 2
+								}
+							]
+						}
+					]
+				},
+				{
+					"eventName": "桜花賞の後に",
+					"condition": "桜花賞で1着",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"results": [
+								[
+									{
+										"skillId": "61",
+										"name": "積極策",
+										"hintLevel": 3
+									}
+								],
+								[],
+								[]
+							]
+						}
+					]
+				},
+				{
+					"eventName": "オークスの後に",
+					"condition": "オークスで1着",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"results": [
+								[
+									{
+										"skillId": "213",
+										"name": "しとやかな足取り",
+										"hintLevel": 3
+									}
+								],
+								[],
+								[]
+							]
+						}
+					]
+				},
+				{
+					"eventName": "秋華賞の後に",
+					"condition": "秋華賞で1着",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"results": [
+								[
+									{
+										"skillId": "223",
+										"name": "自信家",
+										"hintLevel": 3
+									}
+								],
+								[],
+								[]
+							]
+						}
+					]
+				},
+				{
+					"eventName": "大阪杯の後に",
+					"condition": "大阪杯で1着",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"results": [
+								[
+									{
+										"skillId": "215",
+										"name": "快速",
+										"hintLevel": 3
+									}
+								],
+								[],
+								[]
+							]
+						}
+					]
+				},
+				{
+					"eventName": "ヴィクトリアマイルの後に",
+					"condition": "ヴィクトリアマイルで1着",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"results": [
+								[
+									{
+										"skillId": "63",
+										"name": "上昇気流",
+										"hintLevel": 1
+									},
+									{
+										"skillId": "97",
+										"name": "マイルコーナー○",
+										"hintLevel": 1
+									}
+								],
+								[],
+								[]
+							]
+						}
+					]
 				}
 			]
 		},
 		{
 			"umaId": "uma-0278",
 			"status": "done",
-			"events": [],
-			"unplaced": [
+			"events": [
 				{
-					"skillId": "245",
-					"name": "たぎる血潮"
+					"eventName": "父と屋台と私とあなた",
+					"condition": "",
+					"choices": [
+						{
+							"skills": [
+								{
+									"skillId": "245",
+									"name": "たぎる血潮",
+									"hintLevel": 1
+								}
+							]
+						}
+					]
 				},
 				{
-					"skillId": "307",
-					"name": "登竜門"
+					"eventName": "努力根性VS王様根性",
+					"condition": "",
+					"choices": [
+						{
+							"skills": [
+								{
+									"skillId": "307",
+									"name": "登竜門",
+									"hintLevel": 1
+								}
+							]
+						},
+						{
+							"skills": []
+						}
+					]
+				},
+				{
+					"eventName": "王のことなら彼女にお任せ",
+					"condition": "",
+					"choices": [
+						{
+							"skills": []
+						},
+						{
+							"skills": [
+								{
+									"skillId": "246",
+									"name": "不動の心",
+									"hintLevel": 1
+								}
+							]
+						}
+					]
+				},
+				{
+					"eventName": "つい、くるりと",
+					"condition": "3回目の発生時",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"skills": [
+								{
+									"skillId": "212",
+									"name": "型破り",
+									"hintLevel": 2
+								}
+							]
+						}
+					]
+				},
+				{
+					"eventName": "あいつがいたから",
+					"condition": "",
+					"choices": [
+						{
+							"skills": [
+								{
+									"skillId": "272",
+									"name": "むきだしの情熱",
+									"hintLevel": 1
+								}
+							]
+						}
+					]
+				},
+				{
+					"eventName": "日本ダービーの後に",
+					"condition": "日本ダービーで1着",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"results": [
+								[
+									{
+										"skillId": "251",
+										"name": "鬼気迫って",
+										"hintLevel": 3
+									}
+								],
+								[],
+								[]
+							]
+						}
+					]
+				},
+				{
+					"eventName": "菊花賞の後に",
+					"condition": "菊花賞で1着",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"results": [
+								[
+									{
+										"skillId": "139",
+										"name": "追込コーナー○",
+										"hintLevel": 3
+									}
+								],
+								[],
+								[]
+							]
+						}
+					]
+				},
+				{
+					"eventName": "日経賞の後に",
+					"condition": "日経賞で1着",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"skills": [
+								{
+									"skillId": "199",
+									"name": "打開策",
+									"hintLevel": 1
+								}
+							]
+						}
+					]
+				},
+				{
+					"eventName": "皐月賞の後に",
+					"condition": "皐月賞で1着",
+					"acquireMode": "user",
+					"acquireNote": "目標外：皐月賞",
+					"choices": [
+						{
+							"skills": [
+								{
+									"skillId": "249",
+									"name": "惜しみなし",
+									"hintLevel": 3
+								}
+							]
+						}
+					]
 				}
 			]
 		}
