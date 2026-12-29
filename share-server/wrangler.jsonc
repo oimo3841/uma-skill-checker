@@ -12,7 +12,7 @@
 		// 今の住所（special.html など）をそのまま使う。既定のままだと special.html が special へ転送される
 		"html_handling": "none",
 		"not_found_handling": "404-page",
-		// 非公開の間は true（全部を合言葉の後ろに置く）。公開するときは ["/", "/api/*", "/usage"] に変え、MODE も "public" にする
+		// 非公開の間は true（全部を合言葉の後ろに置く）。公開するときは ["/", "/api/*", "/usage", "/C/*", "/c/*"] に変え、MODE も "public" にする
 		"run_worker_first": true
 	},
 	// 置き場。番号を書かないと、最初の公開のときに自動で作られる

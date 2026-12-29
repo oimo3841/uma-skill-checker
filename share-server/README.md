@@ -8,6 +8,7 @@
 |---|---|
 | `worker.js`・`share/share.js`・`share/validate.js` | 合言葉の番人、`/api/p`（出す・開く・消す）、データの検査、期限切れの掃除 |
 | `wrangler.jsonc` | 設定。`MODE` が `trial` のあいだは合言葉（`PASS_HASH`）が無いと誰も開けない。`PASS_HASH` は合言葉の SHA-256 で、Worker の秘密の値として入れる（リポジトリに書かない） |
+| `site/c.html`・`site/c.js` | 結合画像の QRコードの住所 `/C/<コード>`。コードを控えて Deck へ移り、Deck がその中身を開く |
 | `build-site.mjs` | 配るファイルを `dist/` に集め、`js/share-config.js` の場所を `api/p` に書き換える（`dist/`・`share/ids.json` は Git に入れない） |
 | `test.mjs` | 手元での検査 |
 
@@ -21,7 +22,7 @@ WRANGLER=<wrangler の bin/wrangler.js> node share-server/test.mjs
 
 ## 公開するときに変える所
 
-- `wrangler.jsonc` の `run_worker_first` を `["/api/*", "/usage"]` に変え、`MODE` を `public` にする。入口（`/`）は `dist/_redirects`（`build-site.mjs` が作る）で、Worker を通さずに返る。
+- `wrangler.jsonc` の `run_worker_first` を `["/api/*", "/usage", "/C/*", "/c/*"]` に変え、`MODE` を `public` にする。入口（`/`）は `dist/_redirects`（`build-site.mjs` が作る）で、Worker を通さずに返る。
 - 今の公開版に引き継ぎの案内のページ（`build-old.mjs`）を置く日は、環境変数 `GUIDE=1` を付けて組み立てる（`wrangler.jsonc` の `build.command` を `node build-site.mjs` のまま、`GUIDE=1 wrangler deploy` のように渡す）。付けないあいだ、引き継ぎの画面に「前のサイトを開いて引き継ぐ」は出ない。
 
 ## 使われ方の記録の守り

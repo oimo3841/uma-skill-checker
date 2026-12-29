@@ -28,6 +28,9 @@ export default {
 		if (url.pathname === '/usage') return report(env, now);
 		if (url.pathname === '/api/u') return record(req, env, url, now);
 		if (url.pathname === '/api/p'|| url.pathname.startsWith('/api/p/')) return handleShare(req, env, url, now);
+		// QRコードの住所。中身は c.html（コードを控えて Deck へ移る）
+		const qr = /^\/c\/[A-Za-z0-9]{8}$/i.test(url.pathname);
+		if (qr) req = new Request(new URL('/c.html', url), req);
 		// html_handling が none なので、入口（/）だけは自分で index.html を返す
 		const res = await env.ASSETS.fetch(url.pathname === '/' ? new Request(new URL('/index.html', url), req) : req);
 		if (open) return res;

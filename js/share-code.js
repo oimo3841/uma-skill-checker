@@ -2,13 +2,14 @@
  *
  * - ボタンは保存のボタンの並び。押したときだけコードを出し、画像の下に帯（「共有コード：XXXXXXXX」と白黒の印）を足す。保存する画像にも入る。
  * - 付けられるのは、親と祖2人の3人が入った結合画像で、その画像と同じ3人の画像を読み取ってあるとき。
+ * - 帯の知らせの「QRコード」にチェックすると、帯の右に QRコード（js/share-qr.js）も入る。最初はオフで、選び方はこの端末に覚える。
  * - 出したコードはページを開いている間、セット（親A・親B）ごとに中身と一緒に覚える。画像を作り直しても中身が同じなら同じ帯が入り、
  *   中身が変われば帯は入らない（古いコードを残さない）。
  * - 場所（js/share-config.js）が空なら、何も作らない。
  */
 (function () {
 	'use strict';
-	const SHARE_CODE_JS_VERSION = '2026-12-29a';
+	const SHARE_CODE_JS_VERSION = '2026-12-30a';
 	const S = window.UmaShare;
 	if (!S || !S.enabled) return;
 
@@ -23,7 +24,11 @@
 		fail: 'コードを付けられませんでした。もう一度押してください。',
 		daily: '今日は新しいコードを出せません。午前9時を過ぎてから付けてください。',
 		removeFail: 'コードを消せませんでした',
+		qr: 'QRコード',
 	};
+	const QR_STORE = 'umaShare:qr';
+	const readQr = () => { try { return localStorage.getItem(QR_STORE) === '1'; } catch (e) { return false; } };
+	let qrOn = readQr(); // 保存できない端末でも、ページを開いている間は効く
 	const CSS = `
 .stitch-set-head > .share-code-btn { flex: none; }
 .share-code-btn[hidden] { display: none; }
@@ -35,6 +40,8 @@
 .share-code-btn[aria-disabled="true"] { background: transparent; border-color: var(--uma-control-border); color: var(--uma-text-muted, #94a3b8); }
 .share-code-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--color-green-200, #b9f8cf); border-radius: var(--uma-r-lg); background: var(--uma-success-bg); color: var(--uma-success-text); font-size: 12px; font-weight: 700; }
 .share-code-note[hidden] { display: none; }
+.share-code-note label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--uma-text); cursor: pointer; }
+.share-code-note label input { width: 18px; height: 18px; margin: 0; }
 .share-code-note button { min-height: 32px; padding: 0 12px; border: 1px solid var(--uma-control-border); border-radius: var(--uma-r-md); background: var(--uma-surface); color: var(--uma-text); font-size: 12px; font-weight: 700; cursor: pointer; }
 `;
 
@@ -54,26 +61,38 @@
 		return { ok: true, setIdx: r.setIdx, json: j, sig: JSON.stringify(j.persons.map((p) => [p.green, p.blue, p.red, p.skills, p.genes])) };
 	}
 
-		/** 画像の下に帯を足した canvas（元の canvas は変えない） */
-	function banded(base, code) {
+/** QRコードの中身。このサイトの /C/<コード>（大文字だけ＝英数字モードに入る） */
+	const qrText = (code) => (location.origin + '/C/' + code).toUpperCase();
+
+	/** 画像の下に帯を足した canvas（元の canvas は変えない）。qr なら帯の右に QRコードを置き、文と印は残りの幅の中央 */
+	function banded(base, code, qr) {
 		/* 帯の字は、英数字の高さが画像の幅の約1.9%（幅903で約17px）になる大きさ。どの結合画像でも同じ割合 */
-		const W = base.width, font = Math.round(W * 0.0256), cell = Math.max(2, Math.floor(W * 0.92 / window.UmaShareMark.CELLS));
-		const markW = cell * window.UmaShareMark.CELLS, markH = Math.max(8, Math.round(W * 0.016)), pad = Math.round(font * 0.7), gap = Math.round(font * 0.5);
+		const W = base.width, font = Math.round(W * 0.0256), markH = Math.max(8, Math.round(W * 0.016)), pad = Math.round(font * 0.7), gap = Math.round(font * 0.5);
+		/* QRコードの一辺は画像の幅の約1割（1マス3px以上）。小さいと、X などで縮んだ画をカメラで読めない */
+		const Q = window.UmaShareQr, url = qrText(code);
+		let cellQ = 0;
+		if (qr && Q) { try { Q.make(url); cellQ = Math.max(3, Math.round(W * 0.1 / Q.SIDE)); } catch (e) { console.warn('QRコードを作れません', e); } }
+		const side = cellQ ? Q.SIDE * cellQ : 0, areaW = W - side;
+		const cell = Math.max(2, Math.floor(areaW * 0.92 / window.UmaShareMark.CELLS));
+		const markW = cell * window.UmaShareMark.CELLS;
 		const c = document.createElement('canvas');
 		c.width = W;
-		c.height = base.height + pad + font + gap + markH + pad;
+		const bandH = Math.max(side, pad + font + gap + markH + pad);
+		c.height = base.height + bandH;
 		const ctx = c.getContext('2d');
 		ctx.fillStyle = '#ffffff';
 		ctx.fillRect(0, 0, c.width, c.height);
 		ctx.drawImage(base, 0, 0);
-		ctx.fillStyle = '#cbd5e1';
-		ctx.fillRect(0, base.height, W, Math.max(1, Math.round(W / 900)));
+		const top = base.height + Math.round((bandH - (font + gap + markH)) / 2);
 		ctx.fillStyle = '#1a1a1a';
 		ctx.font = 'bold ' + font + 'px sans-serif';
 		ctx.textAlign = 'center';
 		ctx.textBaseline = 'top';
-		ctx.fillText(TEXT.band(code), W / 2, base.height + pad);
-		window.UmaShareMark.draw(ctx, code, Math.round((W - markW) / 2), base.height + pad + font + gap, markW, markH);
+		ctx.fillText(TEXT.band(code), areaW / 2, top);
+		window.UmaShareMark.draw(ctx, code, Math.round((areaW - markW) / 2), top + font + gap, markW, markH);
+		if (side) Q.draw(ctx, url, W - side, base.height + Math.round((bandH - side) / 2), cellQ);
+		ctx.fillStyle = '#cbd5e1'; // 元の画像との境の線
+		ctx.fillRect(0, base.height, areaW, Math.max(1, Math.round(W / 900)));
 		c._shareCode = code;
 		return c;
 	}
@@ -84,16 +103,17 @@
 		const img = link.closest('[data-stitch-block]');
 		if (!base || !img) return;
 		const shown = link._shareShown || null;
-		if (shown && shown.base === base && shown.code === code) return;
+		const qr = !!code && qrOn;
+		if (shown && shown.base === base && shown.code === code && shown.qr === qr) return;
 		if (!code && !shown) return;
-		const canvas = code ? banded(base, code) : base;
+		const canvas = code ? banded(base, code, qr) : base;
 		const png = await cfg.pngReady(canvas);
-		if (link._canvas !== base) return; // 待つあいだに差し替わった（色を付けた）
+		if (link._canvas !== base || (code && qr !== qrOn)) return; // 待つあいだに差し替わった（色を付けた・QRコードを切り替えた）
 		const url = png ? png.url : canvas.toDataURL('image/png');
 		img.querySelector('img').src = url;
 		link.href = url;
 		link._png = png;
-		link._shareShown = code ? { base: base, code: code } : null;
+		link._shareShown = code ? { base: base, code: code, qr: qr } : null;
 	}
 
 	function paint(block) {
@@ -108,10 +128,23 @@
 			if (code) {
 				const span = document.createElement('span');
 				span.textContent = TEXT.done(code);
-				block.note.append(span, button(TEXT.remove, () => remove(block, info.setIdx)));
+				block.note.append(span, qrCheck(), button(TEXT.remove, () => remove(block, info.setIdx)));
 			}
 		}
 		return show(block, code).catch((e) => { console.error(e); cfg.toast(TEXT.fail, 'warn'); });
+	}
+	function qrCheck() {
+		const label = document.createElement('label');
+		const input = document.createElement('input');
+		input.type = 'checkbox';
+		input.checked = qrOn;
+		input.addEventListener('change', () => {
+			qrOn = input.checked;
+			try { localStorage.setItem(QR_STORE, qrOn ? '1' : '0'); } catch (e) { /* 覚えられないだけ */ }
+			update();
+		});
+		label.append(input, TEXT.qr);
+		return label;
 	}
 	function button(text, fn) {
 		const b = document.createElement('button');

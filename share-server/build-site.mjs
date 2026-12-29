@@ -16,7 +16,7 @@ const FILES = ['index.html', 'special.html', 'exam.html', 'deck-alpha.html', 'de
 // 使われ方の記録を足すページと、記録の上の名前
 const PAGES = { 'special.html': 'special', 'exam.html': 'exam', 'deck-alpha.html': 'deck', 'deck-alpha-register.html': 'deck-reg', 'uma-skill-deck.html': 'other', 'card-event-input.html': 'other' };
 const MENU_PAGES = ['special.html', 'exam.html', 'deck-alpha.html']; // 「ツール切り替え」に項目を足すページ
-const SITE = ['404.html', 'data.html', 'data.js', 'move.html', 'move.js', 'move-core.js', 'move.css', 'robots.txt'];
+const SITE = ['404.html', 'data.html', 'data.js', 'move.html', 'move.js', 'move-core.js', 'move.css', 'robots.txt', 'c.html', 'c.js'];
 
 const rd = (p) => JSON.parse(fs.readFileSync(path.join(repo, p), 'utf8'));
 const write = (p, s) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };

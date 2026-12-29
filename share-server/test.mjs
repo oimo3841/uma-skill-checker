@@ -13,7 +13,7 @@ const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
 let port = 8900;
 async function start(name, { vars = {}, limits } = {}) {
 	const cfg = structuredClone(base); delete cfg.build;
-	cfg.assets.run_worker_first = ['/api/*', '/usage']; Object.assign(cfg.vars, { MODE: 'public' }, vars);
+	cfg.assets.run_worker_first = ['/api/*', '/usage', '/C/*', '/c/*']; Object.assign(cfg.vars, { MODE: 'public' }, vars);
 	cfg.ratelimits.forEach((r) => { r.simple.limit = limits?.[r.name] ?? 100000; });
 	const file = path.join(tmp, name + '.json'), state = path.join(tmp, 'state-' + name), p = ++port;
 	fs.writeFileSync(file, JSON.stringify(cfg));
@@ -111,6 +111,13 @@ try {
 	await test('期限が切れたコードは開けない。同じ端末が出し直すと同じコードで生き返る', async () => {
 		s.sql(`UPDATE share SET exp = ${today() - 1} WHERE code = '${code}'`); assert.equal((await s.call('GET', '/api/p/' + code)).status, 404);
 		assert.equal((await pub()).json.code, code); assert.equal((await s.call('GET', '/api/p/' + code)).status, 200);
+	});
+	await test('QRコードの住所 /C/<コード> は、コードを控えて Deck へ移るページを返す', async () => {
+		for (const u of ['/C/ABCD2345', '/c/abcd2345']) {
+			const r = await s.call('GET', u); assert.equal(r.status, 200, u + ' ' + r.status); assert.match(r.text, /src="\/c\.js"/);
+		}
+		assert.equal((await s.call('GET', '/C/ABC')).status, 404);
+		assert.match((await s.call('GET', '/c.js')).text, /umaShare:open/);
 	});
 	await test('毎日の掃除: 期限切れと古い数えだけが消える（2500件でも1回で）', async () => {
 		s.sql(`INSERT INTO share (code, own, body, exp) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2500) SELECT 'X' || i, 'o' || i, '{}', ${today() - 1} FROM n; INSERT INTO share_day VALUES (${today() - 8}, 1)`);

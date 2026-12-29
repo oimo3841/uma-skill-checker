@@ -90,7 +90,7 @@ export async function register397({ block, assert, browser, base, openPage, fs, 
 			await page.goto(base + '/deck-alpha.html');
 			await page.waitForFunction(() => window.__deckAlphaUI && window.__deckAlphaUI.state.doc && window.UmaDeckSend);
 			await page.waitForTimeout(500);
-			assert((await page.locator('#shareAddBtn, #shareFile').count()) === 0, 'T397(1) deck-alpha.html: 「コードで追加」が無い');
+			assert((await page.locator('#shareAddBtn, #shareFile, .share-add, .share-add-empty').count()) === 0, 'T397(1) deck-alpha.html: 「親を追加」が無い');
 			assert(requests.length === 0, 'T397(1) ' + file + ': /api へ何も送らない', requests);
 			assert(sp.jsErrors().length === 0, 'T397(1) ' + file + ': コンソールのエラー0', sp.jsErrors());
 			await page.context().close();
@@ -126,11 +126,42 @@ export async function register397({ block, assert, browser, base, openPage, fs, 
 			await page.evaluate(() => { document.querySelector('.share-code-note'); return UmaShareCode.update(); });
 			assert((await size(page))[1] === after[1], tag + '作り直しの呼び出しで帯が二重にならない');
 			const sent = store.get(CODE).d;
+			// T429: 「QRコード」のチェック（最初はオフ・付けると帯の右に入る・次も覚える）
+			const box = '#stitch-result-content .share-code-note input[type="checkbox"]';
+			assert(!(await page.isChecked(box)), tag + 'QRコードのチェックは最初はオフ');
+			await page.check(box);
+			await page.waitForFunction(() => { const i = document.querySelector('#stitch-result-content [data-stitch-block] img'); const a = document.querySelector('#stitch-result-content .stitch-set-head a[download]'); return i.complete && a._shareShown && a._shareShown.qr; });
+			await page.waitForTimeout(400);
+			const qr = await page.evaluate(async (code) => {
+				const a = document.querySelector('#stitch-result-content .stitch-set-head a[download]');
+				const img = new Image(); img.src = a.href; await img.decode();
+				const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+				const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+				const Q = UmaShareQr, W = c.width, cell = Math.max(3, Math.round(W * 0.1 / Q.SIDE)), side = Q.SIDE * cell;
+				const bandH = c.height - a._canvas.height, y0 = a._canvas.height + Math.round((bandH - side) / 2);
+				const m = Q.make((location.origin + '/C/' + code).toUpperCase());
+				let bad = 0;
+				m.forEach((row, j) => row.forEach((v, i) => { const d = x.getImageData(W - side + (i + 4) * cell + (cell >> 1), y0 + (j + 4) * cell + (cell >> 1), 1, 1).data; if ((d[0] < 128 ? 1 : 0) !== v) bad++; }));
+				return { bad, side, bandH, W, h: c.height, mark: await UmaShareMark.readFile(await (await fetch(a.href)).blob()), saved: localStorage.getItem('umaShare:qr') };
+			}, CODE);
+			assert(qr.bad === 0, tag + '帯の右の QRコードの中身が「このサイトの /C/コード」', qr);
+			assert(qr.mark === CODE, tag + 'QRコードがあっても白黒の印は読める', qr.mark);
+			assert(qr.saved === '1', tag + '選び方をこの端末に覚える', qr.saved);
+			assert(qr.h - after[1] < after[0] * 0.05, tag + 'QRコードで増える高さは画像の幅の5%未満', { qr, after });
+			if (shots) await page.screenshot({ path: path.join(shots, file + '-qr.png') });
+			await page.uncheck(box);
+			await page.waitForFunction(() => !document.querySelector('#stitch-result-content .stitch-set-head a[download]')._shareShown.qr);
+			await page.waitForTimeout(400);
+			assert((await size(page))[1] === after[1], tag + 'チェックを外すと元の帯に戻る');
+
 			await page.goto(base + '/deck-alpha.html');
 			await page.waitForFunction(() => window.UmaDeckShare && window.__deckAlphaUI && window.__deckAlphaUI.state.doc);
 			for (let i = 0; i < 3; i++) if (await page.isVisible('#ui-notice').catch(() => false)) await page.click('#ui-notice-ok, [data-act="notice-ok"]').catch(() => {});
 			if (width < 640) await page.click('[data-tab="parent"]');
+			await page.waitForSelector('#stage .empty .share-add-empty');
+			assert((await page.textContent('#stage .empty .share-add-empty')) === '親を追加', tag + '親が0人の画面に「親を追加」');
 			await page.click('#shareAddBtn');
+			assert((await page.textContent('#sheetTitle')) === '親を追加' && (await page.locator('#sheetIn [data-go]').count()) === 2, tag + '小窓は「親を追加」で、UmaStar・UmaExam で登録の2つ');
 			await page.setInputFiles('#shareFile', { name: 'saved.png', mimeType: 'image/png', buffer: Buffer.from(saved.b64, 'base64') });
 			await page.waitForSelector('#sheetIn [data-put]');
 			if (shots) await page.screenshot({ path: path.join(shots, file + '-preview.png') });
@@ -143,6 +174,19 @@ export async function register397({ block, assert, browser, base, openPage, fs, 
 			assert(got.length === 3 && got.every((m, i) => shape(m) === shape(want[i])), tag + '取り込んだ親と祖の中身が、出した中身と一致', { got: got.map(shape), want: want.map(shape) });
 			assert(parents[0] && parents[0].owner === 'friend', tag + '持ち主はフレンド');
 			assert(want.every((m) => m.uma && Object.keys(m.skills).length > 0), tag + '中身は空でない（衣装とスキルがある）', want.map(shape));
+			// T429: 表の左上の角の「＋親」（人数の字が欠けない）と、QRコードの住所から来たとき
+			await page.waitForSelector('#vc .share-add');
+			const corner = await page.evaluate(() => { const c = document.querySelector('#vc').getBoundingClientRect(), n = document.querySelector('#vc .cnt span').getBoundingClientRect(), b = document.querySelector('#vc .share-add').getBoundingClientRect(); return { c: [c.top, c.right, c.bottom], n: [n.top, n.right], b: [b.top, b.right, b.bottom, b.left] }; });
+			assert(corner.n[0] >= corner.c[0] && corner.b[0] >= corner.c[0] && corner.b[1] <= corner.c[1] && corner.b[2] <= corner.c[2] && corner.b[3] >= corner.n[1], tag + '「＋親」と人数が角の中に収まって重ならない', corner);
+			if (shots) await page.screenshot({ path: path.join(shots, file + '-corner.png') });
+			await page.click('#vc .share-add');
+			assert((await page.textContent('#sheetTitle')) === '親を追加', tag + '「＋親」で小窓が開く');
+			await page.click('#sheetIn [data-close]');
+			await page.evaluate((c) => sessionStorage.setItem('umaShare:open', c), CODE);
+			await page.reload();
+			await page.waitForSelector('#sheetIn [data-put]');
+			assert((await page.textContent('#sheetTitle')).includes(CODE) && (await page.evaluate(() => sessionStorage.getItem('umaShare:open'))) === null, tag + 'QRコードから来ると、そのコードの中身が開く');
+			await page.click('#sheetIn [data-close]');
 			if (width < 640 && !(await page.isVisible('#shareAddBtn'))) await page.click('[data-tab="parent"]');
 			await page.click('#shareAddBtn');
 			await page.click('#sheetIn [data-remove="' + CODE + '"]');
