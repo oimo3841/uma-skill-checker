@@ -996,6 +996,8 @@
 		.upload-bar { box-shadow: none; border-top: 2px solid var(--uma-control-mark); padding-top: 7px; }
 		.cap-box { border-color: transparent; border-radius: 0; background: var(--uma-sheet-sunk); }
 		#melop-mode-wrap { border-color: transparent; border-radius: 0; background: var(--uma-sheet-sunk); }
+		/* 説明が長い行でも四角がつぶれないようにし、色は「結合画像の設定」のチェックに合わせる */
+		#melop-mode-wrap input, #opt-devlog, #opt-preview { flex-shrink: 0; accent-color: var(--uma-control-mark); }
 		.adv-opts-panel { border-color: transparent; border-radius: 0; }
 		:is(#video-progress, .sr-video-progress) { background: var(--uma-sheet-sunk); border-color: transparent; border-radius: 0; }
 		:is(#video-progress, .sr-video-progress) > div:first-child { color: var(--uma-text-heading); }
