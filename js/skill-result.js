@@ -21,7 +21,7 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-29a';
+	const SKILL_RESULT_JS_VERSION = '2026-12-30a';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
@@ -817,7 +817,7 @@
 		img.alt = '';
 		img.src = st.png.url;
 		block.appendChild(img);
-		if (window.UmaStitchFit) window.UmaStitchFit.attach(img);   // 画面の高さに収める
+		if (window.UmaStitchFit) window.UmaStitchFit.attach(img, { zoom: true });   // 画面の高さに収める
 		box.appendChild(block);
 	}
 	function toPng(canvas) {
