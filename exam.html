@@ -86,7 +86,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29e"></script>
+	<script src="js/update-log.js?v=2026-12-29f"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29e"></script>
 	<style>
@@ -4373,7 +4373,7 @@
 				applyScenarioFactorStrictMatch(
 					// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする
 					// 交流重賞○・閃脚気鋭・序 の取り違えの字も、照合に渡す写しで直す（examFixOcrLine）
-					matchAllSkillsWithStars(UmaSeasonRows.applyToLines(lines).map(examFixOcrLine), run.skillList, run.skillIndex, {}), lines, run),
+					matchAllSkillsWithStars(dropRaceNameRows(UmaSeasonRows.applyToLines(lines).map(examFixOcrLine)), run.skillList, run.skillIndex, {}), lines, run),
 				lines, run);
 		}
 
@@ -5301,13 +5301,32 @@
 			return text === line.text ? line : Object.assign({}, line, { text: text });
 		}
 
+		/* レース因子の「策略家」は、白スキルの「戦略家」と1字しか違わず、そのまま照合すると「戦略家」に数えられる。
+		   行のどれかの読みが「策略家」そのもので、「戦略家」と読めたものが無い行は、「戦略家」と1字違いの読みを照合に渡さない
+		   （渡すのは写しで、文字を空にするだけ。行の数と並びは変えない）。名前はこの組だけ（2026-12-29 おいもさんが追加を承認したレース因子の名前）。 */
+		const EXAM_RACE_NAME_NEAR_SKILL = { race: '策略家', skill: '戦略家' };
+		function dropRaceNameRows(lines) {
+			const keyOf = (l, i) => l.rowKey || 'line:' + i;
+			const raceRows = new Set(), skillRows = new Set();
+			const norms = lines.map(l => normalizeText(l.text));
+			norms.forEach((n, i) => {
+				if (n === EXAM_RACE_NAME_NEAR_SKILL.race) raceRows.add(keyOf(lines[i], i));
+				if (n.indexOf(EXAM_RACE_NAME_NEAR_SKILL.skill) !== -1) skillRows.add(keyOf(lines[i], i));
+			});
+			if (!raceRows.size) return lines;
+			return lines.map((l, i) => {
+				const key = keyOf(l, i);
+				return raceRows.has(key) && !skillRows.has(key) && levenshtein(norms[i], EXAM_RACE_NAME_NEAR_SKILL.skill) <= 1 ? Object.assign({}, l, { text: '' }) : l;
+			});
+		}
+
 		/* 並びのデータの全部の名前でもう一度照合する。シナリオ因子と遺伝子は、いつもの判定と同じ絞り込みを
 		   24種・10種すべてを相手に掛ける（選択には関係なく。シートには全部の行がある）。 */
 		const MELOP_ALL_FACTORS = new Set(SCENARIO_INHERITANCE_FACTORS);
 		const MELOP_ALL_GENES = new Set(APTITUDE_GENES);
 		function matchMelopLines(lines, sheet) {
 			const marked = melopPreferContainingNames(
-				UmaSeasonRows.applyToLines(lines || []).map(examFixOcrLine).map(l => Object.assign({}, l, { text: melopMarkPlusLine(l.text) })), sheet);   // 四季の行と、取り違えの字も直す
+				dropRaceNameRows(UmaSeasonRows.applyToLines(lines || []).map(examFixOcrLine)).map(l => Object.assign({}, l, { text: melopMarkPlusLine(l.text) })), sheet);   // 四季の行と、取り違えの字も直す
 			let res = matchAllSkillsWithStars(marked, sheet.listDict.list, sheet.listDict.index, {});
 			res = applyScenarioFactorStrictMatch(res, marked, { factors: MELOP_ALL_FACTORS });
 			res = applyAptitudeGeneStrictMatch(res, marked, { genes: MELOP_ALL_GENES });
@@ -5623,6 +5642,10 @@
 					if (!top.red || !top.red.name) lost.push('赤因子');
 					if (lost.length) msgs.push(label + '：' + lost.join('・') + 'の名前が読めなかったため、めろっぷ用ではその行が空欄です');
 				});
+				// 貼り付け先のシートは「?」のほとんどを★0と同じに扱い、エラーにならないので、ここで知らせる
+				const unread = PERSON_LABELS.map((label, i) => [label, personResults[i] ? Object.values(melopPersonValues(i, melopSheet)).filter(v => v === '?').length : 0]).filter(x => x[1]);
+				if (unread.length === 1) msgs.push(unread[0][0] + '：★が読めなかった所が' + unread[0][1] + '件あります（表の「?」）');
+				else if (unread.length) msgs.push('★が読めなかった所があります（表の「?」）：' + unread.map(x => (x[0] + ' ' + x[1] + '件').replace(/ /g, '\u00a0').replace(/(?=[AB])/g, '\u2060')).join('・'));
 			}
 			note.textContent = msgs.join('\n');
 			note.hidden = msgs.length === 0;
