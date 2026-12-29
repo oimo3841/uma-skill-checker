@@ -185,7 +185,7 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 		assert(off.found.join() !== '0,0,0', id + ' 前提: 白スキルも読めている', off.found);
 		assert(onTable.head === 'レース因子,その他因子' && onTable.above === 137, id + ' 2つともオン: 137種の行の下に「レース因子」「その他因子」の見出し', onTable);
 		// 片方だけオン: その種類だけを読み、表に出す。ほかの結果は変わらない
-		for (const [race, other, head, want] of [[true, false, 'レース因子', '日本ダービー,有馬記念'], [false, true, 'その他因子', '連戦連勝,旅人,二刀流,策略家']]) {
+		for (const [race, other, head, want] of [[true, false, 'レース因子', '日本ダービー,有馬記念'], [false, true, 'その他因子', '連戦連勝,旅人,策略家,二刀流']]) {
 			const one = await run(race, LINES, other), t = await table();
 			const read = [...new Set(one.races.flatMap((m) => (m || []).map((x) => x[0])))].sort().join();
 			assert(t.head === head && t.races.map((r) => r[0]).join() === want && read === want.split(',').sort().join(), id + ' ' + head + 'だけオン: その種類だけを読んで出す', { t, read });
@@ -193,7 +193,7 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 		}
 		await run(true, LINES);
 		const names = onTable.races.map((r) => r[0]);
-		assert(names.join() === '日本ダービー,有馬記念,連戦連勝,旅人,二刀流,策略家', id + ' 誰かが持っている因子だけが、決めた順に並ぶ', onTable.races);
+		assert(names.join() === '日本ダービー,有馬記念,連戦連勝,旅人,策略家,二刀流', id + ' 誰かが持っている因子だけが、決めた順に並ぶ', onTable.races);
 		const by = Object.fromEntries(onTable.races.map((r) => [r[0], r.slice(1)]));
 		assert(by['連戦連勝'].join('|').startsWith('3|1|') && by['連戦連勝'][3] === '4' && by['二刀流'][0] === '1' && by['旅人'][1] === '?' && by['策略家'].slice(0, 3).join('|') === '||3', id + ' ★の数と合計・読めない★は「?」・「戦略家」に使った行は「策略家」に数えない', by);
 		assert(onTable.count === '「すべて」に該当: 137種＋レース因子2種＋その他因子4種 / 全137種中', id + ' 件数は足し合わせずに並べて書く', onTable.count);

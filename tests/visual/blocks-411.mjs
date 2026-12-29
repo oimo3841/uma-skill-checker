@@ -1,6 +1,6 @@
 // T411 の検査（UmaExam の「因子スコア計算機用にコピー」）。画像は使わず、読めた行を作り物で渡す。
 //  - 必ず100行・読んだセットの人数×2列（親A 3人＝6列、親A・親B＝12列）。空の行は名前が空で★1
-//  - 緑、固有の右隣、読んだ順。字は貼り付け先に直す。貼り付け先に無い名前・★の読めない因子は入れずに知らせる
+//  - 固有の右隣、読んだ順。緑因子（継承固有）は入れず、知らせもしない。字は貼り付け先に直す。貼り付け先に無い名前・★の読めない因子は入れずに知らせる
 //  - レース因子・その他因子は、チェックしている種類だけが入り、外している種類は知らせる。表・めろっぷ用のコピー・★の数のコピーは変わらない
 //  - 収録している名前が、すべて「直して出す」か「入れない」に分かれる
 // run-smoke.mjs の末尾から register411() で呼ばれる（`npm run test:visual -- --only=T411`）。
@@ -69,9 +69,9 @@ export async function register411({ block, assert, browser, base, openPage, fs, 
 			const got = await press(page);
 			const c = cols(got.text);
 			assert(r.ok && c.rows === 100 && c.widths.join() === '6' && !got.text.endsWith('\n'), id + ' 親Aだけ: 100行×6列、末尾の改行なし', { rows: c.rows, widths: c.widths });
-			assert(filled(c.person(0)).join() === 'Gloire á toi!:3,尻尾上がり:2,日本ダービー:2,右回り○:3,二刀流:1,ワイルドハント:2' && blankRest(c.person(0)), id + ' 緑・固有の右隣・読んだ順。字を直し、2つともオンでレース因子・その他因子が入る', filled(c.person(0)));
+			assert(filled(c.person(0)).join() === '尻尾上がり:2,日本ダービー:2,右回り○:3,二刀流:1,ワイルドハント:2' && blankRest(c.person(0)), id + ' 緑因子は入れない・固有の右隣・読んだ順。字を直し、2つともオンでレース因子・その他因子が入る', filled(c.person(0)));
 			assert(filled(c.person(1)).join() === '奮闘:1' && blankRest(c.person(1)) && filled(c.person(2)).length === 0 && blankRest(c.person(2)), id + ' 読んでいない人の列は空の行（★1）', [filled(c.person(1)), filled(c.person(2))]);
-			assert(got.toast === 'P9' && got.note && got.note[0] === '入れなかった因子：2件' && got.note.includes('親A：皐月賞（★が読めない）') && got.note.includes('祖A1：緑因子（名前が読めない）'), id + ' 貼る所と、入れなかった因子を知らせる', got);
+			assert(got.toast === 'P9' && got.note && got.note[0] === '入れなかった因子：1件' && got.note.includes('親A：皐月賞（★が読めない）') && !got.note.some((x) => x.includes('緑因子')), id + ' 貼る所と、入れなかった因子を知らせる', got);
 			const after = await page.evaluate(() => ({ table: document.getElementById('result-tbody').innerHTML, copy: document.getElementById('copy-data').value, melop: buildMelopCopyText(0, melopSheet) }));
 			assert(JSON.stringify(before) === JSON.stringify(after), id + ' 表・★の数のコピー・めろっぷ用の値は変わらない');
 			const box = await page.evaluate(() => { document.querySelector('#score-copy-note details').open = true; const b = document.getElementById('score-copy-btn').getBoundingClientRect(); return { in: b.left >= 0 && b.right <= innerWidth, side: document.documentElement.scrollWidth > document.documentElement.clientWidth }; });
@@ -84,7 +84,7 @@ export async function register411({ block, assert, browser, base, openPage, fs, 
 			]) {
 				await page.evaluate(({ races, others }) => { setRaceFactorsOn(races); setOtherFactorsOn(others); }, { races, others });
 				const g = await press(page);
-				const list = filled(cols(g.text).person(0)).map((x) => x.split(':')[0]).filter((n) => !['Gloire á toi!', '尻尾上がり'].includes(n));
+				const list = filled(cols(g.text).person(0)).map((x) => x.split(':')[0]).filter((n) => n !== '尻尾上がり');
 				assert(list.join() === names && g.note && g.note[0] === off + 'は入っていません（①のチェックがオフ）', id + ' レース' + (races ? 'オン' : 'オフ') + '・その他' + (others ? 'オン' : 'オフ') + ': チェックしている種類だけ入り、外した種類を知らせる', { list, note: g.note });
 			}
 			// 親A・親B
