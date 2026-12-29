@@ -28,6 +28,11 @@
 	const CSS = `
 .stitch-set-head > .share-code-btn { flex: none; }
 .share-code-btn[hidden] { display: none; }
+/* 狭い幅では4つのボタンでセット名の場所が無くなる（UmaExam）。誰のセットかは画像の見出しが言うので、UmaStar と同じく出さない */
+@media (max-width: 429px) {
+	.stitch-set-head:has(> .share-code-btn:not([hidden])) > p { display: none; }
+	.stitch-set-head:has(> .share-code-btn:not([hidden])) { justify-content: flex-end; }
+}
 .share-code-btn[aria-disabled="true"] { background: transparent; border-color: var(--uma-control-border); color: var(--uma-text-muted, #94a3b8); }
 .share-code-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--color-green-200, #b9f8cf); border-radius: var(--uma-r-lg); background: var(--uma-success-bg); color: var(--uma-success-text); font-size: 12px; font-weight: 700; }
 .share-code-note[hidden] { display: none; }
