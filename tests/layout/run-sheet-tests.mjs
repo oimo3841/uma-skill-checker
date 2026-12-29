@@ -57,6 +57,7 @@ async function open(file, scheme, simulate, seedRoster) {
 const CASES = [
 	{ name: 'exam-factor-list', file: 'exam.html', open: 'window.openFactorList()', box: '#factor-list-box' },
 	{ name: 'exam-gene-list', file: 'exam.html', open: 'window.openGeneList()', box: '#gene-list-box' },
+	{ name: 'exam-race-list', file: 'exam.html', open: 'window.openRaceFactorList()', box: '#race-list-box' },
 	{ name: 'deck-picker', file: 'uma-skill-deck.html', clickText: '条件で検索', box: '.usd-modal-panel' }
 ];
 // 進化の選択画面（金スキル3つの衣装・シナリオの候補3つ）とリセットのシート。編成は実データから探す（衣装の金スキルが3つ・3つとも進化の行が出るレースと脚質）

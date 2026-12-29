@@ -76,6 +76,8 @@ const scenarioMasterIds = (scenarioMaster.entries || []).map((f) => f.id);
 const geneFile = path.join(ROOT, 'data', 'aptitude-genes.json');
 const geneMaster = JSON.parse(await fs.readFile(geneFile, 'utf-8'));
 const geneMasterNames = (geneMaster.entries || []).map((g) => g.name);
+// レース因子（T407）。exam.html の RACE_FACTORS が写しを持つ。持つのは名前だけ
+const raceMasterNames = (JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'race-factors.json'), 'utf-8')).entries || []).map((r) => r.name);
 
 /** 目覚めペアの期待値（マスターID）。目覚め → 対応元 */
 const EXPECTED_AWAKENING_PAIRS = {
@@ -92,7 +94,7 @@ const page = await browser.newPage();
 page.on('pageerror', (e) => console.error('[pageerror]', e.message));
 await page.goto(pathToFileURL(path.join(ROOT, 'exam.html')).href, { waitUntil: 'load' });
 
-const report = await page.evaluate(({ deckSkills, deckNames, scenarioMasterNames, geneMasterNames, extendedSkills }) => {
+const report = await page.evaluate(({ deckSkills, deckNames, scenarioMasterNames, geneMasterNames, raceMasterNames, extendedSkills }) => {
 	function collisionsIn(names) {
 		const byNorm = {};
 		names.forEach((n) => {
@@ -220,9 +222,18 @@ const report = await page.evaluate(({ deckSkills, deckNames, scenarioMasterNames
 			geneWithSkillId: APTITUDE_GENES.filter((n) => examSkillId(n) !== null),
 			// 遺伝子とシナリオ因子が正規化後にぶつからないこと（別カテゴリなので混ざってはいけない）
 			geneVsFactor: APTITUDE_GENES.filter((n) => SCENARIO_FACTOR_NORM_SET.has(normalizeText(n))),
+
+			// レース因子（T407）: 写しの一致・互いの衝突・マスターとほかの因子との衝突
+			raceSize: RACE_FACTORS.length,
+			raceMismatch: JSON.stringify(RACE_FACTORS) === JSON.stringify(raceMasterNames) ? [] : RACE_FACTORS.filter((n, i) => n !== raceMasterNames[i]).concat([RACE_FACTORS.length, raceMasterNames.length]),
+			raceCollisions: collisionsIn(RACE_FACTORS),
+			raceVsOther: (function () {
+				const other = new Set(deckNames.concat(extendedSkills.map((s) => s.name || s), SCENARIO_INHERITANCE_FACTORS, APTITUDE_GENES).map((n) => normalizeText(n)));
+				return RACE_FACTORS.filter((n) => other.has(normalizeText(n)));
+			})(),
 		},
 	};
-}, { deckSkills, deckNames, scenarioMasterNames, geneMasterNames, extendedSkills });
+}, { deckSkills, deckNames, scenarioMasterNames, geneMasterNames, raceMasterNames, extendedSkills });
 
 /* --- 追加カタログ（Deck 側）。core.js を読むページを http で開いて見る --- */
 const server = await startServer(0);
@@ -451,6 +462,10 @@ check(scope.geneCollisions.length === 0, '遺伝子どうしが正規化後に�
 check(scope.geneVsSkill.length === 0, '遺伝子とスキル名（135＋5）が正規化後に衝突しない', scope.geneVsSkill);
 check(scope.geneWithSkillId.length === 0, '遺伝子は白スキルのIDを持たない', scope.geneWithSkillId);
 check(scope.geneVsFactor.length === 0, '遺伝子とシナリオ因子が正規化後に衝突しない', scope.geneVsFactor);
+check(scope.raceSize > 0 && scope.raceMismatch.length === 0, 'exam.html のレース因子が正本（data/race-factors.json）と一致', scope.raceMismatch);
+console.log(`    レース因子: ${scope.raceSize}種`);
+check(scope.raceCollisions.length === 0, 'レース因子どうしが正規化後に衝突しない', scope.raceCollisions);
+check(scope.raceVsOther.length === 0, 'レース因子が、白スキル・拡張スキル・シナリオ因子・遺伝子と正規化後に衝突しない', scope.raceVsOther);
 console.log('');
 
 console.log('■ 追加カタログ（data/）と uma-skill-deck-core.js の整合');

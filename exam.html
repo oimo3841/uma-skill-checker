@@ -86,7 +86,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29f"></script>
+	<script src="js/update-log.js?v=2026-12-29g"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29e"></script>
 	<style>
@@ -798,6 +798,7 @@
 		/* ピンク・紫はバッジだけ（ハイライトのカードなどは、結合画像と同じシナリオ因子／遺伝子のトークンのまま） */
 		#badge-scenario-factors { background-color: var(--exam-badge-pink-bg); color: var(--exam-badge-pink-text); box-shadow: inset 0 0 0 1px var(--exam-badge-pink-line); }
 		#badge-genes { background-color: var(--exam-badge-purple-bg); color: var(--exam-badge-purple-text); box-shadow: inset 0 0 0 1px var(--exam-badge-purple-line); }
+		#badge-race-factors { background-color: var(--exam-badge-blue-bg); color: var(--exam-badge-blue-text); box-shadow: inset 0 0 0 1px var(--exam-badge-blue-line); }
 		/* 画像の上の小さな丸ボタン（✕）。操作色の塗りに、その上の文字の色。ダークは明るい縁（inset なので大きさは変えない） */
 		.person-image-remove { background-color: var(--uma-control); color: var(--uma-control-text); box-shadow: inset 0 0 0 1px var(--uma-control-edge); }
 		/* 結果の表（ライトの直書きをトークンへ。ダークの規則と同じ参照） */
@@ -1086,6 +1087,23 @@
 			--exam-hm-unk-base: #363e4c; --exam-hm-unk-line: #5c6779; --exam-hm-unk-text: #f1f4fa; --exam-hm-gap: #12171f;
 		}
 		.hm-num { display: none; }
+		/* 照合結果の表の「レース因子」。スキルより優先度が低いので、青でなく灰の濃淡で塗る（数字とのコントラストは 4.5 以上）。
+		   見出しが画面の外にあっても見分けられるよう、どの行にも名前の地の色と左の線を付ける */
+		.race-head, .race-row { --race-band: var(--uma-text-faint); --race-band-text: #ffffff; --race-name: var(--uma-surface-muted); --race-star: var(--uma-text-muted); }
+		.race-row {
+			--exam-hm-s1: var(--exam-hm-unk-base); --exam-hm-n1: var(--exam-hm-unk-text); --exam-hm-s2: var(--exam-hm-unk-line); --exam-hm-n2: var(--exam-hm-unk-text);
+			--exam-hm-s3: var(--uma-text-faint); --exam-hm-n3: #ffffff;
+		}
+		:root[data-theme="dark"] :is(.race-head, .race-row) { --race-band: var(--uma-border); --race-band-text: var(--uma-text); --race-name: var(--exam-hm-empty); }
+		:root[data-theme="dark"] .race-row { --exam-hm-n3: #08284a; }
+		#result-drawer .result-table tr.race-head td { padding: 5px 8px; background-color: var(--race-band); color: var(--race-band-text); font-weight: 700; }
+		#result-drawer .result-table tr.race-row td:first-child { background-color: var(--race-name); border-left: 3px solid var(--uma-text-faint); }
+		#result-drawer .result-table tr.race-row td.hm-total { background-color: var(--race-name) !important; }
+		@media (min-width: 640px) {
+			#result-drawer .result-table tr.race-row td.hm-cell { background-color: var(--race-name) !important; }
+			#result-drawer .result-table tr.race-row .star-cell:first-child { color: var(--race-star); }
+			#result-drawer .result-table tr.race-row .star-cell + .star-cell { color: var(--exam-hm-unk-line); }
+		}
 		@media (max-width: 639.98px) {
 			/* Deck (αテスト)へ送る（special と同じ） */
 			#result-drawer #deck-alpha-send-note { margin-bottom: 10px; }
@@ -1432,6 +1450,23 @@
 			</div>
 		</div>
 
+		<!-- レース因子の一覧。上の遺伝子の一覧と同じ作り（.glass-card の外に置くこと）。中身は openRaceFactorList() が書く -->
+		<div id="race-list-backdrop" class="uma-overlay-backdrop" hidden onclick="closeRaceFactorList()"></div>
+		<div id="race-list-box" class="uma-overlay notice-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="race-list-title">
+			<div class="help-head">
+				<h2 id="race-list-title" class="help-title">
+					<i data-lucide="flag" class="w-4 h-4 text-[var(--exam-badge-blue-text)]"></i>
+					<span>レース因子（<span id="race-list-count">77</span>種）</span>
+				</h2>
+				<button id="race-list-close" type="button" onclick="closeRaceFactorList()" aria-label="閉じる" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer">
+					<i data-lucide="x" class="w-5 h-5"></i>
+				</button>
+			</div>
+			<div class="help-body">
+				<ul id="race-list-names" class="uma-namelist"></ul>
+			</div>
+		</div>
+
 		<!-- 効率を指定（βテスト）の説明。選択肢の題の「？」から開く**見るだけ**のミニウィンドウ。
 		     上のシナリオ因子・遺伝子の一覧と同じ作り（閉じ方も。.glass-card の外に置くこと）。 -->
 		<div id="eff-help-backdrop" class="uma-overlay-backdrop" hidden onclick="closeEffHelp()"></div>
@@ -1552,6 +1587,10 @@
 					<i data-lucide="dna" class="w-3 h-3"></i>
 					<span id="badge-genes-text">遺伝子：0種</span>
 				</span>
+				<span id="badge-race-factors" class="hidden items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full">
+					<i data-lucide="flag" class="w-3 h-3"></i>
+					<span id="badge-race-factors-text">レース因子：0種</span>
+				</span>
 			</div>
 
 			<!-- 対象スキルの範囲（軸1・排他4択）と シナリオ因子（軸2・独立ON/OFF）
@@ -1629,6 +1668,17 @@
 					<span id="genes-badge" class="uma-badge"><span id="genes-count">10種</span></span>
 					<button type="button" class="uma-help-btn" aria-expanded="false" id="gene-list-btn"
 						onclick="openGeneList()" aria-label="遺伝子の一覧を見る" title="遺伝子の一覧を見る">?</button>
+				</div>
+
+				<!-- レース因子。上の遺伝子と同じ1行の形。種数は renderRaceFactorToggle() が書く -->
+				<div class="uma-checkrow mt-2.5">
+					<label for="race-factors-all" class="uma-checkrow-label">
+						<input type="checkbox" id="race-factors-all" onchange="setRaceFactorsOn(this.checked)" />
+						<span>レース因子</span>
+					</label>
+					<span id="race-factors-badge" class="uma-badge"><span id="race-factors-count">77種</span></span>
+					<button type="button" class="uma-help-btn" aria-expanded="false" id="race-list-btn"
+						onclick="openRaceFactorList()" aria-label="レース因子の一覧を見る" title="レース因子の一覧を見る">?</button>
 				</div>
 			</div>
 
@@ -2701,6 +2751,27 @@
 			return res;
 		}
 
+		/* ------------------------------------------------------------
+		 * レース因子（軸4）。正本は data/race-factors.json で、ここはその写し（食い違いは npm run test:norm が見張る）。
+		 * スキルではないので、skillList（照合・件数・コピー・結合画像・Deck への受け渡しの元）には入れない。
+		 * 読めた★は personRaces にだけ持ち、照合結果の表のいちばん下にだけ出す。
+		 * ------------------------------------------------------------ */
+		const RACE_FACTORS = [
+			'フェブラリーS', '高松宮記念', '大阪杯', '桜花賞', '皐月賞', '天皇賞（春）',
+			'NHKマイルC', 'ヴィクトリアマイル', 'オークス', '日本ダービー', '安田記念', '宝塚記念',
+			'スプリンターズS', '秋華賞', '菊花賞', '天皇賞（秋）', 'エリザベス女王杯', 'マイルCS',
+			'ジャパンC', 'チャンピオンズC', '阪神JF', '朝日杯FS', '有馬記念', 'ホープフルS',
+			'帝王賞', 'JDダービー', 'JBCLクラシック', 'JBCスプリント', 'JBCクラシック', '東京大賞典',
+			'マイルCS南部杯', 'かしわ記念', '全日本ジュニア優駿', '川崎記念', '凱旋門賞', 'BC・サンタアニタパーク',
+			'BC・デルマー', '連戦連勝', '東の雄', '西の雄', '旅人', 'S2000',
+			'全天候型', '健闘', '叩き良化型', '二刀流', '全階級制覇', 'パーフェクトクラウン',
+			'パーフェクトティアラ', '新聞屋さん', '一年の計は', 'SSS', 'SMS', '星に願いを',
+			'ジュエリー', 'お嬢様', '太陽系', 'ノーブレーキ', 'ビュービュー', 'ピカピカ',
+			'出たとこ勝負', '山娘', '企画上手', '策略家', 'ウマ娘よ大志を抱け', '大肺活量',
+			'東奔西走', '想いの継ぎ手', '甲斐性なし', '諦めない心', '信頼の証', '自由自在',
+			'SMILE', 'リフレッシュ', 'バランス重視', '反骨精神', 'ジャックポット'
+		];
+
 		const SP70_GREEN_17_SET = new Set(SP70_GREEN_17_IDS);
 		const GREEN_59_SET = new Set(GREEN_59_IDS);
 
@@ -2767,6 +2838,9 @@
 		const TARGET_SCOPE_STORAGE_KEY = 'uma-exam-target-scope';
 		const SCENARIO_FACTORS_STORAGE_KEY = 'uma-exam-scenario-factors';
 		const APTITUDE_GENES_STORAGE_KEY = 'uma-exam-genes';
+		// 軸4（レース因子）。ON／OFF だけを持つ。保存値は '1'／'0'（無い＝OFF）
+		let raceFactorsOn = false;
+		const RACE_FACTORS_STORAGE_KEY = 'uma-exam-race-factors';
 
 		const CURATED_EXCLUDED_ID_SET = new Set(CURATED_EXCLUDED_IDS);
 		const EXPANDED_EXTRA_ID_SET = new Set(EXPANDED_EXTRA_SKILL_LIST.map(s => s.id));
@@ -3242,7 +3316,7 @@
 			// 因子の数はここには足さない（「シナリオ因子：N種」のバッジが別に出ている）。
 			const badge = document.getElementById('step1-skill-badge');
 			// 幅の狭い画面では、1段に収まるよう「調整 476種」と短く書く
-			if (badge) badge.textContent = !isTargetAdjusted() ? shown + '種' : (narrowTabMq.matches ? '調整 ' + shown + '種' : shown + '種（調整あり）');
+			if (badge) badge.textContent = !(isTargetAdjusted() || raceFactorsOn) ? shown + '種' : (narrowTabMq.matches ? '調整 ' + shown + '種' : shown + '種（調整あり）');
 		}
 		const narrowTabMq = window.matchMedia('(max-width: 480px)');
 		narrowTabMq.addEventListener('change', () => updateSkillCountDisplays());
@@ -3278,6 +3352,7 @@
 			// 遺伝子も同じ形で出す。因子と**合算しない**（並記）
 			const geneCount = activeAptitudeGenes().length;
 			show('badge-genes', 'badge-genes-text', geneCount > 0, '遺伝子：' + geneCount + '種');
+			show('badge-race-factors', 'badge-race-factors-text', raceFactorsOn, 'レース因子：' + RACE_FACTORS.length + '種');
 			layoutCountChips();
 		}
 
@@ -3310,6 +3385,7 @@
 				localStorage.setItem(TARGET_SCOPE_STORAGE_KEY, targetScopeMode);
 				localStorage.setItem(SCENARIO_FACTORS_STORAGE_KEY, JSON.stringify(activeScenarioFactors()));
 				localStorage.setItem(APTITUDE_GENES_STORAGE_KEY, JSON.stringify(activeAptitudeGenes()));
+				localStorage.setItem(RACE_FACTORS_STORAGE_KEY, raceFactorsOn ? '1' : '0');
 			} catch (e) {}
 		}
 
@@ -3347,6 +3423,7 @@
 					.some(n => APTITUDE_GENES.indexOf(n) !== -1);
 				selectedGenes = genesOn ? new Set(APTITUDE_GENES) : new Set();
 			} catch (e) { selectedGenes = new Set(); }
+			try { raceFactorsOn = localStorage.getItem(RACE_FACTORS_STORAGE_KEY) === '1'; } catch (e) { raceFactorsOn = false; }
 		}
 
 		// ラジオ・チェックボックスの状態と、各選択肢に出す種数を現在の値に合わせる。
@@ -3369,6 +3446,7 @@
 			renderScopeDetail();
 			renderScenarioFactorToggle();
 			renderAptitudeGeneToggle();
+			renderRaceFactorToggle();
 		}
 
 		/* ------------------------------------------------------------
@@ -3514,6 +3592,49 @@
 				try { geneListReturnFocus.focus({ preventScroll: true }); } catch (e) { geneListReturnFocus.focus(); }
 			}
 			geneListReturnFocus = null;
+		}
+
+		/* レース因子の総括チェックと一覧。遺伝子と同じ作り */
+		function renderRaceFactorToggle() {
+			document.getElementById('race-factors-count').textContent = RACE_FACTORS.length + '種';
+			document.getElementById('race-factors-all').checked = raceFactorsOn;
+			document.getElementById('race-factors-badge').classList.toggle('uma-badge--accent', raceFactorsOn);
+		}
+		function setRaceFactorsOn(on) {
+			raceFactorsOn = !!on;
+			saveTargetScope();
+			refreshAfterTargetChange();
+		}
+
+		let raceListOpen = false;
+		let raceListReturnFocus = null;
+
+		function openRaceFactorList() {
+			if (raceListOpen) return;
+			raceListOpen = true;
+			raceListReturnFocus = document.activeElement;
+			document.getElementById('race-list-count').textContent = String(RACE_FACTORS.length);
+			document.getElementById('race-list-names').innerHTML = RACE_FACTORS.map(n => '<li>' + escapeHtml(n) + '</li>').join('');
+			document.getElementById('race-list-backdrop').hidden = false;
+			document.getElementById('race-list-box').hidden = false;
+			document.getElementById('race-list-btn').setAttribute('aria-expanded', 'true');
+			document.body.style.overflow = 'hidden';
+			if (window.lucide) lucide.createIcons();
+			document.getElementById('race-list-close').focus();
+		}
+
+		function closeRaceFactorList() {
+			if (!raceListOpen) return;
+			raceListOpen = false;
+			document.getElementById('race-list-backdrop').hidden = true;
+			document.getElementById('race-list-box').hidden = true;
+			document.getElementById('race-list-btn').setAttribute('aria-expanded', 'false');
+			document.body.style.overflow = '';
+			// **preventScroll を付ける。** 付けないと、フォーカスを戻すだけで画面が動く
+			if (raceListReturnFocus && typeof raceListReturnFocus.focus === 'function') {
+				try { raceListReturnFocus.focus({ preventScroll: true }); } catch (e) { raceListReturnFocus.focus(); }
+			}
+			raceListReturnFocus = null;
 		}
 
 		/* ------------------------------------------------------------
@@ -4253,7 +4374,8 @@
 		// 照合結果のいちばん上の1行（syncResultStaleNote）が見る、今の①の対象スキル
 		const RESULT_STALE_SKILL_TEXT = '①のスキルを変えました。もう一度OCRをすると反映されます。';
 		function skillListKey(list) { return list.slice().sort().join('\n'); }
-		function ocrSkillsKey() { return skillListKey(skillList); }
+		function ocrSkillsKey() { return skillListKey(skillList) + (raceFactorsOn ? RACE_BASIS_KEY : ''); }
+		const RACE_BASIS_KEY = '\n+race';   // 対象のスキルの控え（setOcrBasis）に足す、レース因子が ON だった印
 
 		function updateProcessBtn() {
 			syncResultStaleNote();
@@ -4396,12 +4518,12 @@
 			let ocrStage = null;
 			previewCanvases = [];
 			// 失敗したら前の結果に戻す（表が残ったまま中身だけ空になると、絞り込みで列がずれる）
-			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, melop: personMelop, green: personGreen, run: lastOcrRun };
+			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, melop: personMelop, green: personGreen, races: personRaces, run: lastOcrRun };
 			const restoreResult = () => {
 				// この回の結合画像は、戻す前の「この回に読めたもの」で作る（前の読み取りの数や印を混ぜない）
 				run.readData = { results: personResults, lines: personLines, geometry: personGeometry, melop: personMelop };
 				personResults = prevResult.results; personLines = prevResult.lines; personGeometry = prevResult.geometry;
-				personMelop = prevResult.melop; personGreen = prevResult.green; lastOcrRun = prevResult.run;
+				personMelop = prevResult.melop; personGreen = prevResult.green; personRaces = prevResult.races; lastOcrRun = prevResult.run;
 				renderMelopCopyButtons();
 			};
 			personResults = PERSON_LABELS.map(() => null);
@@ -4409,6 +4531,7 @@
 			personGeometry = PERSON_LABELS.map(() => null);
 			personMelop = PERSON_LABELS.map(() => null);
 			personGreen = PERSON_LABELS.map(() => null);
+			personRaces = PERSON_LABELS.map(() => null);
 			// これ以降の personResults 等はこの run のもの
 			lastOcrRun = run;
 
@@ -4463,6 +4586,10 @@
 			// 読めなくても判定は続ける（拾い直さないだけ。知らせは出さない）
 			try { await loadMelopSheet(); await loadSkillDisplayOrder(); }
 			catch (err) { console.warn('並びでの拾い直しのデータを読み込めませんでした（拾い直しなしで判定します）', err); }
+			if (run.races && !melopSheet) {
+				run.races = false;
+				showToast('レース因子のデータを読み込めなかったため、レース因子なしで判定します', 'warn');
+			}
 			// 効率で選ぶ。照合は拡張モードの辞書で行うので、並びのデータと効率のデータを読む。
 			// 押した時点でまだ読めていなければ、ここで読んで今の境目と区間で控える。読めなければ効率なしで判定する
 			if (run.scope === 'efficiency') {
@@ -4565,7 +4692,10 @@
 					}
 					// いつもの判定への並びでの拾い直し（同点の行・2文字の名前の1字違いの行）。対象の範囲に入っている名前だけを足す。
 					// 上の全部の名前での照合（personMelop）があればその結果を使う（照合を2回通さない）。無ければここで照合する
-					if (melopSheet && skillOrderPosById) addOrderPicksInScope(personResults[p], result.lines, melopSheet, run, personMelop[p] ? personMelop[p].res : null);
+					// レース因子が ON のときも、全部の名前での照合の結果が要る。personMelop が無い人だけ、ここで1回照合して両方で使う
+					const allNames = personMelop[p] ? personMelop[p].res : (run.races ? matchMelopLines(result.lines, melopSheet) : null);
+					if (melopSheet && skillOrderPosById) addOrderPicksInScope(personResults[p], result.lines, melopSheet, run, allNames);
+					if (run.races) personRaces[p] = readRaceFactors(personMelop[p] ? result.lines.concat(personMelop[p].top.extraLines) : result.lines, personResults[p], allNames, melopSheet);
 					if (wantGreen) personGreen[p] = await greens[p];
 					ocrEnds.push(PERSON_LABELS[p] + ' ' + ocrClock.sec(readEnds[p] != null ? readEnds[p] : performance.now() - ocrT0));
 				}
@@ -4612,7 +4742,7 @@
 
 			resultSkillSet = new Set(run.skillList);
 			renderResults();
-			setOcrBasis(run.files, skillListKey(run.skillList));
+			setOcrBasis(run.files, skillListKey(run.skillList) + (run.races ? RACE_BASIS_KEY : ''));
 			// 判定が終わるたびに UmaSkill Deck へ渡す（親A/親B列の表示トグルでは書き直さない）
 			writeOcrHandoff();
 			updateDeckAlphaSendButton();
@@ -4992,6 +5122,18 @@
 			return screenMarkHtml(m, m.tableTitle, 'mr-1');
 		}
 
+		/** 表のいちばん下の「レース因子」の行 [{ name, vals }]。vals の値は starsFor() と同じ（数値／null／undefined）。
+		 *  チェックを外したあとは出さない（対象から外したスキルが表から消えるのと同じ） */
+		function resultRaceRows(used) {
+			if (!raceFactorsOn) return [];
+			return RACE_FACTORS.map(name => ({ name: name, vals: used.map(p => {
+				const m = personRaces[p];
+				if (!m || !m.has(name)) return undefined;
+				const v = m.get(name);
+				return v === undefined ? null : v;
+			}) })).filter(r => r.vals.some(v => v !== undefined));
+		}
+
 		function filterResults() {
 			const tbody = document.getElementById('result-tbody');
 			const query = skillFilterKey(document.getElementById('table-search').value);
@@ -5003,17 +5145,7 @@
 			let tableHtml = '';
 			let matchCount = 0;
 			const shownSkills = resultSkillList();
-
-			shownSkills.forEach(skill => {
-				const vals = used.map(p => starsFor(p, skill));
-				const anyFound = vals.some(v => v !== undefined);
-
-				if (currentFilter === 'found' && !anyFound) return;
-				if (currentFilter === 'not-found' && anyFound) return;
-				if (query && !skillFilterKey(skill).includes(query)) return;
-
-				matchCount++;
-
+			const addRow = (skill, vals, rowClass = '') => {
 				const cells = meta.map((m, idx) => {
 					const borderStyle = m.boundary ? 'border-left:2px solid ' + HUE_HEX[m.hue].borderSoft + ';' : '';
 					return `<td class="hm-cell ${heatClass(vals[idx])}${m.boundary ? ' hm-bd' : ''} text-center" style="background-color:${HUE_HEX[m.hue].tint};${borderStyle}"><span class="hm-st">${starBadge(vals[idx])}</span><span class="hm-num">${heatNumber(vals[idx])}</span></td>`;
@@ -5027,14 +5159,32 @@
 					totalCell = `<td class="hm-total text-center font-bold text-slate-700" style="background-color:var(--exam-total-td-bg);border-left:2px solid var(--exam-total-td-border);">${total}</td>`;
 				}
 
-				tableHtml += `<tr class="transition-colors">
+				tableHtml += `<tr class="transition-colors${rowClass}">
 					<td class="font-medium text-slate-800" title="${escapeHtml(skill)}">${categoryBadge(skill)}${escapeHtml(skill)}</td>
 					${cells}
 					${totalCell}
 				</tr>`;
+			};
+
+			shownSkills.forEach(skill => {
+				const vals = used.map(p => starsFor(p, skill));
+				const anyFound = vals.some(v => v !== undefined);
+
+				if (currentFilter === 'found' && !anyFound) return;
+				if (currentFilter === 'not-found' && anyFound) return;
+				if (query && !skillFilterKey(skill).includes(query)) return;
+
+				matchCount++;
+				addRow(skill, vals);
 			});
 
 			const colCount = used.length + (showTotal ? 2 : 1);
+			// いちばん下の「レース因子」。表に出している列の誰かが持っている因子だけ（だから「全員未検出」では出ない）
+			const races = currentFilter === 'not-found' ? [] : resultRaceRows(used).filter(r => !query || skillFilterKey(r.name).includes(query));
+			if (races.length) {
+				tableHtml += `<tr class="race-head"><td colspan="${colCount}">レース因子</td></tr>`;
+				races.forEach(r => addRow(r.name, r.vals, ' race-row'));
+			}
 			if (!tableHtml) {
 				tableHtml = `<tr><td colspan="${colCount}" class="text-center py-6 text-slate-400 text-xs">該当するスキルが見つかりません</td></tr>`;
 			}
@@ -5049,7 +5199,7 @@
 			const filterNames = used.length <= 1
 				? { all: 'すべて', found: '検出のみ', 'not-found': '未検出のみ' }
 				: { all: 'すべて', found: '誰かが検出', 'not-found': '全員未検出' };
-			countLabel.textContent = '「' + filterNames[currentFilter] + '」に該当: ' + matchCount + '件' + (query ? '（絞り込みキーワード適用後）' : '') + ' / 全' + shownSkills.length + '件中';
+			countLabel.textContent = '「' + filterNames[currentFilter] + '」に該当: ' + matchCount + '件' + (races.length ? '＋レース因子' + races.length + '件' : '') + (query ? '（絞り込みキーワード適用後）' : '') + ' / 全' + shownSkills.length + '件中';
 
 			if (window.lucide) lucide.createIcons();
 		}
@@ -5147,7 +5297,9 @@
 			// Deck (αテスト) へ送るときの緑因子の名前（固有スキルの名前）
 			'data/training-umamusume.json': '2026-12-28b',
 			// 並びでの拾い直し（pickRowsByGameOrderExam）に使うゲーム内の並び
-			'data/skill-display-order.json': '2026-12-28b'
+			'data/skill-display-order.json': '2026-12-28b',
+			// 読みには行かない（写しの RACE_FACTORS を使う）。版と data/ の実ファイルを突き合わせるためにここへ載せる
+			'data/race-factors.json': '2026-12-29a'
 		};
 		// 効率の区間の蹄鉄（左から銅・銀・金・虹＝効率の低い区間から高い区間）。画像はファイル名の日付が版
 		// （差し替えるときは新しい名前にする。test:verify §1 が img/ の実ファイルとの一致を見る）
@@ -5162,6 +5314,7 @@
 		let melopModeEnabled = false;   // 保存値が無いときは OFF
 		let melopSheet = null;          // prepareMelopSheet() の戻り値（読み込めたら持ち続ける）
 		let personMelop = PERSON_LABELS.map(() => null); // 人ごとの { res, top }（判定のたびに作る）
+		let personRaces = PERSON_LABELS.map(() => null); // 人ごとの Map（レース因子の名前 → ★の数。★を読めなければ null）。レース因子が OFF の判定では null
 
 		function restoreMelopMode() {
 			melopModeEnabled = readStored(MELOP_MODE_STORAGE_KEY) === '1';
@@ -5333,6 +5486,55 @@
 			// 並びでの拾い直し（同点の行・2文字の名前の1字違いの行）。ゲーム内の並びを読めていなければ何もしない
 			res.orderPicks = pickRowsByGameOrderExam(res, marked, sheet);
 			return res;
+		}
+
+		/* ------------------------------------------------------------
+		 * レース因子（RACE_FACTORS）の★。いつもの判定（personResults）と全部の名前での照合が決まったあとに呼び、2つの結果には触らない。
+		 *   - 並びのデータにある名前（レースの名前）は、全部の名前での照合の結果からそのまま取る。
+		 *   - 並びのデータに無い名前は、どちらの照合でも使わなかった行だけを、その名前だけで照合する（matchRaceRest）。
+		 *     照合の辞書に足して一度に照合すると、字の近い白スキルの結果が変わりうるため、分けてある。
+		 * ------------------------------------------------------------ */
+		function readRaceFactors(lines, usual, all, sheet) {
+			const inSheet = RACE_FACTORS.filter(n => sheet.rowByDictName[n]);
+			const stars = new Map();
+			inSheet.forEach(n => { if (all.detectedSkills.has(n)) stars.set(n, all.skillStars[n]); });
+			matchRaceRest(lines, [usual, all], sheet, RACE_FACTORS.filter(n => !sheet.rowByDictName[n])).forEach(f => stars.set(f.name, f.stars));
+			return stars;
+		}
+		/* 残った行の照合。名前が短く、残った行には切れた行や白スキルの読み違いも混ざるので、次のどちらかだけを採る:
+		 *   - 読みが名前と同じ
+		 *   - 3文字以上の名前と1字違いで、並びのデータの全部の名前を合わせても、それがいちばん近いただ1つの名前（信頼度の低い読みは使わない）
+		 *   2文字の名前は1字違いを採らない（「健闘」と「奮闘」のように、1字違いの白スキルがある）。 */
+		// 左の字は、収録しているどの名前にも使われていない字だけにする
+		const RACE_REST_CHAR_FIXES = [[/閤/g, '闘'], [/浄/g, '流']];
+		function matchRaceRest(lines, results, sheet, names) {
+			const taken = new Set();
+			results.forEach(res => { if (res) skillsByRowKey(res, lines).forEach((set, key) => taken.add(key)); });
+			const rest = names.map(n => ({ raw: n, norm: normalizeText(n) }));
+			const rows = new Map();
+			lines.forEach((l, i) => {
+				if (!l || !l.rowKey || taken.has(l.rowKey)) return;
+				const norm = normalizeText(RACE_REST_CHAR_FIXES.reduce((t, f) => t.replace(f[0], f[1]), examFixOcrLine(l).text));
+				if (!norm) return;
+				if (!rows.has(l.rowKey)) rows.set(l.rowKey, []);
+				rows.get(l.rowKey).push({ index: i, norm: norm, low: l.conf !== null && l.conf !== undefined && l.conf < CONF_THRESHOLD });
+			});
+			const found = new Map();
+			rows.forEach(reads => {
+				const hits = new Map();
+				reads.forEach(r => {
+					let got = rest.find(s => s.norm === r.norm);
+					if (!got && !r.low) {
+						const near = rest.filter(s => s.norm.length >= 3 && levenshtein(r.norm, s.norm) === 1);
+						if (near.length === 1 && !sheet.listDict.index.some(s => s.norm && levenshtein(r.norm, s.norm) <= 1)) got = near[0];
+					}
+					if (got) hits.set(got.raw, (hits.get(got.raw) || []).concat(r.index));
+				});
+				if (hits.size !== 1) return;   // 2つの読みが別の名前を指す行は採らない
+				const [name, indexes] = hits.entries().next().value;
+				found.set(name, (found.get(name) || []).concat(indexes));
+			});
+			return Array.from(found, ([name, indexes]) => ({ name: name, indexes: indexes, stars: pickStarsFromSources(indexes, lines) }));
 		}
 
 		/* ------------------------------------------------------------
@@ -6586,6 +6788,7 @@
 				scope: targetScopeMode,
 				factors: new Set(selectedScenarioFactors),
 				genes: new Set(selectedGenes),
+				races: raceFactorsOn,
 				countMode: countMode,
 				files: persons.map(p => p.files.slice()),
 				// 動画から入れた人の控え（persons[].video）。OCR の前に整える画と、結合を動画のずれで組み立てるかを、押した時点の値で決める
@@ -9088,6 +9291,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			else if (deckAlphaSendPickerOpen) closeDeckAlphaSendPicker();
 			else if (factorListOpen) closeFactorList();
 			else if (geneListOpen) closeGeneList();
+			else if (raceListOpen) closeRaceFactorList();
 			else if (effHelpOpen) closeEffHelp();
 			else if (uiNoticeOpen) closeUiNotice();
 			else if (openDrawerKey) closeDrawer();
