@@ -82,7 +82,7 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- 結合画像に手で色を付ける -->
-	<script src="js/manual-color.js?v=2026-12-29a"></script>
+	<script src="js/manual-color.js?v=2026-12-29b"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
 	<script src="js/skill-result.js?v=2026-12-29a"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
@@ -107,7 +107,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29k"></script>
+	<script src="js/update-log.js?v=2026-12-29l"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29e"></script>
 	<style>
@@ -2298,6 +2298,7 @@
 				// 金スキルを辞書から外すには skill-pt.json のレアリティが要る。起動時に読み始めているので、読み終えていなければ待つ
 				try { if (!UmaSkillDeckCore.getSkillPtData().meta.loaded) await UmaSkillDeckCore.loadSkillPtData(false); } catch (e) {}
 				await loadFactorOnlyNames();
+				await loadPanelFactorNames();
 
 				// ％の分母は画像のある人数（6枠の数で割ると、3人だと 33% で止まって見える）。分子は先に済んだ人数
 				const ocrTotal = images.files.filter(files => files.length > 0).length;
@@ -2343,7 +2344,9 @@
 					// レース条件で外した遺伝子の行は照合に回さない（行の番号は保つ。写しの行〔personLines〕はそのまま）
 					// 全スキルの名前で照合し、②（と対象の遺伝子）に無い名前に当たった行は捨てる（matchWithAllSkillNames）
 					const matchLines = maskOutOfScopeFactorLines(result.lines);
-					personResults[p] = applyFactorStrictMatch(matchWithAllSkillNames(matchLines), matchLines);
+					const matched = matchWithAllSkillNames(matchLines);
+					keepPanelNames(files, result.geometry, result.lines, matched, matchLines);
+					personResults[p] = applyFactorStrictMatch(matched, matchLines);
 					personLines[p] = result.lines;
 					personGeometry[p] = result.geometry;
 					if (window.UmaDeckImages) deckAlphaOcrToken[p] = UmaDeckImages.tokenOf(files);
@@ -4551,10 +4554,72 @@
 			}
 			return { person: person, box: box, x0: dx + box.left * s, x1: dx + box.right * s, y0: dy + box.top * s, y1: dy + box.bottom * s };
 		}
-		// 「色を保存」用。人の画（枠を描く前。canvas）のパネルの箱と、OCR で読み取れたスキル名。{ box, name } の並び。
-		// 置き場所の求め方は drawFactorFramesOnPerson と同じ（種類の枠の有無は問わない）。OCR をしていない・読めなかったパネルは入らない
-		function stitchPanelNamesOf(canvas, personIdx) {
-			const geo = personGeometry[personIdx], lines = personLines[personIdx], res = personResults[personIdx];
+		// パネルの名前の控え（色を付ける画面）。画像の1枚目 → その人の行の読みと、全スキルの名前との照合結果（②の選択に絞る前）。
+		// ②の OCR と、色を付ける画面からの読み取り（readPanelNames）が書く。③の結果は変えない
+		const panelNameCache = new WeakMap();
+		function panelNamesFor(files) {
+			const e = files.length ? panelNameCache.get(files[0]) : null;
+			return e && e.files.length === files.length && e.files.every((f, i) => f === files[i]) ? e : null;
+		}
+		// スキルでない札（レースの因子など）は、行の読みが因子の名前そのものの所だけ、その名前を付ける
+		let panelFactorNames = new Set();
+		async function loadPanelFactorNames() { if (window.UmaFactorList) panelFactorNames = await UmaFactorList.factorNames6(); }
+		function addFactorPanelNames(res, lines) {
+			const named = new Set();
+			res.detectedSkills.forEach(name => (res.skillSources[name] || []).forEach(i => { if (lines[i]) named.add(lines[i].rowKey); }));
+			lines.forEach((l, i) => {
+				const n = l && l.rowKey && !named.has(l.rowKey) ? normalizeText(l.text) : '';
+				if (!n || !panelFactorNames.has(n)) return;
+				res.detectedSkills.add(n);
+				res.skillSources[n] = (res.skillSources[n] || []).concat(i);
+			});
+			return res;
+		}
+		function keepPanelNames(files, geometry, lines, matched, matchLines) {
+			if (!files.length || !matched.namesAll) return;
+			const res = addFactorPanelNames(applyFactorStrictMatch(matched.namesAll, matchLines), lines);
+			delete matched.namesAll;
+			panelNameCache.set(files[0], { files: files.slice(), geometry: geometry, lines: lines, res: res });
+		}
+		// まだ名前の無い人を読む。people … 色を付ける画面の控え（{ idx, files, video }）。読めたら true
+		async function readPanelNames(people) {
+			const need = people.filter(p => !panelNamesFor(p.files));
+			if (!need.length) return true;
+			let pool = null, solo = null;
+			try {
+				try { await UmaSkillDeckCore.loadSkillEvolutions(false); } catch (e) {}
+				try { if (!UmaSkillDeckCore.getSkillPtData().meta.loaded) await UmaSkillDeckCore.loadSkillPtData(false); } catch (e) {}
+				await loadFactorOnlyNames();
+				await loadPanelFactorNames();
+				pool = window.UmaOcrPool ? await UmaOcrPool.open() : null;
+				if (!pool) {
+					solo = await Tesseract.createWorker(ocrEngineOptions());
+					await solo.loadLanguage('jpn');
+					await solo.initialize('jpn');
+					await solo.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300' });
+				}
+				const dict = allSkillNamesDictionary();
+				for (const p of need) {
+					const run = await processPersonImages(pool ? pool.worker() : solo, p.files, PERSON_LABELS[p.idx], true, true, false, p.video);
+					if (!run.lines.length) return false;
+					const matchLines = maskOutOfScopeFactorLines(run.lines);
+					keepPanelNames(p.files, run.geometry, run.lines, matchWithAllSkillNames(matchLines, dict), matchLines);
+				}
+				return true;
+			} catch (e) {
+				console.error(e);
+				return false;
+			} finally {
+				if (pool) pool.close();
+				if (solo) { try { await solo.terminate(); } catch (e) {} }
+			}
+		}
+		// 人の画（枠を描く前。canvas）のパネルの箱と、読み取れたスキル名。{ box, name } の並び。
+		// 置き場所の求め方は drawFactorFramesOnPerson と同じ（種類の枠の有無は問わない）。読んでいない・読めなかったパネルは入らない
+		function stitchPanelNamesOf(canvas, person) {
+			const d = panelNamesFor(person.files);
+			if (!d) return [];
+			const geo = d.geometry, lines = d.lines, res = d.res;
 			if (!geo || !lines || !res) return [];
 			if (geo.some(g => g && g.rows && !g.list6 && !(g.columnXs && g.columnXs.length === 2 && g.columnXs[1] > g.columnXs[0]))) return [];
 			const nameByRowKey = {};
@@ -4621,10 +4686,10 @@
 					});
 				}
 				if (!spots.length) { showToast(UmaManualColor.TEXTS.noPanels, 'warn'); return; }
-				// 「色を保存」のスキル名（OCR の結果から。OCR をしていなければ全部 null）。OCR をしたあとは求め直す
+				// パネルのスキル名（控えから。まだ読んでいなければ、色を付ける画面が readNames で読む）
 				const nameSpots = () => {
 					for (const person of hold.persons) {
-						const names = stitchPanelNamesOf(person.plain, person.idx);
+						const names = stitchPanelNamesOf(person.plain, person);
 						spots.forEach(sp => { if (sp.person === person) sp.name = (names.find(q => UmaManualColor.sameBox(q.box, sp.box)) || {}).name || null; });
 					}
 				};
@@ -4648,29 +4713,12 @@
 				};
 				UmaManualColor.open({
 					canvas: canvas, boxes: spots, colors: colors, render: render,
-					nameOf: i => spots[i].name,   // 「色を保存」用（OCR で読み取れたスキル名。読めていなければ null）
-					// OCR をしていない結合画像のとき、「色を保存」の中で OCR する（印の無い結合画像は変わらないので、控えの写しを進めて開き直せるようにする）
-					needOcr: () => !spots.some(sp => sp.name),
-					ocrBlocked: () => (skillList.length === 0 ? UmaManualColor.TEXTS.ocrNeedTemplate : null),
-					runOcr: async () => {
-						if (combinedInProgress) return false;
-						combinedInProgress = true;
-						try {
-							const before = stitchSnapshot;
-							if (!(await processImages({ keepClosed: true, quiet: true, images: recipe.images }))) return false;
-							// 印の無い結合画像は OCR の結果を描かないので古くならない（色を付ける画面を開き直せるように、控えの写しを今のものにする）
-							[canvas, ...Array.from(document.querySelectorAll('a[data-stitch-dl]'), a => a._canvas)].forEach(c => { const r = c && c._recipe; if (r && !r.withMarks && r.snap === before) r.snap = stitchSnapshot; });
-							if (lastStitchShown && !lastStitchShown.withMarks && lastStitchShown.snap === before) lastStitchShown.snap = stitchSnapshot;
-							nameSpots();
-							return true;
-						} catch (e) {
-							console.error(e);
-							return false;
-						} finally {
-							combinedInProgress = false;
-							updateProcessBtn();
-							updateStitchRefreshUi();
-						}
+					nameOf: i => spots[i].name,
+					namesReady: () => hold.persons.every(q => panelNamesFor(q.files)),
+					readNames: async () => {
+						const ok = await readPanelNames(hold.persons.map(q => ({ idx: q.idx, files: q.files, video: recipe.images.videos[q.idx] || null })));
+						nameSpots();
+						return ok;
 					},
 					close: (now, changed) => changed ? stitchSwapShownImages(link, now).catch(e => { console.error(e); showToast('画像を更新できませんでした', 'warn'); }) : null,
 					saveLink: (a, getBlob) => {
@@ -5919,6 +5967,8 @@
 			const matchedAt = skillsByRowKey(res, lines);
 			pickTiedRowsByGameOrder(res, lines);
 			pickShortRowsByGameOrder(res, lines, matchedAt, dict);
+			// ②に絞る前の控え（色を付ける画面の名前）
+			res.namesAll = { detectedSkills: new Set(res.detectedSkills), skillSources: Object.assign({}, res.skillSources), matchReasons: {} };
 			const inScope = new Set(skillList);
 			const outside = [];
 			Array.from(res.detectedSkills).forEach(name => {
