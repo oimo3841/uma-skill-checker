@@ -19,7 +19,6 @@
 		undo: '元に戻す',
 		done: (c) => '✓ 共有コード ' + c + ' を画像に入れました',
 		band: (c) => '共有コード：' + c,
-		needOcr: '読み取りをすると付けられます。',
 		needThree: '親と祖2人を読み取ると付けられます。',
 		fail: 'コードを付けられませんでした。もう一度押してください。',
 		daily: '今日は新しいコードを出せません。午前9時を過ぎてから付けてください。',
@@ -46,30 +45,19 @@
 	/** 画像（控え recipe 付きの canvas）に付けられるか。{ ok, reason, sig, setIdx } */
 	function check(canvas) {
 		const r = canvas && canvas._recipe;
-		if (!r) return { ok: false, reason: TEXT.needOcr };
+		if (!r) return { ok: false, reason: TEXT.needThree };
 		const base = r.setIdx * 3, idx = [base, base + 1, base + 2];
 		if (r.parts.persons !== 3 || idx.some((i) => !r.images.files[i] || !r.images.files[i].length)) return { ok: false, reason: TEXT.needThree, setIdx: r.setIdx };
-		if (idx.some((i) => !cfg.matches(r.images.files[i], i))) return { ok: false, reason: TEXT.needOcr, setIdx: r.setIdx };
+		if (idx.some((i) => !cfg.matches(r.images.files[i], i))) return { ok: false, reason: TEXT.needThree, setIdx: r.setIdx };
 		const j = cfg.data(r.setIdx);
 		if (j.persons.length !== 3) return { ok: false, reason: TEXT.needThree, setIdx: r.setIdx };
 		return { ok: true, setIdx: r.setIdx, json: j, sig: JSON.stringify(j.persons.map((p) => [p.green, p.blue, p.red, p.skills, p.genes])) };
 	}
 
-	/* 帯の字の大きさは、UmaExam の結合画像の「検出」の数字と同じ。数字が無い画像（UmaStar・検出数を消した UmaExam）は、
-	 * 同じ3人の UmaExam の画像で数字が占める幅の割合にそろえる（因子画面の画と、因子一覧の画で違う） */
-	function codeFont(base) {
-		const r = base._recipe;
-		if (r && r.digitFont > 0) return Math.round(r.digitFont);
-		const list = !!r && [0, 1, 2].some((k) => {
-			const i = r.setIdx * 3 + k, v = r.images.videos && r.images.videos[i];
-			return !!(window.UmaFactorList && r.images.files[i] && UmaFactorList.isList6(r.images.files[i])) || !!(v && v.list && v.list.type === 'list1');
-		});
-		return Math.round(base.width * (list ? 0.0266 : 0.0345));
-	}
-
-	/** 画像の下に帯を足した canvas（元の canvas は変えない） */
+		/** 画像の下に帯を足した canvas（元の canvas は変えない） */
 	function banded(base, code) {
-		const W = base.width, font = codeFont(base), cell = Math.max(2, Math.floor(W * 0.92 / window.UmaShareMark.CELLS));
+		/* 帯の字は、英数字の高さが画像の幅の約1.9%（幅903で約17px）になる大きさ。どの結合画像でも同じ割合 */
+		const W = base.width, font = Math.round(W * 0.0256), cell = Math.max(2, Math.floor(W * 0.92 / window.UmaShareMark.CELLS));
 		const markW = cell * window.UmaShareMark.CELLS, markH = Math.max(8, Math.round(W * 0.016)), pad = Math.round(font * 0.7), gap = Math.round(font * 0.5);
 		const c = document.createElement('canvas');
 		c.width = W;

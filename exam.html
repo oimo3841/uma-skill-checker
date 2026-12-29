@@ -7588,7 +7588,6 @@
 			if (withCards) {
 				// 「検出」「sp70緑」を1行ずつの小さなカードで、見出しの右に並べる（右のカードが右端）
 				const labelFont = U(B.cardLabelFont), valueFont = U(B.cardValueFont), cardPad = U(B.cardPad), inner = U(B.cardInnerGap);
-				stitchDigitFont = valueFont;
 				const cardDefs = [
 					{ label: '検出', value: String(totalDetected), bg: '#f5f8ff', border: '#cfe0fb', labelColor: '#3c5a99', valueColor: '#0f3fc9' },
 					{ label: 'sp70緑', value: String(sp70Count), bg: '#fffaf0', border: '#f5dfae', labelColor: '#a9720b', valueColor: '#c96a00' }
@@ -7813,7 +7812,6 @@
 				const radius = Math.round(sw * 0.02);
 				const labelFont = Math.round(ink ? sw * ink.label : cardH * 0.28), valueFont = Math.round(ink ? sw * ink.big : cardH * 0.56);
 				const base = Math.round(y + cardBoxH / 2 + valueFont * 0.36);
-				stitchDigitFont = valueFont;
 				[
 					{ x: pad, label: '検出', value: String(totalDetected), bg: '#f5f8ff', border: '#cfe0fb', lc: '#3c5a99', vc: '#0f3fc9' },
 					{ x: pad + cardW + cardGap, label: 'sp70緑', value: String(sp70Count), bg: '#fffaf0', border: '#f5dfae', lc: '#a9720b', vc: '#c96a00' }
@@ -8283,12 +8281,10 @@
 		// run … 押した時点のスナップショット（captureRun）。**必須**。画像・設定はすべてここから読み、
 		//       グローバル（persons / stitchShow / targetScopeMode など）は見ない。
 		// onPersonStart(label) … 1人分の結合に着手する直前に呼ばれる進捗通知（任意）。
-		let stitchDigitFont = 0;   // 直前に描いた「検出」の数字の字の大きさ（共有コードの字をそろえる。カードを出さないときは 0）
 		async function buildStitchedSetImage(setIdx, run, onPersonStart) {
-			stitchDigitFont = 0;
 			const canvas = await buildStitchedSetImageRaw(setIdx, run, onPersonStart);
 			// 共有コードを付けられるかの判定に使う控え（js/share-code.js）
-			if (canvas) canvas._recipe = { setIdx: setIdx, parts: { persons: run.persons >= 1 && run.persons <= 3 ? run.persons : 3 }, images: { files: run.files, videos: run.videos }, digitFont: stitchDigitFont };
+			if (canvas) canvas._recipe = { setIdx: setIdx, parts: { persons: run.persons >= 1 && run.persons <= 3 ? run.persons : 3 }, images: { files: run.files } };
 			return canvas;
 		}
 		async function buildStitchedSetImageRaw(setIdx, run, onPersonStart) {

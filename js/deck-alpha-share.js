@@ -21,7 +21,6 @@
 		remove: '消す',
 		reading: '読み取り中…',
 		noMark: '画像からコードを読めませんでした。コードを入力してください。',
-		badCode: 'コードは8文字です。',
 		notFound: 'このコードは開けません。',
 		failOpen: '開けませんでした。もう一度押してください。',
 		added: '追加しました',
@@ -99,7 +98,7 @@
 	async function show(value) {
 		if (opening) return;
 		const code = S.normalize(value);
-		if (!code) { setError(TEXT.badCode); return; }
+		if (!code) { setError(TEXT.notFound); return; }
 		opening = true;
 		setError('');
 		const r = await S.open(code);
