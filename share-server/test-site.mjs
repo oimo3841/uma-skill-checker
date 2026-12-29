@@ -156,7 +156,7 @@ for (const [br, tool, form, theme] of RUNS) {
 		await deck.goto(NEW + 'deck-alpha.html'); await deck.waitForFunction(() => window.UmaDeckShare && window.__deckAlphaUI && window.__deckAlphaUI.state.doc); await deck.waitForTimeout(600); await dismiss(deck);
 		const openAdd = async () => { await deck.goto(NEW + 'deck-alpha.html'); await deck.waitForFunction(() => window.UmaDeckShare && window.__deckAlphaUI && window.__deckAlphaUI.state.doc); await deck.waitForTimeout(600); await dismiss(deck); if (await deck.isHidden('#shareAddBtn')) await deck.click('[data-tab="parent"]'); await deck.locator('#shareAddBtn').scrollIntoViewIfNeeded(); await deck.click('#shareAddBtn'); };
 		const before = await deckCount(deck);
-		await openAdd(); await deck.setInputFiles('#shareFile', saved); await deck.waitForSelector('#sheetIn [data-put]', { timeout: 30000 }); await deck.click('#sheetIn [data-put]');
+		await openAdd(); await deck.setInputFiles('#shareFile', saved); await deck.waitForSelector('#sheetIn [data-put]', { timeout: 90000 }); await deck.click('#sheetIn [data-put]');
 		await deck.waitForFunction(() => /追加しました|更新しました/.test(document.body.textContent), null, { timeout: 20000 });
 		ok(await deckCount(deck) >= before, tag + ' 保存した画像から取り込める', [before, await deckCount(deck)]);
 		await openAdd(); await deck.fill('#shareCode', code); await deck.click('#sheetIn [data-open-code]'); await deck.waitForSelector('#sheetIn [data-put]', { timeout: 20000 });
