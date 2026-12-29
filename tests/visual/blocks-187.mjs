@@ -69,12 +69,12 @@ export async function register187(env) {
 		const shared = fs.readFileSync(path.join(env.REPO_ROOT, 'js/ocr-page-shared.js'), 'utf8');
 		const calls = shared.match(/maskVideoFrameMargins\(base, diag, vk >= 0\);/g) || [];
 		assert((shared.match(/function maskVideoFrameMargins\(/g) || []).length === 1 && calls.length === 1 && (shared.match(/maskVideoFrameMargins\(/g) || []).length === 2, 'js/ocr-page-shared.js: 定義は1つで、呼び出しも1か所', calls.length);
-		const iMask = shared.indexOf('maskVideoFrameMargins(base, diag, vk >= 0);'), iVideo = shared.indexOf('if (vk >= 0) {', iMask - 400), iThumb = shared.indexOf('const thumbSaved = maskScrollbarThumb(base, diag);');
+		const iMask = shared.indexOf('maskVideoFrameMargins(base, diag, vk >= 0);'), iVideo = shared.indexOf('if (vk >= 0) {', iMask - 400), iThumb = shared.indexOf('let thumbSaved = maskScrollbarThumb(base, diag);');
 		assert(iMask >= 0 && iVideo > iMask && iThumb > iVideo, 'js/ocr-page-shared.js: 呼び出しは動画の画の整え（if (vk >= 0)）の前・つまみの塗りより前', [iMask, iVideo, iThumb]);
 		for (const f of ['exam.html', 'special.html']) {
 			const s = fs.readFileSync(path.join(env.REPO_ROOT, f), 'utf8');
 			const n = [(s.match(/maskVideoFrameMargins\(/g) || []).length, (s.match(/processPersonImages\(/g) || []).length, (s.match(/function processPersonImages\(/g) || []).length];
-			assert(n[0] === 0 && n[1] === 1 && n[2] === 0, f + ': ページに写しは無く、共通ファイルの processPersonImages を1か所から呼ぶ', n);
+			assert(n[0] === 0 && n[1] === (f === 'special.html' ? 2 : 1) && n[2] === 0, f + ': ページに写しは無く、共通ファイルの processPersonImages を呼ぶだけ（UmaStar は「色を保存」の読み取りからも呼ぶ。T424）', n);
 		}
 	});
 }

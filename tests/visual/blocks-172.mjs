@@ -63,7 +63,7 @@ export async function register172(env) {
 					const shot = await run([text2], null);
 					return { tail, size, thinUsed, cut, thick, keep, plain, shot };
 				});
-				const lastLog = (x) => x.log[x.log.length - 1] || '';
+				const lastLog = (x) => x.log.filter((l) => !/ 字の形】/.test(l)).pop() || '';   // 人ごとの最後に出る「字の形」の段（T426）は除く
 				assert(r.tail.file === 'f2.png' && r.tail.y === 1206 && r.tail.used === 18, 'videoTailCut: いちばん下を受け持った画・使った所の下端・受け持った高さ（18px）', r.tail);
 				assert(JSON.stringify(r.tail.thin) === JSON.stringify([true, true, false, false, false, false]), '1行に満たない: 幅 1170 で 70px までは満たない・71px（幅の 6%）からは満たす。控えが無ければ外さない', r.tail.thin);
 				assert(r.cut.rows[0] > 0 && r.cut.rows[1] > 0 && r.cut.rows[2] === null && r.cut.nh[2] === r.size.h, '前提: 1・2枚目は行が取れ、3枚目は白で塗ったあとに行が取れない（大きさは控える）', r.cut);

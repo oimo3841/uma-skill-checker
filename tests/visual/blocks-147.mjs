@@ -212,7 +212,7 @@ export async function register147(env) {
 		const at = sh.indexOf('async function processPersonImages(');
 		const body = sh.slice(at, sh.indexOf('\n}\n', at));
 		assert(at >= 0 && !text('special.html').includes('function processPersonImages('), 'special.html に別の processPersonImages は無い');
-		assert(/const thumbSaved = maskScrollbarThumb\(base, diag\);\s*detection = detectSkillRows\(base, diag\);\s*if \(!detection\) restoreScrollbarThumb\(base, thumbSaved, diag\);/.test(body), 'detectSkillRows の直前に maskScrollbarThumb・行が取れなければ restoreScrollbarThumb（動画の画・スクショの両方）', null);
+		assert(/let thumbSaved = maskScrollbarThumb\(base, diag\);\s*detection = detectSkillRows\(base, diag\);/.test(body) && /if \(!detection\) restoreScrollbarThumb\(base, thumbSaved, diag\);/.test(body) && (body.match(/detectSkillRows\(base, diag\)/g) || []).length === (body.match(/thumbSaved = maskScrollbarThumb\(base, diag\);\s*detection = detectSkillRows\(base, diag\);/g) || []).length, 'detectSkillRows の直前に maskScrollbarThumb・行が取れなければ restoreScrollbarThumb（動画の画・スクショの両方）', null);
 		assert(/rowStars = computeRowStarCountsBySlots\(base, detection\)/.test(body) && !/computeRowStarCounts\(/.test(body), '★は computeRowStarCountsBySlots で数える（common.js の computeRowStarCounts は呼ばない）', null);
 	});
 }

@@ -248,6 +248,7 @@ import { register397 } from './blocks-397.mjs';
 import { register407 } from './blocks-407.mjs';
 import { register407b } from './blocks-407b.mjs';
 import { register411 } from './blocks-411.mjs';
+import { register426 } from './blocks-426.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15635,6 +15636,8 @@ await register407({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 await register407b({ block, assert, browser, base, openPage });
 // T411: tests/visual/blocks-411.mjs
 await register411({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T426: 因子の行の検出漏れの対策（見出しは「T426」）。tests/visual/blocks-426.mjs
+await register426({ block, assert, browser, base, fs, path, REPO_ROOT });
 
 // T397: 結合画像の共有コード（見出しは「T397」）。tests/visual/blocks-397.mjs
 await register397({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
