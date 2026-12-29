@@ -225,6 +225,16 @@
 		return listPromise;
 	}
 
+	// 名前を描く支度。端末が初めて使う字は描くのに時間がかかるので、文字の読み取りを待つ間に少しずつ済ませておく（間に合わなくても settle の結果は同じ）
+	let ready = null;
+	function prepare() {
+		if (!ready) ready = loadNames().then(async (names) => {
+			if (!names) { ready = null; return; }
+			for (let i = 0; i < names.length; i += 8) { drawAll(names.slice(i, i + 8).map(nameOf)); await new Promise((ok) => setTimeout(ok, 0)); }
+		}).catch((err) => { console.warn('名前を描く支度に失敗しました', err); });
+		return ready;
+	}
+
 	// 読み n が、own でない名前をそっくり含むか、1字違いか
 	function hitsOther(n, own, known) {
 		for (const k of known) {
@@ -287,7 +297,7 @@
 
 	global.UmaRowGlyph = Object.freeze({
 		VERSION: ROW_GLYPH_JS_VERSION,
-		settle, rank, decide, distinct, loadNames,
-		setFont(f) { font = f || '700 ' + FONT_PX + 'px sans-serif'; measure = null; made.clear(); }   // 検査用（端末の字の違いを試す）
+		settle, prepare, rank, decide, distinct, loadNames,
+		setFont(f) { font = f || '700 ' + FONT_PX + 'px sans-serif'; measure = null; ready = null; made.clear(); }   // 検査用（端末の字の違いを試す）
 	});
 })(typeof window !== 'undefined' ? window : globalThis);

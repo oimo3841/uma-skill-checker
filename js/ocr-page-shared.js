@@ -2284,6 +2284,7 @@ async function processPersonImages(worker, files, labelPrefix, usePre, multi, wa
 		}
 	}
 	if (worker.prepared) worker.prepared();   // この人の整えが終わった（呼び出し元は次の人の整えに進む）
+	if (window.UmaRowGlyph && glyphRows.length) UmaRowGlyph.prepare();   // 読み終わりを待つ間に済ませる（待たない）
 	for (const p of retries) reads.push.apply(reads, await p);
 	for (const r of reads) {
 		const got = await r.job;
