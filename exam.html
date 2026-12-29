@@ -5638,6 +5638,10 @@
 					if (!top.red || !top.red.name) lost.push('赤因子');
 					if (lost.length) msgs.push(label + '：' + lost.join('・') + 'の名前が読めなかったため、めろっぷ用ではその行が空欄です');
 				});
+				// 貼り付け先のシートは「?」のほとんどを★0と同じに扱い、エラーにならないので、ここで知らせる
+				const unread = PERSON_LABELS.map((label, i) => [label, personResults[i] ? Object.values(melopPersonValues(i, melopSheet)).filter(v => v === '?').length : 0]).filter(x => x[1]);
+				if (unread.length === 1) msgs.push(unread[0][0] + '：★が読めなかった所が' + unread[0][1] + '件あります（表の「?」）');
+				else if (unread.length) msgs.push('★が読めなかった所があります（表の「?」）：' + unread.map(x => (x[0] + ' ' + x[1] + '件').replace(/ /g, '\u00a0').replace(/(?=[AB])/g, '\u2060')).join('・'));
 			}
 			note.textContent = msgs.join('\n');
 			note.hidden = msgs.length === 0;
