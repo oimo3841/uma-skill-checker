@@ -53,7 +53,7 @@ export async function register21(env) {
 						return { head, hint, rows, copyOrder, names: lines.map((l) => l.split('\t')[0]), cols: lines.map((l) => l.split('\t').length), F: activeScenarioFactors().length, G: activeAptitudeGenes().length };
 					});
 					const tag = '(' + range + '・因子' + (fact ? 'あり' : 'なし') + '・遺伝子' + (gene ? 'あり' : 'なし') + '・並べ替え' + (sort ? 'ON' : 'OFF') + ')';
-					const hm = r.head.match(/^対象スキル(\d+)種(.*)の一覧を確認する$/), cm = r.hint.match(/^スキル(\d+)種(.*)・ (\d+)行$/);
+					const hm = r.head.match(/^対象スキル(\d+)種(.*)の一覧を確認する$/), cm = r.hint.match(/^スキル(\d+)種(.*)・(\d+)行$/);
 					assert(hm && cm && hm[1] === cm[1] && hm[2] === cm[2] && Number(hm[1]) > 100,
 						'微調整3A1' + tag + ': 一覧の見出し「' + r.head + '」とコピー欄「' + r.hint + '」の種数（スキル・シナリオ因子・遺伝子）が一致', { head: r.head, hint: r.hint });
 					const skills = cm ? Number(cm[1]) : -1;
@@ -72,7 +72,7 @@ export async function register21(env) {
 		const n = e.all + e.F + e.G;
 		const effs = e.lines.slice(0, e.all).map((c) => Number(c[1]));
 		const tail = e.lines.slice(e.all).map((c) => c[0]);
-		assert(e.now === e.all && e.lines.length === n && e.hint === 'スキル' + e.all + '種＋シナリオ因子' + e.F + '種＋遺伝子' + e.G + '種・ ' + n + '行'
+		assert(e.now === e.all && e.lines.length === n && e.hint === 'スキル' + e.all + '種＋シナリオ因子' + e.F + '種＋遺伝子' + e.G + '種・' + n + '行'
 			&& effs.every((v, i) => !Number.isNaN(v) && (i === 0 || effs[i - 1] >= v)) && JSON.stringify(tail) === JSON.stringify(e.factors.concat(e.genes)),
 			'微調整3A1(効率を指定の既定): 「' + e.hint + '」（いまのデータで ' + n + '行）。効率の降順で、末尾にシナリオ因子→遺伝子', { hint: e.hint, lines: e.lines.length });
 		// 旧い部品・文言は DOM のどこにも無い
@@ -206,11 +206,11 @@ export async function register21(env) {
 		await ctx.close();
 	});
 
-	await block('微調整3B2 効率を指定の結合画像の脚注: 既存の脚注の下に「※”合計評価点（★補正）”は、…（★3＝1、★2＝2/3、★1＝1/3）。」を別の行で（検出数カードのオン・オフに関わらず）／収まらなければ句読点の切れ目で折り返す／ほかのモードには出さない／ラベルが長くなっても1行・最小6px（列の幅262px）', async () => {
+	await block('微調整3B2 効率を指定の結合画像の脚注: 既存の脚注の下に「※“合計評価点（★補正）”は、…（★3＝1、★2＝2/3、★1＝1/3）。」を別の行で（検出数カードのオン・オフに関わらず）／収まらなければ句読点の切れ目で折り返す／ほかのモードには出さない／ラベルが長くなっても1行・最小6px（列の幅262px）', async () => {
 		const { ctx, page, errors } = await openExam();
 		await page.evaluate(() => setTargetScopeMode('efficiency'));
 		await page.waitForFunction(() => !!effData, null, { timeout: 15000 });
-		const WANT = '※”合計評価点（★補正）”は、各スキルの評価点に重みづけをした合計値です（★3＝1、★2＝2/3、★1＝1/3）。';
+		const WANT = '※“合計評価点（★補正）”は、各スキルの評価点に重みづけをした合計値です（★3＝1、★2＝2/3、★1＝1/3）。';
 		for (const w of [262, 765, 1170, 2340]) {
 			const r = await page.evaluate(({ w }) => {
 				const rows = [];
@@ -233,7 +233,7 @@ export async function register21(env) {
 				out.countNote = EFF_COUNT_NOTE;
 				return out;
 			}, { w });
-			const idx = r.eff.findIndex((t) => t.startsWith('※”'));
+			const idx = r.eff.findIndex((t) => t.startsWith('※“'));
 			const starLines = idx >= 0 ? r.eff.slice(idx) : [];
 			assert(r.note === WANT && idx >= 1 && starLines.join('') === WANT && r.eff.slice(0, idx).join('') === r.countNote,
 				'微調整3B2(' + w + 'px): 既存の脚注（' + idx + '行）の下に、★補正の脚注を別の行で置く（文面は指定のとおり）', { rows: r.eff });
@@ -252,8 +252,8 @@ export async function register21(env) {
 	/* ====================================================================
 	 * C: 「効率を指定（βテスト）」の「？」の説明
 	 * ==================================================================== */
-	await block('微調整3C1 「効率を指定（βテスト）」の「？」の本文は指定の3行（1行目は「…”合計評価点（★補正）”を示すモードです。」）／見出し・閉じ方は変えない／折り返しても小窓からはみ出さない（375・393・1280px・ライト・ダーク）', async () => {
-		const WANT = ['・効率（合計評価点÷合計消費SP）や、各スキルの評価点に★の数で重みづけをした”合計評価点（★補正）”を示すモードです。',
+	await block('微調整3C1 「効率を指定（βテスト）」の「？」の本文は指定の3行（1行目は「…“合計評価点（★補正）”を示すモードです。」）／見出し・閉じ方は変えない／折り返しても小窓からはみ出さない（375・393・1280px・ライト・ダーク）', async () => {
+		const WANT = ['・効率（合計評価点÷合計消費SP）や、各スキルの評価点に★の数で重みづけをした“合計評価点（★補正）”を示すモードです。',
 			'・効率はすべての適性がAであるものとして示しています。',
 			'・継承固有・レース因子(スキル)は対象に含まれません。'];
 		for (const [w, theme] of [[375, 'light'], [393, 'light'], [1280, 'light'], [375, 'dark'], [393, 'dark'], [1280, 'dark']]) {

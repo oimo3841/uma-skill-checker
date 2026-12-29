@@ -1,5 +1,5 @@
 // T387（2026-12-29）の検査。次のゲーム更新への備え。
-//  (1) UmaStar ①の「サポートカードを選ぶ」「育成ウマ娘を選ぶ」の小窓（360・390・1280px × 明るい・暗い）: 行に releaseAt（実装の日時）があり今より先なら「月/日〜」の印。名前は1行のままで欠けない
+//  (1) UmaStar ①の「サポカを選ぶ」「育成ウマ娘を選ぶ」の小窓（360・390・1280px × 明るい・暗い）: 行に releaseAt（実装の日時）があり今より先なら「月/日〜」の印。名前は1行のままで欠けない
 //  (2) 時刻の無い行と、時刻を過ぎた行は、小窓の中身が1文字も変わらない。時刻をまたぐと印が消える。②のオススメサポの枠から開く小窓には印を付けない
 //  (3) check:catalog: releaseAt の形と、共通イベントの「未確認」（status: pending）
 // 日時は作り物に差し替える（data/ には書かない）。run-smoke.mjs の末尾から register387() で呼ばれる（`npm run test:visual -- --only=T387`）。
@@ -106,7 +106,7 @@ export async function register387({ block, assert, browser, base, openPage, REPO
 	await block('T387(2) ②のカードの枠から開く小窓には、印を付けない', async () => {
 		const o = await start(390, FUTURE);
 		await o.page.evaluate(() => selectStepTab(1));
-		await o.page.click('[aria-label="1枚目：サポートカードを選ぶ"]:visible');
+		await o.page.click('[aria-label="1枚目：サポカを選ぶ"]:visible');
 		await o.page.waitForSelector('.usd-roster-modal[data-usd-over="1"] .usd-name-list');
 		const v = await o.page.evaluate(() => ({ rows: document.querySelectorAll('.usd-roster-modal .usd-name-hit').length, marks: document.querySelectorAll('.usd-roster-modal .usd-name-soon').length }));
 		assert(v.rows > 0 && v.marks === 0, 'T387(2) ②の小窓は印なし', v);

@@ -59,7 +59,7 @@ export async function register37(env) {
 		const n = a.ids.filter((id) => LOW_IDS.has(id)).length;
 		assert(a.shown && a.checked === false, '低効果トグル(1) トグルが出ていて、既定はOFF', { shown: a.shown, checked: a.checked });
 		assert(a.text === LOW_KEY + '以下除外', '低効果トグル(1) 文は「（lowEffectMax の段階）以下除外」（T270 で短くし、件数を消した）', { text: a.text, LOW_KEY });
-		assert(n > 0 && a.count === a.addable + '件', '低効果トグル(1) OFFでは一覧に低効果のスキルが並び、件数は一覧の行数と同じ（絞り込み結果' + a.count + '）', { n, count: a.count, addable: a.addable });
+		assert(n > 0 && a.count === a.addable + '種', '低効果トグル(1) OFFでは一覧に低効果のスキルが並び、件数は一覧の行数と同じ（絞り込み結果' + a.count + '）', { n, count: a.count, addable: a.addable });
 		// T27（2026-10-31・おいもさんの決定）: 44 → 28px（T21 のモックの値。段7c の基準 24px 以上は保つ）
 		assert(a.h >= 28 && a.h >= 24, '低効果トグル(1) 押す場所は28px以上（T27。それまでは44px以上）', { h: a.h });
 		assert(!/ヒント|必ず合う|合うことがある|合わない/.test(a.modalText) && a.overflowX === false, '低効果トグル(1) 小窓に「ヒント」「必ず合う／合うことがある／合わない」の語が出ず、横スクロールも出ない', { overflowX: a.overflowX });
@@ -75,7 +75,7 @@ export async function register37(env) {
 		await sp.page.waitForTimeout(300);
 		const on = await read(sp.page);
 		const lowOff = off.ids.filter((id) => LOW_IDS.has(id));
-		assert(on.checked === true && on.ids.every((id) => !LOW_IDS.has(id)) && on.ids.length === off.ids.length - lowOff.length && on.count === on.ids.length + '件',
+		assert(on.checked === true && on.ids.every((id) => !LOW_IDS.has(id)) && on.ids.length === off.ids.length - lowOff.length && on.count === on.ids.length + '種',
 			'低効果トグル(2) ONでは低効果の行が一覧から消え、絞り込み結果の件数が減る（OFFのとき ' + off.count + ' → ' + on.count + '）', { off: off.ids.length, on: on.ids.length, low: lowOff.length });
 		assert(on.text === off.text, '低効果トグル(2) 文は、ON／OFFで変わらない', { off: off.text, on: on.text });
 		// T155（2026-11-09）: 実データでは短距離の一覧に効果量の分からないスキル（maxStage が null）が1件も無く（データ全体で2件）、

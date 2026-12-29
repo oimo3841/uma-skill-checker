@@ -402,7 +402,7 @@ export async function register135(env) {
 			}, T);
 			assert(r.n >= 1, tag + '前提: 下の欄に行がある（' + r.n + '行）', r.n);
 			const kind = mode === 'noPlan' ? NEW : OLD;
-			assert(r.head === kind + ' ' + r.n + '件', tag + '見出しの文言と件数', r.head);
+			assert(r.head === kind + ' ' + r.n + '種', tag + '見出しの文言と件数', r.head);
 			assert(r.labels.every(([a, t]) => a === t && a.endsWith('（' + kind + '）を因子周回に追加する')), tag + '＋の読み上げ（aria-label・title）は見出しと同じ言い方', r.labels.slice(0, 2));
 			if (mode === 'noPlan') assert(r.lines === 1, tag + '見出しは1行に収まる（縦の行を増やさない）', r.lines);
 			assert(!r.hscroll, tag + '横スクロールなし', '');

@@ -111,7 +111,7 @@ export async function register58(env) {
 		assert(miss.length === 0 && extra.length === 0 && got.length === WANT_NS.length, '検索小窓(1) サポカ外: 一覧（灰色の行を含む）が期待値と一致（' + got.length + '件）', { miss, extra });
 		const passives = got.filter((id) => ((TAGS.get(id) || {}).passive || []).length > 0);
 		assert(passives.length > 0, '検索小窓(1) サポカ外: パッシブ（緑スキル）も出る（' + passives.length + '件）', passives);
-		assert(a.count === a.rows.filter((r) => !r.gray).length + '件', '検索小窓(1) 「N件」は追加できる行の数', { count: a.count });
+		assert(a.count === a.rows.filter((r) => !r.gray).length + '種', '検索小窓(1) 「N件」は追加できる行の数', { count: a.count });
 		// OR: シナリオスキルも選ぶと、両方の和
 		await filterBy(sp.page, 'scenario', 'scenario');
 		const b = await readRows(sp.page);
@@ -223,7 +223,7 @@ export async function register58(env) {
 		assert(!a.rows.some((r) => /が合わないため/.test(r.reason)), '検索小窓(3) 「距離／脚質／バ場が合わないため選べない」の行は無い', a.rows.filter((r) => /が合わないため/.test(r.reason)).slice(0, 3));
 		const ui = await sp.page.evaluate(() => ({ el: !!document.querySelector('[data-usd-el="result-excluded"]'), text: document.querySelector('.usd-modal:not([hidden]) .usd-picker-panel').textContent }));
 		assert(!ui.el && !/選べない/.test(ui.text) && !/①の絞り込み/.test(ui.text), '検索小窓(3) 件数の文（「選べない：…」「①の絞り込み（…）N件」）が無い', { el: ui.el });
-		assert(a.count === a.rows.filter((r) => !r.gray).length + '件', '検索小窓(3) 「N件」は追加できる行の数', { count: a.count, open: a.rows.filter((r) => !r.gray).length });
+		assert(a.count === a.rows.filter((r) => !r.gray).length + '種', '検索小窓(3) 「N件」は追加できる行の数', { count: a.count, open: a.rows.filter((r) => !r.gray).length });
 		// 押せてしまっても足さない（保険）: 灰色の行（本育成で取得）
 		const g = a.rows.find((r) => r.gray);
 		assert(!!g, '検索小窓(3) 前提: 本育成で得る灰色の行がある');
@@ -269,7 +269,7 @@ export async function register58(env) {
 			'検索小窓(3) 3つ重なるとき: 選べない行の右は「本育成で取得」「レース条件不一致」だけ・チェック不可', reasons);
 		// 脚質（逃げ）に合わない行は出ない（レース条件・本育成で選べない行を除く。距離・バ場はレースの値で固定されるので脚質だけで見る）
 		const fit3 = await misfit(sp3.page, c.rows.filter((r) => !r.gray).map((r) => r.id), { style: 'nige' });
-		assert(fit3.length === 0 && c.count === c.rows.filter((r) => !r.gray).length + '件' && !c.label, '検索小窓(3) 3つ重なるとき: 脚質（逃げ）に合わない行は選べる行に無い・件数の文は無い', { misfit: fit3.slice(0, 3), count: c.count });
+		assert(fit3.length === 0 && c.count === c.rows.filter((r) => !r.gray).length + '種' && !c.label, '検索小窓(3) 3つ重なるとき: 脚質（逃げ）に合わない行は選べる行に無い・件数の文は無い', { misfit: fit3.slice(0, 3), count: c.count });
 		assert(await noHScroll(sp3.page), '検索小窓(3) 横スクロールなし（320px）');
 		await sp3.ctx.close();
 	});

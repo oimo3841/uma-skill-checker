@@ -4,13 +4,13 @@
  *  - 8色と、付けた色の控え（人ごと。ページを開き直すと消える。保存データは増やさない）
  *  - パネルの位置の求め方（因子の画面）: 行の検出（js/common.js の detectSkillRows・因子一覧は detectRows6）を呼び、
  *    足りない所（青・赤の因子、固有の緑とその隣、行が取れなかった画）は、まわりのパネルを画素で確かめて足す（格子で足す）。
- *  - 色を付ける画面（拡大／全体・下の1行に8色・パネルを押すと色が付き、もう一度押すと外れる・すべて外したあとに元に戻せる）
+ *  - 色を付ける画面（拡大／全体・下の1行に8色・パネルを押すと同じスキル名のパネル全部に色が付き、もう一度押すと外れる・すべて外したあとに元に戻せる）
  * 結合画像の組み立て直しは呼び出し側（special.html・js/skill-result.js）が持つ。この画面は渡された関数を呼んで出来た画像を出すだけ。
  * 描き方は special.html の分類マーカーと同じ（tintFactorPanel・strokeFactorFrame）。
  */
 (function () {
 	'use strict';
-	const MANUAL_COLOR_JS_VERSION = '2026-12-28a';
+	const MANUAL_COLOR_JS_VERSION = '2026-12-29b';
 
 	// 色（名前は読み上げ用。frame＝枠・tint＝白や灰の地に掛ける薄い色）
 	const COLORS = [
@@ -23,16 +23,13 @@
 		close: '閉じる',
 		clear: '色をすべて外す',
 		saveColors: '色を保存',
-		askOcr: 'OCRして色を保存しますか？',
 		ocrBusy: 'OCR中…',
 		ocrFail: 'OCRできませんでした',
-		ocrNeedTemplate: 'OCRするには、②でスキルを選んでください',
-		noMatch: '前回と同じスキル名のパネルがありません',
 		noName: 'スキル名を読み取れたパネルに色がありません',
-		savedSkip: '色を保存しました（名前を読み取れなかった{n}件を除く）',
+		savedSkip: '色を保存しました（名前を読み取れなかった{n}つを除く）',
 		saved: '色を保存しました',
 		saveFail: '色を保存できませんでした',
-		askApply: '前回と同じ色を付与しますか？',
+		askApply: '前回と同じ色を付けますか？',
 		askOverwrite: '保存された組み合わせを上書きしますか？',
 		yes: 'はい',
 		no: 'いいえ',
@@ -257,7 +254,7 @@
 	 *   render(colors) … 色を控えて、その色を描いた結合画像（canvas）を作って返す
 	 *   close(canvas, changed) … 閉じたときに呼ぶ（画面の結合画像を差し替える）
 	 *   saveLink(a)    … 保存のリンクの中身と名前を付ける。getBlob を渡して呼ぶ
-	 *   needOcr()・ocrBlocked()・runOcr() … 名前が1つも無い（OCR をしていない）とき、「色を保存」の中で OCR するための関数（省けば OCR はしない）
+	 *   namesReady()・readNames() … 全員のパネルの名前を読み終えているか・読む関数（②の選択は使わない。省けば読まない）
 	 *   nameOf(i)      … i 番目の場所のスキル名（OCR で読み取れたもの。「色を保存」に使う）。読み取れていなければ null。関数ごと省けば保存の機能は出さない
 	 */
 	function open(target) {
@@ -280,7 +277,7 @@
 		pal.setAttribute('role', 'group');
 		pal.setAttribute('aria-label', TEXTS.palette);
 
-		const st = { colors: Object.assign({}, target.colors), undo: null, zoomed: true, canvas: null, changed: false, png: null, running: null, dirty: false };
+		const st = { colors: Object.assign({}, target.colors), undo: null, zoomed: true, canvas: null, changed: false, png: null, running: null, dirty: false, reading: null, taps: [] };
 
 		const swatches = COLORS.map((c, i) => {
 			const b = button('mc-sw');
@@ -350,7 +347,7 @@
 			swatches.forEach((b, i) => b.setAttribute('aria-pressed', String(i === lastColor)));
 			clearBtn.textContent = st.undo ? TEXTS.undo : TEXTS.clear;
 			clearBtn.disabled = !st.undo && !Object.keys(st.colors).length;
-			saveBtn.disabled = !Object.keys(st.colors).length || !!st.asking || !!st.ocring;
+			saveBtn.disabled = !Object.keys(st.colors).length || !!st.asking || !!st.reading;
 		}
 		// 色を変えるたびに作り直す。作っている間にまた変わったら、終わってからもう1回
 		function rerender() {
@@ -377,7 +374,9 @@
 			});
 			if (hit < 0) return;
 			st.undo = null;
-			if (st.colors[hit] === lastColor) delete st.colors[hit]; else st.colors[hit] = lastColor;
+			const off = st.colors[hit] === lastColor;
+			st.taps = st.taps.filter((k) => k !== hit).concat(hit);
+			group(hit).forEach((i) => { if (off) delete st.colors[i]; else st.colors[i] = lastColor; });
 			rerender();
 		}
 		clearBtn.addEventListener('click', () => {
@@ -389,6 +388,7 @@
 
 		/* ── 色の保存 ── */
 		const nameAt = (i) => (target.nameOf ? target.nameOf(i) : null) || null;
+		const namesMissing = () => !!(target.readNames && target.namesReady && !target.namesReady());
 		let noteTimer = 0;
 		function note(text) {
 			const old = root.querySelector('.mc-note');
@@ -419,18 +419,37 @@
 				yes.focus({ preventScroll: true });
 			});
 		}
-		// OCR をする（「OCR中…」の間は保存のボタンを押せない）。画面が閉じられたら null・できたら true・できなければ false
-		async function doOcr() {
-			st.ocring = true;
+		// 同じ名前のパネル（名前が読み取れていなければ、そのパネルだけ）
+		const group = (i) => {
+			const n = nameAt(i);
+			return n ? target.boxes.map((b, k) => k).filter((k) => nameAt(k) === n) : [i];
+		};
+		// 名前が読めたあと: 付いている色を同じ名前のパネル全部に広げる（押した順。あとに押した色が勝つ）
+		function spread() {
+			const keys = Object.keys(st.colors).map(Number);
+			const order = keys.filter((k) => st.taps.indexOf(k) < 0).concat(st.taps.filter((k) => keys.indexOf(k) >= 0));
+			const next = {};
+			order.forEach((k) => { group(k).forEach((i) => { next[i] = st.colors[k]; }); });
+			if (Object.keys(next).length === keys.length && keys.every((k) => next[k] === st.colors[k])) return;
+			st.colors = next;
+			rerender();
+		}
+		// パネルのスキル名を読む（「OCR中…」の間は保存のボタンを押せない）。画面が閉じられたら null・読めたら true・読めなければ false
+		function readNames() {
+			if (st.reading) return st.reading;
 			saveBtn.textContent = TEXTS.ocrBusy;
+			st.reading = (async () => {
+				let ok = false;
+				try { ok = await target.readNames(); } catch (e) { console.error(e); }
+				st.reading = null;
+				if (current !== api || st.closing) return null;
+				saveBtn.textContent = TEXTS.saveColors;
+				sync();
+				if (ok) spread(); else note(TEXTS.ocrFail);
+				return ok;
+			})();
 			sync();
-			let ok = false;
-			try { ok = await target.runOcr(); } catch (e) { console.error(e); }
-			st.ocring = false;
-			if (current !== api || st.closing) return null;
-			saveBtn.textContent = TEXTS.saveColors;
-			sync();
-			return ok;
+			return st.reading;
 		}
 		const collect = () => {
 			const map = {};
@@ -439,54 +458,27 @@
 			return { map: map, skipped: skipped };
 		};
 		// 付けた色を保存の組み合わせにする（名前が読み取れたパネルだけ。同じ名前が違う色なら、あとのパネルの色）
-		// OCR をしていない画像（どのパネルにも名前が無い）のときは、「OCRして色を保存しますか？」と聞き、はいなら OCR してから保存する
 		async function saveColors() {
-			let got = collect();
-			if (!Object.keys(got.map).length) {
-				if (target.needOcr && target.runOcr && target.needOcr()) {
-					const why = target.ocrBlocked ? target.ocrBlocked() : null;
-					if (why) { note(why); return; }
-					if (!(await ask(TEXTS.askOcr))) return;
-					const ok = await doOcr();
-					if (ok === null) return;
-					if (!ok) { note(TEXTS.ocrFail); return; }
-					got = collect();
-				}
-				if (!Object.keys(got.map).length) { note(TEXTS.noName); return; }
-			}
+			if (namesMissing() && !(await readNames())) return;
+			const got = collect();
+			if (!Object.keys(got.map).length) { note(TEXTS.noName); return; }
 			if (Object.keys(loadSaved()).length && !(await ask(TEXTS.askOverwrite))) return;
 			note(storeSaved(got.map) ? (got.skipped ? TEXTS.savedSkip.replace('{n}', String(got.skipped)) : TEXTS.saved) : TEXTS.saveFail);
 		}
 		saveBtn.addEventListener('click', saveColors);
-		// 開いたとき、まだ色が無く、保存の組み合わせに当たるパネルがあれば、同じ色を付けるかを聞く
-		async function offerSaved() {
-			if (Object.keys(st.colors).length) return;
+		// 開いたとき: 名前をまだ読んでいなければ読む。開いた時点で色が無く、保存の組み合わせに当たるパネルがあれば、同じ色を付けるかを聞く
+		async function start() {
+			const fresh = !Object.keys(st.colors).length;
+			if (namesMissing() && !(await readNames())) return;
+			if (!fresh || current !== api || st.closing || st.asking) return;
 			const saved = loadSaved();
-			if (!Object.keys(saved).length) return;
-			const hitsNow = () => {
-				const hits = {};
-				target.boxes.forEach((b, i) => { const n = nameAt(i); if (n && saved[n] !== undefined) hits[i] = saved[n]; });
-				return hits;
-			};
-			const apply = (hits) => { st.undo = null; st.colors = Object.assign({}, st.colors, hits); rerender(); };
-			let hits = hitsNow();
-			if (!Object.keys(hits).length) {
-				// OCR をしていない画像: 名前が無いので当たりが分からない。聞いて、はいなら OCR してから付ける
-				if (!(target.needOcr && target.runOcr && target.needOcr()) || current !== api || st.closing) return;
-				const why = target.ocrBlocked ? target.ocrBlocked() : null;
-				if (why) { note(why); return; }
-				if (!(await ask(TEXTS.askApply)) || current !== api || st.closing) return;
-				const ok = await doOcr();
-				if (ok === null) return;
-				if (!ok) { note(TEXTS.ocrFail); return; }
-				hits = hitsNow();
-				if (!Object.keys(hits).length) { note(TEXTS.noMatch); return; }
-				apply(hits);
-				return;
-			}
-			if (current !== api || st.closing) return;
+			const hits = {};
+			target.boxes.forEach((b, i) => { const n = nameAt(i); if (n && saved[n] !== undefined) hits[i] = saved[n]; });
+			if (!Object.keys(hits).length) return;
 			if (!(await ask(TEXTS.askApply)) || current !== api || st.closing) return;
-			apply(hits);
+			st.undo = null;
+			st.colors = Object.assign({}, st.colors, hits);
+			rerender();
 		}
 		async function close() {
 			if (current !== api || st.closing) return;
@@ -517,7 +509,7 @@
 		};
 		const onResize = () => layout(false);
 
-		const api = { close: close, root: root, boxes: target.boxes, colors: () => Object.assign({}, st.colors), busy: () => !!st.running || !st.png, asking: () => !!st.asking, nameOf: nameAt };
+		const api = { close: close, root: root, boxes: target.boxes, colors: () => Object.assign({}, st.colors), busy: () => !!st.running || !st.png, asking: () => !!st.asking, reading: () => !!st.reading, nameOf: nameAt };
 		current = api;
 		const opener = document.activeElement;
 		const overflow = document.body.style.overflow;
@@ -528,7 +520,7 @@
 		show(target.canvas);
 		sync();
 		closeBtn.focus({ preventScroll: true });
-		offerSaved().catch((e) => { console.error(e); });
+		if (target.nameOf) start().catch((e) => { console.error(e); });
 	}
 
 	window.UmaManualColor = Object.freeze({

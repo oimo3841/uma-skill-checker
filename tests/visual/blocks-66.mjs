@@ -98,7 +98,7 @@ export async function register66(env) {
 				};
 			}, T);
 			assert(r.rows.length >= 3, tag + '前提: 除外されたスキルの行がある（' + r.rows.length + '行）', r.rows.length);
-			assert(/^“オススメサポ”で除外されたスキル \d+件$/.test(r.head || '') && r.head.endsWith(' ' + r.rows.length + '件'), tag + '見出しの文言と件数は今のまま', r.head);
+			assert(/^“オススメサポ”で除外されたスキル \d+種$/.test(r.head || '') && r.head.endsWith(' ' + r.rows.length + '種'), tag + '見出しの文言と件数は今のまま', r.head);
 			assert(r.rows.every((x) => x.add && x.addFirst && x.addAct === 'factor-enable' && x.addW >= 44 && x.addH >= 44 && /追加/.test(x.addLabel || '')), tag + '＋は左端のボタン・押せる範囲 44×44 以上・読み上げに「追加」', r.rows.slice(0, 2));
 			assert(r.rows.every((x) => x.rowAct === null && x.nameAct === null), tag + 'パネルと名前には追加の動作（data-usd-act）が無い', r.rows.slice(0, 2).map((x) => ({ row: x.rowAct, name: x.nameAct })));
 			assert(r.rows.every((x) => x.nameInfo === x.id && x.deco === 'underline' && x.color === r.faint && x.tone === false), tag + '名前は説明の小窓のボタン・下線（取り消し線なし）・薄い文字の色・分類の色なし', r.rows.slice(0, 2));
@@ -139,7 +139,7 @@ export async function register66(env) {
 			const off1 = await sp.page.$$eval(T + '[data-usd-el="factor-off-row"]', (x) => x.map((e) => e.dataset.offSkillId));
 			const total1 = await sp.page.evaluate(() => deckTemplateManager.getSetSummary().total);
 			const head1 = await sp.page.evaluate((T) => document.querySelector(T + '[data-usd-el="factor-off-head"]').textContent, T);
-			assert(s1.length === s0.length + 1 && s1.includes(id) && !off1.includes(id) && off1.length === off0.length - 1 && total1 > total0 && head1.endsWith(' ' + off1.length + '件'),
+			assert(s1.length === s0.length + 1 && s1.includes(id) && !off1.includes(id) && off1.length === off0.length - 1 && total1 > total0 && head1.endsWith(' ' + off1.length + '種'),
 				tag + '＋を押すと②に入り、段から消え、合計と件数が変わる', { n: [s0.length, s1.length], off: [off0.length, off1.length], total: [total0, total1], head1 });
 			await sp.page.evaluate(() => UmaSkillDeckCore.performUndo());
 			await sp.page.waitForTimeout(300);

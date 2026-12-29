@@ -283,7 +283,7 @@ export async function register70(env) {
 					el: !!document.querySelector('[data-usd-el="result-excluded"]') };
 			});
 			assert(!r.el && a.label === '' && r.filtReason === 0, tag + '件数の文は無く、「…が合わないため選べない」の行も無い', { el: r.el, label: a.label, filtReason: r.filtReason });
-			assert(r.count === r.addable + '件', tag + '「N件」は追加できる行の数', r);
+			assert(r.count === r.addable + '種', tag + '「N件」は追加できる行の数', r);
 			assert(a.fits && !a.hx && a.countRowH === 16, tag + '横にはみ出さず、件数の行は1行（16）', a);
 			assert(r.inView >= minRows, tag + '結果は ' + minRows + '行以上見える（C-241 の最小）', r.inView);
 			await closePicker(p);

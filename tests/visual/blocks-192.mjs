@@ -279,7 +279,7 @@ export async function register192(env) {
 				return { has: !!el, after: !!el && (row.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) > 0, text: b && b.textContent, h: r && r.height, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 					links: el ? el.querySelectorAll('a').length : 0, blob: !!(window.__rec && window.__rec.blob), flow: window.__rec && window.__rec.flow, rect: window.__rec && window.__rec.rect, dots: __t223.dots() };
 			});
-			assert(!cap.error && cap.files.filter((n) => n > 0).length === 6 && box.has && box.after && box.text === '診断用の画を保存' && box.h >= 43.5 && box.overflow <= 0 && box.links === 0 && box.blob && box.flow === 'window' && box.rect && box.rect.w > 400, `T223(2) ${N} ウィンドウの6人分の取り込みのあと、タブの行の下に保存のボタンが出る`, [cap, box]);
+			assert(!cap.error && cap.files.filter((n) => n > 0).length === 6 && box.has && box.after && box.text === '診断用の画像を保存' && box.h >= 43.5 && box.overflow <= 0 && box.links === 0 && box.blob && box.flow === 'window' && box.rect && box.rect.w > 400, `T223(2) ${N} ウィンドウの6人分の取り込みのあと、タブの行の下に保存のボタンが出る`, [cap, box]);
 			assert(box.dots === 1, `T223(2) ${N} ウィンドウの取り込みでも親Bセットに丸`, box.dots);
 			// ボタンを押す: ファイルが1つなら、そのまま保存する
 			await page.click('#factorlist-diag button');
@@ -293,7 +293,7 @@ export async function register192(env) {
 				return { links, btn: document.querySelector('#factorlist-diag button').textContent, eocd: z && z.eocd, entries: z && z.entries.map((e) => ({ name: e.name, method: e.method, ok: e.ok, head: e.head, size: e.size })), json,
 					files: persons.map((p) => p.files.map((f) => f.name)), sizes: persons.map((p) => p.files.map((f) => f.size)), labels: PERSON_LABELS };
 			});
-			assert(one.links.length === 1 && /^ファイル1を保存（\d+MB）$/.test(one.links[0].text) && /^factorlist-diag-\d{8}-\d{6}\.zip$/.test(one.links[0].name) && downloads.length === 1 && downloads[0] === one.links[0].name && one.btn === '診断用の画を保存', `T223(2) ${N} 1つのファイルはそのまま保存され、押せる一覧も出る`, [one.links, downloads]);
+			assert(one.links.length === 1 && /^ファイル1を保存（\d+MB）$/.test(one.links[0].text) && /^factorlist-diag-\d{8}-\d{6}\.zip$/.test(one.links[0].name) && downloads.length === 1 && downloads[0] === one.links[0].name && one.btn === '診断用の画像を保存', `T223(2) ${N} 1つのファイルはそのまま保存され、押せる一覧も出る`, [one.links, downloads]);
 			// T224（作業5）: ウィンドウの取り込みの映像（capture.mp4）も入る。大きさは diag.json の captureVideo.bytes と同じ
 			const es = one.entries || [], img = (e) => (e.name.endsWith('.png') ? same(e.head, [137, 80, 78, 71]) : e.name.endsWith('.jpg') ? e.head[0] === 255 && e.head[1] === 216
 				: e.name === 'capture.mp4' ? !!(one.json && one.json.captureVideo && one.json.captureVideo.bytes === e.size && e.size > 1000) : e.name === 'diag.json');

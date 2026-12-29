@@ -129,7 +129,7 @@ export async function register84(env) {
 			assert(okPanel && okBlank && okTiles && near(m.filter[1], want.filter) && near(m.grid[1], want.grid2),
 				'T53(1) ' + w + 'px: パネル ' + want.panel.join('/') + '・空白の領域 ' + (want.blank ? want.blank.join('/') : 'なし') + '・カード6枚・距離の行の上端 ' + want.filter + '・星取表の上端 ' + want.grid2 + '（モックと同じ）',
 				{ panel: m.panel, blank: m.blank, xs, ys, wh: tl.map((t) => [t.w, t.h]), filter: m.filter, grid: m.grid });
-			assert(!m.scrollX && m.group === '②因子周回のサポートカード' && jsErrors(sp.errors).length === 0, 'T53(1) ' + w + 'px: 横スクロールなし・パネルの読み上げ名「②因子周回のサポートカード」・コンソールのエラー0', { scrollX: m.scrollX, group: m.group, errors: jsErrors(sp.errors).slice(0, 3) });
+			assert(!m.scrollX && m.group === '②因子周回のサポカ' && jsErrors(sp.errors).length === 0, 'T53(1) ' + w + 'px: 横スクロールなし・パネルの読み上げ名「②因子周回のサポカ」・コンソールのエラー0', { scrollX: m.scrollX, group: m.group, errors: jsErrors(sp.errors).slice(0, 3) });
 			// ①のタブ: 育成ウマ娘の枠・カード6枚・星取表の上端
 			await sp.page.evaluate(() => selectStepTab(0));
 			await sp.page.waitForTimeout(500);
@@ -156,8 +156,8 @@ export async function register84(env) {
 	await block('T53②因子周回の後半 (2) パネルの中身は保存のカード（outsideOptions.cards）の並び・空きは後ろで「サポートカード」・星取表の列は同じ並びで空きは出さない・タイルと分類の表示にもパネル', async () => {
 		const sp = await openSp({ w: 375 });
 		const tl = await tiles(sp.page);
-		assert(tl.map((t) => t.id).join() === sortedIds(SAVED5).concat(['']).join() && tl.slice(0, 5).every((t) => !t.empty && t.x2 && /^\d枚目：/.test(t.aria)) && tl[5].empty && tl[5].name === 'サポートカード' && tl[5].aria === '6枚目：サポートカードを選ぶ' && !tl[5].x2,
-			'T53(2)→T67 6枚の枠に保存の5枚が種別の順→ID の降順で入り、6枚目は空き（名前「サポートカード」・読み上げ「6枚目：サポートカードを選ぶ」・× なし）。入っている枠は「N枚目：…」と ×', tl.map((t) => [t.id, t.name, t.aria, t.x2]));
+		assert(tl.map((t) => t.id).join() === sortedIds(SAVED5).concat(['']).join() && tl.slice(0, 5).every((t) => !t.empty && t.x2 && /^\d枚目：/.test(t.aria)) && tl[5].empty && tl[5].name === 'サポカ' && tl[5].aria === '6枚目：サポカを選ぶ' && !tl[5].x2,
+			'T53(2)→T67 6枚の枠に保存の5枚が種別の順→ID の降順で入り、6枚目は空き（名前「サポカ」・読み上げ「6枚目：サポカを選ぶ」・× なし）。入っている枠は「N枚目：…」と ×', tl.map((t) => [t.id, t.name, t.aria, t.x2]));
 		for (const v of ['cards', 'group']) {
 			await setView(sp.page, v);
 			const n = (await tiles(sp.page)).length;
@@ -184,7 +184,7 @@ export async function register84(env) {
 		const ids0 = await scopeIds(sp.page);
 		await openPick(sp.page, 5);
 		const head = await sp.page.evaluate(() => { const h = document.querySelector('[data-usd-el="roster-modal-host"] .usd-roster-modal-head .usd-roster-h'); return h ? h.textContent : ''; });
-		assert(head === 'サポートカードを選ぶ', 'T53(3) 空きの枠を押すと、①と同じ「サポートカードを選ぶ」の小窓', head);
+		assert(head === 'サポカを選ぶ', 'T53(3) 空きの枠を押すと、①と同じ「サポカを選ぶ」の小窓', head);
 		const inR1 = await findIn(sp.page, CARD_IDS[0]);
 		const sameR1 = await findIn(sp.page, SAME_R1);
 		const sameR2 = await findIn(sp.page, SAME_R2);

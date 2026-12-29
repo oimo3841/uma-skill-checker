@@ -170,7 +170,7 @@ export async function register385({ block, assert, browser, base, openPage, seed
 		const openColor = async () => {
 			await page.click('#stitch-result-content .stitch-color-btn >> nth=0');
 			await page.waitForTimeout(300);
-			await page.waitForFunction(() => !stitchInProgress && (!UmaManualColor.current() || !UmaManualColor.current().busy()));
+			await page.waitForFunction(() => !stitchInProgress && (!UmaManualColor.current() || (!UmaManualColor.current().busy() && !UmaManualColor.current().reading())));
 			return !!(await page.$('.mc'));
 		};
 		const tap = async (i, color) => {
@@ -188,9 +188,9 @@ export async function register385({ block, assert, browser, base, openPage, seed
 		};
 		const save = async () => {
 			await page.click('.mc-save');
-			await page.waitForSelector('.mc-ask');
-			const q = await page.textContent('.mc-ask-text');
-			await page.click('.mc-ask-btns button >> nth=1');
+			await page.waitForSelector('.mc-ask, .mc-note');
+			const q = await page.evaluate(() => (document.querySelector('.mc-ask-text') || {}).textContent || '');
+			if (q) await page.click('.mc-ask-btns button >> nth=1');
 			await page.waitForFunction(() => !document.querySelector('.mc-ask') && /色を保存しました/.test((document.querySelector('.mc-note') || {}).textContent || ''));
 			return q;
 		};
@@ -204,7 +204,7 @@ export async function register385({ block, assert, browser, base, openPage, seed
 
 		assert(await openColor(), 'T385(5) 前提: 色を付ける画面が開く');
 		await tap(0, 0);
-		assert(await save() === 'OCRして色を保存しますか？', 'T385(5) 前提: OCR をして保存する');
+		assert(await save() === '', 'T385(5) 前提: 名前を読んだあと、聞かずに保存する');
 		await close();
 		const first = await shown();
 		assert(await openColor(), 'T385(5) 開き直せる', await toast(page));

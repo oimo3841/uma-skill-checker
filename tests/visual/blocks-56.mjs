@@ -1,4 +1,4 @@
-// セッションJ・作業3（2026-10-27）: ①本育成編成の「サポートカードを選ぶ」の小窓を SSR だけにした検査。
+// セッションJ・作業3（2026-10-27）: ①本育成編成の「サポカを選ぶ」の小窓を SSR だけにした検査。
 // run-smoke.mjs の末尾から register56() で呼ばれる（塊の見出しはすべて「J作業3」で始まる。`npm run test:visual -- --only=J作業3` で回せる）。
 //
 // (1) 小窓の一覧・検索・種類の絞り込みに出るのは SSR だけ。件数の文（「全N件のうち…」「N件」）の N は SSR の数（data/support-cards.json から数える）
@@ -42,7 +42,7 @@ export async function register56(env) {
 	// 件数の文の期待（renderHits と同じ決まり。上限は PICK_LIST_LIMIT＝60）
 	const noteOf = (total) => total > 60 ? '全' + total + '件のうち 60件を出しています。名前を入れると絞り込めます。' : total + '件';
 
-	await block('J作業3(1) ①の「サポートカードを選ぶ」の小窓: 一覧・検索・種類の絞り込みは SSR だけ・件数の文は SSR の数（390・1280）', async () => {
+	await block('J作業3(1) ①の「サポカを選ぶ」の小窓: 一覧・検索・種類の絞り込みは SSR だけ・件数の文は SSR の数（390・1280）', async () => {
 		for (const w of [390, 1280]) {
 			const tag = 'J作業3(1) ' + w + 'px: ';
 			const sp = await openSp(w, { umaId: 'uma-0179', cardIds: [null, null, null, null, null, null], skillFilter: {} });

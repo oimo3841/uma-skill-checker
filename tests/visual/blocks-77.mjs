@@ -176,7 +176,7 @@ export async function register77(env) {
 			}, { ids, sel: ROSTER.skillFilter.style });
 			assert(ids.length > 0 && misfit.length === 0, tag + '一覧（' + ids.length + '件）に、①の絞り込み（脚質）に合わないスキルが無い', misfit.slice(0, 5));
 			const r = await readLayout(sp.page);
-			assert(!r.countEl && !r.sentence && r.count === r.addable + '件', tag + '件数の文は無く、「絞り込み結果（N件）」の N は追加できる行の数（' + r.count + '）', { countEl: r.countEl, sentence: r.sentence, count: r.count, addable: r.addable });
+			assert(!r.countEl && !r.sentence && r.count === r.addable + '種', tag + '件数の文は無く、「絞り込み結果（N件）」の N は追加できる行の数（' + r.count + '）', { countEl: r.countEl, sentence: r.sentence, count: r.count, addable: r.addable });
 			// T28（2026-10-31）: 入口の小窓が5つになって高さが変わり、入口を押した位置が一覧の行の上に来ることがある（その行は hover の地 --uma-surface-sunken になる）。読む前にマウスを小窓の外へ外す
 			await sp.page.mouse.move(0, 0);
 			const e = await readExcluded(sp.page);
@@ -227,7 +227,7 @@ export async function register77(env) {
 			const a = await readLayout(dk.page);
 			assert(a.inView >= 17, tag + '見える行は 17行以上（' + a.inView + '）', a.inView);
 			checkSizes(tag, a);
-			assert(!a.countEl && a.count === a.addable + '件', tag + '件数の文は無く、N は追加できる行の数', { countEl: a.countEl, count: a.count });
+			assert(!a.countEl && a.count === a.addable + '種', tag + '件数の文は無く、N は追加できる行の数', { countEl: a.countEl, count: a.count });
 			assert(jsErrors(dk.errors).length === 0, tag + 'コンソールのエラー0', jsErrors(dk.errors).slice(0, 3));
 			await dk.ctx.close();
 		}

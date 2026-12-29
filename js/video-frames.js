@@ -44,7 +44,7 @@
 (function (global) {
 	'use strict';
 
-	const VIDEO_FRAMES_JS_VERSION = '2026-12-27a';
+	const VIDEO_FRAMES_JS_VERSION = '2026-12-29a';
 	// 動画の読み込み（loadeddata まで）を待つ上限（iPhone の実測は 0.17秒）
 	const LOAD_TIMEOUT_MS = 20000;
 
@@ -1975,7 +1975,7 @@
 		const warnings = [];
 		(uncertain || []).forEach((u, i) => {
 			if (!u) return;
-			const msg = groupLabel + ': 画像' + i + '→' + (i + 1) + 'の継ぎ目は一致度が低く、結合位置がズレている可能性があります。';
+			const msg = groupLabel + ': 画像' + i + '→' + (i + 1) + 'の継ぎ目は一致度が低く、結合位置がずれている可能性があります。';
 			stitchLog('⚠ ' + msg);
 			warnings.push(msg);
 		});

@@ -937,7 +937,7 @@ const VIDEO_TEXTS = {
 	'video.warn.person': '{人} の結合の一部がずれているかもしれません。結果の画像を見て、ずれていたら動画を撮り直すか、スクショで入れ直してください。',
 	// 窓が小さいときの知らせ（文面はおいもさんの原文どおり）と、OCR のあとの知らせの動画の画の1行（{N}＝枚数）
 	'video.warn.window': 'ウィンドウが小さいため文字がぼやけて読み取れないことがあります。大きくしてから撮り直してください。',
-	'video.warn.blurry': '動画の画 {N}枚がぼやけていて読み取れませんでした。',
+	'video.warn.blurry': '動画の画像{N}枚がぼやけていて読み取れませんでした。',
 	'video.err.unreadable': '動画を読み込めませんでした。このブラウザでは再生できない形式かもしれません（例: iPhone で撮った動画を Android で開いたとき）。撮った端末で開き直すか、スクショで入れてください。',
 	'video.err.noscreen': '動画の中に継承の画面（因子の一覧）が見つかりませんでした。因子の一覧を開いてから撮り直してください。',
 	// 因子一覧の取り込みのスイッチ（js/factor-list.js の FACTOR_LIST_ENABLED）が true のときだけ使う文
@@ -945,10 +945,10 @@ const VIDEO_TEXTS = {
 	'video.howto.list': '・「因子一覧」も使えます。6人分は1人目→2人目の順にスクロール。',
 	'video.list.done1': '{セット}の親を取得しました',
 	// 隠しの入口だけ。6人分の取り込みのあとの、診断用の画の保存（{N}・{MB} はファイルの番号と大きさ）
-	'video.list.diag.btn': '診断用の画を保存',
+	'video.list.diag.btn': '診断用の画像を保存',
 	'video.list.diag.busy': '準備中… {N}%',
 	'video.list.diag.file': 'ファイル{N}を保存（{MB}MB）',
-	'video.list.diag.fail': '診断用の画を作れませんでした。',
+	'video.list.diag.fail': '診断用の画像を作れませんでした。',
 	// 6人分の知らせ。両方のタブが取れたとき・片方だけのとき
 	'video.list.done6both': '{セット1}と{セット2}を取得しました',
 	'video.list.done6one': '{セット}を取得しました',
@@ -2422,7 +2422,7 @@ function updateFilterLabels(used) {
 		foundBtn.textContent = '検出のみ';
 		notFoundBtn.textContent = '未検出のみ';
 	} else {
-		foundBtn.textContent = '誰かが検出';
+		foundBtn.textContent = '検出あり';
 		notFoundBtn.textContent = '全員未検出';
 	}
 }
@@ -2561,7 +2561,7 @@ function copyToClipboard() {
 function copyDevLog() {
 	const text = document.getElementById('dev-log').textContent;
 	if (navigator.clipboard && navigator.clipboard.writeText) {
-		navigator.clipboard.writeText(text).then(() => showToast('開発ログをコピーしました'));
+		navigator.clipboard.writeText(text).then(() => showToast('開発用ログをコピーしました'));
 	}
 }
 

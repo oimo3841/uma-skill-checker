@@ -1,4 +1,4 @@
-// オススメサポの「除外中」の行の部品と短い表記・見出しの？の小窓の2項目・②の「サポートカードを選ぶ」の小窓に R を出さない（T80・2026-11-02。C-270）の検査。
+// オススメサポの「除外中」の行の部品と短い表記・見出しの？の小窓の2項目・②の「サポカを選ぶ」の小窓に R を出さない（T80・2026-11-02。C-270）の検査。
 // run-smoke.mjs の末尾から register97() で呼ばれる（塊の見出しはすべて「T80除外中と説明とR」で始まる。`npm run test:visual -- --only=T80除外中と説明とR` で回せる）。
 //
 // 決め（C-270・2026-11-02 おいもさん）:
@@ -188,7 +188,7 @@ export async function register97(env) {
 		}
 	});
 
-	await block('T80除外中と説明とR(3) ②の「サポートカードを選ぶ」の小窓（残りの枠・②のパネルの枠）: 候補は SSR と SR だけ（R は名前で探しても出ない）／保存済みの残りの枠の R は開いただけでは書き換えずそのまま表示（375px）', async () => {
+	await block('T80除外中と説明とR(3) ②の「サポカを選ぶ」の小窓（残りの枠・②のパネルの枠）: 候補は SSR と SR だけ（R は名前で探しても出ない）／保存済みの残りの枠の R は開いただけでは書き換えずそのまま表示（375px）', async () => {
 		assert(!!R_CARD, 'T80(3) 前提: ①と育成ウマ娘と別のキャラクターの R（グループでない）がデータにある', !!R_CARD);
 		const readHits = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="roster-modal-host"] [data-usd-el="hits"] .usd-name-hit')).map((h) => ({ label: (h.querySelector('.usd-name-hit-label') || {}).textContent || '', id: h.getAttribute('data-entry-id') || '' })));
 		const checkHits = async (page, tag) => {

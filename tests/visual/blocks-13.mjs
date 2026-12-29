@@ -471,7 +471,7 @@ export async function register13(env) {
 		await sp.page.waitForSelector('.usd-roster-modal[data-usd-over="1"] [data-usd-el="hits"]');
 		const pk = await sp.page.evaluate(() => { const m = document.querySelector('.usd-roster-modal'); const o = document.querySelector('[data-usd-el="outside-modal"]');
 			return { z: Number(getComputedStyle(m).zIndex), oz: Number(getComputedStyle(o).zIndex), title: m.querySelector('.usd-roster-h').textContent, types: m.querySelectorAll('[data-usd-act="type"]').length }; });
-		assert(pk.z > pk.oz && pk.title === 'サポートカードを選ぶ' && pk.types > 0, 'オススメサポ段13C1 ①と同じ「サポートカードを選ぶ」の小窓が、オススメサポの小窓の上に出る（検索・種類の切り替えつき）', pk);
+		assert(pk.z > pk.oz && pk.title === 'サポカを選ぶ' && pk.types > 0, 'オススメサポ段13C1 ①と同じ「サポカを選ぶ」の小窓が、オススメサポの小窓の上に出る（検索・種類の切り替えつき）', pk);
 		await sp.page.keyboard.press('Escape');
 		await sp.page.waitForTimeout(200);
 		const esc1 = await sp.page.evaluate(() => ({ picker: !!document.querySelector('.usd-roster-modal'), outside: !document.querySelector('[data-usd-el="outside-modal"]').hidden }));

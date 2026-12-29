@@ -196,10 +196,10 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 		assert(names.join() === '日本ダービー,有馬記念,連戦連勝,旅人,二刀流,策略家', id + ' 誰かが持っている因子だけが、決めた順に並ぶ', onTable.races);
 		const by = Object.fromEntries(onTable.races.map((r) => [r[0], r.slice(1)]));
 		assert(by['連戦連勝'].join('|').startsWith('3|1|') && by['連戦連勝'][3] === '4' && by['二刀流'][0] === '1' && by['旅人'][1] === '?' && by['策略家'].slice(0, 3).join('|') === '||3', id + ' ★の数と合計・読めない★は「?」・「戦略家」に使った行は「策略家」に数えない', by);
-		assert(onTable.count === '「すべて」に該当: 137件＋レース因子2件＋その他因子4件 / 全137件中', id + ' 件数は足し合わせずに並べて書く', onTable.count);
+		assert(onTable.count === '「すべて」に該当: 137種＋レース因子2種＋その他因子4種 / 全137種中', id + ' 件数は足し合わせずに並べて書く', onTable.count);
 		await page.evaluate(() => setFilter('found'));
 		const found = await table();
-		assert(found.races.length === 6 && found.above < 137, id + ' 「誰かが検出」でも出る', found.count);
+		assert(found.races.length === 6 && found.above < 137, id + ' 「検出あり」でも出る', found.count);
 		await page.evaluate(() => setFilter('not-found'));
 		const notFound = await table();
 		assert(notFound.head === null && notFound.above > 0, id + ' 「全員未検出」では出さない', notFound.count);
@@ -272,4 +272,33 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 			await sp.ctx.close();
 		});
 	}
+	await block('T419(1) UmaStar: 「策略家」と読めた行を「戦略家」に数えない・本物の「戦略家」は今までどおり読む', async () => {
+		const sp = await openPage(browser, base, 'special.html', { width: 1280, height: 900 }, EMPTY);
+		await sp.page.waitForFunction(() => typeof matchWithAllSkillNames === 'function');
+		const CASES = {
+			race: row(1, 2, ['策略家', 92], ['策略家', 88]),
+			raceMixed: row(1, 2, ['策略家', 92], ['第略家', 80]),
+			skill: row(1, 3, ['戦略家', 92], ['戦略家', 90]),
+			skillOff: row(1, 3, ['戦賂家', 90], ['戦略冢', 88]),
+			skillWithRace: row(1, 3, ['策略家', 90], ['戦略家', 88])
+		};
+		const r = await sp.page.evaluate(async (cases) => {
+			await UmaSkillDeckCore.loadSkillEvolutions(false);
+			await UmaSkillDeckCore.loadSkillPtData(false);
+			await loadFactorOnlyNames();
+			const dict = allSkillNamesDictionary(), out = {};
+			for (const k of Object.keys(cases)) {
+				const before = JSON.stringify(cases[k]);
+				const res = matchWithAllSkillNames(cases[k], dict);
+				const hit = res.devOutsideScope.find((o) => o.name === '戦略家');
+				out[k] = { found: res.detectedSkills.has('戦略家') || !!hit, stars: hit ? hit.stars : res.skillStars['戦略家'], kept: JSON.stringify(cases[k]) === before };
+			}
+			return out;
+		}, CASES);
+		for (const k of ['race', 'raceMixed']) assert(!r[k].found, 'T419(1) ' + k + ' は「戦略家」に数えない', r[k]);
+		for (const k of ['skill', 'skillOff', 'skillWithRace']) assert(r[k].found && r[k].stars === 3, 'T419(1) ' + k + ' は「戦略家」★3 と読む', r[k]);
+		assert(Object.values(r).every((x) => x.kept), 'T419(1) 読んだ行そのものは書き換えない');
+		assert(sp.errors.length === 0, 'T419(1) エラー0', sp.errors);
+		await sp.ctx.close();
+	});
 }

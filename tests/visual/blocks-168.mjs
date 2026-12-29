@@ -86,7 +86,7 @@ export async function register168(env) {
 				assert(r.capPortrait.text === null && r.capPortrait.log.length === 0 && r.none.text === null, '縦画面の取り込み・横画面でない動画: 知らせも幅の行も無い', [r.capPortrait, r.none]);
 				assert(r.notice.includes(r.blurry) && !/frame-001|frame-002/.test(r.notice) && r.notice.includes('・祖A2: shot.png') && r.notice.includes('・祖A2: frame-003.png'),
 					'OCR のあとの知らせ: ぼやけた動画の画2枚は「動画の画 2枚が…」の1行・スクショと小さすぎた画は名前のまま', r.notice);
-				assert(r.onlyVideo.split('\n\n').pop() === r.baseLast && !/frame-001/.test(r.onlyVideo) && r.onlyVideo.startsWith('動画の画 1枚'), '動画の画だけのとき: 1行のあとに今の締めの文', r.onlyVideo);
+				assert(r.onlyVideo.split('\n\n').pop() === r.baseLast && !/frame-001/.test(r.onlyVideo) && r.onlyVideo.startsWith('動画の画像1枚'), '動画の画だけのとき: 1行のあとに今の締めの文', r.onlyVideo);
 				assert(r.noneSame, 'スクショだけのときは今の文のまま', null);
 			} finally { await sp.page.context().close(); }
 		});

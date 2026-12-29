@@ -72,7 +72,7 @@
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
 	<script src="js/share-code.js?v=2026-12-29a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
-	<script src="js/video-frames.js?v=2026-12-27a"></script>
+	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
 	<script src="js/pc-capture.js?v=2026-12-27a"></script>
 	<!-- 取り込む前の「エフェクトを消す」（special.html / exam.html で共有。pc-capture.js の後に読む） -->
@@ -86,7 +86,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29h"></script>
+	<script src="js/update-log.js?v=2026-12-29l"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29e"></script>
 	<style>
@@ -1982,7 +1982,7 @@
 					</div>
 					<div class="rc-pills flex items-center gap-1 text-xs w-full sm:w-auto justify-end">
 						<button type="button" onclick="setFilter('all')" id="filter-all" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-medium">すべて</button>
-						<button type="button" onclick="setFilter('found')" id="filter-found" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium">誰かが検出</button>
+						<button type="button" onclick="setFilter('found')" id="filter-found" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium">検出あり</button>
 						<button type="button" onclick="setFilter('not-found')" id="filter-not-found" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium">全員未検出</button>
 					</div>
 				</div>
@@ -3703,7 +3703,7 @@
 		 * ------------------------------------------------------------ */
 		// 3行（行頭は「・」）。1行ずつ改行して出す（#eff-help-text は white-space: pre-line）
 		const EFF_HELP_LINES = [
-			'・効率（合計評価点÷合計消費SP）や、各スキルの評価点に★の数で重みづけをした”合計評価点（★補正）”を示すモードです。',
+			'・効率（合計評価点÷合計消費SP）や、各スキルの評価点に★の数で重みづけをした“合計評価点（★補正）”を示すモードです。',
 			'・効率はすべての適性がAであるものとして示しています。',
 			'・継承固有・レース因子(スキル)は対象に含まれません。',
 		];
@@ -3797,7 +3797,7 @@
 			const sum = targetListSummary(), rows = sum.rows;
 			document.getElementById('skill-copy-textarea').value = rows.map(r => r.name + '\t' + ((r.milli === null || r.milli === undefined) ? '' : effFormat(r.milli))).join('\n');
 			// 「スキルXXX種＋シナリオ因子24種＋遺伝子10種・ YYY行」。因子・遺伝子のチェックが外れているときは、その部分を書かない
-			document.getElementById('skill-copy-hint').textContent = 'スキル' + sum.skills + '種' + targetListExtraNote(sum) + '・ ' + rows.length + '行';
+			document.getElementById('skill-copy-hint').textContent = 'スキル' + sum.skills + '種' + targetListExtraNote(sum) + '・' + rows.length + '行';
 		}
 
 		function copySkillList() {
@@ -5252,7 +5252,7 @@
 				if (!rows.length) return;
 				tableHtml += `<tr class="race-head"><td colspan="${colCount}">${title}</td></tr>`;
 				rows.forEach(r => addRow(r.name, r.vals, ' race-row'));
-				factorCountText += '＋' + title + rows.length + '件';
+				factorCountText += '＋' + title + rows.length + '種';
 			});
 			if (!tableHtml) {
 				tableHtml = `<tr><td colspan="${colCount}" class="text-center py-6 text-slate-400 text-xs">該当するスキルが見つかりません</td></tr>`;
@@ -5267,8 +5267,8 @@
 			const countLabel = document.getElementById('filter-result-count');
 			const filterNames = used.length <= 1
 				? { all: 'すべて', found: '検出のみ', 'not-found': '未検出のみ' }
-				: { all: 'すべて', found: '誰かが検出', 'not-found': '全員未検出' };
-			countLabel.textContent = '「' + filterNames[currentFilter] + '」に該当: ' + matchCount + '件' + factorCountText + (query ? '（絞り込みキーワード適用後）' : '') + ' / 全' + shownSkills.length + '件中';
+				: { all: 'すべて', found: '検出あり', 'not-found': '全員未検出' };
+			countLabel.textContent = '「' + filterNames[currentFilter] + '」に該当: ' + matchCount + '種' + factorCountText + (query ? '（絞り込みキーワード適用後）' : '') + ' / 全' + shownSkills.length + '種中';
 
 			if (window.lucide) lucide.createIcons();
 		}
@@ -8380,9 +8380,9 @@
 		const STITCH_COUNT_NOTE = '※「〇〇の目覚め」は対応する緑スキルと個別にカウントしています。';
 		// 効率を指定のときの脚注。補助テキストの帯の先頭に、常に（検出数カードのオン・オフに関わらず）置く。
 		// 区間まとめパネルの検出数・合計は、拡張モードの辞書で1種ずつ数える（目覚めは対応する緑スキルとは別の行）ので、「個別にカウント」は実際の数え方と合っている
-		const EFF_COUNT_NOTE = '※継承固有・レース因子(スキル)は集計に含めていません。『〇〇の目覚め』は対応する緑スキルと個別にカウントしています。';
+		const EFF_COUNT_NOTE = '※継承固有・レース因子(スキル)は集計していません。『〇〇の目覚め』は対応する緑スキルと個別にカウントしています。';
 		// 効率を指定のときの2つ目の脚注。EFF_COUNT_NOTE の下に、別の1行として常に置く（検出数カードのオン・オフに関わらず。ほかのモードには出さない）
-		const EFF_STAR_NOTE = '※”合計評価点（★補正）”は、各スキルの評価点に重みづけをした合計値です（★3＝1、★2＝2/3、★1＝1/3）。';
+		const EFF_STAR_NOTE = '※“合計評価点（★補正）”は、各スキルの評価点に重みづけをした合計値です（★3＝1、★2＝2/3、★1＝1/3）。';
 
 		// 帯の骨格（stitchWrapText / stitchNoteMetrics / stitchDrawNoteBar / STITCH_NOTE_COLOR）は
 		// js/stitch.js にある（special.html と共通）。
@@ -9076,7 +9076,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			if (canvas._stitchWarnings && canvas._stitchWarnings.length) {
 				const warnBox = document.createElement('div');
 				warnBox.className = 'mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-800 leading-relaxed';
-				warnBox.innerHTML = '<p class="font-bold mb-1">⚠ 一部の継ぎ目の一致度が低いため、ズレていないか目視確認してください</p>' +
+				warnBox.innerHTML = '<p class="font-bold mb-1">⚠ 一部の継ぎ目の一致度が低いため、ずれていないか目視確認してください</p>' +
 					canvas._stitchWarnings.map(w => '<p>' + escapeHtml(w) + '</p>').join('');
 				block.appendChild(warnBox);
 			}
