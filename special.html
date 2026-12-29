@@ -107,7 +107,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29h"></script>
+	<script src="js/update-log.js?v=2026-12-29i"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29d"></script>
 	<style>
@@ -1778,7 +1778,7 @@
 				}
 			});
 		});
-		const loadFactorSelectData = () => Promise.all([UmaSkillDeckCore.loadSkillEvolutions(false).catch(() => {}),
+		const loadFactorSelectData = () => Promise.all([UmaSkillDeckCore.loadSkillEvolutions(false).catch(() => {}), loadFactorOnlyNames(),
 			UmaSkillDeckCore.getSkillPtData().meta.loaded ? null : UmaSkillDeckCore.loadSkillPtData(false).catch(() => {})]);
 		// 列の名前の下の数。遺伝子はスキルの数に入れない
 		const FACTOR_SELECT_CELLS = { stack: true, cells: [
@@ -2289,6 +2289,7 @@
 				try { await UmaSkillDeckCore.loadSkillEvolutions(false); } catch (e) {}
 				// 金スキルを辞書から外すには skill-pt.json のレアリティが要る。起動時に読み始めているので、読み終えていなければ待つ
 				try { if (!UmaSkillDeckCore.getSkillPtData().meta.loaded) await UmaSkillDeckCore.loadSkillPtData(false); } catch (e) {}
+				await loadFactorOnlyNames();
 
 				// ％の分母は画像のある人数（6枠の数で割ると、3人だと 33% で止まって見える）。分子は先に済んだ人数
 				const ocrTotal = images.files.filter(files => files.length > 0).length;
@@ -5860,6 +5861,43 @@
 			const norms = new Set(allSkillNamesDict.index.map(s => s.norm));
 			return (text) => { const n = normalizeText(text); return norms.has(n) || factors.has(n); };
 		}
+		/* 因子の画面には、スキルと1字しか違わない因子の名前（レース因子など）も並び、そのまま照合するとそのスキルに数えられる。
+		   行のどれかの読みが因子の名前そのもので、似たスキルの名前を含む読みが無い行は、そのスキルと1字違いまでの読みを照合に渡さない
+		   （渡すのは写しで、文字を空にするだけ。行の数と並びは変えない）。名前は data/race-factors.json から読み、ここには書かない。
+		   2文字の名前は扱わない。読めなければ何もしない */
+		let factorOnlyNames = [];
+		let factorOnlyNamesPromise = null;
+		function loadFactorOnlyNames() {
+			if (!factorOnlyNamesPromise) {
+				factorOnlyNamesPromise = fetch('data/race-factors.json', { cache: 'no-cache' })
+					.then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+					.then(json => { factorOnlyNames = json.entries.map(e => normalizeText(e.name)).filter(n => n.length >= 3); })
+					.catch(err => { console.warn('因子の名前の一覧を読み込めませんでした', err); factorOnlyNamesPromise = null; });
+			}
+			return factorOnlyNamesPromise;
+		}
+		function dropFactorNameRows(lines, dict) {
+			const known = new Set(dict.index.map(s => s.norm));
+			const pairs = factorOnlyNames.filter(f => !known.has(f))
+				.map(f => ({ factor: f, skills: [...known].filter(s => levenshtein(f, s) <= 1) }))
+				.filter(p => p.skills.length);
+			const keyOf = (l, i) => l.rowKey || 'line:' + i;
+			const norms = lines.map(l => normalizeText(l.text));
+			pairs.forEach(p => {
+				const factorRows = new Set(), skillRows = new Set();
+				norms.forEach((n, i) => {
+					if (n === p.factor) factorRows.add(keyOf(lines[i], i));
+					if (p.skills.some(s => n.indexOf(s) !== -1)) skillRows.add(keyOf(lines[i], i));
+				});
+				if (!factorRows.size) return;
+				lines = lines.map((l, i) => {
+					const key = keyOf(l, i);
+					return factorRows.has(key) && !skillRows.has(key) && p.skills.some(s => levenshtein(norms[i], s) <= 1) ? Object.assign({}, l, { text: '' }) : l;
+				});
+			});
+			return lines;
+		}
+
 		// ownDict … 省略なら processImages と共有の辞書（allSkillNamesDict）
 		function matchWithAllSkillNames(lines, ownDict) {
 			// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする（行の数と並びは変わらない）
@@ -5867,6 +5905,7 @@
 			lines = UmaSeasonRows.applyToLines(lines).map(fixShortNameChars);
 			if (!ownDict && !allSkillNamesDict) allSkillNamesDict = allSkillNamesDictionary();
 			const dict = ownDict || allSkillNamesDict;
+			lines = dropFactorNameRows(lines, dict);
 			const res = matchAllSkillsWithStars(lines, dict.list, dict.index, ocrErrorDictionary);
 			// 照合で決まった行（pickTiedRowsByGameOrder で足す前）。pickShortRowsByGameOrder の上下に使う
 			const matchedAt = skillsByRowKey(res, lines);
