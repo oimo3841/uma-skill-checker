@@ -107,7 +107,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29i"></script>
+	<script src="js/update-log.js?v=2026-12-29j"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29d"></script>
 	<style>
@@ -922,6 +922,14 @@
 			#stitch-parts-panel .stitch-show-item { padding-left: var(--uma-sp-1); padding-right: 0; }
 			/* 親Aの「追加」の枠の高さは 60px（小さいスマホの③で、6つのチェックを下の欄より上に収める） */
 			.upload-add.person-drop-zone { height: 60px; min-height: 0; }
+		}
+		/* 高さの低いスマホの静止画モード: ③のチェックの3行目が下の固定の欄に隠れないよう、上の空きだけを詰める（部品の大きさと字は変えない） */
+		@media (max-width: 640px) and (max-height: 640px) {
+			body:not([data-upload-mode="video"]) #step-panel-2 > .video-tabrow,
+			body:not([data-upload-mode="video"]) #personset-A-wrap,
+			body:not([data-upload-mode="video"]) #personset-B-wrap { margin-bottom: var(--uma-sp-1); }
+			body:not([data-upload-mode="video"]) #stitch-set-note { margin-top: var(--uma-sp-1); }
+			body:not([data-upload-mode="video"]) #stitch-parts-panel .stitch-show { margin-top: var(--uma-sp-1); }
 		}
 		/* ===== 照合結果のスマホのヒートマップ（exam.html と同じ形）=====
 		   640px 未満の引き出し（#result-drawer の中）だけ。★の記号の代わりに人のマスを★の数で塗り、数字を出す
