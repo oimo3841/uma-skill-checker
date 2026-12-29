@@ -13,8 +13,8 @@ const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
 let port = 8900;
 async function start(name, { vars = {}, limits } = {}) {
 	const cfg = structuredClone(base); delete cfg.build;
-	cfg.assets.run_worker_first = ['/', '/api/*']; Object.assign(cfg.vars, { MODE: 'public' }, vars);
-	cfg.ratelimits.forEach((r) => { r.simple.limit = limits ? limits[r.name] : 100000; });
+	cfg.assets.run_worker_first = ['/api/*', '/usage']; Object.assign(cfg.vars, { MODE: 'public' }, vars);
+	cfg.ratelimits.forEach((r) => { r.simple.limit = limits?.[r.name] ?? 100000; });
 	const file = path.join(tmp, name + '.json'), state = path.join(tmp, 'state-' + name), p = ++port;
 	fs.writeFileSync(file, JSON.stringify(cfg));
 	const proc = spawn(process.execPath, [W, 'dev', '-c', file, '--local', '--port', String(p), '--inspector-port', String(p + 1000), '--persist-to', state, '--test-scheduled'], { cwd: tmp, env });
@@ -119,6 +119,11 @@ try {
 		for (let i = 0; i < 20 && s.sql('SELECT count(*) AS n FROM share').results[0].n !== live; i++) await new Promise((x) => setTimeout(x, 200));
 		assert.equal(s.sql('SELECT count(*) AS n FROM share').results[0].n, live); assert.equal(s.sql(`SELECT count(*) AS n FROM share_day WHERE day < ${today() - 7}`).results[0].n, 0);
 	});
+	await test('公開の設定: 入口（/）は Worker を通さずに、index.html と同じものが返る（X のカードも同じ）', async () => {
+		const a = await s.call('GET', '/'), b = await s.call('GET', '/index.html');
+		assert.equal(a.status, 200, a.text); assert.equal(a.text, b.text); assert.match(a.text, /og:title/);
+		assert.equal((await s.call('GET', '/_redirects')).status, 404);
+	});
 	await test('robots.txt が配られる', async () => { const r = await s.call('GET', '/robots.txt'); assert.equal(r.status, 200); assert.match(r.text, /User-agent: GPTBot/); });
 
 	const cap = await up('cap', { vars: { SHARE_DAILY: '2' } });
@@ -133,6 +138,29 @@ try {
 		cap.sql('UPDATE share_day SET n = 0');
 		const rs = await Promise.all(Array.from({ length: 20 }, (_, i) => cap.call('POST', '/api/p', { v: 1, key: String(i).padStart(43, 'k'), d: parent() })));
 		assert.equal(rs.filter((r) => r.status === 200).length, 2); assert.equal(rs.filter((r) => r.json.error === 'daily').length, 18);
+	});
+
+	const use = (s, over = {}, headers = {}) => s.call('POST', '/api/u', { page: 'special', dev: 'pc', from: 'direct', first: true, use: ['saved'], ...over }, headers);
+	const writes = (s) => s.sql('SELECT coalesce(sum(w), 0) AS w FROM usage').results[0].w;
+	const u = await up('use', { vars: { USAGE_DAILY: '3' } });
+	await test('使われ方の記録: 1日の上限まで書き、超えたら書かない（画面には何も返さない）', async () => {
+		for (let i = 0; i < 3; i++) assert.equal((await use(u)).status, 204);
+		for (let i = 0; i < 3; i++) assert.equal((await use(u, { dev: 'phone' })).status, 204);
+		assert.equal(writes(u), 3); assert.equal(u.sql('SELECT count(*) AS n FROM usage').results[0].n, 1);
+	});
+	await test('使われ方の記録が上限でも、共有コードは出せる', async () => {
+		assert.equal((await u.call('POST', '/api/p', { v: 1, key: KEY_A, d: parent() })).status, 200);
+	});
+	const ul = await up('ulimit', { limits: { WRITE_LIMIT: 100000, READ_LIMIT: 100000, USAGE_LIMIT: 3 } });
+	await test('使われ方の記録: 接続元ごとの回数の制限', async () => {
+		const st = []; for (let i = 0; i < 6; i++) st.push((await use(ul)).status);
+		assert.deepEqual(st, [204, 204, 204, 429, 429, 429]); assert.equal(writes(ul), 3);
+	});
+	const uoff = await up('uoff', { vars: { USAGE_RECORD: 'off' } });
+	await test('記録だけを止めるスイッチ: 書かないが、共有コードは出せる', async () => {
+		assert.equal((await use(uoff)).status, 204);
+		assert.equal(uoff.sql("SELECT count(*) AS n FROM sqlite_master WHERE name = 'usage'").results[0].n, 0);
+		assert.equal((await uoff.call('POST', '/api/p', { v: 1, key: KEY_A, d: parent() })).status, 200);
 	});
 
 	const off = await up('off', { vars: { SHARE_ISSUE: 'off' } });

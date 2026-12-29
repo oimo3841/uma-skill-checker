@@ -32,8 +32,15 @@ async function db(env, run) {
 const first = (env, sql, ...args) => db(env, () => env.DB.prepare(sql).bind(...args).first());
 const run = (env, sql, ...args) => db(env, () => env.DB.prepare(sql).bind(...args).run());
 
+/** 同じ知らせは、1つの動作中の Worker で10分に1回だけ残す（D1 の上限のときに、記録が同じ行で埋まらないように） */
+const warned = new Map();
+export function warn(tag, e) {
+	if (Date.now() - (warned.get(tag) || 0) < 600000) return;
+	warned.set(tag, Date.now()); console.warn(tag, String(e));
+}
+
 /** 回数の制限（Cloudflare の機能。1分あたり・拠点ごとの目安）。設定が無いとき・壊れたときは通す */
-async function busy(limiter, req) {
+export async function busy(limiter, req) {
 	if (!limiter) return false;
 	const ip = req.headers.get('cf-connecting-ip') || '';
 	const key = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip; // IPv6 は先頭の4区切りで1つの接続元
@@ -56,7 +63,7 @@ async function readBody(req) {
 /** 期限を延ばす（残りが TTL を切ったときだけ書く）。書けなくても、開く・出すは成功させる */
 async function extend(env, code, exp, today) {
 	if (exp >= today + TTL) return;
-	try { await run(env, 'UPDATE share SET exp = ?1 WHERE code = ?2', today + TTL + SLACK, code); } catch (e) { console.warn('extend', String(e)); }
+	try { await run(env, 'UPDATE share SET exp = ?1 WHERE code = ?2', today + TTL + SLACK, code); } catch (e) { warn('extend', e); }
 }
 
 async function publish(env, key, body, today) {
@@ -108,7 +115,7 @@ export async function handleShare(req, env, url, now) {
 		if (body === null) return fail('bad', 400);
 		return await publish(env, b.key, body, today);
 	} catch (e) {
-		console.warn('share', String(e));
+		warn('share', e);
 		// D1 の1日の上限を使い切ったときの文言は公式に示されていないので、「limit」を含む失敗を上限とみなす
 		return /daily.*limit|limit.*(exceeded|day)/i.test(String(e)) ? fail('daily', 429) : fail('unavailable', 503);
 	}

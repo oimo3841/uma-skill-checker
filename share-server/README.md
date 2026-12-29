@@ -21,4 +21,11 @@ WRANGLER=<wrangler の bin/wrangler.js> node share-server/test.mjs
 
 ## 公開するときに変える所
 
-- `wrangler.jsonc` の `run_worker_first` を `["/", "/api/*", "/usage"]` に変え、`MODE` を `public` にする（`/` を外せないのは、`worker.js` が入口の画面を返しているため）。
+- `wrangler.jsonc` の `run_worker_first` を `["/api/*", "/usage"]` に変え、`MODE` を `public` にする。入口（`/`）は `dist/_redirects`（`build-site.mjs` が作る）で、Worker を通さずに返る。
+- 今の公開版に引き継ぎの案内のページ（`build-old.mjs`）を置く日は、環境変数 `GUIDE=1` を付けて組み立てる（`wrangler.jsonc` の `build.command` を `node build-site.mjs` のまま、`GUIDE=1 wrangler deploy` のように渡す）。付けないあいだ、引き継ぎの画面に「前のサイトを開いて引き継ぐ」は出ない。
+
+## 使われ方の記録の守り
+
+- 接続元ごとに1分60回（`USAGE_LIMIT`）、全員で1日2万回（`USAGE_DAILY`）まで。超えた分は書かない。D1 の1日の書き込みの枠を、共有コードと取り合わないための上限。
+- 記録だけを止めるときは、`USAGE_RECORD` を `off` にして置き直す。
+- Worker の記録（Workers Logs）は、アクセスごとの記録を切り、エラーの知らせだけを残す。

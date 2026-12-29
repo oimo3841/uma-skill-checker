@@ -38,7 +38,10 @@ change(path.join(dist, 'js/share-config.js'), "window.UMA_SHARE_API = '';", "win
 // 使われ方の記録の部品。送れる名前は usage-names.json のものだけ
 write(path.join(dist, 'site/usage.js'), fs.readFileSync(path.join(here, 'site/usage.js'), 'utf8').replace('__NAMES__', JSON.stringify(Object.keys(rd('share-server/site/usage-names.json')))));
 for (const f of ['hooks.js', 'menu.js']) fs.copyFileSync(path.join(here, 'site', f), path.join(dist, 'site', f));
-write(path.join(dist, 'move-config.js'), 'window.UMA_OLD = ' + JSON.stringify({ origin: new URL(OLD_URL).origin, url: OLD_URL + 'special.html' }) + ';\n');
+// GUIDE=1 は、今のサイトに案内のページ（受け側）を置いたときだけ。無いあいだは「前のサイトを開いて引き継ぐ」を出さない
+write(path.join(dist, 'move-config.js'), 'window.UMA_OLD = ' + JSON.stringify({ origin: new URL(OLD_URL).origin, url: OLD_URL + 'special.html', guide: process.env.GUIDE === '1' }) + ';\n');
+// 入口（/）を、Worker を通さずに返せるようにする（公開の設定のとき。非公開の間は worker.js が返す）
+write(path.join(dist, '_redirects'), '/ /index.html 200\n');
 
 // 関連リンクの中身は Git に入れていない（紹介する方の返事がまだのため）。無ければ、項目を出さない
 const linksFile = path.join(here, 'private/links.json');

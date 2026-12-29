@@ -22,13 +22,20 @@
 	// 1つの接続元の回数の目安（1分あたり）。出す・消すは10回、開くは60回
 	"ratelimits": [
 		{ "name": "WRITE_LIMIT", "namespace_id": "3801", "simple": { "limit": 10, "period": 60 } },
-		{ "name": "READ_LIMIT", "namespace_id": "3802", "simple": { "limit": 60, "period": 60 } }
+		{ "name": "READ_LIMIT", "namespace_id": "3802", "simple": { "limit": 60, "period": 60 } },
+		// 使われ方の記録。ふつうは1回開くごとに1〜2回なので当たらない
+		{ "name": "USAGE_LIMIT", "namespace_id": "3803", "simple": { "limit": 60, "period": 60 } }
 	],
+	// 残すのは console のエラーだけ。アクセスごとの記録は切る
+	"observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
 	"vars": {
 		"MODE": "trial",
 		// 1日に新しく出せる数（全員の合計）と、発行だけを止めるスイッチ（"off" で止まる）
 		"SHARE_DAILY": "2000",
-		"SHARE_ISSUE": "on"
+		"SHARE_ISSUE": "on",
+		// 使われ方の記録を1日に書く回数（全員の合計）と、記録だけを止めるスイッチ（"off" で止まる）
+		"USAGE_DAILY": "20000",
+		"USAGE_RECORD": "on"
 		// 合言葉（PASS_HASH）はここに書かない。Worker の秘密の値として入れる。無いあいだは誰も開けない
 	}
 }

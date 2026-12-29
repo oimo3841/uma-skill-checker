@@ -1,8 +1,9 @@
 // 使われ方の記録（/api/u）と、合言葉で開く集計の画面（/usage）。残すのは日ごとの回数だけ。
 import NAMES from './site/usage-names.json' with { type: 'json' };
+import { busy, warn } from './share/share.js';
 
 const PAGES = new Set(['special', 'exam', 'deck', 'deck-reg', 'move', 'other']), DEV = new Set(['phone', 'pc']), FROM = new Set(['direct', 'inside', 'x', 'search', 'old', 'other']);
-const TABLE = 'CREATE TABLE IF NOT EXISTS usage (day TEXT, page TEXT, dev TEXT, src TEXT, n INTEGER NOT NULL, c TEXT NOT NULL, PRIMARY KEY (day, page, dev, src)) WITHOUT ROWID';
+const TABLE = 'CREATE TABLE IF NOT EXISTS usage (day TEXT, page TEXT, dev TEXT, src TEXT, n INTEGER NOT NULL, c TEXT NOT NULL, w INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (day, page, dev, src)) WITHOUT ROWID';
 const PAGE_NAMES = { special: 'UmaStar', exam: 'UmaExam', deck: 'Deck', 'deck-reg': 'Deck の登録', move: '引き継ぎ', other: 'そのほか' };
 const FROM_NAMES = { direct: '直接', inside: 'サイトの中', x: 'X', search: '検索', old: '前のサイト', other: 'そのほか' };
 const text = (s, status) => new Response(s, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
@@ -11,6 +12,8 @@ const jst = (now) => new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
 export async function record(req, env, url, now) {
 	if (req.method !== 'POST') return text('', 405);
 	if (req.headers.get('origin') !== url.origin) return text('', 403);
+	if (env.USAGE_RECORD === 'off') return new Response(null, { status: 204 }); // 記録だけを止めるスイッチ
+	if (await busy(env.USAGE_LIMIT, req)) return text('', 429); // Origin は偽れるので、接続元ごとの回数も見る
 	if (+(req.headers.get('content-length') || 0) > 2000) return text('', 413);
 	const raw = await req.text(); if (raw.length > 2000) return text('', 413);
 	let b; try { b = JSON.parse(raw); } catch { return text('', 400); }
@@ -18,11 +21,15 @@ export async function record(req, env, url, now) {
 	const use = [...new Set(b.use)], n = b.first ? 1 : 0;
 	// D1 が1つの関数に渡せる値は127個まで。名前は36個＝73個で収まる。50個を超えたら入れ子に分ける
 	const add = use.length ? 'json_set(c, ' + use.map((k) => `'$.${k}', coalesce(json_extract(c, '$.${k}'), 0) + 1`).join(', ') + ')' : 'c';
-	const run = () => env.DB.prepare(`INSERT INTO usage (day, page, dev, src, n, c) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET n = n + ${n}, c = ${add}`)
+	const run = () => env.DB.prepare(`INSERT INTO usage (day, page, dev, src, n, c) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET n = n + ${n}, w = w + 1, c = ${add}`)
 		.bind(jst(now), b.page, b.dev, b.from, n, JSON.stringify(Object.fromEntries(use.map((k) => [k, 1])))).run();
 	try {
+		// 全員で1日に書く回数の上限。D1 の1日の書き込みの枠は共有コードと共用なので、残りを必ず空けておく。超えたら読むだけで終わる
+		let today = 0;
+		try { today = (await env.DB.prepare('SELECT sum(w) AS w FROM usage WHERE day = ?').bind(jst(now)).first()).w || 0; } catch (e) { if (!/no such table/i.test(String(e))) throw e; }
+		if (today >= +(env.USAGE_DAILY || 20000)) return new Response(null, { status: 204 });
 		try { await run(); } catch (e) { if (!/no such table/i.test(String(e))) throw e; await env.DB.prepare(TABLE).run(); await run(); }
-	} catch (e) { console.warn('usage', String(e)); return text('', 503); }
+	} catch (e) { warn('usage', e); return text('', 503); }
 	return new Response(null, { status: 204 });
 }
 

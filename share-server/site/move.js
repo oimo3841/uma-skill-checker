@@ -13,7 +13,7 @@
 	const tell = (state) => { if (window.UmaUse) { if (state === 'done') UmaUse.hit('move_done'); if (state === 'failed') UmaUse.hit('move_fail'); } try { if (opener_) opener_.postMessage({ uma: 'move', state }, OLD_ORIGIN); } catch (e) { /* 前のサイトの窓が閉じられていても、こちらは済んでいる */ } };
 
 	function start(msg) {
-		v.innerHTML = '<h1>前の親やセットを引き継ぐ</h1>' + (msg ? '<p class="er">' + msg + '</p>' : '') + '<a class="b pri" href="' + OLD_URL + '">前のサイトを開いて引き継ぐ</a>' + btn('pick', 'ファイルを選んで引き継ぐ') + '<a class="b" href="special.html">引き継がずに使う</a>';
+		v.innerHTML = '<h1>前の親やセットを引き継ぐ</h1>' + (msg ? '<p class="er">' + msg + '</p>' : '') + (window.UMA_OLD.guide ? '<a class="b pri" href="' + OLD_URL + '">前のサイトを開いて引き継ぐ</a>' : '') + btn('pick', 'ファイルを選んで引き継ぐ', !window.UMA_OLD.guide) + '<a class="b" href="special.html">引き継がずに使う</a>';
 		on('pick', () => f.click());
 	}
 	function done(s, title, undo) {
