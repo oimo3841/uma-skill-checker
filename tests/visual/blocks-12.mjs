@@ -21,6 +21,7 @@ export async function register12(env) {
 	const scenReal = withEventScenarioFirst(readJson('data/scenario-event-skills.json'));
 	const racesReal = readJson('data/upcoming-races.json');
 	const courseReal = readJson('data/course-conditions.json');
+	const ruleReal = readJson('data/race-rule-skills.json');
 	const FILTER = { distance: 'medium', style: 'senko', surface: 'turf' };
 	const CARDS6 = ['card-0248', 'card-0249', 'card-0250', 'card-0251', 'card-0252', 'card-0253'];
 	const FULL = { umaId: 'uma-0001', cardIds: CARDS6, skillFilter: FILTER };
@@ -407,7 +408,7 @@ export async function register12(env) {
 		}
 		// 段13・A1: 昼のレースでは、ナイターのタグを持つスキル（昼のタグを持たないもの）を外す
 		if (race.time === 'time_day' && env.includes('time_night') && !env.includes('time_day')) return true;
-		if (race.rule === 'no_debuff' && (tags.effect || []).some((v) => v === 'debuff' || v === 'temptation_time')) return true;
+		if (race.rule === 'no_debuff' && ruleReal.rules.no_debuff.skills.some((s) => s.skillId === id)) return true;
 		// C-155: 小回り・直線コースのタグを持つスキルは、レース場・バ場・距離がそろったレースで、表に当たらなければ外す
 		if (race.venue && race.surface && race.distance) {
 			const shapes = courseReal.conditions.filter((c) => env.includes(c.key));
