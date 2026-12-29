@@ -199,7 +199,7 @@ export async function register301({ block, assert, browser, base, openPage, fs, 
 			assert(r.retry === 'start', 'T301(5) ' + file + ' 「もう一度」でウィンドウの取り込みを始める', r.retry);
 			assert(r.stops.every((s) => s.pass && !s.video && !s.box) && r.stops[0].note === null && r.stops[1].note === r.limit && r.limit.length > 0, 'T301(5) ' + file + ' 取り込みが終わると映像を片付けて動画と同じ処理へ渡す（上限のときだけ1行出す）', r.stops);
 			assert(r.tileBefore.join() === '1/0,1/0' && r.tileAfter.join() === '0/2,1/0' && r.expanded[0] === true && r.expanded[1] === false && r.other, 'T301(5) ' + file + ' 動画のタイルを押した人だけ、画像が1枚ずつ並ぶ', { before: r.tileBefore, after: r.tileAfter, expanded: r.expanded, other: r.other });
-			assert(r.log.join() === 'ログ\n2行目' && r.toast === '開発ログをコピーしました' && r.noClip === '', 'T301(5) ' + file + ' 開発ログをそのままコピーして知らせる（コピーできないブラウザでは知らせない）', { log: r.log, toast: r.toast, noClip: r.noClip });
+			assert(r.log.join() === 'ログ\n2行目' && r.toast === '開発用ログをコピーしました' && r.noClip === '', 'T301(5) ' + file + ' 開発ログをそのままコピーして知らせる（コピーできないブラウザでは知らせない）', { log: r.log, toast: r.toast, noClip: r.noClip });
 			assert(jsErrors(errors).length === 0, 'T301(5) ' + file + ' エラー0', jsErrors(errors));
 			await ctx.close();
 		});

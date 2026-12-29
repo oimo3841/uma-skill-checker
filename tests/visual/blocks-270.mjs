@@ -52,11 +52,11 @@ export async function register270(env) {
 		await filterBy(sp.page, 'style', 'nige');
 		const a = await read(sp.page);
 		assert(a.shown && a.on && /ちょっと以下除外 中団・後方除外/.test(a.text) && !a.text.includes('除外：'), '中団後方(1) 逃げで「中団・後方除外」のチェックが出て、既定は除外。文は「ちょっと以下除外」「中団・後方除外」', { shown: a.shown, on: a.on, text: a.text });
-		assert(posIn(a.ids).length === 0 && a.count === a.ids.length + '件', '中団後方(1) 中団・後方のスキルは一覧に出ず、件数は行の数（' + a.count + '）', { pos: posIn(a.ids), count: a.count });
+		assert(posIn(a.ids).length === 0 && a.count === a.ids.length + '種', '中団後方(1) 中団・後方のスキルは一覧に出ず、件数は行の数（' + a.count + '）', { pos: posIn(a.ids), count: a.count });
 		await sp.page.click('[data-usd-act="picker-position"]');
 		await sp.page.waitForTimeout(300);
 		const b = await read(sp.page);
-		assert(posIn(b.ids).length > 0 && b.ids.length === a.ids.length + posIn(b.ids).length && b.count === b.ids.length + '件', '中団後方(1) 外すと、その分（' + posIn(b.ids).length + '件）だけ戻る', { a: a.ids.length, b: b.ids.length });
+		assert(posIn(b.ids).length > 0 && b.ids.length === a.ids.length + posIn(b.ids).length && b.count === b.ids.length + '種', '中団後方(1) 外すと、その分（' + posIn(b.ids).length + '種）だけ戻る', { a: a.ids.length, b: b.ids.length });
 		await sp.page.click('[data-usd-act="picker-select-all"]');
 		await sp.page.waitForTimeout(200);
 		await sp.page.click('[data-usd-act="picker-position"]');

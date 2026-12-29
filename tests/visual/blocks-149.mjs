@@ -92,7 +92,7 @@ export async function register149(env) {
 			await sp.page.waitForTimeout(150);
 			const c = await readHits(sp.page);
 			const expC = CARDS.slice().reverse().filter((e) => e.rarity === 'SSR').map((e) => e.id).slice(0, c.ids.length);
-			assert(c.title === 'サポートカードを選ぶ' && c.ids.length > 0 && c.ids.join() === expC.join(), tag + 'サポートカードの小窓は今までどおり（SSR をデータの順の逆に）', { got: c.ids.slice(0, 6), exp: expC.slice(0, 6) });
+			assert(c.title === 'サポカを選ぶ' && c.ids.length > 0 && c.ids.join() === expC.join(), tag + 'サポートカードの小窓は今までどおり（SSR をデータの順の逆に）', { got: c.ids.slice(0, 6), exp: expC.slice(0, 6) });
 			assert(jsErrors(sp.errors).length === 0, tag + 'コンソールのエラー0', sp.errors.slice(0, 3));
 			await sp.ctx.close();
 		}

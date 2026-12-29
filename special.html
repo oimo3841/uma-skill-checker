@@ -75,14 +75,14 @@
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-styles.js?v=2026-12-29a"></script>
 	<script src="js/support-engine.js?v=2026-12-27a"></script>
-	<script src="js/uma-skill-deck-core.js?v=2026-12-29a"></script>
+	<script src="js/uma-skill-deck-core.js?v=2026-12-29b"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
 	<!-- 結合画像に手で色を付ける -->
-	<script src="js/manual-color.js?v=2026-12-28a"></script>
+	<script src="js/manual-color.js?v=2026-12-29a"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
 	<script src="js/skill-result.js?v=2026-12-29a"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
@@ -90,7 +90,7 @@
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-29a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
-	<script src="js/video-frames.js?v=2026-12-27a"></script>
+	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
 	<script src="js/pc-capture.js?v=2026-12-27a"></script>
 	<!-- 取り込む前の「エフェクトを消す」（special.html / exam.html で共有。pc-capture.js の後に読む） -->
@@ -107,9 +107,9 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29j"></script>
+	<script src="js/update-log.js?v=2026-12-29k"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/ocr-page-shared.js?v=2026-12-29d"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-29e"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -1194,7 +1194,7 @@
 				</button>
 			</div>
 			<div class="help-body">
-				<p class="text-sm text-slate-700">ゲームの<strong>「スキルセット詳細」画面</strong>のスクリーンショットを選んでください。下の画面が例です。スクロールして撮った複数枚を、一度に選べます。</p>
+				<p class="text-sm text-slate-700">ゲームの<strong>「スキルセット詳細」画面</strong>のスクショを選んでください。下の画面が例です。スクロールして撮った複数枚を、一度に選べます。</p>
 				<p class="text-xs text-slate-500 mt-1">読み取った白スキルを、いま編集しているスキルセットに追加します。金スキルは対象外です。</p>
 				<!-- src は開くときに SKILLSET_GUIDE_IMAGE から入れる（空なら画像を出さない＝無い画像を取りに行って 404 を出さない） -->
 				<img id="skillset-guide-img" alt="スキルセット詳細画面の例" class="mt-3 rounded-lg border border-slate-200 max-h-[50vh] w-auto mx-auto block" hidden onerror="this.hidden = true">
@@ -1303,7 +1303,7 @@
 			     createRosterPanel() が #deck-roster-panel に描画する。選ばなくても②だけで使える（任意）。 -->
 			<div id="step-panel-0" class="step-panel" role="tabpanel" aria-labelledby="step-tab-0" hidden>
 				<!-- 見出しの行は置かない（パネルの名前は下の aria-label に残す） -->
-				<div id="deck-roster-panel" aria-label="本育成のウマ娘/サポートカードの編成"></div>
+				<div id="deck-roster-panel" aria-label="本育成のウマ娘/サポカの編成"></div>
 			</div>
 
 			<div id="step-panel-1" class="step-panel" role="tabpanel" aria-labelledby="step-tab-1">
@@ -1313,7 +1313,7 @@
 			     uma-skill-deck.html と同じコンポーネント・同じlocalStorageを共有するため、
 			     ここで作成・編集したテンプレートはUmaSkill Deck側にもそのまま反映される。 -->
 			<div id="deck-skill-body">
-				<div id="deck-loading-note" class="text-xs text-slate-500 mb-3">テンプレートを読み込んでいます…</div>
+				<div id="deck-loading-note" class="text-xs text-slate-500 mb-3">スキルセットを読み込んでいます…</div>
 				<!-- ② 周回因子セット。編成（①）は別のタブ #step-panel-0。
 				     見出しはタブが担うので、ここには枠も見出しも置かない。 -->
 				<div id="deck-template-panel"></div>
@@ -4935,7 +4935,7 @@
 			if (canvas._stitchWarnings && canvas._stitchWarnings.length) {
 				const warnBox = document.createElement('div');
 				warnBox.className = 'mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-800 leading-relaxed';
-				warnBox.innerHTML = '<p class="font-bold mb-1">⚠ 一部の継ぎ目の一致度が低いため、ズレていないか目視確認してください</p>' +
+				warnBox.innerHTML = '<p class="font-bold mb-1">⚠ 一部の継ぎ目の一致度が低いため、ずれていないか目視確認してください</p>' +
 					canvas._stitchWarnings.map(w => '<p>' + escapeHtml(w) + '</p>').join('');
 				block.appendChild(warnBox);
 			}
@@ -6461,7 +6461,7 @@
 			if (qualityNotice) blocks.push(qualityNotice);
 			if (noCards.length) {
 				blocks.push('次の画像からは、スキルセット画面のスキルが見つかりませんでした。\n' +
-					noCards.map(n => '・' + n).join('\n') + '\nスキルセット画面のスクリーンショットかどうか、ご確認ください。');
+					noCards.map(n => '・' + n).join('\n') + '\nスキルセット画面のスクショかどうか、ご確認ください。');
 			}
 			const summary = { white: white.accepted, gold: gold.kinds };
 			const openPicker = rows.length > 0 || gold.kinds > 0;
@@ -7022,7 +7022,7 @@
 						</div>
 						<div class="rc-pills flex items-center gap-1 text-xs w-full sm:w-auto justify-end">
 							<button type="button" onclick="setFilter('all')" id="filter-all" class="uma-pill active">すべて</button>
-							<button type="button" onclick="setFilter('found')" id="filter-found" class="uma-pill">誰かが検出</button>
+							<button type="button" onclick="setFilter('found')" id="filter-found" class="uma-pill">検出あり</button>
 							<button type="button" onclick="setFilter('not-found')" id="filter-not-found" class="uma-pill">全員未検出</button>
 						</div>
 					</div>
@@ -7093,7 +7093,7 @@
 		<div class="uma-drawer-body">
 			<div id="stitch-empty" class="uma-drawer-empty">
 				<i data-lucide="images"></i>
-				<p class="text-sm font-bold text-slate-600">まだ画像結合の結果がありません</p>
+				<p class="text-sm font-bold text-slate-600">まだ結合画像がありません</p>
 				<p class="text-xs" style="text-wrap: balance">1人につき2枚以上の画像を選んで結合すると、ここに出ます。</p>
 				<button type="button" onclick="backToInput('stitch-btn')" class="uma-btn uma-btn--secondary">
 					<i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>

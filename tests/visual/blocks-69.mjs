@@ -1,9 +1,9 @@
-// オススメサポの小窓の中のスキル名の小窓の下部「このスキルが得られるサポートカード」（C-243・2026-10-30）の検査。
+// オススメサポの小窓の中のスキル名の小窓の下部「このスキルが得られるサポカ」（C-243・2026-10-30）の検査。
 // run-smoke.mjs の末尾から register69() で呼ばれる（塊の見出しはすべて「得られるサポカ」で始まる。`npm run test:visual -- --only=得られるサポカ` で回せる）。
 //
 // 決め（おいもさん・2026-10-30。C-239 のモックB を受けて）:
 //  ・オススメサポの小窓の中のスキル名の小窓（説明の小窓）の下部だけに、開閉できるパネル。初期は閉じる。共通の小窓すべてには出さない。
-//  ・閉じた行「このスキルが得られるサポートカード　N枚 ▾」（高さ 44px・行全体が押せる）。開くと ▴。
+//  ・閉じた行「このスキルが得られるサポカ　N枚 ▾」（高さ 44px・行全体が押せる）。開くと ▴。
 //  ・一覧の行: レアリティのアイコン（SSR／SR）・種別アイコン・上に小さくカードの題・下に太字でキャラクター名・右端に「ヒント」「イベント」「ヒント・イベント」の札。R は載せない。
 //  ・並び: SSR → SR、同じレアリティの中は種別の順（スピード → スタミナ → パワー → 根性 → 賢さ → 友人）、その中はカードの題の順。
 //  ・長い一覧（最大47枚。2026-11-10a から48枚）も上限なし（案B）: 小窓の本文がスクロールし、開閉の行は小窓の上に残る。説明の文は足さない。
@@ -161,15 +161,15 @@ export async function register69(env) {
 		await sp.ctx.close();
 	});
 
-	await block('得られるサポカ(2) 閉じた行と開閉: 初期は閉じる（aria-expanded false・一覧なし）・行全体が1つのボタン（高さ 44px 以上・本文の幅いっぱい）・「このスキルが得られるサポートカード」と「N枚」と ▾／押すと開いて ▴（一覧の行の数＝N）・もう一度押すと閉じる・小窓を開き直すと閉じた状態から／パネルは説明の小窓の下部（最後）', async () => {
+	await block('得られるサポカ(2) 閉じた行と開閉: 初期は閉じる（aria-expanded false・一覧なし）・行全体が1つのボタン（高さ 44px 以上・本文の幅いっぱい）・「このスキルが得られるサポカ」と「N枚」と ▾／押すと開いて ▴（一覧の行の数＝N）・もう一度押すと閉じる・小窓を開き直すと閉じた状態から／パネルは説明の小窓の下部（最後）', async () => {
 		const sp = await openSp({ w: 375 });
 		await openOutside(sp.page);
 		await openName(sp.page, CORNER);
 		const p0 = await readPanel(sp.page);
 		assert(p0 && p0.has && p0.tag === 'BUTTON' && p0.expanded === 'false' && p0.controls && p0.hidden && !p0.shown && p0.rows.length === 0,
 			'得られるサポカ(2) 初期は閉じている（ボタン・aria-expanded false・一覧は出ていない）', p0 && { expanded: p0.expanded, hidden: p0.hidden, rows: p0.rows.length });
-		assert(p0.h >= 44 && p0.wFull && p0.text.startsWith('このスキルが得られるサポートカード') && p0.count === '48枚' && p0.chev && p0.chevTf === 'none' && p0.last,
-			'得られるサポカ(2) 閉じた行: 高さ 44px 以上・本文の幅いっぱい・文言「このスキルが得られるサポートカード」「48枚」・▾（回転なし）・説明の小窓の最後', { h: p0.h, wFull: p0.wFull, text: p0.text, count: p0.count, chevTf: p0.chevTf, last: p0.last });
+		assert(p0.h >= 44 && p0.wFull && p0.text.startsWith('このスキルが得られるサポカ') && p0.count === '48枚' && p0.chev && p0.chevTf === 'none' && p0.last,
+			'得られるサポカ(2) 閉じた行: 高さ 44px 以上・本文の幅いっぱい・文言「このスキルが得られるサポカ」「48枚」・▾（回転なし）・説明の小窓の最後', { h: p0.h, wFull: p0.wFull, text: p0.text, count: p0.count, chevTf: p0.chevTf, last: p0.last });
 		await toggle(sp.page);
 		const p1 = await readPanel(sp.page);
 		assert(p1.expanded === 'true' && !p1.hidden && p1.shown && p1.rows.length === 48 && p1.count === p1.rows.length + '枚' && p1.chevTf !== 'none',

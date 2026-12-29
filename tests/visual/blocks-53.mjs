@@ -121,7 +121,7 @@ export async function register53(env) {
 		await sp.ctx.close();
 	});
 
-	// 2026-10-27（セッションJ・作業3）: ①の「サポートカードを選ぶ」の小窓は SSR だけになったので、R の ［巫女］吾妻 は①では選べない。
+	// 2026-10-27（セッションJ・作業3）: ①の「サポカを選ぶ」の小窓は SSR だけになったので、R の ［巫女］吾妻 は①では選べない。
 	// 保存済みの①の編成に入っている card-0566 は、そのまま表示する（タイル・種別アイコン）
 	await block('駿大祭(4) ①のサポカの選択に ［巫女］吾妻（card-0566・R・友人）は出ない（SSR だけ）・保存済みの編成の card-0566 はそのまま出る', async () => {
 		const sp = await openSp({ w: 390, roster: { umaId: 'uma-0179', cardIds: [null, null, null, null, null, null], skillFilter: {} } });

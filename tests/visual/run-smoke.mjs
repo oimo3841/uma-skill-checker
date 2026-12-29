@@ -1576,7 +1576,7 @@ await block('special.html — ステップ①の入口「スキルセット画�
 		'special/ocr入口: unreadableRows が無いときは「読み取れなかったスキルパネル」の区画を出さない', shown.panelsHidden);
 	assert(shown.warn !== null
 		&& shown.warn.includes('次の画像は、ゲーム画面が小さすぎて読み取れませんでした。\n・スキルセット画面: small.png')
-		&& shown.warn.includes('次の画像からは、スキルセット画面のスキルが見つかりませんでした。\n・other.png\nスキルセット画面のスクリーンショットかどうか、ご確認ください。'),
+		&& shown.warn.includes('次の画像からは、スキルセット画面のスキルが見つかりませんでした。\n・other.png\nスキルセット画面のスクショかどうか、ご確認ください。'),
 		'special/ocr入口: 画像単位の知らせ（4b-1 は既存の文・4b-2 は専用の文）が入口の下に出る', shown.warn);
 	assert(shown.devLog.includes('設定数61') && shown.devLog.includes('タブ1') && shown.devLog.includes('読めない1枚'),
 		'special/ocr入口: タブの内訳・設定数は開発ログにだけ残る', shown.devLog);
@@ -2344,8 +2344,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	// 表記: 因子も並ぶ／書き出される場所には「＋シナリオ因子N種」を添える
 	assert(splitCounts.registryHead === '対象スキル125種＋シナリオ因子25種の一覧を確認する',
 		'exam: 一覧の見出しは「対象スキル125種＋シナリオ因子25種の一覧を確認する」', splitCounts.registryHead);
-		assert(splitCounts.copyHint === 'スキル125種＋シナリオ因子25種・ 150行' && splitCounts.copyLines === 150,
-		'exam: スキル名のコピーの見出しは「スキル125種＋シナリオ因子25種・ 150行」（種数を分けて書き、行数は実際の150行。微調整2のCで短くした）', splitCounts);
+		assert(splitCounts.copyHint === 'スキル125種＋シナリオ因子25種・150行' && splitCounts.copyLines === 150,
+		'exam: スキル名のコピーの見出しは「スキル125種＋シナリオ因子25種・150行」（種数を分けて書き、行数は実際の150行。微調整2のCで短くした）', splitCounts);
 	await page.evaluate(() => { setScenarioFactorsAll(false); setAptitudeGenesAll(false); setTargetScopeMode('default'); });
 	assert(await page.textContent('#step1-skill-badge') === '137種', 'exam: 調整を戻すとバッジも「137種」に戻る');
 	assert(await page.evaluate(() => ['badge-scope-added', 'badge-scope-removed', 'badge-scenario-factors', 'badge-genes']
@@ -3993,7 +3993,7 @@ await block('uma-skill-deck.html（UmaSkill Deck）', async () => {
 	assert(panelClosed375.open === 'false' && panelClosed375.panelsH === 0 && panelClosed375.expanded === 'false',
 		'deck(畳み): 選択中のタブをもう一度押すと選択肢パネルが閉じる', panelClosed375);
 	// (3) 閉じても条件は効いたまま。件数・バッジ・「絞り込み中」の行が変わらない
-	assert(panelClosed375.count === panelOpen375.count && panelOpen375.count !== '445件',
+	assert(panelClosed375.count === panelOpen375.count && panelOpen375.count !== '445種',
 		'deck(畳み): 閉じても絞り込みの結果は変わらない', { 開: panelOpen375.count, 閉: panelClosed375.count });
 	assert(JSON.stringify(panelClosed375.badges) === JSON.stringify(panelOpen375.badges) && panelClosed375.badges.length > 0,
 		'deck(畳み): 閉じてもタブの件数バッジは見えている', panelClosed375.badges);
@@ -4468,7 +4468,7 @@ await block('uma-skill-deck.html（UmaSkill Deck）', async () => {
 		const ok = document.querySelector('[data-usd-el="paste-report"] .usd-paste-ok');
 		return { text: ok ? ok.textContent : null, warn: !document.querySelector('.usd-paste-warn') };
 	});
-	assert(matched.text === '選択 2件' && matched.warn,
+	assert(matched.text === '選択 2種' && matched.warn,
 		'deck: 貼り付けたテキストが照合されて2件が選択に入る', matched);
 	// フッターは「条件で検索」と同じものを使う。数えるのは「押したら実際に足される数」なので、
 	// 照合で2件そろっても、片方が追加済みなら1種選択になる。
@@ -4483,7 +4483,7 @@ await block('uma-skill-deck.html（UmaSkill Deck）', async () => {
 		};
 	});
 	assert(pasteFoot.hidden === false && pasteFoot.count === '1種選択' && pasteFoot.disabled === false
-		&& /追加済み 1件/.test(pasteFoot.already || ''),
+		&& /追加済み 1種/.test(pasteFoot.already || ''),
 		'deck: テキストで検索でも同じフッターが出て、追加済みを除いた数が出る', pasteFoot);
 
 	// Deck 単体ページにも「名前を入れて探す」がある（32セッション目）。OCR が無いので画像なしの形だけ
@@ -10529,7 +10529,7 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 		'効率(C2): 題の隣に「？」。既存の「？」（シナリオ因子・遺伝子）と同じ部品・同じ大きさ', help);
 	assert(!r1c.eff && r1c.def && !r2c.eff && r2c.def && !r3c.eff && r3c.def && r1c.mode === 'default',
 		'効率(C2): 「？」を押しても選択肢（ラジオ）は切り替わらない（クリック・Enter・Space のどれでも）', { r1c, r2c, r3c });
-	assert(h1.open && h1.exp === 'true' && h1.text === h1.expect && h1.text.startsWith('・効率（合計評価点÷合計消費SP）や、各スキルの評価点に★の数で重みづけをした”合計評価点（★補正）”を示すモードです。') && h2 && h3 && h4,
+	assert(h1.open && h1.exp === 'true' && h1.text === h1.expect && h1.text.startsWith('・効率（合計評価点÷合計消費SP）や、各スキルの評価点に★の数で重みづけをした“合計評価点（★補正）”を示すモードです。') && h2 && h3 && h4,
 		'効率(C2): 押すとこのモードの説明が出る（Esc・✕で閉じ、キーボードでも開ける。微調整1・A(4)で3行の文面、微調整3・Cで1行目を差し替えた）', h1);
 
 	// (2) 選ぶとデータを読み、#scope-detail の代わりにバーが出る。最小・最大・段の値・初期の境目はデータから
@@ -12497,7 +12497,7 @@ await block('段3b ― 除外中の追加の一覧（グレーアウトで残す
 	await openFilter();
 	const base0 = await listState();
 	// T27（2026-10-31）: 件数の文（result-excluded）は消した（excludedLabel は undefined＝要素が無い）
-	assert(base0.activeIds.length > 20 && base0.greyIds.length === 0 && base0.excludedLabel === undefined && base0.count === base0.activeIds.length + '件',
+	assert(base0.activeIds.length > 20 && base0.greyIds.length === 0 && base0.excludedLabel === undefined && base0.count === base0.activeIds.length + '種',
 		'段3b(基準): 除外なしのときはグレーアウトも「除外中」も出ない', { active: base0.activeIds.length, grey: base0.greyIds.length, label: base0.excludedLabel, count: base0.count });
 
 	/* --- ① 除外中の行が残る（並びは元のまま）・チェックできない・理由が出る --- */
@@ -12539,7 +12539,7 @@ await block('段3b ― 除外中の追加の一覧（グレーアウトで残す
 	assert(look.cursor === 'default' && look.normalCursor === 'pointer', '段3b見た目: 除外中の行はカーソルが押せる形にならない', look);
 
 	/* --- ② 「N件」に除外中を含めず、「除外中 M件」が別に出る --- */
-	assert(s1.count === (base0.activeIds.length - 3) + '件' && s1.activeIds.length === base0.activeIds.length - 3,
+	assert(s1.count === (base0.activeIds.length - 3) + '種' && s1.activeIds.length === base0.activeIds.length - 3,
 		'段3b②: 「N件」は除外中の行を含めない', { count: s1.count, active: s1.activeIds.length, base: base0.activeIds.length });
 	assert(s1.excludedLabel === undefined, '段3b②: 件数の文（「本育成編成のため選べない 3件」）は出ない（T27 で消した）', s1.excludedLabel);
 
@@ -12591,7 +12591,7 @@ await block('段3b ― 除外中の追加の一覧（グレーアウトで残す
 	await page.evaluate((ids) => UmaSkillDeckCore.setPickerHiddenIds(ids), base0.activeIds);
 	await openFilter();
 	const s9 = await listState();
-	assert(s9.activeIds.length === 0 && s9.greyIds.length === base0.activeIds.length && s9.count === '0件' && s9.lead
+	assert(s9.activeIds.length === 0 && s9.greyIds.length === base0.activeIds.length && s9.count === '0種' && s9.lead
 		&& s9.excludedLabel === undefined,
 		'段3b⑨: 全部が除外中でも行は残り、「0件」と「追加できるスキルがありません。」が出る', { active: s9.activeIds.length, grey: s9.greyIds.length, count: s9.count, lead: s9.lead, label: s9.excludedLabel });
 	await page.click('[data-usd-act="picker-select-all"]');
@@ -13190,8 +13190,8 @@ await block('編成パネル ―― スキルPt（段3）', async () => {
 	const vb = await read('pt-b');
 	const helpB = await readHelp('pt-b');
 	assert(vb.umaBtns.length === 1 && vb.umaBtns.find((r) => r.v === '5').disabled && vb.umaChecked.join() === ''
-		&& vb.umaBtns.find((r) => r.v === '5').title === '覚醒ヒントLv5は覚醒レベル7のウマ娘のみ選べます' && !helpB.umaReason,
-		'Pt(3): 覚醒レベルが7に届かないウマ娘では「ヒントLv5」が押せず、理由「覚醒ヒントLv5は覚醒レベル7のウマ娘のみ選べます」が title に出る（段4で、合計の小窓の中の1行は削除した）', { r: vb.umaBtns, reason: helpB.umaReason });
+		&& vb.umaBtns.find((r) => r.v === '5').title === '覚醒ヒントLv5は覚醒Lv7のウマ娘のみ選べます' && !helpB.umaReason,
+		'Pt(3): 覚醒レベルが7に届かないウマ娘では「ヒントLv5」が押せず、理由「覚醒ヒントLv5は覚醒Lv7のウマ娘のみ選べます」が title に出る（段4で、合計の小窓の中の1行は削除した）', { r: vb.umaBtns, reason: helpB.umaReason });
 	await mount('pt-c', { umaId: '', cardIds: fx.cardIds }, 'pt-c');
 	const vc = await read('pt-c');
 	assert(vc.umaBtns.length === 1 && vc.umaBtns.find((r) => r.v === '5').disabled && vc.statusBtns.length === 2,
@@ -13246,7 +13246,7 @@ await block('編成パネル ―― スキルPt（段3）', async () => {
 	await mount('pt-f', { umaId: facts.u7, cardIds: fx.cardIds }, 'pt-f');
 	v = await read('pt-f'); e = expected(3, 'none');
 	help = await readHelp('pt-f');
-	assert(e.unpriced === 1 && help.unpriced === '（Pt未収録1種は含めていません）' && rowText(v, S[0]) === 'Pt 未収録',
+	assert(e.unpriced === 1 && help.unpriced === '（Pt未収録1種を除く）' && rowText(v, S[0]) === 'Pt 未収録',
 		'Pt(5): Pt が未収録のスキル（S0）は行に「Pt 未収録」と出て、合計に入れず（?）に「（Pt未収録1種は含めていません）」が出る', { unpriced: help.unpriced, row: rowText(v, S[0]) });
 	assert(rowText(v, S[1]) === 'Pt 不要' && v.total === fmt(e.total),
 		'Pt(5): pt:0 の行（S1）は「Pt 不要」で、合計には0が足される（合計が期待値のまま）', { row: rowText(v, S[1]), total: v.total });
@@ -13255,7 +13255,7 @@ await block('編成パネル ―― スキルPt（段3）', async () => {
 	assert(maybeIds.length >= 2 && maybeIds.every((id) => baseOf.has(id) && v.rows.find((r) => r.name === facts.names[id]) && v.rows.find((r) => r.name === facts.names[id]).ref && /^\d+ Pt$/.test(rowText(v, id) || ''))
 		&& sureRows.every((id) => !v.rows.find((r) => r.name === facts.names[id]).ref),
 		'Pt(6): △だけの行（' + maybeIds.length + '行。Pt の行は仕込んである）の Pt は薄い色の参考値で、●の行は通常の色', maybeIds.map((id) => ({ id: id, pt: rowText(v, id) })));
-	assert(help.open && help.theory === '理論値（各スキルを最大のヒントレベルで得た場合のスキルPt）' && help.expanded === 'true' && v.helpBtn,
+	assert(help.open && help.theory === '理論値（各スキルを最大のヒントLvで得た場合のスキルPt）' && help.expanded === 'true' && v.helpBtn,
 		'Pt(7): 合計の行の「?」を押すと小窓が開き、理論値の説明の全文が出る（ホバーに依存しない）', help);
 	assert((await page.evaluate(() => document.querySelector('#pt-f [data-usd-el="pt-help-btn"]').getAttribute('aria-expanded'))) === 'false', 'Pt(7): 閉じると aria-expanded が false に戻る');
 
@@ -13946,10 +13946,10 @@ await block('前段の必要Pt（段4b）', async () => {
 	vn.prevError = await sp.page.evaluate(() => { const e = document.querySelector('[data-usd-el="factor-help-prev-error"]'); return e ? e.textContent : null; });
 	await sp.page.keyboard.press('Escape');
 	const eN = need(fA.sources, { ids: ids4, tiers: tiers4, F: 5, stepRows: [] });
-	// C-235: ②の「?」の小窓の「前段のデータを読み込めませんでした」の1行は消した（①の本育成パネルの知らせは今のまま）
-	assert(!v.hasPrevRow && !v.hasWithPrev && v.prevError === '前段のデータを読み込めませんでした' && v.total === eN.roster.own
+	// C-235: ②の「?」の小窓の「下位のデータを読み込めませんでした」の1行は消した（①の本育成パネルの知らせは今のまま）
+	assert(!v.hasPrevRow && !v.hasWithPrev && v.prevError === '下位のデータを読み込めませんでした' && v.total === eN.roster.own
 		&& vn.chips[0] === eN.A && vn.chips[1] === eN.B && vn.chips[2] === eN.C && vn.prevError === null,
-		'段4b(6): 前段データを読み込めないときは、前段を含めず（段5 までの動き）、本育成パネルに「前段のデータを読み込めませんでした」が出る（②の「?」の小窓の1行は C-235 で消した）', { v, vn, want: [eN.A, eN.B, eN.C] });
+		'段4b(6): 前段データを読み込めないときは、前段を含めず（段5 までの動き）、本育成パネルに「下位のデータを読み込めませんでした」が出る（②の「?」の小窓の1行は C-235 で消した）', { v, vn, want: [eN.A, eN.B, eN.C] });
 	const stepErr = sp.errors.filter((m) => !/Failed to load resource|status of 500|404/.test(m));
 	assert(stepErr.length === 0, '段4b(6): 例外は出ない', stepErr.slice(0, 2));
 	await sp.ctx.close();
@@ -13966,7 +13966,7 @@ await block('前段の必要Pt（段4b）', async () => {
 	e = need(fA.sources, { base: baseNo0 });
 	const eFull = need(fA.sources);
 	assert(v.prevCount === 3 && v.prevTotal === e.roster.prev && v.withPrev === e.roster.all && e.roster.prev < eFull.roster.prev
-		&& e.roster.unpriced === eFull.roster.unpriced + 1 && v.unpriced === '（Pt未収録' + e.roster.unpriced + '種は含めていません）' && v.list.includes(n0 + ' Pt未収録'),
+		&& e.roster.unpriced === eFull.roster.unpriced + 1 && v.unpriced === '（Pt未収録' + e.roster.unpriced + '種を除く）' && v.list.includes(n0 + ' Pt未収録'),
 		'段4b(7): Pt が未収録の前段（Z0）は合計に入れず、「Pt 未収録」と一覧に出て、未収録の件数に含まれる（本育成の未収録と重複を除いて合算。Z0 を未収録にすると件数が1つ増える）', { v, want: [e.roster.prev, e.roster.all, e.roster.unpriced] });
 	await sp.ctx.close();
 
@@ -14468,7 +14468,7 @@ await block('本育成パネルの見直しとイベントの選択（段7）', 
 	await sp.page.click(P + '[data-usd-el="pt-help-btn"]');
 	let pv = await popover(sp.page);
 	const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-	assert(pv.open && pv.theory === '理論値（各スキルを最大のヒントレベルで得た場合のスキルPt）' && pv.subtotals === 'ヒント ' + fmt(hintTotal) + ' Pt／イベント ' + fmt(eventTotal) + ' Pt／育成ウマ娘 0 Pt' && pv.filter === null && pv.unpriced === null && pv.umaReason === null,
+	assert(pv.open && pv.theory === '理論値（各スキルを最大のヒントLvで得た場合のスキルPt）' && pv.subtotals === 'ヒント ' + fmt(hintTotal) + ' Pt／イベント ' + fmt(eventTotal) + ' Pt／育成ウマ娘 0 Pt' && pv.filter === null && pv.unpriced === null && pv.umaReason === null,
 		'段7(13): （?）は小窓で開き、理論値の説明と由来ごとの小計が出る（条件・未収録・ヒントLv5 の理由は無いので出ない）', pv);
 	await esc(sp.page);
 	assert((await popover(sp.page)).open === false && (await sp.page.getAttribute(P + '[data-usd-el="pt-help-btn"]', 'aria-expanded')) === 'false', '段7(13): Escape で閉じ、aria-expanded が false に戻る');
@@ -14660,7 +14660,7 @@ await block('本育成パネルの見直しとイベントの選択（段7）', 
 	await sp.ctx.close();
 	sp = await open({ roster: { umaId: umaLv5.id, cardIds: [cA.id, null, null, null, null, null] } });
 	v = await readPanel(sp.page);
-	assert(v.uma[0].disabled && v.uma[0].title === '覚醒ヒントLv5は覚醒レベル7のウマ娘のみ選べます', '段7(13)→段7b(⑤): 覚醒レベルが7に届かないウマ娘では［覚醒ヒントLv5］が押せず、title に理由が出る', v.uma[0]);
+	assert(v.uma[0].disabled && v.uma[0].title === '覚醒ヒントLv5は覚醒Lv7のウマ娘のみ選べます', '段7(13)→段7b(⑤): 覚醒レベルが7に届かないウマ娘では［覚醒ヒントLv5］が押せず、title に理由が出る', v.uma[0]);
 	await sp.page.click(P + '[data-usd-el="pt-help-btn"]');
 	pv = await popover(sp.page);
 	assert(!pv.umaReason, '段7(13)→段7b(⑤): （?）の中の理由の1行は削除した（段4。title には出る）', pv.umaReason);
@@ -14712,7 +14712,7 @@ await block('本育成パネルの見直しとイベントの選択（段7）', 
 	await sp.page.click('[data-usd-act="paste-run"]');
 	await sp.page.waitForTimeout(400);
 	const paste = await sp.page.evaluate(() => ({ blocked: (document.querySelector('[data-usd-el="paste-blocked"]') || {}).textContent || null, checked: document.querySelector('[data-usd-el="picker-checked-count"]').textContent, summary: document.querySelector('.usd-paste-ok').textContent }));
-	assert(paste.blocked === '本育成編成のため追加しなかったもの 1種' && paste.checked === '1種選択' && paste.summary === '選択 1件', '段7(旧4): 貼り付けで一致した行のうち本育成で得るものは選択に入らず、「本育成編成のため追加しなかったもの N種」が出る', paste);
+	assert(paste.blocked === '本育成編成のため追加しなかったもの 1種' && paste.checked === '1種選択' && paste.summary === '選択 1種', '段7(旧4): 貼り付けで一致した行のうち本育成で得るものは選択に入らず、「本育成編成のため追加しなかったもの N種」が出る', paste);
 	await sp.page.click('[data-usd-el="picker-commit"]');
 	await sp.page.waitForTimeout(300);
 	lk = await readLink(sp.page);
@@ -14986,7 +14986,7 @@ await block('本育成パネルの追加修正（段7b。ヘッダー・タブ�
 		const b = await sp.page.evaluate(() => { const e = document.querySelector('#deck-roster-panel button[data-usd-act="pt-uma"]'); return { disabled: e.disabled, title: e.title, text: e.textContent.trim() }; });
 		await sp.page.click(P + '[data-usd-el="pt-help-btn"]');
 		const pp = await popover(sp.page);
-		assert(b.disabled && b.title === '覚醒ヒントLv5は覚醒レベル7のウマ娘のみ選べます' && !pp.umaReason, '段7b(⑤): 覚醒レベル7でないウマ娘では「覚醒ヒントLv5」は押せず、title は「覚醒ヒントLv5は覚醒レベル7のウマ娘のみ選べます」（段4で、合計の小窓の中の1行は削除した）', { b, reason: pp.umaReason });
+		assert(b.disabled && b.title === '覚醒ヒントLv5は覚醒Lv7のウマ娘のみ選べます' && !pp.umaReason, '段7b(⑤): 覚醒レベル7でないウマ娘では「覚醒ヒントLv5」は押せず、title は「覚醒ヒントLv5は覚醒Lv7のウマ娘のみ選べます」（段4で、合計の小窓の中の1行は削除した）', { b, reason: pp.umaReason });
 		await sp.ctx.close();
 	}
 
@@ -15331,7 +15331,7 @@ await registerDark({ block, assert, browser, base, openPage, fs, path, REPO_ROOT
 await register66({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 await register67({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 await register68({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
-// オススメサポの小窓の中のスキル名の小窓の「このスキルが得られるサポートカード」（C-243。塊の見出しはすべて「得られるサポカ」で始まる）
+// オススメサポの小窓の中のスキル名の小窓の「このスキルが得られるサポカ」（C-243。塊の見出しはすべて「得られるサポカ」で始まる）
 await register69({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });
 // ②因子周回の絞り込みの選択欄・小窓の題名の右の値・件数の文の値（C-244。塊の見出しはすべて「②絞り込み欄」で始まる）
 await register70({ block, assert, browser, base, openPage, fs, path, REPO_ROOT, USER_DATA });

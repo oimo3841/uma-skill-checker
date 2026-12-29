@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-29a';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-29b';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -124,7 +124,7 @@
 	 */
 	const MASTER_FALLBACK_NOTICE = {
 		cache: '収録スキルデータを取得できなかったので、前に読み込んだものを使っています。'
-			+ '通信できないときは、ページを開き直すと直ることがあります。',
+			+ '通信できる状態で開き直すと直ることがあります。',
 		sample: '収録スキルデータを読み込めませんでした。ごく一部のスキルしか出ません。'
 			+ '通信できる状態でページを開き直してください。'
 	};
@@ -1324,7 +1324,7 @@
 			+ '<div class="usd-roster-modal-box usd-roster-modal-box--confirm" role="alertdialog" aria-modal="true" aria-label="' + esc(o.ariaLabel || '確認') + '">'
 			+ '<p class="usd-roster-confirm-text" data-usd-el="confirm-text">' + esc(o.text) + '</p>'
 			+ '<div class="usd-roster-row usd-roster-confirm-btns">'
-			+ '<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="confirm-cancel">キャンセル</button>'
+			+ '<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="confirm-cancel">やめる</button>'
 			+ '<button type="button" class="uma-btn uma-btn--danger" data-usd-act="confirm-ok" data-usd-el="confirm-ok">OK</button>'
 			+ '</div></div>';
 		doc.body.appendChild(el);
@@ -1494,7 +1494,7 @@
 		const emptyCategories = sources.concat([idsSource]).filter(s => s.count === 0).map(s => s.category);
 		if (emptyCategories.length > 0) {
 			const msg = '収録データを読み込めませんでした（' + emptyCategories.join('・') + '）。'
-				+ '通信できないときは、ページを開き直すと直ることがあります。';
+				+ '通信できる状態で開き直すと直ることがあります。';
 			try { global.console.warn('[UmaSkillDeck] ' + msg); } catch (e) {}
 			toast(msg, 'warn');
 		} else {
@@ -1510,7 +1510,7 @@
 						+ stale.map(s => s.category + '←' + s.from).join(' / '));
 				} catch (e) {}
 				toast('収録データを取得できなかったので、前に読み込んだものを使っています。'
-					+ '通信できないときは、ページを開き直すと直ることがあります。', 'warn');
+					+ '通信できる状態で開き直すと直ることがあります。', 'warn');
 			}
 		}
 		writeCacheIfChanged(STORAGE_KEY_EXTRA_CATALOG, cachedRaw, nextCache, nowIso());
@@ -6069,7 +6069,7 @@
 							'</label>' +
 							'</div>' +
 							// N は追加できるスキルの数
-							'<p class="text-xs text-slate-500 whitespace-nowrap"><span data-usd-el="result-count">0件</span></p>' +
+							'<p class="text-xs text-slate-500 whitespace-nowrap"><span data-usd-el="result-count">0種</span></p>' +
 						'</div>' +
 						// 高さは .usd-results（CORE_STYLES）。**インラインの style で書かない** ――
 						// 選択肢パネルを畳んだぶんをここへ足すのに、CSS 変数で足し算する必要があるため。
@@ -6933,7 +6933,7 @@
 		// ①の絞り込みに合わない行（filterAxis）は一覧に出さない。選べない件数・除かれた件数の文も出さない（おいもさんの決定）
 		const rows = getPickerPoolRows().filter(r => !r.filterAxis);
 		const filtered = rows.filter(r => !r.excluded).map(r => r.skill);
-		q(pickerEl, 'result-count').textContent = filtered.length + '件';
+		q(pickerEl, 'result-count').textContent = filtered.length + '種';
 		renderPickerExcludes();
 		syncPickerRosterSel();
 		const selectAllBox = pickerEl.querySelector('[data-usd-act="picker-select-all"]');
@@ -7622,8 +7622,8 @@
 		const notAdded = blockedIds.size + raceBlockedIds.size;
 
 		let html = '<div class="usd-paste-summary">' +
-			'<span class="usd-paste-ok">選択 ' + (resolvedIds.size - notAdded) + '件</span>' +
-			(alreadyIds.size > 0 ? '<span class="usd-paste-muted">（うち追加済み ' + alreadyIds.size + '件）</span>' : '') +
+			'<span class="usd-paste-ok">選択 ' + (resolvedIds.size - notAdded) + '種</span>' +
+			(alreadyIds.size > 0 ? '<span class="usd-paste-muted">（うち追加済み ' + alreadyIds.size + '種）</span>' : '') +
 			(blockedIds.size > 0 ? '<span class="usd-paste-muted" data-usd-el="paste-blocked">本育成編成のため追加しなかったもの ' + blockedIds.size + '種</span>' : '') +
 			(raceBlockedIds.size > 0 ? '<span class="usd-paste-muted" data-usd-el="paste-race-blocked">レース条件に合わないため追加しなかったもの ' + raceBlockedIds.size + '種</span>' : '') +
 			(pending.length > 0 ? '<span class="usd-paste-warn">要確認 ' + pending.length + '件</span>' : '') +
@@ -9078,7 +9078,7 @@
 		btn.setAttribute('data-usd-el', 'skill-cards-toggle');
 		btn.setAttribute('aria-expanded', 'false');
 		btn.setAttribute('aria-controls', listId);
-		btn.innerHTML = '<span class="usd-sc-label">このスキルが得られるサポートカード</span><span class="usd-sc-n" data-usd-el="skill-cards-count">' + rows.length + '枚</span>' + SKILL_CARDS_CHEVRON;
+		btn.innerHTML = '<span class="usd-sc-label">このスキルが得られるサポカ</span><span class="usd-sc-n" data-usd-el="skill-cards-count">' + rows.length + '枚</span>' + SKILL_CARDS_CHEVRON;
 		const list = infoEl('div', 'usd-sc-list');
 		list.id = listId;
 		list.hidden = true;
@@ -10288,7 +10288,7 @@
 			const rules = view.rules;
 			if (!isNonNegInt(rules.umaHintLevelChoice) || !roster.umaId) return '';
 			if (view.settings.umaChoices.indexOf(rules.umaHintLevelChoice) !== -1) return '';
-			return '覚醒ヒントLv' + rules.umaHintLevelChoice + 'は覚醒レベル' + rules.umaHintLevelChoiceMinAwakening + 'のウマ娘のみ選べます';
+			return '覚醒ヒントLv' + rules.umaHintLevelChoice + 'は覚醒Lv' + rules.umaHintLevelChoiceMinAwakening + 'のウマ娘のみ選べます';
 		}
 
 		/**
@@ -10349,9 +10349,9 @@
 		function ptSubHtml(view) {
 			const pt = view.pt;
 			let h = prevHtml(view);
-			if (skillPtData.meta.stepUp === 'failed') h += '<p class="usd-roster-note" data-usd-el="pt-prev-error">前段のデータを読み込めませんでした</p>';
+			if (skillPtData.meta.stepUp === 'failed') h += '<p class="usd-roster-note" data-usd-el="pt-prev-error">下位のデータを読み込めませんでした</p>';
 			if (pt.unknownLevelSkillIds.length > 0) {
-				h += '<p class="usd-roster-note" data-usd-el="pt-unknown">ヒントレベルが不明なスキル' + pt.unknownLevelSkillIds.length + '種は Lv0 として計算しています</p>';
+				h += '<p class="usd-roster-note" data-usd-el="pt-unknown">ヒントLvが不明なスキル' + pt.unknownLevelSkillIds.length + '種は Lv0 として計算しています</p>';
 			}
 			return h ? '<div class="usd-roster-ptsub" data-usd-el="pt-sub">' + h + '</div>' : '';
 		}
@@ -10363,15 +10363,15 @@
 			if (!view) { body.appendChild(infoEl('p', 'usd-info-desc--pending', 'Pt のデータを読み込めませんでした')); return; }
 			const pt = view.pt;
 			const line = (cls, text, el) => { const p = infoEl('p', cls, text); if (el) p.setAttribute('data-usd-el', el); body.appendChild(p); };
-			line('', '理論値（各スキルを最大のヒントレベルで得た場合のスキルPt）', 'info-theory');
+			line('', '理論値（各スキルを最大のヒントLvで得た場合のスキルPt）', 'info-theory');
 			line('', 'ヒント ' + formatPtNumber(pt.subtotals.hint) + ' Pt／イベント ' + formatPtNumber(pt.subtotals.event) + ' Pt／育成ウマ娘 ' + formatPtNumber(pt.subtotals.uma) + ' Pt'
-				+ (pt.prevTotal > 0 ? '／前段 ' + formatPtNumber(pt.prevTotal) + ' Pt' : ''), 'info-subtotals');
+				+ (pt.prevTotal > 0 ? '／下位 ' + formatPtNumber(pt.prevTotal) + ' Pt' : ''), 'info-subtotals');
 			const sel = resolvedFilter();
 			const keys = Object.keys(sel);
 			if (keys.length > 0) {
 				line('', '絞り込み中：' + keys.map(k => { const axis = TAG_AXES.find(a => a.key === k); return axis.label + ' ' + tagLabel(k, sel[k]); }).join('／'), 'info-filter');
 			}
-			if (pt.allUnpricedCount > 0) line('', '（Pt未収録' + pt.allUnpricedCount + '種は含めていません）', 'info-unpriced');
+			if (pt.allUnpricedCount > 0) line('', '（Pt未収録' + pt.allUnpricedCount + '種を除く）', 'info-unpriced');
 			if (res.circleCandidates && res.circleCandidates.size > 0) line('', '◎に上げると、○を取得したうえで◎を買う前提でPtを数えます', 'info-circle');
 		}
 
@@ -10739,7 +10739,7 @@
 		function searchHtml() {
 			if (!picking) return '';
 			const isCard = picking.kind === 'card';
-			const what = isCard ? 'サポートカード' : '育成ウマ娘';
+			const what = isCard ? 'サポカ' : '育成ウマ娘';
 			const types = isCard ? listCardTypes() : [];
 			// オススメサポの小窓の上に出すときは、重なりの順を上げる
 			let h = '<div class="usd-roster-modal" data-usd-el="modal"' + (picking.external ? ' data-usd-over="1"' : '') + '>';
@@ -10748,7 +10748,7 @@
 			h += '<div class="usd-roster-modal-head"><span class="usd-roster-h">' + what + 'を選ぶ</span>'
 				+ '<button type="button" class="uma-icon-btn" data-usd-act="cancel-pick" aria-label="閉じる">×</button></div>';
 			h += '<input class="uma-input" type="search" data-usd-el="find" data-usd-act="find" value="' + esc(pickQuery) + '"'
-				+ ' placeholder="' + (isCard ? 'サポートカード名で検索' : '育成ウマ娘名で検索') + '" />';
+				+ ' placeholder="' + (isCard ? 'サポカ名で検索' : '育成ウマ娘名で検索') + '" />';
 			if (isCard) {
 				if (types.length > 0) {
 					const orderByName = cardTypeOrderByName();
@@ -12826,7 +12826,7 @@
 			msg.setAttribute('data-usd-el', 'set-name-msg');
 			msg.setAttribute('role', 'status');
 			const btns = infoEl('div', 'usd-setname-btns');
-			const cancel = mk('uma-btn uma-btn--secondary', 'キャンセル', 'set-name-cancel', () => closeSetListEdit());
+			const cancel = mk('uma-btn uma-btn--secondary', 'やめる', 'set-name-cancel', () => closeSetListEdit());
 			const save = mk('uma-btn uma-btn--primary', '保存', 'set-name-save', () => commitSetListEdit());
 			const check = () => {
 				const p = setNameProblemOf(input.value, editing.mode);
@@ -12970,7 +12970,7 @@
 				+ '<span class="usd-uniq" role="group" aria-label="継承固有" data-usd-el="uniq">'
 				+ '<span class="usd-uniq-label">継承固有</span>'
 				+ '<select class="usd-uniq-sel" data-usd-act="uniq-count" data-usd-el="uniq-count" aria-label="継承固有の種類">' + optList(inheritedUniqueCountChoices(), uq.count, v => v + '種') + '</select>'
-				+ '<select class="usd-uniq-sel" data-usd-act="uniq-level" data-usd-el="uniq-level" aria-label="継承固有のヒントレベル">' + optList(inheritedUniqueLevelChoices(skillPtData.rules), uq.hintLevel, v => 'Lv' + v) + '</select>'
+				+ '<select class="usd-uniq-sel" data-usd-act="uniq-level" data-usd-el="uniq-level" aria-label="継承固有のヒントLv">' + optList(inheritedUniqueLevelChoices(skillPtData.rules), uq.hintLevel, v => 'Lv' + v) + '</select>'
 				+ '</span></div>';
 			if (overlap > 0) h += '<span class="usd-roster-note" data-usd-el="roster-link-overlap">このセットには、本育成で得るスキルが' + overlap + '種含まれています</span>';
 			// 取得しないにしたスキルがセットに入っているとき（自動では外さない）。0種なら出さない
@@ -13409,7 +13409,7 @@
 			const line = (text, el) => { const p = infoEl('p', '', text); p.setAttribute('data-usd-el', el); body.appendChild(p); };
 			if (!st || !st.r || !st.r.ok) { body.appendChild(infoEl('p', 'usd-info-desc--pending', 'Pt のデータを読み込めませんでした')); return; }
 			const r = st.r, fmt = formatPtNumber;
-			const parts = ['本育成編成 ' + fmt(r.roster.total) + (r.roster.prevTotal > 0 ? '（うち前段 ' + fmt(r.roster.prevTotal) + '）' : ''), '継承固有 ' + fmt(r.inheritedUniquePt)]
+			const parts = ['本育成編成 ' + fmt(r.roster.total) + (r.roster.prevTotal > 0 ? '（うち下位 ' + fmt(r.roster.prevTotal) + '）' : ''), '継承固有 ' + fmt(r.inheritedUniquePt)]
 				.concat(r.cuts.map(c => tierLabel(c.tier) + ' ' + fmt(c.own)));
 			line('合計 ＝ ' + parts.join(' ＋ '), 'info-total-formula');
 			line(r.cuts.map(c => tierLabel(c.tier) + 'まで ' + fmt(c.total)).join('／'), 'info-total-cumulative');
@@ -13450,10 +13450,10 @@
 			let tiles = '';
 			for (let i = 0; i < ROSTER_CARD_SLOTS; i++) {
 				tiles += rosterCardTileHtml(i, cards[i] || '', { pickAct: 'factor-card-pick', pickEl: 'factor-card-pick', clearAct: 'factor-card-clear', clearEl: 'factor-card-clear', tileEl: 'factor-card-tile',
-					nameEl: 'factor-card-name', nickEl: 'factor-card-nick', emptyName: 'サポートカード', emptyAria: (i + 1) + '枚目：サポートカードを選ぶ', cardIdAttr: true, place: CARD_PLACE_FACTOR });
+					nameEl: 'factor-card-name', nickEl: 'factor-card-nick', emptyName: 'サポカ', emptyAria: (i + 1) + '枚目：サポカを選ぶ', cardIdAttr: true, place: CARD_PLACE_FACTOR });
 			}
 			const html = '<div class="usd-roster-lower"><div class="usd-roster-sub usd-factor-cards-blank" data-usd-el="factor-cards-blank" aria-hidden="true"></div>'
-				+ '<div class="usd-roster-sub"><div class="usd-roster-slots" data-usd-el="factor-card-slots" role="group" aria-label="②因子周回のサポートカード">' + tiles + '</div></div></div>';
+				+ '<div class="usd-roster-sub"><div class="usd-roster-slots" data-usd-el="factor-card-slots" role="group" aria-label="②因子周回のサポカ">' + tiles + '</div></div></div>';
 			if (html === factorCardsHtml && !el.hidden) return;
 			factorCardsHtml = html;
 			el.innerHTML = html;
@@ -13580,11 +13580,11 @@
 			if (slot) slot.innerHTML = ptTotalHtml(r, 'pt-total-row');
 			// 下の「重なるスキルは…」の文は、本育成と因子セットの両方にあるスキルが、本育成だけではヒントLv が上限未満のとき、
 			// 合計が「超優先だけ」より小さくなりうることの説明
-			h += '<p class="uma-help-box" data-usd-el="pt-need-help-box"' + (ptNeedHelpOpen ? '' : ' hidden') + '>理論値（各スキルを最大のヒントレベルで得た場合のスキルPt）'
-				+ (r.roster.count > 0 && r.overlapRaisable > 0 ? '<span class="usd-ptneed-boxline" data-usd-el="pt-need-overlap">重なるスキルは、親から得ると、ヒントレベルが上がって安くなります。</span>' : '')
+			h += '<p class="uma-help-box" data-usd-el="pt-need-help-box"' + (ptNeedHelpOpen ? '' : ' hidden') + '>理論値（各スキルを最大のヒントLvで得た場合のスキルPt）'
+				+ (r.roster.count > 0 && r.overlapRaisable > 0 ? '<span class="usd-ptneed-boxline" data-usd-el="pt-need-overlap">重なるスキルは、親から得ると、ヒントLvが上がって安くなります。</span>' : '')
 				+ '</p>';
-			if (r.unpricedCount > 0) h += '<p class="usd-roster-note" data-usd-el="pt-need-unpriced">（Pt未収録' + r.unpricedCount + '種は含めていません）</p>';
-			if (skillPtData.meta.stepUp === 'failed') h += '<p class="usd-roster-note" data-usd-el="pt-need-prev-error">前段のデータを読み込めませんでした</p>';
+			if (r.unpricedCount > 0) h += '<p class="usd-roster-note" data-usd-el="pt-need-unpriced">（Pt未収録' + r.unpricedCount + '種を除く）</p>';
+			if (skillPtData.meta.stepUp === 'failed') h += '<p class="usd-roster-note" data-usd-el="pt-need-prev-error">下位のデータを読み込めませんでした</p>';
 			h += '<label class="usd-ptneed-f"><span class="usd-roster-setlabel">親由来のレベル</span>'
 				+ '<select class="uma-input usd-ptneed-select" data-usd-act="pt-parent-level" data-usd-el="pt-parent-level" aria-label="親由来のレベル">'
 				+ parentHintLevelChoices(rules).map(lv => '<option value="' + lv + '"' + (lv === F ? ' selected' : '') + '>' + lv + '</option>').join('')
@@ -13906,7 +13906,7 @@
 		function factorOffKindText() {
 			return isNoPlanRoster(linkedRosterOf(currentTarget())) ? '編成サポカで得られるスキルのうち未追加のスキル' : '“オススメサポ”で除外されたスキル';
 		}
-		function factorOffHeadText(n) { return factorOffKindText() + ' ' + n + '件'; }
+		function factorOffHeadText(n) { return factorOffKindText() + ' ' + n + '種'; }
 		/**
 		 * 無効の行。左の＋のボタン（factor-enable）を押すと②に足して有効にする（追加はこのボタンだけ。パネルのほかの部分・名前では追加しない）。
 		 * 地は①の表で「取得しない」にした行と同じ薄い地・名前は薄い文字。名前は説明の小窓のボタン（下線）。
@@ -14029,7 +14029,7 @@
 						: m && m.maybe.indexOf(c.key) !== -1 ? '<span class="usd-roster-maybe" role="img" aria-label="選択肢しだいで得られる"></span>' : '')
 					+ '</div>').join('');
 			};
-			let h = '<div class="usd-roster-grid-wrap usd-fstar" data-usd-el="factor-table"><div class="usd-roster-grid" role="table" aria-label="②のスキルとオススメサポのサポートカード" style="--usd-roster-cols:' + cards.length + '">';
+			let h = '<div class="usd-roster-grid-wrap usd-fstar" data-usd-el="factor-table"><div class="usd-roster-grid" role="table" aria-label="②のスキルとオススメサポのサポカ" style="--usd-roster-cols:' + cards.length + '">';
 			h += '<div class="usd-roster-grow" role="row">'
 				// ①の表と同じ「スキル名」＋4つのアイコンと漏斗1つ（範囲全体が並べ替えの入口。星取表の表示だけ）
 				+ '<div class="usd-roster-gc usd-roster-gc--name usd-roster-gh usd-roster-gh--skill usd-fstar-gh" role="columnheader" aria-label="スキル名"><span class="usd-roster-ghtitle" aria-hidden="true">スキル名</span>'
@@ -14043,7 +14043,7 @@
 				const nameCell = it.goldRef
 					// 表示専用の金の行: 名前（説明の小窓）だけ。Pt・アイコン・削除は無い
 					? '<span class="usd-panel-namescroll usd-hscroll usd-fstar-goldname" data-usd-no-trim="1"><button type="button" class="usd-panel-namebtn' + pickerNameToneClass(id) + '" data-usd-info="' + esc(id) + '"'
-						+ ' title="' + esc(getSkillName(id) + '（オススメサポのサポートカードが持つ金スキル。②の Pt と種数には数えません）') + '">' + esc(getSkillName(id)) + '</button></span>'
+						+ ' title="' + esc(getSkillName(id) + '（オススメサポのサポカが持つ金スキル。②の Pt と種数には数えません）') + '">' + esc(getSkillName(id)) + '</button></span>'
 					: panelOf(id);
 				h += '<div class="usd-roster-grow' + (gold ? ' usd-roster-grow--gold' : '') + (prev ? ' usd-roster-grow--prev' : '') + '" role="row" data-usd-el="factor-table-row" data-fstar-id="' + esc(id) + '"' + (it.goldRef ? ' data-usd-goldref="1"' : '') + '>'
 					+ '<div class="usd-roster-gc usd-roster-gc--name usd-fstar-namecell" role="rowheader">'
@@ -14297,7 +14297,7 @@
 		// 種類の指定を満たせないとき: 種類ごとには足りているのに、組み合わせとして満たせないときの1行
 		const OUTSIDE_MSG_COMBO = 'この組み合わせでは指定を満たせません';
 		// ピン止め。今のピンを全部入れられる組み合わせが無くなるとき（ピンを押した・小窓の中の操作）のトースト
-		const OUTSIDE_MSG_PIN_NG = '条件を満たすサポートカードの組がありません';   // 折り返さないように「組み合わせ」でなく「組」
+		const OUTSIDE_MSG_PIN_NG = '条件を満たすサポカの組がありません';   // 折り返さないように「組み合わせ」でなく「組」
 		// 入れ直せなかったピンの行の Pt の代わりの文字（理由ごと。added は普通の追加済みの行・gold／unknown は行を出さない）
 		const OUTSIDE_PIN_REASON_TEXT = { none: '組み合わせなし', taken: '本育成で取得', off: '本育成で不要', distance: '①の絞り込み不一致', style: '①の絞り込み不一致', surface: '①の絞り込み不一致', race: 'レース条件不一致' };
 		const outsideUi = { el: null, open: false, count: OUTSIDE_COUNT_DEFAULT, token: 0, computing: false, result: null, checked: new Set(), excludedOpen: false, opener: null, applied: '', appliedKey: RECOMMEND_NONE_KEY, appliedDist: [], appliedLegacy: [], pinNone: [], focusPin: null };
@@ -15792,7 +15792,7 @@
 				return;
 			}
 			// setBased: ①だけのセットもあるので、②のスキルが0件でも保存できる
-			if (draftScope.skillIds.length === 0 && !setBased) { toast('スキルを1件以上選んでください'); return; }
+			if (draftScope.skillIds.length === 0 && !setBased) { toast('スキルを1種以上選んでください'); return; }
 			if (data.templates.length >= TEMPLATE_LIMIT) {
 				toast(setLabel + 'は最大' + TEMPLATE_LIMIT + '件までです。不要なものを削除してください');
 				return;

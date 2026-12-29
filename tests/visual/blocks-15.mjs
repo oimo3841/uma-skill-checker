@@ -92,7 +92,7 @@ export async function register15(env) {
 		await sp.page.waitForSelector('[data-usd-el="results"] label.usd-row');
 		const a = await readFilterList(sp.page);
 		assert(a.race > 0 && a.raceDisabled, 'C129B(a) 条件で検索: レース条件に合わない行がグレーアウト（チェック不可）で残る（' + a.race + '件。空振りでない）', { race: a.race });
-		assert(a.count === a.addable + '件', 'C129B(a) 「N件」は追加できる行だけを数える', { count: a.count, addable: a.addable });
+		assert(a.count === a.addable + '種', 'C129B(a) 「N件」は追加できる行だけを数える', { count: a.count, addable: a.addable });
 		// T27（2026-10-31）: 理由は短い表記「レース条件不一致」（緑スキルの一覧と同じ）・件数の文は無い
 		assert(a.reasons.includes('レース条件不一致') && !a.reasons.includes('レース条件に合わないため選べない') && a.label === null, 'C129B(a) 理由は「レース条件不一致」・件数の文は無い〔T27〕', { reasons: a.reasons, label: a.label });
 		await closePicker(sp.page);
@@ -149,7 +149,7 @@ export async function register15(env) {
 			race: (document.querySelector('[data-usd-el="paste-race-blocked"]') || {}).textContent || null,
 			ok: (document.querySelector('[data-usd-el="paste-report"] .usd-paste-ok') || {}).textContent || null,
 			checked: document.querySelector('[data-usd-el="picker-checked-count"]').textContent }));
-		assert(c.race === 'レース条件に合わないため追加しなかったもの 1種' && c.ok === '選択 1件' && c.checked === '1種選択', 'C129B(c) 合わないものは選択に入れず「追加しなかったもの 1種」・選択は1件', c);
+		assert(c.race === 'レース条件に合わないため追加しなかったもの 1種' && c.ok === '選択 1種' && c.checked === '1種選択', 'C129B(c) 合わないものは選択に入れず「追加しなかったもの 1種」・選択は1件', c);
 		await sp.page.click('[data-usd-el="picker-commit"]');
 		await sp.page.waitForTimeout(300);
 		const ids = await draftIds(sp.page);

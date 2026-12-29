@@ -1,10 +1,10 @@
 // T273（2026-12-21）の検査。UmaStar の結合画像の「色を付ける」画面の「色を保存」（js/manual-color.js・special.html）。
 //  (1) ボタンは「全体」の左・色が1つも無いと押せない・押すと保存の組み合わせ（スキル名と色）が残る
 //  (2) 保存済みで再度押すと「保存された組み合わせを上書きしますか？」（いいえ＝そのまま・はい＝置き換え）
-//  (3) 次の結合画像で「色を付ける」を開くと「前回と同じ色を付与しますか？」（いいえ＝付けない・はい＝同じスキル名のパネルに色が付く）
+//  (3) 次の結合画像で「色を付ける」を開くと「前回と同じ色を付けますか？」（いいえ＝付けない・はい＝同じスキル名のパネルに色が付く）
 //  (4) OCR をしていない結合画像では「OCRして色を保存しますか？」（OCR は作り物に差し替えて回す）・2回目は OCR に触れない・上の行が 360px で横にはみ出さない
 //  (5) OCR できない・名前が取れないときは保存せず知らせる
-//  (6) OCR をしていない次の結合画像でも「前回と同じ色を付与しますか？」→「はい」で OCR して色を付ける
+//  (6) OCR をしていない次の結合画像でも「前回と同じ色を付けますか？」→「はい」で OCR して色を付ける
 // 素材は test-images の静止画（3人×2枚）。OCR は回さず、読み取り結果を作り物にして入れる（T260 と同じ作り）。
 // run-smoke.mjs の末尾から register273() で呼ばれる（塊の見出しはすべて「T273」で始まる。`npm run test:visual -- --only=T273` で回せる）。
 
@@ -157,7 +157,7 @@ export async function register273(env) {
 		} finally { await page.context().close(); }
 	});
 
-	await block('T273(3) UmaStar 色を保存: 次の結合画像で「色を付ける」を開くと「前回と同じ色を付与しますか？」（いいえ＝付けない・はい＝同じスキル名に色）', async () => {
+	await block('T273(3) UmaStar 色を保存: 次の結合画像で「色を付ける」を開くと「前回と同じ色を付けますか？」（いいえ＝付けない・はい＝同じスキル名に色）', async () => {
 		if (!hasImages) { assert(false, '前提: test-images/2026-09-15_3 がある（メインから写す）'); return; }
 		const sp = await prepare(true);
 		const page = sp.page, ctx = page.context();
@@ -180,7 +180,7 @@ export async function register273(env) {
 			const p2 = next.page;
 			await p2.click('#stitch-result-content .stitch-color-btn >> nth=0');
 			await p2.waitForSelector('.mc-ask');
-			assert((await askText(p2)) === '前回と同じ色を付与しますか？', 'T273 次の結合画像で開くと確認が出る');
+			assert((await askText(p2)) === '前回と同じ色を付けますか？', 'T273 次の結合画像で開くと確認が出る');
 			assert(await p2.evaluate(() => Object.keys(UmaManualColor.current().colors()).length === 0), 'T273 答えるまでは色を付けない');
 			await answer(p2, false);
 			await idle(p2);
@@ -267,7 +267,7 @@ export async function register273(env) {
 		} finally { await page.context().close(); }
 	});
 
-	await block('T273(6) UmaStar 色を保存: OCR をしていない次の結合画像でも、「前回と同じ色を付与しますか？」→「はい」で OCR して同じスキル名に色を付ける', async () => {
+	await block('T273(6) UmaStar 色を保存: OCR をしていない次の結合画像でも、「前回と同じ色を付けますか？」→「はい」で OCR して同じスキル名に色を付ける', async () => {
 		if (!hasImages) { assert(false, '前提: test-images/2026-09-15_3 がある（メインから写す）'); return; }
 		const sp = await prepare(false);
 		const page = sp.page;
@@ -281,7 +281,7 @@ export async function register273(env) {
 			await stubOcr(page);
 			await page.click('#stitch-result-content .stitch-color-btn >> nth=0');
 			await page.waitForSelector('.mc-ask');
-			assert((await askText(page)) === '前回と同じ色を付与しますか？', 'T273 OCR をしていなくても、開くと確認が出る');
+			assert((await askText(page)) === '前回と同じ色を付けますか？', 'T273 OCR をしていなくても、開くと確認が出る');
 			await answer(page, false);
 			assert((await page.evaluate(() => window.__ocrCalls)) === 0 && (await page.evaluate(() => Object.keys(UmaManualColor.current().colors()).length)) === 0, 'T273 「いいえ」なら OCR も色付けもしない');
 			await closeColor(page);

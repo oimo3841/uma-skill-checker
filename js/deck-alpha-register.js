@@ -30,7 +30,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-29a';
+	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-29b';
 	const K = window.DeckAlpha;
 	const U = window.UmaDeckSend; // 登録の処理（js/deck-alpha-send.js）
 	const IMG = window.UmaDeckImages || null; // 人ごとの結合画像（js/deck-alpha-images.js。読めなくても画像が出ないだけ）
@@ -92,7 +92,7 @@
 		try { return U.parse(JSON.parse(localStorage.getItem(INBOX) || 'null')); } catch (e) { return null; }
 	}
 	function renderNone() {
-		$('#body').innerHTML = '<section class="card"><p class="small muted">送られた親がありません。UmaStar か UmaExam の OCR の結果から送ってください。</p><div class="row"><a class="btn pri" href="deck-alpha.html" style="flex:1">Deck (αテスト)を開く</a></div></section>';
+		$('#body').innerHTML = '<section class="card"><p class="small muted">送られた親がありません。UmaStar か UmaExam の照合結果から送ってください。</p><div class="row"><a class="btn pri" href="deck-alpha.html" style="flex:1">Deck (αテスト)を開く</a></div></section>';
 		$('#needTop').hidden = true;
 	}
 	const refreshCands = (p) => U.refreshCands(S.doc, p);

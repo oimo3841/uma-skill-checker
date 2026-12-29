@@ -10,7 +10,7 @@
  */
 (function () {
 	'use strict';
-	const MANUAL_COLOR_JS_VERSION = '2026-12-28a';
+	const MANUAL_COLOR_JS_VERSION = '2026-12-29a';
 
 	// 色（名前は読み上げ用。frame＝枠・tint＝白や灰の地に掛ける薄い色）
 	const COLORS = [
@@ -29,10 +29,10 @@
 		ocrNeedTemplate: 'OCRするには、②でスキルを選んでください',
 		noMatch: '前回と同じスキル名のパネルがありません',
 		noName: 'スキル名を読み取れたパネルに色がありません',
-		savedSkip: '色を保存しました（名前を読み取れなかった{n}件を除く）',
+		savedSkip: '色を保存しました（名前を読み取れなかった{n}つを除く）',
 		saved: '色を保存しました',
 		saveFail: '色を保存できませんでした',
-		askApply: '前回と同じ色を付与しますか？',
+		askApply: '前回と同じ色を付けますか？',
 		askOverwrite: '保存された組み合わせを上書きしますか？',
 		yes: 'はい',
 		no: 'いいえ',

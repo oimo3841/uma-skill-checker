@@ -196,10 +196,10 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 		assert(names.join() === '日本ダービー,有馬記念,連戦連勝,旅人,二刀流,策略家', id + ' 誰かが持っている因子だけが、決めた順に並ぶ', onTable.races);
 		const by = Object.fromEntries(onTable.races.map((r) => [r[0], r.slice(1)]));
 		assert(by['連戦連勝'].join('|').startsWith('3|1|') && by['連戦連勝'][3] === '4' && by['二刀流'][0] === '1' && by['旅人'][1] === '?' && by['策略家'].slice(0, 3).join('|') === '||3', id + ' ★の数と合計・読めない★は「?」・「戦略家」に使った行は「策略家」に数えない', by);
-		assert(onTable.count === '「すべて」に該当: 137件＋レース因子2件＋その他因子4件 / 全137件中', id + ' 件数は足し合わせずに並べて書く', onTable.count);
+		assert(onTable.count === '「すべて」に該当: 137種＋レース因子2種＋その他因子4種 / 全137種中', id + ' 件数は足し合わせずに並べて書く', onTable.count);
 		await page.evaluate(() => setFilter('found'));
 		const found = await table();
-		assert(found.races.length === 6 && found.above < 137, id + ' 「誰かが検出」でも出る', found.count);
+		assert(found.races.length === 6 && found.above < 137, id + ' 「検出あり」でも出る', found.count);
 		await page.evaluate(() => setFilter('not-found'));
 		const notFound = await table();
 		assert(notFound.head === null && notFound.above > 0, id + ' 「全員未検出」では出さない', notFound.count);

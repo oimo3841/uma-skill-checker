@@ -95,7 +95,7 @@ export async function register20c(env) {
 		// 既定（因子・遺伝子なし）は「スキル134種・ 134行」
 		await setMode(page, 'default');
 		const d = await page.evaluate(() => document.getElementById('skill-copy-hint').textContent);
-		assert(/^スキル\d+種・ \d+行$/.test(d), '微調整2C2: 因子・遺伝子を選んでいない既定は「スキルN種・ N行」だけ', d);
+		assert(/^スキル\d+種・\d+行$/.test(d), '微調整2C2: 因子・遺伝子を選んでいない既定は「スキルN種・ N行」だけ', d);
 		assert(jsErrors(errors).length === 0, '微調整2C2: コンソールエラーなし', errors.slice(0, 3));
 		await ctx.close();
 	});
