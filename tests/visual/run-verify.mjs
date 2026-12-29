@@ -79,6 +79,7 @@ const PAGE_SHARED = [
 	{ file: 'js/factor-select.js', version: /FACTOR_SELECT_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
 	{ file: 'js/factor-select-panel.js', version: /FACTOR_SELECT_PANEL_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
 	{ file: 'js/update-log.js', version: /UPDATE_LOG_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html', 'deck-alpha.html'] },
+	{ file: 'js/row-glyph.js', version: /ROW_GLYPH_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
 ].map((x) => ({ ...x, exists: fs.existsSync(path.join(REPO_ROOT, x.file)) }));
 const sharedOf = (p) => PAGE_SHARED.filter((x) => x.exists && (x.pages.includes(p) || x.from === p)).map((x) => x.file);
 ALL_JS.push(...PAGE_SHARED.filter((x) => x.exists).map((x) => x.file));

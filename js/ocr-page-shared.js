@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-29e';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30a';
 
 /* ============================================================
  * 画面の土台
@@ -1807,8 +1807,8 @@ function maskVideoFrameMargins(base, diag, isVideo) {
 	diag.push((isVideo ? '動画の画: ' : '') + '小窓の外の暗い端を白で塗った（左 ' + left + 'px・右 ' + right + 'px）');
 }
 
-// 固有スキル帯（青帯のすぐ下の、全幅でない緑帯）の青帯の上端の y（上から順）。detectSkillRows（common.js）と同じ基準で探す
-function uniqueSkillBandTops(base) {
+// 固有スキル帯（青帯のすぐ下の、全幅でない緑帯）の範囲（青帯の上端〜緑帯の下端。上から順）。detectSkillRows（common.js）と同じ基準で探す
+function uniqueSkillBandRanges(base) {
 	const W = base.width, H = base.height;
 	const imageData = getPixels(base);
 	const green = greenMaskOf(imageData);
@@ -1816,8 +1816,12 @@ function uniqueSkillBandTops(base) {
 	const blueBands = findRuns(rowCountsOf(blueMaskOf(imageData), W, H), Math.round(W * 0.08), 4, 0, H).filter(b => (b.b - b.a) >= H * 0.008);
 	const gapLimit = Math.round(H * 0.02);
 	const isWide = (g) => { const cc = colCountsOf(green, W, g.a, g.b); let n = 0; for (let x = 0; x < W; x++) if (cc[x] > 0) n++; return n / W > 0.7; };
-	return blueBands.filter(bb => thickGreen.some(g => g.a - bb.b >= 0 && g.a - bb.b <= gapLimit && !isWide(g))).map(bb => bb.a);
+	const out = [];
+	blueBands.forEach(bb => { const g = thickGreen.find(x => x.a - bb.b >= 0 && x.a - bb.b <= gapLimit && !isWide(x)); if (g) out.push({ top: bb.a, mid: g.a, bottom: g.b }); });
+	return out;
 }
+
+function uniqueSkillBandTops(base) { return uniqueSkillBandRanges(base).map(r => r.top); }
 
 // 動画の画で、自分の固有スキル帯が画面の上へ流れ去ったあとに写る「次の人の固有スキル帯」から下を白で塗る。
 // detectSkillRows は最初に見つけた固有スキル帯を自分のものとみなしてその下を読むので、塗らないと
@@ -1843,6 +1847,106 @@ function cutNextPersonInVideoFrame(base, video, k, st, diag) {
 	ctx.fillRect(0, y, base.width, H - y);
 	diag.push('動画の画: 次の人の固有スキル帯（y=' + tops[0] + '・自分の帯の見込み y=' + Math.round(expected) + '）から下を白で塗った');
 	return true;
+}
+
+// 静止画でも、一覧を下まで送った画には「次の人の固有スキル帯」が写る。detectSkillRows は最初の帯を自分のものとみなしてその下を読むので、
+// そのままだと自分の一覧の終わりの行を捨て、次の人の行を自分の行として読む。1枚目の帯と見比べて、違う人の帯なら、そこから下を白で塗る。
+// 札の中の白い字と★の形で見比べる（札の色と並びは誰でも同じなので、画素の差では見分けられない）。青・赤の段（能力・適性の名前と★）と
+// 緑の段（固有スキルの名前）を別々に比べ、低い方を取る（「スタミナ」「長距離」のように片方の段だけ同じ人は多い）
+const BAND_MARK_W = 480, BAND_SAME_MIN = 0.88;
+function bandMark(base, range) { return [bandPartMark(base, range.top, range.mid - 1), bandPartMark(base, range.mid, range.bottom)]; }
+function bandLikeness(a, b) { return Math.min(bandPartLikeness(a[0], b[0]), bandPartLikeness(a[1], b[1])); }
+function bandPartMark(base, top, bottom) {
+	const h = Math.max(8, Math.round((bottom - top + 1) * BAND_MARK_W / base.width));
+	const c = document.createElement('canvas');
+	c.width = BAND_MARK_W; c.height = h;
+	const ctx = c.getContext('2d', { willReadFrequently: true });
+	ctx.imageSmoothingQuality = 'high';
+	ctx.drawImage(base, 0, top, base.width, bottom - top + 1, 0, 0, BAND_MARK_W, h);
+	const d = ctx.getImageData(0, 0, BAND_MARK_W, h).data;
+	// 札（青・赤・緑）の中の白い字だけを拾う: 近く（左右 8px）に色の濃い画素がある明るい画素
+	const N = BAND_MARK_W * h, sat = new Uint8Array(N), ink = new Float32Array(N), out = new Float32Array(N);
+	for (let i = 0, p = 0; i < N; i++, p += 4) if (Math.max(d[p], d[p + 1], d[p + 2]) - Math.min(d[p], d[p + 1], d[p + 2]) > 60) sat[i] = 1;
+	for (let y = 0; y < h; y++) for (let x = 8; x < BAND_MARK_W - 8; x++) {
+		const i = y * BAND_MARK_W + x, p = i * 4;
+		if (d[p] > 200 && d[p + 1] > 130 && d[p + 2] < 110) { ink[i] = 1; continue; }   // ★の金色
+		const mn = Math.min(d[p], d[p + 1], d[p + 2]);
+		if (mn < 150) continue;
+		let l = false, r = false;
+		for (let k = 1; k <= 8; k++) { if (sat[i - k]) l = true; if (sat[i + k]) r = true; }
+		if (l && r) ink[i] = Math.min(1, (mn - 150) / 80);
+	}
+	// 半画素のずれと圧縮の荒れで差が付かないよう、3×3 でならす
+	let sum = 0;
+	for (let y = 1; y < h - 1; y++) for (let x = 1; x < BAND_MARK_W - 1; x++) {
+		const i = y * BAND_MARK_W + x;
+		let v = 0;
+		for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) v += ink[i + a * BAND_MARK_W + b] * (a ? 1 : 2) * (b ? 1 : 2);
+		out[i] = v / 16; sum += out[i] * out[i];
+	}
+	return { ink: out, h: h, n: Math.sqrt(sum) };
+}
+
+// 0〜1。上下左右の小さなずれを許して、字の画どうしの近さ（余弦）のいちばん大きい値
+function bandPartLikeness(a, b) {
+	if (!a.n || !b.n) return 1;   // 字が写っていない帯は見分けられない。違う人とはみなさない
+	let best = 0;
+	for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+		let hit = 0;
+		for (let y = Math.max(0, -dy); y < Math.min(a.h, b.h - dy); y++) {
+			const p = y * BAND_MARK_W, q = (y + dy) * BAND_MARK_W + dx;
+			for (let x = 3; x < BAND_MARK_W - 3; x++) hit += a.ink[p + x] * b.ink[q + x];
+		}
+		best = Math.max(best, hit / (a.n * b.n));
+	}
+	return best;
+}
+
+// st … 人ごとの控え（own＝1枚目の帯、ref＝行が取れた画の列の位置と行の高さ）。戻り値: 塗る前の下側の画（塗らなければ null）
+function cutNextPersonInStill(base, k, st, diag) {
+	const W = base.width, H = base.height, bands = uniqueSkillBandRanges(base);
+	if (k === 0) { st.own = bands.length ? { mark: bandMark(base, bands[0]), y: bands[0].top, W: W, H: H } : null; return null; }
+	if (!st.own || !bands.length) return null;
+	// 自分の帯は、下へ送るほど上へ動く。1枚目より下にある帯は次の人の帯
+	const lower = st.own.W === W && st.own.H === H && bands[0].top > st.own.y + H * 0.03;
+	const like = bandLikeness(st.own.mark, bandMark(base, bands[0]));
+	diag.push('静止画: いちばん上の固有スキル帯（y=' + bands[0].top + '）と1枚目の帯の近さ ' + like.toFixed(2) + (lower ? '（1枚目より下）' : ''));
+	if (!lower && like >= BAND_SAME_MIN) return null;
+	const y = Math.max(0, bands[0].top - Math.round(H * 0.004)), ctx = base.getContext('2d');
+	const saved = { y: y, data: ctx.getImageData(0, y, W, H - y) };
+	ctx.fillStyle = '#fff';
+	ctx.fillRect(0, y, W, H - y);
+	return saved;
+}
+
+// 次の人の帯より上に自分の行が1〜2段しか残らない画（detectSkillRows は3段から）。同じ人のほかの画の列の位置・行の高さに合い、
+// 下に★がある文字だけを行にする。戻り値は detectSkillRows と同じ形（無ければ null）
+function detectRowsAboveCut(base, ref, cutY, diag) {
+	const W = base.width, H = base.height;
+	if (!ref || ref.W !== W || ref.H !== H) return null;
+	const px = getPixels(base), dark = darkMaskOf(toGray(px), DARK_LEVEL), gold = goldMaskOf(px);
+	// 一覧の上端（いちばん下の緑の帯＝「継承」のタブなど）
+	const greens = findRuns(rowCountsOf(greenMaskOf(px), W, H), Math.round(W * 0.12), 4, 0, cutY).filter(b => (b.b - b.a) >= H * 0.008);
+	const listTop = greens.length ? greens[greens.length - 1].b + Math.round(H * 0.004) : 0;
+	const tol = Math.max(12, Math.round(W * 0.02)) * 1.5, gapX = Math.max(18, Math.round(W * 0.03)), pad = 4;
+	const bands = findRuns(rowCountsOf(dark, W, H), Math.max(5, Math.round(W * 0.01)), Math.max(6, Math.round(H * 0.004)), listTop, cutY)
+		.filter(b => { const h = b.b - b.a + 1; return h >= ref.rowH * 0.75 && h <= ref.rowH * 1.5; });
+	const out = [], used = [];
+	bands.forEach(b => {
+		const hits = [];
+		findRuns(colCountsOf(dark, W, b.a, b.b), 1, gapX, 0, W).forEach(r => {
+			const col = ref.columnXs.findIndex(x => Math.abs(r.a - x) <= tol);
+			if (col < 0 || r.b - r.a + 1 < Math.max(10, Math.round(W * 0.02))) return;
+			const x1 = ref.columnXs[col + 1] === undefined ? W : ref.columnXs[col + 1] - Math.round(W * 0.03);
+			if (!rowGoldRuns(gold, W, ref.columnXs[col], x1, b.b + 1, Math.min(cutY, b.b + ref.gap)).some(q => q.w >= W * 0.02)) return;
+			const x = Math.max(0, r.a - pad), y = Math.max(0, b.a - pad);
+			hits.push({ x: x, y: y, w: Math.min(W - x, r.b - r.a + 1 + pad * 2), h: Math.min(H - y, b.b - b.a + 1 + pad * 2), col: col, band: used.length });
+		});
+		if (hits.length) { used.push({ a: b.a, b: b.b }); out.push.apply(out, hits); }
+	});
+	if (!out.length) return null;
+	diag.push('次の人の帯より上に残った ' + used.length + '段（' + out.length + '行）を、ほかの画の列の位置で切り出し');
+	return { rows: out, columns: ref.columnXs.length, listTop: listTop, bands: used, columnXs: ref.columnXs, medGap: ref.gap };
 }
 
 // 右端のスクロールバーのつまみを白で塗る。
@@ -1966,7 +2070,7 @@ function computeRowStarCountsBySlots(baseCanvas, detection) {
 	const columnXs = detection.columnXs || [];
 	const gaps = [];
 	for (let i = 0; i + 1 < bands.length; i++) gaps.push(bands[i + 1].a - bands[i].b);
-	const medGap = gaps.length ? median(gaps) : 0;
+	const medGap = detection.medGap || (gaps.length ? median(gaps) : 0);
 	const items = detection.rows.map(row => {
 		const band = bands[row.band];
 		if (!band) return null;
@@ -2006,7 +2110,7 @@ function computeRowStarCountsBySlots(baseCanvas, detection) {
 // 1人分の画像群を処理し、★情報つきのOCR行配列を返す
 // video … 動画から取った画の控え（persons[].video）。その画だけ OCR の前に整える
 async function processPersonImages(worker, files, labelPrefix, usePre, multi, wantPreview, video) {
-	const videoState = {};
+	const videoState = {}, stillState = {};
 	const lines = [];
 	const skipped = [];
 	// 足切りはしないが品質が推奨を下回った画像（利用者への注意表示用）
@@ -2015,11 +2119,12 @@ async function processPersonImages(worker, files, labelPrefix, usePre, multi, wa
 	// 行を検出できなかった画像・画質で飛ばした画像のところは null のまま残す。
 	const geometry = files.map(() => null);
 	const reads = [];   // 認識の頼み（画像・前処理の順）
+	const glyphRows = [];   // 行を積んだ画（字の形での見比べ＝js/row-glyph.js に渡す）
 	const retries = [];   // 因子一覧（6人分）の読み直しの頼み（読みの控えの配列になる Promise）
 	for (let i = 0; i < files.length; i++) {
 		const file = files[i];
 		const diag = [];
-		let base = null, detection = null, img = null, cutNext = false, cutTail = false;
+		let base = null, detection = null, img = null, cutNext = false, cutTail = false, cutStill = null;
 		let listRange = null;   // 因子一覧（1人分）の動画の画の本文の帯（行の切り出しと★の数は js/factor-list.js）
 		// 因子一覧（6人分）の分けた画は、画に付いた印（札の位置。import6）で読む。画を足し引きして video が消えても印は残る
 		const six = (window.UmaFactorList && file.factorList6) || null;
@@ -2081,13 +2186,30 @@ async function processPersonImages(worker, files, labelPrefix, usePre, multi, wa
 					const bottom = cutTail ? Math.min(video.list.range.bottom, video.tailCut.y / img.naturalHeight) : video.list.range.bottom;
 					listRange = { top: video.list.range.top, bottom: bottom };
 				} else if (!video.list) cutNext = cutNextPersonInVideoFrame(base, video, vk, videoState, diag);
-			}
+			} else if (!six && !video) cutStill = cutNextPersonInStill(base, i, stillState, diag);
 			if (six) detection = UmaFactorList.detectRows6(base, file, img.naturalHeight, diag);
 			else if (listRange) detection = UmaFactorList.detectRows(base, diag, listRange);
 			else {
-				const thumbSaved = maskScrollbarThumb(base, diag);
+				let thumbSaved = maskScrollbarThumb(base, diag);
 				detection = detectSkillRows(base, diag);
+				// 帯より上に残った行が少ないと、列（3つ以上並ぶ所）が足りずに行を落とす。ほかの画の列の位置で切り出し直す
+				if (cutStill && (!detection || (stillState.ref && detection.columnXs.length < stillState.ref.columnXs.length))) {
+					detection = detectRowsAboveCut(base, stillState.ref, cutStill.y, diag) || detection;
+					if (!detection) {
+						// 帯より上に自分の行が無い画（次の人の一覧だけの画）は、塗らないで読む
+						restoreScrollbarThumb(base, thumbSaved, diag);
+						base.getContext('2d').putImageData(cutStill.data, 0, cutStill.y);
+						cutStill = null;
+						thumbSaved = maskScrollbarThumb(base, diag);
+						detection = detectSkillRows(base, diag);
+					}
+				}
+				if (cutStill) diag.push('静止画: 次の人の固有スキル帯から下（y=' + cutStill.y + '〜）は読まない');
 				if (!detection) restoreScrollbarThumb(base, thumbSaved, diag);
+				else if (!video && !detection.medGap) {
+					const b = detection.bands, gaps = b.slice(1).map((x, n) => x.a - b[n].b);
+					stillState.ref = { W: base.width, H: base.height, columnXs: detection.columnXs, rowH: median(b.map(x => x.b - x.a + 1)), gap: median(gaps) };
+				}
 			}
 		} catch (err) {
 			console.error(err);
@@ -2110,6 +2232,7 @@ async function processPersonImages(worker, files, labelPrefix, usePre, multi, wa
 			const stacked = stackRowsWithMeta(base, detection.rows);
 			target = stacked.canvas;
 			placements = stacked.placements;
+			glyphRows.push({ key: i, canvas: target, placements: placements, rows: detection.rows, rowStars: rowStars, name: file.name });
 			diag.push('→ ' + detection.rows.length + '行を切り出し、★を判定してOCRへ');
 		} else if (six) {
 			// 灰色の札の無い6人分の画（青・赤・固有の緑だけ）。画像全体を読むと固有スキルの名前などが混ざるので読まない
@@ -2161,6 +2284,7 @@ async function processPersonImages(worker, files, labelPrefix, usePre, multi, wa
 		}
 	}
 	if (worker.prepared) worker.prepared();   // この人の整えが終わった（呼び出し元は次の人の整えに進む）
+	if (window.UmaRowGlyph && glyphRows.length) UmaRowGlyph.prepare();   // 読み終わりを待つ間に済ませる（待たない）
 	for (const p of retries) reads.push.apply(reads, await p);
 	for (const r of reads) {
 		const got = await r.job;
@@ -2182,7 +2306,17 @@ async function processPersonImages(worker, files, labelPrefix, usePre, multi, wa
 			console.error('OCR failed: ' + r.file.name, err);
 		}
 	}
-	return { lines: lines, skipped: skipped, warned: warned, geometry: geometry };
+	// どの読みも名前そのものに当たらなかった行を、字の形で決める
+	let settled = lines;
+	if (window.UmaRowGlyph && glyphRows.length) {
+		try {
+			const got = await UmaRowGlyph.settle(lines, glyphRows);
+			settled = got.lines;
+			if (got.checked) devGeometry.push('【' + labelPrefix + ' 字の形】見比べた行 ' + got.checked + '・決まった行 ' + got.picked.length + '（' + Math.round(got.ms) + 'ms）' +
+				got.picked.map(p => '\n  ' + p.rowKey + ' ' + p.name + '（' + p.m.toFixed(2) + '） ← ' + (p.was.join('／') || '読みなし')).join(''));
+		} catch (err) { console.error('row glyph failed', err); }
+	}
+	return { lines: settled, skipped: skipped, warned: warned, geometry: geometry };
 }
 
 /* ============================================================
