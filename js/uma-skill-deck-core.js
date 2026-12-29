@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-29c';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-29d';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -1740,7 +1740,7 @@
 	/**
 	 * スキルが、そのレースのレース場で発動しえないか。**レース場が決まっていないレースでは外さない**。
 	 * レース場のタグ（trackVenue）を持つスキルは、その中にレースのレース場が無ければ外す。タグに無い限定（SKILL_VENUE_LIMITS）も同じ。
-	 * オススメサポの母集団・②の追加の経路（raceRejectsSkill 経由）と、①の表の取得の判定（filterPredicateOf）が同じこの判定を通る。
+	 * raceRejectsSkill を経て、オススメサポの母集団・②の追加の経路・①の表の取得の判定（filterPredicateOf）が同じこの判定を通る。
 	 */
 	function raceVenueRejectsSkill(skill, race) {
 		if (!race || !skill || !race.venue) return false;
@@ -3253,7 +3253,7 @@
 		const pool = taggedSkillPool();
 		if (pool.length === 0) return { ok: false, reason: 'master' };
 		const r = (roster && typeof roster === 'object') ? roster : {};
-		const wanted = filterPredicateOf(r, { noVenue: true });   // レース場の判定は下の raceRejectsSkill が母集団の中で見る（除外の内訳 raceExcludedIds に数えるため、ここでは足さない）
+		const wanted = filterPredicateOf(r, { noRace: true });   // レースの判定は下の raceRejectsSkill が母集団の中で見る（除外の内訳 raceExcludedIds に数えるため、ここでは足さない）
 		// 小窓の「除外」（この母集団にだけ効かせる）。引数 popOpts.exclude が優先、無ければセットの指定（無ければ初期値）
 		const po = popOpts || {};
 		const oex = (po.exclude && typeof po.exclude === 'object') ? outsideExcludeOf(po.exclude) : outsideOptionsOf(r).exclude;
@@ -5013,24 +5013,22 @@
 		});
 		return Object.assign(out, raceLockedFilterOf(raceOfRoster(r)));
 	}
-	/** 絞り込みの述語（matchesFilters。タグを持たないスキルは残る）。絞り込んでいなければ null。opt.noVenue … レース場と回りの判定を足さない（オススメサポの母集団は自分で見る） */
+	/** 絞り込みの述語（matchesFilters。タグを持たないスキルは残る）。絞り込んでいなければ null。opt.noRace … レースの判定（raceRejectsSkill）を足さない（オススメサポの母集団は自分で見る） */
 	function filterPredicateOf(r, opt) {
 		const sel = resolvedFilterOf(r);
 		const keys = Object.keys(sel);
 		const race = raceOfRoster(r);
-		// レースのレース場・回りで発動しえないスキル（レース場のタグ・交流重賞の限定・右回り／左回り）は、距離・脚質・バ場と同じく取得に数えない。
-		// レース場・回りが決まっていないレースでは効かない
-		const venueOn = !!(race && race.venue) && !(opt && opt.noVenue);
-		const dirOn = !!(race && race.direction) && !(opt && opt.noVenue);
-		if (keys.length === 0 && !venueOn && !dirOn) return null;
+		// レースで発動しえないスキル（raceRejectsSkill。②の追加・オススメサポと同じ判定）は、距離・脚質・バ場と同じく取得に数えない。
+		// レースで公開されていない項目では外さない
+		const raceOn = !!race && !(opt && opt.noRace);
+		if (keys.length === 0 && !raceOn) return null;
 		const filters = {};
 		keys.forEach(k => { filters[k] = [sel[k]]; });
 		const target = raceLockedTargetOf(race);
 		return (skillId) => {
 			const s = findSkill(skillId);
 			if (!s) return true;
-			if (venueOn && raceVenueRejectsSkill(s, race)) return false;
-			if (dirOn && raceEnvRejectsSkill(s, race, 'direction')) return false;
+			if (raceOn && raceRejectsSkill(s, race)) return false;
 			return keys.length === 0 || matchesFilters(s, filters, target);
 		};
 	}
