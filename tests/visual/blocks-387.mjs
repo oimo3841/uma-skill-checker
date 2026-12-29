@@ -106,7 +106,7 @@ export async function register387({ block, assert, browser, base, openPage, REPO
 	await block('T387(2) ②のカードの枠から開く小窓には、印を付けない', async () => {
 		const o = await start(390, FUTURE);
 		await o.page.evaluate(() => selectStepTab(1));
-		await o.page.click('[aria-label="1枚目：サポートカードを選ぶ"]:visible');
+		await o.page.click('[aria-label="1枚目：サポカを選ぶ"]:visible');
 		await o.page.waitForSelector('.usd-roster-modal[data-usd-over="1"] .usd-name-list');
 		const v = await o.page.evaluate(() => ({ rows: document.querySelectorAll('.usd-roster-modal .usd-name-hit').length, marks: document.querySelectorAll('.usd-roster-modal .usd-name-soon').length }));
 		assert(v.rows > 0 && v.marks === 0, 'T387(2) ②の小窓は印なし', v);

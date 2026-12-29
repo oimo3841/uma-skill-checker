@@ -302,7 +302,7 @@ export async function register113(env) {
 			// 送られたものが無いときの文
 			await T.openReg();
 			const none3 = await ev(() => ({ t: document.getElementById('body').innerText, top: document.querySelector('.topline').innerText }));
-			assert(/送られた親がありません。UmaStar か UmaExam の 照合結果から送ってください。/.test(none3.t) && !/から/.test(none3.top.replace('Deck (αテスト)に登録', '')), '受け取るものが無いときの文', none3);
+			assert(/送られた親がありません。UmaStar か UmaExam の照合結果から送ってください。/.test(none3.t) && !/から/.test(none3.top.replace('Deck (αテスト)に登録', '')), '受け取るものが無いときの文', none3);
 			assert(T.errs.length === 0, 'コンソールのエラー 0', T.errs);
 		} finally { await T.ctx.close(); }
 	});

@@ -279,7 +279,7 @@ export async function register99(env) {
 			// 送られたものが無い（形が崩れている）とき
 			await ev(() => localStorage.setItem('umaDeck:send', '{"format":"other"}')); await openReg();
 			const rn = await ev(() => ({ t: document.getElementById('body').innerText, bar: !document.getElementById('regBtn') }));
-			assert(/送られた親がありません。UmaStar か UmaExam の 照合結果から送ってください/.test(rn.t) && rn.bar, tag + ' 受け取るものが無いときは「送られた親がありません」と Deck (αテスト)を開くボタンだけ', rn);
+			assert(/送られた親がありません。UmaStar か UmaExam の照合結果から送ってください/.test(rn.t) && rn.bar, tag + ' 受け取るものが無いときは「送られた親がありません」と Deck (αテスト)を開くボタンだけ', rn);
 
 			// (9) 一覧から消えたレース（UmaStar の欄に出なくなった）は、開いたときに終了レースのカテゴリへ付け替わる
 			await page.route('**/data/upcoming-races.json*', async (route) => { const r = await route.fetch(); const j = await r.json(); j.races.forEach((x) => { if (x.id === 'race-0008') x.selectable = false; }); await route.fulfill({ response: r, json: j }); });

@@ -157,7 +157,7 @@ export async function register84(env) {
 		const sp = await openSp({ w: 375 });
 		const tl = await tiles(sp.page);
 		assert(tl.map((t) => t.id).join() === sortedIds(SAVED5).concat(['']).join() && tl.slice(0, 5).every((t) => !t.empty && t.x2 && /^\d枚目：/.test(t.aria)) && tl[5].empty && tl[5].name === 'サポカ' && tl[5].aria === '6枚目：サポカを選ぶ' && !tl[5].x2,
-			'T53(2)→T67 6枚の枠に保存の5枚が種別の順→ID の降順で入り、6枚目は空き（名前「サポートカード」・読み上げ「6枚目：サポートカードを選ぶ」・× なし）。入っている枠は「N枚目：…」と ×', tl.map((t) => [t.id, t.name, t.aria, t.x2]));
+			'T53(2)→T67 6枚の枠に保存の5枚が種別の順→ID の降順で入り、6枚目は空き（名前「サポカ」・読み上げ「6枚目：サポカを選ぶ」・× なし）。入っている枠は「N枚目：…」と ×', tl.map((t) => [t.id, t.name, t.aria, t.x2]));
 		for (const v of ['cards', 'group']) {
 			await setView(sp.page, v);
 			const n = (await tiles(sp.page)).length;
