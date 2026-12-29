@@ -54,8 +54,9 @@ const stop = () => { oldServer.close(); if (proc) { try { if (process.platform =
 /* ---------- 共通 ---------- */
 const auth = { authorization: 'Basic ' + Buffer.from('uma:' + PASS).toString('base64') };
 const errors = [], bad = [], hosts = new Set();
+let shooting = false; // WebKit は画を撮るときに Playwright が様式を差し込み、CSP が断る
 function watch(p, tag) {
-	p.on('console', (m) => { if (m.type() === 'error') errors.push(tag + ' ' + m.text()); });
+	p.on('console', (m) => { if (m.type() === 'error' && !(shooting && /Refused to apply a stylesheet/.test(m.text()))) errors.push(tag + ' ' + m.text()); });
 	p.on('pageerror', (e) => errors.push(tag + ' ' + e.message));
 	p.on('response', (r) => { const u = new URL(r.url()); if (u.protocol.startsWith('http')) hosts.add(u.host); if (r.status() >= 400 && r.status() !== 401) bad.push(r.status() + ' ' + u.pathname); });
 }
@@ -67,7 +68,7 @@ async function context(browser, form, theme, br, tag) {
 }
 const dismiss = async (p) => { for (let i = 0; i < 4; i++) if (await p.isVisible('#ui-notice').catch(() => false)) { await p.click('#ui-notice-ok, [data-act="notice-ok"]').catch(() => {}); await p.waitForTimeout(300); } };
 const noSideScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-const shot = (p, n) => p.screenshot({ path: path.join(SHOTS, n + '.png') });
+const shot = async (p, n) => { shooting = true; try { await p.screenshot({ path: path.join(SHOTS, n + '.png') }); await p.waitForTimeout(200); } finally { shooting = false; } };
 /** 作り物の親を n 人入れる（製品の保存の関数を使う） */
 const seedDeck = async (p, n, sets = []) => {
 	await p.waitForFunction(() => window.DeckAlpha && window.__deckAlpha && window.__deckAlpha.S.doc);
@@ -142,6 +143,12 @@ for (const [br, tool, form, theme] of RUNS) {
 			const band = await page.waitForSelector('#deck-alpha-send-note .dads-band', { timeout: 60000 }).catch(() => null);
 			ok(!!band, tag + ' 結果の画面から Deck に登録できる');
 		} else ok(false, tag + ' Deck に登録のボタンが無い');
+		// 因子スコア計算機用のコピー（UmaExam だけ）
+		if (tool === 'exam') {
+			const sb = await page.isVisible('#score-copy-btn');
+			ok(sb, tag + ' 因子スコア計算機用のコピーのボタンが出る');
+			if (sb) { await page.click('#score-copy-btn'); await page.waitForTimeout(800); ok(/因子スコア計算機の(P9|V9)に貼り付けて/.test(await page.textContent('body')), tag + ' 貼るコピーの知らせが出る'); await shot(page, tag + '-score'); }
+		}
 		await page.goto('about:blank');
 
 		// Deck: コードと画像で取り込む・オススメサポ・2組を探す・親Bのおすすめ・本育成設計・データ出力
@@ -164,6 +171,7 @@ for (const [br, tool, form, theme] of RUNS) {
 		await deck.click('#toolBtn');
 		ok(await deck.isVisible('#sheetIn a[href="move.html"]') && await deck.isVisible('#sheetIn a[href="data.html"]'), tag + ' Deck のツール切り替えに2つの項目が出る'); await shot(deck, tag + '-deckmenu'); await closeSheets(deck);
 		const sheetTitle = () => deck.textContent('#sheetTitle').catch(() => '');
+		await deck.evaluate(() => window.__deckAlpha.switchMode('star')); await deck.waitForTimeout(500);
 		await deck.click('#recPair'); await deck.waitForTimeout(1500);
 		ok(/2組/.test(await sheetTitle()), tag + ' 2組を探すが出る', (await sheetTitle()).slice(0, 60)); await shot(deck, tag + '-pair'); await closeSheets(deck);
 		await deck.click('#slotA'); await deck.click('#sheetIn [data-p]'); await deck.waitForTimeout(500);
