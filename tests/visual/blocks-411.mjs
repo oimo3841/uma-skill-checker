@@ -123,6 +123,13 @@ export async function register411({ block, assert, browser, base, openPage, fs, 
 			const click = async (x) => { await page.evaluate(() => selectStepTab(2)); await page.click('label:has(#' + x + ')'); };
 			const first = await read();
 			assert(first.mode === 'false,false' && first.factors === 'false,false' && !first.btn, id + ' 初めは2つともオフで、ボタンは出ない', first);
+			await page.evaluate(() => selectStepTab(2));
+			for (const x of [null, 'opt-melop', 'opt-score']) {
+				if (x) await click(x);
+				const look = await page.evaluate(() => ['opt-melop', 'opt-score'].map((i) => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return [r.width, r.height, r.left, e.closest('label').querySelector('span').getBoundingClientRect().left, getComputedStyle(e).accentColor].join(); }));
+				assert(look[0] === look[1] && look[0].startsWith('16,16,') && !look[0].endsWith('auto'), id + ' 2つのチェックは、大きさ・左端・色が同じ（' + (x || 'どちらもオフ') + '）', look);
+			}
+			await page.evaluate(() => { setScoreMode(false); setRaceFactorsOn(false); setOtherFactorsOn(false); });
 			await click('opt-score');
 			const on = await read();
 			assert(on.mode === 'false,true' && on.factors === 'true,true' && on.stored.endsWith(',1') && !on.side, id + ' 付けると、レース因子・その他因子の両方にチェックが入る', on);
