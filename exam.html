@@ -794,7 +794,7 @@
 		/* ピンク・紫はバッジだけ（ハイライトのカードなどは、結合画像と同じシナリオ因子／遺伝子のトークンのまま） */
 		#badge-scenario-factors { background-color: var(--exam-badge-pink-bg); color: var(--exam-badge-pink-text); box-shadow: inset 0 0 0 1px var(--exam-badge-pink-line); }
 		#badge-genes { background-color: var(--exam-badge-purple-bg); color: var(--exam-badge-purple-text); box-shadow: inset 0 0 0 1px var(--exam-badge-purple-line); }
-		#badge-race-factors { background-color: var(--exam-badge-blue-bg); color: var(--exam-badge-blue-text); box-shadow: inset 0 0 0 1px var(--exam-badge-blue-line); }
+		#badge-race-factors, #badge-other-factors { background-color: var(--exam-badge-blue-bg); color: var(--exam-badge-blue-text); box-shadow: inset 0 0 0 1px var(--exam-badge-blue-line); }
 		/* 画像の上の小さな丸ボタン（✕）。操作色の塗りに、その上の文字の色。ダークは明るい縁（inset なので大きさは変えない） */
 		.person-image-remove { background-color: var(--uma-control); color: var(--uma-control-text); box-shadow: inset 0 0 0 1px var(--uma-control-edge); }
 		/* 結果の表（ライトの直書きをトークンへ。ダークの規則と同じ参照） */
@@ -1454,7 +1454,7 @@
 			<div class="help-head">
 				<h2 id="race-list-title" class="help-title">
 					<i data-lucide="flag" class="w-4 h-4 text-[var(--exam-badge-blue-text)]"></i>
-					<span>レース因子（<span id="race-list-count">77</span>種）</span>
+					<span><span id="race-list-kind">レース因子</span>（<span id="race-list-count">37</span>種）</span>
 				</h2>
 				<button id="race-list-close" type="button" onclick="closeRaceFactorList()" aria-label="閉じる" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer">
 					<i data-lucide="x" class="w-5 h-5"></i>
@@ -1589,6 +1589,10 @@
 					<i data-lucide="flag" class="w-3 h-3"></i>
 					<span id="badge-race-factors-text">レース因子：0種</span>
 				</span>
+				<span id="badge-other-factors" class="hidden items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full">
+					<i data-lucide="flag" class="w-3 h-3"></i>
+					<span id="badge-other-factors-text">その他因子：0種</span>
+				</span>
 			</div>
 
 			<!-- 対象スキルの範囲（軸1・排他4択）と シナリオ因子（軸2・独立ON/OFF）
@@ -1668,15 +1672,24 @@
 						onclick="openGeneList()" aria-label="遺伝子の一覧を見る" title="遺伝子の一覧を見る">?</button>
 				</div>
 
-				<!-- レース因子。上の遺伝子と同じ1行の形。種数は renderRaceFactorToggle() が書く -->
+				<!-- レース因子と、その他因子。上の遺伝子と同じ1行の形。種数は renderRaceFactorToggle() が書く -->
 				<div class="uma-checkrow mt-2.5">
 					<label for="race-factors-all" class="uma-checkrow-label">
 						<input type="checkbox" id="race-factors-all" onchange="setRaceFactorsOn(this.checked)" />
 						<span>レース因子</span>
 					</label>
-					<span id="race-factors-badge" class="uma-badge"><span id="race-factors-count">77種</span></span>
+					<span id="race-factors-badge" class="uma-badge"><span id="race-factors-count">37種</span></span>
 					<button type="button" class="uma-help-btn" aria-expanded="false" id="race-list-btn"
 						onclick="openRaceFactorList()" aria-label="レース因子の一覧を見る" title="レース因子の一覧を見る">?</button>
+				</div>
+				<div class="uma-checkrow mt-2.5">
+					<label for="other-factors-all" class="uma-checkrow-label">
+						<input type="checkbox" id="other-factors-all" onchange="setOtherFactorsOn(this.checked)" />
+						<span>その他因子</span>
+					</label>
+					<span id="other-factors-badge" class="uma-badge"><span id="other-factors-count">40種</span></span>
+					<button type="button" class="uma-help-btn" aria-expanded="false" id="other-list-btn"
+						onclick="openRaceFactorList('other')" aria-label="その他因子の一覧を見る" title="その他因子の一覧を見る">?</button>
 				</div>
 			</div>
 
@@ -2755,7 +2768,7 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * レース因子（軸4）。正本は data/race-factors.json で、ここはその写し（食い違いは npm run test:norm が見張る）。
+		 * レース因子（軸4）と、その他因子（軸5。特定の条件で付く因子）。正本は data/race-factors.json で、ここはその写し（食い違いは npm run test:norm が見張る）。
 		 * スキルではないので、skillList（照合・件数・コピー・結合画像・Deck への受け渡しの元）には入れない。
 		 * 読めた★は personRaces にだけ持ち、照合結果の表のいちばん下にだけ出す。
 		 * ------------------------------------------------------------ */
@@ -2766,7 +2779,10 @@
 			'ジャパンC', 'チャンピオンズC', '阪神JF', '朝日杯FS', '有馬記念', 'ホープフルS',
 			'帝王賞', 'JDダービー', 'JBCLクラシック', 'JBCスプリント', 'JBCクラシック', '東京大賞典',
 			'マイルCS南部杯', 'かしわ記念', '全日本ジュニア優駿', '川崎記念', '凱旋門賞', 'BC・サンタアニタパーク',
-			'BC・デルマー', '連戦連勝', '東の雄', '西の雄', '旅人', 'S2000',
+			'BC・デルマー'
+		];
+		const OTHER_FACTORS = [
+			'連戦連勝', '東の雄', '西の雄', '旅人', 'S2000',
 			'全天候型', '健闘', '叩き良化型', '二刀流', '全階級制覇', 'パーフェクトクラウン',
 			'パーフェクトティアラ', '新聞屋さん', '一年の計は', 'SSS', 'SMS', '星に願いを',
 			'ジュエリー', 'お嬢様', '太陽系', 'ノーブレーキ', 'ビュービュー', 'ピカピカ',
@@ -2774,6 +2790,11 @@
 			'東奔西走', '想いの継ぎ手', '甲斐性なし', '諦めない心', '信頼の証', '自由自在',
 			'SMILE', 'リフレッシュ', 'バランス重視', '反骨精神', 'ジャックポット'
 		];
+		/* 照合は、チェックに関係なく2つを合わせた全部の名前で行い、結果だけを絞る（候補を減らすと、1字違いの行の決まり方が変わる） */
+		const RACE_AND_OTHER_FACTORS = RACE_FACTORS.concat(OTHER_FACTORS);
+		const RACE_FACTOR_SET = new Set(RACE_FACTORS), OTHER_FACTOR_SET = new Set(OTHER_FACTORS);
+		/** チェックが外れている種類の名前か */
+		const isOffFactor = (name, race, other) => (!race && RACE_FACTOR_SET.has(name)) || (!other && OTHER_FACTOR_SET.has(name));
 
 		const SP70_GREEN_17_SET = new Set(SP70_GREEN_17_IDS);
 		const GREEN_59_SET = new Set(GREEN_59_IDS);
@@ -2844,6 +2865,9 @@
 		// 軸4（レース因子）。ON／OFF だけを持つ。保存値は '1'／'0'（無い＝OFF）
 		let raceFactorsOn = false;
 		const RACE_FACTORS_STORAGE_KEY = 'uma-exam-race-factors';
+		// その他因子。保存値が無ければレース因子の保存値に合わせる（分ける前のチェックは、両方を指していた）
+		let otherFactorsOn = false;
+		const OTHER_FACTORS_STORAGE_KEY = 'uma-exam-other-factors';
 
 		const CURATED_EXCLUDED_ID_SET = new Set(CURATED_EXCLUDED_IDS);
 		const EXPANDED_EXTRA_ID_SET = new Set(EXPANDED_EXTRA_SKILL_LIST.map(s => s.id));
@@ -3319,7 +3343,7 @@
 			// 因子の数はここには足さない（「シナリオ因子：N種」のバッジが別に出ている）。
 			const badge = document.getElementById('step1-skill-badge');
 			// 幅の狭い画面では、1段に収まるよう「調整 476種」と短く書く
-			if (badge) badge.textContent = !(isTargetAdjusted() || raceFactorsOn) ? shown + '種' : (narrowTabMq.matches ? '調整 ' + shown + '種' : shown + '種（調整あり）');
+			if (badge) badge.textContent = !(isTargetAdjusted() || raceFactorsOn || otherFactorsOn) ? shown + '種' : (narrowTabMq.matches ? '調整 ' + shown + '種' : shown + '種（調整あり）');
 		}
 		const narrowTabMq = window.matchMedia('(max-width: 480px)');
 		narrowTabMq.addEventListener('change', () => updateSkillCountDisplays());
@@ -3356,6 +3380,7 @@
 			const geneCount = activeAptitudeGenes().length;
 			show('badge-genes', 'badge-genes-text', geneCount > 0, '遺伝子：' + geneCount + '種');
 			show('badge-race-factors', 'badge-race-factors-text', raceFactorsOn, 'レース因子：' + RACE_FACTORS.length + '種');
+			show('badge-other-factors', 'badge-other-factors-text', otherFactorsOn, 'その他因子：' + OTHER_FACTORS.length + '種');
 			layoutCountChips();
 		}
 
@@ -3389,6 +3414,7 @@
 				localStorage.setItem(SCENARIO_FACTORS_STORAGE_KEY, JSON.stringify(activeScenarioFactors()));
 				localStorage.setItem(APTITUDE_GENES_STORAGE_KEY, JSON.stringify(activeAptitudeGenes()));
 				localStorage.setItem(RACE_FACTORS_STORAGE_KEY, raceFactorsOn ? '1' : '0');
+				localStorage.setItem(OTHER_FACTORS_STORAGE_KEY, otherFactorsOn ? '1' : '0');
 			} catch (e) {}
 		}
 
@@ -3427,6 +3453,10 @@
 				selectedGenes = genesOn ? new Set(APTITUDE_GENES) : new Set();
 			} catch (e) { selectedGenes = new Set(); }
 			try { raceFactorsOn = localStorage.getItem(RACE_FACTORS_STORAGE_KEY) === '1'; } catch (e) { raceFactorsOn = false; }
+			try {
+				const v = localStorage.getItem(OTHER_FACTORS_STORAGE_KEY);
+				otherFactorsOn = v === null ? raceFactorsOn : v === '1';
+			} catch (e) { otherFactorsOn = false; }
 		}
 
 		// ラジオ・チェックボックスの状態と、各選択肢に出す種数を現在の値に合わせる。
@@ -3597,11 +3627,18 @@
 			geneListReturnFocus = null;
 		}
 
-		/* レース因子の総括チェックと一覧。遺伝子と同じ作り */
+		/* レース因子・その他因子の総括チェックと一覧。遺伝子と同じ作り。一覧の小窓は2つで1つ */
 		function renderRaceFactorToggle() {
-			document.getElementById('race-factors-count').textContent = RACE_FACTORS.length + '種';
-			document.getElementById('race-factors-all').checked = raceFactorsOn;
-			document.getElementById('race-factors-badge').classList.toggle('uma-badge--accent', raceFactorsOn);
+			[['race', RACE_FACTORS, raceFactorsOn], ['other', OTHER_FACTORS, otherFactorsOn]].forEach(([id, names, on]) => {
+				document.getElementById(id + '-factors-count').textContent = names.length + '種';
+				document.getElementById(id + '-factors-all').checked = on;
+				document.getElementById(id + '-factors-badge').classList.toggle('uma-badge--accent', on);
+			});
+		}
+		function setOtherFactorsOn(on) {
+			otherFactorsOn = !!on;
+			saveTargetScope();
+			refreshAfterTargetChange();
 		}
 		function setRaceFactorsOn(on) {
 			raceFactorsOn = !!on;
@@ -3611,16 +3648,21 @@
 
 		let raceListOpen = false;
 		let raceListReturnFocus = null;
+		let raceListBtnId = 'race-list-btn';
 
-		function openRaceFactorList() {
+		function openRaceFactorList(kind) {
+			const other = kind === 'other';
+			const names = other ? OTHER_FACTORS : RACE_FACTORS;
+			raceListBtnId = other ? 'other-list-btn' : 'race-list-btn';
 			if (raceListOpen) return;
 			raceListOpen = true;
 			raceListReturnFocus = document.activeElement;
-			document.getElementById('race-list-count').textContent = String(RACE_FACTORS.length);
-			document.getElementById('race-list-names').innerHTML = RACE_FACTORS.map(n => '<li>' + escapeHtml(n) + '</li>').join('');
+			document.getElementById('race-list-kind').textContent = other ? 'その他因子' : 'レース因子';
+			document.getElementById('race-list-count').textContent = String(names.length);
+			document.getElementById('race-list-names').innerHTML = names.map(n => '<li>' + escapeHtml(n) + '</li>').join('');
 			document.getElementById('race-list-backdrop').hidden = false;
 			document.getElementById('race-list-box').hidden = false;
-			document.getElementById('race-list-btn').setAttribute('aria-expanded', 'true');
+			document.getElementById(raceListBtnId).setAttribute('aria-expanded', 'true');
 			document.body.style.overflow = 'hidden';
 			if (window.lucide) lucide.createIcons();
 			document.getElementById('race-list-close').focus();
@@ -3631,7 +3673,7 @@
 			raceListOpen = false;
 			document.getElementById('race-list-backdrop').hidden = true;
 			document.getElementById('race-list-box').hidden = true;
-			document.getElementById('race-list-btn').setAttribute('aria-expanded', 'false');
+			document.getElementById(raceListBtnId).setAttribute('aria-expanded', 'false');
 			document.body.style.overflow = '';
 			// **preventScroll を付ける。** 付けないと、フォーカスを戻すだけで画面が動く
 			if (raceListReturnFocus && typeof raceListReturnFocus.focus === 'function') {
@@ -4377,8 +4419,9 @@
 		// 照合結果のいちばん上の1行（syncResultStaleNote）が見る、今の①の対象スキル
 		const RESULT_STALE_SKILL_TEXT = '①のスキルを変えました。もう一度OCRをすると反映されます。';
 		function skillListKey(list) { return list.slice().sort().join('\n'); }
-		function ocrSkillsKey() { return skillListKey(skillList) + (raceFactorsOn ? RACE_BASIS_KEY : ''); }
+		function ocrSkillsKey() { return skillListKey(skillList) + (raceFactorsOn ? RACE_BASIS_KEY : '') + (otherFactorsOn ? OTHER_BASIS_KEY : ''); }
 		const RACE_BASIS_KEY = '\n+race';   // 対象のスキルの控え（setOcrBasis）に足す、レース因子が ON だった印
+		const OTHER_BASIS_KEY = '\n+other'; // 同じく、その他因子
 
 		function updateProcessBtn() {
 			syncResultStaleNote();
@@ -4592,9 +4635,9 @@
 			// 読めなくても判定は続ける（拾い直さないだけ。知らせは出さない）
 			try { await loadMelopSheet(); await loadSkillDisplayOrder(); }
 			catch (err) { console.warn('並びでの拾い直しのデータを読み込めませんでした（拾い直しなしで判定します）', err); }
-			if (run.races && !melopSheet) {
-				run.races = false;
-				showToast('レース因子のデータを読み込めなかったため、レース因子なしで判定します', 'warn');
+			if ((run.races || run.others) && !melopSheet) {
+				run.races = run.others = false;
+				showToast('レース因子のデータを読み込めなかったため、レース因子・その他因子なしで判定します', 'warn');
 			}
 			// 効率で選ぶ。照合は拡張モードの辞書で行うので、並びのデータと効率のデータを読む。
 			// 押した時点でまだ読めていなければ、ここで読んで今の境目と区間で控える。読めなければ効率なしで判定する
@@ -4699,9 +4742,12 @@
 					// いつもの判定への並びでの拾い直し（同点の行・2文字の名前の1字違いの行）。対象の範囲に入っている名前だけを足す。
 					// 上の全部の名前での照合（personMelop）があればその結果を使う（照合を2回通さない）。無ければここで照合する
 					// レース因子が ON のときも、全部の名前での照合の結果が要る。personMelop が無い人だけ、ここで1回照合して両方で使う
-					const allNames = personMelop[p] ? personMelop[p].res : (run.races ? matchMelopLines(result.lines, melopSheet) : null);
+					const allNames = personMelop[p] ? personMelop[p].res : (run.races || run.others ? matchMelopLines(result.lines, melopSheet) : null);
 					if (melopSheet && skillOrderPosById) addOrderPicksInScope(personResults[p], result.lines, melopSheet, run, allNames);
-					if (run.races) personRaces[p] = readRaceFactors(personMelop[p] ? result.lines.concat(personMelop[p].top.extraLines) : result.lines, personResults[p], allNames, melopSheet);
+					if (run.races || run.others) {
+						const read = readRaceFactors(personMelop[p] ? result.lines.concat(personMelop[p].top.extraLines) : result.lines, personResults[p], allNames, melopSheet);
+						personRaces[p] = new Map(Array.from(read).filter(([name]) => !isOffFactor(name, run.races, run.others)));
+					}
 					if (wantGreen) personGreen[p] = await greens[p];
 					ocrEnds.push(PERSON_LABELS[p] + ' ' + ocrClock.sec(readEnds[p] != null ? readEnds[p] : performance.now() - ocrT0));
 				}
@@ -4748,7 +4794,7 @@
 
 			resultSkillSet = new Set(run.skillList);
 			renderResults();
-			setOcrBasis(run.files, skillListKey(run.skillList) + (run.races ? RACE_BASIS_KEY : ''));
+			setOcrBasis(run.files, skillListKey(run.skillList) + (run.races ? RACE_BASIS_KEY : '') + (run.others ? OTHER_BASIS_KEY : ''));
 			// 判定が終わるたびに UmaSkill Deck へ渡す（親A/親B列の表示トグルでは書き直さない）
 			writeOcrHandoff();
 			updateDeckAlphaSendButton();
@@ -5128,11 +5174,11 @@
 			return screenMarkHtml(m, m.tableTitle, 'mr-1');
 		}
 
-		/** 表のいちばん下の「レース因子」の行 [{ name, vals }]。vals の値は starsFor() と同じ（数値／null／undefined）。
+		/** 表のいちばん下の「レース因子」「その他因子」の行 [{ name, vals }]。names はどちらかの並び。vals の値は starsFor() と同じ（数値／null／undefined）。
 		 *  チェックを外したあとは出さない（対象から外したスキルが表から消えるのと同じ） */
-		function resultRaceRows(used) {
-			if (!raceFactorsOn) return [];
-			return RACE_FACTORS.map(name => ({ name: name, vals: used.map(p => {
+		function resultRaceRows(used, names, on) {
+			if (!on) return [];
+			return names.map(name => ({ name: name, vals: used.map(p => {
 				const m = personRaces[p];
 				if (!m || !m.has(name)) return undefined;
 				const v = m.get(name);
@@ -5185,12 +5231,15 @@
 			});
 
 			const colCount = used.length + (showTotal ? 2 : 1);
-			// いちばん下の「レース因子」。表に出している列の誰かが持っている因子だけ（だから「全員未検出」では出ない）
-			const races = currentFilter === 'not-found' ? [] : resultRaceRows(used).filter(r => !query || skillFilterKey(r.name).includes(query));
-			if (races.length) {
-				tableHtml += `<tr class="race-head"><td colspan="${colCount}">レース因子</td></tr>`;
-				races.forEach(r => addRow(r.name, r.vals, ' race-row'));
-			}
+			// いちばん下の「レース因子」「その他因子」。表に出している列の誰かが持っている因子だけ（だから「全員未検出」では出ない）
+			let factorCountText = '';
+			[['レース因子', RACE_FACTORS, raceFactorsOn], ['その他因子', OTHER_FACTORS, otherFactorsOn]].forEach(([title, names, on]) => {
+				const rows = currentFilter === 'not-found' ? [] : resultRaceRows(used, names, on).filter(r => !query || skillFilterKey(r.name).includes(query));
+				if (!rows.length) return;
+				tableHtml += `<tr class="race-head"><td colspan="${colCount}">${title}</td></tr>`;
+				rows.forEach(r => addRow(r.name, r.vals, ' race-row'));
+				factorCountText += '＋' + title + rows.length + '件';
+			});
 			if (!tableHtml) {
 				tableHtml = `<tr><td colspan="${colCount}" class="text-center py-6 text-slate-400 text-xs">該当するスキルが見つかりません</td></tr>`;
 			}
@@ -5205,7 +5254,7 @@
 			const filterNames = used.length <= 1
 				? { all: 'すべて', found: '検出のみ', 'not-found': '未検出のみ' }
 				: { all: 'すべて', found: '誰かが検出', 'not-found': '全員未検出' };
-			countLabel.textContent = '「' + filterNames[currentFilter] + '」に該当: ' + matchCount + '件' + (races.length ? '＋レース因子' + races.length + '件' : '') + (query ? '（絞り込みキーワード適用後）' : '') + ' / 全' + shownSkills.length + '件中';
+			countLabel.textContent = '「' + filterNames[currentFilter] + '」に該当: ' + matchCount + '件' + factorCountText + (query ? '（絞り込みキーワード適用後）' : '') + ' / 全' + shownSkills.length + '件中';
 
 			if (window.lucide) lucide.createIcons();
 		}
@@ -5304,8 +5353,8 @@
 			'data/training-umamusume.json': '2026-12-28b',
 			// 並びでの拾い直し（pickRowsByGameOrderExam）に使うゲーム内の並び
 			'data/skill-display-order.json': '2026-12-28b',
-			// 読みには行かない（写しの RACE_FACTORS を使う）。版と data/ の実ファイルを突き合わせるためにここへ載せる
-			'data/race-factors.json': '2026-12-29a',
+			// 読みには行かない（写しの RACE_FACTORS・OTHER_FACTORS を使う）。版と data/ の実ファイルを突き合わせるためにここへ載せる
+			'data/race-factors.json': '2026-12-29b',
 			// 「因子スコア計算機用にコピー」の名前の差
 			'data/score-calc-names.json': '2026-12-29a'
 		};
@@ -5503,10 +5552,10 @@
 		 *     照合の辞書に足して一度に照合すると、字の近い白スキルの結果が変わりうるため、分けてある。
 		 * ------------------------------------------------------------ */
 		function readRaceFactors(lines, usual, all, sheet) {
-			const inSheet = RACE_FACTORS.filter(n => sheet.rowByDictName[n]);
+			const inSheet = RACE_AND_OTHER_FACTORS.filter(n => sheet.rowByDictName[n]);
 			const stars = new Map();
 			inSheet.forEach(n => { if (all.detectedSkills.has(n)) stars.set(n, all.skillStars[n]); });
-			matchRaceRest(lines, [usual, all], sheet, RACE_FACTORS.filter(n => !sheet.rowByDictName[n])).forEach(f => stars.set(f.name, f.stars));
+			matchRaceRest(lines, [usual, all], sheet, RACE_AND_OTHER_FACTORS.filter(n => !sheet.rowByDictName[n])).forEach(f => stars.set(f.name, f.stars));
 			return stars;
 		}
 		/* 残った行の照合。名前が短く、残った行には切れた行や白スキルの読み違いも混ざるので、次のどちらかだけを採る:
@@ -5832,7 +5881,7 @@
 		/* ------------------------------------------------------------
 		 * 因子スコア計算機用のコピー（因子名と★の2列を人数ぶん。必ず rows 行）
 		 *   - 押したときに、読み取り済みの行だけから作る（OCR は回し直さない。画面の結果も変えない）。
-		 *     「レース因子」のチェックに関係なく、レース因子も拾う。
+		 *     レース因子・その他因子は、チェックしている種類だけを入れる（2つともオンで、貼り付け先の形がそろう）。
 		 *   - ★が読めない因子は行に入れない。貼り付け先は、★が数でないレース因子を必ず継承する扱いにするため。
 		 *   - 人の列は固定（親A から祖B2 まで）。読んでいない人の列は空の行にして、前に貼った別の人の因子を残さない。
 		 * ------------------------------------------------------------ */
@@ -5858,7 +5907,7 @@
 				return l && String(l.rowKey).indexOf('melop-top:') === 0 ? -1 : indexes[0];
 			};
 			const found = new Map();
-			const add = (name, stars, at) => { if (!found.has(name)) found.set(name, { name: name, stars: stars, at: at }); };
+			const add = (name, stars, at) => { if (!found.has(name) && !isOffFactor(name, raceFactorsOn, otherFactorsOn)) found.set(name, { name: name, stars: stars, at: at }); };
 			// 表と同じになるように、いつもの判定を先にする。全部の名前での照合は、いつもの判定が使っていない行だけを足す
 			usual.detectedSkills.forEach(n => add(n, usual.skillStars[n], firstAt(usual.skillSources[n], lines)));
 			const taken = skillsByRowKey(usual, lines);
@@ -5867,7 +5916,7 @@
 				if (src.length && src.every(i => allLines[i] && taken.has(allLines[i].rowKey))) return;
 				add(n, all.skillStars[n], firstAt(src, allLines));
 			});
-			matchRaceRest(allLines, [usual, all], melopSheet, RACE_FACTORS.filter(n => !melopSheet.rowByDictName[n]).concat(scoreNames.extra))
+			matchRaceRest(allLines, [usual, all], melopSheet, RACE_AND_OTHER_FACTORS.filter(n => !melopSheet.rowByDictName[n]).concat(scoreNames.extra))
 				.forEach(f => add(f.name, f.stars, firstAt(f.indexes, allLines)));
 			return Array.from(found.values()).sort((a, b) => a.at - b.at);
 		}
@@ -5922,8 +5971,14 @@
 			copyPlainText(built.text, () => showToast('因子スコア計算機の' + (sets[0] === 0 ? 'P9' : 'V9') + 'に貼り付けてください（コピーしました）'));
 			const note = document.getElementById('score-copy-note');
 			note.textContent = '';
-			note.hidden = built.omitted.length === 0;
-			if (note.hidden) return;
+			const off = [[raceFactorsOn, 'レース因子'], [otherFactorsOn, 'その他因子']].filter(x => !x[0]).map(x => x[1]);
+			note.hidden = built.omitted.length === 0 && off.length === 0;
+			if (off.length) {
+				const line = document.createElement('div');
+				line.textContent = off.join('・') + 'は入っていません（①のチェックがオフ）';
+				note.appendChild(line);
+			}
+			if (built.omitted.length === 0) return;
 			const box = document.createElement('details');
 			const head = document.createElement('summary');
 			head.className = 'cursor-pointer';
@@ -6910,6 +6965,7 @@
 				factors: new Set(selectedScenarioFactors),
 				genes: new Set(selectedGenes),
 				races: raceFactorsOn,
+				others: otherFactorsOn,
 				countMode: countMode,
 				files: persons.map(p => p.files.slice()),
 				// 動画から入れた人の控え（persons[].video）。OCR の前に整える画と、結合を動画のずれで組み立てるかを、押した時点の値で決める
