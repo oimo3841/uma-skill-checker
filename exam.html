@@ -4562,6 +4562,10 @@
 					// いつもの判定への並びでの拾い直し（同点の行・2文字の名前の1字違いの行）。対象の範囲に入っている名前だけを足す。
 					// 上の全部の名前での照合（personMelop）があればその結果を使う（照合を2回通さない）。無ければここで照合する
 					if (melopSheet && skillOrderPosById) addOrderPicksInScope(personResults[p], result.lines, melopSheet, run, personMelop[p] ? personMelop[p].res : null);
+					if (raceRestNames && personMelop[p]) {
+						const restLines = result.lines.concat(personMelop[p].top.extraLines);
+						personMelop[p].others = matchRaceRest(restLines, [personResults[p], personMelop[p].res], melopSheet, raceRestNames);
+					}
 					if (wantGreen) personGreen[p] = await greens[p];
 					ocrEnds.push(PERSON_LABELS[p] + ' ' + ocrClock.sec(readEnds[p] != null ? readEnds[p] : performance.now() - ocrT0));
 				}
@@ -5310,6 +5314,50 @@
 			// 並びでの拾い直し（同点の行・2文字の名前の1字違いの行）。ゲーム内の並びを読めていなければ何もしない
 			res.orderPicks = pickRowsByGameOrderExam(res, marked, sheet);
 			return res;
+		}
+
+		/* ------------------------------------------------------------
+		 * 残った行を、レース因子（スキルでない因子のうち、並びのデータに無い名前）だけで照合する。既定はオフ（raceRestNames が null）
+		 *   いつもの判定（personResults）と並びのデータの照合（personMelop の res）が決まったあとに呼び、どちらかで使った行は見ない。
+		 *   結果は personMelop の others にだけ持つ。読み取りはやり直さず、2つの結果にも触らない。
+		 *   名前が短く、残った行には切れた行や白スキルの読み違いも混ざるので、次のどちらかだけを採る:
+		 *     - 読みが名前と同じ
+		 *     - 3文字以上の名前と1字違いで、並びのデータの全部の名前を合わせても、それがいちばん近いただ1つの名前（信頼度の低い読みは使わない）
+		 *   2文字の名前は1字違いを採らない（「健闘」と「奮闘」のように、1字違いの白スキルがある）。
+		 * ------------------------------------------------------------ */
+		let raceRestNames = null;
+		// 左の字は、収録しているどの名前にも使われていない字だけにする
+		const RACE_REST_CHAR_FIXES = [[/閤/g, '闘'], [/浄/g, '流']];
+		function matchRaceRest(lines, results, sheet, names) {
+			const taken = new Set();
+			results.forEach(res => { if (res) skillsByRowKey(res, lines).forEach((set, key) => taken.add(key)); });
+			const rest = names.map(n => ({ raw: n, norm: normalizeText(n) }));
+			const rows = new Map();
+			lines.forEach((l, i) => {
+				if (!l || !l.rowKey || taken.has(l.rowKey)) return;
+				const norm = normalizeText(RACE_REST_CHAR_FIXES.reduce((t, f) => t.replace(f[0], f[1]), examFixOcrLine(l).text));
+				if (!norm) return;
+				if (!rows.has(l.rowKey)) rows.set(l.rowKey, []);
+				rows.get(l.rowKey).push({ index: i, norm: norm, low: l.conf !== null && l.conf !== undefined && l.conf < CONF_THRESHOLD });
+			});
+			const found = new Map();
+			rows.forEach((reads, key) => {
+				const hits = new Map();
+				reads.forEach(r => {
+					let got = rest.find(s => s.norm === r.norm);
+					if (!got && !r.low) {
+						const near = rest.filter(s => s.norm.length >= 3 && levenshtein(r.norm, s.norm) === 1);
+						if (near.length === 1 && !sheet.listDict.index.some(s => s.norm && levenshtein(r.norm, s.norm) <= 1)) got = near[0];
+					}
+					if (got) hits.set(got.raw, (hits.get(got.raw) || []).concat(r.index));
+				});
+				if (hits.size !== 1) return;   // 2つの読みが別の名前を指す行は採らない
+				const [name, indexes] = hits.entries().next().value;
+				if (!found.has(name)) found.set(name, { name: name, indexes: [], rowKeys: [] });
+				found.get(name).indexes.push(...indexes);
+				found.get(name).rowKeys.push(key);
+			});
+			return Array.from(found.values()).map(f => Object.assign(f, { stars: pickStarsFromSources(f.indexes, lines) }));
 		}
 
 		/* ------------------------------------------------------------
