@@ -10339,7 +10339,7 @@ await block('exam.html — めろっぷ！【LTC】専用拡張モード（C-101
 	assert(!buttons.off.A && !buttons.off.B && buttons.off.note === '', 'めろっぷ(5): 拡張モードなしで判定した結果にはボタンも注意も出ない', buttons.off);
 	// 見えるボタンの並び（左から A → B → いつもの「★の数をコピー」）
 	assert(await page.evaluate(() => [...document.querySelectorAll('#result-copy-slot > button')].map((b) => b.id).join(',')
-		=== 'melop-copy-btn-A,melop-copy-btn-B,result-copy-btn'), 'めろっぷ(5): ボタンはいつもの「★の数をコピー」の左に並ぶ');
+		=== 'melop-copy-btn-A,melop-copy-btn-B,score-copy-btn,result-copy-btn'), 'めろっぷ(5): ボタンはいつもの「★の数をコピー」の左に並ぶ');
 
 	// (6) 判定の流れ: T104（232）で、新UI ではオフでも Deck (αテスト) へ送るために読み取りと照合を通すようにした。
 	//     コピーのボタンと開発ログの行はオンのときだけ。オンでもいつもの結果・コピーは同じ。
