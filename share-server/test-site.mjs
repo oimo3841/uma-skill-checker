@@ -145,6 +145,7 @@ for (const [br, tool, form, theme] of RUNS) {
 		} else ok(false, tag + ' Deck に登録のボタンが無い');
 		// 因子スコア計算機用のコピー（UmaExam だけ）
 		if (tool === 'exam') {
+			await page.evaluate(() => setScoreMode(true)); await page.waitForTimeout(300); // ボタンは拡張モードを付けている間だけ出る
 			const sb = await page.isVisible('#score-copy-btn');
 			ok(sb, tag + ' 因子スコア計算機用のコピーのボタンが出る');
 			if (sb) { await page.click('#score-copy-btn'); await page.waitForTimeout(800); ok(/因子スコア計算機の(P9|V9)に貼り付けて/.test(await page.textContent('body')), tag + ' 貼るコピーの知らせが出る'); await shot(page, tag + '-score'); }
