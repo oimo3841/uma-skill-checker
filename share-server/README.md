@@ -7,7 +7,7 @@
 | ファイル | 役目 |
 |---|---|
 | `worker.js`・`share/share.js`・`share/validate.js` | 合言葉の番人、`/api/p`（出す・開く・消す）、データの検査、期限切れの掃除 |
-| `wrangler.jsonc` | 設定。`MODE` が `trial` のあいだは合言葉（`PASS_HASH`）が無いと誰も開けない |
+| `wrangler.jsonc` | 設定。`MODE` が `trial` のあいだは合言葉（`PASS_HASH`）が無いと誰も開けない。`PASS_HASH` は合言葉の SHA-256 で、Worker の秘密の値として入れる（リポジトリに書かない） |
 | `build-site.mjs` | 配るファイルを `dist/` に集め、`js/share-config.js` の場所を `api/p` に書き換える（`dist/`・`share/ids.json` は Git に入れない） |
 | `test.mjs` | 手元での検査 |
 

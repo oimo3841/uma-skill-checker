@@ -3,13 +3,13 @@ import { handleShare, cleanup } from './share/share.js';
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const text = (s, status, h = {}) => new Response(s, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...h } });
 
-/** 合言葉（ID は何でもよい）。設定に置くのは、100ビット以上の無作為な合言葉の SHA-256 だけ */
+/** 合言葉（ID は何でもよい）。秘密の値 PASS_HASH に置くのは、100ビット以上の無作為な合言葉の SHA-256 だけ */
 async function passed(req, env) {
 	const m = /^Basic (.+)$/i.exec(req.headers.get('authorization') || '');
 	if (!m) return false;
 	let p;
 	try { p = atob(m[1]); } catch { return false; }
-	p = p.slice(p.indexOf(':') + 1);
+	p = p.slice(p.indexOf(':') + 1).toLowerCase().replace(/\s/g, ''); // 合言葉は小文字だけ。スマホで大文字や空白が混ざっても通す
 	return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(p))) === env.PASS_HASH;
 }
 async function guard(req, env) {
@@ -20,6 +20,8 @@ async function guard(req, env) {
 export default {
 	async fetch(req, env, ctx, now = Date.now()) {
 		const url = new URL(req.url), open = env.MODE === 'public'; // 'public' と書いてあるときだけ開く
+		// 合言葉が暗号化されずに流れないよう、http は合言葉を聞く前に https へ移す（手元の検査は http のまま）
+		if (url.protocol === 'http:' && url.hostname.endsWith('.workers.dev')) { url.protocol = 'https:'; return Response.redirect(url.href, 301); }
 		if (!open) { const stop = await guard(req, env); if (stop) return stop; }
 		if (url.pathname === '/api/p' || url.pathname.startsWith('/api/p/')) return handleShare(req, env, url, now);
 		// html_handling が none なので、入口（/）だけは自分で index.html を返す
