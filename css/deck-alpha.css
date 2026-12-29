@@ -566,28 +566,57 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2026-12-27a"; }
+:root { --deck-alpha-css-version: "2026-12-30a"; }
 
 /* オススメサポの小窓: 1枚を2行（アイコン・名前・種数／得られるスキル）にし、右端に × */
 .sheet .suph { flex-wrap: nowrap; white-space: nowrap; }
-.suph .sel { margin-left: auto; min-height: 32px; font-size: 12px; }
+.suphelp { width: 28px; height: 28px; border: 1px solid var(--gp-ink); background: transparent; color: var(--gp-ink); font-weight: 700; font-size: 12px; }
+.supsets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.supset { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 7px; padding: 4px; min-height: 44px; line-height: 1.25; border: 1px solid var(--gp-ink); background: transparent; color: var(--gp-ink); }
+.supset span { width: 100%; font-size: 11px; }
+.supset b { font: 700 16px/1.2 var(--dk-mono); }
+.supset small { font: 400 11px/1.2 var(--dk-mono); }
+.supset[aria-pressed="true"] { background: var(--gp-sel); color: var(--gp-sel-text); border-color: var(--gp-sel); }
+.suptools { display: flex; gap: 6px; }
+.suptools .supat { flex: 1; min-width: 0; justify-content: flex-start; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
 .supl { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--gp-line); }
 .supc { display: flex; align-items: center; border-bottom: 1px solid var(--gp-line); min-width: 0; }
 .supm { flex: 1; min-width: 0; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 5px 0; min-height: 44px; }
+.supm.one { display: flex; font-size: 13px; }
 .supi { display: flex; flex-direction: column; align-items: center; gap: 1px; grid-row: 1 / span 2; }
 .supi img { width: 20px; height: 20px; object-fit: contain; }
 .supi img + img { width: 22px; height: 14px; }
+.supo { grid-column: 2 / span 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 24px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
 .supn { min-width: 0; display: flex; align-items: baseline; gap: 4px; white-space: nowrap; font-size: 13px; }
 .supn .t { font-size: 10px; color: var(--gp-sub); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .supn b { flex: none; }
-.supg { font: 700 12px/1 var(--dk-mono); }
-.sups { grid-column: 2 / span 2; font-size: 11.5px; line-height: 1.35; }
+.supg { font: 700 12px/1 var(--dk-mono); white-space: nowrap; }
+.sups { grid-column: 2 / span 2; font-size: 11.5px; line-height: 1.7; }
+.supk { padding: 2px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; }
+.supk.pin { font-weight: 700; text-decoration: underline solid; }
+.supk.off { text-decoration: line-through; color: var(--gp-sub); }
 .supx { flex: none; align-self: stretch; width: 44px; margin-right: -10px; background: transparent; border: 0; color: var(--gp-sub); font-size: 18px; }
 .supc .btn { margin: 4px 0; }
-.supr { font-size: 11.5px; line-height: 1.45; color: var(--gp-sub); }
+.supslot { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 36px; margin: 4px 0; border: 1px dashed var(--gp-sub); background: transparent; color: var(--gp-sub); font-size: 13px; }
+.supnone { margin: 0; font-size: 13px; font-weight: 700; }
+.suppins { display: flex; flex-wrap: wrap; gap: 6px; }
+.suppins .btn { min-height: 34px; padding: 0 10px; font-size: 12px; }
+.supfind svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+.suppins .supexb { margin-left: auto; }
+.supr { font-size: 11.5px; line-height: 1.8; color: var(--gp-sub); }
 .supr b { color: var(--gp-ink); margin-right: 6px; }
+.supr .supk { color: var(--gp-sub); }
+.supinfo { font-size: 13px; }
+.supinfo .tg { color: var(--gp-ink); font-weight: 700; }
+.supinfo .muted { opacity: 1; color: var(--gp-sub); font-size: 11px; }
+.supdesc { margin: 0; white-space: pre-line; }
+.supq { width: 100%; min-height: 40px; padding: 0 8px; border: 1px solid var(--gp-ink); border-radius: 0; background: transparent; color: var(--gp-ink); font-size: 16px; }
+.supl.one { max-height: 46vh; overflow: auto; }
+.supstep { display: inline-flex; align-items: center; gap: 10px; }
+.supstep .btn { min-width: 44px; }
+.supchk { display: flex; align-items: center; gap: 8px; min-height: 36px; width: 100%; }
 @media (max-width: 720px) { .sheet .supa .btn { padding: 0 6px; } } /* 4つ並んでも1段 */
-@media (min-width: 721px) { .supl { grid-template-columns: 1fr 1fr; column-gap: 18px; } }
+@media (min-width: 721px) { .supl { grid-template-columns: 1fr 1fr; column-gap: 18px; } .supl.one { grid-template-columns: 1fr; } }
 
 /* 読み取り要確認（親の見出しの「！」と、親の小窓の欄） */
 .vh th { position: relative; }
@@ -633,7 +662,6 @@ details.fold[open] > summary::before { content: "▾"; }
 }
 
 /* オススメサポの見出し: 数と効率（2行）・「種類数｜効率」・枚数 */
-.suph .sup2 { display: inline-flex; flex-direction: column; font: 400 11px/1.25 var(--dk-mono); }
 .sup2 b { font-weight: 400; }
 .suph .supby { margin-left: auto; }
 .suph .supby button { min-height: 32px; padding: 0 8px; font-size: 12px; }
