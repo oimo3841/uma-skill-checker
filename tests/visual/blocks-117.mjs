@@ -87,7 +87,7 @@ export async function register117(env) {
 	});
 
 	/* ── (7) 6つのチェックは2列3行で、スクロールせずに全部見える ── */
-	for (const mode of ['shot', 'video']) for (const [w, h] of [[390, 600], [360, 600]]) {
+	for (const mode of ['shot', 'video']) for (const [w, h] of [[390, 600], [360, 600], [320, 600]]) {
 		await block(`T106(7) ${w}×${h} ${mode === 'shot' ? '静止画' : '動画'}モード: ③の6つのチェックは2列3行で、スクロールせずに下の固定の欄より上に全部見える`, async () => {
 			const sp = await open({ w, h, mode, parts: OFF });
 			const m = await sp.page.evaluate(() => {

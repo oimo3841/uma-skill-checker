@@ -272,4 +272,33 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 			await sp.ctx.close();
 		});
 	}
+	await block('T419(1) UmaStar: 「策略家」と読めた行を「戦略家」に数えない・本物の「戦略家」は今までどおり読む', async () => {
+		const sp = await openPage(browser, base, 'special.html', { width: 1280, height: 900 }, EMPTY);
+		await sp.page.waitForFunction(() => typeof matchWithAllSkillNames === 'function');
+		const CASES = {
+			race: row(1, 2, ['策略家', 92], ['策略家', 88]),
+			raceMixed: row(1, 2, ['策略家', 92], ['第略家', 80]),
+			skill: row(1, 3, ['戦略家', 92], ['戦略家', 90]),
+			skillOff: row(1, 3, ['戦賂家', 90], ['戦略冢', 88]),
+			skillWithRace: row(1, 3, ['策略家', 90], ['戦略家', 88])
+		};
+		const r = await sp.page.evaluate(async (cases) => {
+			await UmaSkillDeckCore.loadSkillEvolutions(false);
+			await UmaSkillDeckCore.loadSkillPtData(false);
+			await loadFactorOnlyNames();
+			const dict = allSkillNamesDictionary(), out = {};
+			for (const k of Object.keys(cases)) {
+				const before = JSON.stringify(cases[k]);
+				const res = matchWithAllSkillNames(cases[k], dict);
+				const hit = res.devOutsideScope.find((o) => o.name === '戦略家');
+				out[k] = { found: res.detectedSkills.has('戦略家') || !!hit, stars: hit ? hit.stars : res.skillStars['戦略家'], kept: JSON.stringify(cases[k]) === before };
+			}
+			return out;
+		}, CASES);
+		for (const k of ['race', 'raceMixed']) assert(!r[k].found, 'T419(1) ' + k + ' は「戦略家」に数えない', r[k]);
+		for (const k of ['skill', 'skillOff', 'skillWithRace']) assert(r[k].found && r[k].stars === 3, 'T419(1) ' + k + ' は「戦略家」★3 と読む', r[k]);
+		assert(Object.values(r).every((x) => x.kept), 'T419(1) 読んだ行そのものは書き換えない');
+		assert(sp.errors.length === 0, 'T419(1) エラー0', sp.errors);
+		await sp.ctx.close();
+	});
 }
