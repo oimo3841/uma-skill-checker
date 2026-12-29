@@ -82,7 +82,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29f"></script>
+	<script src="js/update-log.js?v=2026-12-29g"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29d"></script>
 	<style>
@@ -1083,6 +1083,23 @@
 			--exam-hm-unk-base: #363e4c; --exam-hm-unk-line: #5c6779; --exam-hm-unk-text: #f1f4fa; --exam-hm-gap: #12171f;
 		}
 		.hm-num { display: none; }
+		/* 照合結果の表の「レース因子」。スキルより優先度が低いので、青でなく灰の濃淡で塗る（数字とのコントラストは 4.5 以上）。
+		   見出しが画面の外にあっても見分けられるよう、どの行にも名前の地の色と左の線を付ける */
+		.race-head, .race-row { --race-band: var(--uma-text-faint); --race-band-text: #ffffff; --race-name: var(--uma-surface-muted); --race-star: var(--uma-text-muted); }
+		.race-row {
+			--exam-hm-s1: var(--exam-hm-unk-base); --exam-hm-n1: var(--exam-hm-unk-text); --exam-hm-s2: var(--exam-hm-unk-line); --exam-hm-n2: var(--exam-hm-unk-text);
+			--exam-hm-s3: var(--uma-text-faint); --exam-hm-n3: #ffffff;
+		}
+		:root[data-theme="dark"] :is(.race-head, .race-row) { --race-band: var(--uma-border); --race-band-text: var(--uma-text); --race-name: var(--exam-hm-empty); }
+		:root[data-theme="dark"] .race-row { --exam-hm-n3: #08284a; }
+		#result-drawer .result-table tr.race-head td { padding: 5px 8px; background-color: var(--race-band); color: var(--race-band-text); font-weight: 700; }
+		#result-drawer .result-table tr.race-row td:first-child { background-color: var(--race-name); border-left: 3px solid var(--uma-text-faint); }
+		#result-drawer .result-table tr.race-row td.hm-total { background-color: var(--race-name) !important; }
+		@media (min-width: 640px) {
+			#result-drawer .result-table tr.race-row td.hm-cell { background-color: var(--race-name) !important; }
+			#result-drawer .result-table tr.race-row .star-cell:first-child { color: var(--race-star); }
+			#result-drawer .result-table tr.race-row .star-cell + .star-cell { color: var(--exam-hm-unk-line); }
+		}
 		@media (max-width: 639.98px) {
 			/* Deck (αテスト)へ送る（special と同じ） */
 			#result-drawer #deck-alpha-send-note { margin-bottom: 10px; }
@@ -5124,7 +5141,7 @@
 			let tableHtml = '';
 			let matchCount = 0;
 			const shownSkills = resultSkillList();
-			const addRow = (skill, vals) => {
+			const addRow = (skill, vals, rowClass = '') => {
 				const cells = meta.map((m, idx) => {
 					const borderStyle = m.boundary ? 'border-left:2px solid ' + HUE_HEX[m.hue].borderSoft + ';' : '';
 					return `<td class="hm-cell ${heatClass(vals[idx])}${m.boundary ? ' hm-bd' : ''} text-center" style="background-color:${HUE_HEX[m.hue].tint};${borderStyle}"><span class="hm-st">${starBadge(vals[idx])}</span><span class="hm-num">${heatNumber(vals[idx])}</span></td>`;
@@ -5138,7 +5155,7 @@
 					totalCell = `<td class="hm-total text-center font-bold text-slate-700" style="background-color:var(--exam-total-td-bg);border-left:2px solid var(--exam-total-td-border);">${total}</td>`;
 				}
 
-				tableHtml += `<tr class="transition-colors">
+				tableHtml += `<tr class="transition-colors${rowClass}">
 					<td class="font-medium text-slate-800" title="${escapeHtml(skill)}">${categoryBadge(skill)}${escapeHtml(skill)}</td>
 					${cells}
 					${totalCell}
@@ -5161,8 +5178,8 @@
 			// いちばん下の「レース因子」。表に出している列の誰かが持っている因子だけ（だから「全員未検出」では出ない）
 			const races = currentFilter === 'not-found' ? [] : resultRaceRows(used).filter(r => !query || skillFilterKey(r.name).includes(query));
 			if (races.length) {
-				tableHtml += `<tr class="race-head"><td colspan="${colCount}" class="font-bold text-slate-700" style="background-color:var(--exam-total-td-bg);">レース因子</td></tr>`;
-				races.forEach(r => addRow(r.name, r.vals));
+				tableHtml += `<tr class="race-head"><td colspan="${colCount}">レース因子</td></tr>`;
+				races.forEach(r => addRow(r.name, r.vals, ' race-row'));
 			}
 			if (!tableHtml) {
 				tableHtml = `<tr><td colspan="${colCount}" class="text-center py-6 text-slate-400 text-xs">該当するスキルが見つかりません</td></tr>`;

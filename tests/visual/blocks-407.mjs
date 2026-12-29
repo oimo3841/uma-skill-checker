@@ -2,7 +2,7 @@
 //  (2) 「レース因子」のチェック: 場所・保存と復元・前に保存した設定で開く・スキルの件数とコピーに混ざらない・一覧の小窓
 //  (3) 照合結果の表: いちばん下に、誰かが持っている因子だけ。絞り込み・検索・列の出し入れ・コピー・Deck への受け渡し・照合の回数
 //  (1) レース因子の「策略家」と読めた行を、1字違いの白スキル「戦略家」に数えない。本物の「戦略家」の行は今までどおり読む
-// 壊して NG になることの確かめ: 環境変数 T407_BREAK=drop|rest|head を付けて回すと、その所を外した写しを配る（検査の道具だけ）
+// 壊して NG になることの確かめ: 環境変数 T407_BREAK=drop|rest|head|band を付けて回すと、その所を外した写しを配る（検査の道具だけ）
 // run-smoke.mjs の末尾から register407() で呼ばれる（`npm run test:visual -- --only=T407`）。
 
 import { reloadReady } from './lib/page-ready.mjs';
@@ -11,6 +11,7 @@ import { waitNoticeSettled } from './lib/notice.mjs';
 const BREAKS = {
 	drop: ['if (!raceRows.size) return lines;', 'return lines;'],
 	rest: ['if (!l || !l.rowKey || taken.has(l.rowKey)) return;\r\n\t\t\t\tconst norm = normalizeText(RACE', 'if (!l || !l.rowKey) return;\r\n\t\t\t\tconst norm = normalizeText(RACE'],
+	band: ["addRow(r.name, r.vals, ' race-row')", 'addRow(r.name, r.vals)'],
 	head: ["currentFilter === 'not-found' ? [] : resultRaceRows", 'resultRaceRows']
 };
 const EMPTY = { schemaVersion: 7, records: [], customSkills: [], templates: [], rosters: [] };
@@ -196,4 +197,49 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 		assert(sp.errors.filter((m) => !/Failed to load resource|net::/.test(m)).length === 0, id + ' エラー0', sp.errors);
 		await sp.ctx.close();
 	});
+
+	for (const width of [360, 390, 1280]) {
+		await block('T407(5) UmaExam ' + width + 'px: 照合結果の表のレース因子は、帯・名前の地・灰の濃淡で見分けられ、字が読める・スキルの行は変わらない', async () => {
+			const id = 'T407(5) ' + width + 'px';
+			const sp = await open(width, width < 600 ? 844 : 900);
+			const { page } = sp;
+			const see = (on, theme) => page.evaluate(async ({ on, theme }) => {
+				window.Tesseract = { createWorker: async () => ({ loadLanguage: async () => {}, initialize: async () => {}, setParameters: async () => {}, terminate: async () => {}, recognize: async () => ({ data: { text: '', lines: [] } }) }) };
+				window.UmaOcrPool = null;
+				readGreenFactor = async () => null;
+				readMelopTopRow = async () => ({ found: false, file: null, blue: null, red: null, uniqueStars: null, extraLines: [] });
+				const names = ['右回り○', '左回り○', '東京レース場○', '中山レース場○', '日本ダービー', '有馬記念', '菊花賞', '旅人'];
+				processPersonImages = async (w, files, label) => ({ lines: names.map((text, k) => ({ text, conf: 95, rowKey: '0:' + k, stars: [1, 2, 3, null][k % 4], starsReliable: true })), skipped: [], warned: [], geometry: [null] });
+				if (raceFactorsOn !== on) setRaceFactorsOn(on);
+				document.documentElement.dataset.theme = theme;
+				const file = new File(['x'], '1.png', { type: 'image/png' });
+				const r = captureRun();
+				r.files = r.files.map(() => [file]);
+				await processImages({ run: r });
+				selectResultTab('result');
+				openDrawer('result');
+				setFilter('found');
+				await new Promise((f) => setTimeout(f, 400));
+				const rgb = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+				const lum = (c) => { const [a, b, d] = rgb(c).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * a + 0.7152 * b + 0.0722 * d; };
+				const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return Math.round((x + 0.05) / (y + 0.05) * 100) / 100; };
+				const cs = (e) => getComputedStyle(e), phone = innerWidth < 640;
+				const read = (tr) => { const n = tr.children[0], c = tr.children[1], num = phone ? c.querySelector('.hm-num') : c.querySelector('.star-cell') || c.querySelector('.hm-st span'), t = tr.lastElementChild;
+					return { name: n.textContent.trim(), nameBg: cs(n).backgroundColor, nameText: ratio(cs(n).color, cs(n).backgroundColor), left: cs(n).borderLeftWidth, cellBg: cs(c).backgroundColor, cellColor: cs(num).color, cellText: ratio(cs(num).color, cs(c).backgroundColor), totalText: ratio(cs(t).color, cs(t).backgroundColor), h: Math.round(tr.getBoundingClientRect().height * 10) / 10 }; };
+				const trs = [...document.querySelectorAll('#result-tbody tr')], h = trs.findIndex((x) => x.classList.contains('race-head')), band = h === -1 ? null : trs[h].firstElementChild;
+				return { skills: (h === -1 ? trs : trs.slice(0, h)).map(read), races: h === -1 ? [] : trs.slice(h + 1).map(read), band: band && { bg: cs(band).backgroundColor, text: ratio(cs(band).color, cs(band).backgroundColor), weight: cs(band).fontWeight, h: band.getBoundingClientRect().height }, side: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+			}, { on, theme });
+			for (const theme of ['light', 'dark']) {
+				const off = await see(false, theme), on = await see(true, theme), n = id + ' ' + theme + ' ';
+				assert(off.skills.length === 4 && off.races.length === 0 && JSON.stringify(on.skills) === JSON.stringify(off.skills), n + 'スキルの行の色と高さは、オフのときと同じ', { on: on.skills, off: off.skills });
+				assert(on.races.length === 4 && on.band && on.band.text >= 4.5 && on.band.weight === '700' && ![on.skills[0].nameBg, on.races[0].nameBg].includes(on.band.bg), n + '見出しは、上の行とも下の行とも違う地の太い字の帯', on.band);
+				assert(on.races.every((r) => r.nameBg !== on.skills[0].nameBg && r.left === '3px' && r.nameText >= 4.5 && r.totalText >= 4.5), n + 'どの行も、名前の地がスキルと違い、左に線があり、字が読める', on.races);
+				const cells = on.races.map((r) => (width < 640 ? r.cellBg : r.cellColor)), skillCells = on.skills.slice(0, 3).map((r) => (width < 640 ? r.cellBg : r.cellColor));
+				assert(on.races.slice(0, 3).every((r) => r.cellText >= 4.5) && cells.slice(0, 3).every((c) => !skillCells.includes(c)) && (width >= 640 || new Set(cells.slice(0, 3)).size === 3), n + '★は青（PC は黄）と違う色で、数字が読め、★1〜3の濃さが違う', on.races.map((r) => [r.cellBg, r.cellColor, r.cellText]));
+				assert(!on.side, n + '横スクロールなし');
+			}
+			assert(sp.errors.filter((m) => !/Failed to load resource|net::/.test(m)).length === 0, id + ' エラー0', sp.errors);
+			await sp.ctx.close();
+		});
+	}
 }
