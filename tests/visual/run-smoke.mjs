@@ -207,6 +207,7 @@ import { register193 } from './blocks-193.mjs';
 import { register194 } from './blocks-194.mjs';
 import { register195 } from './blocks-195.mjs';
 import { register231 } from './blocks-231.mjs';
+import { register427 } from './blocks-427.mjs';
 import { register242 } from './blocks-242.mjs';
 import { register245 } from './blocks-245.mjs';
 import { register247 } from './blocks-247.mjs';
@@ -15641,6 +15642,8 @@ await register366({ block, assert, browser, base });
 
 // T387: 実装前の印と、共通イベントの「未確認」（見出しは「T387」）。tests/visual/blocks-387.mjs
 await register387({ block, assert, browser, base, openPage, REPO_ROOT });
+// T427: ①の表で、レースの回りが合わないスキルを取得に数えない。tests/visual/blocks-427.mjs
+await register427({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 await browser.close();
 await close();

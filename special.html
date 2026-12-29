@@ -75,7 +75,7 @@
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-styles.js?v=2026-12-29a"></script>
 	<script src="js/support-engine.js?v=2026-12-27a"></script>
-	<script src="js/uma-skill-deck-core.js?v=2026-12-29b"></script>
+	<script src="js/uma-skill-deck-core.js?v=2026-12-29d"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
@@ -107,7 +107,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-30a"></script>
+	<script src="js/update-log.js?v=2026-12-30b"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30a"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-30a"></script>
@@ -1062,6 +1062,9 @@
 			#result-drawer .result-table.hm-dense th:not(:first-child) { width: 25px; }
 			#result-drawer .result-table.hm-dense th.hm-total-th { width: 30px; }
 		}
+		/* 引き出しの中を下に引いたときに、ページが読み直されて読み取り結果と結合画像が消えないようにする */
+		html:has(.uma-drawer.open) { overscroll-behavior-y: none; }
+		.uma-drawer-body { overscroll-behavior-y: contain; }
 	</style>
 </head>
 <body class="min-h-screen text-slate-800 antialiased selection:bg-green-600 selection:text-white">
