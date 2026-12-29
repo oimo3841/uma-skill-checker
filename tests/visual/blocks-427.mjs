@@ -1,6 +1,5 @@
-// T427（2026-12-29）の検査。UmaStar ①（本育成編成）でレースを選んだとき、回りが合わないスキル（左回りのレースの右回り○など）が「取得」に数えられていた直し。
-// ①の絞り込み（filterPredicateOf）に、レースの回りで発動しえないスキルを足した。レース場（T231）と同じ扱い。回りが決まっていないレースでは外さない。
-// 季節・天気・バ場状態・時間帯・コースの形・特殊ルールは、①では外さない（未決）。この検査は、それらが①に残ることは見ない（決まったら変わるため）。
+// T427（2026-12-29）の検査。UmaStar ①（本育成編成）でレースを選んだとき、そのレースで発動しえないスキル（左回りのレースの右回り○など）が「取得」に数えられていた直し。
+// ①の絞り込み（filterPredicateOf）は、②の追加・オススメサポと同じ raceRejectsSkill を使う（回り・季節・天気・バ場状態・時間帯・コースの形・特殊ルール・レース場）。
 // スキル名・レース名は検査の側に書かない（恒久ルール1。データのタグ・一覧の項目から引く）。
 // 壊して NG になることの確かめ: 環境変数 T427_BREAK=pred を付けて回すと、①の判定から回りを外した写しを配る。
 // run-smoke.mjs の末尾から register427() で呼ばれる。
@@ -9,7 +8,7 @@ import { reloadReady } from './lib/page-ready.mjs';
 const EMPTY = { schemaVersion: 7, records: [], customSkills: [], templates: [], rosters: [] };
 const DIRECTIONS = ['right_turn', 'left_turn'];
 const BREAKS = {
-	pred: ['js/uma-skill-deck-core.js', "if (dirOn && raceEnvRejectsSkill(s, race, 'direction')) return false;", '']
+	pred: ['js/uma-skill-deck-core.js', 'if (raceOn && raceRejectsSkill(s, race)) return false;', '']
 };
 
 export async function register427(env) {
@@ -71,6 +70,32 @@ export async function register427(env) {
 		assert(count(straight, 'right_turn') > 0 && count(straight, 'left_turn') > 0, 'T427 ①の表: 回りの無いレースでは、回りのスキルは外れない', straight.filter((r) => r.dir));
 		const back = await rowsWith(null);
 		assert(back.map((r) => r.id).join(',') === all.map((r) => r.id).join(','), 'T427 ①の表: 指定なしに戻すと元どおり', { before: all.length, after: back.length });
+		// 一覧の実データのレース: ①の行は、指定なしの行のうち②の判定（raceBlocksSkill）に当たらないものだけ（前段として残る白は数えない）
+		const races = await page.evaluate(async () => { await UmaSkillDeckCore.loadUpcomingRaces(); return UmaSkillDeckCore.getUpcomingRaces().filter((r) => r.selectable !== false); });
+		let dropped = 0;
+		const kinds = new Set();
+		for (const race of races) {
+			const got = (await rowsWith(race)).map((r) => r.id);
+			const bad = await page.evaluate(({ got, all, race }) => {
+				const C = UmaSkillDeckCore;
+				const out = all.filter((id) => got.indexOf(id) === -1);
+				return { left: got.filter((id) => C.raceBlocksSkill(C.findSkill(id), race)), wrong: out.filter((id) => !C.raceBlocksSkill(C.findSkill(id), race)),
+					envs: out.flatMap((id) => (C.findSkill(id).tags.environment || [])) };
+			}, { got, all: all.map((r) => r.id), race });
+			dropped += all.length - got.length;
+			bad.envs.forEach((e) => kinds.add(e.split('_')[0]));
+			assert(bad.left.length === 0 && bad.wrong.length === 0, 'T427 ①の表: 実データのレース ' + race.id + ' では、②で選べないスキルの行だけが外れる', bad);
+		}
+		assert(races.length >= 3 && dropped > 0 && kinds.has('season'), 'T427 前提: 実データのレースで行が外れ、季節の条件も含まれる', { races: races.length, dropped, kinds: Array.from(kinds) });
+		// 保存したレースのまま開き直しても同じ
+		const race = races.find((r) => r.venue);
+		const beforeReload = (await rowsWith(race)).map((r) => r.id).join(',');
+		await reloadReady(page);
+		for (let i = 0; i < 3; i++) if (await page.isVisible('#ui-notice').catch(() => false)) await page.click('[data-act="notice-ok"]');
+		await page.waitForSelector('#deck-roster-panel .usd-roster-grow[data-skill-id]', { timeout: 15000 });
+		await page.waitForTimeout(1000);
+		const afterReload = await page.evaluate(() => Array.from(document.querySelectorAll('#deck-roster-panel .usd-roster-grow[data-skill-id]')).map((e) => e.getAttribute('data-skill-id')).join(','));
+		assert(afterReload === beforeReload, 'T427 ①の表: 開き直しても同じ行', { beforeReload, afterReload });
 		await sp.ctx.close();
 	});
 }
