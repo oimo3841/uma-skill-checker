@@ -246,6 +246,7 @@ import { register394 } from './blocks-394.mjs';
 import { register397 } from './blocks-397.mjs';
 import { register407 } from './blocks-407.mjs';
 import { register407b } from './blocks-407b.mjs';
+import { register411 } from './blocks-411.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -10339,7 +10340,7 @@ await block('exam.html — めろっぷ！【LTC】専用拡張モード（C-101
 	assert(!buttons.off.A && !buttons.off.B && buttons.off.note === '', 'めろっぷ(5): 拡張モードなしで判定した結果にはボタンも注意も出ない', buttons.off);
 	// 見えるボタンの並び（左から A → B → いつもの「★の数をコピー」）
 	assert(await page.evaluate(() => [...document.querySelectorAll('#result-copy-slot > button')].map((b) => b.id).join(',')
-		=== 'melop-copy-btn-A,melop-copy-btn-B,result-copy-btn'), 'めろっぷ(5): ボタンはいつもの「★の数をコピー」の左に並ぶ');
+		=== 'melop-copy-btn-A,melop-copy-btn-B,score-copy-btn,result-copy-btn'), 'めろっぷ(5): ボタンはいつもの「★の数をコピー」の左に並ぶ');
 
 	// (6) 判定の流れ: T104（232）で、新UI ではオフでも Deck (αテスト) へ送るために読み取りと照合を通すようにした。
 	//     コピーのボタンと開発ログの行はオンのときだけ。オンでもいつもの結果・コピーは同じ。
@@ -15631,6 +15632,8 @@ await register394({ block, assert, browser, base, openPage, seedSpecialResults, 
 await register407({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T407: tests/visual/blocks-407b.mjs
 await register407b({ block, assert, browser, base, openPage });
+// T411: tests/visual/blocks-411.mjs
+await register411({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 // T397: 結合画像の共有コード（見出しは「T397」）。tests/visual/blocks-397.mjs
 await register397({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
