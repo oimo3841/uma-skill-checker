@@ -179,8 +179,11 @@ export async function register397({ block, assert, browser, base, openPage, fs, 
 			const corner = await page.evaluate(() => { const c = document.querySelector('#vc').getBoundingClientRect(), n = document.querySelector('#vc .cnt span').getBoundingClientRect(), b = document.querySelector('#vc .share-add').getBoundingClientRect(); return { c: [c.top, c.right, c.bottom], n: [n.top, n.right], b: [b.top, b.right, b.bottom, b.left] }; });
 			assert(corner.n[0] >= corner.c[0] && corner.b[0] >= corner.c[0] && corner.b[1] <= corner.c[1] && corner.b[2] <= corner.c[2] && corner.b[3] >= corner.n[1], tag + '「＋親」と人数が角の中に収まって重ならない', corner);
 			if (shots) await page.screenshot({ path: path.join(shots, file + '-corner.png') });
+			// スマホで引き出しが開いている間の1回目のタップは、閉じるだけ（今の Deck の決まり）。閉じてから押す
+			if (width < 640 && (await page.isVisible('#shareAddBtn'))) await page.click('[data-tab="parent"]');
 			await page.click('#vc .share-add');
-			assert((await page.textContent('#sheetTitle')) === '親を追加', tag + '「＋親」で小窓が開く');
+			const opened = await page.evaluate(() => ({ t: (document.querySelector('#sheetTitle') || {}).textContent, hidden: document.querySelector('#sheet').hidden, html: document.querySelector('#sheetIn').innerHTML.slice(0, 200) }));
+			assert(opened.t === '親を追加' && !opened.hidden, tag + '「＋親」で小窓が開く', opened);
 			await page.click('#sheetIn [data-close]');
 			await page.evaluate((c) => sessionStorage.setItem('umaShare:open', c), CODE);
 			await page.reload();
