@@ -29,6 +29,7 @@ export async function register411({ block, assert, browser, base, openPage, fs, 
 		readGreenFactor = async () => { const i = order[g++]; return green[i] || null; };
 		readMelopTopRow = async () => { const i = order[t++]; return { found: true, file: '1.png', uniqueStars: 1, extraLines: right[i] || [], blue: null, red: null }; };
 		processPersonImages = async (w, files, label) => ({ lines: JSON.parse(JSON.stringify(lines[PERSON_LABELS.indexOf(label)] || [])), skipped: [], warned: [], geometry: [null] });
+		setScoreMode(true);
 		setRaceFactorsOn(races);
 		setOtherFactorsOn(others);
 		const file = new File(['x'], '1.png', { type: 'image/png' });
@@ -95,6 +96,60 @@ export async function register411({ block, assert, browser, base, openPage, fs, 
 			await run(page, { lines: { 3: [row(0, 3, '有馬記念')] } });
 			const onlyB = await press(page);
 			assert(cols(onlyB.text).widths.join() === '6' && onlyB.toast === 'V9' && filled(cols(onlyB.text).person(0)).join() === '有馬記念:3', id + ' 親Bだけ: 6列で V9 を知らせる', onlyB.toast);
+			assert(sp.errors.filter((m) => !/Failed to load resource|net::/.test(m)).length === 0, id + ' エラー0', sp.errors);
+			await sp.ctx.close();
+		});
+	}
+
+	for (const width of [320, 390, 1280]) {
+		await block('T411(3) UmaExam ' + width + 'px: 因子スコア計算機用拡張モードは、めろっぷのモードと択一・2つの因子にチェックを入れる・ボタンはモードの間だけ', async () => {
+			const id = 'T411(3) ' + width + 'px';
+			const sp = await open(width, width < 600 ? 844 : 900);
+			const { page } = sp;
+			const read = () => page.evaluate(() => {
+				const v = (x) => document.getElementById(x).checked;
+				const note = document.getElementById('result-stale-note');
+				return { mode: [v('opt-melop'), v('opt-score')].join(), factors: [v('race-factors-all'), v('other-factors-all')].join(),
+					stored: [localStorage.getItem('uma-exam-melop-mode'), localStorage.getItem('uma-exam-score-mode')].join(),
+					btn: !document.getElementById('score-copy-btn').hidden, melopBtn: !document.getElementById('melop-copy-btn-A').hidden,
+					stale: !note.hidden && note.textContent.includes('①のスキルを変えました'), side: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+			});
+			const reload = async () => {
+				await page.reload({ waitUntil: 'load' });
+				await page.waitForFunction(() => typeof processImages === 'function' && skillList.length > 0);
+				await waitNoticeSettled(page);
+				if (await page.evaluate(() => uiNoticeOpen)) await page.keyboard.press('Escape');
+			};
+			const click = async (x) => { await page.evaluate(() => selectStepTab(2)); await page.click('label:has(#' + x + ')'); };
+			const first = await read();
+			assert(first.mode === 'false,false' && first.factors === 'false,false' && !first.btn, id + ' 初めは2つともオフで、ボタンは出ない', first);
+			await click('opt-score');
+			const on = await read();
+			assert(on.mode === 'false,true' && on.factors === 'true,true' && on.stored.endsWith(',1') && !on.side, id + ' 付けると、レース因子・その他因子の両方にチェックが入る', on);
+			await click('opt-melop');
+			const melop = await read();
+			assert(melop.mode === 'true,false' && melop.stored === '1,0' && melop.factors === 'true,true', id + ' めろっぷを付けると外れる（因子のチェックは残る）', melop);
+			await click('opt-score');
+			const back = await read();
+			assert(back.mode === 'false,true' && back.stored === '0,1', id + ' 付け直すと、めろっぷが外れる', back);
+			await page.evaluate(() => setOtherFactorsOn(false));
+			await reload();
+			const kept = await read();
+			assert(kept.mode === 'false,true' && kept.factors === 'true,false', id + ' 開き直しても、モードと、外した因子はそのまま', kept);
+			await click('opt-score');
+			const off = await read();
+			assert(off.mode === 'false,false' && off.factors === 'true,false', id + ' 両方オフにできる。外しても因子のチェックは残る', off);
+			// 読み取ったあとに付ける（因子をまだ読んでいない）
+			await page.evaluate(() => { setRaceFactorsOn(false); });
+			await run(page, { lines: { 0: [row(0, 2, '日本ダービー'), row(1, 3, '右回り○')] }, races: false, others: false });
+			await page.evaluate(() => setScoreMode(false));
+			const read0 = await read();
+			assert(!read0.btn && !read0.stale, id + ' モードを外している間は、ボタンも知らせも出ない', read0);
+			await page.evaluate(() => setScoreMode(true));
+			const late = await read();
+			assert(late.btn && late.stale && late.factors === 'true,true' && !late.melopBtn && !late.side, id + ' 読み取ったあとに付けると、ボタンと「もう一度OCR」の知らせが出る', late);
+			const got = await press(page);
+			assert(got.text.includes('日本ダービー\t2') && !(got.note || []).some((x) => x.includes('入っていません')), id + ' 読み直す前でも、コピーにはレース因子が入る', got.note);
 			assert(sp.errors.filter((m) => !/Failed to load resource|net::/.test(m)).length === 0, id + ' エラー0', sp.errors);
 			await sp.ctx.close();
 		});
