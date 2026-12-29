@@ -33,3 +33,5 @@ CLAUDE.md
 share-server/dist/
 share-server/.wrangler/
 share-server/share/ids.json
+# 関連リンクの中身。紹介する方の返事がまだの間は、公開リポジトリに載せない（非公開の場所にだけ置く）。
+share-server/private/

@@ -1,31 +1,65 @@
-// サーバーのある場所に置くファイルを share-server/dist に作り、受け取ってよい番号の一覧（share/ids.json）も作る。
-// 製品のファイルはそのまま写し、js/share-config.js だけを「この場所にサーバーがある」に書き換える。
+// サーバーのある場所（新しいサイト）に置くファイルを share-server/dist に作り、受け取ってよい番号の一覧（share/ids.json）も作る。
+// 製品のファイルは変えずに写し、新しいサイトだけのもの（site/）を足す。
 //   node share-server/build-site.mjs
+// 検査用に住所を変えるとき: NEW_URL・OLD_URL（どちらも終わりは /）、DIST
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, '..');
-const dist = path.join(here, 'dist');
+const dist = process.env.DIST || path.join(here, 'dist');
+const NEW_URL = process.env.NEW_URL || 'https://uma-tools.oimo3841.workers.dev/';
+const OLD_URL = process.env.OLD_URL || 'https://oimo3841.github.io/uma-skill-checker/';
 const DIRS = ['css', 'js', 'data', 'img', 'third_party'];
-const FILES = ['index.html', 'special.html', 'exam.html', 'deck-alpha.html', 'deck-alpha-register.html', 'uma-skill-deck.html', 'uma-skill-deck-skills.json'];
+const FILES = ['index.html', 'special.html', 'exam.html', 'deck-alpha.html', 'deck-alpha-register.html', 'uma-skill-deck.html', 'card-event-input.html', 'uma-skill-deck-skills.json'];
+// 使われ方の記録を足すページと、記録の上の名前
+const PAGES = { 'special.html': 'special', 'exam.html': 'exam', 'deck-alpha.html': 'deck', 'deck-alpha-register.html': 'deck-reg', 'uma-skill-deck.html': 'other', 'card-event-input.html': 'other' };
+const MENU_PAGES = ['special.html', 'exam.html', 'deck-alpha.html']; // 「ツール切り替え」に項目を足すページ
+const SITE = ['404.html', 'data.html', 'data.js', 'move.html', 'move.js', 'move-core.js', 'move.css', 'robots.txt'];
+
+const rd = (p) => JSON.parse(fs.readFileSync(path.join(repo, p), 'utf8'));
+const write = (p, s) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
+const change = (file, from, to) => {
+	const src = fs.readFileSync(file, 'utf8'), out = src.replace(from, to);
+	if (out === src) throw new Error(path.basename(file) + ' の形が変わっている');
+	fs.writeFileSync(file, out);
+};
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
-for (const d of DIRS) if (fs.existsSync(path.join(repo, d))) fs.cpSync(path.join(repo, d), path.join(dist, d), { recursive: true });
+for (const d of DIRS) if (fs.existsSync(path.join(repo, d))) fs.cpSync(path.join(repo, d), path.join(dist, d), { recursive: true, filter: (s) => !s.endsWith('styleguide.html') });
 for (const f of FILES) fs.copyFileSync(path.join(repo, f), path.join(dist, f));
-fs.copyFileSync(path.join(here, 'site/robots.txt'), path.join(dist, 'robots.txt'));
+for (const f of SITE) fs.copyFileSync(path.join(here, 'site', f), path.join(dist, f));
 
-const cfg = path.join(dist, 'js/share-config.js');
-const src = fs.readFileSync(cfg, 'utf8');
-const on = src.replace("window.UMA_SHARE_API = '';", "window.UMA_SHARE_API = 'api/p';");
-if (on === src) throw new Error('js/share-config.js の形が変わっている');
-fs.writeFileSync(cfg, on);
+// 新しいサイトにはサーバーがあるので、共有コードを出せるようにする
+change(path.join(dist, 'js/share-config.js'), "window.UMA_SHARE_API = '';", "window.UMA_SHARE_API = 'api/p';");
 
-const rd = (p) => JSON.parse(fs.readFileSync(path.join(repo, p), 'utf8'));
+// 使われ方の記録の部品。送れる名前は usage-names.json のものだけ
+write(path.join(dist, 'site/usage.js'), fs.readFileSync(path.join(here, 'site/usage.js'), 'utf8').replace('__NAMES__', JSON.stringify(Object.keys(rd('share-server/site/usage-names.json')))));
+for (const f of ['hooks.js', 'menu.js']) fs.copyFileSync(path.join(here, 'site', f), path.join(dist, 'site', f));
+write(path.join(dist, 'move-config.js'), 'window.UMA_OLD = ' + JSON.stringify({ origin: new URL(OLD_URL).origin, url: OLD_URL + 'special.html' }) + ';\n');
+
+// 関連リンクの中身は Git に入れていない（紹介する方の返事がまだのため）。無ければ、項目を出さない
+const linksFile = path.join(here, 'private/links.json');
+const links = fs.existsSync(linksFile) ? JSON.parse(fs.readFileSync(linksFile, 'utf8')) : null;
+if (links) write(path.join(dist, 'site/links.js'), 'window.UMA_LINKS = ' + JSON.stringify(links) + ';\n');
+else console.warn('注意: private/links.json が無いので、関連リンクは出ません');
+
+for (const [f, page] of Object.entries(PAGES)) {
+	const tags = ['<script src="site/usage.js" data-page="' + page + '"></script>'];
+	if (page !== 'other') tags.push('<script src="site/hooks.js"></script>');
+	if (MENU_PAGES.includes(f)) { if (links) tags.push('<script src="site/links.js"></script>'); tags.push('<script src="site/menu.js"></script>'); }
+	change(path.join(dist, f), /<\/body>(?![\s\S]*<\/body>)/, () => tags.join('\n') + '\n</body>');
+}
+// X などの紹介カードと正規の住所は、新しいサイトを指す
+for (const f of FILES.filter((x) => x.endsWith('.html'))) {
+	const p = path.join(dist, f);
+	fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replaceAll('https://oimo3841.github.io/uma-skill-checker/', NEW_URL));
+}
+
 const ext = rd('data/extended-skills.json');
-fs.writeFileSync(path.join(here, 'share/ids.json'), JSON.stringify({
+write(path.join(here, 'share/ids.json'), JSON.stringify({
 	uma: rd('data/training-umamusume.json').entries.map((e) => e.id),
 	skills: [...rd('uma-skill-deck-skills.json').skills, ...(ext.entries || ext.skills), ...rd('data/scenario-inheritance-factors.json').entries].map((e) => String(e.id)),
 	genes: rd('data/aptitude-genes.json').entries.map((e) => e.id),

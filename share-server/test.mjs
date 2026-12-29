@@ -5,8 +5,8 @@ const root = path.dirname(fileURLToPath(import.meta.url)), W = process.env.WRANG
 if (!W) throw new Error('WRANGLER に wrangler の bin/wrangler.js を指定する');
 execFileSync(process.execPath, [path.join(root, 'build-site.mjs')]);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'uma-share-'));
-for (const d of ['share', 'dist']) fs.cpSync(path.join(root, d), path.join(tmp, d), { recursive: true });
-fs.copyFileSync(path.join(root, 'worker.js'), path.join(tmp, 'worker.js'));
+for (const d of ['share', 'dist', 'site']) fs.cpSync(path.join(root, d), path.join(tmp, d), { recursive: true });
+for (const f of ['worker.js', 'usage.js']) fs.copyFileSync(path.join(root, f), path.join(tmp, f));
 const base = JSON.parse(fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
 const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
 

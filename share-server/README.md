@@ -21,4 +21,4 @@ WRANGLER=<wrangler の bin/wrangler.js> node share-server/test.mjs
 
 ## 公開するときに変える所
 
-- `wrangler.jsonc` の `run_worker_first` を `["/", "/api/*"]` に変え、`MODE` を `public` にする（`/` を外せないのは、`worker.js` が入口の画面を返しているため）。
+- `wrangler.jsonc` の `run_worker_first` を `["/", "/api/*", "/usage"]` に変え、`MODE` を `public` にする（`/` を外せないのは、`worker.js` が入口の画面を返しているため）。

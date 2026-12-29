@@ -1,5 +1,6 @@
-// 共有コードのサーバー。仕事は、非公開の間の合言葉・共有コード（share/）・それ以外はファイルをそのまま返す。
+// サイトのサーバー。仕事は、非公開の間の合言葉・共有コード（share/）・使われ方の記録と集計（usage.js）・それ以外はファイルをそのまま返す。
 import { handleShare, cleanup } from './share/share.js';
+import { record, report } from './usage.js';
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const text = (s, status, h = {}) => new Response(s, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...h } });
 
@@ -22,8 +23,11 @@ export default {
 		const url = new URL(req.url), open = env.MODE === 'public'; // 'public' と書いてあるときだけ開く
 		// 合言葉が暗号化されずに流れないよう、http は合言葉を聞く前に https へ移す（手元の検査は http のまま）
 		if (url.protocol === 'http:' && url.hostname.endsWith('.workers.dev')) { url.protocol = 'https:'; return Response.redirect(url.href, 301); }
-		if (!open) { const stop = await guard(req, env); if (stop) return stop; }
-		if (url.pathname === '/api/p' || url.pathname.startsWith('/api/p/')) return handleShare(req, env, url, now);
+		// 集計の画面は、公開したあとも合言葉の後ろに置く
+		if (!open || url.pathname === '/usage') { const stop = await guard(req, env); if (stop) return stop; }
+		if (url.pathname === '/usage') return report(env, now);
+		if (url.pathname === '/api/u') return record(req, env, url, now);
+		if (url.pathname === '/api/p'|| url.pathname.startsWith('/api/p/')) return handleShare(req, env, url, now);
 		// html_handling が none なので、入口（/）だけは自分で index.html を返す
 		const res = await env.ASSETS.fetch(url.pathname === '/' ? new Request(new URL('/index.html', url), req) : req);
 		if (open) return res;

@@ -1,0 +1,12 @@
+{
+  "in_image": "画像を選んで入れた", "in_video": "動画を入れた（βテスト）", "in_window": "ウィンドウから取り込んだ",
+  "imgs_1_3": "画像 1〜3枚", "imgs_4_9": "画像 4〜9枚", "imgs_10": "画像 10枚以上",
+  "ocr_start": "読み取りを始めた", "ocr_done": "読み取りが終わった", "stitch_start": "画像結合を始めた", "stitch_done": "画像結合が終わった",
+  "saved": "結合画像を保存した", "deck_send": "Deck に送った",
+  "fail_ocr": "読み取りの失敗", "fail_stitch": "画像結合の失敗", "fail_video": "動画の失敗", "fail_window": "ウィンドウの取り込みの失敗",
+  "sec_10": "かかった時間 10秒まで", "sec_30": "かかった時間 30秒まで", "sec_60": "かかった時間 60秒まで", "sec_over": "かかった時間 60秒より長い",
+  "copy": "結果をコピーした", "stitch_set": "結合画像の設定を開いた", "stitch_color": "結合画像の色を選ぶ画面を開いた", "osusume": "オススメサポを開いた", "eff": "効率を指定を使った",
+  "deck_reg_open": "Deck の登録の画面を開いた", "deck_reg_done": "Deck に登録した", "deck_b": "親Bのおすすめを開いた", "deck_pair": "2組を探すを開いた", "deck_plan": "本育成設計を使った", "deck_out": "データ出力をした",
+  "code_make": "親のコードを出した", "code_open": "親のコードを開いた", "code_add": "親のコードから Deck に追加した",
+  "move_done": "データの引き継ぎが終わった", "move_fail": "データの引き継ぎの失敗"
+}
