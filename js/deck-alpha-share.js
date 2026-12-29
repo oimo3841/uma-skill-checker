@@ -1,0 +1,184 @@
+/* js/deck-alpha-share.js — Deck の「コードで追加」（親(列)の引き出し）と、この端末が出したコードの一覧。
+ * data-next で js/deck-alpha.js のあと、share-config → share-core → share-mark → deck-alpha-send → これ、の順に読む。
+ * 追加は「Deck に登録する」と同じ処理（js/deck-alpha-send.js の apply）。持ち主は「フレンド」で、セットの一覧は変えない。
+ * 共有コードのサーバーの場所が無ければ、何も足さない。
+ */
+(function () {
+	'use strict';
+	const DECK_SHARE_JS_VERSION = '2026-12-29a';
+	const S = window.UmaShare, K = window.DeckAlpha;
+	if (!S || !S.enabled || !K) return;
+
+	const TEXT = {
+		add: 'コードで追加',
+		input: 'コードを入力',
+		open: '開く',
+		image: '画像を選ぶ',
+		close: '閉じる',
+		back: '戻る',
+		put: 'Deck に追加',
+		mine: '出したコード',
+		remove: '消す',
+		reading: '読み取り中…',
+		noMark: '画像からコードを読めませんでした。コードを入力してください。',
+		badCode: 'コードは8文字です。',
+		notFound: 'このコードは開けません。',
+		failOpen: '開けませんでした。もう一度押してください。',
+		added: '追加しました',
+		merged: '登録済みの親を更新しました',
+		undo: '元に戻す',
+		undone: '取り消しました',
+		undoFail: '取り消せませんでした',
+		addFail: '追加できませんでした。もう一度押してください。',
+		removed: 'コードを消しました',
+		removeFail: 'コードを消せませんでした',
+	};
+	const CSS = `
+.share-in { text-transform: uppercase; letter-spacing: .12em; font-family: var(--dk-mono); }
+.share-err { margin: 0; font-weight: 700; font-size: 13px; }
+.share-err:empty { display: none; }
+.share-mine h3 { margin: 6px 0 0; font-size: 12px; color: var(--gp-sub); }
+.share-mine .list .btn { flex: none; }
+.share-code { font-family: var(--dk-mono); font-weight: 700; letter-spacing: .08em; }
+.share-person { border-bottom: 1px solid var(--gp-line); padding-bottom: 8px; font-size: 13px; }
+.share-person b { font-size: 14px; }
+.share-person p { margin: 3px 0 0; }
+.share-person .muted { font-size: 12px; }
+`;
+	const style = document.createElement('style');
+	style.textContent = CSS;
+	document.head.appendChild(style);
+
+	const ui = () => window.__deckAlphaUI;
+	const $ = (s) => document.querySelector('#sheetIn ' + s);
+	const esc = K.esc;
+	const file = document.createElement('input');
+	file.type = 'file';
+	file.accept = 'image/*';
+	file.hidden = true;
+	file.id = 'shareFile';
+	document.body.appendChild(file);
+
+	/* ---------- 入口の小窓 ---------- */
+	function mineHtml() {
+		const items = S.list();
+		if (!items.length) return '';
+		return '<div class="share-mine"><h3>' + TEXT.mine + '</h3><div class="list">' + items.map((x) => {
+			const d = new Date(x.at || 0);
+			return '<div data-mine="' + esc(x.code) + '"><span><span class="share-code">' + esc(x.code) + '</span> ' + esc(x.uma ? K.charaName(x.uma) : '') + ' <span class="muted small">' + (d.getMonth() + 1) + '/' + d.getDate() + '</span></span><button class="btn" type="button" data-remove="' + esc(x.code) + '">' + TEXT.remove + '</button></div>';
+		}).join('') + '</div></div>';
+	}
+	function openAdd(message) {
+		const u = ui();
+		u.openSheet('<h2 id="sheetTitle">' + TEXT.add + '</h2><input class="txt share-in" id="shareCode" type="text" maxlength="12" placeholder="' + TEXT.input + '" aria-label="' + TEXT.input + '" autocomplete="off" autocapitalize="characters" spellcheck="false" />' +
+			'<p class="share-err" id="shareErr" role="alert">' + esc(message || '') + '</p>' + mineHtml() +
+			'<div class="acts"><button class="btn pri" type="button" data-open-code>' + TEXT.open + '</button><button class="btn" type="button" data-image>' + TEXT.image + '</button><button class="btn" type="button" data-close>' + TEXT.close + '</button></div>', '[data-close]');
+		const input = $('#shareCode');
+		$('[data-open-code]').onclick = () => show(input.value);
+		input.onkeydown = (e) => { if (e.key === 'Enter') show(input.value); };
+		$('[data-image]').onclick = () => { file.value = ''; file.click(); };
+		document.querySelectorAll('#sheetIn [data-remove]').forEach((b) => { b.onclick = () => removeCode(b.dataset.remove); });
+		bindClose();
+	}
+	function bindClose() { document.querySelectorAll('#sheetIn [data-close]').forEach((b) => { b.onclick = () => ui().closeSheet(); }); }
+	const setError = (t) => { const e = $('#shareErr'); if (e) e.textContent = t; };
+
+	file.addEventListener('change', async () => {
+		const f = file.files && file.files[0];
+		if (!f) return;
+		setError(TEXT.reading);
+		const code = await window.UmaShareMark.readFile(f);
+		if (!$('#shareCode')) return; // 読んでいるあいだに閉じた
+		if (!code) { setError(TEXT.noMark); return; }
+		$('#shareCode').value = code;
+		show(code);
+	});
+
+	/* ---------- 中身を見る ---------- */
+	let opening = false;
+	async function show(value) {
+		if (opening) return;
+		const code = S.normalize(value);
+		if (!code) { setError(TEXT.badCode); return; }
+		opening = true;
+		setError('');
+		const r = await S.open(code);
+		opening = false;
+		if (!$('#shareCode')) return;
+		if (!r.d || !r.d.p || !Array.isArray(r.d.gp)) { setError(r.error === 'notfound' ? TEXT.notFound : TEXT.failOpen); return; }
+		preview(code, r.d);
+	}
+	const star = (v) => K.starText(v);
+	function personHtml(label, o) {
+		const skills = Object.keys(o.skills || {});
+		const names = skills.map((id) => esc(K.skill(id).name) + '<span class="st">' + star(o.skills[id]) + '</span>').join('、');
+		const genes = Object.keys(o.genes || {}).map((id) => esc((K.GENES.get(id) || { name: id }).name) + '<span class="st">' + star(o.genes[id]) + '</span>').join('、');
+		const factor = [o.blue ? K.blueText(o.blue) : '', o.red ? K.redText(o.red) : '', o.green != null ? '固有' + star(o.green) : ''].filter(Boolean).join('・');
+		return '<div class="share-person"><b>' + label + '：' + esc(K.fullName(o.uma)) + '</b>' + (factor ? '<p>' + esc(factor) + '</p>' : '') +
+			(genes ? '<p class="muted">' + genes + '</p>' : '') + '<p class="muted">スキル' + skills.length + '種' + (skills.length ? '：' + names : '') + '</p></div>';
+	}
+	function preview(code, d) {
+		const u = ui();
+		u.openSheet('<h2 id="sheetTitle">' + TEXT.add + '<span class="sub share-code">' + esc(code) + '</span></h2>' +
+			personHtml('親', d.p) + d.gp.map((g, i) => personHtml('祖' + (i + 1), g)).join('') +
+			'<div class="acts"><button class="btn" type="button" data-again>' + TEXT.back + '</button><button class="btn pri" type="button" data-put>' + TEXT.put + '</button><button class="btn" type="button" data-close>' + TEXT.close + '</button></div>', '[data-put]');
+		$('[data-again]').onclick = () => openAdd();
+		$('[data-put]').onclick = async (e) => { e.currentTarget.disabled = true; await put(d); };
+		bindClose();
+	}
+
+	/* ---------- 追加する ---------- */
+	const toSend = (o) => ({ uma: o.uma && K.costume(o.uma) ? o.uma : null, green: o.green != null ? [null, o.green] : null, greenCands: null, blue: o.blue || null, red: o.red || null, skills: Object.assign({}, o.skills), genes: Object.assign({}, o.genes), sheet: {}, img: null });
+	async function put(d) {
+		const u = ui(), send = window.UmaDeckSend, mode = u.state.mode;
+		let r;
+		try {
+			const { doc, settings } = await send.loadDoc();
+			const before = Object.assign({}, settings);
+			const ocr = { from: 'star', send: [], persons: [d.p].concat(d.gp).map(toSend) };
+			const persons = ocr.persons.map((o, i) => send.prepPerson(doc, o, i));
+			r = await send.apply({ doc: doc, settings: settings, ocr: ocr, scope: persons.length > 1 ? 'fam' : 'one', setKey: 'none', styles: [], owner: 'friend', persons: persons, check: false });
+			// 今の表を切り替えない。UmaExam 用の表を見ているときは、そこにも出す
+			await K.store.putMeta('settings', before);
+			if (mode === 'exam' && doc.exam && !(r.parent.sets || []).includes('exam')) { r.parent.sets = (r.parent.sets || []).concat('exam'); await K.store.putParents([r.parent]); }
+		} catch (e) {
+			console.warn('コードの親を追加できません', e);
+			u.toast(TEXT.addFail);
+			const b = $('[data-put]'); if (b) b.disabled = false;
+			return;
+		}
+		K.bumpRev();
+		await u.reload();
+		u.toast(r.merged ? TEXT.merged : TEXT.added, {
+			label: TEXT.undo,
+			run: async () => {
+				let ok = false;
+				try { ok = await K.undoLast(r.undoId); } catch (e) { /* 下の知らせ */ }
+				await u.reload();
+				u.toast(ok ? TEXT.undone : TEXT.undoFail);
+			},
+		});
+	}
+
+	/* ---------- 出したコードを消す（即実行＋元に戻す） ---------- */
+	function removeCode(code) {
+		const u = ui();
+		S.removeLater(code, (ok) => {
+			if (!ok) u.toast(TEXT.removeFail);
+			if ($('#shareCode')) openAdd();
+		});
+		const row = () => document.querySelector('#sheetIn [data-mine="' + code + '"]');
+		if (row()) row().hidden = true;
+		u.toast(TEXT.removed, { label: TEXT.undo, run: () => { if (S.cancelRemove(code) && row()) row().hidden = false; } });
+	}
+
+	/* ---------- 親(列)の引き出しの入口 ---------- */
+	const pane = document.querySelector('.pane[data-pane="parent"]');
+	const line = document.createElement('div');
+	line.className = 'it';
+	line.innerHTML = '<span class="opts"><button class="btn" type="button" id="shareAddBtn">' + TEXT.add + '</button></span>';
+	pane.appendChild(line);
+	line.querySelector('button').onclick = () => openAdd();
+
+	window.UmaDeckShare = Object.freeze({ version: DECK_SHARE_JS_VERSION, TEXT: TEXT, open: openAdd });
+})();

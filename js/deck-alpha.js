@@ -18,7 +18,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-28a';
+	const DECK_ALPHA_JS_VERSION = '2026-12-29a';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -53,6 +53,8 @@
 		renderAll();
 		if (Q.get('pane')) { S.pane = Q.get('pane'); applyPanes(); renderStage(true); }
 		const sh = Q.get('sheet'); if (sh === 'data') openData(); else if (sh && sh.startsWith('card:')) { const p = S.M.byId.get(sh.slice(5)); if (p) nav(() => parentSheet(p)); } else if (sh === 'pair') openPairDetail(); else if (sh === 'set') openSetPicker(); else if (sh === 'tool') openTool();
+		// 「コードで追加」（js/deck-alpha-share.js）が使う小窓と読み直し
+		window.__deckAlphaUI = { state: S, openSheet, closeSheet, toast, reload };
 		// 検査から読む口（画面には出ない）
 		window.__deckAlpha = { version: DECK_ALPHA_JS_VERSION, S, K, measure, draw: () => renderStage(true), openData, switchMode, renderAll, covRows, planCover, inertia: () => inert !== 0 };
 	}

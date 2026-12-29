@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-29d';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-29e';
 
 /* ============================================================
  * 画面の土台
@@ -2664,6 +2664,12 @@ function stitchPngReady(canvas) {
 	return canvas._stitchPng;
 }
 
+/** 前に作った PNG の URL を手放していたら作り直して、stitchPngReady と同じものを返す（共有コードの帯を外して元の画像に戻すとき） */
+function stitchPngAgain(canvas) {
+	if (canvas._stitchPngNow && !stitchPngUrls.has(canvas._stitchPngNow.url)) { canvas._stitchPng = null; canvas._stitchPngNow = null; }
+	return stitchPngReady(canvas);
+}
+
 function stitchPersonsMax(filesList) {
 	const lists = filesList || persons.map(p => p.files);
 	let m = 0;
@@ -3124,4 +3130,5 @@ function updateDeckAlphaSendButton() {
 	const on = deckAlphaSendableSets().length > 0;
 	if (note) note.classList.toggle('hidden', !on);
 	if (window.UmaDeckSendUI) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
+	if (window.UmaShareCode) UmaShareCode.update();
 }

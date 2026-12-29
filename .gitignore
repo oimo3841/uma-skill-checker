@@ -28,3 +28,8 @@ CLAUDE.md
 # 上の2か所の一致を検査する（npm run check:rules）ために、正本の場所を書いておくローカル設定。
 # パスをリポジトリ内のファイルへ直書きしないための仕組みなので、これ自体は追跡しない。
 .claude-rules.json
+
+# 共有コードのサーバーの試し（share-server/）で作るもの。番号の一覧は公開の道具がそのつど作る。
+share-server/dist/
+share-server/.wrangler/
+share-server/share/ids.json
