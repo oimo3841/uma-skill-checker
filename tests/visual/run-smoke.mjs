@@ -14635,7 +14635,7 @@ await block('本育成パネルの見直しとイベントの選択（段7）', 
 		return { umaClear: !!umaBox.querySelector('[data-usd-act="clear-uma"]') && inside(umaBox, umaBox.querySelector('[data-usd-act="clear-uma"]')),
 			cardClears: slots.map((s) => { const b = s.querySelector('[data-usd-act="clear-card"]'); return b ? inside(s, b) : null; }),
 			labels: slots.map((s) => s.querySelector('.usd-out-card-name').textContent.trim()), titles: slots.map((s) => s.querySelector('[data-usd-el="pick-card"]').title),
-			ellipsis: slots.map((s) => getComputedStyle(s.querySelector('.usd-out-card-name')).textOverflow), heading: !!Array.from(h.querySelectorAll('.usd-roster-h')).find((e) => e.textContent.trim() === 'サポートカード'),
+			ellipsis: slots.map((s) => getComputedStyle(s.querySelector('.usd-out-card-name')).textOverflow), heading: !!Array.from(h.querySelectorAll('.usd-roster-h')).find((e) => e.textContent.trim() === 'サポカ'),
 			umaNote: h.textContent.includes('覚醒レベル最大として扱います') };
 	});
 	assert(boxes.umaClear && boxes.cardClears[0] === true && boxes.cardClears[1] === true && boxes.cardClears[2] === null && boxes.labels[2] === 'サポカを選ぶ' && boxes.ellipsis.every((e) => e === 'ellipsis') && boxes.titles[0].length > 0 && !boxes.heading && !boxes.umaNote,

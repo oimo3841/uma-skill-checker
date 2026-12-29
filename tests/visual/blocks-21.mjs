@@ -233,7 +233,7 @@ export async function register21(env) {
 				out.countNote = EFF_COUNT_NOTE;
 				return out;
 			}, { w });
-			const idx = r.eff.findIndex((t) => t.startsWith('※”'));
+			const idx = r.eff.findIndex((t) => t.startsWith('※“'));
 			const starLines = idx >= 0 ? r.eff.slice(idx) : [];
 			assert(r.note === WANT && idx >= 1 && starLines.join('') === WANT && r.eff.slice(0, idx).join('') === r.countNote,
 				'微調整3B2(' + w + 'px): 既存の脚注（' + idx + '行）の下に、★補正の脚注を別の行で置く（文面は指定のとおり）', { rows: r.eff });

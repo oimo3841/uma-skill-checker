@@ -87,9 +87,9 @@ export async function register20c(env) {
 						lines: document.getElementById('skill-copy-textarea').value.split('\n').length };
 				});
 				const skillN = r.total - r.F - r.G;
-				const want = 'スキル' + skillN + '種' + (r.F ? '＋シナリオ因子' + r.F + '種' : '') + (r.G ? '＋遺伝子' + r.G + '種' : '') + '・ ' + r.total + '行';
+				const want = 'スキル' + skillN + '種' + (r.F ? '＋シナリオ因子' + r.F + '種' : '') + (r.G ? '＋遺伝子' + r.G + '種' : '') + '・' + r.total + '行';
 				assert(r.hint === want && r.lines === r.total && (fact ? r.F > 0 : r.F === 0) && (gene ? r.G > 0 : r.G === 0),
-					'微調整2C2(' + mode + '・因子' + (fact ? 'あり' : 'なし') + '・遺伝子' + (gene ? 'あり' : 'なし') + '): 件数の表記は「' + want + '」（「・」の後ろに半角スペース1つ）', { got: r.hint, want });
+					'微調整2C2(' + mode + '・因子' + (fact ? 'あり' : 'なし') + '・遺伝子' + (gene ? 'あり' : 'なし') + '): 件数の表記は「' + want + '」（「・」の後ろは空けない）', { got: r.hint, want });
 			}
 		}
 		// 既定（因子・遺伝子なし）は「スキル134種・ 134行」
