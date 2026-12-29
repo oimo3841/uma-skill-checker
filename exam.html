@@ -86,7 +86,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29g"></script>
+	<script src="js/update-log.js?v=2026-12-29h"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29e"></script>
 	<style>
@@ -1804,13 +1804,21 @@
 			<!-- めろっぷ！【LTC】専用拡張モード（βテスト）。入れて判定すると、判定の結果の画面に
 			     めろっぷ！【LTC】さんの因子管理シートへそのまま貼れる★の数のコピーボタンが増える
 			     （「★の数をコピー」の中身と出方は変えない）。状態はブラウザに覚える（uma-exam-melop-mode）。
-			     切っているあいだは、拡張モードの処理を一切通らない。 -->
+			     切っているあいだは、拡張モードの処理を一切通らない。
+			     下の「因子スコア計算機用拡張モード」とは、どちらか一方だけ（両方オフはできる）。 -->
 			<div id="melop-mode-wrap" class="mt-3 rounded-xl border border-slate-200 bg-white p-3">
 				<label class="flex items-start gap-2.5 cursor-pointer">
 					<input id="opt-melop" type="checkbox" onchange="setMelopMode(this.checked)" class="mt-0.5 rounded text-[var(--uma-control)] focus:ring-[var(--uma-focus-ring)] w-4 h-4" />
 					<div>
 						<span class="text-xs font-semibold text-slate-800">めろっぷ！【LTC】専用拡張モード</span>
 						<p class="text-[11px] text-slate-500 mt-0.5">めろっぷ！【LTC】さんの因子管理シートへ★数の判定結果を貼り付けるためのボタンが出ます。</p>
+					</div>
+				</label>
+				<label class="flex items-start gap-2.5 cursor-pointer mt-3">
+					<input id="opt-score" type="checkbox" onchange="setScoreMode(this.checked)" class="mt-0.5 rounded text-[var(--uma-control)] focus:ring-[var(--uma-focus-ring)] w-4 h-4" />
+					<div>
+						<span class="text-xs font-semibold text-slate-800">因子スコア計算機用拡張モード</span>
+						<p class="text-[11px] text-slate-500 mt-0.5">因子スコア計算機へ因子と★数を貼り付けるためのボタンが出ます。</p>
 					</div>
 				</label>
 			</div>
@@ -5373,6 +5381,8 @@
 		const MELOP_SHEET_PATH = 'data/melop-sheet-rows.json';
 		const MELOP_MODE_STORAGE_KEY = 'uma-exam-melop-mode';
 		let melopModeEnabled = false;   // 保存値が無いときは OFF
+		const SCORE_MODE_STORAGE_KEY = 'uma-exam-score-mode';
+		let scoreModeEnabled = false;   // 因子スコア計算機用拡張モード。保存値が無いときは OFF。めろっぷのモードと同時には入らない
 		let melopSheet = null;          // prepareMelopSheet() の戻り値（読み込めたら持ち続ける）
 		let personMelop = PERSON_LABELS.map(() => null); // 人ごとの { res, top }（判定のたびに作る）
 		let personRaces = PERSON_LABELS.map(() => null); // 人ごとの Map（レース因子の名前 → ★の数。★を読めなければ null）。レース因子が OFF の判定では null
@@ -5381,10 +5391,30 @@
 			melopModeEnabled = readStored(MELOP_MODE_STORAGE_KEY) === '1';
 			const el = document.getElementById('opt-melop');
 			if (el) el.checked = melopModeEnabled;
+			// レース因子・その他因子のチェックは、ここでは触らない（付けたあとで利用者が外したままにできる）
+			scoreModeEnabled = !melopModeEnabled && readStored(SCORE_MODE_STORAGE_KEY) === '1';
+			const score = document.getElementById('opt-score');
+			if (score) score.checked = scoreModeEnabled;
 		}
 		function setMelopMode(on) {
 			melopModeEnabled = !!on;
 			writeStored(MELOP_MODE_STORAGE_KEY, melopModeEnabled ? '1' : '0');
+			if (on && scoreModeEnabled) setScoreMode(false);
+		}
+		function setScoreMode(on) {
+			scoreModeEnabled = !!on;
+			writeStored(SCORE_MODE_STORAGE_KEY, scoreModeEnabled ? '1' : '0');
+			document.getElementById('opt-score').checked = scoreModeEnabled;
+			if (scoreModeEnabled) {
+				if (melopModeEnabled) {
+					document.getElementById('opt-melop').checked = false;
+					setMelopMode(false);
+				}
+				// 貼り付け先の形は、2つとも入ってそろう
+				setRaceFactorsOn(true);
+				setOtherFactorsOn(true);
+			}
+			renderScoreCopy();
 		}
 
 		/* 名前の末尾の「+」の扱い。normalizeText() は「+」を落とすので、
@@ -5962,14 +5992,14 @@
 		function renderScoreCopy() {
 			const btn = document.getElementById('score-copy-btn');
 			const note = document.getElementById('score-copy-note');
-			btn.hidden = !(lastOcrRun && melopSheet && scoreNames && scoreCopySets().length);
+			btn.hidden = !(scoreModeEnabled && lastOcrRun && melopSheet && scoreNames && scoreCopySets().length);
 			note.hidden = true;
 			note.textContent = '';
 		}
 
 		function copyForScoreCalc() {
 			const sets = scoreCopySets();
-			if (!melopSheet || !scoreNames || !sets.length) return;
+			if (!scoreModeEnabled || !melopSheet || !scoreNames || !sets.length) return;
 			const built = buildScoreCopy(sets);
 			// 親Aの列は P9、親Bの列は V9 から始まる
 			copyPlainText(built.text, () => showToast('因子スコア計算機の' + (sets[0] === 0 ? 'P9' : 'V9') + 'に貼り付けてください（コピーしました）'));
