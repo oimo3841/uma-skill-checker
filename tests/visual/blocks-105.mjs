@@ -130,7 +130,7 @@ export async function register105(env) {
 	await block('T95全スキルで照合 ―― 呼び出し元: processImages が matchWithAllSkillNames を通し、押すたびに辞書を作り直す', async () => {
 		const fs = env.fs, path = env.path;
 		const sp = fs.readFileSync(path.join(env.REPO_ROOT, 'special.html'), 'utf8');
-		assert(/personResults\[p\] = applyFactorStrictMatch\(matchWithAllSkillNames\(matchLines\), matchLines\);/.test(sp), 'processImages は因子の絞り込みの前に matchWithAllSkillNames を通す', null);
+		assert(/const matched = matchWithAllSkillNames\(matchLines\);\s*keepPanelNames\([^\n]*\);\s*personResults\[p\] = applyFactorStrictMatch\(matched, matchLines\);/.test(sp), 'processImages は因子の絞り込みの前に matchWithAllSkillNames を通す', null);
 		assert((sp.match(/matchAllSkillsWithStars\(lines, /g) || []).length === 1 && (sp.match(/matchAllSkillsWithStars\(matchLines/g) || []).length === 0, 'common.js の照合を行で呼ぶのは matchWithAllSkillNames の中の1か所だけ', null);
 		assert(/allSkillNamesDict = null;\r?\n\s*try \{ await UmaSkillDeckCore\.loadSkillEvolutions\(false\); \} catch \(e\) \{\}/.test(sp), 'processImages は押すたびに辞書を捨て、進化の一覧を待ってから照合する', null);
 	});
