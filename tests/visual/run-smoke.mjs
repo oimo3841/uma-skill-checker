@@ -245,6 +245,7 @@ import { register387 } from './blocks-387.mjs';
 import { register394 } from './blocks-394.mjs';
 import { register407 } from './blocks-407.mjs';
 import { register407b } from './blocks-407b.mjs';
+import { register411 } from './blocks-411.mjs';
 import { setBandStep } from './lib/band-step.mjs';
 import { register44 } from './blocks-44.mjs';
 import { register43 } from './blocks-43.mjs';
@@ -15630,6 +15631,8 @@ await register394({ block, assert, browser, base, openPage, seedSpecialResults, 
 await register407({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T407: tests/visual/blocks-407b.mjs
 await register407b({ block, assert, browser, base, openPage });
+// T411: tests/visual/blocks-411.mjs
+await register411({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 await register366({ block, assert, browser, base });
 

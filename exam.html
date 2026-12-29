@@ -1155,9 +1155,10 @@
 			#result-drawer #filter-result-count { grid-column: 1 / -1; grid-row: 3; line-height: 14px; }
 			#result-drawer #table-set-toggle-wrap { grid-column: 1 / -1; grid-row: 4; gap: 6px; }
 			#result-drawer #table-set-toggle-wrap button { height: 24px; padding: 0 8px; }
-			/* めろっぷのコピーが出ているときは、コピーのボタンの列を幅いっぱいの行へ（検索が痩せないように） */
-			#result-drawer #result-copy-slot:has(button[id^="melop-copy-btn-"]:not([hidden])) { grid-column: 1 / -1; grid-row: 5; }
+			/* めろっぷ・因子スコア計算機のコピーが出ているときは、コピーのボタンの列を幅いっぱいの行へ（検索が痩せないように） */
+			#result-drawer #result-copy-slot:has(button[id^="melop-copy-btn-"]:not([hidden]), #score-copy-btn:not([hidden])) { grid-column: 1 / -1; grid-row: 5; }
 			#result-drawer #melop-copy-note { grid-column: 1 / -1; grid-row: 6; line-height: 14px; }
+			#result-drawer #score-copy-note { grid-column: 1 / -1; grid-row: 7; line-height: 14px; }
 
 			/* 表: 横スクロールなし。人3人＋合計の4列で約 2/3、スキル名の列で約 1/3 */
 			#result-drawer .rc-tbl-wrap { margin-bottom: 16px; border-radius: 8px; }
@@ -1274,6 +1275,7 @@
 			#result-drawer #result-copy-slot button { height: 28px; padding: 0 10px; border-radius: var(--uma-r-tool); gap: 4px; font-size: 11px; }
 			#result-drawer #result-copy-slot svg { width: 12px; height: 12px; }
 			#result-drawer #melop-copy-note { order: 8; width: 100%; line-height: 14px; }
+			#result-drawer #score-copy-note { order: 9; width: 100%; line-height: 14px; }
 
 			/* 表: 列を内容に近い幅へ（幅いっぱいに引き伸ばさない）。行を低く */
 			#result-drawer .rc-tbl-wrap { width: fit-content; max-width: 100%; margin-bottom: 12px; border-radius: 8px; }
@@ -1965,6 +1967,10 @@
 						<i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
 						<span>めろっぷ用に★をコピー（親Bセット）</span>
 					</button>
+					<button type="button" id="score-copy-btn" onclick="copyForScoreCalc()" hidden class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-all shadow-xs cursor-pointer">
+						<i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+						<span>因子スコア計算機用にコピー</span>
+					</button>
 					<button type="button" id="result-copy-btn" onclick="copyToClipboard()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-all shadow-xs cursor-pointer">
 						<i data-lucide="copy" class="w-3.5 h-3.5"></i>
 						<span id="copy-btn-label">★の数をコピー</span>
@@ -1972,6 +1978,7 @@
 				</div>
 				<!-- めろっぷ用のコピーの注意（いちばん上の段が読めなかった人など）。無ければ出さない。 -->
 				<p id="melop-copy-note" class="text-[11px] text-amber-700 text-right mb-2 whitespace-pre-line" hidden></p>
+				<div id="score-copy-note" class="text-[11px] text-amber-700 text-right mb-2" hidden></div>
 				</div>
 	
 				<!-- テーブル -->
@@ -4560,6 +4567,9 @@
 				catch (err) { console.warn('Deck へ送るための行の並びを読み込めませんでした', err); }
 				try { await loadGreenNames(); }
 				catch (err) { console.warn('緑因子の名前の一覧を読み込めませんでした', err); }
+				// 押したときに読むと、ブラウザがクリップボードへの書き込みを断る。判定のときに読んでおく
+				try { await loadScoreNames(); }
+				catch (err) { console.warn('因子スコア計算機用の名前の差を読み込めませんでした', err); }
 			}
 			// 並びでの拾い直しに使う、並びのデータの全部の名前とゲーム内の並び。どのモードでも読む。
 			// 読めなくても判定は続ける（拾い直さないだけ。知らせは出さない）
@@ -5278,7 +5288,9 @@
 			// 並びでの拾い直し（pickRowsByGameOrderExam）に使うゲーム内の並び
 			'data/skill-display-order.json': '2026-12-28b',
 			// 読みには行かない（写しの RACE_FACTORS を使う）。版と data/ の実ファイルを突き合わせるためにここへ載せる
-			'data/race-factors.json': '2026-12-29a'
+			'data/race-factors.json': '2026-12-29a',
+			// 「因子スコア計算機用にコピー」の名前の差
+			'data/score-calc-names.json': '2026-12-29a'
 		};
 		// 効率の区間の蹄鉄（左から銅・銀・金・虹＝効率の低い区間から高い区間）。画像はファイル名の日付が版
 		// （差し替えるときは新しい名前にする。test:verify §1 が img/ の実ファイルとの一致を見る）
@@ -5800,7 +5812,135 @@
 			return !!(lastOcrRun && lastOcrRun.melop && melopSheet);
 		}
 
+		/* ------------------------------------------------------------
+		 * 因子スコア計算機用のコピー（因子名と★の2列を人数ぶん。必ず rows 行）
+		 *   - 押したときに、読み取り済みの行だけから作る（OCR は回し直さない。画面の結果も変えない）。
+		 *     「レース因子」のチェックに関係なく、レース因子も拾う。
+		 *   - ★が読めない因子は行に入れない。貼り付け先は、★が数でないレース因子を必ず継承する扱いにするため。
+		 *   - 人の列は固定（親A から祖B2 まで）。読んでいない人の列は空の行にして、前に貼った別の人の因子を残さない。
+		 * ------------------------------------------------------------ */
+		let scoreNames = null;  // data/score-calc-names.json（読み込めたら持ち続ける）
+		async function loadScoreNames() {
+			if (scoreNames) return scoreNames;
+			const path = 'data/score-calc-names.json';
+			const res = await fetch(path + '?v=' + encodeURIComponent(EXAM_DATA_JSON_VERSIONS[path]));
+			if (!res.ok) throw new Error('HTTP ' + res.status);
+			scoreNames = await res.json();
+			return scoreNames;
+		}
+
+		// 1人分の因子。緑、固有の右隣、あとは読んだ順。stars が数でないものは★が読めなかった因子
+		function scorePersonFactors(p) {
+			const usual = personResults[p], lines = personLines[p] || [];
+			const top = personMelop[p] && personMelop[p].top;
+			const all = personMelop[p] ? personMelop[p].res : matchMelopLines(lines, melopSheet);
+			const allLines = top ? lines.concat(top.extraLines) : lines;
+			const firstAt = (indexes, ls) => {
+				if (!indexes || !indexes.length) return ls.length;
+				const l = ls[indexes[0]];
+				return l && String(l.rowKey).indexOf('melop-top:') === 0 ? -1 : indexes[0];
+			};
+			const found = new Map();
+			const add = (name, stars, at) => { if (!found.has(name)) found.set(name, { name: name, stars: stars, at: at }); };
+			// 表と同じになるように、いつもの判定を先にする。全部の名前での照合は、いつもの判定が使っていない行だけを足す
+			usual.detectedSkills.forEach(n => add(n, usual.skillStars[n], firstAt(usual.skillSources[n], lines)));
+			const taken = skillsByRowKey(usual, lines);
+			all.detectedSkills.forEach(n => {
+				const src = all.skillSources[n] || [];
+				if (src.length && src.every(i => allLines[i] && taken.has(allLines[i].rowKey))) return;
+				add(n, all.skillStars[n], firstAt(src, allLines));
+			});
+			matchRaceRest(allLines, [usual, all], melopSheet, RACE_FACTORS.filter(n => !melopSheet.rowByDictName[n]).concat(scoreNames.extra))
+				.forEach(f => add(f.name, f.stars, firstAt(f.indexes, allLines)));
+			return Array.from(found.values()).sort((a, b) => a.at - b.at);
+		}
+
+		// セット（0＝親A・1＝親B）の並びから、貼り付ける文字列と、入れなかった因子を作る
+		function buildScoreCopy(sets) {
+			const omitted = [], columns = [];
+			const missing = new Set(scoreNames.missing);
+			sets.forEach(set => [0, 1, 2].forEach(k => {
+				const p = set * 3 + k;
+				const rows = [];
+				if (personResults[p]) {
+					const green = personGreen[p];
+					const list = scorePersonFactors(p);
+					if (green && green.name) list.unshift({ name: green.name, stars: green.stars });
+					else omitted.push({ person: p, text: '緑因子（名前が読めない）' });
+					const seen = new Set();
+					list.forEach(f => {
+						const name = Object.prototype.hasOwnProperty.call(scoreNames.rename, f.name) ? scoreNames.rename[f.name] : f.name;
+						if (seen.has(name)) return;
+						seen.add(name);
+						if (missing.has(f.name)) omitted.push({ person: p, text: f.name + '（計算機に無い）' });
+						else if (!(typeof f.stars === 'number' && f.stars > 0)) omitted.push({ person: p, text: f.name + '（★が読めない）' });
+						else if (rows.length >= scoreNames.rows) omitted.push({ person: p, text: f.name + '（' + scoreNames.rows + '種を超えた）' });
+						else rows.push([name, String(f.stars)]);
+					});
+				}
+				while (rows.length < scoreNames.rows) rows.push(['', '1']);
+				columns.push(rows);
+			}));
+			const text = Array.from({ length: scoreNames.rows }, (_, r) => columns.map(c => c[r].join('\t')).join('\t')).join('\n');
+			return { text: text, omitted: omitted };
+		}
+
+		function scoreCopySets() {
+			return [0, 1].filter(set => [0, 1, 2].some(k => personResults[set * 3 + k]));
+		}
+
+		function renderScoreCopy() {
+			const btn = document.getElementById('score-copy-btn');
+			const note = document.getElementById('score-copy-note');
+			btn.hidden = !(lastOcrRun && melopSheet && scoreNames && scoreCopySets().length);
+			note.hidden = true;
+			note.textContent = '';
+		}
+
+		function copyForScoreCalc() {
+			const sets = scoreCopySets();
+			if (!melopSheet || !scoreNames || !sets.length) return;
+			const built = buildScoreCopy(sets);
+			// 親Aの列は P9、親Bの列は V9 から始まる
+			copyPlainText(built.text, () => showToast('因子スコア計算機の' + (sets[0] === 0 ? 'P9' : 'V9') + 'に貼り付けてください（コピーしました）'));
+			const note = document.getElementById('score-copy-note');
+			note.textContent = '';
+			note.hidden = built.omitted.length === 0;
+			if (note.hidden) return;
+			const box = document.createElement('details');
+			const head = document.createElement('summary');
+			head.className = 'cursor-pointer';
+			head.textContent = '入れなかった因子：' + built.omitted.length + '件';
+			box.appendChild(head);
+			built.omitted.forEach(o => {
+				const line = document.createElement('div');
+				line.textContent = PERSON_LABELS[o.person] + '：' + o.text;
+				box.appendChild(line);
+			});
+			note.appendChild(box);
+		}
+
+		function copyPlainText(text, done) {
+			const legacy = () => {
+				const ta = document.createElement('textarea');
+				ta.value = text;
+				ta.setAttribute('readonly', '');
+				ta.style.position = 'fixed';
+				ta.style.opacity = '0';
+				document.body.appendChild(ta);
+				const ok = legacyCopy(ta);
+				ta.remove();
+				if (ok) done(); else showCopyFailed();
+			};
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(text).then(done, legacy);
+				return;
+			}
+			legacy();
+		}
+
 		function renderMelopCopyButtons() {
+			renderScoreCopy();
 			const ready = melopRunReady();
 			const hasB = ready && [3, 4, 5].some(i => personResults[i]);
 			const a = document.getElementById('melop-copy-btn-A');
@@ -5837,22 +5977,7 @@
 			const text = buildMelopCopyText(setIdx, melopSheet);
 			const label = PERSON_SETS[setIdx].label;
 			const done = () => showToast('めろっぷ用の★（' + label + '）をクリップボードにコピーしました');
-			const legacy = () => {
-				const ta = document.createElement('textarea');
-				ta.value = text;
-				ta.setAttribute('readonly', '');
-				ta.style.position = 'fixed';
-				ta.style.opacity = '0';
-				document.body.appendChild(ta);
-				const ok = legacyCopy(ta);
-				ta.remove();
-				if (ok) done(); else showCopyFailed();
-			};
-			if (navigator.clipboard && navigator.clipboard.writeText) {
-				navigator.clipboard.writeText(text).then(done, legacy);
-				return;
-			}
-			legacy();
+			copyPlainText(text, done);
 		}
 
 		/* ============================================================
