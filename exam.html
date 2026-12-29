@@ -57,9 +57,9 @@
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
-	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
+	<script src="js/stitch-fit.js?v=2026-12-30a"></script>
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2026-12-29a"></script>
+	<script src="js/skill-result.js?v=2026-12-30a"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」の選ぶボタンの左。special.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<!-- ②のタブ「因子選択」の中身（選択肢の札を読んで横に並べる。special.html と共有。factor-select.js は video-frames.js の関数を、使うときに参照する） -->
@@ -86,7 +86,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29l"></script>
+	<script src="js/update-log.js?v=2026-12-30b"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29e"></script>
 	<style>
@@ -1316,6 +1316,9 @@
 			#result-drawer .result-table.hm-dense th:not(:first-child) { width: 25px; }
 			#result-drawer .result-table.hm-dense th.hm-total-th { width: 30px; }
 		}
+		/* 引き出しの中を下に引いたときに、ページが読み直されて読み取り結果と結合画像が消えないようにする */
+		html:has(.uma-drawer.open) { overscroll-behavior-y: none; }
+		.uma-drawer-body { overscroll-behavior-y: contain; }
 	</style>
 </head>
 <body class="min-h-screen text-slate-800 antialiased selection:bg-[var(--uma-control)] selection:text-white">
@@ -2796,12 +2799,12 @@
 			'BC・デルマー'
 		];
 		const OTHER_FACTORS = [
-			'連戦連勝', '東の雄', '西の雄', '旅人', 'S2000',
-			'全天候型', '健闘', '叩き良化型', '二刀流', '全階級制覇', 'パーフェクトクラウン',
-			'パーフェクトティアラ', '新聞屋さん', '一年の計は', 'SSS', 'SMS', '星に願いを',
-			'ジュエリー', 'お嬢様', '太陽系', 'ノーブレーキ', 'ビュービュー', 'ピカピカ',
-			'出たとこ勝負', '山娘', '企画上手', '策略家', 'ウマ娘よ大志を抱け', '大肺活量',
-			'東奔西走', '想いの継ぎ手', '甲斐性なし', '諦めない心', '信頼の証', '自由自在',
+			'連戦連勝', '東の雄', '西の雄', '旅人', '全階級制覇',
+			'パーフェクトクラウン', 'パーフェクトティアラ', '新聞屋さん', '一年の計は', 'SSS', 'SMS',
+			'S2000', '星に願いを', 'ジュエリー', 'お嬢様', '太陽系', 'ノーブレーキ',
+			'ビュービュー', 'ピカピカ', '出たとこ勝負', '山娘', '全天候型', '企画上手',
+			'策略家', 'ウマ娘よ大志を抱け', '大肺活量', '東奔西走', '想いの継ぎ手', '甲斐性なし',
+			'健闘', '叩き良化型', '二刀流', '諦めない心', '信頼の証', '自由自在',
 			'SMILE', 'リフレッシュ', 'バランス重視', '反骨精神', 'ジャックポット'
 		];
 		/* 照合は、チェックに関係なく2つを合わせた全部の名前で行い、結果だけを絞る（候補を減らすと、1字違いの行の決まり方が変わる） */
@@ -5368,7 +5371,7 @@
 			// 並びでの拾い直し（pickRowsByGameOrderExam）に使うゲーム内の並び
 			'data/skill-display-order.json': '2026-12-28b',
 			// 読みには行かない（写しの RACE_FACTORS・OTHER_FACTORS を使う）。版と data/ の実ファイルを突き合わせるためにここへ載せる
-			'data/race-factors.json': '2026-12-29b',
+			'data/race-factors.json': '2026-12-29c',
 			// 「因子スコア計算機用にコピー」の名前の差
 			'data/score-calc-names.json': '2026-12-29a'
 		};
@@ -5931,7 +5934,7 @@
 			return scoreNames;
 		}
 
-		// 1人分の因子。緑、固有の右隣、あとは読んだ順。stars が数でないものは★が読めなかった因子
+		// 1人分の因子。固有の右隣、あとは読んだ順。緑因子（継承固有）は貼り付けの対象外なので入れない。stars が数でないものは★が読めなかった因子
 		function scorePersonFactors(p) {
 			const usual = personResults[p], lines = personLines[p] || [];
 			const top = personMelop[p] && personMelop[p].top;
@@ -5965,10 +5968,7 @@
 				const p = set * 3 + k;
 				const rows = [];
 				if (personResults[p]) {
-					const green = personGreen[p];
 					const list = scorePersonFactors(p);
-					if (green && green.name) list.unshift({ name: green.name, stars: green.stars });
-					else omitted.push({ person: p, text: '緑因子（名前が読めない）' });
 					const seen = new Set();
 					list.forEach(f => {
 						const name = Object.prototype.hasOwnProperty.call(scoreNames.rename, f.name) ? scoreNames.rename[f.name] : f.name;
@@ -9104,7 +9104,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			img.src = pngUrl;
 			img.className = 'w-full rounded-lg border border-slate-200 mb-3';
 			block.appendChild(img);
-			if (window.UmaStitchFit) UmaStitchFit.attach(img);   // 画面の高さに収める（js/stitch-fit.js）
+			if (window.UmaStitchFit) UmaStitchFit.attach(img, { zoom: true });   // 画面の高さに収める（js/stitch-fit.js）
 
 			if (personMeta.length > 0) {
 				const copyWrap = document.createElement('div');

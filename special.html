@@ -75,16 +75,16 @@
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-styles.js?v=2026-12-29a"></script>
 	<script src="js/support-engine.js?v=2026-12-27a"></script>
-	<script src="js/uma-skill-deck-core.js?v=2026-12-29b"></script>
+	<script src="js/uma-skill-deck-core.js?v=2026-12-29d"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
-	<script src="js/stitch-fit.js?v=2026-12-23b"></script>
+	<script src="js/stitch-fit.js?v=2026-12-30a"></script>
 	<!-- 結合画像に手で色を付ける -->
 	<script src="js/manual-color.js?v=2026-12-29b"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
-	<script src="js/skill-result.js?v=2026-12-29a"></script>
+	<script src="js/skill-result.js?v=2026-12-30a"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
@@ -111,7 +111,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-29l"></script>
+	<script src="js/update-log.js?v=2026-12-30b"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/ocr-page-shared.js?v=2026-12-29e"></script>
 	<style>
@@ -1065,6 +1065,9 @@
 			#result-drawer .result-table.hm-dense th:not(:first-child) { width: 25px; }
 			#result-drawer .result-table.hm-dense th.hm-total-th { width: 30px; }
 		}
+		/* 引き出しの中を下に引いたときに、ページが読み直されて読み取り結果と結合画像が消えないようにする */
+		html:has(.uma-drawer.open) { overscroll-behavior-y: none; }
+		.uma-drawer-body { overscroll-behavior-y: contain; }
 	</style>
 </head>
 <body class="min-h-screen text-slate-800 antialiased selection:bg-green-600 selection:text-white">
@@ -5019,7 +5022,7 @@
 			img.src = pngUrl;
 			img.className = 'w-full rounded-lg border border-slate-200';
 			block.appendChild(img);
-			if (window.UmaStitchFit) UmaStitchFit.attach(img);   // 画面の高さに収める（js/stitch-fit.js）
+			if (window.UmaStitchFit) UmaStitchFit.attach(img, { zoom: true });   // 画面の高さに収める（js/stitch-fit.js）
 
 			container.appendChild(block);
 		}

@@ -13,13 +13,20 @@
  *     ピンチ（スマホ）は devicePixelRatio も画面の大きさも変えないので、何もしなくても細部を見られる。
  *   - 画像の幅が枠より大きくなった（拡大した）ときは、枠の中で横にスクロールして見る。
  *
- * 使い方: UmaStitchFit.attach(img[, { avail: () => 見える高さ(px) }])。画像を DOM に入れたあとで呼ぶ。同じ画像に2回呼んでも1回分。 */
+ * 使い方: UmaStitchFit.attach(img[, { avail: () => 見える高さ(px), zoom: true }])。zoom を付けると「拡大」のボタンと全画面の拡大が付く。画像を DOM に入れたあとで呼ぶ。同じ画像に2回呼んでも1回分。 */
 (function () {
 	'use strict';
-	const STITCH_FIT_JS_VERSION = '2026-12-23b';
+	const STITCH_FIT_JS_VERSION = '2026-12-30a';
 	const CSS = [
 		'.stitch-fit-box{overflow-x:auto;overflow-y:hidden;text-align:center;line-height:0}',
-		'.stitch-fit-box>img{display:inline-block;max-width:none;height:auto;vertical-align:top}'
+		'.stitch-fit-box>img{display:inline-block;max-width:none;height:auto;vertical-align:top}',
+		'.stitch-fit-box{position:relative}',
+		'.stitch-fit-box>.stitch-zoom-open{position:absolute;right:6px;bottom:6px;line-height:1.4}',
+		'.stitch-zoom{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:#151412;touch-action:none}',
+		'.stitch-zoom-stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:grab}',
+		'.stitch-zoom-stage>canvas{position:absolute;left:0;top:0;width:100%;height:100%}',
+		'.stitch-zoom-bar{display:flex;justify-content:center;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--uma-band)}',
+		'.stitch-zoom-bar>.uma-btn{min-width:64px;min-height:44px;font-size:16px}'
 	].join('');
 	const BOTTOM = 16;      // 画像の下に残す余白（px）
 	const PAGE_RESERVE = 90; // 箱が無い場面で、画面の高さから引く分（見出しの行・右下のナビ）
@@ -72,6 +79,8 @@
 		it.dpr = dpr;
 		it.sized = true;
 		img.setAttribute('data-fit-w', String(w));
+		// 「拡大」は画像の右下。画像が細くて重なるときは、枠の右下に置く
+		if (it.button) it.button.style.right = (w >= 160 ? Math.max(0, Math.floor((cw - w) / 2)) + 6 : 6) + 'px';
 	}
 
 	let timer = 0, lastW = window.innerWidth, lastH = window.innerHeight;
@@ -102,10 +111,166 @@
 		box.appendChild(img);
 		const it = { img, box, opts: opts || null, dpr: 0, sized: false, scroller: scrollerOf(img) };
 		items.add(it);
+		if (it.opts && it.opts.zoom) addZoom(it);
 		const go = () => fit(it, true);
 		img.addEventListener('load', go);
 		if (img.complete && img.naturalWidth) go();
 		if (ro) { ro.observe(box); if (it.scroller) ro.observe(it.scroller); }
+	}
+
+	/* ---- 全画面の拡大（attach に { zoom: true } を渡した画像だけ） ----
+	 * 画面と同じ大きさの canvas 1枚に、見えている部分だけを描く。画像を CSS で大きくすると、
+	 * 大きくした分の描画の面を持つことがあり、iPhone ではページが読み直されるおそれがあるため。 */
+	const DOUBLE_MS = 350;
+	const READ_SCALE = 0.55;   // 2回続けて押したときの倍率の下限（画像の1px に対する CSS px。字が読める大きさ）
+	let viewer = null;
+
+	function addZoom(it) {
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.className = 'uma-btn uma-btn--secondary stitch-zoom-open';
+		b.textContent = '拡大';
+		b.addEventListener('click', () => openViewer(it.img, b));
+		it.img.style.cursor = 'zoom-in';
+		it.img.addEventListener('click', () => openViewer(it.img, b));
+		it.box.appendChild(b);
+		it.button = b;
+	}
+
+	function openViewer(img, returnTo) {
+		if (viewer || !img.naturalWidth) return;
+		const root = document.createElement('div');
+		root.className = 'stitch-zoom';
+		root.setAttribute('role', 'dialog');
+		root.setAttribute('aria-modal', 'true');
+		root.setAttribute('aria-label', '結合画像の拡大');
+		root.innerHTML = '<div class="stitch-zoom-stage"><canvas></canvas></div><div class="stitch-zoom-bar">'
+			+ '<button type="button" class="uma-btn uma-btn--secondary" data-zoom="out" aria-label="縮小">－</button>'
+			+ '<button type="button" class="uma-btn uma-btn--secondary" data-zoom="in" aria-label="拡大">＋</button>'
+			+ '<button type="button" class="uma-btn uma-btn--secondary" data-zoom="fit">全体</button>'
+			+ '<button type="button" class="uma-btn uma-btn--secondary" data-zoom="close">閉じる</button></div>';
+		document.body.appendChild(root);
+		const stage = root.firstChild, canvas = stage.firstChild;
+		const btn = (k) => root.querySelector('[data-zoom="' + k + '"]');
+		const iw = img.naturalWidth, ih = img.naturalHeight;
+		const z = { s: 1, x: 0, y: 0, fit: 1, max: 1 };
+		const pts = new Map();
+		let last = null, moved = 0, tapAt = 0, frame = 0;
+
+		function draw() {
+			frame = 0;
+			const dpr = Math.min(3, window.devicePixelRatio || 1), W = stage.clientWidth, H = stage.clientHeight;
+			const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+			if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+			const ctx = canvas.getContext('2d');
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			ctx.clearRect(0, 0, W, H);
+			ctx.imageSmoothingQuality = 'high';
+			ctx.drawImage(img, z.x, z.y, iw * z.s, ih * z.s);
+		}
+		function apply() {
+			const W = stage.clientWidth, H = stage.clientHeight, w = iw * z.s, h = ih * z.s;
+			z.x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, z.x));
+			z.y = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, z.y));
+			const zoomed = z.s > z.fit * 1.01;
+			btn('out').disabled = !zoomed;
+			btn('fit').disabled = !zoomed;
+			btn('in').disabled = z.s >= z.max * 0.999;
+			stage.setAttribute('data-zoom-scale', z.s.toFixed(3));
+			if (!frame) frame = requestAnimationFrame(draw);
+		}
+		function reset() {
+			z.fit = Math.min(stage.clientWidth / iw, stage.clientHeight / ih);
+			z.max = Math.max(1.5, z.fit * 4);
+			z.s = z.fit; z.x = 0; z.y = 0;
+			apply();
+		}
+		function zoomTo(s, cx, cy) {
+			if (cx === undefined) { cx = stage.clientWidth / 2; cy = stage.clientHeight / 2; }
+			s = Math.min(z.max, Math.max(z.fit, s));
+			z.x = cx - (cx - z.x) * s / z.s;
+			z.y = cy - (cy - z.y) * s / z.s;
+			z.s = s;
+			apply();
+		}
+		const local = (e) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+		const mid = () => {
+			const a = [...pts.values()];
+			if (a.length < 2) return { c: a[0], d: 0 };
+			return { c: [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2], d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) };
+		};
+		stage.addEventListener('pointerdown', (e) => {
+			stage.setPointerCapture(e.pointerId);
+			moved = pts.size ? 99 : 0;
+			pts.set(e.pointerId, local(e));
+			last = mid();
+		});
+		stage.addEventListener('pointermove', (e) => {
+			if (!pts.has(e.pointerId)) return;
+			pts.set(e.pointerId, local(e));
+			const m = mid(), dx = m.c[0] - last.c[0], dy = m.c[1] - last.c[1];
+			moved += Math.abs(dx) + Math.abs(dy);
+			if (m.d && last.d) zoomTo(z.s * m.d / last.d, m.c[0], m.c[1]);
+			z.x += dx; z.y += dy;
+			last = m;
+			apply();
+		});
+		const up = (e) => {
+			if (!pts.has(e.pointerId)) return;
+			const p = pts.get(e.pointerId);
+			pts.delete(e.pointerId);
+			if (pts.size) { last = mid(); return; }
+			if (e.type !== 'pointerup' || moved > 8) return;
+			if (performance.now() - tapAt < DOUBLE_MS) {
+				zoomTo(z.s > z.fit * 1.01 ? z.fit : Math.max(READ_SCALE, z.fit * 2), p[0], p[1]);
+				tapAt = 0;
+			} else tapAt = performance.now();
+		};
+		stage.addEventListener('pointerup', up);
+		stage.addEventListener('pointercancel', up);
+		stage.addEventListener('wheel', (e) => {
+			e.preventDefault();
+			const p = local(e);
+			zoomTo(z.s * Math.exp(-e.deltaY * 0.0018), p[0], p[1]);
+		}, { passive: false });
+		// ページ側の拡大・下に引く読み直しに指の動きを渡さない（iPhone の Safari の gesturestart も止める）
+		const stop = (e) => e.preventDefault();
+		root.addEventListener('touchmove', stop, { passive: false });
+		root.addEventListener('gesturestart', stop);
+		root.querySelector('.stitch-zoom-bar').addEventListener('click', (e) => {
+			const k = e.target.getAttribute('data-zoom');
+			if (k === 'in') zoomTo(z.s * 1.6);
+			else if (k === 'out') zoomTo(z.s / 1.6);
+			else if (k === 'fit') zoomTo(z.fit);
+			else if (k === 'close') close();
+		});
+		// Esc と「戻る」（ocr-page-shared.js が Escape を送る）。後ろの引き出しまで閉じないように、ここで止める
+		const onKey = (e) => {
+			if (e.key === 'Escape') close();
+			else if (e.key === '+' || e.key === ';') zoomTo(z.s * 1.6);
+			else if (e.key === '-') zoomTo(z.s / 1.6);
+			else if (e.key === '0') zoomTo(z.fit);
+			else return;
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		};
+		// 押せなくなったボタンからは焦点が外れるので、画面全体で先に受ける
+		window.addEventListener('keydown', onKey, true);
+		const onSize = () => reset();
+		window.addEventListener('resize', onSize);
+		function close() {
+			if (!viewer) return;
+			viewer = null;
+			window.removeEventListener('resize', onSize);
+			window.removeEventListener('keydown', onKey, true);
+			if (frame) cancelAnimationFrame(frame);
+			canvas.width = 0; canvas.height = 0;   // 描画の面をすぐ手放す
+			root.remove();
+			if (returnTo && returnTo.isConnected) returnTo.focus();
+		}
+		viewer = { close };
+		reset();
+		btn('close').focus();
 	}
 
 	/** 並べる表示の出入りなど、配置が変わったあとに呼ぶ（拡大が変わっていなければ決め直す） */
