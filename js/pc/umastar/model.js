@@ -5,6 +5,8 @@
 (function () {
 	'use strict';
 	const V = window.UmaPc.umastar = window.UmaPc.umastar || {};
+	/** 行と札に出す1字。空なら札を出さない（字を変えるのはここだけ） */
+	V.MARK = { uma: '', factor: '', scenario: 'シ', corner: 'コ' };
 	V.EFN = { speed: '速度', front: '前に出る', accel: '加速', heal: '回復', passive: 'パッシブ', debuff: 'デバフ', other: 'その他', uniq: '継承固有' };
 	V.EFO = ['speed', 'front', 'accel', 'heal', 'passive', 'debuff'];
 	V.PHN = ['序盤', '中盤', '終盤', '段階なし'];

@@ -4,7 +4,7 @@
 (function () {
 	'use strict';
 	const UmaPc = window.UmaPc;
-	const T = { U: { panel: null, fx: null, q: '', type: 0, flt: null, lim: 40, own: 'all', sort: 'cov', miss: false, hs: 'def' }, P: [], pState: 'load', stamp: 0 };
+	const T = { U: { panel: null, fx: null, q: '', type: 0, flt: null, lim: 40, friend: true, sort: 'cov', miss: false, hs: 'def' }, P: [], pState: 'load', stamp: 0 };
 	let A = null, Out = null, Rank = null, timer = 0, stale = true, mounted = null;
 	const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; paint(); }, 0); };
 
@@ -67,7 +67,7 @@
 			uma() { if (same('uma')) { U.panel = null; soon(); } else { T.open({ t: 'uma' }); if (T.S.uma) R.markAcquireSeen(); } },   // 育成ウマ娘のイベントを開いたら、条件つきのイベントは確かめたことにする（今の画面と同じ）
 			card(b) { const i = +val(b); if (same('card', i)) { U.panel = null; soon(); } else T.open({ t: 'card', i: i, list: T.View.openCount(i + 1) ? 0 : U.last || 0 }); },   // 未選択のイベントがあるカードは、イベントから開く
 			fcard(b) { const i = +val(b); if (same('fcard', i)) { U.panel = null; soon(); } else T.open({ t: 'fcard', i: i }); },
-			mem() { T.open({ t: 'mem' }); }, evo() { T.open({ t: 'evo' }); R.markEvoSeen(); }, add() { T.open({ t: 'add' }); T.condOpen(); }, ncl(b) { T.open({ t: 'ncl', v: val(b) }); },
+			fr() { U.friend = !U.friend; UmaPc.prefs.set('umastar.friend', U.friend); T.Par.shelf(); }, mem() { T.open({ t: 'mem' }); }, evo() { T.open({ t: 'evo' }); R.markEvoSeen(); }, add() { T.open({ t: 'add' }); T.condOpen(); }, ncl(b) { T.open({ t: 'ncl', v: val(b) }); },
 			plist(b) { U.panel.list = +val(b); U.last = U.panel.list; T.Panel.draw(); }, type(b) { U.type = +val(b); T.Panel.draw(); }, flt(b) { U.flt = U.flt === val(b) ? null : val(b); T.Panel.draw(); }, more() { U.lim += 40; T.Panel.list(); },
 			setu(b) { const i = T.S.cards.indexOf(null); U.panel = i >= 0 ? { t: 'card', i: i, list: 1 } : { t: 'uma' }; U.q = ''; R.setUma(val(b), { undo: true }); soon(); },
 			setc(b) {
@@ -169,7 +169,7 @@
 	function wire(box) {
 		box.addEventListener('click', press(box));
 		box.addEventListener('input', (e) => { const k = e.target.dataset.c; if (k === 'q') { T.U.q = e.target.value; T.U.lim = 40; T.Panel.list(); } else if (k === 'dist') T.condDist(e.target.value); else if (Out.input[k]) Out.input[k](e.target, box); else if (T.Shots.input[k]) T.Shots.input[k](e.target, box); });
-		box.addEventListener('change', (e) => { const k = e.target.dataset.c, v = e.target.value; if (k === 'distance' || k === 'surface') T.bridge.roster.ops.setFilter(k, v, { undo: true }); else if (k === 'own' || k === 'sort') { T.U[k] = v; UmaPc.prefs.set('umastar.' + k, v); T.Par.shelf(); } });
+		box.addEventListener('change', (e) => { const k = e.target.dataset.c, v = e.target.value; if (k === 'distance' || k === 'surface') T.bridge.roster.ops.setFilter(k, v, { undo: true }); else if (k === 'sort') { T.U[k] = v; UmaPc.prefs.set('umastar.' + k, v); T.Par.shelf(); } });
 		box.addEventListener('keydown', (e) => { const k = e.target.dataset.enter; if (k && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A[k](e.target, e, box); } });
 	}
 	function hover(body) {
@@ -208,7 +208,7 @@
 			T.popHide = () => sh.closePop();
 			/** 因子周回に足した知らせに、どちらに足したかの札を付ける */
 			T.added = () => { const t = sh.root.querySelector('#toast'); if (!t.hidden && !t.querySelector('.zchip')) t.insertAdjacentHTML('afterbegin', W.zoneChip('f')); };
-			T.U.own = UmaPc.prefs.get('umastar.own', 'all'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
+			T.U.friend = UmaPc.prefs.get('umastar.friend', true); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
 			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh);
 			A = Object.assign(actions(ctx), Out.A, Rank.A, T.Shots.A);
 			wire(ctx.top); wire(ctx.body); hover(ctx.body); W.makeTip(T, sh.root.querySelector('.pc'));

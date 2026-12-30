@@ -20,7 +20,8 @@
 	};
 	V.ownMark = (o) => (o === 'friend' ? `<span class="own fr" role="img" aria-label="フレンドの親" title="フレンドの親">${I('friend')}</span>` : `<span class="own me" role="img" aria-label="自分の親" title="自分の親">${I('self')}</span>`);
 	V.badge = function (T, k, may) {
-		const t = k === 'f' || k === 0 ? 0 : k === 'scenario' ? 7 : T.M.typ(T.card(T.S.cards[k - 1])), n = k === 0 ? '育' : k === 'scenario' ? '祭' : k === 'f' ? '継' : k;
+		const t = k === 'f' || k === 0 ? 0 : k === 'scenario' ? 7 : T.M.typ(T.card(T.S.cards[k - 1])), n = k === 0 ? V.MARK.uma : k === 'scenario' ? V.MARK.scenario : k === 'f' ? V.MARK.factor : k;
+		if (n === '') return '';
 		return `<span class="no u-typebadge k${t}${may ? ' may' : ''}"${may ? ' title="イベントの選び方しだい"' : ''}>${n}</span>`;
 	};
 	const seg = (a, list, cur, label, extra) => `<span class="u-seg s ${extra || ''}" role="group" aria-label="${label}">${list.map(([k, n, dis]) => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${cur === k}"${dis ? ' disabled' : ''}>${n}</button>`).join('')}</span>`;
@@ -126,7 +127,7 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 			return `<span class="u-starchip ${v > 5 ? 'q4' : v > 3 ? 'q3' : v > 1 ? 'q2' : v ? '' : 'z'}" title="親${l} ${esc(p.name)}：${p.fam.map((m, i) => ['親', '祖1', '祖2'][i] + '★' + (m.st[id] === -1 ? '?' : m.st[id] || 0)).join('・')}">${l}${v}</span>`;
 		}
 		const ptText = (r) => (r.uniq ? '—' : r.off ? '' : r.own ? '済' : r.unpriced ? '未収録' : r.gone ? `(${T.PT.get(r.raw) || 0})` : r.pt < 0 ? '−' + -r.pt : r.pt);
-		const MK = { star: ['★', 'サポカ外スキル'], card: ['札', '周回サポカスキル'], other: ['継', 'その他（親から継承）'] };
+		const MK = { star: ['★', 'サポカ外スキル'], card: ['札', '周回サポカスキル'], other: [V.MARK.factor, 'その他（親から継承）'] };
 		function rowHtml(r, W, inPhase) {
 			const S = T.S, D = T.D, c = D.course;
 			if (r.h === 'loc') { const ok = V.course.catHas(c, r.cat); return `<div class="u-subhead loc" data-cat="${r.cat}"><b>${r.cat}</b><span>${r.n}種</span>${ok ? V.course.mini(c, r.cat, Math.max(40, Math.min(90, W - 126))) : '<span class="nocourse">コースに無し</span>'}<span class="sp"></span>${fmt(r.p)}</div>`; }
@@ -142,9 +143,9 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 				w = a || b ? starChip(a, 'A', r.raw) + starChip(b, 'B', r.raw) : T.P.length ? `<span class="lab" style="font-size:var(--row-count-size)">${T.P.filter((p) => p.sum[r.raw]).length}人</span>` : '';
 			}
 			const kd = r.src === 'f' ? MK[T.marks[r.raw]] : null, loc = V.course.locOf(r), miss = loc.length > 0 && c && c.segments && loc.every((l) => !V.course.has(c, l[0]));
-			let chip = loc.length && inPhase ? `<span class="lc ${miss ? 'no' : ''} ${/^f[cs]$/.test(loc[0][0]) ? 'fin' : ''}" title="${loc.map((l) => l[2]).join('・')}${miss ? '（このコースに無し）' : ''}">${loc[0][1]}</span>` : '';
+			let chip = loc.length && inPhase ? `<span class="lc ${miss ? 'no' : ''}" title="${loc.map((l) => l[2]).join('・')}${miss ? '（このコースに無し）' : ''}">${loc[0][1]}</span>` : '';
 			if (r.unfit) chip += '<span class="lc no" title="このレースで効かない（合計には入っています）">外</span>';
-			return `<div class="u-row ${r.src === 'f' ? 'fa' : ''} ${r.uniq ? 'uq' : ev ? 'evo' : r.gold ? 'gold' : ''} ${r.off ? 'off' : ''} ${r.miss ? 'miss' : ''} t-${tone || ''}" data-id="${r.id}" data-raw="${r.raw || ''}" data-ef="${r.ef.join(' ')}" data-loc="${loc.map((l) => l[0]).join(' ')}" data-m="${Object.keys(r.m).filter((k) => r.m[k] === 1).join(' ')}">${eg(r.ef)}${ck}${kd ? `<span class="mk ${T.marks[r.raw]}" title="${kd[1]}">${kd[0]}</span>` : ''}<button type="button" class="nm" data-a="sk" data-v="${r.id}" data-src="${r.src}"><span data-sk="${ev || r.shown || r.raw || r.id}">${esc(nm)}</span></button>${chip}${r.lv === 0 && r.src === 'r' && !r.uniq && !r.off ? '<span class="lv0" title="ヒントLv0">Lv0</span>' : W > 265 && r.lv ? `<span class="lab" style="font-size:var(--row-lv-size)">Lv${r.lv}</span>` : ''}<span class="p">${ptText(r)}</span><span class="w">${w}</span></div>`;
+			return `<div class="u-row ${r.src === 'f' ? 'fa' : ''} ${r.uniq ? 'uq' : ev ? 'evo' : r.gold ? 'gold' : ''} ${r.off ? 'off' : ''} ${r.miss ? 'miss' : ''} t-${tone || ''}" data-id="${r.id}" data-raw="${r.raw || ''}" data-ef="${r.ef.join(' ')}" data-loc="${loc.map((l) => l[0]).join(' ')}" data-m="${Object.keys(r.m).filter((k) => r.m[k] === 1).join(' ')}">${eg(r.ef)}${ck}${kd && kd[0] ? `<span class="mk ${T.marks[r.raw]}" title="${kd[1]}">${kd[0]}</span>` : ''}<button type="button" class="nm" data-a="sk" data-v="${r.id}" data-src="${r.src}"><span data-sk="${ev || r.shown || r.raw || r.id}">${esc(nm)}</span></button>${chip}${r.lv === 0 && r.src === 'r' && !r.uniq && !r.off ? '<span class="lv0" title="ヒントLv0">Lv0</span>' : W > 265 && r.lv ? `<span class="lab" style="font-size:var(--row-lv-size)">Lv${r.lv}</span>` : ''}<span class="p">${ptText(r)}</span><span class="w">${w}</span></div>`;
 		}
 
 		/* ---- 一覧の面 ---- */
