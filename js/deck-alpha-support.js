@@ -80,7 +80,7 @@
 		// 効率は小数第3位まであるので、1000倍の整数で比べる
 		const thousand = (map, id) => Math.round(((map && map[id]) || 0) * 1000);
 		// rankEff が無いとき（今の画面）は、同点の並びを決めない
-		const weight = !rankEff ? (id) => thousand(eff, id) : eff ? (id) => thousand(eff, id) * 1000 + 1 : (id) => 1e7 + thousand(rankEff, id);
+		const weight = !rankEff ? (eff ? (id) => thousand(eff, id) : () => 1) : eff ? (id) => thousand(eff, id) * 1000 + 1 : (id) => 1e7 + thousand(rankEff, id);
 		const lower = !!(avoid && avoid.length);
 		const { list, byId } = await load();
 		const W = Math.max(1, Math.ceil(miss.length / 32)), idx = new Map(miss.map((id, i) => [id, i]));
