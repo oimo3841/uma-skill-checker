@@ -134,7 +134,7 @@
 			if (ok) return true;
 			try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
 		}
-		/** 「未所持スキル」の「コピー」: 名前を「、」で並べただけの文（T450） */
+		/** 「未所持スキル」の「コピー」: 名前を「、」で並べただけの文 */
 		async function copyMissing() {
 			const list = C().missing(T.c);
 			if (!list.length) return;

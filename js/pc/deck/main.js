@@ -1,4 +1,4 @@
-/* js/pc/deck/main.js — Deck の画面（W4）。形は T422-mock-deck-5、登録と決まりは js/pc/README.md。
+/* js/pc/deck/main.js — Deck の画面（W4）。登録と決まりは js/pc/README.md。
  * 計算は calc.js（今の画面と同じ数）、保存は window.DeckAlpha の部品だけ。今の画面の JS（js/deck-alpha.js）は読まない。
  */
 (function () {
