@@ -11,6 +11,11 @@
 	/* 借りた部品は、囲いの外のページの CSS が効いたまま。ここでは、新しい画面が自分で出す所を隠すだけ */
 	const LENT_CSS = [
 		'[data-pc-lent][slot]{display:block!important;margin:0!important;min-width:0}',
+		'[data-pc-lent][slot][hidden]{display:none!important}',
+		'#stitch-name-wrap[data-pc-lent][slot]{padding:0!important;margin:8px 0!important}',
+		'#new-devlog-slot[data-pc-lent][slot] .max-h-80{max-height:40vh}',
+		/* 全画面の拡大は body に出るので、新しい画面の囲いより上へ */
+		'.stitch-zoom{z-index:2147483001!important}',
 		'[data-pc-lent="set"][slot] .upload-set-panel{background:none!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important}',
 		'[data-pc-lent="set"][slot] .upload-set-panel>:not(.video-cap-stage):not(.video-result){display:none!important}',
 		'[data-pc-lent="set"][slot] .video-result{margin:0 0 8px}',
@@ -56,6 +61,17 @@
 			}
 		};
 	};
+
+	/** 今の画面の欄を1つ借りて置く。node を好きな所に入れて sync(true)、返すときは sync(false) */
+	view.lentBox = function (shell, id) {
+		const node = h('div', { class: 'lent-' + id });
+		const lender = view.lender(shell);
+		return { node: node, sync: (on) => lender.sync(on === false ? [] : [{ el: document.getElementById(id), place: node }]) };
+	};
+	/** 保存するときの名前（欄の文も覚え方も今の画面のまま） */
+	view.saveName = (shell) => view.lentBox(shell, 'stitch-name-wrap');
+	/** 開発用ログ・切り出し画像のプレビュー・「ログをコピー」。「高度な解析オプション」の中に置く */
+	view.devOutput = (shell) => view.lentBox(shell, 'new-devlog-slot');
 
 	/** 「エフェクトを消す」「カーソルを消す」を root に出す。返り値は描き直す関数。今の画面のボタンを押すので、片方を選ぶともう片方が外れる動きも同じ */
 	view.videoToggles = function (root, model) {

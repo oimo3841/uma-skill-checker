@@ -204,6 +204,7 @@
 					kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], state.filter, (v) => { state.filter = v; update(); }),
 					both ? kit.seg([['AB', '6人'], ['A', '親Aセット'], ['B', '親Bセット']], state.sets, (v) => { state.sets = v; update(); }) : '',
 					kit.seg([['equivalence', '実質' + model.green59Max() + '種（既定）'], ['individual', '59種個別']], model.countMode(), (v) => model.setCountMode(v)),
+					kit.button('?', 'u-btn s', () => shell.openPop('ハイライトの補足', (b) => b.append(h('p', {}, '※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします。'))), { 'aria-label': 'ハイライトの補足を見る' }),
 					kit.seg([['list', 'リスト順'], ['total', '★の多い順']], state.sort, (v) => { state.sort = v; update(); }));
 			});
 			renderBoard(ks);

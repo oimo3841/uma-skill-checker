@@ -48,6 +48,18 @@
 			anyImages: function () { return g('persons').some((p) => p.files.length > 0); },
 			busy: busyInfo,
 
+			/** 1枚ずつ外せる画像（動画から取った画像は、今の画面と同じく外す対象に出さない） */
+			loose: function (k) {
+				const v = g('persons')[k].video;
+				const fromVideo = v && !v.expanded ? new Set(v.files) : null;
+				return files(k).map((file, idx) => ({ file: file, idx: idx })).filter((x) => !(fromVideo && fromVideo.has(x.file)));
+			},
+			removeImage: function (k, idx) {
+				if (busyInfo().busy) return;
+				g('removePersonImage')(k, idx);
+				emit();
+			},
+
 			add: function (k, list) {
 				if (busyInfo().busy || !list.length) return false;
 				g('addPersonFiles')(k, Array.from(list));
@@ -106,6 +118,7 @@
 					const warnings = [];
 					b.querySelectorAll('.video-warn, .bg-amber-50').forEach((w) => warnings.push(w.textContent.trim()));
 					const comments = [];
+					const zoom = b.querySelector('.stitch-zoom-open');   // 全画面の拡大・縮小（js/stitch-fit.js）
 					b.querySelectorAll('button').forEach((btn) => {
 						if (/コメントをコピー$/.test(btn.textContent)) comments.push({ label: btn.textContent, click: () => btn.click() });
 					});
@@ -113,6 +126,7 @@
 						id: b.getAttribute('data-stitch-block'),
 						src: img ? img.src : '',
 						warnings: warnings,
+						zoom: zoom ? () => zoom.click() : null,
 						// 保存する名前は、今の部品が押した瞬間（pointerdown）に入れ直すので、同じ順で呼ぶ
 						download: link ? () => { link.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); link.click(); } : null,
 						comments: comments

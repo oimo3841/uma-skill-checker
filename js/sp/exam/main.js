@@ -175,6 +175,9 @@
 		function zoom(src) {
 			shell.openPop('結合画像', (box) => { box.append(h('div', { class: 'spi-zoom' }, h('img', { alt: '結合画像', src: src }))); box.parentNode.classList.add('spi-full'); }, () => { closing(); setTimeout(openResult, 0); });
 		}
+		function popInfo() {
+			shell.openPop('ハイライトの補足', (box) => box.append(h('p', {}, '※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします。')), () => { closing(); setTimeout(openResult, 0); });
+		}
 		function paste() {
 			shell.openPop('スプレッドシート貼り付け用データ', (box) => {
 				const ta = h('textarea', { class: 'u-input sx-ta', readonly: true });
@@ -194,6 +197,7 @@
 			body.append(h('button', { type: 'button', class: 'spi-pic', 'aria-label': '結合画像を拡大する', onclick: () => zoom(cur.src) }, h('img', { alt: '結合画像', src: cur.src })));
 			cur.warnings.forEach((w) => body.append(h('div', { class: 'spi-warn' }, w)));
 			body.append(h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click))),
+				saveName.node,
 				h('div', { class: 'spi-conf sx-conf' }, h('b', {}, '結合画像の設定'), stitchSettings(), kit.button('画像を更新', 'u-btn', () => imp.refreshStitch(), { disabled: imp.stitchState() !== 'ready' })));
 		}
 		function tableTab(body) {
@@ -220,6 +224,7 @@
 			const found = who.length <= 1 ? ['検出のみ', '未検出のみ'] : ['検出あり', '全員未検出'];
 			body.append(...[note ? h('div', { class: 'spi-warn' }, note) : null, hi,
 				kit.seg([['equivalence', '実質' + model.green59Max() + '種（既定）'], ['individual', '59種個別']], model.countMode(), (v) => { model.setCountMode(v); update(); }, 'wide'),
+				kit.button('?', 'u-btn s', () => popInfo(), { 'aria-label': 'ハイライトの補足を見る' }),
 				search,
 				kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], st.filter === 'miss' ? 'none' : st.filter, (v) => { st.filter = v; update(); }, 'wide'),
 				kit.seg([['list', 'リスト順'], ['total', '★の多い順']], st.sort, (v) => { st.sort = v; update(); }, 'wide'),
@@ -261,12 +266,14 @@
 				if (!has) res.act.append(kit.button('OCR をすると Deck に登録できます', 'u-btn', null, { disabled: true }));
 				else if (unsent.includes(st.set)) res.act.append(kit.button('Deck (αテスト)に登録する' + (setsNow().length > 1 ? '（' + imp.setLabel(st.set) + '）' : ''), 'u-btn p', () => model.deckSend(st.set), { 'data-deck': st.set }));
 			});
+			saveName.sync(res.main.contains(saveName.node));
 			res.sent.hidden = !document.querySelector('#deck-alpha-send-note .dads-band, #deck-alpha-send-note .dads-fail');
 		}
 		function closing() {
 			if (!res) return;
 			const r = res;
 			res = null;
+			saveName.sync(false);
 			videoSync();
 			if (r.back) r.back();
 			r.pop.classList.remove('spi-full');
@@ -287,6 +294,7 @@
 		}
 
 		/* ---- 画像を選ぶ部品の上に対象スキル、下に設定と「結果を見る」を足す ---- */
+		const saveName = kit.saveName(shell), dev = kit.devOutput(shell);   // 今の画面の欄を借りる
 		const see = h('div', { class: 'sx-see' }, kit.button('結果を見る', 'u-btn', () => openResult(), { 'data-see': '1' }));
 		const part = await UmaPc.spImport.create(ctx.body, { bridge: bridge, shell: shell, onChange: (s) => {
 			const done = st.busy && !s.busy;
@@ -304,6 +312,7 @@
 		scroll.prepend(target);
 		scroll.insertBefore(kit.button('結合画像の設定・出力の形', 'u-btn sx-confbtn', openConf), root.querySelector('.spi-adv'));
 		root.insertBefore(see, root.querySelector('.spi-bar'));
+		scroll.append(dev.node);   // 「高度な解析オプション」のすぐ下
 
 		function update() {
 			if (res && !res.main.isConnected) closing();
@@ -314,6 +323,7 @@
 			videoArrived(imp.busy().busy);
 			drawTarget();
 			see.hidden = !hasOutput();
+			dev.sync(true);
 		}
 		imp.onChange(update);
 		update();
