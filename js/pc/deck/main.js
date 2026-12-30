@@ -127,8 +127,18 @@
 			'<button type="button" class="u-btn" data-a="reg">親を登録</button><button type="button" class="u-btn" data-a="data">データ出力</button>';
 	}
 	/* 絞り込み。閉じていても何で絞っているかが分かるように、1つならその言葉、2つ以上なら数をボタンに出す */
-	const dd = (label, a, dict, set) => '<details class="d-dd' + (set.size ? ' on' : '') + '" data-dd="' + label + '"><summary>' + label + (set.size ? '：' + (set.size === 1 ? dict[[...set][0]] : set.size + 'つ') : '') + ' ▾</summary><div class="u-paper">' + chips(a, dict, set) + '</div></details>';
+	const dd = (label, a, dict, set) => { const words = [...set].map((v) => dict[v]); return '<details class="d-dd' + (set.size ? ' on' : '') + '" data-dd="' + label + '"><summary' + (set.size ? ' data-n="' + set.size + '" title="' + esc(label + '：' + words.join('、')) + '"' : '') + '>' + label + (set.size ? '：' + (set.size === 1 ? words[0] : set.size + 'つ') : '') + ' ▾</summary><div class="u-paper">' + chips(a, dict, set) + '</div></details>'; };
 	const chips = (a, dict, set) => Object.entries(dict).map(([v, t]) => '<button type="button" class="d-chip" data-a="' + a + '" data-v="' + v + '" aria-pressed="' + set.has(v) + '">' + t + '</button>').join('');
+	/* 1行に収まらないか凡例が切れるときは、右の絞り込みから順に言葉を数だけにし、それでも収まらなければ言葉を出さない形（色だけ）にする。全部の言葉はボタンの title に残る */
+	function fitFilters() {
+		const f = $('#d-flt'), leg = f.querySelector('.d-leg');
+		if (!f.clientWidth || !leg) return;
+		const tight = () => f.scrollWidth > f.clientWidth || leg.offsetHeight > f.clientHeight || leg.scrollWidth > leg.clientWidth;
+		const on = [...f.querySelectorAll('summary[data-n]')].reverse(), name = (s) => s.parentElement.dataset.dd;
+		on.forEach((s) => { s.textContent = name(s) + '：' + (s.dataset.n === '1' ? s.title.slice(name(s).length + 1) : s.dataset.n + 'つ') + ' ▾'; });
+		for (const s of on) { if (!tight()) return; s.textContent = name(s) + '：' + s.dataset.n + 'つ ▾'; }
+		for (const s of on) { if (!tight()) return; s.textContent = name(s) + ' ▾'; }
+	}
 	function drawFilters() {
 		const c = T.c, K = T.K, S = c.S, ex = c.mode === 'exam', s = C().listSet(c), two = K.sendsKind(s) && s.sends > 1;
 		const openDd = T.body.querySelector('#d-flt details[open]');
@@ -146,6 +156,7 @@
 			dd('脚質の区分', 'sstyle', K.STYLE, S.sf.style) +
 			'<input class="u-input d-q" data-c="q" type="search" placeholder="スキル名" aria-label="スキル名で探す" autocomplete="off" value="' + esc(S.sf.q) + '">' + legend;
 		if (openDd) { const d = T.body.querySelector('#d-flt details[data-dd="' + openDd.dataset.dd + '"]'); if (d) d.open = true; }
+		fitFilters();
 	}
 	function drawSum() {
 		const c = T.c, K = T.K, S = c.S, rows = C().covRows(c), cov = C().covered(c, rows), add = C().supAdd(c, rows), sel = C().selected(c);
@@ -325,7 +336,7 @@
 			T.ready = true;
 			T.render();
 			let w = 0;
-			new ResizeObserver(() => { const k = ctx.body.clientWidth * 10000 + ctx.body.clientHeight; if (k !== w) { w = k; if (T.ready && ctx.body.clientWidth) drawHm(); } }).observe(ctx.body);
+			new ResizeObserver(() => { const k = ctx.body.clientWidth * 10000 + ctx.body.clientHeight; if (k !== w) { w = k; if (T.ready && ctx.body.clientWidth) { fitFilters(); drawHm(); } } }).observe(ctx.body);
 		},
 		refresh(reason) { if (T.ready && (reason === 'changed' || reason === 'resume')) T.reload(); }
 	});
