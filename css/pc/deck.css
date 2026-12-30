@@ -270,4 +270,6 @@
 .d-ta{height:auto;padding:6px}
 /* 読めた因子を全部残していない親の印と、読んでいないスキルのマス */
 .d-unread{display:inline-block;margin-left:3px;padding:0 3px;border:1px solid var(--color-short);color:var(--color-short);background:var(--color-surface);font-size:10px;font-weight:700;line-height:1.2;white-space:nowrap;vertical-align:middle}
-.d-t tbody.rows td.un{background-image:linear-gradient(var(--color-subink),var(--color-subink));background-size:7px 1px;background-position:center;background-repeat:no-repeat}
+/* まだ読み取っていないかもしれないマスは小さい字の「未」（横線は「持っていない」と読まれる） */
+.d-t tbody.rows td.un::after,.d-leg i.lun::after{content:"未";font-style:normal;font-weight:400;font-size:9px;line-height:1;color:var(--color-subink)}
+.d-leg i.lun{display:inline-flex;align-items:center;justify-content:center}

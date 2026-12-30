@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-30f';
+	const DECK_ALPHA_JS_VERSION = '2026-12-30g';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -564,6 +564,9 @@
 		const E = window.UMA_PC_ENTRY, can = !!E && E.form() === 'sp', on = isSp();
 		const root = document.documentElement, hd = $('.hd');
 		let sw = $('#spSwitch');
+		// 新しい画面だけの「未」のマスの凡例
+		const lun = $('#lgUn');
+		if (on && !lun) $('#legend .fr').insertAdjacentHTML('beforebegin', '<span id="lgUn"><i class="sw lun"></i>未読</span>'); else if (!on && lun) lun.remove();
 		if (can && !sw) {
 			sw = document.createElement('button');
 			sw.id = 'spSwitch'; sw.type = 'button'; sw.className = 'sp-switch'; sw.setAttribute('role', 'switch');

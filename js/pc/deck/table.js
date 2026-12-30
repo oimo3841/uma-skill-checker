@@ -177,7 +177,7 @@
 					const [lv, unk, , , num] = cellInfo(c, col, s.id);
 					const y = headH + r * ch;
 					if (lv) { g.fillStyle = heat[lv]; g.fillRect(X + .5, y, Math.max(1, cw - 1), Math.max(1, ch - .6)); }
-					if (!lv && !unk && ch >= 4 && R().unreadCell(T.K, c.M, col, s.id)) { g.fillStyle = css('--color-subink'); g.fillRect(X + cw / 4, y + ch / 2 - .5, cw / 2, 1); }
+					if (!lv && !unk && ch >= 4 && R().unreadCell(T.K, c.M, col, s.id)) { if (ch >= 9 && cw >= 9) { g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = css('--color-subink'); g.font = Math.min(9, ch) + 'px ' + family; g.fillText('未', X + cw / 2, y + ch / 2); g.restore(); } }
 					if (unk) { g.fillStyle = css('--color-subink'); g.fillRect(X + cw / 4, y + ch / 4, cw / 2, ch / 2); }
 					// マスが小さすぎて読めないときは、色だけにする
 					if (num && ch >= 9 && cw >= 9) { g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = lv ? css('--heat-lv' + lv + '-ink') : ink; g.font = 'bold ' + Math.min(10, ch) + 'px ' + family; g.fillText(num, X + cw / 2, y + ch / 2); g.restore(); }

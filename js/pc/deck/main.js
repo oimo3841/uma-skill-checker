@@ -133,7 +133,7 @@
 		const openDd = T.body.querySelector('#d-flt details[open]');
 		const view = seg('view', [['table', '表'], ['sup', 'オススメサポ', !ex]], T.view, '表示');
 		const key = (cls, t) => '<span class="k"><i class="' + cls + '"></i>' + t + '</span>';
-		const notes = key('lu', '★不明') + (ex ? '' : '<span class="k lo">前回までの一覧</span>') + (S.rs === 'cat' ? key('cb-scenario', 'シナリオスキル') + key('cb-outside', 'サポカ外') + key('cb-factor', 'シナリオ因子') + key('cb-other', 'その他') : '');
+		const notes = key('lu', '★不明') + key('lun', '未読') + (ex ? '' : '<span class="k lo">前回までの一覧</span>') + (S.rs === 'cat' ? key('cb-scenario', 'シナリオスキル') + key('cb-outside', 'サポカ外') + key('cb-factor', 'シナリオ因子') + key('cb-other', 'その他') : '');
 		const legend = '<span class="d-leg">' + ['0', '1-2', '3-4', '5-6', '7-8', '9'].map((t, i) => '<span><i class="c' + i + '"></i>' + t + '</span>').join('') + (C().supOn(c) ? '<span><i class="csup"></i>サポカ</span>' : '') + notes + '<b class="fr">フレンド</b></span>';
 		$('#d-flt').innerHTML = view + '<span class="lab">親</span>' +
 			(ex ? '' : dd('脚質', chips('pstyle', K.STYLE, S.pf.style), S.pf.style.size)) +
