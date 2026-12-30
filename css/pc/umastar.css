@@ -659,3 +659,5 @@
 /* 登録したばかりの親 */
 .us .u-parent.fresh{box-shadow:inset 0 0 0 2px var(--zone-factor-line)}
 @media(max-width:1399px){.us .imp-conf{flex-direction:column;align-items:flex-start;gap:2px}.us .imp-f .u-btn.lg{padding:0 8px;font-size:12px}.us .imp-f .run .go{padding:0 10px;font-size:13px}.us .imp-f .prog{width:360px}}
+/* 取り込みの枠が開いているあいだは、知らせを枠の下のボタンに重ならない所へ出す */
+.pc:has(#us-imp:not([hidden])) .u-toast{left:50%;top:6px;bottom:auto;transform:translateX(-50%)}

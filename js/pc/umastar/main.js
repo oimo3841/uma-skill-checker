@@ -62,7 +62,6 @@
 			view(b) { UmaPc.prefs.set('umastar.view', val(b)); stale = true; soon(); },
 			fx(b) { U.fx = U.fx === val(b) ? null : val(b); T.View.pt(); T.View.light(); },
 			basis(b) { setPar({ basis: val(b) }); },
-			imp() { T.Cap.open(); },
 			/* 編成 */
 			uma() { if (same('uma')) { U.panel = null; soon(); } else T.open({ t: 'uma' }); },
 			card(b) { const i = +val(b); if (same('card', i)) { U.panel = null; soon(); } else T.open({ t: 'card', i: i, list: U.last || 0 }); },

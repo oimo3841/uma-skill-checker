@@ -101,6 +101,17 @@
 			head.replaceChildren(chip.firstChild, h('h2', {}, '取り込み'), seg(KINDS, 'list', '取り込むもの'), seg(MODES, 'shot', '入れ方'),
 				kit.button('ウィンドウから取り込む', 'u-btn', null, { disabled: true, title: '準備中' }), h('span', { class: 'sp' }), x);
 		}
+		/* 左の列の入口。読み取り中は、枠を閉じていても進み具合が分かるようにする */
+		let railKey = '';
+		function drawRail(busy) {
+			const key = busy.busy + '|' + busy.pct + '|' + st.open;
+			if (key === railKey) return;
+			railKey = key;
+			shell.rail([
+				{ id: 'still', icon: 'camera', label: busy.busy ? busy.pct + '%' : '静止画', title: busy.busy ? '読み取り中 ' + busy.pct + '%' : '静止画を取り込む', on: st.open, onClick: async () => { await shell.go('umastar'); if (st.open) close(); else open(); } },
+				{ id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む（βテスト・準備中）', disabled: true }
+			]);
+		}
 		function advanced() {
 			const box = (id, label) => { const e = document.getElementById(id); return e ? kit.check(label, e.checked, (v) => { e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); }) : null; };
 			return [box('opt-devlog', '開発用ログ出力'), box('opt-preview', '切り出し画像のプレビュー')];
@@ -109,8 +120,8 @@
 			// 登録・取り消しで Deck の中身が変わったら、親の行を読み直す
 			const now = readRev();
 			if (now !== rev) { rev = now; T.fresh = new Set(T.P.map((p) => p.id)); if (T.reloadParents) T.reloadParents(); }
-			const busy = model.busy(), label = busy.busy ? busy.pct + '%' : '';
-			if (T.U.impBusy !== label) { T.U.impBusy = label; if (T.S) T.View.top(); }
+			const busy = model.busy();
+			drawRail(busy);
 			if (!st.open) return;
 			const has = model.hasResult(), out = has || model.stitches().length > 0;
 			panel.classList.toggle('out', out);
@@ -145,10 +156,12 @@
 			st.open = false;
 			stitch.close();
 			host.hidden = true;
-			if (back && back.isConnected) back.focus(); else { const b = T.top.querySelector('[data-a="imp"]'); if (b) b.focus(); }
+			drawRail(model.busy());
+			(back && back.isConnected ? back : shell.root.querySelector('#rail [data-id="still"]')).focus();
 		}
 		drawHead();
 		rev = readRev();
+		drawRail(model.busy());
 		model.onChange(update);
 		return { open: open, close: close, isOpen: () => st.open, update: update, model: model };
 	};

@@ -52,7 +52,7 @@ try {
 		deckRosterPanel.ops.setUma(umas[3].id);
 		if (list) deckTemplateManager.ops.commitAddPlan('検査', { add: list });
 	};
-	await R('[data-a="imp"][data-v="shot"]').click();
+	await R('#rail [data-id="still"]').click();
 	check(await R('.imp').isVisible() && await R('.imp .zchip').textContent() === '因子周回', '「静止画」で取り込みの枠が開き、因子周回の札が付く');
 	for (const [k, f] of PICK) {
 		const [ch] = await Promise.all([n.page.waitForEvent('filechooser'), R(`.imp .slot[data-slot="${k}"]`).click()]);
@@ -82,8 +82,8 @@ try {
 	await n.page.waitForTimeout(1500);
 	check(await R('.imp .prog').isVisible(), '読み取り中は、進み具合が出る');
 	await n.page.keyboard.press('Escape');
-	check(!(await R('.imp').isVisible()) && /読み取り中/.test(await R('[data-a="imp"][data-v="shot"]').textContent()), '枠を閉じても読み取りは続き、入口に進み具合が出る', await R('[data-a="imp"][data-v="shot"]').textContent());
-	await R('[data-a="imp"][data-v="shot"]').click();
+	check(!(await R('.imp').isVisible()) && /^\d+%$/.test((await R('#rail [data-id="still"]').textContent()).trim()), '枠を閉じても読み取りは続き、入口に進み具合が出る', await R('#rail [data-id="still"]').textContent());
+	await R('#rail [data-id="still"]').click();
 	await idle(o.page); await idle(n.page);
 	const a = await snap(o.page), b = await snap(n.page);
 	same(a, b, '読み取り', 2);
@@ -160,10 +160,12 @@ try {
 	check(await n.page.locator('#deck-alpha-send-btn').isVisible(), '今の画面では、登録のボタンが出る');
 	await n.page.evaluate(() => closeDrawer());
 	await n.page.waitForTimeout(500);
-	await n.page.evaluate(() => document.querySelector('#pc-switch button').click());   // 今の画面では、開いたお知らせが切り替えに重なることがある
+	await n.page.evaluate(() => { if (uiNoticeOpen) closeUiNotice(); });   // 今の画面のお知らせが、切り替えに重なることがある
+	await n.page.waitForTimeout(500);
+	await n.page.click('#pc-switch button');
 	await n.page.waitForFunction(() => document.documentElement.hasAttribute('data-ui'), null, { timeout: 15000 });
 	await n.page.waitForTimeout(600);
-	if (!(await R('.imp').isVisible())) await R('[data-a="imp"][data-v="shot"]').click();
+	if (!(await R('.imp').isVisible())) await R('#rail [data-id="still"]').click();
 	check(await R('.imp-col li').count() > 0 && await R('.imp-st .pic img').isVisible() && eq(await snap(n.page), last), '新しい画面へ戻しても、画像・結果・結合画像が残っている');
 	check(o.errors.length + n.errors.length === 0, 'コンソールのエラー0', o.errors.concat(n.errors).slice(0, 4));
 } catch (e) { check(false, '途中で止まった', String(e.stack || e).slice(0, 900)); } finally { await browser.close(); if (server.close) await server.close(); if (lock.release) lock.release(); }
