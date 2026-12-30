@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2026-12-30o';
+const UPDATE_LOG_JS_VERSION = '2026-12-31a';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2026/12/31", "tools": "UmaStar・UmaExam", "text": "結合画像が、画面の大きさによって揺れ続けることがある不具合を直しました。", "task": "T484"},
 		{"date": "2026/12/30", "tools": "UmaStar・UmaExam", "text": "因子選択の画像を「クリア」したあと、「元に戻す」で戻せない不具合を直しました。", "task": "T472"},
 		{"date": "2026/12/30", "tools": "UmaStar・Deck", "text": "「オススメサポ」の順位表と「オススメの組」を取りやめ、前の形に戻しました。", "task": "T487"},
 		{"date": "2026/12/30", "tools": "UmaStar", "text": "オススメのサポカを順位表で比べられるようにし、本育成編成にイベントの選択肢まで入る「オススメの組」を足しました。", "task": "T438 T466"},

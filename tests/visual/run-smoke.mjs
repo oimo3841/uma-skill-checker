@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { register484 } from './blocks-484.mjs';
 import { startServer, REPO_ROOT } from './lib/serve.mjs';
 // 件数は data/ の実ファイルから数える（行・種を足すたびに手で付け替えない。受け入れの標準手順）
 const MELOP_ROWS_N = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data/melop-sheet-rows.json'), 'utf8')).rows.length;
@@ -15648,6 +15649,8 @@ await register427({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 
 // T433: デバフなしで外すのは公式の対象だけ。tests/visual/blocks-433.mjs
 await register433({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T484: 結合画像の揺れ。tests/visual/blocks-484.mjs
+await register484({ block, assert, base, chromium, fs, path, REPO_ROOT });
 
 await browser.close();
 await close();
