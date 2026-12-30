@@ -19,7 +19,7 @@
 	const elev = (c, x) => { const h = c.heights; if (x <= h[0][0]) return h[0][1]; for (let i = 1; i < h.length; i++) if (x <= h[i][0]) { const [a, u] = h[i - 1], [b, v] = h[i]; return u + (v - u) * (x - a) / (b - a); } return h[h.length - 1][1]; };
 	/** 向正面＝次が第3コーナーの直線 */
 	const isBack = (c, s) => { const n = c.segments[c.segments.indexOf(s) + 1]; return s[0] === 's' && !!n && n[0] === 'c' && n[1] === 3; };
-	const LOCK = { corner: ['c', '角', 'コーナー'], third_corner: ['c3', '3', '第3コーナー'], final_corner: ['fc', '角', '最終コーナー'], straight: ['s', '直', '直線'], back_straight: ['bs', '向', '向正面'], final_straight: ['fs', '直', '最終直線'], uphill: ['u', '上', '上り坂'], downhill: ['d', '下', '下り坂'] };
+	const LOCK = { corner: ['c', V.MARK.corner, 'コーナー'], third_corner: ['c3', '3', '第3コーナー'], final_corner: ['fc', V.MARK.corner, '最終コーナー'], straight: ['s', '直', '直線'], back_straight: ['bs', '向', '向正面'], final_straight: ['fs', '直', '最終直線'], uphill: ['u', '上', '上り坂'], downhill: ['d', '下', '下り坂'] };
 	C.locOf = (tag) => (tag.g.coursePos || []).map((k) => LOCK[k]).filter(Boolean);
 	/** コースにその場所があるか。データが無いときは「ある」と見る */
 	C.has = function (c, k) {
