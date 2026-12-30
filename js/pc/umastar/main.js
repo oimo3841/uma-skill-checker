@@ -62,7 +62,7 @@
 			view(b) { UmaPc.prefs.set('umastar.view', val(b)); stale = true; soon(); },
 			fx(b) { U.fx = U.fx === val(b) ? null : val(b); T.View.pt(); T.View.light(); },
 			basis(b) { setPar({ basis: val(b) }); },
-			imp(b) { sh.go('import', { mode: val(b) }); }, impset() { sh.go('import', { mode: 'set' }); },
+			imp() { T.Cap.open(); },
 			/* 編成 */
 			uma() { if (same('uma')) { U.panel = null; soon(); } else T.open({ t: 'uma' }); },
 			card(b) { const i = +val(b); if (same('card', i)) { U.panel = null; soon(); } else T.open({ t: 'card', i: i, list: U.last || 0 }); },
@@ -167,12 +167,12 @@
 
 	UmaPc.screen('umastar', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js']);
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/umastar/names.js', 'js/pc/umastar/capture.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell, W = V();
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, top: ctx.top, body: ctx.body, root: sh.root, $: (q) => ctx.body.querySelector(q), $$: (q) => [...ctx.body.querySelectorAll(q)] });
 			ctx.top.classList.add('us');
 			ctx.body.classList.add('us');
-			ctx.body.innerHTML = '<div class="u-ptbar" id="us-pt"></div><div class="u-lineup" id="us-lu"></div><div class="u-mid"><div class="u-board" id="us-board"></div><div class="us-pan" id="us-pan"></div></div><div class="u-shelf" id="us-sh"></div><div id="us-ov"></div>';
+			ctx.body.innerHTML = '<div class="u-ptbar" id="us-pt"></div><div class="u-lineup" id="us-lu"></div><div class="u-mid"><div class="u-board" id="us-board"></div><div class="us-pan" id="us-pan"></div></div><div class="u-shelf" id="us-sh"></div><div id="us-imp"></div><div id="us-ov"></div>';
 			await Promise.allSettled([core.loadTrainingSources(), core.loadScenarioEvents(), core.loadUpcomingRaces(), core.loadSkillEffectLevels(), X.loadSkillPtData(), X.loadSkillDescriptions(), X.loadSkillEvolutions(), X.loadRecommendedSkills(), X.loadNonSupportSkills(), X.loadExtraCatalog(), W.course.load()]);
 			const src = core.getTrainingSources(), solo = new Map();
 			T.M = W.makeModel(core);
@@ -188,12 +188,12 @@
 			/** 因子周回に足した知らせに、どちらに足したかの札を付ける */
 			T.added = () => { const t = sh.root.querySelector('#toast'); if (!t.hidden && !t.querySelector('.zchip')) t.insertAdjacentHTML('afterbegin', W.zoneChip('f')); };
 			T.U.own = UmaPc.prefs.get('umastar.own', 'all'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
-			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T);
+			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T); T.Cap = W.makeCapture(T, sh);
 			A = Object.assign(actions(ctx), Out.A);
 			wire(ctx.top); wire(ctx.body); hover(ctx.body);
 			sh.onKey((e) => {
 				if (sh.current() !== 'umastar') return false;
-				if (e.key === 'Escape') { if (T.$('#us-ov').firstChild) { A.ovc(); return true; } if (T.U.panel) { A.close(); return true; } return false; }
+				if (e.key === 'Escape') { if (T.$('#us-ov').firstChild) { A.ovc(); return true; } if (T.Cap.isOpen()) { T.Cap.close(); return true; } if (T.U.panel) { A.close(); return true; } return false; }
 				if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA|SELECT)$/.test((sh.root.activeElement || {}).tagName || '')) { if (core.undoCount()) A.undo(); return true; }
 				return false;
 			});
@@ -207,6 +207,6 @@
 			T.reloadParents = loadP;
 			loadP();
 		},
-		refresh(reason) { stale = true; if (reason !== 'changed' && T.reloadParents) T.reloadParents(); soon(); }
+		refresh(reason) { stale = true; if (T.Cap) T.Cap.update(); if (reason !== 'changed' && T.reloadParents) T.reloadParents(); soon(); }
 	});
 })();
