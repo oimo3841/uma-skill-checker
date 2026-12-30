@@ -18,9 +18,11 @@
 		const e = [].concat(efs), n = e.map((x) => V.EFN[x]).join('・');
 		return `<span class="eg e-${e[0]}" role="img" aria-label="${n}" title="${n}">${I('ef-' + e[0])}${e.length > 1 ? `<i>${I('ef-' + e[1])}</i>` : ''}</span>`;
 	};
-	V.ownMark = (o) => (o === 'friend' ? `<span class="own fr" role="img" aria-label="フレンドの親" title="フレンドの親">${I('friend')}</span>` : `<span class="own me" role="img" aria-label="自分の親" title="自分の親">${I('self')}</span>`);
+	/** フレンドの印（握手）。自分の親には印を付けない */
+	V.ownMark = (o) => (o === 'friend' ? `<span class="own fr" role="img" aria-label="フレンドの親" title="フレンドの親">${I('shake')}</span>` : '');
 	V.badge = function (T, k, may) {
-		const t = k === 'f' || k === 0 ? 0 : k === 'scenario' ? 7 : T.M.typ(T.card(T.S.cards[k - 1])), n = k === 0 ? '育' : k === 'scenario' ? '祭' : k === 'f' ? '継' : k;
+		const t = k === 'f' || k === 0 ? 0 : k === 'scenario' ? 7 : T.M.typ(T.card(T.S.cards[k - 1])), n = k === 0 ? V.MARK.uma : k === 'scenario' ? V.MARK.scenario : k === 'f' ? V.MARK.factor : k;
+		if (n === '') return '';
 		return `<span class="no u-typebadge k${t}${may ? ' may' : ''}"${may ? ' title="イベントの選び方しだい"' : ''}>${n}</span>`;
 	};
 	const seg = (a, list, cur, label, extra) => `<span class="u-seg s ${extra || ''}" role="group" aria-label="${label}">${list.map(([k, n, dis]) => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${cur === k}"${dis ? ' disabled' : ''}>${n}</button>`).join('')}</span>`;
@@ -113,7 +115,7 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 <div class="lr lr2 z-f"><div class="lh u-linehead f"><h2>因子周回</h2><div class="x">${fmt(D.fTot)}<small> Pt ${D.fKinds}種</small></div></div>
 <div class="fbtns"><button type="button" class="u-btn s" data-a="uq" title="継承固有の種類とヒントLv">固有${S.uqN}種 Lv${S.uqLv}</button><button type="button" class="u-btn s" data-a="plv" title="共通スキルのヒントLv">共通 Lv${S.parLv}</button></div>
 <div class="fc2s">${S.fcards.map(fcard).join('')}</div>
-<div class="fb2"><button type="button" class="u-btn s${at('add', 'paste')}" data-a="add">${I('search')}スキルを足す</button><button type="button" class="u-btn s${at('out')}" data-a="out">${I('spark')}オススメサポ</button><button type="button" class="u-btn s${at('sty')}" data-a="sty">${I('flag')}脚質オススメ</button></div></div>`;
+<div class="fb2"><button type="button" class="u-btn s${at('add', 'paste')}" data-a="add">${I('search')}スキルを足す</button><button type="button" class="u-btn s${at('out')}" data-a="out">${I('spark')}オススメサポ</button><button type="button" class="u-btn s${at('sty')}" data-a="sty" data-tip="レースと脚質に合うスキルを、因子周回へまとめて追加します。">${I('flag')}脚質オススメ</button></div></div>`;
 			T.$$('#us-lu .n i').forEach((s) => squeeze(s, s.parentElement.clientWidth, 0.7));
 		};
 		const squeeze = (s, w, min) => { if (s.offsetWidth > w && w > 0) s.style.transform = `scaleX(${Math.max(min, w / s.offsetWidth).toFixed(3)})`; };
@@ -126,10 +128,10 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 			return `<span class="u-starchip ${v > 5 ? 'q4' : v > 3 ? 'q3' : v > 1 ? 'q2' : v ? '' : 'z'}" title="親${l} ${esc(p.name)}：${p.fam.map((m, i) => ['親', '祖1', '祖2'][i] + '★' + (m.st[id] === -1 ? '?' : m.st[id] || 0)).join('・')}">${l}${v}</span>`;
 		}
 		const ptText = (r) => (r.uniq ? '—' : r.off ? '' : r.own ? '済' : r.unpriced ? '未収録' : r.gone ? `(${T.PT.get(r.raw) || 0})` : r.pt < 0 ? '−' + -r.pt : r.pt);
-		const MK = { star: ['★', 'サポカ外スキル'], card: ['札', '周回サポカスキル'], other: ['継', 'その他（親から継承）'] };
+		const MK = { star: ['★', 'サポカ外スキル'], card: ['札', '周回サポカスキル'] };
 		function rowHtml(r, W, inPhase) {
 			const S = T.S, D = T.D, c = D.course;
-			if (r.h === 'loc') { const ok = V.course.catHas(c, r.cat); return `<div class="u-subhead loc" data-cat="${r.cat}"><b>${r.cat}</b><span>${r.n}種</span>${ok ? V.course.mini(c, r.cat, Math.max(40, Math.min(90, W - 126))) : '<span class="nocourse">コースに無し</span>'}<span class="sp"></span>${fmt(r.p)}</div>`; }
+			if (r.h === 'loc') { const ok = V.course.catHas(c, r.cat); return `<div class="u-subhead loc" data-cat="${r.cat}"><b>${r.cat}</b><span>${r.n}種</span>${ok ? '' : '<span class="nocourse">コースに無し</span>'}<span class="sp"></span>${fmt(r.p)}</div>`; }
 			if (r.h) return `<div class="u-subhead ${r.h}">${r.h === 'o' ? '本育成' : '因子周回'}<span>${r.n}種</span><span class="sp"></span>${fmt(r.p)}</div>`;
 			if (r.uqr) return `<div class="u-row fa">${eg('uniq')}<span class="ck n"></span><button type="button" class="nm" data-a="uq"><span>継承固有 ${S.uqN}種 Lv${S.uqLv}</span></button><span class="p">${fmt(r.pt)}</span><span class="w"></span></div>`;
 			const ev = D.evo.get(r.id), nm = ev ? T.M.tagOf(ev).n : r.n, a = T.par(S.A), b = T.par(S.B), tone = ['heal', 'passive', 'debuff'].find((t) => r.ef.includes(t));
@@ -141,10 +143,11 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 				ck = r.extra ? `<button type="button" class="ck ex" data-a="plan" data-v="${r.raw}" aria-label="${esc(r.n)}を計画に足す" title="計画に無いスキル。押すと計画に足す">${I('plus')}</button>` : `<button type="button" class="ck" role="checkbox" aria-checked="true" data-a="plan" data-v="${r.raw}" aria-label="${esc(r.n)}を因子周回の計画に入れる">${I('check')}</button>`;
 				w = a || b ? starChip(a, 'A', r.raw) + starChip(b, 'B', r.raw) : T.P.length ? `<span class="lab" style="font-size:var(--row-count-size)">${T.P.filter((p) => p.sum[r.raw]).length}人</span>` : '';
 			}
-			const kd = r.src === 'f' ? MK[T.marks[r.raw]] : null, loc = V.course.locOf(r), miss = loc.length > 0 && c && c.segments && loc.every((l) => !V.course.has(c, l[0]));
-			let chip = loc.length && inPhase ? `<span class="lc ${miss ? 'no' : ''} ${/^f[cs]$/.test(loc[0][0]) ? 'fin' : ''}" title="${loc.map((l) => l[2]).join('・')}${miss ? '（このコースに無し）' : ''}">${loc[0][1]}</span>` : '';
-			if (r.unfit) chip += '<span class="lc no" title="このレースで効かない（合計には入っています）">外</span>';
-			return `<div class="u-row ${r.src === 'f' ? 'fa' : ''} ${r.uniq ? 'uq' : ev ? 'evo' : r.gold ? 'gold' : ''} ${r.off ? 'off' : ''} ${r.miss ? 'miss' : ''} t-${tone || ''}" data-id="${r.id}" data-raw="${r.raw || ''}" data-ef="${r.ef.join(' ')}" data-loc="${loc.map((l) => l[0]).join(' ')}" data-m="${Object.keys(r.m).filter((k) => r.m[k] === 1).join(' ')}">${eg(r.ef)}${ck}${kd ? `<span class="mk ${T.marks[r.raw]}" title="${kd[1]}">${kd[0]}</span>` : ''}<button type="button" class="nm" data-a="sk" data-v="${r.id}" data-src="${r.src}"><span data-sk="${ev || r.shown || r.raw || r.id}">${esc(nm)}</span></button>${chip}${r.lv === 0 && r.src === 'r' && !r.uniq && !r.off ? '<span class="lv0" title="ヒントLv0">Lv0</span>' : W > 265 && r.lv ? `<span class="lab" style="font-size:var(--row-lv-size)">Lv${r.lv}</span>` : ''}<span class="p">${ptText(r)}</span><span class="w">${w}</span></div>`;
+			const kd = r.src === 'f' && (T.marks[r.raw] === 'card' || (T.marks[r.raw] === 'star' && V.LOOK.star)) ? MK[T.marks[r.raw]] : null, loc = V.course.locOf(r), miss = loc.length > 0 && c && c.segments && loc.every((l) => !V.course.has(c, l[0]));
+			let chip = loc.length && inPhase ? `<span class="lc ${miss ? 'no' : ''}" title="${loc.map((l) => l[2]).join('・')}${miss ? '（このコースに無し）' : ''}">${loc[0][1]}</span>` : '';
+			if (kd) chip += `<span class="lc mk" title="${kd[1]}">${kd[0]}</span>`;
+			if (r.unfit) chip += '<span class="lc" title="このレースで効かない（合計には入っています）">外</span>';
+			return `<div class="u-row ${r.src === 'f' ? 'fa' : ''} ${r.uniq ? 'uq' : ev ? 'evo' : r.gold ? 'gold' : ''} ${r.off ? 'off' : ''} ${r.miss ? 'miss' : ''} t-${tone || ''}" data-id="${r.id}" data-raw="${r.raw || ''}" data-ef="${r.ef.join(' ')}" data-loc="${loc.map((l) => l[0]).join(' ')}" data-m="${Object.keys(r.m).filter((k) => r.m[k] === 1).join(' ')}">${eg(r.ef)}${ck}<button type="button" class="nm" data-a="sk" data-v="${r.id}" data-src="${r.src}" data-sk="${ev || r.shown || r.raw || r.id}"><span>${esc(nm)}</span></button>${chip}${r.lv === 0 && r.src === 'r' && !r.uniq && !r.off ? '<span class="lv0" title="ヒントLv0">Lv0</span>' : W > 265 && r.lv ? `<span class="lab" style="font-size:var(--row-lv-size)">Lv${r.lv}</span>` : ''}<span class="p">${ptText(r)}</span><span class="w">${w}</span></div>`;
 		}
 
 		/* ---- 一覧の面 ---- */
@@ -236,6 +239,23 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 				over = boardOnce();
 			}
 			el.scrollTop = keep;
+		};
+		/** カーソルを当てたスキルが効かない所を、コースの帯で薄くする。from が無ければ元に戻す */
+		View.band = function (from) {
+			const cols = T.$('#us-board .cols'), r = from && from.closest('#us-board .u-row'), keys = r ? (r.dataset.loc || '').split(' ').filter(Boolean) : [];
+			if (!cols) return;
+			cols.classList.remove('part', 'slope');
+			T.$$('#us-board .here').forEach((x) => x.classList.remove('here'));
+			if (!keys.length) return;
+			let a = r;
+			while (a.id !== 'us-board' && !a.querySelector('svg.cs')) a = a.parentElement;
+			a.querySelectorAll('svg.cs .cs-s,svg.cs .cs-l').forEach((x) => {
+				if (!keys.some((k) => (x.dataset.k || '').split(' ').includes(k))) return;
+				x.classList.add('here');
+				for (let n = x.nextElementSibling; n && n.matches('.cs-arc,.cs-t'); n = n.nextElementSibling) n.classList.add('here');
+			});
+			cols.classList.add('part');
+			cols.classList.toggle('slope', keys.some((k) => k === 'u' || k === 'd'));
 		};
 		/** 効果を選んでいるときの目立たせ */
 		View.light = function () {

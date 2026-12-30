@@ -297,6 +297,8 @@ node tests/pc/run-pc-tests.mjs
 `node tests/sp/run-sp-screen.mjs` はスマホ版の枠の画面の検査（13の大きさ・「戻る」・横めくり・知らせ）。同じロックを取る。
 `node tests/pc/run-pc-exits.mjs`・`run-pc-star-more.mjs` は UmaStar の部品の出口（`sets.ops` など）、`run-pc-news.mjs` はお知らせの検査。同じロックを取る。
 
+`node tests/pc/run-pc-look.mjs` は UmaStar の見せ方（行の札・Pt の列・カーソルを当てたときの帯・フレンドの ON/OFF・親が多いときの欄）の検査。同じロックを取る。
+
 ## 9. 落とし穴
 
 - 今の画面は隠れている（`display:none`）ので、その要素の幅・高さは 0。大きさを測る処理を呼ばない。

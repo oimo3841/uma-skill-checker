@@ -4,7 +4,7 @@
 (function () {
 	'use strict';
 	const UmaPc = window.UmaPc;
-	const T = { U: { panel: null, fx: null, q: '', type: 0, flt: null, lim: 40, own: 'all', sort: 'cov', miss: false, hs: 'def' }, P: [], pState: 'load', stamp: 0 };
+	const T = { U: { panel: null, fx: null, q: '', type: 0, flt: null, lim: 40, friend: true, sort: 'cov', miss: false, hs: 'def' }, P: [], pState: 'load', stamp: 0 };
 	let A = null, Out = null, Rank = null, timer = 0, stale = true, mounted = null;
 	const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; paint(); }, 0); };
 
@@ -67,7 +67,7 @@
 			uma() { if (same('uma')) { U.panel = null; soon(); } else { T.open({ t: 'uma' }); if (T.S.uma) R.markAcquireSeen(); } },   // 育成ウマ娘のイベントを開いたら、条件つきのイベントは確かめたことにする（今の画面と同じ）
 			card(b) { const i = +val(b); if (same('card', i)) { U.panel = null; soon(); } else T.open({ t: 'card', i: i, list: T.View.openCount(i + 1) ? 0 : U.last || 0 }); },   // 未選択のイベントがあるカードは、イベントから開く
 			fcard(b) { const i = +val(b); if (same('fcard', i)) { U.panel = null; soon(); } else T.open({ t: 'fcard', i: i }); },
-			mem() { T.open({ t: 'mem' }); }, evo() { T.open({ t: 'evo' }); R.markEvoSeen(); }, add() { T.open({ t: 'add' }); T.condOpen(); }, ncl(b) { T.open({ t: 'ncl', v: val(b) }); },
+			fr() { U.friend = !U.friend; UmaPc.prefs.set('umastar.friend', U.friend); T.Par.shelf(); const b = T.$('#us-sh [data-a=fr]'); if (b) b.focus(); }, mem() { T.open({ t: 'mem' }); }, evo() { T.open({ t: 'evo' }); R.markEvoSeen(); }, add() { T.open({ t: 'add' }); T.condOpen(); }, ncl(b) { T.open({ t: 'ncl', v: val(b) }); },
 			plist(b) { U.panel.list = +val(b); U.last = U.panel.list; T.Panel.draw(); }, type(b) { U.type = +val(b); T.Panel.draw(); }, flt(b) { U.flt = U.flt === val(b) ? null : val(b); T.Panel.draw(); }, more() { U.lim += 40; T.Panel.list(); },
 			setu(b) { const i = T.S.cards.indexOf(null); U.panel = i >= 0 ? { t: 'card', i: i, list: 1 } : { t: 'uma' }; U.q = ''; R.setUma(val(b), { undo: true }); soon(); },
 			setc(b) {
@@ -116,7 +116,7 @@
 			},
 			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip)); T.added(); soon(); },
 			paste() { T.open({ t: 'paste' }); },
-			pastechk() { const p = U.panel; p.text = T.$('#us-ptx').value; const r = core.matchPastedSkillText(p.text); p.rows = Array.isArray(r) ? r : r.rows; p.pick = new Set(p.rows.filter((x) => x.kind === 'exact' && x.matchedId && !T.S.plan.includes(x.matchedId)).map((x) => x.matchedId)); T.Panel.draw(); },
+			pastechk() { const p = U.panel; p.text = T.$('#us-ptx').value; const r = core.matchPastedSkillText(p.text, { searchableOnly: true }); p.find = null; p.rows = Array.isArray(r) ? r : r.rows; p.pick = new Set(p.rows.filter((x) => x.kind === 'exact' && x.matchedId && !T.S.plan.includes(x.matchedId)).map((x) => x.matchedId)); T.Panel.draw(); },
 			ppick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, pasteok() { const p = U.panel; U.panel = null; S.commitAddPlan('貼り付け', { add: [...p.pick] }); T.added(); soon(); },
 			/* 親 */
 			par(b) { if (U.panel && U.panel.t === 'par' && U.panel.v === val(b)) { U.panel = null; soon(); } else T.open({ t: 'par', v: val(b) }); },
@@ -169,7 +169,7 @@
 	function wire(box) {
 		box.addEventListener('click', press(box));
 		box.addEventListener('input', (e) => { const k = e.target.dataset.c; if (k === 'q') { T.U.q = e.target.value; T.U.lim = 40; T.Panel.list(); } else if (k === 'dist') T.condDist(e.target.value); else if (Out.input[k]) Out.input[k](e.target, box); else if (T.Shots.input[k]) T.Shots.input[k](e.target, box); });
-		box.addEventListener('change', (e) => { const k = e.target.dataset.c, v = e.target.value; if (k === 'distance' || k === 'surface') T.bridge.roster.ops.setFilter(k, v, { undo: true }); else if (k === 'own' || k === 'sort') { T.U[k] = v; UmaPc.prefs.set('umastar.' + k, v); T.Par.shelf(); } });
+		box.addEventListener('change', (e) => { const k = e.target.dataset.c, v = e.target.value; if (k === 'distance' || k === 'surface') T.bridge.roster.ops.setFilter(k, v, { undo: true }); else if (k === 'sort') { T.U[k] = v; UmaPc.prefs.set('umastar.' + k, v); T.Par.shelf(); } });
 		box.addEventListener('keydown', (e) => { const k = e.target.dataset.enter; if (k && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A[k](e.target, e, box); } });
 	}
 	function hover(body) {
@@ -193,13 +193,15 @@
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, top: ctx.top, body: ctx.body, root: sh.root, $: (q) => ctx.body.querySelector(q), $$: (q) => [...ctx.body.querySelectorAll(q)] });
 			ctx.top.classList.add('us');
 			ctx.body.classList.add('us');
+			ctx.body.dataset.uma = W.LOOK.uma;
 			ctx.body.innerHTML = '<div class="u-ptbar" id="us-pt"></div><div class="u-lineup" id="us-lu"></div><div class="u-mid"><div class="u-board" id="us-board"></div><div class="us-pan" id="us-pan"></div></div><div class="u-shelf" id="us-sh"></div><div id="us-imp"></div><div id="us-ov"></div>';
 			await Promise.allSettled([core.loadTrainingSources(), core.loadScenarioEvents(), core.loadUpcomingRaces(), core.loadSkillEffectLevels(), X.loadSkillPtData(), X.loadSkillDescriptions(), X.loadSkillEvolutions(), X.loadRecommendedSkills(), X.loadNonSupportSkills(), X.loadExtraCatalog(), W.course.load()]);
 			const src = core.getTrainingSources(), solo = new Map();
 			T.M = W.makeModel(core);
 			T.pool = T.M.poolIds();
-			T.umas = src.trainingUmamusume.entries.slice().sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
-			T.cards = src.supportCard.entries.slice().reverse();
+			const listOf = (d) => ((d && d.entries) || []).slice();   // 1つだけ読めないときも、残りは使える
+			T.umas = listOf(src.trainingUmamusume).sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
+			T.cards = listOf(src.supportCard).reverse();
 			T.uma = (id) => (id ? X.findUma(id) : null); T.card = (id) => (id ? X.findCard(id) : null); T.par = (id) => T.P.find((p) => p.id === id) || null; T.nameOf = (id) => core.getSkillName(id) || id;
 			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; X.rosterSkillResultOf({ cardIds: [id] }).items.forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };
 			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);
@@ -208,7 +210,7 @@
 			T.popHide = () => sh.closePop();
 			/** 因子周回に足した知らせに、どちらに足したかの札を付ける */
 			T.added = () => { const t = sh.root.querySelector('#toast'); if (!t.hidden && !t.querySelector('.zchip')) t.insertAdjacentHTML('afterbegin', W.zoneChip('f')); };
-			T.U.own = UmaPc.prefs.get('umastar.own', 'all'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
+			T.U.friend = UmaPc.prefs.get('umastar.friend', UmaPc.prefs.get('umastar.own', 'all') !== 'self'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
 			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh);
 			A = Object.assign(actions(ctx), Out.A, Rank.A, T.Shots.A);
 			wire(ctx.top); wire(ctx.body); hover(ctx.body); W.makeTip(T, sh.root.querySelector('.pc'));

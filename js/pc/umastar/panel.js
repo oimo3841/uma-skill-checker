@@ -10,7 +10,12 @@
 		/** 文の中のスキル名 */
 		T.sn = (id, name) => { const k = T.rk(id), n = esc(name || tag(id).n); return `<span class="${k ? 'sn' + k : ''}" data-sk="${id}">${n}</span>`; };
 		const chip = (a, v, on, body) => `<button type="button" class="u-chip" data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${body}</button>`;
-		const frame = (o, z, t) => `<div class="u-panel u-paper z-${z}${t === 'par' || t === 'pdet' ? ' low' : ''}${o.wide ? ' wide' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${V.zoneChip(z)}<h2>${o.mark || ''} ${esc(o.title)}</h2><button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
+		/** 誰の欄か（サポカの種類の色を付ける）。k … 0 育成ウマ娘・'scenario'・サポカの番号 */
+		const typeOf = (k) => (k === 0 ? ' tk k0' : k === 'scenario' ? ' tk k7' : ' tk k' + T.M.typ(T.card(T.S.cards[k - 1])));
+		const cardOf = (p) => (p.t === 'card' ? T.card(T.S.cards[p.i]) : p.t === 'fcard' ? T.card(T.S.fcards[p.i]) : null);
+		const kindOf = (p) => (p.t === 'uma' || p.t === 'evo' ? typeOf(0) : p.t === 'mem' ? typeOf('scenario') : cardOf(p) ? ' tk k' + T.M.typ(cardOf(p)) : '');
+		const markOf = (p) => { const c = cardOf(p); return p.t === 'mem' ? V.badge(T, 'scenario') : c ? (p.t === 'card' ? V.badge(T, p.i + 1) : '') + V.typeImg(c.typeOrder) : ''; };
+		const frame = (o, z, p) => `<div class="u-panel u-paper z-${z}${kindOf(p)}${p.t === 'par' || p.t === 'pdet' ? ' low' : ''}${o.wide ? ' wide' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${V.zoneChip(z)}<h2>${o.mark || markOf(p)} <span>${esc(o.title)}</span></h2><button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
 		const lv = (s) => esc(s.name || T.nameOf(s.skillId)) + (s.hintLevel != null ? ' Lv' + s.hintLevel : '');
 		const skills = (L) => (L || []).map(lv).join('・') || '（スキルなし）';
 		const evName = (e) => esc(e.eventName || e.name || (e.kind === 'event' ? '連続イベント ' + (e.step || '') : e.kind === 'commonEvent' ? '共通イベント' : 'イベント')) + (e.when ? `<small>（${esc(e.when)}）</small>` : '');
@@ -41,11 +46,23 @@
 		}
 		const gainText = (d) => `<span class="pk-p ${d ? '' : 'z'}">${d === null ? '' : d ? (d > 0 ? '＋' : '−') + V.fmt(Math.abs(d)) : '0'}</span>`;
 		/** 選択肢の中のスキル1つ */
-		const skRow = (s, k) => {
-			const id = s.skillId, own = k !== undefined && T.D.rows.some((r) => r.id === id && Object.keys(r.m).some((q) => q !== String(k) && r.m[q] === 1)), bad = !T.D.fits(id), t = tag(id);
-			return `<span class="pk-s ${bad || own ? 'dimx' : ''}${T.rk(id)}">${V.eg(t.ef)}<b data-sk="${s.skillId}">${esc(t.n)}</b>${s.hintLevel != null ? `<small>Lv${s.hintLevel}</small>` : ''}${T.S.plan.includes(id) ? '<em class="pl">計画にある</em>' : ''}${bad ? '<em>条件に合わない</em>' : own ? '<em>ほかで取得</em>' : ''}</span>`;
+		/** 説明文の＜…＞にある条件（距離・脚質・バ場）を1つずつ。[文, 今の条件に合わないか] */
+		const KM = (d) => (d < 1401 ? '短距離' : d < 1801 ? 'マイル' : d < 2401 ? '中距離' : '長距離');
+		const limits = (id) => {
+			const S = T.S, R = S.race || {}, st = V.STY.find((x) => x[0] === S.style), L = [];
+			((T.X.desc && T.X.desc.get(id)) || '').replace(/＜([^＞]*)＞/g, (m, t) => t.replace('作戦・', '').split('・').forEach((x) => L.push(x)));
+			return L.map((x) => {
+				const now = /逃げ|先行|差し|追込/.test(x) ? st && st[1] : /芝|ダート/.test(x) ? R.surface || S.surf : R.distance ? KM(R.distance) : S.dist;
+				return [x.replace(/\//g, '・'), !!now && /[^a-z]/.test(now) && !x.includes(now)];
+			});
 		};
-		const skBox = (L, k, none, lab) => `<span class="pk-l">${lab ? `<small class="pk-w2">${esc(lab)}</small>` : ''}${(L || []).map((s) => skRow(s, k)).join('') || `<span class="pk-s dimx"><b>${none || 'スキルなし'}</b></span>`}</span>`;
+		/** 同じ選択肢の金スキルの下位か */
+		const under = (id, L) => { const su = T.X.skillPtData.stepUp; return !!su && L.some((q) => q.skillId !== id && T.rk(q.skillId) && su.prevOf(q.skillId).includes(id)); };
+		const skRow = (s, k, L) => {
+			const id = s.skillId, own = k !== undefined && T.D.rows.some((r) => r.id === id && Object.keys(r.m).some((q) => q !== String(k) && r.m[q] === 1)), bad = !T.D.fits(id), t = tag(id), lim = limits(id), ng = lim.some((x) => x[1]);
+			return `<span class="pk-s ${bad || own ? 'dimx' : ''}${T.rk(id)}">${under(id, L) ? '<i class="low">└</i>' : ''}${V.eg(t.ef)}<b data-sk="${id}">${esc(t.n)}</b>${s.hintLevel != null ? `<small>Lv${s.hintLevel}</small>` : ''}${lim.map(([x, n]) => `<span class="lim${n ? ' ng' : ''}"${n ? ' title="今の条件に合わない"' : ''}>${esc(x)}</span>`).join('')}${T.S.plan.includes(id) ? '<em class="pl">計画にある</em>' : ''}${bad ? (ng ? '' : '<em>条件に合わない</em>') : own ? '<em>ほかで取得</em>' : ''}</span>`;
+		};
+		const skBox = (L, k, none, lab) => `<span class="pk-l">${lab ? `<small class="pk-w2">${esc(lab)}</small>` : ''}${(L || []).map((s) => skRow(s, k, L)).join('') || `<span class="pk-s dimx"><b>${none || 'スキルなし'}</b></span>`}</span>`;
 		/** 選択肢の1行。o … { a 動き, key, v, on, no 番号, L スキル, k 持ち主, none スキルが無いときの文, dis 見るだけ, d 増え方 } */
 		const pk = (o) => `<button type="button" role="radio" class="pk" aria-checked="${!!o.on}" data-a="${o.a}" data-k="${esc(o.key)}" data-v="${o.v}"${o.dis ? ' disabled' : ''}><span class="u-radio"></span>${o.no ? `<i class="pk-n">${o.no}</i>` : ''}${skBox(o.L, o.k, o.none, o.lab)}${o.d === undefined ? '' : gainText(o.d)}</button>`;
 		const bangMark = '<span class="pk-b" title="未選択">!</span>', cond = (t) => (t ? `<p class="pk-c">条件：${esc(t)}</p>` : '');
@@ -60,7 +77,12 @@
 			const ac = mine(r.acquireEvents).map((e) => head(e, e.unseen && !dis ? bangMark : '') + acquireRows(e, 'eva', e.stage === null, dis) + '</div>');
 			const rs = mine(r.resultEvents).map((e) => head(e, '', '<small>結果</small>') + Array.from({ length: e.count }, (x, i) => { const c = e.multi ? (mine(r.events).find((q) => q.eventKey === e.eventKey) || {}).chosen : 0, L = (e.byChoice[c == null ? 0 : c] || e.byChoice.find(Boolean) || [])[i]; return pk({ a: 'evr', key: e.eventKey, v: i, on: e.pos === i, no: i + 1, L: L, k: k, dis: dis }); }).join('') + '</div>');
 			// 選ばなくても得られるもの
-			const fx = mine(r.infoEvents).concat(mine(r.fixedEvents)).map((e) => head(e, '', '<span class="pk-a">確定</span>') + cond(e.condition) + `<div class="pk">${skBox(e.skills || (e.choices && e.choices[0] && e.choices[0].skills), k)}</div></div>`);
+			const fixed = (e) => head(e, '', '<span class="pk-a">確定</span>') + cond(e.condition) + `<div class="pk">${skBox(e.skills || (e.choices && e.choices[0] && e.choices[0].skills), k)}</div></div>`, fx = mine(r.infoEvents).concat(mine(r.fixedEvents)).map(fixed);
+			// シナリオは、選ぶものと必ず得るものを、起きる順のまま並べる
+			if (k === 'scenario' && r.scenario) {
+				const pickOf = new Map(mine(r.events).map((e, i) => [e.eventKey, ch[i]]));
+				return r.scenario.events.map((e) => (e.type === 'fixed' ? fixed(Object.assign({ memberKey: k }, e)) : pickOf.get(e.eventKey) || '')).concat(ac, rs, fx).join('');
+			}
 			return ch.concat(ac, rs, fx).join('');
 		}
 		N.events = events;
@@ -76,9 +98,9 @@
 			const left = live.filter((o) => !o.fin).length;
 			return { title: `未選択 ${left}件`, body: live.map((o) => {
 				const e = o.e, h = who(o.x.m), nm = `<span class="pk-e">${evName(e)}</span>`;
-				if (!o.fin || p.open.has(o.x.key)) return `<div class="u-choice pkb" role="radiogroup" data-ev="${esc(o.x.key)}"><h4>${o.fin ? '' : bangMark}${h}${nm}</h4>${o.x.ac ? acquireRows(e, 'pkset', o.none) : choiceRows(e, 'pkset')}</div>`;
+				if (!o.fin || p.open.has(o.x.key)) return `<div class="u-choice pkb${typeOf(o.x.m)}" role="radiogroup" data-ev="${esc(o.x.key)}"><h4>${o.fin ? '' : bangMark}${h}${nm}</h4>${o.x.ac ? acquireRows(e, 'pkset', o.none) : choiceRows(e, 'pkset')}</div>`;
 				const L = o.x.ac ? (o.none ? [] : e.options[e.stage].skills) : e.choices[e.chosen].skills, d = o.none ? 0 : gain(o.x.key, o.x.ac ? e.stage : e.chosen, o.x.ac);
-				return `<div class="u-choice pkb shut" data-ev="${esc(o.x.key)}"><button type="button" data-a="pkopen" data-k="${esc(o.x.key)}" aria-expanded="false">${h}<span class="pk-r">${I('check')}${L.map((s) => T.sn(s.skillId)).join('・') || (o.none ? '取得しない' : 'スキルなし')}</span>${gainText(d)}${I('chevron-down')}</button></div>`;
+				return `<div class="u-choice pkb shut${typeOf(o.x.m)}" data-ev="${esc(o.x.key)}"><button type="button" data-a="pkopen" data-k="${esc(o.x.key)}" aria-expanded="false">${h}<span class="pk-r">${I('check')}${L.map((s) => T.sn(s.skillId)).join('・') || (o.none ? '取得しない' : 'スキルなし')}</span>${gainText(d)}${I('chevron-down')}</button></div>`;
 			}).join('') || '<p class="lab">選ぶイベントはありません</p>' };
 		}
 		/** 選び方しだいで得られるスキル（まだ数えていないもの）。押すと、そのイベントへ */
@@ -87,7 +109,7 @@
 			T.openEvents().filter((x) => x.m === k).forEach((x) => (x.ac ? x.e.options : x.e.choices).forEach((c) => c.skills.forEach((s) => { if (!seen.has(s.skillId) && T.D.fits(s.skillId)) { seen.add(s.skillId); L.push([s.skillId, x]); } })));
 			return L.map(([id, x]) => { const p = T.M.ptRow(id); return `<button type="button" class="u-listitem pk-may${T.rk(id)}" style="min-height:var(--list-skills-h);padding:var(--list-skills-pad) var(--list-skills-pad-x)" data-a="pick">${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(tag(id).n)}</b><small>${evName(x.e)}</small></span><span class="lab">未選択</span><span class="d" style="min-width:var(--list-skills-num-w)">${p && p.pt ? '(' + p.pt + ')' : ''}</span></button>`; }).join('');
 		}
-		const skList = (k) => `<div class="u-subtitle">得られるスキル</div>` + (T.D.rows.filter((r) => r.m[k] !== undefined).map((r) => { const ev = T.D.evo.get(r.id); return `<button type="button" class="u-listitem${T.rk(r.shown, ev)}${r.off ? ' no' : ''}" style="min-height:var(--list-skills-h);padding:var(--list-skills-pad) var(--list-skills-pad-x)" data-a="sk" data-v="${r.id}" data-src="r">${V.eg(r.ef)}<span class="tx"><b style="font-weight:600" data-sk="${ev || r.shown}">${esc(ev ? tag(ev).n : r.n)}</b></span><span class="lab">${V.PHN[r.ph]}</span><span class="d" style="min-width:var(--list-skills-num-w)">${r.uniq ? '—' : r.off ? '' : r.pt}</span></button>`; }).join('') + maybeRows(k) || '<p class="lab">なし</p>');
+		const skList = (k) => `<div class="u-subtitle">得られるスキル</div>` + (T.D.rows.filter((r) => r.m[k] !== undefined).map((r) => { const ev = T.D.evo.get(r.id); return `<button type="button" class="u-listitem${T.rk(r.shown, ev)}${r.off ? ' no' : ''}" style="min-height:var(--list-skills-h);padding:var(--list-skills-pad) var(--list-skills-pad-x)" data-a="sk" data-v="${r.id}" data-src="r">${V.eg(r.ef)}<span class="tx"><b style="font-weight:600" data-sk="${ev || r.shown}">${esc(ev ? tag(ev).n : r.n)}</b></span><span class="lab">${T.M.whereOf(r)}</span><span class="d" style="min-width:var(--list-skills-num-w)">${r.uniq ? '—' : r.off ? '' : r.pt}</span></button>`; }).join('') + maybeRows(k) || '<p class="lab">なし</p>');
 
 		/* ---- 進化 ---- */
 		/** 選べない進化先の説明文。合わない条件の語だけを赤くする */
@@ -108,7 +130,17 @@
 
 		/* ---- スキルを足す ---- */
 		/* 絞り込みと「足せるか」は、今の画面の「条件で検索」と同じものを使う（ここでは判定しない） */
-		const CS = () => T.bridge.sets.ops.search;
+		/* 「効果タイプ」に「パッシブ」（緑スキル）を足す。今の画面では別のボタンから足すので、元の絞り込みには無い */
+		const GREEN = 'passive';
+		let green = false;
+		const CS = () => {
+			const s = T.bridge.sets.ops.search;
+			return Object.assign({}, s, {
+				view: () => { const v = s.view(), a = v.axes.find((x) => x.key === 'effect'); if (a) { a.options.push({ value: GREEN, label: V.EFN.passive, on: green }); if (green) a.picked++; } return v; },
+				set: (k, v, on) => { if (k !== 'effect' || v !== GREEN) return s.set(k, v, on); green = !!on; return true; },
+				clear: (k) => { if (k === undefined || k === 'effect') green = false; s.clear(k); }
+			});
+		};
 		let cst = null;
 		T.condOpen = () => { cst = null; CS().open().then(() => { cst = null; if (T.U.panel && T.U.panel.t === 'add') N.draw(); }); };
 		T.condSet = (fn) => { fn(CS(), look()); cst = null; N.draw(); };
@@ -117,10 +149,13 @@
 		/** 名前と条件に合うスキル。条件が無いときは、今の画面で別のボタンから足す緑のスキルも出す */
 		T.addList = () => {
 			const c = T.core, k = look(), q = T.U.q.trim(), hit = new Set(k.v.rows.filter((r) => k.any || q || r.blocked !== 'レース条件不一致').map((r) => r.id)), F = {}, low = k.v.low && k.v.low.on, pos = k.v.position && k.v.position.on;
-			k.v.axes.forEach((a) => { const L = a.options.filter((o) => o.on).map((o) => o.value); if (L.length) F[a.key] = c.expandMergedValues(c.TAG_AXES.find((x) => x.key === a.key), L); });
+			k.v.axes.forEach((a) => { const L = a.options.filter((o) => o.on && !(a.key === 'effect' && o.value === GREEN)).map((o) => o.value); if (L.length) F[a.key] = c.expandMergedValues(c.TAG_AXES.find((x) => x.key === a.key), L); });
 			const rest = (id) => (k.any ? T.S.plan.includes(id) && c.matchesFilters(c.findSkill(id), F) : (q || T.S.plan.includes(id) || T.D.fits(id)) && (!low || !T.X.isLowEffectSkill(id)) && (!pos || !T.X.isPositionSkill(id)));
-			const extra = new Set(k.v.rows.map((r) => r.id).filter((id) => !T.pool.includes(id)));
-			return (extra.size ? c.taggedSkillPool().map((x) => x.id).filter((id) => extra.has(id) || T.pool.includes(id)) : T.pool).filter((id) => (!q || tag(id).n.includes(q)) && (hit.has(id) || rest(id)));
+			// 「パッシブ」を選んだとき：緑スキルは効果タイプ以外の条件で見る。ほかの効果も選んであれば、どちらかに当たるもの
+			const G = new Set(green ? c.getPoolExcludedSkills().map((x) => x.id) : []), F2 = Object.assign({}, F, { effect: [] }), far = green && k.dist ? c.evaluateTargetDistance(k.dist.distance.text, F.distance || []) : null, goal = far && far.state === 'ok' ? far : undefined, other = (id) => hit.has(id) || rest(id);
+			const pass = (id) => (!green ? other(id) : G.has(id) ? c.matchesFilters(c.findSkill(id), F2, goal) && (!low || !T.X.isLowEffectSkill(id)) : !!F.effect && other(id));
+			const extra = new Set(k.v.rows.map((r) => r.id).concat([...G]).filter((id) => !T.pool.includes(id)));
+			return (extra.size ? c.taggedSkillPool().map((x) => x.id).filter((id) => extra.has(id) || T.pool.includes(id)) : T.pool).filter((id) => (!q || tag(id).n.includes(q)) && pass(id));
 		};
 		/** 足せない理由（今の画面と同じ）。足せるなら '' */
 		T.blockOf = (id) => T.bridge.sets.ops.blockedReasonOf(id, 'filter');
@@ -174,16 +209,48 @@
 			const st = V.STY.find((s) => s[0] === T.S.style), title = '脚質オススメ' + (st ? '：' + st[1] : '');
 			if (!p.plan) return { title: title, body: '<p class="lab">読み込み中…</p>' };
 			if (!p.plan.ok) return { title: title, body: `<p class="lab">${esc(p.plan.message)}</p>` };
-			return { title: title, body: p.plan.sections.map((s) => (s.rows.length ? `<div class="u-subtitle">${esc(s.label)}</div>${s.note ? `<p class="lab" style="white-space:normal;margin:0 0 4px">${esc(s.note)}</p>` : ''}${s.rows.map((r) => suggest(r.id, !r.gray && p.pick.has(r.id), r.gray, esc(r.gray ? r.reasonText : V.PHN[tag(r.id).ph]), 'spick')).join('')}` : '')).join('') || '<p class="lab">追加できるスキルはありません</p>', foot: `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn p" data-a="sadd"${p.pick.size ? '' : ' disabled'}>追加する</button>` };
+			return { title: title, body: p.plan.sections.map((s) => (s.rows.length ? `<div class="u-subtitle">${esc(s.label)}</div>${s.note ? `<p class="lab" style="white-space:normal;margin:0 0 4px">${esc(s.note)}</p>` : ''}${s.rows.map((r) => suggest(r.id, !r.gray && p.pick.has(r.id), r.gray, esc(r.gray ? r.reasonText : T.M.whereOf(tag(r.id))), 'spick')).join('')}` : '')).join('') || '<p class="lab">追加できるスキルはありません</p>', foot: `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn p" data-a="sadd"${p.pick.size ? '' : ' disabled'}>追加する</button>` };
 		}
 		/** 貼り付けた文の読み取り。似た名前の候補は、利用者が選んだものだけを足す */
+		const pasteBlock = (id) => T.bridge.sets.ops.blockedReasonOf(id, 'paste');
 		function pasteRows(p) {
-			const ng = p.rows.filter((r) => r.kind === 'none' || r.kind === 'error'), rv = p.rows.filter((r) => r.kind === 'review'), ok = p.rows.filter((r) => r.kind === 'exact' && r.matchedId);
-			const item = (id) => suggest(id, p.pick.has(id), T.S.plan.includes(id), T.S.plan.includes(id) ? '追加済み' : V.PHN[tag(id).ph], 'ppick');
+			[...p.pick].forEach((id) => { if (pasteBlock(id)) p.pick.delete(id); });
+			const err = p.rows.filter((r) => r.kind === 'error'), ask = p.rows.filter((r) => r.kind === 'none' || r.kind === 'review'), ok = p.rows.filter((r) => r.kind === 'exact' && r.matchedId);
+			const item = (id) => { const why = pasteBlock(id); return suggest(id, p.pick.has(id), !!why, why || T.M.whereOf(tag(id)), 'ppick'); };
 			return (ok.length ? `<div class="u-subtitle">見つかったスキル ${ok.length}種</div>${ok.map((r) => item(r.matchedId)).join('')}` : '') +
-				rv.map((r) => `<div class="u-subtitle">「${esc(r.raw)}」に近いスキル</div>${(r.candidates || []).map((c) => item(typeof c === 'string' ? c : c.id || c.skillId)).join('')}`).join('') +
-				(ng.length ? `<div class="u-subtitle">見つからない ${ng.length}件</div>${ng.map((r) => `<div class="u-listitem"><span class="tx"><b>${esc(r.raw)}</b>${r.reason ? `<small>${esc(r.reason)}</small>` : ''}</span></div>`).join('')}` : '');
+				ask.map((r) => {
+					const i = p.rows.indexOf(r), L = [...new Set((r.found ? [r.found] : []).concat((r.candidates || []).map((c) => (typeof c === 'string' ? c : c.id || c.skillId))))];
+					return `<div class="us-ask"><div class="u-subtitle"><span class="tx">「${esc(r.raw)}」${r.found ? '' : L.length ? 'に近いスキル' : 'は見つかりません'}</span><button type="button" class="u-btn s" data-a="pfind" data-v="${i}" aria-expanded="${p.find === r}">入力して探す</button><button type="button" class="u-btn s" data-a="pskip" data-v="${i}">無視する</button></div>` +
+						(p.find === r ? `<input class="u-input" id="us-pf" placeholder="スキル名で検索" aria-label="「${esc(r.raw)}」のスキル名" autocomplete="off" value="${esc(p.word || '')}"><div id="us-pfl">${foundRows(p.word)}</div>` : '') + L.map(item).join('') + '</div>';
+				}).join('') +
+				(err.length ? `<div class="u-subtitle">読めない行 ${err.length}件</div>${err.map((r) => `<div class="u-listitem"><span class="tx"><b>${esc(r.raw)}</b>${r.reason ? `<small>${esc(r.reason)}</small>` : ''}</span></div>`).join('')}` : '');
 		}
+		/** 「入力して探す」の結果。収録の名前の範囲は、今の画面の貼り付けと同じ */
+		function foundRows(word) {
+			const f = T.core.findSkillsByNameFragment(word || '', { searchableOnly: true });
+			return !f.query ? '' : f.hits.map((h) => { const why = pasteBlock(h.id); return suggest(h.id, false, !!why, why || T.M.whereOf(tag(h.id)), 'pset'); }).join('') + (f.more ? `<p class="lab">ほか ${f.more}件</p>` : '') || '<p class="lab">一致するスキルがありません</p>';
+		}
+		/* 貼り付けの欄だけの動き。スマホ版も同じ欄を使うので、ここで受ける */
+		const bound = new WeakSet();
+		function bindPaste(el) {
+			if (bound.has(el)) return;
+			bound.add(el);
+			const at = () => (T.U.panel && T.U.panel.t === 'paste' && T.U.panel.rows ? T.U.panel : null);
+			/** その行で選んだものを外す（ほかの行でも挙がっているものは残す） */
+			const drop = (p, r) => { const ids = (o) => [o.matchedId, o.found].concat((o.candidates || []).map((c) => c.id || c)), keep = new Set(p.rows.filter((o) => o !== r).flatMap(ids)); ids(r).forEach((id) => { if (!keep.has(id)) p.pick.delete(id); }); };
+			el.addEventListener('click', (e) => {
+				const p = at(), b = p && e.target.closest('[data-a="pfind"],[data-a="pskip"],[data-a="pset"]');
+				if (!b || b.disabled) return;
+				const r = p.rows[+b.dataset.v], a = b.dataset.a;
+				p.text = T.$('#us-ptx').value;
+				if (a === 'pfind') { p.find = p.find === r ? null : r; p.word = ''; } else if (a === 'pskip') { drop(p, r); p.rows.splice(p.rows.indexOf(r), 1); if (p.find === r) p.find = null; } else { drop(p, p.find); p.find.found = b.dataset.v; p.pick.add(b.dataset.v); p.find = null; }
+				N.draw();
+				const i = T.$('#us-pf');
+				if (i) i.focus({ preventScroll: true });
+			});
+			el.addEventListener('input', (e) => { const p = at(); if (p && e.target.id === 'us-pf') { p.word = e.target.value; T.$('#us-pfl').innerHTML = foundRows(p.word); } });
+		}
+
 
 		let job = 0, last = '';
 		N.draw = function () {
@@ -194,7 +261,8 @@
 			const key = [p.t, p.i, p.v, p.list].join(), old = el.querySelector('.u-panelbody'), keep = old && key === last ? old.scrollTop : 0;
 			last = key;
 			const act = T.root.activeElement, wasQ = act && act.id === 'us-q', at = wasQ ? act.selectionStart : 0;
-			el.innerHTML = frame(o, V.zoneOf(p), p.t);
+			el.innerHTML = frame(o, V.zoneOf(p), p);
+			bindPaste(el);
 			N.list();
 			el.querySelector('.u-panelbody').scrollTop = keep;
 			const q = T.$('#us-q');
@@ -210,7 +278,7 @@
 				if (err) err.textContent = look().dist.distance.message || '';
 				if (num) num.textContent = sum.n + '種';
 				if (foot && foot.innerHTML !== sum.foot) foot.innerHTML = sum.foot;
-				el.innerHTML = all.slice(0, U.lim + 100).map((id) => { const t = tag(id), on = S.plan.includes(id), why = on ? '' : T.blockOf(id), bad = !!why; return `<button type="button" class="u-listitem ${bad ? 'no' : ''}${T.rk(id)}" style="min-height:var(--list-add-h);padding:var(--list-add-pad)" role="checkbox" aria-checked="${on}" ${bad && why !== 'レース条件不一致' ? 'disabled ' : ''}data-a="${bad ? 'nofit' : 'plan'}" data-v="${id}"><span class="u-check" aria-checked="${on}"><i>${I('check')}</i></span>${V.eg(t.ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(t.n)}</b></span><span class="lab">${why || V.PHN[t.ph]}</span><span class="d" style="min-width:var(--list-num-w)">${T.PT.get(id) || ''}</span></button>`; }).join('') + (all.length > U.lim + 100 ? '<button type="button" class="u-btn s" data-a="more" style="margin:var(--panel-more-mt) auto">もっと見る</button>' : '') || '<p class="lab">見つかりません</p>';
+				el.innerHTML = all.slice(0, U.lim + 100).map((id) => { const t = tag(id), on = S.plan.includes(id), why = on ? '' : T.blockOf(id), bad = !!why; return `<button type="button" class="u-listitem ${bad ? 'no' : ''}${T.rk(id)}" style="min-height:var(--list-add-h);padding:var(--list-add-pad)" role="checkbox" aria-checked="${on}" ${bad && why !== 'レース条件不一致' ? 'disabled ' : ''}data-a="${bad ? 'nofit' : 'plan'}" data-v="${id}"><span class="u-check" aria-checked="${on}"><i>${I('check')}</i></span>${V.eg(t.ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(t.n)}</b></span><span class="lab">${why || T.M.whereOf(t)}</span><span class="d" style="min-width:var(--list-num-w)">${T.PT.get(id) || ''}</span></button>`; }).join('') + (all.length > U.lim + 100 ? '<button type="button" class="u-btn s" data-a="more" style="margin:var(--panel-more-mt) auto">もっと見る</button>' : '') || '<p class="lab">見つかりません</p>';
 				return;
 			}
 			const isU = p.t === 'uma', ids = p.t === 'fcard' ? S.fcards : S.cards;
@@ -245,7 +313,7 @@
 			const D = T.D, f = D.fr.concat(D.gone).find((x) => x.raw === id), r = D.rows.find((x) => x.id === id), row = src === 'f' ? f : src === 'r' ? r : r || f, up = (row && row.shown) || id, t = tag(up), ev = D.evo.get(id), base = T.M.ptRow(up);
 			const nm = (k) => (k === 0 ? '育成ウマ娘' : (D.members.find((m) => m.key === k) || {}).shortLabel || k), from = D.res.sources.filter((s) => s.skillId === id || s.skillId === up);
 			const white = T.PT.has(id), circ = T.M.circleUpOf(id), canR = r && r.circle, canF = f && T.bridge.sets.getFactorCircles().candidates.some((c) => c[0] === id), keepR = (T.roster.keepCircleIds || []).includes(id), keepF = T.S.keep.includes(id);
-			T.pop(ev ? tag(ev).n : t.n, `<p style="white-space:pre-line">${esc((T.X.desc && (T.X.desc.get(ev || up) || T.X.desc.get(id))) || '')}</p><dl><dt>種類</dt><dd>${{ ' k-gold': '<span class="sn k-gold">金スキル</span>・', ' k-evo': '<span class="sn k-evo">進化スキル</span>・' }[T.rk(up, ev)] || ''}${t.ef.map((e) => V.EFN[e]).join('・')}／${V.PHN[t.ph]}${ev ? `／${T.sn(up)}から進化` : ''}</dd><dt>Pt</dt><dd>${row && !row.uniq && !row.own ? `${row.pt} Pt（` : ''}${base && base.pt != null ? '基礎 ' + base.pt : '未収録'}${row && row.lv != null ? '・ヒントLv' + row.lv : ''}${row && !row.uniq && !row.own ? '）' : ''}</dd>${from.length ? `<dt>本育成</dt><dd>${[...new Set(from.map((s) => esc(nm(s.memberKey)) + (s.hintLevel != null ? ' Lv' + s.hintLevel : s.kind === 'hint' ? ' 練習のヒント' : '') + (s.sure ? '' : '（選び方しだい）')))].join('<br>')}</dd>` : ''}${overlapText(id)}${white && T.P.length ? `<dt>因子</dt><dd>${T.P.filter((p) => p.sum[id]).length}人の親が持つ</dd>` : ''}</dl><div class="row" style="flex-wrap:wrap;gap:6px">${r && !r.child ? `<button type="button" class="u-btn s" data-a="off" data-v="${id}">${r.off ? '取得する' : '取得しない'}</button>` : ''}${canR && circ ? `<button type="button" class="u-btn s" data-a="circr" data-v="${id}">本育成を${keepR ? '◎' : '○'}にする</button>` : ''}${canF && circ ? `<button type="button" class="u-btn s" data-a="circf" data-v="${id}">因子周回を${keepF ? '◎' : '○'}にする</button>` : ''}${white ? `<button type="button" class="u-btn s" data-a="plan" data-v="${id}">${T.S.plan.includes(id) ? '因子周回から外す' : '因子周回に足す'}</button>` : ''}</div>`);
+			T.pop(ev ? tag(ev).n : t.n, `<p style="white-space:pre-line">${esc((T.X.desc && (T.X.desc.get(ev || up) || T.X.desc.get(id))) || '')}</p><dl><dt>種類</dt><dd>${{ ' k-gold': '<span class="sn k-gold">金スキル</span>・', ' k-evo': '<span class="sn k-evo">進化スキル</span>・' }[T.rk(up, ev)] || ''}${t.ef.map((e) => V.EFN[e]).join('・')}／${T.M.whereOf(t)}${ev ? `／${T.sn(up)}から進化` : ''}</dd><dt>Pt</dt><dd>${row && !row.uniq && !row.own ? `${row.pt} Pt（` : ''}${base && base.pt != null ? '基礎 ' + base.pt : '未収録'}${row && row.lv != null ? '・ヒントLv' + row.lv : ''}${row && !row.uniq && !row.own ? '）' : ''}</dd>${from.length ? `<dt>本育成</dt><dd>${[...new Set(from.map((s) => esc(nm(s.memberKey)) + (s.hintLevel != null ? ' Lv' + s.hintLevel : s.kind === 'hint' ? ' 練習のヒント' : '') + (s.sure ? '' : '（選び方しだい）')))].join('<br>')}</dd>` : ''}${overlapText(id)}${white && T.P.length ? `<dt>因子</dt><dd>${T.P.filter((p) => p.sum[id]).length}人の親が持つ</dd>` : ''}</dl><div class="row" style="flex-wrap:wrap;gap:6px">${r && !r.child ? `<button type="button" class="u-btn s" data-a="off" data-v="${id}">${r.off ? '取得する' : '取得しない'}</button>` : ''}${canR && circ ? `<button type="button" class="u-btn s" data-a="circr" data-v="${id}">本育成を${keepR ? '◎' : '○'}にする</button>` : ''}${canF && circ ? `<button type="button" class="u-btn s" data-a="circf" data-v="${id}">因子周回を${keepF ? '◎' : '○'}にする</button>` : ''}${white ? `<button type="button" class="u-btn s" data-a="plan" data-v="${id}">${T.S.plan.includes(id) ? '因子周回から外す' : '因子周回に足す'}</button>` : ''}</div>`);
 		};
 		return N;
 	};

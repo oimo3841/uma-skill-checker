@@ -5,6 +5,10 @@
 (function () {
 	'use strict';
 	const V = window.UmaPc.umastar = window.UmaPc.umastar || {};
+	/** 行と札に出す1字。空なら札を出さない（字を変えるのはここだけ） */
+	V.MARK = { uma: '', factor: '', scenario: 'シ', corner: 'コ' };
+	/** 見た目の選び：uma … 育成ウマ娘の名札（'black' 黒 / 'navy' 黒に近い紺）、star … サポカ外の★を行に出すか */
+	V.LOOK = { uma: 'black', star: false };
 	V.EFN = { speed: '速度', front: '前に出る', accel: '加速', heal: '回復', passive: 'パッシブ', debuff: 'デバフ', other: 'その他', uniq: '継承固有' };
 	V.EFO = ['speed', 'front', 'accel', 'heal', 'passive', 'debuff'];
 	V.PHN = ['序盤', '中盤', '終盤', '段階なし'];
@@ -200,7 +204,7 @@
 			else if (S.view === 'source') {
 				D.members.forEach((m) => { if (m.shortLabel && D.rows.some((x) => x.m[m.key] !== undefined)) G.push({ k: 'm' + m.key, n: m.shortLabel, r: D.rows.filter((x) => x.m[m.key] === 1 || (x.child && (D.rows.find((q) => q.id === x.child) || { m: {} }).m[m.key] === 1)), f: [], m: [], uq: 0, no: m.key }); });
 				G.push({ k: 'fac', n: '因子周回', r: [], f: D.fr, m: D.gone, uq: D.uq, no: 'f' });
-			} else V.PHN.forEach((n, i) => put('p' + i, i === 3 ? '段階を問わない' : n, (x) => x.ph === i, { turf: i < 3, uq: i === 3 ? D.uq : 0, phase: i }));
+			} else V.PHN.forEach((n, i) => put('p' + i, i === 3 ? 'コース位置・常時' : n, (x) => x.ph === i, { turf: i < 3, uq: i === 3 ? D.uq : 0, phase: i }));
 			G.forEach((g) => {
 				const byPh = (x, y) => (S.view === 'phase' ? 0 : x.ph - y.ph) || efi(x) - efi(y);
 				g.r = nest(g.r.slice().sort((x, y) => (x.off ? 1 : 0) - (y.off ? 1 : 0) || (y.uniq ? 1 : 0) - (x.uniq ? 1 : 0) || byPh(x, y)), g.r);
@@ -215,6 +219,8 @@
 			});
 			return G.filter((g) => g.rows.length || g.turf);
 		};
+		/** 右の一覧に出す「いつ・どこで」。段階が無いスキルは、働く場所 */
+		M.whereOf = (t) => (t.ph < 3 ? V.PHN[t.ph] : M.catOf(t));
 		/** 段階を問わないスキルを、働く場所で分ける */
 		function catRows(g, uq) {
 			const all = [...g.r, ...uq, ...g.f, ...g.m], out = [];

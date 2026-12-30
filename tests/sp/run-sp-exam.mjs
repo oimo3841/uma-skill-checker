@@ -54,7 +54,7 @@ const target = (p) => p.evaluate(() => {
 		counts: ['default', 'expanded', 'curated', 'efficiency'].map((v) => document.getElementById('scope-count-' + v).textContent),
 		rows: buildSkillRegistryRows(true).map((r) => [r.name, r.state, r.milli]),
 		copy: document.getElementById('skill-copy-textarea').value,
-		ls: Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('uma-exam')).sort().map((k) => [k, localStorage.getItem(k)]))
+		ls: Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('uma-exam') && !/-notice$/.test(k)).sort().map((k) => [k, localStorage.getItem(k)]))
 	};
 });
 
@@ -253,7 +253,7 @@ async function readPart() {
 	await idle(o.page); await idle(n.page);
 	const a2 = await snap(o.page), b2 = await snap(n.page);
 	check(!eq(a.png, a2.png) && eq(a2.png, b2.png), '設定を変えて更新した結合画像が、今の画面と同じ', [a2.png, b2.png]);
-	await R('.spi-pic').click();
+	await R('.spi-pic').click(); await n.page.waitForTimeout(500);
 	check(await R('.spi-zoom img').isVisible(), '結合画像が拡大できる');
 	await n.page.goBack(); await n.page.waitForTimeout(500);
 	check(await R('.sx-res').isVisible(), '拡大を「戻る」で閉じると、結果に戻る');

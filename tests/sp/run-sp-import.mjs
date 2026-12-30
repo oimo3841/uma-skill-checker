@@ -122,6 +122,7 @@ try {
 
 	/* 拡大と「戻る」 */
 	await R('.spi-pic').click();
+	await n.page.waitForTimeout(500);   // 小窓が開ききる前に「戻る」を押すと、ページごと戻ってしまう
 	await shot('390-res-zoom');
 	check(await R('.spi-zoom img').isVisible(), '結合画像が拡大できる');
 	await n.page.goBack();
@@ -153,14 +154,14 @@ try {
 		const f = await fits();
 		check(f.x <= 0 && f.wide === 0 && !f.over, `${w}×${h}：③がはみ出さない（中で送る長さ ${f.rest}px）`, f);
 		await shot(`${w}-3-done`);
-		await R('.spi-see').click(); await shot(`${w}-res`);
+		await R('.spi-see').click(); await n.page.waitForTimeout(500); await shot(`${w}-res`);
 		await n.page.goBack(); await n.page.waitForTimeout(400);
 	}
 	await n.page.setViewportSize({ width: 390, height: 844 });
 	await n.page.emulateMedia({ colorScheme: 'dark' });
 	await n.page.waitForTimeout(400);
 	await shot('390-d-3-done');
-	await R('.spi-see').click(); await shot('390-d-res');
+	await R('.spi-see').click(); await n.page.waitForTimeout(500); await shot('390-d-res');
 	await R('.spi-tabs button:text-is("照合結果")').click(); await shot('390-d-res-tbl');
 	await n.page.goBack(); await n.page.waitForTimeout(400);
 	await n.page.emulateMedia({ colorScheme: 'light' });

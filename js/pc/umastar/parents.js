@@ -43,7 +43,7 @@
 		};
 		W.shelf = function () {
 			const S = T.S, U = T.U, el = T.$('#us-sh'), a = T.par(S.A), b = T.par(S.B), n = S.plan.length, old = el.querySelector('.u-parents'), keep = old ? old.scrollLeft : 0;
-			const L = T.P.filter((p) => U.own === 'all' || p.owner === U.own), gv = (p) => Object.keys(p.sum).reduce((s, id) => s + (T.PT.get(id) || 0), 0);
+			const L = T.P.filter((p) => U.friend || p.owner !== 'friend'), gv = (p) => Object.keys(p.sum).reduce((s, id) => s + (T.PT.get(id) || 0), 0);
 			if (U.sort === 'cov') L.sort((x, y) => cov(y) - cov(x)); else if (U.sort === 'pt') { const m = new Map(L.map((p) => [p.id, gv(p)])); L.sort((x, y) => m.get(y.id) - m.get(x.id)); } else L.sort((x, y) => (y.at > x.at ? 1 : -1));
 			// 取り込みの枠から登録した親は、先頭に出して印を付ける
 			const isNew = (p) => !!T.fresh && !T.fresh.has(p.id);
@@ -57,7 +57,7 @@
 				const ok = usable(p), c = cov(p), mine = one && one.id !== p.id ? S.plan.filter((id) => p.sum[id] && !one.sum[id]).length : null, dup = mine === null ? c : c - mine;
 				return `<div class="u-parent ${p.id === S.A || p.id === S.B ? 'on' : ''} ${ok ? '' : 'bad'} ${isNew(p) ? 'fresh' : ''}" data-p="${esc(p.id)}"><button type="button" class="m" data-a="par" data-v="${esc(p.id)}"><span class="nn">${V.ownMark(p.owner)}<b>${esc(p.name)}</b></span><span class="nums"><span class="cv">${c}<small>/${n}種</small></span>${mine === null ? '' : `<span class="add" title="親${one.id === S.A ? 'A' : 'B'}に足すと増える数">＋${mine}</span>`}</span><span class="bar2" title="狙う${n}種のうち持つ数"><i style="width:${n ? 100 * dup / n : 0}%"></i><u style="width:${n && mine !== null ? 100 * mine / n : 0}%"></u></span></button><div class="ab">${['A', 'B'].map((k) => `<button type="button" data-a="ab" data-k="${k}" data-v="${esc(p.id)}" aria-pressed="${S[k] === p.id}" aria-label="親${k}にする"${ok ? '' : ' disabled title="育成ウマ娘と同じキャラクターは親にできません"'}>${k}</button>`).join('')}</div></div>`;
 			};
-			el.innerHTML = `<div class="u-shelfhead"><div class="row"><h2><span class="zmark"></span>親<small>${T.P.length}人</small></h2><button type="button" class="u-btn s" data-a="heat"${T.P.length ? '' : ' disabled'}>${I('table')}表で見る</button></div><div class="row"><select class="u-input" style="height:var(--shelf-select-h);font-size:var(--shelf-select-size);padding:0;flex:1" data-c="own" aria-label="持ち主">${[['all', '全員'], ['self', '自分'], ['friend', 'フレンド']].map(([k, t]) => `<option value="${k}"${U.own === k ? ' selected' : ''}>${t}</option>`).join('')}</select><select class="u-input" style="height:var(--shelf-select-h);font-size:var(--shelf-select-size);padding:0;flex:1" data-c="sort" aria-label="並び">${[['cov', '計画の数'], ['pt', 'Pt'], ['new', '新しい順']].map(([k, t]) => `<option value="${k}"${U.sort === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div><div class="u-parents">${L.map(card).join('')}</div><div class="u-pairs">${right}</div>`;
+			el.innerHTML = `<div class="u-shelfhead"><div class="row"><h2><span class="zmark"></span>親<small>${T.P.length}人</small></h2><button type="button" class="u-btn s" data-a="heat"${T.P.length ? '' : ' disabled'}>${I('table')}表で見る</button></div><div class="row"><button type="button" class="u-switch frsw" role="switch" aria-checked="${!!U.friend}" data-a="fr" title="フレンドの親も並べる">フレンド<i></i></button><select class="u-input" style="height:var(--shelf-select-h);font-size:var(--shelf-select-size);padding:0;flex:1" data-c="sort" aria-label="並び">${[['cov', '計画の数'], ['pt', 'Pt'], ['new', '新しい順']].map(([k, t]) => `<option value="${k}"${U.sort === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div><div class="u-parents">${L.map(card).join('')}</div><div class="u-pairs">${right}</div>`;
 			el.querySelector('.u-parents').scrollLeft = keep;
 			T.$$('#us-sh .u-parent .nn b').forEach((x) => { const box = x.parentElement; T.View.squeeze(x, box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight) - x.getBoundingClientRect().left, 0.6); });
 		};
@@ -77,12 +77,12 @@
 			if (!a || !b) return null;
 			const h = V.heldBy(a, b), m = S.plan.filter((id) => !h.has(id));
 			return { title: '2人の詳細', body: [a, b].map((x, i) => `<div class="u-subtitle"><span class="u-typebadge" style="--tb:var(--color-selected);--tt:var(--color-selected-ink);--tl:var(--color-selected)">${'AB'[i]}</span>${V.ownMark(x.owner)}${esc(x.name)}（${esc(x.code)}）</div>${x.fam.map((f, j) => `<div class="u-listitem" style="min-height:var(--list-detail-h);padding:var(--list-detail-pad)"><span class="tx"><b style="font-weight:600">${NAMES[j]}　${esc(f.name)}</b></span><span class="lab">青 ${f.blue}　赤 ${f.red}</span></div>`).join('')}`).join('') +
-				`<div class="u-subtitle">計画にあって、2人にないスキル ${m.length}種</div>${m.map((id) => { const t = T.M.tagOf(id); return `<div class="u-listitem${T.rk(id)}" style="min-height:var(--list-detail-h);padding:var(--list-detail-pad)">${V.eg(t.ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(t.n)}</b></span><span class="lab">${V.PHN[t.ph]}</span><span class="d">${T.P.filter((q) => q.sum[id]).length}人が持つ</span></div>`; }).join('') || 'なし'}` };
+				`<div class="u-subtitle">計画にあって、2人にないスキル ${m.length}種</div>${m.map((id) => { const t = T.M.tagOf(id); return `<div class="u-listitem${T.rk(id)}" style="min-height:var(--list-detail-h);padding:var(--list-detail-pad)">${V.eg(t.ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(t.n)}</b></span><span class="lab">${T.M.whereOf(t)}</span><span class="d">${T.P.filter((q) => q.sum[id]).length}人が持つ</span></div>`; }).join('') || 'なし'}` };
 		};
 
 		/* ---- 表で見る（親を横に並べた★の表） ---- */
 		W.heat = function () {
-			const S = T.S, U = T.U, a = T.par(S.A), b = T.par(S.B), h = V.heldBy(a, b), L = T.P.filter((p) => U.own === 'all' || p.owner === U.own), num = (id) => L.filter((p) => p.sum[id]).length;
+			const S = T.S, U = T.U, a = T.par(S.A), b = T.par(S.B), h = V.heldBy(a, b), L = T.P.filter((p) => U.friend || p.owner !== 'friend'), num = (id) => L.filter((p) => p.sum[id]).length;
 			let ids = S.plan.slice();
 			if (U.miss && (a || b)) ids = ids.filter((id) => !h.has(id));
 			if (U.hs === 'few') ids.sort((x, y) => num(x) - num(y)); else if (U.hs === 'phase') ids.sort((x, y) => T.M.tagOf(x).ph - T.M.tagOf(y).ph);
