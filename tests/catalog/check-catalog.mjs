@@ -182,8 +182,8 @@ const DISPLAY_ORDER_FILE = 'skill-display-order.json';
 const DISPLAY_ORDER_TOP_KEYS = { need: ['dataVersion', 'category', 'entries'], opt: ['note'] };
 const DISPLAY_ORDER_ENTRY_KEYS = { need: ['id'], opt: [] };
 const DISPLAY_ORDER_CATEGORY_NAME = 'skillDisplayOrder';
-/* Deck の並び替え「スキルセット順」（data/skillset-order.json）。§19b。est は位置を推定した行 */
-const SKILLSET_ORDER_FILE = 'skillset-order.json';
+/* Deck の並び替え「スキルセット順」（data/deck-alpha/skillset-order.json）。§19b。est は位置を推定した行 */
+const SKILLSET_ORDER_FILE = 'deck-alpha/skillset-order.json';
 const SKILLSET_ORDER_ENTRY_KEYS = { need: ['id'], opt: ['est'] };
 const SKILL_REF_KEYS = { need: ['skillId', 'name'], opt: [] };
 /* **サポートカードのイベント（C-102）。** 1回ぶんは { step, choices }。
@@ -642,7 +642,7 @@ const otherCatalogNames = new Map();
 	const takenIds = new Set(masterNameById.keys());
 	const otherCatalogFiles = fs.existsSync(path.join(REPO_ROOT, DIR))
 		// 既定の並び（§19）は、ほかのカタログの id を並べるだけのファイルなので、衝突の相手に数えない
-		? fs.readdirSync(path.join(REPO_ROOT, DIR)).filter((n) => n.endsWith('.json') && !FILES.some((f) => f.file === n) && n !== DISPLAY_ORDER_FILE && n !== SKILLSET_ORDER_FILE)
+		? fs.readdirSync(path.join(REPO_ROOT, DIR)).filter((n) => n.endsWith('.json') && !FILES.some((f) => f.file === n) && n !== DISPLAY_ORDER_FILE)
 		: [];
 	for (const n of otherCatalogFiles) {
 		const r = readJsonFile(path.join(REPO_ROOT, DIR, n));

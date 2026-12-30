@@ -103,9 +103,7 @@
 		'data/race-rule-skills.json': '2026-12-30a',
 		// スキルの既定の並び（ゲーム内の並び）。entries の順がそのまま既定の並び。
 		// loadMasterSkills が収録スキルデータと一緒に読み、compareGameOrder が使う。exam は読まない（埋め込みの順で持つ）
-		'data/skill-display-order.json': '2026-12-28b',
-		// Deck の並び替え「スキルセット順」。Deck は js/deck-alpha-data.js が読む（core は読まない）
-		'data/skillset-order.json': '2026-12-30a'
+		'data/skill-display-order.json': '2026-12-28b'
 	};
 
 	/** URL にクエリを1つ足す（既にクエリが付いていれば `&` でつなぐ）。 */

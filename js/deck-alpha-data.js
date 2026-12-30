@@ -65,7 +65,7 @@
 	}
 	Promise.all([
 		'uma-skill-deck-skills.json', 'data/extended-skills.json', 'data/scenario-inheritance-factors.json', 'data/aptitude-genes.json',
-		'data/training-umamusume.json', 'data/non-support-skills.json', 'data/recommended-skills.json', 'data/upcoming-races.json', 'data/deck-alpha/uma-abbrev.json', 'data/skill-efficiency.json', 'data/skill-display-order.json', 'data/skillset-order.json',
+		'data/training-umamusume.json', 'data/non-support-skills.json', 'data/recommended-skills.json', 'data/upcoming-races.json', 'data/deck-alpha/uma-abbrev.json', 'data/skill-efficiency.json', 'data/skill-display-order.json', 'data/deck-alpha/skillset-order.json',
 	].map(get)).then((j) => {
 		window.DECK_ALPHA_DATA = build(j);
 		window.DECK_ALPHA_DATA.loaderVersion = DECK_ALPHA_DATA_VERSION;

@@ -69,7 +69,7 @@ export async function register411({ block, assert, browser, base, openPage, fs, 
 			const got = await press(page);
 			const c = cols(got.text);
 			assert(r.ok && c.rows === 100 && c.widths.join() === '4' && !got.text.endsWith('\n'), id + ' 親A・祖A1: 100行×4列、末尾の改行なし', { rows: c.rows, widths: c.widths });
-			assert(filled(c.person(0)).join() === '尻尾上がり:2,日本ダービー:2,右回り○:3,二刀流:1,ワイルドハント:2' && blankRest(c.person(0)), id + ' 緑因子は入れない・固有の右隣・読んだ順。字を直し、2つともオンでレース因子・その他因子が入る', filled(c.person(0)));
+			assert(filled(c.person(0)).join() === '日本ダービー:2,右回り○:3,尻尾上がり:2,ワイルドハント:2,二刀流:1' && blankRest(c.person(0)), id + ' 緑因子は入れない・固有の右隣・読んだ順。字を直し、2つともオンでレース因子・その他因子が入る', filled(c.person(0)));
 			assert(filled(c.person(1)).join() === '奮闘:1' && blankRest(c.person(1)), id + ' 読んでいない祖A2の列は出さない', filled(c.person(1)));
 			assert(got.toast === 'P9' && got.note && got.note[0] === '入れなかった因子：1件' && got.note.includes('親A：皐月賞（★が読めない）') && !got.note.some((x) => x.includes('緑因子')), id + ' 貼る所と、入れなかった因子を知らせる', got);
 			const after = await page.evaluate(() => ({ table: document.getElementById('result-tbody').innerHTML, copy: document.getElementById('copy-data').value, melop: buildMelopCopyText(0, melopSheet) }));

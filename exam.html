@@ -5378,7 +5378,7 @@
 			// 読みには行かない（写しの RACE_FACTORS・OTHER_FACTORS を使う）。版と data/ の実ファイルを突き合わせるためにここへ載せる
 			'data/race-factors.json': '2026-12-29c',
 			// 「因子スコア計算機用にコピー」の名前の差
-			'data/score-calc-names.json': '2026-12-29a'
+			'data/score-calc-names.json': '2026-12-30a'
 		};
 		// 効率の区間の蹄鉄（左から銅・銀・金・虹＝効率の低い区間から高い区間）。画像はファイル名の日付が版
 		// （差し替えるときは新しい名前にする。test:verify §1 が img/ の実ファイルとの一致を見る）
@@ -5976,7 +5976,9 @@
 				const other = OTHER_FACTORS.indexOf(name);
 				if (other !== -1) return [2, other];
 				const row = melopSheet.rowByDictName[name] || rowByNorm.get(normalizeText(name));
-				const pos = row && row.id !== undefined && skillOrderPosById ? skillOrderPosById.get(String(row.id)) : undefined;
+				// シートに行の無い名前（コピーのためだけに拾うもの）の id は data/score-calc-names.json の extraIds
+				const id = row && row.id !== undefined ? row.id : (scoreNames.extraIds || {})[name];
+				const pos = id !== undefined && skillOrderPosById ? skillOrderPosById.get(String(id)) : undefined;
 				return pos === undefined ? null : [1, pos];
 			};
 			let prev = [-1, 0];
