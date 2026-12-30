@@ -106,6 +106,7 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 | `toast(文, { kind:'warn', action:'元に戻す', onAction, ms })` | 知らせ |
 | `openPop(題, fill(box), onClose)`・`closePop()` | 小窓（1つだけ。Esc・幕・✕ で閉じる） |
 | `onKey(fn)` | キーを受ける。使ったら true を返す。返り値は外す関数。`document` に keydown を付けない |
+| `rail([{ id, icon, label, onClick, mark, title, disabled, on }])` | 左の列の、ツールの下のボタン（線で区切る）。もう一度呼ぶと全部入れ替わり、`[]` で消える。そのページのどの画面でも出たまま。`mark` は「β」などの小さい字、`title` は読み上げと説明、`on` は選んでいる印。PC版だけ。例：`rail([{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', onClick }, { id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む（βテスト）', onClick }])` |
 | `borrow(el, place)` | 今の画面の要素を、ページの CSS のまま囲いの中に見せる。返り値は返す関数。今の画面へ切り替わると自動で戻る |
 | `refreshAll(reason)` | 作ってある画面の全部へ refresh |
 

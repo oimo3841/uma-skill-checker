@@ -244,7 +244,7 @@
 		form: 'pc', home: UmaPc.home, css: UmaPc.cssFiles,
 		html: () => '<div id="app"><nav class="u-rail" aria-label="ツール">' +
 			TOOLS.map((t) => '<a href="' + t.href + '"' + (t.page === UmaPc.page ? ' class="on" aria-current="page"' : '') + '>' + UmaPc.icon(t.icon) + t.label + '</a>').join('') +
-			'<i></i>' +
+			'<div id="rail" role="group" hidden></div><i></i>' +
 			'<button type="button" data-pc="news">' + UmaPc.icon('news') + 'お知らせ</button>' +
 			'<button type="button" data-pc="theme">' + UmaPc.icon('theme') + '明暗</button>' +
 			'</nav><main><div class="u-topbar" id="top"></div><div id="screen"></div></main></div>',
@@ -255,6 +255,30 @@
 				if (b.dataset.pc === 'news') api.openNews();
 				if (b.dataset.pc === 'theme') api.nextTheme();
 			});
+			/** 左の列の、ツールの下に、そのページだけのボタンを置く。もう一度呼ぶと全部入れ替わる。[] で消える。
+			 *  list: [{ id, icon, label, onClick, mark:'β' など小さい字, title:読み上げと説明, disabled, on:選んでいる印 }] */
+			api.rail = (list) => {
+				const box = $('#rail'), had = api.root.activeElement, id = had && box.contains(had) ? had.dataset.id : '';
+				box.textContent = '';
+				box.hidden = !list || !list.length;
+				if (box.hidden) return;
+				box.appendChild(document.createElement('hr'));
+				list.forEach((x) => {
+					const b = document.createElement('button'), s = document.createElement('span');
+					b.type = 'button';
+					b.dataset.id = x.id;
+					b.innerHTML = UmaPc.icon(x.icon);
+					s.textContent = x.label;
+					if (x.mark) s.appendChild(document.createElement('small')).textContent = x.mark;
+					b.appendChild(s);
+					if (x.title) { b.title = x.title; b.setAttribute('aria-label', x.title); }
+					if ('on' in x) { b.classList.toggle('on', !!x.on); b.setAttribute('aria-pressed', String(!!x.on)); }
+					b.disabled = !!x.disabled;
+					b.onclick = () => x.onClick(b);
+					box.appendChild(b);
+					if (x.id === id) b.focus();   // 押したボタンを入れ替えても、キーボードの位置を保つ
+				});
+			};
 		}
 	});
 })();
