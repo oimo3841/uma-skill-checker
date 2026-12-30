@@ -14,7 +14,7 @@
 .d-grid{display:grid;height:100%;grid-template-columns:270px 340px minmax(0,1fr);grid-template-rows:108px 32px minmax(0,1fr) 208px;grid-template-areas:"slots sum miss" "cands flt flt" "cands hm hm" "plan hm hm";font-size:12px}
 .d-grid>*{min-width:0;min-height:0}
 @media(min-width:1800px){.d-grid{grid-template-columns:320px 380px minmax(0,1fr)}}
-.d .fr{color:var(--effect-heal);font-weight:800}
+.d .fr{color:var(--owner-friend-name);font-weight:800}
 .d .sub{color:var(--color-subink);font-size:11px}
 .d .row{flex-wrap:wrap}
 
