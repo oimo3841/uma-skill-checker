@@ -21,6 +21,7 @@ export async function register12(env) {
 	const scenReal = withEventScenarioFirst(readJson('data/scenario-event-skills.json'));
 	const racesReal = readJson('data/upcoming-races.json');
 	const courseReal = readJson('data/course-conditions.json');
+	const ruleReal = readJson('data/race-rule-skills.json');
 	const FILTER = { distance: 'medium', style: 'senko', surface: 'turf' };
 	const CARDS6 = ['card-0248', 'card-0249', 'card-0250', 'card-0251', 'card-0252', 'card-0253'];
 	const FULL = { umaId: 'uma-0001', cardIds: CARDS6, skillFilter: FILTER };
@@ -349,7 +350,7 @@ export async function register12(env) {
 		assert(rows.slice(2).every((r, i) => r.id === SEL[i].id && r.line1 === dateOf(SEL[i]) + ' ' + SEL[i].name) && !rows.some((r) => r.id === 'race-0001'),
 			'オススメサポ④段9 1行目は「日付（決まっていなければ「11月下旬」のような表示）＋レース名」で、並びはファイルの行の順', rows.slice(2).map((r) => r.line1));
 		const line2 = rows.slice(2).map((r) => r.line2);
-		assert(line2[0] === '東京 芝2400m 左・冬・晴・良・昼' && line2[1] === '中山 芝2500m 右・内・冬・晴・良・昼' && line2[2] === '船橋 ダート2400m 左・冬・昼' && line2[3] === '芝 マイル デバフなし' && line2[4] === '芝 中距離' && line2[5] === '芝 長距離'
+		assert(line2[0] === '東京 芝2400m 左・冬・晴・良・昼' && line2[1] === '中山 芝2500m 右・内・冬・晴・良・昼' && line2[2] === '船橋 ダート2400m 左・冬・昼' && line2[3] === '東京 芝1600m 左・春・晴・良・昼 デバフなし' && line2[4] === '芝 中距離' && line2[5] === '芝 長距離'
 			&& line2.every((t) => t && !/不明|null|undefined/.test(t)),
 			'オススメサポ④段9 2行目は公開された条件だけ（天気・バ場状態が公開されていない行は、その語を出さない。「不明」とは書かない）。特殊ルールは「デバフなし」（2026-12-22〔T277〕: 終わった 11/22 の LoH が消え、CLASSIC が LONG の前へ）', line2);
 		await sp.page.click('[data-usd-el="race-opt"][data-race-id="' + R0.id + '"] input');
@@ -407,7 +408,7 @@ export async function register12(env) {
 		}
 		// 段13・A1: 昼のレースでは、ナイターのタグを持つスキル（昼のタグを持たないもの）を外す
 		if (race.time === 'time_day' && env.includes('time_night') && !env.includes('time_day')) return true;
-		if (race.rule === 'no_debuff' && (tags.effect || []).some((v) => v === 'debuff' || v === 'temptation_time')) return true;
+		if (race.rule === 'no_debuff' && ruleReal.rules.no_debuff.skills.some((s) => s.skillId === id)) return true;
 		// C-155: 小回り・直線コースのタグを持つスキルは、レース場・バ場・距離がそろったレースで、表に当たらなければ外す
 		if (race.venue && race.surface && race.distance) {
 			const shapes = courseReal.conditions.filter((c) => env.includes(c.key));

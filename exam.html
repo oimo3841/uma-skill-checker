@@ -82,7 +82,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-30d"></script>
+	<script src="js/update-log.js?v=2026-12-30h"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-30b"></script>
@@ -5915,11 +5915,11 @@
 		}
 
 		/* ------------------------------------------------------------
-		 * 因子スコア計算機用のコピー（因子名と★の2列を人数ぶん。必ず rows 行）
+		 * 因子スコア計算機用のコピー（因子名と★の2列を読んだ人数ぶん。必ず rows 行）
 		 *   - 押したときに、読み取り済みの行だけから作る（OCR は回し直さない。画面の結果も変えない）。
 		 *     レース因子・その他因子は、チェックしている種類だけを入れる（2つともオンで、貼り付け先の形がそろう）。
 		 *   - ★が読めない因子は行に入れない。貼り付け先は、★が数でないレース因子を必ず継承する扱いにするため。
-		 *   - 人の列は固定（親A から祖B2 まで）。読んでいない人の列は空の行にして、前に貼った別の人の因子を残さない。
+		 *   - 人の列は固定（親A から祖B2 まで）。あいだの読んでいない人の列は空の行にして、貼る位置をずらさない。うしろの列は出さない。
 		 * ------------------------------------------------------------ */
 		let scoreNames = null;  // data/score-calc-names.json（読み込めたら持ち続ける）
 		async function loadScoreNames() {
@@ -5961,8 +5961,10 @@
 		function buildScoreCopy(sets) {
 			const omitted = [], columns = [];
 			const missing = new Set(scoreNames.missing);
-			sets.forEach(set => [0, 1, 2].forEach(k => {
-				const p = set * 3 + k;
+			const persons = [];
+			sets.forEach(set => [0, 1, 2].forEach(k => persons.push(set * 3 + k)));
+			while (persons.length && !personResults[persons[persons.length - 1]]) persons.pop();
+			persons.forEach(p => {
 				const rows = [];
 				if (personResults[p]) {
 					const list = scorePersonFactors(p);
@@ -5979,7 +5981,7 @@
 				}
 				while (rows.length < scoreNames.rows) rows.push(['', '1']);
 				columns.push(rows);
-			}));
+			});
 			const text = Array.from({ length: scoreNames.rows }, (_, r) => columns.map(c => c[r].join('\t')).join('\t')).join('\n');
 			return { text: text, omitted: omitted };
 		}

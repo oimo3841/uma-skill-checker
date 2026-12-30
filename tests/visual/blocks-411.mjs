@@ -1,5 +1,5 @@
 // T411 の検査（UmaExam の「因子スコア計算機用にコピー」）。画像は使わず、読めた行を作り物で渡す。
-//  - 必ず100行・読んだセットの人数×2列（親A 3人＝6列、親A・親B＝12列）。空の行は名前が空で★1
+//  - 必ず100行・読んだ人のいる所までの人数×2列（親Aだけ＝2列。あいだの読んでいない人の列は空けたまま、うしろの列は出さない）。空の行は名前が空で★1
 //  - 固有の右隣、読んだ順。緑因子（継承固有）は入れず、知らせもしない。字は貼り付け先に直す。貼り付け先に無い名前・★の読めない因子は入れずに知らせる
 //  - レース因子・その他因子は、チェックしている種類だけが入り、外している種類は知らせる。表・めろっぷ用のコピー・★の数のコピーは変わらない
 //  - 収録している名前が、すべて「直して出す」か「入れない」に分かれる
@@ -54,7 +54,7 @@ export async function register411({ block, assert, browser, base, openPage, fs, 
 	const blankRest = (p) => p.slice(filled(p).length).every((x) => x[0] === '' && x[1] === '1');
 
 	for (const width of [360, 390, 1280]) {
-		await block('T411(1) UmaExam ' + width + 'px: 因子スコア計算機用のコピーは100行・人数ぶんの2列・字を直す・入れない因子を知らせる', async () => {
+		await block('T411(1) UmaExam ' + width + 'px: 因子スコア計算機用のコピーは100行・読んだ人の分の2列・字を直す・入れない因子を知らせる', async () => {
 			const id = 'T411(1) ' + width + 'px';
 			const sp = await open(width, width < 600 ? 844 : 900);
 			const { page } = sp;
@@ -68,9 +68,9 @@ export async function register411({ block, assert, browser, base, openPage, fs, 
 			const before = await page.evaluate(() => ({ table: document.getElementById('result-tbody').innerHTML, copy: document.getElementById('copy-data').value, melop: buildMelopCopyText(0, melopSheet) }));
 			const got = await press(page);
 			const c = cols(got.text);
-			assert(r.ok && c.rows === 100 && c.widths.join() === '6' && !got.text.endsWith('\n'), id + ' 親Aだけ: 100行×6列、末尾の改行なし', { rows: c.rows, widths: c.widths });
+			assert(r.ok && c.rows === 100 && c.widths.join() === '4' && !got.text.endsWith('\n'), id + ' 親A・祖A1: 100行×4列、末尾の改行なし', { rows: c.rows, widths: c.widths });
 			assert(filled(c.person(0)).join() === '尻尾上がり:2,日本ダービー:2,右回り○:3,二刀流:1,ワイルドハント:2' && blankRest(c.person(0)), id + ' 緑因子は入れない・固有の右隣・読んだ順。字を直し、2つともオンでレース因子・その他因子が入る', filled(c.person(0)));
-			assert(filled(c.person(1)).join() === '奮闘:1' && blankRest(c.person(1)) && filled(c.person(2)).length === 0 && blankRest(c.person(2)), id + ' 読んでいない人の列は空の行（★1）', [filled(c.person(1)), filled(c.person(2))]);
+			assert(filled(c.person(1)).join() === '奮闘:1' && blankRest(c.person(1)), id + ' 読んでいない祖A2の列は出さない', filled(c.person(1)));
 			assert(got.toast === 'P9' && got.note && got.note[0] === '入れなかった因子：1件' && got.note.includes('親A：皐月賞（★が読めない）') && !got.note.some((x) => x.includes('緑因子')), id + ' 貼る所と、入れなかった因子を知らせる', got);
 			const after = await page.evaluate(() => ({ table: document.getElementById('result-tbody').innerHTML, copy: document.getElementById('copy-data').value, melop: buildMelopCopyText(0, melopSheet) }));
 			assert(JSON.stringify(before) === JSON.stringify(after), id + ' 表・★の数のコピー・めろっぷ用の値は変わらない');
@@ -92,10 +92,17 @@ export async function register411({ block, assert, browser, base, openPage, fs, 
 			const both = await press(page);
 			const d = cols(both.text);
 			assert(d.rows === 100 && d.widths.join() === '12' && both.toast === 'P9' && filled(d.person(0)).join() === '日本ダービー:2' && filled(d.person(3)).join() === '有馬記念:3' && filled(d.person(5)).join() === '策略家:1', id + ' 親A・親B: 100行×12列', { widths: d.widths, a: filled(d.person(0)), b: filled(d.person(3)), b2: filled(d.person(5)) });
+			// 人数ごとの列の数。あいだの読んでいない人の列は空けたまま（貼る位置をずらさない）
+			for (const [people, columns] of [[[0], 1], [[0, 1], 2], [[0, 2], 3], [[0, 1, 2], 3], [[0, 3], 4], [[0, 1, 2, 3, 4, 5], 6]]) {
+				await run(page, { lines: Object.fromEntries(people.map((p) => [p, [row(0, 2, '日本ダービー')]])) });
+				const c2 = cols((await press(page)).text);
+				const has = Array.from({ length: columns }, (_, k) => filled(c2.person(k)).length > 0);
+				assert(c2.rows === 100 && c2.widths.join() === String(columns * 2) && has.every((x, k) => x === people.includes(k)), id + ' 読んだ人 ' + people.join() + ': ' + columns + '人分の列', { widths: c2.widths, has });
+			}
 			// 親Bだけ
 			await run(page, { lines: { 3: [row(0, 3, '有馬記念')] } });
 			const onlyB = await press(page);
-			assert(cols(onlyB.text).widths.join() === '6' && onlyB.toast === 'V9' && filled(cols(onlyB.text).person(0)).join() === '有馬記念:3', id + ' 親Bだけ: 6列で V9 を知らせる', onlyB.toast);
+			assert(cols(onlyB.text).widths.join() === '2' && onlyB.toast === 'V9' && filled(cols(onlyB.text).person(0)).join() === '有馬記念:3', id + ' 親Bだけ: 2列で V9 を知らせる', onlyB.toast);
 			assert(sp.errors.filter((m) => !/Failed to load resource|net::/.test(m)).length === 0, id + ' エラー0', sp.errors);
 			await sp.ctx.close();
 		});
