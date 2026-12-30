@@ -95,14 +95,23 @@ try {
 		check(!!va && eq(va, vb), '動画から作った画像が、今の画面と同じ', [va, vb]);
 		const files = await Promise.all(both.map((x) => x.page.evaluate(() => persons.map((p) => p.files.length))));
 		check(files[0][0] > 0 && eq(files[0], files[1]), '動画から各人の枠に入った枚数が同じ', files);
-		check(await R('.video-result img').isVisible(), '動画の結合画像が、③の中に見える');
+		await n.page.waitForTimeout(800);
+		check(await R('.spi-res').isVisible() && await R('.spi-vres').count() === 1 && await R('.video-result img').isVisible(), '取り込みが終わると小窓が開き、動画の結合画像が見える');
+		const tools = await n.page.evaluate(() => { const w = document.querySelector('#personset-A-wrap'); const dl = w.querySelector('a.video-dl-btn'); return { slot: w.getAttribute('slot') !== null, refresh: !!w.querySelector('[data-video-refresh]'), color: !!w.querySelector('.stitch-color-btn'), dl: !!dl, bg: dl ? getComputedStyle(dl).backgroundColor : '' }; });
+		check(tools.slot && tools.refresh && tools.color && tools.dl && tools.bg !== 'rgb(67, 50, 26)', '「画像を更新」「色を付ける」・保存が小窓の中にあり、保存は焦げ茶でない', tools);
+		await shot('390-video-res');
+		const [dl] = await Promise.all([n.page.waitForEvent('download', { timeout: 30000 }).catch(() => null), R('.video-result a.video-dl-btn').click()]);
+		check(!!dl, '小窓の中から保存できる');
+		await n.page.goBack(); await n.page.waitForTimeout(700);
+		const room = await n.page.evaluate(() => { const r = UmaPc.shells.sp.root, c = r.querySelector('.spi-conf .u-seg').getBoundingClientRect(), b = r.querySelector('.spi-bar').getBoundingClientRect(); return { img: !!r.querySelector('.spi-scroll .video-result'), seen: c.bottom <= b.top + 1, c: c.bottom, b: b.top, back: document.querySelector('#personset-A-wrap').getAttribute('slot') }; });
+		check(!room.img && room.seen && room.back === null, '閉じた③には結合画像が残らず、結合画像の設定が見える', room);
 		await shot('390-video-done');
 		await o.page.evaluate(() => { processImagesAndStitch(); });
 		await R('[data-run="stitch"]').click();
 		await idle(o.page); await idle(n.page);
 		const a = await snap(o.page), b = await snap(n.page);
 		Object.keys(a).forEach((k) => check(eq(a[k], b[k]), `動画の読み取り：${k} が今の画面と同じ`, [a[k], b[k]]));
-		if (await R('.spi-res').isVisible()) { await shot('390-video-res'); await register(o, n); const pa = await parents(o.page), pb = await parents(n.page); check(pa.length === 1 && eq(pa, pb), '動画から読んだ親の Deck の中身が、今の画面と同じ', [pa, pb]); }
+		if (await R('.spi-res').isVisible()) { await shot('390-video-res2'); await register(o, n); const pa = await parents(o.page), pb = await parents(n.page); check(pa.length === 1 && eq(pa, pb), '動画から読んだ親の Deck の中身が、今の画面と同じ', [pa, pb]); }
 		else check(false, '読み取りのあと、結果の小窓が開く');
 	}
 
@@ -238,6 +247,8 @@ try {
 			check(f.x <= 0 && !f.over && f.rows === 1, `${w}×${h}：「結果を見る」と実行のボタンが1段で、はみ出さない`, f);
 			await shot(`${w}-3-done`);
 			await R('.spi-see').click(); await R('.spi-tabs button:text-is("照合結果")').click(); await shot(`${w}-res-tbl`);
+			const seen = await n.page.evaluate(() => { const r = UmaPc.shells.sp.root, b = r.querySelector('.spi-res .spi-body').getBoundingClientRect(); return [...r.querySelectorAll('.spi-t tbody tr')].filter((e) => { const q = e.getBoundingClientRect(); return q.top >= b.top - 1 && q.bottom <= b.bottom + 1; }).length; });
+			check(seen >= 3, `${w}×${h}：照合結果を開いた所で、表の行が見える（${seen}行）`, seen);
 			await n.page.goBack(); await n.page.waitForTimeout(400);
 		}
 		await n.page.setViewportSize({ width: 390, height: 844 });

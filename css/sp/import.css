@@ -36,8 +36,9 @@
 .spi-vids[hidden],.spi-slots[hidden]{display:none}
 .spi-vids .u-btn{justify-content:center;min-height:56px;font-size:12px}
 .spi-vids .u-btn:not(.p):not(:disabled){background:var(--color-surface);border:1px solid var(--color-ink)}
-.spi-video .vframe>.screen{display:none}
-.spi-video .lent:not(:empty){margin-top:6px}
+.spi-vopts{display:flex;flex-wrap:wrap;column-gap:20px}
+.spi-vopts[hidden]{display:none}
+.spi-vres{min-width:0}
 
 /* 本育成結果・因子選択の小窓 */
 .spi-solo{overflow-y:auto;overscroll-behavior:contain;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:8px;border-top:3px solid var(--zl)}
@@ -123,7 +124,25 @@
 .spi-zoom{flex:1;min-height:0;overflow:auto;touch-action:pan-x pan-y pinch-zoom}
 .spi-zoom img{display:block;width:200%;max-width:none;height:auto}
 
-/* 低い画面：枠と設定は送って見る */
+/* 低い画面：枠と設定は送って見る。結果の小窓は、見出しを詰めて表の行が見えるようにする */
+.pc.sp.low>#pop.u-pop.spi-full{height:100%;max-height:100%}
+.pc.sp.low>#pop.spi-full .pc-pop-head .x{min-height:36px}
+.pc.sp.low .spi-main{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,auto) minmax(0,1fr);align-content:start}
+.pc.sp.low .spi-sum{grid-column:1/-1;min-height:26px}
+.pc.sp.low .spi-main>.u-seg{grid-column:1;margin:0}
+.pc.sp.low .spi-tabs{grid-column:2;margin:0}
+.pc.sp.low .spi-sum+.spi-tabs,.pc.sp.low .spi-tabs:first-child{grid-column:1/-1}
+.pc.sp.low .spi-main>.u-seg button,.pc.sp.low .spi-tabs button{min-height:32px}
+.pc.sp.low .spi-body{grid-column:1/-1;grid-row:3;padding:4px 10px;gap:4px}
+.pc.sp.low .spi-body.tbl{display:grid;grid-template-columns:1fr 1.5fr;align-content:start}
+.pc.sp.low .spi-body.tbl>*{grid-column:1/-1}
+.pc.sp.low .spi-body.tbl>.u-input{grid-column:1;height:32px}
+.pc.sp.low .spi-body.tbl>.u-seg{grid-column:2;display:flex}
+.pc.sp.low .spi-body.tbl>.u-seg button{min-height:32px}
+.pc.sp.low .spi-t th,.pc.sp.low .spi-t td{height:28px}
+.pc.sp.low .spi-t th small{display:inline;margin-left:4px}
+.pc.sp.low .spi-foot{padding:3px 10px;gap:3px}
+.pc.sp.low .spi-foot .u-btn{min-height:36px}
 .pc.sp.low .spi .slot{height:44px}
 .pc.sp.low .spi-h{padding:3px 0}
 .pc.sp.low .spi-acts .u-btn{min-height:40px}
