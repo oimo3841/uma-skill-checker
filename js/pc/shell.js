@@ -1,4 +1,5 @@
-/* js/pc/shell.js — PC の新しい画面の囲い（Shadow DOM）と枠（左の列・上の行・画面の置き場・小窓・知らせ）。
+/* js/pc/shell.js — 新しい画面の囲い（Shadow DOM）と枠（画面の置き場・小窓・知らせ・キー・今の画面の部品を借りる）。
+ * PC版とスマホ版（js/sp/shell.js）は、どちらも makeShell で作る。このファイルの終わりで PC版の枠（左の列・上の行）を作る。
  * 囲いの中には、ページの CSS（Tailwind・common.css）は届かない。見た目は css/pc/ だけで決まる。
  */
 (function () {
@@ -11,6 +12,10 @@
 		{ page: 'deck', icon: 'deck', label: 'Deck', href: 'deck-alpha.html' }
 	];
 	const THEME_LABEL = { auto: '自動', light: 'ライト', dark: 'ダーク' };
+
+	/** 枠を1つ作る。opt: { form:'pc'|'sp', home:はじめの画面, css:[読む CSS], html:()=>枠の HTML, wire(枠の部品, 探す関数), onPop(開いているか) }
+	 *  html には #top・#screen・#ov・#pop・#toast が要る。[data-pc="theme"] があれば、画面の色の名前を付ける */
+	UmaPc.makeShell = function (opt) {
 	let host = null, sh = null, frame = null, current = '';
 	const mounted = new Map();   // 画面の名前 → { top, body, def, ready }
 	const $ = (s) => sh.querySelector(s);
@@ -31,42 +36,36 @@
 		if (!frame) return;
 		frame.classList.toggle('dark', root.getAttribute('data-theme') === 'dark');
 		const b = $('[data-pc="theme"]');
+		if (!b) return;
 		const mode = window.UmaTheme ? window.UmaTheme.get() : 'auto';
 		b.title = '画面の色：' + THEME_LABEL[mode];
 		b.setAttribute('aria-label', b.title);
 	}
 
+	function nextTheme() {
+		if (!window.UmaTheme) return;
+		const order = ['auto', 'light', 'dark'];
+		window.UmaTheme.set(order[(order.indexOf(window.UmaTheme.get()) + 1) % 3]);
+		syncTheme();
+	}
+	const themeLabel = () => THEME_LABEL[window.UmaTheme ? window.UmaTheme.get() : 'auto'];
+
 	async function start() {
 		host = document.createElement('div');
-		host.id = 'pc-root';
+		host.id = opt.form + '-root';
 		host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483000;visibility:hidden';
 		sh = host.attachShadow({ mode: 'open' });
 		frame = document.createElement('div');
-		frame.className = 'pc';
+		frame.className = opt.form === 'pc' ? 'pc' : 'pc ' + opt.form;
 		frame.dataset.tool = UmaPc.page;   // ツールごとの色（css/pc/tokens.css）
-		frame.innerHTML =
-			'<div id="app"><nav class="u-rail" aria-label="ツール">' +
-			TOOLS.map((t) => '<a href="' + t.href + '"' + (t.page === UmaPc.page ? ' class="on" aria-current="page"' : '') + '>' + UmaPc.icon(t.icon) + t.label + '</a>').join('') +
-			'<i></i>' +
-			'<button type="button" data-pc="news">' + UmaPc.icon('news') + 'お知らせ</button>' +
-			'<button type="button" data-pc="theme">' + UmaPc.icon('theme') + '明暗</button>' +
-			'</nav><main><div class="u-topbar" id="top"></div><div id="screen"></div></main></div>' +
+		frame.innerHTML = opt.html() +
 			'<div id="ov"></div><div class="u-pop" id="pop" role="dialog" aria-modal="true" tabindex="-1" hidden></div>' +
 			'<div class="u-toast" id="toast" role="status" hidden></div>';
 		sh.appendChild(frame);
-		const css = Promise.all(UmaPc.cssFiles.map(addCss));
+		const css = Promise.all(opt.css.map(addCss));
 		document.body.appendChild(host);
 
-		$('nav').addEventListener('click', (e) => {
-			const b = e.target.closest('[data-pc]');
-			if (!b) { if (e.target.closest('a[aria-current]')) { e.preventDefault(); go(UmaPc.home); } return; }
-			if (b.dataset.pc === 'news') openNews();
-			if (b.dataset.pc === 'theme' && window.UmaTheme) {
-				const order = ['auto', 'light', 'dark'];
-				window.UmaTheme.set(order[(order.indexOf(window.UmaTheme.get()) + 1) % 3]);
-				syncTheme();
-			}
-		});
+		opt.wire(api, $);
 		new MutationObserver(syncTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 		window.addEventListener('storage', syncTheme);
 		window.addEventListener('keydown', onWindowKey, true);
@@ -75,7 +74,7 @@
 
 		await css;
 		host.style.visibility = '';
-		go(UmaPc.home);   // 待たない（中身の用意に時間がかかっても、枠と切り替えは先に使える）
+		go(opt.home);   // 待たない（中身の用意に時間がかかっても、枠と切り替えは先に使える）
 	}
 
 	/* ---- キー ----
@@ -87,12 +86,12 @@
 		for (let i = keyFns.length - 1; i >= 0; i--) if (keyFns[i](e) === true) return;
 	}
 	function onWindowKey(e) {
-		if (!UmaPc.isActive() || e.composedPath().includes(host)) return;
+		if (UmaPc.form() !== opt.form || e.composedPath().includes(host)) return;
 		e.stopImmediatePropagation();
 		runKeys(e);
 	}
 	function onHostKey(e) {
-		if (!UmaPc.isActive()) return;
+		if (UmaPc.form() !== opt.form) return;
 		e.stopPropagation();
 		if (!e.defaultPrevented) runKeys(e);
 	}
@@ -120,7 +119,7 @@
 	async function make(name, m, arg) {
 		try {
 			await UmaPc.bridge.ready();
-			await m.def.mount({ top: m.top, body: m.body, bridge: UmaPc.bridge, shell: UmaPc.shell, arg: arg });
+			await m.def.mount({ top: m.top, body: m.body, bridge: UmaPc.bridge, shell: api, arg: arg });
 			m.ready = true;
 		} catch (e) {
 			// 新しい画面が作れなくても切り替えで戻れるように、枠は残す
@@ -168,6 +167,8 @@
 		$('#ov').className = 'pc-ov';
 		$('#ov').onclick = closePop;
 		p.hidden = false;
+		frame.classList.add('pop-open');   // 知らせを、小窓の字に重ならない所へ
+		if (opt.onPop) opt.onPop(true);
 		fill(p.querySelector('.pc-pop-body'));
 		p.focus();
 	}
@@ -177,6 +178,8 @@
 		p.hidden = true;
 		p.textContent = '';
 		$('#ov').className = '';
+		frame.classList.remove('pop-open');
+		if (opt.onPop) opt.onPop(false);
 		const f = popReturn, c = popClose;
 		popReturn = popClose = null;
 		if (f) f.focus();
@@ -208,7 +211,7 @@
 		l.slot.name = l.name;
 		place.appendChild(l.slot);
 		loans.push(l);
-		if (UmaPc.isActive()) putIn(l);
+		if (UmaPc.form() === opt.form) putIn(l);
 		return function () { putBack(l); l.slot.remove(); const i = loans.indexOf(l); if (i !== -1) loans.splice(i, 1); };
 	}
 
@@ -224,8 +227,8 @@
 		host.style.display = 'none';
 	}
 
-	UmaPc.shell = {
-		start: start, go: go, current: function () { return current; }, refreshAll: refreshAll,
+	const api = {
+		form: opt.form, start: start, openNews: openNews, nextTheme: nextTheme, themeLabel: themeLabel, tools: TOOLS, go: go, current: function () { return current; }, refreshAll: refreshAll,
 		toast: toast, openPop: openPop, closePop: closePop, borrow: borrow, addCss: addCss,
 		/** キーを受ける。使ったら true を返す（あとから登録した方が先）。返り値は外す関数 */
 		onKey: function (fn) { keyFns.push(fn); return function () { const i = keyFns.indexOf(fn); if (i !== -1) keyFns.splice(i, 1); }; },
@@ -233,4 +236,25 @@
 		/** 囲いの根。検査と、囲いの中の要素を探すとき用 */
 		get root() { return sh; }
 	};
+	return api;
+	};
+
+	/* ---- PC版の枠 ---- */
+	UmaPc.shells.pc = UmaPc.makeShell({
+		form: 'pc', home: UmaPc.home, css: UmaPc.cssFiles,
+		html: () => '<div id="app"><nav class="u-rail" aria-label="ツール">' +
+			TOOLS.map((t) => '<a href="' + t.href + '"' + (t.page === UmaPc.page ? ' class="on" aria-current="page"' : '') + '>' + UmaPc.icon(t.icon) + t.label + '</a>').join('') +
+			'<i></i>' +
+			'<button type="button" data-pc="news">' + UmaPc.icon('news') + 'お知らせ</button>' +
+			'<button type="button" data-pc="theme">' + UmaPc.icon('theme') + '明暗</button>' +
+			'</nav><main><div class="u-topbar" id="top"></div><div id="screen"></div></main></div>',
+		wire: (api, $) => {
+			$('nav').addEventListener('click', (e) => {
+				const b = e.target.closest('[data-pc]');
+				if (!b) { if (e.target.closest('a[aria-current]')) { e.preventDefault(); api.go(UmaPc.home); } return; }
+				if (b.dataset.pc === 'news') api.openNews();
+				if (b.dataset.pc === 'theme') api.nextTheme();
+			});
+		}
+	});
 })();
