@@ -168,7 +168,7 @@
 :where(.us) .u-starchip.z{background:none;color:var(--color-subink);font-weight:var(--starchip-zero-weight)}
 
 /* ===== 数えていないスキル ===== */
-:where(.us) .u-notcounted{border:var(--notcounted-border) solid var(--color-line);padding:var(--notcounted-pad-y) var(--notcounted-pad-x);background:var(--color-surface);border-left:3px solid var(--color-short)}
+:where(.us) .u-notcounted{border:var(--notcounted-border) solid var(--color-line);padding:var(--notcounted-pad-y) var(--notcounted-pad-x);background:var(--color-surface);border-left:var(--note-line-w) solid var(--note-line)}
 :where(.us) .u-notcounted h3{margin:0 0 var(--notcounted-title-margin);font-size:var(--notcounted-title-size)}
 :where(.us) .u-notcounted button{display:flex;width:100%;justify-content:space-between;padding:var(--notcounted-item-pad) 0;font-size:var(--notcounted-item-size);border-top:var(--notcounted-item-border-t) solid var(--color-hairline)}
 :where(.us) .u-notcounted button b{font-weight:var(--notcounted-num-weight)}
@@ -240,7 +240,7 @@
 /* ===== 絞り込みの札 ===== */
 :where(.us) .u-chips{display:flex;flex-wrap:wrap;gap:var(--chip-row-gap);margin:var(--chip-row-margin) 0}
 :where(.us) .u-chip{height:var(--chip-h);padding:0 var(--chip-pad);border:var(--chip-border) solid var(--color-line);font-weight:var(--chip-weight);font-size:var(--chip-size);background:var(--color-surface);display:inline-flex;align-items:center;gap:var(--chip-gap);white-space:nowrap}
-:where(.us) .u-chip[aria-pressed=true]{background:var(--color-selected);color:var(--color-selected-ink);border-color:var(--color-selected)}
+:where(.us) .u-chip[aria-pressed=true]{background:var(--ui-chip-bg);color:var(--ui-chip-ink);border-color:var(--ui-chip-line)}
 :where(.us) .u-chip img{width:var(--chip-icon-w);height:var(--chip-icon-h)}
 
 /* ===== 候補の一覧 ===== */
@@ -366,7 +366,7 @@
 :where(.us) .u-shelf .u-parent .m{padding-top:2px}
 :where(.us) .u-parent .nums{display:flex;justify-content:space-between;align-items:baseline;line-height:1.1}
 :where(.us) .u-parent .add{font-size:11.5px;font-weight:900;color:var(--parent-add)}
-:where(.us) .u-parent .bar2{display:flex;height:4px;background:var(--color-hairline);margin:2px 0 3px;flex:none}
+:where(.us) .u-parent .bar2{display:flex;height:4px;background:var(--bar2-bg);margin:2px 0 3px;flex:none}
 :where(.us) .u-parent .bar2 i{display:block;background:var(--parent-dup)}:where(.us) .u-parent .bar2 u{display:block;background:var(--parent-add)}
 :where(.us) .u-parent .ab button{height:18px}
 :where(.us) .u-pairs .have{font-weight:800;font-size:12px}:where(.us) .u-pairs .have small{font-weight:600;color:var(--color-subink)}
@@ -453,7 +453,7 @@
 
 /* ===== 地は方眼。板に色を付けない ===== */
 .us .u-lineup{background:transparent;border-bottom-color:var(--color-line)}
-.us .u-shelf{background:transparent;border-top:3px solid var(--color-ink)}
+.us .u-shelf{background:transparent;border-top:3px solid var(--shelf-line)}
 .us .u-panel{background:none}
 .us .u-panel.u-paper{background:var(--paper-image) 0 0/var(--grid-size) var(--grid-size) fixed var(--color-page)}
 .us .chead,.us .u-pairshead,.us .u-dialog{background:var(--paper-image) 0 0/var(--grid-size) var(--grid-size) fixed var(--color-page)}
@@ -477,12 +477,12 @@
 .us .u-ptbar .st4 button[aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink)}
 
 /* ===== 段階の見出し：薄い地に、左の柱と下の線 ===== */
-#us-board .u-phasehead[data-phase]{color:var(--color-ink);border:0;background-image:none}
-#us-board .u-phasehead[data-phase="0"]{background:var(--phase-start-bg);border-left:6px solid var(--phase-start);border-bottom:2px solid var(--phase-start)}
-#us-board .u-phasehead[data-phase="1"]{background:var(--phase-mid-bg);border-left:6px solid var(--phase-mid);border-bottom:2px solid var(--phase-mid)}
-#us-board .u-phasehead[data-phase="2"]{background:var(--phase-end-bg);border-left:6px solid var(--phase-end);border-bottom:2px solid var(--phase-end)}
-#us-board .u-phasehead.any,#us-board .u-phasehead.z{background:var(--color-band);color:var(--color-ink);border:0;border-left:6px solid var(--color-subink);border-bottom:2px solid var(--color-subink)}
-#us-board .u-phasehead[data-phase] .v,#us-board .u-phasehead .v{color:var(--color-ink)}
+#us-board .u-phasehead[data-phase]{border:0;background-image:none}
+#us-board .u-phasehead[data-phase="0"]{background:var(--phase-head-0);color:var(--phase-head-ink-0);border-left:6px solid var(--phase-head-line-0);border-bottom:2px solid var(--phase-head-line-0)}
+#us-board .u-phasehead[data-phase="1"]{background:var(--phase-head-1);color:var(--phase-head-ink-1);border-left:6px solid var(--phase-head-line-1);border-bottom:2px solid var(--phase-head-line-1)}
+#us-board .u-phasehead[data-phase="2"]{background:var(--phase-head-2);color:var(--phase-head-ink-2);border-left:6px solid var(--phase-head-line-2);border-bottom:2px solid var(--phase-head-line-2)}
+#us-board .u-phasehead.any,#us-board .u-phasehead.z{background:var(--phase-head-any);color:var(--phase-head-any-ink);border:0;border-left:6px solid var(--phase-head-any-line);border-bottom:2px solid var(--phase-head-any-line)}
+#us-board .u-phasehead[data-phase] .v,#us-board .u-phasehead .v,#us-board .u-phasehead .v small,#us-board .u-phasehead .kk{color:inherit}
 #us-board .u-phasehead b{font-style:normal}
 
 /* ===== コースの字：濃い同じ色の字と、白いふち ===== */
