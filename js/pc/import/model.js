@@ -24,11 +24,12 @@
 
 		function busyInfo() {
 			const id = g('busyBtnId');
-			const busy = !!id || !!g('stitchInProgress') || !!g('videoBusy');
+			const video = !!g('videoBusy');
+			const busy = !!id || !!g('stitchInProgress') || video;
 			const btn = id ? el(id) : null;
 			const text = btn ? btn.querySelector('[data-busy-text]') : null;
 			const pct = btn ? btn.querySelector('[data-busy-pct]') : null;
-			return { busy: busy, text: text ? text.textContent : '', pct: pct ? parseInt(pct.textContent, 10) || 0 : 0 };
+			return { busy: busy, video: video, text: text ? text.textContent : '', pct: pct ? parseInt(pct.textContent, 10) || 0 : 0 };
 		}
 
 		function files(k) { return g('persons')[k].files; }
@@ -134,6 +135,41 @@
 			cols: function () { return bridge.has('stitchCols') ? g('stitchCols') : g('stitchParts').cols || 3; },
 			setCols: function (n) { g('setStitchCols')(n); emit(); },
 			setPersons: function (n) { g('setStitchPersons')(n); emit(); },
+
+			/* ---- 動画・PC の画面の取り込み。処理も進み具合も今の部品のまま ---- */
+			/** 'shot' 静止画・'video' 動画（今の画面の「静止画｜動画」と同じ値） */
+			mode: function () { return g('uploadMode'); },
+			setMode: function (m) { g('setUploadMode')(m); emit(); },
+			canCapture: function () { return !!g('captureOffered')(); },
+			/** ファイルの選択とウィンドウの選択は、押した操作の中で呼ぶ */
+			pickVideo: function (s) { g('selectPersonSet')(s); g('openVideoImport')(); emit(); },
+			capture: function (s) { g('selectPersonSet')(s); g('startPcCapture')(); emit(); },
+			/** 今の画面の見えていないタブを、この画面で使うものに合わせる。what は 'list'・'result'・'select' */
+			openTab: function (what) { g('selectPersonSet')(what === 'result' ? 'skill' : what === 'select' ? 'fsel' : g('activePersonSet')); emit(); },
+			/** 今の画面の部品（借りて見せる）。セット s の欄・動画の進み具合・失敗の知らせ */
+			setWrap: function (s) { return el('personset-' + g('PERSON_SETS')[s].id + '-wrap'); },
+			videoBoxes: function () { return [el('video-progress'), el('video-error')].filter(Boolean); },
+			/** セット s の欄に、進み具合・取り込みの映像・失敗・結合画像のどれかがあるか */
+			setHasVideoParts: function (s) {
+				const w = el('personset-' + g('PERSON_SETS')[s].id + '-wrap');
+				const stage = w && w.querySelector('.video-cap-stage');
+				return !!(w && ((stage && stage.childElementCount) || w.querySelector('.video-result')));
+			},
+			/** 今の画面は、横の広い画面で取り込みの映像を右の余白へ出す（0.5秒ごと）。新しい画面では、箱の id を外して枠の中に置いたままにする */
+			keepCaptureInBox: function () {
+				const box = el('cap-box');
+				if (!box) return;
+				box.id = 'cap-box-pc';
+				document.body.classList.remove('cap-side');
+				const v = el('cap-video');
+				if (v && v.parentElement !== box) {
+					box.prepend(v);
+					const m = v.querySelector('video');
+					if (m) m.play().catch(function () { /* 流れなくても取り込みは続く */ });
+				}
+			},
+			/** 今の画面へ戻るときは、箱の id を戻す */
+			releaseCapture: function () { const box = el('cap-box-pc'); if (box) box.id = 'cap-box'; },
 			personsEffective: function () { return g('stitchPersonsEffective')(); }
 		};
 		return model;

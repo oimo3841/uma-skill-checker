@@ -17,13 +17,14 @@
 .u-input.s{height:26px;width:170px}
 
 /* ===== 画像の枠 ===== */
-.sets{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sets{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .set{display:flex;flex-direction:column;border-top:4px solid var(--color-parent-a)}
 .set.sB{border-top-color:var(--color-parent-b)}
-.gh{display:flex;align-items:center;gap:6px;min-height:30px}
+.gh{display:flex;align-items:center;gap:4px;min-height:30px}
 .gh b{margin-right:auto}
+.gh .u-btn{padding-left:6px;padding-right:6px;white-space:nowrap}
 .gh .u-btn:disabled{background:none;border-color:transparent}
-.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--color-line);cursor:pointer;padding:4px;height:116px}
 @media(min-width:1800px){.slot{height:140px}}
 .slot.has{border-style:solid;justify-content:flex-start}
@@ -87,7 +88,7 @@
 .vw>.ah .u-btn,.vw>.ah .u-seg button:not([aria-pressed="true"]):not(.on){color:var(--color-ink)}
 .vw>.ah .sp{flex:1}
 .vb{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 250px}
-.vimg{min-height:0;display:flex;justify-content:center;align-items:center;background:var(--color-sunken);padding:12px}
+.vimg{min-height:0;display:flex;justify-content:center;align-items:center;padding:12px}
 .vimg img{display:block;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain}
 .vs{display:flex;flex-direction:column;gap:8px;padding:12px;border-left:1px solid var(--color-ink);overflow:auto}
 .vs .acts{flex-direction:column}

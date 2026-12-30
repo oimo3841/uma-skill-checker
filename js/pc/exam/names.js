@@ -47,6 +47,8 @@
 		deckAlphaUnsentSets: function () { return deckAlphaUnsentSets; },
 		deckAlphaSendIndexes: function () { return deckAlphaSendIndexes; },
 		sendSetToDeckAlpha: function () { return sendSetToDeckAlpha; },
+		loadEffData: function () { return loadEffData; },
+		renderTargetScopeControls: function () { return renderTargetScopeControls; },
 		pageUndo: function () { return pageUndo; },
 		performPageUndo: function () { return performPageUndo; }
 	});

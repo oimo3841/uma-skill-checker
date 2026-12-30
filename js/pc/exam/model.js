@@ -88,7 +88,8 @@
 			copyScore: () => g('copyForScoreCalc')(),
 			pasteData: () => { const e = el('copy-data'); return e ? e.value : ''; },
 			deckSets: () => g('deckAlphaUnsentSets')().map((s) => ({ set: s, people: g('deckAlphaSendIndexes')(s).length })),
-			deckSend: (set) => g('sendSetToDeckAlpha')(set),
+			/* 開き直して戻った結果は、起こさないと登録のあとの表示が変わらない（README の9） */
+			deckSend: (set) => { g('wakeDeckSend')(); g('sendSetToDeckAlpha')(set); },
 
 			/* ---- 設定 ---- */
 			melop: () => g('melopModeEnabled'),
@@ -108,6 +109,10 @@
 				e.dispatchEvent(new Event('change', { bubbles: true }));
 			},
 
+			/** 対象の種類の数（「効率を指定」）は、データを読むまで出ないので、開いたときに読む */
+			loadCounts: function () {
+				g('loadEffData')().then(() => g('renderTargetScopeControls')()).catch(() => { /* 読めなければ今の画面と同じく「…」のまま */ });
+			},
 			/* ---- 元に戻す（今の画面に積まれた分） ---- */
 			canUndo: () => g('pageUndo').length > 0,
 			undo: () => setting(() => g('performPageUndo')())
