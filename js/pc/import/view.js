@@ -77,9 +77,10 @@
 		function slot(k, next, busy) {
 			const files = model.files(k), label = model.labels()[k];
 			const has = files.length > 0;
+			const empty = !has && hooks && hooks.empty ? hooks.empty() : '';   // 空の枠に出す字（あれば、押しても画像を選ばない）
 			const el = h('div', {
 				class: 'slot' + (has ? ' has' : '') + (next ? ' next' : ''), 'data-slot': k,
-				onclick: (e) => { if (!busy && !e.target.closest('.x2')) pick(k); },
+				onclick: (e) => { if (!busy && !empty && !e.target.closest('.x2')) pick(k); },
 				ondragover: (e) => { if (busy) return; e.preventDefault(); e.stopPropagation(); el.classList.add('over'); },
 				ondragleave: () => el.classList.remove('over'),
 				ondrop: (e) => {
@@ -94,7 +95,7 @@
 				const shown = model.shownCount(k);
 				el.append(h('div', { class: 'thumbs' }, files.slice(0, 8).map((f) => h('img', { src: thumb(f), alt: '' }))),
 					view.button(shown ? shown + '枚　＋ 追加' : '動画の画像　＋ 追加', 'sub', null, { disabled: busy }));
-			} else el.append(view.button('＋ 画像を選ぶ', 'add', null, { disabled: busy }));
+			} else el.append(empty ? h('span', { class: 'sub' }, empty) : view.button('＋ 画像を選ぶ', 'add', null, { disabled: busy }));
 			return el;
 		}
 
