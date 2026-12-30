@@ -323,8 +323,10 @@ try {
 	const addName = S('#us-list [data-a="plan"] [data-sk]').nth(3);
 	await addName.hover(); await rest(220);
 	const p0 = await plan(), shown1 = (await tip()).n;
-	await page.mouse.wheel(0, 120); await rest(30);
-	check(shown1 === 1 && (await tip()).n === 0, 'スクロールすると、小窓は消える');
+	await page.mouse.wheel(0, 120);
+	// 送りが画面に届くまでの時間は、PC の混み具合で変わるので、消えるまで少し待つ
+	const goneOnScroll = await page.waitForFunction(() => { const t = UmaPc.shell.root.querySelector('.u-tip'); return !t || t.hidden; }, null, { timeout: 500 }).then(() => true, () => false);
+	check(shown1 === 1 && goneOnScroll, 'スクロールすると、小窓は消える');
 	await page.mouse.move(2, 2); await rest(200);
 	await addName.scrollIntoViewIfNeeded(); await addName.click(); await rest(700);
 	check((await plan()).length !== p0.length && (await tip()).n === 0, '「スキルを足す」の名前を押すと今までどおり足され、小窓が出直さない', [p0.length, (await plan()).length, await tip()]);
