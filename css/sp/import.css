@@ -1,1 +1,90 @@
 /* css/sp/import.css — スマホ版の画面：画像を選ぶ所から結果まで（S2。UmaStar と UmaExam で共通）。色は css/pc/tokens.css の変数から取る */
+.spi{flex:1;min-height:0;display:flex;flex-direction:column;--zl:var(--zone-factor-line)}
+.spi-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 10px;border-top:3px solid var(--zl)}
+.spi-h{display:flex;align-items:center;gap:6px;padding:7px 0}
+.spi-h h2{flex:1;margin:0;font-size:13px}
+.spi-how{width:36px;height:36px;border:1px solid var(--color-line);background:var(--color-surface);font-weight:800;text-align:center}
+.spi .u-seg button{min-height:36px;min-width:52px}
+.spi .u-seg button[aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink)}
+.spi .u-seg button:disabled{background:var(--color-sunken);color:var(--color-subink)}
+.spi .u-seg.wide button{flex:1;height:auto;font-size:12px;text-align:center}
+.spi-howl{margin:0;padding-left:20px;font-size:13px}
+
+/* 画像の枠：セットごとに1行（名前と消すボタン・3人） */
+.spi .sets{display:flex;flex-direction:column;gap:6px}
+.spi .set{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;align-items:stretch}
+.spi .gh{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;font-size:10.5px;white-space:nowrap}
+.spi .gh .u-btn{padding:0 2px;min-height:28px;font-size:0}
+.spi .gh .u-btn::after{content:"クリア";font-size:11px}
+.spi .gh .u-btn:disabled{visibility:hidden}
+.spi .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.spi .slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;border:1px dashed var(--color-subink);background:var(--color-surface);overflow:hidden;cursor:pointer}
+.spi .slot.has{border:1px solid var(--zl);background:var(--zone-factor-bg)}
+.spi .slot .sh{display:flex;align-items:center;font-size:12px}
+.spi .slot .x2{position:absolute;right:0;top:0;width:26px;height:26px;text-align:center}
+.spi .slot .thumbs{display:flex;gap:2px;max-width:calc(100% - 52px);overflow:hidden}
+.spi .slot .thumbs img{width:9px;height:14px;object-fit:cover;object-position:top;flex:none}
+.spi .slot .add,.spi .slot .sub{font-size:11px;font-weight:700}
+.spi .slot .sub{color:var(--color-subink)}
+.spi-more{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.spi-more .u-btn{justify-content:center;min-height:40px}
+.spi-msg,.spi-warn{margin-top:6px;font-size:12px;font-weight:700;color:var(--color-short)}
+
+/* 設定 */
+.spi-conf{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--color-line)}
+.spi-conf b{font-size:13px}
+.spi-conf .u-seg{display:flex}
+.spi-cks{display:grid;grid-template-columns:1fr 1fr}
+.spi .ck{display:flex;align-items:center;gap:6px;min-height:34px;font-size:12px;cursor:pointer}
+.spi .ck input{width:18px;height:18px;flex:none;accent-color:var(--color-selected)}
+.spi .ck.dis{color:var(--color-subink)}
+.spi-adv{margin-top:8px;border-top:1px solid var(--color-line)}
+.spi-link{width:100%;min-height:36px;font-weight:700;font-size:12px;text-align:left}
+
+/* 下の実行の段 */
+.spi-bar{flex:none;display:flex;flex-direction:column;border-top:1px solid var(--color-line);background:var(--color-surface)}
+.spi-bar .spi-see{min-height:40px;justify-content:center;margin:4px 6px 0}
+.spi-acts{display:grid;grid-template-columns:1fr 1.7fr}
+.spi-acts .u-btn{min-height:46px;justify-content:center;border-radius:0}
+.spi .u-btn:disabled{background:var(--color-sunken);color:var(--color-subink);border-color:var(--color-line)}
+.spi-prog{padding:6px 10px 8px;font-size:12px}
+.spi-prog i{display:block;height:8px;margin-top:4px;border:1px solid var(--color-ink)}
+.spi-prog u{display:block;height:100%;background:var(--color-selected)}
+
+/* 結果の小窓 */
+.pc.sp>#pop.u-pop.spi-full{height:calc(100% - 56px - env(safe-area-inset-top))}
+.pc.sp>#pop.spi-full .pc-pop-body{padding:0;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.spi-res{--zl:var(--zone-factor-line);border-top:3px solid var(--zl)}
+.spi-main{flex:1;min-height:0;display:flex;flex-direction:column}
+.spi-sum{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;padding:0 10px;font-size:12px;border-bottom:1px solid var(--color-line)}
+.spi-sum b{font-size:16px}
+.spi-main>.u-seg{display:flex;margin:6px 10px 0}
+.spi-tabs{display:grid;grid-template-columns:1fr 1fr;margin-top:6px;border-bottom:1px solid var(--color-line)}
+.spi-tabs button{min-height:42px;font-weight:700;text-align:center}
+.spi-tabs button[aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink)}
+.spi-tabs button:disabled{background:var(--color-sunken);color:var(--color-subink)}
+.spi-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.spi-body>*{flex:none}
+.spi-body .u-input{width:100%;height:40px;font-size:16px}
+.spi-pic{display:block;width:100%;border:1px solid var(--color-line)}
+.spi-pic img{display:block;width:100%;height:auto}
+.spi-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.spi-two .u-btn{min-height:42px;justify-content:center;white-space:normal}
+.spi-none{display:flex;justify-content:center;padding:24px 0;font-size:12px}
+.spi-t{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.spi-t th,.spi-t td{height:34px;padding:0 4px;border-bottom:1px solid var(--color-hairline);text-align:center}
+.spi-t th:first-child,.spi-t td:first-child{width:46%;text-align:left}
+.spi-t th small{display:block;font-weight:400;color:var(--color-subink)}
+.spi-t td.s1,.spi-t td.s2{background:var(--zone-factor-bg)}
+.spi-t td.s3{background:var(--zone-factor-head);font-weight:800}
+.spi-t td.q{color:var(--color-short);font-weight:800}
+.spi-t td.sum{font-weight:800}
+.spi-foot{flex:none;display:flex;flex-direction:column;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--color-line)}
+.spi-foot .u-btn{width:100%;min-height:46px;justify-content:center}
+.spi-zoom{flex:1;min-height:0;overflow:auto;touch-action:pan-x pan-y pinch-zoom}
+.spi-zoom img{display:block;width:200%;max-width:none;height:auto}
+
+/* 低い画面：枠と設定は送って見る */
+.pc.sp.low .spi .slot{height:44px}
+.pc.sp.low .spi-h{padding:3px 0}
+.pc.sp.low .spi-acts .u-btn{min-height:40px}
