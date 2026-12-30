@@ -45,11 +45,14 @@
 		const drawSolo = UmaPc.exam.solo({ slots: soloSlots, frame: soloFrame, out: soloOut, side: soloSide }, model, shell);
 		const run = model.run;
 		model.run = async function (withStitch) {
+			st.adv = false;   // 開いたままだと、出てきた結果の上に重なる
 			await run(withStitch);
 			if (model.hasResult() && !model.errorText()) st.page = 'res';
 			update();
 		};
-		const dev = kit.devOutput(shell);   // 開発用ログ・切り出し画像のプレビュー（今の画面の欄を借りる）
+		/* 開発用ログ・切り出し画像のプレビュー。今の画面の2つの欄を、中身があるときだけ借りる（UmaExam と違い、2つをまとめる囲いが無い） */
+		const dev = ['dev-wrap', 'preview-wrap'].map((id) => ({ el: document.getElementById(id), box: kit.lentBox(shell, id) }));
+		const showDev = (on) => dev.forEach((d) => d.box.sync(on && !!d.el && !d.el.classList.contains('hidden')));
 		const runBox = kit.runBox(foot, model);
 		/* 静止画の結合画像にも「色を付ける」を出す。開いて閉じるのは今のページの画面 */
 		const stitches = model.stitches;
@@ -59,6 +62,8 @@
 		});
 		const stitch = kit.stitch(stitchHost, model, shell, { key: settingsKey, settings: settings, extra: (large) => (large ? deckButtons() : null) });
 		stitchHost.append(deck);
+		/* 保存する名前の欄は今のページの CSS で出る。低い画面では、設定まで1画面に収まるように詰める */
+		document.head.append(h('style', { id: 'us-name-style' }, '@media (max-height:860px){#stitch-name-wrap[data-pc-lent="box"][slot]{margin:0!important}#stitch-name-wrap[data-pc-lent][slot] label{margin-bottom:2px}#stitch-name-wrap[data-pc-lent][slot] input{height:30px;min-height:0;padding-block:2px}#stitch-name-wrap[data-pc-lent][slot] p{margin-top:2px;line-height:1.35}}'));
 		const oldSent = document.getElementById('deck-alpha-send-note');
 		if (oldSent) {
 			// 借りた帯は今のページの CSS で出る。登録のボタンは枠の側にあるので隠し、色と形はこの画面に合わせる（今の画面に戻すと効かない）
@@ -197,7 +202,7 @@
 			const parts = listVideo(hold && list && v && !out);
 			if (UmaPc.form() !== shell.form) return;
 			drawSolo(hold && !list ? st.kind : 'list', v);
-			if (!st.open) { dev.sync(false); return; }
+			if (!st.open) { showDev(false); return; }
 			drawHead(busy);
 			panel.classList.toggle('z-r', zone() === 'r');
 			panel.classList.toggle('z-f', zone() === 'f');
@@ -221,8 +226,8 @@
 			conf.hidden = out || !list;
 			advBox.hidden = !list;
 			if (!out) kit.keyed(conf, settingsKey(), () => conf.append(h('b', {}, '結合画像の設定'), h('div', { class: 'opts2' }, settings())));
-			kit.keyed(advBox, String(st.adv), () => advBox.append(...[kit.button('高度な解析オプション ' + (st.adv ? '▴' : '▾'), 'imp-link', () => { st.adv = !st.adv; update(); }, { 'aria-expanded': String(st.adv) }), st.adv ? h('div', { class: 'imp-pop' }, advanced(), dev.node) : null].filter(Boolean)));
-			dev.sync(list && st.adv);
+			kit.keyed(advBox, String(st.adv), () => advBox.append(...[kit.button('高度な解析オプション ' + (st.adv ? '▴' : '▾'), 'imp-link', () => { st.adv = !st.adv; update(); }, { 'aria-expanded': String(st.adv) }), st.adv ? h('div', { class: 'imp-pop' }, advanced(), dev.map((d) => d.box.node)) : null].filter(Boolean)));
+			showDev(list && st.adv);
 			if (!out) return;
 			res.hidden = !has;
 			if (has) g('wakeDeckSend')();   // 開き直して戻った結果は、これを呼ばないと登録したあとの帯が出ない（2回目からは何もしない）

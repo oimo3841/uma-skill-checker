@@ -634,6 +634,7 @@
 .us .imp-st .stitch-in{display:contents}
 .us .imp-st .stitch-in>*{grid-column:2}
 .us .imp-st .stitch-in>.ah{grid-column:1/-1;grid-row:1}
+.us .imp-st .stitch-in>.cmts{grid-column:1/-1;grid-row:1;justify-self:end;display:flex;gap:4px;margin:0}
 .us .imp-st .stitch-in>.pic{grid-column:1;grid-row:2/-1;min-height:0;height:100%}
 .us .imp-deck{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:6px}
 .us .imp-sent{flex:none}
@@ -642,6 +643,8 @@
 .us .imp-st .inl .opts2{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4px 6px}
 .us .imp-st .inl .opts2>.u-seg,.us .imp-st .inl .imp-who{grid-column:1/-1}
 .us .imp-st .inl .u-seg.wide{width:100%}
+/* 低い画面では、設定まで1画面に収める：「画像を更新」は見出しの右、「入れる人」は1行に */
+@media (max-height:860px){.us .imp-st .inl{position:relative}.us .imp-st .inl>.u-btn{position:absolute;right:0;top:-3px;height:22px;min-height:0;margin:0;padding:0 8px;font-size:11px}.us .imp-st .inl .imp-who{flex-direction:row;align-items:center;gap:6px}.us .imp-st .inl .imp-who .u-seg.wide{flex:1;width:auto;min-width:0}.us .imp-st .inl .imp-who .u-seg button{padding:0 2px;min-width:0}.us .imp-deck .u-btn,.us .imp-st .acts .u-btn{min-height:30px}}
 .imp-who{display:flex;flex-direction:column;gap:2px;font-size:11.5px;font-weight:700;white-space:nowrap}
 /* 枠の下 */
 .us .imp-f{flex:none;display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 12px;border-top:1px solid var(--color-line);background:var(--color-surface);position:relative}

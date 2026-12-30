@@ -143,15 +143,17 @@ try {
 	same({ png: a2.png }, { png: b2.png }, '画像を更新', 2);
 
 	/* 開発用ログ */
-	const dev = await n.page.evaluate(() => ({ lent: document.getElementById('new-devlog-slot').hasAttribute('data-pc-lent'), log: document.getElementById('dev-log').textContent.length, pre: document.querySelectorAll('#debug-preview img, #debug-preview canvas').length }));
-	const copyLog = n.page.locator('#new-devlog-slot button:has-text("ログをコピー")');
+	await R('.imp-adv > .imp-link').click();
+	await n.page.waitForTimeout(400);
+	const dev = await n.page.evaluate(() => ({ lent: ['dev-wrap', 'preview-wrap'].every((id) => document.getElementById(id).hasAttribute('data-pc-lent')), log: document.getElementById('dev-log').textContent.length, pre: document.querySelectorAll('#debug-preview img, #debug-preview canvas').length }));
+	const copyLog = n.page.locator('#dev-wrap button:has-text("ログをコピー")');
 	await copyLog.scrollIntoViewIfNeeded();
 	await shot('devlog');
 	check(dev.lent && dev.log > 100 && dev.pre > 0 && await copyLog.isVisible(), '「高度な解析オプション」に、開発用ログと切り出し画像が中身つきで出る', dev);
 	await copyLog.click();
 	check((await n.page.evaluate(() => navigator.clipboard.readText())).length > 100, '「ログをコピー」でコピーされる');
 	await R('.imp-adv > .imp-link').click();
-	check(!(await n.page.evaluate(() => document.getElementById('new-devlog-slot').hasAttribute('data-pc-lent'))), '閉じると、ログの欄を今の画面へ返す');
+	check(!(await n.page.evaluate(() => !!document.querySelector('#dev-wrap[data-pc-lent],#preview-wrap[data-pc-lent]'))), '閉じると、ログの欄を今の画面へ返す');
 	/* 名前にカーソルを当てると、内容の小窓が出る */
 	await R('.imp-col .nm[data-sk]').first().hover();
 	await n.page.waitForTimeout(350);
@@ -203,6 +205,7 @@ try {
 			const st = r.querySelector('.imp-st');
 			return { x: document.documentElement.scrollWidth - innerWidth, bad: bad, over: p.bottom > s.top, scroll: st.scrollHeight - st.clientHeight };
 		});
+		await shot('fit-' + w);
 		check(z.x <= 0 && !z.bad.length && !z.over && z.scroll <= 0, `${w}×${h}：枠が親の行の上に収まり、はみ出さない`, z);
 	}
 	await n.page.setViewportSize({ width: 1440, height: 900 });
