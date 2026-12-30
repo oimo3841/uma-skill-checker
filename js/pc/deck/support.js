@@ -50,22 +50,18 @@
 		const nowSet = (r) => ({ cards: picked(r).map((c) => c.id), skills: [...new Set(picked(r).flatMap((c) => c.skills))] });
 
 		/* ---------- 順位表 ---------- */
+		/* サポカを列、順位を行にする。どの組にも入るサポカは左に寄せて白抜きのマス、区切りの線の右が組ごとに違うサポカ */
 		function table(side, missN) {
 			if (!side.ranks.length) return '<p>条件を満たすサポカの組がありません</p>';
 			const sets = side.ranks.map((x) => x.fixed.concat(x.cards)), byId = new Map(), num = new Map();
 			sets.forEach((s) => s.forEach((c) => { byId.set(c.id, c); num.set(c.id, (num.get(c.id) || 0) + 1); }));
-			const common = [...num.keys()].filter((id) => sets.length > 1 && num.get(id) === sets.length), rows = [...num.keys()].filter((id) => !common.includes(id));
-			const names = [...byId.values()].map((c) => c.chara), twice = new Set(names.filter((n, i) => names.indexOf(n) !== i));
-			const on = (i) => (i === side.sel ? ' class="on"' : ''), cells = (fn) => sets.map((s, i) => '<td' + on(i) + '>' + fn(s, i) + '</td>').join('');
-			const name = (c) => '<button type="button" data-s="card" data-v="' + esc(c.id) + '" aria-label="' + esc(cardName(c)) + '"><span class="d-supi">' + img('type', ICON[c.typeOrder], c.type) + (c.rarity === 'SR' ? img('rarity', 'sr', 'SR') : '') + '</span><span>' + esc(c.chara) + (twice.has(c.chara) ? '<small>' + esc(c.title) + '</small>' : '') + '</span></button>';
-			const wait = side.done ? 0 : RANKS - sets.length, blank = wait > 0 ? '<td colspan="' + wait + '"></td>' : '';
-			return (common.length ? '<div class="d-supcom"><span class="sub">どの組にも</span>' + common.map((id) => name(byId.get(id))).join('') + '</div>' : '') +
-				'<table class="d-rank u-paper"><thead><tr><th></th>' + sets.map((_, i) => '<th' + on(i) + '><button type="button" data-s="rank" data-v="' + i + '" aria-pressed="' + (i === side.sel) + '">' + (i + 1) + '位</button></th>').join('') + (wait > 0 ? '<th colspan="' + wait + '">計算中…</th>' : '') + '</tr></thead><tbody>' +
-				'<tr><th>種類<small>／' + missN + '</small></th>' + cells((_, i) => side.ranks[i].got) + blank + '</tr>' +
-				'<tr><th>効率</th>' + cells((s) => effSum(s.flatMap((c) => c.add))) + blank + '</tr>' +
-				'<tr><th>トレーニング性能</th><td colspan="' + (sets.length + wait) + '">Coming Soon</td></tr>' +
-				rows.map((id) => '<tr><th>' + name(byId.get(id)) + '</th>' + cells((s) => (s.some((c) => c.id === id) ? '●' : '')) + blank + '</tr>').join('') +
-				'</tbody></table>';
+			const common = [...num.keys()].filter((id) => sets.length > 1 && num.get(id) === sets.length), others = [...num.keys()].filter((id) => !common.includes(id));
+			const cols = common.concat(others), edge = (i) => (common.length && i === common.length ? ' edge' : '');
+			const head = (id, i) => { const c = byId.get(id); return '<th class="card' + edge(i) + '"><button type="button" data-s="card" data-v="' + esc(c.id) + '" aria-label="' + esc(cardName(c)) + '"><span class="d-supi">' + img('type', ICON[c.typeOrder], c.type) + (c.rarity === 'SR' ? img('rarity', 'sr', 'SR') : '') + '</span><span class="v"><b>' + esc(c.chara) + '</b><small>' + esc(c.title) + '</small></span></button></th>'; };
+			const cell = (set, id, i) => '<td class="c' + edge(i) + '">' + (set.some((c) => c.id === id) ? '<i class="t' + byId.get(id).typeOrder + (common.includes(id) ? ' com' : '') + '" role="img" aria-label="入る"></i>' : '') + '</td>';
+			const rows = sets.map((set, i) => '<tr' + (i === side.sel ? ' class="on"' : '') + '><th><button type="button" data-s="rank" data-v="' + i + '" aria-pressed="' + (i === side.sel) + '">' + (i + 1) + '位</button></th><td>' + side.ranks[i].got + '</td><td>' + effSum(set.flatMap((c) => c.add)) + '</td><td class="soon">Coming Soon</td>' + cols.map((id, k) => cell(set, id, k)).join('') + '</tr>').join('');
+			return '<div class="d-rankbox"><table class="d-rank u-paper"><thead><tr><th>順位</th><th>種類<small>／' + missN + '</small></th><th>効率</th><th>トレーニング<br>性能</th>' + cols.map(head).join('') + '</tr></thead><tbody>' + rows +
+				(side.done ? '' : '<tr><td colspan="' + (4 + cols.length) + '">計算中…</td></tr>') + '</tbody></table></div>';
 		}
 
 		function html() {
