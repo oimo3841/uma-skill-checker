@@ -12,6 +12,7 @@
 
 export async function register339({ block, assert, browser, base, openPage, seedSpecialResults, USER_DATA, TEMPLATE_ID }) {
 	const jsErrors = (errors) => errors.filter((m) => !/Failed to load resource|status of 404|status of 500/.test(m));
+	// 「前のページ」は、無い名前（404 の文が出る）を開く。README.md は、置いたあとはダウンロードになり、ページが移らない
 	const PAGES = ['special.html', 'exam.html'];
 	const EMPTY = { ...USER_DATA, templates: [], records: [] };
 	const start = async (file, w = 360, h = 740, ud) => {
@@ -107,7 +108,7 @@ export async function register339({ block, assert, browser, base, openPage, seed
 	});
 	for (const file of PAGES) await block('T339(2) ' + file + ': 開け閉めしたあとの「戻る」は1回で前のページへ戻る', async () => {
 		const { ctx, page } = await start(file);
-		await page.goto(base + '/README.md').catch(() => {});
+		await page.goto(base + '/before.txt').catch(() => {});
 		await page.goto(base + '/' + file, { waitUntil: 'load' });
 		await page.waitForFunction(() => typeof openDrawer === 'function' && document.documentElement.classList.contains('uma-tw-ready'));
 		await page.waitForTimeout(600);
@@ -146,7 +147,7 @@ export async function register339({ block, assert, browser, base, openPage, seed
 		const st = () => page.evaluate(() => ({ open: uiNoticeOpen, mark: (history.state && history.state.umaLayer) || 0, n: openBackLayers().length, menu: !document.getElementById('tool-dropdown-menu').classList.contains('hidden') }));
 		const back = async () => { await page.goBack({ waitUntil: 'commit' }).catch(() => {}); await page.waitForTimeout(550); };
 		// ページを開いたときに自動で出る小窓（読み込みの途中で開く）
-		await page.goto(base + '/README.md').catch(() => {});
+		await page.goto(base + '/before.txt').catch(() => {});
 		await page.goto(base + '/' + file + '?notice=force', { waitUntil: 'load' });
 		await page.waitForSelector('#ui-notice', { state: 'visible', timeout: 15000 }); await page.waitForTimeout(600);
 		const a = await st(), url = page.url();
@@ -155,7 +156,7 @@ export async function register339({ block, assert, browser, base, openPage, seed
 		const b = page.url() === url ? await st() : null;
 		assert(b && !b.open && b.mark === 0, tag + '「戻る」で自動の小窓だけが閉じ、ページに残る', b || page.url());
 		await back();
-		assert(page.url().endsWith('README.md'), tag + '閉じたあとの「戻る」は1回で前のページへ戻る', page.url());
+		assert(page.url().endsWith('before.txt'), tag + '閉じたあとの「戻る」は1回で前のページへ戻る', page.url());
 		// メニューから更新履歴を開く（メニューが閉じて小窓が開く）
 		await page.goto(base + '/' + file, { waitUntil: 'load' }); await page.waitForTimeout(600);
 		const seen = () => page.evaluate(() => Object.keys(localStorage).filter((k) => /-notice$/.test(k)).sort().join());

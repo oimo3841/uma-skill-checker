@@ -31,7 +31,7 @@ export async function register269(env) {
 			assert(none.heads === 3 && none.out.length === 8 && none.out.every(Boolean) && !none.imp && none.black.every((c) => c === 'rgba(0, 0, 0, 0)') && none.opacity.every((o) => o === '1'), tag + ' 親がいないときも3つの欄を出し、出力のボタンは灰色で押せない（読み込むは押せる）', none);
 
 			await page.addScriptTag({ url: base + '/tests/visual/deck-alpha-mock.js' });
-			await page.evaluate(async () => { const K = window.DeckAlpha; const d = window.__deckAlphaMock.makeMock(12, 7); K.archiveEnded(d); d.parents[0].skills = Object.assign({}, d.parents[0].skills); await K.store.replaceAll(d); });
+			await page.evaluate(async () => { const K = window.DeckAlpha; const d = window.__deckAlphaMock.makeMock(12, 7); K.archiveEnded(d); d.parents[0].skills = Object.assign({}, d.parents[0].skills); d.parents[2].owner = 'friend'; /* 乱数で決まる持ち主は、データが増えると全員「自分」になることがある */ await K.store.replaceAll(d); });
 			await page.reload(); await ready();
 			const before = await saved();
 			await page.click(more);

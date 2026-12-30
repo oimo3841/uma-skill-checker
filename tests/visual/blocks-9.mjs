@@ -296,8 +296,9 @@ export async function register9(env) {
 			});
 			assert(g1.bar <= (w === 375 ? 40 : 60), tag + '見出しの帯の高さは 375px で 40px 以下（' + g1.bar + 'px）', g1.bar);
 			// C-235: 「✎ 2／10 ▾」の札は無くした（セット名を押すと編成セットの小窓）
-			assert(g1.name.join() === '16px,800' && g1.pill.every((x) => x === null),
-				tag + '左：セット名 16px/800。「✎ 2／10 ▾」の札は無い（C-235）', g1);
+			// T362（方眼ノートの見た目）で、字の間を空けた分だけ 16 → 14.9px
+			assert(g1.name.join() === '14.9px,800' && g1.pill.every((x) => x === null),
+				tag + '左：セット名 14.9px/800。「✎ 2／10 ▾」の札は無い（C-235）', g1);
 			assert(g1.num.join() === '18px,800' && g1.k.join() === '12px,700' && g1.sub[0] === '10.5px' && /^(切れ者・|勉強家・)?①＋②$/.test(g1.sub[1]) && g1.subHelp,
 				tag + '右：1行目「N」18px/800＋Pt・／M種 12px/700、2行目「…①＋②」10.5px＋?', g1);
 			assert(g1.band[0] === await tokRgb(sp.page, 'var(--uma-band)') &&   /* C-144: 帯の地はトークンの値（UmaStar は暖色 #efe4cf） */ /* T212-E1（違いの一覧 3）: 入れ物は角丸なし */ g1.band[1] === '0px' && g1.band[2] === (w <= 640 ? '4px' : '8px') && g1.band[3] === (w <= 640 ? '4px' : '10px'), tag + '①の「Pt／種」は薄い帯（角丸なし〔T212-E1。前は10px〕・スマホは縦横4px（段4で進化ボタン44pxのために詰めた）／PC は縦8px・横10px・背景 --uma-band）', g1.band);
