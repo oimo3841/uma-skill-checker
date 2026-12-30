@@ -56,6 +56,18 @@
 		};
 	};
 
+	/** 「エフェクトを消す」「カーソルを消す」を root に出す。返り値は描き直す関数。今の画面のボタンを押すので、片方を選ぶともう片方が外れる動きも同じ */
+	view.videoToggles = function (root, model) {
+		return function () {
+			const list = [['エフェクトを消す', window.UmaEffectMode && window.UmaEffectMode.offered() ? window.UmaEffectMode.on() : null, '.effect-mode-btn'],
+				['カーソルを消す', model.canCapture() && window.UmaPcCapture ? window.UmaPcCapture.cursorMode.on() : null, '.cursor-mode-btn']].filter((x) => x[1] !== null);
+			const busy = model.busy().busy;
+			view.keyed(root, JSON.stringify([list.map((x) => x[1]), busy]), () => {
+				list.forEach((x) => root.append(view.check(x[0], x[1], () => { const b = document.querySelector(x[2]); if (b) b.click(); setTimeout(model.changed, 0); }, { disabled: busy })));
+			});
+		};
+	};
+
 	/** 因子一覧の動画の枠。押す前は映像が映る場所の説明、取り込みが始まると今の画面の進み具合・映像・結合画像を出す */
 	view.listVideo = function (root, model, shell) {
 		const lender = view.lender(shell, (el) => {
@@ -69,15 +81,7 @@
 		const frame = h('div', { class: 'vframe' }, idle, boxes, sets[0], sets[1], opts);
 		root.append(frame);
 
-		/* 「エフェクトを消す」「カーソルを消す」。今の画面のボタンを押すので、片方を選ぶともう片方が外れる動きも同じ */
-		function toggles() {
-			const list = [['エフェクトを消す', window.UmaEffectMode && window.UmaEffectMode.offered() ? window.UmaEffectMode.on() : null, '.effect-mode-btn'],
-				['カーソルを消す', model.canCapture() && window.UmaPcCapture ? window.UmaPcCapture.cursorMode.on() : null, '.cursor-mode-btn']].filter((x) => x[1] !== null);
-			const busy = model.busy().busy;
-			view.keyed(opts, JSON.stringify([list.map((x) => x[1]), busy]), () => {
-				list.forEach((x) => opts.append(view.check(x[0], x[1], () => { const b = document.querySelector(x[2]); if (b) b.click(); setTimeout(model.changed, 0); }, { disabled: busy })));
-			});
-		}
+		const toggles = view.videoToggles(opts, model);
 
 		let unhid = false;   // 今の画面で隠しているセットの欄を、見えるようにしたか
 		/** 出している物があるか（あれば、見本の「ここに出ます」の図を引っ込める） */

@@ -25,10 +25,12 @@
 		const act = (name) => '[data-' + KINDS[what].p + '-act="' + name + '"]';
 
 		const slotBox = h('div', { class: 'solos' });
-		const screen = h('div', { class: 'vframe' }), schematic = h('div', { class: 'out2' }), lent = h('div', { class: 'lent panel' });
+		const screen = h('div', { class: 'vframe' }), box = h('div', { class: 'screen' }), opts = h('div', { class: 'r' }), schematic = h('div', { class: 'out2' }), lent = h('div', { class: 'lent panel' });
 		const run = h('div', { class: 'run' }), conf = h('section', {});
 		parts.slots.append(slotBox);
+		screen.append(box, opts);
 		parts.frame.append(screen);
+		const toggles = kit.videoToggles(opts, imp);
 		parts.out.append(schematic, lent);
 		parts.side.append(conf, run);
 
@@ -66,10 +68,13 @@
 		function videoScreen(live) {
 			const off = busy(), can = imp.canCapture();
 			screen.hidden = !video || live;
-			kit.keyed(screen, JSON.stringify([what, off, can]), () => screen.append(h('div', { class: 'screen' },
+			kit.keyed(box, JSON.stringify([what, off, can]), () => box.append(
 				h('b', {}, 'ウィンドウの映像がここに映ります'),
 				h('div', { class: 'r' }, kit.button('動画を選ぶ', 'u-btn', () => click(act('video')), { disabled: off, 'data-solo-video': true }),
-					can ? kit.button('ウィンドウから取り込む', 'u-btn', () => click(act('capture')), { disabled: off, 'data-solo-capture': true }) : null))));
+					can ? kit.button('ウィンドウから取り込む', 'u-btn', () => click(act('capture')), { disabled: off, 'data-solo-capture': true }) : null)));
+			/* 今の画面でこの2つがあるのは本育成結果だけ */
+			opts.hidden = what !== 'result';
+			if (what === 'result') toggles();
 		}
 
 		/* 出来上がる形の図（結合画像ができるまで） */
@@ -110,7 +115,7 @@
 
 		function actions() {
 			const build = what === 'result' ? q(act('build')) : null;
-			const clear = q(act('clear'));
+			const clear = qa('.sr-thumbs img').length || q('.sr-result img, .sr-result canvas') ? q(act('clear')) : null;
 			run.hidden = !build && !clear;
 			kit.keyed(run, JSON.stringify([what, build && [build.textContent, build.disabled], clear && [clear.textContent, clear.disabled]]), () => {
 				if (build) run.append(kit.button(build.textContent === 'まとめる' || !build.textContent ? '1枚にまとめる' : build.textContent, 'go' + (build.disabled ? '' : ' on'), () => click(act('build')), { disabled: build.disabled, 'data-run': 'solo' }));

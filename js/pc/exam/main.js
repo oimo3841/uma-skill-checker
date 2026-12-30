@@ -43,6 +43,7 @@
 			const slots = kit.slots(slotHost, imp, shell, {
 				onUndo: () => render(),
 				noNext: () => video,
+				empty: () => (video ? '動画の画像が入ります' : ''),
 				headKey: () => video + '' + imp.canCapture(),
 				head: (s, busy) => (video ? h('span', { class: 'vb2' },
 					kit.button('動画を選ぶ', 'u-btn' + (imp.hasImages(s * 3) ? '' : ' p'), () => imp.pickVideo(s), { disabled: busy, 'data-video': s }),
@@ -178,7 +179,7 @@
 				frames.hidden = true;
 				schema.hidden = what !== 'list' || parts.result;
 				soloOut.hidden = what === 'list';
-				soloFrame.hidden = what === 'list';
+				soloFrame.hidden = what === 'list' || !video;
 				listFrame.hidden = what !== 'list' || !video;
 				below.classList.toggle('full', parts.result);
 				kit.keyed(schema, JSON.stringify([what, video, settingsKey(), [0, 1, 2, 3, 4, 5].map((k) => imp.hasImages(k))]), () => { if (what === 'list') schema.append(schematic()); });
