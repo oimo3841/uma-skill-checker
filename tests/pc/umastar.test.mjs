@@ -27,9 +27,12 @@ export default async ({ check, read, loadCore, ROOT }) => {
 	await Promise.all([X.loadExtraCatalog(), core.loadTrainingSources(), core.loadScenarioEvents(), core.loadUpcomingRaces(), X.loadSkillPtData(), X.loadSkillEvolutions(), V.course.load()]);
 	check(twin.every((c) => V.course.of(c).segments === null), '見分けられないコースは、形を出さない');
 	/* ---- 取り込みの撮り方・段の番号 ---- */
-	const strs = (t) => [...t.matchAll(/'([^'\n]*[ぁ-ん][^'\n]*)'/g)].map((m) => m[1]), exam = read('js/pc/exam/main.js'), how = strs(read('js/pc/import/howto.js'));
-	const lost = how.filter((x) => !exam.includes(x));
-	check(how.length >= 18 && !lost.length, '取り込みの撮り方の文は、UmaExam と同じ', [how.length, lost]);
+	const exam = read('js/pc/exam/main.js'), how = read('js/pc/import/howto.js'), panel = read('js/factor-select-panel.js') + read('js/skill-result.js') + read('js/ocr-page-shared.js');
+	check(exam.includes("'js/pc/import/howto.js'") && !exam.includes('CAPTURE_TEXT'), '取り込みの撮り方の文は、UmaExam も同じ部品から読む');
+	const need = ['fs.howto.shot1', 'fs.howto.shot2', 'fs.howto1', 'fs.howto2', 'fs.cap', 'sr.video.cap', 'video.howto.cap', 'sr.video.howto1', 'video.howto.step1', 'video.howto.step2', 'video.howto.list']
+		.map((k) => (panel.match(new RegExp("'" + k.replace(/\./g, '\\.') + "': '([^'\n]*)'")) || [])[1] || k);
+	const lost = need.filter((x) => !how.includes(x));
+	check(!lost.length, '取り込みの撮り方の文に、今の画面の撮るための文がそろっている', lost);
 	check(V.words('②のスキルを変えました。結合画像には、もう一度OCRをすると反映されます。') === '因子周回のスキルを変えました。結合画像には、もう一度OCRをすると反映されます。' && V.words('①本育成編成と①で得るため') === '本育成編成と本育成で得るため' && V.words(undefined) === '', '段の番号を名前にする');
 	const M = V.makeModel(core), races = core.getUpcomingRaces(), src = core.getTrainingSources();
 	check(races.length > 0 && races.every((r) => !r.venue || !!V.course.of(r)), 'レースの一覧の全部に、コースの形がある', races.filter((r) => r.venue && !V.course.of(r)).map((r) => r.name));

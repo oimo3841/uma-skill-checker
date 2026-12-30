@@ -87,7 +87,8 @@
 				el.textContent = n('skill') + '／' + all + '種';
 				el.title = '「' + names[state.filter] + '」に該当: ' + n('skill') + '種' + extra + (state.q ? '（絞り込みキーワード適用後）' : '') + ' / 全' + all + '種中';
 			},
-			staleNote: function () { const e = el('result-stale-note'); return e && !e.hidden ? e.textContent.trim() : ''; },
+			// 今の画面の文は段を番号で呼ぶ。この画面に番号は無いので、名前にする
+			staleNote: function () { const e = el('result-stale-note'); return e && !e.hidden ? e.textContent.trim().replace(/^①の/, '対象') : ''; },
 
 			/* ---- 外へ出す ---- */
 			outputs: () => ({

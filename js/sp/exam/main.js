@@ -191,7 +191,7 @@
 			if (videoImg(st.set)) body.append(res.video = h('div', { class: 'spi-vres' }));
 			if (!cur || !cur.src) {
 				if (res.video) return;
-				body.append(h('div', { class: 'spi-none' }, cur && cur.error ? h('span', { class: 'spi-warn' }, cur.error) : kit.button('結合画像を作る', 'u-btn p', async () => { await g('runImageStitching')(); imp.changed(); }, { disabled: !imp.anyImages() })));
+				body.append(h('div', { class: 'spi-none' }, cur && cur.error ? imp.stitches().filter((x) => x.error).map((x) => h('p', { class: 'spi-warn' }, x.error)) : kit.button('結合画像を作る', 'u-btn p', async () => { await g('runImageStitching')(); imp.changed(); }, { disabled: !imp.anyImages() })));
 				return;
 			}
 			body.append(h('button', { type: 'button', class: 'spi-pic', 'aria-label': '結合画像を拡大する', onclick: () => zoom(cur.src) }, h('img', { alt: '結合画像', src: cur.src })));

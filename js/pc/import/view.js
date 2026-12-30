@@ -189,7 +189,9 @@
 			const picture = cur.src
 				? h(large ? 'div' : 'button', { class: large ? 'vimg' : 'pic', type: large ? null : 'button', 'aria-label': large ? null : '結合画像を大きく開く', onclick: large ? null : openView },
 					h('img', { alt: '結合画像', src: cur.src }), large ? null : h('span', {}, '大きく開く ⤢'))
-				: h('div', { class: 'pic none' }, h('span', { class: 'stale' }, cur.error || ''));
+				: null;
+			// 結合できなかったセットの文は、どの画を出していても、画と同じ欄に全部出す
+			const fails = list.filter((x) => x.error).map((x) => h('div', { class: 'imp-warn fail' }, x.error));
 			const acts = h('div', { class: 'acts' },
 				o.extra ? o.extra(large) : null,
 				cur.download ? view.button('PNGをダウンロード', 'u-btn lg' + (large ? ' p' : ''), cur.download) : null,
@@ -199,10 +201,10 @@
 			// 読み取り直しが要るときは、押せない見た目のまま、押すかカーソルを当てると理由を出す
 			const why = state === 'stale' ? model.staleReason() : '';
 			const refresh = view.button('画像を更新', 'u-btn', () => (why ? shell.toast(why) : model.refreshStitch()), why ? { 'aria-disabled': 'true', title: why } : { disabled: state !== 'ready' });
-			const warns = cur.warnings.concat(list.filter((x) => x !== cur && x.error).map((x) => x.error)).map((w) => h('div', { class: 'imp-warn' }, w));
+			const warns = cur.warnings.map((w) => h('div', { class: 'imp-warn' }, w));
 			const comments = h('div', { class: 'cmts' }, cur.comments.map((c) => view.button(c.label, 'u-btn s', c.click)));
-			if (large) return [head, h('div', { class: 'vb' }, picture, h('div', { class: 'vs' }, acts, nameLarge, settings, refresh, warns, comments))];
-			return [head, picture, acts, nameAt, h('details', { class: 'inl', open: true }, h('summary', {}, '結合画像の設定'), settings, refresh), warns, comments];
+			if (large) return [head, h('div', { class: 'vb' }, picture, h('div', { class: 'vs' }, fails, acts, nameLarge, settings, refresh, warns, comments))];
+			return [head, picture].concat(fails, acts, nameAt, h('details', { class: 'inl', open: true }, h('summary', {}, '結合画像の設定'), settings, refresh), warns, comments).filter(Boolean);
 		}
 
 		let overlay = null, offKey = null;
