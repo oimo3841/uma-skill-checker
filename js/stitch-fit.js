@@ -16,7 +16,7 @@
  * 使い方: UmaStitchFit.attach(img[, { avail: () => 見える高さ(px), zoom: true }])。zoom を付けると「拡大」のボタンと全画面の拡大が付く。画像を DOM に入れたあとで呼ぶ。同じ画像に2回呼んでも1回分。 */
 (function () {
 	'use strict';
-	const STITCH_FIT_JS_VERSION = '2026-12-30a';
+	const STITCH_FIT_JS_VERSION = '2026-12-31a';
 	const CSS = [
 		'.stitch-fit-box{overflow-x:auto;overflow-y:hidden;text-align:center;line-height:0}',
 		'.stitch-fit-box>img{display:inline-block;max-width:none;height:auto;vertical-align:top}',
@@ -65,6 +65,9 @@
 	function fit(it, force) {
 		const img = it.img;
 		if (!img.isConnected || !img.naturalWidth) return;
+		// スクロールバーが出る・消えるで枠の幅が変わると、決め直しがくり返される（画像が揺れる）。バーの場所を先に取っておく
+		const sc = scrollerOf(img) || document.documentElement;
+		if (sc.style.scrollbarGutter !== 'stable') sc.style.scrollbarGutter = 'stable';
 		const cw = it.box.clientWidth;
 		if (!cw) return; // 隠れている。出たときに ResizeObserver が呼ぶ
 		const dpr = window.devicePixelRatio || 1;
