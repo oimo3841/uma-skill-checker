@@ -3,10 +3,10 @@
 /* ===== 全体 ===== */
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-.pc{position:fixed;inset:0;overflow:hidden;font-family:var(--base-font);font-variant-numeric:tabular-nums;font-size:var(--base-size);line-height:var(--base-leading);color:var(--color-ink);background:var(--paper-image) 0 0/var(--grid-size) var(--grid-size) fixed var(--color-page);color-scheme:light;-webkit-font-smoothing:antialiased}
+.pc{position:fixed;inset:0;overflow:hidden;font-family:var(--base-font);font-variant-numeric:tabular-nums;font-size:var(--base-size);line-height:var(--base-leading);color:var(--color-ink);background-color:var(--color-page);background-image:var(--paper-image);background-size:var(--grid-size) var(--grid-size);background-attachment:fixed;color-scheme:light;-webkit-font-smoothing:antialiased}
 .pc.dark{color-scheme:dark}
 /* 方眼紙の地。ほかの物の上に重なって後ろを隠す板（固定した見出し・小窓）に付ける。目が画面全体でそろうように fixed にする */
-.u-paper,.u-pop{background:var(--paper-image) 0 0/var(--grid-size) var(--grid-size) fixed var(--color-page)}
+.u-paper,.u-pop{background-color:var(--color-page);background-image:var(--paper-image);background-size:var(--grid-size) var(--grid-size);background-attachment:fixed}
 button,input,select,textarea{font:inherit;color:inherit;margin:0;border-radius:0}
 button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
 :focus-visible{outline:var(--base-focus-outline) solid var(--effect-heal);outline-offset:var(--base-focus-outline-offset)}
