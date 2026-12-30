@@ -77,7 +77,7 @@ export async function register357({ block, assert, browser, base, REPO_ROOT }) {
 	await block('T357(3) Deck のオススメサポ: 「効率」の選び方は、効率の合計が種類数の選び方以上になり、開き直しても残る', async () => {
 		const { ctx, page, errors, go, pick, save } = await open({ h: 900 });
 		await pick(0, 1);
-		const read = () => page.evaluate(() => { const cell = (n) => document.querySelector('#sheet .suprank tbody .supv:nth-child(' + n + ') td.on').textContent; return { got: +cell(1), miss: +document.querySelector('#sheet .suprank .supv small').textContent.replace('／', ''), eff: +cell(2), on: document.querySelector('.supset[aria-pressed="true"]').dataset.by, g: [...document.querySelectorAll('#sheet .supg')].map((e) => e.innerText.replace(/\s+/g, ' ')) }; });
+		const read = () => page.evaluate(() => { const s = document.querySelector('.supset[aria-pressed="true"]'), t = s.innerText.replace(/\s+/g, ''), v = s.querySelector('b').textContent + ' ' + s.querySelector('small').textContent, m = /(\d+)\/(\d+)種/.exec(v) || []; return { t, got: +m[1], miss: +m[2], eff: +(/効率([\d.]+)/.exec(v) || [])[1], on: s.dataset.by, g: [...document.querySelectorAll('#sheet .supg')].map((e) => e.innerText.replace(/\s+/g, ' ')) }; });
 		await page.click('#supBtn'); await page.waitForSelector('#supN'); const a = await read();
 		await page.click('.supset[data-by="eff"]'); await page.waitForSelector('.supset[data-by="eff"][aria-pressed="true"]'); const b = await read();
 		assert(a.on === 'kind' && b.on === 'eff' && b.miss === a.miss && b.eff >= a.eff && b.got <= a.got, 'T357(3) 効率を選ぶと、効率の合計は下がらず、種類数は増えない', { a, b });

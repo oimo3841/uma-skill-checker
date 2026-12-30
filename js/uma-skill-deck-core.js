@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30d';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30f';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -3244,7 +3244,6 @@
 	function outsideDeadlineMs() { return outsideDeadlineOverride !== null ? outsideDeadlineOverride : OUTSIDE_DEADLINE_MS; }
 	const OUTSIDE_PT_STATUS = 'kire';       // Pt は切れ者・ヒントLv5 で取得する前提で数える
 	const OUTSIDE_PT_HINT_LEVEL = 5;
-	const OUTSIDE_TIE_UNIT = 1000000;       // ①の「オススメの組」の重みの桁（Pt の合計より大きい値）
 
 	/* ---- 母集団・候補（データを読む）---- */
 	/** 前段の鎖（直前から根まで）。前段データが無ければ空。pairedWhiteIds・computeRosterPt の前段と同じ歩き方 */
@@ -3281,7 +3280,7 @@
 		const vp = visiblePartOf(r, rosterSkillResultOf(r));
 		// ①で得るスキルの組の相手（目覚めと対応するスキル）も、①で得るものとして母集団から外す
 		// ①での合計のヒントLv が低い白（rosterLowHintWhiteIdsOf）は、まだ取る価値がある（親から得ると安くなる）ので母集団に残す。組の相手も同じ扱い
-		const lowHint = po.noLowHint ? new Set() : rosterLowHintWhiteIdsOf(r, vp);
+		const lowHint = rosterLowHintWhiteIdsOf(r, vp);
 		const taken = new Set(withEquivalents(vp.takenIds.filter(id => !lowHint.has(id)))), off = new Set(vp.offList);
 		const skipped = new Set(outsideSkillExcludedIdsOf(r));   // 小窓で除外したスキル（このパネルの計算だけ）
 		// 距離ごとの個別除外（userData の recommendExcluded。区分は①の距離〔レースで固定した距離を含む〕）
@@ -3511,7 +3510,7 @@
 		const roster = (a.roster && typeof a.roster === 'object') ? a.roster : (rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
 		// ピン（pinSkillIds）は、渡したときだけ母集団に渡す
 		const pinIn = outsidePinIdsOf(a.pinSkillIds);
-		const pop = outsidePopulationOf(roster, Object.assign({ exclude: (a.exclude && typeof a.exclude === 'object') ? a.exclude : null, addedSkillIds: a.addedSkillIds, noLowHint: a.noLowHint }, pinIn.length > 0 ? { pins: pinIn } : {}));
+		const pop = outsidePopulationOf(roster, Object.assign({ exclude: (a.exclude && typeof a.exclude === 'object') ? a.exclude : null, addedSkillIds: a.addedSkillIds }, pinIn.length > 0 ? { pins: pinIn } : {}));
 		if (!pop.ok) return { ok: false, reason: pop.reason };
 		if (!trainingMeta.loaded || !trainingSources.supportCard) return { ok: false, reason: 'cards' };
 		// 残りの枠に指定したカード（pinnedCardIds）。そのカードで得られるスキルは「得られる」として扱い（探索の出発点の被覆）、
@@ -3565,11 +3564,8 @@
 		});
 		const groups = [];
 		Array.from(byChara.keys()).sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)).forEach(name => {
-			// 2位以下（a.ranked）は、同じキャラクターの別のカードどうしで落とさない（上の順位で使ったカードの代わりになるものが消えるため）
-			const raw = byChara.get(name);
-			let opts = a.ranked
-				? [].concat.apply([], Array.from(new Set(raw.map(o => o.card))).map(id => foldEvents(raw.filter(o => o.card === id), commonSrc.get(name) || [], 'chara')))
-				: foldEvents(outsidePareto(raw, canDom), commonSrc.get(name) || [], 'chara');
+			let opts = outsidePareto(byChara.get(name), canDom);
+			opts = foldEvents(opts, commonSrc.get(name) || [], 'chara');
 			opts = opts.filter(o => outsideMaskPop(o.m) > 0);
 			if (opts.length > 0) groups.push({ key: name, options: opts });
 		});
@@ -3603,18 +3599,6 @@
 			prob.pins = { ids: pop.pinIds.slice(), restored: pop.pinRestoredIds.slice(), rejected: pop.pinRejected.map(x => Object.assign({}, x)) };
 			prob.reqBits = pop.pinIds.map(id => idx.get(id));
 			if (prob.reqBits.length > 0) prob.cons.req = outsideMaskOf(prob.reqBits, W);
-		}
-		// Pt の順: 白スキルの Pt の合計が大きい組を探す（金スキルは 0。合計の欄の Pt と同じ数え方）
-		/* 組の順。重みは「1つ目の値×桁＋2つ目の値」で、同じ値の組は2つ目の値の大きい順になる。
-		   ①の「オススメの組」: 種類の順（金スキルは前段の白と合わせて1種なので、金の重みは Pt だけ）→ Pt ／ Pt の順 → 種類。
-		   因子周回: Pt の順 → 点数（Pt は合計の欄と同じ白スキルの分）。点数の順は重みを付けない（金スキルと前段の白で2点。小窓の「？」の説明のとおり） */
-		{
-			const price = (id) => rosterPickPrice(id, a.pricePercent || 0);
-			const kind = (id) => (pop.set.has(id) ? 1 : 0);
-			const own = (id) => { if (!pop.set.has(id)) return 0; const p = outsidePtOf([id]); return p.ok ? p.own : 0; };
-			if (a.sortBy === 'rosterKinds') prob.cons.weights = universe.map(id => kind(id) * OUTSIDE_TIE_UNIT + price(id));
-			if (a.sortBy === 'rosterPt') prob.cons.weights = universe.map(id => price(id) * 1000 + kind(id));
-			if (a.sortBy === 'pt') prob.cons.weights = universe.map(id => own(id) * 1000 + 1);
 		}
 		return prob;
 	}
@@ -3996,23 +3980,7 @@
 		// ピンがあって、ピンを含む組が1つも見つからなかった（判定が打ち切りで、探索も見つけられなかった）ときは、含められないとして返す
 		if (!search.best && req) return outsidePinNoneResult(Object.assign({}, p, { pinNone: outsidePinCulprits(p.prob, p.K, p.prob.pins.ids, OUTSIDE_PIN_JUDGE_MS) }));
 		if (!search.best) return outsideAssemble(p.prob, [], p.K, { partial: search.partial, nodes: search.nodes, ms: search.ms, groups: search.groups, base: 0 });
-		const r = outsideWithPins(outsideAssemble(p.prob, search.best.picks.map(o => o.ref), p.K, Object.assign({}, search, { base: search.best.base || 0 })), p.prob);
-		r.picked = search.best.picks.map(o => o.card);   // 探索が選んだカード（枠を埋めるために足したものは入らない）。次の順位を探すときに使う
-		return r;
-	}
-	/**
-	 * 次の順位の組を探す。args は outsideSolve と同じで、prep は前の順位で使った組み立て（null なら組み立てる）。above は上の順位の picked の配列。
-	 * どの上の順位とも、選ぶカードが2枚以上違う組だけを探す。無ければ result は null
-	 */
-	const OUTSIDE_RANK_SLICE_MS = 30;   // 区切りを長くすると、譲る回数が減って遅い端末で早く終わる（1位の組は画面に出ている）
-	const OUTSIDE_RANK_DEADLINE_MS = 5000;   // 条件が厳しく、遅い端末では 1.5 秒で終わらないことがある
-	async function outsideSolveNext(args, above, prep) {
-		const p = prep || outsidePrepare(Object.assign({}, args, { ranked: true }));
-		if (!p.prob.ok || p.pinNone) return { result: null, prep: p };
-		const cons = Object.assign({}, p.prob.cons, { avoid: above.map(ids => new Set(ids)), maxShare: Math.max(0, p.K - 2) });
-		const search = await outsideRunAsync(outsideEngine(p.prob.groups, p.prob.W, p.K, cons), typeof args.deadlineMs === 'number' ? args.deadlineMs : OUTSIDE_RANK_DEADLINE_MS, OUTSIDE_RANK_SLICE_MS);
-		const ok = search.best && search.best.picks.length > 0 && !search.infeasible;
-		return { result: ok ? outsideFinish(p, search) : null, prep: p };
+		return outsideWithPins(outsideAssemble(p.prob, search.best.picks.map(o => o.ref), p.K, Object.assign({}, search, { base: search.best.base || 0 })), p.prob);
 	}
 	/**
 	 * args.pinSkillIds … ピン（スキルID の配列・押した順）。あれば結果に pins（{ ids, restored, rejected: [{ skillId, reason }] }）・
@@ -4868,238 +4836,6 @@
 	 * 書き込みは必ず①のメモリ上の roster 経由（②が保存データへ直接書くと、①の次の書き込みが古い roster で上書きして消すため）。
 	 * ①が無い画面（Deck 単体ページ）では null のまま＝何もしない。
 	 */
-	/* ---- 順位表（因子周回のオススメサポと、①の「オススメの組」で使う）---- */
-	const OUTSIDE_RANKS = 5;
-	/** 因子周回の順位の Pt（下の合計の欄と同じ数え方。追加済みは含めない） */
-	function outsidePlainPt(r) {
-		const p = outsidePtOf(r.skills.filter(s => !s.added).map(s => s.skillId));
-		return p.ok ? formatPtNumber(p.total) : '—';
-	}
-	/** 順位表の中身: サポカが行、順位が列。全部の組に入るサポカは表の上にまとめる */
-	function outsideRankHtml(st, ptText) {
-		const ranks = st.ranks;
-		if (ranks.length === 0) return '';
-		const sets = ranks.map(r => (r.kindOrder || r.cards.map(c => c.cardId)));
-		const count = new Map();
-		sets.forEach(set => set.forEach(id => count.set(id, (count.get(id) || 0) + 1)));
-		const common = sets.length > 1 ? Array.from(count.keys()).filter(id => count.get(id) === sets.length) : [];
-		const rows = Array.from(count.keys()).filter(id => common.indexOf(id) === -1);
-		const charas = Array.from(count.keys()).map(id => (findCard(id) || {}).charaName);
-		const sel = st.sel, wait = st.rankDone ? 0 : OUTSIDE_RANKS - ranks.length;
-		const on = (i) => (i === sel ? ' is-on' : '');
-		const blank = wait > 0 ? '<td class="usd-rank-wait" colspan="' + wait + '"></td>' : '';
-		const cells = (fn) => sets.map((set, i) => '<td class="' + on(i).trim() + '">' + fn(set, i) + '</td>').join('') + blank;
-		const name = (id) => {
-			const card = findCard(id), n = cardTypeOrderOf(card), chara = card ? card.charaName : id;
-			const twice = charas.indexOf(chara) !== charas.lastIndexOf(chara);
-			return '<button type="button" class="usd-rank-name" data-usd-act="outside-card-info" data-card-id="' + esc(id) + '" aria-label="' + esc((card ? formatEntryLabel(card) : id) + 'の情報') + '">'
-				+ '<span class="usd-rank-ico">' + cardTypeIconHtml(n) + (card && card.rarity === 'SR' ? cardRarityIconHtml('SR') : '') + '</span>'
-				+ '<span class="usd-rank-chara">' + esc(chara) + (twice && card && card.title ? '<small>' + esc(card.title) + '</small>' : '') + '</span></button>';
-		};
-		return (common.length > 0 ? '<div class="usd-rank-common"><span>どの組にも</span>' + common.map(name).join('') + '</div>' : '')
-			+ '<table class="usd-rank-table"><colgroup><col class="usd-rank-c0">' + '<col>'.repeat(sets.length + wait) + '</colgroup><thead><tr><th></th>'
-			+ sets.map((_, i) => '<th class="' + on(i).trim() + '"><button type="button" data-usd-act="outside-rank" data-rank="' + i + '" aria-pressed="' + (i === sel ? 'true' : 'false') + '">' + (i + 1) + '位</button></th>').join('')
-			+ (wait > 0 ? '<th class="usd-rank-wait" colspan="' + wait + '">計算中…</th>' : '') + '</tr></thead><tbody>'
-			+ '<tr class="usd-rank-v"><th>種類</th>' + cells((_, i) => ranks[i].counts.kinds) + '</tr>'
-			+ '<tr class="usd-rank-v"><th>Pt</th>' + cells((_, i) => ptText(ranks[i])) + '</tr>'
-			+ '<tr class="usd-rank-training"><th>トレーニング性能</th><td colspan="' + (sets.length + wait) + '">Coming Soon</td></tr>'
-			+ rows.map(id => '<tr class="usd-rank-card"><th>' + name(id) + '</th>' + cells(set => (set.indexOf(id) !== -1 ? '<i class="usd-rank-mark" data-type="' + (cardTypeOrderOf(findCard(id)) || 0) + '" role="img" aria-label="入る"></i>' : '')) + '</tr>').join('')
-			+ '</tbody></table>';
-	}
-	/**
-	 * カード名を押したときの小窓。①のカード枠（番号付き）を押すと出る「イベント」と「取得できるスキル」の小窓と同じ部品（buildEventsInfo）を、小窓の上に重ねて出す。
-	 * 番号の札は付けない（①の編成の列ではないので）。選択肢は表示だけ（その計算で選んだ前提の側を選んだ状態。保存しない）。
-	 * 取得できるスキルのうち、その計算で数えたもの（そのカードで得られ、母集団に入っているもの）の行に札「対象」。並び順は①の小窓と同じ。
-	 * そのカード1枚だけの編成として computeRosterSkills を呼ぶ（①と同じ計算）。閉じると、オススメサポの小窓に戻る。
-	 */
-	function openOutsideCardInfo(btn, cid, result) {
-		const cardId = cid;
-		const card = findCard(cardId);
-		const r = result;
-		const c = r && r.ok ? r.cards.find(x => x.cardId === cardId) : null;
-		const label = card ? formatEntryLabel(card) : cardId;
-		const eventChoices = {};
-		if (c && card) c.picks.forEach(pk => { eventChoices[outsidePickKey(card, pk)] = pk.choiceIndex; });
-		const wanted = filterPredicateOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
-		const res = computeRosterSkills({ cardIds: [cardId] }, { eventChoices: eventChoices, autoChoose: true, isWanted: wanted });
-		const m = res.members.find(x => x.kind === 'card' && x.label);
-		const targets = new Set(c ? c.skillIds.concat(c.goldIds) : []);
-		// 最初に見せるのは「取得できるスキル」（狭い幅のタブ。広い幅は2つとも見えている）
-		let pane = 1;
-		openPopover({ key: 'outside-card:' + cardId, title: label, wide: true,
-			build: (body) => { if (!m) { body.appendChild(infoEl('p', 'usd-info-desc--pending', 'カードの情報を読み込めませんでした')); return; }
-				buildEventsInfo(body, res, m.key, { wanted: wanted, interactive: false, showUnselected: false, getPane: () => pane, setPane: (n) => { pane = n; }, tagOf: (id) => targets.has(id) ? '対象' : null }); },
-			btn: btn, opener: btn, refocus: '[data-usd-el="outside-card-main"][data-card-id="' + cid + '"]' });
-		// 狭い幅（2つのペインを横に並べてスワイプ）では、2つ目のペインへ送っておく
-		const panes = skillInfoUi && skillInfoUi.body ? skillInfoUi.body.querySelector('[data-usd-el="events-panes"]') : null;
-		// 幅に端数があると clientWidth（整数）ぶん送っても1つ目のペインの端が細く残るので、いちばん右まで送る
-		if (panes && panes.scrollWidth > panes.clientWidth + 1) { panes.scrollLeft = panes.scrollWidth; scanEntryRows(); }
-	}
-
-	/** オススメの計算が選んだ選択肢（picks の1件）の、①の eventChoices の鍵 */
-	function outsidePickKey(card, pk) {
-		return (pk.scope === 'chara' ? 'chara:' + (pk.chara || card.charaName) : 'card:' + card.id) + '#' + pk.eventIndex;
-	}
-	/**
-	 * 「この組を入れる」で①に保存する選択肢。順位表が数えた選択肢のうち、①がそのままでは同じものを選ばないものだけを返す
-	 * （自動で決まるものは保存しない）。roster は入れる前の①。前から入っているカード（キャラクター）で利用者が選んだものは変えない。
-	 * 返り値は { eventKey: 選択肢の位置 }
-	 */
-	function rosterPickChoicesOf(roster, result) {
-		const saved = (roster.eventChoices && typeof roster.eventChoices === 'object') ? roster.eventChoices : {};
-		const kept = new Set();
-		(roster.cardIds || []).forEach(id => {
-			const card = id ? findCard(id) : null;
-			if (!card) return;
-			kept.add('card:' + card.id);
-			charactersOfCard(card).forEach(n => kept.add('chara:' + n));
-		});
-		const next = Object.assign({}, roster, { cardIds: result.cards.map(c => c.cardId) });
-		const evOpts = { choices: saved, autoChoose: true, isWanted: filterPredicateOf(next), resultPicks: roster.resultPicks || {} };
-		const out = {};
-		result.cards.forEach(c => {
-			const card = findCard(c.cardId);
-			if (!card) return;
-			c.picks.forEach(pk => {
-				const key = outsidePickKey(card, pk);
-				if (Object.prototype.hasOwnProperty.call(saved, key) && kept.has(key.slice(0, key.lastIndexOf('#')))) return;
-				const row = pk.scope === 'chara' ? findCharacterEventRow(pk.chara || card.charaName) : findEventRow(card.id);
-				const ev = row && (row[pk.scope === 'chara' ? 'events' : 'chain'] || [])[pk.eventIndex];
-				if (!ev) return;
-				const rpos = resultPosOf(ev, key, evOpts);
-				const now = resolveEventChoice((ev.choices || []).map(ch => eventChoiceSkillsAt(ch, rpos)), key, evOpts, ev);
-				// 前に外したカードの保存が残っていて順位表と違うときも、順位表の選択肢にする
-				if (!now || now.index !== pk.choiceIndex) out[key] = pk.choiceIndex;
-			});
-		});
-		return out;
-	}
-	/** ①の「オススメの組」の Pt: 得られるスキル（白と金）の定価の合計に、①で選んでいる切れ者・勉強家の割引を1件ごとに掛ける */
-	function rosterPickPrice(skillId, percent) {
-		const row = skillPtData.skillPt instanceof Map ? skillPtData.skillPt.get(skillId) : null;
-		return row && row.pt > 0 ? Math.floor(row.pt * (100 - percent) / 100) : 0;
-	}
-	function rosterPickPercent(roster) {
-		const rules = skillPtData.rules;
-		return rules ? (statusPercentOf(resolveRosterPtSettings(roster, rules).status, rules) || 0) : 0;
-	}
-
-	/**
-	 * ①の「オススメの組」の小窓。①の絞り込みに合う白スキル（育成ウマ娘の初期・覚醒スキルを除く）を母集団に、6枚の組の1位〜5位を順位表で出す。
-	 * 「この組を入れる」で①の6枠を選んだ順位の組に置き換える（元に戻せる）。並び順と選んだ順位は保存しない。
-	 * host は { roster()（①の写し）, apply(result), opener }
-	 */
-	const rosterPickUi = { el: null, host: null, token: 0, sort: 'kinds', ranks: [], sel: 0, rankDone: true };
-	function rosterPickPt(r) {
-		const percent = rosterPickPercent(rosterPickUi.host.roster());
-		return formatPtNumber(r.skills.concat(r.golds).reduce((n, s) => n + rosterPickPrice(s.skillId, percent), 0));
-	}
-	function closeRosterPick() {
-		const u = rosterPickUi;
-		if (!u.el || u.el.hidden) return;
-		u.token++;
-		closeSkillInfo();
-		u.el.hidden = true;
-		syncModalScrollLock();
-		const o = u.host && u.host.opener();
-		if (o) focusNoScroll(o);
-	}
-	function renderRosterPick() {
-		const u = rosterPickUi;
-		if (!u.el || u.el.hidden) return;
-		const main = q(u.el, 'setpick-main');
-		const sortBtn = (v, label) => '<button type="button" class="usd-out-segbtn" data-usd-act="outside-sort" data-sort="' + v + '" aria-pressed="' + (u.sort === v ? 'true' : 'false') + '">' + label + '</button>';
-		const at = global.document.activeElement;
-		const keep = at && main.contains(at) ? ['rank', 'sort', 'cardId'].filter(k => at.dataset[k] !== undefined).map(k => '[data-' + (k === 'cardId' ? 'card-id' : k) + '="' + at.dataset[k] + '"]')[0] : null;
-		main.innerHTML = '<div class="usd-rank-sort" role="group" aria-label="並び順">' + sortBtn('kinds', '種類数順') + sortBtn('pt', 'Pt順') + '</div>'
-			+ '<div class="usd-rank" data-usd-el="setpick-rank">' + (u.ranks.length > 0 ? outsideRankHtml(u, rosterPickPt)
-				: '<p class="usd-out-note" data-usd-el="setpick-note">' + (u.rankDone ? '提案できるサポカがありません' : '計算中…') + '</p>') + '</div>';
-		const b = keep ? main.querySelector('button' + keep) : null;
-		if (b) focusNoScroll(b);
-		const r = u.ranks[u.sel];
-		q(u.el, 'setpick-foot').hidden = !r;
-		if (r) {
-			q(u.el, 'setpick-total').textContent = (u.sel + 1) + '位の組 ' + r.counts.kinds + '種' + (r.counts.gold > 0 ? '（金スキル ' + r.counts.gold + '種）' : '');
-			q(u.el, 'setpick-total-pt').textContent = rosterPickPt(r) + ' Pt';
-		}
-	}
-	async function runRosterPick() {
-		const u = rosterPickUi, tok = ++u.token;
-		u.ranks = []; u.sel = 0; u.rankDone = false;
-		renderRosterPick();
-		const roster = u.host.roster();
-		const virtual = Object.assign({}, roster, { cardIds: new Array(ROSTER_CARD_SLOTS).fill(null),
-			outsideOptions: { count: ROSTER_CARD_SLOTS, exclude: {}, positionIncluded: outsideOptionsOf(roster).positionIncluded } });
-		delete virtual.outsideSkillExcluded;
-		const args = { roster: virtual, addedSkillIds: [], pinSkillIds: [], noLowHint: true, sortBy: u.sort === 'pt' ? 'rosterPt' : 'rosterKinds', pricePercent: rosterPickPercent(roster) };
-		let prep = null;
-		while (!u.rankDone) {
-			await new Promise(resolve => global.setTimeout(resolve, 0));
-			if (tok !== u.token) return;
-			let next = null;
-			try {
-				if (u.ranks.length === 0) { const r = await outsideSolve(args); next = r && r.ok && r.picked && r.picked.length > 0 && !r.infeasible ? r : null; }
-				else { const x = await outsideSolveNext(args, u.ranks.map(y => y.picked), prep); prep = x.prep; next = x.result; }
-			} catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] 順位の計算で例外', e); }
-			if (tok !== u.token) return;
-			if (next) u.ranks.push(next);
-			u.rankDone = !next || u.ranks.length >= OUTSIDE_RANKS;
-			renderRosterPick();
-		}
-	}
-	function ensureRosterPickUi() {
-		const u = rosterPickUi;
-		if (u.el) return u.el;
-		injectStyles();
-		const el = global.document.createElement('div');
-		el.className = 'usd-modal';
-		el.hidden = true;
-		el.setAttribute('data-usd-el', 'setpick-modal');
-		el.innerHTML = '<div class="usd-modal-panel usd-out-panel" role="dialog" aria-modal="true" aria-label="オススメの組">'
-			+ '<div class="usd-out-head"><div class="usd-out-headl"><p class="usd-out-title">オススメの組</p><span class="usd-head-filter" data-usd-el="setpick-filter" hidden></span></div>'
-			+ '<button type="button" class="usd-icon-btn uma-icon-btn" data-usd-act="setpick-close" data-usd-el="setpick-close" aria-label="閉じる"><i data-lucide="x" class="w-4 h-4"></i></button></div>'
-			+ '<div class="usd-out-body"><div data-usd-el="setpick-main"></div></div>'
-			+ '<div class="usd-modal-foot usd-out-foot" data-usd-el="setpick-foot" hidden><p class="usd-out-total"><span class="usd-out-total-kinds" data-usd-el="setpick-total"></span><span class="usd-out-total-pt" data-usd-el="setpick-total-pt"></span></p>'
-			+ '<div class="usd-out-selrow"><button type="button" class="uma-btn uma-btn--primary usd-out-add" data-usd-act="setpick-apply" data-usd-el="setpick-apply">この組を入れる</button></div></div></div>';
-		global.document.body.appendChild(el);
-		u.el = el;
-		el.addEventListener('click', (e) => {
-			if (e.target === el) { closeRosterPick(); return; }
-			const b = e.target.closest('[data-usd-act]');
-			if (!b || !el.contains(b)) return;
-			const act = b.dataset.usdAct;
-			if (act === 'setpick-close') closeRosterPick();
-			else if (act === 'outside-sort') { if (u.sort !== b.dataset.sort) { u.sort = b.dataset.sort; runRosterPick(); } }
-			else if (act === 'outside-rank') { u.sel = +b.dataset.rank; renderRosterPick(); }
-			else if (act === 'outside-card-info') openOutsideCardInfo(b, b.dataset.cardId, u.ranks[u.sel]);
-			else if (act === 'setpick-apply') {
-				const r = u.ranks[u.sel];
-				if (!r) return;
-				closeRosterPick();
-				u.host.apply(r);
-			}
-		});
-		global.document.addEventListener('keydown', (e) => {
-			if (e.key !== 'Escape' || e.defaultPrevented || el.hidden) return;
-			closeRosterPick();
-			e.preventDefault();
-		});
-		refreshIcons();
-		return el;
-	}
-	function openRosterPick(host) {
-		const el = ensureRosterPickUi();
-		rosterPickUi.host = host;
-		const sel = q(el, 'setpick-filter'), text = rosterFilterSummaryOf(resolvedFilterOf(host.roster()));
-		sel.textContent = text;
-		sel.hidden = !text;
-		el.hidden = false;
-		syncModalScrollLock();
-		focusNoScroll(q(el, 'setpick-close'));
-		// Pt と①の絞り込みの判定に使うデータが読めてから計算する
-		(skillPtDataStatus() === 'ok' ? Promise.resolve() : loadSkillPtData()).then(() => { if (!el.hidden && rosterPickUi.host === host) runRosterPick(); });
-	}
-
 	let rosterOutsideSink = null;
 	const rosterPtListeners = [];
 	function emitRosterPtChange() {
@@ -11153,7 +10889,6 @@
 				+ umaChip + '<span class="usd-roster-pickname">' + esc(labelOfUma()) + '</span></button>';
 			if (roster.umaId) h += '<button type="button" class="usd-roster-clearbtn" data-usd-act="clear-uma" aria-label="育成ウマ娘を外す" title="外す">×</button>';
 			h += '</div>';
-			h += '<button type="button" class="usd-roster-togglebtn usd-roster-setpick" data-usd-act="pick-set" data-usd-el="pick-set" aria-haspopup="dialog">オススメの組</button>';
 			h += '<button type="button" class="uma-help-btn usd-info-btn usd-roster-umainfo" data-usd-act="uma-info" data-usd-el="uma-info-btn" aria-expanded="false" aria-label="育成ウマ娘の扱いの説明を開く" title="育成ウマ娘の扱いの説明を開く"></button>';
 			h += '</div>';
 			h += '</div>';
@@ -11502,37 +11237,6 @@
 			if (idx >= 0) { const at = sortedId ? roster.cardIds.indexOf(sortedId) : -1; sortKey = at >= 0 ? at + 1 : null; }
 		}
 
-		/** ①の6枠を「オススメの組」で選んだ組に置き換え、順位表が数えた選択肢も入れる。右下の「元に戻す」1回で、どちらも前に戻る */
-		function applyRosterPick(result) {
-			const rid = roster.rosterId;
-			const prev = roster.cardIds.slice();
-			const written = rosterPickChoicesOf(roster, result), keys = Object.keys(written);
-			const before = Object.assign({}, roster.eventChoices);
-			const put = (cards, choices) => {
-				changeCards(() => { roster.cardIds = cards.slice(); });
-				if (Object.keys(choices).length === 0) delete roster.eventChoices; else roster.eventChoices = choices;
-				persistNow(); render();
-			};
-			put(result.cards.map(c => c.cardId), Object.assign({}, before, written));
-			pushUndo({
-				scope: 'list',
-				doneLabel: 'サポカの組を入れました',
-				undoneLabel: 'サポカを前の組に戻しました',
-				probe: () => roster.rosterId === rid ? probeOf({ cardIds: roster.cardIds }) : '',
-				apply: () => {
-					if (roster.rosterId !== rid) return false;
-					// 入れたあとに利用者が選び直した選択肢は、そのままにする
-					const cur = Object.assign({}, roster.eventChoices);
-					keys.forEach(k => {
-						if (cur[k] !== written[k]) return;
-						if (Object.prototype.hasOwnProperty.call(before, k)) cur[k] = before[k]; else delete cur[k];
-					});
-					put(prev, cur);
-					return true;
-				}
-			});
-		}
-
 		function loadSelected(id) {
 			selectedId = id || '';
 			const found = id ? findRoster(id) : null;
@@ -11667,7 +11371,6 @@
 				loadSelected(id);
 			}
 			else if (act === 'type') { pickType = btn.getAttribute('data-value') || ''; render(); renderHits(); }
-			else if (act === 'pick-set') openRosterPick({ roster: () => snapshot(roster), apply: applyRosterPick, opener: () => container.querySelector('[data-usd-act="pick-set"]') });
 			else if (act === 'clear-uma') { roster.umaId = ''; persistNow(); render(); }
 			else if (act === 'clear-card') { changeCards(() => { roster.cardIds[Number(btn.getAttribute('data-index'))] = null; }); persistNow(); render(); }
 			else if (act === 'take') {
@@ -14613,7 +14316,7 @@
 		const OUTSIDE_MSG_PIN_NG = '条件を満たすサポカの組がありません';   // 折り返さないように「組み合わせ」でなく「組」
 		// 入れ直せなかったピンの行の Pt の代わりの文字（理由ごと。added は普通の追加済みの行・gold／unknown は行を出さない）
 		const OUTSIDE_PIN_REASON_TEXT = { none: '組み合わせなし', taken: '本育成で取得', off: '本育成で不要', distance: '①の絞り込み不一致', style: '①の絞り込み不一致', surface: '①の絞り込み不一致', race: 'レース条件不一致' };
-		const outsideUi = { el: null, open: false, count: OUTSIDE_COUNT_DEFAULT, token: 0, computing: false, result: null, checked: new Set(), excludedOpen: false, opener: null, applied: '', appliedKey: RECOMMEND_NONE_KEY, appliedDist: [], appliedLegacy: [], pinNone: [], focusPin: null, sort: 'kinds', ranks: [], sel: 0, rankDone: true, focusSel: null };
+		const outsideUi = { el: null, open: false, count: OUTSIDE_COUNT_DEFAULT, token: 0, computing: false, result: null, checked: new Set(), excludedOpen: false, opener: null, applied: '', appliedKey: RECOMMEND_NONE_KEY, appliedDist: [], appliedLegacy: [], pinNone: [], focusPin: null };
 
 		/** いまの除外スキル: 距離の区分（key）の除外（recommendExcluded）と、このセットだけの除外（以前の保存値 roster.outsideSkillExcluded）。引けるIDだけ */
 		function outsideSkillState() {
@@ -14675,8 +14378,6 @@
 				if (!b || !el.contains(b)) return;
 				const act = b.dataset.usdAct;
 				if (act === 'outside-close') closeOutsideAdvisor();
-				else if (act === 'outside-sort') { if (outsideUi.sort !== b.dataset.sort) { outsideUi.sort = b.dataset.sort; outsideUi.focusSel = '[data-usd-act="outside-sort"][data-sort="' + outsideUi.sort + '"]'; outsideRun(); } }
-				else if (act === 'outside-rank') outsideSelectRank(+b.dataset.rank);
 				else if (act === 'outside-help') openPopover({ key: 'outside-help', title: 'オススメサポ', build: (body) => {
 					// 項目ごとに1つの p（見出しの行＋本文）。入れ物の textContent は2項目を続けた文
 					const box = infoEl('div', 'usd-out-help'); box.setAttribute('data-usd-el', 'outside-help-text');
@@ -14684,7 +14385,7 @@
 					body.appendChild(box);
 				}, btn: b, opener: b, refocus: '[data-usd-act="outside-help"]' });
 				else if (act === 'outside-card-info') {
-					openOutsideCardInfo(b, b.dataset.cardId, outsideUi.result);
+					openOutsideCardInfo(b, b.dataset.cardId);
 				}
 				else if (act === 'outside-count-open') openOutsideCountPopover(b);
 				else if (act === 'outside-types-open') openOutsideTypesPopover(b);
@@ -14796,9 +14497,6 @@
 			outsideUi.applied = outsideSkillKey();
 			outsideUi.computing = true;
 			outsideUi.result = null;
-			outsideUi.ranks = [];
-			outsideUi.sel = 0;
-			outsideUi.rankDone = true;
 			// 計算に使った問題を持っておく（ピンの判定で使う）。計算中は空
 			outsideSetHeld(null);
 			renderOutside();
@@ -14818,11 +14516,10 @@
 			// それ以外（小窓の外の変更のあとに開いたときなど）は、そのピンを除いて計算し直し、行は最上段に「組み合わせなし」で残す（保存は残す）
 			let pins = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : null).skillPins;
 			const none = [];
-			const addedNow = skillIdsOf(currentTarget()) || [], sortBy = outsideUi.sort;
 			try {
 				for (;;) {
 					prepared = null;
-					r = await outsideSolve({ addedSkillIds: addedNow, pinSkillIds: pins, sortBy: sortBy, onPrepared: (p) => { prepared = p; } });
+					r = await outsideSolve({ addedSkillIds: skillIdsOf(currentTarget()) || [], pinSkillIds: pins, onPrepared: (p) => { prepared = p; } });
 					if (tok !== outsideUi.token || !outsideUi.open) return;
 					if (!(r && r.ok && r.pinInfeasible)) break;
 					if (ro.pressedPin && rosterOutsideSink) {
@@ -14844,49 +14541,7 @@
 			outsideUi.result = r;
 			outsideUi.pinNone = none;
 			outsideUi.checked = new Set(r && r.ok ? r.skills.filter(s => !s.added && none.indexOf(s.skillId) === -1).map(s => s.skillId) : []);
-			const ranked = !!(r && r.ok && r.picked && r.picked.length > 0);
-			outsideUi.ranks = ranked ? [r] : [];
-			outsideUi.rankDone = !ranked;
 			renderOutside();
-			if (ranked) outsideFillRanks(tok, { addedSkillIds: addedNow, pinSkillIds: pins, sortBy: sortBy });
-		}
-
-		/* ---- 順位表（1位の組のあとに、2位〜5位を1つずつ出す）---- */
-		async function outsideFillRanks(tok, args) {
-			let prep = null;
-			while (!outsideUi.rankDone) {
-				await new Promise(resolve => global.setTimeout(resolve, 0));
-				if (tok !== outsideUi.token || !outsideUi.open) return;
-				let next = null;
-				try { const x = await outsideSolveNext(args, outsideUi.ranks.map(x => x.picked), prep); prep = x.prep; next = x.result; }
-				catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] 順位の計算で例外', e); }
-				if (tok !== outsideUi.token || !outsideUi.open) return;
-				if (next) outsideUi.ranks.push(next);
-				outsideUi.rankDone = !next || outsideUi.ranks.length >= OUTSIDE_RANKS;
-				renderOutsideRank();
-			}
-		}
-		/** 順位を選ぶ。下のカード・スキルの一覧・「追加」が、その組になる。外してあるスキル（距離の区分の除外）はチェックしない */
-		function outsideSelectRank(i) {
-			const r = outsideUi.ranks[i];
-			if (!r || i === outsideUi.sel) return;
-			const off = new Set(outsideSkillState().dist);
-			outsideUi.sel = i;
-			outsideUi.result = r;
-			outsideUi.checked = new Set(r.skills.filter(s => !s.added && !off.has(s.skillId) && outsideUi.pinNone.indexOf(s.skillId) === -1).map(s => s.skillId));
-			if (outsideHeld) outsideHeld.result = r;
-			outsideUi.focusSel = '[data-usd-act="outside-rank"][data-rank="' + i + '"]';
-			renderOutside();
-		}
-		/** 順位表だけを描き直す（下の一覧の送りとフォーカスを動かさない） */
-		function renderOutsideRank() {
-			const box = outsideUi.el ? q(outsideUi.el, 'outside-rank') : null;
-			if (!box) return;
-			const at = global.document.activeElement;
-			const keep = at && box.contains(at) ? (at.dataset.rank !== undefined ? '[data-rank="' + at.dataset.rank + '"]' : at.dataset.cardId ? '[data-card-id="' + at.dataset.cardId + '"]' : null) : null;
-			box.innerHTML = outsideRankHtml(outsideUi, outsidePlainPt);
-			const b = keep ? box.querySelector('button' + keep) : null;
-			if (b) focusNoScroll(b);
 		}
 
 		/* ---- ピン止めの画面（保存は roster.outsideOptions.skillPins・押した時点）---- */
@@ -15074,6 +14729,35 @@
 			});
 		}
 
+		/**
+		 * カード名を押したときの小窓。①のカード枠（番号付き）を押すと出る「イベント」と「取得できるスキル」の小窓と同じ部品（buildEventsInfo）を、小窓の上に重ねて出す。
+		 * 番号の札は付けない（①の編成の列ではないので）。選択肢は表示だけ（その計算で選んだ前提の側を選んだ状態。保存しない）。
+		 * 取得できるスキルのうち、その計算で数えたもの（そのカードで得られ、母集団に入っているもの）の行に札「対象」。並び順は①の小窓と同じ。
+		 * そのカード1枚だけの編成として computeRosterSkills を呼ぶ（①と同じ計算）。閉じると、オススメサポの小窓に戻る。
+		 */
+		function openOutsideCardInfo(btn, cid) {
+			const cardId = cid;
+			const card = findCard(cardId);
+			const r = outsideUi.result;
+			const c = r && r.ok ? r.cards.find(x => x.cardId === cardId) : null;
+			const label = card ? formatEntryLabel(card) : cardId;
+			const eventChoices = {};
+			if (c && card) c.picks.forEach(pk => { eventChoices[(pk.scope === 'chara' ? 'chara:' + (pk.chara || card.charaName) : 'card:' + cardId) + '#' + pk.eventIndex] = pk.choiceIndex; });
+			const wanted = filterPredicateOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
+			const res = computeRosterSkills({ cardIds: [cardId] }, { eventChoices: eventChoices, autoChoose: true, isWanted: wanted });
+			const m = res.members.find(x => x.kind === 'card' && x.label);
+			const targets = new Set(c ? c.skillIds.concat(c.goldIds) : []);
+			// 最初に見せるのは「取得できるスキル」（狭い幅のタブ。広い幅は2つとも見えている）
+			let pane = 1;
+			openPopover({ key: 'outside-card:' + cardId, title: label, wide: true,
+				build: (body) => { if (!m) { body.appendChild(infoEl('p', 'usd-info-desc--pending', 'カードの情報を読み込めませんでした')); return; }
+					buildEventsInfo(body, res, m.key, { wanted: wanted, interactive: false, showUnselected: false, getPane: () => pane, setPane: (n) => { pane = n; }, tagOf: (id) => targets.has(id) ? '対象' : null }); },
+				btn: btn, opener: btn, refocus: '[data-usd-el="outside-card-main"][data-card-id="' + cid + '"]' });
+			// 狭い幅（2つのペインを横に並べてスワイプ）では、2つ目のペインへ送っておく
+			const panes = skillInfoUi && skillInfoUi.body ? skillInfoUi.body.querySelector('[data-usd-el="events-panes"]') : null;
+			// 幅に端数があると clientWidth（整数）ぶん送っても1つ目のペインの端が細く残るので、いちばん右まで送る
+			if (panes && panes.scrollWidth > panes.clientWidth + 1) { panes.scrollLeft = panes.scrollWidth; scanEntryRows(); }
+		}
 
 		/**
 		 * 残りの枠のカードを選ぶ。①のカード選択の小窓（rosterOutsideSink.pickCard）を、この小窓の上に出す。
@@ -15286,12 +14970,6 @@
 				+ optBtn('outside-types-open', 'outside-types-btn', '種類' + (tSum > 0 ? ' ' + tSum : ''), tSum > 0)
 				+ optBtn('outside-count-open', 'outside-count-btn', opt.count + '枚', false)
 				+ '</span></div>';
-			// 並び順と順位表。順位が無いとき（指定を満たせない・候補が無い）は出さない
-			if (outsideUi.computing || outsideUi.ranks.length > 0) {
-				const sortBtn = (v, label) => '<button type="button" class="usd-out-segbtn" data-usd-act="outside-sort" data-sort="' + v + '" aria-pressed="' + (outsideUi.sort === v ? 'true' : 'false') + '">' + label + '</button>';
-				h += '<div class="usd-rank-sort" role="group" aria-label="並び順">' + sortBtn('kinds', '種類数順') + sortBtn('pt', 'Pt順') + '</div>'
-					+ '<div class="usd-rank" data-usd-el="outside-rank">' + outsideRankHtml(outsideUi, outsidePlainPt) + '</div>';
-			}
 			// 結果のカードが無いとき（指定を満たせない・候補が無い）は、カードの欄とチェックリストの高さを取らない（空白を出さない）
 			const bare = !outsideUi.computing && !(ok && r.cards.length > 0);
 			// カード（2列×3行）。種数の増分の大きい順
@@ -15415,11 +15093,6 @@
 				if (pb) focusNoScroll(pb);
 			}
 			updateOutsideFoot();
-			if (!outsideUi.computing && outsideUi.focusSel) {
-				const f = main.querySelector(outsideUi.focusSel);
-				outsideUi.focusSel = null;
-				if (f) focusNoScroll(f);
-			}
 			// 小窓の高さが変わったら、出ている知らせの位置も合わせる（計算のあとで小窓が短くなる場合）
 			if (outsideUi.open && toastLiftFn === outsideSyncToastLift) outsideSyncToastLift();
 		}

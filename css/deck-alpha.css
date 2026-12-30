@@ -566,46 +566,18 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2026-12-30d"; }
+:root { --deck-alpha-css-version: "2026-12-30e"; }
 
 /* オススメサポの小窓: 1枚を2行（アイコン・名前・種数／得られるスキル）にし、右端に × */
 .sheet .suph { flex-wrap: nowrap; white-space: nowrap; }
 .suphelp { width: 28px; height: 28px; border: 1px solid var(--gp-ink); background: transparent; color: var(--gp-ink); font-weight: 700; font-size: 12px; }
 .supsets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.supset { min-height: 36px; padding: 4px; font-size: 13px; border: 1px solid var(--gp-ink); background: transparent; color: var(--gp-ink); }
+.supset { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 7px; padding: 4px; min-height: 44px; line-height: 1.25; border: 1px solid var(--gp-ink); background: transparent; color: var(--gp-ink); }
+.supset span { width: 100%; font-size: 11px; }
+.supset b { font: 700 16px/1.2 var(--dk-mono); }
+.supset small { font: 400 11px/1.2 var(--dk-mono); }
 .supset[aria-pressed="true"] { background: var(--gp-sel); color: var(--gp-sel-text); border-color: var(--gp-sel); }
 .suptools { display: flex; gap: 6px; }
-/* 順位表: サポカが行、順位が列。選んでいる順位の列に地を敷く */
-.supcom { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 12px; }
-.supcom > span { font-size: 11px; color: var(--gp-sub); }
-.suprank { width: 100%; table-layout: fixed; border-collapse: collapse; }
-/* 順位の列は決まった幅にして、残りを全部名前の列に使う */
-.suprank col:not(.c0) { width: 34px; }
-/* 広い小窓では順位の列を広げて、名前とマスの間を詰める */
-@media (min-width: 480px) { .suprank col:not(.c0) { width: 60px; } }
-@media (min-width: 721px) { .suprank col:not(.c0) { width: 92px; } }
-.suprank th, .suprank td { padding: 0; border-bottom: 1px solid var(--gp-line); text-align: center; }
-.suprank th:first-child { text-align: left; font-size: 11px; font-weight: 400; }
-.suprank td, .suprank thead th:not(:first-child) { border-left: 1px solid var(--gp-line); }
-.suprank thead th { border-bottom: 2px solid var(--gp-ink); }
-.suprank thead button { width: 100%; min-height: 32px; padding: 0; border: 0; background: transparent; color: inherit; font: 700 13px/1 var(--dk-mono); }
-.suprank .on { background: var(--gp-sup); }
-.suprank .supv td { height: 22px; font: 700 13px/1 var(--dk-mono); }
-.suprank .supv small { font: 400 10px/1 var(--dk-mono); color: var(--gp-sub); }
-.suprank .suptr > * { height: 20px; font-size: 10.5px; color: var(--gp-sub); border-bottom: 2px solid var(--gp-ink); }
-.suprank .supcr > * { height: 34px; }
-.suprank td i { display: inline-block; width: 16px; height: 16px; vertical-align: middle; }
-.suprank td i.supt1 { background: #3d8fe0; } .suprank td i.supt2 { background: #ec6a2c; } .suprank td i.supt3 { background: #f0a21c; }
-.suprank td i.supt4 { background: #ee4a6e; } .suprank td i.supt5 { background: #2aa56a; } .suprank td i.supt6 { background: #c9a227; }
-.suprank .supwait { font-size: 11px; color: var(--gp-sub); }
-.supnm { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; min-height: 26px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 12px; text-align: left; }
-/* 名前は切らない（収まらないときは折り返す） */
-.supnm > span:last-child { min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }
-.supnm small { display: block; font-size: 9px; color: var(--gp-sub); }
-/* SR の印は印の箱の中に収める（名前の字に重ねない） */
-.supic { position: relative; flex: none; width: 28px; height: 20px; }
-.supic img { display: block; width: 20px; height: 20px; object-fit: contain; }
-.supic img + img { position: absolute; right: 0; bottom: -4px; width: 16px; height: 11px; }
 .suptools .supat { flex: 1; min-width: 0; justify-content: flex-start; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
 .supl { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--gp-line); }
 .supc { display: flex; align-items: center; border-bottom: 1px solid var(--gp-line); min-width: 0; }
