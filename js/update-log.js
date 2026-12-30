@@ -13,7 +13,7 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2026-12-30h';
+const UPDATE_LOG_JS_VERSION = '2026-12-30i';
 
 (function () {
 	'use strict';
@@ -21,6 +21,7 @@ const UPDATE_LOG_JS_VERSION = '2026-12-30h';
 	const LOG = [
 		{"date": "2026/12/30", "tools": "UmaStar・UmaExam", "text": "因子の一覧・コピーの並びを、ゲームの因子画面の順にそろえました。", "task": "T434"},
 		{"date": "2026/12/30", "tools": "Deck", "text": "並び替えに「スキルセット順」を足し、既定の並びをゲーム内の順に直しました。", "task": "T434"},
+		{"date": "2026/12/30", "tools": "UmaStar・UmaExam", "text": "因子の名前が似た別の名前になったり、★が1つ多く数えられたりすることがある不具合を直しました。", "task": "T426"},
 		{"date": "2026/12/30", "tools": "UmaExam", "text": "「因子スコア計算機用にコピー」を、読み取った人の分の列だけにしました。", "task": "T434"},
 		{"date": "2026/12/30", "tools": "UmaStar", "text": "「デバフなし」のレースで外すスキルを、公式のお知らせの対象に合わせました。", "task": "T433"},
 		{"date": "2026/12/30", "tools": "Deck", "text": "「オススメサポ」で、種類の指定やピン止めなど、UmaStar と同じ条件を選べるようにしました。", "task": "T430"},

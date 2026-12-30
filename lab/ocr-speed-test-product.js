@@ -52,32 +52,40 @@ function rowGoldRuns(mask, W, x0, x1, y0, y1) {
 
 function estimateStarSlots(rows, W, medGap) {
 	if (!(medGap > 0)) return null;
-	const offs = [], ws = [], pitches = [];
+	const offs = [], ws = [], pitches = [], byCol = new Map();
 	rows.forEach(r => {
 		const clean = r.runs.filter(q => {
 			const cy = ((q.yt + q.yb) / 2 - r.bandB) / medGap;
 			return q.w >= W * 0.022 && q.w <= W * 0.034 && cy > 0.15 && cy < 0.4;
 		});
-		clean.forEach((q, k) => { offs.push(q.x0 - r.x0); ws.push(q.w); if (k) pitches.push(q.x0 - clean[k - 1].x0); });
+		if (!byCol.has(r.col)) byCol.set(r.col, []);
+		clean.forEach((q, k) => { offs.push(q.x0 - r.x0); byCol.get(r.col).push(q.x0 - r.x0); ws.push(q.w); if (k) pitches.push(q.x0 - clean[k - 1].x0); });
 	});
 	if (offs.length < 4 || !pitches.length) return null;
 	const near = pitches.filter(p => p > W * 0.025 && p < W * 0.045);
 	const pitch = near.length ? median(near) : median(pitches);
 	const starW = median(ws);
 	// 1つ目の置き場所: 位置を 3px ごとにまとめ、きれいな★の 15%（最低2つ）以上が集まる所のうち、いちばん左
-	const bins = new Map();
-	offs.forEach(o => { const k = Math.round(o / 3) * 3; bins.set(k, (bins.get(k) || 0) + 1); });
-	const need = Math.max(2, offs.length * 0.15);
-	let s1 = null;
-	bins.forEach((n, k) => { if (n >= need && (s1 === null || k < s1)) s1 = k; });
-	return s1 === null ? null : { s1: s1, pitch: pitch, starW: starW };
+	const firstOf = (list) => {
+		const bins = new Map(), need = Math.max(2, list.length * 0.15);
+		let s1 = null;
+		list.forEach(o => { const k = Math.round(o / 3) * 3; bins.set(k, (bins.get(k) || 0) + 1); });
+		bins.forEach((n, k) => { if (n >= need && (s1 === null || k < s1)) s1 = k; });
+		return s1;
+	};
+	const s1 = firstOf(offs), s1Of = new Map();
+	if (s1 === null) return null;
+	// 1間隔ぶん違う列は、1つ目の★が読めていないだけなので、全体の置き場所のまま
+	byCol.forEach((list, col) => { const own = list.length >= 4 ? firstOf(list) : null; if (own !== null && Math.abs(own - s1) < pitch * 0.75) s1Of.set(col, own); });
+	return { s1: s1, s1Of: s1Of, pitch: pitch, starW: starW };
 }
 
-function countStarsInSlots(runs, x0, W, slots) {
+function countStarsInSlots(runs, x0, W, slots, col) {
 	const minW = Math.max(3, Math.round(W * 0.005));
+	const s1 = slots.s1Of.has(col) ? slots.s1Of.get(col) : slots.s1;
 	let n = 0;
 	for (let k = 0; k < 3; k++) {
-		const a = x0 + slots.s1 + k * slots.pitch - 2, b = a + slots.starW + 4;
+		const a = x0 + s1 + k * slots.pitch - 2, b = a + slots.starW + 4;
 		if (runs.some(q => q.w >= minW && Math.min(b, q.x1 + 1) - Math.max(a, q.x0) >= Math.min(slots.starW * 0.3, q.w * 0.6))) n++;
 	}
 	return n;
@@ -90,7 +98,7 @@ function computeRowStarCountsBySlots(baseCanvas, detection) {
 	const columnXs = detection.columnXs || [];
 	const gaps = [];
 	for (let i = 0; i + 1 < bands.length; i++) gaps.push(bands[i + 1].a - bands[i].b);
-	const medGap = gaps.length ? median(gaps) : 0;
+	const medGap = detection.medGap || (gaps.length ? median(gaps) : 0);
 	const items = detection.rows.map(row => {
 		const band = bands[row.band];
 		if (!band) return null;
@@ -112,14 +120,14 @@ function computeRowStarCountsBySlots(baseCanvas, detection) {
 		const nextColX = columnXs[row.col + 1];
 		const x0 = (colX !== undefined) ? colX : row.x;
 		const x1 = (nextColX !== undefined) ? (nextColX - Math.round(W * 0.03)) : W;
-		return { x0: Math.max(0, x0), bandB: band.b, runs: rowGoldRuns(gold, W, x0, x1, y0, y1), reliable: reliable };
+		return { x0: Math.max(0, x0), col: row.col, bandB: band.b, runs: rowGoldRuns(gold, W, x0, x1, y0, y1), reliable: reliable };
 	});
 	// 置き場所を推定できた画は置き場所で、できない画は連なりの数で
 	const slots = estimateStarSlots(items.filter(it => it), W, medGap);
 	const minW = Math.max(3, Math.round(W * 0.005));
 	return items.map(it => {
 		if (!it) return { stars: 0, reliable: false };
-		const stars = slots ? countStarsInSlots(it.runs, it.x0, W, slots) : Math.min(3, it.runs.filter(q => q.w >= minW).length);
+		const stars = slots ? countStarsInSlots(it.runs, it.x0, W, slots, it.col) : Math.min(3, it.runs.filter(q => q.w >= minW).length);
 		return { stars: stars, reliable: it.reliable };
 	});
 }
