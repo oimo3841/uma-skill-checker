@@ -25,9 +25,43 @@
 .spi .slot .thumbs{display:flex;gap:2px;max-width:calc(100% - 52px);overflow:hidden}
 .spi .slot .thumbs img{width:9px;height:14px;object-fit:cover;object-position:top;flex:none}
 .spi .slot .add,.spi .slot .sub{font-size:11px;font-weight:700}
-.spi .slot .sub{color:var(--color-subink)}
+.spi .slot .sub{color:var(--color-subink);text-align:center;word-break:keep-all;line-height:1.2}
 .spi-more{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
-.spi-more .u-btn{justify-content:center;min-height:40px}
+.spi-more .u-btn{justify-content:center;gap:6px;min-height:40px}
+.spi-more .u-btn.on{border-color:var(--zl);background:var(--zone-factor-bg)}
+.spi-more small{font-size:10.5px;font-weight:400}
+
+/* 因子一覧の動画：入口の2つと、借りて見せる進み具合・映像・結合画像 */
+.spi-vids{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.spi-vids[hidden],.spi-slots[hidden]{display:none}
+.spi-vids .u-btn{justify-content:center;min-height:56px;font-size:12px}
+.spi-video .vframe>.screen{display:none}
+.spi-video .lent:not(:empty){margin-top:6px}
+
+/* 本育成結果・因子選択の小窓 */
+.spi-solo{overflow-y:auto;overscroll-behavior:contain;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:8px;border-top:3px solid var(--zl)}
+.spi-solo>div{flex:none;display:flex;flex-direction:column;gap:8px}
+.spi-solo>div:empty{display:none}
+.spi-solo .solos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.spi-solo .solos>.sub{grid-column:1/-1;font-size:12px}
+.spi-solo .slot{height:64px}
+.spi-solo .slot .thumbs img{width:24px;height:36px}
+.spi-solo .vframe .screen{display:flex;flex-direction:column;gap:6px}
+.spi-solo .vframe .screen b,.spi-solo [data-solo-capture]{display:none}
+.spi-solo .vframe .screen .u-btn{width:100%;min-height:46px;justify-content:center}
+.spi-solo .out2{display:none}
+.spi-solo h3{margin:0;font-size:13px}
+.spi-solo section{display:flex;flex-direction:column;gap:6px}
+.spi-solo .opts2{display:flex;flex-direction:column;gap:6px}
+.spi-solo .lr{display:flex;align-items:center;gap:8px;font-size:12px}
+.spi-solo .lr .u-seg{display:flex;flex:1}
+.spi-solo .fcols{display:flex;flex-wrap:wrap;gap:6px}
+.spi-solo .fcols [aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink)}
+.spi-solo .run{display:grid;grid-template-columns:1fr;gap:6px}
+.spi-solo .run[hidden]{display:none}
+.spi-solo .run button{width:100%;min-height:44px;justify-content:center;text-align:center;font-weight:700;border:1px solid var(--color-line);background:var(--color-surface)}
+.spi-solo .run button.go.on{border-color:var(--color-selected);background:var(--color-selected);color:var(--color-selected-ink)}
+.spi-solo .run button:disabled{background:var(--color-sunken);color:var(--color-subink)}
 .spi-msg,.spi-warn{margin-top:6px;font-size:12px;font-weight:700;color:var(--color-short)}
 
 /* 設定 */
@@ -43,8 +77,9 @@
 
 /* 下の実行の段 */
 .spi-bar{flex:none;display:flex;flex-direction:column;border-top:1px solid var(--color-line);background:var(--color-surface)}
-.spi-bar .spi-see{min-height:40px;justify-content:center;margin:4px 6px 0}
 .spi-acts{display:grid;grid-template-columns:1fr 1.7fr}
+.spi-acts.three{grid-template-columns:1fr 1fr 1.7fr}
+.spi-acts.three .u-btn{padding:0 2px;font-size:12px}
 .spi-acts .u-btn{min-height:46px;justify-content:center;border-radius:0}
 .spi .u-btn:disabled{background:var(--color-sunken);color:var(--color-subink);border-color:var(--color-line)}
 .spi-prog{padding:6px 10px 8px;font-size:12px}
@@ -74,6 +109,9 @@
 .spi-t{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
 .spi-t th,.spi-t td{height:34px;padding:0 4px;border-bottom:1px solid var(--color-hairline);text-align:center}
 .spi-t th:first-child,.spi-t td:first-child{width:46%;text-align:left}
+.spi-nm{display:flex;align-items:center;gap:4px}
+.spi-ic{flex:none;display:flex;width:18px;height:18px}
+.spi-ic svg{width:18px;height:18px}
 .spi-t th small{display:block;font-weight:400;color:var(--color-subink)}
 .spi-t td.s1,.spi-t td.s2{background:var(--zone-factor-bg)}
 .spi-t td.s3{background:var(--zone-factor-head);font-weight:800}
