@@ -159,7 +159,7 @@
 			const p = S[k] && c.M.byId.get(S[k]);
 			if (!p) return '<div class="d-slot ' + k + ' e"><button type="button" data-a="slot" data-v="' + k + '"><span class="nm"><b class="bd">' + k + '</b>未選択</span></button></div>';
 			const f = c.M.fam(p);
-			return '<div class="d-slot ' + k + '"><button type="button" data-a="slot" data-v="' + k + '" title="' + esc(K.fullName(p.uma)) + ' ' + c.M.code(p) + '"><span class="nm' + (p.owner === 'friend' ? ' fr' : '') + '"><b class="bd">' + k + '</b>' + esc(K.charaName(p.uma)) + '</span>' +
+			return '<div class="d-slot ' + k + '"><button type="button" data-a="slot" data-v="' + k + '" title="' + esc(K.fullName(p.uma)) + ' ' + c.M.code(p) + '"><span class="nm' + (p.owner === 'friend' ? ' fr' : '') + '"><b class="bd">' + k + '</b>' + esc(K.charaName(p.uma)) + unreadTag(p) + '</span>' +
 				'<span class="sub">青 ' + esc(K.blueText(p.blue)) + '</span><span class="sub">赤 ' + esc(K.redText(p.red)) + '</span>' + [1, 2].map((i) => '<span class="sub">祖 ' + esc(f[i] ? (f[i].missing ? '（消えた親）' : K.charaName(f[i].uma)) : '—') + '</span>').join('') + '</button></div>';
 		}).join('');
 	}
@@ -169,7 +169,8 @@
 		$('#d-miss').innerHTML = '<div class="d-mh"><b>未所持スキル</b>' + (sel.length && miss.length ? btn('copymiss', UmaPc.icon('copy') + 'コピー') : '') + '</div>' +
 			(sel.length ? '<div class="d-ml">' + (miss.length ? miss.map((s) => '<button type="button" data-a="skill" data-v="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') : '<span>なし</span>') + '</div>' : '<div class="d-ml"><span>表の列か親の一覧で親A・親Bを選ぶ</span></div>');
 	}
-	const who = (list, p) => '<span class="' + (p.owner === 'friend' ? 'fr' : '') + '">' + esc(T.K.charaName(p.uma)) + '</span>' + (list.filter((q) => T.K.charaName(q.uma) === T.K.charaName(p.uma)).length > 1 ? ' <small>' + T.c.M.code(p) + '</small>' : '');
+	const unreadTag = (p) => window.UmaDeckRaceRank.unread(T.c.M, p) ? '<span class="d-unread">' + window.UmaDeckRaceRank.UNREAD + '</span>' : '';
+	const who = (list, p) => '<span class="' + (p.owner === 'friend' ? 'fr' : '') + '">' + esc(T.K.charaName(p.uma)) + '</span>' + unreadTag(p) + (list.filter((q) => T.K.charaName(q.uma) === T.K.charaName(p.uma)).length > 1 ? ' <small>' + T.c.M.code(p) + '</small>' : '');
 	const ab = (p) => ['A', 'B'].map((k) => '<button type="button" class="d-ab" data-a="ab' + k + '" data-v="' + esc(p.id) + '" aria-pressed="' + (T.c.S[k] === p.id) + '" aria-label="親' + k + 'にする">' + k + '</button>').join('');
 	function candBody() {
 		const c = T.c, K = T.K, S = c.S;
@@ -191,9 +192,17 @@
 		}
 		return raceBody();
 	}
+	/** レースの判定の規則がまだなら読み始め、読めたら描き直す。読めていなければ true */
+	function needRules() {
+		const R = window.UmaDeckRaceRank;
+		if (R.ready()) return false;
+		if (!R.failed()) R.load().then(() => T.render(), () => T.render());
+		return true;
+	}
 	function raceBody() {
 		const c = T.c, K = T.K;
-		const L = window.UmaDeckRaceRank.raceRanking(Object.assign({}, c, { mode: 'star' }), { limit: 3 });
+		if (needRules()) return '<div class="u-empty">' + (window.UmaDeckRaceRank.failed() ? 'レースの一覧を読み込めませんでした' : '読み込み中…') + '</div>';
+		const L = window.UmaDeckRaceRank.raceRanking(K, c.doc, (set) => C().racePairs(c, set, 3));
 		if (!L.length) return '<div class="u-empty">組を出せるレースがありません</div>';
 		const cur = c.settings.cur;
 		return L.map((x) => '<div class="d-race' + (x.set && x.set.id === cur && c.mode === 'star' ? ' cur' : '') + '"><button type="button" class="rh" data-a="race" data-v="' + esc(x.race.id) + '"><b>' + esc(K.raceShortText(x.race) || x.race.name) + '</b><small>' + (x.race.rule === 'no_debuff' ? 'デバフなし・' : '') + x.total + '種</small></button>' +
@@ -225,6 +234,9 @@
 	T.render = () => {
 		if (!T.ready) return;
 		saveView();
+		// まだ使っていないレースを出すときは、判定の規則を読んでから描き直す
+		const cs = C().curSet(T.c);
+		if (cs && T.c.mode !== 'exam' && window.UmaDeckRaceRank.untouched(T.c.doc, cs)) needRules();
 		drawTop(); drawFilters(); drawSum(); drawSlots(); drawMiss(); drawCands(); drawPlan(); drawHm();
 	};
 	T.redrawTable = () => { drawHm(); };

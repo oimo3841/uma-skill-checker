@@ -66,11 +66,15 @@
 	const rowMaxOf = (c, par, sid) => par.reduce((m, p) => Math.max(m, famSum(c, p, sid).n), 0);
 
 	/* ---------- 見える親・行 ---------- */
+	/** まだ使っていないレースのセットは、「デフォルト」の親と一覧から出す（race-rank.js） */
+	const unusedRace = (c, s) => !!root.UmaDeckRaceRank && !isExam(c) && root.UmaDeckRaceRank.untouched(c.doc, s);
 	function visParents(c) {
 		const M = c.M, K = c.K, f = c.S.pf, s = curSet(c), pa = planActive(c), pl = pa ? plan(c) : null;
 		c.pm = new Map();
+		const fresh = unusedRace(c, s);
 		let ps = c.doc.parents.filter((p) => {
-			if (s && !(isExam(c) ? K.inExamTable(c.doc, p) : (p.sets || []).includes(s.id))) return false;
+			if (fresh && !K.inNoneList(p)) return false;
+			if (s && !fresh && !(isExam(c) ? K.inExamTable(c.doc, p) : (p.sets || []).includes(s.id))) return false;
 			if (!s && !K.inNoneList(p)) return false;
 			if (f.style.size && !(p.tags.style || []).some((x) => f.style.has(x))) return false;
 			if (f.owner.size && !f.owner.has(p.owner)) return false;
@@ -94,7 +98,8 @@
 		const K = c.K, f = c.S.sf, q = f.q.trim(), s = listSet(c), cs = curSet(c);
 		// 読み取った親がいるのに一覧が空のセット（②を空のまま登録した）も、持っているスキルを行にする
 		const unsent = s && (s.kind === 'race' || s.kind === 'arc') && !Object.keys(s.skills).length && c.doc.parents.some((p) => p.read && (p.sets || []).includes(s.id));
-		const base = s && !unsent ? Object.keys(s.skills).map(K.skill).sort((a, b) => a.order - b.order) : cs ? heldRows(c, cs.id) : c.M.rows;
+		const ids = unusedRace(c, cs) ? root.UmaDeckRaceRank.derivedIds(c, cs.raceId) || [] : null;
+		const base = ids ? ids.map(K.skill).sort((a, b) => a.order - b.order) : s && !unsent ? Object.keys(s.skills).map(K.skill).sort((a, b) => a.order - b.order) : cs ? heldRows(c, cs.id) : c.M.rows;
 		const two = K.sendsKind(s) && s.sends > 1;
 		return base.filter((x) => {
 			if (two && f.list !== 'all') { const old = K.oldOnly(s, x.id); if (f.list === 'new' ? old : !old) return false; }
@@ -168,8 +173,14 @@
 		const r = c.K.findPairs(c.M, ps, rows, grows(c), limit);
 		return { ps, all, bySup, top: r.top, total: r.total };
 	}
+	/** レース別の1件: そのレースのセットを開いたときの、行の数と「2組を探す」の上位（今の絞り込み・並びのまま。開いてはいない） */
+	function racePairs(c, set, limit) {
+		const doc = c.doc.sets.some((s) => s.id === set.id) ? c.doc : Object.assign({}, c.doc, { sets: c.doc.sets.concat([set]) });
+		const r = pairs(Object.assign({}, c, { mode: 'star', doc, settings: Object.assign({}, c.settings, { cur: set.id }), pm: new Map() }), limit);
+		return { total: r.all.length, top: r.top.map((t) => ({ a: t.a, b: t.b, n: t.n + r.bySup })) };
+	}
 	/** 親ごとの、対象スキルのうち持っている数（親の一覧の数） */
 	const countOf = (c, p, rows) => rows.reduce((n, s) => n + (c.M.famHas(p, s.id) ? 1 : 0), 0);
 
-	root.UmaDeckCalc = { PER_MODE, RS_OF, RS_LABEL, CS_LABEL, fresh, viewOf, readView, readSettings, isExam, curSet, curKey, listSet, cond, grows, plan, planActive, lv5, starOf, famSum, rowMaxOf, visParents, visRowsRaw, heldRows, selected, supOn, supIds, covered, supAdd, covRows, effOf, byEff, missing, visRows, columns, planCover, recFor, recommend, pairs, countOf };
+	root.UmaDeckCalc = { PER_MODE, RS_OF, RS_LABEL, CS_LABEL, fresh, viewOf, readView, readSettings, isExam, curSet, curKey, listSet, cond, grows, plan, planActive, lv5, starOf, famSum, rowMaxOf, visParents, visRowsRaw, heldRows, selected, supOn, supIds, covered, supAdd, covRows, effOf, byEff, missing, visRows, columns, planCover, recFor, recommend, pairs, racePairs, countOf };
 })(typeof window !== 'undefined' ? window : globalThis);

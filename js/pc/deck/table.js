@@ -10,6 +10,8 @@
 
 		const ownHtml = (v) => (v ? '<i class="own">' + (v < 0 ? '?' : v) + '</i>' : '');
 		/** [塗りの段, ★不明の印, 拡大の中身, 縮小の中身, 全体に描く数] */
+		const R = () => window.UmaDeckRaceRank;
+		const unreadCol = (c, col) => (col.kind === 'p' ? R().unread(c.M, col.p) : R().unreadMember(c.M, col.p, col.k));
 		function cellInfo(c, col, sid) {
 			if (col.kind === 'm') { const v = col.m.skills[sid] || 0, n = C().starOf(c, v); const t = n ? n + (v < 0 ? '?' : '') : (v < 0 ? '?' : ''); return [C().lv5(n), v < 0, t, t, t]; }
 			const r = C().famSum(c, col.p, sid);
@@ -24,7 +26,7 @@
 			if (ex && !P.some((p) => K.inExamTable(c.doc, p))) return '技能試験の親はまだいません。UmaExam の照合結果から登録できます。';
 			if (P.length && !ex && !s && !P.some(K.inNoneList)) return 'UmaStar の親はまだいません。UmaStar の照合結果から登録できます。';
 			if (!P.length) return 'まだ親がいません。UmaStar・UmaExam の照合結果から登録できます。' + act('data', 'バックアップ');
-			if (s && !P.some((p) => (p.sets || []).includes(s.id))) return 'このセットにはまだ親がいません。' + act('none', 'デフォルトで見る');
+			if (s && !window.UmaDeckRaceRank.untouched(c.doc, s) && !P.some((p) => (p.sets || []).includes(s.id))) return 'このセットにはまだ親がいません。' + act('none', 'デフォルトで見る');
 			return null;
 		}
 
@@ -66,7 +68,7 @@
 				const pm = col.kind === 'p' ? c.pm.get(id) : 0;
 				const pre = (pm === 1 ? '◎' : pm === 2 ? '○' : '') + (col.kind === 'm' ? col.role + ' ' : '');
 				const ck = col.kind === 'p' && K.checkReasons(col.p).length ? '<em class="ck" title="読み取り要確認">！</em>' : '';
-				return '<th class="pc' + (fr ? ' fr' : '') + (sel ? ' on' : '') + '" title="' + esc(K.fullName(uma)) + (col.kind === 'p' ? ' ' + col.p.date : '') + '"><button type="button" data-col="' + x + '">' + ck + '<span>' + esc(pre + K.shortName(uma)) + '</span><em>' + colN[x] + '</em></button></th>';
+				return '<th class="pc' + (fr ? ' fr' : '') + (sel ? ' on' : '') + '" title="' + esc(K.fullName(uma)) + (col.kind === 'p' ? ' ' + col.p.date : '') + '"><button type="button" data-col="' + x + '">' + ck + '<span>' + esc(pre + K.shortName(uma) + (unreadCol(c, col) ? '＊' : '')) + '</span><em>' + colN[x] + '</em></button></th>';
 			};
 			const head = (first) => '<thead><tr><th class="n">' + (first ? rows.length + '種・' + (six ? '6人' : ps.length + '人') : 'スキル') + '</th>' +
 				pick.map((x) => '<th class="ab ' + x.k + '"><button type="button" data-ab="' + x.k + '" title="' + esc(K.fullName(x.col.p.uma)) + '">' + x.k + '</button></th>').join('') +
@@ -74,7 +76,7 @@
 				(showE ? '<th class="sm"><button type="button" data-sort="eff" title="技能試験の効率。押すと大きい順" aria-pressed="' + (S.rs === 'eff') + '">効率</button></th>' : '') +
 				(su ? '<th class="sm" title="反映中のサポカで得られるスキル">サポ</th>' : '') + cols.map(colHead).join('') + '</tr></thead>';
 			const tint = (s, m) => (su && su.has(s.id) ? ' zs' : m ? '' : ' z0');
-			const td = (col, sid, x, extraCls) => { const [lv, unk, big_, small] = cellInfo(c, col, sid); return '<td class="c' + lv + (unk ? ' unk' : '') + extraCls + '" data-x="' + x + '">' + (big ? big_ : small) + '</td>'; };
+			const td = (col, sid, x, extraCls) => { const [lv, unk, big_, small] = cellInfo(c, col, sid); const un = !lv && !unk && R().unreadCell(K, M, col, sid); return '<td class="c' + lv + (unk ? ' unk' : '') + (un ? ' un' : '') + extraCls + '" data-x="' + x + '">' + (big ? big_ : small) + '</td>'; };
 			const skillRow = (i) => {
 				const s = rows[i], mx = C().rowMaxOf(c, par, s.id), z = tint(s, mx);
 				return '<tr data-r="' + i + '"><th class="n' + z + (K.oldOnly(s0, s.id) ? ' old' : '') + (S.rs === 'cat' ? ' cb-' + s.cat : '') + '" title="' + esc(s.name) + '"><button type="button" data-sk="' + i + '">' + esc(s.name) + '</button></th>' +
@@ -170,11 +172,12 @@
 			rows.forEach((s, r) => { g.fillStyle = ink; if (r % step === 0) g.fillText(s.name, 2, headH + r * ch + Math.max(ch, fs) / 2, nameW - 6); if (su.has(s.id)) { g.fillStyle = css('--color-accent'); g.fillRect(nameW, headH + r * ch, cw * cols.length, Math.max(1, ch - .6)); } });
 			cols.forEach((col, x) => {
 				const X = nameW + x * cw, uma = col.kind === 'p' ? col.p.uma : col.m.uma, fr = (col.kind === 'p' ? col.p.owner : col.m.owner) === 'friend';
-				g.save(); g.translate(X + cw / 2, headH - 4); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillStyle = fr ? css('--effect-heal') : ink; g.font = 'bold ' + Math.min(11, Math.max(5, cw - 2)) + 'px ' + family; g.fillText(T.K.shortName(uma), 0, 0, headH - 6); g.restore();
+				g.save(); g.translate(X + cw / 2, headH - 4); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillStyle = fr ? css('--effect-heal') : ink; g.font = 'bold ' + Math.min(11, Math.max(5, cw - 2)) + 'px ' + family; g.fillText(T.K.shortName(uma) + (unreadCol(c, col) ? '＊' : ''), 0, 0, headH - 6); g.restore();
 				rows.forEach((s, r) => {
 					const [lv, unk, , , num] = cellInfo(c, col, s.id);
 					const y = headH + r * ch;
 					if (lv) { g.fillStyle = heat[lv]; g.fillRect(X + .5, y, Math.max(1, cw - 1), Math.max(1, ch - .6)); }
+					if (!lv && !unk && ch >= 4 && R().unreadCell(T.K, c.M, col, s.id)) { g.strokeStyle = css('--color-line'); g.lineWidth = 1; g.beginPath(); g.moveTo(X + 1, y + ch - 1); g.lineTo(X + Math.max(2, cw - 1), y); g.stroke(); }
 					if (unk) { g.strokeStyle = ink; g.lineWidth = 1; g.setLineDash([2, 2]); g.strokeRect(X + 1.5, y + .5, Math.max(1, cw - 3), Math.max(1, ch - 1.6)); g.setLineDash([]); }
 					// マスが小さすぎて読めないときは、色だけにする
 					if (num && ch >= 9 && cw >= 9) { g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = lv ? css('--heat-lv' + lv + '-ink') : ink; g.font = 'bold ' + Math.min(10, ch) + 'px ' + family; g.fillText(num, X + cw / 2, y + ch / 2); g.restore(); }

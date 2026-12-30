@@ -5,7 +5,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_DATA_VERSION = '2026-12-30a';
+	const DECK_ALPHA_DATA_VERSION = '2026-12-30b';
 	const me = document.currentScript;
 	const next = ((me && me.dataset.next) || '').split(/\s+/).filter(Boolean);
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
@@ -25,6 +25,9 @@
 			const t = e.tags || {};
 			skills.push({ id: e.id, name: e.name, dist: t.distance || [], style: t.style || [], surface: t.surface || [], scenario: t.scenario || [], phase: t.phase || [], passive: (t.passive || []).length > 0 });
 		}
+		// レースで発動しないかの判定が読む項目（新しい画面だけが使う）
+		const raceInfo = {};
+		for (const s of master.skills.concat(ext.entries || ext.skills || [])) raceInfo[s.id] = { tags: s.tags || {}, raceDistance: s.raceDistance };
 		const costumes = uma.entries.map((u) => {
 			const uniq = [];
 			for (const row of u.initialSkills || []) for (const sk of row.skills || []) {
@@ -43,10 +46,11 @@
 			scenarioFactors: sf.entries.map((e) => ({ id: e.id, name: e.name })),
 			genes: genes.entries.map((e) => ({ id: e.id, name: e.name })),
 			costumes,
+			raceInfo,
 			nonSupportIds: nonSupport.entries.map((e) => e.skillId),
 			scenarioSkillIds: rec.skills.filter((s) => s.section === 'scenario').map((s) => s.skillId),
 			// UmaStar の「レース」の欄の一覧（並びはファイルのまま。selectable: false の行は UmaStar の欄に出ない＝Deck では終了とみなす）
-			races: races.races.map((r) => ({ id: r.id, name: r.name, date: r.date, dateLabel: r.dateLabel, venue: r.venue, surface: r.surface, distance: r.distance, distanceCategory: r.distanceCategory, selectable: r.selectable !== false })),
+			races: races.races.map((r) => ({ id: r.id, name: r.name, date: r.date, dateLabel: r.dateLabel, venue: r.venue, surface: r.surface, distance: r.distance, distanceCategory: r.distanceCategory, rule: r.rule, selectable: r.selectable !== false })),
 			// 縮小の列の名前（衣装ごとの略称）
 			abbrev: (abbrev.entries || []).map((e) => ({ id: e.id, abbr: e.abbr })),
 			// 技能試験の効率（UmaExam 用の表の効率の列。名前だけの行は使わない）

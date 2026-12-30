@@ -1,27 +1,63 @@
-/* js/pc/deck/race-rank.js — レース別の2人の組（画面に触らない。スマホの画面でも使える形にする）。
- * 数え方: レースに保存したセットがあればその一覧（2組を探すと同じ順・同じ数）。無いレースは「デフォルト」の一覧から、
- * そのレースで発動しないスキルを除いた一覧。除く判定（rejects）は呼ぶ側が渡す。渡さないときは、セットの無いレースを出さない
- * （Deck の公開データだけでは、UmaStar と同じ判定ができないため）。親は「デフォルト」に出る親。脚質では絞らない。
+/* js/pc/deck/race-rank.js — レース別の2人の組と「未読」の判定（画面に触らない。PC版とスマホの新画面が使う）。
+ * 数え方: そのレースを開いた「2組を探す」と同じ行と親。
+ * どちらも無いレース（まだ使っていないレース）は、「デフォルト」の一覧からそのレースで発動しないスキルを除いた行と、「デフォルト」に出る親。脚質では絞らない。
+ * 発動しないかどうかは UmaStar と同じ関数（js/uma-skill-deck-core.js の raceBlocksSkill）で決める。使うときだけ読む（load）。
  */
 (function (root) {
 	'use strict';
-	/** c は calc.js の c（star の表）。opts: { limit, rejects(skillId, race) } */
-	function raceRanking(c, opts) {
-		const K = c.K, o = opts || {}, limit = o.limit || 3;
-		const def = K.defaultList(c.doc);
-		const parents = c.doc.parents.filter(K.inNoneList);
+	/** 「未読」の言葉はここだけ */
+	const UNREAD = '未読';
+	const RULE_FILES = ['js/support-engine.js', 'js/uma-skill-deck-styles.js', 'js/uma-skill-deck-core.js'];
+	let races = null, loading = null, failed = false;
+
+	/** レースの判定の規則を読む。失敗したら、次に呼ぶまで何もしない */
+	function load() {
+		if (!loading) {
+			failed = false;
+			loading = (async () => {
+				if (!root.UmaSkillDeckCore) for (const f of RULE_FILES) await root.UmaPc.loadJs(f);
+				const list = await root.UmaSkillDeckCore.screen.loadRaceRules();
+				if (!list) throw new Error('レースの一覧を読み込めない');
+				races = new Map(list.map((r) => [r.id, r]));
+			})().catch((e) => { loading = null; failed = true; throw e; });
+		}
+		return loading;
+	}
+	const ready = () => !!races;
+
+	/** そのセットがまだ使われていないレースか（一覧も、入れた親も無い） */
+	const untouched = (doc, set) => !!set && set.kind === 'race' && !Object.keys(set.skills).length && !doc.parents.some((p) => (p.sets || []).includes(set.id));
+
+	/** まだ使っていないレースの行の id。規則を読めていないか「デフォルト」の一覧が無ければ null */
+	function derivedIds(c, raceId) {
+		const def = c.K.defaultList(c.doc), race = races && races.get(raceId);
+		if (!def || !race) return null;
+		const info = root.DECK_ALPHA_DATA.raceInfo, core = root.UmaSkillDeckCore.screen;
+		return Object.keys(def.skills).filter((id) => !core.raceBlocksSkill(Object.assign({ id }, info[id]), race));
+	}
+
+	/** 親と祖（紐づけた祖は、紐づけた先の親。消えていれば null）。読んだ範囲はこの形から見る（M.fam の祖は持たない） */
+	const peopleOf = (M, p) => [p].concat((p.gp || []).map((g) => (g && g.link != null ? M.byId.get(g.link) || null : g)));
+	/** 読めた因子を全部残した印があるか */
+	const kept = (m) => !!(m && m.read && typeof m.read.ids === 'string');
+	/** 親と祖のだれかに印が無い */
+	const unread = (M, p) => !peopleOf(M, p).every(kept);
+	/** 表のマス: 数に入れる人のうち、読んだ範囲を持っていて、そのスキルを読んでいない人がいる（6人の列はその1人だけ見る） */
+	function unreadCell(K, M, col, sid) {
+		const all = peopleOf(M, col.p);
+		const people = col.kind === 'p' ? all.slice(0, M.gpOn ? 3 : 1) : [all[col.k]];
+		return people.some((m) => kept(m) && K.wasRead(m, sid) !== true);
+	}
+	const unreadMember = (M, p, k) => !kept(peopleOf(M, p)[k]);
+
+	/** view(セット) は、そのセットを開いたときの { total: 行の数, top: 2組を探すの上位 } を返す（画面ごとに、開いたときと同じ絞り込みと並びで数える）。
+	 *  返すのは、セットの一覧に出るレースのうち行があるもの。並びもその一覧の順 */
+	function raceRanking(K, doc, view) {
 		return K.activeRaces().map((r) => {
-			const set = c.doc.sets.find((s) => s.id === 'r:' + r.id);
-			let ids = null;
-			if (set && Object.keys(set.skills).length) ids = Object.keys(set.skills);
-			else if (def && o.rejects) ids = Object.keys(def.skills).filter((id) => !o.rejects(id, r));
-			if (!ids || !ids.length) return null;
-			const rows = ids.map(K.skill).sort((a, b) => a.order - b.order);
-			const ps = set && (set.sends || Object.keys(set.skills).length) ? parents.filter((p) => (p.sets || []).includes(set.id)) : parents;
-			const grows = c.M.geneRowsOf(K.setCond(set || K.newRaceSet(r)));
-			const res = ps.length > 1 ? K.findPairs(c.M, ps, rows, grows, limit) : { top: [] };
-			return { race: r, set: set || null, total: rows.length, parents: ps.length, top: res.top };
+			const set = doc.sets.find((s) => s.id === 'r:' + r.id) || null;
+			const x = view(set || K.newRaceSet(r));
+			return x.total ? { race: r, set, total: x.total, top: x.top } : null;
 		}).filter(Boolean);
 	}
-	root.UmaDeckRaceRank = { raceRanking };
+	root.UmaDeckRaceRank = { UNREAD, load, ready, failed: () => failed, untouched, derivedIds, unread, unreadMember, unreadCell, raceRanking };
 })(typeof window !== 'undefined' ? window : globalThis);

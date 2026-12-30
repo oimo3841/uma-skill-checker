@@ -54,6 +54,8 @@
 			return K.PHASE.map((ph, k) => { const a = hit.filter((s) => s.phase === k); return a.length ? row(ph, names(a), '', k) : ''; }).join('');
 		}
 		const geneFor = () => (T.c.mode === 'exam' ? null : C().grows(T.c));
+		/** 親（k＝0）か祖（k＝1・2）に、読めた因子を全部残した印が無いときの赤い小さい字 */
+		const unreadTag = (M, p, k) => (window.UmaDeckRaceRank.unreadMember(M, p, k) ? '<span class="d-unread">' + window.UmaDeckRaceRank.UNREAD + '</span>' : '');
 
 		/* ---------- 親 ---------- */
 		function parentView(id) {
@@ -67,12 +69,12 @@
 						const k = i + 1, gpp = M.gpParents(m), mm = rows.filter((s) => M.ok(m.skills[s.id])).length;
 						const who = m.missing ? '（消えた親）' : K.fullName(m.uma);
 						const gg = gpp ? '祖' + k + 'の親：' + gpp.map((y) => esc(K.fullName(y.uma)) + ' ' + esc(K.redText(y.red))).join('／') : '祖' + k + 'の親：分からない（紐づけなし）';
-						return '<div class="d-gp"><div class="row"><span><b>祖' + k + '：' + esc(who) + '</b><br><small class="sub">' + (m.linked ? (m.missing ? '紐づけ先なし' : '登録済み ' + M.code(M.byId.get(m.id))) : 'この親と一緒に登録') + '・対象スキル' + mm + '種</small></span><span class="sp"></span>' + (m.missing ? '' : '<button type="button" class="u-btn s" data-w="det" data-v="' + k + '">詳細</button>') + '</div>' + fzHtml(m) + '<div class="sub">遺伝子 ' + esc(M.geneText(m, geneFor())) + '　' + gg + '</div></div>';
+						return '<div class="d-gp"><div class="row"><span><b>祖' + k + '：' + esc(who) + '</b>' + unreadTag(M, p, k) + '<br><small class="sub">' + (m.linked ? (m.missing ? '紐づけ先なし' : '登録済み ' + M.code(M.byId.get(m.id))) : 'この親と一緒に登録') + '・対象スキル' + mm + '種</small></span><span class="sp"></span>' + (m.missing ? '' : '<button type="button" class="u-btn s" data-w="det" data-v="' + k + '">詳細</button>') + '</div>' + fzHtml(m) + '<div class="sub">遺伝子 ' + esc(M.geneText(m, geneFor())) + '　' + gg + '</div></div>';
 					}).join('');
 					const tag = (attr, v, label, on) => '<button type="button" class="d-chip" data-w="' + attr + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(label) + '</button>';
 					const sets = K.orderedSets(c.doc);
 					const why = p.check ? K.checkReasons(p) : null;
-					return '<div class="sub' + (p.owner === 'friend' ? ' fr' : '') + '">' + M.codeFull(p) + (p.owner === 'friend' ? '　フレンド' : '') + '</div>' + fzHtml(p) +
+					return '<div class="sub' + (p.owner === 'friend' ? ' fr' : '') + '">' + M.codeFull(p) + (p.owner === 'friend' ? '　フレンド' : '') + unreadTag(M, p, 0) + '</div>' + fzHtml(p) +
 						(why ? '<div class="d-ck">' + (why.length ? '<b>読み取り要確認</b>　' + esc(why.join('・')) + '　' : '') + '<button type="button" class="u-btn s" data-w="fix">衣装を修正</button></div>' : '') +
 						'<dl><dt>セット</dt><dd>' + (sets.map((s) => tag('set', s.id, K.setName(s), (p.sets || []).includes(s.id))).join('') || '<span class="sub">なし</span>') + '</dd>' +
 						(ex ? '' : '<dt>脚質</dt><dd>' + Object.entries(K.STYLE).map(([v, t]) => tag('style', v, t, ((p.tags && p.tags.style) || []).includes(v))).join('') + '</dd>') +
@@ -259,7 +261,7 @@
 				get title() { const S = T.c.S; return S.A && S.B ? '親A＋親B' : S.B ? '親B' : '親A'; },
 				html() {
 					const c = T.c, K = T.K, M = c.M, S = c.S, sel = C().selected(c), rows = C().covRows(c), cov = C().covered(c, rows), add = C().supAdd(c, rows), miss = C().missing(c), G = C().grows(c);
-					const parts = []; [S.A, S.B].forEach((id, si) => { const p = id && M.byId.get(id); if (!p) return; M.fam(p).forEach((m, k) => parts.push('<div class="row"><span>' + K.POS[si * 3 + k] + '　' + esc(K.charaName(m.uma)) + ' <small class="sub">' + esc(K.uniqName(m.uma)) + '</small></span><span class="sp"></span>' + star(m.green) + '</div>')); });
+					const parts = []; [S.A, S.B].forEach((id, si) => { const p = id && M.byId.get(id); if (!p) return; M.fam(p).forEach((m, k) => parts.push('<div class="row"><span>' + K.POS[si * 3 + k] + '　' + esc(K.charaName(m.uma)) + ' <small class="sub">' + esc(K.uniqName(m.uma)) + '</small>' + unreadTag(c.M, p, k) + '</span><span class="sp"></span>' + star(m.green) + '</div>')); });
 					const gsum = G.filter((g) => !g.off).map((g) => g.label + ' ★' + sel.reduce((a, p) => a + M.fam(p).reduce((b, m) => b + M.geneStar(m, g), 0), 0)).join('・') || '条件の指定なし';
 					const reds = (list) => { const m = {}; list.forEach((r) => { if (!r) return; const k = K.RED[r[0]]; m[k] = (m[k] || 0) + Math.max(0, r[1]); }); return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + '★' + v).join('・') || 'なし'; };
 					const lv1 = [], lv2 = []; let unknown = 0;

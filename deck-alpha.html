@@ -6,7 +6,7 @@
 	<meta name="robots" content="noindex, nofollow, noarchive" />
 	<meta name="referrer" content="no-referrer" />
 	<!-- 外へは何も送らない（同じサイトの JS・CSS・画像・公開データだけを読む） -->
-	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-r0urT6O2IELShg8I/NN+hx+11Yz/PLLCpcBqxWHR11o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-NhtXw0M9hJjOw0R9fnVrVXO7g9kcagcO7libmtap5hM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
 	<title>Deck (αテスト)</title>
 	<meta name="description" content="UmaStar と UmaExam で読み取った親のスキルを、1つの表でくらべられます。ウマ娘の非公式ツールです。" />
 	<meta property="og:type" content="website" />
@@ -98,7 +98,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2026-12-30a';
+				js.src = 'js/pc/boot.js?v=2026-12-30b';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -196,6 +196,6 @@
 <input type="file" id="importFile" accept="application/json,.json" hidden />
 <!-- 更新履歴（「ツール切り替え」の「更新履歴」。special.html / exam.html と共有） -->
 <script src="js/update-log.js?v=2026-12-30n"></script>
-<script src="js/deck-alpha-data.js?v=2026-12-30a" data-next="js/deck-alpha-core.js?v=2026-12-30c js/support-engine.js?v=2026-12-30b js/deck-alpha-support.js?v=2026-12-30b js/deck-alpha.js?v=2026-12-30e" data-pc-skip="js/deck-alpha.js"></script>
+<script src="js/deck-alpha-data.js?v=2026-12-30b" data-next="js/deck-alpha-core.js?v=2026-12-30c js/support-engine.js?v=2026-12-30b js/deck-alpha-support.js?v=2026-12-30b js/deck-alpha.js?v=2026-12-30e" data-pc-skip="js/deck-alpha.js"></script>
 </body>
 </html>
