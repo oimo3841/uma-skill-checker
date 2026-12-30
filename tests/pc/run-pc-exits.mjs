@@ -156,8 +156,10 @@ try {
 	// 左の帯の、ページだけのボタン（rail）
 	await page.evaluate(() => { const S = UmaPc.shells.pc; window.__hit = []; window.__rail = (o) => S.rail([{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', onClick: () => __hit.push('still') }, Object.assign({ id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む（βテスト）', onClick: () => __hit.push('video') }, o)]); });
 	const railNow = () => page.evaluate(() => { const S = UmaPc.shells.pc, q = (s) => S.root.querySelector(s), r = (e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }; return { hidden: q('#rail').hidden, btn: [...S.root.querySelectorAll('#rail button')].map(r), hr: q('#rail hr') && r(q('#rail hr')), deck: r(q('.u-rail a:nth-of-type(3)')), news: r(q('[data-pc=news]')) }; });
+	const own = await page.evaluate(() => { const S = UmaPc.shells.pc, ids = [...S.root.querySelectorAll('#rail button')].map((b) => b.dataset.id); S.rail([]); return ids; });
+	check(same(own, ['still', 'video']), '左の帯：UmaStar は「静止画」「動画」を足している', own);
 	const r0 = await railNow();
-	check(r0.hidden && r0.btn.length === 0, '左の帯：足さなければ何も出ない', r0);
+	check(r0.hidden && r0.btn.length === 0, '左の帯：空なら何も出ない', r0);
 	await page.evaluate(() => __rail());
 	const r1 = await railNow(), end = r1.deck[1] + r1.deck[3];
 	check(same(r1.btn, [[2, end + 13, 52, 50], [2, end + 65, 52, 50]]) && same(r1.hr, [8, end + 6, 40, 1]) && same(r1.news, r0.news), '左の帯：Deck の下に線とボタンが並び、お知らせ・明暗は動かない', r1);
