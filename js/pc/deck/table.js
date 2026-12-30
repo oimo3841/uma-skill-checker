@@ -62,6 +62,7 @@
 			const colN = cols.map((col) => rows.reduce((t, s) => t + ((col.kind === 'p' ? M.famHas(col.p, s.id) : M.ok(col.m.skills[s.id])) ? 1 : 0), 0));
 			const width = nw + extra + n * cw;
 			const colgroup = '<colgroup><col data-w="' + nw + '">' + pick.map(() => '<col data-w="' + cw + '">').join('') + (showM ? '<col data-w="28">' : '') + (showE ? '<col data-w="40">' : '') + (su ? '<col data-w="24">' : '') + cols.map(() => '<col data-w="' + cw + '">').join('') + '</colgroup>';
+			/* 見出しの class に「pc」は使わない（画面の枠の .pc の位置指定が当たり、右へ送ると見出しだけがずれる） */
 			const colHead = (col, x) => {
 				const uma = col.kind === 'p' ? col.p.uma : col.m.uma;
 				const fr = (col.kind === 'p' ? col.p.owner : col.m.owner) === 'friend';
@@ -69,7 +70,7 @@
 				const pm = col.kind === 'p' ? c.pm.get(id) : 0;
 				const pre = (pm === 1 ? '◎' : pm === 2 ? '○' : '') + (col.kind === 'm' ? col.role + ' ' : '');
 				const ck = col.kind === 'p' && K.checkReasons(col.p).length ? '<em class="ck" title="読み取り要確認">！</em>' : '';
-				return '<th class="pc' + (fr ? ' fr' : '') + (six ? ' six' : '') + (sel ? ' on' : '') + '" title="' + esc(K.fullName(uma)) + (col.kind === 'p' ? ' ' + col.p.date : '') + '"><button type="button" data-col="' + x + '">' + (fr ? T.own({ owner: 'friend' }) : '') + ck + '<span>' + esc(pre + K.shortName(uma)) + '</span><em>' + colN[x] + (unreadCol(c, col) ? '<sup>＊</sup>' : '') + '</em></button></th>';
+				return '<th class="who' + (fr ? ' fr' : '') + (six ? ' six' : '') + (sel ? ' on' : '') + '" title="' + esc(K.fullName(uma)) + (col.kind === 'p' ? ' ' + col.p.date : '') + '"><button type="button" data-col="' + x + '">' + (fr ? T.own({ owner: 'friend' }) : '') + ck + '<span>' + esc(pre + K.shortName(uma)) + '</span><em>' + colN[x] + (unreadCol(c, col) ? '<sup>＊</sup>' : '') + '</em></button></th>';
 			};
 			const head = (first) => '<thead><tr><th class="n">' + (first ? rows.length + '種・' + (six ? '6人' : ps.length + '人') : 'スキル') + '</th>' +
 				pick.map((x) => '<th class="ab ' + x.k + '"><button type="button" data-ab="' + x.k + '" title="' + esc(K.fullName(x.col.p.uma)) + '">' + x.k + '</button></th>').join('') +
