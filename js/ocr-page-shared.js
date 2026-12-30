@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30b';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30c';
 
 /* ============================================================
  * 画面の土台
@@ -3280,4 +3280,168 @@ function updateDeckAlphaSendButton() {
 	const on = deckAlphaSendableSets().length > 0;
 	if (note) note.classList.toggle('hidden', !on);
 	if (window.UmaDeckSendUI) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
+}
+
+/* ============================================================
+ * 結合画像の上のパネルの箱（UmaStar の枠と、両ページの「対象外を薄くする」で使う）
+ * ============================================================ */
+// 上端はこれより大きくしない（0.373 にすると、実画像のパネルの上端より 0.05〜0.10 step 上になり、枠の上の辺がパネルの上の隙間に乗る）
+const FACTOR_FRAME_TOP_OVER_STEP = 0.295;
+const FACTOR_FRAME_BOTTOM_OVER_STEP = 0.42;
+const FACTOR_FRAME_LEFT_OVER_STEP = 0.67;
+const FACTOR_FRAME_GAP_OVER_STEP = 0.10;
+const FACTOR_FRAME_LINE_OVER_STEP = 0.05;
+const FACTOR_FRAME_STAR_FROM_OVER_PITCH = 0.20;
+const FACTOR_FRAME_STAR_TO_OVER_PITCH = 0.50;
+// 因子一覧（6人分。1列の札）の枠の太さは札の高さに対する比（札の間隔は札の高さの約1.25倍なので、2列の「行の間隔の 0.05」と同じ太さ）
+const FACTOR_FRAME_LINE_OVER_CARD = 0.0625;
+
+/**
+ * 1枚の画像の行の間隔（step。結合後の Canvas の座標）。測れなければ null。
+ * 同じ列で検出された行の中心 y の差のうち、いちばん小さい差の 1.5 倍以内のものの中央値
+ * （行が抜けたところは差が2倍になるので外す）。行の高さより小さい差は数えない。
+ */
+function factorFrameStepOf(g) {
+	if (!g || !g.rows || !(g.scale > 0)) return null;
+	const hs = g.rows.map(r => r.h * g.scale).sort((a, b) => a - b);
+	const minDiff = hs.length ? hs[hs.length >> 1] : 0;
+	const diffs = [];
+	[0, 1].forEach(col => {
+		const ys = g.rows.filter(r => r.col === col).map(r => (r.y + r.h / 2) * g.scale).sort((a, b) => a - b);
+		for (let i = 1; i < ys.length; i++) {
+			const d = ys[i] - ys[i - 1];
+			if (d > minDiff) diffs.push(d);
+		}
+	});
+	if (diffs.length === 0) return null;
+	const min = Math.min(...diffs);
+	const near = diffs.filter(d => d <= min * 1.5).sort((a, b) => a - b);
+	const mid = near.length >> 1;
+	return near.length % 2 ? near[mid] : (near[mid - 1] + near[mid]) / 2;
+}
+
+// 1つのパネルの縁（結合後の Canvas の座標）。colX＝名前の列の左端・pitch＝列の間隔・cy＝行の中心
+function factorFramePanelBox(colX, pitch, cy, step) {
+	return {
+		left: colX - FACTOR_FRAME_LEFT_OVER_STEP * step,
+		right: colX + pitch - (FACTOR_FRAME_LEFT_OVER_STEP + FACTOR_FRAME_GAP_OVER_STEP) * step,
+		top: cy - FACTOR_FRAME_TOP_OVER_STEP * step,
+		bottom: cy + FACTOR_FRAME_BOTTOM_OVER_STEP * step,
+		starFrom: colX + FACTOR_FRAME_STAR_FROM_OVER_PITCH * pitch,
+		starTo: colX + FACTOR_FRAME_STAR_TO_OVER_PITCH * pitch,
+		line: Math.max(2, Math.round(step * FACTOR_FRAME_LINE_OVER_STEP))
+	};
+}
+
+/* 因子一覧（6人分）の札の枠: 札の矩形そのものを囲む。★は札の中（右）にあるので、下の辺は切らない。
+ * card … detectRows6 の行の card（読み取りの画の px）。toX・toY … 読み取りの画の座標を結合の canvas の座標へ写す。k … 縦の倍率 */
+function factorFrameCardBox(card, toX, toY, k) {
+	const left = toX(card.x0), right = toX(card.x1), top = toY(card.a), bottom = toY(card.a + card.h);
+	return { left: left, right: right, top: top, bottom: bottom, starFrom: right, starTo: right,
+		line: Math.max(2, Math.round((bottom - top) * FACTOR_FRAME_LINE_OVER_CARD)), colX: left, cy: (top + bottom) / 2 };
+}
+
+/* ------------------------------------------------------------
+ * 対象外を薄くする: 読み取れたが対象に入っていないパネルに、白を重ねる。
+ * 覆うのは、名前が1つに決まった行だけ。読み取れなかった行・同点の行・対象の名前と1文字違いの行は覆わない
+ * （覆うと「読み取れた」と言うことになるため）。結合の後の画にだけ描く（前に描くと継ぎ目の判定が狂う）。
+ * ------------------------------------------------------------ */
+const STITCH_DIM_FILL = 'rgba(255, 255, 255, 0.45)';
+// 青・赤・緑のパネル（地に色がある）は覆わない。パネルの内側の画素の彩度の中央値がこれを超えたら色の地
+const STITCH_DIM_MAX_SAT = 60;
+function stitchDimColored(ctx, x, y, w, h) {
+	const d = ctx.getImageData(x, y, w, h).data, sats = [];
+	for (let i = 0; i < d.length; i += 4 * 7) sats.push(Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]));
+	sats.sort((a, b) => a - b);
+	return sats[sats.length >> 1] > STITCH_DIM_MAX_SAT;
+}
+/**
+ * 覆うパネルの箱（canvas の座標）と名前。[{ box, name }]
+ * d … { geometry, lines, sources: { 名前: [行の番号] } }（全部の名前での照合の結果）
+ * targets … 対象の名前。blocked … 覆わない行の rowKey の Set（判定で対象として使った行・除外の印の行）
+ * skip … 手で色を付けたパネル（{ box, c }）
+ */
+function stitchDimBoxes(canvas, d, targets, blocked, skip) {
+	const geo = d && d.geometry, lines = d && d.lines;
+	if (!geo || !lines || !d.sources) return [];
+	if (geo.some(g => g && g.rows && !g.list6 && !(g.columnXs && g.columnXs.length === 2 && g.columnXs[1] > g.columnXs[0]))) return [];
+	const want = Array.from(new Set((targets || []).map(n => normalizeText(n)).filter(Boolean)));
+	const wantSet = new Set(want);
+	const namesAt = {}, block = new Set(blocked || []);
+	Object.keys(d.sources).forEach(name => {
+		const n = normalizeText(name);
+		(d.sources[name] || []).forEach(i => {
+			const key = lines[i] && lines[i].rowKey;
+			if (!key) return;
+			if (!namesAt[key]) namesAt[key] = new Map();
+			namesAt[key].set(n, name);
+		});
+	});
+	// 読みが対象の名前と同じか1文字違いの行は覆わない
+	lines.forEach(l => {
+		if (!l || !l.rowKey || block.has(l.rowKey)) return;
+		const n = normalizeText(l.text);
+		if (n && want.some(t => Math.abs(t.length - n.length) <= 1 && levenshtein(n, t) <= 1)) block.add(l.rowKey);
+	});
+	const steps = geo.map(g => (g && g.list6) ? null : factorFrameStepOf(g));
+	const known = steps.filter(s => s > 0).sort((a, b) => a - b);
+	const fallbackStep = known.length ? known[known.length >> 1] : 0;
+	const placements = (canvas._factorList6 && canvas._factorList6.places) ? canvas._factorList6.places
+		: (canvas._sourcePlacements && canvas._sourcePlacements.length) ? canvas._sourcePlacements
+			: [{ fileIndex: 0, srcY0: 0, srcY1: canvas.height, outY0: 0 }];
+	// 同じパネルが2枚の画に写ると rowKey が2つになるので、置き場所ごとにまとめて決める（枠を置くときと同じ重なりの見方）
+	const spots = [];
+	[true, false].forEach(inRangeOnly => {
+		placements.forEach(p => {
+			const g = geo[p.fileIndex];
+			if (!g || !g.rows || !g.columnXs) return;
+			const step = steps[p.fileIndex] || fallbackStep;
+			if (!g.list6 && !step) return;
+			const pitch = g.list6 ? 0 : (g.columnXs[1] - g.columnXs[0]) * g.scale;
+			g.rows.forEach((row, rowIndex) => {
+				const cySrc = (row.y + row.h / 2) * g.scale;
+				if ((cySrc >= p.srcY0 && cySrc < p.srcY1) !== inRangeOnly) return;
+				let box, near;
+				if (g.list6) {
+					const k = p.k || 1;
+					box = factorFrameCardBox(row.card, x => x * g.scale * k, y => p.outY0 + (y * g.scale - p.srcY0) * k, k);
+					near = (box.bottom - box.top) / 2;
+				} else {
+					const colX = g.columnXs[row.col] * g.scale, cy = p.outY0 + (cySrc - p.srcY0);
+					box = Object.assign(factorFramePanelBox(colX, pitch, cy, step), { colX: colX, cy: cy });
+					near = step / 2;
+				}
+				if (box.cy < 0 || box.cy >= canvas.height) return;
+				let spot = spots.find(q => Math.abs(q.box.colX - box.colX) < near && Math.abs(q.box.cy - box.cy) < near);
+				if (!spot) { spot = { box: box, names: new Map(), block: false }; spots.push(spot); }
+				const key = p.fileIndex + ':' + rowIndex;
+				if (block.has(key)) spot.block = true;
+				if (namesAt[key]) namesAt[key].forEach((name, n) => { spot.names.set(n, name); if (wantSet.has(n)) spot.block = true; });
+			});
+		});
+	});
+	const ctx = canvas.getContext('2d', { willReadFrequently: true });
+	return spots.filter(q => {
+		if (q.block || q.names.size !== 1) return false;
+		if (skip && skip.some(m => UmaManualColor.sameBox(q.box, m.box))) return false;
+		const h = q.box.line / 2;
+		const x0 = Math.max(0, Math.round(q.box.left + h)), y0 = Math.max(0, Math.round(q.box.top + h));
+		const x1 = Math.min(canvas.width, Math.round(q.box.right - h)), y1 = Math.min(canvas.height, Math.round(q.box.bottom - h));
+		if (x1 <= x0 || y1 <= y0 || stitchDimColored(ctx, x0, y0, x1 - x0, y1 - y0)) return false;
+		q.rect = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+		return true;
+	}).map(q => ({ box: q.box, rect: q.rect, name: Array.from(q.names.values())[0] }));
+}
+// 覆いを描いた写し（元の canvas は変えない。Deck へ渡す画などは元のまま使う）。dx … 左を削った画に描くときの削った幅
+function stitchDimCopy(canvas, spots, dx) {
+	const c = document.createElement('canvas');
+	c.width = canvas.width;
+	c.height = canvas.height;
+	const ctx = c.getContext('2d', { willReadFrequently: true });
+	ctx.drawImage(canvas, 0, 0);
+	Object.assign(c, canvas);
+	ctx.fillStyle = STITCH_DIM_FILL;
+	(spots || []).forEach(q => ctx.fillRect(q.rect.x - (dx || 0), q.rect.y, q.rect.w, q.rect.h));
+	c._dimSpots = spots || [];
+	return c;
 }
