@@ -208,24 +208,30 @@
 		}
 		function tableTab(body) {
 			// 表は公開版と同じく、読んだ人を全員1つに並べる（親A・親Bの切り替えでは絞らない）
-			const who = imp.readIndexes(), labels = imp.labels();
-			const counts = model.counts(who), note = staleNote(), o = model.outputs();
+			const all = imp.readIndexes(), who = g('tableVisiblePersonIndexes')(all), labels = imp.labels();
+			const counts = model.counts(all), note = staleNote(), o = model.outputs();
 			const hit = (v) => v !== undefined;
-			const isB = (k) => k >= 3, both = who.some(isB) && who.some((k) => !isB(k)), total = who.length > 1;
-			const side = (k, i) => (both ? (isB(k) ? ' pb' : ' pa') + (isB(k) && !isB(who[i - 1]) ? ' bd' : '') : '');
+			const isB = (k) => k >= 3, mixed = (list) => list.some(isB) && list.some((k) => !isB(k)), total = who.length > 1;
+			const side = (list, i) => (mixed(list) ? (isB(list[i]) ? ' pb' : ' pa') + (isB(list[i]) && !isB(list[i - 1]) ? ' bd' : '') : '');
+			// 列を隠す切り替え（今の画面の状態をそのまま使う）
+			const shownSet = (s) => who.some((k) => Math.floor(k / 3) === s);
+			const setToggle = mixed(all) ? [0, 1].map((s) => kit.button((shownSet(s) ? '✓ ' : '') + imp.setLabel(s), 'sx-set ' + (s ? 'b' : 'a'), () => {
+				if (shownSet(s) && !shownSet(1 - s)) { shell.toast('少なくとも一方のセットは表示してください'); return; }
+				g('toggleTableSet')(s); update();
+			}, { 'aria-pressed': String(shownSet(s)), 'data-set': s })) : [];
 			// ハイライトは1人1行（6人でも因子の名前が読める幅を残す）
 			const help = kit.button('?', 'sx-help', () => popInfo(), { 'aria-label': 'ハイライトの補足を見る' });
 			const hi = h('table', { class: 'spi-t sx-hi' }, h('thead', {}, h('tr', {}, h('th', {}, 'ハイライト', help), h('th', {}, 'sp70緑'), h('th', {}, '緑'))),
-				h('tbody', {}, who.map((k, i) => {
+				h('tbody', {}, all.map((k, i) => {
 					const c = counts[i];
 					const lists = c.lists.filter((x) => x[1]).map(([name, l]) => h('div', {}, name + '：', l.items.map((x) => h('i', { title: x.text }, x.text)), l.more ? h('i', {}, '他') : null));
-					return [h('tr', { class: side(k, i).trim() }, h('td', {}, labels[k]), h('td', {}, c.sp70 + '/' + c.sp70Max), h('td', {}, c.green + '/' + c.greenMax)),
-						lists.length ? h('tr', { class: 'fl' + side(k, i) }, h('td', { colspan: 3 }, lists)) : null];
+					return [h('tr', { class: side(all, i).trim() }, h('td', {}, labels[k]), h('td', {}, c.sp70 + '/' + c.sp70Max), h('td', {}, c.green + '/' + c.greenMax)),
+						lists.length ? h('tr', { class: 'fl' + side(all, i) }, h('td', { colspan: 3 }, lists)) : null];
 				}).flat().filter(Boolean)));
 			const out = h('div', {}), hits = h('div', { class: 'sx-hits' });
 			const draw = () => {
 				const rows = model.rows(who).map((r) => Object.assign(r, { total: r.vals.reduce((a, v) => a + (typeof v === 'number' ? v : 0), 0), any: r.vals.some(hit) }));
-				const anyAll = new Set(model.rows(who).filter((r) => r.vals.some(hit)).map((r) => r.name));
+				const anyAll = new Set(model.rows(all).filter((r) => r.vals.some(hit)).map((r) => r.name));
 				const key = (s) => s.normalize('NFKC').toLowerCase();
 				const show = rows.filter((r) => (!st.q || key(r.name).includes(key(st.q))) && (st.filter === 'all' || (st.filter === 'found' ? r.any : st.filter === 'miss' ? !anyAll.has(r.name) : !r.any)));
 				// レース因子・その他因子はスキルと分け、並べ替えても組は混ぜない
@@ -234,9 +240,9 @@
 				model.count(hits, who, show, st);
 				const dense = who.length + (total ? 1 : 0) >= 5;
 				const headOf = (r) => (r.group === 'race' ? 'レース因子' : r.group === 'other' ? 'その他因子' : show.some((x) => x.group === 'race') ? 'スキル' : '');
-				out.replaceChildren(h('table', { class: 'spi-t sx-rt' + (dense ? ' dense' : '') }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map((k, i) => h('th', { class: side(k, i).trim() }, labels[k], h('small', {}, String(rows.filter((r) => hit(r.vals[i])).length)))), total ? h('th', { class: 'sum' }, '★合計') : null)),
+				out.replaceChildren(h('table', { class: 'spi-t sx-rt' + (dense ? ' dense' : '') }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map((k, i) => h('th', { class: side(who, i).trim() }, labels[k], h('small', {}, String(rows.filter((r) => hit(r.vals[i])).length)))), total ? h('th', { class: 'sum' }, '★合計') : null)),
 					h('tbody', {}, show.map((r, n) => [headOf(r) && (!n || show[n - 1].group !== r.group) ? h('tr', { class: 'grp' }, h('td', { colspan: span }, headOf(r))) : null, h('tr', { class: r.group === 'skill' ? '' : 'fac' }, h('td', { title: r.name }, h('i', { class: 'sx-mk k-' + (r.kind || '') }, r.kind && MARKS[r.kind] ? MARKS[r.kind][0] : ''), r.name),
-						r.vals.map((v, i) => h('td', { class: (v === null ? 'q' : 's' + (v || 0)) + side(who[i], i) }, v === null ? '?' : v ? String(v) : '')), total ? h('td', { class: 'sum' }, String(r.total)) : null)]).flat().filter(Boolean))));
+						r.vals.map((v, i) => h('td', { class: (v === null ? 'q' : 's' + (v || 0)) + side(who, i) }, v === null ? '?' : v ? String(v) : '')), total ? h('td', { class: 'sum' }, String(r.total)) : null)]).flat().filter(Boolean))));
 				if (!show.length) out.append(h('p', { class: 'spi-none' }, '該当するスキルが見つかりません'));
 			};
 			const search = h('input', { class: 'u-input', type: 'search', placeholder: 'スキル名で絞り込む…', 'aria-label': 'スキル名で絞り込む', value: st.q, oninput: (e) => { st.q = e.target.value.trim(); draw(); } });
@@ -245,11 +251,11 @@
 				kit.seg([['equivalence', '実質' + model.green59Max() + '種（既定）'], ['individual', '59種個別']], model.countMode(), (v) => { model.setCountMode(v); update(); }, 'wide'),
 				search,
 				kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], st.filter === 'miss' ? 'none' : st.filter, (v) => { st.filter = v; update(); }, 'wide'),
-				hits,
+				h('div', { class: 'sx-cnt' }, setToggle, hits),
 				kit.seg([['list', 'リスト順'], ['total', '★の多い順']], st.sort, (v) => { st.sort = v; update(); }, 'wide'),
 				out,
 				h('div', { class: 'spi-two' },
-					kit.button(who.length <= 1 ? '★の数をコピー' : '★の数をコピー（' + who.length + '列）', 'u-btn', () => model.copyStars()),
+					kit.button(all.length <= 1 ? '★の数をコピー' : '★の数をコピー（' + all.length + '列）', 'u-btn', () => model.copyStars()),
 					o.melopA ? kit.button('めろっぷ用（' + imp.setLabel(0) + '）', 'u-btn mA', () => model.copyMelop(0)) : null,
 					o.melopB ? kit.button('めろっぷ用（' + imp.setLabel(1) + '）', 'u-btn mB', () => model.copyMelop(1)) : null,
 					o.score ? kit.button('スコア計算機用', 'u-btn', () => model.copyScore()) : null,
@@ -266,7 +272,7 @@
 			if (!has) st.tab = 'img';
 			const cur = stitchOf(st.set), all = imp.readIndexes(), L = has ? model.rows(all) : [];
 			const unsent = model.deckSets().map((s) => s.set);
-			const key = JSON.stringify([sets, st.set, st.tab, st.filter, st.sort, staleNote(), cur ? [cur.src, cur.error, cur.warnings, cur.comments.map((c) => c.label)] : null, imp.stitchState(), !!videoImg(st.set), settingsKey(), model.countMode(), model.outputs(), L.map((r) => r.vals.map((v) => (v === undefined ? '-' : v))), L.length]);
+			const key = JSON.stringify([sets, st.set, st.tab, st.filter, st.sort, staleNote(), cur ? [cur.src, cur.error, cur.warnings, cur.comments.map((c) => c.label)] : null, imp.stitchState(), !!videoImg(st.set), settingsKey(), model.countMode(), model.outputs(), g('tableVisiblePersonIndexes')(all), L.map((r) => r.vals.map((v) => (v === undefined ? '-' : v))), L.length]);
 			kit.keyed(res.main, key, () => {
 				if (has) {
 					const got = L.filter((r) => r.vals.some((v) => v !== undefined)).length;
@@ -283,7 +289,9 @@
 			// 照合結果のタブには親A・親Bの切り替えが無いので、登録していないセットのボタンを全部出す
 			kit.keyed(res.act, JSON.stringify([st.set, st.tab, unsent, has]), () => {
 				if (!has) { res.act.append(kit.button('OCR をすると Deck に登録できます', 'u-btn', null, { disabled: true })); return; }
-				unsent.filter((s) => st.tab === 'tbl' || s === st.set).forEach((s) => res.act.append(kit.button('Deck (αテスト)に登録する' + (setsNow().length > 1 ? '（' + imp.setLabel(s) + '）' : ''), 'u-btn p', () => model.deckSend(s), { 'data-deck': s })));
+				const list = unsent.filter((s) => st.tab === 'tbl' || s === st.set);
+				// 2つ並ぶときは、セットの名前の前で改行する
+				list.forEach((s) => res.act.append(kit.button('Deck (αテスト)に登録する' + (setsNow().length > 1 ? (list.length > 1 ? '\n' : '') + '（' + imp.setLabel(s) + '）' : ''), 'u-btn p', () => model.deckSend(s), { 'data-deck': s })));
 			});
 			saveName.sync(res.main.contains(saveName.node));
 			res.sent.hidden = !document.querySelector('#deck-alpha-send-note .dads-band, #deck-alpha-send-note .dads-fail');

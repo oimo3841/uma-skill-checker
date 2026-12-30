@@ -84,6 +84,26 @@
 .sx-res .sx-rt th:first-child,.sx-res .sx-rt td:first-child{width:auto;padding:0 3px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sx-res .sx-rt th:not(:first-child){width:16.67%}
 .sx-res .sx-rt td{height:23px}
+/* ★の濃さと、名前の前の印の色（公開版と同じ） */
+.sx-res .sx-rt td.s1{background:var(--exam-heat-1);color:var(--exam-heat-ink-1)}
+.sx-res .sx-rt td.s2{background:var(--exam-heat-2);color:var(--exam-heat-ink-2)}
+.sx-res .sx-rt td.s3{background:var(--exam-heat-3);color:var(--exam-heat-ink-3)}
+.sx-res .sx-mk.k-sp70{color:var(--color-star)}
+.sx-res .sx-mk.k-green{color:var(--color-mark-green)}
+.sx-res .sx-mk.k-plain{color:var(--color-mark-plain)}
+.sx-res .sx-mk.k-factor{color:var(--color-mark-factor)}
+.sx-res .sx-mk.k-gene{color:var(--color-mark-gene)}
+/* 列を隠す切り替えは、件数の行の左に置く */
+.sx-cnt{display:flex;align-items:center;gap:6px}
+.sx-cnt .sx-hits{margin-left:auto}
+.sx-set{height:26px;padding:0 8px;border:1px solid var(--color-line);background:var(--color-sunken);font-size:11px;font-weight:700;color:var(--color-subink)}
+.sx-set[aria-pressed=true]{background:var(--color-surface);color:var(--color-ink)}
+.sx-set.a[aria-pressed=true]{border:2px solid var(--color-parent-a)}
+.sx-set.b[aria-pressed=true]{border:2px solid var(--color-parent-b)}
+/* Deck の登録は2つでも1段に並べる */
+.sx-res .spi-act{display:flex;gap:6px}
+.sx-res .spi-act>.u-btn{flex:1;min-width:0;white-space:normal;justify-content:center;text-align:center}
+.sx-res .spi-act:has(>.u-btn+.u-btn)>.u-btn{padding:0 4px;font-size:12px;line-height:1.35;white-space:pre-line}
 .sx-res .sx-rt th:not(:first-child),.sx-res .sx-rt td:not(:first-child){padding:0 1px}
 .sx-res .sx-rt.dense{font-size:10px;line-height:13px}
 .sx-res .sx-rt.dense th:not(:first-child){width:30px}
