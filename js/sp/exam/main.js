@@ -14,7 +14,9 @@
 		// 借りた帯は今のページの CSS で出る。登録のボタンは小窓の側にあるので隠し、色と形はこの画面に合わせる（今の画面に戻すと効かない）
 		const css = document.createElement('style');
 		css.id = 'spx-lent-style';
-		css.textContent = '#sp-root > #deck-alpha-send-note{margin:0;min-width:0;--uma-control:var(--color-selected);--uma-control-text:var(--color-selected-ink);--uma-control-border:var(--color-line);--uma-surface:var(--color-surface);--uma-text:var(--color-ink);' +
+		// 借りた部品の主なボタン（保存など）は、この画面の色に合わせる
+		css.textContent = '#sp-root > [data-pc-lent]{--uma-control:var(--color-selected);--uma-control-hover:var(--color-selected);--uma-control-text:var(--color-selected-ink);--uma-control-edge:var(--color-selected);--uma-control-rim:0 0 0 0 transparent}' +
+			'#sp-root > #deck-alpha-send-note{margin:0;min-width:0;--uma-control:var(--color-selected);--uma-control-text:var(--color-selected-ink);--uma-control-border:var(--color-line);--uma-surface:var(--color-surface);--uma-text:var(--color-ink);' +
 			'--uma-success-bg:var(--color-surface);--uma-success-text:var(--color-ink);--color-green-200:var(--zone-factor-line);--uma-warn-bg:var(--color-surface);--uma-warn-text:var(--color-short);--uma-warn-border:var(--color-short);--uma-r-lg:0;--uma-r-md:0}' +
 			'#sp-root > #deck-alpha-send-note > #deck-alpha-send-btn{display:none!important}#sp-root > #deck-alpha-send-note .dads-band{margin:0;padding:6px 8px}#sp-root > #deck-alpha-send-note .dads-band p{white-space:normal}#sp-root > #deck-alpha-send-note .dads-acts button{min-height:44px}';
 		document.head.append(css);
@@ -40,10 +42,10 @@
 	}
 
 	async function mount(ctx) {
-		await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/exam/names.js', 'js/pc/exam/model.js']);
+		await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/exam/names.js', 'js/pc/exam/model.js']);
 		const shell = ctx.shell, bridge = ctx.bridge, g = (n) => bridge.get(n), kit = UmaPc.imp.view, h = kit.h;
 		const imp = UmaPc.imp.createModel(bridge), model = UmaPc.exam.createModel(bridge);
-		const st = { set: 0, tab: 'img', filter: 'all', q: '', sort: 'list', busy: false, asked: false };
+		const st = { set: 0, tab: 'img', filter: 'all', q: '', sort: 'list', busy: false, asked: false, seen: new Set() };
 		let res = null;   // 開いている結果の小窓の置き場
 		model.loadCounts();
 		ctx.body.classList.add('sx');
@@ -140,12 +142,35 @@
 
 		/* ---- 結果の小窓 ---- */
 		const staleNote = () => (imp.hasResult() ? model.staleNote() : '');
+		/* 動画から作った結合画像は今の画面の欄にある。結果の小窓の中に、そのまま置く（保存・「画像を更新」もその欄のもの） */
+		const videoImg = (s) => document.querySelector('#personset-' + g('PERSON_SETS')[s].id + '-wrap .video-result img');
+		const hasVideo = () => !!(videoImg(0) || videoImg(1));
+		const vlender = kit.lender(shell, () => imp.openTab('list'));
+		function videoSync() {
+			const list = [];
+			if (UmaPc.form() === 'sp' && res && res.video && res.video.isConnected && videoImg(st.set)) {
+				const w = imp.setWrap(st.set);
+				if (w.hidden) { w.hidden = false; w.classList.remove('hidden'); }
+				list.push({ el: w, place: res.video, kind: 'set' });
+			}
+			vlender.sync(list);
+		}
+		/** 動画の取り込みが終わったら、中を確かめられるように結果の小窓を開く */
+		function videoArrived(busy) {
+			if (busy) return;
+			const s = [0, 1].find((i) => { const img = videoImg(i); return img && !st.seen.has(img.src); });
+			[0, 1].forEach((i) => { const img = videoImg(i); if (img) st.seen.add(img.src); });
+			if (s === undefined || res || !ctx.body.clientWidth || shell.root.querySelector('#pop:not([hidden])')) return;
+			st.set = s;
+			st.tab = 'img';
+			openResult();
+		}
 		const stitchOf = (s) => imp.stitches().find((x) => x.id === g('PERSON_SETS')[s].id) || imp.stitches().find((x) => !x.id);
 		function setsNow() {
 			const who = imp.readIndexes(), stitched = imp.stitches().map((x) => x.id);
-			return [0, 1].filter((s) => who.some((k) => Math.floor(k / 3) === s) || stitched.includes(g('PERSON_SETS')[s].id));
+			return [0, 1].filter((s) => who.some((k) => Math.floor(k / 3) === s) || stitched.includes(g('PERSON_SETS')[s].id) || videoImg(s));
 		}
-		const hasOutput = () => imp.hasResult() || imp.stitches().length > 0;
+		const hasOutput = () => imp.hasResult() || imp.stitches().length > 0 || hasVideo();
 
 		function zoom(src) {
 			shell.openPop('結合画像', (box) => { box.append(h('div', { class: 'spi-zoom' }, h('img', { alt: '結合画像', src: src }))); box.parentNode.classList.add('spi-full'); }, () => { closing(); setTimeout(openResult, 0); });
@@ -160,7 +185,9 @@
 		function imageTab(body) {
 			const cur = stitchOf(st.set), note = staleNote();
 			if (note) body.append(h('div', { class: 'spi-warn' }, note));
+			if (videoImg(st.set)) body.append(res.video = h('div', { class: 'spi-vres' }));
 			if (!cur || !cur.src) {
+				if (res.video) return;
 				body.append(h('div', { class: 'spi-none' }, cur && cur.error ? h('span', { class: 'spi-warn' }, cur.error) : kit.button('結合画像を作る', 'u-btn p', async () => { await g('runImageStitching')(); imp.changed(); }, { disabled: !imp.anyImages() })));
 				return;
 			}
@@ -215,7 +242,7 @@
 			if (!has) st.tab = 'img';
 			const cur = stitchOf(st.set), all = imp.readIndexes(), L = has ? model.rows(all) : [];
 			const unsent = model.deckSets().map((s) => s.set);
-			const key = JSON.stringify([sets, st.set, st.tab, st.filter, st.sort, staleNote(), cur ? [cur.src, cur.error, cur.warnings, cur.comments.map((c) => c.label)] : null, imp.stitchState(), settingsKey(), model.countMode(), model.outputs(), L.map((r) => r.vals.map((v) => (v === undefined ? '-' : v))), L.length]);
+			const key = JSON.stringify([sets, st.set, st.tab, st.filter, st.sort, staleNote(), cur ? [cur.src, cur.error, cur.warnings, cur.comments.map((c) => c.label)] : null, imp.stitchState(), !!videoImg(st.set), settingsKey(), model.countMode(), model.outputs(), L.map((r) => r.vals.map((v) => (v === undefined ? '-' : v))), L.length]);
 			kit.keyed(res.main, key, () => {
 				if (has) {
 					const got = L.filter((r) => r.vals.some((v) => v !== undefined)).length;
@@ -225,7 +252,8 @@
 				if (sets.length > 1) res.main.append(kit.seg(sets.map((s) => [s, imp.setLabel(s)]), st.set, (s) => { st.set = s; update(); }, 'wide'));
 				res.main.append(h('div', { class: 'spi-tabs' }, kit.button('結合画像', '', () => { st.tab = 'img'; update(); }, { 'aria-pressed': String(st.tab === 'img') }),
 					kit.button('照合結果', '', () => { st.tab = 'tbl'; st.filter = 'all'; update(); }, { 'aria-pressed': String(st.tab === 'tbl'), disabled: !has })));
-				const body = h('div', { class: 'spi-body' });
+				res.video = null;
+				const body = h('div', { class: 'spi-body ' + st.tab });
 				res.main.append(body);
 				(st.tab === 'img' ? imageTab : tableTab)(body);
 			});
@@ -239,6 +267,7 @@
 			if (!res) return;
 			const r = res;
 			res = null;
+			videoSync();
 			if (r.back) r.back();
 			r.pop.classList.remove('spi-full');
 		}
@@ -251,9 +280,10 @@
 				const pop = box.parentNode;
 				pop.classList.add('spi-full');
 				const note = document.getElementById('deck-alpha-send-note');
-				res = { main: main, sent: sent, act: act, pop: pop, back: note ? shell.borrow(note, sent) : null };
+				res = { main: main, sent: sent, act: act, pop: pop, video: null, back: note ? shell.borrow(note, sent) : null };
 			}, closing);
 			drawResult();
+			videoSync();
 		}
 
 		/* ---- 画像を選ぶ部品の上に対象スキル、下に設定と「結果を見る」を足す ---- */
@@ -278,8 +308,10 @@
 		function update() {
 			if (res && !res.main.isConnected) closing();
 			drawResult();
+			videoSync();
 			drawConf();
 			if (!root.isConnected) return;
+			videoArrived(imp.busy().busy);
 			drawTarget();
 			see.hidden = !hasOutput();
 		}

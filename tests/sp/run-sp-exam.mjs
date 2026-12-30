@@ -1,12 +1,15 @@
-// スマホ版の UmaExam の検査。使い方: node tests/sp/run-sp-exam.mjs --part=settings|read [--shots=出力フォルダ]
+// スマホ版の UmaExam の検査。使い方: node tests/sp/run-sp-exam.mjs --part=settings|read|video [--shots=出力フォルダ]
 // settings：同じ操作を今の画面と新しい画面でして、対象スキルの数・一覧・コピーの文・保存した中身が同じになるか。大きさと明暗のはみ出し。印が切なら今の画面のまま。
 // read：同じ画像を読んで、照合・結合画像・コピー・Deck への登録が同じになるか。画像は test-images/ の実物（Git に入れない。UMA_PC_IMPORT_SETS でも渡せる）。
+// video：作り物の動画を取り込んで、結合画像と枠に入る枚数が今の画面と同じになり、結果の小窓の中に出るか。
 // test:visual と同じロックを取る。
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
+import { SYNTH85 } from '../visual/blocks-100.mjs';
+import { FACTOR } from '../visual/blocks-189.mjs';
 
 const arg = (n) => (process.argv.find((a) => a.startsWith('--' + n + '=')) || '').slice(n.length + 3);
 const part = arg('part') || 'settings', shots = arg('shots');
@@ -176,7 +179,12 @@ async function readPart() {
 		for (const i of document.querySelectorAll('#stitch-result-content img')) png.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(i.src)).arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join(''));
 		return { png: png, copy: document.getElementById('copy-data').value, list: resultSkillList().slice(), read: personResults.map((r) => r && { found: [...r.detectedSkills].sort(), stars: Object.entries(r.skillStars).sort() }), found: [1, 2, 3, 4, 5, 6].map((k) => { const e = document.getElementById('stat-found-' + k); return e ? e.textContent : null; }) };
 	});
-	const parents = (p) => p.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((x) => { const y = Object.assign({}, x); delete y.id; delete y.date; delete y.img; delete y.edited; return y; }); });
+	const parents = (p) => p.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((x) => { const y = Object.assign({}, x); delete y.id; delete y.date; delete y.img; delete y.edited; delete y.mark; return y; }); });
+	// 「めろっぷ！拡張」は読み取りの前に入れる（今の画面と同じく、読んだあとで専用のコピーが出る）
+	await R('.sx-confbtn').click();
+	await R('.sx-conf label').filter({ hasText: 'めろっぷ！拡張' }).locator('input').check();
+	await R('#pop .x').click();
+	await o.page.evaluate(() => setMelopMode(true));
 	for (const [k, f] of PICK) {
 		const [ch] = await Promise.all([n.page.waitForEvent('filechooser'), R(`.spi .slot[data-slot="${k}"]`).click()]);
 		await ch.setFiles(f);
@@ -222,15 +230,17 @@ async function readPart() {
 	await R('.sx-res .spi-body button:text-is("★の数をコピー（3列）")').click();
 	await n.page.waitForTimeout(300);
 	check((await n.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n') === a.copy, '「★の数をコピー」の中身が今の画面と同じ');
-	await R('.sx-res .spi-body label').filter({ hasText: 'めろっぷ！拡張' }).locator('input').check();
-	await o.page.evaluate(() => setMelopMode(true));
-	await n.page.waitForTimeout(500);
 	await R('.sx-res .spi-body button:text-is("めろっぷ用（親Aセット）")').click();
 	await n.page.waitForTimeout(500);
 	const mn = await n.page.evaluate(() => navigator.clipboard.readText());
 	await o.page.evaluate(() => copyMelopSet(0));
 	await o.page.waitForTimeout(500);
 	check(mn.length > 10 && (await o.page.evaluate(() => navigator.clipboard.readText())) === mn, '「めろっぷ用」の中身が今の画面と同じ', mn.slice(0, 120));
+
+	/* 数え方は元に戻す（数え方を変えた結果は、今の画面と同じく OCR からやり直し） */
+	await R('.sx-res .spi-body button:text-is("実質53種（既定）")').click();
+	await o.page.evaluate(() => setCountMode('equivalence'));
+	await n.page.waitForTimeout(400);
 
 	/* 結合画像の設定を変えて「画像を更新」 */
 	await R('.spi-tabs button:text-is("結合画像")').click();
@@ -259,7 +269,8 @@ async function readPart() {
 	await n.page.waitForFunction(() => document.querySelector('.dads-band'), null, { timeout: 30000 });
 	await n.page.waitForTimeout(900);
 	const pa = await parents(o.page), pb = await parents(n.page);
-	check(pa.length === 1 && eq(pa, pb), 'Deck に登録した親の中身が、今の画面で登録したものと同じ', [pa, pb]);
+	const diff = (x, y, at) => (eq(x, y) ? [] : x && y && typeof x === 'object' && typeof y === 'object' ? [...new Set([...Object.keys(x), ...Object.keys(y)])].flatMap((k) => diff(x[k], y[k], at + '.' + k)) : [[at, x, y]]);
+	check(pa.length === 1 && eq(pa, pb), 'Deck に登録した親の中身が、今の画面で登録したものと同じ', diff(pa, pb, ''));
 	await shot(n, '390-res-sent');
 	check(await n.page.locator('.dads-band [data-undo]').isVisible(), '登録の帯が出て、取り消せる');
 	await n.page.locator('.dads-band [data-undo]').click();
@@ -298,8 +309,48 @@ async function readPart() {
 	check(o.errors.length + n.errors.length === 0, 'エラー0', o.errors.concat(n.errors).slice(0, 4));
 }
 
+async function videoPart() {
+	const o = await open(false), n = await open(true), R = n.R;
+	const dummy = [{ name: 'a.mp4', mimeType: 'video/mp4', buffer: Buffer.from('x') }];
+	const choose = async (x, click) => { const [ch] = await Promise.all([x.page.waitForEvent('filechooser'), click()]); await ch.setFiles(dummy); };
+	const hashOf = (p) => p.evaluate(async () => {
+		const img = document.querySelector('#personset-A-wrap .video-result img');
+		if (!img) return null;
+		await img.decode();
+		return [img.naturalWidth, img.naturalHeight, Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(img.src)).arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join('')];
+	});
+	const idle = async (p) => { await p.waitForTimeout(500); await p.waitForFunction(() => !busyBtnId && !stitchInProgress && !stitchRefreshBusy && !videoBusy, null, { timeout: 200000, polling: 300 }); await p.waitForTimeout(1200); };
+	// 動画の中身を、作り物の画に差し替える（どちらの画面も同じもの）
+	for (const x of [o, n]) {
+		for (const c of [SYNTH85, FACTOR]) await x.page.addScriptTag({ content: c });
+		await x.page.evaluate(() => { window.UmaVideoFrames = Object.assign({}, window.UmaVideoFrames, { openSource: async () => window.__fl.src1() }); });
+	}
+	await R('.spi-h .u-seg button:text-is("動画")').click();
+	await n.page.waitForTimeout(600);
+	// 今の画面は ② を開く（お知らせは閉じる）
+	await o.page.evaluate(() => { if (uiNoticeOpen) closeUiNotice(); selectStepTab(2); setUploadMode('video'); });
+	await choose(o, () => o.page.click('#personset-A-wrap .video-pick-btn'));
+	await choose(n, () => R('[data-video="0"]').click());
+	await idle(o.page); await idle(n.page);
+	const [a, b] = [await hashOf(o.page), await hashOf(n.page)];
+	check(!!a && eq(a, b), '動画から作った画像が、今の画面と同じ', [a, b]);
+	const files = await Promise.all([o, n].map((x) => x.page.evaluate(() => persons.map((p) => p.files.length))));
+	check(files[0][0] > 0 && eq(files[0], files[1]), '動画から各人の枠に入った枚数が同じ', files);
+	check(await R('.sx-res').isVisible() && await n.page.locator('.video-result img').isVisible(), '取り込みが終わると小窓が開き、動画の結合画像が見える', await R('.spi-vres').count());
+	await shot(n, '390-video-res');
+	check(await n.page.locator('.video-result a.video-dl-btn').isVisible() && await n.page.locator('[data-video-refresh]').count() > 0, '保存と「画像を更新」が小窓の中にある');
+	await R('#pop .x').click();
+	await n.page.waitForTimeout(600);
+	const main = await n.page.evaluate(() => ({ inScroll: !!UmaPc.shells.sp.root.querySelector('.spi-scroll .video-result'), slot: document.querySelector('#personset-A-wrap').getAttribute('slot') }));
+	check(!main.inScroll && main.slot === null && await R('.sx-see button').isVisible(), '閉じると画像は元の欄に戻り、画面の縦には置かれず、「結果を見る」が出る', main);
+	const f = await fits(n.page);
+	check(f.x <= 0 && f.wide.length === 0 && f.barBottom <= f.h, `動画を取り込んだあとも、はみ出さない（中で送る長さ ${f.rest}px）`, f);
+	await shot(n, '390-video-done');
+	check(o.errors.length + n.errors.length === 0, 'エラー0', o.errors.concat(n.errors).slice(0, 4));
+}
+
 try {
-	await (part === 'read' ? readPart() : settingsPart());
+	await (part === 'read' ? readPart() : part === 'video' ? videoPart() : settingsPart());
 } catch (e) { check(false, '途中で止まった', String(e.stack || e).slice(0, 900)); }
 clearTimeout(limit);
 await browser.close();
