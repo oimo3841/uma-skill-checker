@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
+import { closeNews } from '../pc/lib/news.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
 
 const shots = (process.argv.find((a) => a.startsWith('--shots=')) || '').slice(8);
@@ -22,7 +23,7 @@ try {
 	page.on('pageerror', (e) => errors.push(e.stack || String(e)));
 	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 	const rest = (ms) => page.waitForTimeout(ms || 150);
-	const up = () => page.waitForFunction(() => window.UmaPc && UmaPc.shells.sp && UmaPc.shells.sp.root && UmaPc.shells.sp.root.querySelector('.us-stp button'), null, { timeout: 60000 });
+	const up = async () => { await page.waitForFunction(() => window.UmaPc && UmaPc.shells.sp && UmaPc.shells.sp.root && UmaPc.shells.sp.root.querySelector('.us-stp button'), null, { timeout: 60000 }); await closeNews(page); };
 	await page.goto(server.base + '/special.html', { waitUntil: 'load' });
 	await up();
 	await rest(500);
@@ -154,20 +155,13 @@ try {
 	}
 	await click('#us-pan [data-a="close"]');
 	check(await head() === '', '欄の × で閉じる', await head());
-	for (const [n, q] of [['skill', '.us-pg [data-a="sk"]'], ['total', '[data-a="total"]'], ['use', '[data-a="use"]'], ['sets', '[data-a="sets"]'], ['fx', '[data-a="fxs"]'], ['status', '[data-a="stp"]'], ['reset', '.us-tl [data-a="reset"]']]) {
+	for (const [n, q] of [['skill', '.us-pg [data-a="sk"]'], ['total', '[data-a="total"]'], ['use', '[data-a="use"]'], ['sets', '[data-a="sets"]'], ['fx', '[data-a="fxs"]'], ['status', '[data-a="stp"]'], ['reset', '.us-tl [data-a="reset"]'], ['evo', '.us-tl [data-a="evo"]']]) {
 		if (await S(q).first().isDisabled()) continue;
 		await click(q); await rest(300);
 		check(await head() !== '', '小窓が開く：' + n);
 		await shot('pop-' + n);
 		await page.goBack(); await rest(300);
 		check(await head() === '', '「戻る」で閉じる：' + n, await head());
-	}
-	// 進化は、今の画面の進化の画面をそのまま使う
-	if (!(await S('.us-tl [data-a="evo"]').first().isDisabled())) {
-		await click('.us-tl [data-a="evo"]'); await rest(900);
-		check(await page.locator('[data-usd-el="evo-sheet"]').isVisible(), '小窓が開く：evo');
-		await page.locator('[data-usd-el="evo-close"]').click(); await rest(600);
-		check(await page.locator('[data-usd-el="evo-sheet"]').count() === 0 || !(await page.locator('[data-usd-el="evo-sheet"]').isVisible()), '「閉じる」で閉じる：evo');
 	}
 	await click('[data-a="step"][data-v="2"]');
 	for (const [n, q] of [['osu', '.us-tl [data-a="osu"]'], ['fcard', '.us-lu [data-a="fcard"]'], ['uq', '.us-tl [data-a="uq"]'], ['plv', '.us-tl [data-a="plv"]']]) {

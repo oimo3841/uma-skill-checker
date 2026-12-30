@@ -30,8 +30,7 @@
 		}
 		/** 条件つきの取得は、開いて見せたら確かめた扱いにする（今の画面の小窓と同じ。中身は変えない） */
 		function seen(k) {
-			const e = list('acquireEvents').find((x) => (k === undefined || x.memberKey === k) && x.unseen);
-			if (e) T.bridge.roster.ops.setAcquirePick(e.eventKey, e.stage);
+			if (list('acquireEvents').some((x) => (k === undefined || x.memberKey === k) && x.unseen)) T.bridge.roster.ops.markAcquireSeen();
 		}
 		const label = (k) => (k === 0 ? '育成ウマ娘' : (T.D.members.find((m) => m.key === k) || {}).shortLabel || k);
 		/** まとめて選ぶ一覧（編成の並びの順。イベントの無い人は出さない） */

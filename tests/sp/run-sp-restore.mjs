@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
+import { closeNews } from '../pc/lib/news.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
 
 const shots = (process.argv.find((a) => a.startsWith('--shots=')) || '').slice(8);
@@ -26,6 +27,7 @@ try {
 	const rest = (ms) => page.waitForTimeout(ms || 300);
 	await page.goto(server.base + '/special.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => window.UmaPc && UmaPc.shells.sp && UmaPc.shells.sp.root && UmaPc.shells.sp.root.querySelector('.us-stp button'), null, { timeout: 60000 });
+	await closeNews(page);
 	await rest(800);
 	const shot = async (name) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await rest(350); await page.screenshot({ path: path.join(shots, name + '.png') }); } };
 	const S = (q) => page.locator('#sp-root').locator(q);
@@ -102,11 +104,10 @@ try {
 	if (await S('[data-a="evo"]').first().isEnabled()) {
 		await S('[data-a="evo"]').first().click();
 		await rest(1200);
-		const t = await page.evaluate(() => { const e = document.querySelector('[data-usd-el="evo-sheet"]'); return e ? e.innerText : ''; });
-		check(t.length > 20 && await onTop('[data-usd-el="evo-sheet"] label'), '進化は今の画面の進化の画面が上に出る', t.slice(0, 120));
+		const t = await popText();
+		check(/進化スキル \d+／\d+/.test(t) && await S('#us-pan [data-a="evp"], #us-pan [data-a="evq"]').count() > 0, '進化の欄に選ぶ所が出る', t.slice(0, 200));
 		await shot('390-evo');
-		await page.evaluate(() => { const b = document.querySelector('[data-usd-el="evo-close"]'); if (b) b.click(); });
-		await rest(600);
+		await back();
 	} else check(false, '進化のボタンが押せる');
 	/* 実装前の印（今のデータに無ければ、1枚を先の日付にして見る） */
 	await click('.us-mh[data-a="card"][data-v="0"]');
@@ -140,30 +141,35 @@ try {
 	await click('[data-a="add"]');
 	check(await S('[data-a="impset"]').isEnabled(), '「スクショで追加」が押せる');
 	await click('[data-a="impset"]');
-	check(await onTop('#skillset-guide-pick'), '撮影ガイドが新しい画面の上に出る');
+	check(await S('#us-pan .us-guide').isVisible(), '撮る画面の見本が出る');
 	await shot('390-shot-guide');
 	const before = await page.evaluate(() => (UmaPc.bridge.sets.getCurrent().set.skillIds || []).length);
-	const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#skillset-guide-pick').click()]);
+	const [chooser] = await Promise.all([page.waitForEvent('filechooser'), S('[data-a="shotpick"]').click()]);
 	await chooser.setFiles('img/skillset-guide-2026-09-14.webp');
-	await page.waitForSelector('.usd-modal:not([hidden])', { timeout: 180000 });
-	await rest(800);
-	check(await onTop('.usd-modal:not([hidden]) button'), '読み取った結果の選ぶ小窓が上に出る');
+	await S('#us-pan [data-a="hadd"]').waitFor({ timeout: 180000 });
+	await rest(500);
 	await shot('390-shot-result');
-	await page.evaluate(() => { const m = document.querySelector('.usd-modal:not([hidden])'); const b = [...m.querySelectorAll('button')].filter((x) => /追加/.test(x.textContent) && !x.disabled).pop(); b.click(); });
+	await click('#us-pan [data-a="hadd"]');
 	await rest(900);
 	const after = await page.evaluate(() => (UmaPc.bridge.sets.getCurrent().set.skillIds || []).length);
 	check(after > before, `スクショで読んだスキルが因子周回に入る（${before}→${after}種）`);
-	await page.evaluate(() => document.querySelectorAll('.usd-modal:not([hidden]) [aria-label="閉じる"]').forEach((b) => b.click()));
-	await rest(500);
-	if (await page.evaluate(() => !UmaPc.shells.sp.root.querySelector('#pop').hidden)) await back();
+	if (await S('#us-pan').count()) await back();
 
+	/* 条件で検索 */
 	await click('[data-a="add"]');
 	await click('[data-a="cond"]');
 	await rest(1000);
-	check(await onTop('.usd-modal:not([hidden]) [data-usd-el="picker-title"]'), '「条件で検索」が上に出る');
+	check(await S('#us-pan [data-a="cax"]').count() > 5, '「条件で検索」の欄が出る');
+	await S('#us-pan [data-a="cax"]').filter({ hasText: /^中盤$/ }).first().click().catch(() => S('#us-pan [data-a="cax"]').first().click());
+	await rest(500);
+	const before0 = await page.evaluate(() => (UmaPc.bridge.sets.getCurrent().set.skillIds || []).length);
+	await click('#us-pan [data-a="cpick"]:not([disabled])');
 	await shot('390-cond');
-	await page.evaluate(() => document.querySelectorAll('.usd-modal:not([hidden]) [aria-label="閉じる"]').forEach((b) => b.click()));
+	await click('#us-pan [data-a="cadd"]');
 	await rest(600);
+	const after0 = await page.evaluate(() => (UmaPc.bridge.sets.getCurrent().set.skillIds || []).length);
+	check(after0 === before0 + 1, `条件で検索から追加できる（${before0}→${after0}種）`);
+	if (await S('#us-pan').count()) await back();
 
 	/* ---- ③：辞書・色を付ける・スキルの説明 ---- */
 	await click('[data-a="step"][data-v="3"]');
@@ -172,17 +178,16 @@ try {
 	await rest();
 	await S('.spi-adv button:text-is("誤認識の読み替え辞書")').click();
 	await rest(500);
-	const dict = page.locator('#ocr-dict');
+	const dict = S('#pop .spi-dict');
 	check(await dict.isVisible(), '読み替え辞書を開ける');
 	await dict.fill('検査の誤字 = 左回り○');
 	await rest(300);
 	await shot('390-dict');
-	const saved = await page.evaluate(() => Object.values(localStorage).some((v) => String(v).includes('検査の誤字')));
-	check(saved, '書いた辞書が保存される');
-	await page.locator('[onclick="clearOcrDictionary()"]').click();
+	check(await page.evaluate(() => Object.values(localStorage).some((v) => String(v).includes('検査の誤字'))), '書いた辞書が保存される');
+	await S('#pop button:text-is("クリア")').click();
 	await rest(300);
+	check(await dict.inputValue() === '', '「クリア」で空になる');
 	await back();
-	check(await page.evaluate(() => { const e = document.getElementById('ocr-dict-box'); return !e.hasAttribute('slot') && e.parentNode.id !== 'sp-root'; }), '閉じると、辞書の欄は今の画面の元の場所へ戻る');
 
 	const [ch] = await Promise.all([page.waitForEvent('filechooser'), S('.spi .slot[data-slot="0"]').click()]);
 	await ch.setFiles(IMAGES);

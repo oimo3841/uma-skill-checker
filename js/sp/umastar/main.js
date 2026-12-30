@@ -94,50 +94,7 @@
 		child = true;
 	}
 	const popHide = () => { if (child) T.shell.closePop(); };
-	/** 今の画面の部品を押して、その小窓をそのまま使う（進化の画面・条件で検索） */
-	function pressOld(...acts) {
-		popHide();
-		T.U.panel = null;
-		syncPanel();
-		// 閉じた小窓の「戻る」が届いてから押す（先に押すと、開いた小窓がすぐ閉じる）
-		setTimeout(() => {
-			for (const act of acts) {
-				const b = document.querySelector('[data-usd-act="' + act + '"]');
-				if (!b) { T.toast('開けませんでした', 'warn'); return; }
-				b.click();
-			}
-		}, 150);
-	}
 	const canImport = () => !!UmaPc.spImport;
-	/** 今の画面の小窓は、そのままだと新しい画面に隠される。隠す決まりから外し、重なりの順を上げる（順番は今の画面と同じ） */
-	function raiseOldOverlays() {
-		if (document.getElementById('sp-raise-style')) return;
-		const s = document.createElement('style');
-		s.id = 'sp-raise-style';
-		const keep = ['.usd-modal', '.usd-info-pop', '.usd-info-back', '.mc', '#toast', '#skillset-guide-backdrop', '#skillset-guide-box', '#skillset-panel-backdrop', '#skillset-panel-box'];
-		document.querySelectorAll('style').forEach((x) => {
-			const rule = 'html[data-ui="sp"] body > *:not(#sp-root)';
-			if (x.textContent.includes(rule)) x.textContent = x.textContent.replace(rule, rule + keep.map((q) => ':not(' + q + ')').join(''));
-		});
-		s.textContent = [['.usd-modal', 10], ['.usd-info-back', 14], ['.uma-popover', 15], ['.uma-overlay-backdrop', 20], ['.uma-overlay', 21], ['.mc', 30], ['#toast', 40]]
-			.map(([q, z]) => q + '{z-index:' + (2147483000 + z) + ' !important}').join('');
-		document.head.appendChild(s);
-		// 撮影ガイドと画像の拡大は、新しい画面で隠している所の中にあるので、body の直下へ移す
-		['skillset-guide-backdrop', 'skillset-guide-box', 'skillset-panel-backdrop', 'skillset-panel-box'].forEach((id) => { const el = document.getElementById(id); if (el) document.body.appendChild(el); });
-	}
-	/** スクショで追加。画像を選ぶ所は今の画面の撮影ガイドを使い、進み具合と知らせはこの小窓に借りて出す */
-	function addByScreenshot() {
-		let back = [];
-		openRaw('スクショで追加', (box) => {
-			box.classList.add('us');
-			back = ['deck-ocr-progress', 'deck-ocr-warn', 'deck-ocr-panels'].map((id) => document.getElementById(id)).filter(Boolean).map((el) => T.shell.borrow(el, box));
-			box.insertAdjacentHTML('beforeend', '<button type="button" class="u-btn p" data-a="shotpick">スクショを選ぶ</button>');
-			wire(box);
-		}, () => { back.forEach((fn) => fn()); childClosed(); });
-		child = true;
-		window.openSkillsetGuide();
-	}
-
 	/** 本育成の知らせ（今の画面の①に出る文） */
 	function notes() {
 		const res = T.D.res, L = [], pd = T.X.skillPtData, u = res.unconfirmed || [], lack = res.missing || [];
@@ -160,16 +117,10 @@
 		return p.ok ? p : null;
 	}
 	function totalHtml() {
-		const D = T.D, p = ptDetail(), line = (s) => `<p class="us-note">${s}</p>`;
+		const D = T.D, line = (s) => `<p class="us-note">${s}</p>`;
 		let h = `<dl><dt>本育成</dt><dd>${fmt(D.rTot)} Pt／${D.rKinds}種</dd><dt>因子周回</dt><dd>${fmt(D.fTot)} Pt（継承固有 ${fmt(D.uq)}・共通スキル ${fmt(D.fTot - D.uq)}）</dd><dt>合計</dt><dd>${fmt(D.total)} Pt${D.unpriced ? `＋未収録 ${D.unpriced}種` : ''}</dd></dl>`;
-		if (!p) return h;
-		const f = T.core.outside.resolvedFilterOf(T.roster), axes = T.core.pickableAxes();
-		const tags = Object.keys(f).filter((k) => f[k]).map((k) => { const a = axes.find((x) => x.key === k); const o = a && T.core.pickableOptions(a).find((x) => x.v === f[k]); return a && o ? a.label + ' ' + o.t : ''; }).filter(Boolean);
-		h += line('理論値（各スキルを最大のヒントLvで得た場合のスキルPt）') + line(`ヒント ${fmt(p.subtotals.hint)} Pt／イベント ${fmt(p.subtotals.event)} Pt／育成ウマ娘 ${fmt(p.subtotals.uma)} Pt${p.prevTotal > 0 ? `／下位 ${fmt(p.prevTotal)} Pt` : ''}`);
-		if (tags.length) h += line('絞り込み中：' + tags.join('／'));
-		if (p.allUnpricedCount > 0) h += line(`（Pt未収録${p.allUnpricedCount}種を除く）`);
-		if (D.res.circleCandidates && D.res.circleCandidates.size > 0) h += line('◎に上げると、○を取得したうえで◎を買う前提でPtを数えます');
-		return h;
+		const b = T.bridge.roster.ops.ptBreakdown();
+		return h + ((b && b.lines) || []).map(line).join('');
 	}
 	/** 因子周回のサポカのイベント（どの選択肢で、どのレベルで得られるか。見るだけ） */
 	function cardEvents(id) {
@@ -384,9 +335,9 @@
 			card(b) { const i = +val(b); T.open({ t: 'card', i: i, list: openCount(i + 1) ? 0 : U.last || 0 }); },
 			note() { pop('注意', notes().map((s) => `<p class="us-note">${s}</p>`).join(''), 'r'); },
 			uinfo() { T.toast('★3・覚醒レベル最大として扱います。'); },
-			impset() { popHide(); T.U.panel = null; syncPanel(); addByScreenshot(); }, shotpick() { window.openSkillsetGuide(); },
+			impset() { A.shotadd(); },
 			fcard(b) { T.open({ t: 'fcard', i: +val(b) }); },
-			mem() { T.open({ t: 'mem' }); }, evo() { pressOld('evo-open'); }, cond() { pressOld('entry-search', 'editor-pick'); }, add() { T.open({ t: 'add' }); },
+			mem() { T.open({ t: 'mem' }); }, evo() { popHide(); T.open({ t: 'evo' }); }, add() { T.open({ t: 'add' }); },
 			ncl(b) {
 				if (val(b) === 'maybe') { popHide(); T.open({ t: 'batch' }); return; }
 				if (val(b) !== 'pbad') { popHide(); T.open({ t: 'ncl', v: val(b) }); return; }
@@ -472,6 +423,7 @@
 		box.addEventListener('input', (e) => { const k = e.target.dataset.c; if (k === 'q') { T.U.q = e.target.value; T.U.lim = 40; T.Panel.list(); } else if (Out.input[k]) Out.input[k](e.target, box); });
 		box.addEventListener('change', (e) => {
 			const k = e.target.dataset.c, v = e.target.value;
+			T.Ex.change(e);
 			if (k === 'distance' || k === 'surface' || k === 'style') T.bridge.roster.ops.setFilter(k, v, { undo: true });
 			else if (k === 'view') { UmaPc.prefs.set('umastar.view', v); stale = true; soon(); }
 		});
@@ -488,7 +440,7 @@
 
 	UmaPc.screen('sp-umastar', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/view.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/parents.js', 'js/sp/umastar/rank.js', 'js/sp/umastar/events.js']);
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/view.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/parents.js', 'js/sp/umastar/rank.js', 'js/sp/umastar/events.js', 'js/sp/umastar/extras.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell;
 			W = UmaPc.umastar;
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, shell: sh, top: ctx.top, body: ctx.body, root: sh.root, $: (s) => popBox().querySelector(s) || ctx.body.querySelector(s), $$: (s) => [...popBox().querySelectorAll(s), ...ctx.body.querySelectorAll(s)] });
@@ -515,8 +467,10 @@
 			panel.draw = () => {
 				if (!popBox().querySelector('#us-pan')) return;
 				const batch = T.U.panel && T.U.panel.t === 'batch';
-				if (batch) drawBatch(); else drawPanel();
+				const own = T.U.panel && T.Ex.panels[T.U.panel.t];
+				if (batch) drawBatch(); else if (own) own(); else drawPanel();
 				const p = T.U.panel, body = popBox().querySelector('.u-panelbody');
+				if (own) return;
 				// カードごとの欄のイベントは、まとめて選ぶ一覧と同じ中身にする
 				const k = p && !batch ? (p.t === 'uma' ? 0 : p.t === 'card' ? p.i + 1 : p.t === 'mem' ? 'scenario' : null) : null;
 				if (body && k !== null && !(p.list && p.t !== 'mem') && !body.querySelector('#us-list')) {
@@ -546,11 +500,12 @@
 				el.querySelector('.u-panelbody').scrollTop = keep;
 				T.Ev.seen();
 			};
-			raiseOldOverlays();
+			T.Ex = W.makeExtras(T);
+			T.sync = syncPanel;
 			rankF = W.makeFactorRank(T, { redraw: () => { const body = popBox().querySelector('.u-panelbody'); if (body && rankF.isOpen()) rankF.insert(body); } });
 			Out = W.makeOutside(Object.create(T, { core: { value: rankF.core } }));
 			rankR = W.makeRosterRank(T, { apply: (e) => { popHide(); if (T.bridge.roster.ops.applySet(e)) soon(); else T.toast('この組は入れられません', 'warn'); } });
-			A = Object.assign(actions(), Out.A, rankF.actions(Out), rankR.A);
+			A = Object.assign(actions(), Out.A, rankF.actions(Out), rankR.A, T.Ex.actions);
 			const out = A.out;
 			A.out = () => { if (!(T.U.panel && T.U.panel.t === 'out')) out(); };
 			pager = UmaPc.makePager(ctx.body.querySelector('.us-pager'), pageNo);

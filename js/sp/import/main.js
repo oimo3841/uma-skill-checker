@@ -132,13 +132,19 @@
 		const settingsKey = () => (special ? JSON.stringify([g('stitchPartsShown')(), model.cols(), model.personsEffective(), g('noPlanMode')]) : '');
 		function advanced() {
 			const box = (id, label) => { const e = document.getElementById(id); return e ? kit.check(label, e.checked, (v) => { e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); }) : null; };
-			return [box('opt-devlog', '開発用ログ出力'), box('opt-preview', '切り出し画像のプレビュー'), special && document.getElementById('ocr-dict-box') ? kit.button('誤認識の読み替え辞書', 'u-btn', dictionary) : null].filter(Boolean);
+			return [box('opt-devlog', '開発用ログ出力'), box('opt-preview', '切り出し画像のプレビュー'), special ? kit.button('誤認識の読み替え辞書', 'u-btn', dictionary) : null].filter(Boolean);
 		}
-		/** 読み替え辞書。今の画面の欄をそのまま借りる（直す・消すも同じ部品） */
+		/** 読み替え辞書（中身と保存は今の画面と同じ） */
 		function dictionary() {
-			const el = document.getElementById('ocr-dict-box');
-			let back = null;
-			shell.openPop('誤認識の読み替え辞書', (box) => { el.open = true; back = shell.borrow(el, box); }, () => { if (back) back(); });
+			const d = o.bridge.dictionary;
+			shell.openPop('誤認識の読み替え辞書', (box) => {
+				const note = h('p', { class: 'spi-none', role: 'status' });
+				const show = () => { note.textContent = d.status || ''; note.classList.toggle('spi-warn', !!d.warn); };
+				const area = h('textarea', { class: 'u-input spi-dict', 'aria-label': '誤認識の読み替え辞書', placeholder: '読み間違い = 正しい名前', oninput: () => { d.set(area.value); show(); } });
+				area.value = d.text;
+				box.append(area, note, kit.button('クリア', 'u-btn', () => { d.set(''); area.value = ''; show(); }));
+				show();
+			});
 		}
 
 		async function run(only) {
@@ -205,7 +211,7 @@
 			cur.warnings.forEach((w) => body.append(h('div', { class: 'spi-warn' }, w)));
 			// 手で色を付ける（色を保存・前回の色も、今の画面の色を付ける画面の中にある）
 			const paint = document.querySelector('[data-stitch-block="' + cur.id + '"] .stitch-color-btn');
-			const acts = h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), paint ? kit.button('色を付ける', 'u-btn', () => paint.click()) : null, cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click)));
+			const acts = h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), paint ? kit.button('色を付ける', 'u-btn', () => o.bridge.openStitchColor(st.set)) : null, cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click)));
 			body.append(acts, h('div', { class: 'spi-conf' }, h('b', {}, '結合画像の設定'), settings(), kit.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: model.stitchState() !== 'ready' })));
 		}
 		function descOf(name) {

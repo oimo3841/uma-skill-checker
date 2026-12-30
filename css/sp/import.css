@@ -148,3 +148,4 @@
 .pc.sp.low .spi-acts .u-btn{min-height:40px}
 .spi-t button.spi-nm{display:flex;align-items:center;gap:3px;width:100%;min-height:28px;text-align:left}
 .spi-t tr.spi-desc td{padding:4px 8px;text-align:left;white-space:pre-line;font-size:12px;line-height:1.5}
+.spi-dict{width:100%;min-height:160px}
