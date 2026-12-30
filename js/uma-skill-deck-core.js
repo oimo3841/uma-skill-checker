@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30f';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30i';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -4902,10 +4902,39 @@
 	 */
 	/* ---- 順位表（因子周回のオススメサポと、①の「オススメの組」で使う）---- */
 	const OUTSIDE_RANKS = 5;
-	/** 因子周回の順位の Pt（下の合計の欄と同じ数え方。追加済みは含めない） */
-	function outsidePlainPt(r) {
+	/** 因子周回の順位の Pt（下の合計の欄と同じ数え方。追加済みは含めない）。Pt のデータが読めていなければ null */
+	function outsidePlainPtNumber(r) {
 		const p = outsidePtOf(r.skills.filter(s => !s.added).map(s => s.skillId));
-		return p.ok ? formatPtNumber(p.total) : '—';
+		return p.ok ? p.total : null;
+	}
+	function outsidePlainPt(r) {
+		const n = outsidePlainPtNumber(r);
+		return n === null ? '—' : formatPtNumber(n);
+	}
+	/**
+	 * 上位の組を順に探す（5位まで）。args は outsideSolve と同じ。first は計算済みの1位（無ければ1位から探す）。
+	 * live() が偽になったら、何も知らせずに止める。1組終わるたびに onRank(ranks, done) を呼ぶ
+	 */
+	async function outsideRankRun(args, first, live, onRank) {
+		const ranks = first ? [first] : [];
+		let prep = null, done = false;
+		while (!done) {
+			await new Promise(resolve => global.setTimeout(resolve, 0));
+			if (!live()) return;
+			let next = null;
+			try {
+				if (ranks.length === 0) { const r = await outsideSolve(args); next = r && r.ok && r.picked && r.picked.length > 0 && !r.infeasible ? r : null; }
+				else { const x = await outsideSolveNext(args, ranks.map(y => y.picked), prep); prep = x.prep; next = x.result; }
+			} catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] 順位の計算で例外', e); }
+			if (!live()) return;
+			if (next) ranks.push(next);
+			done = !next || ranks.length >= OUTSIDE_RANKS;
+			onRank(ranks, done);
+		}
+	}
+	/** 別の画面（js/pc/・js/sp/）に渡す1組。result は計算の結果そのもの。値を足すときは values に1つ足す（training は準備中なので null） */
+	function outsideRankEntry(r, i, pt) {
+		return { rank: i + 1, cardIds: (r.kindOrder || r.cards.map(c => c.cardId)).slice(), values: { kinds: r.counts.kinds, gold: r.counts.gold, pt: pt, training: null }, result: r };
 	}
 	/** 順位表の中身: サポカが行、順位が列。全部の組に入るサポカは表の上にまとめる */
 	function outsideRankHtml(st, ptText) {
@@ -4951,7 +4980,7 @@
 		const c = r && r.ok ? r.cards.find(x => x.cardId === cardId) : null;
 		const label = card ? formatEntryLabel(card) : cardId;
 		const eventChoices = {};
-		if (c && card) c.picks.forEach(pk => { eventChoices[(pk.scope === 'chara' ? 'chara:' + (pk.chara || card.charaName) : 'card:' + cardId) + '#' + pk.eventIndex] = pk.choiceIndex; });
+		if (c && card) c.picks.forEach(pk => { eventChoices[outsidePickKey(card, pk)] = pk.choiceIndex; });
 		const wanted = filterPredicateOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
 		const res = computeRosterSkills({ cardIds: [cardId] }, { eventChoices: eventChoices, autoChoose: true, isWanted: wanted });
 		const m = res.members.find(x => x.kind === 'card' && x.label);
@@ -4968,6 +4997,44 @@
 		if (panes && panes.scrollWidth > panes.clientWidth + 1) { panes.scrollLeft = panes.scrollWidth; scanEntryRows(); }
 	}
 
+	/** オススメの計算が選んだ選択肢（picks の1件）の、①の eventChoices の鍵 */
+	function outsidePickKey(card, pk) {
+		return (pk.scope === 'chara' ? 'chara:' + (pk.chara || card.charaName) : 'card:' + card.id) + '#' + pk.eventIndex;
+	}
+	/**
+	 * 「この組を入れる」で①に保存する選択肢。順位表が数えた選択肢のうち、①がそのままでは同じものを選ばないものだけを返す
+	 * （自動で決まるものは保存しない）。roster は入れる前の①。前から入っているカード（キャラクター）で利用者が選んだものは変えない。
+	 * 返り値は { eventKey: 選択肢の位置 }
+	 */
+	function rosterPickChoicesOf(roster, result) {
+		const saved = (roster.eventChoices && typeof roster.eventChoices === 'object') ? roster.eventChoices : {};
+		const kept = new Set();
+		(roster.cardIds || []).forEach(id => {
+			const card = id ? findCard(id) : null;
+			if (!card) return;
+			kept.add('card:' + card.id);
+			charactersOfCard(card).forEach(n => kept.add('chara:' + n));
+		});
+		const next = Object.assign({}, roster, { cardIds: result.cards.map(c => c.cardId) });
+		const evOpts = { choices: saved, autoChoose: true, isWanted: filterPredicateOf(next), resultPicks: roster.resultPicks || {} };
+		const out = {};
+		result.cards.forEach(c => {
+			const card = findCard(c.cardId);
+			if (!card) return;
+			c.picks.forEach(pk => {
+				const key = outsidePickKey(card, pk);
+				if (Object.prototype.hasOwnProperty.call(saved, key) && kept.has(key.slice(0, key.lastIndexOf('#')))) return;
+				const row = pk.scope === 'chara' ? findCharacterEventRow(pk.chara || card.charaName) : findEventRow(card.id);
+				const ev = row && (row[pk.scope === 'chara' ? 'events' : 'chain'] || [])[pk.eventIndex];
+				if (!ev) return;
+				const rpos = resultPosOf(ev, key, evOpts);
+				const now = resolveEventChoice((ev.choices || []).map(ch => eventChoiceSkillsAt(ch, rpos)), key, evOpts, ev);
+				// 前に外したカードの保存が残っていて順位表と違うときも、順位表の選択肢にする
+				if (!now || now.index !== pk.choiceIndex) out[key] = pk.choiceIndex;
+			});
+		});
+		return out;
+	}
 	/** ①の「オススメの組」の Pt: 得られるスキル（白と金）の定価の合計に、①で選んでいる切れ者・勉強家の割引を1件ごとに掛ける */
 	function rosterPickPrice(skillId, percent) {
 		const row = skillPtData.skillPt instanceof Map ? skillPtData.skillPt.get(skillId) : null;
@@ -4981,12 +5048,20 @@
 	/**
 	 * ①の「オススメの組」の小窓。①の絞り込みに合う白スキル（育成ウマ娘の初期・覚醒スキルを除く）を母集団に、6枚の組の1位〜5位を順位表で出す。
 	 * 「この組を入れる」で①の6枠を選んだ順位の組に置き換える（元に戻せる）。並び順と選んだ順位は保存しない。
-	 * host は { roster()（①の写し）, apply(cardIds), opener }
+	 * host は { roster()（①の写し）, apply(result), opener }
 	 */
 	const rosterPickUi = { el: null, host: null, token: 0, sort: 'kinds', ranks: [], sel: 0, rankDone: true };
-	function rosterPickPt(r) {
-		const percent = rosterPickPercent(rosterPickUi.host.roster());
-		return formatPtNumber(r.skills.concat(r.golds).reduce((n, s) => n + rosterPickPrice(s.skillId, percent), 0));
+	function rosterPickPtNumber(r, roster) {
+		const percent = rosterPickPercent(roster);
+		return r.skills.concat(r.golds).reduce((n, s) => n + rosterPickPrice(s.skillId, percent), 0);
+	}
+	function rosterPickPt(r) { return formatPtNumber(rosterPickPtNumber(r, rosterPickUi.host.roster())); }
+	/** 「オススメの組」の計算の引数。sort は 'kinds'（種類数順）か 'pt'（Pt順） */
+	function rosterPickArgs(roster, sort) {
+		const virtual = Object.assign({}, roster, { cardIds: new Array(ROSTER_CARD_SLOTS).fill(null),
+			outsideOptions: { count: ROSTER_CARD_SLOTS, exclude: {}, positionIncluded: outsideOptionsOf(roster).positionIncluded } });
+		delete virtual.outsideSkillExcluded;
+		return { roster: virtual, addedSkillIds: [], pinSkillIds: [], noLowHint: true, sortBy: sort === 'pt' ? 'rosterPt' : 'rosterKinds', pricePercent: rosterPickPercent(roster) };
 	}
 	function closeRosterPick() {
 		const u = rosterPickUi;
@@ -5021,25 +5096,10 @@
 		const u = rosterPickUi, tok = ++u.token;
 		u.ranks = []; u.sel = 0; u.rankDone = false;
 		renderRosterPick();
-		const roster = u.host.roster();
-		const virtual = Object.assign({}, roster, { cardIds: new Array(ROSTER_CARD_SLOTS).fill(null),
-			outsideOptions: { count: ROSTER_CARD_SLOTS, exclude: {}, positionIncluded: outsideOptionsOf(roster).positionIncluded } });
-		delete virtual.outsideSkillExcluded;
-		const args = { roster: virtual, addedSkillIds: [], pinSkillIds: [], noLowHint: true, sortBy: u.sort === 'pt' ? 'rosterPt' : 'rosterKinds', pricePercent: rosterPickPercent(roster) };
-		let prep = null;
-		while (!u.rankDone) {
-			await new Promise(resolve => global.setTimeout(resolve, 0));
-			if (tok !== u.token) return;
-			let next = null;
-			try {
-				if (u.ranks.length === 0) { const r = await outsideSolve(args); next = r && r.ok && r.picked && r.picked.length > 0 && !r.infeasible ? r : null; }
-				else { const x = await outsideSolveNext(args, u.ranks.map(y => y.picked), prep); prep = x.prep; next = x.result; }
-			} catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] 順位の計算で例外', e); }
-			if (tok !== u.token) return;
-			if (next) u.ranks.push(next);
-			u.rankDone = !next || u.ranks.length >= OUTSIDE_RANKS;
+		await outsideRankRun(rosterPickArgs(u.host.roster(), u.sort), null, () => tok === u.token, (ranks, done) => {
+			u.ranks = ranks; u.rankDone = done;
 			renderRosterPick();
-		}
+		});
 	}
 	function ensureRosterPickUi() {
 		const u = rosterPickUi;
@@ -5069,9 +5129,8 @@
 			else if (act === 'setpick-apply') {
 				const r = u.ranks[u.sel];
 				if (!r) return;
-				const ids = r.cards.map(c => c.cardId);
 				closeRosterPick();
-				u.host.apply(ids);
+				u.host.apply(r);
 			}
 		});
 		global.document.addEventListener('keydown', (e) => {
@@ -11554,18 +11613,37 @@
 			if (idx >= 0) { const at = sortedId ? roster.cardIds.indexOf(sortedId) : -1; sortKey = at >= 0 ? at + 1 : null; }
 		}
 
-		/** ①の6枠を「オススメの組」で選んだ組に置き換える。右下の「元に戻す」で前の6枠に戻せる */
-		function applyRosterPick(ids) {
+		/** ①の6枠を「オススメの組」で選んだ組に置き換え、順位表が数えた選択肢も入れる。右下の「元に戻す」1回で、どちらも前に戻る */
+		function applyRosterPick(result) {
 			const rid = roster.rosterId;
 			const prev = roster.cardIds.slice();
-			const put = (next) => { changeCards(() => { roster.cardIds = next.slice(); }); persistNow(); render(); };
-			put(ids);
+			const written = rosterPickChoicesOf(roster, result), keys = Object.keys(written);
+			const before = Object.assign({}, roster.eventChoices);
+			const put = (cards, choices) => {
+				changeCards(() => { roster.cardIds = cards.slice(); });
+				if (Object.keys(choices).length === 0) delete roster.eventChoices; else roster.eventChoices = choices;
+				persistNow(); render();
+			};
+			const probe = () => roster.rosterId === rid ? probeOf({ cardIds: roster.cardIds }) : '';
+			const baseline = probe();   // 入れる前の状態。無いと、戻せたのに「元に戻せませんでした」になる
+			put(result.cards.map(c => c.cardId), Object.assign({}, before, written));
 			pushUndo({
 				scope: 'list',
+				baseline: baseline,
 				doneLabel: 'サポカの組を入れました',
 				undoneLabel: 'サポカを前の組に戻しました',
-				probe: () => roster.rosterId === rid ? probeOf({ cardIds: roster.cardIds }) : '',
-				apply: () => { if (roster.rosterId !== rid) return false; put(prev); return true; }
+				probe: probe,
+				apply: () => {
+					if (roster.rosterId !== rid) return false;
+					// 入れたあとに利用者が選び直した選択肢は、そのままにする
+					const cur = Object.assign({}, roster.eventChoices);
+					keys.forEach(k => {
+						if (cur[k] !== written[k]) return;
+						if (Object.prototype.hasOwnProperty.call(before, k)) cur[k] = before[k]; else delete cur[k];
+					});
+					put(prev, cur);
+					return true;
+				}
 			});
 		}
 
@@ -12161,6 +12239,26 @@
 				setUma: function (umaId, opts) {
 					if (umaId && !findUma(umaId)) return false;
 					withRosterUndoAll(opts, '育成ウマ娘', () => { roster.umaId = umaId || ''; persistNow(); render(); });
+					return true;
+				},
+				/**
+				 * ①の「オススメの組」の順位表。1位から順に計算し、1組終わるたびに onUpdate({ ranks, done }) を呼ぶ（計算は今の小窓と同じ関数）。
+				 * sort は 'kinds'（種類数順）か 'pt'（Pt順）。返り値は { cancel(), finished }。cancel() のあとは onUpdate を呼ばない
+				 */
+				rankSets: function (o) {
+					const a = o || {};
+					let on = true;
+					const now = snapshot(roster);
+					const finished = (skillPtDataStatus() === 'ok' ? Promise.resolve() : loadSkillPtData()).then(() => outsideRankRun(rosterPickArgs(now, a.sort), null, () => on, (ranks, done) => {
+						if (typeof a.onUpdate === 'function') a.onUpdate({ ranks: ranks.map((r, i) => outsideRankEntry(r, i, rosterPickPtNumber(r, now))), done: done });
+					}));
+					return { cancel: function () { on = false; }, finished: finished };
+				},
+				/** 選んだ順位の組を、イベントの選択肢ごと①に入れる。entry は rankSets の ranks の1つ。いつも「元に戻す」に1回で積む。入れられなければ false */
+				applySet: function (entry) {
+					const r = entry && entry.result;
+					if (!r || !r.ok || !Array.isArray(r.cards) || r.cards.length === 0) return false;
+					applyRosterPick(r);
 					return true;
 				},
 				/**
@@ -14899,33 +14997,57 @@
 			// 計算に使った問題を持っておく（ピンの判定で使う）。計算中は空
 			outsideSetHeld(null);
 			renderOutside();
+			const live = () => tok === outsideUi.token && outsideUi.open;
+			await outsideRunRanked({ sort: outsideUi.sort, prevPins: ro.pressedPin ? (ro.prevPins || []) : null, live: live,
+				onPinNg: () => { toast(OUTSIDE_MSG_PIN_NG, 'warn'); outsideRun(); },
+				onFirst: (r, none, ranked) => {
+					outsideUi.computing = false;
+					outsideUi.result = r;
+					outsideUi.pinNone = none;
+					outsideUi.checked = new Set(outsideCheckedOf(r, none));
+					outsideUi.ranks = ranked ? [r] : [];
+					outsideUi.rankDone = !ranked;
+					renderOutside();
+				},
+				onRank: (ranks, done) => {
+					outsideUi.ranks = ranks;
+					outsideUi.rankDone = done;
+					renderOutsideRank();
+				}
+			});
+		}
+
+		/**
+		 * 因子周回の計算。1位の組を求めて onFirst(result, none, ranked) を呼び、2位〜5位を1つずつ onRank(ranks, done) で知らせる。live() が偽になったら止める。
+		 * 保存したピン（skillPins）を渡す。組み合わせが無いピン（理由 none）は、押したばかりのピン（prevPins が配列）なら保存を戻して onPinNg()、
+		 * それ以外（小窓の外の変更のあとに開いたときなど）は、そのピンを除いて計算し直し、none で知らせる（保存は残す）
+		 */
+		async function outsideRunRanked(o) {
 			let r;
 			// 「低効果」を除外しているときは、効果の段階のデータを先に読む（読めなければ低効果では何も外さず、計算は続ける）
 			const exNow = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : null).exclude;
 			if ((exNow[OUTSIDE_EXCLUDE_EXTRA_KEY] || []).indexOf('lowEffect') !== -1) {
 				try { await loadSkillEffectLevels(); } catch (e) { /* 読めなくても計算は止めない */ }
-				if (tok !== outsideUi.token || !outsideUi.open) return;
+				if (!o.live()) return;
 			}
 			// 同じものとして扱うスキルの組を先に読む（読めなければ組を使わずに計算する）
 			try { await ensureEquivalentsLoaded(); } catch (e) { /* 読めなくても計算は止めない */ }
-			if (tok !== outsideUi.token || !outsideUi.open) return;
+			if (!o.live()) return;
 			// 枚数・種類・絞り込みは、セットの指定（roster.outsideOptions）を計算の側が読む
 			let prepared = null;
-			// 保存したピン（skillPins）を渡す。組み合わせが無いピン（理由 none）は、押したばかりのピンなら外して保存を戻し（トースト）、
-			// それ以外（小窓の外の変更のあとに開いたときなど）は、そのピンを除いて計算し直し、行は最上段に「組み合わせなし」で残す（保存は残す）
 			let pins = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : null).skillPins;
 			const none = [];
-			const addedNow = skillIdsOf(currentTarget()) || [], sortBy = outsideUi.sort;
+			const addedNow = skillIdsOf(currentTarget()) || [], sortBy = o.sort;
 			try {
 				for (;;) {
 					prepared = null;
 					r = await outsideSolve({ addedSkillIds: addedNow, pinSkillIds: pins, sortBy: sortBy, onPrepared: (p) => { prepared = p; } });
-					if (tok !== outsideUi.token || !outsideUi.open) return;
+					if (!o.live()) return;
 					if (!(r && r.ok && r.pinInfeasible)) break;
-					if (ro.pressedPin && rosterOutsideSink) {
-						rosterOutsideSink.setOptions({ skillPins: ro.prevPins || [] });
-						toast(OUTSIDE_MSG_PIN_NG, 'warn');
-						return outsideRun();
+					if (o.prevPins && rosterOutsideSink) {
+						rosterOutsideSink.setOptions({ skillPins: o.prevPins });
+						o.onPinNg();
+						return;
 					}
 					const ng = (r.pins ? r.pins.rejected : []).filter(x => x.reason === OUTSIDE_PIN_REASON.none).map(x => x.skillId);
 					const rest = pins.filter(id => ng.indexOf(id) === -1);
@@ -14935,33 +15057,15 @@
 				}
 			}
 			catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] オススメサポの計算で例外', e); r = { ok: false, reason: 'error' }; }
-			if (tok !== outsideUi.token || !outsideUi.open) return;
+			if (!o.live()) return;
 			if (prepared && r && r.ok) outsideSetHeld({ prob: prepared.prob, K: prepared.K, result: r });
-			outsideUi.computing = false;
-			outsideUi.result = r;
-			outsideUi.pinNone = none;
-			outsideUi.checked = new Set(r && r.ok ? r.skills.filter(s => !s.added && none.indexOf(s.skillId) === -1).map(s => s.skillId) : []);
 			const ranked = !!(r && r.ok && r.picked && r.picked.length > 0);
-			outsideUi.ranks = ranked ? [r] : [];
-			outsideUi.rankDone = !ranked;
-			renderOutside();
-			if (ranked) outsideFillRanks(tok, { addedSkillIds: addedNow, pinSkillIds: pins, sortBy: sortBy });
+			o.onFirst(r, none, ranked);
+			if (ranked) await outsideRankRun({ addedSkillIds: addedNow, pinSkillIds: pins, sortBy: sortBy }, r, o.live, o.onRank);
 		}
-
-		/* ---- 順位表（1位の組のあとに、2位〜5位を1つずつ出す）---- */
-		async function outsideFillRanks(tok, args) {
-			let prep = null;
-			while (!outsideUi.rankDone) {
-				await new Promise(resolve => global.setTimeout(resolve, 0));
-				if (tok !== outsideUi.token || !outsideUi.open) return;
-				let next = null;
-				try { const x = await outsideSolveNext(args, outsideUi.ranks.map(x => x.picked), prep); prep = x.prep; next = x.result; }
-				catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] 順位の計算で例外', e); }
-				if (tok !== outsideUi.token || !outsideUi.open) return;
-				if (next) outsideUi.ranks.push(next);
-				outsideUi.rankDone = !next || outsideUi.ranks.length >= OUTSIDE_RANKS;
-				renderOutsideRank();
-			}
+		/** はじめにチェックを付けるスキル。off は外してあるスキル（距離の区分の除外） */
+		function outsideCheckedOf(r, none, off) {
+			return r && r.ok ? r.skills.filter(s => !s.added && !(off && off.has(s.skillId)) && none.indexOf(s.skillId) === -1).map(s => s.skillId) : [];
 		}
 		/** 順位を選ぶ。下のカード・スキルの一覧・「追加」が、その組になる。外してあるスキル（距離の区分の除外）はチェックしない */
 		function outsideSelectRank(i) {
@@ -14970,7 +15074,7 @@
 			const off = new Set(outsideSkillState().dist);
 			outsideUi.sel = i;
 			outsideUi.result = r;
-			outsideUi.checked = new Set(r.skills.filter(s => !s.added && !off.has(s.skillId) && outsideUi.pinNone.indexOf(s.skillId) === -1).map(s => s.skillId));
+			outsideUi.checked = new Set(outsideCheckedOf(r, outsideUi.pinNone, off));
 			if (outsideHeld) outsideHeld.result = r;
 			outsideUi.focusSel = '[data-usd-act="outside-rank"][data-rank="' + i + '"]';
 			renderOutside();
@@ -14988,18 +15092,18 @@
 
 		/* ---- ピン止めの画面（保存は roster.outsideOptions.skillPins・押した時点）---- */
 		/** 今効いているピン（保存したピンから、組み合わせが無いとして外して計算しているもの〔pinNone〕を除いたもの。押した順） */
-		function outsideActivePins() {
+		function outsideActivePins(none) {
 			const saved = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : null).skillPins;
-			return saved.filter(id => outsideUi.pinNone.indexOf(id) === -1);
+			return saved.filter(id => (none || outsideUi.pinNone).indexOf(id) === -1);
 		}
 		/**
 		 * 小窓の中の操作（over … { count, typeMin, pinned〔残りの枠のカード〕, excludeCardId〔外すカード〕}）のあとも、今のピンを全部入れられる組み合わせが残るか。
 		 * 変えたあとの条件で問題を組み立て（outsideBuild）、判定（outsidePinFeasible）だけを回す。残らない（ng）ときだけ false。
 		 * 種類の指定そのものが満たせないとき・打ち切り・問題が作れないときは true（計算に任せる）
 		 */
-		function outsidePinsSurvive(over) {
+		function outsidePinsSurvive(over, none) {
 			const roster = rosterOutsideSink ? rosterOutsideSink.getRoster() : null;
-			const pins = outsideActivePins();
+			const pins = outsideActivePins(none);
 			if (!roster || pins.length === 0) return true;
 			const o = over || {};
 			const opt = outsideOptionsOf(roster);
@@ -15579,17 +15683,16 @@
 			// 提案のカードを、このセットの①（roster.outsideOptions.cards）に保存する（②の星取表の列と無効の段の材料）。書くのはここ（「追加」）だけで、計算が終わるたびには書かない。
 			// 並びは小窓のカードの並び（増分の順。指定したカードは除く）のあとに、残りの枠に指定したカード（枠の順）。前の保存は置き換える
 			// 「元に戻す」でカードも戻すので、書く前のカードを覚えておく
-			let cards = null;
-			if (rosterOutsideSink) {
-				const optNow = outsideOptionsOf(rosterOutsideSink.getRoster());
-				const pinnedNow = optNow.pinned;
-				const by = new Map(r.cards.map(c => [c.cardId, c]));
-				const order = (r.kindOrder || r.cards.map(c => c.cardId)).filter(id => by.has(id) && !by.get(id).pinned);
-				cards = order.concat(pinnedNow.filter(id => by.has(id)));
-			}
+			const cards = rosterOutsideSink ? outsideCardsToKeep(r) : null;
 			const w = outsideWrite(ids, cards);
 			closeOutsideAdvisor();
 			if (w.added.length >= UNDO_MIN_BULK_ADD) outsidePushUndo(w);
+		}
+		function outsideCardsToKeep(r) {
+			const pinnedNow = outsideOptionsOf(rosterOutsideSink.getRoster()).pinned;
+			const by = new Map(r.cards.map(c => [c.cardId, c]));
+			const order = (r.kindOrder || r.cards.map(c => c.cardId)).filter(id => by.has(id) && !by.get(id).pinned);
+			return order.concat(pinnedNow.filter(id => by.has(id)));
 		}
 		/** カード（cards。null なら触らない）とスキルを書く。返り値は outsidePushUndo に渡す控え */
 		function outsideWrite(ids, cards) {
@@ -16979,6 +17082,41 @@
 					if (w.added.length > 0) outsidePushUndo(w);
 					return w.added.slice();
 				},
+				/**
+				 * 因子周回の順位表。1位から順に計算し、1組終わるたびに onUpdate({ ranks, done, result, none }) を呼ぶ（計算は今の小窓と同じ関数）。
+				 * sort は 'kinds'（種類数順）か 'pt'（Pt順）。prevPins は、いま押したピンが入らないときに戻すピン（省けば戻さない）。戻したら onPinNg() を呼んで計算し直す。
+				 * 返り値は { cancel(), finished }。cancel() のあとは onUpdate を呼ばない。finished は終わるか取りやめると解ける
+				 */
+				rankOutside: function (o) {
+					const a = o || {};
+					let on = true, first = null, none = [];
+					const live = () => on;
+					const tell = (ranks, done) => { if (on && typeof a.onUpdate === 'function') a.onUpdate({ ranks: ranks.map((r, i) => outsideRankEntry(r, i, outsidePlainPtNumber(r))), done: done, result: first, none: none.slice() }); };
+					const run = async (prevPins) => {
+						let again = false;
+						outsideSetHeld(null);
+						await outsideRunRanked({ sort: a.sort === 'pt' ? 'pt' : 'kinds', prevPins: prevPins, live: live, onPinNg: () => { again = true; if (typeof a.onPinNg === 'function') a.onPinNg(); },
+							onFirst: (r, n, ranked) => { first = r; none = n; tell(ranked ? [r] : [], !ranked); }, onRank: tell });
+						if (again && on) await run(null);
+					};
+					const finished = (skillPtDataStatus() === 'ok' ? Promise.resolve() : loadSkillPtData()).then(() => (on ? run(Array.isArray(a.prevPins) ? a.prevPins.slice() : null) : undefined));
+					return { cancel: function () { on = false; }, finished: finished };
+				},
+				/** 順位を選ぶ。entry は rankOutside の ranks の1つ。ピンの判定に使う「表示中の組」も替える。返り値は、はじめにチェックを付けるスキルの id */
+				selectOutsideRank: function (entry, none) {
+					const r = entry && entry.result;
+					if (!r || !r.ok) return [];
+					if (outsideHeld) outsideHeld.result = r;
+					return outsideCheckedOf(r, Array.isArray(none) ? none : [], new Set(outsideSkillState().dist));
+				},
+				/** 選んだ順位の組を足す（今の「追加」と同じカードの並び）。skillIds はチェックの付いたスキル。元に戻す・返り値は addOutside と同じ */
+				addOutsideRank: function (entry, skillIds) {
+					const r = entry && entry.result;
+					if (!r || !r.ok || !rosterOutsideSink) return [];
+					return this.addOutside({ cardIds: outsideCardsToKeep(r), skillIds: skillIds });
+				},
+				/** 枚数・種類・固定・外すのあとも、今のピンが全部入る組が残るか。over は { count, typeMin, pinned, excludeCardId }（変えるものだけ）。false なら変えずに知らせる */
+				pinsSurvive: function (over, none) { return outsidePinsSurvive(over, Array.isArray(none) ? none : []); },
 				getStylePlan: stylePlan,
 				setUsablePt: setUsablePt,
 				addSkill: enableFactorOffSkill,
