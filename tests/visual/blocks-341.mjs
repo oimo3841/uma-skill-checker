@@ -194,7 +194,7 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 	});
 
 	await block('T438 Deck のオススメサポ: 順位表（5組・2枚以上違う・順位の順・選んだ順位を反映・360/390/560px で名前が切れない）', async () => {
-		for (const [w, theme] of [[360, 'light'], [390, 'dark'], [1280, 'light']]) {
+		for (const [w, theme] of [[360, 'light'], [390, 'dark'], [560, 'light'], [1280, 'light']]) {
 			const T = 'T438 ' + w + 'px ';
 			const { ctx, page, errors, view, sup } = await open({ w, theme });
 			await sup();

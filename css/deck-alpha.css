@@ -566,7 +566,7 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2026-12-30c"; }
+:root { --deck-alpha-css-version: "2026-12-30d"; }
 
 /* オススメサポの小窓: 1枚を2行（アイコン・名前・種数／得られるスキル）にし、右端に × */
 .sheet .suph { flex-wrap: nowrap; white-space: nowrap; }
@@ -581,6 +581,9 @@ details.fold[open] > summary::before { content: "▾"; }
 .suprank { width: 100%; table-layout: fixed; border-collapse: collapse; }
 /* 順位の列は決まった幅にして、残りを全部名前の列に使う */
 .suprank col:not(.c0) { width: 34px; }
+/* 広い小窓では順位の列を広げて、名前とマスの間を詰める */
+@media (min-width: 480px) { .suprank col:not(.c0) { width: 60px; } }
+@media (min-width: 721px) { .suprank col:not(.c0) { width: 92px; } }
 .suprank th, .suprank td { padding: 0; border-bottom: 1px solid var(--gp-line); text-align: center; }
 .suprank th:first-child { text-align: left; font-size: 11px; font-weight: 400; }
 .suprank td, .suprank thead th:not(:first-child) { border-left: 1px solid var(--gp-line); }
