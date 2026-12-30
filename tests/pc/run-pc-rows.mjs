@@ -349,7 +349,8 @@ await row('画13', '因子選択の取り込み', async () => {
 	return box;
 });
 await shot('end');
-check(errors.filter((e) => !/QuotaExceeded|画像が1枚だけ|full|読み込め|broken|DEMUXER|decode/i.test(e)).length === 0, F + 'コンソールのエラーが無い（わざと起こした失敗を除く）', errors.slice(0, 3));
+const odd = errors.filter((e) => !/QuotaExceeded|画像が1枚だけ|full|読み込め|broken|DEMUXER|decode/i.test(e));
+check(odd.length === 0, F + 'コンソールのエラーが無い（わざと起こした失敗を除く）', odd.slice(0, 3));
 clearTimeout(limit);
 await browser.close(); lock.release();
 console.log(`${ok} OK / ${ng} NG`);
