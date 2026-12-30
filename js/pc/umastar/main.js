@@ -20,6 +20,10 @@
 		T.S = T.D.S;
 		T.PT = T.M.valuesOf(T.roster, T.set);
 		T.marks = T.bridge.sets.getMarkerKinds() || {};
+		// ◎と○を切り替えられるスキル（id → 本育成 r・因子周回 f）。両方にあるものは、本育成の側を切り替える
+		const fc = T.S.noPlan ? null : T.bridge.sets.getFactorCircles();
+		T.cir = new Map((fc ? fc.candidates : []).map((c) => [c[0], 'f']).concat(T.D.rows.filter((r) => r.circle).map((r) => [r.id, 'r'])));
+		T.cirUp = (id) => !(T.cir.get(id) === 'r' ? T.roster.keepCircleIds || [] : T.S.keep).includes(id);
 		T.stamp++;
 		stale = false;
 	}
@@ -106,6 +110,7 @@
 			sk(b) { T.Panel.skill(val(b), b.dataset.src); }, off(b) { hide(); R.setSkillTaken(val(b), (T.roster.offSkillIds || []).includes(val(b)) || T.D.rows.some((r) => r.id === val(b) && r.off), { undo: true }); }, offall() { R.clearOffSkills({ undo: true }); },
 			plan(b) { hide(); if (T.S.plan.includes(val(b))) S.removeSkillFromEditing(val(b)); else S.addSkill(val(b)); }, nofit() { T.toast('レース条件に合わないスキルです'); },
 			circr(b) { hide(); R.setCircleKept(val(b), !(T.roster.keepCircleIds || []).includes(val(b)), { undo: true }); }, circf(b) { hide(); S.setFactorCircleKept(val(b), !T.S.keep.includes(val(b)), { undo: true }); },
+			cir(b) { const id = val(b), keep = T.cirUp(id); if (T.cir.get(id) === 'r') R.setCircleKept(id, keep, { undo: true }); else S.setFactorCircleKept(id, keep, { undo: true }); },
 			async sty() {
 				if (same('sty')) { U.panel = null; soon(); return; }
 				const p = { t: 'sty', pick: new Set() };

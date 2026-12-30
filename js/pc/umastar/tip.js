@@ -1,5 +1,6 @@
 /* js/pc/umastar/tip.js — スキルの内容の小窓。名前（data-sk="スキルの id"）にカーソルを当てるか、キーボードで選ぶと、画面に1つだけ出す。
  * カーソルの無い機器では、名前の長押しで同じ小窓を出す（押すと選ぶ行でも、選ばずに読める）。
+ * 名前の中の押せる所は、data-say="文" を付けると、内容の下に1行足して出る。
  * ボタンなどの説明は、data-tip="文" を付けると同じ小窓に出る。
  * 名前を出す所は data-sk を付けるだけでよい。見た目は css/pc/umastar.css の .u-tip だけで決まる。
  */
@@ -27,7 +28,7 @@
 			if (say && ids.length === 1 && say.textContent.trim() === text(ids[0]).trim()) return;   // 同じ文がもう横に出ている
 			const L = ids.filter(text);
 			if (!L.length || !from.isConnected) return;
-			el.innerHTML = L.map((id) => { const p = T.M.ptRow(id); return (L.length > 1 ? `<b>${V.esc(T.nameOf(id))}</b>` : '') + `<p>${V.esc(text(id).replace(/\n/g, '')).replace(/＜[^＞]*＞/g, '<span>$&</span>')}</p>${p && p.pt ? `<small>基礎 ${p.pt} Pt</small>` : ''}`; }).join('');
+			el.innerHTML = L.map((id) => { const p = T.M.ptRow(id); return (L.length > 1 ? `<b>${V.esc(T.nameOf(id))}</b>` : '') + `<p>${V.esc(text(id).replace(/\n/g, '')).replace(/＜[^＞]*＞/g, '<span>$&</span>')}</p>${p && p.pt ? `<small>基礎 ${p.pt} Pt</small>` : ''}`; }).join('') + (from.dataset.say ? `<small class="say">${from.dataset.say}</small>` : '');
 			el.hidden = false;
 			place(from);
 			if (T.View.band && !from.closest(BOX)) T.View.band(from);

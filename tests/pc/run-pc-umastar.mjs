@@ -84,6 +84,23 @@ try {
 	}
 	await click('[data-a="view"][data-v="phase"]');
 	await rest(300);
+	/* ---- 上の帯：効果の6つの枠が収まる・押せない「親A＋B」が読める ---- */
+	for (const use of [null, 12000]) {
+		await page.evaluate((u) => UmaPc.bridge.sets.ops.setUsablePt(u), use);
+		for (const w of [1200, 1280, 1440, 1920]) {
+			await page.setViewportSize({ width: w, height: 900 });
+			await rest(400);
+			const o = await page.evaluate(() => { const $ = (q) => UmaPc.shell.root.querySelector(q), r = (e) => e.getBoundingClientRect(), L = [...UmaPc.shell.root.querySelectorAll('.u-effects button')], b = r($('.u-ptbar')); return { n: L.length, over: Math.round(Math.max(...L.map((e) => r(e).right)) - b.right), gauge: Math.round(r($('.u-gauge')).width), h: b.height, top: Math.round(r($('#us-board')).top * 10) / 10 }; });
+			check(o.n === 6 && o.over <= 0 && o.gauge >= 140 && o.h === 70 && o.top === 220.7, `幅${w}・使えるPt ${use === null ? 'なし' : use}：効果の6つの枠が収まり、段の高さと下の行の位置が変わらない`, o);
+		}
+	}
+	await page.evaluate(() => UmaPc.bridge.sets.ops.setUsablePt(null));
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	await rest(300);
+	{
+		const o = await S('[data-a="basis"][data-v="real"]').evaluate((e) => { const c = getComputedStyle(e), a = (x) => { const m = x.match(/[\d.]+/g).map(Number); return m.length > 3 ? m[3] : 1; }; return { dis: e.disabled, ink: a(c.color), bg: a(c.backgroundColor), line: c.boxShadow !== 'none', op: c.opacity }; });
+		check(o.dis && o.ink === 1 && o.bg > 0 && o.line && o.op === '1', '押せない「親A＋B」は、薄くせず、灰の地・字・線で出る', o);
+	}
 	/* ---- どちらの領域か：札・一覧のまとまり・組の行 ---- */
 	{
 		const Z = [['uma', '[data-a="uma"]', '本育成'], ['card', '[data-a="card"][data-v="0"]', '本育成'], ['mem', '[data-a="mem"]', '本育成'], ['evo', '[data-a="evo"]:not([disabled])', '本育成'], ['ncl', '[data-a="ncl"]', '本育成'], ['fcard', '[data-a="fcard"]', '因子周回'], ['add', '[data-a="add"]', '因子周回'], ['paste', '[data-a="paste"]', '因子周回'], ['out', '[data-a="out"]', '因子周回'], ['sty', '[data-a="sty"]', '因子周回'], ['par', '.u-parent [data-a="par"]', '因子周回']], bad = [];

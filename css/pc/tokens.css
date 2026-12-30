@@ -130,6 +130,7 @@
 	--input-paste-pad:8px; /* 貼り付ける欄の余白 */
 	/* ## Pt の帯 */
 	--pt-cols:200px; /* Pt の帯の列の幅 */
+	--pt-cols-narrow:140px; /* Pt の帯の列の幅（画面の幅が 1280 より狭いとき） */
 	--pt-gap:14px; /* Pt の帯の間隔 */
 	--pt-pad:14px; /* Pt の帯の余白 */
 	--pt-border-b:3px; /* Pt の帯の下の線の太さ */
