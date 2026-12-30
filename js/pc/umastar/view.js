@@ -115,7 +115,7 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 <div class="lr lr2 z-f"><div class="lh u-linehead f"><h2>因子周回</h2><div class="x">${fmt(D.fTot)}<small> Pt ${D.fKinds}種</small></div></div>
 <div class="fbtns"><button type="button" class="u-btn s" data-a="uq" title="継承固有の種類とヒントLv">固有${S.uqN}種 Lv${S.uqLv}</button><button type="button" class="u-btn s" data-a="plv" title="共通スキルのヒントLv">共通 Lv${S.parLv}</button></div>
 <div class="fc2s">${S.fcards.map(fcard).join('')}</div>
-<div class="fb2"><button type="button" class="u-btn s${at('add', 'paste')}" data-a="add">${I('search')}スキルを足す</button><button type="button" class="u-btn s${at('out')}" data-a="out">${I('spark')}オススメサポ</button><button type="button" class="u-btn s${at('sty')}" data-a="sty">${I('flag')}脚質オススメ</button></div></div>`;
+<div class="fb2"><button type="button" class="u-btn s${at('add', 'paste')}" data-a="add">${I('search')}スキルを足す</button><button type="button" class="u-btn s${at('out')}" data-a="out">${I('spark')}オススメサポ</button><button type="button" class="u-btn s${at('sty')}" data-a="sty" data-tip="レースと脚質に合うスキルを、因子周回へまとめて追加します。">${I('flag')}脚質オススメ</button></div></div>`;
 			T.$$('#us-lu .n i').forEach((s) => squeeze(s, s.parentElement.clientWidth, 0.7));
 		};
 		const squeeze = (s, w, min) => { if (s.offsetWidth > w && w > 0) s.style.transform = `scaleX(${Math.max(min, w / s.offsetWidth).toFixed(3)})`; };

@@ -116,7 +116,7 @@
 			},
 			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip)); T.added(); soon(); },
 			paste() { T.open({ t: 'paste' }); },
-			pastechk() { const p = U.panel; p.text = T.$('#us-ptx').value; const r = core.matchPastedSkillText(p.text); p.rows = Array.isArray(r) ? r : r.rows; p.pick = new Set(p.rows.filter((x) => x.kind === 'exact' && x.matchedId && !T.S.plan.includes(x.matchedId)).map((x) => x.matchedId)); T.Panel.draw(); },
+			pastechk() { const p = U.panel; p.text = T.$('#us-ptx').value; const r = core.matchPastedSkillText(p.text, { searchableOnly: true }); p.find = null; p.rows = Array.isArray(r) ? r : r.rows; p.pick = new Set(p.rows.filter((x) => x.kind === 'exact' && x.matchedId && !T.S.plan.includes(x.matchedId)).map((x) => x.matchedId)); T.Panel.draw(); },
 			ppick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, pasteok() { const p = U.panel; U.panel = null; S.commitAddPlan('貼り付け', { add: [...p.pick] }); T.added(); soon(); },
 			/* 親 */
 			par(b) { if (U.panel && U.panel.t === 'par' && U.panel.v === val(b)) { U.panel = null; soon(); } else T.open({ t: 'par', v: val(b) }); },
@@ -199,8 +199,9 @@
 			const src = core.getTrainingSources(), solo = new Map();
 			T.M = W.makeModel(core);
 			T.pool = T.M.poolIds();
-			T.umas = src.trainingUmamusume.entries.slice().sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
-			T.cards = src.supportCard.entries.slice().reverse();
+			const listOf = (d) => ((d && d.entries) || []).slice();   // 1つだけ読めないときも、残りは使える
+			T.umas = listOf(src.trainingUmamusume).sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
+			T.cards = listOf(src.supportCard).reverse();
 			T.uma = (id) => (id ? X.findUma(id) : null); T.card = (id) => (id ? X.findCard(id) : null); T.par = (id) => T.P.find((p) => p.id === id) || null; T.nameOf = (id) => core.getSkillName(id) || id;
 			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; X.rosterSkillResultOf({ cardIds: [id] }).items.forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };
 			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);

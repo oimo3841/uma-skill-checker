@@ -77,7 +77,12 @@
 			const ac = mine(r.acquireEvents).map((e) => head(e, e.unseen && !dis ? bangMark : '') + acquireRows(e, 'eva', e.stage === null, dis) + '</div>');
 			const rs = mine(r.resultEvents).map((e) => head(e, '', '<small>結果</small>') + Array.from({ length: e.count }, (x, i) => { const c = e.multi ? (mine(r.events).find((q) => q.eventKey === e.eventKey) || {}).chosen : 0, L = (e.byChoice[c == null ? 0 : c] || e.byChoice.find(Boolean) || [])[i]; return pk({ a: 'evr', key: e.eventKey, v: i, on: e.pos === i, no: i + 1, L: L, k: k, dis: dis }); }).join('') + '</div>');
 			// 選ばなくても得られるもの
-			const fx = mine(r.infoEvents).concat(mine(r.fixedEvents)).map((e) => head(e, '', '<span class="pk-a">確定</span>') + cond(e.condition) + `<div class="pk">${skBox(e.skills || (e.choices && e.choices[0] && e.choices[0].skills), k)}</div></div>`);
+			const fixed = (e) => head(e, '', '<span class="pk-a">確定</span>') + cond(e.condition) + `<div class="pk">${skBox(e.skills || (e.choices && e.choices[0] && e.choices[0].skills), k)}</div></div>`, fx = mine(r.infoEvents).concat(mine(r.fixedEvents)).map(fixed);
+			// シナリオは、選ぶものと必ず得るものを、起きる順のまま並べる
+			if (k === 'scenario' && r.scenario) {
+				const pickOf = new Map(mine(r.events).map((e, i) => [e.eventKey, ch[i]]));
+				return r.scenario.events.map((e) => (e.type === 'fixed' ? fixed(Object.assign({ memberKey: k }, e)) : pickOf.get(e.eventKey) || '')).concat(ac, rs, fx).join('');
+			}
 			return ch.concat(ac, rs, fx).join('');
 		}
 		N.events = events;
@@ -125,7 +130,17 @@
 
 		/* ---- スキルを足す ---- */
 		/* 絞り込みと「足せるか」は、今の画面の「条件で検索」と同じものを使う（ここでは判定しない） */
-		const CS = () => T.bridge.sets.ops.search;
+		/* 「効果タイプ」に「パッシブ」（緑スキル）を足す。今の画面では別のボタンから足すので、元の絞り込みには無い */
+		const GREEN = 'passive';
+		let green = false;
+		const CS = () => {
+			const s = T.bridge.sets.ops.search;
+			return Object.assign({}, s, {
+				view: () => { const v = s.view(), a = v.axes.find((x) => x.key === 'effect'); if (a) { a.options.push({ value: GREEN, label: V.EFN.passive, on: green }); if (green) a.picked++; } return v; },
+				set: (k, v, on) => { if (k !== 'effect' || v !== GREEN) return s.set(k, v, on); green = !!on; return true; },
+				clear: (k) => { if (k === undefined || k === 'effect') green = false; s.clear(k); }
+			});
+		};
 		let cst = null;
 		T.condOpen = () => { cst = null; CS().open().then(() => { cst = null; if (T.U.panel && T.U.panel.t === 'add') N.draw(); }); };
 		T.condSet = (fn) => { fn(CS(), look()); cst = null; N.draw(); };
@@ -134,10 +149,13 @@
 		/** 名前と条件に合うスキル。条件が無いときは、今の画面で別のボタンから足す緑のスキルも出す */
 		T.addList = () => {
 			const c = T.core, k = look(), q = T.U.q.trim(), hit = new Set(k.v.rows.filter((r) => k.any || q || r.blocked !== 'レース条件不一致').map((r) => r.id)), F = {}, low = k.v.low && k.v.low.on, pos = k.v.position && k.v.position.on;
-			k.v.axes.forEach((a) => { const L = a.options.filter((o) => o.on).map((o) => o.value); if (L.length) F[a.key] = c.expandMergedValues(c.TAG_AXES.find((x) => x.key === a.key), L); });
+			k.v.axes.forEach((a) => { const L = a.options.filter((o) => o.on && !(a.key === 'effect' && o.value === GREEN)).map((o) => o.value); if (L.length) F[a.key] = c.expandMergedValues(c.TAG_AXES.find((x) => x.key === a.key), L); });
 			const rest = (id) => (k.any ? T.S.plan.includes(id) && c.matchesFilters(c.findSkill(id), F) : (q || T.S.plan.includes(id) || T.D.fits(id)) && (!low || !T.X.isLowEffectSkill(id)) && (!pos || !T.X.isPositionSkill(id)));
-			const extra = new Set(k.v.rows.map((r) => r.id).filter((id) => !T.pool.includes(id)));
-			return (extra.size ? c.taggedSkillPool().map((x) => x.id).filter((id) => extra.has(id) || T.pool.includes(id)) : T.pool).filter((id) => (!q || tag(id).n.includes(q)) && (hit.has(id) || rest(id)));
+			// 「パッシブ」を選んだとき：緑スキルは効果タイプ以外の条件で見る。ほかの効果も選んであれば、どちらかに当たるもの
+			const G = new Set(green ? c.getPoolExcludedSkills().map((x) => x.id) : []), F2 = Object.assign({}, F, { effect: [] }), far = green && k.dist ? c.evaluateTargetDistance(k.dist.distance.text, F.distance || []) : null, goal = far && far.state === 'ok' ? far : undefined, other = (id) => hit.has(id) || rest(id);
+			const pass = (id) => (!green ? other(id) : G.has(id) ? c.matchesFilters(c.findSkill(id), F2, goal) && (!low || !T.X.isLowEffectSkill(id)) : !!F.effect && other(id));
+			const extra = new Set(k.v.rows.map((r) => r.id).concat([...G]).filter((id) => !T.pool.includes(id)));
+			return (extra.size ? c.taggedSkillPool().map((x) => x.id).filter((id) => extra.has(id) || T.pool.includes(id)) : T.pool).filter((id) => (!q || tag(id).n.includes(q)) && pass(id));
 		};
 		/** 足せない理由（今の画面と同じ）。足せるなら '' */
 		T.blockOf = (id) => T.bridge.sets.ops.blockedReasonOf(id, 'filter');
@@ -194,13 +212,45 @@
 			return { title: title, body: p.plan.sections.map((s) => (s.rows.length ? `<div class="u-subtitle">${esc(s.label)}</div>${s.note ? `<p class="lab" style="white-space:normal;margin:0 0 4px">${esc(s.note)}</p>` : ''}${s.rows.map((r) => suggest(r.id, !r.gray && p.pick.has(r.id), r.gray, esc(r.gray ? r.reasonText : T.M.whereOf(tag(r.id))), 'spick')).join('')}` : '')).join('') || '<p class="lab">追加できるスキルはありません</p>', foot: `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn p" data-a="sadd"${p.pick.size ? '' : ' disabled'}>追加する</button>` };
 		}
 		/** 貼り付けた文の読み取り。似た名前の候補は、利用者が選んだものだけを足す */
+		const pasteBlock = (id) => T.bridge.sets.ops.blockedReasonOf(id, 'paste');
 		function pasteRows(p) {
-			const ng = p.rows.filter((r) => r.kind === 'none' || r.kind === 'error'), rv = p.rows.filter((r) => r.kind === 'review'), ok = p.rows.filter((r) => r.kind === 'exact' && r.matchedId);
-			const item = (id) => suggest(id, p.pick.has(id), T.S.plan.includes(id), T.S.plan.includes(id) ? '追加済み' : T.M.whereOf(tag(id)), 'ppick');
+			[...p.pick].forEach((id) => { if (pasteBlock(id)) p.pick.delete(id); });
+			const err = p.rows.filter((r) => r.kind === 'error'), ask = p.rows.filter((r) => r.kind === 'none' || r.kind === 'review'), ok = p.rows.filter((r) => r.kind === 'exact' && r.matchedId);
+			const item = (id) => { const why = pasteBlock(id); return suggest(id, p.pick.has(id), !!why, why || T.M.whereOf(tag(id)), 'ppick'); };
 			return (ok.length ? `<div class="u-subtitle">見つかったスキル ${ok.length}種</div>${ok.map((r) => item(r.matchedId)).join('')}` : '') +
-				rv.map((r) => `<div class="u-subtitle">「${esc(r.raw)}」に近いスキル</div>${(r.candidates || []).map((c) => item(typeof c === 'string' ? c : c.id || c.skillId)).join('')}`).join('') +
-				(ng.length ? `<div class="u-subtitle">見つからない ${ng.length}件</div>${ng.map((r) => `<div class="u-listitem"><span class="tx"><b>${esc(r.raw)}</b>${r.reason ? `<small>${esc(r.reason)}</small>` : ''}</span></div>`).join('')}` : '');
+				ask.map((r) => {
+					const i = p.rows.indexOf(r), L = [...new Set((r.found ? [r.found] : []).concat((r.candidates || []).map((c) => (typeof c === 'string' ? c : c.id || c.skillId))))];
+					return `<div class="us-ask"><div class="u-subtitle"><span class="tx">「${esc(r.raw)}」${r.found ? '' : L.length ? 'に近いスキル' : 'は見つかりません'}</span><button type="button" class="u-btn s" data-a="pfind" data-v="${i}" aria-expanded="${p.find === r}">入力して探す</button><button type="button" class="u-btn s" data-a="pskip" data-v="${i}">無視する</button></div>` +
+						(p.find === r ? `<input class="u-input" id="us-pf" placeholder="スキル名で検索" aria-label="「${esc(r.raw)}」のスキル名" autocomplete="off" value="${esc(p.word || '')}"><div id="us-pfl">${foundRows(p.word)}</div>` : '') + L.map(item).join('') + '</div>';
+				}).join('') +
+				(err.length ? `<div class="u-subtitle">読めない行 ${err.length}件</div>${err.map((r) => `<div class="u-listitem"><span class="tx"><b>${esc(r.raw)}</b>${r.reason ? `<small>${esc(r.reason)}</small>` : ''}</span></div>`).join('')}` : '');
 		}
+		/** 「入力して探す」の結果。収録の名前の範囲は、今の画面の貼り付けと同じ */
+		function foundRows(word) {
+			const f = T.core.findSkillsByNameFragment(word || '', { searchableOnly: true });
+			return !f.query ? '' : f.hits.map((h) => { const why = pasteBlock(h.id); return suggest(h.id, false, !!why, why || T.M.whereOf(tag(h.id)), 'pset'); }).join('') + (f.more ? `<p class="lab">ほか ${f.more}件</p>` : '') || '<p class="lab">一致するスキルがありません</p>';
+		}
+		/* 貼り付けの欄だけの動き。スマホ版も同じ欄を使うので、ここで受ける */
+		const bound = new WeakSet();
+		function bindPaste(el) {
+			if (bound.has(el)) return;
+			bound.add(el);
+			const at = () => (T.U.panel && T.U.panel.t === 'paste' && T.U.panel.rows ? T.U.panel : null);
+			/** その行で選んだものを外す（ほかの行でも挙がっているものは残す） */
+			const drop = (p, r) => { const ids = (o) => [o.matchedId, o.found].concat((o.candidates || []).map((c) => c.id || c)), keep = new Set(p.rows.filter((o) => o !== r).flatMap(ids)); ids(r).forEach((id) => { if (!keep.has(id)) p.pick.delete(id); }); };
+			el.addEventListener('click', (e) => {
+				const p = at(), b = p && e.target.closest('[data-a="pfind"],[data-a="pskip"],[data-a="pset"]');
+				if (!b || b.disabled) return;
+				const r = p.rows[+b.dataset.v], a = b.dataset.a;
+				p.text = T.$('#us-ptx').value;
+				if (a === 'pfind') { p.find = p.find === r ? null : r; p.word = ''; } else if (a === 'pskip') { drop(p, r); p.rows.splice(p.rows.indexOf(r), 1); if (p.find === r) p.find = null; } else { drop(p, p.find); p.find.found = b.dataset.v; p.pick.add(b.dataset.v); p.find = null; }
+				N.draw();
+				const i = T.$('#us-pf');
+				if (i) i.focus({ preventScroll: true });
+			});
+			el.addEventListener('input', (e) => { const p = at(); if (p && e.target.id === 'us-pf') { p.word = e.target.value; T.$('#us-pfl').innerHTML = foundRows(p.word); } });
+		}
+
 
 		let job = 0, last = '';
 		N.draw = function () {
@@ -212,6 +262,7 @@
 			last = key;
 			const act = T.root.activeElement, wasQ = act && act.id === 'us-q', at = wasQ ? act.selectionStart : 0;
 			el.innerHTML = frame(o, V.zoneOf(p), p);
+			bindPaste(el);
 			N.list();
 			el.querySelector('.u-panelbody').scrollTop = keep;
 			const q = T.$('#us-q');

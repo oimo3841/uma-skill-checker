@@ -854,3 +854,7 @@
 /* ===== スキルの内容の小窓（tip.js） ===== */
 .u-tip{position:fixed;z-index:60;max-width:320px;padding:6px 9px;background:var(--color-surface);color:var(--color-ink);border:1px solid var(--color-ink);box-shadow:var(--shadow-pop);font-size:12px;line-height:1.45;pointer-events:none}
 .u-tip[hidden]{display:none}.u-tip p{margin:0}.u-tip p span{display:inline-block}.u-tip small{font-size:11px;color:var(--color-subink)}.u-tip p+b{display:block;margin-top:5px}
+/* 貼り付けで、名前が決まらない行 */
+.us .us-ask .u-subtitle{align-items:center}
+.us .us-ask .u-subtitle .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.us .us-ask .u-subtitle .u-btn{flex:none}
