@@ -225,7 +225,7 @@ export async function register117(env) {
 				const p = pop.getBoundingClientRect();
 				return { xs: new Set(items.map((r) => Math.round(r.x))).size, ys: new Set(items.map((r) => Math.round(r.y))).size, wire: !!wire && wire.getClientRects().length > 0, wireH: wr && wr.height, wireBottom: wr && wr.bottom, popTop: p.top, popBottom: p.bottom, popRight: p.right, btnBottom: btn.bottom, btnH: btn.height, scroll: body.scrollHeight - body.clientHeight, vh: innerHeight, vw: innerWidth, wireRight: wr && wr.right };
 			});
-			assert(m.xs === 1 && m.ys === 6, `T106(11) ${w}×${h} チェックは1列6行のまま`, m);
+			assert(m.xs === 1 && m.ys === 7, `T106(11) ${w}×${h} チェックは1列7行のまま（T489 で1つ増えた）`, m);
 			assert(m.wire && m.wireRight <= m.popRight, `T106(11) ${w}×${h} 模式図がある`, m);
 			assert(m.scroll <= 1 && m.btnBottom <= m.popBottom && m.popBottom <= m.vh && m.popTop >= 0, `T106(11) ${w}×${h} スクロールせずに「画像を更新」まで見える（小窓の中のスクロール ${m.scroll}px）`, m);
 			assert(jsErrors(sp.errors).length === 0, `T106(11) ${w}×${h} コンソールのエラー0`, sp.errors);

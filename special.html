@@ -869,6 +869,8 @@
 		/* ③の6つのチェックは2列3行。引き出し・右下のパネルは1列6行のまま */
 		#stitch-parts-panel .stitch-show-list { display: grid; grid-template-columns: max-content max-content; gap: var(--uma-sp-0-5) var(--uma-sp-1); }
 		#stitch-parts-panel .stitch-show-text { white-space: nowrap; }
+		/* 7つ目（4行目に1つ）は2列ぶんの幅にする（長い名前で1列目が広がって、ほかの部品の位置が動かないように） */
+		#stitch-parts-panel .stitch-show-item:nth-child(7) { grid-column: 1 / -1; justify-self: start; }
 		/* 引き出しの中の「結合画像の設定」の「画像を更新」の段（exam.html と同じ）。骨格は css/shell.css の .uma-popover--drawer */
 		#stitch-drawer-pop, #stitch-settings-pop { --uma-popover-icon: var(--uma-stitch-accent); }
 		/* PC の幅が足りて（1200px 以上）、照合結果と結合画像の両方があるときは、
@@ -931,6 +933,12 @@
 			body:not([data-upload-mode="video"]) #personset-B-wrap { margin-bottom: var(--uma-sp-1); }
 			body:not([data-upload-mode="video"]) #stitch-set-note { margin-top: var(--uma-sp-1); }
 			body:not([data-upload-mode="video"]) #stitch-parts-panel .stitch-show { margin-top: var(--uma-sp-1); }
+			/* チェックが7つ（4行）あるので、高さの低いスマホではパネルの中の空きも詰める（4行目が下の固定の欄に重ならないように） */
+			#stitch-parts-panel .stitch-show { padding-top: 3px; padding-bottom: 3px; }
+			#stitch-parts-panel .stitch-cols { margin-bottom: 2px; }
+			#stitch-parts-panel .stitch-cols-btn { min-height: 28px; }
+			#stitch-parts-panel .stitch-show-list { row-gap: 0; }
+			#stitch-parts-panel .stitch-show-item { padding-top: 0; padding-bottom: 0; }
 		}
 		/* ===== 照合結果のスマホのヒートマップ（exam.html と同じ形）=====
 		   640px 未満の引き出し（#result-drawer の中）だけ。★の記号の代わりに人のマスを★の数で塗り、数字を出す

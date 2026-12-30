@@ -131,8 +131,8 @@ export async function register108(env) {
 					refresh: !!pop.querySelector('#stitch-refresh-btn'), focus: document.activeElement && document.activeElement.id, expanded: document.getElementById('fab-item-settings').getAttribute('aria-expanded'),
 					inView: r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight, sw: document.documentElement.scrollWidth, iw: window.innerWidth };
 			});
-			assert(m.open && m.bd && m.title === '結合画像の設定' && m.seg === 2 && m.checks === 6 && !m.wire && !m.refresh && m.focus === 'stitch-settings-close' && m.expanded === 'true',
-				`T98(2) ${w}px パネルが開く（見出し・2択・チェック6つ・模式図と「画像を更新」なし・焦点は ✕）`, m);
+			assert(m.open && m.bd && m.title === '結合画像の設定' && m.seg === 2 && m.checks === 7 && !m.wire && !m.refresh && m.focus === 'stitch-settings-close' && m.expanded === 'true',
+				`T98(2) ${w}px パネルが開く（見出し・2択・チェック7つ・模式図と「画像を更新」なし・焦点は ✕）`, m);
 			assert(m.inView && m.sw <= m.iw, `T98(2) ${w}px パネルは画面の中・横スクロールなし`, m);
 			await page.click('#stitch-parts-panel-fab [data-stitch-cols="2"]');
 			const c = await page.evaluate(() => ({ cols: stitchPartsNow().cols, main: document.querySelector('#stitch-parts-panel [data-stitch-cols="2"]').getAttribute('aria-pressed') }));
