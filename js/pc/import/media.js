@@ -14,6 +14,7 @@
 		'[data-pc-lent="set"][slot] .upload-set-panel{background:none!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important}',
 		'[data-pc-lent="set"][slot] .upload-set-panel>:not(.video-cap-stage):not(.video-result){display:none!important}',
 		'[data-pc-lent="set"][slot] .video-result{margin:0 0 8px}',
+		'[data-pc-lent="set"][slot] [data-stitch-block]{background:none!important;border-color:transparent!important}',
 		'[data-pc-lent="set"][slot] .video-result img,[data-pc-lent="panel"][slot] .sr-result img{width:auto!important;max-width:100%;max-height:52vh;margin:0 auto}',
 		'[data-pc-lent="panel"][slot] .sr-panel{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}',
 		'[data-pc-lent="panel"][slot] :is(.sr-head,.sr-video-row,.sr-pick-row,.sr-thumbs,.sr-show,.sr-lead,.sr-build,.video-howto-box,.shot-guide){display:none!important}'

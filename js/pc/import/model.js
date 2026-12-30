@@ -19,7 +19,7 @@
 		}
 		// 今の画面の中身（横画面の切り出し・進み具合・結合画像）は、知らせなしで変わる。新しい画面の囲いの中の変化は拾わない
 		if (window.MutationObserver) {
-			new MutationObserver(emit).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'style', 'aria-valuenow'] });
+			new MutationObserver(emit).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'style', 'aria-valuenow', 'src'] });   // src は本育成結果・因子選択の小さい画（枠を描いたあとに入る）
 		}
 
 		function busyInfo() {
