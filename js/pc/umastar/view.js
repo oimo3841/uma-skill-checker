@@ -68,6 +68,12 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 				e.classList.remove('out');
 				e.style.left = x + 'px';
 				e.textContent = e.dataset.full;
+				// 使えるPt の線に字が重なるときは、線の左か右の、入るほうに置く
+				const c = u ? u * W - 2 : 0;
+				if (c > x && c < x + w && x + e.offsetWidth > c) {
+					const put = [e.dataset.full, e.dataset.n].flatMap((t) => [[t, x, c - x], [t, c + 4, x + w - c - 4]]).find(([t, l, r]) => { e.textContent = t; return e.offsetWidth <= r; });
+					if (put) { e.style.left = put[1] + 'px'; return; }
+				}
 				if (e.offsetWidth > w) e.textContent = e.dataset.n;
 				if (w <= 0) { e.textContent = ''; return; }
 				if (e.offsetWidth > w) { e.textContent = e.dataset.full; e.classList.add('out'); e.style.left = out + 'px'; out += e.offsetWidth; if (out > W) e.textContent = ''; }
