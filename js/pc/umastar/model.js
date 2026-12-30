@@ -169,7 +169,7 @@
 				return Object.assign({}, M.tagOf(up || id), { id: id, shown: up || id, raw: id, src: 'f', pt: own ? 0 : v || 0, own: own, unpriced: !own && (v === null || v === undefined) && !!p && p.pt !== 0, m: {}, extra: !plan.has(id), miss: (a || b) && !real && !held.has(id), unfit: !D.fits(id) });
 			};
 			D.fr = t.ids.map((id) => make(id, false)).concat(t.takenIds.map((id) => make(id, true)));
-			D.gone = real ? S.plan.filter((id) => !held.has(id)).map((id) => Object.assign(make(id, false), { miss: true, gone: true, unpriced: false })) : [];
+			D.gone = real ? S.plan.filter((id) => !held.has(id)).map((id) => Object.assign(make(id, false), { miss: true, gone: true, unpriced: false, pt: 0 })) : [];
 			Object.assign(D, { rTot: t.rTot, fTot: t.fTot, uq: t.uq, total: t.total, fKinds: t.kinds, rKinds: sum ? sum.rosterKinds : 0, unpriced: sum ? sum.unpricedCount : 0, ready: !!sum });
 			return D;
 		};

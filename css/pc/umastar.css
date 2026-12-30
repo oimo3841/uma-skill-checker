@@ -489,10 +489,10 @@
 .us .cs-t,.us .cs-pht{paint-order:stroke;stroke:var(--course-rim);stroke-linejoin:round;stroke-width:2.8px;font-size:10.3px;font-weight:700}
 .us .cs-pht{stroke-width:2px;font-size:8.7px}
 .us{--course-rim:var(--tm-option-bg)}
-.us .b-s{fill:color-mix(in srgb,var(--course-straight) 38%,black)}
-.us .b-c13{fill:color-mix(in srgb,var(--course-corner-odd) 40%,black)}
-.us .b-c24{fill:color-mix(in srgb,var(--course-corner-even) 42%,black)}
-.us .b-p3{fill:color-mix(in srgb,var(--phase-last) 48%,black)}
+.us .b-s{fill:color-mix(in srgb,var(--course-straight) 38%,var(--tm-on-ink))}
+.us .b-c13{fill:color-mix(in srgb,var(--course-corner-odd) 40%,var(--tm-on-ink))}
+.us .b-c24{fill:color-mix(in srgb,var(--course-corner-even) 42%,var(--tm-on-ink))}
+.us .b-p3{fill:color-mix(in srgb,var(--phase-last) 48%,var(--tm-on-ink))}
 
 /* ===== 小見出しと行 ===== */
 .us .u-subhead{border-bottom:1px solid var(--color-ink)}
