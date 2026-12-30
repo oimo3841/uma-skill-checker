@@ -64,6 +64,8 @@ async function context(browser, form, theme, br, tag) {
 	const dev = form === 'phone' ? (br === 'webkit' ? devices['iPhone 14'] : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }) : { viewport: { width: 1280, height: 900 } };
 	const c = await browser.newContext({ ...dev, colorScheme: theme, acceptDownloads: true, httpCredentials: { username: 'uma', password: PASS } });
 	c.on('page', (p) => watch(p, tag));
+	// 置いた場所の検査では、使われ方の記録を送らせない（sendBeacon は通信の差し止めが効かないので、ページの側で置き換える。呼ばれた回数だけ覚える）
+	if (REMOTE) await c.addInitScript(() => { const real = Navigator.prototype.sendBeacon; Object.defineProperty(Navigator.prototype, 'sendBeacon', { configurable: true, value(u, d) { if (!String(u).includes('/api/u')) return real.call(this, u, d); try { localStorage.setItem('uma-test-beacons', String(+(localStorage.getItem('uma-test-beacons') || 0) + 1)); } catch (e) { /* 数えないだけ */ } return true; } }); });
 	return c;
 }
 const dismiss = async (p) => { for (let i = 0; i < 4; i++) if (await p.isVisible('#ui-notice').catch(() => false)) { await p.click('#ui-notice-ok, [data-act="notice-ok"]').catch(() => {}); await p.waitForTimeout(300); } };
@@ -235,7 +237,10 @@ for (const [br, tool, form, theme] of RUNS) {
 		await dp.goto('about:blank');
 		const posts = []; const q = await ctx.newPage(); q.on('request', (r) => { if (r.url().endsWith('/api/u')) posts.push(r.url()); });
 		await q.goto(NEW + 'special.html'); await q.waitForTimeout(1500); await q.goto('about:blank'); await q.waitForTimeout(500);
-		ok(posts.length === 0, tag + ' 切ると何も送らない', posts.length);
+		if (REMOTE) { // 置き換えた sendBeacon が呼ばれた回数で見る
+			const beacons = async () => { await q.goto(NEW + 'data.html'); return q.evaluate(() => +(localStorage.getItem('uma-test-beacons') || 0)); };
+			const n0 = await beacons(); await q.goto(NEW + 'special.html'); await q.waitForTimeout(1500); const n1 = await beacons(); ok(n1 === n0, tag + ' 切ると何も送らない', [n0, n1]);
+		} else ok(posts.length === 0, tag + ' 切ると何も送らない', posts.length);
 		await q.goto(NEW + 'data.html'); await q.click('#use-on'); ok(await q.isChecked('#use-on'), tag + ' 戻せる'); await q.goto('about:blank');
 		await ctx.close();
 	} catch (e) { ok(false, tag + ' 途中で止まった ' + String(e.stack).replaceAll(PASS, '***').slice(0, 900)); }
