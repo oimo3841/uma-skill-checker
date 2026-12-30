@@ -178,7 +178,8 @@
 			}
 			t = t || { ids: S.plan, takenIds: [], circleOf: new Map(), rowPts: new Map(), fTot: 0, uq: 0, rTot: 0, total: 0, kinds: 0 };
 			const plan = new Set(S.plan), rc = vp.circleOf, make = (id, own) => {
-				const up = t.circleOf.get(id) || (own ? rc.get(id) : null), v = t.rowPts.get(id), p = rowOf(id);
+				// 本育成でも取るスキルは、本育成の側で◎と○を決める（今の画面と同じ）
+				const up = t.circleOf.get(id) || rc.get(id) || null, v = t.rowPts.get(id), p = rowOf(id);
 				return Object.assign({}, M.tagOf(up || id), { id: id, shown: up || id, raw: id, src: 'f', pt: own ? 0 : v || 0, own: own, unpriced: priced() && !own && (v === null || v === undefined) && !!p && p.pt !== 0, m: {}, extra: !plan.has(id), miss: (a || b) && !real && !held.has(id), unfit: !D.fits(id) });
 			};
 			D.fr = t.ids.map((id) => make(id, false)).concat(t.takenIds.map((id) => make(id, true)));
