@@ -106,7 +106,7 @@
 			kit.keyed(detail, JSON.stringify(d), () => {
 				if (!d) return;
 				if (!d.title) { detail.textContent = d.text; return; }
-				detail.append(h('b', {}, d.title), '：', d.names.map((n, i) => [i ? '・' : '', h('span', { class: d.kind === 'added' ? 'dadd' : 'ddel' }, n)]).flat());
+				detail.append(h('b', {}, d.title), '：', ...d.names.map((n, i) => [i ? '・' : '', h('span', { class: d.kind === 'added' ? 'dadd' : 'ddel' }, n)]).flat());
 			});
 			detail.hidden = !d;
 		}
