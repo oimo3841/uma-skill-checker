@@ -17388,6 +17388,8 @@
 			isPositionSkill: function (id) { return positionSkillIds.has(id); },   // 位置の条件（中団・後方）のスキルか
 			rosterSkillResultOf: rosterSkillResultOf, visiblePartOf: visiblePartOf, cardTypeOf: cardTypeOf, isLowEffectSkill: isLowEffectSkill,
 			rosterFixedSureIdsOf: rosterFixedSureIdsOf, raceShortText: raceShortText, raceCondText: raceCondText, raceDateText: raceDateText,
+			// レースで発動しないかの判定（raceBlocksSkill）に要るデータだけを読む。返すのはレースの一覧の行（読めなければ null）。保存はしない
+			loadRaceRules: function () { return Promise.all([loadRaceDistances(false), loadUpcomingRaces(false)]).then(function () { return upcomingRaces; }); },
 			loadSkillPtData: loadSkillPtData, loadSkillDescriptions: loadSkillDescriptions, loadSkillEvolutions: loadSkillEvolutions,
 			loadRecommendedSkills: loadRecommendedSkills, loadNonSupportSkills: loadNonSupportSkills, loadExtraCatalog: loadExtraCatalog,
 			rec: function () { return recommendedState; },   // オススメのスキル { status, sections, skills, pairs }
