@@ -1,0 +1,237 @@
+/* js/pc/shell.js — PC の新しい画面の囲い（Shadow DOM）と枠（左の列・上の行・画面の置き場・小窓・知らせ）。
+ * 囲いの中には、ページの CSS（Tailwind・common.css）は届かない。見た目は css/pc/ だけで決まる。
+ */
+(function () {
+	'use strict';
+	const UmaPc = window.UmaPc;
+	const root = document.documentElement;
+	const TOOLS = [
+		{ page: 'special', icon: 'umastar', label: 'UmaStar', href: 'special.html' },
+		{ page: 'exam', icon: 'umaexam', label: 'UmaExam', href: 'exam.html' },
+		{ page: 'deck', icon: 'deck', label: 'Deck', href: 'deck-alpha.html' }
+	];
+	const THEME_LABEL = { auto: '自動', light: 'ライト', dark: 'ダーク' };
+	let host = null, sh = null, frame = null, current = '';
+	const mounted = new Map();   // 画面の名前 → { top, body, def, ready }
+	const $ = (s) => sh.querySelector(s);
+
+	function addCss(path) {
+		const href = UmaPc.url(path);
+		const had = Array.from(sh.querySelectorAll('link')).find((l) => l.getAttribute('href') === href);
+		if (had) return had.umaReady;
+		const l = document.createElement('link');
+		l.rel = 'stylesheet';
+		l.umaReady = new Promise((ok, ng) => { l.onload = () => ok(); l.onerror = () => ng(new Error('読み込めない: ' + path)); });
+		l.href = href;
+		sh.insertBefore(l, frame);
+		return l.umaReady;
+	}
+
+	function syncTheme() {
+		if (!frame) return;
+		frame.classList.toggle('dark', root.getAttribute('data-theme') === 'dark');
+		const b = $('[data-pc="theme"]');
+		const mode = window.UmaTheme ? window.UmaTheme.get() : 'auto';
+		b.title = '画面の色：' + THEME_LABEL[mode];
+		b.setAttribute('aria-label', b.title);
+	}
+
+	async function start() {
+		host = document.createElement('div');
+		host.id = 'pc-root';
+		host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483000;visibility:hidden';
+		sh = host.attachShadow({ mode: 'open' });
+		frame = document.createElement('div');
+		frame.className = 'pc';
+		frame.innerHTML =
+			'<div id="app"><nav class="u-rail" aria-label="ツール">' +
+			TOOLS.map((t) => '<a href="' + t.href + '"' + (t.page === UmaPc.page ? ' class="on" aria-current="page"' : '') + '>' + UmaPc.icon(t.icon) + t.label + '</a>').join('') +
+			'<i></i>' +
+			'<button type="button" data-pc="old">' + UmaPc.icon('oldui') + '元の画面</button>' +
+			'<button type="button" data-pc="news">' + UmaPc.icon('news') + 'お知らせ</button>' +
+			'<button type="button" data-pc="theme">' + UmaPc.icon('theme') + '明暗</button>' +
+			'</nav><main><div class="u-topbar" id="top"></div><div id="screen"></div></main></div>' +
+			'<div id="ov"></div><div class="u-pop" id="pop" role="dialog" aria-modal="true" tabindex="-1" hidden></div>' +
+			'<div class="u-toast" id="toast" role="status" hidden></div>';
+		sh.appendChild(frame);
+		const css = Promise.all(UmaPc.cssFiles.map(addCss));
+		document.body.appendChild(host);
+
+		$('nav').addEventListener('click', (e) => {
+			const b = e.target.closest('[data-pc]');
+			if (!b) { if (e.target.closest('a[aria-current]')) { e.preventDefault(); go(UmaPc.home); } return; }
+			if (b.dataset.pc === 'old') UmaPc.choose('old');
+			if (b.dataset.pc === 'news') openNews();
+			if (b.dataset.pc === 'theme' && window.UmaTheme) {
+				const order = ['auto', 'light', 'dark'];
+				window.UmaTheme.set(order[(order.indexOf(window.UmaTheme.get()) + 1) % 3]);
+				syncTheme();
+			}
+		});
+		new MutationObserver(syncTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+		window.addEventListener('storage', syncTheme);
+		window.addEventListener('keydown', onWindowKey, true);
+		host.addEventListener('keydown', onHostKey);
+		syncTheme();
+
+		await css;
+		host.style.visibility = '';
+		go(UmaPc.home);   // 待たない（中身の用意に時間がかかっても、枠と「元の画面」は先に使える）
+	}
+
+	/* ---- キー ----
+	 * 隠れている今の画面にも document のキーの受け手が残っている（Esc でお知らせを閉じて既読にする、など）。
+	 * 新しい画面のあいだは、そこへキーを届かせない */
+	const keyFns = [];
+	function runKeys(e) {
+		if (e.key === 'Escape' && !$('#pop').hidden) { closePop(); return; }
+		for (let i = keyFns.length - 1; i >= 0; i--) if (keyFns[i](e) === true) return;
+	}
+	function onWindowKey(e) {
+		if (!UmaPc.isActive() || e.composedPath().includes(host)) return;
+		e.stopImmediatePropagation();
+		runKeys(e);
+	}
+	function onHostKey(e) {
+		if (!UmaPc.isActive()) return;
+		e.stopPropagation();
+		if (!e.defaultPrevented) runKeys(e);
+	}
+
+	/* ---- 画面 ---- */
+	async function go(name, arg) {
+		const def = UmaPc.screens[name];
+		let m = mounted.get(name);
+		if (!m) {
+			m = { top: document.createElement('div'), body: document.createElement('section'), def: def, ready: false, making: null };
+			m.top.className = 'pc-top';
+			m.body.className = 'pc-body';
+			m.top.dataset.screen = m.body.dataset.screen = name;
+			$('#top').appendChild(m.top);
+			$('#screen').appendChild(m.body);
+			mounted.set(name, m);
+		}
+		current = name;
+		mounted.forEach((x, n) => { x.top.hidden = x.body.hidden = n !== name; });
+		if (m.ready) { refreshOne(m, 'show', arg); return; }
+		if (!def) return;
+		if (!m.making) m.making = make(name, m, arg);
+		await m.making;
+	}
+	async function make(name, m, arg) {
+		try {
+			await UmaPc.bridge.ready();
+			await m.def.mount({ top: m.top, body: m.body, bridge: UmaPc.bridge, shell: UmaPc.shell, arg: arg });
+			m.ready = true;
+		} catch (e) {
+			// 新しい画面が作れなくても「元の画面」で戻れるように、枠は残す
+			console.error('[UmaPc] 画面を作れない: ' + name, e);
+			m.body.innerHTML = '<div class="u-empty">画面を表示できませんでした。「元の画面」で使えます。</div>';
+		}
+	}
+	function refreshOne(m, reason, arg) {
+		if (!m.ready || !m.def.refresh) return;
+		try { m.def.refresh(reason, arg); } catch (e) { console.error('[UmaPc] 描き直しで例外', e); }
+	}
+	/** 中身が変わったことを、作ってある画面の全部へ知らせる */
+	function refreshAll(reason) { mounted.forEach((m) => refreshOne(m, reason)); }
+
+	/* ---- 知らせ ---- */
+	let toastTimer = 0;
+	/** opts: { kind: 'warn', action: 'ボタンの字', onAction: fn, ms } */
+	function toast(msg, opts) {
+		const o = opts || {}, t = $('#toast');
+		t.textContent = msg;
+		t.classList.toggle('warn', o.kind === 'warn');
+		if (o.action) {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.textContent = o.action;
+			b.onclick = () => { t.hidden = true; o.onAction(); };
+			t.appendChild(b);
+		}
+		t.hidden = false;
+		clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => { t.hidden = true; }, o.ms || (o.action ? 6000 : 2500));
+	}
+
+	/* ---- 小窓（1つだけ） ---- */
+	let popReturn = null, popClose = null;
+	function openPop(title, fill, onClose) {
+		closePop();
+		const p = $('#pop');
+		popReturn = sh.activeElement;
+		popClose = onClose || null;
+		p.innerHTML = '<div class="pc-pop-head"><b></b><button class="x" type="button" aria-label="閉じる">' + UmaPc.icon('close') + '</button></div><div class="pc-pop-body"></div>';
+		p.querySelector('b').textContent = title;
+		p.setAttribute('aria-label', title);
+		p.querySelector('.x').onclick = closePop;
+		$('#ov').className = 'pc-ov';
+		$('#ov').onclick = closePop;
+		p.hidden = false;
+		fill(p.querySelector('.pc-pop-body'));
+		p.focus();
+	}
+	function closePop() {
+		const p = $('#pop');
+		if (p.hidden) return;
+		p.hidden = true;
+		p.textContent = '';
+		$('#ov').className = '';
+		const f = popReturn, c = popClose;
+		popReturn = popClose = null;
+		if (f) f.focus();
+		if (c) c();
+	}
+	function openNews() {
+		openPop('更新履歴', (box) => { if (window.UmaUpdateLog) window.UmaUpdateLog.fill(box); });
+	}
+
+	/* ---- 今の画面の部品を借りる ----
+	 * el を囲いの中の place に見せる（ページの CSS は効いたまま）。返り値の関数で、もとの場所へ戻す。
+	 * 今の画面へ切り替えるときは自動で全部戻し、新しい画面に戻ったら借り直す */
+	const loans = [];
+	let loanSeq = 0;
+	function putIn(l) {
+		l.mark = document.createComment('uma-pc');
+		l.el.parentNode.insertBefore(l.mark, l.el);
+		l.el.setAttribute('slot', l.name);
+		host.appendChild(l.el);
+	}
+	function putBack(l) {
+		if (!l.mark) return;
+		l.el.removeAttribute('slot');
+		if (l.mark.parentNode) l.mark.parentNode.replaceChild(l.el, l.mark);
+		l.mark = null;
+	}
+	function borrow(el, place) {
+		const l = { el: el, name: 'loan' + (++loanSeq), mark: null, slot: document.createElement('slot') };
+		l.slot.name = l.name;
+		place.appendChild(l.slot);
+		loans.push(l);
+		if (UmaPc.isActive()) putIn(l);
+		return function () { putBack(l); l.slot.remove(); const i = loans.indexOf(l); if (i !== -1) loans.splice(i, 1); };
+	}
+
+	/** 新しい画面が出たとき。again は、前にも出ていたか */
+	function onShow(again) {
+		host.style.display = '';
+		loans.forEach((l) => { if (!l.mark) putIn(l); });
+		if (again) refreshAll('resume');
+	}
+	function onHide() {
+		closePop();
+		loans.forEach(putBack);
+		host.style.display = 'none';
+	}
+
+	UmaPc.shell = {
+		start: start, go: go, current: function () { return current; }, refreshAll: refreshAll,
+		toast: toast, openPop: openPop, closePop: closePop, borrow: borrow, addCss: addCss,
+		/** キーを受ける。使ったら true を返す（あとから登録した方が先）。返り値は外す関数 */
+		onKey: function (fn) { keyFns.push(fn); return function () { const i = keyFns.indexOf(fn); if (i !== -1) keyFns.splice(i, 1); }; },
+		onShow: onShow, onHide: onHide,
+		/** 囲いの根。検査と、囲いの中の要素を探すとき用 */
+		get root() { return sh; }
+	};
+})();

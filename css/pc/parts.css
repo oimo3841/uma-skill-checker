@@ -1,0 +1,99 @@
+/* css/pc/parts.css — PC の新しい画面で、どの画面も使う部品と枠。値は css/pc/tokens.css の変数から取る（色を直接書かない） */
+
+/* ===== 全体 ===== */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.pc{position:fixed;inset:0;overflow:hidden;font-family:var(--base-font);font-variant-numeric:tabular-nums;font-size:var(--base-size);line-height:var(--base-leading);color:var(--color-ink);background:var(--color-page);color-scheme:light;-webkit-font-smoothing:antialiased}
+.pc.dark{color-scheme:dark}
+button,input,select,textarea{font:inherit;color:inherit;margin:0;border-radius:0}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:var(--base-focus-outline) solid var(--effect-heal);outline-offset:var(--base-focus-outline-offset)}
+#app{display:grid;grid-template-columns:var(--base-frame-cols) minmax(0,1fr);height:var(--base-frame-h);min-width:var(--base-frame-min-w)}
+main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--base-main-rows-1) minmax(0,1fr);min-width:0;min-height:0;background-image:linear-gradient(var(--color-grid) var(--base-main-pattern-1),transparent var(--base-main-pattern-2)),linear-gradient(90deg,var(--color-grid) var(--base-main-pattern-3),transparent var(--base-main-pattern-4));background-size:var(--base-main-pattern-size-1) var(--base-main-pattern-size-2)}
+@media(max-height:859px){main{grid-template-rows:var(--base-main-rows-1-short) minmax(0,1fr)}}
+#screen{min-width:0;min-height:0}
+.pc-top{display:flex;align-items:center;gap:var(--topbar-gap);flex:1;min-width:0;height:100%}
+.pc-body{height:100%;min-width:0;min-height:0}
+.sp{flex:1}
+.lab{font-weight:var(--base-caption-weight);color:var(--color-subink);font-size:var(--base-caption-size);white-space:nowrap}
+.row{display:flex;gap:var(--base-row-gap);align-items:center}
+.x:hover{background:var(--color-band)}
+.u-empty{padding:24px 14px;color:var(--color-subink)}
+/* 今の画面の上に置くボタンの囲い（全面に広げない） */
+.pc.pc-inline{position:static;inset:auto;background:none}
+
+/* ===== 左の列 ===== */
+.u-rail{background:var(--color-head);color:var(--rail-color);display:flex;flex-direction:column;align-items:center;padding:var(--rail-pad) 0;gap:var(--rail-gap)}
+.u-rail button,.u-rail a{width:var(--rail-item-w);height:var(--rail-item-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--rail-item-gap);font-size:var(--rail-item-size);font-weight:var(--rail-item-weight);color:var(--rail-item-color);text-decoration:none}
+.u-rail .on{background:var(--color-accent);color:var(--rail-on-color)}
+.u-rail button:hover:not(.on){background:var(--rail-hover-bg)}
+.u-rail i{flex:1}
+.u-rail svg{width:var(--rail-icon-w);height:var(--rail-icon-h)}
+
+/* ===== 上の行 ===== */
+.u-topbar{display:flex;align-items:center;gap:var(--topbar-gap);padding:0 var(--topbar-pad);border-bottom:var(--topbar-border-b) solid var(--color-hairline);background:var(--color-page)}
+.setn{font-size:var(--topbar-setname-size);font-weight:var(--topbar-setname-weight);letter-spacing:var(--topbar-setname-tracking)}
+
+/* ===== ボタン ===== */
+.u-btn{display:inline-flex;align-items:center;gap:var(--btn-gap);height:var(--btn-h);padding:0 var(--btn-pad);border:var(--btn-border) solid var(--color-ink);background:var(--color-surface);font-weight:var(--btn-weight);white-space:nowrap;flex:none}
+.u-btn:hover{background:var(--color-band)}
+.u-btn:not(.p):not(.q){border-color:var(--color-line)}
+.u-btn.p{background:var(--color-selected);color:var(--color-selected-ink)}
+.u-btn.p:hover{opacity:var(--btn-primary-hover-opacity)}
+.u-btn.s{height:var(--btn-small-h);padding:0 var(--btn-small-pad);font-size:var(--btn-small-size)}
+.u-btn.q{border-color:transparent;background:none}
+.u-btn.q:hover{background:var(--color-band)}
+.u-btn svg{width:var(--btn-icon-w);height:var(--btn-icon-h);flex:none}
+.u-btn[disabled]{background:var(--color-band);color:var(--color-subink);border-color:var(--color-line);cursor:default}
+.u-btn small{font-weight:var(--btn-note-weight);color:var(--color-subink);font-size:var(--btn-note-size)}
+.x{width:var(--btn-close-w);height:var(--btn-close-h);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.x svg{width:var(--btn-close-icon-w);height:var(--btn-close-icon-h)}
+
+/* ===== 切り替え ===== */
+.u-seg{display:inline-flex;border:var(--seg-border) solid var(--color-line);flex:none}
+.u-seg button{height:var(--seg-item-h);padding:0 var(--seg-item-pad);font-weight:var(--seg-item-weight);background:var(--color-surface);white-space:nowrap;border-left:var(--seg-item-border-l) solid var(--color-hairline)}
+.u-seg button:first-child{border-left:0}
+.u-seg button[aria-pressed=true]{background:var(--color-selected);color:var(--color-selected-ink)}
+.u-seg.s button{height:var(--seg-small-h);padding:0 var(--seg-small-pad);font-size:var(--seg-small-size)}
+
+/* ===== 入力欄 ===== */
+.u-input{height:var(--input-h);border:var(--input-border) solid var(--color-line);background:var(--color-surface);padding:0 var(--input-pad);width:100%}
+select.u-input{padding:0 var(--input-select-pad)}
+
+/* ===== チェック ===== */
+.u-check{display:inline-flex;align-items:center;gap:var(--check-gap);height:var(--check-h);font-weight:var(--check-weight);white-space:nowrap}
+.u-check i{width:var(--check-box-w);height:var(--check-box-h);border:var(--check-box-border) solid var(--color-ink);display:inline-flex;align-items:center;justify-content:center;background:var(--color-surface)}
+.u-check[aria-checked=true] i{background:var(--color-selected);color:var(--color-selected-ink)}
+.u-check i svg{width:var(--check-icon-w);height:var(--check-icon-h);visibility:hidden}
+.u-check[aria-checked=true] i svg{visibility:visible}
+
+/* ===== 小窓 ===== */
+.u-pop{position:fixed;z-index:50;background:var(--color-surface);border:var(--pop-border) solid var(--color-ink);box-shadow:var(--shadow-pop);width:var(--pop-w);max-height:var(--pop-max-h);overflow:auto;padding:var(--pop-pad-y) var(--pop-pad-x)}
+.u-pop h2{margin:0 0 var(--pop-title-margin);font-size:var(--pop-title-size);font-weight:var(--pop-title-weight);padding-right:var(--pop-title-pad-r)}
+.u-pop .x{position:absolute;right:4px;top:4px}
+.u-pop p{margin:0 0 var(--pop-text-margin)}
+.u-pop dl{display:grid;grid-template-columns:auto 1fr;gap:var(--pop-list-gap-1) var(--pop-list-gap-2);margin:var(--pop-list-margin) 0}
+.u-pop dt{color:var(--color-subink);font-weight:var(--pop-term-weight);white-space:nowrap}
+.u-pop dd{margin:0;font-weight:var(--pop-value-weight)}
+
+/* ===== 知らせ ===== */
+.u-toast{position:fixed;left:70px;bottom:calc(var(--shelf-height) + 12px);background:var(--color-selected);color:var(--color-selected-ink);padding:0 var(--toast-pad-r) 0 var(--toast-pad-l);height:var(--toast-h);display:flex;align-items:center;gap:var(--toast-gap);font-weight:var(--toast-weight);z-index:60;box-shadow:var(--shadow-pop)}
+.u-toast button{border:var(--toast-btn-border) solid currentColor;height:var(--toast-btn-h);padding:0 var(--toast-btn-pad);font-weight:var(--toast-btn-weight)}
+
+/* ===== 小窓の枠（shell.js の openPop） ===== */
+.pc-ov{position:fixed;inset:0;z-index:49;background:var(--overlay-bg)}
+.pc>#pop.u-pop{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 96px);padding:0;display:flex;flex-direction:column;overflow:hidden}
+.pc-pop-head{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 14px;border-bottom:1px solid var(--color-line);font-size:14px}
+.pc-pop-head .x{position:static}
+.pc-pop-body{overflow:auto;padding:12px 14px}
+
+/* ===== 更新履歴（js/update-log.js が作る中身） ===== */
+.ulog-day{padding:0 0 10px}
+.ulog-day+.ulog-day{border-top:1px solid var(--color-line);padding-top:10px}
+.ulog-date{margin:0 0 4px;font-size:12px;font-weight:400;color:var(--color-subink)}
+.ulog-list{margin:0;padding:0;list-style:none}
+.ulog-row{font-size:13px;line-height:1.55;outline:none}
+.ulog-row+.ulog-row{margin-top:6px}
+.ulog-tool{font-weight:700}
+.ulog-more{display:block;width:100%;height:34px;border:1px solid var(--color-line);text-align:center;font-weight:700}
+.ulog-more:hover{background:var(--color-band)}

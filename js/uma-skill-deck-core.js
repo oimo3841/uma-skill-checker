@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30b';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30c';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -956,6 +956,32 @@
 		const raw = JSON.stringify(value);
 		global.localStorage.setItem(key, raw);
 		savedSeen[key] = raw;
+		noteChange();
+	}
+	/* 別の画面（js/pc/）へ「中身が変わったかもしれない」を知らせる登録口。登録が無いあいだは何もしない。
+	   1回の操作で何度も保存・描き直しがあるので、いまの処理が終わってから1回にまとめて知らせる */
+	const changeListeners = [];
+	let changeTimer = 0;
+	function noteChange() {
+		if (changeListeners.length === 0 || changeTimer) return;
+		changeTimer = global.setTimeout(function () {
+			changeTimer = 0;
+			changeListeners.slice().forEach(fn => { try { fn(); } catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] 変更の知らせで例外', e); } });
+		}, 0);
+	}
+	/** 返り値は登録を外す関数 */
+	function onChanged(fn) {
+		if (typeof fn !== 'function') return function () {};
+		changeListeners.push(fn);
+		return function () { const i = changeListeners.indexOf(fn); if (i !== -1) changeListeners.splice(i, 1); };
+	}
+	/**
+	 * 部品の外から保存データを書いたあとに呼ぶ。①②の部品が持っている古い写しを、保存した中身に合わせる
+	 * （呼ばないと、部品の次の操作が古い写しを書き、外からの変更が消える）
+	 */
+	function refreshFromSaved() {
+		pullSaved();
+		emitSavedChanged(true);
 	}
 	// 別のタブが書いていれば合わせたものを、そうでなければ mine をそのまま返す
 	function mergeBeforeWrite(key, mine, merge) {
@@ -973,6 +999,7 @@
 	}
 	function emitSavedChanged(userChanged) {
 		savedListeners.forEach(fn => { try { fn(userChanged); } catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] 別のタブの変更の取り込みで例外', e); } });
+		noteChange();
 	}
 	function pullSaved() {
 		if (!config.syncTabs || !userData || (global.document && global.document.hidden)) return;
@@ -4840,6 +4867,7 @@
 	const rosterPtListeners = [];
 	function emitRosterPtChange() {
 		rosterPtListeners.forEach(fn => { try { fn(); } catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] 必要Ptの更新で例外', e); } });
+		noteChange();
 	}
 
 	/* ---- 保存（userData.rosters） ---- */
@@ -4883,6 +4911,7 @@
 		setHub.inited = true;
 		setHub.templateId = id;
 		setHub.listeners.forEach(fn => { try { fn(id); } catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] セットの切り替えで例外', e); } });
+		noteChange();
 	}
 	/** 保存済みのセットの編成（無ければ null）。下書きのセットは呼び出し元が下書きの編成を読む */
 	function setRosterOfTemplate(t) {
@@ -11790,7 +11819,55 @@
 		return {
 			render: render,
 			getRoster: function () { return snapshot(roster); },
-			getSkillIds: function () { return computed().skillIds.slice(); }
+			getSkillIds: function () { return computed().skillIds.slice(); },
+			// 別の画面（js/pc/）から呼ぶ操作。①の画面で押したときと同じ保存・元に戻す・描き直しを通る（保存データの書き手をこの部品だけにするため）
+			ops: {
+				setFilter: function (axisKey, value) { gridScrollReset = true; setFilter(axisKey, value || ''); render(); },
+				setSkillTaken: function (skillId, taken) { setSkillTaken(skillId, !!taken); render(); },
+				clearOffSkills: clearOffSkills,
+				evoSetChoices: evoSetChoices,
+				setPtSetting: function (key, value) { setPtSetting(key, value); render(); },
+				/** ◎の候補でない id・変わらない値は書かない（false） */
+				setCircleKept: function (skillId, keep) { return rosterOutsideSink.setCircleKept(skillId, keep); },
+				setResultPick: function (eventKey, pos) { const done = setResultPick(eventKey, pos); render(); return done; },
+				/** stage は段階の番号。null で解除 */
+				setAcquirePick: function (eventKey, stage) { const done = setAcquirePick(eventKey, stage); render(); return done; },
+				/** index は選択肢の番号。null で未選択に戻す */
+				setEventChoice: function (eventKey, index) {
+					toggleEventChoice(eventKey, index, index, (computed().events || []).find(e => e.eventKey === eventKey));
+				},
+				/** umaId は ''（外す）も可。引けない id は書かない（false） */
+				setUma: function (umaId) {
+					if (umaId && !findUma(umaId)) return false;
+					roster.umaId = umaId || '';
+					persistNow();
+					render();
+					return true;
+				},
+				/**
+				 * サポカ6枚を cardIds（null は空き）に入れ替える。返り値は ''（入れた）か、入れられない理由の文。
+				 * 理由があるときは何も書かない（同じキャラクターは同時に入れられない。①の小窓と同じ決まり）
+				 */
+				changeCards: function (cardIds) {
+					const next = (Array.isArray(cardIds) ? cardIds : []).slice(0, ROSTER_CARD_SLOTS).map(id => id || null);
+					while (next.length < ROSTER_CARD_SLOTS) next.push(null);
+					const had = roster.cardIds;
+					// もとから入っているカードどうしは調べ直さない（引けなくなった古い id も、そのまま残せるように）
+					const added = next.filter(id => id && had.indexOf(id) === -1);
+					if (added.some(id => !findCard(id))) return 'カードを読み込めません';
+					if (next.some((id, i) => id && next.indexOf(id) !== i)) return 'すでに入っています';
+					let why = '';
+					roster.cardIds = next;
+					try { added.some(id => { why = sameCharaNoticeOf(id, next.indexOf(id)); return !!why; }); } finally { roster.cardIds = had; }
+					if (why) return why;
+					changeCards(() => { roster.cardIds = next; });
+					persistNow();
+					render();
+					return '';
+				},
+				/** ①の中身（育成ウマ娘・サポカ・イベントの選択・スキルのオン/オフ）を空にする。絞り込みとセット名は残る。「元に戻す」に積む */
+				resetContent: runRosterResetContent
+			}
 		};
 	}
 
@@ -16419,7 +16496,65 @@
 			// スキルセットOCR: 照合済みの行を、いま扱っている対象スキルセットへ足すモーダル
 			openSkillRowsPickerForSelection: openSkillRowsPickerForSelection,
 			// 旧API（テンプレートIDだけを扱う）。呼び出し元の移行が済むまで残す。
-			getSelectedTemplateId: function () { return selectedId; }
+			getSelectedTemplateId: function () { return selectedId; },
+			/**
+			 * いま開いているセット（中身が空の「＋新規」でも返す。getSelection は null になる）。写しなので書き換えても保存されない。
+			 * { kind: 'draft'|'template', templateId, name, set }
+			 */
+			getCurrent: function () {
+				const t = currentTarget();
+				const src = t.kind === 'draft' ? draftScope : t.obj;
+				return { kind: t.kind, templateId: t.kind === 'draft' ? '' : t.obj.templateId, name: src.name || '', set: snapshot(src) };
+			},
+			// 別の画面（js/pc/）から呼ぶ操作。②とセットの帯で押したときと同じ保存・元に戻す・描き直しを通る
+			ops: {
+				/** セットを開く。'' は「＋新規」 */
+				selectSet: function (templateId) { selectTab(templateId || DRAFT_SELECTION_ID); },
+				/** 名前を確定する。「＋新規」では、その名前のセットとして保存して開く（空の名前は false） */
+				commitNameEdit: function (name) {
+					const value = String(name === undefined || name === null ? '' : name);
+					if (currentTarget().kind === 'draft' && !value.trim()) return false;
+					nameEdit = null;
+					render();   // 開いたままの入力欄があると、その中身が優先されるため先に閉じる
+					nameEdit = { value: value };
+					try { commitNameEdit(); } finally { nameEdit = null; }
+					return true;
+				},
+				duplicateTemplate: function (templateId) { duplicateTemplate(templateId || currentTemplateId()); },
+				deleteTemplate: function (templateId) { deleteTemplate(templateId || currentTemplateId()); },
+				/** 「＋新規」の中身（①②の下書き）を空にする。元に戻せないので、押す前に確かめる */
+				resetDraft: function () { nameEdit = null; resetDraft(); },
+				setScope: setScope,
+				/** スキルをまとめて足す。plan は { add, already, roster, race }（add 以外は足さなかった理由ごとの id。知らせの文に使う） */
+				commitAddPlan: function (label, plan) {
+					const p = plan || {}, cur = editingSkillIds(), list = (k) => (Array.isArray(p[k]) ? p[k].slice() : []);
+					const add = list('add').filter((id, i, a) => findSkill(id) && cur.indexOf(id) === -1 && a.indexOf(id) === i);
+					commitAddPlan(label, { add: add, already: list('already'), roster: list('roster'), race: list('race') });
+				},
+				addSkill: enableFactorOffSkill,
+				removeSkillFromEditing: removeSkillFromEditing,
+				clearEditingSkills: clearEditingSkills,
+				setFactorCircleKept: function (skillId, keep) { const done = setFactorCircleKept(skillId, !!keep); if (done) render(); return done; },
+				setInheritedUnique: setInheritedUnique,
+				setParentHintLevel: setParentHintLevel,
+				selectTier: selectTier,
+				/** 因子周回のサポカの枠 index に入れる。返り値は ''（入れた）か、入れられない理由の文（決まりは②の小窓と同じ） */
+				setFactorCard: function (index, id) {
+					if (!rosterOutsideSink || !findCard(id)) return 'カードを読み込めません';
+					const r = rosterOutsideSink.getRoster();
+					const noPlan = isNoPlanRoster(r);
+					const others = outsideOptionsOf(r).cards.filter((x, k) => k !== index);
+					if (others.indexOf(id) !== -1 || (!noPlan && ((r && r.cardIds) || []).indexOf(id) !== -1)) return 'すでに入っています';
+					const mine = outsideCharasOfCard(findCard(id));
+					const both = mine.filter(n => others.some(x => outsideCharasOfCard(findCard(x)).indexOf(n) !== -1));
+					if (both.length > 0) return both.join('・') + 'が、すでに入っているカードにいるため、入れられません';
+					const withUma = noPlan ? [] : umaSharedCharasOf(r && r.umaId, findCard(id));
+					if (withUma.length > 0) return withUma.join('・') + 'が、育成ウマ娘にいるため、入れられません';
+					setFactorCard(index, id);
+					return '';
+				},
+				clearFactorCard: clearFactorCard
+			}
 		};
 	}
 
@@ -16665,6 +16800,25 @@
 		DECK_TEXT_MATCH_MAX_DISTANCE: DECK_TEXT_MATCH_MAX_DISTANCE,
 		DECK_TEXT_MATCH_MIN_LENGTH_FOR_FUZZY: DECK_TEXT_MATCH_MIN_LENGTH_FOR_FUZZY,
 		DRAFT_SELECTION_ID: DRAFT_SELECTION_ID,
+
+		// 別の画面（js/pc/）が使う計算・データの出口。名前を変えるときは js/pc/ も一緒に直す（tests/pc/ が名前を確かめる）
+		screen: {
+			cardsWithSkill: cardsWithSkill, rosterPtInputsOf: rosterPtInputsOf,
+			get skillPtData() { return skillPtData; },
+			get desc() { return skillDescState.map; },   // 説明文（id → 文）。読めていなければ null
+			computeRosterPt: computeRosterPt, computeFactorSetPt: computeFactorSetPt,
+			findUma: findUma, findCard: findCard, findSkill: findSkill, raceBlocksSkill: raceBlocksSkill,
+			rosterSkillResultOf: rosterSkillResultOf, visiblePartOf: visiblePartOf, cardTypeOf: cardTypeOf, isLowEffectSkill: isLowEffectSkill,
+			rosterFixedSureIdsOf: rosterFixedSureIdsOf, raceShortText: raceShortText, raceCondText: raceCondText, raceDateText: raceDateText,
+			loadSkillPtData: loadSkillPtData, loadSkillDescriptions: loadSkillDescriptions, loadSkillEvolutions: loadSkillEvolutions,
+			loadRecommendedSkills: loadRecommendedSkills, loadNonSupportSkills: loadNonSupportSkills, loadExtraCatalog: loadExtraCatalog,
+			rec: function () { return recommendedState; },   // オススメのスキル { status, sections, skills, pairs }
+			non: function () { return nonSupportState; },    // サポカ外のスキル { status, ids }
+			evolutionPlanOfRoster: evolutionPlanOfRoster, raceConditionSkillIds: raceConditionSkillIds,
+			resolve: function (r) { return resolveRosterPtSettings(r, skillPtData.rules); }
+		},
+		onChanged: onChanged,
+		refreshFromSaved: refreshFromSaved,
 
 		// 設定
 		configure: function (next) {

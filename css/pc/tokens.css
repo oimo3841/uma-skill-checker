@@ -1,0 +1,855 @@
+/* css/pc/tokens.css — PC の新しい画面の値の一覧。色・大きさ・書体は、ここだけに書く（ほかの css/pc/ は var(--…) で取る）。
+   .pc はライトと大きさ、.pc.dark はダークの色だけ。同じ名前が2回出るときは、あとの値が効く */
+.pc {
+	--owner-size:15px; /* 持ち主の印の大きさ */
+	--owner-friend-ink:#ffffff; /* フレンドの親の印の中の絵の色 */
+	--owner-friend:#00707a; /* フレンドの親の印の色 */
+	--owner-self-ink:#ffffff; /* 自分の親の印の中の絵の色 */
+	--owner-self:#6a4a1c; /* 自分の親の印の色 */
+	--gauge-text-pad:5px; /* 帯の中の字の左右の余白 */
+	--gauge-track-top:18px; /* 横棒の上の位置 */
+	--phasehead-z-line:#9a8868; /* 段階なしの帯の柵の色 */
+	--phasehead-z-ink:#26221c; /* 段階なしの帯の字の色 */
+	--phasehead-z-bg:#e5dac3; /* 段階なしの帯の地 */
+	--phasehead-v-color:#ffe066; /* 帯の Pt の字の色 */
+	--phasehead-goal:#ffc83d; /* 終盤の帯の右の柱の色 */
+	--phasehead-mark-3:#e03a32; /* 帯の左の柱：終盤 */
+	--phasehead-mark-2:#ffc83d; /* 帯の左の柱：中盤 */
+	--phasehead-mark-1:#f7f4ec; /* 帯の左の柱：序盤 */
+	--phasehead-rail:#f7f4ec; /* 帯の白い柵の色 */
+	--row-special-weight:700; /* 金・進化スキル名の太さ */
+	--parent-meter-color:#8e6eb8; /* 札の段階の棒の色 */
+	--lv0-ink:#ffffff; /* Lv0 の札の文字の色 */
+	--card-warn-bg:#fff5f4; /* 未選択があるカードの地 */
+	--gauge-track-bg:#e2dfd8; /* 横棒の地の色 */
+	--pt-short-line:#7d0c08; /* 不足の札の線の色 */
+	--pt-diff-line:#094a24; /* 余裕の札の線の色 */
+	--pt-total-num-color:#11100d; /* 合計の数字の色 */
+	--pt-bg:#ffffff; /* Pt の帯の地 */
+	/* ## 全体 */
+	--color-page:#eae8e3; /* 画面の地 */
+	--color-surface:#ffffff; /* 面（白い所） */
+	--color-sunken:#eae8e3; /* くぼんだ面 */
+	--color-band:#e3ded4; /* 帯の地・載せたとき */
+	--color-ink:#1a1814; /* 文字と主な線 */
+	--color-subink:#57534c; /* 補足の文字 */
+	--color-hairline:#ebe8e2; /* ごく薄い線 */
+	--color-line:#d4cfc6; /* 薄い線 */
+	--color-head:#38332c; /* 左の列の地 */
+	--color-head-ink:#fff; /* 左の列の文字（未使用） */
+	--color-accent:#ffc83d; /* 差し色（金） */
+	--color-grid:rgba(70,60,40,.05); /* 地の方眼の線 */
+	--color-selected:#4d463c; /* 選んだ所・主なボタン */
+	--color-selected-ink:#ffffff; /* 選んだ所の文字 */
+	--color-short:#c91c16; /* 不足・注意 */
+	--color-enough:#0f6b36; /* 余裕・増える */
+	--base-font:"Inter","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP","IPAPGothic",sans-serif; /* 書体 */
+	--base-size:12px; /* 全体の文字の大きさ */
+	--base-leading:1.3; /* 全体の文字の行の高さ（字） */
+	--base-focus-outline:2px; /* キーボードで選んだ枠の枠の太さ */
+	--base-focus-outline-offset:1px; /* キーボードで選んだ枠の枠の離れ */
+	--base-frame-cols:56px; /* 画面全体の列の幅 */
+	--base-frame-h:100vh; /* 画面全体の高さ */
+	--base-frame-min-w:1180px; /* 画面全体の最小の幅 */
+	--base-main-rows-1:38px; /* 画面の段組みと方眼の段の高さ（1つめ） */
+	--base-main-rows-2:70px; /* 画面の段組みと方眼の段の高さ（2つめ） */
+	--base-main-pattern-1:1px; /* 画面の段組みと方眼の模様（1つめ） */
+	--base-main-pattern-2:1px; /* 画面の段組みと方眼の模様（2つめ） */
+	--base-main-pattern-3:1px; /* 画面の段組みと方眼の模様（3つめ） */
+	--base-main-pattern-4:1px; /* 画面の段組みと方眼の模様（4つめ） */
+	--base-main-pattern-size-1:10px; /* 画面の段組みと方眼の模様の大きさ（1つめ） */
+	--base-main-pattern-size-2:10px; /* 画面の段組みと方眼の模様の大きさ（2つめ） */
+	--base-caption-weight:400; /* 見出しの小さい字の太さ */
+	--base-caption-size:11px; /* 見出しの小さい字の大きさ */
+	--base-row-gap:3px; /* 横並びの間隔の間隔 */
+	--base-main-rows-1-short:40px; /* 画面の段組みと方眼の段の高さ（1つめ）（高さの低い画面） */
+	--base-main-rows-2-short:56px; /* 画面の段組みと方眼の段の高さ（2つめ）（高さの低い画面） */
+	/* ## 左の列 */
+	--rail-color:#fff; /* 左の列の文字の色 */
+	--rail-pad:6px; /* 左の列の余白 */
+	--rail-gap:2px; /* 左の列の間隔 */
+	--rail-item-w:52px; /* 左の列のボタンの幅 */
+	--rail-item-h:50px; /* 左の列のボタンの高さ */
+	--rail-item-gap:3px; /* 左の列のボタンの間隔 */
+	--rail-item-size:9.5px; /* 左の列のボタンの字の大きさ */
+	--rail-item-weight:700; /* 左の列のボタンの字の太さ */
+	--rail-item-color:#c9c1b2; /* 左の列のボタンの文字の色 */
+	--rail-on-color:#26221c; /* 左の列の選んだボタンの文字の色 */
+	--rail-hover-bg:rgba(255,255,255,.12); /* 左の列のボタン（載せたとき）の背景 */
+	--rail-icon-w:20px; /* 左の列のアイコンの幅 */
+	--rail-icon-h:20px; /* 左の列のアイコンの高さ */
+	/* ## 上の行 */
+	--topbar-gap:8px; /* 上の行の間隔 */
+	--topbar-pad:14px; /* 上の行の余白 */
+	--topbar-border-b:1px; /* 上の行の下の線の太さ */
+	--topbar-setname-size:15px; /* 編成セットの名前の字の大きさ */
+	--topbar-setname-weight:800; /* 編成セットの名前の字の太さ */
+	--topbar-setname-tracking:.02em; /* 編成セットの名前の字の間隔 */
+	--topbar-dist-w:84px; /* 距離の欄の幅 */
+	--topbar-select-h:28px; /* 距離の欄の高さ */
+	--topbar-surf-w:70px; /* 馬場の欄の幅 */
+	--topbar-surf-h:28px; /* 馬場の欄の高さ */
+	/* ## ボタン */
+	--btn-gap:5px; /* ボタンの間隔 */
+	--btn-h:28px; /* ボタンの高さ */
+	--btn-pad:9px; /* ボタンの余白 */
+	--btn-border:1px; /* ボタンの線の太さ */
+	--btn-weight:700; /* ボタンの字の太さ */
+	--btn-primary-hover-opacity:.88; /* 主なボタン（載せたとき）の濃さ */
+	--btn-small-h:24px; /* 小さいボタンの高さ */
+	--btn-small-pad:7px; /* 小さいボタンの余白 */
+	--btn-small-size:11px; /* 小さいボタンの字の大きさ */
+	--btn-icon-w:14px; /* ボタンのアイコンの幅 */
+	--btn-icon-h:14px; /* ボタンのアイコンの高さ */
+	--btn-note-weight:400; /* ボタンの中の小さい字の太さ */
+	--btn-note-size:11px; /* ボタンの中の小さい字の大きさ */
+	--btn-close-w:28px; /* 閉じるボタンの幅 */
+	--btn-close-h:28px; /* 閉じるボタンの高さ */
+	--btn-close-icon-w:16px; /* 閉じる印の幅 */
+	--btn-close-icon-h:16px; /* 閉じる印の高さ */
+	/* ## 切り替え */
+	--seg-border:1px; /* 切り替えの線の太さ */
+	--seg-item-h:26px; /* 切り替えの1つの高さ */
+	--seg-item-pad:10px; /* 切り替えの1つの余白 */
+	--seg-item-weight:700; /* 切り替えの1つの字の太さ */
+	--seg-item-border-l:1px; /* 切り替えの1つの左の線の太さ */
+	--seg-small-h:22px; /* 小さい切り替えの高さ */
+	--seg-small-pad:7px; /* 小さい切り替えの余白 */
+	--seg-small-size:11px; /* 小さい切り替えの字の大きさ */
+	/* ## 入力欄 */
+	--input-h:28px; /* 入力欄の高さ */
+	--input-border:1px; /* 入力欄の線の太さ */
+	--input-pad:8px; /* 入力欄の余白 */
+	--input-select-pad:4px; /* 選ぶ欄の余白 */
+	--input-paste-h:220px; /* 貼り付ける欄の高さ */
+	--input-paste-pad:8px; /* 貼り付ける欄の余白 */
+	/* ## Pt の帯 */
+	--pt-cols:200px; /* Pt の帯の列の幅 */
+	--pt-gap:14px; /* Pt の帯の間隔 */
+	--pt-pad:14px; /* Pt の帯の余白 */
+	--pt-border-b:3px; /* Pt の帯の下の線の太さ */
+	--pt-total-gap:7px; /* 合計の行の間隔 */
+	--pt-total-num-size:46px; /* 合計の数字の大きさ */
+	--pt-total-num-weight:900; /* 合計の数字の太さ */
+	--pt-total-num-tracking:-.045em; /* 合計の数字の間隔 */
+	--pt-total-num-leading:1; /* 合計の数字の行の高さ（字） */
+	--pt-total-unit-weight:700; /* 合計の単位の字の太さ */
+	--pt-total-unit-size:12px; /* 合計の単位の字の大きさ */
+	--pt-use-size:19px; /* 使えるPt の数字の大きさ */
+	--pt-use-weight:800; /* 使えるPt の数字の太さ */
+	--pt-use-border-b:2px; /* 使えるPt の数字の下の線の太さ */
+	--pt-diff-size:18px; /* 余裕の札の字の大きさ */
+	--pt-diff-weight:900; /* 余裕の札の字の太さ */
+	--pt-diff-pad-y:6px; /* 余裕の札の余白（上下） */
+	--pt-diff-pad-x:12px; /* 余裕の札の余白（左右） */
+	--pt-diff-color:#fff; /* 余裕の札の文字の色 */
+	--pt-diff-dark-color:#0a2113; /* 余裕の札（暗い）の文字の色 */
+	--pt-short-color:#fff; /* 不足の札の文字の色 */
+	--pt-short-dark-color:#260705; /* 不足の札（暗い）の文字の色 */
+	/* ## Pt の横棒 */
+	--pt-training:#43321a; /* 本育成の色 */
+	--pt-training-ink:#fff; /* 本育成の色の上の文字（未使用） */
+	--pt-factor:#7a3fb0; /* 因子周回の色 */
+	--pt-factor-ink:#fff; /* 因子の色の上の文字（未使用） */
+	--gauge-h:50px; /* Pt の横棒の枠の高さ */
+	--gauge-track-h:30px; /* 横棒の地の高さ */
+	--gauge-seg-h:18px; /* 横棒の本体の高さ */
+	--gauge-over-bg-1:2px; /* 横棒の超えた分の斜線の背景（1つめ） */
+	--gauge-over-bg-2:2px; /* 横棒の超えた分の斜線の背景（2つめ） */
+	--gauge-over-bg-3:6px; /* 横棒の超えた分の斜線の背景（3つめ） */
+	--gauge-gate-h:30px; /* 使えるPt の線の高さ */
+	--gauge-gate-border-l:4px; /* 使えるPt の線の左の線の太さ */
+	--gauge-gate-text-weight:800; /* 「使えるPt」の字の太さ */
+	--gauge-gate-text-size:11px; /* 「使えるPt」の字の大きさ */
+	--gauge-legend-size:12px; /* 横棒の上下の字の大きさ */
+	--gauge-legend-weight:800; /* 横棒の上下の字の太さ */
+	--gauge-legend-mark-w:8px; /* 横棒の色見本の幅 */
+	--gauge-legend-mark-h:8px; /* 横棒の色見本の高さ */
+	--gauge-legend-mark-mr:4px; /* 横棒の色見本の右の外余白 */
+	/* ## 効果の6種 */
+	--effect-speed:#c45514; /* 効果：速度 */
+	--effect-front:#9c2f6f; /* 効果：前に出る */
+	--effect-accel:#c98d00; /* 効果：加速 */
+	--effect-heal:#2874c4; /* 効果：回復 */
+	--effect-passive:#2b8549; /* 効果：パッシブ */
+	--effect-debuff:#7352c4; /* 効果：デバフ */
+	--effect-other:#8b8577; /* 効果：その他 */
+	--effect-uniq:#4a4438; /* 効果：継承固有 */
+	--fx-gap:3px; /* 効果の6種の並びの間隔 */
+	--fx-item-w:72px; /* 効果の1マスの幅 */
+	--fx-item-pad-t:4px; /* 効果の1マスの余白（上） */
+	--fx-item-pad-x:6px; /* 効果の1マスの余白（左右） */
+	--fx-item-pad-b:5px; /* 効果の1マスの余白（下） */
+	--fx-item-border:1px; /* 効果の1マスの線の太さ */
+	--fx-name-size:10px; /* 効果の名前の字の大きさ */
+	--fx-name-weight:400; /* 効果の名前の字の太さ */
+	--fx-num-weight:700; /* 効果の Ptの字の太さ */
+	--fx-num-size:12px; /* 効果の Ptの字の大きさ */
+	--fx-meter-h:4px; /* 効果の小さい棒の地の高さ */
+	--fx-meter-mt:2px; /* 効果の小さい棒の地の上の外余白 */
+	--fx-meter-fill-h:4px; /* 効果の小さい棒の高さ */
+	/* ## 編成の行 */
+	--lineup-gap:6px; /* 編成の行の間隔 */
+	--lineup-pad-t:6px; /* 編成の行の余白（上） */
+	--lineup-pad-x:14px; /* 編成の行の余白（左右） */
+	--lineup-pad-b:5px; /* 編成の行の余白（下） */
+	--lineup-border-b:1px; /* 編成の行の下の線の太さ */
+	--lineup-head-w:104px; /* 本育成・因子周回の見出し欄の幅 */
+	--lineup-head-pad-r:4px; /* 本育成・因子周回の見出し欄の右の余白 */
+	--lineup-title-size:13px; /* 本育成・因子周回の見出しの字の大きさ */
+	--lineup-title-weight:800; /* 本育成・因子周回の見出しの字の太さ */
+	--lineup-title-gap:5px; /* 本育成・因子周回の見出しの間隔 */
+	--lineup-title-mark-w:8px; /* 見出しの左の色印の幅 */
+	--lineup-title-mark-h:14px; /* 見出しの左の色印の高さ */
+	--lineup-sum-weight:800; /* 編成の合計の字の太さ */
+	--lineup-sum-size:15px; /* 編成の合計の字の大きさ */
+	--lineup-sum-unit-size:10.5px; /* 編成の合計の単位の字の大きさ */
+	--lineup-sum-unit-weight:700; /* 編成の合計の単位の字の太さ */
+	--lineup-divider-w:1px; /* 本育成と因子の区切り線の幅 */
+	--lineup-divider-margin:4px; /* 本育成と因子の区切り線の外の余白 */
+	--lineup-tools-gap:3px; /* スキルを足すボタンの列の間隔 */
+	--lineup-pad-t-short:5px; /* 編成の行の余白（上）（高さの低い画面） */
+	--lineup-pad-x-short:14px; /* 編成の行の余白（左右）（高さの低い画面） */
+	--lineup-pad-b-short:4px; /* 編成の行の余白（下）（高さの低い画面） */
+	--lineup-total-size:16px; /* 編成の合計の数字の大きさ */
+	--lineup-total-weight:800; /* 編成の合計の数字の太さ */
+	--lineup-total-tracking:-.02em; /* 編成の合計の数字の間隔 */
+	--lineup-total-unit-size:10.5px; /* 編成の合計の小さい字の大きさ */
+	--lineup-total-unit-weight:600; /* 編成の合計の小さい字の太さ */
+	--lineup-factor-head-w:126px; /* 因子周回の見出し欄の幅 */
+	/* ## 編成のカード */
+	--card-h:68px; /* 編成のカードの高さ */
+	--card-border:1px; /* 編成のカードの線の太さ */
+	--card-border-t:4px; /* 編成のカードの上の線の太さ */
+	--card-pad-t:3px; /* 編成のカードの余白（上） */
+	--card-pad-x:5px; /* 編成のカードの余白（左右） */
+	--card-pad-b:3px; /* 編成のカードの余白（下） */
+	--card-on-shadow:1px; /* 選んだカードの内側の枠・影 */
+	--card-empty-border:1px; /* 空のカードの線の太さ */
+	--card-title-size:9px; /* カードの題名の字の大きさ */
+	--card-name-weight:800; /* カードの名前の字の太さ */
+	--card-name-size:11.5px; /* カードの名前の字の大きさ */
+	--card-name-tracking:-.02em; /* カードの名前の字の間隔 */
+	--card-foot-size:10.5px; /* カードの下の数の字の大きさ */
+	--card-foot-weight:400; /* カードの下の数の字の太さ */
+	--card-icon-w:16px; /* カードの種類アイコンの幅 */
+	--card-icon-h:16px; /* カードの種類アイコンの高さ */
+	--card-h-short:62px; /* 編成のカードの高さ（高さの低い画面） */
+	--card-foot-row-gap:5px; /* カードの下の数の行の間隔 */
+	--card-foot-row-size:10px; /* カードの下の数の行の字の大きさ */
+	--card-row-icon-w:14px; /* カードの上のアイコンの幅 */
+	--card-row-icon-h:14px; /* カードの上のアイコンの高さ */
+	--card-title-row-leading:12px; /* カードの題名の行の高さ（字） */
+	--card-name-row-leading:14px; /* カードの名前の行の高さ（字） */
+	--card-foot-line-leading:13px; /* カードの下の数の行の高さ（字） */
+	--card-uma-ratio:1.35; /* 育成ウマ娘のカードの幅の割合 */
+	--card-scenario-ratio:.8; /* シナリオのカードの幅の割合 */
+	--card-evo-line:#d9488f; /* 進化ボタンの線の色 */
+	/* ## 因子周回の小さいカード */
+	--minicard-cols:58px; /* 因子周回の小さいカードの並びの列の幅 */
+	--minicard-gap:3px; /* 因子周回の小さいカードの並びの間隔 */
+	--minicard-item-border-t-w:1px; /* 小さいカードの上の線の太さの太さ */
+	--minicard-item-border-l:4px; /* 小さいカードの左の線の太さ */
+	--minicard-item-gap:3px; /* 小さいカードの間隔 */
+	--minicard-item-pad:3px; /* 小さいカードの余白 */
+	--minicard-item-size:10px; /* 小さいカードの字の大きさ */
+	--minicard-name-size:10px; /* 小さいカードの名前の字の大きさ */
+	--minicard-empty-border-l:1px; /* 空の小さいカードの左の線の太さ */
+	--minicard-icon-w:14px; /* 小さいカードのアイコンの幅 */
+	--minicard-icon-h:14px; /* 小さいカードのアイコンの高さ */
+	/* ## 番号と注意の印 */
+	--type1-bg:#dbeafe; /* 種類の札（スピード）の地 */
+	--type1-line:#8ec5ff; /* 種類の札（スピード）の線 */
+	--type1-ink:#193cb8; /* 種類の札（スピード）の字 */
+	--type2-bg:#ffe2e2; /* 種類の札（スタミナ）の地 */
+	--type2-line:#ffa2a2; /* 種類の札（スタミナ）の線 */
+	--type2-ink:#9f0712; /* 種類の札（スタミナ）の字 */
+	--type3-bg:#ffedd4; /* 種類の札（パワー）の地 */
+	--type3-line:#ffb86a; /* 種類の札（パワー）の線 */
+	--type3-ink:#9f2d00; /* 種類の札（パワー）の字 */
+	--type4-bg:#fce7f3; /* 種類の札（根性）の地 */
+	--type4-line:#fda5d5; /* 種類の札（根性）の線 */
+	--type4-ink:#a3004c; /* 種類の札（根性）の字 */
+	--type5-bg:#dcfce7; /* 種類の札（賢さ）の地 */
+	--type5-line:#7bf1a8; /* 種類の札（賢さ）の線 */
+	--type5-ink:#016630; /* 種類の札（賢さ）の字 */
+	--type6-bg:#fef9c2; /* 種類の札（友人）の地 */
+	--type6-line:#e0c21a; /* 種類の札（友人）の線 */
+	--type6-ink:#894b00; /* 種類の札（友人）の字 */
+	--type0-bg:#efe6fb; /* 種類の札（継承）の地 */
+	--type0-line:#c3a6ec; /* 種類の札（継承）の線 */
+	--type0-ink:#5b2a92; /* 種類の札（継承）の字 */
+	--type7-bg:#ece4d5; /* 種類の札（シナリオ）の地 */
+	--type7-line:#b9a98a; /* 種類の札（シナリオ）の線 */
+	--type7-ink:#43321a; /* 種類の札（シナリオ）の字 */
+	--badge-min-w:13px; /* 番号の札の最小の幅 */
+	--badge-h:13px; /* 番号の札の高さ */
+	--badge-size:9.5px; /* 番号の札の字の大きさ */
+	--badge-weight:600; /* 番号の札の字の太さ */
+	--badge-leading:1; /* 番号の札の行の高さ（字） */
+	--badge-border:1px; /* 番号の札の線の太さ */
+	--badge-bang-w:20px; /* 未選択の「!」の幅 */
+	--badge-bang-h:20px; /* 未選択の「!」の高さ */
+	--badge-bang-color:#fff; /* 未選択の「!」の文字の色 */
+	--badge-bang-weight:900; /* 未選択の「!」の字の太さ */
+	--badge-bang-size:13px; /* 未選択の「!」の字の大きさ */
+	--badge-bang-leading:20px; /* 未選択の「!」の行の高さ（字） */
+	--badge-bang-dark-color:#2a0f0c; /* 未選択の「!」（暗い）の文字の色 */
+	/* ## スキルの一覧の面 */
+	--board-pad-t:8px; /* スキルの一覧の面の余白（上） */
+	--board-pad-x:14px; /* スキルの一覧の面の余白（左右） */
+	--board-pad-b:6px; /* スキルの一覧の面の余白（下） */
+	--board-cols-gap:10px; /* 一覧の列の並びの間隔 */
+	--board-stack-gap:8px; /* 列の中の縦の並びの間隔 */
+	--board-split-gap:8px; /* 見出しの中の列の間の間隔 */
+	--board-empty-gap:12px; /* 何も無いときの案内の間隔 */
+	--board-empty-size:14px; /* 何も無いときの案内の字の大きさ */
+	--board-empty-weight:700; /* 何も無いときの案内の字の太さ */
+	--board-col-min-w:158px; /* 一覧の列の最小の幅 */
+	--board-head-h:45px; /* 見出しの帯と色棒の高さ（列の計算用） */
+	/* ## 見出しの帯（芝の縞） */
+	--turf-base:#164b28; /* 芝の色（濃い縞） */
+	--turf-stripe:#1e5c33; /* 芝の色（明るい縞） */
+	--turf-ink:#fff; /* 芝の上の文字（未使用） */
+	--phasehead-gap:7px; /* 見出しの帯の間隔 */
+	--phasehead-h:26px; /* 見出しの帯の高さ */
+	--phasehead-pad:7px; /* 見出しの帯の余白 */
+	--phasehead-color:#fff; /* 見出しの帯の文字の色 */
+	--turf-stripe-w:18px; /* 芝の縞の幅 */
+	--turf-angle:110deg; /* 芝の縞の向き */
+	--phasehead-name-size:13px; /* 帯の段階名の字の大きさ */
+	--phasehead-name-weight:800; /* 帯の段階名の字の太さ */
+	--phasehead-pt-size:16px; /* 帯の Ptの字の大きさ */
+	--phasehead-pt-weight:800; /* 帯の Ptの字の太さ */
+	--phasehead-pt-tracking:-.02em; /* 帯の Ptの字の間隔 */
+	--phasehead-sub-size:10.5px; /* 帯の単位と種類数の字の大きさ */
+	--phasehead-sub-weight:700; /* 帯の単位と種類数の字の太さ */
+	--phasehead-pt-tight-size:14px; /* 帯の Pt（列が細いとき）の字の大きさ */
+	/* ## 効果の色棒 */
+	--effectbar-h:5px; /* 帯の下の効果の色棒の高さ */
+	--effectbar-gap:1px; /* 帯の下の効果の色棒の間隔 */
+	--effectbar-margin-t:3px; /* 帯の下の効果の色棒の外の余白（上） */
+	--effectbar-margin-b:4px; /* 帯の下の効果の色棒の外の余白（下） */
+	--effectbar-seg-h:5px; /* 効果の色棒の1本の高さ */
+	/* ## 一覧の小見出し */
+	--subhead-gap:5px; /* 一覧の中の小見出しの間隔 */
+	--subhead-size:10.5px; /* 一覧の中の小見出しの字の大きさ */
+	--subhead-weight:800; /* 一覧の中の小見出しの字の太さ */
+	--subhead-border-b:1px; /* 一覧の中の小見出しの下の線の太さ */
+	--subhead-pad-r:3px; /* 一覧の中の小見出しの右の余白 */
+	--subhead-mark-w:8px; /* 小見出しの色印の幅 */
+	--subhead-mark-h:8px; /* 小見出しの色印の高さ */
+	/* ## スキルの行 */
+	--row-factor-bg:#f6f1fb; /* 因子の行の地 */
+	--row-gold-bg:#fff3cb; /* 金スキルの行の地 */
+	--row-gold-line:#e8b321; /* 金の線（未使用） */
+	--name-heal:#1c61ad; /* 回復スキルの名前の字 */
+	--name-passive:#1f7340; /* 緑スキルの名前の字 */
+	--name-debuff:#c91c16; /* デバフの名前の字 */
+	--row-gap:4px; /* スキルの行の間隔 */
+	--row-border-b:1px; /* スキルの行の下の線の太さ */
+	--row-pad-r:3px; /* スキルの行の右の余白 */
+	--row-stripe-w:4px; /* 行の左の効果の色の幅 */
+	--row-check-w:13px; /* 行のチェックの幅 */
+	--row-check-h:13px; /* 行のチェックの高さ */
+	--row-check-border:1.5px; /* 行のチェックの線の太さ */
+	--row-check-icon-w:10px; /* 行のチェックの印の幅 */
+	--row-check-icon-h:10px; /* 行のチェックの印の高さ */
+	--row-name-weight:600; /* 行のスキル名の字の太さ */
+	--row-name-tracking:-.02em; /* 行のスキル名の字の間隔 */
+	--row-pt-weight:400; /* 行の Ptの字の太さ */
+	--row-pt-size:10px; /* 行の Ptの字の大きさ */
+	--row-pt-min-w:20px; /* 行の Ptの最小の幅 */
+	--row-src-gap:1px; /* 行の右の番号の間隔 */
+	--row-evo-bg:#ffd4eb; /* 進化の行の背景 */
+	--row-evo-dark-bg:#5c2446; /* 進化の行（暗い）の背景 */
+	--row-unique-bg-1:#d8f3ea; /* 固有の行の背景（1つめ） */
+	--row-unique-bg-2:#d9ecfb; /* 固有の行の背景（2つめ） */
+	--row-unique-bg-3:#f8def0; /* 固有の行の背景（3つめ） */
+	--row-unique-dark-bg-1:#1f4a40; /* 固有の行（暗い）の背景（1つめ） */
+	--row-unique-dark-bg-2:#24425c; /* 固有の行（暗い）の背景（2つめ） */
+	--row-unique-dark-bg-3:#563048; /* 固有の行（暗い）の背景（3つめ） */
+	--row-off-weight:400; /* 取らない・持っていない行の字の太さ */
+	--row-miss-border-b:1px; /* 2人にない行の下の線の太さ */
+	--row-dim-opacity:.2; /* 目立たせないとき薄くする行の濃さ */
+	--row-hit-shadow:1px; /* 目立たせる行の枠の内側の枠・影 */
+	--row-gain-shadow:2px; /* 増える行の枠の内側の枠・影 */
+	--row-lose-shadow:2px; /* 減る行の枠の内側の枠・影 */
+	--row-diffmark-size:10.5px; /* 行の増減の印の字の大きさ */
+	--row-diffmark-weight:800; /* 行の増減の印の字の太さ */
+	--row-diffmark-w:15px; /* 行の増減の印の幅 */
+	--row-lv0-size:9px; /* 「Lv0」の印の字の大きさ */
+	--row-lv0-weight:800; /* 「Lv0」の印の字の太さ */
+	--row-marker-size:12px; /* 分類の印の大きさ */
+	--row-marker-font:9px; /* 分類の印の字の大きさ */
+	--marker-star:#8c5c00; /* 分類の印：サポカ外 */
+	--marker-card:#008070; /* 分類の印：周回サポカ */
+	--marker-other:#7A3FB0; /* 分類の印：その他（親から継承） */
+	--marker-ink:#fff; /* 分類の印の字の色 */
+	--row-lv-size:9.5px; /* 行の Lv の字の大きさ */
+	--row-count-size:10px; /* 因子の行の「○人」の字の大きさ */
+	--row-h:20px; /* 行の高さ（詰めきれないときだけ使う） */
+	--row-h-short:19px; /* 行の高さ（詰めきれないとき・低い画面） */
+	--row-h-tall:22px; /* 行の高さ（詰めきれないとき・高い画面） */
+	--row-h-min:18px; /* 行の高さの下限（上限と同じにすると固定） */
+	--row-h-max:27px; /* 行の高さの上限 */
+	--row-pitch:20px; /* 行の高さの目安（列の数を決める） */
+	--row-pitch-short:18px; /* 行の高さの目安（列の数を決める）（低い画面） */
+	--row-pitch-tall:25px; /* 行の高さの目安（列の数を決める）（高い画面） */
+	--row-name-size:11.5px; /* スキル名の字の大きさ（列が細いとき） */
+	--row-name-size-wide:12.5px; /* スキル名の字の大きさ（列が広いとき） */
+	--row-name-size-roomy:13px; /* スキル名の字の大きさ（広くて行が高いとき） */
+	--row-name-squeeze:.66; /* 長いスキル名を縮める下限（倍率） */
+	--row-src-w:30px; /* 行の右の番号の幅（列が細いとき） */
+	--row-src-w-wide:46px; /* 行の右の番号の幅（列が広いとき） */
+	/* ## 親の★の札 */
+	--star-1:#f0e6fa; /* ★の濃さ 1 */
+	--star-2:#d7bdf0; /* ★の濃さ 2〜3 */
+	--star-3:#884ec2; /* ★の濃さ 4〜5 */
+	--star-4:#5e2a96; /* ★の濃さ 6以上 */
+	--star-ink:#1a1814; /* ★の札の文字 */
+	--starchip-min-w:17px; /* 親の★の札の最小の幅 */
+	--starchip-h:14px; /* 親の★の札の高さ */
+	--starchip-size:9.5px; /* 親の★の札の字の大きさ */
+	--starchip-weight:800; /* 親の★の札の字の太さ */
+	--starchip-q3-color:#ffffff; /* ★の札（4〜5）の文字の色 */
+	--starchip-q4-color:#ffffff; /* ★の札（6以上）の文字の色 */
+	--starchip-q4-dark-color:#1a0e24; /* ★の札（6以上・暗い）の文字の色 */
+	--starchip-zero-weight:400; /* ★の札（0）の字の太さ */
+	/* ## 数えていないスキル */
+	--notcounted-border:1px; /* 数えていないスキルの箱の線の太さ */
+	--notcounted-pad-y:6px; /* 数えていないスキルの箱の余白（上下） */
+	--notcounted-pad-x:7px; /* 数えていないスキルの箱の余白（左右） */
+	--notcounted-title-margin:3px; /* 数えていないの見出しの外の余白 */
+	--notcounted-title-size:11px; /* 数えていないの見出しの字の大きさ */
+	--notcounted-item-pad:2.5px; /* 数えていないの1行の余白 */
+	--notcounted-item-size:11px; /* 数えていないの1行の字の大きさ */
+	--notcounted-item-border-t:1px; /* 数えていないの1行の上の線の太さ */
+	--notcounted-num-weight:800; /* 数えていないの数の字の太さ */
+	--notcounted-item-gap:4px; /* 数えていないの1行の間隔 */
+	/* ## 親の行 */
+	--shelf-height:121px; /* 親の行の高さ */
+	--shelf-cols-1:148px; /* 親の行の列の幅（1つめ） */
+	--shelf-cols-2:430px; /* 親の行の列の幅（2つめ） */
+	--shelf-border-t:1px; /* 親の行の上の線の太さ */
+	--shelf-cell-pad-y:7px; /* 親の行の中の余白の余白（上下） */
+	--shelf-cell-pad-x:10px; /* 親の行の中の余白の余白（左右） */
+	--shelf-head-gap:5px; /* 親の行の左の欄の間隔 */
+	--shelf-head-border-r:1px; /* 親の行の左の欄の右の線の太さ */
+	--shelf-title-size:13px; /* 「親」の見出しの字の大きさ */
+	--shelf-title-weight:800; /* 「親」の見出しの字の太さ */
+	--shelf-count-size:11px; /* 親の人数の字の大きさ */
+	--shelf-head-gap-short:3px; /* 親の行の左の欄の間隔（高さの低い画面） */
+	--shelf-head-btn-h-short:22px; /* 親の行のボタンの高さ（高さの低い画面） */
+	--shelf-cell-pad-t-short:5px; /* 親の行の中の余白の上の余白（高さの低い画面） */
+	--shelf-select-h:22px; /* 持ち主・並びの欄の高さ */
+	--shelf-select-size:10.5px; /* 持ち主・並びの欄の字の大きさ */
+	/* ## 親の札 */
+	--parent-row-gap:5px; /* 親の札の並びの間隔 */
+	--parent-row-pad-y:7px; /* 親の札の並びの余白（上下） */
+	--parent-row-pad-x:8px; /* 親の札の並びの余白（左右） */
+	--parent-w:80px; /* 親の札の幅 */
+	--parent-border:1px; /* 親の札の線の太さ */
+	--parent-on-shadow:1.5px; /* 選んだ親の札の内側の枠・影 */
+	--parent-disabled-opacity:1; /* 使えない親の札の濃さ */
+	--parent-body-pad-t:3px; /* 親の札の中身の余白（上） */
+	--parent-body-pad-x:5px; /* 親の札の中身の余白（左右） */
+	--parent-owner-size:9px; /* 札の持ち主の字の大きさ */
+	--parent-owner-weight:400; /* 札の持ち主の字の太さ */
+	--parent-name-weight:800; /* 札の名前の字の太さ */
+	--parent-name-size:11.5px; /* 札の名前の字の大きさ */
+	--parent-name-tracking:-.03em; /* 札の名前の字の間隔 */
+	--parent-num-size:16px; /* 札の種類数の字の大きさ */
+	--parent-num-weight:800; /* 札の種類数の字の太さ */
+	--parent-num-leading:1.1; /* 札の種類数の行の高さ（字） */
+	--parent-num-unit-size:10px; /* 札の種類数の分母の字の大きさ */
+	--parent-meter-gap:1px; /* 札の段階の棒の間隔 */
+	--parent-meter-min-h:9px; /* 札の段階の棒の最小の高さ */
+	--parent-meter-max-h:34px; /* 札の段階の棒の最大の高さ */
+	--parent-meter-margin-t:2px; /* 札の段階の棒の外の余白（上） */
+	--parent-meter-margin-b:3px; /* 札の段階の棒の外の余白（下） */
+	--parent-ab-border-t:1px; /* 札の A・B の行の上の線の太さ */
+	--parent-ab-btn-h:20px; /* 札の A・Bの高さ */
+	--parent-ab-btn-weight:800; /* 札の A・Bの字の太さ */
+	--parent-ab-btn-size:11px; /* 札の A・Bの字の大きさ */
+	--parent-ab-line-border-l:1px; /* A と B の間の線の左の線の太さ */
+	--parent-new-color:#26221c; /* 「新」の印の文字の色 */
+	--parent-new-size:8.5px; /* 「新」の印の字の大きさ */
+	--parent-new-weight:800; /* 「新」の印の字の太さ */
+	--parent-new-pad:3px; /* 「新」の印の余白 */
+	--parent-new-leading:12px; /* 「新」の印の行の高さ（字） */
+	/* ## 2人の組の候補 */
+	--pair-area-border-l:1px; /* 2人の組の欄の左の線の太さ */
+	--pair-head-gap:6px; /* 組の欄の見出し行の間隔 */
+	--pair-head-h:22px; /* 組の欄の見出し行の高さ */
+	--pair-who-weight:800; /* 選んだ2人の名前の字の太さ */
+	--pair-who-mark-w:15px; /* A・B の印の幅 */
+	--pair-who-mark-h:15px; /* A・B の印の高さ */
+	--pair-who-mark-leading:15px; /* A・B の印の行の高さ（字） */
+	--pair-who-mark-size:10px; /* A・B の印の字の大きさ */
+	--pair-who-mark-mr:3px; /* A・B の印の右の外余白 */
+	--pair-cols-1:96px; /* 組の候補の行の列の幅（1つめ） */
+	--pair-cols-2:50px; /* 組の候補の行の列の幅（2つめ） */
+	--pair-cols-3:52px; /* 組の候補の行の列の幅（3つめ） */
+	--pair-gap:8px; /* 組の候補の行の間隔 */
+	--pair-border-t:1px; /* 組の候補の行の上の線の太さ */
+	--pair-weight:700; /* 組の候補の行の字の太さ */
+	--pair-pad:3px; /* 組の候補の行の余白 */
+	--pair-bar-h:10px; /* 組の色棒の高さ */
+	--pair-bar-seg-h:10px; /* 組の色棒の1本の高さ */
+	--pair-num-weight:800; /* 組の Ptの字の太さ */
+	--pair-head-mt:-3px; /* 組の欄の見出し行の上の外余白 */
+	--pair-h:23px; /* 組の候補の行の高さ */
+	/* ## 右の欄 */
+	--panel-w:372px; /* 右の欄の幅 */
+	--panel-border-l:1px; /* 右の欄の左の線の太さ */
+	--panel-wide-w:760px; /* 右の欄（結果を出すとき）の幅 */
+	--panel-head-gap:6px; /* 右の欄の見出し行の間隔 */
+	--panel-head-h:36px; /* 右の欄の見出し行の高さ */
+	--panel-head-pad-r:6px; /* 右の欄の見出し行の余白（右） */
+	--panel-head-pad-l:12px; /* 右の欄の見出し行の余白（左） */
+	--panel-head-border-b:1px; /* 右の欄の見出し行の下の線の太さ */
+	--panel-title-size:13.5px; /* 右の欄の見出しの字の大きさ */
+	--panel-title-weight:800; /* 右の欄の見出しの字の太さ */
+	--panel-body-pad-y:9px; /* 右の欄の中身の余白（上下） */
+	--panel-body-pad-x:12px; /* 右の欄の中身の余白（左右） */
+	--panel-foot-pad-y:8px; /* 右の欄の下の行の余白（上下） */
+	--panel-foot-pad-x:12px; /* 右の欄の下の行の余白（左右） */
+	--panel-foot-border-t:1px; /* 右の欄の下の行の上の線の太さ */
+	--panel-foot-gap:6px; /* 右の欄の下の行の間隔 */
+	--panel-subtitle-size:11.5px; /* 右の欄の小見出しの字の大きさ */
+	--panel-subtitle-weight:800; /* 右の欄の小見出しの字の太さ */
+	--panel-subtitle-margin-t:10px; /* 右の欄の小見出しの外の余白（上） */
+	--panel-subtitle-margin-b:4px; /* 右の欄の小見出しの外の余白（下） */
+	--panel-subtitle-gap:6px; /* 右の欄の小見出しの間隔 */
+	--panel-space-l:8px; /* 右の欄・小窓の中の間（大） */
+	--panel-space-m:6px; /* 右の欄の中の間（中） */
+	--panel-space-s:4px; /* 右の欄の中の間（小） */
+	--panel-more-mt:8px; /* 「もっと見る」の上下の間 */
+	--panel-space-mb:6px; /* 右の欄の中の下の間（中） */
+	--panel-space-mb-s:4px; /* 右の欄の中の下の間（小） */
+	--panel-result-gap:14px; /* 結果の左右の間 */
+	--import-set-gap:10px; /* 結合画像の設定の左右の間 */
+	--panel-space-row:8px; /* 右の欄の段の間 */
+	/* ## 絞り込みの札 */
+	--chip-row-gap:3px; /* 絞り込みの札の並びの間隔 */
+	--chip-row-margin:6px; /* 絞り込みの札の並びの外の余白 */
+	--chip-h:24px; /* 絞り込みの札の高さ */
+	--chip-pad:8px; /* 絞り込みの札の余白 */
+	--chip-border:1px; /* 絞り込みの札の線の太さ */
+	--chip-weight:700; /* 絞り込みの札の字の太さ */
+	--chip-size:11px; /* 絞り込みの札の字の大きさ */
+	--chip-gap:4px; /* 絞り込みの札の間隔 */
+	--chip-icon-w:14px; /* 札のアイコンの幅 */
+	--chip-icon-h:14px; /* 札のアイコンの高さ */
+	--chip-swatch:8px; /* 絞り込みの札の色印の大きさ */
+	/* ## 候補の一覧 */
+	--list-gap:7px; /* 候補の1行の間隔 */
+	--list-pad-y:5px; /* 候補の1行の余白（上下） */
+	--list-pad-x:3px; /* 候補の1行の余白（左右） */
+	--list-border-b:1px; /* 候補の1行の下の線の太さ */
+	--list-min-h:34px; /* 候補の1行の最小の高さ */
+	--list-note-size:10px; /* 候補の小さい字の大きさ */
+	--list-icon-w:18px; /* 候補のアイコンの幅 */
+	--list-icon-h:18px; /* 候補のアイコンの高さ */
+	--list-diff-weight:800; /* 候補の増減の数の字の太さ */
+	--list-diff-min-w:52px; /* 候補の増減の数の最小の幅 */
+	--list-disabled-opacity:1; /* 選べない候補の濃さ */
+	--list-skills-h:24px; /* カードのスキル一覧の行の高さ */
+	--list-skills-pad:2px; /* カードのスキル一覧の行の余白（上下） */
+	--list-skills-pad-x:3px; /* カードのスキル一覧の行の余白（左右） */
+	--list-detail-h:24px; /* 詳しい一覧の行の高さ */
+	--list-detail-pad:2px; /* 詳しい一覧の行の余白 */
+	--list-suggest-h:26px; /* おすすめの一覧の行の高さ */
+	--list-suggest-pad:2px; /* おすすめの一覧の行の余白 */
+	--list-add-h:28px; /* スキルを足す一覧の行の高さ */
+	--list-add-pad:3px; /* スキルを足す一覧の行の余白 */
+	--list-skills-num-w:34px; /* カードのスキル一覧の数の幅 */
+	--list-num-w:36px; /* 一覧の Pt の列の幅 */
+	--list-stripe-h:16px; /* 一覧の効果の色印の高さ */
+	--list-stripe-w:4px; /* 一覧の効果の色印の幅 */
+	--list-add-stripe-h:18px; /* スキルを足す一覧の色印の高さ */
+	/* ## イベントの選択肢 */
+	--choice-border:1px; /* イベントの選択肢の箱の線の太さ */
+	--choice-mb:6px; /* イベントの選択肢の箱の下の外余白 */
+	--choice-title-pad-y:4px; /* 選択肢の見出しの余白（上下） */
+	--choice-title-pad-x:8px; /* 選択肢の見出しの余白（左右） */
+	--choice-title-size:11px; /* 選択肢の見出しの字の大きさ */
+	--choice-title-weight:700; /* 選択肢の見出しの字の太さ */
+	--choice-title-gap:5px; /* 選択肢の見出しの間隔 */
+	--choice-item-gap:6px; /* 選択肢の1行の間隔 */
+	--choice-item-pad-y:5px; /* 選択肢の1行の余白（上下） */
+	--choice-item-pad-x:8px; /* 選択肢の1行の余白（左右） */
+	--choice-item-border-t:1px; /* 選択肢の1行の上の線の太さ */
+	--choice-on-weight:800; /* 選んだ選択肢の字の太さ */
+	--choice-on-shadow:3px; /* 選んだ選択肢の内側の枠・影 */
+	--choice-radio-w:12px; /* 丸い印の幅 */
+	--choice-radio-h:12px; /* 丸い印の高さ */
+	--choice-radio-border:1.5px; /* 丸い印の線の太さ */
+	--choice-radio-on-bg-1:3px; /* 丸い印（選んだとき）の背景（1つめ） */
+	--choice-radio-on-bg-2:3.6px; /* 丸い印（選んだとき）の背景（2つめ） */
+	/* ## チェック */
+	--check-gap:6px; /* チェックの行の間隔 */
+	--check-h:24px; /* チェックの行の高さ */
+	--check-weight:600; /* チェックの行の字の太さ */
+	--check-box-w:14px; /* チェックの箱の幅 */
+	--check-box-h:14px; /* チェックの箱の高さ */
+	--check-box-border:1.5px; /* チェックの箱の線の太さ */
+	--check-icon-w:11px; /* チェックの印の幅 */
+	--check-icon-h:11px; /* チェックの印の高さ */
+	/* ## 画像の取り込み */
+	--import-grid-gap:6px; /* 画像の枠の並びの間隔 */
+	--import-drop-border:1.5px; /* 画像を選ぶ枠の線の太さ */
+	--import-drop-h:86px; /* 画像を選ぶ枠の高さ */
+	--import-drop-gap:4px; /* 画像を選ぶ枠の間隔 */
+	--import-drop-weight:700; /* 画像を選ぶ枠の字の太さ */
+	--import-drop-icon-w:20px; /* 画像を選ぶアイコンの幅 */
+	--import-drop-icon-h:20px; /* 画像を選ぶアイコンの高さ */
+	--import-progress-h:8px; /* 読み取りの進みの棒の高さ */
+	--import-progress-fill-h:8px; /* 読み取りの進みの色の高さ */
+	--import-count-size:14px; /* 結果の人ごとの数の字の大きさ */
+	--import-run-h:34px; /* 読み取りボタンの高さ */
+	--import-join-h:34px; /* 結合だけのボタンの高さ */
+	--import-add-h:34px; /* 「親に加える」の高さ */
+	--import-add-pad:20px; /* 「親に加える」の左右の余白 */
+	/* ## 小窓 */
+	--shadow-pop:0 6px 24px rgba(40,30,10,.22); /* 小窓・知らせの影 */
+	--pop-border:1.5px; /* 小窓の線の太さ */
+	--pop-w:330px; /* 小窓の幅 */
+	--pop-max-h:72vh; /* 小窓の最大の高さ */
+	--pop-pad-y:10px; /* 小窓の余白（上下） */
+	--pop-pad-x:12px; /* 小窓の余白（左右） */
+	--pop-title-margin:6px; /* 小窓の見出しの外の余白 */
+	--pop-title-size:14px; /* 小窓の見出しの字の大きさ */
+	--pop-title-weight:800; /* 小窓の見出しの字の太さ */
+	--pop-title-pad-r:26px; /* 小窓の見出しの右の余白 */
+	--pop-text-margin:6px; /* 小窓の文の外の余白 */
+	--pop-list-gap-1:3px; /* 小窓の表の間隔（1つめ） */
+	--pop-list-gap-2:10px; /* 小窓の表の間隔（2つめ） */
+	--pop-list-margin:6px; /* 小窓の表の外の余白 */
+	--pop-term-weight:400; /* 小窓の項目名の字の太さ */
+	--pop-value-weight:400; /* 小窓の値の字の太さ */
+	/* ## 知らせ */
+	--toast-pad-r:6px; /* 下の知らせの余白（右） */
+	--toast-pad-l:14px; /* 下の知らせの余白（左） */
+	--toast-h:36px; /* 下の知らせの高さ */
+	--toast-gap:12px; /* 下の知らせの間隔 */
+	--toast-weight:700; /* 下の知らせの字の太さ */
+	--toast-btn-border:1px; /* 知らせの中のボタンの線の太さ */
+	--toast-btn-h:26px; /* 知らせの中のボタンの高さ */
+	--toast-btn-pad:10px; /* 知らせの中のボタンの余白 */
+	--toast-btn-weight:700; /* 知らせの中のボタンの字の太さ */
+	/* ## 大きい表の窓 */
+	--dialog-shade-bg:rgba(20,14,4,.5); /* 大きい表の背景の背景 */
+	--dialog-border:2px; /* 大きい表の窓の線の太さ */
+	--dialog-h:88vh; /* 大きい表の窓の高さ */
+	--dialog-max-w-1:100vw; /* 大きい表の窓の最大の幅（1つめ） */
+	--dialog-max-w-2:100px; /* 大きい表の窓の最大の幅（2つめ） */
+	/* ## 親の表 */
+	--heat-size:11px; /* 親の表の字の大きさ */
+	--heat-cell-h:20px; /* 親の表のマスの高さ */
+	--heat-cell-pad:2px; /* 親の表のマスの余白 */
+	--heat-cell-border-b:1px; /* 親の表のマスの下の線の太さ */
+	--heat-cell-border-r:1px; /* 親の表のマスの右の線の太さ */
+	--heat-cell-min-w:44px; /* 親の表のマスの最小の幅 */
+	--heat-name-min-w:170px; /* 親の表のスキル名の列の最小の幅 */
+	--heat-name-pad:6px; /* 親の表のスキル名の列の余白 */
+	--heat-head-h:42px; /* 親の表の見出し行の高さ */
+	--heat-head-border-b:2px; /* 親の表の見出し行の下の線の太さ */
+	--heat-head-btn-weight:800; /* 親の表の見出しの字の太さ */
+	--heat-q3-color:#ffffff; /* 親の表の濃いマスの文字の色 */
+	--heat-q4-color:#ffffff; /* 親の表のいちばん濃いマスの文字の色 */
+	--heat-q4-dark-color:#1a0e24; /* 親の表のいちばん濃いマス（暗い）の文字の色 */
+	--heat-stripe-h:12px; /* 親の表の色印の高さ */
+	--heat-stripe-gap:6px; /* 親の表の色印の右の間 */
+	/* ## ★の一覧 */
+	--stars-size:11px; /* ★の一覧の表の字の大きさ */
+	--stars-cell-h:20px; /* ★の一覧のマスの高さ */
+	--stars-cell-border-b:1px; /* ★の一覧のマスの下の線の太さ */
+	--stars-cell-pad:3px; /* ★の一覧のマスの余白 */
+	--stars-head-border-b:1.5px; /* ★の一覧の見出しの下の線の太さ */
+	--stars-q3-color:#ffffff; /* ★の一覧の濃いマスの文字の色 */
+}
+.pc.dark {
+	--owner-friend-ink:#05262a; /* フレンドの親の印の中の絵の色 */
+	--owner-friend:#5fd6de; /* フレンドの親の印の色 */
+	--owner-self-ink:#241a0c; /* 自分の親の印の中の絵の色 */
+	--owner-self:#e3c995; /* 自分の親の印の色 */
+	--pt-factor-ink:#1a0e24; /* 因子周回の帯の字の色 */
+	--phasehead-z-line:#7d6e54; /* 段階なしの帯の柵の色 */
+	--phasehead-z-ink:#f3efe7; /* 段階なしの帯の字の色 */
+	--phasehead-z-bg:#352e23; /* 段階なしの帯の地 */
+	--phasehead-rail:#6d7d6e; /* 帯の白い柵の色 */
+	--parent-meter-color:#7d61a6; /* 札の段階の棒の色 */
+	--lv0-ink:#260705; /* Lv0 の札の文字の色 */
+	--card-warn-bg:#2e1716; /* 未選択があるカードの地 */
+	--gauge-track-bg:#151310; /* 横棒の地の色 */
+	--pt-short-line:#ffb8b0; /* 不足の札の線の色 */
+	--pt-diff-line:#a3f5c0; /* 余裕の札の線の色 */
+	--pt-total-num-color:#ffffff; /* 合計の数字の色 */
+	--pt-bg:#25221d; /* Pt の帯の地 */
+	--color-page:#12110f; /* 画面の地 */
+	--color-surface:#1e1c19; /* 面（白い所） */
+	--color-sunken:#12110f; /* くぼんだ面 */
+	--color-band:#302c25; /* 帯の地・載せたとき */
+	--color-ink:#f5f2eb; /* 文字と主な線 */
+	--color-subink:#aba59a; /* 補足の文字 */
+	--color-hairline:#292622; /* ごく薄い線 */
+	--color-line:#4a453e; /* 薄い線 */
+	--color-head:#161412; /* 左の列の地 */
+	--color-grid:rgba(255,245,220,.035); /* 地の方眼の線 */
+	--color-selected:#d4cdc0; /* 選んだ所・主なボタン */
+	--color-selected-ink:#1a1814; /* 選んだ所の文字 */
+	--color-short:#ff7062; /* 不足・注意 */
+	--color-enough:#5fe390; /* 余裕・増える */
+	--pt-training:#d9c7a3; /* 本育成の色 */
+	--pt-training-ink:#241a0c; /* 本育成の色の上の文字（未使用） */
+	--pt-factor:#b589eb; /* 因子周回の色 */
+	--effect-speed:#d9652a; /* 効果：速度 */
+	--effect-front:#c2518f; /* 効果：前に出る */
+	--effect-accel:#c98f00; /* 効果：加速 */
+	--effect-heal:#3987e5; /* 効果：回復 */
+	--effect-passive:#2f9a56; /* 効果：パッシブ */
+	--effect-debuff:#8f78e0; /* 効果：デバフ */
+	--effect-other:#8f8877; /* 効果：その他 */
+	--effect-uniq:#8a806c; /* 効果：継承固有 */
+	--type1-bg:#172a4a; /* 種類の札（スピード）の地 */
+	--type1-line:#3b6fb8; /* 種類の札（スピード）の線 */
+	--type1-ink:#a9c9ff; /* 種類の札（スピード）の字 */
+	--type2-bg:#3a1a1d; /* 種類の札（スタミナ）の地 */
+	--type2-line:#a3474d; /* 種類の札（スタミナ）の線 */
+	--type2-ink:#ffb3b3; /* 種類の札（スタミナ）の字 */
+	--type3-bg:#3a2412; /* 種類の札（パワー）の地 */
+	--type3-line:#b0662a; /* 種類の札（パワー）の線 */
+	--type3-ink:#ffc48a; /* 種類の札（パワー）の字 */
+	--type4-bg:#3a1a2c; /* 種類の札（根性）の地 */
+	--type4-line:#a8457a; /* 種類の札（根性）の線 */
+	--type4-ink:#ffb0d8; /* 種類の札（根性）の字 */
+	--type5-bg:#12301f; /* 種類の札（賢さ）の地 */
+	--type5-line:#2f8f57; /* 種類の札（賢さ）の線 */
+	--type5-ink:#8be3ac; /* 種類の札（賢さ）の字 */
+	--type6-bg:#33300f; /* 種類の札（友人）の地 */
+	--type6-line:#a08a1a; /* 種類の札（友人）の線 */
+	--type6-ink:#f5df6b; /* 種類の札（友人）の字 */
+	--type0-bg:#2f2145; /* 種類の札（継承）の地 */
+	--type0-line:#7d5bb0; /* 種類の札（継承）の線 */
+	--type0-ink:#d9c0ff; /* 種類の札（継承）の字 */
+	--type7-bg:#3a352c; /* 種類の札（シナリオ）の地 */
+	--type7-line:#8a7d62; /* 種類の札（シナリオ）の線 */
+	--type7-ink:#efe3c8; /* 種類の札（シナリオ）の字 */
+	--turf-base:#123e21; /* 芝の色（濃い縞） */
+	--turf-stripe:#194d2b; /* 芝の色（明るい縞） */
+	--row-factor-bg:#2a2333; /* 因子の行の地 */
+	--row-gold-bg:#4a3a12; /* 金スキルの行の地 */
+	--row-gold-line:#ffc83d; /* 金の線（未使用） */
+	--name-heal:#8fc0ff; /* 回復スキルの名前の字 */
+	--name-passive:#7fd49c; /* 緑スキルの名前の字 */
+	--name-debuff:#ff7062; /* デバフの名前の字 */
+	--star-1:#332842; /* ★の濃さ 1 */
+	--star-2:#513b70; /* ★の濃さ 2〜3 */
+	--star-3:#7a52ab; /* ★の濃さ 4〜5 */
+	--star-4:#c49bf0; /* ★の濃さ 6以上 */
+	--star-ink:#f5f2eb; /* ★の札の文字 */
+	--shadow-pop:0 6px 24px rgba(0,0,0,.6); /* 小窓・知らせの影 */
+}
+@media(max-height:859px) {
+.pc {
+	--shelf-height:106px; /* 親の行の高さ（高さの低い画面） */
+}
+}
+.pc {
+	--effect-speed:#fb9a2f;
+	--effect-front:#fb9a2f;
+	--effect-accel:#fb9a2f;
+	--effect-heal:#23b7f2;
+	--effect-passive:#97d334;
+	--effect-debuff:#f27478;
+	--effect-other:#bbb5a9;
+	--effect-uniq:#cfc8bb;
+	--glyph-ink:#1a1208;
+	--course-straight:#1f6b3a;
+	--course-corner:#14504f;
+	--course-final:#6d4a08;
+	--course-none:#6b665c;
+	--course-text:#ffffff;
+	--course-lane:#ffffff66;
+	--course-ground:#c9c2b1;
+	--course-line:#6b665c;
+	--course-up:#8c2f06;
+	--course-down:#0f4580;
+	--course-unk:#e6e1d6;
+	--course-unk-ink:#4c473e;
+	--course-lit:#ffd23d;
+	--course-head-h:82px;
+	--shelf-height:86px;
+	--card-h:62px;
+	--card-h-short:60px;
+	--parent-w:90px;
+	--shelf-cols-1:168px;
+	--shelf-cell-pad-y:4px;
+	--parent-row-pad-y:4px;
+	--pair-row-h:17px;
+	--shelf-cell-pad-t-short:4px;
+	--shelf-head-gap:3px;
+	--lineup-pad-t:4px;
+	--lineup-pad-b:4px;
+	--lineup-pad-t-short:4px;
+	--lineup-pad-b-short:4px;
+	--pt-short-text:#a3120c;
+	--fc-bg:#f4effb;
+	--fc-line:#a98bd0;
+	--parent-dup:#8e6eb8;
+	--parent-add:#1c7a40;
+}
+.pc.dark {
+	--course-ground:#4a463d;
+	--course-line:#a8a294;
+	--course-up:#ffa672;
+	--course-down:#7db7ff;
+	--course-unk:#34312a;
+	--course-unk-ink:#c9c3b4;
+	--pt-short-text:#ff8d85;
+	--fc-bg:#2a2238;
+	--fc-line:#8d6fb8;
+	--parent-dup:#a98bd0;
+	--parent-add:#66d68c;
+	--course-straight:#2a7a47;
+	--course-corner:#1d6564;
+	--course-final:#80590e;
+}
+.pc.dark {
+	--effect-speed:#fb9a2f;
+	--effect-front:#fb9a2f;
+	--effect-accel:#fb9a2f;
+	--effect-heal:#23b7f2;
+	--effect-passive:#97d334;
+	--effect-debuff:#f27478;
+	--effect-other:#a9a396;
+	--effect-uniq:#bdb6a9;
+}
+.pc {
+	--row-gap:3px;
+	--row-pt-min-w:18px;
+	--row-check-w:12px;
+	--row-name-squeeze:.6;
+	--row-src-w:28px;
+	--board-cols-gap:8px;
+	--board-split-gap:6px;
+	--board-pad-x:10px;
+}
+.pc,.pc.dark {
+	--course-straight:#91e015;
+	--course-c13:#57d70b;
+	--course-c24:#27ce71;
+	--course-text:#0d1f08;
+	--course-lane:#0000002e;
+	--phase-0:#4baff9;
+	--phase-1:#49f876;
+	--phase-2:#fea951;
+	--phase-3:#fa6c86;
+	--phase-ink:#101418;
+}
+/* 枠（どの画面にもある所）だけの値 */
+.pc {
+	--overlay-bg:rgba(0,0,0,.4); /* 小窓の後ろを暗くする幕 */
+}

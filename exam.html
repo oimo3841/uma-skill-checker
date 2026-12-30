@@ -9,6 +9,67 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	<!-- 画面の色（ライト／ダーク）。CSS より先に、同期で読む（<html> の data-theme を本文の描画より前に付けるため。中身は js/theme.js の冒頭） -->
 	<script src="js/theme.js?v=2026-12-29a"></script>
+	<!-- PC の新しい画面を出すか。off＝全員が今の画面・opt-in＝ボタンを押した人だけ・on＝はじめから新しい画面（どれも幅 1200px 以上だけ）。3ページで同じ値にする -->
+	<meta name="uma-pc-ui" content="off" />
+	<script id="uma-pc-entry">
+		/* PC の新しい画面（js/pc/）の入口。uma-pc-ui が off のあいだは何も読まず、何も変えない。使い方は js/pc/README.md。
+		   3ページで同じ文にする（違うのは page だけ）。Deck は、この文を変えたら CSP の sha256 も直す（tests/pc/ が見る） */
+		(function () {
+			var root = document.documentElement, mq = window.matchMedia('(min-width: 1200px)');
+			var failed = false, skipped = '', started = false, onWidth = null;
+			function read(area, key) { try { return window[area].getItem(key); } catch (e) { return null; } }
+			var mode = document.querySelector('meta[name="uma-pc-ui"]').content;
+			if (mode === 'off' && read('localStorage', 'uma-pc:trial') === 'on') mode = 'on';
+			if ((mode !== 'on' && mode !== 'opt-in') || read('sessionStorage', 'uma-pc:failed')) return;
+			var E = window.UMA_PC_ENTRY = {
+				page: 'exam',
+				wide: function () { return mq.matches && !failed; },
+				choice: function () { return read('localStorage', 'uma-pc:ui') || E.memo || (mode === 'on' ? 'new' : 'old'); },
+				save: function (ui) { E.memo = ui; try { localStorage.setItem('uma-pc:ui', ui); } catch (e) {} },
+				onWidth: function (fn) { onWidth = fn; },
+				restoreSkipped: function (load) { var s = skipped; skipped = ''; return s ? load(s, true) : Promise.resolve(); },
+				// 新しい画面を出せないときは、今の画面に戻す。止めておいた今の画面の JS があるときは、開き直して最初から読む
+				fail: function (e) {
+					console.error('[UmaPc] 新しい画面を出せない', e);
+					failed = true;
+					root.removeAttribute('data-ui');
+					if (!skipped) return;
+					try { sessionStorage.setItem('uma-pc:failed', '1'); } catch (x) { return; }
+					location.reload();
+				}
+			};
+			function start() {
+				if (started) { if (onWidth) onWidth(); return; }
+				if (!mq.matches) return;
+				started = true;
+				if (E.choice() === 'new' && document.readyState === 'loading') {
+					root.setAttribute('data-ui', 'pc');
+					// data-pc-skip の JS（今の画面の本体）は、新しい画面から始めたときは読ませない
+					var ob = new MutationObserver(function () {
+						var s = document.querySelector('script[data-pc-skip]');
+						if (!s) return;
+						ob.disconnect();
+						s.dataset.next = s.dataset.next.split(' ').filter(function (p) {
+							if (p.split('?')[0] !== s.dataset.pcSkip) return true;
+							skipped = p;
+							return false;
+						}).join(' ');
+					});
+					ob.observe(root, { childList: true, subtree: true });
+					document.addEventListener('DOMContentLoaded', function () { ob.disconnect(); });
+				}
+				var st = document.createElement('style');
+				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root) { display: none !important; }';
+				document.head.appendChild(st);
+				var js = document.createElement('script');
+				js.src = 'js/pc/boot.js?v=2026-12-30a';
+				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
+				document.head.appendChild(js);
+			}
+			mq.addEventListener('change', start);
+			start();
+		})();
+	</script>
 	<!-- lucide が SVG に替えるまでの空の <i data-lucide> に場所を取らせる（替わった瞬間に文字がずれないように）。
 	     @layer base に置くので、Tailwind の w-4・h-4 など（utilities）が来ればそちらが勝つ。SVG に替わったあとは当たらない -->
 	<style>@layer base { i[data-lucide] { display: inline-block; width: 1em; height: 1em; } }</style>
