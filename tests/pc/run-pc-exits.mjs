@@ -153,6 +153,30 @@ try {
 		return getComputedStyle(el).webkitTextStrokeWidth;
 	});
 	check(icons === '0px', 'UmaStar の左の帯の字に、ふちは付かない', icons);
+	// 左の帯の、ページだけのボタン（rail）
+	await page.evaluate(() => { const S = UmaPc.shells.pc; window.__hit = []; window.__rail = (o) => S.rail([{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', onClick: () => __hit.push('still') }, Object.assign({ id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む（βテスト）', onClick: () => __hit.push('video') }, o)]); });
+	const railNow = () => page.evaluate(() => { const S = UmaPc.shells.pc, q = (s) => S.root.querySelector(s), r = (e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }; return { hidden: q('#rail').hidden, btn: [...S.root.querySelectorAll('#rail button')].map(r), hr: q('#rail hr') && r(q('#rail hr')), deck: r(q('.u-rail a:nth-of-type(3)')), news: r(q('[data-pc=news]')) }; });
+	const r0 = await railNow();
+	check(r0.hidden && r0.btn.length === 0, '左の帯：足さなければ何も出ない', r0);
+	await page.evaluate(() => __rail());
+	const r1 = await railNow(), end = r1.deck[1] + r1.deck[3];
+	check(same(r1.btn, [[2, end + 13, 52, 50], [2, end + 65, 52, 50]]) && same(r1.hr, [8, end + 6, 40, 1]) && same(r1.news, r0.news), '左の帯：Deck の下に線とボタンが並び、お知らせ・明暗は動かない', r1);
+	const railBtn = (id) => page.locator('#pc-root').locator('#rail [data-id=' + id + ']');
+	await railBtn('still').click();
+	await railBtn('still').focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Tab'); await page.keyboard.press('Space');
+	check(same(await page.evaluate(() => __hit), ['still', 'still', 'video']), '左の帯：押す・Enter・Tab で次へ移って Space で動く', await page.evaluate(() => __hit));
+	await page.evaluate(() => __rail({ on: true }));
+	const r2 = await page.evaluate(() => { const S = UmaPc.shells.pc; return [S.root.querySelectorAll('#rail button').length, S.root.querySelectorAll('#rail hr').length, S.root.activeElement.dataset.id, S.root.activeElement.getAttribute('aria-pressed'), S.root.activeElement.getAttribute('aria-label')]; });
+	check(same(r2, [2, 1, 'video', 'true', '動画を取り込む（βテスト）']), '左の帯：もう一度呼ぶと入れ替わり、キーボードの位置が残る', r2);
+	await page.evaluate(() => { __hit.length = 0; __rail({ disabled: true }); });
+	await railBtn('video').click({ force: true });
+	check((await page.evaluate(() => __hit.length)) === 0, '左の帯：disabled は押しても動かない');
+	await page.evaluate(() => UmaPc.shells.pc.rail([]));
+	check(same(await railNow(), r0), '左の帯：[] で消える');
+	await page.evaluate(() => __rail());
+	await page.locator('#pc-root').locator('.u-rail a', { hasText: 'UmaExam' }).click();
+	await page.waitForFunction(() => window.UmaPc && UmaPc.page === 'exam' && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#rail'), null, { timeout: 30000 });
+	check(await page.evaluate(() => UmaPc.shell.root.querySelector('#rail').hidden), '左の帯：ツールを切り替えると消える');
 	check(errors.length === 0, 'エラー0', errors);
 	await ctx.close();
 } catch (e) { check(false, '最後まで動く', e.stack); }
