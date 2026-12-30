@@ -10,7 +10,7 @@
  * 欄の見た目と小さな画は js/skill-result.js のもの（.sr-*・makeThumbUrl）を使う（同じページで先に mount される）。文はすべて FS_TEXTS と、ページの動画の文（host.video.text） */
 (function () {
 	'use strict';
-	const FACTOR_SELECT_PANEL_JS_VERSION = '2026-12-29a';
+	const FACTOR_SELECT_PANEL_JS_VERSION = '2026-12-30a';
 
 	const FS_TEXTS = {
 		'fs.title': '因子選択',
@@ -359,10 +359,12 @@
 	}
 	function clear() {
 		const keep = { R: st.R, files: st.files, off: st.off, colors: st.colors, text: st.text, names: st.names, counts: st.counts, nameKey: st.nameKey };
+		// 「元に戻す」は、apply が true を返し、probe が消す前の値（baseline）に戻ったときだけ成功とする
+		const probe = () => String(st.R === keep.R), baseline = probe();
 		put({});
 		clearStage();
 		render();
-		if (st.host.undo) st.host.undo({ apply: () => { put(keep); render(); redraw(); syncNames(); }, probe: () => String(st.R === keep.R), doneLabel: t('fs.cleared'), undoneLabel: t('fs.restored') });
+		if (st.host.undo) st.host.undo({ apply: () => { put(keep); render(); redraw(); syncNames(); return true; }, probe: probe, baseline: baseline, doneLabel: t('fs.cleared'), undoneLabel: t('fs.restored') });
 	}
 
 	/* ───────── 動画 ───────── */

@@ -296,6 +296,8 @@ export async function register359(env) {
 		await page.click('#deck-undo-btn');
 		await ready(page);
 		assert(same((await back(page)).cols, before.cols), 'T359(5) 「元に戻す」で戻る');
+		const u1 = await page.evaluate(() => ({ btn: document.getElementById('deck-undo-btn').style.display, warn: document.body.innerText.includes('元に戻せませんでした') }));
+		assert(u1.btn === 'none' && !u1.warn, 'T472: クリアを戻したら、失敗の知らせは出ず、記録も残らない', u1);
 		// ウィンドウの取り込み: 描いた canvas を画面の共有の代わりに渡し、圧縮から製品のまま通す
 		const c2 = [9, 8, 7];
 		await page.evaluate((c) => {
