@@ -270,20 +270,21 @@ try {
 
 	/* ---- スキルの内容の小窓（名前にカーソルを当てる・キーボードで選ぶ） ---- */
 	await page.emulateMedia({ colorScheme: 'light' }); await page.setViewportSize({ width: 1440, height: 900 }); await rest(400);
-	const tip = () => page.evaluate(() => { const L = [...UmaPc.shell.root.querySelectorAll('.u-tip')].filter((e) => !e.hidden), b = L[0] && L[0].getBoundingClientRect(); return { n: L.length, text: L.map((e) => e.innerText).join('|'), inside: !b || (b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight) }; });
+	const tip = () => page.evaluate(() => { const L = [...UmaPc.shell.root.querySelectorAll('.u-tip')].filter((e) => !e.hidden), b = L[0] && L[0].getBoundingClientRect(); return { n: L.length, text: L.map((e) => [...e.querySelectorAll('p')].map((x) => x.textContent).join('')).join('|'), inside: !b || (b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight) }; });
 	const tipAt = async (q, name) => {
 		const bad = [], L = S(q), n = Math.min(await L.count(), 6);
 		for (let i = 0; i < n; i++) {
 			await page.mouse.move(2, 2); await rest(60);
 			await L.nth(i).scrollIntoViewIfNeeded(); await rest(60);
-			const want = await L.nth(i).evaluate((e) => (UmaSkillDeckCore.screen.desc.get(e.dataset.sk) || '').replace(/\s+/g, ''));
+			// 進化の一覧は説明文が行に出ているので、同じ文の小窓は出さない
+			const want = await L.nth(i).evaluate((e) => { const t = (UmaSkillDeckCore.screen.desc.get(e.dataset.sk) || '').replace(/\s+/g, ''), d = e.closest('.pk') && e.closest('.pk').querySelector('.pk-d'); return d && d.textContent.replace(/\s+/g, '') === t ? '' : t; });
 			await L.nth(i).hover({ force: true }); await rest(220);
 			const t = await tip();
 			if (want ? t.n !== 1 || t.text.replace(/\s+/g, '') !== want || !t.inside : t.n !== 0) bad.push([await L.nth(i).innerText(), want, t]);
 		}
 		check(n > 0 && !bad.length, `${name}：名前にカーソルを当てると、内容の小窓が1つ出る（${n}か所）`, bad);
 	};
-	await tipAt('#us-board .nm [data-sk]', '盤'); await shot('tip-board');
+	await tipAt('#us-board .nm[data-sk]', '盤'); await shot('tip-board');
 	await page.mouse.move(2, 2); await rest(200);
 	check((await tip()).n === 0, '離れると消える');
 	for (const [q, name] of [['[data-a="evo"]', '進化スキル'], ['[data-a="add"]', 'スキルを足す'], ['[data-a="mem"]', 'シナリオ'], ['[data-a="out"]', 'オススメサポ'], ['[data-a="sty"]', '脚質オススメ'], ['.u-notcounted [data-a="ncl"]', '数えていないスキル']]) {
@@ -299,10 +300,10 @@ try {
 
 	/* ---- 小窓が、ほかの操作をじゃましないか ---- */
 	const popTitle = () => page.evaluate(() => { const p = UmaPc.shell.root.querySelector('#pop'); return p.hidden ? null : p.querySelector('.pc-pop-head b').textContent; });
-	const names = S('#us-board .nm [data-sk]');
+	const names = S('#us-board .nm[data-sk]');
 	const showTip = async (i) => { await page.mouse.move(2, 2); await rest(60); await names.nth(i).hover(); await rest(220); return (await tip()).n === 1; };
 	let under = null;
-	for (let i = 2; i < 12 && !under; i++) if (await showTip(i)) under = await page.evaluate(() => { const r = UmaPc.shell.root, t = r.querySelector('.u-tip').getBoundingClientRect(); for (const e of r.querySelectorAll('#us-board .nm [data-sk]')) { const b = e.getBoundingClientRect(), x = Math.max(b.left, t.left) + 3, y = b.top + b.height / 2; if (x < Math.min(b.right, t.right) && y > t.top && y < t.bottom) return { x: x, y: y, name: e.textContent }; } return null; });
+	for (let i = 2; i < 12 && !under; i++) if (await showTip(i)) under = await page.evaluate(() => { const r = UmaPc.shell.root, t = r.querySelector('.u-tip').getBoundingClientRect(); for (const e of r.querySelectorAll('#us-board .nm[data-sk]')) { const b = e.getBoundingClientRect(), x = Math.max(b.left, t.left) + 3, y = b.top + b.height / 2; if (x < Math.min(b.right, t.right) && y > t.top && y < t.bottom) return { x: x, y: y, name: e.textContent }; } return null; });
 	if (under) await page.mouse.click(under.x, under.y);
 	await rest(400);
 	check(!!under && (await popTitle()) === under.name && (await tip()).n === 0, '小窓の下にある行を押せる（押した行の内容が開き、小窓は残らない）', [under, await popTitle()]);
@@ -333,7 +334,7 @@ try {
 	check(keyTip.n === 1 && (await plan()).length !== p1k, 'キーボード：Tab で内容が出て、Enter で今までどおり選べる', [keyTip, p1k]);
 	await page.keyboard.press('Escape'); await rest();
 	check(await S('#us-pan .u-panel').count() === 0 && (await tip()).n === 0, 'Esc で欄が閉じ、小窓も残らない');
-	const cost = await page.evaluate(() => { const L = [...UmaPc.shell.root.querySelectorAll('#us-board .nm [data-sk]')], t = performance.now(); let n = 0; for (let k = 0; k < 20; k++) L.forEach((e, i) => { e.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true, pointerType: 'mouse', clientX: i, clientY: k + 1 })); n++; }); return (performance.now() - t) / n; });
+	const cost = await page.evaluate(() => { const L = [...UmaPc.shell.root.querySelectorAll('#us-board .nm[data-sk]')], t = performance.now(); let n = 0; for (let k = 0; k < 20; k++) L.forEach((e, i) => { e.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true, pointerType: 'mouse', clientX: i, clientY: k + 1 })); n++; }); return (performance.now() - t) / n; });
 	await page.mouse.move(3, 3); await rest(200);
 	console.log('名前1つに当てたときの処理：' + cost.toFixed(4) + 'ms');
 	check(cost < 1, '名前に当てたときの処理は、1回 1ms 未満', cost);

@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const V = window.UmaPc.umastar, WAIT = 120, HOLD = 450;
+	const V = window.UmaPc.umastar, WAIT = 120, HOLD = 450, BOX = '#pop,.u-panel,[role=dialog]';
 
 	/** root は画面の全部（小窓も含む）が入っている要素 */
 	V.makeTip = function (T, root) {
@@ -13,15 +13,29 @@
 		root.appendChild(el);
 		let timer = 0, on = null, still = '', last = '', held = false;
 		const text = (id) => (T.X.desc && T.X.desc.get(id)) || '';
-		function hide() { clearTimeout(timer); timer = 0; on = null; el.hidden = true; }
+		function hide() { clearTimeout(timer); timer = 0; on = null; if (!el.hidden && T.View.band) T.View.band(null); el.hidden = true; }
 		function show(from, ids) {
+			const say = from.closest('.pk') && from.closest('.pk').querySelector('.pk-d');
+			if (say && ids.length === 1 && say.textContent.trim() === text(ids[0]).trim()) return;   // 同じ文がもう横に出ている
 			const L = ids.filter(text);
 			if (!L.length || !from.isConnected) return;
-			el.innerHTML = L.map((id) => (L.length > 1 ? `<b>${V.esc(T.nameOf(id))}</b>` : '') + `<p>${V.esc(text(id))}</p>`).join('');
+			el.innerHTML = L.map((id) => { const p = T.M.ptRow(id); return (L.length > 1 ? `<b>${V.esc(T.nameOf(id))}</b>` : '') + `<p>${V.esc(text(id).replace(/\n/g, '')).replace(/＜[^＞]*＞/g, '<span>$&</span>')}</p>${p && p.pt ? `<small>基礎 ${p.pt} Pt</small>` : ''}`; }).join('');
 			el.hidden = false;
-			const r = from.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, under = r.bottom + 6 + h <= innerHeight - 8;
-			el.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
-			el.style.top = Math.max(8, under ? r.bottom + 6 : r.top - 6 - h) + 'px';
+			place(from);
+			if (T.View.band && !from.closest(BOX)) T.View.band(from);
+		}
+		/** 行や欄の横（読んでいる一覧を隠さない所）に置く。横に空きが無ければ、名前の下か上 */
+		function place(from) {
+			const n = from.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, pan = from.closest(BOX), row = (from.closest('.u-row') || from).getBoundingClientRect();
+			const side = pan ? pan.getBoundingClientRect() : row, lf = side.left - w - 6, rt = side.right + 6, okL = lf >= 60, okR = rt + w <= innerWidth - 8;
+			if (okL || okR) {
+				const top = pan ? 8 : Math.max(8, ...[...T.root.querySelectorAll('#us-board .efc')].map((x) => x.getBoundingClientRect().bottom + 2));
+				el.style.left = (okL && (pan || !okR || row.left > innerWidth / 2) ? lf : rt) + 'px';
+				el.style.top = Math.max(top, Math.min(innerHeight - h - 8, n.top + n.height / 2 - h / 2)) + 'px';
+				return;
+			}
+			el.style.left = Math.max(8, Math.min(n.left, innerWidth - w - 8)) + 'px';
+			el.style.top = Math.max(8, n.bottom + 6 + h <= innerHeight - 8 ? n.bottom + 6 : n.top - 6 - h) + 'px';
 		}
 		const at = (e) => e.clientX + ',' + e.clientY;
 		root.addEventListener('pointerover', (e) => {

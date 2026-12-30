@@ -374,7 +374,7 @@
 :where(.us) .u-pairs{padding-top:2px}:where(.us) .u-pairs .u-pair{height:18px;min-height:0;flex:none}:where(.us) .u-pairs .u-pairshead{height:18px}
 
 :where(.us) .eg{width:13px;height:13px}:where(.us) .u-row>.eg{margin-left:2px}
-:where(.us) .lc{padding:0;width:13px;text-align:center}:where(.us) .lc.fin{background:var(--course-final);border-color:var(--course-final)}
+:where(.us) .lc{padding:0;width:13px;text-align:center}
 
 :where(.us) #us-board .chead .u-phasehead.any b i{letter-spacing:-.04em}
 :where(.us) #us-board .chead .u-phasehead.any{padding-left:4px;padding-right:4px;gap:4px}
@@ -383,7 +383,6 @@
 
 :where(.us) .cs-s.s,:where(.us) .cs-s.fs{fill:var(--course-straight)}:where(.us) .cs-s.c,:where(.us) .cs-s.c.odd{fill:var(--course-c13)}:where(.us) .cs-s.c.even,:where(.us) .cs-s.c.fc.even{fill:var(--course-c24)}:where(.us) .cs-s.c.fc.odd{fill:var(--course-c13)}
 :where(.us) .ms-on{fill:var(--course-straight)}:where(.us) .ms-on.odd{fill:var(--course-c13)}:where(.us) .ms-on.even{fill:var(--course-c24)}
-:where(.us) .lc.fin,:where(.us) #us-board .lc.fin{background:var(--course-c24);border-color:var(--course-c24);color:var(--phase-ink)}
 :where(.us) .lighting .cs-s.lit{fill:var(--course-lit)}
 :where(.us) .cs-ph.ph0{fill:var(--phase-0)}:where(.us) .cs-ph.ph1{fill:var(--phase-1)}:where(.us) .cs-ph.ph2{fill:var(--phase-2)}:where(.us) .cs-ph.ph3{fill:var(--phase-3)}
 :where(.us) .cs-pht{fill:var(--phase-ink);font-size:8.5px;font-weight:800}
@@ -438,8 +437,7 @@
 .us .gp{min-width:0}
 .us .rc{flex:1 1 0;min-width:0}
 .us .u-subtitle:first-child{margin-top:0}
-.us .up{color:var(--color-enough)}
-.us .dn{color:var(--color-short)}
+.us .up,.us .dn{color:var(--color-ink)}
 .us .u-input::placeholder{color:var(--color-subink);opacity:1}
 .us button:disabled{cursor:default}
 #us-board{--row-h-now:var(--row-h);--row-name-size-now:var(--row-name-size);--row-src-w-now:var(--row-src-w)}
@@ -507,9 +505,8 @@
 .us .u-row .w{order:1}.us .u-row .p{order:2}
 .us .u-row.miss{background:transparent}
 .us .dim .u-row.hit{box-shadow:inset 0 0 0 var(--row-hit-shadow) var(--color-ink)}
-.us .u-row.gain{box-shadow:inset 0 0 0 var(--row-gain-shadow) var(--color-enough)}
-.us .u-row.lose{box-shadow:inset 0 0 0 var(--row-lose-shadow) var(--color-short)}
-.us .lv0{background:none;color:var(--color-short);box-shadow:inset 0 0 0 1px var(--color-short)}
+.us .u-row.gain{box-shadow:inset 0 0 0 2px var(--color-ink)}
+.us .u-row.lose{box-shadow:none;outline:1.5px dashed var(--color-ink);outline-offset:-2px}
 .us .u-row.may .nm,.us .u-typebadge.may{border-style:dashed}
 .us .u-typebadge.may{background:none;color:var(--color-subink);border-color:var(--tl)}
 
@@ -812,6 +809,48 @@
 .us .pk-w2{font-size:10.5px;color:var(--color-subink);line-height:1.2}
 .us .cf-d{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:12px}.us .cf-d .u-input{width:84px;margin:0}.us .cf-e{margin:0;font-size:11.5px;color:var(--color-short)}
 
+/* ===== 育成ウマ娘の名札。色はこの変数だけで決まる（どちらを使うかは model.js の V.LOOK.uma） ===== */
+.us{--uma-tag:var(--uma-tag-black);--uma-tag-ink:var(--uma-tag-black-ink)}
+.us[data-uma=navy]{--uma-tag:var(--uma-tag-navy);--uma-tag-ink:var(--uma-tag-navy-ink)}
+.us .k0{--tb:transparent;--tl:var(--uma-tag);--tt:var(--color-ink)}
+.us .u-lineup .u-card.k0:not(.e){border-top-width:1px;padding-top:6px}
+.us .u-lineup .u-card.k0:not(.e) .n{background:var(--uma-tag);color:var(--uma-tag-ink);font-size:13px;line-height:18px;margin:0 -5px;padding:0 5px}
+.us .u-panel.tk.k0 .u-panelhead h2>span{background:var(--uma-tag);color:var(--uma-tag-ink);padding:1px 8px}
+
+/* ===== 弱める所 ===== 段階の見出しの地・未選択のカード・本育成と因子周回の小見出し */
+.us{--phase-head-0:var(--phase-soft-0);--phase-head-1:var(--phase-soft-1);--phase-head-2:var(--phase-soft-2);--phase-head-3:var(--phase-soft-3);--phase-head-any:var(--phase-soft-any);--zone-factor-head:var(--zone-factor-head-soft);--parent-add:var(--color-ink)}
+.us .u-subhead.o{background:none;border-bottom:2px solid var(--color-ink)}
+.us .u-card:has(.bang){border:1px solid var(--color-line);border-top:4px solid var(--tl);background:var(--color-surface)}
+.us .u-card.k0:has(.bang){border-top-width:1px;border-color:var(--color-line)}
+.us .u-card.on,.us .u-card:hover{border-left-color:var(--color-ink);border-right-color:var(--color-ink);border-bottom-color:var(--color-ink)}
+
+/* ===== 行の札：色なしの1種類 ===== */
+#us-board .lc,#us-board .lv0{background:none;color:var(--color-ink);border:1px solid var(--color-subink);box-shadow:none;font-size:9.5px;font-weight:700;line-height:13px;height:auto;padding:0;width:13px;text-align:center;flex:none}
+#us-board .lv0{width:auto;padding:0 2px}
+#us-board .u-row .p{width:28px;min-width:28px;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ===== カーソルを当てたスキルが効かない所 ===== */
+.us .cols.part .cs-s:not(.here),.us .cols.part .cs-arc:not(.here){opacity:.22}
+.us .cols.part .cs-t:not(.here){opacity:.3}
+.us .cols.part.slope .cs-l:not(.here){opacity:.22}
+
+/* ===== 右の欄：サポカの種類の色と、選択肢の条件の札 ===== */
+.us .u-panel.tk{border-left:4px solid var(--tl);border-top-color:var(--tl)}
+.us .u-panel.tk .u-panelhead{background:linear-gradient(var(--tb),var(--tb)),var(--color-surface);border-bottom:2px solid var(--tl)}
+.us .u-panel.tk h2{display:flex;align-items:center;gap:5px}
+.us .tk h2 img{width:18px;height:18px;flex:none}
+.us .tk .pkb h4,.us .pkb.tk h4,.us .pkb.tk.shut button{background:var(--tb)}
+.us .pkb.tk{border-left:4px solid var(--tl)}
+.us .pk-s .low{font-style:normal;color:var(--color-subink);margin-right:-2px}
+.us .pk-s .lim{flex:none;font-size:10px;font-weight:700;line-height:14px;padding:0 3px;border:1px solid var(--color-subink);color:var(--color-ink);white-space:nowrap}
+.us .pk-s .lim.ng{border-color:var(--color-short);color:var(--color-short);text-decoration:line-through}
+
+/* ===== フレンド ===== */
+.us .own.fr{background:none;border-radius:0;width:18px;height:18px}
+.us .own.fr svg{width:100%;height:100%;display:block}
+.us .frsw{height:22px;padding:0 5px;gap:4px;flex:none}
+.us .u-parent .nn{min-height:18px}
+
 /* ===== スキルの内容の小窓（tip.js） ===== */
 .u-tip{position:fixed;z-index:60;max-width:320px;padding:6px 9px;background:var(--color-surface);color:var(--color-ink);border:1px solid var(--color-ink);box-shadow:var(--shadow-pop);font-size:12px;line-height:1.45;pointer-events:none}
-.u-tip[hidden]{display:none}.u-tip p{margin:0;white-space:pre-line}.u-tip p+b{display:block;margin-top:5px}
+.u-tip[hidden]{display:none}.u-tip p{margin:0}.u-tip p span{display:inline-block}.u-tip small{font-size:11px;color:var(--color-subink)}.u-tip p+b{display:block;margin-top:5px}
