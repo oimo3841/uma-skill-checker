@@ -7,6 +7,7 @@
 :where(.us) .big b{color:var(--pt-total-num-color)}
 :where(.us) .big .u{font-weight:var(--pt-total-unit-weight);font-size:var(--pt-total-unit-size)}
 :where(.us) .big .use{font-size:var(--pt-use-size);font-weight:var(--pt-use-weight);border-bottom:var(--pt-use-border-b) solid var(--color-ink);color:var(--color-ink)}
+@media(max-width:1279px){:where(.us) .u-ptbar{--pt-cols:var(--pt-cols-narrow)}}
 
 /* ===== Pt の横棒 ===== */
 :where(.us) .u-gauge{position:relative;height:calc(var(--gauge-track-top) + var(--gauge-track-h) + 2px)}
@@ -471,7 +472,7 @@
 .us .u-effects .v{color:var(--tm-ink)}
 .us .u-effects .m{background:var(--tm-track)}
 .us .u-effects button[aria-pressed=true]{border-color:var(--tm-on)}
-.us .u-ptbar .u-seg button:disabled{color:var(--tm-line)}
+.us .u-ptbar .u-seg button:disabled{background:var(--color-band);color:var(--color-subink);box-shadow:inset 0 0 0 1px var(--color-line)}
 .us .u-ptbar .st4 button[aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink)}
 
 /* ===== 段階の見出し：薄い地に、左の柱と下の線 ===== */
