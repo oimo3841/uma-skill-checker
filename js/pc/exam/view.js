@@ -82,7 +82,7 @@
 			const key = JSON.stringify([scope, chips, sum.skills, sum.extra, P_SCOPE.map((s) => model.scopeCount(s[0])), factors.map((f) => f.on)]);
 			kit.keyed(head, key, () => {
 				head.append(h('div', { class: 'chips' }, h('span', { class: 'c70' }, chips.sp70), h('span', { class: 'cg' }, chips.green),
-					scope === 'expanded' ? h('span', {}, '追加' + chips.added + '種') : scope === 'curated' ? h('span', {}, '除外' + chips.removed + '種') : null,
+					null,
 					h('span', { class: 'sp' }), h('b', { class: 'now' }, '対象 ' + sum.skills + '種' + sum.extra)),
 				h('div', { class: 'opts' }, P_SCOPE.map((s) => {
 					const input = h('input', { type: 'radio', name: 'scope', value: s[0], onchange: () => model.setScope(s[0]), onfocus: () => showDetail(s[0]), onblur: () => showDetail(null) });
