@@ -135,9 +135,15 @@
 		if (!f.clientWidth || !leg) return;
 		const tight = () => f.scrollWidth > f.clientWidth || leg.offsetHeight > f.clientHeight || leg.scrollWidth > leg.clientWidth;
 		const on = [...f.querySelectorAll('summary[data-n]')].reverse(), name = (s) => s.parentElement.dataset.dd;
-		on.forEach((s) => { s.textContent = name(s) + '：' + (s.dataset.n === '1' ? s.title.slice(name(s).length + 1) : s.dataset.n + 'つ') + ' ▾'; });
-		for (const s of on) { if (!tight()) return; s.textContent = name(s) + '：' + s.dataset.n + 'つ ▾'; }
-		for (const s of on) { if (!tight()) return; s.textContent = name(s) + ' ▾'; }
+		const words = () => {
+			on.forEach((s) => { s.textContent = name(s) + '：' + (s.dataset.n === '1' ? s.title.slice(name(s).length + 1) : s.dataset.n + 'つ') + ' ▾'; });
+			for (const s of on) { if (!tight()) return; s.textContent = name(s) + '：' + s.dataset.n + 'つ ▾'; }
+			for (const s of on) { if (!tight()) return; s.textContent = name(s) + ' ▾'; }
+		};
+		leg.classList.remove('min');
+		words();
+		// それでも凡例が入らないときは「？」だけにして、押すか指すと全部を出す。空いた所には言葉を戻す
+		if (tight()) { leg.classList.add('min'); words(); }
 	}
 	function drawFilters() {
 		const c = T.c, K = T.K, S = c.S, ex = c.mode === 'exam', s = C().listSet(c), two = K.sendsKind(s) && s.sends > 1;
@@ -145,7 +151,7 @@
 		const view = seg('view', [['table', '表'], ['sup', 'オススメサポ', !ex]], T.view, '表示');
 		const key = (cls, t) => '<span class="k"><i class="' + cls + '"></i>' + t + '</span>';
 		const notes = key('lu', '★不明') + key('lun', '未読') + (ex ? '' : '<span class="k lo">前回までの一覧</span>') + (S.rs === 'cat' ? key('cb-scenario', 'シナリオスキル') + key('cb-outside', 'サポカ外') + key('cb-factor', 'シナリオ因子') + key('cb-other', 'その他') : '');
-		const legend = '<span class="d-leg">' + ['0', '1-2', '3-4', '5-6', '7-8', '9'].map((t, i) => '<span><i class="c' + i + '"></i>' + t + '</span>').join('') + (C().supOn(c) ? '<span><i class="csup"></i>サポカ</span>' : '') + notes + '</span>';
+		const legend = '<span class="d-leg"><button type="button" class="d-legq u-btn s" aria-label="色の凡例">？</button><span class="d-legin">' + ['0', '1-2', '3-4', '5-6', '7-8', '9'].map((t, i) => '<span><i class="c' + i + '"></i>' + t + '</span>').join('') + (C().supOn(c) ? '<span><i class="csup"></i>サポカ</span>' : '') + notes + '</span></span>';
 		$('#d-flt').innerHTML = view + '<span class="lab">親</span>' +
 			(ex ? '' : dd('脚質', 'pstyle', K.STYLE, S.pf.style)) +
 			dd('持ち主', 'powner', { self: '自分', friend: 'フレンド' }, S.pf.owner) +
@@ -176,6 +182,15 @@
 			return '<div class="d-slot ' + k + '"><button type="button" data-a="slot" data-v="' + k + '" title="' + esc(K.fullName(p.uma)) + ' ' + c.M.code(p) + '"><span class="nm"><b class="bd">' + k + '</b>' + esc(K.charaName(p.uma)) + T.own(p) + unreadTag(p) + '</span>' +
 				'<span class="sub">青 ' + esc(K.blueText(p.blue)) + '</span><span class="sub">赤 ' + esc(K.redText(p.red)) + '</span>' + [1, 2].map((i) => '<span class="sub">祖 ' + esc(f[i] ? (f[i].missing ? '（消えた親）' : K.charaName(f[i].uma)) : '—') + '</span>').join('') + '</button></div>';
 		}).join('');
+	}
+	/* 名前の後ろの日付は、全部出すか出さないかのどちらかにする。出さないときも、指すと日付が分かる */
+	function fitDates() {
+		T.body.querySelectorAll('#d-cands .d-cr:not(.two) .pn').forEach((b) => {
+			const s = b.querySelector(':scope > small');
+			if (!s) return;
+			s.hidden = false; b.title = b.textContent.trim();
+			if (b.scrollWidth > b.clientWidth) s.hidden = true;
+		});
 	}
 	function drawMiss() {
 		const c = T.c, sel = C().selected(c);
@@ -229,6 +244,7 @@
 		if (c.mode === 'star') tabs.push(['race', 'レース別']); else if (T.tab === 'race') T.tab = 'par';
 		$('#d-cands').innerHTML = seg('tab', tabs, T.tab, '親の一覧') + '<div class="d-list">' + candBody() + '</div>';
 		$('#d-cands .d-list').scrollTop = top;
+		fitDates();
 	}
 	function drawPlan() {
 		const c = T.c, K = T.K, pl = C().plan(c), s = pl.slots, full = K.planFull(pl), act = C().planActive(c);
@@ -336,7 +352,7 @@
 			T.ready = true;
 			T.render();
 			let w = 0;
-			new ResizeObserver(() => { const k = ctx.body.clientWidth * 10000 + ctx.body.clientHeight; if (k !== w) { w = k; if (T.ready && ctx.body.clientWidth) { fitFilters(); drawHm(); } } }).observe(ctx.body);
+			new ResizeObserver(() => { const k = ctx.body.clientWidth * 10000 + ctx.body.clientHeight; if (k !== w) { w = k; if (T.ready && ctx.body.clientWidth) { fitFilters(); fitDates(); drawHm(); } } }).observe(ctx.body);
 		},
 		refresh(reason) { if (T.ready && (reason === 'changed' || reason === 'resume')) T.reload(); }
 	});
