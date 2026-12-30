@@ -66,25 +66,29 @@
 		return framePromise;
 	}
 
-	/* ---- 今の画面に置く、新しい画面へのボタン（切り替えが使えるときだけ出る） ---- */
-	let backBtn = null;
-	function syncBackBtn() {
-		const show = E.wide() && !UmaPc.isActive();
-		if (show && !backBtn) {
-			backBtn = document.createElement('div');
-			backBtn.id = 'pc-switch';
-			backBtn.style.cssText = 'all:initial;position:fixed;left:12px;bottom:12px;z-index:40';
-			const sh = backBtn.attachShadow({ mode: 'open' });
+	/* ---- 新旧の切り替え。右上の端に1つだけ置き、新旧のどちらでも同じ要素を見せる（場所がずれないように） ---- */
+	let sw = null;
+	function syncSwitch() {
+		const show = E.wide();
+		if (show && !sw) {
+			sw = document.createElement('div');
+			sw.id = 'pc-switch';
+			const sh = sw.attachShadow({ mode: 'open' });
 			sh.innerHTML = '<link rel="stylesheet" href="' + ver('css/pc/tokens.css') + '"><link rel="stylesheet" href="' + ver('css/pc/parts.css') + '">' +
-				'<div class="pc pc-inline"><button class="u-btn" type="button">新しい画面</button></div>';
-			sh.querySelector('button').onclick = () => UmaPc.choose('new');
-			document.body.appendChild(backBtn);
+				'<div class="pc pc-inline"><button class="u-switch" type="button" role="switch"><span>新しい画面</span><i></i></button></div>';
+			sh.querySelector('button').onclick = () => UmaPc.choose(UmaPc.isActive() ? 'old' : 'new');
+			document.body.appendChild(sw);
+			// Deck の見出しは右の端までボタンが並ぶので、切り替えの分だけ空ける
+			const st = document.createElement('style');
+			st.textContent = 'html[data-pc-switch] .app .hd { padding-right: 128px; }';
+			document.head.appendChild(st);
 		}
-		if (backBtn) {
-			backBtn.hidden = !show;
-			backBtn.style.display = show ? 'block' : 'none';
-			backBtn.shadowRoot.querySelector('.pc').classList.toggle('dark', root.getAttribute('data-theme') === 'dark');
-		}
+		root.toggleAttribute('data-pc-switch', show);
+		if (!sw) return;
+		// 今の画面では小窓・引き出しより下、新しい画面では枠より上
+		sw.style.cssText = 'all:initial;position:fixed;right:10px;top:6px;z-index:' + (UmaPc.isActive() ? '2147483001' : '30') + ';display:' + (show ? 'block' : 'none');
+		sw.shadowRoot.querySelector('button').setAttribute('aria-checked', String(UmaPc.isActive()));
+		sw.shadowRoot.querySelector('.pc').classList.toggle('dark', root.getAttribute('data-theme') === 'dark');
 	}
 
 	/* ---- 切り替え。続けて押されても、前の切り替えが終わってから次を始める ---- */
@@ -97,7 +101,7 @@
 		const wantNew = E.wide() && E.choice() === 'new';
 		if (wantNew) {
 			const first = !framePromise;
-			try { await loadFrame(); } catch (e) { E.fail(e); await bodyReady; syncBackBtn(); return; }
+			try { await loadFrame(); } catch (e) { E.fail(e); await bodyReady; syncSwitch(); return; }
 			if (!UmaPc.isActive()) {
 				root.setAttribute('data-ui', 'pc');
 				UmaPc.shell.onShow(!first);
@@ -112,9 +116,9 @@
 			else await E.restoreSkipped(loadJs);
 		}
 		await bodyReady;
-		syncBackBtn();
+		syncSwitch();
 	}
 	E.onWidth(apply);
-	if (window.MutationObserver) new MutationObserver(syncBackBtn).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+	if (window.MutationObserver) new MutationObserver(syncSwitch).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 	apply();
 })();

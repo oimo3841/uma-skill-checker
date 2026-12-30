@@ -12,7 +12,7 @@
 	<!-- PC の新しい画面を出すか。off＝全員が今の画面・opt-in＝ボタンを押した人だけ・on＝はじめから新しい画面（どれも幅 1200px 以上だけ）。3ページで同じ値にする -->
 	<meta name="uma-pc-ui" content="off" />
 	<script id="uma-pc-entry">
-		/* PC の新しい画面（js/pc/）の入口。uma-pc-ui が off のあいだは何も読まず、何も変えない。使い方は js/pc/README.md。
+		/* 新しい画面（js/pc/）の入口。選んだ画面は uma-tools-ui（new・old）に覚える（幅によらず共通の鍵）。uma-pc-ui が off のあいだは何も読まず、何も変えない。使い方は js/pc/README.md。
 		   3ページで同じ文にする（違うのは page だけ）。Deck は、この文を変えたら CSP の sha256 も直す（tests/pc/ が見る） */
 		(function () {
 			var root = document.documentElement, mq = window.matchMedia('(min-width: 1200px)');
@@ -24,8 +24,8 @@
 			var E = window.UMA_PC_ENTRY = {
 				page: 'exam',
 				wide: function () { return mq.matches && !failed; },
-				choice: function () { return read('localStorage', 'uma-pc:ui') || E.memo || (mode === 'on' ? 'new' : 'old'); },
-				save: function (ui) { E.memo = ui; try { localStorage.setItem('uma-pc:ui', ui); } catch (e) {} },
+				choice: function () { return read('localStorage', 'uma-tools-ui') || E.memo || (mode === 'on' ? 'new' : 'old'); },
+				save: function (ui) { E.memo = ui; try { localStorage.setItem('uma-tools-ui', ui); } catch (e) {} },
 				onWidth: function (fn) { onWidth = fn; },
 				restoreSkipped: function (load) { var s = skipped; skipped = ''; return s ? load(s, true) : Promise.resolve(); },
 				// 新しい画面を出せないときは、今の画面に戻す。止めておいた今の画面の JS があるときは、開き直して最初から読む
@@ -59,7 +59,7 @@
 					document.addEventListener('DOMContentLoaded', function () { ob.disconnect(); });
 				}
 				var st = document.createElement('style');
-				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root) { display: none !important; }';
+				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch) { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
 				js.src = 'js/pc/boot.js?v=2026-12-30a';

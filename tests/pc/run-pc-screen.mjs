@@ -18,7 +18,7 @@ const browser = await chromium.launch();
 /** trial: この端末だけ「入」にする印。ui: 選んだ画面 */
 async function open(file, width, o = {}) {
 	const ctx = await browser.newContext({ viewport: { width, height: o.height || 900 }, colorScheme: o.dark ? 'dark' : 'light' });
-	const store = Object.assign({}, o.trial ? { 'uma-pc:trial': 'on' } : {}, o.ui ? { 'uma-pc:ui': o.ui } : {});
+	const store = Object.assign({}, o.trial ? { 'uma-pc:trial': 'on' } : {}, o.ui ? { 'uma-tools-ui': o.ui } : {});
 	await ctx.addInitScript((s) => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); for (const k in s) localStorage.setItem(k, s[k]); } }, store);
 	const page = await ctx.newPage();
 	const errors = [], reqs = [];
@@ -53,16 +53,20 @@ try {
 			await settle(page);
 			check(await isNew(page), `${name} ${width}：新しい画面の枠が出る`);
 			await shot(page, `${name}-${width}-new`);
-			const click = (sel) => page.evaluate((s) => document.getElementById('pc-root').shadowRoot.querySelector(s).click(), sel);
-			await click('[data-pc="old"]');
-			await page.waitForFunction((s) => document.querySelector('#pc-switch') && !document.documentElement.hasAttribute('data-ui') && document.querySelector(s).getBoundingClientRect().height > 0, oldSel, { timeout: 15000 });
+			const at = () => page.evaluate(() => { const b = document.querySelector('#pc-switch').shadowRoot.querySelector('button'), r = b.getBoundingClientRect(); return [r.right, r.top, r.width, r.height].join(); });
+			const place = await at();
+			await page.click('#pc-switch button');
+			await page.waitForFunction((s) => !document.documentElement.hasAttribute('data-ui') && document.querySelector(s).getBoundingClientRect().height > 0, oldSel, { timeout: 15000 });
 			if (name === 'Deck') await page.waitForFunction(() => window.__deckAlpha, null, { timeout: 15000 });
 			await page.waitForTimeout(400);
-			check(await oldShown(page, oldSel), `${name} ${width}：「元の画面」で今の画面に戻る`);
+			check(await oldShown(page, oldSel), `${name} ${width}：切り替えを切ると今の画面に戻る`);
+			check(await at() === place, `${name} ${width}：切り替えの場所が新旧で同じ`, [place, await at()]);
 			await shot(page, `${name}-${width}-old`);
-			await page.evaluate(() => document.querySelector('#pc-switch').shadowRoot.querySelector('button').click());
+			await page.evaluate(() => { const b = document.getElementById('ui-notice-ok'); if (b && !document.getElementById('ui-notice').hidden) b.click(); });
+			check(await page.evaluate(() => { const r = document.querySelector('#pc-switch').getBoundingClientRect(); return ![...document.querySelectorAll('header button, header select, .hd button')].some((b) => { const q = b.getBoundingClientRect(); return q.width > 0 && q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom; }); }), `${name} ${width}：切り替えが今の画面の見出しのボタンに重ならない`);
+			await page.click('#pc-switch button');
 			await page.waitForFunction(() => document.documentElement.getAttribute('data-ui') === 'pc', null, { timeout: 15000 });
-			check(await isNew(page), `${name} ${width}：「新しい画面」でまた出る`);
+			check(await isNew(page), `${name} ${width}：入れるとまた出る`);
 			// 1200px 未満にすると今の画面、広げると戻る
 			await page.setViewportSize({ width: 1199, height: 900 });
 			await page.waitForFunction(() => !document.documentElement.hasAttribute('data-ui'), null, { timeout: 15000 });

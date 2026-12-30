@@ -41,7 +41,7 @@
 	let readyPromise = null;
 	/** def: { until: 準備が済んだかの関数, init: 済んだあと1回だけ, showOld: 今の画面を出すとき } */
 	UmaPc.makeBridge = function (def, extra) {
-		UmaPc.bridge = Object.assign({
+		const bridge = {
 			page: UmaPc.page,
 			/** 今の画面の部品とデータが使えるようになったら終わる */
 			ready: function () {
@@ -62,6 +62,8 @@
 			/** 今のページの変数を変えたあとに呼ぶ（作ってある画面の全部に refresh('changed') が届く） */
 			changed: function () { UmaPc.shell.refreshAll('changed'); },
 			showOld: function () { return def.showOld ? def.showOld() : undefined; }
-		}, extra || {});
+		};
+		// extra の get は、値に直さずそのまま移す（ページの準備が済む前に読むと例外になり、済んだあとも古い値のままになる）
+		UmaPc.bridge = Object.defineProperties(bridge, Object.getOwnPropertyDescriptors(extra || {}));
 	};
 })();

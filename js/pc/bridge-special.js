@@ -13,7 +13,10 @@
 		init: function () {
 			const core = window.UmaSkillDeckCore;
 			// 部品はページの showToast を設定で受け取っているので、包んだほうを渡し直す
-			core.configure({ toast: window.showToast });
+			core.configure({
+				toast: window.showToast,
+				notice: function (text) { if (!UmaPc.isActive()) return false; UmaPc.shell.toast(text); return true; }
+			});
 			core.onChanged(function () { UmaPc.shell.refreshAll('changed'); });
 		}
 	}, {

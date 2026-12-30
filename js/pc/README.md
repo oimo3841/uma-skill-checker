@@ -25,6 +25,9 @@ off のままでも、自分のブラウザだけ入にできる。コンソー�
 localStorage.setItem('uma-pc:trial', 'on')
 ```
 
+新旧の切り替えは、画面の右上の端に1つだけある（土台が置く。新旧で同じ場所）。上の行の右の端はその分を空けてあるので、`ctx.top` の中だけを使う。
+選んだ画面は `uma-tools-ui`（`new`・`old`）にこの端末で覚える。幅によらない共通の鍵なので、スマホの新しい画面もこれを使う。
+
 ## 3. 画面の登録
 
 ```js
@@ -119,6 +122,9 @@ localStorage.setItem('uma-pc:trial', 'on')
 | `addSkill(id)`・`removeSkillFromEditing(id)`・`clearEditingSkills()` | 1つ足す・外す・全部外す |
 | `setFactorCircleKept(id, keep)` | ②の ◎ を取るか |
 | `setInheritedUnique(key, value)`・`setParentHintLevel(lv)`・`selectTier(tier)` | 継承固有・親のヒントLv・優先の段 |
+| `setUsablePt(value)` | 使えるPt。0以上の整数か null（消す）。読むのは `getCurrent().set.usablePt`。変えたときだけ true（元に戻せる） |
+| `addOutside({ cardIds, skillIds })` | オススメサポの「この編成を足す」。カードとスキルを1回の「元に戻す」で入れる。返り値は足したスキルの id（足せるスキルが無ければ `[]` で、カードも書かない） |
+| `await getStylePlan()` | 脚質オススメの中身。`{ ok:true, race, style, distLabel, noPlan, sections:[{ key, label, note, rows:[{ id, name, gray, reason, reasonText, defaultOn }] }], skip }` か `{ ok:false, message }`。足すときは `commitAddPlan('脚質オススメ', { add, …skip })` |
 | `setFactorCard(index, id)`・`clearFactorCard(index)` | 因子周回のサポカ。返り値は `''` か、入れられない理由の文 |
 
 **bridge.roster**：`getRoster()`（写し）・`getSkillIds()`
@@ -133,13 +139,13 @@ localStorage.setItem('uma-pc:trial', 'on')
 | `setSkillTaken(id, taken)`・`clearOffSkills()` | 取る／取らない |
 | `setCircleKept(id, keep)`・`evoSetChoices(map)` | ◎・進化 |
 | `setPtSetting(key, value)` | Pt の設定 |
-| `setFilter(axis, value)` | 絞り込み |
+| `setFilter(axis, value, { undo:true })` | 絞り込み。`undo` を付けたときだけ「元に戻す」に積む |
 | `resetContent()` | ①を空にする（元に戻せる） |
 
 **bridge.core.screen**（計算とデータ。見本の `_x` と同じ名前）：
 `cardsWithSkill` `rosterPtInputsOf` `skillPtData` `desc` `computeRosterPt` `computeFactorSetPt` `findUma` `findCard` `findSkill` `raceBlocksSkill` `rosterSkillResultOf` `visiblePartOf` `cardTypeOf` `isLowEffectSkill` `rosterFixedSureIdsOf` `raceShortText` `raceCondText` `raceDateText` `loadSkillPtData` `loadSkillDescriptions` `loadSkillEvolutions` `loadRecommendedSkills` `loadNonSupportSkills` `loadExtraCatalog` `rec()` `non()` `evolutionPlanOfRoster` `raceConditionSkillIds` `resolve(roster)`
 
-**ほか**：`core.onChanged(fn)`（つなぎが受けているので、画面はふつう使わない）・`core.refreshFromSaved()`（部品の外で保存データを書いたあとに呼ぶ）・`core.performUndo()`・`core.onUndoChanged(fn)`・`core.outside.…`（レース・本育成編成なし・サポカ外など）
+**ほか**：`core.onChanged(fn)`（つなぎが受けているので、画面はふつう使わない）・`core.refreshFromSaved()`（部品の外で保存データを書いたあとに呼ぶ）・`core.performUndo()`・`core.onUndoChanged(fn)`・`core.outside.…`（レース・本育成編成なし・サポカ外など。レースは `setRace(row, { undo:true })` で「元に戻す」に積む）
 
 ### exam（UmaExam）
 
@@ -148,7 +154,7 @@ localStorage.setItem('uma-pc:trial', 'on')
 ### deck（Deck）
 
 `bridge.core` ＝ `window.DeckAlpha`（計算・`store`・`assemble` など）、`bridge.support` ＝ `window.DeckAlphaSupport`、`bridge.saved()`。
-新しい画面から始めたときは今の画面の JS（`js/deck-alpha.js`）を読まない。「元の画面」を押したときに読む。
+新しい画面から始めたときは今の画面の JS（`js/deck-alpha.js`）を読まない。右上の切り替えで前の画面にしたときに読む。
 
 ## 8. 検査
 
@@ -160,6 +166,7 @@ node tests/pc/run-pc-tests.mjs
 自分の計算の検査は `tests/pc/<画面>.test.mjs` に `export default ({ check, read, loadCore, ROOT }) => { … }` の形で置くと一緒に回る（`loadCore(保存データ)` で計算の部品をブラウザなしで動かせる）。
 
 `node tests/pc/run-pc-screen.mjs` は枠の画面の検査（3ページの入口だけ）。`test:visual` と同じロックを取るので、同時に1本だけ。
+`node tests/pc/run-pc-exits.mjs` は UmaStar の部品の出口（`sets.ops` など）の検査。同じロックを取る。
 
 ## 9. 落とし穴
 

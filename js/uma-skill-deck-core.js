@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30c';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30d';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -688,6 +688,7 @@
 	let config = {
 		toast: function () { /* 呼び出し元が configure() で差し込む */ },
 		confirm: function (msg) { return global.confirm(msg); },
+		notice: null,   // ②への追加の知らせを別の画面（js/pc/）が受け取る関数。真を返したら、ここの知らせは出さない
 		syncTabs: false   // 真なら、同じ画面を開いた別のタブの変更を取り込み、保存のときに合わせる（special.html だけ）
 	};
 
@@ -749,6 +750,7 @@
 		return el;
 	}
 	function showAddNotice(text) {
+		if (typeof config.notice === 'function' && config.notice(text) === true) return;
 		const el = ensureAddNotice();
 		if (toastLiftFn) { try { toastLiftFn(); } catch (e) { /* 位置の測り直しの失敗で知らせを止めない */ } }
 		addNotice.textEl.textContent = text;
@@ -1114,6 +1116,8 @@
 			if (parsed.skillIcons && typeof parsed.skillIcons === 'object') out.skillIcons = cleanSkillIcons(parsed.skillIcons);
 			// ②の「○のまま数える」○の id。知らない id は使うところで無視する
 			if (Array.isArray(parsed.keepCircleIds)) out.keepCircleIds = parsed.keepCircleIds.slice();
+			// 使えるPt（PC の新しい画面で入れる）
+			if (typeof parsed.usablePt === 'number') out.usablePt = parsed.usablePt;
 			return out;
 		} catch (e) {
 			return { skillIds: [], name: '', updatedAt: '' };
@@ -1121,7 +1125,7 @@
 	}
 
 	// label … 失敗を知らせるときの呼び名（呼び出し元の setLabel）。渡さなければ既定の呼び名
-	function saveDraftScope(scopeKey, skillIds, name, tiers, label, scopes, parentHintLevel, baseRosterId, inheritedUnique, skillIcons, keepCircleIds) {
+	function saveDraftScope(scopeKey, skillIds, name, tiers, label, scopes, parentHintLevel, baseRosterId, inheritedUnique, skillIcons, keepCircleIds, usablePt) {
 		let payload = { skillIds: (skillIds || []).slice(), name: typeof name === 'string' ? name : '', updatedAt: nowIso() };
 		// 触っていない項目は書かない（ドラフトの姿を変えない）
 		if (tiers && typeof tiers === 'object' && Object.keys(tiers).length > 0) payload.tiers = Object.assign({}, tiers);
@@ -1132,6 +1136,7 @@
 		// アイコンだけは、中身が空でも書く（「すべて外した」と「まだ触っていない」を分けるため）
 		if (skillIcons && typeof skillIcons === 'object') payload.skillIcons = Object.assign({}, skillIcons);
 		if (Array.isArray(keepCircleIds) && keepCircleIds.length > 0) payload.keepCircleIds = keepCircleIds.slice();
+		if (typeof usablePt === 'number') payload.usablePt = usablePt;
 		try {
 			// 別のタブで空にした下書きに、こちらで足していたときは、こちらの中身を残す
 			payload = mergeBeforeWrite(draftStorageKey(scopeKey), payload, (b, m, t) => ((t.skillIds || []).length === 0 && m.skillIds.length > 0 ? m : mergeSaved(b, m, t)));
@@ -9899,6 +9904,30 @@
 		function resolvedFilter() { return resolvedFilterOf(roster); }
 		/** 絞り込みの述語。絞り込んでいなければ null。 */
 		function filterPredicate() { return filterPredicateOf(roster); }
+		/**
+		 * ①の1つの項目を変える run() を、「元に戻す」に1回積む（別の画面 js/pc/ から undo を頼まれたときだけ）。read／write はその項目の値（無ければ undefined）。
+		 * 空のセットでは run() の中で編成が作られて rosterId が変わるので、照らす rosterId は変えたあとのもの
+		 */
+		function withRosterUndo(label, read, write, run) {
+			const val = () => { const v = read(); return v === undefined ? undefined : snapshot(v); };
+			const prev = val();
+			const done = run();
+			if (done === false || probeOf(val()) === probeOf(prev)) return done;
+			const rid = roster.rosterId;
+			pushUndo({
+				scope: 'list', baseline: probeOf(prev), quiet: true,
+				doneLabel: label + 'を変えました', undoneLabel: label + 'を戻しました',
+				probe: () => roster.rosterId === rid ? probeOf(val()) : '',
+				apply: () => {
+					if (roster.rosterId !== rid) return false;
+					write(prev === undefined ? undefined : snapshot(prev));
+					persistNow();
+					render();
+					return true;
+				}
+			});
+			return done;
+		}
 		function setFilter(axisKey, value) {
 			if (!filterAxes().some(a => a.key === axisKey)) return;
 			// レースで固定している軸は書かない（選択欄も押せないが、念のため）
@@ -11624,6 +11653,12 @@
 		 * レース条件。row はレースの一覧の行（その写し＝条件そのもの＋元の id を保存する）か null（「指定なし」＝項目ごと消す）。
 		 * 同じ条件をもう一度選んだときは書かない。書いたら①を描き直す（距離・バ場の固定が変わるため。②の帯は①の描き直しの知らせで描き直る）。
 		 */
+		/** setRace を「元に戻す」に積む形で行う。レースを選ぶと消える「本育成編成なし」も一緒に戻す */
+		rosterOutsideSink.setRaceUndoable = function (row) {
+			return withRosterUndo('レース', () => (roster.race === undefined && roster.noPlan === undefined ? undefined : { race: roster.race, noPlan: roster.noPlan }), (v) => {
+				['race', 'noPlan'].forEach(k => { if (v && v[k] !== undefined) roster[k] = v[k]; else delete roster[k]; });
+			}, () => rosterOutsideSink.setRace(row));
+		};
 		rosterOutsideSink.setRace = function (row) {
 			if (row === null || row === undefined) {
 				if (roster.race === undefined && roster.noPlan === undefined) return true;
@@ -11822,7 +11857,17 @@
 			getSkillIds: function () { return computed().skillIds.slice(); },
 			// 別の画面（js/pc/）から呼ぶ操作。①の画面で押したときと同じ保存・元に戻す・描き直しを通る（保存データの書き手をこの部品だけにするため）
 			ops: {
-				setFilter: function (axisKey, value) { gridScrollReset = true; setFilter(axisKey, value || ''); render(); },
+				/** opts.undo が真なら「元に戻す」に積む（今の画面は積まない） */
+				setFilter: function (axisKey, value, opts) {
+					const run = () => { gridScrollReset = true; setFilter(axisKey, value || ''); render(); };
+					if (!opts || !opts.undo) { run(); return; }
+					withRosterUndo('絞り込み', () => (roster.skillFilter || {})[axisKey] || undefined, (v) => {
+						const cur = Object.assign({}, roster.skillFilter);
+						if (v) cur[axisKey] = v; else delete cur[axisKey];
+						if (Object.keys(cur).length === 0) delete roster.skillFilter; else roster.skillFilter = cur;
+						gridScrollReset = true;
+					}, run);
+				},
 				setSkillTaken: function (skillId, taken) { setSkillTaken(skillId, !!taken); render(); },
 				clearOffSkills: clearOffSkills,
 				evoSetChoices: evoSetChoices,
@@ -15232,40 +15277,50 @@
 			// 提案のカードを、このセットの①（roster.outsideOptions.cards）に保存する（②の星取表の列と無効の段の材料）。書くのはここ（「追加」）だけで、計算が終わるたびには書かない。
 			// 並びは小窓のカードの並び（増分の順。指定したカードは除く）のあとに、残りの枠に指定したカード（枠の順）。前の保存は置き換える
 			// 「元に戻す」でカードも戻すので、書く前のカードを覚えておく
-			let cardsBefore = null, cardsWritten = null;
+			let cards = null;
 			if (rosterOutsideSink) {
 				const optNow = outsideOptionsOf(rosterOutsideSink.getRoster());
 				const pinnedNow = optNow.pinned;
 				const by = new Map(r.cards.map(c => [c.cardId, c]));
 				const order = (r.kindOrder || r.cards.map(c => c.cardId)).filter(id => by.has(id) && !by.get(id).pinned);
-				// optNow.cards は並べたもの。戻すのは保存の順のまま
-				const rNow = rosterOutsideSink.getRoster();
-				cardsBefore = outsideCardIdsOf(outsideOptionsRawOf(rNow).cards);
-				rosterOutsideSink.setOptions({ cards: order.concat(pinnedNow.filter(id => by.has(id))) });
+				cards = order.concat(pinnedNow.filter(id => by.has(id)));
+			}
+			const w = outsideWrite(ids, cards);
+			closeOutsideAdvisor();
+			if (w.added.length >= UNDO_MIN_BULK_ADD) outsidePushUndo(w);
+		}
+		/** カード（cards。null なら触らない）とスキルを書く。返り値は outsidePushUndo に渡す控え */
+		function outsideWrite(ids, cards) {
+			let cardsBefore = null, cardsWritten = null;
+			if (rosterOutsideSink && cards) {
+				// outsideOptionsOf の cards は並べたもの。戻すのは保存の順のまま
+				cardsBefore = outsideCardIdsOf(outsideOptionsRawOf(rosterOutsideSink.getRoster()).cards);
+				rosterOutsideSink.setOptions({ cards: cards });
 				cardsWritten = outsideOptionsOf(rosterOutsideSink.getRoster()).cards;
 			}
 			const sink = pickerSinkFor(currentTarget(), 'list');
 			const baseline = sink.probe();
 			const added = sink.add(ids) || [];
-			closeOutsideAdvisor();
-			if (added.length >= UNDO_MIN_BULK_ADD) {
-				pushUndo({
-					scope: sink.scope,
-					baseline: baseline,
-					doneLabel: 'オススメサポ ' + added.length + '種を追加しました',
-					notice: 'オススメサポ ' + added.length + '種を追加しました',
-					undoneLabel: '追加した' + added.length + '種を取り消しました',
-					probe: () => sink.probe(),
-					apply: () => {
-						// カード（outsideOptions.cards）も「追加」の前に戻す。追加のあとにパネルでカードを変えていたら、カードは今のまま（スキルだけ戻す）
-						if (rosterOutsideSink && cardsBefore && !isNoPlanRoster(rosterOutsideSink.getRoster()) && JSON.stringify(outsideOptionsOf(rosterOutsideSink.getRoster()).cards) === JSON.stringify(cardsWritten)) {
-							rosterOutsideSink.setOptions({ cards: cardsBefore });
-							renderFactorCards();
-						}
-						return sink.remove(added.slice());
+			return { sink: sink, baseline: baseline, added: added, cardsBefore: cardsBefore, cardsWritten: cardsWritten };
+		}
+		function outsidePushUndo(w) {
+			const sink = w.sink, added = w.added, cardsBefore = w.cardsBefore, cardsWritten = w.cardsWritten;
+			pushUndo({
+				scope: sink.scope,
+				baseline: w.baseline,
+				doneLabel: 'オススメサポ ' + added.length + '種を追加しました',
+				notice: 'オススメサポ ' + added.length + '種を追加しました',
+				undoneLabel: '追加した' + added.length + '種を取り消しました',
+				probe: () => sink.probe(),
+				apply: () => {
+					// カード（outsideOptions.cards）も「追加」の前に戻す。追加のあとにパネルでカードを変えていたら、カードは今のまま（スキルだけ戻す）
+					if (rosterOutsideSink && cardsBefore && !isNoPlanRoster(rosterOutsideSink.getRoster()) && JSON.stringify(outsideOptionsOf(rosterOutsideSink.getRoster()).cards) === JSON.stringify(cardsWritten)) {
+						rosterOutsideSink.setOptions({ cards: cardsBefore });
+						renderFactorCards();
 					}
-				});
-			}
+					return sink.remove(added.slice());
+				}
+			});
 		}
 
 		/**
@@ -15448,6 +15503,23 @@
 				return out;
 			});
 			return { target: target, race: race, style: style, distCls: distCls, distKey: distKey, distLabel: recommendDistLabel(distKey), sections: sections, skip: skip };
+		}
+		/**
+		 * 脚質オススメの中身（別の画面 js/pc/ 用。小窓は開かない・保存しない）。データを読むので Promise。
+		 * { ok: false, message }（読めない）か { ok: true, race, style, distCls, distKey, distLabel, noPlan, skip,
+		 *   sections: [{ key, label, note?, rows: [{ id, name, gray, reason, reasonText, defaultOn }] }] }
+		 */
+		async function stylePlan() {
+			if (await ensureEquivalentsLoaded() !== 'ok') return { ok: false, message: RECOMMENDED_FAILED_MSG };
+			if (await loadNonSupportSkills() !== 'ok') return { ok: false, message: NON_SUPPORT_FAILED_MSG };
+			try { await loadSkillEffectLevels(); } catch (e) { /* 読めなくても低効果の判定をしないだけ */ }
+			applyRosterHidden();
+			const m = styleAdvisorModel();
+			return snapshot({ ok: true, race: m.race, style: m.style, distCls: m.distCls, distKey: m.distKey, distLabel: m.distLabel, noPlan: styleNoPlan(), skip: m.skip,
+				sections: m.sections.map(sec => ({ key: sec.key, label: sec.label, note: sec.note, rows: sec.rows.map(r => ({
+					id: r.id, name: r.name, gray: r.gray, reason: r.reason, defaultOn: r.defaultOn,
+					reasonText: !r.reason ? '' : (r.reason === 'excluded' ? m.distLabel + 'で除外中のため選べません' : STYLE_REASONS[r.reason])
+				})) })) });
 		}
 		function styleRowChecked(row) {
 			if (row.gray) return false;
@@ -15781,7 +15853,8 @@
 
 		// tiers（分類）と scopes（節の ON/OFF）は持っているときだけ残す（空なら書かない）。
 		// **渡されなければ今のものを引き継ぐ**（片方を書き換えるときにもう片方を消さないため）
-		function persistDraft(skillIds, name, tiers, scopes, parentHintLevel, baseRosterId, inheritedUnique, skillIcons, keepCircleIds) {
+		function persistDraft(skillIds, name, tiers, scopes, parentHintLevel, baseRosterId, inheritedUnique, skillIcons, keepCircleIds, usablePt) {
+			const nextUsable = usablePt !== undefined ? usablePt : draftScope.usablePt;   // 使えるPt。null で消す
 			const nextIcons = skillIcons !== undefined ? skillIcons : draftScope.skillIcons;   // アイコン。null で消す（持たない＝まだ触っていない）
 			const nextKeep = keepCircleIds !== undefined ? keepCircleIds : draftScope.keepCircleIds;   // ②の「○のまま数える」。null で消す
 			const nextTiers = tiers !== undefined ? tiers : draftScope.tiers;
@@ -15789,7 +15862,7 @@
 			const nextParent = parentHintLevel !== undefined ? parentHintLevel : draftScope.parentHintLevel;   // null で消す
 			const nextBase = baseRosterId !== undefined ? baseRosterId : draftScope.baseRosterId;   // null で消す
 			const nextUniq = inheritedUnique !== undefined ? inheritedUnique : draftScope.inheritedUnique;   // null で消す
-			if (draftScopeKey) return saveDraftScope(draftScopeKey, skillIds, name, nextTiers, setLabel, nextScopes, nextParent, nextBase, nextUniq, nextIcons, nextKeep);
+			if (draftScopeKey) return saveDraftScope(draftScopeKey, skillIds, name, nextTiers, setLabel, nextScopes, nextParent, nextBase, nextUniq, nextIcons, nextKeep, nextUsable);
 			const out = { skillIds: (skillIds || []).slice(), name: typeof name === 'string' ? name : '', updatedAt: nowIso() };
 			if (nextTiers && typeof nextTiers === 'object' && Object.keys(nextTiers).length > 0) out.tiers = Object.assign({}, nextTiers);
 			if (nextScopes && typeof nextScopes === 'object' && Object.keys(nextScopes).length > 0) out.scopes = Object.assign({}, nextScopes);
@@ -15798,6 +15871,7 @@
 			if (nextUniq && typeof nextUniq === 'object' && Object.keys(nextUniq).length > 0) out.inheritedUnique = Object.assign({}, nextUniq);
 			if (nextIcons && typeof nextIcons === 'object') out.skillIcons = Object.assign({}, nextIcons);
 			if (Array.isArray(nextKeep) && nextKeep.length > 0) out.keepCircleIds = nextKeep.slice();
+			if (typeof nextUsable === 'number') out.usablePt = nextUsable;
 			return out;
 		}
 
@@ -15852,7 +15926,7 @@
 		}
 		function resetDraft() {
 			const prev = draftScope.skillIds.slice();
-			draftScope = persistDraft([], '', {}, {}, null, null, null, null, null);
+			draftScope = persistDraft([], '', {}, {}, null, null, null, null, null, null);
 			// setBased: 「＋新規」は①の下書きと対なので、①も空に戻す（①を開き直させる）
 			if (setBased && draftScopeKey) { clearDraftRoster(draftScopeKey); setHubPublish('', true); }
 			picker.excludeIds = picker.excludeIds.filter(id => prev.indexOf(id) === -1);
@@ -15898,6 +15972,7 @@
 			if (typeof draftScope.parentHintLevel === 'number') t.parentHintLevel = draftScope.parentHintLevel;   // 親由来のレベル F
 			if (draftScope.inheritedUnique && typeof draftScope.inheritedUnique === 'object') t.inheritedUnique = Object.assign({}, draftScope.inheritedUnique);   // 継承固有
 			if (Array.isArray(draftScope.keepCircleIds) && draftScope.keepCircleIds.length > 0) t.keepCircleIds = draftScope.keepCircleIds.slice();   // ②の「○のまま数える」
+			if (typeof draftScope.usablePt === 'number') t.usablePt = draftScope.usablePt;   // 使えるPt
 			// ②ではアイコンを読まず・書かないが、下書きに保存してある値は消さずにそのまま運ぶ（持たないときは何も書かない）
 			if (setBased) { if (draftScope.skillIcons && typeof draftScope.skillIcons === 'object') t.skillIcons = Object.assign({}, draftScope.skillIcons); if (!(data.schemaVersion >= 7)) data.schemaVersion = 7; }
 			if (setBased) {
@@ -15923,7 +15998,7 @@
 			} else {
 				// 中身はテンプレートへ移ったので、ドラフトは空にする（二重管理を避ける）。
 				// **{} を渡して明示的に消す** ―― persistDraft は undefined を「今のものを引き継ぐ」と読む
-				draftScope = persistDraft([], '', {}, {}, null, null, null, null, null);
+				draftScope = persistDraft([], '', {}, {}, null, null, null, null, null, null);
 			}
 			nameEdit = null;
 			selectedId = t.templateId;
@@ -16199,6 +16274,35 @@
 			if (keep) next.push(skillId);
 			return writeFactorKeepCircleIds(target, next);
 		}
+		/** 使えるPt（set.usablePt）。0以上の整数か null（項目ごと消す）。変わらない値・それ以外の値は書かない（false）。1回の操作で1回「元に戻す」に積む */
+		function setUsablePt(value) {
+			if (value !== null && !isNonNegInt(value)) return false;
+			const target = currentTarget();
+			const read = () => {
+				const v = (target.kind === 'draft' ? draftScope : target.obj).usablePt;
+				return typeof v === 'number' ? v : null;
+			};
+			const write = (v) => {
+				if (target.kind === 'draft') {
+					draftScope = persistDraft(draftScope.skillIds, draftScope.name, draftScope.tiers, draftScope.scopes, undefined, undefined, undefined, undefined, undefined, v);
+					return true;
+				}
+				if (ensureUserData().templates.indexOf(target.obj) === -1) return false;
+				if (v === null) delete target.obj.usablePt; else target.obj.usablePt = v;
+				target.obj.updatedAt = nowIso();
+				saveUserData();
+				return true;
+			};
+			const prev = read();
+			if (prev === value || !write(value)) return false;
+			pushUndo({
+				scope: 'list', baseline: probeOf(prev), quiet: true,
+				doneLabel: '使えるPtを変えました', undoneLabel: '使えるPtを戻しました',
+				probe: () => probeOf(read()),
+				apply: () => write(prev)
+			});
+			return true;
+		}
 		// value は保存する形（既定と同じキーを含まない）か null（項目ごと消す）
 		function writeInheritedUnique(target, value) {
 			if (target.kind === 'draft') {
@@ -16361,6 +16465,7 @@
 			if (typeof t.parentHintLevel === 'number') copy.parentHintLevel = t.parentHintLevel;   // 親由来のレベル F も写す
 			if (t.inheritedUnique && typeof t.inheritedUnique === 'object') copy.inheritedUnique = Object.assign({}, t.inheritedUnique);   // 継承固有も写す
 			if (Array.isArray(t.keepCircleIds) && t.keepCircleIds.length > 0) copy.keepCircleIds = t.keepCircleIds.slice();   // ②の「○のまま数える」も写す
+			if (typeof t.usablePt === 'number') copy.usablePt = t.usablePt;   // 使えるPt も写す
 			if (typeof t.baseRosterId === 'string' && t.baseRosterId) copy.baseRosterId = t.baseRosterId;   // 「本育成編成」の対象も写す
 			data.templates.push(copy);
 			saveUserData();
@@ -16531,6 +16636,21 @@
 					const add = list('add').filter((id, i, a) => findSkill(id) && cur.indexOf(id) === -1 && a.indexOf(id) === i);
 					commitAddPlan(label, { add: add, already: list('already'), roster: list('roster'), race: list('race') });
 				},
+				/**
+				 * オススメサポの「この編成を足す」。{ cardIds: [最大6], skillIds: […] }。スキルと因子周回のカードを、1回の「元に戻す」で入れる。
+				 * もう②にあるもの（同じ扱いの組を含む）・引けない id は除く。足せるスキルが無ければ、カードも書かない。返り値は足したスキルの id
+				 */
+				addOutside: function (plan) {
+					const p = plan || {}, have = new Set(withEquivalents(editingSkillIds()));
+					const ids = (Array.isArray(p.skillIds) ? p.skillIds : []).filter((id, i, a) => findSkill(id) && !have.has(id) && a.indexOf(id) === i);
+					if (ids.length === 0) return [];
+					const cards = outsideCardIdsOf(p.cardIds);
+					const w = outsideWrite(ids, cards.length > 0 ? cards : null);
+					if (w.added.length > 0) outsidePushUndo(w);
+					return w.added.slice();
+				},
+				getStylePlan: stylePlan,
+				setUsablePt: setUsablePt,
 				addSkill: enableFactorOffSkill,
 				removeSkillFromEditing: removeSkillFromEditing,
 				clearEditingSkills: clearEditingSkills,
@@ -17081,7 +17201,8 @@
 			clearExcluded: function () { return rosterOutsideSink ? rosterOutsideSink.clearExcluded() : false; },
 			// レース条件。setRace はレースの一覧の行か null（デフォルト）。raceOf・lockedFilterOf・resolvedFilterOf は編成を引数に取る（読むだけ）
 			getRace: function () { return raceOfRoster(rosterOutsideSink ? rosterOutsideSink.getRoster() : null); },
-			setRace: function (row) { return rosterOutsideSink ? rosterOutsideSink.setRace(row) : false; },
+			// opts.undo が真なら「元に戻す」に積む（今の画面は積まない）
+			setRace: function (row, opts) { return !rosterOutsideSink ? false : (opts && opts.undo ? rosterOutsideSink.setRaceUndoable(row) : rosterOutsideSink.setRace(row)); },
 			// 「レース指定なし／本育成編成なし」。isNoPlan は編成を引数に取る（読むだけ）。LABELS は special が使う文言
 			setNoPlan: function () { return rosterOutsideSink ? rosterOutsideSink.setNoPlan() : false; },
 			isNoPlan: isNoPlanRoster, NO_PLAN_LABEL: RACE_NO_PLAN_LABEL, NO_PLAN_SHORT: RACE_NO_PLAN_SHORT,

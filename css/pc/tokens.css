@@ -75,6 +75,9 @@
 	--rail-item-weight:700; /* 左の列のボタンの字の太さ */
 	--rail-item-color:#c9c1b2; /* 左の列のボタンの文字の色 */
 	--rail-on-color:#26221c; /* 左の列の選んだボタンの文字の色 */
+	--rail-on-outline:transparent; /* 同じ文字のふちの色（ツールごとに変えるときは、下の .pc[data-tool] に書く） */
+	--rail-on-outline-w:0px; /* 同じ文字のふちの太さ（両側の合計） */
+	--rail-on-weight:700; /* 同じ文字の太さ */
 	--rail-hover-bg:rgba(255,255,255,.12); /* 左の列のボタン（載せたとき）の背景 */
 	--rail-icon-w:20px; /* 左の列のアイコンの幅 */
 	--rail-icon-h:20px; /* 左の列のアイコンの高さ */
@@ -851,5 +854,26 @@
 }
 /* 枠（どの画面にもある所）だけの値 */
 .pc {
+	--switch-room:128px; /* 上の行の右の端に空ける、新旧の切り替えの幅 */
 	--overlay-bg:rgba(0,0,0,.4); /* 小窓の後ろを暗くする幕 */
+}
+/* UmaExam の左の列：選んでいるツールの字は、紺に白いふち */
+.pc[data-tool="exam"] {
+	--rail-on-color:#0e1c3a;
+	--rail-on-outline:#ffffff;
+	--rail-on-outline-w:3px;
+	--rail-on-weight:800;
+}
+/* 段階とコースの色を、中身の名前で引くための別名。値は上の --phase-0〜3 と --course-c13・c24 に従う（上り・下りは --course-up・--course-down） */
+.pc,.pc.dark {
+	--phase-start:var(--phase-0); /* 序盤 */
+	--phase-mid:var(--phase-1); /* 中盤 */
+	--phase-end:var(--phase-2); /* 終盤 */
+	--phase-last:var(--phase-3); /* 最終の直線など、終わりの段階 */
+	--phase-start-bg:color-mix(in srgb, var(--phase-0) 22%, var(--color-surface));
+	--phase-mid-bg:color-mix(in srgb, var(--phase-1) 22%, var(--color-surface));
+	--phase-end-bg:color-mix(in srgb, var(--phase-2) 22%, var(--color-surface));
+	--phase-last-bg:color-mix(in srgb, var(--phase-3) 22%, var(--color-surface));
+	--course-corner-odd:var(--course-c13); /* 1・3コーナー */
+	--course-corner-even:var(--course-c24); /* 2・4コーナー */
 }

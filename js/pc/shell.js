@@ -43,11 +43,11 @@
 		sh = host.attachShadow({ mode: 'open' });
 		frame = document.createElement('div');
 		frame.className = 'pc';
+		frame.dataset.tool = UmaPc.page;   // ツールごとの色（css/pc/tokens.css）
 		frame.innerHTML =
 			'<div id="app"><nav class="u-rail" aria-label="ツール">' +
 			TOOLS.map((t) => '<a href="' + t.href + '"' + (t.page === UmaPc.page ? ' class="on" aria-current="page"' : '') + '>' + UmaPc.icon(t.icon) + t.label + '</a>').join('') +
 			'<i></i>' +
-			'<button type="button" data-pc="old">' + UmaPc.icon('oldui') + '元の画面</button>' +
 			'<button type="button" data-pc="news">' + UmaPc.icon('news') + 'お知らせ</button>' +
 			'<button type="button" data-pc="theme">' + UmaPc.icon('theme') + '明暗</button>' +
 			'</nav><main><div class="u-topbar" id="top"></div><div id="screen"></div></main></div>' +
@@ -60,7 +60,6 @@
 		$('nav').addEventListener('click', (e) => {
 			const b = e.target.closest('[data-pc]');
 			if (!b) { if (e.target.closest('a[aria-current]')) { e.preventDefault(); go(UmaPc.home); } return; }
-			if (b.dataset.pc === 'old') UmaPc.choose('old');
 			if (b.dataset.pc === 'news') openNews();
 			if (b.dataset.pc === 'theme' && window.UmaTheme) {
 				const order = ['auto', 'light', 'dark'];
@@ -76,7 +75,7 @@
 
 		await css;
 		host.style.visibility = '';
-		go(UmaPc.home);   // 待たない（中身の用意に時間がかかっても、枠と「元の画面」は先に使える）
+		go(UmaPc.home);   // 待たない（中身の用意に時間がかかっても、枠と切り替えは先に使える）
 	}
 
 	/* ---- キー ----
@@ -124,9 +123,9 @@
 			await m.def.mount({ top: m.top, body: m.body, bridge: UmaPc.bridge, shell: UmaPc.shell, arg: arg });
 			m.ready = true;
 		} catch (e) {
-			// 新しい画面が作れなくても「元の画面」で戻れるように、枠は残す
+			// 新しい画面が作れなくても切り替えで戻れるように、枠は残す
 			console.error('[UmaPc] 画面を作れない: ' + name, e);
-			m.body.innerHTML = '<div class="u-empty">画面を表示できませんでした。「元の画面」で使えます。</div>';
+			m.body.innerHTML = '<div class="u-empty">画面を表示できませんでした。右上の「新しい画面」を切ると、前の画面で使えます。</div>';
 		}
 	}
 	function refreshOne(m, reason, arg) {
