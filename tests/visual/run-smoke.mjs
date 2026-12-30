@@ -8613,13 +8613,13 @@ await block('special の「OCR処理＋画像結合を開始する（高負荷�
 	L = await look();
 	assert(!L.combo.disabled && !L.stitch.disabled,
 		'C-61: セット＋画像がそろえば2つとも押せる', L);
-	// セットを外す（＝対象スキルが空）と、一体は「先に②でスキルを選ぶ」になる（T339 の問1。動きは blocks-339 で見る）。「画像を結合する」は押せるまま
+	// セットを外す（＝対象スキルが空）も、2つとも押せるまま
 	await page.evaluate(() => { onDeckScopeSelected(null); });
 	await page.waitForTimeout(300);
 	L = await look();
 	const comboText = (await page.textContent('#process-stitch-btn')).trim();
-	assert(!L.combo.disabled && comboText === '先に②でスキルを選ぶ' && !L.stitch.disabled,
-		'C-61: セットが空のとき、一体は「先に②でスキルを選ぶ」になり、「画像を結合する」は押せる', { comboText, L });
+	assert(!L.combo.disabled && comboText === 'OCR処理＋画像結合を開始する' && !L.stitch.disabled,
+		'C-61: セットが空のときも、2つとも押せる', { comboText, L });
 
 	// 一体の処理の間は2つとも押せないまま（updateProcessBtn が早期 return する）
 	const busy = await page.evaluate(() => {

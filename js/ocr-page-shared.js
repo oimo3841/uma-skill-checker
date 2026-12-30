@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30c';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30d';
 
 /* ============================================================
  * 画面の土台
@@ -310,10 +310,10 @@ function applyUploadMode() {
 	if (typeof syncUploadBar === 'function') syncUploadBar();
 }
 
-// 一体のボタンの名前。UmaStar は、画像はあるが②のスキルが空のとき、②へ移るボタンになる（needsSkillsFirst は UmaStar だけにある）
+// 一体のボタンの名前
 function syncProcessBtnLabel() {
 	const label = document.querySelector('#process-stitch-btn span');
-	if (label) label.textContent = typeof needsSkillsFirst === 'function' && needsSkillsFirst() ? '先に②でスキルを選ぶ' : PROCESS_BTN_LABEL[uploadMode];
+	if (label) label.textContent = PROCESS_BTN_LABEL[uploadMode];
 }
 
 function stitchRefreshNoteText() {

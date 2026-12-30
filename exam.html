@@ -82,10 +82,10 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-30k"></script>
+	<script src="js/update-log.js?v=2026-12-30l"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-30c"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-30d"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -4433,6 +4433,7 @@
 
 		// 照合結果のいちばん上の1行（syncResultStaleNote）が見る、今の①の対象スキル
 		const RESULT_STALE_SKILL_TEXT = '①のスキルを変えました。もう一度OCRをすると反映されます。';
+		function resultStaleSkillText() { return RESULT_STALE_SKILL_TEXT; }
 		function skillListKey(list) { return list.slice().sort().join('\n'); }
 		function ocrSkillsKey() { return skillListKey(skillList) + (raceFactorsOn ? RACE_BASIS_KEY : '') + (otherFactorsOn ? OTHER_BASIS_KEY : ''); }
 		const RACE_BASIS_KEY = '\n+race';   // 対象のスキルの控え（setOcrBasis）に足す、レース因子が ON だった印

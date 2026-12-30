@@ -107,10 +107,10 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-30k"></script>
+	<script src="js/update-log.js?v=2026-12-30l"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-30c"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-30d"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -1394,9 +1394,7 @@
 			     文言の「（OCRしない）」は、このボタンの他との違いが「OCRを走らせないこと」なので付けている。 -->
 			<div id="upload-bar" class="upload-bar"><div class="upload-bar-in">
 			<button id="process-stitch-btn" type="button" onclick="processImagesAndStitch()" class="uma-btn uma-btn--primary uma-btn--lg w-full" disabled>
-				<i data-lucide="layers" class="w-4 h-4" data-start-icon="start"></i>
-				<!-- ②のスキルが空のとき（needsSkillsFirst） -->
-				<i data-lucide="arrow-left" class="w-4 h-4 hidden" data-start-icon="skills"></i>
+				<i data-lucide="layers" class="w-4 h-4"></i>
 				<span>OCR処理＋画像結合を開始する</span>
 			</button>
 
@@ -2038,16 +2036,6 @@
 		const personThumbs = new Map();   // File → { url: 作り終えたら object URL・まだなら '', ready: Promise<url>, dead: 手放したか }
 		let personThumbQueue = Promise.resolve();
 
-		/** 画像は入っているが②のスキルが空か。このとき一体のボタンは「先に②でスキルを選ぶ」になり、押すと②へ移る */
-		function needsSkillsFirst() {
-			// ②の用意ができる前（deckTemplateManager が無い）は、空かどうか分からないので今までどおり押せないまま
-			return !!deckTemplateManager && !(deckScope && deckScope.skillIds && deckScope.skillIds.length > 0) && persons.some(p => p.files.length > 0);
-		}
-		function goPickSkills() {
-			selectStepTab(1);
-			showToast('②でスキルを選んでください', 'warn');
-		}
-
 		function updateProcessBtn() {
 			syncResultStaleNote();
 			// 「OCR処理＋画像結合」「画像を結合する」の処理中は、押したボタンを処理中の表示にし、もう1つは無効にしたまま動かさない。
@@ -2057,15 +2045,12 @@
 			if (busyBtnId) { lockBusyButtons(); updateImageCountBadge(); return; }
 			if (combinedInProgress) return;
 			const anyFiles = persons.some(p => p.files.length > 0);
-			// 一体のボタンの押せる条件は、対象スキルセットが空でなく、画像が1枚以上あること（exam とは条件が違う）。
-			// 遺伝子がいつも辞書に入るので、辞書（skillList）ではなく②のスキルの数で見る
-			const hasSkills = !!(deckScope && deckScope.skillIds && deckScope.skillIds.length > 0);
-			const canOcr = (hasSkills && anyFiles);
+			// 一体のボタンの押せる条件は、②の用意ができていて、画像が1枚以上あること（②のスキルは空でもよい）
+			const canOcr = !!deckTemplateManager && anyFiles;
 			const comboBtn = document.getElementById('process-stitch-btn');
 			// 動画を取り込んでいる間は、枠の中身がまだ決まっていないので処理のボタンも押せない
-			if (comboBtn) comboBtn.disabled = !(canOcr || needsSkillsFirst()) || !!videoBusy || videoRefreshBusy >= 0;
+			if (comboBtn) comboBtn.disabled = !canOcr || !!videoBusy || videoRefreshBusy >= 0;
 			syncProcessBtnLabel();
-			document.querySelectorAll('#process-stitch-btn [data-start-icon]').forEach(el => { el.classList.toggle('hidden', (el.getAttribute('data-start-icon') === 'skills') !== needsSkillsFirst()); });
 			const stitchBtn = document.getElementById('stitch-btn');
 			if (stitchBtn) stitchBtn.disabled = !anyFiles || !!videoBusy || videoRefreshBusy >= 0;
 			updateImageCountBadge();
@@ -2229,12 +2214,6 @@
 			// 対象の遺伝子は押した時点の①の距離・脚質・バ場の指定で決める（辞書をここで作り直す。結合画像の写しの geneNames も同じ時点）
 			if (deckTemplateManager) onDeckScopeSelected(deckTemplateManager.getSelection());
 			const skillsAtStart = ocrSkillsKey();
-			if (skillList.length === 0) {
-				// 足りないのは②なので、案内だけ出して放置せずタブごと連れて行く
-				// （③のタブから押すボタンなので、②は隠れている）。
-				goPickSkills();
-				return false;
-			}
 			const anyFiles = images.files.some(files => files.length > 0);
 			if (!anyFiles) { showToast('少なくとも1人分の画像を選んでください'); return false; }
 
@@ -4930,7 +4909,6 @@
 		 * ------------------------------------------------------------ */
 		async function processImagesAndStitch() {
 			if (combinedInProgress || stitchInProgress) return; // 多重クリック防止
-			if (needsSkillsFirst()) { goPickSkills(); return; }
 			combinedInProgress = true;
 			// 押したボタンを処理中の表示にし（押せないが薄くしない）、もう1つは押せないようにする。この間 updateProcessBtn() は
 			// 何もしない（早期 return）ので、途中で個別のボタンが復活することはない。
@@ -4958,6 +4936,7 @@
 				endBtnBusy();
 				combinedInProgress = false;
 				updateProcessBtn(); // ファイルの有無に応じて正しいdisabled状態に戻す
+				refreshResultTable();   // 処理の間に②を変えていたとき
 			}
 		}
 
@@ -7055,7 +7034,7 @@
 
 		function writeOcrHandoff() {
 			const used = activePersonIndexes();
-			if (used.length === 0 || skillList.length === 0) return;
+			if (used.length === 0 || !(deckScope && deckScope.skillIds && deckScope.skillIds.length > 0)) return;   // ②が空のときは、渡すスキルが無い
 
 			const persons = used.map(i => {
 				const stars = {};
