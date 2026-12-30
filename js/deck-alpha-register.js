@@ -14,7 +14,7 @@
  *     persons: [ 親A, 祖A1, 祖A2 ]（1人か3人。3人なら「親Aセット」を選べる）
  *       各人 = { uma: 衣装の id か null, green: [固有スキル名か null, ★] か null, greenCands: [固有スキル名…] か null（衣装を決められないときの候補）,
  *               blue: [speed|stamina|power|guts|wit か null, ★] か null, red: [芝・距離・脚質の鍵か null, ★] か null, skills: { スキルの id: ★ }, genes: { 'ap-…': ★ },
- *               sheet: { めろっぷの行で id の無い行の名前: ★ }（UmaExam だけ）, img: { slot, token } か null（結合画像の印） } }
+ *               sheet: { id の無い因子の名前（レース因子など）: ★ }, read: { v: 1, ids: 読んだ範囲, sheet?: true } か無し（js/deck-alpha-core.js の read と同じ形）, img: { slot, token } か null（結合画像の印） } }
  *   ★不明は -1。uma が無くても green の固有スキル名から衣装を引く。
  *   null は「読んでいない・写っていない」（閉じた状態で「—」を出し、「要確認」に入れない）、[null, ★] は「読もうとして決まらなかった」（開いて「読めなかった」を出す）。
  *   img は js/deck-alpha-images.js の別の IndexedDB を引く印。slot で読み、書いてある token が印と同じときだけ出す。無ければ「結合画像はありません」。
@@ -30,7 +30,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-29b';
+	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-30a';
 	const K = window.DeckAlpha;
 	const U = window.UmaDeckSend; // 登録の処理（js/deck-alpha-send.js）
 	const IMG = window.UmaDeckImages || null; // 人ごとの結合画像（js/deck-alpha-images.js。読めなくても画像が出ないだけ）
