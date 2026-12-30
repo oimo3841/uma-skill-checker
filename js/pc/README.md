@@ -57,7 +57,7 @@ localStorage.setItem('uma-pc:trial', 'on')
 - 新しい画面は Shadow DOM の中。ページの CSS（Tailwind・common.css）は**届かない**。`document.querySelector` では**見つからない**ので、`ctx.top`・`ctx.body` から探す。
 - 色・大きさ・書体は `css/pc/tokens.css` の変数だけを使う。**色の値を `css/pc/<画面>.css` や JS に直接書かない**（検査が止める）。変数の名前は T432 の見本と同じ。
   - 見本の CSS を写すときは、`:root` → `.pc`、`html.dark` → `.pc.dark`、`html,body` の指定は消す。`.dark .xxx` はそのままでよい。
-- **地は3ツールとも方眼紙**（枠が敷いている。線の色と 10px の目はスマホ・今の画面と同じ）。
+- **地は3ツールとも方眼紙**（枠が敷いている。紙と線の色は3ツール共通・10px の目）。
   - 板・段・列には地の色を付けない（透明のままにして方眼を見せる）。
   - ほかの物の上に重なって後ろを隠す板（スクロールで固定した見出し・小窓）は `.u-paper` を付ける（方眼つきの不透明な地。`.u-pop` は初めから方眼）。`transform` の付いた要素の中では目がずれる。
   - 白い地（`--color-surface`）は、表のマス・入力欄・ボタンなど、字の読みやすさに要る所だけ。
@@ -65,7 +65,8 @@ localStorage.setItem('uma-pc:trial', 'on')
 - アイコンは `UmaPc.icon('名前')`（SVG の文字列）。形は `js/pc/icons.js` の表だけ。画面のコードに `<svg>` を書かない。グラフなどの図は `<svg data-chart …>` とする。
 - 図の色を JS で使うときは、`getComputedStyle(ctx.body).getPropertyValue('--color-ink')` で取る。
 - 効果の絵は `UmaPc.icon('ef-speed')` など（speed front accel nobi heal passive debuff course vision start other uniq）。24px 以上で使うときは `'ef-speed-l'`。地と縁も絵に入っているので、色の四角を後ろに敷かない。
-- 色はツールごとに変えられる：`tokens.css` の `.pc[data-tool="special"|"exam"|"deck"]`。UmaStar は決まった色（芝。上の2段は `.u-topbar`・`.u-ptbar` を付けるだけで緑になり、中の部品はいつもの変数のままでよい）。UmaExam は左の帯の字だけ決まり、残りと Deck の色、効果のほかのアイコンは仮。
+- 色はツールごとに `tokens.css` の `.pc[data-tool="special"|"exam"|"deck"]` に入っている（UmaStar＝芝、UmaExam＝空、Deck＝土）。上の段は `.u-topbar`（UmaStar は `.u-ptbar` も）を付けるだけで、そのツールの色になる。中の部品はいつもの変数のままでよい。
+- **Deck の土の色は仮で、茶色でない色に替わることもある。** Deck の画面の色は全部 `tokens.css` の変数から取り、`deck.css` にも JS にも色を直に書かない（検査が止める）。茶色だと決めつけた名前やコメントも付けない。足りない役の色は、`tokens.css` の `.pc[data-tool="deck"]` に役の名前で足す。表の濃淡は `--heat-lv1`〜`--heat-lv5` と `--heat-lv1-ink`〜、見出しのフレンドの名前は `--heat-head-friend`・`--heat-head-friend-mark`。
 - 結合画像（canvas）はページ側の関数が描くので、ここの色とは関係ない。
 - CSP のため、`style` 属性と `<style>` は使えるが、`onclick="…"` と `eval` は使わない（Deck では動かない）。
 
@@ -131,6 +132,8 @@ localStorage.setItem('uma-pc:trial', 'on')
 | `addOutside({ cardIds, skillIds })` | オススメサポの「この編成を足す」。カードとスキルを1回の「元に戻す」で入れる。返り値は足したスキルの id（足せるスキルが無ければ `[]` で、カードも書かない） |
 | `await getStylePlan()` | 脚質オススメの中身。`{ ok:true, race, style, distLabel, noPlan, sections:[{ key, label, note, rows:[{ id, name, gray, reason, reasonText, defaultOn }] }], skip }` か `{ ok:false, message }`。足すときは `commitAddPlan('脚質オススメ', { add, …skip })` |
 | `setFactorCard(index, id)`・`clearFactorCard(index)` | 因子周回のサポカ。返り値は `''` か、入れられない理由の文 |
+
+**「元に戻す」に積むとき**：`setInheritedUnique`・`setParentHintLevel`・`setFactorCard`・`clearFactorCard` と、下の `bridge.roster.ops` の `setUma`・`changeCards`・`setEventChoice`・`setSkillTaken`・`clearOffSkills`・`evoSetChoices`・`setPtSetting`・`setFilter` は、最後の引数に `{ undo:true }` を付ける（付けなければ積まない。返り値は同じ）。その操作で変わった項目が全部、1回で戻る。`setFactorCircleKept`・`setCircleKept`・`setResultPick`・`setAcquirePick` は、今の画面と同じで、付けなくてもいつも積む。
 
 **bridge.roster**：`getRoster()`（写し）・`getSkillIds()`
 

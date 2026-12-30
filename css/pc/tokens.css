@@ -27,7 +27,7 @@
 	--pt-total-num-color:#11100d; /* 合計の数字の色 */
 	--pt-bg:#ffffff; /* Pt の帯の地 */
 	/* ## 全体 */
-	--color-page:#eae8e3; /* 画面の地 */
+	--color-page:#fbfbf8; /* 画面の地（方眼紙の紙。3つのツールで同じ） */
 	--color-surface:#ffffff; /* 面（白い所） */
 	--color-sunken:#eae8e3; /* くぼんだ面 */
 	--color-band:#e3ded4; /* 帯の地・載せたとき */
@@ -38,7 +38,7 @@
 	--color-head:#38332c; /* 左の列の地 */
 	--color-head-ink:#fff; /* 左の列の文字（未使用） */
 	--color-accent:#ffc83d; /* 差し色（金） */
-	--color-grid:rgba(60,90,70,.1); /* 地の方眼の線（スマホ・今の画面と同じ値） */
+	--color-grid:#eaede8; /* 地の方眼の線 */
 	--grid-size:10px; /* 方眼の目 */
 	--paper-image:linear-gradient(var(--color-grid) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid) 1px,transparent 1px); /* 方眼 */
 	--color-selected:#4d463c; /* 選んだ所・主なボタン */
@@ -687,7 +687,7 @@
 	--pt-diff-line:#a3f5c0; /* 余裕の札の線の色 */
 	--pt-total-num-color:#ffffff; /* 合計の数字の色 */
 	--pt-bg:#25221d; /* Pt の帯の地 */
-	--color-page:#12110f; /* 画面の地 */
+	--color-page:#141815; /* 画面の地（方眼紙の紙） */
 	--color-surface:#1e1c19; /* 面（白い所） */
 	--color-sunken:#12110f; /* くぼんだ面 */
 	--color-band:#302c25; /* 帯の地・載せたとき */
@@ -696,7 +696,7 @@
 	--color-hairline:#292622; /* ごく薄い線 */
 	--color-line:#4a453e; /* 薄い線 */
 	--color-head:#161412; /* 左の列の地 */
-	--color-grid:rgba(200,230,210,.07); /* 地の方眼の線（スマホ・今の画面と同じ値） */
+	--color-grid:#202621; /* 地の方眼の線 */
 	--color-selected:#d4cdc0; /* 選んだ所・主なボタン */
 	--color-selected-ink:#1a1814; /* 選んだ所の文字 */
 	--color-short:#ff7062; /* 不足・注意 */
@@ -881,9 +881,19 @@
 }
 /* ===== ツールごとの色 =====
    .pc[data-tool="special"|"exam"|"deck"] に、上の値と同じ名前で書くと、そのツールだけ変わる（ダークは .pc.dark[data-tool="…"]） */
+/* 上の段の中の色で、3つのツールに共通のもの */
+.pc[data-tool] {
+	--tm-line:rgba(255,255,255,.65);
+	--tm-hair:rgba(255,255,255,.13);
+	--tm-surface:rgba(255,255,255,.09);
+	--tm-band:rgba(255,255,255,.17);
+	--tm-on:#ffc83d; /* 選んだ所 */
+	--tm-on-ink:#1f1c18;
+	--tm-option-bg:#ffffff; /* 選択欄を開いた一覧の地と字 */
+	--tm-option-ink:#1f1c18;
+}
 /* UmaStar：芝。--tm-* は上の2段（.u-topbar・.u-ptbar）の中だけの色で、parts.css がその2段の中の変数に付け替える */
 .pc[data-tool="special"] {
-	--color-page:#f1eee8;
 	--color-surface:#ffffff;
 	--color-sunken:#e9e5dd;
 	--color-band:#e6e1d7;
@@ -891,11 +901,11 @@
 	--color-subink:#5e5850;
 	--color-hairline:#ece8e1;
 	--color-line:#d3ccc0;
-	--color-head:#1f1d1a;
+	--color-head:var(--tm-bg);
 	--color-selected:#2b2823;
 	--color-selected-ink:#ffffff;
-	--rail-item-color:#b9b1a3;
-	--rail-on-color:#1f1c18;
+	--rail-item-color:#f6f3e8;
+	--rail-on-color:#0f3620;
 	--effect-passive:#8fd138;
 	--pt-training:#2b2823;
 	--pt-training-ink:#ffffff;
@@ -914,7 +924,7 @@
 	--row-unique-bg-2:#e2f0fb;
 	--row-unique-bg-3:#f9e6f2;
 	--tm-bg:#17472b; /* 段の地（芝） */
-	--tm-stripe:rgba(255,255,255,.028); /* 芝の縞 */
+	--tm-image:repeating-linear-gradient(90deg,rgba(255,255,255,.028) 0 44px,transparent 44px 88px); /* 芝の縞 */
 	--tm-edge:#f6f3e8; /* 段の下の柵 */
 	--tm-ink:#f6f3e8;
 	--tm-sub:#b7cdb9;
@@ -936,7 +946,6 @@
 	--tm-option-ink:#1f1c18;
 }
 .pc.dark[data-tool="special"] {
-	--color-page:#161513;
 	--color-surface:#211f1c;
 	--color-sunken:#1b1a17;
 	--color-band:#2e2b27;
@@ -944,7 +953,6 @@
 	--color-subink:#a59d90;
 	--color-hairline:#2b2925;
 	--color-line:#3d3a34;
-	--color-head:#0f0e0d;
 	--color-selected:#ece7dc;
 	--color-selected-ink:#161513;
 	--pt-training:#ece7dc;
@@ -959,4 +967,64 @@
 	--row-unique-dark-bg-2:#1f3549;
 	--row-unique-dark-bg-3:#43283b;
 	--tm-bg:#103620;
+}
+/* UmaExam：空。--tm-* は上の行（.u-topbar）の中だけの色 */
+.pc[data-tool="exam"] {
+	--color-head:var(--tm-bg);
+	--color-selected:#1d3d73;
+	--color-selected-ink:#ffffff;
+	--color-band:#c4dbfb;
+	--rail-item-color:#ffffff;
+	--rail-on-color:#0e1c3a;
+	--tm-bg:#1d3d73;
+	--tm-image:none;
+	--tm-ink:#ffffff;
+	--tm-sub:#c4dbfb;
+}
+.pc.dark[data-tool="exam"] {
+	--color-selected:#3466cc;
+	--color-selected-ink:#ffffff;
+	--color-band:#2f4a78;
+	--tm-bg:#1c3562;
+}
+/* Deck：土（仮の色。あとで茶色でない色に替わることもあるので、Deck の色は全部この2つのかたまりと上の一覧から取る） */
+.pc[data-tool="deck"] {
+	--color-head:var(--tm-bg);
+	--color-selected:#7a4d1d;
+	--color-selected-ink:#ffffff;
+	--color-band:#f0dfc2;
+	--rail-item-color:#ffffff;
+	--rail-on-color:#3f2508;
+	--tm-bg:#8f5f26;
+	--tm-image:repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 1px,transparent 1px 4px); /* ならした砂 */
+	--tm-ink:#ffffff;
+	--tm-sub:#f6ead3;
+	--heat-lv1:#f6ead3; /* 親の表のマスの地：★1〜2（0 は紙のまま） */
+	--heat-lv2:#e9cf9f; /* ★3〜4 */
+	--heat-lv3:#d2a765; /* ★5〜6 */
+	--heat-lv4:#a26a26; /* ★7〜8 */
+	--heat-lv5:#5c3710; /* ★9 */
+	--heat-lv1-ink:#1f1c18; /* そのマスの字 */
+	--heat-lv2-ink:#1f1c18;
+	--heat-lv3-ink:#1f1c18;
+	--heat-lv4-ink:#ffffff;
+	--heat-lv5-ink:#ffffff;
+	--heat-head-friend:#d6f0ff; /* 表の見出し（--tm-bg の上）のフレンドの名前 */
+	--heat-head-friend-mark:#8fd6ff; /* 同じ見出しの上の端の印（4px） */
+}
+.pc.dark[data-tool="deck"] {
+	--color-selected:#a8743a;
+	--color-selected-ink:#ffffff;
+	--color-band:#3d2e18;
+	--tm-bg:#74501f;
+	--heat-lv1:#3a2d1a;
+	--heat-lv2:#574020;
+	--heat-lv3:#7d5a26;
+	--heat-lv4:#b98a45;
+	--heat-lv5:#ecc98f;
+	--heat-lv1-ink:#f1ede4;
+	--heat-lv2-ink:#f1ede4;
+	--heat-lv3-ink:#f1ede4;
+	--heat-lv4-ink:#1a1208;
+	--heat-lv5-ink:#1a1208;
 }
