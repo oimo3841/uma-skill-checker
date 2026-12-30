@@ -98,6 +98,50 @@ try {
 	check(same(sty.undo, [true, true, 0]), 'この編成を足す：1回の「元に戻す」でカードとスキルが戻る', sty.undo);
 	check(sty.plan === sty.pick && sty.after === 0 && /追加しました/.test(sty.toast) && !sty.oldNotice, 'まとめて足した知らせは、新しい画面の側に出る', sty);
 
+	// { undo: true }：1回ずつ積まれ、中身が全部戻る。付けなければ積まない
+	const und = await page.evaluate(async () => {
+		const { sets, core, roster } = UmaPc.bridge, st = sets.ops, ro = roster.ops, res = {};
+		const strip = (o) => JSON.stringify(o, (k, v) => (['updatedAt', 'createdAt', 'rosterId', 'baseRosterId'].includes(k) ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+		const all = () => strip([roster.getRoster(), sets.getCurrent().set]);
+		const lists = Object.values(core.getTrainingSources()).filter(Boolean).map((v) => v.entries || []);
+		const umas = lists.find((v) => v[0] && core.screen.findUma(v[0].id)), cards = lists.find((v) => v[0] && core.screen.findCard(v[0].id));
+		const free = cards.filter((c) => umas.slice(0, 2).every((u) => !core.umaSharedCharasOf(u.id, c).length));
+		const run = async (name, f) => {
+			const before = all(), n0 = core.undoCount(); f({ undo: true }); await new Promise((r) => setTimeout(r, 30));
+			const mid = all(), n1 = core.undoCount(), back = core.performUndo(), after = all();
+			f(); await new Promise((r) => setTimeout(r, 30)); const n2 = core.undoCount(), same2 = all() === mid;
+			res[name] = [mid !== before, n1 - n0, back, after === before, n2 - n0, same2];
+		};
+		const place = async (tag) => {
+			await run(tag + ' setUma', (o) => ro.setUma(umas[0].id, o));
+			await run(tag + ' setUma 替える', (o) => ro.setUma(umas[1].id, o));
+			await run(tag + ' changeCards', (o) => ro.changeCards([free[0].id, free[1].id, null, null, null, null], o));
+			const sk = roster.getSkillIds();
+			await run(tag + ' setSkillTaken', (o) => ro.setSkillTaken(sk[0], false, o));
+			await run(tag + ' clearOffSkills', (o) => ro.clearOffSkills(o));
+			await run(tag + ' setPtSetting', (o) => ro.setPtSetting('umaHintLevel', roster.getRoster().pt && roster.getRoster().pt.umaHintLevel === 1 ? 2 : 1, o));
+			await run(tag + ' evoSetChoices', (o) => ro.evoSetChoices({ 'x-test': 'y' }, o));
+			await run(tag + ' setEventChoice', (o) => ro.setEventChoice('x-test', 1, o));
+			await run(tag + ' changeCards 替える', (o) => ro.changeCards([free[2].id, null, null, null, null, null], o));
+			await run(tag + ' setFactorCard', (o) => st.setFactorCard(0, free[7].id, o));
+			await run(tag + ' setFactorCard 替える', (o) => st.setFactorCard(0, free[8].id, o));
+			await run(tag + ' clearFactorCard', (o) => st.clearFactorCard(0, o));
+			const iu = (sets.getCurrent().set.inheritedUnique || {}).hintLevel;
+			await run(tag + ' setInheritedUnique', (o) => st.setInheritedUnique('hintLevel', iu === 1 ? 2 : 1, o));
+			const lv = sets.getCurrent().set.parentHintLevel;
+			await run(tag + ' setParentHintLevel', (o) => st.setParentHintLevel(lv === 1 ? 2 : 1, o));
+		};
+		st.selectSet(''); st.resetDraft(); await place('下書き');
+		st.commitNameEdit('元に戻すの検査'); ro.resetContent(); await place('セット');
+		// 別の項目をあとから（積まずに）変えていても、そちらは残る
+		ro.setUma(umas[0].id, { undo: true }); ro.setFilter('style', 'nige'); core.performUndo();
+		const later = [roster.getRoster().umaId === umas[1].id, !!roster.getRoster().skillFilter];
+		const n = core.undoCount(); ro.setUma(umas[1].id, { undo: true }); const same0 = core.undoCount() - n;
+		return { res, later, same0 };
+	});
+	for (const [name, v] of Object.entries(und.res)) check(same(v, [true, 1, true, true, 0, true]), '元に戻す：' + name + '（変わる・1回だけ積む・全部戻る・付けなければ積まない・結果は同じ）', v);
+	check(same(und.later, [true, true]) && und.same0 === 0, '元に戻す：あとから変えた別の項目は残る・変わらない操作は積まない', [und.later, und.same0]);
+
 	const art = await page.evaluate(async () => {
 		const bad = [];
 		for (const [n, uri] of Object.entries(UmaPc.effectIcons)) { const im = new Image(); im.src = uri; try { await im.decode(); } catch (e) { bad.push(n); } }

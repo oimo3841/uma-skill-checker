@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30d';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30e';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -9892,6 +9892,37 @@
 		let evoSheet = null;          // 進化の選択画面を開いていれば { tab: 'a' | 'b' }（保存しない）
 		const uidBase = uid('roster');
 
+		/**
+		 * run() で変わった①の項目を全部、1回の「元に戻す」にまとめて積む（opts.undo が真のときだけ）。
+		 * 戻すのは変わった項目だけ（あとから別の項目を変えていても、そちらは残る）。何も変わらなければ積まない
+		 */
+		function withRosterUndoAll(opts, label, run, after) {
+			if (!opts || !opts.undo) return run();
+			const SKIP = ['rosterId', 'name', 'createdAt', 'updatedAt'];
+			const prev = snapshot(roster);
+			const done = run();
+			const now = snapshot(roster);
+			const keys = Object.keys(Object.assign({}, prev, now)).filter(k => SKIP.indexOf(k) === -1 && probeOf(prev[k]) !== probeOf(now[k]));
+			if (keys.length === 0) return done;
+			const pick = (r) => probeOf(keys.map(k => (r[k] === undefined ? [] : [r[k]])));
+			const rid = roster.rosterId;
+			pushUndo({
+				scope: 'list', baseline: pick(prev), quiet: true,
+				doneLabel: label + 'を変えました', undoneLabel: label + 'を戻しました',
+				probe: () => roster.rosterId === rid ? pick(roster) : '',
+				apply: () => {
+					if (roster.rosterId !== rid) return false;
+					const write = () => keys.forEach(k => { if (prev[k] === undefined) delete roster[k]; else roster[k] = snapshot(prev[k]); });
+					if (keys.indexOf('cardIds') !== -1) changeCards(write); else write();
+					persistNow();
+					render();
+					if (after) after();
+					return true;
+				}
+			});
+			return done;
+		}
+
 		/* ------------------------------------------------------------
 		 * 絞り込み。距離・脚質・バ場の3つのセレクト。**判定は「条件で検索」と同じ matchesFilters**
 		 * （空を万能と読むのは距離・脚質、バ場は排他）。タグを持たないスキルは絞り込み中も残る（黙って落とさない）。
@@ -11653,6 +11684,7 @@
 		 * レース条件。row はレースの一覧の行（その写し＝条件そのもの＋元の id を保存する）か null（「指定なし」＝項目ごと消す）。
 		 * 同じ条件をもう一度選んだときは書かない。書いたら①を描き直す（距離・バ場の固定が変わるため。②の帯は①の描き直しの知らせで描き直る）。
 		 */
+		rosterOutsideSink.withUndo = withRosterUndoAll;
 		/** setRace を「元に戻す」に積む形で行う。レースを選ぶと消える「本育成編成なし」も一緒に戻す */
 		rosterOutsideSink.setRaceUndoable = function (row) {
 			return withRosterUndo('レース', () => (roster.race === undefined && roster.noPlan === undefined ? undefined : { race: roster.race, noPlan: roster.noPlan }), (v) => {
@@ -11857,7 +11889,7 @@
 			getSkillIds: function () { return computed().skillIds.slice(); },
 			// 別の画面（js/pc/）から呼ぶ操作。①の画面で押したときと同じ保存・元に戻す・描き直しを通る（保存データの書き手をこの部品だけにするため）
 			ops: {
-				/** opts.undo が真なら「元に戻す」に積む（今の画面は積まない） */
+				// opts.undo が真なら「元に戻す」に積む（今の画面は積まない）。結果・入手の段階・◎は、今の画面と同じくいつも積む
 				setFilter: function (axisKey, value, opts) {
 					const run = () => { gridScrollReset = true; setFilter(axisKey, value || ''); render(); };
 					if (!opts || !opts.undo) { run(); return; }
@@ -11868,32 +11900,30 @@
 						gridScrollReset = true;
 					}, run);
 				},
-				setSkillTaken: function (skillId, taken) { setSkillTaken(skillId, !!taken); render(); },
-				clearOffSkills: clearOffSkills,
-				evoSetChoices: evoSetChoices,
-				setPtSetting: function (key, value) { setPtSetting(key, value); render(); },
+				setSkillTaken: function (skillId, taken, opts) { withRosterUndoAll(opts, 'スキルの選択', () => { setSkillTaken(skillId, !!taken); render(); }); },
+				clearOffSkills: function (opts) { withRosterUndoAll(opts, 'スキルの選択', clearOffSkills); },
+				evoSetChoices: function (map, opts) { withRosterUndoAll(opts, '進化', () => evoSetChoices(map)); },
+				setPtSetting: function (key, value, opts) { withRosterUndoAll(opts, 'Ptの設定', () => { setPtSetting(key, value); render(); }); },
 				/** ◎の候補でない id・変わらない値は書かない（false） */
 				setCircleKept: function (skillId, keep) { return rosterOutsideSink.setCircleKept(skillId, keep); },
 				setResultPick: function (eventKey, pos) { const done = setResultPick(eventKey, pos); render(); return done; },
 				/** stage は段階の番号。null で解除 */
 				setAcquirePick: function (eventKey, stage) { const done = setAcquirePick(eventKey, stage); render(); return done; },
 				/** index は選択肢の番号。null で未選択に戻す */
-				setEventChoice: function (eventKey, index) {
-					toggleEventChoice(eventKey, index, index, (computed().events || []).find(e => e.eventKey === eventKey));
+				setEventChoice: function (eventKey, index, opts) {
+					withRosterUndoAll(opts, 'イベントの選択', () => toggleEventChoice(eventKey, index, index, (computed().events || []).find(e => e.eventKey === eventKey)));
 				},
 				/** umaId は ''（外す）も可。引けない id は書かない（false） */
-				setUma: function (umaId) {
+				setUma: function (umaId, opts) {
 					if (umaId && !findUma(umaId)) return false;
-					roster.umaId = umaId || '';
-					persistNow();
-					render();
+					withRosterUndoAll(opts, '育成ウマ娘', () => { roster.umaId = umaId || ''; persistNow(); render(); });
 					return true;
 				},
 				/**
 				 * サポカ6枚を cardIds（null は空き）に入れ替える。返り値は ''（入れた）か、入れられない理由の文。
 				 * 理由があるときは何も書かない（同じキャラクターは同時に入れられない。①の小窓と同じ決まり）
 				 */
-				changeCards: function (cardIds) {
+				changeCards: function (cardIds, opts) {
 					const next = (Array.isArray(cardIds) ? cardIds : []).slice(0, ROSTER_CARD_SLOTS).map(id => id || null);
 					while (next.length < ROSTER_CARD_SLOTS) next.push(null);
 					const had = roster.cardIds;
@@ -11905,9 +11935,7 @@
 					roster.cardIds = next;
 					try { added.some(id => { why = sameCharaNoticeOf(id, next.indexOf(id)); return !!why; }); } finally { roster.cardIds = had; }
 					if (why) return why;
-					changeCards(() => { roster.cardIds = next; });
-					persistNow();
-					render();
+					withRosterUndoAll(opts, 'サポカ', () => { changeCards(() => { roster.cardIds = next; }); persistNow(); render(); });
 					return '';
 				},
 				/** ①の中身（育成ウマ娘・サポカ・イベントの選択・スキルのオン/オフ）を空にする。絞り込みとセット名は残る。「元に戻す」に積む */
@@ -16324,6 +16352,34 @@
 			if (!writeInheritedUnique(target, storableInheritedUnique(resolveInheritedUnique(cur, skillPtData.rules)))) return;
 			renderPtNeed();
 		}
+		/** セットの1つの項目を変える run() を、「元に戻す」に積む（opts.undo が真のときだけ） */
+		function withSetUndo(opts, label, readOf, writeTo, run) {
+			if (!opts || !opts.undo) { run(); return; }
+			const target = currentTarget();
+			const val = () => { const v = readOf(target); return v === undefined || v === null ? null : snapshot(v); };
+			const prev = val();
+			run();
+			if (probeOf(val()) === probeOf(prev)) return;
+			pushUndo({
+				scope: 'list', baseline: probeOf(prev), quiet: true,
+				doneLabel: label + 'を変えました', undoneLabel: label + 'を戻しました',
+				probe: () => probeOf(val()),
+				apply: () => {
+					if (!writeTo(target, prev === null ? null : snapshot(prev))) return false;
+					render();
+					return true;
+				}
+			});
+		}
+		function clearOrWriteParentHintLevel(target, level) {
+			if (level !== null || target.kind === 'draft') return writeParentHintLevel(target, level);
+			const t = ensureUserData().templates.find(x => x.templateId === target.obj.templateId);
+			if (!t) return false;
+			delete t.parentHintLevel;
+			t.updatedAt = nowIso();
+			saveUserData();
+			return true;
+		}
 		function writeParentHintLevel(target, level) {
 			if (target.kind === 'draft') {
 				draftScope = persistDraft(draftScope.skillIds, draftScope.name, draftScope.tiers, draftScope.scopes, level);
@@ -16655,11 +16711,16 @@
 				removeSkillFromEditing: removeSkillFromEditing,
 				clearEditingSkills: clearEditingSkills,
 				setFactorCircleKept: function (skillId, keep) { const done = setFactorCircleKept(skillId, !!keep); if (done) render(); return done; },
-				setInheritedUnique: setInheritedUnique,
-				setParentHintLevel: setParentHintLevel,
+				// opts.undo が真なら「元に戻す」に積む（◎は、今の画面と同じくいつも積む）
+				setInheritedUnique: function (key, value, opts) {
+					withSetUndo(opts, '継承固有', inheritedUniqueOf, (t, v) => writeInheritedUnique(t, v || null), () => setInheritedUnique(key, value));
+				},
+				setParentHintLevel: function (level, opts) {
+					withSetUndo(opts, '親のヒントLv', parentHintLevelOf, clearOrWriteParentHintLevel, () => setParentHintLevel(level));
+				},
 				selectTier: selectTier,
 				/** 因子周回のサポカの枠 index に入れる。返り値は ''（入れた）か、入れられない理由の文（決まりは②の小窓と同じ） */
-				setFactorCard: function (index, id) {
+				setFactorCard: function (index, id, opts) {
 					if (!rosterOutsideSink || !findCard(id)) return 'カードを読み込めません';
 					const r = rosterOutsideSink.getRoster();
 					const noPlan = isNoPlanRoster(r);
@@ -16670,10 +16731,12 @@
 					if (both.length > 0) return both.join('・') + 'が、すでに入っているカードにいるため、入れられません';
 					const withUma = noPlan ? [] : umaSharedCharasOf(r && r.umaId, findCard(id));
 					if (withUma.length > 0) return withUma.join('・') + 'が、育成ウマ娘にいるため、入れられません';
-					setFactorCard(index, id);
+					rosterOutsideSink.withUndo(opts, '因子周回のサポカ', () => setFactorCard(index, id), afterFactorCardsChange);
 					return '';
 				},
-				clearFactorCard: clearFactorCard
+				clearFactorCard: function (index, opts) {
+					if (rosterOutsideSink) rosterOutsideSink.withUndo(opts, '因子周回のサポカ', () => clearFactorCard(index), afterFactorCardsChange);
+				}
 			}
 		};
 	}
