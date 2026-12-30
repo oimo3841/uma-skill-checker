@@ -163,11 +163,11 @@
 				},
 				bind(box) {
 					box.querySelector('[data-w="go"]').onclick = async () => {
-						const c = T.c; let r = null;
-						// 消す直前に読み直した内容から、祖への写しを作る
-						const ok = await T.run(async () => { const doc = T.K.assemble(await T.K.store.load()); r = T.K.removeParent(doc, id); await T.K.store.commit({ del: [id], put: r.changed }); }, '消せませんでした');
+						const c = T.c; let r = null, gone = null;
+						const ok = await T.run(async () => { r = await window.UmaPc.deck.io.removeStored(T.K, id); gone = r.gone; }, '消せませんでした');
 						if (!ok) return;
 						T.K.removeParent(c.doc, id);
+						if (gone) c.doc.gone = (c.doc.gone || []).concat(gone);
 						if (c.S.A === id) c.S.A = null; if (c.S.B === id) c.S.B = null;
 						close(); T.rebuild(); T.render();
 						T.toast('消しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : ''));
@@ -214,7 +214,7 @@
 				html() {
 					const c = T.c, K = T.K;
 					const seg = '<span class="u-seg" role="group" aria-label="表"><button type="button" data-w="mode" data-v="star" aria-pressed="' + (c.mode !== 'exam') + '">UmaStar</button><button type="button" data-w="mode" data-v="exam" aria-pressed="' + (c.mode === 'exam') + '">UmaExam</button></span>';
-					const n = c.doc.parents.filter((p) => (p.sets || []).includes('exam')).length;
+					const n = c.doc.parents.filter((p) => T.K.inExamTable(c.doc, p)).length;
 					const list = c.mode === 'exam' ? '<div class="rlist"><label class="ropt on"><input type="radio" name="setpick" value="exam" checked><span class="rtx"><span class="l1">技能試験</span></span><span class="rn">親' + n + '人</span></label></div>' : K.setListHtml(c.doc, C().curKey(c), { counts: true });
 					return seg + list;
 				},

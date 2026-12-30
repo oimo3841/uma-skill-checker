@@ -21,7 +21,7 @@
 		function emptyText(c, ps) {
 			const K = T.K, P = c.doc.parents, s = C().curSet(c), ex = c.mode === 'exam';
 			const act = (a, label) => ' <button type="button" class="u-btn" data-a="' + a + '">' + label + '</button>';
-			if (ex && !P.some((p) => (p.sets || []).includes('exam'))) return '技能試験の親はまだいません。UmaExam の照合結果から登録できます。';
+			if (ex && !P.some((p) => K.inExamTable(c.doc, p))) return '技能試験の親はまだいません。UmaExam の照合結果から登録できます。';
 			if (P.length && !ex && !s && !P.some(K.inNoneList)) return 'UmaStar の親はまだいません。UmaStar の照合結果から登録できます。';
 			if (!P.length) return 'まだ親がいません。UmaStar・UmaExam の照合結果から登録できます。' + act('data', 'バックアップ');
 			if (s && !P.some((p) => (p.sets || []).includes(s.id))) return 'このセットにはまだ親がいません。' + act('none', 'デフォルトで見る');

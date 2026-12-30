@@ -34,7 +34,7 @@
 	/** 親1人を変える。fn(p) は画面の写しと、読み直した保存の両方にかける（ほかの項目は保存の値のまま） */
 	T.editParent = (id, fn) => {
 		const mine = T.c.doc.parents.find((p) => p.id === id); if (mine) fn(mine);
-		return chain(async () => { const p = (await fresh()).parents.find((x) => x.id === id); if (!p) throw new Error('親がいない'); fn(p); await T.K.store.putParents([p]); });
+		return chain(async () => { const p = await window.UmaPc.deck.io.editStored(T.K, await fresh(), id, fn); if (mine) mine.mark = p.mark; });
 	};
 	T.run = chain;
 

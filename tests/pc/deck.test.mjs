@@ -2,7 +2,7 @@
 import vm from 'node:vm';
 
 export default async ({ check, read }) => {
-	const win = { console, structuredClone, UmaPc: {}, document: { currentScript: null }, fetch: async (p) => ({ ok: true, json: async () => JSON.parse(read(p)) }) };
+	const win = { console, structuredClone, crypto: globalThis.crypto, UmaPc: {}, document: { currentScript: null }, fetch: async (p) => ({ ok: true, json: async () => JSON.parse(read(p)) }) };
 	win.window = win.self = win.globalThis = win;
 	vm.createContext(win);
 	vm.runInContext(read('js/deck-alpha-data.js'), win, { filename: 'js/deck-alpha-data.js' });
@@ -35,6 +35,62 @@ export default async ({ check, read }) => {
 
 	const target = JSON.parse(JSON.stringify(doc)), incoming = JSON.parse(JSON.stringify(doc));
 	incoming.parents.push(parent(4, sids.slice(12, 14))); incoming.next = 5;
-	const r = io.mergeInto(target, incoming);
+	const r = io.mergeInto(target, incoming, K);
 	check(r.add.length === 1 && target.parents.length === 4 && target.parents.every((p) => p.keep), 'Deck：今のデータに足すと、同じ親は増えず、知らない項目が残る', [r.add.length, target.parents.length]);
+
+	const copy = (x) => JSON.parse(JSON.stringify(x));
+
+	// 技能試験の表に出る親: UmaStar から登録した親（sets に exam が無く、read がある）も出る
+	{
+		const d = copy(doc);
+		d.exam = K.newExamList();
+		d.exam.sends = 1; sids.slice(0, 12).forEach((id) => { d.exam.skills[id] = 1; });
+		d.parents[0].sets = ['exam']; d.parents[1].read = { v: 1, ids: sids.join(' ') };
+		const ex = Object.assign(ctx(null, null), { doc: d, mode: 'exam' });
+		ex.M = K.makeModel(d, ex.settings);
+		const ids = C.visParents(ex).map((p) => p.id).sort().join();
+		check(ids === 'p1,p2', 'Deck：技能試験の表に、UmaExam の親と、読み取った UmaStar の親が出る（読んでいない親は出ない）', ids);
+		check(C.pairs(ex, 8).top.length === 1, 'Deck：技能試験の2人の組にも、UmaStar の親が入る', C.pairs(ex, 8).top.length);
+	}
+
+	// スキルの一覧が空のセット: 親と祖が持つスキルを行にする
+	{
+		const d = copy(doc), race = K.activeRaces()[0];
+		const set = K.newRaceSet(race); d.sets.push(set);
+		d.parents[2].sets = [set.id]; d.parents[2].read = { v: 1, ids: sids.join(' ') };
+		const rc = ctx(null, null); rc.doc = d; rc.settings = Object.assign({}, rc.settings, { cur: set.id }); rc.M = K.makeModel(d, rc.settings);
+		const got = C.visRowsRaw(rc).map((s) => s.id).sort().join();
+		check(got === sids.slice(0, 3).sort().join(), 'Deck：②が空のままのレースのセットは、親と祖が持つスキルが行になる', got);
+	}
+
+	// 親を直す・消す: 印と、消した記録。触っていない親は変わらない
+	{
+		const d = copy(doc), wrote = [], keep = K.store;
+		let committed = null;
+		K.store = { putParents: async (l) => { wrote.push(...copy(l)); }, load: async () => ({}), commit: async (x) => { committed = copy(x); } };
+		const assemble = K.assemble; K.assemble = () => copy(d);
+		try {
+			const before = K.contentKey ? K.contentKey(d, d.parents[0]) : null;
+			const p = await io.editStored(K, d, 'p1', (q) => { q.uma = cos[5]; });
+			check(!!p.mark && wrote.length === 1 && wrote[0].id === 'p1' && !!wrote[0].mark && wrote[0].keep === 'x1', 'Deck：親を直すと印が付き、直した親だけを書く', wrote.map((x) => x.id));
+			check(!before || p.mark.was === before, 'Deck：印には、直す前の中身が控えられる', p.mark.was);
+			const res = await io.removeStored(K, 'p2');
+			check(committed.del.join() === 'p2' && !!committed.gone && !!committed.gone.key && !!committed.gone.at && res.gone.key === committed.gone.key, 'Deck：親を消すと、消した記録を一緒に書く', committed);
+		} finally { K.store = keep; K.assemble = assemble; }
+	}
+
+	// バックアップを足す: 印の引き継ぎと、消した親の記録
+	{
+		const target = copy(doc), incoming = copy(doc);
+		target.gone = [{ key: 'k', at: '2026-12-01T00:00:00.000Z' }];
+		incoming.gone = [{ key: 'other', at: '2026-12-02T00:00:00.000Z' }];
+		incoming.parents[0].mark = { id: 'm1', at: '2026-12-02T00:00:00.000Z' };
+		const extra = Object.assign(parent(5, sids.slice(14, 16)), { mark: { id: 'm1', at: '2026-12-01T00:00:00.000Z' } });
+		incoming.parents.push(extra); incoming.next = 6;
+		const r = io.mergeInto(target, incoming, K);
+		const marks = target.parents.filter((p) => p.mark).map((p) => p.mark.id);
+		check(target.parents[0].mark && target.parents[0].mark.id === 'm1' && r.put.some((p) => p.id === 'p1'), 'Deck：同じ中身の親は印を引き継いで書く');
+		check(marks.length === 2 && new Set(marks).size === 2, 'Deck：同じ印の親を2人作らない', marks);
+		check(JSON.stringify(target.gone) === JSON.stringify([{ key: 'k', at: '2026-12-01T00:00:00.000Z' }]), 'Deck：消した親の記録は、今の端末のものを残す', target.gone);
+	}
 };

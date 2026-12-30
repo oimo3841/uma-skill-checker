@@ -70,7 +70,7 @@
 		const M = c.M, K = c.K, f = c.S.pf, s = curSet(c), pa = planActive(c), pl = pa ? plan(c) : null;
 		c.pm = new Map();
 		let ps = c.doc.parents.filter((p) => {
-			if (s && !(p.sets || []).includes(s.id)) return false;
+			if (s && !(isExam(c) ? K.inExamTable(c.doc, p) : (p.sets || []).includes(s.id))) return false;
 			if (!s && !K.inNoneList(p)) return false;
 			if (f.style.size && !(p.tags.style || []).some((x) => f.style.has(x))) return false;
 			if (f.owner.size && !f.owner.has(p.owner)) return false;
@@ -84,14 +84,17 @@
 		if (pa) ps = ps.filter((p) => c.pm.get(p.id) === 1).concat(ps.filter((p) => c.pm.get(p.id) === 2));
 		return ps;
 	}
-	function noRaceRows(c) {
+	/** 対象のスキルの一覧が無いまとまりの行: そのまとまりの親（と祖）が持つスキル */
+	function heldRows(c, key) {
 		const set = new Set();
-		c.doc.parents.forEach((p) => { if ((p.sets || []).includes('norace')) c.M.fam(p).forEach((m) => Object.keys(m.skills || {}).forEach((id) => set.add(id))); });
+		c.doc.parents.forEach((p) => { if ((p.sets || []).includes(key)) c.M.fam(p).forEach((m) => Object.keys(m.skills || {}).forEach((id) => set.add(id))); });
 		return [...set].map(c.K.skill).sort((a, b) => a.order - b.order);
 	}
 	function visRowsRaw(c) {
 		const K = c.K, f = c.S.sf, q = f.q.trim(), s = listSet(c), cs = curSet(c);
-		const base = s ? Object.keys(s.skills).map(K.skill).sort((a, b) => a.order - b.order) : (cs && cs.kind === 'norace') ? noRaceRows(c) : c.M.rows;
+		// 読み取った親がいるのに一覧が空のセット（②を空のまま登録した）も、持っているスキルを行にする
+		const unsent = s && (s.kind === 'race' || s.kind === 'arc') && !Object.keys(s.skills).length && c.doc.parents.some((p) => p.read && (p.sets || []).includes(s.id));
+		const base = s && !unsent ? Object.keys(s.skills).map(K.skill).sort((a, b) => a.order - b.order) : cs ? heldRows(c, cs.id) : c.M.rows;
 		const two = K.sendsKind(s) && s.sends > 1;
 		return base.filter((x) => {
 			if (two && f.list !== 'all') { const old = K.oldOnly(s, x.id); if (f.list === 'new' ? old : !old) return false; }
@@ -125,7 +128,7 @@
 		else if (S.onlyMiss) rows = rows.filter((s) => !rowMaxOf(c, ps, s.id));
 		else if (c.settings.only) { const par = S.six && S.A && S.B ? selected(c) : ps; rows = rows.filter((s) => rowMaxOf(c, par, s.id)); }
 		if (S.rs === 'few') {
-			const pool = isExam(c) ? c.doc.parents.filter((p) => (p.sets || []).includes('exam')) : c.doc.parents.filter((p) => K.inNoneList(p) || (p.sets || []).some((x) => x !== 'exam'));
+			const pool = isExam(c) ? c.doc.parents.filter((p) => K.inExamTable(c.doc, p)) : c.doc.parents.filter((p) => K.inNoneList(p) || (p.sets || []).some((x) => x !== 'exam'));
 			const n = (s) => pool.reduce((t, p) => t + (M.famHas(p, s.id) ? 1 : 0), 0); const cc = new Map(rows.map((s) => [s.id, n(s)])); rows.sort((a, b) => cc.get(a.id) - cc.get(b.id) || a.order - b.order);
 		}
 		else if (S.rs === 'max') { const mx = new Map(rows.map((s) => [s.id, rowMaxOf(c, ps, s.id)])); rows.sort((a, b) => mx.get(b.id) - mx.get(a.id) || a.order - b.order); }
@@ -146,7 +149,7 @@
 	/** 本育成設計の6人の充足。どちらの側にも合う親がいなければ null */
 	function planCover(c) {
 		const M = c.M, s = plan(c).slots, rows = covRows(c);
-		const side = (k) => { const a = s[k * 3], g1 = s[k * 3 + 1], g2 = s[k * 3 + 2]; if (!a || !g1 || !g2) return []; return c.doc.parents.filter((p) => (p.sets || []).includes('exam')).filter((p) => { const f = M.fam(p).map((m) => m.uma); return f[0] === a && f[1] && f[2] && ((f[1] === g1 && f[2] === g2) || (f[1] === g2 && f[2] === g1)); }); };
+		const side = (k) => { const a = s[k * 3], g1 = s[k * 3 + 1], g2 = s[k * 3 + 2]; if (!a || !g1 || !g2) return []; return c.doc.parents.filter((p) => c.K.inExamTable(c.doc, p)).filter((p) => { const f = M.fam(p).map((m) => m.uma); return f[0] === a && f[1] && f[2] && ((f[1] === g1 && f[2] === g2) || (f[1] === g2 && f[2] === g1)); }); };
 		const A = side(0), B = side(1); if (!A.length && !B.length) return null;
 		let best = 0; (A.length ? A : [null]).forEach((a) => (B.length ? B : [null]).forEach((b) => { const n = rows.filter((r) => (a && M.famHas(a, r.id)) || (b && M.famHas(b, r.id))).length; if (n > best) best = n; }));
 		return best;
@@ -168,5 +171,5 @@
 	/** 親ごとの、対象スキルのうち持っている数（親の一覧の数） */
 	const countOf = (c, p, rows) => rows.reduce((n, s) => n + (c.M.famHas(p, s.id) ? 1 : 0), 0);
 
-	root.UmaDeckCalc = { PER_MODE, RS_OF, RS_LABEL, CS_LABEL, fresh, viewOf, readView, readSettings, isExam, curSet, curKey, listSet, cond, grows, plan, planActive, lv5, starOf, famSum, rowMaxOf, visParents, visRowsRaw, noRaceRows, selected, supOn, supIds, covered, supAdd, covRows, effOf, byEff, missing, visRows, columns, planCover, recFor, recommend, pairs, countOf };
+	root.UmaDeckCalc = { PER_MODE, RS_OF, RS_LABEL, CS_LABEL, fresh, viewOf, readView, readSettings, isExam, curSet, curKey, listSet, cond, grows, plan, planActive, lv5, starOf, famSum, rowMaxOf, visParents, visRowsRaw, heldRows, selected, supOn, supIds, covered, supAdd, covRows, effOf, byEff, missing, visRows, columns, planCover, recFor, recommend, pairs, countOf };
 })(typeof window !== 'undefined' ? window : globalThis);

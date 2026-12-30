@@ -91,14 +91,16 @@
 		return JSON.stringify([one(p)].concat((p.gp || []).map(one)));
 	}
 	/** 「今のデータに足す」。target を書き換え、書き込む親を返す */
-	function mergeInto(target, doc) {
-		const have = new Set(target.parents.map((p) => p.id)), mine = new Map(target.parents.map((p) => [parentBody(p, target.parents), p])), joined = new Set();
+	function mergeInto(target, doc, K) {
+		const have = new Set(target.parents.map((p) => p.id)), marks = new Set(target.parents.filter((p) => p.mark).map((p) => p.mark.id)), mine = new Map(target.parents.map((p) => [parentBody(p, target.parents), p])), joined = new Set();
 		let next = Math.max(target.next, doc.next, ...target.parents.concat(doc.parents).map((p) => (+String(p.id).replace(/^p/, '') || 0) + 1));
 		const map = {}, add = [];
 		doc.parents.forEach((p) => {
 			const same = mine.get(parentBody(p, doc.parents));
-			if (same) { map[p.id] = same.id; const more = (p.sets || []).filter((id) => !(same.sets || []).includes(id)); if (more.length) { same.sets = (same.sets || []).concat(more); joined.add(same); } return; }
-			const q = JSON.parse(JSON.stringify(p)); if (have.has(q.id)) { map[p.id] = 'p' + next; q.id = 'p' + next; next++; } add.push(q);
+			if (same) { map[p.id] = same.id; if (!same.mark && p.mark && !marks.has(p.mark.id)) { same.mark = p.mark; marks.add(p.mark.id); joined.add(same); } const more = (p.sets || []).filter((id) => !(same.sets || []).includes(id)); if (more.length) { K.touch(target, same); same.sets = (same.sets || []).concat(more); joined.add(same); } return; }
+			const q = JSON.parse(JSON.stringify(p)); if (have.has(q.id)) { map[p.id] = 'p' + next; q.id = 'p' + next; next++; }
+			if (q.mark && marks.has(q.mark.id)) q.mark = Object.assign(K.newMark(), { at: q.mark.at }); // 同じ親を直す前の控え。1つの端末に同じ印の親を2人作らない
+			add.push(q);
 		});
 		add.forEach((q) => { (q.gp || []).forEach((g) => { if (g.link && map[g.link]) g.link = map[g.link]; }); });
 		doc.sets.forEach((s) => { const t = target.sets.find((x) => x.id === s.id); if (!t) target.sets.push(s); else Object.keys(s.skills).forEach((id) => { if (!(id in t.skills)) t.skills[id] = Math.max(1, t.sends - 1); }); });
@@ -107,7 +109,20 @@
 		target.next = Math.max(next, target.next); target.parents = target.parents.concat(add);
 		return { add, put: add.concat([...joined]) };
 	}
-	D.io = { exportData, exportTable, exportText, toTsv, toCsv, mergeInto, parentBody };
+	/** 読み直した保存 doc の親1人を変えて書く。touch は中身を変える前に呼ぶ（端末をまたいで同じ親と分かる印に、直す前の中身を控える） */
+	async function editStored(K, doc, id, fn) {
+		const p = doc.parents.find((x) => x.id === id); if (!p) throw new Error('親がいない');
+		K.touch(doc, p); fn(p); await K.store.putParents([p]);
+		return p;
+	}
+	/** 親を消す。直前に読み直した内容から、消した記録と祖への写しを作る（記録は removeParent より先に作る） */
+	async function removeStored(K, id) {
+		const doc = K.assemble(await K.store.load()), p = doc.parents.find((x) => x.id === id);
+		const gone = p ? K.bury(doc, p) : null, r = K.removeParent(doc, id);
+		await K.store.commit({ del: [id], put: r.changed, gone });
+		return { changed: r.changed, gone };
+	}
+	D.io = { editStored, removeStored, exportData, exportTable, exportText, toTsv, toCsv, mergeInto, parentBody };
 
 	D.makeIO = function (T) {
 		const C = () => T.C, esc = (s) => T.K.esc(s);
@@ -196,6 +211,8 @@
 			await T.q;
 			const c = T.c, S = c.S;
 			const before = { doc: await savedNow(), A: S.A, B: S.B, cur: c.settings.cur, view: c.settings.view };
+			// 消した親の記録は端末のもので、バックアップには入っていないので引き継ぐ
+			if (before.doc.gone) doc.gone = before.doc.gone;
 			try { await T.K.store.replaceAll(doc); } catch (e) { T.toast('保存できませんでした', 'warn'); return; }
 			// 置き換えたデータでは同じ番号が別の親になるので、覚えていた選択は捨てる
 			S.A = S.B = null; S.onlyMiss = false; S.six = false; delete c.settings.view;
@@ -215,7 +232,7 @@
 			await T.q;
 			let r = null;
 			// 足す直前に読み直した内容に足す
-			const ok = await T.run(async () => { const now = await savedNow(); r = mergeInto(now, doc); await T.K.store.putParents(r.put); await T.K.store.putHead(now); });
+			const ok = await T.run(async () => { const now = await savedNow(); r = mergeInto(now, doc, T.K); await T.K.store.putParents(r.put); await T.K.store.putHead(now); });
 			T.Win.close(); await T.reload();
 			if (ok) T.toast('足しました（親' + r.add.length + '人）');
 		}
