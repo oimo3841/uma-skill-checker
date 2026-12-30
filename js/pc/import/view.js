@@ -195,7 +195,9 @@
 				cur.zoom ? view.button('拡大', 'u-btn lg', cur.zoom) : null);
 			const state = model.stitchState();
 			const settings = h('div', { class: 'opts2' }, o.settings ? o.settings() : null);
-			const refresh = view.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: state !== 'ready' });
+			// 読み取り直しが要るときは、押せない見た目のまま、押すかカーソルを当てると理由を出す
+			const why = state === 'stale' ? model.staleReason() : '';
+			const refresh = view.button('画像を更新', 'u-btn', () => (why ? shell.toast(why) : model.refreshStitch()), why ? { 'aria-disabled': 'true', title: why } : { disabled: state !== 'ready' });
 			const warns = cur.warnings.map((w) => h('div', { class: 'imp-warn' }, w));
 			const comments = h('div', { class: 'cmts' }, cur.comments.map((c) => view.button(c.label, 'u-btn s', c.click)));
 			if (large) return [head, h('div', { class: 'vb' }, picture, h('div', { class: 'vs' }, acts, nameLarge, settings, refresh, warns, comments))];

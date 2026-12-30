@@ -31,6 +31,8 @@
 		starsFor: function () { return starsFor; },
 		resultRaceRows: function () { return resultRaceRows; },
 		isScenarioFactor: function () { return isScenarioFactor; },
+		scenarioFactorHighlight: function () { return scenarioFactorHighlight; },
+		aptitudeGeneHighlight: function () { return aptitudeGeneHighlight; },
 		isAptitudeGene: function () { return isAptitudeGene; },
 		copyToClipboard: function () { return copyToClipboard; },
 		copyMelopSet: function () { return copyMelopSet; },
