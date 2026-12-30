@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30d';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30e';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -11513,12 +11513,18 @@
 				if (Object.keys(choices).length === 0) delete roster.eventChoices; else roster.eventChoices = choices;
 				persistNow(); render();
 			};
+			// 見るのは、6枠と、ここで入れた選択肢がそのまま残っているか。戻るべき姿（baseline）は、入れる前に取る
+			const probe = () => roster.rosterId === rid ? probeOf({ cardIds: roster.cardIds, written: keys.filter(k => (roster.eventChoices || {})[k] === written[k]) }) : '';
+			const baseline = probe();
 			put(result.cards.map(c => c.cardId), Object.assign({}, before, written));
+			// 何も変わらなかった（同じ組を入れ直した）ときは積まない（戻せない記録が残る）
+			if (probe() === baseline) { toast('サポカの組を入れました'); return; }
 			pushUndo({
 				scope: 'list',
 				doneLabel: 'サポカの組を入れました',
 				undoneLabel: 'サポカを前の組に戻しました',
-				probe: () => roster.rosterId === rid ? probeOf({ cardIds: roster.cardIds }) : '',
+				probe: probe,
+				baseline: baseline,
 				apply: () => {
 					if (roster.rosterId !== rid) return false;
 					// 入れたあとに利用者が選び直した選択肢は、そのままにする

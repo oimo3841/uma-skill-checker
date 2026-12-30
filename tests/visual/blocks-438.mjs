@@ -2,7 +2,7 @@
 // 確かめること: 1位〜5位の並び（同じ種類数は Pt の高い順・Pt の順は同じ Pt なら種類数の多い順）・どの2組も2枚以上違う・
 // 選んだ順位の組が①に入り「元に戻す」で戻る・育成ウマ娘と同じキャラクターのサポカは出ない・因子周回で順位を選ぶと下の合計がその組になる。
 // T466: 「この組を入れる」で順位表が数えた選択肢も入り、①の数が順位表と合う。利用者が選んでいた選択肢は変えず、「元に戻す」1回で全部戻る。
-// 壊して NG になることの確かめ: 環境変数 T438_BREAK=tie（同じ種類数を Pt の低い順にする）／apply（①に入れない）／choices（選択肢を入れない）／keep（利用者の選択も上書きする）を付けて回す。
+// 壊して NG になることの確かめ: 環境変数 T438_BREAK=tie（同じ種類数を Pt の低い順にする）／apply（①に入れない）／choices（選択肢を入れない）／keep（利用者の選択も上書きする）／baseline（T472: 戻るべき姿を渡さない）を付けて回す。
 // run-smoke.mjs の末尾から register438() で呼ばれる。
 const EMPTY = { schemaVersion: 7, records: [], customSkills: [], templates: [], rosters: [] };
 const CORE = 'js/uma-skill-deck-core.js';
@@ -10,7 +10,8 @@ const BREAKS = {
 	tie: ['kind(id) * OUTSIDE_TIE_UNIT + price(id)', 'kind(id) * OUTSIDE_TIE_UNIT + (100000 - price(id))'],
 	apply: ['u.host.apply(r);', 'void r;'],
 	choices: ['Object.assign({}, before, written)', 'Object.assign({}, before)'],
-	keep: ['&& kept.has(', '&& false && kept.has(']
+	keep: ['&& kept.has(', '&& false && kept.has('],
+	baseline: ['baseline: baseline,\n				apply: () => {\n					if (roster.rosterId !== rid) return false;\n					// 入れた', 'apply: () => {\n					if (roster.rosterId !== rid) return false;\n					// 入れた']
 };
 /* 検査が①の数え方をそのまま呼ぶための出口（検査のときだけ足す） */
 const EXPOSE = 'global.__t466 = { computeRosterSkills, visiblePartOf, filterPredicateOf, countSkillKinds, outsideSolve };\n';
@@ -135,9 +136,35 @@ export async function register438(env) {
 		const mine = await choicesOf(page), mineCards = await cardsOf(page);
 		await applyFirst(page);
 		assert((await choicesOf(page))[key] === mine[key], 'T466: 前から入っているカードで利用者が選んだ選択肢は変えない', { key, mine: mine[key], now: (await choicesOf(page))[key] });
-		await page.getByRole('button', { name: /元に戻す/ }).first().click();
-		assert((await cardsOf(page)) === mineCards && sortedJson(await choicesOf(page)) === sortedJson(mine), 'T466: 入れ直しても「元に戻す」で利用者の状態に戻る', await choicesOf(page));
+		assert((await cardsOf(page)) === mineCards && sortedJson(await choicesOf(page)) === sortedJson(mine) && !(await page.locator('#deck-undo-btn').isVisible()), 'T466: 同じ組を入れ直しても中身は変わらず、「元に戻す」の記録も増えない', await choicesOf(page));
 		assert(sp.errors.length === 0, 'T466: コンソールのエラー0', sp.errors.slice(0, 3));
+		await sp.ctx.close();
+	});
+
+	await block('T472 「この組を入れる」のあと「元に戻す」: 中身が戻る・成功の知らせ・残りの数・その前の操作にも続けて戻れる', async () => {
+		const sp = await openSp(375), page = sp.page;
+		const failed = [];
+		page.on('console', (m) => { if (m.text().includes('元に戻せませんでした')) failed.push(m.text()); });
+		const left = () => page.evaluate(() => document.getElementById('deck-undo-btn').style.display === 'none' ? 0 : Number(document.getElementById('deck-undo-count').textContent));
+		const state = async () => (await cardsOf(page)) + ' ' + sortedJson(await choicesOf(page));
+		const apply = async (rank) => {
+			await page.click('[data-usd-act="pick-set"]'); await done(page, P);
+			if (rank) await page.click(P + ' [data-usd-act="outside-rank"][data-rank="' + rank + '"]');
+			await page.click(P + ' [data-usd-act="setpick-apply"]');
+		};
+		const undo = async () => { await page.click('#deck-undo-btn'); await page.waitForTimeout(300); };
+		const s0 = await state(), n0 = await left();
+		await apply(0); const s1 = await state();
+		await apply(1); const s2 = await state();
+		assert(s1 !== s0 && s2 !== s1 && (await left()) === n0 + 2, 'T472: 2回入れると、記録が2つ増える', { n: await left(), n0 });
+		await apply(1);
+		assert((await left()) === n0 + 2 && (await state()) === s2, 'T472: 同じ組を入れ直しても、記録は増えない', await left());
+		await undo();
+		assert((await state()) === s1 && (await left()) === n0 + 1 && await page.getByText('サポカを前の組に戻しました').first().isVisible(), 'T472: 「元に戻す」1回で、前の組に戻り、知らせが出て、記録が1つ減る', { n: await left(), s: await state() });
+		await undo();
+		assert((await state()) === s0 && (await left()) === n0, 'T472: 続けて、その前の操作にも戻れる', { n: await left(), s: await state() });
+		assert(failed.length === 0, 'T472: 「元に戻せませんでした」が出ない', failed);
+		assert(sp.errors.length === 0, 'T472: コンソールのエラー0', sp.errors.slice(0, 3));
 		await sp.ctx.close();
 	});
 
