@@ -73,6 +73,14 @@ try {
 			for (let i = 0; i < 3; i++) { await t.enter(); seen.push(await t.now()); }
 			check(seen.every((x) => x && x.seen && /"k"|"a":"pk/.test(x.is)), 'UmaStar 未選択：選ぶとその行に残る', seen);
 		}
+		// 名前の最後が「◎」「○」のスキル：名前を選んで Enter → 小窓のボタンで切り替える、を3回
+		if (await S('.u-panel [data-a="close"]').count()) { await S('.u-panel [data-a="close"]').first().click(); await page.waitForTimeout(300); }
+		const seat = () => page.evaluate(() => { const a = UmaPc.shells.pc.root.activeElement, r = a && a.closest('.u-row'); return r ? { at: [...r.parentElement.querySelectorAll('.u-row')].indexOf(r), id: r.dataset.raw || r.dataset.id, name: a.textContent, line: a.matches(':focus-visible') } : null; });
+		if (await t.tabTo('.u-row button:has(.cir)')) {
+			const from = await seat(), seen = [];
+			for (let i = 0; i < 3; i++) { await t.enter(); if (!(await t.tabTo('#pop [data-a="circr"], #pop [data-a="circf"]'))) { seen.push('ボタンが無い'); break; } await t.enter(); seen.push(await seat()); }
+			check(seen.length === 3 && seen.every((x, i) => x && x.line && x.id === from.id && (x.name === from.name) === (i === 1)), 'UmaStar ◎と○：Enter で3回続けて切り替えても、毎回、同じスキルに戻る', [from, seen]);
+		} else check(false, 'UmaStar ◎と○のあるスキル：Tab で行ける');
 		// マウスで使うときは、選んだ枠の線が出ない
 		await S('[data-a="view"][data-v="phase"]').click(); await page.waitForTimeout(400);
 		const m = await t.now();
