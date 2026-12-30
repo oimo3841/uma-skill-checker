@@ -210,21 +210,18 @@ async function readPart() {
 	/* 照合結果の表 */
 	await R('.spi-tabs button:text-is("照合結果")').click();
 	const expect = await o.page.evaluate(() => resultSkillList().map((name) => [name, [0, 1, 2, 3, 4, 5].map((k) => (personResults[k] ? starsFor(k, name) : undefined))]));
+	// 表は公開版と同じく、読んだ人（親A・祖A1・親B）を1つに並べ、右に合計
 	const got = {};
-	for (const s of [0, 1]) {
-		await R('.spi-main > .u-seg button').nth(s).click();
-		for (const [name, ...v] of await R('.sx-rt tbody tr').evaluateAll((L) => L.map((tr) => [tr.cells[0].lastChild.textContent, ...[...tr.cells].slice(1).map((c) => c.textContent)]))) (got[name] = got[name] || []).push(v);
-	}
-	const want = (s, v) => (v === null ? '?' : v ? String(v) : '');
+	for (const [name, ...v] of await R('.sx-rt tbody tr:not(.grp)').evaluateAll((L) => L.map((tr) => [tr.cells[0].title, ...[...tr.cells].slice(1).map((c) => c.textContent)]))) got[name] = v;
+	const want = (v) => (v === null ? '?' : v ? String(v) : '');
 	const bad = expect.filter(([name, vals]) => {
-		const g = got[name] || [];
-		const who = [[0, 1], [3]];
-		return !who.every((ks, s) => ks.every((k, i) => (g[s] || [])[i] === want(s, vals[k])));
+		const who = [vals[0], vals[1], vals[3]];
+		return !eq(got[name], who.map(want).concat(String(who.reduce((a, v) => a + (typeof v === 'number' ? v : 0), 0))));
 	});
-	check(expect.length > 100 && !bad.length, `照合結果の ${expect.length} 行が、今の画面の結果と同じ`, bad.slice(0, 3).map(([x]) => [x, got[x]]));
+	check(expect.length > 100 && !bad.length, `照合結果の ${expect.length} 行の★と合計が、今の画面の結果と同じ`, bad.slice(0, 3).map(([x]) => [x, got[x]]));
 	await shot(n, '390-res-tbl');
 	const hi = await R('.sx-hi tbody tr').allTextContents();
-	check(hi.length === 2, 'ハイライトの表が出る', hi);
+	check(hi.length === 3, 'ハイライトは1人1行', hi);
 	await R('.sx-res .spi-body button:text-is("59種個別")').click();
 	await o.page.evaluate(() => setCountMode('individual'));
 	await n.page.waitForTimeout(500);
@@ -266,7 +263,7 @@ async function readPart() {
 	await o.page.evaluate(() => { sendSetToDeckAlpha(0); });
 	await o.page.waitForFunction(() => document.querySelector('.dads-band'), null, { timeout: 30000 });
 	await R('.sx-see button').click();
-	await R('.spi-main > .u-seg button').nth(0).click();
+	await R('.sx-res .spi-body > .u-seg button').nth(0).click();
 	await R('.spi-act [data-deck="0"]').click();
 	await n.page.waitForFunction(() => document.querySelector('.dads-band'), null, { timeout: 30000 });
 	await n.page.waitForTimeout(900);

@@ -74,10 +74,24 @@
 .sx-reg img{width:14px;height:14px}
 .sx-regfoot{position:sticky;bottom:calc(-10px - env(safe-area-inset-bottom));padding:6px 0 calc(6px + env(safe-area-inset-bottom));background:var(--color-surface)}
 .sx-regfoot .u-btn{width:100%;min-height:46px;justify-content:center}
-.sx-res .sx-hi td,.sx-res .sx-hi th{height:28px}
-.sx-res .sx-rt{table-layout:auto}
-.sx-res .sx-rt td:first-child{width:auto;overflow-wrap:anywhere}
-.sx-res .sx-rt th:not(:first-child),.sx-res .sx-rt td:not(:first-child){width:36px;padding:0 1px}
+.sx-res .sx-hi td,.sx-res .sx-hi th{height:24px}
+.sx-res .sx-hi th:first-child,.sx-res .sx-hi td:first-child{width:auto}
+.sx-res .sx-hi th:not(:first-child){width:28%}
+.sx-help{width:18px;height:18px;margin-left:4px;padding:0;border:1px solid var(--color-line);background:var(--color-surface);font-size:11px;font-weight:800;line-height:16px;text-align:center;vertical-align:middle}
+/* 照合結果の表の列の幅と字の大きさは公開版のスマホと同じ。5列から上は人と合計の列を狭く、10px にする */
+.sx-res .sx-rt{font-size:11px;line-height:14px}
+.sx-res .sx-rt th{white-space:nowrap;overflow:hidden}
+.sx-res .sx-rt th:first-child,.sx-res .sx-rt td:first-child{width:auto;padding:0 3px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-res .sx-rt th:not(:first-child){width:16.67%}
+.sx-res .sx-rt td{height:23px}
+.sx-res .sx-rt th:not(:first-child),.sx-res .sx-rt td:not(:first-child){padding:0 1px}
+.sx-res .sx-rt.dense{font-size:10px;line-height:13px}
+.sx-res .sx-rt.dense th:not(:first-child){width:30px}
+.sx-res .sx-rt.dense th.sum{width:34px}
+/* 親Aと親Bの両方を並べるときの境と色 */
+.sx-res th.pa,.sx-res tr.pa td:first-child{box-shadow:inset 0 -3px var(--color-parent-a)}
+.sx-res th.pb,.sx-res tr.pb td:first-child{box-shadow:inset 0 -3px var(--color-parent-b)}
+.sx-res .sx-rt .bd{border-left:2px solid var(--color-parent-b)}
 .sx-res .spi-body .u-seg{display:flex;flex:none}
 .sx-res .spi-body .u-seg button{flex:1;min-height:36px;text-align:center;font-size:12px}
 .sx-res .spi-body .sx-cks .ck{min-height:36px}
@@ -88,5 +102,5 @@
 .sx-res .u-btn.mB.mB{border:2px solid var(--color-parent-b)}
 .sx-hits{font-size:11px;color:var(--color-subink);text-align:right}
 .sx-res .sx-hi tr.fl td{height:auto;font-size:11px;line-height:1.35}
-.sx-res .sx-hi tr.fl i{display:block;font-style:normal;overflow-wrap:anywhere}
+.sx-res .sx-hi tr.fl i{display:inline-block;margin-right:8px;font-style:normal;overflow-wrap:anywhere}
 .sx-res .u-btn[aria-disabled=true]{background:var(--color-sunken);color:var(--color-subink);border-color:var(--color-line)}
