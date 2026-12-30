@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30i';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30j';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -10377,6 +10377,25 @@
 			const styleText = f.style ? tagLabel('style', f.style) : '指定なし';
 			return 'レース: ' + raceText + ' / 脚質: ' + styleText;
 		}
+		/**
+		 * map（進化元の id → 進化先の id か 'none'）を、保存する形にする。選べない進化先・シナリオの進化の上限を超えるものは null（画面の無効と同じ決まり）。
+		 * シナリオの進化の候補を含むときは、候補すべてのキーを書く（選んでいないものは 'none'）。候補の組が変わったとき、利用者の選択と既定を区別できる
+		 */
+		function evoWritable(map) {
+			const has = (id) => Object.prototype.hasOwnProperty.call(map, id);
+			const list = evoBEntries();
+			const off = (e) => has(e.baseId) && e.targets.some(t => t.id === map[e.baseId] && evoTargetOff(t));
+			if (evoAEntries().some(off) || list.some(off)) return null;
+			if (!list.some(e => has(e.baseId))) return map;
+			const out = {};
+			Object.keys(map).forEach(k => { if (!list.some(e => e.baseId === k)) out[k] = map[k]; });
+			list.forEach(e => { out[e.baseId] = has(e.baseId) ? map[e.baseId] : e.choice; });
+			return list.filter(e => out[e.baseId] !== 'none').length > EVO_B_LIMIT ? null : out;
+		}
+		/** 選べない進化先か（条件が合わない・要るスキルを取っていない） */
+		function evoTargetOff(t) { return t.fit === 'no' || !!(t.missing && t.missing.length > 0); }
+		function evoBTargetOf(e) { return e.targets.find(x => x.fit !== 'no') || e.targets[0]; }
+		const EVO_B_FULL_REASON = EVO_B_LIMIT + 'つ選択済みのため選べません';
 		function evoSetChoices(map) {
 			const cur = (roster.evolutionChoices && typeof roster.evolutionChoices === 'object') ? Object.assign({}, roster.evolutionChoices) : {};
 			Object.assign(cur, map);
@@ -10507,7 +10526,7 @@
 				e.targets.forEach(t => {
 					const on = e.choice === t.id;
 					const ng = t.fit === 'no';                                  // 条件が合わない（赤字の語の強調はこのときだけ）
-					const off = ng || (t.missing && t.missing.length > 0);      // 選べない（要るスキルを取っていないものも含む。見た目・aria-disabled・ラジオの無効は同じ）
+					const off = evoTargetOff(t);      // 選べない（要るスキルを取っていないものも含む。見た目・aria-disabled・ラジオの無効は同じ）
 					const lab = infoEl('label', 'usd-evo-target' + (on ? ' usd-evo-target--on' : '') + (off ? ' usd-evo-target--off' : ''));
 					if (ng) lab.setAttribute('data-evo-ng', '1');
 					if (off) lab.setAttribute('aria-disabled', 'true');
@@ -10534,7 +10553,7 @@
 			box.setAttribute('data-usd-el', 'evo-blist');
 			list.forEach(e => {
 				const on = e.choice !== 'none';
-				const t = e.targets.find(x => x.fit !== 'no') || e.targets[0];
+				const t = evoBTargetOf(e);
 				const blocked = !on && full;   // 上限まで選んでいる間、選んでいない候補は選べない（無効。選択を外すと戻る）
 				const lab = infoEl('label', 'usd-evo-brow usd-evo-target' + (on ? ' usd-evo-target--on' : '') + (blocked ? ' usd-evo-target--off' : ''));
 				lab.setAttribute('data-usd-el', 'evo-brow');
@@ -10547,18 +10566,13 @@
 				inp.setAttribute('data-evo-key', 'b:' + e.baseId);
 				inp.addEventListener('click', (ev) => {
 					if (blocked) { ev.preventDefault(); return; }
-					// 候補すべてのキーを書く（選んだものは進化先の id、選んでいないものは 'none'）。候補の組が変わったとき、利用者の選択と既定を区別できる
-					const tgt = {};
-					list.forEach(x => {
-						const evolving = x.baseId === e.baseId ? !on : x.choice !== 'none';
-						tgt[x.baseId] = evolving ? (x.baseId === e.baseId ? t.id : x.choice) : 'none';
-					});
-					evoSetChoices(tgt);
+					const tgt = evoWritable({ [e.baseId]: on ? 'none' : t.id });
+					if (tgt) evoSetChoices(tgt);
 				});
 				lab.appendChild(inp);
 				const c = evoConditionText(t.id);
 				const txt = evoRowTextEl(t.id, null, '元: ' + getSkillName(e.baseId) + (c ? ' / ' + c : ''));
-				if (blocked) txt.appendChild(infoEl('span', 'usd-evo-sr', EVO_B_LIMIT + 'つ選択済みのため選べません'));   // 支援技術用（画面には出さない）
+				if (blocked) txt.appendChild(infoEl('span', 'usd-evo-sr', EVO_B_FULL_REASON));   // 支援技術用（画面には出さない）
 				lab.appendChild(txt);
 				box.appendChild(lab);
 			});
@@ -10749,21 +10763,28 @@
 
 		/** 合計を押して開く小窓の中身。出る条件があるものだけ、上から順に。 */
 		function fillSummaryInfo(body) {
+			const list = summaryInfoLines();
+			if (!list) { body.appendChild(infoEl('p', 'usd-info-desc--pending', 'Pt のデータを読み込めませんでした')); return; }
+			list.forEach(x => { const p = infoEl('p', '', x.text); p.setAttribute('data-usd-el', x.el); body.appendChild(p); });
+		}
+		/** その文。[{ text, el: 行の名前 }]。Pt のデータを読めていなければ null */
+		function summaryInfoLines() {
 			const res = computed();
 			const view = computePtView(res);
-			if (!view) { body.appendChild(infoEl('p', 'usd-info-desc--pending', 'Pt のデータを読み込めませんでした')); return; }
-			const pt = view.pt;
-			const line = (cls, text, el) => { const p = infoEl('p', cls, text); if (el) p.setAttribute('data-usd-el', el); body.appendChild(p); };
-			line('', '理論値（各スキルを最大のヒントLvで得た場合のスキルPt）', 'info-theory');
-			line('', 'ヒント ' + formatPtNumber(pt.subtotals.hint) + ' Pt／イベント ' + formatPtNumber(pt.subtotals.event) + ' Pt／育成ウマ娘 ' + formatPtNumber(pt.subtotals.uma) + ' Pt'
+			if (!view) return null;
+			const pt = view.pt, out = [];
+			const line = (text, el) => { out.push({ text: text, el: el }); };
+			line('理論値（各スキルを最大のヒントLvで得た場合のスキルPt）', 'info-theory');
+			line('ヒント ' + formatPtNumber(pt.subtotals.hint) + ' Pt／イベント ' + formatPtNumber(pt.subtotals.event) + ' Pt／育成ウマ娘 ' + formatPtNumber(pt.subtotals.uma) + ' Pt'
 				+ (pt.prevTotal > 0 ? '／下位 ' + formatPtNumber(pt.prevTotal) + ' Pt' : ''), 'info-subtotals');
 			const sel = resolvedFilter();
 			const keys = Object.keys(sel);
 			if (keys.length > 0) {
-				line('', '絞り込み中：' + keys.map(k => { const axis = TAG_AXES.find(a => a.key === k); return axis.label + ' ' + tagLabel(k, sel[k]); }).join('／'), 'info-filter');
+				line('絞り込み中：' + keys.map(k => { const axis = TAG_AXES.find(a => a.key === k); return axis.label + ' ' + tagLabel(k, sel[k]); }).join('／'), 'info-filter');
 			}
-			if (pt.allUnpricedCount > 0) line('', '（Pt未収録' + pt.allUnpricedCount + '種を除く）', 'info-unpriced');
-			if (res.circleCandidates && res.circleCandidates.size > 0) line('', '◎に上げると、○を取得したうえで◎を買う前提でPtを数えます', 'info-circle');
+			if (pt.allUnpricedCount > 0) line('（Pt未収録' + pt.allUnpricedCount + '種を除く）', 'info-unpriced');
+			if (res.circleCandidates && res.circleCandidates.size > 0) line('◎に上げると、○を取得したうえで◎を買う前提でPtを数えます', 'info-circle');
+			return out;
 		}
 
 		/** 育成ウマ娘の（i）の小窓の中身。 */
@@ -12224,7 +12245,65 @@
 				},
 				setSkillTaken: function (skillId, taken, opts) { withRosterUndoAll(opts, 'スキルの選択', () => { setSkillTaken(skillId, !!taken); render(); }); },
 				clearOffSkills: function (opts) { withRosterUndoAll(opts, 'スキルの選択', clearOffSkills); },
-				evoSetChoices: function (map, opts) { withRosterUndoAll(opts, '進化', () => evoSetChoices(map)); },
+				/** map は { 進化元の id: 進化先の id か 'none' }（変えるものだけ）。選べない進化先・シナリオの進化の3つ目は書かない（false） */
+				evoSetChoices: function (map, opts) {
+					const next = evoWritable(map);
+					if (!next) return false;
+					withRosterUndoAll(opts, '進化', () => evoSetChoices(next));
+					return true;
+				},
+				/**
+				 * 進化の画面に出す中身。データがまだ無ければ null。
+				 * { picked, max, alert: 確認が必要か, condition: 「レース: …」の文,
+				 *   a: [{ baseId, choice, targets: [{ id, on, off, line, desc, marks, missing }] }],
+				 *   b: { picked, limit, entries: [{ baseId, id: 進化先, on, off, reason: 選べない理由の文, line, desc }] } }
+				 * off は選べない。marks は、条件が合わないときだけ、合わない語の位置（{ lineRanges, descRanges, appended }）。missing は、要るのに取っていないスキルの id
+				 */
+				evoView: function () {
+					if (!evolutionReady() || !evoPlan) return null;
+					const list = evoBEntries(), full = list.filter(e => e.choice !== 'none').length;
+					return {
+						picked: evoPlan.count.a + evoPlan.count.b, max: evoMaxCount(), alert: !!evoPlan.b.alert, condition: evoConditionLine(),
+						a: evoAEntries().map(e => ({ baseId: e.baseId, choice: e.choice, targets: e.targets.map(t => {
+							const m = t.fit === 'no' ? evolutionNgMarksOf(t.id, resolvedFilter(), raceOfRoster(roster)) : null;
+							return { id: t.id, on: e.choice === t.id, off: evoTargetOff(t), line: m ? m.line : evoConditionText(t.id), desc: m ? m.desc : evoDescText(t.id),
+								marks: m ? { lineRanges: m.lineRanges, descRanges: m.descRanges, appended: m.appended } : null, missing: (t.missing || []).slice() };
+						}) })),
+						b: { picked: full, limit: EVO_B_LIMIT, entries: list.map(e => {
+							const on = e.choice !== 'none', id = on ? e.choice : evoBTargetOf(e).id, off = !on && full >= EVO_B_LIMIT;
+							return { baseId: e.baseId, id: id, on: on, off: off, reason: off ? EVO_B_FULL_REASON : '', line: evoConditionText(id), desc: evoDescText(id) };
+						}) }
+					};
+				},
+				/** シナリオの進化の候補を見せたときに呼ぶ（evoView の alert が消える）。書いたら true。「元に戻す」には積まない */
+				markEvoSeen: function () { const done = !!evoPlan && evoMarkBSeen(); if (done) render(); return done; },
+				/** 育成ウマ娘のイベントを見せたときに呼ぶ（条件つきのイベントの「未確認」が消える）。書いたら true。「元に戻す」には積まない */
+				markAcquireSeen: function () { const done = markAcquireSeen(); if (done) render(); return done; },
+				/** その列（育成ウマ娘・サポカ・シナリオ）のイベントの数。{ hasEvents, unsel: 未選択と未確認, picked: 結果を替えた数, acquired: 入手の段階を選んだ数 }。無い列は null */
+				memberInfo: function (memberKey) { const r = computed(), m = r.members.find(x => x.key === memberKey); return m ? memberColInfoOf(r, m) : null; },
+				/**
+				 * 選択肢しだいで得られるスキル（まだ得ていないもの）。[{ skillId, pt, base, hintLevel, from: [{ memberKey, eventKey, title: イベントの見出し, labels: [選択肢] }] }]
+				 * pt は、そのイベントで選んだとしたときの参考値（未収録・Pt のデータが無いときは null。base が 0 なら Pt 不要）
+				 */
+				unsureSkills: function () {
+					const res = computed(), view = computePtView(res);
+					const all = (res.events || []).concat(res.resultEvents || [], res.acquireEvents || []);
+					return res.visibleItems.filter(x => !x.sure).map(it => {
+						const x = view ? ptReferenceOf(view, it.skillId) : null, from = [];
+						res.sources.forEach(s => {
+							if (s.skillId !== it.skillId || from.some(f => f.memberKey === s.memberKey && f.eventKey === s.eventKey)) return;
+							const e = all.find(v => v.eventKey === s.eventKey && v.memberKey === s.memberKey) || all.find(v => v.eventKey === s.eventKey);
+							const gives = (e && e.choices || []).filter(c => (c.skills || []).some(k => k.skillId === it.skillId));
+							from.push({ memberKey: s.memberKey, eventKey: s.eventKey, title: e ? eventTitle(e) : '', labels: gives.map(c => c.label || '選択肢' + (c.index + 1)) });
+						});
+						return { skillId: it.skillId, pt: x && x.base !== null ? x.pt : null, base: x ? x.base : null, hintLevel: x ? x.hintLevel : null, from: from };
+					});
+				},
+				/** ①の合計の内訳（今の画面の合計を押した小窓と同じ文）。{ lines: [文], unknownLevelSkillIds: ヒントLvが不明で Lv0 として数えたもの }。Pt のデータが無ければ null */
+				ptBreakdown: function () {
+					const list = summaryInfoLines(), view = list && computePtView(computed());
+					return view ? { lines: list.map(x => x.text), unknownLevelSkillIds: view.pt.unknownLevelSkillIds.slice() } : null;
+				},
 				setPtSetting: function (key, value, opts) { withRosterUndoAll(opts, 'Ptの設定', () => { setPtSetting(key, value); render(); }); },
 				/** ◎の候補でない id・変わらない値は書かない（false） */
 				setCircleKept: function (skillId, keep) { return rosterOutsideSink.setCircleKept(skillId, keep); },
@@ -13921,6 +14000,12 @@
 				.concat(r.cuts.map(c => tierLabel(c.tier) + ' ' + fmt(c.own)));
 			line('合計 ＝ ' + parts.join(' ＋ '), 'info-total-formula');
 			line(r.cuts.map(c => tierLabel(c.tier) + 'まで ' + fmt(c.total)).join('／'), 'info-total-cumulative');
+		}
+		/** 小窓の中身を作る関数から、段落ごとの文だけを取り出す（画面には出さない） */
+		function popoverLines(fill) {
+			const box = global.document.createElement('div');
+			fill(box);
+			return Array.from(box.querySelectorAll('p')).map(p => ({ text: p.textContent, el: p.getAttribute('data-usd-el') || '' }));
 		}
 		function openPtTotalPopover(btn) {
 			openPopover({ key: 'pt-total:' + draftScopeKey, title: '必要スキルPtの合計', build: fillPtTotalInfo, btn: btn, opener: btn, refocus: '[data-usd-act="pt-total-help"]' });
@@ -16466,6 +16551,13 @@
 			};
 		}
 
+		/** 別の画面（js/pc/・js/sp/）からの操作のために、追加の小窓の状態だけをそろえる（小窓は開かない。次に開くときに、今の画面が作り直す） */
+		function pickerForOps(mode) {
+			picker.mode = PICKER_NOTICE_LABELS[mode] ? mode : 'filter';
+			picker.checked = new Set();
+			picker.excludeIds = editingSkillIds().slice();
+			picker.onAdd = pickerSinkFor(currentTarget(), 'list');
+		}
 		/**
 		 * 外で照合を済ませた行（スキルセットOCR）を、いま扱っている対象スキルセットへ足すモーダルを開く。
 		 * 対象は選択中のもの（テンプレート／ドラフト）。足した分は Undo に積める（受け皿は入口と同じ pickerSinkFor）。
@@ -17117,6 +17209,77 @@
 				},
 				/** 枚数・種類・固定・外すのあとも、今のピンが全部入る組が残るか。over は { count, typeMin, pinned, excludeCardId }（変えるものだけ）。false なら変えずに知らせる */
 				pinsSurvive: function (over, none) { return outsidePinsSurvive(over, Array.isArray(none) ? none : []); },
+				/** ②の合計の内訳（今の画面の合計を押した小窓「②の Pt」と同じ文の並び）。Pt のデータが無ければ null */
+				ptBreakdown: function () { return setSummaryOf(currentTarget()) ? popoverLines(fillFactorHelp).map(x => x.text) : null; },
+				/** Pt がマイナスの行を押した小窓と同じ文。[{ text, el: 'overlap-card' 由来の名前|'overlap-route' その下の行|'overlap-sum' 合計|'overlap-head2' ②の見出し|'overlap-calc' 差 }]。小窓の無い行は null */
+				overlapInfo: function (skillId) { return factorOverlapDetailOf(factorPtState(currentTarget()), skillId) ? popoverLines(body => fillFactorOverlapInfo(body, skillId)) : null; },
+				/** 追加の一覧でスキルを選べない理由。選べるなら ''。mode は addFound と同じ */
+				blockedReasonOf: function (skillId, mode) {
+					if (editingSkillIds().indexOf(skillId) !== -1) return '追加済み';
+					return isPickerBlocked(skillId) ? pickerShortReasonOf(skillId) : mode === 'filter' && pickerFilterBlockAxisOf(skillId) ? PICKER_PASSIVE_SHORT_REASONS[PICKER_RACE_REASON] : '';
+				},
+				/**
+				 * 今の追加の小窓で「追加」を押したのと同じように足す。mode は 'filter' 条件で検索・'search' テキストで検索・'paste' 貼り付け・'ocr' スクショで追加（知らせの名前になる）。
+				 * 選べないスキルは除く。2種以上なら知らせを出し、「元に戻す」に1回で積む。返り値は足したスキルの id
+				 */
+				addFound: function (mode, skillIds) {
+					const before = editingSkillIds().slice(), know = (id, i, a) => findSkill(id) && before.indexOf(id) === -1 && a.indexOf(id) === i;
+					pickerForOps(mode);
+					picker.checked = new Set((Array.isArray(skillIds) ? skillIds : []).filter(know).filter(id => !isPickerCheckBlocked(id)));
+					if (picker.checked.size === 0) return [];
+					addCheckedSkills();
+					return editingSkillIds().filter(id => before.indexOf(id) === -1);
+				},
+				/** 条件で検索。絞り込みは今の小窓と共通で、ページを開いているあいだ残る */
+				search: {
+					/** 使う前に1回呼ぶ。効果の段階・サポカ外の一覧を読み終わると終わる（読めなくても使える。そのぶんの切り替えが出ないだけ）。「〜除外」は既定に戻る */
+					open: function () {
+						pickerForOps('filter');
+						pickerLowOff = false;
+						pickerPosOff = true;
+						return Promise.all([ensureEquivalentsLoaded(), loadSkillEffectLevels(), nonSupportState.status === 'ok' ? null : loadNonSupportSkills()].map(p => Promise.resolve(p).catch(() => {})))
+							.then(() => { applyRosterHidden(); });
+					},
+					/**
+					 * いまの絞り込みと結果。
+					 * { axes: [{ key, label, hint, picked, options: [{ value, label, on }], distance: 距離の軸だけ { text, state, message } }],
+					 *   roster: ①の絞り込みの文（無ければ ''）, low: { label, on } か null, position: { label, on } か null（出さないときは null）,
+					 *   count: 足せる種類の数, rows: [{ id, name, blocked: 選べない理由（選べるなら ''） }] }
+					 */
+					view: function () {
+						pickerForOps('filter');
+						const rows = getPickerPoolRows().filter(r => !r.filterAxis), d = currentTargetDistance();
+						return {
+							axes: pickableAxes().map(a => ({
+								key: a.key, label: a.label, hint: axisRuleHint(a), picked: pickerFilters[a.key].length,
+								options: pickableOptions(a).map(o => ({ value: o.v, label: o.t, on: pickerFilters[a.key].indexOf(o.v) !== -1 })),
+								distance: a.targetDistance ? { text: pickerTargetDistanceText, state: d.state, message: d.message } : null
+							})),
+							roster: pickerRosterFilter ? rosterFilterSummaryOf(pickerRosterFilter.sel) : '',
+							low: skillEffectState.status === 'ok' ? { label: skillEffectState.lowMaxKey + '以下除外', on: pickerLowOff } : null,
+							position: pickerPosApplies() && positionSkillIds.size > 0 ? { label: POSITION_EXCLUDE_LABEL + '除外', on: pickerPosOff } : null,
+							count: rows.filter(r => !r.excluded).length,
+							rows: rows.map(r => ({ id: r.skill.id, name: r.skill.name, blocked: r.excluded ? pickerShortReasonOf(r.skill.id) : '' }))
+						};
+					},
+					/** 選択肢のオン・オフ。無い軸・選択肢は false */
+					set: function (axisKey, value, on) {
+						const axis = pickableAxes().find(a => a.key === axisKey);
+						if (!axis || !pickableOptions(axis).some(o => o.v === value)) return false;
+						const arr = pickerFilters[axisKey], i = arr.indexOf(value);
+						if (on && i === -1) arr.push(value);
+						if (!on && i !== -1) arr.splice(i, 1);
+						return true;
+					},
+					/** 目標のレースの距離（入れた字のまま） */
+					setDistance: function (text) { pickerTargetDistanceText = String(text === undefined || text === null ? '' : text); },
+					setLow: function (on) { pickerLowOff = !!on; },
+					setPosition: function (on) { pickerPosOff = !!on; },
+					/** 解除。axisKey を省くと全部 */
+					clear: function (axisKey) {
+						TAG_AXES.filter(a => axisKey === undefined || a.key === axisKey).forEach(a => { pickerFilters[a.key].length = 0; if (a.targetDistance) pickerTargetDistanceText = ''; });
+					}
+				},
 				getStylePlan: stylePlan,
 				setUsablePt: setUsablePt,
 				addSkill: enableFactorOffSkill,
@@ -17403,6 +17566,7 @@
 			get desc() { return skillDescState.map; },   // 説明文（id → 文）。読めていなければ null
 			computeRosterPt: computeRosterPt, computeFactorSetPt: computeFactorSetPt,
 			findUma: findUma, findCard: findCard, findSkill: findSkill, raceBlocksSkill: raceBlocksSkill,
+			isPositionSkill: function (id) { return positionSkillIds.has(id); },   // 位置の条件（中団・後方）のスキルか
 			rosterSkillResultOf: rosterSkillResultOf, visiblePartOf: visiblePartOf, cardTypeOf: cardTypeOf, isLowEffectSkill: isLowEffectSkill,
 			rosterFixedSureIdsOf: rosterFixedSureIdsOf, raceShortText: raceShortText, raceCondText: raceCondText, raceDateText: raceDateText,
 			loadSkillPtData: loadSkillPtData, loadSkillDescriptions: loadSkillDescriptions, loadSkillEvolutions: loadSkillEvolutions,
@@ -17635,6 +17799,7 @@
 
 		// 一括貼り付けテキストのマッチング（UIを持たない純粋なロジック）
 		matchPastedSkillText: matchPastedSkillText,
+		formatRowsSummary: formatRowsSummary,   // スクショで追加の要約の文（{ white, gold }）
 		// 「名前を入れて探す」の絞り込み。core 内のスキル選択パネルに加えて、
 		// 作業用ページ（card-event-input.html）からも使う（索引を二重に持たないため）。
 		findSkillsByNameFragment: findSkillsByNameFragment,

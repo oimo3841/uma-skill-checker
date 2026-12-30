@@ -157,8 +157,8 @@ export async function register178(env) {
 			assert(s.includes('<script src="js/ocr-pool.js?v=' + VER + '"></script>'), `T185(1) ${f} が ocr-pool.js を版 ${VER} で読む`);
 		}
 		const sp = read('special.html');
-		const sk = (/async function runSkillsetScreenshots[\s\S]*?\n\t\t}\n/.exec(sp) || [''])[0];
-		assert(sk.length > 0 && /Tesseract\.createWorker\(ocrEngineOptions\(\)\)/.test(sk) && !/UmaOcrPool/.test(sk), 'T185(1) スキルセットの OCR（runSkillsetScreenshots）は池を使わず今までどおり1本を作る');
+		const sk = (/async function readSkillsetScreenshots[\s\S]*?\n\t\t}\n/.exec(sp) || [''])[0];
+		assert(sk.length > 0 && /Tesseract\.createWorker\(ocrEngineOptions\(\)\)/.test(sk) && !/UmaOcrPool/.test(sk), 'T185(1) スキルセットの OCR（readSkillsetScreenshots）は池を使わず今までどおり1本を作る');
 		assert(!/UmaOcrPool/.test(read('js/skillset-ocr.js')), 'T185(1) skillset-ocr.js は池を使わない');
 		assert(jsErrors(errors).length === 0, 'T185(1) エラー0', errors.slice(0, 3));
 		await ctx.close();

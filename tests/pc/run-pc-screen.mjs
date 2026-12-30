@@ -5,6 +5,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
+import { closeNews } from './lib/news.mjs';
 
 const shots = (process.argv.find((a) => a.startsWith('--shots=')) || '').slice(8);
 const lock = acquireLock('tests/pc/run-pc-screen.mjs');
@@ -34,7 +35,7 @@ const isNew = (page) => page.evaluate(() => {
 	return document.documentElement.getAttribute('data-ui') === 'pc' && !!r && r.width === innerWidth && r.height === innerHeight && h.shadowRoot.querySelectorAll('.u-rail a').length === 3;
 });
 const oldShown = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); const h = document.getElementById('pc-root'); return !!e && e.getBoundingClientRect().height > 0 && (!h || getComputedStyle(h).display === 'none'); }, sel);
-const settle = (page) => page.waitForFunction(() => window.UmaPc && window.UmaPc.bridge && window.UmaPc.shell.root, null, { timeout: 30000 }).then(() => page.evaluate(() => window.UmaPc.bridge.ready())).then(() => page.waitForTimeout(200));
+const settle = (page) => page.waitForFunction(() => window.UmaPc && window.UmaPc.bridge && window.UmaPc.shell.root, null, { timeout: 30000 }).then(() => page.evaluate(() => window.UmaPc.bridge.ready())).then(() => closeNews(page)).then(() => page.waitForTimeout(200));
 const shot = async (page, name) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, name + '.png') }); } };
 
 try {

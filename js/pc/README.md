@@ -98,6 +98,13 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 - 結合画像（canvas）はページ側の関数が描くので、ここの色とは関係ない。
 - CSP のため、`style` 属性と `<style>` は使えるが、`onclick="…"` と `eval` は使わない（Deck では動かない）。
 
+**金スキルと進化スキルの色**：スキルの名前が出る所では、どこでも次の2つで見分ける（暗いときの値も入っている。`.dark` の規則は書かない）。
+
+```css
+.○○.gold { background: var(--row-gold-bg); box-shadow: inset 2px 0 0 var(--row-gold-line) }
+.○○.evo  { background: var(--row-evo-fill); box-shadow: inset 2px 0 0 var(--row-evo-line) }
+```
+
 ## 5. 枠（UmaPc.shell）
 
 | 名前 | 中身 |
@@ -109,6 +116,9 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 | `rail([{ id, icon, label, onClick, mark, title, disabled, on }])` | 左の列の、ツールの下のボタン（線で区切る）。もう一度呼ぶと全部入れ替わり、`[]` で消える。そのページのどの画面でも出たまま。`mark` は「β」などの小さい字、`title` は読み上げと説明、`on` は選んでいる印。PC版だけ。例：`rail([{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', onClick }, { id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む（βテスト）', onClick }])` |
 | `borrow(el, place)` | 今の画面の要素を、ページの CSS のまま囲いの中に見せる。返り値は返す関数。今の画面へ切り替わると自動で戻る |
 | `refreshAll(reason)` | 作ってある画面の全部へ refresh |
+
+**お知らせ**（UmaStar・UmaExam。PC版・スマホ版とも枠が全部受け持つ。画面の側で書くものは無い）：読んでいない新しいお知らせは、ページを開いてはじめの画面ができたあとに自動で開く。メニューの「お知らせ」は更新履歴のタブから開き、「お知らせ」のタブへ移れる。画像・文・日付・既読の記録は今の画面と同じもので、どちらで読んでも、もう一方では出ない。更新履歴だけを見て閉じたときは既読にしない。読んでいる途中で幅や新旧が替わったときは、替わった先でもう一度出す。
+**画面の検査は、始める前に `closeNews(page)`（`tests/pc/lib/news.mjs`）を呼ぶ。** 呼ばないと、開いたお知らせが画面をふさぐ日がある。
 
 この端末だけの表示の好みは `UmaPc.prefs.get(名前, 既定)`・`set(名前, 値)`（鍵は `uma-pc:名前`。名前は `umastar.xxx` のように画面の名前で始める）。
 
@@ -161,6 +171,10 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 | `addOutside({ cardIds, skillIds })` | オススメサポの「この編成を足す」。カードとスキルを1回の「元に戻す」で入れる。返り値は足したスキルの id（足せるスキルが無ければ `[]` で、カードも書かない） |
 | `await getStylePlan()` | 脚質オススメの中身。`{ ok:true, race, style, distLabel, noPlan, sections:[{ key, label, note, rows:[{ id, name, gray, reason, reasonText, defaultOn }] }], skip }` か `{ ok:false, message }`。足すときは `commitAddPlan('脚質オススメ', { add, …skip })` |
 | `setFactorCard(index, id)`・`clearFactorCard(index)` | 因子周回のサポカ。返り値は `''` か、入れられない理由の文 |
+| `addFound(mode, ids)` | 探して見つけたスキルをまとめて足す。`mode` は `'filter'`（条件で検索）・`'search'`（テキストで検索）・`'paste'`（貼り付け）・`'ocr'`（スクショ）。足せない id は除く。知らせと「元に戻す」は今の「追加」と同じものが出るので、画面で出さない。返り値は足した id |
+| `blockedReasonOf(id, mode)` | 選べない理由（`'追加済み'` など。選べるなら `''`） |
+| `ptBreakdown()` | ②の合計の内訳の文の配列（今の、合計を押した小窓と同じ文） |
+| `overlapInfo(id)` | Pt がマイナスの行の説明。`[{ text, el }]`（今の、その Pt を押した小窓と同じ文）。null の行は押せる見た目にしない |
 
 **「元に戻す」に積むとき**：`setInheritedUnique`・`setParentHintLevel`・`setFactorCard`・`clearFactorCard` と、下の `bridge.roster.ops` の `setUma`・`changeCards`・`setEventChoice`・`setSkillTaken`・`clearOffSkills`・`evoSetChoices`・`setPtSetting`・`setFilter` は、最後の引数に `{ undo:true }` を付ける（付けなければ積まない。返り値は同じ）。その操作で変わった項目が全部、1回で戻る。`setFactorCircleKept`・`setCircleKept`・`setResultPick`・`setAcquirePick` は、今の画面と同じで、付けなくてもいつも積む。
 
@@ -178,6 +192,65 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 | `setPtSetting(key, value)` | Pt の設定 |
 | `setFilter(axis, value, { undo:true })` | 絞り込み。`undo` を付けたときだけ「元に戻す」に積む |
 | `resetContent()` | ①を空にする（元に戻せる） |
+| `evoView()`・`markEvoSeen()` | 進化の画面の中身・見せたことの記録（下） |
+| `memberInfo(memberKey)`・`markAcquireSeen()` | その人の未選択の数など・条件つきのイベントを見せたことの記録（下） |
+| `unsureSkills()` | 選択肢しだいのスキル（下） |
+| `ptBreakdown()` | 合計の内訳。`{ lines: [今の「？」の小窓と同じ文], unknownLevelSkillIds: [ヒントLv が分からないスキルの id] }` |
+
+**選択肢・進化の見せ方**
+
+```js
+const ro = bridge.roster.ops, res = bridge.core.screen.rosterSkillResultOf(bridge.roster.getRoster());
+
+// 選択肢（出口は前からある）。e は res.events の1つ
+e.auto;                                        // 自動で選ばれているか（札「自動」を出す）
+c.label || '選択肢' + (c.index + 1);           // e.choices の1つの名前（番号）
+ro.setEventChoice(e.eventKey, e.chosen === c.index && !e.auto ? null : c.index, { undo: true });   // もう一度押したら未選択に戻す
+ro.setEventChoice(e.eventKey, null, { undo: true });                                              // 「未選択に戻す」
+
+// 未選択・未確認の数。memberKey は res.members の key。いない人は null
+ro.memberInfo(key).unsel;                      // 「!」に出す数（未選択＋見ていない条件つきのイベント）
+ro.markAcquireSeen();                          // イベントの画面を開いたときに呼ぶ。条件つきの分が消える（見ていないものは res.acquireEvents の unseen）
+
+// 選択肢しだいのスキル（表の△）
+ro.unsureSkills();                             // [{ skillId, from: [{ memberKey: 持ち主, eventKey, title, labels: ['選択肢1', …] }], base, pt, hintLevel }]。pt は参考値（合計に入れない）。base が null＝Pt 未収録・0＝Pt 不要
+
+// 進化
+const v = ro.evoView();                        // { picked, max, alert, condition, a: [{ baseId, choice, targets: [{ id, line, desc, on, off, marks, missing }] }], b: { limit, picked, entries: [{ baseId, id, line, desc, on, off, reason }] } }
+v.alert;                                       // 確認が必要（「！」を出す）。シナリオの進化を見せたら ro.markEvoSeen()
+const done = ro.evoSetChoices({ [baseId]: id }, { undo: true });   // 選ばないは 'none'
+```
+
+- 進化の `off` は選べないもの（灰にする）。衣装の進化は、`line`（条件の文）のうち `marks.lineRanges`（[始まり, 終わり] の並び）の所が合わない語。`missing` は、要るのに取っていないスキルの id。シナリオの進化は `reason` が理由の文。
+- `evoSetChoices` は、シナリオの3つ目と、選べない進化先を書かずに **false** を返す（前に選んだものが断りなく外れることは無い）。false のときは `reason` を知らせに出す。
+
+**条件で検索**（`bridge.sets.ops.search`）
+
+```js
+const s = bridge.sets.ops.search;
+await s.open();                                // 小窓を開くたびに呼ぶ（データを読み、既定の条件に戻す）
+const v = s.view();                            // { axes: [{ key, label, hint, options: [{ value, label, on }], picked, distance }], roster, low: { label, on }, position: { label, on }, count, rows: [{ id, name, blocked }] }
+s.set(axisKey, value, on); s.setDistance(text); s.setLow(on); s.setPosition(on); s.clear(axisKey);   // 変えたら view() を読み直す。clear() は全部
+bridge.sets.ops.addFound('filter', ids);       // まとめて追加。足したあとも view() を読み直す（blocked が「追加済み」になる）
+```
+
+- `distance` は距離の軸だけにある（`{ text, state, message }`）。`message` があれば欄の下に出す。`blocked` は選べない理由（空なら選べる）。`low`・`position` が null のときは、そのボタンを出さない。`position`（「中団・後方除外」）は脚質が逃げのときだけ出て、`open()` のあとは入っている。外した中身は `rows` に反映済みなので、画面で絞らない。
+
+**スクショで追加**（`bridge.screenshots`）
+
+```js
+const r = await bridge.screenshots.read(files, (text) => { … });   // text は進み具合の文。見本の画像は bridge.screenshots.guideImage・読んでいる途中は busy
+// null＝読んでいる途中か、画像が無い。{ error, rows, white, gold, summary, notes, unreadable }
+bridge.sets.ops.addFound('ocr', ids);
+```
+
+- `error` があれば知らせに出して終わる。`rows` は「貼り付けて追加」の `core.matchPastedSkillText` と同じ形なので、同じ画面で見せる。加えて `panelImage`（その行の切り出し）と `autoAccepted`（true の行だけ、はじめから選んでおく）が付く。
+- `summary` は行の上に出す要約の文。`notes` は読めなかった画像の知らせ（文の配列）。`unreadable` は字を読めなかったパネル（`panelImage` を並べて見せる）。
+- 時間がかかるので、読んでいるあいだは `UmaPc.lockSwitch(true)`。
+
+**読み替え辞書**（`bridge.dictionary`）：`text`（1行に「読み間違い = 正しい名前」）・`set(text)`（入力のたびに呼ぶ。保存も今の画面と同じ）・`count`・`status`（知らせの文）・`warn`（赤で出すか）。空にするのは `set('')`。
+
+**結合画像に色を付ける**：`await bridge.openStitchColor(setIdx)`。今の画面の「色を付ける」が、枠の上に画面いっぱいに開く（保存・色の組み合わせ・Esc も今のまま）。セットの番号は 0（親A）・1（親B）。結合画像が無いとき・作り直しが要るときは false（理由は知らせに出る）。閉じると今の画面の結合画像の `img` が差し替わるので、写しを出している画面は `src` を読み直す。
 
 **順位表（「オススメの組」と因子周回のオススメサポ）**：計算も入れる処理も今の小窓と同じ関数を通る。画面では計算しない。
 
@@ -198,7 +271,7 @@ bridge.sets.ops.addOutsideRank(ranks[i], checkedIds);            // 今の「追
 - ピンを押したとき：`core.outside.pinCheck(押したあとのピン)` が `ng` なら付けない。`ok` のほかは、付けてから `rankOutside({ prevPins: 押す前のピン, onPinNg })`。入らなければピンを戻し、`onPinNg()` を呼んで計算し直す。
 
 **bridge.core.screen**（計算とデータ。見本の `_x` と同じ名前）：
-`cardsWithSkill` `rosterPtInputsOf` `skillPtData` `desc` `computeRosterPt` `computeFactorSetPt` `findUma` `findCard` `findSkill` `raceBlocksSkill` `rosterSkillResultOf` `visiblePartOf` `cardTypeOf` `isLowEffectSkill` `rosterFixedSureIdsOf` `raceShortText` `raceCondText` `raceDateText` `loadSkillPtData` `loadSkillDescriptions` `loadSkillEvolutions` `loadRecommendedSkills` `loadNonSupportSkills` `loadExtraCatalog` `rec()` `non()` `evolutionPlanOfRoster` `raceConditionSkillIds` `resolve(roster)`
+`cardsWithSkill` `rosterPtInputsOf` `skillPtData` `desc` `computeRosterPt` `computeFactorSetPt` `findUma` `findCard` `findSkill` `raceBlocksSkill` `isPositionSkill`（位置の条件＝中団・後方のスキルか） `rosterSkillResultOf` `visiblePartOf` `cardTypeOf` `isLowEffectSkill` `rosterFixedSureIdsOf` `raceShortText` `raceCondText` `raceDateText` `loadSkillPtData` `loadSkillDescriptions` `loadSkillEvolutions` `loadRecommendedSkills` `loadNonSupportSkills` `loadExtraCatalog` `rec()` `non()` `evolutionPlanOfRoster` `raceConditionSkillIds` `resolve(roster)`
 
 **ほか**：`core.onChanged(fn)`（つなぎが受けているので、画面はふつう使わない）・`core.refreshFromSaved()`（部品の外で保存データを書いたあとに呼ぶ）・`core.performUndo()`・`core.onUndoChanged(fn)`・`core.outside.…`（レース・本育成編成なし・サポカ外など。レースは `setRace(row, { undo:true })` で「元に戻す」に積む）
 
@@ -222,12 +295,12 @@ node tests/pc/run-pc-tests.mjs
 
 `node tests/pc/run-pc-screen.mjs` は枠の画面の検査（3ページの入口だけ）。`test:visual` と同じロックを取るので、同時に1本だけ。
 `node tests/sp/run-sp-screen.mjs` はスマホ版の枠の画面の検査（13の大きさ・「戻る」・横めくり・知らせ）。同じロックを取る。
-`node tests/pc/run-pc-exits.mjs` は UmaStar の部品の出口（`sets.ops` など）の検査。同じロックを取る。
+`node tests/pc/run-pc-exits.mjs`・`run-pc-star-more.mjs` は UmaStar の部品の出口（`sets.ops` など）、`run-pc-news.mjs` はお知らせの検査。同じロックを取る。
 
 ## 9. 落とし穴
 
 - 今の画面は隠れている（`display:none`）ので、その要素の幅・高さは 0。大きさを測る処理を呼ばない。
-- 今の画面のお知らせの小窓は、隠れたまま開いていることがある。既読にしないために、キーは枠が止めている。
+- 今の画面のお知らせの小窓は、隠れたまま開いていることがある。既読にしないために、キーは枠が止めている。新しい画面でお知らせを読んで閉じると、隠れたほうも一緒に閉じる。
 - Deck の保存：親と `meta.settings` は、知らない項目も残して書き戻す（読んだものに `Object.assign` で重ねる）。文書の頭（`docHead`）は、今の部品が決まった項目だけを書くので、新しい項目を足しても残らない。
 - Deck の親を直す・消す（端末をまたいで同じ親と分かる印 `mark` と、消した記録 `gone` のため。どれも `bridge.core` の関数）：
   - 直すとき：中身を変える**前**に `touch(doc, 親)`。衣装・レースや周回のセット・脚質・持ち主のどれでも。

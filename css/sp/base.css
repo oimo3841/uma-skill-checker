@@ -21,6 +21,10 @@
 .pc.sp .pc-pop-head .x{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}
 .pc.sp .pc-pop-head{padding:0 4px 0 14px;flex:none}
 .pc.sp .pc-pop-body{padding:4px 10px calc(10px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.pc.sp .notice-tabs button,.pc.sp .notice-pager-btn,.pc.sp .pc-pop-foot .u-btn,.pc.sp .ulog-more{min-width:44px;height:44px}
+.pc.sp.low .notice-foot{flex-direction:row}
+.pc.sp.low .notice-foot .u-btn{flex:1}
+.pc.sp .pc-pop-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 .sp-li{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 10px;border-bottom:1px solid var(--color-hairline);font-weight:700;color:var(--color-ink);text-decoration:none}
 .sp-li svg{width:20px;height:20px;flex:none}
 .sp-li.cur{background:var(--color-selected);color:var(--color-selected-ink)}

@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
+import { closeNews } from './lib/news.mjs';
 
 const lock = acquireLock('tests/pc/run-pc-exits.mjs');
 if (!lock.ok) { console.error('ほかの画面の検査が動いています: ' + describeHolder(lock.holder)); process.exit(2); }
@@ -21,6 +22,7 @@ try {
 	await page.goto(server.base + '/special.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => window.UmaPc && UmaPc.bridge && UmaPc.shell.root, null, { timeout: 30000 });
 	await page.evaluate(() => UmaPc.bridge.ready());
+	await closeNews(page);
 
 	// 使えるPt（下書き → 名前を付けて保存 → 複製 → 書き出しと取り込み）
 	const pt = await page.evaluate(() => {
