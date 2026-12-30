@@ -11,7 +11,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-30a';
+	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-30b';
 
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
@@ -139,35 +139,6 @@
 		'.usd-out-typesum { margin: var(--uma-sp-2) 0 0; text-align: right; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); }',
 		'.usd-out-infeasible span { display: block; }',
 		// 「絞り込み ▾」の選択欄: 上に「？」と「すべて解除」、軸ごとに1行（軸名＋チップ）。中だけスクロール（共有の小窓の本文）
-		'.usd-roster-umarow .usd-roster-setpick { flex: none; white-space: nowrap; }',
-		'.usd-rank-sort { display: grid; grid-template-columns: 1fr 1fr; gap: var(--uma-sp-1-5); margin: var(--uma-sp-1-5) 0; }',
-		'.usd-rank-sort .usd-out-segbtn { min-height: 36px; }',
-		'.usd-rank { margin-bottom: var(--uma-sp-2); color: var(--uma-text-heading); }',
-		'.usd-rank-common { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: var(--uma-fs-xs); }',
-		'.usd-rank-common > span { color: var(--uma-text-subtle); }',
-		'.usd-rank-table { width: 100%; table-layout: fixed; border-collapse: collapse; }',
-		'.usd-rank-table col:not(.usd-rank-c0) { width: 38px; }',
-		'@media (min-width: 480px) { .usd-rank-table col:not(.usd-rank-c0) { width: 60px; } }',
-		'.usd-rank-table th, .usd-rank-table td { padding: 0; border-bottom: 1px solid var(--uma-border); text-align: center; }',
-		'.usd-rank-table th:first-child { text-align: left; font-size: 11px; font-weight: 500; }',
-		'.usd-rank-table td, .usd-rank-table thead th:not(:first-child) { border-left: 1px solid var(--uma-border); }',
-		'.usd-rank-table thead th { border-bottom: 2px solid var(--uma-border-strong); }',
-		'.usd-rank-table thead button { width: 100%; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: var(--uma-fs-sm); font-weight: 700; cursor: pointer; }',
-		'.usd-rank-table .is-on { background: var(--uma-surface-muted); }',
-		'.usd-rank-table thead th.is-on { box-shadow: inset 0 3px 0 var(--uma-text-heading); }',
-		'.usd-rank-v td { height: 22px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }',
-		'.usd-rank-training > * { height: 20px; font-size: 10.5px; color: var(--uma-text-subtle); border-bottom: 2px solid var(--uma-border-strong); }',
-		'.usd-rank-card > * { height: 34px; }',
-		'.usd-rank-mark { display: inline-block; width: 16px; height: 16px; vertical-align: middle; background: #888780; }',
-		'.usd-rank-mark[data-type="1"] { background: #3d8fe0; } .usd-rank-mark[data-type="2"] { background: #ec6a2c; } .usd-rank-mark[data-type="3"] { background: #f0a21c; }',
-		'.usd-rank-mark[data-type="4"] { background: #ee4a6e; } .usd-rank-mark[data-type="5"] { background: #2aa56a; } .usd-rank-mark[data-type="6"] { background: #c9a227; }',
-		'.usd-rank-wait { font-size: 11px; color: var(--uma-text-subtle); }',
-		'.usd-rank-name { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; min-height: 26px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }',
-		'.usd-rank-ico { position: relative; flex: none; width: 28px; height: 20px; }',
-		'.usd-rank-ico .usd-card-ico--type { width: 20px; height: 20px; }',
-		'.usd-rank-ico .usd-card-ico--rarity { position: absolute; right: 0; bottom: -4px; width: 16px; height: 16px; }',
-		'.usd-rank-chara { min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }',
-		'.usd-rank-chara small { display: block; font-size: 9px; color: var(--uma-text-subtle); }',
 		'.usd-out-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--uma-sp-1-5); align-content: start; min-height: 120px; margin-bottom: var(--uma-sp-1-5); }',
 		'.usd-out-cards--excl { min-height: 0; margin: 0 0 var(--uma-sp-1-5); }',
 		// 結果のカードが無いとき: カードの欄とチェックリストの高さを取らない（空白を出さない）

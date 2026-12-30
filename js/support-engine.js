@@ -10,7 +10,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const SUPPORT_ENGINE_JS_VERSION = '2026-12-30b';
+	const SUPPORT_ENGINE_JS_VERSION = '2026-12-31a';
 
 	const OUTSIDE_FRIEND_TYPE = 6;          // 種類の番号（友人・グループ）
 	const OUTSIDE_FRIEND_MAX = 1;           // 友人は1枚まで

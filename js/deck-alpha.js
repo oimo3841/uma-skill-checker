@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-30e';
+	const DECK_ALPHA_JS_VERSION = '2026-12-31a';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -803,19 +803,15 @@
 	let supRun = 0;
 	/* 出している結果（keep のときは計算し直さずに出す。「対象から外す」は「再計算」を押すまで組に反映しない）と、押したばかりのピン */
 	let supLast = null, supKeep = false, supNewPin = null;
-	const SUP_RANKS = 5;
-	/** 1つの選び方の順位。done は、5位まで出たか、条件を満たす次の組が無い */
-	const supSide = (first) => ({ ranks: first ? [first] : [], sel: 0, done: !first || !first.cards.length, busy: false });
-	/** 2つの選び方（種類数・効率）の1位を計算する。条件を満たす組が無ければ、その側の順位は空 */
+	/** 2つの選び方（種類数・効率）の組を計算する。条件を満たす組が無ければ、その側は null */
 	async function supSolve() {
 		await window.DeckAlphaSupport.load();
 		const rows = covRows(), cov = new Set(covered(rows).map((s) => s.id)), at = supList('supAt'), off = new Set(supList('supOff'));
 		const miss = rows.filter((s) => !cov.has(s.id) && !off.has(s.id) && !window.DeckAlphaSupport.excludes(s.id, at)).map((s) => s.id);
 		const req = { miss, all: rows.map((s) => s.id), count: supN(), excluded: supEx(), typeMin: supTy(), fixed: supList('supFix'), pins: supList('supPin') };
-		req.rankEff = K.EFF;
 		const kind = await window.DeckAlphaSupport.solve(req);
 		const eff = await window.DeckAlphaSupport.solve({ ...req, eff: K.EFF });
-		return { miss, req, kind: supSide(kind), eff: supSide(eff) };
+		return { miss, kind, eff };
 	}
 	/** 計算して小窓を出す。計算の間に閉じた・別の小窓へ移った・もう一度計算し始めたときは、出さない。focusSel は描き直したあとにフォーカスを置く所 */
 	async function supSheet(focusSel) {
@@ -828,80 +824,29 @@
 		// 押したばかりのピンが入らないときは、付けない
 		if (supNewPin) {
 			const pin = supNewPin; supNewPin = null;
-			if (!data.kind.ranks.length && supList('supPin').includes(pin)) { supToggle('supPin', pin); toast('条件を満たすサポカの組がありません'); return supSheet(focusSel); }
+			if (!data.kind && supList('supPin').includes(pin)) { supToggle('supPin', pin); toast('条件を満たすサポカの組がありません'); return supSheet(focusSel); }
 		}
 		supLast = data;
 		supRender(data, focusSel, first);
 	}
-	/** 順位表の印（種類のアイコン。SR だけ、レアリティを重ねる） */
-	const supMark = (c) => '<span class="supic">' + supImg('type', SUP_ICON[c.typeOrder], c.type) + (c.rarity === 'SR' ? supImg('rarity', 'sr', 'SR') : '') + '</span>';
-	/** 順位表: サポカを行、順位を列にする。全部の組に入るサポカは、表の上にまとめる */
-	function supTable(side, missN) {
-		if (!side.ranks.length) return '<p class="supnone">条件を満たすサポカの組がありません</p>';
-		const sets = side.ranks.map((x) => x.fixed.concat(x.cards)), byId = new Map(), count = new Map();
-		sets.forEach((set) => set.forEach((c) => { byId.set(c.id, c); count.set(c.id, (count.get(c.id) || 0) + 1); }));
-		const common = [...count.keys()].filter((id) => sets.length > 1 && count.get(id) === sets.length), rows = [...count.keys()].filter((id) => !common.includes(id));
-		const names = [...byId.values()].map((c) => c.chara), twice = new Set(names.filter((n, i) => names.indexOf(n) !== i));
-		const on = (i) => (i === side.sel ? ' class="on"' : ''), cells = (fn) => sets.map((set, i) => '<td data-rank="' + i + '"' + on(i) + '>' + fn(set, i) + '</td>').join('');
-		const name = (c) => '<button type="button" class="supnm" data-card="' + c.id + '" aria-label="' + supCard(c) + '">' + supMark(c) + '<span>' + K.esc(c.chara) + (twice.has(c.chara) ? '<small>' + K.esc(c.title) + '</small>' : '') + '</span></button>';
-		const wait = side.done ? 0 : SUP_RANKS - sets.length, blank = wait > 0 ? '<td class="supwait" colspan="' + wait + '"></td>' : '';
-		return (common.length ? '<div class="supcom"><span>どの組にも</span>' + common.map((id) => name(byId.get(id))).join('') + '</div>' : '') +
-			'<table class="suprank"><colgroup><col class="c0">' + '<col>'.repeat(sets.length + wait) + '</colgroup><thead><tr><th></th>' +
-			sets.map((_, i) => '<th' + on(i) + '><button type="button" data-rank="' + i + '" aria-pressed="' + (i === side.sel) + '">' + (i + 1) + '位</button></th>').join('') + (wait > 0 ? '<th class="supwait" colspan="' + wait + '">計算中…</th>' : '') + '</tr></thead><tbody>' +
-			'<tr class="supv"><th>種類<small>／' + missN + '</small></th>' + cells((_, i) => side.ranks[i].got) + blank + '</tr>' +
-			'<tr class="supv"><th>効率</th>' + cells((set) => effSum(set.flatMap((c) => c.add))) + blank + '</tr>' +
-			'<tr class="suptr"><th>トレーニング性能</th><td colspan="' + (sets.length + wait) + '">Coming Soon</td></tr>' +
-			rows.map((id) => '<tr class="supcr"><th>' + name(byId.get(id)) + '</th>' + cells((set) => (set.some((c) => c.id === id) ? '<i class="supt' + byId.get(id).typeOrder + '" role="img" aria-label="入る"></i>' : '')) + blank + '</tr>').join('') +
-			'</tbody></table>';
-	}
-	const supPicked = (r) => (r ? r.fixed.concat(r.cards) : []);
-	const supNow = (r) => ({ cards: supPicked(r).map((c) => c.id), skills: [...new Set(supPicked(r).flatMap((c) => c.skills))] });
-	const supKey = (x) => x.cards.slice().sort().join() + '/' + x.skills.slice().sort().join();
-	/** 2位以下を1つずつ出す。小窓を閉じた・移った・選び方を替えたら止めて、次に出したときに続きから */
-	async function supFill(data, by) {
-		const side = data[by], run = supRun, view = curView;
-		if (side.done || side.busy) return;
-		side.busy = true;
-		while (!side.done) {
-			await new Promise((done) => setTimeout(done, 0));
-			if (run !== supRun || curView !== view || (supEff() ? 'eff' : 'kind') !== by) break;
-			const held = (r) => new Set(r.fixed.map((c) => c.id));
-			let next = null;
-			try { next = await window.DeckAlphaSupport.solve({ ...data.req, eff: by === 'eff' ? K.EFF : undefined, avoid: side.ranks.map((r) => r.cards.map((c) => c.id).filter((id) => !held(r).has(id))) }); } catch (e) { side.done = true; }
-			if (next && next.cards.length) side.ranks.push(next); else side.done = true;
-			if (side.ranks.length >= SUP_RANKS) side.done = true;
-			if (run !== supRun || curView !== view || (supEff() ? 'eff' : 'kind') !== by) break;
-			const box = $('#supTable');
-			if (box) {
-				const at = document.activeElement, keep = at && box.contains(at) ? (at.dataset.rank !== undefined ? '[data-rank="' + at.dataset.rank + '"]' : '[data-card="' + at.dataset.card + '"]') : null;
-				box.innerHTML = supTable(side, data.miss.length); supBindTable(data);
-				if (keep) { const el = box.querySelector('button' + keep); if (el) el.focus(); }
-			}
-		}
-		side.busy = false;
-	}
-	function supBindTable(data) {
-		const by = supEff() ? 'eff' : 'kind';
-		$('#supTable').querySelectorAll('[data-rank]').forEach((b) => { b.onclick = () => { data[by].sel = +b.dataset.rank; supRender(data, '#supTable button[data-rank="' + b.dataset.rank + '"]'); }; });
-		$('#supTable').querySelectorAll('[data-card]').forEach((b) => { b.onclick = () => { supKeep = true; nav(() => supCardSheet(b.dataset.card)); }; });
-	}
-	function supRender(data, focusSel, first) {
-		const { miss } = data, by = supEff() ? 'eff' : 'kind', side = data[by];
-		const r = side.ranks[side.sel] || null, top = $('#sheet').scrollTop, n = supN();
-		const picked = supPicked(r), now = supNow(r);
-		const same = !!supOn() && supKey(supOn()) === supKey(now);
+	function supRender({ miss, kind, eff }, focusSel, first) {
+		const r = supEff() ? eff : kind, top = $('#sheet').scrollTop, n = supN();
+		const picked = r ? r.fixed.concat(r.cards) : [];
+		const now = { cards: picked.map((c) => c.id), skills: [...new Set(picked.flatMap((c) => c.skills))] };
+		const key = (x) => x.cards.slice().sort().join() + '/' + x.skills.slice().sort().join();
+		const same = !!supOn() && key(supOn()) === key(now);
 		const exCards = supEx().filter(window.DeckAlphaSupport.card), offs = supList('supOff'), at = supList('supAt'), tyN = Object.values(supTy()).reduce((a, b) => a + b, 0);
-		const sort = (v, label) => '<button type="button" class="supset" data-by="' + v + '" aria-pressed="' + (by === v) + '">' + label + '</button>';
+		const got = (x) => (x ? x.got + '/' + miss.length + '種' : '—'), sum = (x) => (x ? '効率' + effSum(x.fixed.concat(x.cards).flatMap((c) => c.add)) : '');
+		const tile = (by, label, x) => '<button type="button" class="supset" data-by="' + by + '" aria-pressed="' + (supEff() === (by === 'eff')) + '"><span>' + label + '</span><b>' + (by === 'eff' ? sum(x) || '—' : got(x)) + '</b><small>' + (by === 'eff' ? got(x) : sum(x)) + '</small></button>';
 		const row = (c, held) => '<div class="supc"><div class="supm">' + supIcon(c) + '<button type="button" class="supo" data-card="' + c.id + '">' + supName(c) + '<span class="supg">' + (supEff() ? '＋' + effSum(c.add) + '<small>' + c.add.length + '種</small>' : '＋' + c.add.length + '種<small>' + effSum(c.add) + '</small>') + '</span></button><span class="sups">' + supSks(c.add) + '</span></div>' +
 			'<button type="button" class="supx" data-' + (held ? 'unfix' : 'x') + '="' + c.id + '" aria-label="' + supCard(c) + (held ? 'の指定を外す' : 'を除外') + '" title="' + (held ? '指定を外す' : '除外') + '">×</button></div>';
 		let slots = '';
 		for (let i = (r ? r.fixed.length : 0) + n; i < 6; i++) slots += '<button type="button" class="supslot" data-pick><span>' + (i + 1) + '</span>サポカを選ぶ</button>';
 		openSheet('<h2 id="sheetTitle" class="suph"><span>オススメサポ</span><button type="button" class="suphelp" data-help aria-label="オススメサポの説明">?</button></h2>' +
+			'<div class="supsets" role="group" aria-label="選び方">' + tile('kind', '種類数で選んだ組', kind) + tile('eff', '効率で選んだ組', eff) + '</div>' +
 			'<div class="suptools"><button type="button" class="btn supat" data-at>除外：' + (SUP_ATTRS.filter((a) => at.includes(a[0])).map((a) => a[1]).join('・') || 'なし') + ' ▾</button><button type="button" class="btn" data-ty>種類' + (tyN ? ' ' + tyN : '') + ' ▾</button>' +
 			'<select class="sel" id="supN" aria-label="枚数">' + [1, 2, 3, 4, 5, 6].map((v) => '<option value="' + v + '"' + (v === n ? ' selected' : '') + '>' + v + '枚</option>').join('') + '</select></div>' +
-			'<div class="supsets" role="group" aria-label="並び順">' + sort('kind', '種類数順') + sort('eff', '効率順') + '</div>' +
-			'<div id="supTable">' + supTable(side, miss.length) + '</div>' +
-			(r ? '<div class="supl">' + r.fixed.map((c) => row(c, true)).join('') + r.cards.map((c) => row(c, false)).join('') + slots + '</div>' : '') +
+			(r ? '<div class="supl">' + r.fixed.map((c) => row(c, true)).join('') + r.cards.map((c) => row(c, false)).join('') + slots + '</div>' : '<p class="supnone">条件を満たすサポカの組がありません</p>') +
 			'<div class="suppins"><button type="button" class="btn supfind" data-find aria-label="スキルを探してピン止め" title="スキルを探してピン止め"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></svg></button>' +
 			supList('supPin').map((id) => '<button type="button" class="btn suppin" data-unpin="' + id + '" aria-label="' + K.esc(K.skill(id).name) + 'のピン止めを外す">📌' + K.esc(K.skill(id).name) + ' ×</button>').join('') +
 			(exCards.length + offs.length ? '<button type="button" class="btn supexb" data-ex>除外中 ' + (exCards.length + offs.length) + '</button>' : '') + '</div>' +
@@ -913,17 +858,15 @@
 		const redo = (sel) => supSheet(sel);
 		on('[data-x]', (b, i) => { supToggle('supEx', b.dataset.x); redo('.supc:nth-child(' + (i + 1) + ') .supx'); });
 		on('[data-unfix]', (b) => { supToggle('supFix', b.dataset.unfix); redo('[data-pick]'); });
-		on('[data-by]', (b) => { supSet('supBy', b.dataset.by); supRender(data, '[data-by="' + b.dataset.by + '"]'); });
+		on('[data-by]', (b) => { supSet('supBy', b.dataset.by); supRender(supLast, '[data-by="' + b.dataset.by + '"]'); });
 		$('#supN').onchange = (e) => { supSet('supN', +e.target.value); redo('#supN'); };
 		on('[data-on]', () => apply(now)); on('[data-off]', () => apply(null));
 		on('[data-recalc]', () => redo('[data-recalc]'));
 		on('[data-unpin]', (b) => { supToggle('supPin', b.dataset.unpin); redo('[data-find]'); });
 		const sub = (fn) => { supKeep = false; nav(fn); };
 		on('[data-ex]', () => sub(supExSheet)); on('[data-at]', () => sub(supAttrSheet)); on('[data-ty]', () => sub(supTypeSheet)); on('[data-find]', () => sub(supFindSheet)); on('[data-pick]', () => sub(supPickSheet));
-		on('[data-help]', () => { supKeep = true; nav(supHelpSheet); }); on('.supl [data-card]', (b) => { supKeep = true; nav(() => supCardSheet(b.dataset.card)); }); on('[data-sk]', (b) => { supKeep = true; nav(() => supSkillSheet(b.dataset.sk)); });
-		supBindTable(data);
+		on('[data-help]', () => { supKeep = true; nav(supHelpSheet); }); on('[data-card]', (b) => { supKeep = true; nav(() => supCardSheet(b.dataset.card)); }); on('[data-sk]', (b) => { supKeep = true; nav(() => supSkillSheet(b.dataset.sk)); });
 		bindClose();
-		supFill(data, by);
 	}
 	const SUP_CLOSE = '<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>';
 	/** オススメサポの中から開く小窓（「戻る」で戻る） */

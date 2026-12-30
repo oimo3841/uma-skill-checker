@@ -9,7 +9,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SUPPORT_JS_VERSION = '2026-12-30b';
+	const DECK_ALPHA_SUPPORT_JS_VERSION = '2026-12-31a';
 	const E = window.UmaSupportEngine;
 	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'uma-skill-deck-skills.json', 'data/extended-skills.json', 'data/skill-effect-levels.json', 'data/skill-descriptions.json'];
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
@@ -79,7 +79,8 @@
 	async function solve({ miss, all, count, excluded, eff, rankEff, typeMin, fixed, pins, avoid }) {
 		// 効率は小数第3位まであるので、1000倍の整数で比べる
 		const thousand = (map, id) => Math.round(((map && map[id]) || 0) * 1000);
-		const weight = eff ? (id) => thousand(eff, id) * 1000 + 1 : (id) => 1e7 + thousand(rankEff, id);
+		// rankEff が無いとき（今の画面）は、同点の並びを決めない
+		const weight = !rankEff ? (id) => thousand(eff, id) : eff ? (id) => thousand(eff, id) * 1000 + 1 : (id) => 1e7 + thousand(rankEff, id);
 		const lower = !!(avoid && avoid.length);
 		const { list, byId } = await load();
 		const W = Math.max(1, Math.ceil(miss.length / 32)), idx = new Map(miss.map((id, i) => [id, i]));
@@ -100,7 +101,7 @@
 		// 種類の指定を満たすためだけのカードもあるので、指定した種類は、何も埋めなくても残す
 		// 2位以下は、同じキャラクターの別のカードどうしでは落とさない（上の順位で使ったカードの代わりになるものが消えるため）
 		const groups = [...byChara.keys()].sort().map((key) => ({ key, options: (lower ? byChara.get(key) : E.outsidePareto(byChara.get(key), canDom)).filter((o) => E.outsideMaskPop(o.m) > 0 || (typeMin && typeMin[o.type])) })).filter((g) => g.options.length);
-		const cons = { friendType: E.OUTSIDE_FRIEND_TYPE, friendMax: E.OUTSIDE_FRIEND_MAX, typeMin: typeMin || {}, weights: miss.map(weight), bases: [mk(held.flatMap((c) => c.skills))] };
+		const cons = { friendType: E.OUTSIDE_FRIEND_TYPE, friendMax: E.OUTSIDE_FRIEND_MAX, typeMin: typeMin || {}, weights: eff || rankEff ? miss.map(weight) : null, bases: [mk(held.flatMap((c) => c.skills))] };
 		if (lower) { cons.avoid = avoid.map((ids) => new Set(ids)); cons.maxShare = Math.max(0, count - 2); }
 		const req = (pins || []).filter((id) => idx.has(id));
 		if (req.length) cons.req = mk(req);

@@ -1,5 +1,6 @@
 // UmaStar の部品の出口（sets.ops・roster.ops・core.outside）を、新しい画面の側から呼ぶ検査。使い方: node tests/pc/run-pc-exits.mjs
 // 部品はブラウザの中でしか作れないので、run-pc-tests.mjs でなくここで見る。test:visual と同じロックを取る（同時に1本だけ）。
+import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
@@ -155,24 +156,9 @@ try {
 		return getComputedStyle(el).webkitTextStrokeWidth;
 	});
 	check(icons === '0px', 'UmaStar の左の帯の字に、ふちは付かない', icons);
-	// 順位表（本育成編成の「オススメの組」・因子周回）。今の画面の小窓の表と比べる
+	// 順位表（本育成編成の「オススメの組」・因子周回）。今の画面にも表があった版（45d7339）の、小窓の表の値（rank-expected.json）と比べる。data/ を変えて違ったら、差がデータの分だけかを見て書き直す
 	await page.evaluate(() => {
-		const wait = async (f) => { const t = Date.now(); while (!f()) { if (Date.now() - t > 120000) throw new Error('順位表が終わらない'); await new Promise((r) => setTimeout(r, 50)); } };
-		const num = (d) => Number(d.textContent.replace(/,/g, ''));
 		window.__rk = {
-			/** 今の小窓の順位表を読む */
-			async table(kind, sort) {
-				const { roster } = UmaPc.bridge, at = '[data-usd-el="' + (kind === 'set' ? 'setpick-modal' : 'outside-modal') + '"]', q = (x) => document.querySelector(at + ' ' + x);
-				document.querySelector('[data-usd-act="' + (kind === 'set' ? 'pick-set' : 'outside-open') + '"]').click();
-				const done = () => wait(() => q('.usd-rank-table') && !q('.usd-rank-wait') && q('.usd-rank-v td'));
-				await done();
-				if (q('[data-sort="' + sort + '"]').getAttribute('aria-pressed') !== 'true') { q('[data-sort="' + sort + '"]').click(); await done(); }
-				const t = q('.usd-rank-table'), v = [...t.querySelectorAll('.usd-rank-v')].map((r) => [...r.querySelectorAll('td')].map(num));
-				const common = [...document.querySelectorAll(at + ' .usd-rank-common [data-card-id]')].map((b) => b.dataset.cardId), sets = v[0].map(() => common.slice());
-				t.querySelectorAll('.usd-rank-card').forEach((r) => [...r.querySelectorAll('td')].forEach((d, i) => { if (d.querySelector('.usd-rank-mark')) sets[i].push(r.querySelector('[data-card-id]').dataset.cardId); }));
-				q('[data-usd-act="' + (kind === 'set' ? 'setpick-close' : 'outside-close') + '"]').click();
-				return v[0].map((k, i) => [k, v[1][i], sets[i].sort().join()]);
-			},
 			/** 出口で計算する */
 			async exit(kind, sort) {
 				const { roster, sets } = UmaPc.bridge, seen = [];
@@ -183,7 +169,8 @@ try {
 			}
 		};
 	});
-	const rk = (kind, sort) => page.evaluate(async ([k, s]) => ({ ui: await __rk.table(k, s), ex: await __rk.exit(k, s) }), [kind, sort]);
+	const ranked = JSON.parse(fs.readFileSync(new URL('./rank-expected.json', import.meta.url), 'utf8'));
+	const rk = (kind, sort) => page.evaluate(async ([k, s]) => ({ ex: await __rk.exit(k, s) }), [kind, sort]);
 	for (const cond of ['空の編成', '育成ウマ娘とサポカとスキルのある編成']) {
 		await page.evaluate(async (full) => {
 			const { core, roster, sets } = UmaPc.bridge;
@@ -202,7 +189,7 @@ try {
 		if (cond !== '空の編成') check(await page.evaluate(() => __rk.added === 5 && UmaPc.bridge.roster.getRoster().cardIds.filter(Boolean).length === 6 && !!UmaPc.bridge.roster.getRoster().umaId), '順位表：試す編成に、育成ウマ娘・サポカ6枚・スキル5つが入っている');
 		for (const sort of ['kinds', 'pt']) for (const kind of ['set', 'factor']) {
 			const x = await rk(kind, sort), name = '順位表：' + (kind === 'set' ? 'オススメの組' : '因子周回') + '・' + (sort === 'pt' ? 'Pt順' : '種類数順') + '・' + cond;
-			check(x.ui.length === 5 && same(x.ui, x.ex.rows), name + 'が、今の画面の表と同じ', x);
+			check(same(ranked[cond + '/' + kind + '/' + sort], x.ex.rows), name + 'が、前の画面の表と同じ', x);
 			check(same(x.ex.seen, [1, 2, 3, 4, 5]) && x.ex.done && x.ex.training, name + '：1組ずつ届く', x.ex);
 		}
 	}
