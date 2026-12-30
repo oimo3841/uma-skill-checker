@@ -1,0 +1,210 @@
+/* js/pc/import/view.js — 画像を選ぶ・読み取る・結合画像の、画面の部品。UmaExam の画面と UmaStar の③が使う。
+ * どの部品も「置き場の要素を渡すと中身を作り、描き直す関数を返す」形。
+ */
+(function () {
+	'use strict';
+	const UmaPc = window.UmaPc;
+	const imp = UmaPc.imp = UmaPc.imp || {};
+	const view = imp.view = {};
+
+	/** タグ名・属性・中身（文字列か要素）から要素を作る */
+	const h = view.h = function (tag, attrs) {
+		const el = document.createElement(tag);
+		Object.keys(attrs || {}).forEach((k) => {
+			const v = attrs[k];
+			if (v === null || v === undefined || v === false) return;
+			if (k === 'class') el.className = v;
+			else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+			else el.setAttribute(k, v === true ? '' : v);
+		});
+		for (let i = 2; i < arguments.length; i++) {
+			[].concat(arguments[i]).forEach((c) => { if (c !== null && c !== undefined && c !== false) el.append(c); });
+		}
+		return el;
+	};
+
+	view.button = function (text, cls, onClick, attrs) {
+		return h('button', Object.assign({ type: 'button', class: cls, onclick: onClick }, attrs || {}), text);
+	};
+
+	/** 切り替えのボタンの並び。items は [値, 字] */
+	view.seg = function (items, current, onPick, cls) {
+		return h('span', { class: 'u-seg' + (cls ? ' ' + cls : '') }, items.map((it) =>
+			view.button(it[1], '', () => onPick(it[0]), { 'aria-pressed': String(current === it[0]) })));
+	};
+
+	view.check = function (label, checked, onChange, opts) {
+		const o = opts || {};
+		const input = h('input', { type: 'checkbox', disabled: o.disabled, onchange: (e) => onChange(e.target.checked) });
+		input.checked = !!checked;
+		return h('label', { class: 'ck' + (o.disabled ? ' dis' : '') }, input,
+			h('span', {}, label, o.note ? h('small', {}, '（' + o.note + '）') : null));
+	};
+
+	/* 中身が変わったときだけ作り直す（押している途中のボタンや、開いている要素を失わないように） */
+	view.keyed = function (el, key, build) {
+		if (el.umaKey === key) return false;
+		el.umaKey = key;
+		el.textContent = '';
+		build();
+		return true;
+	};
+
+	/* ---- 画像の枠（親Aセット・親Bセットの3人ずつ） ---- */
+	view.slots = function (root, model, shell, hooks) {
+		const urls = new Map();   // File → 小さい画の URL
+		const thumb = (f) => {
+			if (!urls.has(f)) urls.set(f, URL.createObjectURL(f));
+			return urls.get(f);
+		};
+		const box = h('div', { class: 'sets' });
+		root.append(box);
+		let undoLast = null;
+
+		function offerUndo(text, undo) {
+			if (!undo) return;
+			undoLast = () => { undoLast = null; undo(); if (hooks && hooks.onUndo) hooks.onUndo(); };
+			shell.toast(text, { action: '元に戻す', onAction: () => { if (undoLast) undoLast(); } });
+			if (hooks && hooks.onUndo) hooks.onUndo();
+		}
+
+		function pick(k) {
+			const input = h('input', { type: 'file', accept: 'image/*', multiple: true });
+			input.onchange = () => { model.add(k, input.files); };
+			input.click();
+		}
+
+		function slot(k, next, busy) {
+			const files = model.files(k), label = model.labels()[k];
+			const has = files.length > 0;
+			const el = h('div', {
+				class: 'slot' + (has ? ' has' : '') + (next ? ' next' : ''), 'data-slot': k,
+				onclick: (e) => { if (!busy && !e.target.closest('.x2')) pick(k); },
+				ondragover: (e) => { if (busy) return; e.preventDefault(); e.stopPropagation(); el.classList.add('over'); },
+				ondragleave: () => el.classList.remove('over'),
+				ondrop: (e) => {
+					e.preventDefault(); e.stopPropagation(); el.classList.remove('over');
+					model.add(k, Array.from(e.dataTransfer.files).filter((f) => /^image\//.test(f.type)));
+				}
+			},
+			h('div', { class: 'sh' }, h('b', {}, label),
+				has ? view.button('×', 'x2', (e) => { e.stopPropagation(); offerUndo(label + 'の画像を消しました', model.removePerson(k)); },
+					{ 'aria-label': label + 'を消す', disabled: busy }) : null));
+			if (has) {
+				const shown = model.shownCount(k);
+				el.append(h('div', { class: 'thumbs' }, files.slice(0, 8).map((f) => h('img', { src: thumb(f), alt: '' }))),
+					view.button(shown ? shown + '枚　＋ 追加' : '動画の画像　＋ 追加', 'sub', null, { disabled: busy }));
+			} else el.append(view.button('＋ 画像を選ぶ', 'add', null, { disabled: busy }));
+			return el;
+		}
+
+		function update() {
+			const busy = model.busy().busy;
+			const all = [0, 1, 2, 3, 4, 5].map((k) => model.files(k));
+			const next = model.anyImages() || (hooks && hooks.noNext && hooks.noNext()) ? -1 : 0;
+			const key = JSON.stringify([busy, hooks && hooks.headKey ? hooks.headKey() : '', all.map((list) => list.map((f) => f.name + f.size))]);
+			view.keyed(box, key, () => {
+				[0, 1].forEach((s) => {
+					const any = [0, 1, 2].some((r) => model.hasImages(s * 3 + r));
+					box.append(h('div', { class: 'set s' + 'AB'[s] },
+						h('div', { class: 'gh' }, h('b', {}, model.setLabel(s)),
+							hooks && hooks.head ? hooks.head(s, busy) : null,
+							view.button('セットをクリア', 'u-btn s q', () => offerUndo(model.setLabel(s) + 'の画像を消しました', model.clearSet(s)), { disabled: busy || !any })),
+						h('div', { class: 'slots' }, [0, 1, 2].map((r) => slot(s * 3 + r, s * 3 + r === next, busy)))));
+				});
+				// もう使わない小さい画は手放す
+				const live = new Set([].concat.apply([], all));
+				urls.forEach((u, f) => { if (!live.has(f)) { URL.revokeObjectURL(u); urls.delete(f); } });
+			});
+		}
+		return { update: update, hasUndo: () => !!undoLast, undo: () => { if (undoLast) undoLast(); } };
+	};
+
+	/* ---- 読み取るボタンと進み具合 ---- */
+	view.runBox = function (root, model, note) {
+		const box = h('div', { class: 'run' });
+		root.append(box);
+		return function () {
+			const b = model.busy(), any = model.anyImages();
+			const text = note ? note() : '';
+			const key = JSON.stringify([b.busy, b.video, any, text]);
+			view.keyed(box, key, () => {
+				if (b.busy && !b.video) {
+					box.append(h('div', { class: 'prog', role: 'status' }, h('b', {}), h('i', {}, h('u', {}))));
+					return;
+				}
+				if (text) box.append(h('span', { class: 'stale' }, text));
+				box.append(view.button('OCR処理＋画像結合を開始する', 'go' + (any ? ' on' : ''), () => model.run(true), { disabled: !any || b.busy, 'data-run': 'stitch' }),
+					view.button('OCR処理を開始する', 'u-btn lg', () => model.run(false), { disabled: !any || b.busy, 'data-run': 'ocr' }));
+			});
+			if (b.busy && !b.video) {
+				box.querySelector('.prog b').textContent = (b.text || '読み取り中…') + '　' + b.pct + '%';
+				box.querySelector('.prog u').style.width = b.pct + '%';
+			}
+		};
+	};
+
+	/* ---- 結合画像 ---- */
+	/** セットの切り替え・大きい画・保存・コメントのコピー。opts.extra(box) で足す部品、opts.settings(box) で設定の中身 */
+	view.stitch = function (root, model, shell, opts) {
+		const o = opts || {};
+		const box = h('div', { class: 'stitch-in' });
+		root.append(box);
+		let set = '', open = false;
+		const current = (list) => list.find((x) => x.id === set) || list[0];
+
+		function body(list, cur, large) {
+			const head = h('div', { class: 'ah' }, h('h3', {}, '結合画像'),
+				list.length > 1 ? view.seg(list.filter((x) => x.id).map((x) => [x.id, model.setLabelById(x.id)]), cur.id, (id) => { set = id; update(true); }) : null,
+				h('span', { class: 'sp' }),
+				large ? view.button('閉じて★の表を見る', 'u-btn lg', close) : null);
+			const picture = cur.src
+				? h(large ? 'div' : 'button', { class: large ? 'vimg' : 'pic', type: large ? null : 'button', 'aria-label': large ? null : '結合画像を大きく開く', onclick: large ? null : openView },
+					h('img', { alt: '結合画像', src: cur.src }), large ? null : h('span', {}, '大きく開く ⤢'))
+				: h('div', { class: 'pic none' }, h('span', { class: 'stale' }, cur.error || ''));
+			const acts = h('div', { class: 'acts' },
+				o.extra ? o.extra(large) : null,
+				cur.download ? view.button('PNGをダウンロード', 'u-btn lg' + (large ? ' p' : ''), cur.download) : null);
+			const state = model.stitchState();
+			const settings = h('div', { class: 'opts2' }, o.settings ? o.settings() : null);
+			const refresh = view.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: state !== 'ready' });
+			const warns = cur.warnings.map((w) => h('div', { class: 'imp-warn' }, w));
+			const comments = h('div', { class: 'cmts' }, cur.comments.map((c) => view.button(c.label, 'u-btn s', c.click)));
+			if (large) return [head, h('div', { class: 'vb' }, picture, h('div', { class: 'vs' }, acts, settings, refresh, warns, comments))];
+			return [head, picture, acts, h('details', { class: 'inl', open: true }, h('summary', {}, '結合画像の設定'), settings, refresh), warns, comments];
+		}
+
+		let overlay = null, offKey = null;
+		function openView() { open = true; update(true); }
+		function close() {
+			open = false;
+			if (overlay) { overlay.remove(); overlay = null; }
+			if (offKey) { offKey(); offKey = null; }
+		}
+
+		function update(force) {
+			const list = model.stitches();
+			const state = list.length ? model.stitchState() : 'none';
+			const key = JSON.stringify([list.map((x) => [x.id, x.src, x.error, x.warnings, x.comments.map((c) => c.label)]), state, set, o.key ? o.key() : '', model.hasResult(), model.busy().busy, open]);
+			if (!force && box.umaKey === key) return;
+			box.umaKey = null;
+			view.keyed(box, key, () => {
+				if (!list.length) {
+					box.append(h('div', { class: 'ah' }, h('h3', {}, '結合画像')),
+						h('div', { class: 'pic none' }, view.button('結合画像を作る', 'u-btn p lg', () => model.run(true), { disabled: !model.anyImages() || model.busy().busy })));
+					return;
+				}
+				box.append.apply(box, [].concat.apply([], body(list, current(list), false)));
+			});
+			if (!open || !list.length) { if (overlay) close(); return; }
+			if (!overlay) {
+				overlay = h('div', { class: 'view', onclick: (e) => { if (e.target === overlay) close(); } });
+				root.getRootNode().querySelector('.pc').append(overlay);
+				offKey = shell.onKey((e) => { if (e.key !== 'Escape') return false; close(); return true; });
+			}
+			overlay.textContent = '';
+			overlay.append(h('div', { class: 'vw', role: 'dialog', 'aria-label': '結合画像' }, [].concat.apply([], body(list, current(list), true))));
+		}
+		return { update: update, open: openView, close: close };
+	};
+})();
