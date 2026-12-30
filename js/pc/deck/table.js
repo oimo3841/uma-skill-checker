@@ -87,8 +87,8 @@
 					if (g.off) return '<td class="c0 off' + extraCls + '"></td>';
 					const v = geneAt(c, col, g);
 					let inner = '';
-					if (col.kind !== 'p') inner = big && v ? String(v) : '';
-					else { const own = M.geneStar(M.fam(col.p)[0], g); inner = big ? (M.gpOn ? ownHtml(own) : '') + (v || '') : ownHtml(own); }
+					if (col.kind !== 'p') inner = v ? String(v) : '';
+					else inner = (big && M.gpOn ? ownHtml(M.geneStar(M.fam(col.p)[0], g)) : '') + (v || '');
 					return '<td class="c' + C().lv5(v) + extraCls + '" data-g="' + gi + '" data-x="' + x + '">' + inner + '</td>';
 				};
 				const mx = g.off ? '' : cols.reduce((m, col) => Math.max(m, geneAt(c, col, g)), 0);
@@ -175,7 +175,7 @@
 					const [lv, unk] = cellInfo(c, col, s.id);
 					const y = headH + r * ch;
 					if (lv) { g.fillStyle = heat[lv]; g.fillRect(X + .5, y, Math.max(1, cw - 1), Math.max(1, ch - .6)); }
-					if (unk) { g.fillStyle = ink; g.fillRect(X + cw / 4, y + ch / 4, cw / 2, Math.max(1, ch / 2)); }
+					if (unk) { g.strokeStyle = ink; g.lineWidth = 1; g.setLineDash([2, 2]); g.strokeRect(X + 1.5, y + .5, Math.max(1, cw - 3), Math.max(1, ch - 1.6)); g.setLineDash([]); }
 				});
 				if (col.kind === 'p' && (col.p.id === S.A || col.p.id === S.B)) { g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(X, 1, cw, H - 2); g.fillStyle = ink; g.font = 'bold 11px ' + family; g.fillText(col.p.id === S.A ? 'A' : 'B', X + 2, 8); }
 			});
