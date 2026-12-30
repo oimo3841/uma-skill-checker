@@ -238,11 +238,12 @@
 	function cell(r) {
 		if (r.uqr) return `<div class="us-q uq" data-id="uq"><span class="c"></span><button type="button" class="nm" data-a="uq">${I('ef-uniq')}<b>継承固有 ${T.S.uqN}種 Lv${T.S.uqLv}</b><em>${fmt(r.pt)}</em></button></div>`;
 		const own = T.U.step === 1, ev = T.D.evo.get(r.id), name = ev ? T.M.tagOf(ev).n : r.n;
+		const tone = ['heal', 'passive', 'debuff'].find((t) => r.ef.includes(t)) || '';
 		const kind = !own ? '' : r.uniq ? 'uq' : ev ? 'evo' : r.gold ? 'gold' : '';
 		const check = !own ? `<button type="button" class="c" role="checkbox" aria-checked="true" data-a="plan" data-v="${r.raw}" aria-label="${esc(name)}を因子周回の計画に入れる"><i>${I('check')}</i></button>`
 			: r.child ? '<span class="c">└</span>' : r.uniq ? '<span class="c"></span>'
 				: `<button type="button" class="c" role="checkbox" aria-checked="${!r.off}" data-a="off" data-v="${r.id}" aria-label="${esc(name)}を取得する"><i>${I('check')}</i></button>`;
-		return `<div class="us-q ${kind} ${r.off ? 'off' : ''}" data-id="${r.raw || r.id}">${check}<button type="button" class="nm" data-a="sk" data-v="${r.id}" data-src="${own ? 'r' : 'f'}">${I('ef-' + r.ef[0])}<b>${esc(name)}</b>${r.unfit ? '<span class="out" title="このレースで効かない（合計には入っています）">外</span>' : ''}<em>${ptText(r)}</em>${own ? `<span class="src">${srcMarks(r)}</span>` : ''}</button></div>`;
+		return `<div class="us-q ${kind} ${tone ? 't-' + tone : ''} ${r.off ? 'off' : ''}" data-id="${r.raw || r.id}">${check}<button type="button" class="nm" data-a="sk" data-v="${r.id}" data-src="${own ? 'r' : 'f'}">${I('ef-' + r.ef[0])}<b>${esc(name)}</b>${r.unfit ? '<span class="out" title="このレースで効かない（合計には入っています）">外</span>' : ''}<em>${ptText(r)}</em>${own ? `<span class="src">${srcMarks(r)}</span>` : ''}</button></div>`;
 	}
 
 	/** いまの段の見出しと行 */

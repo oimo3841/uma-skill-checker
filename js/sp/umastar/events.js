@@ -8,7 +8,9 @@
 		const name = (id) => T.nameOf(id);
 		const row = (id) => T.M.ptRow(id) || {};
 		/** 金スキルと進化スキルは、名前の地の色で分かるようにする */
-		const tone = (id) => (T.D.evo.has(id) || /^ev/.test(id) ? ' us-evo' : (T.X.findSkill(id) && row(id).rarity === 'gold') ? ' us-gold' : '');
+		const kind = (id) => (T.D.evo.has(id) || /^ev/.test(id) ? ' us-evo' : (T.X.findSkill(id) && row(id).rarity === 'gold') ? ' us-gold' : '');
+		/** 金・進化の地と、回復・緑・デバフの名前の色 */
+		const tone = (id) => { const t = ['heal', 'passive', 'debuff'].find((k) => T.M.tagOf(id).ef.includes(k)); return kind(id) + (t ? ' t-' + t : ''); };
 		const skill = (s) => `<span class="us-sn${tone(s.skillId)}">${esc(name(s.skillId))}${s.hintLevel != null ? ' Lv' + s.hintLevel : ''}${row(s.skillId).pt != null ? `<small> ${row(s.skillId).pt}Pt</small>` : ''}</span>`;
 		const skills = (L) => (L || []).map(skill).join(' ') || '（スキルなし）';
 		const radio = (a, k, v, on, body) => T.Panel.radio(a, k, v, on, body);

@@ -137,6 +137,15 @@ try {
 	await back();
 	await click('[data-a="step"][data-v="1"]');
 
+	/* 金・進化の行の左の線と、回復・緑・デバフの名前の色 */
+	const look = await page.evaluate(() => {
+		const root = document.getElementById('sp-root').shadowRoot || document.getElementById('sp-root');
+		const of = (sel, prop) => { const e = root.querySelector(sel); return e ? getComputedStyle(e)[prop] : null; };
+		return { gold: of('.us-q.gold', 'boxShadow'), evo: of('.us-q.evo', 'boxShadow'), plain: of('.us-q:not(.gold):not(.evo):not(.uq):not(.t-heal):not(.t-passive):not(.t-debuff) .nm b', 'color'), heal: of('.us-q.t-heal .nm b', 'color'), passive: of('.us-q.t-passive .nm b', 'color'), debuff: of('.us-q.t-debuff .nm b', 'color') };
+	});
+	for (const [k, name] of [['gold', '金の行の左の線'], ['evo', '進化の行の左の線']]) if (look[k] === null) console.log('[--] ' + name + '：この編成には行が無い'); else check(/inset/.test(look[k]), name, look[k]);
+	for (const [k, name] of [['heal', '回復'], ['passive', '緑'], ['debuff', 'デバフ']]) if (look[k] === null) console.log('[--] ' + name + 'の名前の色：この編成には行が無い'); else check(look[k] !== look.plain, name + 'の名前の色が地の字と違う', look);
+
 	/* ---- 因子周回 ---- */
 	await click('[data-a="step"][data-v="2"]');
 	await click('.us-mh[data-a="fcard"][data-v="0"]');
