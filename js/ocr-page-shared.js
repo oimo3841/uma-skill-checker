@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30a';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30b';
 
 /* ============================================================
  * 画面の土台
@@ -2028,35 +2028,44 @@ function rowGoldRuns(mask, W, x0, x1, y0, y1) {
 	return runs.map(q => ({ x0: x0 + q.a, x1: x0 + q.b, w: q.b - q.a + 1, yt: q.yt, yb: q.yb }));
 }
 
-// rows … [{ x0（列の左端）, bandB（文字帯の下端）, runs }]。推定できなければ null
+// rows … [{ x0（列の左端）, col（列の番号）, bandB（文字帯の下端）, runs }]。推定できなければ null。s1Of は列ごとの1つ目の置き場所
+// 列の左端は、画のわずかな違い（端末・圧縮）で印のある所まで広がり、★の間隔の半分ほどずれることがある。全部の列を1つの置き場所で数えると、その列の★が1つ多くなる
 function estimateStarSlots(rows, W, medGap) {
 	if (!(medGap > 0)) return null;
-	const offs = [], ws = [], pitches = [];
+	const offs = [], ws = [], pitches = [], byCol = new Map();
 	rows.forEach(r => {
 		const clean = r.runs.filter(q => {
 			const cy = ((q.yt + q.yb) / 2 - r.bandB) / medGap;
 			return q.w >= W * 0.022 && q.w <= W * 0.034 && cy > 0.15 && cy < 0.4;
 		});
-		clean.forEach((q, k) => { offs.push(q.x0 - r.x0); ws.push(q.w); if (k) pitches.push(q.x0 - clean[k - 1].x0); });
+		if (!byCol.has(r.col)) byCol.set(r.col, []);
+		clean.forEach((q, k) => { offs.push(q.x0 - r.x0); byCol.get(r.col).push(q.x0 - r.x0); ws.push(q.w); if (k) pitches.push(q.x0 - clean[k - 1].x0); });
 	});
 	if (offs.length < 4 || !pitches.length) return null;
 	const near = pitches.filter(p => p > W * 0.025 && p < W * 0.045);
 	const pitch = near.length ? median(near) : median(pitches);
 	const starW = median(ws);
 	// 1つ目の置き場所: 位置を 3px ごとにまとめ、きれいな★の 15%（最低2つ）以上が集まる所のうち、いちばん左
-	const bins = new Map();
-	offs.forEach(o => { const k = Math.round(o / 3) * 3; bins.set(k, (bins.get(k) || 0) + 1); });
-	const need = Math.max(2, offs.length * 0.15);
-	let s1 = null;
-	bins.forEach((n, k) => { if (n >= need && (s1 === null || k < s1)) s1 = k; });
-	return s1 === null ? null : { s1: s1, pitch: pitch, starW: starW };
+	const firstOf = (list) => {
+		const bins = new Map(), need = Math.max(2, list.length * 0.15);
+		let s1 = null;
+		list.forEach(o => { const k = Math.round(o / 3) * 3; bins.set(k, (bins.get(k) || 0) + 1); });
+		bins.forEach((n, k) => { if (n >= need && (s1 === null || k < s1)) s1 = k; });
+		return s1;
+	};
+	const s1 = firstOf(offs), s1Of = new Map();
+	if (s1 === null) return null;
+	// 1間隔ぶん違う列は、1つ目の★が読めていないだけなので、全体の置き場所のまま
+	byCol.forEach((list, col) => { const own = list.length >= 4 ? firstOf(list) : null; if (own !== null && Math.abs(own - s1) < pitch * 0.75) s1Of.set(col, own); });
+	return { s1: s1, s1Of: s1Of, pitch: pitch, starW: starW };
 }
 
-function countStarsInSlots(runs, x0, W, slots) {
+function countStarsInSlots(runs, x0, W, slots, col) {
 	const minW = Math.max(3, Math.round(W * 0.005));
+	const s1 = slots.s1Of.has(col) ? slots.s1Of.get(col) : slots.s1;
 	let n = 0;
 	for (let k = 0; k < 3; k++) {
-		const a = x0 + slots.s1 + k * slots.pitch - 2, b = a + slots.starW + 4;
+		const a = x0 + s1 + k * slots.pitch - 2, b = a + slots.starW + 4;
 		if (runs.some(q => q.w >= minW && Math.min(b, q.x1 + 1) - Math.max(a, q.x0) >= Math.min(slots.starW * 0.3, q.w * 0.6))) n++;
 	}
 	return n;
@@ -2092,16 +2101,29 @@ function computeRowStarCountsBySlots(baseCanvas, detection) {
 		const nextColX = columnXs[row.col + 1];
 		const x0 = (colX !== undefined) ? colX : row.x;
 		const x1 = (nextColX !== undefined) ? (nextColX - Math.round(W * 0.03)) : W;
-		return { x0: Math.max(0, x0), bandB: band.b, runs: rowGoldRuns(gold, W, x0, x1, y0, y1), reliable: reliable };
+		return { x0: Math.max(0, x0), col: row.col, bandB: band.b, runs: rowGoldRuns(gold, W, x0, x1, y0, y1), reliable: reliable };
 	});
 	// 置き場所を推定できた画は置き場所で、できない画は連なりの数で
 	const slots = estimateStarSlots(items.filter(it => it), W, medGap);
 	const minW = Math.max(3, Math.round(W * 0.005));
 	return items.map(it => {
 		if (!it) return { stars: 0, reliable: false };
-		const stars = slots ? countStarsInSlots(it.runs, it.x0, W, slots) : Math.min(3, it.runs.filter(q => q.w >= minW).length);
+		const stars = slots ? countStarsInSlots(it.runs, it.x0, W, slots, it.col) : Math.min(3, it.runs.filter(q => q.w >= minW).length);
 		return { stars: stars, reliable: it.reliable };
 	});
+}
+
+// 一覧の一番上の段が、字の途中で一覧の端に切られているか。切られた段は、字のすぐ上で札の灰色の地も終わる（切られていない段は、札の地が字の上まで続く）
+function topRowIsCut(base, rows) {
+	const top = Math.min.apply(null, rows.map(r => r.y)), first = rows.filter(r => r.y < top + r.h / 2), up = Math.max(3, Math.round(base.height * 0.002));
+	if (top - up < 0) return false;
+	const ctx = base.getContext('2d', { willReadFrequently: true });
+	const lum = (y, h, r) => {
+		const d = ctx.getImageData(Math.max(0, Math.round(r.x)), y, Math.max(1, Math.round(r.w)), h).data, v = [];
+		for (let i = 0; i < d.length; i += 4) v.push((d[i] * 77 + d[i + 1] * 151 + d[i + 2] * 28) >> 8);
+		return v.sort((a, b) => a - b);
+	};
+	return first.every(r => { const g = lum(Math.round(r.y), Math.max(1, Math.round(r.h)), r), above = lum(top - up, 1, r); return Math.abs(above[above.length >> 1] - g[Math.floor(g.length * 0.75)]) > 6; });
 }
 
 /* ============================================================
@@ -2232,7 +2254,7 @@ async function processPersonImages(worker, files, labelPrefix, usePre, multi, wa
 			const stacked = stackRowsWithMeta(base, detection.rows);
 			target = stacked.canvas;
 			placements = stacked.placements;
-			glyphRows.push({ key: i, canvas: target, placements: placements, rows: detection.rows, rowStars: rowStars, name: file.name });
+			glyphRows.push({ key: i, canvas: target, placements: placements, rows: detection.rows, rowStars: rowStars, name: file.name, topCut: topRowIsCut(base, detection.rows) });
 			diag.push('→ ' + detection.rows.length + '行を切り出し、★を判定してOCRへ');
 		} else if (six) {
 			// 灰色の札の無い6人分の画（青・赤・固有の緑だけ）。画像全体を読むと固有スキルの名前などが混ざるので読まない

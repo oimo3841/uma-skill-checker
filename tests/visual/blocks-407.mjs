@@ -175,17 +175,17 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 			const trs = [...document.querySelectorAll('#result-tbody tr')], h = trs.findIndex((t) => t.classList.contains('race-head'));
 			const cells = (t) => [...t.children].map((c, i) => i === 0 || !c.querySelector('.hm-num') ? c.textContent.trim() : c.querySelector('.hm-num').textContent.trim());
 			const heads = trs.filter((t) => t.classList.contains('race-head')).map((t) => t.textContent.trim());
-			return { head: h === -1 ? null : heads.join(), above: h === -1 ? trs.length : h, races: trs.filter((t) => t.classList.contains('race-row')).map(cells), count: document.getElementById('filter-result-count').textContent, last: trs[trs.length - 1].textContent.trim() };
+			return { head: h === -1 ? null : heads.join(), skills: trs.filter((t) => !t.classList.contains('race-head') && !t.classList.contains('race-row')).length, races: trs.filter((t) => t.classList.contains('race-row')).map(cells), count: document.getElementById('filter-result-count').textContent, last: trs[trs.length - 1].textContent.trim() };
 		});
 		const off = await run(false, LINES), offTable = await table();
 		const on = await run(true, LINES), onTable = await table();
-		assert(off.ok && off.races.every((x) => x === null) && offTable.head === null && offTable.above === 137, id + ' オフ: レース因子を調べず、表にも出さない', { races: off.races, offTable });
+		assert(off.ok && off.races.every((x) => x === null) && offTable.head === null && offTable.skills === 137, id + ' オフ: レース因子を調べず、表にも出さない', { races: off.races, offTable });
 		const same = (k) => JSON.stringify(on[k]) === JSON.stringify(off[k]);
 		assert(['copy', 'total', 'found', 'usual', 'all', 'melop', 'handoff', 'calls'].every(same), id + ' オンでも、★の数のコピー・件数・白スキルの結果・めろっぷ用の値・Deck への受け渡し・照合の回数は同じ', ['copy', 'total', 'found', 'usual', 'all', 'melop', 'handoff', 'calls'].filter((k) => !same(k)));
 		assert(off.found.join() !== '0,0,0', id + ' 前提: 白スキルも読めている', off.found);
-		assert(onTable.head === 'レース因子,その他因子' && onTable.above === 137, id + ' 2つともオン: 137種の行の下に「レース因子」「その他因子」の見出し', onTable);
+		assert(onTable.head === 'レース因子,スキル,その他因子' && onTable.skills === 137, id + ' 2つともオン: 137種の行の上に「レース因子」、下に「その他因子」の見出し', onTable);
 		// 片方だけオン: その種類だけを読み、表に出す。ほかの結果は変わらない
-		for (const [race, other, head, want] of [[true, false, 'レース因子', '日本ダービー,有馬記念'], [false, true, 'その他因子', '連戦連勝,旅人,策略家,二刀流']]) {
+		for (const [race, other, head, want] of [[true, false, 'レース因子,スキル', '日本ダービー,有馬記念'], [false, true, 'その他因子', '連戦連勝,旅人,策略家,二刀流']]) {
 			const one = await run(race, LINES, other), t = await table();
 			const read = [...new Set(one.races.flatMap((m) => (m || []).map((x) => x[0])))].sort().join();
 			assert(t.head === head && t.races.map((r) => r[0]).join() === want && read === want.split(',').sort().join(), id + ' ' + head + 'だけオン: その種類だけを読んで出す', { t, read });
@@ -199,15 +199,15 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 		assert(onTable.count === '「すべて」に該当: 137種＋レース因子2種＋その他因子4種 / 全137種中', id + ' 件数は足し合わせずに並べて書く', onTable.count);
 		await page.evaluate(() => setFilter('found'));
 		const found = await table();
-		assert(found.races.length === 6 && found.above < 137, id + ' 「検出あり」でも出る', found.count);
+		assert(found.races.length === 6 && found.skills < 137, id + ' 「検出あり」でも出る', found.count);
 		await page.evaluate(() => setFilter('not-found'));
 		const notFound = await table();
-		assert(notFound.head === null && notFound.above > 0, id + ' 「全員未検出」では出さない', notFound.count);
+		assert(notFound.head === null && notFound.skills > 0, id + ' 「全員未検出」では出さない', notFound.count);
 		const search = async (q) => { await page.evaluate((q) => { setFilter('all'); document.getElementById('table-search').value = q; filterResults(); }, q); return table(); };
 		const derby = await search('ダービー');
-		assert(derby.races.length === 1 && derby.above === 0 && derby.races[0][0] === '日本ダービー', id + ' 名前の検索が効く', derby);
+		assert(derby.races.length === 1 && derby.skills === 0 && derby.races[0][0] === '日本ダービー', id + ' 名前の検索が効く', derby);
 		const none = await search('右回り');
-		assert(none.head === null && none.above > 0, id + ' 検索に当たる因子が無ければ見出しも出さない', none);
+		assert(none.head === null && none.skills > 0, id + ' 検索に当たる因子が無ければ見出しも出さない', none);
 		await search('');
 		await page.evaluate(() => toggleTableSet(1));
 		const onlyA = await table();
@@ -257,12 +257,12 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 				const read = (tr) => { const n = tr.children[0], c = tr.children[1], num = phone ? c.querySelector('.hm-num') : c.querySelector('.star-cell') || c.querySelector('.hm-st span'), t = tr.lastElementChild;
 					return { name: n.textContent.trim(), nameBg: cs(n).backgroundColor, nameText: ratio(cs(n).color, cs(n).backgroundColor), left: cs(n).borderLeftWidth, cellBg: cs(c).backgroundColor, cellColor: cs(num).color, cellText: ratio(cs(num).color, cs(c).backgroundColor), totalText: ratio(cs(t).color, cs(t).backgroundColor), h: Math.round(tr.getBoundingClientRect().height * 10) / 10 }; };
 				const trs = [...document.querySelectorAll('#result-tbody tr')], h = trs.findIndex((x) => x.classList.contains('race-head')), band = h === -1 ? null : trs[h].firstElementChild;
-				return { skills: (h === -1 ? trs : trs.slice(0, h)).map(read), races: trs.filter((x) => x.classList.contains('race-row')).map(read), heads: trs.filter((x) => x.classList.contains('race-head')).map((x) => { const c = x.firstElementChild; return [c.textContent.trim(), cs(c).backgroundColor, cs(c).fontWeight]; }), band: band && { bg: cs(band).backgroundColor, text: ratio(cs(band).color, cs(band).backgroundColor), weight: cs(band).fontWeight, h: band.getBoundingClientRect().height }, side: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+				return { skills: trs.filter((x) => !x.classList.contains('race-head') && !x.classList.contains('race-row')).map(read), races: trs.filter((x) => x.classList.contains('race-row')).map(read), heads: trs.filter((x) => x.classList.contains('race-head')).map((x) => { const c = x.firstElementChild; return [c.textContent.trim(), cs(c).backgroundColor, cs(c).fontWeight]; }), band: band && { bg: cs(band).backgroundColor, text: ratio(cs(band).color, cs(band).backgroundColor), weight: cs(band).fontWeight, h: band.getBoundingClientRect().height }, side: document.documentElement.scrollWidth > document.documentElement.clientWidth };
 			}, { on, theme });
 			for (const theme of ['light', 'dark']) {
 				const off = await see(false, theme), on = await see(true, theme), n = id + ' ' + theme + ' ';
 				assert(off.skills.length === 4 && off.races.length === 0 && JSON.stringify(on.skills) === JSON.stringify(off.skills), n + 'スキルの行の色と高さは、オフのときと同じ', { on: on.skills, off: off.skills });
-				assert(on.races.length === 4 && on.band && on.band.text >= 4.5 && on.band.weight === '700' && ![on.skills[0].nameBg, on.races[0].nameBg].includes(on.band.bg) && on.heads.map((x) => x[0]).join() === 'レース因子,その他因子' && on.heads[1][1] === on.band.bg && on.heads[1][2] === '700', n + '2つの見出しは、上の行とも下の行とも違う地の太い字の帯', on.band);
+				assert(on.races.length === 4 && on.band && on.band.text >= 4.5 && on.band.weight === '700' && ![on.skills[0].nameBg, on.races[0].nameBg].includes(on.band.bg) && on.heads.map((x) => x[0]).join() === 'レース因子,スキル,その他因子' && on.heads.every((x) => x[1] === on.band.bg && x[2] === '700'), n + '見出しは、上の行とも下の行とも違う地の太い字の帯', on.band);
 				assert(on.races.every((r) => r.nameBg !== on.skills[0].nameBg && r.left === '3px' && r.nameText >= 4.5 && r.totalText >= 4.5), n + 'どの行も、名前の地がスキルと違い、左に線があり、字が読める', on.races);
 				const cells = on.races.map((r) => (width < 640 ? r.cellBg : r.cellColor)), skillCells = on.skills.slice(0, 3).map((r) => (width < 640 ? r.cellBg : r.cellColor));
 				assert(on.races.slice(0, 3).every((r) => r.cellText >= 4.5) && cells.slice(0, 3).every((c) => !skillCells.includes(c)) && (width >= 640 || new Set(cells.slice(0, 3)).size === 3), n + '★は青（PC は黄）と違う色で、数字が読め、★1〜3の濃さが違う', on.races.map((r) => [r.cellBg, r.cellColor, r.cellText]));

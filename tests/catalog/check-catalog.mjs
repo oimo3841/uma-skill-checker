@@ -182,6 +182,9 @@ const DISPLAY_ORDER_FILE = 'skill-display-order.json';
 const DISPLAY_ORDER_TOP_KEYS = { need: ['dataVersion', 'category', 'entries'], opt: ['note'] };
 const DISPLAY_ORDER_ENTRY_KEYS = { need: ['id'], opt: [] };
 const DISPLAY_ORDER_CATEGORY_NAME = 'skillDisplayOrder';
+/* Deck の並び替え「スキルセット順」（data/deck-alpha/skillset-order.json）。§19b。est は位置を推定した行 */
+const SKILLSET_ORDER_FILE = 'deck-alpha/skillset-order.json';
+const SKILLSET_ORDER_ENTRY_KEYS = { need: ['id'], opt: ['est'] };
 const SKILL_REF_KEYS = { need: ['skillId', 'name'], opt: [] };
 /* **サポートカードのイベント（C-102）。** 1回ぶんは { step, choices }。
    - step … 何回目か。1以上の整数・昇順・重複なし・上限なし。**スキルが得られる回だけ**を書くので、
@@ -2567,6 +2570,38 @@ console.log('\n=== 19. スキルの既定の並び（' + DISPLAY_ORDER_FILE + '�
 		none(stray, DISPLAY_ORDER_FILE + ': 公開中のスキル・シナリオ因子・遺伝子に無い id が無い');
 		if (absent.length > 0) warn(DISPLAY_ORDER_FILE + ': 公開中だが並びの一覧に無い id（' + absent.length + '件。画面では末尾にまとめ、ツールの ID の順で並べる）', absent);
 		console.log('     並びの一覧 ' + entries.length + '件・公開中のスキル・シナリオ因子・遺伝子 ' + published.size + '件・一覧に無いもの ' + absent.length + '件');
+	}
+}
+
+/* §19b スキルセット順。id を持つ行だがカタログではない（ほかのカタログの id を並べるだけ）。重複と公開データに無い id は落とす。
+   一覧に無いもの（◎・進化スキル・目覚めなど、スキルセット編集の画面に出ないもの）は落とさない。 */
+console.log('\n=== 19b. スキルセット順（' + SKILLSET_ORDER_FILE + '） ===');
+{
+	const r = readJsonFile(path.join(REPO_ROOT, DIR, SKILLSET_ORDER_FILE));
+	check(r.ok, SKILLSET_ORDER_FILE + ' が読める', r.ok ? undefined : r.error);
+	if (r.ok) {
+		const doc = r.data;
+		const unknown = [], missing = [], bad = [], dup = [], stray = [];
+		checkKeys(doc, DISPLAY_ORDER_TOP_KEYS, SKILLSET_ORDER_FILE, unknown, missing);
+		if (doc.category !== 'skillsetOrder') bad.push('category が ' + JSON.stringify(doc.category));
+		if (!DATA_VERSION_RE.test(String(doc.dataVersion))) bad.push('dataVersion が「YYYY-MM-DD＋英小文字1字」の形でない: ' + String(doc.dataVersion));
+		if (!isArr(doc.entries)) bad.push('entries が配列でない');
+		const published = new Set(masterNameById.keys());
+		['extendedSkill', 'scenarioFactor', 'geneFactor'].forEach((c) => ((docs[c] && docs[c].entries) || []).forEach((e) => { if (e && e.id) published.add(String(e.id)); }));
+		const seen = new Set();
+		(isArr(doc.entries) ? doc.entries : []).forEach((e, i) => {
+			const w = 'entries[' + i + ']';
+			if (!checkKeys(e, SKILLSET_ORDER_ENTRY_KEYS, w, unknown, missing)) return;
+			if (!isStr(e.id)) { bad.push(w + ': id が文字列でない'); return; }
+			if (e.est !== undefined && e.est !== true) bad.push(w + ': est は true だけ');
+			if (seen.has(e.id)) dup.push(w + ': ' + e.id);
+			seen.add(e.id);
+			if (!published.has(e.id)) stray.push(w + ': ' + e.id);
+		});
+		none(unknown.concat(missing), SKILLSET_ORDER_FILE + ': キーが決めた形');
+		none(bad, SKILLSET_ORDER_FILE + ': category・版・entries の形');
+		none(dup, SKILLSET_ORDER_FILE + ': 同じ id が2回以上出てこない');
+		none(stray, SKILLSET_ORDER_FILE + ': 公開中のスキル・シナリオ因子・遺伝子に無い id が無い');
 	}
 }
 

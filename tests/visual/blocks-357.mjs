@@ -77,13 +77,13 @@ export async function register357({ block, assert, browser, base, REPO_ROOT }) {
 	await block('T357(3) Deck のオススメサポ: 「効率」の選び方は、効率の合計が種類数の選び方以上になり、開き直しても残る', async () => {
 		const { ctx, page, errors, go, pick, save } = await open({ h: 900 });
 		await pick(0, 1);
-		const read = () => page.evaluate(() => { const t = document.querySelector('#sheetTitle .sub').innerText.replace(/\s+/g, ''); const m = /^(\d+)\/(\d+)種効率([\d.]+)$/.exec(t) || []; return { t, got: +m[1], miss: +m[2], eff: +m[3], on: [...document.querySelectorAll('.supby [aria-pressed="true"]')].map((b) => b.textContent).join(), g: [...document.querySelectorAll('#sheet .supg')].map((e) => e.innerText.replace(/\s+/g, ' ')) }; });
-		await page.click('#supBtn'); await page.waitForSelector('#supByE'); const a = await read();
-		await page.click('#supByE'); await page.waitForSelector('#supByE[aria-pressed="true"]'); const b = await read();
-		assert(a.on === '種類数' && b.on === '効率' && b.miss === a.miss && b.eff >= a.eff && b.got <= a.got, 'T357(3) 効率を選ぶと、効率の合計は下がらず、種類数は増えない', { a, b });
+		const read = () => page.evaluate(() => { const s = document.querySelector('.supset[aria-pressed="true"]'), t = s.innerText.replace(/\s+/g, ''), v = s.querySelector('b').textContent + ' ' + s.querySelector('small').textContent, m = /(\d+)\/(\d+)種/.exec(v) || []; return { t, got: +m[1], miss: +m[2], eff: +(/効率([\d.]+)/.exec(v) || [])[1], on: s.dataset.by, g: [...document.querySelectorAll('#sheet .supg')].map((e) => e.innerText.replace(/\s+/g, ' ')) }; });
+		await page.click('#supBtn'); await page.waitForSelector('#supN'); const a = await read();
+		await page.click('.supset[data-by="eff"]'); await page.waitForSelector('.supset[data-by="eff"][aria-pressed="true"]'); const b = await read();
+		assert(a.on === 'kind' && b.on === 'eff' && b.miss === a.miss && b.eff >= a.eff && b.got <= a.got, 'T357(3) 効率を選ぶと、効率の合計は下がらず、種類数は増えない', { a, b });
 		assert(a.g.every((x) => /^＋\d+種 ?\d+\.\d$/.test(x)) && b.g.every((x) => /^＋\d+\.\d ?\d+種$/.test(x)), 'T357(3) カードの数は、選び方の数を大きく出す', { a: a.g, b: b.g });
-		await page.click('#sheet [data-close]'); await save(); await go(); await page.click('#supBtn'); await page.waitForSelector('#supByE');
-		assert((await read()).on === '効率', 'T357(3) 開き直しても選び方が残る', await read());
+		await page.click('#sheet [data-close]'); await save(); await go(); await page.click('#supBtn'); await page.waitForSelector('#supN');
+		assert((await read()).on === 'eff', 'T357(3) 開き直しても選び方が残る', await read());
 		assert(errors.length === 0, 'T357(3) コンソールのエラー0', errors);
 		await ctx.close();
 	});

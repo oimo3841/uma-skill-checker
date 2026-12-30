@@ -79,7 +79,7 @@ export async function register113(env) {
 				const nw = w === 375 ? 76 : 112;
 				assert(r.mode === 'star' && r.setText === 'デフォルト' && r.aria === 'レース/周回セット：デフォルト', tag + ' 開くと UmaStar 用の表・「デフォルト」', r);
 				assert(r.cols[0] >= nw && r.cols.slice(1).join() === '24' && r.corner === '最大' && !r.chd && r.ef === 0 && !r.eff, tag + ' 名前と最大の2列だけ・効率の列は無い・角は今の「最大」', r.cols);
-				assert(r.rs === 'def,few,max,cat', tag + ' スキル(行)の並びは今の4つ', r.rs);
+				assert(r.rs === 'def,few,max,cat,set', tag + ' スキル(行)の並びは今の4つとスキルセット順', r.rs);
 				assert(r.rows === r.own && r.cnt.includes(r.parents + '人') && r.cnt.includes(r.listN + '種') && r.gl === 3, tag + ' 親14人・行はレースのセットの一覧の合計（T115・358）・遺伝子の3行', r.cnt);
 				assert(!r.exam && !/"exam"|"sheet"|"from"/.test(r.exp) && !r.hasFrom, tag + ' 保存データと書き出しに doc.exam・sheet・from が増えない', r.exam);
 				assert(r.gene && !r.col && r.cat && r.style, tag + ' 欄は UmaStar 用のまま（遺伝子の行あり・「列」は無い）', r);
@@ -122,7 +122,7 @@ export async function register113(env) {
 				assert(t1.fromExam === 2 && t1.sheet && t1.sends === 2, tag + ' 親は sets:[exam]・from:exam、親と祖に sheet が残る・送りの回 2', t1);
 				const nw = w === 375 ? 76 : 112;
 				assert(t1.cols[0] >= nw && t1.cols.slice(1).join() === '24,26' && t1.hd === '最大,効率', tag + ' 列は 名前・最大・効率 の順（効率は最大の右）', t1.cols);
-				assert(t1.rs === 'def,few,max,eff' && t1.gl === 0 && !t1.style && !t1.cat && t1.list && !t1.gene && t1.col, tag + ' 並びに「効率の高い順」・遺伝子の行と脚質・分類の欄は無い・「列」がある', t1);
+				assert(t1.rs === 'def,few,max,eff,set' && t1.gl === 0 && !t1.style && !t1.cat && t1.list && !t1.gene && t1.col, tag + ' 並びに「効率の高い順」・遺伝子の行と脚質・分類の欄は無い・「列」がある', t1);
 				await look('01-表-UmaExam');
 				// 効率の値（見えている行）がデータと一致（縮小は小数2桁）
 				const cells = await ev(() => [...document.querySelectorAll('.vl tr')].map((tr) => { const th = tr.querySelector('th[data-r]'), ef = tr.querySelector('th.ef'); return th && ef ? [+th.dataset.r, ef.textContent] : null; }).filter(Boolean));

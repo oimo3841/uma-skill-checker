@@ -75,7 +75,7 @@
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-styles.js?v=2026-12-29a"></script>
 	<script src="js/support-engine.js?v=2026-12-27a"></script>
-	<script src="js/uma-skill-deck-core.js?v=2026-12-29d"></script>
+	<script src="js/uma-skill-deck-core.js?v=2026-12-30b"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
@@ -88,7 +88,7 @@
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-29a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-30a"></script>
 	<script src="js/share-config.js?v=2026-12-29a"></script>
 	<script src="js/share-core.js?v=2026-12-29a"></script>
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
@@ -112,10 +112,10 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-30c"></script>
+	<script src="js/update-log.js?v=2026-12-30i"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
-	<script src="js/row-glyph.js?v=2026-12-30a"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-30a"></script>
+	<script src="js/row-glyph.js?v=2026-12-30b"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-30b"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -6243,7 +6243,8 @@
 			// **数えるときは分ける**（因子はスキルではないので、対象スキル数・検出数に入れない）
 			// 節は FACTOR_SCOPE_OCR で決まる（遺伝子だけ。セットの scopes は見ない）
 			// 節の中の因子は ocrFactorEntries（遺伝子は①の距離・脚質・バ場の指定に合うものだけ）
-			const skillNames = entries.map(e => e.name);
+			// ③の表と★のコピーの並びはゲームの因子画面の順（保存の順〔足した順〕は変えない）
+			const skillNames = entries.slice().sort((a, b) => UmaSkillDeckCore.compareGameOrder(a.id, b.id)).map(e => e.name);
 			const scopes = FACTOR_SCOPE_OCR;
 			const factorNames = [];
 			FACTOR_SCOPES.forEach(s => {

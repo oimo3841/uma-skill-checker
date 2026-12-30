@@ -7,7 +7,8 @@
  *   - UmaExam から登録した親は技能試験の表にだけ出し、「デフォルト」には出さない。レースのセットには親の小窓で選んだときだけ入る。
  *   - 技能試験の充足の分母は、名前で絞っても一覧の全部の種数。
  * ■ オススメサポ（技能試験の表だけ）: 未所持スキルを最も多く埋めるサポートカード。計算は js/deck-alpha-support.js。
- *   除外したカード（supEx）・枚数（supN）・選び方（supBy。'eff'＝効率の合計、ほかは種類数）・表に反映した組（sup）は設定（meta の settings）に持つ。親のデータとバックアップの形は変えない。
+ *   操作は UmaStar のオススメサポとそろえる。条件（除外したカード supEx・枚数 supN・選び方 supBy〔'eff'＝効率の合計、ほかは種類数〕・属性の除外 supAt・種類 supTy・指定したカード supFix・
+ *   ピン止め supPin・対象から外したスキル supOff）と、表に反映した組（sup）は設定（meta の settings）に持つ。親のデータとバックアップの形は変えない。
  * ■ 「表示」の★1以上・★2以上は settings.only（0＝どちらもOFF・1・2）。ON はその★を誰かが持つ行だけに絞る。OFF の数え方は★1以上。
  *   settings.th は数え方（1か2）で、only から決める。only の無い保存データは、th が 2 なら ★2以上の ON、ほかは OFF。
  * ■ 表は見える範囲だけ描く。列の見出し・左上の欄・名前の列は css の position: sticky で固定する
@@ -18,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-30a';
+	const DECK_ALPHA_JS_VERSION = '2026-12-30c';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -203,6 +204,7 @@
 		if (S.rs === 'few') { const pool = isExam() ? S.doc.parents.filter((p) => (p.sets || []).includes('exam')) : S.doc.parents.filter((p) => K.inNoneList(p) || (p.sets || []).some((x) => x !== 'exam')); const c = (s) => pool.reduce((n, p) => n + (M.famHas(p, s.id) ? 1 : 0), 0); const cc = new Map(rows.map((s) => [s.id, c(s)])); rows.sort((a, b) => cc.get(a.id) - cc.get(b.id) || a.order - b.order); }
 		else if (S.rs === 'max') { const mx = new Map(rows.map((s) => [s.id, rowMaxOf(ps, s.id)])); rows.sort((a, b) => mx.get(b.id) - mx.get(a.id) || a.order - b.order); }
 		else if (S.rs === 'eff') { const ef = (s) => K.EFF[s.id] == null ? -1 : K.EFF[s.id]; rows.sort((a, b) => ef(b) - ef(a) || a.order - b.order); }
+		else if (S.rs === 'set') { rows.sort((a, b) => K.setPos(a.id) - K.setPos(b.id) || a.order - b.order); }
 		else if (S.rs === 'cat') { const o = { scenario: 0, outside: 1, factor: 2, other: 3 }; rows.sort((a, b) => o[a.cat] - o[b.cat] || a.order - b.order); }
 		return rows;
 	}
@@ -237,7 +239,7 @@
 		const sel = $('#rs');
 		if (sel.dataset.mode !== S.mode) {
 			sel.dataset.mode = S.mode;
-			const rs = [['def', '既定（ゲーム内）'], ['few', '所持率の低いスキル順'], ['max', '★数の大きい順'], isExam() ? ['eff', '効率の高い順'] : ['cat', '分類ごと']];
+			const rs = [['def', '既定（ゲーム内）'], ['few', '所持率の低いスキル順'], ['max', '★数の大きい順'], isExam() ? ['eff', '効率の高い順'] : ['cat', '分類ごと'], ['set', 'スキルセット順']];
 			sel.innerHTML = rs.map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join('');
 		}
 		$('#colMax').setAttribute('aria-pressed', S.settings.colMax ? 'true' : 'false');
@@ -776,58 +778,178 @@
 	$('#sixCols').onclick = () => { if (!(S.A && S.B)) { toast('先に親A・親Bを選んでください（列の見出しから）'); return; } S.six = !S.six; renderAll(); };
 	$('#clearSel').onclick = () => { if (!S.A && !S.B) { toast('列の見出しを押して親A・親Bを選ぶ'); return; } S.A = S.B = null; S.onlyMiss = false; S.six = false; renderAll(); };
 
-	/* ---------- オススメサポ（技能試験の表だけ）: 未所持スキルを最も多く埋めるサポートカード ---------- */
+	/* ---------- オススメサポ（技能試験の表だけ）: 未所持スキルを最も多く埋めるサポートカード。操作は UmaStar のオススメサポとそろえる ---------- */
 	const SUP_ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
-	const supEx = () => (Array.isArray(S.settings.supEx) ? S.settings.supEx : []);
+	const SUP_TYPES = ['', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
+	const SUP_ATTRS = [['low', '低効果'], ['debuff', 'デバフ'], ['vision', '視野'], ['stamina', '持久力回復']];
+	const supList = (k) => (Array.isArray(S.settings[k]) ? S.settings[k].filter((v) => typeof v === 'string') : []);
+	const supEx = () => supList('supEx');
 	const supN = () => (S.settings.supN >= 1 && S.settings.supN <= 6 ? S.settings.supN : 6);
+	/** 種類の指定。枚数より多くは求めない（友人は1枚まで） */
+	const supTy = () => {
+		const src = S.settings.supTy || {}, out = {};
+		for (let t = 1; t <= 6; t++) { const n = Math.min(Math.floor(src[t]) || 0, t === 6 ? 1 : supN()); if (n > 0) out[t] = n; }
+		return out;
+	};
 	const supImg = (kind, key, alt) => '<img src="img/osusume-' + kind + '-' + key + '-2026-10-21.png" alt="' + K.esc(alt) + '">';
 	const supIcon = (c) => '<span class="supi">' + supImg('type', SUP_ICON[c.typeOrder], c.type) + supImg('rarity', c.rarity.toLowerCase(), c.rarity) + '</span>';
 	const supName = (c) => '<span class="supn"><span class="t">［' + K.esc(c.title) + '］</span><b>' + K.esc(c.chara) + '</b></span>';
-	const skillNames = (ids) => K.esc(byEff(ids.map(K.skill)).map((s) => s.name).join('、'));
+	const supCard = (c) => K.esc('［' + c.title + '］' + c.chara);
 	const supEff = () => S.settings.supBy === 'eff';
 	const effSum = (ids) => ids.reduce((n, id) => n + effOf(id), 0).toFixed(1);
+	/** スキル名（押すと、ピン止め・対象から外す）。ピン止めは太字、外したものは打ち消し線 */
+	const supSk = (id) => '<button type="button" class="supk' + (supList('supPin').includes(id) ? ' pin' : '') + (supList('supOff').includes(id) ? ' off' : '') + '" data-sk="' + id + '">' + K.esc(K.skill(id).name) + '</button>';
+	const supSks = (ids) => byEff(ids.map(K.skill)).map((s) => supSk(s.id)).join('、');
+	const supSet = (k, v) => { S.settings[k] = v; saveSettings(); };
+	const supToggle = (k, id) => supSet(k, supList(k).includes(id) ? supList(k).filter((x) => x !== id) : supList(k).concat(id));
 	let supRun = 0;
+	/* 出している結果（keep のときは計算し直さずに出す。「対象から外す」は「再計算」を押すまで組に反映しない）と、押したばかりのピン */
+	let supLast = null, supKeep = false, supNewPin = null;
+	/** 2つの選び方（種類数・効率）の組を計算する。条件を満たす組が無ければ、その側は null */
+	async function supSolve() {
+		await window.DeckAlphaSupport.load();
+		const rows = covRows(), cov = new Set(covered(rows).map((s) => s.id)), at = supList('supAt'), off = new Set(supList('supOff'));
+		const miss = rows.filter((s) => !cov.has(s.id) && !off.has(s.id) && !window.DeckAlphaSupport.excludes(s.id, at)).map((s) => s.id);
+		const req = { miss, all: rows.map((s) => s.id), count: supN(), excluded: supEx(), typeMin: supTy(), fixed: supList('supFix'), pins: supList('supPin') };
+		const kind = await window.DeckAlphaSupport.solve(req);
+		const eff = await window.DeckAlphaSupport.solve({ ...req, eff: K.EFF });
+		return { miss, kind, eff };
+	}
 	/** 計算して小窓を出す。計算の間に閉じた・別の小窓へ移った・もう一度計算し始めたときは、出さない。focusSel は描き直したあとにフォーカスを置く所 */
 	async function supSheet(focusSel) {
-		const run = ++supRun, view = curView, first = !focusSel;
+		const run = ++supRun, view = curView, keep = supKeep && supLast, first = !focusSel && !keep;
+		supKeep = false;
 		if (first) { openSheet('<h2 id="sheetTitle">オススメサポ</h2><p class="small muted">読み込み中…</p><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>'); bindClose(); }
-		const rows = covRows(), cov = new Set(covered(rows).map((s) => s.id)), miss = rows.filter((s) => !cov.has(s.id)).map((s) => s.id);
-		let r;
-		try { r = await window.DeckAlphaSupport.solve({ miss, all: rows.map((s) => s.id), count: supN(), excluded: supEx(), eff: supEff() ? K.EFF : null }); } catch (e) { if (run === supRun && curView === view) { closeSheet(); toast('データを読み込めませんでした'); } return; }
+		let data;
+		try { data = keep ? supLast : await supSolve(); } catch (e) { if (run === supRun && curView === view) { closeSheet(); toast('データを読み込めませんでした'); } return; }
 		if (run !== supRun || curView !== view) return;
-		const now = { cards: r.cards.map((c) => c.id), skills: [...new Set(r.cards.flatMap((c) => c.skills))] };
+		// 押したばかりのピンが入らないときは、付けない
+		if (supNewPin) {
+			const pin = supNewPin; supNewPin = null;
+			if (!data.kind && supList('supPin').includes(pin)) { supToggle('supPin', pin); toast('条件を満たすサポカの組がありません'); return supSheet(focusSel); }
+		}
+		supLast = data;
+		supRender(data, focusSel, first);
+	}
+	function supRender({ miss, kind, eff }, focusSel, first) {
+		const r = supEff() ? eff : kind, top = $('#sheet').scrollTop, n = supN();
+		const picked = r ? r.fixed.concat(r.cards) : [];
+		const now = { cards: picked.map((c) => c.id), skills: [...new Set(picked.flatMap((c) => c.skills))] };
 		const key = (x) => x.cards.slice().sort().join() + '/' + x.skills.slice().sort().join();
-		const same = !!supOn() && key(supOn()) === key(now), ex = supEx().filter(window.DeckAlphaSupport.card), top = $('#sheet').scrollTop;
-		openSheet('<h2 id="sheetTitle" class="suph"><span>オススメサポ</span><span class="sub sup2"><b>' + r.got + '/' + miss.length + '種</b><b>効率' + effSum(r.cards.flatMap((c) => c.add)) + '</b></span><span class="seg sm supby" role="group" aria-label="選び方"><button type="button" id="supByN" aria-pressed="' + !supEff() + '">種類数</button><button type="button" id="supByE" aria-pressed="' + supEff() + '">効率</button></span><select class="sel" id="supN" aria-label="枚数">' + [1, 2, 3, 4, 5, 6].map((n) => '<option value="' + n + '"' + (n === supN() ? ' selected' : '') + '>' + n + '枚</option>').join('') + '</select></h2>' +
-			(r.cards.length ? '<div class="supl">' + r.cards.map((c) => '<div class="supc"><div class="supm">' + supIcon(c) + supName(c) + '<span class="supg">' + (supEff() ? '＋' + effSum(c.add) + '<small>' + c.add.length + '種</small>' : '＋' + c.add.length + '種<small>' + effSum(c.add) + '</small>') + '</span><span class="sups">' + skillNames(c.add) + '</span></div><button type="button" class="supx" data-x="' + c.id + '" aria-label="' + K.esc('［' + c.title + '］' + c.chara) + 'を除外" title="除外">×</button></div>').join('') + '</div>' : '') +
-			(r.rest.length || r.never.length ? '<div class="supr">' + (r.rest.length ? '<div><b>残り' + r.rest.length + '種</b>' + skillNames(r.rest) + '</div>' : '') + (r.never.length ? '<div><b>サポカ外' + r.never.length + '種</b>' + skillNames(r.never) + '</div>' : '') + '</div>' : '') +
-			'<div class="acts supa">' + (ex.length ? '<button class="btn" type="button" data-ex>除外中 ' + ex.length + '枚</button>' : '') + (supOn() ? '<button class="btn" type="button" data-off>反映をやめる</button>' : '') + (r.cards.length && !same ? '<button class="btn pri" type="button" data-on>表に反映</button>' : '') + '<button class="btn" type="button" data-close>閉じる</button></div>', focusSel);
+		const same = !!supOn() && key(supOn()) === key(now);
+		const exCards = supEx().filter(window.DeckAlphaSupport.card), offs = supList('supOff'), at = supList('supAt'), tyN = Object.values(supTy()).reduce((a, b) => a + b, 0);
+		const got = (x) => (x ? x.got + '/' + miss.length + '種' : '—'), sum = (x) => (x ? '効率' + effSum(x.fixed.concat(x.cards).flatMap((c) => c.add)) : '');
+		const tile = (by, label, x) => '<button type="button" class="supset" data-by="' + by + '" aria-pressed="' + (supEff() === (by === 'eff')) + '"><span>' + label + '</span><b>' + (by === 'eff' ? sum(x) || '—' : got(x)) + '</b><small>' + (by === 'eff' ? got(x) : sum(x)) + '</small></button>';
+		const row = (c, held) => '<div class="supc"><div class="supm">' + supIcon(c) + '<button type="button" class="supo" data-card="' + c.id + '">' + supName(c) + '<span class="supg">' + (supEff() ? '＋' + effSum(c.add) + '<small>' + c.add.length + '種</small>' : '＋' + c.add.length + '種<small>' + effSum(c.add) + '</small>') + '</span></button><span class="sups">' + supSks(c.add) + '</span></div>' +
+			'<button type="button" class="supx" data-' + (held ? 'unfix' : 'x') + '="' + c.id + '" aria-label="' + supCard(c) + (held ? 'の指定を外す' : 'を除外') + '" title="' + (held ? '指定を外す' : '除外') + '">×</button></div>';
+		let slots = '';
+		for (let i = (r ? r.fixed.length : 0) + n; i < 6; i++) slots += '<button type="button" class="supslot" data-pick><span>' + (i + 1) + '</span>サポカを選ぶ</button>';
+		openSheet('<h2 id="sheetTitle" class="suph"><span>オススメサポ</span><button type="button" class="suphelp" data-help aria-label="オススメサポの説明">?</button></h2>' +
+			'<div class="supsets" role="group" aria-label="選び方">' + tile('kind', '種類数で選んだ組', kind) + tile('eff', '効率で選んだ組', eff) + '</div>' +
+			'<div class="suptools"><button type="button" class="btn supat" data-at>除外：' + (SUP_ATTRS.filter((a) => at.includes(a[0])).map((a) => a[1]).join('・') || 'なし') + ' ▾</button><button type="button" class="btn" data-ty>種類' + (tyN ? ' ' + tyN : '') + ' ▾</button>' +
+			'<select class="sel" id="supN" aria-label="枚数">' + [1, 2, 3, 4, 5, 6].map((v) => '<option value="' + v + '"' + (v === n ? ' selected' : '') + '>' + v + '枚</option>').join('') + '</select></div>' +
+			(r ? '<div class="supl">' + r.fixed.map((c) => row(c, true)).join('') + r.cards.map((c) => row(c, false)).join('') + slots + '</div>' : '<p class="supnone">条件を満たすサポカの組がありません</p>') +
+			'<div class="suppins"><button type="button" class="btn supfind" data-find aria-label="スキルを探してピン止め" title="スキルを探してピン止め"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></svg></button>' +
+			supList('supPin').map((id) => '<button type="button" class="btn suppin" data-unpin="' + id + '" aria-label="' + K.esc(K.skill(id).name) + 'のピン止めを外す">📌' + K.esc(K.skill(id).name) + ' ×</button>').join('') +
+			(exCards.length + offs.length ? '<button type="button" class="btn supexb" data-ex>除外中 ' + (exCards.length + offs.length) + '</button>' : '') + '</div>' +
+			(r && (r.rest.length || r.never.length || offs.length) ? '<div class="supr">' + (r.rest.length ? '<div><b>残り' + r.rest.length + '種</b>' + supSks(r.rest) + '</div>' : '') + (r.never.length ? '<div><b>サポカ外' + r.never.length + '種</b>' + byEff(r.never.map(K.skill)).map((s) => K.esc(s.name)).join('、') + '</div>' : '') + (offs.length ? '<div><b>外した' + offs.length + '種</b>' + supSks(offs) + '</div>' : '') + '</div>' : '') +
+			'<div class="acts supa"><button class="btn" type="button" data-recalc>再計算</button>' + (supOn() ? '<button class="btn" type="button" data-off>反映をやめる</button>' : '') + (picked.length && !same ? '<button class="btn pri" type="button" data-on>表に反映</button>' : '') + '<button class="btn" type="button" data-close>閉じる</button></div>', focusSel || '[data-close]');
 		if (!first) $('#sheet').scrollTop = top;
-		const inn = $('#sheetIn'), on = (sel, fn) => { const b = inn.querySelector(sel); if (b) b.onclick = fn; };
+		const inn = $('#sheetIn'), on = (sel, fn) => { inn.querySelectorAll(sel).forEach((b, i) => { b.onclick = () => fn(b, i); }); };
 		const apply = (v) => { S.settings.sup = v; saveSettings(); closeSheet(); renderAll(); };
-		inn.querySelectorAll('[data-x]').forEach((b, i) => { b.onclick = () => { S.settings.supEx = supEx().concat(b.dataset.x); saveSettings(); supSheet('.supc:nth-child(' + (i + 1) + ') .supx'); }; });
-		[['#supByN', 'kind'], ['#supByE', 'eff']].forEach(([id, v]) => { on(id, () => { S.settings.supBy = v; saveSettings(); supSheet(id); }); });
-		$('#supN').onchange = (e) => { S.settings.supN = +e.target.value; saveSettings(); supSheet('#supN'); };
-		on('[data-on]', () => apply(now)); on('[data-off]', () => apply(null)); on('[data-ex]', () => nav(supExSheet));
+		const redo = (sel) => supSheet(sel);
+		on('[data-x]', (b, i) => { supToggle('supEx', b.dataset.x); redo('.supc:nth-child(' + (i + 1) + ') .supx'); });
+		on('[data-unfix]', (b) => { supToggle('supFix', b.dataset.unfix); redo('[data-pick]'); });
+		on('[data-by]', (b) => { supSet('supBy', b.dataset.by); supRender(supLast, '[data-by="' + b.dataset.by + '"]'); });
+		$('#supN').onchange = (e) => { supSet('supN', +e.target.value); redo('#supN'); };
+		on('[data-on]', () => apply(now)); on('[data-off]', () => apply(null));
+		on('[data-recalc]', () => redo('[data-recalc]'));
+		on('[data-unpin]', (b) => { supToggle('supPin', b.dataset.unpin); redo('[data-find]'); });
+		const sub = (fn) => { supKeep = false; nav(fn); };
+		on('[data-ex]', () => sub(supExSheet)); on('[data-at]', () => sub(supAttrSheet)); on('[data-ty]', () => sub(supTypeSheet)); on('[data-find]', () => sub(supFindSheet)); on('[data-pick]', () => sub(supPickSheet));
+		on('[data-help]', () => { supKeep = true; nav(supHelpSheet); }); on('[data-card]', (b) => { supKeep = true; nav(() => supCardSheet(b.dataset.card)); }); on('[data-sk]', (b) => { supKeep = true; nav(() => supSkillSheet(b.dataset.sk)); });
 		bindClose();
 	}
-	/** 除外したカードの一覧。「戻す」で、また候補に入れる */
+	const SUP_CLOSE = '<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>';
+	/** オススメサポの中から開く小窓（「戻る」で戻る） */
+	function supOpen(title, body, focusSel) { openSheet('<h2 id="sheetTitle">' + title + '</h2>' + body + SUP_CLOSE, focusSel); bindClose(); return $('#sheetIn'); }
+	function supHelpSheet() { supOpen('オススメサポ', '<p class="small">親が持っていないスキルを多く得られるサポカの組です。スキル名を押すと、ピン止め（必ず入れる）か、対象から外すかを選べます。</p>'); }
+	/** 除外したカードと、対象から外したスキル。「戻す」で、また候補に入れる */
 	function supExSheet() {
-		const list = supEx().map(window.DeckAlphaSupport.card).filter(Boolean);
-		if (!list.length) { back(); return; }
-		openSheet('<h2 id="sheetTitle">除外中<span class="sub">' + list.length + '枚</span></h2><div class="supl">' + list.map((c) => '<div class="supc"><div class="supm">' + supIcon(c) + supName(c) + '</div><button class="btn" type="button" data-r="' + c.id + '" aria-label="' + K.esc('［' + c.title + '］' + c.chara) + 'を戻す">戻す</button></div>').join('') + '</div>' +
-			'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>');
-		$('#sheetIn').querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { S.settings.supEx = supEx().filter((id) => id !== b.dataset.r); saveSettings(); supExSheet(); }; });
-		bindClose();
+		const cards = supEx().map(window.DeckAlphaSupport.card).filter(Boolean), offs = supList('supOff');
+		if (!cards.length && !offs.length) { back(); return; }
+		const inn = supOpen('除外中', '<div class="supl">' + cards.map((c) => '<div class="supc"><div class="supm">' + supIcon(c) + supName(c) + '</div><button class="btn" type="button" data-r="' + c.id + '" aria-label="' + supCard(c) + 'を戻す">戻す</button></div>').join('') +
+			offs.map((id) => '<div class="supc"><div class="supm one">' + K.esc(K.skill(id).name) + '</div><button class="btn" type="button" data-rs="' + id + '" aria-label="' + K.esc(K.skill(id).name) + 'を戻す">戻す</button></div>').join('') + '</div><button class="btn" type="button" data-all>すべて戻す</button>');
+		inn.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { supToggle('supEx', b.dataset.r); supExSheet(); }; });
+		inn.querySelectorAll('[data-rs]').forEach((b) => { b.onclick = () => { supToggle('supOff', b.dataset.rs); supExSheet(); }; });
+		inn.querySelector('[data-all]').onclick = () => { supSet('supEx', []); supSet('supOff', []); back(); };
 	}
-	$('#supBtn').onclick = () => nav(() => supSheet());
+	function supAttrSheet() {
+		const at = supList('supAt');
+		const inn = supOpen('除外', '<div class="list">' + SUP_ATTRS.map(([v, t]) => '<div><label class="supchk"><input type="checkbox" data-a="' + v + '"' + (at.includes(v) ? ' checked' : '') + '> ' + t + '</label></div>').join('') + '</div>', 'input');
+		inn.querySelectorAll('[data-a]').forEach((b) => { b.onchange = () => supToggle('supAt', b.dataset.a); });
+	}
+	/** 種類ごとの最低の枚数 */
+	function supTypeSheet(focusSel) {
+		const ty = supTy(), total = Object.values(ty).reduce((a, b) => a + b, 0);
+		const step = (t, d, off) => '<button class="btn" type="button" data-t="' + t + '" data-d="' + d + '" aria-label="' + SUP_TYPES[t] + (d > 0 ? 'を増やす' : 'を減らす') + '"' + (off ? ' disabled' : '') + '>' + (d > 0 ? '＋' : '−') + '</button>';
+		const inn = supOpen('種類<span class="sub">最低の枚数</span>', '<div class="list">' + [1, 2, 3, 4, 5, 6].map((t) => '<div><span>' + SUP_TYPES[t] + '</span><span class="supstep">' + step(t, -1, !ty[t]) + '<b>' + (ty[t] || 0) + '</b>' + step(t, 1, total >= supN() || (t === 6 && ty[t])) + '</span></div>').join('') + '</div>', focusSel);
+		inn.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => {
+			const t = +b.dataset.t, next = supTy(); next[t] = (next[t] || 0) + +b.dataset.d;
+			if (next[t] <= 0) delete next[t];
+			supSet('supTy', next); supTypeSheet('[data-t="' + t + '"][data-d="' + b.dataset.d + '"]:not(:disabled)');
+		}; });
+	}
+	function supSkillSheet(id) {
+		const pinned = supList('supPin').includes(id), off = supList('supOff').includes(id), desc = window.DeckAlphaSupport.desc(id);
+		const inn = supOpen(K.esc(K.skill(id).name) + '<span class="sub">効率' + effOf(id) + '</span>', (desc ? '<p class="small supdesc">' + K.esc(desc) + '</p>' : '') +
+			(off ? '<button class="btn" type="button" data-skoff>対象に戻す</button>' : '<button class="btn" type="button" data-pin>' + (pinned ? 'ピン止めを外す' : 'ピン止め（必ず入れる）') + '</button><button class="btn" type="button" data-skoff>対象から外す</button>'), '[data-pin], [data-skoff]');
+		const p = inn.querySelector('[data-pin]');
+		if (p) p.onclick = () => { supToggle('supPin', id); if (!pinned) supNewPin = id; supKeep = false; back(); };
+		inn.querySelector('[data-skoff]').onclick = () => {
+			if (!off && pinned) supToggle('supPin', id);
+			supToggle('supOff', id); supKeep = true; back();
+		};
+	}
+	/** カードから得られるスキル。今の表に無いものは薄い字 */
+	function supCardSheet(cid) {
+		const c = window.DeckAlphaSupport.list().find((x) => x.id === cid), want = new Set(covRows().map((s) => s.id)), miss = new Set(supLast ? supLast.miss : []);
+		const names = (ids) => byEff(ids.map(K.skill)).map((s) => '<span class="' + (miss.has(s.id) ? 'tg' : want.has(s.id) ? '' : 'muted') + '">' + K.esc(s.name) + '</span>').join('、') || 'なし';
+		const ev = [...new Set(c.events.flatMap((e) => e.alts.flat()))];
+		supOpen(supCard(c), '<div class="supr supinfo"><div><b>練習のヒント</b>' + names(c.hint) + '</div><div><b>イベント</b>' + names(ev) + '</div></div><p class="small muted">太字は未所持スキル。イベントは、選択肢で変わるものも全部出しています。</p>');
+	}
+	/** 検索の欄と一覧の小窓（打つたびに一覧だけを描き直す） */
+	function supSearch(title, label, rows, bind) {
+		const inn = supOpen(title, '<input type="search" class="supq" aria-label="' + label + '" placeholder="' + label + '"><div class="supl one"></div>', '.supq');
+		const q = inn.querySelector('.supq'), box = inn.querySelector('.supl');
+		const fill = () => { box.innerHTML = rows(q.value.trim()); bind(box); };
+		q.oninput = fill; fill();
+	}
+	function supFindSheet() {
+		const targets = byEff((supLast ? supLast.miss : []).map(K.skill));
+		supSearch('スキルを探してピン止め', 'スキル名',
+			(q) => targets.filter((s) => s.name.includes(q)).map((s) => '<div class="supc"><div class="supm one">' + K.esc(s.name) + '</div><button class="btn" type="button" data-p="' + s.id + '" aria-pressed="' + supList('supPin').includes(s.id) + '" aria-label="' + K.esc(s.name) + 'をピン止め">📌</button></div>').join(''),
+			(box) => box.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { const id = b.dataset.p, on = supList('supPin').includes(id); supToggle('supPin', id); if (!on) supNewPin = id; back(); }; }));
+	}
+	/** 残りの枠のカードを選ぶ。未所持スキルを多く持つ順。指定したカードと同じキャラクターは出さない */
+	function supPickSheet() {
+		const held = supList('supFix').map(window.DeckAlphaSupport.card).filter(Boolean), used = new Set(held.map((c) => c.chara)), miss = new Set(supLast ? supLast.miss : []);
+		const all = window.DeckAlphaSupport.list().filter((c) => !used.has(c.chara)).map((c) => ({ c, n: new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())).filter((id) => miss.has(id))).size })).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1));
+		supSearch('サポカを選ぶ', 'ウマ娘・二つ名',
+			(q) => all.filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="supc"><div class="supm">' + supIcon(x.c) + supName(x.c) + '<span class="supg">' + x.n + '種</span></div><button class="btn" type="button" data-f="' + x.c.id + '" aria-label="' + supCard(x.c) + 'を選ぶ">選ぶ</button></div>').join(''),
+			(box) => box.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => {
+				// 枠より多く残っている古い指定（枚数を増やしたあと）は、新しく選んだカードに置き換える
+				supSet('supFix', supList('supFix').slice(0, Math.max(0, 6 - supN() - 1)).concat(b.dataset.f)); back();
+			}; }));
+	}
+	$('#supBtn').onclick = () => { supKeep = false; supLast = null; nav(() => supSheet()); };
 
 	/* ---------- 見出しの行（レース/周回セット・ツールの切り替え・ライト／ダーク） ---------- */
 	const PER_MODE = ['A', 'B', 'rs', 'cs', 'pf', 'sf', 'onlyMiss', 'six', 'pane'];
 	const FRESH = () => ({ A: null, B: null, rs: 'def', cs: 'def', pf: { style: new Set(), owner: new Set() }, sf: { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }, onlyMiss: false, six: false, pane: null });
 	const memo = {};
 	/* 表ごとに覚えるもののうち、開き直しても残すもの（引き出しの開け閉めは残さない） */
-	const RS_OF = { star: ['def', 'few', 'max', 'cat'], exam: ['def', 'few', 'max', 'eff'] };
+	const RS_OF = { star: ['def', 'few', 'max', 'cat', 'set'], exam: ['def', 'few', 'max', 'eff', 'set'] };
 	const viewOf = (o) => ({ A: o.A, B: o.B, rs: o.rs, cs: o.cs, onlyMiss: o.onlyMiss, six: o.six, pf: { style: [...o.pf.style], owner: [...o.pf.owner] }, sf: { list: o.sf.list, cat: [...o.sf.cat], dist: [...o.sf.dist], style: [...o.sf.style], q: o.sf.q } });
 	/** 保存してある形を読む。いない親・知らない値は捨てる */
 	function readView(v, mode) {

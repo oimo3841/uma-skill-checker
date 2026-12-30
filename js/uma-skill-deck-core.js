@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-29d';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30b';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -55,7 +55,7 @@
 	 */
 	const DATA_JSON_VERSIONS = {
 		'data/scenario-inheritance-factors.json': '2026-10-26b',
-		'data/aptitude-genes.json': '2026-09-19a',
+		'data/aptitude-genes.json': '2026-12-30a',
 		'data/extended-skills.json': '2026-12-28b',
 		// 「条件で検索」の母集団に入れる拡張スキルの id の一覧。拡張スキルと同じ経路（loadExtraCatalog）で読む
 		'data/searchable-extended-ids.json': '2026-12-28b',
@@ -99,6 +99,8 @@
 		'data/skill-requires.json': '2026-10-17a',
 		// コースの形の条件（小回り・直線コース）に当たるレース場・バ場・距離。loadUpcomingRaces() がレースの一覧と一緒に読む。exam は読まない
 		'data/course-conditions.json': '2026-10-14a',
+		// レースの特殊ルールで発動しないスキル。loadUpcomingRaces() がレースの一覧と一緒に読む。exam は読まない
+		'data/race-rule-skills.json': '2026-12-30a',
 		// スキルの既定の並び（ゲーム内の並び）。entries の順がそのまま既定の並び。
 		// loadMasterSkills が収録スキルデータと一緒に読み、compareGameOrder が使う。exam は読まない（埋め込みの順で持つ）
 		'data/skill-display-order.json': '2026-12-28b'
@@ -618,14 +620,14 @@
 		geneFactor: [
 			{ id: 'ap-turf', name: '芝の遺伝子' },
 			{ id: 'ap-dirt', name: 'ダートの遺伝子' },
-			{ id: 'ap-nige', name: '逃げの遺伝子' },
-			{ id: 'ap-senko', name: '先行の遺伝子' },
-			{ id: 'ap-sashi', name: '差しの遺伝子' },
-			{ id: 'ap-oikomi', name: '追込の遺伝子' },
 			{ id: 'ap-short', name: '短距離の遺伝子' },
 			{ id: 'ap-mile', name: 'マイルの遺伝子' },
 			{ id: 'ap-medium', name: '中距離の遺伝子' },
-			{ id: 'ap-long', name: '長距離の遺伝子' }
+			{ id: 'ap-long', name: '長距離の遺伝子' },
+			{ id: 'ap-nige', name: '逃げの遺伝子' },
+			{ id: 'ap-senko', name: '先行の遺伝子' },
+			{ id: 'ap-sashi', name: '差しの遺伝子' },
+			{ id: 'ap-oikomi', name: '追込の遺伝子' }
 		]
 	};
 
@@ -1663,10 +1665,27 @@
 	 */
 	const RACE_TIME_REJECTS = { time_day: ['time_night'] };
 	const RACE_COURSE_VALUES = ['inner', 'outer'];
-	/** 特殊ルール。no_debuff（デバフなし）は、効果タイプ（effect）が「デバフ」のスキル（まとめた値＝掛かり時間を含む）を母集団から外す */
+	/**
+	 * 特殊ルール。外すスキルは data/race-rule-skills.json の対象の一覧だけで決める。
+	 * 効果タイプ（デバフ）のタグでは決めない（対象でないデバフの進化スキルは発動し、デバフのタグの無い対象もある）。
+	 */
 	const RACE_RULES = {
-		no_debuff: { axis: 'effect', value: 'debuff', label: 'デバフなし' }
+		no_debuff: { label: 'デバフなし' }
 	};
+	const RACE_RULE_SKILLS_PATH = 'data/race-rule-skills.json';
+	/** Map: 特殊ルール → 発動しないスキルの id の Set。読めなければ null（＝特殊ルールでは外さない） */
+	let raceRuleSkills = null;
+	async function loadRaceRuleSkills(forceRefresh) {
+		try {
+			const doc = await fetchMasterJson(withDataVersion(RACE_RULE_SKILLS_PATH), !!forceRefresh);
+			const out = new Map(Object.keys(doc.rules).map(k => [k, new Set(doc.rules[k].skills.map(s => String(s.skillId)))]));
+			if (out.size === 0) throw new Error('empty');
+			raceRuleSkills = out;
+		} catch (e) {
+			raceRuleSkills = null;
+			try { global.console.warn('[UmaSkillDeck] 特殊ルールの対象を読み込めなかった（特殊ルールではスキルを外さない）'); } catch (e2) {}
+		}
+	}
 	/** レースの行（またはセットに保存した写し）を、決めた形に読む。id と name が無ければ null。知らない型の項目は「公開されていない」（null）と読む（保存値は書き換えない） */
 	function normalizeRaceRow(row) {
 		if (!row || typeof row !== 'object' || typeof row.id !== 'string' || !row.id || typeof row.name !== 'string' || !row.name) return null;
@@ -1759,7 +1778,7 @@
 	/**
 	 * スキルがそのレースで発動しえないか（オススメサポの母集団から外す規則）。**公開されていない項目では外さない**。
 	 * スキルがその項目のタグを持たなければ外さない（どのレースでも）。1つでも食い違えば外す。距離・バ場は①の固定（resolvedFilterOf）で効くのでここでは見ない。
-	 * 特殊ルール（no_debuff）は、効果タイプがデバフ（まとめた値を含む）のスキルを外す。course（内／外）は見ない（RACE_EFFECTIVE_ENV_FIELDS）。
+	 * 特殊ルール（no_debuff）は、対象の一覧（raceRuleSkills）にあるスキルを外す。course（内／外）は見ない（RACE_EFFECTIVE_ENV_FIELDS）。
 	 * time は、昼のレースでナイターのタグを持つスキルを外す（RACE_TIME_REJECTS）。
 	 */
 	function raceRejectsSkill(skill, race) {
@@ -1777,13 +1796,8 @@
 			const sv = env.filter(x => RACE_ENV_FIELDS.time.indexOf(x) !== -1);
 			if (sv.indexOf(race.time) === -1 && sv.some(x => timeOut.indexOf(x) !== -1)) return true;
 		}
-		const rule = race.rule ? RACE_RULES[race.rule] : null;
-		if (rule) {
-			const axis = TAG_AXES.find(a => a.key === rule.axis);
-			const vals = axis ? expandMergedValues(axis, [rule.value]) : [rule.value];
-			if ((tags[rule.axis] || []).some(x => vals.indexOf(x) !== -1)) return true;
-		}
-		return false;
+		const banned = race.rule && raceRuleSkills ? raceRuleSkills.get(race.rule) : null;
+		return !!(banned && banned.has(skill.id));
 	}
 	/**
 	 * ②の追加の経路（条件で検索・緑スキル・テキストで検索・スクショで追加）で、スキルがセットのレース条件に合わないか。
@@ -1812,7 +1826,7 @@
 			upcomingRaces = null;
 			try { global.console.warn('[UmaSkillDeck] レースの一覧を読み込めなかった（レース条件なしで動く）'); } catch (e2) {}
 		}
-		await loadCourseConditions(forceRefresh);
+		await Promise.all([loadCourseConditions(forceRefresh), loadRaceRuleSkills(forceRefresh)]);
 		return upcomingRaces;
 	}
 
