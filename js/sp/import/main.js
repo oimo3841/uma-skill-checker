@@ -325,7 +325,13 @@
 			drawBar(busy, work);
 		}
 		// 保存するときの名前と開発用ログは、今の画面の欄を借りる
-		const saveName = kit.saveName(shell), dev = kit.devOutput(shell);
+		/** UmaExam は開発用ログと切り出し画像の欄が1つの囲いにある。UmaStar は2つに分かれているので、中身があるほうだけを借りる */
+		function devPanel() {
+			if (!special) return kit.devOutput(shell);
+			const L = ['dev-wrap', 'preview-wrap'].map((id) => ({ el: document.getElementById(id), box: kit.lentBox(shell, id) }));
+			return { node: h('div', {}, L.map((d) => d.box.node)), sync: (on) => L.forEach((d) => d.box.sync(on && !!d.el && !d.el.classList.contains('hidden'))) };
+		}
+		const saveName = kit.saveName(shell), dev = devPanel();
 		scroll.append(dev.node);
 		drawHead();
 		model.onChange(update);
