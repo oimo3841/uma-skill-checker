@@ -93,7 +93,7 @@ await row('試01', '対象の選び方4つ・足す／外す名前', async () =>
 	const names = await p.evaluate(() => EXPANDED_EXTRA_SKILL_NAMES[0] || '');
 	const t = await text();
 	await R('[data-scope="default"]').click(); await wait(400);
-	return seen.join() === 'expanded,curated,efficiency,default' && !!names && t.includes(names) || { seen, names };
+	return seen.join() === 'expanded,curated,efficiency,default' && !!names && t.includes(names) || { seen, names, t: t.replace(/\s+/g, ' ').slice(0, 300) };
 });
 await row('試02', '効率の区切り・初期値に戻す・説明', async () => {
 	await R('[data-scope="efficiency"]').click(); await wait(800);
@@ -101,7 +101,7 @@ await row('試02', '効率の区切り・初期値に戻す・説明', async () 
 	const a = await sel();
 	await p.locator('.eff-hit').nth(1).click(); await wait(500);
 	const b = await sel();
-	await p.locator('[data-pc-lent] button:has-text("初期値"), [data-pc-lent] button:has-text("戻す")').first().click(); await wait(500);
+	await p.locator('#eff-reset-btn').click(); await wait(500);
 	const c = await sel();
 	await R('[aria-label="効率を指定の説明"]').click(); await wait(300);
 	const help = (await R('#pop').textContent()).length > 40;
@@ -113,7 +113,7 @@ await row('試03', 'シナリオ因子・遺伝子・レース因子・その他
 	const labels = await p.evaluate(() => UmaPc.screen ? null : null);
 	const out = [];
 	for (const n of ['シナリオ因子', '遺伝子', 'レース因子', 'その他因子']) {
-		const sum = () => p.evaluate(() => targetListSummary().skills + targetListExtraNote(targetListSummary()));
+		const sum = () => p.evaluate(() => [targetListSummary().skills + targetListExtraNote(targetListSummary()), raceFactorsOn, otherFactorsOn].join());
 		const a = await sum();
 		await R(`label:has-text("${n}")`).first().click(); await wait(500);
 		const b = await sum();
@@ -162,10 +162,9 @@ await row('共08', '元に戻す', async () => {
 	await wait(600);
 	return await p.evaluate(() => persons[3].files.length) === 1;
 });
-await row('画09', '画像の結合だけをする', async () => {
+if (sp) await row('画09', '画像の結合だけをする（見本の「結合だけ」）', async () => {
 	await choose(R('.slot[data-slot="0"]'), IMG.slice(0, 2));
 	await wait(800);
-	if (!sp) { return '対象外（PC版の左の列には「結合画像を作る」は結果の画面）'; }
 	await R('[data-run="only"]').click();
 	await p.waitForFunction(() => document.querySelector('#stitch-result-content img') && !stitchInProgress, null, { timeout: 120000 });
 	await wait(1000);
@@ -225,14 +224,14 @@ await row('結01', '設定（列・入れる人・入れる部品）', async () 
 await row('結07', '画像を更新・更新が要る印', async () => {
 	await openResultPage();
 	if (!sp) { await R('details.inl').first().evaluate((d) => { d.open = true; }); }
-	const btn = R('button:text-is("画像を更新")').first();
-	await R('button:text-is("2列")').first().click(); await wait(800);
+	const btn = R((sp ? '.sx-res' : '.stitch') + ' button:text-is("画像を更新")').first();
+	await R((sp ? '.sx-res' : '.stitch') + ' button:text-is("2列")').first().click(); await wait(800);
 	const enabled = await btn.isEnabled();
 	const src = () => p.evaluate(() => document.querySelector('#stitch-result-content img').src);
 	const a = await src();
 	await btn.click();
 	await p.waitForFunction((a) => document.querySelector('#stitch-result-content img') && document.querySelector('#stitch-result-content img').src !== a, a, { timeout: 60000 });
-	await R('button:text-is("3列")').first().click(); await wait(500);
+	await R((sp ? '.sx-res' : '.stitch') + ' button:text-is("3列")').first().click(); await wait(500);
 	return enabled || '押せない';
 });
 await row('結02', '見る・PNG を保存', async () => {
@@ -350,7 +349,7 @@ await row('画13', '因子選択の取り込み', async () => {
 	return box;
 });
 await shot('end');
-check(errors.filter((e) => !/QuotaExceeded|full|読み込め|broken|DEMUXER|decode/i.test(e)).length === 0, F + 'コンソールのエラーが無い（わざと起こした失敗を除く）', errors.slice(0, 3));
+check(errors.filter((e) => !/QuotaExceeded|画像が1枚だけ|full|読み込め|broken|DEMUXER|decode/i.test(e)).length === 0, F + 'コンソールのエラーが無い（わざと起こした失敗を除く）', errors.slice(0, 3));
 clearTimeout(limit);
 await browser.close(); lock.release();
 console.log(`${ok} OK / ${ng} NG`);

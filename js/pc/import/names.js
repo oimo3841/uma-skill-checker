@@ -9,6 +9,7 @@
 		PERSON_SETS: function () { return PERSON_SETS; },
 		addPersonFiles: function () { return addPersonFiles; },
 		removePersonImage: function () { return removePersonImage; },
+		runImageStitching: function () { return runImageStitching; },
 		clearPersonSet: function () { return clearPersonSet; },
 		personShownCount: function () { return personShownCount; },
 		personResults: function () { return personResults; },
