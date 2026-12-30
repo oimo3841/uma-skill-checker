@@ -155,17 +155,21 @@
 				const stage = w && w.querySelector('.video-cap-stage');
 				return !!(w && ((stage && stage.childElementCount) || w.querySelector('.video-result')));
 			},
-			/** 今の画面は、横の広い画面で取り込みの映像を右の余白へ出す。新しい画面では枠の中に戻す */
+			/** 今の画面は、横の広い画面で取り込みの映像を右の余白へ出す（0.5秒ごと）。新しい画面では、箱の id を外して枠の中に置いたままにする */
 			keepCaptureInBox: function () {
-				if (!document.body.classList.contains('cap-side')) return;
+				const box = el('cap-box');
+				if (!box) return;
+				box.id = 'cap-box-pc';
 				document.body.classList.remove('cap-side');
-				const v = el('cap-video'), box = el('cap-box');
-				if (v && box && v.parentElement !== box) {
+				const v = el('cap-video');
+				if (v && v.parentElement !== box) {
 					box.prepend(v);
 					const m = v.querySelector('video');
 					if (m) m.play().catch(function () { /* 流れなくても取り込みは続く */ });
 				}
 			},
+			/** 今の画面へ戻るときは、箱の id を戻す */
+			releaseCapture: function () { const box = el('cap-box-pc'); if (box) box.id = 'cap-box'; },
 			personsEffective: function () { return g('stitchPersonsEffective')(); }
 		};
 		return model;

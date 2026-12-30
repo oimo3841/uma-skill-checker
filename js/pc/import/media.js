@@ -83,6 +83,7 @@
 		/** 出している物があるか（あれば、見本の「ここに出ます」の図を引っ込める） */
 		return function update(on) {
 			if (UmaPc.form() !== shell.form) {
+				model.releaseCapture();
 				if (unhid) { unhid = false; model.openTab('list'); }   // 今の画面へ戻ったら、選んでいるセットだけを見せる
 				return { live: false, result: false };
 			}
