@@ -146,20 +146,25 @@
 			let list = model.rows(ks).map((r) => Object.assign(r, { total: r.vals.reduce((a, v) => a + (typeof v === 'number' ? v : 0), 0), any: r.vals.some((v) => v !== undefined) }));
 			const key = (s) => s.normalize('NFKC').toLowerCase();
 			list = list.filter((x) => (!state.q || key(x.name).includes(key(state.q))) && (state.filter === 'all' || (state.filter === 'found' ? x.any : !x.any)));
-			if (state.sort === 'total') list.sort((a, b) => b.total - a.total);
+			// レース因子・その他因子はスキルと分け、並べ替えても組は混ぜない
+			const order = { race: 0, skill: 1, other: 2 };
+			if (state.sort === 'total') list.sort((a, b) => order[a.group] - order[b.group] || b.total - a.total);
+			const headOf = (x) => (x.group === 'race' ? 'レース因子' : x.group === 'other' ? 'その他因子' : list.some((r) => r.group === 'race') ? 'スキル' : '');
 			const total = ks.length >= 2;
 			const width = board.clientWidth || 900;
 			const one = 150 + ks.length * 30 + (total ? 26 : 0);
 			const cols = Math.max(1, Math.floor((width - 14) / (one + 6)));
-			const per = Math.ceil(list.length / cols) || 1;
+			const items = [];
+			list.forEach((x, i) => { const t = headOf(x); if (t && (!i || list[i - 1].group !== x.group)) items.push({ head: t }); items.push(x); });
+			const per = Math.ceil(items.length / cols) || 1;
 			const labels = imp.labels();
-			const sig = JSON.stringify([ks, cols, total, list.map((r) => [r.name, r.vals])]);
+			const sig = JSON.stringify([ks, cols, total, list.map((r) => [r.name, r.group, r.vals])]);
 			kit.keyed(board, sig, () => {
 				if (!list.length) { board.append(h('div', { class: 'u-empty' }, '該当するスキルが見つかりません')); return; }
-				for (let c = 0; c < cols && c * per < list.length; c++) {
+				for (let c = 0; c < cols && c * per < items.length; c++) {
 					const col = h('div', { class: 'col' + (total ? '' : ' one') }, h('div', { class: 'h' }, h('span', {}, 'スキル名'), ks.map((k) => h('span', {}, labels[k])), total ? h('span', {}, '★計') : null));
 					col.style.setProperty('--n', ks.length);
-					list.slice(c * per, (c + 1) * per).forEach((x) => col.append(h('div', { class: 'row' },
+					items.slice(c * per, (c + 1) * per).forEach((x) => col.append(x.head ? h('div', { class: 'grp' }, x.head) : h('div', { class: 'row' + (x.group === 'skill' ? '' : ' fac') },
 						h('span', { class: 'nm', title: x.name }, h('i', { class: 'mk k-' + (x.kind || '') }, x.kind && MARKS[x.kind] ? MARKS[x.kind][0] : ''), x.name),
 						x.vals.map(star), total ? h('b', {}, String(x.total)) : null)));
 					board.append(col);
@@ -182,8 +187,8 @@
 				out.append.apply(out, [h('span', { class: 'lab' }, '外へ出す'),
 					kit.button('Deck (αテスト)に登録する', 'u-btn', deck, { disabled: !model.deckSets().length }),
 					kit.button(all.length <= 1 ? '★の数をコピー' : '★の数をコピー（' + all.length + '列）', 'u-btn', () => model.copyStars()),
-					o.melopA ? kit.button('めろっぷ用（' + imp.setLabel(0) + '）', 'u-btn', () => model.copyMelop(0)) : null,
-					o.melopB ? kit.button('めろっぷ用（' + imp.setLabel(1) + '）', 'u-btn', () => model.copyMelop(1)) : null,
+					o.melopA ? kit.button('めろっぷ用（' + imp.setLabel(0) + '）', 'u-btn mA', () => model.copyMelop(0)) : null,
+					o.melopB ? kit.button('めろっぷ用（' + imp.setLabel(1) + '）', 'u-btn mB', () => model.copyMelop(1)) : null,
 					o.score ? kit.button('スコア計算機用', 'u-btn', () => model.copyScore()) : null,
 					kit.button('貼り付けデータ', 'u-btn', paste),
 					h('span', { class: 'sp' }),
@@ -204,6 +209,7 @@
 					kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], state.filter, (v) => { state.filter = v; update(); }),
 					both ? kit.seg([['AB', '6人'], ['A', '親Aセット'], ['B', '親Bセット']], state.sets, (v) => { state.sets = v; update(); }) : '',
 					kit.seg([['equivalence', '実質' + model.green59Max() + '種（既定）'], ['individual', '59種個別']], model.countMode(), (v) => model.setCountMode(v)),
+					kit.button('?', 'u-btn s', () => shell.openPop('ハイライトの補足', (b) => b.append(h('p', {}, '※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします。'))), { 'aria-label': 'ハイライトの補足を見る' }),
 					kit.seg([['list', 'リスト順'], ['total', '★の多い順']], state.sort, (v) => { state.sort = v; update(); }));
 			});
 			renderBoard(ks);

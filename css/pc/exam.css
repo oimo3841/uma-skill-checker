@@ -150,3 +150,8 @@
 .side section[hidden],.side .run[hidden]{display:none}
 .slot .sub{line-height:1.3;text-align:center}
 .slot.has .sub{word-break:keep-all}
+.col .grp{height:21px;display:flex;align-items:center;padding:0 5px;font-size:11px;font-weight:700;background:var(--color-band);border-left:3px solid var(--color-subink)}
+.col .row.fac .nm{align-self:stretch;display:flex;align-items:center;background:var(--color-sunken);border-left:3px solid var(--color-subink);margin-left:-4px;padding-left:4px}
+/* めろっぷ用のコピー：親A＝青・親B＝赤の枠 */
+.u-btn.mA.mA{border:2px solid var(--color-parent-a)}
+.u-btn.mB.mB{border:2px solid var(--color-parent-b)}

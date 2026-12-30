@@ -10,6 +10,7 @@ import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
 import { SYNTH85 } from '../visual/blocks-100.mjs';
 import { FACTOR } from '../visual/blocks-189.mjs';
+import { closeNews } from '../pc/lib/news.mjs';
 
 const arg = (n) => (process.argv.find((a) => a.startsWith('--' + n + '=')) || '').slice(n.length + 3);
 const part = arg('part') || 'settings', shots = arg('shots');
@@ -38,6 +39,7 @@ async function open(isNew) {
 	await page.goto(server.base + '/exam.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => { try { return skillList.length > 0; } catch (e) { return false; } }, null, { timeout: 60000 });
 	if (isNew) await page.waitForFunction(() => window.UmaPc && UmaPc.shells.sp && UmaPc.shells.sp.root && UmaPc.shells.sp.root.querySelector('.sx-opt'), null, { timeout: 60000 });
+	if (isNew) await closeNews(page);
 	await page.waitForTimeout(1500);
 	return { page, errors, urls, R: (q) => page.locator('#sp-root').locator(q) };
 }
