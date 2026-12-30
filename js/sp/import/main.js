@@ -165,7 +165,13 @@
 				if (only) { await g('runImageStitching')(); model.changed(); }
 				else await model.run(true);
 			} finally { st.running = false; update(); }
-			if (root.clientWidth && !model.errorText() && (model.hasResult() || model.stitches().length)) { st.tab = 'img'; openResult(); }
+			if (root.clientWidth && !model.errorText() && (model.hasResult() || model.stitches().length)) {
+				// 片方だけ失敗したときは、できた画像のセットを先に出す
+				const made = [0, 1].find((i) => (stitchOf(i) || {}).src);
+				if (made !== undefined && !(stitchOf(st.set) || {}).src) st.set = made;
+				st.tab = 'img';
+				openResult();
+			}
 		}
 		function drawBar(busy, work) {
 			const any = model.anyImages(), done = special && (model.hasResult() || model.stitches().length > 0 || !!videoImg(0) || !!videoImg(1));
@@ -208,6 +214,9 @@
 		function zoom(src) {
 			shell.openPop('結合画像', (box) => { box.append(h('div', { class: 'spi-zoom' }, h('img', { alt: '結合画像', src: src }))); box.parentNode.classList.add('spi-full'); }, () => { closing(); setTimeout(openResult, 0); });
 		}
+		/** 結合に失敗したセットの文（今のページは、失敗したセットの箱を全部並べる） */
+		const stitchErrors = () => model.stitches().filter((x) => x.error).map((x) => x.error);
+		const errorLines = () => stitchErrors().map((t) => h('p', { class: 'spi-warn' }, t));
 		function imageTab(body) {
 			const cur = stitchOf(st.set), note = stale();
 			if (note) body.append(h('div', { class: 'spi-warn' }, note));
@@ -215,11 +224,12 @@
 			if (videoImg(st.set)) body.append(res.video = h('div', { class: 'spi-vres' }));
 			if (!cur || !cur.src) {
 				if (res.video) return;
-				body.append(h('div', { class: 'spi-none' }, cur && cur.error ? h('span', { class: 'spi-warn' }, cur.error) : kit.button('結合画像を作る', 'u-btn p', () => { run(true); }, { disabled: !model.anyImages() })));
+				body.append(h('div', { class: 'spi-none' }, cur && cur.error ? h('div', {}, errorLines()) : kit.button('結合画像を作る', 'u-btn p', () => { run(true); }, { disabled: !model.anyImages() })));
 				return;
 			}
 			body.append(h('button', { type: 'button', class: 'spi-pic', 'aria-label': '結合画像を拡大する', onclick: () => zoom(cur.src) }, h('img', { alt: '結合画像', src: cur.src })));
 			cur.warnings.forEach((w) => body.append(h('div', { class: 'spi-warn' }, w)));
+			body.append(...errorLines());   // もう片方のセットの失敗の文も残す
 			// 手で色を付ける（色を保存・前回の色も、今の画面の色を付ける画面の中にある）
 			const paint = document.querySelector('[data-stitch-block="' + cur.id + '"] .stitch-color-btn');
 			const acts = h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), paint ? kit.button('色を付ける', 'u-btn', () => o.bridge.openStitchColor(st.set)) : null, cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click)));
@@ -258,7 +268,7 @@
 			else if (!pic) st.tab = 'tbl';
 			const unsent = g('deckAlphaUnsentSets')(), cur = stitchOf(st.set);
 			const L = has ? rows() : [];
-			const key = JSON.stringify([sets, st.set, st.tab, st.filter, unsent, stale(), cur ? [cur.src, cur.error, cur.warnings, cur.comments.map((c) => c.label)] : null, model.stitchState(), pic, !!videoImg(st.set), settingsKey(), L.map((r) => r.vals.map((v) => (hit(v) ? v : '-'))), L.length]);
+			const key = JSON.stringify([sets, st.set, st.tab, st.filter, unsent, stale(), cur ? [cur.src, cur.error, cur.warnings, cur.comments.map((c) => c.label)] : null, stitchErrors(), model.stitchState(), pic, !!videoImg(st.set), settingsKey(), L.map((r) => r.vals.map((v) => (hit(v) ? v : '-'))), L.length]);
 			kit.keyed(res.main, key, () => {
 				const got = L.filter((r) => r.vals.some(hit)).length;
 				if (has) res.main.append(kit.button('', 'spi-sum', () => { st.tab = 'tbl'; st.filter = noPlan() ? 'all' : 'miss'; update(); }));
