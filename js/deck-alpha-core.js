@@ -9,17 +9,19 @@
  *   none・exam・norace: セットと同じ数え方の一覧 { id, kind, skills:{id:回}, sends }（id と kind はどれも自分の鍵と同じ）。一度でも送ったときだけある。
  *     none＝「デフォルト」・exam＝技能試験（UmaExam から）・norace＝「レース指定なし／本育成編成なし」。
  *   親: { id, uma, date, no, owner:'self'|'friend', sets:[セットの id。'exam'・'norace' も入る], tags:{style}, blue:[種類,★]|null, red:[種類,★]|null,
- *         green:★|-1|null, skills:{id:★}, genes:{id:★}, gp:[ {link:id} | {uma, blue, red, green, skills, genes, sheet?} ], from?, sheet?, check? }
+ *         green:★|-1|null, skills:{id:★}, genes:{id:★}, gp:[ {link:id} | {uma, blue, red, green, skills, genes, sheet?, read?} ], from?, sheet?, check?, read? }
  *     ★不明は -1、読めなかった因子は null。衣装が決まらないまま登録した親と祖は uma: null。
  *     from: 'exam'＝UmaExam から新しく登録した親（「デフォルト」に出さない）・'norace'＝「レース指定なし／本育成編成なし」から登録した印（「デフォルト」にも出す）。
- *     sheet: { めろっぷの行で id の無い行の名前: ★ }（UmaExam から登録したとき。祖にも付く）。
+ *     sheet: { id の無い因子の名前（レース因子など）: ★ }。祖にも付く。
+ *     read: { v:1, ids:'1-445 ex-0531 ap-turf …', sheet?:true }（読んだスキル・因子の範囲。祖にも付く）。範囲に入っていて skills・genes に無い id は「持っていない」。
+ *       範囲の外の id と、read の無い親・祖が持っていない id は「読んだかどうか分からない」（wasRead が null）。read の無い親に後から補わない。sheet: true は id の無い因子も読んだ印。
  *     check: { blue?: true, red?: true }（画像にあったのに種類が読めなかった青赤）。「Deck (αテスト)に登録する」で登録した親だけに付く。
  *   直前の登録を取り消すための控えは meta の 'undo'（3日。書き出しのファイルには入れない）。
  * ? の付いた項目は無くてよい。無いデータも正しいので、読み込み時に補わない・移行しない。書き出しのファイルは2つの表で1つ（tool:'star'）。
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2026-12-30a';
+	const DECK_ALPHA_CORE_VERSION = '2026-12-30b';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;
@@ -117,6 +119,37 @@
 	function newNoRaceList() { return { id: 'norace', kind: 'norace', skills: {}, sends: 0 }; }
 	function cleanNoRace(n) { return n && typeof n === 'object' && n.skills && typeof n.skills === 'object' && typeof n.sends === 'number' && n.sends > 0 ? { id: 'norace', kind: 'norace', skills: n.skills, sends: n.sends } : null; }
 	function cleanExam(n) { return n && typeof n === 'object' && n.skills && typeof n.skills === 'object' && typeof n.sends === 'number' && n.sends > 0 ? { id: 'exam', kind: 'exam', skills: n.skills, sends: n.sends } : null; }
+	/* 読んだ範囲（read.ids。空白区切りで、1つの id か「始まり-終わり」） */
+	const readCache = new Map();
+	function readRanges(ids) {
+		let r = readCache.get(ids);
+		if (r) return r;
+		r = { words: new Set(), ranges: [] };
+		String(ids).split(' ').forEach((t) => {
+			const m = /^(\D*)(\d+)(?:-(\d+))?$/.exec(t);
+			if (m) r.ranges.push({ prefix: m[1], from: Number(m[2]), to: Number(m[3] || m[2]) }); else if (t) r.words.add(t);
+		});
+		readCache.set(ids, r);
+		return r;
+	}
+	/** その id を読んだか: true＝読んだ・null＝分からない（前に登録した親や、範囲の外） */
+	function wasRead(m, id) {
+		if (!m || !m.read || typeof m.read.ids !== 'string') return null;
+		const r = readRanges(m.read.ids);
+		if (r.words.has(id)) return true;
+		const x = /^(\D*)(\d+)$/.exec(id);
+		return x && r.ranges.some((a) => a.prefix === x[1] && +x[2] >= a.from && +x[2] <= a.to) ? true : null;
+	}
+	/** 2回の読み取りの範囲を合わせる */
+	function joinRead(a, b) {
+		if (!a || !b) return a || b || undefined;
+		const out = { v: 1, ids: a.ids === b.ids ? a.ids : [...new Set((a.ids + ' ' + b.ids).split(' '))].join(' ') };
+		if (a.sheet || b.sheet) out.sheet = true;
+		return out;
+	}
+	/** 技能試験の表に出す親か。UmaStar から登録した親も、読めた因子を全部残してあれば（read）同じように数えられる。
+	 *  read の無い UmaStar の親は、技能試験のスキルを読んだかが分からないので出さない */
+	function inExamTable(doc, p) { return (p.sets || []).includes('exam') || !!(doc.exam && p.read); }
 	/** UmaStar 用の表の「デフォルト」に出す親か（UmaExam から新しく登録した親だけ出さない） */
 	function inNoneList(p) { return p.from !== 'exam'; }
 	/** 「デフォルト」の行の一覧: デフォルト・保存されているすべてのレースのセット（終了したレースのセットも含む）・新しいモードで送った一覧を合わせる。
@@ -311,7 +344,7 @@
 	}
 
 	/* ---------- 登録の画面: 親・祖が登録済みの親と同一かを判断させる候補。
-	 * 衣装が同じ登録済みの親を候補にし（衣装が未定なら白スキルの一致が半分以上の親）、exact（衣装・白スキル・★が全部同じ）→ 白スキルの一致の多い順に5人まで。
+	 * 衣装が同じ登録済みの親を候補にし（衣装が未定なら白スキルの一致が半分以上の親）、exact（衣装・白スキル・★が全部同じ。または読んだ範囲の違いを除いて同じ＝sameParent）→ 白スキルの一致の多い順に5人まで。
 	 * 「同一」を選んだ状態で出すのは exact がいるとき（2人以上なら先頭＝いちばん新しく登録した親）。一致率は画面に出さない（並べる順にだけ使う）。
 	 * 緑の★は、登録の画面の人は greenStar・登録済みの人は green に持つ。どちらも分かっていて違うときは exact にしない。
 	 * 青・赤（[鍵, ★]）も同じ考え方で比べる: 鍵か★のどちらかが、両方で分かっていて違うときは exact にしない ---------- */
@@ -319,6 +352,33 @@
 		if (!a || !b) return false;
 		if (a[0] && b[0] && a[0] !== b[0]) return true;
 		return a[1] > 0 && b[1] > 0 && a[1] !== b[1];
+	}
+	/** 読み取った人 a が、登録済みの親 p と同じ親だと言い切れるか（読んだスキルの範囲が違っていてもよい）。迷うときは false。
+	 *  衣装と、青・赤・緑の因子と★が両方で分かっていて同じ・どちらも持つ因子の★に食い違いが無い・片方が読んで「無い」としたものを他方が持っていない。
+	 *  範囲の分からない親（read なし）は、★まで同じ因子が3つ以上あるか、祖2人の衣装が同じときだけ */
+	function sameParent(doc, a, p) {
+		const green = a.greenStar !== undefined ? a.greenStar : a.green;
+		const both = (x, y) => !!x && !!y && !!x[0] && x[0] === y[0] && x[1] > 0 && x[1] === y[1];
+		if (!a.uma || a.uma !== p.uma || !(green > 0) || green !== p.green || !both(a.blue, p.blue) || !both(a.red, p.red)) return false;
+		if (!a.read) return false;
+		const has = (m, id) => (m.skills && id in m.skills) || (m.genes && id in m.genes);
+		const star = (m, id) => (m.skills && id in m.skills ? m.skills[id] : m.genes[id]);
+		const ids = (m) => Object.keys(m.skills || {}).concat(Object.keys(m.genes || {}));
+		let same = 0;
+		for (const id of new Set(ids(a).concat(ids(p)))) {
+			if (has(a, id) && has(p, id)) { const x = star(a, id), y = star(p, id); if (x > 0 && y > 0) { if (x !== y) return false; same++; } }
+			else if (wasRead(has(a, id) ? p : a, id)) return false;
+		}
+		const A = a.sheet || {}, P = p.sheet || {};
+		for (const n of new Set(Object.keys(A).concat(Object.keys(P)))) {
+			if (n in A && n in P) { if (A[n] > 0 && P[n] > 0 && A[n] !== P[n]) return false; }
+			else if (((n in A ? p : a).read || {}).sheet) return false;
+		}
+		const gp = (p.gp || []).map((g) => (g.link != null ? (doc.parents.find((x) => x.id === g.link) || {}).uma : g.uma) || null), ga = a.gpUma || [];
+		const known = gp.length === 2 && ga.length === 2 && gp.every(Boolean) && ga.every(Boolean);
+		const gpSame = known && gp.slice().sort().join() === ga.slice().sort().join();
+		if (known && !gpSame) return false;
+		return !!p.read || same >= 3 || gpSame;
 	}
 	function matchCandidates(doc, person) {
 		const out = [];
@@ -330,7 +390,7 @@
 			ka.forEach((id) => { if (id in b) { same++; if (a[id] >= 0 && b[id] >= 0) { starCmp++; if (a[id] === b[id]) starSame++; } } });
 			const j = union.size ? same / union.size : 0;
 			const score = Math.round(j * 100);
-			const exact = person.uma === p.uma && same === union.size && starSame === starCmp && (green == null || p.green == null || green < 0 || p.green < 0 || green === p.green) && !factorDiffers(person.blue, p.blue) && !factorDiffers(person.red, p.red);
+			const exact = person.uma === p.uma && same === union.size && starSame === starCmp && (green == null || p.green == null || green < 0 || p.green < 0 || green === p.green) && !factorDiffers(person.blue, p.blue) && !factorDiffers(person.red, p.red) || sameParent(doc, person, p);
 			if (person.uma || j >= .5 || exact) out.push({ p, score, exact });
 		});
 		return out.sort((x, y) => (y.exact - x.exact) || (y.score - x.score) || numId(y.p.id) - numId(x.p.id)).slice(0, 5);
@@ -383,7 +443,7 @@
 		const deps = dependents(doc, id);
 		const src = doc.parents.find((p) => p.id === id); if (!src) return { changed: [] };
 		const changed = [];
-		deps.forEach((p) => { p.gp = p.gp.map((g) => g.link === id ? Object.assign({ uma: src.uma, blue: src.blue, red: src.red, green: src.green, skills: src.skills, genes: src.genes }, src.sheet ? { sheet: src.sheet } : {}) : g); changed.push(p); });
+		deps.forEach((p) => { p.gp = p.gp.map((g) => g.link === id ? Object.assign({ uma: src.uma, blue: src.blue, red: src.red, green: src.green, skills: src.skills, genes: src.genes }, src.sheet ? { sheet: src.sheet } : {}, src.read ? { read: src.read } : {}) : g); changed.push(p); });
 		doc.parents = doc.parents.filter((p) => p.id !== id);
 		return { changed };
 	}
@@ -447,6 +507,6 @@
 	}
 
 	window.DeckAlpha = { VERSION: DECK_ALPHA_CORE_VERSION, D, SK, GENES, COS, UNIQ, RACES, BLUE, RED, DIST, STYLE, SURF, CAT, PHASE, GENE_KEY, ARC, ARC_ORDER, POS, skill, costume, fullName, charaName, shortName, uniqName, starText, blueText, redText,
-		raceDateText, raceShortText, activeRaces, setCond, setName, setShort, newRaceSet, newArcSet, newNoneList, newNoRaceList, newExamList, inNoneList, defaultList, EFF: D.efficiency, sendsKind, addSend, oldOnly, archiveEnded, findSet, orderedSets, setListHtml,
+		raceDateText, raceShortText, activeRaces, setCond, setName, setShort, newRaceSet, newArcSet, newNoneList, newNoRaceList, newExamList, inNoneList, inExamTable, wasRead, joinRead, defaultList, EFF: D.efficiency, sendsKind, addSend, oldOnly, archiveEnded, findSet, orderedSets, setListHtml,
 		store, DEFAULT_SETTINGS, emptyDoc, assemble, makeModel, emptyPlan, planFull, planMatch, findPairs, recommendB, matchCandidates, UNDO_KEY, REV_KEY, bumpRev, lastUndo, undoLast, checkReasons, docHead, buildExport, exportFileName, parseImport, migrate1to2, daysSince, dependents, removeParent, isDark, applyTheme, esc, setPos };
 })();
