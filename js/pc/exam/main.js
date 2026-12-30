@@ -184,7 +184,7 @@
 				below.classList.toggle('full', parts.result);
 				kit.keyed(schema, JSON.stringify([what, video, settingsKey(), [0, 1, 2, 3, 4, 5].map((k) => imp.hasImages(k))]), () => { if (what === 'list') schema.append(schematic()); });
 				kit.keyed(howto, what + video + imp.canCapture(), () => howto.append.apply(howto, [h('h3', {}, '撮り方')].concat(howtoLines().map((t) => h('p', {}, t)),
-					video && imp.canCapture() ? [h('p', { class: 'capline' }, h('b', {}, 'ウィンドウから取り込む'), '　' + CAPTURE_TEXT[what])] : [], [howtoPic()].filter(Boolean))));
+					video && imp.canCapture() ? [h('p', { class: 'capline' }, h('b', {}, 'ウィンドウから取り込む'), '　' + CAPTURE_TEXT[what])] : [], [howtoPic()].filter(Boolean).map((pic) => h('div', { class: 'hp' }, pic)))));
 				conf.hidden = modes.hidden = adv.hidden = what !== 'list';
 				kit.keyed(conf, settingsKey(), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' }, stitchSettings())));
 				kit.keyed(modes, JSON.stringify([model.melop(), model.score()]), () => modes.append(h('h3', {}, '拡張モード'),
