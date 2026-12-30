@@ -68,7 +68,7 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 - 図の色を JS で使うときは、`getComputedStyle(ctx.body).getPropertyValue('--color-ink')` で取る。
 - 効果の絵は `UmaPc.icon('ef-speed')` など（speed front accel nobi heal passive debuff course vision start other uniq）。24px 以上で使うときは `'ef-speed-l'`。地と縁も絵に入っているので、色の四角を後ろに敷かない。
 - 色はツールごとに `tokens.css` の `.pc[data-tool="special"|"exam"|"deck"]` に入っている（UmaStar＝芝、UmaExam＝空、Deck＝土）。上の段は `.u-topbar`（UmaStar は `.u-ptbar` も）を付けるだけで、そのツールの色になる。中の部品はいつもの変数のままでよい。
-- **Deck の土の色は仮で、茶色でない色に替わることもある。** Deck の画面の色は全部 `tokens.css` の変数から取り、`deck.css` にも JS にも色を直に書かない（検査が止める）。茶色だと決めつけた名前やコメントも付けない。足りない役の色は、`tokens.css` の `.pc[data-tool="deck"]` に役の名前で足す。表の濃淡は `--heat-lv1`〜`--heat-lv5` と `--heat-lv1-ink`〜、見出しのフレンドの名前は `--heat-head-friend`・`--heat-head-friend-mark`。
+- **Deck の土の色は仮で、茶色でない色に替わることもある。** Deck の画面の色は全部 `tokens.css` の変数から取り、`deck.css` にも JS にも色を直に書かない（検査が止める）。茶色だと決めつけた名前やコメントも付けない。足りない役の色は、`tokens.css` の `.pc[data-tool="deck"]` に役の名前で足す。表の濃淡は `--heat-lv1`〜`--heat-lv5` と `--heat-lv1-ink`〜、フレンドの親は字の色でなく握手の絵（`js/pc/icons.js` の shake、色は `--friend-*`）で示す。
 - **細部の色**（値は `tokens.css`。黒や赤で塗らず、道具の色はツールの色から取る）
 
   | 部品 | 使う変数 |

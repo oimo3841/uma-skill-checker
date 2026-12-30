@@ -1093,6 +1093,15 @@
 }
 /* Deck：土（仮の色。あとで茶色でない色に替わることもあるので、Deck の色は全部この2つのかたまりと上の一覧から取る） */
 .pc[data-tool="deck"] {
+	--friend-line:#6b3f22; /* フレンドの印（握手）の線・2つの手・そで。暗い画面でも同じ */
+	--friend-hand-1:#c98d5c;
+	--friend-hand-2:#f0c394;
+	--friend-cuff:#ffffff;
+	--phase-soft-0:#c0dcee; /* 段階の見出しの淡い地：序盤 */
+	--phase-soft-1:#c4eacb; /* 段階の見出しの淡い地：中盤 */
+	--phase-soft-2:#f6d7b4; /* 段階の見出しの淡い地：終盤 */
+	--phase-soft-any:#d9d2c3; /* 段階の見出しの淡い地：コース位置・常時 */
+	--sup-tint:rgba(38,118,214,.17); /* 反映中のサポカで得られる行・凡例の薄い青 */
 	--color-head:var(--tm-bg);
 	--color-selected:#7a4d1d;
 	--color-selected-ink:#ffffff;
@@ -1117,6 +1126,11 @@
 	--heat-head-friend-mark:#8fd6ff; /* 同じ見出しの上の端の印（4px） */
 }
 .pc.dark[data-tool="deck"] {
+	--phase-soft-0:#203745;
+	--phase-soft-1:#1c3724;
+	--phase-soft-2:#3d301c;
+	--phase-soft-any:#423c30;
+	--sup-tint:rgba(84,156,240,.28);
 	--color-selected:#a8743a;
 	--color-selected-ink:#ffffff;
 	--color-band:#3d2e18;
