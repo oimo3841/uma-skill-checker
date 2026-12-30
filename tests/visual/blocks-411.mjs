@@ -79,7 +79,7 @@ export async function register411({ block, assert, browser, base, openPage, fs, 
 			// チェックの4通り（コピーは押した時点のチェックで決まる）
 			for (const [races, others, names, off] of [
 				[true, false, '日本ダービー,右回り○,ワイルドハント', 'その他因子'],
-				[false, true, '右回り○,二刀流,ワイルドハント', 'レース因子'],
+				[false, true, '右回り○,ワイルドハント,二刀流', 'レース因子'],
 				[false, false, '右回り○,ワイルドハント', 'レース因子・その他因子']
 			]) {
 				await page.evaluate(({ races, others }) => { setRaceFactorsOn(races); setOtherFactorsOn(others); }, { races, others });
