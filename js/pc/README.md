@@ -57,6 +57,10 @@ localStorage.setItem('uma-pc:trial', 'on')
 - 新しい画面は Shadow DOM の中。ページの CSS（Tailwind・common.css）は**届かない**。`document.querySelector` では**見つからない**ので、`ctx.top`・`ctx.body` から探す。
 - 色・大きさ・書体は `css/pc/tokens.css` の変数だけを使う。**色の値を `css/pc/<画面>.css` や JS に直接書かない**（検査が止める）。変数の名前は T432 の見本と同じ。
   - 見本の CSS を写すときは、`:root` → `.pc`、`html.dark` → `.pc.dark`、`html,body` の指定は消す。`.dark .xxx` はそのままでよい。
+- **地は3ツールとも方眼紙**（枠が敷いている。線の色と 10px の目はスマホ・今の画面と同じ）。
+  - 板・段・列には地の色を付けない（透明のままにして方眼を見せる）。
+  - ほかの物の上に重なって後ろを隠す板（スクロールで固定した見出し・小窓）は `.u-paper` を付ける（方眼つきの不透明な地。`.u-pop` は初めから方眼）。`transform` の付いた要素の中では目がずれる。
+  - 白い地（`--color-surface`）は、表のマス・入力欄・ボタンなど、字の読みやすさに要る所だけ。
 - 共通の部品は `css/pc/parts.css`：`.u-btn`（`.p` 主・`.s` 小・`.q` 地なし）`.u-seg` `.u-input` `.u-check` `.u-pop` `.x` `.u-empty` `.lab` `.sp` `.row`。
 - アイコンは `UmaPc.icon('名前')`（SVG の文字列）。形は `js/pc/icons.js` の表だけ。画面のコードに `<svg>` を書かない。グラフなどの図は `<svg data-chart …>` とする。
 - 図の色を JS で使うときは、`getComputedStyle(ctx.body).getPropertyValue('--color-ink')` で取る。

@@ -38,7 +38,9 @@
 	--color-head:#38332c; /* 左の列の地 */
 	--color-head-ink:#fff; /* 左の列の文字（未使用） */
 	--color-accent:#ffc83d; /* 差し色（金） */
-	--color-grid:rgba(70,60,40,.05); /* 地の方眼の線 */
+	--color-grid:rgba(60,90,70,.1); /* 地の方眼の線（スマホ・今の画面と同じ値） */
+	--grid-size:10px; /* 方眼の目 */
+	--paper-image:linear-gradient(var(--color-grid) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid) 1px,transparent 1px); /* 方眼 */
 	--color-selected:#4d463c; /* 選んだ所・主なボタン */
 	--color-selected-ink:#ffffff; /* 選んだ所の文字 */
 	--color-short:#c91c16; /* 不足・注意 */
@@ -53,12 +55,6 @@
 	--base-frame-min-w:1180px; /* 画面全体の最小の幅 */
 	--base-main-rows-1:38px; /* 画面の段組みと方眼の段の高さ（1つめ） */
 	--base-main-rows-2:70px; /* 画面の段組みと方眼の段の高さ（2つめ） */
-	--base-main-pattern-1:1px; /* 画面の段組みと方眼の模様（1つめ） */
-	--base-main-pattern-2:1px; /* 画面の段組みと方眼の模様（2つめ） */
-	--base-main-pattern-3:1px; /* 画面の段組みと方眼の模様（3つめ） */
-	--base-main-pattern-4:1px; /* 画面の段組みと方眼の模様（4つめ） */
-	--base-main-pattern-size-1:10px; /* 画面の段組みと方眼の模様の大きさ（1つめ） */
-	--base-main-pattern-size-2:10px; /* 画面の段組みと方眼の模様の大きさ（2つめ） */
 	--base-caption-weight:400; /* 見出しの小さい字の太さ */
 	--base-caption-size:11px; /* 見出しの小さい字の大きさ */
 	--base-row-gap:3px; /* 横並びの間隔の間隔 */
@@ -700,7 +696,7 @@
 	--color-hairline:#292622; /* ごく薄い線 */
 	--color-line:#4a453e; /* 薄い線 */
 	--color-head:#161412; /* 左の列の地 */
-	--color-grid:rgba(255,245,220,.035); /* 地の方眼の線 */
+	--color-grid:rgba(200,230,210,.07); /* 地の方眼の線（スマホ・今の画面と同じ値） */
 	--color-selected:#d4cdc0; /* 選んだ所・主なボタン */
 	--color-selected-ink:#1a1814; /* 選んだ所の文字 */
 	--color-short:#ff7062; /* 不足・注意 */
@@ -895,7 +891,6 @@
 	--color-subink:#5e5850;
 	--color-hairline:#ece8e1;
 	--color-line:#d3ccc0;
-	--color-grid:rgba(60,50,30,.055);
 	--color-head:#1f1d1a;
 	--color-selected:#2b2823;
 	--color-selected-ink:#ffffff;
@@ -949,7 +944,6 @@
 	--color-subink:#a59d90;
 	--color-hairline:#2b2925;
 	--color-line:#3d3a34;
-	--color-grid:rgba(255,245,220,.035);
 	--color-head:#0f0e0d;
 	--color-selected:#ece7dc;
 	--color-selected-ink:#161513;
