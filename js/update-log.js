@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2026-12-30c';
+const UPDATE_LOG_JS_VERSION = '2026-12-30d';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2026/12/30", "tools": "UmaStar・UmaExam", "text": "因子の名前が似た別の名前になったり、★が1つ多く数えられたりすることがある不具合を直しました。", "task": "T426"},
 		{"date": "2026/12/30", "tools": "UmaStar・UmaExam", "text": "「左回りの目覚め」「ふり絞り」など、写っている因子が検出されないことがある不具合を減らしました。", "task": "T426"},
 		{"date": "2026/12/30", "tools": "UmaStar・UmaExam", "text": "結合画像を「拡大」で全画面にして、拡大・縮小できるようにしました。", "task": "T428"},
 		{"date": "2026/12/30", "tools": "UmaStar", "text": "レースを選ぶと、季節・天気などが合わないスキルも本育成編成で数えないようにしました。", "task": "T427"},

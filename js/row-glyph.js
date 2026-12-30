@@ -7,11 +7,11 @@
  * はっきり1つに決まったときだけ、その行の読みを名前に置き換える（決まらなければ読みのまま渡すので、照合は今までどおりに進む）。
  *
  * 見比べ方: 字の外接の枠で高さをそろえ、1字ずつ小さなずれを許して相関を取り、字の幅で重みを付けて平均する（m）。
- * 上下が切れた行・指の光がかかった行は、枠の縦横比が合わないか m が下がるので、決まらない側に倒れる。
+ * 一覧の一番上の段で字の上が切れた行は、候補の名前も同じだけ上を切って見比べる。下が切れた行・指の光がかかった行は、枠の縦横比が合わないか m が下がるので、決まらない側に倒れる。
  */
 (function (global) {
 	'use strict';
-	const ROW_GLYPH_JS_VERSION = '2026-12-30a';
+	const ROW_GLYPH_JS_VERSION = '2026-12-30b';
 	const H = 28, HC = 14;             // 見比べる画の高さ（細かい段・粗い段）
 	const FONT_PX = 40;
 	const ASPECT_TOL = 0.2;            // 縦横比の違いの上限（自然対数）
@@ -20,10 +20,14 @@
 	const MIN_SCORE_LONE = 0.65;       // 2位を LONE_LEAD 以上離しているときの、1位の m の下限
 	const LONE_LEAD = 0.12;
 	const MIN_AT = 0.5;                // 1位の字ごとの点の下限
+	const MIN_AT_CUT = 0.55;           // 同じ。上が切れた行（字の下の方だけだと、別の字とも点が高めに出る）
 	const MIN_LEAD = 0.05;             // 字数の違う候補との m の差の下限
 	const MIN_LEAD_AT = 0.12;          // 字数の同じ候補と、違う字の所だけで比べた差の平均の下限。違う字が n 個なら √n で割る（「○○の目覚め」のように共通の字が多い名前は、m の差が小さい）
 	const MIN_AT_DIFF = 0.62;          // 半分以上の字が同じ候補があるとき、違う字の所の1位の点の平均の下限（一覧に無い名前の行を、1字違いの名前に寄せないため）
+	const MIN_AT_DIFF_CUT = 0.65;      // 同じ。上が切れた行
 	const NEAR = 0.2;                  // 1位から m がこの範囲の候補を、違う字の所で比べる
+	const CUT_BELOW = 0.95;            // 一番上の段の行の高さが、行の高さの中央値のこの割合に満たなければ、上が切れた行とみなす
+	const CUT_STEPS = [-0.08, -0.04, 0.04, 0.08];   // 残っている割合の測り違いの分
 	const YIELD_MS = 12;
 
 	const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -132,14 +136,38 @@
 			some.forEach((t, n) => t.chars.forEach((ch, i) => x.fillText(ch, PAD + t.at[i][0], n * LINE + Math.round(FONT_PX * 1.4))));
 			const d = x.getImageData(0, 0, w, LINE * some.length).data;
 			some.forEach((t, n) => {
-				const tw = Math.min(w, Math.ceil(t.px) + PAD * 2), b = boxOf(inkOf(d, w, 0, n * LINE, tw, LINE), tw, LINE, 0.4);
+				const tw = Math.min(w, Math.ceil(t.px) + PAD * 2), b = drawnBox(d, w, n * LINE, tw);
 				if (!b) { t.img = { W: 0 }; return; }
-				const W = Math.max(8, Math.round(b.w * H / b.h)), WC = Math.max(4, Math.round(b.w * HC / b.h));
-				const seg = t.at.map(([p, q]) => [Math.max(0, Math.round((p + PAD - b.x) * W / b.w)), Math.min(W, Math.round((q + PAD - b.x) * W / b.w))]);
 				const ink = inkOf(d, w, b.x, n * LINE + b.y, b.w, b.h);
-				t.img = { W, WC, aspect: b.w / b.h, fine: wide(tall(ink, b, H), W), coarse: wide(tall(ink, b, HC), WC), seg };
+				t.box = b;
+				t.ink = new Uint8Array(ink.length);   // 全部の名前の分を持つので、小さい形で（見比べは濃さの倍率に左右されない）
+				for (let i = 0; i < ink.length; i++) t.ink[i] = Math.round(ink[i] * 255);
+				t.img = imageOf(t, t.ink, b, b.x);
 			});
 		}
+	}
+	// 白い地に黒で描いた名前（画素 d の y0 から LINE 行）の、字の外接の枠
+	function drawnBox(d, stride, y0, w) {
+		const dark = new Uint8Array(w * LINE);
+		for (let y = 0, i = 0; y < LINE; y++) for (let x = 0, p = (y0 + y) * stride * 4; x < w; x++, i++, p += 4) dark[i] = d[p] < 153 ? 1 : 0;
+		return boxOf(dark, w, LINE, 0);
+	}
+	// 字の画 ink（枠 b。x は枠の左端の、描いた所での位置）を、見比べる大きさにする
+	function imageOf(t, ink, b, x) {
+		const W = Math.max(8, Math.round(b.w * H / b.h)), WC = Math.max(4, Math.round(b.w * HC / b.h));
+		const seg = t.at.map(([p, q]) => [Math.max(0, Math.round((p + PAD - x) * W / b.w)), Math.min(W, Math.round((q + PAD - x) * W / b.w))]);
+		let fine = null;   // 細かい段は、粗い段で残った候補だけに要る
+		return { W, WC, aspect: b.w / b.h, coarse: wide(tall(ink, b, HC), WC), seg, get fine() { return fine || (fine = wide(tall(ink, b, H), W)); } };
+	}
+	// 描いてある名前の、上を切って keep の割合だけ残した画
+	function cutImage(t, keep) {
+		const b = t.box;
+		if (!b) return { W: 0 };
+		const top = Math.round(b.h * (1 - Math.min(1, keep))), h = b.h - top, rest = t.ink.subarray(top * b.w), c = boxOf(rest, b.w, h, 102);
+		if (!c || c.h < 6) return { W: 0 };
+		const own = new Uint8Array(c.w * c.h);
+		for (let y = 0; y < c.h; y++) own.set(rest.subarray((c.y + y) * b.w + c.x, (c.y + y) * b.w + c.x + c.w), y * c.w);
+		return imageOf(t, own, c, b.x + c.x);
 	}
 
 	function correlation(n, sa, sb, aa, bb, ab) { return (ab - sa * sb / n) / Math.sqrt(Math.max(1e-6, (aa - sa * sa / n) * (bb - sb * sb / n))); }
@@ -165,28 +193,29 @@
 		return best;
 	}
 
-	/** 行の画（canvas の (x, y) からの w×h。省けば全体）と名前の一覧を見比べ、m の大きい順に返す [{ name, m, at（字ごとの点） }]。字が無ければ空 */
-	function rank(canvas, names, part0) {
+	/**
+	 * 行の画（canvas の (x, y) からの w×h。省けば全体）と名前の一覧を見比べ、m の大きい順に返す [{ name, m, at（字ごとの点） }]。字が無ければ空。
+	 * keep … 上が切れた行の、残っている高さの割合。候補の名前も同じだけ上を切って見比べる（切らずに比べると、「無三」は「無二」に、「右」は「左」に寄る）
+	 */
+	function rank(canvas, names, part0, keep) {
 		const r = part0 || { x: 0, y: 0, w: canvas.width, h: canvas.height };
 		const d = ctxOf(canvas).getImageData(r.x, r.y, r.w, r.h).data, b = boxOf(inkOf(d, r.w, 0, 0, r.w, r.h), r.w, r.h, 0.5);
 		if (!b || b.h < 6) return [];
 		const ink = inkOf(d, r.w, b.x, b.y, b.w, b.h);   // 濃さの基準は、字のある枠の中で取り直す
 		const aspect = b.w / b.h, high = {}, cut = new Map();
 		const crop = (W, h) => { const k = W * 100 + h; if (!cut.has(k)) cut.set(k, wide(high[h] || (high[h] = tall(ink, b, h)), W)); return cut.get(k); };
-		const near = [], some = names.map(nameOf).filter((t) => Math.abs(Math.log(aspect / t.aspect)) <= ASPECT_TOL + 0.05);
+		const far = (a) => Math.abs(Math.log(aspect / a)), near = [];
+		const some = names.map(nameOf).filter((t) => far(t.aspect / (keep || 1)) <= ASPECT_TOL + 0.05);
 		drawAll(some);
-		some.forEach((t) => {
-			const g = t.img;
-			if (!g.W || Math.abs(Math.log(aspect / g.aspect)) > ASPECT_TOL) return;
-			near.push({ t, g, c: whole(g.coarse, crop(g.WC, HC)) });
-		});
+		some.forEach((t) => { const g = keep ? cutImage(t, keep) : t.img; if (g.W && far(g.aspect) <= ASPECT_TOL) near.push({ t, g, c: whole(g.coarse, crop(g.WC, HC)) }); });
 		near.sort((p, q) => q.c - p.c);
-		return near.slice(0, REFINE).map(({ t, g }) => {
+		const score = (t, g) => {
 			const img = crop(g.W, H), at = g.seg.map(([s, e]) => (e - s < 3 ? 1 : part(g.fine, img, g.W, s, e)));
 			let sum = 0, ws = 0;
 			g.seg.forEach(([s, e], i) => { sum += at[i] * (e - s); ws += e - s; });
 			return { name: t.name, m: sum / ws, at };
-		}).sort((p, q) => q.m - p.m);
+		};
+		return near.slice(0, REFINE).map(({ t, g }) => [g].concat(keep ? CUT_STEPS.map((v) => cutImage(t, keep + v)).filter((v) => v.W && far(v.aspect) <= ASPECT_TOL) : []).map((v) => score(t, v)).reduce((p, q) => (q.m > p.m ? q : p))).sort((p, q) => q.m - p.m);
 	}
 
 	// 同じ形の字（丸の3種・かっこの全角と半角）は1つとみなす
@@ -195,11 +224,11 @@
 	function distinct(names) { const m = new Map(); names.forEach((n) => { const k = shapeOf(n); if (n && !m.has(k)) m.set(k, n); }); return Array.from(m.values()); }
 
 	/** rank の結果から、1つに言い切れる名前（言い切れなければ null） */
-	function decide(list) {
+	function decide(list, keep) {
 		const top = list[0];
 		if (!top) return null;
 		const lead = list[1] ? top.m - list[1].m : 1;
-		if (top.m < (lead >= LONE_LEAD ? MIN_SCORE_LONE : MIN_SCORE) || Math.min.apply(null, top.at) < MIN_AT) return null;
+		if (top.m < (lead >= LONE_LEAD ? MIN_SCORE_LONE : MIN_SCORE) || Math.min.apply(null, top.at) < (keep ? MIN_AT_CUT : MIN_AT)) return null;
 		const a = Array.from(top.name);
 		for (const o of list.slice(1)) {
 			if (top.m - o.m > NEAR) break;
@@ -207,7 +236,7 @@
 			if (a.length !== b.length) { if (top.m - o.m < MIN_LEAD) return null; continue; }
 			let d = 0, n = 0, own = 0;
 			a.forEach((ch, i) => { if (shapeOf(ch) !== shapeOf(b[i])) { d += top.at[i] - o.at[i]; n++; own += top.at[i]; } });
-			if (n && (d / n < MIN_LEAD_AT / Math.sqrt(n) || (n <= a.length / 2 && own / n < MIN_AT_DIFF))) return null;
+			if (n && (d / n < MIN_LEAD_AT / Math.sqrt(n) || (n <= a.length / 2 && own / n < (keep ? MIN_AT_DIFF_CUT : MIN_AT_DIFF)))) return null;
 		}
 		return top.name;
 	}
@@ -244,9 +273,15 @@
 		return false;
 	}
 
+	// 一覧の一番上の段で字の上が切れた行なら、残っている高さの割合（切れていなければ 0）
+	function keepOf(rows, i) {
+		const r = rows[i], hs = rows.map((q) => q.h).sort((a, b) => a - b), mid = hs[hs.length >> 1];
+		return rows.length < 5 || r.h >= mid * CUT_BELOW || rows.some((q) => q.y + q.h <= r.y) ? 0 : r.h / mid;
+	}
+
 	/**
 	 * 1人分の読みの行 lines（attachStarsToLines の戻り値を画像・前処理の順に並べたもの）のうち、どの読みも名前そのものに当たらない行と、読みが2つの名前に割れた行を決める。
-	 * images … [{ key（画像の番号）, canvas（行を積んだ画）, placements, rows（切り出した行）, rowStars }]
+	 * images … [{ key（画像の番号）, canvas（行を積んだ画）, placements, rows（切り出した行）, rowStars, topCut（一番上の段の上が切れているか） }]
 	 * 決まった行は、その行の読みを名前1つに置き換える（★はそのまま。読みが1つも無い行は足す）。行の並びは変えない。
 	 * 戻り値 { lines, picked: [{ rowKey, name, m, was }], checked, ms }
 	 */
@@ -258,6 +293,9 @@
 		lines.forEach((l) => { if (l.rowKey) { if (!byRow.has(l.rowKey)) byRow.set(l.rowKey, []); byRow.get(l.rowKey).push(l); } });
 		// 読みだけで★まで取れている名前。同じ名前を崩れた画からも決めたとき、そちらの★で数を変えない
 		const starred = new Set(lines.filter((l) => l.stars > 0).map((l) => normalizeText(l.text)).filter((n) => known.has(n)));
+		// 名前 → その名前そのものに当たった行（切れた行の名前が、ほかの行でも読めているかを見る）
+		const seenAt = new Map();
+		lines.forEach((l) => { const n = normalizeText(l.text); if (l.rowKey && known.has(n)) { if (!seenAt.has(n)) seenAt.set(n, new Set()); seenAt.get(n).add(l.rowKey); } });
 		const swap = new Map(), add = [];
 		let checked = 0, last = now();
 		for (const im of images) { let sheet = null; for (const p of im.placements) {
@@ -265,13 +303,15 @@
 			const norms = reads.map((l) => normalizeText(l.text)), exact = new Set(norms.filter((n) => known.has(n)));
 			// 名前そのものに当たった読みがあれば決まっている。ただし、もう片方の読みが別の名前にも当たるとき（「非根幹距離○」の片方が「華根幹距離○」）は、画で確かめて1つにする
 			const own = exact.size === 1 ? Array.from(exact)[0] : null;
-			if (exact.size && !(own && norms.some((n) => n !== own && hitsOther(n, own, known)))) continue;
+			// 上が切れた行は、名前そのものに当たっても、その名前がほかの行に無ければ画で確かめる（「無三」が「無二」と読める）
+			const keep = im.topCut ? keepOf(im.rows, p.rowIndex) : 0, alone = keep && exact.size && !(own && seenAt.get(own).size > 1);
+			if (exact.size && !alone && !(own && norms.some((n) => n !== own && hitsOther(n, own, known)))) continue;
 			checked++;
 			const r = im.rows[p.rowIndex], h = p.y1 - p.y0, w = Math.min(im.canvas.width - 30, Math.round(r.w * h / r.h));
 			// 画は GPU の上にあることがあり、行ごとに読み出すと1行に 0.1秒を超える。読み出しやすい写しを1枚につき1回だけ作る
 			if (!sheet) { sheet = canvasOf(im.canvas.width, im.canvas.height); ctxOf(sheet).drawImage(im.canvas, 0, 0); }
-			const list = rank(sheet, names, { x: 30, y: p.y0, w, h }), name = decide(list);
-			if (name && (!own || normalizeText(name) === own)) {
+			const list = rank(sheet, names, { x: 30, y: p.y0, w, h }, keep), name = decide(list, keep);
+			if (name && (!own || keep || normalizeText(name) === own)) {
 				const star = im.rowStars[p.rowIndex] || null;
 				const named = (l) => Object.assign({}, l, { text: name, conf: 99, byGlyph: true });
 				// 照合でこの名前に当たっていた読みは、名前だけを替えて数も残す（★は行の多数決で決まるので、数が減ると★が変わる）

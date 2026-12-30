@@ -2,14 +2,17 @@
 //  (1) 字の形での見比べ（js/row-glyph.js）: 読み違えた行・読みの無い行が名前に決まる。似た名前と入れ替わらない。一覧に無い名前・上下が切れた行・もう決まっている行は触らない
 //  (2) 静止画の次の人の頭（js/ocr-page-shared.js の cutNextPersonInStill・detectRowsAboveCut）: 自分の終わりの行を読み、次の人の行を混ぜない
 // 画は作り物（Canvas に端末の字で描き、縮小してぼかす）。OCR は作り物の worker（何も読めない）なので、残る行は字の形で決まったものだけ。
-// 壊して NG になることの確かめ: 環境変数 T426_BREAK=glyph|cut|columns|sibling を付けて回すと、その所を外した写しを配る（検査の道具だけ）
+//  (3) 一番上で字の上が切れた行: 「無三」が「無二」・「右」が「左」にならない。★の置き場所は、列の左端がずれた列でも数が変わらない
+// 壊して NG になることの確かめ: 環境変数 T426_BREAK=glyph|cut|columns|sibling|top|slots を付けて回すと、その所を外した写しを配る（検査の道具だけ）
 // run-smoke.mjs の末尾から register426() で呼ばれる（`npm run test:visual -- --only=T426`）。
 
 const BREAKS = {
 	glyph: ['js/ocr-page-shared.js', 'if (window.UmaRowGlyph && glyphRows.length) {', 'if (false) {'],
 	cut: ['js/ocr-page-shared.js', 'cutStill = cutNextPersonInStill(base, i, stillState, diag);', 'cutStill = null;'],
 	columns: ['js/ocr-page-shared.js', '(!detection || (stillState.ref && detection.columnXs.length < stillState.ref.columnXs.length))', '!detection'],
-	sibling: ['js/row-glyph.js', 'if (n && (d / n < MIN_LEAD_AT / Math.sqrt(n) || (n <= a.length / 2 && own / n < MIN_AT_DIFF))) return null;', '']
+	sibling: ['js/row-glyph.js', 'if (n && (d / n < MIN_LEAD_AT / Math.sqrt(n) || (n <= a.length / 2 && own / n < (keep ? MIN_AT_DIFF_CUT : MIN_AT_DIFF)))) return null;', ''],
+	top: ['js/row-glyph.js', 'return rows.length < 5 ||', 'return true ||'],
+	slots: ['js/ocr-page-shared.js', 'const own = list.length >= 4 ? firstOf(list) : null;', 'const own = null;']
 };
 const EMPTY = { schemaVersion: 7, records: [], customSkills: [], templates: [], rosters: [] };
 
@@ -60,12 +63,29 @@ export async function register426({ block, assert, browser, base, fs, path, REPO
 					});
 					return { key: 0, canvas: out, placements, rows, rowStars: rows.map((_, i) => ({ stars: (i % 3) + 1, reliable: true })) };
 				},
-				/** 一覧の画（W 1180 × H 2554）。bands … [{ y, blue, red, unique }]、lists … [{ y, names（左・右の順） }] */
-				frame({ bands = [], lists = [] }) {
+				/** 1段目（先頭の2行）の上が切れ、残りの割合が keep の画。行は字の高さちょうどで切り出し、高さを 40 にそろえる（本物の切り出しと同じ） */
+				topCut(names, keep) {
+					const out = make(30 + 667, names.length * 50), o = out.getContext('2d'), placements = [], rows = [];
+					o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height);
+					names.forEach((name, i) => {
+						const big = make(800, 120), g = big.getContext('2d');
+						g.fillStyle = 'rgb(226,224,222)'; g.fillRect(0, 0, 800, 120);
+						g.fillStyle = 'rgb(110,64,30)'; g.font = '700 60px sans-serif'; g.textBaseline = 'alphabetic'; g.fillText(name, 10, 90);
+						const m = g.measureText(name), up = Math.round(m.actualBoundingBoxAscent) + 1, full = up + Math.round(m.actualBoundingBoxDescent) + 1, k = i < 2 ? keep : 1;
+						const h = Math.round(full * k), w = Math.ceil(m.width) + 20, small = make(Math.round(w / 2), Math.round(h / 2));
+						small.getContext('2d').drawImage(big, 0, 90 - up + full - h, w, h, 0, 0, small.width, small.height);
+						o.drawImage(small, 0, 0, small.width, small.height, 30, i * 50, w * 40 / h, 40);
+						placements.push({ rowIndex: i, y0: i * 50, y1: i * 50 + 40 });
+						rows.push({ x: (i % 2) * 400, y: Math.floor(i / 2) * 92 + (i < 2 ? 30 - 30 * k : 0), w: w * 30 / full, h: 30 * k });
+					});
+					return { key: 0, canvas: out, placements, rows, rowStars: rows.map(() => ({ stars: 2, reliable: true })), topCut: true };
+				},
+				/** 一覧の画（W 1180 × H 2554）。bands … [{ y, blue, red, unique }]、lists … [{ y, names（左・右の順） }]、star … [★の下端（名前の行の上から）, 大きさ] */
+				frame({ bands = [], lists = [], star = [72, 34] }) {
 					const W = 1180, H = 2554, c = make(W, H), g = c.getContext('2d');
 					g.fillStyle = 'rgb(242,242,242)'; g.fillRect(0, 0, W, H);
 					g.textBaseline = 'alphabetic'; g.font = '700 34px sans-serif';
-					const stars = (x, y, n) => { for (let i = 0; i < 3; i++) { g.fillStyle = i < n ? 'rgb(255,200,50)' : 'rgb(200,200,200)'; g.font = '34px sans-serif'; g.fillText('★', x + 110 + i * 38, y); } g.font = '700 34px sans-serif'; };
+					const stars = (x, y, n) => { for (let i = 0; i < 3; i++) { g.fillStyle = i < n ? 'rgb(255,200,50)' : 'rgb(200,200,200)'; g.font = star[1] + 'px sans-serif'; g.fillText('★', x + 110 + i * 38, y); } g.font = '700 34px sans-serif'; };
 					// 「継承」のタブ（一覧の上端の緑の帯）
 					g.fillStyle = 'rgb(110,200,60)'; g.fillRect(400, 1080, 380, 60);
 					bands.forEach((b) => {
@@ -76,7 +96,7 @@ export async function register426({ block, assert, browser, base, fs, path, REPO
 					});
 					lists.forEach((l) => l.names.forEach((name, i) => {
 						const x = i % 2 ? 740 : 300, y = l.y + Math.floor(i / 2) * 92;
-						g.fillStyle = 'rgb(110,64,30)'; g.fillText(name, x, y + 32); stars(x, y + 72, (i % 3) + 1);
+						g.fillStyle = 'rgb(110,64,30)'; g.fillText(name, x, y + 32); stars(x, y + star[0], (i % 3) + 1);
 					}));
 					return c;
 				},
@@ -148,6 +168,38 @@ export async function register426({ block, assert, browser, base, fs, path, REPO
 			assert(r.four.stars.slice(8).join() === '1,2,3,1' && r.two.stars.slice(8).join() === '1,2', `T426 ${who}: 1〜2段だけ残った画の★の数`, [r.four.stars, r.two.stars]);
 			assert(r.same.cut === 0 && r.same.names[1].length === 6, `T426 ${who}: 自分の帯が上へ動いただけの画は塗らない`, r.same);
 			assert(r.alone.cut === 0, `T426 ${who}: 自分の行が無い画は、これまでどおりに読む`, r.alone);
+			assert(errors.length === 0, `T426 ${who}: エラー0`, errors);
+			await ctx.close();
+		});
+
+		await block('T426(3) ' + who + ' 一番上で字の上が切れた行・列の左端がずれた画の★: 似た名前にならず、★の数も変わらない', async () => {
+			const { ctx, page, errors } = await open(file);
+			const r = await page.evaluate(async () => {
+				const T = window.__t426, rest = ['先駆け', '大井レース場〇', '逃げ直線〇', '追込コーナー〇'];
+				const run = async (names, texts, keep) => {
+					const all = names.concat(rest), lines = all.flatMap((n, i) => (i < 2 ? texts[i] : [n]).map((t) => ({ text: t, conf: 90, rowKey: '0:' + i, stars: 2, starsReliable: true })));
+					const got = await UmaRowGlyph.settle(lines, [T.topCut(all, keep)]);
+					return all.map((_, i) => Array.from(new Set(got.lines.filter((l) => l.rowKey === '0:' + i).map((l) => l.text))));
+				};
+				const o = { pairs: [], rest };
+				// 切れた行の読みが、別の名前そのもの・読めない字のどちらでも、画のとおりの名前になる
+				for (const [a, b, ta, tb] of [['無三', '右回りの目覚め', '無二', '左回りの目覚め'], ['春の目覚め', '福島レース場〇', '唇の目貝め', '中山レース場〇'], ['冬の目覚め', '右回り〇', '老の目貴め', '小回り〇'], ['秋の目覚め', '盛岡レース場〇', '杖の日貝め', '川崎レース場〇']])
+					for (const keep of [0.85, 0.75]) o.pairs.push({ want: [a, b], keep, got: await run([a, b], [[ta], [tb]], keep) });
+				// 一覧に無い名前は、切れていても1字違いの名前に寄せない / 名前そのものに当たり、ほかの行でも読めている行は触らない
+				o.unknown = await run(['夜の目覚め', '朝ウマ娘〇'], [['夜の日覚の'], ['朝ウ姜〇']], 0.8);
+				o.seen = await run(['先駆け', '逃げ直線〇'], [['先駆け'], ['逃げ直線〇', '造げ直線〇']], 0.8);
+				// ★: 右の列の左端だけが、★の間隔の半分ほど左へずれた検出の結果
+				const c = T.frame({ bands: [{ y: 1200, blue: 'スタミナ', red: '長距離', unique: '勝利の鼓動' }], lists: [{ y: 1400, names: ['シンパシー', 'ホークアイ', '逃げのコツ〇', '先行のコツ〇', '泥遊び〇', '尻尾上がり', '別腹タンク', '一番乗り', '無二', '先駆け'] }], star: [68, 40] });
+				const det = detectSkillRows(c, []), stars = (d) => computeRowStarCountsBySlots(c, d).map((x) => x.stars);
+				o.stars = stars(det);
+				o.moved = [-21, -12, 8].map((d) => stars(Object.assign({}, det, { columnXs: det.columnXs.map((x, i) => (i === 1 ? x + d : x)) })));
+				return o;
+			});
+			const wrong = r.pairs.filter((p) => !p.want.every((n, i) => N(p.got[i]).join() === N([n])[0]) || p.got.slice(2).some((g, i) => N(g).join() !== N([r.rest[i]])[0]));
+			assert(wrong.length === 0, `T426 ${who}: 上が切れた行（無三・右回り・春・冬・秋・福島・盛岡）が、似た別の名前にならず、画のとおりの名前に決まる`, wrong);
+			assert(r.unknown[0].join() === '夜の日覚の' && r.unknown[1].join() === '朝ウ姜〇', `T426 ${who}: 一覧に無い名前の行は、上が切れていても1字違いの名前に寄せない`, r.unknown.slice(0, 2));
+			assert(r.seen[0].join() === '先駆け' && r.seen[1].join() === '逃げ直線〇,造げ直線〇', `T426 ${who}: ほかの行でも読めている名前の行は触らない`, r.seen.slice(0, 2));
+			assert(r.stars.join() === '1,2,3,1,2,3,1,2,3,1' && r.moved.every((m) => m.join() === r.stars.join()), `T426 ${who}: 右の列の左端がずれても★の数が変わらない`, [r.stars, r.moved]);
 			assert(errors.length === 0, `T426 ${who}: エラー0`, errors);
 			await ctx.close();
 		});
