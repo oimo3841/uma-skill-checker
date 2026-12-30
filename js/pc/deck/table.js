@@ -55,8 +55,9 @@
 			const avail = box.clientWidth - 10 - gap * (nb - 1);
 			const n = cols.length + pick.length;
 			const fit = Math.floor((avail / nb - nw - extra - 4) / Math.max(1, n));
-			const cw = six ? (big ? 56 : 40) : big ? Math.max(24, Math.min(26, fit)) : Math.max(13, Math.min(18, fit));
-			const rh = six ? (big ? 30 : 20) : cw + 1;
+			/* 「縮小」は、12px あれば枠に収まるときは列を 12px にする（親A・Bの列が足されたときなど）。それより狭いと読めないので 13px のままにして横に送る。行の高さは列が 12px でも変えない */
+			const cw = six ? (big ? 56 : 40) : big ? Math.max(24, Math.min(26, fit)) : fit === 12 ? 12 : Math.max(13, Math.min(18, fit));
+			const rh = six ? (big ? 30 : 20) : Math.max(13, cw) + 1;
 			const per = Math.ceil(rows.length / nb);
 			const colN = cols.map((col) => rows.reduce((t, s) => t + ((col.kind === 'p' ? M.famHas(col.p, s.id) : M.ok(col.m.skills[s.id])) ? 1 : 0), 0));
 			const width = nw + extra + n * cw;
