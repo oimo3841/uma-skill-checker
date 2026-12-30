@@ -147,7 +147,7 @@
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-styles.js?v=2026-12-30a"></script>
 	<script src="js/support-engine.js?v=2026-12-30b"></script>
-	<script src="js/uma-skill-deck-core.js?v=2026-12-30f"></script>
+	<script src="js/uma-skill-deck-core.js?v=2026-12-30j"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
@@ -179,7 +179,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-30n"></script>
+	<script src="js/update-log.js?v=2026-12-30o"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-30e"></script>
@@ -6526,21 +6526,13 @@
 			input.click();
 		}
 
-		async function runSkillsetScreenshots(fileList) {
+		/** スクショを読む（1つずつ）。onText … 進み具合の文。返り値は { merged: SkillsetOcr の結果 } か { error: 知らせる文 }。読んでいる途中・画像が無いときは null */
+		async function readSkillsetScreenshots(fileList, onText) {
 			const files = Array.from(fileList || []);
-			if (!files.length || skillsetOcrBusy) return;
-			if (typeof SkillsetOcr === 'undefined' || typeof Tesseract === 'undefined') {
-				showToast('表示に必要なファイルを読み込めませんでした。ページを再読み込みしてください。', 'warn');
-				return;
-			}
-			// 入口のボタンは core が編集画面に描く（data-usd-act）。処理中は押せなくする（編集画面を閉じていれば無い）
-			const btn = document.querySelector('#deck-template-panel [data-usd-act="editor-pick-screenshot"]');
-			const prog = document.getElementById('deck-ocr-progress');
+			if (!files.length || skillsetOcrBusy) return null;
+			if (typeof SkillsetOcr === 'undefined' || typeof Tesseract === 'undefined') return { error: '表示に必要なファイルを読み込めませんでした。ページを再読み込みしてください。' };
 			skillsetOcrBusy = true;
-			if (btn) btn.disabled = true;
-			document.getElementById('deck-ocr-warn').classList.add('hidden');
-			prog.hidden = false;
-			prog.textContent = 'OCRエンジンを初期化中…';
+			onText('OCRエンジンを初期化中…');
 			let worker = null;
 			let initialized = false;
 			try {
@@ -6551,27 +6543,58 @@
 				initialized = true;
 				// 辞書はマスターの全スキル（対象スキルセットの中身ではない）。因子OCRの辞書とは混ぜない（buildMasterDictionary はローカル）
 				const dict = SkillsetOcr.buildMasterDictionary(UmaSkillDeckCore.getMasterSkills().map(s => ({ id: String(s.id), name: s.name })));
-				const merged = await SkillsetOcr.runSkillsetOcr(files, {
+				return { merged: await SkillsetOcr.runSkillsetOcr(files, {
 					worker: worker, dict: dict,
 					onProgress: (step, info) => {
 						// 「枚」は画像の枚数（ここは画像を数えているので枚のまま）。中の括弧は
 						// スキルの表示単位なので「スキルパネル」（利用者向けの語）
 						const head = '読み取り中… ' + (info.index + 1) + '／' + info.total + '枚';
-						prog.textContent = step === 'card' ? head + '（スキルパネル ' + info.done + '／' + info.cards + '）' : head;
+						onText(step === 'card' ? head + '（スキルパネル ' + info.done + '／' + info.cards + '）' : head);
 					}
-				});
-				showSkillsetScreenshotResult(merged);
+				}) };
 			} catch (err) {
 				console.error(err);
-				showToast(initialized
+				return { error: initialized
 					? 'OCR処理に失敗しました。別の画像を試してください。'
-					: 'OCR処理の初期化に失敗しました。ネットワーク接続を確認してください。', 'warn');
+					: 'OCR処理の初期化に失敗しました。ネットワーク接続を確認してください。' };
 			} finally {
 				if (worker) { try { await worker.terminate(); } catch (e) {} }
-				prog.hidden = true;
-				if (btn) btn.disabled = false;
 				skillsetOcrBusy = false;
 			}
+		}
+
+		async function runSkillsetScreenshots(fileList) {
+			if (!fileList || !fileList.length || skillsetOcrBusy) return;
+			// 入口のボタンは core が編集画面に描く（data-usd-act）。処理中は押せなくする（編集画面を閉じていれば無い）
+			const btn = document.querySelector('#deck-template-panel [data-usd-act="editor-pick-screenshot"]');
+			const prog = document.getElementById('deck-ocr-progress');
+			if (btn) btn.disabled = true;
+			document.getElementById('deck-ocr-warn').classList.add('hidden');
+			prog.hidden = false;
+			const got = await readSkillsetScreenshots(fileList, (text) => { prog.textContent = text; });
+			prog.hidden = true;
+			if (btn) btn.disabled = false;
+			if (!got.merged) { showToast(got.error, 'warn'); return; }
+			try { showSkillsetScreenshotResult(got.merged); } catch (err) {
+				console.error(err);
+				showToast('OCR処理に失敗しました。別の画像を試してください。', 'warn');
+			}
+		}
+
+		/** 読み取れなかった画像の知らせ（小さすぎる画像・スキルが1つも見つからなかった画像）。文の並び */
+		function skillsetScreenshotNotes(merged) {
+			const perImage = Array.isArray(merged.perImage) ? merged.perImage : [];
+			const skipped = ((merged.quality && merged.quality.skipped) || []).map(s => ({ label: 'スキルセット画面', name: s.name, kinds: s.kinds }));
+			const noCards = perImage.filter(im => im.quality && im.quality.ok && !skipped.some(s => s.name === im.name) &&
+				((im.kindCounts && (im.kindCounts.lavender + im.kindCounts.gold + im.kindCounts.unknown)) || 0) === 0).map(im => im.name);
+			const blocks = [];
+			const qualityNotice = buildImageQualityNotice(skipped, []); // common.js。文面を二重に持たない
+			if (qualityNotice) blocks.push(qualityNotice);
+			if (noCards.length) {
+				blocks.push('次の画像からは、スキルセット画面のスキルが見つかりませんでした。\n' +
+					noCards.map(n => '・' + n).join('\n') + '\nスキルセット画面のスクショかどうか、ご確認ください。');
+			}
+			return blocks;
 		}
 
 		/**
@@ -6588,7 +6611,6 @@
 			const white = merged.white || { accepted: 0, review: 0, unreadable: 0 };
 			const gold = merged.gold || { kinds: 0, cards: 0 };
 			const rows = Array.isArray(merged.rows) ? merged.rows : [];
-			const perImage = Array.isArray(merged.perImage) ? merged.perImage : [];
 
 			skillsetOcrDevLog = ['■ スキルセット画面の読み取り（skillset-ocr.js 版: ' + SkillsetOcr.VERSION + '）']
 				.concat((merged.log || []).map(l => '  ' + l));
@@ -6600,16 +6622,7 @@
 			console.log(skillsetOcrDevLog.join('\n'));
 
 			// 画像単位の知らせ
-			const skipped = ((merged.quality && merged.quality.skipped) || []).map(s => ({ label: 'スキルセット画面', name: s.name, kinds: s.kinds }));
-			const noCards = perImage.filter(im => im.quality && im.quality.ok && !skipped.some(s => s.name === im.name) &&
-				((im.kindCounts && (im.kindCounts.lavender + im.kindCounts.gold + im.kindCounts.unknown)) || 0) === 0).map(im => im.name);
-			const blocks = [];
-			const qualityNotice = buildImageQualityNotice(skipped, []); // common.js。文面を二重に持たない
-			if (qualityNotice) blocks.push(qualityNotice);
-			if (noCards.length) {
-				blocks.push('次の画像からは、スキルセット画面のスキルが見つかりませんでした。\n' +
-					noCards.map(n => '・' + n).join('\n') + '\nスキルセット画面のスクショかどうか、ご確認ください。');
-			}
+			const blocks = skillsetScreenshotNotes(merged);
 			const summary = { white: white.accepted, gold: gold.kinds };
 			const openPicker = rows.length > 0 || gold.kinds > 0;
 			const warnWrap = document.getElementById('deck-ocr-warn');
