@@ -7,6 +7,7 @@
 :where(.us) .big b{color:var(--pt-total-num-color)}
 :where(.us) .big .u{font-weight:var(--pt-total-unit-weight);font-size:var(--pt-total-unit-size)}
 :where(.us) .big .use{font-size:var(--pt-use-size);font-weight:var(--pt-use-weight);border-bottom:var(--pt-use-border-b) solid var(--color-ink);color:var(--color-ink)}
+@media(max-width:1279px){:where(.us) .u-ptbar{--pt-cols:var(--pt-cols-narrow)}}
 
 /* ===== Pt の横棒 ===== */
 :where(.us) .u-gauge{position:relative;height:calc(var(--gauge-track-top) + var(--gauge-track-h) + 2px)}
@@ -127,6 +128,14 @@
 :where(.us) .u-row .nm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;font-weight:var(--row-name-weight);font-size:var(--row-name-size-now);letter-spacing:var(--row-name-tracking)}
 :where(.us) .u-row .nm span{display:inline-block;transform-origin:left center}
 :where(.us) .u-row .nm:hover{text-decoration:underline}
+/* 名前の最後の「◎」「○」。押せる所は、字の左右と行の高さまで広げる */
+:where(.us) .u-row .nm:has(.cir){align-self:stretch;display:flex;align-items:center}
+:where(.us) .u-row .nm .cir{font-style:normal;position:relative;text-decoration:underline dotted;text-underline-offset:2px}
+:where(.us) .u-row .nm .cir::after{content:"";position:absolute;inset:-6px -9px -6px -3px}
+:where(.us) .u-row .nm:has(.cir:hover){text-decoration:none}
+:where(.us) .u-row .nm .cir:hover{text-decoration:none;box-shadow:0 0 0 1px currentColor;border-radius:2px}
+:where(.us) .cols:has(.cir:hover) .u-row:has(.cir){box-shadow:inset 0 0 0 1px var(--color-ink)}
+.us.u-tip .say{display:block;font-weight:700}
 :where(.us) .u-row .p{flex:none;font-weight:var(--row-pt-weight);font-size:var(--row-pt-size);color:var(--color-subink);text-align:right;min-width:var(--row-pt-min-w)}
 :where(.us) .u-row .w{flex:none;display:flex;gap:var(--row-src-gap);justify-content:flex-end;min-width:var(--row-src-w-now)}
 :where(.us) .u-row .u-typebadge{border-color:transparent}
@@ -471,7 +480,7 @@
 .us .u-effects .v{color:var(--tm-ink)}
 .us .u-effects .m{background:var(--tm-track)}
 .us .u-effects button[aria-pressed=true]{border-color:var(--tm-on)}
-.us .u-ptbar .u-seg button:disabled{color:var(--tm-line)}
+.us .u-ptbar .u-seg button:disabled{background:var(--color-band);color:var(--color-subink);box-shadow:inset 0 0 0 1px var(--color-line)}
 .us .u-ptbar .st4 button[aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink)}
 
 /* ===== 段階の見出し：薄い地に、左の柱と下の線 ===== */

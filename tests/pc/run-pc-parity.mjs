@@ -1,6 +1,7 @@
 // UmaStar の新しい画面で、今の画面にある働きが同じように使えるかの検査。使い方: node tests/pc/run-pc-parity.mjs [--shots=出力フォルダ]
 // test:visual と同じロックを取る（同時に1本だけ）。
 import { closeNews } from './lib/news.mjs';
+import { circleChecks } from './lib/circle.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -491,6 +492,11 @@ try {
 		check(heads.length === rc[2].length && rc[2].every((e, i) => heads[i].includes(e.name) && (!e.when || heads[i].includes(e.when)) && /確定/.test(heads[i].replace(e.name, '')) === (e.type === 'fixed')), `シナリオ『${rc[1]}』：必ず得るもの ${fixed.length}件に、時期と「確定」が出る`, heads);
 		await shot('scenario-' + rc[0]);
 	}
+
+	/* ---- 「◎を○のまま取る」を続けて切り替える ---- */
+	const circle = await open();
+	await circleChecks(circle, check, async (n) => { if (shots) await circle.screenshot({ path: path.join(shots, n + '.png') }); });
+	await circle.close();
 
 	/* ---- 知らせ ---- */
 	const noUma = await open((p) => p.route('**/data/training-umamusume.json*', (r) => r.abort()));
