@@ -36,9 +36,9 @@
 .d-cov{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
 .d-cov b{font-size:36px;font-weight:800;line-height:1}
 .d-cov span{font-weight:800}
-.d-gauge{flex:1;min-width:60px;height:24px;background:var(--color-band);position:relative}
-.d-gauge i{position:absolute;left:0;top:0;bottom:0;background:var(--color-selected);opacity:.45}
-.d-gauge span{position:absolute;right:6px;top:4px;font-weight:700;font-size:12px}
+.d-gauge{flex:1;min-width:40px;height:24px;background:var(--color-band);position:relative}
+.d-gauge i{position:absolute;left:0;top:0;bottom:0;background:var(--color-selected)}
+.d-gn{font-weight:700;font-size:12px;white-space:nowrap}
 .d-acts{display:flex;flex-wrap:wrap;gap:3px}
 .d-acts .u-btn{padding:0 6px;font-size:11px}
 
@@ -94,6 +94,7 @@
 .d-hm>.u-empty{flex:1}
 .d-t{border-collapse:separate;border-spacing:0;table-layout:fixed;flex:none}
 .d-t th,.d-t td{padding:0;height:20px;border-bottom:1px solid var(--color-hairline);overflow:hidden;white-space:nowrap}
+.d-t tbody.rows td,.d-t tbody.genes td{border:1px solid transparent;border-bottom-color:var(--color-hairline);background-clip:padding-box}
 .d-t.big tbody th,.d-t.big tbody td{height:30px}
 .d-t thead th{position:sticky;top:0;z-index:2;height:78px;vertical-align:bottom;background:var(--tm-bg);color:var(--tm-ink);border-bottom:2px solid var(--color-ink)}
 .d-t thead th button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:100%;height:76px;overflow:hidden;line-height:1.05}
@@ -109,7 +110,7 @@
 .d-t thead th.ab button{justify-content:center}
 .d-t thead th[aria-pressed=true],.d-t thead button[aria-pressed=true]{text-decoration:underline}
 .d-t thead th.sm{font-size:10px}
-.d-t tbody th.n{text-align:left;font-weight:700;font-size:11.5px;background:var(--color-surface);padding-left:3px;text-overflow:ellipsis}
+.d-t tbody th.n{text-align:left;font-weight:700;font-size:11.5px;padding-left:3px;text-overflow:ellipsis}
 .d-t tbody th.n button{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:inherit;display:block}
 .d-t tbody th.n.old{color:var(--color-subink)}
 .d-t tbody th.n.z0{color:var(--color-short)}
@@ -117,10 +118,9 @@
 .d-t th.cb-scenario{border-left:4px solid var(--effect-speed)}
 .d-t th.cb-outside{border-left:4px solid var(--effect-debuff)}
 .d-t th.cb-factor{border-left:4px solid var(--effect-passive)}
-.d-t td{text-align:center;font-weight:800;font-size:11px;position:relative;border-right:1px solid var(--color-hairline);cursor:pointer}
+.d-t td{text-align:center;font-weight:800;font-size:11px;position:relative;cursor:pointer}
 .d-t.big td{font-size:12.5px}
 .d-t td.ab.c0{background:var(--color-band)}
-.d-t td.sm{background:var(--color-surface)}
 .d-t td.eff{font-size:10px}
 .d-t td.off{background:var(--color-band);cursor:default}
 .d-t td i.own{display:block;font-style:normal;font-size:10.5px;line-height:1.1}
@@ -130,7 +130,7 @@
 .d-t tbody.genes th.n,.d-t tbody.genes td,.d-t tbody.genes td.sm{background:var(--color-band);color:var(--color-ink)}
 .d-t tbody.genes tr:last-child th,.d-t tbody.genes tr:last-child td{border-bottom:2px solid var(--color-ink)}
 /* 段の色（表・凡例） */
-.d-leg i.c0,.d-t .c0{background:var(--color-surface)}
+.d-leg i.c0{background:var(--color-surface)}
 .d-t .c0.off{background:var(--color-band)}
 .d-t td.c1,.d-leg i.c1{background:var(--heat-lv1);color:var(--heat-lv1-ink)}
 .d-t td.c2,.d-leg i.c2{background:var(--heat-lv2);color:var(--heat-lv2-ink)}

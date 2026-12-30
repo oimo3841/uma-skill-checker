@@ -149,7 +149,7 @@
 		const n = cov.length + add.length, sup = C().supOn(c);
 		const who = sel.length === 2 ? '親A＋親B' : S.B && !S.A ? '親B' : '親A';
 		$('#d-sum').innerHTML = '<div class="d-sumn"><button type="button" class="d-cov" data-a="pairwin" title="' + who + '"><b>' + (sel.length ? n : '—') + '</b><span>/ ' + rows.length + '種' + (sup ? '（親' + cov.length + '＋サポカ' + add.length + '）' : '') + '</span></button>' +
-			'<div class="d-gauge"><i data-w="' + (rows.length && sel.length ? n / rows.length * 100 : 0) + '"></i><span>未所持 ' + (rows.length - n) + '種</span></div></div>' +
+			'<div class="d-gauge"><i data-w="' + (rows.length && sel.length ? n / rows.length * 100 : 0) + '"></i></div><span class="d-gn">未所持 ' + (rows.length - n) + '種</span></div>' +
 			'<div class="d-acts">' + btn('onlymiss', '未所持の行だけ', S.onlyMiss) + btn('six', '6人で見る', S.six && S.A && S.B, off(!(S.A && S.B))) + btn('clear', '選び直す', false, off(!sel.length)) + '</div>';
 		const g = $('#d-sum .d-gauge i'); g.style.width = g.dataset.w + '%';
 	}

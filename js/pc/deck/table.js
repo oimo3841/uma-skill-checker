@@ -79,7 +79,7 @@
 				const s = rows[i], mx = C().rowMaxOf(c, par, s.id), z = tint(s, mx);
 				return '<tr data-r="' + i + '"><th class="n' + z + (K.oldOnly(s0, s.id) ? ' old' : '') + (S.rs === 'cat' ? ' cb-' + s.cat : '') + '" title="' + esc(s.name) + '"><button type="button" data-sk="' + i + '">' + esc(s.name) + '</button></th>' +
 					pick.map((p) => td(p.col, s.id, -1 - (p.k === 'B'), ' ab')).join('') +
-					(showM ? '<td class="sm c' + C().lv5(mx) + '">' + mx + '</td>' : '') + (showE ? '<td class="sm eff">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(big ? 3 : 2)) + '</td>' : '') +
+					(showM ? '<td class="sm">' + mx + '</td>' : '') + (showE ? '<td class="sm eff">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(big ? 3 : 2)) + '</td>' : '') +
 					(su ? '<td class="sm">' + (su.has(s.id) ? '●' : '') + '</td>' : '') + cols.map((col, x) => td(col, s.id, x, z)).join('') + '</tr>';
 			};
 			const geneRow = (g, gi) => {
