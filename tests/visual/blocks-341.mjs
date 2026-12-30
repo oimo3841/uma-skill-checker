@@ -5,6 +5,7 @@
 //  (4) 端の場合: 片方だけ・未所持スキルなし・全部除外・データを読めない・計算の途中で閉じる・UmaStar 用の表
 //  (5) 前からのデータと、前からの形のバックアップがそのまま読める
 // T430（2026-12-30）で、操作を UmaStar のオススメサポとそろえた検査を足した。
+// T438（2026-12-30）で、2つの組を並べる形を順位表に替え、順位の検査（T438）を足した。
 // run-smoke.mjs の末尾から register341() で呼ばれる（`npm run test:visual -- --only=T341`）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,17 +29,21 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		await page.addScriptTag({ url: 'js/deck-alpha-send.js' });
 		for (const f of families) await page.evaluate(([f, T]) => UmaDeckSend.register({ format: 'uma-deck-send', from: 'exam', send: T, owner: 'self', persons: f }), [f, LIST]);
 		await go();
-		const view = () => page.evaluate(() => {
+		const view = () => page.evaluate(async () => {
+			// 順位が出るたびに表を描き直すので、読む直前に画像がそろうのを待つ
+			for (let t = 0; t < 100 && ![...document.querySelectorAll('#sheet img')].every((i) => i.complete && i.naturalWidth > 0); t++) await new Promise((r) => setTimeout(r, 50));
 			const q = (s) => document.querySelector(s), t = (s) => (q(s) ? q(s).innerText : null), st = window.__deckAlpha.S.settings;
 			const over = (el) => el.scrollWidth - el.clientWidth;
+			const cell = (n) => q('#sheet .suprank tbody .supv:nth-child(' + n + ') td.on');
+			const sub = cell(1) ? cell(1).textContent + '/' + q('#sheet .suprank .supv small').textContent.replace('／', '') + '種効率' + cell(2).textContent : null;
 			return { btn: q('#supBtn').getClientRects().length > 0, on: q('#supBtn').getAttribute('aria-pressed'), cov: t('#cov').replace(/\s+/g, ''), miss: +((/未所持スキル(\d+)種/.exec(t('#miss')) || [])[1] ?? -1),
-				sub: t('.supset[aria-pressed="true"]'), exb: t('.supexb'), cards: [...document.querySelectorAll('#sheet .supx')].map((b) => b.dataset.x), plus: [...document.querySelectorAll('#sheet .supg')].map((e) => +/\d+/.exec(e.innerText)[0]),
+				sub: q('#sheet').hidden ? null : sub, exb: t('.supexb'), cards: [...document.querySelectorAll('#sheet .supx')].map((b) => b.dataset.x), plus: [...document.querySelectorAll('#sheet .supg')].map((e) => +/\d+/.exec(e.innerText)[0]),
 				acts: [...document.querySelectorAll('#sheet .acts .btn')].map((b) => b.innerText), rows: new Set([...document.querySelectorAll('#sheet .acts .btn')].map((b) => Math.round(b.getBoundingClientRect().top))).size,
 				rest: t('.supr'), sheet: !q('#sheet').hidden, dots: [...document.querySelectorAll('#vl th.ef')].filter((e) => e.innerText === '●').length, head: t('.chs'),
 				over: Math.max(over(document.documentElement), q('#sheet').hidden ? 0 : over(q('#sheet'))), imgs: [...document.querySelectorAll('#sheet img')].every((i) => i.complete && i.naturalWidth > 0), ex: st.supEx || [], sup: st.sup || null };
 		});
 		const sup = async () => { await page.click('#supBtn'); await page.waitForSelector('#supN'); await page.waitForFunction(() => [...document.querySelectorAll('#sheet img')].every((i) => i.complete)); return view(); };
-		const again = async (act) => { await page.evaluate(() => { const e = document.querySelector('#supN'); if (e) e.dataset.old = '1'; }); await act(); await page.waitForSelector('#supN:not([data-old])'); return view(); };
+		const again = async (act) => { await page.evaluate(() => { const e = document.querySelector('#supN'); if (e) e.dataset.old = '1'; }); await act(); await page.waitForSelector('#supN:not([data-old])'); await page.waitForFunction(() => [...document.querySelectorAll('#sheet img')].every((i) => i.complete)); return view(); };
 		return { ctx, page, errors, go, view, sup, again };
 	};
 	const num = (s) => (s.match(/\d+/g) || []).map(Number);
@@ -190,6 +195,42 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		await ctx.close();
 	});
 
+	await block('T438 Deck のオススメサポ: 順位表（5組・2枚以上違う・順位の順・選んだ順位を反映・360/390/560px で名前が切れない）', async () => {
+		for (const [w, theme] of [[360, 'light'], [390, 'dark'], [560, 'light'], [1280, 'light']]) {
+			const T = 'T438 ' + w + 'px ';
+			const { ctx, page, errors, view, sup } = await open({ w, theme });
+			await sup();
+			for (const by of ['kind', 'eff']) {
+				await page.click('#sheet .supset[data-by="' + by + '"]');
+				await page.waitForFunction(() => document.querySelectorAll('#sheet .suprank thead button').length === 5 && !document.querySelector('#sheet .supwait'), null, { timeout: 60000 });
+				const sets = [];
+				for (let i = 0; i < 5; i++) {
+					await page.click('#sheet .suprank thead button[data-rank="' + i + '"]');
+					const v = await view(), n = v.sub.match(/[\d.]+/g);
+					sets.push({ cards: v.cards, got: +n[0], eff: +n[2], over: v.over });
+				}
+				const score = (s) => (by === 'eff' ? s.eff * 10000 + s.got : s.got * 100000 + s.eff);
+				assert(sets.every((s, i) => !i || score(sets[i - 1]) >= score(s) - 0.5), T + by + ': 上の順位ほど点が高い', sets.map(score));
+				assert(sets.every((a, i) => sets.every((b, j) => i === j || a.cards.filter((c) => !b.cards.includes(c)).length >= 2)), T + by + ': どの2組も2枚以上違う', sets.map((s) => s.cards));
+				assert(sets.every((s) => s.over <= 0), T + by + ': 横スクロールなし', sets.map((s) => s.over));
+				const cut = await page.evaluate(() => [...document.querySelectorAll('#sheet .supnm')].filter((b) => {
+					const box = b.querySelector('span:last-child'), mark = [...b.querySelectorAll('.supic img')].map((i) => i.getBoundingClientRect().right), r = document.createRange();
+					r.selectNodeContents(box);
+					const text = [...r.getClientRects()];
+					return box.scrollWidth > box.clientWidth || text.some((t) => t.right > b.closest('th, .supcom').getBoundingClientRect().right + 0.5 || t.left < Math.max(...mark));
+				}).map((b) => b.textContent));
+				assert(cut.length === 0, T + by + ': 名前が切れず、SR の印と重ならない', cut);
+			}
+			await page.click('#sheet .suprank thead button[data-rank="2"]');
+			const third = (await view()).cards;
+			await page.click('#sheet [data-on]');
+			const applied = await page.evaluate(() => window.__deckAlpha.S.settings.sup.cards);
+			assert(applied.slice().sort().join() === third.slice().sort().join(), T + '表に反映するのは、選んでいる順位の組', { third, applied });
+			assert(errors.length === 0, T + 'コンソールのエラー0', errors);
+			await ctx.close();
+		}
+	});
+
 	await block('T341(4) Deck のオススメサポ: 片方だけ・未所持なし・全部除外・UmaStar 用の表', async () => {
 		const full = [...FOUR.slice(0, 2), parent(2, () => true)];
 		const { ctx, page, errors, go, view, sup, again } = await open({ families: full, A: 'p1', B: '' });
@@ -197,7 +238,7 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		assert(a.cards.length === 6 && num(a.sub)[1] === a.miss, 'T341(4) 親Aだけ: 小窓が出る', a);
 		await page.click('#sheet [data-close]');
 		await go('p1', 'p3'); const b = await sup();
-		assert(b.sub.replace(/\s+/g, '') === '種類数で選んだ組0/0種効率0.0' && b.cards.length === 0 && b.acts.join() === '再計算,閉じる' && b.rest === null, 'T341(4) 未所持スキルが無い: 0種と出て、反映は出ない', b);
+		assert(b.sub === '0/0種効率0.0' && b.cards.length === 0 && b.acts.join() === '再計算,閉じる' && b.rest === null, 'T341(4) 未所持スキルが無い: 0種と出て、反映は出ない', b);
 		await page.click('#sheet [data-close]');
 		await page.click('#clearSel'); await go('p1', ''); await sup();
 		await page.evaluate(() => { __deckAlpha.S.settings.supEx = DeckAlphaSupport.candidates(); });

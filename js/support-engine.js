@@ -10,7 +10,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const SUPPORT_ENGINE_JS_VERSION = '2026-12-27a';
+	const SUPPORT_ENGINE_JS_VERSION = '2026-12-30b';
 
 	const OUTSIDE_FRIEND_TYPE = 6;          // 種類の番号（友人・グループ）
 	const OUTSIDE_FRIEND_MAX = 1;           // 友人は1枚まで
@@ -142,7 +142,8 @@
 	/* ---- 探索の部品（データを知らない。groups だけを見る）----
 	   groups: [{ key, options: [{ card, ssr, m（Int32Array）か bits（番号の配列）, type（種類の番号。無くてもよい）}] }]。グループ＝キャラクター（1グループから高々1枚）。
 	   選ぶ枚数は K まで。評価は ビットの数（和集合）。cons.weights があれば、ビットの重みの合計（和集合）。
-	   cons（無くてもよい）:{ typeMin: { 種類: 最低の枚数 }, friendType, friendMax, fill: [{ key, types: [種類…] }] }
+	   cons（無くてもよい）:{ typeMin: { 種類: 最低の枚数 }, friendType, friendMax, fill: [{ key, types: [種類…] }], avoid: [Set(カードid)…], maxShare }
+     - avoid: どの Set とも、同じカードが maxShare 枚までの組だけを数える（2位以下を出すときに、上の順位の組と似た組を外す）
 	     - friendType の選択肢は、選ぶ組の中で friendMax 枚まで（種類の指定に関係なく）
 	     - typeMin: 選んだ組（増分が正のカード）に、残りの枚数で「使っていないキャラクター」（fill。無ければ groups から作る）を種類ごとに足して満たせる組だけを数える
 	       （満たせない枝は落とす。照合は二部グラフの増加路。不足を埋めるカードは増分0 として、組み立てで足す）。根から満たせなければ state().infeasible */
@@ -166,7 +167,9 @@
 		const fillIdxOfKey = new Map(fill.map((e, i) => [e.key, i]));
 		const fillByType = new Map(minTypes.map(t => [t, fill.map((e, i) => (e.types.has(t) ? i : -1)).filter(i => i >= 0)]));
 		const groupFill = groups.map(g => (fillIdxOfKey.has(g.key) ? fillIdxOfKey.get(g.key) : -1));
+		const avoid = cons.avoid || [];
 		const allowed = (o, picks) => {
+			for (const s of avoid) { if (!s.has(o.card)) continue; let n = 1; for (const p of picks) if (s.has(p.card)) n++; if (n > cons.maxShare) return false; }
 			if (friendType === null || o.type !== friendType) return true;
 			let n = 0; picks.forEach(p => { if (p.type === friendType) n++; });
 			return n < friendMax;
