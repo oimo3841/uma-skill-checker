@@ -33,7 +33,7 @@
 		const toggles = kit.videoToggles(opts, imp);
 		parts.out.append(schematic, lent);
 		parts.side.append(conf);
-		parts.foot.append(run);
+		(parts.foot || parts.side).append(run);
 
 		/* 枠に画像を落とす・押して選ぶ */
 		const pick = () => { const input = q(what === 'result' ? '[data-sr-input]' : '[data-fs-images]'); if (input && !busy()) input.click(); };
