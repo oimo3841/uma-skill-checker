@@ -230,7 +230,7 @@ try {
 		await p.waitForSelector('#stitch-result-content a[data-stitch-dl]', { state: 'attached' });
 		check(await p.evaluate(() => UmaPc.bridge.openStitchColor(1)) === false, N + '無いセットは開かない');
 		const before = await p.evaluate(() => document.querySelector('#stitch-result-content img').src);
-		check(await p.evaluate(() => { UmaPc.shell.root.querySelector('button').focus(); window.__back = UmaPc.shell.root.activeElement; return UmaPc.bridge.openStitchColor(0); }) === true, N + '開く');
+		check(await p.evaluate(() => { /* 帯のボタンは読み取りの状態で作り直されるので、消えない物を置いて見る */ const b = document.createElement('button'); UmaPc.shell.root.append(b); b.focus(); window.__back = UmaPc.shell.root.activeElement; return UmaPc.bridge.openStitchColor(0); }) === true, N + '開く');
 		await p.waitForFunction(() => UmaManualColor.current() && !UmaManualColor.current().busy() && !UmaManualColor.current().reading());
 		if (await p.evaluate(() => UmaManualColor.current().asking())) await p.keyboard.press('Escape');
 		const box = await p.evaluate(() => { const m = document.querySelector('body > .mc'), r = m.getBoundingClientRect(), c = m.querySelector('canvas').getBoundingClientRect(); return { r: [r.x, r.y, r.width, r.height], top: m.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)), c: c.width > 100, focus: m.contains(document.activeElement) }; });
