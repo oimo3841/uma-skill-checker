@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { register484 } from './blocks-484.mjs';
 import { startServer, REPO_ROOT } from './lib/serve.mjs';
 // 件数は data/ の実ファイルから数える（行・種を足すたびに手で付け替えない。受け入れの標準手順）
 const MELOP_ROWS_N = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data/melop-sheet-rows.json'), 'utf8')).rows.length;
@@ -211,7 +212,6 @@ import { register427 } from './blocks-427.mjs';
 import { register433 } from './blocks-433.mjs';
 import { register449 } from './blocks-449.mjs';
 import { register460 } from './blocks-460.mjs';
-import { register438 } from './blocks-438.mjs';
 import { register242 } from './blocks-242.mjs';
 import { register245 } from './blocks-245.mjs';
 import { register247 } from './blocks-247.mjs';
@@ -6009,8 +6009,8 @@ await block('exam.html — 「結合画像の表示」（集計バナー／印�
 	});
 
 	let s = await stateOf();
-	assert(s.inPanel2 && s.inputs === 5 && s.marksIsOptAttrIcons, '結合画像の表示: ②にチェック5つのパネルがあり、印は既存の #opt-attr-icons のまま', s);
-	assert(s.order === 'banner,scenario,marks,legend,conditions', '結合画像の表示: 並びは 検出数カード → シナリオ因子・遺伝子 → 印 → 凡例 → 集計条件', s.order);
+	assert(s.inPanel2 && s.inputs === 6 && s.marksIsOptAttrIcons, '結合画像の表示: ②にチェック6つのパネルがあり、印は既存の #opt-attr-icons のまま', s);
+	assert(s.order === 'banner,scenario,marks,legend,conditions,dim', '結合画像の表示: 並びは 検出数カード → シナリオ因子・遺伝子 → 印 → 凡例 → 集計条件 → 対象外を薄くする', s.order);
 	assert(s.banner && s.scenario && !s.marks && s.legend && s.conditions, '結合画像の表示: 既定は検出数カード・シナリオ因子・凡例・集計条件が ON、印が OFF', s);
 	assert(s.scenarioDisabled && s.scenarioGrey && s.eff.scenario === false && s.wire.scenario.every((h) => h),
 		'結合画像の表示: シナリオ因子も遺伝子も1件も選んでいなければ、チェックは灰色で選べず、模式図の帯も出ない', s);
@@ -6524,7 +6524,7 @@ await block('exam.html — 結果画像の引き出しの「表示を変更」�
 			btnDisabled: document.getElementById('stitch-refresh-btn').disabled,
 			noteHidden: document.getElementById('stitch-refresh-note').hidden,
 			drawerScenarioDisabled: document.getElementById('drawer-stitch-show-scenario').disabled,
-			dupIds: ['opt-attr-icons', 'stitch-show-banner', 'stitch-show-scenario', 'stitch-show-legend', 'stitch-show-conditions']
+			dupIds: ['opt-attr-icons', 'stitch-show-banner', 'stitch-show-scenario', 'stitch-show-legend', 'stitch-show-conditions', 'stitch-show-dim']
 				.filter((id) => document.querySelectorAll('#' + id).length !== 1)
 		};
 	});
@@ -6532,7 +6532,7 @@ await block('exam.html — 結果画像の引き出しの「表示を変更」�
 	assert(shape.hiddenAtStart && shape.inDrawer && shape.outsideBody && shape.outsideResultWrap && shape.noRoundFab,
 		'表示を変更: パネルは引き出しの内側（本文の外）にあり、結果が無いうちは隠れている・右下の丸ボタンは無い（T212-H2）', shape);
 	assert(shape.oldFoldGone && shape.noWire && shape.noNote, '表示を変更: 「表示を変更」の折りたたみは無くなり、パネルに模式図と②の注記は出さない', shape);
-	assert(shape.inputs.join(',') === 'drawer-stitch-show-banner,drawer-stitch-show-scenario,drawer-opt-attr-icons,drawer-stitch-show-legend,drawer-stitch-show-conditions' && shape.dupIds.length === 0,
+	assert(shape.inputs.join(',') === 'drawer-stitch-show-banner,drawer-stitch-show-scenario,drawer-opt-attr-icons,drawer-stitch-show-legend,drawer-stitch-show-conditions,drawer-stitch-show-dim' && shape.dupIds.length === 0,
 		'表示を変更: チェック5つの id は drawer- で分かれ、②の id と重複しない', shape);
 	// T57（C-258 の T56 への回答 3）: ②の結合画像の設定の欄の下の注記（「ここで変えた表示は、…」）は文ごと消した
 	assert(shape.step2NoteGone, '表示を変更: ②の結合画像の設定の欄の下に注記は無い（T57 で消した）', shape.step2NoteGone);
@@ -6821,7 +6821,7 @@ await block('exam.html — 右下のボタン群の「結合画像の設定」',
 	assert(st.popVisible && st.backdropVisible && !st.navOpen, '結合画像の設定: 項目を押すと暗転つきのパネルが開き、ボタン群は畳まれる', st);
 	// T58（C-258 の T57 への回答 4）: 更新の道の案内の文（「…「画像を更新」を押してください。」）は消した
 	assert(!st.hasRefresh && !st.note, '結合画像の設定: 「画像を更新」は無く、案内の文も無い（T58 で消した）', st);
-	assert(st.inputs === 'fab-stitch-show-banner,fab-stitch-show-scenario,fab-opt-attr-icons,fab-stitch-show-legend,fab-stitch-show-conditions' && st.title === '結合画像の設定' && !st.innerTitle,
+	assert(st.inputs === 'fab-stitch-show-banner,fab-stitch-show-scenario,fab-opt-attr-icons,fab-stitch-show-legend,fab-stitch-show-conditions,fab-stitch-show-dim' && st.title === '結合画像の設定' && !st.innerTitle,
 		'結合画像の設定: 5項目の id は fab- で分かれ、見出しはパネルの頭に1つだけ', st);
 	assert(st.focus === 'stitch-settings-close' && st.expanded === 'true' && st.bodyOverflow === 'hidden', '結合画像の設定: 開いたら ✕ にフォーカスが移り、本文のスクロールが止まる', st);
 
@@ -15651,8 +15651,8 @@ await register427({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 
 // T433: デバフなしで外すのは公式の対象だけ。tests/visual/blocks-433.mjs
 await register433({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
-// T438: UmaStar の順位表。tests/visual/blocks-438.mjs
-await register438({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T484: 結合画像の揺れ。tests/visual/blocks-484.mjs
+await register484({ block, assert, base, chromium, fs, path, REPO_ROOT });
 
 // T449: 読めた因子を全部残す・②が空でも読む・照合結果の表を戻す。tests/visual/blocks-449.mjs
 await register449({ block, assert, browser, base, openPage, USER_DATA, TEMPLATE_ID });

@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30j';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-31c';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -4900,16 +4900,12 @@
 	 * 書き込みは必ず①のメモリ上の roster 経由（②が保存データへ直接書くと、①の次の書き込みが古い roster で上書きして消すため）。
 	 * ①が無い画面（Deck 単体ページ）では null のまま＝何もしない。
 	 */
-	/* ---- 順位表（因子周回のオススメサポと、①の「オススメの組」で使う）---- */
+	/* ---- 上位の組（因子周回のオススメサポと、①の「オススメの組」。今の画面には出さず、js/pc/・js/sp/ の出口 rankSets・rankOutside だけが使う）---- */
 	const OUTSIDE_RANKS = 5;
 	/** 因子周回の順位の Pt（下の合計の欄と同じ数え方。追加済みは含めない）。Pt のデータが読めていなければ null */
 	function outsidePlainPtNumber(r) {
 		const p = outsidePtOf(r.skills.filter(s => !s.added).map(s => s.skillId));
 		return p.ok ? p.total : null;
-	}
-	function outsidePlainPt(r) {
-		const n = outsidePlainPtNumber(r);
-		return n === null ? '—' : formatPtNumber(n);
 	}
 	/**
 	 * 上位の組を順に探す（5位まで）。args は outsideSolve と同じ。first は計算済みの1位（無ければ1位から探す）。
@@ -4935,37 +4931,6 @@
 	/** 別の画面（js/pc/・js/sp/）に渡す1組。result は計算の結果そのもの。値を足すときは values に1つ足す（training は準備中なので null） */
 	function outsideRankEntry(r, i, pt) {
 		return { rank: i + 1, cardIds: (r.kindOrder || r.cards.map(c => c.cardId)).slice(), values: { kinds: r.counts.kinds, gold: r.counts.gold, pt: pt, training: null }, result: r };
-	}
-	/** 順位表の中身: サポカが行、順位が列。全部の組に入るサポカは表の上にまとめる */
-	function outsideRankHtml(st, ptText) {
-		const ranks = st.ranks;
-		if (ranks.length === 0) return '';
-		const sets = ranks.map(r => (r.kindOrder || r.cards.map(c => c.cardId)));
-		const count = new Map();
-		sets.forEach(set => set.forEach(id => count.set(id, (count.get(id) || 0) + 1)));
-		const common = sets.length > 1 ? Array.from(count.keys()).filter(id => count.get(id) === sets.length) : [];
-		const rows = Array.from(count.keys()).filter(id => common.indexOf(id) === -1);
-		const charas = Array.from(count.keys()).map(id => (findCard(id) || {}).charaName);
-		const sel = st.sel, wait = st.rankDone ? 0 : OUTSIDE_RANKS - ranks.length;
-		const on = (i) => (i === sel ? ' is-on' : '');
-		const blank = wait > 0 ? '<td class="usd-rank-wait" colspan="' + wait + '"></td>' : '';
-		const cells = (fn) => sets.map((set, i) => '<td class="' + on(i).trim() + '">' + fn(set, i) + '</td>').join('') + blank;
-		const name = (id) => {
-			const card = findCard(id), n = cardTypeOrderOf(card), chara = card ? card.charaName : id;
-			const twice = charas.indexOf(chara) !== charas.lastIndexOf(chara);
-			return '<button type="button" class="usd-rank-name" data-usd-act="outside-card-info" data-card-id="' + esc(id) + '" aria-label="' + esc((card ? formatEntryLabel(card) : id) + 'の情報') + '">'
-				+ '<span class="usd-rank-ico">' + cardTypeIconHtml(n) + (card && card.rarity === 'SR' ? cardRarityIconHtml('SR') : '') + '</span>'
-				+ '<span class="usd-rank-chara">' + esc(chara) + (twice && card && card.title ? '<small>' + esc(card.title) + '</small>' : '') + '</span></button>';
-		};
-		return (common.length > 0 ? '<div class="usd-rank-common"><span>どの組にも</span>' + common.map(name).join('') + '</div>' : '')
-			+ '<table class="usd-rank-table"><colgroup><col class="usd-rank-c0">' + '<col>'.repeat(sets.length + wait) + '</colgroup><thead><tr><th></th>'
-			+ sets.map((_, i) => '<th class="' + on(i).trim() + '"><button type="button" data-usd-act="outside-rank" data-rank="' + i + '" aria-pressed="' + (i === sel ? 'true' : 'false') + '">' + (i + 1) + '位</button></th>').join('')
-			+ (wait > 0 ? '<th class="usd-rank-wait" colspan="' + wait + '">計算中…</th>' : '') + '</tr></thead><tbody>'
-			+ '<tr class="usd-rank-v"><th>種類</th>' + cells((_, i) => ranks[i].counts.kinds) + '</tr>'
-			+ '<tr class="usd-rank-v"><th>Pt</th>' + cells((_, i) => ptText(ranks[i])) + '</tr>'
-			+ '<tr class="usd-rank-training"><th>トレーニング性能</th><td colspan="' + (sets.length + wait) + '">Coming Soon</td></tr>'
-			+ rows.map(id => '<tr class="usd-rank-card"><th>' + name(id) + '</th>' + cells(set => (set.indexOf(id) !== -1 ? '<i class="usd-rank-mark" data-type="' + (cardTypeOrderOf(findCard(id)) || 0) + '" role="img" aria-label="入る"></i>' : '')) + '</tr>').join('')
-			+ '</tbody></table>';
 	}
 	/**
 	 * カード名を押したときの小窓。①のカード枠（番号付き）を押すと出る「イベント」と「取得できるスキル」の小窓と同じ部品（buildEventsInfo）を、小窓の上に重ねて出す。
@@ -5045,17 +5010,10 @@
 		return rules ? (statusPercentOf(resolveRosterPtSettings(roster, rules).status, rules) || 0) : 0;
 	}
 
-	/**
-	 * ①の「オススメの組」の小窓。①の絞り込みに合う白スキル（育成ウマ娘の初期・覚醒スキルを除く）を母集団に、6枚の組の1位〜5位を順位表で出す。
-	 * 「この組を入れる」で①の6枠を選んだ順位の組に置き換える（元に戻せる）。並び順と選んだ順位は保存しない。
-	 * host は { roster()（①の写し）, apply(result), opener }
-	 */
-	const rosterPickUi = { el: null, host: null, token: 0, sort: 'kinds', ranks: [], sel: 0, rankDone: true };
 	function rosterPickPtNumber(r, roster) {
 		const percent = rosterPickPercent(roster);
 		return r.skills.concat(r.golds).reduce((n, s) => n + rosterPickPrice(s.skillId, percent), 0);
 	}
-	function rosterPickPt(r) { return formatPtNumber(rosterPickPtNumber(r, rosterPickUi.host.roster())); }
 	/** 「オススメの組」の計算の引数。sort は 'kinds'（種類数順）か 'pt'（Pt順） */
 	function rosterPickArgs(roster, sort) {
 		const virtual = Object.assign({}, roster, { cardIds: new Array(ROSTER_CARD_SLOTS).fill(null),
@@ -5063,97 +5021,6 @@
 		delete virtual.outsideSkillExcluded;
 		return { roster: virtual, addedSkillIds: [], pinSkillIds: [], noLowHint: true, sortBy: sort === 'pt' ? 'rosterPt' : 'rosterKinds', pricePercent: rosterPickPercent(roster) };
 	}
-	function closeRosterPick() {
-		const u = rosterPickUi;
-		if (!u.el || u.el.hidden) return;
-		u.token++;
-		closeSkillInfo();
-		u.el.hidden = true;
-		syncModalScrollLock();
-		const o = u.host && u.host.opener();
-		if (o) focusNoScroll(o);
-	}
-	function renderRosterPick() {
-		const u = rosterPickUi;
-		if (!u.el || u.el.hidden) return;
-		const main = q(u.el, 'setpick-main');
-		const sortBtn = (v, label) => '<button type="button" class="usd-out-segbtn" data-usd-act="outside-sort" data-sort="' + v + '" aria-pressed="' + (u.sort === v ? 'true' : 'false') + '">' + label + '</button>';
-		const at = global.document.activeElement;
-		const keep = at && main.contains(at) ? ['rank', 'sort', 'cardId'].filter(k => at.dataset[k] !== undefined).map(k => '[data-' + (k === 'cardId' ? 'card-id' : k) + '="' + at.dataset[k] + '"]')[0] : null;
-		main.innerHTML = '<div class="usd-rank-sort" role="group" aria-label="並び順">' + sortBtn('kinds', '種類数順') + sortBtn('pt', 'Pt順') + '</div>'
-			+ '<div class="usd-rank" data-usd-el="setpick-rank">' + (u.ranks.length > 0 ? outsideRankHtml(u, rosterPickPt)
-				: '<p class="usd-out-note" data-usd-el="setpick-note">' + (u.rankDone ? '提案できるサポカがありません' : '計算中…') + '</p>') + '</div>';
-		const b = keep ? main.querySelector('button' + keep) : null;
-		if (b) focusNoScroll(b);
-		const r = u.ranks[u.sel];
-		q(u.el, 'setpick-foot').hidden = !r;
-		if (r) {
-			q(u.el, 'setpick-total').textContent = (u.sel + 1) + '位の組 ' + r.counts.kinds + '種' + (r.counts.gold > 0 ? '（金スキル ' + r.counts.gold + '種）' : '');
-			q(u.el, 'setpick-total-pt').textContent = rosterPickPt(r) + ' Pt';
-		}
-	}
-	async function runRosterPick() {
-		const u = rosterPickUi, tok = ++u.token;
-		u.ranks = []; u.sel = 0; u.rankDone = false;
-		renderRosterPick();
-		await outsideRankRun(rosterPickArgs(u.host.roster(), u.sort), null, () => tok === u.token, (ranks, done) => {
-			u.ranks = ranks; u.rankDone = done;
-			renderRosterPick();
-		});
-	}
-	function ensureRosterPickUi() {
-		const u = rosterPickUi;
-		if (u.el) return u.el;
-		injectStyles();
-		const el = global.document.createElement('div');
-		el.className = 'usd-modal';
-		el.hidden = true;
-		el.setAttribute('data-usd-el', 'setpick-modal');
-		el.innerHTML = '<div class="usd-modal-panel usd-out-panel" role="dialog" aria-modal="true" aria-label="オススメの組">'
-			+ '<div class="usd-out-head"><div class="usd-out-headl"><p class="usd-out-title">オススメの組</p><span class="usd-head-filter" data-usd-el="setpick-filter" hidden></span></div>'
-			+ '<button type="button" class="usd-icon-btn uma-icon-btn" data-usd-act="setpick-close" data-usd-el="setpick-close" aria-label="閉じる"><i data-lucide="x" class="w-4 h-4"></i></button></div>'
-			+ '<div class="usd-out-body"><div data-usd-el="setpick-main"></div></div>'
-			+ '<div class="usd-modal-foot usd-out-foot" data-usd-el="setpick-foot" hidden><p class="usd-out-total"><span class="usd-out-total-kinds" data-usd-el="setpick-total"></span><span class="usd-out-total-pt" data-usd-el="setpick-total-pt"></span></p>'
-			+ '<div class="usd-out-selrow"><button type="button" class="uma-btn uma-btn--primary usd-out-add" data-usd-act="setpick-apply" data-usd-el="setpick-apply">この組を入れる</button></div></div></div>';
-		global.document.body.appendChild(el);
-		u.el = el;
-		el.addEventListener('click', (e) => {
-			if (e.target === el) { closeRosterPick(); return; }
-			const b = e.target.closest('[data-usd-act]');
-			if (!b || !el.contains(b)) return;
-			const act = b.dataset.usdAct;
-			if (act === 'setpick-close') closeRosterPick();
-			else if (act === 'outside-sort') { if (u.sort !== b.dataset.sort) { u.sort = b.dataset.sort; runRosterPick(); } }
-			else if (act === 'outside-rank') { u.sel = +b.dataset.rank; renderRosterPick(); }
-			else if (act === 'outside-card-info') openOutsideCardInfo(b, b.dataset.cardId, u.ranks[u.sel]);
-			else if (act === 'setpick-apply') {
-				const r = u.ranks[u.sel];
-				if (!r) return;
-				closeRosterPick();
-				u.host.apply(r);
-			}
-		});
-		global.document.addEventListener('keydown', (e) => {
-			if (e.key !== 'Escape' || e.defaultPrevented || el.hidden) return;
-			closeRosterPick();
-			e.preventDefault();
-		});
-		refreshIcons();
-		return el;
-	}
-	function openRosterPick(host) {
-		const el = ensureRosterPickUi();
-		rosterPickUi.host = host;
-		const sel = q(el, 'setpick-filter'), text = rosterFilterSummaryOf(resolvedFilterOf(host.roster()));
-		sel.textContent = text;
-		sel.hidden = !text;
-		el.hidden = false;
-		syncModalScrollLock();
-		focusNoScroll(q(el, 'setpick-close'));
-		// Pt と①の絞り込みの判定に使うデータが読めてから計算する
-		(skillPtDataStatus() === 'ok' ? Promise.resolve() : loadSkillPtData()).then(() => { if (!el.hidden && rosterPickUi.host === host) runRosterPick(); });
-	}
-
 	let rosterOutsideSink = null;
 	const rosterPtListeners = [];
 	function emitRosterPtChange() {
@@ -11285,7 +11152,6 @@
 				+ umaChip + '<span class="usd-roster-pickname">' + esc(labelOfUma()) + '</span></button>';
 			if (roster.umaId) h += '<button type="button" class="usd-roster-clearbtn" data-usd-act="clear-uma" aria-label="育成ウマ娘を外す" title="外す">×</button>';
 			h += '</div>';
-			h += '<button type="button" class="usd-roster-togglebtn usd-roster-setpick" data-usd-act="pick-set" data-usd-el="pick-set" aria-haspopup="dialog">オススメの組</button>';
 			h += '<button type="button" class="uma-help-btn usd-info-btn usd-roster-umainfo" data-usd-act="uma-info" data-usd-el="uma-info-btn" aria-expanded="false" aria-label="育成ウマ娘の扱いの説明を開く" title="育成ウマ娘の扱いの説明を開く"></button>';
 			h += '</div>';
 			h += '</div>';
@@ -11802,7 +11668,6 @@
 				loadSelected(id);
 			}
 			else if (act === 'type') { pickType = btn.getAttribute('data-value') || ''; render(); renderHits(); }
-			else if (act === 'pick-set') openRosterPick({ roster: () => snapshot(roster), apply: applyRosterPick, opener: () => container.querySelector('[data-usd-act="pick-set"]') });
 			else if (act === 'clear-uma') { roster.umaId = ''; persistNow(); render(); }
 			else if (act === 'clear-card') { changeCards(() => { roster.cardIds[Number(btn.getAttribute('data-index'))] = null; }); persistNow(); render(); }
 			else if (act === 'take') {
@@ -14893,7 +14758,7 @@
 		const OUTSIDE_MSG_PIN_NG = '条件を満たすサポカの組がありません';   // 折り返さないように「組み合わせ」でなく「組」
 		// 入れ直せなかったピンの行の Pt の代わりの文字（理由ごと。added は普通の追加済みの行・gold／unknown は行を出さない）
 		const OUTSIDE_PIN_REASON_TEXT = { none: '組み合わせなし', taken: '本育成で取得', off: '本育成で不要', distance: '①の絞り込み不一致', style: '①の絞り込み不一致', surface: '①の絞り込み不一致', race: 'レース条件不一致' };
-		const outsideUi = { el: null, open: false, count: OUTSIDE_COUNT_DEFAULT, token: 0, computing: false, result: null, checked: new Set(), excludedOpen: false, opener: null, applied: '', appliedKey: RECOMMEND_NONE_KEY, appliedDist: [], appliedLegacy: [], pinNone: [], focusPin: null, sort: 'kinds', ranks: [], sel: 0, rankDone: true, focusSel: null };
+		const outsideUi = { el: null, open: false, count: OUTSIDE_COUNT_DEFAULT, token: 0, computing: false, result: null, checked: new Set(), excludedOpen: false, opener: null, applied: '', appliedKey: RECOMMEND_NONE_KEY, appliedDist: [], appliedLegacy: [], pinNone: [], focusPin: null };
 
 		/** いまの除外スキル: 距離の区分（key）の除外（recommendExcluded）と、このセットだけの除外（以前の保存値 roster.outsideSkillExcluded）。引けるIDだけ */
 		function outsideSkillState() {
@@ -14955,8 +14820,6 @@
 				if (!b || !el.contains(b)) return;
 				const act = b.dataset.usdAct;
 				if (act === 'outside-close') closeOutsideAdvisor();
-				else if (act === 'outside-sort') { if (outsideUi.sort !== b.dataset.sort) { outsideUi.sort = b.dataset.sort; outsideUi.focusSel = '[data-usd-act="outside-sort"][data-sort="' + outsideUi.sort + '"]'; outsideRun(); } }
-				else if (act === 'outside-rank') outsideSelectRank(+b.dataset.rank);
 				else if (act === 'outside-help') openPopover({ key: 'outside-help', title: 'オススメサポ', build: (body) => {
 					// 項目ごとに1つの p（見出しの行＋本文）。入れ物の textContent は2項目を続けた文
 					const box = infoEl('div', 'usd-out-help'); box.setAttribute('data-usd-el', 'outside-help-text');
@@ -15076,34 +14939,24 @@
 			outsideUi.applied = outsideSkillKey();
 			outsideUi.computing = true;
 			outsideUi.result = null;
-			outsideUi.ranks = [];
-			outsideUi.sel = 0;
-			outsideUi.rankDone = true;
 			// 計算に使った問題を持っておく（ピンの判定で使う）。計算中は空
 			outsideSetHeld(null);
 			renderOutside();
 			const live = () => tok === outsideUi.token && outsideUi.open;
-			await outsideRunRanked({ sort: outsideUi.sort, prevPins: ro.pressedPin ? (ro.prevPins || []) : null, live: live,
+			await outsideRunRanked({ prevPins: ro.pressedPin ? (ro.prevPins || []) : null, live: live,
 				onPinNg: () => { toast(OUTSIDE_MSG_PIN_NG, 'warn'); outsideRun(); },
-				onFirst: (r, none, ranked) => {
+				onFirst: (r, none) => {
 					outsideUi.computing = false;
 					outsideUi.result = r;
 					outsideUi.pinNone = none;
 					outsideUi.checked = new Set(outsideCheckedOf(r, none));
-					outsideUi.ranks = ranked ? [r] : [];
-					outsideUi.rankDone = !ranked;
 					renderOutside();
-				},
-				onRank: (ranks, done) => {
-					outsideUi.ranks = ranks;
-					outsideUi.rankDone = done;
-					renderOutsideRank();
 				}
 			});
 		}
 
 		/**
-		 * 因子周回の計算。1位の組を求めて onFirst(result, none, ranked) を呼び、2位〜5位を1つずつ onRank(ranks, done) で知らせる。live() が偽になったら止める。
+		 * 因子周回の計算。1位の組を求めて onFirst(result, none, ranked) を呼び、onRank があれば2位〜5位を1つずつ onRank(ranks, done) で知らせる。live() が偽になったら止める。
 		 * 保存したピン（skillPins）を渡す。組み合わせが無いピン（理由 none）は、押したばかりのピン（prevPins が配列）なら保存を戻して onPinNg()、
 		 * それ以外（小窓の外の変更のあとに開いたときなど）は、そのピンを除いて計算し直し、none で知らせる（保存は残す）
 		 */
@@ -15146,35 +14999,12 @@
 			if (prepared && r && r.ok) outsideSetHeld({ prob: prepared.prob, K: prepared.K, result: r });
 			const ranked = !!(r && r.ok && r.picked && r.picked.length > 0);
 			o.onFirst(r, none, ranked);
-			if (ranked) await outsideRankRun({ addedSkillIds: addedNow, pinSkillIds: pins, sortBy: sortBy }, r, o.live, o.onRank);
+			if (ranked && o.onRank) await outsideRankRun({ addedSkillIds: addedNow, pinSkillIds: pins, sortBy: sortBy }, r, o.live, o.onRank);
 		}
 		/** はじめにチェックを付けるスキル。off は外してあるスキル（距離の区分の除外） */
 		function outsideCheckedOf(r, none, off) {
 			return r && r.ok ? r.skills.filter(s => !s.added && !(off && off.has(s.skillId)) && none.indexOf(s.skillId) === -1).map(s => s.skillId) : [];
 		}
-		/** 順位を選ぶ。下のカード・スキルの一覧・「追加」が、その組になる。外してあるスキル（距離の区分の除外）はチェックしない */
-		function outsideSelectRank(i) {
-			const r = outsideUi.ranks[i];
-			if (!r || i === outsideUi.sel) return;
-			const off = new Set(outsideSkillState().dist);
-			outsideUi.sel = i;
-			outsideUi.result = r;
-			outsideUi.checked = new Set(outsideCheckedOf(r, outsideUi.pinNone, off));
-			if (outsideHeld) outsideHeld.result = r;
-			outsideUi.focusSel = '[data-usd-act="outside-rank"][data-rank="' + i + '"]';
-			renderOutside();
-		}
-		/** 順位表だけを描き直す（下の一覧の送りとフォーカスを動かさない） */
-		function renderOutsideRank() {
-			const box = outsideUi.el ? q(outsideUi.el, 'outside-rank') : null;
-			if (!box) return;
-			const at = global.document.activeElement;
-			const keep = at && box.contains(at) ? (at.dataset.rank !== undefined ? '[data-rank="' + at.dataset.rank + '"]' : at.dataset.cardId ? '[data-card-id="' + at.dataset.cardId + '"]' : null) : null;
-			box.innerHTML = outsideRankHtml(outsideUi, outsidePlainPt);
-			const b = keep ? box.querySelector('button' + keep) : null;
-			if (b) focusNoScroll(b);
-		}
-
 		/* ---- ピン止めの画面（保存は roster.outsideOptions.skillPins・押した時点）---- */
 		/** 今効いているピン（保存したピンから、組み合わせが無いとして外して計算しているもの〔pinNone〕を除いたもの。押した順） */
 		function outsideActivePins(none) {
@@ -15572,12 +15402,6 @@
 				+ optBtn('outside-types-open', 'outside-types-btn', '種類' + (tSum > 0 ? ' ' + tSum : ''), tSum > 0)
 				+ optBtn('outside-count-open', 'outside-count-btn', opt.count + '枚', false)
 				+ '</span></div>';
-			// 並び順と順位表。順位が無いとき（指定を満たせない・候補が無い）は出さない
-			if (outsideUi.computing || outsideUi.ranks.length > 0) {
-				const sortBtn = (v, label) => '<button type="button" class="usd-out-segbtn" data-usd-act="outside-sort" data-sort="' + v + '" aria-pressed="' + (outsideUi.sort === v ? 'true' : 'false') + '">' + label + '</button>';
-				h += '<div class="usd-rank-sort" role="group" aria-label="並び順">' + sortBtn('kinds', '種類数順') + sortBtn('pt', 'Pt順') + '</div>'
-					+ '<div class="usd-rank" data-usd-el="outside-rank">' + outsideRankHtml(outsideUi, outsidePlainPt) + '</div>';
-			}
 			// 結果のカードが無いとき（指定を満たせない・候補が無い）は、カードの欄とチェックリストの高さを取らない（空白を出さない）
 			const bare = !outsideUi.computing && !(ok && r.cards.length > 0);
 			// カード（2列×3行）。種数の増分の大きい順
@@ -15701,11 +15525,6 @@
 				if (pb) focusNoScroll(pb);
 			}
 			updateOutsideFoot();
-			if (!outsideUi.computing && outsideUi.focusSel) {
-				const f = main.querySelector(outsideUi.focusSel);
-				outsideUi.focusSel = null;
-				if (f) focusNoScroll(f);
-			}
 			// 小窓の高さが変わったら、出ている知らせの位置も合わせる（計算のあとで小窓が短くなる場合）
 			if (outsideUi.open && toastLiftFn === outsideSyncToastLift) outsideSyncToastLift();
 		}

@@ -9,7 +9,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SUPPORT_JS_VERSION = '2026-12-30b';
+	const DECK_ALPHA_SUPPORT_JS_VERSION = '2026-12-30c';
 	const E = window.UmaSupportEngine;
 	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'uma-skill-deck-skills.json', 'data/extended-skills.json', 'data/skill-effect-levels.json', 'data/skill-descriptions.json'];
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
@@ -43,8 +43,6 @@
 		return loading;
 	}
 
-	const RANK_DEADLINE_MS = 5000; // 2位以下は条件が厳しく、遅い端末では 1.5 秒で終わらないことがある
-
 	/** 属性の除外（chips: 'low'・'debuff'・'vision'・'stamina' の配列）に当たるか */
 	function excludes(id, chips) {
 		if (!data || !chips.length) return false;
@@ -70,17 +68,13 @@
 	 * 未所持スキルを最も多く埋める組を探す。eff（スキルの id → 効率）を渡すと、種類数でなく、埋まるスキルの効率の合計が最も大きい組を探す。
 	 *   miss … 未所持スキルの id／all … 一覧のスキルの id 全部／count … 枚数（1〜6）／excluded … 除外したカードの id
 	 *   typeMin … { 種類の番号: 最低の枚数 }／fixed … 残りの枠（6 − 枚数）に指定したカードの id／pins … 必ず入れるスキルの id
-	 *   rankEff … 同点の並びに使う効率（id → 効率）。種類数で選ぶときは種類数が同じ組を効率の順に、効率で選ぶときは効率が同じ組を種類数の順にする
-	 *   avoid … 上の順位の組（選んだカードの id の配列）の配列。渡すと、どの組とも2枚以上違う組を探す（2位以下）
 	 * 種類の指定と友人の上限は、選ぶカードにだけ効く（指定したカードは数えない）。指定したカードで得られるものは、先に埋まったものとして数える。
 	 * 返り値（条件を満たす組が無ければ null）: { fixed・cards: [{ id, title, chara, rarity, type, typeOrder, add（新しく埋まる未所持スキル）, skills（得られるスキル全部） }]（cards は埋まる数の多い順）,
 	 *   got（埋まる種数）, rest（除外していないカードを足せば得られるもの・除外したカードでだけ得られるもの）, never（どのカードでも得られないもの）, partial（締め切りで止めた） }
 	 */
-	async function solve({ miss, all, count, excluded, eff, rankEff, typeMin, fixed, pins, avoid }) {
+	async function solve({ miss, all, count, excluded, eff, typeMin, fixed, pins }) {
 		// 効率は小数第3位まであるので、1000倍の整数で比べる
-		const thousand = (map, id) => Math.round(((map && map[id]) || 0) * 1000);
-		const weight = eff ? (id) => thousand(eff, id) * 1000 + 1 : (id) => 1e7 + thousand(rankEff, id);
-		const lower = !!(avoid && avoid.length);
+		const weight = eff ? (id) => Math.round((eff[id] || 0) * 1000) : () => 1;
 		const { list, byId } = await load();
 		const W = Math.max(1, Math.ceil(miss.length / 32)), idx = new Map(miss.map((id, i) => [id, i]));
 		const mk = (ids) => E.outsideMaskOf(ids.map((id) => idx.get(id)).filter((i) => i !== undefined), W);
@@ -98,15 +92,13 @@
 			byChara.get(c.chara).push(...o);
 		});
 		// 種類の指定を満たすためだけのカードもあるので、指定した種類は、何も埋めなくても残す
-		// 2位以下は、同じキャラクターの別のカードどうしでは落とさない（上の順位で使ったカードの代わりになるものが消えるため）
-		const groups = [...byChara.keys()].sort().map((key) => ({ key, options: (lower ? byChara.get(key) : E.outsidePareto(byChara.get(key), canDom)).filter((o) => E.outsideMaskPop(o.m) > 0 || (typeMin && typeMin[o.type])) })).filter((g) => g.options.length);
-		const cons = { friendType: E.OUTSIDE_FRIEND_TYPE, friendMax: E.OUTSIDE_FRIEND_MAX, typeMin: typeMin || {}, weights: miss.map(weight), bases: [mk(held.flatMap((c) => c.skills))] };
-		if (lower) { cons.avoid = avoid.map((ids) => new Set(ids)); cons.maxShare = Math.max(0, count - 2); }
+		const groups = [...byChara.keys()].sort().map((key) => ({ key, options: E.outsidePareto(byChara.get(key), canDom).filter((o) => E.outsideMaskPop(o.m) > 0 || (typeMin && typeMin[o.type])) })).filter((g) => g.options.length);
+		const cons = { friendType: E.OUTSIDE_FRIEND_TYPE, friendMax: E.OUTSIDE_FRIEND_MAX, typeMin: typeMin || {}, weights: eff ? miss.map(weight) : null, bases: [mk(held.flatMap((c) => c.skills))] };
 		const req = (pins || []).filter((id) => idx.has(id));
 		if (req.length) cons.req = mk(req);
-		const r = await E.outsideRunAsync(E.outsideEngine(groups, W, count, cons), lower ? RANK_DEADLINE_MS : E.OUTSIDE_DEADLINE_MS, E.OUTSIDE_SLICE_MS);
+		const r = await E.outsideRunAsync(E.outsideEngine(groups, W, count, cons), E.OUTSIDE_DEADLINE_MS, E.OUTSIDE_SLICE_MS);
 		// 指定もピンも無ければ、選ぶカードが無くても「0枚の組」（未所持スキルが無い・全部除外）
-		if (!r.best && (lower || req.length || Object.keys(typeMin || {}).length)) return null;
+		if (!r.best && (req.length || Object.keys(typeMin || {}).length)) return null;
 
 		const left = new Set(miss), cards = [];
 		const take = (x) => { const has = new Set(x.skills), add = miss.filter((id) => left.has(id) && has.has(id)); add.forEach((id) => left.delete(id)); x.add = add; return x; };

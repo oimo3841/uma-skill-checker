@@ -99,6 +99,8 @@ export async function register363(env) {
 		await page.click('#deck-undo-btn');
 		await ready(page);
 		assert((await state()).files === 11 && (await state()).thumbs === 11, 'T363(2) 「元に戻す」で、選んだ画像も戻る', await state());
+		const u1 = await page.evaluate(() => ({ btn: document.getElementById('deck-undo-btn').style.display, warn: document.body.innerText.includes('元に戻せませんでした') }));
+		assert(u1.btn === 'none' && !u1.warn, 'T472: クリアを戻したら、失敗の知らせは出ず、記録も残らない', u1);
 		await page.click('#fsel-wrap [data-fs-act="clear"]');
 		const none = await page.evaluate(async () => __add([await __other()])), s4 = await state();
 		assert(!none.r.ok && none.err === '画像の中に「因子選択」の画面が見つかりませんでした。画面の全体が写った画像を選んでください。' && s4.files === 0 && s4.guide, 'T363(2) 画面が1枚も無いときの文', [none, s4]);
@@ -180,6 +182,12 @@ export async function register363(env) {
 		assert((await label())[1] === true && (await check()).bad.length === 0, 'T363(3) 結合画像の設定で印を入れると、因子選択にも付く');
 		assert(await page.evaluate(() => persons.every((q) => q.files.length === 0) && personResults.every((q) => !q)), 'T363(3) 親A・親B の枠と結果には、何も入らない');
 		assert(jsErrors(sp.errors).length === 0, 'T363(3) コンソールのエラーは0', jsErrors(sp.errors));
+		/* T472: UmaExam の「クリア」→「元に戻す」（ページ側の小さな「元に戻す」） */
+		await page.click('#fsel-wrap [data-fs-act="clear"]');
+		await page.click('#deck-undo-btn');
+		await ready(page);
+		const u2 = await page.evaluate(() => ({ btn: document.getElementById('deck-undo-btn').style.display, warn: document.body.innerText.includes('元に戻せませんでした'), options: (UmaFactorSelectPanel.peek().options || []).length }));
+		assert(u2.btn === 'none' && !u2.warn && u2.options > 0, 'T472: UmaExam でもクリアを戻せて、失敗の知らせは出ない', u2);
 		await sp.ctx.close();
 	});
 }
