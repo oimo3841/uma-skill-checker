@@ -1,0 +1,204 @@
+/* js/pc/deck/table.js — 親の表（縮小・拡大は見える行だけ描く。全体は1枚の図）。数と並びは calc.js。 */
+(function () {
+	'use strict';
+	const UmaPc = window.UmaPc;
+	const D = UmaPc.deck = UmaPc.deck || {};
+
+	D.makeTable = function (T) {
+		const C = () => T.C, esc = (s) => T.K.esc(s);
+		let V = null;
+
+		const ownHtml = (v) => (v ? '<i class="own">' + (v < 0 ? '?' : v) + '</i>' : '');
+		/** [塗りの段, ★不明の印, 拡大の中身, 縮小の中身] */
+		function cellInfo(c, col, sid) {
+			if (col.kind === 'm') { const v = col.m.skills[sid] || 0, n = C().starOf(c, v); const t = n ? n + (v < 0 ? '?' : '') : (v < 0 ? '?' : ''); return [C().lv5(n), v < 0, t, t]; }
+			const r = C().famSum(c, col.p, sid);
+			return [C().lv5(r.n), r.unk, (c.M.gpOn ? ownHtml(r.own) : '') + (r.n ? r.n + (r.unk && c.M.th === 1 ? '?' : '') : ''), ownHtml(r.own)];
+		}
+		const geneAt = (c, col, g) => (col.kind === 'p' ? c.M.geneFam(col.p, g) : c.M.geneStar(col.m, g));
+
+		/* ---------- 空のとき ---------- */
+		function emptyText(c, ps) {
+			const K = T.K, P = c.doc.parents, s = C().curSet(c), ex = c.mode === 'exam';
+			const act = (a, label) => ' <button type="button" class="u-btn" data-a="' + a + '">' + label + '</button>';
+			if (ex && !P.some((p) => (p.sets || []).includes('exam'))) return '技能試験の親はまだいません。UmaExam の照合結果から登録できます。';
+			if (P.length && !ex && !s && !P.some(K.inNoneList)) return 'UmaStar の親はまだいません。UmaStar の照合結果から登録できます。';
+			if (!P.length) return 'まだ親がいません。UmaStar・UmaExam の照合結果から登録できます。' + act('data', 'バックアップ');
+			if (s && !P.some((p) => (p.sets || []).includes(s.id))) return 'このセットにはまだ親がいません。' + act('none', 'デフォルトで見る');
+			return null;
+		}
+
+		function draw(box) {
+			const c = T.c;
+			V = null; box.onscroll = null;
+			const ps = C().visParents(c), rows = C().visRows(c, ps), cols = C().columns(c, ps);
+			let msg = emptyText(c, ps);
+			if (msg === null && (!cols.length || !rows.length)) msg = '条件に合う親かスキルがありません。 <button type="button" class="u-btn" data-a="reset">絞り込みを外す</button>';
+			if (msg !== null) { box.innerHTML = '<div class="u-empty">' + msg + '</div>'; return; }
+			if (T.lv === 0) overview(box, c, ps, rows, cols); else tables(box, c, ps, rows, cols);
+		}
+
+		/* ---------- 縮小・拡大 ---------- */
+		function tables(box, c, ps, rows, cols) {
+			const K = T.K, S = c.S, ex = c.mode === 'exam', big = T.lv === 2, M = c.M;
+			const six = S.six && S.A && S.B, G = c.settings.geneRows ? C().grows(c) : [], s0 = C().listSet(c);
+			const su = C().supOn(c) ? C().supIds(c) : null;
+			const showM = !ex || c.settings.colMax, showE = ex && c.settings.colEff;
+			const par = six ? C().selected(c) : ps;
+			const pick = six ? [] : [['A', S.A], ['B', S.B]].filter(([, id]) => id && M.byId.get(id)).map(([k, id]) => ({ k, col: { kind: 'p', p: M.byId.get(id) } }));
+			const extra = (showM ? 28 : 0) + (showE ? 40 : 0) + (su ? 24 : 0);
+			const nw = 112, gap = 8;
+			const maxNb = six ? 2 : T.nb;
+			const nb = Math.max(1, Math.min(maxNb, rows.length));
+			const avail = box.clientWidth - 10 - gap * (nb - 1);
+			const n = cols.length + pick.length;
+			const fit = Math.floor((avail / nb - nw - extra - 4) / Math.max(1, n));
+			const cw = six ? (big ? 56 : 40) : big ? Math.max(30, Math.min(34, fit)) : Math.max(13, Math.min(30, fit));
+			const rh = big ? 30 : 20;
+			const per = Math.ceil(rows.length / nb);
+			const colN = cols.map((col) => rows.reduce((t, s) => t + ((col.kind === 'p' ? M.famHas(col.p, s.id) : M.ok(col.m.skills[s.id])) ? 1 : 0), 0));
+			const width = nw + extra + n * cw;
+			const colgroup = '<colgroup><col data-w="' + nw + '">' + pick.map(() => '<col data-w="' + cw + '">').join('') + (showM ? '<col data-w="28">' : '') + (showE ? '<col data-w="40">' : '') + (su ? '<col data-w="24">' : '') + cols.map(() => '<col data-w="' + cw + '">').join('') + '</colgroup>';
+			const colHead = (col, x) => {
+				const uma = col.kind === 'p' ? col.p.uma : col.m.uma;
+				const fr = (col.kind === 'p' ? col.p.owner : col.m.owner) === 'friend';
+				const id = col.p.id, sel = col.kind === 'p' && (id === S.A || id === S.B);
+				const pm = col.kind === 'p' ? c.pm.get(id) : 0;
+				const pre = (pm === 1 ? '◎' : pm === 2 ? '○' : '') + (col.kind === 'm' ? col.role + ' ' : '');
+				const ck = col.kind === 'p' && K.checkReasons(col.p).length ? '<em class="ck" title="読み取り要確認">！</em>' : '';
+				return '<th class="pc' + (fr ? ' fr' : '') + (sel ? ' on' : '') + '" title="' + esc(K.fullName(uma)) + (col.kind === 'p' ? ' ' + col.p.date : '') + '"><button type="button" data-col="' + x + '">' + ck + '<span>' + esc(pre + K.shortName(uma)) + '</span><em>' + colN[x] + '</em></button></th>';
+			};
+			const head = (first) => '<thead><tr><th class="n">' + (first ? rows.length + '種・' + (six ? '6人' : ps.length + '人') : 'スキル') + '</th>' +
+				pick.map((x) => '<th class="ab ' + x.k + '"><button type="button" data-ab="' + x.k + '" title="' + esc(K.fullName(x.col.p.uma)) + '">' + x.k + '</button></th>').join('') +
+				(showM ? '<th class="sm"><button type="button" data-sort="max" title="先代を含む★の合計のうち最大。押すと大きい順" aria-pressed="' + (S.rs === 'max') + '">最大</button></th>' : '') +
+				(showE ? '<th class="sm"><button type="button" data-sort="eff" title="技能試験の効率。押すと大きい順" aria-pressed="' + (S.rs === 'eff') + '">効率</button></th>' : '') +
+				(su ? '<th class="sm" title="反映中のサポカで得られるスキル">サポ</th>' : '') + cols.map(colHead).join('') + '</tr></thead>';
+			const tint = (s, m) => (su && su.has(s.id) ? ' zs' : m ? '' : ' z0');
+			const td = (col, sid, x, extraCls) => { const [lv, unk, big_, small] = cellInfo(c, col, sid); return '<td class="c' + lv + (unk ? ' unk' : '') + extraCls + '" data-x="' + x + '">' + (big ? big_ : small) + '</td>'; };
+			const skillRow = (i) => {
+				const s = rows[i], mx = C().rowMaxOf(c, par, s.id), z = tint(s, mx);
+				return '<tr data-r="' + i + '"><th class="n' + z + (K.oldOnly(s0, s.id) ? ' old' : '') + (S.rs === 'cat' ? ' cb-' + s.cat : '') + '" title="' + esc(s.name) + '"><button type="button" data-sk="' + i + '">' + esc(s.name) + '</button></th>' +
+					pick.map((p) => td(p.col, s.id, -1 - (p.k === 'B'), ' ab')).join('') +
+					(showM ? '<td class="sm c' + C().lv5(mx) + '">' + mx + '</td>' : '') + (showE ? '<td class="sm eff">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(big ? 3 : 2)) + '</td>' : '') +
+					(su ? '<td class="sm">' + (su.has(s.id) ? '●' : '') + '</td>' : '') + cols.map((col, x) => td(col, s.id, x, z)).join('') + '</tr>';
+			};
+			const geneRow = (g, gi) => {
+				const cell = (col, x, extraCls) => {
+					if (g.off) return '<td class="c0 off' + extraCls + '"></td>';
+					const v = geneAt(c, col, g);
+					let inner = '';
+					if (col.kind !== 'p') inner = big && v ? String(v) : '';
+					else { const own = M.geneStar(M.fam(col.p)[0], g); inner = big ? (M.gpOn ? ownHtml(own) : '') + (v || '') : ownHtml(own); }
+					return '<td class="c' + C().lv5(v) + extraCls + '" data-g="' + gi + '" data-x="' + x + '">' + inner + '</td>';
+				};
+				const mx = g.off ? '' : cols.reduce((m, col) => Math.max(m, geneAt(c, col, g)), 0);
+				return '<tr class="gene"><th class="n' + (g.off ? ' off' : '') + '" title="' + esc(g.label) + 'の遺伝子の★の数"><button type="button" data-gene="' + gi + '">' + esc((big ? '遺伝子：' : '遺·') + g.label) + '</button></th>' +
+					pick.map((p) => cell(p.col, -1 - (p.k === 'B'), ' ab')).join('') + (showM ? '<td class="sm">' + mx + '</td>' : '') + (showE ? '<td class="sm"></td>' : '') + (su ? '<td class="sm"></td>' : '') + cols.map((col, x) => cell(col, x, '')).join('') + '</tr>';
+			};
+			const tbl = (b) => '<table class="d-t' + (big ? ' big' : '') + '" data-w="' + width + '" data-b="' + b + '">' + colgroup + head(b === 0) + '<tbody class="genes">' + (b === 0 ? G.map(geneRow).join('') : '') + '</tbody><tbody class="rows"></tbody></table>';
+			box.innerHTML = Array.from({ length: nb }, (_, b) => tbl(b)).join('');
+			const size = (el) => { el.querySelectorAll('col[data-w]').forEach((x) => { x.style.width = x.dataset.w + 'px'; }); el.style.width = el.dataset.w + 'px'; };
+			box.querySelectorAll('table').forEach(size);
+			const bodies = [...box.querySelectorAll('tbody.rows')], spans = n + 1 + (showM ? 1 : 0) + (showE ? 1 : 0) + (su ? 1 : 0);
+			const space = (h) => (h ? '<tr class="sp" data-h="' + h + '"><td colspan="' + spans + '"></td></tr>' : '');
+			V = { r0: -1, r1: -1 };
+			const geneH = G.length * rh;
+			function update() {
+				if (!V) return;
+				const top = Math.max(0, box.scrollTop - geneH), h = box.clientHeight || 600;
+				const r0 = Math.max(0, Math.floor(top / rh) - 10), r1 = Math.min(per, Math.ceil((top + h) / rh) + 10);
+				if (r0 >= V.r0 && r1 <= V.r1) return;
+				V.r0 = r0; V.r1 = r1;
+				bodies.forEach((tb, b) => {
+					const from = b * per, len = Math.max(0, Math.min(per, rows.length - from));
+					const a = Math.min(r0, len), z = Math.min(r1, len);
+					let html = space(a * rh);
+					for (let i = a; i < z; i++) html += skillRow(from + i);
+					tb.innerHTML = html + space((len - z) * rh);
+					tb.querySelectorAll('tr.sp').forEach((tr) => { tr.style.height = tr.dataset.h + 'px'; });
+				});
+			}
+			update();
+			let raf = 0;
+			box.onscroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); };
+			box.onclick = (e) => {
+				const t = e.target;
+				const col = t.closest('[data-col]');
+				if (col) { const x = cols[+col.dataset.col]; if (x.kind === 'm' && x.k) T.Win.member(x.p, x.k); else T.Win.parent(x.p); return; }
+				const a = t.closest('[data-ab]'); if (a) { const id = S[a.dataset.ab]; if (id) T.Win.parent(M.byId.get(id)); return; }
+				const so = t.closest('[data-sort]'); if (so) { S.rs = S.rs === so.dataset.sort ? 'def' : so.dataset.sort; T.render(); return; }
+				const sk = t.closest('[data-sk]'); if (sk) { T.Win.skill(rows[+sk.dataset.sk]); return; }
+				const gn = t.closest('[data-gene]');
+				if (gn) { const g = G[+gn.dataset.gene]; if (!g.off) T.toast(g.label + 'の遺伝子の★の数' + (six ? '（1人ずつ）' : M.gpOn ? '（親＋祖2人）' : '（親だけ）')); return; }
+				const cell = t.closest('td[data-x]');
+				if (!cell) return;
+				const x = +cell.dataset.x, column = x < 0 ? pick.find((p) => (p.k === 'B' ? -2 : -1) === x).col : cols[x];
+				const tr = cell.closest('tr');
+				if (cell.dataset.g != null) {
+					const g = G[+cell.dataset.g];
+					if (column.kind === 'm') { T.toast(column.pos + ' ' + K.charaName(column.m.uma) + '：' + g.label + 'の遺伝子 ★' + M.geneStar(column.m, g)); return; }
+					const f = M.fam(column.p);
+					T.toast(K.charaName(column.p.uma) + '：' + g.label + 'の遺伝子 ★' + geneAt(c, column, g) + '（親 ★' + M.geneStar(f[0], g) + (M.gpOn ? '・祖1 ★' + M.geneStar(f[1], g) + '・祖2 ★' + M.geneStar(f[2], g) : '') + '）'); return;
+				}
+				if (!tr.dataset.r) return;
+				const s = rows[+tr.dataset.r], st = (v) => (v > 0 ? '★' + v : v < 0 ? '★不明' : 'なし');
+				if (column.kind === 'm') { T.toast(column.pos + ' ' + K.charaName(column.m.uma) + '／' + s.name + '：' + st(column.m.skills[s.id])); return; }
+				const r = C().famSum(c, column.p, s.id);
+				T.toast(K.charaName(column.p.uma) + '／' + s.name + '：' + (M.gpOn ? '合計 ' + r.n + '（親 ' + st(r.parts[0]) + '・祖1 ' + st(r.parts[1]) + '・祖2 ' + st(r.parts[2]) + '）' : st(r.parts[0])));
+			};
+		}
+
+		/* ---------- 全体 ---------- */
+		function overview(box, c, ps, rows, cols) {
+			const M = c.M, S = c.S;
+			box.classList.add('over');
+			box.onclick = null;
+			box.innerHTML = '<canvas data-chart="deck-overview" role="img"></canvas><div class="d-tip" hidden></div>';
+			const cv = box.querySelector('canvas'), tip = box.querySelector('.d-tip'), dpr = window.devicePixelRatio || 1;
+			const W = box.clientWidth - 8, H = box.clientHeight - 6, headH = 78, nameW = 112;
+			const ch = (H - headH - 8) / rows.length, cw = Math.min(60, (W - nameW - 30) / cols.length);
+			cv.setAttribute('aria-label', '全体（スキル' + rows.length + '行×' + cols.length + '列）。押した所を縮小で開く');
+			cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+			const g = cv.getContext('2d'); g.scale(dpr, dpr);
+			const css = (n) => getComputedStyle(box).getPropertyValue(n).trim();
+			const ink = css('--color-ink'), heat = [css('--color-surface'), css('--heat-lv1'), css('--heat-lv2'), css('--heat-lv3'), css('--heat-lv4'), css('--heat-lv5')];
+			const family = getComputedStyle(box).fontFamily;
+			const su = C().supOn(c) ? C().supIds(c) : new Set();
+			const par = S.six && S.A && S.B ? C().selected(c) : ps;
+			const fs = Math.min(11, Math.max(7, ch * 1.6)), step = Math.max(1, Math.ceil((fs + 1) / ch));
+			g.textBaseline = 'middle'; g.font = 'bold ' + fs + 'px ' + family;
+			rows.forEach((s, r) => { g.fillStyle = ink; if (r % step === 0) g.fillText(s.name, 2, headH + r * ch + Math.max(ch, fs) / 2, nameW - 6); if (su.has(s.id)) { g.fillStyle = css('--color-accent'); g.fillRect(nameW, headH + r * ch, cw * cols.length, Math.max(1, ch - .6)); } });
+			cols.forEach((col, x) => {
+				const X = nameW + x * cw, uma = col.kind === 'p' ? col.p.uma : col.m.uma, fr = (col.kind === 'p' ? col.p.owner : col.m.owner) === 'friend';
+				g.save(); g.translate(X + cw / 2, headH - 4); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillStyle = fr ? css('--effect-heal') : ink; g.font = 'bold ' + Math.min(11, Math.max(5, cw - 2)) + 'px ' + family; g.fillText(T.K.shortName(uma), 0, 0, headH - 6); g.restore();
+				rows.forEach((s, r) => {
+					const [lv, unk] = cellInfo(c, col, s.id);
+					const y = headH + r * ch;
+					if (lv) { g.fillStyle = heat[lv]; g.fillRect(X + .5, y, Math.max(1, cw - 1), Math.max(1, ch - .6)); }
+					if (unk) { g.fillStyle = ink; g.fillRect(X + cw / 4, y + ch / 4, cw / 2, Math.max(1, ch / 2)); }
+				});
+				if (col.kind === 'p' && (col.p.id === S.A || col.p.id === S.B)) { g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(X, 1, cw, H - 2); g.fillStyle = ink; g.font = 'bold 11px ' + family; g.fillText(col.p.id === S.A ? 'A' : 'B', X + 2, 8); }
+			});
+			g.fillStyle = heat[3];
+			rows.forEach((s, r) => { const n = C().rowMaxOf(c, par, s.id); g.fillRect(nameW + cw * cols.length + 3, headH + r * ch, 26 * n / 9, Math.max(1, ch - .6)); });
+			const at = (e) => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; return { c: Math.floor((x - nameW) / cw), r: Math.floor((y - headH) / ch), x, y }; };
+			cv.onmousemove = (e) => {
+				const a = at(e), s = rows[a.r], col = cols[a.c];
+				if (!s || (!col && a.x > nameW)) { tip.hidden = true; return; }
+				let t = s.name;
+				if (col) { const uma = col.kind === 'p' ? col.p.uma : col.m.uma; const n = col.kind === 'p' ? C().famSum(c, col.p, s.id).n : C().starOf(c, col.m.skills[s.id]); t += '／' + T.K.charaName(uma) + '：' + (n ? '★' + n : 'なし'); }
+				tip.hidden = false; tip.textContent = t;
+				tip.style.left = Math.max(0, Math.min(a.x + 12, W - 260)) + 'px'; tip.style.top = Math.min(a.y + 12, H - 30) + 'px';
+			};
+			cv.onmouseleave = () => { tip.hidden = true; };
+			cv.onclick = (e) => {
+				const a = at(e); if (!rows[a.r]) return;
+				T.lv = 1; UmaPc.prefs.set('deck.lv', 1); T.render();
+				const per = Math.ceil(rows.length / Math.max(1, Math.min(T.nb, rows.length)));
+				box.classList.remove('over');
+				box.scrollTop = Math.max(0, (a.r % per) * 20 - box.clientHeight / 2);
+			};
+		}
+		return { draw: draw };
+	};
+})();

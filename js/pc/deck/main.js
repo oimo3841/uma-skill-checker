@@ -1,3 +1,316 @@
-/* js/pc/deck/main.js — Deck の画面（W4）
- * 登録の形は js/pc/README.md。この画面のスレッドが、このフォルダの中だけで作る。
+/* js/pc/deck/main.js — Deck の画面（W4）。形は T422-mock-deck-5、登録と決まりは js/pc/README.md。
+ * 計算は calc.js（今の画面と同じ数）、保存は window.DeckAlpha の部品だけ。今の画面の JS（js/deck-alpha.js）は読まない。
  */
+(function () {
+	'use strict';
+	const UmaPc = window.UmaPc;
+	const D = UmaPc.deck = UmaPc.deck || {};
+	const T = { c: null, lv: 1, nb: 2, view: 'table', tab: 'par', memo: {}, q: Promise.resolve(), ready: false };
+	D.T = T;
+	const $ = (s) => T.body.querySelector(s);
+
+	/* ---------- 保存（書いたあとは bridge.saved で、別のタブと今の画面に知らせる） ---------- */
+	const chain = (fn, msg) => { const p = T.q.then(fn).then(() => { T.bridge.saved(); return true; }, () => { T.toast(msg || '保存できませんでした', 'warn'); return false; }); T.q = p; return p; };
+	// 別のタブの書き込みを消さないように、書く直前に保存を読み直して、変えた分だけを重ねる
+	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+	const fresh = async () => T.K.assemble(await T.K.store.load());
+	T.saveSettings = () => {
+		const now = Object.assign({}, T.c.settings), base = T.base || {};
+		const changed = Object.keys(Object.assign({}, base, now)).filter((k) => !same(base[k], now[k]));
+		if (!changed.length) return T.q;
+		T.base = JSON.parse(JSON.stringify(now));
+		return chain(async () => {
+			const out = Object.assign({}, await T.K.store.getMeta('settings') || {});
+			changed.forEach((k) => {
+				if (now[k] === undefined) delete out[k];
+				else if (k === 'view') { const v = Object.assign({}, out.view); Object.keys(now.view).forEach((mode) => { if (!base.view || !same(base.view[mode], now.view[mode])) v[mode] = now.view[mode]; }); out.view = v; }
+				else out[k] = now[k];
+			});
+			await T.K.store.putMeta('settings', out);
+		}, '設定を保存できませんでした');
+	};
+	/** 文書の頭（セット・本育成設計）を変える。fn(doc) は画面の写しと、読み直した保存の両方にかける */
+	T.editHead = (fn) => { fn(T.c.doc); return chain(async () => { const doc = await fresh(); fn(doc); await T.K.store.putHead(doc); }); };
+	/** 親1人を変える。fn(p) は画面の写しと、読み直した保存の両方にかける（ほかの項目は保存の値のまま） */
+	T.editParent = (id, fn) => {
+		const mine = T.c.doc.parents.find((p) => p.id === id); if (mine) fn(mine);
+		return chain(async () => { const p = (await fresh()).parents.find((x) => x.id === id); if (!p) throw new Error('親がいない'); fn(p); await T.K.store.putParents([p]); });
+	};
+	T.run = chain;
+
+	/* ---------- 読み込み ---------- */
+	T.rebuild = () => { T.c.M = T.K.makeModel(T.c.doc, T.c.settings); };
+	const C = () => T.C;
+	function restoreViews() {
+		const saved = T.c.settings.view || {};
+		Object.keys(C().RS_OF).forEach((m) => { T.memo[m] = C().readView(T.K, T.c.doc, saved[m], m); });
+		C().PER_MODE.forEach((k) => { T.c.S[k] = T.memo[T.c.mode][k]; });
+	}
+	/** 今の表の選択・絞り込み・並びを、変わったときだけ書く */
+	function saveView() {
+		const all = T.c.settings.view || {}, now = C().viewOf(T.c.S), mode = T.c.mode;
+		if (JSON.stringify(now) === JSON.stringify(all[mode] || C().viewOf(C().fresh()))) return;
+		T.c.settings.view = Object.assign({}, all, { [mode]: now });
+		T.saveSettings();
+	}
+	async function runArchive() {
+		const c = T.c, cur = c.settings.cur, curSet = T.K.findSet(c.doc, cur);
+		const r = T.K.archiveEnded(c.doc);
+		if (!r.moved.length) return;
+		await T.run(async () => { if (r.changed.length) await T.K.store.putParents(r.changed); await T.K.store.putHead(c.doc); });
+		if (curSet && curSet.kind === 'race' && !T.K.findSet(c.doc, cur)) c.settings.cur = 'arc:' + (curSet.race.surface === 'dirt' ? 'dirt' : curSet.race.distanceCategory);
+		T.toast('終了したレースを付け替えました：' + r.moved.join('、'));
+	}
+	async function load(first) {
+		await T.q;
+		const loaded = await T.K.store.load();
+		const c = T.c = T.c || { K: T.K, S: C().fresh() };
+		const keep = first ? null : c.mode;
+		c.settings = C().readSettings(T.K, loaded.meta.settings);
+		T.base = JSON.parse(JSON.stringify(c.settings));
+		c.mode = keep || (c.settings.mode === 'exam' ? 'exam' : 'star');
+		c.settings.mode = c.mode;
+		c.doc = T.K.assemble(loaded);
+		if (c.settings.cur === 'exam' || !T.K.findSet(c.doc, c.settings.cur)) c.settings.cur = 'none';
+		if (first) await runArchive();
+		try { T.undoRec = await T.K.lastUndo(); } catch (e) { T.undoRec = null; }
+		restoreViews();
+		T.rebuild();
+	}
+	T.reload = async () => { await load(false); T.render(); };
+
+	/* ---------- 切り替え ---------- */
+	T.switchMode = (m) => {
+		const c = T.c;
+		if (m === c.mode) return;
+		const keep = {}; C().PER_MODE.forEach((k) => { keep[k] = c.S[k]; }); T.memo[c.mode] = keep;
+		const o = T.memo[m] || C().fresh(); C().PER_MODE.forEach((k) => { c.S[k] = o[k]; });
+		const has = (id) => c.doc.parents.some((p) => p.id === id);
+		if (c.S.A && !has(c.S.A)) c.S.A = null;
+		if (c.S.B && !has(c.S.B)) c.S.B = null;
+		c.mode = m; c.settings.mode = m; if (m !== 'exam' && T.view === 'sup') T.view = 'table';
+		T.saveSettings(); T.render();
+	};
+	T.editPlan = (fn) => { const key = C().curKey(T.c); return T.editHead((doc) => { fn(doc.plans[key] || (doc.plans[key] = T.K.emptyPlan())); }); };
+	T.addRaceSet = (raceId) => { const id = 'r:' + raceId; if (!T.c.doc.sets.some((s) => s.id === id)) T.editHead((doc) => { if (!doc.sets.some((s) => s.id === id)) doc.sets.push(T.K.newRaceSet(T.K.RACES.get(raceId))); }); };
+	T.pickSet = (key) => { T.c.settings.cur = key; T.c.S.sf.list = 'all'; T.saveSettings(); T.render(); };
+	/** 親Aにする・親Bにする（もう片方に同じ親がいれば外す） */
+	T.pick = (k, id) => { const S = T.c.S, o = k === 'A' ? 'B' : 'A'; if (S[o] === id) S[o] = null; S[k] = id; T.render(); };
+	T.togglePick = (k, id) => { const S = T.c.S; if (S[k] === id) { S[k] = null; if (!S.A || !S.B) S.six = false; T.render(); } else T.pick(k, id); };
+
+	/* ---------- 描画 ---------- */
+	const esc = (s) => T.K.esc(s);
+	const btn = (a, label, on, extra) => '<button type="button" class="u-btn s' + (on ? ' p' : '') + '" data-a="' + a + '"' + (extra || '') + '>' + label + '</button>';
+	const off = (cond) => (cond ? ' aria-disabled="true"' : '');
+	const seg = (a, items, cur, label) => '<span class="u-seg s" role="group" aria-label="' + label + '">' + items.map(([v, t, dis]) => '<button type="button" data-a="' + a + '" data-v="' + v + '" aria-pressed="' + (String(cur) === String(v)) + '"' + off(dis) + '>' + t + '</button>').join('') + '</span>';
+	const select = (name, items, cur, label) => '<select class="u-input d-sel" data-c="' + name + '" aria-label="' + label + '">' + items.map(([v, t]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>';
+	T.ui = { btn: btn, seg: seg, select: select, off: off };
+
+	function nudge() {
+		const n = T.c.doc.parents.length, d = T.K.daysSince(T.c.settings.lastExport);
+		if (!n) return '';
+		if (d == null) return btn('data', '未書き出し');
+		return d >= 7 ? btn('data', '書き出し ' + d + '日前') : '';
+	}
+	function drawTop() {
+		const c = T.c, K = T.K, s = C().curSet(c), ex = c.mode === 'exam';
+		const name = ex ? '技能試験' : K.setShort(s);
+		T.top.innerHTML = '<b class="setn">Deck</b>' +
+			'<button type="button" class="u-btn d-setbtn" data-a="sets" title="' + esc(K.setName(s)) + '" aria-label="' + esc((ex ? 'セット：' : 'レース/周回セット：') + K.setName(s)) + '"><span>' + esc(name) + '</span> ▾</button>' +
+			seg('mode', [['star', 'UmaStar'], ['exam', 'UmaExam']], c.mode, '表') +
+			select('cs', Object.entries(C().CS_LABEL).map(([v, t]) => [v, '親：' + t]), c.S.cs, '親の並び') +
+			select('rs', C().RS_OF[c.mode].map((v) => [v, 'スキル：' + C().RS_LABEL[v]]), c.S.rs, 'スキルの並び') +
+			seg('lv', [[0, '全体'], [1, '縮小'], [2, '拡大']], T.lv, '表の大きさ') +
+			seg('nb', [[1, '1列', T.lv === 0], [2, '2列', T.lv === 0]], T.lv === 0 ? 1 : T.nb, '表の列数') +
+			seg('only', [[1, '★1以上'], [2, '★2以上']], c.settings.only, '表示する★') +
+			btn('count', '数え方 ▾') + '<span class="sp"></span>' + nudge() +
+			'<button type="button" class="u-btn" data-a="reg">親を登録</button><button type="button" class="u-btn" data-a="data">データ出力</button>';
+	}
+	const dd = (label, body, on) => '<details class="d-dd' + (on ? ' on' : '') + '" data-dd="' + label + '"><summary>' + label + ' ▾</summary><div class="u-paper">' + body + '</div></details>';
+	const chips = (a, dict, set) => Object.entries(dict).map(([v, t]) => '<button type="button" class="d-chip" data-a="' + a + '" data-v="' + v + '" aria-pressed="' + set.has(v) + '">' + t + '</button>').join('');
+	function drawFilters() {
+		const c = T.c, K = T.K, S = c.S, ex = c.mode === 'exam', s = C().listSet(c), two = K.sendsKind(s) && s.sends > 1;
+		const openDd = T.body.querySelector('#d-flt details[open]');
+		const view = seg('view', [['table', '表'], ['sup', 'オススメサポ', !ex]], T.view, '表示');
+		const legend = '<span class="d-leg">' + ['0', '1-2', '3-4', '5-6', '7-8', '9'].map((t, i) => '<span><i class="c' + i + '"></i>' + t + '</span>').join('') + (C().supOn(c) ? '<span><i class="csup"></i>サポカ</span>' : '') + '<b class="fr">フレンド</b></span>';
+		$('#d-flt').innerHTML = view + '<span class="lab">親</span>' +
+			(ex ? '' : dd('脚質', chips('pstyle', K.STYLE, S.pf.style), S.pf.style.size)) +
+			dd('持ち主', chips('powner', { self: '自分', friend: 'フレンド' }, S.pf.owner), S.pf.owner.size) +
+			'<span class="lab">スキル</span>' +
+			(two ? seg('list', [['all', '全部'], ['new', '最新の一覧'], ['old', '前回までだけ']], S.sf.list, 'スキルの一覧') : '') +
+			dd('分類', chips('scat', Object.fromEntries(Object.entries(K.CAT).filter(([v]) => v !== 'other')), S.sf.cat), S.sf.cat.size) +
+			dd('距離', chips('sdist', K.DIST, S.sf.dist), S.sf.dist.size) +
+			dd('脚質の区分', chips('sstyle', K.STYLE, S.sf.style), S.sf.style.size) +
+			'<input class="u-input d-q" data-c="q" type="search" placeholder="スキル名" aria-label="スキル名で探す" autocomplete="off" value="' + esc(S.sf.q) + '">' + legend;
+		if (openDd) { const d = T.body.querySelector('#d-flt details[data-dd="' + openDd.dataset.dd + '"]'); if (d) d.open = true; }
+	}
+	function drawSum() {
+		const c = T.c, K = T.K, S = c.S, rows = C().covRows(c), cov = C().covered(c, rows), add = C().supAdd(c, rows), sel = C().selected(c);
+		const n = cov.length + add.length, sup = C().supOn(c);
+		const who = sel.length === 2 ? '親A＋親B' : S.B && !S.A ? '親B' : '親A';
+		$('#d-sum').innerHTML = '<div class="d-sumn"><button type="button" class="d-cov" data-a="pairwin" title="' + who + '"><b>' + (sel.length ? n : '—') + '</b><span>/ ' + rows.length + '種' + (sup ? '（親' + cov.length + '＋サポカ' + add.length + '）' : '') + '</span></button>' +
+			'<div class="d-gauge"><i data-w="' + (rows.length && sel.length ? n / rows.length * 100 : 0) + '"></i><span>未所持 ' + (rows.length - n) + '種</span></div></div>' +
+			'<div class="d-acts">' + btn('onlymiss', '未所持の行だけ', S.onlyMiss) + btn('six', '6人で見る', S.six && S.A && S.B, off(!(S.A && S.B))) + btn('clear', '選び直す', false, off(!sel.length)) + '</div>';
+		const g = $('#d-sum .d-gauge i'); g.style.width = g.dataset.w + '%';
+	}
+	function drawSlots() {
+		const c = T.c, K = T.K, S = c.S;
+		$('#d-slots').innerHTML = ['A', 'B'].map((k) => {
+			const p = S[k] && c.M.byId.get(S[k]);
+			if (!p) return '<div class="d-slot ' + k + ' e"><button type="button" data-a="slot" data-v="' + k + '"><span class="nm"><b class="bd">' + k + '</b>未選択</span></button></div>';
+			const f = c.M.fam(p);
+			return '<div class="d-slot ' + k + '"><button type="button" data-a="slot" data-v="' + k + '" title="' + esc(K.fullName(p.uma)) + ' ' + c.M.code(p) + '"><span class="nm' + (p.owner === 'friend' ? ' fr' : '') + '"><b class="bd">' + k + '</b>' + esc(K.charaName(p.uma)) + '</span>' +
+				'<span class="sub">青 ' + esc(K.blueText(p.blue)) + '</span><span class="sub">赤 ' + esc(K.redText(p.red)) + '</span>' + [1, 2].map((i) => '<span class="sub">祖 ' + esc(f[i] ? (f[i].missing ? '（消えた親）' : K.charaName(f[i].uma)) : '—') + '</span>').join('') + '</button></div>';
+		}).join('');
+	}
+	function drawMiss() {
+		const c = T.c, sel = C().selected(c);
+		const miss = sel.length ? C().missing(c) : [];
+		$('#d-miss').innerHTML = '<div class="d-mh"><b>未所持スキル</b>' + (sel.length && miss.length ? btn('copymiss', UmaPc.icon('copy') + 'コピー') : '') + '</div>' +
+			(sel.length ? '<div class="d-ml">' + (miss.length ? miss.map((s) => '<button type="button" data-a="skill" data-v="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') : '<span>なし</span>') + '</div>' : '<div class="d-ml"><span>表の列か親の一覧で親A・親Bを選ぶ</span></div>');
+	}
+	const who = (list, p) => '<span class="' + (p.owner === 'friend' ? 'fr' : '') + '">' + esc(T.K.charaName(p.uma)) + '</span>' + (list.filter((q) => T.K.charaName(q.uma) === T.K.charaName(p.uma)).length > 1 ? ' <small>' + T.c.M.code(p) + '</small>' : '');
+	const ab = (p) => ['A', 'B'].map((k) => '<button type="button" class="d-ab" data-a="ab' + k + '" data-v="' + esc(p.id) + '" aria-pressed="' + (T.c.S[k] === p.id) + '" aria-label="親' + k + 'にする">' + k + '</button>').join('');
+	function candBody() {
+		const c = T.c, K = T.K, S = c.S;
+		if (T.tab === 'par') {
+			const ps = C().visParents(c), rows = C().visRowsRaw(c);
+			if (!ps.length) return '<div class="u-empty">親がいません</div>';
+			return ps.map((p) => '<div class="d-cr' + (S.A === p.id || S.B === p.id ? ' on' : '') + '"><button type="button" class="pn" data-a="parent" data-v="' + esc(p.id) + '">' + (c.pm.get(p.id) === 1 ? '◎' : c.pm.get(p.id) === 2 ? '○' : '') + who(ps, p) + (K.checkReasons(p).length ? ' <em title="読み取り要確認">！</em>' : '') + '</button><b>' + C().countOf(c, p, rows) + '</b>' + ab(p) + '</div>').join('');
+		}
+		if (T.tab === 'rec') {
+			const r = C().recommend(c, 30);
+			if (!r.P) return '<div class="u-empty">親A（または親B）を選ぶと、足すと増える順に並びます</div>';
+			if (!r.list.length) return '<div class="u-empty">候補がいません。</div>';
+			return r.list.map((x) => '<div class="d-cr"><button type="button" class="pn" data-a="parent" data-v="' + esc(x.p.id) + '">' + who(r.ps, x.p) + '</button><b title="' + r.lack.length + '種のうち">+' + x.n + '</b><button type="button" class="d-ab wide" data-a="ab' + r.want + '" data-v="' + esc(x.p.id) + '">' + r.want + 'にする</button></div>').join('');
+		}
+		if (T.tab === 'pair') {
+			const r = C().pairs(c, 8);
+			if (!r.top.length) return '<div class="u-empty">親が2人以上いません。</div>';
+			return r.top.map((x, k) => '<div class="d-cr two"><span class="pn">' + who(r.ps, x.a) + ' ＋ ' + who(r.ps, x.b) + '</span><b>' + (x.n + r.bySup) + '<small>/' + r.all.length + '</small></b><button type="button" class="d-ab wide" data-a="pairpick" data-v="' + esc(x.a.id + '|' + x.b.id) + '">選ぶ</button></div>').join('');
+		}
+		return raceBody();
+	}
+	function raceBody() {
+		const c = T.c, K = T.K;
+		const L = window.UmaDeckRaceRank.raceRanking(Object.assign({}, c, { mode: 'star' }), { limit: 3 });
+		if (!L.length) return '<div class="u-empty">組を出せるレースがありません</div>';
+		const cur = c.settings.cur;
+		return L.map((x) => '<div class="d-race' + (x.set && x.set.id === cur && c.mode === 'star' ? ' cur' : '') + '"><button type="button" class="rh" data-a="race" data-v="' + esc(x.race.id) + '"><b>' + esc(K.raceShortText(x.race) || x.race.name) + '</b><small>' + (x.race.rule === 'no_debuff' ? 'デバフなし・' : '') + x.total + '種</small></button>' +
+			(x.top.length ? x.top.map((t) => '<div class="d-cr two"><span class="pn">' + who([t.a, t.b], t.a) + ' ＋ ' + who([t.a, t.b], t.b) + '</span><b>' + t.n + '<small>/' + x.total + '</small></b><button type="button" class="d-ab wide" data-a="racepick" data-v="' + esc(x.race.id + '|' + t.a.id + '|' + t.b.id) + '">選ぶ</button></div>').join('') : '<div class="u-empty">親が2人以上いません。</div>') + '</div>').join('');
+	}
+	function drawCands() {
+		const c = T.c, n = C().visParents(c).length, list = $('#d-cands .d-list'), top = list ? list.scrollTop : 0;
+		const tabs = [['par', '親 ' + n + '人'], ['rec', '足すと増える順'], ['pair', '2人の組']];
+		if (c.mode === 'star') tabs.push(['race', 'レース別']); else if (T.tab === 'race') T.tab = 'par';
+		$('#d-cands').innerHTML = seg('tab', tabs, T.tab, '親の一覧') + '<div class="d-list">' + candBody() + '</div>';
+		$('#d-cands .d-list').scrollTop = top;
+	}
+	function drawPlan() {
+		const c = T.c, K = T.K, pl = C().plan(c), s = pl.slots, full = K.planFull(pl), act = C().planActive(c);
+		const slot = (i) => { const x = s[i] && K.costume(s[i]); return '<button type="button" class="d-pslot' + (i % 3 ? ' gp' : '') + (x ? '' : ' empty') + '" data-a="pslot" data-v="' + i + '" title="' + esc(x ? K.fullName(s[i]) : '') + '"><b>' + K.POS[i] + '</b><span>' + (x ? esc(x.chara) : '衣装を選ぶ') + '</span></button>'; };
+		const left = s.filter((x) => !x).length;
+		let sum = left ? 'あと' + left + '人' : '';
+		if (act) { C().visParents(c); let n1 = 0, n2 = 0; c.pm.forEach((m) => { if (m === 1) n1++; else n2++; }); sum = '◎ そのまま使える <b>' + n1 + '</b>人・○ 祖にできる <b>' + n2 + '</b>人'; }
+		if (c.mode === 'exam' && s.some(Boolean)) { const n = C().planCover(c); sum += '　<b>' + (n == null ? '—' : n) + '/' + C().covRows(c).length + '</b> 6人'; }
+		$('#d-plan').innerHTML = '<h3>本育成設計</h3><div class="d-pgrid">' + [0, 3].map((h) => '<div>' + slot(h) + slot(h + 1) + slot(h + 2) + '</div>').join('') + '</div>' +
+			'<div class="d-pbtn">' + (act ? btn('planoff', '絞り込みをやめる', true) : btn('plango', '絞り込み', full, off(!full))) + btn('planclear', '6人を空にする', false, off(!s.some(Boolean))) + '</div><div class="d-psum">' + sum + '</div>';
+	}
+	function drawHm() {
+		const box = $('#d-hm');
+		if (T.view === 'sup' && T.c.mode === 'exam') { box.className = 'd-hm alt'; T.Support.draw(box); return; }
+		box.className = 'd-hm';
+		T.Table.draw(box);
+	}
+	T.render = () => {
+		if (!T.ready) return;
+		saveView();
+		drawTop(); drawFilters(); drawSum(); drawSlots(); drawMiss(); drawCands(); drawPlan(); drawHm();
+	};
+	T.redrawTable = () => { drawHm(); };
+	T.drawCands = drawCands;
+
+	/* ---------- 押したとき ---------- */
+	const toggle = (set, v) => (set.has(v) ? set.delete(v) : set.add(v));
+	function actions() {
+		const S = () => T.c.S, val = (b) => b.dataset.v;
+		const redraw = () => T.render();
+		const needBoth = () => { if (!(S().A && S().B)) { T.toast('先に親A・親Bを選んでください'); return true; } return false; };
+		return {
+			mode(b) { T.switchMode(val(b)); },
+			view(b) { T.view = val(b); redraw(); },
+			lv(b) { T.lv = +val(b); UmaPc.prefs.set('deck.lv', T.lv); drawTop(); drawHm(); },
+			nb(b) { if (T.lv === 0) return; T.nb = +val(b); UmaPc.prefs.set('deck.nb', T.nb); drawTop(); drawHm(); },
+			only(b) { const s = T.c.settings, v = +val(b); s.only = s.only === v ? 0 : v; s.th = s.only === 2 ? 2 : 1; T.saveSettings(); T.rebuild(); redraw(); },
+			count() { T.Win.count(); }, sets() { T.Win.sets(); }, reg() { T.Win.register(); }, data() { T.IO.open(); },
+			list(b) { S().sf.list = val(b); redraw(); },
+			pstyle(b) { toggle(S().pf.style, val(b)); redraw(); }, powner(b) { toggle(S().pf.owner, val(b)); redraw(); },
+			scat(b) { toggle(S().sf.cat, val(b)); redraw(); }, sdist(b) { toggle(S().sf.dist, val(b)); redraw(); }, sstyle(b) { toggle(S().sf.style, val(b)); redraw(); },
+			pairwin() { if (!C().selected(T.c).length) T.toast('親A・親Bを選んでください'); else T.Win.pair(); },
+			onlymiss() { S().onlyMiss = !S().onlyMiss; redraw(); },
+			six() { if (needBoth()) return; S().six = !S().six; redraw(); },
+			clear() { if (!S().A && !S().B) return; S().A = S().B = null; S().onlyMiss = false; S().six = false; redraw(); },
+			slot(b) { const k = val(b), p = S()[k] && T.c.M.byId.get(S()[k]); if (p) T.Win.parent(p); else { T.tab = C().selected(T.c).length ? 'rec' : 'par'; drawCands(); } },
+			tab(b) { T.tab = val(b); UmaPc.prefs.set('deck.tab', T.tab); drawCands(); },
+			parent(b) { const p = T.c.M.byId.get(val(b)); if (p) T.Win.parent(p); },
+			abA(b) { T.togglePick('A', val(b)); }, abB(b) { T.togglePick('B', val(b)); },
+			pairpick(b) { const [a, z] = val(b).split('|'); S().A = a; S().B = z; redraw(); },
+			race(b) { const id = 'r:' + val(b); T.switchMode('star'); T.addRaceSet(val(b)); T.pickSet(id); },
+			racepick(b) { const [r, a, z] = val(b).split('|'); S().A = a; S().B = z; this.race({ dataset: { v: r } }); },
+			skill(b) { T.Win.skill(T.K.skill(val(b))); },
+			copymiss() { T.IO.copyMissing(); },
+			pslot(b) { T.Win.slot(+val(b)); },
+			plango() { if (!T.K.planFull(C().plan(T.c))) return; T.editPlan((pl) => { if (T.K.planFull(pl)) pl.applied = true; }); redraw(); },
+			planoff() { T.editPlan((pl) => { pl.applied = false; }); redraw(); },
+			planclear() { T.editPlan((pl) => { Object.assign(pl, T.K.emptyPlan()); }); redraw(); },
+			reset() {
+				const s = S(); s.pf = { style: new Set(), owner: new Set() }; s.sf = { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }; s.onlyMiss = false;
+				const st = T.c.settings; if (st.only) { st.only = 0; st.th = 1; T.saveSettings(); T.rebuild(); }
+				if (T.c.doc.plans[C().curKey(T.c)]) T.editPlan((pl) => { pl.applied = false; });
+				redraw();
+			},
+			none() { T.pickSet('none'); }
+		};
+	}
+
+	let qT = 0;
+	function wire(box, A) {
+		box.addEventListener('click', (e) => {
+			const b = e.target.closest('[data-a]');
+			// 押すと欄を描き直すので、どの欄の中かは描き直す前に見る
+			const d = e.target.closest('details'), kept = d && d.dataset.dd;
+			if (b && box.contains(b) && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && A[b.dataset.a]) A[b.dataset.a](b, e);
+			// 開いた欄の外を押したら閉じる
+			T.body.querySelectorAll('.d-dd[open]').forEach((x) => { if (x.dataset.dd !== kept) x.open = false; });
+		});
+		box.addEventListener('change', (e) => { const k = e.target.dataset.c; if (k === 'cs' || k === 'rs') { T.c.S[k] = e.target.value; T.render(); } });
+		box.addEventListener('input', (e) => {
+			if (e.target.dataset.c !== 'q') return;
+			T.c.S.sf.q = e.target.value; clearTimeout(qT);
+			qT = setTimeout(() => { saveView(); drawSum(); drawMiss(); drawCands(); drawHm(); }, 150);
+		});
+	}
+
+	UmaPc.screen('deck', {
+		async mount(ctx) {
+			await UmaPc.need(['js/pc/deck/calc.js', 'js/pc/deck/race-rank.js', 'js/pc/deck/table.js', 'js/pc/deck/windows.js', 'js/pc/deck/io.js', 'js/pc/deck/support.js']);
+			const sh = ctx.shell;
+			Object.assign(T, { K: ctx.bridge.core, C: window.UmaDeckCalc, bridge: ctx.bridge, top: ctx.top, body: ctx.body, shell: sh });
+			T.toast = (s, kind, opts) => sh.toast(s, Object.assign(kind ? { kind: kind } : {}, opts));
+			T.lv = UmaPc.prefs.get('deck.lv', 1); T.nb = UmaPc.prefs.get('deck.nb', 2); T.tab = UmaPc.prefs.get('deck.tab', 'par');
+			ctx.top.classList.add('d');
+			ctx.body.classList.add('d');
+			ctx.body.innerHTML = '<div class="d-grid"><div class="d-slots" id="d-slots"></div><div class="d-sum" id="d-sum"></div><div class="d-miss" id="d-miss"></div><div class="d-cands" id="d-cands"></div><div class="d-flt" id="d-flt"></div><div class="d-hm" id="d-hm"></div><div class="d-plan" id="d-plan"></div></div>';
+			T.Table = D.makeTable(T); T.Win = D.makeWindows(T); T.IO = D.makeIO(T); T.Support = D.makeSupport(T);
+			const A = actions();
+			wire(ctx.top, A); wire(ctx.body, A);
+			sh.onKey((e) => { if (sh.current() !== 'deck' || e.key !== 'Escape') return false; const d = ctx.body.querySelector('.d-dd[open]'); if (d) { d.open = false; return true; } return false; });
+			await load(true);
+			T.ready = true;
+			T.render();
+			let w = 0;
+			new ResizeObserver(() => { const k = ctx.body.clientWidth * 10000 + ctx.body.clientHeight; if (k !== w) { w = k; if (T.ready && ctx.body.clientWidth) drawHm(); } }).observe(ctx.body);
+		},
+		refresh(reason) { if (T.ready && (reason === 'changed' || reason === 'resume')) T.reload(); }
+	});
+})();
