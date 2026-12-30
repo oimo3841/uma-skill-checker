@@ -589,14 +589,14 @@
 .us .imp-slots .slots{flex:1;min-height:0}
 .us .imp-slots .slot{height:auto;background:var(--color-surface)}
 .us .imp-slots .slot.next{background:var(--color-band)}
-.us .imp:not(.out) .slot .thumbs{flex-wrap:wrap;align-content:flex-start;gap:6px;margin-top:28px}
-.us .imp:not(.out) .slot .thumbs img{width:60px;height:107px;flex:0 0 60px}
-.us .imp.out .imp-slots{flex:none;padding-bottom:4px}
-.us .imp.out .slot{height:80px}
-.us .imp.out .slot .thumbs{margin-top:20px}
-.us .imp.out .slot .thumbs img{height:30px}
-.us .imp.out .slot .sub{line-height:14px}
-.us .imp.out .slot.has{gap:2px}
+.us .imp:not(.mini) .imp-slots .slot .thumbs{flex-wrap:wrap;align-content:flex-start;gap:6px;margin-top:28px}
+.us .imp:not(.mini) .imp-slots .slot .thumbs img{width:60px;height:107px;flex:0 0 60px}
+.us .imp.mini .imp-slots{flex:none;padding-bottom:4px}
+.us .imp.mini .slot{height:80px}
+.us .imp.mini .slot .thumbs{margin-top:20px}
+.us .imp.mini .slot .thumbs img{height:30px}
+.us .imp.mini .slot .sub{line-height:14px}
+.us .imp.mini .slot.has{gap:2px}
 .us .imp.busy .slot{cursor:default}
 .us .imp-msg{flex:none;margin:0 12px 4px;padding:4px 10px;border:1px solid var(--color-short);color:var(--color-short);font-weight:700;white-space:pre-line;max-height:60px;overflow:auto}
 .us .imp-b{display:none;flex:1;min-height:0;gap:14px;padding:4px 12px 8px}
@@ -663,3 +663,51 @@
 .pc:has(#us-imp:not([hidden])) .u-toast{left:50%;top:6px;bottom:auto;transform:translateX(-50%)}
 /* 読み取りだけのボタンは、UmaStar の今の画面に無く、進み具合も出ないので出さない */
 .us .imp-f [data-run="ocr"]{display:none}
+/* 動画（因子一覧）：親セットの見出しの下に、進み具合・取り込みの映像・できた画像 */
+.us .vb2{display:flex;gap:4px;margin-right:4px}
+.us .imp-v{flex:1;min-height:0;padding:4px 12px 8px;overflow:auto}
+.us .imp-v .vframe{display:flex;flex-flow:row wrap;align-items:flex-start;align-content:flex-start;gap:8px 14px;min-height:100%}
+.us .imp-v:not(.live) .vframe{flex-flow:column;flex-wrap:nowrap;align-items:stretch;height:100%}
+.us .imp .vframe>.r{display:flex;gap:14px;flex:none}
+.us .imp-v .vframe>.r{order:-1}
+.us .imp-v.live .vframe>.r,.us .imp-v .lent:nth-child(2){flex:0 0 100%}
+.us .imp .lent{flex:1 1 0;min-width:0}
+.us .imp .lent:empty{display:none}
+.us .imp .vframe .screen{flex:1;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;border:2px dashed var(--color-line);min-height:120px}
+.us .imp .vframe .screen .r{display:flex;gap:8px}
+/* 本育成結果・因子選択（部品は js/pc/exam/solo.js）。出来上がりの図は、この枠では出さない */
+.us .imp-solo{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px 8px}
+.us .imp-solo .out2{display:none}
+.us .imp-solo .so-s{flex:1;min-height:0}
+.us .imp-solo.made .so-s,.us .imp-solo.v .so-s{flex:none;max-height:176px;overflow:auto}
+.us .imp-solo .solos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:100%}
+.us .imp-solo .solos>.sub{grid-column:1/-1;color:var(--color-subink)}
+/* 画像がまだ無いあいだは、選ぶ所を1つだけ大きく出す */
+.us .imp-solo:not(.v,.made) .solos:not(:has(.slot.has)) .slot{display:none}
+.us .imp-solo:not(.v,.made) .solos:not(:has(.slot.has)) .slot.next{display:flex;grid-column:1/-1;background:none}
+.us .imp-solo:not(.v,.made) .solos:not(:has(.slot.has)) .sh{visibility:hidden}
+.us .imp-solo .slot{height:auto;background:var(--color-surface)}
+.us .imp-solo .slot.next{background:var(--color-band)}
+.us .imp-solo .slot .thumbs{margin-top:28px}
+.us .imp-solo .slot .thumbs img{width:100%;height:auto;max-height:100%;flex:0 1 auto;object-fit:contain}
+.us .imp-solo:is(.made,.v) .slot{height:80px}
+.us .imp-solo:is(.made,.v) .slot .thumbs{margin-top:20px}
+.us .imp-solo:is(.made,.v) .slot .thumbs img{width:28px;height:48px;object-fit:cover}
+.us .imp-solo .so-v{display:none}
+.us .imp-solo.v .so-v:has(>.vframe:not([hidden])){display:flex;flex:1;min-height:0}
+.us .imp-solo.v.made .so-v:has(>.vframe:not([hidden])){flex:none}
+.us .imp-solo.made .so-v .vframe{flex-direction:row;align-items:center;gap:14px}
+.us .imp .imp-solo.made .so-v .screen{flex:none;min-height:0;border:0;padding:0}
+.us .imp .imp-solo.made .so-v .screen b{display:none}
+.us .imp-solo .so-v .vframe{flex:1;display:flex;flex-direction:column;gap:8px}
+.us .imp-solo .so-o{flex:none;min-height:0;overflow:auto}
+.us .imp-solo.made .so-o{flex:1}
+.us .so-f{display:flex;align-items:center;gap:14px;flex:1;justify-content:space-between}
+.us .so-f section{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.us .so-f h3{margin:0;font-size:12px}
+.us .imp-f .sp:has(~.so-f:not([hidden])){display:none}
+.us .so-f .lr{padding:0;border:0;background:none}
+.us .so-f .opts2{display:flex;flex-direction:row;align-items:center;gap:14px}
+.us .so-f .u-seg.wide{width:140px}
+.us .so-f .fcols{display:flex;gap:4px}
+.us .so-f .run{margin-left:auto}
