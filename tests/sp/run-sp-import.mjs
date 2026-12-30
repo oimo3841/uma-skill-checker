@@ -37,7 +37,7 @@ const snap = (p) => p.evaluate(async () => {
 	for (const i of document.querySelectorAll('#stitch-result-content img')) png.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(i.src)).arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join(''));
 	return { png: png, copy: document.getElementById('copy-data').value, list: resultSkillList().slice(), read: personResults.map((r) => r && { found: [...r.detectedSkills].sort(), stars: Object.entries(r.skillStars).sort() }), green: personGreen, top: personTop };
 });
-const parents = (p) => p.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((x) => { const y = Object.assign({}, x); delete y.id; delete y.date; delete y.img; delete y.edited; return y; }); });
+const parents = (p) => p.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((x) => { const y = Object.assign({}, x); delete y.id; delete y.date; delete y.img; delete y.edited; delete y.mark; return y; }); });
 const setup = (list) => {
 	UmaSkillDeckCore.outside.setRace(UmaSkillDeckCore.getUpcomingRaces().filter((x) => x.selectable !== false)[0]);
 	deckRosterPanel.ops.setFilter('style', 'senko');
