@@ -26,7 +26,8 @@
 			ctx.top.append(h('b', { class: 'title' }, 'UmaExam'), steps, h('span', { class: 'sp' }), undoBtn);
 
 			/* ---- 読み取る画面 ---- */
-			const main = h('div', { class: 'main2' }), side = h('aside', { class: 'side' });
+			const main = h('div', { class: 'main2' }), side = h('aside', { class: 'side' }), sideIn = h('div', { class: 'side-in' });
+			side.append(sideIn);
 			const input = h('div', { class: 'flow' }, main, side);
 			const res = h('div', { class: 'res-page' });
 			ctx.body.append(input, res);
@@ -53,10 +54,10 @@
 
 			const dev = kit.devOutput(shell);
 			const howto = h('section', { class: 'howto' }), conf = h('section', {}), modes = h('section', {}), adv = h('section', {});
-			side.append(howto, conf, modes, adv);
+			sideIn.append(howto, conf, modes, adv);
 			const runBox = kit.runBox(side, imp, () => [imp.errorText(), imp.qualityText(), imp.hasResult() ? model.staleNote() : ''].filter(Boolean).join('　'));
 
-			const solo = UmaPc.exam.solo({ slots: soloSlots, frame: soloFrame, out: soloOut, side: side }, imp, shell);
+			const solo = UmaPc.exam.solo({ slots: soloSlots, frame: soloFrame, out: soloOut, side: sideIn, foot: side }, imp, shell);
 
 			/* ---- 結合画像の設定（読み取る画面・結果の画面・大きく開いた画の3か所で同じ物） ---- */
 			function stitchSettings() {
@@ -134,7 +135,7 @@
 					h('div', { class: 'whats' }, [['list', '因子一覧', 'big'], ['result', '本育成結果', 'small'], ['select', '因子選択', 'small']].map((w) =>
 						kit.button(w[1], w[2] + (what === w[0] ? ' on' : ''), () => { what = w[0]; imp.openTab(what); render(); }, { 'aria-pressed': String(what === w[0]), disabled: (b.video || soloBusy) && what !== w[0] }))),
 					h('span', { class: 'vr' }),
-					kit.seg([[false, '静止画'], [true, '動画']], video, (v) => { if (imp.busy().busy) return; video = v; imp.setMode(v ? 'video' : 'shot'); render(); })));
+					kit.seg([[false, '静止画'], [true, '動画 β']], video, (v) => { if (imp.busy().busy) return; video = v; imp.setMode(v ? 'video' : 'shot'); render(); })));
 
 				slotHost.hidden = what !== 'list';
 				slots.update();

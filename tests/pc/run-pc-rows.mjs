@@ -336,7 +336,7 @@ await row('共06', '保存できなかったときの知らせ', async () => {
 });
 await row('共09', '読み込めなかったファイルの知らせ', async () => {
 	await toIn();
-	await R('button:text-is("動画")').first().click(); await wait(600);
+	await R('button:text-is("動画 β")').first().click(); await wait(600);
 	await choose(R('[data-video="0"]'), [{ name: 'broken.mp4', mimeType: 'video/mp4', buffer: Buffer.from('not a video') }]);
 	await wait(4000);
 	const t = await p.evaluate(() => document.body.textContent + '');
