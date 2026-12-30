@@ -194,9 +194,11 @@ try {
 		const f = [new File(['x'], 'a.png', { type: 'image/png' })], texts = [];
 		out.none = await S.read([]);
 		out.r = await S.read(f, (t) => texts.push(t)); out.texts = texts;
+		// 新しい画面が出ているあいだは結果の小窓が右の欄に置き換わるので、今の画面の文を読むときだけ止める
+		const active = UmaPc.isActive; UmaPc.isActive = () => false;
 		showSkillsetScreenshotResult(merged);
 		out.old = [document.getElementById('deck-ocr-warn-content').textContent, document.querySelector('[data-usd-el="paste-summary"]').textContent];
-		document.querySelector('[data-usd-act="picker-close"]').click();
+		document.querySelector('[data-usd-act="picker-close"]').click(); UmaPc.isActive = active;
 		const err = console.error; console.error = () => {};
 		out.fail = true; out.bad = await S.read(f, () => {});
 		console.error = err; out.after = S.busy; out.guide = (await fetch(S.guideImage)).ok;

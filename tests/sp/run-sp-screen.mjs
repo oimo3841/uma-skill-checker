@@ -99,11 +99,12 @@ try {
 				await page.locator('#pc-switch button').tap();
 				await ready(page);
 				check((await state(page, sel)).sp, name + '：前の画面のいちばん上の切り替えで、新しい画面へ');
-				await page.evaluate(() => UmaPc.lockSwitch(true));
+				// 画面の側は、読み取りの有無に合わせて印を書き直す。ここでは印だけを見るので、書き直しを止めておく
+				await page.evaluate(() => { UmaPc.lockSwitch(true); window.__lock = UmaPc.lockSwitch; UmaPc.lockSwitch = () => {}; });
 				await sp(page, '.sp-hd .u-switch').tap({ force: true });
 				await wait(page, 200);
 				check((await state(page, sel)).sp && await sp(page, '.sp-hd .u-switch').getAttribute('aria-disabled') === 'true', name + '：止めているあいだは、切り替えが灰で、押しても変わらない');
-				await page.evaluate(() => UmaPc.lockSwitch(false));
+				await page.evaluate(() => { UmaPc.lockSwitch = window.__lock; UmaPc.lockSwitch(false); });
 				await sp(page, '.sp-hd .u-switch').tap();
 			} else {
 				await page.evaluate(() => UmaPc.choose('new'));
