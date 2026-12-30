@@ -10,6 +10,7 @@
 //  (2) ③の中の「結合画像の設定」と UmaExam の引き出しの小窓は変わらない: 部品ごとの行の数・左端・幅と、パネルの大きさが直す前（f005704）と同じ。
 //      直す前の値は tests/visual/lib/t205-stitch-baseline.json（直す前の製品で測った値。output/scratch/t205/before の measure.json から作った）。
 //      T246（2026-12-08）: star-step3-*（③の中）は、T234（案D。小さいスマホの③を詰めた）のあとの製品で測り直した値。star-pop-*・exam-pop-* は直す前のまま。
+//      T489: 7つ目のチェック「対象外を薄くする」が増えたので、star-step3-*・exam-pop-* は測り直し、star-pop-* には足した1項目だけを足した。
 //  壊す確認（2026-11-21）: 直す前の製品（f005704）で回すと (1) が NG になること（T205-check-1.md）。
 import { reloadReady } from './lib/page-ready.mjs';
 

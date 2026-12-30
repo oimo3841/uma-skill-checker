@@ -19,6 +19,7 @@ const UPDATE_LOG_JS_VERSION = '2026-12-31b';
 	'use strict';
 
 	const LOG = [
+		{"date": "2026/12/31", "tools": "UmaStar・UmaExam", "text": "結合画像の設定に、読み取れた対象外の行を白く薄くする「対象外を薄くする」を足しました。", "task": "T489"},
 		{"date": "2026/12/31", "tools": "UmaStar・UmaExam", "text": "結合画像が、画面の大きさによって揺れ続けることがある不具合を直しました。", "task": "T484"},
 		{"date": "2026/12/30", "tools": "UmaStar・UmaExam", "text": "因子選択の画像を「クリア」したあと、「元に戻す」で戻せない不具合を直しました。", "task": "T472"},
 		{"date": "2026/12/30", "tools": "UmaStar・Deck", "text": "「オススメサポ」の順位表と「オススメの組」を取りやめ、前の形に戻しました。", "task": "T487"},

@@ -187,7 +187,7 @@
 	<script src="js/update-log.js?v=2026-12-31b"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-31a"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-31b"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -946,6 +946,8 @@
 		/* ③の6つのチェックは2列3行。引き出し・右下のパネルは1列6行のまま */
 		#stitch-parts-panel .stitch-show-list { display: grid; grid-template-columns: max-content max-content; gap: var(--uma-sp-0-5) var(--uma-sp-1); }
 		#stitch-parts-panel .stitch-show-text { white-space: nowrap; }
+		/* 7つ目（4行目に1つ）は2列ぶんの幅にする（長い名前で1列目が広がって、ほかの部品の位置が動かないように） */
+		#stitch-parts-panel .stitch-show-item:nth-child(7) { grid-column: 1 / -1; justify-self: start; }
 		/* 引き出しの中の「結合画像の設定」の「画像を更新」の段（exam.html と同じ）。骨格は css/shell.css の .uma-popover--drawer */
 		#stitch-drawer-pop, #stitch-settings-pop { --uma-popover-icon: var(--uma-stitch-accent); }
 		/* PC の幅が足りて（1200px 以上）、照合結果と結合画像の両方があるときは、
@@ -1008,6 +1010,12 @@
 			body:not([data-upload-mode="video"]) #personset-B-wrap { margin-bottom: var(--uma-sp-1); }
 			body:not([data-upload-mode="video"]) #stitch-set-note { margin-top: var(--uma-sp-1); }
 			body:not([data-upload-mode="video"]) #stitch-parts-panel .stitch-show { margin-top: var(--uma-sp-1); }
+			/* チェックが7つ（4行）あるので、高さの低いスマホではパネルの中の空きも詰める（4行目が下の固定の欄に重ならないように） */
+			#stitch-parts-panel .stitch-show { padding-top: 3px; padding-bottom: 3px; }
+			#stitch-parts-panel .stitch-cols { margin-bottom: 2px; }
+			#stitch-parts-panel .stitch-cols-btn { min-height: 28px; }
+			#stitch-parts-panel .stitch-show-list { row-gap: 0; }
+			#stitch-parts-panel .stitch-show-item { padding-top: 0; padding-bottom: 0; }
 		}
 		/* ===== 照合結果のスマホのヒートマップ（exam.html と同じ形）=====
 		   640px 未満の引き出し（#result-drawer の中）だけ。★の記号の代わりに人のマスを★の数で塗り、数字を出す
@@ -2810,16 +2818,6 @@
 		 * 色は core の UmaSkillDeckCore.markers（枠＝light.fill・塗り＝imageTint）。画像は白地なので、
 		 * 画面がダークでもライトの値で描く。
 		 * ------------------------------------------------------------ */
-		// 上端はこれより大きくしない（0.373 にすると、実画像のパネルの上端より 0.05〜0.10 step 上になり、枠の上の辺がパネルの上の隙間に乗る）
-		const FACTOR_FRAME_TOP_OVER_STEP = 0.295;
-		const FACTOR_FRAME_BOTTOM_OVER_STEP = 0.42;
-		const FACTOR_FRAME_LEFT_OVER_STEP = 0.67;
-		const FACTOR_FRAME_GAP_OVER_STEP = 0.10;
-		const FACTOR_FRAME_LINE_OVER_STEP = 0.05;
-		const FACTOR_FRAME_STAR_FROM_OVER_PITCH = 0.20;
-		const FACTOR_FRAME_STAR_TO_OVER_PITCH = 0.50;
-		// 因子一覧（6人分。1列の札）の枠の太さは札の高さに対する比（札の間隔は札の高さの約1.25倍なので、2列の「行の間隔の 0.05」と同じ太さ）
-		const FACTOR_FRAME_LINE_OVER_CARD = 0.0625;
 		// 塗りの条件（白・灰色の地だけ）。彩度と、いちばん暗い成分のしきい値
 		const FACTOR_TINT_SAT_FULL = 14;
 		const FACTOR_TINT_SAT_NONE = 34;
@@ -2871,43 +2869,6 @@
 			return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
 		}
 
-		/**
-		 * 1枚の画像の行の間隔（step。結合後の Canvas の座標）。測れなければ null。
-		 * 同じ列で検出された行の中心 y の差のうち、いちばん小さい差の 1.5 倍以内のものの中央値
-		 * （行が抜けたところは差が2倍になるので外す）。行の高さより小さい差は数えない。
-		 */
-		function factorFrameStepOf(g) {
-			if (!g || !g.rows || !(g.scale > 0)) return null;
-			const hs = g.rows.map(r => r.h * g.scale).sort((a, b) => a - b);
-			const minDiff = hs.length ? hs[hs.length >> 1] : 0;
-			const diffs = [];
-			[0, 1].forEach(col => {
-				const ys = g.rows.filter(r => r.col === col).map(r => (r.y + r.h / 2) * g.scale).sort((a, b) => a - b);
-				for (let i = 1; i < ys.length; i++) {
-					const d = ys[i] - ys[i - 1];
-					if (d > minDiff) diffs.push(d);
-				}
-			});
-			if (diffs.length === 0) return null;
-			const min = Math.min(...diffs);
-			const near = diffs.filter(d => d <= min * 1.5).sort((a, b) => a - b);
-			const mid = near.length >> 1;
-			return near.length % 2 ? near[mid] : (near[mid - 1] + near[mid]) / 2;
-		}
-
-		// 1つのパネルの縁（結合後の Canvas の座標）。colX＝名前の列の左端・pitch＝列の間隔・cy＝行の中心
-		function factorFramePanelBox(colX, pitch, cy, step) {
-			return {
-				left: colX - FACTOR_FRAME_LEFT_OVER_STEP * step,
-				right: colX + pitch - (FACTOR_FRAME_LEFT_OVER_STEP + FACTOR_FRAME_GAP_OVER_STEP) * step,
-				top: cy - FACTOR_FRAME_TOP_OVER_STEP * step,
-				bottom: cy + FACTOR_FRAME_BOTTOM_OVER_STEP * step,
-				starFrom: colX + FACTOR_FRAME_STAR_FROM_OVER_PITCH * pitch,
-				starTo: colX + FACTOR_FRAME_STAR_TO_OVER_PITCH * pitch,
-				line: Math.max(2, Math.round(step * FACTOR_FRAME_LINE_OVER_STEP))
-			};
-		}
-
 		// パネルの内側（縁の線より内）の白・灰色の地にだけ、塗りの色を掛け合わせる（乗算）
 		function tintFactorPanel(ctx, box, tintHex) {
 			const h = box.line / 2;
@@ -2954,13 +2915,6 @@
 			ctx.restore();
 		}
 
-		/* 因子一覧（6人分）の札の枠: 札の矩形そのものを囲む。★は札の中（右）にあるので、下の辺は切らない。
-		 * card … detectRows6 の行の card（読み取りの画の px）。toX・toY … 読み取りの画の座標を結合の canvas の座標へ写す。k … 縦の倍率 */
-		function factorFrameCardBox(card, toX, toY, k) {
-			const left = toX(card.x0), right = toX(card.x1), top = toY(card.a), bottom = toY(card.a + card.h);
-			return { left: left, right: right, top: top, bottom: bottom, starFrom: right, starTo: right,
-				line: Math.max(2, Math.round((bottom - top) * FACTOR_FRAME_LINE_OVER_CARD)), colX: left, cy: (top + bottom) / 2 };
-		}
 		/**
 		 * 1人分の結合画像（縦につないだCanvas）の上に、種類の枠を描く。返り値は遺伝子を除いた枠の数（遺伝子の枠の数は canvas._geneFrameCount）。
 		 *
@@ -3150,6 +3104,19 @@
 			ctx.restore();
 		}
 
+		const STITCH_DIM_LEGEND = '対象外';
+		// 対象外の見本: 白く薄いパネル（地が白いので、灰の縁で形を示す）
+		function drawDimLegendSample(ctx, x, cy, d) {
+			const sw = d * 1.5, sh = d * 0.86;
+			ctx.save();
+			ctx.fillStyle = '#ffffff';
+			ctx.fillRect(x, cy - sh / 2, sw, sh);
+			ctx.strokeStyle = '#C9CDD4';
+			ctx.lineWidth = Math.max(2, Math.round(d * 0.95 * 0.12));
+			ctx.strokeRect(x, cy - sh / 2, sw, sh);
+			ctx.restore();
+		}
+
 		// totalWidth     … 行の幅の上限（Canvas の幅は中身に合わせて詰め、これを超えない。超えるなら字を縮める）
 		// opts.wrap      … true なら字を縮めずに、種類の区切りで次の行へ送る（因子選択。列が少ない画でも字の大きさをそろえる）
 		// referenceWidth … 使わない（受け取るだけ）
@@ -3174,6 +3141,13 @@
 				segs.push({ gene: true, w: d * 1.8 });
 				const gl = ' ' + STITCH_GENE_LEGEND;
 				segs.push({ text: gl, w: ctx0.measureText(gl).width });
+				// 対象外を薄くする: 白く薄いパネルの見本と名前
+				if (opts && opts.dim) {
+					segs[segs.length - 1].w += d * 1.2;
+					segs.push({ dim: true, w: d * 1.8 });
+					const dl = ' ' + STITCH_DIM_LEGEND;
+					segs.push({ text: dl, w: ctx0.measureText(dl).width });
+				}
 				return segs;
 			};
 			const padX = 2;
@@ -3201,6 +3175,8 @@
 				drawFactorLegendSample(ctx, g.mark, x + g.w / 2, cy, d * 0.95);
 			} else if (g.gene) {
 				drawGeneLegendSample(ctx, x, cy, d);
+			} else if (g.dim) {
+				drawDimLegendSample(ctx, x, cy, d);
 			} else {
 				ctx.font = 'bold ' + d + 'px sans-serif';
 				ctx.fillStyle = STITCH_NOTE_COLOR;
@@ -3396,7 +3372,7 @@
 				const sel = roster ? UmaSkillDeckCore.outside.resolvedFilterOf(roster) : {};
 				raceLabels = UmaSkillDeckCore.ROSTER_FILTER_AXIS_KEYS.filter(k => sel[k]).map(k => UmaSkillDeckCore.tagLabel(k, sel[k]));
 			} catch (e) { raceLabels = []; }
-			return { entries: entries, kindByName: deckMarkerKindByName(), geneNames: currentGeneNames(), setName: setName, raceLabels: raceLabels, set: captureStitchSetPart(), results: null };
+			return { entries: entries, kindByName: deckMarkerKindByName(), geneNames: currentGeneNames(), scope: (skillList || []).slice(), setName: setName, raceLabels: raceLabels, set: captureStitchSetPart(), results: null };
 		}
 
 		/**
@@ -4511,6 +4487,8 @@
 			let markCount = 0;   // セット内で実際に付けた枠の数（遺伝子の枠は数えない）
 			let geneFrameCount = 0;   // 遺伝子の枠の数
 
+			// 対象外を薄くする: スキルでない名前の一覧が要る（読めなくても結合は続ける）
+			if (withMarks && opt.dim) { try { await loadPanelFactorNames(); await loadDimFactorNames(); } catch (e) { console.warn('因子の名前の一覧を読み込めませんでした', e); } }
 			for (const idx of activeIndexes) {
 				const label = PERSON_LABELS[idx];
 				if (onPersonStart) onPersonStart(label);
@@ -4540,11 +4518,13 @@
 					markCount += drawFactorFramesOnPerson(contentCanvas, idx, opt);
 					geneFrameCount += contentCanvas._geneFrameCount || 0;
 				}
+				// 対象外を薄くする: 覆う場所は両側を削る前の画で決め、描くのは削ったあとの写し（覆いで削る範囲が変わらないように）
+				const dim = (withMarks && opt.dim) ? stitchDimSpotsOf(contentCanvas, idx, files) : [];
 				heads[idx] = stitchHeadIconOf(contentCanvas, icon);
 				headSix[idx] = !!list6;   // 因子一覧の見出しの倍率に使う
 				headOne[idx] = !!(v && v.list && v.list.type === 'list1');
 				// 2列: 枠を描いた後の画像を両側を削らずに使う。親（セットの1人目）だけ1枚目の上の欄を足す
-				if (twoCol) wide[idx] = await stitchTwoColPerson(contentCanvas, files, idx === baseIdx);
+				if (twoCol) wide[idx] = await stitchTwoColPerson(dim.length ? stitchDimCopy(contentCanvas, dim) : contentCanvas, files, idx === baseIdx);
 				const cropped = stitchSideCrop(contentCanvas, icon);
 				if (!cropped._sideCrop.ok) devGeometry.push('[結合画像] ' + label + ': 両側を削りませんでした（' + cropped._sideCrop.reason + '）');
 				stitched[idx] = cropped;
@@ -4554,10 +4534,12 @@
 					deckAlphaShotToken[idx] = tk;
 					UmaDeckImages.save(DECK_ALPHA_IMG_FROM + ':' + idx, tk, cropped);
 				}
+				// 覆いは Deck α の画像を書いたあとに、写しへ描く
+				if (dim.length) stitched[idx] = stitchDimCopy(cropped, dim, cropped !== contentCanvas ? cropped._sideCrop.L : 0);
 				// 手で付けた色を描いた画に差し替える（両側を削る範囲・顔のアイコン・Deck α の画像は色が無いときのまま）
 				if (plain) {
 					const person = { idx: idx, files: files.slice(), video: fromVideo ? v : null, plain: plain, crop: cropped._sideCrop,
-						normal: { cropped: cropped, wide: wide[idx] || null }, first: idx === baseIdx, twoCol: twoCol, withMarks: !!withMarks, parts: opt };
+						normal: { cropped: stitched[idx], wide: wide[idx] || null }, first: idx === baseIdx, twoCol: twoCol, withMarks: !!withMarks, parts: opt };
 					person.painted = manual.length ? await stitchPaintPerson(person, manual) : person.normal;
 					person.key = stitchColorKey(manual);
 					stitched[idx] = person.painted.cropped;
@@ -4577,7 +4559,7 @@
 			const table = (snap && opt.table) ? stitchTableData(snap, idxs) : null;
 			// 枠の見かたの行は、分類マーカーを付けるときだけ
 			const legend = opt.marker
-				? buildFactorFrameLegendBar(STITCH_LAYOUT.legendMaxW, STITCH_LAYOUT.legendRef, !!table || markCount > 0 || geneFrameCount > 0) : null;
+				? buildFactorFrameLegendBar(STITCH_LAYOUT.legendMaxW, STITCH_LAYOUT.legendRef, !!table || markCount > 0 || geneFrameCount > 0, { dim: !!(withMarks && opt.dim) }) : null;
 			const barSnap = snap || (withMarks ? stitchSnapshot : null) || captureStitchSnapshot();
 			// 上段: タイトルと同じ写し（OCR を押した時点。OCRしない結合は結合した時点）のセットから。セットが無ければ描かない
 			const top = await stitchTopData(barSnap && barSnap.set, opt);
@@ -4618,8 +4600,9 @@
 		// 1人分の、手で色を付けた画（person は buildStitchedSetImage の控え）。分類マーカーは色を付けたパネルを除いて描いてから色を描き、
 		// 両側は色が無いときと同じ範囲で削る
 		async function stitchPaintPerson(person, colors) {
-			const c = UmaManualColor.cloneCanvas(person.plain);
+			let c = UmaManualColor.cloneCanvas(person.plain);
 			if (person.withMarks) drawFactorFramesOnPerson(c, person.idx, person.parts, colors);
+			if (person.withMarks && person.parts.dim) c = stitchDimCopy(c, stitchDimSpotsOf(c, person.idx, person.files, colors));
 			UmaManualColor.draw(c.getContext('2d'), colors);
 			const r = person.crop;
 			let cropped = c;
@@ -4632,6 +4615,25 @@
 			}
 			cropped._sideCrop = r;
 			return { cropped: cropped, wide: person.twoCol ? await stitchTwoColPerson(c, person.files, person.first) : null };
+		}
+		/* 対象外を薄くする: 覆うパネル（stitchDimBoxes）。名前は全部の名前での照合の控え（panelNamesFor）、
+		 * 対象は OCR を押した時点の②（と遺伝子）。OCR していない人は対象が分からないので覆わない。skip … 手で色を付けたパネル */
+		function stitchDimSpotsOf(canvas, idx, files, skip) {
+			const snap = stitchSnapshot, d = panelNamesFor(files);
+			const res = personResults[idx], lines = personLines[idx];
+			if (!snap || !snap.scope || !d || !res || !lines) return [];
+			const sources = {};
+			d.res.detectedSkills.forEach(name => { sources[name] = d.res.skillSources[name]; });
+			// レースの因子など、スキルでない名前は、読みが名前そのものの行だけ名前を足す（loadPanelFactorNames が読めていれば）
+			d.lines.forEach((l, i) => {
+				const n = l && l.rowKey ? normalizeText(l.text) : '';
+				if (n && (panelFactorNames.has(n) || dimFactorNames.has(n))) sources[n] = (sources[n] || []).concat(i);
+			});
+			// 判定で対象として使った行は覆わない
+			const blocked = new Set();
+			res.detectedSkills.forEach(name => (res.skillSources[name] || []).forEach(i => { if (lines[i]) blocked.add(lines[i].rowKey); }));
+			const targets = snap.scope.concat(Object.keys(snap.kindByName || {}), snap.geneNames || []);
+			return stitchDimBoxes(canvas, { geometry: d.geometry, lines: d.lines, sources: sources }, targets, blocked, skip);
 		}
 		// 人の画（枠を描く前）の上の箱を、結合画像の座標へ写す
 		function stitchPanelSpot(canvas, hold, person, box) {
@@ -5204,13 +5206,15 @@
 		const STITCH_PART_LABELS = { marker: '分類マーカー', roster: '本育成編成', factor: '因子周回編成', sp: '理論値SP', table: '星取表' };
 		// シンプル（分類マーカー OFF）の枠の色。②のスキルを全部この緑で囲む。太さ・塗り方はほかの枠と同じ
 		const STITCH_SIMPLE_COLOR = { frame: '#2F9E1F', tint: '#E6F5DA' };
-		// チェックの並び（装飾5つ＋タイトルのバー）
-		const STITCH_CHECK_KEYS = STITCH_PART_KEYS.concat(['title']);
+		// チェックの並び（装飾5つ＋タイトルのバー＋対象外を薄くする）
+		const STITCH_CHECK_KEYS = STITCH_PART_KEYS.concat(['title', 'dim']);
 		STITCH_PART_LABELS.title = 'タイトルのバー';
+		STITCH_PART_LABELS.dim = '対象外を薄くする';   // 初めは OFF（stitchDimSpotsOf）
 		function stitchPartsAll(on) {
 			const o = {};
 			STITCH_PART_KEYS.forEach(k => { o[k] = !!on; });
 			o.title = true;
+			o.dim = false;
 			o.cols = 3;
 			return o;
 		}
@@ -5224,6 +5228,7 @@
 				if (v && typeof v === 'object') {
 					STITCH_PART_KEYS.forEach(k => { if (v[k] === true) o[k] = true; });
 					if (v.title === false) o.title = false;
+					if (v.dim === true) o.dim = true;
 					if (v.cols === 2) o.cols = 2;
 				}
 			} catch (e) { /* 読めなければ全部 OFF */ }
@@ -6031,6 +6036,14 @@
 					.catch(err => { console.warn('因子の名前の一覧を読み込めませんでした', err); factorOnlyNamesPromise = null; });
 			}
 			return factorOnlyNamesPromise;
+		}
+		// 対象外を薄くする用: レースとその他の因子の名前（2文字も。読みが名前そのものの行にだけ使う）
+		let dimFactorNames = new Set();
+		async function loadDimFactorNames() {
+			if (dimFactorNames.size) return;
+			const res = await fetch('data/race-factors.json', { cache: 'no-cache' });
+			if (!res.ok) throw new Error('HTTP ' + res.status);
+			dimFactorNames = new Set((await res.json()).entries.map(e => normalizeText(e.name)));
 		}
 		function dropFactorNameRows(lines, dict) {
 			const known = new Set(dict.index.map(s => s.norm));

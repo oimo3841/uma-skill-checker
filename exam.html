@@ -162,7 +162,7 @@
 	<script src="js/update-log.js?v=2026-12-31b"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-31a"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-31b"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -6972,15 +6972,18 @@
 		 *   conditions … 集計条件（追加／除外スキル・シナリオ因子の一覧）。ほかの項目とは独立。
 		 * 補足欄（凡例＋集計条件）に出す行が0なら、欄ごと置かない。
 		 *
+		 *   dim        … 対象外を薄くする（初めは OFF）。読み取れたが対象に入っていないパネルに白を重ねる（examDimPerson）。
+		 *                ON の間は、印の凡例の下の説明が MARK_DIM_NOTE になる。
 		 * 切り替えは合成のときに読むだけで、OCR の判定・集計には一切関わらない。
 		 * ------------------------------------------------------------ */
 		const STITCH_SHOW_STORAGE_KEYS = {
 			banner: 'uma-exam-stitch-banner',
 			scenario: 'uma-exam-stitch-scenario',
 			legend: 'uma-exam-stitch-legend',
-			conditions: 'uma-exam-stitch-conditions'
+			conditions: 'uma-exam-stitch-conditions',
+			dim: 'uma-exam-stitch-dim'
 		};
-		const stitchShow = { banner: true, scenario: true, legend: true, conditions: true };
+		const stitchShow = { banner: true, scenario: true, legend: true, conditions: true, dim: false };
 		// 形「3列｜2列」（special.html と同じ2択）。既定は3列。保存値が '2' のときだけ2列（無い・壊れた値は3列）。
 		// 2列の間は「集計条件」を描かず、チェックも隠す（保存値は残し、3列に戻せばそのまま効く）
 		const STITCH_COLS_STORAGE_KEY = 'uma-exam-stitch-cols';
@@ -6989,7 +6992,7 @@
 		function restoreStitchShow() {
 			Object.keys(STITCH_SHOW_STORAGE_KEYS).forEach(key => {
 				const v = readStored(STITCH_SHOW_STORAGE_KEYS[key]);
-				stitchShow[key] = (v === null) ? true : v === '1';
+				stitchShow[key] = (v === null) ? key !== 'dim' : v === '1';
 			});
 			stitchCols = readStored(STITCH_COLS_STORAGE_KEY) === '2' ? 2 : 3;
 			// 「シナリオ因子」の保存値が無ければ、検出数カード（banner）の保存値を引き継ぐ
@@ -7032,6 +7035,7 @@
 			return {
 				cols: cols,
 				banner: !!show.banner,
+				dim: !!show.dim,
 				scenario: !!show.scenario && (factorCount + geneCount) > 0,
 				legend: !eff && !!show.legend && !!marks,
 				// 効率を指定では「集計条件」を出さない（最下段の「検出したシナリオ因子・遺伝子」の行も置かない）。
@@ -7151,7 +7155,7 @@
 			const now = asShape(cur);
 			const shown = asShape(lastStitchRun);
 			const same = (cur.cols === 2) === (lastStitchRun.cols === 2) && now.banner === shown.banner && now.scenario === shown.scenario && now.legend === shown.legend &&
-				now.conditions === shown.conditions && cur.attrIcons === lastStitchRun.attrIcons &&
+				now.conditions === shown.conditions && cur.attrIcons === lastStitchRun.attrIcons && now.dim === shown.dim &&
 				// 入れる人の変更も「更新できる」変更に数える
 				(cur.persons || 3) === (lastStitchRun.persons || 3) &&
 				// 効率を指定のときは蹄鉄のチェック（印とは別）の変更も「更新できる」変更に数える
@@ -7231,7 +7235,8 @@
 				scenario: prefix + 'stitch-show-scenario',
 				marks: prefix + 'opt-attr-icons',
 				legend: prefix + 'stitch-show-legend',
-				conditions: prefix + 'stitch-show-conditions'
+				conditions: prefix + 'stitch-show-conditions',
+				dim: prefix + 'stitch-show-dim'
 			};
 			const item = (key, onchange, label, sub, child) =>
 				'<label class="stitch-show-item' + (child ? ' stitch-show-item--child' : '') + '" data-stitch-hot="' + key + '">' +
@@ -7250,7 +7255,8 @@
 				item('marks', 'setAttrIcons(this.checked)', '<span data-stitch-marks-label>印</span><img class="stitch-shoe-mini" data-stitch-marks-shoe src="' + EFF_TIER_ICON_SRCS[3] + '" alt="" hidden />',
 					'<span data-stitch-marks-sub>（★●◆◇✕）</span>') +
 				item('legend', "setStitchShow('legend', this.checked)", '凡例', '（印の見かた）', true) +
-				item('conditions', "setStitchShow('conditions', this.checked)", '集計条件', '（追加／除外スキル・シナリオ因子・遺伝子一覧）');
+				item('conditions', "setStitchShow('conditions', this.checked)", '集計条件', '（追加／除外スキル・シナリオ因子・遺伝子一覧）') +
+				item('dim', "setStitchShow('dim', this.checked)", '対象外を薄くする', '');
 			// 形の2択「3列｜2列」。押された状態は syncStitchShowUi が入れる
 			const colsBtn = (n, bars) => '<button type="button" class="stitch-cols-btn" data-stitch-cols="' + n + '" aria-pressed="false" onclick="setStitchCols(' + n + ')">' +
 				'<i aria-hidden="true">' + bars + '</i><span>' + n + '列</span></button>';
@@ -7461,6 +7467,7 @@
 
 		const MARK_LEGEND_HEAD = '印の見かた：';
 		const MARK_LEGEND_NOTE = '印の無い行は、対象外のスキルか、読み取れなかった行です。';
+		const MARK_DIM_NOTE = '薄い行は、対象外です。';   // 「対象外を薄くする」が ON のとき
 		// 印を付けなかった理由。**原因ごとに別の文面にする**（利用者が「撮り方を変えれば直るか」を
 		// 判断できるようにするため。画面サイズの話と、並びを読めなかった話は別物）。
 		const MARK_SUPPRESSED_NOTE = {
@@ -7753,6 +7760,78 @@
 					' / 印を置きたかった行 ' + wantKeys + '（結合後のCanvasに収まらなかった行があります）');
 			}
 			return { drawn: placed.length > 0, suppressed: null, kinds: MARK_KIND_ORDER.filter(k => used.has(k)) };
+		}
+
+		/* 対象外を薄くする: 読み取れたが対象に入っていないパネルに白を重ねた写しを返す（覆わなければ canvas のまま）。
+		 * 名前は全部の名前での照合（personMelop）から。判定・集計は変えない。
+		 * 対象 … 判定の対象（run.skillList）と、ON のレース因子・その他因子。効率を指定は、選んだ区間のスキルとシナリオ因子・遺伝子。
+		 * 印の ✕（除外）が付く行は覆わない（印が OFF なら覆う） */
+		function examDimPerson(canvas, personIdx, run) {
+			const lines = personLines[personIdx], geo = personGeometry[personIdx], res = personResults[personIdx];
+			if (!geo || !lines || !res || !melopSheet) return canvas;
+			const eff = run.scope === 'efficiency' && !!run.eff;
+			if (eff && !effData) return canvas;
+			const full = personMelop[personIdx] ? personMelop[personIdx].res : matchMelopLines(lines, melopSheet);
+			const sources = {};
+			full.detectedSkills.forEach(n => { const row = melopSheet.rowByDictName[n]; sources[row ? row.name : n] = full.skillSources[n].filter(i => i < lines.length); });
+			const blocked = new Set();
+			const block = (list) => (list || []).forEach(i => { if (lines[i]) blocked.add(lines[i].rowKey); });
+			const isFactor = (n) => isScenarioFactor(n) || isAptitudeGene(n);
+			// 対象として使った行（効率を指定は、区間の蹄鉄の行と、シナリオ因子・遺伝子の行）
+			res.detectedSkills.forEach(n => { if (!eff || isFactor(n)) block(res.skillSources[n]); });
+			let targets;
+			if (eff) {
+				const items = effItemsOf(full, run.eff);
+				items.forEach(it => block(full.skillSources[it.dictName]));
+				targets = items.map(it => it.name).concat(Array.from(run.factors || []), Array.from(run.genes || []));
+			} else {
+				targets = (run.skillList || []).slice();
+				if (run.attrIcons) Object.values(curatedRemovedSources(lines, run)).forEach(block);
+			}
+			if (run.races || run.others) targets = targets.concat(RACE_AND_OTHER_FACTORS.filter(n => !isOffFactor(n, run.races, run.others)));
+			// レース因子・その他因子で並びのデータに無い名前は、読みが名前そのものの行だけ名前を足す
+			const factorByNorm = new Map(RACE_AND_OTHER_FACTORS.map(n => [normalizeText(n), n]));
+			lines.forEach((l, i) => {
+				const name = l && l.rowKey ? factorByNorm.get(normalizeText(examFixOcrLine(l).text)) : null;
+				if (name && !(melopSheet.rowByDictName[name])) sources[name] = (sources[name] || []).concat(i);
+			});
+			const top = examDimTopRow(canvas, personIdx, geo, lines, sources);
+			const spots = stitchDimBoxes(canvas, { geometry: top.geometry, lines: top.lines, sources: top.sources }, targets, blocked);
+			return spots.length ? stitchDimCopy(canvas, spots) : canvas;
+		}
+
+		/* いちばん上の段の、固有の右隣の1枠。行の位置（geometry）は2段目からなので、ここで1行足す（読みは personMelop の extraLines）。
+		 * 左の列の1つ上が色の地（固有の緑）のときだけ足す（行が抜けていて別のパネルに名前が付くのを避ける） */
+		function examDimTopRow(canvas, personIdx, geo, lines, sources) {
+			const none = { geometry: geo, lines: lines, sources: sources };
+			const m = personMelop[personIdx];
+			const extra = m && m.top && m.top.extraLines;
+			if (!extra || !extra.length) return none;
+			const fi = Number(String(extra[0].rowKey).split(':')[1]);
+			const g = geo[fi];
+			const step = g && !g.list6 && g.columnXs && g.columnXs.length === 2 ? factorFrameStepOf(g) : null;
+			const first = step ? g.rows.filter(r => r.col === 0).sort((a, b) => a.y - b.y)[0] : null;
+			const p = first && stitchPlacementsOf(canvas).find(q => q.fileIndex === fi);
+			if (!p) return none;
+			const y = first.y - step / g.scale;
+			const box = factorFramePanelBox(g.columnXs[0] * g.scale, (g.columnXs[1] - g.columnXs[0]) * g.scale,
+				p.outY0 + ((y + first.h / 2) * g.scale - p.srcY0), step);
+			const x0 = Math.max(0, Math.round(box.left + box.line)), y0 = Math.max(0, Math.round(box.top + box.line));
+			const w = Math.min(canvas.width, Math.round(box.right - box.line)) - x0, h = Math.min(canvas.height, Math.round(box.bottom - box.line)) - y0;
+			if (w <= 0 || h <= 0 || !stitchDimColored(canvas.getContext('2d', { willReadFrequently: true }), x0, y0, w, h)) return none;
+			const geometry = geo.slice();
+			geometry[fi] = Object.assign({}, g, { rows: g.rows.concat({ y: y, h: first.h, col: 1 }) });
+			const all = lines.slice(), out = Object.assign({}, sources);
+			const key = fi + ':' + g.rows.length;
+			// 全部の名前での照合は、本体の行のあとに extraLines を並べて渡している（行の番号はそのまま使える）
+			extra.forEach(l => all.push(Object.assign({}, l, { rowKey: key })));
+			Object.keys(m.res.skillSources).forEach(n => {
+				const at = m.res.skillSources[n].filter(i => i >= lines.length);
+				if (!at.length) return;
+				const row = melopSheet.rowByDictName[n], name = row ? row.name : n;
+				out[name] = (out[name] || []).filter(i => i < lines.length).concat(at);
+			});
+			return { geometry: geometry, lines: all, sources: out };
 		}
 
 		/* ------------------------------------------------------------
@@ -8559,7 +8638,7 @@
 			// 凡例に続く、印そのものについての断り（印の無い行の意味・印を付けなかった理由）。
 			const markNotes = [];
 			if (legendLines.length) {
-				stitchWrapText(ctx, MARK_LEGEND_NOTE, maxTextWidth).forEach(line => markNotes.push(line));
+				stitchWrapText(ctx, s.dim ? MARK_DIM_NOTE : MARK_LEGEND_NOTE, maxTextWidth).forEach(line => markNotes.push(line));
 			}
 			((s.legend || effNote) ? (info.suppressed || []) : []).slice()
 				.sort((a, b) => MARK_SUPPRESSED_ORDER.indexOf(a) - MARK_SUPPRESSED_ORDER.indexOf(b))
@@ -8679,7 +8758,7 @@
 			if (colors) {
 				buildMarkLegendLines(ctx, info.kinds, maxW, m.fontSize).forEach(segs => tail.push(segs.map(it => (it.type === 'mark'
 					? { type: 'mark', w: it.w, draw: (c2, cx, cy, d) => drawSkillMark(c2, it.kind, cx, cy, d, colors) } : it))));
-				stitchWrapText(ctx, MARK_LEGEND_NOTE, maxW).forEach(l => tail.push(stitchNoteTextRow(ctx, l)));
+				stitchWrapText(ctx, show.dim ? MARK_DIM_NOTE : MARK_LEGEND_NOTE, maxW).forEach(l => tail.push(stitchNoteTextRow(ctx, l)));
 			}
 			((show.legend || effNote) ? (info.suppressed || []) : []).slice()
 				.sort((a, b) => MARK_SUPPRESSED_ORDER.indexOf(a) - MARK_SUPPRESSED_ORDER.indexOf(b))
@@ -8849,6 +8928,8 @@
 			const effOn = !!(run.scope === 'efficiency' && run.eff && effData);
 			const effImgs = effOn ? await loadEffIconImages() : null;
 			const effMarks = [];
+			// 対象外を薄くする: 全部の名前での照合に並びのデータが要る（読めなければ薄くせずに結合を続ける）
+			if (show.dim) { try { await loadMelopSheet(); } catch (e) { console.warn('並びのデータを読み込めませんでした', e); } }
 			for (const idx of activeIndexes) {
 				const label = PERSON_LABELS[idx];
 				if (onPersonStart) onPersonStart(label);
@@ -8878,6 +8959,8 @@
 					deckAlphaShotToken[idx] = tk;
 					UmaDeckImages.save(DECK_ALPHA_IMG_FROM + ':' + idx, tk, contentCanvas);
 				}
+				// 覆いは Deck α の画像を書いたあとに、写しへ描く
+				const shotCanvas = show.dim ? examDimPerson(contentCanvas, idx, run) : contentCanvas;
 				const detected = countDetected(idx, run);
 				const sp70Count = countCategory(idx, sp70Ids, false);
 				const greenCount = countCategory(idx, greenIds, equivalence);
@@ -8902,7 +8985,7 @@
 						: { cards: show.banner, factors: show.scenario, totalText: totalText } });
 				if (twoCol) {
 					// 2列: 印を描いた後の画像を小窓の端で切る。親（セットの1人目）だけ1枚目の上の欄を足す。帯は下で3列目の幅で描く
-					wideCanvases.push({ idx: idx, canvas: await stitchTwoColPerson(contentCanvas, run.files[idx], idx === baseIdx) });
+					wideCanvases.push({ idx: idx, canvas: await stitchTwoColPerson(shotCanvas, run.files[idx], idx === baseIdx) });
 				} else if (effOn) {
 					// 効率を指定: 情報領域を縦に詰めた専用の帯（stitchDrawEffPersonBanner）。全員ぶんをそろえてから描く
 					effBannerSpecs.push({ slot: bannerCanvases.length, width: contentCanvas.width, label: label, detected: detected, sp70Count: sp70Count,
@@ -8912,7 +8995,7 @@
 					bannerCanvases.push(stitchDrawPersonBanner(contentCanvas.width, label, detected, sp70Count, factorHl, geneHl,
 						{ cards: show.banner, factors: show.scenario, totalText: totalText, ink: ink }));
 				}
-				contentCanvases.push(contentCanvas);
+				contentCanvases.push(shotCanvas);
 				personMeta.push({ idx: idx, label: label, sp70Count: sp70Count, greenCount: greenCount, countMode: run.countMode });
 			}
 
@@ -8983,7 +9066,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			// 効率を指定は、この脚注を補助テキストの帯の先頭に置く（常に出すため。stitchDrawSharedNoteBar の effNote）
 			const countNoteBar = (show.banner && !effOn) ? stitchDrawCountNoteBar(rowWidth, contentCanvases[0].width, ink) : null;
 			const noteBar = stitchDrawSharedNoteBar(rowWidth, contentCanvases[0].width, markInfo,
-				{ legend: show.legend, conditions: show.conditions }, run, personMeta.map(p => p.idx), ink);
+				{ legend: show.legend, conditions: show.conditions, dim: show.dim }, run, personMeta.map(p => p.idx), ink);
 
 			const totalWidth = Math.max(bannerRow.width, rowWidth,
 				countNoteBar ? countNoteBar.width : 0,
