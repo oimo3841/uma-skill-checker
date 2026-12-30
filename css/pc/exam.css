@@ -119,6 +119,8 @@
 .howto .shot .empty{fill:var(--color-surface)}
 /* 動画の枠と、借りて見せる今の画面の部品 */
 /* 撮り方の図は、右の列の空いた高さに合わせて大きさを変える。下の部品が画面の外へ出ないようにする */
+/* 左が長くなっても、右の列は1画面の高さのまま（開始のボタンが下へ逃げない） */
+.side{align-self:start;min-height:calc(100vh - 56px)}
 .side .howto{flex:1 1 0;display:flex;flex-direction:column}
 .side .howto .hp{flex:1 1 0;min-height:60px;container-type:size;margin-top:4px}
 .side .howto .hp>*{height:100%}
