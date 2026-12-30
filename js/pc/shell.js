@@ -76,6 +76,7 @@
 		const css = Promise.all(opt.css.map(addCss));
 		document.body.appendChild(host);
 
+		keepFocus();
 		opt.wire(api, $);
 		new MutationObserver(syncTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 		window.addEventListener('storage', syncTheme);
@@ -105,6 +106,97 @@
 		if (UmaPc.form() !== opt.form) return;
 		e.stopPropagation();
 		if (!e.defaultPrevented) runKeys(e);
+	}
+
+	/* ---- キーボードで選んでいる所 ----
+	 * 画面は、押すたびに中身を作り直す。作り直しで選んでいた部品が消えると、ブラウザは選んでいる所を失い、次の Tab が画面の最初からになる。
+	 * ここで、同じ物（無くなったときは、いちばん近い物）へ戻す。マウス・指で使っているあいだは何もしない（枠の線を出さないため） */
+	function keepFocus() {
+		const CAN = 'button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex="-1"])', PAST = 12, WAIT = 250;
+		const past = [];   // 選んだ物の控え。いちばん新しいものが最後
+		let byKey = false, due = 0, late = 0, putting = false;
+		const usable = (e) => e.isConnected && !e.disabled && e.getClientRects().length > 0;
+		const data = (e) => (e.id ? '#' + e.id : '') + Object.keys(e.dataset).map((k) => '|' + k + '=' + e.dataset[k]).join('');
+		const label = (e) => e.getAttribute('aria-label') || (e.value === undefined || e.tagName === 'BUTTON' ? e.textContent.trim() : '');
+		// 同じ物かどうかを見る順（きびしい順）。空の答えは「見分けられない」
+		const KEYS = [(e) => data(e) + '/' + label(e), data, label].map((f) => (e) => { const v = f(e); return v && v !== '/' ? e.tagName + v : ''; });
+		const within = (box) => Array.from(box.querySelectorAll(CAN));
+		function note(e) {
+			const up = [];
+			for (let c = e, p = e.parentElement; p && c !== frame; c = p, p = p.parentElement) up.push({ box: p, at: Array.prototype.indexOf.call(p.children, c) });
+			// 同じ見分け方になる物がほかにもあるときのため、何番目かも控える
+			const keys = KEYS.map((f) => f(e)), all = within(frame), like = keys.map((k, i) => (k ? all.filter((x) => KEYS[i](x) === k) : []));
+			const nth = up.map((u) => like.map((l) => l.filter((x) => u.box.contains(x)).indexOf(e)));
+			const r = { el: e, keys: keys, up: up, nth: nth, pop: $('#pop').contains(e) };
+			const i = past.findIndex((x) => x.el === e);
+			if (i !== -1) past.splice(i, 1);
+			past.push(r);
+			if (past.length > PAST) past.shift();
+			return r;
+		}
+		/** 小窓が出ているあいだは、小窓の中だけを探す */
+		const inPlay = (e) => usable(e) && ($('#pop').hidden || $('#pop').contains(e));
+		function same(r) {
+			if (r.pop === $('#pop').hidden) return null;
+			if (inPlay(r.el)) return r.el;
+			for (let i = 0; i < r.up.length; i++) {
+				if (!r.up[i].box.isConnected) continue;
+				const all = within(r.up[i].box).filter(inPlay);
+				for (let k = 0; k < KEYS.length; k++) {
+					const hit = r.keys[k] ? all.filter((x) => KEYS[k](x) === r.keys[k]) : [];
+					if (hit.length) return hit[Math.min(Math.max(r.nth[i][k], 0), hit.length - 1)];
+				}
+			}
+			return null;
+		}
+		/** 同じ場所にある物。並びから1つ消えたときは、つめて来た隣（最後の1つだったときは前の隣） */
+		function near(r) {
+			const i = r.up.findIndex((u) => u.box.isConnected);
+			if (i === -1 || r.pop === $('#pop').hidden) return null;
+			let box = r.up[i].box;
+			for (let k = i; k >= 0; k--) {
+				const next = box.children[Math.min(r.up[k].at, box.children.length - 1)];
+				if (!next) break;
+				box = next;
+			}
+			for (; box && box !== frame && box !== r.up[i].box; box = box.parentElement) {
+				const hit = (box.matches(CAN) ? [box] : within(box)).filter(inPlay)[0];
+				if (hit) return hit;
+			}
+			return null;
+		}
+		function put(e) { putting = true; e.focus({ preventScroll: true }); putting = false; }
+		const cancel = () => { cancelAnimationFrame(due); clearTimeout(late); due = late = 0; };
+		function lost() {
+			const r = past[past.length - 1], a = sh.activeElement, d = document.activeElement;
+			if (!byKey || !r || !document.hasFocus() || UmaPc.form() !== opt.form || layerOpen()) return null;
+			if (d && d !== document.body && d !== host && d !== root) return null;   // 今の画面から借りた部品などに移っている
+			return (a && a !== $('#pop') && usable(a)) || inPlay(r.el) || (a === $('#pop') && !r.pop) ? null : r;
+		}
+		function look() {
+			due = 0;
+			const r = lost();
+			if (!r) return;
+			const e = same(r);
+			if (e) { clearTimeout(late); late = 0; put(e); return; }
+			// 描き直しが2回に分かれることがあるので、少し待ってから近い物を選ぶ
+			if (!late) late = setTimeout(() => {
+				late = 0;
+				const now = lost();
+				if (!now || sh.activeElement === $('#pop')) return;   // 別の小窓に替わったときは、その小窓の頭から
+				let to = same(now) || near(now);
+				for (let i = past.length - 2; !to && i >= 0; i--) to = same(past[i]);   // 欄ごと閉じたときは、その前に選んでいた物
+				if (to) put(to);
+			}, WAIT);
+		}
+		sh.addEventListener('focusin', (e) => {
+			if (putting) e.stopPropagation();   // 戻しただけなので、選んだときに出る説明の小窓は出さない
+			if (e.target !== $('#pop') && e.target.matches(CAN)) note(e.target);
+		}, true);
+		window.addEventListener('keydown', () => { byKey = true; const a = sh.activeElement; if (a && a !== $('#pop') && a.matches(CAN)) note(a); }, true);
+		window.addEventListener('pointerdown', () => { byKey = false; cancel(); }, true);
+		new MutationObserver(() => { if (byKey && !due && past.length) due = requestAnimationFrame(look); })
+			.observe(frame, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'open', 'class'] });
 	}
 
 	/* ---- 画面 ---- */
