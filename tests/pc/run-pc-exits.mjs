@@ -153,6 +153,110 @@ try {
 		return getComputedStyle(el).webkitTextStrokeWidth;
 	});
 	check(icons === '0px', 'UmaStar の左の帯の字に、ふちは付かない', icons);
+	// 順位表（本育成編成の「オススメの組」・因子周回）。今の画面の小窓の表と比べる
+	await page.evaluate(() => {
+		const wait = async (f) => { const t = Date.now(); while (!f()) { if (Date.now() - t > 120000) throw new Error('順位表が終わらない'); await new Promise((r) => setTimeout(r, 50)); } };
+		const num = (d) => Number(d.textContent.replace(/,/g, ''));
+		window.__rk = {
+			/** 今の小窓の順位表を読む */
+			async table(kind, sort) {
+				const { roster } = UmaPc.bridge, at = '[data-usd-el="' + (kind === 'set' ? 'setpick-modal' : 'outside-modal') + '"]', q = (x) => document.querySelector(at + ' ' + x);
+				document.querySelector('[data-usd-act="' + (kind === 'set' ? 'pick-set' : 'outside-open') + '"]').click();
+				const done = () => wait(() => q('.usd-rank-table') && !q('.usd-rank-wait') && q('.usd-rank-v td'));
+				await done();
+				if (q('[data-sort="' + sort + '"]').getAttribute('aria-pressed') !== 'true') { q('[data-sort="' + sort + '"]').click(); await done(); }
+				const t = q('.usd-rank-table'), v = [...t.querySelectorAll('.usd-rank-v')].map((r) => [...r.querySelectorAll('td')].map(num));
+				const common = [...document.querySelectorAll(at + ' .usd-rank-common [data-card-id]')].map((b) => b.dataset.cardId), sets = v[0].map(() => common.slice());
+				t.querySelectorAll('.usd-rank-card').forEach((r) => [...r.querySelectorAll('td')].forEach((d, i) => { if (d.querySelector('.usd-rank-mark')) sets[i].push(r.querySelector('[data-card-id]').dataset.cardId); }));
+				q('[data-usd-act="' + (kind === 'set' ? 'setpick-close' : 'outside-close') + '"]').click();
+				return v[0].map((k, i) => [k, v[1][i], sets[i].sort().join()]);
+			},
+			/** 出口で計算する */
+			async exit(kind, sort) {
+				const { roster, sets } = UmaPc.bridge, seen = [];
+				let st = null;
+				await (kind === 'set' ? roster.ops.rankSets : sets.ops.rankOutside)({ sort, onUpdate: (x) => { st = x; seen.push(x.ranks.length); } }).finished;
+				window.__rk.last = st;
+				return { rows: st.ranks.map((e) => [e.values.kinds, e.values.pt, e.cardIds.slice().sort().join()]), seen, done: st.done, training: st.ranks.every((e, i) => e.values.training === null && e.rank === i + 1) };
+			}
+		};
+	});
+	const rk = (kind, sort) => page.evaluate(async ([k, s]) => ({ ui: await __rk.table(k, s), ex: await __rk.exit(k, s) }), [kind, sort]);
+	for (const cond of ['空の編成', '育成ウマ娘とサポカとスキルのある編成']) {
+		await page.evaluate(async (full) => {
+			const { core, roster, sets } = UmaPc.bridge;
+			sets.ops.selectSet(''); sets.ops.resetDraft();
+			if (!full) return;
+			const X = core.screen, ids = (p, n) => Array.from({ length: n }, (x, i) => p + String(i + 1).padStart(4, '0'));
+			roster.ops.setUma(ids('uma-', 60).find((id) => X.findUma(id)));
+			const cards = ids('card-', 300).filter((id) => X.findCard(id)), pick = [];
+			for (const id of cards) { if (pick.length === 6) break; if (roster.ops.changeCards(pick.concat(id)) === '') pick.push(id); }
+			
+			await __rk.exit('factor', 'kinds');
+			sets.ops.commitAddPlan('検査', { add: __rk.last.ranks[0].result.skills.slice(0, 5).map((x) => x.skillId) });
+			window.__rk.added = sets.getCurrent().set.skillIds.length;
+			core.outside.setOptions({ count: 5 });
+		}, cond !== '空の編成');
+		if (cond !== '空の編成') check(await page.evaluate(() => __rk.added === 5 && UmaPc.bridge.roster.getRoster().cardIds.filter(Boolean).length === 6 && !!UmaPc.bridge.roster.getRoster().umaId), '順位表：試す編成に、育成ウマ娘・サポカ6枚・スキル5つが入っている');
+		for (const sort of ['kinds', 'pt']) for (const kind of ['set', 'factor']) {
+			const x = await rk(kind, sort), name = '順位表：' + (kind === 'set' ? 'オススメの組' : '因子周回') + '・' + (sort === 'pt' ? 'Pt順' : '種類数順') + '・' + cond;
+			check(x.ui.length === 5 && same(x.ui, x.ex.rows), name + 'が、今の画面の表と同じ', x);
+			check(same(x.ex.seen, [1, 2, 3, 4, 5]) && x.ex.done && x.ex.training, name + '：1組ずつ届く', x.ex);
+		}
+	}
+	const cx = await page.evaluate(async () => {
+		const { roster, sets } = UmaPc.bridge, out = [];
+		for (const f of [roster.ops.rankSets, sets.ops.rankOutside]) {
+			let n = 0;
+			const h = f({ onUpdate: () => { n++; if (n === 2) h.cancel(); } });
+			await h.finished; await new Promise((r) => setTimeout(r, 300)); out.push(n);
+			let m = 0; const g = f({ onUpdate: () => { m++; } }); g.cancel(); await g.finished; out.push(m);
+		}
+		return out;
+	});
+	check(same(cx, [2, 0, 2, 0]), '順位表：取りやめると、それからは届かない', cx);
+	const ap = await page.evaluate(async () => {
+		const { core, roster, sets } = UmaPc.bridge, out = {}, now = () => { const r = roster.getRoster(); return JSON.stringify([r.cardIds, Object.entries(r.eventChoices || {}).sort()]); };
+		sets.ops.resetDraft();
+		await __rk.exit('set', 'kinds');
+		const e = __rk.last.ranks[1], before = now(), n0 = core.undoCount();
+		out.ok = [roster.ops.applySet(e), core.undoCount() - n0, roster.getRoster().cardIds.slice().sort().join() === e.cardIds.slice().sort().join()];
+		const choices = roster.getRoster().eventChoices || {}, key = Object.keys(choices).sort()[0], after = now();
+		out.choices = Object.keys(choices).length;
+		const taken = new Set(core.screen.visiblePartOf(roster.getRoster(), core.screen.rosterSkillResultOf(roster.getRoster())).takenIds);
+		out.kinds = [core.countSkillKinds(e.result.skills.concat(e.result.golds).map((s) => s.skillId).filter((id) => taken.has(id))), e.values.kinds];
+		out.back = [core.performUndo(), now() === before];
+		roster.ops.applySet(e); out.again = now() === after;
+		if (key) {
+			const mine = choices[key] === 0 ? 1 : 0;
+			roster.ops.setEventChoice(key, mine); out.set = (roster.getRoster().eventChoices || {})[key] === mine;
+			roster.ops.applySet(e); out.mine = (roster.getRoster().eventChoices || {})[key] === mine;
+		}
+		out.bad = [roster.ops.applySet(null), roster.ops.applySet({ result: { ok: false } })];
+		return out;
+	});
+	check(same(ap.ok, [true, 1, true]) && ap.choices > 0 && ap.again, 'オススメの組：サポカと選択肢が入り、「元に戻す」は1回ぶん', ap);
+	check(ap.kinds[0] === ap.kinds[1], 'オススメの組：入れたあとに①で得られる数が、順位表と同じ', ap.kinds);
+	check(same(ap.back, [true, true]), 'オススメの組：元に戻すと、サポカも選択肢も戻る', ap.back);
+	check(ap.set && ap.mine, 'オススメの組：選んであった選択肢は変えない', ap);
+	check(same(ap.bad, [false, false]), 'オススメの組：結果の無いものは入れない', ap.bad);
+	const af = await page.evaluate(async () => {
+		const { core, sets } = UmaPc.bridge, O = core.outside, out = {}, now = () => JSON.stringify([sets.getCurrent().set.skillIds || [], O.getOptions().cards]);
+		await __rk.exit('factor', 'kinds');
+		const e = __rk.last.ranks[2], before = now(), ids = sets.ops.selectOutsideRank(e, __rk.last.none);
+		out.held = O.heldProblem().result === e.result;
+		out.ids = [ids.length, e.result.skills.filter((s) => !s.added).length];
+		out.added = sets.ops.addOutsideRank(e, ids).length;
+		out.cards = O.getOptions().cards.slice().sort().join() === e.cardIds.slice().sort().join();
+		out.back = [core.performUndo(), now() === before];
+		out.pins = [sets.ops.pinsSurvive({ count: 4 })];
+		O.setOptions({ skillPins: [ids[0]] }); out.pins.push(sets.ops.pinsSurvive({ count: 5 })); O.setOptions({ skillPins: [] });
+		return out;
+	});
+	check(af.held && af.ids[0] > 0 && af.ids[0] === af.ids[1] && af.added === af.ids[0] && af.cards, '因子周回の順位：選んだ組のスキルとカードが入る', af);
+	check(same(af.back, [true, true]), '因子周回の順位：元に戻すと1回で戻る', af.back);
+	check(same(af.pins, [true, true]), '因子周回の順位：ピンが残るかを聞ける', af.pins);
+
 	// 左の帯の、ページだけのボタン（rail）
 	await page.evaluate(() => { const S = UmaPc.shells.pc; window.__hit = []; window.__rail = (o) => S.rail([{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', onClick: () => __hit.push('still') }, Object.assign({ id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む（βテスト）', onClick: () => __hit.push('video') }, o)]); });
 	const railNow = () => page.evaluate(() => { const S = UmaPc.shells.pc, q = (s) => S.root.querySelector(s), r = (e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }; return { hidden: q('#rail').hidden, btn: [...S.root.querySelectorAll('#rail button')].map(r), hr: q('#rail hr') && r(q('#rail hr')), deck: r(q('.u-rail a:nth-of-type(3)')), news: r(q('[data-pc=news]')) }; });
