@@ -1,14 +1,19 @@
 // T438 の検査。UmaStar の順位表（本育成編成の「オススメの組」と、因子周回の「オススメサポ」）。
 // 確かめること: 1位〜5位の並び（同じ種類数は Pt の高い順・Pt の順は同じ Pt なら種類数の多い順）・どの2組も2枚以上違う・
 // 選んだ順位の組が①に入り「元に戻す」で戻る・育成ウマ娘と同じキャラクターのサポカは出ない・因子周回で順位を選ぶと下の合計がその組になる。
-// 壊して NG になることの確かめ: 環境変数 T438_BREAK=tie（同じ種類数を Pt の低い順にする）／apply（①に入れない）を付けて回す。
+// T466: 「この組を入れる」で順位表が数えた選択肢も入り、①の数が順位表と合う。利用者が選んでいた選択肢は変えず、「元に戻す」1回で全部戻る。
+// 壊して NG になることの確かめ: 環境変数 T438_BREAK=tie（同じ種類数を Pt の低い順にする）／apply（①に入れない）／choices（選択肢を入れない）／keep（利用者の選択も上書きする）を付けて回す。
 // run-smoke.mjs の末尾から register438() で呼ばれる。
 const EMPTY = { schemaVersion: 7, records: [], customSkills: [], templates: [], rosters: [] };
 const CORE = 'js/uma-skill-deck-core.js';
 const BREAKS = {
 	tie: ['kind(id) * OUTSIDE_TIE_UNIT + price(id)', 'kind(id) * OUTSIDE_TIE_UNIT + (100000 - price(id))'],
-	apply: ['u.host.apply(ids);', 'void ids;']
+	apply: ['u.host.apply(r);', 'void r;'],
+	choices: ['Object.assign({}, before, written)', 'Object.assign({}, before)'],
+	keep: ['&& kept.has(', '&& false && kept.has(']
 };
+/* 検査が①の数え方をそのまま呼ぶための出口（検査のときだけ足す） */
+const EXPOSE = 'global.__t466 = { computeRosterSkills, visiblePartOf, filterPredicateOf, countSkillKinds, outsideSolve };\n';
 const P = '[data-usd-el="setpick-modal"]';
 const M = '[data-usd-el="outside-modal"]';
 
@@ -23,13 +28,16 @@ export async function register438(env) {
 	const openSp = async (width) => {
 		const sp = await openPage(browser, base, 'special.html', { width, height: 850 }, EMPTY);
 		const br = BREAKS[process.env.T438_BREAK];
-		if (br) {
-			await sp.page.route('**/' + CORE + '*', (route) => {
-				const src = fs.readFileSync(path.join(REPO_ROOT, CORE), 'utf8').replace(/\r\n/g, '\n');
+		await sp.page.route('**/' + CORE + '*', (route) => {
+			let src = fs.readFileSync(path.join(REPO_ROOT, CORE), 'utf8').replace(/\r\n/g, '\n');
+			if (br) {
 				if (!src.includes(br[0])) throw new Error('壊す所が無い: ' + br[0]);
-				return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: src.replace(br[0], br[1]) });
-			});
-		}
+				src = src.replace(br[0], br[1]);
+			}
+			const at = src.indexOf('global.UmaSkillDeckCore = {');
+			if (at < 0) throw new Error('出口を足す所が無い');
+			return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: src.slice(0, at) + EXPOSE + src.slice(at) });
+		});
 		/* ①「本育成編成」のタブで開く（openPage は②を開く状態にする） */
 		await sp.page.evaluate(() => localStorage.setItem('umaSkillDeck:stepTab', '0'));
 		await sp.page.reload();
@@ -79,6 +87,58 @@ export async function register438(env) {
 			assert(sp.errors.length === 0, tag + 'コンソールのエラー0', sp.errors.slice(0, 3));
 			await sp.ctx.close();
 		}
+	});
+
+	/** ①の下書きの今の中身で、skillIds のうち①が得るものを数える（①の計算をそのまま呼ぶ） */
+	const kindsInRoster = (page, ids) => page.evaluate((want) => {
+		const T = window.__t466, r = JSON.parse(localStorage.getItem('umaSkillDeck:draftRoster:special'));
+		const res = T.computeRosterSkills(r, { eventChoices: r.eventChoices || {}, autoChoose: true, isWanted: T.filterPredicateOf(r) });
+		const taken = new Set(T.visiblePartOf(r, res).takenIds);
+		return T.countSkillKinds(want.filter((id) => taken.has(id)));
+	}, ids);
+	const choicesOf = async (page) => ((await draft(page)) || {}).eventChoices || {};
+	const sortedJson = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+	const applyFirst = async (page) => {
+		await page.click('[data-usd-act="pick-set"]'); await done(page, P);
+		const first = (await readRanks(page, P))[0];
+		await page.click(P + ' [data-usd-act="setpick-apply"]');
+		return first;
+	};
+
+	await block('T466 「この組を入れる」: ①の数が順位表と合う・利用者が選んだ選択肢は変えない・「元に戻す」1回で全部戻る', async () => {
+		const sp = await openSp(375), page = sp.page;
+		/* ①が数える集まりは、順位表の1位の6枚から得るスキル。順位表の種類数と合うかを、①の計算で数え直す */
+		const first = await applyFirst(page);
+		/* 順位表が数えたスキルは、同じ条件で計算し直して取る */
+		const tableIds = await page.evaluate(async () => {
+			const none = { umaId: '', cardIds: [null, null, null, null, null, null], outsideOptions: { count: 6, exclude: {}, positionIncluded: false } };
+			const r = await window.__t466.outsideSolve({ roster: none, addedSkillIds: [], pinSkillIds: [], noLowHint: true, sortBy: 'rosterKinds', pricePercent: 0 });
+			return Array.from(new Set(r.cards.flatMap((c) => c.skillIds.concat(c.goldIds))));
+		});
+		const written = await choicesOf(page);
+		assert(Object.keys(written).length > 0, 'T466: 順位表が数えた選択肢が①に入る', written);
+		const after = await kindsInRoster(page, tableIds);
+		assert(after === first.kinds, 'T466: ①で数える種類数が、順位表の種類数と合う', { table: first.kinds, roster: after });
+		await page.getByRole('button', { name: /元に戻す/ }).first().click();
+		assert((await cardsOf(page)) === '' && sortedJson(await choicesOf(page)) === '[]', 'T466: 「元に戻す」1回で、カードも選択肢も前に戻る', { cards: await cardsOf(page), choices: await choicesOf(page) });
+		/* もう一度入れて、利用者が1つ選び直したことにする */
+		await applyFirst(page);
+		const key = Object.keys(await choicesOf(page)).sort()[0];
+		await page.evaluate((k) => {
+			const at = 'umaSkillDeck:draftRoster:special', r = JSON.parse(localStorage.getItem(at));
+			r.eventChoices[k] = r.eventChoices[k] === 0 ? 1 : 0;
+			localStorage.setItem(at, JSON.stringify(r));
+		}, key);
+		await page.reload();
+		await page.waitForFunction(() => !!document.querySelector('[data-usd-act="pick-set"]'));
+		await closeNotice(page);
+		const mine = await choicesOf(page), mineCards = await cardsOf(page);
+		await applyFirst(page);
+		assert((await choicesOf(page))[key] === mine[key], 'T466: 前から入っているカードで利用者が選んだ選択肢は変えない', { key, mine: mine[key], now: (await choicesOf(page))[key] });
+		await page.getByRole('button', { name: /元に戻す/ }).first().click();
+		assert((await cardsOf(page)) === mineCards && sortedJson(await choicesOf(page)) === sortedJson(mine), 'T466: 入れ直しても「元に戻す」で利用者の状態に戻る', await choicesOf(page));
+		assert(sp.errors.length === 0, 'T466: コンソールのエラー0', sp.errors.slice(0, 3));
+		await sp.ctx.close();
 	});
 
 	await block('T438 「オススメの組」は育成ウマ娘と同じキャラクターのサポカを出さない／因子周回の順位を選ぶと下の合計がその組になる', async () => {
