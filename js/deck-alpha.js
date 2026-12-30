@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-30d';
+	const DECK_ALPHA_JS_VERSION = '2026-12-30e';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -98,7 +98,7 @@
 		openSheet('<h2 id="sheetTitle">' + who + '衣装を修正<span class="sub">' + K.esc(K.fullName(cur)) + '</span></h2>' +
 			'<input class="txt" id="cosQ" type="search" placeholder="二つ名かキャラ名で探す" aria-label="二つ名かキャラ名で探す" autocomplete="off" />' +
 			'<div class="list" id="cosList"></div><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '#cosQ');
-		bindCostumeSearch(cur, (uma) => { target.uma = uma; saveParents([p]); rebuild(); back(); renderAll(); });
+		bindCostumeSearch(cur, (uma) => { K.touch(S.doc, p); target.uma = uma; saveParents([p]); rebuild(); back(); renderAll(); });
 		bindClose();
 	}
 	/** 読み取り要確認の欄と「衣装を修正」。「Deck (αテスト)に登録する」で登録した親（check がある）だけに出す */
@@ -647,9 +647,9 @@
 		};
 		const un = inn.querySelector('[data-undo]'); if (un) un.onclick = undoRegistration;
 		inn.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { const k2 = b.dataset.pick, o = k2 === 'A' ? 'B' : 'A'; if (S[o] === p.id) S[o] = null; S[k2] = p.id; closeSheet(); renderAll(); }; });
-		inn.querySelectorAll('[data-set]').forEach((b) => { b.onclick = () => { const id = b.dataset.set; const a = p.sets || (p.sets = []); const i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.push(id); b.setAttribute('aria-pressed', i < 0); saveParents([p]); rebuild(); renderAll(); }; });
-		inn.querySelectorAll('[data-style]').forEach((b) => { b.onclick = () => { const v = b.dataset.style; const a = p.tags.style || (p.tags.style = []); const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); b.setAttribute('aria-pressed', i < 0); saveParents([p]); rebuild(); renderAll(); }; });
-		inn.querySelectorAll('[data-owner]').forEach((b) => { b.onclick = () => { p.owner = b.dataset.owner; inn.querySelectorAll('[data-owner]').forEach((x) => x.setAttribute('aria-pressed', x === b)); saveParents([p]); rebuild(); renderAll(); }; });
+		inn.querySelectorAll('[data-set]').forEach((b) => { b.onclick = () => { K.touch(S.doc, p); const id = b.dataset.set; const a = p.sets || (p.sets = []); const i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.push(id); b.setAttribute('aria-pressed', i < 0); saveParents([p]); rebuild(); renderAll(); }; });
+		inn.querySelectorAll('[data-style]').forEach((b) => { b.onclick = () => { K.touch(S.doc, p); const v = b.dataset.style; const a = p.tags.style || (p.tags.style = []); const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); b.setAttribute('aria-pressed', i < 0); saveParents([p]); rebuild(); renderAll(); }; });
+		inn.querySelectorAll('[data-owner]').forEach((b) => { b.onclick = () => { K.touch(S.doc, p); p.owner = b.dataset.owner; inn.querySelectorAll('[data-owner]').forEach((x) => x.setAttribute('aria-pressed', x === b)); saveParents([p]); rebuild(); renderAll(); }; });
 		inn.querySelectorAll('[data-det]').forEach((b) => { b.onclick = () => nav(() => memberOrLinked(p, +b.dataset.det)); });
 		inn.querySelector('[data-del]').onclick = () => nav(() => confirmDelete(p));
 		bindClose();
@@ -673,7 +673,7 @@
 		const body = deps.length ? '<div class="warnbox">' + deps.length + '人の祖になっています。消しても祖の中身は残りますが、祖の親の赤因子は分からなくなります。</div>' + depList : '<p class="small muted">この親を消します。元に戻せません。</p>';
 		openSheet('<h2 id="sheetTitle">消す<span class="sub">' + K.esc(nameOf(p)) + ' ' + M.codeFull(p) + '</span></h2>' + body +
 			'<div class="acts"><button class="btn danger" type="button" data-go>消す</button><button class="btn" type="button" data-close>やめる</button></div>', '[data-close]');
-		$('#sheetIn [data-go]').onclick = async () => { const before = JSON.parse(JSON.stringify(S.doc)), r = K.removeParent(S.doc, p.id); try { await K.store.commit({ del: [p.id], put: r.changed }); } catch (e) { await backToSaved(before); toast('消せませんでした'); return; } if (S.A === p.id) S.A = null; if (S.B === p.id) S.B = null; closeSheet(); rebuild(); renderAll(); toast('消しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : '')); };
+		$('#sheetIn [data-go]').onclick = async () => { const before = JSON.parse(JSON.stringify(S.doc)), gone = K.bury(S.doc, p), r = K.removeParent(S.doc, p.id); try { await K.store.commit({ del: [p.id], put: r.changed, gone }); } catch (e) { await backToSaved(before); toast('消せませんでした'); return; } if (S.A === p.id) S.A = null; if (S.B === p.id) S.B = null; closeSheet(); rebuild(); renderAll(); toast('消しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : '')); };
 		bindClose();
 	}
 	function skillSheet(s) {
@@ -1249,6 +1249,8 @@
 	}
 	/** バックアップで置き換える。知らせの「元に戻す」で、置き換える前のデータと選択に戻せる */
 	async function replaceWith(doc) {
+		// 消した親の記録は端末のもので、バックアップには入っていないので引き継ぐ
+		if (S.doc.gone) doc.gone = S.doc.gone;
 		const before = { doc: await savedNow(), A: S.A, B: S.B, cur: S.settings.cur, memo: Object.assign({}, memo), view: S.settings.view };
 		try { await K.store.replaceAll(doc); } catch (e) { toast('保存できませんでした'); return; }
 		S.doc = await savedNow(); await runArchive();
@@ -1285,11 +1287,13 @@
 			$('#sheetIn [data-add]').onclick = async () => {
 				const before = JSON.parse(JSON.stringify(S.doc));
 				// すでにいる同じ親は足さず、バックアップの側だけが入っているセットに、いる方の親を入れる（その親を祖に紐づけた親は、いる方の親に付け替える）。新しい id は、どちらのデータでも使っていない番号から
-				const have = new Set(S.doc.parents.map((p) => p.id)), mine = new Map(S.doc.parents.map((p) => [parentBody(p, S.doc.parents), p])), joined = new Set();
+				const have = new Set(S.doc.parents.map((p) => p.id)), marks = new Set(S.doc.parents.filter((p) => p.mark).map((p) => p.mark.id)), mine = new Map(S.doc.parents.map((p) => [parentBody(p, S.doc.parents), p])), joined = new Set();
 				let next = Math.max(S.doc.next, doc.next, ...S.doc.parents.concat(doc.parents).map((p) => (+String(p.id).replace(/^p/, '') || 0) + 1)); const map = {}; const add = [];
 				doc.parents.forEach((p) => {
-					const same = mine.get(parentBody(p, doc.parents)); if (same) { map[p.id] = same.id; const more = (p.sets || []).filter((id) => !(same.sets || []).includes(id)); if (more.length) { same.sets = (same.sets || []).concat(more); joined.add(same); } return; }
-					const q = JSON.parse(JSON.stringify(p)); if (have.has(q.id)) { map[p.id] = 'p' + next; q.id = 'p' + next; next++; } add.push(q);
+					const same = mine.get(parentBody(p, doc.parents)); if (same) { map[p.id] = same.id; if (!same.mark && p.mark && !marks.has(p.mark.id)) { same.mark = p.mark; marks.add(p.mark.id); joined.add(same); } const more = (p.sets || []).filter((id) => !(same.sets || []).includes(id)); if (more.length) { K.touch(S.doc, same); same.sets = (same.sets || []).concat(more); joined.add(same); } return; }
+					const q = JSON.parse(JSON.stringify(p)); if (have.has(q.id)) { map[p.id] = 'p' + next; q.id = 'p' + next; next++; }
+					if (q.mark && marks.has(q.mark.id)) q.mark = Object.assign(K.newMark(), { at: q.mark.at }); // 同じ親を直す前の控え。1つの端末に同じ印の親を2人作らない
+					add.push(q);
 				});
 				add.forEach((q) => { (q.gp || []).forEach((g) => { if (g.link && map[g.link]) g.link = map[g.link]; }); });
 				// セットは同じ id なら一覧を OR でまとめる（区別は読み込んだ側の回をそのまま使わず、今のセットの回に揃える）

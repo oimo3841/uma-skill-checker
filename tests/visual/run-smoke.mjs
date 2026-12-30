@@ -210,6 +210,7 @@ import { register231 } from './blocks-231.mjs';
 import { register427 } from './blocks-427.mjs';
 import { register433 } from './blocks-433.mjs';
 import { register449 } from './blocks-449.mjs';
+import { register460 } from './blocks-460.mjs';
 import { register438 } from './blocks-438.mjs';
 import { register242 } from './blocks-242.mjs';
 import { register245 } from './blocks-245.mjs';
@@ -15655,6 +15656,8 @@ await register438({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 
 // T449: 読めた因子を全部残す・②が空でも読む・照合結果の表を戻す。tests/visual/blocks-449.mjs
 await register449({ block, assert, browser, base, openPage, USER_DATA, TEMPLATE_ID });
+// T460: 端末をまたいで同じ親と分かる印・消した記録。tests/visual/blocks-460.mjs
+await register460({ block, assert, browser, base });
 
 await browser.close();
 await close();

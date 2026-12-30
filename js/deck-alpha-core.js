@@ -15,13 +15,15 @@
  *     sheet: { id の無い因子の名前（レース因子など）: ★ }。祖にも付く。
  *     read: { v:1, ids:'1-445 ex-0531 ap-turf …', sheet?:true }（読んだスキル・因子の範囲。祖にも付く）。範囲に入っていて skills・genes に無い id は「持っていない」。
  *       範囲の外の id と、read の無い親・祖が持っていない id は「読んだかどうか分からない」（wasRead が null）。read の無い親に後から補わない。sheet: true は id の無い因子も読んだ印。
+ *     mark: { id: 乱数, at: 直した日時, was?: 印を付ける前の中身（contentKey） }（端末をまたいで同じ親と分かる印。新しく登録したときと、親を直したとき〔touch〕に付ける。印の無い親にまとめて付けない。祖には付けない）。
  *     check: { blue?: true, red?: true }（画像にあったのに種類が読めなかった青赤）。「Deck (αテスト)に登録する」で登録した親だけに付く。
+ *   gone: [{ id?: 消した親の mark.id, key: 消した親の contentKey, at }]（消した親の記録。文書の頭〔meta の doc〕にだけ持ち、書き出しのファイルには入れない）。今いる親と同じ id・key の記録は、消していない扱い。
  *   直前の登録を取り消すための控えは meta の 'undo'（3日。書き出しのファイルには入れない）。
  * ? の付いた項目は無くてよい。無いデータも正しいので、読み込み時に補わない・移行しない。書き出しのファイルは2つの表で1つ（tool:'star'）。
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2026-12-30b';
+	const DECK_ALPHA_CORE_VERSION = '2026-12-30c';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;
@@ -221,10 +223,11 @@
 		clear() { return tx(['parents', 'meta'], 'readwrite', (t) => { t.objectStore('parents').clear(); t.objectStore('meta').delete('doc'); t.objectStore('meta').delete(UNDO_KEY); }); },
 		/** 親の書き込み・削除と meta を1つのトランザクションで（途中で失敗したら何も変わらない） */
 		commit(c) {
-			const put = c.put || [];
+			const put = c.put || [];   // c.gone … 消した親の記録。保存してある文書の頭に足す（頭のほかの中身は変えない）
 			return tx(['parents', 'meta'], 'readwrite', (t) => {
 				const s = t.objectStore('parents'), m = t.objectStore('meta');
 				put.forEach((p) => s.put(p)); (c.del || []).forEach((id) => s.delete(id));
+				if (c.gone) { const q = m.get('doc'); q.onsuccess = () => { const h = q.result ? q.result.value : docHead(emptyDoc()); h.gone = addGone(h.gone, c.gone); m.put({ key: 'doc', value: h }); }; }
 				Object.keys(c.meta || {}).forEach((key) => { if (c.meta[key] == null) m.delete(key); else m.put({ key, value: c.meta[key] }); });
 			}).then((r) => (put.length ? persistOnce(r) : r));
 		},
@@ -236,7 +239,7 @@
 		if (!persistAsked) { persistAsked = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 使えない環境では何もしない */ } }
 		return r;
 	}
-	function docHead(doc) { const h = { schema: doc.schema, next: doc.next, sets: doc.sets, plans: doc.plans, data: doc.data }; if (doc.none) h.none = doc.none; if (doc.exam) h.exam = doc.exam; if (doc.norace) h.norace = doc.norace; return h; }
+	function docHead(doc) { const h = { schema: doc.schema, next: doc.next, sets: doc.sets, plans: doc.plans, data: doc.data }; if (doc.none) h.none = doc.none; if (doc.exam) h.exam = doc.exam; if (doc.norace) h.norace = doc.norace; if (doc.gone && doc.gone.length) h.gone = doc.gone; return h; }
 
 	/* ---------- 設定（表示の状態。データの文書とは別に meta の settings に持つ） ---------- */
 	const DEFAULT_SETTINGS = { theme: 'auto', gp: true, th: 1, geneRows: true, lastExport: null, cur: 'none', mode: 'star', colMax: true, colEff: true };
@@ -246,7 +249,7 @@
 	function assemble(loaded) {
 		const head = loaded.meta.doc || null;
 		const doc = emptyDoc(); doc.parents = loaded.parents.slice();
-		if (head) { doc.schema = head.schema || SCHEMA; doc.next = head.next || 1; doc.sets = head.sets || []; doc.plans = head.plans || {}; doc.data = head.data || D.versions; const nn = cleanNone(head.none); if (nn) doc.none = nn; const ne = cleanExam(head.exam); if (ne) doc.exam = ne; const nr = cleanNoRace(head.norace); if (nr) doc.norace = nr; }
+		if (head) { doc.schema = head.schema || SCHEMA; doc.next = head.next || 1; doc.sets = head.sets || []; doc.plans = head.plans || {}; doc.data = head.data || D.versions; const nn = cleanNone(head.none); if (nn) doc.none = nn; const ne = cleanExam(head.exam); if (ne) doc.exam = ne; const nr = cleanNoRace(head.norace); if (nr) doc.norace = nr; if (Array.isArray(head.gone) && head.gone.length) doc.gone = head.gone; }
 		doc.parents.sort((a, b) => numId(a.id) - numId(b.id));
 		return doc;
 	}
@@ -437,13 +440,49 @@
 	}
 	function daysSince(iso) { if (!iso) return null; const t = new Date(iso).getTime(); if (!isFinite(t)) return null; return Math.floor((Date.now() - t) / 86400000); }
 
+	/* ---------- 端末をまたいで同じ親と分かる印 ---------- */
+	/** 印。乱数だけで作り、端末・人・登録した順番が分かるものは入れない */
+	function newMark() { const b = crypto.getRandomValues(new Uint8Array(12)); return { id: Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''), at: new Date().toISOString() }; }
+	/** 保存データに残る値なので、作り方を変えると、前に付けた印と比べられなくなる */
+	function hashText(s) {
+		const one = (a, b) => {
+			for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+			a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+			return (b >>> 0).toString(36) + (a >>> 0).toString(36);
+		};
+		return one(0xdeadbeef, 0x41c6ce57) + one(0x9e3779b9, 0x7f4a7c15);
+	}
+	/** 親の中身（本人と祖の衣装・因子）を短い字にしたもの。id・登録日・持ち主・セットは入れない。直したことのある親は、印を付ける前の中身（was）を返すので、直していない端末の同じ親と比べられる */
+	function contentKey(doc, p) {
+		if (p.mark && p.mark.was) return p.mark.was;
+		const sorted = (o) => Object.keys(o || {}).sort().map((k) => [k, o[k]]);
+		const own = (q) => (q.mark && q.mark.was ? q.mark.was.split('-')[0] : hashText(JSON.stringify([q.uma || null, q.blue || null, q.red || null, q.green == null ? null : q.green, sorted(q.skills), sorted(q.genes), sorted(q.sheet)])));
+		return [p].concat((p.gp || []).map((g) => (g.link ? doc.parents.find((x) => x.id === g.link) || {} : g))).map(own).join('-');
+	}
+	/** 親を直す前に呼ぶ。印の日時を今にする（時計が戻っていても前より後にする）。印の無い親には、直す前の中身を控えて印を付ける */
+	function touch(doc, p) {
+		if (!p.mark) { p.mark = Object.assign(newMark(), { was: contentKey(doc, p) }); return; }
+		p.mark = Object.assign({}, p.mark, { at: new Date(Math.max(Date.now(), (Date.parse(p.mark.at) || 0) + 1)).toISOString() });
+	}
+	const GONE_MAX = 1000;
+	function addGone(list, rec) { return (list || []).concat(rec).slice(-GONE_MAX); }
+	/** 親を消す前に呼ぶ。消した記録を文書に足して返す */
+	function bury(doc, p) {
+		const rec = Object.assign(p.mark ? { id: p.mark.id } : {}, { key: contentKey(doc, p), at: new Date().toISOString() });
+		doc.gone = addGone(doc.gone, rec);
+		return rec;
+	}
+
 	/* ---------- 親を消す（紐づいている祖には中身を写してから消す） ---------- */
 	function dependents(doc, id) { return doc.parents.filter((p) => (p.gp || []).some((g) => g.link === id)); }
 	function removeParent(doc, id) {
 		const deps = dependents(doc, id);
 		const src = doc.parents.find((p) => p.id === id); if (!src) return { changed: [] };
 		const changed = [];
+		const keys = deps.map((p) => contentKey(doc, p));
 		deps.forEach((p) => { p.gp = p.gp.map((g) => g.link === id ? Object.assign({ uma: src.uma, blue: src.blue, red: src.red, green: src.green, skills: src.skills, genes: src.genes }, src.sheet ? { sheet: src.sheet } : {}, src.read ? { read: src.read } : {}) : g); changed.push(p); });
+		// 写しにすると中身の比べが変わる親（紐づけた先を直してあった）は、写す前の中身を控えておく
+		deps.forEach((p, i) => { if (!p.mark && contentKey(doc, p) !== keys[i]) p.mark = Object.assign(newMark(), { was: keys[i] }); });
 		doc.parents = doc.parents.filter((p) => p.id !== id);
 		return { changed };
 	}
@@ -462,8 +501,8 @@
 		if (!u || (id && u.id !== id)) return false;
 		const loaded = await store.load(); const doc = assemble(loaded);
 		const del = [], put = new Map();
-		u.added.forEach((pid) => { if (!doc.parents.some((p) => p.id === pid)) return; removeParent(doc, pid).changed.forEach((p) => put.set(p.id, p)); del.push(pid); put.delete(pid); });
-		u.before.forEach((old) => { const i = doc.parents.findIndex((p) => p.id === old.id); if (i < 0) return; doc.parents[i] = old; put.set(old.id, old); });
+		u.added.forEach((pid) => { const x = doc.parents.find((p) => p.id === pid); if (!x) return; bury(doc, x); removeParent(doc, pid).changed.forEach((p) => put.set(p.id, p)); del.push(pid); put.delete(pid); });
+		u.before.forEach((old) => { const i = doc.parents.findIndex((p) => p.id === old.id); if (i < 0) return; const mark = doc.parents[i].mark || old.mark; doc.parents[i] = old; if (mark) { old.mark = mark; touch(doc, old); } put.set(old.id, old); });
 		u.lists.forEach(({ key, prev }) => {
 			if (key === 'exam' || key === 'norace' || key === 'none') { if (prev) doc[key] = prev; else delete doc[key]; return; }
 			const i = doc.sets.findIndex((s) => s.id === key); if (i < 0) return;
@@ -507,6 +546,6 @@
 	}
 
 	window.DeckAlpha = { VERSION: DECK_ALPHA_CORE_VERSION, D, SK, GENES, COS, UNIQ, RACES, BLUE, RED, DIST, STYLE, SURF, CAT, PHASE, GENE_KEY, ARC, ARC_ORDER, POS, skill, costume, fullName, charaName, shortName, uniqName, starText, blueText, redText,
-		raceDateText, raceShortText, activeRaces, setCond, setName, setShort, newRaceSet, newArcSet, newNoneList, newNoRaceList, newExamList, inNoneList, inExamTable, wasRead, joinRead, defaultList, EFF: D.efficiency, sendsKind, addSend, oldOnly, archiveEnded, findSet, orderedSets, setListHtml,
+		raceDateText, raceShortText, activeRaces, setCond, setName, setShort, newRaceSet, newArcSet, newNoneList, newNoRaceList, newExamList, inNoneList, inExamTable, wasRead, joinRead, newMark, contentKey, touch, bury, defaultList, EFF: D.efficiency, sendsKind, addSend, oldOnly, archiveEnded, findSet, orderedSets, setListHtml,
 		store, DEFAULT_SETTINGS, emptyDoc, assemble, makeModel, emptyPlan, planFull, planMatch, findPairs, recommendB, matchCandidates, UNDO_KEY, REV_KEY, bumpRev, lastUndo, undoLast, checkReasons, docHead, buildExport, exportFileName, parseImport, migrate1to2, daysSince, dependents, removeParent, isDark, applyTheme, esc, setPos };
 })();

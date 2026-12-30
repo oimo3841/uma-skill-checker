@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_JS_VERSION = '2026-12-30a';
+	const DECK_ALPHA_SEND_JS_VERSION = '2026-12-30b';
 	const K = window.DeckAlpha;
 	const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
@@ -97,7 +97,9 @@
 			const q = p.link && p.read && p.link !== main.link ? doc.parents.find((x) => x.id === p.link) : null;
 			if (!q || p.linkMode !== 'auto') return;
 			const prev = clone(q);
-			if (fillMember(q, member(p)) && !filled.includes(q)) { filled.push(q); undo.before.push(prev); }
+			if (!fillMember(clone(q), member(p))) return;
+			K.touch(doc, q); fillMember(q, member(p));
+			if (!filled.includes(q)) { filled.push(q); undo.before.push(prev); }
 		});
 		const gp = o.scope === 'fam' ? ps.slice(1).map((p) => (p.link ? { link: p.link } : member(p))) : [];
 		let parent;
@@ -105,6 +107,7 @@
 		if (main.link) {
 			parent = doc.parents.find((x) => x.id === main.link);
 			undo.before.push(clone(parent));
+			K.touch(doc, parent);
 			mergeMember(parent, member(main));
 			if (gp.length) parent.gp = gp.map((g) => { if (g.link) return g; const e = (parent.gp || []).find((x) => !x.link && x.uma && x.uma === g.uma); if (!e) return g; const c = clone(e); mergeMember(c, g); return c; });
 			const qs = parent.sets || (parent.sets = []); if (set && !qs.includes(set.id)) qs.push(set.id);
@@ -118,7 +121,7 @@
 			}
 		} else {
 			const id = 'p' + doc.next; doc.next++;
-			parent = Object.assign({ id, date, no, owner: o.owner, sets: set ? [set.id] : [], tags: { style: o.styles.slice() }, gp }, member(main));
+			parent = Object.assign({ id, date, no, owner: o.owner, sets: set ? [set.id] : [], tags: { style: o.styles.slice() }, gp }, member(main), { mark: K.newMark() });
 			// 画面で確かめずに登録した親の印（画像にあったのに種類が読めなかった青赤を覚える）
 			if (o.check) parent.check = Object.assign({}, main.blue && !main.blue[0] ? { blue: true } : {}, main.red && !main.red[0] ? { red: true } : {});
 			// Deck を開いたときに、送り先のセットを選んだ状態にする
@@ -159,6 +162,7 @@
 		const { doc } = await loadDoc();
 		const p = doc.parents.find((x) => x.id === parentId);
 		if (!p) return false;
+		K.touch(doc, p);
 		p.owner = owner;
 		await K.store.putParents([p]);
 		K.bumpRev();
