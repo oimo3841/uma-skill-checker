@@ -47,7 +47,7 @@
 		document.head.append(h('style', { id: 'us-lent-style' }, '[data-pc-lent="set"][slot] [data-stitch-block]{background:none!important;border-color:transparent!important}'));
 		/* 本育成結果・因子選択の小さい画は、枠を描いたあとから src に入る。部品の見張りは src を見ていないので、ここで知らせる */
 		const pics = new MutationObserver(() => model.changed());
-		['skillres-wrap', 'fsel-wrap'].forEach((id) => { const el = document.getElementById(id); if (el) pics.observe(el, { subtree: true, attributes: true, attributeFilter: ['src'] }); });
+		['skillres-wrap', 'fsel-wrap', 'stitch-result-content'].forEach((id) => { const el = document.getElementById(id); if (el) pics.observe(el, { subtree: true, attributes: true, attributeFilter: ['src'] }); });
 		const run = model.run;
 		model.run = async function (withStitch) {
 			await run(withStitch);
@@ -55,6 +55,12 @@
 			update();
 		};
 		const runBox = kit.runBox(foot, model);
+		/* 静止画の結合画像にも「色を付ける」を出す。開いて閉じるのは今のページの画面 */
+		const stitches = model.stitches;
+		model.stitches = () => stitches().map((x) => {
+			const b = x.id ? document.querySelector(`#stitch-result-content > [data-stitch-block="${x.id}"] .stitch-color-btn`) : null;
+			return b ? Object.assign(x, { comments: [{ label: b.textContent, click: async () => { await T.bridge.openStitchColor('AB'.indexOf(x.id)); model.changed(); } }].concat(x.comments) }) : x;
+		});
 		const stitch = kit.stitch(stitchHost, model, shell, { key: settingsKey, settings: settings, extra: (large) => (large ? deckButtons() : null) });
 		stitchHost.append(deck);
 		const oldSent = document.getElementById('deck-alpha-send-note');
@@ -100,15 +106,19 @@
 			return g('resultSkillList')().map((name) => ({ name: name, id: ids[name] || null, vals: who.map((k) => g('starsFor')(k, name)) }));
 		}
 		const nameEl = (r) => (r.id ? kit.button(r.name, 'nm', null, { 'data-a': 'sk', 'data-v': r.id, 'data-src': 'f', title: r.name }) : h('span', { class: 'nm', title: r.name }, r.name));
+		const find = h('input', { class: 'u-input s', type: 'search', 'aria-label': 'スキル名で絞り込む', placeholder: 'スキル名で絞り込む…', oninput: (e) => { st.q = find.value; if (!e.isComposing) drawRows(); } });
+		find.addEventListener('compositionend', () => { st.q = find.value; drawRows(); });
 		function drawRows() {
-			const who = model.readIndexes(), labels = model.labels(), L = rows(), sets = [0, 1].filter((s) => who.some((k) => Math.floor(k / 3) === s));
+			const who = model.readIndexes(), labels = model.labels(), key = g('skillFilterKey'), word = key(st.q || ''), L = rows().filter((r) => !word || key(r.name).includes(word)), sets = [0, 1].filter((s) => who.some((k) => Math.floor(k / 3) === s));
 			if (!sets.includes(st.set)) st.set = sets[0] || 0;
 			const pick = (key, v) => { st[key] = v; drawRows(); };
+			const typing = shell.root.activeElement === find;
 			resBar.replaceChildren(...[h('h3', {}, '照合結果'),
 				kit.seg([['person', '人ごと'], ['table', '表']], st.tab, (v) => pick('tab', v)),
 				st.tab === 'person' && sets.length > 1 ? kit.seg(sets.map((s) => [s, model.setLabel(s)]), st.set, (v) => pick('set', v)) : null,
 				st.tab === 'table' ? kit.seg([['all', 'すべて'], ['found', '検出あり'], ['none', '全員未検出']], st.filter, (v) => pick('filter', v)) : null,
-				h('span', { class: 'sp' }), kit.button('★の数をコピー', 'u-btn s', () => g('copyToClipboard')())].filter(Boolean));
+				h('span', { class: 'sp' }), find, kit.button('★の数をコピー', 'u-btn s', () => g('copyToClipboard')())].filter(Boolean));
+			if (typing) find.focus({ preventScroll: true });
 			resBody.className = 'imp-rows ' + st.tab;
 			if (st.tab === 'person') {
 				resBody.replaceChildren(...who.filter((k) => Math.floor(k / 3) === st.set).map((k) => {
@@ -166,7 +176,18 @@
 		}
 		function advanced() {
 			const box = (id, label) => { const e = document.getElementById(id); return e ? kit.check(label, e.checked, (v) => { e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); }) : null; };
-			return [box('opt-devlog', '開発用ログ出力'), box('opt-preview', '切り出し画像のプレビュー')];
+			return [box('opt-devlog', '開発用ログ出力'), box('opt-preview', '切り出し画像のプレビュー'), dict()].filter(Boolean);
+		}
+		/** 誤認識の読み替え辞書。欄の中身は今のページの欄と同じもの（保存も今のページがする） */
+		function dict() {
+			const D = T.bridge.dictionary, src = document.getElementById('ocr-dict');
+			if (!src) return null;
+			const note = h('span', { class: 'lab', role: 'status' }), show = () => { note.textContent = D.status; note.classList.toggle('bad', D.warn); };
+			const area = h('textarea', { class: 'u-input', 'aria-label': '誤認識の読み替え辞書', placeholder: src.placeholder, oninput: () => { D.set(area.value); show(); } });
+			area.value = D.text;
+			show();
+			return h('div', { class: 'imp-dict' }, h('b', {}, '誤認識の読み替え辞書（任意）'), h('span', { class: 'lab' }, '1行に1組ずつ「誤った文字列 = 正しいスキル名」'), area,
+				h('div', {}, note, kit.button('辞書をクリア', 'imp-link', () => { D.set(''); area.value = ''; show(); })));
 		}
 		function update() {
 			// 登録・取り消しで Deck の中身が変わったら、親の行を読み直す

@@ -1,5 +1,6 @@
 // UmaStar の新しい画面の「取り込み」の検査（因子周回のスキルが空のとき・ページを開き直したとき）。使い方: node tests/pc/run-pc-import-keep.mjs
 // 今の画面と新しい画面の両方で同じ画像を読み、結果・表・Deck への登録が同じになるかを比べる。画像とロックは run-pc-import.mjs と同じ。
+import { closeNews } from './lib/news.mjs';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
@@ -20,6 +21,7 @@ async function boot(page, isNew) {
 	await page.goto(server.base + '/special.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => { try { return !!deckRosterPanel && document.getElementById('deck-loading-note').classList.contains('hidden'); } catch (e) { return false; } }, null, { timeout: 60000 });
 	if (isNew) await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 });
+	if (isNew) await closeNews(page);
 }
 async function open(isNew) {
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });

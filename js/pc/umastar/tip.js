@@ -1,0 +1,59 @@
+/* js/pc/umastar/tip.js — スキルの内容の小窓。名前（data-sk="スキルの id"）にカーソルを当てるか、キーボードで選ぶと、画面に1つだけ出す。
+ * カーソルの無い機器では、名前の長押しで同じ小窓を出す（押すと選ぶ行でも、選ばずに読める）。
+ * 名前を出す所は data-sk を付けるだけでよい。見た目は css/pc/umastar.css の .u-tip だけで決まる。
+ */
+(function () {
+	'use strict';
+	const V = window.UmaPc.umastar, WAIT = 120, HOLD = 450;
+
+	/** root は画面の全部（小窓も含む）が入っている要素 */
+	V.makeTip = function (T, root) {
+		const el = document.createElement('div');
+		el.className = 'us u-tip'; el.id = 'us-tip'; el.setAttribute('role', 'tooltip'); el.hidden = true;
+		root.appendChild(el);
+		let timer = 0, on = null, still = '', last = '', held = false;
+		const text = (id) => (T.X.desc && T.X.desc.get(id)) || '';
+		function hide() { clearTimeout(timer); timer = 0; on = null; el.hidden = true; }
+		function show(from, ids) {
+			const L = ids.filter(text);
+			if (!L.length || !from.isConnected) return;
+			el.innerHTML = L.map((id) => (L.length > 1 ? `<b>${V.esc(T.nameOf(id))}</b>` : '') + `<p>${V.esc(text(id))}</p>`).join('');
+			el.hidden = false;
+			const r = from.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, under = r.bottom + 6 + h <= innerHeight - 8;
+			el.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+			el.style.top = Math.max(8, under ? r.bottom + 6 : r.top - 6 - h) + 'px';
+		}
+		const at = (e) => e.clientX + ',' + e.clientY;
+		root.addEventListener('pointerover', (e) => {
+			if (e.pointerType === 'touch') return;
+			const m = e.target.closest('[data-sk]');
+			// 描き直しやスクロールで、動かしていないカーソルの下に来た名前では出さない（出たり消えたりさせない）
+			if (m === on || (m && at(e) === still)) return;
+			hide();
+			if (m) { on = m; timer = setTimeout(show, WAIT, m, [m.dataset.sk]); }
+		});
+		root.addEventListener('pointermove', (e) => { last = at(e); }, { passive: true, capture: true });
+		const stay = () => { still = last; hide(); };
+		root.addEventListener('pointerleave', hide);
+		root.addEventListener('focusin', (e) => {
+			hide();
+			if (!e.target.matches(':focus-visible') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+			const L = e.target.dataset.sk ? [e.target] : [...e.target.querySelectorAll('[data-sk]')];
+			if (e.target.matches('button') && L.length) { on = e.target; show(e.target, [...new Set(L.map((x) => x.dataset.sk))]); }
+		});
+		root.addEventListener('focusout', hide);
+		root.addEventListener('pointerdown', (e) => {
+			hide();
+			still = at(e); held = false;
+			const m = e.pointerType === 'touch' && e.target.closest('[data-sk]');
+			if (m) { on = m; timer = setTimeout(() => { held = true; show(m, [m.dataset.sk]); }, HOLD); }
+		}, true);
+		['pointerup', 'pointercancel'].forEach((k) => root.addEventListener(k, (e) => { if (e.pointerType === 'touch' && !held) hide(); }, true));
+		// 長押しのあとの「押した」と、機器のメニューは止める
+		root.addEventListener('click', (e) => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
+		root.addEventListener('contextmenu', (e) => { if (held || (on && timer && e.pointerType === 'touch')) e.preventDefault(); });
+		['scroll', 'keydown'].forEach((k) => root.addEventListener(k, stay, true));
+		new MutationObserver(() => { if (on && !on.isConnected) stay(); }).observe(root, { childList: true, subtree: true });
+		return { hide: hide };
+	};
+})();

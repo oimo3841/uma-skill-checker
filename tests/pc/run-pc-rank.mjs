@@ -1,6 +1,7 @@
 // UmaStar の新しい画面のサポカの順位表の検査。使い方: node tests/pc/run-pc-rank.mjs [--shots=出力フォルダ]
 // 同じ条件で、今の画面（後ろにある）の順位表と、順位ごとの組・種類・Pt、入れたあとの中身、元に戻す1回の結果が同じかを見る。
 // test:visual と同じロックを取る（同時に1本だけ）。
+import { closeNews } from './lib/news.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -19,11 +20,14 @@ const limit = setTimeout(() => { console.log('[NG] 時間の上限（5分）'); 
 try {
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
 	await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); });
+	// 順位表はいま画面に出していない。中身の検査のときだけ出す
+	await ctx.route('**/js/pc/umastar/rank.js*', async (r) => { const t = await (await r.fetch()).text(); if (!t.includes('V.showRank = false')) throw new Error('rank.js の切り替えが見つからない'); await r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: t.replace('V.showRank = false', 'V.showRank = true') }); });
 	const page = await ctx.newPage(), errors = [];
 	page.on('pageerror', (e) => errors.push(e.stack || String(e)));
 	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 	await page.goto(server.base + '/special.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 });
+	await closeNews(page);
 	const rest = (ms) => page.waitForTimeout(ms || 200);
 	const shot = async (name) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await rest(300); await page.screenshot({ path: path.join(shots, name + '.png') }); } };
 	const S = (q) => page.locator('#pc-root').locator(q);
@@ -62,7 +66,7 @@ try {
 	const undo = async () => { await click('[data-a="undo"]'); await rest(300); };
 
 	/* ---- 入口 ---- */
-	check(await S('.u-empty [data-a="rk"]').isVisible() && await S('#us-lu [data-a="rk"].p').isVisible(), '編成が空のとき、画面の中ほどと編成の行に「オススメの組」が出る');
+	check(await S('#us-lu [data-a="rk"].p').isVisible(), '編成が空のとき、編成の行に「オススメの組」が出る');
 	await shot('empty');
 	const setup = () => page.evaluate(() => {
 		const c = UmaSkillDeckCore, B = UmaPc.bridge, src = c.getTrainingSources(), races = c.getUpcomingRaces().filter((x) => x.selectable !== false);

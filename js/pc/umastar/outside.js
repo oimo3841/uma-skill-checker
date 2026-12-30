@@ -106,7 +106,7 @@
 		}
 		function rowHtml(s, pin) {
 			const id = s.skillId, t = tag(id), why = pin && pin.reason, dis = s.added || why, on = !dis && ui.checked.has(id);
-			return `<div class="or u-listitem" data-skill="${id}"><button type="button" class="ock"${dis ? ' disabled' : ''} data-a="o-check" data-v="${id}" role="checkbox" aria-checked="${on}" aria-label="${esc(t.n)}"><span class="u-check" aria-checked="${on}"><i>${I('check')}</i></span></button>${s.added ? '<span class="opin"></span>' : `<button type="button" class="opin" data-a="o-pin" data-v="${id}" aria-pressed="${!!pin}" aria-label="${esc(t.n)}をピン止め">${I('pin')}</button>`}${V.eg(t.ef)}<button type="button" class="onm" data-a="o-skill" data-v="${id}">${esc(t.n)}</button><span class="opt">${s.added ? '追加済み' : why ? WHY[why] : ptOf(id)}</span></div>`;
+			return `<div class="or u-listitem${T.rk(id)}" data-skill="${id}"><button type="button" class="ock"${dis ? ' disabled' : ''} data-a="o-check" data-v="${id}" role="checkbox" aria-checked="${on}" aria-label="${esc(t.n)}"><span class="u-check" aria-checked="${on}"><i>${I('check')}</i></span></button>${s.added ? '<span class="opin"></span>' : `<button type="button" class="opin" data-a="o-pin" data-v="${id}" aria-pressed="${!!pin}" aria-label="${esc(t.n)}をピン止め">${I('pin')}</button>`}${V.eg(t.ef)}<button type="button" class="onm" data-sk="${id}" data-a="o-skill" data-v="${id}">${esc(t.n)}</button><span class="opt">${s.added ? '追加済み' : why ? WHY[why] : ptOf(id)}</span></div>`;
 		}
 		function sumOf(r) {
 			const checked = r.skills.filter((s) => !s.added && ui.checked.has(s.skillId)).map((s) => s.skillId), added = r.skills.filter((s) => s.added).map((s) => s.skillId), sel = new Set([...checked, ...added]), su = T.X.skillPtData.stepUp;
@@ -131,7 +131,7 @@
 			h += `</div><div class="oexh"><button type="button" class="ox opins" data-a="o-find" aria-label="ピン止めするスキルを探す" title="ピン止めするスキルを探す">${I('pin-search')}</button>`;
 			if (exC.length || exS.length) { const parts = [exC.length ? exC.length + '枚' : '', exS.length ? `${exS.length}種（${O.recommendExcluded.label(ap.key)}）` : ''].filter(Boolean); h += `<button type="button" class="u-chip" data-a="o-extog" aria-expanded="${ui.exOpen}">除外中：${parts.join('・')}${I('chevron-down')}</button><span class="sp"></span><button type="button" class="u-btn s" data-a="o-allback">すべて戻す</button>`; }
 			h += '</div>';
-			if (ui.exOpen && (exC.length || exS.length)) h += `<div class="oexl">${exC.map((id) => cardHtml(id, { act: 'o-back' })).join('')}${exS.map((id) => `<div class="or u-listitem"><button type="button" class="onm" data-a="o-skill" data-v="${id}">${esc(tag(id).n)}</button><button type="button" class="u-btn s" data-a="o-skback" data-v="${id}">戻す</button></div>`).join('')}</div>`;
+			if (ui.exOpen && (exC.length || exS.length)) h += `<div class="oexl">${exC.map((id) => cardHtml(id, { act: 'o-back' })).join('')}${exS.map((id) => `<div class="or u-listitem${T.rk(id)}"><button type="button" class="onm" data-sk="${id}" data-a="o-skill" data-v="${id}">${esc(tag(id).n)}</button><button type="button" class="u-btn s" data-a="o-skback" data-v="${id}">戻す</button></div>`).join('')}</div>`;
 			if (ranked) h += '</div><div>';
 			if (ui.busy) h += ranked ? '' : note('計算中…');
 			else if (!ok) h += note('提案できるサポカがありません');
@@ -162,13 +162,13 @@
 			if (x) x.picks.forEach((k) => { ch[(k.scope === 'chara' ? 'chara:' + (k.chara || c.charaName) : 'card:' + id) + '#' + k.eventIndex] = k.choiceIndex; });
 			const one = Object.assign(clone(roster()), { cardIds: [id], umaId: null, eventChoices: ch }), res = T.X.rosterSkillResultOf(one), mem = (res.members.find((m) => m.kind === 'card' && m.label) || {}).key;
 			const ids = [...new Set(res.sources.filter((s) => s.memberKey === mem).map((s) => s.skillId).concat([...tg]))];
-			const evs = res.events.filter((e) => e.memberKey === mem).map((e) => `<div class="u-choice"><h4><span>${T.Panel.evName(e)}</span></h4>${e.choices.map((o) => T.Panel.radio('', '', o.index, e.chosen === o.index, T.Panel.skills(o.skills), true)).join('')}</div>`).join('');
-			T.pop(`[${c.title}]${c.charaName}`, `<div class="olist">${evs ? '<div class="u-subtitle">イベント</div>' + evs : ''}<div class="u-subtitle">取得できるスキル</div>${ids.map((i) => `<div class="u-listitem">${V.eg(tag(i).ef)}<span class="tx"><b style="font-weight:600">${esc(tag(i).n)}</b></span><span class="lab">${tg.has(i) ? '対象' : ''}</span></div>`).join('')}</div>`, z || 'f');
+			const evs = T.Panel.events(mem, res);
+			T.pop(`[${c.title}]${c.charaName}`, `<div class="olist">${evs ? '<div class="u-subtitle">イベント</div>' + evs : ''}<div class="u-subtitle">取得できるスキル</div>${ids.map((i) => `<div class="u-listitem${T.rk(i)}">${V.eg(tag(i).ef)}<span class="tx"><b style="font-weight:600" data-sk="${i}">${esc(tag(i).n)}</b></span><span class="lab">${tg.has(i) ? '対象' : ''}</span></div>`).join('')}</div>`, z || 'f');
 		}
 		function findRows(q) {
 			const ids = T.core.taggedSkillPool().filter((s) => (!q || s.name.includes(q)) && T.M.ptRow(s.id) && !/×$/.test(s.name)).map((s) => s.id), pins = opt().skillPins;
 			const pop = O.populationOf(roster(), { addedSkillIds: planIds(), pins: ids }), rej = new Map(((pop && pop.pinRejected) || []).map((x) => [x.skillId, x.reason]));
-			return ids.filter((id) => rej.get(id) !== 'unknown').slice(0, 60).map((id) => { const w = rej.get(id), why = w === 'added' ? '追加済み' : T.M.ptRow(id).rarity === 'gold' || w === 'gold' ? '金スキル' : WHY[w] || ''; return `<button type="button" class="u-listitem ${why ? 'no' : ''}" data-a="o-fpin" data-v="${id}"${why ? ' disabled' : ''}>${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600">${esc(tag(id).n)}</b></span><span class="lab">${why || (pins.includes(id) ? 'ピン止め中' : '')}</span></button>`; }).join('') || '<p class="lab">見つかりません</p>';
+			return ids.filter((id) => rej.get(id) !== 'unknown').slice(0, 60).map((id) => { const w = rej.get(id), why = w === 'added' ? '追加済み' : T.M.ptRow(id).rarity === 'gold' || w === 'gold' ? '金スキル' : WHY[w] || ''; return `<button type="button" class="u-listitem ${why ? 'no' : ''}${T.rk(id)}" data-a="o-fpin" data-v="${id}"${why ? ' disabled' : ''}>${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(tag(id).n)}</b></span><span class="lab">${why || (pins.includes(id) ? 'ピン止め中' : '')}</span></button>`; }).join('') || '<p class="lab">見つかりません</p>';
 		}
 		function slotRows() {
 			const used = opt().pinned, taken = new Set(used.flatMap((id) => charas(T.card(id)))), q = ui.q.trim(), L = T.cards.filter((c) => (c.rarity === 'SSR' || c.rarity === 'SR') && (!q || c.charaName.includes(q) || c.title.includes(q)) && (!ui.type || c.typeOrder === ui.type));

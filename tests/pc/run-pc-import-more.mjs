@@ -3,6 +3,7 @@
 //  video … 因子一覧の動画（作り物の画）を読み取り・Deck への登録まで　　real … 同じことを実物の動画で（UMA_PC_VIDEO に、素材フォルダからの道を渡す）
 //  solo … 本育成結果・因子選択の画像と動画　　capture … 作り物の映像でのウィンドウからの取り込み（表示・停止・失敗）　　fit … 幅と明暗
 // video・real・solo は、今の画面と新しい画面に同じ素材を入れて、できた画像・読み取り・Deck の中身が同じになるかを比べる。test:visual と同じロックを取る。
+import { closeNews } from './lib/news.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -47,6 +48,7 @@ async function open(isNew, { width = 1440, height = 900, dark = false, capture =
 	await page.waitForFunction(() => { try { return !!deckRosterPanel && document.getElementById('deck-loading-note').classList.contains('hidden'); } catch (e) { return false; } }, null, { timeout: 60000 });
 	await page.evaluate(() => { if (uiNoticeOpen) closeUiNotice(); });
 	if (isNew) await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 });
+	if (isNew) await closeNews(page);
 	else await page.evaluate(() => selectStepTab(2));
 	return { ctx, page, errors, R: (q) => page.locator('#pc-root').locator(q) };
 }

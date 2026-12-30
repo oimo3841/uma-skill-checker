@@ -2,6 +2,7 @@
 // 同じ画像・同じ因子周回のスキルを、今の画面と新しい画面の両方で読み、照合・結合画像・Deck への登録が同じになるかを比べる。
 // 因子周回のスキルが空のとき・ページを開き直したときは run-pc-import-keep.mjs。
 // 画像は test-images/ の実物（Git に入れない。フォルダの名前は環境変数 UMA_PC_IMPORT_SETS でも渡せる）。無ければ止まる。test:visual と同じロックを取る。
+import { closeNews } from './lib/news.mjs';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
@@ -27,6 +28,7 @@ async function open(isNew) {
 	await page.goto(server.base + '/special.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => { try { return !!deckRosterPanel && document.getElementById('deck-loading-note').classList.contains('hidden'); } catch (e) { return false; } }, null, { timeout: 60000 });
 	if (isNew) await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 });
+	if (isNew) await closeNews(page);
 	return { page, errors, R: (q) => page.locator('#pc-root').locator(q) };
 }
 const idle = async (p) => { await p.waitForTimeout(400); await p.waitForFunction(() => !busyBtnId && !stitchInProgress && !stitchRefreshBusy, null, { timeout: 420000, polling: 300 }); await p.waitForTimeout(700); };
@@ -90,6 +92,15 @@ try {
 	await R('.imp-bar button:text-is("すべて")').click();
 	const cells = await R('.imp-t tbody tr').evaluateAll((L) => L.map((tr) => [tr.cells[0].textContent, ...[...tr.cells].slice(1, -1).map((c) => (c.textContent === '?' ? '' : c.textContent))]));
 	check(cells.length === a.list.length && eq(cells, a.list.map((name, i) => [name, ...expect[i]])), `「表」の ${cells.length} 行が、前の画面の結果と同じ`, cells.slice(0, 3));
+	/* スキル名で絞り込む */
+	const word = a.list[0].slice(0, 2), hit = a.list.filter((x) => x.includes(word));
+	await R('.imp-bar input[type="search"]').fill(word);
+	await n.page.waitForTimeout(200);
+	check(eq(await R('.imp-t tbody tr').evaluateAll((L) => L.map((tr) => tr.cells[0].textContent)), hit) && hit.length < a.list.length, `「${word}」で絞り込むと、その字を含む ${hit.length} 行だけになる`);
+	check(await n.page.evaluate(() => UmaPc.shell.root.activeElement && UmaPc.shell.root.activeElement.type === 'search'), '打っている間、欄から外れない');
+	await R('.imp-bar input[type="search"]').fill('');
+	await n.page.waitForTimeout(200);
+	check(await R('.imp-t tbody tr').count() === cells.length, '消すと全部の行に戻る');
 	await R('.imp-bar button:text-is("人ごと")').click();
 	const seen = {};
 	for (const s of ['親Aセット', '親Bセット']) { await R('.imp-bar button').filter({ hasText: s }).click(); for (const c of await R('.imp-col').evaluateAll((L) => L.map((c) => [c.dataset.person, [...c.querySelectorAll('li')].map((l) => l.querySelector('.nm').textContent)]))) seen[c[0]] = c[1].sort(); }
@@ -113,6 +124,16 @@ try {
 	check(await R('.view img').isVisible(), '結合画像が大きく開く');
 	await n.page.keyboard.press('Escape');
 	check(await R('.view').count() === 0 && await R('.imp').isVisible(), 'Esc は、大きい画だけを閉じる');
+
+	/* 色を付ける（今のページの画面が、枠の前に開く） */
+	await R('.imp-st button:text-is("色を付ける")').first().click();
+	await n.page.waitForSelector('.mc', { timeout: 30000 });
+	await n.page.waitForTimeout(500);
+	const mc = await n.page.evaluate(() => { const m = document.querySelector('.mc'), r = m.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + 12); return { hit: m.contains(t), w: r.width, focus: m.contains(document.activeElement) }; });
+	check(mc.hit && mc.focus && mc.w === n.page.viewportSize().width, '静止画の結合画像でも「色を付ける」が開き、枠の前に出る', mc);
+	await n.page.keyboard.press('Escape');
+	await n.page.waitForTimeout(500);
+	check(await n.page.locator('.mc').count() === 0 && await R('.imp').isVisible(), 'Esc は「色を付ける」だけを閉じる');
 
 	/* はみ出し */
 	for (const [w, h] of [[1200, 800], [1440, 900], [1920, 1080]]) {

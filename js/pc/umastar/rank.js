@@ -4,6 +4,8 @@
 (function () {
 	'use strict';
 	const UmaPc = window.UmaPc, V = UmaPc.umastar, esc = V.esc, fmt = V.fmt;
+	/** 順位表を画面に出すか。形を決め直すまで出さない（決まる前に出すと、前からある機能が下へずれる） */
+	V.showRank = false;
 	const RANKS = 5;
 	const SORTS = [['kinds', '種類数順'], ['pt', 'Pt順']];
 
