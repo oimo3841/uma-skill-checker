@@ -216,6 +216,7 @@ try {
 	await page.waitForFunction(() => !busyBtnId && !stitchInProgress, null, { timeout: 240000, polling: 300 });
 	await rest(1500);
 	check(await S('.spi-res').isVisible(), '読み取りと結合が終わると結果が出る');
+	check(await S('.spi-res #stitch-name-wrap, .spi-res .lent-stitch-name-wrap').count() > 0 && await page.locator('#stitch-save-name').isVisible(), '結合画像に「保存するときの名前」の欄が出る');
 	const srcBefore = await S('.spi-pic img').getAttribute('src');
 	await S('.spi-res button:text-is("色を付ける")').click();
 	await page.waitForSelector('.mc', { timeout: 60000 });

@@ -212,7 +212,7 @@
 			// 手で色を付ける（色を保存・前回の色も、今の画面の色を付ける画面の中にある）
 			const paint = document.querySelector('[data-stitch-block="' + cur.id + '"] .stitch-color-btn');
 			const acts = h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), paint ? kit.button('色を付ける', 'u-btn', () => o.bridge.openStitchColor(st.set)) : null, cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click)));
-			body.append(acts, h('div', { class: 'spi-conf' }, h('b', {}, '結合画像の設定'), settings(), kit.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: model.stitchState() !== 'ready' })));
+			body.append(acts, saveName.node, h('div', { class: 'spi-conf' }, h('b', {}, '結合画像の設定'), settings(), kit.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: model.stitchState() !== 'ready' })));
 		}
 		function descOf(name) {
 			const d = window.UmaSkillDeckCore.screen.desc, id = g('deckSkillIdByName')()[name];
@@ -271,12 +271,14 @@
 					g('sendSetToDeckAlpha')(st.set);
 				}, { 'data-deck': st.set }));
 			});
+			saveName.sync(res.main.contains(saveName.node));
 			res.sent.hidden = !document.querySelector('#deck-alpha-send-note .dads-band, #deck-alpha-send-note .dads-fail');
 		}
 		function closing() {
 			if (!res) return;
 			const r = res;
 			res = null;
+			saveName.sync(false);
 			videoSync();
 			if (r.back) r.back();
 			r.pop.classList.remove('spi-full');
@@ -305,6 +307,7 @@
 			videoSync();
 			if (st.solo) solo(st.solo, isVideo());
 			if (!root.isConnected) return;
+			dev.sync(true);
 			videoArrived(work);
 			drawInputs(work);
 			slots.update();
@@ -321,6 +324,9 @@
 			});
 			drawBar(busy, work);
 		}
+		// 保存するときの名前と開発用ログは、今の画面の欄を借りる
+		const saveName = kit.saveName(shell), dev = kit.devOutput(shell);
+		scroll.append(dev.node);
 		drawHead();
 		model.onChange(update);
 		// 色を付けたあとは、今の画面の結合画像が差し替わるので描き直す
