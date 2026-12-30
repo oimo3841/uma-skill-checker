@@ -278,8 +278,13 @@
 /* フレンドの親は握手の絵だけで示す */
 .d-own{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-left:2px;flex:none}
 .d-own svg{width:100%;height:100%;display:block}
-.d-t thead th.pc.fr .d-own{position:absolute;left:50%;top:0;width:14px;height:14px;margin:0 0 0 -7px;writing-mode:horizontal-tb;max-height:none}
-.d-t thead th.pc.fr:not(.on) .d-own{--friend-line:var(--friend-cuff)}
+.d-t thead th.pc.fr .d-own{position:absolute;left:50%;top:-2px;width:17px;height:17px;margin:0 0 0 -8.5px;writing-mode:horizontal-tb;max-height:none}
+/* 見出しの地の上では塗りを地の色にして、線だけで握手と読ませる（塗りのままだと小さな白いかたまりに見える） */
+.d-t thead th.pc.fr .d-own{--friend-line:var(--tm-ink);--friend-hand-1:var(--tm-bg);--friend-hand-2:var(--tm-bg);--friend-cuff:var(--tm-bg)}
+.d-t thead th.pc.fr.on .d-own{--friend-line:var(--rail-on-color);--friend-hand-1:var(--color-accent);--friend-hand-2:var(--color-accent);--friend-cuff:var(--color-accent)}
+.d-t thead th.pc.fr .d-own g{stroke-width:1.7}
+/* 長い名前が絵に重ならないように、フレンドの列の名前は5字ぶんまで */
+.d-t thead th.pc.fr button>span:not(.d-own){max-height:55px}
 .d-t thead th.pc.fr.six .d-own{left:auto;right:0;top:2px;margin:0}
 /* 名前が長くても「未読」「＊」が切れない置き場所 */
 .d-t thead th em{position:relative}

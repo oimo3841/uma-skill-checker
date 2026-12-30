@@ -6,7 +6,7 @@
 	<meta name="robots" content="noindex, nofollow, noarchive" />
 	<meta name="referrer" content="no-referrer" />
 	<!-- 外へは何も送らない（同じサイトの JS・CSS・画像・公開データだけを読む） -->
-	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-AD1Bo3HM+soM3liBte4d/u2ATeOHFQgntq/xmUYrbkk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-pxZt2fnqkFfX7LfbiPH+84kmsIJntjgmUQtJLmDeVdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
 	<title>Deck (αテスト)</title>
 	<meta name="description" content="UmaStar と UmaExam で読み取った親のスキルを、1つの表でくらべられます。ウマ娘の非公式ツールです。" />
 	<meta property="og:type" content="website" />
@@ -98,7 +98,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2026-12-31a';
+				js.src = 'js/pc/boot.js?v=2026-12-31c';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
