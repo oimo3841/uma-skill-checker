@@ -87,7 +87,7 @@
 						}, { 'aria-label': (i + 1) + '枚目を外す' }))));
 				};
 				body.append(h('style', {}, '.imgl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}'
-					+ '.imgl figure{position:relative;margin:0;min-width:0}.imgl img{display:block;width:100%;height:150px;object-fit:cover;object-position:top;border:1px solid var(--color-line)}'
+					+ '.imgl figure{position:relative;margin:0;min-width:0}.imgl img{display:block;width:100%;height:200px;object-fit:contain;border:1px solid var(--color-line)}'
 					+ '.imgl .u-btn{position:absolute;top:2px;right:2px;min-width:34px;height:34px;justify-content:center;background:var(--color-surface)}'),
 				list, view.button('＋ 追加', 'u-btn lg', () => { shell.closePop(); pick(k); }));
 				draw();
