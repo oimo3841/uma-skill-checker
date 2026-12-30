@@ -112,6 +112,7 @@
 		const inp = T.X.rosterPtInputsOf(T.roster);
 		if (inp.status !== 'ok') return null;
 		const pd = T.X.skillPtData;
+		if (!pd.rules) return null;
 		const p = T.X.computeRosterPt({ sources: inp.sources, rules: pd.rules, skillPt: pd.skillPt, stepUp: pd.stepUp, statusId: inp.settings.status, umaHintLevel: inp.settings.umaHintLevel, offSkillIds: inp.offIds });
 		return p.ok ? p : null;
 	}
@@ -158,7 +159,7 @@
 	};
 
 	const statusName = (x) => (x.id === 'none' ? '割引なし' : x.label);
-	const statuses = () => T.X.skillPtData.rules.statuses || [];
+	const statuses = () => T.M.rules().statuses || [];
 	const unfitIds = () => T.S.plan.filter((id) => !T.D.fits(id));
 	function counted() {
 		const D = T.D;
@@ -371,9 +372,9 @@
 			total() { pop('合計', totalHtml()); },
 			use() { const v = T.S.use; pop('使えるPt', `<div class="row"><input class="u-input" id="us-usei" type="number" inputmode="numeric" step="100" min="0" value="${v === null ? '' : v}" aria-label="使えるPt" data-enter="useok"><button type="button" class="u-btn p" data-a="useok">決める</button>${v === null ? '' : '<button type="button" class="u-btn" data-a="usedel">消す</button>'}</div>`); },
 			useok(b, e, box) { const s = box.querySelector('#us-usei').value.trim(), n = Math.floor(+s); hide(); if (s && n >= 0) S.setUsablePt(n); soon(); }, usedel() { hide(); S.setUsablePt(null); soon(); },
-			uq() { const c = [2, 3, 4, 5, 6], max = T.X.skillPtData.rules.hintLevelMax; pop('継承固有', `<div class="u-subtitle">種類</div>${seg('uqn', c.map((n) => [n, n]), T.S.uqN, '種類')}<div class="u-subtitle">ヒントLv</div>${seg('uql', Array.from({ length: max }, (x, i) => [i + 1, i + 1]), T.S.uqLv, 'ヒントLv')}`, 'f'); },
+			uq() { const c = [2, 3, 4, 5, 6], max = T.M.rules().hintLevelMax; pop('継承固有', `<div class="u-subtitle">種類</div>${seg('uqn', c.map((n) => [n, n]), T.S.uqN, '種類')}<div class="u-subtitle">ヒントLv</div>${seg('uql', Array.from({ length: max }, (x, i) => [i + 1, i + 1]), T.S.uqLv, 'ヒントLv')}`, 'f'); },
 			uqn(b) { hide(); S.setInheritedUnique('count', +val(b), { undo: true }); soon(); }, uql(b) { hide(); S.setInheritedUnique('hintLevel', +val(b), { undo: true }); soon(); },
-			plv() { pop('共通スキルのヒントLv', seg('plvs', core.parentHintLevelChoices(T.X.skillPtData.rules).slice().sort((a, b) => a - b).map((n) => [n, n]), T.S.parLv, 'ヒントLv'), 'f'); }, plvs(b) { hide(); S.setParentHintLevel(+val(b), { undo: true }); soon(); },
+			plv() { pop('共通スキルのヒントLv', seg('plvs', core.parentHintLevelChoices(T.M.rules()).slice().sort((a, b) => a - b).map((n) => [n, n]), T.S.parLv, 'ヒントLv'), 'f'); }, plvs(b) { hide(); S.setParentHintLevel(+val(b), { undo: true }); soon(); },
 			/* レースとセット */
 			race() {
 				const cur = T.S.race, item = (v, on, h) => `<button type="button" class="u-listitem ${on ? 'cur' : ''}" data-a="setr" data-v="${esc(v)}"><span class="tx">${h}</span></button>`;
@@ -422,7 +423,7 @@
 
 	UmaPc.screen('sp-umastar', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/view.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/shots.js', 'js/pc/umastar/names.js']);
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/view.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/shots.js', 'js/pc/umastar/tip.js', 'js/pc/umastar/names.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell;
 			W = UmaPc.umastar;
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, shell: sh, top: ctx.top, body: ctx.body, root: sh.root, $: (s) => popBox().querySelector(s) || ctx.body.querySelector(s), $$: (s) => [...popBox().querySelectorAll(s), ...ctx.body.querySelectorAll(s)] });
@@ -459,6 +460,8 @@
 			panel.list = () => { drawList(); tint(); };
 			T.Panel = panel;
 			T.Shots = W.makeShots(T, sh);
+			// スキルの内容の小窓（名前の長押し。押すと選ぶ行でも、選ばずに読める）
+			W.makeTip(T, sh.root.querySelector('.pc'));
 			Out = W.makeOutside(T);
 			A = Object.assign(actions(), Out.A, T.Shots.A);
 			const out = A.out;
