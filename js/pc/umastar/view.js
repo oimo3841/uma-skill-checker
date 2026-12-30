@@ -1,0 +1,221 @@
+/* js/pc/umastar/view.js — 上の2段・編成・スキルの一覧を描く。T は main.js の持ち物（S 編成・U 画面の状態・D 計算の結果・P 親）。
+ * ここでは保存も計算もしない。押したときの動きは data-a の名前で main.js の表が受ける
+ */
+(function () {
+	'use strict';
+	const UmaPc = window.UmaPc, V = UmaPc.umastar, esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+	const I = (n) => UmaPc.icon(n), TYPES = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
+	V.esc = esc;
+	V.fmt = (n) => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('en-US');
+	V.sgn = (n) => (n > 0 ? '＋' : n < 0 ? '−' : '±') + Math.abs(n).toLocaleString('en-US');
+	V.TYN = ['すべて', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
+	V.typeImg = (t) => (TYPES[t] ? `<img src="img/osusume-type-${TYPES[t]}-2026-10-21.png" alt="${V.TYN[t]}">` : '');
+	V.umaImg = '<img src="img/icon-uma-2026-10-26b.png" alt="">';
+	/** 効果の印。2つめの効果は右下に小さく出す */
+	V.eg = function (efs) {
+		const e = [].concat(efs), n = e.map((x) => V.EFN[x]).join('・');
+		return `<span class="eg e-${e[0]}" role="img" aria-label="${n}" title="${n}">${I('ef-' + e[0])}${e.length > 1 ? `<i>${I('ef-' + e[1])}</i>` : ''}</span>`;
+	};
+	V.ownMark = (o) => (o === 'friend' ? `<span class="own fr" role="img" aria-label="フレンドの親" title="フレンドの親">${I('friend')}</span>` : `<span class="own me" role="img" aria-label="自分の親" title="自分の親">${I('self')}</span>`);
+	V.badge = function (T, k, may) {
+		const t = k === 'f' || k === 0 ? 0 : k === 'scenario' ? 7 : T.M.typ(T.card(T.S.cards[k - 1])), n = k === 0 ? '育' : k === 'scenario' ? '祭' : k === 'f' ? '継' : k;
+		return `<span class="no u-typebadge k${t}${may ? ' may' : ''}"${may ? ' title="イベントの選び方しだい"' : ''}>${n}</span>`;
+	};
+	const seg = (a, list, cur, label, extra) => `<span class="u-seg s ${extra || ''}" role="group" aria-label="${label}">${list.map(([k, n, dis]) => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${cur === k}"${dis ? ' disabled' : ''}>${n}</button>`).join('')}</span>`;
+	V.seg = seg;
+
+	V.makeView = function (T) {
+		const View = {}, fmt = V.fmt, eg = V.eg;
+		const val = (n) => parseFloat(getComputedStyle(T.body).getPropertyValue('--' + n)) || 0;
+		const tall = () => innerHeight > 1000, short = () => innerHeight < 860;
+
+		/* ---- 上の行 ---- */
+		View.top = function () {
+			const S = T.S, r = S.race, X = T.X, n = T.core.getTemplates().length;
+			const pick = (axis, cur, w) => { const a = T.core.pickableAxes().find((x) => x.key === axis); return `<select class="u-input u-topbar-sel" style="width:var(--topbar-${w}-w)" data-c="${axis}" aria-label="${a.label}"><option value="">${a.label}</option>${T.core.pickableOptions(a).map((o) => `<option value="${o.v}"${cur === o.v ? ' selected' : ''}>${o.t}</option>`).join('')}</select>`; };
+			T.top.innerHTML = `<button type="button" class="setname" data-a="sets" title="編成セットを選ぶ"><span>${esc(S.name || '無題（新規）')}</span>${I('chevron-down')}</button>
+<button type="button" class="u-btn s q" data-a="rename" aria-label="セットの名前を変える" title="セットの名前を変える">${I('pen')}</button><span class="lab">${n}/10</span>
+<button type="button" class="u-btn s racebtn" data-a="race" title="レースを選ぶ">${I('flag')}<span>${S.noPlan ? esc(T.core.outside.NO_PLAN_LABEL) : r ? esc(X.raceShortText(r) || r.name || '') : 'レース指定なし'}</span>${r ? `<small>${esc(X.raceCondText(r) || '')}</small>` : ''}</button>
+${r || S.noPlan ? '' : pick('distance', S.dist, 'dist') + pick('surface', S.surf, 'surf')}
+${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
+<button type="button" class="u-btn s" data-a="imp" data-v="shot" title="静止画を取り込む">${I('camera')}静止画</button><button type="button" class="u-btn s" data-a="imp" data-v="video" title="動画を取り込む（βテスト）">${I('movie')}動画<small>β</small></button>
+<span class="lab">並べ方</span>${seg('view', [['phase', '段階'], ['effect', '効果'], ['source', '入手元']], S.view, '並べ方')}
+<button type="button" class="u-btn s" data-a="undo"${T.core.undoCount() ? '' : ' disabled'}>${I('undo')}元に戻す</button>`;
+		};
+
+		/* ---- Pt の帯 ---- */
+		let gauge = null;
+		View.pt = function () {
+			const D = T.D, S = T.S, t = D.total, u = S.use, d = u === null ? 0 : t - u, mx = Math.max(t, u || 0, 1) * 1.06, w = (v) => (100 * v / mx).toFixed(2) + '%';
+			const o = T.M.split([...D.rows, ...D.fr]), m = Math.max(1, ...V.EFO.map((e) => o[e] || 0)), hasP = S.A || S.B, st = T.X.skillPtData.rules.statuses || [];
+			T.$('#us-pt').innerHTML = `<div class="big"><button type="button" data-a="total" title="合計の式"><b class="${d < 0 ? 'short' : ''}" id="us-total">${fmt(t)}</b></button><span class="u">Pt</span><button type="button" class="use" data-a="use" title="使えるPt を変える">/ ${u === null ? '使えるPt' : fmt(u)}</button>
+<span class="st4row">${seg('status', st.map((x) => [x.id, x.id === 'none' ? 'なし' : x.label]), S.status, '勉強家・切れ者', 'st4')}<span class="u-seg s" role="group" aria-label="因子の数え方" title="因子を、計画の全部で数えるか、選んだ親の持つものだけで数えるか"><button type="button" data-a="basis" data-v="plan" aria-pressed="${S.basis !== 'real' || !hasP}">因子＝計画</button><button type="button" data-a="basis" data-v="real" aria-pressed="${S.basis === 'real' && !!hasP}"${hasP ? '' : ' disabled'}>${S.A && !S.B ? '親A' : S.B && !S.A ? '親B' : '親A＋B'}</button></span></span></div>
+<div class="g u-gauge"><span class="tr"></span><span class="s o" style="left:0;width:${w(D.rTot)}"></span><span class="s f" style="left:calc(${w(D.rTot)} + 1px);width:${w(D.fTot)}"></span>${d < 0 ? `<span class="s v" style="left:${w(t)};width:${w(-d)}"></span><span class="short-n" style="left:${w(t)};width:${w(-d)}"><b>不足 ${fmt(-d)}</b></span>` : ''}${u === null ? '' : `<span class="gate" style="left:${w(u)}"></span><span class="gt">使えるPt</span>`}<span class="gl o" data-n="${fmt(D.rTot)}" data-full="本育成 ${fmt(D.rTot)}"></span><span class="gl f" data-n="${fmt(D.fTot)}" data-full="因子周回 ${fmt(D.fTot)}"></span></div>
+<div class="u-effects">${V.EFO.map((e) => `<button type="button" data-a="fx" data-v="${e}" aria-pressed="${T.U.fx === e}" title="押すと、このスキルだけを目立たせる"><span class="n">${eg(e)}<span>${V.EFN[e]}</span></span><span class="v">${fmt(o[e] || 0)}</span><span class="m" style="display:block"><i style="width:${100 * (o[e] || 0) / m}%;background:var(--effect-${e})"></i></span></button>`).join('')}</div>`;
+			gauge = [D.rTot / mx, D.fTot / mx, u === null ? null : u / mx];
+			View.placeGauge();
+		};
+		/** 横棒の字を、入る所に置く。入らないときは数だけ、それも入らないときは棒の右 */
+		View.placeGauge = function () {
+			const g = T.$('.u-gauge');
+			if (!g || !gauge) return;
+			const W = g.clientWidth, [a, b, u] = gauge;
+			let out = (a + b) * W + 4;
+			[['.gl.o', 0, a * W], ['.gl.f', a * W + 1, b * W]].forEach(([q, x, w]) => {
+				const e = g.querySelector(q);
+				e.classList.remove('out');
+				e.style.left = x + 'px';
+				e.textContent = e.dataset.full;
+				if (e.offsetWidth > w) e.textContent = e.dataset.n;
+				if (e.offsetWidth > w) { e.textContent = e.dataset.full; e.classList.add('out'); e.style.left = out + 'px'; out += e.offsetWidth; }
+			});
+			const t = g.querySelector('.gt');
+			if (t) t.style.left = Math.max(0, Math.min(W - t.offsetWidth, u * W - t.offsetWidth / 2)) + 'px';
+		};
+
+		/* ---- 編成 ---- */
+		const memRows = (k) => T.D.rows.filter((r) => r.m[k] === 1 && !r.off);
+		View.openCount = (k) => T.D.res.events.filter((e) => e.memberKey === k && e.pending).length;
+		View.lineup = function () {
+			const S = T.S, D = T.D, p = T.U.panel || {}, u = T.uma(S.uma);
+			const sel = (k) => ((p.t === 'card' && p.i === k - 1) || (p.t === 'uma' && k === 0) || (p.t === 'mem' && k === 'scenario') ? 'on' : '');
+			const foot = (k) => { const r = memRows(k); return `<span class="k"><span>${r.length}種</span><span>${fmt(r.reduce((a, x) => a + x.pt, 0))}</span></span>`; };
+			const bang = (k) => { const n = View.openCount(k); return n ? `<span class="bang" title="未選択 ${n}件">!</span>` : ''; };
+			const c4 = D.evoPlan ? D.evoPlan.count : null, evn = c4 ? c4.a + c4.b : 0, scen = D.members.find((m) => m.key === 'scenario');
+			const evAny = D.evoPlan && (D.evoPlan.a.length + D.evoPlan.b.entries.length) > 0;
+			const fcard = (id, i) => {
+				const c = id && T.card(id);
+				if (!c) return `<button type="button" class="fc2 e" data-a="fcard" data-v="${i}" aria-label="因子周回のサポートカードを選ぶ">＋ サポカ</button>`;
+				const set = T.cardSkills(id), rs = D.fr.filter((r) => set.has(r.raw));
+				return `<button type="button" class="fc2 k${T.M.typ(c)} ${p.t === 'fcard' && p.i === i ? 'on' : ''}" data-a="fcard" data-v="${i}" title="[${esc(c.title)}]${esc(c.charaName)}"><span class="a">${V.typeImg(c.typeOrder)}<span class="n"><i>${esc(c.charaName)}</i></span></span><span class="k"><span>${rs.length}種</span><span>${fmt(rs.reduce((s, r) => s + r.pt, 0))}</span></span></button>`;
+			};
+			T.$('#us-lu').innerHTML = `<div class="lr lr1"><div class="lh u-linehead"><h2>本育成<button type="button" class="u-btn s q rs4" data-a="reset" aria-label="リセット" title="リセット">${I('reset')}</button></h2><div class="x">${fmt(D.rTot)}<small> Pt ${D.rKinds}種</small></div></div>
+<button type="button" class="u-card k0 ${u ? '' : 'e'} ${sel(0)}" style="flex:var(--card-uma-ratio) 1 0" data-a="uma" data-mem="0">${u ? `<span class="row">${V.badge(T, 0)}<span class="t" style="flex:1">[${esc(u.title)}]</span></span><span class="n"><i>${esc(u.charaName)}</i></span>${foot(0)}${bang(0)}` : '育成ウマ娘を選ぶ'}</button>
+<div style="display:flex;flex-direction:column;gap:3px;flex:none"><button type="button" class="u-btn s" data-a="evo"${evAny ? '' : ' disabled'} style="flex:1;border-color:var(--card-evo-line)">進化 ${evn}／${c4 ? c4.max : 4}</button><button type="button" class="u-btn s" data-a="umalv" style="flex:1" title="初期・覚醒スキルのヒントLv${S.umaLv}">覚醒Lv${S.umaLv === 5 ? 7 : 5}</button></div>
+${S.cards.map((id, i) => { const c = id && T.card(id); return c ? `<button type="button" class="u-card k${T.M.typ(c)} ${sel(i + 1)}" data-a="card" data-v="${i}" data-mem="${i + 1}"><span class="row">${V.badge(T, i + 1)}${V.typeImg(c.typeOrder)}</span><span class="t">[${esc(c.title)}]</span><span class="n"><i>${esc(c.charaName)}</i></span>${foot(i + 1)}${bang(i + 1)}</button>` : `<button type="button" class="u-card e ${sel(i + 1)}" data-a="card" data-v="${i}">サポカを選ぶ</button>`; }).join('')}
+${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex:var(--card-scenario-ratio) 1 0" data-a="mem" data-mem="scenario"><span class="row">${V.badge(T, 'scenario')}<span class="t" style="flex:1">シナリオ</span></span><span class="n"><i>${esc(scen.shortLabel || scen.label || '')}</i></span>${foot('scenario')}${bang('scenario')}</button>` : ''}</div>
+<div class="lr lr2"><div class="lh u-linehead f"><h2>因子周回</h2><div class="x">${fmt(D.fTot)}<small> Pt ${D.fKinds}種</small></div></div>
+<div class="fbtns"><button type="button" class="u-btn s" data-a="uq" title="継承固有の種類とヒントLv">固有${S.uqN}種 Lv${S.uqLv}</button><button type="button" class="u-btn s" data-a="plv" title="共通スキルのヒントLv">共通 Lv${S.parLv}</button></div>
+<div class="fc2s">${S.fcards.map(fcard).join('')}</div>
+<div class="fb2"><button type="button" class="u-btn s" data-a="add">${I('search')}スキルを足す</button><button type="button" class="u-btn s" data-a="out">${I('spark')}オススメサポ</button><button type="button" class="u-btn s" data-a="sty">${I('flag')}脚質オススメ</button></div></div>`;
+			T.$$('#us-lu .n i').forEach((s) => squeeze(s, s.parentElement.clientWidth, 0.7));
+		};
+		const squeeze = (s, w, min) => { if (s.offsetWidth > w && w > 0) s.style.transform = `scaleX(${Math.max(min, w / s.offsetWidth).toFixed(3)})`; };
+		View.squeeze = squeeze;
+
+		/* ---- スキルの行 ---- */
+		function starChip(p, l, id) {
+			if (!p) return '';
+			const v = p.sum[id] || 0;
+			return `<span class="u-starchip ${v > 5 ? 'q4' : v > 3 ? 'q3' : v > 1 ? 'q2' : v ? '' : 'z'}" title="親${l} ${esc(p.name)}：${p.fam.map((m, i) => ['親', '祖1', '祖2'][i] + '★' + (m.st[id] === -1 ? '?' : m.st[id] || 0)).join('・')}">${l}${v}</span>`;
+		}
+		const ptText = (r) => (r.uniq ? '—' : r.off ? '' : r.own ? '済' : r.unpriced ? '未収録' : r.gone ? `(${T.PT.get(r.raw) || 0})` : r.pt < 0 ? '−' + -r.pt : r.pt);
+		const MK = { star: ['★', 'サポカ外スキル'], card: ['札', '周回サポカスキル'], other: ['継', 'その他（親から継承）'] };
+		function rowHtml(r, W, inPhase) {
+			const S = T.S, D = T.D, c = D.course;
+			if (r.h === 'loc') { const ok = V.course.catHas(c, r.cat); return `<div class="u-subhead loc" data-cat="${r.cat}"><b>${r.cat}</b><span>${r.n}種</span>${ok ? V.course.mini(c, r.cat, Math.max(40, Math.min(90, W - 126))) : '<span class="nocourse">コースに無し</span>'}<span class="sp"></span>${fmt(r.p)}</div>`; }
+			if (r.h) return `<div class="u-subhead ${r.h}">${r.h === 'o' ? '本育成' : '因子周回'}<span>${r.n}種</span><span class="sp"></span>${fmt(r.p)}</div>`;
+			if (r.uqr) return `<div class="u-row fa">${eg('uniq')}<span class="ck n"></span><button type="button" class="nm" data-a="uq"><span>継承固有 ${S.uqN}種 Lv${S.uqLv}</span></button><span class="p">${fmt(r.pt)}</span><span class="w"></span></div>`;
+			const ev = D.evo.get(r.id), nm = ev ? T.M.tagOf(ev).n : r.n, a = T.par(S.A), b = T.par(S.B), tone = ['heal', 'passive', 'debuff'].find((t) => r.ef.includes(t));
+			let ck, w;
+			if (r.src === 'r') {
+				ck = r.child ? '<span class="ck n">└</span>' : `<button type="button" class="ck" role="checkbox" aria-checked="${!r.off}" data-a="off" data-v="${r.id}" aria-label="${esc(nm)}を取得する">${r.off ? '' : I('check')}</button>`;
+				w = [0, 1, 2, 3, 4, 5, 6, 'scenario'].filter((k) => r.m[k] !== undefined).map((k) => V.badge(T, k, r.m[k] !== 1)).join('');
+			} else {
+				ck = r.extra ? `<button type="button" class="ck ex" data-a="plan" data-v="${r.raw}" aria-label="${esc(r.n)}を計画に足す" title="計画に無いスキル。押すと計画に足す">${I('plus')}</button>` : `<button type="button" class="ck" role="checkbox" aria-checked="true" data-a="plan" data-v="${r.raw}" aria-label="${esc(r.n)}を因子周回の計画に入れる">${I('check')}</button>`;
+				w = a || b ? starChip(a, 'A', r.raw) + starChip(b, 'B', r.raw) : T.P.length ? `<span class="lab" style="font-size:var(--row-count-size)">${T.P.filter((p) => p.sum[r.raw]).length}人</span>` : '';
+			}
+			const kd = r.src === 'f' ? MK[T.marks[r.raw]] : null, loc = V.course.locOf(r), miss = loc.length > 0 && c && c.segments && loc.every((l) => !V.course.has(c, l[0]));
+			let chip = loc.length && inPhase ? `<span class="lc ${miss ? 'no' : ''} ${/^f[cs]$/.test(loc[0][0]) ? 'fin' : ''}" title="${loc.map((l) => l[2]).join('・')}${miss ? '（このコースに無し）' : ''}">${loc[0][1]}</span>` : '';
+			if (r.unfit) chip += '<span class="lc no" title="このレースで効かない（合計には入っています）">外</span>';
+			return `<div class="u-row ${r.src === 'f' ? 'fa' : ''} ${r.uniq ? 'uq' : ev ? 'evo' : r.gold ? 'gold' : ''} ${r.off ? 'off' : ''} ${r.miss ? 'miss' : ''} t-${tone || ''}" data-id="${r.id}" data-raw="${r.raw || ''}" data-ef="${r.ef.join(' ')}" data-loc="${loc.map((l) => l[0]).join(' ')}" data-m="${Object.keys(r.m).filter((k) => r.m[k] === 1).join(' ')}">${eg(r.ef)}${ck}${kd ? `<span class="mk ${T.marks[r.raw]}" title="${kd[1]}">${kd[0]}</span>` : ''}<button type="button" class="nm" data-a="sk" data-v="${r.id}" data-src="${r.src}"><span>${esc(nm)}</span></button>${chip}${r.lv === 0 && r.src === 'r' && !r.uniq && !r.off ? '<span class="lv0" title="ヒントLv0">Lv0</span>' : W > 265 && r.lv ? `<span class="lab" style="font-size:var(--row-lv-size)">Lv${r.lv}</span>` : ''}<span class="p">${ptText(r)}</span><span class="w">${w}</span></div>`;
+		}
+
+		/* ---- 一覧の面 ---- */
+		const effCounts = (g) => { const o = {}; [...g.r.filter((x) => !x.off && !x.child), ...g.f].forEach((r) => { o[r.ef[0]] = (o[r.ef[0]] || 0) + 1; }); const L = { speed: '速', front: '前', accel: '加' }; return `<div class="efc">${V.EFO.filter((e) => o[e]).map((e) => `<span>${eg(e)}${L[e] ? `<em>${L[e]}</em>` : ''}${o[e]}</span>`).join('')}</div>`; };
+		const anyBand = (g, c) => { const all = [...g.r.filter((x) => !x.off && !x.child), ...g.f]; return `<div class="anyband">${T.M.CATS.filter((k) => k !== 'その他').map((k) => { const no = !V.course.catHas(c, k); return `<span class="${no ? 'no' : ''}"><b>${all.filter((r) => T.M.catOf(r) === k).length}</b>${k}${no ? '<em>無し</em>' : ''}</span>`; }).join('')}</div>`; };
+		function notCounted(D) {
+			const off = D.rows.filter((r) => r.off).length, L = [];
+			if (D.maybe.length) L.push(['maybe', 'イベントの選び方しだい', D.maybe.length]);
+			if (D.bad.length) L.push(['bad', 'このレースで効かない', D.bad.length]);
+			if (off) L.push(['offl', '取得しない', off]);
+			return L.length ? `<div class="u-notcounted"><h3>数えていないスキル</h3>${L.map((l) => `<button type="button" data-a="ncl" data-v="${l[0]}"><span>${l[1]}</span><b>${l[2]}種</b></button>`).join('')}</div>` : '';
+		}
+		/** まとまりを T 本の列に分ける。段階の並べ方では、長い段から列を増やす */
+		function layout(G, n, ph) {
+			if (ph) {
+				const k = G.map(() => 1);
+				for (let s = k.length; s < n; s++) { let bi = 0, bv = -1; G.forEach((g, i) => { const v = Math.ceil(g.rows.length / k[i]); if (v > bv) { bv = v; bi = i; } }); k[bi]++; }
+				return { cols: G.map((g, i) => ({ w: k[i], gs: [{ g: g, k: k[i] }] })), max: Math.max(1, ...G.map((g, i) => Math.ceil(g.rows.length / k[i]))) };
+			}
+			const tot = G.reduce((s, g) => s + g.rows.length + 3, 0);
+			for (let cap = Math.max(4, Math.ceil(tot / n)); cap < 400; cap++) {
+				const cols = [];
+				let cur = null;
+				for (const g of G) {
+					const c = g.rows.length;
+					if (cur && cur.w === 1 && cur.h + c + 3 <= cap) { cur.gs.push({ g: g, k: 1 }); cur.h += c + 3; continue; }
+					const k = Math.max(1, Math.ceil(c / (cap - 3)));
+					cur = { w: k, h: k > 1 ? cap : c + 3, gs: [{ g: g, k: k }] };
+					cols.push(cur);
+				}
+				if (cols.reduce((s, c) => s + c.w, 0) <= n) return { cols: cols, max: cap };
+			}
+			return { cols: [{ w: 1, gs: G.map((g) => ({ g: g, k: 1 })) }], max: tot };
+		}
+		function boardOnce() {
+			const el = T.$('#us-board'), S = T.S, D = T.D, course = D.course = V.course.of(D.race), ph = S.view === 'phase', G = T.M.groups(D);
+			const head = ph ? val('course-head-h') : val('board-head-h'), strip = ph ? 0 : 44, W = el.clientWidth - 28, H = el.clientHeight - (tall() ? 17 : 11) - strip;
+			const gap = val('board-cols-gap'), minW = val('board-col-min-w'), split = val('board-split-gap'), maxT = Math.max(3, Math.floor((W + gap) / (minW + gap))), rp = tall() ? val('row-pitch-tall') : short() ? val('row-pitch-short') : val('row-pitch');
+			let best = null;
+			for (let n = Math.min(4, maxT); n <= maxT; n++) { best = layout(G, n, ph); if (best.max * rp + head <= H) break; }
+			const RH = Math.max(18, Math.min(val('row-h-max'), Math.floor((H - (ph ? head + 2 : 22)) / best.max))), units = best.cols.reduce((s, c) => s + c.w, 0);
+			const cw = (W - gap * (best.cols.length - 1) - best.cols.reduce((s, c) => s + (c.w - 1) * split, 0)) / units, nc = notCounted(D);
+			const hh = best.cols.map((c) => c.gs.reduce((s, x) => s + x.g.rows.length / x.k + 3, 0)), nci = ph ? 0 : hh.indexOf(Math.min(...hh));
+			el.style.setProperty('--row-h-now', RH + 'px');
+			el.style.setProperty('--row-name-size-now', val(cw > 240 ? (RH > 23 ? 'row-name-size-roomy' : 'row-name-size-wide') : 'row-name-size') + 'px');
+			el.style.setProperty('--row-src-w-now', val(cw > 230 ? 'row-src-w-wide' : 'row-src-w') + 'px');
+			el.classList.toggle('tight', (S.view === 'source' && cw < 200) || cw < 150);
+			const dist = course ? course.distance : (D.race && D.race.distance) || 1200, bounds = [0, dist / 6, dist * 2 / 3, dist];
+			const full = ph ? '' : `<div class="cs-full"><span class="cs-name">コース</span>${V.course.slice(course, 0, bounds[1], W * 0.17 - 50, 0)}${V.course.slice(course, bounds[1], bounds[2], W * 0.5, 1)}${V.course.slice(course, bounds[2], dist, W * 0.33, 2)}</div>`;
+			el.innerHTML = full + `<div class="cols ${T.U.fx ? 'dim' : ''}">${best.cols.map((c, ci) => {
+				const cww = c.w * cw + (c.w - 1) * split;
+				return `<div class="st" style="width:${cww}px;flex:none">${c.gs.map(({ g, k }) => {
+					const parts = [];
+					let rest = g.rows.slice();
+					for (let i = 0; i < k; i++) { let n = Math.ceil(rest.length / (k - i)); if (rest[n - 1] && rest[n - 1].h) n--; while (rest[n] && rest[n].child && n > 1) n--; parts.push(rest.slice(0, n)); rest = rest.slice(n); }
+					const pi = ph ? g.phase : -1, title = `<header class="u-phasehead ${pi === 3 ? 'any' : ph ? '' : 'z'}"${pi >= 0 && pi < 3 ? ` data-phase="${pi}"` : ''}>${g.no !== undefined ? V.badge(T, g.no) : ''}<b><i>${esc(g.n)}</i></b><span class="sp"></span><span class="v">${fmt(g.pt)}<small> Pt</small></span><span class="kk">${g.cnt}種</span></header>`;
+					const sub = ph ? `<div class="chead">${title}${pi < 3 ? V.course.slice(course, bounds[pi], bounds[pi + 1], cww, pi) : anyBand(g, course)}${effCounts(g)}</div>` : title + effCounts(g);
+					return `<section class="gp">${sub}<div class="rs">${parts.map((p) => `<div class="rc">${p.map((r) => rowHtml(r, cw, pi >= 0 && pi < 3)).join('')}</div>`).join('')}</div></section>`;
+				}).join('')}${ci === nci ? nc : ''}</div>`;
+			}).join('')}</div>`;
+			T.$$('#us-board .nm span').forEach((s) => { const p = s.parentElement; if (s.offsetWidth > p.clientWidth) { squeeze(s, p.clientWidth, val('row-name-squeeze')); p.title = s.textContent; } });
+			T.$$('#us-board .u-phasehead b i').forEach((s) => squeeze(s, s.parentElement.clientWidth, 0.5));
+			V.course.even(el);
+			View.light();
+			return el.scrollHeight - el.clientHeight;
+		}
+		View.board = function () {
+			const el = T.$('#us-board'), S = T.S, keep = el.scrollTop;
+			if (!S.uma && !S.cards.some(Boolean) && !S.plan.length) { el.innerHTML = '<div class="u-empty"><span>育成ウマ娘とサポカを選ぶと、スキルが出ます。</span><button type="button" class="u-btn p" data-a="uma">育成ウマ娘を選ぶ</button></div>'; return; }
+			el.classList.remove('dense');
+			T.body.style.removeProperty('--board-col-min-w');
+			let over = boardOnce();
+			// 行が1画面に入らないときだけ、列の幅を詰めて列を増やす
+			for (const w of [148, 138, 130]) {
+				if (T.U.panel || over <= 1) break;
+				el.classList.add('dense');
+				T.body.style.setProperty('--board-col-min-w', w + 'px');
+				over = boardOnce();
+			}
+			el.scrollTop = keep;
+		};
+		/** 効果を選んでいるときの目立たせ */
+		View.light = function () {
+			const fx = T.U.fx, c = T.$('#us-board .cols');
+			if (c) c.classList.toggle('dim', !!fx);
+			T.$$('#us-board .u-row').forEach((r) => r.classList.toggle('hit', !!fx && (r.dataset.ef || '').split(' ').includes(fx)));
+		};
+		return View;
+	};
+})();

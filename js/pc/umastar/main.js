@@ -1,3 +1,209 @@
-/* js/pc/umastar/main.js — UmaStar の編成の画面（W1）
- * 登録の形は js/pc/README.md。この画面のスレッドが、このフォルダの中だけで作る。
+/* js/pc/umastar/main.js — UmaStar の編成の画面。
+ * 登録の形と決まりは js/pc/README.md。保存は sets.ops・roster.ops・core.outside を呼ぶだけで、呼ぶと refresh('changed') が届いて描き直す。
  */
+(function () {
+	'use strict';
+	const UmaPc = window.UmaPc;
+	const T = { U: { panel: null, fx: null, q: '', type: 0, flt: null, lim: 40, own: 'all', sort: 'cov', miss: false, hs: 'def' }, P: [], pState: 'load', stamp: 0 };
+	let A = null, Out = null, timer = 0, stale = true, mounted = null;
+	const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; paint(); }, 0); };
+
+	/* ---- 材料を集めて計算する ---- */
+	const parKey = () => 'umastar.par.' + (T.bridge.sets.getCurrent().templateId || 'new');
+	const parSet = (v) => { UmaPc.prefs.set(parKey(), v); stale = true; soon(); };
+	function calc() {
+		const cur = T.bridge.sets.getCurrent(), sel = UmaPc.prefs.get(parKey(), null) || {}, has = (id) => (id && T.par(id) ? id : null);
+		T.roster = T.bridge.roster.getRoster(); T.set = cur.set;
+		T.M.forget();
+		const a = has(sel.A), b = has(sel.B);
+		T.D = T.M.build({ roster: T.roster, current: cur, summary: T.bridge.sets.getSetSummary(), view: UmaPc.prefs.get('umastar.view', 'phase'), A: a, B: b, basis: (a || b) && sel.basis === 'real' ? 'real' : 'plan', parent: T.par });
+		T.S = T.D.S;
+		T.PT = T.M.valuesOf(T.roster, T.set);
+		T.marks = T.bridge.sets.getMarkerKinds() || {};
+		T.stamp++;
+		stale = false;
+	}
+	function paint() {
+		if (!mounted || !T.body.isConnected || !T.body.clientWidth) { stale = true; return; }
+		if (stale) calc();
+		const wide = !!T.U.panel, was = !!T.$('#us-pan').firstChild;
+		T.View.top(); T.View.pt(); T.View.lineup(); T.Panel.draw(); T.View.board(); T.Par.shelf();
+		if (wide !== was) T.View.placeGauge();
+		if (T.$('#us-ov').firstChild) T.Par.heat();
+	}
+	T.draw = soon;
+	T.open = function (p) { Object.assign(T.U, { q: '', lim: 40, type: 0, flt: null, panel: p }); paint(); const q = T.$('#us-q'); if (q) q.focus({ preventScroll: true }); };
+	const same = (t, i) => T.U.panel && T.U.panel.t === t && (i === undefined || T.U.panel.i === i);
+
+	/** 入れ替えたときの合計の差。入れられないときは理由の短い文 */
+	T.swapDiff = function (o) {
+		const r = JSON.parse(JSON.stringify(T.roster)), core = T.core;
+		if (o.uma) { r.umaId = o.uma; if ((r.cardIds || []).some((id) => id && core.umaSharedCharasOf(o.uma, T.card(id)).length)) return '同じキャラ'; }
+		else {
+			const c = (r.cardIds || []).slice(), mine = core.charactersOfCard(T.card(o.card));
+			while (c.length < 6) c.push(null);
+			if (c.some((id, i) => i !== o.i && id && core.charactersOfCard(T.card(id)).some((n) => mine.includes(n)))) return '同じキャラ';
+			if (r.umaId && core.umaSharedCharasOf(r.umaId, T.card(o.card)).length) return '育成ウマ娘と同じ';
+			c[o.i] = o.card;
+			r.cardIds = c;
+		}
+		const t = T.M.totalOf(r, T.set, T.D.fr.map((x) => x.raw));
+		return t ? t.total - T.D.total : null;
+	};
+
+	/* ---- 押したときの動き（data-a の名前） ---- */
+	function actions(ctx) {
+		const R = T.bridge.roster.ops, S = T.bridge.sets.ops, core = T.core, U = T.U, sh = ctx.shell, esc = V().esc, fmt = V().fmt, val = (b) => b.dataset.v;
+		const warn = (msg) => { if (msg) T.toast(msg, 'warn'); return !msg; }, hide = T.popHide, seg = V().seg;
+		const setPar = (n) => parSet(Object.assign({ A: T.S.A, B: T.S.B, basis: T.S.basis }, n));
+		return {
+			undo() { hide(); core.performUndo(); soon(); }, close() { U.panel = null; soon(); },
+			style(b) { R.setFilter('style', T.S.style === val(b) ? '' : val(b), { undo: true }); },
+			view(b) { UmaPc.prefs.set('umastar.view', val(b)); stale = true; soon(); },
+			fx(b) { U.fx = U.fx === val(b) ? null : val(b); T.View.pt(); T.View.light(); },
+			basis(b) { setPar({ basis: val(b) }); },
+			imp(b) { sh.go('import', { mode: val(b) }); }, impset() { sh.go('import', { mode: 'set' }); },
+			/* 編成 */
+			uma() { if (same('uma')) { U.panel = null; soon(); } else T.open({ t: 'uma' }); },
+			card(b) { const i = +val(b); if (same('card', i)) { U.panel = null; soon(); } else T.open({ t: 'card', i: i, list: U.last || 0 }); },
+			fcard(b) { const i = +val(b); if (same('fcard', i)) { U.panel = null; soon(); } else T.open({ t: 'fcard', i: i }); },
+			mem() { T.open({ t: 'mem' }); }, evo() { T.open({ t: 'evo' }); }, add() { T.open({ t: 'add' }); }, ncl(b) { T.open({ t: 'ncl', v: val(b) }); },
+			plist(b) { U.panel.list = +val(b); U.last = U.panel.list; T.Panel.draw(); }, type(b) { U.type = +val(b); T.Panel.draw(); }, flt(b) { U.flt = U.flt === val(b) ? null : val(b); T.Panel.draw(); }, more() { U.lim += 40; T.Panel.list(); },
+			setu(b) { const i = T.S.cards.indexOf(null); U.panel = i >= 0 ? { t: 'card', i: i, list: 1 } : { t: 'uma' }; U.q = ''; R.setUma(val(b), { undo: true }); soon(); },
+			setc(b) {
+				const p = U.panel, id = val(b);
+				if (p.t === 'fcard') { if (warn(S.setFactorCard(p.i, id, { undo: true }))) { const i = (core.outside.getOptions().cards || []).indexOf(id); U.panel = { t: 'fcard', i: i < 0 ? p.i : i }; } soon(); return; }
+				const L = T.S.cards.slice();
+				L[p.i] = id;
+				const next = core.sortCardIdsByType(L.filter(Boolean));
+				while (next.length < 6) next.push(null);
+				if (warn(R.changeCards(next, { undo: true }))) { const nx = next.indexOf(null); U.q = ''; U.panel = nx >= 0 ? { t: 'card', i: nx, list: 1 } : { t: 'card', i: next.indexOf(id) }; }
+				soon();
+			},
+			unset() {
+				const p = U.panel;
+				U.panel = null;
+				if (p.t === 'uma') R.setUma('', { undo: true }); else if (p.t === 'fcard') S.clearFactorCard(p.i, { undo: true }); else { const L = T.S.cards.filter((x, i) => i !== p.i); L.push(null); warn(R.changeCards(L, { undo: true })); }
+				soon();
+			},
+			evc(b) { R.setEventChoice(b.dataset.k, +val(b), { undo: true }); }, evr(b) { R.setResultPick(b.dataset.k, +val(b), { undo: true }); }, eva(b) { R.setAcquirePick(b.dataset.k, val(b) === '' ? null : +val(b), { undo: true }); }, evs(b) { R.evoSetChoices({ [b.dataset.k]: val(b) }, { undo: true }); },
+			umalv() { if (!T.S.umaChoices.includes(5)) { T.toast('このウマ娘は、覚醒Lv5までです'); return; } R.setPtSetting('umaHintLevel', T.S.umaLv === 5 ? 3 : 5, { undo: true }); }, status(b) { R.setPtSetting('status', val(b), { undo: true }); },
+			/* スキル */
+			sk(b) { T.Panel.skill(val(b), b.dataset.src); }, off(b) { hide(); R.setSkillTaken(val(b), (T.roster.offSkillIds || []).includes(val(b)) || T.D.rows.some((r) => r.id === val(b) && r.off), { undo: true }); }, offall() { R.clearOffSkills({ undo: true }); },
+			plan(b) { hide(); if (T.S.plan.includes(val(b))) S.removeSkillFromEditing(val(b)); else S.addSkill(val(b)); }, nofit() { T.toast('レース条件に合わないスキルです'); },
+			circr(b) { hide(); R.setCircleKept(val(b), !(T.roster.keepCircleIds || []).includes(val(b)), { undo: true }); }, circf(b) { hide(); S.setFactorCircleKept(val(b), !T.S.keep.includes(val(b)), { undo: true }); },
+			async sty() {
+				if (same('sty')) { U.panel = null; soon(); return; }
+				const p = { t: 'sty', pick: new Set() };
+				T.open(p);
+				p.plan = await S.getStylePlan();
+				if (p.plan.ok) p.plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
+				if (U.panel === p) T.Panel.draw();
+			},
+			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip)); soon(); },
+			paste() { T.open({ t: 'paste' }); },
+			pastechk() { const p = U.panel; p.text = T.$('#us-ptx').value; const r = core.matchPastedSkillText(p.text); p.rows = Array.isArray(r) ? r : r.rows; p.pick = new Set(p.rows.filter((x) => x.kind === 'exact' && x.matchedId && !T.S.plan.includes(x.matchedId)).map((x) => x.matchedId)); T.Panel.draw(); },
+			ppick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, pasteok() { const p = U.panel; U.panel = null; S.commitAddPlan('貼り付け', { add: [...p.pick] }); soon(); },
+			/* 親 */
+			par(b) { if (U.panel && U.panel.t === 'par' && U.panel.v === val(b)) { U.panel = null; soon(); } else T.open({ t: 'par', v: val(b) }); },
+			ab(b) {
+				const k = b.dataset.k, v = val(b), o = k === 'A' ? 'B' : 'A', x = T.par(v), y = T.par(T.S[o]), n = { A: T.S.A, B: T.S.B, basis: T.S.basis };
+				if (y && y.id !== v && x.chara && x.chara === y.chara) { T.toast('親Aと親Bに同じキャラは選べません'); return; }
+				if (n[k] === v) n[k] = null; else { if (n[o] === v) n[o] = null; n[k] = v; }
+				n.basis = n.A && n.B ? 'real' : n.A || n.B ? n.basis : 'plan';
+				setPar(n);
+			},
+			pair(b) { const v = val(b).split('|'); setPar({ A: v[0], B: v[1], basis: 'real' }); }, clr() { if (same('pdet')) U.panel = null; setPar({ A: null, B: null, basis: 'plan' }); }, pdet() { T.open({ t: 'pdet' }); },
+			heat() { T.Par.heat(); }, ovc() { T.$('#us-ov').innerHTML = ''; }, ovx(b, e) { if (e.target === b) T.$('#us-ov').innerHTML = ''; }, miss() { U.miss = !U.miss; T.Par.heat(); }, hs(b) { U.hs = val(b); T.Par.heat(); },
+			hab(b) { const v = val(b); A.ab({ dataset: { k: T.S.A === v ? 'A' : T.S.B === v ? 'B' : !T.S.A ? 'A' : 'B', v: v } }); },
+			/* Pt */
+			total() { const D = T.D; T.pop('合計', `<dl><dt>本育成</dt><dd>${fmt(D.rTot)} Pt／${D.rKinds}種</dd><dt>因子周回</dt><dd>${fmt(D.fTot)} Pt（継承固有 ${fmt(D.uq)}・共通スキル ${fmt(D.fTot - D.uq)}）</dd><dt>合計</dt><dd>${fmt(D.total)} Pt${D.unpriced ? `＋未収録 ${D.unpriced}種` : ''}</dd></dl>`); },
+			use() { const v = T.S.use; T.pop('使えるPt', `<div class="row"><input class="u-input" id="us-usei" type="number" step="100" min="0" value="${v === null ? '' : v}" aria-label="使えるPt" data-enter="useok"><button type="button" class="u-btn p" data-a="useok">決める</button>${v === null ? '' : '<button type="button" class="u-btn" data-a="usedel">消す</button>'}</div>`); },
+			useok(b, e, box) { const s = box.querySelector('#us-usei').value.trim(), n = Math.floor(+s); hide(); if (s && n >= 0) S.setUsablePt(n); soon(); }, usedel() { hide(); S.setUsablePt(null); soon(); },
+			uq() { const c = [2, 3, 4, 5, 6], max = T.X.skillPtData.rules.hintLevelMax; T.pop('継承固有', `<div class="u-subtitle">種類</div>${seg('uqn', c.map((n) => [n, n]), T.S.uqN, '種類')}<div class="u-subtitle">ヒントLv</div>${seg('uql', Array.from({ length: max }, (x, i) => [i + 1, i + 1]), T.S.uqLv, 'ヒントLv')}`); },
+			uqn(b) { hide(); S.setInheritedUnique('count', +val(b), { undo: true }); soon(); }, uql(b) { hide(); S.setInheritedUnique('hintLevel', +val(b), { undo: true }); soon(); },
+			plv() { T.pop('共通スキルのヒントLv', seg('plvs', core.parentHintLevelChoices(T.X.skillPtData.rules).slice().sort((a, b) => a - b).map((n) => [n, n]), T.S.parLv, 'ヒントLv')); }, plvs(b) { hide(); S.setParentHintLevel(+val(b), { undo: true }); soon(); },
+			/* レースとセット */
+			race() {
+				const cur = T.S.race, item = (v, on, h) => `<button type="button" class="u-listitem ${on ? 'cur' : ''}" data-a="setr" data-v="${esc(v)}"><span class="tx">${h}</span></button>`;
+				T.pop('レース', core.getUpcomingRaces().filter((r) => r.selectable !== false).map((r) => item(r.id, cur && cur.id === r.id, `<small>${esc(T.X.raceDateText(r) || '')} ${esc(r.name)}</small><b>${esc(T.X.raceShortText(r) || '')}</b><small>${esc(T.X.raceCondText(r) || '')}</small>`)).join('') + item('', !cur && !T.S.noPlan, '<b>レース指定なし</b>') + item('-', T.S.noPlan, `<b>${esc(core.outside.NO_PLAN_LABEL)}</b>`));
+			},
+			setr(b) { const v = val(b); hide(); if (v === '-') core.outside.setNoPlan(); else core.outside.setRace(v ? core.getUpcomingRaces().find((r) => r.id === v) || null : null, { undo: true }); soon(); },
+			reset() { const off = T.D.rows.filter((r) => r.off).length; T.pop('リセット', `<div style="display:grid;gap:6px"><button type="button" class="u-btn" data-a="rs1"${off ? '' : ' disabled'}>取得しないスキルを戻す（${off}種）</button><button type="button" class="u-btn" data-a="rs2">本育成編成を空にする</button><button type="button" class="u-btn" data-a="rs3"${T.S.plan.length ? '' : ' disabled'}>因子周回のスキルを空にする</button></div>`); },
+			rs1() { hide(); R.clearOffSkills({ undo: true }); }, rs2() { hide(); U.panel = null; R.resetContent(); soon(); }, rs3() { hide(); S.clearEditingSkills(); },
+			sets() {
+				const cur = T.bridge.sets.getCurrent(), L = core.getTemplates();
+				T.pop('編成セット', L.map((t) => `<button type="button" class="u-listitem ${t.templateId === cur.templateId ? 'cur' : ''}" data-a="loads" data-v="${esc(t.templateId)}"><span class="tx"><b>${esc(t.name)}</b></span></button>`).join('') + `<button type="button" class="u-listitem ${cur.templateId ? '' : 'cur'}" data-a="loads" data-v=""><span class="tx"><b>＋新規</b></span></button><div class="row" style="margin-top:var(--panel-space-l)">${cur.templateId ? `<button type="button" class="u-btn s" data-a="dup"${L.length >= 10 ? ' disabled' : ''}>複製</button><button type="button" class="u-btn s" data-a="del">削除</button>` : '<button type="button" class="u-btn s" data-a="rename">名前を付けて保存</button><button type="button" class="u-btn s" data-a="blank">空にする</button>'}</div>`);
+			},
+			loads(b) { hide(); U.panel = null; S.selectSet(val(b)); stale = true; soon(); }, dup() { hide(); S.duplicateTemplate(); stale = true; soon(); }, del() { hide(); U.panel = null; S.deleteTemplate(); stale = true; soon(); },
+			blank() { T.pop('空にする', '<p>「＋新規」の中身を空にします。元に戻せません。</p><button type="button" class="u-btn p" data-a="blankok">空にする</button>'); }, blankok() { hide(); U.panel = null; S.resetDraft(); stale = true; soon(); },
+			rename() { T.pop('セットの名前', `<div class="row"><input class="u-input" id="us-nmi" value="${esc(T.set.name || '')}" maxlength="40" aria-label="セットの名前" data-enter="nmok"><button type="button" class="u-btn p" data-a="nmok">決める</button></div>`); },
+			nmok(b, e, box) { const v = box.querySelector('#us-nmi').value.trim(); hide(); if (v) S.commitNameEdit(v); stale = true; soon(); }
+		};
+	}
+	const V = () => UmaPc.umastar;
+
+	/* ---- 配線 ---- */
+	const press = (box) => (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && box.contains(b) && A[b.dataset.a]) A[b.dataset.a](b, e, box); };
+	function wire(box) {
+		box.addEventListener('click', press(box));
+		box.addEventListener('input', (e) => { const k = e.target.dataset.c; if (k === 'q') { T.U.q = e.target.value; T.U.lim = 40; T.Panel.list(); } else if (Out.input[k]) Out.input[k](e.target, box); });
+		box.addEventListener('change', (e) => { const k = e.target.dataset.c, v = e.target.value; if (k === 'distance' || k === 'surface') T.bridge.roster.ops.setFilter(k, v, { undo: true }); else if (k === 'own' || k === 'sort') { T.U[k] = v; UmaPc.prefs.set('umastar.' + k, v); T.Par.shelf(); } });
+		box.addEventListener('keydown', (e) => { const k = e.target.dataset.enter; if (k && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A[k](e.target, e, box); } });
+	}
+	function hover(body) {
+		let on = null;
+		body.addEventListener('mouseover', (e) => {
+			const m = e.target.closest('#us-lu [data-mem],.u-parent,.pp');
+			if (m === on) return;
+			on = m;
+			const rows = T.$$('#us-board .u-row'), cols = T.$('#us-board .cols');
+			rows.forEach((r) => r.classList.remove('gain', 'lose'));
+			T.View.light();
+			if (!m || !cols) return;
+			if (m.dataset.mem !== undefined) { cols.classList.add('dim'); rows.forEach((r) => r.classList.toggle('hit', (r.dataset.m || '').split(' ').includes(m.dataset.mem))); } else T.Par.hover(m);
+		});
+	}
+
+	UmaPc.screen('umastar', {
+		async mount(ctx) {
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js']);
+			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell, W = V();
+			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, top: ctx.top, body: ctx.body, root: sh.root, $: (q) => ctx.body.querySelector(q), $$: (q) => [...ctx.body.querySelectorAll(q)] });
+			ctx.top.classList.add('us');
+			ctx.body.classList.add('us');
+			ctx.body.innerHTML = '<div class="u-ptbar" id="us-pt"></div><div class="u-lineup" id="us-lu"></div><div class="u-mid"><div class="u-board" id="us-board"></div><div class="us-pan" id="us-pan"></div></div><div class="u-shelf" id="us-sh"></div><div id="us-ov"></div>';
+			await Promise.allSettled([core.loadTrainingSources(), core.loadScenarioEvents(), core.loadUpcomingRaces(), core.loadSkillEffectLevels(), X.loadSkillPtData(), X.loadSkillDescriptions(), X.loadSkillEvolutions(), X.loadRecommendedSkills(), X.loadNonSupportSkills(), X.loadExtraCatalog(), W.course.load()]);
+			const src = core.getTrainingSources(), solo = new Map();
+			T.M = W.makeModel(core);
+			T.pool = T.M.poolIds();
+			T.umas = src.trainingUmamusume.entries.slice().sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
+			T.cards = src.supportCard.entries.slice().reverse();
+			T.uma = (id) => (id ? X.findUma(id) : null); T.card = (id) => (id ? X.findCard(id) : null); T.par = (id) => T.P.find((p) => p.id === id) || null; T.nameOf = (id) => core.getSkillName(id) || id;
+			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; X.rosterSkillResultOf({ cardIds: [id] }).items.forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };
+			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);
+			T.pop = (title, html) => sh.openPop(title, (box) => { box.classList.add('us'); box.innerHTML = html; wire(box); const i = box.querySelector('input'); if (i) setTimeout(() => i.focus(), 0); });
+			T.popHide = () => sh.closePop();
+			T.U.own = UmaPc.prefs.get('umastar.own', 'all'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
+			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T);
+			A = Object.assign(actions(ctx), Out.A);
+			wire(ctx.top); wire(ctx.body); hover(ctx.body);
+			sh.onKey((e) => {
+				if (sh.current() !== 'umastar') return false;
+				if (e.key === 'Escape') { if (T.$('#us-ov').firstChild) { A.ovc(); return true; } if (T.U.panel) { A.close(); return true; } return false; }
+				if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA|SELECT)$/.test((sh.root.activeElement || {}).tagName || '')) { if (core.undoCount()) A.undo(); return true; }
+				return false;
+			});
+			core.onUndoChanged(() => { if (mounted && T.S) T.View.top(); });
+			mounted = ctx;
+			let w = 0;
+			new ResizeObserver(() => { const k = ctx.body.clientWidth * 10000 + ctx.body.clientHeight; if (k !== w) { w = k; soon(); } }).observe(ctx.body);
+			paint();
+			const loadP = () => W.loadParents().then((L) => { T.P = L; T.pState = 'ok'; }, (e) => { console.warn('[UmaPc] 親の読み込み', e); T.pState = 'ng'; }).then(() => { stale = true; soon(); });
+			T.Par.watch(loadP);
+			T.reloadParents = loadP;
+			loadP();
+		},
+		refresh(reason) { stale = true; if (reason !== 'changed' && T.reloadParents) T.reloadParents(); soon(); }
+	});
+})();
