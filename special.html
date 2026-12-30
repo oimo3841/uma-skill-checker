@@ -160,7 +160,7 @@
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-30a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-30b"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -179,10 +179,10 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-30k"></script>
+	<script src="js/update-log.js?v=2026-12-30n"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-30b"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-30e"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -1466,9 +1466,7 @@
 			     文言の「（OCRしない）」は、このボタンの他との違いが「OCRを走らせないこと」なので付けている。 -->
 			<div id="upload-bar" class="upload-bar"><div class="upload-bar-in">
 			<button id="process-stitch-btn" type="button" onclick="processImagesAndStitch()" class="uma-btn uma-btn--primary uma-btn--lg w-full" disabled>
-				<i data-lucide="layers" class="w-4 h-4" data-start-icon="start"></i>
-				<!-- ②のスキルが空のとき（needsSkillsFirst） -->
-				<i data-lucide="arrow-left" class="w-4 h-4 hidden" data-start-icon="skills"></i>
+				<i data-lucide="layers" class="w-4 h-4"></i>
 				<span>OCR処理＋画像結合を開始する</span>
 			</button>
 
@@ -2110,16 +2108,6 @@
 		const personThumbs = new Map();   // File → { url: 作り終えたら object URL・まだなら '', ready: Promise<url>, dead: 手放したか }
 		let personThumbQueue = Promise.resolve();
 
-		/** 画像は入っているが②のスキルが空か。このとき一体のボタンは「先に②でスキルを選ぶ」になり、押すと②へ移る */
-		function needsSkillsFirst() {
-			// ②の用意ができる前（deckTemplateManager が無い）は、空かどうか分からないので今までどおり押せないまま
-			return !!deckTemplateManager && !(deckScope && deckScope.skillIds && deckScope.skillIds.length > 0) && persons.some(p => p.files.length > 0);
-		}
-		function goPickSkills() {
-			selectStepTab(1);
-			showToast('②でスキルを選んでください', 'warn');
-		}
-
 		function updateProcessBtn() {
 			syncResultStaleNote();
 			// 「OCR処理＋画像結合」「画像を結合する」の処理中は、押したボタンを処理中の表示にし、もう1つは無効にしたまま動かさない。
@@ -2129,15 +2117,12 @@
 			if (busyBtnId) { lockBusyButtons(); updateImageCountBadge(); return; }
 			if (combinedInProgress) return;
 			const anyFiles = persons.some(p => p.files.length > 0);
-			// 一体のボタンの押せる条件は、対象スキルセットが空でなく、画像が1枚以上あること（exam とは条件が違う）。
-			// 遺伝子がいつも辞書に入るので、辞書（skillList）ではなく②のスキルの数で見る
-			const hasSkills = !!(deckScope && deckScope.skillIds && deckScope.skillIds.length > 0);
-			const canOcr = (hasSkills && anyFiles);
+			// 一体のボタンの押せる条件は、②の用意ができていて、画像が1枚以上あること（②のスキルは空でもよい）
+			const canOcr = !!deckTemplateManager && anyFiles;
 			const comboBtn = document.getElementById('process-stitch-btn');
 			// 動画を取り込んでいる間は、枠の中身がまだ決まっていないので処理のボタンも押せない
-			if (comboBtn) comboBtn.disabled = !(canOcr || needsSkillsFirst()) || !!videoBusy || videoRefreshBusy >= 0;
+			if (comboBtn) comboBtn.disabled = !canOcr || !!videoBusy || videoRefreshBusy >= 0;
 			syncProcessBtnLabel();
-			document.querySelectorAll('#process-stitch-btn [data-start-icon]').forEach(el => { el.classList.toggle('hidden', (el.getAttribute('data-start-icon') === 'skills') !== needsSkillsFirst()); });
 			const stitchBtn = document.getElementById('stitch-btn');
 			if (stitchBtn) stitchBtn.disabled = !anyFiles || !!videoBusy || videoRefreshBusy >= 0;
 			updateImageCountBadge();
@@ -2275,6 +2260,12 @@
 
 		// 照合結果のいちばん上の1行（syncResultStaleNote）が見る、今の②のスキル。並べ替え・分類の変更では変わらない
 		const RESULT_STALE_SKILL_TEXT = '②のスキルを変えました。もう一度OCRをすると反映されます。';
+		const RESULT_STALE_STITCH_TEXT = '②のスキルを変えました。結合画像には、もう一度OCRをすると反映されます。';
+		/** 表は②を変えると数え直す（refreshResultTable）ので、知らせるのは、前の②で描いた結合画像が出ているときだけ */
+		function resultStaleSkillText() {
+			if (activePersonIndexes().some(i => !personAll[i])) return RESULT_STALE_SKILL_TEXT;
+			return lastStitchShown && lastStitchShown.withMarks ? RESULT_STALE_STITCH_TEXT : '';
+		}
 		function ocrSkillsKey() { return deckScope && deckScope.skillIds ? deckScope.skillIds.slice().sort().join('\n') : ''; }
 
 		/* 押した時点の人ごとの画像の控え { files, videos }。1回の処理（読み取り・結合・Deck へ渡す画像の印）はどれもこの控えを使い、
@@ -2295,12 +2286,6 @@
 			// 対象の遺伝子は押した時点の①の距離・脚質・バ場の指定で決める（辞書をここで作り直す。結合画像の写しの geneNames も同じ時点）
 			if (deckTemplateManager) onDeckScopeSelected(deckTemplateManager.getSelection());
 			const skillsAtStart = ocrSkillsKey();
-			if (skillList.length === 0) {
-				// 足りないのは②なので、案内だけ出して放置せずタブごと連れて行く
-				// （③のタブから押すボタンなので、②は隠れている）。
-				goPickSkills();
-				return false;
-			}
 			const anyFiles = images.files.some(files => files.length > 0);
 			if (!anyFiles) { showToast('少なくとも1人分の画像を選んでください'); return false; }
 
@@ -2313,12 +2298,12 @@
 			const stitchSnap = captureStitchSnapshot();
 			const listAtStart = new Set(skillList);
 			// 失敗したら前の結果に戻す（表が残ったまま中身だけ空になると、絞り込みで列がずれる）
-			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, green: personGreen, top: personTop, token: deckAlphaOcrToken, snapshot: stitchSnapshot };
+			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, green: personGreen, top: personTop, all: personAll, token: deckAlphaOcrToken, snapshot: stitchSnapshot };
 			const restoreResult = () => {
 				// この回の結合画像は、戻す前の「この回に読めたもの」で作る（前の読み取りの数や表を混ぜない）
 				if (opts) opts.failedRead = { results: personResults, lines: personLines, geometry: personGeometry };
 				personResults = prevResult.results; personLines = prevResult.lines; personGeometry = prevResult.geometry; personGreen = prevResult.green;
-				personTop = prevResult.top; deckAlphaOcrToken = prevResult.token; stitchSnapshot = prevResult.snapshot;
+				personTop = prevResult.top; personAll = prevResult.all; deckAlphaOcrToken = prevResult.token; stitchSnapshot = prevResult.snapshot;
 			};
 			stitchSnapshot = null;
 			personResults = persons.map(() => null);
@@ -2326,6 +2311,7 @@
 			personGeometry = persons.map(() => null);
 			personGreen = persons.map(() => null);
 			personTop = persons.map(() => null);
+			personAll = persons.map(() => null);
 			deckAlphaOcrToken = persons.map(() => null);   // OCR の時点の画像のファイルの印（Deck α へ結合画像を渡すときの確かめ）
 
 			const errorWrap = document.getElementById('error-wrap');
@@ -2375,6 +2361,7 @@
 				try { if (!UmaSkillDeckCore.getSkillPtData().meta.loaded) await UmaSkillDeckCore.loadSkillPtData(false); } catch (e) {}
 				await loadFactorOnlyNames();
 				await loadPanelFactorNames();
+				await loadRestFactorNames();
 
 				// ％の分母は画像のある人数（6枠の数で割ると、3人だと 33% で止まって見える）。分子は先に済んだ人数
 				const ocrTotal = images.files.filter(files => files.length > 0).length;
@@ -2405,7 +2392,7 @@
 				// Deck α へ送るときの青・赤因子。白スキルの照合に影響しないよう、全員の読み取りのあとで読む。読めなくても判定は続ける
 				for (let p = 0; p < persons.length; p++) {
 					if (images.files[p].length === 0) continue;
-					tops[p] = readTopBlueRed(pool ? pool.worker() : worker, images.files[p]).catch(() => null);
+					tops[p] = readTopBlueRed(pool ? pool.worker() : worker, images.files[p], true).catch(() => null);
 					if (!pool) await tops[p];
 				}
 				for (let p = 0; p < persons.length; p++) {
@@ -2430,6 +2417,12 @@
 					ocrEnds.push(PERSON_LABELS[p] + ' ' + ocrClock.sec(readEnds[p] != null ? readEnds[p] : performance.now() - ocrT0));
 				}
 				for (let p = 0; p < persons.length; p++) if (tops[p]) personTop[p] = await tops[p];
+				// 登録する親に残すぶん。作れなくても照合の結果は出す（登録は②のスキルだけになる）
+				for (let p = 0; p < persons.length; p++) {
+					if (!personResults[p]) continue;
+					try { personAll[p] = collectAllFactors(personLines[p], personResults[p], personTop[p] && personTop[p].extraLines); }
+					catch (e) { console.warn('読めた因子の控えを作れませんでした', e); }
+				}
 				ocrEnds.push('青と赤の因子 ' + ocrClock.sec(performance.now() - ocrT0));
 				ocrStage = null;
 			} catch (err) {
@@ -2470,9 +2463,12 @@
 
 			stitchSnap.results = personResults;
 			stitchSnapshot = stitchSnap;
-			resultSkillSet = listAtStart;
+			// 読んだ名前の全部と、押した時点の②（◎ など、照合の辞書に入れない名前も「無い」として出す）
+			resultSkillSet = personAll.some(Boolean) ? new Set(allSkillNamesDict.list.concat(Array.from(listAtStart), UmaSkillDeckCore.getCatalogEntries('geneFactor').map(e => e.name))) : listAtStart;
+			deckSendWaits = false;
 			renderResults();
 			setOcrBasis(images.files, skillsAtStart);
+			saveLastResult();
 			updateTierMarksStatus(); // OCR の結果ができたので、結合ボタンの下の表示も切り替える
 			if (!(opts && opts.quiet)) showToast('照合が完了しました');
 			// 結果は引き出しの中にあるので、判定が終わったらそのまま開いて見せる。
@@ -2564,8 +2560,12 @@
 			thead.closest('table').classList.toggle('hm-dense', used.length + (showTotal ? 1 : 0) >= 5);
 		}
 
-		function renderResults() {
+		// opts.recount … 読み取りはそのままで、対象だけが変わった（「新着」の印と、読み取りの受け渡しは触らない）
+		function renderResults(opts) {
+			const recount = !!(opts && opts.recount);
 			const used = activePersonIndexes();
+			const listed = resultSkillList();
+			resultTableKey = listed.join('\n');
 
 			renderStatGrid(used);
 			renderTableHeader(used);
@@ -2580,7 +2580,7 @@
 			used.forEach(i => { foundCounts[i] = 0; foundFactorCounts[i] = countFactorsByScope([]); });
 			const copyRows = [];
 
-			resultSkillList().forEach(skill => {
+			listed.forEach(skill => {
 				// 因子かどうかは factorNormSet が決める。どの節かは印から引く。
 				const scopeKey = factorNormSet.has(normalizeText(skill))
 					? FACTOR_SCOPE_KEY_BY_MARK[factorMarkByNorm.get(normalizeText(skill))] : undefined;
@@ -2601,7 +2601,7 @@
 			const scopeCounts = countFactorsByScope(factorOnlyList);
 			const scopeKeys = activeFactorScopeKeys(scopeCounts);
 			const hasFactors = factorOnlyList.length > 0;
-			document.getElementById('stat-total').textContent = skillOnlyList.length;
+			document.getElementById('stat-total').textContent = skillOnlyList.length || listed.length - factorOnlyList.length;
 			const totalFactor = document.getElementById('stat-total-factor');
 			totalFactor.innerHTML = factorCountHtml(scopeKeys, scopeCounts, '種');
 			totalFactor.hidden = !hasFactors;
@@ -2614,12 +2614,12 @@
 
 			document.getElementById('copy-data').value = copyRows.join('\n');
 			setSectionReady('result', true);
-			markFabUnseen('result'); // 右下ナビに新着バッジを出す
+			if (!recount) markFabUnseen('result'); // 右下ナビに新着バッジを出す
 
 			filterResults();
 			renderPreview();
 			renderDevLog();
-			writeOcrHandoff();
+			if (!recount) writeOcrHandoff();
 			updateDeckAlphaSendButton();
 		}
 
@@ -2631,7 +2631,7 @@
 			const showTotal = shouldShowTotalColumn(used);
 			let tableHtml = '';
 			const markerKindByName = deckMarkerKindByName();
-			const skillIdByName = deckSkillIdByName();
+			const skillIdByName = deckScope && deckScope.skillIds && deckScope.skillIds.length ? deckSkillIdByName() : Object.assign({}, ...personAll.map(all => all ? all.ids : {}));
 
 			resultSkillList().forEach(skill => {
 				const vals = used.map(p => starsFor(p, skill));
@@ -2685,6 +2685,22 @@
 			// 名前を押すと説明の小窓（①の表・②のパネルと同じ部品）
 			tbody.querySelectorAll('button[data-result-skill-id]').forEach(b => UmaSkillDeckCore.attachSkillInfo(b, { skillId: b.getAttribute('data-result-skill-id'), trigger: 'self' }));
 			if (window.lucide) lucide.createIcons();
+		}
+
+		function lastResultData() {
+			if (!personResults.some(Boolean)) return null;
+			return { results: personResults, all: personAll, green: personGreen, top: personTop, readSet: resultSkillSet, basis: ocrBasis ? ocrBasis.skills : '',
+				token: deckAlphaOcrToken, shot: Object.assign({}, deckAlphaShotToken) };
+		}
+		/** 前に開いていたときの照合結果の表と「Deck に登録する」を戻す。②の用意ができてから呼ぶ */
+		async function restoreLastResult() {
+			const d = await loadLastResult();
+			if (!d || personResults.some(Boolean) || combinedInProgress || busyBtnId) return;
+			personResults = d.results; personAll = d.all; personGreen = d.green; personTop = d.top;
+			resultSkillSet = d.readSet; deckAlphaOcrToken = d.token; Object.assign(deckAlphaShotToken, d.shot);
+			deckSendWaits = true;
+			renderResults({ recount: true });
+			setOcrBasis(persons.map(() => []), d.basis);
 		}
 
 		// 選択状態は .active の付け外しだけで表す（className を丸ごと書き換えると、マークアップ側で足したクラスが
@@ -4970,6 +4986,7 @@
 				updateProcessBtn(); // ファイルの有無に応じて正しいdisabled状態に戻す
 				updateStitchRefreshUi();
 				sweepStitchPngUrls();   // 作り直して使われなくなった結合画像の URL を手放す
+				saveLastResult();   // 登録に添える結合画像の印も控える
 			}
 		}
 
@@ -4983,7 +5000,6 @@
 		 * ------------------------------------------------------------ */
 		async function processImagesAndStitch() {
 			if (combinedInProgress || stitchInProgress) return; // 多重クリック防止
-			if (needsSkillsFirst()) { goPickSkills(); return; }
 			combinedInProgress = true;
 			// 押したボタンを処理中の表示にし（押せないが薄くしない）、もう1つは押せないようにする。この間 updateProcessBtn() は
 			// 何もしない（早期 return）ので、途中で個別のボタンが復活することはない。
@@ -5011,6 +5027,7 @@
 				endBtnBusy();
 				combinedInProgress = false;
 				updateProcessBtn(); // ファイルの有無に応じて正しいdisabled状態に戻す
+				refreshResultTable();   // 処理の間に②を変えていたとき
 			}
 		}
 
@@ -6049,7 +6066,7 @@
 			const outside = [];
 			Array.from(res.detectedSkills).forEach(name => {
 				if (inScope.has(name)) return;
-				outside.push({ name: name, stars: res.skillStars ? res.skillStars[name] : undefined, reason: res.matchReasons[name] || '' });
+				outside.push({ name: name, stars: res.skillStars ? res.skillStars[name] : undefined, reason: res.matchReasons[name] || '', sources: res.skillSources[name] });
 				res.detectedSkills.delete(name);
 				delete res.matchReasons[name];
 				delete res.skillSources[name];
@@ -6254,6 +6271,7 @@
 			// 前回の続き（保存しておいた一時的な対象スキルセット）があれば、そのまま使えるようにする
 			onDeckScopeSelected(deckTemplateManager.getSelection());
 			if (window.lucide) lucide.createIcons();
+			restoreLastResult().catch(e => console.warn('前の照合結果を戻せませんでした', e));
 		}
 
 		// 共有の処理（js/ocr-page-shared.js）が左下の「元に戻す」に積むときの入口
@@ -6299,6 +6317,7 @@
 				clearActiveSkillDictionary();
 				badge.classList.add('hidden');
 				updateProcessBtn();
+				refreshResultTable();
 				return;
 			}
 			const entries = UmaSkillDeckCore.getSkillEntries(deckScope.skillIds);
@@ -6346,6 +6365,7 @@
 			if (deckScope.skillIds.length > 0) badge.classList.remove('hidden');   // ②が空のときは「N種」を出さない（updateSkillCountBadge が隠す）
 			parseOcrDictionary(); // 辞書に書かれたスキル名がリストに存在するか再確認する
 			updateProcessBtn();
+			refreshResultTable();
 		}
 
 		/* 「レース指定なし／本育成編成なし」: ①のタブを薄くして押せなくする・①を開いていれば②へ移る（タブの記憶は書かない）・結合画像の設定を映し直す */
@@ -6637,6 +6657,7 @@
 
 		function openDrawer(key) {
 			applySideMode();
+			wakeDeckSend();
 			// 並べているときは結合画像も照合結果の引き出しの中にあるので、どちらを開く指示でもそちらを開く
 			if (sideOn && key === 'stitch') { key = 'result'; updateStitchSaveNameUi(); }
 			if (openDrawerKey === key) return;
@@ -6855,8 +6876,8 @@
 		 * FAB の「Deck (αテスト)」も同じ開き方で deck-alpha.html を開く。
 		 * - 送るのは親セットの単位。親が読めているセットだけ。祖2人とも読めていれば3人、そうでなければ親だけ。
 		 *   親Aセット・親Bセットの両方で親が読めているときは、どちらを送るかを小窓で選ぶ。
-		 * - 白スキルは②のスキルの id（deckSkillIdByName）、遺伝子は遺伝子の id。★を測れなかったものは -1。
-		 *   シナリオ因子は③で読まない（FACTOR_SCOPE_OCR）ので送らない。
+		 * - 白スキル・シナリオ因子・遺伝子は、②で選んでいないものも、読めたものを全部 id で送る（personAll）。id の無い因子（レース因子など）は sheet に名前で。
+		 *   ★を測れなかったものは -1。read は読んだ範囲。
 		 * - 緑因子は、判定のときに readGreenFactor() が読んだもの（personGreen）。
 		 * - 青・赤因子は、判定のときに readTopBlueRed() が読んだもの（personTop）。段が見つからなければ null、見つかって名前が決まらなければ [null, ★]。
 		 * - 持ち主（自分／フレンド）は登録のあとに選ぶ（ここでは 'self'）。
@@ -6905,14 +6926,96 @@
 		 * いちばん上の段の青因子・赤因子の読み取り
 		 *
 		 * 位置の決め方・★の数え方・切り出し・名前の決め方は js/ocr-page-shared.js（UmaExam と共有。読み方の説明もそこ）。
-		 * 読むのは青・赤だけ（固有と右隣は読まない）。読んだものは Deck α へ送るぶんだけに使い、結果の画面・結合画像・白スキルの判定には使わない。
+		 * 読むのは青・赤と、固有の右隣の1枠。読んだものは Deck α へ送るぶんだけに使い、結果の画面・結合画像・白スキルの判定には使わない。
 		 * ------------------------------------------------------------ */
 		// いちばん上の段の名前 → Deck α の鍵（js/deck-alpha-core.js の BLUE・RED と同じ）
 		let personTop = PERSON_LABELS.map(() => null); // 人ごとの { blue, red } か null（判定のときに読む）
 
+		/* 人ごとに、読めた因子の全部（②で選んでいないものも）。登録する親に残すぶん。照合結果の表・結合画像には使わない。
+		 * { names: { 辞書の名前: ★|null }, ids: { 辞書の名前: id }, skills: { id: ★|-1 }, genes: 同, sheet: { id の無い因子の名前: ★|-1 }, read: { v, ids, sheet? } } か null
+		 * names … 名前で引く②の対象の数え直し用。固有の右隣の枠は、表に出さないので names に入れない */
+		let personAll = PERSON_LABELS.map(() => null);
+		// 照合の辞書に入れない因子の名前（レース因子・その他因子・目覚めなど）
+		let restFactorNames = [];
+		let restFactorNamesPromise = null;
+		function loadRestFactorNames() {
+			if (!restFactorNamesPromise) {
+				const get = (path) => fetch(path, { cache: 'no-cache' }).then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); });
+				restFactorNamesPromise = Promise.all([get('data/race-factors.json'), get('data/melop-sheet-rows.json')])
+					.then(([race, sheet]) => {
+						restFactorNames = Array.from(new Set(sheet.rows.filter(r => !r.id && !r.slot).map(r => r.name).concat(race.entries.map(e => e.name))));
+					})
+					.catch(err => { console.warn('因子の名前の一覧を読み込めませんでした', err); restFactorNamesPromise = null; });
+			}
+			return restFactorNamesPromise;
+		}
+		/** ②でスキルを選んでいないときに照合結果の表に並べる名前: 読めたスキルの全部（ゲーム内の並び）と、対象の遺伝子。②に選んであるか、控えが無ければ null */
+		function heldSkillList() {
+			if (deckScope && deckScope.skillIds && deckScope.skillIds.length > 0) return null;
+			const ids = {};
+			personAll.forEach(all => { if (all) Object.assign(ids, all.ids); });
+			const isSkill = (id) => id.indexOf('ap-') !== 0 && id.indexOf('sf-') !== 0;
+			const names = Object.keys(ids).filter(n => isSkill(ids[n])).sort((a, b) => UmaSkillDeckCore.compareGameOrder(ids[a], ids[b]));
+			return personAll.some(Boolean) ? names.concat(factorOnlyList) : null;
+		}
+		/** ②を変えたとき、出ている照合結果の表を、読めた因子の控えから数え直す（OCR はしない。結合画像は変えない） */
+		let resultTableKey = null;
+		function refreshResultTable() {
+			if (combinedInProgress || busyBtnId || !personAll.some(Boolean) || resultTableKey === resultSkillList().join('\n')) return;
+			renderResults({ recount: true });
+		}
+		/** matched … matchWithAllSkillNames → applyFactorStrictMatch を通した結果。extraLines … 固有の右隣の行 */
+		function collectAllFactors(lines, matched, extraLines) {
+			const all = { names: {}, ids: {}, skills: {}, genes: {}, sheet: {}, read: null };
+			const starOf = (v) => (typeof v === 'number' && v > 0) ? v : -1;
+			const idOf = (name) => allSkillIdByName && allSkillIdByName.get(name);
+			const factorOf = new Map();   // シナリオ因子・遺伝子の名前（正規化後）→ その節の絞り込み
+			factorGuards().forEach(g => g.norms.forEach(f => factorOf.set(f.norm, g)));
+			const put = (name, stars, forTable) => {
+				if (forTable) all.names[name] = stars === undefined ? null : stars;
+				const id = idOf(name);
+				if (!id) return;
+				if (forTable) all.ids[name] = id;
+				const to = id.indexOf('ap-') === 0 ? all.genes : all.skills;
+				if (!(id in to)) to[id] = starOf(stars);
+			};
+			const take = (ls, res, forTable) => {
+				const norms = ls.map(l => normalizeText(l && l.text));
+				const kept = { skillSources: {} };   // 採った名前の行（残りの行の照合が使う）
+				res.detectedSkills.forEach(name => { put(name, res.skillStars[name], forTable); kept.skillSources[name] = res.skillSources[name]; });
+				(res.devOutsideScope || []).forEach(o => {
+					const g = factorOf.get(normalizeText(o.name));
+					if (g && g.key === 'genes') return;
+					if (g && !norms.some(n => n && (n.indexOf(normalizeText(o.name)) !== -1 || nearestFactorNorm(g, n) === normalizeText(o.name)))) return;
+					put(o.name, o.stars, forTable);
+					kept.skillSources[o.name] = o.sources;
+				});
+				// 対象から外した遺伝子は、照合に渡す前に行を空にしている（maskOutOfScopeFactorLines）ので、元の行から名前そのもので拾う
+				factorGuards().filter(g => g.key === 'genes').forEach(g => g.norms.forEach(f => {
+					if (kept.skillSources[f.raw]) return;
+					const at = [];
+					norms.forEach((n, i) => { if (n.indexOf(f.norm) !== -1) at.push(i); });
+					if (!at.length) return;
+					put(f.raw, pickStarsFromSources(at, ls), forTable);
+					kept.skillSources[f.raw] = at;
+				}));
+				if (restFactorNames.length) matchRestFactors(ls, [kept], allSkillNamesDict.index, restFactorNames, fixShortNameChars)
+					.forEach(f => { if (!(f.name in all.sheet)) all.sheet[f.name] = starOf(f.stars); });
+			};
+			take(lines, matched, true);
+			if (extraLines && extraLines.length) take(extraLines, applyFactorStrictMatch(matchWithAllSkillNames(maskOutOfScopeFactorLines(extraLines)), extraLines), false);
+			// 固有は因子の行に出ない（右隣の1枠だけ）ので、読んだ範囲に数えない
+			let pt = null;
+			try { pt = UmaSkillDeckCore.getSkillPtData().skillPt; } catch (e) {}
+			const ids = allSkillNamesDict.list.map(idOf).filter(id => id && !(pt instanceof Map && (pt.get(id) || {}).rarity === 'unique')).concat(UmaSkillDeckCore.getCatalogEntries('geneFactor').map(e => e.id));
+			all.read = Object.assign({ v: 1, ids: packReadIds(ids) }, restFactorNames.length ? { sheet: true } : {});
+			return all;
+		}
+
 		/** 1人分の画像から青・赤を読む。いちばん上の段が見つかった最初の画像だけを使う。見つからなければ null。
-		    戻り値 { blue: { name, text, stars }, red: 同じ形か null }（赤のチップが見つからなければ red は null） */
-		async function readTopBlueRed(worker, files) {
+		    戻り値 { blue: { name, text, stars }, red: 同じ形か null }（赤のチップが見つからなければ red は null）。
+		    withRight … 固有の右隣の1枠も読み、extraLines に入れる（登録する親に残すぶんだけに使う） */
+		async function readTopBlueRed(worker, files, withRight) {
 			for (let i = 0; i < files.length; i++) {
 				let base, img;
 				try { img = await loadImage(files[i]); base = toBaseCanvas(img); } catch (e) { continue; }
@@ -6936,6 +7039,7 @@
 				if (L.right) {
 					const r = await melopRecognizeName(worker, melopTextCanvas(base, L, L.right, L.row1, true), Object.keys(DECK_ALPHA_RED_KEY));
 					out.red = { name: r.name, text: r.text, stars: melopChipStars(L, stars, L.right, L.row1) };
+					if (withRight) { try { out.extraLines = await readMelopRightRow(worker, base, L, stars, i); } catch (e) { out.extraLines = []; } }
 				}
 				return out;
 			}
@@ -6950,15 +7054,16 @@
 			const starOf = (v) => (typeof v === 'number' && v > 0) ? v : -1;
 			const factorOf = (hit, keys) => hit ? [keys[hit.name] || null, starOf(hit.stars)] : null;
 			const persons = deckAlphaSendIndexes(setIdx).map(i => {
-				const skills = {}, genes = {};
-				skillList.forEach(name => {
+				const kept = personAll[i];
+				const skills = kept ? Object.assign({}, kept.skills) : {}, genes = kept ? Object.assign({}, kept.genes) : {};
+				if (!kept) skillList.forEach(name => {
 					const v = starsFor(i, name);
 					if (v === undefined) return;
 					if (factorNormSet.has(normalizeText(name))) { if (geneIdByName[name]) genes[geneIdByName[name]] = starOf(v); }
 					else if (idByName[name]) skills[idByName[name]] = starOf(v);
 				});
 				const g = personGreen[i], top = personTop[i];
-				return {
+				return Object.assign({
 					uma: null,
 					green: g ? [g.name, starOf(g.stars)] : null,
 					greenCands: g && !g.name && g.cands ? g.cands.slice() : null,
@@ -6966,7 +7071,7 @@
 					red: factorOf(top && top.red, DECK_ALPHA_RED_KEY),
 					skills: skills, genes: genes,
 					img: deckAlphaImgOf(i)
-				};
+				}, kept ? { sheet: Object.assign({}, kept.sheet), read: kept.read } : {});
 			});
 			let race = null, style = null, noPlan = false;
 			try {
@@ -7022,7 +7127,7 @@
 
 		function writeOcrHandoff() {
 			const used = activePersonIndexes();
-			if (used.length === 0 || skillList.length === 0) return;
+			if (used.length === 0 || skillOnlyList.length === 0) return;   // ②が空のときは、渡すスキルが無い
 
 			const persons = used.map(i => {
 				const stars = {};

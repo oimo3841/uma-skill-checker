@@ -17,7 +17,6 @@ const TESS_STUB = `window.Tesseract = { createWorker: async () => ({ loadLanguag
 
 /** 読み取りを作り物にする。window.__read が 'ok'（4件読める）か 'none'（何も読めない） */
 function STUB_READ() {
-	if (typeof needsSkillsFirst === 'function') needsSkillsFirst = () => false;
 	const names = typeof EXAM_SKILL_NAMES !== 'undefined' ? EXAM_SKILL_NAMES : skillList.slice();
 	processPersonImages = async () => ({
 		lines: window.__read === 'ok' ? names.slice(0, 4).map((n, i) => ({ text: n, stars: 1, starsReliable: true, rowKey: '0:' + i })) : [],

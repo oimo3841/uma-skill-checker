@@ -19,7 +19,6 @@ export async function register389({ block, assert, browser, base, openPage, seed
 		if (file === 'special.html') await seedSpecialResults(page);
 		await page.waitForFunction(() => typeof skillList !== 'undefined' && skillList.length > 0);
 		await page.evaluate(async ({ read, stitch, dir }) => {
-			if (typeof needsSkillsFirst === 'function') needsSkillsFirst = () => false;
 			if (typeof onDeckScopeSelected === 'function') onDeckScopeSelected = () => {};
 			const names = typeof EXAM_SKILL_NAMES !== 'undefined' ? EXAM_SKILL_NAMES : skillList.slice();
 			processPersonImages = async () => {
