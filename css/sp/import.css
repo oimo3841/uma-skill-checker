@@ -146,3 +146,5 @@
 .pc.sp.low .spi .slot{height:44px}
 .pc.sp.low .spi-h{padding:3px 0}
 .pc.sp.low .spi-acts .u-btn{min-height:40px}
+.spi-t button.spi-nm{display:flex;align-items:center;gap:3px;width:100%;min-height:28px;text-align:left}
+.spi-t tr.spi-desc td{padding:4px 8px;text-align:left;white-space:pre-line;font-size:12px;line-height:1.5}
