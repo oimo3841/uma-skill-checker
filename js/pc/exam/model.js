@@ -88,7 +88,8 @@
 			copyScore: () => g('copyForScoreCalc')(),
 			pasteData: () => { const e = el('copy-data'); return e ? e.value : ''; },
 			deckSets: () => g('deckAlphaUnsentSets')().map((s) => ({ set: s, people: g('deckAlphaSendIndexes')(s).length })),
-			deckSend: (set) => g('sendSetToDeckAlpha')(set),
+			/* 開き直して戻った結果は、起こさないと登録のあとの表示が変わらない（README の9） */
+			deckSend: (set) => { g('wakeDeckSend')(); g('sendSetToDeckAlpha')(set); },
 
 			/* ---- 設定 ---- */
 			melop: () => g('melopModeEnabled'),
