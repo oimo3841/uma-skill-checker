@@ -501,7 +501,6 @@
 .us .u-row.evo{background:linear-gradient(90deg,var(--row-gold-bg) 45%,var(--row-evo-bg));box-shadow:inset 2px 0 0 var(--card-evo-line)}
 .us .u-row.uq{background:linear-gradient(90deg,var(--row-unique-bg-1),var(--row-unique-bg-2),var(--row-unique-bg-3))}
 .dark .us .u-row.uq{background:linear-gradient(90deg,var(--row-unique-dark-bg-1),var(--row-unique-dark-bg-2),var(--row-unique-dark-bg-3))}
-.dark .us .u-row.gold,.dark .us .u-row.evo{background:transparent}
 .us .u-row.off{background:color-mix(in srgb,var(--color-subink) 10%,transparent)}
 .us .u-row .ck svg{stroke-width:3}
 .us .u-row.miss{background:transparent}

@@ -186,6 +186,64 @@ try {
 	await click('[data-a="fx"][data-v="accel"]'); check(await S('#us-board .u-row.hit').count() > 0, '効果を押すと、そのスキルが目立つ'); await click('[data-a="fx"][data-v="accel"]');
 	await click('[data-a="total"]'); await shot('pop-total'); await page.keyboard.press('Escape');
 
+	/* ---- 選ぶ操作を、種類ごとに：押す → 保存が変わる → 元に戻す1回で、セットと編成の全部が前と同じ ---- */
+	const all = (s) => { const r = Object.assign({}, s.roster); delete r.acquireSeen; delete r.evolutionBSeen; delete r.updatedAt; const t = Object.assign({}, s.set); delete t.updatedAt; return JSON.stringify([t, r], (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? (Object.keys(v).length ? Object.fromEntries(Object.entries(v).sort()) : undefined) : Array.isArray(v) && !v.length ? undefined : v)); };
+	const back = async (name, act) => {
+		const a = await now();
+		await act();
+		await rest(250);
+		const b = await now();
+		check(all(b) !== all(a) && b.total === b.old && (b.undo === a.undo + 1 || (a.undo === 20 && b.undo === 20)), name + '：保存が変わり、合計が今の画面と同じで、元に戻すに1回だけ積む', [a.total, b.total, b.old, a.undo, b.undo]);
+		await undo();
+		await rest(200);
+		const c = await now();
+		check(all(c) === all(a) && c.total === a.total && c.total === c.old, name + '：元に戻すで、全部前と同じ', [a.total, c.total, c.old]);
+	};
+	const off = '[aria-checked="false"]:not([disabled])';
+	const esc2 = async () => { await page.keyboard.press('Escape'); await rest(); };
+	// 右の欄に、その選択肢が出る育成ウマ娘かサポカを探して入れる
+	const seek = async (act, kind) => {
+		const ids = await page.evaluate((k) => { const s = UmaSkillDeckCore.getTrainingSources(); return (k === 'uma' ? s.trainingUmamusume : s.supportCard).entries.slice().reverse().filter((x) => k === 'uma' || (x.rarity === 'SSR' && !x.isGroup)).slice(0, 140).map((x) => x.id); }, kind);
+		return page.evaluate(async ([list, k, q]) => {
+			const B = UmaPc.bridge, root = UmaPc.shell.root, wait = () => new Promise((r) => setTimeout(r, 25));
+			for (const id of list) {
+				if (k === 'uma') B.roster.ops.setUma(id); else B.roster.ops.changeCards([id]);
+				await wait();
+				if (!root.querySelector('.u-panelhead h2')) { root.querySelector(k === 'uma' ? '[data-a="uma"]' : '[data-a="card"][data-v="0"]').click(); await wait(); }
+				const tab = root.querySelector('[data-a="plist"][data-v="0"]');
+				if (tab && tab.getAttribute('aria-pressed') !== 'true') { tab.click(); await wait(); }
+				if (root.querySelector(q)) return id;
+			}
+			return null;
+		}, [ids, kind, `[data-a="${act}"]${off}`]);
+	};
+	for (const [act, kind, name] of [['evc', 'card', 'イベントの選択肢'], ['evr', 'card', 'イベントの結果'], ['eva', 'uma', '取得の段階']]) {
+		const id = await seek(act, kind);
+		if (id) await back(name, () => click(`[data-a="${act}"]${off}`)); else check(false, name + '：選べる相手が見つからない');
+		if (await S('[data-a="close"]').count()) await click('[data-a="close"]');
+	}
+	await page.evaluate(() => { const c = UmaSkillDeckCore; UmaPc.bridge.sets.ops.selectSet(c.getTemplates().find((t) => t.name === '検査1').templateId); });
+	await rest(400);
+	await click('[data-a="evo"]:not([disabled])');
+	await back('進化', () => click(`[data-a="evs"]${off}`));
+	await click('[data-a="close"]');
+	await page.evaluate(() => { const c = UmaSkillDeckCore, X = c.screen, u = c.getTrainingSources().trainingUmamusume.entries.find((x) => (X.resolve({ umaId: x.id }).umaChoices || []).length > 1); UmaPc.bridge.roster.ops.setUma(u.id); });
+	await rest(300);
+	await back('覚醒Lv', () => click('[data-a="umalv"]'));
+	await back('継承固有の数', async () => { await click('[data-a="uq"]'); await click('#pop [data-a="uqn"][aria-pressed="false"], #pop [data-a="uqn"]:not([aria-pressed="true"])'); });
+	await esc2();
+	await back('共通スキルのヒントLv', async () => { await click('[data-a="plv"]'); await click('#pop [data-a="plvs"]:not([aria-pressed="true"])'); });
+	await esc2();
+	await back('勉強家・切れ者', () => click('[data-a="status"]:not([aria-pressed="true"])'));
+	// ◎○：小窓に切り替えが出る行を探す
+	for (const [act, name] of [['circr', '本育成の◎○'], ['circf', '因子周回の◎○']]) {
+		if (act === 'circf') await page.evaluate(() => { const c = UmaSkillDeckCore; c.outside.setRace(null); UmaPc.umastar.makeModel(c).poolIds().filter((id) => /[○◯〇]$/.test(c.getSkillName(id))).slice(0, 12).forEach((id) => UmaPc.bridge.sets.ops.addSkill(id)); });
+		await rest(300);
+		let found = false;
+		for (let i = 0, n = await S('#us-board .u-row .nm[data-a="sk"]').count(); i < n && !found; i++) { await S('#us-board .u-row .nm[data-a="sk"]').nth(i).click(); found = await S(`#pop [data-a="${act}"]`).count() > 0; if (!found) await page.keyboard.press('Escape'); }
+		if (found) await back(name, () => click(`#pop [data-a="${act}"]`)); else check(false, name + '：切り替えの出る行が見つからない');
+	}
+
 	/* ---- セット ---- */
 	await click('[data-a="sets"]'); await shot('pop-sets'); await click('#pop [data-a="loads"]'); check((await now()).name === '検査1', 'セットを開く');
 	await click('[data-a="rename"]'); await S('#us-nmi').fill('名前を変えた'); await click('#pop [data-a="nmok"]'); check((await now()).name === '名前を変えた', 'セットの名前を変える');
