@@ -1,0 +1,69 @@
+/* menu.js — 「ツール切り替え」に、新しいサイトだけの項目（関連リンク・データの引き継ぎ・データの扱い）を足す。
+ * 関連リンクは UmaStar と UmaExam だけ。中身（window.UMA_LINKS）が無ければ項目を出さない。 */
+(function () {
+	'use strict';
+	const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+	const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+	const svg = (d, size) => '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+	const ICON = {
+		link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+		move: '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
+		data: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+		out: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+	};
+
+	/* ---------- UmaStar・UmaExam のメニュー ---------- */
+	const announce = document.getElementById('announce-menu-btn');
+	if (announce) {
+		const cls = 'flex w-full items-center gap-3 p-2.5 rounded-xl hover:bg-slate-100/80 transition-colors cursor-pointer text-left';
+		const body = (icon, label) => '<span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">' + svg(ICON[icon], 16) + '</span><span class="text-xs font-bold text-slate-800">' + label + '</span>';
+		const items = [];
+		if (window.UMA_LINKS) {
+			const b = el('<button type="button" id="links-menu-btn" class="' + cls + '">' + body('link', '関連リンク') + '</button>');
+			b.onclick = () => { closeMenu(); openLinks(); };
+			items.push(b);
+		}
+		items.push(el('<a href="move.html" id="move-menu-link" class="' + cls + '">' + body('move', 'データの引き継ぎ') + '</a>'));
+		items.push(el('<a href="data.html" id="data-menu-link" class="' + cls + '">' + body('data', 'データの扱い') + '</a>'));
+		announce.after(...items);
+	}
+	function closeMenu() { const m = document.getElementById('tool-dropdown-menu'); if (m) m.classList.add('hidden'); }
+
+	/* ---------- 関連リンクの小窓 ---------- */
+	let box = null, shade = null, back = null;
+	function build() {
+		const style = document.createElement('style');
+		style.textContent = '.links-body{padding:0 16px 8px;overflow-y:auto;min-height:0;flex:1}'
+			+ '.links-en{padding:10px 0 12px;border-bottom:2px solid var(--uma-border)}.links-en:last-child{border-bottom:0}'
+			+ '.links-a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:7px 10px;border:1px solid var(--uma-control-border);border-radius:var(--uma-r-md);color:var(--uma-text);text-decoration:none}'
+			+ '.links-a+.links-a{margin-top:8px}.links-a:hover{background:var(--uma-surface-muted)}.links-a svg{flex:none}.links-a>span{min-width:0}'
+			+ '.links-a b{display:block;font-size:14px;line-height:20px}.links-a b span{display:inline-block}.links-a small{display:block;font-size:11px;line-height:16px;color:var(--uma-text-muted)}'
+			+ '.links-en p{margin:10px 0 0;font-size:12px;line-height:19px;color:var(--uma-text-muted)}.links-en p.links-by{margin-top:6px;font-size:11px;line-height:16px}';
+		document.head.appendChild(style);
+		shade = el('<div class="uma-overlay-backdrop" id="links-backdrop" hidden></div>');
+		box = el('<div id="links-box" class="uma-overlay notice-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="links-title"><div class="help-head"><h2 id="links-title" class="help-title">関連リンク</h2><button id="links-close" type="button" aria-label="閉じる" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer">' + svg('<path d="M18 6 6 18M6 6l12 12"/>', 20) + '</button></div><div class="links-body">'
+			+ window.UMA_LINKS.map((en) => '<section class="links-en">' + en.links.map((l) => '<a class="links-a" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer"><span><b>' + esc(l.title) + (l.tail ? '<span>' + esc(l.tail) + '</span>' : '') + '</b>' + (l.note ? '<small>' + esc(l.note) + '</small>' : '') + '</span>' + svg(ICON.out, 14) + '</a>').join('')
+				+ '<p>' + esc(en.text) + '</p><p class="links-by">' + esc(en.by) + '</p></section>').join('') + '</div></div>');
+		document.body.append(shade, box);
+		shade.onclick = closeLinks;
+		box.querySelector('#links-close').onclick = closeLinks;
+	}
+	function openLinks() {
+		if (!box) build();
+		back = document.getElementById('tool-dropdown-btn');
+		shade.hidden = box.hidden = false;
+		box.querySelector('#links-close').focus();
+	}
+	function closeLinks() { shade.hidden = box.hidden = true; if (back) back.focus(); }
+	document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box && !box.hidden) { e.stopImmediatePropagation(); closeLinks(); } }, true);
+
+	/* ---------- Deck の「ツール切り替え」（押すたびに作り直される一覧） ---------- */
+	const sheet = document.getElementById('sheetIn');
+	if (sheet) {
+		new MutationObserver(() => {
+			const log = sheet.querySelector('.list > #logOpen');
+			if (!log || log.parentElement.querySelector('[href="move.html"]')) return;
+			log.after(el('<a href="move.html"><span>データの引き継ぎ</span></a>'), el('<a href="data.html"><span>データの扱い</span></a>'));
+		}).observe(sheet, { childList: true, subtree: true });
+	}
+})();

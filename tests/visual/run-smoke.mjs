@@ -247,6 +247,7 @@ import { register385 } from './blocks-385.mjs';
 import { register389 } from './blocks-389.mjs';
 import { register387 } from './blocks-387.mjs';
 import { register394 } from './blocks-394.mjs';
+import { register397 } from './blocks-397.mjs';
 import { register407 } from './blocks-407.mjs';
 import { register407b } from './blocks-407b.mjs';
 import { register411 } from './blocks-411.mjs';
@@ -15640,6 +15641,9 @@ await register407b({ block, assert, browser, base, openPage });
 await register411({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T426: 因子の行の検出漏れの対策（見出しは「T426」）。tests/visual/blocks-426.mjs
 await register426({ block, assert, browser, base, fs, path, REPO_ROOT });
+
+// T397: 結合画像の共有コード（見出しは「T397」）。tests/visual/blocks-397.mjs
+await register397({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 await register366({ block, assert, browser, base });
 

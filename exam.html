@@ -139,6 +139,11 @@
 	<script src="js/factor-select-panel.js?v=2026-12-30a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-30c"></script>
+	<script src="js/share-config.js?v=2026-12-29a"></script>
+	<script src="js/share-core.js?v=2026-12-29a"></script>
+	<script src="js/share-mark.js?v=2026-12-29a"></script>
+	<script src="js/share-qr.js?v=2026-12-30a"></script>
+	<script src="js/share-code.js?v=2026-12-30c"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -157,7 +162,7 @@
 	<script src="js/update-log.js?v=2026-12-31a"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-30e"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-31a"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -8791,6 +8796,12 @@
 		//       グローバル（persons / stitchShow / targetScopeMode など）は見ない。
 		// onPersonStart(label) … 1人分の結合に着手する直前に呼ばれる進捗通知（任意）。
 		async function buildStitchedSetImage(setIdx, run, onPersonStart) {
+			const canvas = await buildStitchedSetImageRaw(setIdx, run, onPersonStart);
+			// 共有コードを付けられるかの判定に使う控え（js/share-code.js）
+			if (canvas) canvas._recipe = { setIdx: setIdx, parts: { persons: run.persons >= 1 && run.persons <= 3 ? run.persons : 3 }, images: { files: run.files } };
+			return canvas;
+		}
+		async function buildStitchedSetImageRaw(setIdx, run, onPersonStart) {
 			if (!run) throw new Error('buildStitchedSetImage: run（押した時点のスナップショット）が要ります');
 			const read = run.readData;
 			if (!read) return composeStitchedSet(setIdx, run, onPersonStart);
@@ -9156,12 +9167,14 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			// pointerdown で入れ直す作りになっている（stitchAttachSaveName のコメント参照）。
 			stitchAttachSaveName(downloadLink, currentStitchSaveName);
 			// スマホでは共有のシート（stitchAttachSaveName の後に付ける）。共有に渡すのは手元の Blob（押したあと非同期を挟まない）
-			UmaStitchShare.attach(downloadLink, png ? () => png.blob : null);
+			downloadLink._png = png;
+			UmaStitchShare.attach(downloadLink, png ? () => downloadLink._png && downloadLink._png.blob : null);
 			downloadLink.className = 'uma-btn uma-btn--primary';
 			downloadLink.textContent = 'PNGをダウンロード';
 			if (opts && opts.settings) { header.classList.add('stitch-set-head'); header.appendChild(makeStitchSetBtn(set)); }
 			header.appendChild(downloadLink);
 			block.appendChild(header);
+			if (window.UmaShareCode) UmaShareCode.attach(block, header, downloadLink, canvas);
 
 			const img = document.createElement('img');
 			img.src = pngUrl;
@@ -9762,6 +9775,9 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			return { format: 'uma-deck-send', v: 1, sentAt: new Date().toISOString(), from: 'exam', race: null, style: null, send: EXAM_SKILL_LIST.map(s => s.id), owner: 'self', persons: persons };
 		}
 		if (window.UmaDeckSendUI) UmaDeckSendUI.init({ toast: (t, kind) => showToast(t, kind), viaPage: sendSetViaRegisterPage, openDeck: () => openDeckAlphaPage(DECK_ALPHA_URL), refresh: () => updateDeckAlphaSendButton() });
+		// 共有コード: 画像と同じ3人の画像を読み取ってあるときだけ付けられる（js/share-code.js。サーバーの場所が無ければ何もしない）
+		if (window.UmaShareCode) UmaShareCode.init({ toast: (t, kind) => showToast(t, kind), data: (setIdx) => buildDeckAlphaSend(setIdx), pngReady: (c) => stitchPngAgain(c),
+			matches: (files, i) => !!(personResults[i] && lastOcrRun && window.UmaDeckImages && UmaDeckImages.tokenOf(files) === UmaDeckImages.tokenOf(lastOcrRun.files[i])) });
 		/** 「Deck (αテスト)に登録する」。まだ登録していない親セットが2つあれば小窓で選ぶ（ボタンの文はセットの呼び名。親だけのときは「親A」など） */
 		let deckAlphaSendPickerOpen = false;
 		function sendToDeckAlpha() {

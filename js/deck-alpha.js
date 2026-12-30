@@ -74,6 +74,8 @@
 		renderAll();
 		if (Q.get('pane')) { S.pane = Q.get('pane'); applyPanes(); renderStage(true); }
 		const sh = Q.get('sheet'); if (sh === 'data') openData(); else if (sh && sh.startsWith('card:')) { const p = S.M.byId.get(sh.slice(5)); if (p) nav(() => parentSheet(p)); } else if (sh === 'pair') openPairDetail(); else if (sh === 'set') openSetPicker(); else if (sh === 'tool') openTool();
+		// 「親を追加」（js/deck-alpha-share.js）が使う小窓と読み直し
+		window.__deckAlphaUI = { state: S, openSheet, closeSheet, toast, reload };
 		// 検査から読む口（画面には出ない）
 		window.__deckAlpha = { version: DECK_ALPHA_JS_VERSION, S, K, measure, draw: () => renderStage(true), openData, switchMode, renderAll, covRows, planCover, inertia: () => inert !== 0 };
 	}
@@ -419,9 +421,10 @@
 			V = null;
 			stage.innerHTML = '<div class="empty sp-empty"><span>まだ親がいません</span><a class="btn pri" href="special.html">UmaStar で読み取る</a><a class="btn pri" href="exam.html">UmaExam で読み取る</a><button class="btn" type="button" id="emptyLoad">書き出したファイルを読み込む</button></div>';
 			$('#emptyLoad').onclick = () => { $('#importFile').value = ''; $('#importFile').click(); };
+			if (window.UmaDeckShare) window.UmaDeckShare.empty(stage.querySelector('.empty'));
 			return;
 		}
-		if (!S.doc.parents.length) { V = null; stage.innerHTML = '<div class="empty"><span>まだ親がいません。UmaStar・UmaExam の照合結果から登録できます。</span><button class="btn" type="button" id="emptyData">バックアップ</button></div>'; $('#emptyData').onclick = openData; return; }
+		if (!S.doc.parents.length) { V = null; stage.innerHTML = '<div class="empty"><span>まだ親がいません。UmaStar・UmaExam の照合結果から登録できます。</span><button class="btn" type="button" id="emptyData">バックアップ</button></div>'; $('#emptyData').onclick = openData; if (window.UmaDeckShare) window.UmaDeckShare.empty(stage.querySelector('.empty')); return; }
 		const s = curSet();
 		if (s && !isExam() && !spUnused(s) && !S.doc.parents.some((p) => (p.sets || []).includes(s.id))) { V = null; stage.innerHTML = '<div class="empty"><span>このセットにはまだ親がいません。</span><button class="btn" type="button" id="emptyNone">デフォルトで見る</button></div>'; $('#emptyNone').onclick = () => pickSet('none'); return; }
 		if (!cols.length || !rows.length) { V = null; stage.innerHTML = '<div class="empty"><span>条件に合う親かスキルがありません。</span><button class="btn" type="button" id="emptyClear">絞り込みを外す</button></div>'; $('#emptyClear').onclick = () => { S.pf = { style: new Set(), owner: new Set() }; S.sf = { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }; $('#sf-q').value = ''; S.onlyMiss = false; if (S.settings.only) { S.settings.only = 0; S.settings.th = 1; saveSettings(); rebuild(); } const pl = S.doc.plans[curKey()]; if (pl) { pl.applied = false; saveHead(); } renderAll(); }; return; }
@@ -490,6 +493,7 @@
 				(showE ? '<button type="button" id="sortEff" class="' + (S.rs === 'eff' ? 'sorted' : '') + '" style="width:' + ew + 'px" aria-pressed="' + (S.rs === 'eff') + '" title="技能試験の効率。押すと大きい順">効率</button>' : '') +
 				(su ? '<span class="chs" style="width:' + sw + 'px" title="反映中のサポカで得られるスキル">サポ</span>' : '') + '</div>'
 			: '<button type="button" id="sortMax" class="' + (S.rs === 'max' ? 'sorted' : '') + '" title="先代を含む★の合計のうち最大。押すと大きい順">' + (S.lv === 2 ? 'スキル ＼ 親　' : '') + '最大' + (S.rs === 'max' ? '▼' : '') + '</button>');
+		if (window.UmaDeckShare) window.UmaDeckShare.corner(vc); // 「＋親」（共有コードの場所があるときだけ）
 		if ($('#sortMax')) $('#sortMax').onclick = () => { S.rs = S.rs === 'max' ? 'def' : 'max'; renderAll(); };
 		if ($('#sortEff')) $('#sortEff').onclick = () => { S.rs = S.rs === 'eff' ? 'def' : 'eff'; renderAll(); };
 		const fz = (w) => 'width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px';

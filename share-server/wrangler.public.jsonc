@@ -1,0 +1,51 @@
+{
+	// 共有コードのサーバーの設定（公開の形。これは wrangler.public.jsonc）。住所は https://uma-tools.<アカウントの名前>.workers.dev
+	"name": "uma-tools",
+	"main": "worker.js",
+	"compatibility_date": "2026-12-01",
+	"workers_dev": true,
+	"preview_urls": false,
+	"build": { "command": "node check-config.mjs wrangler.public.jsonc && node build-site.mjs" },
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		// 今の住所（special.html など）をそのまま使う。既定のままだと special.html が special へ転送される
+		"html_handling": "none",
+		"not_found_handling": "404-page",
+		// 公開の設定。Worker を通すのはこの4つだけ（ほかのファイルは通さずに返すので、1日の処理の枠を使わない）。入口（/）は入れない
+		"run_worker_first": ["/api/*", "/usage", "/C/*", "/c/*"]
+	},
+	// 置き場。番号を書かないと、最初の公開のときに自動で作られる
+	// 置き場は役目ごとに分ける（どれか1つがいっぱいになっても、ほかは動く）。DB＝共有コード、USE＝使われ方の記録、MOVE＝端末の移動（まだ使わない）
+	"d1_databases": [
+		{ "binding": "DB", "database_name": "uma-tools-share" },
+		{ "binding": "USE", "database_name": "uma-tools-usage" },
+		{ "binding": "MOVE", "database_name": "uma-tools-move" }
+	],
+	// 期限切れのコードを消す。毎日 世界標準時 19:17（日本時間 午前4時17分）
+	"triggers": { "crons": ["17 19 * * *"] },
+	// 1つの接続元の回数の目安（1分あたり）。出す・消すは10回、開くは60回
+	"ratelimits": [
+		{ "name": "WRITE_LIMIT", "namespace_id": "3801", "simple": { "limit": 10, "period": 60 } },
+		{ "name": "READ_LIMIT", "namespace_id": "3802", "simple": { "limit": 60, "period": 60 } },
+		// 使われ方の記録。ふつうは1回開くごとに1〜2回なので当たらない
+		{ "name": "USAGE_LIMIT", "namespace_id": "3803", "simple": { "limit": 60, "period": 60 } }
+	],
+	// 残すのは console のエラーだけ。アクセスごとの記録は切る
+	"observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+	"vars": {
+		"MODE": "public",
+		// 1日に新しく出せる数（全員の合計）と、発行だけを止めるスイッチ（"off" で止まる）
+		"SHARE_DAILY": "2000",
+		// 預かる件数の合計の上限（超えたら新しく出せない）。1件は最大約4KBで、置き場の上限は500MB
+		"SHARE_TOTAL": "100000",
+		// 共有コードの置き場がこの大きさ（バイト）になったら、新しく出せない
+		"SHARE_MAX_BYTES": "400000000",
+		"SHARE_ISSUE": "on",
+		// 使われ方の記録を1日に書く回数の上限（「ページ・スマホかPC」の1行ごと。主な3ページと、ほか）と、記録だけを止めるスイッチ（"off" で止まる）
+		"USAGE_ROW_MAIN": "10000",
+		"USAGE_ROW_OTHER": "1000",
+		"USAGE_RECORD": "on"
+		// 合言葉（PASS_HASH）はここに書かない。Worker の秘密の値として入れる。無いあいだは誰も開けない
+	}
+}

@@ -161,6 +161,11 @@
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2026-12-30c"></script>
+	<script src="js/share-config.js?v=2026-12-29a"></script>
+	<script src="js/share-core.js?v=2026-12-29a"></script>
+	<script src="js/share-mark.js?v=2026-12-29a"></script>
+	<script src="js/share-qr.js?v=2026-12-30a"></script>
+	<script src="js/share-code.js?v=2026-12-30c"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -182,7 +187,7 @@
 	<script src="js/update-log.js?v=2026-12-31a"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-30e"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-31a"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -4852,6 +4857,7 @@
 				a._canvas = next;
 				await img.decode().catch(() => {});
 			}
+			if (window.UmaShareCode) UmaShareCode.update();
 			sweepStitchPngUrls();
 		}
 		function makeStitchColorBtn(link) {
@@ -5101,6 +5107,7 @@
 			if (canvas._recipe) header.appendChild(makeStitchColorBtn(downloadLink));
 			header.appendChild(downloadLink);
 			block.appendChild(header);
+			if (window.UmaShareCode) UmaShareCode.attach(block, header, downloadLink);
 
 			const img = document.createElement('img');
 			img.src = pngUrl;
@@ -7101,6 +7108,9 @@
 			return out;
 		}
 		if (window.UmaDeckSendUI) UmaDeckSendUI.init({ toast: (t, kind) => showToast(t, kind), viaPage: sendSetViaRegisterPage, openDeck: () => openDeckAlphaPage(DECK_ALPHA_URL), refresh: () => updateDeckAlphaSendButton() });
+		// 共有コード: 画像と同じ3人の画像を読み取ってあるときだけ付けられる（js/share-code.js。サーバーの場所が無ければ何もしない）
+		if (window.UmaShareCode) UmaShareCode.init({ toast: (t, kind) => showToast(t, kind), data: (setIdx) => buildDeckAlphaSend(setIdx), pngReady: (c) => stitchPngAgain(c),
+			matches: (files, i) => !!(personResults[i] && window.UmaDeckImages && deckAlphaOcrToken[i] && UmaDeckImages.tokenOf(files) === deckAlphaOcrToken[i]) });
 		/** 「Deck (αテスト)に登録する」。まだ登録していない親セットが2つあれば小窓で選ぶ（ボタンの文はセットの呼び名。親だけのときは「親A」など） */
 		function sendToDeckAlpha(btn) {
 			const sets = deckAlphaUnsentSets();
