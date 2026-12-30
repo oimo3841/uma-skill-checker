@@ -11,20 +11,28 @@
 	<script src="js/theme.js?v=2026-12-29a"></script>
 	<!-- PC の新しい画面を出すか。off＝全員が今の画面・opt-in＝ボタンを押した人だけ・on＝はじめから新しい画面（どれも幅 1200px 以上だけ）。3ページで同じ値にする -->
 	<meta name="uma-pc-ui" content="off" />
+	<meta name="uma-sp-ui" content="off" />
 	<script id="uma-pc-entry">
-		/* 新しい画面（js/pc/）の入口。選んだ画面は uma-tools-ui（new・old）に覚える（幅によらず共通の鍵）。uma-pc-ui が off のあいだは何も読まず、何も変えない。使い方は js/pc/README.md。
+		/* 新しい画面の入口。1200px 以上は PC版（js/pc/。印は uma-pc-ui）、1199px 以下はスマホ版（js/sp/。印は uma-sp-ui）。印が off の幅では何も読まず、何も変えない。
+		   選んだ画面は uma-tools-ui（new・old）に覚える（幅によらず共通の鍵）。使い方は js/pc/README.md。
 		   3ページで同じ文にする（違うのは page だけ）。Deck は、この文を変えたら CSP の sha256 も直す（tests/pc/ が見る） */
 		(function () {
 			var root = document.documentElement, mq = window.matchMedia('(min-width: 1200px)');
 			var failed = false, skipped = '', started = false, onWidth = null;
 			function read(area, key) { try { return window[area].getItem(key); } catch (e) { return null; } }
-			var mode = document.querySelector('meta[name="uma-pc-ui"]').content;
-			if (mode === 'off' && read('localStorage', 'uma-pc:trial') === 'on') mode = 'on';
-			if ((mode !== 'on' && mode !== 'opt-in') || read('sessionStorage', 'uma-pc:failed')) return;
+			function markOf(form) {
+				var m = document.querySelector('meta[name="uma-' + form + '-ui"]').content;
+				if (m === 'off' && read('localStorage', 'uma-' + form + ':trial') === 'on') m = 'on';
+				return m === 'on' || m === 'opt-in' ? m : '';
+			}
+			var mark = { pc: markOf('pc'), sp: markOf('sp') };
+			if ((!mark.pc && !mark.sp) || read('sessionStorage', 'uma-pc:failed')) return;
+			function here() { return mq.matches ? 'pc' : 'sp'; }
 			var E = window.UMA_PC_ENTRY = {
 				page: 'exam',
-				wide: function () { return mq.matches && !failed; },
-				choice: function () { return read('localStorage', 'uma-tools-ui') || E.memo || (mode === 'on' ? 'new' : 'old'); },
+				// いまの幅で出せる新しい画面。'pc'・'sp'・''（出せない）
+				form: function () { return !failed && mark[here()] ? here() : ''; },
+				choice: function () { return read('localStorage', 'uma-tools-ui') || E.memo || (mark[here()] === 'on' ? 'new' : 'old'); },
 				save: function (ui) { E.memo = ui; try { localStorage.setItem('uma-tools-ui', ui); } catch (e) {} },
 				onWidth: function (fn) { onWidth = fn; },
 				restoreSkipped: function (load) { var s = skipped; skipped = ''; return s ? load(s, true) : Promise.resolve(); },
@@ -40,12 +48,13 @@
 			};
 			function start() {
 				if (started) { if (onWidth) onWidth(); return; }
-				if (!mq.matches) return;
+				var form = E.form();
+				if (!form) return;
 				started = true;
 				if (E.choice() === 'new' && document.readyState === 'loading') {
-					root.setAttribute('data-ui', 'pc');
-					// data-pc-skip の JS（今の画面の本体）は、新しい画面から始めたときは読ませない
-					var ob = new MutationObserver(function () {
+					root.setAttribute('data-ui', form);
+					// data-pc-skip の JS（今の画面の本体）は、PC版から始めたときは読ませない（Deck のスマホ版は、その JS で動く）
+					var ob = form === 'pc' && new MutationObserver(function () {
 						var s = document.querySelector('script[data-pc-skip]');
 						if (!s) return;
 						ob.disconnect();
@@ -55,11 +64,13 @@
 							return false;
 						}).join(' ');
 					});
-					ob.observe(root, { childList: true, subtree: true });
-					document.addEventListener('DOMContentLoaded', function () { ob.disconnect(); });
+					if (ob) {
+						ob.observe(root, { childList: true, subtree: true });
+						document.addEventListener('DOMContentLoaded', function () { ob.disconnect(); });
+					}
 				}
 				var st = document.createElement('style');
-				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch) { display: none !important; }';
+				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
 				js.src = 'js/pc/boot.js?v=2026-12-30a';
