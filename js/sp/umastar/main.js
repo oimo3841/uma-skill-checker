@@ -212,13 +212,14 @@
 		const tile = (a, v, k, no, icon, name, label) => `<button type="button" class="us-mh" data-a="${a}"${v === null ? '' : ` data-v="${v}"`} aria-label="${label} ${memCount(k)}種">${no ? `<em>${no}</em>` : ''}<span class="mi">${icon}${memCount(k)}</span><b>${name}</b>${bang(k)}</button>`;
 		e.innerHTML = (u ? tile('uma', null, 0, '', UmaPc.umastar.umaImg, twoLines(u.charaName), `育成ウマ娘：[${esc(u.title)}]${esc(u.charaName)}`) : '<button type="button" class="us-mh e" data-a="uma" aria-label="育成ウマ娘を選ぶ">＋</button>') +
 			S.cards.map((id, i) => { const c = id && T.card(id); return c ? tile('card', i, i + 1, i + 1, typeIcon(c.typeOrder), twoLines(c.charaName), `${i + 1}枚目：[${esc(c.title)}]${esc(c.charaName)}`) : `<button type="button" class="us-mh e" data-a="card" data-v="${i}" aria-label="${i + 1}枚目のサポカを選ぶ">＋</button>`; }).join('') +
-			(scen ? tile('mem', null, 'scenario', '', `<span class="u-typebadge k7">祭</span>`, 'シナ<br>リオ', 'シナリオ') : '<button type="button" class="us-mh e" disabled aria-label="シナリオ">－</button>');
+			(scen ? tile('mem', null, 'scenario', '', `<span class="u-typebadge k7">${W.MARK.scenario}</span>`, 'シナ<br>リオ', 'シナリオ') : '<button type="button" class="us-mh e" disabled aria-label="シナリオ">－</button>');
 	};
 
 	const ptText = (r) => (r.uniq || r.off ? '' : r.own ? '済' : r.unpriced ? '未収録' : r.pt < 0 ? '−' + -r.pt : r.pt);
-	const srcMarks = (r) => [0, 1, 2, 3, 4, 5, 6, 'scenario'].filter((k) => r.m[k] !== undefined).slice(0, 3).map((k) => {
+	/* 行の右の札。字は PC版と同じ所（model.js の V.MARK）で決まる。字が空の出どころには札を出さない */
+	const srcMarks = (r) => [0, 1, 2, 3, 4, 5, 6, 'scenario'].filter((k) => r.m[k] !== undefined && (k !== 0 || W.MARK.uma)).slice(0, 3).map((k) => {
 		const t = k === 0 ? 0 : k === 'scenario' ? 7 : T.M.typ(T.card(T.S.cards[k - 1]));
-		return `<i class="k${t}${r.m[k] === 1 ? '' : ' may'}">${k === 0 ? '育' : k === 'scenario' ? 'シ' : k}</i>`;
+		return `<i class="k${t}${r.m[k] === 1 ? '' : ' may'}">${k === 0 ? W.MARK.uma : k === 'scenario' ? W.MARK.scenario : k}</i>`;
 	}).join('');
 	function cell(r) {
 		if (r.uqr) return `<div class="us-q uq" data-id="uq"><span class="c"></span><button type="button" class="nm" data-a="uq">${I('ef-uniq')}<b>継承固有 ${T.S.uqN}種 Lv${T.S.uqLv}</b><em>${fmt(r.pt)}</em></button></div>`;
@@ -366,7 +367,7 @@
 			},
 			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip)); syncPanel(); T.added(); soon(); },
 			paste() { T.open({ t: 'paste' }); },
-			pastechk() { const p = U.panel; p.text = T.$('#us-ptx').value; const r = core.matchPastedSkillText(p.text); p.rows = Array.isArray(r) ? r : r.rows; p.pick = new Set(p.rows.filter((x) => x.kind === 'exact' && x.matchedId && !T.S.plan.includes(x.matchedId)).map((x) => x.matchedId)); T.Panel.draw(); },
+			pastechk() { const p = U.panel; p.text = T.$('#us-ptx').value; const r = core.matchPastedSkillText(p.text, { searchableOnly: true }); p.rows = Array.isArray(r) ? r : r.rows; p.pick = new Set(p.rows.filter((x) => x.kind === 'exact' && x.matchedId && !T.S.plan.includes(x.matchedId)).map((x) => x.matchedId)); T.Panel.draw(); },
 			ppick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, pasteok() { const p = U.panel; U.panel = null; S.commitAddPlan('貼り付け', { add: [...p.pick] }); syncPanel(); T.added(); soon(); },
 			/* Pt */
 			total() { pop('合計', totalHtml()); },
@@ -435,8 +436,9 @@
 			const src = core.getTrainingSources(), solo = new Map();
 			T.M = W.makeModel(core);
 			T.pool = T.M.poolIds();
-			T.umas = src.trainingUmamusume.entries.slice().sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
-			T.cards = src.supportCard.entries.slice().reverse();
+			const listOf = (d) => ((d && d.entries) || []).slice();   // 1つだけ読めないときも、残りは使える
+			T.umas = listOf(src.trainingUmamusume).sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
+			T.cards = listOf(src.supportCard).reverse();
 			T.uma = (id) => (id ? X.findUma(id) : null); T.card = (id) => (id ? X.findCard(id) : null); T.par = (id) => T.P.find((p) => p.id === id) || null; T.nameOf = (id) => core.getSkillName(id) || id;
 			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; X.rosterSkillResultOf({ cardIds: [id] }).items.forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };
 			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);
@@ -455,12 +457,16 @@
 				tint();
 				const p = T.U.panel, body = popBox().querySelector('.u-panelbody');
 				if (p && body && (p.t === 'out' || p.t === 'sty')) body.insertAdjacentHTML('beforebegin', `<div class="us-tabs">${W.seg('osut', [['out', 'オススメサポ'], ['sty', '脚質オススメ']], p.t, 'オススメ')}</div>`);
+				// 説明は、ほかの名前と同じく長押し（カーソルがあれば当てる）で出る
+				const sty = popBox().querySelector('.us-tabs [data-v="sty"]');
+				if (sty) sty.dataset.tip = 'レースと脚質に合うスキルを、因子周回へまとめて追加します。';
 			};
 			const drawList = panel.list;
 			panel.list = () => { drawList(); tint(); };
 			T.Panel = panel;
 			T.Shots = W.makeShots(T, sh);
 			// スキルの内容の小窓（名前の長押し。押すと選ぶ行でも、選ばずに読める）
+			T.View = {};   // PC版は、小窓が出るあいだコースの帯を薄くする。スマホ版に帯は無い
 			W.makeTip(T, sh.root.querySelector('.pc'));
 			Out = W.makeOutside(T);
 			A = Object.assign(actions(), Out.A, T.Shots.A);

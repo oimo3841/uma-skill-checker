@@ -181,4 +181,4 @@ label.us-view{height:32px;padding:0 7px;border:1px solid var(--color-line);backg
 .us-q.t-passive .nm b,.us-sn.t-passive{color:var(--sp-name-passive)}
 .us-q.t-debuff .nm b,.us-sn.t-debuff{color:var(--sp-name-debuff)}
 /* 名前の長押しで内容を出すので、端末の文字選択とメニューは出さない */
-.pc[data-tool="special"] [data-sk]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pc[data-tool="special"] [data-sk],.pc[data-tool="special"] [data-tip]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
