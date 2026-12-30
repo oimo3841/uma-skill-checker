@@ -40,11 +40,11 @@ function deckAlphaUnsentSets() {
  *   画面 … ocrBusy（OCR の最中か）・updateProcessBtn・selectStepTab・uploadSetPanelTag・renderPersonSetTabs・updateResultTabs・fabSyncSetItems（UmaStar だけ）・showUiNoticeKind
  *   動画・取り込み … onVideoChosenEnd・videoRefreshState・autoStitchVideoSet
  *   画像結合 … syncStitchShowUi（設定の全部のパネルへ状態を映す）・stitchRefreshState・stitchSetBtnShown・drawerStitchSettingsOpen・closeStitchSettings
- *   ほか … greenUniqueNames・buildDeckAlphaSend・pushPageUndo（左下の「元に戻す」に積む）・ocrSkillsKey（今の対象のスキル）
+ *   ほか … greenUniqueNames・buildDeckAlphaSend・pushPageUndo（左下の「元に戻す」に積む）・ocrSkillsKey（今の対象のスキル）・resultStaleSkillText・lastResultData・heldSkillList（UmaStar だけ）
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30b';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30e';
 
 /* ============================================================
  * 画面の土台
@@ -310,10 +310,10 @@ function applyUploadMode() {
 	if (typeof syncUploadBar === 'function') syncUploadBar();
 }
 
-// 一体のボタンの名前。UmaStar は、画像はあるが②のスキルが空のとき、②へ移るボタンになる（needsSkillsFirst は UmaStar だけにある）
+// 一体のボタンの名前
 function syncProcessBtnLabel() {
 	const label = document.querySelector('#process-stitch-btn span');
-	if (label) label.textContent = typeof needsSkillsFirst === 'function' && needsSkillsFirst() ? '先に②でスキルを選ぶ' : PROCESS_BTN_LABEL[uploadMode];
+	if (label) label.textContent = PROCESS_BTN_LABEL[uploadMode];
 }
 
 function stitchRefreshNoteText() {
@@ -2420,7 +2420,7 @@ function setStitchProgress(ratio, label) { setBusyProgress(ratio, label); }
  * ============================================================ */
 
 /* 照合結果のいちばん上の1行。OCR のあとに対象のスキルか画像を変えると出し、OCR をやり直すか、変えたものを元に戻すと消える。
-   ページの側にある値を読む: ocrSkillsKey()（今の対象のスキル）・RESULT_STALE_SKILL_TEXT（スキルを変えたときの文） */
+   ページの側にある値を読む: ocrSkillsKey()（今の対象のスキル）・resultStaleSkillText()（スキルを変えたときの文。知らせることが無ければ空） */
 let ocrBasis = null;   // 今出ている照合結果を読んだときの { files: 人ごとの画像の並び, skills: 対象のスキル }
 
 function setOcrBasis(files, skills) {
@@ -2431,10 +2431,50 @@ function setOcrBasis(files, skills) {
 function syncResultStaleNote() {
 	const el = document.getElementById('result-stale-note');
 	if (!el) return;
-	const text = !ocrBasis ? '' : (ocrSkillsKey() !== ocrBasis.skills ? RESULT_STALE_SKILL_TEXT
-		: (sameFileLists(persons.map(p => p.files), ocrBasis.files) ? '' : '画像を変えました。もう一度OCRをすると反映されます。'));
+	const text = !ocrBasis ? '' : ((ocrSkillsKey() !== ocrBasis.skills && resultStaleSkillText())
+		|| (sameFileLists(persons.map(p => p.files), ocrBasis.files) ? '' : '画像を変えました。もう一度OCRをすると反映されます。'));
 	if (el.textContent !== text) el.textContent = text;
 	el.hidden = !text;
+}
+
+/* ------------------------------------------------------------
+ * 最後の照合結果の控え
+ *   iPhone の Safari は、ほかのアプリから戻ったときにページを読み直すことがある。照合が終わるたびに結果を IndexedDB に控え、開いたときに表を戻す。
+ *   - 控えは PAGE_KEY ごとに1つ。画像・結合画像は入れない。形が変わったら LAST_RESULT_VER を上げる（違う版の控えは使わない）。
+ *   - 控えられない・読めないとき（プライベートモードなど）は、何もしない。
+ *   - 中身はページの側が決める: lastResultData()（控えるもの。無ければ null）・restoreLastResult()（戻す）
+ * ------------------------------------------------------------ */
+const LAST_RESULT_DB = 'uma-last-result';
+const LAST_RESULT_VER = 1;
+function lastResultTx(mode, fn) {
+	return new Promise((resolve, reject) => {
+		const open = indexedDB.open(LAST_RESULT_DB, 1);
+		open.onupgradeneeded = () => { open.result.createObjectStore('results'); };
+		open.onerror = () => reject(open.error);
+		open.onsuccess = () => {
+			const db = open.result;
+			let req = null;
+			try {
+				const tx = db.transaction('results', mode);
+				req = fn(tx.objectStore('results'));
+				tx.oncomplete = () => { db.close(); resolve(req.result); };
+				tx.onabort = tx.onerror = () => { db.close(); reject(tx.error); };
+			} catch (e) { db.close(); reject(e); }
+		};
+	});
+}
+async function saveLastResult() {
+	try {
+		const data = lastResultData();
+		if (data) await lastResultTx('readwrite', s => s.put(Object.assign({ v: LAST_RESULT_VER }, data), PAGE_KEY));
+	} catch (e) { console.warn('[' + PAGE_NAME + '] 照合結果を控えられませんでした', e); }
+}
+/** 控え。無い・版が違う・読めないときは null */
+async function loadLastResult() {
+	try {
+		const d = await lastResultTx('readonly', s => s.get(PAGE_KEY));
+		return d && d.v === LAST_RESULT_VER ? d : null;
+	} catch (e) { return null; }
 }
 
 /** 結合の結末を1つの文にする（トースト用） */
@@ -2549,6 +2589,8 @@ function activePersonIndexes() {
 // 結果を読んだときの対象のスキル。あとから足したスキルは読んでいないので、表とコピーに出さない（null＝絞らない）
 let resultSkillSet = null;
 function resultSkillList() {
+	const held = typeof heldSkillList === 'function' ? heldSkillList() : null;   // UmaStar で②が空のとき
+	if (held) return held;
 	return resultSkillSet ? skillList.filter(s => resultSkillSet.has(s)) : skillList;
 }
 
@@ -2661,6 +2703,9 @@ function showCopyFailed() { showToast('コピーできませんでした', 'warn
 function starsFor(personIdx, skill) {
 	const res = personResults[personIdx];
 	if (!res) return undefined;
+	// UmaStar は、読めたスキルを全部持っている（personAll）ので、読んだあとに②を変えても数えられる
+	const all = typeof personAll !== 'undefined' ? personAll[personIdx] : null;
+	if (all) return Object.prototype.hasOwnProperty.call(all.names, skill) ? all.names[skill] : undefined;
 	if (!res.detectedSkills.has(skill)) return undefined;
 	const s = res.skillStars[skill];
 	return (s === null || s === undefined) ? null : s;
@@ -3258,6 +3303,114 @@ async function melopRecognizeName(worker, canvas, candidates) {
 	return { text: text, name: melopPickName(text, candidates) };
 }
 
+/* 固有の右隣（白いチップ・濃い文字）の文字の切り出し。いつもの読み取り（detectSkillRows → stackRowsWithMeta）と
+   同じく、暗い画素の塊をぴったり囲んで（上下左右に4px）、行の高さを揃えて積む形にする
+   （決まった大きさの枠で切ると、チップの斜めの光沢を文字として読んでしまう）。 */
+function melopDarkTextCanvas(base, L, col, top) {
+	const W = L.W, h = L.h;
+	const gray = toGray(L.imageData);
+	const dark = darkMaskOf(gray, DARK_LEVEL);
+	const x0 = Math.round(col.x0 + h * 0.6), x1 = col.x1;
+	const y0 = Math.round(top + h * 0.05), y1 = Math.min(L.H - 1, Math.round(top + h * 0.76));
+	// 行: 暗い画素のある行の範囲
+	let ya = -1, yb = -1;
+	for (let y = y0; y <= y1; y++) {
+		let c = 0;
+		for (let x = x0; x <= x1; x++) c += dark[y * W + x];
+		if (c >= 2) { if (ya < 0) ya = y; yb = y; }
+	}
+	if (ya < 0) return melopTextCanvas(base, L, col, top, false);
+	// 列: 暗い画素のある列の塊（いつもの読み取りと同じ隙間の許し方）のうち、最初のもの
+	const counts = new Int32Array(W);
+	for (let y = ya; y <= yb; y++) for (let x = x0; x <= x1; x++) counts[x] += dark[y * W + x];
+	const runs = findRuns(counts, 1, Math.max(18, Math.round(W * 0.03)), x0, x1 + 1)
+		.filter(r => r.b - r.a + 1 >= Math.max(10, Math.round(W * 0.02)));
+	if (!runs.length) return melopTextCanvas(base, L, col, top, false);
+	const pad = 4;
+	const rx = Math.max(0, runs[0].a - pad), ry = Math.max(0, ya - pad);
+	const rect = { x: rx, y: ry, w: Math.min(W - rx, runs[0].b - runs[0].a + 1 + pad * 2), h: Math.min(L.H - ry, yb - ya + 1 + pad * 2) };
+	return stackRowsWithMeta(base, [rect]).canvas;
+}
+
+/** 固有の右隣の1枠の OCR 行（stars・rowKey 付き）。stars … melopStarMaskOf の結果、i … 画像の番号 */
+async function readMelopRightRow(worker, base, L, stars, i) {
+	const out = [];
+	const rightStars = melopChipStars(L, stars, L.right, L.row2);
+	const variants = preprocessVariants(melopDarkTextCanvas(base, L, L.right, L.row2), true);
+	for (let v = 0; v < variants.length; v++) {
+		const res = await worker.recognize(variants[v]);
+		extractLines(res.data).forEach(l => out.push({
+			text: l.text, conf: l.conf, stars: rightStars, starsReliable: true, rowKey: 'melop-top:' + i
+		}));
+	}
+	return out;
+}
+
+/* ============================================================
+ * 登録する親に残す因子
+ * ============================================================ */
+
+/* 照合（results）がどれも使わなかった行を、names だけで照合する（レース因子など、照合の辞書に入れない名前）。
+   名前が短く、残った行には切れた行や白スキルの読み違いも混ざるので、次のどちらかだけを採る:
+   - 読みが名前と同じ
+   - 3文字以上の名前と1字違いで、照合に使った全部の名前（index）を合わせても、それがいちばん近いただ1つの名前（信頼度の低い読みは使わない）
+     2文字の名前は1字違いを採らない（「健闘」と「奮闘」のように、1字違いの白スキルがある）。 */
+// 左の字は、収録しているどの名前にも使われていない字だけにする
+const RACE_REST_CHAR_FIXES = [[/閤/g, '闘'], [/浄/g, '流']];
+function matchRestFactors(lines, results, index, names, fixLine) {
+	const taken = new Set();
+	results.forEach(res => { if (res) skillsByRowKey(res, lines).forEach((set, key) => taken.add(key)); });
+	const rest = names.map(n => ({ raw: n, norm: normalizeText(n) }));
+	const rows = new Map();
+	lines.forEach((l, i) => {
+		if (!l || !l.rowKey || taken.has(l.rowKey)) return;
+		const norm = normalizeText(RACE_REST_CHAR_FIXES.reduce((t, f) => t.replace(f[0], f[1]), fixLine(l).text));
+		if (!norm) return;
+		if (!rows.has(l.rowKey)) rows.set(l.rowKey, []);
+		rows.get(l.rowKey).push({ index: i, norm: norm, low: l.conf !== null && l.conf !== undefined && l.conf < CONF_THRESHOLD });
+	});
+	const found = new Map();
+	rows.forEach(reads => {
+		const hits = new Map();
+		reads.forEach(r => {
+			let got = rest.find(s => s.norm === r.norm);
+			if (!got && !r.low) {
+				const near = rest.filter(s => s.norm.length >= 3 && levenshtein(r.norm, s.norm) === 1);
+				if (near.length === 1 && !index.some(s => s.norm && levenshtein(r.norm, s.norm) <= 1)) got = near[0];
+			}
+			if (got) hits.set(got.raw, (hits.get(got.raw) || []).concat(r.index));
+		});
+		if (hits.size !== 1) return;   // 2つの読みが別の名前を指す行は採らない
+		const [name, indexes] = hits.entries().next().value;
+		found.set(name, (found.get(name) || []).concat(indexes));
+	});
+	return Array.from(found, ([name, indexes]) => ({ name: name, indexes: indexes, stars: pickStarsFromSources(indexes, lines) }));
+}
+
+/** 照合の辞書に入っていたスキル・因子の id を、短い文字列にする（'1-445 ex-0531 ex-0533-0540 ap-turf'）。
+ *  親の read.ids に入れる形。読む側は js/deck-alpha-core.js の wasRead */
+function packReadIds(ids) {
+	const groups = new Map(), words = [];
+	Array.from(new Set(ids)).forEach(id => {
+		const m = /^(\D*)(\d+)$/.exec(id);
+		if (!m) { words.push(id); return; }
+		const key = m[1] + '|' + (m[2][0] === '0' || m[1] ? m[2].length : 0);
+		if (!groups.has(key)) groups.set(key, { prefix: m[1], nums: [] });
+		groups.get(key).nums.push(m[2]);
+	});
+	const out = [];
+	groups.forEach(g => {
+		const nums = g.nums.sort((a, b) => Number(a) - Number(b));
+		for (let i = 0; i < nums.length; i++) {
+			let j = i;
+			while (j + 1 < nums.length && Number(nums[j + 1]) === Number(nums[j]) + 1) j++;
+			out.push(g.prefix + nums[i] + (j > i ? '-' + nums[j] : ''));
+			i = j;
+		}
+	});
+	return out.concat(words.sort()).join(' ');
+}
+
 /* ============================================================
  * Deck α へ送る親セット
  * ============================================================ */
@@ -3274,10 +3427,17 @@ function deckAlphaSendableSets() {
 	return PERSON_SETS.map((s, i) => i).filter(i => deckAlphaSendIndexes(i).length > 0);
 }
 
+// 戻した照合結果では、引き出しを開くまで Deck の部品を読まない（開いただけで重いデータを読ませない）
+let deckSendWaits = false;
+function wakeDeckSend() {
+	if (!deckSendWaits) return;
+	deckSendWaits = false;
+	updateDeckAlphaSendButton();
+}
 // 「登録」の欄を、送れるセットがあるときだけ出す
 function updateDeckAlphaSendButton() {
 	const note = document.getElementById('deck-alpha-send-note');
 	const on = deckAlphaSendableSets().length > 0;
 	if (note) note.classList.toggle('hidden', !on);
-	if (window.UmaDeckSendUI) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
+	if (window.UmaDeckSendUI && !deckSendWaits) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
 }

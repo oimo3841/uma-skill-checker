@@ -1,5 +1,5 @@
 // T339（2026-12-26）の検査。総点検の答え（問1〜問4）と、聞かずに直した8件。
-//  (1) UmaStar: 画像はあるが②のスキルが空のとき、開始のボタンが「先に②でスキルを選ぶ」になり、押すと②へ移る
+//  (1) UmaStar: ②のスキルが空でも、画像があれば開始のボタンが押せる（読み取りの中身は blocks-449）
 //  (2) スマホの「戻る」で、開いている引き出し・小窓だけが閉じる（画像は残る）。開け閉めしても押す回数は増えない
 //  (3) 幅の狭いスマホ: 手順のタブは数だけで1段・「セットをクリア」は名前の1つ上の行／横向き: ボタン2つと「＋」が横1列
 //  (4) 照合結果の上の1行（②のスキル・画像を変えたとき）
@@ -40,7 +40,7 @@ export async function register339({ block, assert, browser, base, openPage, seed
 	}, { ok, bad });
 
 	/* ---------- (1) ---------- */
-	await block('T339(1) special.html: ②が空なら、開始のボタンが②へ案内する', async () => {
+	await block('T339(1) special.html: ②が空でも、画像があれば開始のボタンが押せる', async () => {
 		const { ctx, page, errors } = await start('special.html', 360, 740, EMPTY);
 		const btn = () => page.evaluate(() => { const b = document.getElementById('process-stitch-btn'); return { text: b.innerText.trim(), off: b.disabled, icon: [...b.querySelectorAll('svg')].filter((s) => s.getClientRects().length).length }; });
 		await page.evaluate(() => selectStepTab(2));
@@ -48,15 +48,7 @@ export async function register339({ block, assert, browser, base, openPage, seed
 		assert(b.off && b.text === 'OCR処理＋画像結合を開始する', 'T339(1) 画像が無いうちは今までどおり押せない', b);
 		await addFiles(page, 0, 1);
 		b = await btn();
-		assert(!b.off && b.text === '先に②でスキルを選ぶ' && b.icon === 1, 'T339(1) 画像を入れると「先に②でスキルを選ぶ」になり押せる', b);
-		await page.click('#process-stitch-btn');
-		const t = await toast(page);
-		assert(await page.locator('#step-panel-1').isVisible(), 'T339(1) 押すと②へ移る', null);
-		assert(t.text === '②でスキルを選んでください' && t.icon === 'warn', 'T339(1) 注意の印つきで知らせる', t);
-		assert(await files(page) === '1,0,0,0,0,0', 'T339(1) 画像は残る', await files(page));
-		await page.evaluate(() => { setUploadMode('video'); });
-		assert((await btn()).text === '先に②でスキルを選ぶ' || !(await page.locator('#step-panel-2').isVisible()), 'T339(1) 動画に切り替えても字は同じ', await btn());
-		await page.evaluate(() => { setUploadMode('shot'); });
+		assert(!b.off && b.text === 'OCR処理＋画像結合を開始する' && b.icon === 1, 'T339(1) 画像を入れると、②が空のままでも押せる', b);
 		await page.evaluate((ud) => { UmaSkillDeckCore.replaceUserData(ud); deckTemplateManager.openEditor(ud.templates[0].templateId); selectStepTab(2); }, USER_DATA);
 		b = await btn();
 		assert(!b.off && b.text === 'OCR処理＋画像結合を開始する' && b.icon === 1, 'T339(1) ②を選ぶと、いつものボタンに戻る', b);
@@ -230,7 +222,10 @@ export async function register339({ block, assert, browser, base, openPage, seed
 		const ids = await page.evaluate((id) => UmaSkillDeckCore.getUserData().templates.find((t) => t.templateId === id).skillIds.slice(), TEMPLATE_ID);
 		const set = (list) => page.evaluate(({ id, list }) => { UmaSkillDeckCore.getUserData().templates.find((t) => t.templateId === id).skillIds = list; deckTemplateManager.openEditor(id); }, { id: TEMPLATE_ID, list });
 		await set(ids.slice(1));
-		assert(await note() === '②のスキルを変えました。もう一度OCRをすると反映されます。', 'T339(4) ②のスキルを外すと出る', await note());
+		// 表は②を変えると数え直すので、枠やラベルの付いた結合画像が出ているときだけ知らせる
+		assert(await note() === '', 'T339(4) 結合画像が無ければ、②のスキルを外しても出ない', await note());
+		await page.evaluate(() => { lastStitchShown = { withMarks: true }; syncResultStaleNote(); });
+		assert(await note() === '②のスキルを変えました。結合画像には、もう一度OCRをすると反映されます。', 'T339(4) 結合画像があれば、②のスキルを外すと出る', await note());
 		await set(ids.slice().reverse());
 		assert(await note() === '', 'T339(4) 元に戻す（並べ替えだけ）と消える', await note());
 		await page.evaluate(() => { persons[0].files.pop(); updateProcessBtn(); });
