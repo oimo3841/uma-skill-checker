@@ -126,7 +126,7 @@
 			/* レースとセット */
 			race() {
 				const cur = T.S.race, item = (v, on, h) => `<button type="button" class="u-listitem ${on ? 'cur' : ''}" data-a="setr" data-v="${esc(v)}"><span class="tx">${h}</span></button>`;
-				T.pop('レース', core.getUpcomingRaces().filter((r) => r.selectable !== false).map((r) => item(r.id, cur && cur.id === r.id, `<small>${esc(T.X.raceDateText(r) || '')} ${esc(r.name)}</small><b>${esc(T.X.raceShortText(r) || '')}</b><small>${esc(T.X.raceCondText(r) || '')}</small>`)).join('') + item('', !cur && !T.S.noPlan, '<b>レース指定なし</b>') + item('-', T.S.noPlan, `<b>${esc(core.outside.NO_PLAN_LABEL)}</b>`));
+				T.pop('レース', core.getUpcomingRaces().filter((r) => r.selectable !== false).map((r) => item(r.id, cur && cur.id === r.id, `<small>${esc(T.X.raceDateText(r) || '')} ${esc(r.name)}</small><b>${esc(T.X.raceShortText(r) || '')}</b><small>${esc(V().raceCond(T.X, r))}</small>`)).join('') + item('', !cur && !T.S.noPlan, '<b>レース指定なし</b>') + item('-', T.S.noPlan, `<b>${esc(core.outside.NO_PLAN_LABEL)}</b>`));
 			},
 			setr(b) { const v = val(b); hide(); if (v === '-') core.outside.setNoPlan(); else core.outside.setRace(v ? core.getUpcomingRaces().find((r) => r.id === v) || null : null, { undo: true }); soon(); },
 			reset() { const off = T.D.rows.filter((r) => r.off).length; T.pop('リセット', `<div style="display:grid;gap:6px"><button type="button" class="u-btn" data-a="rs1"${off ? '' : ' disabled'}>取得しないスキルを戻す（${off}種）</button><button type="button" class="u-btn" data-a="rs2">本育成編成を空にする</button><button type="button" class="u-btn" data-a="rs3"${T.S.plan.length ? '' : ' disabled'}>因子周回のスキルを空にする</button></div>`); },

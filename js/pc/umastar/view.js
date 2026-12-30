@@ -10,6 +10,8 @@
 	V.sgn = (n) => (n > 0 ? '＋' : n < 0 ? '−' : '±') + Math.abs(n).toLocaleString('en-US');
 	V.TYN = ['すべて', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
 	V.typeImg = (t) => (TYPES[t] ? `<img src="img/osusume-type-${TYPES[t]}-2026-10-21.png" alt="${V.TYN[t]}">` : '');
+	/** レースの条件の文。頭がコース名と同じときは、2回出さないように除く */
+	V.raceCond = (X, r) => { const c = X.raceCondText(r) || '', s = X.raceShortText(r) || ''; return s && c.startsWith(s) ? c.slice(s.length).trim() : c; };
 	V.umaImg = '<img src="img/icon-uma-2026-10-26b.png" alt="">';
 	/** 効果の印。2つめの効果は右下に小さく出す */
 	V.eg = function (efs) {
@@ -35,7 +37,7 @@
 			const pick = (axis, cur, w) => { const a = T.core.pickableAxes().find((x) => x.key === axis); return `<select class="u-input u-topbar-sel" style="width:var(--topbar-${w}-w)" data-c="${axis}" aria-label="${a.label}"><option value="">${a.label}</option>${T.core.pickableOptions(a).map((o) => `<option value="${o.v}"${cur === o.v ? ' selected' : ''}>${o.t}</option>`).join('')}</select>`; };
 			T.top.innerHTML = `<button type="button" class="setname" data-a="sets" title="編成セットを選ぶ"><span>${esc(S.name || '無題（新規）')}</span>${I('chevron-down')}</button>
 <button type="button" class="u-btn s q" data-a="rename" aria-label="セットの名前を変える" title="セットの名前を変える">${I('pen')}</button><span class="lab">${n}/10</span>
-<button type="button" class="u-btn s racebtn" data-a="race" title="レースを選ぶ">${I('flag')}<span>${S.noPlan ? esc(T.core.outside.NO_PLAN_LABEL) : r ? esc(X.raceShortText(r) || r.name || '') : 'レース指定なし'}</span>${r ? `<small>${esc(X.raceCondText(r) || '')}</small>` : ''}</button>
+<button type="button" class="u-btn s racebtn" data-a="race" title="レースを選ぶ">${I('flag')}<span>${S.noPlan ? esc(T.core.outside.NO_PLAN_LABEL) : r ? esc(X.raceShortText(r) || r.name || '') : 'レース指定なし'}</span>${r ? `<small>${esc(V.raceCond(X, r))}</small>` : ''}</button>
 ${r || S.noPlan ? '' : pick('distance', S.dist, 'dist') + pick('surface', S.surf, 'surf')}
 ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 <button type="button" class="u-btn s" data-a="imp" data-v="shot" title="静止画を取り込む">${I('camera')}静止画</button><button type="button" class="u-btn s" data-a="imp" data-v="video" title="動画を取り込む（βテスト）">${I('movie')}動画<small>β</small></button>
@@ -67,7 +69,8 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 				e.style.left = x + 'px';
 				e.textContent = e.dataset.full;
 				if (e.offsetWidth > w) e.textContent = e.dataset.n;
-				if (e.offsetWidth > w) { e.textContent = e.dataset.full; e.classList.add('out'); e.style.left = out + 'px'; out += e.offsetWidth; }
+				if (w <= 0) { e.textContent = ''; return; }
+				if (e.offsetWidth > w) { e.textContent = e.dataset.full; e.classList.add('out'); e.style.left = out + 'px'; out += e.offsetWidth; if (out > W) e.textContent = ''; }
 			});
 			const t = g.querySelector('.gt');
 			if (t) t.style.left = Math.max(0, Math.min(W - t.offsetWidth, u * W - t.offsetWidth / 2)) + 'px';

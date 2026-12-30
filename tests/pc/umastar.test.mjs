@@ -40,6 +40,8 @@ export default async ({ check, read, loadCore, ROOT }) => {
 		const sum = (L) => L.reduce((s, r) => s + r.pt, 0);
 		check(sum(D.rows) === D.rTot, `編成${n + 1}：本育成の行の和が、本育成の Pt と同じ`, [sum(D.rows), D.rTot]);
 		check(sum(D.fr) + D.uq === D.fTot, `編成${n + 1}：因子周回の行の和が、因子周回の Pt と同じ`, [sum(D.fr) + D.uq, D.fTot]);
+		const half = M.build({ roster, current: { kind: 'draft', set }, summary: null, view: 'phase', A: 'a', B: null, basis: 'real', parent: (id) => (id ? { sum: Object.fromEntries(set.skillIds.slice(5).map((x) => [x, 3])) } : null) });
+		check(half.gone.length === 5 && half.gone.every((r) => !r.unpriced && r.pt === 0) && half.total < D.total, `編成${n + 1}：親が持たない5種は、合計に入らず「未収録」とも出ない`, [half.gone.length, half.total, D.total]);
 		for (const view of ['phase', 'effect', 'source']) { D.S.view = view; const G = M.groups(D); if (view !== 'source') check(G.reduce((s, g) => s + g.pt, 0) === D.total, `編成${n + 1}：${view} の見出しの和が、合計と同じ`, [G.reduce((s, g) => s + g.pt, 0), D.total]); }
 	}
 };
