@@ -1,6 +1,7 @@
 /* js/sp/umastar/main.js — スマホ版の画面：UmaStar の本育成・因子周回と小窓。登録の形は js/pc/README.md の 10。
  * 計算と、小窓の中身は js/pc/umastar/ のファイルを読んで使う。右の欄（T.Panel）は、下から出る小窓の中に描く。
  * 保存は sets.ops・roster.ops・core.outside を呼ぶだけで、呼ぶと refresh('changed') が届いて描き直す。
+ * ③の中身は js/sp/import/ が作る（UmaPc.spImport）。
  */
 (function () {
 	'use strict';
@@ -8,6 +9,8 @@
 	const I = (n) => UmaPc.icon(n);
 	const T = { U: { panel: null, step: 1, fx: null, q: '', type: 0, flt: null, lim: 40, osu: 'out' }, P: [], stamp: 0 };
 	let A = null, Out = null, W = null, timer = 0, stale = true, mounted = null, pager = null;
+	/* ③。imp は置き場を作ったあとの部品、impState は段の下の小さい字に使う */
+	let imp = null, impMaking = false, impState = { any: false, busy: false };
 	/* 小窓は1つだけ。欄の小窓（panel）の上に重ねる小窓（child）は、閉じると欄の小窓に戻す */
 	let panelShown = false, child = false, swapping = false;
 	const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; paint(); }, 0); };
@@ -27,8 +30,23 @@
 	function paint() {
 		if (!visible()) { stale = true; return; }
 		if (stale) calc();
-		draw.head(); draw.tools(); draw.lineup(); draw.pages(); draw.foot();
+		draw.head();
+		T.body.classList.toggle('s3', T.U.step === 3);
+		if (T.U.step === 3) { T.body.classList.remove('z-r'); T.body.classList.add('z-f'); makeImport(); }
+		else { draw.tools(); draw.lineup(); draw.pages(); }
+		draw.foot();
 		syncPanel();
+	}
+
+	function makeImport() {
+		if (imp) { imp.update(); return; }
+		if (impMaking) return;
+		impMaking = true;
+		UmaPc.spImport.create(q('.us-imp'), { bridge: T.bridge, shell: T.shell, onChange: (s) => {
+			if (s.any === impState.any && s.busy === impState.busy) return;
+			impState = s;
+			if (mounted && !stale) draw.foot();
+		} }).then((x) => { imp = x; }, (e) => { impMaking = false; console.error('[UmaPc] 取り込み', e); });
 	}
 
 	/* ---- 小窓 ---- */
@@ -75,12 +93,7 @@
 		child = true;
 	}
 	const popHide = () => { if (child) T.shell.closePop(); };
-	/** 欄の小窓を閉じて、ほかの画面へ */
-	function leave(name, arg) {
-		popHide(); T.U.panel = null; syncPanel(); T.shell.closePop();
-		T.shell.go(name, arg);
-	}
-	const canImport = () => !!UmaPc.screens['sp-import'];
+	const canImport = () => !!UmaPc.spImport;
 
 	/** 入れ替えたときの合計の差。入れられないときは理由の短い文 */
 	function swapDiff(o) {
@@ -132,6 +145,7 @@
 		const S = T.S, D = T.D, V = UmaPc.umastar, view = S.view;
 		const c4 = D.evoPlan ? D.evoPlan.count : null, evAny = D.evoPlan && (D.evoPlan.a.length + D.evoPlan.b.entries.length) > 0;
 		const st = statuses().find((x) => x.id === S.status);
+		if (T.U.step === 3) return '';
 		const own = T.U.step === 1
 			? btn('evo', `進化 ${c4 ? c4.a + c4.b : 0}/${c4 ? c4.max : 4}`, evAny ? '' : ' disabled') + btn('stp', st ? statusName(st) : '割引なし') + btn('umalv', `覚醒Lv${S.umaLv === 5 ? 7 : 5}`)
 			: btn('uq', `固有${S.uqN}種 Lv${S.uqLv}`) + btn('plv', `共通 Lv${S.parLv}`) + btn('osu', I('spark') + 'オススメ');
@@ -227,11 +241,11 @@
 
 	const PH_SHORT = ['序盤', '中盤', '終盤', '常時'];
 	draw.foot = function () {
-		const D = T.D, U = T.U, have = new Set(groups().map((g) => g.k));
+		const D = T.D, U = T.U, have = new Set(U.step === 3 ? [] : groups().map((g) => g.k));
 		const jumps = T.S.view === 'phase' ? PH_SHORT.map((n, i) => ['p' + i, n, 'p' + i]) : UmaPc.umastar.EFO.concat('other').filter((e) => have.has(e)).map((e) => [e, I('ef-' + e), '']);
 		q('.us-stj').innerHTML = jumps.map(([k, n, c]) => `<button type="button" class="${c}" data-a="jump" data-v="${k}"${have.has(k) ? '' : ' disabled'}${T.S.view === 'phase' ? '' : ` aria-label="${UmaPc.umastar.EFN[k]}"`}>${n}</button>`).join('');
 		const tab = (i, n, s) => `<button type="button" data-a="step" data-v="${i}" aria-pressed="${U.step === i}"${i === 3 && !canImport() ? ' disabled' : ''}><b><i>${i}</i>${n}</b><small>${s}</small></button>`;
-		q('.us-stp').innerHTML = tab(1, '本育成', fmt(D.rTot) + ' Pt') + tab(2, '因子周回', fmt(D.fTot) + ' Pt') + tab(3, '画像を選ぶ', '') + `<button type="button" class="pl" data-a="add" aria-label="スキルを足す">${I('plus')}</button>`;
+		q('.us-stp').innerHTML = tab(1, '本育成', fmt(D.rTot) + ' Pt') + tab(2, '因子周回', fmt(D.fTot) + ' Pt') + tab(3, '画像を選ぶ', impState.busy ? '読み取り中' : impState.any ? '選択済み' : '') + `<button type="button" class="pl" data-a="add" aria-label="スキルを足す">${I('plus')}</button>`;
 		pageNo(pager.index(), pager.count());
 	};
 	function pageNo(i, n) {
@@ -251,8 +265,8 @@
 			undo() { hide(); core.performUndo(); soon(); }, close() { U.panel = null; syncPanel(); },
 			step(b) {
 				const v = +val(b);
-				if (v === 3) { if (canImport()) leave('sp-import', { mode: 'shot' }); return; }
-				if (U.step === v) { pager.go(0); return; }
+				if (v === 3 && !canImport()) return;
+				if (U.step === v) { if (v !== 3) pager.go(0); return; }
 				U.step = v; soon();
 			},
 			jump(b) { const e = pager.el.querySelector('[data-g="' + val(b) + '"]'); if (e) pager.go(pager.pageOf(e)); },
@@ -306,7 +320,6 @@
 			},
 			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip)); syncPanel(); T.added(); soon(); },
 			paste() { T.open({ t: 'paste' }); },
-			impset() { if (canImport()) leave('sp-import', { mode: 'set' }); },
 			pastechk() { const p = U.panel; p.text = T.$('#us-ptx').value; const r = core.matchPastedSkillText(p.text); p.rows = Array.isArray(r) ? r : r.rows; p.pick = new Set(p.rows.filter((x) => x.kind === 'exact' && x.matchedId && !T.S.plan.includes(x.matchedId)).map((x) => x.matchedId)); T.Panel.draw(); },
 			ppick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, pasteok() { const p = U.panel; U.panel = null; S.commitAddPlan('貼り付け', { add: [...p.pick] }); syncPanel(); T.added(); soon(); },
 			/* Pt */
@@ -369,7 +382,7 @@
 			W = UmaPc.umastar;
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, shell: sh, top: ctx.top, body: ctx.body, root: sh.root, $: (s) => popBox().querySelector(s) || ctx.body.querySelector(s), $$: (s) => [...popBox().querySelectorAll(s), ...ctx.body.querySelectorAll(s)] });
 			ctx.body.classList.add('usp');
-			ctx.body.innerHTML = '<div class="us-tf"></div><div class="us-tl"></div><div class="us-lu"></div><button type="button" class="us-more" aria-label="セット・道具・切り替え">⋯</button><div class="us-pager"></div>' +
+			ctx.body.innerHTML = '<div class="us-tf"></div><div class="us-tl"></div><div class="us-lu"></div><button type="button" class="us-more" aria-label="セット・道具・切り替え">⋯</button><div class="us-pager"></div><div class="us-imp"></div>' +
 				`<div class="us-pn"><div class="us-stj" role="group" aria-label="段階へ移る"></div><i class="sp"></i><button type="button" data-a="pgo" data-v="-1" aria-label="前のページ">‹</button><b class="us-pno"></b><button type="button" data-a="pgo" data-v="1" aria-label="次のページ">›</button></div><nav class="us-stp" aria-label="作業"></nav>`;
 			// PC版の欄の見た目。どの指定も .us か囲いの id の中だけに効く
 			await Promise.all([sh.addCss('css/pc/umastar.css'), Promise.allSettled([core.loadTrainingSources(), core.loadScenarioEvents(), core.loadUpcomingRaces(), core.loadSkillEffectLevels(), X.loadSkillPtData(), X.loadSkillDescriptions(), X.loadSkillEvolutions(), X.loadRecommendedSkills(), X.loadNonSupportSkills(), X.loadExtraCatalog()])]);
@@ -391,6 +404,8 @@
 			panel.draw = () => {
 				if (!popBox().querySelector('#us-pan')) return;
 				drawPanel();
+				// 画像から②へスキルを足す入口（③の取り込みとは別）は、まだつないでいない
+				popBox().querySelectorAll('[data-a="impset"]').forEach((b) => { b.disabled = true; });
 				const p = T.U.panel, body = popBox().querySelector('.u-panelbody');
 				if (p && body && (p.t === 'out' || p.t === 'sty')) body.insertAdjacentHTML('beforebegin', `<div class="us-tabs">${W.seg('osut', [['out', 'オススメサポ'], ['sty', '脚質オススメ']], p.t, 'オススメ')}</div>`);
 			};

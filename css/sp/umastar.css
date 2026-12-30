@@ -95,6 +95,11 @@ label.us-view{height:32px;padding:0 7px;border:1px solid var(--color-line);backg
 .us-q .src .may{background:none;outline:1px dashed var(--color-subink);outline-offset:-1px}
 .us-pager .u-empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 
+/* ===== ③画像を選ぶ（中身は css/sp/import.css） ===== */
+.us-imp{display:none}
+.usp.s3 .us-imp{flex:1;min-height:0;display:flex;flex-direction:column}
+.usp.s3 .us-tl,.usp.s3 .us-lu,.usp.s3 .us-pager,.usp.s3 .us-pn{display:none}
+
 /* ===== 段階へ移る・ページ ===== */
 .us-pn{height:32px;flex:none;display:flex;align-items:center;gap:2px;padding:0 4px;border-top:1px solid var(--color-line)}
 .us-stj{display:flex;border:1px solid var(--color-line)}
@@ -133,6 +138,8 @@ label.us-view{height:32px;padding:0 7px;border:1px solid var(--color-line);backg
 .pc.sp.low .us-pn{grid-area:pn;height:44px}
 .pc.sp.low .us-pn>button{height:44px}
 .pc.sp.low .us-stp{grid-area:stp;height:44px;padding:0}
+.pc.sp.low .pc-body.usp.s3{grid-template-areas:"tf tf tf more" "pg pg pg pg" "stp stp stp stp"}
+.pc.sp.low .usp.s3 .us-imp{grid-area:pg}
 .us-menu-tools{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px}
 .us-menu-tools .u-btn.s{height:40px}
 
