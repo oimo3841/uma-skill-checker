@@ -422,7 +422,7 @@
 
 	UmaPc.screen('sp-umastar', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/view.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/shots.js']);
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/view.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/shots.js', 'js/pc/umastar/names.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell;
 			W = UmaPc.umastar;
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, shell: sh, top: ctx.top, body: ctx.body, root: sh.root, $: (s) => popBox().querySelector(s) || ctx.body.querySelector(s), $$: (s) => [...popBox().querySelectorAll(s), ...ctx.body.querySelectorAll(s)] });
