@@ -1,0 +1,79 @@
+/* js/pc/umastar/rank.js — サポカの順位表（本育成の「オススメの組」の欄と、オススメサポの欄の上の表）。
+ * 画面では計算しない。roster.ops.rankSets / sets.ops.rankOutside を呼ぶだけ（js/pc/README.md の「順位表」）。
+ */
+(function () {
+	'use strict';
+	const UmaPc = window.UmaPc, V = UmaPc.umastar, esc = V.esc, fmt = V.fmt;
+	/** 順位表を画面に出すか。形を決め直すまで出さない（決まる前に出すと、前からある機能が下へずれる） */
+	V.showRank = false;
+	const RANKS = 5;
+	const SORTS = [['kinds', '種類数順'], ['pt', 'Pt順']];
+
+	/**
+	 * 表。順位が行、サポカが列。どの組にも入るサポカは左にまとめて、白抜きの印にする。
+	 * st は { ranks, sel, sort, done }、act は { sort, pick, card }（押したときの data-a の名前）
+	 */
+	V.rankTable = function (T, st, act) {
+		const sets = st.ranks.map((r) => r.cardIds), count = new Map();
+		sets.forEach((s) => s.forEach((id) => count.set(id, (count.get(id) || 0) + 1)));
+		const ids = [...count.keys()], common = sets.length > 1 ? ids.filter((id) => count.get(id) === sets.length) : [], cols = common.concat(ids.filter((id) => !common.includes(id)));
+		const edge = (i) => (common.length && i === common.length - 1 ? ' edge' : ''), typ = (id) => (T.card(id) || {}).typeOrder || 0;
+		const head = (id, i) => {
+			const c = T.card(id) || {}, full = `[${esc(c.title)}]${esc(c.charaName || id)}`;
+			return `<th rowspan="2" class="rk-c${edge(i)}"><button type="button" data-a="${act.card}" data-v="${id}" title="${full}" aria-label="${full}の情報"><span class="ic">${V.typeImg(c.typeOrder)}${c.rarity === 'SR' ? '<i>SR</i>' : ''}</span><span class="nm"><b>${esc(c.charaName || id)}</b><small>${esc(c.title)}</small></span></button></th>`;
+		};
+		const row = (r, i) => `<tr class="rk-r${i === st.sel ? ' on' : ''}" data-a="${act.pick}" data-v="${i}"><th><button type="button" data-a="${act.pick}" data-v="${i}" aria-pressed="${i === st.sel}">${r.rank}位</button></th><td class="n">${r.values.kinds}</td><td class="n">${r.values.pt === null ? '—' : fmt(r.values.pt)}</td><td class="tr">${r.values.training === null ? 'Coming Soon' : r.values.training}</td>` +
+			cols.map((id, k) => `<td class="m${edge(k)}">${r.cardIds.includes(id) ? `<i class="rk-m t${typ(id)}${common.includes(id) ? ' all' : ''}" data-card="${id}" role="img" aria-label="入る"></i>` : ''}</td>`).join('') + '</tr>';
+		return `<div class="rk"><table class="rk-t"><thead><tr><th colspan="4" class="rk-s"><span class="u-seg" role="group" aria-label="並び順">${SORTS.map(([k, n]) => `<button type="button" data-a="${act.sort}" data-v="${k}" aria-pressed="${st.sort === k}">${n}</button>`).join('')}</span></th>${cols.map(head).join('')}</tr>` +
+			`<tr class="rk-h"><th>順位</th><th>種類</th><th>Pt</th><th>トレーニング<br>性能</th></tr></thead><tbody>${st.ranks.map(row).join('')}` +
+			(st.done ? '' : `<tr class="rk-wait"><td colspan="${4 + cols.length}" style="height:calc(var(--rk-row) * ${RANKS - sets.length})">計算中…</td></tr>`) + '</tbody></table></div>';
+	};
+
+	/** 順位が変わる材料（育成ウマ娘・サポカ・選択肢・絞り込み・因子周回のスキル）。欄を開いたまま変わったら計算し直す */
+	V.rankKey = function (T) {
+		const r = JSON.parse(JSON.stringify(T.bridge.roster.getRoster()));
+		Object.keys(r).forEach((k) => { if (k.startsWith('outside') || k === 'updatedAt' || k === 'name') delete r[k]; });
+		return JSON.stringify([r, T.bridge.sets.getCurrent().set.skillIds || []]);
+	};
+
+	/** 本育成の「オススメの組」の欄。info(id, result) はカードの中身の小窓を開く */
+	V.makeRank = function (T, info) {
+		const st = { sort: 'kinds', ranks: [], sel: 0, done: true };
+		let job = null, key = '';
+		const isOpen = () => !!T.U.panel && T.U.panel.t === 'rk';
+		const stop = () => { if (job) job.cancel(); job = null; key = ''; };
+		function draw() {
+			if (!isOpen()) return;
+			const e = st.ranks[st.sel];
+			T.U.panel.html = st.ranks.length || !st.done ? V.rankTable(T, st, { sort: 'rk-sort', pick: 'rk-sel', card: 'rk-card' }) : '<p class="lab onote">提案できるサポカがありません</p>';
+			T.U.panel.foot = e ? `<span class="rk-sum"><b>${e.rank}位の組 ${e.values.kinds}種${e.values.gold > 0 ? `（金スキル ${e.values.gold}種）` : ''}</b>${e.values.pt === null ? '' : `<span>${fmt(e.values.pt)} Pt</span>`}</span><button type="button" class="u-btn p" data-a="rk-apply">この組を入れる</button>` : '';
+			T.Panel.draw();
+		}
+		function run() {
+			stop();
+			key = V.rankKey(T);
+			Object.assign(st, { ranks: [], sel: 0, done: false });
+			draw();
+			const mine = job = T.bridge.roster.ops.rankSets({ sort: st.sort, onUpdate: (x) => { if (job !== mine) return; st.ranks = x.ranks; st.done = x.done; draw(); } });
+			mine.finished.catch((e) => { if (job !== mine) return; console.error('[UmaPc] オススメの組の計算', e); st.done = true; draw(); });
+		}
+		return {
+			/** 描き直すたびに呼ぶ。閉じていれば計算をやめ、材料が変わっていれば計算し直す */
+			watch() { if (!isOpen()) stop(); else if (key && key !== V.rankKey(T)) run(); },
+			A: {
+				rk() { if (isOpen()) { T.U.panel = null; stop(); T.draw(); return; } T.open({ t: 'rk' }); run(); },
+				'rk-sort'(b) { if (st.sort !== b.dataset.v) { st.sort = b.dataset.v; run(); } },
+				'rk-sel'(b) { st.sel = +b.dataset.v; draw(); },
+				'rk-card'(b) { const e = st.ranks.find((r, i) => i === st.sel && r.cardIds.includes(b.dataset.v)) || st.ranks.find((r) => r.cardIds.includes(b.dataset.v)); info(b.dataset.v, e && e.result, 'r'); },
+				'rk-apply'() {
+					const e = st.ranks[st.sel];
+					if (!e) return;
+					stop();
+					T.U.panel = null;
+					if (!T.bridge.roster.ops.applySet(e)) T.toast('この組は入れられません', 'warn');
+					T.draw();
+				}
+			}
+		};
+	};
+})();

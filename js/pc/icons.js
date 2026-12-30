@@ -36,7 +36,8 @@
 		'type-power': '<path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/>',
 		'type-guts': '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 4-5z"/>',
 		'type-wit': '<path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0v3h-7z"/>',
-		'type-friend': '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.5 19a5.5 5.5 0 0 1 11 0M13 15a5.5 5.5 0 0 1 8.5 4"/>'
+		'type-friend': '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.5 19a5.5 5.5 0 0 1 11 0M13 15a5.5 5.5 0 0 1 8.5 4"/>',
+		'shake': '<g style="stroke:var(--friend-line)" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"><path style="fill:var(--friend-hand-1)" d="M18.8 6.6 13.6 5.8 8.9 9.2c-1 1.6.6 2.9 2.3 2.2l2.3-1 5 4.6 1.6-1.6z"/><path style="fill:var(--friend-hand-2)" d="M5.2 6.6 10 6 12 7 8.9 9.2c-1 1.6.6 2.9 2.3 2.2l2.3-1 4.8 4.5c.8 1.3-.7 2.3-1.9 1.4.3 1.4-1.2 2-2.3 1.1 0 1.2-1.7 1.4-2.6.6-.6.8-1.8.6-2.6-.1L4.4 13.4z"/><path fill="none" d="M13.6 14.2l2.8 2.1M11.6 15.6l2.5 1.8M9.7 16.8l1.8 1.2"/><path style="fill:var(--friend-cuff)" d="M.8 6.2 4.6 4.6 7 13.4 3.4 15z"/><path style="fill:var(--friend-cuff)" d="M23.2 6.2 19.4 4.6 17 13.4 20.6 15z"/></g>'
 	};
 	/* 効果の絵（色つき）。名前は 'ef-speed' など。後ろに -l を付けると 24px 以上で使う細かい絵になる。
 	   data: の画像のまま使う（SVG を直接並べると、グラデーションの id が同じ画面の中でぶつかるため） */

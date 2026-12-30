@@ -5,6 +5,13 @@
 (function () {
 	'use strict';
 	const V = window.UmaPc.umastar = window.UmaPc.umastar || {};
+	/** 行と札に出す1字。空なら札を出さない（字を変えるのはここだけ） */
+	V.MARK = { uma: '', factor: '', scenario: 'シ', corner: 'コ' };
+	/** 見た目の選び：uma … 育成ウマ娘の名札（'black' 黒 / 'navy' 黒に近い紺）、star … サポカ外の★を行に出すか */
+	V.LOOK = { uma: 'black', star: false };
+	/** 今のページの文は、段を①②③の番号で呼ぶ。この画面に番号は無いので、名前にして出す */
+	const STEP = { '①': '本育成', '②': '因子周回', '③': '取り込み' };
+	V.words = (t) => String(t || '').replace(/[①②③]\s*(?=本育成|因子周回)/g, '').replace(/[①②③]/g, (c) => STEP[c]);
 	V.EFN = { speed: '速度', front: '前に出る', accel: '加速', heal: '回復', passive: 'パッシブ', debuff: 'デバフ', other: 'その他', uniq: '継承固有' };
 	V.EFO = ['speed', 'front', 'accel', 'heal', 'passive', 'debuff'];
 	V.PHN = ['序盤', '中盤', '終盤', '段階なし'];
@@ -52,11 +59,16 @@
 			return inpVal;
 		}
 		M.forget = () => { inpKey = ''; };
-		const EMPTY = () => ({ status: 'ok', sources: [], enabledIds: [], sureIds: [], offIds: [], lowHintIds: [], circleCandidates: new Map(), circleOf: new Map(), settings: X.resolve({}) });
+		/** Pt の決まりが読めなかったときも、編成とスキルの名前は出す（Pt は出さず、知らせを出す。今の画面と同じ） */
+		const NONE = { hintLevelMax: 5, parentHintLevelDefault: 5, umaHintLevelDefault: 3, statuses: [], parentHintLevelChoices: [] };
+		M.rules = () => X.skillPtData.rules || NONE;
+		const priced = () => !!X.skillPtData.rules && X.skillPtData.meta.skillPt !== 'failed';
+		const resolve = (r) => (X.skillPtData.rules ? X.resolve(r) : { status: '', umaHintLevel: NONE.umaHintLevelDefault, umaChoices: [] });
+		const EMPTY = () => ({ status: 'ok', sources: [], enabledIds: [], sureIds: [], offIds: [], lowHintIds: [], circleCandidates: new Map(), circleOf: new Map(), settings: resolve({}) });
 
 		M.totalOf = function (roster, set, allIds) {
 			const noPlan = core.outside.isNoPlan(roster), inp = noPlan ? EMPTY() : inputsOf(roster);
-			if (inp.status !== 'ok') return null;
+			if (inp.status !== 'ok' || !priced()) return null;
 			const pd = X.skillPtData, taken = new Set(X.rosterFixedSureIdsOf(inp)), ids = allIds.filter((id) => !taken.has(id));
 			// ②の○を◎として数える決まり（部品の factorCirclePlan と同じ）
 			const circleOf = new Map(), inSet = new Set(allIds), rs = new Set(inp.sources.map((s) => s.skillId).concat(inp.sureIds)), sure = new Set(inp.sureIds), used = new Set(), keep = new Set(set.keepCircleIds || []);
@@ -109,6 +121,7 @@
 		M.poolIds = () => core.taggedSkillPool().filter((s) => isWhite(s.id) && !/[◎×]$/.test(s.name)).map((s) => s.id);
 		M.valuesOf = function (roster, set) {
 			const inp = core.outside.isNoPlan(roster) ? EMPTY() : inputsOf(roster), pd = X.skillPtData, out = new Map();
+			if (!priced()) return out;
 			const lv = core.resolveParentHintLevel(set.parentHintLevel, pd.rules);
 			M.poolIds().forEach((id) => { const p = rowOf(id); if (p && Number.isInteger(p.pt)) out.set(id, core.computeSkillPt(p.pt, lv, inp.settings.status, pd.rules)); });
 			return out;
@@ -118,15 +131,15 @@
 		/** env: { roster, current, summary, view, A, B, basis, parent(id) } */
 		M.build = function (env) {
 			const ro = env.roster, set = env.current.set, sum = env.summary, res = X.rosterSkillResultOf(ro), vp = X.visiblePartOf(ro, res), noPlan = core.outside.isNoPlan(ro);
-			const f = core.outside.resolvedFilterOf(ro), race = core.outside.raceOf(ro), set6 = X.resolve(ro), uq = core.resolveInheritedUnique(set.inheritedUnique, X.skillPtData.rules);
+			const f = core.outside.resolvedFilterOf(ro), race = core.outside.raceOf(ro), set6 = resolve(ro), uq = core.resolveInheritedUnique(set.inheritedUnique, M.rules());
 			const fc = (core.outside.optionsOf(ro).cards || []).slice(0, 6);
 			while (fc.length < 6) fc.push(null);
 			const cards = (ro.cardIds || []).slice(0, 6);
 			while (cards.length < 6) cards.push(null);
 			const S = { uma: ro.umaId || null, cards: cards, plan: (set.skillIds || []).slice(), fcards: fc, style: f.style || '', dist: f.distance || '', surf: f.surface || '', race: race, noPlan: noPlan,
-				use: typeof set.usablePt === 'number' ? set.usablePt : null, uqN: uq.count, uqLv: uq.hintLevel, parLv: core.resolveParentHintLevel(set.parentHintLevel, X.skillPtData.rules),
+				use: typeof set.usablePt === 'number' ? set.usablePt : null, uqN: uq.count, uqLv: uq.hintLevel, parLv: core.resolveParentHintLevel(set.parentHintLevel, M.rules()),
 				status: set6.status, umaLv: set6.umaHintLevel, umaChoices: set6.umaChoices || [], keep: set.keepCircleIds || [], A: env.A || null, B: env.B || null, basis: env.basis, view: env.view, name: set.name || '', kind: env.current.kind };
-			const D = { S: S, race: race, res: res, evoPlan: vp.evoPlan, members: res.members || [], maybe: vp.visibleItems.filter((x) => !x.sure).map((x) => x.skillId), fits: vp.wanted || (() => true), noPlan: noPlan };
+			const D = { S: S, race: race, res: res, evoPlan: vp.evoPlan, members: res.members || [], maybe: vp.visibleItems.filter((x) => !x.sure).map((x) => x.skillId), fits: vp.wanted || (() => true), noPlan: noPlan, };
 			const shown = new Set(vp.visibleItems.map((x) => x.skillId)), off = new Set(vp.offList);
 			D.bad = res.items.filter((x) => x.sure && !shown.has(x.skillId)).map((x) => x.skillId);
 			D.evo = new Map();
@@ -135,13 +148,13 @@
 			// 本育成の行
 			const pd = X.skillPtData, base = new Map();
 			vp.circleOf.forEach((up, o) => base.set(up, o));
-			const pt = noPlan ? { items: [], prevItems: [] } : X.computeRosterPt({ sources: vp.visibleSources, rules: pd.rules, skillPt: pd.skillPt, stepUp: pd.stepUp, statusId: set6.status, umaHintLevel: set6.umaHintLevel, offSkillIds: vp.offList });
+			const pt = noPlan || !priced() ? { items: [], prevItems: [] } : X.computeRosterPt({ sources: vp.visibleSources, rules: pd.rules, skillPt: pd.skillPt, stepUp: pd.stepUp, statusId: set6.status, umaHintLevel: set6.umaHintLevel, offSkillIds: vp.offList });
 			const item = new Map((pt.items || []).map((x) => [x.skillId, x])), prev = new Map((pt.prevItems || []).map((x) => [x.skillId, x])), mem = new Map();
 			vp.visibleSources.forEach((s) => { const id = base.get(s.skillId) || s.skillId, m = mem.get(id) || {}; m[s.memberKey] = m[s.memberKey] || s.sure ? 1 : 0; mem.set(id, m); });
 			D.rows = noPlan ? [] : vp.visibleItems.filter((x) => x.sure).map((x) => {
 				const id = x.skillId, up = vp.circleOf.get(id), it = item.get(up || id), low = up ? prev.get(id) : null, rar = (rowOf(id) || {}).rarity, isOff = off.has(id);
 				if (low) prev.delete(id);
-				const un = !isOff && rar !== 'unique' && (!it || it.pt === null || (low && low.pt === null));
+				const un = priced() && !isOff && rar !== 'unique' && (!it || it.pt === null || (low && low.pt === null));
 				return Object.assign({}, M.tagOf(up || id), { id: id, shown: up || id, raw: null, src: 'r', pt: isOff || !it ? 0 : (it.pt || 0) + (low ? low.pt || 0 : 0), lv: it ? it.hintLevel : null, gold: rar === 'gold', uniq: rar === 'unique', off: isOff, unpriced: un, m: mem.get(id) || {}, circle: vp.circleCandidates.has(id) });
 			});
 			// 金スキルの前段として数えている白。親の行の下に付ける
@@ -166,11 +179,12 @@
 			t = t || { ids: S.plan, takenIds: [], circleOf: new Map(), rowPts: new Map(), fTot: 0, uq: 0, rTot: 0, total: 0, kinds: 0 };
 			const plan = new Set(S.plan), rc = vp.circleOf, make = (id, own) => {
 				const up = t.circleOf.get(id) || (own ? rc.get(id) : null), v = t.rowPts.get(id), p = rowOf(id);
-				return Object.assign({}, M.tagOf(up || id), { id: id, shown: up || id, raw: id, src: 'f', pt: own ? 0 : v || 0, own: own, unpriced: !own && (v === null || v === undefined) && !!p && p.pt !== 0, m: {}, extra: !plan.has(id), miss: (a || b) && !real && !held.has(id), unfit: !D.fits(id) });
+				return Object.assign({}, M.tagOf(up || id), { id: id, shown: up || id, raw: id, src: 'f', pt: own ? 0 : v || 0, own: own, unpriced: priced() && !own && (v === null || v === undefined) && !!p && p.pt !== 0, m: {}, extra: !plan.has(id), miss: (a || b) && !real && !held.has(id), unfit: !D.fits(id) });
 			};
 			D.fr = t.ids.map((id) => make(id, false)).concat(t.takenIds.map((id) => make(id, true)));
 			D.gone = real ? S.plan.filter((id) => !held.has(id)).map((id) => Object.assign(make(id, false), { miss: true, gone: true, unpriced: false, pt: 0 })) : [];
-			Object.assign(D, { rTot: t.rTot, fTot: t.fTot, uq: t.uq, total: t.total, fKinds: t.kinds, rKinds: sum ? sum.rosterKinds : 0, unpriced: sum ? sum.unpricedCount : 0, ready: !!sum });
+			Object.assign(D, { rTot: t.rTot, fTot: t.fTot, uq: t.uq, total: t.total, fKinds: t.kinds, rKinds: sum ? sum.rosterKinds : 0, unpriced: sum ? sum.unpricedCount : 0, ready: !!sum,
+				over: new Map(sum ? [...sum.st.rowPts].filter(([, x]) => x && x.overlap) : []), sum: sum, rPt: pt });
 			return D;
 		};
 
@@ -193,7 +207,7 @@
 			else if (S.view === 'source') {
 				D.members.forEach((m) => { if (m.shortLabel && D.rows.some((x) => x.m[m.key] !== undefined)) G.push({ k: 'm' + m.key, n: m.shortLabel, r: D.rows.filter((x) => x.m[m.key] === 1 || (x.child && (D.rows.find((q) => q.id === x.child) || { m: {} }).m[m.key] === 1)), f: [], m: [], uq: 0, no: m.key }); });
 				G.push({ k: 'fac', n: '因子周回', r: [], f: D.fr, m: D.gone, uq: D.uq, no: 'f' });
-			} else V.PHN.forEach((n, i) => put('p' + i, i === 3 ? '段階を問わない' : n, (x) => x.ph === i, { turf: i < 3, uq: i === 3 ? D.uq : 0, phase: i }));
+			} else V.PHN.forEach((n, i) => put('p' + i, i === 3 ? 'コース位置・常時' : n, (x) => x.ph === i, { turf: i < 3, uq: i === 3 ? D.uq : 0, phase: i }));
 			G.forEach((g) => {
 				const byPh = (x, y) => (S.view === 'phase' ? 0 : x.ph - y.ph) || efi(x) - efi(y);
 				g.r = nest(g.r.slice().sort((x, y) => (x.off ? 1 : 0) - (y.off ? 1 : 0) || (y.uniq ? 1 : 0) - (x.uniq ? 1 : 0) || byPh(x, y)), g.r);
@@ -208,6 +222,8 @@
 			});
 			return G.filter((g) => g.rows.length || g.turf);
 		};
+		/** 右の一覧に出す「いつ・どこで」。段階が無いスキルは、働く場所 */
+		M.whereOf = (t) => (t.ph < 3 ? V.PHN[t.ph] : M.catOf(t));
 		/** 段階を問わないスキルを、働く場所で分ける */
 		function catRows(g, uq) {
 			const all = [...g.r, ...uq, ...g.f, ...g.m], out = [];

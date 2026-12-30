@@ -1,6 +1,8 @@
-// UmaStar の新しい画面の「取り込み」の検査。使い方: node tests/pc/run-pc-import.mjs
+// UmaStar の新しい画面の「取り込み」の検査。使い方: node tests/pc/run-pc-import.mjs [--shots=出力フォルダ]
 // 同じ画像・同じ因子周回のスキルを、今の画面と新しい画面の両方で読み、照合・結合画像・Deck への登録が同じになるかを比べる。
+// 因子周回のスキルが空のとき・ページを開き直したときは run-pc-import-keep.mjs。
 // 画像は test-images/ の実物（Git に入れない。フォルダの名前は環境変数 UMA_PC_IMPORT_SETS でも渡せる）。無ければ止まる。test:visual と同じロックを取る。
+import { closeNews } from './lib/news.mjs';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
@@ -13,7 +15,8 @@ const PICK = [[0, A], [1, B], [3, B]];
 const lock = acquireLock('tests/pc/run-pc-import.mjs');
 if (!lock.ok) { console.error('ほかの画面の検査が動いています: ' + describeHolder(lock.holder)); process.exit(2); }
 let ok = 0, ng = 0;
-const check = (c, name, detail) => { if (c === true) { ok++; console.log('[OK] ' + name); } else { ng++; console.log('[NG] ' + name + (detail === undefined ? '' : ' … ' + JSON.stringify(detail).slice(0, 500))); } };
+const check = (c, name, detail) => { if (c === true) { ok++; console.log('[OK] ' + name); } else { ng++; console.log('[NG] ' + name + (detail === undefined ? '' : ' … ' + JSON.stringify(detail).slice(0, 4000))); } };
+const SHOTS = (process.argv.find((a) => a.startsWith('--shots=')) || '').slice(8);
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const server = await startServer(), browser = await chromium.launch();
 
@@ -26,6 +29,7 @@ async function open(isNew) {
 	await page.goto(server.base + '/special.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => { try { return !!deckRosterPanel && document.getElementById('deck-loading-note').classList.contains('hidden'); } catch (e) { return false; } }, null, { timeout: 60000 });
 	if (isNew) await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 });
+	if (isNew) await closeNews(page);
 	return { page, errors, R: (q) => page.locator('#pc-root').locator(q) };
 }
 const idle = async (p) => { await p.waitForTimeout(400); await p.waitForFunction(() => !busyBtnId && !stitchInProgress && !stitchRefreshBusy, null, { timeout: 420000, polling: 300 }); await p.waitForTimeout(700); };
@@ -39,10 +43,11 @@ const snap = (p) => p.evaluate(async () => {
 	};
 });
 const same = (a, b, name, need) => Object.keys(a).forEach((k) => check(eq(a[k], b[k]) && (k !== 'png' || a.png.length === need), `${name}：${k} が前の画面と同じ`, [a[k], b[k]]));
-const parents = (p) => p.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((x) => { const y = Object.assign({}, x); delete y.id; delete y.date; delete y.img; return y; }); });
+const parents = (p) => p.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((x) => { const y = Object.assign({}, x); ['id', 'date', 'img', 'mark'].forEach((k) => delete y[k]); return y;   /* mark は、親ごとに無作為に付く印 */ }); });
 
 try {
 	const o = await open(false), n = await open(true), R = n.R;
+	const shot = async (name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await n.page.waitForTimeout(300); await n.page.screenshot({ path: SHOTS + '/imp-' + name + '.png' }); } };
 	/* 編成と因子周回を同じにする */
 	const ids = await n.page.evaluate(() => UmaPc.umastar.makeModel(UmaSkillDeckCore).poolIds());
 	const setup = (list) => {
@@ -63,10 +68,26 @@ try {
 	}
 	await n.page.waitForTimeout(400);
 
-	/* ②が空のとき：今の画面と同じ動き */
-	const dry = await Promise.all([o, n].map((x) => x.page.evaluate(() => { const before = skillList.length; processImagesAndStitch(); return before; })));
+	/* 小さい画を押すと一覧が出て、1枚ずつ外せる。外すと、足す前と同じ並びに戻る（あとの比べで、読み取りも同じになることを見る） */
+	const names = () => n.page.evaluate(() => persons[0].files.map((f) => f.name)), n0 = await names();
+	await R('.imp .slot[data-slot="0"] .thumbs').click();
+	await R('#pop .imgl figure').first().waitFor({ timeout: 10000 });
+	check(await R('#pop .imgl figure').count() === n0.length, `小さい画を押すと、その人の画像 ${n0.length} 枚が全部出る`);
+	const [more] = await Promise.all([n.page.waitForEvent('filechooser'), R('#pop button:text-is("＋ 追加")').click()]);
+	await more.setFiles(B[0]);
+	await n.page.waitForTimeout(500);
+	const n1 = await names();
+	await R('.imp .slot[data-slot="0"] .thumbs').click();
+	await shot('images');
+	await R('#pop .imgl .u-btn').nth(n1.length - 1).click();
+	await n.page.waitForTimeout(400);
+	check(n1.length === n0.length + 1 && eq(await names(), n0) && await R('#pop .imgl figure').count() === n0.length, '足した1枚を×で外すと、前と同じ画像だけになる', [n0, n1, await names()]);
+	await R('#pop .x').click();
+	/* 開発用ログ・切り出し画像のプレビュー */
+	await R('.imp-adv > .imp-link').click();
+	await R('.imp-pop label:has-text("開発用ログ出力")').click();
+	await R('.imp-pop label:has-text("切り出し画像のプレビュー")').click();
 	await n.page.waitForTimeout(300);
-	check(eq(dry, [0, 0]) && (await R('#toast').textContent()).includes('スキルを選んで') && !(await R('.imp').getAttribute('class')).includes('out'), '因子周回が空のときは、今の画面と同じ知らせが出て読まない', [dry, await R('#toast').textContent()]);
 
 	/* 結合だけ */
 	await o.page.evaluate(() => { runImageStitching(); });
@@ -94,6 +115,15 @@ try {
 	await R('.imp-bar button:text-is("すべて")').click();
 	const cells = await R('.imp-t tbody tr').evaluateAll((L) => L.map((tr) => [tr.cells[0].textContent, ...[...tr.cells].slice(1, -1).map((c) => (c.textContent === '?' ? '' : c.textContent))]));
 	check(cells.length === a.list.length && eq(cells, a.list.map((name, i) => [name, ...expect[i]])), `「表」の ${cells.length} 行が、前の画面の結果と同じ`, cells.slice(0, 3));
+	/* スキル名で絞り込む */
+	const word = a.list[0].slice(0, 2), hit = a.list.filter((x) => x.includes(word));
+	await R('.imp-bar input[type="search"]').fill(word);
+	await n.page.waitForTimeout(200);
+	check(eq(await R('.imp-t tbody tr').evaluateAll((L) => L.map((tr) => tr.cells[0].textContent)), hit) && hit.length < a.list.length, `「${word}」で絞り込むと、その字を含む ${hit.length} 行だけになる`);
+	check(await n.page.evaluate(() => UmaPc.shell.root.activeElement && UmaPc.shell.root.activeElement.type === 'search'), '打っている間、欄から外れない');
+	await R('.imp-bar input[type="search"]').fill('');
+	await n.page.waitForTimeout(200);
+	check(await R('.imp-t tbody tr').count() === cells.length, '消すと全部の行に戻る');
 	await R('.imp-bar button:text-is("人ごと")').click();
 	const seen = {};
 	for (const s of ['親Aセット', '親Bセット']) { await R('.imp-bar button').filter({ hasText: s }).click(); for (const c of await R('.imp-col').evaluateAll((L) => L.map((c) => [c.dataset.person, [...c.querySelectorAll('li')].map((l) => l.querySelector('.nm').textContent)]))) seen[c[0]] = c[1].sort(); }
@@ -112,11 +142,58 @@ try {
 	check(!eq(a.png, a2.png), '設定を変えると、結合画像が変わる');
 	same({ png: a2.png }, { png: b2.png }, '画像を更新', 2);
 
+	/* 開発用ログ */
+	await R('.imp-adv > .imp-link').click();
+	await n.page.waitForTimeout(400);
+	const dev = await n.page.evaluate(() => ({ lent: ['dev-wrap', 'preview-wrap'].every((id) => document.getElementById(id).hasAttribute('data-pc-lent')), log: document.getElementById('dev-log').textContent.length, pre: document.querySelectorAll('#debug-preview img, #debug-preview canvas').length }));
+	const copyLog = n.page.locator('#dev-wrap button:has-text("ログをコピー")');
+	await copyLog.scrollIntoViewIfNeeded();
+	await shot('devlog');
+	check(dev.lent && dev.log > 100 && dev.pre > 0 && await copyLog.isVisible(), '「高度な解析オプション」に、開発用ログと切り出し画像が中身つきで出る', dev);
+	await copyLog.click();
+	check((await n.page.evaluate(() => navigator.clipboard.readText())).length > 100, '「ログをコピー」でコピーされる');
+	await R('.imp-adv > .imp-link').click();
+	check(!(await n.page.evaluate(() => !!document.querySelector('#dev-wrap[data-pc-lent],#preview-wrap[data-pc-lent]'))), '閉じると、ログの欄を今の画面へ返す');
+	/* 名前にカーソルを当てると、内容の小窓が出る */
+	await R('.imp-col .nm[data-sk]').first().hover();
+	await n.page.waitForTimeout(350);
+	check(await R('.u-tip').isVisible() && (await R('.u-tip').innerText()).length > 4, '結果の名前にカーソルを当てると、内容の小窓が出る');
+	await shot('tip');
+	await n.page.mouse.move(2, 2);
+	/* 保存する名前・全画面の拡大 */
+	const nameIn = n.page.locator('#stitch-save-name');
+	await nameIn.fill('9月因子/テスト');
+	await n.page.waitForTimeout(300);
+	await shot('name');
+	const [dl] = await Promise.all([n.page.waitForEvent('download'), R('.imp-st button:text-is("PNGをダウンロード")').first().click()]);
+	check(/_9月因子／テスト\.png$/.test(dl.suggestedFilename()), '「保存するときの名前」に書いた名前で保存される', dl.suggestedFilename());
+	await R('.imp-st button:text-is("拡大")').click();
+	await n.page.waitForTimeout(600);
+	check(await n.page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!(e && e.closest('.stitch-zoom')); }), '「拡大」で、全画面の拡大がいちばん上に開く');
+	const zs = () => n.page.locator('.stitch-zoom-stage').getAttribute('data-zoom-scale'), z0 = await zs();
+	await n.page.locator('[data-zoom="in"]').click();
+	await n.page.waitForTimeout(300);
+	check(+(await zs()) > +z0, '倍率を上げられる', [z0, await zs()]);
+	await shot('zoom');
+	await n.page.locator('[data-zoom="close"]').click();
+	check(await n.page.locator('.stitch-zoom').count() === 0 && await R('.imp').isVisible(), '閉じると、取り込みの枠に戻る');
+	await nameIn.fill('');
+
 	/* 大きく開く・閉じる */
 	await R('.imp-st .pic').click();
 	check(await R('.view img').isVisible(), '結合画像が大きく開く');
 	await n.page.keyboard.press('Escape');
 	check(await R('.view').count() === 0 && await R('.imp').isVisible(), 'Esc は、大きい画だけを閉じる');
+
+	/* 色を付ける（今のページの画面が、枠の前に開く） */
+	await R('.imp-st button:text-is("色を付ける")').first().click();
+	await n.page.waitForSelector('.mc', { timeout: 30000 });
+	await n.page.waitForTimeout(500);
+	const mc = await n.page.evaluate(() => { const m = document.querySelector('.mc'), r = m.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + 12); return { hit: m.contains(t), w: r.width, focus: m.contains(document.activeElement) }; });
+	check(mc.hit && mc.focus && mc.w === n.page.viewportSize().width, '静止画の結合画像でも「色を付ける」が開き、枠の前に出る', mc);
+	await n.page.keyboard.press('Escape');
+	await n.page.waitForTimeout(500);
+	check(await n.page.locator('.mc').count() === 0 && await R('.imp').isVisible(), 'Esc は「色を付ける」だけを閉じる');
 
 	/* はみ出し */
 	for (const [w, h] of [[1200, 800], [1440, 900], [1920, 1080]]) {
@@ -128,6 +205,7 @@ try {
 			const st = r.querySelector('.imp-st');
 			return { x: document.documentElement.scrollWidth - innerWidth, bad: bad, over: p.bottom > s.top, scroll: st.scrollHeight - st.clientHeight };
 		});
+		await shot('fit-' + w);
 		check(z.x <= 0 && !z.bad.length && !z.over && z.scroll <= 0, `${w}×${h}：枠が親の行の上に収まり、はみ出さない`, z);
 	}
 	await n.page.setViewportSize({ width: 1440, height: 900 });

@@ -6,7 +6,11 @@
 	const WHY = { none: '組み合わせなし', taken: '本育成で取得', off: '本育成で不要', distance: '条件不一致', style: '条件不一致', surface: '条件不一致', race: 'レース条件不一致' };
 	const NG = '条件を満たすサポートカードの組がありません';
 
-	V.makeOutside = function (T) {
+	/** opts.rank が真なら、上に順位表を出し、選んだ順位の組を下に出す（js/pc/umastar/rank.js が要る） */
+	V.makeOutside = function (T, opts) {
+		const ranked = !!(opts && opts.rank), rk = { sort: 'kinds', ranks: [], sel: 0, done: true };
+		let job = null, key = '';
+		const stop = () => { if (job) job.cancel(); job = null; key = ''; };
 		const O = T.core.outside, A = {}, tag = (id) => T.M.tagOf(id), clone = (x) => JSON.parse(JSON.stringify(x));
 		let ui = { tok: 0, busy: true, r: null, checked: new Set(), none: [], exOpen: false, applied: null, q: '', type: 0 };
 		const isOpen = () => T.U.panel && T.U.panel.t === 'out', roster = () => T.bridge.roster.getRoster(), opt = () => O.getOptions(), front = () => T.S.style === 'nige';
@@ -16,6 +20,7 @@
 
 		/** 計算し直す。pressed はいま押したピン（入らなければ付けない）、prev は押す前のピン */
 		async function run(pressed, prev) {
+			if (ranked) { runRanked(pressed ? prev || [] : null); return; }
 			const tok = ++ui.tok, live = () => tok === ui.tok && isOpen();
 			ui.busy = true; ui.r = null; ui.applied = excluded(); O.setHeld(null);
 			draw();
@@ -41,8 +46,32 @@
 			ui.checked = new Set(r && r.ok ? r.skills.filter((s) => !s.added && !none.includes(s.skillId)).map((s) => s.skillId) : []);
 			draw();
 		}
-		/** カード・枚数・種類を変える前に、ピン止めしたスキルが全部入るかを確かめる */
-		async function change(trial, write) {
+		/** 順位表のほうの計算。1位が届いたら下の欄を出し、残りの順位は届くたびに表へ足す */
+		function runRanked(prevPins) {
+			stop();
+			key = V.rankKey(T);
+			Object.assign(ui, { busy: true, r: null, none: [], applied: excluded() });
+			Object.assign(rk, { ranks: [], sel: 0, done: false });
+			draw();
+			const mine = job = T.bridge.sets.ops.rankOutside({
+				sort: rk.sort, prevPins: prevPins, onPinNg: () => T.toast(NG, 'warn'),
+				onUpdate(x) {
+					if (job !== mine || !isOpen()) return;
+					rk.ranks = x.ranks; rk.done = x.done; ui.none = x.none;
+					if (ui.busy) { ui.busy = false; ui.r = x.result || { ok: false }; ui.checked = new Set(x.ranks.length ? T.bridge.sets.ops.selectOutsideRank(x.ranks[0], x.none) : []); }
+					draw();
+				}
+			});
+			mine.finished.catch((e) => { if (job !== mine) return; console.error('[UmaPc] オススメサポの計算で例外', e); rk.done = true; if (ui.busy) { ui.busy = false; ui.r = { ok: false }; } draw(); });
+		}
+		/** カード・枚数・種類を変える前に、ピン止めしたスキルが全部入るかを確かめる。over は変えるものだけ */
+		async function change(trial, write, over) {
+			if (ranked) {
+				if (!T.bridge.sets.ops.pinsSurvive(over, ui.none)) { T.toast(NG, 'warn'); return false; }
+				write();
+				if (isOpen()) run();
+				return true;
+			}
 			const pins = opt().skillPins.filter((id) => !ui.none.includes(id));
 			if (pins.length) {
 				const r = clone(roster());
@@ -55,7 +84,7 @@
 			if (isOpen()) run();
 			return true;
 		}
-		const setOpt = (patch) => change((r) => Object.assign(r.outsideOptions, patch), () => O.setOptions(patch));
+		const setOpt = (patch) => change((r) => Object.assign(r.outsideOptions, patch), () => O.setOptions(patch), patch);
 
 		/* ---- 描く ---- */
 		const ptOf = (id) => { const p = T.M.ptRow(id); if (!p) return 'Pt 未収録'; if (!p.pt) return 'Pt 不要'; const r = O.ptOf([id]); return r.ok ? fmt(r.own) : ''; };
@@ -77,7 +106,7 @@
 		}
 		function rowHtml(s, pin) {
 			const id = s.skillId, t = tag(id), why = pin && pin.reason, dis = s.added || why, on = !dis && ui.checked.has(id);
-			return `<div class="or u-listitem" data-skill="${id}"><button type="button" class="ock"${dis ? ' disabled' : ''} data-a="o-check" data-v="${id}" role="checkbox" aria-checked="${on}" aria-label="${esc(t.n)}"><span class="u-check" aria-checked="${on}"><i>${I('check')}</i></span></button>${s.added ? '<span class="opin"></span>' : `<button type="button" class="opin" data-a="o-pin" data-v="${id}" aria-pressed="${!!pin}" aria-label="${esc(t.n)}をピン止め">${I('pin')}</button>`}${V.eg(t.ef)}<button type="button" class="onm" data-a="o-skill" data-v="${id}">${esc(t.n)}</button><span class="opt">${s.added ? '追加済み' : why ? WHY[why] : ptOf(id)}</span></div>`;
+			return `<div class="or u-listitem${T.rk(id)}" data-skill="${id}"><button type="button" class="ock"${dis ? ' disabled' : ''} data-a="o-check" data-v="${id}" role="checkbox" aria-checked="${on}" aria-label="${esc(t.n)}"><span class="u-check" aria-checked="${on}"><i>${I('check')}</i></span></button>${s.added ? '<span class="opin"></span>' : `<button type="button" class="opin" data-a="o-pin" data-v="${id}" aria-pressed="${!!pin}" aria-label="${esc(t.n)}をピン止め">${I('pin')}</button>`}${V.eg(t.ef)}<button type="button" class="onm" data-sk="${id}" data-a="o-skill" data-v="${id}">${esc(t.n)}</button><span class="opt">${s.added ? '追加済み' : why ? WHY[why] : ptOf(id)}</span></div>`;
 		}
 		function sumOf(r) {
 			const checked = r.skills.filter((s) => !s.added && ui.checked.has(s.skillId)).map((s) => s.skillId), added = r.skills.filter((s) => s.added).map((s) => s.skillId), sel = new Set([...checked, ...added]), su = T.X.skillPtData.stepUp;
@@ -93,19 +122,23 @@
 			const exL = CHIPS.filter(([k, v]) => (o.exclude[k] || []).includes(v)).map((x) => x[2]);
 			if (front() && !o.positionIncluded) exL.push('中団・後方');
 			const ob = (a, l, on) => `<button type="button" title="${esc(l)}" class="u-chip ${a === 'o-ex' ? 'ex' : ''}" data-a="${a}" aria-pressed="${!!on}"><span>${esc(l)}</span>${I('chevron-down')}</button>`, note = (t) => `<p class="lab onote">${t}</p>`;
-			let h = `<div class="obar">${ob('o-ex', '除外' + (exL.length ? '：' + exL.join('・') : ''), exL.length)}${ob('o-types', '種類' + (n ? ' ' + n : ''), n)}${ob('o-count', o.count + '枚')}<button type="button" class="ox" data-a="o-help" aria-label="オススメサポの説明">？</button></div><div class="ocs">`;
+			let h = `<div class="obar">${ob('o-ex', '除外' + (exL.length ? '：' + exL.join('・') : ''), exL.length)}${ob('o-types', '種類' + (n ? ' ' + n : ''), n)}${ob('o-count', o.count + '枚')}<button type="button" class="ox" data-a="o-help" aria-label="オススメサポの説明">？</button></div>`;
+			if (ranked && (rk.ranks.length || !rk.done)) h += V.rankTable(T, rk, { sort: 'o-rksort', pick: 'o-rksel', card: 'o-rkcard' });
+			h += (ranked ? '<div class="ocols"><div>' : '') + '<div class="ocs">';
 			if (ok) (r.kindOrder || []).forEach((id) => { const c = by.get(id); if (c && !c.pinned) h += cardHtml(id, { gain: c.kindGain, target: target(c), act: 'o-exc' }); });
 			for (let s = o.count + 1; s <= 6; s++) { const id = o.pinned[s - o.count - 1], c = id && by.get(id); h += id ? cardHtml(id, { gain: c ? c.kindGain : undefined, target: c ? target(c) : undefined, act: 'o-unpin', no: s }) : `<button type="button" class="oslot" data-a="o-slot" data-v="${s}"><span class="ono">${s}</span>サポカを選ぶ</button>`; }
 			const exC = O.getExcluded(), ap = ui.applied || excluded(), exS = ap.ids;
 			h += `</div><div class="oexh"><button type="button" class="ox opins" data-a="o-find" aria-label="ピン止めするスキルを探す" title="ピン止めするスキルを探す">${I('pin-search')}</button>`;
 			if (exC.length || exS.length) { const parts = [exC.length ? exC.length + '枚' : '', exS.length ? `${exS.length}種（${O.recommendExcluded.label(ap.key)}）` : ''].filter(Boolean); h += `<button type="button" class="u-chip" data-a="o-extog" aria-expanded="${ui.exOpen}">除外中：${parts.join('・')}${I('chevron-down')}</button><span class="sp"></span><button type="button" class="u-btn s" data-a="o-allback">すべて戻す</button>`; }
 			h += '</div>';
-			if (ui.exOpen && (exC.length || exS.length)) h += `<div class="oexl">${exC.map((id) => cardHtml(id, { act: 'o-back' })).join('')}${exS.map((id) => `<div class="or u-listitem"><button type="button" class="onm" data-a="o-skill" data-v="${id}">${esc(tag(id).n)}</button><button type="button" class="u-btn s" data-a="o-skback" data-v="${id}">戻す</button></div>`).join('')}</div>`;
-			if (ui.busy) h += note('計算中…');
+			if (ui.exOpen && (exC.length || exS.length)) h += `<div class="oexl">${exC.map((id) => cardHtml(id, { act: 'o-back' })).join('')}${exS.map((id) => `<div class="or u-listitem${T.rk(id)}"><button type="button" class="onm" data-sk="${id}" data-a="o-skill" data-v="${id}">${esc(tag(id).n)}</button><button type="button" class="u-btn s" data-a="o-skback" data-v="${id}">戻す</button></div>`).join('')}</div>`;
+			if (ranked) h += '</div><div>';
+			if (ui.busy) h += ranked ? '' : note('計算中…');
 			else if (!ok) h += note('提案できるサポカがありません');
 			else if (r.infeasible) h += note(r.shortTypes.length ? `指定を満たす組み合わせがありません<br>足りない種類：${r.shortTypes.map((t) => V.TYN[t]).join('・')}` : 'この組み合わせでは指定を満たせません');
 			else if (!r.cards.length) h += note('提案できるサポカがありません');
 			else { const top = pinRows(r), ids = new Set(top.map((x) => x.s.skillId)); if (!r.skills.length && !top.length) h += note('得られるスキルがありません'); h += top.map((x) => rowHtml(x.s, x)).join('') + r.skills.filter((s) => !ids.has(s.skillId)).map((s) => rowHtml(s)).join(''); }
+			if (ranked) h += '</div></div>';
 			let f = '';
 			if (ok && r.cards.length) { const s = sumOf(r); f = `<div class="ofoot">${r.partial ? '<span class="lab">途中の結果です（時間内に探し切れませんでした）</span>' : ''}<span class="ofl"><span>${s.kinds}</span><b>${s.pt}</b></span><span class="ofb"><button type="button" class="u-btn" data-a="o-recalc">再計算</button><button type="button" class="u-btn p" data-a="oadd"${s.checked.length ? '' : ' disabled'}>追加</button></span></div>`; }
 			const whole = S.uma && S.cards.filter(Boolean).length === 6 && S.style && S.dist && S.surf;
@@ -124,18 +157,18 @@
 			const L = T.X.cardsWithSkill(id);
 			fpop(tag(id).n, `<p style="white-space:pre-line">${esc((T.X.desc && T.X.desc.get(id)) || '')}</p><details><summary>このスキルが得られるサポートカード ${L.length}枚</summary><div class="olist">${L.map((x) => { const c = T.card(x.cardId || x.id || (x.card && x.card.id)); return c ? li(c, c.rarity) : ''; }).join('')}</div></details>`);
 		}
-		function cardPop(id) {
-			const c = T.card(id), r = ui.r, x = r && r.ok && r.cards.find((v) => v.cardId === id), tg = new Set(x ? x.skillIds.concat(x.goldIds) : []), ch = {};
+		function cardPop(id, from, z) {
+			const c = T.card(id), r = from || ui.r, x = r && r.ok && r.cards.find((v) => v.cardId === id), tg = new Set(x ? x.skillIds.concat(x.goldIds) : []), ch = {};
 			if (x) x.picks.forEach((k) => { ch[(k.scope === 'chara' ? 'chara:' + (k.chara || c.charaName) : 'card:' + id) + '#' + k.eventIndex] = k.choiceIndex; });
 			const one = Object.assign(clone(roster()), { cardIds: [id], umaId: null, eventChoices: ch }), res = T.X.rosterSkillResultOf(one), mem = (res.members.find((m) => m.kind === 'card' && m.label) || {}).key;
 			const ids = [...new Set(res.sources.filter((s) => s.memberKey === mem).map((s) => s.skillId).concat([...tg]))];
-			const evs = res.events.filter((e) => e.memberKey === mem).map((e) => `<div class="u-choice"><h4><span>${T.Panel.evName(e)}</span></h4>${e.choices.map((o) => T.Panel.radio('', '', o.index, e.chosen === o.index, T.Panel.skills(o.skills), true)).join('')}</div>`).join('');
-			fpop(`[${c.title}]${c.charaName}`, `<div class="olist">${evs ? '<div class="u-subtitle">イベント</div>' + evs : ''}<div class="u-subtitle">取得できるスキル</div>${ids.map((i) => `<div class="u-listitem">${V.eg(tag(i).ef)}<span class="tx"><b style="font-weight:600">${esc(tag(i).n)}</b></span><span class="lab">${tg.has(i) ? '対象' : ''}</span></div>`).join('')}</div>`);
+			const evs = T.Panel.events(mem, res);
+			T.pop(`[${c.title}]${c.charaName}`, `<div class="olist">${evs ? '<div class="u-subtitle">イベント</div>' + evs : ''}<div class="u-subtitle">取得できるスキル</div>${ids.map((i) => `<div class="u-listitem${T.rk(i)}">${V.eg(tag(i).ef)}<span class="tx"><b style="font-weight:600" data-sk="${i}">${esc(tag(i).n)}</b></span><span class="lab">${tg.has(i) ? '対象' : ''}</span></div>`).join('')}</div>`, z || 'f');
 		}
 		function findRows(q) {
 			const ids = T.core.taggedSkillPool().filter((s) => (!q || s.name.includes(q)) && T.M.ptRow(s.id) && !/×$/.test(s.name)).map((s) => s.id), pins = opt().skillPins;
 			const pop = O.populationOf(roster(), { addedSkillIds: planIds(), pins: ids }), rej = new Map(((pop && pop.pinRejected) || []).map((x) => [x.skillId, x.reason]));
-			return ids.filter((id) => rej.get(id) !== 'unknown').slice(0, 60).map((id) => { const w = rej.get(id), why = w === 'added' ? '追加済み' : T.M.ptRow(id).rarity === 'gold' || w === 'gold' ? '金スキル' : WHY[w] || ''; return `<button type="button" class="u-listitem ${why ? 'no' : ''}" data-a="o-fpin" data-v="${id}"${why ? ' disabled' : ''}>${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600">${esc(tag(id).n)}</b></span><span class="lab">${why || (pins.includes(id) ? 'ピン止め中' : '')}</span></button>`; }).join('') || '<p class="lab">見つかりません</p>';
+			return ids.filter((id) => rej.get(id) !== 'unknown').slice(0, 60).map((id) => { const w = rej.get(id), why = w === 'added' ? '追加済み' : T.M.ptRow(id).rarity === 'gold' || w === 'gold' ? '金スキル' : WHY[w] || ''; return `<button type="button" class="u-listitem ${why ? 'no' : ''}${T.rk(id)}" data-a="o-fpin" data-v="${id}"${why ? ' disabled' : ''}>${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(tag(id).n)}</b></span><span class="lab">${why || (pins.includes(id) ? 'ピン止め中' : '')}</span></button>`; }).join('') || '<p class="lab">見つかりません</p>';
 		}
 		function slotRows() {
 			const used = opt().pinned, taken = new Set(used.flatMap((id) => charas(T.card(id)))), q = ui.q.trim(), L = T.cards.filter((c) => (c.rarity === 'SSR' || c.rarity === 'SR') && (!q || c.charaName.includes(q) || c.title.includes(q)) && (!ui.type || c.typeOrder === ui.type));
@@ -148,7 +181,7 @@
 			const j = O.pinCheck(saved.filter((x) => !ui.none.includes(x)).concat([id]));
 			if (j.result === 'ng') { T.toast(NG, 'warn'); return; }
 			if (!O.setOptions({ skillPins: saved.concat([id]) })) return;
-			if (j.result === 'ok') run(); else run(id, saved);
+			if (j.result === 'ok' && !ranked) run(); else run(id, saved);
 		}
 		const setEx = (id, on) => { const key = O.recommendExcluded.keyOf(roster()); if (!on && O.getSkillExcluded().includes(id)) O.setSkillExcluded(id, false); O.recommendExcluded.set(key, id, on); };
 
@@ -156,7 +189,7 @@
 			out() { if (isOpen()) { T.U.panel = null; T.draw(); return; } T.open({ t: 'out' }); ui = Object.assign(ui, { r: null, none: [], exOpen: false }); if (T.D.res.events.some((e) => e.pending)) T.toast('本育成編成に、未選択のスキル取得イベントがあります'); run(); },
 			'o-check'(b) { const id = b.dataset.v, on = ui.checked.has(id); if (on) ui.checked.delete(id); else ui.checked.add(id); setEx(id, on); draw(); },
 			'o-pin'(b) { pin(b.dataset.v); }, 'o-fpin'(b) { T.popHide(); if (!opt().skillPins.includes(b.dataset.v)) pin(b.dataset.v); },
-			'o-exc'(b) { const id = b.dataset.v; change((r) => { r.outsideCardExcluded = (r.outsideCardExcluded || []).concat([id]); }, () => O.setExcluded(id, true)); }, 'o-back'(b) { O.setExcluded(b.dataset.v, false); run(); },
+			'o-exc'(b) { const id = b.dataset.v; change((r) => { r.outsideCardExcluded = (r.outsideCardExcluded || []).concat([id]); }, () => O.setExcluded(id, true), { excludeCardId: id }); }, 'o-back'(b) { O.setExcluded(b.dataset.v, false); run(); },
 			'o-unpin'(b) { setOpt({ pinned: opt().pinned.filter((x) => x !== b.dataset.v) }); },
 			'o-slot'() { ui.q = ''; ui.type = 0; fpop('サポートカードを選ぶ', `<input class="u-input" data-c="osq" placeholder="サポートカード名で検索"><div class="u-chips">${V.TYN.map((n, i) => `<button type="button" class="u-chip" data-a="o-stype" data-v="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div><div class="olist" id="us-osl">${slotRows()}</div>`); },
 			'o-stype'(b, e, box) { ui.type = +b.dataset.v; box.querySelectorAll('[data-a="o-stype"]').forEach((x) => x.setAttribute('aria-pressed', x === b)); box.querySelector('#us-osl').innerHTML = slotRows(); },
@@ -170,16 +203,19 @@
 			'o-allback'() { O.clearExcluded(); O.recommendExcluded.clear(ui.applied.key); run(); },
 			'o-find'() { fpop('ピン止めするスキル', `<input class="u-input" data-c="ofq" placeholder="スキル名で検索"><div class="olist" id="us-ofl">${findRows('')}</div>`); },
 			'o-card'(b) { cardPop(b.dataset.v); }, 'o-skill'(b) { skillPop(b.dataset.v); }, 'o-recalc'() { run(); },
+			'o-rksort'(b) { if (rk.sort !== b.dataset.v) { rk.sort = b.dataset.v; run(); } },
+			'o-rksel'(b) { const i = +b.dataset.v, e = rk.ranks[i]; if (!e || i === rk.sel) return; rk.sel = i; ui.r = e.result; ui.checked = new Set(T.bridge.sets.ops.selectOutsideRank(e, ui.none)); draw(); },
+			'o-rkcard'(b) { const id = b.dataset.v, e = [rk.ranks[rk.sel]].concat(rk.ranks).find((r) => r && r.cardIds.includes(id)); cardPop(id, e && e.result); },
 			oadd() {
 				const r = ui.r, ids = r.skills.filter((s) => !s.added && ui.checked.has(s.skillId)).map((s) => s.skillId), by = new Map(r.cards.map((c) => [c.cardId, c]));
 				if (!ids.length) return;
 				const cards = (r.kindOrder || []).filter((id) => by.has(id) && !by.get(id).pinned).concat(opt().pinned.filter((id) => by.has(id)));
 				T.U.panel = null;
-				T.bridge.sets.ops.addOutside({ cardIds: cards, skillIds: ids });
+				if (ranked) { stop(); T.bridge.sets.ops.addOutsideRank(rk.ranks[rk.sel], ids); } else T.bridge.sets.ops.addOutside({ cardIds: cards, skillIds: ids });
 				T.added();
 				T.draw();
 			}
 		});
-		return { A: A, draw: draw, run: run, input: { osq(el, box) { ui.q = el.value; box.querySelector('#us-osl').innerHTML = slotRows(); }, ofq(el, box) { box.querySelector('#us-ofl').innerHTML = findRows(el.value.trim()); } } };
+		return { A: A, draw: draw, run: run, cardPop: cardPop, watch() { if (!ranked) return; if (!isOpen()) stop(); else if (key && key !== V.rankKey(T)) run(); }, input: { osq(el, box) { ui.q = el.value; box.querySelector('#us-osl').innerHTML = slotRows(); }, ofq(el, box) { box.querySelector('#us-ofl').innerHTML = findRows(el.value.trim()); } } };
 	};
 })();

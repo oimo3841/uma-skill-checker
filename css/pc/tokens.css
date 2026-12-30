@@ -1035,6 +1035,21 @@
 	--tm-option-bg:#ffffff; /* 選択欄を開いた一覧の地と字 */
 	--tm-option-ink:#1f1c18;
 	--ui-chip-ink:#17472b;
+	/* 見せ方を弱める色と名札（css/pc/umastar.css が使う） */
+	--friend-line:#6b3f22; /* フレンドの印（握手）の線・2つの手・そで。暗い画面でも同じ */
+	--friend-hand-1:#c98d5c;
+	--friend-hand-2:#f0c394;
+	--friend-cuff:#ffffff;
+	--uma-tag-black:#1f1c18; /* 育成ウマ娘の名札：黒 */
+	--uma-tag-black-ink:#ffffff;
+	--uma-tag-navy:#15203b; /* 育成ウマ娘の名札：黒に近い紺 */
+	--uma-tag-navy-ink:#ffffff;
+	--phase-soft-0:#c0dcee; /* 段階の見出しの淡い地：序盤 */
+	--phase-soft-1:#c4eacb; /* 段階の見出しの淡い地：中盤 */
+	--phase-soft-2:#f6d7b4; /* 段階の見出しの淡い地：終盤 */
+	--phase-soft-3:#f3c9cd; /* 段階の見出しの淡い地：最終盤 */
+	--phase-soft-any:#d9d2c3; /* 段階の見出しの淡い地：コース位置・常時 */
+	--zone-factor-head-soft:rgba(128,60,240,.11); /* 因子周回の見出しの淡い地 */
 }
 .pc.dark[data-tool="special"] {
 	--color-surface:#211f1c;
@@ -1071,6 +1086,17 @@
 	--ui-toast-bg:#dbe9dc;
 	--ui-toast-ink:#0f3620;
 	--shelf-line:#3f9a63;
+	/* 見せ方を弱める色と名札（css/pc/umastar.css が使う） */
+	--uma-tag-black:#f5f2eb; /* 育成ウマ娘の名札：黒 */
+	--uma-tag-black-ink:#1a1814;
+	--uma-tag-navy:#dfe6f7; /* 育成ウマ娘の名札：黒に近い紺 */
+	--uma-tag-navy-ink:#15203b;
+	--phase-soft-0:#203745; /* 段階の見出しの淡い地：序盤 */
+	--phase-soft-1:#1c3724; /* 段階の見出しの淡い地：中盤 */
+	--phase-soft-2:#3d301c; /* 段階の見出しの淡い地：終盤 */
+	--phase-soft-3:#41282a; /* 段階の見出しの淡い地：最終盤 */
+	--phase-soft-any:#423c30; /* 段階の見出しの淡い地：コース位置・常時 */
+	--zone-factor-head-soft:rgba(168,134,224,.17); /* 因子周回の見出しの淡い地 */
 }
 /* UmaExam：空。--tm-* は上の行（.u-topbar）の中だけの色 */
 .pc[data-tool="exam"] {
