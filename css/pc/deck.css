@@ -80,6 +80,7 @@
 .d-dd>summary::-webkit-details-marker{display:none}
 .d-dd.on>summary{background:var(--color-band)}
 .d-dd>div{position:absolute;left:0;top:26px;padding:6px 8px;border:2px solid var(--color-ink);width:230px;white-space:normal;z-index:6;display:flex;flex-wrap:wrap;gap:3px}
+.d-flt .u-switch{height:22px;font-size:12px;gap:5px;padding:0 6px}
 .d-chip{border:1px solid var(--color-line);padding:1px 6px;min-height:22px;font-weight:700}
 .d-chip[aria-pressed=true]{background:var(--ui-chip-bg);color:var(--ui-chip-ink);border-color:var(--ui-chip-line)}
 .d-flt .u-input.d-q{width:140px;height:24px;font-size:12px}
