@@ -113,7 +113,7 @@
 .howto .shot .face{fill:var(--color-sunken);stroke:var(--color-accent);stroke-width:12}
 .howto .shot .ln{fill:var(--color-line)}
 .howto .shot .blue{fill:var(--effect-heal)}
-.howto .shot .pink{fill:var(--effect-front)}
+.howto .shot .pink{fill:var(--effect-debuff)}
 .howto .shot .gray{fill:var(--color-band)}
 .howto .shot .star{fill:var(--color-accent)}
 .howto .shot .empty{fill:var(--color-surface)}
