@@ -7,13 +7,14 @@ execFileSync(process.execPath, [path.join(root, 'build-site.mjs')]);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'uma-share-'));
 for (const d of ['share', 'dist', 'site']) fs.cpSync(path.join(root, d), path.join(tmp, d), { recursive: true });
 for (const f of ['worker.js', 'usage.js']) fs.copyFileSync(path.join(root, f), path.join(tmp, f));
-const base = JSON.parse(fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+const load = (f) => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+const base = load('wrangler.public.jsonc');
 const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
 
 let port = 8900;
 async function start(name, { vars = {}, limits } = {}) {
 	const cfg = structuredClone(base); delete cfg.build;
-	cfg.assets.run_worker_first = ['/api/*', '/usage', '/C/*', '/c/*']; Object.assign(cfg.vars, { MODE: 'public' }, vars);
+	Object.assign(cfg.vars, vars); // 公開の設定のファイルを、そのまま手元で動かす
 	cfg.ratelimits.forEach((r) => { r.simple.limit = limits?.[r.name] ?? 100000; });
 	const file = path.join(tmp, name + '.json'), state = path.join(tmp, 'state-' + name), p = ++port;
 	fs.writeFileSync(file, JSON.stringify(cfg));
@@ -81,7 +82,7 @@ try {
 		const bad = [
 			parent({ uma: 'uma-9999' }), parent({ uma: '<img src=x onerror=alert(1)>' }), parent({ blue: ['luck', 3] }), parent({ blue: ['speed', 4] }), parent({ blue: ['speed', '3'] }), parent({ blue: ['speed'] }),
 			parent({ red: ['speed', 1] }), parent({ green: 0 }), parent({ green: 1.5 }), parent({ skills: { 99999: 1 } }), parent({ skills: { 1: 9 } }), parent({ skills: [1, 2] }), parent({ genes: { 1: 1 } }),
-			parent({ memo: 'こんにちは' }), parent({ sheet: { 名前: 1 } }), { p: person() }, { p: person(), gp: [person(), person(), person()] }, { p: person(), gp: [{ link: 'p1' }] },
+			parent({ memo: 'こんにちは' }), parent({ sheet: { 名前: 1 } }), { p: person() }, { p: person(), gp: [] }, { p: person(), gp: [person()] }, { p: person(), gp: [person(), person(), person()] }, { p: person(), gp: [{ link: 'p1' }] },
 			{ ...parent(), owner: 'self' }, { p: null, gp: [] }, null, [], 'x',
 		];
 		for (const d of bad) { const r = await pub(d); assert.equal(r.status, 400, JSON.stringify(d)?.slice(0, 80) + ' → ' + r.status); assert.deepEqual(r.json, { error: 'bad' }); }
@@ -91,13 +92,13 @@ try {
 		assert.equal((await s.call('POST', '/api/p', { v: 1, key: KEY_A, d: parent() }, { 'content-type': 'text/plain' })).status, 400);
 		assert.equal(n(), before);
 	});
-	await test('大きすぎるデータは 413（長さを名乗らない送り方でも）。白因子101個は 400', async () => {
+	await test('大きすぎるデータは 413（長さを名乗らない送り方でも）。白因子81個は 400', async () => {
 		assert.equal((await s.call('POST', '/api/p', 'x'.repeat(9000))).status, 413);
 		const stream = new ReadableStream({ start(c) { for (let i = 0; i < 20; i++) c.enqueue(new TextEncoder().encode('x'.repeat(1000))); c.close(); } });
 		assert.equal((await s.call('POST', '/api/p', stream)).status, 413);
 		const ids = JSON.parse(fs.readFileSync(path.join(tmp, 'share/ids.json'))).skills;
 		const many = (k) => parent({ skills: Object.fromEntries(ids.slice(0, k).map((i) => [i, 3])) });
-		assert.equal((await pub(many(101))).status, 400); assert.equal((await pub(many(100))).status, 200);
+		assert.equal((await pub(many(81))).status, 400); assert.equal((await pub(many(80))).status, 200);
 	});
 	await test('ほかのサイトの画面からは出せない・使えない方法は断る', async () => {
 		assert.equal((await s.call('POST', '/api/p', { v: 1, key: KEY_A, d: parent() }, { origin: 'https://evil.example' })).status, 403);
@@ -147,6 +148,33 @@ try {
 		assert.equal(rs.filter((r) => r.status === 200).length, 2); assert.equal(rs.filter((r) => r.json.error === 'daily').length, 18);
 	});
 
+	const tot = await up('total', { vars: { SHARE_TOTAL: '2' } });
+	await test('合計の件数の上限: 超えたら full。開く・同じ中身・消すは通り、消すと空く。前からある置き場は件数を数え直して始める', async () => {
+		const pub = (g) => tot.call('POST', '/api/p', { v: 1, key: KEY_A, d: parent({ green: g }) });
+		const count = () => tot.sql('SELECT n FROM share_total').results[0].n;
+		const a = await pub(1); assert.equal(a.status, 200); assert.equal((await pub(2)).status, 200);
+		const over = await pub(3); assert.equal(over.status, 429); assert.deepEqual(over.json, { error: 'full' });
+		assert.equal((await pub(1)).json.code, a.json.code); assert.equal((await tot.call('GET', '/api/p/' + a.json.code)).status, 200);
+		assert.equal((await tot.call('DELETE', '/api/p/' + a.json.code, { key: KEY_A })).status, 200); assert.equal(count(), 1);
+		assert.equal((await pub(3)).status, 200); assert.equal(count(), 2);
+		tot.sql('DROP TRIGGER share_in; DROP TRIGGER share_out; DROP TABLE share_total'); // 今の試しの場所の置き場の形
+		assert.equal((await pub(3)).status, 200); // 同じ中身は通る（件数を見る前に返す）
+		assert.deepEqual((await pub(-1)).json, { error: 'full' }); assert.equal(count(), 2);
+	});
+	await test('公開の設定の検査: MODE と run_worker_first の組が崩れたら止まる', async () => {
+		const { problems } = await import('./check-config.mjs');
+		const t = load('wrangler.jsonc'), p = load('wrangler.public.jsonc');
+		assert.deepEqual(problems(t, p), []);
+		const broken = (f) => { const q = structuredClone(p); f(q); return problems(t, q).length > 0; };
+		assert.ok(broken((q) => { q.assets.run_worker_first = true; })); assert.ok(broken((q) => { q.assets.run_worker_first.unshift('/'); }));
+		assert.ok(broken((q) => { q.vars.MODE = 'trial'; })); assert.ok(broken((q) => { q.vars.SHARE_DAILY = '1'; }));
+		assert.ok(problems(p, p).length > 0);
+	});
+	await test('公開の設定: ページは合言葉なしで開き、/usage は合言葉を聞く', async () => {
+		for (const u of ['/', '/special.html', '/exam.html', '/deck-alpha.html']) assert.equal((await s.call('GET', u)).status, 200, u);
+		assert.equal((await s.call('GET', '/usage')).status, 503); // 手元は PASS_HASH が無いので「準備中」（閉じる側）
+	});
+
 	const use = (s, over = {}, headers = {}) => s.call('POST', '/api/u', { page: 'special', dev: 'pc', from: 'direct', first: true, use: ['saved'], ...over }, headers);
 	const writes = (s) => s.sql('SELECT coalesce(sum(w), 0) AS w FROM usage').results[0].w;
 	const u = await up('use', { vars: { USAGE_DAILY: '3' } });
@@ -154,6 +182,7 @@ try {
 		for (let i = 0; i < 3; i++) assert.equal((await use(u)).status, 204);
 		for (let i = 0; i < 3; i++) assert.equal((await use(u, { dev: 'phone' })).status, 204);
 		assert.equal(writes(u), 3); assert.equal(u.sql('SELECT count(*) AS n FROM usage').results[0].n, 1);
+		assert.deepEqual(u.sql('SELECT n FROM usage_day').results, [{ n: 3 }]); // 1日の合計は1行
 	});
 	await test('使われ方の記録が上限でも、共有コードは出せる', async () => {
 		assert.equal((await u.call('POST', '/api/p', { v: 1, key: KEY_A, d: parent() })).status, 200);

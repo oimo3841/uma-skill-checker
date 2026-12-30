@@ -12,6 +12,11 @@ const SCHEMA = [
 	'CREATE TABLE IF NOT EXISTS share (code TEXT NOT NULL UNIQUE, own TEXT NOT NULL UNIQUE, body TEXT NOT NULL, exp INTEGER NOT NULL)', // WITHOUT ROWID は、1KB前後の行だと1件で約4.8KB使う（実測）ので付けない
 	'CREATE INDEX IF NOT EXISTS share_exp ON share (exp)',
 	'CREATE TABLE IF NOT EXISTS share_day (day INTEGER PRIMARY KEY, n INTEGER NOT NULL)',
+	// 預かっている件数の合計（数え直すと全部の行を読むので、1行に持つ）
+	'CREATE TABLE IF NOT EXISTS share_total (id INTEGER PRIMARY KEY, n INTEGER NOT NULL)',
+	'CREATE TRIGGER IF NOT EXISTS share_in AFTER INSERT ON share BEGIN UPDATE share_total SET n = n + 1 WHERE id = 1; END',
+	'CREATE TRIGGER IF NOT EXISTS share_out AFTER DELETE ON share BEGIN UPDATE share_total SET n = n - 1 WHERE id = 1; END',
+	'INSERT OR IGNORE INTO share_total (id, n) SELECT 1, count(*) FROM share',
 ];
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
@@ -71,6 +76,8 @@ async function publish(env, key, body, today) {
 	const same = () => first(env, 'SELECT code, exp FROM share WHERE own = ?1', own);
 	const had = await same(); // 同じ端末が同じ中身を出したら、同じコード（1日の数には入れない）
 	if (had) { await extend(env, had.code, had.exp, today); return json({ code: had.code }); }
+	const total = await first(env, 'SELECT n FROM share_total WHERE id = 1');
+	if (total.n >= Number(env.SHARE_TOTAL ?? 100000)) return fail('full', 429); // 置き場がいっぱいになる前に、新しく出すのを止める（開く・消すは動く）
 	const cap = Number(env.SHARE_DAILY ?? 2000);
 	const counted = cap > 0 && await first(env, 'INSERT INTO share_day (day, n) VALUES (?1, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1 WHERE n < ?2 RETURNING n', today, cap);
 	if (!counted) return fail('daily', 429);

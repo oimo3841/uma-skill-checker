@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_SHARE_JS_VERSION = '2026-12-30a';
+	const DECK_SHARE_JS_VERSION = '2026-12-30b';
 	const S = window.UmaShare, K = window.DeckAlpha;
 	if (!S || !S.enabled || !K) return;
 
@@ -28,7 +28,8 @@
 		notFound: 'このコードは開けません。',
 		failOpen: '開けませんでした。もう一度押してください。',
 		added: '追加しました',
-		merged: '登録済みの親を更新しました',
+		same: 'この親は登録済みです。',
+		quota: '今日はこのコードを開けません。午前9時を過ぎてから開いてください。',
 		undo: '元に戻す',
 		undone: '取り消しました',
 		undoFail: '取り消せませんでした',
@@ -112,9 +113,16 @@
 		const r = await S.open(code);
 		opening = false;
 		if (!$('#shareCode')) return;
-		if (!r.d || !r.d.p || !Array.isArray(r.d.gp)) { setError(r.error === 'notfound' ? TEXT.notFound : TEXT.failOpen); return; }
+		if (!valid(r.d)) { setError(r.error === 'notfound' ? TEXT.notFound : r.error === 'daily' ? TEXT.quota : TEXT.failOpen); return; }
 		preview(code, r.d);
 	}
+	/* 受け取った中身は、知っている番号と★の数だけを通す（サーバーの検査が外れても、画面に部品を差し込ませない） */
+	const STARS = [-1, 1, 2, 3];
+	const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+	const stars = (o, known) => isObj(o) && Object.keys(o).every((id) => known.has(id) && STARS.includes(o[id]));
+	const factor = (f, kinds) => f === null || (Array.isArray(f) && f.length === 2 && Object.prototype.hasOwnProperty.call(kinds, f[0]) && STARS.includes(f[1]));
+	const person = (o) => isObj(o) && (o.uma === null || !!K.costume(o.uma)) && factor(o.blue, K.BLUE) && factor(o.red, K.RED) && (o.green === null || STARS.includes(o.green)) && stars(o.skills, K.SK) && stars(o.genes, K.GENES);
+	const valid = (d) => isObj(d) && person(d.p) && Array.isArray(d.gp) && d.gp.length === 2 && d.gp.every(person);
 	const star = (v) => K.starText(v);
 	function personHtml(label, o) {
 		const skills = Object.keys(o.skills || {});
@@ -144,6 +152,10 @@
 			const before = Object.assign({}, settings);
 			const ocr = { from: 'star', send: [], persons: [d.p].concat(d.gp).map(toSend) };
 			const persons = ocr.persons.map((o, i) => send.prepPerson(doc, o, i));
+			// コードの親は、自分の登録済みの親に重ねない。全部同じ親がもういるときは何も書かない（祖が違うコードで、自分の親の祖が書き換わらないように）
+			const main = persons[0];
+			if ((main.uma || Object.keys(main.skills).length) && main.cands.some((c) => c.exact)) { u.closeSheet(); u.toast(TEXT.same); return; }
+			main.link = null; main.linkMode = 'none';
 			r = await send.apply({ doc: doc, settings: settings, ocr: ocr, scope: persons.length > 1 ? 'fam' : 'one', setKey: 'none', styles: [], owner: 'friend', persons: persons, check: false });
 			// 今の表を切り替えない。UmaExam 用の表を見ているときは、そこにも出す
 			await K.store.putMeta('settings', before);
@@ -156,7 +168,7 @@
 		}
 		K.bumpRev();
 		await u.reload();
-		u.toast(r.merged ? TEXT.merged : TEXT.added, {
+		u.toast(TEXT.added, {
 			label: TEXT.undo,
 			run: async () => {
 				let ok = false;

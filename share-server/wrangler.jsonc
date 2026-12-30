@@ -5,14 +5,14 @@
 	"compatibility_date": "2026-12-01",
 	"workers_dev": true,
 	"preview_urls": false,
-	"build": { "command": "node build-site.mjs" },
+	"build": { "command": "node check-config.mjs wrangler.jsonc && node build-site.mjs" },
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",
 		// 今の住所（special.html など）をそのまま使う。既定のままだと special.html が special へ転送される
 		"html_handling": "none",
 		"not_found_handling": "404-page",
-		// 非公開の間は true（全部を合言葉の後ろに置く）。公開するときは ["/", "/api/*", "/usage", "/C/*", "/c/*"] に変え、MODE も "public" にする
+		// 非公開の間は true（全部を合言葉の後ろに置く）。公開の設定はこのファイルを書き換えず、wrangler.public.jsonc を使う
 		"run_worker_first": true
 	},
 	// 置き場。番号を書かないと、最初の公開のときに自動で作られる
@@ -32,6 +32,8 @@
 		"MODE": "trial",
 		// 1日に新しく出せる数（全員の合計）と、発行だけを止めるスイッチ（"off" で止まる）
 		"SHARE_DAILY": "2000",
+		// 預かる件数の合計の上限（超えたら新しく出せない）。1件は最大約4KBで、置き場の上限は500MB
+		"SHARE_TOTAL": "100000",
 		"SHARE_ISSUE": "on",
 		// 使われ方の記録を1日に書く回数（全員の合計）と、記録だけを止めるスイッチ（"off" で止まる）
 		"USAGE_DAILY": "20000",

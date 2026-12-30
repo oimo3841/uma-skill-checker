@@ -9,7 +9,7 @@
  */
 (function () {
 	'use strict';
-	const SHARE_CODE_JS_VERSION = '2026-12-30a';
+	const SHARE_CODE_JS_VERSION = '2026-12-30b';
 	const S = window.UmaShare;
 	if (!S || !S.enabled) return;
 
@@ -24,6 +24,7 @@
 		fail: 'コードを付けられませんでした。もう一度押してください。',
 		daily: '今日は新しいコードを出せません。午前9時を過ぎてから付けてください。',
 		removeFail: 'コードを消せませんでした',
+		full: 'いまは新しいコードを出せません。',
 		qr: 'QRコード',
 	};
 	const QR_STORE = 'umaShare:qr';
@@ -175,7 +176,7 @@
 		} catch (e) { console.warn('共有コードを出せません', e); }
 		block.busy = false;
 		if (r.code) active.set(info.setIdx, { sig: info.sig, code: r.code });
-		else cfg.toast(r.error === 'daily' ? TEXT.daily : TEXT.fail, 'warn');
+		else cfg.toast(r.error === 'daily' ? TEXT.daily : r.error === 'full' ? TEXT.full : TEXT.fail, 'warn');
 		update();
 	}
 

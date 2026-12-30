@@ -5,7 +5,7 @@ const UMA = new Set(IDS.uma), SKILL = new Set(IDS.skills), GENE = new Set(IDS.ge
 const BLUE = new Set(['speed', 'stamina', 'power', 'guts', 'wit']);
 const RED = new Set(['turf', 'dirt', 'nige', 'senko', 'sashi', 'oikomi', 'short', 'mile', 'medium', 'long']);
 const STAR = new Set([-1, 1, 2, 3]); // -1 は「★不明」
-export const MAX_SKILLS = 100; // 1人あたり
+export const MAX_SKILLS = 80; // 1人あたり。手元の画像の親は40前後
 const KEYS = ['uma', 'blue', 'red', 'green', 'skills', 'genes'];
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -30,7 +30,7 @@ function person(o) {
 }
 /** 戻り値: 保存する文字列。通らなければ null */
 export function canonical(d) {
-	if (!only(d, ['p', 'gp']) || !Array.isArray(d.gp) || d.gp.length > 2) return null;
+	if (!only(d, ['p', 'gp']) || !Array.isArray(d.gp) || d.gp.length !== 2) return null; // 画面からは、親と祖2人の3人がそろったときだけ出せる
 	const p = person(d.p), gp = d.gp.map(person);
 	return p === BAD || gp.includes(BAD) ? null : JSON.stringify({ p, gp });
 }

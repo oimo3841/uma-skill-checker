@@ -10,7 +10,9 @@ if (!OUT || !NEW_URL) throw new Error('OUT と NEW_URL を指定する');
 const read = (f) => fs.readFileSync(path.join(here, f), 'utf8');
 const tpl = read('old/guide.html'), css = read('site/move.css'), core = read('site/move-core.js');
 fs.mkdirSync(OUT, { recursive: true });
-for (const [file, page, canon] of [['special.html', 'special.html', 'special.html'], ['exam.html', 'exam.html', 'exam.html'], ['deck-alpha.html', 'deck-alpha.html', 'deck-alpha.html']]) {
+// 前のサイトのページは全部、案内にする（残すと、ブックマークから使い続けた分が前のサイトに分かれる）
+for (const [file, page, canon] of [['special.html', 'special.html', 'special.html'], ['exam.html', 'exam.html', 'exam.html'], ['deck-alpha.html', 'deck-alpha.html', 'deck-alpha.html'],
+	['index.html', 'special.html', 'special.html'], ['deck-alpha-register.html', 'deck-alpha.html', 'deck-alpha.html'], ['uma-skill-deck.html', 'special.html', 'uma-skill-deck.html'], ['card-event-input.html', 'special.html', 'card-event-input.html']]) {
 	const html = tpl.replaceAll('__NEW_URL__', NEW_URL).replaceAll('__PAGE__', page).replaceAll('__CANON__', canon)
 		.replace('__CSS__', () => css).replace('__CORE__', () => core);
 	fs.writeFileSync(path.join(OUT, file), html);

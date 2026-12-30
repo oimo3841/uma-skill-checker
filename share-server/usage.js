@@ -4,6 +4,8 @@ import { busy, warn } from './share/share.js';
 
 const PAGES = new Set(['special', 'exam', 'deck', 'deck-reg', 'move', 'other']), DEV = new Set(['phone', 'pc']), FROM = new Set(['direct', 'inside', 'x', 'search', 'old', 'other']);
 const TABLE = 'CREATE TABLE IF NOT EXISTS usage (day TEXT, page TEXT, dev TEXT, src TEXT, n INTEGER NOT NULL, c TEXT NOT NULL, w INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (day, page, dev, src)) WITHOUT ROWID';
+// 1日に書いた回数は1行に持つ（その日の行を全部足すと、回数が増えるほど読みの枠を使う）
+const DAY_TABLE = 'CREATE TABLE IF NOT EXISTS usage_day (day TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID';
 const PAGE_NAMES = { special: 'UmaStar', exam: 'UmaExam', deck: 'Deck', 'deck-reg': 'Deck の登録', move: '引き継ぎ', other: 'そのほか' };
 const FROM_NAMES = { direct: '直接', inside: 'サイトの中', x: 'X', search: '検索', old: '前のサイト', other: 'そのほか' };
 const text = (s, status) => new Response(s, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
@@ -25,9 +27,11 @@ export async function record(req, env, url, now) {
 		.bind(jst(now), b.page, b.dev, b.from, n, JSON.stringify(Object.fromEntries(use.map((k) => [k, 1])))).run();
 	try {
 		// 全員で1日に書く回数の上限。D1 の1日の書き込みの枠は共有コードと共用なので、残りを必ず空けておく。超えたら読むだけで終わる
-		let today = 0;
-		try { today = (await env.DB.prepare('SELECT sum(w) AS w FROM usage WHERE day = ?').bind(jst(now)).first()).w || 0; } catch (e) { if (!/no such table/i.test(String(e))) throw e; }
-		if (today >= +(env.USAGE_DAILY || 20000)) return new Response(null, { status: 204 });
+		const cap = +(env.USAGE_DAILY || 20000);
+		const count = () => env.DB.prepare('INSERT INTO usage_day (day, n) VALUES (?1, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1 WHERE n < ?2 RETURNING n').bind(jst(now), cap).first();
+		let counted;
+		try { counted = await count(); } catch (e) { if (!/no such table/i.test(String(e))) throw e; await env.DB.prepare(DAY_TABLE).run(); counted = await count(); }
+		if (!counted || cap <= 0) return new Response(null, { status: 204 });
 		try { await run(); } catch (e) { if (!/no such table/i.test(String(e))) throw e; await env.DB.prepare(TABLE).run(); await run(); }
 	} catch (e) { warn('usage', e); return text('', 503); }
 	return new Response(null, { status: 204 });

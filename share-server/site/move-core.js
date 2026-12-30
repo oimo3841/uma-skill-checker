@@ -12,6 +12,7 @@
 	const SKIP = /^(?:umaSkillDeck:(?:masterCache|extraCatalogCache)(?::fetchedAt)?|umaDeck:rev)$/;
 	const REV_KEY = 'umaDeck:rev', USER_KEY = 'umaSkillDeck:userData';
 	const MAX_CHARS = 12000000, MAX_PARENTS = 20000;
+	const SHARE = /^umaShare:/, COLOR_KEY = 'uma-special-color-saved';
 	const movable = (k) => typeof k === 'string' && k.length < 200 && PREFIX.test(k) && !SKIP.test(k);
 	const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
@@ -58,7 +59,26 @@
 	function writeLocal(o) { Object.keys(readLocal()).forEach((k) => localStorage.removeItem(k)); Object.keys(o).forEach((k) => localStorage.setItem(k, o[k])); }
 
 	/* ---------- 集める・確かめる ---------- */
-	async function collect() { return { format: FORMAT, v: V, savedAt: new Date().toISOString(), local: readLocal(), deck: await readDeck() }; }
+	/** rev は Deck を最後に保存した時刻（「最後に保存した日」を出すためだけ。引き継がない） */
+	async function collect() { const rev = parseInt(localStorage.getItem(REV_KEY) || '', 36); return { format: FORMAT, v: V, savedAt: new Date().toISOString(), rev: rev > 0 ? rev : null, local: readLocal(), deck: await readDeck() }; }
+
+	/* 中の形。画面が開けなくなる形（一覧でないもの・人でないもの）を書かない */
+	const opt = (v, f) => v === undefined || v === null || f(v);
+	const objs = (a, f) => Array.isArray(a) && a.every((x) => isObj(x) && (!f || f(x)));
+	const strs = (a) => Array.isArray(a) && a.every((x) => typeof x === 'string');
+	const member = (g) => opt(g.skills, isObj) && opt(g.genes, isObj) && opt(g.link, (x) => typeof x === 'string');
+	const parentOk = (p) => member(p) && opt(p.sets, strs) && opt(p.gp, (a) => objs(a, member)) && opt(p.tags, (t) => isObj(t) && opt(t.style, strs));
+	const list = (s) => isObj(s) && opt(s.skills, isObj);
+	function metaOk(m) {
+		if (m.key === 'settings') return opt(m.value, isObj);
+		if (m.key !== 'doc') return opt(m.value, isObj);
+		const d = m.value;
+		return isObj(d) && opt(d.sets, (a) => objs(a, (s) => typeof s.id === 'string' && list(s))) && opt(d.plans, isObj) && opt(d.data, isObj) && opt(d.next, (n) => typeof n === 'number') && opt(d.none, list) && opt(d.exam, list) && opt(d.norace, list);
+	}
+	const userOk = (u) => isObj(u)
+		&& opt(u.templates, (a) => objs(a, (t) => opt(t.skillIds, Array.isArray)))
+		&& opt(u.records, (a) => objs(a, (r) => opt(r.skillIds, Array.isArray) && opt(r.candidates, (c) => objs(c)) && opt(r.cells, isObj)))
+		&& opt(u.rosters, (a) => objs(a)) && opt(u.customSkills, (a) => objs(a));
 
 	/** 受け取ったものを、知っている形だけに作り直して返す。だめなら { error } */
 	function check(x) {
@@ -69,9 +89,19 @@
 		const local = {}; let n = 0;
 		for (const k of Object.keys(x.local)) { if (!movable(k)) continue; if (typeof x.local[k] !== 'string') return { error: 'broken' }; n += x.local[k].length; local[k] = x.local[k]; }
 		if (n > MAX_CHARS) return { error: 'size' };
-		if (!x.deck.parents.every((p) => isObj(p) && typeof p.id === 'string' && /^p\d+$/.test(p.id)) || !x.deck.meta.every((m) => isObj(m) && ['doc', 'settings', 'undo'].includes(m.key))) return { error: 'broken' };
-		if (local[USER_KEY] !== undefined) { try { if (!isObj(JSON.parse(local[USER_KEY]))) return { error: 'broken' }; } catch (e) { return { error: 'broken' }; } }
-		return { data: { format: FORMAT, v: V, savedAt: typeof x.savedAt === 'string' ? x.savedAt : null, local, deck: { parents: x.deck.parents, meta: x.deck.meta } } };
+		if (!x.deck.parents.every((p) => isObj(p) && typeof p.id === 'string' && /^p\d+$/.test(p.id) && parentOk(p)) || !x.deck.meta.every((m) => isObj(m) && ['doc', 'settings', 'undo'].includes(m.key) && metaOk(m))) return { error: 'broken' };
+		if (local[USER_KEY] !== undefined) { try { if (!userOk(JSON.parse(local[USER_KEY]))) return { error: 'broken' }; } catch (e) { return { error: 'broken' }; } }
+		return { data: { format: FORMAT, v: V, savedAt: typeof x.savedAt === 'string' ? x.savedAt : null, rev: typeof x.rev === 'number' && x.rev > 0 ? x.rev : null, local, deck: { parents: x.deck.parents, meta: x.deck.meta } } };
+	}
+
+	const parsed = (s, d) => { try { return JSON.parse(s) || d; } catch (e) { return d; } };
+	/** 最後に保存した時刻（ミリ秒）。分からなければ 0 */
+	function lastSaved(d) {
+		const u = parsed(d.local[USER_KEY], {}), codes = parsed(d.local['umaShare:list'], []);
+		const times = [d.rev || 0].concat(d.deck.parents.map((p) => Date.parse(p.date + 'T00:00:00') || 0),
+			[].concat(u.templates || [], u.records || [], u.rosters || []).map((x) => Date.parse(x && x.updatedAt) || 0),
+			Array.isArray(codes) ? codes.map((c) => +(c && c.at) || 0) : []);
+		return times.reduce((a, b) => Math.max(a, b), 0);
 	}
 
 	/** 画面に出す数。parents＝Deck の親、sets＝UmaStar のセット、any＝移すものが1つでもあるか、own＝利用者が作ったデータがあるか（設定だけなら false） */
@@ -80,7 +110,10 @@
 		try { const u = JSON.parse(d.local[USER_KEY] || 'null'); if (u) { sets = (u.templates || []).length; other = (u.records || []).length + (u.rosters || []).length + (u.customSkills || []).length; } } catch (e) { /* 壊れた値は数えない */ }
 		const doc = (d.deck.meta.find((m) => m.key === 'doc') || {}).value || {};
 		const deckSets = (doc.sets || []).length + ['none', 'exam', 'norace'].filter((k) => doc[k]).length;
-		return { parents: d.deck.parents.length, sets, any: d.deck.parents.length + d.deck.meta.length + Object.keys(d.local).length > 0, own: d.deck.parents.length + sets + other + deckSets > 0 };
+		// 出した共有コードと、結合画像に付けて保存した色も、利用者が作ったデータ
+		const codes = parsed(d.local['umaShare:list'], []), colors = (parsed(d.local[COLOR_KEY], {}).list) || [];
+		const made = (Array.isArray(codes) ? codes.length : 0) + (Array.isArray(colors) ? colors.length : 0);
+		return { parents: d.deck.parents.length, sets, saved: lastSaved(d), any: d.deck.parents.length + d.deck.meta.length + Object.keys(d.local).length > 0, own: d.deck.parents.length + sets + other + deckSets + made > 0 };
 	}
 	const sorted = (x) => Array.isArray(x) ? x.map(sorted) : isObj(x) ? Object.keys(x).sort().reduce((o, k) => { o[k] = sorted(x[k]); return o; }, {}) : x;
 	const byKey = (k) => (a, b) => (a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0);
@@ -101,14 +134,24 @@
 		const now = await collect(); if (!same(now, d)) throw new Error('verify');
 		try { localStorage.setItem(REV_KEY, Date.now().toString(36)); } catch (e) { /* ほかのタブへの知らせだけ */ }
 	}
+	/** 共有コードの控え（出したコードと、消すための鍵）は、こちらにあれば入れ替えない。鍵が変わると、出したコードを消せなくなる */
+	function keepShare(d, cur) {
+		const hasKey = cur.local['umaShare:key'] !== undefined, local = {};
+		Object.keys(d.local).forEach((k) => { if (!(hasKey && SHARE.test(k))) local[k] = d.local[k]; });
+		Object.keys(cur.local).forEach((k) => { if (SHARE.test(k)) local[k] = cur.local[k]; });
+		return Object.assign({}, d, { local });
+	}
 	/** 入れ替える。書いたあと読み直して一致を確かめ、だめなら元の中身に戻してから投げる */
 	async function apply(d) {
 		const before = await collect();
 		await undoStore('readwrite', (s) => s.put(before, 'before'));
-		try { await put(d); } catch (e) { await put(before); throw e; }
+		try { await put(keepShare(d, before)); } catch (e) { await put(before); throw e; }
 		try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 使えない環境では何もしない */ }
 	}
-	async function undo() { const b = await undoStore('readonly', (s) => s.get('before')); if (!b) return false; await put(b); await undoStore('readwrite', (s) => s.delete('before')); return true; }
+	/** 控え（入れ替える前の中身）。利用者が作ったデータが無ければ null */
+	async function backup() { const b = await undoStore('readonly', (s) => s.get('before')); return b && summary(b).own ? b : null; }
+	/** 控えに戻す。戻す前の中身を新しい控えにするので、もう一度押せば行き来できる（後から足した分が消えない） */
+	async function undo() { const b = await undoStore('readonly', (s) => s.get('before')); if (!b) return false; await apply(b); return true; }
 
-	global.UmaMove = { collect, check, summary, same, apply, undo, movable };
+	global.UmaMove = { collect, check, summary, same, apply, undo, backup, keepShare, movable };
 })(window);
