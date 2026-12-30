@@ -51,6 +51,7 @@
 			});
 			const listVideo = kit.listVideo(listFrame, imp, shell);
 
+			const dev = kit.devOutput(shell);
 			const howto = h('section', { class: 'howto' }), conf = h('section', {}), modes = h('section', {}), adv = h('section', {});
 			side.append(howto, conf, modes, adv);
 			const runBox = kit.runBox(side, imp, () => [imp.errorText(), imp.qualityText(), imp.hasResult() ? model.staleNote() : ''].filter(Boolean).join('　'));
@@ -193,6 +194,8 @@
 				kit.keyed(adv, JSON.stringify([model.option('opt-devlog'), model.option('opt-preview')]), () => adv.append(h('h3', {}, '高度な解析オプション'),
 					kit.check('開発用ログ出力', model.option('opt-devlog'), (v) => model.setOption('opt-devlog', v)),
 					kit.check('切り出し画像のプレビュー', model.option('opt-preview'), (v) => model.setOption('opt-preview', v))));
+				if (!adv.contains(dev.node)) adv.append(dev.node);
+				dev.sync(what === 'list');
 				runBox();
 				side.querySelector('.run').hidden = what !== 'list';
 

@@ -74,13 +74,36 @@
 			input.click();
 		}
 
+		/** 小さい画を押したときの小窓。1枚ずつ外す */
+		function openImages(k) {
+			shell.openPop(model.labels()[k] + 'の画像', (body) => {
+				const list = h('div', { class: 'imgl' });
+				const draw = () => {
+					list.textContent = '';
+					model.loose(k).forEach((x, i) => list.append(h('figure', {}, h('img', { src: thumb(x.file), alt: (i + 1) + '枚目' }),
+						view.button('×', 'u-btn s', () => {
+							model.removeImage(k, x.idx);
+							if (model.loose(k).length) draw(); else shell.closePop();
+						}, { 'aria-label': (i + 1) + '枚目を外す' }))));
+				};
+				body.append(h('style', {}, '.imgl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}'
+					+ '.imgl figure{position:relative;margin:0;min-width:0}.imgl img{display:block;width:100%;height:150px;object-fit:cover;object-position:top;border:1px solid var(--color-line)}'
+					+ '.imgl .u-btn{position:absolute;top:2px;right:2px;min-width:34px;height:34px;justify-content:center;background:var(--color-surface)}'),
+				list, view.button('＋ 追加', 'u-btn lg', () => { shell.closePop(); pick(k); }));
+				draw();
+			});
+		}
+
 		function slot(k, next, busy) {
 			const files = model.files(k), label = model.labels()[k];
 			const has = files.length > 0;
 			const empty = !has && hooks && hooks.empty ? hooks.empty() : '';   // 空の枠に出す字（あれば、押しても画像を選ばない）
 			const el = h('div', {
 				class: 'slot' + (has ? ' has' : '') + (next ? ' next' : ''), 'data-slot': k,
-				onclick: (e) => { if (!busy && !empty && !e.target.closest('.x2')) pick(k); },
+				onclick: (e) => {
+					if (busy || empty || e.target.closest('.x2')) return;
+					if (e.target.closest('.thumbs') && model.loose(k).length) openImages(k); else pick(k);
+				},
 				ondragover: (e) => { if (busy) return; e.preventDefault(); e.stopPropagation(); el.classList.add('over'); },
 				ondragleave: () => el.classList.remove('over'),
 				ondrop: (e) => {
@@ -152,6 +175,9 @@
 		const box = h('div', { class: 'stitch-in' });
 		root.append(box);
 		let set = '', open = false;
+		// 保存するときの名前は今の画面の欄を借りる（大きく開いているときは、そちらへ移す）
+		const name = view.saveName ? view.saveName(shell) : null;
+		const nameAt = h('div', {}), nameLarge = h('div', {});
 		const current = (list) => list.find((x) => x.id === set) || list[0];
 
 		function body(list, cur, large) {
@@ -165,14 +191,15 @@
 				: h('div', { class: 'pic none' }, h('span', { class: 'stale' }, cur.error || ''));
 			const acts = h('div', { class: 'acts' },
 				o.extra ? o.extra(large) : null,
-				cur.download ? view.button('PNGをダウンロード', 'u-btn lg' + (large ? ' p' : ''), cur.download) : null);
+				cur.download ? view.button('PNGをダウンロード', 'u-btn lg' + (large ? ' p' : ''), cur.download) : null,
+				cur.zoom ? view.button('拡大', 'u-btn lg', cur.zoom) : null);
 			const state = model.stitchState();
 			const settings = h('div', { class: 'opts2' }, o.settings ? o.settings() : null);
 			const refresh = view.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: state !== 'ready' });
 			const warns = cur.warnings.map((w) => h('div', { class: 'imp-warn' }, w));
 			const comments = h('div', { class: 'cmts' }, cur.comments.map((c) => view.button(c.label, 'u-btn s', c.click)));
-			if (large) return [head, h('div', { class: 'vb' }, picture, h('div', { class: 'vs' }, acts, settings, refresh, warns, comments))];
-			return [head, picture, acts, h('details', { class: 'inl', open: true }, h('summary', {}, '結合画像の設定'), settings, refresh), warns, comments];
+			if (large) return [head, h('div', { class: 'vb' }, picture, h('div', { class: 'vs' }, acts, nameLarge, settings, refresh, warns, comments))];
+			return [head, picture, acts, nameAt, h('details', { class: 'inl', open: true }, h('summary', {}, '結合画像の設定'), settings, refresh), warns, comments];
 		}
 
 		let overlay = null, offKey = null;
@@ -180,12 +207,14 @@
 		function close() {
 			open = false;
 			if (overlay) { overlay.remove(); overlay = null; }
+			if (name) nameAt.append(name.node);
 			if (offKey) { offKey(); offKey = null; }
 		}
 
 		function update(force) {
 			const list = model.stitches();
 			const state = list.length ? model.stitchState() : 'none';
+			if (name) { if (!name.node.parentNode) nameAt.append(name.node); name.sync(list.length > 0); }
 			const key = JSON.stringify([list.map((x) => [x.id, x.src, x.error, x.warnings, x.comments.map((c) => c.label)]), state, set, o.key ? o.key() : '', model.hasResult(), model.busy().busy, open]);
 			if (!force && box.umaKey === key) return;
 			box.umaKey = null;
@@ -205,6 +234,7 @@
 			}
 			overlay.textContent = '';
 			overlay.append(h('div', { class: 'vw', role: 'dialog', 'aria-label': '結合画像' }, [].concat.apply([], body(list, current(list), true))));
+			if (name) nameLarge.append(name.node);
 		}
 		return { update: update, open: openView, close: close };
 	};

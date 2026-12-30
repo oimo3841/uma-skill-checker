@@ -43,17 +43,13 @@
 		});
 		const listVideo = kit.listVideo(video, model, shell);
 		const drawSolo = UmaPc.exam.solo({ slots: soloSlots, frame: soloFrame, out: soloOut, side: soloSide }, model, shell);
-		/* 借りた動画の結合画像は、今のページの白い地を付けたまま来る。方眼紙の地が隠れないように外す */
-		document.head.append(h('style', { id: 'us-lent-style' }, '[data-pc-lent="set"][slot] [data-stitch-block]{background:none!important;border-color:transparent!important}'));
-		/* 本育成結果・因子選択の小さい画は、枠を描いたあとから src に入る。部品の見張りは src を見ていないので、ここで知らせる */
-		const pics = new MutationObserver(() => model.changed());
-		['skillres-wrap', 'fsel-wrap', 'stitch-result-content'].forEach((id) => { const el = document.getElementById(id); if (el) pics.observe(el, { subtree: true, attributes: true, attributeFilter: ['src'] }); });
 		const run = model.run;
 		model.run = async function (withStitch) {
 			await run(withStitch);
 			if (model.hasResult() && !model.errorText()) st.page = 'res';
 			update();
 		};
+		const dev = kit.devOutput(shell);   // 開発用ログ・切り出し画像のプレビュー（今の画面の欄を借りる）
 		const runBox = kit.runBox(foot, model);
 		/* 静止画の結合画像にも「色を付ける」を出す。開いて閉じるのは今のページの画面 */
 		const stitches = model.stitches;
@@ -105,7 +101,7 @@
 			const ids = skillIds(), who = model.readIndexes();
 			return g('resultSkillList')().map((name) => ({ name: name, id: ids[name] || null, vals: who.map((k) => g('starsFor')(k, name)) }));
 		}
-		const nameEl = (r) => (r.id ? kit.button(r.name, 'nm', null, { 'data-a': 'sk', 'data-v': r.id, 'data-src': 'f', title: r.name }) : h('span', { class: 'nm', title: r.name }, r.name));
+		const nameEl = (r) => (r.id ? kit.button(r.name, 'nm', null, { 'data-a': 'sk', 'data-v': r.id, 'data-sk': r.id, 'data-src': 'f' }) : h('span', { class: 'nm', title: r.name }, r.name));
 		const find = h('input', { class: 'u-input s', type: 'search', 'aria-label': 'スキル名で絞り込む', placeholder: 'スキル名で絞り込む…', oninput: (e) => { st.q = find.value; if (!e.isComposing) drawRows(); } });
 		find.addEventListener('compositionend', () => { st.q = find.value; drawRows(); });
 		function drawRows() {
@@ -201,7 +197,7 @@
 			const parts = listVideo(hold && list && v && !out);
 			if (UmaPc.form() !== shell.form) return;
 			drawSolo(hold && !list ? st.kind : 'list', v);
-			if (!st.open) return;
+			if (!st.open) { dev.sync(false); return; }
 			drawHead(busy);
 			panel.classList.toggle('z-r', zone() === 'r');
 			panel.classList.toggle('z-f', zone() === 'f');
@@ -225,7 +221,8 @@
 			conf.hidden = out || !list;
 			advBox.hidden = !list;
 			if (!out) kit.keyed(conf, settingsKey(), () => conf.append(h('b', {}, '結合画像の設定'), h('div', { class: 'opts2' }, settings())));
-			kit.keyed(advBox, String(st.adv), () => advBox.append(...[kit.button('高度な解析オプション ' + (st.adv ? '▴' : '▾'), 'imp-link', () => { st.adv = !st.adv; update(); }, { 'aria-expanded': String(st.adv) }), st.adv ? h('div', { class: 'imp-pop' }, advanced()) : null].filter(Boolean)));
+			kit.keyed(advBox, String(st.adv), () => advBox.append(...[kit.button('高度な解析オプション ' + (st.adv ? '▴' : '▾'), 'imp-link', () => { st.adv = !st.adv; update(); }, { 'aria-expanded': String(st.adv) }), st.adv ? h('div', { class: 'imp-pop' }, advanced(), dev.node) : null].filter(Boolean)));
+			dev.sync(list && st.adv);
 			if (!out) return;
 			res.hidden = !has;
 			if (has) g('wakeDeckSend')();   // 開き直して戻った結果は、これを呼ばないと登録したあとの帯が出ない（2回目からは何もしない）

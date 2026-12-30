@@ -655,7 +655,7 @@
 .us .imp-f .prog{width:460px}
 .us .imp-link{font-size:12px;font-weight:700;text-decoration:underline;white-space:nowrap}
 .us .imp-adv{position:relative}
-.us .imp-pop{position:absolute;left:0;bottom:calc(100% + 14px);display:flex;flex-direction:column;gap:6px;padding:10px 12px;white-space:nowrap;border:2px solid var(--color-ink);background:var(--color-surface);z-index:2}
+.us .imp-pop{position:absolute;left:0;bottom:calc(100% + 14px);display:flex;flex-direction:column;max-width:680px;max-height:60vh;overflow:auto;gap:6px;padding:10px 12px;white-space:nowrap;border:2px solid var(--color-ink);background:var(--color-surface);z-index:2}
 /* 登録したばかりの親 */
 .us .u-parent.fresh{box-shadow:inset 0 0 0 2px var(--zone-factor-line)}
 @media(max-width:1399px){.us .imp-conf{flex-direction:column;align-items:flex-start;gap:2px}.us .imp-f .u-btn.lg{padding:0 8px;font-size:12px}.us .imp-f .run .go{padding:0 10px;font-size:13px}.us .imp-f .prog{width:360px}}
