@@ -5,13 +5,13 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_DATA_VERSION = '2026-12-23a';
+	const DECK_ALPHA_DATA_VERSION = '2026-12-30a';
 	const me = document.currentScript;
 	const next = ((me && me.dataset.next) || '').split(/\s+/).filter(Boolean);
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
 
 	function build(j) {
-		const [master, ext, sf, genes, uma, nonSupport, rec, races, abbrev, eff] = j;
+		const [master, ext, sf, genes, uma, nonSupport, rec, races, abbrev, eff, order, setOrder] = j;
 		const extName = new Map();
 		for (const e of ext.entries || ext.skills || []) extName.set(e.id, e.name);
 		const skills = master.skills.map((s) => ({
@@ -36,6 +36,10 @@
 		return {
 			versions: { master: master.masterVersion, extended: ext.dataVersion, training: uma.dataVersion, genes: genes.dataVersion, scenarioFactors: sf.dataVersion, nonSupport: nonSupport.dataVersion, recommended: rec.dataVersion, races: races.dataVersion, abbrev: abbrev.dataVersion },
 			skills,
+			// 既定の並び（ゲームの因子画面の順）。独自ID の並び
+			displayOrder: order.entries.map((e) => String(e.id)),
+			// 並び替え「スキルセット順」。独自ID の並び
+			setOrder: setOrder.entries.map((e) => String(e.id)),
 			scenarioFactors: sf.entries.map((e) => ({ id: e.id, name: e.name })),
 			genes: genes.entries.map((e) => ({ id: e.id, name: e.name })),
 			costumes,
@@ -61,7 +65,7 @@
 	}
 	Promise.all([
 		'uma-skill-deck-skills.json', 'data/extended-skills.json', 'data/scenario-inheritance-factors.json', 'data/aptitude-genes.json',
-		'data/training-umamusume.json', 'data/non-support-skills.json', 'data/recommended-skills.json', 'data/upcoming-races.json', 'data/deck-alpha/uma-abbrev.json', 'data/skill-efficiency.json',
+		'data/training-umamusume.json', 'data/non-support-skills.json', 'data/recommended-skills.json', 'data/upcoming-races.json', 'data/deck-alpha/uma-abbrev.json', 'data/skill-efficiency.json', 'data/skill-display-order.json', 'data/skillset-order.json',
 	].map(get)).then((j) => {
 		window.DECK_ALPHA_DATA = build(j);
 		window.DECK_ALPHA_DATA.loaderVersion = DECK_ALPHA_DATA_VERSION;

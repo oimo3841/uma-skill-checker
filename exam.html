@@ -66,7 +66,7 @@
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
 	<script src="js/factor-select-panel.js?v=2026-12-29a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-29a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-30a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -82,7 +82,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-30g"></script>
+	<script src="js/update-log.js?v=2026-12-30h"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30a"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-30a"></script>
@@ -2505,8 +2505,7 @@
 		 * ------------------------------------------------------------ */
 		// ①の「一覧を確認する」の表示の並び（スキルの既定の並び＝ゲーム内の並び）。
 		// 正本は data/skill-display-order.json。exam は core を読まず file:// でも動く決まりなので、一覧に出る名前（137種・広げる5種・
-		// シナリオ因子・遺伝子）をこの順で埋め込む。食い違いは test:norm が見張る。**この並びを使うのは一覧の表示だけ**
-		// （コピー・②の表・結合画像・sp70緑・緑59種は、EXAM_SKILL_LIST などの並び）。
+		// シナリオ因子・遺伝子）をこの順で埋め込む。食い違いは test:norm が見張る。一覧の表示と、「対象を広げる」の並び（scopeBaseNames）が使う。
 		const EXAM_REGISTRY_DISPLAY_ORDER = [
 			'右回り〇', '左回り〇', '東京レース場〇', '中山レース場〇', '阪神レース場〇', '京都レース場〇',
 			'中京レース場〇', '札幌レース場〇', '函館レース場〇', '福島レース場〇', '新潟レース場〇', '小倉レース場〇',
@@ -2684,14 +2683,14 @@
 		const APTITUDE_GENES = [
 			'芝の遺伝子',
 			'ダートの遺伝子',
-			'逃げの遺伝子',
-			'先行の遺伝子',
-			'差しの遺伝子',
-			'追込の遺伝子',
 			'短距離の遺伝子',
 			'マイルの遺伝子',
 			'中距離の遺伝子',
-			'長距離の遺伝子'
+			'長距離の遺伝子',
+			'逃げの遺伝子',
+			'先行の遺伝子',
+			'差しの遺伝子',
+			'追込の遺伝子'
 		];
 
 		// 遺伝子かどうか（正規化後の文字列で判定する）。白スキルのIDは持たない。
@@ -3003,7 +3002,7 @@
 		// 軸1を反映した基準リスト（名前）
 		function scopeBaseNames(mode) {
 			const m = mode || targetScopeMode;
-			if (m === 'expanded') return EXAM_SKILL_NAMES.concat(EXPANDED_EXTRA_SKILL_NAMES);
+			if (m === 'expanded') return EXAM_SKILL_NAMES.concat(EXPANDED_EXTRA_SKILL_NAMES).sort((a, b) => EXAM_REGISTRY_DISPLAY_POS.get(a) - EXAM_REGISTRY_DISPLAY_POS.get(b));
 			if (m === 'curated') return EXAM_SKILL_NAMES.filter(n => !CURATED_EXCLUDED_ID_SET.has(examSkillId(n)));
 			// 'efficiency'（効率で選ぶ）も137種を返す。判定結果の表と「★の数をコピー」は137種の並びのまま変えないため
 			// （効率の対象の照合は拡張モードの辞書で別に行う。effPersonItems）
@@ -3195,6 +3194,8 @@
 			});
 			if (targetScopeMode === 'expanded') {
 				EXPANDED_EXTRA_SKILL_NAMES.forEach(name => rows.push({ name: name, state: 'scopeAdded', milli: effOfSkillName(name), group: 'skill' }));
+				// 足した5種も因子画面の順の位置に入れる（スキル名のコピーの並びを、判定結果の表・★の数のコピーとそろえる）
+				rows.splice(0, rows.length, ...registryDisplayOrder(rows));
 			}
 			activeScenarioFactors().forEach(name => rows.push({ name: name, state: 'normal', group: 'factor' }));
 			activeAptitudeGenes().forEach(name => rows.push({ name: name, state: 'normal', group: 'gene' }));
@@ -5232,6 +5233,21 @@
 				</tr>`;
 			};
 
+			const colCount = used.length + (showTotal ? 2 : 1);
+			const head = title => `<tr class="race-head"><td colspan="${colCount}">${title}</td></tr>`;
+			// 並びはゲームの因子画面の順：レース因子 → スキル・シナリオ因子・遺伝子 → その他因子。
+			// レース因子・その他因子は、表に出している列の誰かが持っている因子だけ（だから「全員未検出」では出ない）
+			let factorCountText = '';
+			const addFactorRows = (title, names, on) => {
+				const rows = currentFilter === 'not-found' ? [] : resultRaceRows(used, names, on).filter(r => !query || skillFilterKey(r.name).includes(query));
+				if (!rows.length) return false;
+				tableHtml += head(title);
+				rows.forEach(r => addRow(r.name, r.vals, ' race-row'));
+				factorCountText += '＋' + title + rows.length + '種';
+				return true;
+			};
+			const raceShown = addFactorRows('レース因子', RACE_FACTORS, raceFactorsOn);
+			const beforeSkills = tableHtml.length;
 			shownSkills.forEach(skill => {
 				const vals = used.map(p => starsFor(p, skill));
 				const anyFound = vals.some(v => v !== undefined);
@@ -5243,17 +5259,9 @@
 				matchCount++;
 				addRow(skill, vals);
 			});
-
-			const colCount = used.length + (showTotal ? 2 : 1);
-			// いちばん下の「レース因子」「その他因子」。表に出している列の誰かが持っている因子だけ（だから「全員未検出」では出ない）
-			let factorCountText = '';
-			[['レース因子', RACE_FACTORS, raceFactorsOn], ['その他因子', OTHER_FACTORS, otherFactorsOn]].forEach(([title, names, on]) => {
-				const rows = currentFilter === 'not-found' ? [] : resultRaceRows(used, names, on).filter(r => !query || skillFilterKey(r.name).includes(query));
-				if (!rows.length) return;
-				tableHtml += `<tr class="race-head"><td colspan="${colCount}">${title}</td></tr>`;
-				rows.forEach(r => addRow(r.name, r.vals, ' race-row'));
-				factorCountText += '＋' + title + rows.length + '種';
-			});
+			// レース因子の見出しの下にスキルが続くと区切りが分からないので、そのときだけ「スキル」の見出しを入れる
+			if (raceShown && tableHtml.length > beforeSkills) tableHtml = tableHtml.slice(0, beforeSkills) + head('スキル') + tableHtml.slice(beforeSkills);
+			addFactorRows('その他因子', OTHER_FACTORS, otherFactorsOn);
 			if (!tableHtml) {
 				tableHtml = `<tr><td colspan="${colCount}" class="text-center py-6 text-slate-400 text-xs">該当するスキルが見つかりません</td></tr>`;
 			}
@@ -5931,7 +5939,7 @@
 			return scoreNames;
 		}
 
-		// 1人分の因子。固有の右隣、あとは読んだ順。緑因子（継承固有）は貼り付けの対象外なので入れない。stars が数でないものは★が読めなかった因子
+		// 1人分の因子。固有の右隣、あとはゲームの因子画面の順（factorScreenSort）。緑因子（継承固有）は貼り付けの対象外なので入れない。stars が数でないものは★が読めなかった因子
 		function scorePersonFactors(p) {
 			const usual = personResults[p], lines = personLines[p] || [];
 			const top = personMelop[p] && personMelop[p].top;
@@ -5954,7 +5962,28 @@
 			});
 			matchRaceRest(allLines, [usual, all], melopSheet, RACE_AND_OTHER_FACTORS.filter(n => !melopSheet.rowByDictName[n]).concat(scoreNames.extra))
 				.forEach(f => add(f.name, f.stars, firstAt(f.indexes, allLines)));
-			return Array.from(found.values()).sort((a, b) => a.at - b.at);
+			return factorScreenSort(Array.from(found.values()).sort((a, b) => a.at - b.at));
+		}
+
+		// ゲームの因子画面の順：レース因子 → 並びのデータの順（スキル → シナリオ因子 → 遺伝子 → 目覚め）→ その他因子。
+		// 順の分からない因子（並びのデータに無い名前）は、読んだ順で直前の因子のうしろに置く。list は読んだ順で受け取る
+		function factorScreenSort(list) {
+			// 名前は「〇」「○」の違いがあるので、そろえて引く
+			const rowByNorm = new Map(Object.keys(melopSheet.rowByDictName).map(n => [normalizeText(n), melopSheet.rowByDictName[n]]));
+			const rankOf = name => {
+				const race = RACE_FACTORS.indexOf(name);
+				if (race !== -1) return [0, race];
+				const other = OTHER_FACTORS.indexOf(name);
+				if (other !== -1) return [2, other];
+				const row = melopSheet.rowByDictName[name] || rowByNorm.get(normalizeText(name));
+				const pos = row && row.id !== undefined && skillOrderPosById ? skillOrderPosById.get(String(row.id)) : undefined;
+				return pos === undefined ? null : [1, pos];
+			};
+			let prev = [-1, 0];
+			return list.map((f, i) => {
+				prev = rankOf(f.name) || prev;
+				return { f: f, i: i, r: prev };
+			}).sort((a, b) => (a.r[0] - b.r[0]) || (a.r[1] - b.r[1]) || (a.i - b.i)).map(x => x.f);
 		}
 
 		// セット（0＝親A・1＝親B）の並びから、貼り付ける文字列と、入れなかった因子を作る

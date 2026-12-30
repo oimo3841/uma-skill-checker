@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-30a';
+	const DECK_ALPHA_JS_VERSION = '2026-12-30b';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -202,6 +202,7 @@
 		if (S.rs === 'few') { const pool = isExam() ? S.doc.parents.filter((p) => (p.sets || []).includes('exam')) : S.doc.parents.filter((p) => K.inNoneList(p) || (p.sets || []).some((x) => x !== 'exam')); const c = (s) => pool.reduce((n, p) => n + (M.famHas(p, s.id) ? 1 : 0), 0); const cc = new Map(rows.map((s) => [s.id, c(s)])); rows.sort((a, b) => cc.get(a.id) - cc.get(b.id) || a.order - b.order); }
 		else if (S.rs === 'max') { const mx = new Map(rows.map((s) => [s.id, rowMaxOf(ps, s.id)])); rows.sort((a, b) => mx.get(b.id) - mx.get(a.id) || a.order - b.order); }
 		else if (S.rs === 'eff') { const ef = (s) => K.EFF[s.id] == null ? -1 : K.EFF[s.id]; rows.sort((a, b) => ef(b) - ef(a) || a.order - b.order); }
+		else if (S.rs === 'set') { rows.sort((a, b) => K.setPos(a.id) - K.setPos(b.id) || a.order - b.order); }
 		else if (S.rs === 'cat') { const o = { scenario: 0, outside: 1, factor: 2, other: 3 }; rows.sort((a, b) => o[a.cat] - o[b.cat] || a.order - b.order); }
 		return rows;
 	}
@@ -236,7 +237,7 @@
 		const sel = $('#rs');
 		if (sel.dataset.mode !== S.mode) {
 			sel.dataset.mode = S.mode;
-			const rs = [['def', '既定（ゲーム内）'], ['few', '所持率の低いスキル順'], ['max', '★数の大きい順'], isExam() ? ['eff', '効率の高い順'] : ['cat', '分類ごと']];
+			const rs = [['def', '既定（ゲーム内）'], ['few', '所持率の低いスキル順'], ['max', '★数の大きい順'], isExam() ? ['eff', '効率の高い順'] : ['cat', '分類ごと'], ['set', 'スキルセット順']];
 			sel.innerHTML = rs.map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join('');
 		}
 		$('#colMax').setAttribute('aria-pressed', S.settings.colMax ? 'true' : 'false');
@@ -945,7 +946,7 @@
 	const FRESH = () => ({ A: null, B: null, rs: 'def', cs: 'def', pf: { style: new Set(), owner: new Set() }, sf: { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }, onlyMiss: false, six: false, pane: null });
 	const memo = {};
 	/* 表ごとに覚えるもののうち、開き直しても残すもの（引き出しの開け閉めは残さない） */
-	const RS_OF = { star: ['def', 'few', 'max', 'cat'], exam: ['def', 'few', 'max', 'eff'] };
+	const RS_OF = { star: ['def', 'few', 'max', 'cat', 'set'], exam: ['def', 'few', 'max', 'eff', 'set'] };
 	const viewOf = (o) => ({ A: o.A, B: o.B, rs: o.rs, cs: o.cs, onlyMiss: o.onlyMiss, six: o.six, pf: { style: [...o.pf.style], owner: [...o.pf.owner] }, sf: { list: o.sf.list, cat: [...o.sf.cat], dist: [...o.sf.dist], style: [...o.sf.style], q: o.sf.q } });
 	/** 保存してある形を読む。いない親・知らない値は捨てる */
 	function readView(v, mode) {

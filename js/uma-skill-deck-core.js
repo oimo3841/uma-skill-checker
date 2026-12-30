@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30a';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30b';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -55,7 +55,7 @@
 	 */
 	const DATA_JSON_VERSIONS = {
 		'data/scenario-inheritance-factors.json': '2026-10-26b',
-		'data/aptitude-genes.json': '2026-09-19a',
+		'data/aptitude-genes.json': '2026-12-30a',
 		'data/extended-skills.json': '2026-12-28b',
 		// 「条件で検索」の母集団に入れる拡張スキルの id の一覧。拡張スキルと同じ経路（loadExtraCatalog）で読む
 		'data/searchable-extended-ids.json': '2026-12-28b',
@@ -103,7 +103,9 @@
 		'data/race-rule-skills.json': '2026-12-30a',
 		// スキルの既定の並び（ゲーム内の並び）。entries の順がそのまま既定の並び。
 		// loadMasterSkills が収録スキルデータと一緒に読み、compareGameOrder が使う。exam は読まない（埋め込みの順で持つ）
-		'data/skill-display-order.json': '2026-12-28b'
+		'data/skill-display-order.json': '2026-12-28b',
+		// Deck の並び替え「スキルセット順」。Deck は js/deck-alpha-data.js が読む（core は読まない）
+		'data/skillset-order.json': '2026-12-30a'
 	};
 
 	/** URL にクエリを1つ足す（既にクエリが付いていれば `&` でつなぐ）。 */
@@ -620,14 +622,14 @@
 		geneFactor: [
 			{ id: 'ap-turf', name: '芝の遺伝子' },
 			{ id: 'ap-dirt', name: 'ダートの遺伝子' },
-			{ id: 'ap-nige', name: '逃げの遺伝子' },
-			{ id: 'ap-senko', name: '先行の遺伝子' },
-			{ id: 'ap-sashi', name: '差しの遺伝子' },
-			{ id: 'ap-oikomi', name: '追込の遺伝子' },
 			{ id: 'ap-short', name: '短距離の遺伝子' },
 			{ id: 'ap-mile', name: 'マイルの遺伝子' },
 			{ id: 'ap-medium', name: '中距離の遺伝子' },
-			{ id: 'ap-long', name: '長距離の遺伝子' }
+			{ id: 'ap-long', name: '長距離の遺伝子' },
+			{ id: 'ap-nige', name: '逃げの遺伝子' },
+			{ id: 'ap-senko', name: '先行の遺伝子' },
+			{ id: 'ap-sashi', name: '差しの遺伝子' },
+			{ id: 'ap-oikomi', name: '追込の遺伝子' }
 		]
 	};
 

@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2026-12-29a';
+	const DECK_ALPHA_CORE_VERSION = '2026-12-30a';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;
@@ -53,6 +53,12 @@
 		SK.set(s.id, { id: s.id, name: s.name, dist: s.dist, style: s.style, surface: s.surface, cat, phase: phaseOf(s.phase), order: i });
 	});
 	D.scenarioFactors.forEach((f, i) => SK.set(f.id, { id: f.id, name: f.name, dist: [], style: [], surface: [], cat: 'factor', phase: 3, order: 10000 + i }));
+	// 既定の並びはゲームの因子画面の順。並びのデータに無いものは、そのうしろに上で入れた順
+	const DISPLAY_POS = new Map((D.displayOrder || []).map((id, i) => [id, i]));
+	SK.forEach((s) => { s.order = DISPLAY_POS.has(String(s.id)) ? DISPLAY_POS.get(String(s.id)) : 100000 + s.order; });
+	// 並び替え「スキルセット順」の位置。一覧に無いものは後ろ（そのうしろどうしは既定の並び）
+	const SET_POS = new Map((D.setOrder || []).map((id, i) => [id, i]));
+	function setPos(id) { const p = SET_POS.get(String(id)); return p === undefined ? SET_POS.size : p; }
 	const GENES = new Map(D.genes.map((g) => [g.id, g]));
 	const COS = new Map(D.costumes.map((c) => [c.id, c]));
 	const UNIQ = new Map(); // 固有スキル名 → 衣装 id
@@ -442,5 +448,5 @@
 
 	window.DeckAlpha = { VERSION: DECK_ALPHA_CORE_VERSION, D, SK, GENES, COS, UNIQ, RACES, BLUE, RED, DIST, STYLE, SURF, CAT, PHASE, GENE_KEY, ARC, ARC_ORDER, POS, skill, costume, fullName, charaName, shortName, uniqName, starText, blueText, redText,
 		raceDateText, raceShortText, activeRaces, setCond, setName, setShort, newRaceSet, newArcSet, newNoneList, newNoRaceList, newExamList, inNoneList, defaultList, EFF: D.efficiency, sendsKind, addSend, oldOnly, archiveEnded, findSet, orderedSets, setListHtml,
-		store, DEFAULT_SETTINGS, emptyDoc, assemble, makeModel, emptyPlan, planFull, planMatch, findPairs, recommendB, matchCandidates, UNDO_KEY, REV_KEY, bumpRev, lastUndo, undoLast, checkReasons, docHead, buildExport, exportFileName, parseImport, migrate1to2, daysSince, dependents, removeParent, isDark, applyTheme, esc };
+		store, DEFAULT_SETTINGS, emptyDoc, assemble, makeModel, emptyPlan, planFull, planMatch, findPairs, recommendB, matchCandidates, UNDO_KEY, REV_KEY, bumpRev, lastUndo, undoLast, checkReasons, docHead, buildExport, exportFileName, parseImport, migrate1to2, daysSince, dependents, removeParent, isDark, applyTheme, esc, setPos };
 })();
