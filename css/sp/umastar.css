@@ -177,19 +177,6 @@ label.us-view{height:32px;padding:0 7px;border:1px solid var(--color-line);backg
 .us-tabs .u-seg button{flex:1;text-align:center}
 
 .us-note{margin:6px 0;font-size:12.5px;line-height:1.5}
-.us-info{min-width:32px;min-height:32px;color:var(--color-subink)}
-.us-soon{font-size:11px;font-weight:400;color:var(--color-subink)}
-.us-fev{margin-top:10px}
-.us-fev .u-choice button{width:100%}
-.us-sn{display:inline-block;padding:0 3px;border-radius:3px}
-.us-gold{background:var(--row-gold-bg)}
-.us-evo{background:var(--row-evo-fill,var(--row-evo-bg))}
-.us-auto{font-size:11px;font-weight:400;color:var(--color-subink)}
-.us-cond{margin:2px 0 4px;font-size:12px;line-height:1.5;color:var(--color-subink)}
-.us-ng{font-style:normal;color:var(--color-short)}
-.us-guide{display:block;max-width:100%;max-height:40vh;margin:0 auto 8px}
-.us-cut{display:block;height:32px;max-width:100%}
-.us-wide{width:100%;min-height:44px}
 .us-q.t-heal .nm b,.us-sn.t-heal{color:var(--sp-name-heal)}
 .us-q.t-passive .nm b,.us-sn.t-passive{color:var(--sp-name-passive)}
 .us-q.t-debuff .nm b,.us-sn.t-debuff{color:var(--sp-name-debuff)}

@@ -74,27 +74,27 @@ try {
 	if (hasNote) { await click('.us-tl [data-a="note"]'); check((await popText()).length > 10, '「注意」を押すと知らせが読める', await popText()); await shot('390-note'); await back(); }
 	else console.log('[--] いまの編成には知らせが無い');
 	await click('.us-mh[data-a="uma"], .us-mh[data-a="mem"], .us-mh[aria-label^="育成ウマ娘"]');
-	if (await S('#us-pan .us-info').count()) { await click('#us-pan .us-info'); check(/★3・覚醒レベル最大として扱います/.test(await S('#toast').innerText()), '育成ウマ娘の欄の「？」で扱いが分かる'); await back(); }
-	else check(false, '育成ウマ娘の欄に「？」がある');
+	check(/★3・覚醒レベル最大として扱います/.test(await popText()), '育成ウマ娘の欄で扱いが分かる');
+	await back();
 
 	/* ---- まとめて選ぶ・進化・条件で検索（T476） ---- */
-	const unsel = await S('.us-tl [data-a="ncl"][data-v="maybe"]').first().innerText();
-	await click('.us-tl [data-a="ncl"][data-v="maybe"]');
+	const unsel = await S('.us-tl [data-a="pick"]').first().innerText();
+	await click('.us-tl [data-a="pick"]');
 	await rest(600);
 	const nEv = await S('#us-pan .u-choice').count();
-	check(nEv > 3, `「${unsel}」を押すと、編成全部のイベントが1つの一覧に並ぶ（${nEv}件）`);
-	check(/選択肢1/.test(await popText()), '選択肢に番号が付く');
+	check(nEv > 3, `「${unsel}」を押すと、編成の未選択が1つの一覧に並ぶ（${nEv}件）`);
+	check(await S('#us-pan .pk-n').count() > 0, '選択肢に番号が付く');
 	await shot('390-batch');
-	const radios = S('#us-pan .u-choice:not(:has(.us-auto)) [data-a="evc"][aria-checked="false"]');
-	const key = await radios.first().getAttribute('data-k');
-	await radios.first().click();
+	const first = S('#us-pan [data-a="pkset"][aria-checked="false"]').first();
+	const key = await first.getAttribute('data-k');
+	await first.click();
 	await rest(600);
-	const on = `#us-pan [data-a="evc"][data-k="${key}"][aria-checked="true"]`;
-	check(await S(on).count() === 1, '一覧の中で選べる');
-	await click(on);
+	check(await S(`#us-pan [data-a="pkopen"][data-k="${key}"]`).count() === 1, '一覧の中で選べて、1行にたたまれる');
+	await click(`#us-pan [data-a="pkopen"][data-k="${key}"]`);
+	await click(`#us-pan [data-a="pkset"][data-k="${key}"][aria-checked="true"]`);
 	await rest(600);
-	check(await S(on).count() === 0, 'もう一度押すと未選択に戻る', await page.evaluate((k) => { const e = UmaPc.bridge.roster && UmaSkillDeckCore.screen.rosterSkillResultOf; return { key: k, pressed: [...UmaPc.shells.sp.root.querySelectorAll('#us-pan [data-k="' + k + '"]')].map((b) => [b.dataset.v, b.getAttribute('aria-checked'), b.parentElement.querySelector('h4').textContent]) }; }, key));
-	const colored = await S('#us-pan .us-gold').count();
+	check(await S(`#us-pan [data-a="pkset"][data-k="${key}"][aria-checked="true"]`).count() === 0 && await S(`#us-pan [data-a="pkset"][data-k="${key}"]`).count() > 0, 'もう一度押すと未選択に戻る');
+	const colored = await S('#us-pan .k-gold').count();
 	check(colored > 0, `金スキルの名前に色が付く（${colored}か所）`);
 	await back();
 	await click(`.us-mh[data-a="card"][data-v="${bang[0]}"]`);
@@ -105,7 +105,7 @@ try {
 		await S('[data-a="evo"]').first().click();
 		await rest(1200);
 		const t = await popText();
-		check(/進化スキル \d+／\d+/.test(t) && await S('#us-pan [data-a="evp"], #us-pan [data-a="evq"]').count() > 0, '進化の欄に選ぶ所が出る', t.slice(0, 200));
+		check(/進化スキル \d+／\d+/.test(t) && await S('#us-pan [data-a="evs"], #us-pan [data-a="evb"]').count() > 0, '進化の欄に選ぶ所が出る', t.slice(0, 200));
 		await shot('390-evo');
 		await back();
 	} else check(false, '進化のボタンが押せる');
@@ -115,7 +115,7 @@ try {
 	await page.evaluate(() => { for (const e of UmaSkillDeckCore.getTrainingSources().supportCard.entries) e.releaseAt = '2099-01-02T12:00:00+09:00'; });
 	await S('#us-q').fill('ラ');
 	await rest(500);
-	const marks = await S('#us-list .us-soon').allInnerTexts();
+	const marks = await S('#us-list .soon').allInnerTexts();
 	check(marks.length > 0 && marks.every((t) => t === '1/2〜'), '実装前のカードに日付の印が付く', marks.slice(0, 3));
 	await shot('390-soon');
 	await page.evaluate(() => { for (const e of UmaSkillDeckCore.getTrainingSources().supportCard.entries) delete e.releaseAt; });
@@ -154,21 +154,21 @@ try {
 	if (await S('#us-pan').count()) await back();
 	await click('.us-mh[data-a="fcard"][data-v="0"]');
 	await rest(500);
-	check(await S('#us-pan .us-fev .u-choice').count() > 0, '因子周回のサポカを押すと、イベントと選択肢・レベルが出る');
+	check(await S('#us-pan .u-choice').count() > 0 && /得られるスキル/.test(await popText()), '因子周回のサポカを押すと、イベントと選択肢・レベルが出る');
 	await shot('390-fcard');
 	await back();
 	await click('[data-a="add"]');
 	check(await S('[data-a="impset"]').isEnabled(), '「スクショで追加」が押せる');
 	await click('[data-a="impset"]');
-	check(await S('#us-pan .us-guide').isVisible(), '撮る画面の見本が出る');
+	check(await S('#pop .sh-guide').isVisible(), '撮る画面の見本が出る');
 	await shot('390-shot-guide');
 	const before = await page.evaluate(() => (UmaPc.bridge.sets.getCurrent().set.skillIds || []).length);
-	const [chooser] = await Promise.all([page.waitForEvent('filechooser'), S('[data-a="shotpick"]').click()]);
+	const [chooser] = await Promise.all([page.waitForEvent('filechooser'), S('#pop [data-a="sh-file"]').click()]);
 	await chooser.setFiles('img/skillset-guide-2026-09-14.webp');
-	await S('#us-pan [data-a="hadd"]').waitFor({ timeout: 180000 });
+	await S('#us-pan [data-a="sh-add"]').waitFor({ timeout: 180000 });
 	await rest(500);
 	await shot('390-shot-result');
-	await click('#us-pan [data-a="hadd"]');
+	await click('#us-pan [data-a="sh-add"]');
 	await rest(900);
 	const after = await page.evaluate(() => (UmaPc.bridge.sets.getCurrent().set.skillIds || []).length);
 	check(after > before, `スクショで読んだスキルが因子周回に入る（${before}→${after}種）`);
@@ -176,18 +176,17 @@ try {
 
 	/* 条件で検索 */
 	await click('[data-a="add"]');
-	await click('[data-a="cond"]');
-	await rest(1000);
-	check(await S('#us-pan [data-a="cax"]').count() > 5, '「条件で検索」の欄が出る');
-	await S('#us-pan [data-a="cax"]').filter({ hasText: /^中盤$/ }).first().click().catch(() => S('#us-pan [data-a="cax"]').first().click());
+	await rest(1200);
+	check(await S('#us-pan [data-a="cax"]').count() > 3, '「スキルを足す」の欄に条件の絞り込みが出る');
+	await click('#us-pan [data-a="cax"]');
+	await click('#us-pan [data-a="cfo"]');
 	await rest(500);
 	const before0 = await page.evaluate(() => (UmaPc.bridge.sets.getCurrent().set.skillIds || []).length);
-	await click('#us-pan [data-a="cpick"]:not([disabled])');
 	await shot('390-cond');
-	await click('#us-pan [data-a="cadd"]');
+	await click('#us-pan [data-a="addall"]');
 	await rest(600);
 	const after0 = await page.evaluate(() => (UmaPc.bridge.sets.getCurrent().set.skillIds || []).length);
-	check(after0 === before0 + 1, `条件で検索から追加できる（${before0}→${after0}種）`);
+	check(after0 > before0, `条件で検索してまとめて追加できる（${before0}→${after0}種）`);
 	if (await S('#us-pan').count()) await back();
 
 	/* ---- ③：辞書・色を付ける・スキルの説明 ---- */

@@ -121,22 +121,6 @@
 		const b = T.bridge.roster.ops.ptBreakdown();
 		return h + ((b && b.lines) || []).map(line).join('');
 	}
-	/** 因子周回のサポカのイベント（どの選択肢で、どのレベルで得られるか。見るだけ） */
-	function cardEvents(id) {
-		const res = T.X.rosterSkillResultOf(Object.assign(JSON.parse(JSON.stringify(T.roster)), { cardIds: [id], umaId: null, eventChoices: {} }));
-		const mem = (res.members.find((m) => m.kind === 'card' && m.label) || {}).key;
-		const list = res.events.filter((e) => e.memberKey === mem).map((e) => `<div class="u-choice"><h4><span>${T.Panel.evName(e)}</span></h4>${e.choices.map((o) => T.Panel.radio('', '', o.index, false, T.Panel.skills(o.skills), true)).join('')}</div>`).join('');
-		return list ? '<div class="us-fev"><div class="u-subtitle">イベント</div>' + list + '</div>' : '';
-	}
-	/** 実装前のカードの日付の印（「12/28〜」） */
-	const soonMark = (c) => { const m = c && /^\d{4}-(\d{2})-(\d{2})T[\d:]+\+09:00$/.exec(c.releaseAt || ''); return m && Date.now() < Date.parse(c.releaseAt) ? Number(m[1]) + '/' + Number(m[2]) + '〜' : ''; };
-	function markSoon() {
-		popBox().querySelectorAll('[data-a="setc"]').forEach((b) => {
-			const s = soonMark(T.card(b.dataset.v)), tx = b.querySelector('.tx b');
-			if (s && tx && !tx.querySelector('.us-soon')) tx.insertAdjacentHTML('beforeend', ` <span class="us-soon">${s}</span>`);
-		});
-	}
-
 	/** 入れ替えたときの合計の差。入れられないときは理由の短い文 */
 	function swapDiff(o) {
 		const r = JSON.parse(JSON.stringify(T.roster)), core = T.core;
@@ -180,8 +164,8 @@
 		const D = T.D;
 		if (T.U.step === 2) { const n = unfitIds().length; return n ? btn('ncl', `効かない ${n}`, ' data-v="pbad"') : ''; }
 		const off = D.rows.filter((r) => r.off).length, n = notes().length;
-		const un = T.Ev.count();
-		return (un ? btn('ncl', `未選択 ${un}`, ' data-v="maybe"') : '') + (D.evoPlan && D.evoPlan.b.alert ? btn('evo', '進化を確認 !') : '') + [['maybe', '選び方しだい', D.maybe.length], ['bad', '効かない', D.bad.length], ['offl', '取得しない', off]].filter((x) => x[2]).map((x) => btn('ncl', `${x[1]} ${x[2]}`, ` data-v="${x[0]}"`)).join('') + (n ? btn('note', `注意 ${n}`) : '');
+		const un = T.openEvents().length;
+		return (un ? btn('pick', `未選択 ${un}`) : '') + (D.evoPlan && D.evoPlan.b.alert ? btn('evo', '進化を確認 !') : '') + [['maybe', '選び方しだい', D.maybe.length], ['bad', '効かない', D.bad.length], ['offl', '取得しない', off]].filter((x) => x[2]).map((x) => btn('ncl', `${x[1]} ${x[2]}`, ` data-v="${x[0]}"`)).join('') + (n ? btn('note', `注意 ${n}`) : '');
 	}
 	/** 本育成・因子周回の道具。低い画面では、同じ中身を「⋯」の中に出す */
 	function toolsHtml() {
@@ -207,7 +191,7 @@
 
 	const twoLines = (name) => { const n = (name || '').replace(/[・＝ ]/g, ''); return esc(n.slice(0, 3)) + '<br>' + esc(n.slice(3, 6)); };
 	const typeIcon = (t) => UmaPc.umastar.typeImg(t);
-	const openCount = (k) => T.D.res.events.filter((e) => e.memberKey === k && e.pending).length;
+	const openCount = (k) => T.openEvents().filter((x) => x.m === k).length;
 	const bang = (k) => (openCount(k) ? `<i class="us-bang" title="未選択 ${openCount(k)}件">!</i>` : '');
 	const memCount = (k) => T.D.rows.filter((r) => r.m[k] === 1 && !r.off && !r.child).length;
 	draw.lineup = function () {
@@ -322,11 +306,23 @@
 			card(b) { const i = +val(b); T.open({ t: 'card', i: i, list: openCount(i + 1) ? 0 : U.last || 0 }); },
 			note() { pop('注意', notes().map((s) => `<p class="us-note">${s}</p>`).join(''), 'r'); },
 			uinfo() { T.toast('★3・覚醒レベル最大として扱います。'); },
-			impset() { A.shotadd(); },
 			fcard(b) { T.open({ t: 'fcard', i: +val(b) }); },
-			mem() { T.open({ t: 'mem' }); }, evo() { popHide(); T.open({ t: 'evo' }); }, add() { T.open({ t: 'add' }); },
+			mem() { T.open({ t: 'mem' }); }, evo() { popHide(); T.open({ t: 'evo' }); R.markEvoSeen(); }, add() { T.open({ t: 'add' }); T.condOpen(); },
+			/* 「未選択」の一覧（中身は共用の欄） */
+			pick() { popHide(); T.open({ t: 'pick' }); }, pkopen(b) { U.panel.open.add(b.dataset.k); T.Panel.draw(); },
+			pkset(b) {
+				const p = U.panel, k = b.dataset.k, x = p.all.find((q) => q.key === k), was = b.getAttribute('aria-checked') === 'true';
+				p.open.delete(k);
+				if (x.ac) { if (val(b) === '' && !was) p.done.add(k); else p.done.delete(k); R.setAcquirePick(k, val(b) === '' || was ? null : +val(b)); } else R.setEventChoice(k, was ? null : +val(b), { undo: true });
+				soon();
+			},
+			evb(b) { const o = {}, on = b.getAttribute('aria-checked') === 'true'; T.D.evoPlan.b.entries.forEach((e) => { o[e.baseId] = e.baseId === b.dataset.k ? (on ? 'none' : val(b)) : e.choice === 'invalid' ? 'none' : e.choice; }); if (R.evoSetChoices(o, { undo: true }) === false) warn((R.evoView().b.entries.find((e) => String(e.baseId) === b.dataset.k) || {}).reason); },
+			/* 条件で検索 */
+			cax(b) { U.cax = U.cax === val(b) ? null : val(b); T.Panel.draw(); }, cfo(b) { T.condSet((x) => x.set(U.cax, val(b), b.getAttribute('aria-pressed') !== 'true')); },
+			clow() { T.condSet((x, k) => x.setLow(!k.v.low.on)); }, cpos() { T.condSet((x, k) => x.setPosition(!k.v.position.on)); }, cfx() { T.condSet((x) => x.clear()); },
+			addall() { S.addFound('filter', T.addable()); T.added(); soon(); },
 			ncl(b) {
-				if (val(b) === 'maybe') { popHide(); T.open({ t: 'batch' }); return; }
+				if (val(b) === 'maybe') { popHide(); T.open({ t: 'pick' }); return; }
 				if (val(b) !== 'pbad') { popHide(); T.open({ t: 'ncl', v: val(b) }); return; }
 				pop('このレースで効かない', unfitIds().map((id) => `<div class="u-listitem"><span class="tx"><b>${esc(T.nameOf(id))}</b></span><button type="button" class="u-btn s" data-a="plan" data-v="${id}">因子周回から外す</button></div>`).join(''), 'f');
 			},
@@ -407,10 +403,9 @@
 	const press = (box) => (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && box.contains(b) && A[b.dataset.a]) A[b.dataset.a](b, e, box); };
 	function wire(box) {
 		box.addEventListener('click', press(box));
-		box.addEventListener('input', (e) => { const k = e.target.dataset.c; if (k === 'q') { T.U.q = e.target.value; T.U.lim = 40; T.Panel.list(); } else if (Out.input[k]) Out.input[k](e.target, box); });
+		box.addEventListener('input', (e) => { const k = e.target.dataset.c; if (k === 'q') { T.U.q = e.target.value; T.U.lim = 40; T.Panel.list(); } else if (k === 'dist') T.condDist(e.target.value); else if (Out.input[k]) Out.input[k](e.target, box); else if (T.Shots.input[k]) T.Shots.input[k](e.target, box); });
 		box.addEventListener('change', (e) => {
 			const k = e.target.dataset.c, v = e.target.value;
-			T.Ex.change(e);
 			if (k === 'distance' || k === 'surface' || k === 'style') T.bridge.roster.ops.setFilter(k, v, { undo: true });
 			else if (k === 'view') { UmaPc.prefs.set('umastar.view', v); stale = true; soon(); }
 		});
@@ -427,7 +422,7 @@
 
 	UmaPc.screen('sp-umastar', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/view.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/parents.js', 'js/sp/umastar/events.js', 'js/sp/umastar/extras.js']);
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/view.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/shots.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell;
 			W = UmaPc.umastar;
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, shell: sh, top: ctx.top, body: ctx.body, root: sh.root, $: (s) => popBox().querySelector(s) || ctx.body.querySelector(s), $$: (s) => [...popBox().querySelectorAll(s), ...ctx.body.querySelectorAll(s)] });
@@ -451,45 +446,21 @@
 			T.open = (p) => { popHide(); Object.assign(T.U, { q: '', lim: 40, type: 0, flt: null, panel: p }); paint(); };
 			T.added = () => { const t = sh.root.querySelector('#toast'); if (!t.hidden && !t.querySelector('.zchip')) t.insertAdjacentHTML('afterbegin', W.zoneChip('f')); };
 			const panel = W.makePanel(T), drawPanel = panel.draw;
+			/** 回復・緑・デバフは、名前の字も色を付ける（公開版と同じ） */
+			const tint = () => popBox().querySelectorAll('#us-pan [data-sk]').forEach((x) => { const t = ['heal', 'passive', 'debuff'].find((k) => T.M.tagOf(x.dataset.sk).ef.includes(k)); if (t) x.classList.add('us-sn', 't-' + t); });
 			panel.draw = () => {
 				if (!popBox().querySelector('#us-pan')) return;
-				const batch = T.U.panel && T.U.panel.t === 'batch';
-				const own = T.U.panel && T.Ex.panels[T.U.panel.t];
-				if (batch) drawBatch(); else if (own) own(); else drawPanel();
+				drawPanel();
+				tint();
 				const p = T.U.panel, body = popBox().querySelector('.u-panelbody');
-				if (own) return;
-				// カードごとの欄のイベントは、まとめて選ぶ一覧と同じ中身にする
-				const k = p && !batch ? (p.t === 'uma' ? 0 : p.t === 'card' ? p.i + 1 : p.t === 'mem' ? 'scenario' : null) : null;
-				if (body && k !== null && !(p.list && p.t !== 'mem') && !body.querySelector('#us-list')) {
-					const at = body.querySelector('.u-choice') || body.querySelector('.u-subtitle'), box = document.createElement('div');
-					box.innerHTML = T.Ev.html(k);
-					body.querySelectorAll(':scope > .u-choice').forEach((x) => { if (x !== at) x.remove(); });
-					while (box.firstChild) body.insertBefore(box.firstChild, at);
-					if (at && at.classList.contains('u-choice')) at.remove();
-					T.Ev.seen(k);
-				}
-				if (p && body) body.querySelectorAll('[data-a="sk"],[data-a="plan"],[data-a="spick"]').forEach((x) => { const t = T.Ev.tone(x.dataset.v).trim(), n = x.querySelector('.tx b'); if (t && n) n.classList.add('us-sn', t); });
-				if (p && p.t === 'add') { const foot = popBox().querySelector('.u-panelfoot'); if (foot) foot.insertAdjacentHTML('afterbegin', '<button type="button" class="u-btn s" data-a="cond">条件で検索</button>'); }
-				markSoon();
-				if (p && p.t === 'uma') { const h2 = popBox().querySelector('.u-panelhead h2'); if (h2) h2.insertAdjacentHTML('beforeend', ' <button type="button" class="us-info" data-a="uinfo" aria-label="育成ウマ娘の扱い">？</button>'); }
-				if (p && body && p.t === 'fcard' && !p.list && T.S.fcards[p.i]) body.insertAdjacentHTML('beforeend', cardEvents(T.S.fcards[p.i]));
 				if (p && body && (p.t === 'out' || p.t === 'sty')) body.insertAdjacentHTML('beforebegin', `<div class="us-tabs">${W.seg('osut', [['out', 'オススメサポ'], ['sty', '脚質オススメ']], p.t, 'オススメ')}</div>`);
 			};
 			const drawList = panel.list;
-			panel.list = () => { drawList(); markSoon(); };
+			panel.list = () => { drawList(); tint(); };
 			T.Panel = panel;
-			T.Ev = W.makeEvents(T);
-			/** まとめて選ぶ一覧 */
-			const drawBatch = () => {
-				const el = popBox().querySelector('#us-pan'), old = el.querySelector('.u-panelbody'), keep = old ? old.scrollTop : 0, n = T.Ev.count();
-				el.innerHTML = `<div class="u-panel u-paper z-r" role="region" aria-label="イベントをまとめて選ぶ"><div class="u-panelhead">${W.zoneChip('r')}<h2>イベント${n ? ' 未選択' + n + '件' : ''}</h2><button type="button" class="x" data-a="close" aria-label="閉じる">${UmaPc.icon('close')}</button></div><div class="u-panelbody">${T.Ev.all()}</div></div>`;
-				el.querySelector('.u-panelbody').scrollTop = keep;
-				T.Ev.seen();
-			};
-			T.Ex = W.makeExtras(T);
-			T.sync = syncPanel;
+			T.Shots = W.makeShots(T, sh);
 			Out = W.makeOutside(T);
-			A = Object.assign(actions(), Out.A, T.Ex.actions);
+			A = Object.assign(actions(), Out.A, T.Shots.A);
 			const out = A.out;
 			A.out = () => { if (!(T.U.panel && T.U.panel.t === 'out')) out(); };
 			pager = UmaPc.makePager(ctx.body.querySelector('.us-pager'), pageNo);
