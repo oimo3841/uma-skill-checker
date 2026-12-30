@@ -209,6 +209,7 @@ import { register195 } from './blocks-195.mjs';
 import { register231 } from './blocks-231.mjs';
 import { register427 } from './blocks-427.mjs';
 import { register433 } from './blocks-433.mjs';
+import { register438 } from './blocks-438.mjs';
 import { register242 } from './blocks-242.mjs';
 import { register245 } from './blocks-245.mjs';
 import { register247 } from './blocks-247.mjs';
@@ -15652,6 +15653,8 @@ await register427({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 
 // T433: デバフなしで外すのは公式の対象だけ。tests/visual/blocks-433.mjs
 await register433({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T438: UmaStar の順位表。tests/visual/blocks-438.mjs
+await register438({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 
 await browser.close();
 await close();
