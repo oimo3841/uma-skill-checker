@@ -12,6 +12,9 @@
 	const fresh = () => ({ A: null, B: null, rs: 'def', cs: 'def', pf: { style: new Set(), owner: new Set() }, sf: { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }, onlyMiss: false, six: false });
 	const viewOf = (o) => ({ A: o.A, B: o.B, rs: o.rs, cs: o.cs, onlyMiss: o.onlyMiss, six: o.six, pf: { style: [...o.pf.style], owner: [...o.pf.owner] }, sf: { list: o.sf.list, cat: [...o.sf.cat], dist: [...o.sf.dist], style: [...o.sf.style], q: o.sf.q } });
 
+	/** 「フレンド」が OFF か。保存の形は公開版と同じ持ち主の選択のままにして、「自分」だけのときを OFF とする */
+	const selfOnly = (pf) => pf.owner.size === 1 && pf.owner.has('self');
+
 	/** 保存してある表ごとの選択を読む。いない親・知らない値は捨てる */
 	function readView(K, doc, v, mode) {
 		const o = fresh();
@@ -77,7 +80,7 @@
 			if (s && !fresh && !(isExam(c) ? K.inExamTable(c.doc, p) : (p.sets || []).includes(s.id))) return false;
 			if (!s && !K.inNoneList(p)) return false;
 			if (f.style.size && !(p.tags.style || []).some((x) => f.style.has(x))) return false;
-			if (f.owner.size && !f.owner.has(p.owner)) return false;
+			if (selfOnly(f) && p.owner === 'friend') return false;
 			if (pa) { const m = K.planMatch(M, p, pl); if (!m) return false; c.pm.set(p.id, m); }
 			return true;
 		});
@@ -182,5 +185,5 @@
 	/** 親ごとの、対象スキルのうち持っている数（親の一覧の数） */
 	const countOf = (c, p, rows) => rows.reduce((n, s) => n + (c.M.famHas(p, s.id) ? 1 : 0), 0);
 
-	root.UmaDeckCalc = { PER_MODE, RS_OF, RS_LABEL, CS_LABEL, fresh, viewOf, readView, readSettings, isExam, curSet, curKey, listSet, cond, grows, plan, planActive, lv5, starOf, famSum, rowMaxOf, visParents, visRowsRaw, heldRows, selected, supOn, supIds, covered, supAdd, covRows, effOf, byEff, missing, visRows, columns, planCover, recFor, recommend, pairs, racePairs, countOf };
+	root.UmaDeckCalc = { PER_MODE, RS_OF, RS_LABEL, CS_LABEL, fresh, viewOf, readView, readSettings, isExam, curSet, curKey, listSet, cond, grows, plan, planActive, lv5, starOf, famSum, rowMaxOf, selfOnly, visParents, visRowsRaw, heldRows, selected, supOn, supIds, covered, supAdd, covRows, effOf, byEff, missing, visRows, columns, planCover, recFor, recommend, pairs, racePairs, countOf };
 })(typeof window !== 'undefined' ? window : globalThis);

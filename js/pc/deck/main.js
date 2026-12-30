@@ -145,16 +145,19 @@
 		// それでも凡例が入らないときは「？」だけにして、押すか指すと全部を出す。空いた所には言葉を戻す
 		if (tight()) { leg.classList.add('min'); words(); }
 	}
+	const keyOf = (x) => (x.dataset.a ? x.dataset.a + ' ' + (x.dataset.v || '') : x.tagName === 'SUMMARY' ? 'dd ' + x.parentElement.dataset.dd : '');
 	function drawFilters() {
 		const c = T.c, K = T.K, S = c.S, ex = c.mode === 'exam', s = C().listSet(c), two = K.sendsKind(s) && s.sends > 1;
 		const openDd = T.body.querySelector('#d-flt details[open]');
+		// 描き直しても、キーボードの位置が同じ部品に残るようにする
+		const act = T.body.getRootNode().activeElement, keep = act && $('#d-flt').contains(act) && keyOf(act);
 		const view = seg('view', [['table', '表'], ['sup', 'オススメサポ', !ex]], T.view, '表示');
 		const key = (cls, t) => '<span class="k"><i class="' + cls + '"></i>' + t + '</span>';
 		const notes = key('lu', '★不明') + key('lun', '未読') + (ex ? '' : '<span class="k lo">前回までの一覧</span>') + (S.rs === 'cat' ? key('cb-scenario', 'シナリオスキル') + key('cb-outside', 'サポカ外') + key('cb-factor', 'シナリオ因子') + key('cb-other', 'その他') : '');
 		const legend = '<span class="d-leg"><button type="button" class="d-legq u-btn s" aria-label="色の凡例">？</button><span class="d-legin">' + ['0', '1-2', '3-4', '5-6', '7-8', '9'].map((t, i) => '<span><i class="c' + i + '"></i>' + t + '</span>').join('') + (C().supOn(c) ? '<span><i class="csup"></i>サポカ</span>' : '') + notes + '</span></span>';
 		$('#d-flt').innerHTML = view + '<span class="lab">親</span>' +
 			(ex ? '' : dd('脚質', 'pstyle', K.STYLE, S.pf.style)) +
-			dd('持ち主', 'powner', { self: '自分', friend: 'フレンド' }, S.pf.owner) +
+			'<button type="button" class="u-switch frsw" role="switch" aria-checked="' + !C().selfOnly(S.pf) + '" data-a="fr" title="フレンドの親も並べる">フレンド<i></i></button>' +
 			'<span class="lab">スキル</span>' +
 			(two ? seg('list', [['all', '全部'], ['new', '最新の一覧'], ['old', '前回までだけ']], S.sf.list, 'スキルの一覧') : '') +
 			dd('分類', 'scat', Object.fromEntries(Object.entries(K.CAT).filter(([v]) => v !== 'other')), S.sf.cat) +
@@ -163,6 +166,7 @@
 			'<input class="u-input d-q" data-c="q" type="search" placeholder="スキル名" aria-label="スキル名で探す" autocomplete="off" value="' + esc(S.sf.q) + '">' + legend;
 		if (openDd) { const d = T.body.querySelector('#d-flt details[data-dd="' + openDd.dataset.dd + '"]'); if (d) d.open = true; }
 		fitFilters();
+		if (keep) { const to = [...$('#d-flt').querySelectorAll('button, summary')].find((x) => keyOf(x) === keep); if (to) to.focus({ preventScroll: true }); }
 	}
 	function drawSum() {
 		const c = T.c, K = T.K, S = c.S, rows = C().covRows(c), cov = C().covered(c, rows), add = C().supAdd(c, rows), sel = C().selected(c);
@@ -287,7 +291,7 @@
 			only(b) { const s = T.c.settings, v = +val(b); s.only = s.only === v ? 0 : v; s.th = s.only === 2 ? 2 : 1; T.saveSettings(); T.rebuild(); redraw(); },
 			count() { T.Win.count(); }, sets() { T.Win.sets(); }, reg() { T.Win.register(); }, data() { T.IO.open(); },
 			list(b) { S().sf.list = val(b); redraw(); },
-			pstyle(b) { toggle(S().pf.style, val(b)); redraw(); }, powner(b) { toggle(S().pf.owner, val(b)); redraw(); },
+			pstyle(b) { toggle(S().pf.style, val(b)); redraw(); }, fr() { S().pf.owner = new Set(C().selfOnly(S().pf) ? [] : ['self']); redraw(); },
 			scat(b) { toggle(S().sf.cat, val(b)); redraw(); }, sdist(b) { toggle(S().sf.dist, val(b)); redraw(); }, sstyle(b) { toggle(S().sf.style, val(b)); redraw(); },
 			pairwin() { if (!C().selected(T.c).length) T.toast('親A・親Bを選んでください'); else T.Win.pair(); },
 			onlymiss() { S().onlyMiss = !S().onlyMiss; redraw(); },
@@ -317,7 +321,37 @@
 	}
 
 	let qT = 0;
+	/* 絞り込みの欄は、マウスを当てると開く（選ぶ・外すが1回ずつで済む）。当てて開いた欄は、離れると閉じる */
+	function hoverOpen(box) {
+		let label = null, openT = 0, shutT = 0;
+		const find = (l) => T.body.querySelector('.d-dd[data-dd="' + l + '"]');
+		box.addEventListener('pointerover', (e) => {
+			const d = e.pointerType === 'mouse' && e.target.closest('.d-dd');
+			if (!d) return;
+			clearTimeout(shutT); clearTimeout(openT);
+			if (d.open) return;
+			const l = d.dataset.dd;
+			openT = setTimeout(() => {
+				const x = find(l);
+				if (!x || x.open || !x.matches(':hover')) return;
+				T.body.querySelectorAll('.d-dd[open]').forEach((y) => { y.open = false; });
+				x.open = true; label = l;
+			}, 120);
+		});
+		box.addEventListener('pointerout', (e) => {
+			const d = e.pointerType === 'mouse' && e.target.closest('.d-dd');
+			if (!d || d.contains(e.relatedTarget) || d.dataset.dd !== label) return;
+			clearTimeout(shutT);
+			shutT = setTimeout(() => { const x = find(label); if (x && !x.matches(':hover')) { x.open = false; label = null; } }, 250);
+		});
+		// 当てて開いた欄の見出しを続けて押しても、閉じないようにする（キーボードの押下は今までどおり開閉する）
+		box.addEventListener('click', (e) => {
+			const s = e.detail > 0 && e.target.closest('.d-dd > summary');
+			if (s && s.parentElement.open && s.parentElement.dataset.dd === label) e.preventDefault();
+		});
+	}
 	function wire(box, A) {
+		hoverOpen(box);
 		box.addEventListener('click', (e) => {
 			const b = e.target.closest('[data-a]');
 			// 押すと欄を描き直すので、どの欄の中かは描き直す前に見る
