@@ -537,3 +537,43 @@
 .us .olist{max-height:min(420px,50vh);overflow:auto}
 .us .olist img{width:20px;height:20px}
 .us .ohelp{max-width:none}
+
+/* ===== 本育成・因子周回の領域 =====
+ * data-zone … 1＝線だけ／2＝領域の地と見出し／3＝一覧の中のまとまりにも地 */
+.us .z-r,.us .gz-r,.zchip.z-r{--zl:var(--zone-own-line);--zb:var(--zone-own-bg);--zh:var(--zone-own-head);--zi:var(--zone-own-ink)}
+.us .z-f,.us .gz-f,.zchip.z-f,.us .u-shelf{--zl:var(--zone-factor-line);--zb:var(--zone-factor-bg);--zh:var(--zone-factor-head);--zi:var(--zone-factor-ink)}
+.zchip{display:inline-flex;align-items:center;gap:4px;flex:none;height:20px;padding:0 6px 0 5px;border:1px solid var(--zl);color:var(--zi);font-size:11px;font-weight:800;white-space:nowrap;background:var(--color-surface)}
+.zchip:before{content:"";width:7px;height:10px;background:var(--zl)}
+.pc-pop-head .zchip{margin-right:8px}
+.pc-pop-head .zchip+b{flex:1}
+.u-toast .zchip{margin-left:-6px}
+.us .zmark{width:8px;height:14px;background:var(--zone-factor-line);align-self:center}
+.us .u-lineup{position:relative;gap:0;padding:0}
+.us .lr{position:relative;padding:var(--lineup-pad-t) var(--lineup-pad-x) 2px;border-left:4px solid transparent}
+.us .lr2{padding:2px var(--lineup-pad-x) var(--lineup-pad-b)}
+.us .lr>.u-linehead{margin-left:-4px}
+.us .u-lineup .u-btn.src{border-color:var(--zl);background:var(--color-surface);box-shadow:inset 0 0 0 1px var(--zl)}
+/* 開いた欄と、元の行をつなぐ線 */
+.us .u-lineup[data-src=r] .lr1:after,.us .u-lineup[data-src=f] .lr2:after{content:"";position:absolute;right:0;top:0;bottom:0;width:4px;background:var(--zl)}
+.us .u-lineup[data-src=r]:after{content:"";position:absolute;right:0;bottom:-1px;width:4px;height:50%;background:var(--zone-own-line)}
+.us .u-panel{border-left-color:var(--zl);border-left-width:2px}
+.us .u-panel:not(.low){border-top:3px solid var(--zl)}
+.us .u-panel.low{border-bottom:3px solid var(--zl)}
+.us .zn{position:relative}
+.us .zn.z-f:before{content:"";position:absolute;left:-4px;top:0;bottom:0;width:2px;background:var(--zl)}
+.us .u-subhead.f{border-bottom-color:var(--zl)}
+.us[data-zone="1"] .lr{border-left-color:var(--zl)}
+.us[data-zone="2"] .lr,.us[data-zone="3"] .lr{background:var(--zb)}
+.us[data-zone="2"] .u-panelhead,.us[data-zone="3"] .u-panelhead{background:var(--zh)}
+.us[data-zone="2"] .u-shelf,.us[data-zone="3"] .u-shelf{background:var(--zb)}
+.us[data-zone="2"] .u-subhead.f,.us[data-zone="3"] .u-subhead.f,.us[data-zone="2"] #us-board .gz-f .u-phasehead,.us[data-zone="3"] #us-board .gz-f .u-phasehead{background:var(--zh)}
+.us[data-zone="2"] .u-subhead.o,.us[data-zone="3"] .u-subhead.o{background:var(--zh)}
+.us .u-subhead.o{--zh:var(--zone-own-head)}
+.us[data-zone="3"] .zn.z-f,.us[data-zone="3"] .zn.z-r{background:var(--zb)}
+.us[data-zone="3"] .u-panelbody,.us[data-zone="3"] .u-panelfoot{background:var(--zb)}
+/* 組の候補は、いつも切れない行数だけ見せる */
+.us .u-shelf .u-pairs{padding-top:0;padding-bottom:0;scroll-snap-type:y mandatory;scroll-padding-top:20px}
+.us .u-pairs .u-pairshead{height:20px;margin-top:0;top:0}
+.us .u-pairs .u-pair{height:auto;flex:0 0 calc((100% - 20px)/3);scroll-snap-align:start}
+.us[data-zone="2"] .u-pairshead,.us[data-zone="3"] .u-pairshead{background:linear-gradient(var(--zb),var(--zb)),var(--paper-image) 0 0/var(--grid-size) var(--grid-size) fixed var(--color-page)}
+.us .u-gauge .gl.over{z-index:2;top:calc(var(--gauge-track-top) + var(--gauge-track-h)/2 - 8px);height:16px;padding:0 2px}

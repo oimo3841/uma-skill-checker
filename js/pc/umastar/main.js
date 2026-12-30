@@ -100,10 +100,10 @@
 				if (p.plan.ok) p.plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
 				if (U.panel === p) T.Panel.draw();
 			},
-			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip)); soon(); },
+			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip)); T.added(); soon(); },
 			paste() { T.open({ t: 'paste' }); },
 			pastechk() { const p = U.panel; p.text = T.$('#us-ptx').value; const r = core.matchPastedSkillText(p.text); p.rows = Array.isArray(r) ? r : r.rows; p.pick = new Set(p.rows.filter((x) => x.kind === 'exact' && x.matchedId && !T.S.plan.includes(x.matchedId)).map((x) => x.matchedId)); T.Panel.draw(); },
-			ppick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, pasteok() { const p = U.panel; U.panel = null; S.commitAddPlan('貼り付け', { add: [...p.pick] }); soon(); },
+			ppick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, pasteok() { const p = U.panel; U.panel = null; S.commitAddPlan('貼り付け', { add: [...p.pick] }); T.added(); soon(); },
 			/* 親 */
 			par(b) { if (U.panel && U.panel.t === 'par' && U.panel.v === val(b)) { U.panel = null; soon(); } else T.open({ t: 'par', v: val(b) }); },
 			ab(b) {
@@ -120,9 +120,9 @@
 			total() { const D = T.D; T.pop('合計', `<dl><dt>本育成</dt><dd>${fmt(D.rTot)} Pt／${D.rKinds}種</dd><dt>因子周回</dt><dd>${fmt(D.fTot)} Pt（継承固有 ${fmt(D.uq)}・共通スキル ${fmt(D.fTot - D.uq)}）</dd><dt>合計</dt><dd>${fmt(D.total)} Pt${D.unpriced ? `＋未収録 ${D.unpriced}種` : ''}</dd></dl>`); },
 			use() { const v = T.S.use; T.pop('使えるPt', `<div class="row"><input class="u-input" id="us-usei" type="number" step="100" min="0" value="${v === null ? '' : v}" aria-label="使えるPt" data-enter="useok"><button type="button" class="u-btn p" data-a="useok">決める</button>${v === null ? '' : '<button type="button" class="u-btn" data-a="usedel">消す</button>'}</div>`); },
 			useok(b, e, box) { const s = box.querySelector('#us-usei').value.trim(), n = Math.floor(+s); hide(); if (s && n >= 0) S.setUsablePt(n); soon(); }, usedel() { hide(); S.setUsablePt(null); soon(); },
-			uq() { const c = [2, 3, 4, 5, 6], max = T.X.skillPtData.rules.hintLevelMax; T.pop('継承固有', `<div class="u-subtitle">種類</div>${seg('uqn', c.map((n) => [n, n]), T.S.uqN, '種類')}<div class="u-subtitle">ヒントLv</div>${seg('uql', Array.from({ length: max }, (x, i) => [i + 1, i + 1]), T.S.uqLv, 'ヒントLv')}`); },
+			uq() { const c = [2, 3, 4, 5, 6], max = T.X.skillPtData.rules.hintLevelMax; T.pop('継承固有', `<div class="u-subtitle">種類</div>${seg('uqn', c.map((n) => [n, n]), T.S.uqN, '種類')}<div class="u-subtitle">ヒントLv</div>${seg('uql', Array.from({ length: max }, (x, i) => [i + 1, i + 1]), T.S.uqLv, 'ヒントLv')}`, 'f'); },
 			uqn(b) { hide(); S.setInheritedUnique('count', +val(b), { undo: true }); soon(); }, uql(b) { hide(); S.setInheritedUnique('hintLevel', +val(b), { undo: true }); soon(); },
-			plv() { T.pop('共通スキルのヒントLv', seg('plvs', core.parentHintLevelChoices(T.X.skillPtData.rules).slice().sort((a, b) => a - b).map((n) => [n, n]), T.S.parLv, 'ヒントLv')); }, plvs(b) { hide(); S.setParentHintLevel(+val(b), { undo: true }); soon(); },
+			plv() { T.pop('共通スキルのヒントLv', seg('plvs', core.parentHintLevelChoices(T.X.skillPtData.rules).slice().sort((a, b) => a - b).map((n) => [n, n]), T.S.parLv, 'ヒントLv'), 'f'); }, plvs(b) { hide(); S.setParentHintLevel(+val(b), { undo: true }); soon(); },
 			/* レースとセット */
 			race() {
 				const cur = T.S.race, item = (v, on, h) => `<button type="button" class="u-listitem ${on ? 'cur' : ''}" data-a="setr" data-v="${esc(v)}"><span class="tx">${h}</span></button>`;
@@ -172,6 +172,7 @@
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, top: ctx.top, body: ctx.body, root: sh.root, $: (q) => ctx.body.querySelector(q), $$: (q) => [...ctx.body.querySelectorAll(q)] });
 			ctx.top.classList.add('us');
 			ctx.body.classList.add('us');
+			ctx.body.dataset.zone = '2';
 			ctx.body.innerHTML = '<div class="u-ptbar" id="us-pt"></div><div class="u-lineup" id="us-lu"></div><div class="u-mid"><div class="u-board" id="us-board"></div><div class="us-pan" id="us-pan"></div></div><div class="u-shelf" id="us-sh"></div><div id="us-ov"></div>';
 			await Promise.allSettled([core.loadTrainingSources(), core.loadScenarioEvents(), core.loadUpcomingRaces(), core.loadSkillEffectLevels(), X.loadSkillPtData(), X.loadSkillDescriptions(), X.loadSkillEvolutions(), X.loadRecommendedSkills(), X.loadNonSupportSkills(), X.loadExtraCatalog(), W.course.load()]);
 			const src = core.getTrainingSources(), solo = new Map();
@@ -182,8 +183,11 @@
 			T.uma = (id) => (id ? X.findUma(id) : null); T.card = (id) => (id ? X.findCard(id) : null); T.par = (id) => T.P.find((p) => p.id === id) || null; T.nameOf = (id) => core.getSkillName(id) || id;
 			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; X.rosterSkillResultOf({ cardIds: [id] }).items.forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };
 			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);
-			T.pop = (title, html) => sh.openPop(title, (box) => { box.classList.add('us'); box.innerHTML = html; wire(box); const i = box.querySelector('input'); if (i) setTimeout(() => i.focus(), 0); });
+			// z … 本育成（r）・因子周回（f）のどちらの小窓か。両方にかかるものは渡さない
+			T.pop = (title, html, z) => sh.openPop(title, (box) => { box.classList.add('us'); if (z) box.previousElementSibling.insertAdjacentHTML('afterbegin', W.zoneChip(z)); box.innerHTML = html; wire(box); const i = box.querySelector('input'); if (i) setTimeout(() => i.focus(), 0); });
 			T.popHide = () => sh.closePop();
+			/** 因子周回に足した知らせに、どちらに足したかの札を付ける */
+			T.added = () => { const t = sh.root.querySelector('#toast'); if (!t.hidden && !t.querySelector('.zchip')) t.insertAdjacentHTML('afterbegin', W.zoneChip('f')); };
 			T.U.own = UmaPc.prefs.get('umastar.own', 'all'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
 			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T);
 			A = Object.assign(actions(ctx), Out.A);

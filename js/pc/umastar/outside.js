@@ -115,13 +115,14 @@
 		}
 
 		/* ---- 小窓 ---- */
-		const countPop = () => { const o = opt(), n = sumMin(o); T.pop('枚数', `<span class="u-seg">${O.COUNT_CHOICES.map((k) => `<button type="button" data-a="o-setc" data-v="${k}" aria-pressed="${o.count === k}"${k < n || k > 6 - o.pinned.length ? ' disabled' : ''}>${k}枚</button>`).join('')}</span>`); };
-		const typesPop = () => { const o = opt(), n = sumMin(o); T.pop('カードの種類', [1, 2, 3, 4, 5, 6].map((t) => { const k = o.typeMin[t] || 0; return `<div class="otr">${V.typeImg(t)}<span>${V.TYN[t]}</span><button type="button" class="u-btn s" data-a="o-type" data-v="${t}" data-d="-1" aria-label="${V.TYN[t]}を1枚減らす"${k ? '' : ' disabled'}>−</button><b>${k}</b><button type="button" class="u-btn s" data-a="o-type" data-v="${t}" data-d="1" aria-label="${V.TYN[t]}を1枚増やす"${n >= o.count || (t === O.FRIEND_TYPE && k >= 1) ? ' disabled' : ''}>＋</button></div>`; }).join('') + `<p class="lab">指定 ${n}／${o.count}枚</p>`); };
-		const exPop = () => { const o = opt(); T.pop('除外', `<div class="u-chips">${CHIPS.map(([k, v, l]) => `<button type="button" class="u-chip" data-a="o-setex" data-k="${k}" data-v="${v}" aria-pressed="${(o.exclude[k] || []).includes(v)}">${l}</button>`).join('')}${front() ? `<button type="button" class="u-chip" data-a="o-pos" aria-pressed="${!o.positionIncluded}">中団・後方</button>` : ''}</div>`); };
+		const fpop = (title, html) => T.pop(title, html, 'f');
+		const countPop = () => { const o = opt(), n = sumMin(o); fpop('枚数', `<span class="u-seg">${O.COUNT_CHOICES.map((k) => `<button type="button" data-a="o-setc" data-v="${k}" aria-pressed="${o.count === k}"${k < n || k > 6 - o.pinned.length ? ' disabled' : ''}>${k}枚</button>`).join('')}</span>`); };
+		const typesPop = () => { const o = opt(), n = sumMin(o); fpop('カードの種類', [1, 2, 3, 4, 5, 6].map((t) => { const k = o.typeMin[t] || 0; return `<div class="otr">${V.typeImg(t)}<span>${V.TYN[t]}</span><button type="button" class="u-btn s" data-a="o-type" data-v="${t}" data-d="-1" aria-label="${V.TYN[t]}を1枚減らす"${k ? '' : ' disabled'}>−</button><b>${k}</b><button type="button" class="u-btn s" data-a="o-type" data-v="${t}" data-d="1" aria-label="${V.TYN[t]}を1枚増やす"${n >= o.count || (t === O.FRIEND_TYPE && k >= 1) ? ' disabled' : ''}>＋</button></div>`; }).join('') + `<p class="lab">指定 ${n}／${o.count}枚</p>`); };
+		const exPop = () => { const o = opt(); fpop('除外', `<div class="u-chips">${CHIPS.map(([k, v, l]) => `<button type="button" class="u-chip" data-a="o-setex" data-k="${k}" data-v="${v}" aria-pressed="${(o.exclude[k] || []).includes(v)}">${l}</button>`).join('')}${front() ? `<button type="button" class="u-chip" data-a="o-pos" aria-pressed="${!o.positionIncluded}">中団・後方</button>` : ''}</div>`); };
 		const li = (c, right, attr) => `<${attr ? 'button type="button"' : 'div'} class="u-listitem"${attr || ''}>${V.typeImg(c.typeOrder)}<span class="tx"><small>[${esc(c.title)}]</small><b>${esc(c.charaName)}</b></span><span class="lab">${right}</span></${attr ? 'button' : 'div'}>`;
 		function skillPop(id) {
 			const L = T.X.cardsWithSkill(id);
-			T.pop(tag(id).n, `<p style="white-space:pre-line">${esc((T.X.desc && T.X.desc.get(id)) || '')}</p><details><summary>このスキルが得られるサポートカード ${L.length}枚</summary><div class="olist">${L.map((x) => { const c = T.card(x.cardId || x.id || (x.card && x.card.id)); return c ? li(c, c.rarity) : ''; }).join('')}</div></details>`);
+			fpop(tag(id).n, `<p style="white-space:pre-line">${esc((T.X.desc && T.X.desc.get(id)) || '')}</p><details><summary>このスキルが得られるサポートカード ${L.length}枚</summary><div class="olist">${L.map((x) => { const c = T.card(x.cardId || x.id || (x.card && x.card.id)); return c ? li(c, c.rarity) : ''; }).join('')}</div></details>`);
 		}
 		function cardPop(id) {
 			const c = T.card(id), r = ui.r, x = r && r.ok && r.cards.find((v) => v.cardId === id), tg = new Set(x ? x.skillIds.concat(x.goldIds) : []), ch = {};
@@ -129,7 +130,7 @@
 			const one = Object.assign(clone(roster()), { cardIds: [id], umaId: null, eventChoices: ch }), res = T.X.rosterSkillResultOf(one), mem = (res.members.find((m) => m.kind === 'card' && m.label) || {}).key;
 			const ids = [...new Set(res.sources.filter((s) => s.memberKey === mem).map((s) => s.skillId).concat([...tg]))];
 			const evs = res.events.filter((e) => e.memberKey === mem).map((e) => `<div class="u-choice"><h4><span>${T.Panel.evName(e)}</span></h4>${e.choices.map((o) => T.Panel.radio('', '', o.index, e.chosen === o.index, T.Panel.skills(o.skills), true)).join('')}</div>`).join('');
-			T.pop(`[${c.title}]${c.charaName}`, `<div class="olist">${evs ? '<div class="u-subtitle">イベント</div>' + evs : ''}<div class="u-subtitle">取得できるスキル</div>${ids.map((i) => `<div class="u-listitem">${V.eg(tag(i).ef)}<span class="tx"><b style="font-weight:600">${esc(tag(i).n)}</b></span><span class="lab">${tg.has(i) ? '対象' : ''}</span></div>`).join('')}</div>`);
+			fpop(`[${c.title}]${c.charaName}`, `<div class="olist">${evs ? '<div class="u-subtitle">イベント</div>' + evs : ''}<div class="u-subtitle">取得できるスキル</div>${ids.map((i) => `<div class="u-listitem">${V.eg(tag(i).ef)}<span class="tx"><b style="font-weight:600">${esc(tag(i).n)}</b></span><span class="lab">${tg.has(i) ? '対象' : ''}</span></div>`).join('')}</div>`);
 		}
 		function findRows(q) {
 			const ids = T.core.taggedSkillPool().filter((s) => (!q || s.name.includes(q)) && T.M.ptRow(s.id) && !/×$/.test(s.name)).map((s) => s.id), pins = opt().skillPins;
@@ -157,17 +158,17 @@
 			'o-pin'(b) { pin(b.dataset.v); }, 'o-fpin'(b) { T.popHide(); if (!opt().skillPins.includes(b.dataset.v)) pin(b.dataset.v); },
 			'o-exc'(b) { const id = b.dataset.v; change((r) => { r.outsideCardExcluded = (r.outsideCardExcluded || []).concat([id]); }, () => O.setExcluded(id, true)); }, 'o-back'(b) { O.setExcluded(b.dataset.v, false); run(); },
 			'o-unpin'(b) { setOpt({ pinned: opt().pinned.filter((x) => x !== b.dataset.v) }); },
-			'o-slot'() { ui.q = ''; ui.type = 0; T.pop('サポートカードを選ぶ', `<input class="u-input" data-c="osq" placeholder="サポートカード名で検索"><div class="u-chips">${V.TYN.map((n, i) => `<button type="button" class="u-chip" data-a="o-stype" data-v="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div><div class="olist" id="us-osl">${slotRows()}</div>`); },
+			'o-slot'() { ui.q = ''; ui.type = 0; fpop('サポートカードを選ぶ', `<input class="u-input" data-c="osq" placeholder="サポートカード名で検索"><div class="u-chips">${V.TYN.map((n, i) => `<button type="button" class="u-chip" data-a="o-stype" data-v="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div><div class="olist" id="us-osl">${slotRows()}</div>`); },
 			'o-stype'(b, e, box) { ui.type = +b.dataset.v; box.querySelectorAll('[data-a="o-stype"]').forEach((x) => x.setAttribute('aria-pressed', x === b)); box.querySelector('#us-osl').innerHTML = slotRows(); },
 			'o-take'(b) { T.popHide(); setOpt({ pinned: opt().pinned.concat([b.dataset.v]) }); },
 			'o-count': countPop, 'o-setc'(b) { T.popHide(); setOpt({ count: +b.dataset.v }); },
 			'o-types': typesPop, async 'o-type'(b) { const t = b.dataset.v, m = Object.assign({}, opt().typeMin), v = (m[t] || 0) + +b.dataset.d; if (v > 0) m[t] = v; else delete m[t]; await setOpt({ typeMin: m }); if (isOpen()) typesPop(); },
 			'o-ex': exPop, 'o-setex'(b) { const cur = clone(opt().exclude), k = b.dataset.k, v = b.dataset.v, a = cur[k] || []; cur[k] = a.includes(v) ? a.filter((x) => x !== v) : a.concat([v]); O.setOptions({ exclude: cur }); run(); exPop(); },
 			'o-pos'() { O.setOptions({ positionIncluded: !opt().positionIncluded }); run(); exPop(); },
-			'o-help'() { T.pop('オススメサポ', '<p class="ohelp"><b>[オススメロジック]</b><br>条件に応じた本育成のサポカで得られないスキルを、できるだけ多く得られる組み合わせを自動計算します。ランダムイベントのスキルやリストに追加済みのスキルも数えます。金スキルは、因子化率の向上を加味して金スキル+白スキルで2個分として数えてオススメしていますが、表示上は金スキル+白スキルを1種類として数えています。</p><p class="ohelp"><b>[除外中]</b><br>ここで除外したスキルは、距離区分（短距離/マイル/中距離/長距離/距離指定なし）ごとに保存され、レース条件が変わっても適用されます。例：京都3000mで除外したスキルは、中山2500mのオススメサポの計算においても除外される。</p>'); },
+			'o-help'() { fpop('オススメサポ', '<p class="ohelp"><b>[オススメロジック]</b><br>条件に応じた本育成のサポカで得られないスキルを、できるだけ多く得られる組み合わせを自動計算します。ランダムイベントのスキルやリストに追加済みのスキルも数えます。金スキルは、因子化率の向上を加味して金スキル+白スキルで2個分として数えてオススメしていますが、表示上は金スキル+白スキルを1種類として数えています。</p><p class="ohelp"><b>[除外中]</b><br>ここで除外したスキルは、距離区分（短距離/マイル/中距離/長距離/距離指定なし）ごとに保存され、レース条件が変わっても適用されます。例：京都3000mで除外したスキルは、中山2500mのオススメサポの計算においても除外される。</p>'); },
 			'o-extog'() { ui.exOpen = !ui.exOpen; draw(); }, 'o-skback'(b) { setEx(b.dataset.v, false); run(); },
 			'o-allback'() { O.clearExcluded(); O.recommendExcluded.clear(ui.applied.key); run(); },
-			'o-find'() { T.pop('ピン止めするスキル', `<input class="u-input" data-c="ofq" placeholder="スキル名で検索"><div class="olist" id="us-ofl">${findRows('')}</div>`); },
+			'o-find'() { fpop('ピン止めするスキル', `<input class="u-input" data-c="ofq" placeholder="スキル名で検索"><div class="olist" id="us-ofl">${findRows('')}</div>`); },
 			'o-card'(b) { cardPop(b.dataset.v); }, 'o-skill'(b) { skillPop(b.dataset.v); }, 'o-recalc'() { run(); },
 			oadd() {
 				const r = ui.r, ids = r.skills.filter((s) => !s.added && ui.checked.has(s.skillId)).map((s) => s.skillId), by = new Map(r.cards.map((c) => [c.cardId, c]));
@@ -175,6 +176,7 @@
 				const cards = (r.kindOrder || []).filter((id) => by.has(id) && !by.get(id).pinned).concat(opt().pinned.filter((id) => by.has(id)));
 				T.U.panel = null;
 				T.bridge.sets.ops.addOutside({ cardIds: cards, skillIds: ids });
+				T.added();
 				T.draw();
 			}
 		});

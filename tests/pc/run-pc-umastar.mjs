@@ -81,6 +81,17 @@ try {
 		}
 	}
 	await click('[data-a="view"][data-v="phase"]');
+	await rest(300);
+	/* ---- どちらの領域か：札・一覧のまとまり・組の行 ---- */
+	{
+		const Z = [['uma', '[data-a="uma"]', '本育成'], ['card', '[data-a="card"][data-v="0"]', '本育成'], ['mem', '[data-a="mem"]', '本育成'], ['evo', '[data-a="evo"]:not([disabled])', '本育成'], ['ncl', '[data-a="ncl"]', '本育成'], ['fcard', '[data-a="fcard"]', '因子周回'], ['add', '[data-a="add"]', '因子周回'], ['paste', '[data-a="paste"]', '因子周回'], ['out', '[data-a="out"]', '因子周回'], ['sty', '[data-a="sty"]', '因子周回'], ['par', '.u-parent [data-a="par"]', '因子周回']], bad = [];
+		for (const [k, q, name] of Z) { await click(q); const t = await S('.u-panelhead .zchip').allTextContents(); if (t.join() !== name) bad.push([k, t]); }
+		check(bad.length === 0, '右の欄11種の見出しに、本育成か因子周回の札が出る', bad);
+		await click('[data-a="close"]');
+		const o = await page.evaluate(() => { const r = UmaPc.shell.root, rows = [...r.querySelectorAll('#us-board .u-row')], e = r.querySelector('.u-pairs'), b = e.getBoundingClientRect().bottom, cut = [...e.querySelectorAll('.u-pair')].map((x) => x.getBoundingClientRect()).filter((x) => x.top < b - 1 && x.bottom > b + 1).length; return { wrong: rows.filter((x) => x.classList.contains('fa') !== !!x.closest('.zn.z-f')).length, rows: rows.length, cut: cut }; });
+		check(o.rows > 20 && o.wrong === 0, '一覧の因子周回の行だけが、因子周回の領域に入る', o);
+		check(o.cut === 0, '「2人の組」の行が途中で切れない', o);
+	}
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await rest(300);
 
@@ -132,7 +143,7 @@ try {
 
 	/* ---- 脚質オススメ・貼り付け・オススメサポ ---- */
 	await click('[data-a="reset"]'); await click('#pop [data-a="rs3"]');
-	await cycle('脚質オススメ', async () => { await click('[data-a="sty"]'); await S('[data-a="sadd"]').waitFor({ timeout: 15000 }); await rest(400); await shot('panel-style'); await click('[data-a="sadd"]'); }, (b, a) => b.plan > a.plan);
+	await cycle('脚質オススメ', async () => { await click('[data-a="sty"]'); await S('[data-a="sadd"]').waitFor({ timeout: 15000 }); await rest(400); await shot('panel-style'); await click('[data-a="sadd"]'); check((await S('#toast .zchip').textContent()) === '因子周回', '追加の知らせに、因子周回の札が出る'); }, (b, a) => b.plan > a.plan);
 	await cycle('貼り付け', async () => { await click('[data-a="add"]'); await click('[data-a="paste"]'); const names = await page.evaluate(() => UmaPc.umastar.makeModel(UmaSkillDeckCore).poolIds().slice(20, 24).map((id) => UmaSkillDeckCore.getSkillName(id)).join('\n')); await S('#us-ptx').fill(names + '\nないスキルの名前'); await click('[data-a="pastechk"]'); await shot('panel-paste'); await click('[data-a="pasteok"]'); }, (b, a) => b.plan > a.plan);
 	const idle = () => page.waitForFunction(() => { const e = UmaPc.shell.root.querySelector('.ofoot'); return !!e; }, null, { timeout: 60000 });
 	const opt = () => page.evaluate(() => { const c = UmaSkillDeckCore, r = UmaPc.bridge.roster.getRoster(); return Object.assign({ ex: c.outside.getExcluded().length, sk: c.outside.recommendExcluded.idsOf(c.outside.recommendExcluded.keyOf(r)).length }, c.outside.getOptions()); });

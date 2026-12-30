@@ -6,7 +6,7 @@
 	V.makePanel = function (T) {
 		const N = {}, tag = (id) => T.M.tagOf(id), oneLine = (id) => esc(((T.X.desc && T.X.desc.get(id)) || '').replace(/\n/g, ' '));
 		const chip = (a, v, on, body) => `<button type="button" class="u-chip" data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${body}</button>`;
-		const frame = (o) => `<div class="u-panel u-paper" role="region" aria-label="${esc(o.title)}"><div class="u-panelhead"><h2>${o.mark || ''} ${esc(o.title)}</h2><button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
+		const frame = (o, z, t) => `<div class="u-panel u-paper z-${z}${t === 'par' || t === 'pdet' ? ' low' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${V.zoneChip(z)}<h2>${o.mark || ''} ${esc(o.title)}</h2><button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
 		const lv = (s) => esc(s.name || T.nameOf(s.skillId)) + (s.hintLevel != null ? ' Lv' + s.hintLevel : '');
 		const skills = (L) => (L || []).map(lv).join('・') || '（スキルなし）';
 		const evName = (e) => esc(e.eventName || e.name || (e.kind === 'event' ? '連続イベント ' + (e.step || '') : e.kind === 'commonEvent' ? '共通イベント' : 'イベント')) + (e.when ? `<small>（${esc(e.when)}）</small>` : '');
@@ -32,7 +32,7 @@
 				const E = pl.a.map((x) => [x, '衣装']).concat(pl.b.entries.map((x) => [x, 'シナリオ']));
 				return { title: `進化スキル ${pl.count.a + pl.count.b}／${pl.count.max}`, body: E.map(([x, l]) => `<div class="u-choice" role="radiogroup"><h4>${l}：${esc(tag(x.baseId).n)}</h4>${x.targets.map((t) => radio('evs', x.baseId, t.id, x.choice === t.id, `<b>${esc(tag(t.id).n)}</b>${t.fit === 'no' ? '（条件に合いません）' : ''}<br><small>${oneLine(t.id)}</small>`, t.fit === 'no')).join('')}${radio('evs', x.baseId, 'none', x.choice === 'none', '進化しない')}</div>`).join('') || '<p class="lab">進化できるスキルがありません</p>' };
 			},
-			add: () => ({ title: '因子周回にスキルを足す', body: `<input class="u-input" id="us-q" data-c="q" placeholder="スキル名で検索" value="${esc(T.U.q)}"><div class="u-chips">${V.PHN.map((n, i) => chip('flt', 'p' + i, T.U.flt === 'p' + i, n)).join('')}${V.EFO.map((e) => chip('flt', e, T.U.flt === e, V.eg(e) + V.EFN[e])).join('')}</div><div id="us-list"></div>`, foot: `<button type="button" class="u-btn s" data-a="impset">${I('camera')}スクショで追加</button><button type="button" class="u-btn s" data-a="paste">リストを貼り付け</button>` }),
+			add: () => ({ title: 'スキルを足す', body: `<input class="u-input" id="us-q" data-c="q" placeholder="スキル名で検索" value="${esc(T.U.q)}"><div class="u-chips">${V.PHN.map((n, i) => chip('flt', 'p' + i, T.U.flt === 'p' + i, n)).join('')}${V.EFO.map((e) => chip('flt', e, T.U.flt === e, V.eg(e) + V.EFN[e])).join('')}</div><div id="us-list"></div>`, foot: `<button type="button" class="u-btn s" data-a="impset">${I('camera')}スクショで追加</button><button type="button" class="u-btn s" data-a="paste">リストを貼り付け</button>` }),
 			paste: (p) => ({ title: 'リストを貼り付けて追加', body: `<textarea class="u-input" id="us-ptx" style="height:var(--input-paste-h);padding:var(--input-paste-pad)" placeholder="スキル名を1行に1つ">${esc(p.text || '')}</textarea>${p.rows ? pasteRows(p) : ''}`, foot: p.rows ? `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn" data-a="pastechk">読み直す</button><button type="button" class="u-btn p" data-a="pasteok"${p.pick.size ? '' : ' disabled'}>追加する</button>` : '<button type="button" class="u-btn p" data-a="pastechk">確かめる</button>' }),
 			sty: (p) => styPanel(p), out: (p) => ({ title: 'オススメサポ', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot }),
 			ncl: (p) => {
@@ -44,7 +44,7 @@
 
 		function pickPanel(p) {
 			const isU = p.t === 'uma', S = T.S, cur = isU ? T.uma(S.uma) : T.card((p.t === 'card' ? S.cards : S.fcards)[p.i]), list = p.list || !cur, k = isU ? 0 : p.i + 1;
-			const title = cur ? `[${cur.title}]${cur.charaName}` : isU ? '育成ウマ娘を選ぶ' : p.t === 'card' ? 'サポートカードを選ぶ' : '因子周回のサポートカード';
+			const title = cur ? `[${cur.title}]${cur.charaName}` : isU ? '育成ウマ娘を選ぶ' : p.t === 'card' ? 'サポートカードを選ぶ' : 'サポートカードを選ぶ';
 			let body = cur ? V.seg('plist', [[0, p.t === 'fcard' ? '得られるスキル' : 'イベント・スキル'], [1, '入れ替える']], list ? 1 : 0, '表示') + '<div style="height:var(--panel-space-row)"></div>' : '';
 			if (list) body += `<input class="u-input" id="us-q" data-c="q" placeholder="${isU ? 'ウマ娘' : 'サポートカード'}名で検索" value="${esc(T.U.q)}">${isU ? '' : `<div class="u-chips">${V.TYN.map((n, i) => chip('type', i, T.U.type === i, (i ? V.typeImg(i) : '') + n)).join('')}</div>`}<div class="lab" style="margin:6px 0 2px;display:flex;justify-content:space-between"><span id="us-cn"></span><span>${p.t === 'fcard' ? '計画に当たる数' : '入れたときの合計の差'}</span></div><div id="us-list"></div>`;
 			else if (p.t === 'fcard') body += [...T.cardSkills(S.fcards[p.i])].map((id) => `<div class="u-listitem" style="min-height:var(--list-detail-h);padding:var(--list-detail-pad)">${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600">${esc(tag(id).n)}</b></span><span class="lab">${S.plan.includes(id) ? '計画にある' : ''}</span></div>`).join('');
@@ -76,7 +76,7 @@
 			const key = [p.t, p.i, p.v, p.list].join(), old = el.querySelector('.u-panelbody'), keep = old && key === last ? old.scrollTop : 0;
 			last = key;
 			const act = T.root.activeElement, wasQ = act && act.id === 'us-q', at = wasQ ? act.selectionStart : 0;
-			el.innerHTML = frame(o);
+			el.innerHTML = frame(o, V.zoneOf(p), p.t);
 			N.list();
 			el.querySelector('.u-panelbody').scrollTop = keep;
 			const q = T.$('#us-q');

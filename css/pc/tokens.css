@@ -923,6 +923,14 @@
 	--row-unique-bg-1:#e2f5ee;
 	--row-unique-bg-2:#e2f0fb;
 	--row-unique-bg-3:#f9e6f2;
+	--zone-own-line:#8b8377; /* 本育成の領域の線 */
+	--zone-own-bg:rgba(96,78,40,.055); /* 本育成の領域の地 */
+	--zone-own-head:rgba(96,78,40,.15); /* 本育成の領域の見出しの地 */
+	--zone-own-ink:#3a352d; /* 本育成の札の字 */
+	--zone-factor-line:#8a5fc7; /* 因子周回の領域の線 */
+	--zone-factor-bg:rgba(128,60,240,.10); /* 因子周回の領域の地 */
+	--zone-factor-head:rgba(128,60,240,.19); /* 因子周回の領域の見出しの地 */
+	--zone-factor-ink:#5a3494; /* 因子周回の札の字 */
 	--tm-bg:#17472b; /* 段の地（芝） */
 	--tm-image:repeating-linear-gradient(90deg,rgba(255,255,255,.028) 0 44px,transparent 44px 88px); /* 芝の縞 */
 	--tm-edge:#f6f3e8; /* 段の下の柵 */
@@ -966,6 +974,14 @@
 	--row-unique-dark-bg-1:#1c3b34;
 	--row-unique-dark-bg-2:#1f3549;
 	--row-unique-dark-bg-3:#43283b;
+	--zone-own-line:#8f8778;
+	--zone-own-bg:rgba(236,220,180,.06);
+	--zone-own-head:rgba(236,220,180,.13);
+	--zone-own-ink:#ece7dc;
+	--zone-factor-line:#a886e0;
+	--zone-factor-bg:rgba(168,134,224,.10);
+	--zone-factor-head:rgba(168,134,224,.22);
+	--zone-factor-ink:#d3bdf5;
 	--tm-bg:#103620;
 }
 /* UmaExam：空。--tm-* は上の行（.u-topbar）の中だけの色 */

@@ -25,6 +25,10 @@
 	};
 	const seg = (a, list, cur, label, extra) => `<span class="u-seg s ${extra || ''}" role="group" aria-label="${label}">${list.map(([k, n, dis]) => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${cur === k}"${dis ? ' disabled' : ''}>${n}</button>`).join('')}</span>`;
 	V.seg = seg;
+	/** 本育成（r）・因子周回（f）のどちらのものかの札と、右の欄の持ち主 */
+	V.zoneName = { r: '本育成', f: '因子周回' };
+	V.zoneChip = (z) => (z ? `<span class="zchip z-${z}">${V.zoneName[z]}</span>` : '');
+	V.zoneOf = (p) => (!p ? '' : ['uma', 'card', 'mem', 'evo', 'ncl'].includes(p.t) ? 'r' : 'f');
 
 	V.makeView = function (T) {
 		const View = {}, fmt = V.fmt, eg = V.eg;
@@ -65,7 +69,7 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 			let out = (a + b) * W + 4;
 			[['.gl.o', 0, a * W], ['.gl.f', a * W + 1, b * W]].forEach(([q, x, w]) => {
 				const e = g.querySelector(q);
-				e.classList.remove('out');
+				e.classList.remove('out', 'over');
 				e.style.left = x + 'px';
 				e.textContent = e.dataset.full;
 				// 使えるPt の線に字が重なるときは、線の左か右の、入るほうに置く
@@ -73,6 +77,7 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 				if (c > x && c < x + w && x + e.offsetWidth > c) {
 					const put = [e.dataset.full, e.dataset.n].flatMap((t) => [[t, x, c - x], [t, c + 4, x + w - c - 4]]).find(([t, l, r]) => { e.textContent = t; return e.offsetWidth <= r; });
 					if (put) { e.style.left = put[1] + 'px'; return; }
+					e.classList.add('over');
 				}
 				if (e.offsetWidth > w) e.textContent = e.dataset.n;
 				if (w <= 0) { e.textContent = ''; return; }
@@ -98,15 +103,17 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 				const set = T.cardSkills(id), rs = D.fr.filter((r) => set.has(r.raw));
 				return `<button type="button" class="fc2 k${T.M.typ(c)} ${p.t === 'fcard' && p.i === i ? 'on' : ''}" data-a="fcard" data-v="${i}" title="[${esc(c.title)}]${esc(c.charaName)}"><span class="a">${V.typeImg(c.typeOrder)}<span class="n"><i>${esc(c.charaName)}</i></span></span><span class="k"><span>${rs.length}種</span><span>${fmt(rs.reduce((s, r) => s + r.pt, 0))}</span></span></button>`;
 			};
-			T.$('#us-lu').innerHTML = `<div class="lr lr1"><div class="lh u-linehead"><h2>本育成<button type="button" class="u-btn s q rs4" data-a="reset" aria-label="リセット" title="リセット">${I('reset')}</button></h2><div class="x">${fmt(D.rTot)}<small> Pt ${D.rKinds}種</small></div></div>
+			T.$('#us-lu').dataset.src = p.t && !['par', 'pdet', 'ncl'].includes(p.t) ? V.zoneOf(p) : '';
+			const at = (...k) => (k.includes(p.t) ? ' src' : '');
+			T.$('#us-lu').innerHTML = `<div class="lr lr1 z-r"><div class="lh u-linehead"><h2>本育成<button type="button" class="u-btn s q rs4" data-a="reset" aria-label="リセット" title="リセット">${I('reset')}</button></h2><div class="x">${fmt(D.rTot)}<small> Pt ${D.rKinds}種</small></div></div>
 <button type="button" class="u-card k0 ${u ? '' : 'e'} ${sel(0)}" style="flex:var(--card-uma-ratio) 1 0" data-a="uma" data-mem="0">${u ? `<span class="row">${V.badge(T, 0)}<span class="t" style="flex:1">[${esc(u.title)}]</span></span><span class="n"><i>${esc(u.charaName)}</i></span>${foot(0)}${bang(0)}` : '育成ウマ娘を選ぶ'}</button>
-<div style="display:flex;flex-direction:column;gap:3px;flex:none"><button type="button" class="u-btn s" data-a="evo"${evAny ? '' : ' disabled'} style="flex:1;border-color:var(--card-evo-line)">進化 ${evn}／${c4 ? c4.max : 4}</button><button type="button" class="u-btn s" data-a="umalv" style="flex:1" title="初期・覚醒スキルのヒントLv${S.umaLv}">覚醒Lv${S.umaLv === 5 ? 7 : 5}</button></div>
+<div style="display:flex;flex-direction:column;gap:3px;flex:none"><button type="button" class="u-btn s${at('evo')}" data-a="evo"${evAny ? '' : ' disabled'} style="flex:1;border-color:var(--card-evo-line)">進化 ${evn}／${c4 ? c4.max : 4}</button><button type="button" class="u-btn s" data-a="umalv" style="flex:1" title="初期・覚醒スキルのヒントLv${S.umaLv}">覚醒Lv${S.umaLv === 5 ? 7 : 5}</button></div>
 ${S.cards.map((id, i) => { const c = id && T.card(id); return c ? `<button type="button" class="u-card k${T.M.typ(c)} ${sel(i + 1)}" data-a="card" data-v="${i}" data-mem="${i + 1}"><span class="row">${V.badge(T, i + 1)}${V.typeImg(c.typeOrder)}</span><span class="t">[${esc(c.title)}]</span><span class="n"><i>${esc(c.charaName)}</i></span>${foot(i + 1)}${bang(i + 1)}</button>` : `<button type="button" class="u-card e ${sel(i + 1)}" data-a="card" data-v="${i}">サポカを選ぶ</button>`; }).join('')}
 ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex:var(--card-scenario-ratio) 1 0" data-a="mem" data-mem="scenario"><span class="row">${V.badge(T, 'scenario')}<span class="t" style="flex:1">シナリオ</span></span><span class="n"><i>${esc(scen.shortLabel || scen.label || '')}</i></span>${foot('scenario')}${bang('scenario')}</button>` : ''}</div>
-<div class="lr lr2"><div class="lh u-linehead f"><h2>因子周回</h2><div class="x">${fmt(D.fTot)}<small> Pt ${D.fKinds}種</small></div></div>
+<div class="lr lr2 z-f"><div class="lh u-linehead f"><h2>因子周回</h2><div class="x">${fmt(D.fTot)}<small> Pt ${D.fKinds}種</small></div></div>
 <div class="fbtns"><button type="button" class="u-btn s" data-a="uq" title="継承固有の種類とヒントLv">固有${S.uqN}種 Lv${S.uqLv}</button><button type="button" class="u-btn s" data-a="plv" title="共通スキルのヒントLv">共通 Lv${S.parLv}</button></div>
 <div class="fc2s">${S.fcards.map(fcard).join('')}</div>
-<div class="fb2"><button type="button" class="u-btn s" data-a="add">${I('search')}スキルを足す</button><button type="button" class="u-btn s" data-a="out">${I('spark')}オススメサポ</button><button type="button" class="u-btn s" data-a="sty">${I('flag')}脚質オススメ</button></div></div>`;
+<div class="fb2"><button type="button" class="u-btn s${at('add', 'paste')}" data-a="add">${I('search')}スキルを足す</button><button type="button" class="u-btn s${at('out')}" data-a="out">${I('spark')}オススメサポ</button><button type="button" class="u-btn s${at('sty')}" data-a="sty">${I('flag')}脚質オススメ</button></div></div>`;
 			T.$$('#us-lu .n i').forEach((s) => squeeze(s, s.parentElement.clientWidth, 0.7));
 		};
 		const squeeze = (s, w, min) => { if (s.offsetWidth > w && w > 0) s.style.transform = `scaleX(${Math.max(min, w / s.offsetWidth).toFixed(3)})`; };
@@ -148,7 +155,7 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 			if (D.maybe.length) L.push(['maybe', 'イベントの選び方しだい', D.maybe.length]);
 			if (D.bad.length) L.push(['bad', 'このレースで効かない', D.bad.length]);
 			if (off) L.push(['offl', '取得しない', off]);
-			return L.length ? `<div class="u-notcounted"><h3>数えていないスキル</h3>${L.map((l) => `<button type="button" data-a="ncl" data-v="${l[0]}"><span>${l[1]}</span><b>${l[2]}種</b></button>`).join('')}</div>` : '';
+			return L.length ? `<div class="u-notcounted z-r"><h3>数えていないスキル</h3>${L.map((l) => `<button type="button" data-a="ncl" data-v="${l[0]}"><span>${l[1]}</span><b>${l[2]}種</b></button>`).join('')}</div>` : '';
 		}
 		/** まとまりを T 本の列に分ける。段階の並べ方では、長い段から列を増やす */
 		function layout(G, n, ph) {
@@ -171,6 +178,12 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 				if (cols.reduce((s, c) => s + c.w, 0) <= n) return { cols: cols, max: cap };
 			}
 			return { cols: [{ w: 1, gs: G.map((g) => ({ g: g, k: 1 })) }], max: tot };
+		}
+		/** 1本の列の行を、本育成と因子周回の続きごとに包む */
+		function zoned(L, W, inPhase, fac) {
+			let z = null, out = '';
+			L.forEach((r) => { const k = fac || r.h === 'f' || r.uqr || r.src === 'f' ? 'f' : r.h === 'loc' ? '' : 'r'; if (k !== z) { if (z !== null) out += '</div>'; out += `<div class="zn${k ? ' z-' + k : ''}">`; z = k; } out += rowHtml(r, W, inPhase); });
+			return out + (z === null ? '' : '</div>');
 		}
 		function boardOnce() {
 			const el = T.$('#us-board'), S = T.S, D = T.D, course = D.course = V.course.of(D.race), ph = S.view === 'phase', G = T.M.groups(D);
@@ -195,7 +208,7 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 					for (let i = 0; i < k; i++) { let n = Math.ceil(rest.length / (k - i)); if (rest[n - 1] && rest[n - 1].h) n--; while (rest[n] && rest[n].child && n > 1) n--; parts.push(rest.slice(0, n)); rest = rest.slice(n); }
 					const pi = ph ? g.phase : -1, title = `<header class="u-phasehead ${pi === 3 ? 'any' : ph ? '' : 'z'}"${pi >= 0 && pi < 3 ? ` data-phase="${pi}"` : ''}>${g.no !== undefined ? V.badge(T, g.no) : ''}<b><i>${esc(g.n)}</i></b><span class="sp"></span><span class="v">${fmt(g.pt)}<small> Pt</small></span><span class="kk">${g.cnt}種</span></header>`;
 					const sub = ph ? `<div class="chead">${title}${pi < 3 ? V.course.slice(course, bounds[pi], bounds[pi + 1], cww, pi) : anyBand(g, course)}${effCounts(g)}</div>` : title + effCounts(g);
-					return `<section class="gp">${sub}<div class="rs">${parts.map((p) => `<div class="rc">${p.map((r) => rowHtml(r, cw, pi >= 0 && pi < 3)).join('')}</div>`).join('')}</div></section>`;
+					return `<section class="gp${g.k === 'fac' ? ' gz-f' : S.view === 'source' ? ' gz-r' : ''}">${sub}<div class="rs">${parts.map((p) => `<div class="rc">${zoned(p, cw, pi >= 0 && pi < 3, g.k === 'fac')}</div>`).join('')}</div></section>`;
 				}).join('')}${ci === nci ? nc : ''}</div>`;
 			}).join('')}</div>`;
 			T.$$('#us-board .nm span').forEach((s) => { const p = s.parentElement; if (s.offsetWidth > p.clientWidth) { squeeze(s, p.clientWidth, val('row-name-squeeze')); p.title = s.textContent; } });
