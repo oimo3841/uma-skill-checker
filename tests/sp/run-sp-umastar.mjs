@@ -130,7 +130,7 @@ try {
 	await cycle('因子周回の行で、外す', () => click('.us-q .c[data-a="plan"]'), (b, a) => b.plan === a.plan - 1);
 	await cycle('スキルを足す', async () => { await click('[data-a="add"]'); await shot('panel-add'); await click('#us-list [data-a="plan"][aria-checked="false"]'); check((await now()).pop, '選んでも、小窓は開いたまま'); }, (b, a) => b.plan === a.plan + 1);
 	await click('[data-a="step"][data-v="1"]');
-	await cycle('脚質', async () => { await S('.us-style').selectOption('oikomi'); await rest(); }, (b) => b.roster.skillFilter.style === 'oikomi');
+	await cycle('脚質', async () => { await S('select.us-style').selectOption('oikomi'); await rest(); }, (b) => b.roster.skillFilter.style === 'oikomi');
 	await cycle('レース', async () => { await click('[data-a="race"]'); await shot('pop-race'); await click('#pop [data-a="setr"]:not(.cur)'); }, (b, a) => JSON.stringify(b.roster) !== JSON.stringify(a.roster));
 	await cycle('サポカを外す', async () => { await click('.us-lu [data-a="card"][data-v="0"]'); await shot('panel-card'); await click('#pop [data-a="unset"]'); }, (b) => b.cards === 5);
 	await cycle('サポカを入れ替える', async () => { await click('.us-lu [data-a="card"][data-v="1"]'); await click('#pop [data-a="plist"][data-v="1"]'); await rest(1500); await shot('panel-swap'); const id = await page.evaluate(() => [...UmaPc.shells.sp.root.querySelectorAll('#us-list [data-a="setc"]:not([disabled])')].find((x) => /[＋−±]/.test((x.querySelector('.d') || x).textContent)).dataset.v); await click(`#us-list [data-v="${id}"]`); }, (b, a) => b.cards === 6 && JSON.stringify(a.roster.cardIds) !== JSON.stringify(b.roster.cardIds));

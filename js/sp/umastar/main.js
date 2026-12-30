@@ -104,6 +104,8 @@
 	const q = (s) => T.body.querySelector(s);
 	const btn = (a, text, extra) => `<button type="button" class="u-btn s" data-a="${a}"${extra || ''}>${text}</button>`;
 	const isEmpty = () => !T.S.uma && !T.S.cards.some(Boolean);
+	/** 見える字は小さい札にして、上に透明な選択欄（16px。iPhone が押したときに拡大しない）を重ねる */
+	const picker = (cls, key, label, list, cur) => `<label class="us-sel ${cls}"><span>${(list.find((x) => x[0] === cur) || list[0])[1]}</span>${I('chevron-down')}<select class="${cls}" data-c="${key}" aria-label="${label}">${list.map(([k, n]) => `<option value="${k}"${cur === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
 	const raceName = () => (T.S.noPlan ? T.core.outside.NO_PLAN_LABEL : T.S.race ? T.X.raceShortText(T.S.race) || T.S.race.name || '' : 'レースを選ぶ');
 
 	draw.head = function () {
@@ -112,7 +114,7 @@
 		q('.us-tf').innerHTML = `<button type="button" class="us-tot ${lack !== null && lack < 0 ? 'short' : ''}" data-a="total" aria-label="合計の式">${fmt(t)}</button>` +
 			`<button type="button" class="us-use" data-a="use" aria-label="使えるPt を変える"><span>/ ${u === null ? '使えるPt' : fmt(u) + ' Pt'}</span>${lack === null ? '' : `<b class="${lack < 0 ? 'short' : ''}">${lack < 0 ? '不足' : '余り'} ${fmt(Math.abs(lack))}</b>`}</button><i class="sp"></i>` +
 			`<button type="button" class="us-rc" data-a="race"><span>${esc(raceName())}</span>▾</button>` +
-			`<select class="us-style" data-c="style" aria-label="脚質"><option value="">脚質</option>${UmaPc.umastar.STY.map(([k, n]) => `<option value="${k}"${S.style === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` +
+			picker('us-style', 'style', '脚質', [['', '脚質']].concat(UmaPc.umastar.STY), S.style || '') +
 			`<span class="us-g" aria-hidden="true"><i class="o" style="width:${w(D.rTot)}"></i><i class="f" style="width:${w(D.fTot)}"></i>${u === null ? '' : `<i class="gate" style="left:${w(u)}"></i>`}</span>`;
 	};
 
@@ -134,7 +136,7 @@
 			? btn('evo', `進化 ${c4 ? c4.a + c4.b : 0}/${c4 ? c4.max : 4}`, evAny ? '' : ' disabled') + btn('stp', st ? statusName(st) : '割引なし') + btn('umalv', `覚醒Lv${S.umaLv === 5 ? 7 : 5}`)
 			: btn('uq', `固有${S.uqN}種 Lv${S.uqLv}`) + btn('plv', `共通 Lv${S.parLv}`) + btn('osu', I('spark') + 'オススメ');
 		return own + `<button type="button" class="u-btn s ${T.U.fx ? 'p' : ''}" data-a="fxs">${T.U.fx ? I('ef-' + T.U.fx) + V.EFN[T.U.fx] : '効果'}</button>` +
-			`<select class="us-view" data-c="view" aria-label="並べ方">${[['phase', '段階別'], ['effect', '効果別']].map(([k, n]) => `<option value="${k}"${view === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` +
+			picker('us-view', 'view', '並べ方', [['phase', '段階別'], ['effect', '効果別']], view) +
 			counted() +
 			btn('undo', I('undo'), ` aria-label="元に戻す"${T.core.undoCount() ? '' : ' disabled'}`) +
 			btn('reset', I('reset'), ` aria-label="${V.zoneName[T.U.step === 1 ? 'r' : 'f']}をリセット"`);
