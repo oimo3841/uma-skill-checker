@@ -42,7 +42,7 @@
 			const K = T.K, c = T.c, hit = rows.filter((s) => c.M.ok(m.skills[s.id]));
 			if (!hit.length) return '<span class="sub">なし</span>';
 			const names = (a) => a.map((s) => esc(s.name) + '<small>' + star(m.skills[s.id]) + '</small>').join('、') || '<span class="sub">なし</span>';
-			const row = (label, list, note) => '<div class="d-tg"><b>' + label + (note ? '<small>' + note + '</small>' : '') + '</b><span>' + list + '</span></div>';
+			const row = (label, list, note, ph) => '<div class="d-tg"><b' + (ph == null ? '' : ' class="ph ph' + ph + '"') + '>' + label + (note ? '<small>' + note + '</small>' : '') + '</b><span>' + list + '</span></div>';
 			if (c.mode === 'exam') {
 				const TIER = [7, 5.6], tier = (s) => (C().effOf(c, s.id) >= TIER[0] ? 0 : C().effOf(c, s.id) >= TIER[1] ? 1 : 2);
 				return [0, 1, 2].map((k) => {
@@ -51,7 +51,7 @@
 					return row('Tier ' + (k + 1), names(h), (k ? '効率' : 'sp70緑 ') + (hi === lo ? hi : hi + '〜' + lo) + '　' + h.length + '/' + all.length + '種');
 				}).join('');
 			}
-			return K.PHASE.map((ph, k) => { const a = hit.filter((s) => s.phase === k); return a.length ? row(ph, names(a)) : ''; }).join('');
+			return K.PHASE.map((ph, k) => { const a = hit.filter((s) => s.phase === k); return a.length ? row(ph, names(a), '', k) : ''; }).join('');
 		}
 		const geneFor = () => (T.c.mode === 'exam' ? null : C().grows(T.c));
 
