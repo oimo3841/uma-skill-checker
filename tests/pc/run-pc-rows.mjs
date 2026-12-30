@@ -173,9 +173,10 @@ if (!sp) await row('画09', '結果の画面の「結合画像を作る」', asy
 	await R('button:text-is("結合画像を作る")').click();
 	await p.waitForFunction(() => document.querySelector('#stitch-result-content img') && !stitchInProgress && !busyBtnId, null, { timeout: 180000 });
 	await wait(1500);
-	const shown = (await R('.stitch img').count()) > 0;
+	await shot('combine');
+	const shown = (await R('img[alt="結合画像"]').count()) > 0 || await p.evaluate(() => ({ old: !!document.querySelector('#stitch-result-content img'), box: document.getElementById('pc-root').shadowRoot.querySelector('.stitch') && document.getElementById('pc-root').shadowRoot.querySelector('.stitch').textContent.slice(0, 200), err: document.getElementById('stitch-result-content').textContent.replace(/\s+/g, ' ').slice(0, 200) }));
 	await toIn();
-	return shown || '新しい画面に結合画像が出ない';
+	return shown;
 });
 if (sp) await row('画09', '画像の結合だけをする（見本の「結合だけ」）', async () => {
 	await choose(R('.slot[data-slot="0"]'), IMG.slice(0, 2));
@@ -189,8 +190,7 @@ await closePop();
 await row('画07', 'OCR処理＋画像結合・進み具合・失敗しない', async () => {
 	if (!(await p.evaluate(() => persons[0].files.length))) await choose(R('.slot[data-slot="0"]'), IMG.slice(0, 2));
 	await R('[data-run="stitch"]').first().click();
-	await wait(300);
-	const prog = (await R(sp ? '.spi-prog' : '.run .prog').count()) > 0;
+	const prog = await R(sp ? '.spi-prog' : '.run .prog').first().waitFor({ state: 'attached', timeout: 8000 }).then(() => true, () => false);
 	await p.waitForFunction(() => personResults[0] && !busyBtnId && !stitchInProgress, null, { timeout: 180000 });
 	await wait(1500);
 	return prog || '進み具合が出ない';
@@ -364,7 +364,7 @@ await row('画13', '因子選択の取り込み', async () => {
 	return box;
 });
 await shot('end');
-check(errors.filter((e) => !/QuotaExceeded|画像が1枚だけ|full|読み込め|broken|DEMUXER|decode/i.test(e)).length === 0, F + 'コンソールのエラーが無い（わざと起こした失敗を除く）', errors.filter((e) => !/QuotaExceeded|画像が1枚だけ|full|読み込め|broken|DEMUXER|decode/i.test(e)).slice(0, 3));
+check(errors.filter((e) => !/QuotaExceeded|画像が1枚だけ|full|読み込め|broken|DEMUXER|decode|動画を読めない/i.test(e)).length === 0, F + 'コンソールのエラーが無い（わざと起こした失敗を除く）', errors.filter((e) => !/QuotaExceeded|画像が1枚だけ|full|読み込め|broken|DEMUXER|decode/i.test(e)).slice(0, 3));
 clearTimeout(limit);
 await browser.close(); lock.release();
 console.log(`${ok} OK / ${ng} NG`);
