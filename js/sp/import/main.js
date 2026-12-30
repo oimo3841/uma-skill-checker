@@ -10,6 +10,8 @@
 	const HOW_VIDEO = ['親から祖2の一番下までゆっくりスクロールします。', 'スクロールの一時停止の前後で、スキルの行が1〜2行重なるようにします。', '速すぎると、つなげられない所が出ます。取り込みは3分で止まります。'];
 	/* 本育成結果・因子選択。画像と結合画像は今のページの欄が持つ */
 	const SOLO = [['result', '本育成結果', 'skillres-wrap', () => window.UmaSkillResult], ['select', '因子選択', 'fsel-wrap', () => window.UmaFactorSelectPanel]];
+	/* 今のページの文は、段を①②③の番号で呼ぶ。名前にして出す（UmaStar だけ。今のページの文は変えない） */
+	const words = (t) => (UmaPc.umastar && UmaPc.umastar.words ? UmaPc.umastar.words(t) : t);
 	const soloBusy = () => SOLO.some((x) => { const a = x[3](); return !!(a && a.busy()); });
 	function soloState(x) {
 		const wrap = document.getElementById(x[2]), api = x[3]();
@@ -26,7 +28,7 @@
 		// 借りた帯は今のページの CSS で出る。登録のボタンは小窓の側にあるので隠し、色と形はこの画面に合わせる（今の画面に戻すと効かない）
 		const css = document.createElement('style');
 		css.id = 'spi-lent-style';
-		css.textContent = own + '#sp-root > #deck-alpha-send-note{margin:0;min-width:0;--uma-control:var(--color-selected);--uma-control-text:var(--color-selected-ink);--uma-control-border:var(--color-line);--uma-surface:var(--color-surface);--uma-text:var(--color-ink);' +
+		css.textContent = own + '#fsel-wrap[data-us-note][data-pc-lent][slot] [data-fs-note]{display:none!important}' + '#sp-root > #deck-alpha-send-note{margin:0;min-width:0;--uma-control:var(--color-selected);--uma-control-text:var(--color-selected-ink);--uma-control-border:var(--color-line);--uma-surface:var(--color-surface);--uma-text:var(--color-ink);' +
 			'--uma-success-bg:var(--color-surface);--uma-success-text:var(--color-ink);--color-green-200:var(--zone-factor-line);--uma-warn-bg:var(--color-surface);--uma-warn-text:var(--color-short);--uma-warn-border:var(--color-short);--uma-r-lg:0;--uma-r-md:0}' +
 			'#sp-root > #deck-alpha-send-note > #deck-alpha-send-btn{display:none!important}#sp-root > #deck-alpha-send-note .dads-band{margin:0;padding:6px 8px}#sp-root > #deck-alpha-send-note .dads-band p{white-space:normal}#sp-root > #deck-alpha-send-note .dads-acts button{min-height:44px}';
 		document.head.append(css);
@@ -101,11 +103,20 @@
 				return b;
 			})));
 		}
+		/** 因子選択の知らせが段の番号を言うときは、借りた欄の文を隠し、名前にした文を出す */
+		const fsNote = h('p', { class: 'spi-warn', role: 'status' });
+		function drawFsNote() {
+			const wrap = document.getElementById('fsel-wrap'), e = wrap && wrap.querySelector('[data-fs-note]');
+			const t = st.solo === 'select' && e && !e.hidden && /[①②③]/.test(e.textContent) ? words(e.textContent.trim()) : '';
+			if (wrap) wrap.toggleAttribute('data-us-note', !!t);
+			if (fsNote.textContent !== t) fsNote.textContent = t;
+			fsNote.hidden = !t;
+		}
 		function openSolo(x) {
 			const empty = !soloState(x);
 			shell.openPop(x[1], (box) => {
 				lendCss();
-				box.append(soloBox);
+				box.append(soloBox, fsNote);
 				box.parentNode.classList.add('spi-full');
 				st.solo = x[0];
 			}, () => {
@@ -173,7 +184,7 @@
 
 		/* ---- 結果の小窓 ---- */
 		let res = null;   // 開いている小窓の置き場
-		const stale = () => { const e = document.getElementById('result-stale-note'); return model.hasResult() && e && !e.hidden ? e.textContent.trim() : ''; };
+		const stale = () => { const e = document.getElementById('result-stale-note'); return model.hasResult() && e && !e.hidden ? words(e.textContent.trim()) : ''; };
 		const rows = () => g('resultSkillList')().map((name) => ({ name: name, vals: model.readIndexes().map((k) => g('starsFor')(k, name)) }));
 		const hit = (v) => v !== undefined;
 		/** ②が空なら、行は読めたもの全部。そのときの名前と id は、各人の読み取りから引く */
@@ -306,6 +317,7 @@
 			drawResult();
 			videoSync();
 			if (st.solo) solo(st.solo, isVideo());
+			drawFsNote();
 			if (!root.isConnected) return;
 			dev.sync(true);
 			videoArrived(work);
@@ -314,7 +326,7 @@
 			videoOpts.hidden = !isVideo();
 			if (isVideo()) toggles();
 			root.classList.toggle('busy', work);
-			const text = [model.errorText(), model.qualityText()].filter(Boolean).join('　');
+			const text = words([model.errorText(), model.qualityText()].filter(Boolean).join('　'));
 			if (msg.textContent !== text) msg.textContent = text;
 			msg.hidden = !text;
 			if (special) kit.keyed(conf, settingsKey(), () => conf.append(h('b', {}, '結合画像の設定'), ...settings()));
