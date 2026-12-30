@@ -37,6 +37,8 @@
 			let msg = emptyText(c, ps);
 			if (msg === null && (!cols.length || !rows.length)) msg = '条件に合う親かスキルがありません。 <button type="button" class="u-btn" data-a="reset">絞り込みを外す</button>';
 			if (msg !== null) { box.innerHTML = '<div class="u-empty">' + msg + '</div>'; return; }
+			const two = T.top.querySelector('[data-a="nb"][data-v="2"]');
+			if (two) two.removeAttribute('title');
 			if (T.lv === 0) overview(box, c, ps, rows, cols); else tables(box, c, ps, rows, cols);
 		}
 
@@ -51,10 +53,16 @@
 			const extra = (showM ? 28 : 0) + (showE ? 40 : 0) + (su ? 24 : 0);
 			const nw = 112, gap = 8;
 			const maxNb = six ? 2 : T.nb;
-			const nb = Math.max(1, Math.min(maxNb, rows.length));
-			const avail = box.clientWidth - 10 - gap * (nb - 1);
+			let nb = Math.max(1, Math.min(maxNb, rows.length));
 			const n = cols.length + pick.length;
-			const fit = Math.floor((avail / nb - nw - extra - 4) / Math.max(1, n));
+			const fitAt = (k) => Math.floor(((box.clientWidth - 10 - gap * (k - 1)) / k - nw - extra - 4) / Math.max(1, n));
+			// 2列で枠に入らないときは1列で出す（右の表が画面の外へ出ると、後ろのスキルに気づけない）。選んだ列数は覚えたままにする
+			if (!six && nb === 2 && fitAt(2) < (big ? 24 : 12)) {
+				nb = 1;
+				const two = T.top.querySelector('[data-a="nb"][data-v="2"]');
+				if (two) two.title = 'この幅では1列で出しています';
+			}
+			const fit = fitAt(nb);
 			/* 「縮小」は、12px あれば枠に収まるときは列を 12px にする（親A・Bの列が足されたときなど）。それより狭いと読めないので 13px のままにして横に送る。行の高さは列が 12px でも変えない */
 			const cw = six ? (big ? 56 : 40) : big ? Math.max(24, Math.min(26, fit)) : fit === 12 ? 12 : Math.max(13, Math.min(18, fit));
 			const rh = six ? (big ? 30 : 20) : Math.max(13, cw) + 1;
