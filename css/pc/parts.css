@@ -32,6 +32,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--b
 .u-rail button:hover:not(.on){background:var(--rail-hover-bg)}
 .u-rail i{flex:1}
 .u-rail svg{width:var(--rail-icon-w);height:var(--rail-icon-h)}
+/* ツールの下の、そのページだけのボタン（shell.rail） */
+#rail{display:flex;flex-direction:column;align-items:center;gap:var(--rail-gap)}
+#rail[hidden]{display:none}
+#rail hr{width:var(--rail-line-w);border:0;border-top:1px solid currentColor;opacity:.35;margin:var(--rail-line-gap) 0}
+.u-rail #rail button{border:1px solid var(--rail-item-color);border-radius:var(--rail-page-radius)}
+.u-rail #rail button[disabled]{color:var(--rail-off-color);border-color:var(--rail-off-color);background:none;cursor:default}
+#rail small{font-size:var(--rail-mark-size);margin-left:1px;vertical-align:top}
 
 /* ===== 上の行 ===== */
 .u-topbar{display:flex;align-items:center;gap:var(--topbar-gap);padding:0 var(--topbar-pad);border-bottom:var(--topbar-border-b) solid var(--color-hairline)}
