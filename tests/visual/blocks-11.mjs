@@ -1308,9 +1308,11 @@ export async function register11(env) {
 				const body = m.querySelector('[data-usd-el="outside-body"]');
 				const foot = m.querySelector('[data-usd-el="outside-foot"]').getBoundingClientRect();
 				const list = m.querySelector('[data-usd-el="outside-list"]').getBoundingClientRect();
-				return { panelH: Math.round(panel.height), top: Math.round(panel.top), bottom: Math.round(panel.bottom), scroll: body.scrollHeight - body.clientHeight, footH: Math.round(foot.height), listH: Math.round(list.height), vh: window.innerHeight, sw: document.documentElement.scrollWidth };
+				// T438: 並び順と順位表のぶんは、本文を下へ送って見る。上限は、その高さを除いた分に当てる
+				const rank = Array.from(m.querySelectorAll('.usd-rank-sort, .usd-rank')).reduce((n, e) => { const c = getComputedStyle(e); return n + e.offsetHeight + Math.max(0, parseFloat(c.marginBottom)); }, 0);
+				return { rank: Math.round(rank), panelH: Math.round(panel.height), top: Math.round(panel.top), bottom: Math.round(panel.bottom), scroll: body.scrollHeight - body.clientHeight, footH: Math.round(foot.height), listH: Math.round(list.height), vh: window.innerHeight, sw: document.documentElement.scrollWidth };
 			});
-			assert(g.scroll <= maxScroll && g.top >= 0 && g.bottom <= g.vh && g.sw <= 375, 'オススメサポ(G) 375×' + h + ': 小窓は画面に収まり、本文のスクロールは ' + g.scroll + 'px（上限 ' + maxScroll + 'px。パネル ' + g.panelH + 'px・フッター ' + g.footH + 'px）', g);
+			assert(g.rank > 0 && g.scroll - g.rank <= maxScroll && g.top >= 0 && g.bottom <= g.vh && g.sw <= 375, 'オススメサポ(G) 375×' + h + ': 小窓は画面に収まり、順位表を除いた本文のスクロールは ' + (g.scroll - g.rank) + 'px（上限 ' + maxScroll + 'px。パネル ' + g.panelH + 'px・フッター ' + g.footH + 'px）', g);
 			console.log('     [実測] 375×' + h + ': 小窓 ' + g.panelH + 'px・本文のスクロール ' + g.scroll + 'px・フッター ' + g.footH + 'px');
 			await sp.ctx.close();
 		}

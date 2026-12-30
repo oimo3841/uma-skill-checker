@@ -139,6 +139,7 @@
 		'.usd-out-typesum { margin: var(--uma-sp-2) 0 0; text-align: right; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); }',
 		'.usd-out-infeasible span { display: block; }',
 		// 「絞り込み ▾」の選択欄: 上に「？」と「すべて解除」、軸ごとに1行（軸名＋チップ）。中だけスクロール（共有の小窓の本文）
+		'.usd-roster-umarow .usd-roster-setpick { flex: none; white-space: nowrap; }',
 		'.usd-rank-sort { display: grid; grid-template-columns: 1fr 1fr; gap: var(--uma-sp-1-5); margin: var(--uma-sp-1-5) 0; }',
 		'.usd-rank-sort .usd-out-segbtn { min-height: 36px; }',
 		'.usd-rank { margin-bottom: var(--uma-sp-2); color: var(--uma-text-heading); }',
