@@ -222,7 +222,10 @@ export async function register339({ block, assert, browser, base, openPage, seed
 		const ids = await page.evaluate((id) => UmaSkillDeckCore.getUserData().templates.find((t) => t.templateId === id).skillIds.slice(), TEMPLATE_ID);
 		const set = (list) => page.evaluate(({ id, list }) => { UmaSkillDeckCore.getUserData().templates.find((t) => t.templateId === id).skillIds = list; deckTemplateManager.openEditor(id); }, { id: TEMPLATE_ID, list });
 		await set(ids.slice(1));
-		assert(await note() === '②のスキルを変えました。もう一度OCRをすると反映されます。', 'T339(4) ②のスキルを外すと出る', await note());
+		// 表は②を変えると数え直すので、枠やラベルの付いた結合画像が出ているときだけ知らせる
+		assert(await note() === '', 'T339(4) 結合画像が無ければ、②のスキルを外しても出ない', await note());
+		await page.evaluate(() => { lastStitchShown = { withMarks: true }; syncResultStaleNote(); });
+		assert(await note() === '②のスキルを変えました。結合画像には、もう一度OCRをすると反映されます。', 'T339(4) 結合画像があれば、②のスキルを外すと出る', await note());
 		await set(ids.slice().reverse());
 		assert(await note() === '', 'T339(4) 元に戻す（並べ替えだけ）と消える', await note());
 		await page.evaluate(() => { persons[0].files.pop(); updateProcessBtn(); });
