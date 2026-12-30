@@ -22,7 +22,7 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
 
 async function run(form) {
 	const sp = form === 'sp';
-	const ctx = await browser.newContext(sp ? { viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2, userAgent: IPHONE, acceptDownloads: true }
+	const ctx = await browser.newContext(sp ? { viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2, userAgent: IPHONE, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }
 		: { viewport: { width: 1440, height: 900 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
 	await ctx.addInitScript((sp) => {
 		localStorage.setItem(sp ? 'uma-sp:trial' : 'uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'new');
@@ -135,7 +135,7 @@ async function run(form) {
 
 	/* 今の画面へ戻すと、借りた欄が元の場所へ戻る */
 	if (sp && await R('#pop .x').count()) { await R('#pop .x').click(); await p.waitForTimeout(400); }
-	await R('[aria-label*="新しい画面"], .sw, .pc-sw, label:has-text("新しい画面")').first().click().catch(() => {});
+	if (sp) await R('[data-sp="old"]').first().click(); else await p.locator('#pc-switch button, button#pc-switch').first().click();
 	await p.waitForTimeout(1500);
 	const back = await p.evaluate(() => ({ ui: localStorage.getItem('uma-tools-ui'), name: !!document.querySelector('#stitch-save-name') && !document.getElementById('stitch-name-wrap').hasAttribute('slot'), dev: !document.getElementById('new-devlog-slot').hasAttribute('slot') }));
 	check(back.ui !== 'new' && back.name && back.dev, F + '今の画面へ戻すと、借りた欄が元の場所に戻る', back);

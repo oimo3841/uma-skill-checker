@@ -107,3 +107,4 @@
 .stars i{font-style:normal;color:var(--color-star)}
 .k-sp70{color:var(--color-star)}.k-green{color:var(--color-mark-green)}.k-plain{color:var(--color-mark-plain)}
 .k-factor{color:var(--color-mark-factor)}.k-gene{color:var(--color-mark-gene)}
+.u-btn[aria-disabled=true]{background:var(--color-band);color:var(--color-subink);border-color:var(--color-line);cursor:default}

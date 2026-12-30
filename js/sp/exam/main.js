@@ -106,7 +106,7 @@
 			kit.keyed(detail, JSON.stringify(d), () => {
 				if (!d) return;
 				if (!d.title) { detail.textContent = d.text; return; }
-				detail.append(h('b', {}, d.title), '：', d.names.map((n, i) => [i ? '・' : '', h('span', { class: d.kind === 'added' ? 'dadd' : 'ddel' }, n)]).flat());
+				detail.append(h('b', {}, d.title), '：', ...d.names.map((n, i) => [i ? '・' : '', h('span', { class: d.kind === 'added' ? 'dadd' : 'ddel' }, n)]).flat());
 			});
 			detail.hidden = !d;
 		}
@@ -198,7 +198,12 @@
 			cur.warnings.forEach((w) => body.append(h('div', { class: 'spi-warn' }, w)));
 			body.append(h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click))),
 				saveName.node,
-				h('div', { class: 'spi-conf sx-conf' }, h('b', {}, '結合画像の設定'), stitchSettings(), kit.button('画像を更新', 'u-btn', () => imp.refreshStitch(), { disabled: imp.stitchState() !== 'ready' })));
+				h('div', { class: 'spi-conf sx-conf' }, h('b', {}, '結合画像の設定'), stitchSettings(), refreshButton()));
+		}
+		// 読み取り直しが要るときは、押せない見た目のまま、押すと理由を出す
+		function refreshButton() {
+			const state = imp.stitchState(), why = state === 'stale' ? imp.staleReason() : '';
+			return kit.button('画像を更新', 'u-btn', () => (why ? shell.toast(why) : imp.refreshStitch()), why ? { 'aria-disabled': 'true', title: why } : { disabled: state !== 'ready' });
 		}
 		function tableTab(body) {
 			const all = imp.readIndexes(), who = all.filter((k) => Math.floor(k / 3) === st.set), labels = imp.labels();
@@ -207,8 +212,9 @@
 			const hi = h('table', { class: 'spi-t sx-hi' }, h('thead', {}, h('tr', {}, h('th', {}, 'ハイライト'), who.map((k) => h('th', {}, labels[k])))),
 				h('tbody', {},
 					h('tr', {}, h('td', {}, 'sp70緑'), counts.map((c) => h('td', {}, c.sp70 + '/' + c.sp70Max))),
-					h('tr', {}, h('td', {}, '緑'), counts.map((c) => h('td', {}, c.green + '/' + c.greenMax)))));
-			const out = h('div', {});
+					h('tr', {}, h('td', {}, '緑'), counts.map((c) => h('td', {}, c.green + '/' + c.greenMax))),
+					[0, 1].map((n) => (counts.some((c) => c.lists[n][1]) ? h('tr', { class: 'fl' }, h('td', {}, counts[0].lists[n][0]), counts.map((c) => { const l = c.lists[n][1]; return h('td', {}, l ? [l.items.map((x) => h('i', { title: x.text }, x.text)), l.more ? h('i', {}, '他') : null].flat() : '−'); })) : null))));
+			const out = h('div', {}), hits = h('div', { class: 'sx-hits' });
 			const draw = () => {
 				const rows = model.rows(who).map((r) => Object.assign(r, { total: r.vals.reduce((a, v) => a + (typeof v === 'number' ? v : 0), 0), any: r.vals.some(hit) }));
 				const anyAll = new Set(model.rows(all).filter((r) => r.vals.some(hit)).map((r) => r.name));
@@ -217,6 +223,7 @@
 				// レース因子・その他因子はスキルと分け、並べ替えても組は混ぜない
 				const order = { race: 0, skill: 1, other: 2 }, span = who.length > 1 ? who.length + 2 : 2;
 				if (st.sort === 'total') show.sort((a, b) => order[a.group] - order[b.group] || b.total - a.total);
+				model.count(hits, who, show, st);
 				const headOf = (r) => (r.group === 'race' ? 'レース因子' : r.group === 'other' ? 'その他因子' : show.some((x) => x.group === 'race') ? 'スキル' : '');
 				out.replaceChildren(h('table', { class: 'spi-t sx-rt' }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map((k, i) => h('th', {}, labels[k], h('small', {}, String(rows.filter((r) => hit(r.vals[i])).length)))), who.length > 1 ? h('th', {}, '計') : null)),
 					h('tbody', {}, show.map((r, n) => [headOf(r) && (!n || show[n - 1].group !== r.group) ? h('tr', { class: 'grp' }, h('td', { colspan: span }, headOf(r))) : null, h('tr', { class: r.group === 'skill' ? '' : 'fac' }, h('td', {}, h('i', { class: 'sx-mk k-' + (r.kind || '') }, r.kind && MARKS[r.kind] ? MARKS[r.kind][0] : ''), r.name),
@@ -230,6 +237,7 @@
 				kit.button('?', 'u-btn s', () => popInfo(), { 'aria-label': 'ハイライトの補足を見る' }),
 				search,
 				kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], st.filter === 'miss' ? 'none' : st.filter, (v) => { st.filter = v; update(); }, 'wide'),
+				hits,
 				kit.seg([['list', 'リスト順'], ['total', '★の多い順']], st.sort, (v) => { st.sort = v; update(); }, 'wide'),
 				out,
 				h('div', { class: 'spi-two' },

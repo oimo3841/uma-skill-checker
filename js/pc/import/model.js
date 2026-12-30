@@ -136,6 +136,8 @@
 			},
 			/** 'none' 結合画像が無い・'stale' 読み取り直しが要る・'ready' 「画像を更新」できる・'same' 同じ */
 			stitchState: function () { return g('stitchRefreshState')(); },
+			/** 'stale' で「画像を更新」が押せない理由（今の画面の文） */
+			staleReason: function () { const e = el('stitch-refresh-note'); return e ? e.textContent.trim() : ''; },
 			refreshStitch: async function () { await g('refreshStitchedImages')(); emit(); },
 			/** 読み取りの失敗の文（今の画面が出しているもの） */
 			errorText: function () {
