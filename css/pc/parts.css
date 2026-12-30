@@ -109,6 +109,33 @@ select.u-input{padding:0 var(--input-select-pad)}
 .pc-pop-head{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 14px;border-bottom:1px solid var(--color-line);font-size:14px}
 .pc-pop-head .x{position:static}
 .pc-pop-body{overflow:auto;padding:12px 14px}
+.pc-pop-foot{display:flex;flex-direction:column;gap:8px;padding:10px 14px;border-top:1px solid var(--color-line)}
+.pc-pop-foot .u-btn{justify-content:center}
+
+/* ===== お知らせ（中身は js/announce.js、2つのタブは js/update-log.js が作る） ===== */
+.notice-tabs{display:flex;border:1px solid var(--color-line)}
+.notice-tabs button{height:28px;padding:0 14px;font-size:13px;font-weight:700;background:var(--color-surface)}
+.notice-tabs button+button{border-left:1px solid var(--color-hairline)}
+.notice-tabs button[aria-selected=true]{background:var(--color-selected);color:var(--color-selected-ink)}
+[data-show="log"] .notice-pager,[data-show="log"] .notice-body>:not(#ui-notice-log),[data-show="notice"] #ui-notice-log{display:none}
+.notice-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.notice-head-tool{font-weight:700}
+.notice-head-date{font-size:12px;color:var(--color-subink)}
+.notice-pager{display:flex;align-items:center;justify-content:center;gap:10px}
+.notice-pager[hidden]{display:none}
+.notice-pager-btn{padding:0;text-align:center;width:34px;height:30px;border:1px solid var(--color-line);background:var(--color-surface);font-size:16px}
+.notice-pager-btn:hover{background:var(--color-band)}
+.announce-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.announce-sec+.announce-sec{margin-top:16px}
+.u-pop .announce-h{margin:0 0 4px;padding:0;font-size:14px;font-weight:700}
+#ui-notice-body-edition .announce-sec>.announce-h:first-child{display:none}
+.u-pop .announce-lead{margin:0;font-size:14px;line-height:1.6}
+.announce-lines{margin:6px 0 0;padding:0;list-style:none}
+.announce-lines li{padding-left:1em;text-indent:-1em;font-size:14px;line-height:1.6}
+.announce-lines li::before{content:"・"}
+.u-pop .announce-tail{margin-top:6px}
+.announce-fig{margin:8px 0 0}
+.announce-fig img{display:block;width:100%;height:auto;border:1px solid var(--color-line)}
 
 /* ===== 更新履歴（js/update-log.js が作る中身） ===== */
 .ulog-day{padding:0 0 10px}
@@ -120,6 +147,7 @@ select.u-input{padding:0 var(--input-select-pad)}
 .ulog-tool{font-weight:700}
 .ulog-more{display:block;width:100%;height:34px;border:1px solid var(--color-line);text-align:center;font-weight:700}
 .ulog-more:hover{background:var(--color-band)}
+.ulog-link{margin-left:4px;padding:4px;text-decoration:underline}
 
 /* ===== UmaStar の上の2段（芝） ===== 中の部品は変数の付け替えだけで色が決まる */
 .pc[data-tool] .u-topbar,.pc[data-tool="special"] .u-ptbar{--color-page:var(--tm-bg);--pt-bg:var(--tm-bg);--color-surface:var(--tm-surface);--color-band:var(--tm-band);--color-ink:var(--tm-ink);--color-subink:var(--tm-sub);--color-line:var(--tm-line);--color-hairline:var(--tm-hair);--color-selected:var(--tm-on);--color-selected-ink:var(--tm-on-ink);color:var(--tm-ink);background:var(--tm-image) var(--tm-bg)}
