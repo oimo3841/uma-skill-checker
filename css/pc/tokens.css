@@ -1117,8 +1117,21 @@
 	--tm-image:none;
 	--tm-ink:#ffffff;
 	--tm-sub:#c4dbfb;
+	/* 照合結果の★1・2・3 のマス（地と数字）。今の画面の濃淡と同じ値 */
+	--exam-heat-1:#cbe5ff;
+	--exam-heat-ink-1:#0c3b6b;
+	--exam-heat-2:#7cbcfb;
+	--exam-heat-ink-2:#08284a;
+	--exam-heat-3:#0b6bcb;
+	--exam-heat-ink-3:#ffffff;
 }
 .pc.dark[data-tool="exam"] {
+	--exam-heat-1:#1d4f86;
+	--exam-heat-ink-1:#d6ebff;
+	--exam-heat-2:#4a90dc;
+	--exam-heat-ink-2:#03101f;
+	--exam-heat-3:#8cc4fb;
+	--exam-heat-ink-3:#08284a;
 	--color-selected:#3466cc;
 	--color-selected-ink:#ffffff;
 	--color-band:#2f4a78;
