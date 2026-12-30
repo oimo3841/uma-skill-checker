@@ -25,7 +25,7 @@
 .spi .slot .thumbs{display:flex;gap:2px;max-width:calc(100% - 52px);overflow:hidden}
 .spi .slot .thumbs img{width:9px;height:14px;object-fit:cover;object-position:top;flex:none}
 .spi .slot .add,.spi .slot .sub{font-size:11px;font-weight:700}
-.spi .slot .sub{color:var(--color-subink);text-align:center;word-break:keep-all;line-height:1.2}
+.spi .slot .sub{color:var(--color-subink);text-align:center;word-break:keep-all;line-height:1.2;max-width:6.5em}
 .spi-more{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 .spi-more .u-btn{justify-content:center;gap:6px;min-height:40px}
 .spi-more .u-btn.on{border-color:var(--zl);background:var(--zone-factor-bg)}
@@ -35,6 +35,7 @@
 .spi-vids{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
 .spi-vids[hidden],.spi-slots[hidden]{display:none}
 .spi-vids .u-btn{justify-content:center;min-height:56px;font-size:12px}
+.spi-vids .u-btn:not(.p):not(:disabled){background:var(--color-surface);border:1px solid var(--color-ink)}
 .spi-video .vframe>.screen{display:none}
 .spi-video .lent:not(:empty){margin-top:6px}
 
