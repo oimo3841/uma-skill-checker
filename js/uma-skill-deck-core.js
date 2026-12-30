@@ -3244,6 +3244,7 @@
 	function outsideDeadlineMs() { return outsideDeadlineOverride !== null ? outsideDeadlineOverride : OUTSIDE_DEADLINE_MS; }
 	const OUTSIDE_PT_STATUS = 'kire';       // Pt は切れ者・ヒントLv5 で取得する前提で数える
 	const OUTSIDE_PT_HINT_LEVEL = 5;
+	const OUTSIDE_TIE_UNIT = 1000000;       // ①の「オススメの組」の重みの桁（Pt の合計より大きい値）
 
 	/* ---- 母集団・候補（データを読む）---- */
 	/** 前段の鎖（直前から根まで）。前段データが無ければ空。pairedWhiteIds・computeRosterPt の前段と同じ歩き方 */
@@ -3604,10 +3605,17 @@
 			if (prob.reqBits.length > 0) prob.cons.req = outsideMaskOf(prob.reqBits, W);
 		}
 		// Pt の順: 白スキルの Pt の合計が大きい組を探す（金スキルは 0。合計の欄の Pt と同じ数え方）
-		// ①の「オススメの組」: 種類の順は白を先に数える（金スキルは前段の白と合わせて1種）。Pt の順は定価に割引を掛けた値の合計
-		if (a.sortBy === 'rosterKinds') prob.cons.weights = universe.map(id => (pop.set.has(id) ? 1000 : 1));
-		if (a.sortBy === 'rosterPt') prob.cons.weights = universe.map(id => rosterPickPrice(id, a.pricePercent || 0));
-		if (a.sortBy === 'pt') prob.cons.weights = universe.map(id => { if (!pop.set.has(id)) return 0; const p = outsidePtOf([id]); return p.ok ? p.own : 0; });
+		/* 組の順。重みは「1つ目の値×桁＋2つ目の値」で、同じ値の組は2つ目の値の大きい順になる。
+		   ①の「オススメの組」: 種類の順（金スキルは前段の白と合わせて1種なので、金の重みは Pt だけ）→ Pt ／ Pt の順 → 種類。
+		   因子周回: Pt の順 → 点数（Pt は合計の欄と同じ白スキルの分）。点数の順は重みを付けない（金スキルと前段の白で2点。小窓の「？」の説明のとおり） */
+		{
+			const price = (id) => rosterPickPrice(id, a.pricePercent || 0);
+			const kind = (id) => (pop.set.has(id) ? 1 : 0);
+			const own = (id) => { if (!pop.set.has(id)) return 0; const p = outsidePtOf([id]); return p.ok ? p.own : 0; };
+			if (a.sortBy === 'rosterKinds') prob.cons.weights = universe.map(id => kind(id) * OUTSIDE_TIE_UNIT + price(id));
+			if (a.sortBy === 'rosterPt') prob.cons.weights = universe.map(id => price(id) * 1000 + kind(id));
+			if (a.sortBy === 'pt') prob.cons.weights = universe.map(id => own(id) * 1000 + 1);
+		}
 		return prob;
 	}
 
