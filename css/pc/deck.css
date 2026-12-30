@@ -14,7 +14,6 @@
 .d-grid{display:grid;height:100%;grid-template-columns:270px 340px minmax(0,1fr);grid-template-rows:108px 32px minmax(0,1fr) 208px;grid-template-areas:"slots sum miss" "cands flt flt" "cands hm hm" "plan hm hm";font-size:12px}
 .d-grid>*{min-width:0;min-height:0}
 @media(min-width:1800px){.d-grid{grid-template-columns:320px 380px minmax(0,1fr)}}
-.d .fr{color:var(--owner-friend-name);font-weight:800}
 .d .sub{color:var(--color-subink);font-size:11px}
 .d .row{flex-wrap:wrap}
 
@@ -113,10 +112,7 @@
 .d-t thead th em{font-style:normal;font-size:9.5px;font-weight:400}
 .d-t thead th em.ck{color:var(--color-short);background:var(--color-surface);font-weight:800;padding:0 2px}
 .d-t thead th.n{font-size:11px;text-align:left;padding-left:3px;vertical-align:bottom}
-.d-t thead th.fr span{color:var(--heat-head-friend)}
-.d-t thead th.fr{box-shadow:inset 0 4px 0 var(--heat-head-friend-mark)}
 .d-t thead th.on{background:var(--color-accent);color:var(--rail-on-color)}
-.d-t thead th.on.fr span{color:var(--rail-on-color)}
 .d-t thead th.ab{background:var(--color-selected);color:var(--color-selected-ink);font-size:13px}
 .d-t thead th.ab button{justify-content:center}
 .d-t thead th[aria-pressed=true],.d-t thead button[aria-pressed=true]{text-decoration:underline}
@@ -126,7 +122,7 @@
 .d-t tbody th.n.old{color:var(--color-subink)}
 /* だれも持たない行は地を薄い赤に（今の画面と同じ） */
 .d-t tbody.rows tr.z0 th.n,.d-t tbody.rows tr.z0 td{background-color:color-mix(in srgb,var(--color-short) 18%,var(--color-surface))}
-.d-t tbody th.n.zs{background:var(--color-accent);color:var(--rail-on-color)}
+.d-t tbody th.n.zs{background:linear-gradient(var(--sup-tint),var(--sup-tint)) var(--color-surface);color:var(--color-ink)}
 .d-t th.cb-scenario{border-left:4px solid var(--effect-speed)}
 .d-t th.cb-outside{border-left:4px solid var(--effect-debuff)}
 .d-t th.cb-factor{border-left:4px solid var(--effect-passive)}
@@ -157,7 +153,7 @@
 .d-t td.c3,.d-leg i.c3{background:var(--heat-lv3);color:var(--heat-lv3-ink)}
 .d-t td.c4,.d-leg i.c4{background:var(--heat-lv4);color:var(--heat-lv4-ink)}
 .d-t td.c5,.d-leg i.c5{background:var(--heat-lv5);color:var(--heat-lv5-ink)}
-.d-t td.c0.zs,.d-leg i.csup{background:var(--color-accent)}
+.d-t td.c0.zs,.d-leg i.csup{background:linear-gradient(var(--sup-tint),var(--sup-tint)) var(--color-surface)}
 /* ★が読めなかったマスは斜線（今の画面と同じ） */
 .d-t tbody.rows td.unk,.d-leg i.lu{background-image:repeating-linear-gradient(45deg,var(--color-subink) 0 1px,transparent 1px 5px)}
 /* 全体 */
@@ -250,10 +246,10 @@
 .d-gp{border-top:1px solid var(--color-line);padding-top:6px;display:flex;flex-direction:column;gap:3px}
 .d-tg{display:grid;grid-template-columns:74px minmax(0,1fr);border-bottom:1px solid var(--color-hairline);padding:2px 0}
 .d-tg b small{display:block;font-weight:400;font-size:10px}
-.d-tg>b.ph{align-self:start;margin-right:6px;padding:0 6px;border-left:3px solid var(--phase-head-any-line);background:var(--phase-head-any);color:var(--phase-head-any-ink)}
-.d-tg>b.ph0{background:var(--phase-head-0);color:var(--phase-head-ink-0);border-color:var(--phase-head-line-0)}
-.d-tg>b.ph1{background:var(--phase-head-1);color:var(--phase-head-ink-1);border-color:var(--phase-head-line-1)}
-.d-tg>b.ph2{background:var(--phase-head-2);color:var(--phase-head-ink-2);border-color:var(--phase-head-line-2)}
+.d-tg>b.ph{align-self:start;margin-right:6px;padding:0 6px;border-left:3px solid var(--phase-head-any-line);background:var(--phase-soft-any);color:var(--color-ink)}
+.d-tg>b.ph0{background:var(--phase-soft-0);border-color:var(--phase-head-line-0)}
+.d-tg>b.ph1{background:var(--phase-soft-1);border-color:var(--phase-head-line-1)}
+.d-tg>b.ph2{background:var(--phase-soft-2);border-color:var(--phase-head-line-2)}
 .d-tg span small{margin-left:2px;color:var(--color-subink)}
 .d-cos,.d-pick,.d-found{display:flex;flex-direction:column;max-height:280px;overflow:auto}
 .d-cos button,.d-pick button{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-bottom:1px solid var(--color-hairline)}
@@ -279,3 +275,19 @@
 /* まだ読み取っていないかもしれないマスは小さい字の「未」（横線は「持っていない」と読まれる） */
 .d-t tbody.rows td.un::after,.d-leg i.lun::after{content:"未";font-style:normal;font-weight:400;font-size:9px;line-height:1;color:var(--color-subink)}
 .d-leg i.lun{display:inline-flex;align-items:center;justify-content:center}
+/* フレンドの親は握手の絵だけで示す */
+.d-own{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-left:2px;flex:none}
+.d-own svg{width:100%;height:100%;display:block}
+.d-t thead th.pc.fr .d-own{position:absolute;left:50%;top:0;width:14px;height:14px;margin:0 0 0 -7px;writing-mode:horizontal-tb;max-height:none}
+.d-t thead th.pc.fr:not(.on) .d-own{--friend-line:var(--friend-cuff)}
+.d-t thead th.pc.fr.six .d-own{left:auto;right:0;top:2px;margin:0}
+/* 名前が長くても「未読」「＊」が切れない置き場所 */
+.d-t thead th em{position:relative}
+.d-t thead th em sup{position:absolute;left:100%;top:-1px;font-size:7px;line-height:1;margin-left:-1px}
+.d-cr:not(:has(>.wide)){grid-template-columns:minmax(0,1fr) 30px 30px 30px}
+.d-slot>button{position:relative}
+.d-slot .d-own{position:absolute;right:3px;top:32px;margin:0}
+.d-slot .nm .d-unread{position:absolute;right:24px;top:35px;margin:0}
+/* 押せないボタンは灰の地 */
+.u-btn[disabled],.u-btn[aria-disabled=true],.u-switch[aria-disabled=true]{background:var(--color-sunken)}
+.u-topbar .u-btn[disabled],.u-topbar .u-btn[aria-disabled=true]{background:var(--color-band)}

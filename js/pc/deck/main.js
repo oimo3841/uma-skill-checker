@@ -134,7 +134,7 @@
 		const view = seg('view', [['table', '表'], ['sup', 'オススメサポ', !ex]], T.view, '表示');
 		const key = (cls, t) => '<span class="k"><i class="' + cls + '"></i>' + t + '</span>';
 		const notes = key('lu', '★不明') + key('lun', '未読') + (ex ? '' : '<span class="k lo">前回までの一覧</span>') + (S.rs === 'cat' ? key('cb-scenario', 'シナリオスキル') + key('cb-outside', 'サポカ外') + key('cb-factor', 'シナリオ因子') + key('cb-other', 'その他') : '');
-		const legend = '<span class="d-leg">' + ['0', '1-2', '3-4', '5-6', '7-8', '9'].map((t, i) => '<span><i class="c' + i + '"></i>' + t + '</span>').join('') + (C().supOn(c) ? '<span><i class="csup"></i>サポカ</span>' : '') + notes + '<b class="fr">フレンド</b></span>';
+		const legend = '<span class="d-leg">' + ['0', '1-2', '3-4', '5-6', '7-8', '9'].map((t, i) => '<span><i class="c' + i + '"></i>' + t + '</span>').join('') + (C().supOn(c) ? '<span><i class="csup"></i>サポカ</span>' : '') + notes + '</span>';
 		$('#d-flt').innerHTML = view + '<span class="lab">親</span>' +
 			(ex ? '' : dd('脚質', chips('pstyle', K.STYLE, S.pf.style), S.pf.style.size)) +
 			dd('持ち主', chips('powner', { self: '自分', friend: 'フレンド' }, S.pf.owner), S.pf.owner.size) +
@@ -161,7 +161,7 @@
 			const p = S[k] && c.M.byId.get(S[k]);
 			if (!p) return '<div class="d-slot ' + k + ' e"><button type="button" data-a="slot" data-v="' + k + '"><span class="nm"><b class="bd">' + k + '</b>未選択</span></button></div>';
 			const f = c.M.fam(p);
-			return '<div class="d-slot ' + k + '"><button type="button" data-a="slot" data-v="' + k + '" title="' + esc(K.fullName(p.uma)) + ' ' + c.M.code(p) + '"><span class="nm' + (p.owner === 'friend' ? ' fr' : '') + '"><b class="bd">' + k + '</b>' + esc(K.charaName(p.uma)) + unreadTag(p) + '</span>' +
+			return '<div class="d-slot ' + k + '"><button type="button" data-a="slot" data-v="' + k + '" title="' + esc(K.fullName(p.uma)) + ' ' + c.M.code(p) + '"><span class="nm"><b class="bd">' + k + '</b>' + esc(K.charaName(p.uma)) + T.own(p) + unreadTag(p) + '</span>' +
 				'<span class="sub">青 ' + esc(K.blueText(p.blue)) + '</span><span class="sub">赤 ' + esc(K.redText(p.red)) + '</span>' + [1, 2].map((i) => '<span class="sub">祖 ' + esc(f[i] ? (f[i].missing ? '（消えた親）' : K.charaName(f[i].uma)) : '—') + '</span>').join('') + '</button></div>';
 		}).join('');
 	}
@@ -172,7 +172,8 @@
 			(sel.length ? '<div class="d-ml">' + (miss.length ? miss.map((s) => '<button type="button" data-a="skill" data-v="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') : '<span>なし</span>') + '</div>' : '<div class="d-ml"><span>表の列か親の一覧で親A・親Bを選ぶ</span></div>');
 	}
 	const unreadTag = (p) => window.UmaDeckRaceRank.unread(T.c.M, p) ? '<span class="d-unread">' + window.UmaDeckRaceRank.UNREAD + '</span>' : '';
-	const who = (list, p) => '<span class="' + (p.owner === 'friend' ? 'fr' : '') + '">' + esc(T.K.charaName(p.uma)) + '</span>' + unreadTag(p) + (list.filter((q) => T.K.charaName(q.uma) === T.K.charaName(p.uma)).length > 1 ? ' <small>' + T.c.M.code(p) + '</small>' : '');
+	T.own = (p) => (p.owner === 'friend' ? '<span class="d-own" role="img" aria-label="フレンドの親" title="フレンドの親">' + UmaPc.icon('shake') + '</span>' : '');
+		const who = (list, p) => '<span>' + esc(T.K.charaName(p.uma)) + '</span>' + T.own(p) + unreadTag(p) + (list.filter((q) => T.K.charaName(q.uma) === T.K.charaName(p.uma)).length > 1 ? ' <small>' + T.c.M.code(p) + '</small>' : '');
 	const ab = (p) => ['A', 'B'].map((k) => '<button type="button" class="d-ab" data-a="ab' + k + '" data-v="' + esc(p.id) + '" aria-pressed="' + (T.c.S[k] === p.id) + '" aria-label="親' + k + 'にする">' + k + '</button>').join('');
 	function candBody() {
 		const c = T.c, K = T.K, S = c.S;

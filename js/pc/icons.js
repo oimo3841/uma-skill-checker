@@ -5,6 +5,7 @@
 	'use strict';
 	/* 24×24 の線画。値は <svg> の中身 */
 	const ICONS = {
+		'shake': '<g style="stroke:var(--friend-line)" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"><path style="fill:var(--friend-hand-1)" d="M18.8 6.6 13.6 5.8 8.9 9.2c-1 1.6.6 2.9 2.3 2.2l2.3-1 5 4.6 1.6-1.6z"/><path style="fill:var(--friend-hand-2)" d="M5.2 6.6 10 6 12 7 8.9 9.2c-1 1.6.6 2.9 2.3 2.2l2.3-1 4.8 4.5c.8 1.3-.7 2.3-1.9 1.4.3 1.4-1.2 2-2.3 1.1 0 1.2-1.7 1.4-2.6.6-.6.8-1.8.6-2.6-.1L4.4 13.4z"/><path fill="none" d="M13.6 14.2l2.8 2.1M11.6 15.6l2.5 1.8M9.7 16.8l1.8 1.2"/><path style="fill:var(--friend-cuff)" d="M.8 6.2 4.6 4.6 7 13.4 3.4 15z"/><path style="fill:var(--friend-cuff)" d="M23.2 6.2 19.4 4.6 17 13.4 20.6 15z"/></g>',
 		umastar: '<path d="M12 3.5l2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.9l-5.4 3 1.2-6-4.5-4.1 6.1-.7z"/>',
 		umaexam: '<path d="M2 9l10-5 10 5-10 5zM6 11.5V16c3 2.6 9 2.6 12 0v-4.5"/>',
 		deck: '<path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/>',

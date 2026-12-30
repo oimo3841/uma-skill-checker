@@ -74,7 +74,7 @@
 					const tag = (attr, v, label, on) => '<button type="button" class="d-chip" data-w="' + attr + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(label) + '</button>';
 					const sets = K.orderedSets(c.doc);
 					const why = p.check ? K.checkReasons(p) : null;
-					return '<div class="sub' + (p.owner === 'friend' ? ' fr' : '') + '">' + M.codeFull(p) + (p.owner === 'friend' ? '　フレンド' : '') + unreadTag(M, p, 0) + '</div>' + fzHtml(p) +
+					return '<div class="sub">' + M.codeFull(p) + T.own(p) + unreadTag(M, p, 0) + '</div>' + fzHtml(p) +
 						(why ? '<div class="d-ck">' + (why.length ? '<b>読み取り要確認</b>　' + esc(why.join('・')) + '　' : '') + '<button type="button" class="u-btn s" data-w="fix">衣装を修正</button></div>' : '') +
 						'<dl><dt>セット</dt><dd>' + (sets.map((s) => tag('set', s.id, K.setName(s), (p.sets || []).includes(s.id))).join('') || '<span class="sub">なし</span>') + '</dd>' +
 						(ex ? '' : '<dt>脚質</dt><dd>' + Object.entries(K.STYLE).map(([v, t]) => tag('style', v, t, ((p.tags && p.tags.style) || []).includes(v))).join('') + '</dd>') +
@@ -188,7 +188,7 @@
 						.sort((a, b) => b.t - a.t || b.p.date.localeCompare(a.p.date) || b.p.no - a.p.no);
 					const tags = ex ? (K.EFF[s.id] == null ? [] : ['効率 ' + K.EFF[s.id].toFixed(3)]) : [K.CAT[s.cat]].concat(s.dist.map((d) => K.DIST[d]), s.style.map((d) => K.STYLE[d]), s.surface.map((d) => K.SURF[d]));
 					return '<div class="sub">' + esc(tags.join('・')) + (K.oldOnly(C().listSet(c), s.id) ? '・前回までの一覧にだけある' : '') + '／表示中の親' + ps.length + '人のうち' + list.length + '人</div><div class="d-pick">' +
-						(list.map((x) => '<button type="button" data-p="' + esc(x.p.id) + '"><span class="' + (x.p.owner === 'friend' ? 'fr' : '') + '">' + esc(K.charaName(x.p.uma)) + ' <small>' + M.code(x.p) + '</small></span><span class="sub">対象スキル' + x.t + '種・' + (x.v > 0 ? '★' + x.v : x.v < 0 ? '★不明' : '祖が持つ') + '</span></button>').join('') || '<span class="sub">持っている親はいません</span>') + '</div>';
+						(list.map((x) => '<button type="button" data-p="' + esc(x.p.id) + '"><span>' + esc(K.charaName(x.p.uma)) + T.own(x.p) + ' <small>' + M.code(x.p) + '</small></span><span class="sub">対象スキル' + x.t + '種・' + (x.v > 0 ? '★' + x.v : x.v < 0 ? '★不明' : '祖が持つ') + '</span></button>').join('') || '<span class="sub">持っている親はいません</span>') + '</div>';
 				},
 				bind(box) { box.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => parent(T.c.M.byId.get(b.dataset.p)); }); }
 			});
