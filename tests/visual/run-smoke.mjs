@@ -209,6 +209,7 @@ import { register195 } from './blocks-195.mjs';
 import { register231 } from './blocks-231.mjs';
 import { register427 } from './blocks-427.mjs';
 import { register433 } from './blocks-433.mjs';
+import { register449 } from './blocks-449.mjs';
 import { register242 } from './blocks-242.mjs';
 import { register245 } from './blocks-245.mjs';
 import { register247 } from './blocks-247.mjs';
@@ -15648,6 +15649,9 @@ await register427({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 
 // T433: デバフなしで外すのは公式の対象だけ。tests/visual/blocks-433.mjs
 await register433({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+
+// T449: 読めた因子を全部残す・②が空でも読む・照合結果の表を戻す。tests/visual/blocks-449.mjs
+await register449({ block, assert, browser, base, openPage, USER_DATA, TEMPLATE_ID });
 
 await browser.close();
 await close();
