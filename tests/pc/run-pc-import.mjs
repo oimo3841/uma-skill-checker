@@ -1,5 +1,6 @@
 // UmaStar の新しい画面の「取り込み」の検査。使い方: node tests/pc/run-pc-import.mjs
 // 同じ画像・同じ因子周回のスキルを、今の画面と新しい画面の両方で読み、照合・結合画像・Deck への登録が同じになるかを比べる。
+// 因子周回のスキルが空のとき・ページを開き直したときは run-pc-import-keep.mjs。
 // 画像は test-images/ の実物（Git に入れない。フォルダの名前は環境変数 UMA_PC_IMPORT_SETS でも渡せる）。無ければ止まる。test:visual と同じロックを取る。
 import fs from 'node:fs';
 import { chromium } from 'playwright';
@@ -13,7 +14,7 @@ const PICK = [[0, A], [1, B], [3, B]];
 const lock = acquireLock('tests/pc/run-pc-import.mjs');
 if (!lock.ok) { console.error('ほかの画面の検査が動いています: ' + describeHolder(lock.holder)); process.exit(2); }
 let ok = 0, ng = 0;
-const check = (c, name, detail) => { if (c === true) { ok++; console.log('[OK] ' + name); } else { ng++; console.log('[NG] ' + name + (detail === undefined ? '' : ' … ' + JSON.stringify(detail).slice(0, 500))); } };
+const check = (c, name, detail) => { if (c === true) { ok++; console.log('[OK] ' + name); } else { ng++; console.log('[NG] ' + name + (detail === undefined ? '' : ' … ' + JSON.stringify(detail).slice(0, 4000))); } };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const server = await startServer(), browser = await chromium.launch();
 
@@ -39,7 +40,7 @@ const snap = (p) => p.evaluate(async () => {
 	};
 });
 const same = (a, b, name, need) => Object.keys(a).forEach((k) => check(eq(a[k], b[k]) && (k !== 'png' || a.png.length === need), `${name}：${k} が前の画面と同じ`, [a[k], b[k]]));
-const parents = (p) => p.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((x) => { const y = Object.assign({}, x); delete y.id; delete y.date; delete y.img; return y; }); });
+const parents = (p) => p.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((x) => { const y = Object.assign({}, x); ['id', 'date', 'img', 'mark'].forEach((k) => delete y[k]); return y;   /* mark は、親ごとに無作為に付く印 */ }); });
 
 try {
 	const o = await open(false), n = await open(true), R = n.R;
@@ -62,11 +63,6 @@ try {
 		await o.page.evaluate((k) => { const i = document.getElementById('pc-imp-in'); addPersonFiles(k, Array.from(i.files)); i.remove(); }, k);
 	}
 	await n.page.waitForTimeout(400);
-
-	/* ②が空のとき：今の画面と同じ動き */
-	const dry = await Promise.all([o, n].map((x) => x.page.evaluate(() => { const before = skillList.length; processImagesAndStitch(); return before; })));
-	await n.page.waitForTimeout(300);
-	check(eq(dry, [0, 0]) && (await R('#toast').textContent()).includes('スキルを選んで') && !(await R('.imp').getAttribute('class')).includes('out'), '因子周回が空のときは、今の画面と同じ知らせが出て読まない', [dry, await R('#toast').textContent()]);
 
 	/* 結合だけ */
 	await o.page.evaluate(() => { runImageStitching(); });

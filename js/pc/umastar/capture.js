@@ -61,8 +61,15 @@
 		/* ---- 照合結果 ---- */
 		const starText = (v) => (v === undefined ? '' : v === null ? '★?' : v ? '★'.repeat(v) : '★0');
 		const starEl = (v, cls) => h('b', { class: cls + (v === null ? ' ask' : ''), title: v === null ? '★の数を読み取れませんでした' : null }, starText(v));
+		/** 名前 → スキルの id。②が空のときは②から引けないので、読めた因子の控えで引く。因子（遺伝子・シナリオ因子）は説明が無いので外す */
+		function skillIds() {
+			const own = g('deckSkillIdByName')(), out = {};
+			if (Object.keys(own).length) return own;
+			g('personAll').forEach((all) => Object.entries(all ? all.ids : {}).forEach(([name, id]) => { if (!/^(ap|sf)-/.test(id)) out[name] = id; }));
+			return out;
+		}
 		function rows() {
-			const ids = g('deckSkillIdByName')(), who = model.readIndexes();
+			const ids = skillIds(), who = model.readIndexes();
 			return g('resultSkillList')().map((name) => ({ name: name, id: ids[name] || null, vals: who.map((k) => g('starsFor')(k, name)) }));
 		}
 		const nameEl = (r) => (r.id ? kit.button(r.name, 'nm', null, { 'data-a': 'sk', 'data-v': r.id, 'data-src': 'f', title: r.name }) : h('span', { class: 'nm', title: r.name }, r.name));
@@ -137,6 +144,7 @@
 			kit.keyed(advBox, String(st.adv), () => advBox.append(...[kit.button('高度な解析オプション ' + (st.adv ? '▴' : '▾'), 'imp-link', () => { st.adv = !st.adv; update(); }, { 'aria-expanded': String(st.adv) }), st.adv ? h('div', { class: 'imp-pop' }, advanced()) : null].filter(Boolean)));
 			if (!out) return;
 			res.hidden = !has;
+			if (has) g('wakeDeckSend')();   // 開き直して戻った結果は、これを呼ばないと登録したあとの帯が出ない（2回目からは何もしない）
 			if (has) kit.keyed(resBody, JSON.stringify(rows().map((r) => [r.name, r.vals.map((v) => (v === undefined ? '-' : v))]).concat([model.readIndexes()])), drawRows);
 			kit.keyed(deck, JSON.stringify(g('deckAlphaUnsentSets')()), () => deck.append(...deckButtons()));
 			sent.hidden = !document.querySelector('#deck-alpha-send-note .dads-band, #deck-alpha-send-note .dads-fail');
