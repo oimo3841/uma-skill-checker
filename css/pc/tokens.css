@@ -347,7 +347,7 @@
 	/* ## スキルの行 */
 	--row-factor-bg:#f6f1fb; /* 因子の行の地 */
 	--row-gold-bg:#fff3cb; /* 金スキルの行の地 */
-	--row-gold-line:#e8b321; /* 金の線（未使用） */
+	--row-gold-line:#e8b321; /* 金スキルの左の線 */
 	--name-heal:#1c61ad; /* 回復スキルの名前の字 */
 	--name-passive:#1f7340; /* 緑スキルの名前の字 */
 	--name-debuff:#c91c16; /* デバフの名前の字 */
@@ -367,6 +367,8 @@
 	--row-pt-min-w:20px; /* 行の Ptの最小の幅 */
 	--row-src-gap:1px; /* 行の右の番号の間隔 */
 	--row-evo-bg:#ffd4eb; /* 進化の行の背景 */
+	--row-evo-fill:linear-gradient(90deg,var(--row-gold-bg) 45%,var(--row-evo-bg)); /* 進化スキルの行の地（金から桃色へ）。明暗とツールの色に付いて変わる */
+	--row-evo-line:var(--card-evo-line); /* 進化スキルの左の線 */
 	--row-evo-dark-bg:#5c2446; /* 進化の行（暗い）の背景 */
 	--row-unique-bg-1:#d8f3ea; /* 固有の行の背景（1つめ） */
 	--row-unique-bg-2:#d9ecfb; /* 固有の行の背景（2つめ） */
@@ -760,7 +762,8 @@
 	--turf-stripe:#194d2b; /* 芝の色（明るい縞） */
 	--row-factor-bg:#2a2333; /* 因子の行の地 */
 	--row-gold-bg:#4a3a12; /* 金スキルの行の地 */
-	--row-gold-line:#ffc83d; /* 金の線（未使用） */
+	--row-gold-line:#ffc83d; /* 金スキルの左の線 */
+	--row-evo-bg:var(--row-evo-dark-bg);
 	--name-heal:#8fc0ff; /* 回復スキルの名前の字 */
 	--name-passive:#7fd49c; /* 緑スキルの名前の字 */
 	--name-debuff:#ff7062; /* デバフの名前の字 */

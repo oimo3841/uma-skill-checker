@@ -5,6 +5,11 @@
 	'use strict';
 	const UmaPc = window.UmaPc;
 	UmaPc.definePage('exam', {
+		NOTICE_KINDS: function () { return NOTICE_KINDS; },
+		noticeSeen: function () { return noticeSeen; },
+		showUiNoticeKind: function () { return showUiNoticeKind; },
+		markUiNoticeSeen: function () { return markUiNoticeSeen; },
+		closeUiNotice: function () { return closeUiNotice; },
 		skillList: function () { return skillList; },
 		targetScopeMode: function () { return targetScopeMode; },
 		setTargetScopeMode: function () { return setTargetScopeMode; },
