@@ -8,7 +8,7 @@
 	const UmaPc = window.UmaPc;
 	const I = (n) => UmaPc.icon(n);
 	const T = { U: { panel: null, step: 1, fx: null, q: '', type: 0, flt: null, lim: 40, osu: 'out' }, P: [], stamp: 0 };
-	let A = null, Out = null, W = null, rankR = null, rankF = null, timer = 0, stale = true, mounted = null, pager = null;
+	let A = null, Out = null, W = null, timer = 0, stale = true, mounted = null, pager = null;
 	/* ③。imp は置き場を作ったあとの部品、impState は段の下の小さい字に使う */
 	let imp = null, impMaking = false, impState = { any: false, busy: false };
 	/* 小窓は1つだけ。欄の小窓（panel）の上に重ねる小窓（child）は、閉じると欄の小窓に戻す */
@@ -60,7 +60,7 @@
 	function panelClosed() {
 		panelShown = false;
 		sheetClass(false);
-		if (!swapping) { T.U.panel = null; rankF.close(); }
+		if (!swapping) T.U.panel = null;
 	}
 	function showPanel() {
 		openRaw('', (box) => {
@@ -73,7 +73,6 @@
 	}
 	function syncPanel() {
 		if (child) return;
-		if (rankF && !rankF.isOpen()) rankF.close();
 		if (!T.U.panel) { if (panelShown) T.shell.closePop(); return; }
 		if (!panelShown) showPanel();
 		T.Panel.draw();
@@ -138,18 +137,6 @@
 		});
 	}
 
-	/** 本育成の「オススメの組」。閉じたら計算もやめる */
-	function openRank() {
-		openRaw('オススメの組', (box) => {
-			box.classList.add('us');
-			box.previousElementSibling.insertAdjacentHTML('afterbegin', W.zoneChip('r'));
-			box.innerHTML = '<div></div>';
-			wire(box);
-			rankR.open(box.firstChild);
-		}, () => { rankR.close(); childClosed(); });
-		child = true;
-	}
-
 	/** 入れ替えたときの合計の差。入れられないときは理由の短い文 */
 	function swapDiff(o) {
 		const r = JSON.parse(JSON.stringify(T.roster)), core = T.core;
@@ -203,7 +190,7 @@
 		const st = statuses().find((x) => x.id === S.status);
 		if (T.U.step === 3) return '';
 		const own = T.U.step === 1
-			? `<button type="button" class="u-btn s ${S.cards.some(Boolean) ? '' : 'p'}" data-a="rk">オススメの組</button>` + btn('evo', `進化 ${c4 ? c4.a + c4.b : 0}/${c4 ? c4.max : 4}`, evAny ? '' : ' disabled') + btn('stp', st ? statusName(st) : '割引なし') + btn('umalv', `覚醒Lv${S.umaLv === 5 ? 7 : 5}`)
+			? btn('evo', `進化 ${c4 ? c4.a + c4.b : 0}/${c4 ? c4.max : 4}`, evAny ? '' : ' disabled') + btn('stp', st ? statusName(st) : '割引なし') + btn('umalv', `覚醒Lv${S.umaLv === 5 ? 7 : 5}`)
 			: btn('uq', `固有${S.uqN}種 Lv${S.uqLv}`) + btn('plv', `共通 Lv${S.parLv}`) + btn('osu', I('spark') + 'オススメ');
 		return counted() + own + `<button type="button" class="u-btn s ${T.U.fx ? 'p' : ''}" data-a="fxs">${T.U.fx ? I('ef-' + T.U.fx) + V.EFN[T.U.fx] : '効果'}</button>` +
 			picker('us-view', 'view', '並べ方', [['phase', '段階別'], ['effect', '効果別']], view) +
@@ -270,7 +257,7 @@
 	}
 	const headHtml = (g) => `<div class="us-gh ${g.phase === undefined ? 'px' : 'p' + g.phase}" data-g="${g.k}">${g.phase === undefined ? I('ef-' + g.k) : ''}<b>${esc(g.name)}</b><span>${g.n}種　${fmt(g.pt)}</span></div>`;
 	function emptyHtml() {
-		if (T.U.step === 1) return '<div class="u-empty"><span>育成ウマ娘とサポカを選ぶと、スキルが出ます。</span><button type="button" class="u-btn p" data-a="rk">オススメの組</button><button type="button" class="u-btn" data-a="uma">育成ウマ娘を選ぶ</button></div>';
+		if (T.U.step === 1) return '<div class="u-empty"><span>育成ウマ娘とサポカを選ぶと、スキルが出ます。</span><button type="button" class="u-btn p" data-a="uma">育成ウマ娘を選ぶ</button></div>';
 		return `<div class="u-empty"><button type="button" class="u-btn p" data-a="osu">${I('spark')}オススメから足す</button><button type="button" class="u-btn" data-a="add">${I('plus')}スキルを足す</button></div>`;
 	}
 	draw.pages = function () {
@@ -328,7 +315,6 @@
 			pgo(b) { pager.step(+val(b)); },
 			fxs() { pop('効果で絞り込む', `<div class="us-two">${V.EFO.map((e) => `<button type="button" class="sp-li ${U.fx === e ? 'cur' : ''}" role="radio" aria-checked="${U.fx === e}" data-a="fx" data-v="${e}">${I('ef-' + e)}${V.EFN[e]}</button>`).join('')}</div>${U.fx ? '<button type="button" class="u-btn" data-a="fx" data-v="">絞り込みを外す</button>' : ''}`); },
 			fx(b) { hide(); U.fx = !val(b) || U.fx === val(b) ? null : val(b); soon(); },
-			rk() { popHide(); openRank(); },
 			/* 編成 */
 			uma() { T.open({ t: 'uma' }); },
 			// 「!」のカードは、前に「入れ替える」を見ていてもイベントを開く
@@ -440,7 +426,7 @@
 
 	UmaPc.screen('sp-umastar', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/view.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/parents.js', 'js/sp/umastar/rank.js', 'js/sp/umastar/events.js', 'js/sp/umastar/extras.js']);
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/view.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/parents.js', 'js/sp/umastar/events.js', 'js/sp/umastar/extras.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell;
 			W = UmaPc.umastar;
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, shell: sh, top: ctx.top, body: ctx.body, root: sh.root, $: (s) => popBox().querySelector(s) || ctx.body.querySelector(s), $$: (s) => [...popBox().querySelectorAll(s), ...ctx.body.querySelectorAll(s)] });
@@ -486,7 +472,6 @@
 				markSoon();
 				if (p && p.t === 'uma') { const h2 = popBox().querySelector('.u-panelhead h2'); if (h2) h2.insertAdjacentHTML('beforeend', ' <button type="button" class="us-info" data-a="uinfo" aria-label="育成ウマ娘の扱い">？</button>'); }
 				if (p && body && p.t === 'fcard' && !p.list && T.S.fcards[p.i]) body.insertAdjacentHTML('beforeend', cardEvents(T.S.fcards[p.i]));
-				if (p && body && p.t === 'out') rankF.insert(body);
 				if (p && body && (p.t === 'out' || p.t === 'sty')) body.insertAdjacentHTML('beforebegin', `<div class="us-tabs">${W.seg('osut', [['out', 'オススメサポ'], ['sty', '脚質オススメ']], p.t, 'オススメ')}</div>`);
 			};
 			const drawList = panel.list;
@@ -502,10 +487,8 @@
 			};
 			T.Ex = W.makeExtras(T);
 			T.sync = syncPanel;
-			rankF = W.makeFactorRank(T, { redraw: () => { const body = popBox().querySelector('.u-panelbody'); if (body && rankF.isOpen()) rankF.insert(body); } });
-			Out = W.makeOutside(Object.create(T, { core: { value: rankF.core } }));
-			rankR = W.makeRosterRank(T, { apply: (e) => { popHide(); if (T.bridge.roster.ops.applySet(e)) soon(); else T.toast('この組は入れられません', 'warn'); } });
-			A = Object.assign(actions(), Out.A, rankF.actions(Out), rankR.A, T.Ex.actions);
+			Out = W.makeOutside(T);
+			A = Object.assign(actions(), Out.A, T.Ex.actions);
 			const out = A.out;
 			A.out = () => { if (!(T.U.panel && T.U.panel.t === 'out')) out(); };
 			pager = UmaPc.makePager(ctx.body.querySelector('.us-pager'), pageNo);

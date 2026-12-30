@@ -127,6 +127,16 @@ try {
 	if (await S('.us-tl [data-a="note"]').count()) { await click('.us-tl [data-a="note"]'); const t = await popText(); check(/読み込めないものがあります/.test(t), '読み込めないカードがあると「注意」で分かる', t.slice(0, 200)); await shot('390-note'); await back(); }
 	else console.log('[--] 無いカードは編成に入れられない（知らせは出せない）');
 
+	/* 順位表は出さない（2026-12-30 の決定）。本育成に入口が無く、因子周回のオススメサポは前からある一覧だけ */
+	check(await S('[data-a="rk"]').count() === 0, '本育成に「オススメの組」が無い');
+	await click('[data-a="step"][data-v="2"]');
+	await click('.us-tl [data-a="osu"]');
+	await rest(2500);
+	check(await S('#us-pan .rk, #us-pan .rk-t').count() === 0 && await S('#us-pan .obar').isVisible(), 'オススメサポは前からある欄だけ（順位表が無い）');
+	await shot('390-out');
+	await back();
+	await click('[data-a="step"][data-v="1"]');
+
 	/* ---- 因子周回 ---- */
 	await click('[data-a="step"][data-v="2"]');
 	await click('.us-mh[data-a="fcard"][data-v="0"]');
