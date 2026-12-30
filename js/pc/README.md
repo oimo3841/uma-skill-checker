@@ -1,6 +1,7 @@
-# PC の新しい画面（js/pc/・css/pc/）の手引き
+# 新しい画面（PC版 js/pc/・css/pc/、スマホ版 js/sp/・css/sp/）の手引き
 
-幅 1200px 以上のときだけ出る、もう1つの画面。今の画面（special.html・exam.html・deck-alpha.html の中身）は隠れたまま動いていて、
+幅 1200px 以上で出る PC版と、1199px 以下で出るスマホ版。**スマホ版の決まりは 10 にまとめてある**（1〜9 は PC版。計算・保存・つなぎ・囲いの決まりは両方に効く）。
+今の画面（special.html・exam.html・deck-alpha.html の中身）は隠れたまま動いていて、
 新しい画面はその部品とデータを使う。保存データの形は変えない。
 
 ## 1. 自分の画面を作るときに触る所
@@ -22,11 +23,12 @@
 off のままでも、自分のブラウザだけ入にできる。コンソールで次を打って開き直す（やめるときは removeItem）。
 
 ```js
-localStorage.setItem('uma-pc:trial', 'on')
+localStorage.setItem('uma-pc:trial', 'on')   // PC版
+localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）。印は <meta name="uma-sp-ui"> で、PC版と別に入切できる
 ```
 
 新旧の切り替えは、画面の右上の端に1つだけある（土台が置く。新旧で同じ場所）。上の行の右の端はその分を空けてあるので、`ctx.top` の中だけを使う。
-選んだ画面は `uma-tools-ui`（`new`・`old`）にこの端末で覚える。幅によらない共通の鍵なので、スマホの新しい画面もこれを使う。
+選んだ画面は `uma-tools-ui`（`new`・`old`）にこの端末で覚える。幅によらない共通の鍵で、PC版で「前の画面」にした端末は、スマホ版でも前の画面になる。
 
 ## 3. 画面の登録
 
@@ -67,6 +69,24 @@ localStorage.setItem('uma-pc:trial', 'on')
 - 効果の絵は `UmaPc.icon('ef-speed')` など（speed front accel nobi heal passive debuff course vision start other uniq）。24px 以上で使うときは `'ef-speed-l'`。地と縁も絵に入っているので、色の四角を後ろに敷かない。
 - 色はツールごとに `tokens.css` の `.pc[data-tool="special"|"exam"|"deck"]` に入っている（UmaStar＝芝、UmaExam＝空、Deck＝土）。上の段は `.u-topbar`（UmaStar は `.u-ptbar` も）を付けるだけで、そのツールの色になる。中の部品はいつもの変数のままでよい。
 - **Deck の土の色は仮で、茶色でない色に替わることもある。** Deck の画面の色は全部 `tokens.css` の変数から取り、`deck.css` にも JS にも色を直に書かない（検査が止める）。茶色だと決めつけた名前やコメントも付けない。足りない役の色は、`tokens.css` の `.pc[data-tool="deck"]` に役の名前で足す。表の濃淡は `--heat-lv1`〜`--heat-lv5` と `--heat-lv1-ink`〜、見出しのフレンドの名前は `--heat-head-friend`・`--heat-head-friend-mark`。
+- **細部の色**（値は `tokens.css`。黒や赤で塗らず、道具の色はツールの色から取る）
+
+  | 部品 | 使う変数 |
+  |---|---|
+  | 主なボタン・「追加」・選んだ所・チェック欄の枠と塗り | `--color-selected`・`--color-selected-ink`（`.u-btn.p`・`.u-seg`・`.u-check` は済み） |
+  | 押してある絞り込みの札・「除外」の帯 | 地 `--ui-chip-bg`・字 `--ui-chip-ink`・線 `--ui-chip-line`（塗りつぶさない） |
+  | 知らせ | `--ui-toast-bg`・`--ui-toast-ink`（`.u-toast` は済み） |
+  | 段階の見出し（序盤0・中盤1・終盤2・最終盤3） | 地 `--phase-head-0`・字 `--phase-head-ink-0`・線 `--phase-head-line-0`。中の字と数は全部、見出しの字の色を継ぐ |
+  | 「段階を問わない」の見出し | 地 `--phase-head-any`・字 `--phase-head-any-ink`・線 `--phase-head-any-line` |
+  | 段階の柱・点など、鮮やかな色で示す所 | `--phase-0`〜`--phase-3` |
+  | サポカの上端の線・種類の札 | 線 `--type1-line` など、札の地 `--type1-bg` など（0 継承・1〜5 種類・6 友人・7 シナリオ） |
+  | 上の段の横棒の本育成 | `--tm-own`・`--tm-own-ink` |
+  | 親の札の横棒の地・重なり・段階の棒 | `--bar2-bg`・`--parent-dup`・`--parent-meter-color` |
+  | 入手元の印（親から継承） | `--marker-other` |
+  | 「数えていないスキル」の左の線 | `--note-line`・太さ `--note-line-w`（赤は不足と注意だけ） |
+  | 親の行の上の線 | `--shelf-line` |
+  | UmaStar の本育成・因子周回の領域 | 線・地・見出しの地・札の字の順に `--zone-own-line`・`-bg`・`-head`・`-ink`、`--zone-factor-line`・`-bg`・`-head`・`-ink` |
+- **読み取りの結果の色**（`.pc` に置いた。UmaStar の③でも使う）：`--color-parent-a`・`--color-parent-b`（親A・親B の線）、`--color-star`・`--color-star-empty`、`--color-sp70-ink`・`-bg`、`--color-green-ink`・`-bg`、`--color-mark-green`・`-plain`・`-factor`・`-gene`。`--star-1`〜`--star-4` は親の★の濃さの段で、別の役。
 - 結合画像（canvas）はページ側の関数が描くので、ここの色とは関係ない。
 - CSP のため、`style` 属性と `<style>` は使えるが、`onclick="…"` と `eval` は使わない（Deck では動かない）。
 
@@ -174,6 +194,7 @@ node tests/pc/run-pc-tests.mjs
 自分の計算の検査は `tests/pc/<画面>.test.mjs` に `export default ({ check, read, loadCore, ROOT }) => { … }` の形で置くと一緒に回る（`loadCore(保存データ)` で計算の部品をブラウザなしで動かせる）。
 
 `node tests/pc/run-pc-screen.mjs` は枠の画面の検査（3ページの入口だけ）。`test:visual` と同じロックを取るので、同時に1本だけ。
+`node tests/sp/run-sp-screen.mjs` はスマホ版の枠の画面の検査（13の大きさ・「戻る」・横めくり・知らせ）。同じロックを取る。
 `node tests/pc/run-pc-exits.mjs` は UmaStar の部品の出口（`sets.ops` など）の検査。同じロックを取る。
 
 ## 9. 落とし穴
@@ -184,3 +205,55 @@ node tests/pc/run-pc-tests.mjs
 - 2つのタブ：UmaStar は変わった所を合わせる。Deck は `bridge.saved()` の知らせで読み直す。UmaExam の設定は、あとから変えたほうが残る（今と同じ）。
 - `?v=`（版）は3つの HTML の入口の `boot.js?v=` の1か所だけ。画面のスレッドは上げない。公開の前に、まとめる段で1回上げる。
 - 入口の文（`<script id="uma-pc-entry">`）を変えたら、Deck の CSP の `sha256-…` も直す（検査が正しい値と比べる）。
+
+## 10. スマホ版（js/sp/・css/sp/）
+
+### 触る所
+
+| 画面 | 触ってよい所 | 登録の名前 | 出るページ |
+|---|---|---|---|
+| UmaStar の①②と小窓 | `js/sp/umastar/`・`css/sp/umastar.css` | `sp-umastar`（はじめに出る） | special |
+| 画像を選ぶ所から結果まで | `js/sp/import/`・`css/sp/import.css` | `sp-import` | special・exam |
+| UmaExam | `js/sp/exam/`・`css/sp/exam.css` | `sp-exam`（はじめに出る） | exam |
+| Deck | `js/deck-alpha.js`・`css/deck-alpha.css`・`deck-alpha.html` の決まった所 | なし（枠を使わない） | deck |
+
+`js/sp/` の直下（`shell.js`・`pager.js`）と `css/sp/base.css` は土台。直さず、足りないものを頼む。検査は `tests/sp/<画面>.test.mjs`。
+
+- 登録・囲い・保存・つなぎ（3〜7）は PC版と同じ。`UmaPc.screen('sp-umastar', { mount(ctx), refresh(reason) })`。
+- 計算と名前の表は PC版のファイルを need で読む（`UmaPc.need(['js/pc/umastar/model.js'])`）。**直さない・写さない。** PC版の画面を描くファイル（`main.js`）は読まない。
+- `need` の CSS は、`css/sp/` がスマホ版、ほかは PC版の囲いに入る。
+- 枠は `ctx.shell` を使う（`UmaPc.shell` は出ているほうの枠）。いまの画面は `UmaPc.form()`（`'pc'`・`'sp'`・`''`）。
+- PC版とスマホ版は、幅を変えると同じページの中で入れ替わる。見ている所など画面だけの状態は、隠れているあいだも消さない。戻ると `refresh('resume')` が届く。
+
+### 幅と高さ
+
+- 1200px 以上が PC版、1199px 以下がスマホ版。決めるのは幅だけで、端末の種類は見ない（JS でも CSS でも見分けない）。
+- `ctx.shell.size()` → `{ w, h, low, cols }`。`cols` は幅 ÷ 180（2〜6）。`low` は高さ 480px 未満で、囲いに `.low` も付く。行の数は、画面が高さから決める。
+- 大きさが変わると `refresh('resize')` が届く。**`resize` を自分で聞かない。** 字を入れているあいだ（キーボードで高さが変わる）は届かず、終わったあとに1回だけ届く。
+- 低い画面では枠の上の行が消える。画面の右上に「⋯」を置き、`ctx.shell.openMenu((box) => { … })` を呼ぶ（box に、その画面の分＝セットなどを入れる。ツール・お知らせ・画面の色・新旧の切り替えは枠が足す）。
+- 縦は送らない。ページ全体の横のはみ出しも出さない。押せる所は 44px を目安にする。
+
+### 横めくり
+
+```js
+const pager = UmaPc.makePager(place, (index, count) => { … });   // place は縦に並ぶ flex の中
+pager.set(['<div data-id="…">…</div>', …], 'roster');            // ページの HTML の配列と、一覧の名前
+pager.step(1); pager.go(3); pager.index(); pager.count(); pager.pageOf(要素);
+```
+
+- 左右の端 20px から始まったなぞりではめくらない（iPhone の「端から戻る」に渡す）。端にあるボタンも、押すのは効く。端の処理を画面の側で書かない。
+- `set` し直すと、見ていたページの先頭の `data-id` があるページに戻る（回転・絞り込みのあとも）。1つのものに `data-id` を付けておく。①と②は、一覧の名前を分ける。
+- ‹ › と段階のボタンだけで、全部のページへ行けるようにする（マウスで狭い窓を使う人のため）。
+- めくりは「戻る」の履歴に入れない。「動きを減らす」の設定のときは、動きなしで切り替わる。
+
+### 小窓・「戻る」・知らせ
+
+- 小窓は `ctx.shell.openPop`（下から出る）。「戻る」で小窓が1つ閉じる。**`history` を画面の側で触らない。**
+- 小窓の中で選んでも閉じない。中身を描き直すときは、送った位置を保つ。
+- 知らせは `ctx.shell.toast`。小窓が開いているあいだは、小窓の上の空いた所に出る。いちばん下の段の高さは、`--sp-foot` に入れる（はじめの値 52px。`css/sp/<画面>.css` の `.pc.sp` に書く）。
+- 読み取りの途中は `UmaPc.lockSwitch(true)`、終わったら（失敗でも）`false`。そのあいだ新旧の切り替えは灰になり、押しても変わらない。PC版とスマホ版の入れ替わりは止まらない。
+
+### Deck
+
+- 枠は作らない。`html[data-ui="sp"]` が付くだけで、今の画面の要素がそのまま動く。JS は `document.documentElement.getAttribute('data-ui') === 'sp'` で見分け、入れ替わりは window の `uma-ui`（`detail.form`・`detail.from`）で知る。
+- 新旧の切り替えは見出しに自分で置く（新旧の両方で出す）：出すのは `window.UMA_PC_ENTRY && UMA_PC_ENTRY.form() === 'sp'` のとき、押したら `UmaPc.choose('old')`・`UmaPc.choose('new')`。

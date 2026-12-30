@@ -1,5 +1,5 @@
-// PC の新しい画面（js/pc/・css/pc/）の、ブラウザを使わない検査。使い方: node tests/pc/run-pc-tests.mjs
-// 画面のスレッドが何度でも回せる速さに保つ（1秒以内）。自分の画面の計算の検査は tests/pc/<画面>.test.mjs に足すと、ここから一緒に回る。
+// 新しい画面（PC版 js/pc/・css/pc/、スマホ版 js/sp/・css/sp/）の、ブラウザを使わない検査。使い方: node tests/pc/run-pc-tests.mjs
+// 画面のスレッドが何度でも回せる速さに保つ（1秒以内）。自分の画面の計算の検査は tests/pc/<画面>.test.mjs（スマホ版は tests/sp/）に足すと、ここから一緒に回る。
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -21,10 +21,13 @@ const walk = (dir, ext) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes:
 /* ---- 1. 3ページの入口 ---- */
 const PAGES = { special: 'special.html', exam: 'exam.html', deck: 'deck-alpha.html' };
 const html = Object.fromEntries(Object.entries(PAGES).map(([k, f]) => [k, read(f)]));
-const entry = {}, mode = {};
+const entry = {}, mode = {}, spMode = {};
 for (const k of Object.keys(PAGES)) {
 	entry[k] = (/<script id="uma-pc-entry">([\s\S]*?)<\/script>/.exec(html[k]) || [])[1] || '';
 	mode[k] = (/<meta name="uma-pc-ui" content="([^"]*)"/.exec(html[k]) || [])[1];
+	spMode[k] = (/<meta name="uma-sp-ui" content="([^"]*)"/.exec(html[k]) || [])[1];
+	check(html[k].indexOf('name="uma-sp-ui"') < html[k].indexOf('id="uma-pc-entry"'), k + ' のスマホ版の切り替えの値が入口より前にある');
+	check(!/js\/sp\/|css\/sp\//.test(html[k].replace(/\/\*[\s\S]*?\*\//g, '')), k + ' は js/sp/・css/sp/ を直接読まない（boot.js だけが読む）');
 	check(entry[k].includes(`page: '${k}'`), k + ' に入口がある');
 	check(html[k].indexOf('name="uma-pc-ui"') < html[k].indexOf('id="uma-pc-entry"'), k + ' の切り替えの値が入口より前にある');
 	check((html[k].match(/js\/pc\//g) || []).length - (entry[k].match(/js\/pc\//g) || []).length === 0, k + ' の js/pc/ は入口からだけ読む');
@@ -32,6 +35,7 @@ for (const k of Object.keys(PAGES)) {
 const flat = (k) => entry[k].replace(`page: '${k}'`, "page: ''");
 check(flat('special') === flat('exam') && flat('special') === flat('deck'), '入口の文が3ページで同じ（page のほか）');
 check(['off', 'opt-in', 'on'].includes(mode.special) && mode.special === mode.exam && mode.special === mode.deck, '切り替えの値が3ページで同じ', mode);
+check(['off', 'opt-in', 'on'].includes(spMode.special) && spMode.special === spMode.exam && spMode.special === spMode.deck, 'スマホ版の切り替えの値が3ページで同じ', spMode);
 const csp = /script-src ([^;]+);/.exec(html.deck)[1];
 check(csp.includes("'sha256-" + crypto.createHash('sha256').update(entry.deck, 'utf8').digest('base64') + "'"), 'Deck の CSP の sha256 が入口の文と一致', csp);
 const skip = (/data-next="([^"]+)" data-pc-skip="([^"]+)"/.exec(html.deck) || []);
@@ -39,11 +43,12 @@ check(!!skip[1] && skip[1].split(' ').filter((p) => p.split('?')[0] === skip[2])
 
 /* ---- 2. 読むファイルがある ---- */
 const boot = read('js/pc/boot.js');
-for (const f of new Set(boot.match(/js\/pc\/[a-z/-]+\.js/g))) check(exists(f), 'boot.js の表のファイルがある: ' + f);
-for (const m of boot.matchAll(/css: \[([^\]]+)\]/g)) for (const n of m[1].match(/[a-z-]+/g)) check(exists('css/pc/' + n + '.css'), 'css/pc/' + n + '.css がある');
+for (const f of new Set(boot.match(/js\/(?:pc|sp)\/[a-z/-]+\.js/g))) check(exists(f), 'boot.js の表のファイルがある: ' + f);
+const [pcTable, spTable] = boot.split('const SP_PAGES');
+for (const [dir, src] of [['css/pc/', pcTable], ['css/sp/', spTable]]) for (const m of src.matchAll(/css: \[('[^\]]+)\]/g)) for (const n of m[1].match(/[a-z-]+/g)) check(exists(dir + n + '.css'), dir + n + '.css がある');
 
 /* ---- 3. つなぎの名前が、ページの側にある ---- */
-const jsFiles = walk('js/pc', '.js');
+const jsFiles = walk('js/pc', '.js').concat(walk('js/sp', '.js'));
 const decl = {};
 for (const k of ['special', 'exam']) {
 	const srcs = [...html[k].matchAll(/<script[^>]* src="(js\/[^"?]+)/g)].map((m) => read(m[1]));
@@ -84,7 +89,7 @@ for (const f of jsFiles) {
 }
 const tokens = read('css/pc/tokens.css');
 const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
-for (const f of walk('css/pc', '.css')) {
+for (const f of walk('css/pc', '.css').concat(walk('css/sp', '.css'))) {
 	const src = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
 	const here = new Set([...src.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
 	const lost = [...new Set([...src.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))].filter((v) => !defined.has(v) && !here.has(v));
@@ -149,9 +154,9 @@ export function loadCore(saved) {
 	check(n === before, 'onChanged の返り値で登録を外せる');
 }
 
-/* ---- 6. 画面ごとの検査（tests/pc/<画面>.test.mjs）。export default (t) => {…} の t は { check, read, loadCore, ROOT } ---- */
-for (const f of exists('tests/pc') ? fs.readdirSync(path.join(ROOT, 'tests/pc')).filter((x) => x.endsWith('.test.mjs')) : []) {
-	try { await (await import(pathToFileURL(path.join(ROOT, 'tests/pc', f)))).default({ check, read, loadCore, ROOT }); }
+/* ---- 6. 画面ごとの検査（tests/pc/<画面>.test.mjs・tests/sp/<画面>.test.mjs）。export default (t) => {…} の t は { check, read, loadCore, ROOT } ---- */
+for (const f of ['tests/pc', 'tests/sp'].flatMap((d) => (exists(d) ? walk(d, '.test.mjs') : []))) {
+	try { await (await import(pathToFileURL(path.join(ROOT, f)))).default({ check, read, loadCore, ROOT }); }
 	catch (e) { check(false, f + ' が最後まで動く', e.stack); }
 }
 
