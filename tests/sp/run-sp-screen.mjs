@@ -208,9 +208,12 @@ try {
 	const swipe = async (x0, x1, y = 400, dy = 0) => {
 		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
 		for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 12, y: y + dy * i / 12 }] }); await wait(page, 16); }
+		await wait(page, 400);   // 止めずに離すと、画面なしの Chromium はめくりの途中で止まったままになることがある
 		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-		await wait(page, 900);
+		await settle();
 	};
+	// めくりが止まるまで待つ（400ms 動かなければ止まったとみなす。長くても5秒）
+	const settle = () => page.evaluate(() => new Promise((r) => { const t0 = performance.now(); let x = -1, t = t0; const f = () => { const n = performance.now(); if (__p.el.scrollLeft !== x) { x = __p.el.scrollLeft; t = n; } if (n - t > 400 || n - t0 > 5000) r(); else setTimeout(f, 30); }; f(); }));
 	const at = () => page.evaluate(() => [__p.index(), Math.round(__p.el.scrollLeft / __p.el.clientWidth), history.length].join());
 	const h0 = (await page.evaluate(() => history.length));
 	check(await at() === '0,0,' + h0, '横めくり：はじめは1ページめ');
@@ -226,7 +229,7 @@ try {
 	check(await at() === '2,2,' + h0, '入れ直しても、見ていた先頭のもの（s10）があるページに戻る', await at());
 	await page.setViewportSize({ width: 768, height: 1024 }); await wait(page, 300);
 	check(await at() === '2,2,' + h0, '幅が変わっても、同じページのまま', await at());
-	await page.evaluate(() => __p.step(1)); await wait(page, 900); const s1 = await at(); await page.evaluate(() => __p.go(99)); await wait(page, 900);
+	await page.evaluate(() => __p.step(1)); await settle(); const s1 = await at(); await page.evaluate(() => __p.go(99)); await settle();
 	check(s1 === '3,3,' + h0 && await at() === '7,7,' + h0, 'ボタンの step・go でめくれ、終わりで止まる', [s1, await at()]);
 	check(errors.length === 0, '枠の操作でエラー0', errors);
 	await ctx.close();
