@@ -175,3 +175,57 @@ label.us-view{height:32px;padding:0 7px;border:1px solid var(--color-line);backg
 .us-tabs{flex:none;padding:6px 10px 0;display:flex}
 .us-tabs .u-seg{flex:1}
 .us-tabs .u-seg button{flex:1;text-align:center}
+
+/* ===== サポカの順位表 ===== */
+.rk{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pc.sp #us-pan .rk{margin:6px 0 8px}
+.rk>.u-btn{align-self:flex-start}
+.rk-sort{display:flex}
+.rk-t .rk-sort button{flex:1;justify-content:center;min-width:0;min-height:34px;padding:0;font-size:11px}
+.rk-common{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+.rk-t{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px}
+.rk-t col.c0{width:39%}
+.rk-t th,.rk-t td{border-bottom:1px solid var(--color-hairline);border-left:1px solid var(--color-hairline);padding:0;text-align:center;height:28px}
+.rk-t th:first-child{border-left:0;text-align:left}
+.rk-t thead th:not(:first-child) button{display:flex;align-items:center;justify-content:center;width:100%;min-height:36px;font-size:12px;font-weight:800}
+.rk-t thead th.on button{background:var(--color-selected);color:var(--color-selected-ink)}
+.rk-t td.on{background:var(--color-sunken)}
+.rk-v td{font-size:15px;font-weight:800}
+.rk-v.pt td{font-size:11px;font-weight:700}
+.rk-tr td{color:var(--color-subink)}
+.rk-tr th{font-size:10px}
+.rk-wait{color:var(--color-subink)}
+.rk-name{display:flex;align-items:center;gap:3px;min-width:0;min-height:28px;font-size:11px;font-weight:700;text-align:left}
+.rk-t .rk-name{width:100%}
+.rk-name img{width:18px;height:18px;flex:none}
+.rk-name span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}
+.rk-name small{display:block;font-size:9px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.rk-sr{flex:none;align-self:flex-end;margin:0 0 3px -9px;padding:0 1px;font-size:8px;font-style:normal;font-weight:800;line-height:10px;background:var(--color-ink);color:var(--color-surface)}
+.rk-m{display:inline-block;width:14px;height:14px;background:var(--color-subink)}
+.rk-m.t1{background:var(--type1-line)}
+.rk-m.t2{background:var(--type2-line)}
+.rk-m.t3{background:var(--type3-line)}
+.rk-m.t4{background:var(--type4-line)}
+.rk-m.t5{background:var(--type5-line)}
+.rk-m.t6{background:var(--type6-line)}
+.rk-foot{position:sticky;bottom:calc(-10px - env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:6px 0 calc(8px + env(safe-area-inset-bottom));border-top:2px solid var(--color-ink)}
+.rk-foot>span{flex:1;min-width:0;display:flex;flex-direction:column;font-size:12px}
+.rk-foot .u-btn{flex:none;min-height:44px}
+.rk-title{display:flex;flex-direction:column;margin:0}
+.rk .u-choice button{width:100%}
+/* 低い画面：小窓を上まで広げ、見出しと道具を詰めて、表の行が見えるようにする */
+.pc.sp.low>#pop.u-pop.us-sheet,.pc.sp.low>#pop.u-pop:has(.rk){height:100%;max-height:100%}
+.pc.sp.low #us-pan .u-panelhead{min-height:30px;padding-top:0;padding-bottom:0}
+.pc.sp.low #us-pan .us-tabs{padding-top:2px}
+.pc.sp.low #us-pan:has(.obar) .us-tabs button,.pc.sp.low #us-pan .obar>*{min-height:30px;height:30px}
+.pc.sp.low #us-pan .u-panelbody>.onote{display:none}
+.pc.sp.low #us-pan .u-panelbody:has(.obar){padding-top:2px}
+.pc.sp.low #us-pan .rk{margin:2px 0}
+.pc.sp.low #us-pan .u-panelfoot{padding-top:2px;padding-bottom:2px}
+.pc.sp.low #us-pan .ofoot{display:flex;align-items:center;gap:10px;width:100%}
+.pc.sp.low #us-pan .ofoot .ofl{flex:1;min-width:0}
+.pc.sp.low #us-pan .ofoot .u-btn{min-height:32px}
+.pc.sp.low .rk-t th,.pc.sp.low .rk-t td{height:22px}
+.pc.sp.low .rk-t thead th button,.pc.sp.low .rk-t .rk-sort button{min-height:28px}
+.pc.sp.low .rk-foot{padding-top:2px}
+.pc.sp.low .rk-foot .u-btn{min-height:34px}
