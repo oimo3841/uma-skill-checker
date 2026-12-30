@@ -1,0 +1,109 @@
+/* js/pc/import/media.js — 動画・PC の画面の取り込みの、画面の部品。UmaExam の画面が使う。
+ * 進み具合・取り込みの映像・失敗・結合画像は、今の画面の部品を借りて見せる（文も動きも今のまま）。
+ */
+(function () {
+	'use strict';
+	const UmaPc = window.UmaPc;
+	const imp = UmaPc.imp = UmaPc.imp || {};
+	const view = imp.view;
+	const h = view.h;
+
+	/* 借りた部品は、囲いの外のページの CSS が効いたまま。ここでは、新しい画面が自分で出す所を隠すだけ */
+	const LENT_CSS = [
+		'[data-pc-lent][slot]{display:block!important;margin:0!important;min-width:0}',
+		'[data-pc-lent="set"][slot] .upload-set-panel{background:none!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important}',
+		'[data-pc-lent="set"][slot] .upload-set-panel>:not(.video-cap-stage):not(.video-result){display:none!important}',
+		'[data-pc-lent="set"][slot] .video-result{margin:0 0 8px}',
+		'[data-pc-lent="set"][slot] .video-result img,[data-pc-lent="panel"][slot] .sr-result img{width:auto!important;max-width:100%;max-height:52vh;margin:0 auto}',
+		'[data-pc-lent="panel"][slot] .sr-panel{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}',
+		'[data-pc-lent="panel"][slot] :is(.sr-head,.sr-video-row,.sr-pick-row,.sr-thumbs,.sr-show,.sr-lead,.sr-build,.video-howto-box,.shot-guide){display:none!important}'
+	].join('\n');
+	function addLentCss() {
+		if (document.getElementById('pc-lent-style')) return;
+		const s = document.createElement('style');
+		s.id = 'pc-lent-style';
+		s.textContent = LENT_CSS;
+		document.head.appendChild(s);
+	}
+
+	/** 今の画面の部品の貸し借り。sync に「今見せたい部品」を毎回まとめて渡す。渡さなかった物と、今の部品が作り直した物は返す */
+	view.lender = function (shell, onBack) {
+		const loans = new Map();   // 要素 → { place, back }
+		function release(el, loan) {
+			const gone = !el.isConnected;
+			loan.back();
+			if (gone) el.remove();   // 今の部品が消した物は、もとの場所へ戻さない
+			else { el.removeAttribute('data-pc-lent'); if (onBack) onBack(el); }
+			loans.delete(el);
+		}
+		return {
+			/** list: [{ el, place, kind }]。kind は 'set'（セットの欄）・'panel'（本育成結果・因子選択の欄）・'box' */
+			sync: function (list) {
+				addLentCss();
+				const want = new Map(list.filter((x) => x.el).map((x) => [x.el, x]));
+				loans.forEach((loan, el) => {
+					const x = want.get(el);
+					const moved = !el.isConnected || (el.parentNode !== shell.root.host && el.parentNode && UmaPc.form() === 'pc');
+					if (!x || x.place !== loan.place || moved) release(el, loan);
+				});
+				want.forEach((x, el) => {
+					if (!loans.has(el)) {
+						el.setAttribute('data-pc-lent', x.kind || 'box');
+						loans.set(el, { place: x.place, back: shell.borrow(el, x.place) });
+					}
+				});
+			}
+		};
+	};
+
+	/** 因子一覧の動画の枠。押す前は映像が映る場所の説明、取り込みが始まると今の画面の進み具合・映像・結合画像を出す */
+	view.listVideo = function (root, model, shell) {
+		const lender = view.lender(shell, (el) => {
+			// 返した欄は、今の画面で選んでいるセットだけを見せる状態に戻す
+			if (el.id.indexOf('personset-') === 0) model.openTab('list');
+		});
+		const idle = h('div', { class: 'screen' }, h('b', {}, 'ウィンドウの映像がここに映ります'));
+		const boxes = h('div', { class: 'lent' });
+		const sets = [0, 1].map(() => h('div', { class: 'lent' }));
+		const opts = h('div', { class: 'r' });
+		const frame = h('div', { class: 'vframe' }, idle, boxes, sets[0], sets[1], opts);
+		root.append(frame);
+
+		/* 「エフェクトを消す」「カーソルを消す」。今の画面のボタンを押すので、片方を選ぶともう片方が外れる動きも同じ */
+		function toggles() {
+			const list = [['エフェクトを消す', window.UmaEffectMode && window.UmaEffectMode.offered() ? window.UmaEffectMode.on() : null, '.effect-mode-btn'],
+				['カーソルを消す', model.canCapture() && window.UmaPcCapture ? window.UmaPcCapture.cursorMode.on() : null, '.cursor-mode-btn']].filter((x) => x[1] !== null);
+			const busy = model.busy().busy;
+			view.keyed(opts, JSON.stringify([list.map((x) => x[1]), busy]), () => {
+				list.forEach((x) => opts.append(view.check(x[0], x[1], () => { const b = document.querySelector(x[2]); if (b) b.click(); setTimeout(model.changed, 0); }, { disabled: busy })));
+			});
+		}
+
+		let unhid = false;   // 今の画面で隠しているセットの欄を、見えるようにしたか
+		/** 出している物があるか（あれば、見本の「ここに出ます」の図を引っ込める） */
+		return function update(on) {
+			if (UmaPc.form() !== shell.form) {
+				if (unhid) { unhid = false; model.openTab('list'); }   // 今の画面へ戻ったら、選んでいるセットだけを見せる
+				return { live: false, result: false };
+			}
+			frame.hidden = !on;
+			if (!on) { lender.sync([]); return { live: false, result: false }; }
+			model.keepCaptureInBox();
+			const list = model.videoBoxes().map((el) => ({ el: el, place: boxes }));
+			let result = false;
+			[0, 1].forEach((s) => {
+				if (!model.setHasVideoParts(s)) return;
+				const w = model.setWrap(s);
+				if (w.hidden) { w.hidden = false; w.classList.remove('hidden'); unhid = true; }
+				if (w.querySelector('.video-result')) result = true;
+				list.push({ el: w, place: sets[s], kind: 'set' });
+			});
+			lender.sync(list);
+			const live = list.length > 0;
+			idle.hidden = live;
+			frame.classList.toggle('wide', live);
+			toggles();
+			return { live: live, result: result };
+		};
+	};
+})();

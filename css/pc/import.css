@@ -87,7 +87,7 @@
 .vw>.ah .u-btn,.vw>.ah .u-seg button:not([aria-pressed="true"]):not(.on){color:var(--color-ink)}
 .vw>.ah .sp{flex:1}
 .vb{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 250px}
-.vimg{min-height:0;display:flex;justify-content:center;align-items:center;background:var(--color-sunken);padding:12px}
+.vimg{min-height:0;display:flex;justify-content:center;align-items:center;padding:12px}
 .vimg img{display:block;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain}
 .vs{display:flex;flex-direction:column;gap:8px;padding:12px;border-left:1px solid var(--color-ink);overflow:auto}
 .vs .acts{flex-direction:column}

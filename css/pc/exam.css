@@ -117,3 +117,27 @@
 .howto .shot .gray{fill:var(--color-band)}
 .howto .shot .star{fill:var(--color-accent)}
 .howto .shot .empty{fill:var(--color-surface)}
+/* 動画の枠と、借りて見せる今の画面の部品 */
+.below>.left{flex:0 0 44%;display:flex;flex-direction:column;min-width:0}
+.below>.right{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.below.full>.left{flex:1}
+.below>[hidden]{display:none}
+.vframe{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.vframe[hidden]{display:none}
+.vframe .screen{flex:1;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;border:1px solid var(--color-ink);background:var(--color-head);color:var(--color-head-ink);padding:8px;min-height:170px}
+.vframe .screen[hidden]{display:none}
+.vframe .screen .u-btn{color:var(--color-ink)}
+.vframe .screen .u-btn:disabled{color:var(--color-subink)}
+.vframe>.r{display:flex;gap:14px}
+.vframe .lent:empty{display:none}
+.lent{min-width:0}
+.lent.panel:empty{display:none}
+.vb2{display:flex;gap:4px}
+.vb2 .u-btn{height:26px;font-size:11px;padding:0 8px}
+.solos{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.solos>.sub{grid-column:1/-1}
+.solos[hidden]{display:none}
+.fcols{display:flex;flex-wrap:wrap;gap:4px}
+.side .howto .capline b{margin-right:2px}
+.side section[hidden],.side .run[hidden]{display:none}
+.slot .sub{line-height:1.3;text-align:center;word-break:keep-all}

@@ -101,13 +101,14 @@
 		function update() {
 			const busy = model.busy().busy;
 			const all = [0, 1, 2, 3, 4, 5].map((k) => model.files(k));
-			const next = model.anyImages() ? -1 : 0;
-			const key = JSON.stringify([busy, all.map((list) => list.map((f) => f.name + f.size))]);
+			const next = model.anyImages() || (hooks && hooks.noNext && hooks.noNext()) ? -1 : 0;
+			const key = JSON.stringify([busy, hooks && hooks.headKey ? hooks.headKey() : '', all.map((list) => list.map((f) => f.name + f.size))]);
 			view.keyed(box, key, () => {
 				[0, 1].forEach((s) => {
 					const any = [0, 1, 2].some((r) => model.hasImages(s * 3 + r));
 					box.append(h('div', { class: 'set s' + 'AB'[s] },
 						h('div', { class: 'gh' }, h('b', {}, model.setLabel(s)),
+							hooks && hooks.head ? hooks.head(s, busy) : null,
 							view.button('セットをクリア', 'u-btn s q', () => offerUndo(model.setLabel(s) + 'の画像を消しました', model.clearSet(s)), { disabled: busy || !any })),
 						h('div', { class: 'slots' }, [0, 1, 2].map((r) => slot(s * 3 + r, s * 3 + r === next, busy)))));
 				});
@@ -126,17 +127,17 @@
 		return function () {
 			const b = model.busy(), any = model.anyImages();
 			const text = note ? note() : '';
-			const key = JSON.stringify([b.busy, any, text]);
+			const key = JSON.stringify([b.busy, b.video, any, text]);
 			view.keyed(box, key, () => {
-				if (b.busy) {
+				if (b.busy && !b.video) {
 					box.append(h('div', { class: 'prog', role: 'status' }, h('b', {}), h('i', {}, h('u', {}))));
 					return;
 				}
 				if (text) box.append(h('span', { class: 'stale' }, text));
-				box.append(view.button('OCR処理＋画像結合を開始する', 'go' + (any ? ' on' : ''), () => model.run(true), { disabled: !any, 'data-run': 'stitch' }),
-					view.button('OCR処理を開始する', 'u-btn lg', () => model.run(false), { disabled: !any, 'data-run': 'ocr' }));
+				box.append(view.button('OCR処理＋画像結合を開始する', 'go' + (any ? ' on' : ''), () => model.run(true), { disabled: !any || b.busy, 'data-run': 'stitch' }),
+					view.button('OCR処理を開始する', 'u-btn lg', () => model.run(false), { disabled: !any || b.busy, 'data-run': 'ocr' }));
 			});
-			if (b.busy) {
+			if (b.busy && !b.video) {
 				box.querySelector('.prog b').textContent = (b.text || '読み取り中…') + '　' + b.pct + '%';
 				box.querySelector('.prog u').style.width = b.pct + '%';
 			}

@@ -1,6 +1,5 @@
 /* js/pc/exam/main.js — UmaExam の画面（W3）
- * 登録の形は js/pc/README.md。画像の枠・読み取り・結合画像は js/pc/import/ の部品を使う。
- * 「本育成結果」「因子選択」「動画」は、まだ今の部品につないでいない（枠だけ）。
+ * 登録の形は js/pc/README.md。画像の枠・読み取り・結合画像・動画は js/pc/import/ の部品、本育成結果と因子選択は js/pc/exam/solo.js。
  */
 (function () {
 	'use strict';
@@ -9,11 +8,12 @@
 
 	UmaPc.screen('exam', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/exam/names.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js']);
+			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/exam/names.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/solo.js']);
 			const kit = UmaPc.imp.view, h = kit.h, shell = ctx.shell;
 			const imp = UmaPc.imp.createModel(ctx.bridge);
 			const model = UmaPc.exam.createModel(ctx.bridge);
-			let page = 'in', what = 'list', video = false;
+			let page = 'in', what = 'list', video = imp.mode() === 'video';
+			model.loadCounts();
 			let readKey = '';
 
 			/* ---- 上の帯 ---- */
@@ -36,13 +36,25 @@
 			const target = UmaPc.exam.view.target(targetWrap, model, shell);
 
 			const pickHead = h('h2', {}), pick = h('div', { class: 'pick' }), frames = h('div', { class: 'frames' }), below = h('div', { class: 'below' });
-			const slotHost = h('div', {});
-			main.append(h('div', { class: 'step grow' }, pickHead, h('div', { class: 'sbody' }, pick, slotHost, frames, below)));
-			const slots = kit.slots(slotHost, imp, shell, { onUndo: () => render() });
+			const slotHost = h('div', {}), soloSlots = h('div', {}), soloFrame = h('div', { class: 'left' }), schema = h('div', { class: 'right' }), soloOut = h('div', { class: 'right' }), listFrame = h('div', { class: 'left' });
+			main.append(h('div', { class: 'step grow' }, pickHead, h('div', { class: 'sbody' }, pick, slotHost, soloSlots, frames, below)));
+			below.append(listFrame, soloFrame, schema, soloOut);
+			/* 動画を選ぶ・取り込むボタンは、親セットの見出しに置く */
+			const slots = kit.slots(slotHost, imp, shell, {
+				onUndo: () => render(),
+				noNext: () => video,
+				headKey: () => video + '' + imp.canCapture(),
+				head: (s, busy) => (video ? h('span', { class: 'vb2' },
+					kit.button('動画を選ぶ', 'u-btn' + (imp.hasImages(s * 3) ? '' : ' p'), () => imp.pickVideo(s), { disabled: busy, 'data-video': s }),
+					imp.canCapture() ? kit.button('ウィンドウから取り込む', 'u-btn' + (imp.hasImages(s * 3) ? '' : ' p'), () => imp.capture(s), { disabled: busy, 'data-capture': s }) : null) : null)
+			});
+			const listVideo = kit.listVideo(listFrame, imp, shell);
 
 			const howto = h('section', { class: 'howto' }), conf = h('section', {}), modes = h('section', {}), adv = h('section', {});
 			side.append(howto, conf, modes, adv);
 			const runBox = kit.runBox(side, imp, () => [imp.errorText(), imp.qualityText(), imp.hasResult() ? model.staleNote() : ''].filter(Boolean).join('　'));
+
+			const solo = UmaPc.exam.solo({ slots: soloSlots, frame: soloFrame, out: soloOut, side: side }, imp, shell);
 
 			/* ---- 結合画像の設定（読み取る画面・結果の画面・大きく開いた画の3か所で同じ物） ---- */
 			function stitchSettings() {
@@ -102,11 +114,25 @@
 			}
 
 			function howtoLines() {
-				if (what === 'list') return video
-					? ['・親から祖2の一番下までゆっくりスクロール。', '・スクロールの一時停止の前後で、スキルの行が1〜2行重なるようにする。', '・速すぎると、つなげられない所が出ます。']
-					: ['・スキルの行が1〜2行重なるように、上から下まで撮る。', '・画像は枠へドラッグしても入ります。', '・重なりが無いと、継ぎ目がずれることがあります。', '・親Aセット・親Bセットそれぞれで1枚にまとまります。'];
-				if (what === 'result') return ['本育成のスキル画面のスクショを、上から順に選んでください。'];
-				return ['「因子選択」の画像から、選択肢ごとに1列にまとめた1枚の画像を作ります。'];
+				if (video) return what === 'list'
+					? ['・親から祖2の一番下までゆっくりスクロール。', '・スクロールの一時停止の前後で、スキルの行が1〜2行重なるようにする。', '・「因子一覧」も使えます。6人分は1人目→2人目の順にスクロール。', '・速すぎると、つなげられない所が出ます。', '・取り込みは3分で止まります。']
+					: (what === 'result' ? ['・スキルの一覧の一番下までゆっくりスクロール。', '・スクロールの一時停止の前後で、スキルの行が1〜2行重なるようにする。'] : ['「因子選択」の動画から、選択肢を横に並べた1枚の画像を作ります。']).concat('・速すぎると、つなげられない所が出ます。', '・取り込みは3分で止まります。');
+				if (what === 'list') return ['・スキルの行が1〜2行重なるように、上から下まで撮る。', '・画像は枠へドラッグしても入ります。', '・重なりが無いと、継ぎ目がずれることがあります。', '・親Aセット・親Bセットそれぞれで1枚にまとまります。'];
+				const first = what === 'result' ? '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。' : '「因子選択」の画像から、選択肢ごとに1列にまとめた1枚の画像を作ります。選択肢が1つだけでも作れます。';
+				return [first, '・重なりが無いと、継ぎ目がずれることがあります。'];
+			}
+			const CAPTURE_TEXT = {
+				list: 'ゲームの因子の画面を開いてから押します。ウィンドウの一覧でウマ娘の画面を選び、親から祖2 までスクロールして、止めてください。映像はこの PC の中だけで使います。',
+				result: 'ゲームのスキル画面を開いてから押します。ウィンドウの一覧でウマ娘の画面を選び、一番下までスクロールして、止めてください。',
+				select: 'ゲームの「因子選択」を開いてから押します。ウィンドウの一覧でウマ娘の画面を選び、選択肢ごとに一番下までスクロールして、止めてください。'
+			};
+			/* 撮る画面の絵。本育成結果・因子選択は、今の画面と同じ絵の部品 */
+			function howtoPic() {
+				if (what === 'list') return listPic();
+				if (!window.UmaShotGuide) return null;
+				const box = h('div', {});
+				box.innerHTML = window.UmaShotGuide.svg(what === 'result' ? 'uma' : 'factor', 300, 312);
+				return box;
 			}
 
 			/* 出来上がりがどこに、どんな形で出るか。右の設定に合わせて変わる */
@@ -131,30 +157,33 @@
 				undoBtn.disabled = !(slots.hasUndo() || model.canUndo()) || imp.busy().busy;
 				input.hidden = page !== 'in';
 				res.hidden = page !== 'res';
-				input.classList.toggle('busy', imp.busy().busy);
 
+				const b = imp.busy();
+				input.classList.toggle('busy', b.busy && !b.video);
 				target();
 				targetWrap.hidden = what !== 'list';
 				kit.keyed(pickHead, what + video, () => pickHead.append(h('i', {}, what === 'list' ? '2' : '1'), (video ? '動画' : '画像') + 'を選ぶ'));
-				kit.keyed(pick, what + video, () => pick.append(
+				/* 取り込みの途中は、何を読むかと静止画・動画を変えられない（今の画面と同じ） */
+				const soloBusy = [window.UmaSkillResult, window.UmaFactorSelectPanel].some((a) => a && a.busy());
+				kit.keyed(pick, JSON.stringify([what, video, b.busy, soloBusy]), () => pick.append(
 					h('div', { class: 'whats' }, [['list', '因子一覧', 'big'], ['result', '本育成結果', 'small'], ['select', '因子選択', 'small']].map((w) =>
-						kit.button(w[1], w[2] + (what === w[0] ? ' on' : ''), () => { what = w[0]; render(); }, { 'aria-pressed': String(what === w[0]) }))),
+						kit.button(w[1], w[2] + (what === w[0] ? ' on' : ''), () => { what = w[0]; imp.openTab(what); render(); }, { 'aria-pressed': String(what === w[0]), disabled: (b.video || soloBusy) && what !== w[0] }))),
 					h('span', { class: 'vr' }),
-					kit.seg([[false, '静止画'], [true, '動画']], video, (v) => { video = v; render(); })));
+					kit.seg([[false, '静止画'], [true, '動画']], video, (v) => { if (imp.busy().busy) return; video = v; imp.setMode(v ? 'video' : 'shot'); render(); })));
 
-				const live = what === 'list' && !video;
-				slotHost.hidden = !live;
+				slotHost.hidden = what !== 'list';
 				slots.update();
-				kit.keyed(frames, what + video, () => {
-					if (live) return;
-					frames.append(h('div', { class: 'vframe' }, h('div', { class: 'screen' },
-						h('b', {}, video ? 'ウィンドウの映像がここに映ります' : '画像を選ぶ'),
-						h('div', { class: 'r' }, video ? [kit.button('動画を選ぶ', 'u-btn', null, { disabled: true }), kit.button('ウィンドウから取り込む', 'u-btn', null, { disabled: true })]
-							: kit.button('画像を選ぶ', 'u-btn', null, { disabled: true })))));
-				});
-
-				kit.keyed(below, JSON.stringify([what, video, settingsKey(), [0, 1, 2, 3, 4, 5].map((k) => imp.hasImages(k))]), () => { if (live) below.append(schematic()); });
-				kit.keyed(howto, what + video, () => howto.append.apply(howto, [h('h3', {}, '撮り方')].concat(howtoLines().map((t) => h('p', {}, t)), what === 'list' && !video ? [listPic()] : [])));
+				const parts = listVideo(what === 'list' && video && page === 'in');
+				solo(page === 'in' ? what : 'list', video);
+				frames.hidden = true;
+				schema.hidden = what !== 'list' || parts.result;
+				soloOut.hidden = what === 'list';
+				soloFrame.hidden = what === 'list';
+				listFrame.hidden = what !== 'list' || !video;
+				below.classList.toggle('full', parts.result);
+				kit.keyed(schema, JSON.stringify([what, video, settingsKey(), [0, 1, 2, 3, 4, 5].map((k) => imp.hasImages(k))]), () => { if (what === 'list') schema.append(schematic()); });
+				kit.keyed(howto, what + video + imp.canCapture(), () => howto.append.apply(howto, [h('h3', {}, '撮り方')].concat(howtoLines().map((t) => h('p', {}, t)),
+					video && imp.canCapture() ? [h('p', { class: 'capline' }, h('b', {}, 'ウィンドウから取り込む'), '　' + CAPTURE_TEXT[what])] : [], [howtoPic()].filter(Boolean))));
 				conf.hidden = modes.hidden = adv.hidden = what !== 'list';
 				kit.keyed(conf, settingsKey(), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' }, stitchSettings())));
 				kit.keyed(modes, JSON.stringify([model.melop(), model.score()]), () => modes.append(h('h3', {}, '拡張モード'),

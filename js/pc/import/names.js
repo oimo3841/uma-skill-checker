@@ -24,7 +24,13 @@
 		stitchRefreshState: function () { return stitchRefreshState; },
 		setStitchCols: function () { return setStitchCols; },
 		setStitchPersons: function () { return setStitchPersons; },
-		stitchPersonsEffective: function () { return stitchPersonsEffective; }
+		stitchPersonsEffective: function () { return stitchPersonsEffective; },
+		setUploadMode: function () { return setUploadMode; },
+		selectPersonSet: function () { return selectPersonSet; },
+		activePersonSet: function () { return activePersonSet; },
+		captureOffered: function () { return captureOffered; },
+		openVideoImport: function () { return openVideoImport; },
+		startPcCapture: function () { return startPcCapture; }
 	});
 	// 結合画像の列の数は、ツールで持ち方が違う
 	window.UmaPc.definePage('exam', {

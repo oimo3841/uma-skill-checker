@@ -108,6 +108,10 @@
 				e.dispatchEvent(new Event('change', { bubbles: true }));
 			},
 
+			/** 対象の種類の数（「効率を指定」）は、データを読むまで出ないので、開いたときに読む */
+			loadCounts: function () {
+				g('loadEffData')().then(() => g('renderTargetScopeControls')()).catch(() => { /* 読めなければ今の画面と同じく「…」のまま */ });
+			},
 			/* ---- 元に戻す（今の画面に積まれた分） ---- */
 			canUndo: () => g('pageUndo').length > 0,
 			undo: () => setting(() => g('performPageUndo')())
