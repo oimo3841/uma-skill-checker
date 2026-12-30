@@ -239,16 +239,24 @@
 			const d = window.UmaSkillDeckCore.screen.desc, id = g('deckSkillIdByName')()[name];
 			return (d && id && d.get(id)) || '説明がありません';
 		}
+		/** 人ごとの数。今のページの集計の欄をそのまま出す（スキル。因子も対象なら「+数」を足す） */
+		function foundCount(k) {
+			const n = document.getElementById('stat-found-' + (k + 1)), f = document.getElementById('stat-found-factor-' + (k + 1));
+			const plus = f && !f.hidden ? (f.textContent.match(/\d+/g) || []).reduce((a, v) => a + Number(v), 0) : 0;
+			return (n ? n.textContent.trim() : '') + (plus ? '+' + plus : '');
+		}
 		function tableTab(body) {
-			const who = model.readIndexes().filter((k) => Math.floor(k / 3) === st.set), labels = model.labels(), all = model.readIndexes();
+			// 読んだ人は、両方のセットとも1つの表に出す。合計は2人以上のとき（今のページと同じ）
+			const who = model.readIndexes(), labels = model.labels(), total = who.length >= 2, dense = who.length + (total ? 1 : 0) >= 5;
+			const edge = (i) => (i > 0 && Math.floor(who[i] / 3) !== Math.floor(who[i - 1] / 3) ? ' bd' : '');
 			const out = h('div', {});
 			const draw = () => {
-				const L = rows().map((r) => ({ name: r.name, any: r.vals.some(hit), v: who.map((k) => r.vals[all.indexOf(k)]) }));
+				const L = rows().map((r) => ({ name: r.name, any: r.vals.some(hit), v: r.vals }));
 				const icon = effectIcons();
 				const show = L.filter((r) => (st.filter === 'all' || (st.filter === 'miss' ? !r.any : r.v.some(hit) === (st.filter === 'found'))) && (!st.q || r.name.includes(st.q)));
-				out.replaceChildren(h('table', { class: 'spi-t' }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map((k, i) => h('th', {}, labels[k], h('small', {}, String(L.filter((r) => hit(r.v[i])).length)))), h('th', {}, '計'))),
-					h('tbody', {}, show.map((r) => [h('tr', {}, h('td', {}, h('button', { type: 'button', class: 'spi-nm', 'aria-expanded': String(st.desc === r.name), onclick: () => { st.desc = st.desc === r.name ? '' : r.name; draw(); } }, icon(r.name), h('span', {}, r.name))), r.v.map((v) => h('td', { class: v === null ? 'q' : 's' + (v || 0) }, v === null ? '?' : v ? String(v) : '')), h('td', { class: 'sum' }, r.v.some(hit) ? String(r.v.reduce((a, v) => a + (v || 0), 0)) : '')),
-						st.desc === r.name ? h('tr', { class: 'spi-desc' }, h('td', { colspan: String(who.length + 2) }, descOf(r.name))) : null]).flat().filter(Boolean))));
+				out.replaceChildren(h('table', { class: 'spi-t' + (dense ? ' dense' : '') }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map((k, i) => h('th', { class: edge(i).trim() }, labels[k], h('small', {}, foundCount(k)))), total ? h('th', { class: 'sum' }, '計') : null)),
+					h('tbody', {}, show.map((r) => [h('tr', {}, h('td', {}, h('button', { type: 'button', class: 'spi-nm', title: r.name, 'aria-expanded': String(st.desc === r.name), onclick: () => { st.desc = st.desc === r.name ? '' : r.name; draw(); } }, icon(r.name), h('span', {}, r.name))), r.v.map((v, i) => h('td', { class: (v === null ? 'q' : 's' + (v || 0)) + edge(i) }, v === null ? '?' : v ? String(v) : '')), total ? h('td', { class: 'sum' }, String(r.v.reduce((a, v) => a + (v || 0), 0))) : null),
+						st.desc === r.name ? h('tr', { class: 'spi-desc' }, h('td', { colspan: String(who.length + (total ? 2 : 1)) }, descOf(r.name))) : null]).flat().filter(Boolean))));
 				if (!show.length) out.append(h('p', { class: 'spi-none' }, '該当するスキルが見つかりません'));
 			};
 			const note = stale();

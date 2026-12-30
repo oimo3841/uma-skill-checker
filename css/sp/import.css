@@ -119,6 +119,14 @@
 .spi-t td.s3{background:var(--zone-factor-head);font-weight:800}
 .spi-t td.q{color:var(--color-short);font-weight:800}
 .spi-t td.sum{font-weight:800}
+/* 列が5つ以上（6人と合計など）は、今のページのスマホと同じ細い列と小さな字にして、名前は1行で切る */
+.spi-t.dense th,.spi-t.dense td{padding:0 1px;font-size:10px}
+.spi-t.dense th:first-child,.spi-t.dense td:first-child{width:auto;padding-left:2px}
+.spi-t.dense th:not(:first-child){width:30px}
+.spi-t.dense th.sum{width:34px}
+.spi-t.dense .bd{border-left:2px solid var(--color-line)}
+.spi-t.dense .spi-nm>span:last-child{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.spi-t.dense .spi-ic,.spi-t.dense .spi-ic svg{width:12px;height:12px}
 .spi-foot{flex:none;display:flex;flex-direction:column;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--color-line)}
 .spi-foot .u-btn{width:100%;min-height:46px;justify-content:center}
 .spi-zoom{flex:1;min-height:0;overflow:auto;touch-action:pan-x pan-y pinch-zoom}

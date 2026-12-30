@@ -23,6 +23,10 @@
 		T.S = T.D.S;
 		T.PT = T.M.valuesOf(T.roster, T.set);
 		T.marks = T.bridge.sets.getMarkerKinds() || {};
+		// ◎と○を切り替えられるスキル（id → 本育成 r・因子周回 f）。両方にあるものは、本育成の側を切り替える（PC版と同じ）
+		const fc = T.S.noPlan ? null : T.bridge.sets.getFactorCircles();
+		T.cir = new Map((fc ? fc.candidates : []).map((c) => [c[0], 'f']).concat(T.D.rows.filter((r) => r.circle).map((r) => [r.id, 'r'])));
+		T.cirUp = (id) => !(T.cir.get(id) === 'r' ? T.roster.keepCircleIds || [] : T.S.keep).includes(id);
 		T.stamp++;
 		stale = false;
 	}
@@ -229,7 +233,14 @@
 		const check = !own ? `<button type="button" class="c" role="checkbox" aria-checked="true" data-a="plan" data-v="${r.raw}" aria-label="${esc(name)}を因子周回の計画に入れる"><i>${I('check')}</i></button>`
 			: r.child ? '<span class="c">└</span>' : r.uniq ? '<span class="c"></span>'
 				: `<button type="button" class="c" role="checkbox" aria-checked="${!r.off}" data-a="off" data-v="${r.id}" aria-label="${esc(name)}を取得する"><i>${I('check')}</i></button>`;
-		return `<div class="us-q ${kind} ${tone ? 't-' + tone : ''} ${r.off ? 'off' : ''}" data-id="${r.raw || r.id}">${check}<button type="button" class="nm" data-a="sk" data-v="${r.id}" data-src="${own ? 'r' : 'f'}">${I('ef-' + r.ef[0])}<b>${esc(name)}</b>${r.unfit ? '<span class="out" title="このレースで効かない（合計には入っています）">外</span>' : ''}<em>${ptText(r)}</em>${own ? `<span class="src">${srcMarks(r)}</span>` : ''}</button></div>`;
+		// 名前の最後の「◎」「○」は、押すと入れ替わる別のボタン（切り替えられるスキルだけ。名前のほかの所は、今までどおり説明を開く）
+		const id = r.raw || r.id, turn = T.cir && !r.child && !r.off && !r.gone && /[◎○]$/.test(name) && T.cir.has(id) && (r.shown !== id) === T.cirUp(id);
+		const open = `data-a="sk" data-v="${r.id}" data-src="${own ? 'r' : 'f'}"`;
+		const head = I('ef-' + r.ef[0]) + `<b>${esc(turn ? name.slice(0, -1) : name)}</b>`;
+		const tail = `${r.unfit ? '<span class="out" title="このレースで効かない（合計には入っています）">外</span>' : ''}<em>${ptText(r)}</em>${own ? `<span class="src">${srcMarks(r)}</span>` : ''}`;
+		const body = turn ? `<button type="button" class="nm part" ${open}>${head}</button><button type="button" class="nm cir" data-a="cir" data-v="${id}" aria-label="${esc(name)}"><b>${esc(name.slice(-1))}</b></button><button type="button" class="nm rest" ${open}>${tail}</button>`
+			: `<button type="button" class="nm" ${open}>${head}${tail}</button>`;
+		return `<div class="us-q ${kind} ${tone ? 't-' + tone : ''} ${r.off ? 'off' : ''}" data-id="${id}">${check}${body}</div>`;
 	}
 
 	/** いまの段の見出しと行 */
@@ -354,6 +365,7 @@
 			/* スキル */
 			sk(b) { T.Panel.skill(val(b), b.dataset.src); }, off(b) { hide(); R.setSkillTaken(val(b), (T.roster.offSkillIds || []).includes(val(b)) || T.D.rows.some((r) => r.id === val(b) && r.off), { undo: true }); }, offall() { R.clearOffSkills({ undo: true }); },
 			plan(b) { hide(); if (T.S.plan.includes(val(b))) S.removeSkillFromEditing(val(b)); else S.addSkill(val(b)); }, nofit() { T.toast('レース条件に合わないスキルです'); },
+			cir(b) { const id = val(b), keep = T.cirUp(id); if (T.cir.get(id) === 'r') R.setCircleKept(id, keep, { undo: true }); else S.setFactorCircleKept(id, keep, { undo: true }); },
 			circr(b) { hide(); R.setCircleKept(val(b), !(T.roster.keepCircleIds || []).includes(val(b)), { undo: true }); }, circf(b) { hide(); S.setFactorCircleKept(val(b), !T.S.keep.includes(val(b)), { undo: true }); },
 			/* オススメ（サポカの組・脚質） */
 			osu() { popHide(); if (U.osu === 'sty') A.sty(); else A.out(); },
