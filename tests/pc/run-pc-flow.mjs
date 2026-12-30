@@ -32,7 +32,7 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 	const shot = async (n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.waitForTimeout(400); await page.screenshot({ path: `${SHOTS}/${tool}-${form}-${scheme}-${n}.png` }); } };
 	const ready = () => page.waitForFunction((f) => window.UmaPc && UmaPc.shells && UmaPc.shells[f] && UmaPc.shells[f].root && UmaPc.shells[f].root.querySelector('button'), form);
 	/** 地の明るさ（0〜255）。明・暗が効いているかを見る */
-	const ground = () => page.evaluate((f) => { const s = window.UmaPc && UmaPc.shells && UmaPc.shells[f], e = s && s.root ? s.root : document.body; for (let x = e; x; x = x.parentElement || (x.getRootNode().host || null)) { const m = getComputedStyle(x).backgroundColor.match(/[\d.]+/g); if (m && (m.length < 4 || +m[3] > 0)) return (+m[0] + +m[1] + +m[2]) / 3; } return 255; }, form).catch(() => null);
+	const ground = () => page.evaluate((f) => { const s = window.UmaPc && UmaPc.shells && UmaPc.shells[f], e = s && s.root ? [...s.root.children].find((x) => !/^(STYLE|LINK|SLOT)$/.test(x.tagName)) : document.body; for (let x = e; x; x = x.parentElement || (x.getRootNode().host || null)) { const m = getComputedStyle(x).backgroundColor.match(/[\d.]+/g); if (m && (m.length < 4 || +m[3] > 0)) return (+m[0] + +m[1] + +m[2]) / 3; } return 255; }, form).catch(() => null);
 	try {
 		await page.goto(server.base + '/' + tool + '.html', { waitUntil: 'load' });
 		await page.waitForFunction((t) => { try { return t === 'special' ? !!deckRosterPanel && document.getElementById('deck-loading-note').classList.contains('hidden') : skillList.length > 0; } catch (e) { return false; } }, tool);
@@ -42,6 +42,8 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 		if (tool === 'special') await page.evaluate(() => {
 			UmaSkillDeckCore.outside.setRace(UmaSkillDeckCore.getUpcomingRaces().filter((x) => x.selectable !== false)[0]);
 			deckRosterPanel.ops.setFilter('style', 'senko');
+			// 読み取る相手（因子周回のスキル）を足しておく
+			deckTemplateManager.ops.commitAddPlan('検査', { add: UmaSkillDeckCore.taggedSkillPool().filter((s) => !/[◎×]$/.test(s.name)).slice(0, 200).map((s) => s.id) });
 		});
 		if (isNew) {
 			if (tool === 'special') await R(form === 'pc' ? '#rail [data-id="still"]' : '[data-a="step"][data-v="3"]').click();
@@ -70,7 +72,9 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 		check(got.found > 5 && got.img === 1, `${name}：読み取りと結合ができる（${got.found}種）`, got);
 		await shot('1-result');
 		if (isNew) {
-			await R('button:has-text("Deck (αテスト)に登録する")').locator('visible=true').first().click();
+			// PC版の UmaExam は、読み終わると結合画像が大きく開く。そのときは、その中のボタンを押す
+			const inner = R('.view button:has-text("Deck (αテスト)に登録する")').locator('visible=true');
+			await (await inner.count() ? inner : R('button:has-text("Deck (αテスト)に登録する")').locator('visible=true')).first().click();
 		} else await page.evaluate(() => { sendSetToDeckAlpha(0); });
 		await page.waitForFunction(() => document.querySelector('.dads-band'));
 		await page.waitForTimeout(1200);
@@ -88,7 +92,7 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 		check(doc.length === 1, `${name}：Deck に親が1人入る`, doc);
 		(seen[tool] = seen[tool] || []).push([name, doc[0]]);
 		/* 技能試験の表を選んでから見る（UmaExam から来た親） */
-		const text = await page.evaluate((f) => (f === 'pc' ? UmaPc.shells.pc.root : document.body).innerText, form);
+		const text = await page.evaluate((f) => (f === 'pc' ? [...UmaPc.shells.pc.root.children].filter((e) => !/^(STYLE|LINK)$/.test(e.tagName)).map((e) => e.innerText).join('\n') : document.body.innerText), form);
 		const names = await page.evaluate(async () => { const d = await DeckAlpha.store.load(), s = JSON.stringify(d.parents[0]); return DECK_ALPHA_DATA.skills.filter((x) => s.includes('"' + x.id + '"')).map((x) => x.name); });
 		const shown = names.filter((n) => text.includes(n)).length;
 		check(names.length > 5 && shown > 3, `${name}：Deck の表に、読み取ったスキルが並ぶ（${shown}／${names.length}種が画面の中）`, [names.slice(0, 5), text.slice(0, 300)]);
