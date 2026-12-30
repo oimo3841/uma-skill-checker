@@ -136,6 +136,14 @@ for (const [br, tool, form, theme] of RUNS) {
 		const saved = path.join(SHOTS, tag + '-saved.png');
 		const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click(link)]); await dl.saveAs(saved);
 		ok(fs.statSync(saved).size > 10000, tag + ' 結合画像を保存できる');
+		// T429: 「QRコード」にチェックした結合画像。読み取りは node share-server/read-qr.py が画像から行う
+		await page.check('#stitch-result-content .share-code-note input[type=checkbox]');
+		await page.waitForFunction((s) => { const a = document.querySelector(s); return a._shareShown && a._shareShown.qr; }, link, { timeout: 30000 });
+		const savedQr = path.join(SHOTS, tag + '-saved-qr.png');
+		const [dlq] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click(link)]); await dlq.saveAs(savedQr);
+		const read = execFileSync('python', ['-I', path.join(root, 'read-qr.py'), savedQr], { encoding: 'utf8' }).trim();
+		ok(read === (new URL(NEW).origin + '/C/' + code).toUpperCase(), tag + ' 画像の QRコードを読むと、そのコードの住所になる', read);
+		await page.uncheck('#stitch-result-content .share-code-note input[type=checkbox]');
 		// 照合結果の画面の「コピー」と、Deck に登録
 		await page.evaluate(() => { if (typeof selectResultTab === 'function') selectResultTab('result'); openDrawer('result'); }); await page.waitForTimeout(800);
 		if (br !== 'webkit') await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(NEW).origin });
@@ -164,13 +172,19 @@ for (const [br, tool, form, theme] of RUNS) {
 		ok(await deckCount(deck) >= before, tag + ' 保存した画像から取り込める', [before, await deckCount(deck)]);
 		await openAdd(); await deck.fill('#shareCode', code); await deck.click('#sheetIn [data-open-code]'); await deck.waitForSelector('#sheetIn [data-put]', { timeout: 20000 });
 		ok(true, tag + ' 8文字のコードで開ける'); await closeSheets(deck);
+		await openAdd(); await deck.setInputFiles('#shareFile', savedQr); await deck.waitForSelector('#sheetIn [data-put]', { timeout: 90000 }); ok((await deck.textContent('#sheetTitle')).includes(code), tag + ' QRコード入りの画像から取り込める'); await closeSheets(deck);
+		await deck.goto(read); await deck.waitForFunction((c) => (document.querySelector('#sheetTitle') || {}).textContent?.includes(c), code, { timeout: 30000 });
+		ok(/deck-alpha(\.html)?$/.test(new URL(deck.url()).pathname) && !new URL(deck.url()).search && !new URL(deck.url()).hash, tag + ' QRコードの住所を開くと Deck でそのコードの中身が出る', new URL(deck.url()).pathname); await dismiss(deck); await closeSheets(deck);
 		// 消す
 		await openAdd(); await deck.click('#sheetIn [data-remove="' + code + '"]'); await deck.waitForTimeout(9500);
 		await openAdd(); await deck.fill('#shareCode', code); await deck.click('#sheetIn [data-open-code]');
 		await deck.waitForFunction(() => document.querySelector('#shareErr') && document.querySelector('#shareErr').textContent, null, { timeout: 10000 });
 		ok((await deck.textContent('#shareErr')) === 'このコードは開けません。', tag + ' 消したコードは開けない'); await closeSheets(deck);
 
-		await seedDeck(deck, 12); await deck.reload(); await deck.waitForFunction(() => window.__deckAlphaUI && window.__deckAlphaUI.state.doc && window.__deckAlphaUI.state.doc.parents.length === 12); await deck.waitForTimeout(800);
+		await deck.waitForLoadState('networkidle'); await deck.evaluate(async () => { await window.DeckAlpha.store.replaceAll(window.DeckAlpha.emptyDoc()); }); await deck.reload(); await deck.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc); await deck.evaluate(() => window.__deckAlpha.switchMode('star')); await deck.waitForSelector('#stage .empty .share-add-empty', { timeout: 20000 }); await dismiss(deck);
+		await deck.waitForLoadState('networkidle'); await deck.click('#stage .empty .share-add-empty'); ok((await deck.textContent('#sheetTitle')) === '親を追加', tag + ' 親が0人の画面の「親を追加」で小窓が開く'); await closeSheets(deck);
+		await deck.waitForLoadState('networkidle'); await seedDeck(deck, 12); await deck.reload(); await deck.waitForFunction(() => window.__deckAlphaUI && window.__deckAlphaUI.state.doc && window.__deckAlphaUI.state.doc.parents.length === 12); await deck.waitForTimeout(800);
+		await deck.click('#vc .share-add'); ok((await deck.textContent('#sheetTitle')) === '親を追加', tag + ' 表の角の「＋親」で小窓が開く'); await shot(deck, tag + '-addparent'); await closeSheets(deck);
 		await deck.click('#toolBtn');
 		ok(await deck.isVisible('#sheetIn a[href="move.html"]') && await deck.isVisible('#sheetIn a[href="data.html"]'), tag + ' Deck のツール切り替えに2つの項目が出る'); await shot(deck, tag + '-deckmenu'); await closeSheets(deck);
 		const sheetTitle = () => deck.textContent('#sheetTitle').catch(() => '');
@@ -185,13 +199,35 @@ for (const [br, tool, form, theme] of RUNS) {
 		await deck.click('#setBtn'); await deck.click('#sheetIn [data-mode="exam"]'); await deck.waitForTimeout(800);
 		if (await deck.isVisible('#supBtn')) {
 			await deck.click('#supBtn'); await deck.waitForFunction(() => /オススメサポ/.test((document.querySelector('#sheetTitle') || {}).textContent || '') && !/読み込み中/.test(document.querySelector('#sheetIn').textContent), null, { timeout: 30000 });
-			ok(/[1-9]\d*\/[1-9]\d*種/.test(await sheetTitle()) && await deck.locator('#sheetIn .supc').count() > 0, tag + ' オススメサポが出る', (await sheetTitle()).slice(0, 60)); await shot(deck, tag + '-sup'); await closeSheets(deck);
+			ok(/[1-9]\d*\/[1-9]\d*種/.test(await deck.textContent('#sheetIn')) && await deck.locator('#sheetIn .supc').count() > 0, tag + ' オススメサポが出る', (await deck.textContent('#sheetIn')).slice(0, 60)); await shot(deck, tag + '-sup'); await closeSheets(deck);
 		} else ok(false, tag + ' オススメサポのボタンが出ない');
 		if (await deck.isVisible('[data-tab="plan"]')) { await deck.click('[data-tab="plan"]'); await deck.waitForTimeout(500); await deck.click('[data-tab="plan"]'); }
 		await deck.locator('#moreBtn:visible, #moreBtnPc:visible').first().click(); await deck.waitForSelector('#exportBtn');
 		const [ex] = await Promise.all([deck.waitForEvent('download', { timeout: 20000 }).catch(() => null), deck.click('#exportBtn')]);
 		ok(br === 'webkit' || !!ex, tag + ' バックアップを書き出せる');
 		await deck.goto('about:blank');
+
+		// 同じ親を入れて、行の並び（T434）とオススメサポ（T430）が公開版と同じか
+		const oc3 = await context(browser, form, theme, br, tag + ' same'), res = [];
+		for (const base of [NEW, OLD]) {
+			const d = await oc3.newPage(), r = {}; await d.goto(base + 'deck-alpha.html'); await d.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc); await d.waitForTimeout(600); await dismiss(d);
+			for (const exam of [false, true]) {
+				await seedDeck(d, 12, exam ? ['exam'] : []); await d.reload(); await d.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc && window.__deckAlpha.S.doc.parents.length === 12); await d.waitForTimeout(800); await dismiss(d);
+				await d.evaluate((m) => window.__deckAlpha.switchMode(m), exam ? 'exam' : 'star'); await d.waitForTimeout(600);
+				for (const v of await d.$$eval('#rs option', (o) => o.map((x) => x.value))) {
+					await d.evaluate((v) => { const e = document.querySelector('#rs'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await d.waitForTimeout(400);
+					r[(exam ? 'exam ' : 'star ') + v] = await d.evaluate(() => [window.__deckAlpha.S.rs, ...window.__deckAlpha.covRows().map((x) => x.id || x.key || x.name || String(x))].join(' ') + '\n' + (() => { const c = document.querySelector('#stage').cloneNode(true); c.querySelectorAll('.share-add').forEach((e) => e.remove()); return c.textContent; })());
+				}
+			}
+			if (await d.isVisible('#supBtn')) {
+				await d.click('#supBtn'); await d.waitForFunction(() => /オススメサポ/.test((document.querySelector('#sheetTitle') || {}).textContent || '') && !/読み込み中|計算中/.test(document.querySelector('#sheetIn').textContent), null, { timeout: 30000 }); await d.waitForTimeout(1500);
+				r.support = await d.textContent('#sheetIn');
+			}
+			res.push(r); await d.close();
+		}
+		await oc3.close();
+		const diff = Object.keys(res[1]).filter((k) => res[0][k] !== res[1][k]);
+		ok(Object.keys(res[1]).length >= 11 && !diff.length, tag + ' 行の並びとオススメサポが公開版と同じ', { n: Object.keys(res[1]).length, diff, len: res[1].support && res[1].support.length });
 
 		// 今のサイトの Deck で書き出したバックアップを、新しいサイトで読み込む
 		const oc = await context(browser, form, theme, br, tag + ' old');
