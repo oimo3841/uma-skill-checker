@@ -83,7 +83,7 @@ export async function register87(env) {
 			await none.page.waitForTimeout(200);
 			const a = await read(none.page);
 			assert(a.dict > 0, `T57(2) ${w}px: ②が空でも照合の辞書には遺伝子が入っている（前提）`, a.dict);
-			assert(!a.dis && a.text === '先に②でスキルを選ぶ', `T57(2) ${w}px: ②のスキルが無いと、開始のボタンは「先に②でスキルを選ぶ」になる（T339。押したときの動きは T339(1)）`, a);
+			assert(!a.dis && a.text === 'OCR処理＋画像結合を開始する', `T57(2) ${w}px: ②のスキルが無くても、画像があれば開始のボタンが押せる`, a);
 			assert(a.msg === '②でスキルを選ぶと、分類マーカーを付けられます。' && a.tone === 'warn', `T57(2) ${w}px: ②が空のときの案内は今までどおり`, a);
 			assert(a.stitchDis === false, `T57(2) ${w}px: 「画像を結合する（OCRしない）」は画像があれば押せる（今のまま）`, a);
 			assert(a.sw <= a.iw, `T57(2) ${w}px: 横スクロールなし`, a);

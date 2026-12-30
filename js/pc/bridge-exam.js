@@ -19,7 +19,8 @@
 		effBounds: function () { return effBounds; },
 		toggleEffTier: function () { return toggleEffTier; },
 		setEffBoundStep: function () { return setEffBoundStep; },
-		resetEffSettings: function () { return resetEffSettings; }
+		resetEffSettings: function () { return resetEffSettings; },
+		wakeDeckSend: function () { return wakeDeckSend; }
 	});
 	let loaded = document.readyState === 'complete';
 	window.addEventListener('load', function () { loaded = true; });

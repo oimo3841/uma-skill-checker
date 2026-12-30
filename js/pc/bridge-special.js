@@ -6,7 +6,9 @@
 	const UmaPc = window.UmaPc;
 	UmaPc.definePage('special', {
 		deckTemplateManager: function () { return deckTemplateManager; },
-		deckRosterPanel: function () { return deckRosterPanel; }
+		deckRosterPanel: function () { return deckRosterPanel; },
+		personAll: function () { return personAll; },
+		wakeDeckSend: function () { return wakeDeckSend; }
 	});
 	UmaPc.makeBridge({
 		until: function () { return !!deckRosterPanel && document.getElementById('deck-loading-note').classList.contains('hidden'); },

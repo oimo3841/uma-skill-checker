@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_JS_VERSION = '2026-12-23a';
+	const DECK_ALPHA_SEND_JS_VERSION = '2026-12-30b';
 	const K = window.DeckAlpha;
 	const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
@@ -14,15 +14,18 @@
 		const pair = (a) => (Array.isArray(a) && a.length === 2 ? [a[0] == null ? null : String(a[0]), typeof a[1] === 'number' ? a[1] : -1] : null);
 		const stars = (o) => { const r = {}; if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (typeof o[k] === 'number') r[k] = o[k]; }); return r; };
 		const img = (a) => (a && typeof a === 'object' && typeof a.slot === 'string' && typeof a.token === 'string' ? { slot: a.slot, token: a.token } : null);
+		const read = (r) => (r && typeof r === 'object' && typeof r.ids === 'string' && r.ids ? Object.assign({ v: 1, ids: r.ids }, r.sheet ? { sheet: true } : {}) : null);
 		const person = (o) => ({ uma: o && o.uma && K.costume(o.uma) ? o.uma : null, green: pair(o && o.green), greenCands: o && Array.isArray(o.greenCands) && o.greenCands.length ? o.greenCands.map(String) : null,
-			blue: pair(o && o.blue), red: pair(o && o.red), skills: stars(o && o.skills), genes: stars(o && o.genes), sheet: stars(o && o.sheet), img: img(o && o.img) });
-		return { from: j.from === 'exam' ? 'exam' : 'star', race: j.race || null, noPlan: j.noPlan === true, style: j.style || null, send: Array.isArray(j.send) ? j.send.map(String) : [], owner: j.owner, sentAt: j.sentAt || null, persons: j.persons.slice(0, 3).map(person) };
+			blue: pair(o && o.blue), red: pair(o && o.red), skills: stars(o && o.skills), genes: stars(o && o.genes), sheet: stars(o && o.sheet), read: read(o && o.read), img: img(o && o.img) });
+		const persons = j.persons.slice(0, 3).map(person);
+		if (persons.length === 3) persons[0].gpUma = persons.slice(1).map((p) => p.uma || (p.green && p.green[0] && K.UNIQ.get(p.green[0])) || null);
+		return { from: j.from === 'exam' ? 'exam' : 'star', race: j.race || null, noPlan: j.noPlan === true, style: j.style || null, send: Array.isArray(j.send) ? j.send.map(String) : [], owner: j.owner, sentAt: j.sentAt || null, persons };
 	}
 
 	/* ---------- 最初の選び方（登録の画面の初期値と同じ） ---------- */
 	function prepPerson(doc, o, i) {
 		// 白スキルと遺伝子の一覧は既定で開く
-		const p = { role: K.POS[i], sheet: o.sheet, uma: o.uma, greenStar: o.green ? o.green[1] : null, greenCands: o.greenCands, blue: o.blue ? o.blue.slice() : null, red: o.red ? o.red.slice() : null, skills: Object.assign({}, o.skills), genes: Object.assign({}, o.genes), open: { sk: true }, link: null, linkMode: null, cands: [] };
+		const p = { role: K.POS[i], sheet: o.sheet, read: o.read, gpUma: o.gpUma, uma: o.uma, greenStar: o.green ? o.green[1] : null, greenCands: o.greenCands, blue: o.blue ? o.blue.slice() : null, red: o.red ? o.red.slice() : null, skills: Object.assign({}, o.skills), genes: Object.assign({}, o.genes), open: { sk: true }, link: null, linkMode: null, cands: [] };
 		if (!p.uma && o.green && o.green[0]) p.uma = K.UNIQ.get(o.green[0]) || null;
 		// 読めなかった・★不明の青赤緑は、最初から直す形で開いておく（衣装が決められない緑は、候補を並べるので開かない）。
 		// 読んでいない青赤（null）は閉じたまま
@@ -51,11 +54,22 @@
 	/** 読み取りの値を登録済みの人に足す（★不明で、分かっている★を消さない。読めなかった因子は今の値のまま） */
 	function mergeMember(q, m) {
 		const up = (cur, add) => { const r = Object.assign({}, cur); Object.keys(add || {}).forEach((k) => { if (!(add[k] < 0 && r[k] > 0)) r[k] = add[k]; }); return r; };
-		q.skills = up(q.skills, m.skills); q.genes = up(q.genes, m.genes); if (m.sheet) q.sheet = Object.assign({}, q.sheet, m.sheet); // UmaStar からは sheet が無い（空を足さない）
+		q.skills = up(q.skills, m.skills); q.genes = up(q.genes, m.genes); if (m.sheet) q.sheet = up(q.sheet, m.sheet); // 前の版の UmaStar からは sheet が無い（空を足さない）
+		if (m.read) q.read = K.joinRead(q.read, m.read);
 		// 青・赤: 同じ名前で★が不明なら、分かっている★を残す
 		const fac = (cur, add) => (add ? (cur && cur[0] === add[0] && !(add[1] > 0) ? cur : add) : cur);
 		q.blue = fac(q.blue, m.blue); q.red = fac(q.red, m.red);
 		if (m.green != null && (m.green >= 0 || q.green == null)) q.green = m.green;
+	}
+
+	/** 登録済みの人に無いものだけを足す（分かっている値は変えない）。変わったら true */
+	function fillMember(q, m) {
+		const before = JSON.stringify(q);
+		const fill = (cur, add) => { const r = Object.assign({}, cur); Object.keys(add || {}).forEach((k) => { if (!(k in r) || (r[k] < 0 && add[k] > 0)) r[k] = add[k]; }); return r; };
+		q.skills = fill(q.skills, m.skills); q.genes = fill(q.genes, m.genes);
+		if (m.sheet) q.sheet = fill(q.sheet, m.sheet);
+		if (m.read) q.read = K.joinRead(q.read, m.read);
+		return JSON.stringify(q) !== before;
 	}
 
 	/* ---------- 登録 ----------
@@ -68,21 +82,32 @@
 		const keep = (key, cur) => undo.lists.push({ key, prev: clone(cur) || null });
 		// レースのセット（無ければ作る）へ、②のスキルの一覧（前の一覧と OR）を入れる。脚質はセットに記録しない
 		let set = null;
-		if (exam) { keep('exam', doc.exam); if (!doc.exam) doc.exam = K.newExamList(); K.addSend(doc.exam, ocr.send); set = doc.exam; }
+		if (exam) { keep('exam', doc.exam); if (!doc.exam) doc.exam = K.newExamList(); if (ocr.send.length) K.addSend(doc.exam, ocr.send); set = doc.exam; }
 		// 「レース指定なし／本育成編成なし」は独立したまとまりへ（一覧の入れ方は「デフォルト」と同じ。空の一覧では作らない）
 		else if (o.setKey === 'norace') { if (ocr.send.length) { keep('norace', doc.norace); if (!doc.norace) doc.norace = K.newNoRaceList(); K.addSend(doc.norace, ocr.send); } set = K.findSet(doc, 'norace'); }
-		else if (o.setKey !== 'none') { set = doc.sets.find((x) => x.id === o.setKey); keep(o.setKey, set); if (!set) { set = K.newRaceSet(K.RACES.get(o.setKey.slice(2))); doc.sets.push(set); } K.addSend(set, ocr.send); }
+		else if (o.setKey !== 'none') { set = doc.sets.find((x) => x.id === o.setKey); keep(o.setKey, set); if (!set) { set = K.newRaceSet(K.RACES.get(o.setKey.slice(2))); doc.sets.push(set); } if (ocr.send.length) K.addSend(set, ocr.send); }
 		// 「デフォルト」へ送るときは、②の一覧を「デフォルト」の一覧へ（前の一覧と OR・送りの回の数え方はレースのセットと同じ）。空の一覧では作らない
 		else if (ocr.send.length) { keep('none', doc.none); if (!doc.none) doc.none = K.newNoneList(); K.addSend(doc.none, ocr.send); }
 		const today = new Date(); const date = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
 		const no = doc.parents.filter((p) => p.date === date).length + 1;
-		const member = (p) => Object.assign({ uma: p.uma, blue: p.blue && p.blue[0] ? p.blue : null, red: p.red && p.red[0] ? p.red : null, green: p.greenStar, skills: p.skills, genes: p.genes }, exam ? { sheet: p.sheet } : {});
+		const member = (p) => Object.assign({ uma: p.uma, blue: p.blue && p.blue[0] ? p.blue : null, red: p.red && p.red[0] ? p.red : null, green: p.greenStar, skills: p.skills, genes: p.genes }, exam || p.read ? { sheet: p.sheet } : {}, p.read ? { read: p.read } : {});
+		// 祖を登録済みの親と同一にしたとき、その親に無いもの（前は読んでいなかった因子など）は足す
+		const filled = [];
+		if (o.scope === 'fam') ps.slice(1).forEach((p) => {
+			const q = p.link && p.read && p.link !== main.link ? doc.parents.find((x) => x.id === p.link) : null;
+			if (!q || p.linkMode !== 'auto') return;
+			const prev = clone(q);
+			if (!fillMember(clone(q), member(p))) return;
+			K.touch(doc, q); fillMember(q, member(p));
+			if (!filled.includes(q)) { filled.push(q); undo.before.push(prev); }
+		});
 		const gp = o.scope === 'fam' ? ps.slice(1).map((p) => (p.link ? { link: p.link } : member(p))) : [];
 		let parent;
 		// 親Aを登録済みの親と「同一」にしたときは、新しい親を作らず、その親に足す（読み取りの値で上書き・送り先のセットに入る）
 		if (main.link) {
 			parent = doc.parents.find((x) => x.id === main.link);
 			undo.before.push(clone(parent));
+			K.touch(doc, parent);
 			mergeMember(parent, member(main));
 			if (gp.length) parent.gp = gp.map((g) => { if (g.link) return g; const e = (parent.gp || []).find((x) => !x.link && x.uma && x.uma === g.uma); if (!e) return g; const c = clone(e); mergeMember(c, g); return c; });
 			const qs = parent.sets || (parent.sets = []); if (set && !qs.includes(set.id)) qs.push(set.id);
@@ -96,7 +121,7 @@
 			}
 		} else {
 			const id = 'p' + doc.next; doc.next++;
-			parent = Object.assign({ id, date, no, owner: o.owner, sets: set ? [set.id] : [], tags: { style: o.styles.slice() }, gp }, member(main));
+			parent = Object.assign({ id, date, no, owner: o.owner, sets: set ? [set.id] : [], tags: { style: o.styles.slice() }, gp }, member(main), { mark: K.newMark() });
 			// 画面で確かめずに登録した親の印（画像にあったのに種類が読めなかった青赤を覚える）
 			if (o.check) parent.check = Object.assign({}, main.blue && !main.blue[0] ? { blue: true } : {}, main.red && !main.red[0] ? { red: true } : {});
 			// Deck を開いたときに、送り先のセットを選んだ状態にする
@@ -105,7 +130,7 @@
 			doc.parents.push(parent);
 			undo.added.push(id);
 		}
-		await K.store.commit({ put: [parent], meta: { doc: K.docHead(doc), settings, [K.UNDO_KEY]: undo } });
+		await K.store.commit({ put: [parent].concat(filled), meta: { doc: K.docHead(doc), settings, [K.UNDO_KEY]: undo } });
 		K.bumpRev();
 		return { parent, merged: !!main.link, no: parent.no, date: parent.date, gp: gp.length, set, undoId: undo.id };
 	}
@@ -137,6 +162,7 @@
 		const { doc } = await loadDoc();
 		const p = doc.parents.find((x) => x.id === parentId);
 		if (!p) return false;
+		K.touch(doc, p);
 		p.owner = owner;
 		await K.store.putParents([p]);
 		K.bumpRev();
