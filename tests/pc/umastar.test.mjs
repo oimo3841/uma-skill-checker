@@ -26,6 +26,11 @@ export default async ({ check, read, loadCore, ROOT }) => {
 	await core.loadMasterSkills(false);
 	await Promise.all([X.loadExtraCatalog(), core.loadTrainingSources(), core.loadScenarioEvents(), core.loadUpcomingRaces(), X.loadSkillPtData(), X.loadSkillEvolutions(), V.course.load()]);
 	check(twin.every((c) => V.course.of(c).segments === null), '見分けられないコースは、形を出さない');
+	/* ---- 取り込みの撮り方・段の番号 ---- */
+	const strs = (t) => [...t.matchAll(/'([^'\n]*[ぁ-ん][^'\n]*)'/g)].map((m) => m[1]), exam = read('js/pc/exam/main.js'), how = strs(read('js/pc/import/howto.js'));
+	const lost = how.filter((x) => !exam.includes(x));
+	check(how.length >= 18 && !lost.length, '取り込みの撮り方の文は、UmaExam と同じ', [how.length, lost]);
+	check(V.words('②のスキルを変えました。結合画像には、もう一度OCRをすると反映されます。') === '因子周回のスキルを変えました。結合画像には、もう一度OCRをすると反映されます。' && V.words('①本育成編成と①で得るため') === '本育成編成と本育成で得るため' && V.words(undefined) === '', '段の番号を名前にする');
 	const M = V.makeModel(core), races = core.getUpcomingRaces(), src = core.getTrainingSources();
 	check(races.length > 0 && races.every((r) => !r.venue || !!V.course.of(r)), 'レースの一覧の全部に、コースの形がある', races.filter((r) => r.venue && !V.course.of(r)).map((r) => r.name));
 	const pool = M.poolIds(), umas = src.trainingUmamusume.entries, cards = src.supportCard.entries.filter((c) => c.rarity === 'SSR' && !c.isGroup);

@@ -16,16 +16,17 @@
 		const isVideo = () => model.mode() === 'video';
 		const soloBusy = () => [window.UmaSkillResult, window.UmaFactorSelectPanel].some((a) => !!a && a.busy());
 		const readRev = () => { try { return localStorage.getItem(REV) || ''; } catch (e) { return ''; } };
-		const text = (id) => { const e = document.getElementById(id); return e && !e.hidden ? e.textContent.trim() : ''; };
+		const text = (id) => { const e = document.getElementById(id); return e && !e.hidden ? V.words(e.textContent.trim()) : ''; };
 
 		/* ---- 置き場 ---- */
 		const head = h('div', { class: 'imp-h' }), slotHost = h('div', { class: 'imp-slots' }), warn = h('div', { class: 'imp-msg', role: 'status' });
 		const res = h('section', { class: 'imp-res', 'aria-label': '照合結果' }), resBar = h('div', { class: 'imp-bar' }), resBody = h('div', { class: 'imp-rows' });
 		const stitchHost = h('section', { class: 'imp-st', 'aria-label': '結合画像' }), deck = h('div', { class: 'imp-deck' }), sent = h('div', { class: 'imp-sent' });
 		const video = h('div', { class: 'imp-v' }), solo = h('div', { class: 'imp-solo' }), soloSlots = h('div', { class: 'so-s' }), soloFrame = h('div', { class: 'so-v' }), soloOut = h('div', { class: 'so-o' }), soloSide = h('div', { class: 'so-f' });
+		const how = h('section', { class: 'imp-how', 'aria-label': '撮り方' }), fsNote = h('p', { class: 'imp-fsn', role: 'status' });
 		const foot = h('div', { class: 'imp-f' }), conf = h('div', { class: 'imp-conf' }), advBox = h('div', { class: 'imp-adv' }), only = h('span', {});
-		const panel = h('section', { class: 'imp z-f', role: 'dialog', 'aria-label': '取り込み', tabindex: '-1' }, head, slotHost, warn, video, solo, h('div', { class: 'imp-b' }, res, stitchHost), foot);
-		solo.append(soloSlots, soloFrame, soloOut);
+		const panel = h('section', { class: 'imp z-f', role: 'dialog', 'aria-label': '取り込み', tabindex: '-1' }, head, h('div', { class: 'imp-w' }, h('div', { class: 'imp-l' }, slotHost, warn, video, solo), how), h('div', { class: 'imp-b' }, res, stitchHost), foot);
+		solo.append(soloSlots, soloFrame, fsNote, soloOut);
 		const dim = h('div', { class: 'imp-dim', onclick: close });
 		host.append(dim, panel);
 		host.hidden = true;
@@ -63,7 +64,7 @@
 		const stitch = kit.stitch(stitchHost, model, shell, { key: settingsKey, settings: settings, extra: (large) => (large ? deckButtons() : null) });
 		stitchHost.append(deck);
 		/* 保存する名前の欄は今のページの CSS で出る。低い画面では、設定まで1画面に収まるように詰める */
-		document.head.append(h('style', { id: 'us-name-style' }, '@media (max-height:860px){#stitch-name-wrap[data-pc-lent="box"][slot]{margin:0!important}#stitch-name-wrap[data-pc-lent][slot] label{margin-bottom:2px}#stitch-name-wrap[data-pc-lent][slot] input{height:30px;min-height:0;padding-block:2px}#stitch-name-wrap[data-pc-lent][slot] p{margin-top:2px;line-height:1.35}}'));
+		document.head.append(h('style', { id: 'us-name-style' }, '#fsel-wrap[data-us-note][data-pc-lent][slot] [data-fs-note]{display:none!important}@media (max-height:860px){#stitch-name-wrap[data-pc-lent="box"][slot]{margin:0!important}#stitch-name-wrap[data-pc-lent][slot] label{margin-bottom:2px}#stitch-name-wrap[data-pc-lent][slot] input{height:30px;min-height:0;padding-block:2px}#stitch-name-wrap[data-pc-lent][slot] p{margin-top:2px;line-height:1.35}}'));
 		const oldSent = document.getElementById('deck-alpha-send-note');
 		if (oldSent) {
 			// 借りた帯は今のページの CSS で出る。登録のボタンは枠の側にあるので隠し、色と形はこの画面に合わせる（今の画面に戻すと効かない）
@@ -134,6 +135,27 @@
 			const table = (part) => h('table', { class: 'imp-t' }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map((k) => h('th', { class: 'p' + 'AB'[Math.floor(k / 3)] }, labels[k])), sum ? h('th', {}, '計') : null)),
 				h('tbody', {}, part.map((r) => h('tr', {}, h('td', {}, nameEl(r)), r.vals.map((v) => h('td', { class: v === null ? 'q' : 's' + (v || 0) }, v === null ? '?' : v ? String(v) : '')), sum ? h('td', { class: 'sum' }, String(r.vals.reduce((a, v) => a + (v || 0), 0))) : null))));
 			resBody.replaceChildren(...(show.length ? [table(show.slice(0, half)), show.length > 1 ? table(show.slice(half)) : null].filter(Boolean) : [h('p', { class: 'lab' }, '該当するスキルが見つかりません')]));
+		}
+
+		/* ---- 撮り方 ---- */
+		/** 右の列に撮り方。撮る画面の絵は、静止画では空の枠の中、動画では撮り方の下に出す */
+		function drawHow(show, v) {
+			how.hidden = !show;
+			const H = UmaPc.imp.howto, cap = v && model.canCapture();
+			kit.keyed(how, JSON.stringify([st.kind, v, cap]), () => how.append(...[h('h3', {}, '撮り方')].concat(H.lines(st.kind, v).map((t) => h('p', {}, t)),
+				cap ? [h('p', { class: 'capline' }, h('b', {}, 'ウィンドウから取り込む'), '　' + H.capture(st.kind))] : [], v ? [H.pic(st.kind)].filter(Boolean) : [])));
+			// 枠は描き直されるので、絵が無くなっていたら入れ直す
+			const slot = show && !v ? (st.kind === 'list' ? slotHost : soloSlots).querySelector('.slot.next:not(.has)') : null;
+			if (!slot || slot.querySelector('.hp') || (st.kind !== 'list' && soloSlots.querySelector('.slot.has'))) return;
+			const pic = H.pic(st.kind);
+			if (pic) slot.insertBefore(pic, slot.querySelector('.add'));
+		}
+		/** 因子選択の知らせが段の番号を言うときは、借りた欄の文を隠し、名前にした文を出す（今のページの文は変えない） */
+		function drawFsNote(on) {
+			const wrap = document.getElementById('fsel-wrap'), e = wrap && wrap.querySelector('[data-fs-note]'), t = on && e && !e.hidden && /[①②③]/.test(e.textContent) ? V.words(e.textContent.trim()) : '';
+			if (wrap) wrap.toggleAttribute('data-us-note', !!t);
+			if (fsNote.textContent !== t) fsNote.textContent = t;
+			fsNote.hidden = !t;
 		}
 
 		/* ---- 描く ---- */
@@ -216,6 +238,8 @@
 			solo.classList.toggle('made', !!document.querySelector(st.kind === 'result' ? '#skillres-wrap :is(.sr-result img,.sr-result canvas,.sr-fail,.sr-video-stage>*)' : '#fsel-wrap :is(.sr-result img,.sr-result canvas,.sr-fail,.sr-video-stage>*)'));
 			solo.classList.toggle('v', v);
 			slots.update();
+			drawHow(!out && !parts.live && !solo.matches('.made:not([hidden])'), v);
+			drawFsNote(st.kind === 'select');
 			runBox();
 			foot.querySelector('.run:not(.so-f .run)').hidden = !list;
 			const msg = [model.errorText(), model.qualityText(), has ? text('result-stale-note') : ''].filter(Boolean).join('　');

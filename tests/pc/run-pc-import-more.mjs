@@ -304,6 +304,8 @@ try {
 				await fit(n, `${tag} ${k} ${m}`);
 				const start = m === 'shot' ? (k === 'list' ? '.imp-f [data-run="stitch"]' : '.imp-solo [data-solo="0"] .add') : k === 'list' ? '.imp [data-video="0"]' : '[data-solo-video]';
 				check(await n.R(start).isVisible(), `${tag} ${k} ${m}：開始のボタンが見える`);
+				const how = n.R('.imp-how'), pic = n.R(m === 'shot' ? '.imp-l .slot.next .hp svg' : '.imp-how .hp svg');
+				check(await how.isVisible() && (await how.locator('p').count()) > 1 && await how.evaluate((e) => e.scrollHeight <= e.clientHeight) && await pic.count() === 1 && await pic.isVisible(), `${tag} ${k} ${m}：撮り方と撮る画面の絵が、送らずに見える`);
 			}
 			errs(n, tag);
 			await n.ctx.close();

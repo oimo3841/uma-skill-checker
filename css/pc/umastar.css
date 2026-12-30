@@ -583,6 +583,34 @@
 .us .imp-x{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--color-line);background:var(--color-surface)}
 .us .imp-x svg{width:14px;height:14px}
 .us .imp .sp{flex:1}
+/* 左に画像の枠、右に撮り方 */
+.us .imp-w{flex:1;min-height:0;display:flex}
+.us .imp.out .imp-w{flex:none}
+.us .imp-l{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.us .imp-how{flex:0 0 300px;min-height:0;display:flex;flex-direction:column;margin:10px 12px 8px 0;border:1px solid var(--color-line);background:var(--color-surface);padding:6px 10px 8px;overflow:auto;font-size:12px;line-height:1.6}
+.us .imp-how h3{margin:0 0 6px;font-size:13px;border-bottom:2px solid var(--color-ink);padding-bottom:3px}
+.us .imp-how p{margin:0}
+.us .imp-how .capline{margin-top:6px}
+.us .imp-how .hp{flex:0 1 220px;min-height:90px;margin-top:10px}
+/* 撮る画面の絵（因子一覧の色は UmaExam と同じ） */
+.us .imp .hp svg{display:block;width:auto;height:100%;max-width:100%;margin:0 auto}
+.us .imp-slots .slot .hp{flex:none;width:100%;max-width:184px}
+.us .imp-slots .slot .hp svg{width:100%;height:auto}
+.us .imp-slots .slot.next:has(.hp){padding-top:30px}
+.us .imp-slots .slot.next .hp+.add{margin:0 auto}
+.us .imp-solo .slot.next:has(.hp){flex-direction:row;gap:20px}
+.us .imp-solo .slot.next .hp{flex:none;height:min(312px,80%)}
+.us .imp-solo .slot.next .hp+.add{margin:0}
+.us .imp .shot .bg{fill:var(--color-surface);stroke:var(--color-line);stroke-width:4}
+.us .imp .shot .bar{fill:var(--effect-passive)}
+.us .imp .shot .face{fill:var(--color-sunken);stroke:var(--color-accent);stroke-width:12}
+.us .imp .shot .ln{fill:var(--color-line)}
+.us .imp .shot .blue{fill:var(--effect-heal)}
+.us .imp .shot .pink{fill:var(--effect-debuff)}
+.us .imp .shot .gray{fill:var(--color-band)}
+.us .imp .shot .star{fill:var(--color-accent)}
+.us .imp .shot .empty{fill:var(--color-surface)}
+.us .imp-fsn{flex:none;margin:0;font-size:12px;font-weight:700;color:var(--color-short)}
 .us .imp-slots{flex:1;min-height:0;padding:8px 12px}
 .us .imp-slots .sets{height:100%}
 .us .imp-slots .slots{flex:1;min-height:0}
