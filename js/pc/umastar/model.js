@@ -9,6 +9,9 @@
 	V.MARK = { uma: '', factor: '', scenario: 'シ', corner: 'コ' };
 	/** 見た目の選び：uma … 育成ウマ娘の名札（'black' 黒 / 'navy' 黒に近い紺）、star … サポカ外の★を行に出すか */
 	V.LOOK = { uma: 'black', star: false };
+	/** 今のページの文は、段を①②③の番号で呼ぶ。この画面に番号は無いので、名前にして出す */
+	const STEP = { '①': '本育成', '②': '因子周回', '③': '取り込み' };
+	V.words = (t) => String(t || '').replace(/[①②③]\s*(?=本育成|因子周回)/g, '').replace(/[①②③]/g, (c) => STEP[c]);
 	V.EFN = { speed: '速度', front: '前に出る', accel: '加速', heal: '回復', passive: 'パッシブ', debuff: 'デバフ', other: 'その他', uniq: '継承固有' };
 	V.EFO = ['speed', 'front', 'accel', 'heal', 'passive', 'debuff'];
 	V.PHN = ['序盤', '中盤', '終盤', '段階なし'];

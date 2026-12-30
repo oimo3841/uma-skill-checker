@@ -66,7 +66,9 @@
 				return indexes.map((k) => ({
 					k: k, found: text('stat-found-' + (k + 1)),
 					sp70: g('countCategory')(k, sp70, false), sp70Max: sp70.size,
-					green: g('countCategory')(k, green, eq), greenMax: max
+					green: g('countCategory')(k, green, eq), greenMax: max,
+					// 対象に入れていないか、その人で1つも見つからないときは null（今の画面もカードを出さない）
+					lists: [['シナリオ因子', g('scenarioFactorHighlight')(k)], ['遺伝子', g('aptitudeGeneHighlight')(k)]]
 				}));
 			},
 			/** 表の行。並びは今の画面と同じ：レース因子 → スキル・シナリオ因子・遺伝子 → その他因子 */
@@ -75,6 +77,15 @@
 				const skills = g('resultSkillList')().map((name) => ({ name: name, vals: indexes.map((k) => g('starsFor')(k, name)), group: 'skill', kind: g('skillMarkKind')(name) }));
 				const other = g('resultRaceRows')(indexes, g('OTHER_FACTORS'), g('otherFactorsOn')).map((r) => ({ name: r.name, vals: r.vals, group: 'other', kind: 'factor' }));
 				return race.concat(skills, other);
+			},
+			/** 「該当 N／全 M 種」を el に出す。数え方は今の画面と同じ（レース因子・その他因子は別に数える）。全文はカーソルを当てたときに出す */
+			count: function (el, indexes, shownRows, state) {
+				const n = (g) => shownRows.filter((r) => r.group === g).length;
+				const all = model.rows(indexes).filter((r) => r.group === 'skill').length;
+				const names = indexes.length <= 1 ? { all: 'すべて', found: '検出のみ', none: '未検出のみ', miss: '未検出のみ' } : { all: 'すべて', found: '検出あり', none: '全員未検出', miss: '全員未検出' };
+				const extra = (n('race') ? '＋レース因子' + n('race') + '種' : '') + (n('other') ? '＋その他因子' + n('other') + '種' : '');
+				el.textContent = n('skill') + '／' + all + '種';
+				el.title = '「' + names[state.filter] + '」に該当: ' + n('skill') + '種' + extra + (state.q ? '（絞り込みキーワード適用後）' : '') + ' / 全' + all + '種中';
 			},
 			staleNote: function () { const e = el('result-stale-note'); return e && !e.hidden ? e.textContent.trim() : ''; },
 
