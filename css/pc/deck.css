@@ -124,14 +124,14 @@
 .d-t tbody th.n{text-align:left;font-weight:700;font-size:11.5px;padding-left:3px;text-overflow:ellipsis}
 .d-t tbody th.n button{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:inherit;display:block}
 .d-t tbody th.n.old{color:var(--color-subink)}
-.d-t tbody th.n.z0{color:var(--color-short)}
+/* だれも持たない行は地を薄い赤に（今の画面と同じ） */
+.d-t tbody.rows tr.z0 th.n,.d-t tbody.rows tr.z0 td{background-color:color-mix(in srgb,var(--color-short) 18%,var(--color-surface))}
 .d-t tbody th.n.zs{background:var(--color-accent);color:var(--rail-on-color)}
 .d-t th.cb-scenario{border-left:4px solid var(--effect-speed)}
 .d-t th.cb-outside{border-left:4px solid var(--effect-debuff)}
 .d-t th.cb-factor{border-left:4px solid var(--effect-passive)}
 .d-t th.cb-other{border-left:4px solid var(--color-subink)}
 /* 凡例の「★不明」「前回までの一覧」・分類の色（色は表と同じ） */
-.d-leg i.lu{border:1px dashed var(--color-ink)}
 .d-leg .lo{color:var(--color-subink);border-left:3px solid var(--color-line);padding-left:4px}
 .d-leg i[class^=cb-]{width:4px;border:0;height:11px}
 .d-leg i.cb-scenario{background:var(--effect-speed)}
@@ -158,7 +158,8 @@
 .d-t td.c4,.d-leg i.c4{background:var(--heat-lv4);color:var(--heat-lv4-ink)}
 .d-t td.c5,.d-leg i.c5{background:var(--heat-lv5);color:var(--heat-lv5-ink)}
 .d-t td.c0.zs,.d-leg i.csup{background:var(--color-accent)}
-.d-t td.unk{outline:1px dashed var(--color-ink);outline-offset:-2px}
+/* ★が読めなかったマスは斜線（今の画面と同じ） */
+.d-t tbody.rows td.unk,.d-leg i.lu{background-image:repeating-linear-gradient(45deg,var(--color-subink) 0 1px,transparent 1px 5px)}
 /* 全体 */
 .d-hm.over{display:block;overflow:hidden;padding:2px 4px}
 .d-hm.over canvas{display:block;cursor:pointer}
@@ -269,4 +270,4 @@
 .d-ta{height:auto;padding:6px}
 /* 読めた因子を全部残していない親の印と、読んでいないスキルのマス */
 .d-unread{display:inline-block;margin-left:3px;padding:0 3px;border:1px solid var(--color-short);color:var(--color-short);background:var(--color-surface);font-size:10px;font-weight:700;line-height:1.2;white-space:nowrap;vertical-align:middle}
-.d-t tbody.rows td.un{background-image:repeating-linear-gradient(135deg,transparent 0 3px,var(--color-line) 3px 4px)}
+.d-t tbody.rows td.un{background-image:linear-gradient(var(--color-subink),var(--color-subink));background-size:7px 1px;background-position:center;background-repeat:no-repeat}

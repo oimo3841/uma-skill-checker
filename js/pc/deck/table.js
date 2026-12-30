@@ -79,7 +79,7 @@
 			const td = (col, sid, x, extraCls) => { const [lv, unk, big_, small] = cellInfo(c, col, sid); const un = !lv && !unk && R().unreadCell(K, M, col, sid); return '<td class="c' + lv + (unk ? ' unk' : '') + (un ? ' un' : '') + extraCls + '" data-x="' + x + '">' + (big ? big_ : small) + '</td>'; };
 			const skillRow = (i) => {
 				const s = rows[i], mx = C().rowMaxOf(c, par, s.id), z = tint(s, mx);
-				return '<tr data-r="' + i + '"><th class="n' + z + (K.oldOnly(s0, s.id) ? ' old' : '') + (S.rs === 'cat' ? ' cb-' + s.cat : '') + '" title="' + esc(s.name) + '"><button type="button" data-sk="' + i + '">' + esc(s.name) + '</button></th>' +
+				return '<tr data-r="' + i + '"' + (z === ' z0' ? ' class="z0"' : '') + '><th class="n' + z + (K.oldOnly(s0, s.id) ? ' old' : '') + (S.rs === 'cat' ? ' cb-' + s.cat : '') + '" title="' + esc(s.name) + '"><button type="button" data-sk="' + i + '">' + esc(s.name) + '</button></th>' +
 					pick.map((p) => td(p.col, s.id, -1 - (p.k === 'B'), ' ab')).join('') +
 					(showM ? '<td class="sm">' + mx + '</td>' : '') + (showE ? '<td class="sm eff">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(big ? 3 : 2)) + '</td>' : '') +
 					(su ? '<td class="sm">' + (su.has(s.id) ? '●' : '') + '</td>' : '') + cols.map((col, x) => td(col, s.id, x, z)).join('') + '</tr>';
@@ -169,7 +169,7 @@
 			const par = S.six && S.A && S.B ? C().selected(c) : ps;
 			const fs = Math.min(11, Math.max(7, ch * 1.6)), step = Math.max(1, Math.ceil((fs + 1) / ch));
 			g.textBaseline = 'middle'; g.font = 'bold ' + fs + 'px ' + family;
-			rows.forEach((s, r) => { g.fillStyle = ink; if (r % step === 0) g.fillText(s.name, 2, headH + r * ch + Math.max(ch, fs) / 2, nameW - 6); if (su.has(s.id)) { g.fillStyle = css('--color-accent'); g.fillRect(nameW, headH + r * ch, cw * cols.length, Math.max(1, ch - .6)); } });
+			rows.forEach((s, r) => { if (!su.has(s.id) && !C().rowMaxOf(c, par, s.id)) { g.globalAlpha = .18; g.fillStyle = css('--color-short'); g.fillRect(0, headH + r * ch, nameW + cw * cols.length, ch); g.globalAlpha = 1; } g.fillStyle = ink; if (r % step === 0) g.fillText(s.name, 2, headH + r * ch + Math.max(ch, fs) / 2, nameW - 6); if (su.has(s.id)) { g.fillStyle = css('--color-accent'); g.fillRect(nameW, headH + r * ch, cw * cols.length, Math.max(1, ch - .6)); } });
 			cols.forEach((col, x) => {
 				const X = nameW + x * cw, uma = col.kind === 'p' ? col.p.uma : col.m.uma, fr = (col.kind === 'p' ? col.p.owner : col.m.owner) === 'friend';
 				g.save(); g.translate(X + cw / 2, headH - 4); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillStyle = fr ? css('--owner-friend-name') : ink; g.font = 'bold ' + Math.min(11, Math.max(5, cw - 2)) + 'px ' + family; g.fillText(T.K.shortName(uma) + (unreadCol(c, col) ? '＊' : ''), 0, 0, headH - 6); g.restore();
@@ -177,8 +177,8 @@
 					const [lv, unk, , , num] = cellInfo(c, col, s.id);
 					const y = headH + r * ch;
 					if (lv) { g.fillStyle = heat[lv]; g.fillRect(X + .5, y, Math.max(1, cw - 1), Math.max(1, ch - .6)); }
-					if (!lv && !unk && ch >= 4 && R().unreadCell(T.K, c.M, col, s.id)) { g.strokeStyle = css('--color-line'); g.lineWidth = 1; g.beginPath(); g.moveTo(X + 1, y + ch - 1); g.lineTo(X + Math.max(2, cw - 1), y); g.stroke(); }
-					if (unk) { g.strokeStyle = ink; g.lineWidth = 1; g.setLineDash([2, 2]); g.strokeRect(X + 1.5, y + .5, Math.max(1, cw - 3), Math.max(1, ch - 1.6)); g.setLineDash([]); }
+					if (!lv && !unk && ch >= 4 && R().unreadCell(T.K, c.M, col, s.id)) { g.fillStyle = css('--color-subink'); g.fillRect(X + cw / 4, y + ch / 2 - .5, cw / 2, 1); }
+					if (unk) { g.fillStyle = css('--color-subink'); g.fillRect(X + cw / 4, y + ch / 4, cw / 2, ch / 2); }
 					// マスが小さすぎて読めないときは、色だけにする
 					if (num && ch >= 9 && cw >= 9) { g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = lv ? css('--heat-lv' + lv + '-ink') : ink; g.font = 'bold ' + Math.min(10, ch) + 'px ' + family; g.fillText(num, X + cw / 2, y + ch / 2); g.restore(); }
 				});
