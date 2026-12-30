@@ -29,7 +29,9 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		await page.addScriptTag({ url: 'js/deck-alpha-send.js' });
 		for (const f of families) await page.evaluate(([f, T]) => UmaDeckSend.register({ format: 'uma-deck-send', from: 'exam', send: T, owner: 'self', persons: f }), [f, LIST]);
 		await go();
-		const view = () => page.evaluate(() => {
+		const view = () => page.evaluate(async () => {
+			// 順位が出るたびに表を描き直すので、読む直前に画像がそろうのを待つ
+			for (let t = 0; t < 100 && ![...document.querySelectorAll('#sheet img')].every((i) => i.complete && i.naturalWidth > 0); t++) await new Promise((r) => setTimeout(r, 50));
 			const q = (s) => document.querySelector(s), t = (s) => (q(s) ? q(s).innerText : null), st = window.__deckAlpha.S.settings;
 			const over = (el) => el.scrollWidth - el.clientWidth;
 			const cell = (n) => q('#sheet .suprank tbody .supv:nth-child(' + n + ') td.on');
