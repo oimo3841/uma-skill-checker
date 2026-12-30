@@ -17,9 +17,9 @@
 			switching = true;
 			T.shell.openPop(view.title, (box) => {
 				box.classList.add('d');
-				box.innerHTML = view.html() + '<div class="d-acts2">' + (stack.length ? '<button type="button" class="u-btn" data-w="back">戻る</button>' : '') + (view.acts || '') + '<button type="button" class="u-btn" data-w="close">閉じる</button></div>';
+				const acts = (stack.length ? '<button type="button" class="u-btn" data-w="back">戻る</button>' : '') + (view.acts || '');
+				box.innerHTML = view.html() + (acts ? '<div class="d-acts2">' + acts + '</div>' : '');
 				box.querySelectorAll('[data-w="back"]').forEach((b) => { b.onclick = back; });
-				box.querySelectorAll('[data-w="close"]').forEach((b) => { b.onclick = () => T.shell.closePop(); });
 				if (view.bind) view.bind(box);
 				box.scrollTop = sc || 0;
 			}, () => { if (!switching) { stack = []; cur = null; } });

@@ -59,17 +59,11 @@ try {
 		await t.three('UmaStar カードの行', '[data-a="card"][data-v="2"]');
 		await t.three('UmaStar 効果の札', '[data-a="fx"]');
 		// スキルの小窓の「取得しない」
-		if (await t.tabTo('#pc-root [data-a="sk"], [data-a="sk"]')) {
-			const from = await t.now();
-			await t.enter();
-			if (await t.tabTo('[data-a="off"]')) {
-				const seen = []; const first = await t.now();
-				for (let i = 0; i < 3; i++) { await t.enter(); seen.push(await t.now()); }
-				check(seen.every((x) => x && x.is === first.is && x.line), 'UmaStar 取得しない：Enter を3回続けて押しても、選んでいる所が残る', [first, seen]);
-				await t.tabTo('[data-a="close"]', true); await t.enter(); await page.waitForTimeout(400);
-				const back = await t.now();
-				check(!!back && back.is === from.is, 'UmaStar 欄を閉じると、開いた元のスキルに戻る', [from, back]);
-			} else check(false, 'UmaStar 取得しない：Tab で行ける');
+		if (await t.tabTo('[data-a="sk"]')) {
+			// 押すと小窓が閉じるので、開く→押す を3回。毎回、開いた元のスキルに戻る
+			const from = await t.now(), seen = [];
+			for (let i = 0; i < 3; i++) { await t.enter(); if (!(await t.tabTo('#pop [data-a="off"]'))) { seen.push('ボタンが無い'); break; } await t.enter(); seen.push(await t.now()); }
+			check(seen.length === 3 && seen.every((x) => x && x.is === from.is && x.line), 'UmaStar 取得しない：3回続けて使っても、毎回、元のスキルに戻る', [from, seen]);
 		} else check(false, 'UmaStar スキル：Tab で行ける');
 		// 未選択の一覧で、続けて選ぶ
 		if (await S('.pk-go').count()) {

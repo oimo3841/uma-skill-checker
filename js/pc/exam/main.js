@@ -18,11 +18,12 @@
 
 			/* ---- 上の帯 ---- */
 			const steps = h('nav', { class: 'steps' });
-			const undoBtn = kit.button('元に戻す', 'u-btn', () => {
+			const undoBtn = kit.button('', 'u-btn s', () => {
 				if (slots.hasUndo()) slots.undo(); else model.undo();
 				shell.toast('元に戻しました');
 				render();
 			});
+			undoBtn.innerHTML = UmaPc.icon('undo') + '元に戻す';
 			ctx.top.append(h('b', { class: 'title' }, 'UmaExam'), steps, h('span', { class: 'sp' }), undoBtn);
 
 			/* ---- 読み取る画面 ---- */

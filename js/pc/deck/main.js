@@ -180,7 +180,7 @@
 	function drawMiss() {
 		const c = T.c, sel = C().selected(c);
 		const miss = sel.length ? C().missing(c) : [];
-		$('#d-miss').innerHTML = '<div class="d-mh"><b>未所持スキル</b>' + (sel.length && miss.length ? btn('copymiss', UmaPc.icon('copy') + 'コピー') : '') + '</div>' +
+		$('#d-miss').innerHTML = '<div class="d-mh"><b>未所持スキル</b>' + (sel.length && miss.length ? btn('copymiss', 'コピー') : '') + '</div>' +
 			(sel.length ? '<div class="d-ml">' + (miss.length ? miss.map((s) => '<button type="button" data-a="skill" data-v="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') : '<span>なし</span>') + '</div>' : '<div class="d-ml"><span>表の列か親の一覧で親A・親Bを選ぶ</span></div>');
 	}
 	const unreadTag = (p) => window.UmaDeckRaceRank.unread(T.c.M, p) ? '<span class="d-unread">' + window.UmaDeckRaceRank.UNREAD + '</span>' : '';
