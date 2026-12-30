@@ -8,9 +8,9 @@
 	--owner-self:#6a4a1c; /* 自分の親の印の色 */
 	--gauge-text-pad:5px; /* 帯の中の字の左右の余白 */
 	--gauge-track-top:18px; /* 横棒の上の位置 */
-	--phasehead-z-line:#9a8868; /* 段階なしの帯の柵の色 */
-	--phasehead-z-ink:#26221c; /* 段階なしの帯の字の色 */
-	--phasehead-z-bg:#e5dac3; /* 段階なしの帯の地 */
+	--phasehead-z-line:var(--phase-head-any-line); /* 段階なしの帯の柵の色 */
+	--phasehead-z-ink:var(--phase-head-any-ink); /* 段階なしの帯の字の色 */
+	--phasehead-z-bg:var(--phase-head-any); /* 段階なしの帯の地 */
 	--phasehead-v-color:#ffe066; /* 帯の Pt の字の色 */
 	--phasehead-goal:#ffc83d; /* 終盤の帯の右の柱の色 */
 	--phasehead-mark-3:#e03a32; /* 帯の左の柱：終盤 */
@@ -18,7 +18,7 @@
 	--phasehead-mark-1:#f7f4ec; /* 帯の左の柱：序盤 */
 	--phasehead-rail:#f7f4ec; /* 帯の白い柵の色 */
 	--row-special-weight:700; /* 金・進化スキル名の太さ */
-	--parent-meter-color:#8e6eb8; /* 札の段階の棒の色 */
+	--parent-meter-color:#8a5fc7; /* 札の段階の棒の色 */
 	--lv0-ink:#ffffff; /* Lv0 の札の文字の色 */
 	--card-warn-bg:#fff5f4; /* 未選択があるカードの地 */
 	--gauge-track-bg:#e2dfd8; /* 横棒の地の色 */
@@ -27,7 +27,7 @@
 	--pt-total-num-color:#11100d; /* 合計の数字の色 */
 	--pt-bg:#ffffff; /* Pt の帯の地 */
 	/* ## 全体 */
-	--color-page:#fbfbf8; /* 画面の地（方眼紙の紙。3つのツールで同じ） */
+	--color-page:#f5f3ea; /* 画面の地（方眼紙の紙。3つのツールで同じ） */
 	--color-surface:#ffffff; /* 面（白い所） */
 	--color-sunken:#eae8e3; /* くぼんだ面 */
 	--color-band:#e3ded4; /* 帯の地・載せたとき */
@@ -38,7 +38,7 @@
 	--color-head:#38332c; /* 左の列の地 */
 	--color-head-ink:#fff; /* 左の列の文字（未使用） */
 	--color-accent:#ffc83d; /* 差し色（金） */
-	--color-grid:#eaede8; /* 地の方眼の線 */
+	--color-grid:#e3e3d5; /* 地の方眼の線 */
 	--grid-size:10px; /* 方眼の目 */
 	--paper-image:linear-gradient(var(--color-grid) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid) 1px,transparent 1px); /* 方眼 */
 	--color-selected:#4d463c; /* 選んだ所・主なボタン */
@@ -257,29 +257,29 @@
 	--minicard-icon-w:14px; /* 小さいカードのアイコンの幅 */
 	--minicard-icon-h:14px; /* 小さいカードのアイコンの高さ */
 	/* ## 番号と注意の印 */
-	--type1-bg:#dbeafe; /* 種類の札（スピード）の地 */
-	--type1-line:#8ec5ff; /* 種類の札（スピード）の線 */
+	--type1-bg:#dce7f6; /* 種類の札（スピード）の地 */
+	--type1-line:#4f93e6; /* 種類の札（スピード）の線 */
 	--type1-ink:#193cb8; /* 種類の札（スピード）の字 */
-	--type2-bg:#ffe2e2; /* 種類の札（スタミナ）の地 */
-	--type2-line:#ffa2a2; /* 種類の札（スタミナ）の線 */
+	--type2-bg:#f8e1df; /* 種類の札（スタミナ）の地 */
+	--type2-line:#e8696b; /* 種類の札（スタミナ）の線 */
 	--type2-ink:#9f0712; /* 種類の札（スタミナ）の字 */
-	--type3-bg:#ffedd4; /* 種類の札（パワー）の地 */
-	--type3-line:#ffb86a; /* 種類の札（パワー）の線 */
+	--type3-bg:#f8e8d4; /* 種類の札（パワー）の地 */
+	--type3-line:#f08a2e; /* 種類の札（パワー）の線 */
 	--type3-ink:#9f2d00; /* 種類の札（パワー）の字 */
-	--type4-bg:#fce7f3; /* 種類の札（根性）の地 */
-	--type4-line:#fda5d5; /* 種類の札（根性）の線 */
+	--type4-bg:#f6e3ec; /* 種類の札（根性）の地 */
+	--type4-line:#e66aa8; /* 種類の札（根性）の線 */
 	--type4-ink:#a3004c; /* 種類の札（根性）の字 */
-	--type5-bg:#dcfce7; /* 種類の札（賢さ）の地 */
-	--type5-line:#7bf1a8; /* 種類の札（賢さ）の線 */
+	--type5-bg:#dcefe1; /* 種類の札（賢さ）の地 */
+	--type5-line:#3fb56f; /* 種類の札（賢さ）の線 */
 	--type5-ink:#016630; /* 種類の札（賢さ）の字 */
-	--type6-bg:#fef9c2; /* 種類の札（友人）の地 */
-	--type6-line:#e0c21a; /* 種類の札（友人）の線 */
+	--type6-bg:#f3edc6; /* 種類の札（友人）の地 */
+	--type6-line:#cfa600; /* 種類の札（友人）の線 */
 	--type6-ink:#894b00; /* 種類の札（友人）の字 */
-	--type0-bg:#efe6fb; /* 種類の札（継承）の地 */
-	--type0-line:#c3a6ec; /* 種類の札（継承）の線 */
+	--type0-bg:#ebe4f5; /* 種類の札（継承）の地 */
+	--type0-line:#9b78d6; /* 種類の札（継承）の線 */
 	--type0-ink:#5b2a92; /* 種類の札（継承）の字 */
-	--type7-bg:#ece4d5; /* 種類の札（シナリオ）の地 */
-	--type7-line:#b9a98a; /* 種類の札（シナリオ）の線 */
+	--type7-bg:#e9e3d3; /* 種類の札（シナリオ）の地 */
+	--type7-line:#9a8868; /* 種類の札（シナリオ）の線 */
 	--type7-ink:#43321a; /* 種類の札（シナリオ）の字 */
 	--badge-min-w:13px; /* 番号の札の最小の幅 */
 	--badge-h:13px; /* 番号の札の高さ */
@@ -383,7 +383,7 @@
 	--row-marker-font:9px; /* 分類の印の字の大きさ */
 	--marker-star:#8c5c00; /* 分類の印：サポカ外 */
 	--marker-card:#008070; /* 分類の印：周回サポカ */
-	--marker-other:#7A3FB0; /* 分類の印：その他（親から継承） */
+	--marker-other:#7a4fc0; /* 分類の印：その他（親から継承） */
 	--marker-ink:#fff; /* 分類の印の字の色 */
 	--row-lv-size:9.5px; /* 行の Lv の字の大きさ */
 	--row-count-size:10px; /* 因子の行の「○人」の字の大きさ */
@@ -668,6 +668,19 @@
 	--stars-cell-pad:3px; /* ★の一覧のマスの余白 */
 	--stars-head-border-b:1.5px; /* ★の一覧の見出しの下の線の太さ */
 	--stars-q3-color:#ffffff; /* ★の一覧の濃いマスの文字の色 */
+	/* ## 読み取りの結果（UmaExam と、UmaStar の③） */
+	--color-parent-a:#2f4a80; /* 親Aの線 */
+	--color-parent-b:#843a3a; /* 親Bの線 */
+	--color-star:#c97000; /* ★の数の字 */
+	--color-star-empty:#6d89b5; /* ★の無い所 */
+	--color-sp70-ink:#8a5200; /* SP70% の札の字 */
+	--color-sp70-bg:#ffe9b0; /* SP70% の札の地 */
+	--color-green-ink:#0f6b36; /* 緑スキルの札の字 */
+	--color-green-bg:#cdeeda; /* 緑スキルの札の地 */
+	--color-mark-green:#179c5b; /* 結果の印：緑 */
+	--color-mark-plain:#6b7686; /* 結果の印：ふつう */
+	--color-mark-factor:#b02aa8; /* 結果の印：因子 */
+	--color-mark-gene:#581c87; /* 結果の印：遺伝子 */
 }
 .pc.dark {
 	--owner-friend-ink:#05262a; /* フレンドの親の印の中の絵の色 */
@@ -675,11 +688,11 @@
 	--owner-self-ink:#241a0c; /* 自分の親の印の中の絵の色 */
 	--owner-self:#e3c995; /* 自分の親の印の色 */
 	--pt-factor-ink:#1a0e24; /* 因子周回の帯の字の色 */
-	--phasehead-z-line:#7d6e54; /* 段階なしの帯の柵の色 */
-	--phasehead-z-ink:#f3efe7; /* 段階なしの帯の字の色 */
-	--phasehead-z-bg:#352e23; /* 段階なしの帯の地 */
+	--phasehead-z-line:var(--phase-head-any-line); /* 段階なしの帯の柵の色 */
+	--phasehead-z-ink:var(--phase-head-any-ink); /* 段階なしの帯の字の色 */
+	--phasehead-z-bg:var(--phase-head-any); /* 段階なしの帯の地 */
 	--phasehead-rail:#6d7d6e; /* 帯の白い柵の色 */
-	--parent-meter-color:#7d61a6; /* 札の段階の棒の色 */
+	--parent-meter-color:#a886e0; /* 札の段階の棒の色 */
 	--lv0-ink:#260705; /* Lv0 の札の文字の色 */
 	--card-warn-bg:#2e1716; /* 未選択があるカードの地 */
 	--gauge-track-bg:#151310; /* 横棒の地の色 */
@@ -687,7 +700,7 @@
 	--pt-diff-line:#a3f5c0; /* 余裕の札の線の色 */
 	--pt-total-num-color:#ffffff; /* 合計の数字の色 */
 	--pt-bg:#25221d; /* Pt の帯の地 */
-	--color-page:#141815; /* 画面の地（方眼紙の紙） */
+	--color-page:#121713; /* 画面の地（方眼紙の紙） */
 	--color-surface:#1e1c19; /* 面（白い所） */
 	--color-sunken:#12110f; /* くぼんだ面 */
 	--color-band:#302c25; /* 帯の地・載せたとき */
@@ -696,7 +709,7 @@
 	--color-hairline:#292622; /* ごく薄い線 */
 	--color-line:#4a453e; /* 薄い線 */
 	--color-head:#161412; /* 左の列の地 */
-	--color-grid:#202621; /* 地の方眼の線 */
+	--color-grid:#1d241f; /* 地の方眼の線 */
 	--color-selected:#d4cdc0; /* 選んだ所・主なボタン */
 	--color-selected-ink:#1a1814; /* 選んだ所の文字 */
 	--color-short:#ff7062; /* 不足・注意 */
@@ -750,6 +763,19 @@
 	--star-4:#c49bf0; /* ★の濃さ 6以上 */
 	--star-ink:#f5f2eb; /* ★の札の文字 */
 	--shadow-pop:0 6px 24px rgba(0,0,0,.6); /* 小窓・知らせの影 */
+	/* ## 読み取りの結果（UmaExam と、UmaStar の③） */
+	--color-parent-a:#8fb4f5; /* 親Aの線 */
+	--color-parent-b:#e0a0a0; /* 親Bの線 */
+	--color-star:#fe9a00; /* ★の数の字 */
+	--color-star-empty:#717d92; /* ★の無い所 */
+	--color-sp70-ink:#ffcc66; /* SP70% の札の字 */
+	--color-sp70-bg:#4a3a14; /* SP70% の札の地 */
+	--color-green-ink:#7ee0ad; /* 緑スキルの札の字 */
+	--color-green-bg:#1c3f2d; /* 緑スキルの札の地 */
+	--color-mark-green:#00bc7d; /* 結果の印：緑 */
+	--color-mark-plain:#9aa8c0; /* 結果の印：ふつう */
+	--color-mark-factor:#e57ad9; /* 結果の印：因子 */
+	--color-mark-gene:#a08aff; /* 結果の印：遺伝子 */
 }
 @media(max-height:859px) {
 .pc {
@@ -797,7 +823,7 @@
 	--pt-short-text:#a3120c;
 	--fc-bg:#f4effb;
 	--fc-line:#a98bd0;
-	--parent-dup:#8e6eb8;
+	--parent-dup:#8a5fc7;
 	--parent-add:#1c7a40;
 }
 .pc.dark {
@@ -810,7 +836,7 @@
 	--pt-short-text:#ff8d85;
 	--fc-bg:#2a2238;
 	--fc-line:#8d6fb8;
-	--parent-dup:#a98bd0;
+	--parent-dup:#a886e0;
 	--parent-add:#66d68c;
 	--course-straight:#2a7a47;
 	--course-corner:#1d6564;
@@ -842,10 +868,10 @@
 	--course-c24:#27ce71;
 	--course-text:#0d1f08;
 	--course-lane:#0000002e;
-	--phase-0:#4baff9;
-	--phase-1:#49f876;
-	--phase-2:#fea951;
-	--phase-3:#fa6c86;
+	--phase-0:#3d9be8;
+	--phase-1:#3fcc6c;
+	--phase-2:#f0963a;
+	--phase-3:#e85f7b;
 	--phase-ink:#101418;
 }
 /* 枠（どの画面にもある所）だけの値 */
@@ -866,19 +892,65 @@
 	--phase-mid:var(--phase-1); /* 中盤 */
 	--phase-end:var(--phase-2); /* 終盤 */
 	--phase-last:var(--phase-3); /* 最終の直線など、終わりの段階 */
-	--phase-start-bg:color-mix(in srgb, var(--phase-0) var(--phase-tint), var(--color-surface));
-	--phase-mid-bg:color-mix(in srgb, var(--phase-1) var(--phase-tint), var(--color-surface));
-	--phase-end-bg:color-mix(in srgb, var(--phase-2) var(--phase-tint), var(--color-surface));
-	--phase-last-bg:color-mix(in srgb, var(--phase-3) var(--phase-tint), var(--color-surface));
+	--phase-start-bg:var(--phase-head-0);
+	--phase-mid-bg:var(--phase-head-1);
+	--phase-end-bg:var(--phase-head-2);
+	--phase-last-bg:var(--phase-head-3);
 	--course-corner-odd:var(--course-c13); /* 1・3コーナー */
 	--course-corner-even:var(--course-c24); /* 2・4コーナー */
 }
+/* ===== 細部の色（決まり）。どの部品に使うかは js/pc/README.md の「細部の色」 ===== */
 .pc {
-	--phase-tint:32%; /* 段階の薄い地の濃さ */
+	/* 段階の見出し（序盤・中盤・終盤・最終盤・段階を問わない）の地・字・線 */
+	--phase-head-0:#8ec5f2;
+	--phase-head-ink-0:#1f1c18;
+	--phase-head-line-0:#3d9be8;
+	--phase-head-1:#90e1aa;
+	--phase-head-ink-1:#1f1c18;
+	--phase-head-line-1:#3fcc6c;
+	--phase-head-2:#f6c28d;
+	--phase-head-ink-2:#1f1c18;
+	--phase-head-line-2:#f0963a;
+	--phase-head-3:#f2a2b2;
+	--phase-head-ink-3:#1f1c18;
+	--phase-head-line-3:#e85f7b;
+	--phase-head-any:#c4baa7;
+	--phase-head-any-ink:#1f1c18;
+	--phase-head-any-line:#9a8868;
+	--ui-chip-bg:#ffffff; /* 押してある札・「除外」の帯。線は --ui-chip-line */
+	--bar2-bg:#e3e6de; /* 親の札の横棒の地 */
+	--note-line-w:3px; /* 「数えていないスキル」の左の線の太さ */
 }
 .pc.dark {
-	--phase-tint:26%;
+	--phase-head-0:#2e5778;
+	--phase-head-ink-0:#ece7dc;
+	--phase-head-line-0:#3d9be8;
+	--phase-head-1:#2e6d40;
+	--phase-head-ink-1:#ece7dc;
+	--phase-head-line-1:#3fcc6c;
+	--phase-head-2:#7e552a;
+	--phase-head-ink-2:#ece7dc;
+	--phase-head-line-2:#f0963a;
+	--phase-head-3:#7b3c47;
+	--phase-head-ink-3:#ece7dc;
+	--phase-head-line-3:#e85f7b;
+	--phase-head-any:#484134;
+	--phase-head-any-ink:#ece7dc;
+	--phase-head-any-line:#9a8868;
+	--ui-chip-bg:#211f1c;
+	--bar2-bg:#33382f;
+	--marker-other:#8a5fc7;
 }
+/* 道具の色はツールの色から取る（ツールの色が替わると一緒に替わる） */
+.pc[data-tool] {
+	--ui-chip-ink:var(--color-ink);
+	--ui-chip-line:var(--color-selected);
+	--ui-toast-bg:var(--tm-bg); /* 知らせの地と字 */
+	--ui-toast-ink:var(--tm-ink);
+	--note-line:var(--color-selected); /* 「数えていないスキル」の左の線 */
+	--shelf-line:var(--tm-bg); /* 親の行の上の線 */
+}
+
 /* ===== ツールごとの色 =====
    .pc[data-tool="special"|"exam"|"deck"] に、上の値と同じ名前で書くと、そのツールだけ変わる（ダークは .pc.dark[data-tool="…"]） */
 /* 上の段の中の色で、3つのツールに共通のもの */
@@ -902,7 +974,7 @@
 	--color-hairline:#ece8e1;
 	--color-line:#d3ccc0;
 	--color-head:var(--tm-bg);
-	--color-selected:#2b2823;
+	--color-selected:#1f5a37;
 	--color-selected-ink:#ffffff;
 	--rail-item-color:#f6f3e8;
 	--rail-on-color:#0f3620;
@@ -923,6 +995,14 @@
 	--row-unique-bg-1:#e2f5ee;
 	--row-unique-bg-2:#e2f0fb;
 	--row-unique-bg-3:#f9e6f2;
+	--zone-own-line:#8b8377; /* 本育成の領域の線 */
+	--zone-own-bg:rgba(96,78,40,.055); /* 本育成の領域の地 */
+	--zone-own-head:rgba(96,78,40,.15); /* 本育成の領域の見出しの地 */
+	--zone-own-ink:#3a352d; /* 本育成の札の字 */
+	--zone-factor-line:#8a5fc7; /* 因子周回の領域の線 */
+	--zone-factor-bg:rgba(128,60,240,.10); /* 因子周回の領域の地 */
+	--zone-factor-head:rgba(128,60,240,.19); /* 因子周回の領域の見出しの地 */
+	--zone-factor-ink:#5a3494; /* 因子周回の札の字 */
 	--tm-bg:#17472b; /* 段の地（芝） */
 	--tm-image:repeating-linear-gradient(90deg,rgba(255,255,255,.028) 0 44px,transparent 44px 88px); /* 芝の縞 */
 	--tm-edge:#f6f3e8; /* 段の下の柵 */
@@ -936,7 +1016,7 @@
 	--tm-on:#ffc83d; /* 選んだ所 */
 	--tm-on-ink:#1f1c18;
 	--tm-track:rgba(0,0,0,.28); /* 横棒の地 */
-	--tm-own:#e4e0d2; /* 横棒の本育成 */
+	--tm-own:#f6f3e8; /* 横棒の本育成 */
 	--tm-own-ink:#17472b;
 	--tm-fac:#c9a8f7; /* 横棒の因子周回 */
 	--tm-fac-ink:#1f1c18;
@@ -944,6 +1024,7 @@
 	--tm-gate-ink:#1f1c18;
 	--tm-option-bg:#ffffff; /* 選択欄を開いた一覧の地と字 */
 	--tm-option-ink:#1f1c18;
+	--ui-chip-ink:#17472b;
 }
 .pc.dark[data-tool="special"] {
 	--color-surface:#211f1c;
@@ -953,8 +1034,8 @@
 	--color-subink:#a59d90;
 	--color-hairline:#2b2925;
 	--color-line:#3d3a34;
-	--color-selected:#ece7dc;
-	--color-selected-ink:#161513;
+	--color-selected:#8fd6a8;
+	--color-selected-ink:#0c2616;
 	--pt-training:#ece7dc;
 	--pt-training-ink:#161513;
 	--pt-factor:#a886e0;
@@ -966,7 +1047,20 @@
 	--row-unique-dark-bg-1:#1c3b34;
 	--row-unique-dark-bg-2:#1f3549;
 	--row-unique-dark-bg-3:#43283b;
+	--zone-own-line:#8f8778;
+	--zone-own-bg:rgba(236,220,180,.06);
+	--zone-own-head:rgba(236,220,180,.13);
+	--zone-own-ink:#ece7dc;
+	--zone-factor-line:#a886e0;
+	--zone-factor-bg:rgba(168,134,224,.10);
+	--zone-factor-head:rgba(168,134,224,.22);
+	--zone-factor-ink:#d3bdf5;
 	--tm-bg:#103620;
+	--tm-own-ink:#103620;
+	--ui-chip-ink:#b9e6c8;
+	--ui-toast-bg:#dbe9dc;
+	--ui-toast-ink:#0f3620;
+	--shelf-line:#3f9a63;
 }
 /* UmaExam：空。--tm-* は上の行（.u-topbar）の中だけの色 */
 .pc[data-tool="exam"] {

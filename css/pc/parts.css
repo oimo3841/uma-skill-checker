@@ -41,7 +41,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--b
 .u-btn{display:inline-flex;align-items:center;gap:var(--btn-gap);height:var(--btn-h);padding:0 var(--btn-pad);border:var(--btn-border) solid var(--color-ink);background:var(--color-surface);font-weight:var(--btn-weight);white-space:nowrap;flex:none}
 .u-btn:hover{background:var(--color-band)}
 .u-btn:not(.p):not(.q){border-color:var(--color-line)}
-.u-btn.p{background:var(--color-selected);color:var(--color-selected-ink)}
+.u-btn.p{background:var(--color-selected);color:var(--color-selected-ink);border-color:var(--color-selected)}
 .u-btn.p:hover{opacity:var(--btn-primary-hover-opacity)}
 .u-btn.s{height:var(--btn-small-h);padding:0 var(--btn-small-pad);font-size:var(--btn-small-size)}
 .u-btn.q{border-color:transparent;background:none}
@@ -65,7 +65,7 @@ select.u-input{padding:0 var(--input-select-pad)}
 
 /* ===== チェック ===== */
 .u-check{display:inline-flex;align-items:center;gap:var(--check-gap);height:var(--check-h);font-weight:var(--check-weight);white-space:nowrap}
-.u-check i{width:var(--check-box-w);height:var(--check-box-h);border:var(--check-box-border) solid var(--color-ink);display:inline-flex;align-items:center;justify-content:center;background:var(--color-surface)}
+.u-check i{width:var(--check-box-w);height:var(--check-box-h);border:var(--check-box-border) solid var(--color-selected);display:inline-flex;align-items:center;justify-content:center;background:var(--color-surface)}
 .u-check[aria-checked=true] i{background:var(--color-selected);color:var(--color-selected-ink)}
 .u-check i svg{width:var(--check-icon-w);height:var(--check-icon-h);visibility:hidden}
 .u-check[aria-checked=true] i svg{visibility:visible}
@@ -80,19 +80,23 @@ select.u-input{padding:0 var(--input-select-pad)}
 .u-pop dd{margin:0;font-weight:var(--pop-value-weight)}
 
 /* ===== 知らせ ===== */
-.u-toast{position:fixed;left:70px;bottom:calc(var(--shelf-height) + 12px);background:var(--color-selected);color:var(--color-selected-ink);padding:0 var(--toast-pad-r) 0 var(--toast-pad-l);height:var(--toast-h);display:flex;align-items:center;gap:var(--toast-gap);font-weight:var(--toast-weight);z-index:60;box-shadow:var(--shadow-pop)}
+.u-toast{position:fixed;left:70px;bottom:calc(var(--shelf-height) + 12px);background:var(--ui-toast-bg);color:var(--ui-toast-ink);padding:0 var(--toast-pad-r) 0 var(--toast-pad-l);height:var(--toast-h);display:flex;align-items:center;gap:var(--toast-gap);font-weight:var(--toast-weight);z-index:60;box-shadow:var(--shadow-pop)}
 .u-toast button{border:var(--toast-btn-border) solid currentColor;height:var(--toast-btn-h);padding:0 var(--toast-btn-pad);font-weight:var(--toast-btn-weight)}
 
 /* ===== 新旧の切り替え（右上の端。上の行はその分を空ける） ===== */
 #top{padding-right:var(--switch-room)}
 .u-switch{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid var(--color-line);background:var(--color-surface);font-size:11px;font-weight:700;white-space:nowrap}
 .u-switch:hover{background:var(--color-band)}
+.u-switch[aria-disabled=true]{border-color:var(--color-hairline);background:var(--color-band);color:var(--color-subink);cursor:default}
+.u-switch[aria-disabled=true] i,.u-switch[aria-disabled=true] i::after{background:var(--color-hairline);border-color:var(--color-hairline)}
 .u-switch i{position:relative;width:26px;height:14px;border:1px solid var(--color-subink);border-radius:7px;background:var(--color-surface)}
 .u-switch i::after{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--color-subink)}
 .u-switch[aria-checked=true] i{background:var(--color-selected);border-color:var(--color-selected)}
 .u-switch[aria-checked=true] i::after{left:14px;background:var(--color-selected-ink)}
 
 /* ===== 小窓の枠（shell.js の openPop） ===== */
+/* 小窓が開いているあいだは、知らせを小窓の上に空いている所へ出す（小窓の高さは、その分を空けてある） */
+.pop-open .u-toast{left:50%;top:6px;bottom:auto;transform:translateX(-50%);max-width:calc(100vw - 16px)}
 .pc-ov{position:fixed;inset:0;z-index:49;background:var(--overlay-bg)}
 .pc>#pop.u-pop{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 96px);padding:0;display:flex;flex-direction:column;overflow:hidden}
 .pc-pop-head{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 14px;border-bottom:1px solid var(--color-line);font-size:14px}
