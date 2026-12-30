@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30g';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30i';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -4951,7 +4951,7 @@
 		const c = r && r.ok ? r.cards.find(x => x.cardId === cardId) : null;
 		const label = card ? formatEntryLabel(card) : cardId;
 		const eventChoices = {};
-		if (c && card) c.picks.forEach(pk => { eventChoices[(pk.scope === 'chara' ? 'chara:' + (pk.chara || card.charaName) : 'card:' + cardId) + '#' + pk.eventIndex] = pk.choiceIndex; });
+		if (c && card) c.picks.forEach(pk => { eventChoices[outsidePickKey(card, pk)] = pk.choiceIndex; });
 		const wanted = filterPredicateOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
 		const res = computeRosterSkills({ cardIds: [cardId] }, { eventChoices: eventChoices, autoChoose: true, isWanted: wanted });
 		const m = res.members.find(x => x.kind === 'card' && x.label);
@@ -4968,6 +4968,44 @@
 		if (panes && panes.scrollWidth > panes.clientWidth + 1) { panes.scrollLeft = panes.scrollWidth; scanEntryRows(); }
 	}
 
+	/** オススメの計算が選んだ選択肢（picks の1件）の、①の eventChoices の鍵 */
+	function outsidePickKey(card, pk) {
+		return (pk.scope === 'chara' ? 'chara:' + (pk.chara || card.charaName) : 'card:' + card.id) + '#' + pk.eventIndex;
+	}
+	/**
+	 * 「この組を入れる」で①に保存する選択肢。順位表が数えた選択肢のうち、①がそのままでは同じものを選ばないものだけを返す
+	 * （自動で決まるものは保存しない）。roster は入れる前の①。前から入っているカード（キャラクター）で利用者が選んだものは変えない。
+	 * 返り値は { eventKey: 選択肢の位置 }
+	 */
+	function rosterPickChoicesOf(roster, result) {
+		const saved = (roster.eventChoices && typeof roster.eventChoices === 'object') ? roster.eventChoices : {};
+		const kept = new Set();
+		(roster.cardIds || []).forEach(id => {
+			const card = id ? findCard(id) : null;
+			if (!card) return;
+			kept.add('card:' + card.id);
+			charactersOfCard(card).forEach(n => kept.add('chara:' + n));
+		});
+		const next = Object.assign({}, roster, { cardIds: result.cards.map(c => c.cardId) });
+		const evOpts = { choices: saved, autoChoose: true, isWanted: filterPredicateOf(next), resultPicks: roster.resultPicks || {} };
+		const out = {};
+		result.cards.forEach(c => {
+			const card = findCard(c.cardId);
+			if (!card) return;
+			c.picks.forEach(pk => {
+				const key = outsidePickKey(card, pk);
+				if (Object.prototype.hasOwnProperty.call(saved, key) && kept.has(key.slice(0, key.lastIndexOf('#')))) return;
+				const row = pk.scope === 'chara' ? findCharacterEventRow(pk.chara || card.charaName) : findEventRow(card.id);
+				const ev = row && (row[pk.scope === 'chara' ? 'events' : 'chain'] || [])[pk.eventIndex];
+				if (!ev) return;
+				const rpos = resultPosOf(ev, key, evOpts);
+				const now = resolveEventChoice((ev.choices || []).map(ch => eventChoiceSkillsAt(ch, rpos)), key, evOpts, ev);
+				// 前に外したカードの保存が残っていて順位表と違うときも、順位表の選択肢にする
+				if (!now || now.index !== pk.choiceIndex) out[key] = pk.choiceIndex;
+			});
+		});
+		return out;
+	}
 	/** ①の「オススメの組」の Pt: 得られるスキル（白と金）の定価の合計に、①で選んでいる切れ者・勉強家の割引を1件ごとに掛ける */
 	function rosterPickPrice(skillId, percent) {
 		const row = skillPtData.skillPt instanceof Map ? skillPtData.skillPt.get(skillId) : null;
@@ -4981,7 +5019,7 @@
 	/**
 	 * ①の「オススメの組」の小窓。①の絞り込みに合う白スキル（育成ウマ娘の初期・覚醒スキルを除く）を母集団に、6枚の組の1位〜5位を順位表で出す。
 	 * 「この組を入れる」で①の6枠を選んだ順位の組に置き換える（元に戻せる）。並び順と選んだ順位は保存しない。
-	 * host は { roster()（①の写し）, apply(cardIds), opener }
+	 * host は { roster()（①の写し）, apply(result), opener }
 	 */
 	const rosterPickUi = { el: null, host: null, token: 0, sort: 'kinds', ranks: [], sel: 0, rankDone: true };
 	function rosterPickPt(r) {
@@ -5069,9 +5107,8 @@
 			else if (act === 'setpick-apply') {
 				const r = u.ranks[u.sel];
 				if (!r) return;
-				const ids = r.cards.map(c => c.cardId);
 				closeRosterPick();
-				u.host.apply(ids);
+				u.host.apply(r);
 			}
 		});
 		global.document.addEventListener('keydown', (e) => {
@@ -11554,18 +11591,34 @@
 			if (idx >= 0) { const at = sortedId ? roster.cardIds.indexOf(sortedId) : -1; sortKey = at >= 0 ? at + 1 : null; }
 		}
 
-		/** ①の6枠を「オススメの組」で選んだ組に置き換える。右下の「元に戻す」で前の6枠に戻せる */
-		function applyRosterPick(ids) {
+		/** ①の6枠を「オススメの組」で選んだ組に置き換え、順位表が数えた選択肢も入れる。右下の「元に戻す」1回で、どちらも前に戻る */
+		function applyRosterPick(result) {
 			const rid = roster.rosterId;
 			const prev = roster.cardIds.slice();
-			const put = (next) => { changeCards(() => { roster.cardIds = next.slice(); }); persistNow(); render(); };
-			put(ids);
+			const written = rosterPickChoicesOf(roster, result), keys = Object.keys(written);
+			const before = Object.assign({}, roster.eventChoices);
+			const put = (cards, choices) => {
+				changeCards(() => { roster.cardIds = cards.slice(); });
+				if (Object.keys(choices).length === 0) delete roster.eventChoices; else roster.eventChoices = choices;
+				persistNow(); render();
+			};
+			put(result.cards.map(c => c.cardId), Object.assign({}, before, written));
 			pushUndo({
 				scope: 'list',
 				doneLabel: 'サポカの組を入れました',
 				undoneLabel: 'サポカを前の組に戻しました',
 				probe: () => roster.rosterId === rid ? probeOf({ cardIds: roster.cardIds }) : '',
-				apply: () => { if (roster.rosterId !== rid) return false; put(prev); return true; }
+				apply: () => {
+					if (roster.rosterId !== rid) return false;
+					// 入れたあとに利用者が選び直した選択肢は、そのままにする
+					const cur = Object.assign({}, roster.eventChoices);
+					keys.forEach(k => {
+						if (cur[k] !== written[k]) return;
+						if (Object.prototype.hasOwnProperty.call(before, k)) cur[k] = before[k]; else delete cur[k];
+					});
+					put(prev, cur);
+					return true;
+				}
 			});
 		}
 
