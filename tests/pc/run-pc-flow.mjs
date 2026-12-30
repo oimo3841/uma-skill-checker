@@ -48,6 +48,15 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 			const [ch] = await Promise.all([page.waitForEvent('filechooser'), R('.slot[data-slot="0"]').click()]);
 			await ch.setFiles(FILES);
 			await page.waitForTimeout(500);
+			if (form === 'sp') {
+				await R('[data-run="only"]').click();
+				await page.waitForFunction(() => document.querySelectorAll('#stitch-result-content img').length === 1 && !stitchInProgress && !stitchRefreshBusy);
+				await page.waitForTimeout(800);
+				check(await R('.spi-res img').first().isVisible(), `${name}：「結合だけ」で結合画像が出る`);
+				await shot('0-only');
+				await R('#pop .x').first().click();
+				await page.waitForTimeout(500);
+			}
 			await R('[data-run="stitch"]').click();
 		} else {
 			await page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.id = 'flow-in'; document.body.appendChild(i); });
