@@ -171,6 +171,24 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 | `setFilter(axis, value, { undo:true })` | 絞り込み。`undo` を付けたときだけ「元に戻す」に積む |
 | `resetContent()` | ①を空にする（元に戻せる） |
 
+**順位表（「オススメの組」と因子周回のオススメサポ）**：計算も入れる処理も今の小窓と同じ関数を通る。画面では計算しない。
+
+```js
+let h = bridge.roster.ops.rankSets({ sort: 'kinds', onUpdate: ({ ranks, done }) => draw(ranks, done) });   // 本育成編成。sort は 'kinds'（種類数順）か 'pt'（Pt順）
+h.cancel();                                   // 並びを替える・小窓を閉じる・編成が変わったときは、先に取りやめる
+bridge.roster.ops.applySet(ranks[i]);          // 6枚とイベントの選択肢を入れる。「元に戻す」1回で戻る。changeCards だけで入れない（選択肢が抜けて数が合わない）
+
+h = bridge.sets.ops.rankOutside({ sort: 'kinds', prevPins, onPinNg, onUpdate: ({ ranks, done, result, none }) => … });   // 因子周回
+const ids = bridge.sets.ops.selectOutsideRank(ranks[i], none);   // 順位を選んだとき（1位を出すときも）。はじめにチェックを付けるスキルの id が返る
+bridge.sets.ops.addOutsideRank(ranks[i], checkedIds);            // 今の「追加」。返り値と「元に戻す」は addOutside と同じ
+```
+
+- `onUpdate` は1位が出たら1回、そのあと1組ごとに呼ばれる（多くて5位まで）。`done` が真になったら終わり。組が無いときは `ranks` が空で `done` が真。同じ `sort` でも、押し直したら最初から計算する。
+- `ranks` の1つ＝`{ rank, cardIds, values: { kinds, gold, pt, training }, result }`。`pt` は数（読めないときは null）。`training`（トレーニング性能）は準備中で、いつも null。null のあいだは Coming Soon と出す。値が増えるときは `values` に足す。`result` は `core.outside.solve` の結果と同じ形（カードごとのスキル・選択肢）。
+- 因子周回の `result` は1位の計算の結果で、組が無い理由（種類の指定が満たせないなど）を見るのに使う。`none` は、入る組が無いので外して計算したピン。
+- 因子周回で枚数・種類・固定・外すを変える前に `bridge.sets.ops.pinsSurvive({ count, typeMin, pinned, excludeCardId }, none)`（変えるものだけ渡す）を見る。false なら変えずに知らせる。変えるのは `core.outside.setOptions`・`setExcluded`、除外を戻すのは `clearExcluded`・`recommendExcluded.clear`。変えたら `rankOutside` を呼び直す（「再計算」も同じ）。
+- ピンを押したとき：`core.outside.pinCheck(押したあとのピン)` が `ng` なら付けない。`ok` のほかは、付けてから `rankOutside({ prevPins: 押す前のピン, onPinNg })`。入らなければピンを戻し、`onPinNg()` を呼んで計算し直す。
+
 **bridge.core.screen**（計算とデータ。見本の `_x` と同じ名前）：
 `cardsWithSkill` `rosterPtInputsOf` `skillPtData` `desc` `computeRosterPt` `computeFactorSetPt` `findUma` `findCard` `findSkill` `raceBlocksSkill` `rosterSkillResultOf` `visiblePartOf` `cardTypeOf` `isLowEffectSkill` `rosterFixedSureIdsOf` `raceShortText` `raceCondText` `raceDateText` `loadSkillPtData` `loadSkillDescriptions` `loadSkillEvolutions` `loadRecommendedSkills` `loadNonSupportSkills` `loadExtraCatalog` `rec()` `non()` `evolutionPlanOfRoster` `raceConditionSkillIds` `resolve(roster)`
 
