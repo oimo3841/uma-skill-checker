@@ -86,3 +86,7 @@
 /* めろっぷ用のコピー：親A＝青・親B＝赤の枠 */
 .sx-res .u-btn.mA.mA{border:2px solid var(--color-parent-a)}
 .sx-res .u-btn.mB.mB{border:2px solid var(--color-parent-b)}
+.sx-hits{font-size:11px;color:var(--color-subink);text-align:right}
+.sx-res .sx-hi tr.fl td{height:auto;font-size:11px;line-height:1.35}
+.sx-res .sx-hi tr.fl i{display:block;font-style:normal;overflow-wrap:anywhere}
+.sx-res .u-btn[aria-disabled=true]{background:var(--color-sunken);color:var(--color-subink);border-color:var(--color-line)}

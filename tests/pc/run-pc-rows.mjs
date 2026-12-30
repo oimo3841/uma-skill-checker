@@ -162,6 +162,21 @@ await row('共08', '元に戻す', async () => {
 	await wait(600);
 	return await p.evaluate(() => persons[3].files.length) === 1;
 });
+// 公開版の UmaExam には「結合だけ」のボタンが無い。PC版は結果の画面の「結合画像を作る」、スマホ版は見本の「結合だけ」を確かめる
+if (!sp) await row('画09', '結果の画面の「結合画像を作る」', async () => {
+	await choose(R('.slot[data-slot="0"]'), IMG.slice(0, 2));
+	await wait(800);
+	await R('[data-run="ocr"]').click(); // 「結果」は読み取るまで押せないので、先に読み取りだけする
+	await p.waitForFunction(() => personResults[0] && !busyBtnId, null, { timeout: 180000 });
+	await wait(1500);
+	await openResultPage();
+	await R('button:text-is("結合画像を作る")').click();
+	await p.waitForFunction(() => document.querySelector('#stitch-result-content img') && !stitchInProgress && !busyBtnId, null, { timeout: 180000 });
+	await wait(1500);
+	const shown = (await R('.stitch img').count()) > 0;
+	await toIn();
+	return shown || '新しい画面に結合画像が出ない';
+});
 if (sp) await row('画09', '画像の結合だけをする（見本の「結合だけ」）', async () => {
 	await choose(R('.slot[data-slot="0"]'), IMG.slice(0, 2));
 	await wait(800);

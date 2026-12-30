@@ -112,6 +112,7 @@
 		const out = h('div', { class: 'out' }), note = h('div', { class: 'out-note' }), pp = h('div', { class: 'pp' }), bar = h('div', { class: 'view-bar' });
 		const sent = h('div', { class: 'sent' });
 		const board = h('div', { class: 'board' });
+		const hits = h('span', { class: 'hits' });
 		root.append(out, sent, note, pp, bar, board);
 		const oldSent = document.getElementById('deck-alpha-send-note');
 		if (oldSent) shell.borrow(oldSent, sent);
@@ -149,6 +150,7 @@
 			// レース因子・その他因子はスキルと分け、並べ替えても組は混ぜない
 			const order = { race: 0, skill: 1, other: 2 };
 			if (state.sort === 'total') list.sort((a, b) => order[a.group] - order[b.group] || b.total - a.total);
+			model.count(hits, ks, list, state);
 			const headOf = (x) => (x.group === 'race' ? 'レース因子' : x.group === 'other' ? 'その他因子' : list.some((r) => r.group === 'race') ? 'スキル' : '');
 			const total = ks.length >= 2;
 			const width = board.clientWidth || 900;
@@ -201,12 +203,14 @@
 			const counts = model.counts(people());
 			kit.keyed(pp, JSON.stringify(counts), () => counts.forEach((c) => pp.append(h('div', { class: c.k < 3 ? 'pA' : 'pB' },
 				h('b', {}, labels[c.k]), h('span', {}, '検出 ', h('em', {}, c.found)),
-				h('span', { class: 'c70' }, 'sp70緑 ' + c.sp70 + '/' + c.sp70Max), h('span', { class: 'cg' }, '緑 ' + c.green + '/' + c.greenMax)))));
+				h('span', { class: 'c70' }, 'sp70緑 ' + c.sp70 + '/' + c.sp70Max), h('span', { class: 'cg' }, '緑 ' + c.green + '/' + c.greenMax),
+				c.lists.map((l) => (l[1] ? h('span', { class: 'fl' }, h('small', {}, l[0]), l[1].items.map((x) => h('i', { title: x.text }, x.text)), l[1].more ? h('i', {}, '他') : null) : null))))));
 			const found = people().length <= 1 ? ['検出のみ', '未検出のみ'] : ['検出あり', '全員未検出'];
 			kit.keyed(bar, JSON.stringify([state.filter, state.sets, state.sort, model.countMode(), all, model.green59Max()]), () => {
 				const both = all.some((k) => k < 3) && all.some((k) => k >= 3);
 				bar.append(q,
 					kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], state.filter, (v) => { state.filter = v; update(); }),
+					hits,
 					both ? kit.seg([['AB', '6人'], ['A', '親Aセット'], ['B', '親Bセット']], state.sets, (v) => { state.sets = v; update(); }) : '',
 					kit.seg([['equivalence', '実質' + model.green59Max() + '種（既定）'], ['individual', '59種個別']], model.countMode(), (v) => model.setCountMode(v)),
 					kit.button('?', 'u-btn s', () => shell.openPop('ハイライトの補足', (b) => b.append(h('p', {}, '※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします。'))), { 'aria-label': 'ハイライトの補足を見る' }),
