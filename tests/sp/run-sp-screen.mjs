@@ -177,7 +177,8 @@ try {
 	for (const [w, h] of [[390, 844], [360, 640], [844, 390], [320, 568]]) {
 		await page.setViewportSize({ width: w, height: h });
 		await wait(page, 150);
-		const r = await page.evaluate(() => { const s = UmaPc.shells.sp; s.openPop('長い中身', (b) => { b.innerHTML = '<p>行</p>'.repeat(80); }); s.toast('スキルを12つ足しました。すでに入っているスキルは足していません', { action: '元に戻す', onAction() {} }); const t = s.root.querySelector('#toast').getBoundingClientRect(), p = s.root.querySelector('#pop').getBoundingClientRect(); return [t.top, t.bottom, p.top, t.left, innerWidth - t.right]; });
+		const r = await page.evaluate(() => { const s = UmaPc.shells.sp; s.openPop('長い中身', (b) => { b.innerHTML = '<p>行</p>'.repeat(80); }); s.toast('スキルを12つ足しました。すでに入っているスキルは足していません', { action: '元に戻す', onAction() {} }); const t = s.root.querySelector('#toast').getBoundingClientRect(), p = s.root.querySelector('#pop').getBoundingClientRect(); return [t.top, t.bottom, p.top, t.left, innerWidth - t.right, s.root.querySelector('#toast button').getClientRects().length === 1 && [...s.root.querySelectorAll('#toast button')].every((b) => { const g = document.createRange(); g.selectNodeContents(b); const q = g.getBoundingClientRect(), o = b.getBoundingClientRect(); return q.top >= o.top && q.bottom <= o.bottom && q.left >= o.left && q.right <= o.right; })]; });
+		check(r[5], `${w}×${h}：知らせの「元に戻す」の字が、ボタンからはみ出さない`, r);
 		check(r[0] >= 0 && r[1] <= r[2] && r[3] >= 0 && r[4] >= 0, `${w}×${h}：小窓が開いているあいだの知らせが、小窓に重ならない`, r);
 		if (w === 390) await shot(page, 'UmaStar-390-toast');
 	}
