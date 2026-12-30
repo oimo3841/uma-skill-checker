@@ -107,10 +107,10 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-30l"></script>
+	<script src="js/update-log.js?v=2026-12-30m"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-30d"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-30e"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -2393,8 +2393,10 @@
 			stitchSnapshot = stitchSnap;
 			// 読んだ名前の全部と、押した時点の②（◎ など、照合の辞書に入れない名前も「無い」として出す）
 			resultSkillSet = personAll.some(Boolean) ? new Set(allSkillNamesDict.list.concat(Array.from(listAtStart), UmaSkillDeckCore.getCatalogEntries('geneFactor').map(e => e.name))) : listAtStart;
+			deckSendWaits = false;
 			renderResults();
 			setOcrBasis(images.files, skillsAtStart);
+			saveLastResult();
 			updateTierMarksStatus(); // OCR の結果ができたので、結合ボタンの下の表示も切り替える
 			if (!(opts && opts.quiet)) showToast('照合が完了しました');
 			// 結果は引き出しの中にあるので、判定が終わったらそのまま開いて見せる。
@@ -2611,6 +2613,22 @@
 			// 名前を押すと説明の小窓（①の表・②のパネルと同じ部品）
 			tbody.querySelectorAll('button[data-result-skill-id]').forEach(b => UmaSkillDeckCore.attachSkillInfo(b, { skillId: b.getAttribute('data-result-skill-id'), trigger: 'self' }));
 			if (window.lucide) lucide.createIcons();
+		}
+
+		function lastResultData() {
+			if (!personResults.some(Boolean)) return null;
+			return { results: personResults, all: personAll, green: personGreen, top: personTop, readSet: resultSkillSet, basis: ocrBasis ? ocrBasis.skills : '',
+				token: deckAlphaOcrToken, shot: Object.assign({}, deckAlphaShotToken) };
+		}
+		/** 前に開いていたときの照合結果の表と「Deck に登録する」を戻す。②の用意ができてから呼ぶ */
+		async function restoreLastResult() {
+			const d = await loadLastResult();
+			if (!d || personResults.some(Boolean) || combinedInProgress || busyBtnId) return;
+			personResults = d.results; personAll = d.all; personGreen = d.green; personTop = d.top;
+			resultSkillSet = d.readSet; deckAlphaOcrToken = d.token; Object.assign(deckAlphaShotToken, d.shot);
+			deckSendWaits = true;
+			renderResults({ recount: true });
+			setOcrBasis(persons.map(() => []), d.basis);
 		}
 
 		// 選択状態は .active の付け外しだけで表す（className を丸ごと書き換えると、マークアップ側で足したクラスが
@@ -4896,6 +4914,7 @@
 				updateProcessBtn(); // ファイルの有無に応じて正しいdisabled状態に戻す
 				updateStitchRefreshUi();
 				sweepStitchPngUrls();   // 作り直して使われなくなった結合画像の URL を手放す
+				saveLastResult();   // 登録に添える結合画像の印も控える
 			}
 		}
 
@@ -6180,6 +6199,7 @@
 			// 前回の続き（保存しておいた一時的な対象スキルセット）があれば、そのまま使えるようにする
 			onDeckScopeSelected(deckTemplateManager.getSelection());
 			if (window.lucide) lucide.createIcons();
+			restoreLastResult().catch(e => console.warn('前の照合結果を戻せませんでした', e));
 		}
 
 		// 共有の処理（js/ocr-page-shared.js）が左下の「元に戻す」に積むときの入口
@@ -6565,6 +6585,7 @@
 
 		function openDrawer(key) {
 			applySideMode();
+			wakeDeckSend();
 			// 並べているときは結合画像も照合結果の引き出しの中にあるので、どちらを開く指示でもそちらを開く
 			if (sideOn && key === 'stitch') { key = 'result'; updateStitchSaveNameUi(); }
 			if (openDrawerKey === key) return;
@@ -7034,7 +7055,7 @@
 
 		function writeOcrHandoff() {
 			const used = activePersonIndexes();
-			if (used.length === 0 || !(deckScope && deckScope.skillIds && deckScope.skillIds.length > 0)) return;   // ②が空のときは、渡すスキルが無い
+			if (used.length === 0 || skillOnlyList.length === 0) return;   // ②が空のときは、渡すスキルが無い
 
 			const persons = used.map(i => {
 				const stars = {};

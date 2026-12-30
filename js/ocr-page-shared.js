@@ -40,11 +40,11 @@ function deckAlphaUnsentSets() {
  *   画面 … ocrBusy（OCR の最中か）・updateProcessBtn・selectStepTab・uploadSetPanelTag・renderPersonSetTabs・updateResultTabs・fabSyncSetItems（UmaStar だけ）・showUiNoticeKind
  *   動画・取り込み … onVideoChosenEnd・videoRefreshState・autoStitchVideoSet
  *   画像結合 … syncStitchShowUi（設定の全部のパネルへ状態を映す）・stitchRefreshState・stitchSetBtnShown・drawerStitchSettingsOpen・closeStitchSettings
- *   ほか … greenUniqueNames・buildDeckAlphaSend・pushPageUndo（左下の「元に戻す」に積む）・ocrSkillsKey（今の対象のスキル）
+ *   ほか … greenUniqueNames・buildDeckAlphaSend・pushPageUndo（左下の「元に戻す」に積む）・ocrSkillsKey（今の対象のスキル）・resultStaleSkillText・lastResultData・heldSkillList（UmaStar だけ）
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30d';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30e';
 
 /* ============================================================
  * 画面の土台
@@ -2437,6 +2437,46 @@ function syncResultStaleNote() {
 	el.hidden = !text;
 }
 
+/* ------------------------------------------------------------
+ * 最後の照合結果の控え
+ *   iPhone の Safari は、ほかのアプリから戻ったときにページを読み直すことがある。照合が終わるたびに結果を IndexedDB に控え、開いたときに表を戻す。
+ *   - 控えは PAGE_KEY ごとに1つ。画像・結合画像は入れない。形が変わったら LAST_RESULT_VER を上げる（違う版の控えは使わない）。
+ *   - 控えられない・読めないとき（プライベートモードなど）は、何もしない。
+ *   - 中身はページの側が決める: lastResultData()（控えるもの。無ければ null）・restoreLastResult()（戻す）
+ * ------------------------------------------------------------ */
+const LAST_RESULT_DB = 'uma-last-result';
+const LAST_RESULT_VER = 1;
+function lastResultTx(mode, fn) {
+	return new Promise((resolve, reject) => {
+		const open = indexedDB.open(LAST_RESULT_DB, 1);
+		open.onupgradeneeded = () => { open.result.createObjectStore('results'); };
+		open.onerror = () => reject(open.error);
+		open.onsuccess = () => {
+			const db = open.result;
+			let req = null;
+			try {
+				const tx = db.transaction('results', mode);
+				req = fn(tx.objectStore('results'));
+				tx.oncomplete = () => { db.close(); resolve(req.result); };
+				tx.onabort = tx.onerror = () => { db.close(); reject(tx.error); };
+			} catch (e) { db.close(); reject(e); }
+		};
+	});
+}
+async function saveLastResult() {
+	try {
+		const data = lastResultData();
+		if (data) await lastResultTx('readwrite', s => s.put(Object.assign({ v: LAST_RESULT_VER }, data), PAGE_KEY));
+	} catch (e) { console.warn('[' + PAGE_NAME + '] 照合結果を控えられませんでした', e); }
+}
+/** 控え。無い・版が違う・読めないときは null */
+async function loadLastResult() {
+	try {
+		const d = await lastResultTx('readonly', s => s.get(PAGE_KEY));
+		return d && d.v === LAST_RESULT_VER ? d : null;
+	} catch (e) { return null; }
+}
+
 /** 結合の結末を1つの文にする（トースト用） */
 function stitchOutcomeText(anySuccess, anyFailure) {
 	if (!anySuccess) return '画像を結合できませんでした';
@@ -3387,10 +3427,17 @@ function deckAlphaSendableSets() {
 	return PERSON_SETS.map((s, i) => i).filter(i => deckAlphaSendIndexes(i).length > 0);
 }
 
+// 戻した照合結果では、引き出しを開くまで Deck の部品を読まない（開いただけで重いデータを読ませない）
+let deckSendWaits = false;
+function wakeDeckSend() {
+	if (!deckSendWaits) return;
+	deckSendWaits = false;
+	updateDeckAlphaSendButton();
+}
 // 「登録」の欄を、送れるセットがあるときだけ出す
 function updateDeckAlphaSendButton() {
 	const note = document.getElementById('deck-alpha-send-note');
 	const on = deckAlphaSendableSets().length > 0;
 	if (note) note.classList.toggle('hidden', !on);
-	if (window.UmaDeckSendUI) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
+	if (window.UmaDeckSendUI && !deckSendWaits) UmaDeckSendUI.sync(on ? deckAlphaSendableSets().map(i => ({ i: i, json: buildDeckAlphaSend(i) })) : []);
 }

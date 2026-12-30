@@ -82,10 +82,10 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-30l"></script>
+	<script src="js/update-log.js?v=2026-12-30m"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-30d"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-30e"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -3158,6 +3158,7 @@
 			// 最後に見ていたタブで開き、未読のお知らせがあれば出す。他の準備が終わってから
 			initUiMode();
 			if (window.lucide) lucide.createIcons();
+			restoreLastResult().catch(e => console.warn('前の照合結果を戻せませんでした', e));
 		});
 
 		/* ============================================================
@@ -4818,7 +4819,9 @@
 			setOcrBasis(run.files, skillListKey(run.skillList) + (run.races ? RACE_BASIS_KEY : '') + (run.others ? OTHER_BASIS_KEY : ''));
 			// 判定が終わるたびに UmaSkill Deck へ渡す（親A/親B列の表示トグルでは書き直さない）
 			writeOcrHandoff();
+			deckSendWaits = false;
 			updateDeckAlphaSendButton();
+			saveLastResult();
 			showToast('照合が完了しました');
 			// 結果は引き出しの中。判定だけなら、終わった時点で照合結果のタブを開く。
 			// 「OCR＋結合」のときは開かず、未読の印だけ立てて結合の完了を待つ。
@@ -5205,6 +5208,32 @@
 				const v = m.get(name);
 				return v === undefined ? null : v;
 			}) })).filter(r => r.vals.some(v => v !== undefined));
+		}
+
+		function lastResultData() {
+			if (!personResults.some(Boolean) || !lastOcrRun) return null;
+			const run = Object.assign({}, lastOcrRun, { files: persons.map(() => []), videos: persons.map(() => null), imgTokens: PERSON_LABELS.map((_, i) => ocrImgToken(i)) });
+			delete run.readData;
+			return { results: personResults, lines: personLines, melop: personMelop, green: personGreen, races: personRaces, run: run,
+				readSet: resultSkillSet, basis: ocrBasis ? ocrBasis.skills : '', shot: Object.assign({}, deckAlphaShotToken) };
+		}
+		/** 前に開いていたときの照合結果の表と「Deck に登録する」・コピーを戻す */
+		async function restoreLastResult() {
+			const d = await loadLastResult();
+			if (!d) return;
+			// 表とコピーが使うデータを先に読む
+			await loadMelopSheet();
+			await loadScoreNames().catch(() => {});
+			if (d.run.eff || d.run.melop || targetScopeMode === 'efficiency') await loadEffData().catch(() => {});
+			if (personResults.some(Boolean) || stitchInProgress || busyBtnId) return;
+			if (targetScopeMode === 'efficiency') rebuildSkillList();
+			personResults = d.results; personLines = d.lines; personMelop = d.melop; personGreen = d.green; personRaces = d.races;
+			lastOcrRun = d.run; runSeq = Math.max(runSeq, d.run.id || 0);
+			resultSkillSet = d.readSet; Object.assign(deckAlphaShotToken, d.shot);
+			deckSendWaits = true;
+			renderResults();
+			setOcrBasis(persons.map(() => []), d.basis);
+			updateDeckAlphaSendButton();
 		}
 
 		function filterResults() {
@@ -8946,6 +8975,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				stitchInProgress = false;
 				updateProcessBtn(); // ファイルの有無に応じて正しいdisabled状態に戻す
 				sweepStitchPngUrls();   // 作り直して使われなくなった結合画像の URL を手放す
+				saveLastResult();   // 登録に添える結合画像の印も控える
 			}
 		}
 
@@ -9206,6 +9236,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			if (openDrawerKey === key) return;
 			if (openDrawerKey) collapseDrawer(openDrawerKey); // 開いていた別の引き出しを畳む
 			clearTimeout(drawerBackdropTimer);
+			wakeDeckSend();
 
 			const def = DRAWERS[key];
 			const el = document.getElementById(def.el);
@@ -9575,9 +9606,13 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		 * OCR の時点のファイル（lastOcrRun.files）が同じ人だけ（OCR のあとに画像を入れ替えて結合し直すと、別の人の画像になるため） */
 		const DECK_ALPHA_IMG_FROM = 'exam';
 		const deckAlphaShotToken = {};
+		function ocrImgToken(i) {
+			if (!window.UmaDeckImages || !lastOcrRun) return null;
+			return lastOcrRun.imgTokens ? lastOcrRun.imgTokens[i] : UmaDeckImages.tokenOf(lastOcrRun.files[i]);   // imgTokens … 戻した結果（画像は持っていない）
+		}
 		function deckAlphaImgOf(i) {
 			const t = deckAlphaShotToken[i];
-			const ocr = (window.UmaDeckImages && lastOcrRun) ? UmaDeckImages.tokenOf(lastOcrRun.files[i]) : null;
+			const ocr = ocrImgToken(i);
 			return (t && t === ocr) ? { slot: DECK_ALPHA_IMG_FROM + ':' + i, token: t } : null;
 		}
 		// いちばん上の段の名前 → Deck α の鍵（js/deck-alpha-core.js の BLUE・RED と同じ）
