@@ -9,11 +9,11 @@
 		let V = null;
 
 		const ownHtml = (v) => (v ? '<i class="own">' + (v < 0 ? '?' : v) + '</i>' : '');
-		/** [塗りの段, ★不明の印, 拡大の中身, 縮小の中身] */
+		/** [塗りの段, ★不明の印, 拡大の中身, 縮小の中身, 全体に描く数] */
 		function cellInfo(c, col, sid) {
-			if (col.kind === 'm') { const v = col.m.skills[sid] || 0, n = C().starOf(c, v); const t = n ? n + (v < 0 ? '?' : '') : (v < 0 ? '?' : ''); return [C().lv5(n), v < 0, t, t]; }
+			if (col.kind === 'm') { const v = col.m.skills[sid] || 0, n = C().starOf(c, v); const t = n ? n + (v < 0 ? '?' : '') : (v < 0 ? '?' : ''); return [C().lv5(n), v < 0, t, t, t]; }
 			const r = C().famSum(c, col.p, sid);
-			return [C().lv5(r.n), r.unk, (c.M.gpOn ? ownHtml(r.own) : '') + (r.n ? r.n + (r.unk && c.M.th === 1 ? '?' : '') : ''), ownHtml(r.own)];
+			return [C().lv5(r.n), r.unk, (c.M.gpOn ? ownHtml(r.own) : '') + (r.n ? r.n + (r.unk && c.M.th === 1 ? '?' : '') : ''), ownHtml(r.own), r.own ? (r.own < 0 ? '?' : String(r.own)) : ''];
 		}
 		const geneAt = (c, col, g) => (col.kind === 'p' ? c.M.geneFam(col.p, g) : c.M.geneStar(col.m, g));
 
@@ -53,8 +53,8 @@
 			const avail = box.clientWidth - 10 - gap * (nb - 1);
 			const n = cols.length + pick.length;
 			const fit = Math.floor((avail / nb - nw - extra - 4) / Math.max(1, n));
-			const cw = six ? (big ? 56 : 40) : big ? Math.max(30, Math.min(34, fit)) : Math.max(13, Math.min(30, fit));
-			const rh = big ? 30 : 20;
+			const cw = six ? (big ? 56 : 40) : big ? Math.max(24, Math.min(26, fit)) : Math.max(13, Math.min(18, fit));
+			const rh = six ? (big ? 30 : 20) : cw + 1;
 			const per = Math.ceil(rows.length / nb);
 			const colN = cols.map((col) => rows.reduce((t, s) => t + ((col.kind === 'p' ? M.famHas(col.p, s.id) : M.ok(col.m.skills[s.id])) ? 1 : 0), 0));
 			const width = nw + extra + n * cw;
@@ -92,10 +92,10 @@
 					return '<td class="c' + C().lv5(v) + extraCls + '" data-g="' + gi + '" data-x="' + x + '">' + inner + '</td>';
 				};
 				const mx = g.off ? '' : cols.reduce((m, col) => Math.max(m, geneAt(c, col, g)), 0);
-				return '<tr class="gene"><th class="n' + (g.off ? ' off' : '') + '" title="' + esc(g.label) + 'の遺伝子の★の数"><button type="button" data-gene="' + gi + '">' + esc((big ? '遺伝子：' : '遺·') + g.label) + '</button></th>' +
+				return '<tr class="gene"><th class="n' + (g.off ? ' off' : '') + '" title="' + esc(g.label) + 'の遺伝子の★の数"><button type="button" data-gene="' + gi + '">' + esc('遺伝子：' + g.label) + '</button></th>' +
 					pick.map((p) => cell(p.col, -1 - (p.k === 'B'), ' ab')).join('') + (showM ? '<td class="sm">' + mx + '</td>' : '') + (showE ? '<td class="sm"></td>' : '') + (su ? '<td class="sm"></td>' : '') + cols.map((col, x) => cell(col, x, '')).join('') + '</tr>';
 			};
-			const tbl = (b) => '<table class="d-t' + (big ? ' big' : '') + '" data-w="' + width + '" data-b="' + b + '">' + colgroup + head(b === 0) + '<tbody class="genes">' + (b === 0 ? G.map(geneRow).join('') : '') + '</tbody><tbody class="rows"></tbody></table>';
+			const tbl = (b) => '<table class="d-t' + (big ? ' big' : '') + ' h' + rh + '" data-w="' + width + '" data-b="' + b + '">' + colgroup + head(b === 0) + '<tbody class="genes">' + (b === 0 ? G.map(geneRow).join('') : '') + '</tbody><tbody class="rows"></tbody></table>';
 			box.innerHTML = Array.from({ length: nb }, (_, b) => tbl(b)).join('');
 			const size = (el) => { el.querySelectorAll('col[data-w]').forEach((x) => { x.style.width = x.dataset.w + 'px'; }); el.style.width = el.dataset.w + 'px'; };
 			box.querySelectorAll('table').forEach(size);
@@ -172,10 +172,12 @@
 				const X = nameW + x * cw, uma = col.kind === 'p' ? col.p.uma : col.m.uma, fr = (col.kind === 'p' ? col.p.owner : col.m.owner) === 'friend';
 				g.save(); g.translate(X + cw / 2, headH - 4); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillStyle = fr ? css('--effect-heal') : ink; g.font = 'bold ' + Math.min(11, Math.max(5, cw - 2)) + 'px ' + family; g.fillText(T.K.shortName(uma), 0, 0, headH - 6); g.restore();
 				rows.forEach((s, r) => {
-					const [lv, unk] = cellInfo(c, col, s.id);
+					const [lv, unk, , , num] = cellInfo(c, col, s.id);
 					const y = headH + r * ch;
 					if (lv) { g.fillStyle = heat[lv]; g.fillRect(X + .5, y, Math.max(1, cw - 1), Math.max(1, ch - .6)); }
 					if (unk) { g.strokeStyle = ink; g.lineWidth = 1; g.setLineDash([2, 2]); g.strokeRect(X + 1.5, y + .5, Math.max(1, cw - 3), Math.max(1, ch - 1.6)); g.setLineDash([]); }
+					// マスが小さすぎて読めないときは、色だけにする
+					if (num && ch >= 9 && cw >= 9) { g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = lv ? css('--heat-lv' + lv + '-ink') : ink; g.font = 'bold ' + Math.min(10, ch) + 'px ' + family; g.fillText(num, X + cw / 2, y + ch / 2); g.restore(); }
 				});
 				if (col.kind === 'p' && (col.p.id === S.A || col.p.id === S.B)) { g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(X, 1, cw, H - 2); g.fillStyle = ink; g.font = 'bold 11px ' + family; g.fillText(col.p.id === S.A ? 'A' : 'B', X + 2, 8); }
 			});
