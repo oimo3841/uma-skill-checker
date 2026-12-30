@@ -6521,7 +6521,7 @@ await block('exam.html — 結果画像の引き出しの「表示を変更」�
 			btnDisabled: document.getElementById('stitch-refresh-btn').disabled,
 			noteHidden: document.getElementById('stitch-refresh-note').hidden,
 			drawerScenarioDisabled: document.getElementById('drawer-stitch-show-scenario').disabled,
-			dupIds: ['opt-attr-icons', 'stitch-show-banner', 'stitch-show-scenario', 'stitch-show-legend', 'stitch-show-conditions']
+			dupIds: ['opt-attr-icons', 'stitch-show-banner', 'stitch-show-scenario', 'stitch-show-legend', 'stitch-show-conditions', 'stitch-show-dim']
 				.filter((id) => document.querySelectorAll('#' + id).length !== 1)
 		};
 	});
@@ -6529,7 +6529,7 @@ await block('exam.html — 結果画像の引き出しの「表示を変更」�
 	assert(shape.hiddenAtStart && shape.inDrawer && shape.outsideBody && shape.outsideResultWrap && shape.noRoundFab,
 		'表示を変更: パネルは引き出しの内側（本文の外）にあり、結果が無いうちは隠れている・右下の丸ボタンは無い（T212-H2）', shape);
 	assert(shape.oldFoldGone && shape.noWire && shape.noNote, '表示を変更: 「表示を変更」の折りたたみは無くなり、パネルに模式図と②の注記は出さない', shape);
-	assert(shape.inputs.join(',') === 'drawer-stitch-show-banner,drawer-stitch-show-scenario,drawer-opt-attr-icons,drawer-stitch-show-legend,drawer-stitch-show-conditions' && shape.dupIds.length === 0,
+	assert(shape.inputs.join(',') === 'drawer-stitch-show-banner,drawer-stitch-show-scenario,drawer-opt-attr-icons,drawer-stitch-show-legend,drawer-stitch-show-conditions,drawer-stitch-show-dim' && shape.dupIds.length === 0,
 		'表示を変更: チェック5つの id は drawer- で分かれ、②の id と重複しない', shape);
 	// T57（C-258 の T56 への回答 3）: ②の結合画像の設定の欄の下の注記（「ここで変えた表示は、…」）は文ごと消した
 	assert(shape.step2NoteGone, '表示を変更: ②の結合画像の設定の欄の下に注記は無い（T57 で消した）', shape.step2NoteGone);
@@ -6818,7 +6818,7 @@ await block('exam.html — 右下のボタン群の「結合画像の設定」',
 	assert(st.popVisible && st.backdropVisible && !st.navOpen, '結合画像の設定: 項目を押すと暗転つきのパネルが開き、ボタン群は畳まれる', st);
 	// T58（C-258 の T57 への回答 4）: 更新の道の案内の文（「…「画像を更新」を押してください。」）は消した
 	assert(!st.hasRefresh && !st.note, '結合画像の設定: 「画像を更新」は無く、案内の文も無い（T58 で消した）', st);
-	assert(st.inputs === 'fab-stitch-show-banner,fab-stitch-show-scenario,fab-opt-attr-icons,fab-stitch-show-legend,fab-stitch-show-conditions' && st.title === '結合画像の設定' && !st.innerTitle,
+	assert(st.inputs === 'fab-stitch-show-banner,fab-stitch-show-scenario,fab-opt-attr-icons,fab-stitch-show-legend,fab-stitch-show-conditions,fab-stitch-show-dim' && st.title === '結合画像の設定' && !st.innerTitle,
 		'結合画像の設定: 5項目の id は fab- で分かれ、見出しはパネルの頭に1つだけ', st);
 	assert(st.focus === 'stitch-settings-close' && st.expanded === 'true' && st.bodyOverflow === 'hidden', '結合画像の設定: 開いたら ✕ にフォーカスが移り、本文のスクロールが止まる', st);
 

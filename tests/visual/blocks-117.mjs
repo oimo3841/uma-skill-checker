@@ -99,8 +99,8 @@ export async function register117(env) {
 				return { texts: items.map((e) => e.textContent.trim()), xs: rs.map((r) => Math.round(r.x)), ys: rs.map((r) => Math.round(r.y)), bottom: Math.max(...rs.map((r) => r.bottom)), right: Math.max(...rs.map((r) => r.right)), barTop: bar.top, scrollY: window.scrollY, panelR: panel.right, hitAll, wire: document.querySelector('#stitch-parts-panel .stitch-wire').getBoundingClientRect().left, sw: document.documentElement.scrollWidth, iw: innerWidth };
 			});
 			const cols = new Set(m.xs).size, rows = new Set(m.ys).size;
-			assert(m.texts.join() === '分類マーカー,本育成編成,因子周回編成,理論値SP,星取表,タイトルのバー' && cols === 2 && rows === 3, `T106(7) ${w}px 2列3行（分類マーカー〜タイトルのバーの順）`, m);
-			assert(m.scrollY === 0 && m.bottom <= m.barTop && m.hitAll, `T106(7) ${w}×${h} スクロールなしで6つとも下の欄より上（いちばん下 ${Math.round(m.bottom)}・欄の上端 ${Math.round(m.barTop)}）`, m);
+			assert(m.texts.join() === '分類マーカー,本育成編成,因子周回編成,理論値SP,星取表,タイトルのバー,対象外を薄くする' && cols === 2 && rows === 4, `T106(7) ${w}px 2列4行（分類マーカー〜対象外を薄くするの順。T489）`, m);
+			assert(m.scrollY === 0 && m.bottom <= m.barTop && m.hitAll, `T106(7) ${w}×${h} スクロールなしで7つとも下の欄より上（いちばん下 ${Math.round(m.bottom)}・欄の上端 ${Math.round(m.barTop)}）`, m);
 			assert(m.right <= m.wire && m.sw <= m.iw, `T106(7) ${w}px チェックは模式図に重ならない・横スクロールなし`, m);
 			await sp.ctx.close();
 		});

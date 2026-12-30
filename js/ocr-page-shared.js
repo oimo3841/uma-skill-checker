@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-30c';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-31a';
 
 /* ============================================================
  * 画面の土台
@@ -3343,8 +3343,9 @@ function factorFrameCardBox(card, toX, toY, k) {
 
 /* ------------------------------------------------------------
  * 対象外を薄くする: 読み取れたが対象に入っていないパネルに、白を重ねる。
- * 覆うのは、名前が1つに決まった行だけ。読み取れなかった行・同点の行・対象の名前と1文字違いの行は覆わない
- * （覆うと「読み取れた」と言うことになるため）。結合の後の画にだけ描く（前に描くと継ぎ目の判定が狂う）。
+ * 覆うのは、名前が1つに決まった行だけ。読み取れなかった行・同点の行は覆わない。読みが対象の名前と1文字違いの行も覆わない
+ * （対象の読み違いを「対象外」と言わないため）。ただし、読みが決まった名前そのものの行は覆う（「右回り」と「左回り」のように1文字違いの名前は多い）。
+ * 結合の後の画にだけ描く（前に描くと継ぎ目の判定が狂う）。
  * ------------------------------------------------------------ */
 const STITCH_DIM_FILL = 'rgba(255, 255, 255, 0.45)';
 // 青・赤・緑のパネル（地に色がある）は覆わない。パネルの内側の画素の彩度の中央値がこれを超えたら色の地
@@ -3377,11 +3378,12 @@ function stitchDimBoxes(canvas, d, targets, blocked, skip) {
 			namesAt[key].set(n, name);
 		});
 	});
-	// 読みが対象の名前と同じか1文字違いの行は覆わない
+	// 読みが対象の名前と同じか1文字違いの行は覆わない（読みが、その行の決まった名前そのもので対象でないときは除く）
 	lines.forEach(l => {
 		if (!l || !l.rowKey || block.has(l.rowKey)) return;
 		const n = normalizeText(l.text);
-		if (n && want.some(t => Math.abs(t.length - n.length) <= 1 && levenshtein(n, t) <= 1)) block.add(l.rowKey);
+		if (!n || (namesAt[l.rowKey] && namesAt[l.rowKey].has(n) && !wantSet.has(n))) return;
+		if (want.some(t => Math.abs(t.length - n.length) <= 1 && levenshtein(n, t) <= 1)) block.add(l.rowKey);
 	});
 	const steps = geo.map(g => (g && g.list6) ? null : factorFrameStepOf(g));
 	const known = steps.filter(s => s > 0).sort((a, b) => a - b);

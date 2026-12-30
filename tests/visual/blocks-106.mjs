@@ -24,8 +24,9 @@ export async function register106(env) {
 	const KEYS = ['marker', 'roster', 'factor', 'sp', 'table'];
 	const LABELS = ['分類マーカー', '本育成編成', '因子周回編成', '理論値SP', '星取表'];
 	// T98（C-285・決定 161・162）: チェックの6つ目に「タイトルのバー」（初期値 ON）
-	const LABELS6 = LABELS.concat(['タイトルのバー']);
-	const KEYS6 = KEYS.concat(['title']);
+	// T489: 7つ目に「対象外を薄くする」（初期値 OFF）
+	const LABELS6 = LABELS.concat(['タイトルのバー', '対象外を薄くする']);
+	const KEYS6 = KEYS.concat(['title', 'dim']);
 
 	const openSp = async (o = {}) => {
 		const sp = await openPage(browser, base, 'special.html', { width: o.w || 1280, height: o.h || 900 }, EMPTY);
@@ -106,10 +107,10 @@ export async function register106(env) {
 		const oldOn = await read({ 'uma-special-tier-marks': '1' });
 		const broken = await read({ 'uma-special-stitch-parts': '{oops' });
 		assert(fresh.panelShown, 'T96(1): ③に「結合画像の設定」を出す', fresh);
-		assert(fresh.title === '結合画像の設定' && JSON.stringify(fresh.labels) === JSON.stringify(LABELS6), 'T96(1): 見出し「結合画像の設定」・チェックは 分類マーカー／本育成編成／因子周回編成／理論値SP／星取表／タイトルのバー（T98）の順（括弧の補足なし）', { title: fresh.title, labels: fresh.labels });
+		assert(fresh.title === '結合画像の設定' && JSON.stringify(fresh.labels) === JSON.stringify(LABELS6), 'T96(1): 見出し「結合画像の設定」・チェックは 分類マーカー／本育成編成／因子周回編成／理論値SP／星取表／タイトルのバー（T98）／対象外を薄くする（T489）の順（括弧の補足なし）', { title: fresh.title, labels: fresh.labels });
 		assert(fresh.wire && fresh.drawerWire && !fresh.drawerTitle && fresh.drawerIds.join(',') === KEYS6.map((k) => 'drawer-opt-stitch-' + k).join(','), 'T96(1): ③は模式図つき・引き出しの中も模式図つきで見出しなし（T106 の (11)。id は drawer-）', { wire: fresh.wire, drawerWire: fresh.drawerWire, ids: fresh.drawerIds });
 		[fresh, oldOn, broken].forEach((x, i) => {
-			assert(x.checked.slice(0, 5).every((c) => !c) && x.drawerChecked.slice(0, 5).every((c) => !c) && x.checked[5] === true && x.drawerChecked[5] === true && KEYS.every((k) => x.now[k] === false) && x.now.title === true && x.now.cols === 3, 'T96(1): 全部 OFF・タイトルのバーは ON・3列（T98）（' + ['保存値なし', '「種類の枠」ON の保存値あり', '壊れた保存値'][i] + '）', { checked: x.checked, now: x.now });
+			assert(x.checked.slice(0, 5).every((c) => !c) && x.drawerChecked.slice(0, 5).every((c) => !c) && x.checked[5] === true && x.drawerChecked[5] === true && x.checked[6] === false && x.drawerChecked[6] === false && x.now.dim === false && KEYS.every((k) => x.now[k] === false) && x.now.title === true && x.now.cols === 3, 'T96(1): 全部 OFF・タイトルのバーは ON・3列（T98）（' + ['保存値なし', '「種類の枠」ON の保存値あり', '壊れた保存値'][i] + '）', { checked: x.checked, now: x.now });
 		});
 		assert(fresh.status === '', 'T96(1): 全部 OFF のとき③の下の「種類の枠は付けません」の文は出さない', fresh.status);
 		// 旧UIで「種類の枠」のチェックを出すことの検査は、旧UIを製品から消したので外した（T307・2026-12-23。保存値 'old' の人が新UIで開くことは blocks-307 が見る）

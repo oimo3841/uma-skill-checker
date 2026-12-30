@@ -110,7 +110,7 @@
 	<script src="js/update-log.js?v=2026-12-30o"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-30c"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-31a"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -4386,6 +4386,8 @@
 			let markCount = 0;   // セット内で実際に付けた枠の数（遺伝子の枠は数えない）
 			let geneFrameCount = 0;   // 遺伝子の枠の数
 
+			// 対象外を薄くする: スキルでない名前の一覧が要る（読めなくても結合は続ける）
+			if (withMarks && opt.dim) { try { await loadPanelFactorNames(); await loadDimFactorNames(); } catch (e) { console.warn('因子の名前の一覧を読み込めませんでした', e); } }
 			for (const idx of activeIndexes) {
 				const label = PERSON_LABELS[idx];
 				if (onPersonStart) onPersonStart(label);
@@ -4521,6 +4523,11 @@
 			if (!snap || !snap.scope || !d || !res || !lines) return [];
 			const sources = {};
 			d.res.detectedSkills.forEach(name => { sources[name] = d.res.skillSources[name]; });
+			// レースの因子など、スキルでない名前は、読みが名前そのものの行だけ名前を足す（loadPanelFactorNames が読めていれば）
+			d.lines.forEach((l, i) => {
+				const n = l && l.rowKey ? normalizeText(l.text) : '';
+				if (n && (panelFactorNames.has(n) || dimFactorNames.has(n))) sources[n] = (sources[n] || []).concat(i);
+			});
 			// 判定で対象として使った行は覆わない
 			const blocked = new Set();
 			res.detectedSkills.forEach(name => (res.skillSources[name] || []).forEach(i => { if (lines[i]) blocked.add(lines[i].rowKey); }));
@@ -5925,6 +5932,14 @@
 					.catch(err => { console.warn('因子の名前の一覧を読み込めませんでした', err); factorOnlyNamesPromise = null; });
 			}
 			return factorOnlyNamesPromise;
+		}
+		// 対象外を薄くする用: レースとその他の因子の名前（2文字も。読みが名前そのものの行にだけ使う）
+		let dimFactorNames = new Set();
+		async function loadDimFactorNames() {
+			if (dimFactorNames.size) return;
+			const res = await fetch('data/race-factors.json', { cache: 'no-cache' });
+			if (!res.ok) throw new Error('HTTP ' + res.status);
+			dimFactorNames = new Set((await res.json()).entries.map(e => normalizeText(e.name)));
 		}
 		function dropFactorNameRows(lines, dict) {
 			const known = new Set(dict.index.map(s => s.norm));

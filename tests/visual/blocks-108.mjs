@@ -88,7 +88,7 @@ export async function register108(env) {
 		});
 		const s0 = await settingsOf(page);
 		assert(JSON.stringify(f.labels) === '["3列","2列"]' && JSON.stringify(f.pressed) === '["true","false"]' && f.segAboveList && f.firstInBody, 'T98(1): 見出しのすぐ下に「3列｜2列」・初期値は3列', f);
-		assert(f.last === 'タイトルのバー' && s0.main.checks[5] === true && s0.now.title === true && s0.now.cols === 3, 'T98(1): チェックの6つ目は「タイトルのバー」で初期値 ON', s0);
+		assert(f.last === '対象外を薄くする' && s0.main.checks[5] === true && s0.now.title === true && s0.now.cols === 3, 'T98(1): チェックの6つ目は「タイトルのバー」で初期値 ON', s0);
 		assert(f.cs[0].bg !== f.cs[1].bg, 'T98(1): 選んだほうは塗り（反転）', f.cs);
 		// ③で2列・バー OFF → 引き出し・右下に映る
 		await page.click('#stitch-parts-panel [data-stitch-cols="2"]');
