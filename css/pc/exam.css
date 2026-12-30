@@ -159,3 +159,8 @@
 .pp .fl{display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.35;max-width:100%}
 .pp .fl small{color:var(--color-subink)}
 .pp .fl i{font-style:normal;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.detail .dadd,.detail .ddel,.reg .scopeAdded,.reg-added,.reg .scopeRemoved,.reg-removed{color:var(--color-ink)}
+.fc i{background:none;padding:0 2px}
+/* 押せない部品は灰の地 */
+.go:disabled,.u-btn[disabled],.u-btn[aria-disabled=true],.u-switch[aria-disabled=true]{background:var(--color-sunken)}
+.u-topbar .u-btn[disabled]{background:var(--color-band)}
