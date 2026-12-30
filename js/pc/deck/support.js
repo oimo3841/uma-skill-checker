@@ -10,6 +10,8 @@
 	const TYPES = ['', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
 	const ATTRS = [['low', '低効果'], ['debuff', 'デバフ'], ['vision', '視野'], ['stamina', '持久力回復']];
 	const RANKS = 5;
+	/* 順位表は出さない（おいもさんの決定）。計算と表の部品は残す。出すときはここを true にする */
+	const SHOW_RANK = false;
 
 	D.makeSupport = function (T) {
 		const C = () => T.C, esc = (s) => T.K.esc(s), api = () => T.bridge.support;
@@ -35,7 +37,8 @@
 			await api().load();
 			const c = T.c, rows = C().covRows(c), cov = new Set(C().covered(c, rows).map((s) => s.id)), at = list('supAt'), off = new Set(list('supOff'));
 			const miss = rows.filter((s) => !cov.has(s.id) && !off.has(s.id) && !api().excludes(s.id, at)).map((s) => s.id);
-			const req = { miss, all: rows.map((s) => s.id), count: count(), excluded: list('supEx'), typeMin: types(), fixed: list('supFix'), pins: list('supPin'), rankEff: T.K.EFF };
+			const req = { miss, all: rows.map((s) => s.id), count: count(), excluded: list('supEx'), typeMin: types(), fixed: list('supFix'), pins: list('supPin') };
+			if (SHOW_RANK) req.rankEff = T.K.EFF;
 			const kind = await api().solve(req);
 			const eff = await api().solve(Object.assign({}, req, { eff: T.K.EFF }));
 			return { miss, req, kind: rankSide(kind), eff: rankSide(eff) };
@@ -73,7 +76,12 @@
 			const row = (card, held) => '<div class="d-supc">' + icon(card) + '<button type="button" class="d-supn" data-s="card" data-v="' + esc(card.id) + '"><small>［' + esc(card.title) + '］</small><b>' + esc(card.chara) + '</b></button><b class="d-supg">' + (byEff() ? '＋' + effSum(card.add) + ' <small>' + card.add.length + '種</small>' : '＋' + card.add.length + '種 <small>' + effSum(card.add) + '</small>') + '</b><button type="button" class="u-btn s" data-s="' + (held ? 'unfix' : 'ex') + '" data-v="' + esc(card.id) + '">' + (held ? '指定を外す' : '除外') + '</button><div class="d-sups">' + sks(card.add) + '</div></div>';
 			let slots = '';
 			for (let i = (r ? r.fixed.length : 0) + n; i < 6; i++) slots += '<button type="button" class="u-btn" data-s="pick">サポカを選ぶ</button>';
-			const left = '<div class="d-supset u-paper"><div class="u-seg s" role="group" aria-label="並び順"><button type="button" data-s="by" data-v="kind" aria-pressed="' + (by === 'kind') + '">種類数順</button><button type="button" data-s="by" data-v="eff" aria-pressed="' + (by === 'eff') + '">効率順</button></div>' +
+			// 順位表を出さないときは、今の画面と同じ2つの札（種類数で選んだ組・効率で選んだ組）で選び方を切り替える
+			const got = (x) => (x ? x.got + '/' + data.miss.length + '種' : '—'), sum = (x) => (x ? '効率' + effSum(picked(x).flatMap((k) => k.add)) : '');
+			const tile = (v, label) => { const x = data[v].ranks[0] || null; return '<button type="button" class="d-tile" data-s="by" data-v="' + v + '" aria-pressed="' + (by === v) + '"><span>' + label + '</span><b>' + (v === 'eff' ? sum(x) || '—' : got(x)) + '</b><small>' + (v === 'eff' ? got(x) : sum(x)) + '</small></button>'; };
+			const sortBtns = SHOW_RANK ? '<div class="u-seg s" role="group" aria-label="並び順"><button type="button" data-s="by" data-v="kind" aria-pressed="' + (by === 'kind') + '">種類数順</button><button type="button" data-s="by" data-v="eff" aria-pressed="' + (by === 'eff') + '">効率順</button></div>'
+				: '<div class="d-tiles" role="group" aria-label="選び方">' + tile('kind', '種類数で選んだ組') + tile('eff', '効率で選んだ組') + '</div>';
+			const left = '<div class="d-supset u-paper">' + sortBtns +
 				'<label class="row"><b>枚数</b><select class="u-input" data-s="n">' + [1, 2, 3, 4, 5, 6].map((v) => '<option value="' + v + '"' + (v === n ? ' selected' : '') + '>' + v + '枚</option>').join('') + '</select></label>' +
 				'<div><b>除外</b>' + ATTRS.map((a) => chk(a[0], a[1])).join('') + '</div><div><b>種類</b> <small class="sub">最低の枚数</small>' + [1, 2, 3, 4, 5, 6].map(step).join('') + '</div>' +
 				'<div class="row"><button type="button" class="u-btn s" data-s="pick">サポカを選ぶ</button><button type="button" class="u-btn s" data-s="find">スキルを探してピン止め</button></div>' +
@@ -81,7 +89,7 @@
 				(exCards.length + offs.length ? '<button type="button" class="u-btn s" data-s="exlist">除外中 ' + (exCards.length + offs.length) + '</button>' : '') +
 				'<div class="row">' + (picked(r).length && !same ? '<button type="button" class="u-btn p" data-s="apply">表に反映</button>' : '') + (on ? '<button type="button" class="u-btn" data-s="unapply">反映をやめる</button>' : '') + '<button type="button" class="u-btn" data-s="recalc">再計算</button></div>' +
 				'<button type="button" class="u-btn s q" data-s="help">説明</button></div>';
-			const right = '<div class="d-supr"><div data-s="table">' + table(side, data.miss.length) + '</div>' + (r ? '<div class="d-supl">' + r.fixed.map((x) => row(x, true)).join('') + r.cards.map((x) => row(x, false)).join('') + slots + '</div>' : '') +
+			const right = '<div class="d-supr">' + (SHOW_RANK ? '<div data-s="table">' + table(side, data.miss.length) + '</div>' : r ? '' : '<p>条件を満たすサポカの組がありません</p>') + (r ? '<div class="d-supl">' + r.fixed.map((x) => row(x, true)).join('') + r.cards.map((x) => row(x, false)).join('') + slots + '</div>' : '') +
 				(r && (r.rest.length || r.never.length || offs.length) ? '<div class="d-suprest">' + (r.rest.length ? '<div><b>残り' + r.rest.length + '種</b>' + sks(r.rest) + '</div>' : '') + (r.never.length ? '<div><b>サポカ外' + r.never.length + '種</b>' + sorted(r.never).map((s) => esc(s.name)).join('、') + '</div>' : '') + (offs.length ? '<div><b>外した' + offs.length + '種</b>' + sks(offs) + '</div>' : '') + '</div>' : '') + '</div>';
 			return '<div class="d-sup">' + left + right + '</div>';
 		}
@@ -94,7 +102,7 @@
 		/** 2位以下を1つずつ出す。条件や選び方が変わったら止める */
 		async function fill(side) {
 			const mine = run, by = byEff() ? 'eff' : 'kind';
-			if (side.done || side.busy) return;
+			if (!SHOW_RANK || side.done || side.busy) return;
 			side.busy = true;
 			while (!side.done && mine === run && T.view === 'sup' && (byEff() ? 'eff' : 'kind') === by) {
 				await new Promise((ok) => setTimeout(ok, 0));
