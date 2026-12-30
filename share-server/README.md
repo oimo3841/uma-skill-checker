@@ -28,6 +28,20 @@ WRANGLER=<wrangler の bin/wrangler.js> node share-server/test.mjs
 
 ## 使われ方の記録の守り
 
-- 接続元ごとに1分60回（`USAGE_LIMIT`）、全員で1日2万回（`USAGE_DAILY`）まで。超えた分は書かない。D1 の1日の書き込みの枠を、共有コードと取り合わないための上限。
+- 接続元ごとに1分60回（`USAGE_LIMIT`）。1行は「日・ページ・スマホかPC」で、1日に書けるのは主な3ページが1行1万回（`USAGE_ROW_MAIN`）、ほかが1,000回（`USAGE_ROW_OTHER`）まで。超えた分は書かない。D1 の1日の書き込みの枠を、共有コードと取り合わないための上限。
 - 記録だけを止めるときは、`USAGE_RECORD` を `off` にして置き直す。
 - Worker の記録（Workers Logs）は、アクセスごとの記録を切り、エラーの知らせだけを残す。
+
+## 置き場
+
+D1 を役目ごとに分ける。`DB`（uma-tools-share・共有コード）、`USE`（uma-tools-usage・使われ方の記録）、`MOVE`（uma-tools-move・端末の移動。まだ使わない）。共有コードの置き場は 400MB（`SHARE_MAX_BYTES`）か10万件（`SHARE_TOTAL`）で新しい発行を止める。
+
+## 長く持たせる部品
+
+`long-cache.json` にある読み取りの部品だけを、ブラウザに1年持たせる（`build-site.mjs` が `_headers` を作る）。同じ住所で中身を変えると古いまま残るので、変えるときは版の番号の付いた新しい場所に置き、一覧を直す。違っていると組み立てが止まる。
+
+## 戻し方
+
+- プログラムとファイルを前の版へ: `wrangler deployments list -c <設定>` で版の番号を調べ、`wrangler rollback <版の番号> -c <設定>`。D1 の中身は戻らない。
+- D1 を前の時点へ: まず控えを取る（`wrangler d1 export <置き場の名前> --remote --output <ファイル> -c <設定>`）。`wrangler d1 time-travel info <置き場の名前> -c <設定>` で今のしおり（bookmark）を控え、`wrangler d1 time-travel restore <置き場の名前> --timestamp=<戻したい時刻> -c <設定>`。戻しすぎたら、控えたしおりを `--bookmark=` で指定すると元に戻る。さかのぼれるのは7日まで。
+

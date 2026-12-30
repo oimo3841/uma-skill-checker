@@ -9,7 +9,7 @@
  */
 (function () {
 	'use strict';
-	const SHARE_CODE_JS_VERSION = '2026-12-30b';
+	const SHARE_CODE_JS_VERSION = '2026-12-30c';
 	const S = window.UmaShare;
 	if (!S || !S.enabled) return;
 
@@ -121,9 +121,12 @@
 		const info = check(block.link._canvas);
 		const cur = info.ok ? active.get(info.setIdx) : null;
 		const code = cur && cur.sig === info.sig ? cur.code : null;
-		block.btn.hidden = !!code;
-		block.btn.setAttribute('aria-disabled', String(!info.ok || !!block.busy));
-		if (!block.removed) {
+		const seq = block.seq = (block.seq || 0) + 1;
+		/* 出した直後の文は、画像に帯が付いてから出す（先に文が出ると、帯の無い画像を保存できてしまう） */
+		const waiting = !!code && !block.link._shareShown;
+		const label = () => {
+			block.btn.hidden = !!code;
+			if (block.removed) return;
 			block.note.hidden = !code;
 			block.note.textContent = '';
 			if (code) {
@@ -131,8 +134,13 @@
 				span.textContent = TEXT.done(code);
 				block.note.append(span, qrCheck(), button(TEXT.remove, () => remove(block, info.setIdx)));
 			}
-		}
-		return show(block, code).catch((e) => { console.error(e); cfg.toast(TEXT.fail, 'warn'); });
+		};
+		block.btn.setAttribute('aria-disabled', String(!info.ok || !!block.busy || waiting));
+		if (!waiting) label();
+		return show(block, code).catch((e) => { console.error(e); cfg.toast(TEXT.fail, 'warn'); }).then(() => {
+			// 差し替えられなかったときも文は出す（保存できるのは、今までと同じ帯なしの画像）
+			if (waiting && block.seq === seq) { block.btn.setAttribute('aria-disabled', String(!!block.busy)); label(); }
+		});
 	}
 	function qrCheck() {
 		const label = document.createElement('label');

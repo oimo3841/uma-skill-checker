@@ -8,5 +8,9 @@
   "copy": "結果をコピーした", "stitch_set": "結合画像の設定を開いた", "stitch_color": "結合画像の色を選ぶ画面を開いた", "osusume": "オススメサポを開いた", "eff": "効率を指定を使った",
   "deck_reg_open": "Deck の登録の画面を開いた", "deck_reg_done": "Deck に登録した", "deck_b": "親Bのおすすめを開いた", "deck_pair": "2組を探すを開いた", "deck_plan": "本育成設計を使った", "deck_out": "データ出力をした",
   "code_make": "親のコードを出した", "code_open": "親のコードを開いた", "code_add": "親のコードから Deck に追加した",
-  "move_done": "データの引き継ぎが終わった", "move_fail": "データの引き継ぎの失敗"
+  "move_done": "データの引き継ぎが終わった", "move_fail": "データの引き継ぎの失敗",
+  "pc_new": "PC の新しい画面", "pc_old": "PC の前の画面", "sp_new": "スマホの新しい画面", "sp_old": "スマホの前の画面", "to_new": "新しい画面へ切り替えた", "to_old": "前の画面に戻した",
+  "rank_open": "順位表を開いた", "code_fail": "共有コードの失敗",
+  "sync_open": "合わせる画面を開いた", "sync_code": "合わせるコードを打った", "sync_done": "合わせ終わった", "sync_undo": "合わせたのを元に戻した", "sync_file": "ファイルで移した", "sync_fail": "合わせるの失敗",
+  "unowned_copy": "未所持スキルの名前をコピーした", "race_rank": "レースごとの順位を開いた", "set_save": "UmaStar のセットを保存した", "js_error": "画面のエラー"
 }

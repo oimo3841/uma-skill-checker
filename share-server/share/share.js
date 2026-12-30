@@ -17,6 +17,8 @@ const SCHEMA = [
 	'CREATE TRIGGER IF NOT EXISTS share_in AFTER INSERT ON share BEGIN UPDATE share_total SET n = n + 1 WHERE id = 1; END',
 	'CREATE TRIGGER IF NOT EXISTS share_out AFTER DELETE ON share BEGIN UPDATE share_total SET n = n - 1 WHERE id = 1; END',
 	'INSERT OR IGNORE INTO share_total (id, n) SELECT 1, count(*) FROM share',
+	// 毎日の仕事が最後に動いた時刻（集計の画面に出す）
+	'CREATE TABLE IF NOT EXISTS job (name TEXT PRIMARY KEY, at INTEGER NOT NULL)',
 ];
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
@@ -76,8 +78,9 @@ async function publish(env, key, body, today) {
 	const same = () => first(env, 'SELECT code, exp FROM share WHERE own = ?1', own);
 	const had = await same(); // 同じ端末が同じ中身を出したら、同じコード（1日の数には入れない）
 	if (had) { await extend(env, had.code, had.exp, today); return json({ code: had.code }); }
-	const total = await first(env, 'SELECT n FROM share_total WHERE id = 1');
-	if (total.n >= Number(env.SHARE_TOTAL ?? 100000)) return fail('full', 429); // 置き場がいっぱいになる前に、新しく出すのを止める（開く・消すは動く）
+	const total = await db(env, () => env.DB.prepare('SELECT n FROM share_total WHERE id = 1').all());
+	// 置き場がいっぱいになる前に、新しく出すのを止める（開く・消すは動く）。大きさは D1 が返す値を見る
+	if (total.results[0].n >= Number(env.SHARE_TOTAL ?? 100000) || (total.meta.size_after || 0) >= Number(env.SHARE_MAX_BYTES ?? 400e6)) return fail('full', 429);
 	const cap = Number(env.SHARE_DAILY ?? 2000);
 	const counted = cap > 0 && await first(env, 'INSERT INTO share_day (day, n) VALUES (?1, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1 WHERE n < ?2 RETURNING n', today, cap);
 	if (!counted) return fail('daily', 429);
@@ -137,5 +140,6 @@ export async function cleanup(env, now) {
 		total += r.meta.changes; if (!left) break;
 	}
 	await run(env, 'DELETE FROM share_day WHERE day < ?1', today - 7);
+	await run(env, "INSERT INTO job (name, at) VALUES ('cleanup', ?1) ON CONFLICT (name) DO UPDATE SET at = ?1", now);
 	return total;
 }

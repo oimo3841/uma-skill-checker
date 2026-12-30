@@ -4,6 +4,7 @@
 // 検査用に住所を変えるとき: NEW_URL・OLD_URL（どちらも終わりは /）、DIST
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -40,6 +41,15 @@ write(path.join(dist, 'site/usage.js'), fs.readFileSync(path.join(here, 'site/us
 for (const f of ['hooks.js', 'menu.js']) fs.copyFileSync(path.join(here, 'site', f), path.join(dist, 'site', f));
 // GUIDE=1 は、今のサイトに案内のページ（受け側）を置いたときだけ。無いあいだは「前のサイトを開いて引き継ぐ」を出さない
 write(path.join(dist, 'move-config.js'), 'window.UMA_OLD = ' + JSON.stringify({ origin: new URL(OLD_URL).origin, url: OLD_URL + 'special.html', guide: process.env.GUIDE === '1' }) + ';\n');
+// 読み取りの大きな部品（版の番号が住所に入っている）は、ブラウザに1年持たせる。同じ住所で中身が変わると古いまま残るので、
+// long-cache.json の中身と違っていたら止める（中身を変えるときは、版の番号の付いた新しい場所に置き、一覧も足す）
+const long = rd('share-server/long-cache.json');
+const dirs = [...new Set(Object.keys(long).map((f) => path.posix.dirname(f)))];
+for (const d of dirs) for (const f of fs.readdirSync(path.join(repo, d))) {
+	const p = d + '/' + f;
+	if (long[p] !== crypto.createHash('sha256').update(fs.readFileSync(path.join(repo, p))).digest('hex')) throw new Error(p + ' が、長く持たせる一覧（long-cache.json）と違う');
+}
+write(path.join(dist, '_headers'), dirs.map((d) => '/' + d + '/*\n  Cache-Control: public, max-age=31536000, immutable\n').join(''));
 // 入口（/）を、Worker を通さずに返せるようにする（公開の設定のとき。非公開の間は worker.js が返す）
 write(path.join(dist, '_redirects'), '/ /index.html 200\n');
 

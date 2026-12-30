@@ -106,8 +106,19 @@ export async function register397({ block, assert, browser, base, openPage, fs, 
 			await page.waitForSelector(btn);
 			assert((await page.getAttribute(btn, 'aria-disabled')) === 'false', tag + '3人を読み取った画像ではボタンを押せる');
 			const before = await size(page);
+			// T459: 帯を付けられなかったときは、文は出て、保存できるのは今までと同じ画像
+			const plain = await page.evaluate(() => { window.__mark = window.UmaShareMark; window.UmaShareMark = Object.assign({}, window.__mark, { draw: () => { throw new Error('T459: 作り物の失敗'); } });
+				return document.querySelector('#stitch-result-content .stitch-set-head a[download]').href; });
+			// 文が出た瞬間の、保存のリンクの状態を控える
+			await page.evaluate(() => { const note = document.querySelector('#stitch-result-content .share-code-note'); window.__seen = [];
+				new MutationObserver(() => { if (!note.hidden && note.textContent) window.__seen.push(!!document.querySelector('#stitch-result-content .stitch-set-head a[download]')._shareShown); }).observe(note, { childList: true, attributes: true }); });
 			await page.click(btn);
 			await page.waitForFunction((c) => document.querySelector('#stitch-result-content .share-code-note').textContent.includes(c), CODE);
+			assert((await page.getAttribute('#stitch-result-content .stitch-set-head a[download]', 'href')) === plain && (await size(page))[1] === before[1], tag + '帯の差し替えに失敗しても、今までの画像を保存できる');
+			await page.evaluate(() => { window.UmaShareMark = window.__mark; const n = document.querySelector('#stitch-result-content .share-code-note'); n.hidden = true; n.textContent = ''; window.__seen = []; UmaShareCode.update(); });
+			await page.waitForFunction((c) => document.querySelector('#stitch-result-content .share-code-note').textContent.includes(c), CODE);
+			const seen = await page.evaluate(() => window.__seen);
+			assert(seen.length > 0 && seen.every(Boolean), tag + '文が出た時には、保存する画像に帯が付いている', seen);
 			await page.waitForTimeout(400);
 			const after = await size(page);
 			assert(after[0] === before[0] && after[1] > before[1], tag + '画像の下に帯が足される', { before, after });
@@ -201,7 +212,7 @@ export async function register397({ block, assert, browser, base, openPage, fs, 
 			await page.click('#sheetIn [data-open-code]');
 			await page.waitForFunction(() => document.querySelector('#shareErr') && document.querySelector('#shareErr').textContent);
 			assert((await page.textContent('#shareErr')) === 'このコードは開けません。', tag + '消したコードは開けない');
-			assert(sp.jsErrors().length === 0, tag + 'コンソールのエラー0', sp.jsErrors());
+			assert(sp.jsErrors().filter((e) => !String(e.message || e).includes('T459: 作り物の失敗')).length === 0, tag + 'コンソールのエラー0', sp.jsErrors());
 			await page.context().close();
 		}
 	});

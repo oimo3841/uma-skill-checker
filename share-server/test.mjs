@@ -12,9 +12,9 @@ const base = load('wrangler.public.jsonc');
 const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
 
 let port = 8900;
-async function start(name, { vars = {}, limits } = {}) {
+async function start(name, { vars = {}, limits, trial } = {}) {
 	const cfg = structuredClone(base); delete cfg.build;
-	Object.assign(cfg.vars, vars); // 公開の設定のファイルを、そのまま手元で動かす
+	Object.assign(cfg.vars, vars); if (trial) cfg.assets.run_worker_first = true; // 公開の設定のファイルを、そのまま手元で動かす
 	cfg.ratelimits.forEach((r) => { r.simple.limit = limits?.[r.name] ?? 100000; });
 	const file = path.join(tmp, name + '.json'), state = path.join(tmp, 'state-' + name), p = ++port;
 	fs.writeFileSync(file, JSON.stringify(cfg));
@@ -22,7 +22,7 @@ async function start(name, { vars = {}, limits } = {}) {
 	let log = ''; proc.stdout.on('data', (d) => { log += d; }); proc.stderr.on('data', (d) => { log += d; });
 	const origin = 'http://127.0.0.1:' + p;
 	for (let i = 0; ; i++) { try { await fetch(origin + '/robots.txt'); break; } catch { if (i > 200) throw new Error(log); await new Promise((r) => setTimeout(r, 300)); } }
-	const sql = (command) => JSON.parse(execFileSync(process.execPath, [W, 'd1', 'execute', 'uma-tools-share', '-c', file, '--local', '--persist-to', state, '--json', '--command', command], { cwd: tmp, env, stdio: ['ignore', 'pipe', 'ignore'] }))[0];
+	const sql = (command, db = 'uma-tools-share') => JSON.parse(execFileSync(process.execPath, [W, 'd1', 'execute', db, '-c', file, '--local', '--persist-to', state, '--json', '--command', command], { cwd: tmp, env, stdio: ['ignore', 'pipe', 'ignore'] }))[0];
 	const call = async (method, p2, body, headers = {}) => {
 		const h = { origin, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers };
 		const r = await fetch(origin + p2, { method, headers: h, body: body === undefined ? undefined : typeof body === 'string' || body instanceof ReadableStream ? body : JSON.stringify(body), duplex: 'half' });
@@ -161,6 +161,33 @@ try {
 		assert.equal((await pub(3)).status, 200); // 同じ中身は通る（件数を見る前に返す）
 		assert.deepEqual((await pub(-1)).json, { error: 'full' }); assert.equal(count(), 2);
 	});
+	await test('共有コードの置き場の大きさが上限を超えたら、新しく出せない（開く・同じ中身は通る）', async () => {
+		const big = await up('big', { vars: { SHARE_MAX_BYTES: '1' } });
+		assert.deepEqual((await big.call('POST', '/api/p', { v: 1, key: KEY_A, d: parent() })).json, { error: 'full' });
+		assert.equal((await big.call('GET', '/api/p/22222222')).status, 404);
+	});
+	await test('集計の画面: 続けて使われているか・最後に掃除した時刻・枠の残りが出る', async () => {
+		const pass = 'testonlypassword', hash = (await import('node:crypto')).createHash('sha256').update(pass).digest('hex');
+		const rep = await up('report', { vars: { PASS_HASH: hash } });
+		const open = () => rep.call('GET', '/usage', undefined, { authorization: 'Basic ' + Buffer.from('uma:' + pass).toString('base64') });
+		let r = await open(); assert.equal(r.status, 200, r.text); assert.match(r.text, /最後に掃除した時刻<\/h2><table><tr><td>日本時間<\/td><td>まだ/);
+		assert.equal((await rep.call('POST', '/api/p', { v: 1, key: KEY_A, d: parent() })).status, 200);
+		assert.equal((await rep.call('POST', '/api/u', { page: 'special', dev: 'pc', from: 'direct', first: true, use: [], ret: 'd7', month: true })).status, 204);
+		assert.equal((await fetch(rep.origin + '/cdn-cgi/handler/scheduled')).status, 200); await new Promise((x) => setTimeout(x, 800));
+		r = await open();
+		for (const re of [/前回から7日以内<\/td><td>1</, /その月に初めて<\/td><td>1</, /今日の新しい共有コード<\/td><td>1 \/ 2,000/, /預かっている共有コード<\/td><td>1 \/ 100,000/, /共有コードの置き場<\/td><td>\d+\.\dMB \/ 400\.0MB/, /今日の使われ方の書き込み<\/td><td>1 \/ 66,000/, /日本時間<\/td><td>\d{4}-\d\d-\d\d \d\d[:]\d\d/]) assert.match(r.text, re);
+	});
+	await test('読み取りの大きな部品だけ、長く持たせる（公開の形と、合言葉の後ろの形）', async () => {
+		const part = '/third_party/tesseract.js/4.0.2/tesseract.min.js';
+		assert.match((await s.call('GET', part)).headers.get('cache-control'), /^public, max-age=31536000, immutable$/);
+		for (const u of ['/special.html', '/js/common.js', '/third_party/lucide/1.62.0/lucide.min.js']) assert.doesNotMatch((await s.call('GET', u)).headers.get('cache-control'), /immutable/, u);
+		const pass = 'testonlypassword', hash = (await import('node:crypto')).createHash('sha256').update(pass).digest('hex');
+		const tr = await up('trial', { vars: { PASS_HASH: hash, MODE: 'trial' }, trial: true });
+		const h = { authorization: 'Basic ' + Buffer.from('uma:' + pass).toString('base64') };
+		assert.match((await tr.call('GET', part, undefined, h)).headers.get('cache-control'), /^private, max-age=31536000, immutable$/);
+		assert.equal((await tr.call('GET', '/js/common.js', undefined, h)).headers.get('cache-control'), 'private, no-cache');
+		assert.equal((await tr.call('GET', part)).status, 401);
+	});
 	await test('公開の設定の検査: MODE と run_worker_first の組が崩れたら止まる', async () => {
 		const { problems } = await import('./check-config.mjs');
 		const t = load('wrangler.jsonc'), p = load('wrangler.public.jsonc');
@@ -176,13 +203,26 @@ try {
 	});
 
 	const use = (s, over = {}, headers = {}) => s.call('POST', '/api/u', { page: 'special', dev: 'pc', from: 'direct', first: true, use: ['saved'], ...over }, headers);
-	const writes = (s) => s.sql('SELECT coalesce(sum(w), 0) AS w FROM usage').results[0].w;
-	const u = await up('use', { vars: { USAGE_DAILY: '3' } });
-	await test('使われ方の記録: 1日の上限まで書き、超えたら書かない（画面には何も返さない）', async () => {
-		for (let i = 0; i < 3; i++) assert.equal((await use(u)).status, 204);
-		for (let i = 0; i < 3; i++) assert.equal((await use(u, { dev: 'phone' })).status, 204);
-		assert.equal(writes(u), 3); assert.equal(u.sql('SELECT count(*) AS n FROM usage').results[0].n, 1);
-		assert.deepEqual(u.sql('SELECT n FROM usage_day').results, [{ n: 3 }]); // 1日の合計は1行
+	const usql = (s, q) => s.sql(q, 'uma-tools-usage');
+	const writes = (s) => usql(s, 'SELECT coalesce(sum(w), 0) AS w FROM use_count').results[0].w;
+	const u = await up('use', { vars: { USAGE_ROW_MAIN: '3', USAGE_ROW_OTHER: '2' } });
+	await test('使われ方の記録: 1行は日・ページ・スマホかPC。行ごとの上限まで書き、超えたら書かない', async () => {
+		for (let i = 0; i < 5; i++) assert.equal((await use(u)).status, 204);
+		for (let i = 0; i < 5; i++) assert.equal((await use(u, { dev: 'phone', from: 'x' })).status, 204);
+		for (let i = 0; i < 5; i++) assert.equal((await use(u, { page: 'move' })).status, 204);
+		assert.deepEqual(usql(u, 'SELECT page, dev, w, n FROM use_count ORDER BY page, dev').results, [{ page: 'move', dev: 'pc', w: 2, n: 2 }, { page: 'special', dev: 'pc', w: 3, n: 3 }, { page: 'special', dev: 'phone', w: 3, n: 3 }]);
+		assert.equal(usql(u, "SELECT count(*) AS n FROM sqlite_master WHERE name = 'use_count'").results[0].n, 1);
+		assert.equal(u.sql("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('use_count','usage')").results[0].n, 0); // 記録は、共有コードと別の置き場
+	});
+	const all = await up('names');
+	await test('使われ方の記録: 名前54個と区分を1回で足せる。区分と来た元は行の中の数になる。知らない区分は断る', async () => {
+		const names = Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'site/usage-names.json'), 'utf8')));
+		assert.equal(names.length, 54);
+		for (let i = 0; i < 2; i++) assert.equal((await use(all, { use: names, from: 'x', ret: 'first', month: true })).status, 204);
+		assert.equal((await use(all, { first: false, use: ['saved'], ret: 'd30', month: false })).status, 204);
+		const c = JSON.parse(usql(all, 'SELECT c FROM use_count').results[0].c);
+		assert.equal(Object.keys(c).length, 54 + 4); assert.deepEqual([c.saved, c.js_error, c.src_x, c.ret_first, c.ret_month, c.ret_d30], [3, 2, 2, 2, 2, 1]);
+		for (const bad of [{ ret: 'd1' }, { ret: null }, { month: 1 }, { use: ['nope'] }]) assert.equal((await use(all, bad)).status, 400, JSON.stringify(bad));
 	});
 	await test('使われ方の記録が上限でも、共有コードは出せる', async () => {
 		assert.equal((await u.call('POST', '/api/p', { v: 1, key: KEY_A, d: parent() })).status, 200);
@@ -195,7 +235,7 @@ try {
 	const uoff = await up('uoff', { vars: { USAGE_RECORD: 'off' } });
 	await test('記録だけを止めるスイッチ: 書かないが、共有コードは出せる', async () => {
 		assert.equal((await use(uoff)).status, 204);
-		assert.equal(uoff.sql("SELECT count(*) AS n FROM sqlite_master WHERE name = 'usage'").results[0].n, 0);
+		assert.equal(usql(uoff, "SELECT count(*) AS n FROM sqlite_master WHERE name = 'use_count'").results[0].n, 0);
 		assert.equal((await uoff.call('POST', '/api/p', { v: 1, key: KEY_A, d: parent() })).status, 200);
 	});
 

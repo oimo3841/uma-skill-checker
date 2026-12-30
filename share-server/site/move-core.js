@@ -9,7 +9,7 @@
 	const FORMAT = 'uma-move', V = 1;
 	const DB = 'uma-deck', UNDO_DB = 'uma-move-undo';
 	const PREFIX = /^(?:uma-|umaSkillDeck:|umaDeck:|umaShare:|umaCardEventInput:)/;
-	const SKIP = /^(?:umaSkillDeck:(?:masterCache|extraCatalogCache)(?::fetchedAt)?|umaDeck:rev)$/;
+	const SKIP = /^(?:umaSkillDeck:(?:masterCache|extraCatalogCache)(?::fetchedAt)?|umaDeck:rev|uma-usage-last)$/;
 	const REV_KEY = 'umaDeck:rev', USER_KEY = 'umaSkillDeck:userData';
 	const MAX_CHARS = 12000000, MAX_PARENTS = 20000;
 	const SHARE = /^umaShare:/, COLOR_KEY = 'uma-special-color-saved';

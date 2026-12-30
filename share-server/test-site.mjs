@@ -41,7 +41,7 @@ if (!REMOTE) {
 	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'uma-site-'));
 	for (const d of ['share', 'dist', 'site']) fs.cpSync(path.join(root, d), path.join(tmp, d), { recursive: true });
 	for (const f of ['worker.js', 'usage.js']) fs.copyFileSync(path.join(root, f), path.join(tmp, f));
-	const cfg = JSON.parse(fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '')); delete cfg.build;
+	const cfg = JSON.parse(fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '')); delete cfg.build; // 置き場の3つも、この設定のまま手元に作られる
 	cfg.ratelimits.forEach((r) => { r.simple.limit = 100000; });
 	fs.writeFileSync(path.join(tmp, 'w.json'), JSON.stringify(cfg));
 	fs.writeFileSync(path.join(tmp, '.dev.vars'), 'PASS_HASH=' + crypto.createHash('sha256').update(PASS).digest('hex'));

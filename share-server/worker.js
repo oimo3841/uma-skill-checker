@@ -36,7 +36,8 @@ export default {
 		if (open) return res;
 		const h = new Headers(res.headers);
 		h.set('x-robots-tag', 'noindex');
-		h.set('cache-control', 'private, no-cache');
+		// 長く持たせる部品（_headers）は、合言葉の後ろでも持たせる。ほかは毎回確かめる
+		h.set('cache-control', /immutable/.test(h.get('cache-control') || '') ? 'private, max-age=31536000, immutable' : 'private, no-cache');
 		return new Response(res.body, { status: res.status, headers: h });
 	},
 	async scheduled(event, env, ctx) { ctx.waitUntil(cleanup(env, Date.now())); },
