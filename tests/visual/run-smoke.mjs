@@ -6006,8 +6006,8 @@ await block('exam.html — 「結合画像の表示」（集計バナー／印�
 	});
 
 	let s = await stateOf();
-	assert(s.inPanel2 && s.inputs === 5 && s.marksIsOptAttrIcons, '結合画像の表示: ②にチェック5つのパネルがあり、印は既存の #opt-attr-icons のまま', s);
-	assert(s.order === 'banner,scenario,marks,legend,conditions', '結合画像の表示: 並びは 検出数カード → シナリオ因子・遺伝子 → 印 → 凡例 → 集計条件', s.order);
+	assert(s.inPanel2 && s.inputs === 6 && s.marksIsOptAttrIcons, '結合画像の表示: ②にチェック6つのパネルがあり、印は既存の #opt-attr-icons のまま', s);
+	assert(s.order === 'banner,scenario,marks,legend,conditions,dim', '結合画像の表示: 並びは 検出数カード → シナリオ因子・遺伝子 → 印 → 凡例 → 集計条件 → 対象外を薄くする', s.order);
 	assert(s.banner && s.scenario && !s.marks && s.legend && s.conditions, '結合画像の表示: 既定は検出数カード・シナリオ因子・凡例・集計条件が ON、印が OFF', s);
 	assert(s.scenarioDisabled && s.scenarioGrey && s.eff.scenario === false && s.wire.scenario.every((h) => h),
 		'結合画像の表示: シナリオ因子も遺伝子も1件も選んでいなければ、チェックは灰色で選べず、模式図の帯も出ない', s);
