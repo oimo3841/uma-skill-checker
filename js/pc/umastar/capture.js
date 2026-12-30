@@ -65,7 +65,7 @@
 			const ids = g('deckSkillIdByName')(), who = model.readIndexes();
 			return g('resultSkillList')().map((name) => ({ name: name, id: ids[name] || null, vals: who.map((k) => g('starsFor')(k, name)) }));
 		}
-		const nameEl = (r) => (r.id ? kit.button(r.name, 'nm', null, { 'data-a': 'sk', 'data-v': r.id, 'data-src': 'f', title: r.name }) : h('span', { class: 'nm', title: r.name }, r.name));
+		const nameEl = (r) => (r.id ? kit.button(r.name, 'nm', null, { 'data-a': 'sk', 'data-v': r.id, 'data-sk': r.id, 'data-src': 'f', title: r.name }) : h('span', { class: 'nm', title: r.name }, r.name));
 		function drawRows() {
 			const who = model.readIndexes(), labels = model.labels(), L = rows(), sets = [0, 1].filter((s) => who.some((k) => Math.floor(k / 3) === s));
 			if (!sets.includes(st.set)) st.set = sets[0] || 0;
