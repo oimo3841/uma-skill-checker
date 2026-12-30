@@ -81,7 +81,7 @@ select.u-input{padding:0 var(--input-select-pad)}
 
 /* ===== 知らせ ===== */
 .u-toast{position:fixed;left:70px;bottom:calc(var(--shelf-height) + 12px);background:var(--ui-toast-bg);color:var(--ui-toast-ink);padding:0 var(--toast-pad-r) 0 var(--toast-pad-l);height:var(--toast-h);display:flex;align-items:center;gap:var(--toast-gap);font-weight:var(--toast-weight);z-index:60;box-shadow:var(--shadow-pop)}
-.u-toast button{border:var(--toast-btn-border) solid currentColor;height:var(--toast-btn-h);padding:0 var(--toast-btn-pad);font-weight:var(--toast-btn-weight)}
+.u-toast button{border:var(--toast-btn-border) solid currentColor;height:var(--toast-btn-h);padding:0 var(--toast-btn-pad);font-weight:var(--toast-btn-weight);white-space:nowrap;flex:none}
 
 /* ===== 新旧の切り替え（右上の端。上の行はその分を空ける） ===== */
 #top{padding-right:var(--switch-room)}
