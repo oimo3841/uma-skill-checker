@@ -133,6 +133,7 @@ for (const [br, tool, form, theme] of RUNS) {
 		const code = (await page.textContent('#stitch-result-content .share-code-note span')).match(/[2-9A-Z]{8}/)[0];
 		ok(!!code, tag + ' 共有コードが出る');
 		const link = '#stitch-result-content .stitch-set-head a[download]';
+		await page.waitForFunction((s) => !!document.querySelector(s)._shareShown, link, { timeout: 30000 }); // 帯を足した画像に差し替わるまで（文が出るのが少し先）
 		const saved = path.join(SHOTS, tag + '-saved.png');
 		const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click(link)]); await dl.saveAs(saved);
 		ok(fs.statSync(saved).size > 10000, tag + ' 結合画像を保存できる');
