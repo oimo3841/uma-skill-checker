@@ -60,7 +60,8 @@ localStorage.setItem('uma-pc:trial', 'on')
 - 共通の部品は `css/pc/parts.css`：`.u-btn`（`.p` 主・`.s` 小・`.q` 地なし）`.u-seg` `.u-input` `.u-check` `.u-pop` `.x` `.u-empty` `.lab` `.sp` `.row`。
 - アイコンは `UmaPc.icon('名前')`（SVG の文字列）。形は `js/pc/icons.js` の表だけ。画面のコードに `<svg>` を書かない。グラフなどの図は `<svg data-chart …>` とする。
 - 図の色を JS で使うときは、`getComputedStyle(ctx.body).getPropertyValue('--color-ink')` で取る。
-- 今の色とアイコンは仮（T432 の見本の値）。決まったら `tokens.css` と `icons.js` の2つだけを差し替える。
+- 効果の絵は `UmaPc.icon('ef-speed')` など（speed front accel nobi heal passive debuff course vision start other uniq）。24px 以上で使うときは `'ef-speed-l'`。地と縁も絵に入っているので、色の四角を後ろに敷かない。
+- 色はツールごとに変えられる：`tokens.css` の `.pc[data-tool="special"|"exam"|"deck"]`。UmaStar は決まった色（芝。上の2段は `.u-topbar`・`.u-ptbar` を付けるだけで緑になり、中の部品はいつもの変数のままでよい）。UmaExam は左の帯の字だけ決まり、残りと Deck の色、効果のほかのアイコンは仮。
 - 結合画像（canvas）はページ側の関数が描くので、ここの色とは関係ない。
 - CSP のため、`style` 属性と `<style>` は使えるが、`onclick="…"` と `eval` は使わない（Deck では動かない）。
 

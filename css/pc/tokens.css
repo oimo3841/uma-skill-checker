@@ -870,10 +870,99 @@
 	--phase-mid:var(--phase-1); /* 中盤 */
 	--phase-end:var(--phase-2); /* 終盤 */
 	--phase-last:var(--phase-3); /* 最終の直線など、終わりの段階 */
-	--phase-start-bg:color-mix(in srgb, var(--phase-0) 22%, var(--color-surface));
-	--phase-mid-bg:color-mix(in srgb, var(--phase-1) 22%, var(--color-surface));
-	--phase-end-bg:color-mix(in srgb, var(--phase-2) 22%, var(--color-surface));
-	--phase-last-bg:color-mix(in srgb, var(--phase-3) 22%, var(--color-surface));
+	--phase-start-bg:color-mix(in srgb, var(--phase-0) var(--phase-tint), var(--color-surface));
+	--phase-mid-bg:color-mix(in srgb, var(--phase-1) var(--phase-tint), var(--color-surface));
+	--phase-end-bg:color-mix(in srgb, var(--phase-2) var(--phase-tint), var(--color-surface));
+	--phase-last-bg:color-mix(in srgb, var(--phase-3) var(--phase-tint), var(--color-surface));
 	--course-corner-odd:var(--course-c13); /* 1・3コーナー */
 	--course-corner-even:var(--course-c24); /* 2・4コーナー */
+}
+.pc {
+	--phase-tint:32%; /* 段階の薄い地の濃さ */
+}
+.pc.dark {
+	--phase-tint:26%;
+}
+/* ===== ツールごとの色 =====
+   .pc[data-tool="special"|"exam"|"deck"] に、上の値と同じ名前で書くと、そのツールだけ変わる（ダークは .pc.dark[data-tool="…"]） */
+/* UmaStar：芝。--tm-* は上の2段（.u-topbar・.u-ptbar）の中だけの色で、parts.css がその2段の中の変数に付け替える */
+.pc[data-tool="special"] {
+	--color-page:#f1eee8;
+	--color-surface:#ffffff;
+	--color-sunken:#e9e5dd;
+	--color-band:#e6e1d7;
+	--color-ink:#1f1c18;
+	--color-subink:#5e5850;
+	--color-hairline:#ece8e1;
+	--color-line:#d3ccc0;
+	--color-grid:rgba(60,50,30,.055);
+	--color-head:#1f1d1a;
+	--color-selected:#2b2823;
+	--color-selected-ink:#ffffff;
+	--rail-item-color:#b9b1a3;
+	--rail-on-color:#1f1c18;
+	--effect-passive:#8fd138;
+	--pt-training:#2b2823;
+	--pt-training-ink:#ffffff;
+	--pt-factor:#8a5fc7;
+	--pt-factor-ink:#ffffff;
+	--parent-meter-color:#8a5fc7;
+	--owner-self:#5e5850;
+	--owner-friend:#00707a;
+	--row-factor-bg:transparent; /* 因子の行は地を付けず、印だけで分ける */
+	--name-heal:currentColor; /* 種類は絵だけで示し、名前の字は色を変えない */
+	--name-passive:currentColor;
+	--name-debuff:currentColor;
+	--row-gold-bg:#fff4c9;
+	--row-evo-bg:#ffdcee;
+	--row-unique-bg-1:#e2f5ee;
+	--row-unique-bg-2:#e2f0fb;
+	--row-unique-bg-3:#f9e6f2;
+	--tm-bg:#17472b; /* 段の地（芝） */
+	--tm-stripe:rgba(255,255,255,.028); /* 芝の縞 */
+	--tm-edge:#f6f3e8; /* 段の下の柵 */
+	--tm-ink:#f6f3e8;
+	--tm-sub:#b7cdb9;
+	--tm-line:rgba(255,255,255,.28);
+	--tm-hair:rgba(255,255,255,.13);
+	--tm-surface:rgba(255,255,255,.09);
+	--tm-band:rgba(255,255,255,.17);
+	--tm-num:#ffffff; /* 合計の数字 */
+	--tm-on:#ffc83d; /* 選んだ所 */
+	--tm-on-ink:#1f1c18;
+	--tm-track:rgba(0,0,0,.28); /* 横棒の地 */
+	--tm-own:#e4e0d2; /* 横棒の本育成 */
+	--tm-own-ink:#17472b;
+	--tm-fac:#c9a8f7; /* 横棒の因子周回 */
+	--tm-fac-ink:#1f1c18;
+	--tm-gate:#ffc83d; /* 使えるPt の印 */
+	--tm-gate-ink:#1f1c18;
+	--tm-option-bg:#ffffff; /* 選択欄を開いた一覧の地と字 */
+	--tm-option-ink:#1f1c18;
+}
+.pc.dark[data-tool="special"] {
+	--color-page:#161513;
+	--color-surface:#211f1c;
+	--color-sunken:#1b1a17;
+	--color-band:#2e2b27;
+	--color-ink:#ece7dc;
+	--color-subink:#a59d90;
+	--color-hairline:#2b2925;
+	--color-line:#3d3a34;
+	--color-grid:rgba(255,245,220,.035);
+	--color-head:#0f0e0d;
+	--color-selected:#ece7dc;
+	--color-selected-ink:#161513;
+	--pt-training:#ece7dc;
+	--pt-training-ink:#161513;
+	--pt-factor:#a886e0;
+	--pt-factor-ink:#161513;
+	--parent-meter-color:#a886e0;
+	--row-gold-bg:#3b3212;
+	--row-evo-bg:#4a2140;
+	--row-evo-dark-bg:#4a2140;
+	--row-unique-dark-bg-1:#1c3b34;
+	--row-unique-dark-bg-2:#1f3549;
+	--row-unique-dark-bg-3:#43283b;
+	--tm-bg:#103620;
 }

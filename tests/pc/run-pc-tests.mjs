@@ -77,7 +77,7 @@ check(names > 0, 'つなぎの名前を1つ以上調べた');
 for (const f of jsFiles) {
 	const src = read(f).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
 	if (f !== 'js/pc/store.js') check(!/localStorage\s*\.\s*(setItem|removeItem|clear)|indexedDB/.test(src), f + ' は保存を直接書かない');
-	check(!/https?:\/\//.test(src), f + ' に外の URL が無い');
+	check(!/https?:\/\//.test(src.replace(/xmlns='http:\/\/www\.w3\.org\/2000\/svg'/g, '')), f + ' に外の URL が無い');
 	check(!/\beval\(|new Function\(/.test(src), f + ' に eval が無い（CSP）');
 	if (f !== 'js/pc/icons.js') check(!/<svg/.test(src) || /data-chart/.test(src), f + ' に SVG のアイコンを直接書かない（icons.js へ。図は data-chart を付ける）');
 	check(!/(#[0-9a-fA-F]{6}\b|rgba?\()/.test(src), f + ' に色を直接書かない');

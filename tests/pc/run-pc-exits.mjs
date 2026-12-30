@@ -98,6 +98,12 @@ try {
 	check(same(sty.undo, [true, true, 0]), 'この編成を足す：1回の「元に戻す」でカードとスキルが戻る', sty.undo);
 	check(sty.plan === sty.pick && sty.after === 0 && /追加しました/.test(sty.toast) && !sty.oldNotice, 'まとめて足した知らせは、新しい画面の側に出る', sty);
 
+	const art = await page.evaluate(async () => {
+		const bad = [];
+		for (const [n, uri] of Object.entries(UmaPc.effectIcons)) { const im = new Image(); im.src = uri; try { await im.decode(); } catch (e) { bad.push(n); } }
+		return { n: Object.keys(UmaPc.effectIcons).length, bad };
+	});
+	check(art.n === 24 && art.bad.length === 0, '効果の絵が全部読める', art);
 	const icons = await page.evaluate(() => {
 		const el = UmaPc.shell.root.querySelector('.u-rail .on') || UmaPc.shell.root.querySelector('.u-rail');
 		return getComputedStyle(el).webkitTextStrokeWidth;

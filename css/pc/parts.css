@@ -107,3 +107,8 @@ select.u-input{padding:0 var(--input-select-pad)}
 .ulog-tool{font-weight:700}
 .ulog-more{display:block;width:100%;height:34px;border:1px solid var(--color-line);text-align:center;font-weight:700}
 .ulog-more:hover{background:var(--color-band)}
+
+/* ===== UmaStar の上の2段（芝） ===== 中の部品は変数の付け替えだけで色が決まる */
+.pc[data-tool="special"] .u-topbar,.pc[data-tool="special"] .u-ptbar{--color-page:var(--tm-bg);--pt-bg:var(--tm-bg);--color-surface:var(--tm-surface);--color-band:var(--tm-band);--color-ink:var(--tm-ink);--color-subink:var(--tm-sub);--color-line:var(--tm-line);--color-hairline:var(--tm-hair);--color-selected:var(--tm-on);--color-selected-ink:var(--tm-on-ink);--pt-total-num-color:var(--tm-num);--gauge-track-bg:var(--tm-track);--pt-training:var(--tm-own);--pt-training-ink:var(--tm-own-ink);--pt-factor:var(--tm-fac);--pt-factor-ink:var(--tm-fac-ink);color:var(--tm-ink);background:repeating-linear-gradient(90deg,var(--tm-stripe) 0 44px,transparent 44px 88px) var(--tm-bg)}
+.pc[data-tool="special"] .u-ptbar{border-bottom:4px solid var(--tm-edge);box-shadow:0 2px 0 var(--tm-bg)}
+.pc[data-tool="special"] .u-topbar select option{color:var(--tm-option-ink);background:var(--tm-option-bg)}
