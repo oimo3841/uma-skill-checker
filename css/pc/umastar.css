@@ -796,10 +796,10 @@
 .us .pk-may b{color:var(--color-subink)}
 .us .lineup-open{margin-top:2px}
 
-/* ===== 金・進化の印（盤の外の一覧・小窓）。色の面を増やさないため、地は塗らず左の線だけにする。形を変えるときは、この2つの変数を変える ===== */
-.us{--k-gold-fill:transparent;--k-evo-fill:transparent}
-.us .k-gold,.us .u-listitem.k-gold,.us .u-listitem.no.k-gold{background-image:linear-gradient(var(--k-gold-fill),var(--k-gold-fill));box-shadow:inset 3px 0 0 var(--row-gold-line)}
-.us .k-evo,.us .u-listitem.k-evo,.us .u-listitem.no.k-evo{background-image:linear-gradient(var(--k-evo-fill),var(--k-evo-fill));box-shadow:inset 3px 0 0 var(--row-evo-line)}
+/* ===== 金・進化の印（盤の外の一覧・小窓）。盤の行と同じ地の色と左の線。形を変えるときは、この2つの変数を変える ===== */
+.us{--k-gold-fill:linear-gradient(var(--row-gold-bg),var(--row-gold-bg));--k-evo-fill:var(--row-evo-fill)}
+.us .k-gold,.us .u-listitem.k-gold,.us .u-listitem.no.k-gold{background-image:var(--k-gold-fill);box-shadow:inset 3px 0 0 var(--row-gold-line)}
+.us .k-evo,.us .u-listitem.k-evo,.us .u-listitem.no.k-evo{background-image:var(--k-evo-fill);box-shadow:inset 3px 0 0 var(--row-evo-line)}
 .us .u-choice button.pk.k-evo[aria-checked=true]{box-shadow:inset 3px 0 0 var(--row-evo-line),inset 0 0 0 1px var(--color-ink)}
 .us .pk-s.k-gold,.us .pk-s.k-evo{padding:1px 4px 1px 6px;margin-left:-6px}
 .us .sn{padding:0 4px 0 6px;color:var(--color-ink);white-space:nowrap}

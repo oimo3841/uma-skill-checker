@@ -77,12 +77,15 @@ try {
 			const X = UmaSkillDeckCore.screen, kind = new Map();
 			X.skillPtData.skillPt.forEach((v, id) => { if (v.rarity === 'gold' || v.rarity === 'evolved') { const n = UmaSkillDeckCore.getSkillName(id); if (n) kind.set(n, (kind.get(n) || new Set()).add(v.rarity)); } });
 			const out = { gold: 0, evo: 0, miss: [] }, root = UmaPc.shell.root;
+			// 盤の金スキルの行と同じ地の色か（値は、盤と同じ変数を今の明暗で読む）
+			const probe = root.querySelector('.us').appendChild(document.createElement('i')); probe.style.background = 'var(--row-gold-bg)';
+			const gold = getComputedStyle(probe).backgroundColor; probe.remove();
 			root.querySelectorAll('#us-pan .tx > b, #us-pan .pk-s > b, #us-pan .sn, #us-pan .onm, .u-pop .tx > b, .u-pop .pk-s > b, .u-pop .sn, #us-ov .sn').forEach((e) => {
 				if (!e.getClientRects().length) return;
 				const k = kind.get(e.textContent.trim());
 				if (!k) return;
 				const box = e.closest('.k-gold,.k-evo'), st = box && getComputedStyle(box);
-				if (!box || (st.backgroundImage === 'none' && st.backgroundColor === 'rgba(0, 0, 0, 0)') || !k.has(box.classList.contains('k-evo') ? 'evolved' : 'gold')) out.miss.push(e.textContent.trim()); else out[box.classList.contains('k-evo') ? 'evo' : 'gold']++;
+				if (!box || !st.backgroundImage.includes(gold) || !k.has(box.classList.contains('k-evo') ? 'evolved' : 'gold')) out.miss.push(e.textContent.trim()); else out[box.classList.contains('k-evo') ? 'evo' : 'gold']++;
 			});
 			return out;
 		});
