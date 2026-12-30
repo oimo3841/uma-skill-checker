@@ -86,6 +86,21 @@
 				} else render();
 			};
 
+			/* 撮る画面の絵（見本の因子一覧の絵）。色は exam.css。中身は決まった文字だけ */
+			function listPic() {
+				const rect = (cls, x, y, w, h2, rx) => '<rect class="' + cls + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h2 + '" rx="' + rx + '"/>';
+				const dot = (cls, cx, cy, r) => '<circle class="' + cls + '" cx="' + cx + '" cy="' + cy + '" r="' + r + '"/>';
+				let body = rect('bg', 0, 0, 860, 890, 26) + '<path class="bar" d="M0 78V26Q0 0 26 0H834Q860 0 860 26V78Z"/>' + dot('face', 110, 170, 64) + rect('ln', 200, 140, 420, 34, 8) + rect('ln', 200, 190, 260, 30, 8);
+				for (let i = 0; i < 12; i++) {
+					const x = i % 2 ? 436 : 26, y = 270 + (i >> 1) * 100;
+					body += rect(['blue', 'pink', 'bar'][i] || 'gray', x, y, 394, 72, 12);
+					for (let n = 0; n < 3; n++) body += dot(n <= i % 3 ? 'star' : 'empty', x + 250 + n * 30, y + 36, 11);
+				}
+				const box = h('div', {});
+				box.innerHTML = '<svg class="shot" data-chart viewBox="0 0 860 890" role="img" aria-label="撮る画面：因子一覧">' + body + '</svg>';
+				return box;
+			}
+
 			function howtoLines() {
 				if (what === 'list') return video
 					? ['・親から祖2の一番下までゆっくりスクロール。', '・スクロールの一時停止の前後で、スキルの行が1〜2行重なるようにする。', '・速すぎると、つなげられない所が出ます。']
@@ -139,7 +154,7 @@
 				});
 
 				kit.keyed(below, JSON.stringify([what, video, settingsKey(), [0, 1, 2, 3, 4, 5].map((k) => imp.hasImages(k))]), () => { if (live) below.append(schematic()); });
-				kit.keyed(howto, what + video, () => howto.append(h('h3', {}, '撮り方'), howtoLines().map((t) => h('p', {}, t))));
+				kit.keyed(howto, what + video, () => howto.append.apply(howto, [h('h3', {}, '撮り方')].concat(howtoLines().map((t) => h('p', {}, t)), what === 'list' && !video ? [listPic()] : [])));
 				conf.hidden = modes.hidden = adv.hidden = what !== 'list';
 				kit.keyed(conf, settingsKey(), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' }, stitchSettings())));
 				kit.keyed(modes, JSON.stringify([model.melop(), model.score()]), () => modes.append(h('h3', {}, '拡張モード'),

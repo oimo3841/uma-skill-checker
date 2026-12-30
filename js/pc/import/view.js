@@ -167,7 +167,7 @@
 			const state = model.stitchState();
 			const settings = h('div', { class: 'opts2' }, o.settings ? o.settings() : null);
 			const refresh = view.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: state !== 'ready' });
-			const warns = cur.warnings.map((w) => h('div', { class: 'warn' }, w));
+			const warns = cur.warnings.map((w) => h('div', { class: 'imp-warn' }, w));
 			const comments = h('div', { class: 'cmts' }, cur.comments.map((c) => view.button(c.label, 'u-btn s', c.click)));
 			if (large) return [head, h('div', { class: 'vb' }, picture, h('div', { class: 'vs' }, acts, settings, refresh, warns, comments))];
 			return [head, picture, acts, h('details', { class: 'inl', open: true }, h('summary', {}, '結合画像の設定'), settings, refresh), warns, comments];

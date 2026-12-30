@@ -8,8 +8,25 @@
 	const P_SCOPE = [['default', '既定', ''], ['expanded', '対象を広げる', '既定に5種を足します'], ['curated', '対象を絞る', '既定から12種を外します'], ['efficiency', '効率を指定', '']];
 	const MARKS = { sp70: ['★', 'sp70緑'], green: ['●', 'その他緑'], plain: ['●', 'その他の対象スキル'], factor: ['◆', 'シナリオ因子'], gene: ['◇', '遺伝子'] };
 
+	/* コピー。今の画面の copySkillList() は隠れた入力欄を使うので呼べない。文は今の画面と同じものを、ここで写す。
+	 * navigator.clipboard は断られることがあるので、だめなら execCommand、それもだめなら文を選んだ欄を出す */
 	function copyText(shell, text, done) {
-		navigator.clipboard.writeText(text).then(() => shell.toast(done), () => shell.toast('コピーできませんでした', { kind: 'warn' }));
+		const fallback = () => {
+			const h = UmaPc.imp.view.h;
+			const ta = h('textarea', { class: 'u-input ta', readonly: true });
+			ta.value = text;
+			const holder = shell.root.querySelector('.pc');
+			holder.append(ta);
+			ta.focus();
+			ta.select();
+			let ok = false;
+			try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+			ta.remove();
+			if (ok) { shell.toast(done); return; }
+			shell.openPop('選んでコピーしてください', (box) => { box.append(ta); ta.focus(); ta.select(); });
+		};
+		if (!navigator.clipboard || !navigator.clipboard.writeText) { fallback(); return; }
+		navigator.clipboard.writeText(text).then(() => shell.toast(done), fallback);
 	}
 
 	/* ---- ① 対象スキル ---- */
@@ -123,7 +140,7 @@
 			});
 		}
 
-		const star = (v) => (v === undefined ? h('span', { class: 'st n' }, '−') : v === null ? h('span', { class: 'st n' }, '?') : h('span', { class: 'st' }, h('i', {}, '★'.repeat(v)), '★'.repeat(3 - v)));
+		const star = (v) => (v === undefined ? h('span', { class: 'stars n' }, '−') : v === null ? h('span', { class: 'stars n' }, '?') : h('span', { class: 'stars' }, h('i', {}, '★'.repeat(v)), '★'.repeat(3 - v)));
 
 		function renderBoard(ks) {
 			let list = model.rows(ks).map((r) => Object.assign(r, { total: r.vals.reduce((a, v) => a + (typeof v === 'number' ? v : 0), 0), any: r.vals.some((v) => v !== undefined) }));
@@ -162,7 +179,7 @@
 			const o = model.outputs();
 			const labels = imp.labels();
 			kit.keyed(out, JSON.stringify([o, ks.length, model.melop(), model.score(), model.deckSets()]), () => {
-				out.append(h('span', { class: 'lab' }, '外へ出す'),
+				out.append.apply(out, [h('span', { class: 'lab' }, '外へ出す'),
 					kit.button('Deck (αテスト)に登録する', 'u-btn', deck, { disabled: !model.deckSets().length }),
 					kit.button(all.length <= 1 ? '★の数をコピー' : '★の数をコピー（' + all.length + '列）', 'u-btn', () => model.copyStars()),
 					o.melopA ? kit.button('めろっぷ用（' + imp.setLabel(0) + '）', 'u-btn', () => model.copyMelop(0)) : null,
@@ -171,8 +188,10 @@
 					kit.button('貼り付けデータ', 'u-btn', paste),
 					h('span', { class: 'sp' }),
 					kit.check('めろっぷ！拡張', model.melop(), (v) => model.setMelop(v)),
-					kit.check('スコア計算機拡張', model.score(), (v) => model.setScore(v)));
+					kit.check('スコア計算機拡張', model.score(), (v) => model.setScore(v))].filter(Boolean));
 			});
+			// 登録の結果（持ち主の切り替え・取り消し・失敗の知らせ）は今の画面の部品。結果があるときだけ見せる
+			sent.hidden = !(oldSent && oldSent.querySelector('.dads-band, .dads-fail'));
 			note.textContent = [o.melopNote, o.scoreNote].filter(Boolean).join('　');
 			const counts = model.counts(people());
 			kit.keyed(pp, JSON.stringify(counts), () => counts.forEach((c) => pp.append(h('div', { class: c.k < 3 ? 'pA' : 'pB' },

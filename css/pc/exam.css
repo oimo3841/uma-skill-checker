@@ -89,7 +89,7 @@
 .nm{overflow:hidden;white-space:nowrap}
 .nm.tight{letter-spacing:-.06em}
 .nm.tighter{font-size:10.5px}
-.st.n{color:var(--color-subink)}
+.stars.n{color:var(--color-subink)}
 .mk{display:inline-block;width:14px;font-style:normal;text-align:center}
 
 /* ===== 小窓の中身 ===== */
@@ -106,3 +106,14 @@
 .reg .scopeRemoved,.reg-removed{text-decoration:line-through;color:var(--color-short)}
 .reg em{font-style:normal;color:var(--color-subink);margin-left:auto;font-size:11px}
 .reg img{width:14px;height:14px}
+/* 撮る画面の絵 */
+.howto .shot{display:block;width:172px;max-width:100%;height:auto;margin:6px auto 0}
+.howto .shot .bg{fill:var(--color-surface);stroke:var(--color-line);stroke-width:4}
+.howto .shot .bar{fill:var(--effect-passive)}
+.howto .shot .face{fill:var(--color-sunken);stroke:var(--color-accent);stroke-width:12}
+.howto .shot .ln{fill:var(--color-line)}
+.howto .shot .blue{fill:var(--effect-heal)}
+.howto .shot .pink{fill:var(--effect-front)}
+.howto .shot .gray{fill:var(--color-band)}
+.howto .shot .star{fill:var(--color-accent)}
+.howto .shot .empty{fill:var(--color-surface)}
