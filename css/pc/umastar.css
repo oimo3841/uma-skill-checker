@@ -538,8 +538,7 @@
 .us .olist img{width:20px;height:20px}
 .us .ohelp{max-width:none}
 
-/* ===== 本育成・因子周回の領域 =====
- * data-zone … 1＝線だけ／2＝領域の地と見出し／3＝一覧の中のまとまりにも地 */
+/* ===== 本育成・因子周回の領域 ===== 線と、編成の行・見出し・親の行の地の色で分ける */
 .us .z-r,.us .gz-r,.zchip.z-r{--zl:var(--zone-own-line);--zb:var(--zone-own-bg);--zh:var(--zone-own-head);--zi:var(--zone-own-ink)}
 .us .z-f,.us .gz-f,.zchip.z-f,.us .u-shelf{--zl:var(--zone-factor-line);--zb:var(--zone-factor-bg);--zh:var(--zone-factor-head);--zi:var(--zone-factor-ink)}
 .zchip{display:inline-flex;align-items:center;gap:4px;flex:none;height:20px;padding:0 6px 0 5px;border:1px solid var(--zl);color:var(--zi);font-size:11px;font-weight:800;white-space:nowrap;background:var(--color-surface)}
@@ -562,18 +561,15 @@
 .us .zn{position:relative}
 .us .zn.z-f:before{content:"";position:absolute;left:-4px;top:0;bottom:0;width:2px;background:var(--zl)}
 .us .u-subhead.f{border-bottom-color:var(--zl)}
-.us[data-zone="1"] .lr{border-left-color:var(--zl)}
-.us[data-zone="2"] .lr,.us[data-zone="3"] .lr{background:var(--zb)}
-.us[data-zone="2"] .u-panelhead,.us[data-zone="3"] .u-panelhead{background:var(--zh)}
-.us[data-zone="2"] .u-shelf,.us[data-zone="3"] .u-shelf{background:var(--zb)}
-.us[data-zone="2"] .u-subhead.f,.us[data-zone="3"] .u-subhead.f,.us[data-zone="2"] #us-board .gz-f .u-phasehead,.us[data-zone="3"] #us-board .gz-f .u-phasehead{background:var(--zh)}
-.us[data-zone="2"] .u-subhead.o,.us[data-zone="3"] .u-subhead.o{background:var(--zh)}
+.us .lr{background:var(--zb)}
+.us .u-panelhead{background:var(--zh)}
+.us .u-shelf{background:var(--zb)}
+.us .u-subhead.f,.us #us-board .gz-f .u-phasehead{background:var(--zh)}
+.us .u-subhead.o{background:var(--zh)}
 .us .u-subhead.o{--zh:var(--zone-own-head)}
-.us[data-zone="3"] .zn.z-f,.us[data-zone="3"] .zn.z-r{background:var(--zb)}
-.us[data-zone="3"] .u-panelbody,.us[data-zone="3"] .u-panelfoot{background:var(--zb)}
 /* 組の候補は、いつも切れない行数だけ見せる */
 .us .u-shelf .u-pairs{padding-top:0;padding-bottom:0;scroll-snap-type:y mandatory;scroll-padding-top:20px}
 .us .u-pairs .u-pairshead{height:20px;margin-top:0;top:0}
 .us .u-pairs .u-pair{height:auto;flex:0 0 calc((100% - 20px)/3);scroll-snap-align:start}
-.us[data-zone="2"] .u-pairshead,.us[data-zone="3"] .u-pairshead{background:linear-gradient(var(--zb),var(--zb)),var(--paper-image) 0 0/var(--grid-size) var(--grid-size) fixed var(--color-page)}
+.us .u-pairshead{background:linear-gradient(var(--zb),var(--zb)),var(--paper-image) 0 0/var(--grid-size) var(--grid-size) fixed var(--color-page)}
 .us .u-gauge .gl.over{z-index:2;top:calc(var(--gauge-track-top) + var(--gauge-track-h)/2 - 8px);height:16px;padding:0 2px}
