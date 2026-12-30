@@ -5,6 +5,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
+import { closeNews } from './lib/news.mjs';
 
 const shots = (process.argv.find((a) => a.startsWith('--shots=')) || '').slice(8);
 const DIR = 'test-images/2026-09-15_5';
@@ -34,6 +35,7 @@ async function run(form) {
 	await p.waitForFunction(() => { try { return skillList.length > 0; } catch (e) { return false; } }, null, { timeout: 60000 });
 	const R = (q) => p.locator(sp ? '#sp-root' : '#pc-root').locator(q);
 	await R(sp ? '.sx-opt, .sx-t' : '.slot[data-slot="0"]').first().waitFor({ timeout: 60000 });
+	await closeNews(p);
 	await p.waitForTimeout(1500);
 	const F = form.toUpperCase() + ' ';
 	const shot = async (name) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await p.waitForTimeout(400); await p.screenshot({ path: path.join(shots, form + '-' + name + '.png') }); } };
@@ -63,14 +65,11 @@ async function run(form) {
 	await p.waitForFunction(() => document.querySelector('#stitch-result-content img') && !busyBtnId, null, { timeout: 180000 });
 	await p.waitForTimeout(1500);
 	if (sp && await R('#pop .x').count()) { await R('#pop .x').click(); await p.waitForTimeout(400); }
-	if (!sp) await p.locator('#pc-root').locator('.pc-top button:text-is("読み取る")').click().catch(() => {});
+	if (!sp) { await p.keyboard.press('Escape'); await p.waitForTimeout(400); await R('.pc-top button:text-is("読み取る")').click(); }
 	await p.waitForTimeout(500);
 	const dev = await p.evaluate(() => ({ lent: !!document.querySelector('#new-devlog-slot[data-pc-lent]'), log: document.getElementById('dev-log').textContent.length, pre: document.querySelectorAll('#debug-preview img, #debug-preview canvas').length }));
 	check(dev.lent && dev.log > 100 && dev.pre > 0, F + '画10 開発用ログと切り出しプレビューが中身つきで置かれる', dev);
 	const copy = p.locator('#new-devlog-slot button:has-text("ログをコピー")');
-	await shot('devlog0');
-	const why = await p.evaluate(() => { const b = document.querySelector('#new-devlog-slot button'); const out = []; for (let e = b; e; e = e.parentElement || (e.getRootNode && e.getRootNode().host)) { const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || e.offsetHeight === 0) out.push([e.id || e.className, c.display, c.visibility, e.offsetHeight]); } const a = b.assignedSlot; return { out: out.slice(0, 5), slot: !!document.getElementById('new-devlog-slot').assignedSlot }; });
-	if (!(await copy.isVisible())) console.log('devlog hidden', JSON.stringify(why));
 	await copy.scrollIntoViewIfNeeded();
 	check(await copy.isVisible() && await p.locator('#debug-preview').isVisible(), F + '画10 「ログをコピー」とプレビューが見える');
 	await shot('devlog');
@@ -79,7 +78,7 @@ async function run(form) {
 
 	/* 結果を開く */
 	if (sp) await R('[data-see]').click();
-	else await p.locator('#pc-root').locator('.pc-top button:text-is("結果")').click();
+	else await R('.pc-top button:text-is("結果")').click();
 	await p.waitForTimeout(600);
 
 	/* 結04 保存する名前（結06 スマホは共有に渡る） */
@@ -104,7 +103,7 @@ async function run(form) {
 		await R('button:text-is("拡大")').click();
 		await p.waitForTimeout(600);
 		const top = await p.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!e.closest('.stitch-zoom'); });
-		check(top, F + '結03 「拡大」で全画面の拡大が一番上に開く');
+		check(top, F + '結03 「拡大」で全画面の拡大が一番上に開く', await p.evaluate(() => { const z = document.querySelector('.stitch-zoom'); const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return { z: z && [getComputedStyle(z).zIndex, z.parentNode.tagName, z.offsetWidth], at: e && [e.tagName, e.id, e.className], host: getComputedStyle(UmaPc.shell.root.host).zIndex, style: !!document.getElementById('pc-lent-style') }; }));
 		const s0 = await p.locator('.stitch-zoom-stage').getAttribute('data-zoom-scale');
 		await p.locator('[data-zoom="in"]').click();
 		await p.waitForTimeout(300);

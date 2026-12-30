@@ -7,6 +7,8 @@
 	const imp = UmaPc.imp = UmaPc.imp || {};
 	const view = imp.view;
 	const h = view.h;
+	// 全画面の拡大（js/stitch-fit.js）は body の直下に出るので、枠の上に見せる
+	UmaPc.pageLayer('.stitch-zoom');
 
 	/* 借りた部品は、囲いの外のページの CSS が効いたまま。ここでは、新しい画面が自分で出す所を隠すだけ */
 	const LENT_CSS = [
@@ -14,8 +16,6 @@
 		'[data-pc-lent][slot][hidden]{display:none!important}',
 		'#stitch-name-wrap[data-pc-lent][slot]{padding:0!important;margin:8px 0!important}',
 		'#new-devlog-slot[data-pc-lent][slot] .max-h-80{max-height:40vh}',
-		/* 全画面の拡大は body に出るので、新しい画面の囲いより上へ */
-		'.stitch-zoom{z-index:2147483001!important}',
 		'[data-pc-lent="set"][slot] .upload-set-panel{background:none!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important}',
 		'[data-pc-lent="set"][slot] .upload-set-panel>:not(.video-cap-stage):not(.video-result){display:none!important}',
 		'[data-pc-lent="set"][slot] .video-result{margin:0 0 8px}',

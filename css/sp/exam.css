@@ -81,3 +81,8 @@
 .sx-res .spi-body .u-seg{display:flex;flex:none}
 .sx-res .spi-body .u-seg button{flex:1;min-height:36px;text-align:center;font-size:12px}
 .sx-res .spi-body .sx-cks .ck{min-height:36px}
+.sx-rt tr.grp td{font-weight:700;text-align:left;background:var(--color-band);border-left:3px solid var(--color-subink)}
+.sx-rt tr.fac td:first-child{background:var(--color-sunken);border-left:3px solid var(--color-subink)}
+/* めろっぷ用のコピー：親A＝青・親B＝赤の枠 */
+.sx-res .u-btn.mA.mA{border:2px solid var(--color-parent-a)}
+.sx-res .u-btn.mB.mB{border:2px solid var(--color-parent-b)}

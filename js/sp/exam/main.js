@@ -214,10 +214,13 @@
 				const anyAll = new Set(model.rows(all).filter((r) => r.vals.some(hit)).map((r) => r.name));
 				const key = (s) => s.normalize('NFKC').toLowerCase();
 				const show = rows.filter((r) => (!st.q || key(r.name).includes(key(st.q))) && (st.filter === 'all' || (st.filter === 'found' ? r.any : st.filter === 'miss' ? !anyAll.has(r.name) : !r.any)));
-				if (st.sort === 'total') show.sort((a, b) => b.total - a.total);
+				// レース因子・その他因子はスキルと分け、並べ替えても組は混ぜない
+				const order = { race: 0, skill: 1, other: 2 }, span = who.length > 1 ? who.length + 2 : 2;
+				if (st.sort === 'total') show.sort((a, b) => order[a.group] - order[b.group] || b.total - a.total);
+				const headOf = (r) => (r.group === 'race' ? 'レース因子' : r.group === 'other' ? 'その他因子' : show.some((x) => x.group === 'race') ? 'スキル' : '');
 				out.replaceChildren(h('table', { class: 'spi-t sx-rt' }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map((k, i) => h('th', {}, labels[k], h('small', {}, String(rows.filter((r) => hit(r.vals[i])).length)))), who.length > 1 ? h('th', {}, '計') : null)),
-					h('tbody', {}, show.map((r) => h('tr', {}, h('td', {}, h('i', { class: 'sx-mk k-' + (r.kind || '') }, r.kind && MARKS[r.kind] ? MARKS[r.kind][0] : ''), r.name),
-						r.vals.map((v) => h('td', { class: v === null ? 'q' : 's' + (v || 0) }, v === null ? '?' : v ? String(v) : '')), who.length > 1 ? h('td', { class: 'sum' }, r.any ? String(r.total) : '') : null)))));
+					h('tbody', {}, show.map((r, n) => [headOf(r) && (!n || show[n - 1].group !== r.group) ? h('tr', { class: 'grp' }, h('td', { colspan: span }, headOf(r))) : null, h('tr', { class: r.group === 'skill' ? '' : 'fac' }, h('td', {}, h('i', { class: 'sx-mk k-' + (r.kind || '') }, r.kind && MARKS[r.kind] ? MARKS[r.kind][0] : ''), r.name),
+						r.vals.map((v) => h('td', { class: v === null ? 'q' : 's' + (v || 0) }, v === null ? '?' : v ? String(v) : '')), who.length > 1 ? h('td', { class: 'sum' }, r.any ? String(r.total) : '') : null)]).flat().filter(Boolean))));
 				if (!show.length) out.append(h('p', { class: 'spi-none' }, '該当するスキルが見つかりません'));
 			};
 			const search = h('input', { class: 'u-input', type: 'search', placeholder: 'スキル名で絞り込む…', 'aria-label': 'スキル名で絞り込む', value: st.q, oninput: (e) => { st.q = e.target.value.trim(); draw(); } });
@@ -231,8 +234,8 @@
 				out,
 				h('div', { class: 'spi-two' },
 					kit.button(all.length <= 1 ? '★の数をコピー' : '★の数をコピー（' + all.length + '列）', 'u-btn', () => model.copyStars()),
-					o.melopA ? kit.button('めろっぷ用（' + imp.setLabel(0) + '）', 'u-btn', () => model.copyMelop(0)) : null,
-					o.melopB ? kit.button('めろっぷ用（' + imp.setLabel(1) + '）', 'u-btn', () => model.copyMelop(1)) : null,
+					o.melopA ? kit.button('めろっぷ用（' + imp.setLabel(0) + '）', 'u-btn mA', () => model.copyMelop(0)) : null,
+					o.melopB ? kit.button('めろっぷ用（' + imp.setLabel(1) + '）', 'u-btn mB', () => model.copyMelop(1)) : null,
 					o.score ? kit.button('スコア計算機用', 'u-btn', () => model.copyScore()) : null,
 					kit.button('貼り付けデータ', 'u-btn', paste)),
 				(o.melopNote || o.scoreNote) ? h('div', { class: 'spi-warn' }, [o.melopNote, o.scoreNote].filter(Boolean).join('　')) : null,
