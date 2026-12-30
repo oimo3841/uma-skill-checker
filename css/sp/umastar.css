@@ -67,8 +67,8 @@ label.us-view{height:32px;padding:0 7px;border:1px solid var(--color-line);backg
 .us-gh.p2{--gl:var(--phase-end);--gb:var(--phase-end-bg)}
 .us-gh.p3,.us-gh.px{--gl:var(--color-subink);--gb:var(--color-band)}
 .us-q{height:var(--us-rh);display:flex;min-width:0;border-bottom:1px solid var(--color-hairline)}
-.us-q.gold{background:var(--row-gold-bg)}
-.us-q.evo{background:linear-gradient(90deg,var(--row-gold-bg) 45%,var(--row-evo-bg))}
+.us-q.gold{background:var(--row-gold-bg);box-shadow:inset 3px 0 0 var(--row-gold-line)}
+.us-q.evo{background:linear-gradient(90deg,var(--row-gold-bg) 45%,var(--row-evo-bg));box-shadow:inset 3px 0 0 var(--row-evo-line)}
 .us-q.uq{background:linear-gradient(90deg,var(--row-unique-bg-1),var(--row-unique-bg-2),var(--row-unique-bg-3))}
 .dark .us-q.uq{background:linear-gradient(90deg,var(--row-unique-dark-bg-1),var(--row-unique-dark-bg-2),var(--row-unique-dark-bg-3))}
 .us-q.off b{text-decoration:line-through;color:var(--color-subink)}
@@ -175,3 +175,8 @@ label.us-view{height:32px;padding:0 7px;border:1px solid var(--color-line);backg
 .us-tabs{flex:none;padding:6px 10px 0;display:flex}
 .us-tabs .u-seg{flex:1}
 .us-tabs .u-seg button{flex:1;text-align:center}
+
+.us-note{margin:6px 0;font-size:12.5px;line-height:1.5}
+.us-q.t-heal .nm b,.us-sn.t-heal{color:var(--sp-name-heal)}
+.us-q.t-passive .nm b,.us-sn.t-passive{color:var(--sp-name-passive)}
+.us-q.t-debuff .nm b,.us-sn.t-debuff{color:var(--sp-name-debuff)}

@@ -351,6 +351,9 @@
 	--name-heal:#1c61ad; /* 回復スキルの名前の字 */
 	--name-passive:#1f7340; /* 緑スキルの名前の字 */
 	--name-debuff:#c91c16; /* デバフの名前の字 */
+	--sp-name-heal:#0b5fa5; /* スマホの UmaStar の名前の字（公開版と同じ色） */
+	--sp-name-passive:#1b7a3a;
+	--sp-name-debuff:#b3261e;
 	--row-gap:4px; /* スキルの行の間隔 */
 	--row-border-b:1px; /* スキルの行の下の線の太さ */
 	--row-pad-r:3px; /* スキルの行の右の余白 */
@@ -767,6 +770,9 @@
 	--name-heal:#8fc0ff; /* 回復スキルの名前の字 */
 	--name-passive:#7fd49c; /* 緑スキルの名前の字 */
 	--name-debuff:#ff7062; /* デバフの名前の字 */
+	--sp-name-heal:#5aa9ff;
+	--sp-name-passive:#5fd889;
+	--sp-name-debuff:#ff7f75;
 	--star-1:#332842; /* ★の濃さ 1 */
 	--star-2:#513b70; /* ★の濃さ 2〜3 */
 	--star-3:#7a52ab; /* ★の濃さ 4〜5 */

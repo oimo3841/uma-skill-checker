@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
+import { closeNews } from '../pc/lib/news.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
 
 const shots = (process.argv.find((a) => a.startsWith('--shots=')) || '').slice(8);
@@ -22,7 +23,7 @@ try {
 	page.on('pageerror', (e) => errors.push(e.stack || String(e)));
 	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 	const rest = (ms) => page.waitForTimeout(ms || 150);
-	const up = () => page.waitForFunction(() => window.UmaPc && UmaPc.shells.sp && UmaPc.shells.sp.root && UmaPc.shells.sp.root.querySelector('.us-stp button'), null, { timeout: 60000 });
+	const up = async () => { await page.waitForFunction(() => window.UmaPc && UmaPc.shells.sp && UmaPc.shells.sp.root && UmaPc.shells.sp.root.querySelector('.us-stp button'), null, { timeout: 60000 }); await closeNews(page); };
 	await page.goto(server.base + '/special.html', { waitUntil: 'load' });
 	await up();
 	await rest(500);

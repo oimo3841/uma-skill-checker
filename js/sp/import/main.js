@@ -37,7 +37,7 @@
 		await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/exam/solo.js'].concat(special ? ['js/pc/umastar/view.js', 'js/pc/umastar/model.js', 'js/pc/umastar/names.js'] : []));
 		const shell = o.shell, g = (n) => o.bridge.get(n), kit = UmaPc.imp.view, h = kit.h, model = UmaPc.imp.createModel(o.bridge), I = (n) => UmaPc.icon(n);
 		const icon = (el, name) => { el.insertAdjacentHTML('afterbegin', I(name)); return el; };
-		const st = { set: 0, tab: 'img', filter: 'all', q: '', adv: false, running: false, solo: '', woke: false, seen: new Set() };
+		const st = { set: 0, tab: 'img', filter: 'all', q: '', desc: '', adv: false, running: false, solo: '', woke: false, seen: new Set() };
 		const isVideo = () => model.mode() === 'video';
 
 		const head = h('div', { class: 'spi-h' }), slotHost = h('div', { class: 'spi-slots' }), extra = h('div', { class: 'spi-more' }), msg = h('div', { class: 'spi-msg', role: 'status' });
@@ -132,7 +132,19 @@
 		const settingsKey = () => (special ? JSON.stringify([g('stitchPartsShown')(), model.cols(), model.personsEffective(), g('noPlanMode')]) : '');
 		function advanced() {
 			const box = (id, label) => { const e = document.getElementById(id); return e ? kit.check(label, e.checked, (v) => { e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); }) : null; };
-			return [box('opt-devlog', '開発用ログ出力'), box('opt-preview', '切り出し画像のプレビュー')].filter(Boolean);
+			return [box('opt-devlog', '開発用ログ出力'), box('opt-preview', '切り出し画像のプレビュー'), special ? kit.button('誤認識の読み替え辞書', 'u-btn', dictionary) : null].filter(Boolean);
+		}
+		/** 読み替え辞書（中身と保存は今の画面と同じ） */
+		function dictionary() {
+			const d = o.bridge.dictionary;
+			shell.openPop('誤認識の読み替え辞書', (box) => {
+				const note = h('p', { class: 'spi-none', role: 'status' });
+				const show = () => { note.textContent = d.status || ''; note.classList.toggle('spi-warn', !!d.warn); };
+				const area = h('textarea', { class: 'u-input spi-dict', 'aria-label': '誤認識の読み替え辞書', placeholder: '読み間違い = 正しい名前', oninput: () => { d.set(area.value); show(); } });
+				area.value = d.text;
+				box.append(area, note, kit.button('クリア', 'u-btn', () => { d.set(''); area.value = ''; show(); }));
+				show();
+			});
 		}
 
 		async function run(only) {
@@ -197,8 +209,14 @@
 			}
 			body.append(h('button', { type: 'button', class: 'spi-pic', 'aria-label': '結合画像を拡大する', onclick: () => zoom(cur.src) }, h('img', { alt: '結合画像', src: cur.src })));
 			cur.warnings.forEach((w) => body.append(h('div', { class: 'spi-warn' }, w)));
-			const acts = h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click)));
-			body.append(acts, h('div', { class: 'spi-conf' }, h('b', {}, '結合画像の設定'), settings(), kit.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: model.stitchState() !== 'ready' })));
+			// 手で色を付ける（色を保存・前回の色も、今の画面の色を付ける画面の中にある）
+			const paint = document.querySelector('[data-stitch-block="' + cur.id + '"] .stitch-color-btn');
+			const acts = h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), paint ? kit.button('色を付ける', 'u-btn', () => o.bridge.openStitchColor(st.set)) : null, cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click)));
+			body.append(acts, saveName.node, h('div', { class: 'spi-conf' }, h('b', {}, '結合画像の設定'), settings(), kit.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: model.stitchState() !== 'ready' })));
+		}
+		function descOf(name) {
+			const d = window.UmaSkillDeckCore.screen.desc, id = g('deckSkillIdByName')()[name];
+			return (d && id && d.get(id)) || '説明がありません';
 		}
 		function tableTab(body) {
 			const who = model.readIndexes().filter((k) => Math.floor(k / 3) === st.set), labels = model.labels(), all = model.readIndexes();
@@ -208,7 +226,8 @@
 				const icon = effectIcons();
 				const show = L.filter((r) => (st.filter === 'all' || (st.filter === 'miss' ? !r.any : r.v.some(hit) === (st.filter === 'found'))) && (!st.q || r.name.includes(st.q)));
 				out.replaceChildren(h('table', { class: 'spi-t' }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map((k, i) => h('th', {}, labels[k], h('small', {}, String(L.filter((r) => hit(r.v[i])).length)))), h('th', {}, '計'))),
-					h('tbody', {}, show.map((r) => h('tr', {}, h('td', {}, h('span', { class: 'spi-nm' }, icon(r.name), h('span', {}, r.name))), r.v.map((v) => h('td', { class: v === null ? 'q' : 's' + (v || 0) }, v === null ? '?' : v ? String(v) : '')), h('td', { class: 'sum' }, r.v.some(hit) ? String(r.v.reduce((a, v) => a + (v || 0), 0)) : ''))))));
+					h('tbody', {}, show.map((r) => [h('tr', {}, h('td', {}, h('button', { type: 'button', class: 'spi-nm', 'aria-expanded': String(st.desc === r.name), onclick: () => { st.desc = st.desc === r.name ? '' : r.name; draw(); } }, icon(r.name), h('span', {}, r.name))), r.v.map((v) => h('td', { class: v === null ? 'q' : 's' + (v || 0) }, v === null ? '?' : v ? String(v) : '')), h('td', { class: 'sum' }, r.v.some(hit) ? String(r.v.reduce((a, v) => a + (v || 0), 0)) : '')),
+						st.desc === r.name ? h('tr', { class: 'spi-desc' }, h('td', { colspan: String(who.length + 2) }, descOf(r.name))) : null]).flat().filter(Boolean))));
 				if (!show.length) out.append(h('p', { class: 'spi-none' }, '該当するスキルが見つかりません'));
 			};
 			const note = stale();
@@ -252,12 +271,14 @@
 					g('sendSetToDeckAlpha')(st.set);
 				}, { 'data-deck': st.set }));
 			});
+			saveName.sync(res.main.contains(saveName.node));
 			res.sent.hidden = !document.querySelector('#deck-alpha-send-note .dads-band, #deck-alpha-send-note .dads-fail');
 		}
 		function closing() {
 			if (!res) return;
 			const r = res;
 			res = null;
+			saveName.sync(false);
 			videoSync();
 			if (r.back) r.back();
 			r.pop.classList.remove('spi-full');
@@ -286,6 +307,7 @@
 			videoSync();
 			if (st.solo) solo(st.solo, isVideo());
 			if (!root.isConnected) return;
+			dev.sync(true);
 			videoArrived(work);
 			drawInputs(work);
 			slots.update();
@@ -302,9 +324,16 @@
 			});
 			drawBar(busy, work);
 		}
+		// 保存するときの名前と開発用ログは、今の画面の欄を借りる
+		const saveName = kit.saveName(shell), dev = kit.devOutput(shell);
+		scroll.append(dev.node);
 		drawHead();
 		model.onChange(update);
+		// 色を付けたあとは、今の画面の結合画像が差し替わるので描き直す
+		const stitched = document.getElementById('stitch-result-content');
+		if (stitched) new MutationObserver(() => update()).observe(stitched, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
 		update();
+		if (special) window.UmaSkillDeckCore.screen.loadSkillDescriptions().catch(() => {});
 		return { update: update, openResult: openResult, any: () => model.anyImages(), el: root, icon: icon };
 	}
 

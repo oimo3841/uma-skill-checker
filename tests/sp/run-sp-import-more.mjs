@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
+import { closeNews } from '../pc/lib/news.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
 import { SYNTH85 } from '../visual/blocks-100.mjs';
 import { FACTOR } from '../visual/blocks-189.mjs';
@@ -37,6 +38,7 @@ async function open(isNew) {
 async function ready(page, isNew) {
 	await page.waitForFunction(() => { try { return !!deckRosterPanel && document.getElementById('deck-loading-note').classList.contains('hidden'); } catch (e) { return false; } }, null, { timeout: 60000 });
 	if (isNew) await page.waitForFunction(() => window.UmaPc && UmaPc.shells.sp && UmaPc.shells.sp.root && UmaPc.shells.sp.root.querySelector('.us-stp button'), null, { timeout: 60000 });
+	if (isNew) await closeNews(page);
 	else await page.evaluate(() => { if (uiNoticeOpen) closeUiNotice(); selectStepTab(2); });
 }
 const idle = async (p) => { await p.waitForTimeout(500); await p.waitForFunction(() => !busyBtnId && !stitchInProgress && !stitchRefreshBusy && !videoBusy && !(window.UmaSkillResult && UmaSkillResult.busy()) && !(window.UmaFactorSelectPanel && UmaFactorSelectPanel.busy()), null, { timeout: 200000, polling: 300 }); await p.waitForTimeout(800); };
