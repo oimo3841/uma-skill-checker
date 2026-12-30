@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30b';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30c';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -3564,8 +3564,11 @@
 		});
 		const groups = [];
 		Array.from(byChara.keys()).sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)).forEach(name => {
-			let opts = outsidePareto(byChara.get(name), canDom);
-			opts = foldEvents(opts, commonSrc.get(name) || [], 'chara');
+			// 2位以下（a.ranked）は、同じキャラクターの別のカードどうしで落とさない（上の順位で使ったカードの代わりになるものが消えるため）
+			const raw = byChara.get(name);
+			let opts = a.ranked
+				? [].concat.apply([], Array.from(new Set(raw.map(o => o.card))).map(id => foldEvents(raw.filter(o => o.card === id), commonSrc.get(name) || [], 'chara')))
+				: foldEvents(outsidePareto(raw, canDom), commonSrc.get(name) || [], 'chara');
 			opts = opts.filter(o => outsideMaskPop(o.m) > 0);
 			if (opts.length > 0) groups.push({ key: name, options: opts });
 		});
@@ -3600,6 +3603,8 @@
 			prob.reqBits = pop.pinIds.map(id => idx.get(id));
 			if (prob.reqBits.length > 0) prob.cons.req = outsideMaskOf(prob.reqBits, W);
 		}
+		// Pt の順: 白スキルの Pt の合計が大きい組を探す（金スキルは 0。合計の欄の Pt と同じ数え方）
+		if (a.sortBy === 'pt') prob.cons.weights = universe.map(id => { if (!pop.set.has(id)) return 0; const p = outsidePtOf([id]); return p.ok ? p.own : 0; });
 		return prob;
 	}
 
@@ -3980,7 +3985,22 @@
 		// ピンがあって、ピンを含む組が1つも見つからなかった（判定が打ち切りで、探索も見つけられなかった）ときは、含められないとして返す
 		if (!search.best && req) return outsidePinNoneResult(Object.assign({}, p, { pinNone: outsidePinCulprits(p.prob, p.K, p.prob.pins.ids, OUTSIDE_PIN_JUDGE_MS) }));
 		if (!search.best) return outsideAssemble(p.prob, [], p.K, { partial: search.partial, nodes: search.nodes, ms: search.ms, groups: search.groups, base: 0 });
-		return outsideWithPins(outsideAssemble(p.prob, search.best.picks.map(o => o.ref), p.K, Object.assign({}, search, { base: search.best.base || 0 })), p.prob);
+		const r = outsideWithPins(outsideAssemble(p.prob, search.best.picks.map(o => o.ref), p.K, Object.assign({}, search, { base: search.best.base || 0 })), p.prob);
+		r.picked = search.best.picks.map(o => o.card);   // 探索が選んだカード（枠を埋めるために足したものは入らない）。次の順位を探すときに使う
+		return r;
+	}
+	/**
+	 * 次の順位の組を探す。args は outsideSolve と同じで、prep は前の順位で使った組み立て（null なら組み立てる）。above は上の順位の picked の配列。
+	 * どの上の順位とも、選ぶカードが2枚以上違う組だけを探す。無ければ result は null
+	 */
+	const OUTSIDE_RANK_DEADLINE_MS = 5000;   // 条件が厳しく、遅い端末では 1.5 秒で終わらないことがある
+	async function outsideSolveNext(args, above, prep) {
+		const p = prep || outsidePrepare(Object.assign({}, args, { ranked: true }));
+		if (!p.prob.ok || p.pinNone) return { result: null, prep: p };
+		const cons = Object.assign({}, p.prob.cons, { avoid: above.map(ids => new Set(ids)), maxShare: Math.max(0, p.K - 2) });
+		const search = await outsideRunAsync(outsideEngine(p.prob.groups, p.prob.W, p.K, cons), typeof args.deadlineMs === 'number' ? args.deadlineMs : OUTSIDE_RANK_DEADLINE_MS, OUTSIDE_SLICE_MS);
+		const ok = search.best && search.best.picks.length > 0 && !search.infeasible;
+		return { result: ok ? outsideFinish(p, search) : null, prep: p };
 	}
 	/**
 	 * args.pinSkillIds … ピン（スキルID の配列・押した順）。あれば結果に pins（{ ids, restored, rejected: [{ skillId, reason }] }）・
@@ -14316,7 +14336,7 @@
 		const OUTSIDE_MSG_PIN_NG = '条件を満たすサポカの組がありません';   // 折り返さないように「組み合わせ」でなく「組」
 		// 入れ直せなかったピンの行の Pt の代わりの文字（理由ごと。added は普通の追加済みの行・gold／unknown は行を出さない）
 		const OUTSIDE_PIN_REASON_TEXT = { none: '組み合わせなし', taken: '本育成で取得', off: '本育成で不要', distance: '①の絞り込み不一致', style: '①の絞り込み不一致', surface: '①の絞り込み不一致', race: 'レース条件不一致' };
-		const outsideUi = { el: null, open: false, count: OUTSIDE_COUNT_DEFAULT, token: 0, computing: false, result: null, checked: new Set(), excludedOpen: false, opener: null, applied: '', appliedKey: RECOMMEND_NONE_KEY, appliedDist: [], appliedLegacy: [], pinNone: [], focusPin: null };
+		const outsideUi = { el: null, open: false, count: OUTSIDE_COUNT_DEFAULT, token: 0, computing: false, result: null, checked: new Set(), excludedOpen: false, opener: null, applied: '', appliedKey: RECOMMEND_NONE_KEY, appliedDist: [], appliedLegacy: [], pinNone: [], focusPin: null, sort: 'kinds', ranks: [], sel: 0, rankDone: true, focusSel: null };
 
 		/** いまの除外スキル: 距離の区分（key）の除外（recommendExcluded）と、このセットだけの除外（以前の保存値 roster.outsideSkillExcluded）。引けるIDだけ */
 		function outsideSkillState() {
@@ -14378,6 +14398,8 @@
 				if (!b || !el.contains(b)) return;
 				const act = b.dataset.usdAct;
 				if (act === 'outside-close') closeOutsideAdvisor();
+				else if (act === 'outside-sort') { if (outsideUi.sort !== b.dataset.sort) { outsideUi.sort = b.dataset.sort; outsideUi.focusSel = '[data-usd-act="outside-sort"][data-sort="' + outsideUi.sort + '"]'; outsideRun(); } }
+				else if (act === 'outside-rank') outsideSelectRank(+b.dataset.rank);
 				else if (act === 'outside-help') openPopover({ key: 'outside-help', title: 'オススメサポ', build: (body) => {
 					// 項目ごとに1つの p（見出しの行＋本文）。入れ物の textContent は2項目を続けた文
 					const box = infoEl('div', 'usd-out-help'); box.setAttribute('data-usd-el', 'outside-help-text');
@@ -14497,6 +14519,9 @@
 			outsideUi.applied = outsideSkillKey();
 			outsideUi.computing = true;
 			outsideUi.result = null;
+			outsideUi.ranks = [];
+			outsideUi.sel = 0;
+			outsideUi.rankDone = true;
 			// 計算に使った問題を持っておく（ピンの判定で使う）。計算中は空
 			outsideSetHeld(null);
 			renderOutside();
@@ -14516,10 +14541,11 @@
 			// それ以外（小窓の外の変更のあとに開いたときなど）は、そのピンを除いて計算し直し、行は最上段に「組み合わせなし」で残す（保存は残す）
 			let pins = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : null).skillPins;
 			const none = [];
+			const addedNow = skillIdsOf(currentTarget()) || [], sortBy = outsideUi.sort;
 			try {
 				for (;;) {
 					prepared = null;
-					r = await outsideSolve({ addedSkillIds: skillIdsOf(currentTarget()) || [], pinSkillIds: pins, onPrepared: (p) => { prepared = p; } });
+					r = await outsideSolve({ addedSkillIds: addedNow, pinSkillIds: pins, sortBy: sortBy, onPrepared: (p) => { prepared = p; } });
 					if (tok !== outsideUi.token || !outsideUi.open) return;
 					if (!(r && r.ok && r.pinInfeasible)) break;
 					if (ro.pressedPin && rosterOutsideSink) {
@@ -14541,7 +14567,82 @@
 			outsideUi.result = r;
 			outsideUi.pinNone = none;
 			outsideUi.checked = new Set(r && r.ok ? r.skills.filter(s => !s.added && none.indexOf(s.skillId) === -1).map(s => s.skillId) : []);
+			const ranked = !!(r && r.ok && r.picked && r.picked.length > 0);
+			outsideUi.ranks = ranked ? [r] : [];
+			outsideUi.rankDone = !ranked;
 			renderOutside();
+			if (ranked) outsideFillRanks(tok, { addedSkillIds: addedNow, pinSkillIds: pins, sortBy: sortBy });
+		}
+
+		/* ---- 順位表（1位の組のあとに、2位〜5位を1つずつ出す）---- */
+		const OUTSIDE_RANKS = 5;
+		async function outsideFillRanks(tok, args) {
+			let prep = null;
+			while (!outsideUi.rankDone) {
+				await new Promise(resolve => global.setTimeout(resolve, 0));
+				if (tok !== outsideUi.token || !outsideUi.open) return;
+				let next = null;
+				try { const x = await outsideSolveNext(args, outsideUi.ranks.map(x => x.picked), prep); prep = x.prep; next = x.result; }
+				catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] 順位の計算で例外', e); }
+				if (tok !== outsideUi.token || !outsideUi.open) return;
+				if (next) outsideUi.ranks.push(next);
+				outsideUi.rankDone = !next || outsideUi.ranks.length >= OUTSIDE_RANKS;
+				renderOutsideRank();
+			}
+		}
+		/** 順位を選ぶ。下のカード・スキルの一覧・「追加」が、その組になる。外してあるスキル（距離の区分の除外）はチェックしない */
+		function outsideSelectRank(i) {
+			const r = outsideUi.ranks[i];
+			if (!r || i === outsideUi.sel) return;
+			const off = new Set(outsideSkillState().dist);
+			outsideUi.sel = i;
+			outsideUi.result = r;
+			outsideUi.checked = new Set(r.skills.filter(s => !s.added && !off.has(s.skillId) && outsideUi.pinNone.indexOf(s.skillId) === -1).map(s => s.skillId));
+			if (outsideHeld) outsideHeld.result = r;
+			outsideUi.focusSel = '[data-usd-act="outside-rank"][data-rank="' + i + '"]';
+			renderOutside();
+		}
+		/** 順位表の中身: サポカが行、順位が列。全部の組に入るサポカは表の上にまとめる */
+		function outsideRankHtml() {
+			const ranks = outsideUi.ranks;
+			if (ranks.length === 0) return '';
+			const sets = ranks.map(r => (r.kindOrder || r.cards.map(c => c.cardId)));
+			const count = new Map();
+			sets.forEach(set => set.forEach(id => count.set(id, (count.get(id) || 0) + 1)));
+			const common = sets.length > 1 ? Array.from(count.keys()).filter(id => count.get(id) === sets.length) : [];
+			const rows = Array.from(count.keys()).filter(id => common.indexOf(id) === -1);
+			const charas = Array.from(count.keys()).map(id => (findCard(id) || {}).charaName);
+			const sel = outsideUi.sel, wait = outsideUi.rankDone ? 0 : OUTSIDE_RANKS - ranks.length;
+			const on = (i) => (i === sel ? ' is-on' : '');
+			const blank = wait > 0 ? '<td class="usd-rank-wait" colspan="' + wait + '"></td>' : '';
+			const cells = (fn) => sets.map((set, i) => '<td class="' + on(i).trim() + '">' + fn(set, i) + '</td>').join('') + blank;
+			const name = (id) => {
+				const card = findCard(id), n = cardTypeOrderOf(card), chara = card ? card.charaName : id;
+				const twice = charas.indexOf(chara) !== charas.lastIndexOf(chara);
+				return '<button type="button" class="usd-rank-name" data-usd-act="outside-card-info" data-card-id="' + esc(id) + '" aria-label="' + esc((card ? formatEntryLabel(card) : id) + 'の情報') + '">'
+					+ '<span class="usd-rank-ico">' + cardTypeIconHtml(n) + (card && card.rarity === 'SR' ? cardRarityIconHtml('SR') : '') + '</span>'
+					+ '<span class="usd-rank-chara">' + esc(chara) + (twice && card && card.title ? '<small>' + esc(card.title) + '</small>' : '') + '</span></button>';
+			};
+			const ptOf = (r) => { const p = outsidePtOf(r.skills.filter(s => !s.added).map(s => s.skillId)); return p.ok ? formatPtNumber(p.total) : '—'; };
+			return (common.length > 0 ? '<div class="usd-rank-common"><span>どの組にも</span>' + common.map(name).join('') + '</div>' : '')
+				+ '<table class="usd-rank-table"><colgroup><col class="usd-rank-c0">' + '<col>'.repeat(sets.length + wait) + '</colgroup><thead><tr><th></th>'
+				+ sets.map((_, i) => '<th class="' + on(i).trim() + '"><button type="button" data-usd-act="outside-rank" data-rank="' + i + '" aria-pressed="' + (i === sel ? 'true' : 'false') + '">' + (i + 1) + '位</button></th>').join('')
+				+ (wait > 0 ? '<th class="usd-rank-wait" colspan="' + wait + '">計算中…</th>' : '') + '</tr></thead><tbody>'
+				+ '<tr class="usd-rank-v"><th>種類</th>' + cells((_, i) => ranks[i].counts.kinds) + '</tr>'
+				+ '<tr class="usd-rank-v"><th>Pt</th>' + cells((_, i) => ptOf(ranks[i])) + '</tr>'
+				+ '<tr class="usd-rank-training"><th>トレーニング性能</th><td colspan="' + (sets.length + wait) + '">Coming Soon</td></tr>'
+				+ rows.map(id => '<tr class="usd-rank-card"><th>' + name(id) + '</th>' + cells(set => (set.indexOf(id) !== -1 ? '<i class="usd-rank-mark" data-type="' + (cardTypeOrderOf(findCard(id)) || 0) + '" role="img" aria-label="入る"></i>' : '')) + '</tr>').join('')
+				+ '</tbody></table>';
+		}
+		/** 順位表だけを描き直す（下の一覧の送りとフォーカスを動かさない） */
+		function renderOutsideRank() {
+			const box = outsideUi.el ? q(outsideUi.el, 'outside-rank') : null;
+			if (!box) return;
+			const at = global.document.activeElement;
+			const keep = at && box.contains(at) ? (at.dataset.rank !== undefined ? '[data-rank="' + at.dataset.rank + '"]' : at.dataset.cardId ? '[data-card-id="' + at.dataset.cardId + '"]' : null) : null;
+			box.innerHTML = outsideRankHtml();
+			const b = keep ? box.querySelector('button' + keep) : null;
+			if (b) focusNoScroll(b);
 		}
 
 		/* ---- ピン止めの画面（保存は roster.outsideOptions.skillPins・押した時点）---- */
@@ -14970,6 +15071,12 @@
 				+ optBtn('outside-types-open', 'outside-types-btn', '種類' + (tSum > 0 ? ' ' + tSum : ''), tSum > 0)
 				+ optBtn('outside-count-open', 'outside-count-btn', opt.count + '枚', false)
 				+ '</span></div>';
+			// 並び順と順位表。順位が無いとき（指定を満たせない・候補が無い）は出さない
+			if (outsideUi.computing || outsideUi.ranks.length > 0) {
+				const sortBtn = (v, label) => '<button type="button" class="usd-out-segbtn" data-usd-act="outside-sort" data-sort="' + v + '" aria-pressed="' + (outsideUi.sort === v ? 'true' : 'false') + '">' + label + '</button>';
+				h += '<div class="usd-rank-sort" role="group" aria-label="並び順">' + sortBtn('kinds', '種類数順') + sortBtn('pt', 'Pt順') + '</div>'
+					+ '<div class="usd-rank" data-usd-el="outside-rank">' + outsideRankHtml() + '</div>';
+			}
 			// 結果のカードが無いとき（指定を満たせない・候補が無い）は、カードの欄とチェックリストの高さを取らない（空白を出さない）
 			const bare = !outsideUi.computing && !(ok && r.cards.length > 0);
 			// カード（2列×3行）。種数の増分の大きい順
@@ -15093,6 +15200,11 @@
 				if (pb) focusNoScroll(pb);
 			}
 			updateOutsideFoot();
+			if (!outsideUi.computing && outsideUi.focusSel) {
+				const f = main.querySelector(outsideUi.focusSel);
+				outsideUi.focusSel = null;
+				if (f) focusNoScroll(f);
+			}
 			// 小窓の高さが変わったら、出ている知らせの位置も合わせる（計算のあとで小窓が短くなる場合）
 			if (outsideUi.open && toastLiftFn === outsideSyncToastLift) outsideSyncToastLift();
 		}
