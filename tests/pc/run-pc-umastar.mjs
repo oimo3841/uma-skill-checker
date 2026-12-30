@@ -1,5 +1,6 @@
 // UmaStar の新しい画面の通しの検査。使い方: node tests/pc/run-pc-umastar.mjs [--shots=出力フォルダ]
 // test:visual と同じロックを取る（同時に1本だけ）。編成5つの合計が今の画面と同じか、操作が今の画面に届くか、元に戻すが効くか、エラーが出ないかを見る。
+import { closeNews } from './lib/news.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -21,6 +22,7 @@ try {
 	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 	await page.goto(server.base + '/special.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 });
+	await closeNews(page);
 	const rest = (ms) => page.waitForTimeout(ms || 150);
 	const shot = async (name) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await rest(300); await page.screenshot({ path: path.join(shots, name + '.png') }); } };
 	const S = (q) => page.locator('#pc-root').locator(q);
@@ -236,7 +238,8 @@ try {
 	await page.evaluate(() => { const c = UmaSkillDeckCore; UmaPc.bridge.sets.ops.selectSet(c.getTemplates().find((t) => t.name === '検査1').templateId); });
 	await rest(400);
 	await click('[data-a="evo"]:not([disabled])');
-	await back('進化', () => click(`[data-a="evs"]${off}`));
+	const evoOff = `:is([data-a="evs"], [data-a="evb"])${off}`; // シナリオの進化は、2つ選ぶとほかが押せなくなる
+	await back('進化', () => S(evoOff).count().then((n) => click(n ? evoOff : '[data-a="evb"][aria-checked="true"]')));
 	await click('[data-a="close"]');
 	await page.evaluate(() => { const c = UmaSkillDeckCore, X = c.screen, u = c.getTrainingSources().trainingUmamusume.entries.find((x) => (X.resolve({ umaId: x.id }).umaChoices || []).length > 1); UmaPc.bridge.roster.ops.setUma(u.id); });
 	await rest(300);

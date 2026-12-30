@@ -5,6 +5,8 @@
 		starsFor: function () { return starsFor; },
 		resultSkillList: function () { return resultSkillList; },
 		deckSkillIdByName: function () { return deckSkillIdByName; },
+		skillFilterKey: function () { return skillFilterKey; },
+		pickSkillsetScreenshots: function () { return pickSkillsetScreenshots; },
 		copyToClipboard: function () { return copyToClipboard; },
 		runImageStitching: function () { return runImageStitching; },
 		STITCH_CHECK_KEYS: function () { return STITCH_CHECK_KEYS; },
