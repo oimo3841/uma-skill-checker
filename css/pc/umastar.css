@@ -715,6 +715,8 @@
 /* ===== サポカの順位表 ===== */
 .us .u-panel.wide{width:min(var(--panel-wide-w),56vw)}
 .us .rkb{flex:none;width:58px;flex-direction:column;justify-content:center;gap:2px;font-size:10.5px;line-height:1.2;text-align:center;white-space:nowrap;padding:0 2px}
+.us .u-btn.rkb{height:auto}
+.us .u-btn.rkb.src{color:var(--color-ink)}
 .us .rkb svg{width:16px;height:16px}
 .us .rk{--rk-row:26px;margin-bottom:6px;overflow-x:auto;overflow-y:hidden}
 .us .rk-t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12px}
@@ -735,12 +737,13 @@
 .us .rk-r>*{height:var(--rk-row);border-bottom:1px solid var(--color-line)}
 .us .rk-r:hover>*{background:var(--color-band)}
 .us .rk-r.on>*{background:var(--color-surface);border-top:1px solid var(--color-ink);border-bottom-color:var(--color-ink)}
-.us .rk-r th button{width:100%;height:100%;border:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.us .rk-r th button{width:100%;height:100%;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:center;cursor:pointer}
 .us .rk-r.on th button{background:var(--color-selected);color:var(--color-selected-ink)}
 .us .rk-r .n{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
 .us .rk-r .tr{font-size:9px;line-height:1.1;color:var(--color-subink)}
 .us .rk-m{display:inline-block;width:16px;height:16px;border:3px solid var(--rk-m,var(--color-subink));background:var(--rk-m,var(--color-subink));vertical-align:middle}
 .us .rk-m.all{background:none}
+@media(max-height:859px){.us .rk{--rk-row:22px}.us .rk-c{height:94px}.us .rk-c button{height:90px}.us .rk-c .nm b,.us .rk-c .nm small{max-height:66px}.us .rk-h th{height:24px}}
 .us .rk-m.t1{--rk-m:var(--type1-line)}.us .rk-m.t2{--rk-m:var(--type2-line)}.us .rk-m.t3{--rk-m:var(--type3-line)}.us .rk-m.t4{--rk-m:var(--type4-line)}.us .rk-m.t5{--rk-m:var(--type5-line)}.us .rk-m.t6{--rk-m:var(--type6-line)}
 .us .rk-wait td{color:var(--color-subink)}
 .us .rk-sum{flex:1;min-width:0;display:flex;gap:12px;align-items:baseline;font-size:13px}
