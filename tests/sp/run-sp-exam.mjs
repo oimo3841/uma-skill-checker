@@ -45,7 +45,7 @@ const target = (p) => p.evaluate(() => {
 	renderSkillCopyTextarea();
 	const s = targetListSummary();
 	return {
-		mode: targetScopeMode, sum: s.skills + targetListExtraNote(s), list: skillList.length,
+		mode: targetScopeMode, head: '対象スキル ' + s.skills + '種' + targetListExtraNote(s), sum: s.skills + targetListExtraNote(s), list: skillList.length,
 		counts: ['default', 'expanded', 'curated', 'efficiency'].map((v) => document.getElementById('scope-count-' + v).textContent),
 		rows: buildSkillRegistryRows(true).map((r) => [r.name, r.state, r.milli]),
 		copy: document.getElementById('skill-copy-textarea').value,
@@ -68,10 +68,12 @@ async function settingsPart() {
 		const a = await target(o.page), b = await target(n.page);
 		Object.keys(a).forEach((k) => { if (!eq(a[k], b[k])) check(false, `${name}：${k} が今の画面と同じ`, [a[k], b[k]]); });
 		check(eq(a, b), `${name}：対象スキルの数・一覧・コピーの文・保存が今の画面と同じ（${a.sum}）`);
-		check((await R('.sx-h h2').textContent()).includes(a.sum + '種') || (await R('.sx-h h2').textContent()).includes(a.sum), `${name}：見出しの数が同じ`, [await R('.sx-h h2').textContent(), a.sum]);
+		check(await R('.sx-h h2').textContent() === a.head, `${name}：見出しの数が同じ`, [await R('.sx-h h2').textContent(), a.head]);
 		return a;
 	};
 	const scope = async (v) => { await o.page.evaluate((v) => setTargetScopeMode(v), v); await R(`[data-scope="${v}"]`).click(); await o.page.waitForTimeout(600); };
+	// 「効率を指定」の種数は、新しい画面では開いたときに読む（PC版と同じ）。今の画面もそろえて読んでから比べる
+	await o.page.evaluate(() => loadEffData().then(() => renderTargetScopeControls()));
 	await same('開いたまま');
 	for (const v of ['expanded', 'curated', 'efficiency', 'default']) {
 		await scope(v);
@@ -134,7 +136,27 @@ async function settingsPart() {
 			await R('#pop .x').click();
 		}
 	}
+	/* 動画の入れ方・本育成結果・因子選択（部品は js/sp/import/）。どの大きさでも開けて、はみ出さない */
 	await n.page.emulateMedia({ colorScheme: 'light' });
+	for (const [w, h] of SIZES) {
+		await n.page.setViewportSize({ width: w, height: h });
+		await n.page.waitForTimeout(400);
+		await R('.spi-h .u-seg button').nth(1).click();
+		await n.page.waitForTimeout(600);
+		const f = await fits(n.page);
+		check(await R('[data-video="0"]').isVisible() && f.wide.length === 0 && f.barBottom <= f.h, `${w}×${h} 動画：「動画を選ぶ」が出て、はみ出さない（中で送る長さ ${f.rest}px）`, f);
+		await shot(n, `${w}x${h}-video`);
+		for (const [k, label] of [['result', '本育成結果'], ['select', '因子選択']]) {
+			await R(`[data-solo-open="${k}"]`).click();
+			await n.page.waitForTimeout(600);
+			check(await R('.spi-solo').isVisible() && (await fits(n.page)).wide.length === 0, `${w}×${h}：${label}の小窓が開いて、はみ出さない`);
+			await shot(n, `${w}x${h}-${k}`);
+			await R('#pop .x').click();
+			await n.page.waitForTimeout(300);
+		}
+		await R('.spi-h .u-seg button').nth(0).click();
+		await n.page.waitForTimeout(300);
+	}
 	await n.page.setViewportSize({ width: 360, height: 640 });
 	await n.page.waitForTimeout(400);
 	await R('[data-open="reg"]').click(); await shot(n, '360-reg');

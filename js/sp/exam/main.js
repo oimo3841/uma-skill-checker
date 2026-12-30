@@ -43,7 +43,7 @@
 		await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/exam/names.js', 'js/pc/exam/model.js']);
 		const shell = ctx.shell, bridge = ctx.bridge, g = (n) => bridge.get(n), kit = UmaPc.imp.view, h = kit.h;
 		const imp = UmaPc.imp.createModel(bridge), model = UmaPc.exam.createModel(bridge);
-		const st = { set: 0, tab: 'img', filter: 'all', q: '', sort: 'list', busy: false };
+		const st = { set: 0, tab: 'img', filter: 'all', q: '', sort: 'list', busy: false, asked: false };
 		let res = null;   // 開いている結果の小窓の置き場
 		model.loadCounts();
 		ctx.body.classList.add('sx');
@@ -261,14 +261,16 @@
 		const part = await UmaPc.spImport.create(ctx.body, { bridge: bridge, shell: shell, onChange: (s) => {
 			const done = st.busy && !s.busy;
 			st.busy = s.busy;
-			// 読み取りが終わったら結果を開く。部品の更新の途中なので、次の回に回す
-			if (done) setTimeout(() => {
+			// 下の段の読み取り・結合が終わったら結果を開く（動画の取り込みでは開かない）。部品の更新の途中なので、次の回に回す
+			if (done && st.asked) setTimeout(() => {
+				st.asked = false;
 				if (!ctx.body.clientWidth || imp.errorText() || !hasOutput()) return;
 				st.tab = 'img';
 				openResult();
 			}, 0);
 		} });
 		const root = part.el, scroll = root.querySelector('.spi-scroll');
+		root.addEventListener('click', (e) => { if (e.target.closest('[data-run]')) st.asked = true; }, true);
 		scroll.prepend(target);
 		scroll.insertBefore(kit.button('結合画像の設定・出力の形', 'u-btn sx-confbtn', openConf), root.querySelector('.spi-adv'));
 		root.insertBefore(see, root.querySelector('.spi-bar'));
