@@ -209,7 +209,7 @@
 			const st = V.STY.find((s) => s[0] === T.S.style), title = '脚質オススメ' + (st ? '：' + st[1] : '');
 			if (!p.plan) return { title: title, body: '<p class="lab">読み込み中…</p>' };
 			if (!p.plan.ok) return { title: title, body: `<p class="lab">${esc(p.plan.message)}</p>` };
-			return { title: title, body: p.plan.sections.map((s) => (s.rows.length ? `<div class="u-subtitle">${esc(s.label)}</div>${s.note ? `<p class="lab" style="white-space:normal;margin:0 0 4px">${esc(s.note)}</p>` : ''}${s.rows.map((r) => suggest(r.id, !r.gray && p.pick.has(r.id), r.gray, esc(r.gray ? r.reasonText : T.M.whereOf(tag(r.id))), 'spick')).join('')}` : '')).join('') || '<p class="lab">追加できるスキルはありません</p>', foot: `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn p" data-a="sadd"${p.pick.size ? '' : ' disabled'}>追加する</button>` };
+			return { title: title, body: p.plan.sections.map((s) => (s.rows.length ? `<div class="u-subtitle">${esc(s.label)}</div>${s.note ? `<p class="lab" style="white-space:normal;margin:0 0 4px">${esc(V.words(s.note))}</p>` : ''}${s.rows.map((r) => suggest(r.id, !r.gray && p.pick.has(r.id), r.gray, esc(r.gray ? V.words(r.reasonText) : T.M.whereOf(tag(r.id))), 'spick')).join('')}` : '')).join('') || '<p class="lab">追加できるスキルはありません</p>', foot: `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn p" data-a="sadd"${p.pick.size ? '' : ' disabled'}>追加する</button>` };
 		}
 		/** 貼り付けた文の読み取り。似た名前の候補は、利用者が選んだものだけを足す */
 		const pasteBlock = (id) => T.bridge.sets.ops.blockedReasonOf(id, 'paste');
