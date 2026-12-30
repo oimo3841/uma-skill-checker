@@ -1,5 +1,7 @@
 // UmaStar の新しい画面のサポカの順位表の検査。使い方: node tests/pc/run-pc-rank.mjs [--shots=出力フォルダ]
-// 同じ条件で、今の画面（後ろにある）の順位表と、順位ごとの組・種類・Pt、入れたあとの中身、元に戻す1回の結果が同じかを見る。
+// 同じ条件で、順位ごとの組・種類・Pt、入れたあとの中身、元に戻す1回の結果が、今の画面に順位表があった版と同じかを見る。
+// 今の画面の表はもう無いので、その版（0cf2ba2）で取っておいた値 rank-table-expected.json と比べる。取り直しは、その版の写しを UMA_TEST_ROOT に渡して --record。
+// data/ を変えて違ったら、差がデータの分だけかを見てから取り直す。
 // test:visual と同じロックを取る（同時に1本だけ）。
 import { closeNews } from './lib/news.mjs';
 import fs from 'node:fs';
@@ -13,6 +15,9 @@ const lock = acquireLock('tests/pc/run-pc-rank.mjs');
 if (!lock.ok) { console.error('ほかの画面の検査が動いています: ' + describeHolder(lock.holder)); process.exit(2); }
 let ok = 0, ng = 0;
 const check = (c, name, detail) => { if (c === true) { ok++; console.log('[OK] ' + name); } else { ng++; console.log('[NG] ' + name + (detail === undefined ? '' : ' … ' + JSON.stringify(detail).slice(0, 700))); } };
+const FILE = new URL('./rank-table-expected.json', import.meta.url), record = process.argv.includes('--record');
+const saved = record ? { race: null, steps: [] } : JSON.parse(fs.readFileSync(FILE, 'utf8'));
+let step = 0;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const server = await startServer();
 const browser = await chromium.launch();
@@ -45,8 +50,24 @@ try {
 			rows: [...t.querySelectorAll('.rk-r')].map((r) => { const n = [...r.querySelectorAll('.n')].map((d) => Number(d.textContent.replace(/,/g, ''))); return [n[0], n[1], [...r.querySelectorAll('.rk-m')].map((m) => m.dataset.card).sort().join()]; }) };
 	});
 	const ready = async () => { let t = null; for (let i = 0; i < 400; i++) { t = await read(); if (t && t.done && t.rows.length) return t; await rest(100); } return t; };
-	/** 今の画面の小窓の表。press があれば、その順位を選んで入れる */
-	const old = (kind, sort, press) => page.evaluate(async ([k, s, n]) => {
+	/** 今の画面の小窓の表（--record のときだけ、実物を読んで取っておく） */
+	const old = async (kind, sort) => {
+		if (!record) return saved.steps[step++];
+		const v = await popup(kind, sort);
+		saved.steps.push(v);
+		return v;
+	};
+	/** 今の画面の小窓で、その順位を入れたあとの中身。--record のときは実際に入れる（reset で戻す） */
+	const oldApplied = async (kind, sort, press, reset) => {
+		if (!record) return saved.steps[step++];
+		await popup(kind, sort, press);
+		await rest(400);
+		const v = await state();
+		saved.steps.push(v);
+		if (reset) await undo();
+		return v;
+	};
+	const popup = (kind, sort, press) => page.evaluate(async ([k, s, n]) => {
 		const wait = async (f) => { const t = Date.now(); while (!f()) { if (Date.now() - t > 120000) throw new Error('順位表が終わらない'); await new Promise((r) => setTimeout(r, 50)); } };
 		const at = `[data-usd-el="${k === 'set' ? 'setpick-modal' : 'outside-modal'}"]`, q = (x) => document.querySelector(at + ' ' + x), num = (d) => Number(d.textContent.replace(/,/g, ''));
 		document.querySelector(`[data-usd-act="${k === 'set' ? 'pick-set' : 'outside-open'}"]`).click();
@@ -68,12 +89,15 @@ try {
 	/* ---- 入口 ---- */
 	check(await S('#us-lu [data-a="rk"].p').isVisible(), '編成が空のとき、編成の行に「オススメの組」が出る');
 	await shot('empty');
-	const setup = () => page.evaluate(() => {
+	// レースは日がたつと一覧から消えるので、取っておいた物を使う
+	const setup = () => page.evaluate((race) => {
 		const c = UmaSkillDeckCore, B = UmaPc.bridge, src = c.getTrainingSources(), races = c.getUpcomingRaces().filter((x) => x.selectable !== false);
-		c.outside.setRace(races[0]);
+		race = race || races[0];
+		c.outside.setRace(race);
 		B.roster.ops.setFilter('style', 'senko');
 		B.roster.ops.setUma(src.trainingUmamusume.entries.slice().sort((a, b) => b.releaseOrder - a.releaseOrder)[3].id);
-	});
+		return race;
+	}, saved.race).then((r) => { saved.race = r; });
 
 	/* ---- 本育成 ---- */
 	for (const cond of ['空の編成', '育成ウマ娘とレースのある編成']) {
@@ -108,9 +132,11 @@ try {
 	await shot('set-applied');
 	await undo();
 	check(await state() === before, '元に戻す1回で、入れる前と同じになる');
-	await old('set', 'kinds', 2);
-	await rest(400);
-	check(await state() === mine, '今の画面で同じ順位を入れたときと、サポカも選択肢も同じ');
+	check(await oldApplied('set', 'kinds', 2) === mine, '今の画面で同じ順位を入れたときと、サポカも選択肢も同じ');
+	if (!record) {   // 因子周回は、この組を入れた状態から見る
+		await click('#us-lu [data-a="rk"]'); await ready(); await click('.rk-r[data-v="2"] th button'); await click('[data-a="rk-apply"]'); await rest(400);
+		check(await state() === mine, '同じ順位をもう一度入れると、同じ中身になる');
+	}
 
 	/* ---- 因子周回（本育成はいま入れた組のまま） ---- */
 	await click('[data-a="out"]');
@@ -133,10 +159,8 @@ try {
 	check(f1 !== f0 && await undos() === u0 + 1, '追加：選んだ順位のスキルとサポカが入り、「元に戻す」は1回ぶん');
 	await undo();
 	check(await state() === f0, '追加も、元に戻す1回で戻る');
-	await old('factor', 'kinds', 1);
-	await rest(400);
-	check(await state() === f1, '今の画面で同じ順位を足したときと、スキルもサポカも同じ', [f1, await state()]);
-	await undo();
+	const g1 = await oldApplied('factor', 'kinds', 1, true);
+	check(g1 === f1, '今の画面で同じ順位を足したときと、スキルもサポカも同じ', [f1, g1]);
 
 	/* ---- 因子周回の条件を変える ---- */
 	await click('[data-a="out"]');
@@ -201,6 +225,8 @@ try {
 		}
 	}
 	check(errors.length === 0, 'エラーが出ない', errors);
+	if (record && !ng) fs.writeFileSync(FILE, JSON.stringify(saved, null, '\t') + '\n');
+	else if (!record) check(step === saved.steps.length, '取っておいた値を全部使った', [step, saved.steps.length]);
 } catch (e) { ng++; console.log('[NG] 途中で止まった … ' + (e.stack || e)); } finally {
 	clearTimeout(limit);
 	await browser.close();
