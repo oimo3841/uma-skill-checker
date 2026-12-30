@@ -6,7 +6,7 @@
 	V.makePanel = function (T) {
 		const N = {}, tag = (id) => T.M.tagOf(id), oneLine = (id) => esc(((T.X.desc && T.X.desc.get(id)) || '').replace(/\n/g, ' '));
 		const chip = (a, v, on, body) => `<button type="button" class="u-chip" data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${body}</button>`;
-		const frame = (o, z, t) => `<div class="u-panel u-paper z-${z}${t === 'par' || t === 'pdet' ? ' low' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${V.zoneChip(z)}<h2>${o.mark || ''} ${esc(o.title)}</h2><button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
+		const frame = (o, z, t) => `<div class="u-panel u-paper z-${z}${t === 'par' || t === 'pdet' ? ' low' : ''}${o.wide ? ' wide' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${V.zoneChip(z)}<h2>${o.mark || ''} ${esc(o.title)}</h2><button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
 		const lv = (s) => esc(s.name || T.nameOf(s.skillId)) + (s.hintLevel != null ? ' Lv' + s.hintLevel : '');
 		const skills = (L) => (L || []).map(lv).join('・') || '（スキルなし）';
 		const evName = (e) => esc(e.eventName || e.name || (e.kind === 'event' ? '連続イベント ' + (e.step || '') : e.kind === 'commonEvent' ? '共通イベント' : 'イベント')) + (e.when ? `<small>（${esc(e.when)}）</small>` : '');
@@ -34,7 +34,8 @@
 			},
 			add: () => ({ title: 'スキルを足す', body: `<input class="u-input" id="us-q" data-c="q" placeholder="スキル名で検索" value="${esc(T.U.q)}"><div class="u-chips">${V.PHN.map((n, i) => chip('flt', 'p' + i, T.U.flt === 'p' + i, n)).join('')}${V.EFO.map((e) => chip('flt', e, T.U.flt === e, V.eg(e) + V.EFN[e])).join('')}</div><div id="us-list"></div>`, foot: `<button type="button" class="u-btn s" data-a="impset">${I('camera')}スクショで追加</button><button type="button" class="u-btn s" data-a="paste">リストを貼り付け</button>` }),
 			paste: (p) => ({ title: 'リストを貼り付けて追加', body: `<textarea class="u-input" id="us-ptx" style="height:var(--input-paste-h);padding:var(--input-paste-pad)" placeholder="スキル名を1行に1つ">${esc(p.text || '')}</textarea>${p.rows ? pasteRows(p) : ''}`, foot: p.rows ? `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn" data-a="pastechk">読み直す</button><button type="button" class="u-btn p" data-a="pasteok"${p.pick.size ? '' : ' disabled'}>追加する</button>` : '<button type="button" class="u-btn p" data-a="pastechk">確かめる</button>' }),
-			sty: (p) => styPanel(p), out: (p) => ({ title: 'オススメサポ', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot }),
+			sty: (p) => styPanel(p), out: (p) => ({ title: 'オススメサポ', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: true }),
+			rk: (p) => ({ title: 'オススメの組', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: true }),
 			ncl: (p) => {
 				const D = T.D, L = p.v === 'maybe' ? D.maybe : p.v === 'bad' ? D.bad : D.rows.filter((r) => r.off).map((r) => r.id);
 				return { title: { maybe: 'イベントの選び方しだい', bad: 'このレースで効かない', offl: '取得しない' }[p.v], body: L.map((id) => `<div class="u-listitem"><span class="tx"><b>${esc(tag(id).n)}</b><small>${oneLine(id)}</small></span>${p.v === 'offl' ? `<button type="button" class="u-btn s" data-a="off" data-v="${id}">取得する</button>` : ''}</div>`).join('') || 'なし', foot: p.v === 'offl' && L.length ? '<button type="button" class="u-btn s" data-a="offall">すべて取得に戻す</button>' : '' };

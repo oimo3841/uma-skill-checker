@@ -28,7 +28,7 @@
 	/** 本育成（r）・因子周回（f）のどちらのものかの札と、右の欄の持ち主 */
 	V.zoneName = { r: '本育成', f: '因子周回' };
 	V.zoneChip = (z) => (z ? `<span class="zchip z-${z}">${V.zoneName[z]}</span>` : '');
-	V.zoneOf = (p) => (!p ? '' : ['uma', 'card', 'mem', 'evo', 'ncl'].includes(p.t) ? 'r' : 'f');
+	V.zoneOf = (p) => (!p ? '' : ['uma', 'card', 'mem', 'evo', 'ncl', 'rk'].includes(p.t) ? 'r' : 'f');
 
 	V.makeView = function (T) {
 		const View = {}, fmt = V.fmt, eg = V.eg;
@@ -107,6 +107,7 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 			T.$('#us-lu').innerHTML = `<div class="lr lr1 z-r"><div class="lh u-linehead"><h2>本育成<button type="button" class="u-btn s q rs4" data-a="reset" aria-label="リセット" title="リセット">${I('reset')}</button></h2><div class="x">${fmt(D.rTot)}<small> Pt ${D.rKinds}種</small></div></div>
 <button type="button" class="u-card k0 ${u ? '' : 'e'} ${sel(0)}" style="flex:var(--card-uma-ratio) 1 0" data-a="uma" data-mem="0">${u ? `<span class="row">${V.badge(T, 0)}<span class="t" style="flex:1">[${esc(u.title)}]</span></span><span class="n"><i>${esc(u.charaName)}</i></span>${foot(0)}${bang(0)}` : '育成ウマ娘を選ぶ'}</button>
 <div style="display:flex;flex-direction:column;gap:3px;flex:none"><button type="button" class="u-btn s${at('evo')}" data-a="evo"${evAny ? '' : ' disabled'} style="flex:1;border-color:var(--card-evo-line)">進化 ${evn}／${c4 ? c4.max : 4}</button><button type="button" class="u-btn s" data-a="umalv" style="flex:1" title="初期・覚醒スキルのヒントLv${S.umaLv}">覚醒Lv${S.umaLv === 5 ? 7 : 5}</button></div>
+<button type="button" class="u-btn s rkb${S.cards.some(Boolean) ? '' : ' p'}${at('rk')}" data-a="rk">${I('spark')}<span>オススメ<br>の組</span></button>
 ${S.cards.map((id, i) => { const c = id && T.card(id); return c ? `<button type="button" class="u-card k${T.M.typ(c)} ${sel(i + 1)}" data-a="card" data-v="${i}" data-mem="${i + 1}"><span class="row">${V.badge(T, i + 1)}${V.typeImg(c.typeOrder)}</span><span class="t">[${esc(c.title)}]</span><span class="n"><i>${esc(c.charaName)}</i></span>${foot(i + 1)}${bang(i + 1)}</button>` : `<button type="button" class="u-card e ${sel(i + 1)}" data-a="card" data-v="${i}">サポカを選ぶ</button>`; }).join('')}
 ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex:var(--card-scenario-ratio) 1 0" data-a="mem" data-mem="scenario"><span class="row">${V.badge(T, 'scenario')}<span class="t" style="flex:1">シナリオ</span></span><span class="n"><i>${esc(scen.shortLabel || scen.label || '')}</i></span>${foot('scenario')}${bang('scenario')}</button>` : ''}</div>
 <div class="lr lr2 z-f"><div class="lh u-linehead f"><h2>因子周回</h2><div class="x">${fmt(D.fTot)}<small> Pt ${D.fKinds}種</small></div></div>
@@ -218,7 +219,7 @@ ${scen ? `<button type="button" class="u-card k7 ${sel('scenario')}" style="flex
 		}
 		View.board = function () {
 			const el = T.$('#us-board'), S = T.S, keep = el.scrollTop;
-			if (!S.uma && !S.cards.some(Boolean) && !S.plan.length) { el.innerHTML = '<div class="u-empty"><span>育成ウマ娘とサポカを選ぶと、スキルが出ます。</span><button type="button" class="u-btn p" data-a="uma">育成ウマ娘を選ぶ</button></div>'; return; }
+			if (!S.uma && !S.cards.some(Boolean) && !S.plan.length) { el.innerHTML = '<div class="u-empty"><span>育成ウマ娘とサポカを選ぶと、スキルが出ます。</span><button type="button" class="u-btn p" data-a="rk">オススメの組</button><button type="button" class="u-btn" data-a="uma">育成ウマ娘を選ぶ</button></div>'; return; }
 			el.classList.remove('dense');
 			T.body.style.removeProperty('--board-col-min-w');
 			let over = boardOnce();

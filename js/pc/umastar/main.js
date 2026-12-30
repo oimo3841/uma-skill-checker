@@ -5,7 +5,7 @@
 	'use strict';
 	const UmaPc = window.UmaPc;
 	const T = { U: { panel: null, fx: null, q: '', type: 0, flt: null, lim: 40, own: 'all', sort: 'cov', miss: false, hs: 'def' }, P: [], pState: 'load', stamp: 0 };
-	let A = null, Out = null, timer = 0, stale = true, mounted = null;
+	let A = null, Out = null, Rank = null, timer = 0, stale = true, mounted = null;
 	const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; paint(); }, 0); };
 
 	/* ---- 材料を集めて計算する ---- */
@@ -26,6 +26,7 @@
 	function paint() {
 		if (!mounted || !T.body.isConnected || !T.body.clientWidth) { stale = true; return; }
 		if (stale) calc();
+		Rank.watch(); Out.watch();
 		const wide = !!T.U.panel, was = !!T.$('#us-pan').firstChild;
 		T.View.top(); T.View.pt(); T.View.lineup(); T.Panel.draw(); T.View.board(); T.Par.shelf();
 		if (wide !== was) T.View.placeGauge();
@@ -166,7 +167,7 @@
 
 	UmaPc.screen('umastar', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/outside.js', 'js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/exam/solo.js', 'js/pc/umastar/names.js', 'js/pc/umastar/capture.js']);
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/rank.js', 'js/pc/umastar/outside.js', 'js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/exam/solo.js', 'js/pc/umastar/names.js', 'js/pc/umastar/capture.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell, W = V();
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, top: ctx.top, body: ctx.body, root: sh.root, $: (q) => ctx.body.querySelector(q), $$: (q) => [...ctx.body.querySelectorAll(q)] });
 			ctx.top.classList.add('us');
@@ -187,8 +188,8 @@
 			/** 因子周回に足した知らせに、どちらに足したかの札を付ける */
 			T.added = () => { const t = sh.root.querySelector('#toast'); if (!t.hidden && !t.querySelector('.zchip')) t.insertAdjacentHTML('afterbegin', W.zoneChip('f')); };
 			T.U.own = UmaPc.prefs.get('umastar.own', 'all'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
-			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T); T.Cap = W.makeCapture(T, sh);
-			A = Object.assign(actions(ctx), Out.A);
+			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: true }); Rank = W.makeRank(T, Out.cardPop); T.Cap = W.makeCapture(T, sh);
+			A = Object.assign(actions(ctx), Out.A, Rank.A);
 			wire(ctx.top); wire(ctx.body); hover(ctx.body);
 			sh.onKey((e) => {
 				if (sh.current() !== 'umastar') return false;
