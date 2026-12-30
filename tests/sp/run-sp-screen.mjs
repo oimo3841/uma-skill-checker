@@ -177,7 +177,8 @@ try {
 	for (const [w, h] of [[390, 844], [360, 640], [844, 390], [320, 568]]) {
 		await page.setViewportSize({ width: w, height: h });
 		await wait(page, 150);
-		const r = await page.evaluate(() => { const s = UmaPc.shells.sp; s.openPop('長い中身', (b) => { b.innerHTML = '<p>行</p>'.repeat(80); }); s.toast('スキルを12つ足しました。すでに入っているスキルは足していません', { action: '元に戻す', onAction() {} }); const t = s.root.querySelector('#toast').getBoundingClientRect(), p = s.root.querySelector('#pop').getBoundingClientRect(); return [t.top, t.bottom, p.top, t.left, innerWidth - t.right]; });
+		const r = await page.evaluate(() => { const s = UmaPc.shells.sp; s.openPop('長い中身', (b) => { b.innerHTML = '<p>行</p>'.repeat(80); }); s.toast('スキルを12つ足しました。すでに入っているスキルは足していません', { action: '元に戻す', onAction() {} }); const t = s.root.querySelector('#toast').getBoundingClientRect(), p = s.root.querySelector('#pop').getBoundingClientRect(); return [t.top, t.bottom, p.top, t.left, innerWidth - t.right, s.root.querySelector('#toast button').getClientRects().length === 1 && [...s.root.querySelectorAll('#toast button')].every((b) => { const g = document.createRange(); g.selectNodeContents(b); const q = g.getBoundingClientRect(), o = b.getBoundingClientRect(); return q.top >= o.top && q.bottom <= o.bottom && q.left >= o.left && q.right <= o.right; })]; });
+		check(r[5], `${w}×${h}：知らせの「元に戻す」の字が、ボタンからはみ出さない`, r);
 		check(r[0] >= 0 && r[1] <= r[2] && r[3] >= 0 && r[4] >= 0, `${w}×${h}：小窓が開いているあいだの知らせが、小窓に重ならない`, r);
 		if (w === 390) await shot(page, 'UmaStar-390-toast');
 	}
@@ -208,9 +209,12 @@ try {
 	const swipe = async (x0, x1, y = 400, dy = 0) => {
 		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
 		for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 12, y: y + dy * i / 12 }] }); await wait(page, 16); }
+		await wait(page, 400);   // 止めずに離すと、画面なしの Chromium はめくりの途中で止まったままになることがある
 		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-		await wait(page, 900);
+		await settle();
 	};
+	// めくりが止まるまで待つ（400ms 動かなければ止まったとみなす。長くても5秒）
+	const settle = () => page.evaluate(() => new Promise((r) => { const t0 = performance.now(); let x = -1, t = t0; const f = () => { const n = performance.now(); if (__p.el.scrollLeft !== x) { x = __p.el.scrollLeft; t = n; } if (n - t > 400 || n - t0 > 5000) r(); else setTimeout(f, 30); }; f(); }));
 	const at = () => page.evaluate(() => [__p.index(), Math.round(__p.el.scrollLeft / __p.el.clientWidth), history.length].join());
 	const h0 = (await page.evaluate(() => history.length));
 	check(await at() === '0,0,' + h0, '横めくり：はじめは1ページめ');
@@ -226,7 +230,7 @@ try {
 	check(await at() === '2,2,' + h0, '入れ直しても、見ていた先頭のもの（s10）があるページに戻る', await at());
 	await page.setViewportSize({ width: 768, height: 1024 }); await wait(page, 300);
 	check(await at() === '2,2,' + h0, '幅が変わっても、同じページのまま', await at());
-	await page.evaluate(() => __p.step(1)); await wait(page, 900); const s1 = await at(); await page.evaluate(() => __p.go(99)); await wait(page, 900);
+	await page.evaluate(() => __p.step(1)); await settle(); const s1 = await at(); await page.evaluate(() => __p.go(99)); await settle();
 	check(s1 === '3,3,' + h0 && await at() === '7,7,' + h0, 'ボタンの step・go でめくれ、終わりで止まる', [s1, await at()]);
 	check(errors.length === 0, '枠の操作でエラー0', errors);
 	await ctx.close();

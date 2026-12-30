@@ -77,6 +77,11 @@
 	--rail-hover-bg:rgba(255,255,255,.12); /* 左の列のボタン（載せたとき）の背景 */
 	--rail-icon-w:20px; /* 左の列のアイコンの幅 */
 	--rail-icon-h:20px; /* 左の列のアイコンの高さ */
+	--rail-line-w:40px; /* ツールとページのボタンの間の線の長さ */
+	--rail-line-gap:4px; /* 同じ線の上下の余白 */
+	--rail-page-radius:6px; /* ページのボタンの角 */
+	--rail-mark-size:8px; /* ページのボタンの「β」の字の大きさ */
+	--rail-off-color:#a9a9a9; /* 押せないページのボタンの字と線 */
 	/* ## 上の行 */
 	--topbar-gap:8px; /* 上の行の間隔 */
 	--topbar-pad:14px; /* 上の行の余白 */
@@ -1052,8 +1057,8 @@
 	--zone-own-head:rgba(236,220,180,.13);
 	--zone-own-ink:#ece7dc;
 	--zone-factor-line:#a886e0;
-	--zone-factor-bg:rgba(168,134,224,.10);
-	--zone-factor-head:rgba(168,134,224,.22);
+	--zone-factor-bg:rgba(168,134,224,.17);
+	--zone-factor-head:rgba(168,134,224,.28);
 	--zone-factor-ink:#d3bdf5;
 	--tm-bg:#103620;
 	--tm-own-ink:#103620;
