@@ -12,7 +12,7 @@
 		select: { wrap: 'fsel-wrap', p: 'fs', api: () => window.UmaFactorSelectPanel }
 	};
 
-	/** parts = { slots, frame, out, side }（置き場の要素）。update(what, video) を返す。what が 'list' のときは全部しまう */
+	/** parts = { slots, frame, out, side, foot }（置き場の要素）。update(what, video) を返す。what が 'list' のときは全部しまう */
 	exam.solo = function (parts, imp, shell) {
 		const kit = UmaPc.imp.view, h = kit.h;
 		const lender = kit.lender(shell);
@@ -32,7 +32,8 @@
 		parts.frame.append(screen);
 		const toggles = kit.videoToggles(opts, imp);
 		parts.out.append(schematic, lent);
-		parts.side.append(conf, run);
+		parts.side.append(conf);
+		parts.foot.append(run);
 
 		/* 枠に画像を落とす・押して選ぶ */
 		const pick = () => { const input = q(what === 'result' ? '[data-sr-input]' : '[data-fs-images]'); if (input && !busy()) input.click(); };
