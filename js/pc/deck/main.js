@@ -188,7 +188,7 @@
 		T.body.querySelectorAll('#d-cands .d-cr:not(.two) .pn').forEach((b) => {
 			const s = b.querySelector(':scope > small');
 			if (!s) return;
-			s.hidden = false; b.title = b.textContent.trim();
+			s.hidden = false; b.title = b.querySelector(':scope > span').textContent + ' ' + s.textContent.trim();
 			if (b.scrollWidth > b.clientWidth) s.hidden = true;
 		});
 	}
