@@ -18,6 +18,11 @@
 		if (isOpen() && !marked) {
 			marked = true;
 			history.pushState(Object.assign({}, history.state, { umaSp: 1 }), '');
+		} else if (!isOpen() && marked && UmaPc.form() !== 'sp') {
+			// ここで戻ると、切り替わった先で開いている今のページの小窓が「戻る」で閉じる。積んだ分を今のページの印に替えて渡し、数え直してもらう（js/ocr-page-shared.js の pageshow）
+			marked = false;
+			history.replaceState({ umaLayer: 1 }, '');
+			window.dispatchEvent(new Event('pageshow'));
 		} else if (!isOpen() && marked) {
 			leaving = true;
 			history.back();

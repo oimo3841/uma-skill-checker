@@ -5,6 +5,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
+import { closeNews } from '../pc/lib/news.mjs';
 
 const shots = (process.argv.find((a) => a.startsWith('--shots=')) || '').slice(8);
 const lock = acquireLock('tests/sp/run-sp-screen.mjs');
@@ -30,7 +31,7 @@ async function open(file, w, h, o = {}) {
 	await page.goto(server.base + '/' + file, { waitUntil: 'load' });
 	return { ctx, page, errors, reqs };
 }
-const ready = async (page) => { await page.waitForFunction(() => window.UmaPc && UmaPc.shells.sp && UmaPc.shells.sp.root && UmaPc.bridge && document.getElementById('sp-root').style.visibility !== 'hidden'); await page.evaluate(() => UmaPc.bridge.ready()); await wait(page, 150); };
+const ready = async (page) => { await page.waitForFunction(() => window.UmaPc && UmaPc.shells.sp && UmaPc.shells.sp.root && UmaPc.bridge && document.getElementById('sp-root').style.visibility !== 'hidden'); await page.evaluate(() => UmaPc.bridge.ready()); await closeNews(page); await wait(page, 150); };
 const state = (page, sel) => page.evaluate((s) => {
 	const on = (id) => { const h = document.getElementById(id); return !!h && getComputedStyle(h).display !== 'none' && h.getBoundingClientRect().width === innerWidth && h.getBoundingClientRect().height === innerHeight; };
 	const old = document.querySelector(s);

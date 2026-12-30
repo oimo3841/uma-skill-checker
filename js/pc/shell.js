@@ -13,6 +13,17 @@
 	];
 	const THEME_LABEL = { auto: '自動', light: 'ライト', dark: 'ダーク' };
 
+	/* ---- 今のページの、画面いっぱいの部品 ----
+	 * 今のページの部品が body の直下に出す画面（結合画像に色を付ける画面など）を、枠の上にそのまま見せる。出ているあいだ、キーはその部品へ届ける */
+	const layers = [];
+	UmaPc.pageLayer = function (selector) {
+		layers.push('body > ' + selector);
+		const st = document.createElement('style');
+		st.textContent = 'html[data-ui="pc"] body > ' + selector + ':not(#pc-root):not(#pc-switch), html[data-ui="sp"] body > ' + selector + ':not(#sp-root) { display: flex !important; z-index: 2147483002 !important; }';
+		document.head.appendChild(st);
+	};
+	const layerOpen = () => layers.some((s) => document.querySelector(s));
+
 	/** 枠を1つ作る。opt: { form:'pc'|'sp', home:はじめの画面, css:[読む CSS], html:()=>枠の HTML, wire(枠の部品, 探す関数), onPop(開いているか) }
 	 *  html には #top・#screen・#ov・#pop・#toast が要る。[data-pc="theme"] があれば、画面の色の名前を付ける */
 	UmaPc.makeShell = function (opt) {
@@ -74,7 +85,7 @@
 
 		await css;
 		host.style.visibility = '';
-		go(opt.home);   // 待たない（中身の用意に時間がかかっても、枠と切り替えは先に使える）
+		go(opt.home).then(() => UmaPc.bridge.ready()).then(autoNews, () => {});   // 待たない（中身の用意に時間がかかっても、枠と切り替えは先に使える）
 	}
 
 	/* ---- キー ----
@@ -86,7 +97,7 @@
 		for (let i = keyFns.length - 1; i >= 0; i--) if (keyFns[i](e) === true) return;
 	}
 	function onWindowKey(e) {
-		if (UmaPc.form() !== opt.form || e.composedPath().includes(host)) return;
+		if (UmaPc.form() !== opt.form || e.composedPath().includes(host) || layerOpen()) return;
 		e.stopImmediatePropagation();
 		runKeys(e);
 	}
@@ -185,8 +196,73 @@
 		if (f) f.focus();
 		if (c) c();
 	}
-	function openNews() {
-		openPop('更新履歴', (box) => { if (window.UmaUpdateLog) window.UmaUpdateLog.fill(box); });
+
+	/* ---- お知らせと更新履歴 ----
+	 * お知らせの中身・新しい順・既読は、今のページの関数（showUiNoticeKind・NOTICE_KINDS）と js/announce.js のまま。Deck にはお知らせが無く、更新履歴だけ */
+	let hiding = false;   // 枠が隠れる途中か
+	/** kind を渡すと、そのお知らせを開いて始める。無ければ更新履歴で始める */
+	function openNews(kind) {
+		const A = window.UmaAnnounce, Log = window.UmaUpdateLog, B = UmaPc.bridge;
+		const hist = A && Log && B.has('NOTICE_KINDS') ? A.history(UmaPc.page) : [];
+		if (!hist.length) { openPop('更新履歴', (box) => { if (Log) Log.fill(box); }); return; }
+		const p = $('#pop');
+		let now = typeof kind === 'string' ? kind : hist[0].kind, read = false;
+		openPop('お知らせ', (body) => {
+			const box = document.createElement('div'), foot = document.createElement('div');
+			body.classList.add('notice-body');
+			body.appendChild(box);
+			foot.className = 'pc-pop-foot notice-foot';
+			foot.innerHTML = '<button type="button" class="u-btn p">OK</button>';
+			foot.firstChild.onclick = closePop;
+			p.appendChild(foot);
+			const show = (k) => {
+				now = k;
+				B.call('showUiNoticeKind', k);
+				const el = document.getElementById(B.get('NOTICE_KINDS')[k].body).cloneNode(true);
+				el.hidden = false;
+				box.replaceChildren(el);
+				A.decorate(p, UmaPc.page, k, hist);
+				body.scrollTop = 0;
+			};
+			const tab = (name) => { Log.showTab(p, name); if (name === 'notice') read = true; };
+			show(now);
+			Log.mountTabs(p, tab);
+			const bar = p.querySelector('.notice-tabs'), log = p.querySelector('#ui-notice-log');
+			p.querySelector('.pc-pop-head b').replaceWith(bar);
+			Log.fill(log, { hasNotice: (k) => hist.some((h) => h.kind === k), openNotice: (k) => { show(k); tab('notice'); bar.lastChild.focus(); } });
+			// js/update-log.js の ←→ は document の側のフォーカスを見るので、囲いの中では自分で動かす
+			bar.addEventListener('keydown', (e) => {
+				if (!/^(Arrow(Left|Right)|Home|End)$/.test(e.key)) return;
+				e.preventDefault();
+				const to = e.key === 'Home' ? bar.firstChild : e.key === 'End' ? bar.lastChild : e.target === bar.firstChild ? bar.lastChild : bar.firstChild;
+				to.focus();
+				tab(to.dataset.tab);
+			});
+			foot.addEventListener('click', (e) => {
+				const b = e.target.closest('[data-notice-nav]');
+				const h = b && hist[hist.findIndex((x) => x.kind === now) + (b.dataset.noticeNav === 'older' ? 1 : -1)];
+				if (h) show(h.kind);
+			});
+			tab(typeof kind === 'string' ? 'notice' : 'log');
+		}, () => {
+			delete p.dataset.show;
+			if (hiding && read) UmaPc.newsShown = false;   // 読んでいる途中で画面が替わった。既読にせず、替わった先でもう一度出す
+			if (!read || hiding) return;   // 更新履歴だけを見て閉じたときは、既読にしない
+			if (!A.isForced()) {
+				A.allKinds(UmaPc.page).forEach((k) => { const n = B.get('NOTICE_KINDS')[k]; if (n) n.mark(); });
+				B.call('markUiNoticeSeen');
+			}
+			B.call('closeUiNotice');   // 隠れている今の画面でも同じお知らせが開いているので、一緒に閉じる
+		});
+		p.querySelector('.notice-foot .u-btn').focus();
+	}
+	/** 読んでいない新しいお知らせがあれば開く（ページを開いて1回だけ） */
+	function autoNews() {
+		const B = UmaPc.bridge;
+		if (UmaPc.newsShown || UmaPc.form() !== opt.form || !$('#pop').hidden || !window.UmaAnnounce || !B.has('NOTICE_KINDS')) return;
+		UmaPc.newsShown = true;
+		const kind = window.UmaAnnounce.autoOpenKind(UmaPc.page, B.get('noticeSeen'));
+		if (kind) openNews(kind);
 	}
 
 	/* ---- 今の画面の部品を借りる ----
@@ -219,10 +295,12 @@
 	function onShow(again) {
 		host.style.display = '';
 		loans.forEach((l) => { if (!l.mark) putIn(l); });
-		if (again) refreshAll('resume');
+		if (again) { refreshAll('resume'); UmaPc.bridge.ready().then(autoNews, () => {}); }
 	}
 	function onHide() {
+		hiding = true;
 		closePop();
+		hiding = false;
 		loans.forEach(putBack);
 		host.style.display = 'none';
 	}
