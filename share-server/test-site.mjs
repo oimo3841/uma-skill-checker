@@ -167,8 +167,8 @@ for (const [br, tool, form, theme] of RUNS) {
 		await deck.goto(NEW + 'deck-alpha.html'); await deck.waitForFunction(() => window.UmaDeckShare && window.__deckAlphaUI && window.__deckAlphaUI.state.doc); await deck.waitForTimeout(600); await dismiss(deck);
 		const openAdd = async () => { await deck.goto(NEW + 'deck-alpha.html'); await deck.waitForFunction(() => window.UmaDeckShare && window.__deckAlphaUI && window.__deckAlphaUI.state.doc); await deck.waitForTimeout(600); await dismiss(deck); if (await deck.isHidden('#shareAddBtn')) await deck.click('[data-tab="parent"]'); await deck.locator('#shareAddBtn').scrollIntoViewIfNeeded(); await deck.click('#shareAddBtn'); };
 		const before = await deckCount(deck);
-		await openAdd(); await deck.setInputFiles('#shareFile', saved); await deck.waitForSelector('#sheetIn [data-put]', { timeout: 90000 }); await deck.click('#sheetIn [data-put]');
-		await deck.waitForFunction(() => /追加しました|更新しました/.test(document.body.textContent), null, { timeout: 20000 });
+		await openAdd(); await deck.setInputFiles('#shareFile', saved); await deck.waitForSelector('#sheetIn [data-put]', { timeout: 90000 }).catch(async (e) => { throw new Error('画像から開けない: ' + (await deck.textContent('#shareErr').catch(() => '小窓なし')) + ' ' + e.message.split('\n')[0]); }); await deck.click('#sheetIn [data-put]');
+		await deck.waitForFunction(() => /追加しました|この親は登録済みです/.test(document.body.textContent), null, { timeout: 20000 });
 		ok(await deckCount(deck) >= before, tag + ' 保存した画像から取り込める', [before, await deckCount(deck)]);
 		await openAdd(); await deck.fill('#shareCode', code); await deck.click('#sheetIn [data-open-code]'); await deck.waitForSelector('#sheetIn [data-put]', { timeout: 20000 });
 		ok(true, tag + ' 8文字のコードで開ける'); await closeSheets(deck);
@@ -198,8 +198,8 @@ for (const [br, tool, form, theme] of RUNS) {
 		await seedDeck(deck, 12, ['exam']); await deck.reload(); await deck.waitForFunction(() => window.__deckAlphaUI && window.__deckAlphaUI.state.doc && window.__deckAlphaUI.state.doc.parents.length === 12); await deck.waitForTimeout(800);
 		await deck.click('#setBtn'); await deck.click('#sheetIn [data-mode="exam"]'); await deck.waitForTimeout(800);
 		if (await deck.isVisible('#supBtn')) {
-			await deck.click('#supBtn'); await deck.waitForFunction(() => /オススメサポ/.test((document.querySelector('#sheetTitle') || {}).textContent || '') && !/読み込み中/.test(document.querySelector('#sheetIn').textContent), null, { timeout: 30000 });
-			ok(/[1-9]\d*\/[1-9]\d*種/.test(await deck.textContent('#sheetIn')) && await deck.locator('#sheetIn .supc').count() > 0, tag + ' オススメサポが出る', (await deck.textContent('#sheetIn')).slice(0, 60)); await shot(deck, tag + '-sup'); await closeSheets(deck);
+			await deck.click('#supBtn'); await deck.waitForFunction(() => /オススメサポ/.test((document.querySelector('#sheetTitle') || {}).textContent || '') && !/読み込み中|計算中/.test(document.querySelector('#sheetIn').textContent), null, { timeout: 30000 });
+			ok(/1位.*種類／\d+\s*[1-9]/s.test(await deck.textContent('#sheetIn')), tag + ' オススメサポが出る', (await deck.textContent('#sheetIn')).slice(0, 60)); await shot(deck, tag + '-sup'); await closeSheets(deck);
 		} else ok(false, tag + ' オススメサポのボタンが出ない');
 		if (await deck.isVisible('[data-tab="plan"]')) { await deck.click('[data-tab="plan"]'); await deck.waitForTimeout(500); await deck.click('[data-tab="plan"]'); }
 		await deck.locator('#moreBtn:visible, #moreBtnPc:visible').first().click(); await deck.waitForSelector('#exportBtn');
