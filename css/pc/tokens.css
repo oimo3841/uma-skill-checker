@@ -4,6 +4,7 @@
 	--owner-size:15px; /* 持ち主の印の大きさ */
 	--owner-friend-ink:#ffffff; /* フレンドの親の印の中の絵の色 */
 	--owner-friend:#00707a; /* フレンドの親の印の色 */
+	--owner-friend-name:#2874c4; /* フレンドの親の名前の字の色（表の見出しの中は --heat-head-friend） */
 	--owner-self-ink:#ffffff; /* 自分の親の印の中の絵の色 */
 	--owner-self:#6a4a1c; /* 自分の親の印の色 */
 	--gauge-text-pad:5px; /* 帯の中の字の左右の余白 */
@@ -690,6 +691,7 @@
 .pc.dark {
 	--owner-friend-ink:#05262a; /* フレンドの親の印の中の絵の色 */
 	--owner-friend:#5fd6de; /* フレンドの親の印の色 */
+	--owner-friend-name:#3987e5; /* フレンドの親の名前の字の色（表の見出しの中は --heat-head-friend） */
 	--owner-self-ink:#241a0c; /* 自分の親の印の中の絵の色 */
 	--owner-self:#e3c995; /* 自分の親の印の色 */
 	--pt-factor-ink:#1a0e24; /* 因子周回の帯の字の色 */
