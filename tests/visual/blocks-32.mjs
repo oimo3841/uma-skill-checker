@@ -85,8 +85,10 @@ export async function register32(env) {
 	// 変わったのは足した2行だけ: この2衣装を除いた276衣装は受け入れ前の版と同じ出力（並べて確かめた）。real・r2・vary は変わらない
 	// 2026-12-28（T375・uma-0277・uma-0278 のイベント）: solo271 は 0a77173f19cdb111 から f3776eb3f3e05bfc に（CANON 164d13399c37b5f1→5421bd9c3c6627e3）。
 	// 278衣装を1つずつ比べて、変わったのはこの2衣装だけ。real・r2・vary は変わらない
-	const HASH = { solo271: 'f3776eb3f3e05bfc', real: 'dfe31ce0c3722f6b', r2: '97a3462802fc5e54', vary: '9265b3639458bec3' };
-	const CANON = { solo271: '5421bd9c3c6627e3', real: '0a1a56e7d28cb8f8', r2: '3a5cdf27564fec57', vary: '8d022e98a6cc681b' };   // 並べ替えた形。変更前（d2e8499）で測った値
+	// 2027-01-01（T561・衣装 uma-0279 の受け入れ）: solo271 は f3776eb3f3e05bfc から c430ea97c8efd066 に（CANON 5421bd9c3c6627e3→d52fd43c786b0fb5）。
+	// 変わったのは足した1行だけ: この衣装を除いた278衣装は受け入れ前と同じハッシュ。real・r2・vary は変わらない
+	const HASH = { solo271: 'c430ea97c8efd066', real: 'dfe31ce0c3722f6b', r2: '97a3462802fc5e54', vary: '9265b3639458bec3' };
+	const CANON = { solo271: 'd52fd43c786b0fb5', real: '0a1a56e7d28cb8f8', r2: '3a5cdf27564fec57', vary: '8d022e98a6cc681b' };   // 並べ替えた形。変更前（d2e8499）で測った値
 
 	await block('◎合算(1) 計算の層は変わらない: 271衣装の単独・REAL・絞り込み・VARY の出力ハッシュが変更前と同一', async () => {
 		const sp = await openSp({ roster: R1 });
@@ -112,7 +114,7 @@ export async function register32(env) {
 			return { solo271: await hex(solo.map((t) => t.raw).join('\n')), n: solo.length, real: await hex(x.real.raw), r2: await hex(x.r2.raw), vary: await hex(x.vary.raw),
 				canon: { solo271: await hex(solo.map((t) => t.canon).join('\n')), real: await hex(x.real.canon), r2: await hex(x.r2.canon), vary: await hex(x.vary.canon) } };
 		}, { umas: UMAS, REAL: R1, R2, VARY, ACQ });
-		assert(got.n === 278 && got.solo271 === HASH.solo271 && got.canon.solo271 === CANON.solo271, '◎合算(1) 271衣装の単独の出力ハッシュ（' + got.solo271 + '）が変更前と同一', got);
+		assert(got.n === 279 && got.solo271 === HASH.solo271 && got.canon.solo271 === CANON.solo271, '◎合算(1) 271衣装の単独の出力ハッシュ（' + got.solo271 + '）が変更前と同一', got);
 		assert(got.real === HASH.real && got.r2 === HASH.r2 && got.vary === HASH.vary && ['real', 'r2', 'vary'].every((k) => got.canon[k] === CANON[k]), '◎合算(1) REAL・絞り込み・VARY の出力ハッシュが変更前と同一', got);
 		assert(jsErrors(sp.errors).length === 0, '◎合算(1) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();

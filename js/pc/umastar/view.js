@@ -12,7 +12,10 @@
 	V.typeImg = (t) => (TYPES[t] ? `<img src="img/osusume-type-${TYPES[t]}-2026-10-21.png" alt="${V.TYN[t]}">` : '');
 	/** レースの条件の文。頭がコース名と同じときは、2回出さないように除く */
 	V.raceCond = (X, r) => { const c = X.raceCondText(r) || '', s = X.raceShortText(r) || ''; return s && c.startsWith(s) ? c.slice(s.length).trim() : c; };
-	V.umaImg = '<img src="img/icon-uma-2026-10-26b.png" alt="">';
+	/** 育成ウマ娘の絵。size は表示の px */
+	V.umaImg = (name, size) => window.UmaSkillDeckCore.umaIconSvg(name, size);
+	/** カードの絵。幅で出し分ける3枚（css/pc/umastar.css の .uma-ico-card） */
+	V.umaCardImg = (name) => `<span class="uma-ico-card">${[38, 32, 28].map((s) => V.umaImg(name, s)).join('')}</span>`;
 	/** 効果の印。2つめの効果は右下、3つめは右上に小さく重ねる。「速度」と「前に出る」は同じ絵なので重ねない。名前は全部出す */
 	V.eg = function (efs) {
 		const e = [].concat(efs), sub = e.slice(1).filter((x) => e[0] !== 'speed' || x !== 'front').slice(0, 2), n = e.map((x) => V.EFN[x]).join('・');
@@ -117,7 +120,7 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 			T.$('#us-lu').dataset.src = p.t && !['par', 'pdet', 'ncl'].includes(p.t) ? V.zoneOf(p) : '';
 			const at = (...k) => (k.includes(p.t) ? ' src' : ''), open = T.openEvents().length;
 			T.$('#us-lu').innerHTML = `<div class="lr lr1 z-r"><div class="lh u-linehead"><h2>本育成<button type="button" class="u-btn s q rs4" data-a="reset" aria-label="リセット" title="リセット">${I('reset')}</button></h2><div class="x">${fmt(D.rTot)}<small> Pt ${D.rKinds}種</small></div>${open ? `<button type="button" class="u-btn s pk-go${at('pick')}" data-a="pick">未選択 ${open}件</button>` : ''}</div>
-${marked(0, 'var(--card-uma-ratio)', `<button type="button" class="u-card k0 ${u ? '' : 'e'} ${sel(0)}" data-a="uma" data-mem="0">${u ? `<span class="row">${V.badge(T, 0)}<span class="t" style="flex:1">[${esc(u.title)}]</span></span><span class="n">${I('shoe')}<i>${esc(u.charaName)}</i></span>${foot(0)}` : '育成ウマ娘を選ぶ'}</button>`)}
+${marked(0, 'var(--card-uma-ratio)', `<button type="button" class="u-card k0 ${u ? 'has-ico' : 'e'} ${sel(0)}" data-a="uma" data-mem="0">${u ? `${V.umaCardImg(u.charaName)}<span class="row">${V.badge(T, 0)}<span class="t" style="flex:1">[${esc(u.title)}]</span></span><span class="n">${I('shoe')}<i>${esc(u.charaName)}</i></span>${foot(0)}` : '育成ウマ娘を選ぶ'}</button>`)}
 <div style="display:flex;flex-direction:column;gap:3px;flex:none"><button type="button" class="u-btn s${at('evo')}" data-a="evo"${evAny ? '' : ' disabled'}${D.evoPlan && D.evoPlan.b.alert ? ' data-tip="確認が必要な進化があります"' : ''} style="flex:1;border-color:var(--card-evo-line)">進化 ${evn}／${c4 ? c4.max : 4}${D.evoPlan && D.evoPlan.b.alert ? '<span class="pk-b">!</span>' : ''}</button><button type="button" class="u-btn s" data-a="umalv" style="flex:1" title="初期・覚醒スキルのヒントLv${S.umaLv}">覚醒Lv${S.umaLv === 5 ? 7 : 5}</button></div>
 ${V.showRank ? `<button type="button" class="u-btn s rkb${S.cards.some(Boolean) ? '' : ' p'}${at('rk')}" data-a="rk">${I('spark')}<span>オススメ<br>の組</span></button>` : ''}
 ${S.cards.map((id, i) => { const c = id && T.card(id); return c ? marked(i + 1, 1, `<button type="button" class="u-card k${T.M.typ(c)} ${sel(i + 1)}" data-a="card" data-v="${i}" data-mem="${i + 1}"><span class="row">${V.badge(T, i + 1)}${V.typeImg(c.typeOrder)}</span><span class="t">[${esc(c.title)}]</span><span class="n"><i>${esc(c.charaName)}</i></span>${foot(i + 1)}</button>`) : `<button type="button" class="u-card e ${sel(i + 1)}" data-a="card" data-v="${i}">サポカを選ぶ</button>`; }).join('')}
@@ -129,10 +132,15 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 			T.$$('#us-lu .n i').forEach((s) => {
 				const n = s.parentElement, shoe = n.querySelector('svg'), c = shoe && getComputedStyle(n);
 				// 育成ウマ娘の名前は、左右の余白と蹄鉄の分を引いた幅に収める
-				squeeze(s, n.clientWidth - (shoe ? parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) + (shoe.clientWidth && shoe.clientWidth + parseFloat(c.columnGap)) : 0), shoe ? 0.5 : 0.7);
+				squeeze(s, n.clientWidth - (shoe ? parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) + (shoe.clientWidth && shoe.clientWidth + parseFloat(c.columnGap)) : 0), shoe ? 0.5 : 0.7, shoe ? 0.9 : 1);
 			});
 		};
-		const squeeze = (s, w, min) => { if (s.offsetWidth > w && w > 0) s.style.transform = `scaleX(${Math.max(min, w / s.offsetWidth).toFixed(3)})`; };
+		/** 幅 w に入らない字を、横に縮める（下限 min）。minY を渡すと、縦もそこまで一緒に縮める */
+		const squeeze = (s, w, min, minY = 1) => {
+			if (s.offsetWidth <= w || w <= 0) return;
+			const r = Math.max(min, w / s.offsetWidth);
+			s.style.transform = `scale(${r.toFixed(3)},${Math.max(minY, r).toFixed(3)})`;
+		};
 		View.squeeze = squeeze;
 
 		/* ---- スキルの行 ---- */
@@ -238,7 +246,7 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 					for (let i = 0; i < k; i++) { let n = Math.ceil(rest.length / (k - i)); if (rest[n - 1] && rest[n - 1].h) n--; while (rest[n] && rest[n].child && n > 1) n--; parts.push(rest.slice(0, n)); rest = rest.slice(n); }
 					const pi = ph && !g.fac ? g.phase : -1, title = `<header class="u-phasehead ${pi === 3 ? 'any' : ph && !g.fac ? '' : 'z'}"${pi >= 0 && pi < 3 ? ` data-phase="${pi}"` : ''}>${g.no !== undefined ? V.badge(T, g.no) : ''}<b><i>${esc(g.n)}</i></b><span class="sp"></span><span class="v">${fmt(g.pt)}<small> Pt</small></span><span class="kk">${g.cnt}種</span></header>`;
 					const always = pi === 3 ? g.rows.find((x) => x.cat === '常時') : null, same = always && always.n === [...g.r.filter((x) => !x.off && !x.child), ...g.f].filter((x) => x.ef[0] === 'passive').length;
-					const sub = g.k === 'fac' ? `<div class="chead fhead" data-key="fac">${title}${g.f.length ? `<div class="flegend">${V.FROM.map((x) => `<span>${V.from(x[0])}${x[1]}</span>`).join('')}</div>` : ''}${effCounts(g)}</div>` : ph ? `<div class="chead" data-key="${g.k}">${title}${pi < 3 ? V.course.slice(course, bounds[pi], bounds[pi + 1], cww, pi) : `<div class="anycs">${V.course.slice(course, 0, dist, cww, 3)}</div>`}${effCounts(g, same ? 'passive' : '')}</div>` : title + effCounts(g);
+					const sub = g.k === 'fac' ? `<div class="chead fhead" data-key="fac">${title}${g.f.length ? `<div class="flegend">${V.FROM.map((x) => `<span>${V.from(x[0])}${x[1]}</span>`).join('')}</div>` : ''}${effCounts(g)}</div>` : ph ? `<div class="chead" data-key="${g.k}">${title}${pi < 3 ? V.course.slice(course, bounds[pi], bounds[pi + 1], cww, pi) : ''}${effCounts(g, same ? 'passive' : '')}</div>` : title + effCounts(g);
 					return `<section class="gp${g.k === 'fac' ? ' gz-f' + (g.fac ? ' gath' : '') : S.view === 'source' ? ' gz-r' : ''}${g.no !== undefined && g.k !== 'fac' ? ` by k${typeOf(T, g.no)}` : ''}"${pi >= 0 && pi < 3 ? ` data-ph="${pi}"` : ''}>${sub}<div class="rs">${parts.map((p) => `<div class="rc">${zoned(p, fw, pi >= 0 && pi < 3, g.k === 'fac')}</div>`).join('')}</div></section>`;
 				}).join('')}${ci === nci ? nc : ''}</div>`;
 			}).join('')}</div>`;
@@ -255,7 +263,6 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 			// 縦の線は最後の行で止める（1本目の列が、隣の列より短いことがある）
 			T.$$('#us-board .rc:first-child:not(:last-child)').map((c) => [c.closest('.gp'), UmaPc.rect(c.parentElement).bottom - UmaPc.rect(c).bottom]).forEach(([g, d]) => { if (d > 0) g.style.setProperty('--tail', d + 'px'); });
 			V.course.even(el, '.chead>');
-			V.course.even(el, '.anycs>');
 			V.course.even(el, '.cs-full>');
 			View.light();
 			View.ring();

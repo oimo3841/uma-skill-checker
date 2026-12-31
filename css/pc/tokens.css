@@ -1,6 +1,10 @@
 /* css/pc/tokens.css — PC の新しい画面の値の一覧。色・大きさ・書体は、ここだけに書く（ほかの css/pc/ は var(--…) で取る）。
    .pc はライトと大きさ、.pc.dark はダークの色だけ。同じ名前が2回出るときは、あとの値が効く */
 .pc {
+	--ico-light:#6b6459; /* 育成ウマ娘の絵の影絵の色（明るい画面）。絵ごとに SVG が上書きする */
+	--ico-dark:#b8b0a2; /* 同（暗い画面） */
+	--uma-ico-paper:#fbf9f1; /* 育成ウマ娘の絵の地 */
+	--uma-ico-line:#8c8474; /* 育成ウマ娘の絵の枠 */
 	--owner-size:15px; /* 持ち主の印の大きさ */
 	--owner-friend-ink:#ffffff; /* フレンドの親の印の中の絵の色 */
 	--owner-friend:#00707a; /* フレンドの親の印の色 */
@@ -701,6 +705,8 @@
 	--color-mark-gene:#581c87; /* 結果の印：遺伝子 */
 }
 .pc.dark {
+	--uma-ico-paper:#211f1c;
+	--uma-ico-line:#6d675c;
 	--owner-friend-ink:#05262a; /* フレンドの親の印の中の絵の色 */
 	--owner-friend:#5fd6de; /* フレンドの親の印の色 */
 	--owner-friend-name:#3987e5; /* フレンドの親の名前の字の色（表の見出しの中は --heat-head-friend） */

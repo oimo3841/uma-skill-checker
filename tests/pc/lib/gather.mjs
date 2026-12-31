@@ -103,8 +103,8 @@ export async function gatherChecks(page, check, shot = async () => {}) {
 	check(!cut.length, '効果ごとの数は、どの並べ方・幅でも切れない', cut);
 
 	/* ---- コース位置・常時 ---- */
-	const any = await page.evaluate(() => { const L = [...UmaPc.shell.root.querySelectorAll('#us-board .u-subhead.loc')]; return { heads: L.map((e) => e.dataset.cat), signs: L.filter((e) => e.dataset.cat !== 'その他').every((e) => e.querySelector('.gsign')), band: UmaPc.shell.root.querySelectorAll('#us-board .anycs svg.cs').length, old: UmaPc.shell.root.querySelectorAll('.anyband').length }; });
-	check(any.heads.length > 0 && any.signs && any.band === 1 && !any.old, '「コース位置・常時」は、上にコースの帯、小見出しに場所の印。数の枠は無い', any);
+	const any = await page.evaluate(() => { const L = [...UmaPc.shell.root.querySelectorAll('#us-board .u-subhead.loc')]; return { heads: L.map((e) => e.dataset.cat), signs: L.filter((e) => e.dataset.cat !== 'その他').every((e) => e.querySelector('.gsign')), band: L.length ? L[0].closest('.gp').querySelectorAll('svg.cs').length : -1, cs: UmaPc.shell.root.querySelectorAll('#us-board .cols svg.cs').length, old: UmaPc.shell.root.querySelectorAll('.anyband').length }; });
+	check(any.heads.length > 0 && any.signs && any.band === 0 && !any.old && any.cs === 3, '「コース位置・常時」は、小見出しに場所の印。コースの帯は序盤・中盤・終盤の3つだけで、同じコースを2回出さない', any);
 
 	/* ---- 選ぶ欄の左右 ---- */
 	const side = () => page.evaluate(() => { const r = UmaPc.shell.root, a = r.querySelector('#us-pan').getBoundingClientRect(), b = r.querySelector('#us-board').getBoundingClientRect(); return { left: a.left < b.left, open: a.width > 100, fits: document.documentElement.scrollWidth <= innerWidth, saved: UmaPc.prefs.get('umastar.side', null) }; });

@@ -189,7 +189,8 @@ export async function register28(env) {
 		assert(posOut.length > 0 && posOut.every((id) => !seen[1].split(',').includes(id)), 'サポカ外(3) 逃げのときは、中団・後方が条件のスキル（' + posOut.length + '種）が候補に出ない', posOut);
 		// 「①の条件なし」と「本育成編成で 291 を得る」は同じになる（291 は低効果で、どちらでも出さない）。残りの4通りは違う
 		assert(LOW.has('291') && new Set(seen).size === 3, 'サポカ外(3) ①の条件・レース・本育成編成を変えると、候補が変わる（5つのシナリオで3通り。291 は低効果で出さないので、条件なしと本育成編成のシナリオは同じ。T108: レース場を外したので、中距離・先行・芝とレースのシナリオも同じ）', seen.map((s) => s.split(',').length));
-		assert(NS_IDS.every((id) => !skillOf(id).raceDistance), 'サポカ外(3) 全' + NS_IDS.length + '件にレースの距離の限定（raceDistance）は無い（上の期待値の組み立てに入れていない）', NS_IDS.filter((id) => skillOf(id).raceDistance));
+		// 2027-01-01（T561）: 距離の限定（raceDistance）を持つ 超集中（ex-1758）が入った。限定が効くのはレースを選んだときだけで、上の期待値はレースの無いシナリオだけで組み立てている
+		assert(WANT.every(([, o, want]) => !want || o.race === undefined), 'サポカ外(3) 期待値を組み立てているのは、レースを選ばないシナリオだけ（レースの距離の限定を入れていないため）', WANT.map((w) => w[0]));
 	});
 
 	await block('サポカ外(6) Pt 未収録のスキルは「Pt 未収録」のまま（合計から除き、数を添える）', async () => {

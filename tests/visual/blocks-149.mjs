@@ -65,8 +65,9 @@ export async function register149(env) {
 		const EXP = expectedOrder(UMAS);
 		// 2026-11-10（DA01）: 衣装 uma-0273（releaseOrder 273）が増えて 272→273・先頭が uma-0273 に（塊の名前は塊の鍵なので変えない）。2026-11-17（DA03）: 衣装 uma-0274（releaseOrder 274）で 273→274・先頭が uma-0274 に
 		// 2026-11-30（DA06 で直した）: 衣装 uma-0275（releaseOrder 276）・uma-0276（275）が増えて 274→276・先頭が uma-0275・uma-0276 に
-		assert(UMAS.length === 276 && EXP.length === 276 && UMAS.every((e) => Number.isInteger(e.releaseOrder)) && new Set(UMAS.map((e) => e.releaseOrder)).size === 276,
-			'T140(1) データ: 276行すべてに releaseOrder があり、重複しない', { n: UMAS.length });
+		// 2027-01-01（T561）: 衣装 uma-0277・uma-0278（2026-12-27）と uma-0279 が増えて 276→279・先頭が uma-0279・uma-0277・uma-0278 に
+		assert(UMAS.length === 279 && EXP.length === 279 && UMAS.every((e) => Number.isInteger(e.releaseOrder)) && new Set(UMAS.map((e) => e.releaseOrder)).size === 279,
+			'T140(1) データ: 279行すべてに releaseOrder があり、重複しない', { n: UMAS.length });
 		assert(EXP[EXP.length - 1] === 'uma-0001' && byId.get('uma-0001').releaseOrder === 1, 'T140(1) データ: いちばん古い（releaseOrder 1）のは uma-0001', EXP.slice(-3));
 		for (const w of [390, 1280]) {
 			const tag = 'T140(1) ' + w + 'px: ';
@@ -74,9 +75,9 @@ export async function register149(env) {
 			await openUmaPick(sp.page);
 			const h = await readHits(sp.page);
 			assert(h.title === '育成ウマ娘を選ぶ', tag + '小窓は「育成ウマ娘を選ぶ」', h.title);
-			assert(h.ids.slice(0, 4).join() === 'uma-0275,uma-0276,uma-0274,uma-0273', tag + '先頭の4件は uma-0275・uma-0276・uma-0274・uma-0273', h.ids.slice(0, 6));
+			assert(h.ids.slice(0, 4).join() === 'uma-0279,uma-0277,uma-0278,uma-0275', tag + '先頭の4件は uma-0279・uma-0277・uma-0278・uma-0275', h.ids.slice(0, 6));
 			assert(h.ids.length === 60 && h.ids.join() === EXP.slice(0, 60).join() && descending(h.ids), tag + '出ている60件は releaseOrder の降順（データから求めた並びと同じ）', { n: h.ids.length, got: h.ids.slice(0, 12), exp: EXP.slice(0, 12) });
-			assert(/全276件のうち 60件/.test(h.note), tag + '件数の文は「全276件のうち 60件」', h.note);
+			assert(/全279件のうち 60件/.test(h.note), tag + '件数の文は「全279件のうち 60件」', h.note);
 			// 最後: uma-0001 と同じキャラクターで絞ると、uma-0001 がいちばん下
 			const chara = byId.get('uma-0001').charaName;
 			await find(sp.page, chara);

@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-31d';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01e';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -56,16 +56,16 @@
 	const DATA_JSON_VERSIONS = {
 		'data/scenario-inheritance-factors.json': '2026-10-26b',
 		'data/aptitude-genes.json': '2026-12-30a',
-		'data/extended-skills.json': '2026-12-28b',
+		'data/extended-skills.json': '2027-01-01d',
 		// 「条件で検索」の母集団に入れる拡張スキルの id の一覧。拡張スキルと同じ経路（loadExtraCatalog）で読む
-		'data/searchable-extended-ids.json': '2026-12-28b',
+		'data/searchable-extended-ids.json': '2027-01-01d',
 		// 検索に出さないスキル（継承できないもの）の id の一覧。同じ経路で読む
 		'data/search-excluded-skills.json': '2026-11-08a',
 		// 脚質が逃げのときに外すスキル（中団・後方が条件）。同じ経路で読む
 		'data/position-condition-skills.json': '2026-12-26a',
 		// サポカで得られないスキル（独自カテゴリ3だけ）。②の「サポカ外」ボタンの候補。loadNonSupportSkills() が読む
-		'data/non-support-skills.json': '2026-12-28b',
-		'data/training-umamusume.json': '2026-12-28b',
+		'data/non-support-skills.json': '2027-01-01d',
+		'data/training-umamusume.json': '2027-01-01d',
 		'data/support-cards.json': '2026-12-28b',
 		'data/support-card-event-skills.json': '2026-12-28d',
 		// キャラクター共通のイベント
@@ -75,11 +75,11 @@
 		// スキルPt の割引率の表。ゲームの公知の値で、スキル名を含まない
 		'data/skill-pt-rules.json': '2026-09-30a',
 		// スキルの基礎Pt とレアリティ。loadSkillPtData が読む
-		'data/skill-pt.json': '2026-12-28b',
+		'data/skill-pt.json': '2027-01-01d',
 		// スキルのステップアップの前段。loadSkillPtData が skill-pt.json と一緒に読む
-		'data/skill-step-up.json': '2026-12-28b',
+		'data/skill-step-up.json': '2027-01-01d',
 		// スキルの公式の説明文。ページの読み込みでは取りに行かない（ⓘ・長押しを最初に開いたときだけ）
-		'data/skill-descriptions.json': '2026-12-28b',
+		'data/skill-descriptions.json': '2027-01-01d',
 		// シナリオの固定イベントで得られるスキルとヒントレベル。編成パネルを作るときにだけ読む
 		'data/scenario-event-skills.json': '2026-10-27a',
 		// これから開催されるレースの一覧（公式のお知らせの公開情報）。loadUpcomingRaces() が読む。
@@ -87,14 +87,14 @@
 		'data/upcoming-races.json': '2026-12-26a',
 		// スキルの効果量の段階（説明文の、効果の大きさを表す語から決めた段階）。「低効果を除外」とオススメサポの「低効果」が使う。
 		// ページの読み込みでは取りに行かない（最初に必要になったときに1回だけ。loadSkillEffectLevels）
-		'data/skill-effect-levels.json': '2026-12-28b',
+		'data/skill-effect-levels.json': '2027-01-01d',
 		// 脚質オススメの小窓が使うスキル（項目＋脚質の形）と、同じものとして扱うスキルの組（equivalentPairs）。
 		// ページの読み込みでは取りに行かない（最初に必要になったときに1回だけ。loadRecommendedSkills）
 		'data/recommended-skills.json': '2026-10-21a',
 		// 育成ウマ娘のイベントで得られるスキル
-		'data/training-event-skills.json': '2026-12-28d',
+		'data/training-event-skills.json': '2027-01-01d',
 		// スキルの進化の対応。ページの読み込みでは取りに行かない（loadSkillEvolutions）
-		'data/skill-evolutions.json': '2026-12-28b',
+		'data/skill-evolutions.json': '2027-01-01d',
 		// 「このスキルは、これらのスキルを取得しているときだけ有効」の対応（大逃げの要るスキル）。skill-evolutions.json と一緒に読む
 		'data/skill-requires.json': '2026-10-17a',
 		// コースの形の条件（小回り・直線コース）に当たるレース場・バ場・距離。loadUpcomingRaces() がレースの一覧と一緒に読む。exam は読まない
@@ -103,7 +103,7 @@
 		'data/race-rule-skills.json': '2026-12-30a',
 		// スキルの既定の並び（ゲーム内の並び）。entries の順がそのまま既定の並び。
 		// loadMasterSkills が収録スキルデータと一緒に読み、compareGameOrder が使う。exam は読まない（埋め込みの順で持つ）
-		'data/skill-display-order.json': '2026-12-28b'
+		'data/skill-display-order.json': '2027-01-01d'
 	};
 
 	/** URL にクエリを1つ足す（既にクエリが付いていれば `&` でつなぐ）。 */
@@ -3101,14 +3101,185 @@
 	const CARD_RARITY_ICON_KEYS = { SSR: 'ssr', SR: 'sr' };
 	function cardIconUrl(kind, key) { return 'img/osusume-' + kind + '-' + key + '-' + CARD_ICON_VERSION + '.png'; }
 	/**
-	 * ①の育成ウマ娘とシナリオの印。サポカの種別アイコンと同じく、独自に作った画像
+	 * ①の育成ウマ娘とシナリオの印。シナリオの印は、サポカの種別アイコンと同じく、独自に作った画像
 	 * （ゲームの公式の画像ではない）で、透明背景・縮小済み（img/icon-*）。シナリオの印は、ツールが使うシナリオ（最新のもの）の印で、シナリオが変わったら画像を差し替える。
+	 * 育成ウマ娘の印は、選んだキャラの絵（umaIconSvg）。umaName に charaName、size に表示の px を渡す。
 	 * ライト・ダークで同じ画像を使う。alt を渡さないときは飾り（aria-hidden）。名前は、ボタンや見出しの側が持つ
 	 */
-	const ROSTER_ICON_SRC = { uma: 'img/icon-uma-2026-10-26b.png', scenario: 'img/icon-scenario-2026-10-26.png' };
-	function rosterIconHtml(kind, alt, cls) {
+	const ROSTER_ICON_SRC = { scenario: 'img/icon-scenario-2026-10-26.png' };
+	function rosterIconHtml(kind, alt, cls, umaName, size) {
+		if (kind === 'uma') return umaIconSvg(umaName || '', size || 20, 'usd-roster-ico' + (cls ? ' ' + cls : ''), 'data-usd-el="uma-icon" ' + (alt ? 'role="img" aria-label="' + esc(alt) + '"' : 'aria-hidden="true"'));
 		return '<img class="usd-roster-ico' + (cls ? ' ' + cls : '') + '" data-usd-el="' + kind + '-icon" src="' + ROSTER_ICON_SRC[kind] + '" alt="' + esc(alt || '') + '"'
 			+ (alt ? '' : ' aria-hidden="true"') + ' width="20" height="20" decoding="async" draggable="false" />';
+	}
+	/**
+	 * 育成ウマ娘の絵（生成りの白の地＋枠＋横顔の影絵）。独自に描いた形で、公式の画像ではない。向きは由来の馬の性別（牡＝右・牝＝左）。
+	 * 影絵の色はキャラごと。1行は「名前,向き,明るい画面の色,暗い画面の色」。表に無いキャラと、選ぶ前は、右向きの灰色になる。
+	 * 明るい・暗いの色は両方とも SVG に持たせ、どちらを使うかは CSS が決める（今の画面は js/uma-skill-deck-styles.js、新しい画面は css/pc/parts.css の .uma-ico）。
+	 * 切り替えても描き直さなくてよく、同じ絵は1回だけ組み立てて使い回せる
+	 */
+	const UMA_ICON_SHAPES = {
+		large: { gap: 2.4, fit: 'translate(2 3.200) translate(32 32) scale(.84) translate(-32 -32)', ringAt: 'translate(42.7 5.5) rotate(20)',
+			ring: 'M-7.1 -2.3Q0 0.9 7.1 -2.3L7.1 2.3Q0 5.5 -7.1 2.3Z',
+			body: 'M31 13.500L31.500 13.500C36 9 40.500 2 43-6.500C48.500 1 50 11 46 18.200C51 16.500 56.800 12.800 61.500 7.500C62.300 14.500 59.500 20.500 54 24.500L56.200 34.400Q56.600 36.200 56.300 37.800C55.700 41 54.800 43.900 53.200 46.200L52.900 40.200C51.800 42 50.200 43.300 48.200 44.100L50.400 48L42.800 58L33.600 53.700C31.900 52 30.800 50 30 47C28 53 24 59 16 63.500C17.500 59.500 17.500 56.500 16.500 53.500C12 59 5 62-3 62C4 57 7.500 51 9 44C5 44-1 40.500-4 33.500C1 35.500 6 34.500 9.500 30.500C12.500 19 20.500 13 31 13.500Z' },
+		small: { gap: 5.4, fit: 'translate(2 3.800) translate(32 32) scale(.8) translate(-32 -32)', ringAt: 'translate(42 3.5) rotate(16)',
+			ring: 'M-8 -2.5Q0 -0.5 8 -2.5L8 2.5Q0 4.5 -8 2.5Z',
+			body: 'M31 13.500L30 13.700C34.500 8 38-1 41-10.500C48.500-2 51 9 46.200 18.500C51 17 57 13 61.500 7C62.500 14.500 59.500 20.500 54 24.500L56.200 34.400Q56.600 36.200 56.300 37.800C55.700 41 54.800 43.900 53.200 46.200L52.900 40.200C51.800 42 50.200 43.300 48.200 44.100L50.400 48L42.800 58L33.600 53.700C31.900 52 30.800 50 30 47C28 53 24 59 16 63.500C17.500 59.500 17.500 56.500 16.500 53.500C12 59 5 62-3 62C4 57 7.500 51 9 44C5 44-1 40.500-4 33.500C1 35.500 6 34.500 9.500 30.500C12.500 19 20.500 13 31 13.500Z' }
+	};
+	const UMA_ICON_CHARS = new Map(`
+スペシャルウィーク,right,d160b3,ee6dcb
+サイレンススズカ,right,229f5e,29bd70
+トウカイテイオー,right,3376d2,3376d2
+マルゼンスキー,right,ea504a,ea504a
+フジキセキ,right,444745,6e6e6e
+オグリキャップ,right,3a7ad2,3a7ad2
+ゴールドシップ,right,da3c57,da3c57
+ウオッカ,left,998c00,d4c200
+ダイワスカーレット,left,4f64d8,4f64d8
+タイキシャトル,right,5c9a28,73c032
+グラスワンダー,right,3a34ac,6a65cb
+ヒシアマゾン,left,2185d0,2185d0
+メジロマックイーン,right,0098a0,00b5be
+エルコンドルパサー,right,dd4e31,dd4e31
+テイエムオペラオー,right,d563ac,f271c4
+ナリタブライアン,right,75358c,9c4fb8
+シンボリルドルフ,right,1c7763,1e7d68
+エアグルーヴ,left,0092cb,0092cb
+アグネスデジタル,right,d16d81,f37f96
+セイウンスカイ,right,4b9b61,65d283
+タマモクロス,right,3290d6,3290d6
+ファインモーション,left,1e9f56,20a95c
+ビワハヤヒデ,right,b03d81,b84087
+マヤノトップガン,right,d86e31,f57d38
+マンハッタンカフェ,right,494541,746e68
+ミホノブルボン,right,e05a97,ee60a1
+メジロライアン,right,119c92,14baae
+ヒシアケボノ,right,208bcd,208bcd
+ユキノビジン,left,af7e51,af7e51
+ライスシャワー,right,384a86,566cb4
+アイネスフウジン,right,ce67a9,f078c5
+アグネスタキオン,right,2e999d,35b2b6
+アドマイヤベガ,right,3865a1,3f70b1
+イナリワン,right,ae419e,b243a1
+ウイニングチケット,right,dd3d5b,dd3d5b
+エアシャカール,right,2459b4,2f6bd2
+エイシンフラッシュ,right,3d3b3a,6e6e6e
+カレンチャン,left,e45e61,f86669
+カワカミプリンセス,left,e146a7,e146a7
+ゴールドシチー,right,245099,346cc9
+サクラバクシンオー,right,d6649a,ee6fab
+シーキングザパール,left,b02d40,c9374c
+シンコウウインディ,right,63666a,707070
+スイープトウショウ,left,926dda,926dda
+スーパークリーク,right,538dd1,5693da
+スマートファルコン,right,ee5476,f8587b
+ゼンノロブロイ,right,5f9b26,5f9b26
+トーセンジョーダン,right,1f9b92,25b8ae
+ナカヤマフェスタ,right,c0453f,c0453f
+ナリタタイシン,right,ca67b5,e575ce
+ニシノフラワー,left,cb63b7,e26ecb
+ハルウララ,left,d76380,fa7395
+バンブーメモリー,right,366965,407b76
+ビコーペガサス,right,e7396f,e7396f
+マーベラスサンデー,right,ca46b0,ca46b0
+マチカネフクキタル,right,3d89e9,3d89e9
+ミスターシービー,right,579837,6fc346
+メイショウドトウ,right,46449b,6866b8
+メジロドーベル,left,169b88,19b49e
+ナイスネイチャ,right,269f54,28a959
+キングヘイロー,right,0e9451,0e9451
+マチカネタンホイザ,right,0f8dce,0f8dce
+イクノディクタス,left,3f9d36,49b73f
+メジロパーマー,right,1e9b7a,27c79c
+ダイタクヘリオス,right,5b64d5,5b64d5
+ツインターボ,right,1985d2,1985d2
+サトノダイヤモンド,right,739501,94bf01
+キタサンブラック,right,5a6065,697076
+サクラチヨノオー,right,cc6f81,f9879d
+シリウスシンボリ,right,248379,248379
+メジロアルダン,right,229c8b,28baa5
+ヤエノムテキ,right,da483a,da483a
+ツルマルツヨシ,right,8f4dac,9452b1
+メジロブライト,right,349693,45c5c1
+サクラローレル,right,e25d82,f0638a
+ナリタトップロード,right,dc56b4,ea5bc0
+ヤマニンゼファー,right,4f8fbd,5192c1
+フリオーソ,right,3f54bf,5769c5
+トランセンド,right,11989e,13a9b0
+エスポワールシチー,right,d93842,d93842
+ノースフライト,left,ca3b61,ca3b61
+シンボリクリスエス,right,12762f,158234
+タニノギムレット,right,a1870c,dab610
+ダイイチルビー,left,d2445d,d2445d
+メジロラモーヌ,left,3f9993,4bb6af
+アストンマーチャン,left,cf4436,cf4436
+サトノクラウン,right,21713a,278143
+シュヴァルグラン,right,4c9493,64c3c1
+ヴィルシーナ,left,4747cc,6363d1
+ヴィブロス,left,404fb1,5b69c1
+ダンツフレーム,right,cd6e85,e97d97
+ケイエスミラクル,right,6d8bb9,85aae1
+ジャングルポケット,right,53992f,6ac43c
+ビリーヴ,left,4196b1,4baece
+ノーリーズン,right,cb243e,d32741
+スティルインラブ,left,d83a43,d83a43
+コパノリッキー,right,b0851f,eeb42a
+ホッコータルマエ,right,d94149,d94149
+ワンダーアキュート,right,d85081,d85081
+サウンズオブアース,right,ca4640,ca4640
+ロイスアンドロイス,right,bd7e1c,e69a22
+カツラギエース,right,648db3,7db0e0
+ネオユニヴァース,right,4691b3,5abae6
+ヒシミラクル,right,4a71b2,4a71b2
+タップダンスシチー,right,d44853,d44853
+ドゥラメンテ,right,bf3344,c9394b
+ラインクラフト,left,e75770,f15b75
+シーザリオ,left,8e88a4,948eab
+エアメサイア,left,2c2f9d,6062cc
+デアリングハート,left,9a8a00,d0ba00
+フサイチパンドラ,left,e95b75,fd637f
+ブエナビスタ,left,9a8c2f,c0af3b
+オルフェーヴル,right,be4134,c24336
+ジェンティルドンナ,left,cf2f2b,cf2f2b
+ウインバリアシオン,right,c1213c,d32643
+アドマイヤグルーヴ,left,344d99,516cbf
+ドリームジャーニー,right,332d1f,7c6e4e
+カルストンライトオ,right,131b4c,5a6acc
+デュランダル,right,b67e04,efa605
+バブルガムフェロー,right,a58800,e5bd00
+フェノーメノ,right,574a74,78689c
+アーモンドアイ,left,588ec4,69a9e9
+ラッキーライラック,left,454152,726c86
+グランアレグリア,left,53565a,6e6e6e
+ラヴズオンリーユー,left,424840,6a7367
+クロノジェネシス,left,464647,6f6f6f
+カレンブーケドール,left,8e8180,8e8180
+ステイゴールド,right,958c30,bfb33e
+レッドディザイア,left,cb3a43,cb3a43
+キセキ,right,2c9c46,2c9c46
+エピファネイア,right,159e7a,17af87
+ヴィクトワールピサ,right,4146b8,6367c5
+ルーラーシップ,right,9c8c07,beab08
+ファレノプシス,left,5090bf,5ba4d9
+ローズキングダム,right,cb363d,cb363d
+デアリングタクト,left,5a93a2,79c6db
+モーリス,right,b0495a,b54e5f
+`.trim().split(/\r?\n/).map((l) => { const a = l.split(','); return [a[0], a.slice(1)]; }));
+	const UMA_ICON_NONE = ['right', '6b6459', 'b8b0a2'];
+	const umaIconMemo = new Map();
+	/** name＝charaName（選ぶ前は ''）、size＝表示の px、cls＝足すクラス、attrs＝svg に足す属性（読み上げなど）。返すのは SVG の文字列 */
+	function umaIconSvg(name, size, cls, attrs) {
+		const key = [name, size, cls, attrs].join('|');
+		if (umaIconMemo.has(key)) return umaIconMemo.get(key);
+		const c = UMA_ICON_CHARS.get(name) || UMA_ICON_NONE, S = size <= 28 ? UMA_ICON_SHAPES.small : UMA_ICON_SHAPES.large;
+		const w = size >= 28 ? 1.5 : 1, u = 64 / size, n = (v) => +v.toFixed(3), r = size * 0.08 + (w - 1) * 0.75, k = (size - 2 * w) / (size - 2);
+		const svg = '<svg class="uma-ico' + (cls ? ' ' + cls : '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 64 64" ' + (attrs || 'aria-hidden="true"')
+			+ ' style="--ico-light:#' + c[1] + ';--ico-dark:#' + c[2] + (c[0] === 'left' ? ';transform:scaleX(-1)' : '') + '">'
+			+ '<rect class="ico-bg" x="' + n(w * u / 2) + '" y="' + n(w * u / 2) + '" width="' + n(64 - w * u) + '" height="' + n(64 - w * u) + '" rx="' + n((r - w / 2) * u) + '" stroke-width="' + n(w * u) + '"/>'
+			+ '<g transform="translate(32 32) scale(' + n(k) + ') translate(-32 -32)"><g transform="' + S.fit + '"><path d="' + S.body + '"/>'
+			+ '<path class="ico-gap" transform="' + S.ringAt + '" d="' + S.ring + '" stroke-width="' + S.gap + '" stroke-linejoin="round" paint-order="stroke"/></g></g></svg>';
+		umaIconMemo.set(key, svg);
+		return svg;
 	}
 	let cardTypeLabelMemo = { n: -1, map: null };
 	/** 種別の番号（typeOrder）→ 表示名（データの種類名。友人は「友人」）。カードの一覧が変わらない限り使い回す */
@@ -11150,7 +11321,7 @@
 			/* ── 下位層: 育成ウマ娘 と サポートカード ── */
 			h += '<div class="usd-roster-lower">';
 			// 育成ウマ娘: （i）は選択欄の右隣。名前の前に育成ウマ娘の印（表の列見出しと同じ部品）。名前は省略記号で切り、全文は title と aria-label
-			const umaChip = rosterIconHtml('uma', '育成ウマ娘', 'usd-roster-umamark');
+			const umaChip = rosterIconHtml('uma', '育成ウマ娘', 'usd-roster-umamark', umaCharaName());
 			h += '<div class="usd-roster-sub"><div class="usd-roster-umarow">';
 			// 通常は細い枠。太い枠は、育成ウマ娘の選択の窓を開いているときだけ（--sel）
 			h += '<div class="usd-roster-pickbox usd-roster-umabox' + (roster.umaId ? ' usd-roster-pickbox--filled' : '') + (picking && picking.kind === 'uma' ? ' usd-roster-pickbox--sel' : '') + '">';
@@ -11193,7 +11364,7 @@
 					+ (info.acquired > 0 ? '（取得を選択中' + info.acquired + '件）' : '') + (sorted ? '（ソート中）' : '');
 				const icon = m.kind === 'card'
 					? (typed ? cardIconBoxHtml(n, 'head') : '<span class="usd-gh-fallback" data-usd-el="gh-fallback" aria-hidden="true">' + esc(Array.from(String(m.shortLabel || m.label).replace(/^[（(\[［「]+/, ''))[0] || '') + '</span>')
-					: '<span class="usd-card-icobox usd-card-icobox--head">' + rosterIconHtml(m.kind) + '</span>';
+					: '<span class="usd-card-icobox usd-card-icobox--head">' + rosterIconHtml(m.kind, '', '', umaCharaName(), 24) + '</span>';
 				return '<button type="button" class="usd-gh-menu" data-usd-act="col-menu" data-usd-el="col-menu-btn" data-member-key="' + m.key + '"' + (m.kind === 'card' ? ' data-no="' + m.no + '"' : ' data-member-kind="' + m.kind + '"')
 					+ (typed ? ' data-type-order="' + n + '"' : '') + (info.hasEvents ? ' data-has-events="1"' : '') + ' data-unselected="' + info.unsel + '"' + (info.picked > 0 ? ' data-result-picked="' + info.picked + '"' : '')
 					+ (info.acquired > 0 ? ' data-acquire-picked="' + info.acquired + '"' : '') + (sorted ? ' data-sorted="1"' : '')
@@ -11384,8 +11555,10 @@
 			persistNow();
 			render();
 		}
+		/** 選んでいる育成ウマ娘のキャラの名前（選ぶ前は ''） */
+		function umaCharaName() { const u = roster.umaId ? findUma(roster.umaId) : null; return u ? u.charaName : ''; }
 		function eventsTitleHtml(m) {
-			if (m.kind === 'scenario' || m.kind === 'uma') return rosterIconHtml(m.kind, '', 'usd-ev-title-ico') + ' <span class="usd-ev-title-text">' + esc(m.label || '') + '</span>';
+			if (m.kind === 'scenario' || m.kind === 'uma') return rosterIconHtml(m.kind, '', 'usd-ev-title-ico', umaCharaName()) + ' <span class="usd-ev-title-text">' + esc(m.label || '') + '</span>';
 			const typed = m.typeOrder !== null && m.typeOrder !== undefined;
 			return '<span class="usd-roster-legend-no' + (typed ? ' usd-roster-typed' : '') + '"' + (typed ? ' data-type-order="' + m.typeOrder + '" style="' + cardTypeColorVars(m.typeOrder) + '"' : '') + '>' + m.no + '</span>'
 				+ ' <span class="usd-ev-title-text">' + esc(m.label || '') + '</span>';
@@ -17421,6 +17594,7 @@
 	 * 公開API
 	 * ============================================================ */
 	global.UmaSkillDeckCore = {
+		umaIconSvg,
 		VERSION: UMA_SKILL_DECK_CORE_JS_VERSION,
 
 		// 定数

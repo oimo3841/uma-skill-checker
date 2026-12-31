@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-12-28b",
+	"dataVersion": "2027-01-01d",
 	"category": "nonSupportSkill",
 	"entries": [
 		{
@@ -121,6 +121,18 @@
 		{
 			"skillId": "ex-1732",
 			"name": "想いのままに"
+		},
+		{
+			"skillId": "ex-1756",
+			"name": "着実な一歩"
+		},
+		{
+			"skillId": "ex-1757",
+			"name": "研鑽の果て"
+		},
+		{
+			"skillId": "ex-1758",
+			"name": "超集中"
 		}
 	]
 }
