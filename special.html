@@ -3856,6 +3856,9 @@
 			return c;
 		}
 
+		/** タイトルのバーに「合計」を出すのは2人以上の画だけ（1人なら人の「検出」と同じ数なので、題に幅を使う） */
+		function stitchBarCount(parts) { return parts.canvases.filter(Boolean).length > 1 ? parts.count : null; }
+
 		/** タイトルのバー（全幅・両端が丸い・上下のグラデーション・白い文字）。text が空でも帯は描く */
 		function stitchDrawTitleBar(ctx, x, y, w, h, text, count) {
 			const g = ctx.createLinearGradient(0, y, 0, y + h);
@@ -4350,7 +4353,7 @@
 				persons: [], heads: [], grands: [], headK: hk };
 			if (!noBar) {
 				layout.bar = { x: L.margin, y: L.margin, w: W - L.margin * 2, h: L.barH };
-				layout.barFit = stitchDrawTitleBar(ctx, L.margin, L.margin, W - L.margin * 2, L.barH, parts.barText || '', count);
+				layout.barFit = stitchDrawTitleBar(ctx, L.margin, L.margin, W - L.margin * 2, L.barH, parts.barText || '', stitchBarCount(parts));
 			} else layout.bar = null;
 			layout.top = parts.top ? stitchDrawTopRow(ctx, L.margin, L.margin + (noBar ? 0 : L.barH + L.barGap), W - L.margin * 2, parts.top) : null;
 			if (data) {
@@ -4519,7 +4522,7 @@
 				side: side, col4: side ? { x: col4X, y: tableY, w: L.spW, bottom: cardsBottom } : null };
 			if (!noBar) {
 				layout.bar = { x: L.margin, y: L.margin, w: W0 - L.margin * 2, h: L.barH };
-				layout.barFit = stitchDrawTitleBar(ctx, L.margin, L.margin, W0 - L.margin * 2, L.barH, parts.barText || '', count);
+				layout.barFit = stitchDrawTitleBar(ctx, L.margin, L.margin, W0 - L.margin * 2, L.barH, parts.barText || '', stitchBarCount(parts));
 			}
 			// 3列目の編成: 見出し＋1列に6枚。幅は3列目の幅で、上限は理論値SP の欄の幅（spW）。左に寄せる
 			// 4列目に置くときは、幅は spW
