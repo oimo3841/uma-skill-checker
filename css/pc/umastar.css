@@ -903,23 +903,23 @@
 .us .us-ask .u-subtitle{align-items:center}
 .us .us-ask .u-subtitle .tx{flex:1;min-width:0;overflow-wrap:anywhere}
 .us .us-ask .u-subtitle .u-btn{flex:none}
-/* 使えるPt を回して選ぶ所（js/pc/umastar/dial.js）。色は上の帯と同じ。1行 26px は dial.js の ROW と同じ値 */
+/* 使えるPt を回して選ぶ所（js/pc/umastar/dial.js）。色は上の帯と同じ。1行 26px は dial.js の ROW と同じ値。上に見せる数が1つなのは、上の段が低く、2つだと画面の上に当たって今の数からずれるため */
 .us.us-dial{position:absolute;z-index:40;display:flex;flex-direction:column;background:var(--tm-bg);color:var(--tm-ink);border:1px solid var(--tm-sub);user-select:none;touch-action:none;font-variant-numeric:tabular-nums}
 .us.us-dial[hidden]{display:none}
-.us-dial .f{position:relative;height:130px;overflow:hidden;padding:0 6px}
-.us-dial .f::before{content:"";position:absolute;left:4px;right:4px;top:51px;height:26px;border:solid var(--tm-sub);border-width:1px 0;pointer-events:none}
+.us-dial .f{position:relative;height:104px;overflow:hidden;padding:0 6px}
+.us-dial .f::before{content:"";position:absolute;left:4px;right:4px;top:25px;height:26px;border:solid var(--tm-sub);border-width:1px 0;pointer-events:none}
 .us-dial .w{display:flex;justify-content:flex-end;height:100%}
-.us-dial .w>i{font-style:normal;font-weight:800;font-size:var(--pt-use-size);line-height:26px;margin-top:52px}
+.us-dial .w>i{font-style:normal;font-weight:800;font-size:var(--pt-use-size);line-height:26px;margin-top:26px}
 .us-dial .w>i::before,.us-dial .w>i::after{content:"";position:absolute;width:1px;height:46px;margin-left:2px;background:var(--tm-line)}
-.us-dial .w>i::before{top:3px}.us-dial .w>i::after{bottom:3px}
-.us-dial .c{height:130px;overflow:hidden;cursor:ns-resize;outline:none;text-align:right}
+.us-dial .w>i::before{top:3px;height:20px}.us-dial .w>i::after{bottom:3px}
+.us-dial .c{height:104px;overflow:hidden;cursor:ns-resize;outline:none;text-align:right}
 .us-dial .c0{min-width:27px}.us-dial .c1{width:35px}
 .us-dial .c:focus .on{color:var(--tm-on)}
-.us-dial .s{margin-top:-26px}
+.us-dial .s{margin-top:-52px}
 .us-dial .s span{display:block;height:26px;line-height:26px;font-size:15px;font-weight:600;color:var(--tm-sub)}
 .us-dial .s .on{font-size:var(--pt-use-size);font-weight:var(--pt-use-weight);color:var(--tm-ink)}
 .us-dial .s .on.no{color:var(--tm-sub)}
-.us-dial .e{position:absolute;left:4px;top:51px;width:calc(100% - 8px);height:28px;box-sizing:border-box;border:0;outline:2px solid var(--tm-on);outline-offset:-2px;background:var(--tm-bg);color:var(--tm-ink);font-family:inherit;font-size:var(--pt-use-size);font-weight:var(--pt-use-weight);text-align:right;padding:0 5px}
+.us-dial .e{position:absolute;left:4px;top:25px;width:calc(100% - 8px);height:28px;box-sizing:border-box;border:0;outline:2px solid var(--tm-on);outline-offset:-2px;background:var(--tm-bg);color:var(--tm-ink);font-family:inherit;font-size:var(--pt-use-size);font-weight:var(--pt-use-weight);text-align:right;padding:0 5px}
 .us-dial .d{height:26px;border:0;border-top:1px solid var(--tm-sub);background:none;color:var(--tm-ink);font:inherit;font-size:12px;font-weight:700;text-align:center;justify-content:center;cursor:pointer}
 .us-dial .d:hover{background:var(--tm-surface)}
 .us-dial .d:focus-visible{outline:2px solid var(--tm-on);outline-offset:-2px}
@@ -986,3 +986,26 @@
 .pc:not(.sp) .us .u-pairshead{background-image:var(--paper-image)}
 .pc:not(.sp) .us .u-effects .m i{background:var(--tm-sub)!important} /* 棒の色は view.js が要素に直接書く */
 .pc:not(.sp) .us .u-row .u-typebadge{background:none}
+
+/* ===== 上の2段を低く（PC版だけ） ===== 大きさは css/pc/tokens.css の最後のかたまり */
+.pc[data-tool="special"]:not(.sp) .u-topbar .lab,.pc[data-tool="special"]:not(.sp) .u-topbar .u-topbar-sel{font-size:13px}
+.pc:not(.sp) .us .u-ptbar .u-seg.s button{height:26px}
+.pc:not(.sp) .us .big{align-items:center;gap:6px}
+.pc:not(.sp) .us .big .u{align-self:center;padding-top:7px;margin-left:-2px}
+.pc:not(.sp) .us .big .use{height:28px;margin-right:2px}
+/* 使えるPt の印は、横棒の上から下まで */
+.pc:not(.sp) .us .u-gauge{height:36px}
+.pc:not(.sp) .us .u-gauge .gt{line-height:16px;padding:0 5px}
+.pc:not(.sp) .us .u-gauge .gate{top:14px;height:22px}
+.pc:not(.sp) .us .u-gauge .short-n b{font-size:13px;line-height:14px;border-width:1px}
+/* 効果：左に絵、右に名前と数、下に棒 */
+.pc:not(.sp) .us .u-effects button{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:3px;height:36px;padding:0 1px;align-content:center;text-align:left}
+.pc:not(.sp) .us .u-effects .n{display:contents}
+.pc:not(.sp) .us .u-effects .eg{grid-row:1/3;align-self:center}
+.pc:not(.sp) .us .u-effects .n>span:last-child{line-height:16px;font-size:13px;color:var(--tm-sub);letter-spacing:-.02em;white-space:nowrap}
+.pc:not(.sp) .us .u-effects .v{grid-column:2;line-height:15px}
+.pc:not(.sp) .us .u-effects .m{grid-column:1/-1;margin:0}
+
+/* ===== 下の親の段（PC版だけ） ===== 選んだ物と上の線は、上の段の緑でなく黒（暗い画面は生成り）。親の表・横の欄の A と B も同じ */
+.pc:not(.sp) .us .u-shelf,.pc:not(.sp) .us .par-on{--color-selected:var(--parent-on);--color-selected-ink:var(--parent-on-ink);--sw-on:var(--parent-on);--sw-on-ink:var(--parent-on-ink)}
+.pc:not(.sp) .us .u-shelf{border-top-color:var(--parent-on)}

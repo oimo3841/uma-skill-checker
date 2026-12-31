@@ -47,7 +47,7 @@ export async function dialChecks(page, check, shot = async () => {}) {
 	check((await look()).saved === 9500, '使えるPt：Esc は打ちかけの数だけを捨てる');
 	await open();
 	{
-		const [x, y] = await at(S, '#us-dial .c1');
+		const [x, y] = await at(S, '#us-dial .c1 .on');
 		await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + 30); await page.mouse.move(x, y + 56); await page.mouse.up(); await rest();
 		check((await look()).on === '9,700', '使えるPt：下へ引くと、上の大きい数が来る', await look());
 		await page.mouse.click(x, y - 26); await rest();
