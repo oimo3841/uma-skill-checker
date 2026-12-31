@@ -70,6 +70,8 @@ async function run(form) {
 	const dev = await p.evaluate(() => ({ lent: !!document.querySelector('#new-devlog-slot[data-pc-lent]'), log: document.getElementById('dev-log').textContent.length, pre: document.querySelectorAll('#debug-preview img, #debug-preview canvas').length }));
 	check(dev.lent && dev.log > 100 && dev.pre > 0, F + '画10 開発用ログと切り出しプレビューが中身つきで置かれる', dev);
 	const copy = p.locator('#new-devlog-slot button:has-text("ログをコピー")');
+	// PC版で右の欄に収まらないときは「高度な解析オプション」が畳まれる。1回押せば出る
+	if (!sp && !await copy.isVisible()) { await R('.adv-btn').click(); await p.waitForTimeout(400); }
 	await copy.scrollIntoViewIfNeeded();
 	check(await copy.isVisible() && await p.locator('#debug-preview').isVisible(), F + '画10 「ログをコピー」とプレビューが見える');
 	await shot('devlog');
