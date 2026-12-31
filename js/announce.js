@@ -15,7 +15,7 @@
  * このファイルは DOM を作るだけで、保存や開閉の処理は持たない（各ページの openUiNotice / closeUiNotice が持つ）。
  * 公開するグローバルは UmaAnnounce の1つだけ。
  * ============================================================ */
-const ANNOUNCE_JS_VERSION = '2026-12-31c';
+const ANNOUNCE_JS_VERSION = '2027-01-01a';
 
 (function () {
 	'use strict';
@@ -157,7 +157,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-31c';
 				heading: '新しい画面（β）のご案内',
 				lead: 'PC向けに新しい画面のβ版を公開しました。PC右上の「新しい画面 β」で切り替えでき、データも同じです。',
 				lines: [],
-				tail: 'スマホ版は鋭意制作中で、近日公開の予定です。',
+				tail: 'スマホ版は、今の画面の改良を進めています。',
 				images: [
 					{ page: 'special', src: 'img/announce-pc-ui-star-2027-01-01.png', w: 1140, h: 360, alt: 'PC版の画面の右上にある「新しい画面 β」の切り替え（PC版のみ表示）' },
 					{ page: 'exam', src: 'img/announce-pc-ui-exam-2027-01-01.png', w: 1140, h: 360, alt: 'PC版の画面の右上にある「新しい画面 β」の切り替え（PC版のみ表示）' },
