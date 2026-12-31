@@ -15,6 +15,8 @@
 			let page = 'in', what = 'list', video = imp.mode() === 'video';
 			model.loadCounts();
 			let readKey = '';
+			/* 左の列の「静止画」「動画」で開く取り込みの専用の画面（'shot'・'video'。null は「読み取る」）。対象スキルの欄を出さず、画を大きく見せる */
+			let cam = null;
 
 			function setVideo(v) {
 				if (imp.busy().busy) return;
@@ -176,7 +178,7 @@
 			/* 右の欄と画を、送らずに見える高さに収める */
 			function fit(hasOut) {
 				const fits = () => sideIn.scrollHeight <= sideIn.clientHeight + 1;
-				const low = hasOut && window.innerHeight < 700;
+				const low = !cam && hasOut && window.innerHeight < 700;
 				mini.hidden = !low;
 				if (low) {
 					const sum = model.summary();
@@ -197,8 +199,8 @@
 				const has = imp.hasResult();
 				if (!has) { page = 'in'; stitch.close(); }
 				kit.keyed(steps, page + has, () => steps.append(
-					kit.button('読み取る', 'st' + (page === 'in' ? ' on' : ''), () => { page = 'in'; stitch.close(); render(); }),
-					kit.button('結果', 'st' + (page === 'res' ? ' on' : ''), () => { page = 'res'; render(); }, { disabled: !has })));
+					kit.button('読み取る', 'st' + (page === 'in' ? ' on' : ''), () => { page = 'in'; cam = null; stitch.close(); render(); }),
+					kit.button('結果', 'st' + (page === 'res' ? ' on' : ''), () => { page = 'res'; cam = null; render(); }, { disabled: !has })));
 				undoBtn.disabled = !(slots.hasUndo() || model.canUndo()) || imp.busy().busy;
 				input.hidden = page !== 'in';
 				res.hidden = page !== 'res';
@@ -206,7 +208,8 @@
 				const b = imp.busy();
 				input.classList.toggle('busy', b.busy && !b.video);
 				target();
-				targetWrap.hidden = what !== 'list';
+				targetWrap.hidden = what !== 'list' || !!cam;
+				drawRail();
 				kit.keyed(pickHead, what + video, () => pickHead.append(h('i', {}, what === 'list' ? '2' : '1'), (video ? '動画' : '画像') + 'を選ぶ'));
 				/* 取り込みの途中は、何を読むかと静止画・動画を変えられない（今の画面と同じ） */
 				const soloBusy = [window.UmaSkillResult, window.UmaFactorSelectPanel].some((a) => a && a.busy());
@@ -255,7 +258,28 @@
 				}
 			};
 
+			/* 枠の左の列の「静止画」「動画」が呼ぶ。同じボタンをもう一度押すと「読み取る」に戻る */
+			UmaPc.captureOpen = (mode) => {
+				const v = mode === 'video';
+				if (cam && video === v && page === 'in') { cam = null; render(); return true; }
+				if (v !== video && imp.busy().busy) return false;
+				cam = mode;
+				page = 'in';
+				stitch.close();
+				if (v !== video) { video = v; imp.setMode(v ? 'video' : 'shot'); }
+				render();
+				return true;
+			};
+			/* 左の列の「静止画」「動画」は枠が持つ（captureRail。無い枠では何もしない）。専用の画面を開いているかを、ここから伝える */
+			let railKey = null;
+			function drawRail() {
+				const key = cam ? (video ? 'video' : 'still') : '';
+				if (!shell.captureRail || key === railKey) return;
+				railKey = key;
+				shell.captureRail(async (id) => { await shell.go('exam'); UmaPc.captureOpen(id === 'video' ? 'video' : 'shot'); }, (id) => ({ on: key === id }));
+			}
 			imp.onChange(render);
+			shell.root.addEventListener('click', (e) => { if (cam && e.target.closest('a[aria-current]')) { cam = null; render(); } });
 			let resizeTimer = 0;
 			window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
 			render();
