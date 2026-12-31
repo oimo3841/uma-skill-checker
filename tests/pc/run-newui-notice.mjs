@@ -74,7 +74,7 @@ try {
 		const p = await open(off, file), s = await now(p);
 		check(!!s && !(await p.evaluate(() => UmaAnnounce.history(PAGE_KEY).some((x) => x.kind === 'newui'))) && !s.text.includes('新しい画面'), file + '：入口を閉じると、このお知らせも出ない（前のお知らせに戻る）', s);
 		await close(p);
-		check(await p.evaluate(() => { navUiNotice('older'); openAnnounceFromMenu(); return !document.getElementById('ui-notice').textContent.includes('PC の新しい画面（β）'); }), file + '：入口を閉じると、メニューの「お知らせ」にも無い');
+		check(await p.evaluate(() => { navUiNotice('older'); openAnnounceFromMenu(); return !document.getElementById('ui-notice').textContent.includes('新しい画面（β）のご案内'); }), file + '：入口を閉じると、メニューの「お知らせ」にも無い');
 		await off.close();
 		const read = await context('opt-in', 1440, 900, 'light', '2027-02-10T12:00:00+09:00');
 		check(await now(await open(read, file)) === null, file + '：31日を過ぎたら、自動では出ない');
