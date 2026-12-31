@@ -164,7 +164,7 @@ export async function register113(env) {
 				assert(saved.colMax === true && saved.colEff === true && saved.mode === 'exam', tag + ' 列と表の選択は保存する', saved);
 				await tab('view');
 				// 充足: 親Aを選ぶ → N/135。名前で絞っても分母は135
-				const pick = async (k, idx) => { await page.click('.vh th[data-c="' + idx + '"]'); await page.waitForSelector('#sheetIn [data-pick]'); await page.click('#sheetIn [data-pick="' + k + '"]'); await page.waitForTimeout(100); };
+				const pick = async (k, idx) => { const head = '.vh th[data-c="' + idx + '"]'; await page.click((await page.$(head + ' .diag-b')) ? head + ' .diag-b' : head); await page.waitForSelector('#sheetIn [data-pick]'); await page.click('#sheetIn [data-pick="' + k + '"]'); await page.waitForTimeout(100); };
 				await pick('A', 1); await pick('B', 0);
 				const cov1 = await ev(() => { const a = window.__deckAlpha, S = a.S; const n = a.covRows().filter((r) => S.M.famHas(S.M.byId.get(S.A), r.id) || S.M.famHas(S.M.byId.get(S.B), r.id)).length; return { t: document.getElementById('cov').textContent, n }; });
 				assert(cov1.t === cov1.n + '/137親A＋B' && cov1.n > 100, tag + ' 親A・親Bの充足が N/137', cov1);
@@ -180,7 +180,7 @@ export async function register113(env) {
 				const det = await ev(() => document.getElementById('sheetIn').innerText);
 				assert(/親A＋親B/.test(det) && /\/137/.test(det) && !/（6人の合計）/.test(det) && noFamily(det), tag + ' 2組の詳細は N/137・遺伝子の行が無い', det.slice(0, 60));
 				await ev(() => document.getElementById('scrim').click());
-				await page.click('.vh th[data-c="0"]'); await page.waitForSelector('#sheetIn [data-pick]');
+				await page.click((await page.$('.vh th[data-c="0"] .diag-b')) ? '.vh th[data-c="0"] .diag-b' : '.vh th[data-c="0"]'); await page.waitForSelector('#sheetIn [data-pick]');
 				const ps = await ev(() => { const dts = [...document.querySelectorAll('#sheetIn dl.kv dt')].map((d) => d.textContent); return { dts, tgl: [...document.querySelectorAll('#sheetIn .tgl')].map((x) => x.textContent), t: document.getElementById('sheetIn').innerText }; });
 				assert(ps.dts.includes('セット') && !ps.dts.includes('脚質') && ps.tgl.length > 0 && !/（/.test((ps.t.match(/遺伝子[^\n]*/) || [''])[0].replace(/（6人の合計）/, '')) && noFamily(ps.t), tag + ' 親の小窓: セットの欄を残す（245）・脚質の欄は出さない・対象スキルは段階に分ける（T357）', ps.dts);
 				await ev(() => document.getElementById('scrim').click());
@@ -261,7 +261,7 @@ export async function register113(env) {
 			const ex = await ev(() => { const S = window.__deckAlpha.S; return S.doc.parents.filter((p) => p.from === 'exam').map((p) => ({ id: p.id, sets: p.sets })); });
 			assert(ex.length === 1 && ex[0].sets.join() === 'exam', '登録した直後は技能試験のセットだけ（レースのセットに入らない）', ex);
 			// 親の小窓のセットの欄でレースのセットを選ぶ
-			await page.click('.vh th[data-c="0"]'); await page.waitForSelector('#sheetIn [data-set]');
+			await page.click((await page.$('.vh th[data-c="0"] .diag-b')) ? '.vh th[data-c="0"] .diag-b' : '.vh th[data-c="0"]'); await page.waitForSelector('#sheetIn [data-set]');
 			const setBtns = await ev(() => [...document.querySelectorAll('#sheetIn [data-set]')].map((b) => b.dataset.set));
 			assert(setBtns.includes(init.race) && !setBtns.includes('exam'), '親の小窓のセットの欄にレースのセットが出る（技能試験は外せない）', setBtns);
 			await page.click('#sheetIn [data-set="' + init.race + '"]'); await page.waitForTimeout(150);

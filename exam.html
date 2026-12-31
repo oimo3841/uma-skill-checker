@@ -75,7 +75,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-01c';
+				js.src = 'js/pc/boot.js?v=2027-01-01h';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -140,7 +140,7 @@
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
 	<script src="js/factor-select-panel.js?v=2026-12-30a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2027-01-01a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2027-01-01h"></script>
 	<script src="js/share-config.js?v=2026-12-29a"></script>
 	<script src="js/share-core.js?v=2026-12-29a"></script>
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
@@ -161,7 +161,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2027-01-01a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-01d"></script>
+	<script src="js/update-log.js?v=2027-01-01h"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-31e"></script>
@@ -2611,7 +2611,7 @@
 			'無三', 'ダート直線〇', 'ダートコーナー〇', '熱狂的', '光差す方へ', '駆け降り',
 			'登竜門', '影を追って', '精神力', '弾ける足取り', '急降下', '華麗な足取り',
 			'余勢を駆って', 'サンタアニタパークレース場〇', 'デルマーレース場〇', '実直な走り', 'ポイントマン', '勝負勘',
-			'狼煙を上げて', '閃脚気鋭・序', '芝直線〇', '芝コーナー〇', 'URAシナリオ', 'アオハル杯シナリオ',
+			'狼煙を上げて', '芝直線〇', '芝コーナー〇', '閃脚気鋭・序', 'URAシナリオ', 'アオハル杯シナリオ',
 			'クライマックスシナリオ', 'グランドライブシナリオ', 'グランドマスターズシナリオ', "L'Arcシナリオ", 'U.A.F.シナリオ・スフィア', 'U.A.F.シナリオ・ファイト',
 			'U.A.F.シナリオ・フリー', '豊食祭シナリオ・にんじん', '豊食祭シナリオ・にんにく', '豊食祭シナリオ・じゃがいも', '豊食祭シナリオ・唐辛子', '豊食祭シナリオ・いちご',
 			'メカウマ娘シナリオ・SPD', 'メカウマ娘シナリオ・STM', 'メカウマ娘シナリオ・POW', 'メカウマ娘シナリオ・GUTS', 'メカウマ娘シナリオ・WIT', 'Legendsシナリオ',
@@ -5489,9 +5489,9 @@
 			// 「効率で選ぶ（βテスト）」と結合画像の効率の合計が読む
 			'data/skill-efficiency.json': '2026-12-28b',
 			// Deck (αテスト) へ送るときの緑因子の名前（固有スキルの名前）
-			'data/training-umamusume.json': '2026-12-28b',
+			'data/training-umamusume.json': '2027-01-01d',
 			// 並びでの拾い直し（pickRowsByGameOrderExam）に使うゲーム内の並び
-			'data/skill-display-order.json': '2026-12-28b',
+			'data/skill-display-order.json': '2027-01-01d',
 			// 読みには行かない（写しの RACE_FACTORS・OTHER_FACTORS を使う）。版と data/ の実ファイルを突き合わせるためにここへ載せる
 			'data/race-factors.json': '2026-12-29c',
 			// 「因子スコア計算機用にコピー」の名前の差

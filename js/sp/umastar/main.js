@@ -215,7 +215,7 @@
 		e.classList.remove('six');
 		const u = T.uma(S.uma), scen = D.members.find((m) => m.key === 'scenario');
 		const tile = (a, v, k, no, icon, name, label) => `<button type="button" class="us-mh" data-a="${a}"${v === null ? '' : ` data-v="${v}"`} aria-label="${label} ${memCount(k)}種">${no ? `<em>${no}</em>` : ''}<span class="mi">${icon}${memCount(k)}</span><b>${name}</b>${bang(k)}</button>`;
-		e.innerHTML = (u ? tile('uma', null, 0, '', UmaPc.umastar.umaImg, twoLines(u.charaName), `育成ウマ娘：[${esc(u.title)}]${esc(u.charaName)}`) : '<button type="button" class="us-mh e" data-a="uma" aria-label="育成ウマ娘を選ぶ">＋</button>') +
+		e.innerHTML = (u ? tile('uma', null, 0, '', UmaPc.umastar.umaImg(u.charaName, 16), twoLines(u.charaName), `育成ウマ娘：[${esc(u.title)}]${esc(u.charaName)}`) : '<button type="button" class="us-mh e" data-a="uma" aria-label="育成ウマ娘を選ぶ">＋</button>') +
 			S.cards.map((id, i) => { const c = id && T.card(id); return c ? tile('card', i, i + 1, i + 1, typeIcon(c.typeOrder), twoLines(c.charaName), `${i + 1}枚目：[${esc(c.title)}]${esc(c.charaName)}`) : `<button type="button" class="us-mh e" data-a="card" data-v="${i}" aria-label="${i + 1}枚目のサポカを選ぶ">＋</button>`; }).join('') +
 			(scen ? tile('mem', null, 'scenario', '', `<span class="u-typebadge k7">${W.MARK.scenario}</span>`, 'シナ<br>リオ', 'シナリオ') : '<button type="button" class="us-mh e" disabled aria-label="シナリオ">－</button>');
 	};

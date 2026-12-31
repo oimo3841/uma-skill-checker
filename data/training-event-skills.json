@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2026-12-28d",
+	"dataVersion": "2027-01-01d",
 	"category": "trainingEventSkill",
 	"entries": [
 		{
@@ -30431,6 +30431,11 @@
 					]
 				}
 			]
+		},
+		{
+			"umaId": "uma-0279",
+			"status": "done",
+			"events": []
 		}
 	]
 }

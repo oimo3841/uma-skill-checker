@@ -66,7 +66,7 @@ export async function register110(env) {
 						for (let y = r.top; y < r.bottom - 32; y++) { vT++; if (on(r.left, y)) vH++; }
 						for (let y = vh.bottom - half; y >= r.top + 1; y -= half) { if (y > r.bottom - 26) continue; hT++; if (on(r.left + 1, y)) hH++; if (on(r.left + 1, y + 1)) hOff++; }
 					}
-					R.head = { n: nTh, vert: vT ? +(vH / vT).toFixed(3) : 0, horiz: hT ? +(hH / hT).toFixed(3) : 0, horizOff: hT ? +(hOff / hT).toFixed(3) : 0 };
+					R.head = { diag: !!document.querySelector('.vh th.diag'), n: nTh, vert: vT ? +(vH / vT).toFixed(3) : 0, horiz: hT ? +(hH / hT).toFixed(3) : 0, horizOff: hT ? +(hOff / hT).toFixed(3) : 0 };
 					// 列の見出しの線と本体の列がそろう（見出しの左端と同じ番号のマスの左端）
 					R.colDiff = ths.map(({ r, c }) => { const td = document.querySelector('.vb td[data-c="' + c + '"]'); return td ? Math.abs(td.getBoundingClientRect().left - r.left) : 0; }).reduce((a, b) => Math.max(a, b), 0);
 					// スキル名の列: 行の上の横線・右の辺から数えた縦線
@@ -98,7 +98,7 @@ export async function register110(env) {
 			};
 			const checkTable = async (label, n) => {
 				const m = await measure();
-				assert(m.head.n > 0 && m.head.vert >= 0.7 && m.head.horiz >= 0.7 && m.head.horizOff <= m.head.horiz * 0.5, tag + ' ' + label + ': 列の見出しの地に方眼が見え、縦線は列の左端にそろう', m.head);
+				assert(m.head.n > 0 && m.head.vert >= (m.head.diag ? 0.6 : 0.7) && m.head.horiz >= (m.head.diag ? 0.6 : 0.7) && m.head.horizOff <= m.head.horiz * 0.5, tag + ' ' + label + ': 列の見出しの地に方眼が見え、縦線は列の左端にそろう', m.head);
 				assert(m.colDiff === 0, tag + ' ' + label + ': 列の見出しと本体の列の左端が同じ（方眼の目が続く）', m.colDiff);
 				assert(m.name.n > 0 && m.name.top >= 0.7 && m.name.vert >= 0.2 && m.name.vertOff <= m.name.vert * 0.7, tag + ' ' + label + ': スキル名の列の地に方眼が見え、横線は行の上の辺にそろう', m.name);
 				assert(m.rowDiff === 0, tag + ' ' + label + ': スキル名の行と本体の行の上の辺が同じ', m.rowDiff);
@@ -156,7 +156,7 @@ export async function register110(env) {
 			// 文字のコントラスト（地と線のどちらに対しても 4.5 以上）・205 の補足の文字の色
 			const texts = await ev(() => {
 				const seen = {}; const add = (e, k) => { if (e) seen[k] = getComputedStyle(e).color; };
-				add(document.querySelector('.vc .cnt'), '角の数'); add(document.querySelector('.vc button'), '最大'); add(document.querySelector('.vh th:not(.sA):not(.sB) .vt'), 'キャラ名'); add(document.querySelector('.vh th:not(.sA):not(.sB) .cn'), '列の数');
+				add(document.querySelector('.vc .cnt'), '角の数'); add(document.querySelector('.vc button'), '最大'); add(document.querySelector('.vh th:not(.sA):not(.sB) .vt, .vh th:not(.sA):not(.sB) .diag-t'), 'キャラ名'); add(document.querySelector('.vh th:not(.sA):not(.sB) .cn'), '列の数');
 				add(document.querySelector('.vl th[data-r]'), 'スキル名'); add(document.querySelector('.vl th.gl:not(.off)'), '遺伝子の行'); add(document.querySelector('.vl th.mx.c0'), '最大の0'); add(document.querySelector('.vb td.c0'), '★0'); add(document.querySelector('.tb .tab'), '道具の行'); add(document.getElementById('moreBtn'), '⋯');
 				return { seen, sub: getComputedStyle(document.documentElement).getPropertyValue('--gp-sub').trim() };
 			});

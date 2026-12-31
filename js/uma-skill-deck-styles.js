@@ -11,7 +11,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-30b';
+	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2027-01-01b';
 
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
@@ -956,11 +956,15 @@
 		'.usd-roster-maybe { display: inline-block; width: 13px; height: 12px; background: var(--uma-text-heading); vertical-align: middle;',
 		'  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 13 12%27%3E%3Cpath d=%27M6.5 1.2 12 10.9H1z%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.5%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center / contain no-repeat;',
 		'  mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 13 12%27%3E%3Cpath d=%27M6.5 1.2 12 10.9H1z%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.5%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center / contain no-repeat; }',
-		// 育成ウマ娘とシナリオの印（画像。rosterIconHtml）。
+		// 育成ウマ娘とシナリオの印（rosterIconHtml。育成ウマ娘は SVG、シナリオは画像）。
 		// 大きさ: タイル・小窓の見出しはサポカの種別アイコンと同じ 20px。表の列見出しは、サポカの列見出しと同じボタン（.usd-gh-menu）の中の 24px。
 		// 画像に自前の地と角の丸みがあるので、チップの地は付けない
 		'.usd-roster-ico { display: block; flex: none; width: 20px; height: 20px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }',
 		'.usd-card-icobox--head .usd-roster-ico { width: 24px; height: 24px; }',
+		// 育成ウマ娘の絵の色（core の umaIconSvg）。.ico-bg＝地と枠、.ico-gap＝輪のまわりのすき間（地の色）
+		'.uma-ico { --ico-paper: #fbf9f1; --ico-line: #8c8474; fill: var(--ico-light); }',
+		':root[data-theme="dark"] .uma-ico { --ico-paper: #211f1c; --ico-line: #6d675c; fill: var(--ico-dark); }',
+		'.uma-ico .ico-bg { fill: var(--ico-paper); stroke: var(--ico-line); } .uma-ico .ico-gap { stroke: var(--ico-paper); }',
 		'.usd-ev-title-ico { display: inline-block; vertical-align: middle; }',
 		// 番号のバッジ（表の列見出し・カードの選択欄・イベントの小窓の見出しが使う部品）
 		'.usd-roster-legend-no { flex: none; min-width: 20px; text-align: center; font-weight: 700;',
@@ -1152,6 +1156,18 @@
 		'  background: var(--evo-btn-bg); color: var(--evo-text); font: inherit; line-height: 1; white-space: nowrap; cursor: pointer; }',
 		'.usd-evo-btn::before { content: ""; position: absolute; left: -2px; right: -2px; top: -10px; bottom: -10px; }',
 		'.usd-evo-btn b { font-size: 14px; font-weight: 700; }',
+		'.usd-unsel-btn { position: relative; height: 28px; margin-left: 6px; padding: 0 8px; border: 1px solid var(--uma-text-heading); background: var(--uma-surface, transparent); color: var(--uma-text-heading); font-size: 13px; font-weight: 700; white-space: nowrap; }',
+		'.usd-unsel-btn::before { content: ""; position: absolute; inset: -8px 0; }',
+		'.usd-unsel-who { display: flex; align-items: center; gap: 6px; margin: 14px 0 6px; font-weight: 700; font-size: 14px; color: var(--uma-text-heading); }',
+		'.usd-ev-panes.usd-unsel-list { display: block; }',
+		'.usd-use { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 12px 0 0; }',
+		'.usd-use label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }',
+		'.usd-use-in { width: 104px; height: 40px; padding: 0 8px; border: 1px solid var(--uma-text-heading); background: var(--uma-surface, transparent); color: inherit; font-size: 16px; }',
+		'.usd-use-out { font-weight: 700; font-size: 15px; }',
+		'.usd-use-out--lack, .usd-setbar-lack { color: var(--usd-skill-debuff-text, #b3261e); }',
+		'.usd-setbar-lack { font-size: 11px; }',
+		// 新しい画面（data-ui）には出さない。元の画面に戻したら、そのまま見える
+		'html[data-ui] .usd-unsel-btn, html[data-ui] .usd-setbar-lack, html[data-ui] .usd-use { display: none; }',
 		'.usd-evo-btn span { font-size: 12px; font-weight: 400; }',
 		'.usd-evo-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 2px; }',
 		'.usd-evo-bang { flex: none; width: 22px; height: 22px; min-width: 22px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; }',
