@@ -1,0 +1,207 @@
+/* css/pc/exam.css — UmaExam の画面（W3）。色は tokens.css の変数だけを使う（役の色の別名は import.css） */
+.pc-body[data-screen="exam"]{overflow:auto;display:flex;flex-direction:column}
+
+/* ===== 上の帯 ===== */
+.pc-top[data-screen="exam"]{gap:16px}
+.title{font-size:17px;font-weight:800;margin-right:8px;white-space:nowrap}
+.steps{display:flex;gap:2px;align-self:stretch}
+.steps .st{font-weight:700;font-size:13px;padding:0 22px;border-bottom:4px solid transparent}
+.steps .st.on{border-bottom-color:var(--color-accent);background:var(--color-band)}
+.steps .st:disabled{color:var(--color-subink);cursor:default}
+
+/* ===== ① 対象スキル ===== */
+.chips{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.chips span:not(.sp){padding:1px 8px;border:1px solid var(--color-line);font-weight:700}
+.now{font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.opt{display:flex;gap:6px;align-items:center;min-height:38px;padding:3px 8px;border:1px solid var(--color-line);cursor:pointer;background:var(--color-surface)}
+.opt.on{border:2px solid var(--color-selected);background:var(--color-band);padding:2px 7px}
+.opt>span{display:block;flex:1}
+.opt input{accent-color:var(--color-selected)}
+.opt small{display:block;color:var(--color-subink);font-size:11px}
+.help{min-width:24px;justify-content:center}
+.detail{min-height:20px;padding:3px 0;font-size:11.5px;color:var(--color-subink)}
+.detail .dadd{color:var(--color-short);text-decoration:underline;text-underline-offset:2px}
+.detail .ddel{color:var(--color-short);text-decoration:line-through}
+.effp{margin-top:4px}
+.facts{display:flex;gap:18px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.fc{display:flex;gap:6px;align-items:center;font-weight:700}
+.fc .ck{align-items:center}
+.fc i{font-style:normal;font-weight:400;font-size:11px;background:var(--color-band);padding:0 6px}
+
+/* ===== ② 画像を選ぶ ===== */
+.pick{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.whats{display:flex;align-items:center;gap:4px}
+.whats button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--color-line);font-weight:700;background:var(--color-surface)}
+.whats .big{font-size:14px;height:34px;padding:0 26px}
+.whats .small{font-size:11px;height:26px;padding:0 9px;color:var(--color-subink)}
+.whats button.on{background:var(--color-selected);color:var(--color-selected-ink);border-color:var(--color-selected)}
+.pick .vr{width:1px;height:24px;background:var(--color-line)}
+.frames:empty{display:none}
+.frames{display:flex;min-height:200px}
+.vframe{flex:1;display:flex;flex-direction:column}
+.vframe .screen{flex:1;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;border:2px dashed var(--color-line)}
+.vframe .r{display:flex;gap:8px}
+.below{flex:1;display:flex;min-height:250px}
+.below:empty{min-height:0}
+.out2{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;border:2px dashed var(--color-line);padding:6px 10px 8px}
+.out2>b{font-size:13px}
+.oimgs{flex:1;display:flex;gap:14px;justify-content:center;min-height:0}
+.oimg{flex:1;max-width:520px;display:flex;flex-direction:column;gap:3px;border:1px solid var(--color-line);background:var(--color-surface);padding:5px;font-size:10px;min-height:0}
+@media(min-width:1800px){.oimg{max-width:640px}}
+.ocols{flex:1;display:flex;gap:5px;min-height:0}
+.ocols>div{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0}
+.ocols b{font-size:11px}
+.oimg u,.oimg s{display:block;text-decoration:none;background:var(--color-band);padding:0 4px}
+.otwo,.oone{flex:1;display:flex;min-height:0}
+.obars{flex:1;margin:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:2px}
+.otwo .obars{grid-template-columns:1fr 1fr;column-gap:3px}
+.obars i{background:var(--color-sunken);min-height:2px;max-height:14px}
+.obars.on i{background:var(--color-line)}
+
+/* ===== 撮り方 ===== */
+.side .howto p{margin:0 0 2px;font-size:12px}
+@media(min-width:1800px){.side .howto p{font-size:13.5px}}
+
+/* ===== 結果の画面 ===== */
+.res-page{flex:1;min-height:0;display:flex;flex-direction:column}
+.stalebar{display:flex;gap:12px;align-items:center;justify-content:center;padding:6px;background:var(--color-band);font-weight:700}
+.res{flex:1;min-height:0;display:grid;grid-template-columns:minmax(440px,38%) minmax(0,1fr);gap:12px;padding:10px 12px}
+.res>.stitch,.tbl{min-height:0;display:flex;flex-direction:column;gap:8px;border:1px solid var(--color-line);padding:8px 10px}
+.res>.stitch>.stitch-in{flex:1}
+.out{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:8px;border-bottom:2px solid var(--color-ink)}
+.out .sp{flex:1}
+.sent:empty,.out-note:empty{display:none}
+.out-note{font-size:11.5px;font-weight:700;color:var(--color-short)}
+.pp{display:flex;gap:6px}
+.pp em{font-style:normal;font-weight:900;font-size:19px}
+.pp .c70,.pp .cg{padding:0 6px;border-bottom:2px solid}
+.view-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.view-bar .u-seg button{height:24px;padding:0 8px;font-size:11px}
+.board{flex:1;min-height:200px;overflow:auto;display:flex;gap:6px;align-items:flex-start}
+.col{--n:3;flex:1;min-width:0}
+.col .h,.col .row{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),30px) 26px;align-items:center}
+.col.one .h,.col.one .row{grid-template-columns:minmax(0,1fr) repeat(var(--n),30px)}
+.col .h{position:sticky;top:0;height:22px;font-size:10px;text-align:center;font-weight:700;padding:0 4px;background:var(--tm-bg);color:var(--tm-ink)}
+.col .h span:first-child{text-align:left}
+.col .row{height:21px;border-bottom:1px solid var(--color-hairline);padding:0 4px}
+.col .row b{text-align:right}
+/* レース因子・その他因子の★は、スキルと見分けるため灰（今の画面と同じ） */
+.col .row.fac .stars i{color:var(--color-subink)}
+/* 人の列の見出しは親Aセットの青・親Bセットの赤。2つのセットの境に線 */
+.col .h span.pa,.col .h span.pb{align-self:stretch;display:flex;align-items:center;justify-content:center;color:var(--color-surface)}
+.col .h span.pa{background:var(--color-parent-a)}
+.col .h span.pb{background:var(--color-parent-b)}
+.col .h span.bd,.col .row>.stars.bd{border-left:2px solid var(--color-parent-b)}
+.col .row>.stars.bd{align-self:stretch;display:flex;align-items:center;justify-content:center}
+.nm{overflow:hidden;white-space:nowrap}
+.nm.tight{letter-spacing:-.06em}
+.nm.tighter{font-size:10.5px}
+.stars.n{color:var(--color-subink)}
+.mk{display:inline-block;width:14px;font-style:normal;text-align:center}
+
+/* ===== 小窓の中身 ===== */
+.pc>#pop.u-pop:has(.reg){width:min(940px,94vw)}
+.tagl{display:flex;flex-wrap:wrap;gap:3px}
+.tagl span{border:1px solid var(--color-line);padding:1px 6px}
+.pre{white-space:pre-line}
+.ta{width:100%;height:220px}
+.pc-pop-body .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0}
+.reg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px 14px;font-size:12px}
+.reg>div{display:flex;gap:4px;align-items:center;white-space:nowrap;min-width:0}
+.reg>div>span{overflow:hidden}
+.reg .scopeAdded,.reg-added{text-decoration:underline;color:var(--color-short)}
+.reg .scopeRemoved,.reg-removed{text-decoration:line-through;color:var(--color-short)}
+.reg em{font-style:normal;color:var(--color-subink);margin-left:auto;font-size:11px}
+.reg img{width:14px;height:14px}
+/* 撮る画面の絵 */
+.howto .shot{display:block;width:172px;max-width:100%;height:auto;margin:6px auto 0}
+.howto .shot .bg{fill:var(--color-surface);stroke:var(--color-line);stroke-width:4}
+.howto .shot .bar{fill:var(--effect-passive)}
+.howto .shot .face{fill:var(--color-sunken);stroke:var(--color-accent);stroke-width:12}
+.howto .shot .ln{fill:var(--color-line)}
+.howto .shot .blue{fill:var(--effect-heal)}
+.howto .shot .pink{fill:var(--effect-debuff)}
+.howto .shot .gray{fill:var(--color-band)}
+.howto .shot .star{fill:var(--color-accent)}
+.howto .shot .empty{fill:var(--color-surface)}
+/* 動画の枠と、借りて見せる今の画面の部品 */
+/* 撮り方の図は、右の列の空いた高さに合わせて大きさを変える。下の部品が画面の外へ出ないようにする */
+/* 左が長くなっても、右の列は1画面の高さのまま（開始のボタンが下へ逃げない） */
+/* 読み取るボタンは欄の下に固定し、入り切らないときは、その上の .side-in だけを送る。上の帯の高さは低い画面で 2px 高い */
+.side{align-self:start;position:sticky;top:10px;height:calc(100vh - 56px);min-height:0}
+@media(max-height:859px){.side{height:calc(100vh - 58px)}}
+.side-in{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.side-in>*{flex-shrink:0}
+.side>.run{flex:none}
+.side .howto{flex:1 1 0;display:flex;flex-direction:column}
+.side .howto .hp{flex:1 1 0;min-height:60px;container-type:size;margin-top:4px}
+.side .howto .hp>*{height:100%}
+.side .howto .hp svg{display:block;width:auto;height:min(100cqh,312px);max-width:100%;margin:0 auto}
+.below>.left{flex:0 0 44%;display:flex;flex-direction:column;min-width:0}
+.below>.right{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.below.full>.left{flex:1}
+.below>.left:not([hidden])+.left,.below>.left+.right{margin-left:10px}
+.below>[hidden],.below>.left:has(>.vframe[hidden]),.vframe>.r[hidden]{display:none}
+.vframe{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.vframe[hidden]{display:none}
+.vframe .screen{flex:1;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;border:1px solid var(--color-ink);background:var(--color-head);color:var(--color-head-ink);padding:8px;min-height:170px}
+.vframe .screen[hidden]{display:none}
+.vframe .screen .u-btn{color:var(--color-ink)}
+.vframe .screen .u-btn:disabled{color:var(--color-subink)}
+.vframe>.r{display:flex;gap:14px}
+.vframe .lent:empty{display:none}
+.lent{min-width:0}
+.lent.panel:empty{display:none}
+.vb2{display:flex;gap:4px}
+.vb2 .u-btn{height:26px;font-size:11px;padding:0 8px}
+.solos{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.solos>.sub{grid-column:1/-1}
+.solos[hidden]{display:none}
+.fcols{display:flex;flex-wrap:wrap;gap:4px}
+.side .howto .capline b{margin-right:2px}
+.side section[hidden],.side .run[hidden]{display:none}
+.slot .sub{line-height:1.3;text-align:center}
+.slot.has .sub{word-break:keep-all}
+.col .grp{height:21px;display:flex;align-items:center;padding:0 5px;font-size:11px;font-weight:700;background:var(--color-band);border-left:3px solid var(--color-subink)}
+.col .row.fac .nm{align-self:stretch;display:flex;align-items:center;background:var(--color-sunken);border-left:3px solid var(--color-subink);margin-left:-4px;padding-left:4px}
+/* めろっぷ用のコピー：親A＝青・親B＝赤の枠 */
+.u-btn.mA.mA{border:2px solid var(--color-parent-a)}
+.u-btn.mB.mB{border:2px solid var(--color-parent-b)}
+.hits{font-size:11px;color:var(--color-subink)}
+.pp .fl{display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.35;max-width:100%}
+.pp .fl small{color:var(--color-subink)}
+.pp .fl i{font-style:normal;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.detail .dadd,.detail .ddel,.reg .scopeAdded,.reg-added,.reg .scopeRemoved,.reg-removed{color:var(--color-ink)}
+.fc i{background:none;padding:0 2px}
+/* 押せない部品は灰の地 */
+.go:disabled,.u-btn[disabled],.u-btn[aria-disabled=true],.u-switch[aria-disabled=true]{background:var(--color-sunken)}
+.u-topbar .u-btn[disabled]{background:var(--color-band)}
+/* できた画像への操作（右の欄の先頭） */
+.side .outs>div:empty{display:none}
+.side .outs:has(>div:first-child:empty):has(>.fx:empty){display:none}
+.outs .act{display:flex;gap:4px;align-items:center;margin-bottom:3px}
+.outs .act b{width:30px;font-size:12px;white-space:nowrap}
+.outs .act .u-btn{height:28px;padding:0 6px;white-space:nowrap}
+.outs .act .u-btn.p{flex:1}
+.outs .sub{margin:2px 0;font-size:11px}
+.outs .cm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.outs .more{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}
+.outs .more .u-btn{flex:1;white-space:nowrap}
+.outs .fx{display:flex;gap:12px;margin-top:3px;font-size:12px;white-space:nowrap}
+.side .howto-btn,.side .adv-btn{display:none}
+.side.c1 .howto{display:none}
+.side.c1 .howto-btn{display:block}
+.side.c2:not(.adv-open) .adv{display:none}
+.side.c2 .adv-btn{display:block}
+.side.c3 .side-in{gap:4px}
+.side.c3 section{padding-top:2px;padding-bottom:4px}
+.side.c3 .sub{display:none}
+.side.c3 .outs .sub{display:block}
+.side.c3 .outs .act .u-btn{height:24px}
+.howto-pop p{margin:0 0 4px}
+.howto-pop .hp svg{display:block;max-width:100%;height:auto;max-height:320px;margin:0 auto}
+.folded{display:none}
+.tmini{display:flex;gap:10px;align-items:center;border:1px solid var(--color-line);padding:2px 10px;font-size:12px}
+.tmini[hidden]{display:none}
+.tmini .sp{flex:1}

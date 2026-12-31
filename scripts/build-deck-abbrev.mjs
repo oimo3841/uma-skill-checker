@@ -1,5 +1,5 @@
 // 新しい Deck（α版）の縮小の列の名前に使う、衣装ごとの略称のファイルを作る（T88・C-275 の 7・8）。
-// 使い方: node scripts/build-deck-abbrev.mjs <略称の CSV> [--check]
+// 使い方: node scripts/build-deck-abbrev.mjs <略称の CSV> [--check] [--pc]（--pc は新しい PC版の6文字の表）
 //   CSV は「衣装ID」と「リスト用略称（5文字以内）」の列を読む（ほかの列は読まない）。
 //   書き出し先は data/deck-alpha/uma-abbrev.json（ツール側のデータ。data/training-umamusume.json には列を足さない）。
 //   --check は書き出さずに確かめるだけ。
@@ -13,10 +13,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const csvPath = args.find((a) => !a.startsWith('--'));
 const checkOnly = args.includes('--check');
-if (!csvPath) { console.error('使い方: node scripts/build-deck-abbrev.mjs <略称の CSV> [--check]'); process.exit(2); }
+if (!csvPath) { console.error('使い方: node scripts/build-deck-abbrev.mjs <略称の CSV> [--check] [--pc]（--pc は新しい PC版の6文字の表）'); process.exit(2); }
 
-const MAX = 5;
-const OUT = path.join(root, 'data', 'deck-alpha', 'uma-abbrev.json');
+// --pc は新しい PC版だけの表（6文字まで。uma-abbrev-pc.json）。付けないときは今の画面の表（5文字まで）
+const PC = args.includes('--pc');
+const MAX = PC ? 6 : 5;
+const OUT = path.join(root, 'data', 'deck-alpha', PC ? 'uma-abbrev-pc.json' : 'uma-abbrev.json');
 
 /** 引用符つきの列にも対応した CSV の読み（改行を含む列は無い前提） */
 function parseCsv(text) {
@@ -65,9 +67,9 @@ const dupAb = [...byAb].filter(([, ids]) => ids.length > 1);
 
 const label = (u) => u.id + ' ［' + u.title + '］' + u.charaName;
 console.log('衣装 %d 件（data/training-umamusume.json %s）・CSV の行 %d 件', uma.entries.length, uma.dataVersion, csvMap.size);
-console.log('略称あり（5文字以内）: %d 件', entries.length);
+console.log('略称あり（%d文字以内）: %d 件', MAX, entries.length);
 console.log('略称が無い: %d 件%s', missing.length, missing.length ? '\n  ' + missing.map((u) => label(u) + ' → 代わりに「' + Array.from(u.charaName).slice(0, MAX).join('') + '」').join('\n  ') : '');
-console.log('5文字を超える: %d 件%s', tooLong.length, tooLong.length ? '\n  ' + tooLong.map((x) => label(x.u) + '「' + x.ab + '」（' + len(x.ab) + '文字）').join('\n  ') : '');
+console.log('%d文字を超える: %d 件%s', MAX, tooLong.length, tooLong.length ? '\n  ' + tooLong.map((x) => label(x.u) + '「' + x.ab + '」（' + len(x.ab) + '文字）').join('\n  ') : '');
 console.log('別の衣装と同じ略称: %d 組%s', dupAb.length, dupAb.length ? '\n  ' + dupAb.map(([ab, ids]) => '「' + ab + '」 ' + ids.map((id) => label(known.get(id))).join(' ／ ')).join('\n  ') : '');
 if (csvDup.length) console.log('CSV で2回出る衣装ID: %s', csvDup.join('・'));
 if (unknownId.length) console.log('CSV にあって衣装の一覧に無い ID: %s', unknownId.join('・'));
@@ -81,8 +83,8 @@ if (prev && prev.dataVersion && prev.dataVersion.startsWith(today)) {
 	const same = JSON.stringify(prev.entries) === JSON.stringify(entries);
 	ver = same ? prev.dataVersion : today + String.fromCharCode(prev.dataVersion.charCodeAt(10) + 1);
 }
-const out = { dataVersion: ver, category: 'deckCostumeAbbrev', trainingVersion: uma.dataVersion, maxLength: MAX,
-	note: '新しい Deck（α版）の縮小の列の名前に使う、衣装ごとの略称（5文字まで）。scripts/build-deck-abbrev.mjs が作る（手で直さない）。無い衣装はキャラ名の頭5文字を出す。',
+const out = { dataVersion: ver, category: PC ? 'deckCostumeAbbrevPc' : 'deckCostumeAbbrev', trainingVersion: uma.dataVersion, maxLength: MAX,
+	note: PC ? '新しい PC版の Deck の表の上に出す、衣装ごとの略称（6文字まで）。scripts/build-deck-abbrev.mjs --pc が作る（手で直さない）。今の画面の略称は uma-abbrev.json。' : '新しい Deck（α版）の縮小の列の名前に使う、衣装ごとの略称（5文字まで）。scripts/build-deck-abbrev.mjs が作る（手で直さない）。無い衣装はキャラ名の頭5文字を出す。',
 	entries };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out, null, '\t') + '\n', 'utf8');

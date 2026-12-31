@@ -210,6 +210,8 @@ import { register195 } from './blocks-195.mjs';
 import { register231 } from './blocks-231.mjs';
 import { register427 } from './blocks-427.mjs';
 import { register433 } from './blocks-433.mjs';
+import { register449 } from './blocks-449.mjs';
+import { register460 } from './blocks-460.mjs';
 import { register242 } from './blocks-242.mjs';
 import { register245 } from './blocks-245.mjs';
 import { register247 } from './blocks-247.mjs';
@@ -246,6 +248,7 @@ import { register385 } from './blocks-385.mjs';
 import { register389 } from './blocks-389.mjs';
 import { register387 } from './blocks-387.mjs';
 import { register394 } from './blocks-394.mjs';
+import { register397 } from './blocks-397.mjs';
 import { register407 } from './blocks-407.mjs';
 import { register407b } from './blocks-407b.mjs';
 import { register411 } from './blocks-411.mjs';
@@ -8614,13 +8617,13 @@ await block('special の「OCR処理＋画像結合を開始する（高負荷�
 	L = await look();
 	assert(!L.combo.disabled && !L.stitch.disabled,
 		'C-61: セット＋画像がそろえば2つとも押せる', L);
-	// セットを外す（＝対象スキルが空）と、一体は「先に②でスキルを選ぶ」になる（T339 の問1。動きは blocks-339 で見る）。「画像を結合する」は押せるまま
+	// セットを外す（＝対象スキルが空）も、2つとも押せるまま
 	await page.evaluate(() => { onDeckScopeSelected(null); });
 	await page.waitForTimeout(300);
 	L = await look();
 	const comboText = (await page.textContent('#process-stitch-btn')).trim();
-	assert(!L.combo.disabled && comboText === '先に②でスキルを選ぶ' && !L.stitch.disabled,
-		'C-61: セットが空のとき、一体は「先に②でスキルを選ぶ」になり、「画像を結合する」は押せる', { comboText, L });
+	assert(!L.combo.disabled && comboText === 'OCR処理＋画像結合を開始する' && !L.stitch.disabled,
+		'C-61: セットが空のときも、2つとも押せる', { comboText, L });
 
 	// 一体の処理の間は2つとも押せないまま（updateProcessBtn が早期 return する）
 	const busy = await page.evaluate(() => {
@@ -15640,6 +15643,9 @@ await register411({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 // T426: 因子の行の検出漏れの対策（見出しは「T426」）。tests/visual/blocks-426.mjs
 await register426({ block, assert, browser, base, fs, path, REPO_ROOT });
 
+// T397: 結合画像の共有コード（見出しは「T397」）。tests/visual/blocks-397.mjs
+await register397({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+
 await register366({ block, assert, browser, base });
 
 // T387: 実装前の印と、共通イベントの「未確認」（見出しは「T387」）。tests/visual/blocks-387.mjs
@@ -15651,6 +15657,11 @@ await register427({ block, assert, browser, base, openPage, fs, path, REPO_ROOT 
 await register433({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T484: 結合画像の揺れ。tests/visual/blocks-484.mjs
 await register484({ block, assert, base, chromium, fs, path, REPO_ROOT });
+
+// T449: 読めた因子を全部残す・②が空でも読む・照合結果の表を戻す。tests/visual/blocks-449.mjs
+await register449({ block, assert, browser, base, openPage, USER_DATA, TEMPLATE_ID });
+// T460: 端末をまたいで同じ親と分かる印・消した記録。tests/visual/blocks-460.mjs
+await register460({ block, assert, browser, base });
 
 await browser.close();
 await close();

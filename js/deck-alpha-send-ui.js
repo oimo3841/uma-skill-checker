@@ -7,9 +7,9 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_UI_JS_VERSION = '2026-12-30a';
-	const DATA_SRC = 'js/deck-alpha-data.js?v=2026-12-30a';
-	const NEXT_SRC = 'js/deck-alpha-core.js?v=2026-12-30a js/deck-alpha-send.js?v=2026-12-23a';
+	const DECK_ALPHA_SEND_UI_JS_VERSION = '2026-12-30c';
+	const DATA_SRC = 'js/deck-alpha-data.js?v=2026-12-30b';
+	const NEXT_SRC = 'js/deck-alpha-core.js?v=2026-12-30c js/deck-alpha-send.js?v=2026-12-30b';
 	const LABEL = 'Deck (αテスト)に登録する';
 
 	const CSS = `
@@ -39,7 +39,7 @@
 	let current = [];        // [{ i, json }] 今の結果で登録できるセット
 	const done = new Map();  // 読み取り結果の印 → { parentId, undoId, merged, owner, persons, noUndo }
 
-	const sig = (j) => JSON.stringify([j.from, j.race, !!j.noPlan, j.persons.map((p) => [p.uma, p.green, p.greenCands, p.blue, p.red, p.skills, p.genes, p.sheet])]);
+	const sig = (j) => JSON.stringify([j.from, j.race, !!j.noPlan, (j.send || []).slice().sort(), j.persons.map((p) => [p.uma, p.green, p.greenCands, p.blue, p.red, p.skills, p.genes, p.sheet, p.read && p.read.ids])]);
 	const isDone = (json) => done.has(sig(json));
 
 	function load() {

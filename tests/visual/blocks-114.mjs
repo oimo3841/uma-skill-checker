@@ -502,7 +502,7 @@ export async function register114(env) {
 			thBg: ths.slice(1, -1).map((th) => getComputedStyle(th).backgroundColor), ctrlTops: ctrl, ctrlH: Math.round(r(q('#result-ctrlbox')).height),
 			bodyHs: body.scrollWidth > body.clientWidth, tblHs: table.parentElement.scrollWidth > table.parentElement.clientWidth + 1, pageHs: document.documentElement.scrollWidth > document.documentElement.clientWidth,
 			clipped: names.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), minNameW: Math.min(...names.map((e) => r(e).width)), nameFs: names.length ? parseFloat(getComputedStyle(names[0]).fontSize) : 0,
-			nameRight: names.every((e) => r(e).right <= r(e.parentElement).right + 0.5 && r(e).left < r(e.parentElement).right && e.parentElement.scrollWidth <= e.parentElement.clientWidth + 1), longW: Math.round(r(names[0]).width),
+			nameRight: names.every((e) => r(e).right <= r(e.parentElement).right + 0.5 && r(e).left < r(e.parentElement).right && e.parentElement.scrollWidth <= e.parentElement.clientWidth + 1), longW: Math.round(r(names.reduce((a, e) => (e.textContent.length > a.textContent.length ? e : a))).width), longN: Math.max(...names.map((e) => e.textContent.length)),
 			widest: Math.max(...names.map((e) => e.scrollWidth)),
 			fonts, cells: { h0: cell('hm0'), h1: cell('hm1'), h2: cell('hm2'), h3: cell('hm3'), hu: cell('hmu') }, total: { bg: totCs.backgroundColor, color: totCs.color, fw: totCs.fontWeight, txt: tot.textContent },
 			copy: document.getElementById('copy-data').value, highlight: !!q('#exam-highlight'), deckNote: vis(q('#deck-alpha-send-note')) ? Math.round(r(q('#deck-alpha-send-note')).height) : null,
@@ -553,7 +553,8 @@ export async function register114(env) {
 				assert(!m.bodyHs && !m.tblHs && !m.pageHs, theme + '/' + sets + ' 横スクロールなし', m);
 				assert(m.statTops.length === 1, theme + '/' + sets + ' 上の欄は1行に', m.statTops);
 				assert(m.nameRight, theme + '/' + sets + ' 名前のボタンが列の中に収まる（「…」だけにならない）', m.nameRight);
-				assert(m.longW >= 7 * m.nameFs, theme + '/' + sets + ' 長い名前も7文字見える', { w: m.longW, fs: m.nameFs });
+				// いちばん長い名前で測る（先頭の行は、並びが変わると「右回り○」のような短い名前になる）
+				assert(m.longN > 7 && m.longW >= 7 * m.nameFs, theme + '/' + sets + ' 長い名前も7文字見える', { w: m.longW, fs: m.nameFs, len: m.longN });
 				assert(Object.keys(m.fonts).every((k) => ['10px', '11px', '13px'].includes(k)), theme + '/' + sets + ' 文字は 10・11・13px だけ', m.fonts);
 				if (sets === 'a') assert(m.colsPct > 63 && m.colsPct < 70 && m.atTop >= 8, theme + '/a 人と合計の4列で約 2/3・開いた直後に8行以上', { p: m.colsPct, a: m.atTop });
 				assert(m.copy === await starWant(page), theme + '/' + sets + ' コピーの中身');

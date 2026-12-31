@@ -1236,7 +1236,7 @@ export async function register11(env) {
 		if (!open4) await sp.page.click(M + '[data-usd-el="outside-excl-toggle"]');
 		await sp.page.click(M + '[data-usd-el="outside-restore"][data-card-id="' + c0 + '"]'); await settle(sp.page);
 		const s5 = await snap(sp.page);
-		assert(/^除外中：11種/.test(s5.excl) && (await cardEx(sp.page)) === null && s5.cards.some((c) => c.id === c0), 'オススメサポ(J) カードの「戻す」で、カードの除外だけが外れる（「除外中 スキル11種」）', s5.excl);
+		assert(/^除外中：11種/.test(s5.excl) && (await cardEx(sp.page)) === null && (s5.cards.some((c) => c.id === c0) || s5.cards.map((c) => c.id).join() === s4.cards.map((c) => c.id).join()), 'オススメサポ(J) カードの「戻す」で、カードの除外だけが外れる（「除外中 スキル11種」）。戻したカードは、スキル11種の除外が残ったままでも最善なら入り、そうでなければ組は変わらない', { excl: s5.excl, c0, cards: s5.cards.map((c) => c.id) });
 		// すべて戻す → 両方の記録が消え、再計算され、行が消える。最初の結果に戻る
 		await sp.page.click(M + '[data-usd-el="outside-restore-all"]'); await settle(sp.page);
 		const s6 = await snap(sp.page);

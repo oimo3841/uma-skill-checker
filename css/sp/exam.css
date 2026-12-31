@@ -1,0 +1,126 @@
+/* css/sp/exam.css — スマホ版の画面：UmaExam（S3）。色は css/pc/tokens.css の変数から取る。画像の枠・開始の帯は css/sp/import.css */
+
+/* ===== 対象スキル（画像を選ぶ部品の上に足す） ===== */
+.sx .spi-scroll{border-top:0;padding-top:0}
+.sx .spi-h{border-top:3px solid var(--zone-factor-line);margin-top:6px;padding:4px 0}
+.sx .spi-conf:empty{display:none}
+.sx-h{display:flex;align-items:center;gap:6px;padding:6px 0 4px}
+.sx-h h2{margin:0;font-size:13px;white-space:nowrap}
+.sx-h h2 b{font-size:14px}
+.sx-chips{flex:1;min-width:0;text-align:right;font-size:10px;color:var(--color-subink);line-height:1.25}
+.sx-more{display:none;flex:none;width:36px;height:30px;border:1px solid var(--color-line);background:var(--color-surface);font-weight:800;text-align:center}
+.pc.sp.low .sx-more{display:block}
+.sx-opts{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.sx-o{display:flex;min-width:0;background:var(--color-surface)}
+.sx-opt{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 8px;border:1px solid var(--color-line);text-align:left;font-size:12px;font-weight:700}
+.sx-opt i{flex:none;width:13px;height:13px;border:1px solid var(--color-subink);border-radius:50%}
+.sx-opt span{flex:1;min-width:0}
+.sx-opt small{font-size:10.5px;font-weight:400;color:var(--color-subink)}
+.sx-opt[aria-checked=true]{border:2px solid var(--color-selected);background:var(--color-band);padding:0 7px}
+.sx-opt[aria-checked=true] i{border:4px solid var(--color-selected);background:var(--color-surface)}
+.sx-q{flex:none;width:34px;min-height:36px;border:1px solid var(--color-line);background:var(--color-surface);font-weight:800;text-align:center}
+.sx-o .sx-q{border-left:0;width:30px}
+.sx-detail{margin-top:3px;max-height:34px;overflow-y:auto;font-size:11px;line-height:1.4;color:var(--color-subink)}
+.sx-detail .dadd{color:var(--color-short);text-decoration:underline;text-underline-offset:2px}
+.sx-detail .ddel{color:var(--color-short);text-decoration:line-through}
+.sx-eff{margin-top:2px}
+.sx-facts{display:grid;grid-template-columns:1fr 1fr;gap:0 4px;margin-top:4px}
+.sx-f{display:flex;align-items:center;gap:4px;min-width:0}
+.sx-f .ck{flex:1;min-width:0;min-height:34px;display:flex;align-items:center;gap:6px;font-weight:700}
+.sx-f i{font-style:normal;font-size:10.5px;color:var(--color-subink)}
+.sx-list{width:100%;min-height:36px;justify-content:center;margin-top:4px}
+.sx-confbtn{width:100%;min-height:40px;justify-content:center;margin-top:6px}
+.sx-see{flex:none;padding:4px 6px 0}
+.sx-see[hidden]{display:none}
+.sx-see .u-btn{width:100%;min-height:40px;justify-content:center}
+
+/* 縦の短い画面（360×640 など）は、行を低くして送りを出さない */
+@media(max-height:700px){
+.pc.sp .sx-opt{min-height:34px}
+.pc.sp .sx-f .ck{min-height:30px}
+.pc.sp .sx-q{min-height:30px}
+.pc.sp .sx-list{min-height:32px}
+.pc.sp .sx-h{padding:3px 0 2px}
+}
+
+/* 低い画面：対象スキルは左の列、画像は右の列 */
+.pc.sp.low .sx .spi-scroll{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-content:start}
+.pc.sp.low .sx .sx-t{grid-column:1;grid-row:1 / span 20;min-width:0;align-self:start}
+.pc.sp.low .sx .spi-scroll>:not(.sx-t){grid-column:2;min-width:0}
+.pc.sp.low .sx .spi-h{border-top:0;margin-top:2px}
+.pc.sp.low .sx-opt{min-height:34px}
+.pc.sp.low .sx-f .ck{min-height:30px}
+.pc.sp.low .sx-q{min-height:30px}
+
+/* ===== 小窓の中身 ===== */
+.sx-conf{display:flex;flex-direction:column;gap:8px}
+.sx-conf>.u-seg{display:flex}
+.sx-conf .u-seg button{flex:1;min-height:40px;text-align:center}
+.sx-cks{display:flex;flex-direction:column}
+.sx-cks .ck{min-height:40px;display:flex;align-items:center;gap:8px;font-weight:700}
+.sx-cks .ck.dis{color:var(--color-subink)}
+.sx-tags{display:flex;flex-wrap:wrap;gap:3px}
+.sx-tags span{border:1px solid var(--color-line);padding:1px 6px}
+.sx-pre{white-space:pre-line}
+.sx-ta{width:100%;height:220px}
+.sx-legend{display:flex;flex-wrap:wrap;gap:2px 10px;margin:6px 0;font-size:11px;color:var(--color-subink)}
+.sx-mk{display:inline-block;width:14px;font-style:normal;text-align:center}
+.sx-reg{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:12px}
+.sx-reg>div{display:flex;align-items:center;gap:4px;min-height:32px;min-width:0;border-bottom:1px solid var(--color-hairline)}
+.sx-reg>div>span{min-width:0;overflow-wrap:anywhere}
+.sx-reg .scopeAdded,.sx-legend .scopeAdded{text-decoration:underline;color:var(--color-short)}
+.sx-reg .scopeRemoved,.sx-legend .scopeRemoved{text-decoration:line-through;color:var(--color-short)}
+.sx-reg em{font-style:normal;color:var(--color-subink);margin-left:auto;font-size:11px}
+.sx-reg img{width:14px;height:14px}
+.sx-regfoot{position:sticky;bottom:calc(-10px - env(safe-area-inset-bottom));padding:6px 0 calc(6px + env(safe-area-inset-bottom));background:var(--color-surface)}
+.sx-regfoot .u-btn{width:100%;min-height:46px;justify-content:center}
+.sx-res .sx-hi td,.sx-res .sx-hi th{height:24px}
+.sx-res .sx-hi th:first-child,.sx-res .sx-hi td:first-child{width:auto}
+.sx-res .sx-hi th:not(:first-child){width:28%}
+.sx-help{width:18px;height:18px;margin-left:4px;padding:0;border:1px solid var(--color-line);background:var(--color-surface);font-size:11px;font-weight:800;line-height:16px;text-align:center;vertical-align:middle}
+/* 照合結果の表の列の幅と字の大きさは公開版のスマホと同じ。5列から上は人と合計の列を狭く、10px にする */
+.sx-res .sx-rt{font-size:11px;line-height:14px}
+.sx-res .sx-rt th{white-space:nowrap;overflow:hidden}
+.sx-res .sx-rt th:first-child,.sx-res .sx-rt td:first-child{width:auto;padding:0 3px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-res .sx-rt th:not(:first-child){width:16.67%}
+.sx-res .sx-rt td{height:23px}
+/* ★の濃さと、名前の前の印の色（公開版と同じ） */
+.sx-res .sx-rt td.s1{background:var(--exam-heat-1);color:var(--exam-heat-ink-1)}
+.sx-res .sx-rt td.s2{background:var(--exam-heat-2);color:var(--exam-heat-ink-2)}
+.sx-res .sx-rt td.s3{background:var(--exam-heat-3);color:var(--exam-heat-ink-3)}
+.sx-res .sx-mk.k-sp70{color:var(--color-star)}
+.sx-res .sx-mk.k-green{color:var(--color-mark-green)}
+.sx-res .sx-mk.k-plain{color:var(--color-mark-plain)}
+.sx-res .sx-mk.k-factor{color:var(--color-mark-factor)}
+.sx-res .sx-mk.k-gene{color:var(--color-mark-gene)}
+/* 列を隠す切り替えは、件数の行の左に置く */
+.sx-cnt{display:flex;align-items:center;gap:6px}
+.sx-cnt .sx-hits{margin-left:auto}
+.sx-set{height:26px;padding:0 8px;border:1px solid var(--color-line);background:var(--color-sunken);font-size:11px;font-weight:700;color:var(--color-subink)}
+.sx-set[aria-pressed=true]{background:var(--color-surface);color:var(--color-ink)}
+.sx-set.a[aria-pressed=true]{border:2px solid var(--color-parent-a)}
+.sx-set.b[aria-pressed=true]{border:2px solid var(--color-parent-b)}
+/* Deck の登録は2つでも1段に並べる */
+.sx-res .spi-act{display:flex;gap:6px}
+.sx-res .spi-act>.u-btn{flex:1;min-width:0;white-space:normal;justify-content:center;text-align:center}
+.sx-res .spi-act:has(>.u-btn+.u-btn)>.u-btn{padding:0 4px;font-size:12px;line-height:1.35;white-space:pre-line}
+.sx-res .sx-rt th:not(:first-child),.sx-res .sx-rt td:not(:first-child){padding:0 1px}
+.sx-res .sx-rt.dense{font-size:10px;line-height:13px}
+.sx-res .sx-rt.dense th:not(:first-child){width:30px}
+.sx-res .sx-rt.dense th.sum{width:34px}
+/* 親Aと親Bの両方を並べるときの境と色 */
+.sx-res th.pa,.sx-res tr.pa td:first-child{box-shadow:inset 0 -3px var(--color-parent-a)}
+.sx-res th.pb,.sx-res tr.pb td:first-child{box-shadow:inset 0 -3px var(--color-parent-b)}
+.sx-res .sx-rt .bd{border-left:2px solid var(--color-parent-b)}
+.sx-res .spi-body .u-seg{display:flex;flex:none}
+.sx-res .spi-body .u-seg button{flex:1;min-height:36px;text-align:center;font-size:12px}
+.sx-res .spi-body .sx-cks .ck{min-height:36px}
+.sx-rt tr.grp td{font-weight:700;text-align:left;background:var(--color-band);border-left:3px solid var(--color-subink)}
+.sx-rt tr.fac td:first-child{background:var(--color-sunken);border-left:3px solid var(--color-subink)}
+/* めろっぷ用のコピー：親A＝青・親B＝赤の枠 */
+.sx-res .u-btn.mA.mA{border:2px solid var(--color-parent-a)}
+.sx-res .u-btn.mB.mB{border:2px solid var(--color-parent-b)}
+.sx-hits{font-size:11px;color:var(--color-subink);text-align:right}
+.sx-res .sx-hi tr.fl td{height:auto;font-size:11px;line-height:1.35}
+.sx-res .sx-hi tr.fl i{display:inline-block;margin-right:8px;font-style:normal;overflow-wrap:anywhere}
+.sx-res .u-btn[aria-disabled=true]{background:var(--color-sunken);color:var(--color-subink);border-color:var(--color-line)}

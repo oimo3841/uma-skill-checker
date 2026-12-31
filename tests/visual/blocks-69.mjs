@@ -165,15 +165,16 @@ export async function register69(env) {
 		const sp = await openSp({ w: 375 });
 		await openOutside(sp.page);
 		await openName(sp.page, CORNER);
+		const N = expectFor(CORNER).length;   // 枚数はデータの追加で増えるので、収録データから数える
 		const p0 = await readPanel(sp.page);
 		assert(p0 && p0.has && p0.tag === 'BUTTON' && p0.expanded === 'false' && p0.controls && p0.hidden && !p0.shown && p0.rows.length === 0,
 			'得られるサポカ(2) 初期は閉じている（ボタン・aria-expanded false・一覧は出ていない）', p0 && { expanded: p0.expanded, hidden: p0.hidden, rows: p0.rows.length });
-		assert(p0.h >= 44 && p0.wFull && p0.text.startsWith('このスキルが得られるサポカ') && p0.count === '48枚' && p0.chev && p0.chevTf === 'none' && p0.last,
-			'得られるサポカ(2) 閉じた行: 高さ 44px 以上・本文の幅いっぱい・文言「このスキルが得られるサポカ」「48枚」・▾（回転なし）・説明の小窓の最後', { h: p0.h, wFull: p0.wFull, text: p0.text, count: p0.count, chevTf: p0.chevTf, last: p0.last });
+		assert(p0.h >= 44 && p0.wFull && p0.text.startsWith('このスキルが得られるサポカ') && p0.count === N + '枚' && p0.chev && p0.chevTf === 'none' && p0.last,
+			'得られるサポカ(2) 閉じた行: 高さ 44px 以上・本文の幅いっぱい・文言「このスキルが得られるサポカ」「' + N + '枚」・▾（回転なし）・説明の小窓の最後', { h: p0.h, wFull: p0.wFull, text: p0.text, count: p0.count, chevTf: p0.chevTf, last: p0.last });
 		await toggle(sp.page);
 		const p1 = await readPanel(sp.page);
-		assert(p1.expanded === 'true' && !p1.hidden && p1.shown && p1.rows.length === 48 && p1.count === p1.rows.length + '枚' && p1.chevTf !== 'none',
-			'得られるサポカ(2) 押すと開く（aria-expanded true・一覧の行の数＝枚数 48・▴＝回転）', { expanded: p1.expanded, rows: p1.rows.length, count: p1.count, chevTf: p1.chevTf });
+		assert(p1.expanded === 'true' && !p1.hidden && p1.shown && p1.rows.length === N && p1.count === p1.rows.length + '枚' && p1.chevTf !== 'none',
+			'得られるサポカ(2) 押すと開く（aria-expanded true・一覧の行の数＝枚数 ' + N + '・▴＝回転）', { expanded: p1.expanded, rows: p1.rows.length, count: p1.count, chevTf: p1.chevTf });
 		await toggle(sp.page);
 		const p2 = await readPanel(sp.page);
 		assert(p2.expanded === 'false' && p2.hidden && !p2.shown && p2.chevTf === 'none', '得られるサポカ(2) もう一度押すと閉じる', { expanded: p2.expanded, hidden: p2.hidden });

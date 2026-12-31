@@ -9,6 +9,78 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	<!-- 画面の色（ライト／ダーク）。CSS より先に、同期で読む（<html> の data-theme を本文の描画より前に付けるため。中身は js/theme.js の冒頭） -->
 	<script src="js/theme.js?v=2026-12-29a"></script>
+	<!-- PC の新しい画面を出すか。off＝全員が今の画面・opt-in＝ボタンを押した人だけ・on＝はじめから新しい画面（どれも幅 1200px 以上だけ）。3ページで同じ値にする -->
+	<meta name="uma-pc-ui" content="opt-in" />
+	<meta name="uma-sp-ui" content="off" />
+	<script id="uma-pc-entry">
+		/* 新しい画面の入口。1200px 以上は PC版（js/pc/。印は uma-pc-ui）、1199px 以下はスマホ版（js/sp/。印は uma-sp-ui）。印が off の幅では何も読まず、何も変えない。
+		   選んだ画面は uma-tools-ui（new・old）に覚える（幅によらず共通の鍵）。使い方は js/pc/README.md。
+		   3ページで同じ文にする（違うのは page だけ）。Deck は、この文を変えたら CSP の sha256 も直す（tests/pc/ が見る） */
+		(function () {
+			var root = document.documentElement, mq = window.matchMedia('(min-width: 1200px)');
+			var failed = false, skipped = '', started = false, onWidth = null;
+			function read(area, key) { try { return window[area].getItem(key); } catch (e) { return null; } }
+			function markOf(form) {
+				var m = document.querySelector('meta[name="uma-' + form + '-ui"]').content;
+				if (m === 'off' && read('localStorage', 'uma-' + form + ':trial') === 'on') m = 'on';
+				return m === 'on' || m === 'opt-in' ? m : '';
+			}
+			var mark = { pc: markOf('pc'), sp: markOf('sp') };
+			if ((!mark.pc && !mark.sp) || read('sessionStorage', 'uma-pc:failed')) return;
+			function here() { return mq.matches ? 'pc' : 'sp'; }
+			var E = window.UMA_PC_ENTRY = {
+				page: 'exam',
+				// いまの幅で出せる新しい画面。'pc'・'sp'・''（出せない）
+				form: function () { return !failed && mark[here()] ? here() : ''; },
+				choice: function () { return read('localStorage', 'uma-tools-ui') || E.memo || (mark[here()] === 'on' ? 'new' : 'old'); },
+				save: function (ui) { E.memo = ui; try { localStorage.setItem('uma-tools-ui', ui); } catch (e) {} },
+				onWidth: function (fn) { onWidth = fn; },
+				restoreSkipped: function (load) { var s = skipped; skipped = ''; return s ? load(s, true) : Promise.resolve(); },
+				// 新しい画面を出せないときは、今の画面に戻す。止めておいた今の画面の JS があるときは、開き直して最初から読む
+				fail: function (e) {
+					console.error('[UmaPc] 新しい画面を出せない', e);
+					failed = true;
+					root.removeAttribute('data-ui');
+					if (!skipped) return;
+					try { sessionStorage.setItem('uma-pc:failed', '1'); } catch (x) { return; }
+					location.reload();
+				}
+			};
+			function start() {
+				if (started) { if (onWidth) onWidth(); return; }
+				var form = E.form();
+				if (!form) return;
+				started = true;
+				if (E.choice() === 'new' && document.readyState === 'loading') {
+					root.setAttribute('data-ui', form);
+					// data-pc-skip の JS（今の画面の本体）は、PC版から始めたときは読ませない（Deck のスマホ版は、その JS で動く）
+					var ob = form === 'pc' && new MutationObserver(function () {
+						var s = document.querySelector('script[data-pc-skip]');
+						if (!s) return;
+						ob.disconnect();
+						s.dataset.next = s.dataset.next.split(' ').filter(function (p) {
+							if (p.split('?')[0] !== s.dataset.pcSkip) return true;
+							skipped = p;
+							return false;
+						}).join(' ');
+					});
+					if (ob) {
+						ob.observe(root, { childList: true, subtree: true });
+						document.addEventListener('DOMContentLoaded', function () { ob.disconnect(); });
+					}
+				}
+				var st = document.createElement('style');
+				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
+				document.head.appendChild(st);
+				var js = document.createElement('script');
+				js.src = 'js/pc/boot.js?v=2026-12-31zc';
+				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
+				document.head.appendChild(js);
+			}
+			mq.addEventListener('change', start);
+			start();
+		})();
+	</script>
 	<!-- lucide が SVG に替えるまでの空の <i data-lucide> に場所を取らせる（替わった瞬間に文字がずれないように）。
 	     @layer base に置くので、Tailwind の w-4・h-4 など（utilities）が来ればそちらが勝つ。SVG に替わったあとは当たらない -->
 	<style>@layer base { i[data-lucide] { display: inline-block; width: 1em; height: 1em; } }</style>
@@ -66,7 +138,12 @@
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
 	<script src="js/factor-select-panel.js?v=2026-12-30a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-30a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-30c"></script>
+	<script src="js/share-config.js?v=2026-12-29a"></script>
+	<script src="js/share-core.js?v=2026-12-29a"></script>
+	<script src="js/share-mark.js?v=2026-12-29a"></script>
+	<script src="js/share-qr.js?v=2026-12-30a"></script>
+	<script src="js/share-code.js?v=2026-12-30c"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -80,12 +157,12 @@
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-12-29a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2026-12-27b"></script>
+	<script src="js/announce.js?v=2026-12-31c"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-31b"></script>
+	<script src="js/update-log.js?v=2027-01-01a"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-31a"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-31e"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -1515,6 +1592,9 @@
 				<i data-lucide="x" class="w-4 h-4"></i>
 			</button>
 			<div class="notice-body">
+
+				<!-- PC の新しい画面のお知らせ。文面は js/announce.js の NEWUI が持つ。openUiNotice('newui') が中身を作る -->
+				<div id="ui-notice-body-newui" hidden></div>
 
 				<!-- 「因子選択」の取り込みのお知らせ。文面・画像は js/announce.js の FSEL.exam が持つ。openUiNotice('fsel') が中身を作る -->
 				<div id="ui-notice-body-fsel" hidden></div>
@@ -3158,6 +3238,7 @@
 			// 最後に見ていたタブで開き、未読のお知らせがあれば出す。他の準備が終わってから
 			initUiMode();
 			if (window.lucide) lucide.createIcons();
+			restoreLastResult().catch(e => console.warn('前の照合結果を戻せませんでした', e));
 		});
 
 		/* ============================================================
@@ -4433,6 +4514,7 @@
 
 		// 照合結果のいちばん上の1行（syncResultStaleNote）が見る、今の①の対象スキル
 		const RESULT_STALE_SKILL_TEXT = '①のスキルを変えました。もう一度OCRをすると反映されます。';
+		function resultStaleSkillText() { return RESULT_STALE_SKILL_TEXT; }
 		function skillListKey(list) { return list.slice().sort().join('\n'); }
 		function ocrSkillsKey() { return skillListKey(skillList) + (raceFactorsOn ? RACE_BASIS_KEY : '') + (otherFactorsOn ? OTHER_BASIS_KEY : ''); }
 		const RACE_BASIS_KEY = '\n+race';   // 対象のスキルの控え（setOcrBasis）に足す、レース因子が ON だった印
@@ -4754,6 +4836,11 @@
 							personMelop[p] = top ? { top: top, res: matchMelopLines(result.lines.concat(top.extraLines), melopSheet) } : null;
 						} catch (e) { personMelop[p] = null; }
 					}
+					// 登録する親には、並びのデータに無い因子（連戦連勝など）も残す。対象のチェックには関係なく読む
+					if (personMelop[p]) {
+						const m = personMelop[p];
+						m.rest = matchRaceRest(m.top ? result.lines.concat(m.top.extraLines) : result.lines, [personResults[p], m.res], melopSheet, RACE_AND_OTHER_FACTORS.filter(n => !melopSheet.rowByDictName[n]));
+					}
 					// いつもの判定への並びでの拾い直し（同点の行・2文字の名前の1字違いの行）。対象の範囲に入っている名前だけを足す。
 					// 上の全部の名前での照合（personMelop）があればその結果を使う（照合を2回通さない）。無ければここで照合する
 					// レース因子が ON のときも、全部の名前での照合の結果が要る。personMelop が無い人だけ、ここで1回照合して両方で使う
@@ -4812,7 +4899,9 @@
 			setOcrBasis(run.files, skillListKey(run.skillList) + (run.races ? RACE_BASIS_KEY : '') + (run.others ? OTHER_BASIS_KEY : ''));
 			// 判定が終わるたびに UmaSkill Deck へ渡す（親A/親B列の表示トグルでは書き直さない）
 			writeOcrHandoff();
+			deckSendWaits = false;
 			updateDeckAlphaSendButton();
+			saveLastResult();
 			showToast('照合が完了しました');
 			// 結果は引き出しの中。判定だけなら、終わった時点で照合結果のタブを開く。
 			// 「OCR＋結合」のときは開かず、未読の印だけ立てて結合の完了を待つ。
@@ -5199,6 +5288,32 @@
 				const v = m.get(name);
 				return v === undefined ? null : v;
 			}) })).filter(r => r.vals.some(v => v !== undefined));
+		}
+
+		function lastResultData() {
+			if (!personResults.some(Boolean) || !lastOcrRun) return null;
+			const run = Object.assign({}, lastOcrRun, { files: persons.map(() => []), videos: persons.map(() => null), imgTokens: PERSON_LABELS.map((_, i) => ocrImgToken(i)) });
+			delete run.readData;
+			return { results: personResults, lines: personLines, melop: personMelop, green: personGreen, races: personRaces, run: run,
+				readSet: resultSkillSet, basis: ocrBasis ? ocrBasis.skills : '', shot: Object.assign({}, deckAlphaShotToken) };
+		}
+		/** 前に開いていたときの照合結果の表と「Deck に登録する」・コピーを戻す */
+		async function restoreLastResult() {
+			const d = await loadLastResult();
+			if (!d) return;
+			// 表とコピーが使うデータを先に読む
+			await loadMelopSheet();
+			await loadScoreNames().catch(() => {});
+			if (d.run.eff || d.run.melop || targetScopeMode === 'efficiency') await loadEffData().catch(() => {});
+			if (personResults.some(Boolean) || stitchInProgress || busyBtnId) return;
+			if (targetScopeMode === 'efficiency') rebuildSkillList();
+			personResults = d.results; personLines = d.lines; personMelop = d.melop; personGreen = d.green; personRaces = d.races;
+			lastOcrRun = d.run; runSeq = Math.max(runSeq, d.run.id || 0);
+			resultSkillSet = d.readSet; Object.assign(deckAlphaShotToken, d.shot);
+			deckSendWaits = true;
+			renderResults();
+			setOcrBasis(persons.map(() => []), d.basis);
+			updateDeckAlphaSendButton();
 		}
 
 		function filterResults() {
@@ -5602,40 +5717,9 @@
 			matchRaceRest(lines, [usual, all], sheet, RACE_AND_OTHER_FACTORS.filter(n => !sheet.rowByDictName[n])).forEach(f => stars.set(f.name, f.stars));
 			return stars;
 		}
-		/* 残った行の照合。名前が短く、残った行には切れた行や白スキルの読み違いも混ざるので、次のどちらかだけを採る:
-		 *   - 読みが名前と同じ
-		 *   - 3文字以上の名前と1字違いで、並びのデータの全部の名前を合わせても、それがいちばん近いただ1つの名前（信頼度の低い読みは使わない）
-		 *   2文字の名前は1字違いを採らない（「健闘」と「奮闘」のように、1字違いの白スキルがある）。 */
-		// 左の字は、収録しているどの名前にも使われていない字だけにする
-		const RACE_REST_CHAR_FIXES = [[/閤/g, '闘'], [/浄/g, '流']];
+		// レース因子のうち、並びのデータの照合で使わなかった行の照合（js/ocr-page-shared.js の matchRestFactors）
 		function matchRaceRest(lines, results, sheet, names) {
-			const taken = new Set();
-			results.forEach(res => { if (res) skillsByRowKey(res, lines).forEach((set, key) => taken.add(key)); });
-			const rest = names.map(n => ({ raw: n, norm: normalizeText(n) }));
-			const rows = new Map();
-			lines.forEach((l, i) => {
-				if (!l || !l.rowKey || taken.has(l.rowKey)) return;
-				const norm = normalizeText(RACE_REST_CHAR_FIXES.reduce((t, f) => t.replace(f[0], f[1]), examFixOcrLine(l).text));
-				if (!norm) return;
-				if (!rows.has(l.rowKey)) rows.set(l.rowKey, []);
-				rows.get(l.rowKey).push({ index: i, norm: norm, low: l.conf !== null && l.conf !== undefined && l.conf < CONF_THRESHOLD });
-			});
-			const found = new Map();
-			rows.forEach(reads => {
-				const hits = new Map();
-				reads.forEach(r => {
-					let got = rest.find(s => s.norm === r.norm);
-					if (!got && !r.low) {
-						const near = rest.filter(s => s.norm.length >= 3 && levenshtein(r.norm, s.norm) === 1);
-						if (near.length === 1 && !sheet.listDict.index.some(s => s.norm && levenshtein(r.norm, s.norm) <= 1)) got = near[0];
-					}
-					if (got) hits.set(got.raw, (hits.get(got.raw) || []).concat(r.index));
-				});
-				if (hits.size !== 1) return;   // 2つの読みが別の名前を指す行は採らない
-				const [name, indexes] = hits.entries().next().value;
-				found.set(name, (found.get(name) || []).concat(indexes));
-			});
-			return Array.from(found, ([name, indexes]) => ({ name: name, indexes: indexes, stars: pickStarsFromSources(indexes, lines) }));
+			return matchRestFactors(lines, results, sheet.listDict.index, names, examFixOcrLine);
 		}
 
 		/* ------------------------------------------------------------
@@ -5798,35 +5882,6 @@
 		 * 位置の決め方・★の数え方・切り出し・名前の決め方は js/ocr-page-shared.js（UmaStar と共有。読み方の説明もそこ）。
 		 * ------------------------------------------------------------ */
 
-		/* 固有の右隣（白いチップ・濃い文字）の文字の切り出し。いつもの読み取り（detectSkillRows → stackRowsWithMeta）と
-		   同じく、暗い画素の塊をぴったり囲んで（上下左右に4px）、行の高さを揃えて積む形にする
-		   （決まった大きさの枠で切ると、チップの斜めの光沢を文字として読んでしまう）。 */
-		function melopDarkTextCanvas(base, L, col, top) {
-			const W = L.W, h = L.h;
-			const gray = toGray(L.imageData);
-			const dark = darkMaskOf(gray, DARK_LEVEL);
-			const x0 = Math.round(col.x0 + h * 0.6), x1 = col.x1;
-			const y0 = Math.round(top + h * 0.05), y1 = Math.min(L.H - 1, Math.round(top + h * 0.76));
-			// 行: 暗い画素のある行の範囲
-			let ya = -1, yb = -1;
-			for (let y = y0; y <= y1; y++) {
-				let c = 0;
-				for (let x = x0; x <= x1; x++) c += dark[y * W + x];
-				if (c >= 2) { if (ya < 0) ya = y; yb = y; }
-			}
-			if (ya < 0) return melopTextCanvas(base, L, col, top, false);
-			// 列: 暗い画素のある列の塊（いつもの読み取りと同じ隙間の許し方）のうち、最初のもの
-			const counts = new Int32Array(W);
-			for (let y = ya; y <= yb; y++) for (let x = x0; x <= x1; x++) counts[x] += dark[y * W + x];
-			const runs = findRuns(counts, 1, Math.max(18, Math.round(W * 0.03)), x0, x1 + 1)
-				.filter(r => r.b - r.a + 1 >= Math.max(10, Math.round(W * 0.02)));
-			if (!runs.length) return melopTextCanvas(base, L, col, top, false);
-			const pad = 4;
-			const rx = Math.max(0, runs[0].a - pad), ry = Math.max(0, ya - pad);
-			const rect = { x: rx, y: ry, w: Math.min(W - rx, runs[0].b - runs[0].a + 1 + pad * 2), h: Math.min(L.H - ry, yb - ya + 1 + pad * 2) };
-			return stackRowsWithMeta(base, [rect]).canvas;
-		}
-
 		/* 1人分の画像から、いちばん上の段を読む。見つかった最初の画像だけを使う。
 		   戻り値 { found, file, blue: {name, text, stars}|null, red: 同, uniqueStars, extraLines }
 		   extraLines … 固有の右隣の1枠の OCR 行（matchMelopLines に混ぜる。stars・rowKey 付き） */
@@ -5868,14 +5923,7 @@
 				if (L.right) {
 					const r = await melopRecognizeName(worker, melopTextCanvas(base, L, L.right, L.row1, true), redNames);
 					out.red = { name: r.name, text: r.text, stars: melopChipStars(L, stars, L.right, L.row1) };
-					const rightStars = melopChipStars(L, stars, L.right, L.row2);
-					const variants = preprocessVariants(melopDarkTextCanvas(base, L, L.right, L.row2), true);
-					for (let v = 0; v < variants.length; v++) {
-						const res = await worker.recognize(variants[v]);
-						extractLines(res.data).forEach(l => out.extraLines.push({
-							text: l.text, conf: l.conf, stars: rightStars, starsReliable: true, rowKey: 'melop-top:' + i
-						}));
-					}
+					out.extraLines = await readMelopRightRow(worker, base, L, stars, i);
 				}
 				break;
 			}
@@ -8830,6 +8878,12 @@
 		//       グローバル（persons / stitchShow / targetScopeMode など）は見ない。
 		// onPersonStart(label) … 1人分の結合に着手する直前に呼ばれる進捗通知（任意）。
 		async function buildStitchedSetImage(setIdx, run, onPersonStart) {
+			const canvas = await buildStitchedSetImageRaw(setIdx, run, onPersonStart);
+			// 共有コードを付けられるかの判定に使う控え（js/share-code.js）
+			if (canvas) canvas._recipe = { setIdx: setIdx, parts: { persons: run.persons >= 1 && run.persons <= 3 ? run.persons : 3 }, images: { files: run.files } };
+			return canvas;
+		}
+		async function buildStitchedSetImageRaw(setIdx, run, onPersonStart) {
 			if (!run) throw new Error('buildStitchedSetImage: run（押した時点のスナップショット）が要ります');
 			const read = run.readData;
 			if (!read) return composeStitchedSet(setIdx, run, onPersonStart);
@@ -9090,6 +9144,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				stitchInProgress = false;
 				updateProcessBtn(); // ファイルの有無に応じて正しいdisabled状態に戻す
 				sweepStitchPngUrls();   // 作り直して使われなくなった結合画像の URL を手放す
+				saveLastResult();   // 登録に添える結合画像の印も控える
 			}
 		}
 
@@ -9198,12 +9253,14 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			// pointerdown で入れ直す作りになっている（stitchAttachSaveName のコメント参照）。
 			stitchAttachSaveName(downloadLink, currentStitchSaveName);
 			// スマホでは共有のシート（stitchAttachSaveName の後に付ける）。共有に渡すのは手元の Blob（押したあと非同期を挟まない）
-			UmaStitchShare.attach(downloadLink, png ? () => png.blob : null);
+			downloadLink._png = png;
+			UmaStitchShare.attach(downloadLink, png ? () => downloadLink._png && downloadLink._png.blob : null);
 			downloadLink.className = 'uma-btn uma-btn--primary';
 			downloadLink.textContent = 'PNGをダウンロード';
 			if (opts && opts.settings) { header.classList.add('stitch-set-head'); header.appendChild(makeStitchSetBtn(set)); }
 			header.appendChild(downloadLink);
 			block.appendChild(header);
+			if (window.UmaShareCode) UmaShareCode.attach(block, header, downloadLink, canvas);
 
 			const img = document.createElement('img');
 			img.src = pngUrl;
@@ -9295,6 +9352,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		// 種類ごとの、本文の要素・読み上げの見出し・既読の読み書き
 		const NOTICE_KINDS = {
 			edition: { body: 'ui-notice-body-edition', title: () => UmaAnnounce.TITLE_ID, seen: hasSeenEditionNotice, mark: markEditionNoticeSeen },
+			newui: { body: 'ui-notice-body-newui', title: () => UmaAnnounce.NEWUI_TITLE_ID, seen: hasSeenNewuiNotice, mark: markNewuiNoticeSeen },
 			fsel: { body: 'ui-notice-body-fsel', title: () => UmaAnnounce.FSEL_TITLE_ID, seen: hasSeenFselNotice, mark: markFselNoticeSeen },
 			video: { body: 'ui-notice-body-video', title: () => UmaAnnounce.VIDEO_TITLE_ID, seen: hasSeenVideoNotice, mark: markVideoNoticeSeen },
 			scenario: { body: 'ui-notice-body-scenario', title: () => UmaAnnounce.SCENARIO_TITLE_ID, seen: hasSeenScenarioNotice, mark: markScenarioNoticeSeen },
@@ -9305,6 +9363,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			uiNoticeKind = NOTICE_KINDS[kind] ? kind : 'edition';
 			Object.keys(NOTICE_KINDS).forEach(k => { document.getElementById(NOTICE_KINDS[k].body).hidden = k !== uiNoticeKind; });
 			if (uiNoticeKind === 'edition') UmaAnnounce.fill(document.getElementById('ui-notice-body-edition'));
+			if (uiNoticeKind === 'newui') UmaAnnounce.fill(document.getElementById('ui-notice-body-newui'), UmaAnnounce.NEWUI, UmaAnnounce.NEWUI_TITLE_ID, 'exam');
 			if (uiNoticeKind === 'fsel') UmaAnnounce.fill(document.getElementById('ui-notice-body-fsel'), UmaAnnounce.FSEL.exam, UmaAnnounce.FSEL_TITLE_ID);
 			if (uiNoticeKind === 'video') UmaAnnounce.fill(document.getElementById('ui-notice-body-video'), UmaAnnounce.VIDEO.exam, UmaAnnounce.VIDEO_TITLE_ID);
 			if (uiNoticeKind === 'scenario') UmaAnnounce.fillScenario(document.getElementById('ui-notice-body-scenario'), 'exam');
@@ -9350,6 +9409,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			if (openDrawerKey === key) return;
 			if (openDrawerKey) collapseDrawer(openDrawerKey); // 開いていた別の引き出しを畳む
 			clearTimeout(drawerBackdropTimer);
+			wakeDeckSend();
 
 			const def = DRAWERS[key];
 			const el = document.getElementById(def.el);
@@ -9719,9 +9779,13 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		 * OCR の時点のファイル（lastOcrRun.files）が同じ人だけ（OCR のあとに画像を入れ替えて結合し直すと、別の人の画像になるため） */
 		const DECK_ALPHA_IMG_FROM = 'exam';
 		const deckAlphaShotToken = {};
+		function ocrImgToken(i) {
+			if (!window.UmaDeckImages || !lastOcrRun) return null;
+			return lastOcrRun.imgTokens ? lastOcrRun.imgTokens[i] : UmaDeckImages.tokenOf(lastOcrRun.files[i]);   // imgTokens … 戻した結果（画像は持っていない）
+		}
 		function deckAlphaImgOf(i) {
 			const t = deckAlphaShotToken[i];
-			const ocr = (window.UmaDeckImages && lastOcrRun) ? UmaDeckImages.tokenOf(lastOcrRun.files[i]) : null;
+			const ocr = ocrImgToken(i);
 			return (t && t === ocr) ? { slot: DECK_ALPHA_IMG_FROM + ':' + i, token: t } : null;
 		}
 		// いちばん上の段の名前 → Deck α の鍵（js/deck-alpha-core.js の BLUE・RED と同じ）
@@ -9753,6 +9817,12 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			return examGreenNames || [];
 		}
 
+		// 全部の名前での照合が読んだ範囲（並びのデータの id のある行）
+		let examReadIdsText = null;
+		function examReadIds() {
+			if (examReadIdsText === null) examReadIdsText = packReadIds(melopSheet.rows.map(r => r.id).filter(Boolean));
+			return examReadIdsText;
+		}
 		/** 送る JSON（js/deck-alpha-register.js の冒頭の形） */
 		function buildDeckAlphaSend(setIdx) {
 			const starOf = (v) => (typeof v === 'number' && v > 0) ? v : -1;
@@ -9770,6 +9840,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 						else if (row.id.indexOf('ap-') === 0) genes[row.id] = star;
 						else skills[row.id] = star;
 					});
+					(m.rest || []).forEach(f => { sheet[f.name] = starOf(f.stars); });
 				}
 				// id のあるものは画面の判定を優先する（画面の判定に無い行を、上の照合が補う）
 				personResults[i].detectedSkills.forEach(name => {
@@ -9785,12 +9856,16 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 					blue: factorOf(top && top.blue, DECK_ALPHA_BLUE_KEY, !!(m && m.top)),
 					red: factorOf(top && top.red, DECK_ALPHA_RED_KEY, !!(m && m.top)),
 					skills: skills, genes: genes, sheet: sheet,
+					read: m && melopSheet ? { v: 1, ids: examReadIds(), sheet: true } : { v: 1, ids: packReadIds(((lastOcrRun && lastOcrRun.skillList) || []).map(examSkillId).filter(Boolean)) },
 					img: deckAlphaImgOf(i)
 				};
 			});
 			return { format: 'uma-deck-send', v: 1, sentAt: new Date().toISOString(), from: 'exam', race: null, style: null, send: EXAM_SKILL_LIST.map(s => s.id), owner: 'self', persons: persons };
 		}
 		if (window.UmaDeckSendUI) UmaDeckSendUI.init({ toast: (t, kind) => showToast(t, kind), viaPage: sendSetViaRegisterPage, openDeck: () => openDeckAlphaPage(DECK_ALPHA_URL), refresh: () => updateDeckAlphaSendButton() });
+		// 共有コード: 画像と同じ3人の画像を読み取ってあるときだけ付けられる（js/share-code.js。サーバーの場所が無ければ何もしない）
+		if (window.UmaShareCode) UmaShareCode.init({ toast: (t, kind) => showToast(t, kind), data: (setIdx) => buildDeckAlphaSend(setIdx), pngReady: (c) => stitchPngAgain(c),
+			matches: (files, i) => !!(personResults[i] && lastOcrRun && window.UmaDeckImages && UmaDeckImages.tokenOf(files) === UmaDeckImages.tokenOf(lastOcrRun.files[i])) });
 		/** 「Deck (αテスト)に登録する」。まだ登録していない親セットが2つあれば小窓で選ぶ（ボタンの文はセットの呼び名。親だけのときは「親A」など） */
 		let deckAlphaSendPickerOpen = false;
 		function sendToDeckAlpha() {

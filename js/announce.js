@@ -15,7 +15,7 @@
  * このファイルは DOM を作るだけで、保存や開閉の処理は持たない（各ページの openUiNotice / closeUiNotice が持つ）。
  * 公開するグローバルは UmaAnnounce の1つだけ。
  * ============================================================ */
-const ANNOUNCE_JS_VERSION = '2026-12-27b';
+const ANNOUNCE_JS_VERSION = '2026-12-31c';
 
 (function () {
 	'use strict';
@@ -142,6 +142,33 @@ const ANNOUNCE_JS_VERSION = '2026-12-27b';
 	};
 	const FSEL_TITLE_ID = 'ui-notice-title-fsel';
 
+	/* ---------- PC の新しい画面（β）のお知らせ（両ツールで同じ文・既読も共通） ----------
+	 * **題・本文・ボタンの字は、ここだけを直す。** 仮の文のあいだは draft: true を足す（公開するときの検査が、残っていれば止める）。
+	 * 新しい画面の入口（<meta name="uma-pc-ui">）が off のときは、履歴にも自動でも出さない。
+	 * 既読の印は、両ツール共通の uma-newui-notice に id を書く（片方で読めば、もう片方では出ない）。 */
+	const NEWUI = {
+		id: '2027-01-01-pc-new-ui',
+		date: '2027-01-01',
+		label: 'お知らせ',
+		pages: ['exam', 'special'],
+		ok: '閉じる',
+		sections: [
+			{
+				heading: '新しい画面（β）のご案内',
+				lead: 'PC向けに新しい画面のβ版を公開しました。PC右上の「新しい画面 β」で切り替えでき、データも同じです。',
+				lines: [],
+				tail: 'スマホ版は鋭意制作中で、近日公開の予定です。',
+				images: [
+					{ page: 'special', src: 'img/announce-pc-ui-star-2027-01-01.png', w: 1140, h: 360, alt: 'PC版の画面の右上にある「新しい画面 β」の切り替え（PC版のみ表示）' },
+					{ page: 'exam', src: 'img/announce-pc-ui-exam-2027-01-01.png', w: 1140, h: 360, alt: 'PC版の画面の右上にある「新しい画面 β」の切り替え（PC版のみ表示）' },
+				],
+			},
+		],
+	};
+	const NEWUI_TITLE_ID = 'ui-notice-title-newui';
+	const newuiMeta = document.querySelector('meta[name="uma-pc-ui"]');
+	const NEWUI_ON = !!newuiMeta && newuiMeta.content !== 'off';
+
 	/* ---------- 新シナリオへの未対応の知らせ ----------
 	 * 新シナリオを含むゲームの更新に、ツールが対応するまでの断り。いまは対応が済んでいるので on は false（出さない。履歴からも外れる）。
 	 * 既読の印は edition とは別のキー（uma-exam-scenario-notice / uma-special-scenario-notice）に ID を書く（ID は文面を差し替えても変えない）。 */
@@ -166,9 +193,10 @@ const ANNOUNCE_JS_VERSION = '2026-12-27b';
 	 * 並びは新しい順（同じ日付は、この並び）。date は、そのお知らせを入れた commit の日付（日本時間）。
 	 * pages＝どのツールに出すか。scenario は SCENARIO_PENDING.on が false なら履歴から外れる（edition は ANNOUNCE.pages に従う）。
 	 * 本文は、どれもこのファイルが作る。
-	 * fsel・video の行は1行で書く（検査が、この行だけを外した状態を作るため）。 */
+	 * newui・fsel・video の行は1行で書く（検査が、この行だけを外した状態を作るため）。 */
 	const HISTORY_MAX = 3;
 	const NOTICE_LIST = [
+		{ kind: 'newui', date: '2027/01/01', pages: ['exam', 'special'], commit: 'T444' },
 		{ kind: 'fsel', date: '2026/12/27', pages: ['exam', 'special'], commit: 'T359' },
 		{ kind: 'video', date: '2026/11/12', pages: ['exam', 'special'], commit: 'T182' },
 		{ kind: 'stitch', date: '2026/11/01', pages: ['special'], commit: 'T55' },
@@ -181,6 +209,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-27b';
 	function history(page) {
 		return NOTICE_LIST.filter(function (n) {
 			if (n.pages.indexOf(page) === -1) return false;
+			if (n.kind === 'newui') return NEWUI_ON;
 			if (n.kind === 'scenario') return !!SCENARIO_PENDING.on;
 			if (n.kind === 'edition') return isFor(page);
 			return true;
@@ -191,6 +220,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-27b';
 	 * 日付は「読み込みのときに自動で開くか」だけに使う。‹ n / N › でめくれる件数は、自動で開いたときもメニューから開いたときも同じ（history の3件）。
 	 * お知らせの日（NOTICE_LIST の date・日本時間）を0日目として、AUTO_OPEN_DAYS 日目まで自動で出す。
 	 * 履歴の3件のうち、その範囲の中で未読のものがあれば、最新の1件で開く（履歴は新しい順なので、最新の1件も範囲の中）。
+	 * newui は2つのツールで既読が共通なので、もう片方のツールで読んであれば、無いものとして残りで決める（同じお知らせを繰り返さない）。
 	 * 未読が範囲の外（古いもの）しか無ければ、自動では何も出さない（既読も書かない＝開いていないので）。
 	 * ?notice=force は日付に関係なく最新の1件から開く（文面の確認用）。 */
 	const AUTO_OPEN_DAYS = 30;
@@ -221,7 +251,8 @@ const ANNOUNCE_JS_VERSION = '2026-12-27b';
 		if (!hist.length) return null;
 		if (isForced()) return hist[0].kind;
 		const now = Date.now();
-		return hist.some(function (h) { return isFresh(h.date, now) && !seen(h.kind); }) ? hist[0].kind : null;
+		const rest = hist.filter(function (h) { return h.kind !== 'newui' || !seen(h.kind); });
+		return rest.some(function (h) { return isFresh(h.date, now) && !seen(h.kind); }) ? rest[0].kind : null;
 	}
 
 	/** そのツールの全お知らせの種類（履歴の外のものも含む。閉じたときに既読にする範囲） */
@@ -265,6 +296,8 @@ const ANNOUNCE_JS_VERSION = '2026-12-27b';
 		const entry = NOTICE_LIST.filter(function (n) { return n.kind === kind && n.pages.indexOf(page) !== -1; })[0];
 		dialog.querySelector('.notice-head-tool').textContent = TOOL_NAME[page] || '';
 		dialog.querySelector('.notice-head-date').textContent = entry ? entry.date : '';
+		const ok = dialog.querySelector('.notice-foot > button');
+		if (ok) ok.textContent = kind === 'newui' ? NEWUI.ok : 'OK';
 		const pager = dialog.querySelector('.notice-pager');
 		pager.hidden = index === -1 || hist.length < 2;
 		dialog.querySelector('.notice-pager-count').textContent = (index + 1) + ' / ' + hist.length;
@@ -321,8 +354,9 @@ const ANNOUNCE_JS_VERSION = '2026-12-27b';
 	}
 
 	/** 小窓の中身（読み上げの見出し・各節）を root の中に作る。何度呼んでも同じ（作り直す）。
-	 *  def＝お知らせの定義（ANNOUNCE と同じ形。省くと ANNOUNCE）・titleId＝読み上げの見出しの id（省くと TITLE_ID）。 */
-	function fill(root, def, titleId) {
+	 *  def＝お知らせの定義（ANNOUNCE と同じ形。省くと ANNOUNCE）・titleId＝読み上げの見出しの id（省くと TITLE_ID）。
+	 *  page＝いまのツール（page の付いた画像は、そのツールでだけ出す）。 */
+	function fill(root, def, titleId, page) {
 		def = def || ANNOUNCE;
 		ensureStyle();
 		root.textContent = '';
@@ -341,11 +375,12 @@ const ANNOUNCE_JS_VERSION = '2026-12-27b';
 			}
 			// 箇条の後ろの1文（本文と同じ形）
 			if (sec.tail) s.appendChild(el('p', 'announce-lead announce-tail', sec.tail));
-			(sec.images || []).forEach(function (im) {
+			(sec.images || []).filter(function (im) { return !im.page || im.page === page; }).forEach(function (im) {
 				const fig = el('figure', 'announce-fig');
 				const img = document.createElement('img');
 				img.src = im.src;
 				img.alt = im.alt;
+				if (im.w) { img.width = im.w; img.height = im.h; }   // 読み込む前から場所を取る（開いたあとに小窓の高さが動かない）
 				img.decoding = 'async';
 				fig.appendChild(img);
 				s.appendChild(fig);
@@ -385,7 +420,7 @@ const ANNOUNCE_JS_VERSION = '2026-12-27b';
 	}
 
 	window.UmaAnnounce = {
-		ANNOUNCE: ANNOUNCE, TITLE_ID: TITLE_ID, STITCH: STITCH, STITCH_TITLE_ID: STITCH_TITLE_ID, VIDEO: VIDEO, VIDEO_TITLE_ID: VIDEO_TITLE_ID, FSEL: FSEL, FSEL_TITLE_ID: FSEL_TITLE_ID, fill: fill, isFor: isFor, isForced: isForced, version: ANNOUNCE_JS_VERSION,
+		ANNOUNCE: ANNOUNCE, TITLE_ID: TITLE_ID, STITCH: STITCH, STITCH_TITLE_ID: STITCH_TITLE_ID, VIDEO: VIDEO, VIDEO_TITLE_ID: VIDEO_TITLE_ID, FSEL: FSEL, FSEL_TITLE_ID: FSEL_TITLE_ID, NEWUI: NEWUI, NEWUI_TITLE_ID: NEWUI_TITLE_ID, fill: fill, isFor: isFor, isForced: isForced, version: ANNOUNCE_JS_VERSION,
 		SCENARIO_PENDING: SCENARIO_PENDING, SCENARIO_TITLE_ID: SCENARIO_TITLE_ID, fillScenario: fillScenario, isScenarioFor: isScenarioFor,
 		NOTICE_LIST: NOTICE_LIST, HISTORY_MAX: HISTORY_MAX, TOOL_NAME: TOOL_NAME, history: history, allKinds: allKinds, decorate: decorate, mountChrome: ensureChrome,
 		AUTO_OPEN_DAYS: AUTO_OPEN_DAYS, noticeAgeDays: noticeAgeDays, isFresh: isFresh, autoOpenKind: autoOpenKind,

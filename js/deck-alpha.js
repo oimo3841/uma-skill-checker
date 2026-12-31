@@ -19,12 +19,31 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-30d';
+	const DECK_ALPHA_JS_VERSION = '2026-12-31b';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
 	const stage = $('#stage');
 	const isNarrow = () => matchMedia('(max-width: 720px)').matches;
+	/* ---------- スマホの新しい画面（印 uma-sp-ui が on で、新しい画面を選んだとき）。この分かれ道の外は、前の画面のまま ---------- */
+	const isSp = () => document.documentElement.getAttribute('data-ui') === 'sp';
+	/** 「未読」の判定とレース別の数え方（js/pc/deck/race-rank.js）。スマホの新しい画面でだけ使う */
+	const RR = () => (isSp() ? window.UmaDeckRaceRank : null);
+	async function spLoad() {
+		if (!isSp() || window.UmaDeckRaceRank) return;
+		for (let i = 0; !window.UmaPc && i < 200; i++) await new Promise((r) => setTimeout(r, 25));
+		if (window.UmaPc) await window.UmaPc.loadJs('js/pc/deck/race-rank.js').catch(() => toast('読み込めませんでした'));
+	}
+	/** まだ使っていないレースのセットは、「デフォルト」の親と一覧から出す */
+	const spUnused = (s) => !!RR() && !isExam() && RR().untouched(S.doc, s);
+	/** そのレースの判定の規則がまだなら読み、読めたら描き直す */
+	function spRules() {
+		const R = RR();
+		if (!R || R.ready() || R.failed() || !spUnused(curSet())) return;
+		R.load().then(() => renderAll(), () => toast('レースの一覧を読み込めませんでした'));
+	}
+	const spUnreadTag = (p, k) => (RR() && (k == null ? RR().unread(S.M, p) : RR().unreadMember(S.M, p, k)) ? '<span class="sp-unread">' + RR().UNREAD + '</span>' : '');
+	const spStar = (c) => !!RR() && (c.kind === 'p' ? RR().unread(S.M, c.p) : RR().unreadMember(S.M, c.p, c.k));
 
 	const S = { doc: null, settings: null, M: null, lv: 1, pane: null, A: null, B: null, rs: 'def', cs: 'def',
 		pf: { style: new Set(), owner: new Set() }, sf: { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' },
@@ -51,9 +70,12 @@
 		restoreViews();
 		if (Q.get('A')) S.A = Q.get('A'); if (Q.get('B')) S.B = Q.get('B'); if (Q.get('six') === '1') S.six = true;
 		rebuild();
+		await spLoad();
 		renderAll();
 		if (Q.get('pane')) { S.pane = Q.get('pane'); applyPanes(); renderStage(true); }
 		const sh = Q.get('sheet'); if (sh === 'data') openData(); else if (sh && sh.startsWith('card:')) { const p = S.M.byId.get(sh.slice(5)); if (p) nav(() => parentSheet(p)); } else if (sh === 'pair') openPairDetail(); else if (sh === 'set') openSetPicker(); else if (sh === 'tool') openTool();
+		// 「親を追加」（js/deck-alpha-share.js）が使う小窓と読み直し
+		window.__deckAlphaUI = { state: S, openSheet, closeSheet, toast, reload };
 		// 検査から読む口（画面には出ない）
 		window.__deckAlpha = { version: DECK_ALPHA_JS_VERSION, S, K, measure, draw: () => renderStage(true), openData, switchMode, renderAll, covRows, planCover, inertia: () => inert !== 0 };
 	}
@@ -98,7 +120,7 @@
 		openSheet('<h2 id="sheetTitle">' + who + '衣装を修正<span class="sub">' + K.esc(K.fullName(cur)) + '</span></h2>' +
 			'<input class="txt" id="cosQ" type="search" placeholder="二つ名かキャラ名で探す" aria-label="二つ名かキャラ名で探す" autocomplete="off" />' +
 			'<div class="list" id="cosList"></div><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '#cosQ');
-		bindCostumeSearch(cur, (uma) => { target.uma = uma; saveParents([p]); rebuild(); back(); renderAll(); });
+		bindCostumeSearch(cur, (uma) => { K.touch(S.doc, p); target.uma = uma; saveParents([p]); rebuild(); back(); renderAll(); });
 		bindClose();
 	}
 	/** 読み取り要確認の欄と「衣装を修正」。「Deck (αテスト)に登録する」で登録した親（check がある）だけに出す */
@@ -151,8 +173,10 @@
 	function visParents() {
 		const M = S.M, f = S.pf, s = curSet(), pa = planActive(), pl = pa ? plan() : null;
 		S.pm = new Map();
+		const unused = spUnused(s);
 		let ps = S.doc.parents.filter((p) => {
-			if (s && !(p.sets || []).includes(s.id)) return false;
+			if (unused && !K.inNoneList(p)) return false;
+			if (s && !unused && !(isExam() ? K.inExamTable(S.doc, p) : (p.sets || []).includes(s.id))) return false;
 			if (!s && !K.inNoneList(p)) return false; // UmaExam から登録した親は「デフォルト」に出さない
 			if (f.style.size && !(p.tags.style || []).some((x) => f.style.has(x))) return false;
 			if (f.owner.size && !f.owner.has(p.owner)) return false;
@@ -166,16 +190,18 @@
 		if (pa) ps = ps.filter((p) => S.pm.get(p.id) === 1).concat(ps.filter((p) => S.pm.get(p.id) === 2)); // (1) そのまま使える → (2) 祖にできる
 		return ps;
 	}
-	/** 一覧を送っていない「レース指定なし／本育成編成なし」の行: そのまとまりの親（と祖）が持つスキル */
-	function noRaceRows() {
+	/** スキルの一覧を送っていないまとまり（「レース指定なし／本育成編成なし」・②を選ばずに登録したレース）の行: そのまとまりの親（と祖）が持つスキル */
+	function heldRows(key) {
 		const set = new Set();
-		S.doc.parents.forEach((p) => { if ((p.sets || []).includes('norace')) S.M.fam(p).forEach((m) => Object.keys(m.skills || {}).forEach((id) => set.add(id))); });
+		S.doc.parents.forEach((p) => { if ((p.sets || []).includes(key)) S.M.fam(p).forEach((m) => Object.keys(m.skills || {}).forEach((id) => set.add(id))); });
 		return [...set].map(K.skill).sort((a, b) => a.order - b.order);
 	}
 	/** 行の母集団: セットを選んでいればそのセットのスキルの一覧、「デフォルト」なら送った一覧を全部合わせたもの。一度も送っていなければ親が持っているスキル全部 */
 	function visRowsRaw() {
 		const f = S.sf, q = f.q.trim(), s = listSet();
-		const base = s ? Object.keys(s.skills).map(K.skill).sort((a, b) => a.order - b.order) : (curSet() && curSet().kind === 'norace') ? noRaceRows() : S.M.rows;
+		const unsent = s && (s.kind === 'race' || s.kind === 'arc') && !Object.keys(s.skills).length && S.doc.parents.some((p) => p.read && (p.sets || []).includes(s.id));
+		const ids = spUnused(curSet()) ? (RR().ready() && RR().derivedIds({ K, doc: S.doc }, curSet().raceId)) || [] : null;
+		const base = ids ? ids.map(K.skill).sort((a, b) => a.order - b.order) : s && !unsent ? Object.keys(s.skills).map(K.skill).sort((a, b) => a.order - b.order) : curSet() ? heldRows(curSet().id) : S.M.rows;
 		const twoLists = K.sendsKind(s) && s.sends > 1;
 		return base.filter((x) => {
 			if (twoLists && f.list !== 'all') { const old = K.oldOnly(s, x.id); if (f.list === 'new' ? old : !old) return false; }
@@ -199,7 +225,7 @@
 		if (S.onlyMiss && selected().length) { const cov = new Set(covered(rows).concat(supAdd(rows)).map((s) => s.id)); rows = rows.filter((s) => !cov.has(s.id)); }
 		else if (S.onlyMiss) rows = rows.filter((s) => !rowMaxOf(ps, s.id));
 		else if (S.settings.only) { const par = S.six && S.A && S.B ? selected() : ps; rows = rows.filter((s) => rowMaxOf(par, s.id)); }
-		if (S.rs === 'few') { const pool = isExam() ? S.doc.parents.filter((p) => (p.sets || []).includes('exam')) : S.doc.parents.filter((p) => K.inNoneList(p) || (p.sets || []).some((x) => x !== 'exam')); const c = (s) => pool.reduce((n, p) => n + (M.famHas(p, s.id) ? 1 : 0), 0); const cc = new Map(rows.map((s) => [s.id, c(s)])); rows.sort((a, b) => cc.get(a.id) - cc.get(b.id) || a.order - b.order); }
+		if (S.rs === 'few') { const pool = isExam() ? S.doc.parents.filter((p) => K.inExamTable(S.doc, p)) : S.doc.parents.filter((p) => K.inNoneList(p) || (p.sets || []).some((x) => x !== 'exam')); const c = (s) => pool.reduce((n, p) => n + (M.famHas(p, s.id) ? 1 : 0), 0); const cc = new Map(rows.map((s) => [s.id, c(s)])); rows.sort((a, b) => cc.get(a.id) - cc.get(b.id) || a.order - b.order); }
 		else if (S.rs === 'max') { const mx = new Map(rows.map((s) => [s.id, rowMaxOf(ps, s.id)])); rows.sort((a, b) => mx.get(b.id) - mx.get(a.id) || a.order - b.order); }
 		else if (S.rs === 'eff') { const ef = (s) => K.EFF[s.id] == null ? -1 : K.EFF[s.id]; rows.sort((a, b) => ef(b) - ef(a) || a.order - b.order); }
 		else if (S.rs === 'set') { rows.sort((a, b) => K.setPos(a.id) - K.setPos(b.id) || a.order - b.order); }
@@ -277,6 +303,7 @@
 		if (t.scrollWidth > t.clientWidth + 1) b.classList.add('rsel--two');
 	}
 	function renderHeader() {
+		spHeader();
 		const s = curSet();
 		$('#setText').textContent = K.setShort(s);
 		fitNoRaceLabel(s);
@@ -310,7 +337,7 @@
 	/** 本育成設計の6人の充足: 片側の3人と衣装が全部合う親（◎そのまま使える）のうち、いちばん多く埋まる組み合わせの種数。片側に合う親がいなければその側は 0 種。どちらにもいなければ null */
 	function planCover() {
 		const M = S.M, s = plan().slots, rows = covRows();
-		const side = (k) => { const a = s[k * 3], g1 = s[k * 3 + 1], g2 = s[k * 3 + 2]; if (!a || !g1 || !g2) return []; return S.doc.parents.filter((p) => (p.sets || []).includes('exam')).filter((p) => { const f = M.fam(p).map((m) => m.uma); return f[0] === a && f[1] && f[2] && ((f[1] === g1 && f[2] === g2) || (f[1] === g2 && f[2] === g1)); }); };
+		const side = (k) => { const a = s[k * 3], g1 = s[k * 3 + 1], g2 = s[k * 3 + 2]; if (!a || !g1 || !g2) return []; return S.doc.parents.filter((p) => K.inExamTable(S.doc, p)).filter((p) => { const f = M.fam(p).map((m) => m.uma); return f[0] === a && f[1] && f[2] && ((f[1] === g1 && f[2] === g2) || (f[1] === g2 && f[2] === g1)); }); };
 		const A = side(0), B = side(1); if (!A.length && !B.length) return null;
 		let best = 0; (A.length ? A : [null]).forEach((a) => (B.length ? B : [null]).forEach((b) => { const n = rows.filter((r) => (a && M.famHas(a, r.id)) || (b && M.famHas(b, r.id))).length; if (n > best) best = n; }));
 		return best;
@@ -388,11 +415,18 @@
 		const ps = visParents(), rows = visRows(ps), cols = columns(ps);
 		stage.classList.toggle('ov', S.lv === 0); stage.classList.toggle('lv2', S.lv === 2);
 		stage.onscroll = null;
-		if (isExam() && !S.doc.parents.some((p) => (p.sets || []).includes('exam'))) { V = null; stage.innerHTML = '<div class="empty"><span>技能試験の親はまだいません。UmaExam の照合結果から登録できます。</span></div>'; return; }
+		if (isExam() && !S.doc.parents.some((p) => K.inExamTable(S.doc, p))) { V = null; stage.innerHTML = '<div class="empty"><span>技能試験の親はまだいません。UmaExam の照合結果から登録できます。</span></div>'; return; }
 		if (S.doc.parents.length && !isExam() && !curSet() && !S.doc.parents.some(K.inNoneList)) { V = null; stage.innerHTML = '<div class="empty"><span>UmaStar の親はまだいません。UmaStar の照合結果から登録できます。</span></div>'; return; }
-		if (!S.doc.parents.length) { V = null; stage.innerHTML = '<div class="empty"><span>まだ親がいません。UmaStar・UmaExam の照合結果から登録できます。</span><button class="btn" type="button" id="emptyData">バックアップ</button></div>'; $('#emptyData').onclick = openData; return; }
+		if (!S.doc.parents.length && isSp()) {
+			V = null;
+			stage.innerHTML = '<div class="empty sp-empty"><span>まだ親がいません</span><a class="btn pri" href="special.html">UmaStar で読み取る</a><a class="btn pri" href="exam.html">UmaExam で読み取る</a><button class="btn" type="button" id="emptyLoad">書き出したファイルを読み込む</button></div>';
+			$('#emptyLoad').onclick = () => { $('#importFile').value = ''; $('#importFile').click(); };
+			if (window.UmaDeckShare) window.UmaDeckShare.empty(stage.querySelector('.empty'));
+			return;
+		}
+		if (!S.doc.parents.length) { V = null; stage.innerHTML = '<div class="empty"><span>まだ親がいません。UmaStar・UmaExam の照合結果から登録できます。</span><button class="btn" type="button" id="emptyData">バックアップ</button></div>'; $('#emptyData').onclick = openData; if (window.UmaDeckShare) window.UmaDeckShare.empty(stage.querySelector('.empty')); return; }
 		const s = curSet();
-		if (s && !S.doc.parents.some((p) => (p.sets || []).includes(s.id))) { V = null; stage.innerHTML = '<div class="empty"><span>このセットにはまだ親がいません。</span><button class="btn" type="button" id="emptyNone">デフォルトで見る</button></div>'; $('#emptyNone').onclick = () => pickSet('none'); return; }
+		if (s && !isExam() && !spUnused(s) && !S.doc.parents.some((p) => (p.sets || []).includes(s.id))) { V = null; stage.innerHTML = '<div class="empty"><span>このセットにはまだ親がいません。</span><button class="btn" type="button" id="emptyNone">デフォルトで見る</button></div>'; $('#emptyNone').onclick = () => pickSet('none'); return; }
 		if (!cols.length || !rows.length) { V = null; stage.innerHTML = '<div class="empty"><span>条件に合う親かスキルがありません。</span><button class="btn" type="button" id="emptyClear">絞り込みを外す</button></div>'; $('#emptyClear').onclick = () => { S.pf = { style: new Set(), owner: new Set() }; S.sf = { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }; $('#sf-q').value = ''; S.onlyMiss = false; if (S.settings.only) { S.settings.only = 0; S.settings.th = 1; saveSettings(); rebuild(); } const pl = S.doc.plans[curKey()]; if (pl) { pl.applied = false; saveHead(); } renderAll(); }; return; }
 		if (S.lv === 0) drawOverview(ps, rows, cols); else drawTable(ps, rows, cols, force);
 		S.perf.lastRender = performance.now() - t0;
@@ -459,6 +493,7 @@
 				(showE ? '<button type="button" id="sortEff" class="' + (S.rs === 'eff' ? 'sorted' : '') + '" style="width:' + ew + 'px" aria-pressed="' + (S.rs === 'eff') + '" title="技能試験の効率。押すと大きい順">効率</button>' : '') +
 				(su ? '<span class="chs" style="width:' + sw + 'px" title="反映中のサポカで得られるスキル">サポ</span>' : '') + '</div>'
 			: '<button type="button" id="sortMax" class="' + (S.rs === 'max' ? 'sorted' : '') + '" title="先代を含む★の合計のうち最大。押すと大きい順">' + (S.lv === 2 ? 'スキル ＼ 親　' : '') + '最大' + (S.rs === 'max' ? '▼' : '') + '</button>');
+		if (window.UmaDeckShare) window.UmaDeckShare.corner(vc); // 「＋親」（共有コードの場所があるときだけ）
 		if ($('#sortMax')) $('#sortMax').onclick = () => { S.rs = S.rs === 'max' ? 'def' : 'max'; renderAll(); };
 		if ($('#sortEff')) $('#sortEff').onclick = () => { S.rs = S.rs === 'eff' ? 'def' : 'eff'; renderAll(); };
 		const fz = (w) => 'width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px';
@@ -475,7 +510,9 @@
 				const pm = c.kind === 'p' ? S.pm.get(c.p.id) : 0;
 				const ck = c.kind === 'p' && K.checkReasons(c.p).length ? '<span class="ck" title="読み取り要確認" aria-label="読み取り要確認">！</span>' : '';
 				const pre = (pm === 1 ? '◎' : pm === 2 ? '○' : '') + (c.kind === 'm' ? c.role + ' ' : (S.lv === 2 ? (c.p.id === S.A ? 'A ' : c.p.id === S.B ? 'B ' : '') : ''));
-				hh += '<th class="' + (fr ? 'fr' : '') + sel + (c.kind === 'm' ? ' role' : '') + (pm ? ' m' + pm : '') + '" data-c="' + x + '" style="' + fz(d.cw) + ';font-size:' + d.fs + 'px" title="' + K.esc(K.fullName(uma)) + '">' + ck + '<div class="vt">' + K.esc(pre + nm) + '</div><span class="cn">' + colN[x] + '</span></th>'; }
+				const star = spStar(c) ? '＊' : '';
+				const hfs = isSp() && S.lv === 1 ? (Array.from(pre + nm).length >= 6 ? 10 : 12) : d.fs;
+				hh += '<th class="' + (fr ? 'fr' : '') + sel + (c.kind === 'm' ? ' role' : '') + (pm ? ' m' + pm : '') + '" data-c="' + x + '" style="' + fz(d.cw) + ';font-size:' + hfs + 'px" title="' + K.esc(K.fullName(uma)) + '">' + ck + '<div class="vt">' + K.esc(pre + nm + star) + '</div><span class="cn">' + colN[x] + '</span></th>'; }
 			vh.innerHTML = hh + '</tr></thead></table>';
 			// 左の名前と最大（前回までの一覧にだけあるスキルは .old）
 			let lh = '<table style="width:' + L + 'px"><colgroup><col style="width:' + d.nw + 'px">' + (showM ? '<col style="width:' + mw + 'px">' : '') + (showE ? '<col style="width:' + ew + 'px">' : '') + (su ? '<col style="width:' + sw + 'px">' : '') + '</colgroup><tbody>';
@@ -496,7 +533,8 @@
 					if (y < GR && G[y].off) { bh += '<td class="c0 off' + (y === GR - 1 ? ' gsep' : '') + sel + '" data-g="' + y + '" data-c="' + x + '" style="' + fz(d.cw) + '"></td>'; continue; } // 無効の遺伝子の行: マスは空
 					if (y < GR) { const n = geneAt(c, G[y]); bh += '<td class="c' + geneLv(c, n) + (y === GR - 1 ? ' gsep' : '') + sel + '" data-g="' + y + '" data-c="' + x + '" style="' + fz(d.cw) + '">' + geneCell(c, G[y], n) + '</td>'; continue; }
 					const s = rows[y - GR]; const [cls, txt, txt1] = cellInfo(c, s.id);
-					bh += '<td class="' + cls + ' ' + tintOf(s, rowMax[y - GR]) + sel + '" data-r="' + (y - GR) + '" data-c="' + x + '" style="' + fz(d.cw) + '">' + (S.lv === 2 ? txt : txt1) + '</td>'; }
+					const un = RR() && cls.indexOf('c0') === 0 && cls.indexOf('unk') < 0 && RR().unreadCell(K, M, c, s.id) ? ' un' : '';
+					bh += '<td class="' + cls + ' ' + tintOf(s, rowMax[y - GR]) + un + sel + '" data-r="' + (y - GR) + '" data-c="' + x + '" style="' + fz(d.cw) + '">' + (S.lv === 2 ? txt : txt1) + '</td>'; }
 				bh += '</tr>';
 			}
 			vb.innerHTML = bh + '</tbody></table>';
@@ -514,7 +552,8 @@
 		update();
 		let raf = 0; stage.onscroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); };
 		// 押したとき（部品ごとに1つ）
-		vh.onclick = (e) => { const th = e.target.closest('th[data-c]'); if (!th) return; const c = cols[+th.dataset.c]; if (c.kind === 'm' && c.k) nav(() => memberOrLinked(c.p, c.k)); else nav(() => parentSheet(c.p)); };
+		vh.onclick = (e) => { const th = e.target.closest('th[data-c]'); if (!th) return; const c = cols[+th.dataset.c]; if (isSp() && !six && c.kind === 'p') { spPick(c.p.id); return; } if (c.kind === 'm' && c.k) nav(() => memberOrLinked(c.p, c.k)); else nav(() => parentSheet(c.p)); };
+		spHold(vh, (th) => { const c = cols[+th.dataset.c]; if (six || c.kind !== 'p') return false; nav(() => parentSheet(c.p)); return true; });
 		vl.onclick = (e) => { const th = e.target.closest('th[data-r]'); if (th) { nav(() => skillSheet(rows[+th.dataset.r])); return; } const gl = e.target.closest('th[data-gr]'); if (gl && !G[+gl.dataset.gr].off) toast(G[+gl.dataset.gr].label + 'の遺伝子の★の数' + (six ? '（1人ずつ）' : S.M.gpOn ? '（親＋祖2人）' : '（親だけ）')); };
 		vb.onclick = (e) => { const td = e.target.closest('td'); if (!td) return; const c = cols[+td.dataset.c];
 			if (td.dataset.g != null) { const g = G[+td.dataset.g]; if (g.off) return; if (c.kind === 'm') { toast(c.pos + ' ' + K.charaName(c.m.uma) + '：' + g.label + 'の遺伝子 ★' + M.geneStar(c.m, g)); return; } const f = M.fam(c.p); toast(K.charaName(c.p.uma) + '：' + g.label + 'の遺伝子 ★' + geneAt(c, g) + '（親 ★' + M.geneStar(f[0], g) + (M.gpOn ? '・祖1 ★' + M.geneStar(f[1], g) + '・祖2 ★' + M.geneStar(f[2], g) : '') + '）'); return; }
@@ -523,6 +562,76 @@
 			const r = famSum(c.p, s.id);
 			toast(K.charaName(c.p.uma) + '／' + s.name + '：' + (M.gpOn ? '合計 ' + r.n + '（親 ' + st(r.parts[0]) + '・祖1 ' + st(r.parts[1]) + '・祖2 ' + st(r.parts[2]) + '）' : st(r.parts[0]))); };
 		V.focusTo = (row, col) => { const y = d.hh + (GR + row) * d.rh, x = L + col * d.cw; stage.scrollTop = Math.max(0, y - stage.clientHeight / 2); stage.scrollLeft = Math.max(0, x - stage.clientWidth / 2); update(); const td = vb.querySelector('td[data-r="' + row + '"][data-c="' + col + '"]'); if (td) td.style.outline = '2px solid var(--dk-sel)'; };
+	}
+	/* 見出しの切り替えと色。新旧の切り替えは、スマホ版を出せる端末でだけ、画面の右上の同じ所に置く（新しい画面では見出しの右端、前の画面では見出しの上に1行空ける） */
+	function spHeader() {
+		const E = window.UMA_PC_ENTRY, can = !!E && E.form() === 'sp', on = isSp();
+		const root = document.documentElement, hd = $('.hd');
+		let sw = $('#spSwitch');
+		// 新しい画面だけの「未」のマスの凡例
+		const lun = $('#lgUn');
+		if (on && !lun) $('#legend .fr').insertAdjacentHTML('beforebegin', '<span id="lgUn"><i class="sw lun"></i>未読</span>'); else if (!on && lun) lun.remove();
+		if (can && !sw) {
+			sw = document.createElement('button');
+			sw.id = 'spSwitch'; sw.type = 'button'; sw.className = 'sp-switch pc'; sw.dataset.tool = 'deck'; sw.setAttribute('role', 'switch');
+			sw.innerHTML = '<span>新しい画面 β</span><i></i>';
+			sw.onclick = () => { if (window.UmaPc) window.UmaPc.toggle(); };
+			hd.before(sw);
+		}
+		if (sw) {
+			sw.hidden = !can;
+			sw.setAttribute('aria-checked', String(window.UmaPc ? window.UmaPc.switchOn() : on));
+			sw.classList.toggle('dark', root.getAttribute('data-theme') === 'dark');
+			sw.parentNode.classList.toggle('sp-row', can && !on);
+		}
+		let tool = $('#spTool');
+		if (on && !tool) {
+			tool = document.createElement('button');
+			tool.id = 'spTool'; tool.type = 'button'; tool.className = 'sp-tool'; tool.setAttribute('aria-haspopup', 'dialog');
+			tool.innerHTML = 'Deck<span aria-hidden="true">▾</span>';
+			tool.onclick = openTool;
+			hd.prepend(tool);
+		}
+		if (tool) tool.hidden = !on;
+		// 色は css/pc/tokens.css の Deck の値を使う（.pc の名前で決めてあるので、ページのいちばん外に付ける）
+		if (can && !$('#spTokens')) {
+			const l = document.createElement('link');
+			l.id = 'spTokens'; l.rel = 'stylesheet'; l.href = window.UmaPc ? window.UmaPc.url('css/pc/tokens.css') : 'css/pc/tokens.css';
+			l.onload = () => renderAll();
+			document.head.appendChild(l);
+		}
+		root.classList.toggle('pc', on);
+		root.classList.toggle('dark', on && root.getAttribute('data-theme') === 'dark');
+		if (on) root.setAttribute('data-tool', 'deck'); else root.removeAttribute('data-tool');
+	}
+	window.addEventListener('uma-ui', () => { if (!S.doc) return; closeSheet(); spLoad().then(() => renderAll()); });
+	/** 見出しを短く押す: 親A・親B に入れる（もう一度押すと外れる。2人とも入っているときは親B を入れ替える） */
+	function spPick(id) {
+		if (S.A === id) S.A = null; else if (S.B === id) S.B = null; else if (!S.A) S.A = id; else S.B = id;
+		if (!(S.A && S.B)) S.six = false;
+		const top = stage.scrollTop, left = stage.scrollLeft;
+		renderAll();
+		stage.scrollTop = top; stage.scrollLeft = left;
+		if (stage.onscroll) stage.onscroll();
+	}
+	/** 約0.5秒の長押し。長押しで開いたあとの「押した」は1回捨てる（指を離した瞬間に小窓が閉じないように） */
+	function spHold(el, run) {
+		let t = 0, x = 0, y = 0;
+		const stop = () => clearTimeout(t);
+		el.onpointerdown = (e) => {
+			stop(); const th = isSp() && e.target.closest('th[data-c]'); if (!th) return;
+			x = e.clientX; y = e.clientY;
+			t = setTimeout(() => {
+				if (!run(th)) return;
+				const eat = (ev) => { ev.stopPropagation(); ev.preventDefault(); done(); };
+				const done = () => { document.removeEventListener('click', eat, true); document.removeEventListener('pointerup', up, true); };
+				const up = () => setTimeout(done, 60);
+				document.addEventListener('click', eat, true); document.addEventListener('pointerup', up, true);
+			}, 500);
+		};
+		el.onpointermove = (e) => { if (Math.abs(e.clientX - x) > 10 || Math.abs(e.clientY - y) > 10) stop(); };
+		el.onpointerup = el.onpointercancel = stop;
+		el.oncontextmenu = (e) => { if (isSp()) e.preventDefault(); };
 	}
 	function setLevel(lv, focus) { S.lv = lv; document.querySelectorAll('[data-lv]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.lv === lv ? 'true' : 'false')); renderStage(true); if (focus && V && V.focusTo) V.focusTo(focus.row, focus.col); }
 	document.querySelectorAll('[data-lv]').forEach((b) => { b.onclick = () => setLevel(+b.dataset.lv); });
@@ -646,9 +755,9 @@
 		};
 		const un = inn.querySelector('[data-undo]'); if (un) un.onclick = undoRegistration;
 		inn.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { const k2 = b.dataset.pick, o = k2 === 'A' ? 'B' : 'A'; if (S[o] === p.id) S[o] = null; S[k2] = p.id; closeSheet(); renderAll(); }; });
-		inn.querySelectorAll('[data-set]').forEach((b) => { b.onclick = () => { const id = b.dataset.set; const a = p.sets || (p.sets = []); const i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.push(id); b.setAttribute('aria-pressed', i < 0); saveParents([p]); rebuild(); renderAll(); }; });
-		inn.querySelectorAll('[data-style]').forEach((b) => { b.onclick = () => { const v = b.dataset.style; const a = p.tags.style || (p.tags.style = []); const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); b.setAttribute('aria-pressed', i < 0); saveParents([p]); rebuild(); renderAll(); }; });
-		inn.querySelectorAll('[data-owner]').forEach((b) => { b.onclick = () => { p.owner = b.dataset.owner; inn.querySelectorAll('[data-owner]').forEach((x) => x.setAttribute('aria-pressed', x === b)); saveParents([p]); rebuild(); renderAll(); }; });
+		inn.querySelectorAll('[data-set]').forEach((b) => { b.onclick = () => { K.touch(S.doc, p); const id = b.dataset.set; const a = p.sets || (p.sets = []); const i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.push(id); b.setAttribute('aria-pressed', i < 0); saveParents([p]); rebuild(); renderAll(); }; });
+		inn.querySelectorAll('[data-style]').forEach((b) => { b.onclick = () => { K.touch(S.doc, p); const v = b.dataset.style; const a = p.tags.style || (p.tags.style = []); const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); b.setAttribute('aria-pressed', i < 0); saveParents([p]); rebuild(); renderAll(); }; });
+		inn.querySelectorAll('[data-owner]').forEach((b) => { b.onclick = () => { K.touch(S.doc, p); p.owner = b.dataset.owner; inn.querySelectorAll('[data-owner]').forEach((x) => x.setAttribute('aria-pressed', x === b)); saveParents([p]); rebuild(); renderAll(); }; });
 		inn.querySelectorAll('[data-det]').forEach((b) => { b.onclick = () => nav(() => memberOrLinked(p, +b.dataset.det)); });
 		inn.querySelector('[data-del]').onclick = () => nav(() => confirmDelete(p));
 		bindClose();
@@ -672,7 +781,7 @@
 		const body = deps.length ? '<div class="warnbox">' + deps.length + '人の祖になっています。消しても祖の中身は残りますが、祖の親の赤因子は分からなくなります。</div>' + depList : '<p class="small muted">この親を消します。元に戻せません。</p>';
 		openSheet('<h2 id="sheetTitle">消す<span class="sub">' + K.esc(nameOf(p)) + ' ' + M.codeFull(p) + '</span></h2>' + body +
 			'<div class="acts"><button class="btn danger" type="button" data-go>消す</button><button class="btn" type="button" data-close>やめる</button></div>', '[data-close]');
-		$('#sheetIn [data-go]').onclick = async () => { const before = JSON.parse(JSON.stringify(S.doc)), r = K.removeParent(S.doc, p.id); try { await K.store.commit({ del: [p.id], put: r.changed }); } catch (e) { await backToSaved(before); toast('消せませんでした'); return; } if (S.A === p.id) S.A = null; if (S.B === p.id) S.B = null; closeSheet(); rebuild(); renderAll(); toast('消しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : '')); };
+		$('#sheetIn [data-go]').onclick = async () => { const before = JSON.parse(JSON.stringify(S.doc)), gone = K.bury(S.doc, p), r = K.removeParent(S.doc, p.id); try { await K.store.commit({ del: [p.id], put: r.changed, gone }); } catch (e) { await backToSaved(before); toast('消せませんでした'); return; } if (S.A === p.id) S.A = null; if (S.B === p.id) S.B = null; closeSheet(); rebuild(); renderAll(); toast('消しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : '')); };
 		bindClose();
 	}
 	function skillSheet(s) {
@@ -690,7 +799,7 @@
 	/* 親を並べる行（おすすめ・2組を探す・空いた枠）: 数 → 名前 → 小さなボタン。行のどこを押しても選べる。
 	 * 登録日の番号は、同じキャラが2人以上いるときだけ出す */
 	const dupCode = (list, p) => (list.filter((q) => K.charaName(q.uma) === K.charaName(p.uma)).length > 1 ? ' <span class="muted mono small">' + S.M.code(p) + '</span>' : '');
-	const whoHtml = (list, p) => '<span' + (p.owner === 'friend' ? ' class="fr"' : '') + '>' + K.esc(K.charaName(p.uma)) + '</span>' + dupCode(list, p);
+	const whoHtml = (list, p) => '<span' + (p.owner === 'friend' ? ' class="fr"' : '') + '>' + K.esc(K.charaName(p.uma)) + '</span>' + spUnreadTag(p) + dupCode(list, p);
 	const titledHtml = (list, p) => { const c = K.costume(p.uma); return '<span class="ro">' + (c ? '［' + K.esc(c.title) + '］' : '') + '</span>' + whoHtml(list, p); };
 	const recRow = (attr, n, all, body, go) => '<button class="rec2" type="button" ' + attr + '><span class="rn"><b>' + n + '</b>/' + all + '</span>' + body + '<span class="go">' + go + '</span></button>';
 	/* 親Bのおすすめ（本育成設計で絞り込んでいるときは、絞り込まれた親の中から）。
@@ -748,7 +857,7 @@
 	const lock = (el, off) => { if (off) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled'); };
 	function renderDock() {
 		const M = S.M, sel = selected(), both = !!(S.A && S.B);
-		['A', 'B'].forEach((k) => { const p = S[k] && M.byId.get(S[k]); const el = $('#slot' + k + ' .nm'); el.textContent = p ? K.charaName(p.uma) + ' ' + M.code(p) : '未選択'; el.classList.toggle('none', !p); el.classList.toggle('fr', !!p && p.owner === 'friend'); });
+		['A', 'B'].forEach((k) => { const p = S[k] && M.byId.get(S[k]); const el = $('#slot' + k + ' .nm'); el.textContent = p ? K.charaName(p.uma) + ' ' + M.code(p) : '未選択'; el.classList.toggle('none', !p); el.classList.toggle('fr', !!p && p.owner === 'friend'); const star = el.parentNode.querySelector('.sp-star'); if (star) star.remove(); if (p && spUnreadTag(p)) el.insertAdjacentHTML('afterend', '<i class="sp-star" title="' + RR().UNREAD + '">＊</i>'); });
 		lock($('#recB'), !sel.length); lock($('#sixCols'), !both); lock($('#clearSel'), !sel.length);
 		$('#supBtn').hidden = !isExam(); $('#supBtn').setAttribute('aria-pressed', supOn() ? 'true' : 'false');
 		$('#lgSup').hidden = !supOn();
@@ -757,7 +866,24 @@
 		if (!sel.length) { const rows = covRows(); $('#cov').innerHTML = covHtml(0, supAdd(rows).length, rows.length); $('#miss').textContent = '列の見出しを押して親A・親Bを選ぶ'; return; }
 		const rows = covRows(), cov = covered(rows), add = supAdd(rows), miss = byEff(rows.filter((s) => !cov.includes(s) && !add.includes(s)));
 		$('#cov').innerHTML = covHtml(cov.length, add.length, rows.length);
-		$('#miss').textContent = '未所持スキル' + miss.length + '種：' + (miss.map((s) => s.name).join('、') || 'なし');
+		const missText = '未所持スキル' + miss.length + '種：' + (miss.map((s) => s.name).join('、') || 'なし');
+		$('#miss').textContent = missText;
+		if (isSp() && miss.length) {
+			$('#miss').innerHTML = '<span class="sp-misst">' + K.esc(missText) + '</span><button class="sp-copy" type="button">コピー</button>';
+			$('#miss .sp-copy').onclick = () => spCopy(miss.map((s) => s.name).join('、'), miss.length);
+		}
+	}
+	/** 未所持スキルの名前を写す（copy のイベント → クリップボードの口 → だめなら文を出す） */
+	async function spCopy(text, n) {
+		const done = () => toast(n + '種（' + Array.from(text).length + '字）をコピーしました');
+		let ok = false;
+		const put = (e) => { e.clipboardData.setData('text/plain', text); e.preventDefault(); ok = true; };
+		document.addEventListener('copy', put);
+		try { document.execCommand('copy'); } catch (e) { /* 次の手段へ */ }
+		document.removeEventListener('copy', put);
+		if (ok) { done(); return; }
+		try { await navigator.clipboard.writeText(text); done(); return; } catch (e) { /* 下の小窓で手でコピーする */ }
+		nav(() => { openSheet('<h2 id="sheetTitle">コピーできませんでした<span class="sub">下の文を全部選んでコピーしてください。</span></h2><textarea class="txt" id="copyArea" readonly rows="6" style="width:100%"></textarea><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>'); $('#copyArea').value = text; $('#copyArea').select(); bindClose(); });
 	}
 	/** 空いている A・B の枠を押したとき: 片方を選んでいればおすすめ、どちらも空なら対象スキルの多い順に親を並べて選ぶ */
 	function pickSheet(k) {
@@ -986,7 +1112,7 @@
 		S.mode = m; S.settings.mode = m; saveSettings(); $('#sf-q').value = S.sf.q; renderAll();
 	}
 	function modeRowHtml() { return '<div class="modeline"><span class="seg sm" role="group" aria-label="表"><button type="button" data-mode="star" aria-pressed="' + !isExam() + '">UmaStar</button><button type="button" data-mode="exam" aria-pressed="' + isExam() + '">UmaExam</button></span></div>'; }
-	function examListHtml() { const n = S.doc.parents.filter((p) => (p.sets || []).includes('exam')).length; return '<div class="rlist" role="radiogroup" aria-label="セット"><label class="ropt on"><input type="radio" name="setpick" value="exam" checked><span class="rtx"><span class="l1">技能試験</span></span><span class="rn">親' + n + '人</span></label></div>'; }
+	function examListHtml() { const n = S.doc.parents.filter((p) => K.inExamTable(S.doc, p)).length; return '<div class="rlist" role="radiogroup" aria-label="セット"><label class="ropt on"><input type="radio" name="setpick" value="exam" checked><span class="rtx"><span class="l1">技能試験</span></span><span class="rn">親' + n + '人</span></label></div>'; }
 	function openSetPicker() {
 		nav(() => {
 			openSheet('<h2 id="sheetTitle">' + (isExam() ? 'セット' : 'レース/周回セット') + '</h2>' + modeRowHtml() + (isExam() ? examListHtml() : K.setListHtml(S.doc, curKey(), { counts: true })) +
@@ -999,6 +1125,42 @@
 				pickSet(key);
 			}; });
 			bindClose();
+			if (isSp() && !isExam()) spPairs();
+		});
+	}
+	/** そのレースのセットを開いたときの、行の数と「2組を探す」の1位（今の絞り込み・並びのまま。開いてはいない） */
+	function spRaceView(set) {
+		const cur = S.settings.cur, pm = S.pm, has = S.doc.sets.some((s) => s.id === set.id);
+		if (!has) S.doc.sets.push(set);
+		S.settings.cur = set.id;
+		try {
+			const ps = visParents(), rows = visRowsRaw();
+			return { total: rows.length, top: ps.length > 1 ? K.findPairs(S.M, ps, rows, grows(), 1).top : [], ps };
+		} finally {
+			S.settings.cur = cur; S.pm = pm;
+			if (!has) S.doc.sets.splice(S.doc.sets.indexOf(set), 1);
+		}
+	}
+	/** セットの一覧のレースの行の下に「いちばん多い組」と「この2組」を足す */
+	function spPairs() {
+		const R = RR(); if (!R) return;
+		const list = $('#sheetIn .rlist');
+		if (!R.ready()) { if (!R.failed()) R.load().then(() => { if (list.isConnected && !$('#sheet').hidden) spPairs(); }, () => toast('レースの一覧を読み込めませんでした')); return; }
+		let ps = [];
+		const out = R.raceRanking(K, S.doc, (set) => { const v = spRaceView(set); ps = v.ps; v.top.forEach((t) => { t.ps = ps; }); return v; });
+		out.forEach((x) => {
+			const t = x.top[0], input = list.querySelector('input[value="r:' + x.race.id + '"]');
+			if (!t || !input || input.closest('label').nextElementSibling && input.closest('label').nextElementSibling.classList.contains('sp-pair')) return;
+			const key = 'r:' + x.race.id;
+			const div = document.createElement('div');
+			div.className = 'sp-pair';
+			div.innerHTML = '<b class="sp-n">' + t.n + '<small>/' + x.total + '</small></b><span class="sp-who"><span>' + whoHtml(t.ps, t.a) + '</span><span>＋' + whoHtml(t.ps, t.b) + '</span></span><button class="btn" type="button">この2組</button>';
+			div.querySelector('button').onclick = () => {
+				closeSheet();
+				if (!S.doc.sets.some((s) => s.id === key)) { S.doc.sets.push(K.newRaceSet(K.RACES.get(x.race.id))); saveHead(); }
+				S.A = t.a.id; S.B = t.b.id; pickSet(key);
+			};
+			input.closest('label').after(div);
 		});
 	}
 	$('#setBtn').onclick = openSetPicker;
@@ -1007,6 +1169,14 @@
 			openSheet('<h2 id="sheetTitle">ツール切り替え</h2><div class="list"><a href="special.html" data-tool><span>UmaStar OCR</span></a><a href="exam.html" data-tool><span>UmaExam</span></a><div><span><b>Deck (αテスト)</b></span><span class="sc">選択中</span></div><button type="button" id="logOpen"><span>更新履歴</span></button></div>' +
 				'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
 			$('#logOpen').onclick = openLog;
+			if (isSp()) {
+				const b = document.createElement('button');
+				b.type = 'button'; b.className = 'btn sp-theme';
+				const name = () => { b.textContent = '画面の色：' + (document.documentElement.getAttribute('data-theme') === 'dark' ? '暗い' : '明るい'); };
+				b.onclick = () => { $('#themeBtn').click(); name(); };
+				name();
+				$('#sheetIn .list').append(b);
+			}
 			bindClose();
 		});
 	}
@@ -1191,6 +1361,8 @@
 	}
 	/** バックアップで置き換える。知らせの「元に戻す」で、置き換える前のデータと選択に戻せる */
 	async function replaceWith(doc) {
+		// 消した親の記録は端末のもので、バックアップには入っていないので引き継ぐ
+		if (S.doc.gone) doc.gone = S.doc.gone;
 		const before = { doc: await savedNow(), A: S.A, B: S.B, cur: S.settings.cur, memo: Object.assign({}, memo), view: S.settings.view };
 		try { await K.store.replaceAll(doc); } catch (e) { toast('保存できませんでした'); return; }
 		S.doc = await savedNow(); await runArchive();
@@ -1227,11 +1399,13 @@
 			$('#sheetIn [data-add]').onclick = async () => {
 				const before = JSON.parse(JSON.stringify(S.doc));
 				// すでにいる同じ親は足さず、バックアップの側だけが入っているセットに、いる方の親を入れる（その親を祖に紐づけた親は、いる方の親に付け替える）。新しい id は、どちらのデータでも使っていない番号から
-				const have = new Set(S.doc.parents.map((p) => p.id)), mine = new Map(S.doc.parents.map((p) => [parentBody(p, S.doc.parents), p])), joined = new Set();
+				const have = new Set(S.doc.parents.map((p) => p.id)), marks = new Set(S.doc.parents.filter((p) => p.mark).map((p) => p.mark.id)), mine = new Map(S.doc.parents.map((p) => [parentBody(p, S.doc.parents), p])), joined = new Set();
 				let next = Math.max(S.doc.next, doc.next, ...S.doc.parents.concat(doc.parents).map((p) => (+String(p.id).replace(/^p/, '') || 0) + 1)); const map = {}; const add = [];
 				doc.parents.forEach((p) => {
-					const same = mine.get(parentBody(p, doc.parents)); if (same) { map[p.id] = same.id; const more = (p.sets || []).filter((id) => !(same.sets || []).includes(id)); if (more.length) { same.sets = (same.sets || []).concat(more); joined.add(same); } return; }
-					const q = JSON.parse(JSON.stringify(p)); if (have.has(q.id)) { map[p.id] = 'p' + next; q.id = 'p' + next; next++; } add.push(q);
+					const same = mine.get(parentBody(p, doc.parents)); if (same) { map[p.id] = same.id; if (!same.mark && p.mark && !marks.has(p.mark.id)) { same.mark = p.mark; marks.add(p.mark.id); joined.add(same); } const more = (p.sets || []).filter((id) => !(same.sets || []).includes(id)); if (more.length) { K.touch(S.doc, same); same.sets = (same.sets || []).concat(more); joined.add(same); } return; }
+					const q = JSON.parse(JSON.stringify(p)); if (have.has(q.id)) { map[p.id] = 'p' + next; q.id = 'p' + next; next++; }
+					if (q.mark && marks.has(q.mark.id)) q.mark = Object.assign(K.newMark(), { at: q.mark.at }); // 同じ親を直す前の控え。1つの端末に同じ印の親を2人作らない
+					add.push(q);
 				});
 				add.forEach((q) => { (q.gp || []).forEach((g) => { if (g.link && map[g.link]) g.link = map[g.link]; }); });
 				// セットは同じ id なら一覧を OR でまとめる（区別は読み込んだ側の回をそのまま使わず、今のセットの回に揃える）
@@ -1285,7 +1459,7 @@
 		if (!S.doc || !S.M) return; renderHeader(); renderStage(true); // 表のモデルを作る前（?theme= で開いた直後）は描かない
 	}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-	function renderAll() { saveView(); renderHeader(); renderFilters(); renderPlan(); applyPanes(); renderStage(true); renderDock(); renderNudge(); fitNoRaceLabel(curSet()); /* 「未書き出し」が出ると見出しのボタンの幅が変わるので、そのあとで測る */ }
+	function renderAll() { saveView(); spRules(); renderHeader(); renderFilters(); renderPlan(); applyPanes(); renderStage(true); renderDock(); renderNudge(); fitNoRaceLabel(curSet()); /* 「未書き出し」が出ると見出しのボタンの幅が変わるので、そのあとで測る */ }
 
 	/* ---------- 確かめる用（検査。window.__deckAlpha から呼ぶ。画面には出ない） ---------- */
 	const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));

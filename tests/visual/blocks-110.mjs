@@ -71,7 +71,8 @@ export async function register110(env) {
 					R.colDiff = ths.map(({ r, c }) => { const td = document.querySelector('.vb td[data-c="' + c + '"]'); return td ? Math.abs(td.getBoundingClientRect().left - r.left) : 0; }).reduce((a, b) => Math.max(a, b), 0);
 					// スキル名の列: 行の上の横線・右の辺から数えた縦線
 					let lT = 0, lH = 0, xT = 0, xH = 0, xOff = 0, nRow = 0;
-					const names = [...document.querySelectorAll('.vl th[data-r], .vl th.gl')].map((t) => ({ r: t.getBoundingClientRect(), k: t.dataset.r, g: t.dataset.gr })).filter((t) => t.r.top >= vc.bottom + 1 && t.r.bottom <= sr.bottom - 1 && t.r.left >= sr.left - 1);
+					// 地に色が付く行（z0＝だれも持たない・zs＝サポカで確保）は、色が方眼を隠すので数えない（T357）
+					const names = [...document.querySelectorAll('.vl th[data-r]:not(.z0):not(.zs), .vl th.gl')].map((t) => ({ r: t.getBoundingClientRect(), k: t.dataset.r, g: t.dataset.gr })).filter((t) => t.r.top >= vc.bottom + 1 && t.r.bottom <= sr.bottom - 1 && t.r.left >= sr.left - 1);
 					for (const { r } of names) {
 						nRow++;
 						for (let x = r.left + 8; x < r.right; x++) { lT++; if (on(x, r.top)) lH++; }

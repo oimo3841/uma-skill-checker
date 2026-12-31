@@ -127,10 +127,13 @@ export async function register178(env) {
 		return { ok, progress, lines: JSON.stringify(ser(g('personLines'), 0)), results: JSON.stringify(ser(g('personResults'), 0)),
 			green: JSON.stringify(ser(g('personGreen'), 0)), top: JSON.stringify(ser(g('personTop'), 0)), melop: JSON.stringify(ser(g('personMelop'), 0)),
 			nLines: (g('personLines') || []).map((l) => (l ? l.length : null)),
-			dev: (g('devGeometry') || []).map(String).filter((l) => !/^\\[時間\\]/.test(l)).join('\\n'),
+			dev: (g('devGeometry') || []).map(String).filter((l) => !/^\\[時間\\]/.test(l)).map((l) => l.replace(/（\\d+ms）/g, '（ms）')).sort((a, b) => (/ 字の形】/.test(a) - / 字の形】/.test(b)) || (/ 字の形】/.test(a) ? (a < b ? -1 : 1) : 0)).join('\\n'),
 			time: (g('devGeometry') || []).map(String).filter((l) => /^\\[時間\\] OCR/.test(l)) };
 	}`;
 	const runOcr = (page, usePool, counts = [2, 1, 2]) => page.evaluate(`(${OCR})(${JSON.stringify({ usePool, counts, makeFiles: MAKE_FILES })})`);
+	// 開発ログの「字の形」（T426）の行は、その人の読みがそろってから書くので、並べて読むと後ろへずれる。行の中身だけを比べる（場所と ms は比べない）
+	/** 開発ログの違う行（初めの4行） */
+	const devDiff = (a, b) => { const x = a.split('\n'), y = b.split('\n'); return x.map((l, i) => [i, l, y[i]]).filter(([, p, q]) => p !== q).slice(0, 4).concat([[x.length, y.length]]); };
 	const resetTess = (page) => page.evaluate(() => { const s = window.__tess; s.maxRunning = 0; s.calls = 0; });
 
 	await block('T185(1) OCR の池の本数（スマホ 2・PC はコア 8 以上で 3・少なければ 2）・両ページが版つきで読む・スキルセットの OCR は使わない', async () => {
@@ -157,8 +160,8 @@ export async function register178(env) {
 			assert(s.includes('<script src="js/ocr-pool.js?v=' + VER + '"></script>'), `T185(1) ${f} が ocr-pool.js を版 ${VER} で読む`);
 		}
 		const sp = read('special.html');
-		const sk = (/async function runSkillsetScreenshots[\s\S]*?\n\t\t}\n/.exec(sp) || [''])[0];
-		assert(sk.length > 0 && /Tesseract\.createWorker\(ocrEngineOptions\(\)\)/.test(sk) && !/UmaOcrPool/.test(sk), 'T185(1) スキルセットの OCR（runSkillsetScreenshots）は池を使わず今までどおり1本を作る');
+		const sk = (/async function readSkillsetScreenshots[\s\S]*?\n\t\t}\n/.exec(sp) || [''])[0];
+		assert(sk.length > 0 && /Tesseract\.createWorker\(ocrEngineOptions\(\)\)/.test(sk) && !/UmaOcrPool/.test(sk), 'T185(1) スキルセットの OCR（readSkillsetScreenshots）は池を使わず今までどおり1本を作る');
 		assert(!/UmaOcrPool/.test(read('js/skillset-ocr.js')), 'T185(1) skillset-ocr.js は池を使わない');
 		assert(jsErrors(errors).length === 0, 'T185(1) エラー0', errors.slice(0, 3));
 		await ctx.close();
@@ -279,7 +282,7 @@ export async function register178(env) {
 				assert(seq.ok === true && par.ok === true && seq.nLines.some((x) => x > 0), `${tag}: どちらも判定まで進む`, { seq: seq.nLines, par: par.nLines });
 				assert(par.lines === seq.lines, `${tag}: 照合に渡す行（並び・文字・★・rowKey）が同じ`, { seq: seq.nLines, par: par.nLines });
 				assert(par.results === seq.results && par.green === seq.green && par.top === seq.top && par.melop === seq.melop, `${tag}: 照合の結果・緑因子・青赤・いちばん上の段が同じ`);
-				assert(par.dev === seq.dev, `${tag}: 開発ログの行の検出の内訳（[時間] の行を除く）が同じ並び`);
+				assert(par.dev === seq.dev, `${tag}: 開発ログの行の検出の内訳（[時間] の行を除く）が同じ並び`, devDiff(seq.dev, par.dev));
 				assert(JSON.stringify(par.progress) === JSON.stringify(seq.progress), `${tag}: 進み具合の表示の列（％と文）が同じ（473）`, { seq: seq.progress, par: par.progress });
 				assert(ts.maxRunning === 1 && tp.maxRunning === n && tp.calls === ts.calls, `${tag}: 今までは1本ずつ・池は同時に ${n} 本・認識の回数は同じ`, { ts, tp });
 			}

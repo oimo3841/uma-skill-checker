@@ -1,0 +1,181 @@
+/* css/pc/parts.css — PC の新しい画面で、どの画面も使う部品と枠。値は css/pc/tokens.css の変数から取る（色を直接書かない） */
+
+/* ===== 全体 ===== */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.pc{position:fixed;inset:0;overflow:hidden;font-family:var(--base-font);font-variant-numeric:tabular-nums;font-size:var(--base-size);line-height:var(--base-leading);color:var(--color-ink);background-color:var(--color-page);background-image:var(--paper-image);background-size:var(--grid-size) var(--grid-size);background-attachment:fixed;color-scheme:light;-webkit-font-smoothing:antialiased}
+.pc.dark{color-scheme:dark}
+/* 方眼紙の地。ほかの物の上に重なって後ろを隠す板（固定した見出し・小窓）に付ける。目が画面全体でそろうように fixed にする */
+.u-paper,.u-pop{background-color:var(--color-page);background-image:var(--paper-image);background-size:var(--grid-size) var(--grid-size);background-attachment:fixed}
+button,input,select,textarea{font:inherit;color:inherit;margin:0;border-radius:0}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:var(--base-focus-outline) solid var(--effect-heal);outline-offset:var(--base-focus-outline-offset)}
+#app{display:grid;grid-template-columns:var(--base-frame-cols) minmax(0,1fr);height:var(--base-frame-h);min-width:var(--base-frame-min-w)}
+main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--base-main-rows-1) minmax(0,1fr);min-width:0;min-height:0}
+@media(max-height:859px){main{grid-template-rows:var(--base-main-rows-1-short) minmax(0,1fr)}}
+#screen{min-width:0;min-height:0}
+.pc-top{display:flex;align-items:center;gap:var(--topbar-gap);flex:1;min-width:0;height:100%}
+.pc-body{height:100%;min-width:0;min-height:0}
+.sp{flex:1}
+.lab{font-weight:var(--base-caption-weight);color:var(--color-subink);font-size:var(--base-caption-size);white-space:nowrap}
+.row{display:flex;gap:var(--base-row-gap);align-items:center}
+.x:hover{background:var(--color-band)}
+.u-empty{padding:24px 14px;color:var(--color-subink)}
+/* 右上の切り替えの囲い（全面に広げない） */
+.pc.pc-inline{position:static;inset:auto;overflow:visible;background:none;-webkit-text-size-adjust:100%}
+
+/* ===== 左の列 ===== */
+.u-rail{background:var(--rail-bg);box-shadow:inset -1px 0 0 var(--rail-edge);color:var(--rail-color);display:flex;flex-direction:column;align-items:center;padding:var(--rail-pad) 0;gap:var(--rail-gap)}
+.u-rail button,.u-rail a{width:var(--rail-item-w);height:var(--rail-item-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--rail-item-gap);font-size:var(--rail-item-size);font-weight:var(--rail-item-weight);color:var(--rail-item-color);text-decoration:none}
+.u-rail .on{background:var(--color-accent);color:var(--rail-on-color);font-weight:var(--rail-on-weight);-webkit-text-stroke:var(--rail-on-outline-w) var(--rail-on-outline);paint-order:stroke fill}
+.u-rail .on svg{filter:drop-shadow(1px 0 0 var(--rail-on-outline)) drop-shadow(-1px 0 0 var(--rail-on-outline)) drop-shadow(0 1px 0 var(--rail-on-outline)) drop-shadow(0 -1px 0 var(--rail-on-outline))}
+.u-rail button:hover:not(.on){background:var(--rail-hover-bg)}
+.u-rail i{flex:1}
+.u-rail svg{width:var(--rail-icon-w);height:var(--rail-icon-h)}
+/* ツールの下の、そのページだけのボタン（shell.rail） */
+#rail{display:flex;flex-direction:column;align-items:center;gap:var(--rail-gap)}
+#rail[hidden]{display:none}
+#rail hr{width:var(--rail-line-w);border:0;border-top:1px solid currentColor;opacity:.35;margin:var(--rail-line-gap) 0}
+.u-rail #rail button{border:1px solid var(--rail-frame);border-radius:var(--rail-page-radius)}
+.u-rail #rail button:hover:not(.on):not([disabled]){background:var(--rail-cam-hover-bg);border-color:var(--rail-cam-hover-frame)}
+.u-rail #rail .on{background:var(--rail-cam-on-bg);border-color:var(--rail-cam-on-bg);color:var(--rail-cam-on-ink);font-weight:var(--rail-cam-on-weight);-webkit-text-stroke:0}
+.u-rail #rail .on svg{filter:none}
+.u-rail #rail button[disabled]{color:var(--rail-off-color);border:1px dashed var(--rail-off-frame);background:none;cursor:not-allowed}
+#rail small{font-size:var(--rail-mark-size);margin-left:1px;vertical-align:top}
+
+/* ===== 上の行 ===== */
+.u-topbar{display:flex;align-items:center;gap:var(--topbar-gap);padding:0 var(--topbar-pad);border-bottom:var(--topbar-border-b) solid var(--color-hairline)}
+.setn{font-size:var(--topbar-setname-size);font-weight:var(--topbar-setname-weight);letter-spacing:var(--topbar-setname-tracking)}
+
+/* ===== ボタン ===== */
+.u-btn{display:inline-flex;align-items:center;gap:var(--btn-gap);height:var(--btn-h);padding:0 var(--btn-pad);border:var(--btn-border) solid var(--color-ink);background:var(--color-surface);font-weight:var(--btn-weight);white-space:nowrap;flex:none}
+.u-btn:hover{background:var(--color-band)}
+.u-btn:not(.p):not(.q){border-color:var(--color-line)}
+.u-btn.p{background:var(--color-selected);color:var(--color-selected-ink);border-color:var(--color-selected)}
+.u-btn.p:hover{opacity:var(--btn-primary-hover-opacity)}
+.u-btn.s{height:var(--btn-small-h);padding:0 var(--btn-small-pad);font-size:var(--btn-small-size)}
+.u-btn.q{border-color:transparent;background:none}
+.u-btn.q:hover{background:var(--color-band)}
+.u-btn svg{width:var(--btn-icon-w);height:var(--btn-icon-h);flex:none}
+.u-btn[disabled]{background:var(--color-band);color:var(--color-subink);border-color:var(--color-line);cursor:default}
+.u-btn small{font-weight:var(--btn-note-weight);color:var(--color-subink);font-size:var(--btn-note-size)}
+.x{width:var(--btn-close-w);height:var(--btn-close-h);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.x svg{width:var(--btn-close-icon-w);height:var(--btn-close-icon-h)}
+
+/* ===== 切り替え ===== */
+.u-seg{display:inline-flex;border:var(--seg-border) solid var(--color-line);flex:none}
+.u-seg button{height:var(--seg-item-h);padding:0 var(--seg-item-pad);font-weight:var(--seg-item-weight);background:var(--color-surface);white-space:nowrap;border-left:var(--seg-item-border-l) solid var(--color-hairline)}
+.u-seg button:first-child{border-left:0}
+.u-seg button[aria-pressed=true]{background:var(--color-selected);color:var(--color-selected-ink)}
+.u-seg.s button{height:var(--seg-small-h);padding:0 var(--seg-small-pad);font-size:var(--seg-small-size)}
+
+/* ===== 入力欄 ===== */
+.u-input{height:var(--input-h);border:var(--input-border) solid var(--color-line);background:var(--color-surface);padding:0 var(--input-pad);width:100%}
+select.u-input{padding:0 var(--input-select-pad)}
+input[type=radio],input[type=checkbox]{accent-color:var(--color-selected)}
+/* 選ぶ欄を開いた一覧（js/pc/select.js） */
+.u-list-back{position:fixed;inset:0;z-index:59}
+.u-list{position:fixed;z-index:60;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;overflow:auto;overscroll-behavior:contain;padding:4px;border:2px solid var(--color-ink);box-shadow:var(--shadow-pop);color:var(--color-ink);outline:none;max-width:calc(100vw - 16px)}
+.u-list>[role=option]{flex:none;display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 12px 2px 8px;border:1px solid var(--color-line);font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.u-list>[role=option]::before{content:'';flex:none;box-sizing:border-box;width:var(--choice-radio-w);height:var(--choice-radio-h);border:var(--choice-radio-border) solid var(--color-subink);border-radius:50%}
+.u-list>[aria-selected=true]{background:var(--color-band)}
+.u-list>[aria-selected=true]::before{border-color:var(--color-selected);background:radial-gradient(var(--color-selected) 0 var(--choice-radio-on-bg-1),transparent var(--choice-radio-on-bg-2))}
+.u-list>[role=option].at{outline:2px solid var(--color-ink);outline-offset:-2px}
+.u-list>[aria-disabled=true]{border-style:dashed;color:var(--color-subink);cursor:default}
+
+/* ===== チェック ===== */
+.u-check{display:inline-flex;align-items:center;gap:var(--check-gap);height:var(--check-h);font-weight:var(--check-weight);white-space:nowrap}
+.u-check i{width:var(--check-box-w);height:var(--check-box-h);border:var(--check-box-border) solid var(--color-selected);display:inline-flex;align-items:center;justify-content:center;background:var(--color-surface)}
+.u-check[aria-checked=true] i{background:var(--color-selected);color:var(--color-selected-ink)}
+.u-check i svg{width:var(--check-icon-w);height:var(--check-icon-h);visibility:hidden}
+.u-check[aria-checked=true] i svg{visibility:visible}
+
+/* ===== 小窓 ===== */
+.u-pop{position:fixed;z-index:50;border:var(--pop-border) solid var(--color-ink);box-shadow:var(--shadow-pop);width:var(--pop-w);max-height:var(--pop-max-h);overflow:auto;padding:var(--pop-pad-y) var(--pop-pad-x)}
+.u-pop h2{margin:0 0 var(--pop-title-margin);font-size:var(--pop-title-size);font-weight:var(--pop-title-weight);padding-right:var(--pop-title-pad-r)}
+.u-pop .x{position:absolute;right:4px;top:4px}
+.u-pop p{margin:0 0 var(--pop-text-margin)}
+.u-pop dl{display:grid;grid-template-columns:auto 1fr;gap:var(--pop-list-gap-1) var(--pop-list-gap-2);margin:var(--pop-list-margin) 0}
+.u-pop dt{color:var(--color-subink);font-weight:var(--pop-term-weight);white-space:nowrap}
+.u-pop dd{margin:0;font-weight:var(--pop-value-weight)}
+
+/* ===== 知らせ ===== */
+.u-toast{position:fixed;left:70px;bottom:calc(var(--shelf-height) + 12px);background:var(--ui-toast-bg);color:var(--ui-toast-ink);padding:0 var(--toast-pad-r) 0 var(--toast-pad-l);height:var(--toast-h);display:flex;align-items:center;gap:var(--toast-gap);font-weight:var(--toast-weight);z-index:60;box-shadow:var(--shadow-pop)}
+.u-toast button{border:var(--toast-btn-border) solid currentColor;height:var(--toast-btn-h);padding:0 var(--toast-btn-pad);font-weight:var(--toast-btn-weight);white-space:nowrap;flex:none}
+
+/* ===== 新旧の切り替え（右上の端。上の行はその分を空ける） ===== */
+/* 色は --sw-*（tokens.css）。上の行の中でも外でも同じ見た目にするため、上の行が付け替える --color-* を使わない。入と切で変えてよいのは、つまみの場所と塗りだけ */
+#top{padding-right:calc(var(--switch-room) + var(--switch-shift,0px))}
+.u-switch{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid var(--sw-line);background:var(--sw-bg);color:var(--sw-ink);font-size:11px;font-weight:700;white-space:nowrap}
+.u-switch:hover{background:var(--sw-hover)}
+.u-switch[aria-disabled=true]{border-color:var(--color-hairline);background:var(--color-band);color:var(--color-subink);cursor:default}
+.u-switch[aria-disabled=true] i,.u-switch[aria-disabled=true] i::after{background:var(--color-hairline);border-color:var(--color-hairline)}
+.u-switch i{position:relative;width:26px;height:14px;border:1px solid var(--sw-sub);border-radius:7px;background:var(--sw-bg)}
+.u-switch i::after{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--sw-sub)}
+.u-switch[aria-checked=true] i{background:var(--sw-on);border-color:var(--sw-on)}
+.u-switch[aria-checked=true] i::after{transform:translateX(12px);background:var(--sw-on-ink)}
+/* 押すと付く。時間は js/pc/boot.js の SLIDE と同じにする */
+@media not (prefers-reduced-motion:reduce){.u-switch[data-slide] i,.u-switch[data-slide] i::after{transition:transform .2s ease-out,background-color .2s,border-color .2s}}
+
+/* ===== 小窓の枠（shell.js の openPop） ===== */
+/* 小窓が開いているあいだは、知らせを小窓の上に空いている所へ出す（小窓の高さは、その分を空けてある） */
+.pop-open .u-toast{left:50%;top:6px;bottom:auto;transform:translateX(-50%);max-width:calc(100vw - 16px)}
+.pc-ov{position:fixed;inset:0;z-index:49;background:var(--overlay-bg)}
+.pc>#pop.u-pop{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 96px);padding:0;display:flex;flex-direction:column;overflow:hidden}
+/* 部品のすぐ下に開く小窓（場所と幅は js/pc/shell.js） */
+.pc>#pop.u-pop.drop{transform:none}
+.pc>#ov.pc-ov.clear{background:transparent}
+.pc>#pop.drop .pc-pop-body{min-height:0;overflow:auto}
+.pc>#pop.drop .pc-pop-body .rlist{max-height:none;overflow:visible;flex:none}
+.pc-pop-head{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 14px;border-bottom:1px solid var(--color-line);font-size:14px}
+.pc-pop-head .x{position:static}
+.pc-pop-body{overflow:auto;padding:12px 14px}
+.pc-pop-foot{display:flex;flex-direction:column;gap:8px;padding:10px 14px;border-top:1px solid var(--color-line)}
+.pc-pop-foot .u-btn{justify-content:center}
+
+/* ===== お知らせ（中身は js/announce.js、2つのタブは js/update-log.js が作る） ===== */
+.notice-tabs{display:flex;border:1px solid var(--color-line)}
+.notice-tabs button{height:28px;padding:0 14px;font-size:13px;font-weight:700;background:var(--color-surface)}
+.notice-tabs button+button{border-left:1px solid var(--color-hairline)}
+.notice-tabs button[aria-selected=true]{background:var(--color-selected);color:var(--color-selected-ink)}
+[data-show="log"] .notice-pager,[data-show="log"] .notice-body>:not(#ui-notice-log),[data-show="notice"] #ui-notice-log{display:none}
+.notice-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.notice-head-tool{font-weight:700}
+.notice-head-date{font-size:12px;color:var(--color-subink)}
+.notice-pager{display:flex;align-items:center;justify-content:center;gap:10px}
+.notice-pager[hidden]{display:none}
+.notice-pager-btn{padding:0;text-align:center;width:34px;height:30px;border:1px solid var(--color-line);background:var(--color-surface);font-size:16px}
+.notice-pager-btn:hover{background:var(--color-band)}
+.announce-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.announce-sec+.announce-sec{margin-top:16px}
+.u-pop .announce-h{margin:0 0 4px;padding:0;font-size:14px;font-weight:700}
+#ui-notice-body-edition .announce-sec>.announce-h:first-child{display:none}
+.u-pop .announce-lead{margin:0;font-size:14px;line-height:1.6}
+.announce-lines{margin:6px 0 0;padding:0;list-style:none}
+.announce-lines li{padding-left:1em;text-indent:-1em;font-size:14px;line-height:1.6}
+.announce-lines li::before{content:"・"}
+.u-pop .announce-tail{margin-top:6px}
+.announce-fig{margin:8px 0 0}
+.announce-fig img{display:block;width:100%;height:auto;border:1px solid var(--color-line)}
+
+/* ===== 更新履歴（js/update-log.js が作る中身） ===== */
+.ulog-day{padding:0 0 10px}
+.ulog-day+.ulog-day{border-top:1px solid var(--color-line);padding-top:10px}
+.ulog-date{margin:0 0 4px;font-size:12px;font-weight:400;color:var(--color-subink)}
+.ulog-list{margin:0;padding:0;list-style:none}
+.ulog-row{font-size:13px;line-height:1.55;outline:none}
+.ulog-row+.ulog-row{margin-top:6px}
+.ulog-tool{font-weight:700}
+.ulog-more{display:block;width:100%;height:34px;border:1px solid var(--color-line);text-align:center;font-weight:700}
+.ulog-more:hover{background:var(--color-band)}
+.ulog-link{margin-left:4px;padding:4px;text-decoration:underline}
+
+/* ===== UmaStar の上の2段（色はレースで変わる） ===== 中の部品は変数の付け替えだけで色が決まる */
+.pc[data-tool] .u-topbar,.pc[data-tool="special"] .u-ptbar{--color-page:var(--tm-bg);--pt-bg:var(--tm-bg);--color-surface:var(--tm-surface);--color-band:var(--tm-band);--color-ink:var(--tm-ink);--color-subink:var(--tm-sub);--color-line:var(--tm-line);--color-hairline:var(--tm-hair);--color-selected:var(--tm-on);--color-selected-ink:var(--tm-on-ink);color:var(--tm-ink);background:var(--tm-image) var(--tm-bg)}
+.pc[data-tool="special"] .u-topbar,.pc[data-tool="special"] .u-ptbar{--pt-total-num-color:var(--tm-num);--gauge-track-bg:var(--tm-track);--pt-training:var(--tm-own);--pt-training-ink:var(--tm-own-ink);--pt-factor:var(--tm-fac);--pt-factor-ink:var(--tm-fac-ink)}
+/* レースを変えたときは、色だけが溶け込む */
+@media not (prefers-reduced-motion:reduce){.pc[data-tool="special"] .u-topbar,.pc[data-tool="special"] .u-ptbar{transition:background-color .25s ease}}
+.pc[data-tool="special"] .u-ptbar{border-bottom:4px solid var(--tm-edge);box-shadow:0 2px 0 var(--tm-bg)}
+.pc[data-tool] .u-topbar select option{color:var(--tm-option-ink);background:var(--tm-option-bg)}
+/* 上の段の切り替えの、選んだ所：黄色の下線・白い字・沈んだ地 */
+.pc[data-tool]:not(.sp) :is(.u-topbar,.u-ptbar) .u-seg button[aria-pressed=true]{background:var(--tm-seg-on-bg);color:var(--tm-seg-on-ink);box-shadow:inset 0 -3px 0 var(--tm-on)}
