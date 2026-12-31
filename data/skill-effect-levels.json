@@ -1,6 +1,6 @@
 {
 	"category": "skillEffectLevel",
-	"dataVersion": "2027-01-01c",
+	"dataVersion": "2027-01-01d",
 	"stages": [
 		{
 			"key": "ほんのちょっと",
@@ -9288,6 +9288,21 @@
 			"skillId": "ex-1755",
 			"name": "坂を越え丘を越え、峰を越ゆ",
 			"maxStage": "ものすごく"
+		},
+		{
+			"skillId": "ex-1756",
+			"name": "着実な一歩",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1757",
+			"name": "研鑽の果て",
+			"maxStage": "わずかに"
+		},
+		{
+			"skillId": "ex-1758",
+			"name": "超集中",
+			"maxStage": "わずかに"
 		}
 	],
 	"note": "スキルの効果量の段階。ゲーム内で表示される説明文の効果の大きさを表す語から決めた、そのスキルに含まれる最も大きい効果の段階（maxStage）。stages は小さい順で、rank が大きいほど効果が大きい。「副詞なし」は効果の大きさを表す語が付かないもの。時間の表現（少しの間など）は数えない。maxStage が null のものは段階を決めていない（効果の表現が無い、または stages に無い大きさの表現を含む）。rank が lowEffectMax.rank 以下のものを低効果とする。ここに無い skillId は未収録。"

@@ -1,8 +1,8 @@
 {
-	"dataVersion": "2027-01-01c",
+	"dataVersion": "2027-01-01d",
 	"category": "trainingUmamusume",
 	"nextSerial": "uma-0280",
-	"note": "育成ウマ娘（勝負服ごと）。initialSkills は★ごとの初期スキルで、minStar が現在の★以下の行のうち minStar が最大のものを使う（各行はその★での全部であって、前の行との差分ではない）。awakeningSkills は覚醒レベルごと。スキルの参照は skillId が本体で、name は照合のための控え（表示には使わない）。skillId はマスター（uma-skill-deck-skills.json）か拡張スキル（extended-skills.json）のどちらかの id。dataStatus は done（確かめて載せた）／none（無いと確かめた）／pending（未確認）／partial（覚醒の一部の Lv だけ確かめた）。更新は「既存の行は id を引き継いで中身を直す」「新しいものは末尾に足して nextSerial を1つ進める」の2つだけで、既存の行は消さない。形は npm run check:catalog が確かめる。releaseOrder は実装の順の番号（整数）で、1 がいちばん古く、新しいほど大きい（重複・欠番なし）。同じお知らせで2人が実装されたときは、お知らせで先に書かれている方が大きい番号。新しい衣装は、公式のお知らせのガチャの告知の日付の順で、今の最大の次から続ける。実装日（日付）は持たない。",
+	"note": "育成ウマ娘（勝負服ごと）。initialSkills は★ごとの初期スキルで、minStar が現在の★以下の行のうち minStar が最大のものを使う（各行はその★での全部であって、前の行との差分ではない）。awakeningSkills は覚醒レベルごと。スキルの参照は skillId が本体で、name は照合のための控え（表示には使わない）。skillId はマスター（uma-skill-deck-skills.json）か拡張スキル（extended-skills.json）のどちらかの id。dataStatus は done（確かめて載せた）／none（無いと確かめた）／pending（未確認）。更新は「既存の行は id を引き継いで中身を直す」「新しいものは末尾に足して nextSerial を1つ進める」の2つだけで、既存の行は消さない。形は npm run check:catalog が確かめる。releaseOrder は実装の順の番号（整数）で、1 がいちばん古く、新しいほど大きい（重複・欠番なし）。同じお知らせで2人が実装されたときは、お知らせで先に書かれている方が大きい番号。新しい衣装は、公式のお知らせのガチャの告知の日付の順で、今の最大の次から続ける。実装日（日付）は持たない。",
 	"entries": [
 		{
 			"id": "uma-0001",
@@ -21752,11 +21752,46 @@
 			],
 			"awakeningSkills": [
 				{
+					"level": 0,
+					"skills": [
+						{
+							"skillId": "ex-1756",
+							"name": "着実な一歩"
+						},
+						{
+							"skillId": "ex-1757",
+							"name": "研鑽の果て"
+						},
+						{
+							"skillId": "ex-1758",
+							"name": "超集中"
+						}
+					]
+				},
+				{
+					"level": 2,
+					"skills": [
+						{
+							"skillId": "331",
+							"name": "好戦的"
+						}
+					]
+				},
+				{
 					"level": 3,
 					"skills": [
 						{
 							"skillId": "ex-1749",
 							"name": "躍進の萌芽"
+						}
+					]
+				},
+				{
+					"level": 4,
+					"skills": [
+						{
+							"skillId": "394",
+							"name": "いざ我が道へ！"
 						}
 					]
 				},
@@ -21772,7 +21807,7 @@
 			],
 			"dataStatus": {
 				"initial": "done",
-				"awakening": "partial"
+				"awakening": "done"
 			},
 			"releaseOrder": 279
 		}
