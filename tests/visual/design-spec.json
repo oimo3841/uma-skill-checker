@@ -60,6 +60,7 @@
   ],
   "roundComponents": [
     { "where": "css/deck-alpha.css", "selector": ".sp-switch i::after（画面の切り替えのつまみの丸）" },
+    { "where": "css/deck-alpha.css", "selector": ".mkd i（サポカ編成のボタンの色の点）" },
     { "where": "css/shell.css", "selector": ".step-tab-num" },
     { "where": "css/shell.css", "selector": "サブボタン（ピル型。.uma-fab-sub 系）" },
     { "where": "css/shell.css", "selector": ".uma-fab-icon" },
@@ -74,7 +75,7 @@
     { "where": "js/uma-skill-deck-styles.js", "selector": "件数バッジ・.usd-tsearch-mark・.usd-opt input・.usd-evo-bang・.usd-gh-bang・.usd-roster-resdot・小窓の行の点・.usd-help-dot::after・.usd-palette-btn・.usd-icon" },
     { "where": "js/uma-skill-deck-styles.js", "selector": ".usd-name-soon（実装前の印。T350 の画の錠剤形）" }
   ],
-  "roundDeclCounts": { "css/shell.css": 5, "css/common.css": 2, "css/deck-alpha.css": 3, "special.html": 6, "exam.html": 4, "card-event-input.html": 1, "uma-skill-deck.html": 5, "js/uma-skill-deck-styles.js": 12 },
+  "roundDeclCounts": { "css/shell.css": 5, "css/common.css": 2, "css/deck-alpha.css": 4, "special.html": 6, "exam.html": 4, "card-event-input.html": 1, "uma-skill-deck.html": 5, "js/uma-skill-deck-styles.js": 12 },
   "staticScanIgnore": [
     { "file": "special.html", "selector": "#result-drawer .rc-tbl-wrap", "why": "同じファイルの「.rc-tbl-wrap, body #result-drawer .rc-tbl-wrap」（3px。920）があとから上書きする" },
     { "file": "exam.html", "selector": "#result-drawer .rc-tbl-wrap", "why": "同じ。920" }

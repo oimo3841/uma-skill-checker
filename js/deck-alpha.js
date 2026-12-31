@@ -1085,7 +1085,7 @@
 	}
 	/* ---------- サポカの編成（本育成と因子周回の2段）。中身は js/deck-alpha-builds.js ---------- */
 	const B = () => window.UmaDeckBuilds;
-	const openSup = () => { supKeep = false; supLast = null; nav(() => supSheet()); };
+	const openSup = () => { stack = []; curView = null; supKeep = false; supLast = null; nav(() => supSheet()); };
 	const covIds = () => new Set(covered(covRows()).map((s) => s.id));
 	const examRows = () => Object.keys(curSet().skills);
 	/** 変えた所だけを、読み直した保存に重ねて書く */

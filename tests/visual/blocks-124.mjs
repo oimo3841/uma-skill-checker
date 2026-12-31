@@ -260,7 +260,8 @@ export async function register124(env) {
 		await sp.page.waitForTimeout(300);
 		const b = await send();
 		assert(a.noPlan === undefined && b.noPlan === true && a.send.join() === b.send.join(), 'T110 送る形の②のスキルはモードで変わらない', [a.send.length, b.send.length]);
-		assert(!/card-\d/.test(JSON.stringify(b)), 'T110 送る形に②のカードは入らない', null);
+		const { build, ...rest } = b;
+		assert(!/card-\d/.test(JSON.stringify(rest)) && !!build, 'T110 ②のカードは、送る形のうち編成（build）にだけ入る', Object.keys(rest));
 		await sp.ctx.close();
 	});
 }

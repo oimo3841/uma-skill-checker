@@ -615,7 +615,7 @@ details.fold[open] > summary::before { content: "▾"; }
 .supstep { display: inline-flex; align-items: center; gap: 10px; }
 .supstep .btn { min-width: 44px; }
 .supchk { display: flex; align-items: center; gap: 8px; min-height: 36px; width: 100%; }
-@media (max-width: 720px) { .sheet .supa .btn { padding: 0 6px; } } /* 4つ並んでも1段 */
+@media (max-width: 720px) { .sheet .supa { gap: 4px; } .sheet .supa .btn { padding: 0 4px; } } /* 4つ並んでも1段 */
 @media (min-width: 721px) { .supl { grid-template-columns: 1fr 1fr; column-gap: 18px; } .supl.one { grid-template-columns: 1fr; } }
 
 /* 読み取り要確認（親の見出しの「！」と、親の小窓の欄） */
