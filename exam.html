@@ -73,7 +73,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2026-12-31j';
+				js.src = 'js/pc/boot.js?v=2026-12-31k';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -138,7 +138,7 @@
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
 	<script src="js/factor-select-panel.js?v=2026-12-29a"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-30c"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2026-12-31a"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->

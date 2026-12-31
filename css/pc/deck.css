@@ -302,3 +302,15 @@
 /* 押せないボタンは灰の地 */
 .u-btn[disabled],.u-btn[aria-disabled=true],.u-switch[aria-disabled=true]{background:var(--color-sunken)}
 .u-topbar .u-btn[disabled],.u-topbar .u-btn[aria-disabled=true]{background:var(--color-band)}
+/* 縦書きの略称（6文字まで。◎や親・祖の印が付くと7〜8字）: 字を小さくして同じ高さに収める */
+.d-t thead th.who span.l6{font-size:10px}
+.d-t thead th.who span.l7{font-size:8.5px}
+.d-t thead th.who span.l8{font-size:7.5px}
+.d-t thead th.who.fr span.l6{font-size:9px}
+.d-t thead th.who.fr span.l7{font-size:7.8px}
+/* 左の親の一覧と親A・Bの札: 名前は切らず、衣装名から先に省く */
+.d-cr:not(.two) .pn{display:flex;align-items:center;gap:2px;min-width:0;text-align:left}
+.d-cr .pn>span,.d-cr .pn>small,.d-slot .nm>.cn{flex:none}
+.cos{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;font-size:10px;font-weight:400;color:var(--color-subink)}
+.d-cr .cos{margin-left:3px}
+.d-slot .nm{align-items:baseline}

@@ -183,7 +183,7 @@
 			const p = S[k] && c.M.byId.get(S[k]);
 			if (!p) return '<div class="d-slot ' + k + ' e"><button type="button" data-a="slot" data-v="' + k + '"><span class="nm"><b class="bd">' + k + '</b>未選択</span></button></div>';
 			const f = c.M.fam(p);
-			return '<div class="d-slot ' + k + '"><button type="button" data-a="slot" data-v="' + k + '" title="' + esc(K.fullName(p.uma)) + ' ' + c.M.code(p) + '"><span class="nm"><b class="bd">' + k + '</b>' + esc(K.charaName(p.uma)) + T.own(p) + unreadTag(p) + '</span>' +
+			return '<div class="d-slot ' + k + '"><button type="button" data-a="slot" data-v="' + k + '" title="' + esc(K.fullName(p.uma)) + ' ' + c.M.code(p) + '"><span class="nm"><b class="bd">' + k + '</b><span class="cn">' + esc(K.charaName(p.uma)) + '</span>' + T.own(p) + unreadTag(p) + cos(p) + '</span>' +
 				'<span class="sub">青 ' + esc(K.blueText(p.blue)) + '</span><span class="sub">赤 ' + esc(K.redText(p.red)) + '</span>' + [1, 2].map((i) => '<span class="sub">祖 ' + esc(f[i] ? (f[i].missing ? '（消えた親）' : K.charaName(f[i].uma)) : '—') + '</span>').join('') + '</button></div>';
 		}).join('');
 	}
@@ -192,7 +192,7 @@
 		T.body.querySelectorAll('#d-cands .d-cr:not(.two) .pn').forEach((b) => {
 			const s = b.querySelector(':scope > small');
 			if (!s) return;
-			s.hidden = false; b.title = b.querySelector(':scope > span').textContent + ' ' + s.textContent.trim();
+			s.hidden = false;
 			if (b.scrollWidth > b.clientWidth) s.hidden = true;
 		});
 	}
@@ -205,24 +205,26 @@
 	const unreadTag = (p) => window.UmaDeckRaceRank.unread(T.c.M, p) ? '<span class="d-unread">' + window.UmaDeckRaceRank.UNREAD + '</span>' : '';
 	T.own = (p) => (p.owner === 'friend' ? '<span class="d-own" role="img" aria-label="フレンドの親" title="フレンドの親">' + UmaPc.icon('shake') + '</span>' : '');
 		const who = (list, p) => '<span>' + esc(T.K.charaName(p.uma)) + '</span>' + T.own(p) + unreadTag(p) + (list.filter((q) => T.K.charaName(q.uma) === T.K.charaName(p.uma)).length > 1 ? ' <small>' + T.c.M.code(p) + '</small>' : '');
+	/* 名前の右の衣装名（小さく薄い。幅が足りないときはここから省く。CSS の .cos） */
+	const cos = (p) => { const c = T.K.costume(p.uma); return c ? '<i class="cos">' + esc(c.title) + '</i>' : ''; };
 	const ab = (p) => ['A', 'B'].map((k) => '<button type="button" class="d-ab" data-a="ab' + k + '" data-v="' + esc(p.id) + '" aria-pressed="' + (T.c.S[k] === p.id) + '" aria-label="親' + k + 'にする">' + k + '</button>').join('');
 	function candBody() {
 		const c = T.c, K = T.K, S = c.S;
 		if (T.tab === 'par') {
 			const ps = C().visParents(c), rows = C().visRowsRaw(c);
 			if (!ps.length) return '<div class="u-empty">親がいません</div>';
-			return ps.map((p) => '<div class="d-cr' + (S.A === p.id || S.B === p.id ? ' on' : '') + '"><button type="button" class="pn" data-a="parent" data-v="' + esc(p.id) + '">' + (c.pm.get(p.id) === 1 ? '◎' : c.pm.get(p.id) === 2 ? '○' : '') + who(ps, p) + (K.checkReasons(p).length ? ' <em title="読み取り要確認">！</em>' : '') + '</button><b>' + C().countOf(c, p, rows) + '</b>' + ab(p) + '</div>').join('');
+			return ps.map((p) => '<div class="d-cr' + (S.A === p.id || S.B === p.id ? ' on' : '') + '"><button type="button" class="pn" data-a="parent" data-v="' + esc(p.id) + '" title="' + esc(K.fullName(p.uma)) + ' ' + c.M.code(p) + '">' + (c.pm.get(p.id) === 1 ? '◎' : c.pm.get(p.id) === 2 ? '○' : '') + who(ps, p) + cos(p) + (K.checkReasons(p).length ? ' <em title="読み取り要確認">！</em>' : '') + '</button><b>' + C().countOf(c, p, rows) + '</b>' + ab(p) + '</div>').join('');
 		}
 		if (T.tab === 'rec') {
 			const r = C().recommend(c, 30);
 			if (!r.P) return '<div class="u-empty">親A（または親B）を選ぶと、足すと増える順に並びます</div>';
 			if (!r.list.length) return '<div class="u-empty">候補がいません。</div>';
-			return r.list.map((x) => '<div class="d-cr"><button type="button" class="pn" data-a="parent" data-v="' + esc(x.p.id) + '">' + who(r.ps, x.p) + '</button><b title="' + r.lack.length + '種のうち">+' + x.n + '</b><button type="button" class="d-ab wide" data-a="ab' + r.want + '" data-v="' + esc(x.p.id) + '">' + r.want + 'にする</button></div>').join('');
+			return r.list.map((x) => '<div class="d-cr"><button type="button" class="pn" data-a="parent" data-v="' + esc(x.p.id) + '" title="' + esc(K.fullName(x.p.uma)) + ' ' + c.M.code(x.p) + '">' + who(r.ps, x.p) + cos(x.p) + '</button><b title="' + r.lack.length + '種のうち">+' + x.n + '</b><button type="button" class="d-ab wide" data-a="ab' + r.want + '" data-v="' + esc(x.p.id) + '">' + r.want + 'にする</button></div>').join('');
 		}
 		if (T.tab === 'pair') {
 			const r = C().pairs(c, 8);
 			if (!r.top.length) return '<div class="u-empty">親が2人以上いません。</div>';
-			return r.top.map((x, k) => '<div class="d-cr two"><span class="pn">' + who(r.ps, x.a) + ' ＋ ' + who(r.ps, x.b) + '</span><b>' + (x.n + r.bySup) + '<small>/' + r.all.length + '</small></b><button type="button" class="d-ab wide" data-a="pairpick" data-v="' + esc(x.a.id + '|' + x.b.id) + '">選ぶ</button></div>').join('');
+			return r.top.map((x, k) => '<div class="d-cr two"><span class="pn" title="' + esc(K.fullName(x.a.uma) + ' ＋ ' + K.fullName(x.b.uma)) + '">' + who(r.ps, x.a) + ' ＋ ' + who(r.ps, x.b) + '</span><b>' + (x.n + r.bySup) + '<small>/' + r.all.length + '</small></b><button type="button" class="d-ab wide" data-a="pairpick" data-v="' + esc(x.a.id + '|' + x.b.id) + '">選ぶ</button></div>').join('');
 		}
 		return raceBody();
 	}
@@ -240,7 +242,7 @@
 		if (!L.length) return '<div class="u-empty">組を出せるレースがありません</div>';
 		const cur = c.settings.cur;
 		return L.map((x) => '<div class="d-race' + (x.set && x.set.id === cur && c.mode === 'star' ? ' cur' : '') + '"><button type="button" class="rh" data-a="race" data-v="' + esc(x.race.id) + '"><b>' + esc(K.raceShortText(x.race) || x.race.name) + '</b><small>' + (x.race.rule === 'no_debuff' ? 'デバフなし・' : '') + x.total + '種</small></button>' +
-			(x.top.length ? x.top.map((t) => '<div class="d-cr two"><span class="pn">' + who([t.a, t.b], t.a) + ' ＋ ' + who([t.a, t.b], t.b) + '</span><b>' + t.n + '<small>/' + x.total + '</small></b><button type="button" class="d-ab wide" data-a="racepick" data-v="' + esc(x.race.id + '|' + t.a.id + '|' + t.b.id) + '">選ぶ</button></div>').join('') : '<div class="u-empty">親が2人以上いません。</div>') + '</div>').join('');
+			(x.top.length ? x.top.map((t) => '<div class="d-cr two"><span class="pn" title="' + esc(K.fullName(t.a.uma) + ' ＋ ' + K.fullName(t.b.uma)) + '">' + who([t.a, t.b], t.a) + ' ＋ ' + who([t.a, t.b], t.b) + '</span><b>' + t.n + '<small>/' + x.total + '</small></b><button type="button" class="d-ab wide" data-a="racepick" data-v="' + esc(x.race.id + '|' + t.a.id + '|' + t.b.id) + '">選ぶ</button></div>').join('') : '<div class="u-empty">親が2人以上いません。</div>') + '</div>').join('');
 	}
 	function drawCands() {
 		const c = T.c, n = C().visParents(c).length, list = $('#d-cands .d-list'), top = list ? list.scrollTop : 0;
