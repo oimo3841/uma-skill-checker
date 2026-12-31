@@ -24,16 +24,6 @@
 				imp.setMode(v ? 'video' : 'shot');
 				render();
 			}
-			/* 左の列の「静止画」「動画」。UmaPc.captureOpen('shot'|'video') があれば（専用の取り込み画面）そちらへ渡す。無いか false を返したら「読み取る」を開く */
-			shell.captureRail(async (id) => {
-				const v = id === 'video';
-				await shell.go('exam');
-				if (UmaPc.captureOpen && UmaPc.captureOpen(v ? 'video' : 'shot') !== false) return;
-				page = 'in';
-				stitch.close();
-				if (v !== video && !imp.busy().busy) setVideo(v); else render();
-			});
-
 			/* ---- 上の帯 ---- */
 			const steps = h('nav', { class: 'steps' });
 			const undoBtn = kit.button('', 'u-btn s', () => {

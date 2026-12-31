@@ -458,13 +458,10 @@
 			};
 			/** 「静止画」「動画」の入口。3ツールとも同じ場所に置く。onClick(id) は 'still' か 'video' を受ける。more(id) で項目を書き換えられる */
 			let wanted = '';   // 画面ができる前に押されたもの。画面が入口を置き直したときに動かす
-			api.captureRail = (onClick, more) => { railNow = () => api.rail([
+			api.captureRail = (onClick, more) => api.rail([
 				{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', mark: '' },
 				{ id: 'video', icon: 'movie', label: '動画', title: '動画を取り込む（βテスト）', mark: 'β' }
-			].map((x) => Object.assign(x, { onClick: () => onClick(x.id) }, x.id === lit ? { on: true } : null, more ? more(x.id) : null))); railNow(); };
-			/** カメラの画面を開いているあいだ、'still' か 'video' を点ける（ツールの印はそのまま。2つ点く）。閉じたら '' */
-			let lit = '', railNow = null;
-			api.captureOn = (id) => { lit = id || ''; if (railNow) railNow(); };
+			].map((x) => Object.assign(x, { onClick: () => onClick(x.id) }, more ? more(x.id) : null)));
 			if (UmaPc.page === 'deck') api.captureRail(() => {}, () => ({ off: true, title: '準備中' }));
 			else api.captureRail((id) => { wanted = id; });
 		}

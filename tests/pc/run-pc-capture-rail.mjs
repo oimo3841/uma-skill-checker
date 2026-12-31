@@ -56,19 +56,13 @@ try {
 					await page.waitForTimeout(500);
 					if (shots) await page.screenshot({ path: path.join(shots, `${name}-press-${id}.png`) });
 					if (name === 'UmaExam') {
-						const t = await page.evaluate(() => [UmaPc.shell.root.querySelector('.steps .st.on').textContent, [...UmaPc.shell.root.querySelectorAll('.pick [aria-pressed="true"]')].map((b) => b.textContent.trim())]);
-						check(t[0].includes('読み取る') && t[1].some((x) => x.startsWith(mode === 'video' ? '動画' : '静止画')), `${tag}：${id} を押すと「読み取る」でその入れ方になる`, t);
-						await page.evaluate(() => { window.__m = []; UmaPc.captureOpen = (m) => { window.__m.push(m); }; });
-						await R(`#rail [data-id="${id}"]`).click();
-						await page.waitForTimeout(100);
-						const lit = () => page.evaluate(() => [...UmaPc.shell.root.querySelectorAll('.u-rail .on')].map((b) => b.dataset.id || b.textContent));
-						await page.evaluate((i) => UmaPc.shell.captureOn(i), id);
-						check(same(await lit(), ['UmaExam', id]), `${tag}：専用の画面を開いているあいだ、ツールと ${id} の2つが点く`, await lit());
-						await page.evaluate(() => UmaPc.shell.captureOn(''));
-						check(same(await lit(), ['UmaExam']), `${tag}：閉じると、ツールだけになる`, await lit());
-						check(same(await page.evaluate(() => { UmaPc.captureOpen = null; return window.__m; }), [mode]), `${tag}：専用の画面の口があれば、そちらへ ${mode} が届く`);
+						const s = await page.evaluate(() => { const q = [...UmaPc.shell.root.querySelectorAll('.u-rail .on')]; return [q.map((b) => b.dataset.id || b.textContent), getComputedStyle(q[1] || q[0]).backgroundColor]; });
+						check(same(s, [['UmaExam', id], 'rgb(241, 237, 228)']), `${tag}：${id} を押すと専用の画面が開き、ツールと2つが点く`, s);
 					} else check(await R('.imp').isVisible() && await R(`#rail [data-id="${id}"]`).getAttribute('aria-pressed') === 'true' && await R('.u-rail .on').count() === 2 && await R(`#rail [data-id="${id}"]`).evaluate((b) => getComputedStyle(b).backgroundColor) === 'rgb(241, 237, 228)', `${tag}：${id} を押すと取り込みが開き、ツールと2つが点く`, await R('.u-rail .on').count());
 				}
+				await R('#rail [data-id="still"]').click();
+				await page.waitForTimeout(400);
+				check(await R('.u-rail .on').count() === 1, tag + '：もう一度押すと閉じ、ツールだけが点く');
 			}
 			check(errors.length === 0, tag + '：エラー0', errors);
 			await ctx.close();
@@ -82,7 +76,7 @@ try {
 		await page.goto(server.base + '/' + file, { waitUntil: 'load' });
 		await page.waitForFunction((q) => { const e = window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector(q); return e && e.getClientRects().length > 0; }, want, { timeout: 60000 }).catch(() => {});
 		await page.waitForTimeout(500);
-		check(await page.evaluate(() => UmaPc.shell.root.textContent.includes('動画')) && await page.evaluate(() => (UmaPc.page === 'special' ? UmaPc.shell.root.querySelector('#rail [data-id="video"]').getAttribute('aria-pressed') === 'true' : [...UmaPc.shell.root.querySelectorAll('.pick [aria-pressed="true"]')].some((b) => b.textContent.includes('動画')))), name + '：画面ができる前に「動画」を押しても、できたら開く');
+		check(await page.evaluate(() => UmaPc.shell.root.textContent.includes('動画')) && await page.evaluate(() => (UmaPc.page === 'special' ? UmaPc.shell.root.querySelector('#rail [data-id="video"]').getAttribute('aria-pressed') === 'true' : UmaPc.shell.root.querySelector('#rail [data-id="video"]').getAttribute('aria-pressed') === 'true')), name + '：画面ができる前に「動画」を押しても、できたら開く');
 		await ctx.close();
 	}
 } catch (e) { check(false, '最後まで動く', e.stack); }
