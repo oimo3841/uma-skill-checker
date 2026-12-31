@@ -12,6 +12,7 @@
 
 	/* 借りた部品は、囲いの外のページの CSS が効いたまま。ここでは、新しい画面が自分で出す所を隠すだけ */
 	const LENT_CSS = [
+		'html[data-ui="pc"]{scrollbar-gutter:auto!important}',   // 今の画面の結合画像の部品が付ける送りの棒の場所取りで、右端に帯が出る
 		'[data-pc-lent][slot]{display:block!important;margin:0!important;min-width:0}',
 		'[data-pc-lent][slot][hidden]{display:none!important}',
 		'#stitch-name-wrap[data-pc-lent][slot]{padding:0!important;margin:8px 0!important}',
