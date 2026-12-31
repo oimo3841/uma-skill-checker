@@ -24,9 +24,13 @@ export async function gatherChecks(page, check, shot = async () => {}) {
 		const r = UmaPc.shell.root, rows = [...r.querySelectorAll('#us-board .u-row')], ring = r.querySelector('#us-board .ring');
 		return { on: UmaPc.umastar.gather, at: rows.map((e) => { const b = e.getBoundingClientRect(); return [e.dataset.key, Math.round(b.left), Math.round(b.top)].join(); }).sort().join('|'), rows: rows.length, f: rows.filter((e) => e.dataset.key[0] === 'f').length, inside: r.querySelectorAll('#us-board .gath .u-row').length, marks: r.querySelectorAll('#us-board .u-row .fm svg').length, hit: r.querySelectorAll('#us-board .u-row.hit').length, dim: !!r.querySelector('#us-board .dim'), ring: ring ? +getComputedStyle(ring).opacity : null };
 	});
+	/** 位置の違う行（NG のときに、どの行が動いたかを出す） */
+	const moved = (a, b) => { const B = new Set(b.at.split('|')), A = new Set(a.at.split('|')); return [...A].filter((x) => !B.has(x)).slice(0, 4).concat('→', [...B].filter((x) => !A.has(x)).slice(0, 4)); };
 	/** 画面の動き（CSS・JS のアニメーション）が1つでも出たコマの最大の数 */
 	const watch = () => page.evaluate(() => { const w = window.__gw = { on: true, max: 0 }; const k = () => { w.max = Math.max(w.max, document.getAnimations().length, UmaPc.shell.root.getAnimations ? UmaPc.shell.root.getAnimations().length : 0); if (w.on) requestAnimationFrame(k); }; k(); });
 	const seen = () => page.evaluate(() => { window.__gw.on = false; return window.__gw.max; });
+	/** 行の動きが止まるまで待つ（混んだ PC では、動く時間が延びる）。止まらなければ最後の形を返す */
+	const settled = async () => { let a = await look(); for (let i = 0; i < 20; i++) { await rest(150); const b = await look(); if (b.at === a.at) return b; a = b; } return a; };
 	const view = async (v) => { await S(`[data-a="view"][data-v="${v}"]`).first().click(); await far(); await rest(1400); };
 
 	await far(); await rest(600);
@@ -35,17 +39,17 @@ export async function gatherChecks(page, check, shot = async () => {}) {
 	await page.mouse.move(400, 5); await S('.lr2 h2').hover(); await rest(60); await far(); await rest(500);
 	check(!(await look()).on, '因子周回の欄を通り過ぎただけでは、集まらない');
 	await lane(); await rest(1200);
-	const g = await look(); await shot('gather');
+	const g = await settled(); await shot('gather');
 	check(g.on && g.rows === base.rows && g.inside === base.f && g.marks >= base.f - 1 && g.ring === 1, '欄に合わせると、因子周回の行が全部1か所に集まり、印と枠が出る', { ...g, at: '' });
 	await S('.lr2 .fc2:not(.e)').first().hover(); await rest(300);
 	const cd = await look();
-	check(cd.at === g.at && cd.hit > 0 && cd.hit < base.f && cd.dim, 'サポカに合わせると、そのカードのスキルだけが目立つ', { hit: cd.hit, f: base.f });
+	check(cd.at === g.at && cd.hit > 0 && cd.hit < base.f && cd.dim, 'サポカに合わせると、そのカードのスキルだけが目立つ', { hit: cd.hit, f: base.f, moved: moved(g, cd) });
 	await far(); await rest(350);
 	const mid = await look(); await shot('gather-fade');
-	check(mid.on && mid.at === g.at && mid.ring > 0 && mid.ring < 1, '離れると、並びはそのままで枠が薄くなる', { ring: mid.ring });
+	check(mid.on && mid.at === g.at && mid.ring > 0 && mid.ring < 1, '離れると、並びはそのままで枠が薄くなる', { ring: mid.ring, moved: moved(g, mid) });
 	await lane(); await rest(150);
 	const again = await look();
-	check(again.on && again.ring === 1 && again.at === g.at, '途中で戻ると、枠が元の濃さに戻り、行は動かない', { ring: again.ring });
+	check(again.on && again.ring === 1 && again.at === g.at, '途中で戻ると、枠が元の濃さに戻り、行は動かない', { ring: again.ring, moved: moved(g, again) });
 	await rest(1100); check((await look()).on, '戻ったあとは、集まったまま');
 	await far(); await rest(2000);
 	const back = await look();
