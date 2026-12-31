@@ -103,9 +103,10 @@ async function pixels(a, b) {
 try {
 	const st = await makeState();
 	const sizes = PC ? [[1200, 800], [1440, 900]] : [[360, 740], [390, 844], [768, 1024], [1199, 800]];
-	for (const file of Object.keys(STEPS)) for (const [w, h] of sizes) for (const dark of [false, true]) {
-		const tag = `${file} ${w} ${dark ? '暗' : '明'}`, vp = { width: w, height: h };
-		const a = await run(baseUrl, file, vp, dark, st.base), b = await run(now.base, file, vp, dark, st.now);
+	for (const file of Object.keys(STEPS)) for (const empty of [false, true]) for (const [w, h] of empty ? sizes.slice(1, 2) : sizes) for (const dark of empty ? [false] : [false, true]) {
+		const tag = `${file} ${w} ${dark ? '暗' : '明'}${empty ? ' はじめて' : ''}`, vp = { width: w, height: h };
+		const a = await run(baseUrl, file, vp, dark, empty ? undefined : st.base), b = await run(now.base, file, vp, dark, empty ? undefined : st.now);
+		if (!empty && file !== 'exam.html') check(b.out.some((x) => x.text.join('').includes(file === 'special.html' ? '検査1' : '12/01') || x.text.length > 60), tag + '：入れた保存データが画面に出ている', b.out.map((x) => x.text.length));
 		check(b.errors.length <= a.errors.length, tag + '：エラーが増えていない', b.errors);
 		if (!PC) {
 			check(b.req.every((x) => !/^(js|css)\/(pc|sp)\//.test(x)), tag + '：新しい画面のファイルを1つも読まない', b.req.filter((x) => /^(js|css)\/(pc|sp)\//.test(x)));
@@ -116,7 +117,7 @@ try {
 			const gone = p.text.filter((x) => !q.text.includes(x)), add = q.text.filter((x) => !p.text.includes(x));
 			const k = KNOWN.find((x) => x.file === file && (!x.step || x.step === p.name) && gone.every((t) => x.gone.includes(t)) && add.every((t) => x.add.includes(t)) && (gone.length + add.length || x.look));
 			if ((d || gone.length || add.length) && k) { known++; console.log(`[決めた違い] ${tag} ${p.name}：${k.why}`); } else check(!d && !gone.length && !add.length, `${tag} ${p.name}：公開中の版と同じ`, { d, gone, add });
-			if (shots && d) { fs.mkdirSync(shots, { recursive: true }); const n = `${file.split('.')[0]}-${w}-${dark ? 'dark' : 'light'}-${i}`; fs.writeFileSync(path.join(shots, n + '-base.png'), p.png); fs.writeFileSync(path.join(shots, n + '-now.png'), q.png); }
+			if (shots && (d || (w === 390 && !dark))) { fs.mkdirSync(shots, { recursive: true }); const n = `${file.split('.')[0]}-${w}-${dark ? 'dark' : 'light'}${empty ? '-empty' : ''}-${i}`; fs.writeFileSync(path.join(shots, n + '-base.png'), p.png); fs.writeFileSync(path.join(shots, n + '-now.png'), q.png); }
 			check(p.wide || !q.wide, `${tag} ${p.name}：横にはみ出さない`);
 		}
 	}

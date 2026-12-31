@@ -61,8 +61,13 @@ try {
 						await page.evaluate(() => { window.__m = []; UmaPc.captureOpen = (m) => { window.__m.push(m); }; });
 						await R(`#rail [data-id="${id}"]`).click();
 						await page.waitForTimeout(100);
+						const lit = () => page.evaluate(() => [...UmaPc.shell.root.querySelectorAll('.u-rail .on')].map((b) => b.dataset.id || b.textContent));
+						await page.evaluate((i) => UmaPc.shell.captureOn(i), id);
+						check(same(await lit(), ['UmaExam', id]), `${tag}：専用の画面を開いているあいだ、ツールと ${id} の2つが点く`, await lit());
+						await page.evaluate(() => UmaPc.shell.captureOn(''));
+						check(same(await lit(), ['UmaExam']), `${tag}：閉じると、ツールだけになる`, await lit());
 						check(same(await page.evaluate(() => { UmaPc.captureOpen = null; return window.__m; }), [mode]), `${tag}：専用の画面の口があれば、そちらへ ${mode} が届く`);
-					} else check(await R('.imp').isVisible() && await R(`#rail [data-id="${id}"]`).getAttribute('aria-pressed') === 'true', `${tag}：${id} を押すと取り込みが開く`);
+					} else check(await R('.imp').isVisible() && await R(`#rail [data-id="${id}"]`).getAttribute('aria-pressed') === 'true' && await R('.u-rail .on').count() === 2 && await R(`#rail [data-id="${id}"]`).evaluate((b) => getComputedStyle(b).backgroundColor) === 'rgb(241, 237, 228)', `${tag}：${id} を押すと取り込みが開き、ツールと2つが点く`, await R('.u-rail .on').count());
 				}
 			}
 			check(errors.length === 0, tag + '：エラー0', errors);

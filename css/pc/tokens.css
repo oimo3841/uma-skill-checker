@@ -82,7 +82,13 @@
 	--rail-line-gap:4px; /* 同じ線の上下の余白 */
 	--rail-page-radius:6px; /* ページのボタンの角 */
 	--rail-mark-size:8px; /* ページのボタンの「β」の字の大きさ */
-	--rail-off-color:#a9a9a9; /* 押せないページのボタンの字と線 */
+	--rail-off-color:rgba(241,237,228,.42); /* 押せないページのボタンの字 */
+	--rail-off-frame:rgba(255,255,255,.3); /* 同じ枠（点線） */
+	--rail-cam-hover-bg:rgba(255,255,255,.1); /* カメラのボタン（静止画・動画）に載せたときの背景 */
+	--rail-cam-hover-frame:#fff; /* 同じ枠 */
+	--rail-cam-on-bg:#f1ede4; /* カメラのボタンの、開いているあいだの地と枠 */
+	--rail-cam-on-ink:#1c1a17; /* 同じ字 */
+	--rail-cam-on-weight:800; /* 同じ字の太さ */
 	/* ## 上の行 */
 	--topbar-gap:8px; /* 上の行の間隔 */
 	--topbar-pad:14px; /* 上の行の余白 */

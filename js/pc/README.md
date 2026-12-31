@@ -115,6 +115,7 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 | `onKey(fn)` | キーを受ける。使ったら true を返す。返り値は外す関数。`document` に keydown を付けない |
 | `rail([{ id, icon, label, onClick, mark, title, disabled, on }])` | 左の列の、ツールの下のボタン（線で区切る）。もう一度呼ぶと全部入れ替わり、`[]` で消える。そのページのどの画面でも出たまま。`mark` は「β」などの小さい字、`title` は読み上げと説明、`on` は選んでいる印。PC版だけ。例：`rail([{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', onClick }, { id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む（βテスト）', onClick }])` |
 | `captureRail(onClick(id), more(id))` | 左の列の「静止画」「動画」。3ツールとも枠がはじめから同じ場所に出す（Deck は「準備中」で押せない）。画面は、作るときにこれで押したときの動きを渡す（`id` は `still`・`video`。`more` で `on`・`label` などを書き換える）。画面ができる前に押されたものは、渡した時に動く |
+| `captureOn(id)` | カメラの画面を開いているあいだ、`'still'` か `'video'` を渡して点ける（ツールの印と2つ点く）。閉じたら `''`。色は `--rail-cam-on-*`。UmaStar は `more` の `on` で同じことをしている |
 | `borrow(el, place)` | 今の画面の要素を、ページの CSS のまま囲いの中に見せる。返り値は返す関数。今の画面へ切り替わると自動で戻る |
 | `refreshAll(reason)` | 作ってある画面の全部へ refresh |
 

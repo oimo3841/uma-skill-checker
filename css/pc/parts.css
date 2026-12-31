@@ -37,7 +37,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--b
 #rail[hidden]{display:none}
 #rail hr{width:var(--rail-line-w);border:0;border-top:1px solid currentColor;opacity:.35;margin:var(--rail-line-gap) 0}
 .u-rail #rail button{border:1px solid var(--rail-frame);border-radius:var(--rail-page-radius)}
-.u-rail #rail button[disabled]{color:var(--rail-off-color);border-color:var(--rail-off-color);background:none;cursor:default}
+.u-rail #rail button:hover:not(.on):not([disabled]){background:var(--rail-cam-hover-bg);border-color:var(--rail-cam-hover-frame)}
+.u-rail #rail .on{background:var(--rail-cam-on-bg);border-color:var(--rail-cam-on-bg);color:var(--rail-cam-on-ink);font-weight:var(--rail-cam-on-weight);-webkit-text-stroke:0}
+.u-rail #rail .on svg{filter:none}
+.u-rail #rail button[disabled]{color:var(--rail-off-color);border:1px dashed var(--rail-off-frame);background:none;cursor:not-allowed}
 #rail small{font-size:var(--rail-mark-size);margin-left:1px;vertical-align:top}
 
 /* ===== 上の行 ===== */
