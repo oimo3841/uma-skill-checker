@@ -246,7 +246,7 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 					for (let i = 0; i < k; i++) { let n = Math.ceil(rest.length / (k - i)); if (rest[n - 1] && rest[n - 1].h) n--; while (rest[n] && rest[n].child && n > 1) n--; parts.push(rest.slice(0, n)); rest = rest.slice(n); }
 					const pi = ph && !g.fac ? g.phase : -1, title = `<header class="u-phasehead ${pi === 3 ? 'any' : ph && !g.fac ? '' : 'z'}"${pi >= 0 && pi < 3 ? ` data-phase="${pi}"` : ''}>${g.no !== undefined ? V.badge(T, g.no) : ''}<b><i>${esc(g.n)}</i></b><span class="sp"></span><span class="v">${fmt(g.pt)}<small> Pt</small></span><span class="kk">${g.cnt}種</span></header>`;
 					const always = pi === 3 ? g.rows.find((x) => x.cat === '常時') : null, same = always && always.n === [...g.r.filter((x) => !x.off && !x.child), ...g.f].filter((x) => x.ef[0] === 'passive').length;
-					const sub = g.k === 'fac' ? `<div class="chead fhead" data-key="fac">${title}${g.f.length ? `<div class="flegend">${V.FROM.map((x) => `<span>${V.from(x[0])}${x[1]}</span>`).join('')}</div>` : ''}${effCounts(g)}</div>` : ph ? `<div class="chead" data-key="${g.k}">${title}${pi < 3 ? V.course.slice(course, bounds[pi], bounds[pi + 1], cww, pi) : `<div class="anycs">${V.course.slice(course, 0, dist, cww, 3)}</div>`}${effCounts(g, same ? 'passive' : '')}</div>` : title + effCounts(g);
+					const sub = g.k === 'fac' ? `<div class="chead fhead" data-key="fac">${title}${g.f.length ? `<div class="flegend">${V.FROM.map((x) => `<span>${V.from(x[0])}${x[1]}</span>`).join('')}</div>` : ''}${effCounts(g)}</div>` : ph ? `<div class="chead" data-key="${g.k}">${title}${pi < 3 ? V.course.slice(course, bounds[pi], bounds[pi + 1], cww, pi) : ''}${effCounts(g, same ? 'passive' : '')}</div>` : title + effCounts(g);
 					return `<section class="gp${g.k === 'fac' ? ' gz-f' + (g.fac ? ' gath' : '') : S.view === 'source' ? ' gz-r' : ''}${g.no !== undefined && g.k !== 'fac' ? ` by k${typeOf(T, g.no)}` : ''}"${pi >= 0 && pi < 3 ? ` data-ph="${pi}"` : ''}>${sub}<div class="rs">${parts.map((p) => `<div class="rc">${zoned(p, fw, pi >= 0 && pi < 3, g.k === 'fac')}</div>`).join('')}</div></section>`;
 				}).join('')}${ci === nci ? nc : ''}</div>`;
 			}).join('')}</div>`;
@@ -263,7 +263,6 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 			// 縦の線は最後の行で止める（1本目の列が、隣の列より短いことがある）
 			T.$$('#us-board .rc:first-child:not(:last-child)').map((c) => [c.closest('.gp'), UmaPc.rect(c.parentElement).bottom - UmaPc.rect(c).bottom]).forEach(([g, d]) => { if (d > 0) g.style.setProperty('--tail', d + 'px'); });
 			V.course.even(el, '.chead>');
-			V.course.even(el, '.anycs>');
 			V.course.even(el, '.cs-full>');
 			View.light();
 			View.ring();

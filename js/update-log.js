@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-01e';
+const UPDATE_LOG_JS_VERSION = '2027-01-01f';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "UmaStar", "text": "PC の新しい画面の「段階」の並べ方で、同じコースが2回出ないようにしました。", "task": "T567"},
 		{"date": "2027/01/01", "tools": "UmaStar", "text": "育成ウマ娘のアイコンを、キャラごとの色の絵に替えました。", "task": "T559"},
 		{"date": "2027/01/01", "tools": "UmaStar・Deck", "text": "1/1実装の［Radiant Hero］モーリスと、そのスキルを追加しました。", "task": "T561"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "ブラウザで拡大している PC でも、「新しい画面 β」のボタンが出て、新しい画面を使えるようにしました。", "task": "T562"},
