@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2027-01-01b",
+	"dataVersion": "2027-01-01c",
 	"category": "skillDescription",
 	"note": "ゲーム内で表示されるスキルの説明文。改行は \\n。ここに無い skillId は未収録。",
 	"entries": [
