@@ -346,7 +346,10 @@
 .mkc em{flex:none;font-style:normal;font-size:10.5px;font-weight:700}
 .mkc b{max-width:100%;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d-builds .mkc small{visibility:hidden}
-.d-builds .mkc b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.1;word-break:break-all}
+.d-builds .mkc b{display:block;max-height:2.2em;white-space:normal;line-height:1.1;text-wrap:balance;line-break:strict;overflow-wrap:anywhere}
+.d-builds .mkl{line-height:1}
+.d-builds .mkrec{justify-content:center;padding:0;text-align:center}
+@media(max-width:1399px){.d-builds{padding:3px 4px}.d-builds .mkr{grid-template-columns:90px 68px repeat(6,minmax(0,1fr));gap:2px}.d-builds .mkc{padding:0 1px;border-left-width:3px}.d-builds .mkc.u,.d-builds .mkc.e{border-left-width:1px}.d-builds .mkc b{font-size:10px}.d-builds .mkc.e{font-size:10px}}
 .mkc.e{align-items:center;background:transparent;border:1px dashed var(--color-line);font-size:11px}
 .mk2.view span.mkc{color:var(--color-subink)}
 .mkrec{align-self:center;height:26px;min-width:0;border:1px solid var(--color-ink);font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden}

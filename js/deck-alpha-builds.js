@@ -130,16 +130,18 @@
 		return false;
 	}
 
+	// 折り返しで小書きの仮名と長音が行の頭に来ないように、前の字とつなぐ
+	const nameHtml = (name) => esc(name).replace(/(?=[ァィゥェォッャュョヮー])/g, '\u2060');
 	/** 1枠。z: own | fac、num: 右上の数、edit: 押して変えられる */
 	function cardHtml(z, c, i, num, edit) {
 		const at = ' data-mk="slot" data-z="' + z + '" data-i="' + i + '"';
 		if (!c) return edit ? '<button type="button" class="mkc e"' + at + '>＋ サポカ</button>' : '<span class="mkc e">—</span>';
-		return '<button type="button" class="mkc t' + c.typeOrder + '"' + at + ' title="［' + esc(c.title) + '］' + esc(c.chara) + '"><span class="l1">' + icon(c) + '<small>［' + esc(c.title) + '］</small>' + (num ? '<em>' + num + '</em>' : '') + '</span><b>' + esc(c.chara) + '</b></button>';
+		return '<button type="button" class="mkc t' + c.typeOrder + '"' + at + ' title="［' + esc(c.title) + '］' + esc(c.chara) + '"><span class="l1">' + icon(c) + '<small>［' + esc(c.title) + '］</small>' + (num ? '<em>' + num + '</em>' : '') + '</span><b>' + nameHtml(c.chara) + '</b></button>';
 	}
 	function umaHtml(id, n, edit) {
 		const u = id && K().costume(id);
 		if (!u) return edit ? '<button type="button" class="mkc e u" data-mk="uma">＋ 育成ウマ娘</button>' : '<span class="mkc e u">—</span>';
-		return '<button type="button" class="mkc u" data-mk="uma" title="［' + esc(u.title) + '］' + esc(u.chara) + '"><span class="l1"><small>［' + esc(u.title) + '］</small>' + (n ? '<em>' + n + '種</em>' : '') + '</span><b>' + esc(u.chara) + '</b></button>';
+		return '<button type="button" class="mkc u" data-mk="uma" title="［' + esc(u.title) + '］' + esc(u.chara) + '"><span class="l1"><small>［' + esc(u.title) + '］</small>' + (n ? '<em>' + n + '種</em>' : '') + '</span><b>' + nameHtml(u.chara) + '</b></button>';
 	}
 	const head = (z, title, sub, extra) => '<div class="mkl"><b><i class="' + z + '"></i>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + (extra || '') + '</div>';
 
