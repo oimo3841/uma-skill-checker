@@ -1270,3 +1270,35 @@
 	--color-surface:#fbf9f1;
 	--ui-chip-bg:var(--color-surface);
 }
+/* UmaStar の PC版の上の2段：2段目は 42px（窓が低いときも同じ）。いちばん小さい字は 13px。段の高さを変えたら、css/pc/umastar.css の .us-dial（使えるPt の小窓）が今の数に重なるかを見る */
+.pc[data-tool="special"]:not(.sp) {
+	--base-main-rows-2:42px;
+	--base-main-rows-2-short:42px;
+	--pt-gap:10px;
+	--pt-total-num-size:28px;
+	--pt-total-num-tracking:-.03em;
+	--pt-total-unit-size:13px;
+	--pt-use-size:17px;
+	--gauge-gate-text-size:13px;
+	--gauge-legend-size:13px;
+	--gauge-track-top:17px;
+	--gauge-track-h:18px;
+	--fx-gap:0px;
+	--fx-item-w:76px;
+	--fx-name-size:13px;
+	--fx-num-size:13px;
+	--fx-meter-h:3px;
+	--fx-meter-fill-h:3px;
+	--parent-on:#1c1a17; /* 下の親の段の、選んだ物と上の線。レースの色に付いていかない */
+	--parent-on-ink:#ffffff;
+}
+.pc.dark[data-tool="special"]:not(.sp) {
+	--parent-on:#f1ede4;
+	--parent-on-ink:#1c1a17;
+}
+.pc[data-tool="special"]:not(.sp) :is(.u-topbar,.u-ptbar) {
+	--btn-small-size:13px;
+	--btn-note-size:13px;
+	--seg-small-size:13px;
+	--seg-small-pad:6px;
+}

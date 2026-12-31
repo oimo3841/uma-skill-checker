@@ -92,7 +92,7 @@ try {
 			await page.setViewportSize({ width: w, height: 900 });
 			await rest(400);
 			const o = await page.evaluate(() => { const $ = (q) => UmaPc.shell.root.querySelector(q), r = (e) => e.getBoundingClientRect(), L = [...UmaPc.shell.root.querySelectorAll('.u-effects button')], b = r($('.u-ptbar')); return { n: L.length, over: Math.round(Math.max(...L.map((e) => r(e).right)) - b.right), gauge: Math.round(r($('.u-gauge')).width), h: b.height, top: Math.round(r($('#us-board')).top * 10) / 10 }; });
-			check(o.n === 6 && o.over <= 0 && o.gauge >= 140 && o.h === 70 && o.top === 220.7, `幅${w}・使えるPt ${use === null ? 'なし' : use}：効果の6つの枠が収まり、段の高さと下の行の位置が変わらない`, o);
+			check(o.n === 6 && o.over <= 0 && o.gauge >= 140 && o.h === 42 && o.top === 192.7, `幅${w}・使えるPt ${use === null ? 'なし' : use}：効果の6つの枠が収まり、段の高さと下の行の位置が変わらない`, o);
 		}
 	}
 	await page.evaluate(() => UmaPc.bridge.sets.ops.setUsablePt(null));
