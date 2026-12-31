@@ -19,6 +19,8 @@
 		'[data-pc-lent="set"][slot] .upload-set-panel{background:none!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important}',
 		'[data-pc-lent="set"][slot] .upload-set-panel>:not(.video-cap-stage):not(.video-result){display:none!important}',
 		'[data-pc-lent="set"][slot] .video-result{margin:0 0 8px}',
+		// 操作を右の欄に出しているときは、借りた部品の中の同じ操作を隠す（知らせの文は残す）
+		'[data-pc-lent="set"][slot].pc-acts-out :is(.video-result-head,[data-stitch-block]>.flex.flex-wrap,.video-showcols){display:none!important}',
 		'[data-pc-lent="set"][slot] [data-stitch-block]{background:none!important;border-color:transparent!important}',
 		'[data-pc-lent="set"][slot] .video-result img,[data-pc-lent="panel"][slot] .sr-result img{width:auto!important;max-width:100%;max-height:52vh;margin:0 auto}',
 		'[data-pc-lent="panel"][slot] .sr-panel{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}',
@@ -86,7 +88,7 @@
 	};
 
 	/** 因子一覧の動画の枠。押す前は映像が映る場所の説明、取り込みが始まると今の画面の進み具合・映像・結合画像を出す */
-	view.listVideo = function (root, model, shell) {
+	view.listVideo = function (root, model, shell, o) {
 		const lender = view.lender(shell, (el) => {
 			// 返した欄は、今の画面で選んでいるセットだけを見せる状態に戻す
 			if (el.id.indexOf('personset-') === 0) model.openTab('list');
@@ -98,7 +100,9 @@
 		const frame = h('div', { class: 'vframe' }, idle, boxes, sets[0], sets[1], opts);
 		root.append(frame);
 
-		const toggles = view.videoToggles(opts, model);
+		/* o.actions … できた画像への操作を別の欄に出す画面（UmaExam）。借りた部品の中の同じ操作は隠し、「エフェクトを消す」などもそちらへ置く */
+		const out = !!(o && o.actions);
+		const toggles = view.videoToggles(out ? o.toggles : opts, model);
 
 		let unhid = false;   // 今の画面で隠しているセットの欄を、見えるようにしたか
 		/** 出している物があるか（あれば、見本の「ここに出ます」の図を引っ込める） */
@@ -118,6 +122,7 @@
 				const w = model.setWrap(s);
 				if (w.hidden) { w.hidden = false; w.classList.remove('hidden'); unhid = true; }
 				if (w.querySelector('.video-result')) result = true;
+				w.classList.toggle('pc-acts-out', out);
 				list.push({ el: w, place: sets[s], kind: 'set' });
 			});
 			lender.sync(list);

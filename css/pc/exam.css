@@ -86,6 +86,14 @@
 .col .h span:first-child{text-align:left}
 .col .row{height:21px;border-bottom:1px solid var(--color-hairline);padding:0 4px}
 .col .row b{text-align:right}
+/* レース因子・その他因子の★は、スキルと見分けるため灰（今の画面と同じ） */
+.col .row.fac .stars i{color:var(--color-subink)}
+/* 人の列の見出しは親Aセットの青・親Bセットの赤。2つのセットの境に線 */
+.col .h span.pa,.col .h span.pb{align-self:stretch;display:flex;align-items:center;justify-content:center;color:var(--color-surface)}
+.col .h span.pa{background:var(--color-parent-a)}
+.col .h span.pb{background:var(--color-parent-b)}
+.col .h span.bd,.col .row>.stars.bd{border-left:2px solid var(--color-parent-b)}
+.col .row>.stars.bd{align-self:stretch;display:flex;align-items:center;justify-content:center}
 .nm{overflow:hidden;white-space:nowrap}
 .nm.tight{letter-spacing:-.06em}
 .nm.tighter{font-size:10.5px}
@@ -169,3 +177,31 @@
 /* 押せない部品は灰の地 */
 .go:disabled,.u-btn[disabled],.u-btn[aria-disabled=true],.u-switch[aria-disabled=true]{background:var(--color-sunken)}
 .u-topbar .u-btn[disabled]{background:var(--color-band)}
+/* できた画像への操作（右の欄の先頭） */
+.side .outs>div:empty{display:none}
+.side .outs:has(>div:first-child:empty):has(>.fx:empty){display:none}
+.outs .act{display:flex;gap:4px;align-items:center;margin-bottom:3px}
+.outs .act b{width:30px;font-size:12px;white-space:nowrap}
+.outs .act .u-btn{height:28px;padding:0 6px;white-space:nowrap}
+.outs .act .u-btn.p{flex:1}
+.outs .sub{margin:2px 0;font-size:11px}
+.outs .cm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.outs .more{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}
+.outs .more .u-btn{flex:1;white-space:nowrap}
+.outs .fx{display:flex;gap:12px;margin-top:3px;font-size:12px;white-space:nowrap}
+.side .howto-btn,.side .adv-btn{display:none}
+.side.c1 .howto{display:none}
+.side.c1 .howto-btn{display:block}
+.side.c2:not(.adv-open) .adv{display:none}
+.side.c2 .adv-btn{display:block}
+.side.c3 .side-in{gap:4px}
+.side.c3 section{padding-top:2px;padding-bottom:4px}
+.side.c3 .sub{display:none}
+.side.c3 .outs .sub{display:block}
+.side.c3 .outs .act .u-btn{height:24px}
+.howto-pop p{margin:0 0 4px}
+.howto-pop .hp svg{display:block;max-width:100%;height:auto;max-height:320px;margin:0 auto}
+.folded{display:none}
+.tmini{display:flex;gap:10px;align-items:center;border:1px solid var(--color-line);padding:2px 10px;font-size:12px}
+.tmini[hidden]{display:none}
+.tmini .sp{flex:1}

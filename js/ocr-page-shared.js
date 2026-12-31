@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-31b';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-31d';
 
 /* ============================================================
  * 画面の土台

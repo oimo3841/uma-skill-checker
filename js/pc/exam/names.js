@@ -30,6 +30,7 @@
 		resultSkillList: function () { return resultSkillList; },
 		starsFor: function () { return starsFor; },
 		resultRaceRows: function () { return resultRaceRows; },
+		skillFilterKey: function () { return skillFilterKey; },
 		tableVisiblePersonIndexes: function () { return tableVisiblePersonIndexes; },
 		toggleTableSet: function () { return toggleTableSet; },
 		isScenarioFactor: function () { return isScenarioFactor; },
