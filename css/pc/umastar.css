@@ -592,15 +592,27 @@
 .us .imp-x{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--color-line);background:var(--color-surface)}
 .us .imp-x svg{width:14px;height:14px}
 .us .imp .sp{flex:1}
-/* 左に画像の枠、右に撮り方 */
+/* 左に画像の枠、右に撮り方と結合画像の設定（右の欄の中だけを送れる） */
 .us .imp-w{flex:1;min-height:0;display:flex}
 .us .imp.out .imp-w{flex:none}
 .us .imp-l{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
-.us .imp-how{flex:0 0 300px;min-height:0;display:flex;flex-direction:column;margin:10px 12px 8px 0;border:1px solid var(--color-line);background:var(--color-surface);padding:6px 10px 8px;overflow:auto;font-size:12px;line-height:1.6}
-.us .imp-how h3{margin:0 0 6px;font-size:13px;border-bottom:2px solid var(--color-ink);padding-bottom:3px}
+.us .imp-side{flex:0 0 300px;min-height:0;display:flex;flex-direction:column;margin:10px 12px 8px 0;border:1px solid var(--color-line);background:var(--color-surface);padding:6px 10px 8px;overflow:auto;font-size:12px;line-height:1.6}
+/* 中の並びを右の欄にじかに置き、低い画面では撮る画面の絵だけを縮める */
+.us .imp-how{display:contents}
+.us .imp-side>*,.us .imp-how>*{flex:none}
+.us .imp-side>:is(section,.imp-adv){margin-top:12px}
+.us .imp-side h3{margin:0 0 6px;font-size:13px;border-bottom:2px solid var(--color-ink);padding-bottom:3px}
 .us .imp-how p{margin:0}
 .us .imp-how .capline{margin-top:6px}
-.us .imp-how .hp{flex:0 1 220px;min-height:90px;margin-top:10px}
+.us .imp-how .hp{flex:0 1 220px;min-height:56px;margin-top:10px}
+.us .imp-side .opts2{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px}
+.us .imp-side .opts2>:is(.u-seg,.imp-who,.lr,.fcols){grid-column:1/-1}
+.us .imp-side .opts2>.u-seg.wide{width:120px}
+.us .imp-side .imp-who{flex-direction:row;align-items:center;gap:6px}
+.us .imp-side .imp-who .u-seg{flex:1}
+.us .imp-side .lr{padding:0;border:0;background:none}
+.us .imp-side .lr .u-seg{flex:0 1 140px}
+.us .imp-side .fcols{display:flex;gap:4px}
 /* 撮る画面の絵（因子一覧の色は UmaExam と同じ） */
 .us .imp .hp svg{display:block;width:auto;height:100%;max-width:100%;margin:0 auto}
 .us .imp-slots .slot .hp{flex:none;width:100%;max-width:184px}
@@ -684,20 +696,17 @@
 .imp-who{display:flex;flex-direction:column;gap:2px;font-size:11.5px;font-weight:700;white-space:nowrap}
 /* 枠の下 */
 .us .imp-f{flex:none;display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 12px;border-top:1px solid var(--color-line);background:var(--color-surface);position:relative}
-.us .imp-conf{display:flex;align-items:center;gap:10px;white-space:nowrap}
-.us .imp-conf .opts2{display:grid;grid-template-columns:repeat(3,auto);gap:3px 12px;align-items:center}
-.us .imp-conf .opts2>.u-seg.wide{width:120px}
-.us .imp-conf .imp-who{grid-column:2/-1;flex-direction:row;align-items:center;gap:6px}
-.us .imp-conf .imp-who .u-seg{width:190px}
 .us .imp-f .run{flex-direction:row-reverse;align-items:center;border:0;padding:0;gap:8px}
 .us .imp-f .run .go{padding:0 18px;height:44px}
 .us .imp-f .prog{width:460px}
 .us .imp-link{font-size:12px;font-weight:700;text-decoration:underline;white-space:nowrap}
 .us .imp-adv{position:relative}
 .us .imp-pop{position:absolute;left:0;bottom:calc(100% + 14px);display:flex;flex-direction:column;max-width:680px;max-height:60vh;overflow:auto;gap:6px;padding:10px 12px;white-space:nowrap;border:2px solid var(--color-ink);background:var(--color-surface);z-index:2}
+.us .imp-side .imp-pop{position:static;max-width:none;max-height:none;margin-top:6px;padding:0;border:0;white-space:normal}
+.us .imp-side .imp-dict{width:auto}
 /* 登録したばかりの親 */
 .us .u-parent.fresh{box-shadow:inset 0 0 0 2px var(--zone-factor-line)}
-@media(max-width:1399px){.us .imp-conf{flex-direction:column;align-items:flex-start;gap:2px}.us .imp-f .u-btn.lg{padding:0 8px;font-size:12px}.us .imp-f .run .go{padding:0 10px;font-size:13px}.us .imp-f .prog{width:360px}}
+@media(max-width:1399px){.us .imp-f .u-btn.lg{padding:0 8px;font-size:12px}.us .imp-f .run .go{padding:0 10px;font-size:13px}.us .imp-f .prog{width:360px}}
 /* 取り込みの枠が開いているあいだは、知らせを枠の下のボタンに重ならない所へ出す */
 .pc:has(#us-imp:not([hidden])) .u-toast{left:50%;top:6px;bottom:auto;transform:translateX(-50%)}
 /* 読み取りだけのボタンは、UmaStar の今の画面に無く、進み具合も出ないので出さない */
@@ -742,13 +751,7 @@
 .us .imp-solo .so-o{flex:none;min-height:0;overflow:auto}
 .us .imp-solo.made .so-o{flex:1}
 .us .so-f{display:flex;align-items:center;gap:14px;flex:1;justify-content:space-between}
-.us .so-f section{display:flex;align-items:center;gap:10px;white-space:nowrap}
-.us .so-f h3{margin:0;font-size:12px}
 .us .imp-f .sp:has(~.so-f:not([hidden])){display:none}
-.us .so-f .lr{padding:0;border:0;background:none}
-.us .so-f .opts2{display:flex;flex-direction:row;align-items:center;gap:14px}
-.us .so-f .u-seg.wide{width:140px}
-.us .so-f .fcols{display:flex;gap:4px}
 .us .so-f .run{margin-left:auto}
 
 /* ===== サポカの順位表 ===== */
