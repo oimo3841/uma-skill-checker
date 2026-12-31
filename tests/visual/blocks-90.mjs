@@ -4,7 +4,7 @@
 // 決め（UmaStar＝special.html）:
 //  - OCR の対象の遺伝子は、①の距離・脚質・バ場の指定に合うものだけ。指定の無い項目は、その項目の遺伝子を全部。どれも指定が無ければ data の全部（10種）。
 //  - 遺伝子の id（ap- の後ろの語）と項目の値は同じ綴り（data/aptitude-genes.json の idNote）。
-//  - 決まるのは「OCR処理＋画像結合を開始する」を押した時点の指定。押した後に指定を変えても、出た結果と結合画像は変えない。
+//  - 決まるのは「OCR処理＋画像結合を開始する」を押した時点の指定。押した後に指定を変えても、検出・Deck へ渡す結果・結合画像は変えない（表の数だけ、今の対象で数え直す。T449）。
 //  - 照合結果の「＋遺伝子N種」・人ごとの「＋遺伝子N」・結合画像の遺伝子の枠と「名前：★N」・UmaSkill Deck へ渡す結果は、対象の遺伝子だけ。
 //    対象外の遺伝子が写っていても検出しない（枠を付けない）。「枠の見かた」の「遺伝子」はいつも出す（C-261 の回答 2）。
 //  - UmaExam は変えない。
@@ -155,7 +155,7 @@ export async function register90(env) {
 		});
 	}
 
-	await block('T60遺伝子の絞り込み(2) 押した時点の指定で決まる: 押す前に指定を変えると変えた後の指定・押した後に指定を変えても結果（数・検出・Deck へ渡す結果）と結合画像は変わらない（375・1280px）', async () => {
+	await block('T60遺伝子の絞り込み(2) 押した時点の指定で決まる: 押す前に指定を変えると変えた後の指定・押した後に指定を変えても、検出・Deck へ渡す結果・結合画像は変わらない（表の数だけ数え直す。375・1280px）', async () => {
 		const A = CASES[0], NONE = CASES[2];
 		for (const w of WIDTHS) {
 			const { ctx, page, errors } = await openSp(w);
@@ -174,9 +174,10 @@ export async function register90(env) {
 			const tag = 'T60(2) ' + w + 'px';
 			const want = expectGenes(A.sel);
 			assert(JSON.stringify(before.snapGenes) === JSON.stringify(want) && before.total === '＋遺伝子3種', tag + ': 押す前に変えた指定（長距離・先行・芝）で決まる', before);
-			const pick = (r) => ({ detected: r.detected, snap: r.snapGenes, total: r.total, found: r.found, handoff: r.handoffGenes, stars: r.handoffStars, gene: r.gene, head: r.head });
+			const pick = (r) => ({ detected: r.detected, snap: r.snapGenes, handoff: r.handoffGenes, stars: r.handoffStars, gene: r.gene, head: r.head });
 			assert(JSON.stringify(pick(after1)) === JSON.stringify(pick(before)) && JSON.stringify(pick(after2)) === JSON.stringify(pick(before)),
-				tag + ': 押した後に指定を変えても、結果と結合画像は押した時点のまま', { before: pick(before), after1: pick(after1), after2: pick(after2) });
+				tag + ': 押した後に指定を変えても、検出・Deck へ渡す結果・結合画像は押した時点のまま', { before: pick(before), after1: pick(after1), after2: pick(after2) });
+			assert(after1.total === '＋遺伝子' + expectGenes(NONE.sel).length + '種' && after1.found === '＋遺伝子' + LINES.length, tag + ': 表の遺伝子の数は、②を変えると今の対象で数え直す（T449）', { total: after1.total, found: after1.found });
 			assert(jsErrors(errors).length === 0, tag + ': コンソールエラー0', jsErrors(errors).slice(0, 3));
 			await ctx.close();
 		}
