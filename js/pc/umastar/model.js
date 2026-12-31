@@ -13,8 +13,8 @@
 	/** 今のページの文は、段を①②③の番号で呼ぶ。この画面に番号は無いので、名前にして出す */
 	const STEP = { '①': '本育成', '②': '因子周回', '③': '取り込み' };
 	V.words = (t) => String(t || '').replace(/[①②③]\s*(?=本育成|因子周回)/g, '').replace(/[①②③]/g, (c) => STEP[c]);
-	V.EFN = { speed: '速度', front: '前に出る', accel: '加速', heal: '回復', passive: 'パッシブ', debuff: 'デバフ', other: 'その他', uniq: '継承固有' };
-	V.EFO = ['speed', 'front', 'accel', 'heal', 'passive', 'debuff'];
+	V.EFN = { speed: '速度', front: '前に出る', accel: '加速', nobi: '伸び', heal: '回復', passive: 'パッシブ', debuff: 'デバフ', other: 'その他', uniq: '継承固有' };
+	V.EFO = ['speed', 'front', 'accel', 'nobi', 'heal', 'passive', 'debuff'];
 	V.PHN = ['序盤', '中盤', '終盤', '段階なし'];
 	V.STY = [['nige', '逃げ'], ['senko', '先行'], ['sashi', '差し'], ['oikomi', '追込']];
 	const EF = [['target_speed_up', 'speed'], ['move_forward', 'front'], ['accel_up', 'accel'], ['stamina', 'heal'], ['debuff', 'debuff']];
@@ -35,6 +35,8 @@
 			else if (has('mid', 'midpoint', 'second_half')) p = 1;
 			else if (ph.length || (g.coursePos || []).some((x) => x === 'final_corner' || x === 'final_straight') || (g.distanceMark || []).some((x) => /^remain_/.test(x))) p = 2;
 			let ef = (g.passive || []).length ? ['passive'] : EF.filter((e) => (g.effect || []).includes(e[0])).map((e) => e[1]);
+			// 「伸び」は、ほかの効果もあるスキルでは2つめ（主な効果の絵に小さく重ねる）
+			if ((g.effect || []).includes('extend')) ef.splice(ef.length ? 1 : 0, 0, 'nobi');
 			if (!ef.length) ef = ['other'];
 			t = { id: id, n: core.getSkillName(id) || id, ph: p, ef: ef, g: g };
 			tags.set(id, t);

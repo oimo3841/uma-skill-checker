@@ -33,6 +33,12 @@ export default async ({ check, read, loadCore, ROOT }) => {
 	check(V.words('②のスキルを変えました。結合画像には、もう一度OCRをすると反映されます。') === '因子周回のスキルを変えました。結合画像には、もう一度OCRをすると反映されます。' && V.words('①本育成編成と①で得るため') === '本育成編成と本育成で得るため' && V.words(undefined) === '', '段の番号を名前にする');
 	const M = V.makeModel(core), races = core.getUpcomingRaces(), src = core.getTrainingSources();
 	check(races.length > 0 && races.every((r) => !r.venue || !!V.course.of(r)), 'レースの一覧の全部に、コースの形がある', races.filter((r) => r.venue && !V.course.of(r)).map((r) => r.name));
+	/* 効果の分類「伸び」：伸びだけなら伸びの絵、ほかの効果もあれば主な効果に伸びを重ねる。説明文と印も合う */
+	const ex = JSON.parse(read('data/extended-skills.json')).entries, ms = JSON.parse(read('uma-skill-deck-skills.json')).skills, texts = JSON.parse(read('data/skill-descriptions.json')).entries;
+	const nobi = [...ms, ...ex].filter((e) => (e.tags.effect || []).includes('extend')).map((e) => e.id), said = texts.filter((e) => /伸びを見せる/.test(Object.values(e).join())).map((e) => e.skillId);
+	check(nobi.length >= 11 && nobi.slice().sort().join() === said.slice().sort().join(), '伸び：説明文に「伸びを見せる」があるスキルと、印のあるスキルが同じ', [nobi.length, said.length]);
+	check(['374', 'ex-1681', '377', 'ex-1619', 'ex-1620'].map((id) => M.tagOf(id).ef.join('+')).join() === 'nobi,nobi,front+nobi,speed+nobi,front+nobi+accel', '伸び：伸びだけは伸び、ほかは主な効果に伸びを重ねる', ['374', 'ex-1681', '377', 'ex-1619', 'ex-1620'].map((id) => M.tagOf(id).ef.join('+')));
+	check(nobi.every((id) => M.tagOf(id).ef.slice(0, 2).includes('nobi')) && V.EFN.nobi === '伸び' && V.EFN.other === 'その他', '伸び：絵に出る2つまでに、伸びが必ず入る');
 	const pool = M.poolIds(), umas = src.trainingUmamusume.entries, cards = src.supportCard.entries.filter((c) => c.rarity === 'SSR' && !c.isGroup);
 	check(pool.length > 100, 'スキルを足す一覧がある', pool.length);
 	for (let n = 0; n < 5; n++) {

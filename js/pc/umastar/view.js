@@ -58,11 +58,11 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 		let gauge = null;
 		View.pt = function () {
 			const D = T.D, S = T.S, t = D.total, u = S.use, d = u === null ? 0 : t - u, mx = Math.max(t, u || 0, 1) * 1.06, w = (v) => (100 * v / mx).toFixed(2) + '%';
-			const o = T.M.split([...D.rows, ...D.fr]), m = Math.max(1, ...V.EFO.map((e) => o[e] || 0)), hasP = S.A || S.B, st = T.M.rules().statuses;
+			const o = T.M.split([...D.rows, ...D.fr]), B = V.EFO.filter((e) => e !== 'nobi'), m = Math.max(1, ...B.map((e) => o[e] || 0)), hasP = S.A || S.B, st = T.M.rules().statuses;
 			T.$('#us-pt').innerHTML = `<div class="big"><button type="button" data-a="total" title="合計の式"><b class="${d < 0 ? 'short' : ''}" id="us-total">${fmt(t)}</b></button><span class="u">Pt</span><button type="button" class="use" data-a="use" title="使えるPt を変える">/ ${u === null ? '使えるPt' : fmt(u)}</button>
 <span class="st4row">${seg('status', st.map((x) => [x.id, x.id === 'none' ? 'なし' : x.label]), S.status, '勉強家・切れ者', 'st4')}<span class="u-seg s" role="group" aria-label="因子の数え方" title="因子を、計画の全部で数えるか、選んだ親の持つものだけで数えるか"><button type="button" data-a="basis" data-v="plan" aria-pressed="${S.basis !== 'real' || !hasP}">因子＝計画</button><button type="button" data-a="basis" data-v="real" aria-pressed="${S.basis === 'real' && !!hasP}"${hasP ? '' : ' disabled'}>${S.A && !S.B ? '親A' : S.B && !S.A ? '親B' : '親A＋B'}</button></span></span></div>
 <div class="g u-gauge"><span class="tr"></span><span class="s o" style="left:0;width:${w(D.rTot)}"></span><span class="s f" style="left:calc(${w(D.rTot)} + 1px);width:${w(D.fTot)}"></span>${d < 0 ? `<span class="s v" style="left:${w(t)};width:${w(-d)}"></span><span class="short-n" style="left:${w(t)};width:${w(-d)}"><b>不足 ${fmt(-d)}</b></span>` : ''}${u === null ? '' : `<span class="gate" style="left:${w(u)}"></span><span class="gt">使えるPt</span>`}<span class="gl o" data-n="${fmt(D.rTot)}" data-full="本育成 ${fmt(D.rTot)}"></span><span class="gl f" data-n="${fmt(D.fTot)}" data-full="因子周回 ${fmt(D.fTot)}"></span></div>
-<div class="u-effects">${V.EFO.map((e) => `<button type="button" data-a="fx" data-v="${e}" aria-pressed="${T.U.fx === e}" title="押すと、このスキルだけを目立たせる"><span class="n">${eg(e)}<span>${V.EFN[e]}</span></span><span class="v">${fmt(o[e] || 0)}</span><span class="m" style="display:block"><i style="width:${100 * (o[e] || 0) / m}%;background:var(--effect-${e})"></i></span></button>`).join('')}</div>`;
+<div class="u-effects">${B.map((e) => `<button type="button" data-a="fx" data-v="${e}" aria-pressed="${T.U.fx === e}" title="押すと、このスキルだけを目立たせる"><span class="n">${eg(e)}<span>${V.EFN[e]}</span></span><span class="v">${fmt(o[e] || 0)}</span><span class="m" style="display:block"><i style="width:${100 * (o[e] || 0) / m}%;background:var(--effect-${e})"></i></span></button>`).join('')}</div>`;
 			gauge = [D.rTot / mx, D.fTot / mx, u === null ? null : u / mx];
 			View.placeGauge();
 		};
@@ -162,7 +162,7 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 		/* ---- 一覧の面 ---- */
 		/** 因子周回が1か所にまとまっている並びか（由来の印はこのときだけ出す） */
 		const marked = () => V.gather || T.S.view === 'source';
-		const effCounts = (g, skip) => { const o = {}; [...g.r.filter((x) => !x.off && !x.child), ...g.f].forEach((r) => { o[r.ef[0]] = (o[r.ef[0]] || 0) + 1; }); const L = { speed: '速', front: '前', accel: '加' }; return `<div class="efc">${V.EFO.filter((e) => o[e] && e !== skip).map((e) => `<span>${eg(e)}${L[e] ? `<em>${L[e]}</em>` : ''}${o[e]}</span>`).join('')}</div>`; };
+		const effCounts = (g, skip) => { const o = {}; [...g.r.filter((x) => !x.off && !x.child), ...g.f].forEach((r) => { o[r.ef[0]] = (o[r.ef[0]] || 0) + 1; if (r.ef[1] === 'nobi') o.nobi = (o.nobi || 0) + 1; }); const L = { speed: '速', front: '前', accel: '加', nobi: '伸' }; return `<div class="efc">${V.EFO.filter((e) => o[e] && e !== skip).map((e) => `<span>${eg(e)}${L[e] ? `<em>${L[e]}</em>` : ''}${o[e]}</span>`).join('')}</div>`; };
 		function notCounted(D) {
 			const off = D.rows.filter((r) => r.off).length, L = [];
 			if (D.bad.length) L.push(['bad', 'このレースで効かない', D.bad.length]);
