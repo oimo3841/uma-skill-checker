@@ -182,7 +182,7 @@
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-12-29a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2026-12-31b"></script>
+	<script src="js/announce.js?v=2026-12-31c"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
 	<script src="js/update-log.js?v=2026-12-31d"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
@@ -6295,7 +6295,7 @@
 			Object.keys(NOTICE_KINDS).forEach(k => { document.getElementById(NOTICE_KINDS[k].body).hidden = k !== uiNoticeKind; });
 			if (uiNoticeKind === 'stitch') UmaAnnounce.fill(document.getElementById('ui-notice-body-stitch'), UmaAnnounce.STITCH, UmaAnnounce.STITCH_TITLE_ID);
 			if (uiNoticeKind === 'edition') UmaAnnounce.fill(document.getElementById('ui-notice-body-edition'));
-			if (uiNoticeKind === 'newui') UmaAnnounce.fill(document.getElementById('ui-notice-body-newui'), UmaAnnounce.NEWUI, UmaAnnounce.NEWUI_TITLE_ID);
+			if (uiNoticeKind === 'newui') UmaAnnounce.fill(document.getElementById('ui-notice-body-newui'), UmaAnnounce.NEWUI, UmaAnnounce.NEWUI_TITLE_ID, 'special');
 			if (uiNoticeKind === 'fsel') UmaAnnounce.fill(document.getElementById('ui-notice-body-fsel'), UmaAnnounce.FSEL.special, UmaAnnounce.FSEL_TITLE_ID);
 			if (uiNoticeKind === 'video') UmaAnnounce.fill(document.getElementById('ui-notice-body-video'), UmaAnnounce.VIDEO.special, UmaAnnounce.VIDEO_TITLE_ID);
 			if (uiNoticeKind === 'scenario') UmaAnnounce.fillScenario(document.getElementById('ui-notice-body-scenario'), 'special');

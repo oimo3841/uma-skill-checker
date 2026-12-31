@@ -35,20 +35,22 @@ async function open(ctx, file) {
 	await page.waitForTimeout(1500);
 	return page;
 }
-const now = (page) => page.evaluate(() => {
+const now = (page) => page.evaluate(async () => {
 	const pc = document.documentElement.getAttribute('data-ui') === 'pc';
 	const d = pc ? UmaPc.shell.root.querySelector('#pop') : document.getElementById('ui-notice');
 	if (d.hidden) return null;
 	const vis = (e) => !!e && e.getClientRects().length > 0, b = d.getBoundingClientRect(), body = d.querySelector('.notice-body');
 	const sec = [...d.querySelectorAll('.announce-sec')].filter(vis)[0];
-	return { pc, title: sec && sec.querySelector('.announce-h').textContent, text: sec && sec.textContent, count: d.querySelector('.notice-pager-count').textContent, ok: d.querySelector('.notice-foot > button').textContent.trim(),
+	const imgs = sec ? [...sec.querySelectorAll('img')] : [];
+	await Promise.all(imgs.map((i) => i.decode().catch(() => {})));
+	return { pc, pics: imgs.map((i) => [i.getAttribute('src'), i.naturalWidth, i.alt, Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight) < 0.1]), title: sec && sec.querySelector('.announce-h').textContent, text: sec && sec.textContent, count: d.querySelector('.notice-pager-count').textContent, ok: d.querySelector('.notice-foot > button').textContent.trim(),
 		scroll: body.scrollHeight - body.clientHeight, wide: body.scrollWidth - body.clientWidth, inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight };
 });
 const close = (page) => page.evaluate(() => (document.documentElement.getAttribute('data-ui') === 'pc' ? UmaPc.shell.root.querySelector('#pop .notice-foot > button') : document.getElementById('ui-notice-ok')).click());
 
 try {
 	for (const file of ['special', 'exam']) {
-		for (const [w, h] of [[360, 640], [390, 844], [1440, 900]]) for (const scheme of ['light', 'dark']) for (const ui of w >= 1200 ? ['old', 'new'] : ['old']) {
+		for (const [w, h] of [[360, 640], [390, 667], [390, 844], [1440, 900]]) for (const scheme of ['light', 'dark']) for (const ui of w >= 1200 ? ['old', 'new'] : ['old']) {
 			const N = `${file} ${w}×${h} ${scheme === 'dark' ? '暗' : '明'} ${ui === 'new' ? '新しい画面' : '今の画面'}：`;
 			const ctx = await context('opt-in', w, h, scheme, undefined, { 'uma-tools-ui': ui });
 			let page = await open(ctx, file);
@@ -56,6 +58,7 @@ try {
 			const s = await now(page);
 			check(!!s && s.pc === (ui === 'new') && s.title === want.sections[0].heading && s.count === '1 / 3' && s.ok === want.ok, N + '自動で開き、題・ボタンの字が定義どおり', s);
 			check(!!s && s.text.includes(want.sections[0].lead) && s.text.includes(want.sections[0].tail), N + '本文と最後の1文が出る');
+			check(!!s && s.pics.length === 1 && s.pics[0][0].includes(file === 'special' ? '-star-' : '-exam-') && s.pics[0][1] > 0 && s.pics[0][2] && s.pics[0][3], N + '画はこのツールの1枚で、読み込めて、代わりの文がある', s && s.pics);
 			check(!!s && s.scroll <= 0 && s.wide <= 0 && s.inside, N + 'スクロールせずに読める', s);
 			if (SHOTS) await page.screenshot({ path: `${SHOTS}/${file}-${w}-${scheme}-${ui}.png` });
 			await close(page);
