@@ -62,6 +62,12 @@
 		window.UmaTheme.set(order[(order.indexOf(window.UmaTheme.get()) + 1) % 3]);
 		syncTheme();
 	}
+	/** 縮めて出すとき（js/pc/boot.js の fitZoom） */
+	function syncZoom() {
+		if (!host || opt.form !== 'pc') return;
+		host.style.zoom = UmaPc.z === 1 ? '' : UmaPc.z;
+		host.style.setProperty('--z', UmaPc.z);
+	}
 	const themeLabel = () => THEME_LABEL[window.UmaTheme ? window.UmaTheme.get() : 'auto'];
 
 	async function start() {
@@ -69,6 +75,7 @@
 		host.id = opt.form + '-root';
 		host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483000;visibility:hidden';
 		sh = host.attachShadow({ mode: 'open' });
+		syncZoom();
 		frame = document.createElement('div');
 		frame.className = opt.form === 'pc' ? 'pc' : 'pc ' + opt.form;
 		frame.dataset.tool = UmaPc.page;   // ツールごとの色（css/pc/tokens.css）
@@ -267,10 +274,10 @@
 	let popReturn = null, popClose = null;
 	/** anchor … 渡すと、画面の真ん中でなく、その部品のすぐ下に開く（地は暗くしない）。width はそのときの幅 */
 	function dropPop(p, anchor, width) {
-		const r = anchor.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+		const r = UmaPc.rect(anchor), vw = UmaPc.vw();
 		const w = Math.min(width, vw - 16), top = Math.round(r.bottom + 4);
 		p.classList.add('drop');
-		p.style.cssText = 'left:' + Math.round(Math.max(8, Math.min(r.left, vw - w - 8))) + 'px;top:' + top + 'px;width:' + w + 'px;max-height:' + (window.innerHeight - top - 8) + 'px';
+		p.style.cssText = 'left:' + Math.round(Math.max(8, Math.min(r.left, vw - w - 8))) + 'px;top:' + top + 'px;width:' + w + 'px;max-height:' + (UmaPc.vh() - top - 8) + 'px';
 	}
 	function openPop(title, fill, onClose, at) {
 		closePop();
@@ -420,7 +427,7 @@
 		toast: toast, openPop: openPop, closePop: closePop, borrow: borrow, addCss: addCss,
 		/** キーを受ける。使ったら true を返す（あとから登録した方が先）。返り値は外す関数 */
 		onKey: function (fn) { keyFns.push(fn); return function () { const i = keyFns.indexOf(fn); if (i !== -1) keyFns.splice(i, 1); }; },
-		onShow: onShow, onHide: onHide, syncRace: syncRace,
+		onShow: onShow, onHide: onHide, syncRace: syncRace, syncZoom: syncZoom,
 		/** 囲いの根。検査と、囲いの中の要素を探すとき用 */
 		get root() { return sh; }
 	};

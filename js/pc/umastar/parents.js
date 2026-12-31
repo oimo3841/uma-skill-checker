@@ -59,7 +59,7 @@
 			};
 			el.innerHTML = `<div class="u-shelfhead"><div class="row"><h2><span class="zmark"></span>親<small>${T.P.length}人</small></h2><button type="button" class="u-btn s" data-a="heat"${T.P.length ? '' : ' disabled'}>${I('table')}表で見る</button></div><div class="row"><button type="button" class="u-switch frsw" role="switch" aria-checked="${!!U.friend}" data-a="fr" title="フレンドの親も並べる">フレンド<i></i></button><select class="u-input" style="height:var(--shelf-select-h);font-size:var(--shelf-select-size);padding:0;flex:1" data-c="sort" aria-label="並び">${[['cov', '計画の数'], ['pt', 'Pt'], ['new', '新しい順']].map(([k, t]) => `<option value="${k}"${U.sort === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div><div class="u-parents">${L.map(card).join('')}</div><div class="u-pairs">${right}</div>`;
 			el.querySelector('.u-parents').scrollLeft = keep;
-			T.$$('#us-sh .u-parent .nn b').forEach((x) => { const box = x.parentElement; T.View.squeeze(x, box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight) - x.getBoundingClientRect().left, 0.6); });
+			T.$$('#us-sh .u-parent .nn b').forEach((x) => { const box = x.parentElement; T.View.squeeze(x, UmaPc.rect(box).right - parseFloat(getComputedStyle(box).paddingRight) - UmaPc.rect(x).left, 0.6); });
 		};
 
 		/* ---- 右の欄：1人・2人 ---- */

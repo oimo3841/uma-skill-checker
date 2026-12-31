@@ -98,7 +98,7 @@
 			el.hidden = false;
 			draw();
 			// 真ん中の行を、今の数に重ねる。左の合計は隠さない
-			const b = button().getBoundingClientRect(), z = root.getBoundingClientRect(), on = $('.on').getBoundingClientRect(), e = el.getBoundingClientRect();
+			const b = UmaPc.rect(button()), z = UmaPc.rect(root), on = UmaPc.rect($('.on')), e = UmaPc.rect(el);
 			el.style.left = Math.max(b.left - z.left - 2, b.right - z.left - e.width + 6) + 'px';
 			el.style.top = Math.max(4, b.top + b.height / 2 - z.top - (on.top + on.height / 2 - e.top)) + 'px';
 			mark();
@@ -130,12 +130,12 @@
 			take();
 			col = +c.dataset.c;
 			$(`.c${col}`).focus({ preventScroll: true });
-			grab = { y: e.clientY, k: s ? +s.dataset.k : 0, moved: false };
+			grab = { y: UmaPc.px(e.clientY), k: s ? +s.dataset.k : 0, moved: false };
 			el.setPointerCapture(e.pointerId);
 		});
 		el.addEventListener('pointermove', (e) => {
 			if (!grab) return;
-			const d = e.clientY - grab.y, n = Math.trunc(d / ROW);
+			const d = UmaPc.px(e.clientY) - grab.y, n = Math.trunc(d / ROW);
 			if (Math.abs(d) > 5) grab.moved = true;
 			if (n) { grab.y += n * ROW; put(move(shown, col, n)); }
 		});

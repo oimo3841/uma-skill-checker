@@ -38,7 +38,7 @@
 		}
 		/** 一覧の中だけを送って、item を見える所へ */
 		function reveal(item) {
-			const l = now.list, a = item.getBoundingClientRect(), b = l.getBoundingClientRect();
+			const l = now.list, a = UmaPc.rect(item), b = UmaPc.rect(l);
 			if (a.top < b.top + 6) l.scrollTop -= b.top + 6 - a.top;
 			else if (a.bottom > b.bottom - 6) l.scrollTop += a.bottom - b.bottom + 6;
 		}
@@ -50,7 +50,7 @@
 			reveal(item);
 		}
 		function place() {
-			const r = now.sel.getBoundingClientRect(), l = now.list, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+			const r = UmaPc.rect(now.sel), l = now.list, vw = UmaPc.vw(), vh = UmaPc.vh();
 			l.style.minWidth = Math.ceil(r.width) + 'px';
 			const h = l.scrollHeight + 4, below = vh - r.bottom - 10, above = r.top - 10;
 			const up = h > below && below < 160 && above > below, max = up ? above : below;

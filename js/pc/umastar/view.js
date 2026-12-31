@@ -253,7 +253,7 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 			// 効果ごとの数は、切れると「無い」と読める。入るまで、間・字・絵の順に詰める
 			T.$$('#us-board .efc').filter((e) => e.scrollWidth > e.clientWidth).forEach((e) => ['t1', 't2', 't3'].some((c) => { e.classList.add(c); return e.scrollWidth <= e.clientWidth; }));
 			// 縦の線は最後の行で止める（1本目の列が、隣の列より短いことがある）
-			T.$$('#us-board .rc:first-child:not(:last-child)').map((c) => [c.closest('.gp'), c.parentElement.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom]).forEach(([g, d]) => { if (d > 0) g.style.setProperty('--tail', d + 'px'); });
+			T.$$('#us-board .rc:first-child:not(:last-child)').map((c) => [c.closest('.gp'), UmaPc.rect(c.parentElement).bottom - UmaPc.rect(c).bottom]).forEach(([g, d]) => { if (d > 0) g.style.setProperty('--tail', d + 'px'); });
 			V.course.even(el, '.chead>');
 			V.course.even(el, '.anycs>');
 			V.course.even(el, '.cs-full>');
@@ -316,7 +316,7 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 		};
 		/* ---- 因子周回を右に集める・戻す ---- */
 		const MS = 420, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const spots = () => new Map(T.$$('#us-board [data-key]').map((e) => [e.dataset.key, e.getBoundingClientRect()]));
+		const spots = () => new Map(T.$$('#us-board [data-key]').map((e) => [e.dataset.key, UmaPc.rect(e)]));
 		/** 並べ替える前の場所から、新しい場所へ動かす。途中で切り替わっても、いま見えている場所から続ける */
 		View.gather = function (on) { if (V.gather !== on) View.move(on); };
 		/** 集める形があるか。「入手元」はもともと1か所にまとまっていて、因子周回が空なら動く行が無い */
@@ -327,9 +327,9 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 		let ringAn = null, raf = 0, grown = 0, geo = null;
 		/** 行（r）と集めた欄（c）の場所。画面の左上から数える */
 		const ringAt = () => {
-			const b = T.$('.lr2').getBoundingClientRect(), g = V.gather && T.$('#us-board .gath'), r = { l: b.left + 3, t: b.top + 1, r: b.right - 6, b: b.bottom - 2 };
+			const b = UmaPc.rect(T.$('.lr2')), g = V.gather && T.$('#us-board .gath'), r = { l: b.left + 3, t: b.top + 1, r: b.right - 6, b: b.bottom - 2 };
 			if (!g) return { r: r, c: null };
-			const q = g.getBoundingClientRect(), c = { l: q.left - 4, r: q.right + 4, b: Math.max(r.b, q.bottom + 4) };
+			const q = UmaPc.rect(g), c = { l: q.left - 4, r: q.right + 4, b: Math.max(r.b, q.bottom + 4) };
 			if (Math.abs(r.r - c.r) < 48) c.r = r.r;   // 少しのずれは、行の右端にそろえて段を作らない
 			return { r: r, c: c };
 		};
@@ -343,8 +343,8 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 			geo = V.gather || T.charge ? ringAt() : null;
 			if (!geo || (V.gather && !geo.c)) { geo = null; el.innerHTML = ''; return; }
 			// 盤の下の端で切る（盤をスクロールしても、下の親の段にかからない）
-			const o = el.getBoundingClientRect(), { r, c } = geo;
-			el.style.height = Math.max(0, T.$('#us-board').getBoundingClientRect().bottom - o.top) + 'px';
+			const o = UmaPc.rect(el), { r, c } = geo;
+			el.style.height = Math.max(0, UmaPc.rect(T.$('#us-board')).bottom - o.top) + 'px';
 			const X = (v) => (v - o.left).toFixed(1), Y = (v) => (v - o.top).toFixed(1), row = `M${X(r.l)} ${Y(r.t)}H${X(r.r)}`, soft = !calm();
 			const step = () => {
 				const now = performance.now();
@@ -373,12 +373,12 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 			View.board();
 			if (fk) { const n = T.$(`#us-board [data-key="${CSS.escape(fk[0])}"] [data-a="${fk[1]}"]`); if (n) n.focus({ preventScroll: true }); }
 			if (calm()) return;
-			const box = el.getBoundingClientRect(), ease = 'cubic-bezier(.3,.1,.2,1)';
+			const box = UmaPc.rect(el), ease = 'cubic-bezier(.3,.1,.2,1)';
 			// 集めるときは元の列、戻すときは行き先の列ごとに、右から順に動き出す。本育成の行はそのあいだ薄くして、動く行を見分けやすくする
-			const all = T.$$('#us-board [data-key]'), src = (e) => { const x = on ? was.get(e.dataset.key) : e.getBoundingClientRect(); return x ? Math.round(x.left) : 0; };
+			const all = T.$$('#us-board [data-key]'), src = (e) => { const x = on ? was.get(e.dataset.key) : UmaPc.rect(e); return x ? Math.round(x.left) : 0; };
 			const cols = [...new Set(all.filter((e) => e.dataset.key[0] === 'f' && e.matches('.u-row')).map(src))].sort((x, y) => y - x);
 			// 場所は先に全部読む。動かし始めてから読むと、行の数だけ配置の計算が走る
-			all.map((e) => [e, was.get(e.dataset.key), e.getBoundingClientRect(), e.dataset.key[0] === 'f' && e.matches('.u-row'), src(e)]).forEach(([e, a, b, fac, from]) => {
+			all.map((e) => [e, was.get(e.dataset.key), UmaPc.rect(e), e.dataset.key[0] === 'f' && e.matches('.u-row'), src(e)]).forEach(([e, a, b, fac, from]) => {
 				if (!a) { if (turn) e.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], { duration: e.dataset.key === 'fac' ? MS / 3 : MS, easing: 'linear' }); return; }
 				const dx = a.left - b.left, dy = a.top - b.top;
 				if (turn && !fac && e.matches('.u-row')) e.animate([{ opacity: .3 }, { opacity: .3, offset: .7 }, { opacity: 1 }], { duration: MS + 150 });

@@ -209,7 +209,7 @@
 			});
 			g.fillStyle = heat[3];
 			rows.forEach((s, r) => { const n = C().rowMaxOf(c, par, s.id); g.fillRect(nameW + cw * cols.length + 3, headH + r * ch, 26 * n / 9, Math.max(1, ch - .6)); });
-			const at = (e) => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; return { c: Math.floor((x - nameW) / cw), r: Math.floor((y - headH) / ch), x, y }; };
+			const at = (e) => { const b = UmaPc.rect(cv), x = UmaPc.px(e.clientX) - b.left, y = UmaPc.px(e.clientY) - b.top; return { c: Math.floor((x - nameW) / cw), r: Math.floor((y - headH) / ch), x, y }; };
 			cv.onmousemove = (e) => {
 				const a = at(e), s = rows[a.r], col = cols[a.c];
 				if (!s || (!col && a.x > nameW)) { tip.hidden = true; return; }

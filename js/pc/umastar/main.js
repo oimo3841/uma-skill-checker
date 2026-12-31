@@ -210,7 +210,7 @@
 			tClose = setTimeout(() => { tClose = 0; T.leaving = null; if (!key) set(false); }, STAY);
 			if (V().gather && !T.pin()) { T.leaving = { at: performance.now(), ms: STAY }; T.View.ring(); }
 		};
-		const zone = (n, e) => (!n || !n.closest ? '' : n.closest('.lr2') ? 'lane' : n.closest('#us-board .gath') || (e && n.closest('#us-lu,.u-mid') && !n.closest('#us-pan') && T.View.inRing(e.clientX, e.clientY)) ? 'block' : '');
+		const zone = (n, e) => (!n || !n.closest ? '' : n.closest('.lr2') ? 'lane' : n.closest('#us-board .gath') || (e && n.closest('#us-lu,.u-mid') && !n.closest('#us-pan') && T.View.inRing(UmaPc.px(e.clientX), UmaPc.px(e.clientY))) ? 'block' : '');
 		root.addEventListener('pointermove', (e) => {
 			if (e.pointerType === 'touch' || !T.S) return;
 			const z = zone(e.target, e);
@@ -227,7 +227,7 @@
 			if (!on || key) return;
 			focus(null);
 			// まとめた並びへ近づいているあいだは、戻さない
-			const g = T.$('#us-board .gath'), r = g && g.getBoundingClientRect(), d = r ? Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)) : 0;
+			const g = T.$('#us-board .gath'), r = g && UmaPc.rect(g), d = r ? Math.hypot(Math.max(r.left - UmaPc.px(e.clientX), 0, UmaPc.px(e.clientX) - r.right), Math.max(r.top - UmaPc.px(e.clientY), 0, UmaPc.px(e.clientY) - r.bottom)) : 0;
 			if (d < near - 1) { near = d; stay(); }
 			late();
 		});

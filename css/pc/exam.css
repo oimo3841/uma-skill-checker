@@ -101,7 +101,7 @@
 .mk{display:inline-block;width:14px;font-style:normal;text-align:center}
 
 /* ===== 小窓の中身 ===== */
-.pc>#pop.u-pop:has(.reg){width:min(940px,94vw)}
+.pc>#pop.u-pop:has(.reg){width:min(940px,calc(94vw / var(--z, 1)))}
 .tagl{display:flex;flex-wrap:wrap;gap:3px}
 .tagl span{border:1px solid var(--color-line);padding:1px 6px}
 .pre{white-space:pre-line}
@@ -129,8 +129,8 @@
 /* 撮り方の図は、右の列の空いた高さに合わせて大きさを変える。下の部品が画面の外へ出ないようにする */
 /* 左が長くなっても、右の列は1画面の高さのまま（開始のボタンが下へ逃げない） */
 /* 読み取るボタンは欄の下に固定し、入り切らないときは、その上の .side-in だけを送る。上の帯の高さは低い画面で 2px 高い */
-.side{align-self:start;position:sticky;top:10px;height:calc(100vh - 56px);min-height:0}
-@media(max-height:859px){.side{height:calc(100vh - 58px)}}
+.side{align-self:start;position:sticky;top:10px;height:calc(calc(100vh / var(--z, 1)) - 56px);min-height:0}
+@media(max-height:859px){.side{height:calc(calc(100vh / var(--z, 1)) - 58px)}}
 .side-in{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
 .side-in>*{flex-shrink:0}
 .side>.run{flex:none}

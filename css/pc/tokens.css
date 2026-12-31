@@ -52,7 +52,7 @@
 	--base-focus-outline:2px; /* キーボードで選んだ枠の枠の太さ */
 	--base-focus-outline-offset:1px; /* キーボードで選んだ枠の枠の離れ */
 	--base-frame-cols:56px; /* 画面全体の列の幅 */
-	--base-frame-h:100vh; /* 画面全体の高さ */
+	--base-frame-h:calc(100vh / var(--z, 1)); /* 画面全体の高さ */
 	--base-frame-min-w:1180px; /* 画面全体の最小の幅 */
 	--base-main-rows-1:38px; /* 画面の段組みと方眼の段の高さ（1つめ） */
 	--base-main-rows-2:70px; /* 画面の段組みと方眼の段の高さ（2つめ） */
@@ -633,7 +633,7 @@
 	--shadow-pop:0 6px 24px rgba(40,30,10,.22); /* 小窓・知らせの影 */
 	--pop-border:1.5px; /* 小窓の線の太さ */
 	--pop-w:330px; /* 小窓の幅 */
-	--pop-max-h:72vh; /* 小窓の最大の高さ */
+	--pop-max-h:calc(72vh / var(--z, 1)); /* 小窓の最大の高さ */
 	--pop-pad-y:10px; /* 小窓の余白（上下） */
 	--pop-pad-x:12px; /* 小窓の余白（左右） */
 	--pop-title-margin:6px; /* 小窓の見出しの外の余白 */
@@ -659,8 +659,8 @@
 	/* ## 大きい表の窓 */
 	--dialog-shade-bg:rgba(20,14,4,.5); /* 大きい表の背景の背景 */
 	--dialog-border:2px; /* 大きい表の窓の線の太さ */
-	--dialog-h:88vh; /* 大きい表の窓の高さ */
-	--dialog-max-w-1:100vw; /* 大きい表の窓の最大の幅（1つめ） */
+	--dialog-h:calc(88vh / var(--z, 1)); /* 大きい表の窓の高さ */
+	--dialog-max-w-1:calc(100vw / var(--z, 1)); /* 大きい表の窓の最大の幅（1つめ） */
 	--dialog-max-w-2:100px; /* 大きい表の窓の最大の幅（2つめ） */
 	/* ## 親の表 */
 	--heat-size:11px; /* 親の表の字の大きさ */

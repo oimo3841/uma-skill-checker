@@ -35,18 +35,18 @@
 		}
 		/** 行や欄の横（読んでいる一覧を隠さない所）に置く。横に空きが無ければ、名前の下か上 */
 		function place(from) {
-			const n = from.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, pan = from.closest(BOX), row = (from.closest('.u-row') || from).getBoundingClientRect();
-			const side = pan ? pan.getBoundingClientRect() : row, lf = side.left - w - 6, rt = side.right + 6, okL = lf >= 60, okR = rt + w <= innerWidth - 8;
+			const n = UmaPc.rect(from), w = el.offsetWidth, h = el.offsetHeight, pan = from.closest(BOX), row = UmaPc.rect((from.closest('.u-row') || from));
+			const side = pan ? UmaPc.rect(pan) : row, lf = side.left - w - 6, rt = side.right + 6, okL = lf >= 60, okR = rt + w <= UmaPc.vw() - 8;
 			if ((okL || okR) && !from.dataset.tip) {
-				const top = pan ? 8 : Math.max(8, ...[...T.root.querySelectorAll('#us-board .efc')].map((x) => x.getBoundingClientRect().bottom + 2));
-				el.style.left = (okL && (pan || !okR || row.left > innerWidth / 2) ? lf : rt) + 'px';
-				el.style.top = Math.max(top, Math.min(innerHeight - h - 8, n.top + n.height / 2 - h / 2)) + 'px';
+				const top = pan ? 8 : Math.max(8, ...[...T.root.querySelectorAll('#us-board .efc')].map((x) => UmaPc.rect(x).bottom + 2));
+				el.style.left = (okL && (pan || !okR || row.left > UmaPc.vw() / 2) ? lf : rt) + 'px';
+				el.style.top = Math.max(top, Math.min(UmaPc.vh() - h - 8, n.top + n.height / 2 - h / 2)) + 'px';
 				return;
 			}
-			el.style.left = Math.max(8, Math.min(n.left, innerWidth - w - 8)) + 'px';
-			el.style.top = Math.max(8, n.bottom + 6 + h <= innerHeight - 8 ? n.bottom + 6 : n.top - 6 - h) + 'px';
+			el.style.left = Math.max(8, Math.min(n.left, UmaPc.vw() - w - 8)) + 'px';
+			el.style.top = Math.max(8, n.bottom + 6 + h <= UmaPc.vh() - 8 ? n.bottom + 6 : n.top - 6 - h) + 'px';
 		}
-		const at = (e) => e.clientX + ',' + e.clientY;
+		const at = (e) => UmaPc.px(e.clientX) + ',' + UmaPc.px(e.clientY);
 		root.addEventListener('pointerover', (e) => {
 			if (e.pointerType === 'touch') return;
 			const m = e.target.closest('[data-sk],[data-tip]');

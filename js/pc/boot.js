@@ -41,6 +41,9 @@
 		return loaded.get(path);
 	}
 
+	const NARROW = 1200;
+	/** 縮めても字を読める窓か。outerWidth は拡大の影響を受けない窓の幅。受けるブラウザもあるので、画面の点の数でも見る */
+	const roomy = () => innerWidth >= NARROW || (innerWidth >= 720 && 'currentCSSZoom' in Element.prototype && (outerWidth >= 1020 || innerWidth * devicePixelRatio >= 1400));
 	const shells = {};   // 枠。{ pc, sp }。js/pc/shell.js と js/sp/shell.js が入れる
 	let active = '';     // 出ている（出しかけている）枠の名前
 	const UmaPc = window.UmaPc = {
@@ -61,6 +64,16 @@
 		},
 		loadJs: loadJs,
 		url: ver,
+		/* 窓が NARROW より狭い PC（拡大しているとき）は、PC版の枠を NARROW の幅で組み、縮めて出す（css の zoom）。getBoundingClientRect と clientX は縮めたあとの値、
+		 * style に書く px は縮める前の値なので、枠の中の場所は必ず rect・px・vw・vh で測る（縮めていないときは、もとの値のまま） */
+		z: 1,
+		rect: function (el) {
+			const r = el.getBoundingClientRect(), z = UmaPc.z;
+			return z === 1 ? r : new DOMRect(r.x / z, r.y / z, r.width / z, r.height / z);
+		},
+		px: function (v) { return v / UmaPc.z; },
+		vw: function () { return root.clientWidth / UmaPc.z; },
+		vh: function () { return window.innerHeight / UmaPc.z; },
 		/** いまの画面。'pc'・'sp'・''（前の画面） */
 		form: function () { return root.getAttribute('data-ui') || ''; },
 		/** 新しい画面の枠が、前の画面を隠しているか */
@@ -68,6 +81,7 @@
 		/** 'new' か 'old' に切り替えて、この端末に覚える。止めているあいだは何もしない。つまみがすべり終わってから画面が替わる */
 		choose: function (ui) {
 			if (UmaPc.switchLocked) return Promise.resolve();
+			if (ui === 'new' && E.form() === 'pc' && !roomy()) { tell('窓を広げるか、拡大率を下げると使えます。'); return Promise.resolve(); }
 			E.save(ui);
 			goal = ui;
 			const now = slid = still() ? Promise.resolve() : new Promise((ok) => setTimeout(ok, SLIDE + 30));   // 最後の1コマまで見せる
@@ -145,13 +159,32 @@
 		return w;
 	}
 	let sw = null, bar = -1, styled = false;
-	window.addEventListener('resize', () => { if (barWidth() !== bar) syncSwitch(); });
+	/** 縮める率を決める */
+	function fitZoom() {
+		const z = E.form() === 'pc' && innerWidth < NARROW ? innerWidth / NARROW : 1;
+		if (z === UmaPc.z) return false;
+		UmaPc.z = z;
+		if (shells.pc && shells.pc.syncZoom) shells.pc.syncZoom();
+		return true;
+	}
+	fitZoom();
+	window.addEventListener('resize', () => { if (fitZoom() || barWidth() !== bar) syncSwitch(); });
+	/** 前の画面のまま、つまみの下に短く知らせる */
+	let telling = 0;
+	function tell(text) {
+		const box = sw.shadowRoot.querySelector('.pc');
+		let t = box.querySelector('.u-switch-note');
+		if (!t) { t = document.createElement('div'); t.className = 'u-switch-note'; t.setAttribute('role', 'status'); box.appendChild(t); }
+		t.textContent = text;
+		clearTimeout(telling);
+		telling = setTimeout(() => t.remove(), 4000);
+	}
 	function syncSwitch() {
 		bar = barWidth();
 		const gap = Math.max(10, bar + 4);   // PC版：窓の右端からの間
 		root.style.setProperty('--switch-shift', gap - 10 + 'px');
 		root.style.setProperty('--bar-w', bar + 'px');
-		const form = E.form(), top = form === 'sp' && !!FILES.sp && !UmaPc.isActive();
+		const form = E.form(), row = (form === 'sp' && !!FILES.sp) || (form === 'pc' && UmaPc.z < 1 && PAGE !== 'deck'), top = row && !UmaPc.isActive();
 		const show = form === 'pc' || top;
 		// スマホ版の新しい画面では使わないが、前の画面へ替えた瞬間に形ができているよう、先に作っておく
 		if (form && !sw && document.body) {
@@ -179,12 +212,11 @@
 		syncKnobs();
 		if (!sw) return;
 		// 置き直すと中の CSS を読み直して一瞬くずれるので、動かすのは PC版とスマホ版の幅が替わったときだけ
-		const head = form === 'sp' && !!FILES.sp;
-		if (head !== (document.body.firstElementChild === sw)) document.body[head ? 'prepend' : 'append'](sw);
+		if (row !== (document.body.firstElementChild === sw)) document.body[row ? 'prepend' : 'append'](sw);
 		// 今の画面では小窓・引き出しより下、新しい画面では枠より上
 		// 100vw はバーを含み、100% は含まない。差を引くと、バーが出ていても窓の端から同じ間になる。スマホ版の場所は css/sp/base.css の .sp-hd と同じ
-		sw.style.cssText = top ? 'all:initial;display:block;height:38px' :
-			'all:initial;position:fixed;right:calc(' + gap + 'px + 100% - 100vw);top:6px;z-index:' + (UmaPc.isActive() ? '2147483001' : '30') + ';display:' + (show ? 'block' : 'none');
+		sw.style.cssText = top ? 'all:initial;display:block;height:38px' + (form === 'pc' ? ';position:relative;z-index:46' : '') :
+			'all:initial;' + (UmaPc.isActive() && UmaPc.z < 1 ? 'zoom:' + UmaPc.z + ';' : '') + 'position:fixed;right:calc(' + gap + 'px + 100% - 100vw / ' + (UmaPc.isActive() ? UmaPc.z : 1) + ');top:6px;z-index:' + (UmaPc.isActive() ? '2147483001' : '30') + ';display:' + (show ? 'block' : 'none');
 		if (!styled) sw.style.visibility = 'hidden';   // CSS が届く前の形を見せない
 		sw.shadowRoot.querySelector('.pc').style.cssText = top ? 'position:absolute;top:8px;right:calc(max(6px, env(safe-area-inset-right)) + ' + bar + 'px + 100% - 100vw)' : '';
 		const b = sw.shadowRoot.querySelector('button');

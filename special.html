@@ -11,11 +11,11 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	<!-- 画面の色（ライト／ダーク）。CSS より先に、同期で読む（<html> の data-theme を本文の描画より前に付けるため。中身は js/theme.js の冒頭） -->
 	<script src="js/theme.js?v=2026-12-29a"></script>
-	<!-- PC の新しい画面を出すか。off＝全員が今の画面・opt-in＝ボタンを押した人だけ・on＝はじめから新しい画面（どれも幅 1200px 以上だけ）。3ページで同じ値にする -->
+	<!-- PC の新しい画面を出すか。off＝全員が今の画面・opt-in＝ボタンを押した人だけ・on＝はじめから新しい画面（どれも PC だけ）。3ページで同じ値にする -->
 	<meta name="uma-pc-ui" content="opt-in" />
 	<meta name="uma-sp-ui" content="off" />
 	<script id="uma-pc-entry">
-		/* 新しい画面の入口。1200px 以上は PC版（js/pc/。印は uma-pc-ui）、1199px 以下はスマホ版（js/sp/。印は uma-sp-ui）。印が off の幅では何も読まず、何も変えない。
+		/* 新しい画面の入口。1200px 以上と、マウスで使う PC は PC版（js/pc/。印は uma-pc-ui。1199px 以下は縮めて出す）、ほかはスマホ版（js/sp/。印は uma-sp-ui）。印が off の幅では何も読まず、何も変えない。
 		   選んだ画面は uma-tools-ui（new・old）に覚える（幅によらず共通の鍵）。使い方は js/pc/README.md。
 		   3ページで同じ文にする（違うのは page だけ）。Deck は、この文を変えたら CSP の sha256 も直す（tests/pc/ が見る） */
 		(function () {
@@ -28,8 +28,10 @@
 				return m === 'on' || m === 'opt-in' ? m : '';
 			}
 			var mark = { pc: markOf('pc'), sp: markOf('sp') };
+			// マウスで使う PC か。拡大していると幅が 1199px 以下になるので、幅だけでは決めない。スマホとタブレットは入れない
+			var mouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) && read('localStorage', 'uma-sp:trial') !== 'on';
 			if ((!mark.pc && !mark.sp) || read('sessionStorage', 'uma-pc:failed')) return;
-			function here() { return mq.matches ? 'pc' : 'sp'; }
+			function here() { return mq.matches || mouse ? 'pc' : 'sp'; }
 			var E = window.UMA_PC_ENTRY = {
 				page: 'special',
 				// いまの幅で出せる新しい画面。'pc'・'sp'・''（出せない）
@@ -75,7 +77,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-01a';
+				js.src = 'js/pc/boot.js?v=2027-01-01b';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -184,7 +186,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-31c"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-01b"></script>
+	<script src="js/update-log.js?v=2027-01-01c"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-31e"></script>

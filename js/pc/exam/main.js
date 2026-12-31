@@ -168,7 +168,7 @@
 			/* 右の欄と画を、送らずに見える高さに収める */
 			function fit(hasOut) {
 				const fits = () => sideIn.scrollHeight <= sideIn.clientHeight + 1;
-				const low = !cam && hasOut && window.innerHeight < 700;
+				const low = !cam && hasOut && UmaPc.vh() < 700;
 				mini.hidden = !low;
 				if (low) {
 					const sum = model.summary();
@@ -180,8 +180,8 @@
 				if (hasOut) side.classList.add('c1');
 				for (const c of ['c1', 'c2', 'c3']) { if (fits()) break; side.classList.add(c); }
 				listFrame.querySelectorAll('slot').forEach((sl) => sl.assignedElements().forEach((el) => el.querySelectorAll('.video-result img').forEach((img) => {
-					const top = img.getBoundingClientRect().top;
-					img.style.maxHeight = hasOut && top > 0 ? Math.max(180, window.innerHeight - top - 48) + 'px' : '';   // 48 は画の下の余白の合計。小さくすると画面が下へはみ出す
+					const top = UmaPc.rect(img).top;
+					img.style.maxHeight = hasOut && top > 0 ? Math.max(180, UmaPc.vh() - top - 48) + 'px' : '';   // 48 は画の下の余白の合計。小さくすると画面が下へはみ出す
 				})));
 			}
 

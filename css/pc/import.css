@@ -83,7 +83,7 @@
 
 /* 大きく開いた画。左の帯は残す */
 .view{position:fixed;left:56px;top:0;right:0;bottom:0;z-index:30;background:var(--overlay-bg);backdrop-filter:blur(7px);display:grid;place-items:center}
-.vw{width:min(1400px,92%);height:92vh;display:flex;flex-direction:column;border:2px solid var(--color-ink);background-color:var(--color-page);background-image:var(--paper-image);background-size:var(--grid-size) var(--grid-size)}
+.vw{width:min(1400px,92%);height:calc(92vh / var(--z, 1));display:flex;flex-direction:column;border:2px solid var(--color-ink);background-color:var(--color-page);background-image:var(--paper-image);background-size:var(--grid-size) var(--grid-size)}
 .vw>.ah{padding:8px 12px;border-bottom:2px solid var(--color-ink);background:var(--color-head);color:var(--color-head-ink)}
 .vw>.ah .u-btn,.vw>.ah .u-seg button:not([aria-pressed="true"]):not(.on){color:var(--color-ink)}
 .vw>.ah .sp{flex:1}

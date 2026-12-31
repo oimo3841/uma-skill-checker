@@ -264,14 +264,14 @@
 			last = key;
 			const act = T.root.activeElement, wasQ = act && act.id === 'us-q', at = wasQ ? act.selectionStart : 0;
 			el.innerHTML = frame(o, V.zoneOf(p), p);
-			const ti = el.querySelector('.u-panelhead h2 span:last-child'), hw = ti && ti.parentElement.getBoundingClientRect().right - ti.getBoundingClientRect().left;
+			const ti = el.querySelector('.u-panelhead h2 span:last-child'), hw = ti && UmaPc.rect(ti.parentElement).right - UmaPc.rect(ti).left;
 			if (T.U.side && ti) { ti.style.cssText = 'display:inline-block;flex:none;transform-origin:0 50%'; T.View.squeeze(ti, hw, .72); }
 			bindPaste(el);
 			N.list();
 			const body = el.querySelector('.u-panelbody'), to = p.to && [...body.querySelectorAll('[data-ev]')].find((x) => (p.to.k ? x.dataset.ev === p.to.k : x.dataset.m === p.to.m));
 			if (to) {
 				// 後ろのほうの見出しも一番上まで送れるように、足りない分だけ下を空ける（描き直しても位置が動かない）
-				const top = to.getBoundingClientRect().top - body.getBoundingClientRect().top, lack = Math.ceil(top + body.clientHeight - body.scrollHeight);
+				const top = UmaPc.rect(to).top - UmaPc.rect(body).top, lack = Math.ceil(top + body.clientHeight - body.scrollHeight);
 				if (lack > 0) body.insertAdjacentHTML('beforeend', `<div style="height:${lack}px"></div>`);
 				body.scrollTop = p.went ? keep : top;
 				if (!p.went && p.to.focus) to.querySelector('button').focus({ preventScroll: true });

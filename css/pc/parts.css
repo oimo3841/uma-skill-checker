@@ -75,7 +75,7 @@ select.u-input{padding:0 var(--input-select-pad)}
 input[type=radio],input[type=checkbox]{accent-color:var(--color-selected)}
 /* 選ぶ欄を開いた一覧（js/pc/select.js） */
 .u-list-back{position:fixed;inset:0;z-index:59}
-.u-list{position:fixed;z-index:60;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;overflow:auto;overscroll-behavior:contain;padding:4px;border:2px solid var(--color-ink);box-shadow:var(--shadow-pop);color:var(--color-ink);outline:none;max-width:calc(100vw - 16px)}
+.u-list{position:fixed;z-index:60;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;overflow:auto;overscroll-behavior:contain;padding:4px;border:2px solid var(--color-ink);box-shadow:var(--shadow-pop);color:var(--color-ink);outline:none;max-width:calc(calc(100vw / var(--z, 1)) - 16px)}
 .u-list>[role=option]{flex:none;display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 12px 2px 8px;border:1px solid var(--color-line);font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer}
 .u-list>[role=option]::before{content:'';flex:none;box-sizing:border-box;width:var(--choice-radio-w);height:var(--choice-radio-h);border:var(--choice-radio-border) solid var(--color-subink);border-radius:50%}
 .u-list>[aria-selected=true]{background:var(--color-band)}
@@ -119,9 +119,9 @@ input[type=radio],input[type=checkbox]{accent-color:var(--color-selected)}
 
 /* ===== 小窓の枠（shell.js の openPop） ===== */
 /* 小窓が開いているあいだは、知らせを小窓の上に空いている所へ出す（小窓の高さは、その分を空けてある） */
-.pop-open .u-toast{left:50%;top:6px;bottom:auto;transform:translateX(-50%);max-width:calc(100vw - 16px)}
+.pop-open .u-toast{left:50%;top:6px;bottom:auto;transform:translateX(-50%);max-width:calc(calc(100vw / var(--z, 1)) - 16px)}
 .pc-ov{position:fixed;inset:0;z-index:49;background:var(--overlay-bg)}
-.pc>#pop.u-pop{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 96px);padding:0;display:flex;flex-direction:column;overflow:hidden}
+.pc>#pop.u-pop{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(calc(100vw / var(--z, 1)) - 48px));max-height:calc(calc(100vh / var(--z, 1)) - 96px);padding:0;display:flex;flex-direction:column;overflow:hidden}
 /* 部品のすぐ下に開く小窓（場所と幅は js/pc/shell.js） */
 .pc>#pop.u-pop.drop{transform:none}
 .pc>#ov.pc-ov.clear{background:transparent}
@@ -179,3 +179,6 @@ input[type=radio],input[type=checkbox]{accent-color:var(--color-selected)}
 .pc[data-tool] .u-topbar select option{color:var(--tm-option-ink);background:var(--tm-option-bg)}
 /* 上の段の切り替えの、選んだ所：黄色の下線・白い字・沈んだ地 */
 .pc[data-tool]:not(.sp) :is(.u-topbar,.u-ptbar) .u-seg button[aria-pressed=true]{background:var(--tm-seg-on-bg);color:var(--tm-seg-on-ink);box-shadow:inset 0 -3px 0 var(--tm-on)}
+
+/* 前の画面のつまみの下に出す知らせ（js/pc/boot.js の tell） */
+.u-switch-note{position:absolute;top:calc(100% + 6px);right:0;padding:6px 10px;border:1px solid var(--color-ink);background:var(--color-surface);color:var(--color-ink);font-size:13px;line-height:1.5;white-space:nowrap}

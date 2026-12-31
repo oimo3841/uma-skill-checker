@@ -24,7 +24,7 @@
 				box.scrollTop = sc || 0;
 				// いま選んでいる物が見える位置まで送る
 				const on = !sc && view.shown && box.querySelector(view.shown);
-				if (on) box.scrollTop = Math.max(0, on.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 8);
+				if (on) box.scrollTop = Math.max(0, UmaPc.rect(on).bottom - UmaPc.rect(box).bottom + 8);
 			}, () => { if (!switching) { stack = []; cur = null; } }, view.under && !stack.length ? { anchor: T.top.querySelector('[data-a="' + view.under + '"]'), width: view.width } : null);
 			switching = false;
 		}
