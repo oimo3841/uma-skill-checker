@@ -74,9 +74,14 @@
 
 /* ===== 番号と注意の印 ===== */
 :where(.us) .u-typebadge{display:inline-flex;align-items:center;justify-content:center;min-width:var(--badge-min-w);height:var(--badge-h);font-size:var(--badge-size);font-weight:var(--badge-weight);line-height:var(--badge-leading);background:var(--tb);color:var(--tt);border:var(--badge-border) solid var(--tl);flex:none}
-:where(.us) .bang{position:absolute;right:2px;top:2px;width:var(--badge-bang-w);height:var(--badge-bang-h);background:var(--color-short);color:var(--badge-bang-color);font-weight:var(--badge-bang-weight);font-size:var(--badge-bang-size);line-height:var(--badge-bang-leading);text-align:center;border-radius:50%;outline:2px solid var(--color-surface)}
-.dark :where(.us) .bang{color:var(--badge-bang-dark-color)}
-:where(.us) .u-card:has(.bang){border:2px solid var(--color-short);background:var(--card-warn-bg)}
+/* 赤い印（未選択・確認が必要）は、どこでも同じ大きさ。押せる所は 28px 四方 */
+.us :is(.bang i,.pk-b){display:inline-block;flex:none;box-sizing:border-box;min-width:var(--badge-bang-w);height:var(--badge-bang-h);padding:0 3px;border:0;border-radius:calc(var(--badge-bang-h)/2);background:var(--color-short);color:var(--badge-bang-color);font-style:normal;font-weight:var(--badge-bang-weight);font-size:var(--badge-bang-size);line-height:var(--badge-bang-leading);text-align:center}
+.dark .us :is(.bang i,.pk-b),.dark.us :is(.bang i,.pk-b){color:var(--badge-bang-dark-color)}
+.us .cw{position:relative;display:flex;min-width:0}
+.us .bang{position:absolute;right:0;top:0;display:flex;justify-content:flex-end;align-items:flex-start;min-width:28px;height:28px;padding:6px 4px 0 0;border:0;background:none;cursor:pointer}
+.us .pkb button.pk-b{position:relative;display:block;width:auto;padding:0 3px;border:0;cursor:pointer}
+.us button.pk-b::after{content:"";position:absolute;inset:-6px}
+.us .bang:hover i,.us button.pk-b:hover{box-shadow:0 0 0 2px var(--color-ink)}
 :where(.us) .k0{--tb:var(--type0-bg);--tl:var(--type0-line);--tt:var(--type0-ink)}
 :where(.us) .k1{--tb:var(--type1-bg);--tl:var(--type1-line);--tt:var(--type1-ink)}
 :where(.us) .k2{--tb:var(--type2-bg);--tl:var(--type2-line);--tt:var(--type2-ink)}
@@ -813,7 +818,6 @@
 
 /* ===== 未選択の一覧・進化・条件で検索 ===== */
 .us .pk-go{align-self:flex-start;color:var(--color-short);border-color:var(--color-short);font-weight:800;height:17px;padding:0 6px;font-size:11px;line-height:15px;background:var(--color-surface)}
-.us .bang{width:auto;min-width:var(--badge-bang-h);padding:0 3px}
 .us .pkb h4{gap:6px;min-height:26px;align-items:center;background:var(--zh)}
 .us .pk-w{display:inline-flex;align-items:center;gap:4px;flex:none}.us .pk-w svg,.us .pk-w img{width:16px;height:16px}.us .pk-w b{font-size:12px}
 .us .pk-e{flex:1;min-width:0;font-size:11px;font-weight:600;color:var(--color-subink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.us .pk-e small{font-size:11px}
@@ -828,7 +832,6 @@
 .us .shut button{border-top:0;flex-wrap:nowrap;min-height:32px}.us .shut .pk-h{display:flex;gap:6px;align-items:center;min-width:0;flex:1}.us .shut>button>svg{width:14px;height:14px;flex:none}
 .us .pk-r{flex:1;min-width:0;display:flex;gap:4px;align-items:center;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.us .pk-r svg{width:14px;height:14px;flex:none}
 .us .pk-n{font-style:normal;font-size:10.5px;color:var(--color-subink);flex:none;width:8px}.us .pk-a{font-size:10px;font-weight:700;border:1px solid var(--color-line);background:var(--color-surface);padding:0 4px;line-height:15px;flex:none}
-.us .pk-b{display:inline-block;width:14px;height:14px;background:var(--color-short);color:var(--color-surface);border-radius:50%;font-size:10px;line-height:14px;text-align:center;font-weight:800;margin-left:3px;flex:none}
 .us .pk .ng{font-style:normal;color:var(--color-short);font-weight:700}.us .pk.offx b{color:var(--color-subink);font-weight:400}
 .us .cf-t{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:6px 0;border:1px solid var(--color-line);background:var(--color-surface)}.us .cf-t button{height:26px;font-size:11.5px;font-weight:600;border-right:1px solid var(--color-hairline);border-bottom:1px solid var(--color-hairline);white-space:nowrap}.us .cf-t button.on{background:var(--color-selected);color:var(--color-selected-ink)}.us .cf-t b{display:inline-block;min-width:14px;margin-left:3px;background:var(--color-short);color:var(--color-surface);font-size:10px;line-height:14px}
 .us .cf-t button:nth-child(4n){border-right:0}.us .cf-t button:nth-child(n+5){border-bottom:0}.us .cf-t button{text-align:center}
@@ -860,8 +863,6 @@
 /* ===== 弱める所 ===== 段階の見出しの地・未選択のカード・本育成と因子周回の小見出し */
 .us{--phase-head-0:var(--phase-soft-0);--phase-head-1:var(--phase-soft-1);--phase-head-2:var(--phase-soft-2);--phase-head-3:var(--phase-soft-3);--phase-head-any:var(--phase-soft-any);--zone-factor-head:var(--zone-factor-head-soft);--parent-add:var(--color-ink)}
 .us .u-subhead.o{background:none;border-bottom:2px solid var(--color-ink)}
-.us .u-card:has(.bang){border:1px solid var(--color-line);border-top:4px solid var(--tl);background:var(--color-surface)}
-.us .u-card.k0:has(.bang){border-top-width:1px;border-color:var(--color-line)}
 .us .u-card.on,.us .u-card:hover{border-left-color:var(--color-ink);border-right-color:var(--color-ink);border-bottom-color:var(--color-ink)}
 
 /* ===== 行の札：色なしの1種類 ===== */

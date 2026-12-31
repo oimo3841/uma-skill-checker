@@ -92,7 +92,8 @@
 			},
 			/* イベント。選んである選択肢をもう一度押すと、未選択に戻る（自動で選ばれたものは、押すと自分で選んだものになる） */
 			evc(b) { const e = T.D.res.events.find((x) => x.eventKey === b.dataset.k), i = +val(b); R.setEventChoice(b.dataset.k, e && e.chosen === i && !e.auto ? null : i, { undo: true }); },
-			pick() { hide(); T.open({ t: 'pick' }); }, pkopen(b) { U.panel.open.add(b.dataset.k); T.Panel.draw(); },
+			/* 「未選択」の一覧。印から開いたときは、そのカード（data-m）・そのイベント（data-k）が一番上に来る所まで送る */
+			pick(b, e) { hide(); const d = b.dataset; T.open({ t: 'pick', to: d.k || d.m ? { k: d.k, m: d.m, focus: e.detail === 0 } : null }); }, pkopen(b) { U.panel.open.add(b.dataset.k); T.Panel.draw(); },
 			pkset(b) {
 				const p = U.panel, k = b.dataset.k, x = p.all.find((q) => q.key === k), was = b.getAttribute('aria-checked') === 'true';
 				p.open.delete(k);
@@ -195,7 +196,7 @@
 		async mount(ctx) {
 			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/rank.js', 'js/pc/umastar/shots.js', 'js/pc/umastar/tip.js', 'js/pc/umastar/outside.js', 'js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/import/howto.js', 'js/pc/exam/solo.js', 'js/pc/umastar/names.js', 'js/pc/umastar/capture.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell, W = V();
-			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, top: ctx.top, body: ctx.body, root: sh.root, $: (q) => ctx.body.querySelector(q), $$: (q) => [...ctx.body.querySelectorAll(q)] });
+			Object.assign(T, { toPick: true, core: core, X: X, bridge: ctx.bridge, top: ctx.top, body: ctx.body, root: sh.root, $: (q) => ctx.body.querySelector(q), $$: (q) => [...ctx.body.querySelectorAll(q)] });
 			ctx.top.classList.add('us');
 			ctx.body.classList.add('us');
 			ctx.body.dataset.uma = W.LOOK.uma;
