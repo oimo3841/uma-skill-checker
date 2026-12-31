@@ -877,7 +877,7 @@
 		const sent = !isExam() && S.doc.builds.sets[curKey()];
 		$('#supBtn').hidden = !isExam() && !sent; $('#supBtn').setAttribute('aria-pressed', supOn() ? 'true' : 'false');
 		if (!$('#supBtn').hidden) $('#supBtn').innerHTML = '<span>サポカ</span><span>編成</span>' + B().dots(sent ? sent.own : (S.doc.builds.exam || {}).cards) + B().dots(sent ? sent.fac : supOn() ? supOn().cards : []);
-		if (!$('#supBtn').hidden && (sent || S.doc.builds.exam || supOn()) && !window.DeckAlphaSupport.list()) window.DeckAlphaSupport.load().then(() => renderDock(), () => {});
+		if (!$('#supBtn').hidden && (sent || S.doc.builds.exam || supOn()) && !window.DeckAlphaSupport.list().length) window.DeckAlphaSupport.load().then(() => renderDock(), () => {});
 		$('#lgSup').hidden = !supOn();
 		$('#onlyMiss').setAttribute('aria-pressed', S.onlyMiss ? 'true' : 'false'); $('#sixCols').setAttribute('aria-pressed', S.six && both ? 'true' : 'false');
 		$('#recB').innerHTML = '<span>親' + recFor() + 'の</span><span>おすすめ</span>';

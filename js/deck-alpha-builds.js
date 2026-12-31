@@ -125,7 +125,7 @@
 	let dataAsked = false;
 	/** サポカの名前に要るデータ。読めていなければ読み始めて、false */
 	function ready(h) {
-		if (S().list()) return true;
+		if (S().list().length) return true;
 		if (!dataAsked) { dataAsked = true; S().load().then(() => h.redraw(), () => { dataAsked = false; h.toast('データを読み込めませんでした'); }); }
 		return false;
 	}
@@ -148,7 +148,7 @@
 		const view = h.view, edit = !view;
 		if (needsData(h) && !ready(h)) return '<div class="mk2 wait">読み込み中…</div>';
 		const o = view ? { uma: view.uma, cards: six(view.own) } : h.exam() || emptyOwn();
-		const list = S().list() ? (id) => (id ? S().card(id) : null) : () => null;
+		const list = (id) => (id ? S().card(id) : null);
 		const want = edit ? h.rows() : [];
 		const cnt = edit && res ? counts(res, want) : { uma: 0, each: [0, 0, 0, 0, 0, 0], total: 0 };
 		const fac = view ? six(view.fac) : six(h.fac());
@@ -163,7 +163,7 @@
 	}
 	/** スマホの下の帯のボタンに出す、2段ぶんの色の点 */
 	function dots(cards) {
-		return '<span class="mkd">' + six(cards).map((id) => { const c = id && S().list() && S().card(id); return c ? '<i class="t' + c.typeOrder + '"></i>' : id ? '<i></i>' : '<i class="e"></i>'; }).join('') + '</span>';
+		return '<span class="mkd">' + six(cards).map((id) => { const c = id && S().card(id); return c ? '<i class="t' + c.typeOrder + '"></i>' : id ? '<i></i>' : '<i class="e"></i>'; }).join('') + '</span>';
 	}
 
 	/* ---------- 小窓 ---------- */
@@ -227,7 +227,7 @@
 
 	/** イベントの選択肢の欄。events は計算の結果の events のうち、この枠のもの */
 	function eventsHtml(events) {
-		return events.map((e) => '<fieldset class="mkev"' + (e.pending ? ' data-pending' : '') + '><legend>' + esc(e.eventName || e.name || 'イベント') + (e.pending ? ' <b>未選択</b>' : '') + '</legend>' +
+		return events.map((e) => '<fieldset class="mkev"' + (e.pending ? ' data-pending' : '') + '><legend>' + esc(X.eventTitle(e)) + (e.pending ? ' <b>未選択</b>' : '') + '</legend>' +
 			e.choices.map((c) => '<button type="button" class="mkp" data-ev="' + esc(e.eventKey) + '" data-c="' + c.index + '" aria-pressed="' + (e.chosen === c.index) + '"><span><small>' + (c.label ? esc(c.label) : '選択肢' + (c.index + 1)) + '</small><b>' + (c.skills.map((s) => skillName(s.skillId)).join('、') || 'なし') + '</b></span></button>').join('') + '</fieldset>').join('');
 	}
 	function bindEvents(h, box) {
