@@ -1,8 +1,8 @@
 {
-	"dataVersion": "2026-12-28b",
+	"dataVersion": "2027-01-01b",
 	"category": "trainingUmamusume",
-	"nextSerial": "uma-0279",
-	"note": "育成ウマ娘（勝負服ごと）。initialSkills は★ごとの初期スキルで、minStar が現在の★以下の行のうち minStar が最大のものを使う（各行はその★での全部であって、前の行との差分ではない）。awakeningSkills は覚醒レベルごと。スキルの参照は skillId が本体で、name は照合のための控え（表示には使わない）。skillId はマスター（uma-skill-deck-skills.json）か拡張スキル（extended-skills.json）のどちらかの id。dataStatus は done（確かめて載せた）／none（無いと確かめた）／pending（未確認）。更新は「既存の行は id を引き継いで中身を直す」「新しいものは末尾に足して nextSerial を1つ進める」の2つだけで、既存の行は消さない。形は npm run check:catalog が確かめる。releaseOrder は実装の順の番号（整数）で、1 がいちばん古く、新しいほど大きい（重複・欠番なし）。同じお知らせで2人が実装されたときは、お知らせで先に書かれている方が大きい番号。新しい衣装は、公式のお知らせのガチャの告知の日付の順で、今の最大の次から続ける。実装日（日付）は持たない。",
+	"nextSerial": "uma-0280",
+	"note": "育成ウマ娘（勝負服ごと）。initialSkills は★ごとの初期スキルで、minStar が現在の★以下の行のうち minStar が最大のものを使う（各行はその★での全部であって、前の行との差分ではない）。awakeningSkills は覚醒レベルごと。スキルの参照は skillId が本体で、name は照合のための控え（表示には使わない）。skillId はマスター（uma-skill-deck-skills.json）か拡張スキル（extended-skills.json）のどちらかの id。dataStatus は done（確かめて載せた）／none（無いと確かめた）／pending（未確認）／partial（覚醒の一部の Lv だけ確かめた）。更新は「既存の行は id を引き継いで中身を直す」「新しいものは末尾に足して nextSerial を1つ進める」の2つだけで、既存の行は消さない。形は npm run check:catalog が確かめる。releaseOrder は実装の順の番号（整数）で、1 がいちばん古く、新しいほど大きい（重複・欠番なし）。同じお知らせで2人が実装されたときは、お知らせで先に書かれている方が大きい番号。新しい衣装は、公式のお知らせのガチャの告知の日付の順で、今の最大の次から続ける。実装日（日付）は持たない。",
 	"entries": [
 		{
 			"id": "uma-0001",
@@ -21733,6 +21733,48 @@
 				"awakening": "done"
 			},
 			"releaseOrder": 277
+		},
+		{
+			"id": "uma-0279",
+			"title": "Radiant Hero",
+			"charaName": "モーリス",
+			"initialStar": 3,
+			"initialSkills": [
+				{
+					"minStar": 3,
+					"skills": [
+						{
+							"skillId": "ex-1751",
+							"name": "一心一意"
+						}
+					]
+				}
+			],
+			"awakeningSkills": [
+				{
+					"level": 3,
+					"skills": [
+						{
+							"skillId": "ex-1749",
+							"name": "躍進の萌芽"
+						}
+					]
+				},
+				{
+					"level": 5,
+					"skills": [
+						{
+							"skillId": "ex-1750",
+							"name": "積土成山"
+						}
+					]
+				}
+			],
+			"dataStatus": {
+				"initial": "done",
+				"awakening": "partial"
+			},
+			"releaseOrder": 279
 		}
 	]
 }

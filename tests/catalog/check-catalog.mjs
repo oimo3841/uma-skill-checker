@@ -216,6 +216,9 @@ const DATA_STATUS_KEYS = {
 };
 
 const STATUS_VALUES = ['done', 'none', 'pending'];
+// 覚醒だけが持てる値。partial＝分かったレベルだけを載せた（中身が必ずあり、AWAKENING_FULL_LEVELS がそろったら done にする）
+const AWAKENING_STATUS_VALUES = STATUS_VALUES.concat('partial');
+const AWAKENING_FULL_LEVELS = [0, 2, 3, 4, 5];
 // done（確かめた）／none（無いと確かめた）／seeded（シートから取り込んだまま。C-102）
 const EVENT_STATUS_VALUES = ['done', 'none', 'seeded'];
 // 共通イベントだけは pending（まだ分からないと書いた行）も持てる。行が無いのは書き忘れとして扱う（画面の検査 サポカ外(1)）
@@ -505,7 +508,7 @@ docs.trainingUmamusume.entries.forEach((e, i) => {
 	} else badTypes.push(w + ': awakeningSkills は配列');
 	if (checkKeys(e.dataStatus, DATA_STATUS_KEYS.trainingUmamusume, w + '.dataStatus', unknownKeys, missingKeys)) {
 		['initial', 'awakening'].forEach((k) => {
-			if (!STATUS_VALUES.includes(e.dataStatus[k])) badTypes.push(w + '.dataStatus.' + k + ': ' + JSON.stringify(e.dataStatus[k]));
+			if (!(k === 'awakening' ? AWAKENING_STATUS_VALUES : STATUS_VALUES).includes(e.dataStatus[k])) badTypes.push(w + '.dataStatus.' + k + ': ' + JSON.stringify(e.dataStatus[k]));
 		});
 	}
 });
@@ -1499,7 +1502,11 @@ console.log('\n=== 5. ★・覚醒レベル・状態・種類 ===');
 		if (st.initial === 'done' && initialCount === 0) statusProblems.push(w + '.dataStatus.initial: done なのに1件も無い');
 		if (st.initial !== 'done' && rows.length > 0) statusProblems.push(w + '.dataStatus.initial: done でないのに中身がある');
 		if (st.awakening === 'done' && awakeCount === 0) statusProblems.push(w + '.dataStatus.awakening: done なのに1件も無い');
-		if (st.awakening !== 'done' && awakeCount > 0) statusProblems.push(w + '.dataStatus.awakening: done でないのに中身がある');
+		if (st.awakening === 'partial') {
+			const filled = new Set((isArr(e.awakeningSkills) ? e.awakeningSkills : []).filter((r) => isArr(r.skills) && r.skills.length > 0).map((r) => r.level));
+			if (awakeCount === 0) statusProblems.push(w + '.dataStatus.awakening: partial なのに1件も無い');
+			if (AWAKENING_FULL_LEVELS.every((lv) => filled.has(lv))) statusProblems.push(w + '.dataStatus.awakening: 全部のレベルがそろったのに partial のまま（done にする）');
+		} else if (st.awakening !== 'done' && awakeCount > 0) statusProblems.push(w + '.dataStatus.awakening: done でないのに中身がある');
 	});
 
 	docs.supportCard.entries.forEach((e, i) => {
@@ -2318,11 +2325,11 @@ console.log('\n=== 7. 進み具合（情報。検査には影響しない） ===
 	console.log('     シナリオ因子: ' + docs.scenarioFactor.entries.length + '件');
 	console.log('     遺伝子: ' + docs.geneFactor.entries.length + '件');
 
-	const countBy = (list, pick) => STATUS_VALUES.map((v) => v + ' ' + list.filter((e) => pick(e) === v).length).join(' / ');
+	const countBy = (list, pick, values) => (values || STATUS_VALUES).map((v) => v + ' ' + list.filter((e) => pick(e) === v).length).join(' / ');
 	const uma = docs.trainingUmamusume.entries;
 	console.log('     育成ウマ娘: ' + uma.length + '件');
 	console.log('       初期スキル: ' + countBy(uma, (e) => (e.dataStatus || {}).initial));
-	console.log('       覚醒スキル: ' + countBy(uma, (e) => (e.dataStatus || {}).awakening));
+	console.log('       覚醒スキル: ' + countBy(uma, (e) => (e.dataStatus || {}).awakening, AWAKENING_STATUS_VALUES));
 
 	const cards = docs.supportCard.entries;
 	const ev = docs.supportCardEventSkill.entries;

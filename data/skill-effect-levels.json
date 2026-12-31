@@ -1,6 +1,6 @@
 {
 	"category": "skillEffectLevel",
-	"dataVersion": "2026-12-28b",
+	"dataVersion": "2027-01-01b",
 	"stages": [
 		{
 			"key": "ほんのちょっと",
@@ -9258,6 +9258,36 @@
 			"skillId": "ex-1748",
 			"name": "燎原に舞う白鳥",
 			"maxStage": "すごく"
+		},
+		{
+			"skillId": "ex-1749",
+			"name": "躍進の萌芽",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1750",
+			"name": "積土成山",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1751",
+			"name": "一心一意",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1753",
+			"name": "木の芽時の躍動",
+			"maxStage": "副詞なし"
+		},
+		{
+			"skillId": "ex-1754",
+			"name": "一念、傾注",
+			"maxStage": "すごく"
+		},
+		{
+			"skillId": "ex-1755",
+			"name": "坂を越え丘を越え、峰を越ゆ",
+			"maxStage": "ものすごく"
 		}
 	],
 	"note": "スキルの効果量の段階。ゲーム内で表示される説明文の効果の大きさを表す語から決めた、そのスキルに含まれる最も大きい効果の段階（maxStage）。stages は小さい順で、rank が大きいほど効果が大きい。「副詞なし」は効果の大きさを表す語が付かないもの。時間の表現（少しの間など）は数えない。maxStage が null のものは段階を決めていない（効果の表現が無い、または stages に無い大きさの表現を含む）。rank が lowEffectMax.rank 以下のものを低効果とする。ここに無い skillId は未収録。"
