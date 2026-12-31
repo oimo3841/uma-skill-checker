@@ -184,7 +184,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2026-12-27b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2026-12-31b"></script>
+	<script src="js/update-log.js?v=2026-12-31c"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-31b"></script>
@@ -3260,6 +3260,10 @@
 			// 因子一覧の画では stitchListInkLayout がまとめて差し替える値（ここの値は因子画面の画のもの）
 			barFontMax: 34, barFontMin: 20, topHeadFont: 20, topHeadFontMin: 14, spNumY: 44, spRowMin: 14,
 			cardNameFont: 21, cardNameMin: 13, cardTitleFont: 15, cardTitleMin: 11, cardIcon: 42, cardTitleY: 20, cardNameY: 44,
+			// 取れた種類数の札（人の見出しの右端）の字: ラベル・取れた数・「／N種」
+			countLabel: 16, countNum: 30, countTail: 18,
+			// 「遺伝子は下」の形の遺伝子の段数と、その上に置く札の高さ（札が無ければ 0）
+			geneRows: 3, headCardH: 0,
 			tableFont: 0, tableSubFont: 0, tableAbsentW: false, legendFont: 22, legendLineH: 40, geneWrap: false, geneLine: 0
 		};
 		/* 因子一覧の結合画像の字の大きさ。物差しはスキルのパネルの名前の墨の高さ P で、人の画の幅に比例する
@@ -3285,6 +3289,7 @@
 				cardIcon: Math.round(cardH * 0.66), cardTitleY: Math.round(cardH * 0.31), cardNameY: Math.round(cardH * 0.69),
 				spNum: t2, spTailMax: t4, spTailMin: t4, spRow: t4, spRowMin: t4, spLine1H: spLine1H, spNumY: Math.round(spLine1H * 0.85),
 				spRowH: Math.round(34 * t4 / 23), spW: Math.round(400 * Math.max(1, t4 / 23)),
+				countLabel: t4, countNum: t2, countTail: t4,
 				legendFont: t5, legendLineH: Math.round(t5 * 1.8)
 			};
 		}
@@ -3658,6 +3663,68 @@
 			return { people: people, rows: rows, kinds: kinds, totalKinds: totalKinds };
 		}
 
+		function stitchTableHead(data) { return data.headTotal ? STITCH_TABLE_SKILL_HEAD + '　' + data.headTotal : STITCH_TABLE_SKILL_HEAD; }
+		function stitchTableKinds(data, k) { return data.ofAll ? k + '/' + data.rows.length : k + '種'; }
+
+		/** 人の見出しの右端の「検出 13／41種」の札。右端 right・上下の中心 cy。draw=false は幅を測るだけ。返り値は矩形 */
+		function stitchDrawCountCard(ctx, right, cy, n, all, draw) {
+			const L = STITCH_LAYOUT;
+			const num = L.countNum, h = Math.round(num * 1.4), pad = Math.round(num * 0.27), gap = Math.round(num * 0.2);
+			const parts = [['検出', L.countLabel, '#3c5a99'], [String(n), num, '#0f3fc9'], ['／' + all + '種', L.countTail, '#0f3fc9']];
+			ctx.save();
+			ctx.textAlign = 'left';
+			ctx.textBaseline = 'alphabetic';
+			const widths = parts.map(p => { ctx.font = 'bold ' + p[1] + 'px sans-serif'; return ctx.measureText(p[0]).width; });
+			const W = Math.ceil(pad * 2 + widths[0] + gap + widths[1] + widths[2]), x = right - W, y = Math.round(cy - h / 2);
+			if (draw) {
+				const r = Math.round(num * 0.3);
+				ctx.beginPath();
+				ctx.moveTo(x + r, y);
+				ctx.arcTo(x + W, y, x + W, y + h, r);
+				ctx.arcTo(x + W, y + h, x, y + h, r);
+				ctx.arcTo(x, y + h, x, y, r);
+				ctx.arcTo(x, y, x + W, y, r);
+				ctx.closePath();
+				ctx.fillStyle = '#f5f8ff';
+				ctx.fill();
+				ctx.strokeStyle = '#cfe0fb';
+				ctx.lineWidth = 2;
+				ctx.stroke();
+				let tx = x + pad;
+				const base = y + h / 2 + Math.round(num * 0.37);
+				parts.forEach((p, i) => {
+					ctx.font = 'bold ' + p[1] + 'px sans-serif';
+					ctx.fillStyle = p[2];
+					ctx.fillText(p[0], tx, base);
+					tx += widths[i] + (i === 0 ? gap : 0);
+				});
+			}
+			ctx.restore();
+			return { x: x, y: y, w: W, h: h, n: n, all: all };
+		}
+
+		/** タイトルのバーの右端の「合計 25／41種」。バーの題と重なるときは、題を左へ寄せた幅で描き直せるよう矩形を返す */
+		function stitchDrawCountPill(ctx, x, y, w, h, count) {
+			const fs = Math.round(STITCH_LAYOUT.barFontMax * 0.82), H = Math.round(fs * 1.64);
+			ctx.save();
+			ctx.font = 'bold ' + fs + 'px sans-serif';
+			const text = '合計 ' + count.totalKinds + '／' + count.rows.length + '種';
+			const W = Math.ceil(ctx.measureText(text).width) + Math.round(fs * 1.15), px = x + w - W - Math.round((h - H) / 2) - 2, py = y + (h - H) / 2;
+			const r = H / 2;
+			ctx.beginPath();
+			ctx.arc(px + r, py + r, r, Math.PI / 2, Math.PI * 1.5);
+			ctx.arc(px + W - r, py + r, r, -Math.PI / 2, Math.PI / 2);
+			ctx.closePath();
+			ctx.fillStyle = '#FFFFFF';
+			ctx.fill();
+			ctx.fillStyle = '#0f3fc9';
+			ctx.textAlign = 'center';
+			ctx.textBaseline = 'middle';
+			ctx.fillText(text, px + W / 2, py + H / 2 + 1);
+			ctx.restore();
+			return { x: px, y: py, w: W, h: H, text: text };
+		}
+
 		/** 文字が幅に収まるよう字を縮め、それでも入らなければ末尾を「…」で省く。ctx.font を設定して文字列を返す */
 		function stitchFitText(ctx, text, maxW, size, minSize, weight) {
 			let s = size;
@@ -3680,17 +3747,18 @@
 			const hs = STITCH_LAYOUT.tableFont || Math.max(1, Math.round(rh * 0.5));
 			const ctx = document.createElement('canvas').getContext('2d');
 			const w = (t, px) => { ctx.font = 'bold ' + px + 'px sans-serif'; return ctx.measureText(t).width; };
-			let nameMax = Math.max(w(STITCH_TABLE_SKILL_HEAD, hs), w(STITCH_TABLE_KINDS_HEAD, hs));
+			let nameMax = Math.max(w(stitchTableHead(data), hs), w(STITCH_TABLE_KINDS_HEAD, hs));
 			data.rows.forEach(r => { nameMax = Math.max(nameMax, w(r.name, fs)); });
 			let cellMax = 0;
 			data.people.map(p => p.label).concat([STITCH_TABLE_TOTAL_HEAD]).forEach(t => { cellMax = Math.max(cellMax, w(t, hs)); });
 			data.rows.forEach(r => { cellMax = Math.max(cellMax, w(r.unknown ? r.total + '+?' : String(r.total), fs)); });
-			data.kinds.concat([data.totalKinds]).forEach(k => { if (k !== undefined && k !== null) cellMax = Math.max(cellMax, w(k + '種', fs)); });
+			// 列の幅は「N種」で測る（札へ移して行を描かないときも、人の画の大きさ＝画の高さを変えない）。「n/全部」は入らないときだけ広げる
+			data.kinds.concat([data.totalKinds]).forEach(k => { if (k !== undefined && k !== null) cellMax = Math.max(cellMax, w(k + '種', fs), data.ofAll ? w(stitchTableKinds(data, k), fs) - 12 : 0); });
 			const nameW = Math.ceil(nameMax) + 28;
 			// 人がいない列の「（画像なし）」は縮めない（因子一覧の画）
 			const absentW = (STITCH_LAYOUT.tableAbsentW && data.people.some(p => !p.present)) ? Math.ceil(w(STITCH_TABLE_NO_IMAGE, STITCH_LAYOUT.tableSubFont)) + 8 : 0;
 			const cw = Math.max(Math.ceil(cellMax) + 16, Math.round(rh * 1.65), absentW);
-			return { rowH: rh, fontSize: fs, headSize: hs, nameW: nameW, cw: cw, width: nameW + cw * (data.people.length + 1), height: rh * (data.rows.length + 2) };
+			return { rowH: rh, fontSize: fs, headSize: hs, nameW: nameW, cw: cw, width: nameW + cw * (data.people.length + 1), height: rh * (data.rows.length + (data.noFoot ? 1 : 2)) };
 		}
 
 		/**
@@ -3714,7 +3782,7 @@
 			ctx.fillRect(0, 0, width, rh);
 			ctx.fillStyle = '#FFFFFF';
 			ctx.textAlign = 'left';
-			const head = stitchFitText(ctx, STITCH_TABLE_SKILL_HEAD, nameW - 20, hs, minOf(hs, 0.75));
+			const head = stitchFitText(ctx, stitchTableHead(data), nameW - 20, hs, minOf(hs, 0.75));
 			ctx.fillText(head.text, 10, rh / 2);
 			ctx.textAlign = 'center';
 			data.people.map(p => p.label).concat([STITCH_TABLE_TOTAL_HEAD]).forEach((lb, j) => {
@@ -3761,22 +3829,24 @@
 					ctx.fillText(text, x + cw / 2, y + rh / 2);
 				});
 			});
-			// 種数（最下行）
-			const fy = rh * (data.rows.length + 1);
-			ctx.fillStyle = STITCH_TABLE_FOOT_BG;
-			ctx.fillRect(0, fy, width - 2, rh - 2);
-			ctx.fillStyle = STITCH_TABLE_HEAD_BG;
-			ctx.fillRect(0, fy, width - 2, 2);
-			ctx.fillStyle = STITCH_INK;
-			ctx.textAlign = 'left';
-			const kh = stitchFitText(ctx, STITCH_TABLE_KINDS_HEAD, nameW - 20, hs, minOf(hs, 0.75));
-			ctx.fillText(kh.text, 10, fy + rh / 2);
-			ctx.textAlign = 'center';
-			data.kinds.concat([data.totalKinds]).forEach((k, j) => {
-				ctx.font = (j === data.kinds.length ? 'bold ' : '') + fs + 'px sans-serif';
-				ctx.fillStyle = k === undefined ? '#999999' : STITCH_INK;
-				ctx.fillText(k === undefined ? '−' : k + '種', nameW + cw * j + cw / 2, fy + rh / 2);
-			});
+			if (!data.noFoot) {
+				// 種数（最下行）
+				const fy = rh * (data.rows.length + 1);
+				ctx.fillStyle = STITCH_TABLE_FOOT_BG;
+				ctx.fillRect(0, fy, width - 2, rh - 2);
+				ctx.fillStyle = STITCH_TABLE_HEAD_BG;
+				ctx.fillRect(0, fy, width - 2, 2);
+				ctx.fillStyle = STITCH_INK;
+				ctx.textAlign = 'left';
+				const kh = stitchFitText(ctx, STITCH_TABLE_KINDS_HEAD, nameW - 20, hs, minOf(hs, 0.75));
+				ctx.fillText(kh.text, 10, fy + rh / 2);
+				ctx.textAlign = 'center';
+				data.kinds.concat([data.totalKinds]).forEach((k, j) => {
+					ctx.font = (j === data.kinds.length ? 'bold ' : '') + fs + 'px sans-serif';
+					ctx.fillStyle = k === undefined ? '#999999' : STITCH_INK;
+					ctx.fillText(k === undefined ? '−' : stitchTableKinds(data, k), nameW + cw * j + cw / 2, fy + rh / 2);
+				});
+			}
 			c._rowH = rh;
 			c._metrics = m;
 			c._tableData = data;
@@ -3784,7 +3854,7 @@
 		}
 
 		/** タイトルのバー（全幅・両端が丸い・上下のグラデーション・白い文字）。text が空でも帯は描く */
-		function stitchDrawTitleBar(ctx, x, y, w, h, text) {
+		function stitchDrawTitleBar(ctx, x, y, w, h, text, count) {
 			const g = ctx.createLinearGradient(0, y, 0, y + h);
 			g.addColorStop(0, STITCH_BAR_COLORS[0]);
 			g.addColorStop(0.5, STITCH_BAR_COLORS[1]);
@@ -3800,15 +3870,18 @@
 			ctx.closePath();
 			ctx.fillStyle = g;
 			ctx.fill();
+			const pill = count ? stitchDrawCountPill(ctx, x, y, w, h, count) : null;
 			let fit = null;
 			if (text) {
-				fit = stitchFitText(ctx, text, w - h * 1.2, STITCH_LAYOUT.barFontMax, STITCH_LAYOUT.barFontMin);
+				const side = pill ? (x + w - pill.x + 8) * 2 : 0;
+				fit = stitchFitText(ctx, text, w - Math.max(h * 1.2, side), STITCH_LAYOUT.barFontMax, STITCH_LAYOUT.barFontMin);
 				ctx.fillStyle = '#FFFFFF';
 				ctx.textAlign = 'center';
 				ctx.textBaseline = 'middle';
 				ctx.fillText(fit.text, x + w / 2, y + h / 2 + 1);
 			}
 			ctx.restore();
+			if (pill) fit = Object.assign({ pill: pill }, fit);
 			return fit;
 		}
 
@@ -3818,7 +3891,7 @@
 		 * genes: その人の遺伝子 [{ name, stars }]。ラベルの右（geneWrap ならラベルの下）に描く（stitchDrawPersonGenes）
 		 */
 		// hk … 見出しの倍率（因子一覧の6人分だけ。省略は 1）。顔の高さを hk 倍にする。ラベルの字と間には掛けない
-		function stitchDrawPersonHead(ctx, x, y, icon, label, genes, maxRight, hk) {
+		function stitchDrawPersonHead(ctx, x, y, icon, label, genes, maxRight, hk, geneFs) {
 			const L = STITCH_LAYOUT;
 			const k = hk || 1;
 			const HI = stitchHeadIconH(k);
@@ -3856,7 +3929,7 @@
 			ctx.restore();
 			out.label = { x: left, y: top, w: lw, h: lh, size: size };
 			if (genes && genes.length) out.genes = stitchDrawPersonGenes(ctx, L.geneWrap ? left : left + lw + Math.round(L.geneLeftGap * gk),
-				L.geneWrap ? y + lh + 6 : y, genes.slice(0, L.geneMax), maxRight, k);
+				L.geneWrap ? y + stitchGeneTop() : y, genes.slice(0, L.geneMax), maxRight, k, geneFs);
 			return out;
 		}
 		/** 見出しの行の顔の高さ（hk は見出しの倍率。1 なら headIcon） */
@@ -3865,9 +3938,11 @@
 		function stitchHeadRowH(hk) {
 			const L = STITCH_LAYOUT;
 			// 遺伝子を見出しの下に置く形（geneWrap）は、ラベル＋3段が入る高さ
-			const below = L.geneWrap ? Math.round(L.headFont * 1.45) + 6 + 3 * L.geneLine : 0;
+			const below = L.geneWrap ? stitchGeneTop() + L.geneRows * L.geneLine : 0;
 			return Math.max(stitchHeadIconH(hk), below) + Math.round(L.headGap * (hk || 1));
 		}
+		/** 「遺伝子は下」の形の、見出しの上端から遺伝子の欄の上端まで（札があれば札の下） */
+		function stitchGeneTop() { const L = STITCH_LAYOUT; return Math.max(Math.round(L.headFont * 1.45), L.headCardH) + 6; }
 		/** 因子一覧の見出しの倍率。six … 結合画像に入れる人の画が、それぞれ因子一覧の6人分か。全員が6人分のときだけ倍率を掛ける
 		 *  （混ざるときは 1。見出しの行は3人で同じ大きさ） */
 		function stitchListHeadK(six) {
@@ -3877,7 +3952,7 @@
 		/** 人の見出しの行の遺伝子。「名前：★N」（★を測れなければ ★?）を縦に最大3段・太字・遺伝子の色で描き、名前の左に枠と塗りの見本を置く。
 		 *  maxRight（人の列の右端）に入らなければ字を geneFontMin まで縮める（因子一覧の6人分は縮めない）。
 		 *  gx＝見本の左端。返り値は置いた範囲と字の大きさ・文字・幅（検査が読む）。hk は見出しの倍率 */
-		function stitchDrawPersonGenes(ctx, gx, y, list, maxRight, hk) {
+		function stitchDrawPersonGenes(ctx, gx, y, list, maxRight, hk, geneFs) {
 			const L = STITCH_LAYOUT;
 			const six = (hk || 1) > 1;   // 因子一覧（6人分）は、遺伝子の字を listGeneFont に固定し、列の幅に合わせて縮めない
 			const k = six ? L.listGeneFont / L.geneFont : (hk || 1);
@@ -3891,7 +3966,8 @@
 			let fs = Math.round(L.geneFont * k);
 			// 人の列が狭い（星取表を出した）ときは、下限まで縮めて収める（切れないように）
 			const fsMin = L.geneFontMin;
-			if (!six) while (fs > fsMin && widthAt(fs) > room) fs--;
+			if (geneFs) fs = geneFs;
+			else if (!six) while (fs > fsMin && widthAt(fs) > room) fs--;
 			ctx.font = 'bold ' + fs + 'px sans-serif';
 			const lineH = L.geneWrap ? L.geneLine : Math.floor((six ? stitchHeadIconH(k) : HI) / 3);
 			const top = L.geneWrap ? y : y + Math.round((HI - lineH * list.length) / 2);
@@ -4235,9 +4311,17 @@
 		 * 返す Canvas には _layout（各部品の矩形・行の高さ・見出し・上段）を添える。
 		 */
 		function composeFamilyImage(parts) {
+			if (!parts.count) return composeFamilyImage3(parts);
+			const rows = Math.max(1, ...(parts.genes || []).map(g => g ? Math.min(g.length, STITCH_LAYOUT.geneMax) : 0));
+			return stitchWithLayout({ geneRows: rows, headCardH: Math.round(STITCH_LAYOUT.countNum * 1.4) }, () => composeFamilyImage3(parts));
+		}
+		function composeFamilyImage3(parts) {
 			const L = STITCH_LAYOUT;
 			const people = [0, 1, 2].map(k => ({ k: k, c: parts.canvases[k] })).filter(p => p.c);
-			const data = parts.table || null;
+			// parts.count（stitchTableData の結果）があれば、人ごとの種類数は見出しの札・合計はタイトルのバー（バーが無ければ表の見出し）に出し、表の「種数」の行は描かない
+			const count = parts.count || null;
+			const data = parts.table ? (count ? Object.assign({}, parts.table, { noFoot: true,
+				headTotal: parts.title === false ? count.totalKinds + '／' + count.rows.length + '種' : '' }) : parts.table) : null;
 			const legendH = parts.legend ? parts.legend.height : 0;
 			const topH = parts.top ? stitchTopRowH(parts.top.show) : 0;
 			// タイトルのバー: parts.title が false のときだけ描かず、上を詰める
@@ -4263,7 +4347,7 @@
 				persons: [], heads: [], grands: [], headK: hk };
 			if (!noBar) {
 				layout.bar = { x: L.margin, y: L.margin, w: W - L.margin * 2, h: L.barH };
-				layout.barFit = stitchDrawTitleBar(ctx, L.margin, L.margin, W - L.margin * 2, L.barH, parts.barText || '');
+				layout.barFit = stitchDrawTitleBar(ctx, L.margin, L.margin, W - L.margin * 2, L.barH, parts.barText || '', count);
 			} else layout.bar = null;
 			layout.top = parts.top ? stitchDrawTopRow(ctx, L.margin, L.margin + (noBar ? 0 : L.barH + L.barGap), W - L.margin * 2, parts.top) : null;
 			if (data) {
@@ -4273,10 +4357,36 @@
 			}
 			let x = L.margin + (data ? mid.tableW + L.gap : 0);
 			const px0 = x;
+			// 札があれば、遺伝子の欄は札の手前まで
+			const cardOf = (p, right, draw) => (count && count.kinds[p.k] !== undefined)
+				? stitchDrawCountCard(ctx, right, midY + (L.geneWrap ? L.headCardH / 2 : stitchHeadIconH(hk) / 2), count.kinds[p.k], count.rows.length, draw) : null;
+			const headAt = (target, p, left, right, geneFs) => {
+				const card = cardOf(p, right, false);
+				return stitchDrawPersonHead(target, left, midY, (parts.heads || [])[p.k] || null, PERSON_LABELS[parts.idxs[p.k]],
+					(parts.genes || [])[p.k] || null, (card && !L.geneWrap) ? card.x - 8 : right, hk, geneFs);
+			};
+			// 遺伝子の字は、入る大きさがいちばん小さい人にそろえる
+			let geneFs = 0;
+			if (count) {
+				const probe = document.createElement('canvas').getContext('2d');
+				const probeAll = (fs) => {
+					let at = x;
+					return people.map((p, i) => {
+						const h = headAt(probe, p, at, at + mid.fit.ws[i].w, fs);
+						at += mid.fit.ws[i].w + L.innerGap;
+						return h.genes;
+					}).filter(Boolean);
+				};
+				const found = probeAll(0);
+				if (found.length) geneFs = Math.min(...found.map(g => g.font));
+				// 下限の字でも札に寄りすぎる人がいれば、全員を 12px まで下げる
+				while (geneFs > 12 && !L.geneWrap && probeAll(geneFs).some(g => !g.fits)) geneFs--;
+			}
 			people.forEach((p, i) => {
 				const s = mid.fit.ws[i];
-				const head = stitchDrawPersonHead(ctx, x, midY, (parts.heads || [])[p.k] || null, PERSON_LABELS[parts.idxs[p.k]],
-					(parts.genes || [])[p.k] || null, x + s.w, hk);
+				const head = headAt(ctx, p, x, x + s.w, geneFs);
+				const card = cardOf(p, x + s.w, true);
+				if (card) head.card = card;
 				ctx.drawImage(p.c, x, midY + headH, s.w, s.h);
 				const rect = { k: p.k, x: x, y: midY + headH, w: s.w, h: s.h, scale: s.w / p.c.width, crop: p.c._sideCrop || null };
 				layout.persons.push(rect);
@@ -4335,7 +4445,8 @@
 			const show = (top && top.show) || STITCH_TOP_SHOW_ALL;
 			const cardKeys = top ? ['roster', 'factor'].filter(k => show[k]) : [];
 			const hasSp = !!top && show.sp;
-			const data = parts.table || null;
+			const count = parts.count || null;
+			const data = parts.table ? (count ? Object.assign({}, parts.table, { ofAll: true }) : parts.table) : null;
 			const legend = parts.legend || null;
 			// 1列目・2列目
 			const sumGH = grands.reduce((s, g) => s + g.c.height, 0);
@@ -4405,7 +4516,7 @@
 				side: side, col4: side ? { x: col4X, y: tableY, w: L.spW, bottom: cardsBottom } : null };
 			if (!noBar) {
 				layout.bar = { x: L.margin, y: L.margin, w: W0 - L.margin * 2, h: L.barH };
-				layout.barFit = stitchDrawTitleBar(ctx, L.margin, L.margin, W0 - L.margin * 2, L.barH, parts.barText || '');
+				layout.barFit = stitchDrawTitleBar(ctx, L.margin, L.margin, W0 - L.margin * 2, L.barH, parts.barText || '', count);
 			}
 			// 3列目の編成: 見出し＋1列に6枚。幅は3列目の幅で、上限は理論値SP の欄の幅（spW）。左に寄せる
 			// 4列目に置くときは、幅は spW
@@ -4571,6 +4682,7 @@
 				idxs: idxs,
 				canvases: idxs.map(i => (twoCol ? wide[i] : stitched[i]) || null),
 				heads: idxs.map(i => heads[i] || null),
+				count: snap ? stitchTableData(snap, idxs) : null,
 				table: table, legend: legend, barText: stitchBarText(barSnap), top: top,
 				genes: idxs.map(i => (geneSnap && stitched[i]) ? stitchGenesOfPerson(geneSnap, i) : null),
 				title: opt.title !== false,

@@ -19,7 +19,7 @@ let ok = 0, ng = 0, known = 0;
 const check = (c, name, detail) => { if (c === true) { ok++; console.log('[OK] ' + name); } else { ng++; console.log('[NG] ' + name + (detail === undefined ? '' : ' … ' + JSON.stringify(detail).slice(0, 1500))); } };
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uma-base-'));
-execFileSync('git', ['archive', '--format=tar', '-o', path.join(dir, 'a.tar'), BASE], { cwd: REPO_ROOT });
+execFileSync('git', ['archive', '--format=tar', '-o', path.join(dir, 'a.tar'), BASE], { cwd: process.env.UMA_GIT_ROOT || REPO_ROOT });
 fs.mkdirSync(path.join(dir, 'site'));
 execFileSync('tar', ['-xf', '../a.tar'], { cwd: path.join(dir, 'site') });
 const now = await startServer();
