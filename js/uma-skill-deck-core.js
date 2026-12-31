@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01h';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01i';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -10633,7 +10633,7 @@
 					+ ' aria-label="確認が必要な進化があります" title="確認が必要な進化があります">!</button>';
 			}
 			const un = isPhoneWidth() ? unselOf(computed()).length : 0;
-			if (un > 0) s += '<button type="button" class="usd-unsel-btn" data-usd-act="unsel-open" data-usd-el="unsel-btn" aria-haspopup="dialog" aria-label="未選択のイベントを選ぶ（' + un + '件）">未選択 ' + un + '</button>';
+			if (un > 0) s += '<button type="button" class="usd-unsel-btn" data-usd-act="unsel-open" data-usd-el="unsel-btn" aria-haspopup="dialog" aria-label="未選択のイベントを選ぶ（' + un + '件）"><i>' + un + '</i></button>';
 			return s + '</span>';
 		}
 		/**
