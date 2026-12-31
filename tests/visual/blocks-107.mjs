@@ -140,7 +140,7 @@ export async function register107(env) {
 
 			// (7) 下段の帯（依頼4）: 今の 2/3 程度（0.75 倍以下）。親A・親Bのボタンは押せる大きさで、文字が切れない
 			const dock = () => ev(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const dk = document.getElementById('dock').getBoundingClientRect(); const cv = document.getElementById('cov').getBoundingClientRect();
-				const cut = [...document.querySelectorAll('#dock button')].filter((e) => !e.hidden && e.offsetParent && (e.scrollHeight > e.clientHeight + 1)).map((e) => e.id || e.className);
+				const cut = [...document.querySelectorAll('#dock button')].filter((e) => !e.hidden && e.offsetParent && (e.classList.contains('sp-copy') ? (() => { const t = document.createRange(); t.selectNodeContents(e); const a = t.getBoundingClientRect(), b = e.getBoundingClientRect(); return a.left < b.left || a.right > b.right || a.height > b.height + 1; })() : e.scrollHeight > e.clientHeight + 1)).map((e) => e.id || e.className);
 				if (cv.top < dk.top || cv.bottom > dk.bottom) cut.push('cov'); /* 充足の数は帯の中に収まる */ const sa = r('#slotA'), sb = r('#slotB'); return { h: Math.round(r('#dock').height * 10) / 10, slotA: [Math.round(sa.width), Math.round(sa.height)], slotB: [Math.round(sb.width), Math.round(sb.height)], cut, recB: [document.getElementById('recB').scrollWidth, document.getElementById('recB').clientWidth] }; });
 			const d0 = await dock();
 			await ev(() => document.querySelector('.vh th[data-c="0"]').click()); await page.click('#sheetIn [data-pick="A"]');
@@ -182,7 +182,7 @@ export async function register107(env) {
 					// ↑ 本育成設計は枠のボタンが端まであるので、文の行を押す（タッチの寄せでボタンに当たらないように）
 					const still = await ev(() => window.__deckAlpha.S.pane);
 					const target = k === 'parent' || k === 'view' ? '.vb td[data-r]' : k === 'skill' ? '.vl th[data-r]' : k === 'sort' ? '.vh th[data-c]' : '#slotA';
-					await page.tap(target); await page.waitForTimeout(120);
+					await page.tap(target === '.vh th[data-c]' && await page.$(target + ' .diag-b') ? target + ' .diag-b' : target); await page.waitForTimeout(120);
 					const after = await ev(() => ({ pane: window.__deckAlpha.S.pane, sheet: !document.getElementById('sheet').hidden, toast: !document.getElementById('toast').hidden, panes: document.getElementById('panes').hidden }));
 					assert(open === k && still === k && after.pane === null && after.panes && !after.sheet && !after.toast, tag + ' 「' + k + '」の引き出し: 中を押しても閉じず、外（' + target + '）を押すと閉じるだけ', { open, still, after });
 				}

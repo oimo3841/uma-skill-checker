@@ -90,7 +90,7 @@ export async function register357({ block, assert, browser, base, REPO_ROOT }) {
 
 	await block('T357(4) Deck の効率の段階: sp70緑17種・2段目 6.63〜5.88・3段目 5.38〜4.41', async () => {
 		const { ctx, page, errors } = await open({ w: 360, h: 800 });
-		await page.click('.vh th[data-c="0"]'); await page.waitForSelector('#sheetIn .eftier');
+		await page.click((await page.$('.vh th[data-c="0"] .diag-b')) ? '.vh th[data-c="0"] .diag-b' : '.vh th[data-c="0"]'); await page.waitForSelector('#sheetIn .eftier');
 		const t = await page.evaluate(() => [...document.querySelectorAll('#sheetIn .eftier .tgr')].map((r) => [...r.querySelectorAll('.tgl small')].map((e) => e.textContent)));
 		const all = t.map((x) => +/\/(\d+)種/.exec(x[1])[1]);
 		assert(t.length === 3 && /^sp70緑 /.test(t[0][0]) && t[1][0] === '効率6.63〜5.88' && t[2][0] === '効率5.38〜4.41', 'T357(4) 段階の見出し', t);

@@ -36,7 +36,7 @@
 	let raceLoading = null;
 	/** 今の画面では UmaPc が無いので、要るファイルを版つきでここから読む（race-rank.js は、規則が読み込み済みなら UmaPc を使わない） */
 	function loadRaceFiles() {
-		if (!raceLoading) raceLoading = (lazyFiles || '').split(' ').reduce((p, f) => p.then(() => loadScript(f)), Promise.resolve()).catch((e) => { raceLoading = null; throw e; });
+		if (!raceLoading) raceLoading = (lazyFiles || '').split(' ').filter((f) => !(window.UmaSkillDeckCore && /uma-skill-deck-(core|styles)\.js/.test(f))).reduce((p, f) => p.then(() => loadScript(f)), Promise.resolve()).catch((e) => { raceLoading = null; throw e; });
 		return raceLoading;
 	}
 	async function spLoad() {
