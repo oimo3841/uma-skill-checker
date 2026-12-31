@@ -158,6 +158,12 @@ input[type=radio],input[type=checkbox]{accent-color:var(--color-selected)}
 .announce-fig{margin:8px 0 0}
 .announce-fig img{display:block;width:100%;height:auto;border:1px solid var(--color-line)}
 
+/* ===== 育成ウマ娘の絵（core の umaIconSvg） ===== 影絵の色はキャラごとに SVG が両方持ち、ここで選ぶ */
+.uma-ico{fill:var(--ico-light)}
+.pc.dark .uma-ico{fill:var(--ico-dark)}
+.uma-ico .ico-bg{fill:var(--uma-ico-paper);stroke:var(--uma-ico-line)}
+.uma-ico .ico-gap{stroke:var(--uma-ico-paper)}
+
 /* ===== 更新履歴（js/update-log.js が作る中身） ===== */
 .ulog-day{padding:0 0 10px}
 .ulog-day+.ulog-day{border-top:1px solid var(--color-line);padding-top:10px}

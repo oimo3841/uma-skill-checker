@@ -263,6 +263,7 @@
 :where(.us) .u-listitem .tx{flex:1;min-width:0}
 :where(.us) .u-listitem .tx small{display:block;font-size:var(--list-note-size);color:var(--color-subink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :where(.us) .u-listitem .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(.us) .u-listitem .uma-ico{flex:none}
 :where(.us) .u-listitem img{width:var(--list-icon-w);height:var(--list-icon-h);flex:none}
 :where(.us) .u-listitem .d{font-weight:var(--list-diff-weight);white-space:nowrap;text-align:right;min-width:var(--list-diff-min-w)}
 :where(.us) .u-listitem.cur{background:var(--color-band)}
@@ -993,6 +994,16 @@
 .pc:not(.sp) .us .u-card.k0 .n svg{flex:none;width:14px;height:14px}
 .pc:not(.sp) .us .u-card.k0 .n:after{content:"";position:absolute;left:calc(100% - 1px);top:0;width:29px;height:18px;background:var(--uma-tag);clip-path:path("M0 0H16.2L5 18H0zM19.6 0h2.6L11 18H8.4zM25.6 0h2.6L17 18H14.4z")}
 @container (max-width:150px){.pc:not(.sp) .us .u-card.k0 .n svg{display:none}}
+/* 左に育成ウマ娘の絵。38・32・28px の3枚を入れておき、カードの幅で1枚だけ出す */
+.pc:not(.sp) .us .u-lineup .u-card.k0:not(.e) .uma-ico-card{position:absolute;left:3px;top:3px;line-height:0}
+.pc:not(.sp) .us .u-lineup .u-card.k0:not(.e) .uma-ico-card svg:nth-child(n+2){display:none}
+.pc:not(.sp) .us .u-lineup .u-card.k0.has-ico:not(.e){position:relative}
+.pc:not(.sp) .us .u-lineup .u-card.k0.has-ico:not(.e) .row{padding-left:38px;padding-right:17px}
+.pc:not(.sp) .us .u-lineup .u-card.k0.has-ico:not(.e) .row .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc:not(.sp) .us .u-lineup .u-card.k0.has-ico:not(.e) .n{margin-left:36px;margin-right:28px;gap:3px}
+.pc:not(.sp) .us .u-lineup .u-card.k0.has-ico:not(.e) .n>svg{width:12px;height:12px}
+@container (max-width:150px){.pc:not(.sp) .us .u-lineup .u-card.k0:not(.e) .uma-ico-card svg:nth-child(1){display:none}.pc:not(.sp) .us .u-lineup .u-card.k0:not(.e) .uma-ico-card svg:nth-child(2){display:block}.pc:not(.sp) .us .u-lineup .u-card.k0.has-ico:not(.e) .row{padding-left:32px}.pc:not(.sp) .us .u-lineup .u-card.k0.has-ico:not(.e) .n{margin-left:30px}}
+@container (max-width:140px){.pc:not(.sp) .us .u-lineup .u-card.k0:not(.e) .uma-ico-card svg:nth-child(2){display:none}.pc:not(.sp) .us .u-lineup .u-card.k0:not(.e) .uma-ico-card svg:nth-child(3){display:block}.pc:not(.sp) .us .u-lineup .u-card.k0.has-ico:not(.e) .row{padding-left:28px}.pc:not(.sp) .us .u-lineup .u-card.k0.has-ico:not(.e) .n{margin-left:26px}}
 
 /* ===== 色を引く（PC版だけ） ===== 1つの意味に、色は1か所。段階の色はすぐ下の帯と縦の線、因子周回の紫は印・枠・縦の線、効果の色は絵が持つ。面には塗らない */
 .pc:not(.sp) .us .fc2:not(.e){background:var(--color-surface)}

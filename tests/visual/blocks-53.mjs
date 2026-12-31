@@ -25,7 +25,8 @@ export async function register53(env) {
 	const SIX = ['card-0564', 'card-0565', 'card-0402', 'card-0248', 'card-0535', 'card-0478'];   // 駿大祭の進化の元の金スキル6つを、イベントで取得するカード
 	const ROSTER = { umaId: 'uma-0179', cardIds: SIX, skillFilter: {} };
 	const RP = '#deck-roster-panel ';
-	const UMA_SRC = 'img/icon-uma-2026-10-26b.png', SCEN_SRC = 'img/icon-scenario-2026-10-26.png';
+	const SCEN_SRC = 'img/icon-scenario-2026-10-26.png';
+	const UMA_FILL = { light: 'rgb(220, 86, 180)', dark: 'rgb(234, 91, 192)' };   // ROSTER の育成ウマ娘（ナリタトップロード）の影絵の色
 	const VIEWS = [[390, 'light'], [390, 'dark'], [1280, 'light'], [1280, 'dark']];
 	// 2026-10-26（新シナリオの仕上げ）: 駿大祭のイベント（おいもさんの指定の表）。シニア級10月前半の6択の選択肢と、4つのイベントで得られるスキルの数（重なりなし）
 	const SIX_CHOICE_LABELS = ['ダイワスカーレット', 'マヤノトップガン', 'ユキノビジン', 'ノーリーズン', 'ブラストワンピース', '吾妻'];
@@ -54,25 +55,27 @@ export async function register53(env) {
 		for (const [w, theme] of VIEWS) {
 			const tag = '駿大祭(1) ' + w + '・' + theme + ': ';
 			const sp = await openSp({ w, theme });
-			const r = await sp.page.evaluate(({ UMA_SRC, SCEN_SRC }) => {
+			const r = await sp.page.evaluate(({ SCEN_SRC }) => {
 				const P = document.getElementById('deck-roster-panel');
 				const heads = [...P.querySelectorAll('.usd-roster-gh')];
 				const last = heads[heads.length - 1];
 				const img = (el, src) => { const i = el && el.querySelector('img[src="' + src + '"]'); return i ? { ok: i.complete && i.naturalWidth === 64, w: Math.round(i.getBoundingClientRect().width), alt: i.getAttribute('alt') } : null; };
+				// 2027-01-01（T559）: 育成ウマ娘の印は、画像でなく、キャラごとの色の SVG（core の umaIconSvg）
+				const umaIco = (el) => { const i = el && el.querySelector('svg.uma-ico[data-usd-el="uma-icon"]'); return i ? { ok: getComputedStyle(i).fill, w: Math.round(i.getBoundingClientRect().width), alt: i.getAttribute('aria-label') } : null; };
 				const umaHead = P.querySelector('.usd-roster-gh.usd-roster-gc--uma');
 				const rows = [...P.querySelectorAll('.usd-roster-grow')].filter((row) => !row.querySelector('.usd-roster-gh'));
 				const scenCells = rows.map((row) => { const cs = [...row.children].filter((c) => c.classList.contains('usd-roster-gc')); return cs[cs.length - 1]; });
 				return {
 					name: last ? last.textContent.trim() : null, scenBtn: last && last.querySelector('[data-usd-el="col-menu-btn"]') ? last.querySelector('[data-usd-el="col-menu-btn"]').getAttribute('aria-label') : null,
-					scen: img(last, SCEN_SRC), umaHead: img(umaHead, UMA_SRC), umaTile: img(P.querySelector('[data-usd-el="pick-uma"]'), UMA_SRC),
-					old: P.querySelectorAll('.usd-roster-evdiamond, .usd-roster-bowl').length + document.querySelectorAll('.usd-roster-umamark:not(img)').length,
+					scen: img(last, SCEN_SRC), umaHead: umaIco(umaHead), umaTile: umaIco(P.querySelector('[data-usd-el="pick-uma"]')),
+					old: P.querySelectorAll('.usd-roster-evdiamond, .usd-roster-bowl').length + document.querySelectorAll('.usd-roster-umamark:not(svg)').length,
 					rows: rows.length, marked: scenCells.filter((c) => c && (c.querySelector('.usd-roster-got, .usd-roster-maybe') || c.textContent.trim() !== '')).length
 				};
-			}, { UMA_SRC, SCEN_SRC });
+			}, { SCEN_SRC });
 			// 2026-10-26（公開前の追加）: 列見出しはサポカと同じメニューのボタン（印は 24px。名前はボタンの aria-label）
 			// 2026-10-26（新シナリオの仕上げ）: 6択が未選択なので、見出しに未選択の印「!」・aria-label に「（未選択1件）」が付く
 			assert(r.name === '!駿大祭' && r.scen && r.scen.ok && r.scen.w === 24 && r.scenBtn === 'シナリオ『駿大祭』のメニュー（未選択1件）', tag + 'シナリオの列の見出しは「駿大祭」（未選択の印「!」）・印は新しいシナリオアイコン（24px のメニューのボタン。aria-label「シナリオ『駿大祭』のメニュー（未選択1件）」）', r);
-			assert(r.umaHead && r.umaHead.ok && r.umaHead.w === 24 && r.umaTile && r.umaTile.ok && r.umaTile.w === 20 && r.umaTile.alt === '育成ウマ娘', tag + '育成ウマ娘の印は新しいキャラアイコン（列見出し 24px・タイル 20px）', { head: r.umaHead, tile: r.umaTile });
+			assert(r.umaHead && r.umaHead.ok === UMA_FILL[theme] && r.umaHead.w === 24 && r.umaTile && r.umaTile.ok === UMA_FILL[theme] && r.umaTile.w === 20 && r.umaTile.alt === '育成ウマ娘', tag + '育成ウマ娘の印は新しいキャラアイコン（列見出し 24px・タイル 20px）', { head: r.umaHead, tile: r.umaTile });
 			assert(r.old === 0, tag + '◆（CSS で描いた印）とどんぶりの SVG は、どこにも無い', r.old);
 			assert(r.rows > 0 && r.marked === SCEN_SKILL_N, tag + 'シナリオの列に駿大祭のイベントのスキルが出る（' + r.rows + '行のうち ' + SCEN_SKILL_N + '行）', r);
 			assert(await noHScroll(sp.page), tag + '横スクロールなし', '');
@@ -171,7 +174,7 @@ export async function register53(env) {
 			const sp = await openSp({ w, theme, roster: { umaId: 'uma-0179', cardIds: SAME, skillFilter: { surface: 'turf', style: 'nige', distance: 'medium' } } });
 			const r = await sp.page.evaluate(() => {
 				const P = document.getElementById('deck-roster-panel');
-				const btns = [...P.querySelectorAll('[data-usd-el="col-menu-btn"]')].map((b) => { const rc = b.getBoundingClientRect(), cs = getComputedStyle(b), ico = b.querySelector('img'); return { key: b.getAttribute('data-member-key'), kind: b.getAttribute('data-member-kind') || 'card', w: Math.round(rc.width), h: Math.round(rc.height), bw: cs.borderTopWidth, bs: cs.borderTopStyle, br: cs.borderTopLeftRadius, ico: ico ? Math.round(ico.getBoundingClientRect().width) : null, has: b.hasAttribute('data-has-events') }; });
+				const btns = [...P.querySelectorAll('[data-usd-el="col-menu-btn"]')].map((b) => { const rc = b.getBoundingClientRect(), cs = getComputedStyle(b), ico = b.querySelector('img, svg.uma-ico'); return { key: b.getAttribute('data-member-key'), kind: b.getAttribute('data-member-kind') || 'card', w: Math.round(rc.width), h: Math.round(rc.height), bw: cs.borderTopWidth, bs: cs.borderTopStyle, br: cs.borderTopLeftRadius, ico: ico ? Math.round(ico.getBoundingClientRect().width) : null, has: b.hasAttribute('data-has-events') }; });
 				return { btns, heads: [...P.querySelectorAll('.usd-roster-gh[role="columnheader"]')].map((c) => Math.round(c.getBoundingClientRect().height)),
 					old: P.querySelectorAll('[data-usd-el="events-btn"], [data-usd-el="sort-btn"], .usd-roster-ghbtns').length };
 			});
