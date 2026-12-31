@@ -527,8 +527,9 @@
 .us .eg{width:15px;height:15px}
 .us .u-row>.eg{margin-left:0}
 .us #us-board.dense .eg{width:14px;height:14px}
-.us .eg>i{background:var(--color-surface);border:0;right:-3px;bottom:-3px;width:9px;height:9px;line-height:0}
-.us .eg>i svg{width:9px;height:9px;display:block}
+.us .eg>i{border:0;right:-4px;bottom:-2px;width:8px;height:8px;line-height:0;border-radius:2px;box-shadow:0 0 0 1px var(--color-surface)}
+.us .eg>i+i{bottom:auto;top:-2px}
+.us .eg>i svg{width:8px;height:8px;display:block}
 .us .u-effects .eg{width:18px;height:18px}
 .us .efc{gap:8px}
 .us .efc em{font-style:normal;font-size:10px;color:var(--color-subink)}

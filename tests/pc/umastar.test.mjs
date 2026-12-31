@@ -21,7 +21,7 @@ export default async ({ check, read, loadCore, ROOT }) => {
 	const { core, win } = loadCore({});
 	win.fetch = async (u) => { const f = path.join(ROOT, String(u).split('?')[0].replace(/^\.?\//, '')); return fs.existsSync(f) ? { ok: true, status: 200, json: async () => JSON.parse(fs.readFileSync(f, 'utf8')), text: async () => fs.readFileSync(f, 'utf8') } : { ok: false, status: 404 }; };
 	win.UmaPc = { url: (p) => p, icon: () => '' };
-	for (const f of ['model', 'course']) vm.runInContext(read('js/pc/umastar/' + f + '.js'), win, { filename: f });
+	for (const f of ['model', 'course', 'view']) vm.runInContext(read('js/pc/umastar/' + f + '.js'), win, { filename: f });
 	const V = win.UmaPc.umastar, X = core.screen;
 	await core.loadMasterSkills(false);
 	await Promise.all([X.loadExtraCatalog(), core.loadTrainingSources(), core.loadScenarioEvents(), core.loadUpcomingRaces(), X.loadSkillPtData(), X.loadSkillEvolutions(), V.course.load()]);
@@ -37,8 +37,10 @@ export default async ({ check, read, loadCore, ROOT }) => {
 	const ex = JSON.parse(read('data/extended-skills.json')).entries, ms = JSON.parse(read('uma-skill-deck-skills.json')).skills, texts = JSON.parse(read('data/skill-descriptions.json')).entries;
 	const nobi = [...ms, ...ex].filter((e) => (e.tags.effect || []).includes('extend')).map((e) => e.id), said = texts.filter((e) => /伸びを見せる/.test(Object.values(e).join())).map((e) => e.skillId);
 	check(nobi.length >= 11 && nobi.slice().sort().join() === said.slice().sort().join(), '伸び：説明文に「伸びを見せる」があるスキルと、印のあるスキルが同じ', [nobi.length, said.length]);
-	check(['374', 'ex-1681', '377', 'ex-1619', 'ex-1620'].map((id) => M.tagOf(id).ef.join('+')).join() === 'nobi,nobi,front+nobi,speed+nobi,front+nobi+accel', '伸び：伸びだけは伸び、ほかは主な効果に伸びを重ねる', ['374', 'ex-1681', '377', 'ex-1619', 'ex-1620'].map((id) => M.tagOf(id).ef.join('+')));
-	check(nobi.every((id) => M.tagOf(id).ef.slice(0, 2).includes('nobi')) && V.EFN.nobi === '伸び' && V.EFN.other === 'その他', '伸び：絵に出る2つまでに、伸びが必ず入る');
+	check(['374', 'ex-1681', '377', 'ex-1619', 'ex-1620'].map((id) => M.tagOf(id).ef.join('+')).join() === 'nobi,nobi,front+nobi,speed+nobi,front+accel+nobi', '伸び：伸びだけは伸び、ほかは速度・前に出る・加速・伸び・回復・デバフの順', ['374', 'ex-1681', '377', 'ex-1619', 'ex-1620'].map((id) => M.tagOf(id).ef.join('+')));
+	check(V.eg(['speed', 'front']).split('<i>').length === 1 && V.eg(['speed', 'front', 'accel']).split('<i>').length === 2 && V.eg(['speed', 'accel', 'heal', 'debuff']).split('<i>').length === 3, '効果の印：同じ絵の2つは重ねず、重ねるのは2つまで');
+	check(V.eg(['speed', 'front', 'accel', 'heal']).includes('title="速度・前に出る・加速・回復"'), '効果の印：小窓の名前は全部出す');
+	check(nobi.every((id) => M.tagOf(id).ef.includes('nobi')) && V.EFN.nobi === '伸び' && V.EFN.other === 'その他', '伸び：印のあるスキルは全部、伸びに数える');
 	const pool = M.poolIds(), umas = src.trainingUmamusume.entries, cards = src.supportCard.entries.filter((c) => c.rarity === 'SSR' && !c.isGroup);
 	check(pool.length > 100, 'スキルを足す一覧がある', pool.length);
 	for (let n = 0; n < 5; n++) {

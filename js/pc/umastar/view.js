@@ -13,10 +13,10 @@
 	/** レースの条件の文。頭がコース名と同じときは、2回出さないように除く */
 	V.raceCond = (X, r) => { const c = X.raceCondText(r) || '', s = X.raceShortText(r) || ''; return s && c.startsWith(s) ? c.slice(s.length).trim() : c; };
 	V.umaImg = '<img src="img/icon-uma-2026-10-26b.png" alt="">';
-	/** 効果の印。2つめの効果は右下に小さく出す */
+	/** 効果の印。2つめの効果は右下、3つめは右上に小さく重ねる。「速度」と「前に出る」は同じ絵なので重ねない。名前は全部出す */
 	V.eg = function (efs) {
-		const e = [].concat(efs), n = e.map((x) => V.EFN[x]).join('・');
-		return `<span class="eg e-${e[0]}" role="img" aria-label="${n}" title="${n}">${I('ef-' + e[0])}${e.length > 1 ? `<i>${I('ef-' + e[1])}</i>` : ''}</span>`;
+		const e = [].concat(efs), sub = e.slice(1).filter((x) => e[0] !== 'speed' || x !== 'front').slice(0, 2), n = e.map((x) => V.EFN[x]).join('・');
+		return `<span class="eg e-${e[0]}" role="img" aria-label="${n}" title="${n}">${I('ef-' + e[0])}${sub.map((x) => `<i>${I('ef-' + x)}</i>`).join('')}</span>`;
 	};
 	/** フレンドの印（握手）。自分の親には印を付けない */
 	V.ownMark = (o) => (o === 'friend' ? `<span class="own fr" role="img" aria-label="フレンドの親" title="フレンドの親">${I('shake')}</span>` : '');
@@ -162,7 +162,7 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 		/* ---- 一覧の面 ---- */
 		/** 因子周回が1か所にまとまっている並びか（由来の印はこのときだけ出す） */
 		const marked = () => V.gather || T.S.view === 'source';
-		const effCounts = (g, skip) => { const o = {}; [...g.r.filter((x) => !x.off && !x.child), ...g.f].forEach((r) => { o[r.ef[0]] = (o[r.ef[0]] || 0) + 1; if (r.ef[1] === 'nobi') o.nobi = (o.nobi || 0) + 1; }); const L = { speed: '速', front: '前', accel: '加', nobi: '伸' }; return `<div class="efc">${V.EFO.filter((e) => o[e] && e !== skip).map((e) => `<span>${eg(e)}${L[e] ? `<em>${L[e]}</em>` : ''}${o[e]}</span>`).join('')}</div>`; };
+		const effCounts = (g, skip) => { const o = {}; [...g.r.filter((x) => !x.off && !x.child), ...g.f].forEach((r) => { o[r.ef[0]] = (o[r.ef[0]] || 0) + 1; if (r.ef.indexOf('nobi') > 0) o.nobi = (o.nobi || 0) + 1; }); const L = { speed: '速', front: '前', accel: '加', nobi: '伸' }; return `<div class="efc">${V.EFO.filter((e) => o[e] && e !== skip).map((e) => `<span>${eg(e)}${L[e] ? `<em>${L[e]}</em>` : ''}${o[e]}</span>`).join('')}</div>`; };
 		function notCounted(D) {
 			const off = D.rows.filter((r) => r.off).length, L = [];
 			if (D.bad.length) L.push(['bad', 'このレースで効かない', D.bad.length]);

@@ -17,7 +17,7 @@
 	V.EFO = ['speed', 'front', 'accel', 'nobi', 'heal', 'passive', 'debuff'];
 	V.PHN = ['序盤', '中盤', '終盤', '段階なし'];
 	V.STY = [['nige', '逃げ'], ['senko', '先行'], ['sashi', '差し'], ['oikomi', '追込']];
-	const EF = [['target_speed_up', 'speed'], ['move_forward', 'front'], ['accel_up', 'accel'], ['stamina', 'heal'], ['debuff', 'debuff']];
+	const EF = [['target_speed_up', 'speed'], ['move_forward', 'front'], ['accel_up', 'accel'], ['extend', 'nobi'], ['stamina', 'heal'], ['debuff', 'debuff']];
 
 	V.makeModel = function (core) {
 		const X = core.screen, M = {};
@@ -35,8 +35,6 @@
 			else if (has('mid', 'midpoint', 'second_half')) p = 1;
 			else if (ph.length || (g.coursePos || []).some((x) => x === 'final_corner' || x === 'final_straight') || (g.distanceMark || []).some((x) => /^remain_/.test(x))) p = 2;
 			let ef = (g.passive || []).length ? ['passive'] : EF.filter((e) => (g.effect || []).includes(e[0])).map((e) => e[1]);
-			// 「伸び」は、ほかの効果もあるスキルでは2つめ（主な効果の絵に小さく重ねる）
-			if ((g.effect || []).includes('extend')) ef.splice(ef.length ? 1 : 0, 0, 'nobi');
 			if (!ef.length) ef = ['other'];
 			t = { id: id, n: core.getSkillName(id) || id, ph: p, ef: ef, g: g };
 			tags.set(id, t);
