@@ -190,6 +190,10 @@
 .d-supr{display:flex;flex-direction:column;gap:8px;min-width:0}
 .d-supi{display:inline-flex;align-items:center;gap:1px;flex:none}
 .d-supi img{width:18px;height:18px;object-fit:contain}
+.d-perf{display:flex;align-items:center;gap:8px}
+.d-perf>span{flex:none}
+.d-perf .d-gauge{flex:1;height:14px}
+.d-supset .u-input.d-min{width:auto;flex:1;min-width:0}
 .d-tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .d-tile{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:6px;padding:4px;line-height:1.25;border:1px solid var(--color-ink)}
 .d-tile span{width:100%;font-size:11px}
