@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-01c';
+const UPDATE_LOG_JS_VERSION = '2027-01-01d';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "UmaStar・Deck", "text": "1/1実装の［Radiant Hero］モーリスと、そのスキルを追加しました。", "task": "T561"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "ブラウザで拡大している PC でも、「新しい画面 β」のボタンが出て、新しい画面を使えるようにしました。", "task": "T562"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "新しい画面の、切り替えの動きとフレンドの親のアイコンを見やすくし、UmaStar が出るまでの待ちを短くしました。", "task": "T557 T552 T556"},
 		{"date": "2027/01/01", "tools": "全ツール", "text": "PC に「新しい画面 β」を足しました。右上の切り替えで、元の画面といつでも行き来できます。", "task": "T444", "notice": "newui"},
