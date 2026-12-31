@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2026-12-31c';
+const UPDATE_LOG_JS_VERSION = '2026-12-31d';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2026/12/31", "tools": "UmaStar", "text": "「条件で検索」の効果タイプ「伸び」に、「星の煌き」が出るようにしました。", "task": "T541"},
 		{"date": "2026/12/31", "tools": "UmaStar", "text": "結合画像に、取りたいスキルのうち何種類取れたかを、人ごとと合計で出すようにしました。", "task": "T496"},
 		{"date": "2026/12/31", "tools": "UmaStar・UmaExam", "text": "結合画像の設定に、読み取れた対象外の行を白く薄くする「対象外を薄くする」を足しました。", "task": "T489"},
 		{"date": "2026/12/31", "tools": "UmaStar・UmaExam", "text": "結合画像が、画面の大きさによって揺れ続けることがある不具合を直しました。", "task": "T484"},

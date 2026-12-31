@@ -19,6 +19,7 @@
 		T.D = T.M.build({ roster: T.roster, current: cur, summary: T.bridge.sets.getSetSummary(), view: UmaPc.prefs.get('umastar.view', 'phase'), A: a, B: b, basis: (a || b) && sel.basis === 'real' ? 'real' : 'plan', parent: T.par });
 		T.S = T.D.S;
 		UmaPc.setRace(T.S.race);
+		if (T.dial && T.dial.live() !== undefined) T.S.use = T.dial.live();
 		T.PT = T.M.valuesOf(T.roster, T.set);
 		T.marks = T.bridge.sets.getMarkerKinds() || {};
 		// ◎と○を切り替えられるスキル（id → 本育成 r・因子周回 f）。両方にあるものは、本育成の側を切り替える
@@ -154,8 +155,7 @@
 				T.pop('合計', `<dl><dt>本育成</dt><dd>${fmt(D.rTot)} Pt／${D.rKinds}種${sub && D.rTot ? `<br>（ヒント ${fmt(sub.hint)}・イベント ${fmt(sub.event)}・育成ウマ娘 ${fmt(sub.uma)}${p.prevTotal > 0 ? `・下位 ${fmt(p.prevTotal)}` : ''}）` : ''}</dd><dt>因子周回</dt><dd>${fmt(D.fTot)} Pt／${D.fKinds}種<br>（継承固有 ${fmt(D.uq)}・共通スキル ${fmt(D.fTot - D.uq)}）</dd><dt>合計</dt><dd>${fmt(D.total)} Pt${D.unpriced ? `＋未収録 ${D.unpriced}種` : ''}／${s.totalKinds}種${s.crossPaired > 0 ? `<br>（金+白で1種 −${s.crossPaired}）` : ''}${s.overlapKinds > 0 ? `<br>（本育成と因子周回の両方にある −${s.overlapKinds}：${both.join('、')}）` : ''}</dd></dl>` +
 					line('理論値（各スキルを最大のヒントLvで得た場合のスキルPt）') + (circ ? line('◎に上げると、○を取得したうえで◎を買う前提でPtを数えます') : '') + (un ? line(`ヒントLvが不明なスキル${un}種は Lv0 として計算しています`) : ''));
 			},
-			use() { const v = T.S.use; T.pop('使えるPt', `<div class="row"><input class="u-input" id="us-usei" type="number" step="100" min="0" value="${v === null ? '' : v}" aria-label="使えるPt" data-enter="useok"><button type="button" class="u-btn p" data-a="useok">決める</button>${v === null ? '' : '<button type="button" class="u-btn" data-a="usedel">消す</button>'}</div>`); },
-			useok(b, e, box) { const s = box.querySelector('#us-usei').value.trim(), n = Math.floor(+s); hide(); if (s && n >= 0) S.setUsablePt(n); soon(); }, usedel() { hide(); S.setUsablePt(null); soon(); },
+			use() { T.dial.open(); },
 			uq() { const c = [2, 3, 4, 5, 6], max = T.M.rules().hintLevelMax; T.pop('継承固有', `<div class="u-subtitle">種類</div>${seg('uqn', c.map((n) => [n, n]), T.S.uqN, '種類')}<div class="u-subtitle">ヒントLv</div>${seg('uql', Array.from({ length: max }, (x, i) => [i + 1, i + 1]), T.S.uqLv, 'ヒントLv')}`, 'f'); },
 			uqn(b) { hide(); S.setInheritedUnique('count', +val(b), { undo: true }); soon(); }, uql(b) { hide(); S.setInheritedUnique('hintLevel', +val(b), { undo: true }); soon(); },
 			plv() { T.pop('共通スキルのヒントLv', seg('plvs', core.parentHintLevelChoices(T.M.rules()).slice().sort((a, b) => a - b).map((n) => [n, n]), T.S.parLv, 'ヒントLv'), 'f'); }, plvs(b) { hide(); S.setParentHintLevel(+val(b), { undo: true }); soon(); },
@@ -250,7 +250,7 @@
 
 	UmaPc.screen('umastar', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/rank.js', 'js/pc/umastar/shots.js', 'js/pc/umastar/tip.js', 'js/pc/umastar/outside.js', 'js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/import/howto.js', 'js/pc/exam/solo.js', 'js/pc/umastar/names.js', 'js/pc/umastar/capture.js']);
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/rank.js', 'js/pc/umastar/shots.js', 'js/pc/umastar/tip.js', 'js/pc/umastar/dial.js', 'js/pc/umastar/outside.js', 'js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/import/howto.js', 'js/pc/exam/solo.js', 'js/pc/umastar/names.js', 'js/pc/umastar/capture.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell, W = V();
 			Object.assign(T, { toPick: true, core: core, X: X, bridge: ctx.bridge, top: ctx.top, body: ctx.body, root: sh.root, $: (q) => ctx.body.querySelector(q), $$: (q) => [...ctx.body.querySelectorAll(q)] });
 			ctx.top.classList.add('us');
@@ -277,6 +277,7 @@
 			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh);
 			A = Object.assign(actions(ctx), Out.A, Rank.A, T.Shots.A);
 			wire(ctx.top); wire(ctx.body); hover(ctx.body); gatherWire(sh.root.querySelector('.pc')); W.makeTip(T, sh.root.querySelector('.pc'));
+			T.dial = W.makeDial(T, sh.root.querySelector('.pc'), (v) => { ctx.bridge.sets.ops.setUsablePt(v); stale = true; soon(); });
 			sh.onKey((e) => {
 				if (sh.current() !== 'umastar') return false;
 				if (e.key === 'Escape') { if (T.$('#us-ov').firstChild) { A.ovc(); return true; } if (T.Cap.isOpen()) { T.Cap.close(); return true; } if (T.U.panel) { A.close(); return true; } return false; }

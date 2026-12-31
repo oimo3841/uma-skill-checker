@@ -1,6 +1,7 @@
 // UmaStar の新しい画面の通しの検査。使い方: node tests/pc/run-pc-umastar.mjs [--shots=出力フォルダ]
 // test:visual と同じロックを取る（同時に1本だけ）。編成5つの合計が今の画面と同じか、操作が今の画面に届くか、元に戻すが効くか、エラーが出ないかを見る。
 import { closeNews } from './lib/news.mjs';
+import { dialChecks, dialZoomChecks } from './lib/dial.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -151,7 +152,8 @@ try {
 		check(same(a, await now()), '育成ウマ娘：元に戻すで、前と同じ');
 	}
 	await click('[data-a="close"]');
-	await cycle('使えるPt', async () => { await click('[data-a="use"]'); await S('#us-usei').fill('9000'); await click('#pop [data-a="useok"]'); }, (b) => b.set.usablePt === 9000);
+	await cycle('使えるPt', async () => { await click('[data-a="use"]'); await page.keyboard.type('9000'); await page.keyboard.press('Enter'); }, (b) => b.set.usablePt === 9000);
+	await dialChecks(page, check, shot);
 	for (const [name, q, key] of [['勉強家', '[data-a="status"][data-v="benkyo"]', (s) => s.roster.pt && s.roster.pt.status === 'benkyo']]) { await click(q); const s = await now(); check(key(s) && s.total === s.old, name + '：今の画面の合計と同じ', [s.total, s.old]); await click('[data-a="status"][data-v="none"]'); }
 	await click('[data-a="uq"]'); await click('#pop [data-a="uqn"][data-v="4"]');
 	{ const s = await now(); check(s.set.inheritedUnique && s.set.inheritedUnique.count === 4 && s.total === s.old, '継承固有の数：今の画面の合計と同じ', [s.total, s.old]); }
@@ -287,6 +289,7 @@ try {
 	const old = await page.evaluate(() => { const e = document.querySelector('[data-usd-el="set-total-num"]'); return { total: Number(e.textContent.replace(/[^\d]/g, '')), text: document.body.innerText.includes('名前を変えた') }; });
 	check(old.total === last.total && old.text, '今の画面に切り替えると、同じセットと同じ合計が出る', [old, last.total]);
 	await shot('old');
+	await dialZoomChecks(browser, server.base + '/special.html', async (p) => { await p.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 }); await closeNews(p); }, check);
 	check(errors.length === 0, 'コンソールのエラー0', errors.slice(0, 5));
 } catch (e) { check(false, '途中で止まった', String(e.stack || e).slice(0, 900)); } finally { await browser.close(); if (server.close) await server.close(); if (lock.release) lock.release(); }
 console.log(`${ok} OK / ${ng} NG`);
