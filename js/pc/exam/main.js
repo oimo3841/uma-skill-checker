@@ -35,6 +35,11 @@
 			const targetWrap = h('div', {});
 			main.append(targetWrap);
 			const target = UmaPc.exam.view.target(targetWrap, model, shell);
+			/* 高さが足りない画面で結果の画があるときだけ、対象スキルを1行に畳む（押すと開く） */
+			let targetOpen = false;
+			const miniText = h('span', {}), miniBtn = kit.button('対象スキルを変える', 'u-btn s', () => { targetOpen = !targetOpen; render(); });
+			const mini = h('div', { class: 'tmini' }, h('b', {}, '対象スキル'), miniText, h('span', { class: 'sp' }), miniBtn);
+			main.insertBefore(mini, targetWrap);
 
 			const pickHead = h('h2', {}), pick = h('div', { class: 'pick' }), frames = h('div', { class: 'frames' }), below = h('div', { class: 'below' });
 			const slotHost = h('div', {}), soloSlots = h('div', {}), soloFrame = h('div', { class: 'left' }), schema = h('div', { class: 'right' }), soloOut = h('div', { class: 'right' }), listFrame = h('div', { class: 'left' });
@@ -50,11 +55,21 @@
 					kit.button('動画を選ぶ', 'u-btn' + (imp.hasImages(s * 3) ? '' : ' p'), () => imp.pickVideo(s), { disabled: busy, 'data-video': s }),
 					imp.canCapture() ? kit.button('ウィンドウから取り込む', 'u-btn' + (imp.hasImages(s * 3) ? '' : ' p'), () => imp.capture(s), { disabled: busy, 'data-capture': s }) : null) : null)
 			});
-			const listVideo = kit.listVideo(listFrame, imp, shell);
+			const outs = h('section', { class: 'outs' }), outList = h('div', {}), outToggles = h('div', { class: 'fx' });
+			outs.append(outList, outToggles);
+			const listVideo = kit.listVideo(listFrame, imp, shell, { actions: true, toggles: outToggles });
 
 			const dev = kit.devOutput(shell);
-			const howto = h('section', { class: 'howto' }), conf = h('section', {}), modes = h('section', {}), adv = h('section', {});
-			sideIn.append(howto, conf, modes, adv);
+			const howto = h('section', { class: 'howto' }), conf = h('section', {}), modes = h('section', {}), adv = h('section', { class: 'adv' });
+			/* 高さが足りないときは、撮り方は小窓に、高度な解析オプションは畳んで出す（fit が付ける class で切り替える） */
+			const howtoBtn = kit.button('撮り方 ?', 'u-btn s howto-btn', () => shell.openPop('撮り方', (box) => {
+				const copy = howto.cloneNode(true);
+				copy.classList.add('howto-pop');
+				copy.querySelector('h3').remove();
+				box.append(copy);
+			}));
+			const advBtn = kit.button('高度な解析オプション', 'u-btn adv-btn', () => { side.classList.toggle('adv-open'); render(); });
+			sideIn.append(outs, howtoBtn, howto, conf, modes, advBtn, adv);
 			const runBox = kit.runBox(side, imp, () => [imp.errorText(), imp.qualityText(), imp.hasResult() ? model.staleNote() : ''].filter(Boolean).join('　'));
 
 			const solo = UmaPc.exam.solo({ slots: soloSlots, frame: soloFrame, out: soloOut, side: sideIn, foot: side }, imp, shell);
@@ -115,6 +130,52 @@
 						show.conditions && cols === 3 && model.scope() !== 'efficiency' ? h('s', {}, '集計条件') : null))));
 			}
 
+			/* 右の欄の「できた画像」。動画・取り込みでできた親セットの結合画像への操作を、ここに集める */
+			function outputs() {
+				const list = what === 'list' && video ? imp.videoOutputs() : [];
+				const key = JSON.stringify(list.map((x) => [x.set, x.src, x.comments.map((c) => c.label), x.refresh && [x.refresh.label, x.refresh.disabled], x.persons && x.persons.label]));
+				const again = (fn) => () => { fn(); setTimeout(render, 0); };
+				kit.keyed(outList, key, () => {
+					if (!list.length) return;
+					outList.append(h('h3', {}, 'できた画像'));
+					list.forEach((x) => outList.append(
+						h('div', { class: 'act' }, h('b', { title: imp.setLabel(x.set) }, imp.labels()[x.set * 3]),
+							x.download ? kit.button('PNGをダウンロード', 'u-btn p', x.download) : null,
+							x.zoom ? kit.button('拡大', 'u-btn', x.zoom) : null)));
+					const cm = [].concat.apply([], list.map((x) => x.comments));
+					if (cm.length) outList.append(h('p', { class: 'sub' }, 'コメントをコピー'),
+						h('div', { class: 'cm' }, cm.map((c) => kit.button(c.label.replace('のコメントをコピー', ''), 'u-btn s', c.click, { title: c.label }))));
+					list.forEach((x) => {
+						const set = list.length > 1 ? imp.setLabel(x.set) + '：' : '';
+						const row = [x.refresh ? kit.button(set + (x.refresh.label || '画像を更新'), 'u-btn s', again(x.refresh.click), { disabled: x.refresh.disabled }) : null,
+							x.persons ? kit.button(set + x.persons.label, 'u-btn s', again(x.persons.click)) : null].filter(Boolean);
+						if (row.length) outList.append(h('div', { class: 'more' }, row));
+					});
+				});
+				outs.hidden = what !== 'list' || !video;
+				return list.length > 0;
+			}
+
+			/* 右の欄と画を、送らずに見える高さに収める */
+			function fit(hasOut) {
+				const fits = () => sideIn.scrollHeight <= sideIn.clientHeight + 1;
+				const low = hasOut && window.innerHeight < 700;
+				mini.hidden = !low;
+				if (low) {
+					const sum = model.summary();
+					miniText.textContent = '対象 ' + sum.skills + '種' + sum.extra;
+					miniBtn.textContent = targetOpen ? '対象スキルを閉じる' : '対象スキルを変える';
+				}
+				targetWrap.classList.toggle('folded', low && !targetOpen);
+				side.classList.remove('c1', 'c2', 'c3');
+				if (hasOut) side.classList.add('c1');
+				for (const c of ['c1', 'c2', 'c3']) { if (fits()) break; side.classList.add(c); }
+				listFrame.querySelectorAll('slot').forEach((sl) => sl.assignedElements().forEach((el) => el.querySelectorAll('.video-result img').forEach((img) => {
+					const top = img.getBoundingClientRect().top;
+					img.style.maxHeight = hasOut && top > 0 ? Math.max(180, window.innerHeight - top - 14) + 'px' : '';
+				})));
+			}
+
 			render = function () {
 				const has = imp.hasResult();
 				if (!has) { page = 'in'; stitch.close(); }
@@ -169,7 +230,12 @@
 					kit.keyed(stale, why, () => { if (why) stale.append(h('span', {}, why), kit.button('読み取る画面へ', 'u-btn p', () => { page = 'in'; stitch.close(); render(); })); });
 					stale.hidden = !why;
 				}
+				const hasOut = outputs();
 				if (page === 'res') { stitch.update(); table(); }
+				else {
+					main.classList.toggle('has-out', hasOut);
+					fit(hasOut);
+				}
 			};
 
 			imp.onChange(render);

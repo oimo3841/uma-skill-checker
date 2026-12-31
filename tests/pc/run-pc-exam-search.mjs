@@ -26,7 +26,11 @@ try {
 	const [ch] = await Promise.all([page.waitForEvent('filechooser'), R('.slot[data-slot="0"]').click()]);
 	await ch.setFiles(files);
 	const x = R('#pop:not([hidden]) .x'); if (await x.count()) await x.click();
-	await R('[data-run="only"], [data-run="ocr"]').first().click();
+	await page.evaluate(() => { setRaceFactorsOn(true); setOtherFactorsOn(true); });
+	const [ch2] = await Promise.all([page.waitForEvent('filechooser'), R('.slot[data-slot="3"]').click()]);
+	await ch2.setFiles(files);
+	const x2 = R('#pop:not([hidden]) .x'); if (await x2.count()) await x2.click();
+	await R('[data-run="ocr"]').first().click();
 	await page.waitForTimeout(1500);
 	await page.waitForFunction(() => !busyBtnId && !stitchInProgress, null, { timeout: 420000, polling: 300 });
 	await page.waitForTimeout(1500);
@@ -35,6 +39,19 @@ try {
 	/* 出た行の名前（新しい画面の表は、行ごとに title を持つ） */
 	const seen = () => page.evaluate(() => [...UmaPc.shell.root.querySelectorAll('.tbl .nm')].map((e) => e.title || e.textContent.trim()).sort());
 	const want = (q) => page.evaluate((q) => resultSkillList().filter((n) => skillFilterKey(n).includes(skillFilterKey(q))).sort(), q);
+	/* レース因子・その他因子の行と、列の見出し（今の画面と同じ見せ方） */
+	const look = await page.evaluate(() => {
+		const r = UmaPc.shell.root, st = (e) => getComputedStyle(e), fac = [...r.querySelectorAll('.tbl .row.fac')];
+		const star = r.querySelector('.tbl .row.fac .stars i'), probe = document.createElement('span');
+		probe.style.color = 'var(--color-subink)'; r.querySelector('.tbl').appendChild(probe);
+		const gray = st(probe).color; probe.remove();
+		const head = [...r.querySelector('.tbl .col .h').children].slice(1, -1).map((e) => [e.textContent, st(e).backgroundColor, st(e).borderLeftWidth]);
+		return { n: fac.length, marks: fac.filter((e) => e.querySelector('.mk').textContent).length, star: star ? st(star).color : '', gray: gray, head: head };
+	});
+	check(look.n > 0 && look.marks === 0, `レース因子・その他因子の ${look.n} 行に印が無い`, look.marks);
+	check(look.star === '' || look.star === look.gray, 'レース因子・その他因子の★は灰', [look.star, look.gray]);
+	check(look.head.length === 2 && look.head[0][1] !== look.head[1][1] && look.head[0][2] === '0px' && look.head[1][2] === '2px', '見出しは親Aの青・親Bの赤で、境に線がある', look.head);
+	await page.screenshot({ path: process.env.UMA_SHOT || 'output/scratch/t523/table.png' });
 	const WORDS = ['○', '◯', '〇', 'ﾚｰｽ場', 'レース場', 'れーす場', 'ＳＰ', 'sp', 'コーナー', 'こーなー'];
 	const count = {};
 	for (const q of WORDS) {

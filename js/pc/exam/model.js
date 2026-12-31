@@ -73,9 +73,9 @@
 			},
 			/** 表の行。並びは今の画面と同じ：レース因子 → スキル・シナリオ因子・遺伝子 → その他因子 */
 			rows: function (indexes) {
-				const race = g('resultRaceRows')(indexes, g('RACE_FACTORS'), g('raceFactorsOn')).map((r) => ({ name: r.name, vals: r.vals, group: 'race', kind: 'factor' }));
+				const race = g('resultRaceRows')(indexes, g('RACE_FACTORS'), g('raceFactorsOn')).map((r) => ({ name: r.name, vals: r.vals, group: 'race', kind: '' })); // レース因子・その他因子は印なし（◆はシナリオ因子だけ）
 				const skills = g('resultSkillList')().map((name) => ({ name: name, vals: indexes.map((k) => g('starsFor')(k, name)), group: 'skill', kind: g('skillMarkKind')(name) }));
-				const other = g('resultRaceRows')(indexes, g('OTHER_FACTORS'), g('otherFactorsOn')).map((r) => ({ name: r.name, vals: r.vals, group: 'other', kind: 'factor' }));
+				const other = g('resultRaceRows')(indexes, g('OTHER_FACTORS'), g('otherFactorsOn')).map((r) => ({ name: r.name, vals: r.vals, group: 'other', kind: '' }));
 				return race.concat(skills, other);
 			},
 			/** 「該当 N／全 M 種」を el に出す。数え方は今の画面と同じ（レース因子・その他因子は別に数える）。全文はカーソルを当てたときに出す */

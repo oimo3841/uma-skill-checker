@@ -134,6 +134,28 @@
 				});
 				return out;
 			},
+			/** 動画・取り込みでできたセットごとの結合画像への操作。今の画面の欄の中のボタンを押す。
+			 *  { set, label, download(), zoom(), comments: [{ label, click() }], refresh: { disabled, click() } | null, persons: { label, click() } | null } */
+			videoOutputs: function () {
+				return [0, 1].map((s) => {
+					const box = model.setWrap(s).querySelector('.video-result');
+					const block = box && box.querySelector('[data-stitch-block]');
+					if (!block) return null;
+					const link = block.querySelector('a[download]');
+					const zoom = block.querySelector('.stitch-zoom-open');
+					const rb = box.querySelector('[data-video-refresh]');
+					const more = box.querySelector('.video-showcols');
+					return {
+						set: s,
+						src: (block.querySelector('img') || {}).src || '',
+						download: link ? () => { link.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); link.click(); } : null,
+						zoom: zoom ? () => zoom.click() : null,
+						comments: [...block.querySelectorAll('button')].filter((b) => /コメントをコピー$/.test(b.textContent)).map((b) => ({ label: b.textContent, click: () => b.click() })),
+						refresh: rb ? { label: rb.textContent.trim(), disabled: rb.disabled, click: () => rb.click() } : null,
+						persons: more ? { label: more.textContent, click: () => more.click() } : null
+					};
+				}).filter(Boolean);
+			},
 			/** 'none' 結合画像が無い・'stale' 読み取り直しが要る・'ready' 「画像を更新」できる・'same' 同じ */
 			stitchState: function () { return g('stitchRefreshState')(); },
 			/** 'stale' で「画像を更新」が押せない理由（今の画面の文） */

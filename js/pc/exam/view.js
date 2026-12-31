@@ -160,15 +160,16 @@
 			list.forEach((x, i) => { const t = headOf(x); if (t && (!i || list[i - 1].group !== x.group)) items.push({ head: t }); items.push(x); });
 			const per = Math.ceil(items.length / cols) || 1;
 			const labels = imp.labels();
+			const edge = (i) => (i && ks[i] >= 3 && ks[i - 1] < 3 ? ' bd' : ''); // 親Aセットと親Bセットの境
 			const sig = JSON.stringify([ks, cols, total, list.map((r) => [r.name, r.group, r.vals])]);
 			kit.keyed(board, sig, () => {
 				if (!list.length) { board.append(h('div', { class: 'u-empty' }, '該当するスキルが見つかりません')); return; }
 				for (let c = 0; c < cols && c * per < items.length; c++) {
-					const col = h('div', { class: 'col' + (total ? '' : ' one') }, h('div', { class: 'h' }, h('span', {}, 'スキル名'), ks.map((k) => h('span', {}, labels[k])), total ? h('span', {}, '★計') : null));
+					const col = h('div', { class: 'col' + (total ? '' : ' one') }, h('div', { class: 'h' }, h('span', {}, 'スキル名'), ks.map((k, i) => h('span', { class: (k >= 3 ? 'pb' : 'pa') + edge(i) }, labels[k])), total ? h('span', {}, '★計') : null));
 					col.style.setProperty('--n', ks.length);
 					items.slice(c * per, (c + 1) * per).forEach((x) => col.append(x.head ? h('div', { class: 'grp' }, x.head) : h('div', { class: 'row' + (x.group === 'skill' ? '' : ' fac') },
 						h('span', { class: 'nm', title: x.name }, h('i', { class: 'mk k-' + (x.kind || '') }, x.kind && MARKS[x.kind] ? MARKS[x.kind][0] : ''), x.name),
-						x.vals.map(star), total ? h('b', {}, String(x.total)) : null)));
+						x.vals.map((v, i) => { const e = star(v); if (edge(i)) e.classList.add('bd'); return e; }), total ? h('b', {}, String(x.total)) : null)));
 					board.append(col);
 				}
 				// 入りきらない名前は、字の間を詰めてから少し小さくする
