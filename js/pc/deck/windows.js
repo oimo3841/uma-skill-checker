@@ -67,7 +67,7 @@
 				html() {
 					const c = T.c, K = T.K, p = c.M.byId.get(id);
 					if (!p) return '<p>この親はいません。</p>';
-					const M = c.M, rows = C().visRowsRaw(c), n = rows.filter((s) => M.ok(p.skills[s.id])).length, fam = M.fam(p), ex = c.mode === 'exam';
+					const M = c.M, rows = C().targetRows(c), n = rows.filter((s) => M.ok(p.skills[s.id])).length, fam = M.fam(p), ex = c.mode === 'exam';
 					const gpHtml = fam.slice(1).map((m, i) => {
 						const k = i + 1, gpp = M.gpParents(m), mm = rows.filter((s) => M.ok(m.skills[s.id])).length;
 						const who = m.missing ? '（消えた親）' : K.fullName(m.uma);
@@ -121,7 +121,7 @@
 			go({
 				get title() { const q = T.c.M.byId.get(id), x = q && T.c.M.fam(q)[k]; return '祖' + k + '：' + (x ? (x.missing ? '（消えた親）' : T.K.fullName(x.uma)) : ''); },
 				html() {
-					const c = T.c, q = c.M.byId.get(id), x = c.M.fam(q)[k], rows = C().visRowsRaw(c);
+					const c = T.c, q = c.M.byId.get(id), x = c.M.fam(q)[k], rows = C().targetRows(c);
 					return '<div class="sub">' + esc(T.K.charaName(q.uma)) + ' の祖</div>' + fzHtml(x) + (q.check && !x.linked ? '<button type="button" class="u-btn s" data-w="fix">衣装を修正</button>' : '') +
 						'<dl><dt>遺伝子</dt><dd>' + esc(c.M.geneText(x, geneFor())) + '</dd><dt>スキル</dt><dd>' + Object.keys(x.skills).length + '種</dd><dt>対象スキル</dt><dd>表示中の' + rows.length + '種のうち' + rows.filter((s) => c.M.ok(x.skills[s.id])).length + '種（★' + c.M.th + '以上）' + targetHtml(x, rows) + '</dd></dl>';
 				},
@@ -186,7 +186,7 @@
 			go({
 				title: s.name,
 				html() {
-					const c = T.c, K = T.K, M = c.M, ex = c.mode === 'exam', ps = C().visParents(c), rows = C().visRowsRaw(c);
+					const c = T.c, K = T.K, M = c.M, ex = c.mode === 'exam', ps = C().visParents(c), rows = C().targetRows(c);
 					const list = ps.map((p) => { const v = M.fam(p)[0].skills[s.id]; return { p, v: v == null ? 0 : v, go: M.gpOnly(p, s.id), t: rows.filter((x) => M.ok(p.skills[x.id])).length }; }).filter((x) => x.v !== 0 || x.go)
 						.sort((a, b) => b.t - a.t || b.p.date.localeCompare(a.p.date) || b.p.no - a.p.no);
 					const tags = ex ? (K.EFF[s.id] == null ? [] : ['効率 ' + K.EFF[s.id].toFixed(3)]) : [K.CAT[s.cat]].concat(s.dist.map((d) => K.DIST[d]), s.style.map((d) => K.STYLE[d]), s.surface.map((d) => K.SURF[d]));

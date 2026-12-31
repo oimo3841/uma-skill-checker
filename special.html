@@ -77,7 +77,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-01b';
+				js.src = 'js/pc/boot.js?v=2027-01-01c';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -149,7 +149,7 @@
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
 	<script src="js/uma-skill-deck-styles.js?v=2026-12-30b"></script>
 	<script src="js/support-engine.js?v=2026-12-31a"></script>
-	<script src="js/uma-skill-deck-core.js?v=2026-12-31c"></script>
+	<script src="js/uma-skill-deck-core.js?v=2027-01-01a"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
@@ -162,7 +162,7 @@
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2026-12-30c"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2027-01-01a"></script>
 	<script src="js/share-config.js?v=2026-12-29a"></script>
 	<script src="js/share-core.js?v=2026-12-29a"></script>
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
@@ -186,7 +186,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2027-01-01a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-01c"></script>
+	<script src="js/update-log.js?v=2027-01-01d"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-31e"></script>
@@ -7228,23 +7228,35 @@
 					img: deckAlphaImgOf(i)
 				}, kept ? { sheet: Object.assign({}, kept.sheet), read: kept.read } : {});
 			});
-			let race = null, style = null, noPlan = false;
+			let race = null, style = null, noPlan = false, build = null;
 			try {
 				const roster = deckRosterPanel ? deckRosterPanel.getRoster() : null;
+				if (roster) build = deckSendBuild(roster);
 				race = roster && roster.race && roster.race.id ? roster.race.id : null;
 				noPlan = !!roster && UmaSkillDeckCore.outside.isNoPlan(roster);   // 独立したまとまりへ送る
 				const sel = roster ? UmaSkillDeckCore.outside.resolvedFilterOf(roster) : {};
 				style = sel.style || null;
-			} catch (e) { race = null; style = null; noPlan = false; }
+			} catch (e) { race = null; style = null; noPlan = false; build = null; }
 			const send = deckScope ? UmaSkillDeckCore.getSkillEntries(deckScope.skillIds)
 				.filter(e => !factorNormSet.has(normalizeText(e.name))).map(e => e.id) : [];
 			const out = { format: 'uma-deck-send', v: 1, sentAt: new Date().toISOString(), from: 'star', race: race, style: style, send: send, owner: 'self', persons: persons };
 			if (noPlan) out.noPlan = true;
+			if (build) out.build = build;
 			return out;
+		}
+		/** Deck に一緒に送るサポカの編成。本育成編成なしのときは本育成を空にする（因子周回のカードは、そのモードの②のもの） */
+		function deckSendBuild(roster) {
+			const noPlan = UmaSkillDeckCore.outside.isNoPlan(roster);
+			const ids = (a) => Array.isArray(a) ? a.filter(id => typeof id === 'string' && id) : [];
+			return {
+				uma: (!noPlan && typeof roster.umaId === 'string' && roster.umaId) ? roster.umaId : null,
+				own: noPlan ? [] : ids(roster.cardIds),
+				fac: ids(UmaSkillDeckCore.outside.rawOptionsOf(roster).cards)
+			};
 		}
 		if (window.UmaDeckSendUI) UmaDeckSendUI.init({ toast: (t, kind) => showToast(t, kind), viaPage: sendSetViaRegisterPage, openDeck: () => openDeckAlphaPage(DECK_ALPHA_URL), refresh: () => updateDeckAlphaSendButton() });
 		// 共有コード: 画像と同じ3人の画像を読み取ってあるときだけ付けられる（js/share-code.js。サーバーの場所が無ければ何もしない）
-		if (window.UmaShareCode) UmaShareCode.init({ toast: (t, kind) => showToast(t, kind), data: (setIdx) => buildDeckAlphaSend(setIdx), pngReady: (c) => stitchPngAgain(c),
+		if (window.UmaShareCode) UmaShareCode.init({ toast: (t, kind) => showToast(t, kind), data: (setIdx) => { const d = buildDeckAlphaSend(setIdx); delete d.build; return d; } /* 共有コードは相手に渡るので、自分の編成は入れない */, pngReady: (c) => stitchPngAgain(c),
 			matches: (files, i) => !!(personResults[i] && window.UmaDeckImages && deckAlphaOcrToken[i] && UmaDeckImages.tokenOf(files) === deckAlphaOcrToken[i]) });
 		/** 「Deck (αテスト)に登録する」。まだ登録していない親セットが2つあれば小窓で選ぶ（ボタンの文はセットの呼び名。親だけのときは「親A」など） */
 		function sendToDeckAlpha(btn) {

@@ -566,7 +566,7 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2026-12-31b"; }
+:root { --deck-alpha-css-version: "2027-01-01a"; }
 
 /* オススメサポの小窓: 1枚を2行（アイコン・名前・種数／得られるスキル）にし、右端に × */
 .sheet .suph { flex-wrap: nowrap; white-space: nowrap; }
@@ -728,3 +728,53 @@ html[data-ui="sp"] .miss:not(:has(.sp-misst)) { display: block; overflow: hidden
 .sp-n small { font-size: 11px; font-weight: 400; color: var(--gp-sub); }
 .sp-who { display: flex; flex-wrap: wrap; gap: 0 6px; flex: 1; min-width: 0; }
 .sp-pair .btn { flex: none; min-height: 32px; padding: 0 8px; font-size: 12px; }
+
+/* ---------- サポカの編成（本育成と因子周回の2段） ---------- */
+:root { --mk-training: #43321a; --mk-factor: #7a3fb0; }
+[data-theme="dark"] { --mk-training: #d9c7a3; --mk-factor: #b98ce6; }
+.mk2 { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 4px 0 8px; }
+.mk2.wait { color: var(--gp-sub); }
+.mkr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; min-width: 0; }
+.mkl { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; min-width: 0; font-size: 12px; }
+.mkl b { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.mkl i { flex: none; width: 8px; height: 13px; background: var(--mk-training); }
+.mkl i.fac { background: var(--mk-factor); }
+.mkx { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.mkt, .mkn { border: 0; background: none; padding: 0; min-height: 30px; font-size: 12px; color: inherit; }
+.mkt { text-decoration: underline; }
+.mkn { font-weight: 700; color: var(--uma-warn-text); }
+.mkc { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 2px 6px; background: var(--gp-paper); border: 1px solid var(--gp-line); border-left-width: 4px; text-align: left; color: var(--gp-ink); overflow: hidden; }
+.mkc.t1 { border-left-color: var(--uma-card-type-1-border); } .mkc.t2 { border-left-color: var(--uma-card-type-2-border); } .mkc.t3 { border-left-color: var(--uma-card-type-3-border); } .mkc.t4 { border-left-color: var(--uma-card-type-4-border); } .mkc.t5 { border-left-color: var(--uma-card-type-5-border); } .mkc.t6 { border-left-color: var(--uma-card-type-6-border); }
+.mkc.u { border-left-width: 1px; border-top: 3px solid var(--mk-training); }
+.mkc .l1 { display: flex; align-items: center; gap: 3px; width: 100%; min-width: 0; }
+.mkc img { flex: none; width: 14px; height: 14px; }
+.mkc small { flex: 1; min-width: 0; font-size: 10px; color: var(--gp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkc em { flex: none; font-style: normal; font-size: 11px; font-weight: 700; }
+.mkc b { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkc.e { align-items: center; border: 1px dashed var(--gp-line); font-size: 12px; }
+.mkrec { min-width: 0; min-height: 48px; border: 1px solid var(--gp-ink); background: var(--gp-paper); color: var(--gp-ink); font-size: 13px; font-weight: 700; }
+.mkrec.e { display: none; }
+/* 下の帯のボタンの色の点（本育成・因子周回） */
+.dock .r2 > button .mkd { display: flex; gap: 2px; justify-content: center; margin: 1px 0 0; }
+.mkd i { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--gp-band-text); }
+.mkd i.t1 { background: var(--uma-card-type-1-border); } .mkd i.t2 { background: var(--uma-card-type-2-border); } .mkd i.t3 { background: var(--uma-card-type-3-border); } .mkd i.t4 { background: var(--uma-card-type-4-border); } .mkd i.t5 { background: var(--uma-card-type-5-border); } .mkd i.t6 { background: var(--uma-card-type-6-border); }
+.mkd i.e { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
+/* 表: 本育成で取る行は下にまとめる */
+.vl tr.own-head th, .vb td.own-head { border-top: 2px solid var(--gp-ink); font-weight: 700; text-align: left; white-space: nowrap; }
+.vl th.own, .vb td.own { color: var(--gp-sub); }
+/* 編成の小窓 */
+.mkpick { display: flex; flex-direction: column; gap: 4px; }
+.mkq { width: 100%; padding: 6px 8px; font-size: 16px; border: 1px solid var(--gp-ink); background: var(--gp-paper); color: var(--gp-ink); }
+.mkpl { max-height: 46dvh; overflow: auto; }
+.mkp { display: flex; gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 5px 2px; border: 0; border-bottom: 1px solid var(--gp-line); background: transparent; color: var(--gp-ink); text-align: left; }
+.mkp img { width: 20px; height: 20px; }
+.mkp span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.mkp small { font-size: 11px; color: var(--gp-sub); }
+.mkp em { font-style: normal; font-weight: 700; }
+.mkp[aria-pressed="true"] { box-shadow: inset 4px 0 0 var(--gp-ink); font-weight: 700; }
+.mkev { margin: 0 0 10px; padding: 0; border: 0; }
+.mkev legend { padding: 0; font-weight: 700; }
+.mkev legend b { color: var(--uma-warn-text); }
+.mksee { line-height: 1.8; margin: 4px 0 10px; }
+.mkact { display: flex; gap: 8px; margin-top: 8px; }
+.mkb { min-height: 40px; padding: 4px 14px; border: 1px solid var(--gp-ink); background: var(--gp-paper); color: var(--gp-ink); font-weight: 700; }

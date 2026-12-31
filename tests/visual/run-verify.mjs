@@ -80,6 +80,8 @@ const PAGE_SHARED = [
 	{ file: 'js/factor-select-panel.js', version: /FACTOR_SELECT_PANEL_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
 	{ file: 'js/update-log.js', version: /UPDATE_LOG_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html', 'deck-alpha.html'] },
 	{ file: 'js/row-glyph.js', version: /ROW_GLYPH_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
+	// Deck のサポカの編成（deck-alpha.html の data-next で読む）
+	{ file: 'js/deck-alpha-builds.js', version: /DECK_ALPHA_BUILDS_JS_VERSION = '([^']+)'/, pages: [] },
 ].map((x) => ({ ...x, exists: fs.existsSync(path.join(REPO_ROOT, x.file)) }));
 const sharedOf = (p) => PAGE_SHARED.filter((x) => x.exists && (x.pages.includes(p) || x.from === p)).map((x) => x.file);
 ALL_JS.push(...PAGE_SHARED.filter((x) => x.exists).map((x) => x.file));
@@ -288,6 +290,14 @@ for (const x of PAGE_SHARED) {
 		const at = pages.map((p) => { const s = src(p); return { p, core: s.findIndex((x) => x.endsWith('js/uma-skill-deck-core.js')), css: s.findIndex((x) => x.endsWith(file)) }; }).filter((x) => x.core >= 0 || x.css >= 0);
 		check(at.length > 0 && at.every((x) => x.css >= 0 && x.css < x.core), 'core.js を読むページは、' + label + '（' + file + '）を core.js より前に読む（' + at.map((x) => x.p).join('・') + '）', at.filter((x) => !(x.css >= 0 && x.css < x.core)));
 	}
+}
+// Deck は core と見た目の指定を、要るときに data-core の住所から読む
+{
+	const list = (/data-core="([^"]+)"/.exec(read('deck-alpha.html')) || [])[1] || '';
+	const want = [['js/uma-skill-deck-styles.js', /UMA_SKILL_DECK_STYLES_JS_VERSION = '([^']+)'/], ['js/uma-skill-deck-core.js', /UMA_SKILL_DECK_CORE_JS_VERSION = '([^']+)'/]].map(([f, re]) => f + '?v=' + (re.exec(read(f)) || [])[1]).join(' ');
+	check(list === want, 'deck-alpha.html の data-core の版が、各ファイルの版の定数と一致', { data: list, 定数: want });
+	const bv = (/DECK_ALPHA_BUILDS_JS_VERSION = '([^']+)'/.exec(read('js/deck-alpha-builds.js')) || [])[1];
+	check(read('deck-alpha.html').includes('js/deck-alpha-builds.js?v=' + bv + ' '), 'deck-alpha.html の data-next の deck-alpha-builds.js の版が、版の定数と一致', bv);
 }
 check(masterJsonVer === masterVer,
 	'js/uma-skill-deck-core.js の MASTER_JSON_VERSION がマスターの masterVersion と一致',

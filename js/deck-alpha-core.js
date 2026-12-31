@@ -17,13 +17,17 @@
  *       範囲の外の id と、read の無い親・祖が持っていない id は「読んだかどうか分からない」（wasRead が null）。read の無い親に後から補わない。sheet: true は id の無い因子も読んだ印。
  *     mark: { id: 乱数, at: 直した日時, was?: 印を付ける前の中身（contentKey） }（端末をまたいで同じ親と分かる印。新しく登録したときと、親を直したとき〔touch〕に付ける。印の無い親にまとめて付けない。祖には付けない）。
  *     check: { blue?: true, red?: true }（画像にあったのに種類が読めなかった青赤）。「Deck (αテスト)に登録する」で登録した親だけに付く。
+ *   builds: サポカの編成（本育成と因子周回）。保存は meta の 'builds'（文書の頭には入れない。前の版のページは触らないので、開いたままのタブで保存しても残る）。
+ *     { v:1, exam:{ uma, cards:[6], eventChoices?, resultPicks?, acquirePicks?, acquireSeen?, offSkillIds?, from? }|null（技能試験の本育成）,
+ *       sets:{ セットの鍵: { uma, own:[サポカの id], fac:[サポカの id] } }（UmaStar から送った編成。見るだけ） }。
+ *     技能試験の因子周回の6枚は、今までどおり設定の sup。書き出しのファイルには builds と sup を足す（無いファイルは今の端末の値を残す）。
  *   gone: [{ id?: 消した親の mark.id, key: 消した親の contentKey, at }]（消した親の記録。文書の頭〔meta の doc〕にだけ持ち、書き出しのファイルには入れない）。今いる親と同じ id・key の記録は、消していない扱い。
  *   直前の登録を取り消すための控えは meta の 'undo'（3日。書き出しのファイルには入れない）。
  * ? の付いた項目は無くてよい。無いデータも正しいので、読み込み時に補わない・移行しない。書き出しのファイルは2つの表で1つ（tool:'star'）。
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2026-12-30c';
+	const DECK_ALPHA_CORE_VERSION = '2027-01-01a';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;
@@ -168,6 +172,41 @@
 	/** 「デフォルト」の一覧の形を確かめる（崩れていれば無いものとする） */
 	function cleanNone(n) { return n && typeof n === 'object' && n.skills && typeof n.skills === 'object' && typeof n.sends === 'number' && n.sends > 0 ? { id: 'none', kind: 'none', skills: n.skills, sends: n.sends } : null; }
 
+	/** サポカの編成（meta の builds）の形を確かめる。崩れた所は無いものとする */
+	const slots = (a) => { const out = (Array.isArray(a) ? a : []).slice(0, 6).map((x) => (typeof x === 'string' && x ? x : null)); while (out.length < 6) out.push(null); return out; };
+	const plain = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null);
+	const umaId = (v) => (typeof v === 'string' && v ? v : null);
+	function cleanOwn(o) {
+		if (!plain(o)) return null;
+		const r = { uma: umaId(o.uma), cards: slots(o.cards) };
+		['eventChoices', 'resultPicks', 'acquirePicks'].forEach((k) => { if (plain(o[k]) && Object.keys(o[k]).length) r[k] = o[k]; });
+		if (umaId(o.acquireSeen)) r.acquireSeen = o.acquireSeen;
+		if (Array.isArray(o.offSkillIds) && o.offSkillIds.length) r.offSkillIds = o.offSkillIds.filter((x) => typeof x === 'string');
+		if (typeof o.from === 'string' && o.from) r.from = o.from;
+		return r.uma || r.cards.some(Boolean) ? r : null;
+	}
+	function cleanSent(o) {
+		if (!plain(o)) return null;
+		const r = { uma: umaId(o.uma), own: slots(o.own), fac: slots(o.fac) };
+		return r.uma || r.own.some(Boolean) || r.fac.some(Boolean) ? r : null;
+	}
+	function cleanBuilds(b) {
+		const out = { v: 1, exam: null, sets: {} };
+		if (!plain(b)) return out;
+		out.exam = cleanOwn(b.exam);
+		if (plain(b.sets)) Object.keys(b.sets).forEach((k) => { const x = cleanSent(b.sets[k]); if (x) out.sets[k] = x; });
+		return out;
+	}
+	const hasBuilds = (b) => !!b && (!!b.exam || Object.keys(b.sets || {}).length > 0);
+	/** 読み込んだ編成のうち、今の端末に無いものだけを足す。足したら true */
+	function mergeBuilds(mine, theirs) {
+		let added = false;
+		if (!theirs) return added;
+		if (theirs.exam && !mine.exam) { mine.exam = theirs.exam; added = true; }
+		Object.keys(theirs.sets || {}).forEach((k) => { if (!mine.sets[k]) { mine.sets[k] = theirs.sets[k]; added = true; } });
+		return added;
+	}
+
 	/**
 	 * 終了したレースを終了レースのカテゴリへ付け替える。レースの一覧から消えたセットが対象。
 	 * 親の sets を付け替え、スキルの一覧は OR でまとめ（区別しない）、本育成設計はカテゴリ側に無ければ移す。何度かけても結果は同じ。
@@ -219,8 +258,8 @@
 		deleteParent(id) { return tx(['parents'], 'readwrite', (t) => t.objectStore('parents').delete(id)); },
 		putMeta(key, value) { return tx(['meta'], 'readwrite', (t) => t.objectStore('meta').put({ key, value })); },
 		putHead(doc) { return tx(['meta'], 'readwrite', (t) => t.objectStore('meta').put({ key: 'doc', value: docHead(doc) })); },
-		replaceAll(doc) { return tx(['parents', 'meta'], 'readwrite', (t) => { const s = t.objectStore('parents'); s.clear(); doc.parents.forEach((p) => s.put(p)); t.objectStore('meta').put({ key: 'doc', value: docHead(doc) }); }).then((r) => (doc.parents.length ? persistOnce(r) : r)); },
-		clear() { return tx(['parents', 'meta'], 'readwrite', (t) => { t.objectStore('parents').clear(); t.objectStore('meta').delete('doc'); t.objectStore('meta').delete(UNDO_KEY); }); },
+		replaceAll(doc) { return tx(['parents', 'meta'], 'readwrite', (t) => { const s = t.objectStore('parents'); s.clear(); doc.parents.forEach((p) => s.put(p)); t.objectStore('meta').put({ key: 'doc', value: docHead(doc) }); if (doc.builds) t.objectStore('meta').put({ key: 'builds', value: doc.builds }); }).then((r) => (doc.parents.length ? persistOnce(r) : r)); },
+		clear() { return tx(['parents', 'meta'], 'readwrite', (t) => { t.objectStore('parents').clear(); t.objectStore('meta').delete('doc'); t.objectStore('meta').delete('builds'); t.objectStore('meta').delete(UNDO_KEY); }); },
 		/** 親の書き込み・削除と meta を1つのトランザクションで（途中で失敗したら何も変わらない） */
 		commit(c) {
 			const put = c.put || [];   // c.gone … 消した親の記録。保存してある文書の頭に足す（頭のほかの中身は変えない）
@@ -251,6 +290,7 @@
 		const doc = emptyDoc(); doc.parents = loaded.parents.slice();
 		if (head) { doc.schema = head.schema || SCHEMA; doc.next = head.next || 1; doc.sets = head.sets || []; doc.plans = head.plans || {}; doc.data = head.data || D.versions; const nn = cleanNone(head.none); if (nn) doc.none = nn; const ne = cleanExam(head.exam); if (ne) doc.exam = ne; const nr = cleanNoRace(head.norace); if (nr) doc.norace = nr; if (Array.isArray(head.gone) && head.gone.length) doc.gone = head.gone; }
 		doc.parents.sort((a, b) => numId(a.id) - numId(b.id));
+		doc.builds = cleanBuilds(loaded.meta.builds);
 		return doc;
 	}
 	function numId(id) { return +String(id).replace(/^p/, '') || 0; }
@@ -400,7 +440,7 @@
 	}
 
 	/* ---------- バックアップ ---------- */
-	function buildExport(doc) {
+	function buildExport(doc, settings) {
 		const now = new Date();
 		const tz = -now.getTimezoneOffset(); const sign = tz >= 0 ? '+' : '-'; const hh = String(Math.floor(Math.abs(tz) / 60)).padStart(2, '0'), mm = String(Math.abs(tz) % 60).padStart(2, '0');
 		const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 19) + sign + hh + ':' + mm;
@@ -408,6 +448,8 @@
 		if (doc.none) out.none = doc.none; // 「デフォルト」の一覧（送ったことがあるときだけ）
 		if (doc.exam) out.exam = doc.exam; // 技能試験の一覧（送ったことがあるときだけ）
 		if (doc.norace) out.norace = doc.norace; // レース指定なし／本育成編成なしの一覧（送ったことがあるときだけ）
+		if (hasBuilds(doc.builds)) out.builds = doc.builds; // サポカの編成
+		if (settings && settings.sup) out.sup = settings.sup; // 技能試験の因子周回の編成
 		return out;
 	}
 	function exportFileName() { const d = new Date(); return 'uma-deck-star-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json'; }
@@ -423,6 +465,7 @@
 		const plans = {}; const t1 = j.targets && j.targets.t1; if (Array.isArray(t1) && t1.some(Boolean)) plans.none = { slots: t1.slice(0, 6).concat([null, null, null, null, null, null]).slice(0, 6), applied: false };
 		return { sets, parents, plans };
 	}
+	const cleanSup = (s) => (s && Array.isArray(s.cards) && Array.isArray(s.skills) ? { cards: s.cards.filter((x) => typeof x === 'string'), skills: s.skills.filter((x) => typeof x === 'string') } : null);
 	function parseImport(text) {
 		let j; try { j = JSON.parse(text); } catch (e) { return { error: 'JSON として読めません' }; }
 		if (!j || j.format !== 'uma-deck') return { error: 'Deck (αテスト)のバックアップではありません' };
@@ -436,7 +479,9 @@
 		const nn = cleanNone(j.none); if (nn) doc.none = nn;
 		const ne = cleanExam(j.exam); if (ne) doc.exam = ne;
 		const nr = cleanNoRace(j.norace); if (nr) doc.norace = nr;
-		return { doc, migrated, fromSchema: j.schema };
+		if (j.builds) doc.builds = cleanBuilds(j.builds);
+		const sup = cleanSup(j.sup);
+		return { doc, sup, migrated, fromSchema: j.schema };
 	}
 	function daysSince(iso) { if (!iso) return null; const t = new Date(iso).getTime(); if (!isFinite(t)) return null; return Math.floor((Date.now() - t) / 86400000); }
 
@@ -501,6 +546,11 @@
 		if (!u || (id && u.id !== id)) return false;
 		const loaded = await store.load(); const doc = assemble(loaded);
 		const del = [], put = new Map();
+		let builds;
+		if (u.builds) {
+			builds = doc.builds;
+			if (u.builds.prev) builds.sets[u.builds.key] = u.builds.prev; else delete builds.sets[u.builds.key];
+		}
 		u.added.forEach((pid) => { const x = doc.parents.find((p) => p.id === pid); if (!x) return; bury(doc, x); removeParent(doc, pid).changed.forEach((p) => put.set(p.id, p)); del.push(pid); put.delete(pid); });
 		u.before.forEach((old) => { const i = doc.parents.findIndex((p) => p.id === old.id); if (i < 0) return; const mark = doc.parents[i].mark || old.mark; doc.parents[i] = old; if (mark) { old.mark = mark; touch(doc, old); } put.set(old.id, old); });
 		u.lists.forEach(({ key, prev }) => {
@@ -511,7 +561,7 @@
 			else { doc.sets.splice(i, 1); delete doc.plans[key]; }
 		});
 		const settings = Object.assign({}, loaded.meta.settings || {}, u.settings || {});
-		await store.commit({ put: [...put.values()], del, meta: { doc: docHead(doc), settings, [UNDO_KEY]: null } });
+		await store.commit({ put: [...put.values()], del, meta: Object.assign({ doc: docHead(doc), settings, [UNDO_KEY]: null }, builds ? { builds } : {}) });
 		bumpRev();
 		return true;
 	}
@@ -547,5 +597,5 @@
 
 	window.DeckAlpha = { VERSION: DECK_ALPHA_CORE_VERSION, D, SK, GENES, COS, UNIQ, RACES, BLUE, RED, DIST, STYLE, SURF, CAT, PHASE, GENE_KEY, ARC, ARC_ORDER, POS, skill, costume, fullName, charaName, shortName, uniqName, starText, blueText, redText,
 		raceDateText, raceShortText, activeRaces, setCond, setName, setShort, newRaceSet, newArcSet, newNoneList, newNoRaceList, newExamList, inNoneList, inExamTable, wasRead, joinRead, newMark, contentKey, touch, bury, defaultList, EFF: D.efficiency, sendsKind, addSend, oldOnly, archiveEnded, findSet, orderedSets, setListHtml,
-		store, DEFAULT_SETTINGS, emptyDoc, assemble, makeModel, emptyPlan, planFull, planMatch, findPairs, recommendB, matchCandidates, UNDO_KEY, REV_KEY, bumpRev, lastUndo, undoLast, checkReasons, docHead, buildExport, exportFileName, parseImport, migrate1to2, daysSince, dependents, removeParent, isDark, applyTheme, esc, setPos };
+		store, DEFAULT_SETTINGS, emptyDoc, assemble, makeModel, emptyPlan, planFull, planMatch, findPairs, recommendB, matchCandidates, UNDO_KEY, REV_KEY, bumpRev, lastUndo, undoLast, checkReasons, docHead, cleanBuilds, hasBuilds, mergeBuilds, buildExport, exportFileName, parseImport, migrate1to2, daysSince, dependents, removeParent, isDark, applyTheme, esc, setPos };
 })();

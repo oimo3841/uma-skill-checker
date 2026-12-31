@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_JS_VERSION = '2026-12-30b';
+	const DECK_ALPHA_SEND_JS_VERSION = '2027-01-01a';
 	const K = window.DeckAlpha;
 	const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
@@ -19,7 +19,13 @@
 			blue: pair(o && o.blue), red: pair(o && o.red), skills: stars(o && o.skills), genes: stars(o && o.genes), sheet: stars(o && o.sheet), read: read(o && o.read), img: img(o && o.img) });
 		const persons = j.persons.slice(0, 3).map(person);
 		if (persons.length === 3) persons[0].gpUma = persons.slice(1).map((p) => p.uma || (p.green && p.green[0] && K.UNIQ.get(p.green[0])) || null);
-		return { from: j.from === 'exam' ? 'exam' : 'star', race: j.race || null, noPlan: j.noPlan === true, style: j.style || null, send: Array.isArray(j.send) ? j.send.map(String) : [], owner: j.owner, sentAt: j.sentAt || null, persons };
+		return { from: j.from === 'exam' ? 'exam' : 'star', race: j.race || null, noPlan: j.noPlan === true, style: j.style || null, send: Array.isArray(j.send) ? j.send.map(String) : [], owner: j.owner, sentAt: j.sentAt || null, persons, build: parseBuild(j.build) };
+	}
+	/** UmaStar のサポカの編成。無い（前の版の UmaStar）ときは undefined で、今ある編成は変えない */
+	function parseBuild(b) {
+		if (!b || typeof b !== 'object') return undefined;
+		const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && x) : []);
+		return { uma: typeof b.uma === 'string' && b.uma ? b.uma : null, own: ids(b.own).slice(0, 6), fac: ids(b.fac).slice(0, 6) };
 	}
 
 	/* ---------- 最初の選び方（登録の画面の初期値と同じ） ---------- */
@@ -130,7 +136,16 @@
 			doc.parents.push(parent);
 			undo.added.push(id);
 		}
-		await K.store.commit({ put: [parent].concat(filled), meta: { doc: K.docHead(doc), settings, [K.UNDO_KEY]: undo } });
+		// サポカの編成は、送り先のセットごとに上書きする（3つとも空で届いたら、そのセットの分を消す）。技能試験の編成は Deck で作る
+		let builds;
+		if (!exam && ocr.build) {
+			builds = doc.builds || K.cleanBuilds();
+			const key = set ? set.id : o.setKey;
+			undo.builds = { key, prev: clone(builds.sets[key]) || null };
+			const next = K.cleanBuilds({ sets: { [key]: ocr.build } }).sets[key];
+			if (next) builds.sets[key] = next; else delete builds.sets[key];
+		}
+		await K.store.commit({ put: [parent].concat(filled), meta: Object.assign({ doc: K.docHead(doc), settings, [K.UNDO_KEY]: undo }, builds ? { builds } : {}) });
 		K.bumpRev();
 		return { parent, merged: !!main.link, no: parent.no, date: parent.date, gp: gp.length, set, undoId: undo.id };
 	}

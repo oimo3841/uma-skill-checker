@@ -93,4 +93,32 @@ export default async ({ check, read }) => {
 		check(marks.length === 2 && new Set(marks).size === 2, 'Deck：同じ印の親を2人作らない', marks);
 		check(JSON.stringify(target.gone) === JSON.stringify([{ key: 'k', at: '2026-12-01T00:00:00.000Z' }]), 'Deck：消した親の記録は、今の端末のものを残す', target.gone);
 	}
+
+	// サポカの編成（本育成と因子周回の2段）: 前のデータ、書き出しと読み込み、今のデータに足す、本育成の行を外す
+	{
+		const old = K.assemble({ meta: {}, parents: [] });
+		check(old.builds && old.builds.exam === null && Object.keys(old.builds.sets).length === 0, 'Deck：編成の無い前のデータは、空の編成で開く', old.builds);
+		const plain = K.buildExport(copy(doc), {});
+		check(!('builds' in plain) && !('sup' in plain), 'Deck：編成が無ければ、書き出しに足さない', Object.keys(plain));
+		const d = copy(doc);
+		d.builds = K.cleanBuilds({ exam: { uma: cos[0], cards: ['card-0001'], eventChoices: { 'uma:x': 1 } }, sets: { 'r:1': { uma: cos[1], own: ['card-0002'], fac: ['card-0003'] } } });
+		const out = K.buildExport(d, { sup: { cards: ['card-0004'], skills: [sids[0]] } });
+		const back = K.parseImport(JSON.stringify(out));
+		check(JSON.stringify(back.doc.builds) === JSON.stringify(d.builds), 'Deck：書き出して読み込むと、編成が残る', back.doc.builds);
+		check(!!back.sup && back.sup.cards.join() === 'card-0004', 'Deck：書き出して読み込むと、因子周回の6枚が残る', back.sup);
+		check(back.doc.schema === 2, 'Deck：版の番号は変えない', back.doc.schema);
+		const t = copy(doc); t.builds = K.cleanBuilds({ exam: { uma: cos[2], cards: [] } });
+		const r = io.mergeInto(t, copy(back.doc), K);
+		check(r.builds === true && t.builds.exam.uma === cos[2] && !!t.builds.sets['r:1'], 'Deck：今のデータに足すと、今の編成は残り、無い分だけ足す', t.builds);
+		const ex = Object.assign(ctx(null, null), { mode: 'exam' });
+		ex.doc = copy(doc); ex.doc.exam = K.newExamList(); ex.doc.exam.sends = 1; sids.slice(0, 12).forEach((id) => { ex.doc.exam.skills[id] = 1; });
+		ex.M = K.makeModel(ex.doc, ex.settings);
+		ex.ownX = new Set(sids.slice(0, 2));
+		const cov = C.covRows(ex).map((s) => s.id), vis = C.visRows(ex, C.visParents(ex));
+		check(cov.length === 10 && !cov.includes(sids[0]), 'Deck：本育成で得るスキルは、技能試験の対象から外れる', cov.length);
+		check(vis.length === 13 && vis[10].head === true && vis[10].name === '本育成で取る 2種', 'Deck：外した行は、表の下にまとめる', [vis.length, vis[10] && vis[10].name]);
+		ex.S.onlyMiss = true;
+		check(C.visRows(ex, C.visParents(ex)).every((s) => !s.head && !ex.ownX.has(s.id)), 'Deck：「未所持の行だけ」では、外した行を出さない');
+		check(C.covRows(Object.assign({}, ex, { mode: 'star', ownX: ex.ownX, S: C.fresh() })).length === 12, 'Deck：UmaStar の表では、行を外さない');
+	}
 };

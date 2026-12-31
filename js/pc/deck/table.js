@@ -67,7 +67,8 @@
 			const cw = six ? (big ? 56 : 40) : big ? Math.max(24, Math.min(26, fit)) : fit === 12 ? 12 : Math.max(13, Math.min(18, fit));
 			const rh = six ? (big ? 30 : 20) : Math.max(13, cw) + 1;
 			const per = Math.ceil(rows.length / nb);
-			const colN = cols.map((col) => rows.reduce((t, s) => t + ((col.kind === 'p' ? M.famHas(col.p, s.id) : M.ok(col.m.skills[s.id])) ? 1 : 0), 0));
+			const counted = rows.filter((s) => !s.head && !C().isOwn(c, s.id));
+			const colN = cols.map((col) => counted.reduce((t, s) => t + ((col.kind === 'p' ? M.famHas(col.p, s.id) : M.ok(col.m.skills[s.id])) ? 1 : 0), 0));
 			const width = nw + extra + n * cw;
 			const colgroup = '<colgroup><col data-w="' + nw + '">' + pick.map(() => '<col data-w="' + cw + '">').join('') + (showM ? '<col data-w="28">' : '') + (showE ? '<col data-w="40">' : '') + (su ? '<col data-w="24">' : '') + cols.map(() => '<col data-w="' + cw + '">').join('') + '</colgroup>';
 			/* 見出しの class に「pc」は使わない（画面の枠の .pc の位置指定が当たり、右へ送ると見出しだけがずれる） */
@@ -82,19 +83,21 @@
 				const ck = col.kind === 'p' && K.checkReasons(col.p).length ? '<em class="ck" title="読み取り要確認">！</em>' : '';
 				return '<th class="who' + (fr ? ' fr' : '') + (six ? ' six' : '') + (sel ? ' on' : '') + '" title="' + esc(K.fullName(uma)) + (col.kind === 'p' ? ' ' + col.p.date : '') + '"><button type="button" data-col="' + x + '">' + (fr ? T.own({ owner: 'friend' }) : '') + ck + '<span' + lenCls(pre + T.shortName(uma)) + '>' + esc(pre + T.shortName(uma)) + '</span><em>' + colN[x] + (unreadCol(c, col) ? '<sup>＊</sup>' : '') + '</em></button></th>';
 			};
-			const head = (first) => '<thead><tr><th class="n">' + (first ? rows.length + '種・' + (six ? '6人' : ps.length + '人') : 'スキル') + '</th>' +
+			const head = (first) => '<thead><tr><th class="n">' + (first ? counted.length + '種・' + (six ? '6人' : ps.length + '人') : 'スキル') + '</th>' +
 				pick.map((x) => '<th class="ab ' + x.k + '"><button type="button" data-ab="' + x.k + '" title="' + esc(K.fullName(x.col.p.uma)) + '">' + x.k + '</button></th>').join('') +
 				(showM ? '<th class="sm"><button type="button" data-sort="max" title="先代を含む★の合計のうち最大。押すと大きい順" aria-pressed="' + (S.rs === 'max') + '">最大</button></th>' : '') +
 				(showE ? '<th class="sm"><button type="button" data-sort="eff" title="技能試験の効率。押すと大きい順" aria-pressed="' + (S.rs === 'eff') + '">効率</button></th>' : '') +
 				(su ? '<th class="sm" title="反映中のサポカで得られるスキル">サポ</th>' : '') + cols.map(colHead).join('') + '</tr></thead>';
-			const tint = (s, m) => (su && su.has(s.id) ? ' zs' : m ? '' : ' z0');
+			const tint = (s, m) => (C().isOwn(c, s.id) ? ' own' : su && su.has(s.id) ? ' zs' : m ? '' : ' z0');
 			const td = (col, sid, x, extraCls) => { const [lv, unk, big_, small] = cellInfo(c, col, sid); const un = !lv && !unk && R().unreadCell(K, M, col, sid); return '<td class="c' + lv + (unk ? ' unk' : '') + (un ? ' un' : '') + extraCls + '" data-x="' + x + '">' + (big ? big_ : small) + '</td>'; };
 			const skillRow = (i) => {
-				const s = rows[i], mx = C().rowMaxOf(c, par, s.id), z = tint(s, mx);
+				const s = rows[i];
+				if (s.head) return '<tr class="own-head"><th class="n" colspan="' + spans + '">' + esc(s.name) + '</th></tr>';
+				const mx = C().rowMaxOf(c, par, s.id), z = tint(s, mx);
 				return '<tr data-r="' + i + '"' + (z === ' z0' ? ' class="z0"' : '') + '><th class="n' + z + (K.oldOnly(s0, s.id) ? ' old' : '') + (S.rs === 'cat' ? ' cb-' + s.cat : '') + '" title="' + esc(s.name) + '"><button type="button" data-sk="' + i + '">' + esc(s.name) + '</button></th>' +
 					pick.map((p) => td(p.col, s.id, -1 - (p.k === 'B'), ' ab')).join('') +
 					(showM ? '<td class="sm">' + mx + '</td>' : '') + (showE ? '<td class="sm eff">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(big ? 3 : 2)) + '</td>' : '') +
-					(su ? '<td class="sm">' + (su.has(s.id) ? '●' : '') + '</td>' : '') + cols.map((col, x) => td(col, s.id, x, z)).join('') + '</tr>';
+					(su ? '<td class="sm">' + (su.has(s.id) && !C().isOwn(c, s.id) ? '●' : '') + '</td>' : '') + cols.map((col, x) => td(col, s.id, x, z)).join('') + '</tr>';
 			};
 			const geneRow = (g, gi) => {
 				const cell = (col, x, extraCls) => {
@@ -191,12 +194,13 @@
 			const par = S.six && S.A && S.B ? C().selected(c) : ps;
 			const fs = Math.min(11, Math.max(7, ch * 1.6)), step = Math.max(1, Math.ceil((fs + 1) / ch));
 			g.textBaseline = 'middle'; g.font = 'bold ' + fs + 'px ' + family;
-			rows.forEach((s, r) => { if (!su.has(s.id) && !C().rowMaxOf(c, par, s.id)) { g.globalAlpha = .18; g.fillStyle = css('--color-short'); g.fillRect(0, headH + r * ch, nameW + cw * cols.length, ch); g.globalAlpha = 1; } g.fillStyle = ink; if (r % step === 0) g.fillText(s.name, 2, headH + r * ch + Math.max(ch, fs) / 2, nameW - 6); if (su.has(s.id)) { g.fillStyle = css('--color-accent'); g.fillRect(nameW, headH + r * ch, cw * cols.length, Math.max(1, ch - .6)); } });
+			rows.forEach((s, r) => { if (s.head) { g.fillStyle = ink; g.fillRect(0, headH + r * ch, nameW + cw * cols.length, 1); g.fillText(s.name, 2, headH + r * ch + Math.max(ch, fs) / 2 + 1, nameW - 6); return; } if (C().isOwn(c, s.id)) { g.fillStyle = css('--color-subink'); if (r % step === 0) g.fillText(s.name, 2, headH + r * ch + Math.max(ch, fs) / 2, nameW - 6); return; } if (!su.has(s.id) && !C().rowMaxOf(c, par, s.id)) { g.globalAlpha = .18; g.fillStyle = css('--color-short'); g.fillRect(0, headH + r * ch, nameW + cw * cols.length, ch); g.globalAlpha = 1; } g.fillStyle = ink; if (r % step === 0) g.fillText(s.name, 2, headH + r * ch + Math.max(ch, fs) / 2, nameW - 6); if (su.has(s.id)) { g.fillStyle = css('--color-accent'); g.fillRect(nameW, headH + r * ch, cw * cols.length, Math.max(1, ch - .6)); } });
 			cols.forEach((col, x) => {
 				const X = nameW + x * cw, uma = col.kind === 'p' ? col.p.uma : col.m.uma, fr = (col.kind === 'p' ? col.p.owner : col.m.owner) === 'friend';
 				g.save(); g.translate(X + cw / 2, headH - 4); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillStyle = ink; g.font = 'bold ' + Math.min(11, Math.max(5, cw - 2)) + 'px ' + family; g.fillText(T.shortName(uma) + (unreadCol(c, col) ? '＊' : ''), 0, 0, headH - (fr ? 20 : 6)); g.restore();
 				if (fr) shake(g, css, X + cw / 2, Math.min(18, cw));
 				rows.forEach((s, r) => {
+					if (s.head) return;
 					const [lv, unk, , , num] = cellInfo(c, col, s.id);
 					const y = headH + r * ch;
 					if (lv) { g.fillStyle = heat[lv]; g.fillRect(X + .5, y, Math.max(1, cw - 1), Math.max(1, ch - .6)); }
@@ -208,11 +212,11 @@
 				if (col.kind === 'p' && (col.p.id === S.A || col.p.id === S.B)) { g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(X, 1, cw, H - 2); g.fillStyle = ink; g.font = 'bold 11px ' + family; g.fillText(col.p.id === S.A ? 'A' : 'B', X + 2, 8); }
 			});
 			g.fillStyle = heat[3];
-			rows.forEach((s, r) => { const n = C().rowMaxOf(c, par, s.id); g.fillRect(nameW + cw * cols.length + 3, headH + r * ch, 26 * n / 9, Math.max(1, ch - .6)); });
+			rows.forEach((s, r) => { if (s.head) return; const n = C().rowMaxOf(c, par, s.id); g.fillRect(nameW + cw * cols.length + 3, headH + r * ch, 26 * n / 9, Math.max(1, ch - .6)); });
 			const at = (e) => { const b = UmaPc.rect(cv), x = UmaPc.px(e.clientX) - b.left, y = UmaPc.px(e.clientY) - b.top; return { c: Math.floor((x - nameW) / cw), r: Math.floor((y - headH) / ch), x, y }; };
 			cv.onmousemove = (e) => {
 				const a = at(e), s = rows[a.r], col = cols[a.c];
-				if (!s || (!col && a.x > nameW)) { tip.hidden = true; return; }
+				if (!s || s.head || (!col && a.x > nameW)) { tip.hidden = true; return; }
 				let t = s.name;
 				if (col) { const uma = col.kind === 'p' ? col.p.uma : col.m.uma; const n = col.kind === 'p' ? C().famSum(c, col.p, s.id).n : C().starOf(c, col.m.skills[s.id]); t += '／' + T.K.charaName(uma) + '：' + (n ? '★' + n : 'なし'); }
 				tip.hidden = false; tip.textContent = t;

@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-31c';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01a';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -1041,7 +1041,8 @@
 			// 移行は、移したときだけ保存し直す
 			const mig = migrateUserDataToSets(parsed);
 			const migI = migrateUserDataToIcons(parsed);
-			if (mig.changed || migI.changed) {
+			// noSave: 保存データを読むだけの画面（Deck）。移行した形は書き戻さない
+			if ((mig.changed || migI.changed) && !config.noSave) {
 				if (mig.changed) noteMigration(mig);
 				try { writeSaved(STORAGE_KEY_USER, parsed); } catch (e) { /* 保存は次の書き込みで */ }
 			}
@@ -17387,7 +17388,7 @@
 			findUma: findUma, findCard: findCard, findSkill: findSkill, raceBlocksSkill: raceBlocksSkill,
 			isPositionSkill: function (id) { return positionSkillIds.has(id); },   // 位置の条件（中団・後方）のスキルか
 			rosterSkillResultOf: rosterSkillResultOf, visiblePartOf: visiblePartOf, cardTypeOf: cardTypeOf, isLowEffectSkill: isLowEffectSkill,
-			rosterFixedSureIdsOf: rosterFixedSureIdsOf, raceShortText: raceShortText, raceCondText: raceCondText, raceDateText: raceDateText,
+			rosterFixedSureIdsOf: rosterFixedSureIdsOf, withEquivalents: withEquivalents, raceShortText: raceShortText, raceCondText: raceCondText, raceDateText: raceDateText,
 			// レースで発動しないかの判定（raceBlocksSkill）に要るデータだけを読む。返すのはレースの一覧の行（読めなければ null）。保存はしない
 			loadRaceRules: function () { return Promise.all([loadRaceDistances(false), loadUpcomingRaces(false)]).then(function () { return upcomingRaces; }); },
 			loadSkillPtData: loadSkillPtData, loadSkillDescriptions: loadSkillDescriptions, loadSkillEvolutions: loadSkillEvolutions,

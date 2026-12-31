@@ -26,7 +26,7 @@
 			c.doc.parents.forEach((p) => members(p).forEach((x) => { Object.keys(x.m.skills || {}).forEach((id) => ids.add(id)); Object.keys(x.sheet).forEach((n) => names.add(n)); }));
 			[K.defaultList(c.doc), c.doc.exam].forEach((l) => { if (l) Object.keys(l.skills).forEach((id) => ids.add(id)); });
 			cols = [...ids].map(K.skill).sort((a, b) => a.order - b.order); extra = [...names];
-		} else cols = C.visRows(c, parents);
+		} else cols = C.visRows(c, parents).filter((s) => !s.head);
 		return { all, parents, gp, members, cols, extra };
 	}
 	const styleNames = (K, p) => ((p.tags && p.tags.style) || []).map((v) => K.STYLE[v]).filter(Boolean);
@@ -107,7 +107,10 @@
 		['none', 'norace'].forEach((k) => { if (!doc[k]) return; if (!target[k]) target[k] = doc[k]; else Object.keys(doc[k].skills).forEach((id) => { if (!(id in target[k].skills)) target[k].skills[id] = Math.max(1, target[k].sends - 1); }); });
 		if (doc.exam) { if (!target.exam) target.exam = doc.exam; else Object.keys(doc.exam.skills).forEach((id) => { if (!(id in target.exam.skills)) target.exam.skills[id] = target.exam.sends; }); }
 		target.next = Math.max(next, target.next); target.parents = target.parents.concat(add);
-		return { add, put: add.concat([...joined]) };
+		// サポカの編成は、今の端末に無いものだけを足す
+		if (!target.builds) target.builds = K.cleanBuilds();
+		const builds = K.mergeBuilds(target.builds, doc.builds);
+		return { add, put: add.concat([...joined]), builds };
 	}
 	/** 読み直した保存 doc の親1人を変えて書く。touch は中身を変える前に呼ぶ（端末をまたいで同じ親と分かる印に、直す前の中身を控える） */
 	async function editStored(K, doc, id, fn) {
@@ -171,7 +174,7 @@
 			T.toast('書き出しました（' + name + '）');
 		}
 		function doExport() {
-			const text = JSON.stringify(T.K.buildExport(T.c.doc)), name = T.K.exportFileName();
+			const text = JSON.stringify(T.K.buildExport(T.c.doc, T.c.settings)), name = T.K.exportFileName();
 			saveFile(name, text, 'application/json');
 			T.c.settings.lastExport = new Date().toISOString(); T.saveSettings(); T.render(); T.Win.redraw();
 			T.toast('書き出しました（' + name + '・' + Math.round(text.length / 1024) + 'KB）');
@@ -207,15 +210,16 @@
 		const savedAtText = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(s || ''); return m ? m[1] + '/' + m[2] + '/' + m[3] + ' ' + m[4] + ':' + m[5] : String(s || '不明'); };
 
 		/** バックアップで置き換える。知らせの「元に戻す」で、置き換える前のデータと選択に戻せる */
-		async function replaceWith(doc) {
+		async function replaceWith(doc, sup) {
 			await T.q;
 			const c = T.c, S = c.S;
-			const before = { doc: await savedNow(), A: S.A, B: S.B, cur: c.settings.cur, view: c.settings.view };
+			const before = { doc: await savedNow(), A: S.A, B: S.B, cur: c.settings.cur, view: c.settings.view, sup: c.settings.sup };
 			// 消した親の記録は端末のもので、バックアップには入っていないので引き継ぐ
 			if (before.doc.gone) doc.gone = before.doc.gone;
 			try { await T.K.store.replaceAll(doc); } catch (e) { T.toast('保存できませんでした', 'warn'); return; }
 			// 置き換えたデータでは同じ番号が別の親になるので、覚えていた選択は捨てる
 			S.A = S.B = null; S.onlyMiss = false; S.six = false; delete c.settings.view;
+			if (sup) c.settings.sup = sup;
 			await T.saveSettings(); T.Win.close(); await T.reload();
 			const after = JSON.stringify(await savedNow());
 			T.toast('置き換えました（親' + doc.parents.length + '人）', null, { action: '元に戻す', onAction: () => undoReplace(before, after), ms: 8000 });
@@ -225,14 +229,15 @@
 				if (JSON.stringify(await savedNow()) !== after) { T.toast('元に戻せませんでした'); return; }
 				await T.K.store.replaceAll(before.doc);
 			} catch (e) { T.toast('元に戻せませんでした'); return; }
-			const c = T.c; c.settings.cur = before.cur; c.settings.view = before.view; c.S.A = before.A; c.S.B = before.B;
+			const c = T.c; c.settings.cur = before.cur; c.settings.view = before.view; c.settings.sup = before.sup; c.S.A = before.A; c.S.B = before.B;
 			await T.saveSettings(); await T.reload(); T.toast('元に戻しました');
 		}
-		async function addToCurrent(doc) {
+		async function addToCurrent(doc, sup) {
 			await T.q;
 			let r = null;
 			// 足す直前に読み直した内容に足す
-			const ok = await T.run(async () => { const now = await savedNow(); r = mergeInto(now, doc, T.K); await T.K.store.putParents(r.put); await T.K.store.putHead(now); });
+			const ok = await T.run(async () => { const now = await savedNow(); r = mergeInto(now, doc, T.K); await T.K.store.putParents(r.put); await T.K.store.putHead(now); if (r.builds) await T.K.store.putMeta('builds', now.builds); });
+			if (ok && sup && !T.c.settings.sup) { T.c.settings.sup = sup; await T.saveSettings(); }
 			T.Win.close(); await T.reload();
 			if (ok) T.toast('足しました（親' + r.add.length + '人）');
 		}
@@ -245,8 +250,8 @@
 				acts: '<button type="button" class="u-btn p" data-w="rep">置き換える</button><button type="button" class="u-btn" data-w="add">今のデータに足す</button>',
 				html: () => '<p class="sub">' + esc(name) + '</p><dl><dt>親</dt><dd>' + doc.parents.length + '人（今は' + T.c.doc.parents.length + '人）</dd><dt>保存日時</dt><dd>' + esc(savedAtText(doc.savedAt)) + '</dd><dt>版</dt><dd>' + r.fromSchema + (r.migrated ? '（今の形に直して読みます）' : '') + '</dd></dl>',
 				bind: (box) => {
-					box.querySelector('[data-w="rep"]').onclick = () => replaceWith(doc);
-					box.querySelector('[data-w="add"]').onclick = () => addToCurrent(doc);
+					box.querySelector('[data-w="rep"]').onclick = () => replaceWith(doc, r.sup);
+					box.querySelector('[data-w="add"]').onclick = () => addToCurrent(doc, r.sup);
 				}
 			});
 		}

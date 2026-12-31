@@ -1,7 +1,7 @@
 // T341（2026-12-26）の検査。Deck (αテスト) の技能試験の表の「オススメサポ」。
 //  (1) 版と読み込みの順・同じサイトの画像を許す・UmaExam には出さない
 //  (2) 候補のカードと「埋まる数」が、UmaStar のオススメサポの計算と同じ
-//  (3) 小窓 → 除外・戻す → 表に反映 → 2組を探す・未所持スキル → 開き直し → 反映をやめる（360px と 1280px・ライトとダーク）
+//  (3) 小窓 → 除外・戻す → この編成にする → 2組を探す・未所持スキル → 開き直し → 編成を空にする（360px と 1280px・ライトとダーク）
 //  (4) 端の場合: 片方だけ・未所持スキルなし・全部除外・データを読めない・計算の途中で閉じる・UmaStar 用の表
 //  (5) 前からのデータと、前からの形のバックアップがそのまま読める
 // T430（2026-12-30）で、操作を UmaStar のオススメサポとそろえた検査を足した。
@@ -37,7 +37,7 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 				rest: t('.supr'), sheet: !q('#sheet').hidden, dots: [...document.querySelectorAll('#vl th.ef')].filter((e) => e.innerText === '●').length, head: t('.chs'),
 				over: Math.max(over(document.documentElement), q('#sheet').hidden ? 0 : over(q('#sheet'))), imgs: [...document.querySelectorAll('#sheet img')].every((i) => i.complete && i.naturalWidth > 0), ex: st.supEx || [], sup: st.sup || null };
 		});
-		const sup = async () => { await page.click('#supBtn'); await page.waitForSelector('#supN'); await page.waitForFunction(() => [...document.querySelectorAll('#sheet img')].every((i) => i.complete)); return view(); };
+		const sup = async () => { await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.waitForSelector('#supN'); await page.waitForFunction(() => [...document.querySelectorAll('#sheet img')].every((i) => i.complete)); return view(); };
 		const again = async (act) => { await page.evaluate(() => { const e = document.querySelector('#supN'); if (e) e.dataset.old = '1'; }); await act(); await page.waitForSelector('#supN:not([data-old])'); return view(); };
 		return { ctx, page, errors, go, view, sup, again };
 	};
@@ -94,7 +94,7 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		assert(v0.btn && v0.on === 'false' && v0.head === null && v0.cov === cov0 + '/' + LIST.length + '親A＋B' && v0.miss === all - cov0, T + '前: 帯にボタンがあり、「サポ」の列は無い', v0);
 		const v1 = await sup(), [g1, m1] = num(v1.sub);
 		assert(m1 === v0.miss && g1 === v1.plus.reduce((a, b) => a + b, 0) && v1.cards.length === 6 && v1.imgs, T + '小窓: 6枚・種数の合計が見出しと合い、アイコンが出る', v1);
-		assert(v1.acts.join() === '再計算,表に反映,閉じる' && v1.rows === 1 && v1.over <= 0, T + '小窓: ボタンは1段・横スクロールなし', v1);
+		assert(v1.acts.join() === '再計算,この編成にする,閉じる' && v1.rows === 1 && v1.over <= 0, T + '小窓: ボタンは1段・横スクロールなし', v1);
 		// 除外と戻す
 		const v2 = await again(() => page.click('#sheet .supx'));
 		assert(!v2.cards.includes(v1.cards[0]) && v2.ex.join() === v1.cards[0] && num(v2.sub)[0] <= g1 && v2.exb === '除外中 1', T + '×: そのカードが外れて組み直す', v2);
@@ -110,7 +110,7 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		const v4 = await again(() => page.click('#sheet .supx')), g4 = num(v4.sub)[0];
 		const before = await page.evaluate(() => { const { S, K, covRows } = __deckAlpha; return K.findPairs(S.M, S.doc.parents, covRows(), [], 8).top.map((x) => x.n); });
 		await page.click('#sheet [data-on]'); const v5 = await view();
-		assert(!v5.sheet && v5.on === 'true' && v5.head === 'サポ' && v5.dots > 0 && v5.cov === cov0 + '親＋' + g4 + 'サポカ/' + all && v5.miss === all - cov0 - g4, T + '表に反映: 「サポ」の列・帯の「親＋サポカ」・未所持スキルの数', v5);
+		assert(!v5.sheet && v5.on === 'true' && v5.head === 'サポ' && v5.dots > 0 && v5.cov === cov0 + '親＋' + g4 + 'サポカ/' + all && v5.miss === all - cov0 - g4, T + 'この編成にする: 「サポ」の列・帯の「親＋サポカ」・未所持スキルの数', v5);
 		await page.click('#onlyMiss'); const only = await page.evaluate(() => +/(\d+)種/.exec(document.querySelector('#vc .cnt').innerText)[1]);
 		assert(only === v5.miss, T + '「未所持スキル」の行の数が帯と同じ', { only, miss: v5.miss });
 		await page.click('#onlyMiss');
@@ -122,11 +122,11 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		await go('', ''); const v6 = await view();
 		assert(v6.btn && v6.on === 'true' && v6.head === 'サポ' && JSON.stringify(v6.sup) === JSON.stringify(v5.sup) && v6.ex.join() === v1.cards[0], T + '開き直しても、反映と除外が残る', v6);
 		await go(); const v7 = await sup();
-		assert(v7.acts.join() === '再計算,反映をやめる,閉じる' && v7.exb === '除外中 1' && JSON.stringify(v7.cards) === JSON.stringify(v4.cards), T + '反映中の組を開くと「反映をやめる」だけが出る', v7);
+		assert(v7.acts.join() === '再計算,編成を空にする,閉じる' && v7.exb === '除外中 1' && JSON.stringify(v7.cards) === JSON.stringify(v4.cards), T + '反映中の組を開くと「編成を空にする」だけが出る', v7);
 		const v8 = await again(() => page.click('#sheet .supx'));
-		assert(v8.acts.join() === '再計算,反映をやめる,表に反映,閉じる' && v8.exb === '除外中 2' && v8.rows === 1 && v8.over <= 0, T + '反映中と違う組: 4つのボタンが1段に入る', v8);
+		assert(v8.acts.join() === '再計算,編成を空にする,この編成にする,閉じる' && v8.exb === '除外中 2' && v8.rows === 1 && v8.over <= 0, T + '反映中と違う組: 4つのボタンが1段に入る', v8);
 		await page.click('#sheet [data-off]'); const v9 = await view();
-		assert(v9.on === 'false' && v9.head === null && v9.cov === v0.cov && v9.miss === v0.miss && v9.sup === null, T + '反映をやめる: 前の表に戻る', v9);
+		assert(v9.on === 'false' && v9.head === null && v9.cov === v0.cov && v9.miss === v0.miss && v9.sup === null, T + '編成を空にする: 前の表に戻る', v9);
 		assert(errors.length === 0, T + 'コンソールのエラー0', errors);
 		await ctx.close();
 	});
@@ -202,7 +202,7 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		await page.click('#clearSel'); await go('p1', ''); await sup();
 		await page.evaluate(() => { __deckAlpha.S.settings.supEx = DeckAlphaSupport.candidates(); });
 		const c = await again(() => page.selectOption('#supN', '5'));
-		assert(c.cards.length === 0 && num(c.sub)[0] === 0 && !c.acts.includes('表に反映') && c.exb === '除外中 ' + c.ex.length && num(/残り\d+/.exec(c.rest)[0])[0] + num(/サポカ外\d+/.exec(c.rest)[0])[0] === c.miss, 'T341(4) 全部除外: 0枚でも壊れず、残りとサポカ外に分かれる', { ...c, ex: c.ex.length });
+		assert(c.cards.length === 0 && num(c.sub)[0] === 0 && !c.acts.includes('この編成にする') && c.exb === '除外中 ' + c.ex.length && num(/残り\d+/.exec(c.rest)[0])[0] + num(/サポカ外\d+/.exec(c.rest)[0])[0] === c.miss, 'T341(4) 全部除外: 0枚でも壊れず、残りとサポカ外に分かれる', { ...c, ex: c.ex.length });
 		assert(/サポカ外(\d+)/.exec(c.rest)[1] === /サポカ外(\d+)/.exec(a.rest)[1], 'T341(4) 「サポカ外」の数は除外で変わらない', [a.rest, c.rest].map((x) => /サポカ外\d+/.exec(x)[0]));
 		await page.click('#sheet [data-close]');
 		// UmaStar 用の表では、反映中でも列・ボタン・数に出ない
@@ -218,12 +218,12 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 	await block('T341(4) Deck のオススメサポ: データを読めない・途中で閉じる', async () => {
 		const { ctx, page, view, sup } = await open();
 		await page.route('**/data/support-cards.json*', (r) => r.abort());
-		await page.click('#supBtn'); await page.waitForFunction(() => !document.querySelector('#toast').hidden);
+		await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.waitForFunction(() => !document.querySelector('#toast').hidden);
 		assert((await page.innerText('#toast')) === 'データを読み込めませんでした' && !(await view()).sheet, 'T341(4) データを読めないとき: 知らせて小窓を閉じる', await page.innerText('#toast'));
 		await page.unroute('**/data/support-cards.json*');
 		let free; const gate = new Promise((r) => { free = r; });
 		await page.route('**/data/support-cards.json*', async (r) => { await gate; await r.continue(); });
-		await page.click('#supBtn'); await page.click('#sheet [data-close]'); free(); await page.evaluate(() => DeckAlphaSupport.load()); await page.waitForTimeout(400);
+		await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.click('#sheet [data-close]'); free(); await page.evaluate(() => DeckAlphaSupport.load()); await page.waitForTimeout(400);
 		assert(!(await view()).sheet, 'T341(4) 読み込みの途中で閉じたら、あとから勝手に開かない', null);
 		assert((await sup()).cards.length === 6, 'T341(4) 読めるようになったら、もう一度押すと出る', null);
 		await ctx.close();

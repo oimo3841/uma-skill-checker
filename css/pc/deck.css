@@ -37,18 +37,10 @@
 .d-cov span{font-weight:800}
 .d-gauge{flex:1;min-width:40px;height:24px;background:var(--color-band);position:relative}
 .d-gauge i{position:absolute;left:0;top:0;bottom:0;background:var(--color-selected)}
-.d-gn{font-weight:700;font-size:12px;white-space:nowrap}
 .d-acts{display:flex;flex-wrap:wrap;gap:3px}
 .d-acts .u-btn{padding:0 6px;font-size:11px}
 
 /* 未所持スキル */
-.d-miss{grid-area:miss;display:flex;flex-direction:column;padding:3px 8px;border-left:2px solid var(--color-ink);border-bottom:1px solid var(--color-line);overflow:hidden}
-.d-mh{display:flex;align-items:center;gap:8px;height:24px;flex:none}
-.d-mh .u-btn{height:22px}
-.d-mh .u-btn svg{width:13px;height:13px}
-.d-ml{flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;column-gap:8px;font-size:11.5px;user-select:text}
-.d-ml button:hover{text-decoration:underline}
-.d-ml span{color:var(--color-subink)}
 
 /* 親の一覧 */
 .d-cands{grid-area:cands;display:flex;flex-direction:column;border-right:2px solid var(--color-ink);border-top:2px solid var(--color-ink)}
@@ -328,3 +320,52 @@
 .cos{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;font-size:10px;font-weight:400;color:var(--color-subink)}
 .d-cr .cos{margin-left:3px}
 .d-slot .nm{align-items:baseline}
+.d-builds{grid-area:miss;display:flex;flex-direction:column;justify-content:center;min-width:0;padding:3px 6px;border-left:2px solid var(--color-ink);border-bottom:1px solid var(--color-line);overflow:hidden}
+.d-mh{display:flex;justify-content:flex-end;padding:2px 0}
+.d-ml{display:flex;flex-wrap:wrap;align-content:flex-start;column-gap:8px;font-size:11.5px;line-height:1.7;user-select:text}
+.d-ml button:hover{text-decoration:underline}
+.d-ml span{color:var(--color-subink)}
+/* サポカの編成（本育成と因子周回の2段） */
+.mk2{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mk2.wait{color:var(--color-subink)}
+.mkr{display:grid;grid-template-columns:104px 112px repeat(6,minmax(0,1fr));gap:3px;height:46px;min-width:0}
+@media(max-width:1599px){.mkr{grid-template-columns:96px 96px repeat(6,minmax(0,1fr))}}
+.mkl{display:flex;flex-direction:column;justify-content:center;min-width:0;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden}
+.mkl b{display:flex;align-items:center;gap:4px;font-size:13px}
+.mkl i{flex:none;width:8px;height:12px;background:var(--pt-training)}
+.mkl i.fac{background:var(--pt-factor)}
+.mkx{display:flex;flex-wrap:wrap;gap:0 4px}
+.mkt{padding:0;font-size:10.5px;text-decoration:underline;white-space:nowrap}
+.mkn{padding:0;font-size:10.5px;font-weight:700;color:var(--color-short);white-space:nowrap}
+.mkc{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;height:46px;padding:0 4px;background:var(--color-surface);border:1px solid var(--color-line);border-left-width:4px;text-align:left;overflow:hidden}
+.mkc.t1{border-left-color:var(--type1-line)}.mkc.t2{border-left-color:var(--type2-line)}.mkc.t3{border-left-color:var(--type3-line)}.mkc.t4{border-left-color:var(--type4-line)}.mkc.t5{border-left-color:var(--type5-line)}.mkc.t6{border-left-color:var(--type6-line)}
+.mkc.u{border-left-width:1px;border-top:3px solid var(--pt-training)}
+.mkc .l1{display:flex;align-items:center;gap:3px;width:100%;min-width:0}
+.mkc img{flex:none;width:14px;height:14px}
+.mkc small{flex:1;min-width:0;font-size:9.5px;color:var(--color-subink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkc em{flex:none;font-style:normal;font-size:10.5px;font-weight:700}
+.mkc b{max-width:100%;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkc.e{align-items:center;background:transparent;border:1px dashed var(--color-line);font-size:11px}
+.mk2.view span.mkc{color:var(--color-subink)}
+.mkrec{align-self:center;height:26px;min-width:0;border:1px solid var(--color-ink);font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden}
+.mkrec.e{border:0}
+.d-t tr.own-head th{padding-left:3px;text-align:left;font-weight:700;border-top:2px solid var(--color-ink);border-bottom:1px solid var(--color-ink);white-space:nowrap}
+.d-t tbody th.n.own,.d-t tbody td.own,.d-t tbody th.n.own button{color:var(--color-subink)}
+.d-cov small{display:block;font-size:10.5px;font-weight:400}
+.d-cands>.u-seg button{font-size:11px;padding:0 2px;white-space:nowrap}
+/* 編成の小窓 */
+.mkpick{display:flex;flex-direction:column;gap:4px}
+.mkpl{max-height:46vh;max-height:calc(46vh / var(--z, 1));overflow:auto}
+.mkp{display:flex;gap:8px;align-items:center;width:100%;min-height:36px;padding:4px 2px;border-bottom:1px solid var(--color-hairline);text-align:left}
+.mkp img{width:20px;height:20px}
+.mkp span{display:flex;flex:1;flex-direction:column;min-width:0}
+.mkp small{font-size:11px;color:var(--color-subink)}
+.mkp em{font-style:normal;font-weight:700}
+.mkp[aria-pressed="true"]{box-shadow:inset 4px 0 0 var(--color-accent);font-weight:700}
+.mkq{width:100%}
+.mkev{margin:0 0 8px;padding:0;border:0}
+.mkev legend{font-weight:700;padding:0}
+.mkev legend b{color:var(--color-short)}
+.mksee{line-height:1.8;margin:4px 0 8px}
+.mkact{display:flex;gap:8px;margin-top:8px}
+.mkb{padding:4px 10px;border:1px solid var(--color-ink);font-weight:700}

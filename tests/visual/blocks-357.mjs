@@ -36,7 +36,7 @@ export async function register357({ block, assert, browser, base, REPO_ROOT }) {
 		const save = () => page.waitForTimeout(400);
 		return { ctx, page, errors, go, rows, st, star, pick, save };
 	};
-	const reflect = async (page) => { await page.click('#supBtn'); await page.waitForSelector('#sheet [data-on]'); await page.click('#sheet [data-on]'); await page.waitForTimeout(150); };
+	const reflect = async (page) => { await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.waitForSelector('#sheet [data-on]'); await page.click('#sheet [data-on]'); await page.waitForTimeout(150); };
 
 	await block('T357(1) Deck の★1以上・★2以上: 両方OFFで全部の行・ONで持つ行だけ・前のデータの読み替え', async () => {
 		const { ctx, page, errors, go, rows, st, star, save } = await open();
@@ -78,11 +78,11 @@ export async function register357({ block, assert, browser, base, REPO_ROOT }) {
 		const { ctx, page, errors, go, pick, save } = await open({ h: 900 });
 		await pick(0, 1);
 		const read = () => page.evaluate(() => { const s = document.querySelector('.supset[aria-pressed="true"]'), t = s.innerText.replace(/\s+/g, ''), v = s.querySelector('b').textContent + ' ' + s.querySelector('small').textContent, m = /(\d+)\/(\d+)種/.exec(v) || []; return { t, got: +m[1], miss: +m[2], eff: +(/効率([\d.]+)/.exec(v) || [])[1], on: s.dataset.by, g: [...document.querySelectorAll('#sheet .supg')].map((e) => e.innerText.replace(/\s+/g, ' ')) }; });
-		await page.click('#supBtn'); await page.waitForSelector('#supN'); const a = await read();
+		await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.waitForSelector('#supN'); const a = await read();
 		await page.click('.supset[data-by="eff"]'); await page.waitForSelector('.supset[data-by="eff"][aria-pressed="true"]'); const b = await read();
 		assert(a.on === 'kind' && b.on === 'eff' && b.miss === a.miss && b.eff >= a.eff && b.got <= a.got, 'T357(3) 効率を選ぶと、効率の合計は下がらず、種類数は増えない', { a, b });
 		assert(a.g.every((x) => /^＋\d+種 ?\d+\.\d$/.test(x)) && b.g.every((x) => /^＋\d+\.\d ?\d+種$/.test(x)), 'T357(3) カードの数は、選び方の数を大きく出す', { a: a.g, b: b.g });
-		await page.click('#sheet [data-close]'); await save(); await go(); await page.click('#supBtn'); await page.waitForSelector('#supN');
+		await page.click('#sheet [data-close]'); await save(); await go(); await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.waitForSelector('#supN');
 		assert((await read()).on === 'eff', 'T357(3) 開き直しても選び方が残る', await read());
 		assert(errors.length === 0, 'T357(3) コンソールのエラー0', errors);
 		await ctx.close();

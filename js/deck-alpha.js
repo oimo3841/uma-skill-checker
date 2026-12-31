@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-31b';
+	const DECK_ALPHA_JS_VERSION = '2027-01-01a';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -183,7 +183,7 @@
 			if (pa) { const m = K.planMatch(M, p, pl); if (!m) return false; S.pm.set(p.id, m); }
 			return true;
 		});
-		const rows = visRowsRaw();
+		const rows = targetRows();
 		if (S.cs === 'def') ps.sort((a, b) => b.date.localeCompare(a.date) || b.no - a.no);
 		else if (S.cs === 'many') { const c = (p) => rows.reduce((n, x) => n + (M.famHas(p, x.id) ? 1 : 0), 0); const cc = new Map(ps.map((p) => [p.id, c(p)])); ps.sort((a, b) => cc.get(b.id) - cc.get(a.id) || b.date.localeCompare(a.date)); }
 		else if (S.cs === 'owner') ps.sort((a, b) => (a.owner === b.owner ? (b.date.localeCompare(a.date) || b.no - a.no) : a.owner === 'self' ? -1 : 1));
@@ -216,6 +216,11 @@
 	/** 表に反映中のサポカ（技能試験の表だけ。無ければ null）と、そこから得られるスキルの id */
 	const supOn = () => (isExam() && S.settings.sup) || null;
 	const supIds = () => new Set(supOn() ? supOn().skills : []);
+	/** 技能試験の表で、本育成で得るので対象から外す id。無ければ null（js/pc/deck/calc.js と同じ） */
+	const ownX = () => (isExam() && S.ownX && S.ownX.size ? S.ownX : null);
+	const isOwn = (id) => !!ownX() && ownX().has(id);
+	/** 親の数え方の対象になる行 */
+	const targetRows = () => { const x = ownX(), rows = visRowsRaw(); return x ? rows.filter((s) => !x.has(s.id)) : rows; };
 	/** 反映中のサポカで埋まるスキル（選んだ親が持つものは除く） */
 	function supAdd(rows) { const cov = new Set(covered(rows).map((s) => s.id)), su = supIds(); return rows.filter((s) => su.has(s.id) && !cov.has(s.id)); }
 	function covered(rows) { const sel = selected(); return rows.filter((s) => sel.some((p) => S.M.famHas(p, s.id))); }
@@ -230,6 +235,9 @@
 		else if (S.rs === 'eff') { const ef = (s) => K.EFF[s.id] == null ? -1 : K.EFF[s.id]; rows.sort((a, b) => ef(b) - ef(a) || a.order - b.order); }
 		else if (S.rs === 'set') { rows.sort((a, b) => K.setPos(a.id) - K.setPos(b.id) || a.order - b.order); }
 		else if (S.rs === 'cat') { const o = { scenario: 0, outside: 1, factor: 2, other: 3 }; rows.sort((a, b) => o[a.cat] - o[b.cat] || a.order - b.order); }
+		// 本育成で取る行は、下にまとめて見出しを付ける。「未所持スキル」では出さない
+		const x = ownX(), out = x ? rows.filter((s) => x.has(s.id)) : [];
+		if (out.length) { rows = rows.filter((s) => !x.has(s.id)); if (!S.onlyMiss) rows = rows.concat({ id: '__own', head: true, name: '本育成で取る ' + out.length + '種', cat: 'other', order: 1e9, dist: [], style: [] }, out); }
 		return rows;
 	}
 	function columns(ps) {
@@ -256,7 +264,7 @@
 	function segOf(el, items, isOn, onTap, label) { el.innerHTML = ''; const g = document.createElement('span'); g.className = 'seg sm'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); items.forEach(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', isOn(v) ? 'true' : 'false'); b.onclick = () => { onTap(v); renderAll(); }; g.appendChild(b); }); el.appendChild(g); }
 	const toggleSet = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
 	/** 充足の分母（UmaExam は名前で絞っていても一覧の全部） */
-	function covRows() { return isExam() ? Object.keys(curSet().skills).map(K.skill).sort((a, b) => a.order - b.order) : visRowsRaw(); }
+	function covRows() { return isExam() ? Object.keys(curSet().skills).filter((id) => !isOwn(id)).map(K.skill).sort((a, b) => a.order - b.order) : visRowsRaw(); }
 	/** どちらの表かで出す項目を変える（data-for="star"＝UmaStar 用だけ・data-for="exam"＝UmaExam 用だけ） */
 	function syncModeUi() {
 		document.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== S.mode; });
@@ -445,17 +453,19 @@
 		const g = cv.getContext('2d'); g.scale(dpr, dpr);
 		const C = { h0: cssv('--dk-h0'), h1: cssv('--dk-s1'), h2: cssv('--dk-s2'), h3: cssv('--dk-s3'), h4: cssv('--dk-s4'), h5: cssv('--dk-s5'), unk: cssv('--dk-unk'), sel: cssv('--dk-sel') };
 		const heat = (n) => C['h' + n];
-		const colN = cols.map((c) => rows.reduce((n, s) => n + ((c.kind === 'p' ? M.famHas(c.p, s.id) : M.ok(c.m.skills[s.id])) ? 1 : 0), 0));
+		const counted = rows.filter((s) => !s.head && !isOwn(s.id));
+		const colN = cols.map((c) => counted.reduce((n, s) => n + ((c.kind === 'p' ? M.famHas(c.p, s.id) : M.ok(c.m.skills[s.id])) ? 1 : 0), 0));
 		const maxC = Math.max(1, ...colN);
 		g.fillStyle = C.h3;
 		cols.forEach((c, x) => { const bh = Math.round((barT - 4) * colN[x] / maxC); g.fillRect(x * cw + 1, barT - bh, Math.max(1, cw - 2), bh); });
 		const par = (S.six && S.A && S.B) ? selected() : ps;
 		const su = supIds();
-		rows.forEach((s, y) => { const tint = su.has(s.id) ? '--gp-sup' : rowMaxOf(par, s.id) ? '' : '--gp-none'; if (tint) { g.fillStyle = cssv(tint); g.fillRect(0, barT + gap + GH + y * ch, w + gap + barR, ch); } });
+		rows.forEach((s, y) => { if (s.head) { g.fillStyle = C.sel; g.fillRect(0, barT + gap + GH + y * ch, w + gap + barR, 1); } if (s.head || isOwn(s.id)) return; const tint = su.has(s.id) ? '--gp-sup' : rowMaxOf(par, s.id) ? '' : '--gp-none'; if (tint) { g.fillStyle = cssv(tint); g.fillRect(0, barT + gap + GH + y * ch, w + gap + barR, ch); } });
 		g.fillStyle = C.h3;
-		rows.forEach((s, y) => { const n = rowMaxOf(par, s.id); const bw = Math.round((barR - 4) * n / 9); g.fillRect(w + gap, barT + gap + GH + y * ch + 1, bw, Math.max(1, ch - 2)); });
+		rows.forEach((s, y) => { if (s.head) return; const n = rowMaxOf(par, s.id); const bw = Math.round((barR - 4) * n / 9); g.fillRect(w + gap, barT + gap + GH + y * ch + 1, bw, Math.max(1, ch - 2)); });
 		if (GR) cols.forEach((c, x) => { G.forEach((gr, k) => { g.fillStyle = heat(geneLv(c, geneAt(c, gr))); g.fillRect(x * cw, barT + gap + k * ch, cw, ch); }); });
 		rows.forEach((s, y) => cols.forEach((c, x) => {
+			if (s.head) return;
 			const [cls] = cellInfo(c, s.id); const X = x * cw, Y = barT + gap + GH + y * ch; const k = cls.split(' ')[0];
 			g.fillStyle = heat(k.slice(1)); g.fillRect(X, Y, cw, ch);
 			if (cls.includes('unk')) { g.fillStyle = C.unk; g.fillRect(X + cw / 4, Y + ch / 4, cw / 2, ch / 2); }
@@ -477,9 +487,10 @@
 		const d0 = dims(), M = S.M, d = fitName(d0, rows, cols, rest(d0)), six = S.six && S.A && S.B, G = S.settings.geneRows ? grows() : [], GR = G.length, s0 = listSet();
 		const par = six ? selected() : ps;
 		const rowMax = rows.map((s) => rowMaxOf(par, s.id));
-		const colN = cols.map((c) => rows.reduce((n, s) => n + ((c.kind === 'p' ? M.famHas(c.p, s.id) : M.ok(c.m.skills[s.id])) ? 1 : 0), 0));
+		const counted = rows.filter((s) => !s.head && !isOwn(s.id));
+		const colN = cols.map((c) => counted.reduce((n, s) => n + ((c.kind === 'p' ? M.famHas(c.p, s.id) : M.ok(c.m.skills[s.id])) ? 1 : 0), 0));
 		const R = GR + rows.length, showM = !isExam() || S.settings.colMax, showE = isExam() && S.settings.colEff, mw = showM ? d.mw : 0, ew = showE ? d.ew : 0, su = supOn() ? supIds() : null, sw = su ? d.mw : 0, L = d.nw + mw + ew + sw, totalW = L + cols.length * d.cw, totalH = d.hh + R * d.rh;
-		const tintOf = (s, n) => su && su.has(s.id) ? 'zs' : n ? '' : 'z0';
+		const tintOf = (s, n) => isOwn(s.id) ? 'own' : su && su.has(s.id) ? 'zs' : n ? '' : 'z0';
 		const keep = V && !force && V.key === S.lv + ':' + six + ':' + cols.length + ':' + rows.length;
 		// 入れ物（.vs）の方眼の目の起点は本体の左上（名前の列の幅 L・見出しの高さ）。css で領域いっぱいに広がる
 		stage.innerHTML = '<div class="vs" style="width:' + totalW + 'px;height:' + totalH + 'px;background-position:' + L + 'px ' + d.hh + 'px"><div class="vhr" style="width:' + totalW + 'px;height:' + d.hh + 'px"><div class="vp vh" id="vh"></div><div class="vp vc" id="vc" style="width:' + L + 'px;height:' + d.hh + 'px"></div></div><div class="vp vb" id="vb"></div><div class="vlw" style="width:' + totalW + 'px;height:' + totalH + 'px"><div class="vp vl" id="vl" style="width:' + L + 'px"></div></div></div>';
@@ -487,7 +498,7 @@
 		if (!keep) { stage.scrollTop = 0; stage.scrollLeft = 0; }
 		V = { key: S.lv + ':' + six + ':' + cols.length + ':' + rows.length, ps, rows, cols, r: [-1, -1], c: [-1, -1] };
 		// 角: 親(列)の数・スキル(行)の数と「最大」（押すと大きい順）
-		vc.innerHTML = '<div class="cnt mono">' + (six ? '6人' : ps.length + '人') + '<br>' + rows.length + '種</div>' + (isExam()
+		vc.innerHTML = '<div class="cnt mono">' + (six ? '6人' : ps.length + '人') + '<br>' + counted.length + '種</div>' + (isExam()
 			? '<div class="chd"><span class="chn"' + (S.lv === 2 ? '' : ' hidden') + '>スキル ＼ 親</span>' +
 				(showM ? '<button type="button" id="sortMax" class="' + (S.rs === 'max' ? 'sorted' : '') + '" style="width:' + mw + 'px" aria-pressed="' + (S.rs === 'max') + '" title="先代を含む★の合計のうち最大。押すと大きい順">最大</button>' : '') +
 				(showE ? '<button type="button" id="sortEff" class="' + (S.rs === 'eff' ? 'sorted' : '') + '" style="width:' + ew + 'px" aria-pressed="' + (S.rs === 'eff') + '" title="技能試験の効率。押すと大きい順">効率</button>' : '') +
@@ -520,9 +531,10 @@
 				if (y < GR && G[y].off) { lh += '<tr style="height:' + d.rh + 'px"><th class="gl off' + (y === GR - 1 ? ' gsep' : '') + '" data-gr="' + y + '" aria-disabled="true" style="' + fz(d.nw) + ';font-size:' + d.fs + 'px">' + K.esc(glabel(G[y])) + '</th><th class="mx off' + (y === GR - 1 ? ' gsep' : '') + '" style="' + fz(d.mw) + '"></th></tr>'; continue; }
 				if (y < GR) { const g = G[y]; let mx = 0, lvm = 0; cols.forEach((c) => { const n = geneAt(c, g); if (n > mx) { mx = n; lvm = geneLv(c, n); } }); lh += '<tr style="height:' + d.rh + 'px"><th class="gl' + (y === GR - 1 ? ' gsep' : '') + '" data-gr="' + y + '" style="' + fz(d.nw) + ';font-size:' + d.fs + 'px" title="' + K.esc(g.label) + 'の遺伝子の★の数">' + K.esc(glabel(g)) + '</th><th class="mx c' + lvm + (y === GR - 1 ? ' gsep' : '') + '" style="' + fz(d.mw) + '">' + mx + '</th></tr>'; continue; }
 				const s = rows[y - GR], n = rowMax[y - GR], lv = lv5(n), z = tintOf(s, n);
+				if (s.head) { lh += '<tr class="own-head" style="height:' + d.rh + 'px"><th style="' + fz(d.nw) + ';font-size:' + d.fs + 'px">' + K.esc(s.name) + '</th>' + (showM ? '<th></th>' : '') + (showE ? '<th></th>' : '') + (su ? '<th></th>' : '') + '</tr>'; continue; }
 				// 「分類ごと」のときは、スキル名の欄の左端に分類の色の帯
 				const kc = z + ' ' + (K.oldOnly(s0, s.id) ? 'old' : '') + (S.rs === 'cat' ? ' cb cb-' + s.cat : '');
-				lh += '<tr style="height:' + d.rh + 'px"><th data-r="' + (y - GR) + '"' + (kc ? ' class="' + kc.trim() + '"' : '') + ' style="' + fz(d.nw) + ';font-size:' + d.fs + 'px" title="' + K.esc(s.name) + '">' + K.esc(s.name) + '</th>' + (showM ? '<th class="mx c' + lv + ' ' + z + '" style="' + fz(mw) + '">' + n + '</th>' : '') + (showE ? '<th class="ef ' + z + '" style="' + fz(ew) + '">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(S.lv === 2 ? 3 : 2)) + '</th>' : '') + (su ? '<th class="ef ' + z + '" style="' + fz(sw) + '">' + (su.has(s.id) ? '●' : '') + '</th>' : '') + '</tr>';
+				lh += '<tr style="height:' + d.rh + 'px"><th data-r="' + (y - GR) + '"' + (kc ? ' class="' + kc.trim() + '"' : '') + ' style="' + fz(d.nw) + ';font-size:' + d.fs + 'px" title="' + K.esc(s.name) + '">' + K.esc(s.name) + '</th>' + (showM ? '<th class="mx c' + lv + ' ' + z + '" style="' + fz(mw) + '">' + n + '</th>' : '') + (showE ? '<th class="ef ' + z + '" style="' + fz(ew) + '">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(S.lv === 2 ? 3 : 2)) + '</th>' : '') + (su ? '<th class="ef ' + z + '" style="' + fz(sw) + '">' + (su.has(s.id) && !isOwn(s.id) ? '●' : '') + '</th>' : '') + '</tr>';
 			}
 			vl.innerHTML = lh + '</tbody></table>';
 			// 本体
@@ -532,7 +544,9 @@
 				for (let x = c0; x < c1; x++) { const c = cols[x]; const sel = c.kind === 'p' ? (c.p.id === S.A ? ' sA' : c.p.id === S.B ? ' sB' : '') : '';
 					if (y < GR && G[y].off) { bh += '<td class="c0 off' + (y === GR - 1 ? ' gsep' : '') + sel + '" data-g="' + y + '" data-c="' + x + '" style="' + fz(d.cw) + '"></td>'; continue; } // 無効の遺伝子の行: マスは空
 					if (y < GR) { const n = geneAt(c, G[y]); bh += '<td class="c' + geneLv(c, n) + (y === GR - 1 ? ' gsep' : '') + sel + '" data-g="' + y + '" data-c="' + x + '" style="' + fz(d.cw) + '">' + geneCell(c, G[y], n) + '</td>'; continue; }
-					const s = rows[y - GR]; const [cls, txt, txt1] = cellInfo(c, s.id);
+					const s = rows[y - GR];
+					if (s.head) { bh += '<td class="own-head" style="' + fz(d.cw) + '"></td>'; continue; }
+					const [cls, txt, txt1] = cellInfo(c, s.id);
 					const un = RR() && cls.indexOf('c0') === 0 && cls.indexOf('unk') < 0 && RR().unreadCell(K, M, c, s.id) ? ' un' : '';
 					bh += '<td class="' + cls + ' ' + tintOf(s, rowMax[y - GR]) + un + sel + '" data-r="' + (y - GR) + '" data-c="' + x + '" style="' + fz(d.cw) + '">' + (S.lv === 2 ? txt : txt1) + '</td>'; }
 				bh += '</tr>';
@@ -557,6 +571,7 @@
 		vl.onclick = (e) => { const th = e.target.closest('th[data-r]'); if (th) { nav(() => skillSheet(rows[+th.dataset.r])); return; } const gl = e.target.closest('th[data-gr]'); if (gl && !G[+gl.dataset.gr].off) toast(G[+gl.dataset.gr].label + 'の遺伝子の★の数' + (six ? '（1人ずつ）' : S.M.gpOn ? '（親＋祖2人）' : '（親だけ）')); };
 		vb.onclick = (e) => { const td = e.target.closest('td'); if (!td) return; const c = cols[+td.dataset.c];
 			if (td.dataset.g != null) { const g = G[+td.dataset.g]; if (g.off) return; if (c.kind === 'm') { toast(c.pos + ' ' + K.charaName(c.m.uma) + '：' + g.label + 'の遺伝子 ★' + M.geneStar(c.m, g)); return; } const f = M.fam(c.p); toast(K.charaName(c.p.uma) + '：' + g.label + 'の遺伝子 ★' + geneAt(c, g) + '（親 ★' + M.geneStar(f[0], g) + (M.gpOn ? '・祖1 ★' + M.geneStar(f[1], g) + '・祖2 ★' + M.geneStar(f[2], g) : '') + '）'); return; }
+			if (td.dataset.r == null) return;
 			const s = rows[+td.dataset.r]; const st = (v) => v > 0 ? '★' + v : v < 0 ? '★不明' : 'なし';
 			if (c.kind === 'm') { toast(c.pos + ' ' + K.charaName(c.m.uma) + '／' + s.name + '：' + st(c.m.skills[s.id])); return; }
 			const r = famSum(c.p, s.id);
@@ -728,7 +743,7 @@
 	function parentSheet(p) {
 		const M = S.M, G = grows();
 		if (!M.byId.has(p.id)) { back(); return; }
-		const rows = visRowsRaw(); const n = rows.filter((s) => M.ok(p.skills[s.id])).length;
+		const rows = targetRows(); const n = rows.filter((s) => M.ok(p.skills[s.id])).length;
 		const fam = M.fam(p);
 		const gpHtml = fam.slice(1).map((m, i) => {
 			const k2 = i + 1; const gpp = M.gpParents(m); const mm = rows.filter((s) => M.ok(m.skills[s.id])).length;
@@ -765,7 +780,7 @@
 	/** 祖の「詳細」: 紐づいていればその親の小窓、そうでなければ祖だけの小窓 */
 	function memberOrLinked(p, k) { const m = S.M.fam(p)[k]; if (m && m.linked && !m.missing) parentSheet(S.M.byId.get(m.id)); else memberSheet(p, k); }
 	function memberSheet(p, k) {
-		const M = S.M, m = M.fam(p)[k], rows = visRowsRaw();
+		const M = S.M, m = M.fam(p)[k], rows = targetRows();
 		if (!m) { toast('祖がいません'); back(); return; }
 		openSheet('<h2 id="sheetTitle">祖' + k + '：' + K.esc(m.missing ? '（消えた親）' : K.fullName(m.uma)) + '<span class="sub">' + K.esc(nameOf(p)) + ' の祖</span></h2><div class="row">' + fzHtml(m) + '</div>' + (p.check && !m.linked ? '<div class="row"><button class="btn" type="button" data-fix>衣装を修正</button></div>' : '') +
 			'<dl class="kv"><dt>遺伝子</dt><dd>' + K.esc(M.geneText(m, isExam() ? null : grows())) + '</dd><dt>スキル</dt><dd>' + Object.keys(m.skills).length + '種</dd>' +
@@ -785,7 +800,7 @@
 		bindClose();
 	}
 	function skillSheet(s) {
-		const M = S.M, ps = visParents(), rows = visRowsRaw();
+		const M = S.M, ps = visParents(), rows = targetRows();
 		// 親ごとの対象スキル数（親の小窓の「対象スキル」と同じ数え方）の多い順。同じ数なら登録日の新しい順
 		const list = ps.map((p) => { const f = M.fam(p); const v = f[0].skills[s.id]; const go = M.gpOnly(p, s.id); return { p, v: v == null ? 0 : v, go, t: rows.filter((x) => M.ok(p.skills[x.id])).length }; }).filter((x) => x.v !== 0 || x.go)
 			.sort((a, b) => b.t - a.t || b.p.date.localeCompare(a.p.date) || b.p.no - a.p.no);
@@ -809,7 +824,7 @@
 		const want = recFor(), base = want === 'A' ? 'B' : 'A';
 		if (!S[base]) { toast('先に親Aを選んでください（列の見出しから）'); return; }
 		nav(() => {
-			const M = S.M, P = M.byId.get(S[base]), ps = visParents(), su = supIds(), rows = visRowsRaw().filter((s) => !su.has(s.id));
+			const M = S.M, P = M.byId.get(S[base]), ps = visParents(), su = supIds(), rows = targetRows().filter((s) => !su.has(s.id));
 			const r = K.recommendB(M, P, ps, rows, grows(), 8);
 			openSheet('<h2 id="sheetTitle">親' + want + 'のおすすめ<span class="sub">親' + base + ' ' + K.esc(nameOf(P)) + ' と先代' + (supOn() ? '・サポカ' : '') + 'が持たない' + r.lack.length + '種を多く埋める順' + (isExam() ? '（同数なら★の合計）' : '（同数なら★の合計、次に遺伝子の★）') + (planActive() ? '・本育成設計で絞った' + ps.length + '人から' : '') + '</span></h2>' +
 				'<div class="recs">' + r.list.map((x) => recRow('data-b="' + x.p.id + '"', x.n, r.lack.length, '<span class="rt">' + titledHtml(ps, x.p) + '<span class="rs">★' + x.st + (isExam() ? '' : '・遺伝子★' + x.g) + '</span></span>', want + 'にする')).join('') + '</div>' +
@@ -820,7 +835,7 @@
 	};
 	/* 2組を探す（同じく絞り込まれた親の中から。並べ方は 充足 → 遺伝子の★） */
 	$('#recPair').onclick = () => nav(() => {
-		const M = S.M, ps = visParents(), all = visRowsRaw(), su = supIds(), rows = all.filter((s) => !su.has(s.id)), bySup = all.length - rows.length;
+		const M = S.M, ps = visParents(), all = targetRows(), su = supIds(), rows = all.filter((s) => !su.has(s.id)), bySup = all.length - rows.length;
 		const t0 = performance.now(); const r = K.findPairs(M, ps, rows, grows(), 8); S.perf.pairs = performance.now() - t0;
 		openSheet('<h2 id="sheetTitle">2組を探す<span class="sub">' + (planActive() ? '本育成設計で絞った' : '表示中の') + '親' + ps.length + '人から2組（6人）を選ぶ' + r.total.toLocaleString() + '通り。スキル' + all.length + '種を' + (supOn() ? '親とサポカで' : '') + '多く持つ順' + (isExam() ? '' : '（同数なら遺伝子の★）') + '</span></h2>' +
 			'<div class="recs">' + (r.top.map((x, k) => recRow('data-k="' + k + '"', x.n + bySup, all.length, '<span class="rt two"><span>' + whoHtml(ps, x.a) + '</span><span><span class="pl">＋</span>' + whoHtml(ps, x.b) + '</span>' + (isExam() ? '' : '<span class="rs">遺伝子★' + x.g + '</span>') + '</span>', 'この2組')).join('') || '<p class="small muted">親が2人以上いません。</p>') + '</div>' +
@@ -859,7 +874,10 @@
 		const M = S.M, sel = selected(), both = !!(S.A && S.B);
 		['A', 'B'].forEach((k) => { const p = S[k] && M.byId.get(S[k]); const el = $('#slot' + k + ' .nm'); el.textContent = p ? K.charaName(p.uma) + ' ' + M.code(p) : '未選択'; el.classList.toggle('none', !p); el.classList.toggle('fr', !!p && p.owner === 'friend'); const star = el.parentNode.querySelector('.sp-star'); if (star) star.remove(); if (p && spUnreadTag(p)) el.insertAdjacentHTML('afterend', '<i class="sp-star" title="' + RR().UNREAD + '">＊</i>'); });
 		lock($('#recB'), !sel.length); lock($('#sixCols'), !both); lock($('#clearSel'), !sel.length);
-		$('#supBtn').hidden = !isExam(); $('#supBtn').setAttribute('aria-pressed', supOn() ? 'true' : 'false');
+		const sent = !isExam() && S.doc.builds.sets[curKey()];
+		$('#supBtn').hidden = !isExam() && !sent; $('#supBtn').setAttribute('aria-pressed', supOn() ? 'true' : 'false');
+		if (!$('#supBtn').hidden) $('#supBtn').innerHTML = '<span>サポカ</span><span>編成</span>' + B().dots(sent ? sent.own : (S.doc.builds.exam || {}).cards) + B().dots(sent ? sent.fac : supOn() ? supOn().cards : []);
+		if (!$('#supBtn').hidden && (sent || S.doc.builds.exam || supOn()) && !window.DeckAlphaSupport.list()) window.DeckAlphaSupport.load().then(() => renderDock(), () => {});
 		$('#lgSup').hidden = !supOn();
 		$('#onlyMiss').setAttribute('aria-pressed', S.onlyMiss ? 'true' : 'false'); $('#sixCols').setAttribute('aria-pressed', S.six && both ? 'true' : 'false');
 		$('#recB').innerHTML = '<span>親' + recFor() + 'の</span><span>おすすめ</span>';
@@ -976,7 +994,7 @@
 			supList('supPin').map((id) => '<button type="button" class="btn suppin" data-unpin="' + id + '" aria-label="' + K.esc(K.skill(id).name) + 'のピン止めを外す">📌' + K.esc(K.skill(id).name) + ' ×</button>').join('') +
 			(exCards.length + offs.length ? '<button type="button" class="btn supexb" data-ex>除外中 ' + (exCards.length + offs.length) + '</button>' : '') + '</div>' +
 			(r && (r.rest.length || r.never.length || offs.length) ? '<div class="supr">' + (r.rest.length ? '<div><b>残り' + r.rest.length + '種</b>' + supSks(r.rest) + '</div>' : '') + (r.never.length ? '<div><b>サポカ外' + r.never.length + '種</b>' + byEff(r.never.map(K.skill)).map((s) => K.esc(s.name)).join('、') + '</div>' : '') + (offs.length ? '<div><b>外した' + offs.length + '種</b>' + supSks(offs) + '</div>' : '') + '</div>' : '') +
-			'<div class="acts supa"><button class="btn" type="button" data-recalc>再計算</button>' + (supOn() ? '<button class="btn" type="button" data-off>反映をやめる</button>' : '') + (picked.length && !same ? '<button class="btn pri" type="button" data-on>表に反映</button>' : '') + '<button class="btn" type="button" data-close>閉じる</button></div>', focusSel || '[data-close]');
+			'<div class="acts supa"><button class="btn" type="button" data-recalc>再計算</button>' + (supOn() ? '<button class="btn" type="button" data-off>編成を空にする</button>' : '') + (picked.length && !same ? '<button class="btn pri" type="button" data-on>この編成にする</button>' : '') + '<button class="btn" type="button" data-close>閉じる</button></div>', focusSel || '[data-close]');
 		if (!first) $('#sheet').scrollTop = top;
 		const inn = $('#sheetIn'), on = (sel, fn) => { inn.querySelectorAll(sel).forEach((b, i) => { b.onclick = () => fn(b, i); }); };
 		const apply = (v) => { S.settings.sup = v; saveSettings(); closeSheet(); renderAll(); };
@@ -1065,7 +1083,52 @@
 				supSet('supFix', supList('supFix').slice(0, Math.max(0, 6 - supN() - 1)).concat(b.dataset.f)); back();
 			}; }));
 	}
-	$('#supBtn').onclick = () => { supKeep = false; supLast = null; nav(() => supSheet()); };
+	/* ---------- サポカの編成（本育成と因子周回の2段）。中身は js/deck-alpha-builds.js ---------- */
+	const B = () => window.UmaDeckBuilds;
+	const openSup = () => { supKeep = false; supLast = null; nav(() => supSheet()); };
+	const covIds = () => new Set(covered(covRows()).map((s) => s.id));
+	const examRows = () => Object.keys(curSet().skills);
+	/** 変えた所だけを、読み直した保存に重ねて書く */
+	async function putBuilds(fn) {
+		fn(S.doc.builds);
+		try { const doc = K.assemble(await K.store.load()); fn(doc.builds); await K.store.putMeta('builds', doc.builds); K.bumpRev(); } catch (e) { toast('編成を保存できませんでした'); }
+	}
+	function buildsRedraw() { renderAll(); if (curView) curView(); }
+	const buildsHost = () => ({
+		view: isExam() ? null : S.doc.builds.sets[curKey()] || { uma: null, own: [], fac: [] },
+		exam: () => S.doc.builds.exam,
+		setExam(o) { putBuilds((b) => { b.exam = o; }); buildsRedraw(); },
+		fac: () => (S.settings.sup ? S.settings.sup.cards : []),
+		setFac(ids) { const x = S.ownX; S.settings.sup = B().supOf(ids, examRows().filter((id) => !(x && x.has(id))), covIds()); saveSettings(); buildsRedraw(); },
+		rows: examRows,
+		have: covIds,
+		popup: {
+			open(title, html, bind) {
+				nav(() => {
+					openSheet('<h2 id="sheetTitle">' + K.esc(title) + '</h2><div class="mkbody">' + html() + '</div><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
+					bind($('#sheetIn .mkbody')); bindClose();
+				});
+			},
+			close: back,
+			redraw() { if (curView) curView(); }
+		},
+		rec: openSup,
+		toast: (s) => toast(s),
+		redraw: buildsRedraw
+	});
+	function buildsSheet() {
+		const top = $('#sheet').scrollTop;
+		openSheet('<h2 id="sheetTitle">サポカ編成</h2><div class="mkbody">' + B().html(buildsHost(), S.own) + '</div><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
+		$('#sheet').scrollTop = top;
+		$('#sheetIn .mkbody').onclick = (e) => { const b = e.target.closest('[data-mk]'); if (b) B().click(buildsHost(), b); };
+		bindClose();
+	}
+	$('#supBtn').onclick = () => nav(buildsSheet);
+	/** 本育成で得るスキルを出して、表の対象から外す。まだ読めていなければ外さずに描き、読めたら描き直す */
+	function syncOwn() {
+		const res = isExam() ? B().own(S.doc.builds.exam, () => buildsRedraw()) : null;
+		S.own = res; S.ownX = res ? res.x : null;
+	}
 
 	/* ---------- 見出しの行（レース/周回セット・ツールの切り替え・ライト／ダーク） ---------- */
 	const PER_MODE = ['A', 'B', 'rs', 'cs', 'pf', 'sf', 'onlyMiss', 'six', 'pane'];
@@ -1227,7 +1290,7 @@
 			const lists = [K.defaultList(S.doc), S.doc.exam];
 			lists.forEach((l) => { if (l) Object.keys(l.skills).forEach((id) => ids.add(id)); });
 			cols = [...ids].map(K.skill).sort((a, b) => a.order - b.order); extra = [...names];
-		} else cols = visRows(parents);
+		} else cols = visRows(parents).filter((s) => !s.head);
 		return { all, parents, gp, members, cols, extra };
 	}
 	const starCell = (v) => v == null ? '' : v < 0 ? '?' : v;
@@ -1347,7 +1410,7 @@
 	}
 	$('#moreBtn').onclick = openData;
 	async function doExport() {
-		const doc = K.buildExport(S.doc); const text = JSON.stringify(doc); const name = K.exportFileName();
+		const doc = K.buildExport(S.doc, S.settings); const text = JSON.stringify(doc); const name = K.exportFileName();
 		if (!await saveFile(name, text, 'application/json')) return;
 		S.settings.lastExport = new Date().toISOString(); saveSettings(); renderNudge(); toast('書き出しました（' + name + '・' + Math.round(text.length / 1024) + 'KB）'); (curView || dataView)();
 	}
@@ -1360,14 +1423,14 @@
 		rebuild(); renderAll();
 	}
 	/** バックアップで置き換える。知らせの「元に戻す」で、置き換える前のデータと選択に戻せる */
-	async function replaceWith(doc) {
+	async function replaceWith(doc, sup) {
 		// 消した親の記録は端末のもので、バックアップには入っていないので引き継ぐ
 		if (S.doc.gone) doc.gone = S.doc.gone;
-		const before = { doc: await savedNow(), A: S.A, B: S.B, cur: S.settings.cur, memo: Object.assign({}, memo), view: S.settings.view };
+		const before = { doc: await savedNow(), A: S.A, B: S.B, cur: S.settings.cur, memo: Object.assign({}, memo), view: S.settings.view, sup: S.settings.sup };
 		try { await K.store.replaceAll(doc); } catch (e) { toast('保存できませんでした'); return; }
 		S.doc = await savedNow(); await runArchive();
 		// 置き換えたデータでは同じ番号が別の親になるので、覚えていた選択は捨てる
-		S.A = S.B = null; S.onlyMiss = false; S.six = false; Object.keys(memo).forEach((k) => { delete memo[k]; }); delete S.settings.view; saveSettings();
+		S.A = S.B = null; S.onlyMiss = false; S.six = false; Object.keys(memo).forEach((k) => { delete memo[k]; }); delete S.settings.view; if (sup) S.settings.sup = sup; saveSettings();
 		if (!K.findSet(S.doc, S.settings.cur)) S.settings.cur = 'none';
 		applySetDefaults(); rebuild(); closeSheet(); renderAll();
 		const after = JSON.stringify(await savedNow());
@@ -1379,7 +1442,7 @@
 			if (JSON.stringify(await savedNow()) !== after) { toast('元に戻せませんでした'); return; }
 			await K.store.replaceAll(before.doc); S.doc = await savedNow();
 		} catch (e) { toast('元に戻せませんでした'); return; }
-		S.A = before.A; S.B = before.B; S.settings.cur = before.cur; Object.assign(memo, before.memo); S.settings.view = before.view; saveSettings();
+		S.A = before.A; S.B = before.B; S.settings.cur = before.cur; Object.assign(memo, before.memo); S.settings.view = before.view; S.settings.sup = before.sup; saveSettings();
 		applySetDefaults(); rebuild(); closeSheet(); renderAll(); toast('元に戻しました');
 	}
 	/** 同じ親かを見る中身: 本人と祖の衣装・因子。id・登録日・持ち主・送り先のセットは見ない。登録済みの親に紐づけた祖は、その親の中身で見る */
@@ -1395,7 +1458,7 @@
 		nav(() => {
 			openSheet('<h2 id="sheetTitle">読み込む<span class="sub">' + K.esc(f.name) + '</span></h2><dl class="kv"><dt>親</dt><dd>' + doc.parents.length + '人（今は' + S.doc.parents.length + '人）</dd><dt>保存日時</dt><dd>' + K.esc(savedAtText(doc.savedAt)) + '</dd><dt>版</dt><dd>' + r.fromSchema + (r.migrated ? '（今の形に直して読みます）' : '') + '</dd></dl>' +
 				'<div class="acts"><button class="btn pri" type="button" data-rep>置き換える</button><button class="btn" type="button" data-add>今のデータに足す</button><button class="btn" type="button" data-close>やめる</button></div>', '[data-close]');
-			$('#sheetIn [data-rep]').onclick = () => replaceWith(doc);
+			$('#sheetIn [data-rep]').onclick = () => replaceWith(doc, r.sup);
 			$('#sheetIn [data-add]').onclick = async () => {
 				const before = JSON.parse(JSON.stringify(S.doc));
 				// すでにいる同じ親は足さず、バックアップの側だけが入っているセットに、いる方の親を入れる（その親を祖に紐づけた親は、いる方の親に付け替える）。新しい id は、どちらのデータでも使っていない番号から
@@ -1415,7 +1478,11 @@
 				if (doc.norace) { if (!S.doc.norace) S.doc.norace = doc.norace; else Object.keys(doc.norace.skills).forEach((id) => { if (!(id in S.doc.norace.skills)) S.doc.norace.skills[id] = Math.max(1, S.doc.norace.sends - 1); }); }
 				if (doc.exam) { if (!S.doc.exam) S.doc.exam = doc.exam; else Object.keys(doc.exam.skills).forEach((id) => { if (!(id in S.doc.exam.skills)) S.doc.exam.skills[id] = S.doc.exam.sends; }); }
 				S.doc.next = Math.max(next, S.doc.next); S.doc.parents = S.doc.parents.concat(add);
-				try { await K.store.putParents(add.concat([...joined])); await K.store.putHead(S.doc); } catch (e) { await backToSaved(before); toast('保存できませんでした'); return; }
+				// サポカの編成は、今の端末に無いものだけを足す
+				if (!S.doc.builds) S.doc.builds = K.cleanBuilds();
+				const addedBuilds = K.mergeBuilds(S.doc.builds, doc.builds);
+				if (r.sup && !S.settings.sup) { S.settings.sup = r.sup; saveSettings(); }
+				try { await K.store.putParents(add.concat([...joined])); await K.store.putHead(S.doc); if (addedBuilds) await K.store.putMeta('builds', S.doc.builds); } catch (e) { await backToSaved(before); toast('保存できませんでした'); return; }
 				await runArchive(); rebuild(); closeSheet(); renderAll(); toast('足しました（親' + add.length + '人）');
 			};
 			bindClose();
@@ -1459,7 +1526,7 @@
 		if (!S.doc || !S.M) return; renderHeader(); renderStage(true); // 表のモデルを作る前（?theme= で開いた直後）は描かない
 	}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-	function renderAll() { saveView(); spRules(); renderHeader(); renderFilters(); renderPlan(); applyPanes(); renderStage(true); renderDock(); renderNudge(); fitNoRaceLabel(curSet()); /* 「未書き出し」が出ると見出しのボタンの幅が変わるので、そのあとで測る */ }
+	function renderAll() { syncOwn(); saveView(); spRules(); renderHeader(); renderFilters(); renderPlan(); applyPanes(); renderStage(true); renderDock(); renderNudge(); fitNoRaceLabel(curSet()); /* 「未書き出し」が出ると見出しのボタンの幅が変わるので、そのあとで測る */ }
 
 	/* ---------- 確かめる用（検査。window.__deckAlpha から呼ぶ。画面には出ない） ---------- */
 	const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
