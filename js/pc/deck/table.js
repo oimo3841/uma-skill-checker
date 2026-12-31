@@ -71,8 +71,8 @@
 			const width = nw + extra + n * cw;
 			const colgroup = '<colgroup><col data-w="' + nw + '">' + pick.map(() => '<col data-w="' + cw + '">').join('') + (showM ? '<col data-w="28">' : '') + (showE ? '<col data-w="40">' : '') + (su ? '<col data-w="24">' : '') + cols.map(() => '<col data-w="' + cw + '">').join('') + '</colgroup>';
 			/* 見出しの class に「pc」は使わない（画面の枠の .pc の位置指定が当たり、右へ送ると見出しだけがずれる） */
-			/* 縦書きの名前は 6文字以上だと字を小さくして、見出しの高さを変えない（css/pc/deck.css の .l6〜.l8） */
-			const lenCls = (s) => { const n = Array.from(s).length; return n > 5 ? ' class="l' + Math.min(n, 8) + '"' : ''; };
+			/* 縦書きの名前は、長いと字を小さくして、見出しの高さを変えない（css/pc/deck.css の .l6〜.l8） */
+			const lenCls = (s) => { const n = Array.from(s).length; return n > 4 ? ' class="l' + Math.min(n, 8) + '"' : ''; };
 			const colHead = (col, x) => {
 				const uma = col.kind === 'p' ? col.p.uma : col.m.uma;
 				const fr = (col.kind === 'p' ? col.p.owner : col.m.owner) === 'friend';
