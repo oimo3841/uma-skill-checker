@@ -162,3 +162,5 @@ select.u-input{padding:0 var(--input-select-pad)}
 @media not (prefers-reduced-motion:reduce){.pc[data-tool="special"] .u-topbar,.pc[data-tool="special"] .u-ptbar{transition:background-color .25s ease}}
 .pc[data-tool="special"] .u-ptbar{border-bottom:4px solid var(--tm-edge);box-shadow:0 2px 0 var(--tm-bg)}
 .pc[data-tool] .u-topbar select option{color:var(--tm-option-ink);background:var(--tm-option-bg)}
+/* 上の段の切り替えの、選んだ所：黄色の下線・白い字・沈んだ地 */
+.pc[data-tool]:not(.sp) :is(.u-topbar,.u-ptbar) .u-seg button[aria-pressed=true]{background:var(--tm-seg-on-bg);color:var(--tm-seg-on-ink);box-shadow:inset 0 -3px 0 var(--tm-on)}

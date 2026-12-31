@@ -1250,7 +1250,8 @@
 	--course-line:#2f8f3a; /* 平らな所の線：坂の地の濃い緑 */
 	--course-up:#e8451c; /* 上り：赤系統 */
 	--course-down:#1d63e0; /* 下り：青系統 */
-	--course-straight:#aeea4e;
+	--course-straight:#e4f6cb; /* 直線：コーナーだけに色が残る淡さ */
+	--course-straight-mark:#aeea4e; /* 直線の印（見出しの絵）：地の上で見える濃さ */
 	--course-c13:#72de48;
 	--course-c24:#3fd68a;
 	--course-name-ink:#0f3a1c; /* 直線・コーナーの字 */
@@ -1261,6 +1262,7 @@
 }
 .pc.dark[data-tool="special"]:not(.sp) {
 	--course-ground:#1f4d2b;
+	--course-straight:#2c6636;
 	--course-line:#6fd07c;
 	--course-up:#ff7350;
 	--course-down:#6ea8ff;
@@ -1301,4 +1303,9 @@
 	--btn-note-size:13px;
 	--seg-small-size:13px;
 	--seg-small-pad:6px;
+}
+/* 上の緑の段の切り替え（3ツールの PC版）：選んだ所は、黄色の下線と沈んだ地。黄色の塗りは「使えるPt」の札だけに使う */
+.pc[data-tool]:not(.sp) :is(.u-topbar,.u-ptbar) {
+	--tm-seg-on-bg:#00000061;
+	--tm-seg-on-ink:#ffffff;
 }
