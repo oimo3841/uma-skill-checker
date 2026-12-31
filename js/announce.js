@@ -15,7 +15,7 @@
  * このファイルは DOM を作るだけで、保存や開閉の処理は持たない（各ページの openUiNotice / closeUiNotice が持つ）。
  * 公開するグローバルは UmaAnnounce の1つだけ。
  * ============================================================ */
-const ANNOUNCE_JS_VERSION = '2026-12-31b';
+const ANNOUNCE_JS_VERSION = '2026-12-31c';
 
 (function () {
 	'use strict';
@@ -158,6 +158,10 @@ const ANNOUNCE_JS_VERSION = '2026-12-31b';
 				lead: 'PC向けに新しい画面のβ版を公開しました。PC右上の「新しい画面 β」で切り替えでき、データも同じです。',
 				lines: [],
 				tail: 'スマホ版は鋭意制作中で、近日公開の予定です。',
+				images: [
+					{ page: 'special', src: 'img/announce-pc-ui-star-2027-01-01.png', w: 1140, h: 360, alt: 'PC版の画面の右上にある「新しい画面 β」の切り替え（PC版のみ表示）' },
+					{ page: 'exam', src: 'img/announce-pc-ui-exam-2027-01-01.png', w: 1140, h: 360, alt: 'PC版の画面の右上にある「新しい画面 β」の切り替え（PC版のみ表示）' },
+				],
 			},
 		],
 	};
@@ -350,8 +354,9 @@ const ANNOUNCE_JS_VERSION = '2026-12-31b';
 	}
 
 	/** 小窓の中身（読み上げの見出し・各節）を root の中に作る。何度呼んでも同じ（作り直す）。
-	 *  def＝お知らせの定義（ANNOUNCE と同じ形。省くと ANNOUNCE）・titleId＝読み上げの見出しの id（省くと TITLE_ID）。 */
-	function fill(root, def, titleId) {
+	 *  def＝お知らせの定義（ANNOUNCE と同じ形。省くと ANNOUNCE）・titleId＝読み上げの見出しの id（省くと TITLE_ID）。
+	 *  page＝いまのツール（page の付いた画像は、そのツールでだけ出す）。 */
+	function fill(root, def, titleId, page) {
 		def = def || ANNOUNCE;
 		ensureStyle();
 		root.textContent = '';
@@ -370,11 +375,12 @@ const ANNOUNCE_JS_VERSION = '2026-12-31b';
 			}
 			// 箇条の後ろの1文（本文と同じ形）
 			if (sec.tail) s.appendChild(el('p', 'announce-lead announce-tail', sec.tail));
-			(sec.images || []).forEach(function (im) {
+			(sec.images || []).filter(function (im) { return !im.page || im.page === page; }).forEach(function (im) {
 				const fig = el('figure', 'announce-fig');
 				const img = document.createElement('img');
 				img.src = im.src;
 				img.alt = im.alt;
+				if (im.w) { img.width = im.w; img.height = im.h; }   // 読み込む前から場所を取る（開いたあとに小窓の高さが動かない）
 				img.decoding = 'async';
 				fig.appendChild(img);
 				s.appendChild(fig);
