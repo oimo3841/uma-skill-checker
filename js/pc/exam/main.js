@@ -192,12 +192,7 @@
 				input.classList.toggle('busy', b.busy && !b.video);
 				target();
 				targetWrap.hidden = what !== 'list' || !!cam;
-				// 左の列のボタンの選んでいる印（ボタンは枠が置く。無ければ何もしない）
-				shell.root.querySelectorAll('#rail [data-id="still"], #rail [data-id="video"]').forEach((el) => {
-					const on = !!cam && el.dataset.id === (video ? 'video' : 'still');
-					el.classList.toggle('on', on);
-					el.setAttribute('aria-pressed', String(on));
-				});
+				drawRail();
 				kit.keyed(pickHead, what + video, () => pickHead.append(h('i', {}, what === 'list' ? '2' : '1'), (video ? '動画' : '画像') + 'を選ぶ'));
 				/* 取り込みの途中は、何を読むかと静止画・動画を変えられない（今の画面と同じ） */
 				const soloBusy = [window.UmaSkillResult, window.UmaFactorSelectPanel].some((a) => a && a.busy());
@@ -258,6 +253,14 @@
 				render();
 				return true;
 			};
+			/* 左の列の「静止画」「動画」は枠が持つ（captureRail。無い枠では何もしない）。専用の画面を開いているかを、ここから伝える */
+			let railKey = null;
+			function drawRail() {
+				const key = cam ? (video ? 'video' : 'still') : '';
+				if (!shell.captureRail || key === railKey) return;
+				railKey = key;
+				shell.captureRail(async (id) => { await shell.go('exam'); UmaPc.captureOpen(id === 'video' ? 'video' : 'shot'); }, (id) => ({ on: key === id }));
+			}
 			imp.onChange(render);
 			shell.root.addEventListener('click', (e) => { if (cam && e.target.closest('a[aria-current]')) { cam = null; render(); } });
 			let resizeTimer = 0;
