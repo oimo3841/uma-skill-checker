@@ -287,13 +287,10 @@
 .d-t tbody.rows td.un::after,.d-leg i.lun::after{content:"未";font-style:normal;font-weight:400;font-size:9px;line-height:1;color:var(--color-subink)}
 .d-leg i.lun{display:inline-flex;align-items:center;justify-content:center}
 /* フレンドの親は握手の絵だけで示す */
-.d-own{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-left:2px;flex:none}
-.d-own svg{width:100%;height:100%;display:block}
-.d-t thead th.who.fr .d-own{position:absolute;left:50%;top:-2px;width:15px;height:15px;margin:0 0 0 -7.5px;writing-mode:horizontal-tb;max-height:none}
-/* 見出しの地の上では塗りを地の色にして、線だけで握手と読ませる（塗りのままだと小さな白いかたまりに見える） */
-.d-t thead th.who.fr .d-own{--friend-line:var(--tm-ink);--friend-hand-1:var(--tm-bg);--friend-hand-2:var(--tm-bg);--friend-cuff:var(--tm-bg)}
-.d-t thead th.who.fr.on .d-own{--friend-line:var(--rail-on-color);--friend-hand-1:var(--color-accent);--friend-hand-2:var(--color-accent);--friend-cuff:var(--color-accent)}
-.d-t thead th.who.fr .d-own g{stroke-width:1.7}
+.d-own{display:inline-block;width:20px;height:18px;vertical-align:-4px;margin-left:2px;flex:none}
+.d-own svg{width:20px;height:20px;margin-top:-1px;display:block}
+.d-t thead th.who.fr .d-own{position:absolute;left:50%;top:-2px;width:18px;height:15px;margin:0 0 0 -9px;writing-mode:horizontal-tb;max-height:none}
+.d-t thead th.who.fr .d-own svg{width:18px;height:18px;margin-top:0}
 /* 長い名前が絵に重ならないように、フレンドの列の名前は5字ぶんまで */
 /* 握手の印（下の端は見出しの上から13px）の下から名前が始まるように、数の行を詰め、5文字以上は字を小さくする（下の .l5〜.l8） */
 .d-t thead th.who.fr button>span:not(.d-own){max-height:53px}

@@ -903,8 +903,8 @@
 .us .pk-s .lim.ng{border-color:var(--color-short);color:var(--color-short);text-decoration:line-through}
 
 /* ===== フレンド ===== */
-.us .own.fr{background:none;border-radius:0;width:18px;height:18px}
-.us .own.fr svg{width:100%;height:100%;display:block}
+.us .own.fr{background:none;border-radius:0;width:20px;height:18px}
+.us .own.fr svg{width:20px;height:20px;flex:none;display:block}
 .us .frsw{height:22px;padding:0 5px;gap:4px;flex:none}
 .us .u-parent .nn{min-height:18px}
 
