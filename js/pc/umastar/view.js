@@ -113,7 +113,7 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 			T.$('#us-lu').dataset.src = p.t && !['par', 'pdet', 'ncl'].includes(p.t) ? V.zoneOf(p) : '';
 			const at = (...k) => (k.includes(p.t) ? ' src' : ''), open = T.openEvents().length;
 			T.$('#us-lu').innerHTML = `<div class="lr lr1 z-r"><div class="lh u-linehead"><h2>本育成<button type="button" class="u-btn s q rs4" data-a="reset" aria-label="リセット" title="リセット">${I('reset')}</button></h2><div class="x">${fmt(D.rTot)}<small> Pt ${D.rKinds}種</small></div>${open ? `<button type="button" class="u-btn s pk-go${at('pick')}" data-a="pick">未選択 ${open}件</button>` : ''}</div>
-${marked(0, 'var(--card-uma-ratio)', `<button type="button" class="u-card k0 ${u ? '' : 'e'} ${sel(0)}" data-a="uma" data-mem="0">${u ? `<span class="row">${V.badge(T, 0)}<span class="t" style="flex:1">[${esc(u.title)}]</span></span><span class="n"><i>${esc(u.charaName)}</i></span>${foot(0)}` : '育成ウマ娘を選ぶ'}</button>`)}
+${marked(0, 'var(--card-uma-ratio)', `<button type="button" class="u-card k0 ${u ? '' : 'e'} ${sel(0)}" data-a="uma" data-mem="0">${u ? `<span class="row">${V.badge(T, 0)}<span class="t" style="flex:1">[${esc(u.title)}]</span></span><span class="n">${I('shoe')}<i>${esc(u.charaName)}</i></span>${foot(0)}` : '育成ウマ娘を選ぶ'}</button>`)}
 <div style="display:flex;flex-direction:column;gap:3px;flex:none"><button type="button" class="u-btn s${at('evo')}" data-a="evo"${evAny ? '' : ' disabled'}${D.evoPlan && D.evoPlan.b.alert ? ' data-tip="確認が必要な進化があります"' : ''} style="flex:1;border-color:var(--card-evo-line)">進化 ${evn}／${c4 ? c4.max : 4}${D.evoPlan && D.evoPlan.b.alert ? '<span class="pk-b">!</span>' : ''}</button><button type="button" class="u-btn s" data-a="umalv" style="flex:1" title="初期・覚醒スキルのヒントLv${S.umaLv}">覚醒Lv${S.umaLv === 5 ? 7 : 5}</button></div>
 ${V.showRank ? `<button type="button" class="u-btn s rkb${S.cards.some(Boolean) ? '' : ' p'}${at('rk')}" data-a="rk">${I('spark')}<span>オススメ<br>の組</span></button>` : ''}
 ${S.cards.map((id, i) => { const c = id && T.card(id); return c ? marked(i + 1, 1, `<button type="button" class="u-card k${T.M.typ(c)} ${sel(i + 1)}" data-a="card" data-v="${i}" data-mem="${i + 1}"><span class="row">${V.badge(T, i + 1)}${V.typeImg(c.typeOrder)}</span><span class="t">[${esc(c.title)}]</span><span class="n"><i>${esc(c.charaName)}</i></span>${foot(i + 1)}</button>`) : `<button type="button" class="u-card e ${sel(i + 1)}" data-a="card" data-v="${i}">サポカを選ぶ</button>`; }).join('')}
@@ -122,7 +122,11 @@ ${scen ? marked('scenario', 'var(--card-scenario-ratio)', `<button type="button"
 <div class="fbtns"><button type="button" class="u-btn s" data-a="uq" title="継承固有の種類とヒントLv">固有${S.uqN}種 Lv${S.uqLv}</button><button type="button" class="u-btn s" data-a="plv" title="共通スキルのヒントLv">共通 Lv${S.parLv}</button></div>
 ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}</div>`}
 <div class="fb2"><button type="button" class="u-btn s${at('add', 'paste')}" data-a="add">${I('search')}スキルを足す</button><button type="button" class="u-btn s${at('out')}" data-a="out">${I('spark')}オススメサポ</button><button type="button" class="u-btn s${at('sty')}" data-a="sty" data-tip="レースと脚質に合うスキルを、因子周回へまとめて追加します。">${I('flag')}脚質オススメ</button></div>${T.U.side === 'left' ? `<div class="fc2s">${S.fcards.map(fcard).join('')}</div>` : ''}</div>`;
-			T.$$('#us-lu .n i').forEach((s) => squeeze(s, s.parentElement.clientWidth, 0.7));
+			T.$$('#us-lu .n i').forEach((s) => {
+				const n = s.parentElement, shoe = n.querySelector('svg'), c = shoe && getComputedStyle(n);
+				// 育成ウマ娘の名前は、左右の余白と蹄鉄の分を引いた幅に収める
+				squeeze(s, n.clientWidth - (shoe ? parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) + (shoe.clientWidth && shoe.clientWidth + parseFloat(c.columnGap)) : 0), shoe ? 0.5 : 0.7);
+			});
 		};
 		const squeeze = (s, w, min) => { if (s.offsetWidth > w && w > 0) s.style.transform = `scaleX(${Math.max(min, w / s.offsetWidth).toFixed(3)})`; };
 		View.squeeze = squeeze;

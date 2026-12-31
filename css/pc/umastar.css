@@ -972,3 +972,11 @@
 .pc:not(.sp) .us #us-board .zn.z-f:before{background:var(--zl)}
 /* コースの字は、茶みの無い濃い緑 */
 .pc:not(.sp) .us :is(.b-s,.b-c13,.b-c24){fill:var(--course-name-ink)}
+
+/* ===== 上の段の育成ウマ娘のカード（PC版だけ） ===== 名前の帯の右の端を斜めに切り、線を2本添える。名前の左に蹄鉄。右の余白 44px は、右上の赤い印に線が当たらない幅 */
+.pc:not(.sp) .us .u-lineup .u-card.k0:not(.e){container-type:inline-size}
+.pc:not(.sp) .us .u-lineup .u-card.k0:not(.e) .n{position:relative;display:flex;align-items:center;gap:5px;margin-right:44px;overflow:visible}
+.pc:not(.sp) .us .u-card.k0 .n i{flex:none}
+.pc:not(.sp) .us .u-card.k0 .n svg{flex:none;width:14px;height:14px}
+.pc:not(.sp) .us .u-card.k0 .n:after{content:"";position:absolute;left:calc(100% - 1px);top:0;width:29px;height:18px;background:var(--uma-tag);clip-path:path("M0 0H16.2L5 18H0zM19.6 0h2.6L11 18H8.4zM25.6 0h2.6L17 18H14.4z")}
+@container (max-width:150px){.pc:not(.sp) .us .u-card.k0 .n svg{display:none}}
