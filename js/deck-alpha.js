@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-31c';
+	const DECK_ALPHA_JS_VERSION = '2027-01-01a';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -511,6 +511,29 @@
 		if ($('#sortEff')) $('#sortEff').onclick = () => { S.rs = S.rs === 'eff' ? 'def' : 'eff'; renderAll(); };
 		const fz = (w) => 'width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px';
 		const OV = 4;
+		// 斜めの見出しの字の大きさと置き場所。字の形で墨の高さと基準線が変わるので、実際の行で測る。
+		// fs は墨が斜めの線と線の間（両側 1px の空き）に収まる大きさ、shift は行の高さ 0 の箱の中心から墨の中心が下へずれる量
+		const DIAG_INK = '秋鳥国嫁';
+		const diagFit = (most) => {
+			const probe = document.createElement('span');
+			probe.className = 'diag-t';
+			probe.style.cssText = 'visibility:hidden;transform:none;font-weight:700';
+			probe.innerHTML = DIAG_INK + '<i style="display:inline-block;width:0;height:0"></i>';
+			vh.appendChild(probe);
+			const g = document.createElement('canvas').getContext('2d');
+			const room = (d.cw - 1) / Math.SQRT2 - 2;
+			let fs = most, m, base;
+			for (;; fs -= 0.5) {
+				probe.style.fontSize = fs + 'px';
+				g.font = '700 ' + fs + 'px ' + getComputedStyle(probe).fontFamily;
+				m = g.measureText(DIAG_INK);
+				base = probe.lastChild.getBoundingClientRect().top - probe.getBoundingClientRect().top;
+				if (fs <= 8 || !(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent > room)) break;
+			}
+			probe.remove();
+			const v = base - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+			return { fs, shift: Number.isFinite(v) ? Math.round(v * 100) / 100 : 0 };
+		};
 		const glabel = (g) => (S.lv === 1 ? '遺·' : '遺伝子：') + g.label;
 		function render(r0, r1, c0, c1) {
 			V.r = [r0, r1]; V.c = [c0, c1];
@@ -527,9 +550,15 @@
 				const hfs = isSp() && S.lv === 1 ? (Array.from(pre + nm).length >= 6 ? 10 : 12) : d.fs;
 				if (S.lv === 1 && isPhone()) {
 					const t = pre + nm, len = Array.from(t).length, room = d.hh - 19, fs = Math.min(11, Math.floor(((room - 4) / Math.SQRT1_2 - 6) / len * 2) / 2);
-					hh += '<th class="diag ' + (fr ? 'fr' : '') + sel + (c.kind === 'm' ? ' role' : '') + (pm ? ' m' + pm : '') + '" data-c="' + x + '" style="' + fz(d.cw) + '" title="' + K.esc(K.fullName(uma)) + '"><div class="diag-w" style="height:' + room + 'px"><i class="diag-b"></i><span class="diag-t" style="font-size:' + fs + 'px">' + K.esc(t) + '</span>' + ck + '</div><span class="cn">' + colN[x] + '</span></th>'; continue; }
+					// 字の線の位置は字の形で違うので測って、斜めの線と線の真ん中に墨の中心を置く
+					const fit = diagFit(fs);
+					const at = 'right:' + (d.cw / 2 - 0.5) + 'px;transform:rotate(45deg) translateY(' + (-fit.shift) + 'px)';
+					hh += '<th class="diag ' + (fr ? 'fr' : '') + sel + (c.kind === 'm' ? ' role' : '') + (pm ? ' m' + pm : '') + '" data-c="' + x + '" style="' + fz(d.cw) + '" title="' + K.esc(K.fullName(uma)) + '"><div class="diag-w" style="height:' + room + 'px"><i class="diag-b"></i><span class="diag-t" style="font-size:' + fit.fs + 'px;' + at + '">' + K.esc(t) + '</span>' + ck + '</div><span class="cn">' + colN[x] + '</span></th>'; continue; }
 				hh += '<th class="' + (fr ? 'fr' : '') + sel + (c.kind === 'm' ? ' role' : '') + (pm ? ' m' + pm : '') + '" data-c="' + x + '" style="' + fz(d.cw) + ';font-size:' + hfs + 'px" title="' + K.esc(K.fullName(uma)) + '">' + ck + '<div class="vt">' + K.esc(pre + nm + star) + '</div><span class="cn">' + colN[x] + '</span></th>'; }
 			vh.innerHTML = hh + '</tr></thead></table>';
+			// 角の斜めの切り口は、最初の列の斜めの線に合わせる（少しでもずれると、その列の字が角に隠れる）
+			const dw = S.lv === 1 && isPhone() && vh.isConnected && vh.querySelector('.diag-w');
+			if (dw) { const k = dw.getBoundingClientRect().bottom - vc.getBoundingClientRect().top; vc.style.clipPath = 'polygon(0 0,' + (L - k) + 'px 0,' + L + 'px ' + k + 'px,' + L + 'px 100%,0 100%)'; }
 			// 左の名前と最大（前回までの一覧にだけあるスキルは .old）
 			let lh = '<table style="width:' + L + 'px"><colgroup><col style="width:' + d.nw + 'px">' + (showM ? '<col style="width:' + mw + 'px">' : '') + (showE ? '<col style="width:' + ew + 'px">' : '') + (su ? '<col style="width:' + sw + 'px">' : '') + '</colgroup><tbody>';
 			for (let y = r0; y < r1; y++) {
