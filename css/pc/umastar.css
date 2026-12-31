@@ -981,6 +981,8 @@
 .pc:not(.sp) .us .gp:before{bottom:var(--tail)}
 .pc:not(.sp) .us .rc{position:relative;align-self:flex-start}
 .pc:not(.sp) .us #us-board .zn.z-f:before{background:var(--zl)}
+/* 直線の印は、淡くした帯でなく元の濃さ */
+.pc:not(.sp) .us .g-s{stroke:var(--course-straight-mark)}
 /* コースの字は、茶みの無い濃い緑 */
 .pc:not(.sp) .us :is(.b-s,.b-c13,.b-c24){fill:var(--course-name-ink)}
 
