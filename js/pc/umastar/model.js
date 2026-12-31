@@ -5,10 +5,11 @@
 (function () {
 	'use strict';
 	const V = window.UmaPc.umastar = window.UmaPc.umastar || {};
-	/** 行と札に出す1字。空なら札を出さない（字を変えるのはここだけ） */
+	/** 因子周回の行を右の1か所に集めているか（View.move が切り替える） */
+	V.gather = false;
 	V.MARK = { uma: '', factor: '', scenario: 'シ', corner: 'コ' };
-	/** 見た目の選び：uma … 育成ウマ娘の名札（'black' 黒 / 'navy' 黒に近い紺）、star … サポカ外の★を行に出すか */
-	V.LOOK = { uma: 'black', star: false };
+	/** 見た目の選び：uma … 育成ウマ娘の名札（'black' 黒 / 'navy' 黒に近い紺） */
+	V.LOOK = { uma: 'black' };
 	/** 今のページの文は、段を①②③の番号で呼ぶ。この画面に番号は無いので、名前にして出す */
 	const STEP = { '①': '本育成', '②': '因子周回', '③': '取り込み' };
 	V.words = (t) => String(t || '').replace(/[①②③]\s*(?=本育成|因子周回)/g, '').replace(/[①②③]/g, (c) => STEP[c]);
@@ -209,14 +210,20 @@
 				D.members.forEach((m) => { if (m.shortLabel && D.rows.some((x) => x.m[m.key] !== undefined)) G.push({ k: 'm' + m.key, n: m.shortLabel, r: D.rows.filter((x) => x.m[m.key] === 1 || (x.child && (D.rows.find((q) => q.id === x.child) || { m: {} }).m[m.key] === 1)), f: [], m: [], uq: 0, no: m.key }); });
 				G.push({ k: 'fac', n: '因子周回', r: [], f: D.fr, m: D.gone, uq: D.uq, no: 'f' });
 			} else V.PHN.forEach((n, i) => put('p' + i, i === 3 ? 'コース位置・常時' : n, (x) => x.ph === i, { turf: i < 3, uq: i === 3 ? D.uq : 0, phase: i }));
+			// 因子周回の欄にカーソルがあるあいだは、因子周回の行を右の1か所に集める
+			if (V.gather && S.view !== 'source') {
+				G.forEach((g) => { g.f = []; g.m = []; g.uq = 0; });
+				G.push({ k: 'fac', n: '因子周回', r: [], f: D.fr, m: D.gone, uq: D.uq, fac: true });
+			}
 			G.forEach((g) => {
 				const byPh = (x, y) => (S.view === 'phase' ? 0 : x.ph - y.ph) || efi(x) - efi(y);
 				g.r = nest(g.r.slice().sort((x, y) => (x.off ? 1 : 0) - (y.off ? 1 : 0) || (y.uniq ? 1 : 0) - (x.uniq ? 1 : 0) || byPh(x, y)), g.r);
-				g.f = g.f.slice().sort(byPh);
+				g.f = g.fac ? g.f.slice().sort((x, y) => core.compareGameOrder(x.raw, y.raw)) : g.f.slice().sort(byPh);
 				const uq = g.uq ? uqRow : [];
 				g.pt = [...g.r, ...g.f].reduce((s, x) => s + x.pt, 0) + g.uq;
 				g.cnt = g.r.filter((x) => !x.off && !x.child).length + g.f.filter((x) => !x.own).length;
-				if (g.phase === 3) g.rows = catRows(g, uq);
+				if (g.fac) g.rows = [...uq, ...g.f, ...g.m];
+				else if (g.phase === 3) g.rows = catRows(g, uq);
 				else if (S.view === 'source') g.rows = [...g.r, ...uq, ...g.f, ...g.m];
 				else g.rows = [...(g.r.length ? [{ h: 'o', n: g.r.filter((x) => !x.off && !x.child).length, p: g.r.reduce((s, x) => s + x.pt, 0) }, ...g.r] : []),
 					...(g.f.length || g.uq || g.m.length ? [{ h: 'f', n: g.f.filter((x) => !x.own).length, p: g.f.reduce((s, x) => s + x.pt, 0) + g.uq }, ...uq, ...g.f, ...g.m] : [])];

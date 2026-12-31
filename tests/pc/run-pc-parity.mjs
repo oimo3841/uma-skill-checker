@@ -2,6 +2,7 @@
 // test:visual と同じロックを取る（同時に1本だけ）。
 import { closeNews } from './lib/news.mjs';
 import { circleChecks } from './lib/circle.mjs';
+import { gatherChecks } from './lib/gather.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -505,6 +506,11 @@ try {
 	const circle = await open();
 	await circleChecks(circle, check, async (n) => { if (shots) await circle.screenshot({ path: path.join(shots, n + '.png') }); });
 	await circle.close();
+
+	/* ---- 因子周回を右に集める・選ぶ欄の左右・コース位置 ---- */
+	const gather = await open();
+	await gatherChecks(gather, check, async (n) => { if (shots) await gather.screenshot({ path: path.join(shots, n + '.png') }); });
+	await gather.close();
 
 	/* ---- 知らせ ---- */
 	const noUma = await open((p) => p.route('**/data/training-umamusume.json*', (r) => r.abort()));

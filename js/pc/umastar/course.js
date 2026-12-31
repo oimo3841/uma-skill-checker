@@ -76,9 +76,14 @@
 		});
 		return o + '</g></svg>';
 	};
-	/** 1つでも短い名前になったら、同じ種類（コーナー・直線）は全部短くする */
-	C.even = function (box) {
-		['c', 's'].forEach((g) => { const L = [...box.querySelectorAll(`svg.cs text[data-g="${g}"]`)]; if (L.some((t) => +t.dataset.nm > 0)) L.forEach((t) => { if (t.dataset.nm === '0') t.textContent = t.dataset.alt; }); });
+	/** 1つでも短い名前になったら、同じ種類（コーナー・直線）は全部短くする。コース全体の帯は、段階の帯とは別にそろえる */
+	C.even = function (box, q) {
+		['c', 's'].forEach((g) => { const L = [...box.querySelectorAll(`${q || ''} svg.cs text[data-g="${g}"]`)]; if (L.some((t) => +t.dataset.nm > 0)) L.forEach((t) => { if (t.dataset.nm === '0') t.textContent = t.dataset.alt; }); });
+	};
+	/** 場所の印。コースの帯の塗りと同じ形・同じ色（コーナー＝曲がった帯・直線＝まっすぐな帯・坂＝上りと下り・常時＝端から端まで） */
+	C.sign = function (cat) {
+		const g = { 'コーナー': '<path class="g-c" d="M1.8 13.2A11.4 11.4 0 0 1 13.2 1.8"/>', '直線': '<path class="g-s" d="M1 7.5H19"/>', '坂': '<path class="g-u" d="M1 12.5L8.6 3"/><path class="g-d" d="M11.4 3L19 12.5"/>', '常時': '<path class="g-a" d="M1.5 3.5V11.5M18.5 3.5V11.5M2 7.5H18"/>' }[cat];
+		return g ? `<svg class="gsign" viewBox="0 0 20 15" aria-hidden="true">${g}</svg>` : '';
 	};
 	/** コース全体を小さく描き、当てはまる区間を塗る */
 	C.mini = function (c, cat, W) {

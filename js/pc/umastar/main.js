@@ -32,10 +32,18 @@
 		if (stale) calc();
 		Rank.watch(); Out.watch();
 		const wide = !!T.U.panel, was = !!T.$('#us-pan').firstChild;
-		T.View.top(); T.View.pt(); T.View.lineup(); T.Panel.draw(); T.View.board(); T.Par.shelf();
+		const left = T.U.side === 'left', turn = T.body.classList.contains('side-l') !== left, g = (T.gOn || T.pin()) && T.View.canGather();
+		T.View.top(); T.View.pt(); T.View.lineup();
+		// 欄の開け閉め・左右の入れ替えでは、段階の列が動く。行がどこへ行ったか分かるように動かして見せる
+		if (T.D.shown && (wide !== was || turn || g !== V().gather)) T.View.move(g, () => { T.body.classList.toggle('side-l', left); T.Panel.draw(); });
+		else { T.body.classList.toggle('side-l', left); V().gather = g; T.Panel.draw(); T.View.board(); }
+		T.D.shown = true;
+		T.Par.shelf();
 		if (wide !== was) T.View.placeGauge();
 		if (T.$('#us-ov').firstChild) T.Par.heat();
 	}
+	/** 因子周回へ足す・入れ替える欄が開いているあいだは、集めた形のままにする（左右どちらでも、結果は右に出る） */
+	T.pin = () => !!T.U.panel && ['fcard', 'add', 'paste', 'out', 'sty'].includes(T.U.panel.t);
 	T.draw = soon;
 	T.open = function (p) { Object.assign(T.U, { q: '', lim: 40, type: 0, flt: null, panel: p }); paint(); const q = T.$('#us-q'); if (q) q.focus({ preventScroll: true }); };
 	const same = (t, i) => T.U.panel && T.U.panel.t === t && (i === undefined || T.U.panel.i === i);
@@ -62,7 +70,7 @@
 		const warn = (msg) => { if (msg) T.toast(msg, 'warn'); return !msg; }, hide = T.popHide, seg = V().seg;
 		const setPar = (n) => parSet(Object.assign({ A: T.S.A, B: T.S.B, basis: T.S.basis }, n));
 		return {
-			undo() { hide(); core.performUndo(); soon(); }, close() { U.panel = null; soon(); },
+			undo() { hide(); core.performUndo(); soon(); }, close() { U.panel = null; soon(); }, side() { U.side = U.side === 'left' ? 'right' : 'left'; UmaPc.prefs.set('umastar.side', U.side); paint(); const b = T.$('[data-a=side]'); if (b) b.focus({ preventScroll: true }); },
 			style(b) { R.setFilter('style', T.S.style === val(b) ? '' : val(b), { undo: true }); },
 			view(b) { UmaPc.prefs.set('umastar.view', val(b)); stale = true; soon(); },
 			fx(b) { U.fx = U.fx === val(b) ? null : val(b); T.View.pt(); T.View.light(); },
@@ -178,6 +186,53 @@
 		box.addEventListener('change', (e) => { const k = e.target.dataset.c, v = e.target.value; if (k === 'distance' || k === 'surface') T.bridge.roster.ops.setFilter(k, v, { undo: true }); else if (k === 'sort') { T.U[k] = v; UmaPc.prefs.set('umastar.' + k, v); T.Par.shelf(); } });
 		box.addEventListener('keydown', (e) => { const k = e.target.dataset.enter; if (k && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A[k](e.target, e, box); } });
 	}
+	/* ---- 因子周回の欄にカーソルを合わせると、因子周回のスキルを右に集める ---- */
+	function gatherWire(root) {
+		const OPEN = 220, STAY = 900;
+		let tOpen = 0, tClose = 0, near = 0, on = false, key = false;
+		const card = (e) => { const b = e && e.closest('.lr2 .fc2:not(.e)'); return b ? +b.dataset.v : null; };
+		/** そのカードから得る行だけを目立たせる。1つも無いカードでは何も変えない */
+		const focus = (i) => {
+			const id = i === null || i === undefined ? null : T.S.fcards[i], s = id ? T.cardSkills(id) : null, n = s && T.D.fr.some((r) => s.has(r.raw)) ? s : null;
+			if (n !== (T.fset || null)) { T.fset = n; T.View.light(); }
+		};
+		const stay = () => { clearTimeout(tClose); tClose = 0; if (T.leaving) { T.leaving = null; T.View.ring(); } };
+		const set = (v, i) => { clearTimeout(tOpen); tOpen = 0; stay(); on = T.gOn = v; T.View.gather((v || T.pin()) && T.View.canGather()); focus(v ? i : null); };
+		/** 離れた：枠が薄くなり、消えたら戻す。欄が開いていて集めたままにするときは、枠もそのまま */
+		const late = () => {
+			if (tClose) return;
+			tClose = setTimeout(() => { tClose = 0; T.leaving = null; if (!key) set(false); }, STAY);
+			if (V().gather && !T.pin()) { T.leaving = { at: performance.now(), ms: STAY }; T.View.ring(); }
+		};
+		const zone = (n) => (!n || !n.closest ? '' : n.closest('.lr2') ? 'lane' : n.closest('#us-board .gath') ? 'block' : '');
+		root.addEventListener('pointermove', (e) => {
+			if (e.pointerType === 'touch' || !T.S) return;
+			const z = zone(e.target);
+			// 集める形が無い並びでは、カードの行を目立たせるだけ。並びは動かさない
+			if (!T.View.canGather()) { clearTimeout(tOpen); tOpen = 0; stay(); on = T.gOn = false; focus(z === 'lane' ? card(e.target) : null); return; }
+			if (z) {
+				stay(); near = 1e9;
+				if (on || V().gather) { on = T.gOn = true; focus(z === 'lane' ? card(e.target) : null); }
+				else if (z === 'lane' && !tOpen) tOpen = setTimeout(() => { tOpen = 0; const n = T.root.querySelector('.lr2 .fc2:hover'); set(true, card(n)); }, OPEN);
+				return;
+			}
+			clearTimeout(tOpen); tOpen = 0;
+			if (!on || key) return;
+			focus(null);
+			// まとめた並びへ近づいているあいだは、戻さない
+			const g = T.$('#us-board .gath'), r = g && g.getBoundingClientRect(), d = r ? Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)) : 0;
+			if (d < near - 1) { near = d; stay(); }
+			late();
+		});
+		root.addEventListener('pointerleave', () => { clearTimeout(tOpen); tOpen = 0; focus(null); if (on && !key) late(); });
+		root.addEventListener('focusin', (e) => {
+			if (!T.S) return;
+			const z = zone(e.target);
+			if (z && e.target.matches(':focus-visible') && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { key = true; set(true, card(e.target)); }
+			else if (key) { key = false; focus(null); late(); }
+		});
+		root.addEventListener('pointerdown', () => { key = false; }, true);
+	}
 	function hover(body) {
 		let on = null;
 		body.addEventListener('mouseover', (e) => {
@@ -216,10 +271,11 @@
 			T.popHide = () => sh.closePop();
 			/** 因子周回に足した知らせに、どちらに足したかの札を付ける */
 			T.added = () => { const t = sh.root.querySelector('#toast'); if (!t.hidden && !t.querySelector('.zchip')) t.insertAdjacentHTML('afterbegin', W.zoneChip('f')); };
+			T.U.side = UmaPc.prefs.get('umastar.side', 'right') === 'left' ? 'left' : 'right';
 			T.U.friend = UmaPc.prefs.get('umastar.friend', UmaPc.prefs.get('umastar.own', 'all') !== 'self'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
 			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh);
 			A = Object.assign(actions(ctx), Out.A, Rank.A, T.Shots.A);
-			wire(ctx.top); wire(ctx.body); hover(ctx.body); W.makeTip(T, sh.root.querySelector('.pc'));
+			wire(ctx.top); wire(ctx.body); hover(ctx.body); gatherWire(sh.root.querySelector('.pc')); W.makeTip(T, sh.root.querySelector('.pc'));
 			sh.onKey((e) => {
 				if (sh.current() !== 'umastar') return false;
 				if (e.key === 'Escape') { if (T.$('#us-ov').firstChild) { A.ovc(); return true; } if (T.Cap.isOpen()) { T.Cap.close(); return true; } if (T.U.panel) { A.close(); return true; } return false; }
