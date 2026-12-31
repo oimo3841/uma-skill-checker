@@ -4276,12 +4276,18 @@
 			let geneFs = 0;
 			if (count) {
 				const probe = document.createElement('canvas').getContext('2d');
-				let at = x;
-				people.forEach((p, i) => {
-					const h = headAt(probe, p, at, at + mid.fit.ws[i].w);
-					if (h.genes) geneFs = geneFs ? Math.min(geneFs, h.genes.font) : h.genes.font;
-					at += mid.fit.ws[i].w + L.innerGap;
-				});
+				const probeAll = (fs) => {
+					let at = x;
+					return people.map((p, i) => {
+						const h = headAt(probe, p, at, at + mid.fit.ws[i].w, fs);
+						at += mid.fit.ws[i].w + L.innerGap;
+						return h.genes;
+					}).filter(Boolean);
+				};
+				const found = probeAll(0);
+				if (found.length) geneFs = Math.min(...found.map(g => g.font));
+				// 下限の字でも札に寄りすぎる人がいれば、全員を 12px まで下げる
+				while (geneFs > 12 && !L.geneWrap && probeAll(geneFs).some(g => !g.fits)) geneFs--;
 			}
 			people.forEach((p, i) => {
 				const s = mid.fit.ws[i];
