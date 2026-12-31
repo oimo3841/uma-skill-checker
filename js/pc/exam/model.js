@@ -95,6 +95,7 @@
 				melopA: shown('melop-copy-btn-A'), melopB: shown('melop-copy-btn-B'), score: shown('score-copy-btn'),
 				melopNote: shown('melop-copy-note') ? text('melop-copy-note') : '', scoreNote: shown('score-copy-note') ? text('score-copy-note') : ''
 			}),
+			filterKey: (text) => g('skillFilterKey')(text),
 			copyStars: () => g('copyToClipboard')(),
 			copyMelop: (set) => g('copyMelopSet')(set),
 			copyScore: () => g('copyForScoreCalc')(),

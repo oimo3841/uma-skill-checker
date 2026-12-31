@@ -145,7 +145,7 @@
 
 		function renderBoard(ks) {
 			let list = model.rows(ks).map((r) => Object.assign(r, { total: r.vals.reduce((a, v) => a + (typeof v === 'number' ? v : 0), 0), any: r.vals.some((v) => v !== undefined) }));
-			const key = (s) => s.normalize('NFKC').toLowerCase();
+			const key = model.filterKey; // 今の画面と同じそろえ方（丸の3種・全角半角・かな）
 			list = list.filter((x) => (!state.q || key(x.name).includes(key(state.q))) && (state.filter === 'all' || (state.filter === 'found' ? x.any : !x.any)));
 			// レース因子・その他因子はスキルと分け、並べ替えても組は混ぜない
 			const order = { race: 0, skill: 1, other: 2 };
