@@ -72,7 +72,8 @@
 					kit.check('シナリオ因子・遺伝子', show.scenario, (v) => model.setStitchShow('scenario', v), { note: '各列の該当状況', disabled: !any }),
 					kit.check(eff ? '蹄鉄（効率の区間）' : '印', marks, (v) => model.setMarks(v), { note: eff ? '' : '★●◆◇✕' }),
 					eff ? null : kit.check('└ 凡例', show.legend, (v) => model.setStitchShow('legend', v), { note: '印の見かた', disabled: !marks }),
-					cols === 2 || eff ? null : kit.check('集計条件', show.conditions, (v) => model.setStitchShow('conditions', v), { note: '追加／除外スキル・シナリオ因子・遺伝子一覧' })
+					cols === 2 || eff ? null : kit.check('集計条件', show.conditions, (v) => model.setStitchShow('conditions', v), { note: '追加／除外スキル・シナリオ因子・遺伝子一覧' }),
+					kit.check('対象外を薄くする', show.dim, (v) => model.setStitchShow('dim', v))
 				];
 			}
 			const settingsKey = () => JSON.stringify([model.stitchShow(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on)]);

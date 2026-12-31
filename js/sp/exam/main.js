@@ -124,7 +124,8 @@
 					kit.check('シナリオ因子・遺伝子', show.scenario, (v) => model.setStitchShow('scenario', v), { disabled: !any }),
 					kit.check(effMode ? '蹄鉄（効率の区間）' : '印', marks, (v) => model.setMarks(v)),
 					effMode ? null : kit.check('└ 凡例', show.legend, (v) => model.setStitchShow('legend', v), { disabled: !marks }),
-					cols === 2 || effMode ? null : kit.check('集計条件', show.conditions, (v) => model.setStitchShow('conditions', v)))
+					cols === 2 || effMode ? null : kit.check('集計条件', show.conditions, (v) => model.setStitchShow('conditions', v)),
+					kit.check('対象外を薄くする', show.dim, (v) => model.setStitchShow('dim', v)))
 			];
 		}
 		const settingsKey = () => JSON.stringify([model.stitchShow(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on), model.melop(), model.score()]);
