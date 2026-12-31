@@ -137,6 +137,8 @@
 		const totalText = () => { const n = shownText('stat-total'), f = shownText('stat-total-factor'); return n ? n + '種' + f : ''; };
 		const foundText = (k) => ({ n: shownText('stat-found-' + (k + 1)), f: shownText('stat-found-factor-' + (k + 1)) });
 		const copyText = () => { const e = document.getElementById('copy-btn-label'); return (e && e.textContent.trim()) || '★の数をコピー'; };
+		/** 表の絞り込みの呼び名（1人だけ読んだときは変わる）。今の画面のボタンの字 */
+		const filterText = () => [['all', 'すべて'], ['found', shownText('filter-found') || '検出あり'], ['none', shownText('filter-not-found') || '全員未検出']];
 		function nameEl(r) {
 			const tone = r.id ? toneOf(r.id) : '';
 			const name = r.id ? kit.button(r.name, 'nm', null, { 'data-a': 'sk', 'data-v': r.id, 'data-sk': r.id, 'data-src': 'f' }) : h('span', { class: 'nm', title: r.name }, r.name);
@@ -151,10 +153,10 @@
 			const typing = shell.root.activeElement === find;
 			const total = totalText();
 			resBar.replaceChildren(...[h('h3', {}, '照合結果'),
-				total ? h('small', { class: 'imp-n', title: '対象スキル数' }, '対象 ' + total) : null,
+				total && st.tab === 'person' ? h('small', { class: 'imp-n', title: '対象スキル数' }, '対象 ' + total) : null,   // 表では、ボタンが多いので表の見出しに出す
 				kit.seg([['person', '人ごと'], ['table', '表']], st.tab, (v) => pick('tab', v)),
 				st.tab === 'person' && sets.length > 1 ? kit.seg(sets.map((s) => [s, model.setLabel(s)]), st.set, (v) => pick('set', v)) : null,
-				st.tab === 'table' ? kit.seg([['all', 'すべて'], ['found', '検出あり'], ['none', '全員未検出']], st.filter, (v) => pick('filter', v)) : null,
+				st.tab === 'table' ? kit.seg(filterText(), st.filter, (v) => pick('filter', v)) : null,
 				h('span', { class: 'sp' }), find, kit.button(copyText(), 'u-btn s', () => g('copyToClipboard')())].filter(Boolean));
 			if (typing) find.focus({ preventScroll: true });
 			resBody.className = 'imp-rows ' + st.tab;
@@ -169,9 +171,9 @@
 			// 1画面に収まるように、行を2つに分けて横に並べる
 			const half = Math.ceil(show.length / 2), sum = who.length > 1;
 			const th = (k) => { const c = foundText(k); return h('th', { class: 'p' + 'AB'[Math.floor(k / 3)], title: labels[k] + ' 検出 ' + c.n + '種' + c.f }, labels[k], h('small', {}, c.n)); };
-			const table = (part) => h('table', { class: 'imp-t' }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map(th), sum ? h('th', {}, '計') : null)),
+			const table = (part, first) => h('table', { class: 'imp-t' }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル', first && total ? h('small', { class: 'imp-n' }, '対象 ' + total) : null), who.map(th), sum ? h('th', {}, '計') : null)),
 				h('tbody', {}, part.map((r) => h('tr', {}, h('td', {}, nameEl(r)), r.vals.map((v) => h('td', { class: v === null ? 'q' : 's' + (v || 0) }, v === null ? '?' : v ? String(v) : '')), sum ? h('td', { class: 'sum' }, String(r.vals.reduce((a, v) => a + (v || 0), 0))) : null))));
-			resBody.replaceChildren(...(show.length ? [table(show.slice(0, half)), show.length > 1 ? table(show.slice(half)) : null].filter(Boolean) : [h('p', { class: 'lab' }, '該当するスキルが見つかりません')]));
+			resBody.replaceChildren(...(show.length ? [table(show.slice(0, half), true), show.length > 1 ? table(show.slice(half)) : null].filter(Boolean) : [h('p', { class: 'lab' }, '該当するスキルが見つかりません')]));
 		}
 
 		/* ---- 撮り方 ---- */
@@ -294,7 +296,7 @@
 			if (!out) return;
 			res.hidden = !has;
 			if (has) g('wakeDeckSend')();   // 開き直して戻った結果は、これを呼ばないと登録したあとの帯が出ない（2回目からは何もしない）
-			if (has) kit.keyed(resBody, JSON.stringify(rows().map((r) => [r.name, r.kind, r.vals.map((v) => (v === undefined ? '-' : v))]).concat([model.readIndexes(), totalText(), model.readIndexes().map(foundText), copyText()])), drawRows);
+			if (has) kit.keyed(resBody, JSON.stringify(rows().map((r) => [r.name, r.kind, r.vals.map((v) => (v === undefined ? '-' : v))]).concat([model.readIndexes(), totalText(), model.readIndexes().map(foundText), copyText(), filterText()])), drawRows);
 			kit.keyed(deck, JSON.stringify(g('deckAlphaUnsentSets')()), () => deck.append(...deckButtons()));
 			sent.hidden = !document.querySelector('#deck-alpha-send-note .dads-band, #deck-alpha-send-note .dads-fail');
 			stitch.update();

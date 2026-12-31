@@ -660,12 +660,16 @@
 .us .imp-col h4 small{margin-left:auto;font-weight:700;color:var(--color-subink)}
 .us .imp-bar .imp-n{font-size:11px;font-weight:700;color:var(--color-subink);white-space:nowrap}
 .us .imp .sn{flex:1;min-width:0;display:flex;align-items:center;gap:4px}
-.us .imp .sn.t-heal .nm{color:var(--name-heal)}.us .imp .sn.t-passive .nm{color:var(--name-passive)}.us .imp .sn.t-debuff .nm{color:var(--name-debuff)}
+.us .imp .sn.t-heal .nm{color:var(--imp-name-heal,var(--sp-name-heal))}.us .imp .sn.t-passive .nm{color:var(--imp-name-passive,var(--sp-name-passive))}.us .imp .sn.t-debuff .nm{color:var(--imp-name-debuff,var(--sp-name-debuff))}
 .us .imp .fm{flex:none;width:13px;height:13px;color:var(--zone-factor-ink)}
 .us .imp .fm svg{display:block;width:100%;height:100%;fill:currentColor;overflow:visible}
 .us .imp .fm .l,.us .imp .fm .o{fill:none;stroke:currentColor;stroke-width:2}
 .us .imp .fm.factor{color:var(--uma-mark-catalog,var(--color-subink))}.us .imp .fm.gene{color:var(--uma-mark-gene,var(--color-subink))}
-.us .imp-t th small{margin-left:3px;font-size:10px;font-weight:400;color:var(--color-subink)}
+.us .imp-t th{line-height:11px}
+.us .imp-t th:not(:first-child) small{display:block;font-size:10px;font-weight:400;line-height:10px;color:var(--color-subink)}
+.us .imp-t th:first-child .imp-n{margin-left:8px}
+.us .imp-bar h3,.us .imp-bar .u-btn,.us .imp-bar .u-seg{flex:none;white-space:nowrap}
+.us .imp-bar .u-input{min-width:0;flex:0 1 auto}
 .us .imp-col ul{margin:0;padding:0;list-style:none;overflow:auto;min-height:0}
 .us .imp-col li{display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-bottom:1px solid var(--color-hairline)}
 .us .imp .nm{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}

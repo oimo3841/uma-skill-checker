@@ -141,14 +141,19 @@ try {
 	const heads = {};
 	for (const s of ['親Aセット', '親Bセット']) { await R('.imp-bar button').filter({ hasText: s }).click(); for (const c of await R('.imp-col').evaluateAll((L) => L.map((c) => [c.dataset.person, c.querySelector('h4 small').textContent]))) heads[c[0]] = c[1]; }
 	check(eq([0, 1, 3].map((k) => heads[k]), old.found.map((x) => x[0])), '「人ごと」の検出数が、前の画面の上の欄と同じ（因子は分ける）', [heads, old.found]);
-	check((await R('.imp-bar .imp-n').textContent()) === '対象 ' + old.total, '対象スキル数が、前の画面と同じ', [await R('.imp-bar .imp-n').textContent(), old.total]);
+	check((await R('.imp-bar .imp-n').textContent()) === '対象 ' + old.total, '「人ごと」の対象スキル数が、前の画面と同じ', [await R('.imp-bar .imp-n').textContent(), old.total]);
 	await R('.imp-bar button:text-is("表")').click();
 	await R('.imp-bar button:text-is("すべて")').click();
 	const now = await R('.imp-t tbody tr').evaluateAll((L) => L.map((tr) => { const c = tr.cells[0], fm = c.querySelector('.fm'), tn = /t-(heal|debuff|passive)/.exec(c.querySelector('.sn').className); return [c.querySelector('.nm').textContent, fm ? fm.classList[1] : '', tn ? tn[1] : '']; }));
 	check(now.every((x) => old.marks[x[0]] === x[1]) && now.some((x) => x[1]), '名前の左の印が、前の画面と同じ', now.filter((x) => old.marks[x[0]] !== x[1]).slice(0, 5));
 	check(now.every((x) => old.tones[x[0]] === x[2]) && now.some((x) => x[2]), '名前の色の種類が、前の画面と同じ', now.filter((x) => old.tones[x[0]] !== x[2]).slice(0, 5));
-	check(eq(await R('.imp-t thead').first().locator('th small').allTextContents(), old.found.map((x) => x[1])), '「表」の見出しの検出数が、前の画面と同じ', old.found);
+	check(eq(await R('.imp-t thead th:not(:first-child) small').evaluateAll((L) => L.slice(0, 3).map((e) => e.textContent)), old.found.map((x) => x[1])), '「表」の見出しの検出数が、前の画面と同じ', old.found);
+	const filters = await o.page.evaluate(() => ['all', 'found', 'not-found'].map((k) => document.getElementById('filter-' + k).textContent.trim()));
+	check(eq(await R('.imp-bar .u-seg').nth(1).locator('button').allTextContents(), filters), '「表」の絞り込みの呼び名が、前の画面と同じ', filters);
+	check((await R('.imp-t thead .imp-n').textContent()) === '対象 ' + old.total, '「表」の対象スキル数が、前の画面と同じ');
 	check((await R('.imp-bar button').filter({ hasText: '★の数をコピー' }).textContent()) === old.label && /（\d+列）/.test(old.label), 'コピーのボタンに、前の画面と同じ列の数が出る', old.label);
+	const inks = await R('.imp-t .sn[class*="t-"] .nm').evaluateAll((L) => L.map((e) => getComputedStyle(e).color !== getComputedStyle(e.closest('table')).color));
+	check(inks.length > 0 && inks.every(Boolean), '回復・デバフ・パッシブの名前に色が付く', inks.length);
 	await shot('table');
 	await R('.imp-bar button:text-is("人ごと")').click();
 	await shot('person');
