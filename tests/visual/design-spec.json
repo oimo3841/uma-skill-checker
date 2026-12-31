@@ -50,7 +50,7 @@
   "exceptions": {
     "sheet": { "selectors": [".stitch-wire-sheet"], "value": "6px", "de": "デ105", "note": "結合画像の設定の模式図の紙。製品の角 6px のまま" },
     "canvas": { "scope": "結合画像（canvas で描くもの）の中と、小窓の中の模式図（.stitch-wire-*）", "de": "準備の調べ 6. の 10", "note": "対象外。結合画像の写しなので変えない" },
-    "round": { "enabled": true, "de": "デ106", "note": "円・錠剤形（角が半円）。border-radius が 50%・999px 以上・var(--uma-r-full) の宣言。一覧は roundComponents（コードから洗い出した 37 件）。lib の scan が新しい円形の宣言を見つけたら、この一覧への追記を求めて NG にする" }
+    "round": { "enabled": true, "de": "デ106", "note": "円・錠剤形（角が半円）。border-radius が 50%・999px 以上・var(--uma-r-full) の宣言。一覧は roundComponents（コードから洗い出した 38 件）。lib の scan が新しい円形の宣言を見つけたら、この一覧への追記を求めて NG にする" }
   },
   "alreadyDecided": [
     { "selector": ".rc-tbl-wrap", "value": "3px", "de": "920", "note": "★の表の枠。外枠の線を残す" }
@@ -59,6 +59,7 @@
     { "what": "PC の見出し（.site-header・.exam-header。641px 以上）", "value": "角なし・下のエリアと同じ幅", "de": "919" }
   ],
   "roundComponents": [
+    { "where": "css/deck-alpha.css", "selector": ".sp-switch i::after（画面の切り替えのつまみの丸）" },
     { "where": "css/shell.css", "selector": ".step-tab-num" },
     { "where": "css/shell.css", "selector": "サブボタン（ピル型。.uma-fab-sub 系）" },
     { "where": "css/shell.css", "selector": ".uma-fab-icon" },
@@ -73,7 +74,7 @@
     { "where": "js/uma-skill-deck-styles.js", "selector": "件数バッジ・.usd-tsearch-mark・.usd-opt input・.usd-evo-bang・.usd-gh-bang・.usd-roster-resdot・小窓の行の点・.usd-help-dot::after・.usd-palette-btn・.usd-icon" },
     { "where": "js/uma-skill-deck-styles.js", "selector": ".usd-name-soon（実装前の印。T350 の画の錠剤形）" }
   ],
-  "roundDeclCounts": { "css/shell.css": 5, "css/common.css": 2, "css/deck-alpha.css": 2, "special.html": 6, "exam.html": 4, "card-event-input.html": 1, "uma-skill-deck.html": 5, "js/uma-skill-deck-styles.js": 12 },
+  "roundDeclCounts": { "css/shell.css": 5, "css/common.css": 2, "css/deck-alpha.css": 3, "special.html": 6, "exam.html": 4, "card-event-input.html": 1, "uma-skill-deck.html": 5, "js/uma-skill-deck-styles.js": 12 },
   "staticScanIgnore": [
     { "file": "special.html", "selector": "#result-drawer .rc-tbl-wrap", "why": "同じファイルの「.rc-tbl-wrap, body #result-drawer .rc-tbl-wrap」（3px。920）があとから上書きする" },
     { "file": "exam.html", "selector": "#result-drawer .rc-tbl-wrap", "why": "同じ。920" }
