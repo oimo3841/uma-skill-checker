@@ -8,6 +8,14 @@
 	/* 取り込むもの（値は model.openTab と solo に渡すもの）・入れ方 */
 	const KINDS = [['list', '因子一覧'], ['result', '本育成結果'], ['select', '因子選択']];
 	const MODES = [['shot', '静止画'], ['video', '動画 β']];
+	/* 名前の左の印。今の画面と同じ種類（②の由来の3種と因子の2種）で、形はここだけで差し替える（viewBox は 20×20） */
+	const MARKS = {
+		card: ['周回サポカスキル', '<path d="M2 1.5h10.2v2.3H5.4v10.6H2zM7 5.2h11V19H7z"/>'],
+		star: ['サポカ外スキル', '<path d="M10 1.6l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.2l-5.3 2.9 1.1-6L1.4 7.9l6-.8z"/>'],
+		other: ['その他（親から継承）', '<path d="M5 1.2a3.4 3.4 0 1 1 0 6.8 3.4 3.4 0 0 1 0-6.8zM15 1.2a3.4 3.4 0 1 1 0 6.8 3.4 3.4 0 0 1 0-6.8zM10 11.4a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6z"/><path class="l" d="M5 7v2.2h10V7M10 9v3"/>'],
+		factor: ['スキルではないもの（シナリオ因子）', '<path d="M10 2l8 8-8 8-8-8z"/>'],
+		gene: ['スキルではないもの（遺伝子）', '<path class="o" d="M10 2.5l7.5 7.5-7.5 7.5L2.5 10z"/>']
+	};
 
 	V.makeCapture = function (T, shell) {
 		const g = (n) => T.bridge.get(n), kit = UmaPc.imp.view, h = kit.h, model = UmaPc.imp.createModel(T.bridge);
@@ -104,10 +112,33 @@
 			return out;
 		}
 		function rows() {
-			const ids = skillIds(), who = model.readIndexes();
-			return g('resultSkillList')().map((name) => ({ name: name, id: ids[name] || null, vals: who.map((k) => g('starsFor')(k, name)) }));
+			const ids = skillIds(), who = model.readIndexes(), kindOf = markKinds();
+			return g('resultSkillList')().map((name) => ({ name: name, id: ids[name] || null, kind: kindOf(name), vals: who.map((k) => g('starsFor')(k, name)) }));
 		}
-		const nameEl = (r) => (r.id ? kit.button(r.name, 'nm', null, { 'data-a': 'sk', 'data-v': r.id, 'data-sk': r.id, 'data-src': 'f' }) : h('span', { class: 'nm', title: r.name }, r.name));
+		/** 名前 → 印の種類。因子は節の印、②のスキルは由来（②を選んでいないときは付けない。今の画面と同じ） */
+		function markKinds() {
+			const own = g('deckSkillIdByName')(), from = (T.bridge.sets && T.bridge.sets.getMarkerKinds()) || {}, fac = g('factorMarkByNorm'), norm = g('normalizeText');
+			return (name) => fac.get(norm(name)) || from[own[name]] || null;
+		}
+		function markEl(kind) {
+			const m = MARKS[kind];
+			if (!m) return null;
+			const e = h('span', { class: 'fm ' + kind, role: 'img', 'aria-label': m[0], title: m[0] });
+			e.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true">' + m[1] + '</svg>';
+			return e;
+		}
+		/** 名前の字の色（回復・デバフ・パッシブ）。判定は今の画面と同じ部品 */
+		const toneOf = (id) => ['heal', 'debuff', 'passive'].find((t) => T.core.skillNameToneClass(id).includes(t)) || '';
+		/* 対象スキル数と1人ずつの検出数は、今の画面の上の欄の値。因子はスキルの数に混ぜず、後ろに分けて書く */
+		const shownText = (id) => { const e = document.getElementById(id); return e && !e.hidden ? e.textContent.trim() : ''; };
+		const totalText = () => { const n = shownText('stat-total'), f = shownText('stat-total-factor'); return n ? n + '種' + f : ''; };
+		const foundText = (k) => ({ n: shownText('stat-found-' + (k + 1)), f: shownText('stat-found-factor-' + (k + 1)) });
+		const copyText = () => { const e = document.getElementById('copy-btn-label'); return (e && e.textContent.trim()) || '★の数をコピー'; };
+		function nameEl(r) {
+			const tone = r.id ? toneOf(r.id) : '';
+			const name = r.id ? kit.button(r.name, 'nm', null, { 'data-a': 'sk', 'data-v': r.id, 'data-sk': r.id, 'data-src': 'f' }) : h('span', { class: 'nm', title: r.name }, r.name);
+			return h('span', { class: 'sn' + (tone ? ' t-' + tone : '') }, markEl(r.kind), name);
+		}
 		const find = h('input', { class: 'u-input s', type: 'search', 'aria-label': 'スキル名で絞り込む', placeholder: 'スキル名で絞り込む…', oninput: (e) => { st.q = find.value; if (!e.isComposing) drawRows(); } });
 		find.addEventListener('compositionend', () => { st.q = find.value; drawRows(); });
 		function drawRows() {
@@ -115,24 +146,27 @@
 			if (!sets.includes(st.set)) st.set = sets[0] || 0;
 			const pick = (key, v) => { st[key] = v; drawRows(); };
 			const typing = shell.root.activeElement === find;
+			const total = totalText();
 			resBar.replaceChildren(...[h('h3', {}, '照合結果'),
+				total ? h('small', { class: 'imp-n', title: '対象スキル数' }, '対象 ' + total) : null,
 				kit.seg([['person', '人ごと'], ['table', '表']], st.tab, (v) => pick('tab', v)),
 				st.tab === 'person' && sets.length > 1 ? kit.seg(sets.map((s) => [s, model.setLabel(s)]), st.set, (v) => pick('set', v)) : null,
 				st.tab === 'table' ? kit.seg([['all', 'すべて'], ['found', '検出あり'], ['none', '全員未検出']], st.filter, (v) => pick('filter', v)) : null,
-				h('span', { class: 'sp' }), find, kit.button('★の数をコピー', 'u-btn s', () => g('copyToClipboard')())].filter(Boolean));
+				h('span', { class: 'sp' }), find, kit.button(copyText(), 'u-btn s', () => g('copyToClipboard')())].filter(Boolean));
 			if (typing) find.focus({ preventScroll: true });
 			resBody.className = 'imp-rows ' + st.tab;
 			if (st.tab === 'person') {
 				resBody.replaceChildren(...who.filter((k) => Math.floor(k / 3) === st.set).map((k) => {
-					const i = who.indexOf(k), hit = L.filter((r) => r.vals[i] !== undefined);
-					return h('div', { class: 'imp-col', 'data-person': k }, h('h4', {}, labels[k], h('small', {}, hit.length + '種')), h('ul', {}, hit.map((r) => h('li', {}, nameEl(r), starEl(r.vals[i], 'sv')))));
+					const i = who.indexOf(k), hit = L.filter((r) => r.vals[i] !== undefined), c = foundText(k);
+					return h('div', { class: 'imp-col', 'data-person': k }, h('h4', {}, labels[k], h('small', {}, c.n + '種' + c.f)), h('ul', {}, hit.map((r) => h('li', {}, nameEl(r), starEl(r.vals[i], 'sv')))));
 				}));
 				return;
 			}
 			const show = L.filter((r) => { const any = r.vals.some((v) => v !== undefined); return st.filter === 'all' || (st.filter === 'found') === any; });
 			// 1画面に収まるように、行を2つに分けて横に並べる
 			const half = Math.ceil(show.length / 2), sum = who.length > 1;
-			const table = (part) => h('table', { class: 'imp-t' }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map((k) => h('th', { class: 'p' + 'AB'[Math.floor(k / 3)] }, labels[k])), sum ? h('th', {}, '計') : null)),
+			const th = (k) => { const c = foundText(k); return h('th', { class: 'p' + 'AB'[Math.floor(k / 3)], title: labels[k] + ' 検出 ' + c.n + '種' + c.f }, labels[k], h('small', {}, c.n)); };
+			const table = (part) => h('table', { class: 'imp-t' }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル'), who.map(th), sum ? h('th', {}, '計') : null)),
 				h('tbody', {}, part.map((r) => h('tr', {}, h('td', {}, nameEl(r)), r.vals.map((v) => h('td', { class: v === null ? 'q' : 's' + (v || 0) }, v === null ? '?' : v ? String(v) : '')), sum ? h('td', { class: 'sum' }, String(r.vals.reduce((a, v) => a + (v || 0), 0))) : null))));
 			resBody.replaceChildren(...(show.length ? [table(show.slice(0, half)), show.length > 1 ? table(show.slice(half)) : null].filter(Boolean) : [h('p', { class: 'lab' }, '該当するスキルが見つかりません')]));
 		}
@@ -255,7 +289,7 @@
 			if (!out) return;
 			res.hidden = !has;
 			if (has) g('wakeDeckSend')();   // 開き直して戻った結果は、これを呼ばないと登録したあとの帯が出ない（2回目からは何もしない）
-			if (has) kit.keyed(resBody, JSON.stringify(rows().map((r) => [r.name, r.vals.map((v) => (v === undefined ? '-' : v))]).concat([model.readIndexes()])), drawRows);
+			if (has) kit.keyed(resBody, JSON.stringify(rows().map((r) => [r.name, r.kind, r.vals.map((v) => (v === undefined ? '-' : v))]).concat([model.readIndexes(), totalText(), model.readIndexes().map(foundText), copyText()])), drawRows);
 			kit.keyed(deck, JSON.stringify(g('deckAlphaUnsentSets')()), () => deck.append(...deckButtons()));
 			sent.hidden = !document.querySelector('#deck-alpha-send-note .dads-band, #deck-alpha-send-note .dads-fail');
 			stitch.update();

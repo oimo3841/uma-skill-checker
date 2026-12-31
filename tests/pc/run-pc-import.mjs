@@ -128,7 +128,31 @@ try {
 	const seen = {};
 	for (const s of ['親Aセット', '親Bセット']) { await R('.imp-bar button').filter({ hasText: s }).click(); for (const c of await R('.imp-col').evaluateAll((L) => L.map((c) => [c.dataset.person, [...c.querySelectorAll('li')].map((l) => l.querySelector('.nm').textContent)]))) seen[c[0]] = c[1].sort(); }
 	check(eq(seen, Object.fromEntries(PICK.map(([k]) => [k, a.list.filter((x) => a.read[k].found.includes(x)).sort()]))) && Object.values(seen).some((L) => L.length > 3), '「人ごと」の名前が、前の画面で見つかったものと同じ', seen);
-	await R('.imp-bar button:text-is("★の数をコピー")').click();
+	/* 対象スキル数・1人ずつの検出数・コピーの列の数・名前の左の印と色が、前の画面と同じ */
+	const old = await o.page.evaluate(() => {
+		const t = (id) => { const e = document.getElementById(id); return e && !e.hidden ? e.textContent.trim() : ''; }, marks = {}, tones = {};
+		document.querySelectorAll('#result-tbody tr').forEach((tr) => {
+			const td = tr.cells[0], name = td.title, mk = td.querySelector('.usd-mk'), fac = td.querySelector('[title^="スキルではないもの"]'), nm = td.querySelector('.result-skillname');
+			marks[name] = mk ? mk.dataset.marker : fac ? (fac.title.includes('遺伝子') ? 'gene' : 'factor') : '';
+			tones[name] = nm ? (/--(heal|debuff|passive)/.exec(nm.className) || [])[1] || '' : '';
+		});
+		return { total: t('stat-total') + '種' + t('stat-total-factor'), found: [0, 1, 3].map((k) => [t('stat-found-' + (k + 1)) + '種' + t('stat-found-factor-' + (k + 1)), t('stat-found-' + (k + 1))]), label: t('copy-btn-label'), marks: marks, tones: tones };
+	});
+	const heads = {};
+	for (const s of ['親Aセット', '親Bセット']) { await R('.imp-bar button').filter({ hasText: s }).click(); for (const c of await R('.imp-col').evaluateAll((L) => L.map((c) => [c.dataset.person, c.querySelector('h4 small').textContent]))) heads[c[0]] = c[1]; }
+	check(eq([0, 1, 3].map((k) => heads[k]), old.found.map((x) => x[0])), '「人ごと」の検出数が、前の画面の上の欄と同じ（因子は分ける）', [heads, old.found]);
+	check((await R('.imp-bar .imp-n').textContent()) === '対象 ' + old.total, '対象スキル数が、前の画面と同じ', [await R('.imp-bar .imp-n').textContent(), old.total]);
+	await R('.imp-bar button:text-is("表")').click();
+	await R('.imp-bar button:text-is("すべて")').click();
+	const now = await R('.imp-t tbody tr').evaluateAll((L) => L.map((tr) => { const c = tr.cells[0], fm = c.querySelector('.fm'), tn = /t-(heal|debuff|passive)/.exec(c.querySelector('.sn').className); return [c.querySelector('.nm').textContent, fm ? fm.classList[1] : '', tn ? tn[1] : '']; }));
+	check(now.every((x) => old.marks[x[0]] === x[1]) && now.some((x) => x[1]), '名前の左の印が、前の画面と同じ', now.filter((x) => old.marks[x[0]] !== x[1]).slice(0, 5));
+	check(now.every((x) => old.tones[x[0]] === x[2]) && now.some((x) => x[2]), '名前の色の種類が、前の画面と同じ', now.filter((x) => old.tones[x[0]] !== x[2]).slice(0, 5));
+	check(eq(await R('.imp-t thead').first().locator('th small').allTextContents(), old.found.map((x) => x[1])), '「表」の見出しの検出数が、前の画面と同じ', old.found);
+	check((await R('.imp-bar button').filter({ hasText: '★の数をコピー' }).textContent()) === old.label && /（\d+列）/.test(old.label), 'コピーのボタンに、前の画面と同じ列の数が出る', old.label);
+	await shot('table');
+	await R('.imp-bar button:text-is("人ごと")').click();
+	await shot('person');
+	await R('.imp-bar button').filter({ hasText: '★の数をコピー' }).click();
 	await n.page.waitForTimeout(200);
 	check((await n.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n') === a.copy, '「★の数をコピー」の中身が前の画面と同じ');
 
