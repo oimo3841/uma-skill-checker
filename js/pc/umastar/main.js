@@ -6,7 +6,9 @@
 	const UmaPc = window.UmaPc;
 	const T = { U: { panel: null, fx: null, q: '', type: 0, flt: null, lim: 40, friend: true, sort: 'cov', miss: false, hs: 'def' }, P: [], pState: 'load', stamp: 0 };
 	let A = null, Out = null, Rank = null, timer = 0, stale = true, mounted = null;
-	const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; paint(); }, 0); };
+	/** 画面が替わる演出の最中は、終わってからにする */
+	const calm = (fn) => (UmaPc.effect ? UmaPc.effect.after(fn) : fn());
+	const soon = () => { if (!timer) timer = setTimeout(() => calm(() => { timer = 0; paint(); }), 0); };
 
 	/* ---- 材料を集めて計算する ---- */
 	const parKey = () => 'umastar.par.' + (T.bridge.sets.getCurrent().templateId || 'new');
@@ -286,6 +288,7 @@
 			});
 			core.onUndoChanged(() => { if (mounted && T.S) T.View.top(); });
 			mounted = ctx;
+			await new Promise(calm);
 			let w = 0;
 			new ResizeObserver(() => { const k = ctx.body.clientWidth * 10000 + ctx.body.clientHeight; if (k !== w) { w = k; soon(); } }).observe(ctx.body);
 			paint();
@@ -294,6 +297,12 @@
 			T.reloadParents = loadP;
 			loadP();
 		},
-		refresh(reason) { stale = true; if (T.Cap) T.Cap.update(); if (reason !== 'changed' && T.reloadParents) T.reloadParents(); soon(); }
+		refresh(reason) {
+			stale = true;
+			if (T.Cap) T.Cap.update();
+			if (reason === 'resume') paint();   // 演出が今の中身へ移るように、動き出す前に1回描く
+			if (reason !== 'changed' && T.reloadParents) calm(T.reloadParents);
+			if (reason !== 'resume') soon();
+		}
 	});
 })();

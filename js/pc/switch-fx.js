@@ -60,7 +60,7 @@
 	}
 
 	let now = null;   // 動いている演出
-	const anims = [];
+	const anims = [], later = [];
 	const skip = () => { if (now) now.skipTransition(); };
 	window.addEventListener('keydown', (e) => { if (now && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); skip(); } }, true);
 
@@ -71,6 +71,8 @@
 		/** 動いているあいだ true。このあいだに押したら、飛ばして終わりの画面にする */
 		busy: function () { return !!now; },
 		skip: skip,
+		/** 重い仕事を、動きが終わってからにする（途中でするとコマが飛ぶ）。動いていなければ、すぐ呼ぶ */
+		after: function (fn) { if (now) later.push(fn); else fn(); },
 		/** 画面を替える（change は1回だけ呼ぶ）。d は { from, to } */
 		run: async function (d, change) {
 			const fwd = d.to === 'pc', part = (d.from || d.to) === 'pc';
@@ -100,6 +102,7 @@
 				put('uma-fx-band', null);
 				put('uma-fx-rail', null);
 				root.removeAttribute('data-ui-fx');
+				later.splice(0).forEach((f) => f());
 			}
 			return once();
 		}

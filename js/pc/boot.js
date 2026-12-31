@@ -55,9 +55,9 @@
 		screens: {},
 		/** 画面を登録する。def は { mount(ctx), refresh(reason) }。形は README */
 		screen: function (name, def) { UmaPc.screens[name] = def; },
-		/** 画面が使うファイルを順に読む。'.css' は囲いの中へ入れる（css/sp/ はスマホ版、ほかは PC版の囲い） */
+		/** 画面が使うファイルを読む（取りに行くのは同時、動かすのは並べた順）。'.css' は囲いの中へ入れる（css/sp/ はスマホ版、ほかは PC版の囲い） */
 		need: function (paths) {
-			return paths.reduce((p, f) => p.then(() => (/\.css$/.test(f) ? shells[/^css\/sp\//.test(f) ? 'sp' : 'pc'].addCss(f) : loadJs(f))), Promise.resolve());
+			return Promise.all(paths.map((f) => (/\.css$/.test(f) ? shells[/^css\/sp\//.test(f) ? 'sp' : 'pc'].addCss(f) : loadJs(f)))).then(() => {});
 		},
 		loadJs: loadJs,
 		url: ver,
@@ -82,7 +82,7 @@
 		},
 		/** つまみが「入」の側にあるか。押したあと、画面が替わる前から true になる */
 		switchOn: function () { return goal ? goal === 'new' : !!UmaPc.form(); },
-		/** 画面全体が移る演出（js/pc/switch-fx.js が入れる）。{ run(d, change), busy(), skip() }。d は { from, to }。押して切り替えたときだけ呼ぶ。
+		/** 画面全体が移る演出（js/pc/switch-fx.js が入れる）。{ run(d, change), busy(), skip(), after(fn) }。d は { from, to }。押して切り替えたときだけ呼ぶ。
 		 *  run は、始める → change() を呼んで画面を替える → 終える、の順に動く。「動きを減らす」の端末では呼ばない。無ければ、すぐ替わる */
 		effect: null,
 		/** UmaStar：選んでいるレースの、上の帯の色（'none'・'turf'・'dirt'）。画面が、数え直すたびに呼ぶ。
@@ -127,6 +127,7 @@
 	/* ---- 新旧の切り替え ----
 	 * PC版の幅：右上の端に1つだけ置き、新旧のどちらでも同じ要素を見せる（場所がずれないように）。
 	 * スマホ版の幅：新しい画面では枠の上の行が持つ。前の画面では、ページのいちばん上に1行で置く（見出しに重ねる場所が無いため）。Deck は js/deck-alpha.js の見出しが持つ */
+	const FILL = 600;    // 初めて出すとき、中身ができるのを待つ時間の上限。これより遅ければ、枠だけで移る
 	const SLIDE = 200;   // つまみがすべる時間。css/pc/parts.css の .u-switch[data-slide] と css/deck-alpha.css の .sp-switch[data-slide] も同じ
 	let goal = '', slid = Promise.resolve();   // 押して選んだ先（'new'・'old'）と、つまみがすべり終わる合図
 	const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -160,6 +161,13 @@
 			sh.innerHTML = '<link rel="stylesheet" href="' + ver('css/pc/tokens.css') + '"><link rel="stylesheet" href="' + ver('css/pc/parts.css') + '">' +
 				'<div class="pc pc-inline" data-tool="' + PAGE + '"><button class="u-switch" type="button" role="switch"><span>新しい画面 β</span><i></i></button></div>';
 			sh.querySelector('button').onclick = UmaPc.toggle;
+			// 初めて押したときも中身のある画面へ移れるように、押しそうになったら作り始めておく。中身の用意が長い UmaStar は、ページが落ち着いたら作っておく
+			const early = () => { if (E.form() === 'pc' && !UmaPc.isActive() && !UmaPc.switchLocked) loadFrame('pc').catch(() => {}); };
+			if (PAGE === 'special' && form === 'pc') {
+				const calm = () => setTimeout(() => (window.requestIdleCallback || window.setTimeout)(early), 800);
+				if (document.readyState === 'complete') calm(); else window.addEventListener('load', calm);
+			}
+			['pointerenter', 'focus'].forEach((n) => sh.querySelector('button').addEventListener(n, early));
 			Promise.all(Array.from(sh.querySelectorAll('link'), (l) => new Promise((ok) => { l.onload = l.onerror = ok; }))).then(() => { styled = true; syncSwitch(); });
 			document.body.appendChild(sw);
 			// Deck の見出しは右の端までボタンが並ぶので、切り替えの分だけ空ける
@@ -223,13 +231,14 @@
 				syncSwitch();
 				return;
 			}
+			if (goal && now !== want && !still()) await Promise.race([shells[want].made, new Promise((ok) => setTimeout(ok, FILL))]);   // 中身の無い画面へ動かない
 			if (wanted() !== want) { active = before; return; }   // 途中で押し直された。次の回が替える
 			await swap({ from: now, to: want }, () => {
 				if (now !== want) {
 					if (wasActive && shells[now]) shells[now].onHide();
 					root.setAttribute('data-ui', want);
 					syncSwitch();
-					shells[want].onShow(!first);
+					shells[want].onShow(true);
 				} else if (first) shells[want].onShow(false);
 			});
 		} else {

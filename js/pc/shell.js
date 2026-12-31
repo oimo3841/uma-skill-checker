@@ -89,8 +89,11 @@
 		syncTheme();
 
 		await css;
+		// 今の画面から移る途中なら、onShow まで隠しておく。先に見えると、演出が新しい画面から新しい画面への動きになり、替わったように見えない
+		if (UmaPc.form() !== opt.form) host.style.display = 'none';
 		host.style.visibility = '';
-		go(opt.home).then(() => UmaPc.bridge.ready()).then(autoNews, () => {});   // 待たない（中身の用意に時間がかかっても、枠と切り替えは先に使える）
+		api.made = go(opt.home);
+		api.made.then(() => UmaPc.bridge.ready()).then(autoNews, () => {});   // 待たない（中身の用意に時間がかかっても、枠と切り替えは先に使える）
 	}
 
 	/* ---- キー ----
@@ -398,7 +401,7 @@
 		return function () { putBack(l); l.slot.remove(); const i = loans.indexOf(l); if (i !== -1) loans.splice(i, 1); };
 	}
 
-	/** 新しい画面が出たとき。again は、前にも出ていたか */
+	/** 新しい画面が出たとき。again は、できている画面を描き直すか */
 	function onShow(again) {
 		host.style.display = '';
 		loans.forEach((l) => { if (!l.mark) putIn(l); });

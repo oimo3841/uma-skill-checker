@@ -108,6 +108,44 @@ try {
 		check(errors.length === 0, name + '：エラー0', errors);
 		await ctx.close();
 	}
+	// 今の画面で開いて、初めて押したとき。動き出す前に新しい画面が見えると、替わったように見えない
+	for (const [name, file, box] of [['UmaStar', 'special.html', '#us-board'], ['UmaExam', 'exam.html', '#screen'], ['Deck', 'deck-alpha.html', '#screen']]) {
+		const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+		await ctx.addInitScript(() => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.setItem('uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'old'); } });
+		const page = await ctx.newPage(), errors = [];
+		page.on('pageerror', (e) => errors.push(String(e)));
+		await page.goto(server.base + '/' + file, { waitUntil: 'load' });
+		await page.waitForFunction(() => window.UmaPc && UmaPc.effect && document.getElementById('pc-switch'));
+		await page.waitForTimeout(1500);
+		if (name !== 'Deck') await closeNews(page);
+		/** 押してから終わるまでを1コマずつ見る。early＝動き出す前に新しい画面が見えたコマの数、late＝動いているあいだの中身の描き直しの数 */
+		const watch = (q) => page.evaluate((q) => new Promise((ok) => {
+			const root = document.documentElement, r = { early: 0, late: 0, text: 0 }, t0 = performance.now();
+			let ob = null;
+			document.getElementById('pc-switch').shadowRoot.querySelector('button').click();
+			(function look() {
+				const h = document.getElementById('pc-root'), fx = root.hasAttribute('data-ui-fx');
+				if (h && !fx && !ob && !UmaPc.form() && h.getClientRects().length && getComputedStyle(h).visibility === 'visible') r.early++;
+				const on = document.getAnimations().some((a) => a.effect && (a.effect.pseudoElement || '').startsWith('::view-transition'));
+				if (on && !ob) {
+					const el = UmaPc.shell.root.querySelector(q);
+					r.text = el ? el.textContent.trim().length : 0;
+					(ob = new MutationObserver((l) => { if (UmaPc.effect.busy()) r.late += l.length; })).observe(UmaPc.shell.root.querySelector('#screen'), { subtree: true, childList: true });
+				}
+				if ((ob && !on && !fx) || performance.now() - t0 > 15000) { if (ob) ob.disconnect(); r.form = UmaPc.form(); ok(r); } else requestAnimationFrame(look);
+			})();
+		}), q);
+		const one = await watch(box);
+		check(one.early === 0 && one.form === 'pc', name + ' 初めて押したとき：動き出す前に、新しい画面が見えない', one);
+		check(one.text > 0, name + ' 初めて押したとき：中身のある画面へ動く', one);
+		await page.waitForTimeout(1500);
+		await press(page); await page.waitForTimeout(1500); await idle(page);
+		const two = await watch(box);
+		check(two.early === 0 && two.text > 0 && two.form === 'pc', name + ' 2回目：動き出す前に見えず、中身のある画面へ動く', two);
+		if (name === 'UmaStar') check(one.late === 0 && two.late === 0, name + '：動いているあいだは、中身を描き直さない（コマが飛ぶため）', { one, two });
+		check(errors.length === 0, name + ' 初めて押したとき：エラー0', errors);
+		await ctx.close();
+	}
 	{
 		const { ctx, page } = await open('special.html', 1440, 900, { block: '**/switch-fx.js*' });
 		await press(page);
