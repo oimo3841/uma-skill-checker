@@ -776,6 +776,7 @@ html[data-ui="sp"] .miss:not(:has(.sp-misst)) { display: block; overflow: hidden
 .mkev { margin: 0 0 10px; padding: 0; border: 0; }
 .mkev legend { padding: 0; font-weight: 700; }
 .mkev legend b { color: var(--uma-warn-text); }
+.mkev .mkp { padding-left: 12px; }
 .mksee { line-height: 1.8; margin: 4px 0 10px; }
 .mkact { display: flex; gap: 8px; margin-top: 8px; }
 .mkb { min-height: 40px; padding: 4px 14px; border: 1px solid var(--gp-ink); background: var(--gp-paper); color: var(--gp-ink); font-weight: 700; }
