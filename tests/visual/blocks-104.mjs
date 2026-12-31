@@ -42,8 +42,8 @@ export async function register104(env) {
 		assert(dataV && q(dh, 'js/deck-alpha-data.js') === dataV && q(rh, 'js/deck-alpha-data.js') === dataV, 'js/deck-alpha-data.js の版の定数と2つの HTML の ?v= が一致', { dataV });
 		assert(!/IBM Plex|fonts\.googleapis|woff2/.test(css + dh + rh), '製品に IBM Plex の字体を入れていない（T94-1）', null);
 		assert(css.includes('#1b7756') && css.includes('#0e4b2f'), '上段 #1b7756・下段 #0e4b2f の帯の色が CSS にある（追加1・追加2）', null);
-		// 新しいスマホの画面の切り替えのつまみ（.sp-switch。高さ 20px の両端が半円）は、丸として扱う
-		const radii = [...css.replace(/(\.sp-switch i \{[^}]*)border-radius: 10px;/, '$1').matchAll(/border-radius:\s*([^;]+);/g)].map((m) => m[1].trim()).filter((v) => v !== '0');
+		// 新しいスマホの画面の切り替えのつまみ（.sp-switch。高さ 14px の両端が半円）は、丸として扱う
+		const radii = [...css.replace(/(\.sp-switch i \{[^}]*)border-radius: 7px;/, '$1').matchAll(/border-radius:\s*([^;]+);/g)].map((m) => m[1].trim()).filter((v) => v !== '0');
 		// T268（2026-12-19 おいもさんの承認の画）: 読み取り要確認の欄（.ckbox）だけ角 8px
 		const boxR = (/\.ckbox \{[^}]*border-radius:\s*([^;]+);/.exec(css) || [])[1];
 		assert(boxR === '8px' && radii.filter((v) => v !== '50%' && !/uma-r-tool/.test(v)).join() === '8px', '角丸は丸（50%）と見出しのボタン（T212-D で角 3px）と、読み取り要確認の欄（T268 で 8px）だけ（決まり 2）', radii);

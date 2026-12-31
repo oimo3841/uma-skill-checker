@@ -6,7 +6,7 @@
 	<meta name="robots" content="noindex, nofollow, noarchive" />
 	<meta name="referrer" content="no-referrer" />
 	<!-- 外へは何も送らない（同じサイトの JS・CSS・画像・公開データだけを読む） -->
-	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wknrzpbG34cPv4xHxqILMFmbbyRijUViZZtATnQRuKI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-BSts04ZD6wSd8OGzU0+K9qMlrc3JxOmxj5Q8w7xpzSs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
 	<title>Deck (αテスト)</title>
 	<meta name="description" content="UmaStar と UmaExam で読み取った親のスキルを、1つの表でくらべられます。ウマ娘の非公式ツールです。" />
 	<meta property="og:type" content="website" />
@@ -98,7 +98,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2026-12-31j';
+				js.src = 'js/pc/boot.js?v=2026-12-31k';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -107,7 +107,7 @@
 		})();
 	</script>
 	<link rel="stylesheet" href="css/tokens.css?v=2026-12-27a" />
-	<link rel="stylesheet" href="css/deck-alpha.css?v=2026-12-31a" />
+	<link rel="stylesheet" href="css/deck-alpha.css?v=2026-12-31b" />
 </head>
 <body>
 <div class="app" id="app">
@@ -196,6 +196,6 @@
 <input type="file" id="importFile" accept="application/json,.json" hidden />
 <!-- 更新履歴（「ツール切り替え」の「更新履歴」。special.html / exam.html と共有） -->
 <script src="js/update-log.js?v=2026-12-31b"></script>
-<script src="js/deck-alpha-data.js?v=2026-12-30b" data-next="js/deck-alpha-core.js?v=2026-12-30c js/support-engine.js?v=2026-12-31a js/deck-alpha-support.js?v=2026-12-31a js/deck-alpha.js?v=2026-12-31a js/share-config.js?v=2026-12-29a js/share-core.js?v=2026-12-29a js/share-mark.js?v=2026-12-29a js/deck-alpha-send.js?v=2026-12-30b js/deck-alpha-share.js?v=2026-12-30b" data-pc-skip="js/deck-alpha.js"></script>
+<script src="js/deck-alpha-data.js?v=2026-12-30b" data-next="js/deck-alpha-core.js?v=2026-12-30c js/support-engine.js?v=2026-12-31a js/deck-alpha-support.js?v=2026-12-31a js/deck-alpha.js?v=2026-12-31b js/share-config.js?v=2026-12-29a js/share-core.js?v=2026-12-29a js/share-mark.js?v=2026-12-29a js/deck-alpha-send.js?v=2026-12-30b js/deck-alpha-share.js?v=2026-12-30b" data-pc-skip="js/deck-alpha.js"></script>
 </body>
 </html>

@@ -65,12 +65,23 @@
 		form: function () { return root.getAttribute('data-ui') || ''; },
 		/** 新しい画面の枠が、前の画面を隠しているか */
 		isActive: function () { return !!FILES[UmaPc.form()]; },
-		/** 'new' か 'old' に切り替えて、この端末に覚える。止めているあいだは何もしない */
+		/** 'new' か 'old' に切り替えて、この端末に覚える。止めているあいだは何もしない。つまみがすべり終わってから画面が替わる */
 		choose: function (ui) {
 			if (UmaPc.switchLocked) return Promise.resolve();
 			E.save(ui);
-			return apply();
+			goal = ui;
+			const now = slid = still() ? Promise.resolve() : new Promise((ok) => setTimeout(ok, SLIDE + 30));   // 最後の1コマまで見せる
+			knobs().forEach((b) => b.setAttribute('data-slide', ''));
+			syncKnobs();
+			return apply().then(() => { if (slid === now) goal = ''; });
 		},
+		/** 切り替えのつまみを押したとき。すべっている途中なら、向きを戻す */
+		toggle: function () { return UmaPc.choose(UmaPc.switchOn() ? 'old' : 'new'); },
+		/** つまみが「入」の側にあるか。押したあと、画面が替わる前から true になる */
+		switchOn: function () { return goal ? goal === 'new' : !!UmaPc.form(); },
+		/** 画面全体が移る演出。{ begin(d), end(d) }（d は { from, to }。どちらも Promise を返してよい）。押して切り替えたときだけ、
+		 *  begin → 画面を替える → end の順に呼ぶ。「動きを減らす」の端末では呼ばない */
+		effect: null,
 		/** 読み取りの途中など、新旧を切り替えさせないあいだ true にする（切り替えは灰になる。幅による PC版とスマホ版の入れ替わりは止めない） */
 		switchLocked: false,
 		lockSwitch: function (on) {
@@ -97,31 +108,59 @@
 	/* ---- 新旧の切り替え ----
 	 * PC版の幅：右上の端に1つだけ置き、新旧のどちらでも同じ要素を見せる（場所がずれないように）。
 	 * スマホ版の幅：新しい画面では枠の上の行が持つ。前の画面では、ページのいちばん上に1行で置く（見出しに重ねる場所が無いため）。Deck は js/deck-alpha.js の見出しが持つ */
-	let sw = null;
+	const SLIDE = 200;   // つまみがすべる時間。css/pc/parts.css の .u-switch[data-slide] と css/deck-alpha.css の .sp-switch[data-slide] も同じ
+	let goal = '', slid = Promise.resolve();   // 押して選んだ先（'new'・'old'）と、つまみがすべり終わる合図
+	const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	/** 切り替えのボタンの全部（共通の1つ・スマホ版の枠の中・Deck のスマホ版） */
+	const knobs = () => [sw && sw.shadowRoot.querySelector('button'), document.getElementById('spSwitch')]
+		.concat(shells.sp && shells.sp.root ? Array.from(shells.sp.root.querySelectorAll('[data-sp="old"]')) : []).filter(Boolean);
+	const syncKnobs = () => knobs().forEach((b) => b.setAttribute('aria-checked', String(UmaPc.switchOn())));
+	/** 縦のスクロールバーの幅（重ねて出す端末は 0）。今の画面にだけバーが出るので、切り替えはバーの分を先によけて、新旧で同じ所に置く */
+	function barWidth() {
+		const d = document.createElement('div');
+		d.style.cssText = 'position:absolute;top:-99px;width:50px;height:50px;overflow:scroll;visibility:hidden';
+		root.appendChild(d);
+		const w = d.offsetWidth - d.clientWidth;
+		d.remove();
+		return w;
+	}
+	let sw = null, bar = -1, styled = false;
+	window.addEventListener('resize', () => { if (barWidth() !== bar) syncSwitch(); });
 	function syncSwitch() {
+		bar = barWidth();
+		const gap = Math.max(10, bar + 4);   // PC版：窓の右端からの間
+		root.style.setProperty('--switch-shift', gap - 10 + 'px');
+		root.style.setProperty('--bar-w', bar + 'px');
 		const form = E.form(), top = form === 'sp' && !!FILES.sp && !UmaPc.isActive();
 		const show = form === 'pc' || top;
-		if (show && !sw) {
+		// スマホ版の新しい画面では使わないが、前の画面へ替えた瞬間に形ができているよう、先に作っておく
+		if (form && !sw && document.body) {
 			sw = document.createElement('div');
 			sw.id = 'pc-switch';
 			const sh = sw.attachShadow({ mode: 'open' });
 			sh.innerHTML = '<link rel="stylesheet" href="' + ver('css/pc/tokens.css') + '"><link rel="stylesheet" href="' + ver('css/pc/parts.css') + '">' +
-				'<div class="pc pc-inline"><button class="u-switch" type="button" role="switch"><span>新しい画面</span><i></i></button></div>';
-			sh.querySelector('button').onclick = () => UmaPc.choose(UmaPc.isActive() ? 'old' : 'new');
+				'<div class="pc pc-inline" data-tool="' + PAGE + '"><button class="u-switch" type="button" role="switch"><span>新しい画面 β</span><i></i></button></div>';
+			sh.querySelector('button').onclick = UmaPc.toggle;
+			Promise.all(Array.from(sh.querySelectorAll('link'), (l) => new Promise((ok) => { l.onload = l.onerror = ok; }))).then(() => { styled = true; syncSwitch(); });
 			document.body.appendChild(sw);
 			// Deck の見出しは右の端までボタンが並ぶので、切り替えの分だけ空ける
 			const st = document.createElement('style');
-			st.textContent = 'html[data-pc-switch] .app .hd { padding-right: 128px; }';
+			st.textContent = 'html[data-pc-switch] .app .hd { padding-right: calc(128px + var(--switch-shift)); }';
 			document.head.appendChild(st);
 		}
 		root.toggleAttribute('data-pc-switch', form === 'pc');
+		syncKnobs();
 		if (!sw) return;
-		if (top !== (document.body.firstElementChild === sw)) document.body[top ? 'prepend' : 'append'](sw);
+		// 置き直すと中の CSS を読み直して一瞬くずれるので、動かすのは PC版とスマホ版の幅が替わったときだけ
+		const head = form === 'sp' && !!FILES.sp;
+		if (head !== (document.body.firstElementChild === sw)) document.body[head ? 'prepend' : 'append'](sw);
 		// 今の画面では小窓・引き出しより下、新しい画面では枠より上
-		sw.style.cssText = top ? 'all:initial;display:flex;justify-content:flex-end;padding:4px 8px' :
-			'all:initial;position:fixed;right:10px;top:6px;z-index:' + (UmaPc.isActive() ? '2147483001' : '30') + ';display:' + (show ? 'block' : 'none');
+		// 100vw はバーを含み、100% は含まない。差を引くと、バーが出ていても窓の端から同じ間になる。スマホ版の場所は css/sp/base.css の .sp-hd と同じ
+		sw.style.cssText = top ? 'all:initial;display:block;height:38px' :
+			'all:initial;position:fixed;right:calc(' + gap + 'px + 100% - 100vw);top:6px;z-index:' + (UmaPc.isActive() ? '2147483001' : '30') + ';display:' + (show ? 'block' : 'none');
+		if (!styled) sw.style.visibility = 'hidden';   // CSS が届く前の形を見せない
+		sw.shadowRoot.querySelector('.pc').style.cssText = top ? 'position:absolute;top:8px;right:calc(max(6px, env(safe-area-inset-right)) + ' + bar + 'px + 100% - 100vw)' : '';
 		const b = sw.shadowRoot.querySelector('button');
-		b.setAttribute('aria-checked', String(UmaPc.isActive()));
 		b.setAttribute('aria-disabled', String(UmaPc.switchLocked));
 		sw.shadowRoot.querySelector('.pc').classList.toggle('dark', root.getAttribute('data-theme') === 'dark');
 	}
@@ -132,14 +171,31 @@
 		queue = queue.then(run, run);
 		return queue;
 	}
+	/** 画面を替える所はここだけ。押して切り替えたときは、前後に演出（UmaPc.effect）をはさむ */
+	async function swap(d, change) {
+		const fx = goal && d.from !== d.to && !still() ? UmaPc.effect : null;
+		// 演出が失敗しても、終わらなくても、画面は替える
+		const play = async (name) => {
+			if (!fx || !fx[name]) return;
+			try { await Promise.race([fx[name](d), new Promise((ok) => setTimeout(ok, 3000))]); } catch (e) { console.error('[UmaPc] 演出', e); }
+		};
+		await play('begin');
+		try {
+			await change();
+			await bodyReady;
+			syncSwitch();
+			if (d.from !== d.to) window.dispatchEvent(new CustomEvent('uma-ui', { detail: { form: d.to, from: d.from } }));
+		} finally { await play('end'); }
+	}
+	const wanted = () => (E.choice() === 'new' ? E.form() : '');
 	async function run() {
-		const want = E.choice() === 'new' ? E.form() : '', now = UmaPc.form();
+		const want = wanted(), now = UmaPc.form();
 		const wasActive = UmaPc.isActive();
 		if (FILES[want]) {
 			// 枠を出す。用意ができるまでは、いまの画面を見せておく
 			const first = !frames[want], before = active;
 			active = want;
-			try { await loadFrame(want); } catch (e) {
+			try { await Promise.all([loadFrame(want), slid]); } catch (e) {
 				active = before;
 				const other = now !== want && wasActive;   // もう1つの枠から移ろうとしていた
 				if (other) shells[now].onHide();
@@ -149,29 +205,33 @@
 				syncSwitch();
 				return;
 			}
-			if (now !== want) {
-				if (wasActive && shells[now]) shells[now].onHide();
-				root.setAttribute('data-ui', want);
-				shells[want].onShow(!first);
-			} else if (first) shells[want].onShow(false);
+			if (wanted() !== want) { active = before; return; }   // 途中で押し直された。次の回が替える
+			await swap({ from: now, to: want }, () => {
+				if (now !== want) {
+					if (wasActive && shells[now]) shells[now].onHide();
+					root.setAttribute('data-ui', want);
+					syncSwitch();
+					shells[want].onShow(!first);
+				} else if (first) shells[want].onShow(false);
+			});
 		} else {
 			// 前の画面を出す（Deck のスマホ版も、前の画面の要素で動く）
-			if (wasActive) {
-				if (frames[now]) await frames[now].catch(() => {});
-				if (shells[now]) shells[now].onHide();
-			}
-			if (want) root.setAttribute('data-ui', want);
-			else root.removeAttribute('data-ui');
-			if (wasActive) {
-				// 隠れているあいだ幅が 0 だった部品に、測り直させる
-				window.dispatchEvent(new Event('resize'));
-				if (UmaPc.bridge) await UmaPc.bridge.showOld();
-				else await E.restoreSkipped(loadJs);
-			}
+			await slid;
+			if (wasActive && frames[now]) await frames[now].catch(() => {});
+			if (wanted() !== want) return;
+			await swap({ from: now, to: want }, async () => {
+				if (wasActive && shells[now]) shells[now].onHide();
+				if (want) root.setAttribute('data-ui', want);
+				else root.removeAttribute('data-ui');
+				if (document.body) syncSwitch();
+				if (wasActive) {
+					// 隠れているあいだ幅が 0 だった部品に、測り直させる
+					window.dispatchEvent(new Event('resize'));
+					if (UmaPc.bridge) await UmaPc.bridge.showOld();
+					else await E.restoreSkipped(loadJs);
+				}
+			});
 		}
-		await bodyReady;
-		syncSwitch();
-		if (now !== want) window.dispatchEvent(new CustomEvent('uma-ui', { detail: { form: want, from: now } }));
 	}
 	E.onWidth(apply);
 	if (window.MutationObserver) new MutationObserver(syncSwitch).observe(root, { attributes: true, attributeFilter: ['data-theme'] });

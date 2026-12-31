@@ -35,7 +35,7 @@ localStorage.setItem('uma-pc:trial', 'on')   // PC版
 localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）。印は <meta name="uma-sp-ui"> で、PC版と別に入切できる
 ```
 
-新旧の切り替えは、画面の右上の端に1つだけある（土台が置く。新旧で同じ場所）。上の行の右の端はその分を空けてあるので、`ctx.top` の中だけを使う。
+新旧の切り替えは、画面の右上の端に1つだけある（土台が置く。新旧で同じ場所。スクロールバーの幅もよける。`tests/pc/run-pc-switch.mjs` が全部のコマで場所を見る）。画面を替える所は `js/pc/boot.js` の `swap` の1か所で、画面全体の演出は `UmaPc.effect = { begin(d), end(d) }`（d は `{ from, to }`。Promise を返してよい）を入れると、つまみがすべり終わったあと「begin → 画面を替える → end」の順に呼ぶ。上の行の右の端はその分を空けてあるので、`ctx.top` の中だけを使う。
 選んだ画面は `uma-tools-ui`（`new`・`old`）にこの端末で覚える。幅によらない共通の鍵で、PC版で「前の画面」にした端末は、スマホ版でも前の画面になる。
 
 ## 3. 画面の登録
@@ -369,4 +369,4 @@ pager.step(1); pager.go(3); pager.index(); pager.count(); pager.pageOf(要素);
 ### Deck
 
 - 枠は作らない。`html[data-ui="sp"]` が付くだけで、今の画面の要素がそのまま動く。JS は `document.documentElement.getAttribute('data-ui') === 'sp'` で見分け、入れ替わりは window の `uma-ui`（`detail.form`・`detail.from`）で知る。
-- 新旧の切り替えは見出しに自分で置く（新旧の両方で出す）：出すのは `window.UMA_PC_ENTRY && UMA_PC_ENTRY.form() === 'sp'` のとき、押したら `UmaPc.choose('old')`・`UmaPc.choose('new')`。
+- 新旧の切り替えは見出しに自分で置く（新旧の両方で出す）：出すのは `window.UMA_PC_ENTRY && UMA_PC_ENTRY.form() === 'sp'` のとき、押したら `UmaPc.toggle()`、入か切かは `UmaPc.switchOn()`（押した直後、画面が替わる前から変わる）。ボタンの id は `spSwitch`（つまみの動きを土台が付ける）。

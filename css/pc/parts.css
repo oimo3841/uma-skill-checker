@@ -22,7 +22,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--b
 .x:hover{background:var(--color-band)}
 .u-empty{padding:24px 14px;color:var(--color-subink)}
 /* 右上の切り替えの囲い（全面に広げない） */
-.pc.pc-inline{position:static;inset:auto;background:none}
+.pc.pc-inline{position:static;inset:auto;overflow:visible;background:none;-webkit-text-size-adjust:100%}
 
 /* ===== 左の列 ===== */
 .u-rail{background:var(--color-head);color:var(--rail-color);display:flex;flex-direction:column;align-items:center;padding:var(--rail-pad) 0;gap:var(--rail-gap)}
@@ -91,15 +91,18 @@ select.u-input{padding:0 var(--input-select-pad)}
 .u-toast button{border:var(--toast-btn-border) solid currentColor;height:var(--toast-btn-h);padding:0 var(--toast-btn-pad);font-weight:var(--toast-btn-weight);white-space:nowrap;flex:none}
 
 /* ===== 新旧の切り替え（右上の端。上の行はその分を空ける） ===== */
-#top{padding-right:var(--switch-room)}
-.u-switch{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid var(--color-line);background:var(--color-surface);font-size:11px;font-weight:700;white-space:nowrap}
-.u-switch:hover{background:var(--color-band)}
+/* 色は --sw-*（tokens.css）。上の行の中でも外でも同じ見た目にするため、上の行が付け替える --color-* を使わない。入と切で変えてよいのは、つまみの場所と塗りだけ */
+#top{padding-right:calc(var(--switch-room) + var(--switch-shift,0px))}
+.u-switch{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid var(--sw-line);background:var(--sw-bg);color:var(--sw-ink);font-size:11px;font-weight:700;white-space:nowrap}
+.u-switch:hover{background:var(--sw-hover)}
 .u-switch[aria-disabled=true]{border-color:var(--color-hairline);background:var(--color-band);color:var(--color-subink);cursor:default}
 .u-switch[aria-disabled=true] i,.u-switch[aria-disabled=true] i::after{background:var(--color-hairline);border-color:var(--color-hairline)}
-.u-switch i{position:relative;width:26px;height:14px;border:1px solid var(--color-subink);border-radius:7px;background:var(--color-surface)}
-.u-switch i::after{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--color-subink)}
-.u-switch[aria-checked=true] i{background:var(--color-selected);border-color:var(--color-selected)}
-.u-switch[aria-checked=true] i::after{left:14px;background:var(--color-selected-ink)}
+.u-switch i{position:relative;width:26px;height:14px;border:1px solid var(--sw-sub);border-radius:7px;background:var(--sw-bg)}
+.u-switch i::after{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--sw-sub)}
+.u-switch[aria-checked=true] i{background:var(--sw-on);border-color:var(--sw-on)}
+.u-switch[aria-checked=true] i::after{transform:translateX(12px);background:var(--sw-on-ink)}
+/* 押すと付く。時間は js/pc/boot.js の SLIDE と同じにする */
+@media not (prefers-reduced-motion:reduce){.u-switch[data-slide] i,.u-switch[data-slide] i::after{transition:transform .2s ease-out,background-color .2s,border-color .2s}}
 
 /* ===== 小窓の枠（shell.js の openPop） ===== */
 /* 小窓が開いているあいだは、知らせを小窓の上に空いている所へ出す（小窓の高さは、その分を空けてある） */

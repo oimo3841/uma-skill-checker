@@ -63,7 +63,7 @@
 			list.innerHTML = api.tools.map((t) => '<a class="sp-li' + (t.page === UmaPc.page ? ' cur" aria-current="page' : '') + '" href="' + t.href + '">' + UmaPc.icon(t.icon) + t.label + '</a>').join('') +
 				'<button class="sp-li" type="button" data-sp="news">' + UmaPc.icon('news') + 'お知らせ</button>' +
 				'<button class="sp-li" type="button" data-sp="theme">' + UmaPc.icon('theme') + '<span></span></button>' +
-				(size.low ? '<div class="sp-li"><button class="u-switch" type="button" role="switch" aria-checked="true" data-sp="old"><span>新しい画面</span><i></i></button></div>' : '');
+				(size.low ? '<div class="sp-li"><button class="u-switch" type="button" role="switch" aria-checked="true" data-sp="old"><span>新しい画面 β</span><i></i></button></div>' : '');
 			const name = () => { list.querySelector('[data-sp="theme"] span').textContent = '画面の色：' + api.themeLabel(); };
 			name();
 			list.addEventListener('click', (e) => {
@@ -72,7 +72,7 @@
 				if (!b) return;
 				if (b.dataset.sp === 'news') api.openNews();
 				if (b.dataset.sp === 'theme') { api.nextTheme(); name(); }
-				if (b.dataset.sp === 'old') UmaPc.choose('old');
+				if (b.dataset.sp === 'old') UmaPc.toggle();
 			});
 			box.append(mine, list);
 			syncSwitch();
@@ -85,14 +85,14 @@
 	const me = UmaPc.shells.sp = UmaPc.makeShell({
 		form: 'sp', home: UmaPc.sp.home, css: UmaPc.sp.cssFiles,
 		html: () => '<div id="app"><header class="u-topbar sp-hd"><button type="button" class="sp-tool" data-sp="menu" aria-haspopup="dialog">' + me.tools.find((t) => t.page === UmaPc.page).label + UmaPc.icon('chevron-down') + '</button>' +
-			'<div id="top"></div><button class="u-switch" type="button" role="switch" aria-checked="true" data-sp="old"><span>新しい画面</span><i></i></button></header><div id="screen"></div></div>',
+			'<div id="top"></div><button class="u-switch" type="button" role="switch" aria-checked="true" data-sp="old"><span>新しい画面 β</span><i></i></button></header><div id="screen"></div></div>',
 		wire: (shell, find) => {
 			$ = find;
 			$('.sp-hd').addEventListener('click', (e) => {
 				const b = e.target.closest('[data-sp]');
 				if (!b) return;
 				if (b.dataset.sp === 'menu') openMenu();
-				if (b.dataset.sp === 'old') UmaPc.choose('old');
+				if (b.dataset.sp === 'old') UmaPc.toggle();
 			});
 			size = measure();
 			$('#app').parentNode.classList.toggle('low', size.low);

@@ -895,6 +895,13 @@
 .pc {
 	--switch-room:128px; /* 上の行の右の端に空ける、新旧の切り替えの幅 */
 	--overlay-bg:rgba(0,0,0,.4); /* 小窓の後ろを暗くする幕 */
+	--sw-bg:var(--color-surface); /* 新旧の切り替え：地・線・字・つまみ・入の塗り */
+	--sw-line:var(--color-line);
+	--sw-ink:var(--color-ink);
+	--sw-sub:var(--color-subink);
+	--sw-hover:var(--color-band);
+	--sw-on:var(--color-selected);
+	--sw-on-ink:var(--color-selected-ink);
 }
 /* UmaExam の左の列：選んでいるツールの字は、紺に白いふち */
 .pc[data-tool="exam"] {

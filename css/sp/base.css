@@ -3,12 +3,12 @@
 /* ===== 枠 ===== */
 .pc.sp{--sp-foot:52px;touch-action:manipulation;-webkit-text-size-adjust:100%}
 .pc.sp #app{display:flex;flex-direction:column;height:100%;min-width:0}
-.sp-hd.u-topbar{flex:none;height:44px;gap:6px;padding:0 max(6px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
+.sp-hd.u-topbar{flex:none;height:44px;gap:6px;padding:0 calc(max(6px,env(safe-area-inset-right)) + var(--bar-w,0px)) 0 max(8px,env(safe-area-inset-left))}
 .sp-hd #top{flex:1;min-width:0;height:100%;padding:0}
 .sp-tool{display:flex;align-items:center;gap:2px;height:44px;font-size:16px;font-weight:800;white-space:nowrap}
 .sp-tool svg{width:14px;height:14px}
 /* 押せる範囲は 44px。見た目の高さは PC版と同じ */
-.sp-hd .u-switch{position:relative;padding:0 6px}
+.sp-hd .u-switch{position:relative;align-self:flex-start;margin-top:8px}
 .sp-hd .u-switch::after{content:"";position:absolute;inset:-8px 0}
 .pc.sp #screen{flex:1;position:relative}
 .pc.sp .pc-body{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}

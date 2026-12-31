@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2026-12-31a';
+	const DECK_ALPHA_JS_VERSION = '2026-12-31b';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -563,7 +563,7 @@
 			toast(K.charaName(c.p.uma) + '／' + s.name + '：' + (M.gpOn ? '合計 ' + r.n + '（親 ' + st(r.parts[0]) + '・祖1 ' + st(r.parts[1]) + '・祖2 ' + st(r.parts[2]) + '）' : st(r.parts[0]))); };
 		V.focusTo = (row, col) => { const y = d.hh + (GR + row) * d.rh, x = L + col * d.cw; stage.scrollTop = Math.max(0, y - stage.clientHeight / 2); stage.scrollLeft = Math.max(0, x - stage.clientWidth / 2); update(); const td = vb.querySelector('td[data-r="' + row + '"][data-c="' + col + '"]'); if (td) td.style.outline = '2px solid var(--dk-sel)'; };
 	}
-	/* 見出しの切り替えと色。新旧の切り替えは、スマホ版を出せる端末でだけ置く（新しい画面では見出しの右端、前の画面ではいちばん上の1行） */
+	/* 見出しの切り替えと色。新旧の切り替えは、スマホ版を出せる端末でだけ、画面の右上の同じ所に置く（新しい画面では見出しの右端、前の画面では見出しの上に1行空ける） */
 	function spHeader() {
 		const E = window.UMA_PC_ENTRY, can = !!E && E.form() === 'sp', on = isSp();
 		const root = document.documentElement, hd = $('.hd');
@@ -573,16 +573,16 @@
 		if (on && !lun) $('#legend .fr').insertAdjacentHTML('beforebegin', '<span id="lgUn"><i class="sw lun"></i>未読</span>'); else if (!on && lun) lun.remove();
 		if (can && !sw) {
 			sw = document.createElement('button');
-			sw.id = 'spSwitch'; sw.type = 'button'; sw.className = 'sp-switch'; sw.setAttribute('role', 'switch');
-			sw.innerHTML = '<span>新しい画面</span><i></i>';
-			sw.onclick = () => { if (window.UmaPc) window.UmaPc.choose(isSp() ? 'old' : 'new'); };
+			sw.id = 'spSwitch'; sw.type = 'button'; sw.className = 'sp-switch pc'; sw.dataset.tool = 'deck'; sw.setAttribute('role', 'switch');
+			sw.innerHTML = '<span>新しい画面 β</span><i></i>';
+			sw.onclick = () => { if (window.UmaPc) window.UmaPc.toggle(); };
+			hd.before(sw);
 		}
 		if (sw) {
 			sw.hidden = !can;
-			sw.setAttribute('aria-checked', String(on));
-			sw.classList.toggle('row', !on);
-			if (on && sw.parentNode !== hd) hd.append(sw);
-			else if (!on && sw.nextSibling !== hd) hd.before(sw);
+			sw.setAttribute('aria-checked', String(window.UmaPc ? window.UmaPc.switchOn() : on));
+			sw.classList.toggle('dark', root.getAttribute('data-theme') === 'dark');
+			sw.parentNode.classList.toggle('sp-row', can && !on);
 		}
 		let tool = $('#spTool');
 		if (on && !tool) {
@@ -594,7 +594,7 @@
 		}
 		if (tool) tool.hidden = !on;
 		// 色は css/pc/tokens.css の Deck の値を使う（.pc の名前で決めてあるので、ページのいちばん外に付ける）
-		if (on && !$('#spTokens')) {
+		if (can && !$('#spTokens')) {
 			const l = document.createElement('link');
 			l.id = 'spTokens'; l.rel = 'stylesheet'; l.href = window.UmaPc ? window.UmaPc.url('css/pc/tokens.css') : 'css/pc/tokens.css';
 			l.onload = () => renderAll();
