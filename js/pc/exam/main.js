@@ -181,7 +181,7 @@
 				for (const c of ['c1', 'c2', 'c3']) { if (fits()) break; side.classList.add(c); }
 				listFrame.querySelectorAll('slot').forEach((sl) => sl.assignedElements().forEach((el) => el.querySelectorAll('.video-result img').forEach((img) => {
 					const top = img.getBoundingClientRect().top;
-					img.style.maxHeight = hasOut && top > 0 ? Math.max(180, window.innerHeight - top - 14) + 'px' : '';
+					img.style.maxHeight = hasOut && top > 0 ? Math.max(180, window.innerHeight - top - 48) + 'px' : '';   // 48 は画の下の余白の合計。小さくすると画面が下へはみ出す
 				})));
 			}
 
@@ -260,10 +260,10 @@
 				render();
 				return true;
 			};
-			/* 左の列の「静止画」「動画」は枠が持つ（captureRail。無い枠では何もしない）。専用の画面を開いているかを、ここから伝える */
+			/* 左の列の「静止画」「動画」は枠が持つ（captureRail。無い枠では何もしない）。専用の画面が出ている間だけ点ける（結果の画面では消す） */
 			let railKey = null;
 			function drawRail() {
-				const key = cam ? (video ? 'video' : 'still') : '';
+				const key = cam && page === 'in' ? (video ? 'video' : 'still') : '';
 				if (!shell.captureRail || key === railKey) return;
 				railKey = key;
 				shell.captureRail(async (id) => { await shell.go('exam'); UmaPc.captureOpen(id === 'video' ? 'video' : 'shot'); }, (id) => ({ on: key === id }));
