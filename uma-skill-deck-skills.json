@@ -1,5 +1,5 @@
 {
- "masterVersion": "2026-10-06a",
+ "masterVersion": "2026-12-31a",
  "skills": [
   {
    "id": "1",
@@ -9439,6 +9439,7 @@
     "environment": [],
     "trackVenue": [],
     "effect": [
+     "extend",
      "move_forward"
     ],
     "scenario": [],

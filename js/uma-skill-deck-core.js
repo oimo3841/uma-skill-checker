@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-30j';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-31b';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -43,7 +43,7 @@
 	 * 公開先（GitHub Pages）は `Cache-Control: max-age=600` で返すので、版を付けないと、
 	 * 更新してから10分間、ブラウザが再検証なしで古い本文を返す（足したタグで絞ると0件になる、など）。
 	 */
-	const MASTER_JSON_VERSION = '2026-10-06a';
+	const MASTER_JSON_VERSION = '2026-12-31a';
 
 	/**
 	 * `data/` の JSON の版。理由はマスターの版と同じ。

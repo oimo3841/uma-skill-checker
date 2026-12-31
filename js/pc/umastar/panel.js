@@ -15,7 +15,7 @@
 		const cardOf = (p) => (p.t === 'card' ? T.card(T.S.cards[p.i]) : p.t === 'fcard' ? T.card(T.S.fcards[p.i]) : null);
 		const kindOf = (p) => (p.t === 'uma' || p.t === 'evo' ? typeOf(0) : p.t === 'mem' ? typeOf('scenario') : cardOf(p) ? ' tk k' + T.M.typ(cardOf(p)) : '');
 		const markOf = (p) => { const c = cardOf(p); return p.t === 'mem' ? V.badge(T, 'scenario') : c ? (p.t === 'card' ? V.badge(T, p.i + 1) : '') + V.typeImg(c.typeOrder) : ''; };
-		const frame = (o, z, p) => `<div class="u-panel u-paper z-${z}${kindOf(p)}${p.t === 'par' || p.t === 'pdet' ? ' low' : ''}${o.wide ? ' wide' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${V.zoneChip(z)}<h2>${o.mark || markOf(p)} <span>${esc(o.title)}</span></h2><button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
+		const frame = (o, z, p) => `<div class="u-panel u-paper z-${z}${kindOf(p)}${p.t === 'par' || p.t === 'pdet' ? ' low' : ''}${o.wide ? ' wide' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${V.zoneChip(z)}<h2>${o.mark || markOf(p)} <span>${esc(o.title)}</span></h2>${T.U.side ? `<button type="button" class="u-btn s q sidebtn" data-a="side" title="欄を${T.U.side === 'left' ? '右' : '左'}に出す">${I('side-' + (T.U.side === 'left' ? 'right' : 'left'))}${T.U.side === 'left' ? '右へ' : '左へ'}</button>` : ''}<button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
 		const lv = (s) => esc(s.name || T.nameOf(s.skillId)) + (s.hintLevel != null ? ' Lv' + s.hintLevel : '');
 		const skills = (L) => (L || []).map(lv).join('・') || '（スキルなし）';
 		const evName = (e) => esc(e.eventName || e.name || (e.kind === 'event' ? '連続イベント ' + (e.step || '') : e.kind === 'commonEvent' ? '共通イベント' : 'イベント')) + (e.when ? `<small>（${esc(e.when)}）</small>` : '');
@@ -66,6 +66,8 @@
 		/** 選択肢の1行。o … { a 動き, key, v, on, no 番号, L スキル, k 持ち主, none スキルが無いときの文, dis 見るだけ, d 増え方 } */
 		const pk = (o) => `<button type="button" role="radio" class="pk" aria-checked="${!!o.on}" data-a="${o.a}" data-k="${esc(o.key)}" data-v="${o.v}"${o.dis ? ' disabled' : ''}><span class="u-radio"></span>${o.no ? `<i class="pk-n">${o.no}</i>` : ''}${skBox(o.L, o.k, o.none, o.lab)}${o.d === undefined ? '' : gainText(o.d)}</button>`;
 		const bangMark = '<span class="pk-b" title="未選択">!</span>', cond = (t) => (t ? `<p class="pk-c">条件：${esc(t)}</p>` : '');
+		/** カードの欄の未選択の印。PC版では、押すと「未選択」の一覧のそのイベントが開く（スマホ版には一覧が無い） */
+		const bangOf = (e) => (T.toPick ? `<button type="button" class="pk-b" data-a="pick" data-k="${esc(e.eventKey)}" data-tip="未選択を選ぶ" aria-label="未選択を選ぶ">!</button>` : bangMark);
 		/** 選択肢のあるイベント1つの行。a … 押したときの動き */
 		const choiceRows = (e, a, dis) => cond(e.condition) + e.choices.map((c) => pk({ a: a, key: e.eventKey, v: c.index, on: e.chosen === c.index, no: c.index + 1, lab: c.label && c.label + (c.state ? (c.state === 'linked' ? '（編成時）' : '（非編成時）') : ''), L: c.skills, k: e.memberKey, dis: dis, d: dis ? undefined : gain(e.eventKey, c.index) })).join('');
 		/** 条件つきで得るイベント1つの行。none … 「取得しない」が選んである */
@@ -73,8 +75,8 @@
 		/** res を渡すと、その計算の選択肢を見せるだけ（因子周回のサポカ・順位表のカード） */
 		function events(k, res) {
 			const r = res || T.D.res, dis = !!res, mine = (L) => (L || []).filter((e) => e.memberKey === k), head = (e, h, more) => `<div class="u-choice pkb" role="radiogroup"><h4>${h || ''}<span class="pk-e">${evName(e)}</span>${more || ''}</h4>`;
-			const ch = mine(r.events).map((e) => head(e, e.pending ? bangMark : '', e.auto ? '<span class="pk-a">自動</span>' : '') + choiceRows(e, 'evc', dis) + '</div>');
-			const ac = mine(r.acquireEvents).map((e) => head(e, e.unseen && !dis ? bangMark : '') + acquireRows(e, 'eva', e.stage === null, dis) + '</div>');
+			const ch = mine(r.events).map((e) => head(e, e.pending ? (dis ? bangMark : bangOf(e)) : '', e.auto ? '<span class="pk-a">自動</span>' : '') + choiceRows(e, 'evc', dis) + '</div>');
+			const ac = mine(r.acquireEvents).map((e) => head(e, e.unseen && !dis ? bangOf(e) : '') + acquireRows(e, 'eva', e.stage === null, dis) + '</div>');
 			const rs = mine(r.resultEvents).map((e) => head(e, '', '<small>結果</small>') + Array.from({ length: e.count }, (x, i) => { const c = e.multi ? (mine(r.events).find((q) => q.eventKey === e.eventKey) || {}).chosen : 0, L = (e.byChoice[c == null ? 0 : c] || e.byChoice.find(Boolean) || [])[i]; return pk({ a: 'evr', key: e.eventKey, v: i, on: e.pos === i, no: i + 1, L: L, k: k, dis: dis }); }).join('') + '</div>');
 			// 選ばなくても得られるもの
 			const fixed = (e) => head(e, '', '<span class="pk-a">確定</span>') + cond(e.condition) + `<div class="pk">${skBox(e.skills || (e.choices && e.choices[0] && e.choices[0].skills), k)}</div></div>`, fx = mine(r.infoEvents).concat(mine(r.fixedEvents)).map(fixed);
@@ -98,9 +100,9 @@
 			const left = live.filter((o) => !o.fin).length;
 			return { title: `未選択 ${left}件`, body: live.map((o) => {
 				const e = o.e, h = who(o.x.m), nm = `<span class="pk-e">${evName(e)}</span>`;
-				if (!o.fin || p.open.has(o.x.key)) return `<div class="u-choice pkb${typeOf(o.x.m)}" role="radiogroup" data-ev="${esc(o.x.key)}"><h4>${o.fin ? '' : bangMark}${h}${nm}</h4>${o.x.ac ? acquireRows(e, 'pkset', o.none) : choiceRows(e, 'pkset')}</div>`;
+				if (!o.fin || p.open.has(o.x.key)) return `<div class="u-choice pkb${typeOf(o.x.m)}" role="radiogroup" data-ev="${esc(o.x.key)}" data-m="${o.x.m}"><h4>${o.fin ? '' : bangMark}${h}${nm}</h4>${o.x.ac ? acquireRows(e, 'pkset', o.none) : choiceRows(e, 'pkset')}</div>`;
 				const L = o.x.ac ? (o.none ? [] : e.options[e.stage].skills) : e.choices[e.chosen].skills, d = o.none ? 0 : gain(o.x.key, o.x.ac ? e.stage : e.chosen, o.x.ac);
-				return `<div class="u-choice pkb shut${typeOf(o.x.m)}" data-ev="${esc(o.x.key)}"><button type="button" data-a="pkopen" data-k="${esc(o.x.key)}" aria-expanded="false">${h}<span class="pk-r">${I('check')}${L.map((s) => T.sn(s.skillId)).join('・') || (o.none ? '取得しない' : 'スキルなし')}</span>${gainText(d)}${I('chevron-down')}</button></div>`;
+				return `<div class="u-choice pkb shut${typeOf(o.x.m)}" data-ev="${esc(o.x.key)}" data-m="${o.x.m}"><button type="button" data-a="pkopen" data-k="${esc(o.x.key)}" aria-expanded="false">${h}<span class="pk-r">${I('check')}${L.map((s) => T.sn(s.skillId)).join('・') || (o.none ? '取得しない' : 'スキルなし')}</span>${gainText(d)}${I('chevron-down')}</button></div>`;
 			}).join('') || '<p class="lab">選ぶイベントはありません</p>' };
 		}
 		/** 選び方しだいで得られるスキル（まだ数えていないもの）。押すと、そのイベントへ */
@@ -262,9 +264,19 @@
 			last = key;
 			const act = T.root.activeElement, wasQ = act && act.id === 'us-q', at = wasQ ? act.selectionStart : 0;
 			el.innerHTML = frame(o, V.zoneOf(p), p);
+			const ti = el.querySelector('.u-panelhead h2 span:last-child'), hw = ti && ti.parentElement.getBoundingClientRect().right - ti.getBoundingClientRect().left;
+			if (T.U.side && ti) { ti.style.cssText = 'display:inline-block;flex:none;transform-origin:0 50%'; T.View.squeeze(ti, hw, .72); }
 			bindPaste(el);
 			N.list();
-			el.querySelector('.u-panelbody').scrollTop = keep;
+			const body = el.querySelector('.u-panelbody'), to = p.to && [...body.querySelectorAll('[data-ev]')].find((x) => (p.to.k ? x.dataset.ev === p.to.k : x.dataset.m === p.to.m));
+			if (to) {
+				// 後ろのほうの見出しも一番上まで送れるように、足りない分だけ下を空ける（描き直しても位置が動かない）
+				const top = to.getBoundingClientRect().top - body.getBoundingClientRect().top, lack = Math.ceil(top + body.clientHeight - body.scrollHeight);
+				if (lack > 0) body.insertAdjacentHTML('beforeend', `<div style="height:${lack}px"></div>`);
+				body.scrollTop = p.went ? keep : top;
+				if (!p.went && p.to.focus) to.querySelector('button').focus({ preventScroll: true });
+				p.went = true;
+			} else body.scrollTop = keep;
 			const q = T.$('#us-q');
 			if (q && wasQ) { q.focus({ preventScroll: true }); q.setSelectionRange(at, at); }
 		};
