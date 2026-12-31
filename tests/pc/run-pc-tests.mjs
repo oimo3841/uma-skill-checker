@@ -92,6 +92,7 @@ const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])
 for (const f of walk('css/pc', '.css').concat(walk('css/sp', '.css'))) {
 	const src = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
 	const here = new Set([...src.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+	for (const m of src.matchAll(/var\((--(?:imp-name|uma-mark)-[\w-]+),/g)) here.add(m[1]);   // 今のページの色を借りる所。無いときの色も書いてある
 	for (const v of ['--switch-shift', '--bar-w']) here.add(v);   // js/pc/boot.js が、スクロールバーの幅に合わせて付ける
 	const lost = [...new Set([...src.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))].filter((v) => !defined.has(v) && !here.has(v));
 	check(lost.length === 0, f + ' の変数が tokens.css にある', lost);

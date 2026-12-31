@@ -10,11 +10,11 @@
 	const MODES = [['shot', '静止画'], ['video', '動画 β']];
 	/* 名前の左の印。今の画面と同じ種類（②の由来の3種と因子の2種）で、形はここだけで差し替える（viewBox は 20×20） */
 	const MARKS = {
-		card: ['周回サポカスキル', '<path d="M2 1.5h10.2v2.3H5.4v10.6H2zM7 5.2h11V19H7z"/>'],
-		star: ['サポカ外スキル', '<path d="M10 1.6l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.2l-5.3 2.9 1.1-6L1.4 7.9l6-.8z"/>'],
-		other: ['その他（親から継承）', '<path d="M5 1.2a3.4 3.4 0 1 1 0 6.8 3.4 3.4 0 0 1 0-6.8zM15 1.2a3.4 3.4 0 1 1 0 6.8 3.4 3.4 0 0 1 0-6.8zM10 11.4a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6z"/><path class="l" d="M5 7v2.2h10V7M10 9v3"/>'],
-		factor: ['スキルではないもの（シナリオ因子）', '<path d="M10 2l8 8-8 8-8-8z"/>'],
-		gene: ['スキルではないもの（遺伝子）', '<path class="o" d="M10 2.5l7.5 7.5-7.5 7.5L2.5 10z"/>']
+		card: ['周回サポカスキル'],
+		star: ['サポカ外スキル'],
+		other: ['その他（親から継承）'],
+		factor: ['スキルではないもの（シナリオ因子）'],
+		gene: ['スキルではないもの（遺伝子）']
 	};
 
 	V.makeCapture = function (T, shell) {
@@ -127,7 +127,7 @@
 			const m = MARKS[kind];
 			if (!m) return null;
 			const e = h('span', { class: 'fm ' + kind, role: 'img', 'aria-label': m[0], title: m[0] });
-			e.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true">' + m[1] + '</svg>';
+			e.innerHTML = UmaPc.markIcon(kind);
 			return e;
 		}
 		/** 名前の字の色（回復・デバフ・パッシブ）。判定は今の画面と同じ部品 */

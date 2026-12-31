@@ -75,6 +75,15 @@
 	// 「前に出る」は「速度」と同じ絵
 	EFFECTS.front = EFFECTS.speed;
 	EFFECTS['front-l'] = EFFECTS['speed-l'];
+	/* 照合結果の、由来の印（塗りの形。色は画面の CSS） */
+	const MARKS = {
+		card: '<path d="M2 1.5h10.2v2.3H5.4v10.6H2zM7 5.2h11V19H7z"/>',
+		star: '<path d="M10 1.6l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.2l-5.3 2.9 1.1-6L1.4 7.9l6-.8z"/>',
+		other: '<path d="M5 1.2a3.4 3.4 0 1 1 0 6.8 3.4 3.4 0 0 1 0-6.8zM15 1.2a3.4 3.4 0 1 1 0 6.8 3.4 3.4 0 0 1 0-6.8zM10 11.4a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6z"/><path class="l" d="M5 7v2.2h10V7M10 9v3"/>',
+		factor: '<path d="M10 2l8 8-8 8-8-8z"/>',
+		gene: '<path class="o" d="M10 2.5l7.5 7.5-7.5 7.5L2.5 10z"/>'
+	};
+	window.UmaPc.markIcon = (kind) => '<svg viewBox="0 0 20 20" aria-hidden="true">' + MARKS[kind] + '</svg>';
 	window.UmaPc.icons = ICONS;
 	window.UmaPc.effectIcons = EFFECTS;
 	window.UmaPc.icon = function (name) {
