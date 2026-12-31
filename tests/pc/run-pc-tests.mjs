@@ -92,6 +92,7 @@ const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])
 for (const f of walk('css/pc', '.css').concat(walk('css/sp', '.css'))) {
 	const src = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
 	const here = new Set([...src.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+	for (const v of ['--switch-shift', '--bar-w']) here.add(v);   // js/pc/boot.js が、スクロールバーの幅に合わせて付ける
 	const lost = [...new Set([...src.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))].filter((v) => !defined.has(v) && !here.has(v));
 	check(lost.length === 0, f + ' の変数が tokens.css にある', lost);
 	if (f !== 'css/pc/tokens.css') check(!/#[0-9a-fA-F]{3,8}\b(?=[^{}]*\})|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|:[^;{}]*\b(?:white|black|brown|tan|sienna|gray|grey|red|blue|green|purple|orange|yellow)\b(?!-)[^;{}]*[;}]/.test(src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/var\([^)]*\)/g, '')), f + ' に色を直接書かない');

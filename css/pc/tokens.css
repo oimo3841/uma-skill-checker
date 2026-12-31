@@ -903,12 +903,20 @@
 	--sw-on:var(--color-selected);
 	--sw-on-ink:var(--color-selected-ink);
 }
-/* UmaExam の左の列：選んでいるツールの字は、紺に白いふち */
-.pc[data-tool="exam"] {
-	--rail-on-color:#0e1c3a;
+/* 左の列：3つのツールで同じ黒。選んでいるツールは、黄の地に、白いふちの黒い字 */
+.pc[data-tool] {
+	--rail-bg:#1c1a17;
+	--rail-edge:rgba(255,255,255,.18); /* 上の帯との境目の線 */
+	--rail-frame:rgba(255,255,255,.55); /* そのページだけのボタン（静止画・動画など）の枠 */
+	--rail-item-color:#f1ede4;
+	--rail-on-color:#1c1a17;
 	--rail-on-outline:#ffffff;
 	--rail-on-outline-w:3px;
 	--rail-on-weight:800;
+}
+.pc.dark[data-tool] {
+	--rail-bg:#0f0e0d;
+	--rail-edge:rgba(255,255,255,.22);
 }
 /* 段階とコースの色を、中身の名前で引くための別名。値は上の --phase-0〜3 と --course-c13・c24 に従う（上り・下りは --course-up・--course-down） */
 .pc,.pc.dark {
@@ -988,7 +996,7 @@
 	--tm-option-bg:#ffffff; /* 選択欄を開いた一覧の地と字 */
 	--tm-option-ink:#1f1c18;
 }
-/* UmaStar：芝。--tm-* は上の2段（.u-topbar・.u-ptbar）の中だけの色で、parts.css がその2段の中の変数に付け替える */
+/* UmaStar：芝（未選択とダートは、下の data-race のかたまりで変える）。--tm-* は上の2段（.u-topbar・.u-ptbar）の中だけの色で、parts.css がその2段の中の変数に付け替える */
 .pc[data-tool="special"] {
 	--color-surface:#ffffff;
 	--color-sunken:#e9e5dd;
@@ -1000,8 +1008,6 @@
 	--color-head:var(--tm-bg);
 	--color-selected:#1f5a37;
 	--color-selected-ink:#ffffff;
-	--rail-item-color:#f6f3e8;
-	--rail-on-color:#0f3620;
 	--effect-passive:#8fd138;
 	--pt-training:#2b2823;
 	--pt-training-ink:#ffffff;
@@ -1112,14 +1118,49 @@
 	--phase-soft-any:#423c30; /* 段階の見出しの淡い地：コース位置・常時 */
 	--zone-factor-head-soft:rgba(168,134,224,.17); /* 因子周回の見出しの淡い地 */
 }
+/* UmaStar の、選んでいるレースごとの色。data-race は js/pc/boot.js の setRace が付ける（turf は上の値のまま） */
+.pc[data-tool="special"][data-race="none"] {
+	--color-selected:#2b2823;
+	--tm-bg:#66625a;
+	--tm-image:none;
+	--tm-sub:#ece8df;
+	--tm-own:#f1ede4;
+	--tm-own-ink:#2b2823;
+	--ui-chip-ink:#2b2823;
+}
+.pc.dark[data-tool="special"][data-race="none"] {
+	--color-selected:#b9b3a7;
+	--color-selected-ink:#1c1a17;
+	--tm-bg:#3d3a35;
+	--ui-chip-ink:#ece7dc;
+	--ui-toast-bg:#e6e3dc;
+	--ui-toast-ink:#2b2823;
+	--shelf-line:#8f8778;
+}
+.pc[data-tool="special"][data-race="dirt"] {
+	--color-selected:#7a5120;
+	--tm-bg:#8f5f26;
+	--tm-image:repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 1px,transparent 1px 4px); /* ならした砂 */
+	--tm-sub:#fbf1de;
+	--tm-own:#f6ead3;
+	--tm-own-ink:#5c3710;
+	--ui-chip-ink:#5c3710;
+}
+.pc.dark[data-tool="special"][data-race="dirt"] {
+	--color-selected:#b98a45;
+	--color-selected-ink:#1a1208;
+	--tm-bg:#74501f;
+	--ui-chip-ink:#ecc98f;
+	--ui-toast-bg:#f1e4cb;
+	--ui-toast-ink:#5c3710;
+	--shelf-line:#b98a45;
+}
 /* UmaExam：空。--tm-* は上の行（.u-topbar）の中だけの色 */
 .pc[data-tool="exam"] {
 	--color-head:var(--tm-bg);
 	--color-selected:#1d3d73;
 	--color-selected-ink:#ffffff;
 	--color-band:#c4dbfb;
-	--rail-item-color:#ffffff;
-	--rail-on-color:#0e1c3a;
 	--tm-bg:#1d3d73;
 	--tm-image:none;
 	--tm-ink:#ffffff;
@@ -1144,7 +1185,7 @@
 	--color-band:#2f4a78;
 	--tm-bg:#1c3562;
 }
-/* Deck：土（仮の色。あとで茶色でない色に替わることもあるので、Deck の色は全部この2つのかたまりと上の一覧から取る） */
+/* Deck：藤紫（UmaStar の因子周回と同じ系統）。Deck の色は全部この2つのかたまりと上の一覧から取る */
 .pc[data-tool="deck"] {
 	--friend-line:#6b3f22; /* フレンドの印（握手）の線・2つの手・そで。暗い画面でも同じ */
 	--friend-hand-1:#c98d5c;
@@ -1156,26 +1197,25 @@
 	--phase-soft-any:#d9d2c3; /* 段階の見出しの淡い地：コース位置・常時 */
 	--sup-tint:rgba(38,118,214,.17); /* 反映中のサポカで得られる行・凡例の薄い青 */
 	--color-head:var(--tm-bg);
-	--color-selected:#7a4d1d;
+	--color-selected:#5a458e;
 	--color-selected-ink:#ffffff;
-	--color-band:#f0dfc2;
-	--rail-item-color:#ffffff;
-	--rail-on-color:#3f2508;
-	--tm-bg:#8f5f26;
-	--tm-image:repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 1px,transparent 1px 4px); /* ならした砂 */
+	--color-band:#ddd7e6;
+	--tm-bg:#6950a5;
+	--tm-image:none;
 	--tm-ink:#ffffff;
-	--tm-sub:#f6ead3;
-	--heat-lv1:#f6ead3; /* 親の表のマスの地：★1〜2（0 は紙のまま） */
-	--heat-lv2:#e9cf9f; /* ★3〜4 */
-	--heat-lv3:#d2a765; /* ★5〜6 */
-	--heat-lv4:#a26a26; /* ★7〜8 */
-	--heat-lv5:#5c3710; /* ★9 */
-	--heat-lv1-ink:#1f1c18; /* そのマスの字 */
-	--heat-lv2-ink:#1f1c18;
-	--heat-lv3-ink:#1f1c18;
+	--tm-sub:#ebe8f2;
+	--tm-line:rgba(255,255,255,.7);
+	--heat-lv1:#e3ddee; /* 親の表のマスの地：★1〜2（0 は紙のまま） */
+	--heat-lv2:#c0b3d6; /* ★3〜4 */
+	--heat-lv3:#9582b5; /* ★5〜6 */
+	--heat-lv4:#5c487f; /* ★7〜8 */
+	--heat-lv5:#312546; /* ★9 */
+	--heat-lv1-ink:#1a1208; /* そのマスの字 */
+	--heat-lv2-ink:#1a1208;
+	--heat-lv3-ink:#1a1208;
 	--heat-lv4-ink:#ffffff;
 	--heat-lv5-ink:#ffffff;
-	--heat-head-friend:#d6f0ff; /* 表の見出し（--tm-bg の上）のフレンドの名前 */
+	--heat-head-friend:#bfe6ff; /* 表の見出し（--tm-bg の上）のフレンドの名前 */
 	--heat-head-friend-mark:#8fd6ff; /* 同じ見出しの上の端の印（4px） */
 }
 .pc.dark[data-tool="deck"] {
@@ -1184,18 +1224,19 @@
 	--phase-soft-2:#3d301c;
 	--phase-soft-any:#423c30;
 	--sup-tint:rgba(84,156,240,.28);
-	--color-selected:#a8743a;
+	--color-selected:#69568a;
 	--color-selected-ink:#ffffff;
-	--color-band:#3d2e18;
-	--tm-bg:#74501f;
-	--heat-lv1:#3a2d1a;
-	--heat-lv2:#574020;
-	--heat-lv3:#7d5a26;
-	--heat-lv4:#b98a45;
-	--heat-lv5:#ecc98f;
+	--color-band:#2c2937;
+	--tm-bg:#5a4590;
+	--heat-lv1:#272230;
+	--heat-lv2:#372e47;
+	--heat-lv3:#4f4168;
+	--heat-lv4:#7b689c;
+	--heat-lv5:#b8abce;
+	--heat-head-friend:#8fd6ff;
 	--heat-lv1-ink:#f1ede4;
 	--heat-lv2-ink:#f1ede4;
 	--heat-lv3-ink:#f1ede4;
-	--heat-lv4-ink:#1a1208;
+	--heat-lv4-ink:#ffffff;
 	--heat-lv5-ink:#1a1208;
 }

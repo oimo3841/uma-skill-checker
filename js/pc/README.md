@@ -35,7 +35,7 @@ localStorage.setItem('uma-pc:trial', 'on')   // PC版
 localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）。印は <meta name="uma-sp-ui"> で、PC版と別に入切できる
 ```
 
-新旧の切り替えは、画面の右上の端に1つだけある（土台が置く。新旧で同じ場所。スクロールバーの幅もよける。`tests/pc/run-pc-switch.mjs` が全部のコマで場所を見る）。画面を替える所は `js/pc/boot.js` の `swap` の1か所で、画面全体の演出は `UmaPc.effect = { begin(d), end(d) }`（d は `{ from, to }`。Promise を返してよい）を入れると、つまみがすべり終わったあと「begin → 画面を替える → end」の順に呼ぶ。上の行の右の端はその分を空けてあるので、`ctx.top` の中だけを使う。
+新旧の切り替えは、画面の右上の端に1つだけある（土台が置く。新旧で同じ場所。スクロールバーの幅もよける。`tests/pc/run-pc-switch.mjs` が全部のコマで場所を見る）。画面を替える所は `js/pc/boot.js` の `swap` の1か所で、画面全体の演出は `UmaPc.effect`（`js/pc/switch-fx.js`「帯がつながる」。つまみがすべり終わったあとに動く）。やめるときは `js/pc/boot.js` の `switch-fx.js` を読む1行を消せば、演出なしで替わる。上の行の右の端はその分を空けてあるので、`ctx.top` の中だけを使う。
 選んだ画面は `uma-tools-ui`（`new`・`old`）にこの端末で覚える。幅によらない共通の鍵で、PC版で「前の画面」にした端末は、スマホ版でも前の画面になる。
 
 ## 3. 画面の登録
@@ -114,6 +114,7 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 | `openPop(題, fill(box), onClose)`・`closePop()` | 小窓（1つだけ。Esc・幕・✕ で閉じる） |
 | `onKey(fn)` | キーを受ける。使ったら true を返す。返り値は外す関数。`document` に keydown を付けない |
 | `rail([{ id, icon, label, onClick, mark, title, disabled, on }])` | 左の列の、ツールの下のボタン（線で区切る）。もう一度呼ぶと全部入れ替わり、`[]` で消える。そのページのどの画面でも出たまま。`mark` は「β」などの小さい字、`title` は読み上げと説明、`on` は選んでいる印。PC版だけ。例：`rail([{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', onClick }, { id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む（βテスト）', onClick }])` |
+| `captureRail(onClick(id), more(id))` | 左の列の「静止画」「動画」。3ツールとも枠がはじめから同じ場所に出す（Deck は「準備中」で押せない）。画面は、作るときにこれで押したときの動きを渡す（`id` は `still`・`video`。`more` で `on`・`label` などを書き換える）。画面ができる前に押されたものは、渡した時に動く |
 | `borrow(el, place)` | 今の画面の要素を、ページの CSS のまま囲いの中に見せる。返り値は返す関数。今の画面へ切り替わると自動で戻る |
 | `refreshAll(reason)` | 作ってある画面の全部へ refresh |
 

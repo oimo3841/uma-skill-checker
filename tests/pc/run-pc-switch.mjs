@@ -93,7 +93,7 @@ try {
 		const tag = `${name} ${w}`;
 		{
 			const { ctx, page } = await open(file, w, 844, { still: true });
-			await page.evaluate(() => { window.__fx = 0; UmaPc.effect = { begin: () => { window.__fx++; }, end: () => { window.__fx++; } }; });
+			await page.evaluate(() => { window.__fx = 0; UmaPc.effect = { busy: () => false, run: async (d, go) => { window.__fx++; await go(); } }; });
 			const log = await page.evaluate(() => window.__press());
 			check(log.every((f) => f.x === 0 || f.x === 12) && log.at(-1).form === '' && await page.evaluate(() => window.__fx) === 0, tag + '：「動きを減らす」では、すべらず、演出も呼ばずに替わる', uniq(log, 'x'));
 			await ctx.close();
@@ -104,17 +104,17 @@ try {
 			check(log.at(-1).x === 12 && log.every((f) => f.form !== '') && uniq(log, 'box').length === 1, tag + '：すべっている途中でもう一度押すと、つまみが戻り、画面は替わらない', log.map((f) => [f.t, f.x, f.form]));
 			await page.evaluate(() => {
 				window.__o = [];
-				UmaPc.effect = { begin: (d) => new Promise((r) => setTimeout(() => { window.__o.push('begin ' + d.from + '>' + d.to + ' ' + UmaPc.form()); r(); }, 60)), end: (d) => { window.__o.push('end ' + d.from + '>' + d.to + ' ' + UmaPc.form()); } };
+				UmaPc.effect = { busy: () => false, run: async (d, go) => { await new Promise((r) => setTimeout(r, 60)); window.__o.push('begin ' + d.from + '>' + d.to + ' ' + UmaPc.form()); await go(); window.__o.push('end ' + d.from + '>' + d.to + ' ' + UmaPc.form()); } };
 			});
 			await page.evaluate(() => window.__press());
 			await page.evaluate(() => window.__press());
 			const f = w === 390 ? 'sp' : 'pc';
 			const want = [`begin ${f}> ${f}`, `end ${f}> `, `begin >${f} `, `end >${f} ${f}`];
 			check(await page.evaluate(() => window.__o.join('|')) === want.join('|'), tag + '：演出は「始める → 画面が替わる → 終える」の順', await page.evaluate(() => window.__o));
-			await page.evaluate(() => { UmaPc.effect = { begin: () => { throw new Error('ためし'); } }; });
+			await page.evaluate(() => { UmaPc.effect = { busy: () => false, run: () => { throw new Error('ためし'); } }; });
 			await page.evaluate(() => window.__press());
 			check(await page.evaluate(() => UmaPc.form()) === '', tag + '：演出が失敗しても画面は替わる');
-			await page.evaluate(() => { window.__o = []; UmaPc.effect = { begin: () => { window.__o.push('x'); } }; });
+			await page.evaluate(() => { window.__o = []; UmaPc.effect = { busy: () => false, run: async (d, go) => { window.__o.push('x'); await go(); } }; });
 			await page.setViewportSize({ width: w === 390 ? 1300 : 500, height: 844 });
 			await page.waitForTimeout(400);
 			check(await page.evaluate(() => window.__o.length) === 0, tag + '：窓の幅が変わっただけでは、演出を呼ばない');

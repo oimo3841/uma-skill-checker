@@ -76,12 +76,26 @@
 			return apply().then(() => { if (slid === now) goal = ''; });
 		},
 		/** 切り替えのつまみを押したとき。すべっている途中なら、向きを戻す */
-		toggle: function () { return UmaPc.choose(UmaPc.switchOn() ? 'old' : 'new'); },
+		toggle: function () {
+			if (UmaPc.effect && UmaPc.effect.busy()) { UmaPc.effect.skip(); return Promise.resolve(); }   // 演出の途中で押したら、飛ばして終わりの画面にする
+			return UmaPc.choose(UmaPc.switchOn() ? 'old' : 'new');
+		},
 		/** つまみが「入」の側にあるか。押したあと、画面が替わる前から true になる */
 		switchOn: function () { return goal ? goal === 'new' : !!UmaPc.form(); },
-		/** 画面全体が移る演出。{ begin(d), end(d) }（d は { from, to }。どちらも Promise を返してよい）。押して切り替えたときだけ、
-		 *  begin → 画面を替える → end の順に呼ぶ。「動きを減らす」の端末では呼ばない */
+		/** 画面全体が移る演出（js/pc/switch-fx.js が入れる）。{ run(d, change), busy(), skip() }。d は { from, to }。押して切り替えたときだけ呼ぶ。
+		 *  run は、始める → change() を呼んで画面を替える → 終える、の順に動く。「動きを減らす」の端末では呼ばない。無ければ、すぐ替わる */
 		effect: null,
+		/** UmaStar：選んでいるレースの、上の帯の色（'none'・'turf'・'dirt'）。画面が、数え直すたびに呼ぶ。
+		 *  次に開いたとき、データを読み終わる前から同じ色で出せるように控えておく */
+		race: '',
+		setRace: function (race) {
+			const r = race && /^(turf|dirt)$/.test(race.surface) ? race.surface : 'none';
+			if (r === UmaPc.race) return;
+			UmaPc.race = r;
+			UmaPc.prefs.set('race', r);
+			Object.keys(shells).forEach((k) => { if (shells[k].syncRace) shells[k].syncRace(); });
+			syncSwitch();
+		},
 		/** 読み取りの途中など、新旧を切り替えさせないあいだ true にする（切り替えは灰になる。幅による PC版とスマホ版の入れ替わりは止めない） */
 		switchLocked: false,
 		lockSwitch: function (on) {
@@ -90,6 +104,11 @@
 			Object.keys(shells).forEach((k) => { if (shells[k].syncSwitch) shells[k].syncSwitch(); });
 		}
 	};
+
+	if (PAGE === 'special') {
+		try { UmaPc.race = JSON.parse(localStorage.getItem('uma-pc:race')); } catch (e) { /* 控えなし */ }
+		if (!/^(turf|dirt)$/.test(UmaPc.race)) UmaPc.race = 'none';
+	}
 
 	const bodyReady = new Promise((ok) => {
 		if (document.readyState !== 'loading') ok();
@@ -162,6 +181,7 @@
 		sw.shadowRoot.querySelector('.pc').style.cssText = top ? 'position:absolute;top:8px;right:calc(max(6px, env(safe-area-inset-right)) + ' + bar + 'px + 100% - 100vw)' : '';
 		const b = sw.shadowRoot.querySelector('button');
 		b.setAttribute('aria-disabled', String(UmaPc.switchLocked));
+		if (UmaPc.race) sw.shadowRoot.querySelector('.pc').dataset.race = UmaPc.race;
 		sw.shadowRoot.querySelector('.pc').classList.toggle('dark', root.getAttribute('data-theme') === 'dark');
 	}
 
@@ -171,21 +191,19 @@
 		queue = queue.then(run, run);
 		return queue;
 	}
-	/** 画面を替える所はここだけ。押して切り替えたときは、前後に演出（UmaPc.effect）をはさむ */
+	/** 画面を替える所はここだけ。押して切り替えたときは、演出（UmaPc.effect）を通す */
 	async function swap(d, change) {
-		const fx = goal && d.from !== d.to && !still() ? UmaPc.effect : null;
-		// 演出が失敗しても、終わらなくても、画面は替える
-		const play = async (name) => {
-			if (!fx || !fx[name]) return;
-			try { await Promise.race([fx[name](d), new Promise((ok) => setTimeout(ok, 3000))]); } catch (e) { console.error('[UmaPc] 演出', e); }
-		};
-		await play('begin');
-		try {
+		let done = null;
+		const go = () => done || (done = (async () => {
 			await change();
 			await bodyReady;
 			syncSwitch();
 			if (d.from !== d.to) window.dispatchEvent(new CustomEvent('uma-ui', { detail: { form: d.to, from: d.from } }));
-		} finally { await play('end'); }
+		})());
+		if (goal && d.from !== d.to && !still() && UmaPc.effect) {
+			try { await UmaPc.effect.run(d, go); } catch (e) { console.error('[UmaPc] 演出', e); }
+		}
+		await go();   // 演出が失敗しても、画面は替える
 	}
 	const wanted = () => (E.choice() === 'new' ? E.form() : '');
 	async function run() {
@@ -233,6 +251,7 @@
 			});
 		}
 	}
+	if (E.form() === 'pc') bodyReady.then(() => loadJs('js/pc/switch-fx.js')).catch(() => {});   // 読めなければ、演出なしで替わる
 	E.onWidth(apply);
 	if (window.MutationObserver) new MutationObserver(syncSwitch).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 	apply();

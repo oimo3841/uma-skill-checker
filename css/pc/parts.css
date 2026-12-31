@@ -25,7 +25,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--b
 .pc.pc-inline{position:static;inset:auto;overflow:visible;background:none;-webkit-text-size-adjust:100%}
 
 /* ===== 左の列 ===== */
-.u-rail{background:var(--color-head);color:var(--rail-color);display:flex;flex-direction:column;align-items:center;padding:var(--rail-pad) 0;gap:var(--rail-gap)}
+.u-rail{background:var(--rail-bg);box-shadow:inset -1px 0 0 var(--rail-edge);color:var(--rail-color);display:flex;flex-direction:column;align-items:center;padding:var(--rail-pad) 0;gap:var(--rail-gap)}
 .u-rail button,.u-rail a{width:var(--rail-item-w);height:var(--rail-item-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--rail-item-gap);font-size:var(--rail-item-size);font-weight:var(--rail-item-weight);color:var(--rail-item-color);text-decoration:none}
 .u-rail .on{background:var(--color-accent);color:var(--rail-on-color);font-weight:var(--rail-on-weight);-webkit-text-stroke:var(--rail-on-outline-w) var(--rail-on-outline);paint-order:stroke fill}
 .u-rail .on svg{filter:drop-shadow(1px 0 0 var(--rail-on-outline)) drop-shadow(-1px 0 0 var(--rail-on-outline)) drop-shadow(0 1px 0 var(--rail-on-outline)) drop-shadow(0 -1px 0 var(--rail-on-outline))}
@@ -36,7 +36,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--b
 #rail{display:flex;flex-direction:column;align-items:center;gap:var(--rail-gap)}
 #rail[hidden]{display:none}
 #rail hr{width:var(--rail-line-w);border:0;border-top:1px solid currentColor;opacity:.35;margin:var(--rail-line-gap) 0}
-.u-rail #rail button{border:1px solid var(--rail-item-color);border-radius:var(--rail-page-radius)}
+.u-rail #rail button{border:1px solid var(--rail-frame);border-radius:var(--rail-page-radius)}
 .u-rail #rail button[disabled]{color:var(--rail-off-color);border-color:var(--rail-off-color);background:none;cursor:default}
 #rail small{font-size:var(--rail-mark-size);margin-left:1px;vertical-align:top}
 
@@ -152,8 +152,10 @@ select.u-input{padding:0 var(--input-select-pad)}
 .ulog-more:hover{background:var(--color-band)}
 .ulog-link{margin-left:4px;padding:4px;text-decoration:underline}
 
-/* ===== UmaStar の上の2段（芝） ===== 中の部品は変数の付け替えだけで色が決まる */
+/* ===== UmaStar の上の2段（色はレースで変わる） ===== 中の部品は変数の付け替えだけで色が決まる */
 .pc[data-tool] .u-topbar,.pc[data-tool="special"] .u-ptbar{--color-page:var(--tm-bg);--pt-bg:var(--tm-bg);--color-surface:var(--tm-surface);--color-band:var(--tm-band);--color-ink:var(--tm-ink);--color-subink:var(--tm-sub);--color-line:var(--tm-line);--color-hairline:var(--tm-hair);--color-selected:var(--tm-on);--color-selected-ink:var(--tm-on-ink);color:var(--tm-ink);background:var(--tm-image) var(--tm-bg)}
 .pc[data-tool="special"] .u-topbar,.pc[data-tool="special"] .u-ptbar{--pt-total-num-color:var(--tm-num);--gauge-track-bg:var(--tm-track);--pt-training:var(--tm-own);--pt-training-ink:var(--tm-own-ink);--pt-factor:var(--tm-fac);--pt-factor-ink:var(--tm-fac-ink)}
+/* レースを変えたときは、色だけが溶け込む */
+@media not (prefers-reduced-motion:reduce){.pc[data-tool="special"] .u-topbar,.pc[data-tool="special"] .u-ptbar{transition:background-color .25s ease}}
 .pc[data-tool="special"] .u-ptbar{border-bottom:4px solid var(--tm-edge);box-shadow:0 2px 0 var(--tm-bg)}
 .pc[data-tool] .u-topbar select option{color:var(--tm-option-ink);background:var(--tm-option-bg)}

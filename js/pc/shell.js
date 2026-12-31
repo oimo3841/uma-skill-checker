@@ -53,6 +53,9 @@
 		b.setAttribute('aria-label', b.title);
 	}
 
+	/** UmaStar の上の帯の色（js/pc/boot.js の setRace） */
+	function syncRace() { if (frame && UmaPc.race) frame.dataset.race = UmaPc.race; }
+
 	function nextTheme() {
 		if (!window.UmaTheme) return;
 		const order = ['auto', 'light', 'dark'];
@@ -69,6 +72,7 @@
 		frame = document.createElement('div');
 		frame.className = opt.form === 'pc' ? 'pc' : 'pc ' + opt.form;
 		frame.dataset.tool = UmaPc.page;   // ツールごとの色（css/pc/tokens.css）
+		syncRace();
 		frame.innerHTML = opt.html() +
 			'<div id="ov"></div><div class="u-pop" id="pop" role="dialog" aria-modal="true" tabindex="-1" hidden></div>' +
 			'<div class="u-toast" id="toast" role="status" hidden></div>';
@@ -402,7 +406,7 @@
 		toast: toast, openPop: openPop, closePop: closePop, borrow: borrow, addCss: addCss,
 		/** キーを受ける。使ったら true を返す（あとから登録した方が先）。返り値は外す関数 */
 		onKey: function (fn) { keyFns.push(fn); return function () { const i = keyFns.indexOf(fn); if (i !== -1) keyFns.splice(i, 1); }; },
-		onShow: onShow, onHide: onHide,
+		onShow: onShow, onHide: onHide, syncRace: syncRace,
 		/** 囲いの根。検査と、囲いの中の要素を探すとき用 */
 		get root() { return sh; }
 	};
@@ -426,7 +430,7 @@
 				if (b.dataset.pc === 'theme') api.nextTheme();
 			});
 			/** 左の列の、ツールの下に、そのページだけのボタンを置く。もう一度呼ぶと全部入れ替わる。[] で消える。
-			 *  list: [{ id, icon, label, onClick, mark:'β' など小さい字, title:読み上げと説明, disabled, on:選んでいる印 }] */
+			 *  list: [{ id, icon, label, onClick, mark:'β' など小さい字, title:読み上げと説明, disabled, off:まだ使えない（title に理由）, on:選んでいる印 }] */
 			api.rail = (list) => {
 				const box = $('#rail'), had = api.root.activeElement, id = had && box.contains(had) ? had.dataset.id : '';
 				box.textContent = '';
@@ -441,14 +445,25 @@
 					s.textContent = x.label;
 					if (x.mark) s.appendChild(document.createElement('small')).textContent = x.mark;
 					b.appendChild(s);
-					if (x.title) { b.title = x.title; b.setAttribute('aria-label', x.title); }
+					if (x.title) { b.title = x.title; b.setAttribute('aria-label', x.off ? x.label + '（' + x.title + '）' : x.title); }
 					if ('on' in x) { b.classList.toggle('on', !!x.on); b.setAttribute('aria-pressed', String(!!x.on)); }
-					b.disabled = !!x.disabled;
+					b.disabled = !!(x.disabled || x.off);
 					b.onclick = () => x.onClick(b);
 					box.appendChild(b);
 					if (x.id === id) b.focus();   // 押したボタンを入れ替えても、キーボードの位置を保つ
 				});
+				const id0 = wanted, f = list.find((x) => x.id === id0);
+				wanted = '';
+				if (f && !f.disabled) f.onClick();
 			};
+			/** 「静止画」「動画」の入口。3ツールとも同じ場所に置く。onClick(id) は 'still' か 'video' を受ける。more(id) で項目を書き換えられる */
+			let wanted = '';   // 画面ができる前に押されたもの。画面が入口を置き直したときに動かす
+			api.captureRail = (onClick, more) => api.rail([
+				{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', mark: '' },
+				{ id: 'video', icon: 'movie', label: '動画', title: '動画を取り込む（βテスト）', mark: 'β' }
+			].map((x) => Object.assign(x, { onClick: () => onClick(x.id) }, more ? more(x.id) : null)));
+			if (UmaPc.page === 'deck') api.captureRail(() => {}, () => ({ off: true, title: '準備中' }));
+			else api.captureRail((id) => { wanted = id; });
 		}
 	});
 })();

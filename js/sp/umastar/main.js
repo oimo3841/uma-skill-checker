@@ -21,6 +21,7 @@
 		T.M.forget();
 		T.D = T.M.build({ roster: T.roster, current: cur, summary: T.bridge.sets.getSetSummary(), view: UmaPc.prefs.get('umastar.view', 'phase') === 'effect' ? 'effect' : 'phase', A: null, B: null, basis: 'plan', parent: () => null });
 		T.S = T.D.S;
+		UmaPc.setRace(T.S.race);
 		T.PT = T.M.valuesOf(T.roster, T.set);
 		T.marks = T.bridge.sets.getMarkerKinds() || {};
 		// ◎と○を切り替えられるスキル（id → 本育成 r・因子周回 f）。両方にあるものは、本育成の側を切り替える（PC版と同じ）

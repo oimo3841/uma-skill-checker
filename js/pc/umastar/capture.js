@@ -192,12 +192,10 @@
 			const key = [v, state, st.open].join('|');
 			if (key === railKey) return;
 			railKey = key;
-			const item = (id, mode, icon, label, title, mark) => {
-				const mine = v === (mode === 'video'), doing = mine && state;
-				return { id: id, icon: icon, label: doing || label, mark: doing ? '' : mark, title: doing ? (state === '処理中' ? '処理中' : '読み取り中 ' + state) : title, on: st.open && mine,
-					onClick: async () => { await shell.go('umastar'); if (st.open && isVideo() === (mode === 'video')) close(); else open(mode); } };
-			};
-			shell.rail([item('still', 'shot', 'camera', '静止画', '静止画を取り込む', ''), item('video', 'video', 'movie', '動画', '動画を取り込む（βテスト）', 'β')]);
+			shell.captureRail(async (id) => { await shell.go('umastar'); if (st.open && isVideo() === (id === 'video')) close(); else open(id === 'video' ? 'video' : 'shot'); }, (id) => {
+				const mine = v === (id === 'video');
+				return Object.assign({ on: st.open && mine }, mine && state ? { label: state, mark: '', title: state === '処理中' ? '処理中' : '読み取り中 ' + state } : null);
+			});
 		}
 		function advanced() {
 			const box = (id, label) => { const e = document.getElementById(id); return e ? kit.check(label, e.checked, (v) => { e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); }) : null; };

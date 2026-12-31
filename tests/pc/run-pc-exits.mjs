@@ -271,7 +271,7 @@ try {
 	await page.evaluate(() => __rail());
 	await page.locator('#pc-root').locator('.u-rail a', { hasText: 'UmaExam' }).click();
 	await page.waitForFunction(() => window.UmaPc && UmaPc.page === 'exam' && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#rail'), null, { timeout: 30000 });
-	check(await page.evaluate(() => UmaPc.shell.root.querySelector('#rail').hidden), '左の帯：ツールを切り替えると消える');
+	check(same((await railNow()).btn, r1.btn), '左の帯：ツールを切り替えても「静止画」「動画」の場所が変わらない', await railNow());
 	check(errors.length === 0, 'エラー0', errors);
 	await ctx.close();
 } catch (e) { check(false, '最後まで動く', e.stack); }
