@@ -25,7 +25,7 @@
 		deck: null
 	};
 	const spPage = SP_PAGES[PAGE];
-	const FILES = { pc: COMMON_JS.concat(page.js), sp: spPage ? COMMON_JS.concat(SP_JS, spPage.js) : null };
+	const FILES = { pc: COMMON_JS.concat('js/pc/select.js', page.js), sp: spPage ? COMMON_JS.concat(SP_JS, spPage.js) : null };
 
 	const ver = (p) => p + (V ? '?v=' + V : '');
 	const loaded = new Map();

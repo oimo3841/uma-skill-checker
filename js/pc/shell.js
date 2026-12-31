@@ -262,7 +262,14 @@
 
 	/* ---- 小窓（1つだけ） ---- */
 	let popReturn = null, popClose = null;
-	function openPop(title, fill, onClose) {
+	/** anchor … 渡すと、画面の真ん中でなく、その部品のすぐ下に開く（地は暗くしない）。width はそのときの幅 */
+	function dropPop(p, anchor, width) {
+		const r = anchor.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+		const w = Math.min(width, vw - 16), top = Math.round(r.bottom + 4);
+		p.classList.add('drop');
+		p.style.cssText = 'left:' + Math.round(Math.max(8, Math.min(r.left, vw - w - 8))) + 'px;top:' + top + 'px;width:' + w + 'px;max-height:' + (window.innerHeight - top - 8) + 'px';
+	}
+	function openPop(title, fill, onClose, at) {
 		closePop();
 		const p = $('#pop');
 		popReturn = sh.activeElement;
@@ -271,8 +278,10 @@
 		p.querySelector('b').textContent = title;
 		p.setAttribute('aria-label', title);
 		p.querySelector('.x').onclick = closePop;
-		$('#ov').className = 'pc-ov';
+		const anchor = at && at.anchor;
+		$('#ov').className = anchor ? 'pc-ov clear' : 'pc-ov';
 		$('#ov').onclick = closePop;
+		if (anchor) dropPop(p, anchor, at.width || 560);
 		p.hidden = false;
 		frame.classList.add('pop-open');   // 知らせを、小窓の字に重ならない所へ
 		if (opt.onPop) opt.onPop(true);
@@ -284,6 +293,8 @@
 		if (p.hidden) return;
 		p.hidden = true;
 		p.textContent = '';
+		p.classList.remove('drop');
+		p.style.cssText = '';
 		$('#ov').className = '';
 		frame.classList.remove('pop-open');
 		if (opt.onPop) opt.onPop(false);
@@ -423,6 +434,9 @@
 			'<button type="button" data-pc="theme">' + UmaPc.icon('theme') + '明暗</button>' +
 			'</nav><main><div class="u-topbar" id="top"></div><div id="screen"></div></main></div>',
 		wire: (api, $) => {
+			UmaPc.selectList(api.root.querySelector('.pc'));
+			// 部品の下に開いた小窓は、窓の大きさが変わると場所がずれるので閉じる
+			window.addEventListener('resize', () => { if ($('#pop').classList.contains('drop')) api.closePop(); });
 			$('nav').addEventListener('click', (e) => {
 				const b = e.target.closest('[data-pc]');
 				if (!b) { if (e.target.closest('a[aria-current]')) { e.preventDefault(); api.go(UmaPc.home); } return; }

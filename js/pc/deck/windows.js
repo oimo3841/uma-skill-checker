@@ -22,7 +22,10 @@
 				box.querySelectorAll('[data-w="back"]').forEach((b) => { b.onclick = back; });
 				if (view.bind) view.bind(box);
 				box.scrollTop = sc || 0;
-			}, () => { if (!switching) { stack = []; cur = null; } });
+				// いま選んでいる物が見える位置まで送る
+				const on = !sc && view.shown && box.querySelector(view.shown);
+				if (on) box.scrollTop = Math.max(0, on.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 8);
+			}, () => { if (!switching) { stack = []; cur = null; } }, view.under && !stack.length ? { anchor: T.top.querySelector('[data-a="' + view.under + '"]'), width: view.width } : null);
 			switching = false;
 		}
 		/** 新しい窓。今の窓があれば積む */
@@ -212,6 +215,7 @@
 		/* ---------- セット ---------- */
 		function sets() {
 			open({
+				under: 'sets', width: 560, shown: '.ropt.on',
 				get title() { return T.c.mode === 'exam' ? 'セット' : 'レース/周回セット'; },
 				html() {
 					const c = T.c, K = T.K;
@@ -235,6 +239,7 @@
 		/* ---------- 数え方・親を登録 ---------- */
 		function count() {
 			open({
+				under: 'count', width: 240,
 				title: '数え方',
 				html() {
 					const s = T.c.settings, ex = T.c.mode === 'exam';

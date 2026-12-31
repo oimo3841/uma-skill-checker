@@ -71,6 +71,7 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
   - 板・段・列には地の色を付けない（透明のままにして方眼を見せる）。
   - ほかの物の上に重なって後ろを隠す板（スクロールで固定した見出し・小窓）は `.u-paper` を付ける（方眼つきの不透明な地。`.u-pop` は初めから方眼）。`transform` の付いた要素の中では目がずれる。
   - 白い地（`--color-surface`）は、表のマス・入力欄・ボタンなど、字の読みやすさに要る所だけ。
+- **選ぶ欄**は、ふつうの `<select class="u-input">` を書くだけでよい。開いた一覧は、枠（`js/pc/shell.js`）が `js/pc/select.js` で道具の色の一覧に替える（値・`input`・`change`・キーボードの働きは標準と同じ）。ブラウザ標準の一覧は使わない。いくつも選ぶ欄は、この一覧と同じ見た目（`css/pc/deck.css` の `.d-dd`）にする。ボタンの下に開く小窓は `shell.openPop(題, 中身, 閉じたとき, { anchor: ボタン, width: 幅 })`。
 - 共通の部品は `css/pc/parts.css`：`.u-btn`（`.p` 主・`.s` 小・`.q` 地なし）`.u-seg` `.u-input` `.u-check` `.u-pop` `.x` `.u-empty` `.lab` `.sp` `.row`。
 - アイコンは `UmaPc.icon('名前')`（SVG の文字列）。形は `js/pc/icons.js` の表だけ。画面のコードに `<svg>` を書かない。グラフなどの図は `<svg data-chart …>` とする。
 - 図の色を JS で使うときは、`getComputedStyle(ctx.body).getPropertyValue('--color-ink')` で取る。
