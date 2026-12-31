@@ -782,6 +782,8 @@ html[data-ui="sp"] .miss:not(:has(.sp-misst)) { display: block; overflow: hidden
 .mkb { min-height: 40px; padding: 4px 14px; border: 1px solid var(--gp-ink); background: var(--gp-paper); color: var(--gp-ink); font-weight: 700; }
 /* 今の画面のスマホの幅: 表の上の斜めの見出し。列の幅は変えず、中身だけ傾ける（当たり判定は js/deck-alpha.js が座標から列を決める） */
 .vh th.diag { overflow: visible; position: static; text-overflow: clip; }
+/* 左上の欄は斜めに切るので、切った三角の下に本体が透けないよう、見出しの行にも地と方眼を持たせる */
+.vhr:has(th.diag) { background-color: var(--gp-paper); background-image: linear-gradient(var(--gp-grid) 1px, transparent 1px), linear-gradient(90deg, var(--gp-grid) 1px, transparent 1px); background-size: 9px 9px; background-position: 0 100%; }
 .diag-w { position: relative; pointer-events: none; }
 .diag-b { position: absolute; inset: 0; transform: skewX(45deg); transform-origin: 0 100%; border-left: 1px solid var(--gp-line); pointer-events: auto; }
 .diag-t { position: absolute; right: 9px; bottom: 0; padding-right: 6px; height: 0; line-height: 0; white-space: nowrap; transform: rotate(45deg); transform-origin: 100% 50%; }
