@@ -30,7 +30,7 @@ const browser = await chromium.launch();
 /** 新しい版で保存データを作り、両方の版へ同じ物を入れる */
 async function makeState() {
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-	await ctx.addInitScript(() => localStorage.setItem('uma-pc:trial', 'on'));
+	await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'new'); });
 	const page = await ctx.newPage();
 	await page.goto(now.base + '/special.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 });
