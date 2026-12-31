@@ -2,6 +2,7 @@
 // test:visual と同じロックを取る（同時に1本だけ）。
 import { closeNews } from './lib/news.mjs';
 import { circleChecks } from './lib/circle.mjs';
+import { gatherChecks } from './lib/gather.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -102,6 +103,16 @@ try {
 	check(n0 >= 2 && (await text('.pk-go')) === `未選択 ${n0}件`, '編成の行に、選んでいない件数が出る', n0);
 	const bangs = await S('#us-lu .bang').allInnerTexts();
 	check(bangs.reduce((a, b) => a + Number(b), 0) === n0, 'カードの印の数を足すと、選んでいない件数になる', bangs);
+	/* どの赤い印からでも「未選択」の一覧が開き、そのカードの分が一番上に来る。印はどれも同じ大きさで、押せる所は 28px 以上 */
+	const where = [];
+	for (const m of await S('#us-lu .bang').evaluateAll((L) => L.map((e) => e.dataset.m))) {
+		await click(`#us-lu .bang[data-m="${m}"]`);
+		where.push(await page.evaluate((m) => { const b = UmaPc.shell.root.querySelector('#us-pan .u-panelbody'), h = b && [...b.querySelectorAll('[data-ev]')].find((e) => e.dataset.m === m); return !!h && Math.abs(h.getBoundingClientRect().top - b.getBoundingClientRect().top) < 1.5; }, m));
+	}
+	check(where.length >= 2 && where.every(Boolean), 'カードの赤い印を押すと、未選択の一覧がそのカードの分から出る', where);
+	const inCard = await (async () => { await click(`[data-a="card"][data-v="${made.bang}"]`); const own = await S('#us-pan h2').innerText(), size = await page.evaluate(() => [...UmaPc.shell.root.querySelectorAll('.us .bang i,.us .pk-b')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)].join(); })), hit = await S('#us-lu .bang').evaluateAll((L) => L.map((e) => Math.min(e.offsetWidth, e.offsetHeight))); await click('#us-pan button.pk-b'); return { own, size, hit, to: await S('#us-pan h2').innerText() }; })();
+	check(!inCard.own.includes('未選択') && inCard.to.includes(`未選択 ${n0}件`), 'カードのほかの所を押すとカードの欄が開き、その中の印からは一覧が開く', inCard);
+	check(new Set(inCard.size).size === 1 && inCard.size[0] === '16,16' && inCard.hit.every((x) => x >= 28), '赤い印はどれも 16px で、押せる所は 28px 以上', inCard);
 	await click('.pk-go');
 	check((await S('#us-pan .pkb').count()) === n0, '「未選択」を押すと、選んでいないイベントが全部並ぶ');
 	await colors('未選択の一覧');
@@ -497,6 +508,11 @@ try {
 	const circle = await open();
 	await circleChecks(circle, check, async (n) => { if (shots) await circle.screenshot({ path: path.join(shots, n + '.png') }); });
 	await circle.close();
+
+	/* ---- 因子周回を右に集める・選ぶ欄の左右・コース位置 ---- */
+	const gather = await open();
+	await gatherChecks(gather, check, async (n) => { if (shots) await gather.screenshot({ path: path.join(shots, n + '.png') }); });
+	await gather.close();
 
 	/* ---- 知らせ ---- */
 	const noUma = await open((p) => p.route('**/data/training-umamusume.json*', (r) => r.abort()));

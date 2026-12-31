@@ -74,9 +74,14 @@
 
 /* ===== 番号と注意の印 ===== */
 :where(.us) .u-typebadge{display:inline-flex;align-items:center;justify-content:center;min-width:var(--badge-min-w);height:var(--badge-h);font-size:var(--badge-size);font-weight:var(--badge-weight);line-height:var(--badge-leading);background:var(--tb);color:var(--tt);border:var(--badge-border) solid var(--tl);flex:none}
-:where(.us) .bang{position:absolute;right:2px;top:2px;width:var(--badge-bang-w);height:var(--badge-bang-h);background:var(--color-short);color:var(--badge-bang-color);font-weight:var(--badge-bang-weight);font-size:var(--badge-bang-size);line-height:var(--badge-bang-leading);text-align:center;border-radius:50%;outline:2px solid var(--color-surface)}
-.dark :where(.us) .bang{color:var(--badge-bang-dark-color)}
-:where(.us) .u-card:has(.bang){border:2px solid var(--color-short);background:var(--card-warn-bg)}
+/* 赤い印（未選択・確認が必要）は、どこでも同じ大きさ。押せる所は 28px 四方 */
+.us :is(.bang i,.pk-b){display:inline-block;flex:none;box-sizing:border-box;min-width:var(--badge-bang-w);height:var(--badge-bang-h);padding:0 3px;border:0;border-radius:calc(var(--badge-bang-h)/2);background:var(--color-short);color:var(--badge-bang-color);font-style:normal;font-weight:var(--badge-bang-weight);font-size:var(--badge-bang-size);line-height:var(--badge-bang-leading);text-align:center}
+.dark .us :is(.bang i,.pk-b),.dark.us :is(.bang i,.pk-b){color:var(--badge-bang-dark-color)}
+.us .cw{position:relative;display:flex;min-width:0}
+.us .bang{position:absolute;right:0;top:0;display:flex;justify-content:flex-end;align-items:flex-start;min-width:28px;height:28px;padding:6px 4px 0 0;border:0;background:none;cursor:pointer}
+.us .pkb button.pk-b{position:relative;display:block;width:auto;padding:0 3px;border:0;cursor:pointer}
+.us button.pk-b::after{content:"";position:absolute;inset:-6px}
+.us .bang:hover i,.us button.pk-b:hover{box-shadow:0 0 0 2px var(--color-ink)}
 :where(.us) .k0{--tb:var(--type0-bg);--tl:var(--type0-line);--tt:var(--type0-ink)}
 :where(.us) .k1{--tb:var(--type1-bg);--tl:var(--type1-line);--tt:var(--type1-ink)}
 :where(.us) .k2{--tb:var(--type2-bg);--tl:var(--type2-line);--tt:var(--type2-ink)}
@@ -340,7 +345,6 @@
 :where(.us) .cs-unk{fill:var(--course-unk)}:where(.us) .cs-unkl{stroke:var(--course-line);stroke-dasharray:4 4}:where(.us) .cs-unkt{fill:var(--course-unk-ink);font-size:11px;font-weight:700}
 :where(.us) .cs-flag{fill:var(--color-ink);stroke:var(--color-ink);stroke-width:1.5}:where(.us) .cs-g1{fill:var(--color-ink)}:where(.us) .cs-g2{fill:var(--color-surface)}
 :where(.us) .lighting .cs-s:not(.lit){opacity:.35}:where(.us) .lighting .cs-s.lit{fill:var(--course-lit)}:where(.us) .lighting .cs-s.lit~.cs-t{font-weight:800}:where(.us) .lighting .cs-l.lit{stroke-width:5}
-:where(.us) .anyband{height:42px;display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--color-line);background:var(--color-surface)}:where(.us) .anyband span{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:var(--color-subink);line-height:1.15}:where(.us) .anyband span+span{border-left:1px solid var(--color-line)}:where(.us) .anyband b{font-size:16px;font-weight:800;color:var(--color-ink)}:where(.us) .anyband .no b,:where(.us) .anyband .no{color:var(--pt-short-text)}:where(.us) .anyband em{display:none}
 :where(.us) .efc{display:flex;gap:7px;height:16px;align-items:center;padding:0 2px;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden}
 :where(.us) .efc span{display:inline-flex;align-items:center;gap:2px}
 :where(.us) .cs-full{display:flex;height:42px;margin-bottom:2px;align-items:flex-start}:where(.us) .cs-name{width:50px;font-size:11px;font-weight:800;align-self:flex-end;line-height:18px}
@@ -404,7 +408,7 @@
 :where(.us) #us-board.dense{--row-src-w-now:22px!important;--row-name-size-now:11px!important}
 :where(.us) #us-board.dense .eg{width:12px;height:12px}
 /* 帯の分 */
-:where(.us) #us-board .chead .u-phasehead{height:21px}:where(.us) .anyband{height:47px}
+:where(.us) #us-board .chead .u-phasehead{height:21px}
 /* オススメサポの取捨選択 */
 :where(.us) .obar{display:flex;gap:4px;align-items:center;margin-bottom:4px}:where(.us) .obar .chip{white-space:nowrap}:where(.us) .obar .chip.ex{min-width:0;overflow:hidden;text-overflow:ellipsis}:where(.us) .obar .chip i,:where(.us) .oexh .chip i{font-style:normal;margin-left:3px}:where(.us) .obar .ox{margin-left:auto}
 :where(.us) .ox{border:0;background:none;color:var(--color-subink);font-size:15px;min-width:24px;height:24px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
@@ -523,8 +527,9 @@
 .us .eg{width:15px;height:15px}
 .us .u-row>.eg{margin-left:0}
 .us #us-board.dense .eg{width:14px;height:14px}
-.us .eg>i{background:var(--color-surface);border:0;right:-3px;bottom:-3px;width:9px;height:9px;line-height:0}
-.us .eg>i svg{width:9px;height:9px;display:block}
+.us .eg>i{border:0;right:-4px;bottom:-2px;width:8px;height:8px;line-height:0;border-radius:2px;box-shadow:0 0 0 1px var(--color-surface)}
+.us .eg>i+i{bottom:auto;top:-2px}
+.us .eg>i svg{width:8px;height:8px;display:block}
 .us .u-effects .eg{width:18px;height:18px}
 .us .efc{gap:8px}
 .us .efc em{font-style:normal;font-size:10px;color:var(--color-subink)}
@@ -813,7 +818,6 @@
 
 /* ===== 未選択の一覧・進化・条件で検索 ===== */
 .us .pk-go{align-self:flex-start;color:var(--color-short);border-color:var(--color-short);font-weight:800;height:17px;padding:0 6px;font-size:11px;line-height:15px;background:var(--color-surface)}
-.us .bang{width:auto;min-width:var(--badge-bang-h);padding:0 3px}
 .us .pkb h4{gap:6px;min-height:26px;align-items:center;background:var(--zh)}
 .us .pk-w{display:inline-flex;align-items:center;gap:4px;flex:none}.us .pk-w svg,.us .pk-w img{width:16px;height:16px}.us .pk-w b{font-size:12px}
 .us .pk-e{flex:1;min-width:0;font-size:11px;font-weight:600;color:var(--color-subink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.us .pk-e small{font-size:11px}
@@ -828,7 +832,6 @@
 .us .shut button{border-top:0;flex-wrap:nowrap;min-height:32px}.us .shut .pk-h{display:flex;gap:6px;align-items:center;min-width:0;flex:1}.us .shut>button>svg{width:14px;height:14px;flex:none}
 .us .pk-r{flex:1;min-width:0;display:flex;gap:4px;align-items:center;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.us .pk-r svg{width:14px;height:14px;flex:none}
 .us .pk-n{font-style:normal;font-size:10.5px;color:var(--color-subink);flex:none;width:8px}.us .pk-a{font-size:10px;font-weight:700;border:1px solid var(--color-line);background:var(--color-surface);padding:0 4px;line-height:15px;flex:none}
-.us .pk-b{display:inline-block;width:14px;height:14px;background:var(--color-short);color:var(--color-surface);border-radius:50%;font-size:10px;line-height:14px;text-align:center;font-weight:800;margin-left:3px;flex:none}
 .us .pk .ng{font-style:normal;color:var(--color-short);font-weight:700}.us .pk.offx b{color:var(--color-subink);font-weight:400}
 .us .cf-t{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:6px 0;border:1px solid var(--color-line);background:var(--color-surface)}.us .cf-t button{height:26px;font-size:11.5px;font-weight:600;border-right:1px solid var(--color-hairline);border-bottom:1px solid var(--color-hairline);white-space:nowrap}.us .cf-t button.on{background:var(--color-selected);color:var(--color-selected-ink)}.us .cf-t b{display:inline-block;min-width:14px;margin-left:3px;background:var(--color-short);color:var(--color-surface);font-size:10px;line-height:14px}
 .us .cf-t button:nth-child(4n){border-right:0}.us .cf-t button:nth-child(n+5){border-bottom:0}.us .cf-t button{text-align:center}
@@ -860,8 +863,6 @@
 /* ===== 弱める所 ===== 段階の見出しの地・未選択のカード・本育成と因子周回の小見出し */
 .us{--phase-head-0:var(--phase-soft-0);--phase-head-1:var(--phase-soft-1);--phase-head-2:var(--phase-soft-2);--phase-head-3:var(--phase-soft-3);--phase-head-any:var(--phase-soft-any);--zone-factor-head:var(--zone-factor-head-soft);--parent-add:var(--color-ink)}
 .us .u-subhead.o{background:none;border-bottom:2px solid var(--color-ink)}
-.us .u-card:has(.bang){border:1px solid var(--color-line);border-top:4px solid var(--tl);background:var(--color-surface)}
-.us .u-card.k0:has(.bang){border-top-width:1px;border-color:var(--color-line)}
 .us .u-card.on,.us .u-card:hover{border-left-color:var(--color-ink);border-right-color:var(--color-ink);border-bottom-color:var(--color-ink)}
 
 /* ===== 行の札：色なしの1種類 ===== */
@@ -898,3 +899,31 @@
 .us .us-ask .u-subtitle{align-items:center}
 .us .us-ask .u-subtitle .tx{flex:1;min-width:0;overflow-wrap:anywhere}
 .us .us-ask .u-subtitle .u-btn{flex:none}
+
+/* ===== 因子周回を右に集める・由来の印・コース位置・選ぶ欄の左右 ===== */
+.us .fc2:not(.e){background:var(--paper-image) 0 0/var(--grid-size) var(--grid-size) fixed var(--color-page)}
+/* 由来の印 */
+.us .fm{flex:none;width:13px;height:13px;color:var(--zone-factor-ink)}
+.us .fm svg{display:block;width:100%;height:100%;overflow:visible}
+.us .flegend{display:flex;flex-wrap:wrap;gap:0 10px;align-items:center;min-height:22px;padding:0 4px;font-size:11px;line-height:14px;font-weight:700;white-space:nowrap;overflow:hidden}
+.us .flegend span{display:inline-flex;align-items:center;gap:3px}
+/* 動いている行は、ほかの行の上を通る */
+.us .u-row.fly{z-index:6;background:var(--color-surface);box-shadow:0 0 0 1px var(--zone-factor-line)}
+/* コース位置・常時 */
+.us .gsign{flex:none;width:18px;height:13.5px;fill:none;stroke-width:4.5}
+.us .g-c{stroke:var(--course-c13)}.us .g-s{stroke:var(--course-straight);stroke-width:6}.us .g-u{stroke:var(--course-up);stroke-width:3.5}.us .g-d{stroke:var(--course-down);stroke-width:3.5}.us .g-a{stroke:var(--color-ink);stroke-width:2}
+.us #us-board.dense .chead:not(.fhead) .efc{gap:3px}.us #us-board.dense .efc em{display:none}
+.us #us-board .fhead .u-phasehead{border-color:var(--zl)}
+.us #us-board .chead .u-phasehead.any b{flex:0 1 auto;overflow:hidden}
+/* 選ぶ欄を左に出す */
+.us .us-pan{position:relative;z-index:8}
+.us .sidebtn{height:24px;gap:4px;flex:none;margin-right:6px}
+.us .sidebtn svg{width:17px;height:17px}
+.us.side-l .u-mid{grid-template-columns:auto minmax(0,1fr)}
+.us.side-l .us-pan{order:-1}
+.us.side-l .u-panel{border-left:0;border-right:2px solid var(--zl)}
+.us.side-l .u-panel.tk{border-right:4px solid var(--tl)}
+.us.side-l .u-lineup[data-src=r] .lr1:after,.us.side-l .u-lineup[data-src=f] .lr2:after,.us.side-l .u-lineup[data-src=r]:after{right:auto;left:0}
+/* 集めているあいだの枠。行の場所は変えずに外側へ引き、離れると薄くなる */
+.us .gath{position:relative}
+.us .ring{position:absolute;inset:-4px;border:2px solid var(--zl);pointer-events:none;z-index:7}

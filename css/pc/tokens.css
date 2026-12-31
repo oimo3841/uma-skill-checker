@@ -294,12 +294,12 @@
 	--badge-weight:600; /* 番号の札の字の太さ */
 	--badge-leading:1; /* 番号の札の行の高さ（字） */
 	--badge-border:1px; /* 番号の札の線の太さ */
-	--badge-bang-w:20px; /* 未選択の「!」の幅 */
-	--badge-bang-h:20px; /* 未選択の「!」の高さ */
+	--badge-bang-w:16px; /* 未選択の「!」の幅 */
+	--badge-bang-h:16px; /* 未選択の「!」の高さ */
 	--badge-bang-color:#fff; /* 未選択の「!」の文字の色 */
 	--badge-bang-weight:900; /* 未選択の「!」の字の太さ */
-	--badge-bang-size:13px; /* 未選択の「!」の字の大きさ */
-	--badge-bang-leading:20px; /* 未選択の「!」の行の高さ（字） */
+	--badge-bang-size:11px; /* 未選択の「!」の字の大きさ */
+	--badge-bang-leading:16px; /* 未選択の「!」の行の高さ（字） */
 	--badge-bang-dark-color:#2a0f0c; /* 未選択の「!」（暗い）の文字の色 */
 	/* ## スキルの一覧の面 */
 	--board-pad-t:8px; /* スキルの一覧の面の余白（上） */

@@ -78,9 +78,9 @@ try {
 			check(await S('.u-heat thead th').count() === 5, '親の表も、同じ絞り込み', await S('.u-heat thead th').count());
 			await S('.u-dialog .x').click(); await rest(); await sw.click(); await rest();
 			check(await count() === 6, 'ON に戻すと全員');
-			await p.evaluate(() => { UmaPc.umastar.LOOK.star = true; UmaPc.shell.root.querySelector('.us[data-uma]').dataset.uma = 'navy'; UmaPc.shell.refreshAll('show'); }); await rest(600); await shot('alt');
-			const alt = await p.evaluate(() => { const r = UmaPc.shell.root; return [[...r.querySelectorAll('#us-board .lc.mk')].some((x) => x.textContent === '★'), getComputedStyle(r.querySelector('.u-card.k0 .n')).backgroundColor]; });
-			check(alt[0] && alt[1] === 'rgb(21, 32, 59)', '選びを変えると、★が出て、名札が紺になる', alt);
+			await p.evaluate(() => { UmaPc.shell.root.querySelector('.us[data-uma]').dataset.uma = 'navy'; UmaPc.shell.refreshAll('show'); }); await rest(600); await shot('alt');
+			const alt = await p.evaluate(() => { const r = UmaPc.shell.root; return [r.querySelectorAll('#us-board .fm').length === 0, getComputedStyle(r.querySelector('.u-card.k0 .n')).backgroundColor]; });
+			check(alt[0] && alt[1] === 'rgb(21, 32, 59)', '選びを変えると、名札が紺になる。ふだんの並びの行に由来の印は出ない', alt);
 		}
 		await c.close();
 	}
