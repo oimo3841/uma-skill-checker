@@ -7,7 +7,7 @@
 	const T = { U: { panel: null, fx: null, q: '', type: 0, flt: null, lim: 40, friend: true, sort: 'cov', miss: false, hs: 'def' }, P: [], pState: 'load', stamp: 0 };
 	let A = null, Out = null, Rank = null, timer = 0, stale = true, mounted = null;
 	/** 画面が替わる演出の最中は、終わってからにする */
-	const calm = (fn) => (UmaPc.effect ? UmaPc.effect.after(fn) : fn());
+	const calm = (fn) => (UmaPc.effect && UmaPc.effect.after ? UmaPc.effect.after(fn) : fn());
 	const soon = () => { if (!timer) timer = setTimeout(() => calm(() => { timer = 0; paint(); }), 0); };
 
 	/* ---- 材料を集めて計算する ---- */

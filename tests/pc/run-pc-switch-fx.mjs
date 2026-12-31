@@ -117,7 +117,7 @@ try {
 		await page.goto(server.base + '/' + file, { waitUntil: 'load' });
 		await page.waitForFunction(() => window.UmaPc && UmaPc.effect && document.getElementById('pc-switch'));
 		await page.waitForTimeout(1500);
-		if (name !== 'Deck') await closeNews(page);
+		if (name !== 'Deck') await page.evaluate(() => closeUiNotice());   // 今の画面のお知らせ
 		/** 押してから終わるまでを1コマずつ見る。early＝動き出す前に新しい画面が見えたコマの数、late＝動いているあいだの中身の描き直しの数 */
 		const watch = (q) => page.evaluate((q) => new Promise((ok) => {
 			const root = document.documentElement, r = { early: 0, late: 0, text: 0 }, t0 = performance.now();
