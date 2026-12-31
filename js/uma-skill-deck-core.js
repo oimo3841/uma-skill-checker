@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-31c';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2026-12-31d';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -10018,6 +10018,8 @@
 	 *   setMode  … 真なら、編成のタブを出さず、②で選んでいるセットの編成を開く
 	 *   onSureCountChange(kindCount) … 取得する種数が変わったとき（①のタブの脇の数）
 	 */
+	/** 未選択のイベントの一覧と「使えるPt」は、スマホの幅だけに足す */
+	const isPhoneWidth = () => !!(global.matchMedia && global.matchMedia('(max-width: 720px)').matches);
 	function createRosterPanel(container, options) {
 		if (!container) return null;
 		injectStyles();
@@ -10447,6 +10449,8 @@
 		}
 
 		/** 帯の「進化 N／最大」ボタンと、確認が必要なときの「！」（押すと進化の画面。「！」はパターンBから開く） */
+		let unselKeys = null;   // 未選択の一覧を開いているときの顔ぶれ。選んだ後も消さない（下の行が指の下へ動くため）
+		const unselOf = (r) => (r.events || []).filter(e => e.pending).concat((r.acquireEvents || []).filter(e => e.unseen));
 		function evoBandHtml() {
 			const n = evoPlan.count.a + evoPlan.count.b, max = evoMaxCount();
 			let s = '<span class="usd-evo-wrap" data-band="1" data-usd-el="evo-wrap">'
@@ -10456,6 +10460,8 @@
 				s += '<button type="button" class="usd-roster-legend-no usd-roster-evbtn usd-roster-evbtn--alert usd-evo-bang" data-usd-act="evo-open" data-evo-tab="b" data-usd-el="evo-bang"'
 					+ ' aria-label="確認が必要な進化があります" title="確認が必要な進化があります">!</button>';
 			}
+			const un = isPhoneWidth() ? unselOf(computed()).length : 0;
+			if (un > 0) s += '<button type="button" class="usd-unsel-btn" data-usd-act="unsel-open" data-usd-el="unsel-btn" aria-haspopup="dialog" aria-label="未選択のイベントを選ぶ（' + un + '件）">未選択 ' + un + '</button>';
 			return s + '</span>';
 		}
 		/**
@@ -11328,6 +11334,7 @@
 			if (nameEdit) nameEdit.focusOnce = false;
 			// イベントを選ぶ小窓が開いていれば、中身を作り直す（選んだ結果をその場で映す）
 			if (eventsFor !== null) refreshEventsPopover(res);
+			refreshUnselPopover(res);
 			// 進化の画面が開いていれば、中身を作り直す（選んだ結果をその場で映す）
 			if (evoSheet) refreshEvoSheet();
 			notifySureCount(res);
@@ -11464,6 +11471,34 @@
 			scanEntryRows();
 		}
 		/** 選択を変えたとき、開いたままの小窓の中身を描き直す。小窓の中のスクロール位置（縦・横）は変えない */
+		function fillUnsel(body, res) {
+			res.members.forEach(m => {
+				const tmp = infoEl('div');
+				fillEventsInfo(tmp, res, m.key);
+				const boxes = Array.from(tmp.querySelectorAll('.usd-roster-event[data-event-key]')).filter(b => unselKeys.has(b.getAttribute('data-event-key')));
+				if (boxes.length === 0) return;
+				const h = infoEl('p', 'usd-unsel-who');
+				h.innerHTML = eventsTitleHtml(m);
+				body.appendChild(h);
+				const w = infoEl('div', 'usd-ev-panes usd-unsel-list');
+				boxes.forEach(b => w.appendChild(b));
+				body.appendChild(w);
+			});
+		}
+		function openUnselPopover(btn) {
+			const res = computed();
+			unselKeys = new Set(unselOf(res).map(e => e.eventKey));
+			const seen = markAcquireSeen();
+			openPopover({ key: 'unsel:' + uidBase, title: '未選択のイベント', wide: true, popClass: 'usd-unsel-pop', build: (body) => { fillUnsel(body, computed()); }, btn: btn, opener: btn, refocus: '[data-usd-act="unsel-open"]', onClose: () => { unselKeys = null; } });
+			if (seen) render();
+		}
+		function refreshUnselPopover(res) {
+			if (unselKeys === null || !skillInfoCur || skillInfoCur.key !== 'unsel:' + uidBase) return;
+			const body = skillInfoUi.body, wrap = body.parentElement, a = wrap.scrollTop, b = body.scrollTop;
+			body.textContent = '';
+			fillUnsel(body, res);
+			wrap.scrollTop = a; body.scrollTop = b;
+		}
 		function refreshEventsPopover(res) {
 			if (eventsFor === null || !skillInfoCur || skillInfoCur.key !== 'events:' + uidBase + ':' + eventsFor) { eventsFor = null; return; }
 			const btn = container.querySelector(eventsOpenerSel(eventsFor));
@@ -11600,6 +11635,7 @@
 			else if (act === 'uma-info') {
 				openPopover({ key: 'uma-info:' + uidBase, title: '育成ウマ娘', build: fillUmaInfo, btn: btn, opener: btn, refocus: '[data-usd-act="uma-info"]' });
 			}
+			else if (act === 'unsel-open') openUnselPopover(btn);
 			else if (act === 'evo-open') {
 				// 進化の画面。開いているときにもう一度押すと閉じる（「！」は、パターンBの画面へ切り替える）
 				const isBang = btn.hasAttribute('data-evo-tab');
@@ -12679,7 +12715,7 @@
 			}
 			// 虫眼鏡。4つの入口を縦に並べた小窓（1つを押すと小窓を閉じて、それぞれの画面へ）
 			else if (act === 'entry-search') openPopover({ key: 'entry-search:' + draftScopeKey, title: 'スキルを探して追加', build: fillEntrySearch, btn: btn, opener: btn, refocus: '[data-usd-act="entry-search"]' });
-			else if (act === 'set-total-help') openPopover({ key: 'set-total:' + draftScopeKey, title: '合計', build: fillSetTotalInfo, btn: btn, opener: btn, refocus: '[data-usd-act="set-total-help"]' });
+			else if (act === 'set-total-help') openPopover({ key: 'set-total:' + draftScopeKey, title: '合計', build: fillSetTotalInfo, btn: btn, opener: btn, refocus: '[data-usd-act="set-total-help"]', onClose: () => { const commit = usablePtCommit; usablePtCommit = null; if (commit) commit(); } });
 			else if (act === 'set-race') openPopover({ key: 'set-race:' + draftScopeKey, title: 'レース', build: fillRaceList, btn: btn, opener: btn, refocus: '[data-usd-act="set-race"]' });
 		}
 		// 帯（setBarEl）の操作も同じ処理へ渡す（名前の入力・確定・取り消し・一覧・合計の?）
@@ -13025,10 +13061,11 @@
 			if (sum && !noPlanNow) {
 				// 1行目「16,230 Pt／169種」、2行目「切れ者・①＋②」＋ ?（式「合計 ＝ ① X ＋ ② Y」）
 				const sub = (sum.statusLabel ? sum.statusLabel + '・' : '') + '①＋②';
+				const usable = isPhoneWidth() ? usablePtOf(target) : null, lack = usable === null ? 0 : sum.total - usable;
 				right = '<span class="usd-setbar-sum" data-usd-el="set-total" data-total="' + sum.total + '" data-kinds="' + sum.totalKinds + '">'
 					+ '<span class="usd-setbar-sumline"><strong class="usd-setbar-num" data-usd-el="set-total-num">' + formatPtNumber(sum.total) + '</strong>'
 					+ '<span class="usd-setbar-k">Pt</span><span class="usd-setbar-k" data-usd-el="set-total-kinds">／' + sum.totalKinds + '種</span></span>'
-					+ '<span class="usd-setbar-subline"><span class="usd-setbar-sub" data-usd-el="set-total-sub">' + esc(sub) + '</span>'
+					+ '<span class="usd-setbar-subline"><span class="usd-setbar-sub" data-usd-el="set-total-sub">' + (lack > 0 ? '<b class="usd-setbar-lack">不足 ' + formatPtNumber(lack) + '</b>　' : '') + esc(sub) + '</span>'
 					+ '<button type="button" class="uma-help-btn" data-usd-act="set-total-help" data-usd-el="set-total-help" aria-haspopup="dialog" aria-expanded="false" aria-label="合計の式" title="合計の式">?</button></span></span>';
 			}
 			setBarEl.innerHTML = '<div class="usd-setbar" data-usd-el="setbar"><div class="usd-setbar-l">' + left + '</div><div class="usd-setbar-r">' + right + '</div></div>';
@@ -13037,6 +13074,31 @@
 			if (typeof opts.onSetSummary === 'function') { try { opts.onSetSummary(sum); } catch (e) { /* 呼び出し元の不具合で帯を止めない */ } }
 		}
 		/** 合計の式の小窓（?）。「合計 ＝ ① X ＋ ② Y」 */
+		const usablePtOf = (target) => {
+			const v = (target.kind === 'draft' ? draftScope : target.obj).usablePt;
+			return typeof v === 'number' ? v : null;
+		};
+		let usablePtCommit = null;   // 開いている「合計」の小窓の入力を保存する。iPhone は閉じるボタンを押しても change が出ないことがある
+		/** 「合計」の小窓の「使えるPt」の欄と、余り・不足 */
+		function usablePtRow(total) {
+			const row = infoEl('div', 'usd-use');
+			row.innerHTML = '<label>使えるPt <input type="number" inputmode="numeric" min="0" step="1" class="usd-use-in"></label><span class="usd-use-out" role="status"></span>';
+			const inp = row.querySelector('input'), out = row.querySelector('.usd-use-out');
+			const saved = usablePtOf(currentTarget());
+			inp.value = saved === null ? '' : String(saved);
+			const read = () => (inp.value === '' ? null : Math.floor(+inp.value));
+			const show = () => {
+				const n = read(), ok = n !== null && n >= 0, d = ok ? n - total : 0;
+				out.className = 'usd-use-out' + (d < 0 ? ' usd-use-out--lack' : '');
+				out.textContent = ok ? (d < 0 ? '不足 ' : '余り ') + formatPtNumber(Math.abs(d)) + ' Pt' : '';
+			};
+			usablePtCommit = () => { const n = read(); if ((n === null || n >= 0) && setUsablePt(n)) renderSetBar(); };
+			inp.addEventListener('input', show);
+			inp.addEventListener('change', () => usablePtCommit && usablePtCommit());
+			inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
+			show();
+			return row;
+		}
 		function fillSetTotalInfo(body) {
 			const sum = setSummaryOf(currentTarget());
 			if (!sum) { body.appendChild(infoEl('p', 'usd-info-desc--pending', 'Pt のデータを読み込めませんでした')); return; }
@@ -13047,6 +13109,7 @@
 				+ (sum.overlapKinds > 0 ? ' − ' + sum.overlapKinds + '（①と②の両方にあるスキル：' + sum.overlapKinds + '種）' : ''));
 			k.setAttribute('data-usd-el', 'set-total-kinds-formula');
 			body.appendChild(k);
+			if (isPhoneWidth()) body.appendChild(usablePtRow(sum.total));
 			// K の中身（①で取得する低い Lv の白＝重なりが 'sure'）の名前を、②の並びで読点で並べる（文字だけ・押せない）。
 			// 名前は①の状態（①で◎なら◎の名前。rosterCircle）。①の前段との重なり（'prev'）は K に入らないので出さない
 			if (sum.overlapKinds > 0) {

@@ -20,6 +20,7 @@ export async function register99(env) {
 	const SHOTS = process.env.DECK_ALPHA_SHOTS || '';
 	const abbrevDoc = JSON.parse(read('data/deck-alpha/uma-abbrev.json'));
 	const ABBR = new Map(abbrevDoc.entries.map((e) => [e.id, e.abbr]));
+	const ABBR6 = new Map(JSON.parse(read('data/deck-alpha/uma-abbrev-pc.json')).entries.map((e) => [e.id, e.abbr]));
 	const UMAS = JSON.parse(read('data/training-umamusume.json')).entries;
 	const UMA = new Map(UMAS.map((u) => [u.id, u]));
 	const shortOf = (id) => ABBR.get(id) || Array.from(UMA.get(id).charaName).slice(0, 5).join('');
@@ -119,9 +120,9 @@ export async function register99(env) {
 			const hdr = await ev(() => { const t = document.querySelector('.tb'); const h = document.querySelector('.hd'); return { tb: [t.scrollWidth, t.clientWidth], hd: [h.scrollWidth, h.clientWidth] }; });
 			assert(hdr.tb[0] <= hdr.tb[1] && hdr.hd[0] <= hdr.hd[1], tag + ' 見出しの行と道具の行がはみ出さない', hdr);
 			// 縮小の列の名前は略称（C-275 の 7）。1列目は登録日の新しい親
-			const heads = await ev(() => { const S = window.__deckAlpha.S; const ps = S.doc.parents.slice().sort((a, b) => b.date.localeCompare(a.date) || b.no - a.no); return { first: ps.slice(0, 6).map((p) => p.uma), th: [...document.querySelectorAll('.vh th[data-c]')].slice(0, 6).map((t) => t.querySelector('.vt').textContent) }; });
-			const want = heads.first.map(shortOf);
-			assert(JSON.stringify(heads.th) === JSON.stringify(want) && want.every((x) => Array.from(x).length <= 5), tag + ' 縮小の列の名前が衣装ごとの略称（5文字まで）', { th: heads.th, want });
+			const heads = await ev(() => { const S = window.__deckAlpha.S; const ps = S.doc.parents.slice().sort((a, b) => b.date.localeCompare(a.date) || b.no - a.no); return { first: ps.slice(0, 6).map((p) => p.uma), th: [...document.querySelectorAll('.vh th[data-c]')].slice(0, 6).map((t) => t.querySelector('.vt, .diag-t').textContent) }; });
+			const want = heads.first.map(pc ? shortOf : (id) => ABBR6.get(id) || shortOf(id)); // スマホの幅は斜めの見出しで6文字まで
+			assert(JSON.stringify(heads.th) === JSON.stringify(want) && want.every((x) => Array.from(x).length <= (pc ? 5 : 6)), tag + ' 縮小の列の名前が衣装ごとの略称（5文字まで・スマホの幅は6文字まで）', { th: heads.th, want });
 			await look('02-hajime');
 
 			// (2) レース/周回セットを選ぶ（LoH）→ 縮小・拡大

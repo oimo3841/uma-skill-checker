@@ -11,7 +11,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-30b';
+	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2026-12-31a';
 
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
@@ -1152,6 +1152,18 @@
 		'  background: var(--evo-btn-bg); color: var(--evo-text); font: inherit; line-height: 1; white-space: nowrap; cursor: pointer; }',
 		'.usd-evo-btn::before { content: ""; position: absolute; left: -2px; right: -2px; top: -10px; bottom: -10px; }',
 		'.usd-evo-btn b { font-size: 14px; font-weight: 700; }',
+		'.usd-unsel-btn { position: relative; height: 28px; margin-left: 6px; padding: 0 8px; border: 1px solid var(--uma-text-heading); background: var(--uma-surface, transparent); color: var(--uma-text-heading); font-size: 13px; font-weight: 700; white-space: nowrap; }',
+		'.usd-unsel-btn::before { content: ""; position: absolute; inset: -8px 0; }',
+		'.usd-unsel-who { display: flex; align-items: center; gap: 6px; margin: 14px 0 6px; font-weight: 700; font-size: 14px; color: var(--uma-text-heading); }',
+		'.usd-ev-panes.usd-unsel-list { display: block; }',
+		'.usd-use { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 12px 0 0; }',
+		'.usd-use label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }',
+		'.usd-use-in { width: 104px; height: 40px; padding: 0 8px; border: 1px solid var(--uma-text-heading); background: var(--uma-surface, transparent); color: inherit; font-size: 16px; }',
+		'.usd-use-out { font-weight: 700; font-size: 15px; }',
+		'.usd-use-out--lack, .usd-setbar-lack { color: var(--usd-skill-debuff-text, #b3261e); }',
+		'.usd-setbar-lack { font-size: 11px; }',
+		// 新しい画面（data-ui）には出さない。元の画面に戻したら、そのまま見える
+		'html[data-ui] .usd-unsel-btn, html[data-ui] .usd-setbar-lack, html[data-ui] .usd-use { display: none; }',
 		'.usd-evo-btn span { font-size: 12px; font-weight: 400; }',
 		'.usd-evo-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 2px; }',
 		'.usd-evo-bang { flex: none; width: 22px; height: 22px; min-width: 22px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; }',

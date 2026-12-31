@@ -566,7 +566,7 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2026-12-31b"; }
+:root { --deck-alpha-css-version: "2026-12-31c"; }
 
 /* オススメサポの小窓: 1枚を2行（アイコン・名前・種数／得られるスキル）にし、右端に × */
 .sheet .suph { flex-wrap: nowrap; white-space: nowrap; }
@@ -728,3 +728,25 @@ html[data-ui="sp"] .miss:not(:has(.sp-misst)) { display: block; overflow: hidden
 .sp-n small { font-size: 11px; font-weight: 400; color: var(--gp-sub); }
 .sp-who { display: flex; flex-wrap: wrap; gap: 0 6px; flex: 1; min-width: 0; }
 .sp-pair .btn { flex: none; min-height: 32px; padding: 0 8px; font-size: 12px; }
+
+/* 今の画面のスマホの幅: 表の上の斜めの見出し。列の幅は変えず、中身だけ傾ける（当たり判定は js/deck-alpha.js が座標から列を決める） */
+.vh th.diag { overflow: visible; position: static; text-overflow: clip; }
+.diag-w { position: relative; pointer-events: none; }
+.diag-b { position: absolute; inset: 0; transform: skewX(45deg); transform-origin: 0 100%; border-left: 1px solid var(--gp-line); pointer-events: auto; }
+.diag-t { position: absolute; right: 9px; bottom: 0; padding-right: 6px; height: 0; line-height: 0; white-space: nowrap; transform: rotate(45deg); transform-origin: 100% 50%; }
+.vh th.fr .diag-t { color: var(--gp-acc); font-weight: 700; }
+.vh th.role .diag-t, .vh th.m1 .diag-t { font-weight: 700; }
+.vh th.diag.sA, .vh th.diag.sB { background: transparent; }
+.vh th.diag.sA .cn, .vh th.diag.sB .cn { background: var(--gp-sel); }
+.vh th.sA .diag-b, .vh th.sB .diag-b { background: var(--gp-sel); }
+.vh th.sA .diag-t, .vh th.sB .diag-t { color: var(--gp-sel-text); }
+.vh th.diag .ck { top: auto; bottom: 0; height: 10px; }
+/* 今の画面のスマホの幅: 未所持スキルの行の右端の「コピー」 */
+html:not([data-ui]) .miss:has(.sp-copy) { display: flex; align-items: center; gap: 6px; overflow: visible; }
+html:not([data-ui]) .sp-misst { overflow-x: auto; text-overflow: clip; scrollbar-width: none; }
+.empty a.btn { text-decoration: none; }
+/* 今の画面のスマホの幅: セットの一覧のレースの行に重ねる2人の組（字だけ。押すと行が反応する） */
+.rlist .deck-pair { position: relative; height: 0; pointer-events: none; }
+.deck-pair > span { position: absolute; right: 0; bottom: 3px; color: var(--gp-ink); font-size: 11px; line-height: 18px; white-space: nowrap; }
+.deck-pair b { font-size: 12px; }
+.deck-pair .fr { color: var(--gp-acc); font-weight: 700; }
