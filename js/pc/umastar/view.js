@@ -20,8 +20,9 @@
 	};
 	/** フレンドの印（握手）。自分の親には印を付けない */
 	V.ownMark = (o) => (o === 'friend' ? `<span class="own fr" role="img" aria-label="フレンドの親" title="フレンドの親">${I('shake')}</span>` : '');
+	const typeOf = (T, k) => (k === 'f' || k === 0 ? 0 : k === 'scenario' ? 7 : T.M.typ(T.card(T.S.cards[k - 1])));
 	V.badge = function (T, k, may) {
-		const t = k === 'f' || k === 0 ? 0 : k === 'scenario' ? 7 : T.M.typ(T.card(T.S.cards[k - 1])), n = k === 0 ? V.MARK.uma : k === 'scenario' ? V.MARK.scenario : k === 'f' ? V.MARK.factor : k;
+		const t = typeOf(T, k), n = k === 0 ? V.MARK.uma : k === 'scenario' ? V.MARK.scenario : k === 'f' ? V.MARK.factor : k;
 		if (n === '') return '';
 		return `<span class="no u-typebadge k${t}${may ? ' may' : ''}"${may ? ' title="イベントの選び方しだい"' : ''}>${n}</span>`;
 	};
@@ -230,7 +231,7 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 					const pi = ph && !g.fac ? g.phase : -1, title = `<header class="u-phasehead ${pi === 3 ? 'any' : ph && !g.fac ? '' : 'z'}"${pi >= 0 && pi < 3 ? ` data-phase="${pi}"` : ''}>${g.no !== undefined ? V.badge(T, g.no) : ''}<b><i>${esc(g.n)}</i></b><span class="sp"></span><span class="v">${fmt(g.pt)}<small> Pt</small></span><span class="kk">${g.cnt}種</span></header>`;
 					const always = pi === 3 ? g.rows.find((x) => x.cat === '常時') : null, same = always && always.n === [...g.r.filter((x) => !x.off && !x.child), ...g.f].filter((x) => x.ef[0] === 'passive').length;
 					const sub = g.k === 'fac' ? `<div class="chead fhead" data-key="fac">${title}${g.f.length ? `<div class="flegend">${V.FROM.map((x) => `<span>${V.from(x[0])}${x[1]}</span>`).join('')}</div>` : ''}${effCounts(g)}</div>` : ph ? `<div class="chead" data-key="${g.k}">${title}${pi < 3 ? V.course.slice(course, bounds[pi], bounds[pi + 1], cww, pi) : `<div class="anycs">${V.course.slice(course, 0, dist, cww, 3)}</div>`}${effCounts(g, same ? 'passive' : '')}</div>` : title + effCounts(g);
-					return `<section class="gp${g.k === 'fac' ? ' gz-f' + (g.fac ? ' gath' : '') : S.view === 'source' ? ' gz-r' : ''}">${sub}<div class="rs">${parts.map((p) => `<div class="rc">${zoned(p, fw, pi >= 0 && pi < 3, g.k === 'fac')}</div>`).join('')}</div>${g.fac ? '<i class="ring"></i>' : ''}</section>`;
+					return `<section class="gp${g.k === 'fac' ? ' gz-f' + (g.fac ? ' gath' : '') : S.view === 'source' ? ' gz-r' : ''}${g.no !== undefined && g.k !== 'fac' ? ` by k${typeOf(T, g.no)}` : ''}"${pi >= 0 && pi < 3 ? ` data-ph="${pi}"` : ''}>${sub}<div class="rs">${parts.map((p) => `<div class="rc">${zoned(p, fw, pi >= 0 && pi < 3, g.k === 'fac')}</div>`).join('')}</div>${g.fac ? '<i class="ring"></i>' : ''}</section>`;
 				}).join('')}${ci === nci ? nc : ''}</div>`;
 			}).join('')}</div>`;
 			return el.scrollHeight - el.clientHeight;
@@ -243,6 +244,8 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 			T.$$('#us-board .u-phasehead b i').forEach((s) => squeeze(s, s.parentElement.clientWidth, 0.5));
 			// 効果ごとの数は、切れると「無い」と読める。入るまで、間・字・絵の順に詰める
 			T.$$('#us-board .efc').filter((e) => e.scrollWidth > e.clientWidth).forEach((e) => ['t1', 't2', 't3'].some((c) => { e.classList.add(c); return e.scrollWidth <= e.clientWidth; }));
+			// 縦の線は最後の行で止める（1本目の列が、隣の列より短いことがある）
+			T.$$('#us-board .rc:first-child:not(:last-child)').map((c) => [c.closest('.gp'), c.parentElement.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom]).forEach(([g, d]) => { if (d > 0) g.style.setProperty('--tail', d + 'px'); });
 			V.course.even(el, '.chead>');
 			V.course.even(el, '.anycs>');
 			V.course.even(el, '.cs-full>');

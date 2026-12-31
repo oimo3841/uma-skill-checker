@@ -1159,3 +1159,23 @@
 	--heat-lv4-ink:#1a1208;
 	--heat-lv5-ink:#1a1208;
 }
+/* UmaStar の PC版だけの、コース図の色。灰みと茶みを抜いた値で、色の意味は上の --course-* と同じ（スマホ版・ほかのツールには当てない） */
+.pc[data-tool="special"]:not(.sp) {
+	--course-ground:#d3efb4; /* 坂の地：直線の緑を薄めた色 */
+	--course-line:#2f8f3a; /* 平らな所の線：坂の地の濃い緑 */
+	--course-up:#e8451c; /* 上り：赤系統 */
+	--course-down:#1d63e0; /* 下り：青系統 */
+	--course-straight:#aeea4e;
+	--course-c13:#72de48;
+	--course-c24:#3fd68a;
+	--course-name-ink:#0f3a1c; /* 直線・コーナーの字 */
+	--tail:0px; /* 縦の線を下から短くする長さ（view.js が書く） */
+	--head-fill:14%; /* 見出しの地に混ぜる、線の色の割合 */
+}
+.pc.dark[data-tool="special"]:not(.sp) {
+	--course-ground:#1f4d2b;
+	--course-line:#6fd07c;
+	--course-up:#ff7350;
+	--course-down:#6ea8ff;
+	--head-fill:26%;
+}

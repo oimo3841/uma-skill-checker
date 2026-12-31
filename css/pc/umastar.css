@@ -953,3 +953,21 @@
 /* 集めているあいだの枠。行の場所は変えずに外側へ引き、離れると薄くなる */
 .us .gath{position:relative}
 .us .ring{position:absolute;inset:-4px;border:2px solid var(--zl);pointer-events:none;z-index:7}
+
+/* ===== 見出しと縦の線（PC版だけ） ===== 1つのまとまりに色は1つ（--hl）。縦の線は、どの列も見出しの上から最後の行まで、同じ太さ・同じ位置に引く。
+   入手元＝上のカードの種類の色／段階＝段階の色／因子周回＝紫／ほかの分け方＝字と同じ色 */
+.pc:not(.sp) .us .gp{--hl:var(--color-ink);--hb:var(--color-surface);--hi:var(--color-ink);position:relative}
+.pc:not(.sp) .us .gp.by{--hl:var(--tl);--hb:color-mix(in srgb,var(--tl) var(--head-fill),var(--color-surface))}
+.pc:not(.sp) .us .gp.by.k0{--hb:var(--uma-tag);--hi:var(--uma-tag-ink)}
+.pc:not(.sp) .us .gp.gz-f{--hl:var(--zl);--hb:color-mix(in srgb,var(--zl) var(--head-fill),var(--color-surface))}
+.pc:not(.sp) .us .gp[data-ph="0"]{--hl:var(--phase-head-line-0)}
+.pc:not(.sp) .us .gp[data-ph="1"]{--hl:var(--phase-head-line-1)}
+.pc:not(.sp) .us .gp[data-ph="2"]{--hl:var(--phase-head-line-2)}
+.pc:not(.sp) .us #us-board .u-phasehead:not([data-phase]){background-color:var(--hb);color:var(--hi)}
+.pc:not(.sp) .us #us-board .u-phasehead{border-color:transparent;background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-origin:border-box;background-clip:border-box;background-position:0 100%;background-size:100% 2px}
+.pc:not(.sp) .us .gp:before,.pc:not(.sp) .us .rc+.rc:before,.pc:not(.sp) .us #us-board .zn.z-f:before{content:"";position:absolute;left:-4px;top:0;bottom:0;width:3px;background:var(--hl)}
+.pc:not(.sp) .us .gp:before{bottom:var(--tail)}
+.pc:not(.sp) .us .rc{position:relative;align-self:flex-start}
+.pc:not(.sp) .us #us-board .zn.z-f:before{background:var(--zl)}
+/* コースの字は、茶みの無い濃い緑 */
+.pc:not(.sp) .us :is(.b-s,.b-c13,.b-c24){fill:var(--course-name-ink)}
