@@ -155,7 +155,7 @@ try {
 		const el = UmaPc.shell.root.querySelector('.u-rail .on') || UmaPc.shell.root.querySelector('.u-rail');
 		return getComputedStyle(el).webkitTextStrokeWidth;
 	});
-	check(icons === '0px', 'UmaStar の左の帯の字に、ふちは付かない', icons);
+	check(icons === '3px', '左の縦列の選んでいるツールの字に、3ツール共通の白いふちが付く', icons);
 	// 順位表（本育成編成の「オススメの組」・因子周回）。今の画面にも表があった版（45d7339）の、小窓の表の値（rank-expected.json）と比べる。data/ を変えて違ったら、差がデータの分だけかを見て書き直す
 	await page.evaluate(() => {
 		window.__rk = {

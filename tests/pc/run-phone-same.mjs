@@ -75,6 +75,8 @@ async function run(url, file, vp, dark, state) {
 	await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}#pc-switch{display:none!important}' });
 	await page.evaluate(() => { const c = document.querySelector('dialog[open] [data-close], #ui-notice-close, #ui-notice-ok'); if (window.closeUiNotice) try { closeUiNotice(); } catch (e) { /* 開いていない */ } else if (c) c.click(); });
 	await page.waitForTimeout(400);
+	/* つまみの場所を空けるために Deck の上のボタンが寄るぶんは、わざと変えた所なので外して比べる */
+	await page.evaluate(() => document.documentElement.removeAttribute('data-pc-switch'));
 	for (const [name, sel] of STEPS[file]) {
 		if (sel) await page.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); }, sel);
 		await page.waitForTimeout(600);
