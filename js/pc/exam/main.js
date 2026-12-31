@@ -200,7 +200,7 @@
 				target();
 				targetWrap.hidden = what !== 'list' || !!cam;
 				drawRail();
-				kit.keyed(pickHead, what + video, () => pickHead.append(h('i', {}, what === 'list' ? '2' : '1'), (video ? '動画' : '画像') + 'を選ぶ'));
+				kit.keyed(pickHead, what + video + !!cam, () => pickHead.append(...[cam ? null : h('i', {}, what === 'list' ? '2' : '1'), (video ? '動画' : '画像') + 'を選ぶ'].filter(Boolean)));   // 専用の画面には①が無いので、丸数字を付けない
 				/* 取り込みの途中は、何を読むかと静止画・動画を変えられない（今の画面と同じ） */
 				const soloBusy = [window.UmaSkillResult, window.UmaFactorSelectPanel].some((a) => a && a.busy());
 				kit.keyed(pick, JSON.stringify([what, video, b.busy, soloBusy]), () => pick.append(
