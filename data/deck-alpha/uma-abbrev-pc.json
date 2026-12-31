@@ -1,7 +1,7 @@
 {
 	"dataVersion": "2027-01-01a",
 	"category": "deckCostumeAbbrevPc",
-	"trainingVersion": "2027-01-01b",
+	"trainingVersion": "2027-01-01c",
 	"maxLength": 6,
 	"note": "新しい PC版の Deck の表の上に出す、衣装ごとの略称（6文字まで）。scripts/build-deck-abbrev.mjs --pc が作る（手で直さない）。今の画面の略称は uma-abbrev.json。",
 	"entries": [
