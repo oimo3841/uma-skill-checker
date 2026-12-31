@@ -36,6 +36,7 @@ const flat = (k) => entry[k].replace(`page: '${k}'`, "page: ''");
 check(flat('special') === flat('exam') && flat('special') === flat('deck'), '入口の文が3ページで同じ（page のほか）');
 check(['off', 'opt-in', 'on'].includes(mode.special) && mode.special === mode.exam && mode.special === mode.deck, '切り替えの値が3ページで同じ', mode);
 check(['off', 'opt-in', 'on'].includes(spMode.special) && spMode.special === spMode.exam && spMode.special === spMode.deck, 'スマホ版の切り替えの値が3ページで同じ', spMode);
+check(mode.special === 'off' || !/^\t\tdraft: true,/m.test(read('js/announce.js')), '入口を開けるとき、お知らせの文が仮のまま（draft）になっていない');
 const csp = /script-src ([^;]+);/.exec(html.deck)[1];
 check(csp.includes("'sha256-" + crypto.createHash('sha256').update(entry.deck, 'utf8').digest('base64') + "'"), 'Deck の CSP の sha256 が入口の文と一致', csp);
 const skip = (/data-next="([^"]+)" data-pc-skip="([^"]+)"/.exec(html.deck) || []);

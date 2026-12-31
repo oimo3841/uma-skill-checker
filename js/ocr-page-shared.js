@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-31d';
+const OCR_PAGE_SHARED_JS_VERSION = '2026-12-31e';
 
 /* ============================================================
  * 画面の土台
@@ -557,6 +557,18 @@ function hasSeenVideoNotice() {
 function markVideoNoticeSeen() {
 	if (hasSeenVideoNotice()) return;
 	writeStored(VIDEO_NOTICE_STORAGE_KEY, UmaAnnounce.VIDEO[PAGE_KEY].id);
+}
+
+// PC の新しい画面のお知らせ。2つのツールで同じ印を使う
+const NEWUI_NOTICE_STORAGE_KEY = 'uma-newui-notice';
+
+function hasSeenNewuiNotice() {
+	return readStored(NEWUI_NOTICE_STORAGE_KEY) === UmaAnnounce.NEWUI.id;
+}
+
+function markNewuiNoticeSeen() {
+	if (hasSeenNewuiNotice()) return;
+	writeStored(NEWUI_NOTICE_STORAGE_KEY, UmaAnnounce.NEWUI.id);
 }
 
 function noticeSeen(kind) { return NOTICE_KINDS[kind].seen(); }

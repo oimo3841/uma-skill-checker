@@ -157,12 +157,12 @@
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-12-29a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2026-12-27b"></script>
+	<script src="js/announce.js?v=2026-12-31a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
 	<script src="js/update-log.js?v=2026-12-31d"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-31d"></script>
+	<script src="js/ocr-page-shared.js?v=2026-12-31e"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -1592,6 +1592,9 @@
 				<i data-lucide="x" class="w-4 h-4"></i>
 			</button>
 			<div class="notice-body">
+
+				<!-- PC の新しい画面のお知らせ。文面は js/announce.js の NEWUI が持つ。openUiNotice('newui') が中身を作る -->
+				<div id="ui-notice-body-newui" hidden></div>
 
 				<!-- 「因子選択」の取り込みのお知らせ。文面・画像は js/announce.js の FSEL.exam が持つ。openUiNotice('fsel') が中身を作る -->
 				<div id="ui-notice-body-fsel" hidden></div>
@@ -9332,7 +9335,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				console.error('[UmaExam OCR] UIの初期化に失敗しました', e);
 			}
 			/* 告知は「お知らせの履歴」（js/announce.js の history。このツールの新しい3件）を1件ずつ出す。
-			   履歴の3件に、お知らせの日から30日目までの未読があれば、最新の1件で開く（日付は開くかどうかだけに使う＝js/announce.js の autoOpenKind）。
+			   履歴の3件に、お知らせの日から30日目までの未読があれば、その中のいちばん新しいもので開く（日付は開くかどうかだけに使う＝js/announce.js の autoOpenKind）。
 			   閉じると、このツールの告知はすべて既読になる（古い告知の既読の印も含む）。
 			   ?notice=force: 文面の確認用。既読でも最新の1件から開き、何も書かない。 */
 			const autoKind = UmaAnnounce.autoOpenKind('exam', noticeSeen);
@@ -9349,6 +9352,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		// 種類ごとの、本文の要素・読み上げの見出し・既読の読み書き
 		const NOTICE_KINDS = {
 			edition: { body: 'ui-notice-body-edition', title: () => UmaAnnounce.TITLE_ID, seen: hasSeenEditionNotice, mark: markEditionNoticeSeen },
+			newui: { body: 'ui-notice-body-newui', title: () => UmaAnnounce.NEWUI_TITLE_ID, seen: hasSeenNewuiNotice, mark: markNewuiNoticeSeen },
 			fsel: { body: 'ui-notice-body-fsel', title: () => UmaAnnounce.FSEL_TITLE_ID, seen: hasSeenFselNotice, mark: markFselNoticeSeen },
 			video: { body: 'ui-notice-body-video', title: () => UmaAnnounce.VIDEO_TITLE_ID, seen: hasSeenVideoNotice, mark: markVideoNoticeSeen },
 			scenario: { body: 'ui-notice-body-scenario', title: () => UmaAnnounce.SCENARIO_TITLE_ID, seen: hasSeenScenarioNotice, mark: markScenarioNoticeSeen },
@@ -9359,6 +9363,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			uiNoticeKind = NOTICE_KINDS[kind] ? kind : 'edition';
 			Object.keys(NOTICE_KINDS).forEach(k => { document.getElementById(NOTICE_KINDS[k].body).hidden = k !== uiNoticeKind; });
 			if (uiNoticeKind === 'edition') UmaAnnounce.fill(document.getElementById('ui-notice-body-edition'));
+			if (uiNoticeKind === 'newui') UmaAnnounce.fill(document.getElementById('ui-notice-body-newui'), UmaAnnounce.NEWUI, UmaAnnounce.NEWUI_TITLE_ID);
 			if (uiNoticeKind === 'fsel') UmaAnnounce.fill(document.getElementById('ui-notice-body-fsel'), UmaAnnounce.FSEL.exam, UmaAnnounce.FSEL_TITLE_ID);
 			if (uiNoticeKind === 'video') UmaAnnounce.fill(document.getElementById('ui-notice-body-video'), UmaAnnounce.VIDEO.exam, UmaAnnounce.VIDEO_TITLE_ID);
 			if (uiNoticeKind === 'scenario') UmaAnnounce.fillScenario(document.getElementById('ui-notice-body-scenario'), 'exam');
