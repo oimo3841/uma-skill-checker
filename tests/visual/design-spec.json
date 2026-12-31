@@ -72,7 +72,7 @@
     { "where": "exam.html", "selector": ".stitch-wire-mark・.cap-dot・.adv-opts-btn > span・.adv-opts-btn:focus-visible" },
     { "where": "card-event-input.html", "selector": ".cei-chip（錠剤形）" },
     { "where": "uma-skill-deck.html", "selector": "旧 Deck の効果タイプのドット・候補名チップ・.deck-cand-x・.star-tile.is-edited::after・コントロールエリアの .uma-pill" },
-    { "where": "js/uma-skill-deck-styles.js", "selector": "件数バッジ・.usd-tsearch-mark・.usd-opt input・.usd-evo-bang・.usd-gh-bang・.usd-roster-resdot・小窓の行の点・.usd-help-dot::after・.usd-palette-btn・.usd-icon" },
+    { "where": "js/uma-skill-deck-styles.js", "selector": "件数バッジ・.usd-tsearch-mark・.usd-opt input・.usd-evo-bang・.usd-gh-bang・.usd-roster-resdot・小窓の行の点・.usd-help-dot::after・.usd-palette-btn・.usd-icon・.usd-unsel-btn i（未選択の数の赤い丸）" },
     { "where": "js/uma-skill-deck-styles.js", "selector": ".usd-name-soon（実装前の印。T350 の画の錠剤形）" }
   ],
   "roundDeclCounts": { "css/shell.css": 5, "css/common.css": 2, "css/deck-alpha.css": 4, "special.html": 6, "exam.html": 4, "card-event-input.html": 1, "uma-skill-deck.html": 5, "js/uma-skill-deck-styles.js": 12 },

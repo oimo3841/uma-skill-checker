@@ -11,7 +11,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2027-01-01b';
+	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2027-01-01i';
 
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
@@ -1156,8 +1156,12 @@
 		'  background: var(--evo-btn-bg); color: var(--evo-text); font: inherit; line-height: 1; white-space: nowrap; cursor: pointer; }',
 		'.usd-evo-btn::before { content: ""; position: absolute; left: -2px; right: -2px; top: -10px; bottom: -10px; }',
 		'.usd-evo-btn b { font-size: 14px; font-weight: 700; }',
-		'.usd-unsel-btn { position: relative; height: 28px; margin-left: 6px; padding: 0 8px; border: 1px solid var(--uma-text-heading); background: var(--uma-surface, transparent); color: var(--uma-text-heading); font-size: 13px; font-weight: 700; white-space: nowrap; }',
-		'.usd-unsel-btn::before { content: ""; position: absolute; inset: -8px 0; }',
+		'.usd-unsel-btn { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }',
+		'.usd-unsel-btn i { box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: #c62828; color: #fff; font: 900 11px/16px sans-serif; }',
+		'.usd-unsel-btn:focus-visible { outline: 2px solid var(--uma-focus-ring); outline-offset: 1px; }',
+		'.usd-unsel-btn::before { content: ""; position: absolute; inset: -8px -4px; }',
+		// 赤い丸がある間だけ左右の余白を詰めて、合計の段を1行に保つ
+		'@media (max-width: 720px) { .usd-roster-sumrow:has(.usd-unsel-btn) .usd-evo-wrap { gap: 2px; } .usd-roster-sumrow:has(.usd-unsel-btn) .usd-evo-btn { padding: 0 3px; } .usd-roster-sumrow:has(.usd-unsel-btn) .usd-roster-sumbtns { gap: 1px; } .usd-roster-sumrow:has(.usd-unsel-btn) .usd-roster-togglebtn { padding-inline: 1px; } }',
 		'.usd-unsel-who { display: flex; align-items: center; gap: 6px; margin: 14px 0 6px; font-weight: 700; font-size: 14px; color: var(--uma-text-heading); }',
 		'.usd-ev-panes.usd-unsel-list { display: block; }',
 		'.usd-use { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 12px 0 0; }',
