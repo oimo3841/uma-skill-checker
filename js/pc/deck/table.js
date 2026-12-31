@@ -80,7 +80,7 @@
 				const pm = col.kind === 'p' ? c.pm.get(id) : 0;
 				const pre = (pm === 1 ? '◎' : pm === 2 ? '○' : '') + (col.kind === 'm' ? col.role + ' ' : '');
 				const ck = col.kind === 'p' && K.checkReasons(col.p).length ? '<em class="ck" title="読み取り要確認">！</em>' : '';
-				return '<th class="who' + (fr ? ' fr' : '') + (six ? ' six' : '') + (sel ? ' on' : '') + '" title="' + esc(K.fullName(uma)) + (col.kind === 'p' ? ' ' + col.p.date : '') + '"><button type="button" data-col="' + x + '">' + (fr ? T.own({ owner: 'friend' }) : '') + ck + '<span' + lenCls(pre + K.shortName(uma)) + '>' + esc(pre + K.shortName(uma)) + '</span><em>' + colN[x] + (unreadCol(c, col) ? '<sup>＊</sup>' : '') + '</em></button></th>';
+				return '<th class="who' + (fr ? ' fr' : '') + (six ? ' six' : '') + (sel ? ' on' : '') + '" title="' + esc(K.fullName(uma)) + (col.kind === 'p' ? ' ' + col.p.date : '') + '"><button type="button" data-col="' + x + '">' + (fr ? T.own({ owner: 'friend' }) : '') + ck + '<span' + lenCls(pre + T.shortName(uma)) + '>' + esc(pre + T.shortName(uma)) + '</span><em>' + colN[x] + (unreadCol(c, col) ? '<sup>＊</sup>' : '') + '</em></button></th>';
 			};
 			const head = (first) => '<thead><tr><th class="n">' + (first ? rows.length + '種・' + (six ? '6人' : ps.length + '人') : 'スキル') + '</th>' +
 				pick.map((x) => '<th class="ab ' + x.k + '"><button type="button" data-ab="' + x.k + '" title="' + esc(K.fullName(x.col.p.uma)) + '">' + x.k + '</button></th>').join('') +
@@ -193,7 +193,7 @@
 			rows.forEach((s, r) => { if (!su.has(s.id) && !C().rowMaxOf(c, par, s.id)) { g.globalAlpha = .18; g.fillStyle = css('--color-short'); g.fillRect(0, headH + r * ch, nameW + cw * cols.length, ch); g.globalAlpha = 1; } g.fillStyle = ink; if (r % step === 0) g.fillText(s.name, 2, headH + r * ch + Math.max(ch, fs) / 2, nameW - 6); if (su.has(s.id)) { g.fillStyle = css('--color-accent'); g.fillRect(nameW, headH + r * ch, cw * cols.length, Math.max(1, ch - .6)); } });
 			cols.forEach((col, x) => {
 				const X = nameW + x * cw, uma = col.kind === 'p' ? col.p.uma : col.m.uma, fr = (col.kind === 'p' ? col.p.owner : col.m.owner) === 'friend';
-				g.save(); g.translate(X + cw / 2, headH - 4); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillStyle = ink; g.font = 'bold ' + Math.min(11, Math.max(5, cw - 2)) + 'px ' + family; g.fillText(T.K.shortName(uma) + (unreadCol(c, col) ? '＊' : ''), 0, 0, headH - 6); g.restore();
+				g.save(); g.translate(X + cw / 2, headH - 4); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillStyle = ink; g.font = 'bold ' + Math.min(11, Math.max(5, cw - 2)) + 'px ' + family; g.fillText(T.shortName(uma) + (unreadCol(c, col) ? '＊' : ''), 0, 0, headH - 6); g.restore();
 				if (fr) shake(g, css, X + cw / 2, Math.min(14, cw));
 				rows.forEach((s, r) => {
 					const [lv, unk, , , num] = cellInfo(c, col, s.id);

@@ -5,7 +5,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_DATA_VERSION = '2026-12-31a';
+	const DECK_ALPHA_DATA_VERSION = '2026-12-30b';
 	const me = document.currentScript;
 	const next = ((me && me.dataset.next) || '').split(/\s+/).filter(Boolean);
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });

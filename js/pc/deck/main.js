@@ -13,6 +13,10 @@
 	const chain = (fn, msg) => { const p = T.q.then(fn).then(() => { T.bridge.saved(); return true; }, () => { T.toast(msg || '保存できませんでした', 'warn'); return false; }); T.q = p; return p; };
 	// 別のタブの書き込みを消さないように、書く直前に保存を読み直して、変えた分だけを重ねる
 	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+	/* 表の上の略称は、新しい PC版だけの表（6文字まで）。今の画面は data/deck-alpha/uma-abbrev.json（5文字まで）のまま。読めないときは今の画面の略称 */
+	let abbr = new Map();
+	const loadAbbr = async () => { try { abbr = new Map((await (await fetch(UmaPc.url('data/deck-alpha/uma-abbrev-pc.json'))).json()).entries.map((e) => [e.id, e.abbr])); } catch (e) { console.warn(e); } };
+	T.shortName = (uma) => abbr.get(uma) || T.K.shortName(uma);
 	const fresh = async () => T.K.assemble(await T.K.store.load());
 	T.saveSettings = () => {
 		const now = Object.assign({}, T.c.settings), base = T.base || {};
@@ -384,6 +388,7 @@
 			const A = actions();
 			wire(ctx.top, A); wire(ctx.body, A);
 			sh.onKey((e) => { if (sh.current() !== 'deck' || e.key !== 'Escape') return false; const d = ctx.body.querySelector('.d-dd[open]'); if (d) { d.open = false; return true; } return false; });
+			await loadAbbr();
 			await load(true);
 			T.ready = true;
 			T.render();

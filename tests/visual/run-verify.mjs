@@ -891,9 +891,9 @@ if (warnings.length > 0) {
 	console.log('\n=== 警告（検査は落とさないが、放置しないこと。' + warnings.length + '件） ===');
 	warnings.forEach((w) => console.log('  ・' + w));
 }
-console.log('\n=== 16. 衣装の略称（data/deck-alpha/uma-abbrev.json） ===');
+console.log('\n=== 16. 新しい PC版の衣装の略称（data/deck-alpha/uma-abbrev-pc.json） ===');
 {
-	const ab = JSON.parse(read('data/deck-alpha/uma-abbrev.json')).entries;
+	const ab = JSON.parse(read('data/deck-alpha/uma-abbrev-pc.json')).entries;
 	const ids = new Set(ab.map((e) => e.id));
 	const lack = JSON.parse(read('data/training-umamusume.json')).entries.filter((u) => !ids.has(u.id)).map((u) => u.id);
 	check(lack.length === 0, '全衣装に略称がある', lack.length ? lack : undefined);

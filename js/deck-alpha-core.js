@@ -23,7 +23,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2026-12-31a';
+	const DECK_ALPHA_CORE_VERSION = '2026-12-30c';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;
@@ -73,9 +73,9 @@
 	function costume(id) { return COS.get(id) || null; }
 	function fullName(uma) { const c = costume(uma); return c ? '［' + c.title + '］' + c.chara : '（衣装が未定）'; }
 	function charaName(uma) { const c = costume(uma); return c ? c.chara : '？'; }
-	/** 縮小の列の名前: 衣装ごとの略称（6文字まで。data/deck-alpha/uma-abbrev.json）。無い衣装はキャラ名の頭6文字 */
+	/** 縮小の列の名前: 衣装ごとの略称（5文字まで。data/deck-alpha/uma-abbrev.json）。無い衣装はキャラ名の頭5文字 */
 	const ABBR = new Map((D.abbrev || []).map((e) => [e.id, e.abbr]));
-	function shortName(uma) { const c = costume(uma); return c ? ABBR.get(uma) || Array.from(c.chara).slice(0, 6).join('') : '？'; }
+	function shortName(uma) { const c = costume(uma); return c ? ABBR.get(uma) || Array.from(c.chara).slice(0, 5).join('') : '？'; }
 	function uniqName(uma) { const c = costume(uma); return c ? c.uniq[c.uniq.length - 1] : ''; }
 	function starText(v) { return v == null ? '—' : v < 0 ? '★?' : '★' + v; }
 	function blueText(b) { return b ? BLUE[b[0]] + starText(b[1]) : '—'; }
