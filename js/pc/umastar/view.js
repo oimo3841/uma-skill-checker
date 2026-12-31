@@ -239,7 +239,7 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 					const pi = ph && !g.fac ? g.phase : -1, title = `<header class="u-phasehead ${pi === 3 ? 'any' : ph && !g.fac ? '' : 'z'}"${pi >= 0 && pi < 3 ? ` data-phase="${pi}"` : ''}>${g.no !== undefined ? V.badge(T, g.no) : ''}<b><i>${esc(g.n)}</i></b><span class="sp"></span><span class="v">${fmt(g.pt)}<small> Pt</small></span><span class="kk">${g.cnt}種</span></header>`;
 					const always = pi === 3 ? g.rows.find((x) => x.cat === '常時') : null, same = always && always.n === [...g.r.filter((x) => !x.off && !x.child), ...g.f].filter((x) => x.ef[0] === 'passive').length;
 					const sub = g.k === 'fac' ? `<div class="chead fhead" data-key="fac">${title}${g.f.length ? `<div class="flegend">${V.FROM.map((x) => `<span>${V.from(x[0])}${x[1]}</span>`).join('')}</div>` : ''}${effCounts(g)}</div>` : ph ? `<div class="chead" data-key="${g.k}">${title}${pi < 3 ? V.course.slice(course, bounds[pi], bounds[pi + 1], cww, pi) : `<div class="anycs">${V.course.slice(course, 0, dist, cww, 3)}</div>`}${effCounts(g, same ? 'passive' : '')}</div>` : title + effCounts(g);
-					return `<section class="gp${g.k === 'fac' ? ' gz-f' + (g.fac ? ' gath' : '') : S.view === 'source' ? ' gz-r' : ''}${g.no !== undefined && g.k !== 'fac' ? ` by k${typeOf(T, g.no)}` : ''}"${pi >= 0 && pi < 3 ? ` data-ph="${pi}"` : ''}>${sub}<div class="rs">${parts.map((p) => `<div class="rc">${zoned(p, fw, pi >= 0 && pi < 3, g.k === 'fac')}</div>`).join('')}</div>${g.fac ? '<i class="ring"></i>' : ''}</section>`;
+					return `<section class="gp${g.k === 'fac' ? ' gz-f' + (g.fac ? ' gath' : '') : S.view === 'source' ? ' gz-r' : ''}${g.no !== undefined && g.k !== 'fac' ? ` by k${typeOf(T, g.no)}` : ''}"${pi >= 0 && pi < 3 ? ` data-ph="${pi}"` : ''}>${sub}<div class="rs">${parts.map((p) => `<div class="rc">${zoned(p, fw, pi >= 0 && pi < 3, g.k === 'fac')}</div>`).join('')}</div></section>`;
 				}).join('')}${ci === nci ? nc : ''}</div>`;
 			}).join('')}</div>`;
 			return el.scrollHeight - el.clientHeight;
@@ -262,7 +262,7 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 		}
 		View.board = function () {
 			const el = T.$('#us-board'), S = T.S, keep = el.scrollTop;
-			if (!S.uma && !S.cards.some(Boolean) && !S.plan.length) { el.innerHTML = '<div class="u-empty"><span>育成ウマ娘とサポカを選ぶと、スキルが出ます。</span><button type="button" class="u-btn p" data-a="uma">育成ウマ娘を選ぶ</button></div>'; return; }
+			if (!S.uma && !S.cards.some(Boolean) && !S.plan.length) { el.innerHTML = '<div class="u-empty"><span>育成ウマ娘とサポカを選ぶと、スキルが出ます。</span><button type="button" class="u-btn p" data-a="uma">育成ウマ娘を選ぶ</button></div>'; View.ring(); return; }
 			el.classList.remove('dense');
 			T.body.style.removeProperty('--board-col-min-w');
 			// 同じ条件で前に決まった列の幅があれば、はじめからそれで描く（集める・戻すを速くする）
@@ -321,18 +321,54 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 		View.gather = function (on) { if (V.gather !== on) View.move(on); };
 		/** 集める形があるか。「入手元」はもともと1か所にまとまっていて、因子周回が空なら動く行が無い */
 		View.canGather = () => T.S.view !== 'source' && T.D.fr.length > 0;
-		/* 集めているあいだの枠。離れると薄くなり、消えたら元の並びに戻る。描き直しても、残りの長さから続ける */
-		let ringAn = null;
+		/* 因子周回の行と、集めた欄をつなぐ枠。乗せているあいだは行のまわりに線が伸び（T.charge）、集まると欄まで広がり、離れると薄くなって消える（T.leaving）。
+		   どれも始めた時刻から数えるので、途中で描き直しても続きから進む */
+		const HOLD = 150, GONE = 200, path = (d) => `<path pathLength="1" d="${d}"/>`;
+		let ringAn = null, raf = 0, grown = 0, geo = null;
+		/** 行（r）と集めた欄（c）の場所。画面の左上から数える */
+		const ringAt = () => {
+			const b = T.$('.lr2').getBoundingClientRect(), g = V.gather && T.$('#us-board .gath'), r = { l: b.left + 3, t: b.top + 1, r: b.right - 6, b: b.bottom - 2 };
+			if (!g) return { r: r, c: null };
+			const q = g.getBoundingClientRect(), c = { l: q.left - 4, r: q.right + 4, b: Math.max(r.b, q.bottom + 4) };
+			if (Math.abs(r.r - c.r) < 48) c.r = r.r;   // 少しのずれは、行の右端にそろえて段を作らない
+			return { r: r, c: c };
+		};
+		/** その場所が、枠の内側の、行と集めた欄のあいだか */
+		View.inRing = (x, y) => { const g = V.gather && geo && geo.c ? geo : null; return !!g && x >= g.c.l && x <= g.c.r && y >= g.r.b && y <= g.c.b; };
 		View.ring = function () {
-			const r = T.$('#us-board .ring'), t = T.leaving;
+			const el = T.$('#us-ring'), t = T.leaving;
+			cancelAnimationFrame(raf);
 			if (ringAn) { ringAn.cancel(); ringAn = null; }
-			if (!r || !t || !r.animate) return;
-			ringAn = r.animate([{ opacity: 1 }, { opacity: 0 }], { duration: t.ms, delay: t.at - performance.now(), fill: 'both', easing: calm() ? 'steps(4,end)' : 'linear' });
+			if (!el) return;
+			geo = V.gather || T.charge ? ringAt() : null;
+			if (!geo || (V.gather && !geo.c)) { geo = null; el.innerHTML = ''; return; }
+			// 盤の下の端で切る（盤をスクロールしても、下の親の段にかからない）
+			const o = el.getBoundingClientRect(), { r, c } = geo;
+			el.style.height = Math.max(0, T.$('#us-board').getBoundingClientRect().bottom - o.top) + 'px';
+			const X = (v) => (v - o.left).toFixed(1), Y = (v) => (v - o.top).toFixed(1), row = `M${X(r.l)} ${Y(r.t)}H${X(r.r)}`, soft = !calm();
+			const step = () => {
+				const now = performance.now();
+				if (V.gather) {
+					const k = soft ? Math.min(1, (now - grown) / MS) : 1, y = r.b + (c.b - r.b) * (1 - Math.pow(1 - k, 3));
+					el.innerHTML = path(`${row}${c.r < r.r ? `V${Y(r.b)}H${X(c.r)}` : ''}V${Y(y)}H${X(c.l)}V${Y(r.b)}H${X(r.l)}Z`);
+					if (k < 1) raf = requestAnimationFrame(step);
+					return;
+				}
+				const ch = T.charge, k = ch && Math.max(0, Math.min(1, ((ch.gone || now) - ch.at - HOLD) / (ch.ms - HOLD))), a = ch && ch.gone ? 1 - (now - ch.gone) / GONE : 1;
+				if (!ch || a <= 0) { T.charge = null; el.innerHTML = ''; return; }
+				const m = Y((r.t + r.b) / 2);
+				el.innerHTML = !k ? '' : soft ? [r.t, r.b].map((y) => path(`M${X(r.l)} ${m}V${Y(y)}H${X(r.r)}V${m}`)).join('') : path(`${row}V${Y(r.b)}H${X(r.l)}Z`);
+				[...el.children].forEach((p) => { if (soft) { p.style.strokeDasharray = '1 1'; p.style.strokeDashoffset = 1 - k; } p.style.opacity = a * (soft ? 1 : Math.floor(k * 3 + .001) / 3); });
+				raf = requestAnimationFrame(step);
+			};
+			step();
+			if (V.gather && t && el.animate) ringAn = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: t.ms, delay: t.at - performance.now(), fill: 'both', easing: calm() ? 'steps(4,end)' : 'linear' });
 		};
 		/** on … 因子周回を集めた形か。draw … 盤のほかに描き直すもの */
 		View.move = function (on, draw) {
 			const turn = V.gather !== on, el = T.$('#us-board'), was = spots(), f = T.root.activeElement, fr = f && el.contains(f) && f.closest('[data-key]'), fk = fr && [fr.dataset.key, f.dataset.a];
 			V.gather = on;
+			if (turn) grown = on ? performance.now() : 0;
 			if (draw) draw();
 			View.board();
 			if (fk) { const n = T.$(`#us-board [data-key="${CSS.escape(fk[0])}"] [data-a="${fk[1]}"]`); if (n) n.focus({ preventScroll: true }); }

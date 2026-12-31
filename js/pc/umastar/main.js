@@ -189,8 +189,8 @@
 	}
 	/* ---- 因子周回の欄にカーソルを合わせると、因子周回のスキルを右に集める ---- */
 	function gatherWire(root) {
-		const OPEN = 220, STAY = 900;
-		let tOpen = 0, tClose = 0, near = 0, on = false, key = false;
+		const OPEN = 1000, STAY = 900;
+		let tOpen = 0, tClose = 0, near = 0, on = false, key = false, pressed = false;
 		const card = (e) => { const b = e && e.closest('.lr2 .fc2:not(.e)'); return b ? +b.dataset.v : null; };
 		/** そのカードから得る行だけを目立たせる。1つも無いカードでは何も変えない */
 		const focus = (i) => {
@@ -198,26 +198,30 @@
 			if (n !== (T.fset || null)) { T.fset = n; T.View.light(); }
 		};
 		const stay = () => { clearTimeout(tClose); tClose = 0; if (T.leaving) { T.leaving = null; T.View.ring(); } };
-		const set = (v, i) => { clearTimeout(tOpen); tOpen = 0; stay(); on = T.gOn = v; T.View.gather((v || T.pin()) && T.View.canGather()); focus(v ? i : null); };
+		/** 集まるまで待っているあいだの予告の枠。集まる前に離れるか、行の中を押すと、線が消えてやめる */
+		const wait = () => { T.charge = { at: performance.now(), ms: OPEN }; tOpen = setTimeout(() => { tOpen = 0; const n = T.root.querySelector('.lr2 .fc2:hover'); set(true, card(n)); }, OPEN); T.View.ring(); };
+		const drop = () => { clearTimeout(tOpen); tOpen = 0; if (T.charge && !T.charge.gone) { T.charge.gone = performance.now(); T.View.ring(); } };
+		const set = (v, i) => { clearTimeout(tOpen); tOpen = 0; T.charge = null; stay(); on = T.gOn = v; T.View.gather((v || T.pin()) && T.View.canGather()); focus(v ? i : null); };
 		/** 離れた：枠が薄くなり、消えたら戻す。欄が開いていて集めたままにするときは、枠もそのまま */
 		const late = () => {
 			if (tClose) return;
 			tClose = setTimeout(() => { tClose = 0; T.leaving = null; if (!key) set(false); }, STAY);
 			if (V().gather && !T.pin()) { T.leaving = { at: performance.now(), ms: STAY }; T.View.ring(); }
 		};
-		const zone = (n) => (!n || !n.closest ? '' : n.closest('.lr2') ? 'lane' : n.closest('#us-board .gath') ? 'block' : '');
+		const zone = (n, e) => (!n || !n.closest ? '' : n.closest('.lr2') ? 'lane' : n.closest('#us-board .gath') || (e && n.closest('#us-lu,.u-mid') && !n.closest('#us-pan') && T.View.inRing(e.clientX, e.clientY)) ? 'block' : '');
 		root.addEventListener('pointermove', (e) => {
 			if (e.pointerType === 'touch' || !T.S) return;
-			const z = zone(e.target);
+			const z = zone(e.target, e);
+			if (z !== 'lane') pressed = false;
 			// 集める形が無い並びでは、カードの行を目立たせるだけ。並びは動かさない
-			if (!T.View.canGather()) { clearTimeout(tOpen); tOpen = 0; stay(); on = T.gOn = false; focus(z === 'lane' ? card(e.target) : null); return; }
+			if (!T.View.canGather()) { drop(); stay(); on = T.gOn = false; focus(z === 'lane' ? card(e.target) : null); return; }
 			if (z) {
 				stay(); near = 1e9;
-				if (on || V().gather) { on = T.gOn = true; focus(z === 'lane' ? card(e.target) : null); }
-				else if (z === 'lane' && !tOpen) tOpen = setTimeout(() => { tOpen = 0; const n = T.root.querySelector('.lr2 .fc2:hover'); set(true, card(n)); }, OPEN);
+				if (on || V().gather) { clearTimeout(tOpen); tOpen = 0; T.charge = null; on = T.gOn = true; focus(z === 'lane' ? card(e.target) : null); }
+				else if (z === 'lane' && !tOpen && !pressed) wait();
 				return;
 			}
-			clearTimeout(tOpen); tOpen = 0;
+			drop();
 			if (!on || key) return;
 			focus(null);
 			// まとめた並びへ近づいているあいだは、戻さない
@@ -225,14 +229,15 @@
 			if (d < near - 1) { near = d; stay(); }
 			late();
 		});
-		root.addEventListener('pointerleave', () => { clearTimeout(tOpen); tOpen = 0; focus(null); if (on && !key) late(); });
+		root.addEventListener('pointerleave', () => { pressed = false; drop(); focus(null); if (on && !key) late(); });
 		root.addEventListener('focusin', (e) => {
 			if (!T.S) return;
 			const z = zone(e.target);
 			if (z && e.target.matches(':focus-visible') && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { key = true; set(true, card(e.target)); }
 			else if (key) { key = false; focus(null); late(); }
 		});
-		root.addEventListener('pointerdown', () => { key = false; }, true);
+		root.addEventListener('pointerdown', (e) => { key = false; if (T.S && zone(e.target) === 'lane' && !V().gather) { pressed = true; drop(); } }, true);
+		T.body.addEventListener('scroll', (e) => { if (e.target.id === 'us-board' && V().gather) T.View.ring(); }, true);
 	}
 	function hover(body) {
 		let on = null;
@@ -256,7 +261,7 @@
 			ctx.top.classList.add('us');
 			ctx.body.classList.add('us');
 			ctx.body.dataset.uma = W.LOOK.uma;
-			ctx.body.innerHTML = '<div class="u-ptbar" id="us-pt"></div><div class="u-lineup" id="us-lu"></div><div class="u-mid"><div class="u-board" id="us-board"></div><div class="us-pan" id="us-pan"></div></div><div class="u-shelf" id="us-sh"></div><div id="us-imp"></div><div id="us-ov"></div>';
+			ctx.body.innerHTML = '<div class="u-ptbar" id="us-pt"></div><div class="u-lineup" id="us-lu"></div><div class="u-mid"><div class="u-board" id="us-board"></div><div class="us-pan" id="us-pan"></div></div><div class="u-shelf" id="us-sh"></div><svg data-chart id="us-ring" aria-hidden="true"></svg><div id="us-imp"></div><div id="us-ov"></div>';
 			await Promise.allSettled([core.loadTrainingSources(), core.loadScenarioEvents(), core.loadUpcomingRaces(), core.loadSkillEffectLevels(), X.loadSkillPtData(), X.loadSkillDescriptions(), X.loadSkillEvolutions(), X.loadRecommendedSkills(), X.loadNonSupportSkills(), X.loadExtraCatalog(), W.course.load()]);
 			const src = core.getTrainingSources(), solo = new Map();
 			T.M = W.makeModel(core);
