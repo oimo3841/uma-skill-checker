@@ -62,7 +62,13 @@ export async function gatherChecks(page, check, shot = async () => {}) {
 	check(s0.marks >= s0.f - 1 && s0.f > 0, '「入手元」では、由来の印が初めから出ている', { marks: s0.marks, f: s0.f });
 	check(!s1.on && s1.at === s0.at && s2.at === s0.at && an === 0 && s1.ring === null, '「入手元」では、合わせても離れても、何も動かない', { an, on: s1.on });
 	check(s1.hit > 0 && s2.hit === 0 && !s2.dim, '「入手元」でも、サポカに合わせるとそのカードのスキルだけが目立つ', { hit: s1.hit });
-	await view('phase');
+	/* 効果ごとの数は、どの並べ方・幅でも切れない（切れると、その効果が無いように見える） */
+	const size = page.viewportSize(), cut = [];
+	for (const w of [1200, size.width]) {
+		await page.setViewportSize({ width: w, height: size.height }); await rest(700);
+		for (const v of ['source', 'effect', 'phase']) { await view(v); cut.push(...await page.evaluate((t) => [...UmaPc.shell.root.querySelectorAll('#us-board .efc')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => t + ' ' + e.textContent), w + v)); }
+	}
+	check(!cut.length, '効果ごとの数は、どの並べ方・幅でも切れない', cut);
 
 	/* ---- コース位置・常時 ---- */
 	const any = await page.evaluate(() => { const L = [...UmaPc.shell.root.querySelectorAll('#us-board .u-subhead.loc')]; return { heads: L.map((e) => e.dataset.cat), signs: L.filter((e) => e.dataset.cat !== 'その他').every((e) => e.querySelector('.gsign')), band: UmaPc.shell.root.querySelectorAll('#us-board .anycs svg.cs').length, old: UmaPc.shell.root.querySelectorAll('.anyband').length }; });
