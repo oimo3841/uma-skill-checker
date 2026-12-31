@@ -165,9 +165,10 @@
 		/* 全体の画にも、表と同じ握手の絵を描く（色は tokens.css の --friend-*） */
 		let shakePaths = null;
 		function shake(g, css, cx, size) {
-			if (!shakePaths) shakePaths = [...UmaPc.icon('shake').matchAll(/<path ([^>]*)\/>/g)].map((m) => ({ fill: (/fill:var\((--[\w-]+)\)/.exec(m[1]) || [])[1], d: new Path2D(/ d="([^"]+)"/.exec(' ' + m[1])[1]) }));
-			g.save(); g.translate(cx - size / 2, 1); g.scale(size / 24, size / 24); g.lineWidth = 1.25; g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = css('--friend-line');
-			shakePaths.forEach((p) => { if (p.fill) { g.fillStyle = css(p.fill); g.fill(p.d); } g.stroke(p.d); });
+			const v = (s, k) => (new RegExp(k + ':var\\((--[\\w-]+)\\)').exec(s) || [])[1];
+			if (!shakePaths) shakePaths = [...UmaPc.icon('shake').matchAll(/<path ([^>]*)\/>/g)].map((m) => ({ fill: v(m[1], 'fill'), line: v(m[1], 'stroke'), w: +/stroke-width="([\d.]+)"/.exec(m[1])[1], d: new Path2D(/ d="([^"]+)"/.exec(m[1])[1]) }));
+			g.save(); g.translate(cx - size / 2, -1); g.scale(size / 24, size / 24); g.lineJoin = 'round'; g.lineCap = 'round';
+			shakePaths.forEach((p) => { if (p.fill) { g.fillStyle = css(p.fill); g.fill(p.d); } g.strokeStyle = css(p.line); g.lineWidth = p.w; g.stroke(p.d); });
 			g.restore();
 		}
 
@@ -193,8 +194,8 @@
 			rows.forEach((s, r) => { if (!su.has(s.id) && !C().rowMaxOf(c, par, s.id)) { g.globalAlpha = .18; g.fillStyle = css('--color-short'); g.fillRect(0, headH + r * ch, nameW + cw * cols.length, ch); g.globalAlpha = 1; } g.fillStyle = ink; if (r % step === 0) g.fillText(s.name, 2, headH + r * ch + Math.max(ch, fs) / 2, nameW - 6); if (su.has(s.id)) { g.fillStyle = css('--color-accent'); g.fillRect(nameW, headH + r * ch, cw * cols.length, Math.max(1, ch - .6)); } });
 			cols.forEach((col, x) => {
 				const X = nameW + x * cw, uma = col.kind === 'p' ? col.p.uma : col.m.uma, fr = (col.kind === 'p' ? col.p.owner : col.m.owner) === 'friend';
-				g.save(); g.translate(X + cw / 2, headH - 4); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillStyle = ink; g.font = 'bold ' + Math.min(11, Math.max(5, cw - 2)) + 'px ' + family; g.fillText(T.shortName(uma) + (unreadCol(c, col) ? '＊' : ''), 0, 0, headH - 6); g.restore();
-				if (fr) shake(g, css, X + cw / 2, Math.min(14, cw));
+				g.save(); g.translate(X + cw / 2, headH - 4); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillStyle = ink; g.font = 'bold ' + Math.min(11, Math.max(5, cw - 2)) + 'px ' + family; g.fillText(T.shortName(uma) + (unreadCol(c, col) ? '＊' : ''), 0, 0, headH - (fr ? 20 : 6)); g.restore();
+				if (fr) shake(g, css, X + cw / 2, Math.min(18, cw));
 				rows.forEach((s, r) => {
 					const [lv, unk, , , num] = cellInfo(c, col, s.id);
 					const y = headH + r * ch;

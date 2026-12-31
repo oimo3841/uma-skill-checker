@@ -903,8 +903,8 @@
 .us .pk-s .lim.ng{border-color:var(--color-short);color:var(--color-short);text-decoration:line-through}
 
 /* ===== フレンド ===== */
-.us .own.fr{background:none;border-radius:0;width:18px;height:18px}
-.us .own.fr svg{width:100%;height:100%;display:block}
+.us .own.fr{background:none;border-radius:0;width:20px;height:18px}
+.us .own.fr svg{width:20px;height:20px;flex:none;display:block}
 .us .frsw{height:22px;padding:0 5px;gap:4px;flex:none}
 .us .u-parent .nn{min-height:18px}
 
@@ -961,9 +961,9 @@
 .us.side-l .u-panel{border-left:0;border-right:2px solid var(--zl)}
 .us.side-l .u-panel.tk{border-right:4px solid var(--tl)}
 .us.side-l .u-lineup[data-src=r] .lr1:after,.us.side-l .u-lineup[data-src=f] .lr2:after,.us.side-l .u-lineup[data-src=r]:after{right:auto;left:0}
-/* 集めているあいだの枠。行の場所は変えずに外側へ引き、離れると薄くなる */
-.us .gath{position:relative}
-.us .ring{position:absolute;inset:-4px;border:2px solid var(--zl);pointer-events:none;z-index:7}
+/* 因子周回の行と集めた欄をつなぐ枠（形は view.js の View.ring） */
+#us-ring{position:absolute;left:0;top:0;width:100%;height:0;overflow:hidden;pointer-events:none;z-index:7}
+#us-ring path{fill:none;stroke:var(--zone-factor-line);stroke-width:2}
 
 /* ===== 見出しと縦の線（PC版だけ） ===== 1つのまとまりに色は1つ（--hl）。縦の線は、どの列も見出しの上から最後の行まで、同じ太さ・同じ位置に引く。
    入手元＝上のカードの種類の色／段階＝段階の色／因子周回＝紫／ほかの分け方＝字と同じ色 */

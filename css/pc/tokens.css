@@ -1060,10 +1060,10 @@
 	--tm-option-ink:#1f1c18;
 	--ui-chip-ink:#17472b;
 	/* 見せ方を弱める色と名札（css/pc/umastar.css が使う） */
-	--friend-line:#6b3f22; /* フレンドの印（握手）の線・2つの手・そで。暗い画面でも同じ */
-	--friend-hand-1:#c98d5c;
-	--friend-hand-2:#f0c394;
-	--friend-cuff:#ffffff;
+	--friend-line:#a1286a; /* フレンドの印（握手）の線・左の手・右の手・外の白いふち。暗い画面でも同じ */
+	--friend-hand-1:#ffffff;
+	--friend-hand-2:#f58ab5;
+	--friend-rim:#ffffff;
 	--uma-tag-black:#1f1c18; /* 育成ウマ娘の名札：黒 */
 	--uma-tag-black-ink:#ffffff;
 	--uma-tag-navy:#15203b; /* 育成ウマ娘の名札：黒に近い紺 */
@@ -1191,10 +1191,10 @@
 }
 /* Deck：藤紫（UmaStar の因子周回と同じ系統）。Deck の色は全部この2つのかたまりと上の一覧から取る */
 .pc[data-tool="deck"] {
-	--friend-line:#6b3f22; /* フレンドの印（握手）の線・2つの手・そで。暗い画面でも同じ */
-	--friend-hand-1:#c98d5c;
-	--friend-hand-2:#f0c394;
-	--friend-cuff:#ffffff;
+	--friend-line:#a1286a; /* フレンドの印（握手）の線・左の手・右の手・外の白いふち。暗い画面でも同じ */
+	--friend-hand-1:#ffffff;
+	--friend-hand-2:#f58ab5;
+	--friend-rim:#ffffff;
 	--phase-soft-0:#c0dcee; /* 段階の見出しの淡い地：序盤 */
 	--phase-soft-1:#c4eacb; /* 段階の見出しの淡い地：中盤 */
 	--phase-soft-2:#f6d7b4; /* 段階の見出しの淡い地：終盤 */
