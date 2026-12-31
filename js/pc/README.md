@@ -86,7 +86,7 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
   | 知らせ | `--ui-toast-bg`・`--ui-toast-ink`（`.u-toast` は済み） |
   | 段階の見出し（序盤0・中盤1・終盤2・最終盤3） | 地 `--phase-head-0`・字 `--phase-head-ink-0`・線 `--phase-head-line-0`。中の字と数は全部、見出しの字の色を継ぐ |
   | 「段階を問わない」の見出し | 地 `--phase-head-any`・字 `--phase-head-any-ink`・線 `--phase-head-any-line` |
-  | UmaStar の PC版の、行のまとまりの見出しと縦の線 | 線 `--hl`・地 `--hb`（`umastar.css` の `.gp`）。入手元はカードの種類の色、段階は段階の色、因子周回は紫、ほかは字の色。地はカードと同じ白で、色は縦の線だけ。因子周回だけは地に紫を `--head-fill` だけ混ぜる |
+  | UmaStar の PC版の、行のまとまりの見出しと縦の線 | 線 `--hl`（`umastar.css` の `.gp`）。入手元はカードの種類の色、段階は段階の色、因子周回は紫、ほかは字の色。地はどれもカードと同じ `--color-surface` で、色は縦の線だけ |
   | UmaStar の PC版のコース図 | `--course-*` を `.pc[data-tool="special"]:not(.sp)` で差し替え（スマホ版には当てない） |
   | 段階の柱・点など、鮮やかな色で示す所 | `--phase-0`〜`--phase-3` |
   | サポカの上端の線・種類の札 | 線 `--type1-line` など、札の地 `--type1-bg` など（0 継承・1〜5 種類・6 友人・7 シナリオ） |

@@ -298,7 +298,7 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 			a.querySelectorAll('svg.cs .cs-s,svg.cs .cs-l').forEach((x) => {
 				if (!keys.some((k) => (x.dataset.k || '').split(' ').includes(k))) return;
 				x.classList.add('here');
-				for (let n = x.nextElementSibling; n && n.matches('.cs-arc,.cs-t'); n = n.nextElementSibling) n.classList.add('here');
+				for (let n = x.nextElementSibling; n && n.matches('.cs-t'); n = n.nextElementSibling) n.classList.add('here');
 			});
 			cols.classList.add('part');
 			cols.classList.toggle('slope', keys.some((k) => k === 'u' || k === 'd'));
