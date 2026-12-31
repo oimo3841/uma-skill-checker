@@ -58,7 +58,8 @@ try {
 				for (let round = 0; round < LIST.length && seen.size < LIST.length; round++) {
 					T.shortName = (uma) => v.pre + LIST[(off + Math.max(0, ids.indexOf(uma))) % LIST.length];
 					T.render();
-					off += v.six ? 6 : 14;
+					// 6人で見るときのフレンドは2列だけ。略称の数が3の倍数だと、6つずつでは一部しか回らないので、1つずつずらす
+					off += v.six ? 1 : 14;
 					for (const th of root.querySelectorAll('.d-t thead th.who.fr')) {
 						const own = th.querySelector('.d-own'), span = th.querySelector('button>span:not(.d-own)'), button = th.querySelector('button');
 						if (v.ck) { const em = document.createElement('em'); em.className = 'ck'; em.textContent = '！'; button.insertBefore(em, span); }
