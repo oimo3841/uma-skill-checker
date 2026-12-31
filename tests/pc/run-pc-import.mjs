@@ -275,6 +275,28 @@ try {
 	if (!(await R('.imp').isVisible())) await R('#rail [data-id="still"]').click();
 	check(await R('.imp-col li').count() > 0 && await R('.imp-st .pic img').isVisible() && eq(await snap(n.page), last), '新しい画面へ戻しても、画像・結果・結合画像が残っている');
 	check(o.errors.length + n.errors.length === 0, 'コンソールのエラー0', o.errors.concat(n.errors).slice(0, 4));
+	/* 遺伝子が見つかる1人（レースも脚質も指定しないと、全部の遺伝子が対象になる）。「人ごと」の数は、スキルと遺伝子に分ける */
+	const g1 = await open(false), g2 = await open(true);
+	for (const x of [g1, g2]) await x.page.evaluate((list) => { deckTemplateManager.ops.commitAddPlan('検査', { add: list }); }, ids.slice(0, 120));
+	await g2.R('#rail [data-id="still"]').click();
+	const [ch1] = await Promise.all([g2.page.waitForEvent('filechooser'), g2.R('.imp .slot[data-slot="0"]').click()]);
+	await ch1.setFiles(A);
+	await g1.page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.id = 'pc-imp-in'; document.body.appendChild(i); });
+	await g1.page.setInputFiles('#pc-imp-in', A);
+	await g1.page.evaluate(() => { const i = document.getElementById('pc-imp-in'); addPersonFiles(0, Array.from(i.files)); i.remove(); });
+	await g2.page.waitForTimeout(600);
+	await g1.page.evaluate(() => { processImagesAndStitch(); });
+	await g2.R('[data-run="stitch"]').click();
+	await idle(g1.page); await idle(g2.page);
+	const gOld = await g1.page.evaluate(() => [document.getElementById('stat-found-1').textContent.trim(), document.getElementById('stat-found-factor-1').textContent.trim()]);
+	const gNew = await g2.R('.imp-col h4 small').textContent(), rowsN = await g2.R('.imp-col li').count(), genes = await g2.R('.imp-col li .fm.gene').count();
+	check(genes > 0 && gNew === gOld[0] + '種' + gOld[1] && Number(gOld[0]) === rowsN - genes, '遺伝子があるとき、「人ごと」の数は前の画面と同じように分かれる', [gNew, gOld, rowsN, genes]);
+	await g2.R('.imp-bar button:text-is("表")').click();
+	check(await g2.R('.imp-t thead th:not(:first-child) small').first().textContent() === gOld[0], '遺伝子があるとき、「表」の見出しの数にも遺伝子が混ざらない', gOld);
+	if (SHOTS) await g2.page.screenshot({ path: SHOTS + '/imp-gene.png' });
+	await g2.R('.imp-bar button:text-is("人ごと")').click();
+	if (SHOTS) await g2.page.screenshot({ path: SHOTS + '/imp-gene-person.png' });
+	check(g1.errors.length + g2.errors.length === 0, '遺伝子の確かめでもコンソールのエラー0', g1.errors.concat(g2.errors).slice(0, 4));
 } catch (e) { check(false, '途中で止まった', String(e.stack || e).slice(0, 900)); } finally { await browser.close(); if (server.close) await server.close(); if (lock.release) lock.release(); }
 console.log(`${ok} OK / ${ng} NG`);
 console.log(ng ? '総合: NG' : '総合: OK');
