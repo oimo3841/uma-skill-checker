@@ -808,7 +808,6 @@
 	--course-final:#6d4a08;
 	--course-none:#6b665c;
 	--course-text:#ffffff;
-	--course-lane:#ffffff66;
 	--course-ground:#c9c2b1;
 	--course-line:#6b665c;
 	--course-up:#8c2f06;
@@ -878,7 +877,6 @@
 	--course-c13:#57d70b;
 	--course-c24:#27ce71;
 	--course-text:#0d1f08;
-	--course-lane:#0000002e;
 	--phase-0:#3d9be8;
 	--phase-1:#3fcc6c;
 	--phase-2:#f0963a;
@@ -1170,12 +1168,18 @@
 	--course-c24:#3fd68a;
 	--course-name-ink:#0f3a1c; /* 直線・コーナーの字 */
 	--tail:0px; /* 縦の線を下から短くする長さ（view.js が書く） */
-	--head-fill:14%; /* 見出しの地に混ぜる、線の色の割合 */
+	--tm-fac:#e2d5f7; /* 横棒の因子周回：上の段で紫が勝たない淡さ */
+	--note-line:var(--color-line);
+	--zone-own-bg:transparent; /* 本育成の行の後ろ：因子周回の行と同じ紙 */
 }
 .pc.dark[data-tool="special"]:not(.sp) {
 	--course-ground:#1f4d2b;
 	--course-line:#6fd07c;
 	--course-up:#ff7350;
 	--course-down:#6ea8ff;
-	--head-fill:26%;
+}
+/* 面の白（3ツール共通・明るい画面だけ）：真っ白と紙の地の中間の、生成りの白。上の帯の中は別の色に付け替わる（parts.css） */
+.pc:not(.dark)[data-tool]:not(.sp) {
+	--color-surface:#fbf9f1;
+	--ui-chip-bg:var(--color-surface);
 }

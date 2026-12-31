@@ -69,7 +69,6 @@
 			const odd = t === 'c' ? (n % 2 ? ' odd' : ' even') : '';
 			const key = t === 'c' ? 'c' + (n === 3 ? ' c3' : '') + (s === fc ? ' fc' : '') : t === 's' ? 's' + (isBack(c, s) ? ' bs' : '') + (s === fs ? ' fs' : '') : 'n';
 			o += `<rect class="cs-s ${t}${s === fc ? ' fc' : s === fs ? ' fs' : ''}${odd}" data-k="${key}" x="${f1(l)}" y="22" width="${f1(Math.max(0, w - 1))}" height="18"/>`;
-			if (t === 'c') o += `<path class="cs-arc" d="M${f1(l + 1)} 25 Q${f1((l + r) / 2)} 20 ${f1(r - 2)} 25"/>`;
 			const names = t === 'c' ? (s === fc ? ['最終コーナー', '最終', n > 0 ? `${n}角` : '角'] : [n > 0 ? `コーナー${n}` : 'コーナー', n > 0 ? `${n}角` : '角']) : t === 's' ? (s === fs ? ['最終直線', '最終'] : isBack(c, s) ? ['向正面', '向'] : ['直線', '直']) : ['助走', ''];
 			const lab = names.find((v) => v && v.length * 10.3 + 5.8 <= w);
 			if (lab) o += `<text data-g="${t}" data-nm="${names.indexOf(lab)}" data-alt="${names[1]}" class="cs-t b-${t === 'c' ? (n % 2 ? 'c13' : 'c24') : 's'}" x="${f1((l + r) / 2)}" y="35" text-anchor="middle">${lab}</text>`;
