@@ -898,3 +898,24 @@
 .us .us-ask .u-subtitle{align-items:center}
 .us .us-ask .u-subtitle .tx{flex:1;min-width:0;overflow-wrap:anywhere}
 .us .us-ask .u-subtitle .u-btn{flex:none}
+/* 使えるPt を回して選ぶ所（js/pc/umastar/dial.js）。色は上の帯と同じ。1行 26px は dial.js の ROW と同じ値 */
+.us.us-dial{position:absolute;z-index:40;display:flex;flex-direction:column;background:var(--tm-bg);color:var(--tm-ink);border:1px solid var(--tm-sub);user-select:none;touch-action:none;font-variant-numeric:tabular-nums}
+.us.us-dial[hidden]{display:none}
+.us-dial .f{position:relative;height:130px;overflow:hidden;padding:0 6px}
+.us-dial .f::before{content:"";position:absolute;left:4px;right:4px;top:51px;height:26px;border:solid var(--tm-sub);border-width:1px 0;pointer-events:none}
+.us-dial .w{display:flex;justify-content:flex-end;height:100%}
+.us-dial .w>i{font-style:normal;font-weight:800;font-size:var(--pt-use-size);line-height:26px;margin-top:52px}
+.us-dial .w>i::before,.us-dial .w>i::after{content:"";position:absolute;width:1px;height:46px;margin-left:2px;background:var(--tm-line)}
+.us-dial .w>i::before{top:3px}.us-dial .w>i::after{bottom:3px}
+.us-dial .c{height:130px;overflow:hidden;cursor:ns-resize;outline:none;text-align:right}
+.us-dial .c0{min-width:27px}.us-dial .c1{width:35px}
+.us-dial .c:focus .on{color:var(--tm-on)}
+.us-dial .s{margin-top:-26px}
+.us-dial .s span{display:block;height:26px;line-height:26px;font-size:15px;font-weight:600;color:var(--tm-sub)}
+.us-dial .s .on{font-size:var(--pt-use-size);font-weight:var(--pt-use-weight);color:var(--tm-ink)}
+.us-dial .s .on.no{color:var(--tm-sub)}
+.us-dial .e{position:absolute;left:4px;top:51px;width:calc(100% - 8px);height:28px;box-sizing:border-box;border:0;outline:2px solid var(--tm-on);outline-offset:-2px;background:var(--tm-bg);color:var(--tm-ink);font-family:inherit;font-size:var(--pt-use-size);font-weight:var(--pt-use-weight);text-align:right;padding:0 5px}
+.us-dial .d{height:26px;border:0;border-top:1px solid var(--tm-sub);background:none;color:var(--tm-ink);font:inherit;font-size:12px;font-weight:700;text-align:center;justify-content:center;cursor:pointer}
+.us-dial .d:hover{background:var(--tm-surface)}
+.us-dial .d:focus-visible{outline:2px solid var(--tm-on);outline-offset:-2px}
+.us-dial .d:disabled{opacity:1;background:none;color:var(--tm-sub);cursor:default}
