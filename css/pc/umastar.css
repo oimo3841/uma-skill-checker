@@ -533,6 +533,11 @@
 .us .u-effects .eg{width:18px;height:18px}
 .us .efc{gap:8px}
 .us .efc em{font-style:normal;font-size:10px;color:var(--color-subink)}
+.us .efc.t1{gap:3px}
+.us .efc.t2 em{display:none}
+.us #us-board .efc.t3{gap:2px}
+.us #us-board .efc.t3 span{gap:1px}
+.us #us-board .efc.t3 .eg{width:12px;height:12px}
 
 /* ===== 親の行・表の窓 ===== */
 .us .own svg{fill:none}

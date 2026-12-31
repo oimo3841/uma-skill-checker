@@ -241,6 +241,8 @@ ${T.U.side === 'left' ? '' : `<div class="fc2s">${S.fcards.map(fcard).join('')}<
 			const sq = val('row-name-squeeze');
 			T.$$('#us-board .nm span').map((s) => [s, s.offsetWidth, s.parentElement.clientWidth]).forEach(([s, w, max]) => { if (w > max) { if (max > 0) s.style.transform = `scaleX(${Math.max(sq, max / w).toFixed(3)})`; s.parentElement.title = s.textContent; } });
 			T.$$('#us-board .u-phasehead b i').forEach((s) => squeeze(s, s.parentElement.clientWidth, 0.5));
+			// 効果ごとの数は、切れると「無い」と読める。入るまで、間・字・絵の順に詰める
+			T.$$('#us-board .efc').filter((e) => e.scrollWidth > e.clientWidth).forEach((e) => ['t1', 't2', 't3'].some((c) => { e.classList.add(c); return e.scrollWidth <= e.clientWidth; }));
 			V.course.even(el, '.chead>');
 			V.course.even(el, '.anycs>');
 			V.course.even(el, '.cs-full>');
