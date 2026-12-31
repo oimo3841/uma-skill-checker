@@ -83,9 +83,9 @@ const press = (x, id) => x.R(`.imp-h [data-imp="${id}"]`).click();
 const fit = async (x, tag) => {
 	const f = await x.page.evaluate(() => {
 		const r = document.getElementById('pc-root').shadowRoot, box = r.querySelector('.imp').getBoundingClientRect(), bad = [];
-		const btns = Array.from(r.querySelectorAll('.imp button')).filter((e) => e.getClientRects().length && !e.closest('.imp-col,.imp-t')).map((e) => [e.textContent.trim().slice(0, 14) || e.getAttribute('aria-label'), e.getBoundingClientRect()]);
+		const btns = Array.from(r.querySelectorAll('.imp button')).filter((e) => e.getClientRects().length && !e.closest('.imp-col,.imp-t,.imp-side')).map((e) => [e.textContent.trim().slice(0, 14) || e.getAttribute('aria-label'), e.getBoundingClientRect()]);
 		btns.forEach(([t, b]) => { if (b.left < box.left - 1 || b.right > box.right + 1 || b.top < box.top - 1 || b.bottom > box.bottom + 1) bad.push(['外', t, Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)]); });
-		r.querySelectorAll('.imp-h,.imp-f,.set,.so-f,.sh').forEach((e) => { if (e.getClientRects().length && e.scrollWidth > e.clientWidth + 1) bad.push(['幅', e.className, e.scrollWidth, e.clientWidth]); });
+		r.querySelectorAll('.imp-h,.imp-f,.imp-side,.set,.so-f,.sh').forEach((e) => { if (e.getClientRects().length && e.scrollWidth > e.clientWidth + 1) bad.push(['幅', e.className, e.scrollWidth, e.clientWidth]); });
 		if (document.documentElement.scrollWidth > innerWidth) bad.push(['横スクロール']);
 		return { bad: bad, n: btns.length };
 	});
@@ -174,7 +174,7 @@ try {
 		await shot(n, 'fin-done');
 		await fit(n, '本育成結果（できたあと）');
 		await o.page.click('#skillres-wrap [data-sr-cols="2"]');
-		await n.R('.so-f button:text-is("2列")').click();
+		await n.R('.imp-side section:not([hidden]) button:text-is("2列")').click();
 		await idle(o.page); await idle(n.page);
 		await same(sr, '本育成結果（2列）', s1);
 		await shot(n, 'fin-2col');
@@ -207,8 +207,8 @@ try {
 		await shot(n, 'fsel-video');
 		await fit(n, '因子選択（動画のあと）');
 		await o.page.click('#fsel-wrap [data-fs-col="0"]');
-		await n.R('.so-f button:text-is("選ぶ")').click();
-		await n.R('.so-f .fcols button').first().click();
+		await n.R('.imp-side section:not([hidden]) button:text-is("選ぶ")').click();
+		await n.R('.imp-side .fcols button').first().click();
 		await o.page.waitForTimeout(1500); await n.page.waitForTimeout(1500);
 		await same(fs1, '因子選択（列を外したあと）', f1);
 		await shot(n, 'fsel-cols');
@@ -294,7 +294,7 @@ try {
 	}
 
 	if (part === 'fit') {
-		for (const [w, h, dark] of [[1200, 800, false], [1440, 900, false], [1440, 900, true], [1920, 1080, false], [1200, 800, true], [1920, 1080, true]]) {
+		for (const [w, h, dark] of [[1200, 800, false], [1366, 641, false], [1440, 900, false], [1440, 900, true], [1920, 1080, false], [1200, 800, true], [1920, 1080, true]]) {
 			const n = await open(true, { width: w, height: h, dark }), tag = w + 'x' + h + (dark ? '-dark' : '');
 			await n.R('#rail [data-id="still"]').click();
 			for (const k of ['list', 'result', 'select']) for (const m of ['shot', 'video']) {
@@ -305,7 +305,18 @@ try {
 				const start = m === 'shot' ? (k === 'list' ? '.imp-f [data-run="stitch"]' : '.imp-solo [data-solo="0"] .add') : k === 'list' ? '.imp [data-video="0"]' : '[data-solo-video]';
 				check(await n.R(start).isVisible(), `${tag} ${k} ${m}：開始のボタンが見える`);
 				const how = n.R('.imp-how'), pic = n.R(m === 'shot' ? '.imp-l .slot.next .hp svg' : '.imp-how .hp svg');
-				check(await how.isVisible() && (await how.locator('p').count()) > 1 && await how.evaluate((e) => e.scrollHeight <= e.clientHeight) && await pic.count() === 1 && await pic.isVisible(), `${tag} ${k} ${m}：撮り方と撮る画面の絵が、送らずに見える`);
+				const side = n.R('.imp-side'), low = h < 700;   // 低い画面では、右の欄の中だけを送る
+				check(await how.isVisible() && (await how.locator('p').count()) > 1 && (low || await side.evaluate((e) => e.scrollHeight <= e.clientHeight)) && await pic.count() === 1 && await pic.isVisible(), `${tag} ${k} ${m}：撮り方と撮る画面の絵が${low ? '見える' : '、送らずに見える'}`);
+				const set = await n.page.evaluate(() => {
+					const r = document.getElementById('pc-root').shadowRoot, seen = (e) => e.getClientRects().length > 0, side = r.querySelector('.imp-side'), foot = r.querySelector('.imp-f'), box = side.getBoundingClientRect();
+					const heads = Array.from(side.querySelectorAll('h3')).filter(seen).map((e) => e.textContent), last = Array.from(side.querySelectorAll('button,input')).filter(seen).pop();
+					last.scrollIntoView({ block: 'nearest' });
+					const b = last.getBoundingClientRect(), f = foot.getBoundingClientRect();
+					const got = { heads: heads, foot: Array.from(foot.querySelectorAll('input,.u-seg')).filter(seen).length, reach: b.bottom <= box.bottom && b.top >= box.top, start: f.bottom <= innerHeight && f.top >= box.bottom };
+					side.scrollTop = 0;
+					return got;
+				});
+				check(eq(set, { heads: ['撮り方', '結合画像の設定'], foot: 0, reach: true, start: true }), `${tag} ${k} ${m}：結合画像の設定は撮り方の下にあり、送れば最後まで届き、枠の下は始めるボタンだけ`, set);
 			}
 			errs(n, tag);
 			await n.ctx.close();

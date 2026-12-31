@@ -31,15 +31,16 @@
 		const res = h('section', { class: 'imp-res', 'aria-label': '照合結果' }), resBar = h('div', { class: 'imp-bar' }), resBody = h('div', { class: 'imp-rows' });
 		const stitchHost = h('section', { class: 'imp-st', 'aria-label': '結合画像' }), deck = h('div', { class: 'imp-deck' }), sent = h('div', { class: 'imp-sent' });
 		const video = h('div', { class: 'imp-v' }), solo = h('div', { class: 'imp-solo' }), soloSlots = h('div', { class: 'so-s' }), soloFrame = h('div', { class: 'so-v' }), soloOut = h('div', { class: 'so-o' }), soloSide = h('div', { class: 'so-f' });
-		const how = h('section', { class: 'imp-how', 'aria-label': '撮り方' }), fsNote = h('p', { class: 'imp-fsn', role: 'status' });
-		const foot = h('div', { class: 'imp-f' }), conf = h('div', { class: 'imp-conf' }), advBox = h('div', { class: 'imp-adv' }), only = h('span', {});
-		const panel = h('section', { class: 'imp z-f', role: 'dialog', 'aria-label': '取り込み', tabindex: '-1' }, head, h('div', { class: 'imp-w' }, h('div', { class: 'imp-l' }, slotHost, warn, video, solo), how), h('div', { class: 'imp-b' }, res, stitchHost), foot);
+		const side = h('div', { class: 'imp-side' }), how = h('section', { class: 'imp-how', 'aria-label': '撮り方' }), fsNote = h('p', { class: 'imp-fsn', role: 'status' });
+		const foot = h('div', { class: 'imp-f' }), conf = h('section', { class: 'imp-conf' }), advBox = h('div', { class: 'imp-adv' }), only = h('span', {});
+		const panel = h('section', { class: 'imp z-f', role: 'dialog', 'aria-label': '取り込み', tabindex: '-1' }, head, h('div', { class: 'imp-w' }, h('div', { class: 'imp-l' }, slotHost, warn, video, solo), side), h('div', { class: 'imp-b' }, res, stitchHost), foot);
 		solo.append(soloSlots, soloFrame, fsNote, soloOut);
 		const dim = h('div', { class: 'imp-dim', onclick: close });
 		host.append(dim, panel);
 		host.hidden = true;
 		res.append(resBar, resBody, sent);
-		foot.append(conf, advBox, h('span', { class: 'sp' }), only, soloSide);
+		side.append(how, conf);
+		foot.append(advBox, h('span', { class: 'sp' }), only, soloSide);
 		/* 動画を選ぶ・取り込むボタンは、親セットの見出しに置く */
 		const start = (fn, s) => { st.page = 'in'; fn(s); update(); };
 		const slots = kit.slots(slotHost, model, shell, {
@@ -52,6 +53,8 @@
 		});
 		const listVideo = kit.listVideo(video, model, shell);
 		const drawSolo = UmaPc.exam.solo({ slots: soloSlots, frame: soloFrame, out: soloOut, side: soloSide }, model, shell);
+		/* 本育成結果・因子選択の設定も右の欄へ。始めるボタンは枠の下に残す */
+		side.append(soloSide.querySelector('section'));
 		const run = model.run;
 		model.run = async function (withStitch) {
 			st.adv = false;   // 開いたままだと、出てきた結果の上に重なる
@@ -85,7 +88,7 @@
 			shell.borrow(oldSent, sent);
 		}
 
-		/* ---- 結合画像の設定（枠の下・結合画像の横・大きく開いた画で同じ物） ---- */
+		/* ---- 結合画像の設定（右の欄・結合画像の横・大きく開いた画で同じ物） ---- */
 		function settingsKey() { return JSON.stringify([g('stitchPartsShown')(), model.cols(), model.personsEffective(), g('noPlanMode'), g('deckAlphaUnsentSets')()]); }
 		function settings() {
 			const on = g('stitchPartsShown')(), names = g('STITCH_PART_LABELS');
@@ -172,14 +175,13 @@
 		}
 
 		/* ---- 撮り方 ---- */
-		/** 右の列に撮り方。撮る画面の絵は、静止画では空の枠の中、動画では撮り方の下に出す */
-		function drawHow(show, v) {
-			how.hidden = !show;
+		/** 右の欄に撮り方。撮る画面の絵は、静止画では空の枠の中（inSlot のとき）、動画では撮り方の下に出す */
+		function drawHow(inSlot, v) {
 			const H = UmaPc.imp.howto, cap = v && model.canCapture();
 			kit.keyed(how, JSON.stringify([st.kind, v, cap]), () => how.append(...[h('h3', {}, '撮り方')].concat(H.lines(st.kind, v).map((t) => h('p', {}, t)),
 				cap ? [h('p', { class: 'capline' }, h('b', {}, 'ウィンドウから取り込む'), '　' + H.capture(st.kind))] : [], v ? [H.pic(st.kind)].filter(Boolean) : [])));
 			// 枠は描き直されるので、絵が無くなっていたら入れ直す
-			const slot = show && !v ? (st.kind === 'list' ? slotHost : soloSlots).querySelector('.slot.next:not(.has)') : null;
+			const slot = inSlot && !v ? (st.kind === 'list' ? slotHost : soloSlots).querySelector('.slot.next:not(.has)') : null;
 			if (!slot || slot.querySelector('.hp') || (st.kind !== 'list' && soloSlots.querySelector('.slot.has'))) return;
 			const pic = H.pic(st.kind);
 			if (pic) slot.insertBefore(pic, slot.querySelector('.add'));
@@ -281,10 +283,13 @@
 			warn.hidden = !msg || !list;
 			only.hidden = !list || v;   // 動画のときは、今の画面にも無い
 			kit.keyed(only, JSON.stringify([model.anyImages(), busy.busy]), () => only.append(kit.button('画像を結合する（OCRしない）', 'u-btn lg', () => { g('runImageStitching')(); model.changed(); }, { disabled: !model.anyImages() || busy.busy, 'data-run': 'only' })));
-			conf.hidden = out || !list;
+			side.hidden = out;
+			conf.hidden = !list;
 			advBox.hidden = !list;
-			if (!out) kit.keyed(conf, settingsKey(), () => conf.append(h('b', {}, '結合画像の設定'), h('div', { class: 'opts2' }, settings())));
-			kit.keyed(advBox, String(st.adv), () => advBox.append(...[kit.button('高度な解析オプション ' + (st.adv ? '▴' : '▾'), 'imp-link', () => { st.adv = !st.adv; update(); }, { 'aria-expanded': String(st.adv) }), st.adv ? h('div', { class: 'imp-pop' }, advanced(), dev.map((d) => d.box.node)) : null].filter(Boolean)));
+			// 高度な解析オプションは、読み取る前は右の欄の終わり、結果の画面では枠の下
+			if (out ? advBox.parentNode !== foot : advBox.parentNode !== side) (out ? foot.prepend(advBox) : side.append(advBox));
+			if (!out) kit.keyed(conf, settingsKey(), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' }, settings())));
+			kit.keyed(advBox, String(st.adv), () => advBox.append(...[kit.button('高度な解析オプション ' + (st.adv ? '▴' : '▾'), 'imp-link', () => { st.adv = !st.adv; update(); if (st.adv) advBox.scrollIntoView({ block: 'nearest' }); }, { 'aria-expanded': String(st.adv) }), st.adv ? h('div', { class: 'imp-pop' }, advanced(), dev.map((d) => d.box.node)) : null].filter(Boolean)));
 			showDev(list && st.adv);
 			if (!out) return;
 			res.hidden = !has;
