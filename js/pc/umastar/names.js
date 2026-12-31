@@ -6,6 +6,8 @@
 		resultSkillList: function () { return resultSkillList; },
 		deckSkillIdByName: function () { return deckSkillIdByName; },
 		skillFilterKey: function () { return skillFilterKey; },
+		factorMarkByNorm: function () { return factorMarkByNorm; },
+		normalizeText: function () { return normalizeText; },
 		pickSkillsetScreenshots: function () { return pickSkillsetScreenshots; },
 		copyToClipboard: function () { return copyToClipboard; },
 		runImageStitching: function () { return runImageStitching; },
