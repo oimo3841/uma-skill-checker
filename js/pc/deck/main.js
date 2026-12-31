@@ -193,6 +193,8 @@
 	}
 	/* 名前の後ろの日付は、全部出すか出さないかのどちらかにする。出さないときも、指すと日付が分かる */
 	function fitDates() {
+		// 衣装名は、1〜2文字しか出ない幅なら出さない（全部の名前はカーソルで出る）
+		T.body.querySelectorAll('.cos').forEach((e) => { e.hidden = false; if (e.clientWidth < 30 && e.scrollWidth > e.clientWidth) e.hidden = true; });
 		T.body.querySelectorAll('#d-cands .d-cr:not(.two) .pn').forEach((b) => {
 			const s = b.querySelector(':scope > small');
 			if (!s) return;
