@@ -19,6 +19,7 @@ const UPDATE_LOG_JS_VERSION = '2027-01-01y';
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "UmaStar", "text": "選んでいる札と一覧の行が、明るい画面でも暗い画面でもひと目で分かるようにしました。", "task": "T602"},
 		{"date": "2027/01/01", "tools": "UmaStar", "text": "PC の新しい画面のコース図を淡い色にして、不足の赤い斜線と列の縦線をなくしました。", "task": "T619"},
 		{"date": "2027/01/01", "tools": "Deck", "text": "Deck のオススメサポを、本育成も因子周回も上位の組を3組ずつ比べる形にしました。", "task": "T613"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "スキルの絞り込みの言葉と PC の新しい画面の表を見やすく直し、スマホの結合画像の注記をなくしました。", "task": "T620"},
