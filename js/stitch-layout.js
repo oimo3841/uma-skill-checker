@@ -14,15 +14,21 @@
 
 	/** 印と星取表の色・線の太さ。見た目を変えるときはここだけを直す（special.html・exam.html が読む） */
 	const STYLE = Object.freeze({
-		gene: Object.freeze({ frame: '#BE185D', tint: '#FCE7F0', text: '#BE185D' }),   // 遺伝子の枠・塗り・字
-		simple: Object.freeze({ frame: '#2F9E1F', tint: '#E6F5DA' }),   // 分類マーカーを使わないときの緑
-		kinds: Object.freeze({}),   // 分類ごとに色を差し替えるときは { 分類の id: { frame, tint } }。空なら画面のマーカーの色
-		markerLine: 1,   // 人の画の印の枠の太さ（パネルから測った太さに掛ける）
-		heatStops: Object.freeze(['#F3F5F8', '#C9DCEE', '#6F9FD0', '#1F4E85']),   // 星取表の★の濃淡
-		tableHeadBg: '#555555',
-		tableFootBg: '#E8E8E8',
-		tableLine: 1 / 14,   // 星取表の名前の枠の太さ（行の高さに対する比）
-		tableGap: 2,   // 星取表のマスの間（px）
+		gene: Object.freeze({ frame: '#BE185D', tint: '#FBD9E6', text: '#BE185D' }),   // 遺伝子の線・塗り・字
+		simple: Object.freeze({ frame: '#2F9E1F', tint: '#D7F0C8' }),   // 分類マーカーを使わないときの緑
+		kinds: Object.freeze({   // 分類ごとの塗り（frame を足せば線の色も差し替わる。無ければ画面のマーカーの色）
+			card: Object.freeze({ tint: '#CDEFE6' }), star: Object.freeze({ tint: '#FBEBB4' }), other: Object.freeze({ tint: '#E9DEFA' }) }),
+		barRatio: 0.085,   // パネルの左端の線の幅（パネルの高さに対する比）
+		barRatioWide: 0.135,   // 太い線にする種類の幅
+		barWide: Object.freeze(['star', 'gene']),
+		corner: 0.13,   // パネルの角の丸み（高さに対する比）
+		tintBase: 221,   // 塗りは「画素×塗り÷この値」（255 で頭打ち）。パネルの灰が塗りの色そのものになる
+		cellStops: Object.freeze(['#FFFFFF', '#E3ECF6', '#B9D0E8', '#6F9FD0']),   // 星取表の★0〜3のマス
+		cellInk: '#23364D',
+		tableRule: '#555555',   // 星取表の見出しの下線
+		tableRowLine: '#DCDCDC',   // 5行ごとの横線
+		tableTotalLine: '#C9C9C9',   // 合計の左の縦線
+		tableBarKinds: Object.freeze(['card', 'star']),   // 名前の左に線を付ける種類
 	});
 
 	/** 札の場所を、左を dx px 削った画の座標にする */
