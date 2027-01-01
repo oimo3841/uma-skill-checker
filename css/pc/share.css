@@ -19,3 +19,6 @@
 .dshare .muted{font-size:12px;color:var(--color-subink)}
 /* ［共有コード］が並ぶときは、字を折り返さず、入らないボタンを次の行へ送る */
 .acts>.u-btn[data-share],.acts>.u-btn[data-share]~.u-btn{white-space:nowrap}
+/* UmaStar の取り込みの欄は狭い。3つを1行に収める（umastar.css の .us .imp-st より強く書く） */
+.us .imp-st .acts:has(>[data-share]){gap:4px}
+.us .imp-st .acts>.u-btn[data-share],.us .imp-st .acts>.u-btn[data-share]~.u-btn{flex:1 1 auto;width:auto;padding:4px 3px;white-space:nowrap}
