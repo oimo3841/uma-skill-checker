@@ -20,7 +20,7 @@ const browser = await chromium.launch();
 const limit = setTimeout(() => { console.log('[NG] 時間の上限（9分）'); process.exit(1); }, 9 * 60 * 1000);
 try {
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
-	await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); });
+	await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); });
 	const errors = [];
 	const open = async (prepare) => {
 		const page = await ctx.newPage();
@@ -354,7 +354,7 @@ try {
 	check(cost < 1, '名前に当てたときの処理は、1回 1ms 未満', cost);
 	/* カーソルの無い機器 */
 	const tctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'light', hasTouch: true });
-	await tctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); });
+	await tctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); });
 	const tp = await tctx.newPage(); await tp.goto(server.base + '/special.html');
 	await tp.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 }); await closeNews(tp);
 	await tp.evaluate((x) => { UmaPc.bridge.roster.ops.changeCards(x); }, made.ids); await tp.waitForTimeout(800);

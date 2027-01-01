@@ -125,7 +125,7 @@ export async function dialZoomChecks(browser, url, ready, check) {
 	const got = [];
 	for (const z of [1, 1.1, 1.25, 1.5, 1.75, 2]) {
 		const ctx = await browser.newContext({ viewport: { width: Math.max(1200, Math.round(2560 / z)), height: Math.round(1440 / z) }, deviceScaleFactor: z });
-		await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); });
+		await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); });
 		const page = await ctx.newPage();
 		await page.goto(url);
 		await ready(page);

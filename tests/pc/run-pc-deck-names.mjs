@@ -41,6 +41,7 @@ try {
 		await page.waitForFunction(() => window.__deckAlpha, null, { timeout: 150000 });
 		await page.evaluate(seed);
 		await page.evaluate(() => localStorage.setItem('uma-pc:trial', 'on'));
+		await page.evaluate(() => localStorage.setItem('uma-tools-ui', 'new'));
 		await page.reload();
 		await page.waitForFunction(() => window.UmaPc?.deck?.T?.ready, null, { timeout: 150000 });
 		await page.waitForTimeout(500);

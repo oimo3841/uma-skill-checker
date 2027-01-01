@@ -22,7 +22,7 @@ try {
 	for (const theme of ['light', 'dark']) {
 		const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
 		await ctx.addInitScript(() => {
-			localStorage.setItem('uma-pc:trial', 'on');
+			localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new');
 			// 枠ができた瞬間からの、帯の色の名前
 			window.__races = [];
 			new MutationObserver(() => { const h = document.getElementById('pc-root'), f = h && h.shadowRoot && h.shadowRoot.querySelector('.pc'); if (f && !window.__w) { window.__w = 1; window.__races.push(f.dataset.race); new MutationObserver(() => window.__races.push(f.dataset.race)).observe(f, { attributes: true, attributeFilter: ['data-race'] }); } }).observe(document, { childList: true, subtree: true });
