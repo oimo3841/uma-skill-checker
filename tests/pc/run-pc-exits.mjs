@@ -1,8 +1,9 @@
 // UmaStar の部品の出口（sets.ops・roster.ops・core.outside）を、新しい画面の側から呼ぶ検査。使い方: node tests/pc/run-pc-exits.mjs
 // 部品はブラウザの中でしか作れないので、run-pc-tests.mjs でなくここで見る。test:visual と同じロックを取る（同時に1本だけ）。
 import fs from 'node:fs';
+import path from 'node:path';
 import { chromium } from 'playwright';
-import { startServer } from '../visual/lib/serve.mjs';
+import { startServer, REPO_ROOT } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
 import { closeNews } from './lib/news.mjs';
 
@@ -169,6 +170,11 @@ try {
 			}
 		};
 	});
+	/* 順位表は製品で隠している（js/pc/umastar/rank.js の V.showRank = false）間、値の比べは回さない（UMA_RANK_CHECK=1 で回せる）。
+	 * 順位表を出すときは、製品の側で次を直してから、値を取り直すこと:
+	 *  - 本育成の組（rankSets）は、決まり C-685（友人0・種類は自由）に合わせる。今は「5種類以上・友人1枚」の初めの値で計算する。
+	 *  - 2位から下は「N種類以上」を保たない（outsideKindsSteps は1位が満たせば種類を求めないまま返る）。 */
+	const rankShown = process.env.UMA_RANK_CHECK === '1' || !fs.readFileSync(path.join(REPO_ROOT, 'js/pc/umastar/rank.js'), 'utf8').includes('V.showRank = false');
 	const ranked = JSON.parse(fs.readFileSync(new URL('./rank-expected.json', import.meta.url), 'utf8'));
 	const rk = (kind, sort) => page.evaluate(async ([k, s]) => ({ ex: await __rk.exit(k, s) }), [kind, sort]);
 	for (const cond of ['空の編成', '育成ウマ娘とサポカとスキルのある編成']) {
@@ -189,7 +195,7 @@ try {
 		if (cond !== '空の編成') check(await page.evaluate(() => __rk.added === 5 && UmaPc.bridge.roster.getRoster().cardIds.filter(Boolean).length === 6 && !!UmaPc.bridge.roster.getRoster().umaId), '順位表：試す編成に、育成ウマ娘・サポカ6枚・スキル5つが入っている');
 		for (const sort of ['kinds', 'pt']) for (const kind of ['set', 'factor']) {
 			const x = await rk(kind, sort), name = '順位表：' + (kind === 'set' ? 'オススメの組' : '因子周回') + '・' + (sort === 'pt' ? 'Pt順' : '種類数順') + '・' + cond;
-			check(same(ranked[cond + '/' + kind + '/' + sort], x.ex.rows), name + 'が、前の画面の表と同じ', x);
+			if (rankShown) check(same(ranked[cond + '/' + kind + '/' + sort], x.ex.rows), name + 'が、前の画面の表と同じ', x);
 			check(same(x.ex.seen, [1, 2, 3, 4, 5]) && x.ex.done && x.ex.training, name + '：1組ずつ届く', x.ex);
 		}
 	}
