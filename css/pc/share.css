@@ -17,3 +17,5 @@
 .dshare .share-person b{font-size:14px}
 .dshare .share-person p{margin:3px 0 0}
 .dshare .muted{font-size:12px;color:var(--color-subink)}
+/* ［共有コード］が並ぶときは、字を折り返さず、入らないボタンを次の行へ送る */
+.acts>.u-btn[data-share],.acts>.u-btn[data-share]~.u-btn{white-space:nowrap}
