@@ -16,7 +16,14 @@
 	/* ---------- β版の印（新しいサイトだけ・1か所＝ツールの切り替えの所） ---------- */
 	const beta = () => el('<span class="uma-beta" style="margin-left:4px;padding:0 4px;border:1px solid currentColor;border-radius:3px;font-size:10px;font-weight:700;line-height:15px;white-space:nowrap">β版</span>');
 	const toolBtn = document.getElementById('tool-dropdown-btn') || document.getElementById('toolBtn');
-	if (toolBtn) toolBtn.append(beta());
+	if (toolBtn) {
+		const b = beta();
+		if (toolBtn.id === 'toolBtn') { // Deck の見出しは幅に余りが無いので、ボタンの中で絵の下に置く（ボタンの大きさは変えない）
+			toolBtn.style.flexDirection = 'column';
+			b.style.cssText += ';margin:2px 0 0;padding:0 2px;font-size:8px;line-height:10px;letter-spacing:0';
+		}
+		toolBtn.append(b);
+	}
 	const railBeta = () => {
 		const root = document.getElementById('pc-root');
 		const news = root && root.shadowRoot && root.shadowRoot.querySelector('nav [data-pc="news"]');
