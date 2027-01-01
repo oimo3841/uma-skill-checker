@@ -39,6 +39,8 @@ try {
 	await page.waitForFunction(() => !busyBtnId && !stitchInProgress, null, { timeout: 420000, polling: 300 });
 	await page.waitForTimeout(1500);
 	await R('.xtab[data-tab="star"]').click();
+	await R('.xstars button:text-is("6人")').first().click();
+	await page.waitForTimeout(500);
 	const box = R('.xstars input[placeholder="スキル名で絞り込む…"]').first();
 	/* 出た行の名前（新しい画面の表は、行ごとに title を持つ） */
 	const seen = () => page.evaluate(() => [...UmaPc.shell.root.querySelectorAll('.xstars .board .nm')].map((e) => e.title || e.textContent.trim()).sort());

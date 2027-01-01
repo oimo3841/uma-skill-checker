@@ -439,6 +439,9 @@
 				solo.sync('list');
 				if (inVideo) {
 					show(pLive);
+					/* 取り直しで捨てられる古い結合画像は、ここで外す（後で読みに行くとエラーになる） */
+					pPic.textContent = '';
+					pPic.umaKey = null;
 					kit.keyed(liveText, JSON.stringify([lastCapture.set, capturing(), wireOptions()]), () => liveText.append(
 						h('b', {}, imp.setLabel(lastCapture.set) + (capturing() ? 'を撮影中' : 'を取り込み中')),
 						h('ul', {}, howto_.lines('list', true).map((t) => h('li', {}, t))), wireNode()));
