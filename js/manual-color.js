@@ -10,7 +10,7 @@
  */
 (function () {
 	'use strict';
-	const MANUAL_COLOR_JS_VERSION = '2026-12-29b';
+	const MANUAL_COLOR_JS_VERSION = '2027-01-01r';
 
 	// 色（名前は読み上げ用。frame＝枠・tint＝白や灰の地に掛ける薄い色）
 	const COLORS = [
@@ -21,7 +21,7 @@
 	const TEXTS = Object.freeze({
 		title: '色を付ける',
 		close: '閉じる',
-		clear: '色をすべて外す',
+		clear: '色をリセット',
 		saveColors: '色を保存',
 		ocrBusy: 'OCR中…',
 		ocrFail: 'OCRできませんでした',

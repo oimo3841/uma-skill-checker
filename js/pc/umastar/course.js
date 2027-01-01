@@ -37,7 +37,7 @@
 	C.slice = function (c, a, b, W, i) {
 		W = Math.max(20, Math.floor(W));
 		const H = 47, x = (m) => (m - a) / (b - a) * W;
-		let o = `<svg data-chart class="cs" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+		let o = `<svg data-chart class="cs"${c ? ` data-from="${a}" data-to="${b}"` : ''} width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
 		if (c) {
 			const d = c.distance, bd = [0].concat(c.phases || [Math.floor(d / 6), Math.floor(d * 2 / 3), Math.floor(d * 5 / 6)], d);
 			for (let k = 0; k < 4; k++) {

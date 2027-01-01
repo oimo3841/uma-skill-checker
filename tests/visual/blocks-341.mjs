@@ -5,7 +5,7 @@
 //  (4) 端の場合: 片方だけ・未所持スキルなし・全部除外・データを読めない・計算の途中で閉じる・UmaStar 用の表
 //  (5) 前からのデータと、前からの形のバックアップがそのまま読める
 // T430（2026-12-30）で、操作を UmaStar のオススメサポとそろえた検査を足した。
-// T570（2027-01-01）: 除外の4つ（属性）を消して効率の段を足した。
+// T570（2027-01-01）: 除外の4つ（属性）を消して効率の段を足し、本育成｜因子周回の切り替えを足した。
 // run-smoke.mjs の末尾から register341() で呼ばれる（`npm run test:visual -- --only=T341`）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,8 +47,8 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 	await block('T341(1) Deck のオススメサポ: 版・読み込みの順・画像の許可・UmaExam には出さない', async () => {
 		const html = read('deck-alpha.html'), next = /data-next="([^"]+)"/.exec(html)[1].split(' ');
 		const ver = (p, re) => (re.exec(read(p)) || [])[1];
-		const want = ['js/support-engine.js?v=' + ver('js/support-engine.js', /SUPPORT_ENGINE_JS_VERSION = '([^']+)'/), 'js/deck-alpha-support.js?v=' + ver('js/deck-alpha-support.js', /DECK_ALPHA_SUPPORT_JS_VERSION = '([^']+)'/), 'js/deck-alpha-builds.js?v=' + ver('js/deck-alpha-builds.js', /DECK_ALPHA_BUILDS_JS_VERSION = '([^']+)'/), 'js/deck-alpha.js?v=' + ver('js/deck-alpha.js', /DECK_ALPHA_JS_VERSION = '([^']+)'/)];
-		assert(JSON.stringify(next.slice(next.indexOf(want[0]), next.indexOf(want[0]) + 4)) === JSON.stringify(want), 'T341(1) 探索の部品 → 計算 → 画面の順に、今の版で読む', next);
+		const want = ['js/support-engine.js?v=' + ver('js/support-engine.js', /SUPPORT_ENGINE_JS_VERSION = '([^']+)'/), 'js/deck-alpha-support.js?v=' + ver('js/deck-alpha-support.js', /DECK_ALPHA_SUPPORT_JS_VERSION = '([^']+)'/), 'js/deck-alpha-train.js?v=' + ver('js/deck-alpha-train.js', /DECK_ALPHA_TRAIN_JS_VERSION = '([^']+)'/), 'js/deck-alpha-builds.js?v=' + ver('js/deck-alpha-builds.js', /DECK_ALPHA_BUILDS_JS_VERSION = '([^']+)'/), 'js/deck-alpha.js?v=' + ver('js/deck-alpha.js', /DECK_ALPHA_JS_VERSION = '([^']+)'/)];
+		assert(JSON.stringify(next.slice(next.indexOf(want[0]), next.indexOf(want[0]) + want.length)) === JSON.stringify(want), 'T341(1) 探索の部品 → 計算 → 画面の順に、今の版で読む', next);
 		assert(/img-src 'self' data: blob:;/.test(html) && /default-src 'none'/.test(html) && /connect-src 'self'/.test(html), 'T341(1) 画像は同じサイトのものだけを足して許す', null);
 		assert(!/オススメサポ|support-engine/.test(read('exam.html')) && !/オススメサポ/.test(read('js/deck-alpha-send-ui.js')), 'T341(1) UmaExam のページと登録の帯に「オススメサポ」が無い', null);
 	});
@@ -254,6 +254,32 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		assert(!r.err && r.same && !r.leak, 'T341(5) 書き出しの形は前と同じで、読み込むと親がそのまま戻る', r);
 		assert(r.keep === 1 && r.sup, 'T341(5) 読み込んでも、この端末の除外と反映は残る', r);
 		assert(errors.length === 0, 'T341(5) コンソールのエラー0', errors);
+		await ctx.close();
+	});
+
+	await block('T591 Deck のオススメサポ: 本育成は3組ずつ比べる形・この編成にする・入口は因子周回（390px）', async () => {
+		const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+		const page = await ctx.newPage(); const errors = [];
+		page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+		await page.goto(base + '/deck-alpha.html?mode=exam'); await page.waitForFunction(() => window.__deckAlpha);
+		const ready = () => page.waitForFunction(() => { const x = document.querySelector('#sheet .r3'); return x && !x.classList.contains('busy') && x.querySelector('.r3-t'); }, null, { timeout: 30000 });
+		await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.waitForSelector('#sheet .supmode');
+		const read = () => page.evaluate(() => { const r = document.querySelector('#sheet .r3'); return { modes: [...document.querySelectorAll('#sheet [data-mode]')].map((x) => [x.dataset.mode, x.getAttribute('aria-pressed')]),
+			n: r ? [...r.querySelectorAll('tr.top .r3-col b')].map((x) => +x.textContent) : [], avg: r ? [...r.querySelectorAll('.r3-t tr:nth-child(2) b')].map((x) => +x.textContent) : [],
+			pager: r && r.querySelector('.r3-pg') ? r.querySelector('.r3-pg span').textContent : '', gauge: /練習性能のゲージ/.test(document.querySelector('#sheet').innerHTML) || !!document.querySelector('#sheet .supbar'),
+			acts: r ? [...r.querySelectorAll('.r3-acts button')].map((x) => x.textContent) : [], over: document.querySelector('#sheet').scrollWidth - document.querySelector('#sheet').clientWidth }; });
+		await page.click('#sheet [data-mode="own"]'); await ready();
+		const own = await read();
+		assert(own.modes.join() === 'own,true,fac,false' && own.n.length === 3 && own.n[0] > own.n[1] && own.n[1] > own.n[2] && own.avg[0] < own.avg[1] && own.avg[1] < own.avg[2] && /^1–3\/\d+$/.test(own.pager) && own.over <= 0, 'T591 本育成: 数の多い順に3組・平均効率は後ろほど高い・横スクロールなし', own);
+		assert(!own.gauge, 'T591 練習性能のゲージを出さない', own);
+		await page.click('#sheet [data-r3="page"][data-v="1"]');
+		assert((await read()).pager.startsWith('4–'), 'T591 次の3組へ', await read());
+		await page.click('#sheet [data-r3="page"][data-v="-1"]'); await page.click('#sheet [data-r3="use"]'); await page.waitForFunction(() => document.querySelector('#sheet').hidden);
+		await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.waitForSelector('#sheet [data-mode]');
+		assert((await read()).modes.join() === 'own,false,fac,true', 'T591 入口から開くと因子周回', await read());
+		await page.click('#sheet [data-mode="own"]'); await ready();
+		assert((await read()).acts[0] === 'リセット', 'T591 この編成にしたあとは「リセット」', await read());
+		assert(errors.length === 0, 'T591 コンソールのエラー0', errors);
 		await ctx.close();
 	});
 }

@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2026-12-31e';
+const OCR_PAGE_SHARED_JS_VERSION = '2027-01-01r';
 
 /* ============================================================
  * 画面の土台
@@ -679,7 +679,7 @@ function buildSetPanel(setIdx) {
 	return `
 		${uploadSetPanelTag(set)}
 			<div class="upload-set-clear flex items-center justify-between mb-1">
-				<button type="button" onclick="clearPersonSet(${setIdx})" class="text-[11px] text-slate-400 hover:text-red-600 underline underline-offset-2 cursor-pointer">セットをクリア</button>
+				<button type="button" onclick="clearPersonSet(${setIdx})" class="text-[11px] text-slate-400 hover:text-red-600 underline underline-offset-2 cursor-pointer">画像をリセット</button>
 				${window.UmaEffectMode ? UmaEffectMode.html(videoText('video.mode.effect'), videoText('video.mode.effectNote')) : ''}${captureOffered() ? UmaPcCapture.cursorMode.html(videoText('video.mode.cursor'), videoText('video.mode.cursorNote')) : ''}
 				<button type="button" class="uma-help-btn video-howto-btn" aria-expanded="false" aria-label="${escapeHtml(videoText('video.howto.btn'))}" title="${escapeHtml(videoText('video.howto.btn'))}" onclick="toggleVideoHowto(this)">?</button>
 			</div>
@@ -747,8 +747,8 @@ function clearPersonSet(setIdx) {
 			apply: () => restoreClearedSet(kept),
 			// 消した画像が、いま全部入っているか
 			probe: () => String(kept.files.every((list, r) => list.every(f => persons[baseIdx + r].files.includes(f)))),
-			doneLabel: PERSON_SETS[setIdx].label + 'の画像を消しました',
-			undoneLabel: '消した画像を戻しました'
+			doneLabel: PERSON_SETS[setIdx].label + 'の画像をリセットしました',
+			undoneLabel: '画像を戻しました'
 		});
 	}
 	[0, 1, 2].forEach(r => { persons[baseIdx + r].files = []; videoTouched(baseIdx + r); });

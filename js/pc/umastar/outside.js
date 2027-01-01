@@ -148,14 +148,17 @@
 		}
 
 		/* ---- 小窓 ---- */
-		const fpop = (title, html) => T.pop(title, html, 'f');
-		const countPop = () => { const o = opt(), n = sumMin(o); fpop('枚数', `<span class="u-seg">${O.COUNT_CHOICES.map((k) => `<button type="button" data-a="o-setc" data-v="${k}" aria-pressed="${o.count === k}"${k < n || k > 6 - o.pinned.length ? ' disabled' : ''}>${k}枚</button>`).join('')}</span>`); };
-		const typesPop = () => { const o = opt(), n = sumMin(o); fpop('カードの種類', [1, 2, 3, 4, 5, 6].map((t) => { const k = o.typeMin[t] || 0; return `<div class="otr">${V.typeImg(t)}<span>${V.TYN[t]}</span><button type="button" class="u-btn s" data-a="o-type" data-v="${t}" data-d="-1" aria-label="${V.TYN[t]}を1枚減らす"${k ? '' : ' disabled'}>−</button><b>${k}</b><button type="button" class="u-btn s" data-a="o-type" data-v="${t}" data-d="1" aria-label="${V.TYN[t]}を1枚増やす"${n >= o.count || (t === O.FRIEND_TYPE && k >= 1) ? ' disabled' : ''}>＋</button></div>`; }).join('') + `<p class="lab">指定 ${n}／${o.count}枚</p>`); };
-		const exPop = () => { const o = opt(); fpop('除外', `<div class="u-chips">${CHIPS.map(([k, v, l]) => `<button type="button" class="u-chip" data-a="o-setex" data-k="${k}" data-v="${v}" aria-pressed="${(o.exclude[k] || []).includes(v)}">${l}</button>`).join('')}${front() ? `<button type="button" class="u-chip" data-a="o-pos" aria-pressed="${!o.positionIncluded}">中団・後方</button>` : ''}</div>`); };
+		const fpop = (title, html, at) => T.pop(title, html, 'f', at);
+		/* 枚数・種類・除外は、押したボタンのそばに出す。中で押して出し直すときは、b なしで呼ぶと同じ場所に出る */
+		const place = {};
+		const near = (k, b, width) => (b ? (place[k] = { anchor: b, width: width }) : place[k]);
+		const countPop = (b) => { const o = opt(), n = sumMin(o); fpop('枚数', `<span class="u-seg">${O.COUNT_CHOICES.map((k) => `<button type="button" data-a="o-setc" data-v="${k}" aria-pressed="${o.count === k}"${k < n || k > 6 - o.pinned.length ? ' disabled' : ''}>${k}枚</button>`).join('')}</span>`, near('count', b, 320)); };
+		const typesPop = (b) => { const o = opt(), n = sumMin(o); fpop('カードの種類', [1, 2, 3, 4, 5, 6].map((t) => { const k = o.typeMin[t] || 0; return `<div class="otr">${V.typeImg(t)}<span>${V.TYN[t]}</span><button type="button" class="u-btn s" data-a="o-type" data-v="${t}" data-d="-1" aria-label="${V.TYN[t]}を1枚減らす"${k ? '' : ' disabled'}>−</button><b>${k}</b><button type="button" class="u-btn s" data-a="o-type" data-v="${t}" data-d="1" aria-label="${V.TYN[t]}を1枚増やす"${n >= o.count || (t === O.FRIEND_TYPE && k >= 1) ? ' disabled' : ''}>＋</button></div>`; }).join('') + `<p class="lab">指定 ${n}／${o.count}枚</p>`, near('types', b, 320)); };
+		const exPop = (b) => { const o = opt(); fpop('除外', `<div class="u-chips">${CHIPS.map(([k, v, l]) => `<button type="button" class="u-chip" data-a="o-setex" data-k="${k}" data-v="${v}" aria-pressed="${(o.exclude[k] || []).includes(v)}">${l}</button>`).join('')}${front() ? `<button type="button" class="u-chip" data-a="o-pos" aria-pressed="${!o.positionIncluded}">中団・後方</button>` : ''}</div>`, near('ex', b, 360)); };
 		const li = (c, right, attr) => `<${attr ? 'button type="button"' : 'div'} class="u-listitem"${attr || ''}>${V.typeImg(c.typeOrder)}<span class="tx"><small>[${esc(c.title)}]</small><b>${esc(c.charaName)}</b></span><span class="lab">${right}</span></${attr ? 'button' : 'div'}>`;
-		function skillPop(id) {
+		function skillPop(id, b) {
 			const L = T.X.cardsWithSkill(id);
-			fpop(tag(id).n, `<p style="white-space:pre-line">${esc((T.X.desc && T.X.desc.get(id)) || '')}</p><details><summary>このスキルが得られるサポートカード ${L.length}枚</summary><div class="olist">${L.map((x) => { const c = T.card(x.cardId || x.id || (x.card && x.card.id)); return c ? li(c, c.rarity) : ''; }).join('')}</div></details>`);
+			fpop(tag(id).n, `<p style="white-space:pre-line">${esc((T.X.desc && T.X.desc.get(id)) || '')}</p><details><summary>このスキルが得られるサポートカード ${L.length}枚</summary><div class="olist">${L.map((x) => { const c = T.card(x.cardId || x.id || (x.card && x.card.id)); return c ? li(c, c.rarity) : ''; }).join('')}</div></details>`, b ? { anchor: b, width: 360 } : null);
 		}
 		function cardPop(id, from, z) {
 			const c = T.card(id), r = from || ui.r, x = r && r.ok && r.cards.find((v) => v.cardId === id), tg = new Set(x ? x.skillIds.concat(x.goldIds) : []), ch = {};
@@ -202,7 +205,7 @@
 			'o-extog'() { ui.exOpen = !ui.exOpen; draw(); }, 'o-skback'(b) { setEx(b.dataset.v, false); run(); },
 			'o-allback'() { O.clearExcluded(); O.recommendExcluded.clear(ui.applied.key); run(); },
 			'o-find'() { fpop('ピン止めするスキル', `<input class="u-input" data-c="ofq" placeholder="スキル名で検索"><div class="olist" id="us-ofl">${findRows('')}</div>`); },
-			'o-card'(b) { cardPop(b.dataset.v); }, 'o-skill'(b) { skillPop(b.dataset.v); }, 'o-recalc'() { run(); },
+			'o-card'(b) { cardPop(b.dataset.v); }, 'o-skill'(b) { skillPop(b.dataset.v, b); }, 'o-recalc'() { run(); },
 			'o-rksort'(b) { if (rk.sort !== b.dataset.v) { rk.sort = b.dataset.v; run(); } },
 			'o-rksel'(b) { const i = +b.dataset.v, e = rk.ranks[i]; if (!e || i === rk.sel) return; rk.sel = i; ui.r = e.result; ui.checked = new Set(T.bridge.sets.ops.selectOutsideRank(e, ui.none)); draw(); },
 			'o-rkcard'(b) { const id = b.dataset.v, e = [rk.ranks[rk.sel]].concat(rk.ranks).find((r) => r && r.cardIds.includes(id)); cardPop(id, e && e.result); },

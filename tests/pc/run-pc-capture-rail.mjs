@@ -23,7 +23,7 @@ try {
 			const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: dark ? 'dark' : 'light' });
 			// 枠ができた瞬間からの、ボタンの場所の変わり方
 			await ctx.addInitScript(() => {
-				localStorage.setItem('uma-pc:trial', 'on');
+				localStorage.setItem('uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'new');
 				window.__at = [];
 				(function tick() { const p = document.getElementById('pc-root'), r = p && p.style.visibility !== 'hidden' && p.shadowRoot && [...p.shadowRoot.querySelectorAll('#rail button')].map((b) => { const c = b.getBoundingClientRect(); return [c.x, c.y, c.width, c.height]; }); if (r) { const s = JSON.stringify(r); if (window.__at[window.__at.length - 1] !== s) window.__at.push(s); } requestAnimationFrame(tick); })();
 			});
@@ -40,7 +40,7 @@ try {
 				const q = (x) => UmaPc.shell.root.querySelector(x), r = (e) => { const c = e.getBoundingClientRect(); return [c.x, c.y, c.width, c.height]; };
 				return { at: window.__at, btn: [...UmaPc.shell.root.querySelectorAll('#rail button')].map(r), news: r(q('[data-pc="news"]')), theme: r(q('[data-pc="theme"]')), h: innerHeight, text: [...UmaPc.shell.root.querySelectorAll('#rail button')].map((b) => b.textContent.trim()) };
 			});
-			check(same(s.text, ['静止画', '動画β']) && s.at.length === 1, tag + '：はじめから2つ出ていて、途中で動かない', s);
+			check(same(s.text, ['静止画', '動画']) && s.at.length === 1, tag + '：はじめから2つ出ていて、途中で動かない', s);
 			if (!first) first = s.btn; else check(same(first, s.btn), tag + '：UmaStar と同じ場所・大きさ', [first, s.btn]);
 			check(s.btn[1][1] + s.btn[1][3] < s.news[1] && s.theme[1] + s.theme[3] <= s.h, tag + '：お知らせ・明暗と重ならない', s);
 			if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${name}-${w}-${dark ? 'dark' : 'light'}.png`) }); }
@@ -71,7 +71,7 @@ try {
 	// 画面ができる前に押しても、できたら開く
 	for (const [name, file, want] of [['UmaStar', 'special.html', '.imp'], ['UmaExam', 'exam.html', '.pick']]) {
 		const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-		await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); const t = setInterval(() => { const p = document.getElementById('pc-root'), b = p && p.shadowRoot && p.shadowRoot.querySelector('#rail [data-id="video"]'); if (b) { clearInterval(t); b.click(); } }, 1); });
+		await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'new'); const t = setInterval(() => { const p = document.getElementById('pc-root'), b = p && p.shadowRoot && p.shadowRoot.querySelector('#rail [data-id="video"]'); if (b) { clearInterval(t); b.click(); } }, 1); });
 		const page = await ctx.newPage();
 		await page.goto(server.base + '/' + file, { waitUntil: 'load' });
 		await page.waitForFunction((q) => { const e = window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector(q); return e && e.getClientRects().length > 0; }, want, { timeout: 60000 }).catch(() => {});

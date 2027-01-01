@@ -9,21 +9,21 @@
  */
 (function () {
 	'use strict';
-	const SHARE_CODE_JS_VERSION = '2026-12-30c';
+	const SHARE_CODE_JS_VERSION = '2027-01-01r';
 	const S = window.UmaShare;
 	if (!S || !S.enabled) return;
 
 	const TEXT = {
 		button: '共有コード',
-		remove: 'コードを消す',
-		removed: 'コードを消しました',
+		remove: 'コードを削除',
+		removed: 'コードを削除しました',
 		undo: '元に戻す',
 		done: (c) => '✓ 共有コード ' + c + ' を画像に入れました',
 		band: (c) => '共有コード：' + c,
 		needThree: '親と祖2人を読み取ると付けられます。',
 		fail: 'コードを付けられませんでした。もう一度押してください。',
 		daily: '今日は新しいコードを出せません。午前9時を過ぎてから付けてください。',
-		removeFail: 'コードを消せませんでした',
+		removeFail: 'コードを削除できませんでした',
 		full: 'いまは新しいコードを出せません。',
 		qr: 'QRコード',
 	};

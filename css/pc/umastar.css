@@ -374,6 +374,12 @@
 :where(.us) .fc2 .k{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--color-subink);white-space:nowrap}
 :where(.us) .fb2{display:flex;flex-direction:column;gap:2px;flex:none;width:120px}:where(.us) .fb2 .u-btn{height:11px;min-height:0;flex:1;font-size:10px}
 :where(.us) .fb2{display:grid;grid-template-columns:auto auto;width:auto}:where(.us) .fb2 .u-btn{height:auto}:where(.us) .fb2 .u-btn:first-child{grid-column:1/-1}
+/* 因子周回の段は、本育成の段と同じ割り方にして、6枠の左右の端を6枚のサポカにそろえる（育成ウマ娘の札と進化の列の幅に、固有・共通と3つのボタンを収める） */
+.us .evc{display:flex;flex-direction:column;gap:3px;flex:none}
+.us .lr2 .fleft{container-type:inline-size;display:flex;gap:var(--lineup-gap);flex:var(--card-uma-ratio) 1 calc(var(--evo-w,65px) + var(--lineup-gap));min-width:0}
+.us .lr2 .fbtns{width:76px}.us .lr2 .fb2{flex:1;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}.us .lr2 .fb2 .u-btn{min-width:0;justify-content:center;padding:0 2px;white-space:nowrap}
+.us .lr2 .fc2s{flex:6 1 calc(5 * var(--lineup-gap))}.us .lr2 .fsp{flex:var(--card-scenario-ratio) 1 0}
+@container (max-width:240px){.us .lr2 .fb2 svg{display:none}}
 /* 親の行 */
 :where(.us) .u-shelfhead .row{display:flex;gap:4px;align-items:center}:where(.us) .u-shelfhead h2{flex:1;gap:4px;justify-content:flex-start}:where(.us) .u-shelfhead .u-btn{height:22px}
 :where(.us) .u-shelf .u-parent .m{padding-top:2px}
@@ -438,7 +444,6 @@
 :where(.us) .st4row{display:flex;gap:6px;align-items:center;flex:none}
 :where(.us) .st4 button{font-size:12.5px;font-weight:800;min-height:26px;padding:0 8px;white-space:nowrap}
 :where(.us) .st4 button[aria-pressed=true]{background:var(--color-selected);color:var(--color-selected-ink)}
-:where(.us) .u-linehead h2 .rs4{margin-left:auto;min-height:0;height:20px;padding:0 4px;flex:none}:where(.us) .u-linehead h2 .rs4 svg{width:13px;height:13px}
 :where(.us) .lr1 .u-linehead{justify-content:center}:where(.us) .u-linehead h2{align-items:center}
 
 
@@ -456,6 +461,7 @@
 #us-board{--row-h-now:var(--row-h);--row-name-size-now:var(--row-name-size);--row-src-w-now:var(--row-src-w)}
 .us .setname{display:inline-flex;align-items:center;gap:4px;font-size:var(--topbar-setname-size);font-weight:var(--topbar-setname-weight);letter-spacing:var(--topbar-setname-tracking);max-width:240px;white-space:nowrap}
 .us .setname span{overflow:hidden;text-overflow:ellipsis}
+.us #us-nmi{width:200px;font-size:var(--topbar-setname-size);font-weight:var(--topbar-setname-weight);color:var(--color-ink)}
 .us .setname svg,.us .racebtn svg{width:14px;height:14px;flex:none}
 .us .racebtn{min-width:0;max-width:340px;overflow:hidden}
 .us .racebtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -892,6 +898,20 @@
 .us .cols.part .cs-t:not(.here){opacity:.3}
 .us .cols.part.slope .cs-l:not(.here){opacity:.22}
 
+/* ===== コース図にカーソルを乗せている間の、区切りの距離の目盛り（js/pc/umastar/ruler.js） ===== */
+.us #us-board svg.cs[data-from]{pointer-events:bounding-box}
+.us .crl{position:fixed;inset:0;pointer-events:none;z-index:60;font-variant-numeric:tabular-nums}
+.us .crl-svg{position:absolute;display:block;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+.us .crl-back,.us .crl-num .bg{fill:var(--color-surface)}
+.us .crl-num text{font-size:11.5px;font-weight:800;fill:var(--color-ink)}
+.us .crl-num.u text{fill:var(--course-up)}
+.us .crl-num.d text{fill:var(--course-down)}
+.us .crl-lead{fill:none;stroke:var(--color-subink);stroke-width:1}
+.us .crl-lead.u{stroke:var(--course-up)}
+.us .crl-lead.d{stroke:var(--course-down)}
+.us .crl-stop.u{stop-color:var(--course-up)}
+.us .crl-stop.d{stop-color:var(--course-down)}
+
 /* ===== 右の欄：サポカの種類の色と、選択肢の条件の札 ===== */
 .us .u-panel.tk{border-left:4px solid var(--tl);border-top-color:var(--tl)}
 .us .u-panel.tk .u-panelhead{background:linear-gradient(var(--tb),var(--tb)),var(--color-surface);border-bottom:2px solid var(--tl)}
@@ -1034,3 +1054,51 @@
 /* ===== 下の親の段（PC版だけ） ===== 選んだ物と上の線は、上の段の緑でなく黒（暗い画面は生成り）。親の表・横の欄の A と B も同じ */
 .pc:not(.sp) .us .u-shelf,.pc:not(.sp) .us .par-on{--color-selected:var(--parent-on);--color-selected-ink:var(--parent-on-ink);--sw-on:var(--parent-on);--sw-on-ink:var(--parent-on-ink)}
 .pc:not(.sp) .us .u-shelf{border-top-color:var(--parent-on)}
+.us .us-reset{display:grid;gap:8px;justify-items:stretch}
+.us .us-reset .zchip{justify-self:start}
+.us .us-reset .u-btn{justify-content:flex-start}
+.us .us-reset .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.us .us-reset hr{width:100%;margin:4px 0;border:0;border-top:1px solid var(--color-line)}
+/* 選ぶ一覧の並べ替えと数字の2段（上＝合計、下＝差分か理由）。右端は数字でそろえ、閉じかっこだけを外の 1em の列に出す */
+.us .u-btn.us-sort{gap:4px;white-space:nowrap}
+.us .u-btn.us-sort[aria-pressed="true"]{color:var(--color-ink);border:2px solid var(--color-ink);font-weight:700}
+.us .u-listitem .d.us-num{display:grid;flex:none;grid-template-columns:max-content 1em;justify-items:end;line-height:1.3;font-variant-numeric:tabular-nums}
+.us .u-listitem .d.us-num>b{grid-column:1;font-weight:700}
+.us .u-listitem .d.us-num>small{grid-column:1;font-size:var(--list-note-size);font-weight:500;color:var(--color-subink)}
+.us .u-listitem .d.us-num>i{grid-column:2;justify-self:start;align-self:end;font-style:normal;font-size:var(--list-note-size);font-weight:500;color:var(--color-subink)}
+
+/* 左の端の「リセット」は本育成と因子周回の2行にまたがる。見出しまで一続きの白い地で、両方のボタンだと示す */
+.us #us-lu{display:grid;grid-template-columns:var(--lineup-reset-w) minmax(0,1fr)}
+.us #us-lu>.lr{grid-column:2}
+.us #us-lu>.lr>.u-linehead{position:relative;z-index:1}
+.us #us-lu>.lu-ground{position:absolute;left:4px;top:3px;bottom:3px;width:calc(var(--lineup-reset-w) + var(--lineup-pad-x) + var(--lineup-head-w) - 4px);background:var(--color-surface)}
+.us #us-lu>.lu-reset{grid-column:1;grid-row:1/3;z-index:1;align-self:stretch;flex-direction:column;justify-content:center;gap:4px;margin:6px 0 6px 6px;min-width:0;height:auto;padding:0;border-color:transparent;background:none;font-size:12px;font-weight:800}
+.us #us-lu>.lu-reset:hover{border-color:var(--color-ink)}
+.us #us-lu>.lu-reset svg{width:20px;height:20px}
+/* カードの「×」はいつも出す */
+.us .xc{position:absolute;right:3px;top:3px;width:18px;height:17px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--color-line);background:var(--color-surface);color:var(--color-ink);font-size:13px;font-weight:800;line-height:1;cursor:pointer}
+.us .xc:hover{border-color:var(--color-ink)}
+.us .has-bang>.xc{right:29px}
+.us .u-lineup .u-card.k0:not(.e) .row{padding-right:20px}
+.pc:not(.sp) .us .u-lineup .u-card.k0.has-ico:not(.e) .row{padding-right:20px}
+.pc:not(.sp) .us .u-lineup .has-bang>.u-card.k0.has-ico:not(.e) .row{padding-right:46px}
+/* 因子周回の枠は低いので、「×」は右に1列取り、名前と数の両方の右に置く */
+.us .fcw>.fc2{flex:1;padding-right:24px}
+.us .fcw>.xc{top:50%;margin-top:-9px}
+/* ---- 継承固有の小窓（左に種類とヒントLv、右に6人）と、衣装を探す欄 ---- */
+.uq-body{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;align-items:start}
+.uq-six{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,30px);grid-auto-flow:column;gap:3px 6px}
+.uq-slot{display:flex;align-items:center;min-width:0;background:var(--color-surface);border:1px solid var(--color-line);border-top:3px solid var(--color-parent-a)}
+.uq-slot.b{border-top-color:var(--color-parent-b)}
+.uq-slot.empty{border-style:dashed;border-top-style:solid;color:var(--color-subink)}
+.uq-who{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:4px;padding:0 0 0 4px;text-align:left;line-height:12.5px}
+.uq-who i{flex:none;width:27px;font-style:normal;font-weight:800;font-size:11px}
+.uq-who span{min-width:0}
+.uq-who b,.uq-who small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uq-who b{font-size:11.5px}
+.uq-who small{font-size:10px;color:var(--color-subink)}
+.uq-x{flex:none;width:18px;height:100%;display:flex;align-items:center;justify-content:center;color:var(--color-subink)}
+.uq-x svg{width:11px;height:11px}
+.uq-pick{position:fixed;z-index:60;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--color-surface);border:var(--pop-border) solid var(--color-ink);box-shadow:var(--shadow-pop)}
+.uq-hits{overflow:auto;min-height:0}
+.uq-hits small{display:block;color:var(--color-subink);font-weight:400}
