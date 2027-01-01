@@ -16,7 +16,7 @@ const files = fs.readdirSync(DIR).filter((f) => /\.png$/i.test(f)).sort().map((f
 const server = await startServer(), browser = await chromium.launch();
 try {
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-	await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'new'); });
+	await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); });
 	const page = await ctx.newPage(), errors = [];
 	page.on('pageerror', (e) => errors.push(e.stack || String(e)));
 	await page.goto(server.base + '/exam.html', { waitUntil: 'load' });

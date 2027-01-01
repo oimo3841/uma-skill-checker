@@ -299,8 +299,8 @@ export async function register50(env) {
 			await sleep(p, 400);
 			const OM = '[data-usd-el="outside-modal"] ';
 			const ex = await look(p, OM + '[data-usd-el="outside-exclude-btn"]');
-			const cnt = await look(p, OM + '[data-usd-el="outside-count-btn"]');
-			assert(stageOf(ex, tk) === 'set' && stageOf(cnt, tk) === 'normal', tag + 'オススメサポ: 「除外：…」（初期の除外が入っている）は設定済み・「5枚」（既定のまま）は通常', { ex: stageOf(ex, tk), cnt: stageOf(cnt, tk) });
+			const pinb = await look(p, OM + '[data-usd-el="outside-pin-btn"]');   // T599・T611: 枚数のボタンは無くなり、見出し行の右は「サポカを選ぶ」
+			assert(stageOf(ex, tk) === 'set' && stageOf(pinb, tk) === 'normal', tag + 'オススメサポ: 「除外：…」（初期の除外が入っている）は設定済み・「サポカを選ぶ」は通常', { ex: stageOf(ex, tk), pin: stageOf(pinb, tk) });
 			const prim = await p.evaluate((control) => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] button')).filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).backgroundColor === control; }).map((e) => e.getAttribute('data-usd-el')), tk.control);
 			assert(prim.length === 1 && prim[0] === 'outside-add', tag + 'オススメサポ: 塗りつぶし（主な操作）は「追加」の1つだけ', prim);
 			const cards = await p.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] .usd-out-card')).map((c) => { const cs = getComputedStyle(c); return { pinned: c.classList.contains('usd-out-card--pinned'), bw: cs.borderTopWidth, bc: cs.borderTopColor }; }));

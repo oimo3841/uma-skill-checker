@@ -25,7 +25,7 @@ async function boot(page, isNew) {
 }
 async function open(isNew) {
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
-	if (isNew) await ctx.addInitScript(() => localStorage.setItem('uma-pc:trial', 'on'));
+	if (isNew) await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); });
 	const page = await ctx.newPage(), errors = [];
 	page.on('pageerror', (e) => errors.push(e.stack || String(e)));
 	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

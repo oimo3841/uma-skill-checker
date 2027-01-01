@@ -68,8 +68,10 @@ export async function register73(env) {
 			const { C, strip, solve } = window.__pin;
 			const out = {};
 			Object.keys(rosters).forEach((k) => {
-				const a = solve({ roster: rosters[k] });
-				const b = solve({ roster: rosters[k], pinSkillIds: [] });
+				// T599: 指定が無いときの初期値が「友人1枚・5種類以上・指定を除いた枚数」に変わった。変更の前の結果と比べる条件（5枚・友人0・種類数は自由）を指定して計算する
+				const roster = Object.assign({}, rosters[k], { outsideOptions: Object.assign({}, rosters[k].outsideOptions, { friend: 0, kinds: 1 }) });
+				const a = solve({ roster, count: 5 });
+				const b = solve({ roster, count: 5, pinSkillIds: [] });
 				const pa = C.populationOf(rosters[k], {}), pb = C.populationOf(rosters[k], { pins: [] });
 				const popKeys = (p) => Object.keys(p).sort().join();
 				out[k] = { score: a.score, cards: a.cards.map((c) => c.cardId), partial: a.partial, same: JSON.stringify(strip(a)) === JSON.stringify(strip(b)),

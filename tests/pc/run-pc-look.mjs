@@ -16,7 +16,7 @@ const check = (c, name, detail) => { if (c) ok++; else ng++; console.log(`[${c ?
 /** 編成・計画・親 n 人（1人おきにフレンド）を入れた画面。own … 前の画面で選んでいた絞り込み */
 async function open({ w = 1440, h = 900, dark = false, n = 6, own = null }) {
 	const c = await b.newContext({ viewport: { width: w, height: h }, colorScheme: dark ? 'dark' : 'light' });
-	await c.addInitScript((v) => { localStorage.setItem('uma-pc:trial', 'on'); if (v) localStorage.setItem('uma-pc:umastar.own', JSON.stringify(v)); }, own);
+	await c.addInitScript((v) => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); if (v) localStorage.setItem('uma-pc:umastar.own', JSON.stringify(v)); }, own);
 	const p = await c.newPage(); p.setDefaultTimeout(15000);
 	p.on('console', (m) => m.type() === 'error' && errors.push(m.text())); p.on('pageerror', (e) => errors.push(String(e)));
 	await p.goto(s.base + '/special.html');

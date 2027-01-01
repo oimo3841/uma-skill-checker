@@ -176,7 +176,8 @@ export async function register91(env) {
 		const sp = await openSp({ roster: { umaId: 'uma-0179', cardIds: MIXED }, tab: '1', ids: ['2'] });
 		await sp.page.click(T + '[data-usd-el="outside-open"]');
 		await waitOutside(sp.page);
-		const rec = await sp.page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] [data-usd-el="outside-card"]')).map((c) => c.getAttribute('data-card-id')));
+		// T599: 初めの友人は指定のタイル（outside-pinned）に出て、「追加」で保存するカードに含まれる
+		const rec = await sp.page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] [data-usd-el="outside-card"], [data-usd-el="outside-modal"] [data-usd-el="outside-pinned"]')).map((c) => c.getAttribute('data-card-id')));
 		await sp.page.click(OM + '[data-usd-el="outside-add"]');
 		await sp.page.waitForTimeout(500);
 		const raw = ((await draft(sp.page)).outsideOptions || {}).cards || [];

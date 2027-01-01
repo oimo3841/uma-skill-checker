@@ -15,7 +15,7 @@ const server = await startServer();
 const browser = await chromium.launch();
 try {
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-	await ctx.addInitScript(() => localStorage.setItem('uma-pc:trial', 'on'));
+	await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); });
 	const page = await ctx.newPage();
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(String(e)));

@@ -19,7 +19,7 @@ const browser = await chromium.launch();
 /** trial: この端末だけ「入」にする印。ui: 選んだ画面 */
 async function open(file, width, o = {}) {
 	const ctx = await browser.newContext({ viewport: { width, height: o.height || 900 }, colorScheme: o.dark ? 'dark' : 'light' });
-	const store = Object.assign({}, o.trial ? { 'uma-pc:trial': 'on' } : {}, o.ui ? { 'uma-tools-ui': o.ui } : {});
+	const store = Object.assign({}, o.trial ? { 'uma-pc:trial': 'on', 'uma-tools-ui': 'new' } : {}, o.ui ? { 'uma-tools-ui': o.ui } : {});
 	await ctx.addInitScript((s) => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); for (const k in s) localStorage.setItem(k, s[k]); } }, store);
 	const page = await ctx.newPage();
 	const errors = [], reqs = [];
@@ -92,7 +92,7 @@ try {
 		// 新しい画面のファイルが読めないときは、今の画面が使える
 		{
 			const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-			await ctx.addInitScript(() => localStorage.setItem('uma-pc:trial', 'on'));
+			await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); });
 			await ctx.route(/\/js\/pc\/shell\.js/, (r) => r.abort());
 			const page = await ctx.newPage();
 			await page.goto(server.base + '/' + file, { waitUntil: 'load' });

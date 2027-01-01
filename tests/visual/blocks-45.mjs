@@ -46,8 +46,9 @@ export async function register45(env) {
 		await page.waitForFunction(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); return !!m && !m.hidden && !m.querySelector('[data-usd-el="outside-busy"]'); }, null, { timeout: 30000 });
 		await sleep(page, 300);
 	};
+	// T611: 残りの枠のタイルは無くなり、見出し行の「サポカを選ぶ」から同じ小窓を開く
 	const openPicker = async (page) => {
-		await page.click(OM + '[data-usd-el="outside-slot"]');
+		await page.click(OM + '[data-usd-el="outside-pin-btn"]');
 		await page.waitForSelector('[data-usd-el="hits"] .usd-name-hit', { timeout: 10000 });
 		await sleep(page, 300);
 	};
@@ -99,7 +100,8 @@ export async function register45(env) {
 					bg: cs.backgroundColor, bgImg: cs.backgroundImage, bw: cs.borderTopWidth, bc: cs.borderTopColor, h: Math.round(tt.height), pinned: t.classList.contains('usd-out-card--pinned') };
 			}));
 			const tag = 'C-186 ' + w + 'px・' + theme + ': ';
-			assert(tiles.length === 5, tag + 'カードは5枚（候補4＋編成に入れ済み1）', tiles.length);
+			// T599: 指定は「指定した1枚＋初めの友人」の2枚。提案は 6 − 2 = 4枚
+			assert(tiles.length === 6, tag + 'カードは6枚（候補4＋編成に入れ済み2）', tiles.length);
 			const bad = tiles.filter((t) => {
 				const c = byId.get(t.id);
 				const wantRar = c.rarity === 'SSR' ? 'rarity:ssr' : (c.rarity === 'SR' ? 'rarity:sr' : null);
@@ -110,7 +112,7 @@ export async function register45(env) {
 			assert(tiles.every((t) => t.typeBox[0] === 20 && t.typeBox[1] === 20 && t.typeLeft && t.rarRight === false && t.rarBox[0] === 16 && t.rarBox[1] === 16), tag + '種別アイコンは左に20px・バッジはその下に16px（T75。それまでは右に22〜24px）', tiles.map((t) => [t.typeBox, t.rarBox]));
 			assert(new Set(tiles.map((t) => t.bg)).size === 1 && tiles.every((t) => t.bgImg === 'none'), tag + 'カードの面は種別によらず同じ無彩色の面（色の塗り・グラデーションなし）', tiles.map((t) => [t.bg, t.bgImg]));
 			const cand = tiles.filter((t) => !t.pinned), pin = tiles.filter((t) => t.pinned);
-			assert(cand.every((t) => t.bw === '1px') && pin.length === 1 && pin[0].bw === '2px' && new Set(tiles.map((t) => t.bc)).size <= 2, tag + '候補の外枠は細い線（1px）・編成に入れ済みのカードは少し太い線（2px）。枠の色は無彩色（種別・レアリティで変わらない）', tiles.map((t) => [t.pinned, t.bw, t.bc]));
+			assert(cand.every((t) => t.bw === '1px') && pin.length === 2 && pin.every((t) => t.bw === '2px') && new Set(tiles.map((t) => t.bc)).size <= 2, tag + '候補の外枠は細い線（1px）・編成に入れ済みのカードは少し太い線（2px）。枠の色は無彩色（種別・レアリティで変わらない）', tiles.map((t) => [t.pinned, t.bw, t.bc]));
 			assert(tiles.every((t) => t.h === 44), tag + 'タイルの高さは揃っている（44px）', tiles.map((t) => t.h));
 			assert(jsErrors(sp.errors).length === 0 && sp.bad.length === 0, tag + 'コンソールのエラー0・素材の404なし', { e: jsErrors(sp.errors).slice(0, 3), bad: sp.bad });
 			await sp.ctx.close();
@@ -132,7 +134,7 @@ export async function register45(env) {
 		});
 		const kindOf = (id) => { const c = byId.get(id); return [TYPE_NAMES[c.typeOrder], c.rarity === 'SSR' || c.rarity === 'SR' ? c.rarity : ''].filter(Boolean).join('・'); };
 		assert(r.every((x) => x.main.endsWith('（' + kindOf(x.id) + '）の情報')), 'C-186 名前の部分の読み上げに「（種別・レアリティ）」（例：「…（スピード・SSR）の情報」）', r.map((x) => x.main));
-		assert(r.filter((x) => x.kind === 'outside-exclude').every((x) => x.label.endsWith('を外す')) && r.filter((x) => x.kind === 'outside-unpin').length === 1 && r.filter((x) => x.kind === 'outside-unpin').every((x) => x.label.endsWith('を解除')), 'C-186 読み上げは、候補のカードは「外す」・編成に入れ済みのカードは「解除」と区別する', r.map((x) => [x.kind, x.label]));
+		assert(r.filter((x) => x.kind === 'outside-exclude').every((x) => x.label.endsWith('を外す')) && r.filter((x) => x.kind === 'outside-unpin').length === 2 && r.filter((x) => x.kind === 'outside-unpin').every((x) => x.label.endsWith('を解除')), 'C-186 読み上げは、候補のカードは「外す」・編成に入れ済みのカードは「解除」と区別する', r.map((x) => [x.kind, x.label]));
 		assert(r.every((x) => x.text === '×' && x.box[0] >= 44 && x.box[1] >= 44 && x.glyph <= 16), 'C-186 文字は×印・押せる範囲は44px以上・×の字は16px以下', r.map((x) => [x.text, x.box, x.glyph]));
 		// 除外中の一覧の「戻す」は文字のまま
 		const cardId = r.find((x) => x.kind === 'outside-exclude').id;

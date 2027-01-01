@@ -68,9 +68,9 @@ export async function register162(env) {
 		await sp.page.waitForFunction(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); return !!m && !m.hidden && !m.querySelector('[data-usd-el="outside-busy"]'); }, null, { timeout: 30000 });
 		return sp;
 	};
-	/** 空いた残りの枠を押して選ぶ小窓を開く */
+	/** 「サポカを選ぶ」を押して選ぶ小窓を開く（T611。残りの枠のタイルは無くなった） */
 	const openSlot = async (page) => {
-		await page.click(M + '[data-usd-el="outside-slot"]');
+		await page.click(M + '[data-usd-el="outside-pin-btn"]');
 		await page.waitForSelector(H + '[data-usd-el="hits"]', { timeout: 5000 });
 		await page.waitForTimeout(150);
 	};

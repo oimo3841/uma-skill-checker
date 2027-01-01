@@ -30,7 +30,7 @@ const limit = setTimeout(() => { console.log('[NG] 時間の上限（9分）'); 
 
 async function open(isNew, { width = 1440, height = 900, dark = false, capture = '' } = {}) {
 	const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light' });
-	if (isNew) await ctx.addInitScript(() => localStorage.setItem('uma-pc:trial', 'on'));
+	if (isNew) await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); });
 	if (capture) await ctx.addInitScript(() => {
 		window.__cap = 'ok';
 		navigator.mediaDevices.getDisplayMedia = async () => {

@@ -178,7 +178,7 @@ export async function register84(env) {
 	});
 
 	/* ---- (3) 直接選ぶ ---- */
-	await block('T53②因子周回の後半 (3) 直接選ぶ: ①のカード選択の小窓・①と同じカード／②と同じキャラクター（グループのメンバーを含む）は選べない・①と同じキャラクターは選べる・育成ウマ娘と同じキャラクターは知らせ・選ぶと残りの枠の指定にまとめ、②のスキルは変えない・枚数は「6 − 指定の枚数」まで下がる', async () => {
+	await block('T53②因子周回の後半 (3) 直接選ぶ: ①のカード選択の小窓・①と同じカード／②と同じキャラクター（グループのメンバーを含む）は選べない・①と同じキャラクターは選べる・育成ウマ娘と同じキャラクターは知らせ・選ぶと残りの枠の指定にまとめ、②のスキルは変えない・枚数は保存しない（提案は「6 − 指定の枚数」。T599）', async () => {
 		const sp = await openSp({ w: 375 });
 		await setView(sp.page, 'table');
 		const ids0 = await scopeIds(sp.page);
@@ -208,29 +208,29 @@ export async function register84(env) {
 		// T67: パネルでは種別の順の位置（p）に入る。保存（cards）は今までどおり後ろに足す
 		const p = sortedIds(o1.cards).indexOf(FREE1);
 		assert(!(await modalOpen(sp.page)) && o1.cards.join() === SAVED5.concat([FREE1]).join() && o1.pinned.join() === FREE1 && o1.count === null && p >= 0 && tl1[p].id === FREE1 && tl1.map((t) => t.id).join() === sortedIds(o1.cards).join(),
-			'T53(3)→T67 選ぶと、列のカード（cards）の後ろと、残りの枠の指定（pinned）に入り、パネルでは種別の順の位置に並ぶ。枚数は既定の5のまま（6 − 1 = 5）', { o1, tl: tl1.map((t) => t.id) });
+			'T53(3)→T67 選ぶと、列のカード（cards）の後ろと、残りの枠の指定（pinned）に入り、パネルでは種別の順の位置に並ぶ。枚数は保存しない（T599）', { o1, tl: tl1.map((t) => t.id) });
 		assert((await scopeIds(sp.page)) === ids0, 'T53(3) 直接指定で②のスキルは変わらない', await scopeIds(sp.page));
 		const cols1 = await tableCols(sp.page);
 		const a1 = await activeOf(sp.page);
 		assert(cols1.length === 6 && cols1[p].label.indexOf(tl1[p].name) !== -1 && a1 && a1.el === 'factor-card-pick' && a1.index === String(p), 'T53(3)→T67 星取表の列が6列になり（選んだカードはパネルと同じ位置の列）、フォーカスは選んだカードの枠', { cols1, a1, p });
-		// 入っている枠を押して入れ替える（提案のカード SAVED5[0] → 指定）。指定が2枚になるので、枚数は 4 に下がる。T67: 枠はパネルの中の位置で探す
+		// 入っている枠を押して入れ替える（提案のカード SAVED5[0] → 指定）。指定が2枚になる。提案の枚数（6 − 指定）は (7) で確かめる。T67: 枠はパネルの中の位置で探す
 		const shownAt = async (id) => (await tiles(sp.page)).findIndex((t) => t.id === id);
 		await openPick(sp.page, await shownAt(SAVED5[0]));
 		await take(sp.page, FREE2);
 		const o2 = await optsOf(sp.page);
-		assert(o2.cards.join() === [FREE2].concat(SAVED5.slice(1), [FREE1]).join() && o2.pinned.join() === [FREE1, FREE2].join() && o2.count === 4,
-			'T53(3) 入っている枠を押して選ぶと、その位置で入れ替わり、指定は2枚・枚数は 6 − 2 = 4 に下がる（C-262 の (4)）', o2);
+		assert(o2.cards.join() === [FREE2].concat(SAVED5.slice(1), [FREE1]).join() && o2.pinned.join() === [FREE1, FREE2].join() && o2.count === null,
+			'T53(3) 入っている枠を押して選ぶと、その位置で入れ替わり、指定は2枚・枚数は保存しない（T599）', o2);
 		// ①と同じキャラクターの別のカードも入れられる
 		await openPick(sp.page, await shownAt(SAVED5[1]));
 		await take(sp.page, SAME_R1);
 		const o3 = await optsOf(sp.page);
-		assert(o3.cards[1] === SAME_R1 && o3.pinned.join() === [FREE1, FREE2, SAME_R1].join() && o3.count === 3, 'T53(3) ①と同じキャラクターの別のカードを入れると指定は3枚・枚数は 3', o3);
+		assert(o3.cards[1] === SAME_R1 && o3.pinned.join() === [FREE1, FREE2, SAME_R1].join() && o3.count === null, 'T53(3) ①と同じキャラクターの別のカードを入れると指定は3枚', o3);
 		assert((await scopeIds(sp.page)) === ids0, 'T53(3) 入れ替えても②のスキルは変わらない', null);
-		// 読み込み直しても残る（保存の形は今のまま: cards・pinned・count）
+		// 読み込み直しても残る（保存は cards・pinned。T599 で count は書かない）
 		await reloadReady(sp.page);
 		await sp.page.waitForTimeout(800);
 		const tl4 = await tiles(sp.page);
-		assert(tl4.map((t) => t.id).join() === sortedIds(o3.cards).join() && Object.keys(o3.raw).sort().join() === 'cards,count,pinned', 'T53(3) 読み込み直しても同じ6枚。保存は outsideOptions の cards・pinned・count だけ（形は今のまま）', { ids: tl4.map((t) => t.id), keys: Object.keys(o3.raw) });
+		assert(tl4.map((t) => t.id).join() === sortedIds(o3.cards).join() && Object.keys(o3.raw).sort().join() === 'cards,pinned', 'T53(3) 読み込み直しても同じ6枚。保存は outsideOptions の cards・pinned だけ（T599 で count は書かない）', { ids: tl4.map((t) => t.id), keys: Object.keys(o3.raw) });
 		assert(jsErrors(sp.errors).length === 0, 'T53(3) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
 	});
@@ -312,37 +312,35 @@ export async function register84(env) {
 		await sp.ctx.close();
 	});
 
-	/* ---- (7) 枚数 1〜6 ---- */
-	await block('T53②因子周回の後半 (7) オススメサポの枚数: 1〜6枚の6つ（既定 5）・指定のカードがあると「6 − 指定の枚数」より多い枚数は押せない・1枚を選ぶと1枚の結果・保存され読み込み直しても1枚', async () => {
+	/* ---- (7) 提案の枚数＝6 − 指定の枚数（T599。枚数のボタンは無くなった） ---- */
+	await block('T53②因子周回の後半 (7) オススメサポの枚数: 提案は「6 − 指定の枚数」（初めの友人1枚も指定）・友人を0にすると1枚増える・指定5枚なら提案1枚・読み込み直しても同じ', async () => {
 		const sp = await openSp({ w: 375 });
-		await sp.page.click(T + '[data-usd-el="outside-open"]');
 		const settle = () => sp.page.waitForFunction(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); return !!m && !m.hidden && !m.querySelector('[data-usd-el="outside-busy"]'); }, null, { timeout: 20000 });
-		await settle();
-		await sp.page.click(OM + '[data-usd-el="outside-count-btn"]');
-		const chips = await sp.page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-count-list"] button')).map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, on: b.getAttribute('aria-pressed') === 'true', dis: b.disabled, w: r.width, h: r.height }; }));
-		assert(chips.map((c) => c.t).join() === '1枚,2枚,3枚,4枚,5枚,6枚' && chips.map((c) => c.on).join() === 'false,false,false,false,true,false' && chips.every((c) => !c.dis && c.h >= 28 && c.w >= 41 && c.w <= 44),
-			'T53(7) 枚数の選択欄は「1枚」〜「6枚」の6つ（既定の5枚に印・どれも押せる・大きさはモックと同じ 41〜43×28）', chips);
-		await sp.page.click('[data-usd-el="outside-count-list"] [data-usd-el="outside-count-1"]');
-		await settle();
-		const n1 = await sp.page.evaluate(() => document.querySelectorAll('[data-usd-el="outside-modal"] [data-usd-el="outside-card"]').length);
-		const exp1 = await sp.page.evaluate(() => UmaSkillDeckCore.outside.solveSync({ count: 1, addedSkillIds: [], deadlineMs: 20000 }).cards.length);
-		assert(n1 === 1 && exp1 === 1 && (await optsOf(sp.page)).count === 1, 'T53(7) 1枚を選ぶと1枚の結果（純粋関数と同じ）で、枚数 1 が保存される', { n1, exp1 });
-		await sp.page.click(OM + '[data-usd-act="outside-close"]');
-		await sp.page.waitForTimeout(200);
-		// 指定が2枚のとき: 5枚・6枚は押せない
-		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ count: 4, pinned: ['card-0252', 'card-0253'] }));
-		await sp.page.click(T + '[data-usd-el="outside-open"]');
-		await settle();
-		await sp.page.click(OM + '[data-usd-el="outside-count-btn"]');
-		const dis = await sp.page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-count-list"] button')).map((b) => b.disabled).join());
-		assert(dis === 'false,false,false,false,true,true', 'T53(7) 指定が2枚なら 1〜4枚だけ押せる（6 − 2 = 4）', dis);
-		await sp.page.keyboard.press('Escape');
-		await sp.page.click(OM + '[data-usd-act="outside-close"]').catch(() => {});
-		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ count: 1, pinned: [] }));
+		const look = async () => {
+			await sp.page.click(T + '[data-usd-el="outside-open"]');
+			await settle();
+			const r = await sp.page.evaluate(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); return { rec: m.querySelectorAll('[data-usd-el="outside-card"]').length, held: m.querySelectorAll('[data-usd-el="outside-pinned"]').length, countBtn: !!m.querySelector('[data-usd-el="outside-count-btn"]') }; });
+			await sp.page.click(OM + '[data-usd-act="outside-close"]');
+			await sp.page.waitForTimeout(200);
+			return r;
+		};
+		const n0 = await look();
+		assert(n0.rec === 5 && n0.held === 1 && !n0.countBtn, 'T53(7) 指定が無ければ、指定は初めの友人1枚・提案は5枚。枚数のボタンは無い', n0);
+		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ pinned: ['card-0252', 'card-0253'] }));
+		const n2 = await look();
+		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ friend: 0 }));
+		const n2f = await look();
+		assert(n2.rec === 3 && n2.held === 3 && n2f.rec === 4 && n2f.held === 2, 'T53(7) 自分の指定2枚: 提案は3枚（友人を含む指定3枚）・友人を0にすると提案4枚', { n2, n2f });
+		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ friend: 1 }));
+		const five = await sp.page.evaluate(() => UmaSkillDeckCore.outside.solveSync({ addedSkillIds: [], deadlineMs: 20000 }).cards.filter((c) => !c.pinned).map((c) => c.cardId));
+		await sp.page.evaluate((p) => UmaSkillDeckCore.outside.setOptions({ pinned: ['card-0252', 'card-0253'].concat(p) }), five);
+		const n5 = await look();
+		const exp = await sp.page.evaluate(() => { const r = UmaSkillDeckCore.outside.solveSync({ addedSkillIds: [], deadlineMs: 20000 }); return { rec: r.cards.filter((c) => !c.pinned).length, count: UmaSkillDeckCore.outside.getOptions().count }; });
+		assert(five.length === 3 && n5.held === 5 && n5.rec === 1 && exp.rec === 1 && exp.count === 1, 'T53(7) 自分の指定5枚: 提案は1枚（純粋関数と同じ）', { n5, exp });
 		await reloadReady(sp.page);
 		await sp.page.waitForTimeout(800);
 		const c = await sp.page.evaluate(() => UmaSkillDeckCore.outside.getOptions().count);
-		assert(c === 1, 'T53(7) 読み込み直しても枚数 1', c);
+		assert(c === 1, 'T53(7) 読み込み直しても提案1枚', c);
 		assert(jsErrors(sp.errors).length === 0, 'T53(7) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
 	});
@@ -362,8 +360,10 @@ export async function register84(env) {
 		await sp.page.waitForTimeout(500);
 		const after = await optsOf(sp.page);
 		const tlA = await tiles(sp.page);
-		assert(after.cards.length === 5 + 1 && after.cards[5] === FREE1 && after.cards.slice(0, 5).every((id) => rec.indexOf(id) !== -1) && after.pinned.join() === FREE1 && tlA.map((t) => t.id).join() === sortedIds(after.cards).join(),
-			'T53(8) 「追加」で、パネルは提案の5枚＋直接指定の1枚（後ろ）になる（使い直しでも直接指定を残す）', { after, rec, tl: tlA.map((t) => t.id) });
+		// T599: 指定は直接指定の1枚と初めの友人の2枚。提案は 6 − 2 = 4枚で、保存は提案の4枚のあとに指定の2枚
+		const FRIEND = await sp.page.evaluate(() => UmaSkillDeckCore.outside.latestFriendId());
+		assert(rec.length === 4 && after.cards.length === 4 + 2 && after.cards.slice(4).join() === [FREE1, FRIEND].join() && after.cards.slice(0, 4).every((id) => rec.indexOf(id) !== -1) && after.pinned.join() === FREE1 && tlA.map((t) => t.id).join() === sortedIds(after.cards).join(),
+			'T53(8) 「追加」で、パネルは提案の4枚＋直接指定の1枚と初めの友人（後ろ）になる（使い直しでも直接指定を残す。初めの友人は指定として保存しない）', { after, rec, tl: tlA.map((t) => t.id) });
 		const undo = await sp.page.evaluate(() => UmaSkillDeckCore.performUndo());
 		await sp.page.waitForTimeout(400);
 		const back = await optsOf(sp.page);

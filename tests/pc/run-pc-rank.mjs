@@ -24,7 +24,7 @@ const browser = await chromium.launch();
 const limit = setTimeout(() => { console.log('[NG] 時間の上限（5分）'); process.exit(1); }, 5 * 60 * 1000);
 try {
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
-	await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); });
+	await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); });
 	// 順位表はいま画面に出していない。中身の検査のときだけ出す
 	await ctx.route('**/js/pc/umastar/rank.js*', async (r) => { const t = await (await r.fetch()).text(); if (!t.includes('V.showRank = false')) throw new Error('rank.js の切り替えが見つからない'); await r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: t.replace('V.showRank = false', 'V.showRank = true') }); });
 	const page = await ctx.newPage(), errors = [];

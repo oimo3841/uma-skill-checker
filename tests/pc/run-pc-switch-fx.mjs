@@ -16,7 +16,7 @@ const server = await startServer();
 const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 async function open(file, w, h, o = {}) {
 	const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: o.dark ? 'dark' : 'light' });
-	await ctx.addInitScript(() => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.setItem('uma-pc:trial', 'on'); } });
+	await ctx.addInitScript(() => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); } });
 	if (o.block) await ctx.route(o.block, (r) => r.abort());
 	const page = await ctx.newPage(), errors = [];
 	page.on('pageerror', (e) => errors.push(String(e)));

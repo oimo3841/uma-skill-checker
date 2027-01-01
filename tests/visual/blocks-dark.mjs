@@ -269,7 +269,7 @@ export async function registerDark(env) {
 					await sp.page.click('#deck-template-panel [data-usd-el="outside-open"]');
 					await sp.page.waitForFunction(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); return !!m && !m.hidden && !m.querySelector('[data-usd-el="outside-busy"]'); }, null, { timeout: 20000 });
 					await check(sp.page, 'オススメサポの小窓');
-					for (const el of ['outside-exclude-btn', 'outside-types-btn', 'outside-count-btn', 'outside-card-main']) {
+					for (const el of ['outside-exclude-btn', 'outside-pin-btn', 'outside-card-main']) {
 						await sp.page.click('[data-usd-el="outside-modal"] [data-usd-el="' + el + '"]');
 						await sp.page.waitForTimeout(300);
 						await check(sp.page, 'オススメサポの ' + el + ' の小窓');

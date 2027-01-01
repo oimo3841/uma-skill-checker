@@ -492,7 +492,7 @@ export async function register12(env) {
 		const res = await sp.page.evaluate(({ g, root }) => {
 			const C = UmaSkillDeckCore.outside;
 			// C-129: 既定の除外に緑スキル（左回りの金はパッシブ）が入ったので、この検査を書いたときの除外（デバフ・持久力回復）を明示して、レース条件の規則だけを見る
-			const OLDEX = { exclude: { effect: ['debuff', 'stamina'] } };
+			const OLDEX = { exclude: { effect: ['debuff', 'stamina'] }, friend: 0, kinds: 1 };   // T599: 合成の材料に友人カードは無いので友人0・種類数は自由
 			const run = (race) => { const r = C.solveSync({ roster: race ? { race, outsideOptions: OLDEX } : { outsideOptions: OLDEX }, addedSkillIds: [], count: 5, deadlineMs: 20000 }); return { golds: r.golds.map((x) => x.skillId), whites: r.skills.map((x) => x.skillId), score: r.score }; };
 			return { none: run(null), right: run({ id: 'race-t', name: 't', direction: 'right_turn' }), left: run({ id: 'race-t', name: 't', direction: 'left_turn' }), g, root };
 		}, { g: gold.id, root });
@@ -588,25 +588,24 @@ export async function register12(env) {
 	});
 
 	/* ====================================================================
-	 * 段10: 枚数（4・5・6）と、指定の保存（roster.outsideOptions）・見出し行の3つのボタン
+	 * 段10: 指定の保存（roster.outsideOptions）・見出し行（T599・T611 で「除外 ▾」「何種類以上」「サポカを選ぶ」と、種類の絵の1行）
 	 * ==================================================================== */
-	/** 見出し行（「カード」＋3つのボタン）の見え方 */
+	const friendId = readJson('data/support-cards.json').latestScenarioFriend;
+	/** 見出し行（「カード」＋3つの部品）と、種類の絵の1行の見え方 */
 	const headInfo = (page) => page.evaluate(() => {
 		const m = document.querySelector('[data-usd-el="outside-modal"]');
 		const bar = m.querySelector('.usd-out-cardsbar');
-		// 段13・C2: 「絞り込み」を「除外」に置き換えて「種類」の左へ（並びは 除外・種類・枚数）
-		const btns = ['outside-exclude-btn', 'outside-types-btn', 'outside-count-btn'].map((el) => m.querySelector('[data-usd-el="' + el + '"]'));
+		const btns = ['outside-exclude-btn', 'outside-kinds', 'outside-pin-btn'].map((el) => m.querySelector('[data-usd-el="' + el + '"]'));
 		const br = bar.getBoundingClientRect();
-		return { barH: Math.round(br.height), texts: btns.map((b) => (b ? b.innerText.replace(/\s+/g, '') : null)), pressed: btns.map((b) => b && b.getAttribute('aria-pressed') === 'true'),
+		const ty = Array.from(m.querySelectorAll('[data-usd-el="outside-type"]'));
+		return { barH: Math.round(br.height), texts: btns.map((b) => (b ? (b.tagName === 'SELECT' ? b.options[b.selectedIndex].textContent : b.innerText.replace(/\s+/g, '')) : null)), pressed: btns.map((b) => !!b && b.getAttribute('aria-pressed') === 'true'),
 			hs: btns.map((b) => (b ? Math.round(b.getBoundingClientRect().height) : 0)), tops: btns.map((b) => (b ? Math.round(b.getBoundingClientRect().top) : 0)),
-			inside: btns.every((b) => b && b.getBoundingClientRect().right <= br.right + 0.5 && b.getBoundingClientRect().left >= br.left - 0.5), sw: document.documentElement.scrollWidth, iw: window.innerWidth };
+			inside: btns.every((b) => b && b.getBoundingClientRect().right <= br.right + 0.5 && b.getBoundingClientRect().left >= br.left - 0.5), sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+			types: ty.map((b) => b.querySelector('b').textContent), typesOneRow: new Set(ty.map((b) => Math.round(b.getBoundingClientRect().top))).size === 1,
+			gone: ['outside-types-btn', 'outside-count-btn'].every((el) => !m.querySelector('[data-usd-el="' + el + '"]')) };
 	});
 	const countOf = (page) => page.evaluate(() => document.querySelectorAll('[data-usd-el="outside-modal"] [data-usd-el="outside-card"]').length);
-	const setCount = async (page, n) => {
-		await page.click(M + '[data-usd-el="outside-count-btn"]');
-		await page.click('[data-usd-el="outside-count-list"] [data-usd-el="outside-count-' + n + '"]');
-		await settle(page);
-	};
+	const heldOf = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] [data-usd-el="outside-pinned"]')).map((c) => c.getAttribute('data-card-id')));
 
 	await block('オススメサポ④段10 保存（roster.outsideOptions）: 触ったときだけ書く・既定（5枚・指定なし・除外は初期値）で項目ごと消す・schemaVersion 7・①の次の書き込み／①②のリセットで消えない・書き出し／取り込み／元に戻す／複製／再読み込み・古いデータは1バイトも変わらない', async () => {
 		const setOn = (page) => page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ count: 6, typeMin: { 1: 2 }, exclude: { effect: ['debuff'] } }));
@@ -616,45 +615,42 @@ export async function register12(env) {
 		]);
 	});
 
-	await block('オススメサポ④段10 見出し行: 「除外：… ▾」「種類 ▾」「5枚 ▾」が1行（28px）に収まる（320・375・414・1280px）／指定があるボタンは濃色（段13・C2 で除外に置き換え）', async () => {
+	await block('オススメサポ④段10 見出し行: 「除外：… ▾」「何種類以上」「サポカを選ぶ」が1行（28px）に収まり、その下に種類の絵6つが1行（320・375・414・1280px）／除外があるボタンは濃色（T599・T611）', async () => {
 		for (const w of [320, 375, 414, 1280]) {
-			for (const [label, opts] of [['指定なし', null], ['指定あり', { count: 6, typeMin: { 1: 2, 2: 1, 6: 1 }, exclude: { effect: ['debuff', 'vision'] } }]]) {
+			for (const [label, opts] of [['指定なし', null], ['指定あり', { count: 6, typeMin: { 1: 2, 2: 1 }, exclude: { effect: ['debuff', 'vision'] } }]]) {
 				const sp = await openSp({ roster: opts ? Object.assign({}, FULL, { outsideOptions: opts }) : FULL, w, h: w === 1280 ? 900 : 812 });
 				await open(sp.page);
 				const r = await headInfo(sp.page);
 				const tag = 'オススメサポ④段10 ' + w + 'px・' + label + ': ';
-				// C-185: 既定の除外は4つ（低効果・デバフ・視野・持久力回復）。文字は全部を持ち、入りきらない分は画面で「…」に切れる
-				const exp = opts ? ['除外：デバフ・視野▾', '種類4▾', '6枚▾'] : ['除外：低効果・デバフ・視野・持久力回復▾', '種類▾', '5枚▾'];
-				assert(JSON.stringify(r.texts) === JSON.stringify(exp) && r.pressed.join() === (opts ? 'true,true,false' : 'true,false,false'),
-					tag + 'ボタンの文字は「' + exp.join('」「') + '」。指定があるボタンは濃色', { texts: r.texts, pressed: r.pressed });
-				assert(r.barH === 28 && r.hs.every((h) => h === 28) && new Set(r.tops).size === 1 && r.inside && r.sw <= r.iw, tag + '見出し行は1行・28px のまま（3つとも同じ行・行の中に収まる）', r);
-				if (opts) assert((await countOf(sp.page)) === 6, tag + '保存された枚数（6枚）で計算する', await countOf(sp.page));
+				// C-185: 既定の除外は4つ（低効果・デバフ・視野・持久力回復）。文字は全部を持ち、入りきらない分は画面で「…」に切れる。種類数の初期値は「5種類以上」（T599）
+				const exp = [opts ? '除外：デバフ・視野▾' : '除外：低効果・デバフ・視野・持久力回復▾', '5種類以上', 'サポカを選ぶ'];
+				const expTypes = opts ? '2,1,0,0,0,1' : '0,0,0,0,0,1';
+				assert(JSON.stringify(r.texts) === JSON.stringify(exp) && r.pressed.join() === 'true,false,false' && r.types.join() === expTypes && r.gone,
+					tag + '部品の文字は「' + exp.join('」「') + '」。種類の絵の数は ' + expTypes + '。「種類 ▾」「○枚 ▾」は無い', { texts: r.texts, pressed: r.pressed, types: r.types, gone: r.gone });
+				assert(r.barH === 28 && r.hs.every((h) => h === 28) && new Set(r.tops).size === 1 && r.inside && r.typesOneRow && r.sw <= r.iw, tag + '見出し行は1行・28px のまま（3つとも同じ行・行の中に収まる）。種類の絵は1行', r);
+				// T599: 保存された枚数（count）は読まない。提案は「6 − 指定の枚数」（初めの友人1枚が指定）
+				assert((await countOf(sp.page)) === 5 && (await heldOf(sp.page)).join() === friendId, tag + '提案は5枚・指定は初めの友人1枚（保存の count は読まない）', [await countOf(sp.page), await heldOf(sp.page)]);
 				assert(jsErrors(sp.errors).length === 0, tag + 'コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 				await sp.ctx.close();
 			}
 		}
 	});
 
-	await block('オススメサポ④段10 「5枚 ▾」: 4枚・5枚・6枚のチップ（いまの枚数に印）・押すとすぐ閉じて自動で計算し直す・種類の指定の合計より少ない枚数は押せない／指定の無いセットは5枚から', async () => {
+	await block('オススメサポ④段10 枚数のボタンは無い（T599）: 提案は「6 − 指定の枚数」・指定が増えると提案が減る・自分で入れた指定が5枚なら「サポカを選ぶ」は押せない', async () => {
 		const sp = await openSp({ roster: FULL });
 		await open(sp.page);
-		assert((await countOf(sp.page)) === 5, 'オススメサポ④段10 指定の無いセットは5枚から', await countOf(sp.page));
-		await sp.page.click(M + '[data-usd-el="outside-count-btn"]');
-		const chips = await sp.page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-count-list"] button')).map((b) => ({ t: b.textContent, on: b.getAttribute('aria-pressed') === 'true', dis: b.disabled })));
-		assert(chips.map((c) => c.t).join() === '1枚,2枚,3枚,4枚,5枚,6枚' && chips.map((c) => c.on).join() === 'false,false,false,false,true,false' && chips.every((c) => !c.dis), 'オススメサポ④段10→T53 選択欄は「1枚」〜「6枚」の6つ（T53・C-262 の (4)）で、いまの枚数に印', chips);
-		await sp.page.click('[data-usd-el="outside-count-list"] [data-usd-el="outside-count-4"]');
-		const closed = await sp.page.evaluate(() => { const l = document.querySelector('[data-usd-el="outside-count-list"]'); return !l || !l.offsetParent; });
-		await settle(sp.page);
-		const exp4 = await sp.page.evaluate(() => UmaSkillDeckCore.outside.solveSync({ count: 4, addedSkillIds: [], deadlineMs: 20000 }).cards.map((c) => c.cardId).sort().join());
-		const ui4 = await sp.page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] [data-usd-el="outside-card"]')).map((c) => c.getAttribute('data-card-id')).sort().join());
-		assert(closed && (await countOf(sp.page)) === 4 && ui4 === exp4 && (await headInfo(sp.page)).texts[2] === '4枚▾', 'オススメサポ④段10 押すとすぐ閉じ、ボタンなしで自動で計算し直す（4枚の結果が純粋関数と一致）。ボタンの文字は「4枚」', { closed, ui4, exp4 });
-		// 種類の指定の合計（5）より少ない枚数は押せない
-		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ count: 6, typeMin: { 1: 2, 2: 2, 3: 1 } }));
-		await sp.page.click(M + '[data-usd-act="outside-close"]');
-		await open(sp.page);
-		await sp.page.click(M + '[data-usd-el="outside-count-btn"]');
-		const chips2 = await sp.page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-count-list"] button')).map((b) => b.disabled));
-		assert(chips2.join() === 'true,true,true,true,false,false', 'オススメサポ④段10→T53 種類の指定の合計（5枚）より少ない「1枚」〜「4枚」は押せない', chips2);
+		assert((await countOf(sp.page)) === 5 && (await heldOf(sp.page)).join() === friendId && (await headInfo(sp.page)).gone, 'オススメサポ④段10 指定の無いセットは提案5枚（指定は初めの友人1枚）・枚数のボタンは無い', [await countOf(sp.page), await heldOf(sp.page)]);
+		const own = await sp.page.evaluate(() => UmaSkillDeckCore.outside.solveSync({ addedSkillIds: [], deadlineMs: 20000 }).cards.filter((c) => !c.pinned).map((c) => c.cardId));
+		// 自分の指定が5枚になると、初めの友人は指定に足されない（指定の枠は5枚まで）。残りの提案1枚が友人になる
+		for (const n of [2, 5]) {
+			await sp.page.evaluate((p) => UmaSkillDeckCore.outside.setOptions({ pinned: p }), own.slice(0, n));
+			await sp.page.click(M + '[data-usd-act="outside-close"]');
+			await open(sp.page);
+			const held = await heldOf(sp.page), cards = await countOf(sp.page);
+			const dis = await sp.page.evaluate(() => document.querySelector('[data-usd-el="outside-pin-btn"]').disabled);
+			assert(held.length === (n < 5 ? n + 1 : 5) && cards === 6 - held.length && dis === (n >= 5),
+				'オススメサポ④段10 自分の指定 ' + n + '枚: 指定は ' + held.length + '枚・提案は ' + cards + '枚・「サポカを選ぶ」は' + (n >= 5 ? '押せない' : '押せる'), { held, cards, dis });
+		}
 		assert(jsErrors(sp.errors).length === 0, 'オススメサポ④段10 コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
 	});
@@ -671,7 +667,8 @@ export async function register12(env) {
 	const linked = new Set(); stepReal.entries.forEach((e) => { linked.add(e.skillId); (e.prevSkillIds || []).forEach((p) => linked.add(p)); });
 	const TYPE_NAMES = ['スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人・その他'];
 	const SYN_ROSTER = ['syn-r1', 'syn-r2', 'syn-r3', 'syn-r4', 'syn-r5', 'syn-r6'];
-	const FULLSYN = { umaId: 'uma-0001', cardIds: SYN_ROSTER, skillFilter: FILTER };
+	// T599: 指定が無いときは「友人1枚必須・5種類以上」。ここで見る探索の動き（種類の指定・増分0）のため、種類数は自由にする（友人1枚はそのまま）
+	const FULLSYN = { umaId: 'uma-0001', cardIds: SYN_ROSTER, skillFilter: FILTER, outsideOptions: { kinds: 1 } };
 	let SYN = null;
 	const needSyn = async () => {
 		if (SYN) return SYN;
@@ -693,37 +690,33 @@ export async function register12(env) {
 		return SYN;
 	};
 	const cardsOf = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] [data-usd-el="outside-card"]')).map((c) => ({ id: c.getAttribute('data-card-id'), gain: c.querySelector('[data-usd-el="outside-card-gain"]').textContent })));
-	const typeUi = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-types-list"] [data-usd-el="outside-type-row"]')).map((r) => ({
-		t: Number(r.getAttribute('data-type')), name: r.querySelector('.usd-out-typename').textContent, n: Number(r.querySelector('[data-usd-el="outside-type-num"]').textContent),
-		minusDis: r.querySelector('[data-usd-el="outside-type-minus"]').disabled, plusDis: r.querySelector('[data-usd-el="outside-type-plus"]').disabled })));
-	const typeSum = (page) => page.evaluate(() => (document.querySelector('[data-usd-el="outside-types-sum"]') || {}).textContent || null);
-	const plus = async (page, t) => { await page.click('[data-usd-el="outside-type-row"][data-type="' + t + '"] [data-usd-el="outside-type-plus"]'); await settle(page); };
-	const minus = async (page, t) => { await page.click('[data-usd-el="outside-type-row"][data-type="' + t + '"] [data-usd-el="outside-type-minus"]'); await settle(page); };
+	const typeUi = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] [data-usd-el="outside-type"]')).map((b) => ({
+		key: b.getAttribute('data-key'), name: b.getAttribute('title'), n: Number(b.querySelector('b').textContent), dis: b.disabled, on: b.classList.contains('on') })));
+	/** 種類の絵を押す（1枚増える。これ以上増やせない次は0）。計算は押し終わってから 350ms 後に1回 */
+	const press = async (page, key) => { await page.click(M + '[data-usd-el="outside-type"][data-key="' + key + '"]'); await page.waitForTimeout(600); await settle(page); };
 
-	await block('オススメサポ④段11 「種類 ▾」: 6行（スピード・スタミナ・パワー・根性・賢さ・友人）に「−」「数」「＋」・右下に「指定 N／5枚」／押すたびに保存して自動で計算し直す／合計は枚数まで・友人は0〜1', async () => {
+	await block('オススメサポ④段11 種類の絵（T611）: 6つ（スピード・スタミナ・パワー・根性・賢さ・友人）に数・押すたびに保存して自動で計算し直す・友人は0〜1', async () => {
 		const syn = await needSyn();
 		const sp = await openSp({ roster: FULLSYN, syn });
 		await open(sp.page);
-		await sp.page.click(M + '[data-usd-el="outside-types-btn"]');
-		await sp.page.waitForSelector('[data-usd-el="outside-types-list"]');
 		const u0 = await typeUi(sp.page);
-		assert(u0.map((x) => x.name).join() === 'スピード,スタミナ,パワー,根性,賢さ,友人' && u0.every((x) => x.n === 0 && x.minusDis && !x.plusDis) && (await typeSum(sp.page)) === '指定 0／5枚',
-			'オススメサポ④段11 6行の名前（種類名はカードのデータから・友人は「友人」）・どれも0（「−」は押せない）・「指定 0／5枚」', u0);
-		await plus(sp.page, 1); await plus(sp.page, 1);
+		assert(u0.map((x) => x.name).join() === 'スピード,スタミナ,パワー,根性,賢さ,友人' && u0.map((x) => x.n).join() === '0,0,0,0,0,1' && u0.every((x) => !x.dis && x.on === x.n > 0),
+			'オススメサポ④段11 絵6つの名前と数（初めは友人だけ1）', u0);
+		await press(sp.page, '1'); await press(sp.page, '1');
 		const d1 = await draftRoster(sp.page);
 		const c1 = await cardsOf(sp.page);
-		assert((await typeUi(sp.page))[0].n === 2 && (await typeSum(sp.page)) === '指定 2／5枚' && JSON.stringify(d1.outsideOptions) === JSON.stringify({ typeMin: { 1: 2 } })
-			&& c1.filter((c) => ['syn-A', 'syn-B'].includes(c.id)).length === 2 && (await headInfo(sp.page)).texts[1] === '種類2▾',
-			'オススメサポ④段11 「＋」2回: 数が2・「指定 2／5枚」・セットに保存（typeMin）・ボタンの印「種類 2」・自動で計算し直して、スピードのカードが2枚入る（選択欄は開いたまま）', { d1: d1.outsideOptions, c1 });
-		await plus(sp.page, 6);
-		let u = await typeUi(sp.page);
-		assert(u[5].n === 1 && u[5].plusDis, 'オススメサポ④段11 友人は1まで（1にすると「＋」は押せない）', u[5]);
-		await plus(sp.page, 2); await plus(sp.page, 3);
-		u = await typeUi(sp.page);
-		assert((await typeSum(sp.page)) === '指定 5／5枚' && u.every((x) => x.plusDis), 'オススメサポ④段11 合計が枚数（5枚）に達すると、どの「＋」も押せない', u.map((x) => [x.n, x.plusDis]));
-		await minus(sp.page, 3);
-		u = await typeUi(sp.page);
-		assert(u[2].n === 0 && u[2].minusDis && (await typeSum(sp.page)) === '指定 4／5枚' && !u[0].plusDis && u[5].plusDis, 'オススメサポ④段11 「−」で減らせる（0 になると「−」は押せない。友人は1のまま「＋」は押せない）', u.map((x) => [x.n, x.minusDis, x.plusDis]));
+		assert((await typeUi(sp.page))[0].n === 2 && JSON.stringify(d1.outsideOptions) === JSON.stringify({ kinds: 1, typeMin: { 1: 2 } }) && c1.filter((c) => ['syn-A', 'syn-B'].includes(c.id)).length === 2,
+			'オススメサポ④段11 スピードを2回押すと数が2・セットに保存（typeMin）・自動で計算し直して、スピードのカードが2枚入る', { d1: d1.outsideOptions, c1 });
+		await press(sp.page, 'friend');
+		const d2 = await draftRoster(sp.page);
+		const c2 = await cardsOf(sp.page);
+		assert((await typeUi(sp.page))[5].n === 0 && d2.outsideOptions.friend === 0 && !c2.some((c) => c.id === 'syn-G' || c.id === 'syn-H'),
+			'オススメサポ④段11 友人を押すと0（友人は入れない）', { d2: d2.outsideOptions, c2 });
+		await press(sp.page, 'friend');
+		const d3 = await draftRoster(sp.page);
+		const c3 = await cardsOf(sp.page);
+		assert((await typeUi(sp.page))[5].n === 1 && !('friend' in d3.outsideOptions) && c3.filter((c) => c.id === 'syn-G' || c.id === 'syn-H').length === 1,
+			'オススメサポ④段11 もう一度押すと1（友人は1枚まで）。既定なので friend は保存しない', { d3: d3.outsideOptions, c3 });
 		assert(jsErrors(sp.errors).length === 0, 'オススメサポ④段11 コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
 	});
@@ -746,14 +739,14 @@ export async function register12(env) {
 		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ typeMin: { 2: 4 } }));
 		await open(sp.page);
 		const v = await sp.page.evaluate(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); const e = m.querySelector('[data-usd-el="outside-infeasible"]');
-			return { text: e ? Array.from(e.children).map((x) => x.textContent) : null, rows: m.querySelectorAll('[data-usd-el="outside-row"]').length, cards: m.querySelectorAll('[data-usd-el="outside-card"]').length, foot: m.querySelector('[data-usd-el="outside-foot"]').hidden, head: !!m.querySelector('[data-usd-el="outside-types-btn"]') }; });
+			return { text: e ? Array.from(e.children).map((x) => x.textContent) : null, rows: m.querySelectorAll('[data-usd-el="outside-row"]').length, cards: m.querySelectorAll('[data-usd-el="outside-card"]').length, foot: m.querySelector('[data-usd-el="outside-foot"]').hidden, head: !!m.querySelector('[data-usd-el="outside-type"]') }; });
 		assert(v.text && v.text[0] === '指定を満たす組み合わせがありません' && v.text[1] === '足りない種類：スタミナ' && v.rows === 0 && v.cards === 0 && v.foot && v.head,
-			'オススメサポ④段11 画面: 「指定を満たす組み合わせがありません」と「足りない種類：スタミナ」。カード・チェックリスト・フッターは出ない（見出し行のボタンは残り、指定を直せる）', v);
+			'オススメサポ④段11 画面: 「指定を満たす組み合わせがありません」と「足りない種類：スタミナ」。カード・チェックリスト・フッターは出ない（種類の絵は残り、指定を直せる）', v);
 		// 指定を直すと（自動で）結果が出る
-		await sp.page.click(M + '[data-usd-el="outside-types-btn"]');
-		await minus(sp.page, 2);
+		for (let i = 0; i < 6 && (await typeUi(sp.page))[1].n !== 0; i++) await press(sp.page, '2');   // 0 に戻るまで押してから3回
+		for (let i = 0; i < 3; i++) await press(sp.page, '2');
 		const v2 = await cardsOf(sp.page);
-		assert(v2.length === 5 && ['syn-C', 'syn-I', 'syn-J'].every((id) => v2.some((x) => x.id === id)) && v2.find((x) => x.id === 'syn-I').gain === '＋0種',
+		assert(v2.length === 6 && ['syn-C', 'syn-I', 'syn-J'].every((id) => v2.some((x) => x.id === id)) && v2.find((x) => x.id === 'syn-I').gain === '＋0種',
 			'オススメサポ④段11 指定をスタミナ3に直すと、自動で計算し直して結果が出る（増分0 のカードは「＋0種」）', v2);
 		assert(jsErrors(sp.errors).length === 0, 'オススメサポ④段11 コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
@@ -777,7 +770,7 @@ export async function register12(env) {
 				const wall = performance.now() - t0;
 				const types = res.cards.map((c) => typeOf.get(c.cardId));
 				const meets = Object.keys(tm).every((k) => types.filter((t) => t === Number(k)).length >= tm[k]);
-				out.push({ K, sum, ms: res.stats.ms, wall, partial: res.partial, infeasible: !!res.infeasible, friends: types.filter((t) => t === 6).length, meets: res.infeasible || meets, n: res.cards.length, scoreOk: res.partial || res.infeasible || res.score === res.stats.engineScore });
+				out.push({ K, sum, ms: res.stats.ms, wall, partial: res.partial, infeasible: !!res.infeasible, friends: types.filter((t) => t === 6).length, meets: res.infeasible || meets, n: res.cards.filter((c) => !c.pinned).length, scoreOk: res.partial || res.infeasible || res.score === res.stats.engineScore });
 			}
 			return out;
 		}, { cards6: CARDS6 });
@@ -786,7 +779,7 @@ export async function register12(env) {
 		const by = (K) => { const a = r.filter((x) => x.K === K).map((x) => x.ms).sort((p, q) => p - q); return K + '枚 最悪 ' + Math.round(a[a.length - 1]) + 'ms・中央値 ' + Math.round(med(a)) + 'ms（' + a.length + '通り）'; };
 		console.log('     [実測] 256条件の探索時間: 最悪 ' + Math.round(ms[ms.length - 1]) + 'ms・中央値 ' + Math.round(med(ms)) + 'ms／' + [4, 5, 6].map(by).join('／') + '／満たせない ' + r.filter((x) => x.infeasible).length + '回・打ち切り ' + r.filter((x) => x.partial).length + '回');
 		assert(r.length === 256 && r.every((x) => !x.partial), 'オススメサポ④段11 256条件すべてで打ち切りなし（締め切り1.5秒）', { n: r.length, partial: r.filter((x) => x.partial).length });
-		assert(r.every((x) => x.friends <= 1 && x.meets && x.scoreOk && (x.infeasible || x.n === x.K)), 'オススメサポ④段11 どの結果も、友人は1枚まで・種類の指定を満たす・枚数どおり・点数は探索の点数と一致', r.filter((x) => !(x.friends <= 1 && x.meets && x.scoreOk)).slice(0, 3));
+		assert(r.every((x) => x.friends <= 1 && x.meets && x.scoreOk && (x.infeasible || x.n === x.K)), 'オススメサポ④段11 どの結果も、友人は1枚まで（指定を含む）・種類の指定を満たす・提案は枚数どおり・点数は探索の点数と一致', r.filter((x) => !(x.friends <= 1 && x.meets && x.scoreOk)).slice(0, 3));
 		assert(jsErrors(sp.errors).length === 0, 'オススメサポ④段11 コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
 	});
