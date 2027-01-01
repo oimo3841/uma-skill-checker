@@ -23,7 +23,7 @@
 - `model.busy()` の返り値に `video`（動画・取り込みの処理中）を足した。`view.runBox` は、動画の処理中は進み具合を出さず、ボタンを押せなくする。
 - `model`：`mode()`・`setMode('shot'|'video')`・`canCapture()`・`pickVideo(s)`・`capture(s)`・`openTab('list'|'result'|'select')`・`setWrap(s)`・`setHasVideoParts(s)`・`videoBoxes()`・`keepCaptureInBox()`・`releaseCapture()`。`pickVideo` と `capture` は、押した操作の中で呼ぶ。
 - `js/pc/import/media.js`：`view.videoToggles(root, model)`、`view.lender(shell)`（今の画面の部品の貸し借りを `sync(list)` で）と、`view.listVideo(root, model, shell)`（因子一覧の動画の枠。返り値 `update(on)` は `{ live, result }`）。
-- 本育成結果・因子選択は UmaExam だけの `js/pc/exam/solo.js`。
+- 本育成結果・因子選択は、UmaExam の PC版が `js/pc/exam/side.js`、UmaStar の PC版とスマホ版が `js/pc/exam/solo.js`。
 
 ## 2. 試し方
 

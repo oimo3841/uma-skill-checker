@@ -16,6 +16,8 @@
 		'[data-pc-lent][slot]{display:block!important;margin:0!important;min-width:0}',
 		'[data-pc-lent][slot][hidden]{display:none!important}',
 		'#stitch-name-wrap[data-pc-lent][slot]{padding:0!important;margin:8px 0!important}',
+		// 番号の説明は、UmaExam の新しい画面では「?」の小窓に入れる
+		'[data-pc-lent][slot].pc-noexp p>span+span{display:none!important}',
 		'#new-devlog-slot[data-pc-lent][slot] .max-h-80{max-height:40vh}',
 		'[data-pc-lent="set"][slot] .upload-set-panel{background:none!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important}',
 		'[data-pc-lent="set"][slot] .upload-set-panel>:not(.video-cap-stage):not(.video-result){display:none!important}',
@@ -25,6 +27,10 @@
 		'[data-pc-lent="set"][slot] [data-stitch-block]{background:none!important;border-color:transparent!important}',
 		'[data-pc-lent="set"][slot] .video-result img,[data-pc-lent="panel"][slot] .sr-result img{width:auto!important;max-width:100%;max-height:52vh;margin:0 auto}',
 		'[data-pc-lent="panel"][slot] .sr-panel{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}',
+		// 新しい UmaExam の画面：色を変える・ダウンロードは左の列に出し、結合画像は右の画面の高さに合わせる
+		'[data-pc-lent="panel"][slot].pc-acts-out .sr-result-head{display:none!important}',
+		'[data-pc-lent="panel"][slot].pc-acts-out .sr-result img{max-height:var(--pc-pic-h,52vh)!important}',
+		'[data-pc-lent="panel"][slot].pc-no-pic .fs-box{display:none!important}',
 		'[data-pc-lent="panel"][slot] :is(.sr-head,.sr-video-row,.sr-pick-row,.sr-thumbs,.sr-show,.sr-lead,.sr-build,.video-howto-box,.shot-guide){display:none!important}'
 	].join('\n');
 	function addLentCss() {

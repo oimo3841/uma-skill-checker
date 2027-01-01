@@ -31,7 +31,7 @@ try {
 			page.on('pageerror', (e) => errors.push(String(e)));
 			page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 			await page.goto(server.base + '/' + file, { waitUntil: 'load' });
-			await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#rail button'), null, { timeout: 60000 });
+			await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#rail button, .xops .xkind'), null, { timeout: 60000 });
 			await page.evaluate(() => UmaPc.bridge.ready());
 			await closeNews(page);
 			await page.waitForTimeout(700);
@@ -40,6 +40,8 @@ try {
 				const q = (x) => UmaPc.shell.root.querySelector(x), r = (e) => { const c = e.getBoundingClientRect(); return [c.x, c.y, c.width, c.height]; };
 				return { at: window.__at, btn: [...UmaPc.shell.root.querySelectorAll('#rail button')].map(r), news: r(q('[data-pc="news"]')), theme: r(q('[data-pc="theme"]')), h: innerHeight, text: [...UmaPc.shell.root.querySelectorAll('#rail button')].map((b) => b.textContent.trim()) };
 			});
+			// UmaExam は取り込みのボタンが左の列にあるので、帯には出さない
+			if (name === 'UmaExam') { check(s.text.length === 0, tag + '：帯に取り込みのボタンは無い', s); check(errors.length === 0, tag + '：エラー0', errors); await ctx.close(); continue; }
 			check(same(s.text, ['静止画', '動画']) && s.at.length === 1, tag + '：はじめから2つ出ていて、途中で動かない', s);
 			if (!first) first = s.btn; else check(same(first, s.btn), tag + '：UmaStar と同じ場所・大きさ', [first, s.btn]);
 			check(s.btn[1][1] + s.btn[1][3] < s.news[1] && s.theme[1] + s.theme[3] <= s.h, tag + '：お知らせ・明暗と重ならない', s);
@@ -69,7 +71,7 @@ try {
 		}
 	}
 	// 画面ができる前に押しても、できたら開く
-	for (const [name, file, want] of [['UmaStar', 'special.html', '.imp'], ['UmaExam', 'exam.html', '.pick']]) {
+	for (const [name, file, want] of [['UmaStar', 'special.html', '.imp']]) {
 		const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 		await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'new'); const t = setInterval(() => { const p = document.getElementById('pc-root'), b = p && p.shadowRoot && p.shadowRoot.querySelector('#rail [data-id="video"]'); if (b) { clearInterval(t); b.click(); } }, 1); });
 		const page = await ctx.newPage();

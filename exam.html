@@ -133,19 +133,19 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-31a"></script>
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2027-01-01q"></script>
+	<script src="js/skill-result.js?v=2027-01-01r"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」の選ぶボタンの左。special.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<!-- ②のタブ「因子選択」の中身（選択肢の札を読んで横に並べる。special.html と共有。factor-select.js は video-frames.js の関数を、使うときに参照する） -->
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
-	<script src="js/factor-select-panel.js?v=2027-01-01q"></script>
+	<script src="js/factor-select-panel.js?v=2027-01-01r"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2027-01-01h"></script>
 	<script src="js/share-config.js?v=2026-12-29a"></script>
 	<script src="js/share-core.js?v=2026-12-29a"></script>
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
 	<script src="js/share-qr.js?v=2026-12-30a"></script>
-	<script src="js/share-code.js?v=2027-01-01q"></script>
+	<script src="js/share-code.js?v=2027-01-01r"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -157,14 +157,14 @@
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（special.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
 	<script src="js/factor-list.js?v=2026-12-27b"></script>
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
-	<script src="js/ocr-pool.js?v=2026-12-29a"></script>
+	<script src="js/ocr-pool.js?v=2027-01-01s"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2027-01-01q"></script>
+	<script src="js/announce.js?v=2027-01-01r"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
 	<script src="js/update-log.js?v=2027-01-01r"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2027-01-01q"></script>
+	<script src="js/ocr-page-shared.js?v=2027-01-01s"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -4306,15 +4306,20 @@
 		}
 
 		// 動画・取り込みの本体（onVideoChosen）は js/ocr-page-shared.js。ここは終わりのページごとの後始末
-		function onVideoChosenEnd() {
+		function onVideoChosenEnd(sets) {
 			updateImageCountBadge();
+			if (window.UmaReadQueue) UmaReadQueue.imported(sets || []);
 		}
 
 		// 取り込んだセットだけを結合して②の中に出す。戻り値: 結合画像ができたか。
 		// 結合に失敗したときは②の中に結合の失敗の帯（appendStitchErrorBlock の文）を出し、3列は出したまま
 		async function autoStitchVideoSet(setIdx) {
 			const set = PERSON_SETS[setIdx];
-			stitchInProgress = true;
+			// 読み取りの順番待ちの結合と重ねない。読み取りが立てた印（stitchInProgress）は読み取りが下ろすので、触らない
+			// （覚えた値を戻すと、途中で打ち切られた読み取りの印が立ったままになり、次の読み取りが始まらない）
+			const release = window.UmaReadQueue ? await UmaReadQueue.lockStitch() : null;
+			const mine = !stitchInProgress;
+			if (mine) stitchInProgress = true;
 			try {
 				const parts = videoPreviewParts();
 				const canvas = await buildVideoPreviewSetImage(setIdx, videoSetFiles(setIdx));
@@ -4335,7 +4340,51 @@
 				}
 				return false;
 			} finally {
+				if (mine) stitchInProgress = false;
+				if (release) release();
+				sweepStitchPngUrls();
+			}
+		}
+
+		/* 画像の結合だけ（OCR しない。「OCR処理」を外したとき）。取り込みの直後の画像と同じ形の1枚を、結合画像の欄にセットごとに出す */
+		async function stitchImagesOnly(sets) {
+			if (stitchInProgress || busyBtnId) return false;
+			stitchInProgress = true;
+			startBtnBusy('process-stitch-btn');
+			const container = document.getElementById('stitch-result-content');
+			let made = false;
+			try {
+				if (landscapeBusy) await landscapeReady();
+				for (const setIdx of sets) {
+					const set = PERSON_SETS[setIdx];
+					setStitchProgress(sets.indexOf(setIdx) / sets.length, set.label + 'を結合中…');
+					const release = window.UmaReadQueue ? await UmaReadQueue.lockStitch() : null;
+					const box = document.createElement('div');
+					try {
+						const canvas = await buildVideoPreviewSetImage(setIdx, videoSetFiles(setIdx));
+						if (!canvas) continue;
+						await stitchPngReady(canvas);
+						appendStitchResultBlock(box, set, canvas, { settings: true });
+						made = true;
+					} catch (e) {
+						console.error(e);
+						appendStitchErrorBlock(box, set, e && e.message);
+					} finally {
+						if (release) release();
+					}
+					const old = container.querySelector('[data-stitch-block="' + set.id + '"]');
+					if (old) old.remove();
+					// 親Aセットが上
+					while (box.firstChild) container.insertBefore(box.firstChild, setIdx === 0 ? container.firstChild : null);
+				}
+				lastStitchRun = null;   // OCR の結果を描いた画ではないので、「画像を更新」の対象にしない
+				setSectionReady('stitch', !!container.firstElementChild);
+				updateStitchRefreshUi();
+				return made;
+			} finally {
+				endBtnBusy();
 				stitchInProgress = false;
+				updateProcessBtn();
 				sweepStitchPngUrls();
 			}
 		}
@@ -4439,9 +4488,10 @@
 				video: { text: videoText, svg: VIDEO_SVG, svgWindow: VIDEO_SVG_WINDOW, svgSpin: VIDEO_SVG_SPIN, svgTri: videoSvgTri, captureOffered: () => captureOffered() },
 				marks: {
 					toggle: { get: on, set: setAttrIcons, html: () => (eff() ? '蹄鉄（効率の区間）' : '印<span class="sr-show-sub">（★●◆◇✕）</span>') },
-					cells: () => (stitchShow.banner ? FACTOR_SELECT_CELLS : null),
+					cells: () => (stitchShow.banner && !factorSelectOcrOff() ? FACTOR_SELECT_CELLS : null),
 					what: () => [stitchShow.banner ? '数' : '', on() ? (eff() ? '蹄鉄' : '印') : ''].filter(Boolean).join('と'),
-					key: () => (on() || stitchShow.banner ? JSON.stringify([targetScopeMode, Array.from(selectedScenarioFactors).sort(), Array.from(selectedGenes).sort(), effSnapshot(), stitchShow.legend]) : ''),
+					// PC版の新しい画面は「★の数」の表を出すので、画像に付ける物が無くても読む
+					key: () => (!factorSelectOcrOff() && (on() || stitchShow.banner || factorSelectWantsStars()) ? JSON.stringify([targetScopeMode, Array.from(selectedScenarioFactors).sort(), Array.from(selectedGenes).sort(), effSnapshot(), stitchShow.legend]) : ''),
 					read: (options, signal) => readFactorSelectLines(options, signal, loadFactorSelectData),
 					match: matchFactorSelectMarks,
 					kinds: (shown) => (shown ? FACTOR_SELECT_KINDS : {}),
@@ -4451,6 +4501,11 @@
 			});
 		});
 		let factorSelectShoes = null;   // 蹄鉄の画像（loadFactorSelectData が読む）
+		/* 因子選択の列ごとの★と数（PC版の新しい画面の「★の数」の表）。照合のたびに入れ替える */
+		let factorSelectRead = null;
+		/* PC版の新しい画面で「OCR処理」を外したら、名前を読まない */
+		function factorSelectOcrOff() { return factorSelectWantsStars() && !UmaReadQueue.ocr(); }
+		function factorSelectWantsStars() { return !!(window.UmaReadQueue && window.UmaPc && UmaPc.form() === 'pc'); }
 		async function loadFactorSelectData() {
 			// 読めなくても、いつもの判定だけで印を付ける（processImages と同じ）
 			try { await loadMelopSheet(); await loadSkillDisplayOrder(); } catch (err) { console.warn('並びでの拾い直しのデータを読み込めませんでした（拾い直しなしで判定します）', err); }
@@ -4466,11 +4521,22 @@
 		/** 読んだ文字 → names: 選択肢ごとの、灰色の札の並びの印の種類（付けない札は null）・counts: 選択肢ごとの [検出, sp70緑]（親・祖の結合画像と同じ数え方。「効率」でも既定の対象で数える） */
 		function matchFactorSelectMarks(text) {
 			const run = captureRun(), sp70Ids = new Set(run.scope === 'efficiency' ? SP70_GREEN_17_IDS : effectiveBaseIds(SP70_GREEN_17_IDS, run)), names = [], counts = [];
+			const greenIds = new Set(run.scope === 'efficiency' ? GREEN_59_IDS : effectiveBaseIds(GREEN_59_IDS, run)), eq = countMode === 'equivalence';
+			const options = [];
 			text.forEach(t => {
 				const byRow = {}, put = (sources, kind) => (sources || []).forEach(i => { if (t.lines[i]) byRow[t.lines[i].rowKey] = kind; });
 				const eff = run.scope === 'efficiency', full = eff && melopSheet ? matchMelopLines(t.lines, melopSheet) : null, res = judgeFactorLines(t.lines, run);
 				if (melopSheet && skillOrderPosById) addOrderPicksInScope(res, t.lines, melopSheet, run, full);
 				counts.push([detectedCountOf(res, run), categoryCountOf(res, sp70Ids, false)]);
+				const stars = new Map();
+				res.detectedSkills.forEach(name => { const s = res.skillStars[name]; stars.set(name, s === null || s === undefined ? null : s); });
+				let races = new Map();
+				if (melopSheet && (run.races || run.others)) {
+					const read = readRaceFactors(t.lines, res, full || matchMelopLines(t.lines, melopSheet), melopSheet);
+					races = new Map(Array.from(read).filter(([name]) => !isOffFactor(name, run.races, run.others)));
+				}
+				options.push({ found: detectedCountOf(res, run), sp70: categoryCountOf(res, sp70Ids, false), sp70Max: sp70Ids.size,
+					green: categoryCountOf(res, greenIds, eq), greenMax: eq ? effectiveGreen59EquivalenceMax() : greenIds.size, stars: stars, races: races });
 				if (eff) {
 					if (run.eff && full) effItemsOf(full, run.eff).forEach(it => put(full.skillSources[it.dictName], 'eff' + it.tier));
 				} else {
@@ -4480,6 +4546,7 @@
 				}
 				names.push(t.rows.map(key => byRow[key] || null));
 			});
+			factorSelectRead = { options: options, list: run.skillList.slice() };
 			return { names: names, counts: counts };
 		}
 		// 札の〇（札の高さに対する比。スマホ・PC の画で同じ）: 左端から中心まで・〇を隠す丸の半径・印の差し渡し・蹄鉄の差し渡し。
@@ -4693,6 +4760,12 @@
 			// 処理中のボタンは disabled にしない（aria-disabled だけ）ので、もう一度押されたらここで止める
 			if (!(opts && opts.run) && busyBtnId) return false;
 			const run = (opts && opts.run) || captureRun();
+			/* opts.only（Set。読み取りの順番待ちから）… 読む人の番号。ほかの人は、run.files に画像があれば前の結果を残し、無ければ消す。
+			 * opts.signal … 「やめる」・画像の差し替え。打ち切ったら前の結果に戻す */
+			const only = (opts && opts.only) || null;
+			const inBatch = (p) => !only || only.has(p);
+			const halted = () => !!(opts && opts.signal && opts.signal.aborted);
+			const halt = () => { if (halted()) throw new DOMException('読み取りをやめた', 'AbortError'); };
 			const anyFiles = run.files.some(files => files.length > 0);
 			// 呼び出し元（processImagesAndStitch）が「判定できたか」を見て開くタブを決めるので、真偽を返す
 			if (!anyFiles) { showToast('少なくとも1人分の画像を選んでください', 'warn'); return false; }
@@ -4711,12 +4784,13 @@
 				personMelop = prevResult.melop; personGreen = prevResult.green; personRaces = prevResult.races; lastOcrRun = prevResult.run;
 				renderMelopCopyButtons();
 			};
-			personResults = PERSON_LABELS.map(() => null);
-			personLines = PERSON_LABELS.map(() => null);
-			personGeometry = PERSON_LABELS.map(() => null);
-			personMelop = PERSON_LABELS.map(() => null);
-			personGreen = PERSON_LABELS.map(() => null);
-			personRaces = PERSON_LABELS.map(() => null);
+			const cleared = (list) => PERSON_LABELS.map((_, p) => (!inBatch(p) && run.files[p].length > 0 ? list[p] : null));
+			personResults = cleared(personResults);
+			personLines = cleared(personLines);
+			personGeometry = cleared(personGeometry);
+			personMelop = cleared(personMelop);
+			personGreen = cleared(personGreen);
+			personRaces = cleared(personRaces);
 			// これ以降の personResults 等はこの run のもの
 			lastOcrRun = run;
 
@@ -4795,6 +4869,9 @@
 			try {
 				setProgress(0, 'OCRエンジンを初期化中…');
 				pool = window.UmaOcrPool ? await UmaOcrPool.open() : null;
+				// 打ち切ったら、この回の読みの頼みを捨てる
+				if (pool && opts && opts.signal) opts.signal.addEventListener('abort', () => pool.close(), { once: true });
+				halt();
 				if (!pool) {
 					// 池を1本も作れなかったときは、1本で順に読む
 					worker = solo = await Tesseract.createWorker(ocrEngineOptions());
@@ -4810,7 +4887,7 @@
 				ocrStage = '読み取り';
 
 				// ％の分母は画像のある人数（6枠の数で割ると、3人だと 33% で止まって見える）。分子は先に済んだ人数
-				const ocrTotal = run.files.filter(f => f.length > 0).length;
+				const ocrTotal = run.files.filter((f, p) => f.length > 0 && inBatch(p)).length;
 				let ocrDone = 0;
 				// 主のスレッドは人ごと・画像ごとに順に整え、認識は池のエンジンが並べて読む（processPersonImages は整え終わると prepared を呼ぶ）。
 				// いちばん上の段（めろっぷの経路）・緑因子も同じ池で読む。照合は下で人ごとに順に行う（照合に渡す行の並び・中身は、1本で順に読むときと同じ）
@@ -4819,7 +4896,8 @@
 				let firstShown = false;
 				for (let p = 0; p < persons.length; p++) {
 					const files = run.files[p];
-					if (files.length === 0) continue;
+					if (files.length === 0 || !inBatch(p)) continue;
+					halt();
 					// ％は人ごとの区切りで進める。池のときは、その人の結果を待つところで進める
 					if (!pool) { setProgress(ocrDone / ocrTotal, PERSON_LABELS[p] + 'を処理中…'); ocrDone++; }
 					else if (!firstShown) { setProgress(0, PERSON_LABELS[p] + 'を処理中…'); firstShown = true; }
@@ -4854,6 +4932,7 @@
 					if (!runs[p]) continue;
 					if (pool) { if (ocrDone > 0) setProgress(ocrDone / ocrTotal, PERSON_LABELS[p] + 'を処理中…'); ocrDone++; }   // 1人目は整えの前に出してある
 					const result = await runs[p];
+					halt();
 					if (result.lines.length > 0) anySuccess = true;
 					if (result.skipped.length > 0) skippedAll.push.apply(skippedAll, result.skipped);
 					if (result.warned.length > 0) warnedAll.push.apply(warnedAll, result.warned);
@@ -4895,8 +4974,15 @@
 					if (wantGreen) personGreen[p] = await greens[p];
 					ocrEnds.push(PERSON_LABELS[p] + ' ' + ocrClock.sec(readEnds[p] != null ? readEnds[p] : performance.now() - ocrT0));
 				}
+				halt();
 				ocrStage = null;
 			} catch (err) {
+				if (halted()) {
+					ocrStage = (ocrStage || '準備') + '（やめた）';
+					endOwnBusy();
+					restoreResult();
+					return false;
+				}
 				console.error(err);
 				errorWrap.classList.remove('hidden');
 				document.getElementById('error-content').textContent = 'OCR処理の初期化に失敗しました。ネットワーク接続を確認してください。\n' + err;
@@ -4918,7 +5004,15 @@
 
 			// 文面の組み立ては common.js の buildImageQualityNotice() に集約している
 			// （exam.html / special.html で同じ文言を二重に持たないため）。ここはDOMに入れるだけ。
-			const qualityNotice = videoQualityNotice(skippedAll, warnedAll);
+			// 残した人の分も一緒に出す（人の順。読んだ人の控えはここで入れ替える）
+			if (anySuccess) {
+				persons.forEach((_, p) => {
+					if (inBatch(p)) personNotices[p] = { skipped: skippedAll.filter(x => x.label === PERSON_LABELS[p]), warned: warnedAll.filter(x => x.label === PERSON_LABELS[p]) };
+					else if (!personResults[p]) personNotices[p] = null;
+				});
+			}
+			const noticeOf = (key, batch) => (!anySuccess || !only) ? batch : [].concat.apply([], personNotices.map(n => (n ? n[key] : [])));
+			const qualityNotice = videoQualityNotice(noticeOf('skipped', skippedAll), noticeOf('warned', warnedAll));
 			if (qualityNotice) {
 				qualityWarnWrap.classList.remove('hidden');
 				document.getElementById('quality-warn-content').textContent = qualityNotice;
@@ -4926,7 +5020,7 @@
 
 			if (!anySuccess) {
 				errorWrap.classList.remove('hidden');
-				const totalFiles = persons.reduce((s, p) => s + p.files.filter(f => !(p.video && p.video.unusedFiles && p.video.unusedFiles.has(f))).length, 0);   // 結合画像に使わなかった動画の画（OCR しない）は数えない
+				const totalFiles = persons.reduce((s, p, i) => s + (inBatch(i) ? p.files.filter(f => !(p.video && p.video.unusedFiles && p.video.unusedFiles.has(f))).length : 0), 0);   // 結合画像に使わなかった動画の画（OCR しない）は数えない
 				if (skippedAll.length > 0 && skippedAll.length === totalFiles) {
 					document.getElementById('error-content').textContent = '選んだ画像は、いずれもゲーム画面が小さすぎて読み取れませんでした。パソコン版をお使いの場合は、ゲームのウィンドウを大きくしてから撮り直してください。';
 				} else {
@@ -4953,6 +5047,7 @@
 		}
 
 		let busyBtnId = null;   // いま進み具合を出しているボタンの id（無ければ null）
+		const personNotices = PERSON_LABELS.map(() => null);   // 人ごとの画質の知らせの控え（読み取りの順番待ちで、残した人の分も出すため）
 
 		/* ============================================================
 		 * 結果表示
@@ -9175,7 +9270,8 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 		// 「OCR処理＋画像結合を開始する」ボタンから呼ばれるエントリーポイント。
 		// OCR処理(processImages)を先に実行し、その後に画像結合を行う。
 		// 前回の結合結果は、runImageStitching が消してから作り直す。
-		async function processImagesAndStitch() {
+		// opts（読み取りの順番待ちから。ボタンからは省略）… run・only・signal は processImages へ。beforeStitch() は結合の順番を取る（返り値で返す）
+		async function processImagesAndStitch(opts) {
 			if (stitchInProgress || busyBtnId) return; // 多重クリック防止（「OCR処理を開始する」の実行中も受け付けない）
 			stitchInProgress = true;
 			// このボタンを処理中の表示にし、もう1つ（OCR処理を開始する）を押せなくする
@@ -9183,9 +9279,18 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			try {
 				// 押した時点の設定と画像で OCR も合成も行う（処理中に画面を触っても、この回には効かせない）
 				if (landscapeBusy) await landscapeReady();   // 横画面の画像の切り出しを待つ
-				const run = captureRun();
-				const judged = await processImages({ keepClosed: true, run: run });
-				const made = await runImageStitching(run);
+				const run = (opts && opts.run) || captureRun();
+				const judged = await processImages({ keepClosed: true, run: run, only: opts && opts.only, signal: opts && opts.signal });
+				if (opts && opts.signal && opts.signal.aborted) return;
+				let release = opts && opts.beforeStitch ? await opts.beforeStitch() : null;
+				let made = false;
+				try {
+					// セットの間で順番を返して取り直す（撮っている間は次のセットを待つ）
+					const between = release ? async () => { release(); release = await opts.beforeStitch(); } : null;
+					made = await runImageStitching(run, between ? { between: between, signal: opts.signal } : undefined);
+				} finally {
+					if (release) release();
+				}
 				if (judged && made) {
 					const text = stitchFailureText();
 					if (text) showToast(text, 'warn');
@@ -9232,12 +9337,14 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 				let done = 0;
 				for (const target of targets) {
 					const set = PERSON_SETS[target.setIdx];
+					if (done && opts && opts.between) await opts.between();
+					if (opts && opts.signal && opts.signal.aborted) break;
 					try {
 						const canvas = await buildStitchedSetImage(target.setIdx, run, (label) => {
 							if (withProgress) setStitchProgress(done / totalPersons, set.label + ' ' + label + 'を結合中…');
 							done++;
 						});
-						if (canvas) {
+						if (canvas && !(opts && opts.signal && opts.signal.aborted)) {
 							await stitchPngReady(canvas);   // PNG の object URL を作ってから出す。②と引き出しで同じ URL を使う
 							anyOutput = true;
 							anySuccess = true;

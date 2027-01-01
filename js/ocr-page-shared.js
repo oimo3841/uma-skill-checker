@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2027-01-01q';
+const OCR_PAGE_SHARED_JS_VERSION = '2027-01-01s';
 
 /* ============================================================
  * 画面の土台
@@ -336,8 +336,11 @@ function initVideoEntry() {
 	applyUploadMode();
 }
 
+/** 読み取りの順番待ちがある画面（UmaExam の PC版。js/pc/exam/queue.js）は、読み取り中も次の取り込みを始められる */
+function importWhileReading() { return !!(window.UmaReadQueue && UmaReadQueue.allowsImport()); }
+
 function setUploadMode(mode) {
-	if (videoBusy || busyBtnId || mode === uploadMode) return;
+	if (videoBusy || (busyBtnId && !importWhileReading()) || mode === uploadMode) return;
 	uploadMode = mode === 'video' ? 'video' : 'shot';
 	writeStored(UPLOAD_MODE_STORAGE_KEY, uploadMode);
 	PERSON_SETS.forEach((set, i) => clearCaptureStage(i));
@@ -1333,7 +1336,7 @@ const videoSetMembers = (si) => [0, 1, 2].map(r => PERSON_LABELS[si * 3 + r]);
 // 「動画を選ぶ」: すぐファイルの選択を開く。ファイルの選択は、押した操作の中で開く（iPhone の Safari は操作の外からは開かない）。
 // 画像が入っているセットでは確かめずに置き換える。置き換えるのは取り込みが成功したときだけ
 function openVideoImport() {
-	if (videoBusy || stitchInProgress || ocrBusy() || !window.UmaVideoFrames) return;
+	if (videoBusy || ((stitchInProgress || ocrBusy()) && !importWhileReading()) || !window.UmaVideoFrames) return;
 	videoPending = { setIdx: activePersonSet };
 	const input = document.getElementById('video-file-input');
 	input.value = '';
@@ -1348,7 +1351,7 @@ function onVideoFileInput(input) {
 
 // 取り込みのボタン（video.btn.capture）と「もう一度」（video.cap.retry）。ウィンドウの選択は押した操作の中で開く
 async function startPcCapture() {
-	if (videoBusy || stitchInProgress || ocrBusy() || !window.UmaVideoFrames || !window.UmaPcCapture) return;
+	if (videoBusy || ((stitchInProgress || ocrBusy()) && !importWhileReading()) || !window.UmaVideoFrames || !window.UmaPcCapture) return;
 	const setIdx = activePersonSet;
 	videoBusy = { ctrl: new AbortController(), setIdx, step: 0, capture: true };
 	let session = null, stopped = false;
@@ -1402,6 +1405,7 @@ async function onVideoChosen(input, o) {
 	factorListCaptureInfo = null;
 	let sel = null;
 	let src = null;
+	let imported = [];   // 画像が入れ替わった親セット（終わりの後始末に渡す）
 	// 「エフェクトを消す」: 始めた時の状態。fxState は秒数の文（?effectmode=1 のページだけ）に出す
 	const fxWanted = !!(window.UmaEffectMode && UmaEffectMode.on());
 	let fxState = fxWanted ? 'skip' : 'off';
@@ -1521,6 +1525,7 @@ async function onVideoChosen(input, o) {
 		if (capture) clearCaptureStage(setIdx);
 		if (doneText) showToast(doneText);
 		if (window.UmaEffectMode && UmaEffectMode.trial()) UmaEffectMode.showTime(videoText('video.time.' + fxState, { 秒: ((performance.now() - t0) / 1000).toFixed(1) }));
+		imported = list && list.type === 'list6' ? list.sets.map((g) => g.set) : [setIdx];
 		return { ok: true, stitched };
 	} catch (e) {
 		clock.lap('止まった段');
@@ -1544,7 +1549,7 @@ async function onVideoChosen(input, o) {
 		if (capture) input.dispose();
 		videoBusy = null;
 		setVideoBusyUi(false);
-		onVideoChosenEnd();
+		onVideoChosenEnd(imported);
 	}
 }
 
@@ -2155,7 +2160,10 @@ async function processPersonImages(worker, files, labelPrefix, usePre, multi, wa
 	const reads = [];   // 認識の頼み（画像・前処理の順）
 	const glyphRows = [];   // 行を積んだ画（字の形での見比べ＝js/row-glyph.js に渡す）
 	const retries = [];   // 因子一覧（6人分）の読み直しの頼み（読みの控えの配列になる Promise）
+	const checkStop = () => { if (worker.stopped && worker.stopped()) throw new DOMException('読み取りをやめた', 'AbortError'); };
 	for (let i = 0; i < files.length; i++) {
+		if (window.UmaOcrPool && UmaOcrPool.gate) await UmaOcrPool.gate();
+		checkStop();
 		const file = files[i];
 		const diag = [];
 		let base = null, detection = null, img = null, cutNext = false, cutTail = false, cutStill = null;
@@ -2322,6 +2330,7 @@ async function processPersonImages(worker, files, labelPrefix, usePre, multi, wa
 	for (const p of retries) reads.push.apply(reads, await p);
 	for (const r of reads) {
 		const got = await r.job;
+		checkStop();
 		try {
 			if (got.err) throw got.err;
 			const res = got.res;
