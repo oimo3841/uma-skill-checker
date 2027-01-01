@@ -68,6 +68,21 @@
 	}
 
 	/**
+	 * 種類の指定の勘定（Deck の本育成と同じ決まり）。held＝必ず入れるカードの種類、mins＝種類ごとの「以上」、fr＝友人 0/1。
+	 * used＝指定で埋まる枚数、maxKinds＝今の指定で選べる「何種類以上」の上限
+	 */
+	function slotsOf(held, mins, fr) {
+		const got = {};
+		held.forEach((t) => { got[t] = (got[t] || 0) + 1; });
+		let used = held.length + (fr && !got[FRIEND] ? 1 : 0);
+		const have = new Set(Object.keys(got).map(Number));
+		[1, 2, 3, 4, 5].forEach((t) => { const n = mins[t] || 0; used += Math.max(0, n - (got[t] || 0)); if (n) have.add(t); });
+		if (fr) have.add(FRIEND);
+		const rest = SLOTS - used, others = [1, 2, 3, 4, 5].filter((t) => !have.has(t)).length;
+		return { used: used, over: rest < 0, maxKinds: Math.max(1, Math.min(5 + fr, have.size + Math.min(Math.max(0, rest), others))) };
+	}
+
+	/**
 	 * 番号の配列で速く数える（①の computeRosterPt の totalWithPrev と同じ決まり）。
 	 * skills: [{ id, pt, white, gold, root, prev:[id], next:[id], want, off, keepCircle }]
 	 */
@@ -135,24 +150,25 @@
 	 * 6枚を探す。pool: [{ id, arr, pts, type, charas }]。must は必ず入れるカード。
 	 * found(ids 昇順, pt) を見つけた順に呼ぶ。rank 組めは、前の組と2枚以上違う組から選ぶ。
 	 */
-	function makeSearch(counter, base, pool, must, typeMin, stale) {
+	function makeSearch(counter, base, pool, must, typeMin, kinds, stale) {
 		const rest = breather(stale);
 		const count = SLOTS - must.length;
 		const need = Object.entries(typeMin).map(([t, n]) => [+t, n - must.filter((c) => c.type === +t).length]).filter(([, n]) => n > 0);
-		const friendLeft = Math.max(0, 1 - must.filter((c) => c.type === FRIEND).length);
+		const friendLeft = Math.max(0, (typeMin[FRIEND] || 0) - must.filter((c) => c.type === FRIEND).length);
+		const held = must.map((c) => c.type);
 		const taken = new Set([].concat(...must.map((c) => c.charas)));
 		const usable = pool.filter((c) => !c.charas.some((x) => taken.has(x)));
 		const head = [base].concat(must.map((c) => c.arr)), have = must.reduce((s, c) => s + c.pts, 0);
 		const solo = usable.map((c) => [c, counter.total(head.concat([c.arr]))]);
 		const top = (f, n) => solo.slice().sort((a, b) => f(b) - f(a)).slice(0, n).map((x) => x[0]);
-		const pairPool = [...new Set([].concat(top((x) => x[1] + x[0].pts * 20, 30), top((x) => x[1], 18), top((x) => x[0].pts * 1e4 + x[1], 16), ...need.map(([t]) => top((x) => (x[0].type === t ? 1e9 : 0) + x[1] + x[0].pts * 20, 8))))];
+		const pairPool = [...new Set([].concat(top((x) => x[1] + x[0].pts * 20, 30), top((x) => x[1], 18), top((x) => x[0].pts * 1e4 + x[1], 16), ...(kinds > 1 ? [1, 2, 3, 4, 5].map((t) => top((x) => (x[0].type === t ? 1e9 : 0) + x[1] + x[0].pts * 20, 3)) : []), ...need.map(([t]) => top((x) => (x[0].type === t ? 1e9 : 0) + x[1] + x[0].pts * 20, 8))))];
 		const fits = (c, others) => !others.some((o) => o === c || o.charas.some((x) => c.charas.includes(x))) && !(c.type === FRIEND && others.filter((o) => o.type === FRIEND).length >= friendLeft);
 		const done = [];  // 出した組（Set）
 		const seen = new Map(); // 条件を満たした組 → [pt, cards]
 		let cut = 0;
 		const overlap = (cards, set) => { let n = 0; for (const c of must) if (set.has(c.id)) n++; for (const c of cards) if (set.has(c.id)) n++; return n; };
 		const alike = (cards) => { let n = 0; for (const s of done) n += Math.max(0, overlap(cards, s) - SHARE_MAX); return n; };
-		const short = (cards) => { let n = Math.max(0, count - cards.length); for (const [t, k] of need) { let h = 0; for (const c of cards) if (c.type === t) h++; n += Math.max(0, k - h); } return n; };
+		const short = (cards) => { let n = Math.max(0, count - cards.length); for (const [t, k] of need) { let h = 0; for (const c of cards) if (c.type === t) h++; n += Math.max(0, k - h); } if (kinds > 1) { const h = new Set(held); for (const c of cards) h.add(c.type); n += Math.max(0, kinds - h.size); } return n; };
 		const lackOf = (cards) => { let p = have; for (const c of cards) p += c.pts; return Math.max(0, cut - p); };
 		/** 小さいほど良い。limit より悪いと分かった所でやめる（null） */
 		const rate = (cards, limit) => {
@@ -174,8 +190,10 @@
 				let best = null, score = -Infinity;
 				const lackType = need.find(([t, k]) => picks.filter((c) => c.type === t).length < k);
 				const arrs = head.concat(picks.map((c) => c.arr));
+				// 残りの枠を全部ちがう種類にしないと種類の数が足りないときは、まだ無い種類だけから選ぶ
+				const have = new Set(held.concat(picks.map((c) => c.type))), newOnly = !lackType && kinds - have.size >= count - picks.length;
 				for (const c of usable) {
-					if (!fits(c, picks) || (lackType && c.type !== lackType[0])) continue;
+					if (!fits(c, picks) || (lackType && c.type !== lackType[0]) || (newOnly && have.has(c.type))) continue;
 					arrs.push(c.arr);
 					const v = counter.total(arrs) + lambda * c.pts;
 					arrs.pop();
@@ -248,11 +266,11 @@
 	function create(host) {
 		const core = host.core, X = core.screen;
 		const esc = core.escapeHtml;
-		let S = null, rows = [], low = false, busy = true, failed = false, key = '', run = 0, sel = 0, page = 0, menu = null, open = false, help = false;
+		let S = null, rows = [], low = false, over = false, timer = 0, busy = true, failed = false, key = '', run = 0, sel = 0, page = 0, menu = null, open = false, help = false;
 
 		function state() {
 			const id = host.panel.getRoster().rosterId;
-			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: {} });
+			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: {}, fr: 1, kinds: 5 });
 			return states.get(id);
 		}
 		const excludedCards = () => core.outside.getExcluded();
@@ -260,7 +278,7 @@
 			const r = host.panel.getRoster();
 			delete r.updatedAt; delete r.name; delete r.cardIds; delete r.outsideOptions; delete r.outsideSkillExcluded;
 			S = state();
-			return JSON.stringify([r, S.ex, [...S.off], [...S.must], S.types]);
+			return JSON.stringify([r, S.ex, [...S.off], [...S.must], S.types, S.fr, S.kinds, excludedCards()]);
 		};
 
 		/** 条件が変わっていれば計算し直す */
@@ -270,7 +288,8 @@
 		async function compute(keep) {
 			const mine = ++run, stale = () => mine !== run || !host.alive();
 			key = conditionKey();
-			rows = []; busy = true; failed = false; sel = 0; page = 0; menu = null;
+			// 計算し直している間は、前の組を薄く残して「計算中…」を出す（Deck と同じ）
+			busy = true; failed = false; sel = 0; page = 0; menu = null;
 			host.redraw();
 			try {
 				await load(core);
@@ -279,7 +298,7 @@
 			} catch (e) {
 				if (e === STOP || stale()) { if (mine === run) key = ''; return; }
 				console.error('[UmaMainRecommend]', e);
-				failed = true;
+				failed = true; rows = [];
 			}
 			if (mine !== run) return;
 			busy = false;
@@ -344,9 +363,14 @@
 			const shared = (c) => !!umaCharas && umaCharas(c.id).length > 0;
 			const must = [...S.must].map((id) => all.get(id)).filter((c) => c && !shared(c) && !no.has(c.id));
 			const clash = must.length > SLOTS || must.some((c, i) => must.some((d, j) => j < i && d.charas.some((x) => c.charas.includes(x))));
-			if (clash) return;
-			const pool = [...all.values()].filter((c) => !no.has(c.id) && !S.must.has(c.id) && !shared(c));
-			const finder = makeSearch(counter, basePacked, pool, must, S.types, stale);
+			const sl = slotsOf(must.map((c) => c.type), S.types, S.fr), kinds = Math.min(S.kinds, sl.maxKinds);
+			over = sl.over;
+			if (clash || over) { rows = []; return; }
+			const pool = [...all.values()].filter((c) => !no.has(c.id) && !S.must.has(c.id) && !shared(c) && (S.fr || c.type !== FRIEND));
+			const typeMin = Object.assign({}, S.types);
+			if (S.fr) typeMin[FRIEND] = 1;
+			const finder = makeSearch(counter, basePacked, pool, must, typeMin, kinds, stale);
+			const list = [];
 			const cuts = points.cuts.slice().reverse().concat(0);
 			const reach = new Set(baseSrc.map((s) => s.id));
 			const exactOf = (ids) => exact(roster, ids, ids.map((id) => all.get(id)), choices, skills, reach);
@@ -354,12 +378,16 @@
 				const found = await finder.next(cuts);
 				if (!found) break;
 				if (k === 0) low = found.level > 0;
-				rows.push(exactOf(found.ids));
-				rows.sort((a, b) => b.pt - a.pt);
-				if (rows.length === PER_PAGE) { if (keep) { const at = rows.findIndex((r) => r.key === keep); if (at >= 0) sel = at; } host.redraw(); }
-				else if (rows.length > PER_PAGE && rows.length % PER_PAGE === 0) host.redraw();
+				list.push(exactOf(found.ids));
+				list.sort((a, b) => b.pt - a.pt);
+				if (list.length % PER_PAGE === 0) {
+					rows = list;
+					if (keep && list.length === PER_PAGE) { const at = list.findIndex((r) => r.key === keep); if (at >= 0) sel = at; }
+					host.redraw();
+				}
 				await rest();
 			}
+			rows = list;
 		}
 
 		/** 画面に出す数。①と同じ関数で数える。plan は「この組を入れる」で書く中身 */
@@ -418,18 +446,30 @@
 				.concat([...S.must].filter((id) => X.findCard(id)).map((id) => ['必ず入れる', X.findCard(id).charaName || id, 'unmust', id]));
 			const many = chips.filter((c) => c[2] === 'unex').length > 3 && !S.allChips;
 			const list = many ? [['持っていない', chips.filter((c) => c[2] === 'unex').length + '枚', 'chips', '']].concat(chips.filter((c) => c[2] !== 'unex')) : chips;
-			return '<div class="r3-ctl"><div class="r3-g"><span class="r3-lb">種類</span>' +
-				[1, 2, 3, 4, 5, 6].map((t) => btn('type', t, 'r3-ty', ' aria-pressed="' + !!types[t] + '" aria-label="' + TYPE_NAME[t] + ' ' + (types[t] || 0) + '枚以上"', img('type', TYPE_ICON[t], TYPE_NAME[t]) + (types[t] ? '<b>' + types[t] + '</b>' : ''))).join('') +
+			const held = heldTypes(), sl = slotsOf(held, types, S.fr), kinds = Math.min(S.kinds, sl.maxKinds);
+			const type = (t) => {
+				const v = t === FRIEND ? S.fr : types[t] || 0, name = TYPE_NAME[t] + ' ' + v + (t === FRIEND ? '枚' : '枚以上');
+				return btn('type', t, 'mr-ty' + (v ? ' on' : ''), ' aria-label="' + name + '" title="' + name + '"' + (v || canAdd(t, held) ? '' : ' disabled'), img('type', TYPE_ICON[t], TYPE_NAME[t]) + '<b>' + v + '</b>');
+			};
+			const select = '<select class="' + (host.phone ? 'mr-kinds' : 'u-input mr-kinds') + '" data-mr="kinds" aria-label="種類の数">' +
+				[1, 2, 3, 4, 5, 6].map((k) => '<option value="' + k + '"' + (k === kinds ? ' selected' : '') + (k > sl.maxKinds ? ' disabled' : '') + '>' + (k === 1 ? '種類数は自由' : k === 6 ? '6種類' : k + '種類以上') + '</option>').join('') + '</select>';
+			return '<div class="r3-ctl"><div class="r3-g mr-tg"><span class="r3-lb">種類</span>' + [1, 2, 3, 4, 5, 6].map(type).join('') + select +
 				'</div><div class="r3-g"><span class="r3-lb">除外</span>' + EXCLUDE.map(([k, n]) => btn('ex', k, 'r3-st', ' aria-pressed="' + !!S.ex[k] + '"', n)).join('') +
 				btn('help', '', plain() + ' r3-q', ' aria-label="説明" aria-expanded="' + help + '"', '?') + '</div></div>' +
 				(help ? '<p class="mr-help">' + (low ? HELP.low : HELP.top) + '</p>' : '') +
 				(list.length ? '<div class="r3-chips">' + list.map(([t, name, a, id]) => btn(a, id, plain(), '', esc(t + '：' + name) + (a === 'chips' ? ' ▸' : ' ✕'))).join('') + '</div>' : '');
 		}
+		const heldTypes = () => [...S.must].map((id) => X.findCard(id)).filter(Boolean).map((c) => c.typeOrder);
+		const canAdd = (t, held) => (t === FRIEND ? !slotsOf(held, S.types, 1).over : !slotsOf(held, Object.assign({}, S.types, { [t]: (S.types[t] || 0) + 1 }), S.fr).over);
+		/** 表の上の段: 前の順位・短い文・次の順位（Deck と同じ） */
 		function top() {
 			const text = (window.DeckAlphaTrain && window.DeckAlphaTrain.TEXT) || {};
-			const n = shown().length, all = rows.length, start = page * PER_PAGE;
-			return '<div class="r3-top"><span class="r3-lead">' + (all ? esc((low ? text.leadLow : text.lead) || '') : '') + '</span>' +
-				(all ? '<span class="r3-pg">' + btn('page', -1, plain(), (start ? '' : ' disabled') + ' aria-label="前の3組"', '‹') + '<span>' + (start + 1) + '–' + (start + n) + '/' + all + '</span>' + btn('page', 1, plain(), (start + PER_PAGE < all ? '' : ' disabled') + ' aria-label="次の3組"', '›') + '</span>' : '') + '</div>';
+			const all = rows.length, start = page * PER_PAGE, next = start + PER_PAGE;
+			const to = (s) => { const e = Math.min(all, s + PER_PAGE); return e > s + 1 ? (s + 1) + '–' + e + '位' : e + '位'; };
+			if (!all) return '';
+			return '<div class="r3-top mr-top">' + (start ? btn('page', -1, plain(), '', '‹ ' + to(start - PER_PAGE)) : '') +
+				'<span class="r3-lead">' + (busy ? '計算中…' : esc((low ? text.leadLow : text.lead) || '')) + '</span>' +
+				(next < all ? btn('page', 1, plain() + ' mr-next', '', to(next) + ' ›') : '') + '</div>';
 		}
 		function tile(id, col) {
 			const c = cardOf(id), on = menu && menu.id === id && menu.col === col;
@@ -467,19 +507,19 @@
 		function body() {
 			S = state();
 			const r = current();
-			let h = '<div class="r3 mr' + (host.phone ? ' sp' : '') + '">' + controls() + top();
-			if (!r) return h + '<p class="r3-none">' + (failed ? 'データを読み込めませんでした' : busy ? '計算中…' : '条件に合う組がありません') + '</p></div>';
+			let h = '<div class="r3 mr' + (host.phone ? ' sp' : '') + (busy && r ? ' busy' : '') + '">' + controls() + top();
+			if (!r) return h + '<p class="r3-none">' + (failed ? 'データを読み込めませんでした' : busy ? '計算中…' : over ? '指定が6枚を超えています。' : 'この指定で作れる組がありません。') + '</p></div>';
 			return h + table() + (open ? skills(r) : '') + '</div>';
 		}
 		function foot() {
-			const r = current(), off = r ? '' : ' disabled', cls = (host.phone ? 'mr-b' : 'u-btn s') + ' r3-b';
+			const r = current(), off = r && !busy ? '' : ' disabled', cls = (host.phone ? 'mr-b' : 'u-btn s') + ' r3-b';
 			return '<div class="r3 mr mr-foot' + (host.phone ? ' sp' : '') + '"><div class="r3-acts">' + btn('use', '', (host.phone ? 'mr-b pri' : 'u-btn p') + ' r3-b', off, 'この組を入れる') +
 				btn('open', '', cls, ' aria-expanded="' + open + '"' + off, 'スキル ' + (open ? '▴' : '▾')) + (host.phone ? btn('close', '', cls, '', '閉じる') : '') + '</div></div>';
 		}
 
 		function use() {
 			const r = current();
-			if (!r) return;
+			if (!r || busy) return;
 			const why = host.panel.ops.applyMainSet(r.plan);
 			if (why) { host.toast(why); return; }
 			key = '';
@@ -499,12 +539,17 @@
 			else if (a === 'close') { host.close(); return; }
 			else {
 				if (a === 'type') {
-					const t = +v, n = (S.types[t] || 0) + 1, total = Object.values(S.types).reduce((s, x) => s + x, 0);
-					if (n > (t === FRIEND ? 1 : 3) || total >= SLOTS) delete S.types[t]; else S.types[t] = n;
-				} else if (a === 'ex') S.ex[v] = !S.ex[v];
+					// 押すたびに1枚増える。それ以上増やせない枚数の次は0に戻る。友人は0か1（0にすると必ず入れる友人も外す）
+					const t = +v, held = heldTypes();
+					if (t === FRIEND) {
+						if (S.fr) { S.fr = 0; [...S.must].forEach((id) => { const c = X.findCard(id); if (c && c.typeOrder === FRIEND) S.must.delete(id); }); } else if (canAdd(t, held)) S.fr = 1;
+					} else if (canAdd(t, held)) S.types[t] = (S.types[t] || 0) + 1; else delete S.types[t];
+					later(); return;
+				} else if (a === 'kinds') { S.kinds = +b.value; later(); return; }
+				else if (a === 'ex') S.ex[v] = !S.ex[v];
 				else if (a === 'no') { S.must.delete(v); core.outside.setExcluded(v, true); key = ''; }
 				else if (a === 'unex') { core.outside.setExcluded(v, false); key = ''; }
-				else if (a === 'must') { if (S.must.has(v)) S.must.delete(v); else S.must.add(v); }
+				else if (a === 'must') { if (S.must.has(v)) S.must.delete(v); else { S.must.add(v); const c = X.findCard(v); if (c && c.typeOrder === FRIEND) S.fr = 1; } }
 				else if (a === 'unmust') S.must.delete(v);
 				else if (a === 'skill') { const keep = current(); if (S.off.has(v)) S.off.delete(v); else S.off.add(v); compute(keep && keep.key); return; }
 				else return;
@@ -512,6 +557,11 @@
 				return;
 			}
 			host.redraw();
+		}
+		/** 種類の指定は、数をすぐ描き直し、計算は続けて押し終わってから（350ms）1回だけ */
+		function later() {
+			run++; busy = true; menu = null; key = ''; host.redraw();
+			clearTimeout(timer); timer = setTimeout(() => { if (host.alive()) compute(); }, 350);
 		}
 		/** 描いたあと: カードの名前は1行。入りきらないときは横だけ詰める */
 		function fit(root) {
@@ -543,8 +593,9 @@
 		el.addEventListener('click', (e) => {
 			if (e.target === el) { close(); return; }
 			const b = e.target.closest('[data-mr]');
-			if (b && !b.disabled) view.act(b);
+			if (b && !b.disabled && b.tagName !== 'SELECT') view.act(b);
 		});
+		el.addEventListener('change', (e) => { if (e.target.dataset.mr === 'kinds') view.act(e.target); });
 		document.body.appendChild(el);
 		document.documentElement.classList.add('mr-lock');
 		document.addEventListener('keydown', onKey, true);

@@ -53,8 +53,9 @@
 		T.root.addEventListener('click', (e) => {
 			if (!isOpen() || !e.target.closest) return;
 			const b = e.target.closest('[data-mr]');
-			if (b && !b.disabled) view.act(b);
+			if (b && !b.disabled && b.tagName !== 'SELECT') view.act(b);
 		});
+		T.root.addEventListener('change', (e) => { if (isOpen() && e.target.dataset.mr === 'kinds') view.act(e.target); });
 		return {
 			body: view.body, foot: view.foot,
 			fit: () => view.fit(T.root),

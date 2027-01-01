@@ -4,16 +4,23 @@
 .r3.mr { --r3-ink: var(--color-ink, var(--uma-text)); --r3-sub: var(--color-subink, var(--uma-text-muted)); --r3-line: var(--color-line, var(--uma-border-strong)); --r3-face: var(--color-surface, var(--uma-surface)); --mr-gold: var(--row-gold-line, #b98a12); color: var(--r3-ink); font-size: 13px; line-height: 1.3; max-width: none; gap: 6px; }
 .r3.mr button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 .r3.mr .mr-b { min-height: 32px; padding: 0 9px; border: 1px solid var(--r3-line); background: var(--r3-face); white-space: nowrap; display: inline-flex; align-items: center; }
-.r3.mr .r3-ty img { width: 20px; height: 20px; }
-.r3.mr .r3-ty { position: relative; width: 32px; padding: 0; }
-.r3.mr .r3-ty b { position: absolute; right: -1px; bottom: -1px; min-width: 13px; font-size: 10px; line-height: 13px; background: var(--r3-ink); color: var(--r3-face); }
+/* 種類ごとの枚数（絵を押すたびに1枚増える）。太枠＝指定済み・細い線＝押せる・点線＝押せない */
+.r3.mr .mr-ty { display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 42px; height: 32px; padding: 0; border: 1px solid var(--r3-line); background: none; }
+.r3.mr .mr-ty img { width: 18px; height: 18px; }
+.r3.mr .mr-ty b { font-size: 16px; line-height: 1; font-weight: 400; min-width: 10px; }
+.r3.mr .mr-ty.on { border: 2px solid var(--r3-ink); }
+.r3.mr .mr-ty.on b { font-weight: 800; }
+.r3.mr .mr-ty:disabled { border: 1px dashed var(--r3-line); }
+.r3.mr select.mr-kinds { width: auto; height: 32px; min-height: 32px; margin-left: 4px; padding: 0 2px; font: inherit; color: var(--r3-ink); border: 1px solid var(--r3-line); border-radius: 0; background-color: var(--r3-face); }
+.r3.mr .mr-top { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.r3.mr .mr-top .r3-b { min-height: 30px; padding: 0 10px; white-space: nowrap; }
+.r3.mr .mr-top .mr-next { margin-left: auto; }
+.r3.mr.busy .r3-t { opacity: .45; }
 .r3.mr .r3-st[aria-pressed="true"] { padding: 0 7px; }
 .r3.mr .r3-q { margin-left: 6px; justify-content: center; width: 32px; padding: 0; }
 .mr-help { margin: 0; font-size: 12px; }
 .r3.mr .r3-top { margin: 0; }
 .r3.mr .r3-lead { font-size: 12px; font-weight: 700; color: var(--r3-ink); }
-.r3.mr .r3-pg .r3-b { min-width: 30px; min-height: 26px; padding: 0; }
-.r3.mr .r3-pg .r3-b:disabled { color: var(--r3-sub); cursor: default; background: transparent; }
 .r3.mr .r3-t { border: 0; background: none; }
 .r3.mr .r3-l { width: 128px; }
 .r3.mr .r3-t th { font-size: 12px; padding: 0 4px; white-space: nowrap; }
@@ -51,6 +58,8 @@
 .r3.mr.mr-foot { gap: 0; width: 100%; }
 .r3.mr .r3-acts { width: 100%; gap: 8px; }
 .r3.mr .r3-acts .r3-b { min-height: 34px; padding: 0 14px; }
+.r3.mr .r3-acts .u-btn.p { color: var(--color-selected-ink); }
+.r3.mr .r3-acts .u-btn.p:disabled { color: var(--r3-sub); }
 .r3.mr .r3-acts .pri { background: var(--color-selected, var(--uma-control)); border-color: var(--color-selected, var(--uma-control)); color: var(--color-selected-ink, #fff); }
 .r3.mr button:disabled { color: var(--r3-sub); border-color: var(--r3-line); background: transparent; cursor: default; }
 .mr-sk { margin-top: 4px; }
@@ -66,6 +75,9 @@
 .mr-s[aria-checked="true"] i::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid var(--r3-face); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 /* 幅の狭い欄（今の画面） */
 .r3.mr.sp .r3-ctl { gap: 6px 10px; }
+.r3.mr.sp .mr-tg { width: 100%; flex-wrap: nowrap; gap: 3px; }
+.r3.mr.sp .mr-ty { flex: 1 1 0; width: auto; min-width: 0; height: 36px; gap: 2px; }
+.r3.mr.sp select.mr-kinds { flex: none; height: 36px; margin-left: 2px; font-size: 12px; }
 .r3.mr.sp .r3-l { width: 62px; }
 .r3.mr.sp .r3-t th { font-size: 11px; padding: 0 2px; }
 .r3.mr.sp .r3-col { padding-left: 3px; padding-right: 3px; }
