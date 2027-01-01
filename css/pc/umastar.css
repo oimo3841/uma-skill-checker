@@ -1103,7 +1103,7 @@
 .uq-hits{overflow:auto;min-height:0}
 .uq-hits small{display:block;color:var(--color-subink);font-weight:400}
 /* 選んでいる所は、ボタンや札は塗りつぶし、一覧の行は丸印。丸印は Deck のセットの一覧（parts.css の .u-list）と同じ形 */
-.us .u-chips .u-chip[aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink);border-color:var(--tm-on)}
+.us .u-chips .u-chip[aria-pressed=true]{background:var(--color-selected);color:var(--color-selected-ink);border-color:var(--color-selected)}
 .us .u-listitem:is([data-a=setr],[data-a=loads])::before,.us .u-pair .nn::before{content:"";flex:none;box-sizing:border-box;width:var(--choice-radio-w);height:var(--choice-radio-h);border:var(--choice-radio-border) solid var(--color-subink);border-radius:50%}
 .us .u-listitem:is([data-a=setr],[data-a=loads]).cur::before,.us .u-pair.cur .nn::before{border-color:var(--color-selected);background:radial-gradient(var(--color-selected) 0 var(--choice-radio-on-bg-1),transparent var(--choice-radio-on-bg-2))}
 .us .u-pair .nn::before{display:inline-block;margin-right:4px;vertical-align:-2px}
