@@ -173,8 +173,8 @@
 			reset(b) {
 				const off = T.D.rows.filter((r) => r.off).length, n = T.S.fcards.filter(Boolean).length, k = T.S.plan.length;
 				const btn = (a, label, on) => `<button type="button" class="u-btn" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
-				T.pop('リセット', `<div class="us-reset">${W.zoneChip('r')}${btn('rs2', '本育成をリセット', true)}${btn('rs1', `取得しないスキルを戻す（${off}種）`, off)}` +
-					`${W.zoneChip('f')}<div class="two">${btn('rs4', `サポカをリセット（${n}枚）`, n)}${btn('rs3', `スキルをリセット（${k}種）`, k)}</div><hr>${btn('rsall', 'すべてリセット', true)}</div>`, undefined, near(b, 420));
+				T.pop('リセット', `<div class="us-reset">${V().zoneChip('r')}${btn('rs2', '本育成をリセット', true)}${btn('rs1', `取得しないスキルを戻す（${off}種）`, off)}` +
+					`${V().zoneChip('f')}<div class="two">${btn('rs4', `サポカをリセット（${n}枚）`, n)}${btn('rs3', `スキルをリセット（${k}種）`, k)}</div><hr>${btn('rsall', 'すべてリセット', true)}</div>`, undefined, near(b, 420));
 			},
 			rs1() { hide(); R.clearOffSkills({ undo: true }); }, rs2() { hide(); U.panel = null; R.resetContent(); soon(); }, rs3() { hide(); S.clearEditingSkills(); },
 			rs4() { hide(); U.panel = null; const n = S.resetFactorCards(); if (n) T.toast(`因子周回のサポカ${n}枚をリセットしました`); soon(); },
