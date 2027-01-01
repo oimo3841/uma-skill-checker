@@ -270,7 +270,7 @@
 
 		function state() {
 			const id = host.panel.getRoster().rosterId;
-			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: {}, fr: 1, kinds: 5 });
+			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: {}, fr: 0, kinds: 1 });
 			return states.get(id);
 		}
 		const excludedCards = () => core.outside.getExcluded();
