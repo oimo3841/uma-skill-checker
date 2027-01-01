@@ -165,7 +165,7 @@ ${scen ? marked('scenario', 'var(--card-scenario-ratio)', `<button type="button"
 			const S = T.S, D = T.D, c = D.course;
 			if (r.h === 'loc') { const ok = V.course.catHas(c, r.cat); return `<div class="u-subhead loc" data-cat="${r.cat}">${V.course.sign(r.cat)}<b>${r.cat}</b><span>${r.n}種</span>${ok ? '' : '<span class="nocourse">コースに無し</span>'}<span class="sp"></span>${fmt(r.p)}</div>`; }
 			if (r.h) return `<div class="u-subhead ${r.h}">${r.h === 'o' ? '本育成' : '因子周回'}<span>${r.n}種</span><span class="sp"></span>${fmt(r.p)}</div>`;
-			if (r.uqr) return `<div class="u-row fa" data-key="f|uq">${eg('uniq')}<span class="ck n"></span>${marked() ? '<span class="fm"></span>' : ''}<button type="button" class="nm" data-a="uq"><span>継承固有 ${S.uqN}種 Lv${S.uqLv}</span></button><span class="p">${fmt(r.pt)}</span><span class="w"></span></div>`;
+			if (r.uqr) return `<div class="u-row fa" data-key="f|uq${r.key}">${eg('uniq')}<span class="ck n"></span>${marked() ? '<span class="fm"></span>' : ''}<button type="button" class="nm" data-a="uq"><span>${r.name ? `${esc(r.name)}（継承固有）` : `継承固有 ${r.rest}種 `}Lv${S.uqLv}</span></button><span class="p">${fmt(r.pt)}</span><span class="w"></span></div>`;
 			const ev = D.evo.get(r.id), nm = ev ? T.M.tagOf(ev).n : r.n, a = T.par(S.A), b = T.par(S.B), tone = ['heal', 'passive', 'debuff'].find((t) => r.ef.includes(t));
 			let ck, w;
 			if (r.src === 'r') {
@@ -269,10 +269,12 @@ ${scen ? marked('scenario', 'var(--card-scenario-ratio)', `<button type="button"
 			T.$$('#us-board .rc:first-child:not(:last-child)').map((c) => [c.closest('.gp'), UmaPc.rect(c.parentElement).bottom - UmaPc.rect(c).bottom]).forEach(([g, d]) => { if (d > 0) g.style.setProperty('--tail', d + 'px'); });
 			V.course.even(el, '.chead>');
 			V.course.even(el, '.cs-full>');
+			V.ruler.set(T.D.course);
 			View.light();
 			View.ring();
 		}
 		View.board = function () {
+			V.ruler.close();
 			const el = T.$('#us-board'), S = T.S, keep = el.scrollTop;
 			if (!S.uma && !S.cards.some(Boolean) && !S.plan.length) { el.innerHTML = '<div class="u-empty"><span>育成ウマ娘とサポカを選ぶと、スキルが出ます。</span><button type="button" class="u-btn p" data-a="uma">育成ウマ娘を選ぶ</button></div>'; View.ring(); return; }
 			el.classList.remove('dense');
