@@ -199,8 +199,8 @@ for (const [br, tool, form, theme] of RUNS) {
 		await seedDeck(deck, 12, ['exam']); await deck.reload(); await deck.waitForFunction(() => window.__deckAlphaUI && window.__deckAlphaUI.state.doc && window.__deckAlphaUI.state.doc.parents.length === 12); await deck.waitForTimeout(800);
 		await deck.click('#setBtn'); await deck.click('#sheetIn [data-mode="exam"]'); await deck.waitForTimeout(800);
 		if (await deck.isVisible('#supBtn')) {
-			await deck.click('#supBtn'); await deck.click('#sheetIn [data-mk="rec"]'); await deck.waitForFunction(() => /オススメサポ/.test((document.querySelector('#sheetTitle') || {}).textContent || '') && !/読み込み中|計算中/.test(document.querySelector('#sheetIn').textContent), null, { timeout: 30000 });
-			ok(/選んだ組\s*[1-9]\d*\/\d+種/.test(await deck.textContent('#sheetIn')), tag + ' オススメサポが出る', (await deck.textContent('#sheetIn')).slice(0, 60)); await shot(deck, tag + '-sup'); await closeSheets(deck);
+			await deck.click('#supBtn'); await deck.click('#sheetIn [data-rec]'); await deck.waitForFunction(() => /オススメサポ/.test((document.querySelector('#sheetTitle') || {}).textContent || '') && !/読み込み中|計算中/.test(document.querySelector('#sheetIn').textContent), null, { timeout: 30000 });
+			ok(/1位\s*[1-9]\d*/.test(await deck.textContent('#sheetIn')), tag + ' オススメサポが出る', (await deck.textContent('#sheetIn')).slice(0, 60)); await shot(deck, tag + '-sup'); await closeSheets(deck);
 		} else ok(false, tag + ' オススメサポのボタンが出ない');
 		if (await deck.isVisible('[data-tab="plan"]')) { await deck.click('[data-tab="plan"]'); await deck.waitForTimeout(500); await deck.click('[data-tab="plan"]'); }
 		await deck.locator('#moreBtn:visible, #moreBtnPc:visible').first().click(); await deck.waitForSelector('#exportBtn');
@@ -221,14 +221,14 @@ for (const [br, tool, form, theme] of RUNS) {
 				}
 			}
 			if (await d.isVisible('#supBtn')) {
-				await d.click('#supBtn'); await d.click('#sheetIn [data-mk="rec"]'); await d.waitForFunction(() => /オススメサポ/.test((document.querySelector('#sheetTitle') || {}).textContent || '') && !/読み込み中|計算中/.test(document.querySelector('#sheetIn').textContent), null, { timeout: 30000 }); await d.waitForTimeout(1500);
+				await d.click('#supBtn'); await d.click('#sheetIn [data-rec], #sheetIn [data-mk="rec"]'); await d.waitForFunction(() => /オススメサポ/.test((document.querySelector('#sheetTitle') || {}).textContent || '') && !/読み込み中|計算中/.test(document.querySelector('#sheetIn').textContent), null, { timeout: 30000 }); await d.waitForTimeout(1500);
 				r.support = await d.textContent('#sheetIn');
 			}
 			res.push(r); await d.close();
 		}
 		await oc3.close();
-		const diff = Object.keys(res[1]).filter((k) => res[0][k] !== res[1][k]);
-		ok(Object.keys(res[1]).length >= 11 && !diff.length, tag + ' 行の並びとオススメサポが公開版と同じ', { n: Object.keys(res[1]).length, diff, len: res[1].support && res[1].support.length });
+		const diff = Object.keys(res[1]).filter((k) => k !== 'support' && res[0][k] !== res[1][k]); // オススメサポは出し方が違う（T613）
+		ok(Object.keys(res[1]).length >= 11 && res[0].support && !diff.length, tag + ' 行の並びが公開版と同じ（オススメサポは開く）', { n: Object.keys(res[1]).length, diff, len: res[1].support && res[1].support.length });
 
 		// 今のサイトの Deck で書き出したバックアップを、新しいサイトで読み込む
 		const oc = await context(browser, form, theme, br, tag + ' old');
