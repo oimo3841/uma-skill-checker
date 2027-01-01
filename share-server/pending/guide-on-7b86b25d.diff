@@ -1,66 +1,28 @@
 diff --git a/deck-alpha.html b/deck-alpha.html
-index 13d30016..c0be6485 100644
+index 4fae344c..10758c1d 100644
 --- a/deck-alpha.html
 +++ b/deck-alpha.html
-@@ -6,7 +6,7 @@
- 	<meta name="robots" content="noindex, nofollow, noarchive" />
- 	<meta name="referrer" content="no-referrer" />
- 	<!-- 外へは何も送らない（同じサイトの JS・CSS・画像・公開データだけを読む） -->
--	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-3kLzpaBpS44Buc67XzbcDVGy1nBrARwkpNAfS/qvR4U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
-+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qr0jgSsXRZ/BthZYTP79aVRGLkzRc4pQTJ563WdWLtg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
- 	<title>Deck (αテスト)</title>
- 	<meta name="description" content="UmaStar と UmaExam で読み取った親のスキルを、1つの表でくらべられます。ウマ娘の非公式ツールです。" />
- 	<meta property="og:type" content="website" />
-@@ -100,7 +100,7 @@
- 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
- 				document.head.appendChild(st);
- 				var js = document.createElement('script');
--				js.src = 'js/pc/boot.js?v=2027-01-01p';
-+				js.src = 'js/pc/boot.js?v=2027-01-01w';
- 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
- 				document.head.appendChild(js);
- 			}
-@@ -198,7 +198,7 @@
- <div class="toast" id="toast" hidden></div>
+@@ -199,6 +199,6 @@
  <input type="file" id="importFile" accept="application/json,.json" hidden />
  <!-- 更新履歴（「ツール切り替え」の「更新履歴」。special.html / exam.html と共有） -->
--<script src="js/update-log.js?v=2027-01-01r"></script>
--<script src="js/deck-alpha-data.js?v=2026-12-31a" data-race="js/pc/deck/race-rank.js?v=2026-12-31zc js/uma-skill-deck-styles.js?v=2027-01-01n js/uma-skill-deck-core.js?v=2027-01-01n" data-core="js/uma-skill-deck-styles.js?v=2027-01-01n js/uma-skill-deck-core.js?v=2027-01-01n" data-next="js/deck-alpha-core.js?v=2027-01-01h js/support-engine.js?v=2026-12-31a js/deck-alpha-support.js?v=2027-01-01o js/deck-alpha-train.js?v=2027-01-01o js/deck-alpha-builds.js?v=2027-01-01r js/deck-alpha.js?v=2027-01-01o js/share-config.js?v=2026-12-29a js/share-core.js?v=2026-12-29a js/share-mark.js?v=2026-12-29a js/deck-alpha-send.js?v=2027-01-01h js/deck-alpha-share.js?v=2027-01-01r" data-pc-skip="js/deck-alpha.js"></script>
-+<script src="js/update-log.js?v=2027-01-01w"></script>
-+<script src="js/deck-alpha-data.js?v=2026-12-31a" data-race="js/pc/deck/race-rank.js?v=2026-12-31zc js/uma-skill-deck-styles.js?v=2027-01-01n js/uma-skill-deck-core.js?v=2027-01-01n" data-core="js/uma-skill-deck-styles.js?v=2027-01-01n js/uma-skill-deck-core.js?v=2027-01-01n" data-next="js/deck-alpha-core.js?v=2027-01-01h js/support-engine.js?v=2026-12-31a js/deck-alpha-support.js?v=2027-01-01o js/deck-alpha-train.js?v=2027-01-01o js/deck-alpha-builds.js?v=2027-01-01r js/deck-alpha.js?v=2027-01-01o js/share-config.js?v=2026-12-29a js/share-core.js?v=2026-12-29a js/share-mark.js?v=2026-12-29a js/deck-alpha-send.js?v=2027-01-01h js/deck-alpha-share.js?v=2027-01-01r js/share-guide.js?v=2027-01-01w" data-pc-skip="js/deck-alpha.js"></script>
+ <script src="js/update-log.js?v=2027-01-02a"></script>
+-<script src="js/deck-alpha-data.js?v=2026-12-31a" data-race="js/pc/deck/race-rank.js?v=2026-12-31zc js/uma-skill-deck-styles.js?v=2027-01-02a js/uma-skill-deck-core.js?v=2027-01-02a" data-core="js/uma-skill-deck-styles.js?v=2027-01-02a js/uma-skill-deck-core.js?v=2027-01-02a" data-next="js/deck-alpha-core.js?v=2027-01-02a js/support-engine.js?v=2026-12-31a js/deck-alpha-support.js?v=2027-01-02a js/deck-exam-score.js?v=2027-01-02a js/deck-alpha-train.js?v=2027-01-02a js/deck-alpha-builds.js?v=2027-01-02a js/deck-alpha.js?v=2027-01-02a js/share-config.js?v=2026-12-29a js/share-core.js?v=2027-01-02a js/share-mark.js?v=2026-12-29a js/deck-alpha-send.js?v=2027-01-01h js/deck-alpha-share.js?v=2027-01-02a" data-pc-skip="js/deck-alpha.js"></script>
++<script src="js/deck-alpha-data.js?v=2026-12-31a" data-race="js/pc/deck/race-rank.js?v=2026-12-31zc js/uma-skill-deck-styles.js?v=2027-01-02a js/uma-skill-deck-core.js?v=2027-01-02a" data-core="js/uma-skill-deck-styles.js?v=2027-01-02a js/uma-skill-deck-core.js?v=2027-01-02a" data-next="js/deck-alpha-core.js?v=2027-01-02a js/support-engine.js?v=2026-12-31a js/deck-alpha-support.js?v=2027-01-02a js/deck-exam-score.js?v=2027-01-02a js/deck-alpha-train.js?v=2027-01-02a js/deck-alpha-builds.js?v=2027-01-02a js/deck-alpha.js?v=2027-01-02a js/share-config.js?v=2026-12-29a js/share-core.js?v=2027-01-02a js/share-mark.js?v=2026-12-29a js/deck-alpha-send.js?v=2027-01-01h js/deck-alpha-share.js?v=2027-01-02a js/share-guide.js?v=2027-01-02a" data-pc-skip="js/deck-alpha.js"></script>
  </body>
  </html>
 diff --git a/exam.html b/exam.html
-index 2d833d2a..1b94b48a 100644
+index 40012084..97898f5f 100644
 --- a/exam.html
 +++ b/exam.html
-@@ -75,7 +75,7 @@
- 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
- 				document.head.appendChild(st);
- 				var js = document.createElement('script');
--				js.src = 'js/pc/boot.js?v=2027-01-01p';
-+				js.src = 'js/pc/boot.js?v=2027-01-01w';
- 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
- 				document.head.appendChild(js);
- 			}
 @@ -146,6 +146,7 @@
  	<script src="js/share-mark.js?v=2026-12-29a"></script>
  	<script src="js/share-qr.js?v=2026-12-30a"></script>
- 	<script src="js/share-code.js?v=2027-01-01r"></script>
-+	<script src="js/share-guide.js?v=2027-01-01w"></script>
+ 	<script src="js/share-code.js?v=2027-01-02a"></script>
++	<script src="js/share-guide.js?v=2027-01-02a"></script>
  	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
  	<script src="js/video-frames.js?v=2026-12-29a"></script>
  	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
-@@ -161,7 +162,7 @@
- 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
- 	<script src="js/announce.js?v=2027-01-01r"></script>
- 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
--	<script src="js/update-log.js?v=2027-01-01r"></script>
-+	<script src="js/update-log.js?v=2027-01-01w"></script>
- 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
- 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
- 	<script src="js/ocr-page-shared.js?v=2027-01-01r"></script>
-@@ -9322,6 +9323,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
+@@ -9435,6 +9436,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
  			header.appendChild(downloadLink);
  			block.appendChild(header);
  			if (window.UmaShareCode) UmaShareCode.attach(block, header, downloadLink, canvas);
@@ -69,32 +31,32 @@ index 2d833d2a..1b94b48a 100644
  			const img = document.createElement('img');
  			img.src = pngUrl;
 diff --git a/js/pc/deck/windows.js b/js/pc/deck/windows.js
-index cf224b57..0864c0ef 100644
+index 6e6486a5..374bb47e 100644
 --- a/js/pc/deck/windows.js
 +++ b/js/pc/deck/windows.js
-@@ -263,6 +263,7 @@
- 		}
+@@ -264,6 +264,7 @@
  		function register() {
+ 			if (window.UmaDeckShare) return window.UmaDeckShare.open();
  			open({ title: '親を登録', under: 'reg', width: 320, html: () => '<p>UmaStar・UmaExam の照合結果から登録できます。</p><p><a class="u-btn" href="special.html">UmaStar</a> <a class="u-btn" href="exam.html">UmaExam</a></p>' });
 +			if (window.UmaShareGuide) window.UmaShareGuide.pcRegister();
  		}
  
  		/* ---------- 2人の詳細 ---------- */
 diff --git a/js/pc/import/view.js b/js/pc/import/view.js
-index 76c00cdf..d4673f9f 100644
+index a7797fa1..e402d53c 100644
 --- a/js/pc/import/view.js
 +++ b/js/pc/import/view.js
-@@ -196,6 +196,7 @@
- 			const fails = list.filter((x) => x.error).map((x) => h('div', { class: 'imp-warn fail' }, x.error));
+@@ -227,6 +227,7 @@
  			const acts = h('div', { class: 'acts' },
  				o.extra ? o.extra(large) : null,
+ 				share.button,
 +				window.UmaShareGuide && cur.download ? window.UmaShareGuide.pcButton(view) : null,
  				cur.download ? view.button('PNGをダウンロード', 'u-btn lg' + (large ? ' p' : ''), cur.download) : null,
  				cur.zoom ? view.button('拡大', 'u-btn lg', cur.zoom) : null);
  			const state = model.stitchState();
 diff --git a/js/share-guide.js b/js/share-guide.js
 new file mode 100644
-index 00000000..345994d8
+index 00000000..22cf6379
 --- /dev/null
 +++ b/js/share-guide.js
 @@ -0,0 +1,238 @@
@@ -105,7 +67,7 @@ index 00000000..345994d8
 + */
 +(function () {
 +	'use strict';
-+	const SHARE_GUIDE_JS_VERSION = '2027-01-01w';
++	const SHARE_GUIDE_JS_VERSION = '2027-01-02a';
 +	if (location.hostname !== 'oimo3841.github.io' || (window.UmaShare && window.UmaShare.enabled)) return;
 +
 +	const TEXT = {
@@ -337,56 +299,31 @@ index 00000000..345994d8
 +	window.UmaShareGuide = Object.freeze({ version: SHARE_GUIDE_JS_VERSION, TEXT: TEXT, attach: attach, pcButton: pcButton, pcRegister: pcRegister });
 +})();
 diff --git a/js/update-log.js b/js/update-log.js
-index df01bc58..7173bfef 100644
+index ac4f9f07..9fee82d5 100644
 --- a/js/update-log.js
 +++ b/js/update-log.js
-@@ -13,12 +13,14 @@
-  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
-  * 公開するグローバルは UmaUpdateLog の1つだけ。
-  * ============================================================ */
--const UPDATE_LOG_JS_VERSION = '2027-01-01r';
-+const UPDATE_LOG_JS_VERSION = '2027-01-01w';
- 
- (function () {
+@@ -19,6 +19,8 @@ const UPDATE_LOG_JS_VERSION = '2027-01-02a';
  	'use strict';
  
  	const LOG = [
 +		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "新しいサイト UmaSheet（β版）を公開しました。親やセットは引き継いで使えます。", "task": "T581"},
 +		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "共有コードを使える新しいサイトと、移り方の案内を出すようにしました。", "task": "T601"},
- 		{"date": "2027/01/01", "tools": "Deck", "text": "技能試験の本育成・因子周回から「UmaStar から写す」をなくしました。", "task": "T581"},
- 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam", "text": "動画の取り込みから「β」の表示を外しました。", "task": "T588"},
- 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "UmaStar のカードに「×」を付けてリセットのボタンを大きくし、消す操作の言葉を「リセット」にそろえました。", "task": "T588"},
+ 		{"date": "2027/01/01", "tools": "UmaStar・Deck", "text": "［Radiant Hero］モーリスの育成イベントを追加しました。", "task": "T622"},
+ 		{"date": "2027/01/01", "tools": "UmaStar", "text": "選んでいる札と一覧の行が、明るい画面でも暗い画面でもひと目で分かるようにしました。", "task": "T602"},
+ 		{"date": "2027/01/01", "tools": "UmaStar", "text": "PC の新しい画面のコース図を淡い色にして、不足の赤い斜線と列の縦線をなくしました。", "task": "T619"},
 diff --git a/special.html b/special.html
-index 27c0615f..5255a4d0 100644
+index d92ad2fc..ce4f0619 100644
 --- a/special.html
 +++ b/special.html
-@@ -77,7 +77,7 @@
- 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
- 				document.head.appendChild(st);
- 				var js = document.createElement('script');
--				js.src = 'js/pc/boot.js?v=2027-01-01p';
-+				js.src = 'js/pc/boot.js?v=2027-01-01w';
- 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
- 				document.head.appendChild(js);
- 			}
-@@ -168,6 +168,7 @@
+@@ -172,6 +172,7 @@
  	<script src="js/share-mark.js?v=2026-12-29a"></script>
  	<script src="js/share-qr.js?v=2026-12-30a"></script>
- 	<script src="js/share-code.js?v=2027-01-01r"></script>
-+	<script src="js/share-guide.js?v=2027-01-01w"></script>
+ 	<script src="js/share-code.js?v=2027-01-02a"></script>
++	<script src="js/share-guide.js?v=2027-01-02a"></script>
  	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
  	<script src="js/video-frames.js?v=2026-12-29a"></script>
  	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
-@@ -186,7 +187,7 @@
- 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
- 	<script src="js/announce.js?v=2027-01-01r"></script>
- 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
--	<script src="js/update-log.js?v=2027-01-01r"></script>
-+	<script src="js/update-log.js?v=2027-01-01w"></script>
- 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
- 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
- 	<script src="js/ocr-page-shared.js?v=2027-01-01r"></script>
-@@ -5279,6 +5280,7 @@
+@@ -5284,6 +5285,7 @@
  			header.appendChild(downloadLink);
  			block.appendChild(header);
  			if (window.UmaShareCode) UmaShareCode.attach(block, header, downloadLink);
