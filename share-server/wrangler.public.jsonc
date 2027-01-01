@@ -18,18 +18,18 @@
 	// 置き場。番号を書かないと、最初の公開のときに自動で作られる
 	// 置き場は役目ごとに分ける（どれか1つがいっぱいになっても、ほかは動く）。DB＝共有コード、USE＝使われ方の記録、MOVE＝端末の移動（まだ使わない）
 	"d1_databases": [
-		{ "binding": "DB", "database_name": "uma-tools-share" },
-		{ "binding": "USE", "database_name": "uma-tools-usage" },
-		{ "binding": "MOVE", "database_name": "uma-tools-move" }
+		{ "binding": "DB", "database_name": "umasheet-share" },
+		{ "binding": "USE", "database_name": "umasheet-usage" },
+		{ "binding": "MOVE", "database_name": "umasheet-move" }
 	],
 	// 期限切れのコードを消す。毎日 世界標準時 19:17（日本時間 午前4時17分）
 	"triggers": { "crons": ["17 19 * * *"] },
 	// 1つの接続元の回数の目安（1分あたり）。出す・消すは10回、開くは60回
 	"ratelimits": [
-		{ "name": "WRITE_LIMIT", "namespace_id": "3801", "simple": { "limit": 10, "period": 60 } },
-		{ "name": "READ_LIMIT", "namespace_id": "3802", "simple": { "limit": 60, "period": 60 } },
+		{ "name": "WRITE_LIMIT", "namespace_id": "3811", "simple": { "limit": 10, "period": 60 } },
+		{ "name": "READ_LIMIT", "namespace_id": "3812", "simple": { "limit": 60, "period": 60 } },
 		// 使われ方の記録。ふつうは1回開くごとに1〜2回なので当たらない
-		{ "name": "USAGE_LIMIT", "namespace_id": "3803", "simple": { "limit": 60, "period": 60 } }
+		{ "name": "USAGE_LIMIT", "namespace_id": "3813", "simple": { "limit": 60, "period": 60 } }
 	],
 	// 残すのは console のエラーだけ。アクセスごとの記録は切る
 	"observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },

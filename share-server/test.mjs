@@ -22,7 +22,7 @@ async function start(name, { vars = {}, limits, trial } = {}) {
 	let log = ''; proc.stdout.on('data', (d) => { log += d; }); proc.stderr.on('data', (d) => { log += d; });
 	const origin = 'http://127.0.0.1:' + p;
 	for (let i = 0; ; i++) { try { await fetch(origin + '/robots.txt'); break; } catch { if (i > 200) throw new Error(log); await new Promise((r) => setTimeout(r, 300)); } }
-	const sql = (command, db = 'uma-tools-share') => JSON.parse(execFileSync(process.execPath, [W, 'd1', 'execute', db, '-c', file, '--local', '--persist-to', state, '--json', '--command', command], { cwd: tmp, env, stdio: ['ignore', 'pipe', 'ignore'] }))[0];
+	const sql = (command, db = 'umasheet-share') => JSON.parse(execFileSync(process.execPath, [W, 'd1', 'execute', db, '-c', file, '--local', '--persist-to', state, '--json', '--command', command], { cwd: tmp, env, stdio: ['ignore', 'pipe', 'ignore'] }))[0];
 	const call = async (method, p2, body, headers = {}) => {
 		const h = { origin, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers };
 		const r = await fetch(origin + p2, { method, headers: h, body: body === undefined ? undefined : typeof body === 'string' || body instanceof ReadableStream ? body : JSON.stringify(body), duplex: 'half' });
@@ -194,6 +194,7 @@ try {
 		assert.deepEqual(problems(t, p), []);
 		const broken = (f) => { const q = structuredClone(p); f(q); return problems(t, q).length > 0; };
 		assert.ok(broken((q) => { q.assets.run_worker_first = true; })); assert.ok(broken((q) => { q.assets.run_worker_first.unshift('/'); }));
+		assert.ok(broken((q) => { q.name = t.name; })); assert.ok(broken((q) => { q.d1_databases[0].database_name = t.d1_databases[0].database_name; })); assert.ok(broken((q) => { q.ratelimits[0].namespace_id = t.ratelimits[0].namespace_id; }));
 		assert.ok(broken((q) => { q.vars.MODE = 'trial'; })); assert.ok(broken((q) => { q.vars.SHARE_DAILY = '1'; }));
 		assert.ok(problems(p, p).length > 0);
 	});
@@ -203,7 +204,7 @@ try {
 	});
 
 	const use = (s, over = {}, headers = {}) => s.call('POST', '/api/u', { page: 'special', dev: 'pc', from: 'direct', first: true, use: ['saved'], ...over }, headers);
-	const usql = (s, q) => s.sql(q, 'uma-tools-usage');
+	const usql = (s, q) => s.sql(q, 'umasheet-usage');
 	const writes = (s) => usql(s, 'SELECT coalesce(sum(w), 0) AS w FROM use_count').results[0].w;
 	const u = await up('use', { vars: { USAGE_ROW_MAIN: '3', USAGE_ROW_OTHER: '2' } });
 	await test('使われ方の記録: 1行は日・ページ・スマホかPC。行ごとの上限まで書き、超えたら書かない', async () => {

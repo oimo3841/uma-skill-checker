@@ -34,7 +34,7 @@ WRANGLER=<wrangler の bin/wrangler.js> node share-server/test.mjs
 
 ## 置き場
 
-D1 を役目ごとに分ける。`DB`（uma-tools-share・共有コード）、`USE`（uma-tools-usage・使われ方の記録）、`MOVE`（uma-tools-move・端末の移動。まだ使わない）。共有コードの置き場は 400MB（`SHARE_MAX_BYTES`）か10万件（`SHARE_TOTAL`）で新しい発行を止める。
+試し（`wrangler.jsonc`・Worker は uma-tools）と公開（`wrangler.public.jsonc`・umasheet）は、名前・置き場・回数の数え口を別にする（`check-config.mjs` が見る）。D1 は役目ごとに分ける。`DB`（共有コード）、`USE`（使われ方の記録）、`MOVE`（端末の移動。まだ使わない）。置き場の名前は、試しが uma-tools-*、公開が umasheet-*。試しを置くときは `NEW_URL=https://uma-tools.oimo3841.workers.dev/` を付ける（付けないと、ページの中の住所が公開の住所になる）。共有コードの置き場は 400MB（`SHARE_MAX_BYTES`）か10万件（`SHARE_TOTAL`）で新しい発行を止める。
 
 ## 長く持たせる部品
 

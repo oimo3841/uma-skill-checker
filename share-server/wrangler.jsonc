@@ -1,6 +1,6 @@
 {
-	// 共有コードのサーバーの設定（非公開の場所で試すための形）。住所は https://umasheet.<アカウントの名前>.workers.dev
-	"name": "umasheet",
+	// 共有コードのサーバーの設定（非公開の場所で試すための形）。住所は https://uma-tools.<アカウントの名前>.workers.dev
+	"name": "uma-tools",
 	"main": "worker.js",
 	"compatibility_date": "2026-12-01",
 	"workers_dev": true,

@@ -14,7 +14,11 @@ export function problems(trial, pub) {
 	if (trial.vars.MODE !== 'trial' || trial.assets.run_worker_first !== true) out.push('試しの設定は MODE が "trial"、run_worker_first が true');
 	if (pub.vars.MODE !== 'public') out.push('公開の設定は MODE が "public"');
 	if (JSON.stringify(pub.assets.run_worker_first) !== JSON.stringify(PUBLIC_ROUTES)) out.push('公開の設定の run_worker_first は ' + JSON.stringify(PUBLIC_ROUTES) + '（true のままだと、部品1つごとに処理の枠を使う。"/" を入れると、枠を使い切った日に入口が開かない）');
-	const rest = (c) => JSON.stringify({ ...c, build: null, vars: { ...c.vars, MODE: null }, assets: { ...c.assets, run_worker_first: null } });
+	// 名前・置き場・回数の数え口は、試しと公開で必ず別（試しが本番のデータに書かない・試しの設定で公開の場所を上書きしない）
+	const own = (c) => [c.name, ...c.d1_databases.flatMap((d) => [d.database_name, d.database_id]), ...c.ratelimits.map((r) => r.namespace_id)].filter(Boolean);
+	if (own(trial).some((x) => own(pub).includes(x))) out.push('名前（name）・置き場（database_name）・回数の数え口（namespace_id）は、試しと公開で別にする');
+	if (pub.name !== 'umasheet') out.push('公開の名前は umasheet');
+	const rest = (c) => JSON.stringify({ ...c, name: null, build: null, d1_databases: c.d1_databases.map((d) => d.binding), ratelimits: c.ratelimits.map((r) => [r.name, r.simple]), vars: { ...c.vars, MODE: null }, assets: { ...c.assets, run_worker_first: null } });
 	if (rest(trial) !== rest(pub)) out.push('MODE と run_worker_first のほかは、2つの設定を同じにする');
 	return out;
 }
