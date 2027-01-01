@@ -142,7 +142,7 @@ try {
 	await rest(1200);
 	// 入れ替えたときの差が、本当に入れたときの合計の差と同じか
 	{
-		const a = await now(), pick = await page.evaluate(() => { const b = [...UmaPc.shell.root.querySelectorAll('#us-list [data-a="setu"]:not([disabled])')].find((x) => /[＋−]/.test(x.querySelector('.d').textContent)); return { id: b.dataset.v, d: Number(b.querySelector('.d').textContent.replace(/,/g, '').replace('＋', '').replace('−', '-')) }; });
+		const a = await now(), pick = await page.evaluate(() => { const b = [...UmaPc.shell.root.querySelectorAll('#us-list [data-a="setu"]:not([disabled])')].find((x) => /[＋−]/.test(x.querySelector('.d').textContent)); return { id: b.dataset.v, d: Number(b.querySelector('.d').textContent.match(/（([^）]*)）/)[1].replace(/,/g, '').replace('＋', '').replace('−', '-')) }; });
 		await click(`#us-list [data-v="${pick.id}"]`);
 		await rest(300);
 		const b = await now();
@@ -171,13 +171,31 @@ try {
 	const idle = () => page.waitForFunction(() => { const e = UmaPc.shell.root.querySelector('.ofoot'); return !!e; }, null, { timeout: 60000 });
 	const opt = () => page.evaluate(() => { const c = UmaSkillDeckCore, r = UmaPc.bridge.roster.getRoster(); return Object.assign({ ex: c.outside.getExcluded().length, sk: c.outside.recommendExcluded.idsOf(c.outside.recommendExcluded.keyOf(r)).length }, c.outside.getOptions()); });
 	await click('[data-a="out"]'); await idle(); await shot('panel-outside');
-	check(await S('.ocard').count() === 5 && await S('#us-pan .or').count() > 5, 'オススメサポ：カード5枚とスキルが出る');
-	await click('[data-a="o-count"]'); await click('#pop [data-a="o-setc"][data-v="4"]'); await rest(300); await idle();
-	check((await opt()).count === 4 && await S('.ocard').count() === 4 && await S('.oslot').count() === 2, 'オススメサポ：枚数を4枚にする');
-	await click('.oslot'); await click('#pop [data-a="o-take"]:not([disabled])'); await rest(400); await idle();
-	check((await opt()).pinned.length === 1, 'オススメサポ：残りの枠に指定する');
-	await click('[data-a="o-unpin"]'); await rest(400); await idle();
-	check((await opt()).pinned.length === 0, 'オススメサポ：指定を解除する');
+	// T595・T599・T611: 枚数のボタンは無い。提案は「6 − 指定した枚数」で、最新の友人が初めから指定に入る。種類は絵を押すたびに1枚増え、「何種類以上」は選択欄
+	const shown = () => page.evaluate(() => {
+		const by = new Map(UmaSkillDeckCore.getTrainingSources().supportCard.entries.map((c) => [c.id, c.typeOrder])), ids = (q) => [...UmaPc.shell.root.querySelectorAll(q)].map((x) => x.closest('.ocard').dataset.card);
+		const proposed = ids('#us-pan .ocs .ocard [data-a="o-exc"]'), held = ids('#us-pan .ocs .ocard [data-a="o-unpin"]');
+		return { proposed: proposed.length, held: held.length, types: proposed.concat(held).map((id) => by.get(id)), latest: held.includes(UmaSkillDeckCore.outside.latestFriendId()), kinds: UmaPc.shell.root.querySelector('[data-c="o-kinds"]').value };
+	});
+	const six = (x) => x.proposed + x.held === 6, kindsOf = (x) => new Set(x.types).size, friends = (x) => x.types.filter((t) => t === 6).length;
+	{ const x = await shown(); check(x.proposed === 5 && x.held === 1 && x.latest && x.kinds === '5' && kindsOf(x) >= 5 && friends(x) === 1 && await S('#us-pan .or').count() > 5, 'オススメサポ：最新の友人と提案5枚（5種類以上・友人1枚）とスキルが出る', x); }
+	await click('[data-a="o-slot"]'); await click('#pop [data-a="o-take"]:not([disabled])'); await rest(400); await idle();
+	{ const x = await shown(); check((await opt()).pinned.length === 2 && x.held === 2 && six(x), 'オススメサポ：サポカを指定すると、提案がその分だけ減って合わせて6枚', x); }
+	await click('[data-a="o-unpin"]:not([data-v="' + (await page.evaluate(() => UmaSkillDeckCore.outside.latestFriendId())) + '"])'); await rest(400); await idle();
+	{ const x = await shown(); check((await opt()).pinned.length === 1 && x.held === 1 && x.proposed === 5, 'オススメサポ：指定を解除する', x); }
+	const ty = (k) => click('[data-a="o-ty"][data-v="' + k + '"]'), recalc = async () => { await rest(600); await idle(); };
+	await ty(1); await ty(1); await recalc();
+	{ const x = await shown(); check((await opt()).typeMin[1] === 2 && x.types.filter((t) => t === 1).length >= 2 && six(x), 'オススメサポ：種類の絵を2回押すと、その種類を2枚以上にする', x); }
+	for (let i = 0; i < 6 && (await opt()).typeMin[1]; i++) await ty(1);
+	await recalc();
+	check(!(await opt()).typeMin[1], 'オススメサポ：上限の次は0に戻る');
+	await S('[data-c="o-kinds"]').selectOption('3'); await recalc();
+	{ const x = await shown(); check((await opt()).kinds === 3 && x.kinds === '3' && kindsOf(x) >= 3 && six(x), 'オススメサポ：「何種類以上」を変える', x); }
+	await S('[data-c="o-kinds"]').selectOption('5'); await recalc();
+	await ty('friend'); await recalc();
+	{ const x = await shown(); check((await opt()).friend === 0 && friends(x) === 0 && six(x) && kindsOf(x) >= 5, 'オススメサポ：友人を0にすると、友人が入らない', x); }
+	await ty('friend'); await recalc();
+	{ const x = await shown(); check((await opt()).friend === 1 && friends(x) === 1 && x.latest, 'オススメサポ：友人を1に戻すと、最新の友人が入る', x); }
 	await click('[data-a="o-exc"]'); await rest(400); await idle();
 	check((await opt()).ex === 1, 'オススメサポ：カードを外す');
 	await click('#us-pan .ock:not([disabled])');
@@ -188,10 +206,6 @@ try {
 	check((await opt()).skillPins.length === 1 && await S('.opin[aria-pressed="true"]').count() === 1, 'オススメサポ：スキルをピン止めする');
 	await click('.opin[aria-pressed="true"]'); await rest(400); await idle();
 	check((await opt()).skillPins.length === 0, 'オススメサポ：ピン止めを外す');
-	await click('[data-a="o-types"]'); await click('#pop [data-a="o-type"][data-v="1"][data-d="1"]'); await rest(500); await idle();
-	check((await opt()).typeMin[1] === 1, 'オススメサポ：種類を指定する');
-	await click('#pop [data-a="o-type"][data-v="1"][data-d="-1"]'); await rest(500); await idle();
-	await page.keyboard.press('Escape'); await rest();
 	await click('[data-a="o-ex"]'); await click('#pop [data-a="o-setex"][data-v="debuff"]'); await rest(400);
 	check(!(((await opt()).exclude.effect || []).includes('debuff')), 'オススメサポ：除外の切り替え');
 	await click('#pop [data-a="o-setex"][data-v="debuff"]'); await page.keyboard.press('Escape'); await rest(400); await idle();
