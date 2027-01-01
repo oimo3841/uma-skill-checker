@@ -8,7 +8,7 @@
 
 	UmaPc.screen('exam', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/exam/names.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/solo.js']);
+			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/solo.js']);
 			const kit = UmaPc.imp.view, h = kit.h, shell = ctx.shell, howto_ = UmaPc.imp.howto;
 			const imp = UmaPc.imp.createModel(ctx.bridge);
 			const model = UmaPc.exam.createModel(ctx.bridge);

@@ -75,7 +75,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-01n';
+				js.src = 'js/pc/boot.js?v=2027-01-01o';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -161,7 +161,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2027-01-01a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-01m"></script>
+	<script src="js/update-log.js?v=2027-01-01n"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-31e"></script>
@@ -634,6 +634,31 @@
 		.eff-tip-num:last-child { padding-right: 0; }
 		/* ①の対象スキルの一覧で、その行の区間を示す小さな蹄鉄 */
 		.eff-mini { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+		/* 新しい画面の PC版の①の枠だけの2段（帯と、その下に効率の箱）。場所と線は PC版の eff.js。
+		   ほかの選び方のときの欄（PC版の CSS の .detail）と高さの合計を同じにする（上の余白4px＋58px） */
+		.eff-box-v { display: none; }
+		html[data-ui="pc"] body #eff-panel[slot] { position: relative; height: 58px; margin: 4px 0 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-scale { position: absolute; left: 0; right: 36px; top: 0; height: 24px !important; margin: 0; line-height: 24px; pointer-events: none; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-val { top: 0 !important; left: auto !important; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-val[data-val="min"] { left: 0 !important; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-val[data-val="max"] { right: 0; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-val:not([data-val="min"], [data-val="max"]) { display: none; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-bar { height: 24px; margin: 0 72px 0 36px; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-seg-n { font-size: 12px; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-shoes { height: 34px; margin: 0 72px 0 36px; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-ptr, html[data-ui="pc"] #eff-panel[slot] .eff-ptr.is-drag { stroke: var(--uma-text-muted); stroke-width: 1; stroke-linecap: butt; stroke-linejoin: miter; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-ptr.is-drag { stroke-width: 2; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-shoe { top: 12px; width: 62px; height: 22px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 3px; border: 2px solid; border-radius: var(--uma-r-tool); background: var(--uma-surface); }
+		html[data-ui="pc"] #eff-panel[slot] .eff-shoe--0 { border-color: var(--exam-eff-ptr-0); }
+		html[data-ui="pc"] #eff-panel[slot] .eff-shoe--1 { border-color: var(--exam-eff-ptr-1); }
+		html[data-ui="pc"] #eff-panel[slot] .eff-shoe--2 { border-color: var(--exam-eff-ptr-2); }
+		html[data-ui="pc"] #eff-panel[slot] .eff-shoe--3 { width: 20px; border: 0; background: transparent; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-shoe img { width: 18px; height: 18px; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-shoe--3 img { width: 20px; height: 20px; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-box-v { display: inline; font-size: 12px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--uma-text); pointer-events: none; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-spare { position: absolute; right: 0; top: 0; margin: 0; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-reset { width: 28px; height: 28px; min-width: 0; min-height: 0; padding: 0; }
+		html[data-ui="pc"] #eff-panel[slot] .eff-msg { line-height: 58px; }
 		/* 選択肢「効率を指定」の題の末尾の「？」。「（N種）」と一続き（nowrap）にして、狭い幅でも「（N種）」の行に収める。
 		   「？」（22px）が題の行を高くしないよう、上下の余白を負にして文字の行の高さに収める */
 		.scope-help { margin: -3px 0 -5px 2px; vertical-align: top; }
@@ -6620,6 +6645,7 @@
 		function layoutEffPanel() {
 			const panel = document.getElementById('eff-panel');
 			if (!panel || panel.hidden || !effData || !effBounds) return;
+			if (window.UmaEffCompact && UmaEffCompact.active(panel)) { UmaEffCompact.layout(panel); return; }
 			const bar = panel.querySelector('.eff-bar');
 			const W = bar.getBoundingClientRect().width;
 			if (!(W > 0)) return;
@@ -6751,6 +6777,7 @@
 			const bar = document.getElementById('eff-bar');
 			const panelEl = document.getElementById('eff-panel');
 			if (!bar || !panelEl || !effData || !effBounds) return;
+			if (window.UmaEffCompact && UmaEffCompact.active(panelEl)) { UmaEffCompact.tips(panelEl); return; }
 			const barR = bar.getBoundingClientRect();
 			const panelR = panelEl.getBoundingClientRect();
 			const lo = Math.max(panelR.left, 0) + 4, hi = Math.min(panelR.right, document.documentElement.clientWidth) - 4;
@@ -6811,7 +6838,8 @@
 					try { shoe.setPointerCapture(e.pointerId); } catch (err) {}
 					try { shoe.focus({ preventScroll: true }); } catch (err) {}
 					const r = bar.getBoundingClientRect();
-					st = { id: e.pointerId, x0: e.clientX, pos0: effPosOfValue(effBounds[i], effData) * r.width, dragging: false, moved: false };
+					const compact = !!window.UmaEffCompact && UmaEffCompact.active(panel);
+					st = { id: e.pointerId, x0: e.clientX, pos0: compact ? UmaEffCompact.pos(panel, i) : effPosOfValue(effBounds[i], effData) * r.width, compact: compact, dragging: false, moved: false };
 				});
 				shoe.addEventListener('pointermove', (e) => {
 					if (!st || e.pointerId !== st.id) return;
@@ -6825,7 +6853,7 @@
 					}
 					const r = bar.getBoundingClientRect();
 					if (!(r.width > 0)) return;
-					if (setEffBoundStep(i, effNearestStepByPos((st.pos0 + dx) / r.width, effData))) st.moved = true;
+					if (setEffBoundStep(i, st.compact ? UmaEffCompact.stepAt(panel, i, st.pos0, dx) : effNearestStepByPos((st.pos0 + dx) / r.width, effData))) st.moved = true;
 				});
 				const end = (e, cancelled) => {
 					if (!st || e.pointerId !== st.id) return;

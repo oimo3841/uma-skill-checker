@@ -5,7 +5,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01n';
+	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01o';
 	const K = () => window.DeckAlpha;
 	const S = () => window.DeckAlphaSupport;
 	const STAR_KEY = 'umaSkillDeck:userData';
