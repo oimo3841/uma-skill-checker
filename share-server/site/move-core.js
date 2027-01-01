@@ -13,6 +13,9 @@
 	const REV_KEY = 'umaDeck:rev', USER_KEY = 'umaSkillDeck:userData';
 	const MAX_CHARS = 12000000, MAX_PARENTS = 20000;
 	const SHARE = /^umaShare:/, COLOR_KEY = 'uma-special-color-saved';
+	// この端末で選んだもの（使い方の記録を送らない・新しい画面と前の画面のどちら）。引き継ぎで置き換えない
+	const OWN_KEYS = ['uma-usage-off', 'uma-tools-ui'];
+	const DRAFT_SET = 'umaSkillDeck:draftScope:', DRAFT_ROSTER = 'umaSkillDeck:draftRoster:';
 	const movable = (k) => typeof k === 'string' && k.length < 200 && PREFIX.test(k) && !SKIP.test(k);
 	const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
@@ -106,6 +109,18 @@
 		return times.reduce((a, b) => Math.max(a, b), 0);
 	}
 
+	/* 編成の下書きで、利用者が触ると持つ項目（uma-skill-deck-core.js の rosterHasContent と同じ） */
+	const ROSTER_MADE = ['pt', 'eventChoices', 'skillFilter', 'offSkillIds', 'evolutionChoices', 'keepCircleIds', 'resultPicks', 'acquirePicks', 'outsideCardExcluded', 'outsideSkillExcluded', 'race', 'noPlan', 'outsideOptions', 'noPlanFactor'];
+	/** 中身のある下書き（保存していないセットと編成）の鍵 */
+	function drafts(local) {
+		return Object.keys(local).filter((k) => {
+			const v = parsed(local[k], {});
+			if (k.startsWith(DRAFT_SET)) return !!((v.skillIds || []).length || v.name);
+			if (k.startsWith(DRAFT_ROSTER)) return !!(v.umaId || v.name || (v.cardIds || []).some(Boolean) || ROSTER_MADE.some((x) => v[x] !== undefined && v[x] !== null));
+			return false;
+		});
+	}
+
 	/** 画面に出す数。parents＝Deck の親、sets＝UmaStar のセット、any＝移すものが1つでもあるか、own＝利用者が作ったデータがあるか（設定だけなら false） */
 	function summary(d) {
 		let sets = 0, other = 0;
@@ -116,12 +131,22 @@
 		// 出した共有コードと、結合画像に付けて保存した色も、利用者が作ったデータ
 		const codes = parsed(d.local['umaShare:list'], []), colors = (parsed(d.local[COLOR_KEY], {}).list) || [];
 		const made = (Array.isArray(codes) ? codes.length : 0) + (Array.isArray(colors) ? colors.length : 0);
-		return { parents: d.deck.parents.length, sets, saved: lastSaved(d), any: d.deck.parents.length + d.deck.meta.length + Object.keys(d.local).length > 0, own: d.deck.parents.length + sets + other + deckSets + made > 0 };
+		return { parents: d.deck.parents.length, sets, saved: lastSaved(d), any: d.deck.parents.length + d.deck.meta.length + Object.keys(d.local).length > 0, own: d.deck.parents.length + sets + other + deckSets + made + drafts(d.local).length > 0 };
 	}
 	const sorted = (x) => Array.isArray(x) ? x.map(sorted) : isObj(x) ? Object.keys(x).sort().reduce((o, k) => { o[k] = sorted(x[k]); return o; }, {}) : x;
 	const byKey = (k) => (a, b) => (a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0);
 	const canon = (d) => JSON.stringify(sorted({ local: d.local, p: d.deck.parents.slice().sort(byKey('id')), m: d.deck.meta.slice().sort(byKey('key')) }));
 	const same = (a, b) => canon(a) === canon(b);
+	const text = (x) => JSON.stringify(sorted(x));
+	/* 利用者が作ったものだけを文にする（見た目の設定などが変わっても、同じとみなす） */
+	function madeLocal(d) {
+		const u = parsed(d.local[USER_KEY], {});
+		return text([u.templates || [], u.records || [], u.rosters || [], u.customSkills || [], d.local['umaShare:list'] || null, d.local[COLOR_KEY] || null, drafts(d.local).sort().map((k) => [k, d.local[k]])]);
+	}
+	const madeDeck = (d) => text([d.deck.parents.slice().sort(byKey('id')), d.deck.meta.filter((m) => m.key === 'doc' || m.key === 'builds').sort(byKey('key'))]);
+	const made = (d) => madeDeck(d) + madeLocal(d);
+	/** 書きかけか。親（IndexedDB）と localStorage の片方ずつが、書く前か書く後のどちらかと同じ */
+	const half = (cur, w) => !!w && [w.from, w.to].some((x) => madeDeck(x) === madeDeck(cur)) && [w.from, w.to].some((x) => madeLocal(x) === madeLocal(cur));
 
 	/* ---------- 書き込む・元に戻す ---------- */
 	function undoStore(mode, fn) {
@@ -137,24 +162,36 @@
 		const now = await collect(); if (!same(now, d)) throw new Error('verify');
 		try { localStorage.setItem(REV_KEY, Date.now().toString(36)); } catch (e) { /* ほかのタブへの知らせだけ */ }
 	}
-	/** 共有コードの控え（出したコードと、消すための鍵）は、こちらにあれば入れ替えない。鍵が変わると、出したコードを消せなくなる */
+	/** 共有コードの控え（出したコードと、消すための鍵）は、こちらにあれば入れ替えない。鍵が変わると、出したコードを消せなくなる。
+	 * OWN_KEYS も、こちらにあれば残す */
 	function keepShare(d, cur) {
 		const hasKey = cur.local['umaShare:key'] !== undefined, local = {};
 		Object.keys(d.local).forEach((k) => { if (!(hasKey && SHARE.test(k))) local[k] = d.local[k]; });
-		Object.keys(cur.local).forEach((k) => { if (SHARE.test(k)) local[k] = cur.local[k]; });
+		Object.keys(cur.local).forEach((k) => { if (SHARE.test(k) || OWN_KEYS.includes(k)) local[k] = cur.local[k]; });
 		return Object.assign({}, d, { local });
 	}
-	/** 入れ替える。書いたあと読み直して一致を確かめ、だめなら元の中身に戻してから投げる */
-	async function apply(d) {
-		const before = await collect();
-		await undoStore('readwrite', (s) => s.put(before, 'before'));
-		try { await put(keepShare(d, before)); } catch (e) { await put(before); throw e; }
+	const get = (k) => undoStore('readonly', (s) => s.get(k));
+	const set = (k, v) => undoStore('readwrite', (s) => s.put(v, k));
+	const del = (k) => undoStore('readwrite', (s) => s.delete(k));
+	/** 入れ替える。書いたあと読み直して一致を確かめ、だめなら元の中身に戻してから投げる。
+	 * swap は「元に戻す」。控えは書き終えてから入れ替える（途中で閉じられても、戻す先が残る） */
+	async function apply(d, swap) {
+		const before = await collect(), to = keepShare(d, before);
+		if (!swap) {
+			const old = await get('before'), wrote = await get('writing'), last = await get('applied');
+			// 控えを残すのは、今の中身が書きかけのときと、前に引き継いだまま何も足していないとき
+			if (!(old && summary(old).own && (half(before, wrote) || made(before) === last))) await set('before', before);
+		}
+		await set('writing', { from: before, to });
+		try { await put(to); } catch (e) { await put(before); await del('writing'); throw e; }
+		if (swap) { await set('before', before); await del('applied'); } else await set('applied', made(to));
+		await del('writing');
 		try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 使えない環境では何もしない */ }
 	}
 	/** 控え（入れ替える前の中身）。利用者が作ったデータが無ければ null */
-	async function backup() { const b = await undoStore('readonly', (s) => s.get('before')); return b && summary(b).own ? b : null; }
+	async function backup() { const b = await get('before'); return b && summary(b).own ? b : null; }
 	/** 控えに戻す。戻す前の中身を新しい控えにするので、もう一度押せば行き来できる（後から足した分が消えない） */
-	async function undo() { const b = await undoStore('readonly', (s) => s.get('before')); if (!b) return false; await apply(b); return true; }
+	async function undo() { const b = await get('before'); if (!b) return false; await apply(b, true); return true; }
 
 	global.UmaMove = { collect, check, summary, same, apply, undo, backup, keepShare, movable };
 })(window);
