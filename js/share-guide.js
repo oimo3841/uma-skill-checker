@@ -5,11 +5,12 @@
  */
 (function () {
 	'use strict';
-	const SHARE_GUIDE_JS_VERSION = '2027-01-01s';
+	const SHARE_GUIDE_JS_VERSION = '2027-01-01t';
 	if (location.hostname !== 'oimo3841.github.io' || (window.UmaShare && window.UmaShare.enabled)) return;
 
 	const TEXT = {
 		site: '旧サイト',
+		siteDeck: '旧版', // Deck のボタンは幅が狭いので短くする
 		button: '共有コード',
 		deck: 'コードで追加',
 		title: 'このサイトでは共有コードを使えません',
@@ -103,8 +104,8 @@
 		/* 共有コードのボタンと同じく、狭い幅ではセット名を出さない（js/share-code.js） */
 		'@media (max-width:429px){.stitch-set-head:has(> .share-guide-btn) > p{display:none}.stitch-set-head:has(> .share-guide-btn){justify-content:flex-end}}' +
 		'.uma-old{margin-left:4px;padding:0 4px;border:1px solid currentColor;border-radius:3px;font-size:10px;font-weight:700;line-height:13px;white-space:nowrap}' +
-		/* Deck の見出しは幅に余りが無い（セット名が削れる）ので、34px のボタンの中で図の下に小さく置く */
-		'#toolBtn:has(> .uma-old){display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}#toolBtn > .uma-old{margin:0;padding:0;border:0;font-size:7px;line-height:10px}';
+		/* Deck の見出しは幅に余りが無い（セット名が削れる）ので、34px のボタンの中で図の下に置く。札の形と字は新しいサイトの「β版」と同じ */
+		'#toolBtn:has(> .uma-old){flex-direction:column}#toolBtn > .uma-old{margin:2px 0 0;padding:0 2px;font-size:8px;line-height:10px;letter-spacing:0}';
 	document.head.appendChild(style);
 
 	/* ---------- 画面の部品ができてから（special・exam は <head> で読むので、まだ無い） ---------- */
@@ -129,7 +130,16 @@
 		/* ---------- 「旧サイト」の印（新しいサイトの「β版」と同じ場所・同じ形。share-server/site/menu.js） ---------- */
 		const badge = () => { const s = document.createElement('span'); s.className = 'uma-old'; s.textContent = TEXT.site; return s; };
 		const toolBtn = document.getElementById('tool-dropdown-btn') || document.getElementById('toolBtn');
-		if (toolBtn) toolBtn.append(badge());
+		if (toolBtn) {
+			const b = badge();
+			if (toolBtn.id === 'toolBtn') { // Deck。読み上げの名前には「旧サイト」を残す
+				b.textContent = TEXT.siteDeck;
+				const name = toolBtn.getAttribute('aria-label') + '（' + TEXT.site + '）';
+				toolBtn.setAttribute('aria-label', name);
+				toolBtn.title = name;
+			}
+			toolBtn.append(b);
+		}
 		const railBadge = () => {
 			const root = document.getElementById('pc-root');
 			const news = root && root.shadowRoot && root.shadowRoot.querySelector('nav [data-pc="news"]');
