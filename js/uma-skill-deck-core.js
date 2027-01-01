@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01x';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-02a';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -15313,7 +15313,7 @@
 					openOutsideCardInfo(b, b.dataset.cardId, outsideUi.result);
 				}
 				else if (act === 'outside-count-open') openOutsideCountPopover(b);
-				else if (act === 'outside-type-cycle') { if (outsideCycle(b.dataset.key)) outsideTypeChanged('[data-usd-el="outside-type"][data-key="' + b.dataset.key + '"]'); }
+				else if (act === 'outside-type-cycle') { if (outsideCycle(b.dataset.key, outsidePinGuard)) outsideTypeChanged('[data-usd-el="outside-type"][data-key="' + b.dataset.key + '"]'); }
 				else if (act === 'outside-exclude-open') openOutsideExcludePopover(b);
 				else if (act === 'outside-exclude') { if (!outsidePinsSurviveOrToast({ excludeCardId: b.dataset.cardId })) return; if (rosterOutsideSink && rosterOutsideSink.setExcluded(b.dataset.cardId, true)) outsideRun(); }
 				else if (act === 'outside-skill-pin') outsideTogglePin(b.dataset.skillId);
@@ -15327,7 +15327,7 @@
 				else if (act === 'outside-add') outsideAdd();
 				// 残りの枠のカードを選ぶ（①のカード選択と同じ小窓）／指定を外す
 				else if (act === 'outside-pin-pick') outsidePickPinned(b);
-				else if (act === 'outside-unpin') { if (outsideReleaseCard(b.dataset.cardId)) outsideRun(); }
+				else if (act === 'outside-unpin') { if (outsideReleaseCard(b.dataset.cardId, outsidePinGuard)) outsideRun(); }
 			});
 			// チェックの付け外しでは再計算しない（フッターの数字だけを更新する）
 			el.addEventListener('change', (e) => {
@@ -15491,7 +15491,7 @@
 			return saved.filter(id => (none || outsideUi.pinNone).indexOf(id) === -1);
 		}
 		/**
-		 * 小窓の中の操作（over … { count, typeMin, pinned〔残りの枠のカード〕, excludeCardId〔外すカード〕}）のあとも、今のピンを全部入れられる組み合わせが残るか。
+		 * 小窓の中の操作（over … { count, typeMin, pinned〔残りの枠のカード〕, excludeCardId〔外すカード〕, options〔roster.outsideOptions に書く項目〕}）のあとも、今のピンを全部入れられる組み合わせが残るか。
 		 * 変えたあとの条件で問題を組み立て（outsideBuild）、判定（outsidePinFeasible）だけを回す。残らない（ng）ときだけ false。
 		 * 種類の指定そのものが満たせないとき・打ち切り・問題が作れないときは true（計算に任せる）
 		 */
@@ -15500,17 +15500,26 @@
 			const pins = outsideActivePins(none);
 			if (!roster || pins.length === 0) return true;
 			const o = over || {};
-			const opt = outsideOptionsOf(roster);
+			// options があれば、書いたあとの編成で読み直す（指定の枚数が変わると、提案の枚数と初めの友人も変わる）
+			let after = roster;
+			if (o.options) {
+				after = Object.assign({}, roster, { outsideOptions: Object.assign({}, outsideOptionsRawOf(roster), o.options) });
+				const store = isNoPlanRoster(roster) ? noPlanFactorStoreOf(roster) : null;
+				if (store) after.noPlanFactor = Object.assign({}, store, o.options);
+			}
+			const opt = outsideOptionsOf(after);
 			const K = OUTSIDE_COUNT_CHOICES.indexOf(o.count) !== -1 ? o.count : opt.count;
 			let prob;
 			try {
-				prob = outsideBuild({ roster: roster, addedSkillIds: skillIdsOf(currentTarget()) || [], typeMin: outsideSlotsOf(outsidePinnedOf(o.pinned || opt.pinned, K), o.typeMin || opt.typeMin, opt.friend).need,
+				prob = outsideBuild({ roster: after, addedSkillIds: skillIdsOf(currentTarget()) || [], typeMin: outsideSlotsOf(outsidePinnedOf(o.pinned || opt.pinned, K), o.typeMin || opt.typeMin, opt.friend).need,
 					pinnedCardIds: outsidePinnedOf(o.pinned || opt.pinned, K), excludedCardIds: o.excludeCardId ? [o.excludeCardId] : [], pinSkillIds: pins });
 			} catch (e) { return true; }
 			if (!prob || !prob.ok || !prob.reqBits || prob.reqBits.length === 0) return true;
 			if (outsidePinFeasible(prob, K, { pins: [], deadlineMs: OUTSIDE_PIN_JUDGE_MS }).result !== 'ok') return true;
 			return outsidePinFeasible(prob, K, { deadlineMs: OUTSIDE_PIN_JUDGE_MS }).result !== 'ng';
 		}
+		/** 書く前の確かめ（outsideHoldCard などに渡す） */
+		const outsidePinGuard = (patch) => outsidePinsSurviveOrToast({ options: patch });
 		function outsidePinsSurviveOrToast(over) {
 			if (outsidePinsSurvive(over)) return true;
 			toast(OUTSIDE_MSG_PIN_NG, 'warn');
@@ -15682,25 +15691,27 @@
 			const charas = [];
 			cur.forEach(id => outsideCharasOfCard(findCard(id)).forEach(n => { if (charas.indexOf(n) === -1) charas.push(n); }));
 			rosterOutsideSink.pickCard({ used: cur, charas: charas, members: true, onPick: (id) => {
-				if (!outsideHoldCard(id)) return;
+				if (!outsideHoldCard(id, outsidePinGuard)) return;
 				outsideRun();
 				const again = outsideUi.el ? outsideUi.el.querySelector('[data-usd-el="outside-unpin"][data-card-id="' + id + '"]') : null;
 				if (again) focusNoScroll(again); else if (btn && btn.isConnected) focusNoScroll(btn);
 			} });
 		}
 		/** 自分で入れる。友人は1枚なので、前の友人と入れ替える */
-		function outsideHoldCard(id) {
+		function outsideHoldCard(id, guard) {
 			const r = rosterOutsideSink.getRoster(), friend = outsideIsFriendId(id);
 			const own = outsideOwnPinnedOf(r).filter(x => x !== id && !(friend && outsideIsFriendId(x)));
 			if (own.length >= 5) return false;
 			const patch = { pinned: own.concat([id]) };
 			if (friend) { patch.friend = 1; patch.friendFree = false; }
+			if (guard && !guard(patch)) return false;
 			return rosterOutsideSink.setOptions(patch);
 		}
 		/** 指定を外す */
-		function outsideReleaseCard(id) {
+		function outsideReleaseCard(id, guard) {
 			const patch = { pinned: outsideOwnPinnedOf(rosterOutsideSink.getRoster()).filter(x => x !== id) };
 			if (id === outsideLatestFriendId()) patch.friendFree = true;
+			if (guard && !guard(patch)) return false;
 			return rosterOutsideSink.setOptions(patch);
 		}
 		/** 小窓「種類指定」の中身（今の画面と新しい画面で共通） */
@@ -15712,16 +15723,19 @@
 			return { types: types, kinds: o.kinds, maxKinds: sl.maxKinds, used: sl.used };
 		}
 		/** 種類の絵を押したとき: 1枚増やす。これ以上増やせない枚数の次は 0 に戻る。key は '1'〜'5' と 'friend' */
-		function outsideCycle(key) {
+		function outsideCycle(key, guard) {
 			const row = outsideTypeState().types.find(x => x.key === key);
 			if (!row || !(row.plus || row.value)) return false;
 			const v = row.plus ? row.value + 1 : 0, roster = rosterOutsideSink.getRoster(), o = outsideOptionsOf(roster);
 			if (key === 'friend') {
 				// 友人 0 は「友人を入れない」。自分で入れた友人も外す
-				return rosterOutsideSink.setOptions(v ? { friend: 1, friendFree: false } : { friend: 0, pinned: outsideOwnPinnedOf(roster).filter(x => !outsideIsFriendId(x)) });
+				const patch = v ? { friend: 1, friendFree: false } : { friend: 0, pinned: outsideOwnPinnedOf(roster).filter(x => !outsideIsFriendId(x)) };
+				if (guard && !guard(patch)) return false;
+				return rosterOutsideSink.setOptions(patch);
 			}
 			const typeMin = Object.assign({}, o.typeMin);
 			if (v) typeMin[key] = v; else delete typeMin[key];
+			if (guard && !guard({ typeMin: typeMin })) return false;
 			return rosterOutsideSink.setOptions({ typeMin: typeMin });
 		}
 		/** 「何種類以上」を選んだとき */
