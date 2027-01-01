@@ -1,5 +1,6 @@
 /* menu.js — 「ツール切り替え」に、新しいサイトだけの項目（関連リンク・データの引き継ぎ・データの扱い）を足す。
- * 関連リンクは UmaStar と UmaExam だけ。中身（window.UMA_LINKS）が無ければ項目を出さない。 */
+ * 関連リンクは UmaStar と UmaExam だけ。中身（window.UMA_LINKS）が無ければ項目を出さない。
+ * 新しい PC版は、左の列の「お知らせ」の上に同じ項目を置き、枠の小窓で開く。 */
 (function () {
 	'use strict';
 	const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
@@ -27,6 +28,34 @@
 		items.push(el('<a href="data.html" id="data-menu-link" class="' + cls + '">' + body('data', 'データの扱い') + '</a>'));
 		announce.after(...items);
 	}
+	/* ---------- 関連リンクの中身（今の画面と新しい PC版で同じ形） ---------- */
+	const entries = () => window.UMA_LINKS.map((en) => '<section class="links-en">' + en.links.map((l) => '<a class="links-a" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer"><span><b>' + esc(l.title) + (l.tail ? '<span>' + esc(l.tail) + '</span>' : '') + '</b>' + (l.note ? '<small>' + esc(l.note) + '</small>' : '') + '</span>' + svg(ICON.out, 14) + '</a>').join('')
+		+ '<p>' + esc(en.text) + '</p><p class="links-by">' + esc(en.by) + '</p></section>').join('');
+	const rules = (line, edge, hover, ink, muted, round) => '.links-en{padding:10px 0 12px;border-bottom:2px solid ' + line + '}.links-en:last-child{border-bottom:0}'
+		+ '.links-a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:7px 10px;border:1px solid ' + edge + ';border-radius:' + round + ';color:' + ink + ';text-decoration:none}'
+		+ '.links-a+.links-a{margin-top:8px}.links-a:hover{background:' + hover + '}.links-a svg{flex:none;width:14px;height:14px}.links-a>span{min-width:0}'
+		+ '.links-a b{display:block;font-size:14px;line-height:20px}.links-a b span{display:inline-block}.links-a small{display:block;font-size:11px;line-height:16px;color:' + muted + '}'
+		+ '.links-en p{margin:10px 0 0;font-size:12px;line-height:19px;color:' + muted + '}.links-en p.links-by{margin-top:6px;font-size:11px;line-height:16px}';
+
+	/* ---------- 新しい PC版。左の列は、あとから作られる ---------- */
+	if (announce && window.UMA_LINKS) {
+		const add = () => {
+			const root = document.getElementById('pc-root');
+			const news = root && root.shadowRoot && root.shadowRoot.querySelector('nav [data-pc="news"]');
+			if (!news) return false;
+			const b = el('<button type="button" id="links-rail-btn">' + svg(ICON.link, 24) + '関連リンク</button>');
+			b.onclick = () => window.UmaPc.shells.pc.openPop('関連リンク', (box) => {
+				box.innerHTML = '<style>' + rules('var(--color-line)', 'var(--color-line)', 'var(--color-band)', 'var(--color-ink)', 'var(--color-subink)', '3px') + '</style>' + entries();
+			});
+			news.before(b);
+			return true;
+		};
+		if (!add()) {
+			const seen = new MutationObserver(() => { if (add()) seen.disconnect(); });
+			seen.observe(document.body, { childList: true });
+		}
+	}
+
 	function closeMenu() { const m = document.getElementById('tool-dropdown-menu'); if (m) m.classList.add('hidden'); }
 
 	/* ---------- 関連リンクの小窓 ---------- */
@@ -34,16 +63,11 @@
 	function build() {
 		const style = document.createElement('style');
 		style.textContent = '.links-body{padding:0 16px 8px;overflow-y:auto;min-height:0;flex:1}'
-			+ '.links-en{padding:10px 0 12px;border-bottom:2px solid var(--uma-border)}.links-en:last-child{border-bottom:0}'
-			+ '.links-a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:7px 10px;border:1px solid var(--uma-control-border);border-radius:var(--uma-r-md);color:var(--uma-text);text-decoration:none}'
-			+ '.links-a+.links-a{margin-top:8px}.links-a:hover{background:var(--uma-surface-muted)}.links-a svg{flex:none}.links-a>span{min-width:0}'
-			+ '.links-a b{display:block;font-size:14px;line-height:20px}.links-a b span{display:inline-block}.links-a small{display:block;font-size:11px;line-height:16px;color:var(--uma-text-muted)}'
-			+ '.links-en p{margin:10px 0 0;font-size:12px;line-height:19px;color:var(--uma-text-muted)}.links-en p.links-by{margin-top:6px;font-size:11px;line-height:16px}';
+			+ rules('var(--uma-border)', 'var(--uma-control-border)', 'var(--uma-surface-muted)', 'var(--uma-text)', 'var(--uma-text-muted)', 'var(--uma-r-md)');
 		document.head.appendChild(style);
 		shade = el('<div class="uma-overlay-backdrop" id="links-backdrop" hidden></div>');
 		box = el('<div id="links-box" class="uma-overlay notice-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="links-title"><div class="help-head"><h2 id="links-title" class="help-title">関連リンク</h2><button id="links-close" type="button" aria-label="閉じる" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer">' + svg('<path d="M18 6 6 18M6 6l12 12"/>', 20) + '</button></div><div class="links-body">'
-			+ window.UMA_LINKS.map((en) => '<section class="links-en">' + en.links.map((l) => '<a class="links-a" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer"><span><b>' + esc(l.title) + (l.tail ? '<span>' + esc(l.tail) + '</span>' : '') + '</b>' + (l.note ? '<small>' + esc(l.note) + '</small>' : '') + '</span>' + svg(ICON.out, 14) + '</a>').join('')
-				+ '<p>' + esc(en.text) + '</p><p class="links-by">' + esc(en.by) + '</p></section>').join('') + '</div></div>');
+			+ entries() + '</div></div>');
 		document.body.append(shade, box);
 		shade.onclick = closeLinks;
 		box.querySelector('#links-close').onclick = closeLinks;

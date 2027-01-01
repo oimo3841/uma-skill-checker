@@ -15,7 +15,7 @@ async function passed(req, env) {
 }
 async function guard(req, env) {
 	if (!/^[0-9a-f]{64}$/.test(env.PASS_HASH || '')) return text('準備中です。', 503); // 設定もれのときは、開けるのでなく閉じる
-	return (await passed(req, env)) ? null : text('準備中です。', 401, { 'www-authenticate': 'Basic realm="Uma Tools", charset="UTF-8"' });
+	return (await passed(req, env)) ? null : text('準備中です。', 401, { 'www-authenticate': 'Basic realm="UmaSheet", charset="UTF-8"' });
 }
 
 export default {

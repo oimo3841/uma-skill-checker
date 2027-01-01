@@ -2,11 +2,11 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>新しい Uma Tools｜Uma Tools</title>
+<title>新しい UmaSheet｜UmaSheet</title>
 <link rel="canonical" href="__NEW_URL____CANON__">
 <style>__CSS__</style>
 </head>
-<body><main><p class="brand">Uma Tools</p><section id="v" aria-live="polite"><h1>親をコードで送れるようになりました</h1><a class="b pri" href="__NEW_URL____CANON__">新しいサイトを開く</a></section></main>
+<body><main><p class="brand">UmaSheet</p><section id="v" aria-live="polite"><h1>親をコードで送れるようになりました</h1><a class="b pri" href="__NEW_URL____CANON__">新しいサイトを開く</a></section></main>
 <script>__CORE__</script>
 <script>
 (function () {
@@ -18,7 +18,7 @@
 	const go = (pri, t) => '<a class="b' + (pri ? ' pri' : '') + '" href="' + NEW_URL + CANON + '">' + t + '</a>';
 	const file = (open) => '<details' + (open ? ' open' : '') + '><summary>うまくいかないとき</summary><p>ファイルに保存して、新しいサイトで選んでください。</p><button type="button" class="b" id="save">ファイルに保存</button><a class="b" href="' + NEW_URL + 'move.html">新しいサイトでファイルを選ぶ</a></details>';
 	const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
-	function save() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'uma-tools-data.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+	function save() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'umasheet-data.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 	function main(err) {
 		const s = M.summary(data);
 		v.innerHTML = T + (err ? '<p class="er">' + err + '</p>' : '<p>' + (s.parents || s.sets ? '登録した親やセットも、そのまま使えます。' : 'いまの設定も、そのまま使えます。') + '</p>') + (s.parents || s.sets ? '<dl><dt>Deck の親</dt><dd>' + s.parents + '人</dd><dt>UmaStar のセット</dt><dd>' + s.sets + '件</dd></dl>' : '') + '<button type="button" class="b pri" id="mv">引き継いで開く</button>' + go(false, '引き継がずに開く') + file(!!err);

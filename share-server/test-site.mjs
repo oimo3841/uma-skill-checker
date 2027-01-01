@@ -14,7 +14,7 @@ const REMOTE = process.env.BASE, W = process.env.WRANGLER;
 const NEW = REMOTE || 'http://127.0.0.1:8912/', OLD_ORIGIN = 'http://localhost:8911', OLD = OLD_ORIGIN + '/uma-skill-checker/';
 const PASS = REMOTE ? fs.readFileSync(process.env.PASS_FILE, 'utf8').split(/\r?\n/).find((l) => /^([a-z]{4} ){5}[a-z]{4}$/.test(l)).replace(/ /g, '') : 'testonlypassword';
 const NAMES = JSON.parse(fs.readFileSync(path.join(root, 'site/usage-names.json'), 'utf8'));
-const links = JSON.parse(fs.readFileSync(path.join(root, 'private/links.json'), 'utf8'));
+const links = JSON.parse(fs.readFileSync(path.join(root, 'links.json'), 'utf8'));
 
 let ng = 0, total = 0;
 const ok = (c, n, d) => { total++; if (!c) ng++; console.log((c ? '[OK] ' : '[NG] ') + n + (d !== undefined ? ' ' + JSON.stringify(d).replaceAll(PASS, '***').slice(0, 400) : '')); };
@@ -87,7 +87,7 @@ const deckCount = (p) => p.evaluate(async () => (await window.DeckAlpha.store.lo
 /* ---------- 1. 合言葉なしでは、足した所も何も見えない ---------- */
 {
 	const paths = ['', 'special.html', 'exam.html', 'deck-alpha.html', 'move.html', 'move.js', 'move-config.js', 'data.html', '404.html', 'site/menu.js', 'site/links.js', 'site/hooks.js', 'site/usage.js', 'usage', 'api/u', 'api/p/22222222', 'robots.txt', 'no-such-page'];
-	const st = await Promise.all(paths.map(async (u) => { const r = await fetch(NEW + u, { redirect: 'manual' }); const t = await r.text(); return [u, r.status, /Uma Tools|関連|引き継/.test(t)]; }));
+	const st = await Promise.all(paths.map(async (u) => { const r = await fetch(NEW + u, { redirect: 'manual' }); const t = await r.text(); return [u, r.status, /UmaSheet|関連|引き継/.test(t)]; }));
 	ok(st.every((s) => s[1] === 401 && !s[2]), '合言葉なしは全部401で中身が出ない', st.filter((s) => s[1] !== 401 || s[2]));
 	const st2 = await Promise.all(paths.filter((u) => !['api/u', 'api/p/22222222', 'no-such-page'].includes(u)).map(async (u) => [u, (await fetch(NEW + u, { headers: auth })).status]));
 	ok(st2.every((s) => s[1] === 200), '合言葉を入れると全部開く', st2.filter((s) => s[1] !== 200));
@@ -111,7 +111,7 @@ for (const [br, tool, form, theme] of RUNS) {
 		ok(await noSideScroll(page), tag + ' メニューを開いても横に動かない'); await shot(page, tag + '-menu');
 		await page.click('#links-menu-btn');
 		const got = await page.$$eval('#links-box .links-en', (e) => e.map((x) => ({ links: [...x.querySelectorAll('a')].map((a) => a.getAttribute('href')), text: x.querySelector('p').textContent, by: x.querySelector('.links-by').textContent })));
-		ok(JSON.stringify(got) === JSON.stringify(links.map((e) => ({ links: e.links.map((l) => l.url), text: e.text, by: e.by }))), tag + ' 関連リンクの3人分の中身が元と同じ');
+		ok(JSON.stringify(got) === JSON.stringify(links.map((e) => ({ links: e.links.map((l) => l.url), text: e.text, by: e.by }))), tag + ' 関連リンクの中身が links.json と同じ');
 		ok(await noSideScroll(page), tag + ' 関連リンクを開いても横に動かない'); await shot(page, tag + '-links');
 		await page.keyboard.press('Escape'); ok(await page.isHidden('#links-box'), tag + ' Esc で閉じる');
 
