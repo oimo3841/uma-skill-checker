@@ -8183,8 +8183,9 @@
 			const effPanel = (opts && opts.effPanel) || null;
 			const totalLines = (opts && opts.totalLines) || null;
 			const pad = U(B.pad);
+			const noTitle = !!(opts && opts.noTitle);   // 見出しは stitchDrawExamHead が描く（3列）
 			const headContentH = withCards ? U(B.cardH) : U(B.titleFont);
-			const headPitch = U(B.topPad) + headContentH + U(B.headGap);
+			const headPitch = noTitle ? U(B.topPad) : U(B.topPad) + headContentH + U(B.headGap);
 			const panelCellH = U(B.panelIcon) + U(B.cellPad) * 2;
 			const panelH = effPanel ? (U(B.panelPad) * 2 + panelCellH * 2 + U(B.panelGap)) : 0;
 			const panelPitch = effPanel ? panelH + U(B.panelAfter) : 0;
@@ -8211,7 +8212,7 @@
 			ctx.textAlign = 'left';
 			ctx.fillStyle = '#1a1a1a';
 			ctx.font = 'bold ' + U(B.titleFont) + 'px sans-serif';
-			ctx.fillText(groupLabel, pad, headMid);
+			if (!noTitle) ctx.fillText(groupLabel, pad, headMid);
 			if (withCards) {
 				// 「検出」「sp70緑」を1行ずつの小さなカードで、見出しの右に並べる（右のカードが右端）
 				const labelFont = U(B.cardLabelFont), valueFont = U(B.cardValueFont), cardPad = U(B.cardPad), inner = U(B.cardInnerGap);
@@ -8368,6 +8369,131 @@
 			return Object.assign({}, m, { fontSize: fontSize, lineH: Math.round(fontSize * 1.8) });
 		}
 
+		/* 3列の結合画像の、人の見出し: 顔・ラベル・「検出」「sp70緑」のカードを1行に置き、シナリオ因子・遺伝子はその下。寸法は列の幅に対する比 */
+		const EXAM_HEAD = { face: 0.135, faceGap: 0.014, label: 0.042, cardH: 0.105, num: 0.066, cardLabel: 0.033, cardGap: 0.012, cardPad: 0.018, cardInner: 0.01, line: 0.031, lineH: 1.4, bottom: 0.014 };
+		/** 見出しの下の行（シナリオ因子 → 遺伝子）。「他」は区分の最後の行の後ろに薄い色で添える */
+		function examHeadLines(factors, genes) {
+			const out = [];
+			[[factors, STITCH_FACTOR_TEXT_TOKEN, STITCH_FACTOR_MORE_TOKEN], [genes, STITCH_GENE_TEXT_TOKEN, STITCH_GENE_MORE_TOKEN]].forEach(([h, token, moreToken]) => {
+				if (!h || !h.items.length) return;
+				h.items.forEach((it, i) => out.push({ text: it.text, token: token, more: h.more && i === h.items.length - 1 ? moreToken : null }));
+			});
+			return out;
+		}
+		// icon … 顔のアイコン（stitchHeadIconOf。無ければ null でラベルだけ）／cards … false なら「検出」「sp70緑」を省く／lines … examHeadLines
+		// minLines … 同じ画の全員で高さをそろえるための行数
+		function stitchDrawExamHead(width, label, icon, detected, sp70Count, cards, lines, minLines) {
+			const B = EXAM_HEAD, U = (r) => Math.round(width * r);
+			const faceH = U(B.face), cardH = cards ? U(B.cardH) : 0, labelSize = U(B.label), lh = Math.round(labelSize * 1.45);
+			const fs = U(B.line), lineH = Math.round(fs * B.lineH), n = Math.max(lines.length, minLines || 0);
+			const linesY = Math.max(cardH, lh) + U(B.bottom);
+			const c = document.createElement('canvas');
+			c.width = width;
+			c.height = Math.max(faceH, n ? linesY + n * lineH : linesY) + U(B.bottom);
+			const ctx = c.getContext('2d');
+			ctx.fillStyle = '#ffffff';
+			ctx.fillRect(0, 0, width, c.height);
+			const rowMid = Math.max(cardH, lh) / 2;
+			let iw = 0;
+			if (icon) {
+				const ih = Math.min(faceH, icon._wholeFace ? icon.height : faceH);
+				const b = icon._base || { w: icon.width, h: icon.height, top: 0 };
+				iw = Math.max(1, Math.round(b.w * ih / b.h));
+				const up = Math.round(b.top * ih / b.h);
+				ctx.imageSmoothingEnabled = true;
+				ctx.imageSmoothingQuality = 'high';
+				ctx.drawImage(icon, 0, faceH - ih - up, Math.round(icon.width * ih / b.h), ih + up);
+			}
+			const left = iw ? iw + U(B.faceGap) : 0;
+			ctx.font = 'bold ' + labelSize + 'px sans-serif';
+			const lw = Math.round(ctx.measureText(label).width + labelSize * 0.9);
+			stitchRoundRectPath(ctx, left, Math.round(rowMid - lh / 2), lw, lh, Math.round(lh / 3));
+			ctx.fillStyle = 'rgba(51,51,51,0.92)';
+			ctx.fill();
+			ctx.fillStyle = '#ffffff';
+			ctx.textAlign = 'center';
+			ctx.textBaseline = 'middle';
+			ctx.fillText(label, left + lw / 2, rowMid + 1);
+			ctx.textAlign = 'left';
+			if (cards) {
+				const numSize = U(B.num), labSize = U(B.cardLabel), pad = U(B.cardPad), inner = U(B.cardInner);
+				let x = width;
+				[
+					{ label: 'sp70緑', value: String(sp70Count), bg: '#fffaf0', border: '#f5dfae', lc: '#a9720b', vc: '#c96a00' },
+					{ label: '検出', value: String(detected), bg: '#f5f8ff', border: '#cfe0fb', lc: '#3c5a99', vc: '#0f3fc9' }
+				].forEach(d => {
+					ctx.font = 'bold ' + labSize + 'px sans-serif';
+					const a = ctx.measureText(d.label).width;
+					ctx.font = 'bold ' + numSize + 'px sans-serif';
+					const w = Math.ceil(pad * 2 + a + inner + ctx.measureText(d.value).width);
+					x -= w;
+					stitchRoundRectPath(ctx, x + 1, 1, w - 2, cardH - 2, Math.round(cardH * 0.16));
+					ctx.fillStyle = d.bg;
+					ctx.fill();
+					ctx.strokeStyle = d.border;
+					ctx.lineWidth = 2;
+					ctx.stroke();
+					const base = Math.round(cardH / 2 + numSize * 0.36);
+					ctx.textBaseline = 'alphabetic';
+					ctx.fillStyle = d.lc;
+					ctx.font = 'bold ' + labSize + 'px sans-serif';
+					ctx.fillText(d.label, x + pad, base);
+					ctx.fillStyle = d.vc;
+					ctx.font = 'bold ' + numSize + 'px sans-serif';
+					ctx.fillText(d.value, x + pad + a + inner, base);
+					x -= U(B.cardGap);
+				});
+			}
+			ctx.textBaseline = 'middle';
+			const maxW = width - left;
+			let size = fs;
+			const wide = (t) => { ctx.font = 'bold ' + size + 'px sans-serif'; return ctx.measureText(t.more ? t.text + '　他' : t.text).width; };
+			while (size > 9 && lines.some(t => wide(t) > maxW)) size -= 1;
+			lines.forEach((t, i) => {
+				const y = linesY + lineH * i + lineH / 2;
+				ctx.font = 'bold ' + size + 'px sans-serif';
+				ctx.fillStyle = stitchTokenColor(t.token);
+				ctx.fillText(t.text, left, y);
+				if (t.more) {
+					const tw = ctx.measureText(t.text + '　').width;
+					ctx.fillStyle = stitchTokenColor(t.more);
+					ctx.fillText('他', left + tw, y);
+				}
+			});
+			return c;
+		}
+		/** 部品を縦に積む */
+		function stitchStackVertically(list) {
+			const parts = list.filter(Boolean);
+			if (parts.length === 1) return parts[0];
+			const out = document.createElement('canvas');
+			out.width = Math.max.apply(null, parts.map(c => c.width));
+			out.height = parts.reduce((s, c) => s + c.height, 0);
+			const ctx = out.getContext('2d');
+			ctx.fillStyle = '#ffffff';
+			ctx.fillRect(0, 0, out.width, out.height);
+			let y = 0;
+			parts.forEach(c => { ctx.drawImage(c, 0, y); y += c.height; });
+			return out;
+		}
+		/** 下の帯の左に置く数え方の脚注（js/stitch-layout.js の band の left） */
+		function examBandNote(width, unit) {
+			const c = document.createElement('canvas');
+			const ctx = c.getContext('2d');
+			const fontSize = Math.round(unit * 1.1), lineH = Math.round(fontSize * 1.5);
+			ctx.font = 'bold ' + fontSize + 'px sans-serif';
+			const lines = stitchTwoColWrap(ctx, STITCH_COUNT_NOTE, width);
+			c.width = Math.max(1, Math.ceil(Math.max.apply(null, lines.map(t => ctx.measureText(t).width))));
+			c.height = lineH * lines.length;
+			ctx.fillStyle = '#ffffff';
+			ctx.fillRect(0, 0, c.width, c.height);
+			ctx.font = 'bold ' + fontSize + 'px sans-serif';
+			ctx.fillStyle = STITCH_NOTE_COLOR;
+			ctx.textBaseline = 'middle';
+			lines.forEach((t, i) => ctx.fillText(t, 0, lineH * (i + 0.5)));
+			return c;
+		}
+
 		// 人ごとの帯: 検出数・sp70緑のシンプルな表示（検出＝青系、sp70緑＝黄色/オレンジ系）。
 		//
 		// factors / genes … scenarioFactorHighlight() / aptitudeGeneHighlight() の戻り値
@@ -8390,7 +8516,7 @@
 			// 字・余白・カードの高さの基準の幅（2列の3列目では幅の STITCH_TWO_COL_BANNER_K 倍。帯・カード・行は列の幅いっぱいのまま）
 			const sw = width * ((opts && opts.sizeK) || 1);
 			const pad = Math.round(sw * 0.03);
-			const titleH = Math.round(sw * (ink ? ink.head : 0.065));
+			const titleH = (opts && opts.noTitle) ? 0 : Math.round(sw * (ink ? ink.head : 0.065));
 			const cardH = Math.round(sw * (ink ? 0.185 * ink.big * 700 / 72 : 0.185));
 			const cardBoxH = Math.round(cardH * STITCH_CARD_BOX_K);
 			const gapY = Math.round(sw * 0.02);
@@ -8429,7 +8555,7 @@
 			ctx.fillStyle = '#1a1a1a';
 			ctx.font = 'bold ' + titleH + 'px sans-serif';
 			ctx.textBaseline = 'top';
-			ctx.fillText(groupLabel, pad, y);
+			if (titleH) ctx.fillText(groupLabel, pad, y);
 			if (!withCards && !listLineCount && !totalText) return c; // 見出しだけの帯
 			y += titleH + gapY;
 
@@ -8940,7 +9066,7 @@
 			const greenIds = new Set(effScope ? GREEN_59_IDS : effectiveBaseIds(GREEN_59_IDS, run));
 
 			const bannerCanvases = [];
-			const effBannerSpecs = []; // 効率を指定の帯は、同じセットの全員で紫の行数をそろえるため、全員ぶんをそろえてから描く
+			const headSpecs = [];      // 3列の見出し。全員の高さをそろえるため、全員ぶんをそろえてから描く
 			const bannerSpecs = [];    // 2列の3列目の帯は幅が親の列の幅なので、全員ぶんをそろえてから描く（通常・めろっぷ拡張も）
 			const contentCanvases = [];
 			const wideCanvases = [];   // 2列に置く人（stitchTwoColPerson。印を描いた後・小窓の端で切ったもの）
@@ -8975,6 +9101,13 @@
 				// 動画から来た人の継ぎ目は、画像の番号で言う警告ではなく人の単位の警告（videoWarnLabels）で知らせる
 				if (!contentCanvas._fromVideo && contentCanvas._stitchWarnings && contentCanvas._stitchWarnings.length) {
 					allWarnings.push(...contentCanvas._stitchWarnings);
+				}
+				// 顔のアイコンは、印を焼く前の画から切り出して見出しへ
+				let icon = null, head = null;
+				if (!twoCol) {
+					icon = stitchPersonIconBox(contentCanvas);
+					const headSrc = await stitchHeadSource(contentCanvas, icon, run.files[idx]);
+					head = stitchHeadIconOf(headSrc.canvas, headSrc.icon);
 				}
 				// 区分の印は**結合が終わってから**焼く（結合の前に描くと継ぎ目がズレる）
 				let mark;
@@ -9020,16 +9153,15 @@
 				if (twoCol) {
 					// 2列: 印を描いた後の画像を小窓の端で切る。親（セットの1人目）だけ1枚目の上の欄を足す。帯は下で3列目の幅で描く
 					wideCanvases.push({ idx: idx, canvas: await stitchTwoColPerson(shotCanvas, run.files[idx], idx === baseIdx) });
-				} else if (effOn) {
-					// 効率を指定: 情報領域を縦に詰めた専用の帯（stitchDrawEffPersonBanner）。全員ぶんをそろえてから描く
-					effBannerSpecs.push({ slot: bannerCanvases.length, width: contentCanvas.width, label: label, detected: detected, sp70Count: sp70Count,
-						factors: factorHl, genes: geneHl, opts: { cards: show.banner, factors: show.scenario, effPanel: effPanel, totalLines: totalLines } });
-					bannerCanvases.push(null);
-				} else {
-					bannerCanvases.push(stitchDrawPersonBanner(contentCanvas.width, label, detected, sp70Count, factorHl, geneHl,
-						{ cards: show.banner, factors: show.scenario, totalText: totalText, ink: ink }));
 				}
-				contentCanvases.push(shotCanvas);
+				let content = shotCanvas;
+				if (!twoCol) {
+					// 両側（顔の欄や背景）を削り、因子一覧の札は2列に並べ直す
+					content = UmaStitchLayout.twoUp(stitchSideCrop(shotCanvas, icon));
+					headSpecs.push({ width: content.width, label: label, icon: head, detected: detected, sp70Count: sp70Count,
+						lines: show.scenario ? examHeadLines(factorHl, geneHl) : [], effPanel: effPanel, totalText: totalText, totalLines: totalLines });
+				}
+				contentCanvases.push(content);
 				personMeta.push({ idx: idx, label: label, sp70Count: sp70Count, greenCount: greenCount, countMode: run.countMode });
 			}
 
@@ -9076,51 +9208,48 @@
 				return out;
 			}
 
-			// 効率を指定の帯: 紫の行数を全員でそろえて（帯の高さをそろえて）描く
-			if (effBannerSpecs.length) {
-				const minLines = stitchWithEffInk(ink, () => Math.max.apply(null, effBannerSpecs.map(sp => effPurpleLayout(sp.width, sp.factors, sp.genes, show.scenario).lineCount)));
-// 合計の箱は、同じセットの誰かが持っていれば、持たない人にも高さだけ確保する（帯の高さをそろえる）
-const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
-				effBannerSpecs.forEach(sp => {
-					bannerCanvases[sp.slot] = stitchWithEffInk(ink, () => stitchDrawEffPersonBanner(sp.width, sp.label, sp.detected, sp.sp70Count, sp.factors, sp.genes,
-						Object.assign({ purpleMinLines: minLines, totalReserve: anyTotal }, sp.opts)));
-				});
-			}
-			const bannerRow = bannerCanvases.length === 1 ? bannerCanvases[0] : stitchConcatHorizontallyTopAligned(bannerCanvases);
-			const contentRow = contentCanvases.length === 1 ? contentCanvases[0] : stitchConcatHorizontallyTopAligned(contentCanvases);
-			// 数え方の脚注はスクショの上に置き、補助テキスト欄は
-			// スクショ群の下へ置く。contentRow は上揃えの横結合なので高さ＝いちばん長い列。
+			// 見出し: 下の行の数を全員でそろえて描き、効率を指定の区間のパネル・合計はその下に足す
+			const minLines = Math.max.apply(null, headSpecs.map(sp => sp.lines.length));
+			// 合計の箱は、同じセットの誰かが持っていれば、持たない人にも高さだけ確保する（高さをそろえる）
+			const anyTotal = headSpecs.some(sp => sp.totalLines);
+			headSpecs.forEach(sp => {
+				const head = stitchDrawExamHead(sp.width, sp.label, sp.icon, sp.detected, sp.sp70Count, show.banner, sp.lines, minLines);
+				const extra = effOn ? stitchDrawEffPersonBanner(sp.width, sp.label, sp.detected, sp.sp70Count, null, null,
+						{ noTitle: true, cards: false, factors: false, effPanel: sp.effPanel, totalLines: sp.totalLines, totalReserve: anyTotal })
+					: sp.totalText ? stitchDrawPersonBanner(sp.width, sp.label, sp.detected, sp.sp70Count, null, null, { noTitle: true, cards: false, factors: false, totalText: sp.totalText }) : null;
+				bannerCanvases.push(stitchStackVertically([head, extra]));
+			});
+			// 列の間と外の余白
+			const margin = Math.max(16, Math.round(contentCanvases[0].width * 0.035));
+			const bannerRow = bannerCanvases.length === 1 ? bannerCanvases[0] : stitchConcatHorizontallyTopAligned(bannerCanvases, margin);
+			const contentRow = contentCanvases.length === 1 ? contentCanvases[0] : stitchConcatHorizontallyTopAligned(contentCanvases, margin);
+			// 補助テキスト欄はスクショ群の下へ置く。contentRow は上揃えの横結合なので高さ＝いちばん長い列。
 			// その下に敷けば、短い列の下の空きには入らず、全幅で並ぶ。
 			// 帯の幅の基準は**スクショの行**（contentRow）に取る。バナーの行は各人のスクショと
 			// 同じ幅・同じ間隔で横結合しているので値は同じだが、カードや因子の行の有無で
 			// 基準が変わらないよう、バナー側の幅は見ない。
 			const rowWidth = contentRow.width;
-			// 数え方の脚注は検出数カードに従う（カードの数の断りなので、カードが無ければ出さない。
-			// シナリオ因子の ON/OFF には関わらない）
+			// 数え方の脚注は検出数カードに従い（カードの数の断りなので、カードが無ければ出さない）、下の帯の左に置く
 			// 効率を指定は、この脚注を補助テキストの帯の先頭に置く（常に出すため。stitchDrawSharedNoteBar の effNote）
-			const countNoteBar = (show.banner && !effOn) ? stitchDrawCountNoteBar(rowWidth, contentCanvases[0].width, ink) : null;
-			const noteBar = stitchDrawSharedNoteBar(rowWidth, contentCanvases[0].width, markInfo,
+			const countNote = show.banner && !effOn;
+			// 字の大きさの基準は、2列に並べた画では同じ縮尺の1列の幅
+			const first = contentCanvases[0];
+			const referenceWidth = Math.round(first.width * (first._twoUp ? first._twoUp.inkK : 1));
+			const noteBar = stitchDrawSharedNoteBar(rowWidth, referenceWidth, markInfo,
 				{ legend: show.legend, conditions: show.conditions, dim: show.dim }, run, personMeta.map(p => p.idx), ink);
 
-			const totalWidth = Math.max(bannerRow.width, rowWidth,
-				countNoteBar ? countNoteBar.width : 0,
-				noteBar ? noteBar.width : 0);
-			const totalHeight = bannerRow.height + (countNoteBar ? countNoteBar.height : 0) + contentRow.height +
-				(noteBar ? noteBar.height : 0);
-			const finalCanvas = document.createElement('canvas');
-			finalCanvas.width = totalWidth;
-			finalCanvas.height = totalHeight;
-			const fctx = finalCanvas.getContext('2d');
+			const innerWidth = Math.max(bannerRow.width, rowWidth, noteBar ? noteBar.width : 0);
+			const innerHeight = bannerRow.height + contentRow.height + (noteBar ? noteBar.height : 0);
+			const body = document.createElement('canvas');
+			body.width = innerWidth + margin * 2;
+			body.height = innerHeight + margin * 2;
+			const fctx = body.getContext('2d');
 			fctx.fillStyle = '#ffffff';
-			fctx.fillRect(0, 0, totalWidth, totalHeight);
-			fctx.drawImage(bannerRow, 0, 0);
-			let contentTop = bannerRow.height;
-			if (countNoteBar) {
-				fctx.drawImage(countNoteBar, 0, contentTop);
-				contentTop += countNoteBar.height;
-			}
-			fctx.drawImage(contentRow, 0, contentTop);
-			if (noteBar) fctx.drawImage(noteBar, 0, contentTop + contentRow.height);
+			fctx.fillRect(0, 0, body.width, body.height);
+			fctx.drawImage(bannerRow, margin, margin);
+			fctx.drawImage(contentRow, margin, margin + bannerRow.height);
+			if (noteBar) fctx.drawImage(noteBar, margin, margin + bannerRow.height + contentRow.height);
+			const finalCanvas = UmaStitchLayout.withBand(body, { left: countNote ? examBandNote : null });
 
 			finalCanvas._personMeta = personMeta; // コピーボタン描画用に一時保持
 			finalCanvas._stitchWarnings = allWarnings;
