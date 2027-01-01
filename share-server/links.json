@@ -1,3 +1,6 @@
 [
+	{ "links": [{ "url": "https://docs.google.com/spreadsheets/d/1tR_5nsMTpjml3a29MiLruTGfJ8wmrwwn0lBTj-3YYGA/edit", "title": "因子管理シート", "tail": "（Google スプレッドシート）" }, { "url": "https://note.com/mlp_229/n/n45d09241a619", "title": "note「0から始める技能試験：基本編」", "note": "Discord サーバーの案内あり" }], "text": "技能試験の因子を管理できるシートと解説記事です。UmaExam の読み取り結果をそのまま貼り付けられます。", "by": "制作：ml’p さん（めろっぷ！【LTC】）" },
+	{ "links": [{ "url": "https://uma-factor-library.vercel.app/", "title": "技能試験因子マネージャー" }], "text": "因子を保存し、高効率スキルを狙いやすい両親の組み合わせや補完サポカ編成を提案してくれるツールです。UmaExam の照合結果コピーから読み込めます。", "by": "制作：きっかんさん" },
+	{ "links": [{ "url": "https://x.com/YKT_uma", "title": "Discord サーバー「蒼穹を駆ける」", "note": "X（@YKT_uma）が開きます" }], "text": "技能試験の Discord サーバーです。承認制のため、参加を希望される方は X から YKT さんへご連絡ください。", "by": "運営：YKT さん" },
 	{ "links": [{ "url": "https://docs.google.com/spreadsheets/d/1V01th72sKRSgHwZCXwAP8X3UuUiWszQYLXkSeARvFNg/", "title": "ウマ娘査定情報コレ一本！便利ツール集", "tail": "（Google スプレッドシート）" }], "text": "スキル査定効率や因子スコアを計算できるシートです。UmaExam の読み取り結果を、因子スコア計算機に貼り付けられます。", "by": "制作：先輩さん" }
 ]
