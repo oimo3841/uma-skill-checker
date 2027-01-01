@@ -1,5 +1,5 @@
 {
-	"dataVersion": "2027-01-01d",
+	"dataVersion": "2027-01-01e",
 	"category": "trainingEventSkill",
 	"entries": [
 		{
@@ -30435,7 +30435,75 @@
 		{
 			"umaId": "uma-0279",
 			"status": "done",
-			"events": []
+			"events": [
+				{
+					"eventName": "無邪気な瞳にご用心",
+					"condition": "",
+					"choices": [
+						{
+							"skills": []
+						},
+						{
+							"skills": [
+								{
+									"skillId": "31",
+									"name": "コーナー巧者○",
+									"hintLevel": 1
+								}
+							]
+						}
+					]
+				},
+				{
+					"eventName": "サラダばんざい！",
+					"condition": "",
+					"choices": [
+						{
+							"results": [
+								[],
+								[]
+							]
+						},
+						{
+							"skills": []
+						},
+						{
+							"results": [
+								[
+									{
+										"skillId": "337",
+										"name": "心惹かれて",
+										"hintLevel": 1
+									}
+								],
+								[
+									{
+										"skillId": "337",
+										"name": "心惹かれて",
+										"hintLevel": 1
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"eventName": "マイルCSの後に",
+					"condition": "マイルCSで1着",
+					"acquireMode": "fixed",
+					"choices": [
+						{
+							"skills": [
+								{
+									"skillId": "388",
+									"name": "流れに任せて",
+									"hintLevel": 1
+								}
+							]
+						}
+					]
+				}
+			]
 		}
 	]
 }

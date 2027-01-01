@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-01y';
+const UPDATE_LOG_JS_VERSION = '2027-01-01z';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "UmaStar・Deck", "text": "［Radiant Hero］モーリスの育成イベントを追加しました。", "task": "T622"},
 		{"date": "2027/01/01", "tools": "UmaStar", "text": "選んでいる札と一覧の行が、明るい画面でも暗い画面でもひと目で分かるようにしました。", "task": "T602"},
 		{"date": "2027/01/01", "tools": "UmaStar", "text": "PC の新しい画面のコース図を淡い色にして、不足の赤い斜線と列の縦線をなくしました。", "task": "T619"},
 		{"date": "2027/01/01", "tools": "Deck", "text": "Deck のオススメサポを、本育成も因子周回も上位の組を3組ずつ比べる形にしました。", "task": "T613"},

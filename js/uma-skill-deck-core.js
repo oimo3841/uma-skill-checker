@@ -92,7 +92,7 @@
 		// ページの読み込みでは取りに行かない（最初に必要になったときに1回だけ。loadRecommendedSkills）
 		'data/recommended-skills.json': '2026-10-21a',
 		// 育成ウマ娘のイベントで得られるスキル
-		'data/training-event-skills.json': '2027-01-01d',
+		'data/training-event-skills.json': '2027-01-01e',
 		// スキルの進化の対応。ページの読み込みでは取りに行かない（loadSkillEvolutions）
 		'data/skill-evolutions.json': '2027-01-01d',
 		// 「このスキルは、これらのスキルを取得しているときだけ有効」の対応（大逃げの要るスキル）。skill-evolutions.json と一緒に読む
