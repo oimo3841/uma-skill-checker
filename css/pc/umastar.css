@@ -892,6 +892,20 @@
 .us .cols.part .cs-t:not(.here){opacity:.3}
 .us .cols.part.slope .cs-l:not(.here){opacity:.22}
 
+/* ===== コース図にカーソルを乗せている間の、区切りの距離の目盛り（js/pc/umastar/ruler.js） ===== */
+.us #us-board svg.cs[data-from]{pointer-events:bounding-box}
+.us .crl{position:fixed;inset:0;pointer-events:none;z-index:60;font-variant-numeric:tabular-nums}
+.us .crl-svg{position:absolute;display:block;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+.us .crl-back,.us .crl-num .bg{fill:var(--color-surface)}
+.us .crl-num text{font-size:11.5px;font-weight:800;fill:var(--color-ink)}
+.us .crl-num.u text{fill:var(--course-up)}
+.us .crl-num.d text{fill:var(--course-down)}
+.us .crl-lead{fill:none;stroke:var(--color-subink);stroke-width:1}
+.us .crl-lead.u{stroke:var(--course-up)}
+.us .crl-lead.d{stroke:var(--course-down)}
+.us .crl-stop.u{stop-color:var(--course-up)}
+.us .crl-stop.d{stop-color:var(--course-down)}
+
 /* ===== 右の欄：サポカの種類の色と、選択肢の条件の札 ===== */
 .us .u-panel.tk{border-left:4px solid var(--tl);border-top-color:var(--tl)}
 .us .u-panel.tk .u-panelhead{background:linear-gradient(var(--tb),var(--tb)),var(--color-surface);border-bottom:2px solid var(--tl)}

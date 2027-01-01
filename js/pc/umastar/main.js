@@ -257,7 +257,7 @@
 
 	UmaPc.screen('umastar', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/rank.js', 'js/pc/umastar/shots.js', 'js/pc/umastar/tip.js', 'js/pc/umastar/dial.js', 'js/pc/umastar/outside.js', 'js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/import/howto.js', 'js/pc/exam/solo.js', 'js/pc/umastar/names.js', 'js/pc/umastar/capture.js']);
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/ruler.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/rank.js', 'js/pc/umastar/shots.js', 'js/pc/umastar/tip.js', 'js/pc/umastar/dial.js', 'js/pc/umastar/outside.js', 'js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/import/howto.js', 'js/pc/exam/solo.js', 'js/pc/umastar/names.js', 'js/pc/umastar/capture.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell, W = V();
 			Object.assign(T, { toPick: true, core: core, X: X, bridge: ctx.bridge, top: ctx.top, body: ctx.body, root: sh.root, $: (q) => ctx.body.querySelector(q), $$: (q) => [...ctx.body.querySelectorAll(q)] });
 			ctx.top.classList.add('us');
@@ -284,10 +284,11 @@
 			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh);
 			A = Object.assign(actions(ctx), Out.A, Rank.A, T.Shots.A);
 			wire(ctx.top); wire(ctx.body); hover(ctx.body); gatherWire(sh.root.querySelector('.pc')); W.makeTip(T, sh.root.querySelector('.pc'));
+			W.ruler.init(sh.root.querySelector('.pc'), ctx.body);
 			T.dial = W.makeDial(T, sh.root.querySelector('.pc'), (v) => { ctx.bridge.sets.ops.setUsablePt(v); stale = true; soon(); });
 			sh.onKey((e) => {
 				if (sh.current() !== 'umastar') return false;
-				if (e.key === 'Escape') { if (T.$('#us-ov').firstChild) { A.ovc(); return true; } if (T.Cap.isOpen()) { T.Cap.close(); return true; } if (T.U.panel) { A.close(); return true; } return false; }
+				if (e.key === 'Escape') { if (W.ruler.close()) return true; if (T.$('#us-ov').firstChild) { A.ovc(); return true; } if (T.Cap.isOpen()) { T.Cap.close(); return true; } if (T.U.panel) { A.close(); return true; } return false; }
 				if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA|SELECT)$/.test((sh.root.activeElement || {}).tagName || '')) { if (core.undoCount()) A.undo(); return true; }
 				return false;
 			});
