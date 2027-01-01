@@ -19,6 +19,7 @@ const UPDATE_LOG_JS_VERSION = '2027-01-01p';
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "UmaStar・UmaExam", "text": "動画の取り込みから「β」の表示を外しました。", "task": "T588"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "UmaStar のカードに「×」を付けてリセットのボタンを大きくし、消す操作の言葉を「リセット」にそろえました。", "task": "T588"},
 		{"date": "2027/01/01", "tools": "Deck", "text": "Deck のオススメサポで、本育成の6枚を3組ずつ比べて選べるようにしました。", "task": "T591"},
 		{"date": "2027/01/01", "tools": "UmaExam", "text": "対象スキルの一覧で、新しく足したスキルに「NEW」の印が付くようにしました。", "task": "T583"},
