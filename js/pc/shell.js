@@ -495,7 +495,7 @@
 			let wanted = '';   // 画面ができる前に押されたもの。画面が入口を置き直したときに動かす
 			api.captureRail = (onClick, more) => api.rail([
 				{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', mark: '' },
-				{ id: 'video', icon: 'movie', label: '動画', title: '動画を取り込む（βテスト）', mark: 'β' }
+				{ id: 'video', icon: 'movie', label: '動画', title: '動画を取り込む', mark: '' }
 			].map((x) => Object.assign(x, { onClick: () => onClick(x.id) }, more ? more(x.id) : null)));
 			if (UmaPc.page === 'deck') api.captureRail(() => {}, () => ({ off: true, title: '準備中' }));
 			else api.captureRail((id) => { wanted = id; });

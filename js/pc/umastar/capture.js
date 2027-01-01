@@ -7,7 +7,7 @@
 	const UmaPc = window.UmaPc, V = UmaPc.umastar, REV = 'umaDeck:rev';
 	/* 取り込むもの（値は model.openTab と solo に渡すもの）・入れ方 */
 	const KINDS = [['list', '因子一覧'], ['result', '本育成結果'], ['select', '因子選択']];
-	const MODES = [['shot', '静止画'], ['video', '動画 β']];
+	const MODES = [['shot', '静止画'], ['video', '動画']];
 	/* 名前の左の印。今の画面と同じ種類（②の由来の3種と因子の2種）で、形はここだけで差し替える（viewBox は 20×20） */
 	const MARKS = {
 		card: ['周回サポカスキル'],

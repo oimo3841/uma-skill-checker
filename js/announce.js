@@ -65,19 +65,19 @@ const ANNOUNCE_JS_VERSION = '2027-01-01a';
 	};
 	const STITCH_TITLE_ID = 'ui-notice-title-stitch';
 
-	/* ---------- 動画で取り込み（βテスト）のお知らせ（UmaStar と UmaExam に1件ずつ） ----------
+	/* ---------- 動画で取り込みのお知らせ（UmaStar と UmaExam に1件ずつ） ----------
 	 * 形は STITCH と同じ（中身は fill が作る。節の見出しは隠さない＝小窓の最初の行）。文面はおいもさんの原文のまま（ページごと）。
 	 * 箇条（lines）の「・」は .announce-lines li::before が付ける（文字には入れない）。tail は箇条の後ろの1文（UmaStar だけ）。
 	 * 画像はページごとに1枚（横 1100px）。画像の代わりの説明文は付けない（alt=""）。
 	 * 既読の印は uma-special-video-notice／uma-exam-video-notice に id を書く（両ページで同じ id）。 */
 	const VIDEO_ID = '2026-11-12-video-beta';
-	const VIDEO_HEADING = '動画で取り込み（βテスト）';
+	const VIDEO_HEADING = '動画で取り込み';
 	const VIDEO_LEAD = '動画から画像の結合と OCR ができるようになりました。';
 	const VIDEO_LINES = [
 		'録画済みの動画を選ぶと画像の結合が始まります。',
 		'PC では、ゲームのウィンドウから直接取り込めます。',
 		'DMM版の横画面にも対応しました。',
-		'βテスト中の機能です。質と処理時間を改善中です。',
+		'質と処理時間を改善中です。',
 	];
 	const VIDEO = {
 		special: {
