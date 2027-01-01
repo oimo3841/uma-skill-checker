@@ -40,7 +40,7 @@
 		const types = () => api().typesOf({ supMode: 'own', supOwnKinds: settings().supOwnKinds, supOwnFr: settings().supOwnFr, supOwnMins: settings().supOwnMins, supOwnFix: settings().supOwnFix, supEx: settings().supEx });
 		/** 種類の絵を押した・「何種類以上」を選んだ。数はすぐ描き直し、計算は続けて押し終わってから（350ms）1回だけ */
 		let tyTimer = 0;
-		function typeChanged() { menu = null; run++; host.paint(); clearTimeout(tyTimer); tyTimer = setTimeout(() => { if (host.alive()) compute(); }, 350); }
+		function typeChanged() { menu = null; run++; busy = !!data; host.paint(); clearTimeout(tyTimer); tyTimer = setTimeout(() => { if (host.alive()) compute(); }, 350); }
 		function cycleType(t) {
 			const get = (k) => settings()[api().keyOf('own', k)], put = (k, v) => { if (k !== 'supFriendFree') set(api().keyOf('own', k), v); };
 			window.DeckAlphaFarm.cycle(get, put, t, 'own'); typeChanged();

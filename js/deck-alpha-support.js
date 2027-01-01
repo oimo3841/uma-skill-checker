@@ -519,7 +519,7 @@
 
 	/**
 	 * 因子周回の画面（本育成の js/deck-alpha-train.js と同じ並び・同じ見た目）。PC版とスマホで同じ中身。
-	 * o: { phone, data: { pool, miss, unread }, by, view, get(key), set, saved（今の因子周回の6枚）, esc, card(id), skill(id), eff, byEff（id を効率の順に） }
+	 * o: { phone, busy（計算し直している間。出ているのは前の指定の組）, data: { pool, miss, unread }, by, view, get(key), set, saved（今の因子周回の6枚）, esc, card(id), skill(id), eff, byEff（id を効率の順に） }
 	 */
 	function html(o) {
 		const { esc, card, view: v, data } = o, by = byOf(o.by), get = o.get;
@@ -533,20 +533,23 @@
 		const order = sel('by', '並び順', BY_OPTS, by);
 		const floor = sel('min', '数えるスキル', FLOOR_OPTS, S.floorKey(get('supMin')));
 		const tail = b('find', '', plain, '', 'ピン止め') + b('pick', '', plain, '', 'サポカを選ぶ') + b('help', '', plain + ' r3-q', ' aria-label="説明"', '?');
-		const ctl = o.phone ? tys + '<div class="r3-ctl">' + kinds + order + '</div><div class="r3-top">' + floor + '<span class="r3-lead"></span>' + tail + '</div>'
+		const busy = o.busy ? '計算中…' : '';
+		const ctl = o.phone ? tys + '<div class="r3-ctl">' + kinds + order + '</div><div class="r3-top">' + floor + '<span class="r3-lead">' + busy + '</span>' + tail + '</div>'
 			: '<div class="r3-ctl">' + tys + kinds + order + '<div class="r3-top">' + floor + tail + '</div></div>';
 		const ex = arr(get('supEx')).filter(card);
 		const chips = (ex.length > 3 ? [['除外', ex.length + '枚', 'exlist', '']] : ex.map((id) => ['除外', card(id).chara, 'unex', id]))
 			.concat(held.filter((id) => id !== S.latestFriend() && card(id)).map((id) => ['必ず入れる', card(id).chara, 'unfix', id]), arr(get('supPin')).map((id) => ['ピン止め', o.skill(id).name, 'unpin', id]), arr(get('supOff')).map((id) => ['対象外', o.skill(id).name, 'unoff', id]));
 		const chipRow = chips.length ? '<div class="r3-chips">' + chips.map(([t, name, a, id]) => b(a, id, plain, '', esc(t + '：' + name) + (a === 'exlist' ? ' ▸' : ' ✕'))).join('') + '</div>' : '';
 		const p = data.pool;
-		if (!p) return '<div class="r3' + (o.phone ? ' sp' : '') + '">' + ctl + chipRow + '<p class="r3-none">' + (ty.over ? '指定が6枚を超えています。' : 'この指定で作れる組がありません。') + '</p></div>';
+		if (!p) return '<div class="r3' + (o.phone ? ' sp' : '') + '">' + ctl + chipRow + '<p class="r3-none">' + (o.busy ? busy : ty.over ? '指定が6枚を超えています。' : 'この指定で作れる組がありません。') + '</p></div>';
 
 		const front = shown(p, by, v), k = front.length, all = p.sets.length, start = v.page * PER;
 		if (v.sel >= k) v.sel = 0;
 		const now = front[v.sel], fixed = held;
 		const to = (i) => { const e = Math.min(all, i + PER); return e > i + 1 ? (i + 1) + '–' + e + '位' : e + '位'; };
-		const pager = all > PER ? '<div class="fc-pg">' + (start ? b('page', -1, plain, '', '‹ ' + to(start - PER)) : '<span></span>') + (start + PER < all ? b('page', 1, plain, '', to(start + PER) + ' ›') : '<span></span>') + '</div>' : '';
+		// PC は、計算中の知らせを順位を送るボタンの行に出す
+		const note = !o.phone && o.busy ? '<span class="r3-lead">' + busy + '</span>' : '';
+		const pager = all > PER ? '<div class="fc-pg">' + (start ? b('page', -1, plain, '', '‹ ' + to(start - PER)) : '<span></span>') + note + (start + PER < all ? b('page', 1, plain, '', to(start + PER) + ' ›') : '<span></span>') + '</div>' : note && '<div class="fc-pg">' + note + '</div>';
 		const byType = (x, y) => card(x).typeOrder - card(y).typeOrder || (x < y ? -1 : 1);
 		const common = front[0].ids.filter((id) => front.every((s) => s.ids.includes(id))).sort(byType);
 		const lists = front.map((s) => s.ids.filter((id) => !common.includes(id)).sort(byType));

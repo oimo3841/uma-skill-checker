@@ -7,7 +7,7 @@
  *   - UmaExam から登録した親は技能試験の表にだけ出し、「デフォルト」には出さない。レースのセットには親の小窓で選んだときだけ入る。
  *   - 技能試験の充足の分母は、名前で絞っても一覧の全部の種数。
  * ■ オススメサポ（技能試験の表だけ）: 未所持スキルを最も多く埋めるサポートカード。計算は js/deck-alpha-support.js。
- *   上の切り替え（supMode）で本育成の6枚と因子周回の6枚。効率の基準は supMin。条件（除外したカード supEx・枚数 supN・選び方 supBy〔'eff'＝効率の合計、ほかは種類数〕・種類 supTy・指定したカード supFix・
+ *   上の切り替え（supMode）で本育成の6枚と因子周回の6枚。効率の基準は supMin。条件（除外したカード supEx・並び順 supBy・種類の数 supKinds・種類ごとの枚数 supMins・友人 supFr・指定したカード supFix・
  *   ピン止め supPin・対象から外したスキル supOff）と、表に反映した組（sup）は設定（meta の settings）に持つ。親のデータとバックアップの形は変えない。
  * ■ 「表示」の★1以上・★2以上は settings.only（0＝どちらもOFF・1・2）。ON はその★を誰かが持つ行だけに絞る。OFF の数え方は★1以上。
  *   settings.th は数え方（1か2）で、only から決める。only の無い保存データは、th が 2 なら ★2以上の ON、ほかは OFF。
@@ -992,26 +992,19 @@
 
 	/* ---------- オススメサポ（技能試験の表だけ）: 未所持スキルを最も多く埋めるサポートカード。操作は UmaStar のオススメサポとそろえる ---------- */
 	const SUP_ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
-	const SUP_TYPES = ['', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
 	const DS = () => window.DeckAlphaSupport;
 	const supMode = () => DS().modeOf(S.settings);
 	/** 枚数・種類・指定・ピン止めは、本育成と因子周回で別の設定 */
 	const supKey = (k) => DS().keyOf(supMode(), k);
 	const supList = (k) => (Array.isArray(S.settings[supKey(k)]) ? S.settings[supKey(k)].filter((v) => typeof v === 'string') : []);
 	const supEx = () => supList('supEx');
-	const supN = () => DS().countOf(S.settings);
 	const supImg = (kind, key, alt) => '<img src="img/osusume-' + kind + '-' + key + '-2026-10-21.png" alt="' + K.esc(alt) + '">';
 	const supIcon = (c) => '<span class="supi">' + supImg('type', SUP_ICON[c.typeOrder], c.type) + supImg('rarity', c.rarity.toLowerCase(), c.rarity) + '</span>';
 	const supName = (c) => '<span class="supn"><span class="t">［' + K.esc(c.title) + '］</span><b>' + K.esc(c.chara) + '</b></span>';
 	const supCard = (c) => K.esc('［' + c.title + '］' + c.chara);
-	const supEff = () => S.settings.supBy === 'eff';
-	const effSum = (ids) => ids.reduce((n, id) => n + effOf(id), 0).toFixed(1);
-	/** スキル名（押すと、ピン止め・対象から外す）。ピン止めは太字、外したものは打ち消し線 */
-	const supSk = (id) => '<button type="button" class="supk' + (supList('supPin').includes(id) ? ' pin' : '') + (supList('supOff').includes(id) ? ' off' : '') + '" data-sk="' + id + '">' + K.esc(K.skill(id).name) + '</button>';
-	const supSks = (ids) => byEff(ids.map(K.skill)).map((s) => supSk(s.id)).join('、');
 	const supSet = (k, v) => { S.settings[supKey(k)] = v; saveSettings(); };
 	const supToggle = (k, id) => supSet(k, supList(k).includes(id) ? supList(k).filter((x) => x !== id) : supList(k).concat(id));
-	let supRun = 0;
+	let supRun = 0, supBusy = false; // supBusy＝因子周回を計算し直している間（前の指定の組が出たままになる）
 	/* 出している結果（keep のときは計算し直さずに出す。「対象から外す」は「再計算」を押すまで組に反映しない）と、押したばかりのピン */
 	let supLast = null, supKeep = false, supNewPin = null;
 	/** 2つの選び方（種類数・効率）の組を計算する。条件を満たす組が無ければ、その側は null */
@@ -1031,10 +1024,12 @@
 		const run = ++supRun, view = curView, keep = supKeep && supLast, first = !focusSel && !keep;
 		supKeep = false;
 		if (supMode() === 'own') return supOwnSheet();
-		if (first) { openSheet('<h2 id="sheetTitle">オススメサポ</h2><p class="small muted">読み込み中…</p><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>'); bindClose(); }
+		if (first) { supBusy = false; openSheet('<h2 id="sheetTitle">オススメサポ</h2><p class="small muted">読み込み中…</p><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>'); bindClose(); }
 		let data;
-		try { data = keep ? supLast : await supSolve(); } catch (e) { if (run === supRun && curView === view) { closeSheet(); toast('データを読み込めませんでした'); } return; }
+		if (!first && !keep && supLast && $('#fcbox') && !supBusy) { supBusy = true; supRender(supLast, focusSel); }
+		try { data = keep ? supLast : await supSolve(); } catch (e) { if (run === supRun && curView === view) { supBusy = false; closeSheet(); toast('データを読み込めませんでした'); } return; }
 		if (run !== supRun || curView !== view) return;
+		supBusy = false;
 		// 押したばかりのピンが入らないときは、付けない
 		if (supNewPin) {
 			const pin = supNewPin; supNewPin = null;
@@ -1047,14 +1042,14 @@
 	function supRender(data, focusSel, first) {
 		const F = window.DeckAlphaFarm, by = F.byOf(S.settings.supBy), p = data.pool, top = $('#sheet').scrollTop, on = supOn();
 		openSheet('<h2 id="sheetTitle" class="r3-h"><span>オススメサポ</span>' + supModes() + '</h2><div id="fcbox">' +
-			F.html({ phone: true, data, by, view: fcv, get: supGet, saved: on ? on.cards : [], esc: K.esc, card: DS().card, skill: (id) => K.skill(id), byEff: (ids) => byEff(ids.map(K.skill)).map((x) => x.id) }) +
+			F.html({ phone: true, busy: supBusy, data, by, view: fcv, get: supGet, saved: on ? on.cards : [], esc: K.esc, card: DS().card, skill: (id) => K.skill(id), byEff: (ids) => byEff(ids.map(K.skill)).map((x) => x.id) }) +
 			'</div><div class="acts supa"><button class="btn" type="button" data-close>閉じる</button></div>', focusSel || '[data-close]');
 		if (!first) $('#sheet').scrollTop = top;
 		const inn = $('#sheetIn'), box = $('#fcbox');
 		const redo = (sel) => supSheet(sel), sub = (fn) => { supKeep = false; nav(fn); };
 		const again = (sel) => { fcv.keep = true; redo(sel || '#fcbox [data-fc="sel"]'); };
 		// 種類の枚数: 数はすぐ描き直し、計算は続けて押し終わってから（350ms）1回だけ
-		const typed = (sel) => { const r = ++supRun; supRender(supLast, sel); setTimeout(() => { if (r === supRun && $('#fcbox')) redo(sel); }, 350); };
+		const typed = (sel) => { const r = ++supRun; supBusy = true; supRender(supLast, sel); setTimeout(() => { if (r === supRun && $('#fcbox')) redo(sel); }, 350); };
 		bindModes(inn); bindClose(); F.fit(inn);
 		box.onchange = (e) => {
 			const k = e.target.dataset.s;

@@ -1,6 +1,5 @@
-/* js/pc/deck/support.js — オススメサポ（技能試験の表だけ）。左の欄が条件、右が順位表とサポカ。上の切り替えで本育成の6枚と因子周回の6枚。
- * 計算は window.DeckAlphaSupport、条件の持ち方（設定の supMode・supMin・supEx・supN・supBy・supTy・supFix・supPin・supOff・sup）は今の画面と同じ。
- * 「対象から外す」は、「再計算」を押すまで組に反映しない（今の画面と同じ）。
+/* js/pc/deck/support.js — オススメサポ（技能試験の表だけ）。因子周回の画面の中身は window.DeckAlphaFarm。上の切り替えで本育成の6枚と因子周回の6枚。
+ * 計算は window.DeckAlphaSupport、条件の持ち方（設定の supMode・supMin・supEx・supBy・supKinds・supMins・supFr・supFix・supPin・supOff・sup）は今の画面と同じ。
  */
 (function () {
 	'use strict';
@@ -79,12 +78,13 @@
 		const F_ = () => F();
 		function html() {
 			const c = T.c, by = byNow(), now = data.pool ? F().current(data.pool, by, fv) : null, on = C().supOn(c);
-			return '<div class="d-sup own">' + seg() + F().html({ phone: false, data, by, view: fv, get: raw, saved: on ? on.cards : [], esc, card: api().card, skill: (id) => T.K.skill(id),
+			return '<div class="d-sup own">' + seg() + F().html({ phone: false, busy, data, by, view: fv, get: raw, saved: on ? on.cards : [], esc, card: api().card, skill: (id) => T.K.skill(id),
 				byEff: (ids) => sorted(ids).map((x) => x.id) }) + '</div>';
 		}
+		let busy = false; // 因子周回を計算し直している間
 		/** 種類の絵を押した・「何種類以上」を選んだ。数はすぐ描き直し、計算は続けて押し終わってから（350ms）1回だけ */
 		let tyTimer = 0;
-		function typed() { run++; paint(); clearTimeout(tyTimer); tyTimer = setTimeout(() => { if (box && T.view === 'sup' && mode() === 'fac') { fv.keep = false; compute(false); } }, 350); }
+		function typed() { run++; busy = true; paint(); clearTimeout(tyTimer); tyTimer = setTimeout(() => { if (box && T.view === 'sup' && mode() === 'fac') { fv.keep = false; compute(false); } }, 350); }
 		function paint() {
 			if (!box || T.view !== 'sup') return;
 			if (mode() === 'own') { paintOwn(); return; }
@@ -156,8 +156,9 @@
 			}
 			await api().load();
 			const k = keyNow();
-			if (!force && data && k === key) { paint(); return; }
+			if (!force && data && k === key) { busy = false; paint(); return; }
 			const mine = ++run;
+			if (data && !busy) { busy = true; paint(); }
 			if (!data) box.innerHTML = '<div class="u-empty">読み込み中…</div>';
 			let d;
 			try { d = await solve(); } catch (e) { if (mine === run) { T.toast('データを読み込めませんでした', 'warn'); box.innerHTML = ''; } return; }
@@ -166,7 +167,7 @@
 				const pin = newPin; newPin = null;
 				if (!d.pool && list('supPin').includes(pin)) { toggle('supPin', pin); T.toast('条件を満たすサポカの組がありません'); compute(true); return; }
 			}
-			data = d; key = keyNow(); paint();
+			busy = false; data = d; key = keyNow(); paint();
 		}
 
 		/* ---------- 小窓 ---------- */
