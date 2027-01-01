@@ -170,9 +170,6 @@
 	--gauge-h:50px; /* Pt の横棒の枠の高さ */
 	--gauge-track-h:30px; /* 横棒の地の高さ */
 	--gauge-seg-h:18px; /* 横棒の本体の高さ */
-	--gauge-over-bg-1:2px; /* 横棒の超えた分の斜線の背景（1つめ） */
-	--gauge-over-bg-2:2px; /* 横棒の超えた分の斜線の背景（2つめ） */
-	--gauge-over-bg-3:6px; /* 横棒の超えた分の斜線の背景（3つめ） */
 	--gauge-gate-h:30px; /* 使えるPt の線の高さ */
 	--gauge-gate-border-l:4px; /* 使えるPt の線の左の線の太さ */
 	--gauge-gate-text-weight:800; /* 「使えるPt」の字の太さ */
@@ -827,7 +824,6 @@
 	--course-final:#6d4a08;
 	--course-none:#6b665c;
 	--course-text:#ffffff;
-	--course-ground:#c9c2b1;
 	--course-line:#6b665c;
 	--course-up:#8c2f06;
 	--course-down:#0f4580;
@@ -856,7 +852,6 @@
 	--parent-add:#1c7a40;
 }
 .pc.dark {
-	--course-ground:#4a463d;
 	--course-line:#a8a294;
 	--course-up:#ffa672;
 	--course-down:#7db7ff;
@@ -1257,24 +1252,29 @@
 }
 /* UmaStar の PC版だけの、コース図の色。灰みと茶みを抜いた値で、色の意味は上の --course-* と同じ（スマホ版・ほかのツールには当てない） */
 .pc[data-tool="special"]:not(.sp) {
-	--course-ground:#d3efb4; /* 坂の地：直線の緑を薄めた色 */
-	--course-line:#2f8f3a; /* 平らな所の線：坂の地の濃い緑 */
+	--course-line:var(--color-subink); /* 平らな所の線 */
 	--course-up:#e8451c; /* 上り：赤系統 */
 	--course-down:#1d63e0; /* 下り：青系統 */
 	--course-straight:#e4f6cb; /* 直線：コーナーだけに色が残る淡さ */
-	--course-straight-mark:#aeea4e; /* 直線の印（見出しの絵）：地の上で見える濃さ */
 	--course-c13:#72de48;
 	--course-c24:#3fd68a;
-	--course-name-ink:#0f3a1c; /* 直線・コーナーの字 */
+	/* コース図の帯の面：直線・コーナーは方眼が透ける薄い刷り。段階の値は、薄れ（umastar.css の mask）が効かないブラウザの平らな塗り */
+	--course-band-straight:color-mix(in srgb,var(--course-straight) 45%,transparent);
+	--course-band-none:color-mix(in srgb,var(--course-none) 30%,var(--color-surface)); /* 助走 */
+	--course-band-c13:color-mix(in srgb,var(--course-c13) 30%,transparent);
+	--course-band-c24:color-mix(in srgb,var(--course-c24) 42%,transparent);
+	--band-mask:linear-gradient(#000,rgb(0 0 0/25%)); /* 段階の帯の薄れ：上はそのまま、下の端で 25% */
+	--phase-band-0:var(--phase-soft-0);
+	--phase-band-1:var(--phase-soft-1);
+	--phase-band-2:var(--phase-soft-2);
+	--phase-band-3:color-mix(in srgb,var(--phase-3) 45%,var(--color-surface)); /* 最終盤は見出しの線を持たないので、一段濃くして終盤と分ける */
 	--tail:0px; /* 縦の線を下から短くする長さ（view.js が書く） */
 	--tm-fac:#e2d5f7; /* 横棒の因子周回：上の段で紫が勝たない淡さ */
 	--note-line:var(--color-line);
 	--zone-own-bg:transparent; /* 本育成の行の後ろ：因子周回の行と同じ紙 */
 }
 .pc.dark[data-tool="special"]:not(.sp) {
-	--course-ground:#1f4d2b;
 	--course-straight:#2c6636;
-	--course-line:#6fd07c;
 	--course-up:#ff7350;
 	--course-down:#6ea8ff;
 }
