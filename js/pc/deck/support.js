@@ -214,7 +214,7 @@
 			const applyOwn = (ids, msg) => {
 				const prev = exam(), host = T.buildsHost();
 				host.setExam(B().withCards(prev, ids)); T.view = 'table'; T.render();
-				if (prev && prev.cards.some(Boolean)) T.toast(msg, { action: '元に戻す', onAction: () => T.buildsHost().setExam(prev) });
+				if (prev && prev.cards.some(Boolean)) T.toast(msg, null, { action: '元に戻す', onAction: () => T.buildsHost().setExam(prev) });
 			};
 			if (s === 'by') { set('supBy', v); paint(); }
 			else if (s === 'mode') { T.c.settings.supMode = v; T.saveSettings(); data = null; compute(false); }
