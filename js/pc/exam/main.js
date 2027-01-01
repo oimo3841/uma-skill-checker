@@ -1,5 +1,6 @@
-/* js/pc/exam/main.js — UmaExam の画面（W3）
- * 登録の形は js/pc/README.md。画像の枠・読み取り・結合画像・動画は js/pc/import/ の部品、本育成結果と因子選択は js/pc/exam/solo.js。
+/* js/pc/exam/main.js — UmaExam の画面。
+ * 左の1列に操作と結合画像の設定、右は「対象スキル」「結合画像」「★の数」。結合画像と★の表は1つの送る領域に縦に並べる。
+ * 画像の取り込み・読み取り・結合画像は js/pc/import/、読み取りの順番待ちは queue.js、本育成結果と因子選択は solo.js。
  */
 (function () {
 	'use strict';
@@ -8,7 +9,7 @@
 
 	UmaPc.screen('exam', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/solo.js', 'js/pc/exam/queue.js']);
+			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/import/wire.js', 'js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/solo.js', 'js/pc/exam/queue.js']);
 			const kit = UmaPc.imp.view, h = kit.h, shell = ctx.shell, howto_ = UmaPc.imp.howto;
 			const imp = UmaPc.imp.createModel(ctx.bridge);
 			const model = UmaPc.exam.createModel(ctx.bridge);
@@ -16,279 +17,558 @@
 			const queue = UmaPc.exam.createQueue(ctx.bridge);
 			imp.importLocked = () => { const b = imp.busy(); return b.video || (b.busy && !queue.running()); };
 			imp.locked = (k) => imp.importLocked() || queue.holds(Math.floor(k / 3));
-			let page = 'in', what = 'list', video = imp.mode() === 'video';
-			model.loadCounts();
-			let readKey = '';
-			/* 左の列の「静止画」「動画」で開く取り込みの専用の画面（'shot'・'video'。null は「読み取る」）。対象スキルの欄を出さず、画を大きく見せる */
-			let cam = null;
 
-			function setVideo(v) {
-				if (imp.importLocked()) return;
-				video = v;
-				imp.setMode(v ? 'video' : 'shot');
-				render();
-			}
+			/* what … 種類。tab … 上の見出し（'skill' 対象スキル・'pic' 結合画像・'star' ★の数）。target … 入れる先の親セット。view … 右で見ている親セット */
+			let what = 'list', tab = 'skill', target = 0, view = 0, stillOpen = false, advOpen = false, jump = '', hot = '', overConf = false;
+			let readKey = '', note = '', undoNote = null;
+			model.loadCounts();
+
+			const personSets = () => ctx.bridge.get('PERSON_SETS');
+			const setHasImages = (s) => [0, 1, 2].some((r) => imp.hasImages(s * 3 + r));
+			const setRead = (s) => imp.readIndexes().some((k) => Math.floor(k / 3) === s);
+			const stitchOf = (s) => imp.stitches().find((x) => x.id === personSets()[s].id && x.src) || null;
+			const videoOf = (s) => imp.videoOutputs().find((x) => x.set === s && x.src) || null;
+			/** そのセットの結合画像。読み取りの結合があればそれ、無ければ取り込みの結合 */
+			const picOf = (s) => stitchOf(s) || videoOf(s);
+			const registered = (s) => setRead(s) && !model.deckSets().some((x) => x.set === s);
+			const capturing = () => !!document.getElementById('cap-stop') || solo.capturing();
+			const lastCapture = { set: 0 };
+
 			/* ---- 上の帯 ---- */
-			const steps = h('nav', { class: 'steps' });
+			const tabs = h('nav', { class: 'xtabs' });
+			const solo = UmaPc.exam.solo(imp, model, shell, () => render());
+			const slotsUndo = [];   // 静止画・リセットの「元に戻す」（新しいものが後ろ）
 			const undoBtn = kit.button('', 'u-btn s', () => {
-				if (slots.hasUndo()) slots.undo(); else model.undo();
-				shell.toast('元に戻しました');
+				const u = slotsUndo.pop();
+				if (u) u(); else model.undo();
+				note = '元に戻しました';
+				undoNote = null;
 				render();
 			});
 			undoBtn.innerHTML = UmaPc.icon('undo') + '元に戻す';
-			ctx.top.append(h('b', { class: 'title' }, 'UmaExam'), steps, h('span', { class: 'sp' }), undoBtn);
+			ctx.top.append(h('b', { class: 'title' }, 'UmaExam'), tabs, h('span', { class: 'sp' }), undoBtn);
+			if (shell.rail) shell.rail([]);
 
-			/* ---- 読み取る画面 ---- */
-			const main = h('div', { class: 'main2' }), side = h('aside', { class: 'side' }), sideIn = h('div', { class: 'side-in' });
-			side.append(sideIn);
-			const input = h('div', { class: 'flow' }, main, side);
-			const res = h('div', { class: 'res-page' });
-			ctx.body.append(input, res);
+			/* ---- 枠組み：左の列と右の画面 ---- */
+			const ops = h('div', { class: 'xops' });
+			const strip = h('div', { class: 'xstrip' }), warn = h('div', { class: 'xwarn' }), stage = h('div', { class: 'xstage' }), wfPop = h('div', { class: 'xwf', hidden: true });
+			const main = h('div', { class: 'xmain' }, strip, warn, stage, wfPop);
+			ctx.body.append(h('div', { class: 'xw' }, ops, main));
 
-			const targetWrap = h('div', {});
-			main.append(targetWrap);
-			const target = UmaPc.exam.view.target(targetWrap, model, shell);
-			/* 高さが足りない画面で結果の画があるときだけ、対象スキルを1行に畳む（押すと開く） */
-			let targetOpen = false;
-			const miniText = h('span', {}), miniBtn = kit.button('対象スキルを変える', 'u-btn s', () => { targetOpen = !targetOpen; render(); });
-			const mini = h('div', { class: 'tmini' }, h('b', {}, '対象スキル'), miniText, h('span', { class: 'sp' }), miniBtn);
-			main.insertBefore(mini, targetWrap);
+			/* 左の列の部品 */
+			const oKind = h('div', {}), oBig = h('div', { class: 'xbig' }), oStill = h('div', {}), oRun = h('div', {}), oToggles = h('div', { class: 'xcks' });
+			const secIn = h('div', { class: 'xsec' }, oKind, oBig, oStill, oRun, oToggles);
+			const oDeck = h('div', {}), oFile = h('div', {}), nameHost = h('div', { class: 'xname' }), shareNote = h('div', {}), oCopy = h('div', {});
+			const secOut = h('div', { class: 'xsec' }, oDeck, oFile, nameHost, shareNote, oCopy);
+			const oConfHead = h('div', {}), oConf = h('div', {}), oExt = h('div', {}), advBody = h('div', {}), oFoot = h('div', {});
+			const adv = h('details', { class: 'xadv', ontoggle: () => { advOpen = adv.open; } }, h('summary', {}, '高度な解析オプション'), advBody);
+			const conf = h('div', { class: 'xsec xconf' }, oConfHead, oConf, oExt, h('div', { class: 'xft' }, adv, oFoot));
+			ops.append(secIn, secOut, conf);
+			const name = kit.saveName(shell);
+			const noExplain = () => { const el = document.getElementById('stitch-name-wrap'); if (el) el.classList.add('pc-noexp'); };
+			noExplain();
+			nameHost.append(name.node, kit.button('?', 'u-btn s xnameq', () => shell.openPop('保存するときの名前', (box) => box.append(h('p', {}, '番号は保存するたびに増え、日付が変わると001に戻ります。'))), { 'aria-label': '保存するときの名前の説明' }));
+			const advChecks = h('div', {}), dev = kit.devOutput(shell);
+			advBody.append(advChecks, dev.node);
+			const toggles = kit.videoToggles(oToggles, imp);
 
-			const pickHead = h('h2', {}), pick = h('div', { class: 'pick' }), frames = h('div', { class: 'frames' }), below = h('div', { class: 'below' });
-			const slotHost = h('div', {}), soloSlots = h('div', {}), soloFrame = h('div', { class: 'left' }), schema = h('div', { class: 'right' }), soloOut = h('div', { class: 'right' }), listFrame = h('div', { class: 'left' });
-			main.append(h('div', { class: 'step grow' }, pickHead, h('div', { class: 'sbody' }, pick, slotHost, soloSlots, frames, below)));
-			below.append(listFrame, soloFrame, schema, soloOut);
-			/* 動画を選ぶ・取り込むボタンは、親セットの見出しに置く */
-			const slots = kit.slots(slotHost, imp, shell, {
-				onUndo: () => render(),
-				noNext: () => video,
-				empty: () => (video ? '動画の画像が入ります' : ''),
-				headKey: () => video + '' + imp.canCapture(),
-				head: (s, busy) => (video ? h('span', { class: 'vb2' },
-					kit.button('動画を選ぶ', 'u-btn' + (imp.hasImages(s * 3) ? '' : ' p'), () => imp.pickVideo(s), { disabled: busy, 'data-video': s }),
-					imp.canCapture() ? kit.button('ウィンドウから取り込む', 'u-btn' + (imp.hasImages(s * 3) ? '' : ' p'), () => imp.capture(s), { disabled: busy, 'data-capture': s }) : null) : null)
-			});
-			const outs = h('section', { class: 'outs' }), outList = h('div', {}), outToggles = h('div', { class: 'fx' });
-			outs.append(outList, outToggles);
-			const listVideo = kit.listVideo(listFrame, imp, shell, { actions: true, toggles: outToggles });
+			/* 右の画面の部品（作り直さずに出し入れする） */
+			const pSkill = h('div', { class: 'xpg' }), targetHost = h('div', {}), low = h('div', { class: 'xlow' });
+			pSkill.append(targetHost, low);
+			const targetView = UmaPc.exam.view.target(targetHost, model, shell);
+			const pLive = h('div', { class: 'xlive' }), liveHost = h('div', { class: 'xscr' }), liveText = h('div', { class: 'xtext' });
+			pLive.append(liveHost, liveText);
+			const listVideo = kit.listVideo(liveHost, imp, shell, { actions: true, toggles: h('div', {}) });
+			const pCenter = h('div', { class: 'xcenter' });
+			const pDone = h('div', { class: 'xdone' }), pPic = h('div', { class: 'xpic' }), pStars = h('div', { class: 'xstars' });
+			pDone.append(pPic, pStars);
+			const table = UmaPc.exam.view.table(pStars, model, imp, shell, () => view);
+			const pIdle = h('div', { class: 'xpg' });
+			stage.append(pSkill, pLive, pCenter, pDone, pIdle, solo.panel);
+			/* 登録の結果（持ち主の切り替え・取り消し・失敗の知らせ）は今の画面の部品を借りる */
+			const sent = h('div', { class: 'xsent' }), warnList = h('div', { class: 'xwarnl' });
+			warn.append(warnList, sent);
+			const oldSent = document.getElementById('deck-alpha-send-note');
+			if (oldSent) shell.borrow(oldSent, sent);
 
-			const dev = kit.devOutput(shell);
-			const howto = h('section', { class: 'howto' }), conf = h('section', {}), modes = h('section', {}), adv = h('section', { class: 'adv' });
-			/* 高さが足りないときは、撮り方は小窓に、高度な解析オプションは畳んで出す（fit が付ける class で切り替える） */
-			const howtoBtn = kit.button('撮り方 ?', 'u-btn s howto-btn', () => shell.openPop('撮り方', (box) => {
-				const copy = howto.cloneNode(true);
-				copy.classList.add('howto-pop');
-				copy.querySelector('h3').remove();
-				box.append(copy);
-			}));
-			const advBtn = kit.button('高度な解析オプション', 'u-btn adv-btn', () => { side.classList.toggle('adv-open'); render(); });
-			sideIn.append(outs, howtoBtn, howto, conf, modes, advBtn, adv);
-			const runBox = kit.runBox(side, imp, () => [imp.errorText(), imp.qualityText(), imp.hasResult() ? model.staleNote() : ''].filter(Boolean).join('　'), queue);
+			const urls = new Map();   // File → 小さい画の URL
+			const thumb = (f) => { if (!urls.has(f)) urls.set(f, URL.createObjectURL(f)); return urls.get(f); };
+			const again = () => setTimeout(render, 0);
 
-			const solo = UmaPc.exam.solo({ slots: soloSlots, frame: soloFrame, out: soloOut, side: sideIn, foot: side }, imp, shell);
-
-			/* ---- 結合画像の設定（読み取る画面・結果の画面・大きく開いた画の3か所で同じ物） ---- */
-			function stitchSettings() {
-				const show = model.stitchShow(), marks = model.marks(), factors = model.factors();
-				const any = factors.some((f) => (f.key === 'scenario' || f.key === 'gene') && f.on);
-				const eff = model.scope() === 'efficiency';
-				const cols = imp.cols();
-				return [
-					kit.seg([[3, '3列'], [2, '2列']], cols, (n) => { imp.setCols(n); render(); }, 'wide'),
-					h('div', { class: 'lr' }, h('span', {}, '入れる人'), kit.seg([[3, '3人'], [2, '親と祖1'], [1, '親だけ']], imp.personsEffective(), (n) => { imp.setPersons(n); render(); }, 'wide')),
-					kit.check('検出数カード', show.banner, (v) => model.setStitchShow('banner', v), { note: '検出数・sp70緑' }),
-					kit.check('シナリオ因子・遺伝子', show.scenario, (v) => model.setStitchShow('scenario', v), { note: '各列の該当状況', disabled: !any }),
-					kit.check(eff ? '蹄鉄（効率の区間）' : '印', marks, (v) => model.setMarks(v), { note: eff ? '' : '★●◆◇✕' }),
-					eff ? null : kit.check('└ 凡例', show.legend, (v) => model.setStitchShow('legend', v), { note: '印の見かた', disabled: !marks }),
-					cols === 2 || eff ? null : kit.check('集計条件', show.conditions, (v) => model.setStitchShow('conditions', v), { note: '追加／除外スキル・シナリオ因子・遺伝子一覧' }),
-					kit.check('対象外を薄くする', show.dim, (v) => model.setStitchShow('dim', v))
-				];
+			function offerUndo(text, undo) {
+				if (!undo) return;
+				slotsUndo.push(undo);
+				note = text;
+				undoNote = undo;
+				render();
 			}
-			const settingsKey = () => JSON.stringify([model.stitchShow(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on)]);
-
-			/* ---- 結果の画面 ---- */
-			const stale = h('div', { class: 'stalebar' });
-			const stitchHost = h('aside', { class: 'stitch' }), tbl = h('div', { class: 'tbl' });
-			res.append(stale, h('div', { class: 'res' }, stitchHost, tbl));
-			const stitch = kit.stitch(stitchHost, imp, shell, {
-				key: () => settingsKey() + JSON.stringify(model.deckSets()),
-				settings: stitchSettings,
-				// 大きく開いた画にも登録のボタンを置く。親セットが2つあれば、セットの名前を添えて2つ
-				extra: (large) => (large ? model.deckSets().map((s, i, all) => kit.button('Deck (αテスト)に登録する' + (all.length > 1 ? '（' + imp.setLabel(s.set) + '）' : ''), 'u-btn p lg', () => model.deckSend(s.set))) : null)
-			});
-			const table = UmaPc.exam.view.table(tbl, model, imp, shell);
-
-			/* 読み取りが終わったら結果の画面へ。画像結合までしたときは、結合画像を大きく開く */
-			const run = imp.run;
-			imp.run = async function (withStitch) {
-				await run(withStitch);
-				readKey = model.targetKey();
-				if (imp.hasResult() && !imp.errorText()) {
-					page = 'res';
-					render();
-					if (withStitch && imp.stitches().some((s) => s.src)) stitch.open();
-				} else render();
+			/** 次の取り込みの入れる先は、空いているセット。どちらも空いていなければ親A */
+			function nextTarget() { target = !setHasImages(0) ? 0 : !setHasImages(1) ? 1 : 0; }
+			function startImport(kind) {
+				note = '';
+				if (what !== 'list') { solo.start(kind); again(); return; }
+				view = lastCapture.set = target;
+				tab = 'pic';
+				if (kind === 'capture') imp.capture(target); else imp.pickVideo(target);
+				again();
+			}
+			function pickImages(k) {
+				const input = h('input', { type: 'file', accept: 'image/*', multiple: true });
+				input.onchange = () => { if (imp.add(k, input.files)) { note = ''; render(); } };
+				input.click();
+			}
+			const dropOn = (el, k) => {
+				el.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); });
+				el.addEventListener('drop', (e) => {
+					e.preventDefault(); e.stopPropagation();
+					const list = Array.from(e.dataTransfer.files).filter((f) => /^image\//.test(f.type));
+					if (what !== 'list') solo.drop(list); else if (imp.add(k, list)) render();
+				});
+				return el;
 			};
 
-			/* 順番待ちを読み終わったら結果の画面へ。「開始する」を押した回は、結合画像を大きく開く（自動で始めた回は開かない） */
-			queue.onDone((asked) => {
-				readKey = model.targetKey();
-				const made = imp.stitches().some((s) => s.src);
-				if (!imp.busy().video && !imp.errorText() && (imp.hasResult() || (made && !queue.ocr()))) {
-					page = 'res';
-					cam = null;
-					render();
-					if (asked && made) stitch.open();
-				} else render();
-			});
-			queue.onChange(() => render());
-
-			/* 出来上がりがどこに、どんな形で出るか。右の設定に合わせて変わる */
-			function schematic() {
-				const persons = imp.personsEffective(), cols = imp.cols(), show = model.stitchShow();
-				const factors = model.factors().some((f) => (f.key === 'scenario' || f.key === 'gene') && f.on);
-				const labels = imp.labels();
-				return h('div', { class: 'out2' }, h('b', {}, '結合画像はここに出ます'), h('div', { class: 'oimgs' }, [0, 1].map((s) =>
-					h('div', { class: 'oimg s' + 'AB'[s] }, h('em', {}, imp.setLabel(s) + ([0, 1, 2].some((r) => imp.hasImages(s * 3 + r)) ? '' : '（画像なし）')),
-						h('div', { class: 'ocols' }, Array.from({ length: persons }, (_, i) => h('div', {}, h('b', {}, labels[s * 3 + i]),
-							show.banner ? h('u', {}, '検出数') : null, show.scenario && factors ? h('u', {}, '因子') : null,
-							h('div', { class: cols === 3 ? 'otwo' : 'oone' }, h('p', { class: 'obars' + (imp.hasImages(s * 3 + i) ? ' on' : '') }, Array.from({ length: cols === 3 ? 24 : 14 }, () => h('i', {}))))))),
-						show.conditions && cols === 3 && model.scope() !== 'efficiency' ? h('s', {}, '集計条件') : null))));
-			}
-
-			/* 右の欄の「できた画像」。動画・取り込みでできた親セットの結合画像への操作を、ここに集める */
-			function outputs() {
-				const list = what === 'list' && video ? imp.videoOutputs() : [];
-				const key = JSON.stringify(list.map((x) => [x.set, x.src, x.comments.map((c) => c.label), x.refresh && [x.refresh.label, x.refresh.disabled], x.persons && x.persons.label]));
-				const again = (fn) => () => { fn(); setTimeout(render, 0); };
-				kit.keyed(outList, key, () => {
-					if (!list.length) return;
-					outList.append(h('h3', {}, 'できた画像'));
-					list.forEach((x) => outList.append(
-						h('div', { class: 'act' }, h('b', { title: imp.setLabel(x.set) }, imp.labels()[x.set * 3]),
-							x.download ? kit.button('PNGをダウンロード', 'u-btn p', x.download) : null,
-							x.zoom ? kit.button('拡大', 'u-btn', x.zoom) : null)));
-					const cm = [].concat.apply([], list.map((x) => x.comments));
-					if (cm.length) outList.append(h('p', { class: 'sub' }, 'コメントをコピー'),
-						h('div', { class: 'cm' }, cm.map((c) => kit.button(c.label.replace('のコメントをコピー', ''), 'u-btn s', c.click, { title: c.label }))));
-					list.forEach((x) => {
-						const set = list.length > 1 ? imp.setLabel(x.set) + '：' : '';
-						const row = [x.refresh ? kit.button(set + (x.refresh.label || '画像を更新'), 'u-btn s', again(x.refresh.click), { disabled: x.refresh.disabled }) : null,
-							x.persons ? kit.button(set + x.persons.label, 'u-btn s', again(x.persons.click)) : null].filter(Boolean);
-						if (row.length) outList.append(h('div', { class: 'more' }, row));
-					});
+			/* ---- 左の列の上：種類・入れる先・取り込み・静止画・開始 ---- */
+			function drawInputs() {
+				const b = imp.busy(), live = capturing(), soloBusy = solo.busy();
+				const importOff = (what === 'list' ? imp.importLocked() : soloBusy) || (what !== 'result' && !queue.ocr() && !queue.stitch());
+				const can = imp.canCapture();
+				const filled = what === 'list' ? setHasImages(target) : solo.hasInput(what);
+				/* 取り込みの2つを塗るのは「入れる先が空で、静止画を開いておらず、未登録の結果を見ていない」ときだけ */
+				const fill = !filled && !stillOpen && !live && !(what === 'list' && setRead(view) && !registered(view));
+				kit.keyed(oKind, JSON.stringify([what, target, live, b.video, soloBusy, queue.holds(0), queue.holds(1)]), () => {
+					oKind.append(kit.seg([['list', '因子一覧'], ['select', '因子選択'], ['result', '本育成結果']], what, (v) => openWhat(v), 'xkind'));
+					oKind.querySelectorAll('button').forEach((x) => { x.disabled = (live || b.video || soloBusy) && x.getAttribute('aria-pressed') !== 'true'; });
+					if (what === 'list') {
+						const seg = kit.seg([[0, imp.setLabel(0)], [1, imp.setLabel(1)]], live ? lastCapture.set : target, (v) => { target = v; note = ''; render(); }, 'wide');
+						if (live || b.video) seg.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+						oKind.append(h('div', { class: 'xlr' }, h('span', {}, '入れる先'), seg));
+					}
 				});
-				outs.hidden = what !== 'list' || !video;
-				return list.length > 0;
+				kit.keyed(oBig, JSON.stringify([what, live, importOff, can, fill]), () => {
+					const cls = 'xhuge' + (fill ? ' p' : '');
+					const winBtn = live ? kit.button('取り込みを止める', 'xhuge stop', () => { const s = document.getElementById('cap-stop'); if (s) s.click(); else solo.stopCapture(); again(); })
+						: can ? kit.button('', cls, () => startImport('capture'), { disabled: importOff, 'data-capture': what === 'list' ? 'list' : null, 'data-solo-capture': what === 'list' ? null : true }) : null;
+					if (winBtn && !live) { winBtn.innerHTML = UmaPc.icon('camera'); winBtn.append(h('span', {}, 'ウィンドウから', h('br'), '取り込む')); }
+					const movie = kit.button('', cls, () => startImport('video'), { disabled: importOff || live, 'data-video': what === 'list' ? 'list' : null, 'data-solo-video': what === 'list' ? null : true });
+					movie.innerHTML = UmaPc.icon('movie');
+					movie.append(h('span', {}, '動画を選ぶ'));
+					oBig.append.apply(oBig, [winBtn, movie].filter(Boolean));
+				});
+				drawStill(live);
+				drawRun(live);
+				/* 因子選択の取り込みは、エフェクトとカーソルを消す処理を通らないので出さない */
+				oToggles.hidden = stillOpen || what === 'select';
+				if (!oToggles.hidden) toggles();
 			}
 
-			/* 右の欄と画を、送らずに見える高さに収める */
-			function fit(hasOut) {
-				const fits = () => sideIn.scrollHeight <= sideIn.clientHeight + 1;
-				const low = !cam && hasOut && UmaPc.vh() < 700;
-				mini.hidden = !low;
-				if (low) {
-					const sum = model.summary();
-					miniText.textContent = '対象 ' + sum.skills + '種' + sum.extra;
-					miniBtn.textContent = targetOpen ? '対象スキルを閉じる' : '対象スキルを変える';
-				}
-				targetWrap.classList.toggle('folded', low && !targetOpen);
-				side.classList.remove('c1', 'c2', 'c3');
-				if (hasOut) side.classList.add('c1');
-				for (const c of ['c1', 'c2', 'c3']) { if (fits()) break; side.classList.add(c); }
-				listFrame.querySelectorAll('slot').forEach((sl) => sl.assignedElements().forEach((el) => el.querySelectorAll('.video-result img').forEach((img) => {
-					const top = UmaPc.rect(img).top;
-					img.style.maxHeight = hasOut && top > 0 ? Math.max(180, UmaPc.vh() - top - 48) + 'px' : '';   // 48 は画の下の余白の合計。小さくすると画面が下へはみ出す
-				})));
+			function drawStill(live) {
+				const names = what === 'list' ? [0, 1, 2].map((r) => imp.labels()[target * 3 + r]) : ['画像'];
+				const counts = what === 'list' ? [0, 1, 2].map((r) => imp.shownCount(target * 3 + r)) : [solo.count(what)];
+				const locked = what === 'list' ? imp.locked(target * 3) : solo.busy();
+				kit.keyed(oStill, JSON.stringify([what, target, stillOpen, live, counts, locked]), () => {
+					const head = kit.button('', 'xquiet', () => { stillOpen = !stillOpen; render(); }, { 'aria-expanded': String(stillOpen), disabled: live, 'data-still': true });
+					head.append(h('span', {}, '静止画を選ぶ'), h('span', {}, stillOpen ? '▴' : '▾'));
+					oStill.append(head);
+					if (!stillOpen || live) return;
+					oStill.append(h('div', { class: 'xrows' + (names.length === 1 ? ' one' : '') }, names.map((n, i) => {
+						const k = what === 'list' ? target * 3 + i : 0, cnt = counts[i];
+						const add = kit.button('', 'xa', () => (what === 'list' ? pickImages(k) : solo.pick()), { disabled: locked, 'aria-label': n + 'の画像を' + (cnt ? '追加' : '選ぶ'), 'data-slot': i });
+						add.append(h('b', {}, n), h('i', {}, cnt ? '＋追加' : '＋ 選ぶ'));
+						const cell = h('div', { class: 'xcell' + (cnt ? ' has' : '') }, add, cnt ? kit.button(cnt + '枚', 'xk', (e) => (what === 'list' ? kit.imagesPop(imp, shell, k, e.currentTarget, thumb, () => pickImages(k)) : solo.imagesPop(e.currentTarget)), { disabled: locked, 'aria-label': n + 'の画像を見る・1枚ずつ外す' }) : null);
+						return dropOn(cell, k);
+					})));
+				});
 			}
+
+			function drawRun(live) {
+				if (what === 'result') {
+					const a = solo.buildState();
+					kit.keyed(oRun, JSON.stringify(['result', a]), () => { if (a) oRun.append(kit.button(a.text, 'go' + (a.off ? '' : ' on'), () => { solo.build(); tab = 'pic'; again(); }, { disabled: a.off, 'data-run': 'solo' })); });
+					return;
+				}
+				const on = queue.running() || queue.waiting(), startable = what === 'list' && queue.startable().length > 0;
+				/* 開始のボタンは、読んでいない画像・対象スキルの変更・途中でやめた物があるときと、静止画を開いているときだけ */
+				const stale = what === 'list' && !!(model.staleNote() || (readKey && readKey !== model.targetKey()));
+				const unreadSet = what === 'list' && (queue.ocr() ? queue.unread().length > 0 : [0, 1].some((s) => setHasImages(s) && !queue.holds(s) && !picOf(s)));
+				/* 読んでいる間は、順番待ちに足せる物があるときだけ */
+				const go = what === 'list' && !live && (on ? startable : stillOpen || stale || unreadSet);
+				kit.keyed(oRun, JSON.stringify([what, queue.ocr(), queue.stitch(), on, go, startable]), () => {
+					const set = (k, v) => { queue.setOption(k, v); if (what === 'select' && window.UmaFactorSelectPanel) window.UmaFactorSelectPanel.sync(); render(); };
+					const cks = h('span', { class: 'xtwo' }, kit.check('OCR処理', queue.ocr(), (v) => set('ocr', v)), kit.check('画像結合', queue.stitch(), (v) => set('stitch', v)));
+					oRun.append(h('div', { class: 'xgo' }, cks,
+						on ? kit.button('やめる', 'u-btn s', () => queue.stop(), { 'data-run': 'stop' }) : null,
+						go ? kit.button('開始する', 'go' + (startable ? ' on' : ''), () => { tab = 'pic'; queue.start(); }, { disabled: !startable, 'data-run': 'start' }) : null));
+				});
+			}
+
+			function openWhat(v) {
+				what = v;
+				note = '';
+				imp.openTab(what);
+				if (what !== 'list') tab = 'pic';
+				else tab = setHasImages(view) ? 'pic' : 'skill';
+				render();
+			}
+
+			/* ---- 左の列の中：できた物への操作 ---- */
+			function paste() {
+				shell.openPop('スプレッドシート貼り付け用データ', (box) => {
+					const ta = h('textarea', { class: 'u-input ta', readonly: true });
+					ta.value = model.pasteData();
+					box.append(ta, h('div', { class: 'r' }, kit.button('コピー', 'u-btn p', () => model.copyStars())));
+				});
+			}
+			function deckSend(s) {
+				model.deckSend(s);
+				const other = 1 - s;
+				if (setRead(other) && !registered(other)) { view = other; jump = 'pic'; }
+				again();
+			}
+			function drawOutputs() {
+				const so = what === 'list' ? null : solo.outputs();
+				if (so) {
+					secOut.hidden = false;
+					name.sync(!!so.png);
+					oDeck.textContent = ''; oDeck.umaKey = null;
+					shareNote.textContent = ''; shareNote.umaKey = null;
+					oCopy.textContent = ''; oCopy.umaKey = null;
+					kit.keyed(oFile, JSON.stringify(['solo', what, so.png && so.png.off, so.color && [so.color.text, so.color.off], so.clear.text, so.clear.off]), () => {
+						if (so.png || so.color) oFile.append(h('div', { class: 'xpair' }, so.png ? kit.button('PNGをダウンロード', 'u-btn', () => solo.outputs().png.click(), { disabled: so.png.off, 'data-png': true }) : null,
+							so.color ? kit.button(so.color.text, 'u-btn', () => solo.outputs().color.click(), { disabled: so.color.off }) : null));
+						oFile.append(kit.button(so.clear.text, 'u-btn s', () => solo.outputs().clear.click(), { disabled: so.clear.off, 'data-solo-clear': true }));
+					});
+					return;
+				}
+				const done = what === 'list' && !capturing() && (setRead(view) || !!picOf(view));
+				secOut.hidden = !done;
+				if (!done) { name.sync(false); shareNote.textContent = ''; shareNote.umaKey = null; return; }
+				const pic = picOf(view), read = setRead(view), reg = registered(view), outs = model.outputs(), six = [0, 1].every(setRead);
+				const share = pic && UmaPc.imp.shareParts && pic.id ? UmaPc.imp.shareParts(pic.id, kit) : {};
+				const shareKey = pic && UmaPc.imp.shareState && pic.id ? UmaPc.imp.shareState(pic.id) : null;
+				kit.keyed(oDeck, JSON.stringify([view, read, reg]), () => {
+					if (read) oDeck.append(kit.button(reg ? '✓ Deck に登録しました' : 'Deck (αテスト)に登録する', 'xdeck' + (reg ? '' : ' p'), () => deckSend(view), { disabled: reg, 'data-deck': view }));
+				});
+				kit.keyed(oFile, JSON.stringify([view, !!pic, pic && !!pic.download, pic && !!pic.zoom, shareKey]), () => {
+					if (!pic) return;
+					oFile.append(h('div', { class: 'xpair' }, pic.download ? kit.button('PNGをダウンロード', 'u-btn', () => { const p = picOf(view); if (p && p.download) p.download(); }, { 'data-png': true }) : null,
+						pic.zoom ? kit.button('拡大', 'u-btn', () => { const p = picOf(view); if (p && p.zoom) p.zoom(); }) : null));
+					if (share.button) oFile.append(share.button);
+				});
+				name.sync(!!pic);
+				kit.keyed(shareNote, JSON.stringify(shareKey && shareKey.note), () => { if (share.note) shareNote.append(share.note); });
+				kit.keyed(oCopy, JSON.stringify([view, read, outs, six, pic && pic.comments.map((c) => c.label), imp.videoOutputs().length]), () => {
+					if (read) {
+						oCopy.append(h('div', { class: 'xpair eq' }, kit.button('★の数をコピー', 'u-btn', () => model.copyStars()), kit.button('貼り付けデータ', 'u-btn', paste)));
+						if (model.melop() || model.score()) {
+							oCopy.append(h('div', { class: 'xex' },
+								model.melop() ? [0, 1].map((s) => kit.button('めろっぷ ' + imp.labels()[s * 3], 'u-btn ' + (s ? 'mB' : 'mA'), () => model.copyMelop(s), { disabled: !(s ? outs.melopB : outs.melopA), title: 'めろっぷ！のシートに貼る' + imp.setLabel(s) + 'のデータをコピー' })) : null,
+								model.score() ? kit.button('スコア計算機', 'u-btn', () => model.copyScore(), { disabled: !outs.score, title: 'スコア計算機に貼るデータをコピー' }) : null));
+							const msg = [outs.melopNote, outs.scoreNote].filter(Boolean).join('　');
+							if (msg) oCopy.append(h('p', { class: 'xnote' }, msg));
+						}
+					}
+					const comments = pic ? pic.comments : [];
+					if (comments.length) oCopy.append(h('div', { class: 'xcm' }, h('span', {}, 'コメントをコピー'),
+						comments.map((c, i) => kit.button(c.label.replace('のコメントをコピー', ''), 'u-btn s', () => { const p = picOf(view); if (p && p.comments[i]) p.comments[i].click(); }, { title: c.label }))));
+				});
+			}
+
+			/* ---- 左の列の下：いつも出す設定 ---- */
+			const eff = () => model.scope() === 'efficiency';
+			function listSettings() {
+				const show = model.stitchShow(), marks = model.marks(), cols = imp.cols();
+				const any = model.factors().some((f) => (f.key === 'scenario' || f.key === 'gene') && f.on);
+				const people = [0, 1, 2].filter((r) => imp.hasImages(view * 3 + r));
+				const can = (n) => !people.length || people.length >= n;
+				const persons = imp.personsEffective();
+				const ck = (label, on, set, key, title, dis) => { const el = kit.check(label, on, set, { disabled: dis }); el.dataset.k = key; if (title) el.title = title; return el; };
+				const colSeg = kit.seg([[3, '3列'], [2, '2列']], cols, (n) => { imp.setCols(n); render(); }, 'wide');
+				colSeg.dataset.k = 'cols';
+				const who = kit.seg([[3, '3人'], [2, '親と祖1'], [1, '親だけ']], persons, (n) => { imp.setPersons(n); render(); }, 'wide');
+				who.dataset.k = 'who';
+				who.querySelectorAll('button').forEach((x, i) => { x.disabled = !can([3, 2, 1][i]); });
+				return [colSeg, h('div', { class: 'xlr' }, h('span', {}, '入れる人'), who),
+					h('div', { class: 'xg2' },
+						ck('検出数カード', show.banner, (v) => model.setStitchShow('banner', v), 'card', '検出数・sp70緑'),
+						eff() ? null : ck('集計条件', show.conditions, (v) => model.setStitchShow('conditions', v), 'cond', '追加／除外スキル・シナリオ因子・遺伝子一覧', cols === 2),
+						ck(eff() ? h('span', {}, '蹄鉄（効率の区間）', [0, 1, 2, 3].map((t) => h('img', { class: 'xshoe', alt: '', src: model.tierIcon(t) }))) : '印', marks, (v) => model.setMarks(v), 'mark', eff() ? '効率の区間' : '★●◆◇✕'),
+						eff() ? null : ck('凡例', show.legend, (v) => model.setStitchShow('legend', v), 'leg', '印の見かた', !marks),
+						ck('対象外を薄くする', show.dim, (v) => model.setStitchShow('dim', v), 'dim'),
+						ck('シナリオ因子・遺伝子', show.scenario, (v) => model.setStitchShow('scenario', v), 'fac', '各列の該当状況', !any))];
+			}
+			const settingsKey = () => JSON.stringify([model.stitchShow(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on), [0, 1, 2].map((r) => imp.hasImages(view * 3 + r))]);
+
+			function drawConf() {
+				const state = what === 'list' && imp.stitches().some((x) => x.src) ? imp.stitchState() : 'none';
+				const why = state === 'stale' ? imp.staleReason() : '';
+				const vo = what === 'list' && state === 'none' ? videoOf(view) : null;
+				const refresh = vo && vo.refresh ? vo.refresh : null;
+				kit.keyed(oConfHead, JSON.stringify([what, state, why, refresh && [refresh.label, refresh.disabled], capturing()]), () => {
+					oConfHead.append(h('div', { class: 'xhd' }, h('b', {}, '結合画像の設定'),
+						state !== 'none' ? kit.button('画像を更新', 'u-btn s' + (state === 'ready' ? ' p' : ''), () => (why ? shell.toast(why) : imp.refreshStitch()), why ? { 'aria-disabled': 'true', title: why, 'data-refresh': true } : { disabled: state !== 'ready' || capturing(), 'data-refresh': true }) : null,
+						refresh ? kit.button(refresh.label || '画像を更新', 'u-btn s', () => { refresh.click(); again(); }, { disabled: refresh.disabled, 'data-refresh': true }) : null));
+				});
+				if (what === 'list') kit.keyed(oConf, what + settingsKey(), () => oConf.append.apply(oConf, listSettings().filter(Boolean)));
+				else solo.settings(oConf, what);
+				kit.keyed(oExt, JSON.stringify([what, model.melop(), model.score()]), () => {
+					if (what === 'list') oExt.append(h('div', { class: 'xlr xext', title: '★の数を貼り付けるボタンが出ます' }, h('span', {}, '拡張'),
+						kit.check('めろっぷ！', model.melop(), (v) => model.setMelop(v)), kit.check('スコア計算機', model.score(), (v) => model.setScore(v))));
+				});
+				adv.open = advOpen;
+				kit.keyed(advChecks, JSON.stringify([what, model.option('opt-devlog'), model.option('opt-preview')]), () => advChecks.append.apply(advChecks, [
+					kit.check('開発用ログ出力', model.option('opt-devlog'), (v) => model.setOption('opt-devlog', v)),
+					what === 'list' ? kit.check('切り出し画像のプレビュー', model.option('opt-preview'), (v) => model.setOption('opt-preview', v)) : null].filter(Boolean)));
+				dev.sync(true);
+				const showHow = tab !== 'skill';
+				kit.keyed(oFoot, String(showHow), () => {
+					if (showHow) oFoot.append(kit.button('撮り方 ?', 'u-btn s', () => shell.openPop('撮り方', (box) => box.append(howtoBody()))));
+				});
+			}
+
+			/* ---- 撮り方と仕上がりの形 ---- */
+			function howtoBody() {
+				const video = !stillOpen, body = h('div', { class: 'xhow' });
+				body.append.apply(body, howto_.lines(what, video).map((t) => h('p', {}, t)));
+				if (video && imp.canCapture()) body.append(h('p', {}, howto_.capture(what)));
+				const pic = howto_.pic(what);
+				if (pic) body.append(pic);
+				return body;
+			}
+			function wireOptions() {
+				if (what !== 'list') return solo.wireOptions(what);
+				const show = model.stitchShow(), persons = imp.personsEffective(), labels = imp.labels();
+				const s = tab === 'skill' ? target : view;
+				const people = [0, 1, 2].filter((r) => imp.hasImages(s * 3 + r));
+				const list = [0, 1, 2].slice(0, persons).filter((r) => !people.length || imp.hasImages(s * 3 + r));
+				return {
+					what: 'list', names: [0, 1, 2].map((r) => labels[s * 3 + r]), show: list.length ? list : [0],
+					cols2: imp.cols() === 2, card: show.banner, cond: show.conditions && imp.cols() === 3 && !eff(), mark: model.marks(), eff: eff(),
+					leg: show.legend && model.marks() && !eff(), dim: show.dim,
+					fac: show.scenario && model.factors().some((f) => (f.key === 'scenario' || f.key === 'gene') && f.on)
+				};
+			}
+			const wireNode = () => { const box = h('div', { class: 'xwire' }); box.innerHTML = UmaPc.imp.wire(wireOptions()); return box; };
+			function lowSection() {
+				return [h('div', {}, h('h2', {}, '仕上がりの形'), wireNode()), h('div', {}, h('h2', {}, '撮り方'), howtoBody())];
+			}
+
+			/* ---- 右の画面 ---- */
+			const statusOf = (s) => {
+				if (capturing() && lastCapture.set === s) return '撮影中';
+				if (queue.holds(s)) {
+					if (queue.paused()) return '一時停止';
+					const b = imp.busy();
+					return queue.running() && !queue.waiting() ? '読み取り中 ' + b.pct + '%' : '読み取り中';
+				}
+				if (registered(s)) return '✓ 登録済み';
+				if (setRead(s) || picOf(s)) return s === view ? '' : 'できました';
+				return 'まだ読んでいません';
+			};
+			const present = (s) => setHasImages(s) || queue.holds(s) || (capturing() && lastCapture.set === s) || !!picOf(s);
+			function clearSet(s) {
+				const undo = imp.clearSet(s);
+				if (!undo) return;
+				target = s;
+				offerUndo(imp.setLabel(s) + 'の画像をリセットしました', undo);
+			}
+			function drawStrip() {
+				const sets = what === 'list' && tab !== 'skill' ? [0, 1].filter(present) : [];
+				const vo = what === 'list' ? videoOf(view) : null;
+				const more = vo && vo.persons ? vo.persons : null;
+				const states = sets.map(statusOf);
+				kit.keyed(strip, JSON.stringify([what, tab, view, sets, states, note, !!undoNote, more && more.label]), () => {
+					sets.forEach((s, i) => strip.append(h('div', { class: 'xset s' + 'AB'[s] + (s === view ? ' on' : '') },
+						kit.button('', 'v', () => { view = s; render(); }, { 'data-view': s, 'aria-pressed': String(s === view) }),
+						kit.button('×', 'x', () => clearSet(s), { 'aria-label': imp.setLabel(s) + 'の画像をリセット', disabled: imp.locked(s * 3) }))));
+					Array.from(strip.querySelectorAll('.v')).forEach((b, i) => b.append(h('span', {}, imp.setLabel(sets[i])), h('em', { class: states[i] === 'できました' ? 'new' : '' }, states[i])));
+					if (note) strip.append(h('span', { class: 'xmsg', role: 'status' }, note, undoNote ? kit.button('元に戻す', 'u-btn s', () => {
+						const u = slotsUndo.pop();
+						if (u) u();
+						note = '元に戻しました';
+						undoNote = null;
+						render();
+					}) : null));
+					if (more) strip.append(h('span', { class: 'sp' }), kit.button(more.label, 'u-btn s', () => { const v = videoOf(view); if (v && v.persons) v.persons.click(); again(); }));
+				});
+				strip.hidden = !sets.length && !note;
+			}
+
+			function drawWarn() {
+				const list = [];
+				if (what === 'list') {
+					const err = imp.errorText(), quality = imp.qualityText();
+					if (err) list.push(err);
+					if (quality) list.push(quality);
+					imp.stitches().filter((x) => x.error).forEach((x) => list.push(x.error));
+					const s = model.staleNote() || (readKey && readKey !== model.targetKey() && imp.hasResult() ? '対象スキルを変えました。もう一度OCRをすると反映されます。' : '');
+					if (s && tab !== 'skill') list.push(s);
+					const p = stitchOf(view);
+					if (p && tab !== 'skill') p.warnings.forEach((w) => list.push(w));
+				}
+				kit.keyed(warnList, JSON.stringify(list), () => list.forEach((t) => warnList.append(h('div', { class: 'wn', role: 'alert' }, t))));
+				sent.hidden = what !== 'list' || tab === 'skill' || !(oldSent && oldSent.querySelector('.dads-band, .dads-fail'));
+				warn.hidden = !list.length && sent.hidden;
+			}
+
+			function show(el) {
+				[pSkill, pLive, pCenter, pDone, pIdle, solo.panel].forEach((x) => { x.hidden = x !== el; });
+			}
+			function drawStage() {
+				const b = imp.busy();
+				/* 取り込みの映像と進み具合は、今の画面の部品を借りる（出し入れは今の画面がする） */
+				const inVideo = what === 'list' && tab !== 'skill' && (b.video || capturing() || !!document.querySelector('#video-error:not(.hidden)'));
+				listVideo(inVideo);
+				if (tab === 'skill' && what !== 'result') {
+					show(pSkill);
+					solo.sync('list');
+					targetView();
+					kit.keyed(low, JSON.stringify([what, stillOpen, wireOptions(), imp.canCapture()]), () => low.append.apply(low, lowSection()));
+					return;
+				}
+				if (what !== 'list') {
+					show(solo.panel);
+					solo.sync(what, lowSection);
+					const pic = wrapPic();
+					if (pic) pic.style.setProperty('--pc-pic-h', Math.max(160, stage.clientHeight - 16 - (solo.stars.hidden ? 0 : 36)) + 'px');
+					solo.stars.style.minHeight = solo.stars.hidden ? '' : stage.clientHeight + 'px';
+					return;
+				}
+				solo.sync('list');
+				if (inVideo) {
+					show(pLive);
+					kit.keyed(liveText, JSON.stringify([lastCapture.set, capturing(), wireOptions()]), () => liveText.append(
+						h('b', {}, imp.setLabel(lastCapture.set) + (capturing() ? 'を撮影中' : 'を取り込み中')),
+						h('ul', {}, howto_.lines('list', true).map((t) => h('li', {}, t))), wireNode()));
+					return;
+				}
+				const done = setRead(view) || !!picOf(view);
+				if (queue.holds(view) && !done) {
+					show(pCenter);
+					const pct = queue.running() && !b.video ? b.pct : 0;
+					kit.keyed(pCenter, JSON.stringify([view, queue.running(), queue.paused(), wireOptions()]), () => pCenter.append(
+						h('b', {}, imp.setLabel(view) + (queue.paused() ? 'の読み取りは一時停止中' : queue.running() ? 'を読み取り中' : 'は順番待ち')),
+						h('span', { class: 'pct' }), h('div', { class: 'm', role: 'progressbar' }, h('u', {})),
+						kit.button('やめる', 'u-btn', () => queue.stop(), { 'data-run': 'stop' }), wireNode()));
+					pCenter.querySelector('.pct').textContent = pct + '%';
+					pCenter.querySelector('u').style.width = pct + '%';
+					return;
+				}
+				if (!done) {
+					if (setHasImages(view)) {
+						show(pCenter);
+						kit.keyed(pCenter, JSON.stringify(['ready', view, wireOptions()]), () => pCenter.append(h('b', {}, imp.setLabel(view) + '：まだ読んでいません'), wireNode()));
+						return;
+					}
+					show(pIdle);
+					kit.keyed(pIdle, JSON.stringify([stillOpen, wireOptions(), imp.canCapture()]), () => pIdle.append(h('div', { class: 'xlow' }, lowSection())));
+					return;
+				}
+				show(pDone);
+				const pic = picOf(view), zero = setRead(view);
+				kit.keyed(pPic, JSON.stringify([view, pic && pic.src]), () => {
+					if (!pic) return;
+					const img = h('img', { alt: '結合画像（' + imp.setLabel(view) + '）', src: pic.src, onload: fitPic });
+					pPic.append(img);
+				});
+				pPic.hidden = !pic;
+				pStars.hidden = !zero;
+				if (zero) table();
+				fitPic();
+			}
+			const wrapPic = () => document.getElementById(what === 'result' ? 'skillres-wrap' : 'fsel-wrap');
+			/** 結合画像は、幅いっぱいと、下の★の見出し（36px）が見える高さの小さい方 */
+			function fitPic() {
+				const img = pPic.querySelector('img');
+				if (!img || !img.naturalWidth || pDone.hidden) return;
+				const peek = pStars.hidden ? 0 : 36;
+				const w = Math.min(stage.clientWidth - 28, (stage.clientHeight - 16 - peek) * img.naturalWidth / img.naturalHeight);
+				img.style.width = Math.max(120, Math.floor(w)) + 'px';
+				pStars.style.minHeight = pStars.hidden ? '' : stage.clientHeight + 'px';
+			}
+
+			/* ---- 上の見出し ---- */
+			function drawTabs() {
+				const done = what === 'list' ? setRead(view) || !!picOf(view) : solo.made(what);
+				const stars = what === 'list' ? setRead(view) : what === 'select' && solo.hasStars();
+				const items = [];
+				if (what !== 'result') items.push(['skill', '対象スキル', false]);
+				items.push(['pic', '結合画像', false]);
+				if (what !== 'result') items.push(['star', '★の数', !stars]);
+				kit.keyed(tabs, JSON.stringify([what, tab, done, stars]), () => items.forEach((t) => tabs.append(kit.button(t[1], 'xtab' + (tab === t[0] ? ' on' : ''), () => {
+					tab = t[0];
+					jump = t[0];
+					render();
+				}, { disabled: t[2], 'data-tab': t[0], 'aria-pressed': String(tab === t[0]) }))));
+			}
+			/* 送った位置に合わせて、上の見出しを点ける */
+			stage.addEventListener('scroll', () => {
+				if (tab === 'skill' || (what === 'list' ? pStars.hidden || pPic.hidden || pDone.hidden : solo.panel.hidden)) return;
+				const at = what === 'list' ? pStars : solo.stars;
+				if (at.hidden) return;
+				const next = at.offsetTop && stage.scrollTop > at.offsetTop - stage.clientHeight * 0.45 ? 'star' : 'pic';
+				if (next !== tab) { tab = next; drawTabs(); }
+			});
+
+			/* ---- 仕上がりの形の小さな図（できた後は、設定に触れている間と「画像を更新」を押すまで） ---- */
+			function drawWf() {
+				const dirty = what === 'list' && tab !== 'skill' && imp.stitches().some((x) => x.src) && imp.stitchState() === 'ready';
+				const showIt = what === 'list' && tab !== 'skill' && setRead(view) && !capturing() && (overConf || dirty);
+				wfPop.hidden = !showIt;
+				if (showIt) {
+					kit.keyed(wfPop, JSON.stringify([wireOptions(), dirty]), () => wfPop.append.apply(wfPop, [h('b', {}, '仕上がりの形'), wireNode(), dirty ? h('span', {}, '「画像を更新」でこの形に') : null].filter(Boolean)));
+				}
+				UmaPc.imp.wireHot(main, hot);
+			}
+			['mouseover', 'focusin'].forEach((n) => conf.addEventListener(n, (e) => {
+				const el = e.target.closest('[data-k]');
+				overConf = true;
+				hot = el ? el.dataset.k : '';
+				drawWf();
+			}));
+			conf.addEventListener('mouseleave', () => { overConf = false; hot = ''; drawWf(); });
+			conf.addEventListener('focusout', (e) => { if (!conf.contains(e.relatedTarget)) { overConf = false; hot = ''; drawWf(); } });
 
 			render = function () {
-				const has = imp.hasResult() || imp.stitches().some((s) => s.src);   // 画像結合だけのときは、結果は無くても画がある
-				if (!has) { page = 'in'; stitch.close(); }
-				kit.keyed(steps, page + has, () => steps.append(
-					kit.button('読み取る', 'st' + (page === 'in' ? ' on' : ''), () => { page = 'in'; cam = null; stitch.close(); render(); }),
-					kit.button('結果', 'st' + (page === 'res' ? ' on' : ''), () => { page = 'res'; cam = null; render(); }, { disabled: !has })));
-				undoBtn.disabled = !(slots.hasUndo() || model.canUndo()) || imp.busy().busy;
-				input.hidden = page !== 'in';
-				res.hidden = page !== 'res';
-
-				const b = imp.busy();
-				input.classList.toggle('busy', b.busy && !b.video);
-				target();
-				targetWrap.hidden = what !== 'list' || !!cam;
-				drawRail();
-				kit.keyed(pickHead, what + video + !!cam, () => pickHead.append(...[cam ? null : h('i', {}, what === 'list' ? '2' : '1'), (video ? '動画' : '画像') + 'を選ぶ'].filter(Boolean)));   // 専用の画面には①が無いので、丸数字を付けない
-				/* 取り込みの途中は、何を読むかと静止画・動画を変えられない（今の画面と同じ） */
-				const soloBusy = [window.UmaSkillResult, window.UmaFactorSelectPanel].some((a) => a && a.busy());
-				kit.keyed(pick, JSON.stringify([what, video, b.busy, soloBusy]), () => pick.append(
-					h('div', { class: 'whats' }, [['list', '因子一覧', 'big'], ['result', '本育成結果', 'small'], ['select', '因子選択', 'small']].map((w) =>
-						kit.button(w[1], w[2] + (what === w[0] ? ' on' : ''), () => { what = w[0]; imp.openTab(what); render(); }, { 'aria-pressed': String(what === w[0]), disabled: (b.video || soloBusy) && what !== w[0] }))),
-					h('span', { class: 'vr' }),
-					kit.seg([[false, '静止画'], [true, '動画']], video, setVideo)));
-
-				slotHost.hidden = what !== 'list';
-				slots.update();
-				const parts = listVideo(what === 'list' && video && page === 'in');
-				solo(page === 'in' ? what : 'list', video);
-				frames.hidden = true;
-				schema.hidden = what !== 'list' || parts.result;
-				soloOut.hidden = what === 'list';
-				soloFrame.hidden = what === 'list' || !video;
-				listFrame.hidden = what !== 'list' || !video;
-				below.classList.toggle('full', parts.result);
-				kit.keyed(schema, JSON.stringify([what, video, settingsKey(), [0, 1, 2, 3, 4, 5].map((k) => imp.hasImages(k))]), () => { if (what === 'list') schema.append(schematic()); });
-				kit.keyed(howto, what + video + imp.canCapture(), () => howto.append.apply(howto, [h('h3', {}, '撮り方')].concat(howto_.lines(what, video).map((t) => h('p', {}, t)),
-					video && imp.canCapture() ? [h('p', { class: 'capline' }, h('b', {}, 'ウィンドウから取り込む'), '　' + howto_.capture(what))] : [], [howto_.pic(what)].filter(Boolean))));
-				conf.hidden = modes.hidden = adv.hidden = what !== 'list';
-				kit.keyed(conf, settingsKey(), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' }, stitchSettings())));
-				kit.keyed(modes, JSON.stringify([model.melop(), model.score()]), () => modes.append(h('h3', {}, '拡張モード'),
-					kit.check('めろっぷ！【LTC】専用拡張モード', model.melop(), (v) => model.setMelop(v)), h('p', { class: 'sub' }, '因子管理シートへ★数を貼り付けるボタンが出ます。'),
-					kit.check('因子スコア計算機用拡張モード', model.score(), (v) => model.setScore(v)), h('p', { class: 'sub' }, '因子スコア計算機へ因子と★数を貼り付けるボタンが出ます。')));
-				kit.keyed(adv, JSON.stringify([model.option('opt-devlog'), model.option('opt-preview')]), () => adv.append(h('h3', {}, '高度な解析オプション'),
-					kit.check('開発用ログ出力', model.option('opt-devlog'), (v) => model.setOption('opt-devlog', v)),
-					kit.check('切り出し画像のプレビュー', model.option('opt-preview'), (v) => model.setOption('opt-preview', v))));
-				if (!adv.contains(dev.node)) adv.append(dev.node);
-				dev.sync(what === 'list');
-				runBox();
-				side.querySelector('.run').hidden = what !== 'list';
-
-				if (has) {
-					const why = model.staleNote() || (readKey && readKey !== model.targetKey() ? '対象スキルを変えました。もう一度OCRをすると反映されます。' : '');
-					kit.keyed(stale, why, () => { if (why) stale.append(h('span', {}, why), kit.button('読み取る画面へ', 'u-btn p', () => { page = 'in'; stitch.close(); render(); })); });
-					stale.hidden = !why;
-				}
-				const hasOut = outputs();
-				if (page === 'res') { stitch.update(); table(); }
-				else {
-					main.classList.toggle('has-out', hasOut);
-					fit(hasOut);
+				if (what === 'result' && tab !== 'pic') tab = 'pic';
+				drawTabs();
+				undoBtn.disabled = !(slotsUndo.length || model.canUndo()) || imp.busy().busy;
+				drawInputs();
+				drawStrip();
+				drawWarn();
+				drawStage();
+				drawOutputs();
+				drawConf();
+				drawWf();
+				ops.classList.remove('tight');
+				if (ops.scrollHeight > ops.clientHeight + 1) ops.classList.add('tight');
+				if (jump) {
+					const el = jump === 'star' ? (what === 'list' ? pStars : solo.stars) : null;
+					if (jump !== 'skill') stage.scrollTo({ top: el && el.offsetTop ? el.offsetTop : 0 });
+					else stage.scrollTo({ top: 0 });
+					jump = '';
 				}
 			};
 
-			/* 枠の左の列の「静止画」「動画」が呼ぶ。同じボタンをもう一度押すと「読み取る」に戻る */
-			UmaPc.captureOpen = (mode) => {
-				const v = mode === 'video';
-				if (cam && video === v && page === 'in') { cam = null; render(); return true; }
-				if (v !== video && imp.importLocked()) return false;
-				cam = mode;
-				page = 'in';
-				stitch.close();
-				if (v !== video) { video = v; imp.setMode(v ? 'video' : 'shot'); }
+			/* 順番待ちを読み終わったら結果の画面へ。大きく開く小窓は出さず、画面の中に結合画像を出す */
+			queue.onDone(() => {
+				readKey = model.targetKey();
+				if (what === 'list' && !imp.busy().video && (imp.hasResult() || imp.stitches().some((x) => x.src))) {
+					if (!(setRead(view) && !registered(view))) view = setRead(view) ? 1 - view : view;
+					if (!setRead(view) && !picOf(view)) view = 1 - view;
+					tab = 'pic';
+					jump = 'pic';
+					nextTarget();
+				}
 				render();
-				return true;
-			};
-			/* 左の列の「静止画」「動画」は枠が持つ（captureRail。無い枠では何もしない）。専用の画面が出ている間だけ点ける（結果の画面では消す） */
-			let railKey = null;
-			function drawRail() {
-				const key = cam && page === 'in' ? (video ? 'video' : 'still') : '';
-				if (!shell.captureRail || key === railKey) return;
-				railKey = key;
-				shell.captureRail(async (id) => { await shell.go('exam'); UmaPc.captureOpen(id === 'video' ? 'video' : 'shot'); }, (id) => ({ on: key === id }));
-			}
+			});
+			queue.onChange(() => render());
 			imp.onChange(render);
-			shell.root.addEventListener('click', (e) => { if (cam && e.target.closest('a[aria-current]')) { cam = null; render(); } });
+			if (UmaPc.imp.watchShare) UmaPc.imp.watchShare(() => render());
 			let resizeTimer = 0;
 			window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
+			/* 開き直したとき、結果が残っていれば結果の画面から */
+			if (imp.hasResult() || imp.stitches().some((x) => x.src)) { view = setRead(0) || picOf(0) ? 0 : 1; tab = 'pic'; readKey = model.targetKey(); }
+			nextTarget();
 			render();
 		},
 		refresh() { if (render) render(); }

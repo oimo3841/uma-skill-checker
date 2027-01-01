@@ -176,6 +176,8 @@
 			waiting: () => pending.size > 0,
 			paused: () => (!!cur || pending.size > 0) && held(),
 			holds: holds,
+			/** 画像があって、まだ読んでいない（画像や対象スキルを変えた）親セット */
+			unread: () => unread().filter((s) => !holds(s)),
 			/** 「開始する」で読む親セット。まだ読んでいないものが先。順番待ちが無ければ、画像のある全部（読み直し） */
 			startable: function () {
 				if ((!opt('ocr') && !opt('stitch')) || g('videoBusy')) return [];

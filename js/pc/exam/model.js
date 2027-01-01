@@ -78,10 +78,20 @@
 				const other = g('resultRaceRows')(indexes, g('OTHER_FACTORS'), g('otherFactorsOn')).map((r) => ({ name: r.name, vals: r.vals, group: 'other', kind: '' }));
 				return race.concat(skills, other);
 			},
+			/** 因子選択の列ごとの★と数。まだ読んでいなければ null */
+			selectRead: () => g('factorSelectRead'),
+			/** 因子選択の表の行。columns は列（選択肢）の番号 */
+			selectRows: function (columns) {
+				const read = g('factorSelectRead');
+				const of = (key, name) => columns.map((k) => { const m = read.options[k] && read.options[k][key]; return m && m.has(name) ? m.get(name) : undefined; });
+				const extra = (names, group) => names.map((name) => ({ name: name, vals: of('races', name), group: group, kind: '' })).filter((r) => r.vals.some((v) => v !== undefined));
+				const skills = read.list.map((name) => ({ name: name, vals: of('stars', name), group: 'skill', kind: g('skillMarkKind')(name) }));
+				return extra(g('RACE_FACTORS'), 'race').concat(skills, extra(g('OTHER_FACTORS'), 'other'));
+			},
 			/** 「該当 N／全 M 種」を el に出す。数え方は今の画面と同じ（レース因子・その他因子は別に数える）。全文はカーソルを当てたときに出す */
-			count: function (el, indexes, shownRows, state) {
+			count: function (el, indexes, shownRows, state, rowsOf) {
 				const n = (g) => shownRows.filter((r) => r.group === g).length;
-				const all = model.rows(indexes).filter((r) => r.group === 'skill').length;
+				const all = (rowsOf || model.rows)(indexes).filter((r) => r.group === 'skill').length;
 				const names = indexes.length <= 1 ? { all: 'すべて', found: '検出のみ', none: '未検出のみ', miss: '未検出のみ' } : { all: 'すべて', found: '検出あり', none: '全員未検出', miss: '全員未検出' };
 				const extra = (n('race') ? '＋レース因子' + n('race') + '種' : '') + (n('other') ? '＋その他因子' + n('other') + '種' : '');
 				el.textContent = n('skill') + '／' + all + '種';

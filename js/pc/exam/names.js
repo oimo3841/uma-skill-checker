@@ -56,6 +56,7 @@
 		renderTargetScopeControls: function () { return renderTargetScopeControls; },
 		pageUndo: function () { return pageUndo; },
 		performPageUndo: function () { return performPageUndo; },
+		factorSelectRead: function () { return factorSelectRead; },
 		captureRun: function () { return captureRun; },
 		lastOcrRun: function () { return lastOcrRun; },
 		videoShown: function () { return videoShown; },

@@ -50,6 +50,28 @@
 		return true;
 	};
 
+	/** 1人分の画像を見る小窓。1枚ずつ外せる。urlOf(file) は小さい画の URL、add() は「＋ 追加」 */
+	view.imagesPop = function (model, shell, k, from, urlOf, add) {
+		shell.openPop(model.labels()[k] + 'の画像', (body) => {
+			const list = h('div', { class: 'imgl' });
+			const draw = () => {
+				list.textContent = '';
+				model.loose(k).forEach((x, i) => list.append(h('figure', {}, h('img', { src: urlOf(x.file), alt: (i + 1) + '枚目' }),
+					view.button('×', 'u-btn s', () => {
+						model.removeImage(k, x.idx);
+						if (model.loose(k).length) draw(); else shell.closePop();
+					}, { 'aria-label': (i + 1) + '枚目を外す' }))));
+			};
+			body.append(h('style', {}, '.imgl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}'
+				+ '.imgl figure{position:relative;margin:0;min-width:0}.imgl img{display:block;width:100%;height:200px;object-fit:contain;border:1px solid var(--color-line)}'
+				+ '.imgl .u-btn{position:absolute;top:2px;right:2px;min-width:34px;height:34px;justify-content:center;background:var(--color-surface)}'
+				// ボタンのそばに出すとき（PC版）は、画を小さくして「＋ 追加」まで一度に見せる
+				+ '.pc>#pop.drop .imgl{grid-template-columns:repeat(4,1fr)}.pc>#pop.drop .imgl img{height:130px}'),
+			list, view.button('＋ 追加', 'u-btn lg', () => { shell.closePop(); add(); }));
+			draw();
+		}, undefined, { anchor: from, width: 420 });
+	};
+
 	/* ---- 画像の枠（親Aセット・親Bセットの3人ずつ） ---- */
 	view.slots = function (root, model, shell, hooks) {
 		const urls = new Map();   // File → 小さい画の URL
@@ -75,26 +97,7 @@
 		}
 
 		/** 小さい画を押したときの小窓。1枚ずつ外す */
-		function openImages(k, from) {
-			shell.openPop(model.labels()[k] + 'の画像', (body) => {
-				const list = h('div', { class: 'imgl' });
-				const draw = () => {
-					list.textContent = '';
-					model.loose(k).forEach((x, i) => list.append(h('figure', {}, h('img', { src: thumb(x.file), alt: (i + 1) + '枚目' }),
-						view.button('×', 'u-btn s', () => {
-							model.removeImage(k, x.idx);
-							if (model.loose(k).length) draw(); else shell.closePop();
-						}, { 'aria-label': (i + 1) + '枚目を外す' }))));
-				};
-				body.append(h('style', {}, '.imgl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}'
-					+ '.imgl figure{position:relative;margin:0;min-width:0}.imgl img{display:block;width:100%;height:200px;object-fit:contain;border:1px solid var(--color-line)}'
-					+ '.imgl .u-btn{position:absolute;top:2px;right:2px;min-width:34px;height:34px;justify-content:center;background:var(--color-surface)}'
-					// ボタンのそばに出すとき（PC版）は、画を小さくして「＋ 追加」まで一度に見せる
-					+ '.pc>#pop.drop .imgl{grid-template-columns:repeat(4,1fr)}.pc>#pop.drop .imgl img{height:130px}'),
-				list, view.button('＋ 追加', 'u-btn lg', () => { shell.closePop(); pick(k); }));
-				draw();
-			}, undefined, { anchor: from, width: 420 });
-		}
+		const openImages = (k, from) => view.imagesPop(model, shell, k, from, thumb, () => pick(k));
 
 		function slot(k, next, busy) {
 			const files = model.files(k), label = model.labels()[k];

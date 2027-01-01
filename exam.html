@@ -4487,9 +4487,10 @@
 				video: { text: videoText, svg: VIDEO_SVG, svgWindow: VIDEO_SVG_WINDOW, svgSpin: VIDEO_SVG_SPIN, svgTri: videoSvgTri, captureOffered: () => captureOffered() },
 				marks: {
 					toggle: { get: on, set: setAttrIcons, html: () => (eff() ? '蹄鉄（効率の区間）' : '印<span class="sr-show-sub">（★●◆◇✕）</span>') },
-					cells: () => (stitchShow.banner ? FACTOR_SELECT_CELLS : null),
+					cells: () => (stitchShow.banner && !factorSelectOcrOff() ? FACTOR_SELECT_CELLS : null),
 					what: () => [stitchShow.banner ? '数' : '', on() ? (eff() ? '蹄鉄' : '印') : ''].filter(Boolean).join('と'),
-					key: () => (on() || stitchShow.banner ? JSON.stringify([targetScopeMode, Array.from(selectedScenarioFactors).sort(), Array.from(selectedGenes).sort(), effSnapshot(), stitchShow.legend]) : ''),
+					// PC版の新しい画面は「★の数」の表を出すので、画像に付ける物が無くても読む
+					key: () => (!factorSelectOcrOff() && (on() || stitchShow.banner || factorSelectWantsStars()) ? JSON.stringify([targetScopeMode, Array.from(selectedScenarioFactors).sort(), Array.from(selectedGenes).sort(), effSnapshot(), stitchShow.legend]) : ''),
 					read: (options, signal) => readFactorSelectLines(options, signal, loadFactorSelectData),
 					match: matchFactorSelectMarks,
 					kinds: (shown) => (shown ? FACTOR_SELECT_KINDS : {}),
@@ -4499,6 +4500,11 @@
 			});
 		});
 		let factorSelectShoes = null;   // 蹄鉄の画像（loadFactorSelectData が読む）
+		/* 因子選択の列ごとの★と数（PC版の新しい画面の「★の数」の表）。照合のたびに入れ替える */
+		let factorSelectRead = null;
+		/* PC版の新しい画面で「OCR処理」を外したら、名前を読まない */
+		function factorSelectOcrOff() { return factorSelectWantsStars() && !UmaReadQueue.ocr(); }
+		function factorSelectWantsStars() { return !!(window.UmaReadQueue && window.UmaPc && UmaPc.form() === 'pc'); }
 		async function loadFactorSelectData() {
 			// 読めなくても、いつもの判定だけで印を付ける（processImages と同じ）
 			try { await loadMelopSheet(); await loadSkillDisplayOrder(); } catch (err) { console.warn('並びでの拾い直しのデータを読み込めませんでした（拾い直しなしで判定します）', err); }
@@ -4514,11 +4520,22 @@
 		/** 読んだ文字 → names: 選択肢ごとの、灰色の札の並びの印の種類（付けない札は null）・counts: 選択肢ごとの [検出, sp70緑]（親・祖の結合画像と同じ数え方。「効率」でも既定の対象で数える） */
 		function matchFactorSelectMarks(text) {
 			const run = captureRun(), sp70Ids = new Set(run.scope === 'efficiency' ? SP70_GREEN_17_IDS : effectiveBaseIds(SP70_GREEN_17_IDS, run)), names = [], counts = [];
+			const greenIds = new Set(run.scope === 'efficiency' ? GREEN_59_IDS : effectiveBaseIds(GREEN_59_IDS, run)), eq = countMode === 'equivalence';
+			const options = [];
 			text.forEach(t => {
 				const byRow = {}, put = (sources, kind) => (sources || []).forEach(i => { if (t.lines[i]) byRow[t.lines[i].rowKey] = kind; });
 				const eff = run.scope === 'efficiency', full = eff && melopSheet ? matchMelopLines(t.lines, melopSheet) : null, res = judgeFactorLines(t.lines, run);
 				if (melopSheet && skillOrderPosById) addOrderPicksInScope(res, t.lines, melopSheet, run, full);
 				counts.push([detectedCountOf(res, run), categoryCountOf(res, sp70Ids, false)]);
+				const stars = new Map();
+				res.detectedSkills.forEach(name => { const s = res.skillStars[name]; stars.set(name, s === null || s === undefined ? null : s); });
+				let races = new Map();
+				if (melopSheet && (run.races || run.others)) {
+					const read = readRaceFactors(t.lines, res, full || matchMelopLines(t.lines, melopSheet), melopSheet);
+					races = new Map(Array.from(read).filter(([name]) => !isOffFactor(name, run.races, run.others)));
+				}
+				options.push({ found: detectedCountOf(res, run), sp70: categoryCountOf(res, sp70Ids, false), sp70Max: sp70Ids.size,
+					green: categoryCountOf(res, greenIds, eq), greenMax: eq ? effectiveGreen59EquivalenceMax() : greenIds.size, stars: stars, races: races });
 				if (eff) {
 					if (run.eff && full) effItemsOf(full, run.eff).forEach(it => put(full.skillSources[it.dictName], 'eff' + it.tier));
 				} else {
@@ -4528,6 +4545,7 @@
 				}
 				names.push(t.rows.map(key => byRow[key] || null));
 			});
+			factorSelectRead = { options: options, list: run.skillList.slice() };
 			return { names: names, counts: counts };
 		}
 		// 札の〇（札の高さに対する比。スマホ・PC の画で同じ）: 左端から中心まで・〇を隠す丸の半径・印の差し渡し・蹄鉄の差し渡し。
