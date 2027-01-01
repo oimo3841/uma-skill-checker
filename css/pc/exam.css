@@ -15,15 +15,14 @@
 .now{font-size:14px}
 .opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .opt{display:flex;gap:6px;align-items:center;min-height:38px;padding:3px 8px;border:1px solid var(--color-line);cursor:pointer;background:var(--color-surface)}
-.opt.on{border:2px solid var(--color-selected);background:var(--color-band);padding:2px 7px}
+.opt.on{border-color:var(--color-selected);background:var(--color-band);box-shadow:inset 0 0 0 1px var(--color-selected)}
 .opt>span{display:block;flex:1}
 .opt input{accent-color:var(--color-selected)}
 .opt small{display:block;color:var(--color-subink);font-size:11px}
 .help{min-width:24px;justify-content:center}
-.detail{min-height:20px;padding:3px 0;font-size:11.5px;color:var(--color-subink)}
+.detail{box-sizing:border-box;height:62px;overflow:hidden;padding:3px 0;font-size:11.5px;color:var(--color-subink)}
 .detail .dadd{color:var(--color-short);text-decoration:underline;text-underline-offset:2px}
 .detail .ddel{color:var(--color-short);text-decoration:line-through}
-.effp{margin-top:4px}
 .facts{display:flex;gap:18px;align-items:center;margin-top:4px;flex-wrap:wrap}
 .fc{display:flex;gap:6px;align-items:center;font-weight:700}
 .fc .ck{align-items:center}
@@ -107,13 +106,18 @@
 .pre{white-space:pre-line}
 .ta{width:100%;height:220px}
 .pc-pop-body .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0}
-.reg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px 14px;font-size:12px}
+.reg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px 8px;font-size:12px}
 .reg>div{display:flex;gap:4px;align-items:center;white-space:nowrap;min-width:0}
 .reg>div>span{overflow:hidden}
 .reg .scopeAdded,.reg-added{text-decoration:underline;color:var(--color-short)}
 .reg .scopeRemoved,.reg-removed{text-decoration:line-through;color:var(--color-short)}
 .reg em{font-style:normal;color:var(--color-subink);margin-left:auto;font-size:11px}
 .reg img{width:14px;height:14px}
+/* 「NEW」の札と、枠で囲んだ「仮」（仮は効率の数のすぐ左）。行の高さを変えない */
+.reg b.mk-new,.reg b.mk-prov{flex:none;font-size:11px;line-height:14px}
+.reg b.mk-new{margin-left:-2px;padding:0 1px;background:var(--color-ink);color:var(--color-surface)}
+.reg b.mk-prov{margin-left:auto;padding:0 1px;border:1px solid currentColor;font-weight:400;line-height:12px}
+.reg b.mk-prov+em{margin-left:-2px}
 /* 撮る画面の絵 */
 .howto .shot{display:block;width:172px;max-width:100%;height:auto;margin:6px auto 0}
 .howto .shot .bg{fill:var(--color-surface);stroke:var(--color-line);stroke-width:4}

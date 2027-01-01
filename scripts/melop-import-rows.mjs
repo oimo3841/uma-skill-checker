@@ -36,6 +36,8 @@ const LIST_CATEGORY = 'melopNewRows';
 const SCENARIO_FLAG = 'scenarioUpdate';
 const REVIEW_FLAGS = ['exception', 'sheetValue', 'sp150', 'effectUnknown', 'spUnknown', 'noOrder', 'sheetMismatch', SCENARIO_FLAG];
 const VERSION_RE = /^\d{4}-\d{2}-\d{2}[a-z]$/;
+// 値がまだ確かめられていない要確認の印。この印の行には provisional を付ける（一覧で「仮」が出る。確かめたら data/ から消す）
+const PROVISIONAL_FLAGS = ['exception', 'sp150', 'effectUnknown', 'spUnknown', 'sheetMismatch'];
 
 function parseArgs(argv) {
 	const o = { list: null, version: null, dataDir: path.join(ROOT, 'data'), outDir: null, report: null };
@@ -191,7 +193,11 @@ list.rows.forEach((n) => {
 	const at = merged.findIndex((r) => r.id === n.id);
 	let k = -1;
 	for (let j = at - 1; j >= 0 && k < 0; j--) if (merged[j].id) k = effPos(merged[j].id);
-	effOut.splice(k + 1, 0, { skillId: n.id, score: n.score, sp: n.sp, efficiency: n.efficiency });
+	const row = { skillId: n.id, score: n.score, sp: n.sp, efficiency: n.efficiency };
+	// 足した日（一覧の「NEW」はいちばん新しい日の行に付く）。一覧の版が日付の形のときだけ付ける
+	if (VERSION_RE.test(list.dataVersion)) row.added = list.dataVersion.slice(0, 10);
+	if (n.needsReview.some((f) => PROVISIONAL_FLAGS.includes(f))) row.provisional = true;
+	effOut.splice(k + 1, 0, row);
 });
 
 const melopDoc = Object.assign({}, melop.doc, { rows: merged });

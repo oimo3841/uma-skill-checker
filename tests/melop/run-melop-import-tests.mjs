@@ -118,6 +118,18 @@ const r4 = run(list, baseDir, ['--version', '2099-01-01a']);
 check(r4.code === 0 && JSON.parse(r4.read(MELOP)).dataVersion === '2099-01-01a' && JSON.parse(r4.read(EFF)).dataVersion === '2099-01-01a', '--version で2ファイルの dataVersion が変わる');
 check(r4.code === 0 && r4.read(MELOP).replace(/"dataVersion": "[^"]+"/, '') === cur.melop.replace(/"dataVersion": "[^"]+"/, ''), '--version で変わるのは dataVersion の行だけ');
 
+// T583: 版が日付の形の一覧では、新しい効率の行に added が付き、値が未確認の印の行には provisional が付く
+const marked = JSON.parse(JSON.stringify(list));
+marked.dataVersion = '2099-01-01a';
+marked.rows[0].needsReview = ['exception'];
+marked.rows[1].needsReview = ['noOrder'];
+const r5 = run(marked, baseDir);
+const eff5 = r5.code === 0 ? JSON.parse(r5.read(EFF)).entries : [];
+const rowOf = (i) => eff5.find((e) => e.skillId === marked.rows[i].id) || {};
+check(marked.rows.every((_, i) => rowOf(i).added === '2099-01-01'), '新しい効率の行に added（一覧の版の日付）が付く', r5.stderr);
+check(rowOf(0).provisional === true && !('provisional' in rowOf(1)) && eff5.filter((e) => e.provisional).length === 1, '値が未確認の印の行だけに provisional が付く（位置だけの印には付けない）');
+check(eff5.filter((e) => e.added === '2099-01-01').length === marked.rows.length, 'もとからある行には added を足さない');
+
 console.log('\n(3) データ側の一覧（--list）');
 if (!argList) console.log('  飛ばした（--list で melop-new-rows.json を渡すと当てる）');
 else if (!fs.existsSync(argList)) { check(false, 'データ側の一覧がある', argList); }
@@ -143,7 +155,9 @@ console.log('\n(4) exception・sheetValue の印の行は取り込み、報告�
 	flagged.rows[0].needsReview = ['exception'];
 	flagged.rows[flagged.rows.length - 1].needsReview = ['sheetValue', 'noOrder'];
 	const r = run(flagged, baseDir);
-	check(sameFiles(r), '印があっても取り込み、いまのファイルと一致（印はファイルに書かない）');
+	// T583: 値が未確認の印（exception）の行だけ、効率の行に provisional が付く。ほかは今のファイルと同じ（印の名前は書かない）
+	const plain = r.code === 0 ? r.read(EFF).replace(',"provisional":true', '') : '';
+	check(r.code === 0 && r.read(MELOP) === cur.melop && plain === cur.eff && r.read(EFF) !== cur.eff, '印があっても取り込み、いまのファイルと違うのは値が未確認の行の provisional だけ');
 	const rv = r.report ? r.report.review : [];
 	check(rv.length === 2, '報告の要確認の行が2', JSON.stringify(rv));
 	check(rv.some((x) => x.id === flagged.rows[0].id && x.needsReview.join() === 'exception'), 'exception の行が報告に出る');

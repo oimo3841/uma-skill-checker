@@ -91,7 +91,7 @@
 			shown = v === null ? START : v;
 			col = 0;
 			key = setKey();
-			el.innerHTML = '<div class="f"><div class="w"></div></div><button type="button" class="d">消す</button>';
+			el.innerHTML = '<div class="f"><div class="w"></div></div><button type="button" class="d">リセット</button>';
 			// 上の帯と同じ色にする（帯の色はレースで変わる）
 			const bar = getComputedStyle(T.$('#us-pt'));
 			['--tm-bg', '--tm-ink', '--tm-sub', '--tm-line', '--tm-surface', '--tm-on'].forEach((n) => el.style.setProperty(n, bar.getPropertyValue(n)));

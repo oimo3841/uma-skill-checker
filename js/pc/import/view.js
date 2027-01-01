@@ -112,8 +112,8 @@
 				}
 			},
 			h('div', { class: 'sh' }, h('b', {}, label),
-				has ? view.button('×', 'x2', (e) => { e.stopPropagation(); offerUndo(label + 'の画像を消しました', model.removePerson(k)); },
-					{ 'aria-label': label + 'を消す', disabled: busy }) : null));
+				has ? view.button('×', 'x2', (e) => { e.stopPropagation(); offerUndo(label + 'の画像を外しました', model.removePerson(k)); },
+					{ 'aria-label': label + 'を外す', disabled: busy }) : null));
 			if (has) {
 				const shown = model.shownCount(k);
 				el.append(h('div', { class: 'thumbs' }, files.slice(0, 8).map((f) => h('img', { src: thumb(f), alt: '' }))),
@@ -133,7 +133,7 @@
 					box.append(h('div', { class: 'set s' + 'AB'[s] },
 						h('div', { class: 'gh' }, h('b', {}, model.setLabel(s)),
 							hooks && hooks.head ? hooks.head(s, busy) : null,
-							view.button('セットをクリア', 'u-btn s q', () => offerUndo(model.setLabel(s) + 'の画像を消しました', model.clearSet(s)), { disabled: busy || !any })),
+							view.button('画像をリセット', 'u-btn s q', () => offerUndo(model.setLabel(s) + 'の画像をリセットしました', model.clearSet(s)), { disabled: busy || !any })),
 						h('div', { class: 'slots' }, [0, 1, 2].map((r) => slot(s * 3 + r, s * 3 + r === next, busy)))));
 				});
 				// もう使わない小さい画は手放す

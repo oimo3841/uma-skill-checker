@@ -186,7 +186,7 @@
 		rows: examRows,
 		have: covIds,
 		popup: { open: (title, html, bind) => T.Win.nav({ title, html, bind }), close: () => T.Win.back(), redraw: () => T.Win.redraw() },
-		rec() { T.view = 'sup'; T.render(); },
+		rec() { T.Support.open('fac'); T.view = 'sup'; T.render(); },
 		toast: (s) => T.toast(s, 'warn'),
 		redraw: () => T.render()
 	});
@@ -204,7 +204,7 @@
 		const who = sel.length === 2 ? '親A＋親B' : S.B && !S.A ? '親B' : '親A';
 		$('#d-sum').innerHTML = '<div class="d-sumn"><button type="button" class="d-cov" data-a="pairwin" title="' + who + '"><b>' + (sel.length ? n : '—') + '</b><span>/ ' + rows.length + '種' + (sup ? '（親' + cov.length + '＋サポカ' + add.length + '）' : '') + (C().ownX(c) ? '<small>本育成の' + (C().visRowsRaw(c).length - C().targetRows(c).length) + '種を除く</small>' : '') + '</span></button>' +
 			'<div class="d-gauge"><i data-w="' + (rows.length && sel.length ? n / rows.length * 100 : 0) + '"></i></div></div>' +
-			'<div class="d-acts">' + btn('onlymiss', '未所持の行だけ', S.onlyMiss) + btn('six', '6人で見る', S.six && S.A && S.B, off(!(S.A && S.B))) + btn('clear', '選び直す', false, off(!sel.length)) + '</div>';
+			'<div class="d-acts">' + btn('onlymiss', '未所持の行だけ', S.onlyMiss) + btn('six', '6人で見る', S.six && S.A && S.B, off(!(S.A && S.B))) + btn('clear', '親をリセット', false, off(!sel.length)) + '</div>';
 		const g = $('#d-sum .d-gauge i'); g.style.width = g.dataset.w + '%';
 	}
 	function drawSlots() {
@@ -294,7 +294,7 @@
 		if (act) { C().visParents(c); let n1 = 0, n2 = 0; c.pm.forEach((m) => { if (m === 1) n1++; else n2++; }); sum = '◎ そのまま使える <b>' + n1 + '</b>人・○ 祖にできる <b>' + n2 + '</b>人'; }
 		if (c.mode === 'exam' && s.some(Boolean)) { const n = C().planCover(c); sum += '　<b>' + (n == null ? '—' : n) + '/' + C().covRows(c).length + '</b> 6人'; }
 		$('#d-plan').innerHTML = '<h3>本育成設計</h3><div class="d-pgrid">' + [0, 3].map((h) => '<div>' + slot(h) + slot(h + 1) + slot(h + 2) + '</div>').join('') + '</div>' +
-			'<div class="d-pbtn">' + (act ? btn('planoff', '絞り込みをやめる', true) : btn('plango', '絞り込み', full, off(!full))) + btn('planclear', '6人を空にする', false, off(!s.some(Boolean))) + '</div><div class="d-psum">' + sum + '</div>';
+			'<div class="d-pbtn">' + (act ? btn('planoff', '絞り込みをやめる', true) : btn('plango', '絞り込み', full, off(!full))) + btn('planclear', '本育成設計をリセット', false, off(!s.some(Boolean))) + '</div><div class="d-psum">' + sum + '</div>';
 	}
 	function drawHm() {
 		const box = $('#d-hm');
@@ -346,7 +346,11 @@
 			pslot(b) { T.Win.slot(+val(b)); },
 			plango() { if (!T.K.planFull(C().plan(T.c))) return; T.editPlan((pl) => { if (T.K.planFull(pl)) pl.applied = true; }); redraw(); },
 			planoff() { T.editPlan((pl) => { pl.applied = false; }); redraw(); },
-			planclear() { T.editPlan((pl) => { Object.assign(pl, T.K.emptyPlan()); }); redraw(); },
+			planclear() {
+				const k = C().curKey(T.c), prev = JSON.parse(JSON.stringify(C().plan(T.c)));
+				T.editPlan((pl) => { Object.assign(pl, T.K.emptyPlan()); }); redraw();
+				T.toast('本育成設計をリセットしました', null, { action: '元に戻す', onAction: () => { T.editHead((doc) => { doc.plans[k] = JSON.parse(JSON.stringify(prev)); }); redraw(); } });
+			},
 			reset() {
 				const s = S(); s.pf = { style: new Set(), owner: new Set() }; s.sf = { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }; s.onlyMiss = false;
 				const st = T.c.settings; if (st.only) { st.only = 0; st.th = 1; T.saveSettings(); T.rebuild(); }
@@ -407,7 +411,7 @@
 
 	UmaPc.screen('deck', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/deck/calc.js', 'js/pc/deck/race-rank.js', 'js/pc/deck/table.js', 'js/pc/deck/windows.js', 'js/pc/deck/io.js', 'js/pc/deck/support.js']);
+			await UmaPc.need(['js/pc/deck/calc.js', 'js/pc/deck/race-rank.js', 'js/pc/deck/table.js', 'js/pc/deck/windows.js', 'js/pc/deck/io.js', 'js/pc/deck/support.js', 'css/deck-train.css']);
 			const sh = ctx.shell;
 			Object.assign(T, { K: ctx.bridge.core, C: window.UmaDeckCalc, bridge: ctx.bridge, top: ctx.top, body: ctx.body, shell: sh });
 			T.toast = (s, kind, opts) => sh.toast(s, Object.assign(kind ? { kind: kind } : {}, opts));

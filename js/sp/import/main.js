@@ -153,7 +153,7 @@
 				const show = () => { note.textContent = d.status || ''; note.classList.toggle('spi-warn', !!d.warn); };
 				const area = h('textarea', { class: 'u-input spi-dict', 'aria-label': '誤認識の読み替え辞書', placeholder: '読み間違い = 正しい名前', oninput: () => { d.set(area.value); show(); } });
 				area.value = d.text;
-				box.append(area, note, kit.button('クリア', 'u-btn', () => { d.set(''); area.value = ''; show(); }));
+				box.append(area, note, kit.button('辞書を削除', 'u-btn', () => { d.set(''); area.value = ''; show(); }));
 				show();
 			});
 		}

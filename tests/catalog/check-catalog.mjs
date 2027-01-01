@@ -1278,7 +1278,7 @@ console.log('\n=== 13. ②にまとめて追加するスキルのグループ（
 const EFF_FILE = 'skill-efficiency.json';
 const EFF_TOP_KEYS = { need: ['dataVersion', 'category', 'entries', 'defaultBounds'], opt: ['note'] };
 // 独自IDのキーは skillId（skill-pt.json と同じ）。id にすると §3 が「別のカタログの行」とみなして衝突を数える
-const EFF_ROW_KEYS = { need: ['skillId', 'score', 'sp', 'efficiency'], opt: [] };
+const EFF_ROW_KEYS = { need: ['skillId', 'score', 'sp', 'efficiency'], opt: ['added', 'provisional'] };
 /* 効率の値の検査（2026-10-26 に直した）。
    効率はシートの値を正とする（おいもさんの決定）。シートの効率は丸める前の評価点で計算されていて（例: 639 の行は 638.7÷180＝3.548）、
    丸めた評価点÷消費スキルPt と一致しない行が多い（2026-10-26 のシート〔適性をすべてAにして書き出したもの〕で 470行中 298行。最大で相対 5% 違う）。
@@ -1309,6 +1309,8 @@ console.log('\n=== 14. スキルの効率（' + EFF_FILE + '） ===');
 			const w = 'entries[' + i + ']';
 			if (!checkKeys(e, EFF_ROW_KEYS, w, unknown, missing)) return;
 			if (!isStr(e.skillId)) bad.push(w + ': skillId は空でない文字列');
+			if ('added' in e && !/^\d{4}-\d{2}-\d{2}$/.test(String(e.added))) bad.push(w + ': added は 2027-01-01 の形');
+			if ('provisional' in e && e.provisional !== true) bad.push(w + ': provisional は true だけ（確かめたら消す）');
 			if (!isInt(e.score) || !isInt(e.sp)) { bad.push(w + ': score / sp は整数'); return; }
 			if (!(e.score > 0) || !(e.sp > 0) || !(typeof e.efficiency === 'number' && e.efficiency > 0)) { notPositive.push(w); return; }
 			if (Math.round(e.efficiency * 1000) / 1000 !== e.efficiency) notMilli.push(w + ': ' + e.efficiency);

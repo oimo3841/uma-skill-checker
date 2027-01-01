@@ -190,6 +190,7 @@
 .d-supr{display:flex;flex-direction:column;gap:8px;min-width:0}
 .d-supi{display:inline-flex;align-items:center;gap:1px;flex:none}
 .d-supi img{width:18px;height:18px;object-fit:contain}
+.d-supset .u-input.d-min{width:auto;flex:1;min-width:0}
 .d-tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .d-tile{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:6px;padding:4px;line-height:1.25;border:1px solid var(--color-ink)}
 .d-tile span{width:100%;font-size:11px}
@@ -375,3 +376,7 @@
 .mksee{line-height:1.8;margin:4px 0 8px}
 .mkact{display:flex;gap:8px;margin-top:8px}
 .mkb{padding:4px 10px;border:1px solid var(--color-ink);font-weight:700}
+/* サポカを選ぶ一覧の並べ替えの見出し */
+.mksortbar{display:flex;justify-content:flex-end;margin:4px 0}
+.mksort{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--color-ink);background:transparent;color:var(--color-ink);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.mksort[aria-pressed="true"]{padding:2px 7px;border-width:2px}
