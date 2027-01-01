@@ -12,13 +12,13 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-02d';
+	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-02e';
 	const E = window.UmaSupportEngine;
-	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'data/skill-descriptions.json', 'data/deck-alpha/support-card-points.json', 'data/position-condition-skills.json', 'data/deck-alpha/latest-friend.json'];
+	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'data/skill-descriptions.json', 'data/deck-alpha/support-card-points.json', 'data/position-condition-skills.json'];
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
 
 	/** 読んだ JSON から、候補のカードごとの「得られるスキル」をまとめる */
-	function build([cards, cardEvents, charaEvents, skillPt, stepUp, descs, points, position, friend]) {
+	function build([cards, cardEvents, charaEvents, skillPt, stepUp, descs, points, position]) {
 		const eventRow = new Map(cardEvents.entries.map((r) => [r.cardId, r]));
 		const charaRow = new Map(charaEvents.entries.map((r) => [r.charaName, r]));
 		const gold = new Set(skillPt.entries.filter((e) => e.rarity === 'gold').map((e) => e.skillId));
@@ -35,7 +35,7 @@
 		const desc = new Map(descs.entries.map((e) => [e.skillId, e.text]));
 		const order = new Map(cards.entries.map((c, i) => [c.id, i]));   // 実装の順（大きいほど新しい）。サポカを選ぶ一覧の並べ替えに使う
 		list.forEach((c) => { c.at = order.get(c.id); });
-		return { list, byId: new Map(list.map((c) => [c.id, c])), desc, points, behind: new Set(position.entries.map((e) => e.skillId)), latestFriend: friend.cardId };
+		return { list, byId: new Map(list.map((c) => [c.id, c])), desc, points, behind: new Set(position.entries.map((e) => e.skillId)), latestFriend: cards.latestScenarioFriend };
 	}
 	let loading = null, data = null;
 	/** データを読む。失敗したら、次に呼んだときに読み直す */
@@ -69,7 +69,7 @@
 		return { all, miss, unread: lack.length - miss.length };
 	}
 	/* 種類の数・友人・指定・ピン止めは、本育成と因子周回で別々に覚える（除外したカードと外したスキルは共通） */
-	const OWN_KEYS = { supKinds: 'supOwnKinds', supFr: 'supOwnFr', supFix: 'supOwnFix', supPin: 'supOwnPin', supMins: 'supOwnMins' };
+	const OWN_KEYS = { supKinds: 'supOwnKinds', supFr: 'supOwnFr', supFix: 'supOwnFix', supPin: 'supOwnPin', supMins: 'supOwnMins', supFriendFree: 'supOwnFriendFree' };
 	const keyOf = (mode, k) => (mode === 'own' && OWN_KEYS[k]) || k;
 	const modeOf = (settings) => (settings.supMode === 'own' ? 'own' : 'fac');
 	const listOf = (settings, k) => { const v = settings[keyOf(modeOf(settings), k)]; return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; };
@@ -96,11 +96,11 @@
 	};
 	const latestFriend = () => (data && data.latestFriend) || '';
 	const isFriend = (id) => { const c = data && data.byId.get(id); return !!c && c.typeOrder === E.OUTSIDE_FRIEND_TYPE; };
-	/** 必ず入れるカード。因子周回は、友人が1枚で自分で指定した友人が無ければ、最新シナリオの友人（除外・指定を外したときは入れない） */
+	/** 必ず入れるカード。本育成も因子周回も、友人が1枚で自分で指定した友人が無ければ、最新シナリオの友人（除外・指定を外したときは入れない） */
 	function heldOf(settings) {
 		const ex = new Set(listOf(settings, 'supEx')), fr = frOf(settings);
 		const fix = listOf(settings, 'supFix').filter((id) => !ex.has(id) && (fr || !isFriend(id)));
-		if (modeOf(settings) === 'fac' && fr && !settings.supFriendFree && fix.length < 5 && !fix.some(isFriend) && data && !ex.has(data.latestFriend) && data.byId.has(data.latestFriend)) fix.push(data.latestFriend);
+		if (fr && !settings[keyOf(modeOf(settings), 'supFriendFree')] && fix.length < 6 && !fix.some(isFriend) && data && !ex.has(data.latestFriend) && data.byId.has(data.latestFriend)) fix.push(data.latestFriend);
 		return fix.slice(0, 6);
 	}
 	const countOf = (settings) => (modeOf(settings) === 'fac' ? 6 - heldOf(settings).length : 6);

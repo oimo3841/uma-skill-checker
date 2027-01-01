@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-02d';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-02e';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -3028,7 +3028,7 @@
 		const o = outsideOptionsRawOf(roster);
 		const friend = o.friend === 0 ? 0 : 1;
 		const held = outsideOwnPinnedOf(roster);
-		if (friend && !o.friendFree && held.length < 5 && !held.some(outsideIsFriendId) && outsideExcludedIdsOf(roster).indexOf(outsideLatestFriendId()) === -1 && findCard(outsideLatestFriendId())) held.push(outsideLatestFriendId());
+		if (friend && !o.friendFree && held.length < 6 && !held.some(outsideIsFriendId) && outsideExcludedIdsOf(roster).indexOf(outsideLatestFriendId()) === -1 && findCard(outsideLatestFriendId())) held.push(outsideLatestFriendId());
 		const count = 6 - held.length;
 		const typeMin = {};
 		if (o.typeMin && typeof o.typeMin === 'object') [1, 2, 3, 4, 5].forEach(t => { const n = o.typeMin[t]; if (Number.isInteger(n) && n > 0) typeMin[t] = Math.min(6, n); });
