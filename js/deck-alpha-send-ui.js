@@ -7,9 +7,9 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_UI_JS_VERSION = '2027-01-02a';
+	const DECK_ALPHA_SEND_UI_JS_VERSION = '2027-01-02d';
 	const DATA_SRC = 'js/deck-alpha-data.js?v=2026-12-31a';
-	const NEXT_SRC = 'js/deck-alpha-core.js?v=2027-01-02a js/deck-alpha-send.js?v=2027-01-01h';
+	const NEXT_SRC = 'js/deck-alpha-core.js?v=2027-01-02d js/deck-alpha-send.js?v=2027-01-01h';
 	const LABEL = 'Deck (αテスト)に登録する';
 
 	const CSS = `

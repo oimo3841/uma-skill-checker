@@ -5,7 +5,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-02a';
+	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-02d';
 	const K = () => window.DeckAlpha;
 	const S = () => window.DeckAlphaSupport;
 	const coreScripts = ((document.querySelector('script[data-core]') || { dataset: {} }).dataset.core || '').split(/\s+/).filter(Boolean);

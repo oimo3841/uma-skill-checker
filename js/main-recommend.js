@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const MAIN_RECOMMEND_JS_VERSION = '2027-01-02a';
+	const MAIN_RECOMMEND_JS_VERSION = '2027-01-02d';
 	const HELP = {
 		top: '練習性能が最上位の組だけを、スキルに使う Pt が多い順に並べています。サポカが1枚しか違わない組は省きます。',
 		low: 'この条件で練習性能がいちばん高い組を、スキルに使う Pt が多い順に並べています。サポカが1枚しか違わない組は省きます。'

@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_TRAIN_JS_VERSION = '2027-01-02a';
+	const DECK_ALPHA_TRAIN_JS_VERSION = '2027-01-02d';
 	/* 画面に出す文。差し替えはここだけ */
 	const TEXT = {
 		lead: '練習性能上位を<wbr>スキルの多い順に', // 表の上の短い文
