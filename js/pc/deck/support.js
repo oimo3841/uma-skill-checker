@@ -181,12 +181,14 @@
 		}
 
 		/* ---------- 小窓 ---------- */
-		const sub = (title, htmlFn, bind) => T.Win.open({ title: title, html: htmlFn, bind: bind });
+		const sub = (title, htmlFn, bind, at) => T.Win.open({ title: title, html: htmlFn, bind: bind, at: at });
+		/** 押したボタンのそばに出す指定（js/pc/README.md） */
+		const near = (b) => ({ anchor: b, width: 360 });
 		function help() {
 			const text = mode() === 'own' ? trainView().helpText() : '親が持っていないスキルを多く得られるサポカの組です。スキル名を押すと、ピン止め（必ず入れる）か、対象から外すかを選べます。';
 			sub('オススメサポ', () => '<p>' + text + '</p>');
 		}
-		function exList() {
+		function exList(from) {
 			sub('除外中', () => {
 				const cards = list('supEx').map(api().card).filter(Boolean), offs = list('supOff');
 				return cards.map((c) => '<div class="row">' + icon(c) + '<span>' + esc(cardName(c)) + '</span><span class="sp"></span><button type="button" class="u-btn s" data-r="' + esc(c.id) + '">戻す</button></div>').join('') +
@@ -197,16 +199,16 @@
 				b.querySelectorAll('[data-r]').forEach((x) => { x.onclick = () => { toggle('supEx', x.dataset.r); again(); }; });
 				b.querySelectorAll('[data-rs]').forEach((x) => { x.onclick = () => { toggle('supOff', x.dataset.rs); again(); }; });
 				const all = b.querySelector('[data-all]'); if (all) all.onclick = () => { set('supEx', []); set('supOff', []); T.Win.close(); compute(true); };
-			});
+			}, near(from));
 		}
-		function skill(id) {
+		function skill(id, from) {
 			const pinned = list('supPin').includes(id), off = list('supOff').includes(id), desc = api().desc(id);
 			sub(T.K.skill(id).name, () => '<div class="sub">効率' + C().effOf(T.c, id) + '</div>' + (desc ? '<p>' + esc(desc) + '</p>' : '') +
 				(off ? '<button type="button" class="u-btn" data-w2="skoff">対象に戻す</button>' : '<button type="button" class="u-btn" data-w2="pin">' + (pinned ? 'ピン止めを外す' : 'ピン止め（必ず入れる）') + '</button> <button type="button" class="u-btn" data-w2="skoff">対象から外す</button>'), (b) => {
 				const p = b.querySelector('[data-w2="pin"]');
 				if (p) p.onclick = () => { toggle('supPin', id); if (!pinned) { if (mode() === 'own') trainView().pinned(id); else newPin = id; } T.Win.close(); compute(false); };
 				b.querySelector('[data-w2="skoff"]').onclick = () => { if (!off && pinned) toggle('supPin', id); toggle('supOff', id); T.Win.close(); if (mode() === 'own') compute(false); else paint(); };
-			});
+			}, near(from));
 		}
 		function cardWin(cid) {
 			const c = api().list().find((x) => x.id === cid);
@@ -259,10 +261,10 @@
 			else if (s === 'apply') apply(nowSet(side.ranks[side.sel]));
 			else if (s === 'unapply') apply(null);
 			else if (s === 'card') cardWin(v);
-			else if (s === 'sk') skill(v);
+			else if (s === 'sk') skill(v, b);
 			else if (s === 'pick') pick();
 			else if (s === 'find') find();
-			else if (s === 'exlist') exList();
+			else if (s === 'exlist') exList(b);
 			else if (s === 'help') help();
 		}
 		function onChange(e) {

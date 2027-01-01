@@ -341,7 +341,7 @@
 			pairpick(b) { const [a, z] = val(b).split('|'); S().A = a; S().B = z; redraw(); },
 			race(b) { const id = 'r:' + val(b); T.switchMode('star'); T.addRaceSet(val(b)); T.pickSet(id); },
 			racepick(b) { const [r, a, z] = val(b).split('|'); S().A = a; S().B = z; this.race({ dataset: { v: r } }); },
-			skill(b) { T.Win.skill(T.K.skill(val(b))); },
+			skill(b) { T.Win.skill(T.K.skill(val(b)), b); },
 			copymiss() { T.IO.copyMissing(); },
 			pslot(b) { T.Win.slot(+val(b)); },
 			plango() { if (!T.K.planFull(C().plan(T.c))) return; T.editPlan((pl) => { if (T.K.planFull(pl)) pl.applied = true; }); redraw(); },

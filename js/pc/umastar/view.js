@@ -49,13 +49,15 @@
 		View.top = function () {
 			const S = T.S, r = S.race, X = T.X, n = T.core.getTemplates().length;
 			const pick = (axis, cur, w) => { const a = T.core.pickableAxes().find((x) => x.key === axis); return `<select class="u-input u-topbar-sel" style="width:var(--topbar-${w}-w)" data-c="${axis}" aria-label="${a.label}"><option value="">${a.label}</option>${T.core.pickableOptions(a).map((o) => `<option value="${o.v}"${cur === o.v ? ' selected' : ''}>${o.t}</option>`).join('')}</select>`; };
-			T.top.innerHTML = `<button type="button" class="setname" data-a="sets" title="編成セットを選ぶ"><span>${esc(S.name || '無題（新規）')}</span>${I('chevron-down')}</button>
-<button type="button" class="u-btn s q" data-a="rename" aria-label="セットの名前を変える" title="セットの名前を変える">${I('pen')}</button><span class="lab">${n}/10</span>
+			const nm = T.U.naming, typing = nm && T.root.activeElement && T.root.activeElement.id === 'us-nmi';
+			T.top.innerHTML = `${nm ? `<input class="u-input" id="us-nmi" data-c="setname" data-enter="nmok" value="${esc(nm.v)}" maxlength="40" autocomplete="off" aria-label="セットの名前"><button type="button" class="u-btn s" data-a="nmok" aria-label="決める" title="決める">${I('check')}</button>` : `<button type="button" class="setname" data-a="sets" title="編成セットを選ぶ"><span>${esc(S.name || '無題（新規）')}</span>${I('chevron-down')}</button>
+<button type="button" class="u-btn s q" data-a="rename" aria-label="セットの名前を変える" title="セットの名前を変える">${I('pen')}</button>`}<span class="lab">${n}/10</span>
 <button type="button" class="u-btn s racebtn" data-a="race" title="レースを選ぶ">${I('flag')}<span>${S.noPlan ? esc(T.core.outside.NO_PLAN_LABEL) : r ? esc(X.raceShortText(r) || r.name || '') : 'レース指定なし'}</span>${r ? `<small>${esc(V.raceCond(X, r))}</small>` : ''}</button>
 ${r || S.noPlan ? '' : pick('distance', S.dist, 'dist') + pick('surface', S.surf, 'surf')}
 ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 <span class="lab">並べ方</span>${seg('view', [['phase', '段階'], ['effect', '効果'], ['source', '入手元']], S.view, '並べ方')}
 <button type="button" class="u-btn s" data-a="undo"${T.core.undoCount() ? '' : ' disabled'}>${I('undo')}元に戻す</button>`;
+			if (typing) { const i = T.top.querySelector('#us-nmi'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
 		};
 
 		/* ---- Pt の帯 ---- */
