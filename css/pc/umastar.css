@@ -374,6 +374,12 @@
 :where(.us) .fc2 .k{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--color-subink);white-space:nowrap}
 :where(.us) .fb2{display:flex;flex-direction:column;gap:2px;flex:none;width:120px}:where(.us) .fb2 .u-btn{height:11px;min-height:0;flex:1;font-size:10px}
 :where(.us) .fb2{display:grid;grid-template-columns:auto auto;width:auto}:where(.us) .fb2 .u-btn{height:auto}:where(.us) .fb2 .u-btn:first-child{grid-column:1/-1}
+/* 因子周回の段は、本育成の段と同じ割り方にして、6枠の左右の端を6枚のサポカにそろえる（育成ウマ娘の札と進化の列の幅に、固有・共通と3つのボタンを収める） */
+.us .evc{display:flex;flex-direction:column;gap:3px;flex:none}
+.us .lr2 .fleft{container-type:inline-size;display:flex;gap:var(--lineup-gap);flex:var(--card-uma-ratio) 1 calc(var(--evo-w,65px) + var(--lineup-gap));min-width:0}
+.us .lr2 .fbtns{width:76px}.us .lr2 .fb2{flex:1;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}.us .lr2 .fb2 .u-btn{min-width:0;justify-content:center;padding:0 2px;white-space:nowrap}
+.us .lr2 .fc2s{flex:6 1 calc(5 * var(--lineup-gap))}.us .lr2 .fsp{flex:var(--card-scenario-ratio) 1 0}
+@container (max-width:240px){.us .lr2 .fb2 svg{display:none}}
 /* 親の行 */
 :where(.us) .u-shelfhead .row{display:flex;gap:4px;align-items:center}:where(.us) .u-shelfhead h2{flex:1;gap:4px;justify-content:flex-start}:where(.us) .u-shelfhead .u-btn{height:22px}
 :where(.us) .u-shelf .u-parent .m{padding-top:2px}
