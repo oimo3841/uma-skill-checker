@@ -147,9 +147,9 @@ export async function register14(env) {
 		await sp.ctx.close();
 	});
 
-	await block('まとめ対応E タッチ: 「テキストで検索」を開いても、オススメサポの残りの枠からカードを選ぶ小窓を開いても、入力欄に focus が移らない／✎で開いた名前の欄には focus が入る', async () => {
+	await block('まとめ対応E タッチ: 「テキストで検索」を開いても、オススメサポの「サポカを選ぶ」の小窓を開いても、入力欄に focus が移らない／✎で開いた名前の欄には focus が入る', async () => {
 		// オススメサポは①の距離・脚質・バ場が決まっていないと開かない（blocks-13 と同じ指定）
-		const sp = await openSp({ touch: true, tab: 1, roster: Object.assign({}, FULL, { skillFilter: { distance: 'medium', style: 'senko', surface: 'turf' }, outsideOptions: { count: 4, exclude: {} } }) });
+		const sp = await openSp({ touch: true, tab: 1, roster: Object.assign({}, FULL, { skillFilter: { distance: 'medium', style: 'senko', surface: 'turf' }, outsideOptions: { exclude: {} } }) });
 		const page = sp.page;
 		await pickEntry(page, 'editor-pick-text', 'tap');
 		await page.waitForSelector('[data-usd-el="paste-input"]', { state: 'visible' });
@@ -159,12 +159,13 @@ export async function register14(env) {
 		await page.waitForTimeout(200);
 		await page.tap(T + '[data-usd-el="outside-open"]');
 		await page.waitForFunction(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); return !!m && !m.hidden && !m.querySelector('[data-usd-el="outside-busy"]'); }, null, { timeout: 20000 });
-		const slots = await page.$$(OM + '[data-usd-el="outside-slot"]');
-		assert(slots.length >= 1, 'まとめ対応E オススメサポの小窓に残りの枠がある（空振りでない）', slots.length);
-		await slots[0].tap();
+		// T611: 残りの枠のタイルは無くなり、見出し行の「サポカを選ぶ」から開く
+		const pinBtn = await page.$$(OM + '[data-usd-el="outside-pin-btn"]:not([disabled])');
+		assert(pinBtn.length === 1, 'まとめ対応E オススメサポの小窓に「サポカを選ぶ」がある（空振りでない）', pinBtn.length);
+		await pinBtn[0].tap();
 		await page.waitForSelector('.usd-roster-modal[data-usd-over="1"] [data-usd-el="hits"]');
 		const a2 = await active(page);
-		assert(!a2.input, 'まとめ対応E タッチ: オススメサポの残りの枠からカードを選ぶ小窓を開いても、検索欄に focus が移らない', a2);
+		assert(!a2.input, 'まとめ対応E タッチ: オススメサポの「サポカを選ぶ」の小窓を開いても、検索欄に focus が移らない', a2);
 		await page.tap('.usd-roster-modal[data-usd-over="1"] .uma-icon-btn[data-usd-act="cancel-pick"]');
 		await page.waitForTimeout(150);
 		await page.tap(OM + '[data-usd-act="outside-close"]');

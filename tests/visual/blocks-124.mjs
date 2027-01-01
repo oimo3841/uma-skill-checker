@@ -219,7 +219,9 @@ export async function register124(env) {
 		const a = await stored(sp.page);
 		assert(a.noPlanFactor.typeMin === undefined && a.noPlanFactor.exclude === undefined && JSON.stringify(a.outsideOptions.typeMin) === JSON.stringify(OTHER_OPTS.typeMin), 'T110 オススメサポの設定は写さない・共通のまま', a.noPlanFactor);
 		const opt = await sp.page.evaluate(() => UmaSkillDeckCore.outside.getOptions());
-		assert(opt.typeMin[1] === 1 && opt.count === 4 && opt.pinned.join() === 'card-0300', 'T110 新しいモードで読む形: 共通の設定＋新しい保存先のカード', opt);
+		// T599: 指定には初めの友人1枚が後ろに入り、提案は 6 − 2 = 4枚（保存の count は読まない）
+		const friendId = await sp.page.evaluate(() => UmaSkillDeckCore.outside.latestFriendId());
+		assert(opt.typeMin[1] === 1 && opt.count === 4 && opt.pinned.join() === ['card-0300', friendId].join(), 'T110 新しいモードで読む形: 共通の設定＋新しい保存先のカード', opt);
 		// 新しいモードで共通の設定を書いても、新しい保存先と元のカードは動かない
 		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ typeMin: { 2: 1 } }));
 		const a2 = await stored(sp.page);

@@ -450,16 +450,17 @@ export async function register60(env) {
 		await sp.page.waitForTimeout(500);
 		const s4 = await read(sp.page);
 		assert(s4.roster && s4.roster.cardIds.every((x) => !x) && JSON.stringify(s4.roster.outsideOptions && s4.roster.outsideOptions.cards) === JSON.stringify(shown), '②星取表(9) ①の中身を消しても保存は残る', s4.roster && s4.roster.outsideOptions);
-		// 別の提案（枚数4）を追加すると置き換わる
+		// 別の提案（指定を1枚足して提案4枚。T599: 枚数は「6 − 指定」）を追加すると置き換わる
 		await sp.page.click("#step-tab-1");
 		await sp.page.waitForTimeout(500);
 		await reloadReady(sp.page);
 		await sp.page.waitForSelector(BAR + '[data-usd-el="set-total"]', { timeout: 20000 });
 		await sp.page.waitForTimeout(800);
 		await openOutside();
-		await sp.page.click('[data-usd-el="outside-modal"] [data-usd-el="outside-count-btn"]');
-		await sp.page.waitForSelector('[data-usd-el="outside-count-4"]');
-		await sp.page.click('[data-usd-el="outside-count-4"]');
+		await sp.page.click('[data-usd-el="outside-modal"] [data-usd-el="outside-pin-btn"]');
+		await sp.page.waitForSelector('[data-usd-el="roster-modal-host"] [data-usd-act="take"]');
+		const extra = await sp.page.evaluate((used) => { const b = Array.from(document.querySelectorAll('[data-usd-el="roster-modal-host"] [data-usd-act="take"]')).find((x) => !x.disabled && used.indexOf(x.getAttribute('data-entry-id')) === -1 && x.getAttribute('data-type-order') !== '6'); return b ? b.getAttribute('data-entry-id') : null; }, shown);
+		await sp.page.click('[data-usd-el="roster-modal-host"] [data-usd-act="take"][data-entry-id="' + extra + '"]');
 		await sp.page.waitForFunction(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); return !!m && !m.hidden && !m.querySelector('[data-usd-el="outside-busy"]'); }, null, { timeout: 30000 });
 		await sp.page.waitForTimeout(300);
 		const shown2 = await sp.page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] [data-usd-el="outside-card"], [data-usd-el="outside-modal"] [data-usd-el="outside-pinned"]')).map((e) => e.getAttribute('data-card-id')));
@@ -471,7 +472,8 @@ export async function register60(env) {
 		await sp.page.click('[data-usd-el="outside-modal"] [data-usd-el="outside-add"]');
 		await sp.page.waitForTimeout(600);
 		const s5 = await read(sp.page);
-		assert(shown2.length === 4 && JSON.stringify(s5.roster.outsideOptions.cards) === JSON.stringify(shown2) && JSON.stringify(shown2) !== JSON.stringify(shown), '②星取表(9) 別の提案（4枚）を「追加」すると置き換わる', { before: shown, after: s5.roster.outsideOptions.cards });
+		const held2 = await sp.page.evaluate(() => (UmaSkillDeckCore.outside.getOptions().pinned || []).length);
+		assert(shown2.length === 6 && held2 === 2 && shown2.indexOf(extra) !== -1 && JSON.stringify(s5.roster.outsideOptions.cards) === JSON.stringify(shown2) && JSON.stringify(shown2) !== JSON.stringify(shown), '②星取表(9) 別の提案（指定2枚・提案4枚）を「追加」すると置き換わる', { before: shown, after: s5.roster.outsideOptions.cards });
 		assert(jsErrors(sp.errors).length === 0, '②星取表(9) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
 	});

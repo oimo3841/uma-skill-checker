@@ -227,11 +227,11 @@ export async function register74(env) {
 		await sp.ctx.close();
 	});
 
-	await block('ピン画面(5) 場面A: 小窓の中の操作（枚数・種類・カードを外す・残りの枠の解除）で今のピンが入らなくなるときは、反映せず（保存も部品も元のまま）トースト／判定を戻すと反映する（空振りでない）', async () => {
+	await block('ピン画面(5) 場面A: 小窓の中の操作（サポカを選ぶ・種類・カードを外す・指定の解除）で今のピンが入らなくなるときは、反映せず（保存も部品も元のまま）トースト／判定を戻すと反映する（空振りでない）', async () => {
 		const sp = await openSp();
 		await openModal(sp.page);
-		// 残りの枠に1枚指定する（計算の結果のカードの1枚）
-		const cid = await sp.page.evaluate(() => UmaSkillDeckCore.outside.heldProblem().result.cards[0].cardId);
+		// 1枚指定する（計算の結果の提案の1枚。T599: 初めの友人は別に指定に入っている）
+		const cid = await sp.page.evaluate(() => UmaSkillDeckCore.outside.heldProblem().result.cards.find((c) => !c.pinned).cardId);
 		await sp.page.evaluate((c) => { UmaSkillDeckCore.outside.setOptions({ pinned: [c] }); document.querySelector('[data-usd-el="outside-modal"] [data-usd-act="outside-recalc"]').click(); }, cid);
 		await ready(sp.page);
 		const pinId = (await listIds(sp.page))[2];
@@ -244,38 +244,45 @@ export async function register74(env) {
 		const before = await draftRaw(sp.page);
 		await forceNg(sp.page, true);
 		const tries = [];
-		// 枚数（5 → 4）
+		// サポカを選ぶ（指定が1枚増える＝提案が1枚減る。T599: 枚数のボタンは無くなった）
+		const pickOne = async () => {
+			await sp.page.click(M + '[data-usd-el="outside-pin-btn"]');
+			await sp.page.waitForSelector('[data-usd-el="roster-modal-host"] [data-usd-act="take"]');
+			const id = await sp.page.evaluate(() => { const used = Array.from(document.querySelectorAll('[data-usd-el="outside-modal"] [data-card-id]')).map((e) => e.getAttribute('data-card-id'));
+				const b = Array.from(document.querySelectorAll('[data-usd-el="roster-modal-host"] [data-usd-act="take"]')).find((x) => !x.disabled && used.indexOf(x.getAttribute('data-entry-id')) === -1 && x.getAttribute('data-type-order') !== '6'); return b.getAttribute('data-entry-id'); });
+			await sp.page.click('[data-usd-el="roster-modal-host"] [data-usd-act="take"][data-entry-id="' + id + '"]');
+			await sp.page.waitForTimeout(300);
+			if (await sp.page.$('[data-usd-el="roster-modal-host"] [data-usd-act="take"]')) { await sp.page.keyboard.press('Escape'); await sp.page.waitForTimeout(150); }
+			return id;
+		};
 		await clearToast(sp.page);
-		await sp.page.click(M + '[data-usd-el="outside-count-btn"]');
-		await sp.page.click('[data-usd-el="outside-count-4"]');
-		tries.push({ op: '枚数', toast: await toastText(sp.page), same: (await draftRaw(sp.page)) === before, label: await sp.page.textContent(M + '[data-usd-el="outside-count-btn"]') });
-		// 種類（スピードを1枚）
+		await pickOne();
+		tries.push({ op: 'サポカを選ぶ', toast: await toastText(sp.page), same: (await draftRaw(sp.page)) === before });
+		// 種類（スピードの絵を1回押す）
 		await clearToast(sp.page);
-		await sp.page.click(M + '[data-usd-el="outside-types-btn"]');
-		await sp.page.click('[data-usd-el="outside-type-row"][data-type="1"] [data-usd-el="outside-type-plus"]');
-		tries.push({ op: '種類', toast: await toastText(sp.page), same: (await draftRaw(sp.page)) === before, num: await sp.page.textContent('[data-usd-el="outside-type-row"][data-type="1"] [data-usd-el="outside-type-num"]') });
-		await sp.page.keyboard.press('Escape');
-		await sp.page.waitForTimeout(150);
+		await sp.page.click(M + '[data-usd-el="outside-type"][data-key="1"]');
+		await sp.page.waitForTimeout(600);
+		tries.push({ op: '種類', toast: await toastText(sp.page), same: (await draftRaw(sp.page)) === before, num: await sp.page.textContent(M + '[data-usd-el="outside-type"][data-key="1"] b') });
+		await ready(sp.page);
 		// カードを外す
 		await clearToast(sp.page);
 		const exId = await sp.page.getAttribute(M + '[data-usd-el="outside-exclude"]', 'data-card-id');
 		await sp.page.click(M + '[data-usd-el="outside-exclude"][data-card-id="' + exId + '"]');
 		tries.push({ op: 'カードを外す', toast: await toastText(sp.page), same: (await draftRaw(sp.page)) === before, tile: await sp.page.isVisible(M + '[data-usd-el="outside-card"][data-card-id="' + exId + '"]') });
-		// 残りの枠の解除
+		// 指定の解除
 		await clearToast(sp.page);
 		await sp.page.click(M + '[data-usd-el="outside-unpin"][data-card-id="' + cid + '"]');
-		tries.push({ op: '残りの枠の解除', toast: await toastText(sp.page), same: (await draftRaw(sp.page)) === before, tile: await sp.page.isVisible(M + '[data-usd-el="outside-pinned"][data-card-id="' + cid + '"]') });
+		tries.push({ op: '指定の解除', toast: await toastText(sp.page), same: (await draftRaw(sp.page)) === before, tile: await sp.page.isVisible(M + '[data-usd-el="outside-pinned"][data-card-id="' + cid + '"]') });
 		const busy = await sp.page.evaluate(() => !!document.querySelector('[data-usd-el="outside-busy"]'));
-		assert(tries.every((t) => t.toast === MSG && t.same) && tries[0].label.indexOf('5枚') === 0 && tries[1].num === '0' && tries[2].tile && tries[3].tile && !busy,
-			'ピン画面(5) 4つの操作とも反映しない（①の編成の保存は1バイトも同じ・枚数は5枚のまま・種類の数は0・カードは残る・計算し直さない）・トースト', tries);
+		assert(tries.every((t) => t.toast === MSG && t.same) && tries[1].num === '0' && tries[2].tile && tries[3].tile && !busy,
+			'ピン画面(5) 4つの操作とも反映しない（①の編成の保存は1バイトも同じ・種類の数は0・カードは残る・計算し直さない）・トースト', tries);
 		// 判定を戻すと、同じ操作が反映される
 		await judgeOff(sp.page);
 		await clearToast(sp.page);
-		await sp.page.click(M + '[data-usd-el="outside-count-btn"]');
-		await sp.page.click('[data-usd-el="outside-count-4"]');
+		const picked = await pickOne();
 		await ready(sp.page);
 		const opt = await sp.page.evaluate(() => UmaSkillDeckCore.outside.getOptions());
-		assert(opt.count === 4 && (await toastText(sp.page)) === '' && JSON.stringify(opt.skillPins) === JSON.stringify([pinId]), 'ピン画面(5) 判定を戻すと、同じ操作（枚数）が反映される（空振りでない）', opt);
+		assert(opt.pinned.indexOf(picked) !== -1 && (await toastText(sp.page)) === '' && JSON.stringify(opt.skillPins) === JSON.stringify([pinId]), 'ピン画面(5) 判定を戻すと、同じ操作（サポカを選ぶ）が反映される（空振りでない）', opt);
 		assert(jsErrors(sp.errors).length === 0, 'ピン画面(5) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
 	});

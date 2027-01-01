@@ -160,7 +160,7 @@ export async function register31(env) {
 		await sp.ctx.close();
 	});
 
-	await block('同キャラ(4) オススメサポ: 候補（探索の母集団）から育成ウマ娘と同じキャラクターを除く／残りの枠の選択の窓も同じ規則（押せる見た目のまま・理由の1行）', async () => {
+	await block('同キャラ(4) オススメサポ: 候補（探索の母集団）から育成ウマ娘と同じキャラクターを除く／「サポカを選ぶ」の選択の窓も同じ規則（押せる見た目のまま・理由の1行）', async () => {
 		const FILTER = { distance: 'medium', style: 'senko', surface: 'turf' };
 		const FULL = { rosterId: 'r_f', name: '', umaId: 'uma-0001', star: 3, awakeningLevel: 5, cardIds: CARDS6, skillFilter: FILTER };
 		const sp = await openSp(FULL, { tab: 1, w: 375, h: 812 });
@@ -188,21 +188,22 @@ export async function register31(env) {
 			return prob.ok ? prob.cands.map((c) => c.charaName) : prob.reason;
 		});
 		assert(Array.isArray(b) && b.length > 0 && !b.includes(SW), '同キャラ(4) 探索の母集団（build）にスペシャルウィークのカードは入らない', Array.isArray(b) ? b.length : b);
-		// 残りの枠の選択の窓
+		// 「サポカを選ぶ」の選択の窓（T611。初めの友人1枚は、はじめから指定に入っている）
 		await sp.page.click('#deck-template-panel [data-usd-el="outside-open"]');
 		await sp.page.waitForFunction(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); return !!m && !m.hidden && !m.querySelector('[data-usd-el="outside-busy"]'); }, null, { timeout: 20000 });
-		await sp.page.click('[data-usd-el="outside-modal"] [data-usd-el="outside-slot"]');
+		const held0 = await sp.page.evaluate(() => document.querySelectorAll('[data-usd-el="outside-pinned"]').length);
+		await sp.page.click('[data-usd-el="outside-modal"] [data-usd-el="outside-pin-btn"]');
 		await sp.page.waitForSelector('[data-usd-el="modal"]');
 		await findAndTake(sp.page, SW_NORMAL);
 		const n1 = await sp.page.evaluate(() => ({ notice: (document.querySelector('[data-usd-el="pick-notice"]') || {}).textContent || null, modal: !!document.querySelector('[data-usd-el="modal"]'),
 			pinned: document.querySelectorAll('[data-usd-el="outside-pinned"]').length }));
-		assert(n1.notice === WHY(SW) && n1.modal && n1.pinned === 0, '同キャラ(4) 残りの枠: 育成ウマ娘と同じキャラクターは指定されず、窓は開いたまま理由の1行', n1);
+		assert(held0 === 1 && n1.notice === WHY(SW) && n1.modal && n1.pinned === held0, '同キャラ(4) サポカを選ぶ: 育成ウマ娘と同じキャラクターは指定されず、窓は開いたまま理由の1行', n1);
 		const bt = await sp.page.evaluate((id) => { const x = document.querySelector('[data-usd-act="take"][data-entry-id="' + id + '"]'); return x ? { disabled: x.disabled, cls: x.className } : null; }, SW_NORMAL);
-		assert(bt && bt.disabled === false && !/added/.test(bt.cls), '同キャラ(4) 残りの枠: 押せる見た目のまま', bt);
+		assert(bt && bt.disabled === false && !/added/.test(bt.cls), '同キャラ(4) サポカを選ぶ: 押せる見た目のまま', bt);
 		await findAndTake(sp.page, FREE);
 		await sp.page.waitForFunction(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); return !!m && !m.hidden && !m.querySelector('[data-usd-el="outside-busy"]') && !document.querySelector('[data-usd-el="modal"]'); }, null, { timeout: 20000 });
 		const n2 = await sp.page.evaluate(() => document.querySelectorAll('[data-usd-el="outside-pinned"]').length);
-		assert(n2 === 1, '同キャラ(4) 残りの枠: 重ならないカードは指定できる', n2);
+		assert(n2 === held0 + 1, '同キャラ(4) サポカを選ぶ: 重ならないカードは指定できる', n2);
 		assert(jsErrors(sp.errors).length === 0, '同キャラ(4) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
 	});

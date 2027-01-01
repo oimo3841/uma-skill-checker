@@ -67,7 +67,7 @@ export async function register97(env) {
 		await page.waitForTimeout(300);
 	};
 	const STYLE_KEYS = ['height', 'borderTopWidth', 'borderTopStyle', 'borderTopColor', 'borderTopLeftRadius', 'borderBottomRightRadius', 'backgroundColor', 'color', 'fontSize', 'fontWeight', 'lineHeight', 'paddingLeft', 'paddingRight'];
-	/** 除外中の行（小窓の本文の左上から）と、「種類 ▾」のボタンとの computed style の比べ */
+	/** 除外中の行（小窓の本文の左上から）と、「サポカを選ぶ」のボタンとの computed style の比べ */
 	const readRow = (page) => page.evaluate((KEYS) => {
 		const M = document.querySelector('[data-usd-el="outside-modal"]');
 		const body = M.querySelector('[data-usd-el="outside-main"]');
@@ -76,7 +76,7 @@ export async function register97(env) {
 		const tg = M.querySelector('[data-usd-el="outside-excl-toggle"]');
 		const lb = M.querySelector('[data-usd-el="outside-excl-label"]');
 		const ic = M.querySelector('[data-usd-el="outside-pinsearch"]');
-		const ty = M.querySelector('[data-usd-el="outside-types-btn"]');
+		const ty = M.querySelector('[data-usd-el="outside-pin-btn"]');   // T611: 「種類 ▾」は無くなったので、同じ部品の「サポカを選ぶ」と比べる
 		const ra = M.querySelector('[data-usd-el="outside-restore-all"]');
 		const hit = ic ? getComputedStyle(ic, '::before') : null;
 		const ics = ic ? getComputedStyle(ic) : null;
@@ -97,7 +97,7 @@ export async function register97(env) {
 	const roundFrame = (r) => !!r.icon && !!r.iconStyle && r.icon[2] === 28 && r.icon[3] === 28 && r.iconStyle.bw === '1px' && r.iconStyle.bs === 'solid' && r.iconStyle.radius === TOOL_R   /* T212-F（違いの一覧 22）: 丸い小さなボタンを角 3px の四角に */
 		&& !!r.iconSvg && r.iconSvg[2] === 20 && r.iconSvg[3] === 20 && r.iconHit && r.iconHit[0] === '44px' && r.iconHit[1] === '44px';
 
-	await block('T80除外中と説明とR(1) 除外中の行: 「除外中：X枚・Y種（距離）▾」はいつも短い形（375px・1280px）・「種類 ▾」と同じ部品（computed style が同じ）・アイコンは丸い枠（28px・線1px・絵20px・押せる範囲44）・縦の線と？なし・枚だけ／種だけ／除外なし／数の多い除外・すべて戻すは同じ行', async () => {
+	await block('T80除外中と説明とR(1) 除外中の行: 「除外中：X枚・Y種（距離）▾」はいつも短い形（375px・1280px）・「サポカを選ぶ」と同じ部品（computed style が同じ）・アイコンは丸い枠（28px・線1px・絵20px・押せる範囲44）・縦の線と？なし・枚だけ／種だけ／除外なし／数の多い除外・すべて戻すは同じ行', async () => {
 		for (const w of [375, 1280]) {
 			const tag = 'T80(1) ' + w + 'px: ';
 			// A: カード1枚・スキル2種（長距離）
@@ -108,7 +108,7 @@ export async function register97(env) {
 			assert(a.label === '除外中：カード1枚・スキル2種（長距離）', tag + '読み上げ名は語を補った「除外中：カード1枚・スキル2種（長距離）」', a.label);
 			assert(!a.sep && !a.help, tag + 'アイコンと「除外中」の間の縦の線と、隣の？は無い', { sep: a.sep, help: a.help });
 			assert(/\busd-out-segbtn\b/.test(a.cls) && /\busd-out-optbtn\b/.test(a.cls) && sameStyle(a.tgStyle, a.tyStyle) && a.toggle && a.toggle[3] === 28,
-				tag + '「除外中」は「種類 ▾」のボタンと同じ部品（同じクラス・高さ 28px・枠の線・角・地・文字の computed style が同じ）', { cls: a.cls, tg: a.tgStyle, ty: a.tyStyle });
+				tag + '「除外中」は「サポカを選ぶ」のボタンと同じ部品（同じクラス・高さ 28px・枠の線・角・地・文字の computed style が同じ）', { cls: a.cls, tg: a.tgStyle, ty: a.tyStyle });
 			assert(roundFrame(a) && a.iconStyle.bc === a.tgStyle.borderTopColor && a.iconStyle.bg === a.tgStyle.backgroundColor, tag + 'アイコンは角 0 の枠（28 × 28・線 1px・絵 20px・押せる範囲 44 × 44）。線と地の色はピルと同じ', { icon: a.icon, st: a.iconStyle, svg: a.iconSvg, hit: a.iconHit });
 			assert(a.iconLabel === 'ピン止めするスキルを探す' && a.iconTitle === 'ピン止めするスキルを探す', tag + 'アイコンの読み上げ名・title は今のまま', { l: a.iconLabel, t: a.iconTitle });
 			assert(a.head && a.head[3] === 28 && sameRow(a.icon, a.toggle) && sameRow(a.toggle, a.restore) && a.restore[0] > a.toggle[0] + a.toggle[2], tag + '行の高さ 28px・アイコン → 除外中 → 右端の「すべて戻す」が同じ行', { head: a.head, icon: a.icon, tg: a.toggle, ra: a.restore });
@@ -188,7 +188,7 @@ export async function register97(env) {
 		}
 	});
 
-	await block('T80除外中と説明とR(3) ②の「サポカを選ぶ」の小窓（残りの枠・②のパネルの枠）: 候補は SSR と SR だけ（R は名前で探しても出ない）／保存済みの残りの枠の R は開いただけでは書き換えずそのまま表示（375px）', async () => {
+	await block('T80除外中と説明とR(3) ②の「サポカを選ぶ」の小窓（オススメサポ・②のパネルの枠）: 候補は SSR と SR だけ（R は名前で探しても出ない）／保存済みの残りの枠の R は開いただけでは書き換えずそのまま表示（375px）', async () => {
 		assert(!!R_CARD, 'T80(3) 前提: ①と育成ウマ娘と別のキャラクターの R（グループでない）がデータにある', !!R_CARD);
 		const readHits = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-usd-el="roster-modal-host"] [data-usd-el="hits"] .usd-name-hit')).map((h) => ({ label: (h.querySelector('.usd-name-hit-label') || {}).textContent || '', id: h.getAttribute('data-entry-id') || '' })));
 		const checkHits = async (page, tag) => {
@@ -208,12 +208,12 @@ export async function register97(env) {
 			await page.keyboard.press('Escape');
 			await page.waitForTimeout(300);
 		};
-		// 残りの枠から
+		// オススメサポの「サポカを選ぶ」から
 		const sp = await openSp(R4, 375);
 		await openOut(sp.page);
-		await sp.page.click(OM + '[data-usd-el="outside-slot"]');
+		await sp.page.click(OM + '[data-usd-el="outside-pin-btn"]');
 		await sp.page.waitForSelector(MH + '[data-usd-el="hits"] .usd-name-hit', { timeout: 10000 });
-		await checkHits(sp.page, 'T80(3) 残りの枠: ');
+		await checkHits(sp.page, 'T80(3) オススメサポ: ');
 		await sp.page.keyboard.press('Escape');
 		await sp.page.waitForTimeout(300);
 		// ②のパネルの枠から（空きの枠を押す）

@@ -116,7 +116,8 @@ export async function register10(env) {
 		return sp;
 	};
 	// 段13・C2: 除外の初期値（デバフ・持久力回復）は、ここでは外して段1 の規則だけを見る（roster に outsideOptions が無ければ exclude: {} を足す）
-	const NOEX = { exclude: {} };
+	// T599: 指定が無いときの初期値は「友人1枚必須・5種類以上」。合成の材料に友人カードは無いので、ここで見る母集団・評価の動きは友人0・種類数は自由で計算する
+	const NOEX = { exclude: {}, friend: 0, kinds: 1 };
 	// C-185: レースが無いと、レース条件で決まる緑スキルを母集団から外す。この塊は段1 の規則（外さない）を見るので、何も外さない空のレースを材料に足す
 	const BLANK = { id: 'race-blank', name: 'blank' };
 	const solve = (page, args) => page.evaluate(({ a, nx, blank }) => { const r = Object.assign({}, a.roster || {}); if (!r.outsideOptions) r.outsideOptions = nx; if (!r.race) r.race = blank; return UmaSkillDeckCore.outside.solveSync(Object.assign({}, a, { roster: r })); }, { a: args, nx: NOEX, blank: BLANK });
