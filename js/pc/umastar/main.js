@@ -96,12 +96,14 @@
 				if (warn(R.changeCards(next, { undo: true }))) { const nx = next.indexOf(null); U.q = ''; U.panel = nx >= 0 ? { t: 'card', i: nx, list: 1 } : { t: 'card', i: next.indexOf(id) }; }
 				soon();
 			},
-			unset() {
-				const p = U.panel;
-				U.panel = null;
-				if (p.t === 'uma') R.setUma('', { undo: true }); else if (p.t === 'fcard') S.clearFactorCard(p.i, { undo: true }); else { const L = T.S.cards.filter((x, i) => i !== p.i); L.push(null); warn(R.changeCards(L, { undo: true })); }
+			unset() { const p = U.panel; U.panel = null; A.drop(p.t, p.i); },
+			/** 育成ウマ娘・サポカを1つ外す。t … 'uma'・'card'（本育成）・'fcard'（因子周回） */
+			drop(t, i) {
+				if (t === 'uma') R.setUma('', { undo: true }); else if (t === 'fcard') S.clearFactorCard(i, { undo: true }); else { const L = T.S.cards.filter((x, k) => k !== i); L.push(null); warn(R.changeCards(L, { undo: true })); }
 				soon();
 			},
+			/* カードの「×」。本育成のサポカは外すと後ろが詰まるので、同じ種類の欄は閉じる */
+			xc(b) { const t = b.dataset.k; if (U.panel && U.panel.t === t) U.panel = null; A.drop(t, +val(b)); },
 			/* イベント。選んである選択肢をもう一度押すと、未選択に戻る（自動で選ばれたものは、押すと自分で選んだものになる） */
 			evc(b) { const e = T.D.res.events.find((x) => x.eventKey === b.dataset.k), i = +val(b); R.setEventChoice(b.dataset.k, e && e.chosen === i && !e.auto ? null : i, { undo: true }); },
 			/* 「未選択」の一覧。印から開いたときは、そのカード（data-m）・そのイベント（data-k）が一番上に来る所まで送る */
