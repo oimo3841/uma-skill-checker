@@ -21,7 +21,7 @@ export async function register94(env) {
 	const races = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data/upcoming-races.json'), 'utf8')).races;
 	// T66 のモックを写し取ったときの状態（T66 の報告の「作り方」・blocks-93 の R4）
 	const CARDS1 = ['card-0565', 'card-0564', 'card-0310', 'card-0281', 'card-0402', 'card-0248'];
-	// T599: 指定が無いときは「5種類以上」。モックは種類数は自由の結果なので kinds 1 を指定して比べる（友人1枚は、初めの友人が①にいるので結果に出ない）
+	// T599: 指定が無いときは「5種類以上」。モックは種類数は自由の結果なので kinds 1 を指定して比べる
 	const R4 = { umaId: 'uma-0272', cardIds: CARDS1, race: races.find((r) => r.id === 'race-0002'), outsideOptions: { count: 4, pinned: ['card-0300'], kinds: 1 }, outsideCardExcluded: ['card-0559'] };
 	const R4_EX_SKILLS = ['393', 'ex-0533'];
 	const R4_NONE = Object.assign({}, R4, { outsideCardExcluded: [] });
@@ -250,7 +250,11 @@ export async function register94(env) {
 				'T75(5b) ' + w + 'px: 押すと小窓が閉じてピン止め（保存）・結果の一覧の先頭にピンの状態で出る・フォーカスはその行のピン', after);
 			const o = await readOut(sp.page);
 			const tg = M.data.pinTgt;
-			assert(o.tiles.length === Object.keys(tg).length && o.tiles.every((t) => tg[t.id] && t.gainText === '＋' + tg[t.id].gain + '種' && t.yText === '対象' + tg[t.id].y + '種'),
+			// T599: 初めの友人が指定のタイルとして1枚足される。モックには無いので、その1枚を除いて比べる
+			const friendId = await sp.page.evaluate(() => UmaSkillDeckCore.outside.latestFriendId());
+			const friendTiles = o.tiles.filter((t) => t.id === friendId && t.el === 'outside-pinned');
+			o.tiles = o.tiles.filter((t) => t.id !== friendId);
+			assert(friendTiles.length === 1 && o.tiles.length === Object.keys(tg).length && o.tiles.every((t) => tg[t.id] && t.gainText === '＋' + tg[t.id].gain + '種' && t.yText === '対象' + tg[t.id].y + '種'),
 				'T75(5b) ' + w + 'px: ピン止めした後のタイルの顔ぶれと「＋X種」「対象Y種」がモック（?scene=pinned）と同じ（X と Y が違うカードがある）', o.tiles.map((t) => [t.id, t.gainText, t.yText]));
 			assert(Object.keys(tg).some((id) => tg[id].gain !== tg[id].y), 'T75(5b) 前提: モックのピン止めした後の例に X と Y が違うカードがある', tg);
 			assert(!o.scrollX && jsErrors(sp.errors).length === 0, 'T75(5b) ' + w + 'px: 横スクロールなし・コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
