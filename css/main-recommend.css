@@ -104,3 +104,9 @@ html.mr-lock, html.mr-lock body { overflow: hidden; }
 @media (max-width: 374px) {
 	.r3.mr.sp .mr-n .mr-ph { min-width: 0; margin-right: 2px; font-size: 13px; }
 }
+/* PC の新しい画面: 幅が狭いと盤面の名前が詰まるので、盤面は縮めず欄を上に重ねる（「左へ」で反対側へ） */
+@media (max-width: 1599px) {
+	.us .u-mid:has(> .us-pan .r3.mr) { grid-template-columns: minmax(0, 1fr); position: relative; }
+	.us .us-pan:has(.r3.mr) { position: absolute; top: 0; right: 0; bottom: 0; }
+	.us.side-l .us-pan:has(.r3.mr) { right: auto; left: 0; }
+}
