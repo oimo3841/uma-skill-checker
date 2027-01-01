@@ -5,7 +5,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01a';
+	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01b';
 	const K = () => window.DeckAlpha;
 	const S = () => window.DeckAlphaSupport;
 	const STAR_KEY = 'umaSkillDeck:userData';
@@ -169,16 +169,42 @@
 	}
 
 	/* ---------- 小窓 ---------- */
-	/** 名前で探す一覧。all: [{ k: 探す字, h: 中身, v: 値 }] */
-	function searchWin(h, title, label, all, pick) {
+	/* サポカを選ぶ一覧の並べ替え（この端末で覚える）。はじめは対象のスキル数の多い順。押すと新しい順に切り替わる */
+	const SORT_KEY = 'uma-pick-sort:deck';
+	let byNew = null;
+	function newest() {
+		if (byNew === null) try { byNew = localStorage.getItem(SORT_KEY) === '0'; } catch (e) { byNew = false; }
+		return byNew;
+	}
+	/** 数の多い順に並んだ一覧を、選んだ並びにする。at(x) は実装の順（大きいほど新しい） */
+	const pickOrdered = (all, at) => (newest() ? all.slice().sort((a, b) => at(b) - at(a)) : all);
+	/** 一覧の上に並べ替えの見出しを付ける */
+	function pickSortBar(list, redraw) {
+		const bar = document.createElement('div'), btn = document.createElement('button');
+		bar.className = 'mksortbar';
+		btn.type = 'button';
+		btn.className = 'mksort';
+		const paint = () => { btn.setAttribute('aria-pressed', String(!newest())); btn.innerHTML = '対象のスキル数<span aria-hidden="true">' + (newest() ? '⇅' : '▼') + '</span>'; };
+		btn.onclick = () => {
+			byNew = !newest();
+			try { localStorage.setItem(SORT_KEY, byNew ? '0' : '1'); } catch (e) { /* 覚えられないときは、開いている間だけ */ }
+			paint(); redraw(); list.scrollTop = 0;
+		};
+		paint();
+		bar.appendChild(btn);
+		list.before(bar);
+	}
+	/** 名前で探す一覧。all: [{ k: 探す字, h: 中身, v: 値, at: 実装の順 }]。sortable なら並べ替えの見出しを付ける */
+	function searchWin(h, title, label, all, pick, sortable) {
 		h.popup.open(title, () => '<div class="mkpick"><input type="search" class="mkq" aria-label="' + label + '" placeholder="' + label + '"><div class="mkpl"></div></div>', (box) => {
 			const q = box.querySelector('.mkq'), out = box.querySelector('.mkpl');
 			const draw = () => {
 				const t = q.value.trim();
-				out.innerHTML = all.filter((x) => x.k.includes(t)).slice(0, 40).map((x) => '<button type="button" class="mkp" data-f="' + esc(x.v) + '">' + x.h + '</button>').join('');
+				out.innerHTML = (sortable ? pickOrdered(all, (x) => x.at) : all).filter((x) => x.k.includes(t)).slice(0, 40).map((x) => '<button type="button" class="mkp" data-f="' + esc(x.v) + '">' + x.h + '</button>').join('');
 				out.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => pick(b.dataset.f); });
 			};
 			q.oninput = draw; draw();
+			if (sortable) pickSortBar(out, draw);
 		});
 	}
 	const save = (h, o) => h.setExam(isEmpty(o) ? null : o);
@@ -223,8 +249,8 @@
 			const sk = z === 'fac' ? skillsOf(c, left) : new Set(c.hint);
 			let n = 0; left.forEach((x) => { if (sk.has(x)) n++; });
 			return { c, n };
-		}).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1)).map((x) => ({ v: x.c.id, k: x.c.chara + ' ' + x.c.title, h: icon(x.c) + '<span><small>［' + esc(x.c.title) + '］</small><b>' + esc(x.c.chara) + '</b></span><em>' + x.n + '種</em>' }));
-		searchWin(h, 'サポカを選ぶ', 'ウマ娘・二つ名', all, (id) => { h.popup.close(); setCard(h, z, i, id); });
+		}).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1)).map((x) => ({ v: x.c.id, at: x.c.at, k: x.c.chara + ' ' + x.c.title, h: icon(x.c) + '<span><small>［' + esc(x.c.title) + '］</small><b>' + esc(x.c.chara) + '</b></span><em>' + x.n + '種</em>' }));
+		searchWin(h, 'サポカを選ぶ', 'ウマ娘・二つ名', all, (id) => { h.popup.close(); setCard(h, z, i, id); }, true);
 	}
 
 	/** イベントの選択肢の欄。events は計算の結果の events のうち、この枠のもの */
@@ -301,5 +327,5 @@
 		if (id) slotWin(h, z, i); else if (!h.view) pickCard(h, z, i);
 	}
 
-	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, retry, counts, factor, supOf, skillsOf, starSets, isEmpty, html, dots, click };
+	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, retry, counts, factor, supOf, skillsOf, starSets, isEmpty, html, dots, click, pickOrdered, pickSortBar };
 })();

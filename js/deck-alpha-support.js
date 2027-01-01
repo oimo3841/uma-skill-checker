@@ -9,7 +9,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SUPPORT_JS_VERSION = '2026-12-31a';
+	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-01a';
 	const E = window.UmaSupportEngine;
 	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'uma-skill-deck-skills.json', 'data/extended-skills.json', 'data/skill-effect-levels.json', 'data/skill-descriptions.json'];
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
@@ -34,6 +34,8 @@
 		const rank = new Map(levels.stages.map((s) => [s.key, s.rank]));
 		const low = new Set(levels.entries.filter((e) => rank.has(e.maxStage) && rank.get(e.maxStage) <= levels.lowEffectMax.rank).map((e) => e.skillId));
 		const desc = new Map(descs.entries.map((e) => [e.skillId, e.text]));
+		const order = new Map(cards.entries.map((c, i) => [c.id, i]));   // 実装の順（大きいほど新しい）。サポカを選ぶ一覧の並べ替えに使う
+		list.forEach((c) => { c.at = order.get(c.id); });
 		return { list, byId: new Map(list.map((c) => [c.id, c])), effects, low, desc };
 	}
 	let loading = null, data = null;

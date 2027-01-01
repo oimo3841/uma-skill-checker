@@ -1034,3 +1034,10 @@
 /* ===== 下の親の段（PC版だけ） ===== 選んだ物と上の線は、上の段の緑でなく黒（暗い画面は生成り）。親の表・横の欄の A と B も同じ */
 .pc:not(.sp) .us .u-shelf,.pc:not(.sp) .us .par-on{--color-selected:var(--parent-on);--color-selected-ink:var(--parent-on-ink);--sw-on:var(--parent-on);--sw-on-ink:var(--parent-on-ink)}
 .pc:not(.sp) .us .u-shelf{border-top-color:var(--parent-on)}
+/* 選ぶ一覧の並べ替えと数字の2段（上＝合計、下＝差分か理由）。右端は数字でそろえ、閉じかっこだけを外の 1em の列に出す */
+.us .u-btn.us-sort{gap:4px;white-space:nowrap}
+.us .u-btn.us-sort[aria-pressed="true"]{color:var(--color-ink);border:2px solid var(--color-ink);font-weight:700}
+.us .u-listitem .d.us-num{display:grid;flex:none;grid-template-columns:max-content 1em;justify-items:end;line-height:1.3;font-variant-numeric:tabular-nums}
+.us .u-listitem .d.us-num>b{grid-column:1;font-weight:700}
+.us .u-listitem .d.us-num>small{grid-column:1;font-size:var(--list-note-size);font-weight:500;color:var(--color-subink)}
+.us .u-listitem .d.us-num>i{grid-column:2;justify-self:start;align-self:end;font-style:normal;font-size:var(--list-note-size);font-weight:500;color:var(--color-subink)}

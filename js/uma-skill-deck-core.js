@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01i';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01j';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -5059,6 +5059,33 @@
 		const st = rules.statuses.find(x => x.id === inp.settings.status);
 		return { total: pt.totalWithPrev, statusId: inp.settings.status, statusLabel: (st && inp.settings.status !== PT_STATUS_DEFAULT) ? String(st.label || '') : '' };
 	}
+
+	/**
+	 * 選ぶ一覧の「有効スキルのPt合計」。候補だけを持つ編成の①の合計（今のレース・脚質と「取得しない」で数える。まだ選んでいないイベントの選択肢は数えない）。
+	 * 元データが読めていなければ null
+	 */
+	function candidatePtOf(r, isUma, id) {
+		const one = snapshot(r);
+		one.umaId = isUma ? id : '';
+		one.cardIds = isUma ? [] : [id];
+		const s = rosterPtSummaryOf(one);
+		return s ? s.total : null;
+	}
+	/** 選ぶ一覧の並べ替え（この端末で覚える）。key は 'pt'（有効スキルのPt合計）か 'plan'（因子周回のスキルの数） */
+	const PICK_SORT_KEY = 'uma-pick-sort:';
+	const pickSortMemo = {};
+	function pickSortOf(key) {
+		if (pickSortMemo[key] === undefined) {
+			try { pickSortMemo[key] = global.localStorage.getItem(PICK_SORT_KEY + key) === '1'; } catch (e) { pickSortMemo[key] = false; }
+		}
+		return pickSortMemo[key];
+	}
+	function setPickSort(key, on) {
+		pickSortMemo[key] = !!on;
+		try { global.localStorage.setItem(PICK_SORT_KEY + key, on ? '1' : '0'); } catch (e) { /* 覚えられないときは、開いている間だけ */ }
+	}
+	/** ②の部品が登録する、「この本育成編成なら合計はいくつか」の受け口（special だけ。①の選ぶ一覧の差分に使う） */
+	let setTotalSource = null;
 
 	/**
 	 * 編成パネル（①）が計算した「本育成のぶん」を、スキルセットのパネル（②。special だけ）へ渡す内部の受け渡し。
@@ -11157,7 +11184,7 @@
 				.filter(e => kind !== 'card' || (ext ? OUTSIDE_PICK_CARD_RARITIES.indexOf(e.rarity) !== -1 : e.rarity === ROSTER_PICK_CARD_RARITY))
 				.filter(e => !type || cardTypeOf(e) === type)
 				.filter(e => !query || normalizeSkillText(formatEntryLabel(e)).indexOf(query) !== -1)
-				.map(e => ({ id: e.id, label: formatEntryLabel(e), used: used.indexOf(e.id) !== -1,
+				.map(e => ({ id: e.id, label: formatEntryLabel(e), title: e.title || '', name: e.charaName || '', used: used.indexOf(e.id) !== -1,
 					// ②のカードのパネルから開いたとき（ext.members）は、グループのカードのメンバー全員で重なりを見る（①と同じ）
 					sameChara: !!ext && used.indexOf(e.id) === -1 && (ext.members ? outsideCharasOfCard(e).some(n => ext.charas.indexOf(n) !== -1) : ext.charas.indexOf(e.charaName) !== -1),
 					typeOrder: kind === 'card' ? cardTypeOrderOf(e) : null, rarity: kind === 'card' ? e.rarity : '',
@@ -11233,8 +11260,16 @@
 		function renderHits() {
 			const box = modalHost ? q(modalHost, 'hits') : null;
 			if (!box || !picking) return;
-			const hits = searchEntries(picking.kind, pickQuery, picking.kind === 'card' ? pickType : '');
+			let hits = searchEntries(picking.kind, pickQuery, picking.kind === 'card' ? pickType : '');
+			pickDiffJob++;
 			if (hits.length === 0) { box.innerHTML = '<p class="usd-roster-note">見つかりません。</p>'; return; }
+			// UmaStar の①の小窓だけ、候補ごとの数字（上＝その候補の合計、下＝入れ替えたときの差分か理由）と並べ替えを出す
+			const numbered = setBased && !picking.external && !!setTotalSource;
+			const sorted = numbered && pickSortOf('pt');
+			if (sorted) {
+				const of = new Map(hits.map(h => [h.id, pickSumOf(h.id)]));
+				hits = hits.slice().sort((a, b) => (of.get(b.id) === null ? -1 : of.get(b.id)) - (of.get(a.id) === null ? -1 : of.get(a.id)));
+			}
 			const shown = hits.slice(0, PICK_LIST_LIMIT);
 			const plain = picking.kind !== 'card';
 			// カードの候補は、面を無彩色にして、左に種別アイコン・右にレアリティバッジ（色が出るのはこの2つだけ）
@@ -11242,21 +11277,73 @@
 			const rarityPlace = picking && picking.external ? '' : CARD_PLACE_ROSTER;   // ②のオススメサポの残りの枠から開いたときは SSR・SR の両方
 			const tail = (h) => cardRarityIconHtml(h.rarity, rarityPlace);
 			const typeAttr = (h) => (h.typeOrder === null || h.typeOrder === undefined) ? '' : ' data-type-order="' + h.typeOrder + '"';
+			const nameText = (h) => numbered && h.title
+				? '<small class="usd-pick-title">[' + esc(h.title) + ']</small><span class="usd-pick-name">' + esc(h.name) + '</span>'
+				: esc(h.label);
 			const label = (h) => h.soon
-				? '<span class="usd-name-hit-label usd-name-hit-label--soon"><span class="usd-name-hit-name">' + esc(h.label) + '</span><span class="usd-name-soon">' + esc(h.soon) + '</span></span>'
-				: '<span class="usd-name-hit-label">' + esc(h.label) + '</span>';
-			box.innerHTML = '<div class="usd-name-list">' + shown.map((h, i) => (h.used || h.sameChara)
+				? '<span class="usd-name-hit-label usd-name-hit-label--soon"><span class="usd-name-hit-name">' + nameText(h) + '</span><span class="usd-name-soon">' + esc(h.soon) + '</span></span>'
+				: '<span class="usd-name-hit-label">' + nameText(h) + '</span>';
+			const inRoster = (h) => picking.kind === 'uma' ? roster.umaId === h.id : roster.cardIds.indexOf(h.id) !== -1;
+			const nums = (h) => {
+				const sum = pickSumOf(h.id);
+				const why = inRoster(h) ? '編成中' : pickWhyOf(h.id);
+				return '<span class="usd-pick-num" data-pick-id="' + esc(h.id) + '"><b>' + (sum === null ? '' : formatPtNumber(sum)) + '</b>'
+					+ (why ? '<small>' + why + '</small>' : '<small data-pick-diff></small><i aria-hidden="true"></i>') + '</span>';
+			};
+			const sortBar = numbered ? '<div class="usd-pick-bar"><button type="button" class="usd-pick-sort" data-usd-act="pick-sort" aria-pressed="' + (sorted ? 'true' : 'false') + '">有効スキルのPt合計<span aria-hidden="true">' + (sorted ? '▼' : '⇅') + '</span></button></div>' : '';
+			box.innerHTML = sortBar + '<div class="usd-name-list' + (numbered ? ' usd-name-list--num' : '') + '">' + shown.map((h, i) => (numbered && h.used)
+				? '<span class="usd-name-hit usd-name-hit--added' + (plain ? '' : ' usd-name-hit--card') + '"' + (plain ? '' : typeAttr(h)) + '>' + (plain ? '' : lead(h))
+					+ label(h) + nums(h) + '</span>'
+				: (h.used || h.sameChara)
 				? '<span class="usd-name-hit usd-name-hit--added' + (plain ? '' : ' usd-name-hit--card') + '"' + (plain ? '' : typeAttr(h)) + '>' + (plain ? '' : lead(h))
 					+ '<span class="usd-name-hit-main">' + label(h) + '<span class="usd-name-added">' + (h.used ? 'この編成に入っています' : '同じキャラクターが入っています') + '</span></span>' + (plain ? '' : tail(h)) + '</span>'
 				: '<button type="button" class="usd-name-hit'
 					+ (plain ? ' usd-name-hit--plain' + (i % 2 === 1 ? ' usd-name-hit--row-alt' : '') : ' usd-name-hit--card') + '"'
 					+ ' data-usd-act="take" data-entry-id="' + esc(h.id) + '"' + (plain ? '' : typeAttr(h)) + '>' + (plain ? '' : lead(h))
-					+ label(h) + (plain ? '' : tail(h)) + '</button>'
+					+ label(h) + (numbered ? nums(h) : (plain ? '' : tail(h))) + '</button>'
 			).join('') + '</div>'
 				+ (hits.length > shown.length
 					? '<p class="usd-roster-note">全' + hits.length + '件のうち ' + shown.length + '件を出しています。名前を入れると絞り込めます。</p>'
 					: '<p class="usd-roster-note">' + hits.length + '件</p>');
 			fitSoonNames(box);
+			if (numbered) fillPickDiffs(box);
+		}
+
+		let pickSums = { key: '', map: new Map() };
+		function pickSumOf(id) {
+			const key = JSON.stringify(roster) + skillPtDataStatus();
+			if (pickSums.key !== key) pickSums = { key: key, map: new Map() };
+			if (!pickSums.map.has(id)) pickSums.map.set(id, candidatePtOf(roster, picking.kind === 'uma', id));
+			return pickSums.map.get(id);
+		}
+		/** 入れられない理由（短い文）。入れられるなら '' */
+		function pickWhyOf(id) {
+			if (picking.kind === 'uma') return roster.cardIds.some(c => c && umaSharedCharasOf(id, findCard(c)).length) ? '同じキャラ' : '';
+			const mine = charactersOfCard(findCard(id));
+			if (roster.cardIds.some((c, i) => i !== picking.index && c && charactersOfCard(findCard(c)).some(n => mine.indexOf(n) !== -1))) return '同じキャラ';
+			return roster.umaId && umaSharedCharasOf(roster.umaId, findCard(id)).length ? '育成ウマ娘と同じ' : '';
+		}
+		let pickDiffJob = 0;
+		/** 下の段の差分は、少しずつ計算して入れる（打つたびに描き直すので、途中のものは捨てる） */
+		function fillPickDiffs(box) {
+			const job = pickDiffJob, now = setTotalSource(snapshot(roster));
+			const todo = Array.from(box.querySelectorAll('[data-pick-diff]'));
+			const step = () => {
+				if (job !== pickDiffJob || !picking) return;
+				const t0 = performance.now();
+				while (todo.length && performance.now() - t0 < 24) {
+					const el = todo.shift(), id = el.parentElement.getAttribute('data-pick-id'), one = snapshot(roster);
+					if (picking.kind === 'uma') one.umaId = id;
+					else one.cardIds[picking.index] = id;
+					const total = now === null ? null : setTotalSource(one);
+					if (total === null) continue;
+					const d = total - now;
+					el.textContent = '（' + (d > 0 ? '＋' + formatPtNumber(d) : d < 0 ? '−' + formatPtNumber(-d) : '±0');
+					el.nextElementSibling.textContent = '）';
+				}
+				if (todo.length) setTimeout(step, 0);
+			};
+			setTimeout(step, 0);
 		}
 
 		// 印のある行は、名前と印を1行に収める（名前の字を 10px まで小さくする。それでも入らない幅では折り返して、名前は欠かさない）
@@ -11878,6 +11965,7 @@
 				loadSelected(id);
 			}
 			else if (act === 'type') { pickType = btn.getAttribute('data-value') || ''; render(); renderHits(); }
+			else if (act === 'pick-sort') { setPickSort('pt', !pickSortOf('pt')); renderHits(); const again = modalHost ? modalHost.querySelector('[data-usd-act="pick-sort"]') : null; if (again) again.focus({ preventScroll: true }); }
 			else if (act === 'clear-uma') { roster.umaId = ''; persistNow(); render(); }
 			else if (act === 'clear-card') { changeCards(() => { roster.cardIds[Number(btn.getAttribute('data-index'))] = null; }); persistNow(); render(); }
 			else if (act === 'take') {
@@ -13738,9 +13826,9 @@
 		 * 相手の編成があるセットは、その編成の本育成（①の「X Pt/N種」と同じ値）。無いセットは、編成の Pt を 0 として数える。
 		 * 出せない画面（Deck 単体ページ・編成パネルが無い画面）は null。元データが使えないときは { inp }（r は無い）。
 		 */
-		function factorPtState(target) {
+		function factorPtState(target, over) {
 			if (!grouped || !rosterPtSource) return null;
-			const linkedRoster = linkedRosterOf(target);
+			const linkedRoster = over || linkedRosterOf(target);
 			// 本育成編成なしのときは①を計算に入れない（切れ者・勉強家の割引も、①で取得の扱いも無い）
 			const noPlan = setBased && isNoPlanRoster(linkedRoster);
 			const inp = linkedRoster && !noPlan ? rosterPtInputsOf(linkedRoster) : emptyRosterPtInputs();
@@ -14047,6 +14135,15 @@
 				// 継承固有のヒントLv と共通スキルのヒントLv（②の帯の選択欄と同じ解き方の値。結合画像の「理論値SP」の欄が写しに入れる）
 				uniqLevel: uq.hintLevel, commonLevel: st.rules ? resolveParentHintLevel(parentHintLevelOf(target), st.rules) : null,
 				takenIds: st.takenIds, unpricedCount: r.unpricedCount, st: st };
+		}
+		if (setBased) {
+			// 本育成編成を over にしたときの合計（①＋②）。出せないときは null。保存はしない
+			setTotalSource = function (over) {
+				const st = factorPtState(currentTarget(), over);
+				if (!st || !st.r || !st.r.ok) return null;
+				const r = st.r, all = r.cuts[r.cuts.length - 1].total;
+				return st.noPlan ? all - r.roster.total - r.inheritedUniquePt : all;
+			};
 		}
 		/** ②の各行の Pt を描き直す。行の Pt は、必要スキルPt に数えている値（親由来のレベルと本育成編成の割引を反映したもの） */
 		function renderPanelPts() {
@@ -17619,6 +17716,7 @@
 		// 別の画面（js/pc/）が使う計算・データの出口。名前を変えるときは js/pc/ も一緒に直す（tests/pc/ が名前を確かめる）
 		screen: {
 			cardsWithSkill: cardsWithSkill, rosterPtInputsOf: rosterPtInputsOf,
+			candidatePtOf: candidatePtOf, pickSortOf: pickSortOf, setPickSort: setPickSort,
 			get skillPtData() { return skillPtData; },
 			get desc() { return skillDescState.map; },   // 説明文（id → 文）。読めていなければ null
 			computeRosterPt: computeRosterPt, computeFactorSetPt: computeFactorSetPt,

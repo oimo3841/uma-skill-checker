@@ -11,7 +11,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2027-01-01i';
+	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2027-01-01j';
 
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
@@ -407,6 +407,20 @@
 		'.usd-name-list > .usd-name-hit:not(.usd-name-hit--card):not(.usd-name-hit--plain):last-child { border-bottom: 0; }',
 		'.usd-name-list > .usd-name-hit:not(.usd-name-hit--card):not(.usd-name-hit--plain):hover { background: var(--uma-control-soft); }',
 		'.usd-name-list > .usd-name-hit:not(.usd-name-hit--card):not(.usd-name-hit--plain).usd-name-hit--added, .usd-name-list > .usd-name-hit:not(.usd-name-hit--card):not(.usd-name-hit--plain).usd-name-hit--added:hover { background: transparent; color: var(--uma-text-faint); }',
+		// ①の小窓の数字（上＝合計、下＝差分か理由）。右端は数字でそろえ、閉じかっこだけを外の 1em の列に出す
+		'.usd-pick-bar { display: flex; justify-content: flex-end; margin: 0 0 var(--uma-sp-1); }',
+		'.usd-pick-sort { display: inline-flex; align-items: center; gap: var(--uma-sp-1); padding: 3px var(--uma-sp-2); border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface); color: var(--uma-text-heading); font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); font-weight: 700; cursor: pointer; white-space: nowrap; }',
+		'.usd-pick-sort[aria-pressed="true"] { padding: 2px calc(var(--uma-sp-2) - 1px); border: 2px solid var(--uma-text-heading); }',
+		'.usd-name-list--num > .usd-name-hit { padding-top: 3px; padding-bottom: 3px; min-height: 38px; }',
+		'.usd-name-list--num > .usd-name-hit--plain { justify-content: space-between; }',
+		'.usd-name-list--num .usd-name-hit-label { display: flex; flex-direction: column; flex: 1; text-align: left; line-height: 1.3; }',
+		'.usd-name-list--num .usd-name-hit-label--soon { flex-direction: row; align-items: center; }',
+		'.usd-name-list--num .usd-name-hit-label--soon > .usd-name-hit-name { display: flex; flex-direction: column; white-space: normal; }',
+		'.usd-pick-title { font-size: 11px; font-weight: 500; color: var(--uma-text-muted); }',
+		'.usd-pick-num { display: grid; grid-template-columns: max-content 1em; justify-items: end; flex: none; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }',
+		'.usd-pick-num > b { grid-column: 1; font-weight: 700; }',
+		'.usd-pick-num > small { grid-column: 1; font-size: 11px; color: var(--uma-text-muted); }',
+		'.usd-pick-num > i { grid-column: 2; justify-self: start; align-self: end; font-style: normal; font-size: 11px; color: var(--uma-text-muted); }',
 		'.usd-name-none { margin-bottom: var(--uma-sp-2); }',
 
 		/* ------------------------------------------------------------

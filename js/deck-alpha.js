@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2027-01-01h';
+	const DECK_ALPHA_JS_VERSION = '2027-01-01i';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -1127,11 +1127,12 @@
 		supOpen(supCard(c), '<div class="supr supinfo"><div><b>練習のヒント</b>' + names(c.hint) + '</div><div><b>イベント</b>' + names(ev) + '</div></div><p class="small muted">太字は未所持スキル。イベントは、選択肢で変わるものも全部出しています。</p>');
 	}
 	/** 検索の欄と一覧の小窓（打つたびに一覧だけを描き直す） */
-	function supSearch(title, label, rows, bind) {
+	function supSearch(title, label, rows, bind, sortable) {
 		const inn = supOpen(title, '<input type="search" class="supq" aria-label="' + label + '" placeholder="' + label + '"><div class="supl one"></div>', '.supq');
 		const q = inn.querySelector('.supq'), box = inn.querySelector('.supl');
 		const fill = () => { box.innerHTML = rows(q.value.trim()); bind(box); };
 		q.oninput = fill; fill();
+		if (sortable) B().pickSortBar(box, fill);
 	}
 	function supFindSheet() {
 		const targets = byEff((supLast ? supLast.miss : []).map(K.skill));
@@ -1144,11 +1145,11 @@
 		const held = supList('supFix').map(window.DeckAlphaSupport.card).filter(Boolean), used = new Set(held.map((c) => c.chara)), miss = new Set(supLast ? supLast.miss : []);
 		const all = window.DeckAlphaSupport.list().filter((c) => !used.has(c.chara)).map((c) => ({ c, n: new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())).filter((id) => miss.has(id))).size })).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1));
 		supSearch('サポカを選ぶ', 'ウマ娘・二つ名',
-			(q) => all.filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="supc"><div class="supm">' + supIcon(x.c) + supName(x.c) + '<span class="supg">' + x.n + '種</span></div><button class="btn" type="button" data-f="' + x.c.id + '" aria-label="' + supCard(x.c) + 'を選ぶ">選ぶ</button></div>').join(''),
+			(q) => B().pickOrdered(all, (x) => x.c.at).filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="supc"><div class="supm">' + supIcon(x.c) + supName(x.c) + '<span class="supg">' + x.n + '種</span></div><button class="btn" type="button" data-f="' + x.c.id + '" aria-label="' + supCard(x.c) + 'を選ぶ">選ぶ</button></div>').join(''),
 			(box) => box.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => {
 				// 枠より多く残っている古い指定（枚数を増やしたあと）は、新しく選んだカードに置き換える
 				supSet('supFix', supList('supFix').slice(0, Math.max(0, 6 - supN() - 1)).concat(b.dataset.f)); back();
-			}; }));
+			}; }), true);
 	}
 	/* ---------- サポカの編成（本育成と因子周回の2段）。中身は js/deck-alpha-builds.js ---------- */
 	const B = () => window.UmaDeckBuilds;
