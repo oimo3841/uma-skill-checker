@@ -244,7 +244,8 @@ export async function register39(env) {
 		await sp.ctx.close();
 		// 「テキストで検索」: 名前を貼ると折れない心が選べる候補に当たる（本育成の除外に入らない）
 		const sp2 = await openSp({ roster: A, tab: 1 });
-		const blocked = await sp2.page.evaluate(() => { const C = UmaSkillDeckCore; const r = C.outside.populationOf({ umaId: 'uma-0179', cardIds: ['card-0402', 'card-0499', 'card-0248', 'card-0249', 'card-0250', 'card-0251'], skillFilter: { distance: 'long', style: 'senko', surface: 'turf' } }); return r.ok ? r.ids.includes('230') : null; });
+		// 折れない心は低効果（ちょっと）なので、初期の除外（低効果）は掛けずに見る。ここで見るのは「本育成の取得に数えて外していない」こと
+		const blocked = await sp2.page.evaluate(() => { const C = UmaSkillDeckCore; const r = C.outside.populationOf({ umaId: 'uma-0179', cardIds: ['card-0402', 'card-0499', 'card-0248', 'card-0249', 'card-0250', 'card-0251'], skillFilter: { distance: 'long', style: 'senko', surface: 'turf' }, outsideOptions: { exclude: {} } }); return r.ok ? r.ids.includes('230') : null; });
 		assert(blocked === true, '本育成表(7) 母集団（②に足せる白スキル）に折れない心が入っている', blocked);
 		await sp2.ctx.close();
 	});
