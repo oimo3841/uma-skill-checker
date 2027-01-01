@@ -34,7 +34,7 @@
 	/** 本育成（r）・因子周回（f）のどちらのものかの札と、右の欄の持ち主 */
 	V.zoneName = { r: '本育成', f: '因子周回' };
 	V.zoneChip = (z) => (z ? `<span class="zchip z-${z}">${V.zoneName[z]}</span>` : '');
-	V.zoneOf = (p) => (!p ? '' : ['uma', 'card', 'mem', 'evo', 'ncl', 'rk', 'pick'].includes(p.t) ? 'r' : 'f');
+	V.zoneOf = (p) => (!p ? '' : ['uma', 'card', 'mem', 'evo', 'ncl', 'rk', 'rec', 'pick'].includes(p.t) ? 'r' : 'f');
 
 	/** 因子の由来の印。形はどれも塗りの1色で、★と同じ大きさ */
 	V.FROM = [['other', '親から継承'], ['card', '周回サポカ'], ['star', 'サポカ外']];
@@ -126,7 +126,7 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 			T.$('#us-lu').innerHTML = `<button type="button" class="u-btn lu-reset" data-a="reset">${I('reset')}<span>リセット</span></button><div class="lr lr1 z-r"><div class="lh u-linehead"><h2>本育成</h2><div class="x">${fmt(D.rTot)}<small> Pt ${D.rKinds}種</small></div>${open ? `<button type="button" class="u-btn s pk-go${at('pick')}" data-a="pick">未選択 ${open}件</button>` : ''}</div>
 ${marked(0, 'var(--card-uma-ratio)', `<button type="button" class="u-card k0 ${u ? 'has-ico' : 'e'} ${sel(0)}" data-a="uma" data-mem="0">${u ? `${V.umaCardImg(u.charaName)}<span class="row">${V.badge(T, 0)}<span class="t" style="flex:1">[${esc(u.title)}]</span></span><span class="n">${I('shoe')}<i>${esc(u.charaName)}</i></span>${foot(0)}` : '育成ウマ娘を選ぶ'}</button>`, u ? xb('uma', 0, u.charaName) : '')}
 <div class="evc"><button type="button" class="u-btn s${at('evo')}" data-a="evo"${evAny ? '' : ' disabled'}${D.evoPlan && D.evoPlan.b.alert ? ' data-tip="確認が必要な進化があります"' : ''} style="flex:1;border-color:var(--card-evo-line)">進化 ${evn}／${c4 ? c4.max : 4}${D.evoPlan && D.evoPlan.b.alert ? '<span class="pk-b">!</span>' : ''}</button><button type="button" class="u-btn s" data-a="umalv" style="flex:1" title="初期・覚醒スキルのヒントLv${S.umaLv}">覚醒Lv${S.umaLv === 5 ? 7 : 5}</button></div>
-${V.showRank ? `<button type="button" class="u-btn s rkb${S.cards.some(Boolean) ? '' : ' p'}${at('rk')}" data-a="rk">${I('spark')}<span>オススメ<br>の組</span></button>` : ''}
+${V.showRank ? `<button type="button" class="u-btn s rkb${S.cards.some(Boolean) ? '' : ' p'}${at('rk')}" data-a="rk">${I('spark')}<span>オススメ<br>の組</span></button>` : `<button type="button" class="u-btn s rkb${at('rec')}" data-a="rec">${I('spark')}<span>オススメ<br>サポ</span></button>`}
 ${S.cards.map((id, i) => { const c = id && T.card(id); return c ? marked(i + 1, 1, `<button type="button" class="u-card k${T.M.typ(c)} ${sel(i + 1)}" data-a="card" data-v="${i}" data-mem="${i + 1}"><span class="row">${V.badge(T, i + 1)}${V.typeImg(c.typeOrder)}</span><span class="t">[${esc(c.title)}]</span><span class="n"><i>${esc(c.charaName)}</i></span>${foot(i + 1)}</button>`, xb('card', i, c.charaName)) : marked(i + 1, 1, `<button type="button" class="u-card e ${sel(i + 1)}" data-a="card" data-v="${i}">サポカを選ぶ</button>`); }).join('')}
 ${scen ? marked('scenario', 'var(--card-scenario-ratio)', `<button type="button" class="u-card k7 ${sel('scenario')}" data-a="mem" data-mem="scenario"><span class="row">${V.badge(T, 'scenario')}<span class="t" style="flex:1">シナリオ</span></span><span class="n"><i>${esc(scen.shortLabel || scen.label || '')}</i></span>${foot('scenario')}</button>`) : ''}</div>
 <div class="lr lr2 z-f"><div class="lh u-linehead f"><h2>因子周回</h2><div class="x">${fmt(D.fTot)}<small> Pt ${D.fKinds}種</small></div></div>

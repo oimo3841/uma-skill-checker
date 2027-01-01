@@ -150,6 +150,7 @@
 			const pd = X.skillPtData, base = new Map();
 			vp.circleOf.forEach((up, o) => base.set(up, o));
 			const pt = noPlan || !priced() ? { items: [], prevItems: [] } : X.computeRosterPt({ sources: vp.visibleSources, rules: pd.rules, skillPt: pd.skillPt, stepUp: pd.stepUp, statusId: set6.status, umaHintLevel: set6.umaHintLevel, offSkillIds: vp.offList });
+			D.pt = pt;
 			const item = new Map((pt.items || []).map((x) => [x.skillId, x])), prev = new Map((pt.prevItems || []).map((x) => [x.skillId, x])), mem = new Map();
 			vp.visibleSources.forEach((s) => { const id = base.get(s.skillId) || s.skillId, m = mem.get(id) || {}; m[s.memberKey] = m[s.memberKey] || s.sure ? 1 : 0; mem.set(id, m); });
 			D.rows = noPlan ? [] : vp.visibleItems.filter((x) => x.sure).map((x) => {
@@ -181,7 +182,7 @@
 			const plan = new Set(S.plan), rc = vp.circleOf, make = (id, own) => {
 				// 本育成でも取るスキルは、本育成の側で◎と○を決める（今の画面と同じ）
 				const up = t.circleOf.get(id) || rc.get(id) || null, v = t.rowPts.get(id), p = rowOf(id);
-				return Object.assign({}, M.tagOf(up || id), { id: id, shown: up || id, raw: id, src: 'f', pt: own ? 0 : v || 0, own: own, unpriced: priced() && !own && (v === null || v === undefined) && !!p && p.pt !== 0, m: {}, extra: !plan.has(id), miss: (a || b) && !real && !held.has(id), unfit: !D.fits(id) });
+				return Object.assign({}, M.tagOf(up || id), { id: id, shown: up || id, raw: id, src: 'f', pt: own ? 0 : v || 0, own: own, unpriced: priced() && !own && (v === null || v === undefined) && (!p || p.pt !== 0), m: {}, extra: !plan.has(id), miss: (a || b) && !real && !held.has(id), unfit: !D.fits(id) });
 			};
 			D.fr = t.ids.map((id) => make(id, false)).concat(t.takenIds.map((id) => make(id, true)));
 			D.gone = real ? S.plan.filter((id) => !held.has(id)).map((id) => Object.assign(make(id, false), { miss: true, gone: true, unpriced: false, pt: 0 })) : [];

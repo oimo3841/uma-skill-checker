@@ -38,7 +38,7 @@
 		// 指定した固有より少ない数は選べない。Deck の側で人が増えていたら、種類の数を上げる（下げはしない）
 		if (!T.S.noPlan && T.D.uqNames.length > T.S.uqN) T.bridge.sets.ops.setInheritedUnique('count', T.D.uqNames.length);
 		T.Uq.draw();
-		Rank.watch(); Out.watch();
+		Rank.watch(); T.Rec.watch(); Out.watch();
 		const wide = !!T.U.panel, was = !!T.$('#us-pan').firstChild;
 		const left = T.U.side === 'left', turn = T.body.classList.contains('side-l') !== left, g = (T.gOn || T.pin()) && T.View.canGather();
 		T.View.top(); T.View.pt(); T.View.lineup();
@@ -299,8 +299,8 @@
 			T.added = () => { const t = sh.root.querySelector('#toast'); if (!t.hidden && !t.querySelector('.zchip')) t.insertAdjacentHTML('afterbegin', W.zoneChip('f')); };
 			T.U.side = UmaPc.prefs.get('umastar.side', 'right') === 'left' ? 'left' : 'right';
 			T.U.friend = UmaPc.prefs.get('umastar.friend', UmaPc.prefs.get('umastar.own', 'all') !== 'self'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
-			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh); T.Uq = W.makeInherit(T, sh, () => { stale = true; soon(); });
-			A = Object.assign(actions(ctx), Out.A, Rank.A, T.Shots.A);
+			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Rec = W.makeRec(T); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh); T.Uq = W.makeInherit(T, sh, () => { stale = true; soon(); });
+			A = Object.assign(actions(ctx), Out.A, Rank.A, T.Rec.A, T.Shots.A);
 			wire(ctx.top); wire(ctx.body);
 			// セット名の入力中にほかの所を押したら、決めずに戻す（押した先の働きが済んでから）
 			sh.root.querySelector('.pc').addEventListener('click', (e) => { const n = T.U.naming; if (n && n.ev !== e && !e.composedPath().some((x) => x.id === 'us-nmi' || (x.dataset && x.dataset.a === 'nmok'))) { T.U.naming = null; T.View.top(); } }); hover(ctx.body); gatherWire(sh.root.querySelector('.pc')); W.makeTip(T, sh.root.querySelector('.pc'));

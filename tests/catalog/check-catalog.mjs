@@ -91,7 +91,7 @@ const FILES = [
 const TOP_KEYS = {
 	extendedSkill: { need: ['dataVersion', 'category', 'nextSerial', 'entries'], opt: ['note'] },
 	trainingUmamusume: { need: ['dataVersion', 'category', 'nextSerial', 'entries'], opt: ['note'] },
-	supportCard: { need: ['dataVersion', 'category', 'nextSerial', 'entries'], opt: ['note'] },
+	supportCard: { need: ['dataVersion', 'category', 'nextSerial', 'entries'], opt: ['note', 'latestScenarioFriend'] },
 	supportCardEventSkill: { need: ['dataVersion', 'category', 'entries'], opt: ['note'] },
 	characterEventSkill: { need: ['dataVersion', 'category', 'entries'], opt: ['note'] },
 	// シナリオ因子は採番しない（id が語）ので nextSerial を持たない。
@@ -708,6 +708,7 @@ const otherCatalogNames = new Map();
 				if (Number.isFinite(a) && Number.isFinite(b) && b < a) { notAscending.push(f.category + ': ' + ids[i - 1] + ' → ' + ids[i]); break; }
 			}
 		}
+		if (doc.latestScenarioFriend !== undefined && !doc.entries.some((e) => e.id === doc.latestScenarioFriend && e.typeOrder === 6)) badForm.push(f.category + ': latestScenarioFriend が友人カードを指していない（' + doc.latestScenarioFriend + '）');
 		if (TOP_KEYS[f.category].need.includes('nextSerial')) {
 			const ns = String(doc.nextSerial || '');
 			const tail = ns.startsWith(f.prefix) ? ns.slice(f.prefix.length) : '';

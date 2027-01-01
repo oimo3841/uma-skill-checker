@@ -211,7 +211,9 @@
 			},
 			/** 今の画面へ戻るときは、箱の id を戻す */
 			releaseCapture: function () { const box = el('cap-box-pc'); if (box) box.id = 'cap-box'; },
-			personsEffective: function () { return g('stitchPersonsEffective')(); }
+			personsEffective: function () { return g('stitchPersonsEffective')(); },
+			/** 「入れる人」の選択肢。画像のある人より多い人数は押せない（今の画面と同じ） */
+			personsItems: function () { const m = g('stitchPersonsMax')(); return [[3, '3人'], [2, '親と祖1'], [1, '親だけ']].map((x) => [x[0], x[1], m > 0 && x[0] > m]); }
 		};
 		return model;
 	};

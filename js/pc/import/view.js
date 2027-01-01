@@ -30,7 +30,7 @@
 	/** 切り替えのボタンの並び。items は [値, 字] */
 	view.seg = function (items, current, onPick, cls) {
 		return h('span', { class: 'u-seg' + (cls ? ' ' + cls : '') }, items.map((it) =>
-			view.button(it[1], '', () => onPick(it[0]), { 'aria-pressed': String(current === it[0]) })));
+			view.button(it[1], '', () => onPick(it[0]), { 'aria-pressed': String(current === it[0]), disabled: !!it[2] })));
 	};
 
 	view.check = function (label, checked, onChange, opts) {

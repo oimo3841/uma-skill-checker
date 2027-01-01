@@ -21,7 +21,7 @@
 			const stitch = view.stitch(stitchHost, model, ctx.shell, {
 				settings: () => [
 					view.seg([[3, '3列'], [2, '2列']], model.cols(), (n) => { model.setCols(n); }, 'wide'),
-					view.h('div', { class: 'lr' }, view.h('span', {}, '入れる人'), view.seg([[3, '3人'], [2, '親と祖1'], [1, '親だけ']], model.personsEffective(), (n) => model.setPersons(n), 'wide'))
+					view.h('div', { class: 'lr' }, view.h('span', {}, '入れる人'), view.seg(model.personsItems(), model.personsEffective(), (n) => model.setPersons(n), 'wide'))
 				]
 			});
 			const update = () => { slots.update(); runBox(); stitch.update(); };

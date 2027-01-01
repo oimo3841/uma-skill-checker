@@ -11,7 +11,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2027-01-01q';
+	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2027-01-01x';
 
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
@@ -128,15 +128,15 @@
 		'.usd-out-chiprow--five { gap: var(--uma-sp-1); }',
 		'.usd-out-chiprow--five .usd-out-segbtn { padding: 0 var(--uma-sp-2-5); }',
 		// 「種類 ▾」の選択欄: 6行（種類名・−・数・＋）と、右下の「指定 N／5枚」
-		'.usd-out-types { display: flex; flex-direction: column; gap: var(--uma-sp-1); }',
-		'.usd-out-typerow { display: flex; align-items: center; gap: var(--uma-sp-2); min-height: 36px; }',
-		'.usd-out-typename { flex: 1 1 auto; min-width: 0; font-size: var(--uma-fs-sm); line-height: var(--uma-lh-sm); font-weight: 600; color: var(--uma-text-heading); }',
-		'.usd-out-stepbtn { flex: none; width: 32px; height: 32px; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: var(--uma-surface); color: var(--uma-text-heading);',
-		'  font: inherit; font-size: 16px; line-height: 1; font-weight: 700; cursor: pointer; }',
-		'.usd-out-stepbtn:hover:not(:disabled) { background: var(--uma-surface-muted); }',
-		'.usd-out-stepbtn:disabled { cursor: not-allowed; color: var(--uma-off); background: var(--uma-off-bg); border-color: var(--uma-off); }',
-		'.usd-out-typenum { flex: none; min-width: 2em; text-align: center; font-size: var(--uma-fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--uma-text-heading); }',
-		'.usd-out-typesum { margin: var(--uma-sp-2) 0 0; text-align: right; font-size: var(--uma-fs-xs); line-height: var(--uma-lh-xs); color: var(--uma-text-subtle); }',
+		'.usd-out-kinds { font: inherit; font-size: 11px; font-weight: 600; height: 28px; padding: 0 2px 0 6px; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: transparent; color: inherit; flex: none; }',
+		'.usd-out-kinds option { background: var(--uma-surface); color: var(--uma-text-heading); }',
+		'.usd-out-tyrow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-bottom: var(--uma-sp-2); }',
+		'.usd-out-ty { display: flex; align-items: center; justify-content: center; gap: 4px; height: 36px; padding: 0; border: 1px solid var(--uma-border-strong); border-radius: var(--uma-r-tool); background: transparent; color: var(--uma-text-heading); cursor: pointer; }',
+		'.usd-out-ty img { width: 18px; height: 18px; }',
+		'.usd-out-ty b { font-size: 16px; line-height: 1; font-weight: 400; min-width: 10px; }',
+		'.usd-out-ty.on { border: 2px solid var(--uma-text-heading); }',
+		'.usd-out-ty.on b { font-weight: 800; }',
+		'.usd-out-ty:disabled { border-style: dashed; cursor: not-allowed; }',
 		'.usd-out-infeasible span { display: block; }',
 		// 「絞り込み ▾」の選択欄: 上に「？」と「すべて解除」、軸ごとに1行（軸名＋チップ）。中だけスクロール（共有の小窓の本文）
 		'.usd-out-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--uma-sp-1-5); align-content: start; min-height: 120px; margin-bottom: var(--uma-sp-1-5); }',
@@ -1144,6 +1144,7 @@
 		'.usd-roster-slot .usd-roster-clearbtn { width: 28px; }',
 		// 育成ウマ娘の欄: 欄の右隣に（i）。選んだ状態は白文字・黒背景（選んでいるタブと同じ暗い色のトークン）。× は欄の中の右端のまま
 		'.usd-roster-umarow { display: flex; align-items: center; gap: var(--uma-sp-1-5); min-width: 0; }',
+		'.uma-btn.usd-roster-recommend { flex: none; white-space: nowrap; font-size: 12px; font-weight: 700; padding: 0 8px; min-height: 0; align-self: stretch; border-radius: var(--uma-r-tool); }',
 		'.usd-roster-umabox { flex: 1 1 auto; }',
 		// 育成ウマ娘のタイル（◇・名前・i・×）は、角丸だけ①のカードのタイル（.usd-out-card）に合わせる
 		'.usd-roster-pickbox.usd-roster-umabox { border-radius: var(--uma-r-tool); }',

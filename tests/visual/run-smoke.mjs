@@ -230,6 +230,7 @@ import { register306 } from './blocks-306.mjs';
 import { register307 } from './blocks-307.mjs';
 import { register308 } from './blocks-308.mjs';
 import { register309 } from './blocks-309.mjs';
+import { register595 } from './blocks-595.mjs';
 import { register331 } from './blocks-331.mjs';
 import { register341 } from './blocks-341.mjs';
 import { register351 } from './blocks-351.mjs';
@@ -15591,6 +15592,8 @@ await register307({ block, assert, browser, base, openPage });
 await register308({ block, assert, browser, base, openPage });
 // T309: 引き出しを閉じたあとのタブと「結合画像の設定」（見出しは「T309」）。tests/visual/blocks-309.mjs
 await register309({ block, assert, browser, base, openPage });
+// T595: 因子周回のオススメサポの種類指定（見出しは「T595」）。tests/visual/blocks-595.mjs
+await register595({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T331: 総点検で見つかった不具合8件の直し（見出しは「T331」）。tests/visual/blocks-331.mjs
 await register331({ block, assert, browser, base, openPage, seedSpecialResults });
 // T341: Deck (αテスト) の技能試験の表の「オススメサポ」（見出しは「T341」）。tests/visual/blocks-341.mjs

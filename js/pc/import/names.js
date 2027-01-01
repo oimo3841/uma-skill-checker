@@ -26,6 +26,7 @@
 		setStitchCols: function () { return setStitchCols; },
 		setStitchPersons: function () { return setStitchPersons; },
 		stitchPersonsEffective: function () { return stitchPersonsEffective; },
+		stitchPersonsMax: function () { return stitchPersonsMax; },
 		setUploadMode: function () { return setUploadMode; },
 		selectPersonSet: function () { return selectPersonSet; },
 		activePersonSet: function () { return activePersonSet; },
@@ -38,6 +39,7 @@
 		stitchCols: function () { return stitchCols; }
 	});
 	window.UmaPc.definePage('special', {
+		renderStitchPartsPanel: function () { return renderStitchPartsPanel; },
 		stitchParts: function () { return stitchParts; }
 	});
 })();
