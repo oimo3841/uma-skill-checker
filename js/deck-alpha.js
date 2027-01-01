@@ -368,7 +368,7 @@
 	$('#planClear').onclick = () => {
 		const k = curKey(), prev = JSON.parse(JSON.stringify(plan()));
 		S.doc.plans[k] = K.emptyPlan(); saveHead(); renderAll();
-		toast('6人を空にしました', { label: '元に戻す', run: () => { S.doc.plans[k] = prev; saveHead(); renderAll(); } });
+		toast('本育成設計をリセットしました', { label: '元に戻す', run: () => { S.doc.plans[k] = prev; saveHead(); renderAll(); } });
 	};
 	/** 枠を押したとき: テキスト検索で衣装を指定 */
 	const kata = (t) => t.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
@@ -451,7 +451,7 @@
 		if (!S.doc.parents.length) { V = null; stage.innerHTML = '<div class="empty"><span>まだ親がいません。UmaStar・UmaExam の照合結果から登録できます。</span><button class="btn" type="button" id="emptyData">バックアップ</button>' + (isPhone() ? '<a class="btn" href="special.html">UmaStar で読み取る</a><a class="btn" href="exam.html">UmaExam で読み取る</a>' : '') + '</div>'; $('#emptyData').onclick = openData; if (window.UmaDeckShare) window.UmaDeckShare.empty(stage.querySelector('.empty')); return; }
 		const s = curSet();
 		if (s && !isExam() && !spUnused(s) && !S.doc.parents.some((p) => (p.sets || []).includes(s.id))) { V = null; stage.innerHTML = '<div class="empty"><span>このセットにはまだ親がいません。</span><button class="btn" type="button" id="emptyNone">デフォルトで見る</button></div>'; $('#emptyNone').onclick = () => pickSet('none'); return; }
-		if (!cols.length || !rows.length) { V = null; stage.innerHTML = '<div class="empty"><span>条件に合う親かスキルがありません。</span><button class="btn" type="button" id="emptyClear">絞り込みを外す</button></div>'; $('#emptyClear').onclick = () => { S.pf = { style: new Set(), owner: new Set() }; S.sf = { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }; $('#sf-q').value = ''; S.onlyMiss = false; if (S.settings.only) { S.settings.only = 0; S.settings.th = 1; saveSettings(); rebuild(); } const pl = S.doc.plans[curKey()]; if (pl) { pl.applied = false; saveHead(); } renderAll(); }; return; }
+		if (!cols.length || !rows.length) { V = null; stage.innerHTML = '<div class="empty"><span>条件に合う親かスキルがありません。</span><button class="btn" type="button" id="emptyClear">絞り込みをリセット</button></div>'; $('#emptyClear').onclick = () => { S.pf = { style: new Set(), owner: new Set() }; S.sf = { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }; $('#sf-q').value = ''; S.onlyMiss = false; if (S.settings.only) { S.settings.only = 0; S.settings.th = 1; saveSettings(); rebuild(); } const pl = S.doc.plans[curKey()]; if (pl) { pl.applied = false; saveHead(); } renderAll(); }; return; }
 		if (S.lv === 0) drawOverview(ps, rows, cols); else drawTable(ps, rows, cols, force);
 		S.perf.lastRender = performance.now() - t0;
 	}
@@ -832,7 +832,7 @@
 			'<dt>持ち主</dt><dd><span class="seg sm" role="group"><button type="button" data-owner="self" aria-pressed="' + (p.owner === 'self') + '">自分</button><button type="button" data-owner="friend" aria-pressed="' + (p.owner === 'friend') + '">フレンド</button></span></dd>' +
 			'<dt>遺伝子</dt><dd>' + K.esc(M.geneText(p, isExam() ? null : G)) + '</dd><dt>対象スキル</dt><dd>表示中の' + rows.length + '種のうち' + n + '種（本人・★' + M.th + '以上）' + kvWide() + targetHtml(p, rows) + '</dd></dl>' +
 			gpHtml +
-			'<div class="acts">' + (inLastReg(p.id) ? '<button class="btn" type="button" data-undo>直前の登録を取り消す</button>' : '') + '<button class="btn pri" type="button" data-pick="A">親Aにする</button><button class="btn pri" type="button" data-pick="B">親Bにする</button><button class="btn danger" type="button" data-del style="flex:0 0 auto">消す</button><button class="btn" type="button" data-close style="flex:0 0 auto">閉じる</button></div>');
+			'<div class="acts">' + (inLastReg(p.id) ? '<button class="btn" type="button" data-undo>直前の登録を取り消す</button>' : '') + '<button class="btn pri" type="button" data-pick="A">親Aにする</button><button class="btn pri" type="button" data-pick="B">親Bにする</button><button class="btn danger" type="button" data-del style="flex:0 0 auto">削除</button><button class="btn" type="button" data-close style="flex:0 0 auto">閉じる</button></div>');
 		const inn = $('#sheetIn');
 		const fx = inn.querySelector('[data-fix]'); if (fx) fx.onclick = () => {
 			// 親の衣装は決まっていて、未定の祖がいるときは、その祖を直す
@@ -865,9 +865,9 @@
 		const M = S.M, deps = K.dependents(S.doc, p.id);
 		const depList = deps.length ? '<div class="list">' + deps.map((q) => '<div><span>' + K.esc(nameOf(q)) + ' <span class="muted mono small">' + M.code(q) + '</span></span><span class="sc">祖として紐づけ</span></div>').join('') + '</div>' : '';
 		const body = deps.length ? '<div class="warnbox">' + deps.length + '人の祖になっています。消しても祖の中身は残りますが、祖の親の赤因子は分からなくなります。</div>' + depList : '<p class="small muted">この親を消します。元に戻せません。</p>';
-		openSheet('<h2 id="sheetTitle">消す<span class="sub">' + K.esc(nameOf(p)) + ' ' + M.codeFull(p) + '</span></h2>' + body +
-			'<div class="acts"><button class="btn danger" type="button" data-go>消す</button><button class="btn" type="button" data-close>やめる</button></div>', '[data-close]');
-		$('#sheetIn [data-go]').onclick = async () => { const before = JSON.parse(JSON.stringify(S.doc)), gone = K.bury(S.doc, p), r = K.removeParent(S.doc, p.id); try { await K.store.commit({ del: [p.id], put: r.changed, gone }); } catch (e) { await backToSaved(before); toast('消せませんでした'); return; } if (S.A === p.id) S.A = null; if (S.B === p.id) S.B = null; closeSheet(); rebuild(); renderAll(); toast('消しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : '')); };
+		openSheet('<h2 id="sheetTitle">削除<span class="sub">' + K.esc(nameOf(p)) + ' ' + M.codeFull(p) + '</span></h2>' + body +
+			'<div class="acts"><button class="btn danger" type="button" data-go>削除</button><button class="btn" type="button" data-close>やめる</button></div>', '[data-close]');
+		$('#sheetIn [data-go]').onclick = async () => { const before = JSON.parse(JSON.stringify(S.doc)), gone = K.bury(S.doc, p), r = K.removeParent(S.doc, p.id); try { await K.store.commit({ del: [p.id], put: r.changed, gone }); } catch (e) { await backToSaved(before); toast('削除できませんでした'); return; } if (S.A === p.id) S.A = null; if (S.B === p.id) S.B = null; closeSheet(); rebuild(); renderAll(); toast('削除しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : '')); };
 		bindClose();
 	}
 	function skillSheet(s) {
@@ -1060,7 +1060,7 @@
 			supList('supPin').map((id) => '<button type="button" class="btn suppin" data-unpin="' + id + '" aria-label="' + K.esc(K.skill(id).name) + 'のピン止めを外す">📌' + K.esc(K.skill(id).name) + ' ×</button>').join('') +
 			(exCards.length + offs.length ? '<button type="button" class="btn supexb" data-ex>除外中 ' + (exCards.length + offs.length) + '</button>' : '') + '</div>' +
 			(r && (r.rest.length || r.never.length || offs.length) ? '<div class="supr">' + (r.rest.length ? '<div><b>残り' + r.rest.length + '種</b>' + supSks(r.rest) + '</div>' : '') + (r.never.length ? '<div><b>サポカ外' + r.never.length + '種</b>' + byEff(r.never.map(K.skill)).map((s) => K.esc(s.name)).join('、') + '</div>' : '') + (offs.length ? '<div><b>外した' + offs.length + '種</b>' + supSks(offs) + '</div>' : '') + '</div>' : '') +
-			'<div class="acts supa"><button class="btn" type="button" data-recalc>再計算</button>' + (supOn() ? '<button class="btn" type="button" data-off>編成を空にする</button>' : '') + (picked.length && !same ? '<button class="btn pri" type="button" data-on>この編成にする</button>' : '') + '<button class="btn" type="button" data-close>閉じる</button></div>', focusSel || '[data-close]');
+			'<div class="acts supa"><button class="btn" type="button" data-recalc>再計算</button>' + (supOn() ? '<button class="btn" type="button" data-off>編成をリセット</button>' : '') + (picked.length && !same ? '<button class="btn pri" type="button" data-on>この編成にする</button>' : '') + '<button class="btn" type="button" data-close>閉じる</button></div>', focusSel || '[data-close]');
 		if (!first) $('#sheet').scrollTop = top;
 		const inn = $('#sheetIn'), bindAll = (sel, fn) => { inn.querySelectorAll(sel).forEach((b, i) => { b.onclick = () => fn(b, i); }); };
 		const apply = (v) => { S.settings.sup = v; saveSettings(); closeSheet(); renderAll(); };

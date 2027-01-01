@@ -6142,6 +6142,8 @@
 		if (typeof entry.scope !== 'string' || !entry.scope) missing.push('scope');
 		if (missing.length > 0) throw new TypeError('pushUndo: エントリに ' + missing.join(' / ') + ' がありません');
 		const baseline = typeof entry.baseline === 'string' ? entry.baseline : entry.probe();
+		// groupUndo の中で積むものは、1件にまとめるので、ここでは積まず知らせも出さない
+		if (undoGroup) { undoGroup.push({ apply: entry.apply, probe: entry.probe, baseline: baseline, scope: entry.scope }); return; }
 		const stack = undoStackFor(entry.scope);
 		stack.push({
 			apply: entry.apply, probe: entry.probe, baseline: baseline,
@@ -6152,6 +6154,25 @@
 		// entry.notice … ②への追加の知らせ（消えない・×つき）で出す文。無ければ doneLabel をトーストで出す
 		if (typeof entry.notice === 'string' && entry.notice) showAddNotice(entry.notice); else if (!entry.quiet) toast(entry.doneLabel);
 		notifyUndoChanged();
+	}
+
+	let undoGroup = null;
+	/**
+	 * run() の中で積むいくつもの操作を、「元に戻す」1回で戻る1件にする。戻すのは積んだ順の逆。
+	 * 前提: 各操作の probe は、ほかの操作が書き換える項目を見ない（混ぜると、戻せても「戻っていない」になる）。
+	 */
+	function groupUndo(doneLabel, undoneLabel, run) {
+		const list = [];
+		undoGroup = list;
+		try { run(); } finally { undoGroup = null; }
+		if (!list.length) return false;
+		pushUndo({
+			scope: list[0].scope, doneLabel: doneLabel, undoneLabel: undoneLabel,
+			baseline: list.map(e => e.baseline).join('\n'),
+			probe: () => list.map(e => e.probe()).join('\n'),
+			apply: () => list.slice().reverse().every(e => e.apply() === true)
+		});
+		return true;
 	}
 
 	function performUndo() {
@@ -6463,7 +6484,7 @@
 						'<textarea class="usd-input uma-input" rows="5" style="font-family:var(--uma-font-mono);resize:vertical;" data-usd-el="paste-input" placeholder="1行に1つずつスキル名を貼り付けるか、スプレッドシートの1列をそのまま貼り付け"></textarea>' +
 						'<div class="flex flex-wrap gap-2 mt-2">' +
 							'<button type="button" class="uma-btn uma-btn--primary" data-usd-act="paste-run">貼り付けたテキストを照合</button>' +
-							'<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="paste-clear">クリア</button>' +
+							'<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="paste-clear">リセット</button>' +
 						'</div>' +
 						'</div>' +
 						'<div data-usd-el="paste-report" class="mt-3"></div>' +
@@ -7003,7 +7024,7 @@
 						.concat(a.targetDistance && targetOk ? [target.distance + 'm'] : []).join('・')) +
 				'</button>'
 			).join('') +
-			'<button type="button" class="usd-link-btn" data-usd-act="filter-clear-all">すべて解除</button>';
+			'<button type="button" class="usd-link-btn" data-usd-act="filter-clear-all">条件をリセット</button>';
 	}
 
 	/* モーダルを開き直したときに、選択肢パネルの見た目を `pickerFilters` と揃え直す。
@@ -11762,8 +11783,8 @@
 		function askReset() {
 			const isDelete = !!selectedId;
 			openConfirmModal({
-				ariaLabel: '編成のリセット',
-				text: isDelete ? '編成をリセットしますか？ この編成は削除され、タブが1つ減ります。' : '編成をリセットしますか？',
+				ariaLabel: isDelete ? '編成の削除' : '編成のリセット',
+				text: isDelete ? '編成を削除しますか？' : '編成をリセットしますか？',
 				onOk: () => runReset(isDelete)
 			});
 		}
@@ -11948,7 +11969,7 @@
 				if (x === 0) { toast('戻すスキルはありません'); return; }
 				clearOffSkills();
 			}, x === 0);
-			add('usd-reset-danger', 'roster-reset-all', '中身をすべて消す', runRosterResetContent);
+			add('usd-reset-danger', 'roster-reset-all', '本育成をリセット', runRosterResetContent);
 			add('uma-btn--ghost', 'roster-reset-cancel', 'やめる', () => {});
 			body.appendChild(col);
 		}
@@ -11959,8 +11980,8 @@
 			const prev = pickKeys(roster);
 			pushUndo({
 				scope: 'list',
-				doneLabel: '本育成編成の中身を消しました',
-				undoneLabel: '消した本育成編成を戻しました',
+				doneLabel: '本育成をリセットしました',
+				undoneLabel: '本育成のリセットを取り消しました',
 				// 見るのは「消す対象の項目」だけ（別の編成を開いているときは空＝戻せない扱い）
 				probe: () => roster.rosterId === rid ? probeOf(pickKeys(roster)) : '',
 				apply: () => {
@@ -13488,7 +13509,7 @@
 			const askReset = () => { closeSkillInfo(); askResetTab(); };
 			if (!curId) {
 				if (!editing) {
-					row.appendChild(mk('usd-setlist-clear', '空にする', 'set-clear', askReset));
+					row.appendChild(mk('usd-setlist-clear', 'リセット', 'set-clear', askReset));
 					row.appendChild(mk('uma-btn uma-btn--primary', '名前を付けてセットを保存', 'set-save-open', () => openSetListEdit('save')));
 				}
 			} else {
@@ -14942,7 +14963,7 @@
 				b.addEventListener('click', () => { closeSkillInfo(); fn(); });
 				col.appendChild(b);
 			};
-			add('uma-btn--danger', 'factor-reset-all', 'スキル' + countSkillKinds(ids) + '種をすべて消す', ids.length === 0, () => resetFactor());
+			add('uma-btn--danger', 'factor-reset-all', 'スキルをリセット（' + countSkillKinds(ids) + '種）', ids.length === 0, () => resetFactor());
 			add('uma-btn--ghost', 'factor-reset-cancel', 'やめる', false, () => {});
 			body.appendChild(col);
 		}
@@ -14956,8 +14977,8 @@
 			const prevKeep = snapshot(factorKeepProbeOf(target));
 			pushUndo({
 				scope: 'list',
-				doneLabel: 'スキル' + n + '種を消しました',
-				undoneLabel: '消した' + n + '種を戻しました',
+				doneLabel: '因子周回のスキル' + n + '種をリセットしました',
+				undoneLabel: '因子周回のスキル' + n + '種を戻しました',
 				probe: () => probeOf({ ids: skillIdsOf(target) || [], keep: factorKeepProbeOf(target) }),
 				apply: () => {
 					if (!writeSkillState(target, snapshot(prevIds))) return false;
@@ -16455,15 +16476,15 @@
 				// セットの削除は①②の両方を消す。「＋新規」は中身（①②の下書き）を空にする
 				const t = currentTarget();
 				openConfirmModal({
-					ariaLabel: isDelete ? 'セットの削除' : '＋新規を空にする',
-					text: isDelete ? 'セット「' + (t.kind === 'template' ? (t.obj.name || '（名称未設定）') : '') + '」を削除しますか？' : '＋新規の中身を空にしますか？',
+					ariaLabel: isDelete ? 'セットの削除' : '＋新規のリセット',
+					text: isDelete ? 'セット「' + (t.kind === 'template' ? (t.obj.name || '（名称未設定）') : '') + '」を削除しますか？' : '「＋新規」をリセットします。元に戻せません。',
 					onOk: () => { nameEdit = null; if (isDelete) deleteTemplate(currentTemplateId()); else resetDraft(); }
 				});
 				return;
 			}
 			openConfirmModal({
-				ariaLabel: tabNoun + 'のリセット',
-				text: isDelete ? tabNoun + 'をリセットしますか？ この' + tabNoun + 'は削除され、タブが1つ減ります。' : tabNoun + 'をリセットしますか？',
+				ariaLabel: tabNoun + (isDelete ? 'の削除' : 'のリセット'),
+				text: isDelete ? tabNoun + 'を削除しますか？' : tabNoun + 'をリセットしますか？',
 				onOk: () => {
 					nameEdit = null;
 					if (isDelete) deleteTemplate(currentTemplateId()); else resetDraft();
@@ -16676,7 +16697,7 @@
 				   複数の種類にまたがるので、「N種」だけを出すと B・C が消えたことが伝わらない。
 				   **「名前はそのままです」を添える**のは、名前まで消えたと読まれないため
 				   （この操作でいちばん誤解されやすいのがそこ）。 */
-				doneLabel: '中身をリセットしました（名前はそのままです）',
+				doneLabel: setBased ? '因子周回のスキル' + countSkillKinds(ids) + '種をリセットしました' : '中身をリセットしました（名前はそのままです）',
 				undoneLabel: 'リセットを取り消しました',
 				probe: () => probeOf(skillIdsOf(target)) + '|' + JSON.stringify(scopesOf(target)),
 				apply: () => {
@@ -17367,6 +17388,19 @@
 				},
 				clearFactorCard: function (index, opts) {
 					if (rosterOutsideSink) rosterOutsideSink.withUndo(opts, '因子周回のサポカ', () => clearFactorCard(index), afterFactorCardsChange);
+				},
+				/** 因子周回のサポカを全部外す（「元に戻す」に1回）。返り値は外した枚数 */
+				resetFactorCards: function () {
+					if (!rosterOutsideSink) return 0;
+					const r = rosterOutsideSink.getRoster();
+					const cards = outsideCardIdsOf(outsideOptionsRawOf(r).cards);
+					if (!cards.length) return 0;
+					const opt = outsideOptionsOf(r);
+					rosterOutsideSink.withUndo({ undo: true }, '因子周回のサポカ', () => {
+						rosterOutsideSink.setOptions({ cards: [], pinned: opt.pinned.filter(x => cards.indexOf(x) === -1) });
+						afterFactorCardsChange();
+					}, afterFactorCardsChange);
+					return cards.length;
 				}
 			}
 		};
@@ -17958,6 +17992,7 @@
 
 		// Undo（契約は「Undo」の節のコメント参照）
 		pushUndo: pushUndo,
+		groupUndo: groupUndo,
 		performUndo: performUndo,
 		undoCount: undoCount,
 		onUndoChanged: onUndoChanged,

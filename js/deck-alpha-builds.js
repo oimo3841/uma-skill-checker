@@ -239,7 +239,7 @@
 		}; });
 	}
 	const skillList = (ids) => (ids.length ? '<p class="mksee">' + ids.map(skillName).join('、') + '</p>' : '<p class="mksee">なし</p>');
-	const actions = () => '<div class="mkact"><button type="button" class="mkb" data-swap>入れ替える</button><button type="button" class="mkb" data-rm>この枠を空にする</button></div>';
+	const actions = () => '<div class="mkact"><button type="button" class="mkb" data-swap>入れ替える</button><button type="button" class="mkb" data-rm>外す</button></div>';
 	/** 入っている枠の小窓。own は選択肢を選べる。ほかは得るスキルを見る。view（UmaStar の表）は見るだけ */
 	function slotWin(h, z, i) {
 		const edit = !h.view;

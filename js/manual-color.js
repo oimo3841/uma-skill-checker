@@ -21,7 +21,7 @@
 	const TEXTS = Object.freeze({
 		title: '色を付ける',
 		close: '閉じる',
-		clear: '色をすべて外す',
+		clear: '色をリセット',
 		saveColors: '色を保存',
 		ocrBusy: 'OCR中…',
 		ocrFail: 'OCRできませんでした',

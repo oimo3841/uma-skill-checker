@@ -168,7 +168,7 @@
 			const s = addSum(), k = look(), v = k.v, A = v.axes.find((a) => a.key === T.U.cax), tick = (a, o) => (o ? `<button type="button" class="cf-low" role="checkbox" aria-checked="${o.on}" data-a="${a}"><span class="u-check" aria-checked="${o.on}"><i>${I('check')}</i></span>${esc(o.label)}</button>` : '');
 			return { title: 'スキルを足す', body: `<input class="u-input" id="us-q" data-c="q" placeholder="スキル名で検索" value="${esc(T.U.q)}"><div class="cf-t">${v.axes.map((a) => `<button type="button" class="${a === A ? 'on' : ''}" aria-expanded="${a === A}" data-a="cax" data-v="${a.key}">${esc(a.label)}${a.picked ? `<b>${a.picked}</b>` : ''}</button>`).join('')}</div>` +
 				(A ? `<div class="u-chips">${A.options.map((o) => chip('cfo', o.value, o.on, esc(o.label))).join('')}</div>${A.distance ? `<label class="cf-d">目標のレースの距離<input class="u-input" id="us-dist" data-c="dist" inputmode="numeric" autocomplete="off" placeholder="例: 2400" value="${esc(A.distance.text)}">m</label><p class="cf-e" id="us-diste" role="alert">${esc(A.distance.message || '')}</p>` : ''}` : '') +
-				`<div class="cf-r">${tick('clow', v.low)}${tick('cpos', v.position)}<span class="sp"></span>${k.any ? '<button type="button" class="u-btn s" data-a="cfx">条件を外す</button>' : ''}<b id="us-addn">${s.n}種</b></div>${T.Shots ? T.Shots.status() : ''}<div id="us-list"></div>`, foot: s.foot };
+				`<div class="cf-r">${tick('clow', v.low)}${tick('cpos', v.position)}<span class="sp"></span>${k.any ? '<button type="button" class="u-btn s" data-a="cfx">条件をリセット</button>' : ''}<b id="us-addn">${s.n}種</b></div>${T.Shots ? T.Shots.status() : ''}<div id="us-list"></div>`, foot: s.foot };
 		}
 
 		const KIND = {
@@ -297,8 +297,8 @@
 			const all = (isU ? T.umas : T.cards).filter((c) => (!q || c.charaName.includes(q) || c.title.includes(q)) && (isU || ((!U.type || c.typeOrder === U.type) && (c.rarity === 'SSR' || q))));
 			const L = all.slice(0, U.lim);
 			T.$('#us-cn').textContent = `${all.length}件${all.length > L.length ? `のうち${L.length}件` : ''}`;
-			el.innerHTML = L.map((c) => { const inn = isU ? S.uma === c.id : ids.includes(c.id); return `<button type="button" class="u-listitem ${inn ? 'cur' : ''}"${inn ? ' disabled' : ''} data-a="${isU ? 'setu' : 'setc'}" data-v="${c.id}">${isU ? V.umaImg(c.charaName, 28) : V.typeImg(c.typeOrder)}<span class="tx"><small>${isU || c.rarity === 'SSR' ? '' : c.rarity + ' '}[${esc(c.title)}]${soon(c) ? `<i class="soon">${soon(c)}</i>` : ''}</small><b>${esc(c.charaName)}</b></span><span class="d" data-d="${c.id}">${inn ? '<span class="lab">編成中</span>' : '…'}</span></button>`; }).join('') + (all.length > L.length ? '<button type="button" class="u-btn s" data-a="more" style="margin:var(--panel-more-mt) auto">もっと見る</button>' : '');
-			const todo = L.filter((c) => !(isU ? S.uma === c.id : ids.includes(c.id)));
+			el.innerHTML = L.map((c) => { const main = p.t === 'fcard' && !S.noPlan && ids.indexOf(c.id) < 0 && S.cards.includes(c.id), inn = main || (isU ? S.uma === c.id : ids.includes(c.id)); return `<button type="button" class="u-listitem ${inn && !main ? 'cur' : ''}"${inn ? ' disabled' : ''} data-a="${isU ? 'setu' : 'setc'}" data-v="${c.id}">${isU ? V.umaImg(c.charaName, 28) : V.typeImg(c.typeOrder)}<span class="tx"><small>${isU || c.rarity === 'SSR' ? '' : c.rarity + ' '}[${esc(c.title)}]${soon(c) ? `<i class="soon">${soon(c)}</i>` : ''}</small><b>${esc(c.charaName)}</b></span><span class="d" data-d="${c.id}">${inn ? '<span class="lab">編成中</span>' : '…'}</span></button>`; }).join('') + (all.length > L.length ? '<button type="button" class="u-btn s" data-a="more" style="margin:var(--panel-more-mt) auto">もっと見る</button>' : '');
+			const todo = L.filter((c) => !(isU ? S.uma === c.id : ids.includes(c.id) || (p.t === 'fcard' && !S.noPlan && S.cards.includes(c.id))));
 			const step = () => {
 				if (my !== job) return;
 				const t0 = performance.now();

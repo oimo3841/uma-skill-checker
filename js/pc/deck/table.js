@@ -35,7 +35,7 @@
 			V = null; box.onscroll = null;
 			const ps = C().visParents(c), rows = C().visRows(c, ps), cols = C().columns(c, ps);
 			let msg = emptyText(c, ps);
-			if (msg === null && (!cols.length || !rows.length)) msg = '条件に合う親かスキルがありません。 <button type="button" class="u-btn" data-a="reset">絞り込みを外す</button>';
+			if (msg === null && (!cols.length || !rows.length)) msg = '条件に合う親かスキルがありません。 <button type="button" class="u-btn" data-a="reset">絞り込みをリセット</button>';
 			if (msg !== null) { box.innerHTML = '<div class="u-empty">' + msg + '</div>'; return; }
 			const two = T.top.querySelector('[data-a="nb"][data-v="2"]');
 			if (two) two.removeAttribute('title');

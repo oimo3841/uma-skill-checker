@@ -312,7 +312,7 @@
 			},
 			jump(b) { const e = pager.el.querySelector('[data-g="' + val(b) + '"]'); if (e) pager.go(pager.pageOf(e)); },
 			pgo(b) { pager.step(+val(b)); },
-			fxs() { pop('効果で絞り込む', `<div class="us-two">${V.EFO.map((e) => `<button type="button" class="sp-li ${U.fx === e ? 'cur' : ''}" role="radio" aria-checked="${U.fx === e}" data-a="fx" data-v="${e}">${I('ef-' + e)}${V.EFN[e]}</button>`).join('')}</div>${U.fx ? '<button type="button" class="u-btn" data-a="fx" data-v="">絞り込みを外す</button>' : ''}`); },
+			fxs() { pop('効果で絞り込む', `<div class="us-two">${V.EFO.map((e) => `<button type="button" class="sp-li ${U.fx === e ? 'cur' : ''}" role="radio" aria-checked="${U.fx === e}" data-a="fx" data-v="${e}">${I('ef-' + e)}${V.EFN[e]}</button>`).join('')}</div>${U.fx ? '<button type="button" class="u-btn" data-a="fx" data-v="">絞り込みをリセット</button>' : ''}`); },
 			fx(b) { hide(); U.fx = !val(b) || U.fx === val(b) ? null : val(b); soon(); },
 			/* 編成 */
 			uma() { T.open({ t: 'uma' }); },
@@ -384,7 +384,7 @@
 			ppick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, pasteok() { const p = U.panel; U.panel = null; S.commitAddPlan('貼り付け', { add: [...p.pick] }); syncPanel(); T.added(); soon(); },
 			/* Pt */
 			total() { pop('合計', totalHtml()); },
-			use() { const v = T.S.use; pop('使えるPt', `<div class="row"><input class="u-input" id="us-usei" type="number" inputmode="numeric" step="100" min="0" value="${v === null ? '' : v}" aria-label="使えるPt" data-enter="useok"><button type="button" class="u-btn p" data-a="useok">決める</button>${v === null ? '' : '<button type="button" class="u-btn" data-a="usedel">消す</button>'}</div>`); },
+			use() { const v = T.S.use; pop('使えるPt', `<div class="row"><input class="u-input" id="us-usei" type="number" inputmode="numeric" step="100" min="0" value="${v === null ? '' : v}" aria-label="使えるPt" data-enter="useok"><button type="button" class="u-btn p" data-a="useok">決める</button>${v === null ? '' : '<button type="button" class="u-btn" data-a="usedel">リセット</button>'}</div>`); },
 			useok(b, e, box) { const s = box.querySelector('#us-usei').value.trim(), n = Math.floor(+s); hide(); if (s && n >= 0) S.setUsablePt(n); soon(); }, usedel() { hide(); S.setUsablePt(null); soon(); },
 			uq() { const c = [2, 3, 4, 5, 6], max = T.M.rules().hintLevelMax; pop('継承固有', `<div class="u-subtitle">種類</div>${seg('uqn', c.map((n) => [n, n]), T.S.uqN, '種類')}<div class="u-subtitle">ヒントLv</div>${seg('uql', Array.from({ length: max }, (x, i) => [i + 1, i + 1]), T.S.uqLv, 'ヒントLv')}`, 'f'); },
 			uqn(b) { hide(); S.setInheritedUnique('count', +val(b), { undo: true }); soon(); }, uql(b) { hide(); S.setInheritedUnique('hintLevel', +val(b), { undo: true }); soon(); },
@@ -397,19 +397,19 @@
 			},
 			setr(b) { const v = val(b); hide(); if (v === '-') core.outside.setNoPlan(); else core.outside.setRace(v ? core.getUpcomingRaces().find((r) => r.id === v) || null : null, { undo: true }); soon(); },
 			reset() {
-				if (U.step === 2) { pop('因子周回をリセット', `<button type="button" class="sp-li" data-a="rs3"${T.S.plan.length ? '' : ' disabled'}>因子周回のスキルを空にする</button>`, 'f'); return; }
+				if (U.step === 2) { pop('因子周回をリセット', `<button type="button" class="sp-li" data-a="rs4"${T.S.fcards.some(Boolean) ? '' : ' disabled'}>サポカをリセット（${T.S.fcards.filter(Boolean).length}枚）</button><button type="button" class="sp-li" data-a="rs3"${T.S.plan.length ? '' : ' disabled'}>スキルをリセット（${T.S.plan.length}種）</button>`, 'f'); return; }
 				const off = T.D.rows.filter((r) => r.off).length;
-				pop('本育成をリセット', `<button type="button" class="sp-li" data-a="rs1"${off ? '' : ' disabled'}>取得しないスキルを戻す（${off}種）</button><button type="button" class="sp-li" data-a="rs2">本育成編成を空にする</button>`, 'r');
+				pop('本育成をリセット', `<button type="button" class="sp-li" data-a="rs1"${off ? '' : ' disabled'}>取得しないスキルを戻す（${off}種）</button><button type="button" class="sp-li" data-a="rs2">本育成をリセット</button>`, 'r');
 			},
 			rs1() { hide(); R.clearOffSkills({ undo: true }); }, rs2() { hide(); R.resetContent(); soon(); }, rs3() { hide(); S.clearEditingSkills(); },
 			sets() {
 				const cur = T.bridge.sets.getCurrent(), L = core.getTemplates();
 				pop(`編成セット ${L.length}/10`, `<div class="row us-name"><input class="u-input" id="us-nmi" value="${esc(cur.templateId ? cur.name || '' : '')}" maxlength="40" placeholder="セットの名前" aria-label="セットの名前" data-enter="nmok"><button type="button" class="u-btn p" data-a="nmok">${cur.templateId ? '名前を変える' : '名前を付けて保存'}</button></div>` +
 					L.map((t) => `<button type="button" class="sp-li ${t.templateId === cur.templateId ? 'cur' : ''}" data-a="loads" data-v="${esc(t.templateId)}">${esc(t.name)}</button>`).join('') + `<button type="button" class="sp-li ${cur.templateId ? '' : 'cur'}" data-a="loads" data-v="">＋新規</button>` +
-					`<div class="us-ft">${cur.templateId ? `<button type="button" class="u-btn" data-a="dup"${L.length >= 10 ? ' disabled' : ''}>複製</button><button type="button" class="u-btn" data-a="del">削除</button>` : '<button type="button" class="u-btn" data-a="blank">空にする</button>'}</div>`);
+					`<div class="us-ft">${cur.templateId ? `<button type="button" class="u-btn" data-a="dup"${L.length >= 10 ? ' disabled' : ''}>複製</button><button type="button" class="u-btn" data-a="del">削除</button>` : '<button type="button" class="u-btn" data-a="blank">リセット</button>'}</div>`);
 			},
 			loads(b) { hide(); S.selectSet(val(b)); stale = true; soon(); }, dup() { hide(); S.duplicateTemplate(); stale = true; soon(); }, del() { hide(); S.deleteTemplate(); stale = true; soon(); },
-			blank() { pop('空にする', '<p>「＋新規」の中身を空にします。元に戻せません。</p><button type="button" class="u-btn p" data-a="blankok">空にする</button>'); }, blankok() { hide(); S.resetDraft(); stale = true; soon(); },
+			blank() { pop('リセット', '<p>「＋新規」をリセットします。元に戻せません。</p><button type="button" class="u-btn p" data-a="blankok">リセット</button>'); }, blankok() { hide(); S.resetDraft(); T.core.dropUndoScope('list'); stale = true; soon(); },
 			nmok(b, e, box) { const v = box.querySelector('#us-nmi').value.trim(); if (!v) return; hide(); T.shell.closePop(); S.commitNameEdit(v); stale = true; soon(); }
 		};
 	}

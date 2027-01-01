@@ -246,7 +246,7 @@
 			area.value = D.text;
 			show();
 			return h('div', { class: 'imp-dict' }, h('b', {}, '誤認識の読み替え辞書（任意）'), h('span', { class: 'lab' }, '1行に1組ずつ「誤った文字列 = 正しいスキル名」'), area,
-				h('div', {}, note, kit.button('辞書をクリア', 'imp-link', () => { D.set(''); area.value = ''; show(); })));
+				h('div', {}, note, kit.button('辞書を削除', 'imp-link', () => { D.set(''); area.value = ''; show(); })));
 		}
 		function update() {
 			// 登録・取り消しで Deck の中身が変わったら、親の行を読み直す

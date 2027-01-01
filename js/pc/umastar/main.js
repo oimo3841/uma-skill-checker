@@ -167,14 +167,21 @@
 				T.pop('レース', core.getUpcomingRaces().filter((r) => r.selectable !== false).map((r) => item(r.id, cur && cur.id === r.id, `<small>${esc(T.X.raceDateText(r) || '')} ${esc(r.name)}</small><b>${esc(T.X.raceShortText(r) || '')}</b><small>${esc(V().raceCond(T.X, r))}</small>`)).join('') + item('', !cur && !T.S.noPlan, '<b>レース指定なし</b>') + item('-', T.S.noPlan, `<b>${esc(core.outside.NO_PLAN_LABEL)}</b>`));
 			},
 			setr(b) { const v = val(b); hide(); if (v === '-') core.outside.setNoPlan(); else core.outside.setRace(v ? core.getUpcomingRaces().find((r) => r.id === v) || null : null, { undo: true }); soon(); },
-			reset() { const off = T.D.rows.filter((r) => r.off).length; T.pop('リセット', `<div style="display:grid;gap:6px"><button type="button" class="u-btn" data-a="rs1"${off ? '' : ' disabled'}>取得しないスキルを戻す（${off}種）</button><button type="button" class="u-btn" data-a="rs2">本育成編成を空にする</button><button type="button" class="u-btn" data-a="rs3"${T.S.plan.length ? '' : ' disabled'}>因子周回のスキルを空にする</button></div>`); },
+			reset(b) {
+				const off = T.D.rows.filter((r) => r.off).length, n = T.S.fcards.filter(Boolean).length, k = T.S.plan.length;
+				const btn = (a, label, on) => `<button type="button" class="u-btn" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
+				T.pop('リセット', `<div class="us-reset">${W.zoneChip('r')}${btn('rs2', '本育成をリセット', true)}${btn('rs1', `取得しないスキルを戻す（${off}種）`, off)}` +
+					`${W.zoneChip('f')}<div class="two">${btn('rs4', `サポカをリセット（${n}枚）`, n)}${btn('rs3', `スキルをリセット（${k}種）`, k)}</div><hr>${btn('rsall', 'すべてリセット', true)}</div>`, undefined, { anchor: b, width: 420 });
+			},
 			rs1() { hide(); R.clearOffSkills({ undo: true }); }, rs2() { hide(); U.panel = null; R.resetContent(); soon(); }, rs3() { hide(); S.clearEditingSkills(); },
+			rs4() { hide(); U.panel = null; const n = S.resetFactorCards(); if (n) T.toast(`因子周回のサポカ${n}枚をリセットしました`); soon(); },
+			rsall() { hide(); U.panel = null; core.groupUndo('すべてリセットしました', 'すべてのリセットを取り消しました', () => { R.resetContent(); S.resetFactorCards(); S.clearEditingSkills(); }); soon(); },
 			sets() {
 				const cur = T.bridge.sets.getCurrent(), L = core.getTemplates();
-				T.pop('編成セット', L.map((t) => `<button type="button" class="u-listitem ${t.templateId === cur.templateId ? 'cur' : ''}" data-a="loads" data-v="${esc(t.templateId)}"><span class="tx"><b>${esc(t.name)}</b></span></button>`).join('') + `<button type="button" class="u-listitem ${cur.templateId ? '' : 'cur'}" data-a="loads" data-v=""><span class="tx"><b>＋新規</b></span></button><div class="row" style="margin-top:var(--panel-space-l)">${cur.templateId ? `<button type="button" class="u-btn s" data-a="dup"${L.length >= 10 ? ' disabled' : ''}>複製</button><button type="button" class="u-btn s" data-a="del">削除</button>` : '<button type="button" class="u-btn s" data-a="rename">名前を付けて保存</button><button type="button" class="u-btn s" data-a="blank">空にする</button>'}</div>`);
+				T.pop('編成セット', L.map((t) => `<button type="button" class="u-listitem ${t.templateId === cur.templateId ? 'cur' : ''}" data-a="loads" data-v="${esc(t.templateId)}"><span class="tx"><b>${esc(t.name)}</b></span></button>`).join('') + `<button type="button" class="u-listitem ${cur.templateId ? '' : 'cur'}" data-a="loads" data-v=""><span class="tx"><b>＋新規</b></span></button><div class="row" style="margin-top:var(--panel-space-l)">${cur.templateId ? `<button type="button" class="u-btn s" data-a="dup"${L.length >= 10 ? ' disabled' : ''}>複製</button><button type="button" class="u-btn s" data-a="del">削除</button>` : '<button type="button" class="u-btn s" data-a="rename">名前を付けて保存</button><button type="button" class="u-btn s" data-a="blank">リセット</button>'}</div>`);
 			},
 			loads(b) { hide(); U.panel = null; S.selectSet(val(b)); stale = true; soon(); }, dup() { hide(); S.duplicateTemplate(); stale = true; soon(); }, del() { hide(); U.panel = null; S.deleteTemplate(); stale = true; soon(); },
-			blank() { T.pop('空にする', '<p>「＋新規」の中身を空にします。元に戻せません。</p><button type="button" class="u-btn p" data-a="blankok">空にする</button>'); }, blankok() { hide(); U.panel = null; S.resetDraft(); stale = true; soon(); },
+			blank() { T.pop('リセット', '<p>「＋新規」をリセットします。元に戻せません。</p><button type="button" class="u-btn p" data-a="blankok">リセット</button>'); }, blankok() { hide(); U.panel = null; S.resetDraft(); core.dropUndoScope('list'); stale = true; soon(); },
 			rename() { T.pop('セットの名前', `<div class="row"><input class="u-input" id="us-nmi" value="${esc(T.set.name || '')}" maxlength="40" aria-label="セットの名前" data-enter="nmok"><button type="button" class="u-btn p" data-a="nmok">決める</button></div>`); },
 			nmok(b, e, box) { const v = box.querySelector('#us-nmi').value.trim(); hide(); if (v) S.commitNameEdit(v); stale = true; soon(); }
 		};

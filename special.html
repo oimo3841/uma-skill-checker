@@ -1578,7 +1578,7 @@
 							<textarea id="ocr-dict" oninput="parseOcrDictionary()" class="w-full h-24 text-xs p-3 rounded-xl border border-slate-200 bg-white focus:border-[var(--uma-control-mark)] focus:ring-2 focus:ring-[var(--uma-control-soft)] font-mono transition-all outline-none resize-y" placeholder="例：&#10;を回り〇 = 左回り○&#10;急隆下 = 急降下"></textarea>
 							<div class="mt-2 flex items-center justify-between">
 								<span id="dict-status" class="text-[11px] text-slate-500"></span>
-								<button type="button" onclick="clearOcrDictionary()" class="text-[11px] text-slate-500 hover:text-red-600 underline underline-offset-2 cursor-pointer">辞書をクリア</button>
+								<button type="button" onclick="clearOcrDictionary()" class="text-[11px] text-slate-500 hover:text-red-600 underline underline-offset-2 cursor-pointer">辞書を削除</button>
 							</div>
 						</div>
 					</details>
@@ -1758,7 +1758,7 @@
 		function clearOcrDictionary() {
 			document.getElementById('ocr-dict').value = '';
 			parseOcrDictionary();
-			showToast('読み替え辞書をクリアしました');
+			showToast('読み替え辞書を削除しました');
 		}
 
 		/* ドロップダウンメニューの制御 */

@@ -87,7 +87,7 @@
 				},
 				get acts() {
 					const u = T.undoRec, last = !!u && (u.added.includes(id) || u.before.some((p) => p.id === id));
-					return (last ? '<button type="button" class="u-btn" data-w="undo">直前の登録を取り消す</button>' : '') + '<button type="button" class="u-btn p" data-w="pickA">親Aにする</button><button type="button" class="u-btn p" data-w="pickB">親Bにする</button><button type="button" class="u-btn" data-w="del">消す</button>';
+					return (last ? '<button type="button" class="u-btn" data-w="undo">直前の登録を取り消す</button>' : '') + '<button type="button" class="u-btn p" data-w="pickA">親Aにする</button><button type="button" class="u-btn p" data-w="pickB">親Bにする</button><button type="button" class="u-btn" data-w="del">削除</button>';
 				},
 				bind(box) {
 					const c = T.c, p = c.M.byId.get(id); if (!p) return;
@@ -160,8 +160,8 @@
 		/* ---------- 消す ---------- */
 		function deleteView(id) {
 			return {
-				title: '消す',
-				acts: '<button type="button" class="u-btn p" data-w="go">消す</button>',
+				title: '削除',
+				acts: '<button type="button" class="u-btn p" data-w="go">削除</button>',
 				html() {
 					const c = T.c, p = c.M.byId.get(id), deps = T.K.dependents(c.doc, id);
 					return '<p><b>' + esc(T.K.fullName(p.uma)) + '</b> ' + c.M.codeFull(p) + '</p>' + (deps.length ? '<p>' + deps.length + '人の祖になっています。消しても祖の中身は残りますが、祖の親の赤因子は分からなくなります。</p><ul>' + deps.map((q) => '<li>' + esc(T.K.fullName(q.uma)) + ' ' + c.M.code(q) + '</li>').join('') + '</ul>' : '<p>この親を消します。元に戻せません。</p>');
@@ -169,13 +169,13 @@
 				bind(box) {
 					box.querySelector('[data-w="go"]').onclick = async () => {
 						const c = T.c; let r = null, gone = null;
-						const ok = await T.run(async () => { r = await window.UmaPc.deck.io.removeStored(T.K, id); gone = r.gone; }, '消せませんでした');
+						const ok = await T.run(async () => { r = await window.UmaPc.deck.io.removeStored(T.K, id); gone = r.gone; }, '削除できませんでした');
 						if (!ok) return;
 						T.K.removeParent(c.doc, id);
 						if (gone) c.doc.gone = (c.doc.gone || []).concat(gone);
 						if (c.S.A === id) c.S.A = null; if (c.S.B === id) c.S.B = null;
 						close(); T.rebuild(); T.render();
-						T.toast('消しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : ''));
+						T.toast('削除しました' + (r.changed.length ? '（' + r.changed.length + '人の祖に写しました）' : ''));
 					};
 				}
 			};

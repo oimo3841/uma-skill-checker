@@ -1034,3 +1034,8 @@
 /* ===== 下の親の段（PC版だけ） ===== 選んだ物と上の線は、上の段の緑でなく黒（暗い画面は生成り）。親の表・横の欄の A と B も同じ */
 .pc:not(.sp) .us .u-shelf,.pc:not(.sp) .us .par-on{--color-selected:var(--parent-on);--color-selected-ink:var(--parent-on-ink);--sw-on:var(--parent-on);--sw-on-ink:var(--parent-on-ink)}
 .pc:not(.sp) .us .u-shelf{border-top-color:var(--parent-on)}
+.us .us-reset{display:grid;gap:8px;justify-items:stretch}
+.us .us-reset .zchip{justify-self:start}
+.us .us-reset .u-btn{justify-content:flex-start}
+.us .us-reset .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.us .us-reset hr{width:100%;margin:4px 0;border:0;border-top:1px solid var(--color-line)}
