@@ -99,14 +99,28 @@
 		pop.append(h('b', {}, '仕上がりの形'), wire.node, popNote);
 		let popOver = false, popKeys = false;
 		function drawPop() {
-			const dirty = model.stitches().some((x) => x.src) && model.stitchState() === 'ready';
+			const dirty = !pop.closest('.imp-conf') && model.stitches().some((x) => x.src) && model.stitchState() === 'ready';
 			popNote.hidden = !dirty;
-			pop.hidden = !(popOver || popKeys || dirty);
+			pop.hidden = wire.node.parentNode !== pop || !(popOver || popKeys || dirty);
 		}
-		const inSettings = (e) => !!(e.target && e.target.closest && e.target.closest('.imp-st .inl, .view .vs .opts2'));
+		/** 図の置き場所。図は1つを使い回す。読み取る前は欄に置き、欄に収まらないときだけ重ねて出す方へ移す */
+		function placeWire(out) {
+			if (out) {
+				const home = stitchHost.querySelector('.opts2');
+				if (home && pop.parentNode !== home && !pop.closest('.view')) home.append(pop);
+				if (wire.node.parentNode !== pop) pop.insertBefore(wire.node, popNote);
+				return;
+			}
+			const home = conf.querySelector('.opts2');
+			if (!home) return;
+			home.append(wire.node, pop);
+			if (side.scrollHeight > side.clientHeight) pop.insertBefore(wire.node, popNote);
+		}
+		const inSettings = (e) => !!(e.target && e.target.closest && e.target.closest('.imp-st .inl, .view .vs .opts2, .imp-conf .opts2'));
 		shell.root.addEventListener('mouseover', (e) => { popOver = inSettings(e); drawPop(); });
 		shell.root.addEventListener('focusin', (e) => { popKeys = inSettings(e) && e.target.matches(':focus-visible'); drawPop(); });
 		shell.root.addEventListener('focusout', () => { popKeys = false; drawPop(); });
+		window.addEventListener('resize', () => { if (!host.hidden && !panel.classList.contains('out')) { placeWire(false); drawPop(); } });
 		/** 設定の部品に触れている間、図の当たる所を光らせる */
 		const hot = (el, key) => {
 			const set = (on) => wireHost.querySelectorAll('[data-stitch-part="' + key + '"]').forEach((x) => x.classList.toggle('is-hot', on));
@@ -316,10 +330,8 @@
 			// 高度な解析オプションは、読み取る前は右の欄の終わり、結果の画面では枠の下
 			if (out ? advBox.parentNode !== foot : advBox.parentNode !== side) (out ? foot.prepend(advBox) : side.append(advBox));
 			if (!out) kit.keyed(conf, settingsKey(), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' }, settings(wire.node))));
-			// 図は1つを使い回すので、今の画面に合わせて置き場所へ戻す
-			const home = out ? pop : conf.querySelector('.opts2');
-			if (home && wire.node.parentNode !== home) { if (out) pop.insertBefore(wire.node, popNote); else home.append(wire.node); }
 			wire.sync(true);   // 図の置き場所（設定の欄）が描けてから借りる
+			if (!out) { placeWire(false); drawPop(); }
 			kit.keyed(advBox, String(st.adv), () => advBox.append(...[kit.button('高度な解析オプション ' + (st.adv ? '▴' : '▾'), 'imp-link', () => { st.adv = !st.adv; update(); if (st.adv) advBox.scrollIntoView({ block: 'nearest' }); }, { 'aria-expanded': String(st.adv) }), st.adv ? h('div', { class: 'imp-pop' }, advanced(), dev.map((d) => d.box.node)) : null].filter(Boolean)));
 			showDev(list && st.adv);
 			if (!out) return;
@@ -329,6 +341,7 @@
 			kit.keyed(deck, JSON.stringify(g('deckAlphaUnsentSets')()), () => deck.append(...deckButtons()));
 			sent.hidden = !document.querySelector('#deck-alpha-send-note .dads-band, #deck-alpha-send-note .dads-fail');
 			stitch.update();
+			placeWire(true);
 			drawPop();
 		}
 		function open(mode) {
