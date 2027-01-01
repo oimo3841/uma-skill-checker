@@ -5,7 +5,7 @@
  */
 (function () {
 	'use strict';
-	const SHARE_GUIDE_JS_VERSION = '2027-01-01r';
+	const SHARE_GUIDE_JS_VERSION = '2027-01-01s';
 	if (location.hostname !== 'oimo3841.github.io' || (window.UmaShare && window.UmaShare.enabled)) return;
 
 	const TEXT = {
@@ -104,7 +104,7 @@
 		'@media (max-width:429px){.stitch-set-head:has(> .share-guide-btn) > p{display:none}.stitch-set-head:has(> .share-guide-btn){justify-content:flex-end}}' +
 		'.uma-old{margin-left:4px;padding:0 4px;border:1px solid currentColor;border-radius:3px;font-size:10px;font-weight:700;line-height:13px;white-space:nowrap}' +
 		/* Deck の見出しは幅に余りが無い（セット名が削れる）ので、34px のボタンの中で図の下に小さく置く */
-		'#toolBtn:has(> .uma-old){display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}#toolBtn > .uma-old{margin:0;padding:0;border:0;font-size:8px;line-height:10px}';
+		'#toolBtn:has(> .uma-old){display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}#toolBtn > .uma-old{margin:0;padding:0;border:0;font-size:7px;line-height:10px}';
 	document.head.appendChild(style);
 
 	/* ---------- 画面の部品ができてから（special・exam は <head> で読むので、まだ無い） ---------- */
