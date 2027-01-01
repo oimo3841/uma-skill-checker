@@ -22,6 +22,7 @@
 		T.S = T.D.S;
 		UmaPc.setRace(T.S.race);
 		if (T.dial && T.dial.live() !== undefined) T.S.use = T.dial.live();
+		T.D.uqNames = T.Uq.names(T.S);
 		T.PT = T.M.valuesOf(T.roster, T.set);
 		T.marks = T.bridge.sets.getMarkerKinds() || {};
 		// ◎と○を切り替えられるスキル（id → 本育成 r・因子周回 f）。両方にあるものは、本育成の側を切り替える
@@ -34,6 +35,9 @@
 	function paint() {
 		if (!mounted || !T.body.isConnected || !T.body.clientWidth) { stale = true; return; }
 		if (stale) calc();
+		// 指定した固有より少ない数は選べない。Deck の側で人が増えていたら、種類の数を上げる（下げはしない）
+		if (!T.S.noPlan && T.D.uqNames.length > T.S.uqN) T.bridge.sets.ops.setInheritedUnique('count', T.D.uqNames.length);
+		T.Uq.draw();
 		Rank.watch(); Out.watch();
 		const wide = !!T.U.panel, was = !!T.$('#us-pan').firstChild;
 		const left = T.U.side === 'left', turn = T.body.classList.contains('side-l') !== left, g = (T.gOn || T.pin()) && T.View.canGather();
@@ -158,7 +162,7 @@
 					line('理論値（各スキルを最大のヒントLvで得た場合のスキルPt）') + (circ ? line('◎に上げると、○を取得したうえで◎を買う前提でPtを数えます') : '') + (un ? line(`ヒントLvが不明なスキル${un}種は Lv0 として計算しています`) : ''));
 			},
 			use() { T.dial.open(); },
-			uq(b) { const c = [2, 3, 4, 5, 6], max = T.M.rules().hintLevelMax; T.pop('継承固有', `<div class="u-subtitle">種類</div>${seg('uqn', c.map((n) => [n, n]), T.S.uqN, '種類')}<div class="u-subtitle">ヒントLv</div>${seg('uql', Array.from({ length: max }, (x, i) => [i + 1, i + 1]), T.S.uqLv, 'ヒントLv')}`, 'f', near(b, 300)); },
+			uq(b) { const c = [2, 3, 4, 5, 6], max = T.M.rules().hintLevelMax; T.pop('継承固有', `<div class="uq-body"><div><div class="u-subtitle">種類</div>${seg('uqn', c.map((n) => [n, n]), T.S.uqN, '種類')}<div class="u-subtitle">ヒントLv</div>${seg('uql', Array.from({ length: max }, (x, i) => [i + 1, i + 1]), T.S.uqLv, 'ヒントLv')}</div><div class="uq-six"></div></div>`, 'f', near(b, 560), T.Uq.closed, T.Uq.wire); },
 			/* 種類とヒントLvの両方を選べるように、小窓は開いたまま。押した印だけ移す */
 			uqn(b) { pressOne(b); S.setInheritedUnique('count', +val(b), { undo: true }); soon(); }, uql(b) { pressOne(b); S.setInheritedUnique('hintLevel', +val(b), { undo: true }); soon(); },
 			plv(b) { T.pop('共通スキルのヒントLv', seg('plvs', core.parentHintLevelChoices(T.M.rules()).slice().sort((a, b) => a - b).map((n) => [n, n]), T.S.parLv, 'ヒントLv'), 'f', near(b, 280)); }, plvs(b) { hide(); S.setParentHintLevel(+val(b), { undo: true }); soon(); },
@@ -262,7 +266,7 @@
 
 	UmaPc.screen('umastar', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/rank.js', 'js/pc/umastar/shots.js', 'js/pc/umastar/tip.js', 'js/pc/umastar/dial.js', 'js/pc/umastar/outside.js', 'js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/import/howto.js', 'js/pc/exam/solo.js', 'js/pc/umastar/names.js', 'js/pc/umastar/capture.js']);
+			await UmaPc.need(['js/pc/umastar/model.js', 'js/pc/umastar/course.js', 'js/pc/umastar/view.js', 'js/pc/umastar/parents.js', 'js/pc/umastar/panel.js', 'js/pc/umastar/rank.js', 'js/pc/umastar/shots.js', 'js/pc/umastar/tip.js', 'js/pc/umastar/dial.js', 'js/pc/umastar/outside.js', 'js/pc/umastar/inherit.js', 'js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/import/howto.js', 'js/pc/exam/solo.js', 'js/pc/umastar/names.js', 'js/pc/umastar/capture.js']);
 			const core = ctx.bridge.core, X = core.screen, sh = ctx.shell, W = V();
 			Object.assign(T, { toPick: true, core: core, X: X, bridge: ctx.bridge, top: ctx.top, body: ctx.body, root: sh.root, $: (q) => ctx.body.querySelector(q), $$: (q) => [...ctx.body.querySelectorAll(q)] });
 			ctx.top.classList.add('us');
@@ -280,13 +284,13 @@
 			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; X.rosterSkillResultOf({ cardIds: [id] }).items.forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };
 			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);
 			// z … 本育成（r）・因子周回（f）のどちらの小窓か。両方にかかるものは渡さない
-			T.pop = (title, html, z, at) => sh.openPop(title, (box) => { box.classList.add('us'); if (z) box.previousElementSibling.insertAdjacentHTML('afterbegin', W.zoneChip(z)); box.innerHTML = html; wire(box); const i = box.querySelector('input'); if (i) setTimeout(() => i.focus(), 0); }, undefined, at);
+			T.pop = (title, html, z, at, onClose, ready) => sh.openPop(title, (box) => { box.classList.add('us'); if (z) box.previousElementSibling.insertAdjacentHTML('afterbegin', W.zoneChip(z)); box.innerHTML = html; wire(box); if (ready) ready(box); const i = box.querySelector('input'); if (i) setTimeout(() => i.focus(), 0); }, onClose, at);
 			T.popHide = () => sh.closePop();
 			/** 因子周回に足した知らせに、どちらに足したかの札を付ける */
 			T.added = () => { const t = sh.root.querySelector('#toast'); if (!t.hidden && !t.querySelector('.zchip')) t.insertAdjacentHTML('afterbegin', W.zoneChip('f')); };
 			T.U.side = UmaPc.prefs.get('umastar.side', 'right') === 'left' ? 'left' : 'right';
 			T.U.friend = UmaPc.prefs.get('umastar.friend', UmaPc.prefs.get('umastar.own', 'all') !== 'self'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
-			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh);
+			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh); T.Uq = W.makeInherit(T, sh, () => { stale = true; soon(); });
 			A = Object.assign(actions(ctx), Out.A, Rank.A, T.Shots.A);
 			wire(ctx.top); wire(ctx.body);
 			// セット名の入力中にほかの所を押したら、決めずに戻す（押した先の働きが済んでから）
@@ -308,6 +312,7 @@
 			T.Par.watch(loadP);
 			T.reloadParents = loadP;
 			loadP();
+			T.Uq.load().catch((e) => console.warn('[UmaPc] 本育成設計の読み込み', e));
 		},
 		refresh(reason) {
 			stale = true;

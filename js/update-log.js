@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-01o';
+const UPDATE_LOG_JS_VERSION = '2027-01-01p';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "UmaStar", "text": "PC の新しい画面の「継承固有」で、継ぐ固有の6人を指定できるようにしました。", "task": "T587"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "PC の新しい画面で、選ぶだけの小窓を、押したボタンのすぐ近くに出すようにしました。", "task": "T584"},
 		{"date": "2027/01/01", "tools": "UmaExam", "text": "PC の新しい画面で、「効率を指定」を選んでも高さが変わらないようにしました。", "task": "T580"},
 		{"date": "2027/01/01", "tools": "Deck", "text": "オススメサポで、数えるスキルの効率の基準を選べるようにしました。", "task": "T570"},

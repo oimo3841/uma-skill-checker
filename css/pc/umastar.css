@@ -1035,3 +1035,20 @@
 /* ===== 下の親の段（PC版だけ） ===== 選んだ物と上の線は、上の段の緑でなく黒（暗い画面は生成り）。親の表・横の欄の A と B も同じ */
 .pc:not(.sp) .us .u-shelf,.pc:not(.sp) .us .par-on{--color-selected:var(--parent-on);--color-selected-ink:var(--parent-on-ink);--sw-on:var(--parent-on);--sw-on-ink:var(--parent-on-ink)}
 .pc:not(.sp) .us .u-shelf{border-top-color:var(--parent-on)}
+/* ---- 継承固有の小窓（左に種類とヒントLv、右に6人）と、衣装を探す欄 ---- */
+.uq-body{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;align-items:start}
+.uq-six{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,34px);grid-auto-flow:column;gap:3px 6px}
+.uq-slot{display:flex;align-items:center;min-width:0;background:var(--color-surface);border:1px solid var(--color-line);border-top:3px solid var(--color-parent-a)}
+.uq-slot.b{border-top-color:var(--color-parent-b)}
+.uq-slot.empty{border-style:dashed;border-top-style:solid;color:var(--color-subink)}
+.uq-who{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:4px;padding:0 0 0 4px;text-align:left;line-height:13px}
+.uq-who i{flex:none;width:27px;font-style:normal;font-weight:800;font-size:11px}
+.uq-who span{min-width:0}
+.uq-who b,.uq-who small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uq-who b{font-size:11.5px}
+.uq-who small{font-size:10px;color:var(--color-subink)}
+.uq-x{flex:none;width:18px;height:100%;display:flex;align-items:center;justify-content:center;color:var(--color-subink)}
+.uq-x svg{width:11px;height:11px}
+.uq-pick{position:fixed;z-index:60;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--color-surface);border:var(--pop-border) solid var(--color-ink);box-shadow:var(--shadow-pop)}
+.uq-hits{overflow:auto;min-height:0}
+.uq-hits small{display:block;color:var(--color-subink);font-weight:400}
