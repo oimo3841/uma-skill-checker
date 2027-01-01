@@ -61,11 +61,12 @@
 		const c = T.c, cur = c.settings.cur, curSet = T.K.findSet(c.doc, cur);
 		const r = T.K.archiveEnded(c.doc);
 		if (!r.moved.length) return;
-		await T.run(async () => { if (r.changed.length) await T.K.store.putParents(r.changed); await T.K.store.putHead(c.doc); });
+		await T.run(() => T.K.store.commit({ put: r.changed, meta: Object.assign({ doc: T.K.docHead(c.doc) }, r.builds ? { builds: c.doc.builds } : {}) }));
 		if (curSet && curSet.kind === 'race' && !T.K.findSet(c.doc, cur)) c.settings.cur = 'arc:' + (curSet.race.surface === 'dirt' ? 'dirt' : curSet.race.distanceCategory);
 		T.toast('終了したレースを付け替えました：' + r.moved.join('、'));
 	}
-	async function load(first) {
+	/** archive … 終わったレースの付け替えもする（最初に開いたときは必ず） */
+	async function load(first, archive) {
 		await T.q;
 		const loaded = await T.K.store.load();
 		const c = T.c = T.c || { K: T.K, S: C().fresh() };
@@ -76,12 +77,12 @@
 		c.settings.mode = c.mode;
 		c.doc = T.K.assemble(loaded);
 		if (c.settings.cur === 'exam' || !T.K.findSet(c.doc, c.settings.cur)) c.settings.cur = 'none';
-		if (first) await runArchive();
+		if (first || archive) await runArchive();
 		try { T.undoRec = await T.K.lastUndo(); } catch (e) { T.undoRec = null; }
 		restoreViews();
 		T.rebuild();
 	}
-	T.reload = async () => { await load(false); T.render(); };
+	T.reload = async (archive) => { await load(false, archive); T.render(); };
 
 	/* ---------- 切り替え ---------- */
 	T.switchMode = (m) => {

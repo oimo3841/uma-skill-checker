@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01y';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01z';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -853,6 +853,31 @@
 		out.changed = true;
 		return out;
 	}
+	/** 編成の写し（新しい rosterId）を rosters に足して返す。名前はセット名 */
+	function addRosterCopy(data, roster, name) {
+		const copy = JSON.parse(JSON.stringify(roster));
+		copy.rosterId = uid('roster');
+		copy.name = String(name || '');
+		copy.createdAt = copy.updatedAt = nowIso();
+		data.rosters.push(copy);
+		return copy;
+	}
+	/** 2つ以上のセットが同じ編成を指していると、片方を直す・消すともう片方も変わる。2つ目からは写しを付ける。直したら true */
+	function detachSharedRosters(data) {
+		if (!Array.isArray(data.templates) || !Array.isArray(data.rosters)) return false;
+		const owned = new Set();
+		let changed = false;
+		data.templates.forEach(t => {
+			const id = t && t.baseRosterId;
+			if (typeof id !== 'string' || !id) return;
+			if (!owned.has(id)) { owned.add(id); return; }
+			const r = data.rosters.find(x => x && x.rosterId === id);
+			if (!r) return;
+			t.baseRosterId = addRosterCopy(data, r, t.name).rosterId;
+			changed = true;
+		});
+		return changed;
+	}
 	/** 移行で読み込まなかった件数の知らせ。ページが configure() でトーストを差し込んだときに1回だけ出す */
 	let pendingMigrationNotice = '';
 	function noteMigration(res) {
@@ -1041,8 +1066,9 @@
 			// 移行は、移したときだけ保存し直す
 			const mig = migrateUserDataToSets(parsed);
 			const migI = migrateUserDataToIcons(parsed);
+			const detached = detachSharedRosters(parsed);
 			// noSave: 保存データを読むだけの画面（Deck）。移行した形は書き戻さない
-			if ((mig.changed || migI.changed) && !config.noSave) {
+			if ((mig.changed || migI.changed || detached) && !config.noSave) {
 				if (mig.changed) noteMigration(mig);
 				try { writeSaved(STORAGE_KEY_USER, parsed); } catch (e) { /* 保存は次の書き込みで */ }
 			}
@@ -1077,6 +1103,7 @@
 		const mig = migrateUserDataToSets(userData);
 		if (mig.changed) { noteMigration(mig); flushMigrationNotice(); }
 		migrateUserDataToIcons(userData);
+		detachSharedRosters(userData);
 		saveUserData();
 	}
 
@@ -5354,6 +5381,7 @@
 		setHub.inited = true;
 		setHub.templateId = id;
 		setHub.listeners.forEach(fn => { try { fn(id); } catch (e) { if (global.console) global.console.error('[UmaSkillDeckCore] セットの切り替えで例外', e); } });
+		notifyUndoChanged();   // 使える項目の数は、開いている①で変わる
 		noteChange();
 	}
 	/** 保存済みのセットの編成（無ければ null）。下書きのセットは呼び出し元が下書きの編成を読む */
@@ -6217,8 +6245,10 @@
 		return undoStacks[scope];
 	}
 
+	// available … 省略可。false のあいだは数えず、戻さない（別のセットの①を直した項目。そのセットを開くと戻せる）
+	const undoAvailable = (e) => !e.available || e.available();
 	function undoCount() {
-		return undoStackFor(undoScope).length;
+		return undoStackFor(undoScope).filter(undoAvailable).length;
 	}
 
 	function notifyUndoChanged() {
@@ -6256,11 +6286,12 @@
 		if (missing.length > 0) throw new TypeError('pushUndo: エントリに ' + missing.join(' / ') + ' がありません');
 		const baseline = typeof entry.baseline === 'string' ? entry.baseline : entry.probe();
 		// groupUndo の中で積むものは、1件にまとめるので、ここでは積まず知らせも出さない
-		if (undoGroup) { undoGroup.push({ apply: entry.apply, probe: entry.probe, baseline: baseline, scope: entry.scope }); return; }
+		if (undoGroup) { undoGroup.push({ apply: entry.apply, probe: entry.probe, baseline: baseline, scope: entry.scope, available: entry.available }); return; }
 		const stack = undoStackFor(entry.scope);
 		stack.push({
 			apply: entry.apply, probe: entry.probe, baseline: baseline,
-			doneLabel: entry.doneLabel, undoneLabel: entry.undoneLabel, scope: entry.scope, outside: entry.outside === true
+			doneLabel: entry.doneLabel, undoneLabel: entry.undoneLabel, scope: entry.scope, outside: entry.outside === true,
+			available: entry.available
 		});
 		if (stack.length > UNDO_STACK_LIMIT) stack.shift();
 		// entry.quiet … true ならトーストを出さない（元に戻すには積む）
@@ -6283,14 +6314,15 @@
 			scope: list[0].scope, doneLabel: doneLabel, undoneLabel: undoneLabel,
 			baseline: list.map(e => e.baseline).join('\n'),
 			probe: () => list.map(e => e.probe()).join('\n'),
-			apply: () => list.slice().reverse().every(e => e.apply() === true)
+			apply: () => list.slice().reverse().every(e => e.apply() === true),
+			available: () => list.every(undoAvailable)
 		});
 		return true;
 	}
 
 	function performUndo() {
 		const stack = undoStackFor(undoScope);
-		const entry = stack[stack.length - 1];
+		const entry = stack.filter(undoAvailable).pop();
 		if (!entry) return false;
 		let ok = false, before = '', after = '';
 		try {
@@ -6309,7 +6341,7 @@
 			toast('元に戻せませんでした', 'warn');
 			return false;
 		}
-		stack.pop();
+		stack.splice(stack.indexOf(entry), 1);
 		toast(entry.undoneLabel);
 		notifyUndoChanged();
 		return true;
@@ -10370,6 +10402,7 @@
 			pushUndo({
 				scope: 'list', baseline: pick(prev), quiet: true,
 				doneLabel: label + 'を変えました', undoneLabel: label + 'を戻しました',
+				available: () => roster.rosterId === rid,
 				probe: () => roster.rosterId === rid ? pick(roster) : '',
 				apply: () => {
 					if (roster.rosterId !== rid) return false;
@@ -10409,6 +10442,7 @@
 			pushUndo({
 				scope: 'list', baseline: probeOf(prev), quiet: true,
 				doneLabel: label + 'を変えました', undoneLabel: label + 'を戻しました',
+				available: () => roster.rosterId === rid,
 				probe: () => roster.rosterId === rid ? probeOf(val()) : '',
 				apply: () => {
 					if (roster.rosterId !== rid) return false;
@@ -11002,6 +11036,7 @@
 				doneLabel: keep ? '○のまま数えます：' + getSkillName(skillId) : '◎に上げて数えます：' + getSkillName(skillId),
 				undoneLabel: '◎／○の切り替えを戻しました',
 				quiet: true,   // 切り替えのトーストは出さない（元に戻したときのトーストは残す）
+				available: () => roster.rosterId === rid,
 				probe: () => roster.rosterId === rid ? probeOf(roster.keepCircleIds === undefined ? null : roster.keepCircleIds) : '',
 				apply: () => {
 					if (roster.rosterId !== rid) return false;
@@ -11036,6 +11071,7 @@
 				scope: 'list',
 				doneLabel: pos > 0 ? 'イベントの結果を切り替えました' : 'イベントの結果を最初に戻しました',
 				undoneLabel: 'イベントの結果の切り替えを戻しました',
+				available: () => roster.rosterId === rid,
 				probe: () => roster.rosterId === rid ? probeOf(roster.resultPicks === undefined ? null : roster.resultPicks) : '',
 				apply: () => {
 					if (roster.rosterId !== rid) return false;
@@ -11069,6 +11105,7 @@
 				scope: 'list',
 				doneLabel: stage !== null ? 'イベントの取得を選びました' : 'イベントの取得の選択を外しました',
 				undoneLabel: 'イベントの取得の切り替えを戻しました',
+				available: () => roster.rosterId === rid,
 				probe: () => roster.rosterId === rid ? probeOf(roster.acquirePicks === undefined ? null : roster.acquirePicks) : '',
 				apply: () => {
 					if (roster.rosterId !== rid) return false;
@@ -11923,6 +11960,7 @@
 				baseline: baseline,
 				doneLabel: 'サポカの組を入れました',
 				undoneLabel: 'サポカを前の組に戻しました',
+				available: () => roster.rosterId === rid,
 				probe: probe,
 				apply: () => {
 					if (roster.rosterId !== rid) return false;
@@ -12159,6 +12197,7 @@
 				doneLabel: '本育成をリセットしました',
 				undoneLabel: '本育成のリセットを取り消しました',
 				// 見るのは「消す対象の項目」だけ（別の編成を開いているときは空＝戻せない扱い）
+				available: () => roster.rosterId === rid,
 				probe: () => roster.rosterId === rid ? probeOf(pickKeys(roster)) : '',
 				apply: () => {
 					if (roster.rosterId !== rid) return false;
@@ -12641,6 +12680,7 @@
 						baseline: baseline,
 						doneLabel: 'サポカの組を入れました',
 						undoneLabel: 'サポカを前の組に戻しました',
+						available: () => roster.rosterId === rid,
 						probe: probe,
 						apply: () => {
 							if (roster.rosterId !== rid) return false;
@@ -17258,7 +17298,8 @@
 			if (t.inheritedUnique && typeof t.inheritedUnique === 'object') copy.inheritedUnique = Object.assign({}, t.inheritedUnique);   // 継承固有も写す
 			if (Array.isArray(t.keepCircleIds) && t.keepCircleIds.length > 0) copy.keepCircleIds = t.keepCircleIds.slice();   // ②の「○のまま数える」も写す
 			if (typeof t.usablePt === 'number') copy.usablePt = t.usablePt;   // 使えるPt も写す
-			if (typeof t.baseRosterId === 'string' && t.baseRosterId) copy.baseRosterId = t.baseRosterId;   // 「本育成編成」の対象も写す
+			const roster = setRosterOfTemplate(t);
+			if (roster) copy.baseRosterId = addRosterCopy(data, roster, copy.name).rosterId;   // 本育成編成は写しを作る（共有しない）
 			data.templates.push(copy);
 			saveUserData();
 			// 複製したものをそのまま選ぶ（続けて名前を直せるように）

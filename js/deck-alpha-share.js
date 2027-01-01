@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_SHARE_JS_VERSION = '2027-01-01s';
+	const DECK_SHARE_JS_VERSION = '2027-01-01z';
 	const S = window.UmaShare, K = window.DeckAlpha;
 	if (!S || !S.enabled || !K) return;
 
@@ -173,6 +173,8 @@
 		}
 		K.bumpRev();
 		await u.reload();
+		// 技能試験の一覧がまだ無いと、UmaExam 用の表には出ない。親が入った UmaStar 用の表へ切り替える
+		if (mode === 'exam' && !u.state.doc.exam) window.__deckAlpha.switchMode('star');
 		u.toast(TEXT.added, {
 			label: TEXT.undo,
 			run: async () => {

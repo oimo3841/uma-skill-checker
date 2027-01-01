@@ -14,8 +14,8 @@
 		showOld: async function () {
 			await UmaPc.bridge.ready();
 			await window.UMA_PC_ENTRY.restoreSkipped(UmaPc.loadJs);
-			// 今の画面が前に動いていれば、新しい画面で変えた分を読み直させる（別のタブで変わったときと同じ道）
-			window.dispatchEvent(new StorageEvent('storage', { key: window.DeckAlpha.REV_KEY }));
+			// 今の画面が前に動いていれば、新しい画面で変えた分（親の選択や絞り込みも）を読み直させる
+			if (window.__deckAlphaUI) await window.__deckAlphaUI.reload(true);
 		}
 	}, {
 		get core() { return window.DeckAlpha; },

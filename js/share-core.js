@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const SHARE_CORE_JS_VERSION = '2026-12-29a';
+	const SHARE_CORE_JS_VERSION = '2027-01-01z';
 	const API = String(window.UMA_SHARE_API || '');
 	const KEY_STORE = 'umaShare:key', LIST_STORE = 'umaShare:list';
 	const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -47,7 +47,11 @@
 	async function publish(data) {
 		const key = deviceKey();
 		if (!key) return { error: 'storage' };
+		// 同じ中身には同じコードが返る。返事を待つあいだは削除を送らず、出し直したコードの削除はやめる
+		const held = Array.from(pending.keys());
+		held.forEach((c) => clearTimeout(pending.get(c).timer));
 		const r = await call('POST', '', { v: 1, key: key, d: data });
+		held.forEach((c) => { const p = pending.get(c); if (!p) return; if (c === r.code) pending.delete(c); else p.timer = setTimeout(() => send(c), UNDO_MS); });
 		if (r.code) remember({ code: r.code, at: Date.now(), uma: data.p.uma, blue: data.p.blue, red: data.p.red });
 		return r;
 	}
