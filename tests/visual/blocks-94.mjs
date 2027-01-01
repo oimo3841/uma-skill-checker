@@ -21,8 +21,12 @@ export async function register94(env) {
 	const races = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data/upcoming-races.json'), 'utf8')).races;
 	// T66 のモックを写し取ったときの状態（T66 の報告の「作り方」・blocks-93 の R4）
 	const CARDS1 = ['card-0565', 'card-0564', 'card-0310', 'card-0281', 'card-0402', 'card-0248'];
-	// T599: 指定が無いときは「5種類以上」。モックは種類数は自由の結果なので kinds 1 を指定して比べる
-	const R4 = { umaId: 'uma-0272', cardIds: CARDS1, race: races.find((r) => r.id === 'race-0002'), outsideOptions: { count: 4, pinned: ['card-0300'], kinds: 1 }, outsideCardExcluded: ['card-0559'] };
+	// T599: 指定が無いときは「5種類以上」。モックは種類数は自由の結果なので kinds 1・友人0 を指定して比べる
+	/* T599: 提案の枚数は 6 −指定の枚数（モックは4枚）。モックに無い提案は1枚だけなので、それを除いて残りをモックと比べる */
+	const dropExtra = (tiles, known) => { const extra = tiles.filter((t) => t.el !== 'outside-pinned' && known.indexOf(t.id) === -1); return extra.length === 1 ? tiles.filter((t) => t !== extra[0]) : tiles; };
+	/* T611: 除外の行の上に「種類の絵」の1行（44px）が入った。モックより下にずれる分 */
+	const TYPE_ROW_H = 44, below = (r) => [r[0], r[1] + TYPE_ROW_H, r[2], r[3]];
+	const R4 = { umaId: 'uma-0272', cardIds: CARDS1, race: races.find((r) => r.id === 'race-0002'), outsideOptions: { count: 4, pinned: ['card-0300'], kinds: 1, friend: 0 }, outsideCardExcluded: ['card-0559'] };
 	const R4_EX_SKILLS = ['393', 'ex-0533'];
 	const R4_NONE = Object.assign({}, R4, { outsideCardExcluded: [] });
 	// 数の多い除外（モックの ?excl=long と同じ「カード3枚・スキル12種（距離指定なし）」。レースも距離の指定も無い編成）
@@ -124,6 +128,7 @@ export async function register94(env) {
 			await openOut(sp.page);
 			const o = await readOut(sp.page);
 			const mt = M.m['auto' + w].tiles;
+			o.tiles = dropExtra(o.tiles, mt.map((t) => t.id));
 			assert(o.tiles.length === 5 && o.tiles.map((t) => t.id).join(',') === mt.filter((t) => t.y).map((t) => t.id).join(','), 'T75(4) ' + w + 'px: 前提: タイルの顔ぶれと並びがモックと同じ', { got: o.tiles.map((t) => t.id), mock: mt.map((t) => t.id) });
 			const bad = [];
 			o.tiles.forEach((t) => {
@@ -160,7 +165,7 @@ export async function register94(env) {
 			await openOut(sp.page);
 			const a = await readOut(sp.page);
 			const ma = M.m['auto' + w].rel;
-			assert(near(a.excl.head, ma.head) && !a.excl.sep && a.excl.icon && a.excl.icon[0] === 0 && a.excl.toggle && a.excl.toggle[3] === 28 && a.excl.toggle[0] > a.excl.icon[0] + a.excl.icon[2], 'T75(5a) ' + w + 'px: 行の位置と高さがモックと同じ・左端にアイコン → 「除外中…」（区切りなし・T80）', { got: a.excl, mock: ma });
+			assert(near(a.excl.head, below(ma.head)) && !a.excl.sep && a.excl.icon && a.excl.icon[0] === 0 && a.excl.toggle && a.excl.toggle[3] === 28 && a.excl.toggle[0] > a.excl.icon[0] + a.excl.icon[2], 'T75(5a) ' + w + 'px: 行の位置と高さがモックと同じ・左端にアイコン → 「除外中…」（区切りなし・T80）', { got: a.excl, mock: ma });
 			assert(a.excl.iconLabel === 'ピン止めするスキルを探す' && a.excl.iconTitle === 'ピン止めするスキルを探す' && a.excl.iconHit && a.excl.iconHit[0] === '44px' && a.excl.iconHit[1] === '44px', 'T75(5a) ' + w + 'px: アイコンの読み上げ名・title は「ピン止めするスキルを探す」・押せる範囲 44 × 44', a.excl);
 			assert(a.excl.text === '除外中：1枚・2種（長距離）▾', 'T75(5a) ' + w + 'px: 表記は短い形（T80）', a.excl);
 			assert(jsErrors(sp.errors).length === 0, 'T75(5a) ' + w + 'px: コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
@@ -170,7 +175,7 @@ export async function register94(env) {
 			await openOut(sp2.page);
 			const n = await readOut(sp2.page);
 			const mn = M.m['none' + w].rel;
-			assert(n.excl.pinrow && !n.excl.exclRow && !n.excl.sep && !n.excl.toggle && !n.excl.restore && n.excl.head && n.excl.head[3] === 28 && near(n.excl.head, mn.head) && n.excl.icon && n.excl.icon[0] === 0 && near(n.excl.list, mn.list),
+			assert(n.excl.pinrow && !n.excl.exclRow && !n.excl.sep && !n.excl.toggle && !n.excl.restore && n.excl.head && n.excl.head[3] === 28 && near(n.excl.head, below(mn.head)) && n.excl.icon && n.excl.icon[0] === 0 && near(n.excl.list, below(mn.list)),
 				'T75(5a) ' + w + 'px: 除外が無いときは、同じ位置にアイコンだけの行（高さ 28px。下の一覧の位置もモックと同じ）', { got: n.excl, mock: mn });
 			assert(!n.scrollX && jsErrors(sp2.errors).length === 0, 'T75(5a) ' + w + 'px: 除外なしで横スクロールなし・コンソールのエラー0', jsErrors(sp2.errors).slice(0, 3));
 			await sp2.ctx.close();
@@ -250,11 +255,8 @@ export async function register94(env) {
 				'T75(5b) ' + w + 'px: 押すと小窓が閉じてピン止め（保存）・結果の一覧の先頭にピンの状態で出る・フォーカスはその行のピン', after);
 			const o = await readOut(sp.page);
 			const tg = M.data.pinTgt;
-			// T599: 初めの友人が指定のタイルとして1枚足される。モックには無いので、その1枚を除いて比べる
-			const friendId = await sp.page.evaluate(() => UmaSkillDeckCore.outside.latestFriendId());
-			const friendTiles = o.tiles.filter((t) => t.id === friendId && t.el === 'outside-pinned');
-			o.tiles = o.tiles.filter((t) => t.id !== friendId);
-			assert(friendTiles.length === 1 && o.tiles.length === Object.keys(tg).length && o.tiles.every((t) => tg[t.id] && t.gainText === '＋' + tg[t.id].gain + '種' && t.yText === '対象' + tg[t.id].y + '種'),
+			o.tiles = dropExtra(o.tiles, Object.keys(tg));
+			assert(o.tiles.length === Object.keys(tg).length && o.tiles.every((t) => tg[t.id] && t.gainText === '＋' + tg[t.id].gain + '種' && t.yText === '対象' + tg[t.id].y + '種'),
 				'T75(5b) ' + w + 'px: ピン止めした後のタイルの顔ぶれと「＋X種」「対象Y種」がモック（?scene=pinned）と同じ（X と Y が違うカードがある）', o.tiles.map((t) => [t.id, t.gainText, t.yText]));
 			assert(Object.keys(tg).some((id) => tg[id].gain !== tg[id].y), 'T75(5b) 前提: モックのピン止めした後の例に X と Y が違うカードがある', tg);
 			assert(!o.scrollX && jsErrors(sp.errors).length === 0, 'T75(5b) ' + w + 'px: 横スクロールなし・コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));

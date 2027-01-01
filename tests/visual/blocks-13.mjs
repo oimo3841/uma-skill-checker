@@ -210,7 +210,7 @@ export async function register13(env) {
 		assert(ib.length === 1 && /^ok:.*lucide-check-circle-2/.test(ib[0]), 'オススメサポ段13A4 ほかの知らせ（showToast(msg)）は、完了のアイコンのまま', ib);
 		await sp.page.waitForTimeout(2700);
 		// 小窓が短いとき（指定を満たせない）: 知らせは小窓の上端より上
-		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ count: 4, typeMin: { 1: 3, 2: 2 } }));
+		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ typeMin: { 1: 3, 2: 3 } }));   // T599: 提案は 6 − 指定の枚数。6枠を超える指定で「満たせない」にする
 		await sp.page.click(T + OPEN); await settle(sp.page);
 		await sp.page.waitForTimeout(500);
 		const pos = await sp.page.evaluate(() => {

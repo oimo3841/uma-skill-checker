@@ -84,6 +84,8 @@
 			if (isOpen()) run();
 			return true;
 		}
+		/** 種類の数と絵は、書く中身を core が決める。書く直前に同じ確かめをする */
+		const guardPatch = (patch) => { if (T.bridge.sets.ops.pinsSurvive({ options: patch }, ui.none)) return true; T.toast(NG, 'warn'); return false; };
 		const setOpt = (patch) => change((r) => Object.assign(r.outsideOptions, patch), () => O.setOptions(patch), patch);
 
 		/* ---- 描く ---- */
@@ -209,7 +211,7 @@
 			'o-slot'() { ui.q = ''; ui.type = 0; fpop('サポートカードを選ぶ', `<input class="u-input" data-c="osq" placeholder="サポートカード名で検索"><div class="u-chips">${V.TYN.map((n, i) => `<button type="button" class="u-chip" data-a="o-stype" data-v="${i}" aria-pressed="${!i}">${i ? V.typeImg(i) : ''}${n}</button>`).join('')}</div><div class="olist" id="us-osl">${slotRows()}</div>`); },
 			'o-stype'(b, e, box) { ui.type = +b.dataset.v; box.querySelectorAll('[data-a="o-stype"]').forEach((x) => x.setAttribute('aria-pressed', x === b)); box.querySelector('#us-osl').innerHTML = slotRows(); },
 			'o-take'(b) { T.popHide(); if (O.hold(b.dataset.v)) run(); },
-			'o-ty'(b) { if (O.cycleType(b.dataset.v)) typeChanged(`[data-a="o-ty"][data-v="${b.dataset.v}"]`); }, 
+			'o-ty'(b) { if (O.cycleType(b.dataset.v, guardPatch)) typeChanged(`[data-a="o-ty"][data-v="${b.dataset.v}"]`); }, 
 			'o-ex': exPop, 'o-setex'(b) { const cur = clone(opt().exclude), k = b.dataset.k, v = b.dataset.v, a = cur[k] || []; cur[k] = a.includes(v) ? a.filter((x) => x !== v) : a.concat([v]); O.setOptions({ exclude: cur }); run(); exPop(); },
 			'o-pos'() { O.setOptions({ positionIncluded: !opt().positionIncluded }); run(); exPop(); },
 			'o-help'() { fpop('オススメサポ', '<p class="ohelp"><b>[オススメロジック]</b><br>条件に応じた本育成のサポカで得られないスキルを、できるだけ多く得られる組み合わせを自動計算します。ランダムイベントのスキルやリストに追加済みのスキルも数えます。金スキルは、因子化率の向上を加味して金スキル+白スキルで2個分として数えてオススメしていますが、表示上は金スキル+白スキルを1種類として数えています。</p><p class="ohelp"><b>[除外中]</b><br>ここで除外したスキルは、距離区分（短距離/マイル/中距離/長距離/距離指定なし）ごとに保存され、レース条件が変わっても適用されます。例：京都3000mで除外したスキルは、中山2500mのオススメサポの計算においても除外される。</p>'); },
@@ -230,6 +232,6 @@
 				T.draw();
 			}
 		});
-		return { A: A, draw: draw, run: run, cardPop: cardPop, watch() { if (!ranked) return; if (!isOpen()) stop(); else if (key && key !== V.rankKey(T)) run(); }, input: { 'o-kinds'(el) { if (O.setKinds(+el.value)) typeChanged('[data-c="o-kinds"]'); }, osq(el, box) { ui.q = el.value; box.querySelector('#us-osl').innerHTML = slotRows(); }, ofq(el, box) { box.querySelector('#us-ofl').innerHTML = findRows(el.value.trim()); } } };
+		return { A: A, draw: draw, run: run, cardPop: cardPop, watch() { if (!ranked) return; if (!isOpen()) stop(); else if (key && key !== V.rankKey(T)) run(); }, input: { 'o-kinds'(el) { if (O.setKinds(+el.value, guardPatch)) typeChanged('[data-c="o-kinds"]'); else el.value = String(O.typeState().kinds); }, osq(el, box) { ui.q = el.value; box.querySelector('#us-osl').innerHTML = slotRows(); }, ofq(el, box) { box.querySelector('#us-ofl').innerHTML = findRows(el.value.trim()); } } };
 	};
 })();
