@@ -172,7 +172,9 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		const miss44 = num((await view()).sub)[1];
 		await again(() => page.selectOption('#supMin', '5.6')); const high = num((await view()).sub)[1];
 		await again(() => page.selectOption('#supMin', 'all'));
-		assert(high < miss44 && num((await view()).sub)[1] > miss44, T + '段を変えると数えるスキルが変わる', { high, miss44, v: await view() });
+		const wide = await view();
+		// 段を下げて増える分は、この親が読んでいないので数えない（「未読のN種は数えません」と出る）
+		assert(high < miss44 && num(wide.sub)[1] === miss44 && /未読の\d+種は数えません/.test(await page.innerText('#sheet')), T + '段を上げると数えるスキルが減り、下げて増える未読の分は数えない', { high, miss44, v: wide });
 		await again(() => page.selectOption('#supMin', '4.0'));
 		// 開き直し
 		await go(); await sup();
