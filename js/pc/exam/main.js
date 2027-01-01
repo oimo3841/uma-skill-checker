@@ -406,6 +406,18 @@
 				strip.hidden = !sets.length && !note;
 			}
 
+			/* 今の画面の知らせは全員分の画像を比べるので、もう片方の親に足しただけでも出る */
+			function staleHere() {
+				const text = model.staleNote();
+				if (!text.startsWith('画像を変えました')) return text;
+				const read = ctx.bridge.get('lastOcrRun'), persons = ctx.bridge.get('persons');
+				const changed = setRead(view) && [0, 1, 2].some((r) => {
+					const now = persons[view * 3 + r].files, was = (read && read.files[view * 3 + r]) || [];
+					return now.length !== was.length || now.some((f, i) => f !== was[i]);
+				});
+				return changed ? text : '';
+			}
+
 			function drawWarn() {
 				const list = [];
 				if (what === 'list') {
@@ -413,7 +425,7 @@
 					if (err) list.push(err);
 					if (quality) list.push(quality);
 					imp.stitches().filter((x) => x.error).forEach((x) => list.push(x.error));
-					const s = model.staleNote() || (readKey && readKey !== model.targetKey() && imp.hasResult() ? '対象スキルを変えました。もう一度OCRをすると反映されます。' : '');
+					const s = staleHere() || (readKey && readKey !== model.targetKey() && imp.hasResult() ? '対象スキルを変えました。もう一度OCRをすると反映されます。' : '');
 					if (s && tab !== 'skill') list.push(s);
 					const p = stitchOf(view);
 					if (p && tab !== 'skill') p.warnings.forEach((w) => list.push(w));
@@ -520,10 +532,27 @@
 				}, { disabled: t[2], 'data-tab': t[0], 'aria-pressed': String(tab === t[0]) }))));
 			}
 			/* 送った位置に合わせて、上の見出しを点ける */
-			stage.addEventListener('scroll', () => {
-				if (tab === 'skill' || (what === 'list' ? pStars.hidden || pPic.hidden || pDone.hidden : solo.panel.hidden)) return;
+			let into = 0;   // ★の数の表の上の端から、何px送った所を見ているか
+			const starsNow = () => {
+				if (what === 'list' ? pStars.hidden || pPic.hidden || pDone.hidden : solo.panel.hidden) return null;
 				const at = what === 'list' ? pStars : solo.stars;
-				if (at.hidden) return;
+				return at.hidden ? null : at;
+			};
+			/* 窓の大きさが変わると画の高さが変わり、同じ送りの量では表が上の帯の下に隠れる。
+			 * 大きさが変わる途中の送りは、見る所として控えない */
+			const shape = (at) => [stage.clientWidth, stage.clientHeight, at.offsetTop].join();
+			let seen = '';
+			function keepStars() {
+				const at = tab === 'star' ? starsNow() : null;
+				if (!at || !at.offsetTop) return;
+				seen = shape(at);
+				stage.scrollTop = at.offsetTop + Math.max(0, into);
+			}
+			stage.addEventListener('scroll', () => {
+				const at = tab === 'skill' ? null : starsNow();
+				if (!at) return;
+				if (shape(at) !== seen) { seen = shape(at); return; }
+				into = stage.scrollTop - at.offsetTop;
 				const next = at.offsetTop && stage.scrollTop > at.offsetTop - stage.clientHeight * 0.45 ? 'star' : 'pic';
 				if (next !== tab) { tab = next; drawTabs(); }
 			});
@@ -561,9 +590,11 @@
 				ops.classList.remove('tight');
 				if (ops.scrollHeight > ops.clientHeight + 1) ops.classList.add('tight');
 				if (jump) {
+					into = 0;
 					const el = jump === 'star' ? (what === 'list' ? pStars : solo.stars) : null;
 					if (jump !== 'skill') stage.scrollTo({ top: el && el.offsetTop ? el.offsetTop : 0 });
 					else stage.scrollTo({ top: 0 });
+					if (el) seen = shape(el);
 					jump = '';
 				}
 			};
@@ -586,8 +617,8 @@
 			if (UmaPc.imp.watchShare) UmaPc.imp.watchShare(() => render());
 			let resizeTimer = 0;
 			/* 窓の大きさが変わった同じ描画の回に、画像を合わせ直す（後の描き直しを待つと、1回ずれて見える） */
-			new ResizeObserver(() => fitPic()).observe(stage);
-			window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
+			new ResizeObserver(() => { fitPic(); keepStars(); }).observe(stage);
+			window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { render(); keepStars(); }, 150); });
 			/* 開き直したとき、結果が残っていれば結果の画面から */
 			if (imp.hasResult() || imp.stitches().some((x) => x.src)) { view = setRead(0) || picOf(0) ? 0 : 1; tab = 'pic'; readKey = model.targetKey(); }
 			nextTarget();
