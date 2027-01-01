@@ -175,6 +175,8 @@
 		const box = h('div', { class: 'stitch-in' });
 		root.append(box);
 		let set = '', open = false;
+		// 共有コードは今の画面の部品があとから出すので、変わったら描き直す（js/pc/import/share.js）
+		if (UmaPc.imp.watchShare) UmaPc.imp.watchShare(() => update());
 		// 保存するときの名前は今の画面の欄を借りる（大きく開いているときは、そちらへ移す）
 		const name = view.saveName ? view.saveName(shell) : null;
 		const nameAt = h('div', {}), nameLarge = h('div', {});
@@ -192,8 +194,10 @@
 				: null;
 			// 結合できなかったセットの文は、どの画を出していても、画と同じ欄に全部出す
 			const fails = list.filter((x) => x.error).map((x) => h('div', { class: 'imp-warn fail' }, x.error));
+			const share = UmaPc.imp.shareParts ? UmaPc.imp.shareParts(cur.id, view) : {};
 			const acts = h('div', { class: 'acts' },
 				o.extra ? o.extra(large) : null,
+				share.button,
 				cur.download ? view.button('PNGをダウンロード', 'u-btn lg' + (large ? ' p' : ''), cur.download) : null,
 				cur.zoom ? view.button('拡大', 'u-btn lg', cur.zoom) : null);
 			const state = model.stitchState();
@@ -203,8 +207,8 @@
 			const refresh = view.button('画像を更新', 'u-btn', () => (why ? shell.toast(why) : model.refreshStitch()), why ? { 'aria-disabled': 'true', title: why } : { disabled: state !== 'ready' });
 			const warns = cur.warnings.map((w) => h('div', { class: 'imp-warn' }, w));
 			const comments = h('div', { class: 'cmts' }, cur.comments.map((c) => view.button(c.label, 'u-btn s', c.click)));
-			if (large) return [head, h('div', { class: 'vb' }, picture, h('div', { class: 'vs' }, fails, acts, nameLarge, settings, refresh, warns, comments))];
-			return [head, picture].concat(fails, acts, nameAt, h('details', { class: 'inl', open: true }, h('summary', {}, '結合画像の設定'), settings, refresh), warns, comments).filter(Boolean);
+			if (large) return [head, h('div', { class: 'vb' }, picture, h('div', { class: 'vs' }, fails, acts, share.note, nameLarge, settings, refresh, warns, comments))];
+			return [head, picture].concat(fails, acts, share.note, nameAt, h('details', { class: 'inl', open: true }, h('summary', {}, '結合画像の設定'), settings, refresh), warns, comments).filter(Boolean);
 		}
 
 		let overlay = null, offKey = null;
@@ -220,7 +224,7 @@
 			const list = model.stitches();
 			const state = list.length ? model.stitchState() : 'none';
 			if (name) { if (!name.node.parentNode) nameAt.append(name.node); name.sync(list.length > 0); }
-			const key = JSON.stringify([list.map((x) => [x.id, x.src, x.error, x.warnings, x.comments.map((c) => c.label)]), state, set, o.key ? o.key() : '', model.hasResult(), model.busy().busy, open]);
+			const key = JSON.stringify([list.map((x) => [x.id, x.src, x.error, x.warnings, x.comments.map((c) => c.label)]), state, set, o.key ? o.key() : '', model.hasResult(), model.busy().busy, open, UmaPc.imp.shareState ? list.map((x) => UmaPc.imp.shareState(x.id)) : 0]);
 			if (!force && box.umaKey === key) return;
 			box.umaKey = null;
 			view.keyed(box, key, () => {

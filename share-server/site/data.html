@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>データの扱い｜UmaSheet</title>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="move.css">
+</head>
+<body>
+<main><p class="brand">UmaSheet</p><section>
+<h1>データの扱い</h1>
+<h2>このブラウザの中だけ</h2>
+<p>画像の読み取りと結合は、このブラウザの中で行います。画像、読み取った結果、登録した親やセットは、どこにも送りません。</p>
+<h2>共有コード</h2>
+<p>コードを出したときだけ、その親の因子をサーバーで預かります。最後に開かれてから3か月で消えます。出した端末の「親を追加」から削除することもできます。</p>
+<h2>使われ方の記録</h2>
+<p>どの機能が使われたかを数えます。送るのは、機能の名前、ページ、スマホか PC か、どこから来たか、続けて使っているか（初めて・7日以内・8〜30日ぶり・31日以上ぶり・今月初めて）だけです。前に使った日は、この端末の中だけに残します。人を見分ける番号は付けません。</p>
+<label class="check"><input type="checkbox" id="use-on">使われ方の記録を送る</label>
+<h2>接続元の番号</h2>
+<p>回数の制限にだけ使い、保存しません。</p>
+<button type="button" class="b" id="back">戻る</button>
+</section></main>
+<script src="site/usage.js" data-page="other"></script>
+<script src="data.js"></script>
+</body></html>

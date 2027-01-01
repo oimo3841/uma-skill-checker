@@ -257,6 +257,7 @@
 			});
 		}
 		function register() {
+			if (window.UmaDeckShare) return window.UmaDeckShare.open();
 			open({ title: '親を登録', html: () => '<p>UmaStar・UmaExam の照合結果から登録できます。</p><p><a class="u-btn" href="special.html">UmaStar</a> <a class="u-btn" href="exam.html">UmaExam</a></p>' });
 		}
 

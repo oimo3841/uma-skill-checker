@@ -1,0 +1,21 @@
+/* 共有コード（結合画像の知らせと、Deck の「親を追加」の小窓）。色は tokens.css の変数だけ */
+.share-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:8px 10px;border:1px solid var(--color-line);background:var(--color-surface);color:var(--color-ink);font-size:12px;font-weight:700}
+.dshare{display:flex;flex-direction:column;gap:10px;min-width:0}
+.dshare .acts{display:flex;gap:8px;flex-wrap:wrap}
+.dshare .acts>.u-btn{flex:1}
+.dshare .share-in{text-transform:uppercase;letter-spacing:.12em}
+.dshare p{margin:0}
+.dshare .share-err{font-weight:700}
+.dshare .share-err:empty{display:none}
+.dshare h3{margin:0;font-size:12px;color:var(--color-subink)}
+.dshare .share-mine{display:flex;flex-direction:column;gap:6px}
+.dshare .share-mine .list{display:flex;flex-direction:column;gap:6px}
+.dshare .share-mine .list>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dshare .share-mine .list>div[hidden]{display:none}
+.dshare .share-code{font-weight:700;letter-spacing:.08em}
+.dshare .share-person{border-bottom:1px solid var(--color-line);padding-bottom:8px;font-size:13px}
+.dshare .share-person b{font-size:14px}
+.dshare .share-person p{margin:3px 0 0}
+.dshare .muted{font-size:12px;color:var(--color-subink)}
+/* ［共有コード］が並ぶときは、字を折り返さず、入らないボタンを次の行へ送る */
+.acts>.u-btn[data-share],.acts>.u-btn[data-share]~.u-btn{white-space:nowrap}
