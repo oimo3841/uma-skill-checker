@@ -4,18 +4,22 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_TRAIN_JS_VERSION = '2027-01-01o';
+	const DECK_ALPHA_TRAIN_JS_VERSION = '2027-01-01w';
 	/* 画面に出す文。差し替えはここだけ */
 	const TEXT = {
-		lead: '練習性能が上位の組', // 表の上の短い文
+		lead: '練習性能上位を<wbr>スキルの多い順に', // 表の上の短い文
 		leadLow: '条件内で練習性能が高い組', // いちばん上の段に、条件を満たす組が無いとき
-		help: '練習性能が最上位の組だけを、スキルの数が多い順に並べています。数とスキル効率の両方で他の組に負ける組と、数がいちばん多い組の半分に届かない組は除きます。スキル効率は、取れるスキルの「評価点÷消費スキルPt」の平均です。',
+		help: '指定した種類と枚数で作れる中で、練習性能が上位の組を、スキルの数が多い順に並べています。上位の組が3組に満たないときは、範囲を1段広げます。数とスキル効率の両方で他の組に負ける組と、数がいちばん多い組の半分に届かない組は除きます。スキル効率は、取れるスキルの「評価点÷消費スキルPt」の平均です。',
+		soon: '育成ウマ娘の適性と進化スキルは近日公開予定',
+		score: '評価点は、サポカ6枚と育成ウマ娘から得られるスキルを、どの組も同じスキルPtで取ったときの最大の目安です。ステータス・固有スキル・親の因子は含みません。選んだ脚質を適性A、ほかの脚質を適性Dとして計算します。選ばないときは、どの脚質もAです。',
 		helpLow: 'この条件で練習性能がいちばん高い組を、スキルの数が多い順に並べています。数とスキル効率の両方で他の組に負ける組と、数がいちばん多い組の半分に届かない組は除きます。スキル効率は、取れるスキルの「評価点÷消費スキルPt」の平均です。',
 	};
 	const TYPE_ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
 	const TYPE_NAME = ['', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
 	const STYLES = [['nige', '逃げ'], ['senko', '先行'], ['sashi', '差し'], ['oikomi', '追込']];
 	const PER_PAGE = 3;
+	const BUDGET = 9000; // 評価点を比べるための固定のスキルPt。画面には出さない
+	const wait = () => new Promise((ok) => setTimeout(ok, 0));
 	const api = () => window.DeckAlphaSupport;
 
 	/**
@@ -25,14 +29,23 @@
 	 *   help()・pick()・skill(id)・use(ids)・clear()・toast(文)
 	 */
 	function create(host) {
-		let data = null, key = '', run = 0, busy = false, newPin = null;
+		let data = null, key = '', run = 0, busy = false, newPin = null, keepPage = false;
 		let sel = 0, page = 0, menu = null, open = false;
+		let calc = null, ctx = null, scores = new Map(), filling = 0;
 		const esc = (s) => host.K().esc(s);
 		const settings = () => host.settings();
 		const list = (k) => { const v = settings()[k]; return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; };
 		const set = (k, v) => { settings()[k] = v; host.save(); };
 		const toggle = (k, id) => set(k, list(k).includes(id) ? list(k).filter((x) => x !== id) : list(k).concat(id));
-		const types = () => api().typesOf(settings());
+		const types = () => api().typesOf({ supMode: 'own', supOwnKinds: settings().supOwnKinds, supOwnFr: settings().supOwnFr, supOwnMins: settings().supOwnMins, supOwnFix: settings().supOwnFix, supEx: settings().supEx });
+		/** 種類の絵を押した・「何種類以上」を選んだ。数はすぐ描き直し、計算は続けて押し終わってから（350ms）1回だけ */
+		let tyTimer = 0;
+		function typeChanged() { menu = null; run++; host.paint(); clearTimeout(tyTimer); tyTimer = setTimeout(() => { if (host.alive()) compute(); }, 350); }
+		function cycleType(t) {
+			const get = (k) => settings()[api().keyOf('own', k)], put = (k, v) => { if (k !== 'supFriendFree') set(api().keyOf('own', k), v); };
+			window.DeckAlphaFarm.cycle(get, put, t, 'own'); typeChanged();
+		}
+		function setKinds(n) { set('supOwnKinds', n); typeChanged(); }
 		const card = (id) => api().card(id);
 		const toFront = () => { sel = 0; page = 0; menu = null; };
 
@@ -44,9 +57,12 @@
 				await api().load();
 				const K = host.K(), i = await host.inputs();
 				({ req, unread } = api().trainRequest({ K, M: i.M, settings: settings(), parents: i.parents, table: i.table, own: i.own, chara: i.chara }));
+				await api().load(); Object.assign(req, types()); req.fixed = req.fixed.filter((id) => req.fr || !api().isFriend(id));
+				calc = calc || await window.DeckExamScore.load();
+				ctx = { own: [...(i.own || [])] };
 			} catch (e) { if (mine === run) fail(); return; }
 			if (mine !== run || !host.alive()) return;
-			const next = JSON.stringify([req.miss, req.excluded, req.typeMin, req.fixed, req.pins, req.chara, unread]);
+			const next = JSON.stringify([req.miss, req.excluded, req.kinds, req.fr, req.mins, req.over, req.fixed, req.pins, req.chara, unread]);
 			if (data && next === key) { busy = false; host.paint(); return; }
 			busy = true; host.paint();
 			let r;
@@ -58,10 +74,25 @@
 				if (!r.sets.length && list('supOwnPin').includes(pin)) { toggle('supOwnPin', pin); host.toast('条件を満たすサポカの組がありません'); compute(); return; }
 			}
 			data = { sets: r.sets, low: r.low, miss: req.miss, all: req.all, unread, chara: req.chara }; key = next;
-			toFront(); host.paint();
+			if (keepPage) { keepPage = false; menu = null; page = Math.min(page, last()); } else toFront(); host.paint();
 		}
 		function fail() { busy = false; data = null; key = ''; host.toast('データを読み込めませんでした'); host.paint(); }
 
+		/** 評価点: 3組ぶんを、画面を描いたあとで1組ずつ計算する。条件が同じ組は計算し直さない */
+		const scoreKey = (s) => JSON.stringify([s.ids.slice().sort(), api().styleOf(settings()), list('supOff'), ctx]);
+		const scoreOf = (s) => scores.get(scoreKey(s));
+		async function fill() {
+			const mine = ++filling;
+			for (const s of shown()) {
+				if (scoreOf(s) !== undefined) continue;
+				await wait();
+				if (mine !== filling || !host.alive()) return;
+				const style = api().styleOf(settings()), apt = style ? Object.fromEntries(STYLES.map(([k]) => [k, k === style ? 'A' : 'D'])) : null;
+				const r = calc.score(s.ids, { budget: BUDGET, own: ctx.own, skip: list('supOff'), apt });
+				scores.set(scoreKey(s), Math.round(r.score / 100) * 100);
+				if (mine === filling && host.alive()) host.paint();
+			}
+		}
 		const last = () => Math.max(0, Math.ceil((data ? data.sets.length : 0) / PER_PAGE) - 1);
 		const shown = () => (data ? data.sets.slice(page * PER_PAGE, (page + 1) * PER_PAGE) : []);
 		const current = () => shown()[sel] || shown()[0] || null;
@@ -72,28 +103,33 @@
 		const plain = (host.phone ? 'btn' : 'u-btn s') + ' r3-b', main = (host.phone ? 'btn pri' : 'u-btn p') + ' r3-b';
 
 		function controls() {
-			const ty = types(), style = api().styleOf(settings());
+			const style = api().styleOf(settings());
 			// 持っていないカードが多いと表が下へ追い出されるので、4枚からは1つにまとめて一覧を開く
 			const gone = list('supEx').filter(card);
-			const chips = (gone.length > 3 ? [['持っていない', gone.length + '枚', 'exlist', '', '']] : gone.map((id) => ['持っていない', card(id).chara, 'unex', id]))
+			const chips = (gone.length > 3 ? [['除外', gone.length + '枚', 'exlist', '', '']] : gone.map((id) => ['除外', card(id).chara, 'unex', id]))
 				.concat(list('supOwnFix').filter(card).map((id) => ['必ず入れる', card(id).chara, 'unfix', id]),
 					list('supOwnPin').map((id) => ['ピン止め', host.K().skill(id).name, 'unpin', id]),
 					list('supOff').map((id) => ['対象外', host.K().skill(id).name, 'unoff', id]));
-			return '<div class="r3-ctl"><div class="r3-g"><span class="r3-lb">種類</span>' +
-				[1, 2, 3, 4, 5, 6].map((t) => btn('type', t, 'r3-ty', ' aria-pressed="' + !!ty[t] + '" aria-label="' + TYPE_NAME[t] + ' ' + (ty[t] || 0) + '枚以上"', img('type', TYPE_ICON[t], TYPE_NAME[t]) + (ty[t] ? '<b>' + ty[t] + '</b>' : ''))).join('') + '</div>' +
-				'<div class="r3-g">' + STYLES.map(([k, n]) => btn('style', k, 'r3-st', ' aria-pressed="' + (style === k) + '"', n)).join('') + '</div>' +
-				'<div class="r3-g">' + btn('pick', '', plain, '', 'サポカを選ぶ') + btn('help', '', plain + ' r3-q', ' aria-label="説明"', '?') + '</div></div>' +
+			const ty = types(), tys = window.DeckAlphaFarm.typeRow(ty, 'data-r3'), kinds = window.DeckAlphaFarm.kindSelect(ty, host.phone ? 'sel' : 'u-input');
+			return (host.phone ? tys : '') + '<div class="r3-ctl">' + (host.phone ? '' : tys) + kinds +
+				'<div class="r3-g">' + STYLES.map(([k, n]) => btn('style', k, 'r3-st', ' aria-pressed="' + (style === k) + '"', n)).join('') + '</div>' + (host.phone ? '' : top()) + '</div>' + (host.phone ? top() : '') +
 				(chips.length ? '<div class="r3-chips">' + chips.map(([t, name, a, id]) => btn(a, id, plain, '', esc(t + '：' + name) + (a === 'exlist' ? ' ▸' : ' ✕'))).join('') + '</div>' : '');
 		}
-		/** 表の上の段: 効率の基準・短い文・次の3組 */
+		const lead = () => (busy ? '計算中…' : data && !data.sets.length ? '' : TEXT.lead);
+		/** 表の上の段: 効率の基準・短い文（スマホ） */
 		function top() {
-			const all = data ? data.sets.length : 0, n = shown().length, start = page * PER_PAGE;
 			const floor = api().floorKey(settings().supMin);
 			const opts = [['5.6', '効率5.6以上'], ['5.0', '効率5.0以上'], ['4.4', '効率4.4以上'], ['4.0', '効率4.0以上'], ['3.5', '効率3.5以上'], ['all', '効率：すべて']];
-			const lead = busy ? '計算中…' : data && !data.sets.length ? '' : data && data.low ? TEXT.leadLow : TEXT.lead;
 			return '<div class="r3-top"><select class="' + (host.phone ? 'sel' : 'u-input') + '" data-s="min" aria-label="数えるスキル">' + opts.map(([v, t]) => '<option value="' + v + '"' + (v === floor ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
-				'<span class="r3-lead">' + lead + '</span>' +
-				(all > PER_PAGE ? '<span class="r3-pg">' + btn('page', -1, plain, (start ? '' : ' disabled') + ' aria-label="前の3組"', '‹') + '<span>' + (start + 1) + '–' + (start + n) + '/' + all + '</span>' + btn('page', 1, plain, (start + PER_PAGE < all ? '' : ' disabled') + ' aria-label="次の3組"', '›') + '</span>' : '') + '</div>';
+				(host.phone ? '<span class="r3-lead">' + lead() + '</span>' : '') +
+				btn('pick', '', plain, '', 'サポカを選ぶ') + btn('help', '', plain + ' r3-q', ' aria-label="説明"', '?') + '</div>';
+		}
+		function pager() {
+			const all = data ? data.sets.length : 0, start = page * PER_PAGE;
+			const to = (s) => { const e = Math.min(all, s + PER_PAGE); return e > s + 1 ? (s + 1) + '–' + e + '位' : e + '位'; }, next = start + PER_PAGE;
+			const text = host.phone ? '' : '<span class="r3-lead">' + lead() + '</span>';
+			if (all <= PER_PAGE) return text && '<div class="fc-pg">' + text + '</div>';
+			return '<div class="fc-pg">' + (start ? btn('page', -1, plain, '', '‹ ' + to(start - PER_PAGE)) : text ? '' : '<span></span>') + text + btn('page', 1, plain, next < all ? '' : ' disabled style="visibility:hidden"', (next < all ? to(next) : to(start)) + ' ›') + '</div>';
 		}
 		function table() {
 			const front = shown(), n = front.length;
@@ -101,22 +137,26 @@
 			const byType = (a, b) => card(a).typeOrder - card(b).typeOrder || (a < b ? -1 : 1);
 			const common = front[0].ids.filter((id) => front.every((s) => s.ids.includes(id))).sort(byType);
 			const maxN = Math.max(...front.map((s) => s.n)), maxAvg = Math.max(...front.map((s) => +s.avg.toFixed(2)));
-			const tile = (id) => { const c = card(id); return btn('card', id, 'r3-c', ' aria-expanded="' + (menu === id) + '" title="' + esc('［' + c.title + '］' + c.chara) + '"', img('type', TYPE_ICON[c.typeOrder], c.type) + '<span><b>' + esc(c.chara) + '</b></span>'); };
+			const tile = (id, icon) => { const c = card(id); return '<div class="fc-cw">' + btn('card', id, 'r3-c', ' aria-expanded="' + (menu === id) + '" title="' + esc('［' + c.title + '］' + c.chara) + '"', (icon ? img('type', TYPE_ICON[c.typeOrder], c.type) : '') + '<span><b>' + esc(c.chara) + '</b></span>') + btn('ex', id, 'fc-x', ' aria-label="' + esc(c.chara) + 'を除外" title="除外"', '×') + '</div>'; };
+			const lists = front.map((s) => s.ids.filter((id) => !common.includes(id)).sort(byType)), typeOf = (id) => card(id).typeOrder;
+			const head1 = (t) => '<th scope="row" class="ic">' + (t ? img('type', TYPE_ICON[t], TYPE_NAME[t]) : '') + '</th>';
+			const diff = () => (lists[0] || []).map((_, k) => { const ids = lists.map((l) => l[k]), t = typeOf(ids[0]), same = ids.every((id) => typeOf(id) === t), lastRow = k === lists[0].length - 1;
+				return '<tr class="c' + (lastRow ? ' diff' : '') + '">' + head1(0) + ids.map((id, i) => cell(tile(id, true), i)).join('') + '</tr>'; }).join('');
 			const cell = (body, i, cls) => '<td class="' + (cls || '') + (i === sel ? ' on' : '') + '">' + body + '</td>';
 			const row = (label, f, cls) => '<tr class="' + (cls || '') + '"><th scope="row">' + label + '</th>' + front.map(f).join('') + '</tr>';
 			const head = (i, body) => btn('sel', i, 'r3-col', ' aria-pressed="' + (i === sel) + '"', body);
 			const best = (on) => (n > 1 && on ? ' class="best"' : '');
 			return '<table class="r3-t"><colgroup><col class="r3-l">' + '<col>'.repeat(n) + '</colgroup><tbody>' +
-				row('スキル<small>/' + data.miss.length + '種</small>', (s, i) => cell(head(i, '<b' + best(s.n === maxN) + '>' + s.n + '</b>'), i), 'top') +
-				row('スキル<wbr>効率', (s, i) => cell(head(i, '<b' + best(+s.avg.toFixed(2) === maxAvg) + '>' + (s.n ? s.avg.toFixed(2) : '—') + '</b>'), i), n > 1 && front.some((s) => s.ids.length > common.length) ? '' : 'end') +
-				(n > 1 ? row('', (s, i) => cell(s.ids.filter((id) => !common.includes(id)).sort(byType).map(tile).join(''), i), 'diff') : '') +
-				(common.length ? '<tr class="common"><th scope="row">' + (n > 1 ? '共通' : '') + '</th><td colspan="' + n + '"><div>' + common.map(tile).join('') + '</div></td></tr>' : '') + '</tbody></table>';
+				row('スキル<small>/' + data.miss.length + '</small>', (s, i) => cell(head(i, '<small class="r3-rk' + (page * PER_PAGE + i > 8 ? ' w' : '') + '">' + (page * PER_PAGE + i + 1) + '位</small><b' + best(s.n === maxN) + '>' + s.n + '</b>'), i), 'top') +
+				row('スキル効率', (s, i) => cell(head(i, '<b' + best(+s.avg.toFixed(2) === maxAvg) + '>' + (s.n ? s.avg.toFixed(2) : '—') + '</b>'), i), '') +
+				row('評価点', (s, i) => cell(head(i, '<b' + best(front.every((x) => scoreOf(x) && (x === s || scoreOf(s) >= scoreOf(x) * 1.01))) + '>' + (scoreOf(s) ? '<small>約</small>' + scoreOf(s).toLocaleString() : '<small>計算中</small>') + '</b>'), i), (lists[0].length ? 'pt' : 'pt end')) +
+				diff() + common.map((id) => '<tr class="c both">' + head1(typeOf(id)) + '<td colspan="' + n + '">' + tile(id) + '</td></tr>').join('') + '</tbody></table>';
 		}
 		function cardMenu() {
 			const c = menu && card(menu);
 			if (!c) return '';
 			const fixed = list('supOwnFix').includes(c.id);
-			return '<div class="r3-menu">' + img('rarity', c.rarity.toLowerCase(), c.rarity) + '<span><small>［' + esc(c.title) + '］</small>' + esc(c.chara) + '</span>' + btn('ex', c.id, plain, '', '持っていない') + btn('fix', c.id, plain, '', fixed ? '指定を外す' : '必ず入れる') + '</div>';
+			return '<div class="r3-menu">' + img('rarity', c.rarity.toLowerCase(), c.rarity) + '<span><small>［' + esc(c.title) + '］</small>' + esc(c.chara) + '</span>' + btn('fix', c.id, plain, '', fixed ? '指定を外す' : '必ず入れる') + '</div>';
 		}
 		function skills(s) {
 			const K = host.K(), pins = list('supOwnPin'), offs = list('supOff');
@@ -126,15 +166,21 @@
 		function body() {
 			if (!data) return busy ? '<p class="r3-none">計算中…</p>' : '';
 			const s = current();
-			if (!s) return '<p class="r3-none">条件を満たすサポカの組がありません</p>';
+			if (!s) return '<p class="r3-none">' + (types().over ? '指定が6枚を超えています。' : 'この指定で作れる組がありません。') + '</p>';
 			const saved = (host.saved() || []).filter(Boolean);
 			const same = saved.slice().sort().join() === s.ids.slice().sort().join();
-			return (data.unread ? '<p class="r3-note">未読の' + data.unread + '種は数えません</p>' : '') + table() + cardMenu() +
+			return (data.unread ? '<p class="r3-note">未読の' + data.unread + '種は数えません</p>' : '') + pager() + table() + (host.phone ? '<p class="r3-note r3-soon">' + TEXT.soon + '</p>' : '') + cardMenu() +
 				'<div class="r3-acts">' + (same ? btn('clear', '', plain, '', 'リセット') : btn('use', '', main, '', 'この編成にする')) +
-				btn('open', '', plain, ' aria-expanded="' + open + '"', 'スキル ' + (open ? '▴' : '▾')) + '</div>' + (open ? skills(s) : '');
+				btn('open', '', plain, ' aria-expanded="' + open + '"', 'スキル ' + (open ? '▴' : '▾')) + (host.phone ? '' : '<span class="r3-note r3-soon">' + TEXT.soon + '</span>') + '</div>' + (open ? skills(s) : '');
 		}
-		function html() { return '<div class="r3' + (host.phone ? ' sp' : '') + (busy ? ' busy' : '') + '">' + controls() + top() + body() + '</div>'; }
+		function html() { return '<div class="r3' + (host.phone ? ' sp' : '') + (busy ? ' busy' : '') + '">' + controls() + body() + '</div>'; }
 
+		/** 「必ず入れる」（表のメニューと「サポカを選ぶ」）。友人は1枚なので、指定したら入れ替えて、友人を1枚にする */
+		function pinCard(id) {
+			const friend = api().isFriend(id);
+			set('supOwnFix', list('supOwnFix').filter((x) => x !== id && !(friend && api().isFriend(x))).slice(-5).concat(id));
+			if (friend) set('supOwnFr', 1);
+		}
 		/** data-r3 を持つ部品が押されたとき */
 		function act(a, v) {
 			if (a === 'sel') { sel = +v; menu = null; }
@@ -142,32 +188,32 @@
 			else if (a === 'card') menu = menu === v ? null : v;
 			else if (a === 'open') open = !open;
 			else if (a === 'help') { host.help(); return; }
+			else if (a === 'ty') { cycleType(+v); return; }
 			else if (a === 'pick') { host.pick(); return; }
 			else if (a === 'exlist') { host.excluded(); return; }
 			else if (a === 'sk') { host.skill(v); return; }
 			else if (a === 'use') { const s = current(); if (s) host.use(s.ids.slice()); return; }
 			else if (a === 'clear') { host.clear(); return; }
 			else {
-				if (a === 'type') {
-					const next = types(), t = +v, total = Object.values(next).reduce((n, x) => n + x, 0);
-					const up = (next[t] || 0) + 1;
-					if (up > (t === 6 ? 1 : 3) || total >= 6) delete next[t]; else next[t] = up;
-					set('supOwnTy', next);
-				} else if (a === 'style') set('supStyle', api().styleOf(settings()) === v ? '' : v);
+				if (a === 'style') set('supStyle', api().styleOf(settings()) === v ? '' : v);
 				else if (a === 'ex') { if (!list('supEx').includes(v)) toggle('supEx', v); set('supOwnFix', list('supOwnFix').filter((x) => x !== v)); }
-				else if (a === 'fix') toggle('supOwnFix', v);
+				else if (a === 'fix') { if (list('supOwnFix').includes(v)) toggle('supOwnFix', v); else pinCard(v); }
 				else if (a === 'unex') toggle('supEx', v);
 				else if (a === 'unfix') toggle('supOwnFix', v);
 				else if (a === 'unpin') toggle('supOwnPin', v);
 				else if (a === 'unoff') toggle('supOff', v);
 				else return;
-				menu = null; compute(); return;
+				menu = null; keepPage = a !== 'style'; compute(); return;
 			}
 			host.paint();
 		}
 		/** 描いたあと: 名前は1行。入りきらないときは横だけ詰める。表を横に送っても次の3組・前の3組へ */
 		function fit(root) {
-			root.querySelectorAll('.r3-c span').forEach((x) => { const b = x.firstChild; b.style.transform = ''; const w = x.clientWidth, need = b.offsetWidth; if (w && need > w) b.style.transform = 'scaleX(' + (w / need) + ')'; });
+			if (calc && ctx && data && !busy && shown().some((s) => scoreOf(s) === undefined)) fill();
+			const wt = root.querySelector('.r3.sp .r3-t');
+		if (wt) { const cols = [...wt.querySelectorAll('col')], on = wt.querySelector('tr.top td.on'), i = on ? on.cellIndex : 0, free = wt.clientWidth - cols[0].offsetWidth || wt.clientWidth - 56;
+			if (cols.length === 4) cols.slice(1).forEach((c, k) => { c.style.width = (free * (k + 1 === i ? 0.38 : 0.31)) + 'px'; }); }
+		root.querySelectorAll('.r3-c span').forEach((x) => { const b = x.firstChild; b.style.transform = ''; const w = x.clientWidth, need = b.offsetWidth; if (w && need > w) b.style.transform = 'scaleX(' + (w / need) + ')'; });
 			const t = root.querySelector('.r3-t');
 			if (!t) return;
 			let x0 = null, y0 = 0;
@@ -179,11 +225,11 @@
 			}, { passive: true });
 		}
 
-		return { html, act, fit, compute,
+		return { html, act, fit, compute, setKinds, pinCard,
 			/** 小窓が使う、いま出している計算の対象（id）。出していなければ null */
 			view: () => (data ? { miss: data.miss, all: data.all, chara: data.chara } : null),
 			/** 「?」の文。いちばん上の段に条件を満たす組が無いときは、書き出しを替える */
-			helpText: () => (data && data.low ? TEXT.helpLow : TEXT.help),
+			helpText: () => TEXT.help + TEXT.score,
 			pinned(id) { newPin = id; } };
 	}
 

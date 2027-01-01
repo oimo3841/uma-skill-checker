@@ -5,7 +5,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01r';
+	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01w';
 	const K = () => window.DeckAlpha;
 	const S = () => window.DeckAlphaSupport;
 	const coreScripts = ((document.querySelector('script[data-core]') || { dataset: {} }).dataset.core || '').split(/\s+/).filter(Boolean);
@@ -152,7 +152,7 @@
 		const tools = edit ? '<span class="mkx">' + (res && res.pend ? '<button type="button" class="mkn" data-mk="pending">未選択 ' + res.pend + '件</button>' : '') + '</span>' : '';
 		return '<div class="mk2' + (edit ? '' : ' view') + '"><div class="mkr own">' + head('own', '本育成', sub, tools) + umaHtml(o.uma, cnt.uma ? cnt.uma : 0, edit) +
 			o.cards.map((id, i) => cardHtml('own', list(id), i, cnt.each[i] ? cnt.each[i] + '種' : '', edit)).join('') +
-			'</div><div class="mkr fac">' + head('fac', '因子周回', got ? '＋' + got + '種' : '') + (edit ? '<button type="button" class="mkrec" data-mk="rec">オススメサポ</button>' : '<span class="mkrec e"></span>') +
+			'</div><div class="mkr fac">' + head('fac', '因子周回', got ? '＋' + got + '種' : '') + (edit ? '<span class="mkrec ph"></span>' : '<span class="mkrec e"></span>') +
 			fac.map((id, i) => cardHtml('fac', list(id), i, facN && facN.list[i] && facN.list[i].n ? '＋' + facN.list[i].n : '', edit)).join('') + '</div></div>';
 	}
 	/** スマホの下の帯のボタンに出す、2段ぶんの色の点 */

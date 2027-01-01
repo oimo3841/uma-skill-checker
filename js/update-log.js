@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-01v';
+const UPDATE_LOG_JS_VERSION = '2027-01-01w';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "Deck", "text": "Deck のオススメサポを、本育成も因子周回も上位の組を3組ずつ比べる形にしました。", "task": "T613"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "新しいサイト UmaSheet（β版）を公開しました。親やセットは引き継いで使えます。", "task": "T581"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "共有コードを使える新しいサイトと、移り方の案内を出すようにしました。", "task": "T601"},
 		{"date": "2027/01/01", "tools": "Deck", "text": "技能試験の本育成・因子周回から「UmaStar から写す」をなくしました。", "task": "T581"},
