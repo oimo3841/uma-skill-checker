@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_SHARE_JS_VERSION = '2027-01-01r';
+	const DECK_SHARE_JS_VERSION = '2027-01-01s';
 	const S = window.UmaShare, K = window.DeckAlpha;
 	if (!S || !S.enabled || !K) return;
 
@@ -38,8 +38,9 @@
 		removeFail: 'コードを削除できませんでした',
 	};
 	const CSS = `
-.vp.vc .cnt.share-cnt { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.vp.vc .cnt button.share-add { flex: none; width: auto; height: auto; min-height: 28px; padding: 0 6px; border: 1.5px solid var(--gp-ink); border-radius: 4px; background: var(--gp-paper); color: var(--gp-ink); font-size: 11px; font-weight: 700; text-align: center; }
+/* 「＋親」は人数のすぐ右。右に寄せると、斜めに左上へ伸びる列の名前が乗る */
+.vp.vc .cnt.share-cnt { display: flex; align-items: center; justify-content: flex-start; gap: 6px; }
+.vp.vc .cnt button.share-add { flex: none; width: auto; height: auto; min-height: 28px; padding: 0 5px; border: 1.5px solid var(--gp-ink); border-radius: 4px; background: var(--gp-paper); color: var(--gp-ink); font-size: 11px; font-weight: 700; text-align: center; }
 .share-go .btn { flex: 1; }
 .share-in { text-transform: uppercase; letter-spacing: .12em; font-family: var(--dk-mono); }
 .share-err { margin: 0; font-weight: 700; font-size: 13px; }
@@ -56,8 +57,12 @@
 	style.textContent = CSS;
 	document.head.appendChild(style);
 
-	const ui = () => window.__deckAlphaUI;
-	const $ = (s) => document.querySelector('#sheetIn ' + s);
+	// 新しい PC版（js/pc/deck/share.js）は、小窓・知らせ・読み直しを差し替える。今の画面に戻っているあいだは今の画面のもの
+	let host = null;
+	const onPc = () => document.documentElement.getAttribute('data-ui') === 'pc';
+	const ui = () => (host && onPc() ? host : window.__deckAlphaUI);
+	const $ = (s) => (host && onPc() ? host.find('#sheetIn ' + s) : document.querySelector('#sheetIn ' + s));
+	const all = (s) => (host && onPc() ? host.findAll('#sheetIn ' + s) : Array.from(document.querySelectorAll('#sheetIn ' + s)));
 	const esc = K.esc;
 	const file = document.createElement('input');
 	file.type = 'file';
@@ -84,11 +89,11 @@
 		$('[data-open-code]').onclick = () => show(input.value);
 		input.onkeydown = (e) => { if (e.key === 'Enter') show(input.value); };
 		$('[data-image]').onclick = () => { file.value = ''; file.click(); };
-		document.querySelectorAll('#sheetIn [data-go]').forEach((b) => { b.onclick = () => { location.href = b.dataset.go; }; });
-		document.querySelectorAll('#sheetIn [data-remove]').forEach((b) => { b.onclick = () => removeCode(b.dataset.remove); });
+		all('[data-go]').forEach((b) => { b.onclick = () => { location.href = b.dataset.go; }; });
+		all('[data-remove]').forEach((b) => { b.onclick = () => removeCode(b.dataset.remove); });
 		bindClose();
 	}
-	function bindClose() { document.querySelectorAll('#sheetIn [data-close]').forEach((b) => { b.onclick = () => ui().closeSheet(); }); }
+	function bindClose() { all('[data-close]').forEach((b) => { b.onclick = () => ui().closeSheet(); }); }
 	const setError = (t) => { const e = $('#shareErr'); if (e) e.textContent = t; };
 
 	file.addEventListener('change', async () => {
@@ -186,7 +191,7 @@
 			if (!ok) u.toast(TEXT.removeFail);
 			if ($('#shareCode')) openAdd();
 		});
-		const row = () => document.querySelector('#sheetIn [data-mine="' + code + '"]');
+		const row = () => $('[data-mine="' + code + '"]');
 		if (row()) row().hidden = true;
 		u.toast(TEXT.removed, { label: TEXT.undo, run: () => { if (S.cancelRemove(code) && row()) row().hidden = false; } });
 	}
@@ -220,14 +225,14 @@
 		if (box && !box.querySelector('.share-add-empty')) box.insertBefore(addButton('btn pri share-add-empty', TEXT.add), box.querySelector('button'));
 	}
 
-	window.UmaDeckShare = Object.freeze({ version: DECK_SHARE_JS_VERSION, TEXT: TEXT, open: openAdd, corner: corner, empty: empty });
+	window.UmaDeckShare = Object.freeze({ version: DECK_SHARE_JS_VERSION, TEXT: TEXT, open: openAdd, corner: corner, empty: empty, use: (h) => { host = h; } });
 
 	/* この部品は表を描いたあとに読むこともあるので、読み込めたら描き直す。QRコードから来たときは、続けて中身を開く */
 	let pendingCode = null;
 	try { pendingCode = sessionStorage.getItem('umaShare:open'); sessionStorage.removeItem('umaShare:open'); } catch (e) { /* 保存が使えない端末 */ }
 	(function ready() {
-		if (!window.__deckAlpha || !ui() || !ui().state.doc) { setTimeout(ready, 50); return; }
-		window.__deckAlpha.renderAll();
+		if (onPc() ? !host : !window.__deckAlpha || !ui() || !ui().state.doc) { setTimeout(ready, 50); return; }
+		if (!onPc()) window.__deckAlpha.renderAll();
 		if (!pendingCode || !S.normalize(pendingCode)) return;
 		openAdd();
 		$('#shareCode').value = pendingCode;

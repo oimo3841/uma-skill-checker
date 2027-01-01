@@ -77,7 +77,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-01p';
+				js.src = 'js/pc/boot.js?v=2027-01-01t';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -147,9 +147,9 @@
 	<script src="js/skillset-ocr.js?v=2026-12-23a"></script>
 	<!-- UmaSkill Deck と共有するモジュール（データ層・テンプレート管理UI・レコード書き込み）。
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
-	<script src="js/uma-skill-deck-styles.js?v=2027-01-01n"></script>
+	<script src="js/uma-skill-deck-styles.js?v=2027-01-01q"></script>
 	<script src="js/support-engine.js?v=2026-12-31a"></script>
-	<script src="js/uma-skill-deck-core.js?v=2027-01-01n"></script>
+	<script src="js/uma-skill-deck-core.js?v=2027-01-01q"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
