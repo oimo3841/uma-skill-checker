@@ -40,8 +40,9 @@ change(path.join(dist, 'js/share-config.js'), "window.UMA_SHARE_API = '';", "win
 // 使われ方の記録の部品。送れる名前は usage-names.json のものだけ
 write(path.join(dist, 'site/usage.js'), fs.readFileSync(path.join(here, 'site/usage.js'), 'utf8').replace('__NAMES__', JSON.stringify(Object.keys(rd('share-server/site/usage-names.json')))));
 for (const f of ['hooks.js', 'menu.js']) fs.copyFileSync(path.join(here, 'site', f), path.join(dist, 'site', f));
-// GUIDE=1 は、今のサイトに案内のページ（受け側）を置いたときだけ。無いあいだは「前のサイトを開いて引き継ぐ」を出さない
-write(path.join(dist, 'move-config.js'), 'window.UMA_OLD = ' + JSON.stringify({ origin: new URL(OLD_URL).origin, url: OLD_URL + 'special.html', guide: process.env.GUIDE === '1' }) + ';\n');
+// GUIDE=1 は、今のサイトに引き継ぎのページ（hikitsugi.html。build-old.mjs の ONLY で作る）を置いたときだけ。無いあいだは「前のサイトを開いて引き継ぐ」を出さない。
+// β版の間は今のサイトのツールはそのまま残すので、行き先はツールのページでなく引き継ぎのページ
+write(path.join(dist, 'move-config.js'), 'window.UMA_OLD = ' + JSON.stringify({ origin: new URL(OLD_URL).origin, url: OLD_URL + 'hikitsugi.html', guide: process.env.GUIDE === '1' }) + ';\n');
 // 読み取りの大きな部品（版の番号が住所に入っている）は、ブラウザに1年持たせる。同じ住所で中身が変わると古いまま残るので、
 // long-cache.json の中身と違っていたら止める（中身を変えるときは、版の番号の付いた新しい場所に置き、一覧も足す）
 const long = rd('share-server/long-cache.json');
