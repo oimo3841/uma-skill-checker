@@ -8,6 +8,7 @@
  * ■ 本番の途中の点や、取るスキルの一覧は扱わない。育成の前に編成を比べるための目安。 */
 (function (G) {
 	'use strict';
+	const DECK_EXAM_SCORE_JS_VERSION = '2027-01-01w';
 	const RATE = { S: 1.1, A: 1.1, B: 0.9, C: 0.9, D: 0.8, E: 0.8, F: 0.8, G: 0.7 };
 	const BONUS = { white: 400, gold: 1200 };
 	const DOUBLE = 45; // ○ を ◎ にしたときに増える基礎評価点
@@ -133,6 +134,6 @@
 	const FILES = { master: 'uma-skill-deck-skills.json', extended: 'data/extended-skills.json', pt: 'data/skill-pt.json', stepUp: 'data/skill-step-up.json', efficiency: 'data/skill-efficiency.json', rules: 'data/skill-pt-rules.json', cards: 'data/support-cards.json', cardEvents: 'data/support-card-event-skills.json', charaEvents: 'data/character-event-skills.json' };
 	let loading = null;
 	const load = () => loading || (loading = Promise.all(Object.entries(FILES).map(([k, p]) => fetch(p, { cache: 'no-cache' }).then((r) => r.json()).then((j) => [k, j]))).then((x) => make(Object.fromEntries(x))).catch((e) => { loading = null; throw e; }));
-	const api = { make, load, rateOf, goldTotal, whiteBase, RATE, FILES };
+	const api = { version: DECK_EXAM_SCORE_JS_VERSION, make, load, rateOf, goldTotal, whiteBase, RATE, FILES };
 	if (typeof module !== 'undefined' && module.exports) module.exports = api; else G.DeckExamScore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

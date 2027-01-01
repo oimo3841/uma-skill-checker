@@ -36,7 +36,8 @@ export async function register357({ block, assert, browser, base, REPO_ROOT }) {
 		const save = () => page.waitForTimeout(400);
 		return { ctx, page, errors, go, rows, st, star, pick, save };
 	};
-	const reflect = async (page) => { await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.waitForSelector('#sheet [data-on]'); await page.click('#sheet [data-on]'); await page.waitForTimeout(150); };
+	const openFac = async (page) => { await page.click('#supBtn'); await page.click('#sheet [data-rec]'); await page.waitForSelector('#fcbox .r3-t', { timeout: 60000 }); };
+	const reflect = async (page) => { await openFac(page); await page.click('#fcbox [data-fc="use"]'); await page.waitForTimeout(150); };
 
 	await block('T357(1) Deck の★1以上・★2以上: 両方OFFで全部の行・ONで持つ行だけ・前のデータの読み替え', async () => {
 		const { ctx, page, errors, go, rows, st, star, save } = await open();
@@ -74,16 +75,16 @@ export async function register357({ block, assert, browser, base, REPO_ROOT }) {
 		await ctx.close();
 	});
 
-	await block('T357(3) Deck のオススメサポ: 「効率」の選び方は、効率の合計が種類数の選び方以上になり、開き直しても残る', async () => {
+	await block('T357(3) Deck のオススメサポ: 「効率の高い順」は効率の順に並び、開き直しても残る', async () => {
 		const { ctx, page, errors, go, pick, save } = await open({ h: 900 });
 		await pick(0, 1);
-		const read = () => page.evaluate(() => { const s = document.querySelector('.supset[aria-pressed="true"]'), t = s.innerText.replace(/\s+/g, ''), v = s.querySelector('b').textContent + ' ' + s.querySelector('small').textContent, m = /(\d+)\/(\d+)種/.exec(v) || []; return { t, got: +m[1], miss: +m[2], eff: +(/効率([\d.]+)/.exec(v) || [])[1], on: s.dataset.by, g: [...document.querySelectorAll('#sheet .supg')].map((e) => e.innerText.replace(/\s+/g, ' ')) }; });
-		await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.waitForSelector('#supN'); const a = await read();
-		await page.click('.supset[data-by="eff"]'); await page.waitForSelector('.supset[data-by="eff"][aria-pressed="true"]'); const b = await read();
-		assert(a.on === 'kind' && b.on === 'eff' && b.miss === a.miss && b.eff >= a.eff && b.got <= a.got, 'T357(3) 効率を選ぶと、効率の合計は下がらず、種類数は増えない', { a, b });
-		assert(a.g.every((x) => /^＋\d+種 ?\d+\.\d$/.test(x)) && b.g.every((x) => /^＋\d+\.\d ?\d+種$/.test(x)), 'T357(3) カードの数は、選び方の数を大きく出す', { a: a.g, b: b.g });
-		await page.click('#sheet [data-close]'); await save(); await go(); await page.click('#supBtn'); await page.click('#sheet [data-mk="rec"]'); await page.waitForSelector('#supN');
-		assert((await read()).on === 'eff', 'T357(3) 開き直しても選び方が残る', await read());
+		const read = () => page.evaluate(() => { const r = document.querySelector('#fcbox .r3'); return { by: r.querySelector('select[data-s="by"]').value, head: r.querySelector('tr.top th').textContent, vals: [...r.querySelectorAll('tr.top .r3-col b')].map((b) => parseFloat(b.textContent)) }; });
+		const down = (v) => v.length > 0 && v.every((x, i) => !i || v[i - 1] >= x);
+		await openFac(page); const a = await read();
+		await page.selectOption('#fcbox select[data-s="by"]', 'eff'); const b = await read();
+		assert(a.by === 'kind' && down(a.vals) && b.by === 'eff' && b.head === 'スキル効率' && down(b.vals), 'T357(3) 選んだ並びがいちばん上の行になり、多い順に並ぶ', { a, b });
+		await page.click('#sheet [data-close]'); await save(); await go(); await openFac(page);
+		assert((await read()).by === 'eff', 'T357(3) 開き直しても選び方が残る', await read());
 		assert(errors.length === 0, 'T357(3) コンソールのエラー0', errors);
 		await ctx.close();
 	});
