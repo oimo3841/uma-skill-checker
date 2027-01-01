@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
 import { closeNews } from './lib/news.mjs';
+import { slot } from './lib/exam-new.mjs';
 
 const arg = (n) => (process.argv.find((a) => a.startsWith('--' + n + '=')) || '').slice(n.length + 3);
 const DIR = 'test-images/' + (process.env.UMA_PC_IMPORT_SETS || '2026-09-15_5').split(',')[0];
@@ -47,7 +48,8 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 		});
 		if (isNew) {
 			if (tool === 'special') await R(form === 'pc' ? '#rail [data-id="still"]' : '[data-a="step"][data-v="3"]').click();
-			const [ch] = await Promise.all([page.waitForEvent('filechooser'), R('.slot[data-slot="0"]').click()]);
+			const cell = form === 'pc' && tool === 'exam' ? await slot(R, 0) : R('.slot[data-slot="0"]');
+			const [ch] = await Promise.all([page.waitForEvent('filechooser'), cell.click()]);
 			await ch.setFiles(FILES);
 			await page.waitForTimeout(500);
 			if (form === 'sp') {

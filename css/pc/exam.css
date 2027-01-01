@@ -35,16 +35,16 @@
 
 /* ===== 撮り方 ===== */
 /* 撮る画面の絵 */
-.howto .shot{display:block;width:172px;max-width:100%;height:auto;margin:6px auto 0}
-.howto .shot .bg{fill:var(--color-surface);stroke:var(--color-line);stroke-width:4}
-.howto .shot .bar{fill:var(--effect-passive)}
-.howto .shot .face{fill:var(--color-sunken);stroke:var(--color-accent);stroke-width:12}
-.howto .shot .ln{fill:var(--color-line)}
-.howto .shot .blue{fill:var(--effect-heal)}
-.howto .shot .pink{fill:var(--effect-debuff)}
-.howto .shot .gray{fill:var(--color-band)}
-.howto .shot .star{fill:var(--color-accent)}
-.howto .shot .empty{fill:var(--color-surface)}
+.xhow .shot{display:block;width:172px;max-width:100%;height:auto;margin:6px auto 0}
+.xhow .shot .bg{fill:var(--color-surface);stroke:var(--color-line);stroke-width:4}
+.xhow .shot .bar{fill:var(--effect-passive)}
+.xhow .shot .face{fill:var(--color-sunken);stroke:var(--color-accent);stroke-width:12}
+.xhow .shot .ln{fill:var(--color-line)}
+.xhow .shot .blue{fill:var(--effect-heal)}
+.xhow .shot .pink{fill:var(--effect-debuff)}
+.xhow .shot .gray{fill:var(--color-band)}
+.xhow .shot .star{fill:var(--color-accent)}
+.xhow .shot .empty{fill:var(--color-surface)}
 .xhow p{margin:0 0 2px;font-size:12px}
 .xhow .hp svg{display:block;max-width:100%;height:auto;max-height:260px;margin:4px auto 0}
 .xhow .shot{display:block;width:172px;max-width:100%;height:auto;margin:6px auto 0}
@@ -227,6 +227,7 @@
 .xcenter .m u{display:block;height:100%;background:var(--color-selected);text-decoration:none}
 .xcenter .xwire{width:min(460px,100%)}
 .xpic{display:flex;justify-content:center;padding-bottom:8px}
+.xpic .xmake{margin:32px 0}
 .xpic img{display:block;height:auto;max-width:100%;background:#fff}
 .xsolo{display:flex;flex-direction:column;gap:8px}
 .xstars{display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--color-ink);padding-top:6px}
@@ -241,6 +242,8 @@
 .xsolo .xstars .pp>div{flex:1;min-width:150px}
 .xsolo .xstars .col .h,.xsolo .xstars .col .row{grid-template-columns:minmax(0,1fr) repeat(var(--n),46px)}
 .xsolo .xstars .col .row{height:23px}
+.xsolo .xstars .col.many .h,.xsolo .xstars .col.many .row{grid-template-columns:minmax(0,1fr) repeat(var(--n),36px)}
+.xsolo .xstars .col.many .h{height:26px;line-height:1.15}
 .xsent{min-width:0}
 .xwf{position:absolute;left:8px;bottom:8px;z-index:5;width:260px;padding:6px 8px;background:var(--color-surface);border:2px solid var(--color-ink);display:flex;flex-direction:column;gap:4px;font-size:11px}
 .xwf[hidden]{display:none}
@@ -248,3 +251,7 @@
 .xshoe{width:13px;height:13px;vertical-align:middle}
 .xname{position:relative}
 .xname .xnameq{position:absolute;right:0;top:0;min-width:22px;height:20px;padding:0}
+.xhuge svg{width:24px;height:24px;flex:none}
+.xstars .pp{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.xstars .pp>div{flex-direction:row}
+.xstars .pp>div>b{font-size:13px}

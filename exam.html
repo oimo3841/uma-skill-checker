@@ -4315,10 +4315,11 @@
 		// 結合に失敗したときは②の中に結合の失敗の帯（appendStitchErrorBlock の文）を出し、3列は出したまま
 		async function autoStitchVideoSet(setIdx) {
 			const set = PERSON_SETS[setIdx];
-			// 読み取りの順番待ちの結合と重ねない。一時停止中の読み取りの印（stitchInProgress）は、終わったら戻す
+			// 読み取りの順番待ちの結合と重ねない。読み取りが立てた印（stitchInProgress）は読み取りが下ろすので、触らない
+			// （覚えた値を戻すと、途中で打ち切られた読み取りの印が立ったままになり、次の読み取りが始まらない）
 			const release = window.UmaReadQueue ? await UmaReadQueue.lockStitch() : null;
-			const wasStitching = stitchInProgress;
-			stitchInProgress = true;
+			const mine = !stitchInProgress;
+			if (mine) stitchInProgress = true;
 			try {
 				const parts = videoPreviewParts();
 				const canvas = await buildVideoPreviewSetImage(setIdx, videoSetFiles(setIdx));
@@ -4339,7 +4340,7 @@
 				}
 				return false;
 			} finally {
-				stitchInProgress = wasStitching;
+				if (mine) stitchInProgress = false;
 				if (release) release();
 				sweepStitchPngUrls();
 			}

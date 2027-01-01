@@ -1,6 +1,6 @@
 /* js/pc/exam/main.js — UmaExam の画面。
  * 左の1列に操作と結合画像の設定、右は「対象スキル」「結合画像」「★の数」。結合画像と★の表は1つの送る領域に縦に並べる。
- * 画像の取り込み・読み取り・結合画像は js/pc/import/、読み取りの順番待ちは queue.js、本育成結果と因子選択は solo.js。
+ * 画像の取り込み・読み取り・結合画像は js/pc/import/、読み取りの順番待ちは queue.js、本育成結果と因子選択は side.js。
  */
 (function () {
 	'use strict';
@@ -9,7 +9,7 @@
 
 	UmaPc.screen('exam', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/import/wire.js', 'js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/solo.js', 'js/pc/exam/queue.js']);
+			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/import/wire.js', 'js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/side.js', 'js/pc/exam/queue.js']);
 			const kit = UmaPc.imp.view, h = kit.h, shell = ctx.shell, howto_ = UmaPc.imp.howto;
 			const imp = UmaPc.imp.createModel(ctx.bridge);
 			const model = UmaPc.exam.createModel(ctx.bridge);
@@ -36,7 +36,7 @@
 
 			/* ---- 上の帯 ---- */
 			const tabs = h('nav', { class: 'xtabs' });
-			const solo = UmaPc.exam.solo(imp, model, shell, () => render());
+			const solo = UmaPc.exam.side(imp, model, shell, () => render());
 			const slotsUndo = [];   // 静止画・リセットの「元に戻す」（新しいものが後ろ）
 			const undoBtn = kit.button('', 'u-btn s', () => {
 				const u = slotsUndo.pop();
@@ -192,11 +192,14 @@
 				const unreadSet = what === 'list' && (queue.ocr() ? queue.unread().length > 0 : [0, 1].some((s) => setHasImages(s) && !queue.holds(s) && !picOf(s)));
 				/* 読んでいる間は、順番待ちに足せる物があるときだけ */
 				const go = what === 'list' && !live && (on ? startable : stillOpen || stale || unreadSet);
-				kit.keyed(oRun, JSON.stringify([what, queue.ocr(), queue.stitch(), on, go, startable]), () => {
+				/* 読み取り中の画面の真ん中に「やめる」が出ている間は、左には出さない */
+				const centered = what === 'list' && tab !== 'skill' && !live && queue.holds(view) && !(setRead(view) || picOf(view));
+				const stop = on && !centered;
+				kit.keyed(oRun, JSON.stringify([what, queue.ocr(), queue.stitch(), stop, go, startable]), () => {
 					const set = (k, v) => { queue.setOption(k, v); if (what === 'select' && window.UmaFactorSelectPanel) window.UmaFactorSelectPanel.sync(); render(); };
 					const cks = h('span', { class: 'xtwo' }, kit.check('OCR処理', queue.ocr(), (v) => set('ocr', v)), kit.check('画像結合', queue.stitch(), (v) => set('stitch', v)));
 					oRun.append(h('div', { class: 'xgo' }, cks,
-						on ? kit.button('やめる', 'u-btn s', () => queue.stop(), { 'data-run': 'stop' }) : null,
+						stop ? kit.button('やめる', 'u-btn s', () => queue.stop(), { 'data-run': 'stop' }) : null,
 						go ? kit.button('開始する', 'go' + (startable ? ' on' : ''), () => { tab = 'pic'; queue.start(); }, { disabled: !startable, 'data-run': 'start' }) : null));
 				});
 			}
@@ -465,12 +468,15 @@
 				}
 				show(pDone);
 				const pic = picOf(view), zero = setRead(view);
-				kit.keyed(pPic, JSON.stringify([view, pic && pic.src]), () => {
+				/* OCR だけで読んだセットは、ここから結合画像を作れる */
+				const canMake = !pic && zero && setHasImages(view) && !queue.holds(view);
+				kit.keyed(pPic, JSON.stringify([view, pic && pic.src, canMake, b.busy]), () => {
+					if (canMake) pPic.append(kit.button('結合画像を作る', 'u-btn p lg xmake', () => { imp.run(true); }, { disabled: b.busy }));
 					if (!pic) return;
 					const img = h('img', { alt: '結合画像（' + imp.setLabel(view) + '）', src: pic.src, onload: fitPic });
 					pPic.append(img);
 				});
-				pPic.hidden = !pic;
+				pPic.hidden = !pic && !canMake;
 				pStars.hidden = !zero;
 				if (zero) table();
 				fitPic();
@@ -552,6 +558,7 @@
 			/* 順番待ちを読み終わったら結果の画面へ。大きく開く小窓は出さず、画面の中に結合画像を出す */
 			queue.onDone(() => {
 				readKey = model.targetKey();
+				stillOpen = false;   // 読み終わったら、静止画の枠は畳んで結果の操作を見せる
 				if (what === 'list' && !imp.busy().video && (imp.hasResult() || imp.stitches().some((x) => x.src))) {
 					if (!(setRead(view) && !registered(view))) view = setRead(view) ? 1 - view : view;
 					if (!setRead(view) && !picOf(view)) view = 1 - view;
@@ -565,6 +572,8 @@
 			imp.onChange(render);
 			if (UmaPc.imp.watchShare) UmaPc.imp.watchShare(() => render());
 			let resizeTimer = 0;
+			/* 窓の大きさが変わった同じ描画の回に、画像を合わせ直す（後の描き直しを待つと、1回ずれて見える） */
+			new ResizeObserver(() => fitPic()).observe(stage);
 			window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
 			/* 開き直したとき、結果が残っていれば結果の画面から */
 			if (imp.hasResult() || imp.stitches().some((x) => x.src)) { view = setRead(0) || picOf(0) ? 0 : 1; tab = 'pic'; readKey = model.targetKey(); }

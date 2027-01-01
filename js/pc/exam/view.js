@@ -150,7 +150,9 @@
 			const headOf = (x) => (x.group === 'race' ? 'レース因子' : x.group === 'other' ? 'その他因子' : list.some((r) => r.group === 'race') ? 'スキル' : '');
 			const total = !source && ks.length >= 2;
 			const width = board.clientWidth || 900;
-			const one = source ? 330 : 150 + ks.length * 30 + (total ? 26 : 0);
+			/* 因子選択は列が多いので、4列を超えたら1列を狭くして名前の幅を残す */
+			const narrow = source && ks.length > 4;
+			const one = source ? 140 + ks.length * (narrow ? 36 : 46) : 150 + ks.length * 30 + (total ? 26 : 0);
 			const cols = Math.max(1, Math.floor((width - 14) / (one + 6)));
 			const items = [];
 			list.forEach((x, i) => { const t = headOf(x); if (t && (!i || list[i - 1].group !== x.group)) items.push({ head: t }); items.push(x); });
@@ -161,7 +163,7 @@
 			kit.keyed(board, sig, () => {
 				if (!list.length) { board.append(h('div', { class: 'u-empty' }, '該当するスキルが見つかりません')); return; }
 				for (let c = 0; c < cols && c * per < items.length; c++) {
-					const col = h('div', { class: 'col' + (total ? '' : ' one') }, h('div', { class: 'h' }, h('span', {}, 'スキル名'), ks.map((k, i) => h('span', { class: (!source && k >= 3 ? 'pb' : 'pa') + edge(i) }, labels[k])), total ? h('span', {}, '★計') : null));
+					const col = h('div', { class: 'col' + (total ? '' : ' one') + (narrow ? ' many' : '') }, h('div', { class: 'h' }, h('span', {}, 'スキル名'), ks.map((k, i) => h('span', { class: (!source && k >= 3 ? 'pb' : 'pa') + edge(i) }, labels[k])), total ? h('span', {}, '★計') : null));
 					col.style.setProperty('--n', ks.length);
 					items.slice(c * per, (c + 1) * per).forEach((x) => col.append(x.head ? h('div', { class: 'grp' }, x.head) : h('div', { class: 'row' + (x.group === 'skill' ? '' : ' fac') },
 						h('span', { class: 'nm', title: x.name }, h('i', { class: 'mk k-' + (x.kind || '') }, x.kind && MARKS[x.kind] ? MARKS[x.kind][0] : ''), x.name),

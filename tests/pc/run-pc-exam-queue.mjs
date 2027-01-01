@@ -48,7 +48,11 @@ async function open(isNew, capture) {
 	await page.evaluate(() => { window.__read = []; const orig = window.processPersonImages; window.processPersonImages = function (w, files, label) { window.__read.push(label); return orig.apply(this, arguments); }; });
 	return { ctx, page, errors, R: (q) => page.locator('#pc-root').locator(q) };
 }
-const idle = async (p) => { await p.waitForTimeout(500); await p.waitForFunction(() => !busyBtnId && !stitchInProgress && !stitchRefreshBusy && !videoBusy && !(window.UmaReadQueue && (UmaReadQueue.running() || UmaReadQueue.waiting())), null, { timeout: 600000, polling: 300 }); await p.waitForTimeout(900); };
+const idle = async (p) => { await p.waitForTimeout(500); await p.waitForFunction(() => !busyBtnId && !stitchInProgress && !stitchRefreshBusy && !videoBusy && !(window.UmaReadQueue && (UmaReadQueue.running() || UmaReadQueue.waiting())), null, { timeout: 180000, polling: 300 }).catch(async (e) => {
+	// 終わらないときは、何が残っているかを出す
+	const state = await p.evaluate(() => ({ busy: busyBtnId, stitching: stitchInProgress, refresh: stitchRefreshBusy, video: videoBusy, read: window.__read, queue: window.UmaReadQueue && [UmaReadQueue.running(), UmaReadQueue.waiting(), UmaReadQueue.paused()], pool: window.UmaOcrPool && UmaOcrPool.state(), err: document.getElementById('video-error') && document.getElementById('video-error').textContent.trim() }));
+	throw new Error('終わらない: ' + JSON.stringify(state).slice(0, 900) + ' / ' + e.message.split('\n')[0]);
+}); await p.waitForTimeout(900); };
 const snap = (p) => p.evaluate(async () => {
 	const png = [];
 	for (const i of document.querySelectorAll('#stitch-result-content img')) png.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(i.src)).arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join(''));
@@ -117,7 +121,7 @@ try {
 		await back(n);
 		await R('[data-run="start"]').click();
 		await inOcr(n.page);
-		await R('[data-run="stop"]').click();
+		await R('[data-run="stop"]:visible').click();
 		await idle(n.page);
 		const after = await snap(n.page);
 		check(eq(after.read, want.read) && after.copy === want.copy, '読み取りを途中でやめても、前の結果が残る');
@@ -131,8 +135,9 @@ try {
 		await n.page.evaluate(() => { window.__read = []; });
 		await R('[data-run="start"]').click();
 		await idle(n.page);
-		const f = await n.page.evaluate(() => ({ a: !!personResults[0], err: document.getElementById('error-wrap').classList.contains('hidden') ? '' : document.getElementById('error-content').textContent, read: window.__read }));
-		check(f.a && f.err.length > 0, '親Bの読み取りに失敗しても、親Aの結果は残り、失敗の文が出る', f);
+		// 読み取りは1枚でもでき、画像結合だけが失敗する。失敗の文は新しい画面の上に出る
+		const f = await n.page.evaluate(() => ({ a: !!personResults[0], warn: UmaPc.shell.root.querySelector('.xwarnl').textContent, read: window.__read }));
+		check(f.a && f.warn.includes('親B は画像が1枚だけです'), '親Bの読み取りに失敗しても、親Aの結果は残り、失敗の文が出る', f);
 		await shot(n, 'q-fail');
 
 		/* 画像結合だけ */
@@ -155,6 +160,8 @@ try {
 		await R('[data-run="start"]').click();
 		await idle(n.page);
 		check(await n.page.evaluate(() => !!personResults[0]) && (await count(n.page)).親A === 1, '「画像結合」を外すと、OCR だけする');
+		// わざと失敗させた画像結合の記録は数えない
+		n.errors.splice(0, n.errors.length, ...n.errors.filter((e) => !e.includes('画像が1枚だけ')));
 		errs(o, '今の画面'); errs(n, '新しい画面');
 		await o.ctx.close(); await n.ctx.close();
 	}

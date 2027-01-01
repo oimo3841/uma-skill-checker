@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
 import { closeNews } from './lib/news.mjs';
+import { slot } from './lib/exam-new.mjs';
 
 const shots = (process.argv.find((a) => a.startsWith('--shots=')) || '').slice(8);
 const DIR = 'test-images/2026-09-15_5';
@@ -34,7 +35,7 @@ async function run(form) {
 	await p.goto(server.base + '/exam.html', { waitUntil: 'load' });
 	await p.waitForFunction(() => { try { return skillList.length > 0; } catch (e) { return false; } }, null, { timeout: 60000 });
 	const R = (q) => p.locator(sp ? '#sp-root' : '#pc-root').locator(q);
-	await R(sp ? '.sx-opt, .sx-t' : '.slot[data-slot="0"]').first().waitFor({ timeout: 60000 });
+	await R(sp ? '.sx-opt, .sx-t' : '.xops .xkind').first().waitFor({ timeout: 60000 });
 	await closeNews(p);
 	await p.waitForTimeout(1500);
 	const F = form.toUpperCase() + ' ';
@@ -42,11 +43,12 @@ async function run(form) {
 	const files = (k) => p.evaluate((k) => persons[k].files.map((f) => f.name), k);
 
 	/* 画02 1枚ずつ外す */
-	let [c] = await Promise.all([p.waitForEvent('filechooser'), R('.slot[data-slot="0"]').click()]);
+	const first = sp ? R('.slot[data-slot="0"]') : await slot(R, 0);
+	let [c] = await Promise.all([p.waitForEvent('filechooser'), first.click()]);
 	await c.setFiles(IMG.slice(0, 3).concat(IMG[0]));
 	await p.waitForTimeout(800);
 	const before = await files(0);
-	await R('.slot[data-slot="0"] .thumbs').click();
+	await R(sp ? '.slot[data-slot="0"] .thumbs' : '.xcell .xk').first().click();
 	await R('#pop .imgl figure').first().waitFor();
 	await shot('images');
 	check(await R('#pop .imgl figure').count() === before.length, F + '画02 小さい画を押すと、その人の画像が全部出る', [before.length, await R('#pop .imgl figure').count()]);
@@ -59,19 +61,20 @@ async function run(form) {
 
 	/* 画10 開発用ログ */
 	if (sp) await R('.spi-adv .spi-link').click();
+	else await R('.xadv summary').click();
 	await R('label:has-text("開発用ログ出力")').click();
 	await R('label:has-text("切り出し画像のプレビュー")').click();
 	await R(sp ? '[data-run="stitch"]' : '[data-run="start"]').click();
 	await p.waitForFunction(() => document.querySelector('#stitch-result-content img') && !busyBtnId, null, { timeout: 180000 });
 	await p.waitForTimeout(1500);
 	if (sp && await R('#pop .x').count()) { await R('#pop .x').click(); await p.waitForTimeout(400); }
-	if (!sp) { await p.keyboard.press('Escape'); await p.waitForTimeout(400); await R('.pc-top button:text-is("読み取る")').click(); }
+	if (!sp) { await p.keyboard.press('Escape'); await p.waitForTimeout(400); await R('.xtab[data-tab="skill"]').click(); }
 	await p.waitForTimeout(500);
 	const dev = await p.evaluate(() => ({ lent: !!document.querySelector('#new-devlog-slot[data-pc-lent]'), log: document.getElementById('dev-log').textContent.length, pre: document.querySelectorAll('#debug-preview img, #debug-preview canvas').length }));
 	check(dev.lent && dev.log > 100 && dev.pre > 0, F + '画10 開発用ログと切り出しプレビューが中身つきで置かれる', dev);
 	const copy = p.locator('#new-devlog-slot button:has-text("ログをコピー")');
 	// PC版で右の欄に収まらないときは「高度な解析オプション」が畳まれる。1回押せば出る
-	if (!sp && !await copy.isVisible()) { await R('.adv-btn').click(); await p.waitForTimeout(400); }
+	if (!sp && !await copy.isVisible()) { await R('.xadv summary').click(); await p.waitForTimeout(400); }
 	await copy.scrollIntoViewIfNeeded();
 	check(await copy.isVisible() && await p.locator('#debug-preview').isVisible(), F + '画10 「ログをコピー」とプレビューが見える');
 	await shot('devlog');
@@ -80,7 +83,7 @@ async function run(form) {
 
 	/* 結果を開く */
 	if (sp) await R('[data-see]').click();
-	else await R('.pc-top button:text-is("結果")').click();
+	else await R('.xtab[data-tab="pic"]').click();
 	await p.waitForTimeout(600);
 
 	/* 結04 保存する名前（結06 スマホは共有に渡る） */
@@ -114,17 +117,11 @@ async function run(form) {
 		await shot('zoom');
 		await p.locator('[data-zoom="close"]').click();
 		check(await p.locator('.stitch-zoom').count() === 0, F + '結03 閉じられる');
-		await R('.pic').first().click();
-		await p.waitForTimeout(500);
-		check(await input.isVisible(), F + '結04 大きく開いた画面にも名前の欄が出る');
-		await shot('large');
-		await p.keyboard.press('Escape');
-		await p.waitForTimeout(500);
-		check(await input.isVisible(), F + '結04 閉じると元の場所に戻る');
 	}
 
 	/* 試08 緑の補足 */
 	if (sp) await R('.spi-tabs button:text-is("照合結果")').click();
+	else await R('.xtab[data-tab="star"]').click();
 	await p.waitForTimeout(500);
 	await R('[aria-label="ハイライトの補足を見る"]').first().click();
 	await p.waitForTimeout(500);

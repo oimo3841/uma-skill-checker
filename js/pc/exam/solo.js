@@ -1,6 +1,6 @@
 /* js/pc/exam/solo.js — UmaExam の「本育成結果」「因子選択」。
  * 画像と結合画像は今の部品（js/skill-result.js・js/factor-select-panel.js）が持つ。この画面は、その欄のボタンを押し、
- * 進み具合・取り込みの映像・失敗・できた結合画像は欄を借りて見せる（文も動きも今のまま）。因子選択は、下に「★の数」の表を足す。
+ * 進み具合・取り込みの映像・失敗・できた結合画像は欄を借りて見せる（文も動きも今のまま）。
  */
 (function () {
 	'use strict';
@@ -8,168 +8,143 @@
 	const exam = UmaPc.exam = UmaPc.exam || {};
 
 	const KINDS = {
-		result: { wrap: 'skillres-wrap', p: 'sr', title: '本育成結果', api: () => window.UmaSkillResult },
-		select: { wrap: 'fsel-wrap', p: 'fs', title: '因子選択', api: () => window.UmaFactorSelectPanel }
+		result: { wrap: 'skillres-wrap', p: 'sr', api: () => window.UmaSkillResult },
+		select: { wrap: 'fsel-wrap', p: 'fs', api: () => window.UmaFactorSelectPanel }
 	};
 
-	/** rerender … 借りた欄の中身が変わったときに呼ぶ */
-	exam.solo = function (imp, model, shell, rerender) {
+	/** parts = { slots, frame, out, side, foot }（置き場の要素）。update(what, video) を返す。what が 'list' のときは全部しまう */
+	exam.solo = function (parts, imp, shell) {
 		const kit = UmaPc.imp.view, h = kit.h;
 		const lender = kit.lender(shell);
-		let what = 'select';
-
-		const panel = h('div', { class: 'xsolo' }), lent = h('div', { class: 'lent panel' }), stars = h('div', { class: 'xstars' }), empty = h('div', { class: 'xlow' });
-		panel.append(lent, empty, stars);
-
-		const wrapOf = (kind) => document.getElementById(KINDS[kind].wrap);
-		const q = (sel, kind) => { const w = wrapOf(kind || what); return w ? w.querySelector(sel) : null; };
-		const qa = (sel, kind) => { const w = wrapOf(kind || what); return w ? Array.from(w.querySelectorAll(sel)) : []; };
-		const act = (name, kind) => '[data-' + KINDS[kind || what].p + '-act="' + name + '"]';
+		let what = 'result', video = false, pickCols = false;
+		const wrap = () => document.getElementById(KINDS[what].wrap);
+		const q = (sel) => wrap().querySelector(sel);
+		const qa = (sel) => Array.from(wrap().querySelectorAll(sel));
 		const click = (sel) => { const el = q(sel); if (el) el.click(); setTimeout(imp.changed, 0); };
-		const apiBusy = (kind) => { const a = KINDS[kind].api(); return !!(a && a.busy()); };
-		const busy = () => apiBusy('result') || apiBusy('select');
-		const imgs = (kind) => qa('.sr-thumbs img', kind).map((i) => i.getAttribute('src') || '');
-		const tile = (kind) => !!q('.sr-thumbs .video-tile', kind);
-		const made = (kind) => !!q('.sr-result img, .sr-result canvas', kind);
-		const ocrOn = () => !window.UmaReadQueue || window.UmaReadQueue.ocr();
-		const picOn = () => !window.UmaReadQueue || window.UmaReadQueue.stitch();
+		const busy = () => { const a = KINDS[what].api(); return !!(a && a.busy()); };
+		const act = (name) => '[data-' + KINDS[what].p + '-act="' + name + '"]';
 
-		/* 借りた欄が描き直されたら、この画面も描き直す（読み取りと結合はあとから終わる） */
-		let wait = 0;
-		const watch = new MutationObserver(() => { if (!wait) wait = setTimeout(() => { wait = 0; if (UmaPc.form() === 'pc') rerender(); }, 80); });
-		const watched = new Set();
-		function observe(el) {
-			if (watched.has(el)) return;
-			watched.add(el);
-			watch.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'aria-pressed', 'aria-disabled', 'href', 'src'] });
+		const slotBox = h('div', { class: 'solos' });
+		const screen = h('div', { class: 'vframe' }), box = h('div', { class: 'screen' }), opts = h('div', { class: 'r' }), schematic = h('div', { class: 'out2' }), lent = h('div', { class: 'lent panel' });
+		const run = h('div', { class: 'run' }), conf = h('section', {});
+		parts.slots.append(slotBox);
+		screen.append(box, opts);
+		parts.frame.append(screen);
+		const toggles = kit.videoToggles(opts, imp);
+		parts.out.append(schematic, lent);
+		parts.side.append(conf);
+		(parts.foot || parts.side).append(run);
+
+		/* 枠に画像を落とす・押して選ぶ */
+		const pick = () => { const input = q(what === 'result' ? '[data-sr-input]' : '[data-fs-images]'); if (input && !busy()) input.click(); };
+		const drop = (e) => {
+			e.preventDefault(); e.stopPropagation();
+			const list = Array.from(e.dataTransfer.files).filter((f) => /^image\//.test(f.type));
+			const a = KINDS[what].api();
+			if (a && list.length && !busy()) { a.addFiles ? a.addFiles(list) : a.addImages(list); imp.changed(); }
+		};
+		slotBox.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); });
+		slotBox.addEventListener('drop', drop);
+
+		function slots() {
+			const imgs = qa('.sr-thumbs img').map((i) => i.getAttribute('src') || '');
+			const tile = !!q('.sr-thumbs .video-tile'), off = busy();
+			kit.keyed(slotBox, JSON.stringify([what, video, imgs, tile, off]), () => {
+				if (video && !imgs.length) { slotBox.append(h('span', { class: 'sub' }, '動画1本から、1枚にまとめます。')); return; }
+				const n = tile ? 1 : Math.max(6, imgs.length + 1);
+				for (let i = 0; i < n; i++) {
+					const has = i < imgs.length;
+					slotBox.append(h('div', { class: 'slot' + (has ? ' has' : '') + (!has && i === imgs.length ? ' next' : ''), 'data-solo': i, onclick: (e) => {
+						if (e.target.closest('.x2')) return;
+						if (tile) click('.video-tile'); else pick();
+					} },
+					h('div', { class: 'sh' }, h('b', {}, tile ? '動画の画像' : (i + 1) + '枚目'),
+						has && !tile ? kit.button('×', 'x2', (e) => { e.stopPropagation(); click('[data-' + KINDS[what].p + '-remove="' + i + '"]'); }, { 'aria-label': (i + 1) + '枚目を外す', disabled: off }) : null),
+					has ? h('div', { class: 'thumbs' }, imgs[i] ? h('img', { src: imgs[i], alt: '' }) : null)
+						: i === imgs.length ? kit.button('＋ 画像を選ぶ', 'add', null, { disabled: off }) : null));
+				}
+			});
 		}
 
-		const dropFiles = (list) => {
-			const a = KINDS[what].api();
-			if (a && list.length && !apiBusy(what)) { if (a.addFiles) a.addFiles(list); else a.addImages(list); imp.changed(); }
-		};
-		panel.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); });
-		panel.addEventListener('drop', (e) => {
-			e.preventDefault(); e.stopPropagation();
-			dropFiles(Array.from(e.dataTransfer.files).filter((f) => /^image\//.test(f.type)));
-		});
+		function videoScreen(live) {
+			const off = busy(), can = imp.canCapture();
+			screen.hidden = !video || live;
+			kit.keyed(box, JSON.stringify([what, off, can]), () => box.append(
+				h('b', {}, 'ウィンドウの映像がここに映ります'),
+				h('div', { class: 'r' }, kit.button('動画を選ぶ', 'u-btn', () => click(act('video')), { disabled: off, 'data-solo-video': true }),
+					can ? kit.button('ウィンドウから取り込む', 'u-btn', () => click(act('capture')), { disabled: off, 'data-solo-capture': true }) : null)));
+			/* 今の画面でこの2つがあるのは本育成結果だけ */
+			opts.hidden = what !== 'result';
+			if (what === 'result') toggles();
+		}
 
-		/* ---- ★の数（因子選択） ---- */
-		const peek = () => (window.UmaFactorSelectPanel ? window.UmaFactorSelectPanel.peek() : null);
-		const starsReady = () => { const p = peek(); return !!(p && p.options && p.names && model.selectRead() && model.selectRead().options.length === p.options.length); };
-		const columns = () => { const p = peek(); return p && p.options ? p.on : []; };
-		const labels = () => { const p = peek(); return p && p.options ? p.options.map((o) => o.label) : []; };
-		const table = UmaPc.exam.view.table(stars, model, imp, shell, () => 0, {
-			ready: starsReady, columns: columns, labels: labels,
-			rows: (ks) => model.selectRows(ks),
-			counts: (ks) => ks.map((k) => Object.assign({ k: k, lists: [] }, model.selectRead().options[k]))
-		});
+		/* 出来上がる形の図（結合画像ができるまで） */
+		function shape() {
+			const bars = (n, on) => h('p', { class: 'obars' + (on ? ' on' : '') }, Array.from({ length: n }, () => h('i', {})));
+			const has = qa('.sr-thumbs img').length > 0;
+			const two = !!q('[data-sr-cols="2"][aria-pressed="true"]');
+			const count = !!(q('[data-sr-opt="count"]') || {}).checked, marker = !!(q('[data-fs-marker]') || {}).checked;
+			kit.keyed(schematic, JSON.stringify([what, has, two, count, marker]), () => {
+				schematic.append(h('b', {}, '結合画像はここに出ます'), h('div', { class: 'oimgs' }, what === 'result'
+					? h('div', { class: 'oimg' }, count ? h('s', {}, 'スキルの数') : null, h('div', { class: 'ocols' }, (two ? [0, 1] : [0]).map(() => h('div', {}, h('div', { class: 'oone' }, bars(16, has))))))
+					: h('div', { class: 'oimg wide' }, h('div', { class: 'ocols' }, [1, 2, 3].map((i) => h('div', {}, h('b', {}, '選択肢' + i), marker ? h('u', {}, '分類マーカー') : null, h('div', { class: 'oone' }, bars(14, has))))))));
+			});
+		}
 
-		const api = {
-			panel: panel, stars: stars,
-			busy: busy,
-			made: made,
-			hasStars: starsReady,
-			count: (kind) => (tile(kind) ? 1 : imgs(kind).length),
-			hasInput: (kind) => imgs(kind).length > 0 || made(kind),
-			start: (kind) => click(act(kind === 'capture' ? 'capture' : 'video')),
-			stopCapture: () => click(act('cap-stop')),
-			capturing: () => !!(q(act('cap-stop', 'result'), 'result') || q(act('cap-stop', 'select'), 'select')),
-			pick: function () { const input = q(what === 'result' ? '[data-sr-input]' : '[data-fs-images]'); if (input && !busy()) input.click(); },
-			drop: dropFiles,
-			imagesPop: function (anchor) {
-				const p = KINDS[what].p;
-				kit.imagesPop({
-					labels: () => [KINDS[what].title],
-					loose: () => imgs(what).map((src, i) => ({ file: src, idx: i })),
-					removeImage: (k, i) => click(tile(what) ? act('clear') : '[data-' + p + '-remove="' + i + '"]')
-				}, shell, 0, anchor, (src) => src, api.pick);
-			},
-			/** 本育成結果の「1枚にまとめる」。無ければ null */
-			buildState: function () {
-				const b = q(act('build', 'result'), 'result');
-				if (!b) return null;
-				return { text: b.textContent && b.textContent !== 'まとめる' ? b.textContent : '1枚にまとめる', off: b.disabled };
-			},
-			build: () => click(act('build')),
-			/** できた画像への操作。無ければ null */
-			outputs: function () {
-				if (what === 'list') return null;
-				const dl = q('.sr-dl'), color = q('.sr-color'), clear = q(act('clear'));
-				const off = !dl || dl.getAttribute('aria-disabled') === 'true' || !dl.getAttribute('href');
-				const has = made(what) || imgs(what).length > 0;
-				if (!has || !clear) return null;
-				return {
-					png: picOn() && dl ? { off: off, click: () => { const a = q('.sr-dl'); if (a) a.click(); } } : null,
-					color: picOn() && color ? { text: color.textContent, off: color.disabled, click: () => click('.sr-color') } : null,
-					clear: { text: clear.textContent, off: clear.disabled, click: () => click(act('clear')) }
-				};
-			},
-			/** 左の列の下の、結合画像の設定。値は今の欄のものを読み、押すと今の欄の同じ物を押す */
-			settings: function (root, kind) {
-				const off = apiBusy(kind);
-				if (kind === 'result') {
-					const two = !!q('[data-sr-cols="2"][aria-pressed="true"]', kind), count = q('[data-sr-opt="count"]', kind);
-					kit.keyed(root, JSON.stringify([kind, two, count && count.checked, !!count, off]), () => {
-						const form = kit.seg([[1, '1列'], [2, '2列']], two ? 2 : 1, (n) => click('[data-sr-cols="' + n + '"]'), 'wide');
-						form.dataset.k = 'cols';
-						const ck = kit.check('スキルの数', count && count.checked, () => click('[data-sr-opt="count"]'), { disabled: !count || count.disabled || off, note: '色で数えた目安です' });
-						ck.dataset.k = 'count';
-						root.append(h('div', { class: 'xlr' }, h('span', {}, '形'), form), ck);
-					});
-					return;
-				}
-				const cols = qa('[data-fs-col]', kind).map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed') === 'true']);
-				const show = model.stitchShow(), marks = model.marks(), eff = model.scope() === 'efficiency';
-				const redo = () => { if (window.UmaFactorSelectPanel) window.UmaFactorSelectPanel.sync(); };
-				kit.keyed(root, JSON.stringify([kind, cols, show.banner, show.legend, marks, eff, off]), () => {
-					const ck = (label, on, set, key, title, dis) => { const el = kit.check(label, on, set, { disabled: dis }); el.dataset.k = key; if (title) el.title = title; return el; };
-					if (cols.length > 1) {
-						const only = cols.filter((c) => c[1]).length === 1;
-						const list = h('div', { class: 'xcols' }, cols.map((c, i) => kit.button(c[0], 'u-btn s', () => { click('[data-fs-col="' + i + '"]'); }, { 'aria-pressed': String(c[1]), disabled: off || (only && c[1]) })));
-						list.dataset.k = 'cols';
-						root.append(h('div', { class: 'xlab' }, '並べる列'), list);
-					}
-					root.append(h('div', { class: 'xg2' },
-						ck('検出数カード', show.banner, (v) => { model.setStitchShow('banner', v); redo(); }, 'card', '検出・sp70緑', off),
-						ck(eff ? '蹄鉄（効率の区間）' : '印', marks, (v) => { model.setMarks(v); redo(); }, 'mark', eff ? '効率の区間' : '★●◆◇✕', off),
-						eff ? null : ck('凡例', show.legend, (v) => { model.setStitchShow('legend', v); redo(); }, 'leg', '印の見かた', off || !marks)));
-				});
-			},
-			wireOptions: function (kind) {
-				if (kind === 'result') {
-					const count = q('[data-sr-opt="count"]', kind);
-					return { what: 'result', two: !!q('[data-sr-cols="2"][aria-pressed="true"]', kind), count: !!(count && count.checked) };
-				}
-				const show = model.stitchShow(), eff = model.scope() === 'efficiency', marks = model.marks();
-				const cols = qa('[data-fs-col]', kind);
-				return {
-					what: 'select', names: cols.length ? cols.map((b) => b.getAttribute('aria-label')) : ['選択肢1', '選択肢2', '選択肢3'],
-					show: cols.map((b, i) => (b.getAttribute('aria-pressed') === 'true' ? i : -1)).filter((i) => i >= 0),
-					card: show.banner && ocrOn(), mark: marks && ocrOn(), eff: eff, leg: show.legend && marks && !eff && ocrOn()
-				};
-			},
-			/** kind が 'list' のときは欄を返してしまう。lower() は、結果が無いときに下へ出す物 */
-			sync: function (kind, lower) {
-				if (kind === 'list') { lender.sync([]); return; }
-				what = kind;
-				const a = KINDS[what].api(), el = wrapOf(what);
-				if (!a || !el) return;
-				observe(el);
-				// 今の画面の同じタブを開いた状態にすると、欄が中身を作って見えるようになる
-				if (el.hidden) imp.openTab(what);
-				imp.keepCaptureInBox();
-				el.classList.add('pc-acts-out');
-				el.classList.toggle('pc-no-pic', what === 'select' && !picOn());
-				lender.sync([{ el: el, place: lent, kind: 'panel' }]);
-				const stage = el.querySelector('.sr-video-stage'), working = !!(stage && stage.childElementCount);
-				const done = made(what);
-				empty.hidden = done || working || !lower;
-				if (!empty.hidden) kit.keyed(empty, JSON.stringify([what, api.wireOptions(what), imp.canCapture()]), () => empty.append.apply(empty, lower()));
-				stars.hidden = what !== 'select' || !done || !starsReady();
-				if (!stars.hidden) table();
+		/* 結合画像の設定。値は今の欄のものを読み、押すと今の欄の同じ物を押す */
+		function settings() {
+			const off = busy();
+			if (what === 'result') {
+				const two = !!q('[data-sr-cols="2"][aria-pressed="true"]'), count = q('[data-sr-opt="count"]');
+				kit.keyed(conf, JSON.stringify([what, two, count && count.checked, !!count, off]), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' },
+					h('div', { class: 'lr' }, h('span', {}, '形'), kit.seg([[1, '1列'], [2, '2列']], two ? 2 : 1, (n) => click('[data-sr-cols="' + n + '"]'), 'wide')),
+					kit.check('スキルの数', count && count.checked, () => click('[data-sr-opt="count"]'), { disabled: !count || count.disabled || off }))));
+				return;
 			}
+			const cols = qa('[data-fs-col]').map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed') === 'true']);
+			const marker = q('[data-fs-marker]');
+			if (cols.some((c) => !c[1])) pickCols = true;
+			kit.keyed(conf, JSON.stringify([what, cols, pickCols, marker && marker.checked, !!marker, off]), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' },
+				h('div', { class: 'lr' }, h('span', {}, '並べる列'), kit.seg([[false, 'すべて'], [true, '選ぶ']], pickCols, (v) => {
+					pickCols = v;
+					if (!v) cols.forEach((c, i) => { if (!c[1]) click('[data-fs-col="' + i + '"]'); });
+					imp.changed();
+				}, 'wide')),
+				pickCols && cols.length > 1 ? h('div', { class: 'fcols' }, cols.map((c, i) => kit.button(c[0], 'u-btn s', () => click('[data-fs-col="' + i + '"]'), { 'aria-pressed': String(c[1]), disabled: off }))) : null,
+				marker ? kit.check('分類マーカー', marker.checked, () => click('[data-fs-marker]'), { disabled: off }) : null)));
+		}
+
+		function actions() {
+			const build = what === 'result' ? q(act('build')) : null;
+			const clear = qa('.sr-thumbs img').length || q('.sr-result img, .sr-result canvas') ? q(act('clear')) : null;
+			run.hidden = !build && !clear;
+			kit.keyed(run, JSON.stringify([what, build && [build.textContent, build.disabled], clear && [clear.textContent, clear.disabled]]), () => {
+				if (build) run.append(kit.button(build.textContent === 'まとめる' || !build.textContent ? '1枚にまとめる' : build.textContent, 'go' + (build.disabled ? '' : ' on'), () => click(act('build')), { disabled: build.disabled, 'data-run': 'solo' }));
+				if (clear) run.append(kit.button(clear.textContent, 'u-btn', () => click(act('clear')), { disabled: clear.disabled, 'data-solo-clear': true }));
+			});
+		}
+
+		return function update(nextWhat, nextVideo) {
+			const on = nextWhat !== 'list';
+			slotBox.hidden = conf.hidden = !on;
+			if (!on) { lender.sync([]); screen.hidden = schematic.hidden = lent.hidden = run.hidden = true; return; }
+			if (what !== nextWhat) pickCols = false;
+			what = nextWhat; video = nextVideo;
+			const api = KINDS[what].api(), el = wrap();
+			if (!api || !el) return;
+			// 今の画面の同じタブを開いた状態にすると、欄が中身を作って見えるようになる
+			if (el.hidden) imp.openTab(what);
+			imp.keepCaptureInBox();
+			slots();
+			const stage = el.querySelector('.sr-video-stage'), working = !!(stage && stage.childElementCount);
+			const made = !!el.querySelector('.sr-result img, .sr-result canvas, .sr-fail');
+			videoScreen(working);
+			lent.hidden = false;
+			lender.sync([{ el: el, place: lent, kind: 'panel' }]);
+			schematic.hidden = made || working;
+			if (!schematic.hidden) shape();
+			settings();
+			actions();
 		};
-		return api;
 	};
 })();

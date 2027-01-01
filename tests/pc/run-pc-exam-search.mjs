@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
 import { closeNews } from './lib/news.mjs';
+import { slot } from './lib/exam-new.mjs';
 
 const lock = acquireLock('tests/pc/run-pc-exam-search.mjs');
 if (!lock.ok) { console.error('ほかの画面の検査が動いています: ' + describeHolder(lock.holder)); process.exit(2); }
@@ -15,38 +16,40 @@ const files = fs.readdirSync(DIR).filter((f) => /\.png$/i.test(f)).sort().map((f
 const server = await startServer(), browser = await chromium.launch();
 try {
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-	await ctx.addInitScript(() => localStorage.setItem('uma-pc:trial', 'on'));
+	await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'new'); });
 	const page = await ctx.newPage(), errors = [];
 	page.on('pageerror', (e) => errors.push(e.stack || String(e)));
 	await page.goto(server.base + '/exam.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => { try { return skillList.length > 0; } catch (e) { return false; } }, null, { timeout: 60000 });
 	const R = (q) => page.locator('#pc-root').locator(q);
-	await R('.slot[data-slot="0"]').waitFor({ timeout: 60000 });
+	await R('.xops .xkind').waitFor({ timeout: 60000 });
 	await closeNews(page);
-	const [ch] = await Promise.all([page.waitForEvent('filechooser'), R('.slot[data-slot="0"]').click()]);
+	const c0 = await slot(R, 0);
+	const [ch] = await Promise.all([page.waitForEvent('filechooser'), c0.click()]);
 	await ch.setFiles(files);
 	const x = R('#pop:not([hidden]) .x'); if (await x.count()) await x.click();
 	await page.evaluate(() => { setRaceFactorsOn(true); setOtherFactorsOn(true); });
-	const [ch2] = await Promise.all([page.waitForEvent('filechooser'), R('.slot[data-slot="3"]').click()]);
+	const c3 = await slot(R, 3);
+	const [ch2] = await Promise.all([page.waitForEvent('filechooser'), c3.click()]);
 	await ch2.setFiles(files);
 	const x2 = R('#pop:not([hidden]) .x'); if (await x2.count()) await x2.click();
-	await R('.run label:has-text("画像結合")').click();
+	await R('.xgo label:has-text("画像結合")').click();
 	await R('[data-run="start"]').click();
 	await page.waitForTimeout(1500);
 	await page.waitForFunction(() => !busyBtnId && !stitchInProgress, null, { timeout: 420000, polling: 300 });
 	await page.waitForTimeout(1500);
-	if (!(await R('.tbl input').count())) await R('.steps button:text-is("結果")').click();
-	const box = R('.tbl input[type="search"], .tbl input.u-input').first();
+	await R('.xtab[data-tab="star"]').click();
+	const box = R('.xstars input[placeholder="スキル名で絞り込む…"]').first();
 	/* 出た行の名前（新しい画面の表は、行ごとに title を持つ） */
-	const seen = () => page.evaluate(() => [...UmaPc.shell.root.querySelectorAll('.tbl .nm')].map((e) => e.title || e.textContent.trim()).sort());
+	const seen = () => page.evaluate(() => [...UmaPc.shell.root.querySelectorAll('.xstars .board .nm')].map((e) => e.title || e.textContent.trim()).sort());
 	const want = (q) => page.evaluate((q) => resultSkillList().filter((n) => skillFilterKey(n).includes(skillFilterKey(q))).sort(), q);
 	/* レース因子・その他因子の行と、列の見出し（今の画面と同じ見せ方） */
 	const look = await page.evaluate(() => {
-		const r = UmaPc.shell.root, st = (e) => getComputedStyle(e), fac = [...r.querySelectorAll('.tbl .row.fac')];
-		const star = r.querySelector('.tbl .row.fac .stars i'), probe = document.createElement('span');
-		probe.style.color = 'var(--color-subink)'; r.querySelector('.tbl').appendChild(probe);
+		const r = UmaPc.shell.root, st = (e) => getComputedStyle(e), fac = [...r.querySelectorAll('.xstars .row.fac')];
+		const star = r.querySelector('.xstars .row.fac .stars i'), probe = document.createElement('span');
+		probe.style.color = 'var(--color-subink)'; r.querySelector('.xstars').appendChild(probe);
 		const gray = st(probe).color; probe.remove();
-		const head = [...r.querySelector('.tbl .col .h').children].slice(1, -1).map((e) => [e.textContent, st(e).backgroundColor, st(e).borderLeftWidth]);
+		const head = [...r.querySelector('.xstars .col .h').children].slice(1, -1).map((e) => [e.textContent, st(e).backgroundColor, st(e).borderLeftWidth]);
 		return { n: fac.length, marks: fac.filter((e) => e.querySelector('.mk').textContent).length, star: star ? st(star).color : '', gray: gray, head: head };
 	});
 	check(look.n > 0 && look.marks === 0, `レース因子・その他因子の ${look.n} 行に印が無い`, look.marks);

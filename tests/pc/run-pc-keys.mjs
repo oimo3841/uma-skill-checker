@@ -89,10 +89,10 @@ try {
 	}
 	if (!only || only === 'exam') {
 		const t = await open('exam.html');
-		const n = await t.page.evaluate(() => UmaPc.shells.pc.root.querySelectorAll('.pick button, .pick input').length);
+		const n = await t.page.evaluate(() => UmaPc.shells.pc.root.querySelectorAll('.xops .xkind button').length);
 		check(n > 1, 'UmaExam の画面の種類が並ぶ', n);
-		await t.three('UmaExam 画面の種類', '.pick button:nth-of-type(2), .pick input:not(:checked)', 'label');
-		await t.three('UmaExam 上の「対象スキルと画像」', '.steps button', 'label');
+		await t.three('UmaExam 画面の種類', '.xops .xkind button:nth-of-type(2)', 'label');
+		await t.three('UmaExam 上の「結合画像」', '.xtab[data-tab="pic"]', 'label');
 		await t.done('UmaExam');
 	}
 	if (!only || only === 'deck') {
