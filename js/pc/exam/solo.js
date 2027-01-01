@@ -98,7 +98,7 @@
 				const two = !!q('[data-sr-cols="2"][aria-pressed="true"]'), count = q('[data-sr-opt="count"]');
 				kit.keyed(conf, JSON.stringify([what, two, count && count.checked, !!count, off]), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' },
 					h('div', { class: 'lr' }, h('span', {}, '形'), kit.seg([[1, '1列'], [2, '2列']], two ? 2 : 1, (n) => click('[data-sr-cols="' + n + '"]'), 'wide')),
-					kit.check('スキルの数', count && count.checked, () => click('[data-sr-opt="count"]'), { disabled: !count || count.disabled || off }))));
+					kit.check(h('span', {}, 'スキルの数 ', h('small', {}, '色で数えた目安です')), count && count.checked, () => click('[data-sr-opt="count"]'), { disabled: !count || count.disabled || off }))));
 				return;
 			}
 			const cols = qa('[data-fs-col]').map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed') === 'true']);

@@ -71,7 +71,7 @@
 		/** 選択肢のあるイベント1つの行。a … 押したときの動き */
 		const choiceRows = (e, a, dis) => cond(e.condition) + e.choices.map((c) => pk({ a: a, key: e.eventKey, v: c.index, on: e.chosen === c.index, no: c.index + 1, lab: c.label && c.label + (c.state ? (c.state === 'linked' ? '（編成時）' : '（非編成時）') : ''), L: c.skills, k: e.memberKey, dis: dis, d: dis ? undefined : gain(e.eventKey, c.index) })).join('');
 		/** 条件つきで得るイベント1つの行。none … 「取得しない」が選んである */
-		const acquireRows = (e, a, none, dis) => cond(e.condition) + e.options.map((o, i) => pk({ a: a, key: e.eventKey, v: i, on: e.stage === i, no: e.options.length > 1 ? i + 1 : 0, L: o.skills, k: e.memberKey, dis: dis, d: dis ? undefined : gain(e.eventKey, i, true) })).join('') + pk({ a: a, key: e.eventKey, v: '', on: none, L: [], none: '取得しない', dis: dis, d: dis ? undefined : 0 });
+		const acquireRows = (e, a, none, dis) => cond(e.condition) + (e.note ? `<p class="pk-c">${esc(e.note)}</p>` : '') + e.options.map((o, i) => pk({ a: a, key: e.eventKey, v: i, on: e.stage === i, no: e.options.length > 1 ? i + 1 : 0, L: o.skills, k: e.memberKey, dis: dis, d: dis ? undefined : gain(e.eventKey, i, true) })).join('') + pk({ a: a, key: e.eventKey, v: '', on: none, L: [], none: '取得しない', dis: dis, d: dis ? undefined : 0 });
 		/** res を渡すと、その計算の選択肢を見せるだけ（因子周回のサポカ・順位表のカード） */
 		function events(k, res) {
 			const r = res || T.D.res, dis = !!res, mine = (L) => (L || []).filter((e) => e.memberKey === k), head = (e, h, more) => `<div class="u-choice pkb" role="radiogroup"><h4>${h || ''}<span class="pk-e">${evName(e)}</span>${more || ''}</h4>`;
@@ -349,12 +349,21 @@
 			if (!x || !(x.pt < 0) || typeof x.rosterPt !== 'number' || typeof x.factorPt !== 'number') return '';
 			return `<dt>差</dt><dd>本育成 ${lv(x.rosterParts)} (${V.fmt(x.rosterPt)} Pt) → 因子周回 ${lv(x.factorParts)} (${V.fmt(x.factorPt)} Pt) = −${V.fmt(-x.pt)} Pt</dd>`;
 		}
+		/** 小窓の「系列」の行（無ければ ''） */
+		function seriesText(id) {
+			const ser = T.core.skillSeries(id);
+			if (!ser) return '';
+			const nm = (x) => esc(T.nameOf(x));
+			return `<dt>系列</dt><dd>${ser.back.map(nm).concat(`<b>${nm(id)}</b>`, ser.fwd.map((g) => g.map(nm).join('／'))).join(' → ')}</dd>`;
+		}
 		/** スキルの小窓 */
 		N.skill = function (id, src, at) {
 			const D = T.D, f = D.fr.concat(D.gone).find((x) => x.raw === id), r = D.rows.find((x) => x.id === id), row = src === 'f' ? f : src === 'r' ? r : r || f, up = (row && row.shown) || id, t = tag(up), ev = D.evo.get(id), base = T.M.ptRow(up);
 			const nm = (k) => (k === 0 ? '育成ウマ娘' : (D.members.find((m) => m.key === k) || {}).shortLabel || k), from = D.res.sources.filter((s) => s.skillId === id || s.skillId === up);
 			const white = T.PT.has(id), circ = T.M.circleUpOf(id), canR = r && r.circle, canF = f && T.bridge.sets.getFactorCircles().candidates.some((c) => c[0] === id), keepR = (T.roster.keepCircleIds || []).includes(id), keepF = T.S.keep.includes(id);
-			T.pop(ev ? tag(ev).n : t.n, `<p style="white-space:pre-line">${esc((T.X.desc && (T.X.desc.get(ev || up) || T.X.desc.get(id))) || '')}</p><dl><dt>種類</dt><dd>${{ ' k-gold': '<span class="sn k-gold">金スキル</span>・', ' k-evo': '<span class="sn k-evo">進化スキル</span>・' }[T.rk(up, ev)] || ''}${t.ef.map((e) => V.EFN[e]).join('・')}／${T.M.whereOf(t)}${ev ? `／${T.sn(up)}から進化` : ''}</dd><dt>Pt</dt><dd>${row && !row.uniq && !row.own ? `${row.pt} Pt（` : ''}${base && base.pt != null ? '基礎 ' + base.pt : '未収録'}${row && row.lv != null ? '・ヒントLv' + row.lv : ''}${row && !row.uniq && !row.own ? '）' : ''}</dd>${from.length ? `<dt>本育成</dt><dd>${[...new Set(from.map((s) => esc(nm(s.memberKey)) + (s.hintLevel != null ? ' Lv' + s.hintLevel : s.kind === 'hint' ? ' 練習のヒント' : '') + (s.sure ? '' : '（選び方しだい）')))].join('<br>')}</dd>` : ''}${overlapText(id)}${white && T.P.length ? `<dt>因子</dt><dd>${T.P.filter((p) => p.sum[id]).length}人の親が持つ</dd>` : ''}</dl><div class="row" style="flex-wrap:wrap;gap:6px">${r && !r.child ? `<button type="button" class="u-btn s" data-a="off" data-v="${id}">${r.off ? '取得する' : '取得しない'}</button>` : ''}${canR && circ ? `<button type="button" class="u-btn s" data-a="circr" data-v="${id}">本育成を${keepR ? '◎' : '○'}にする</button>` : ''}${canF && circ ? `<button type="button" class="u-btn s" data-a="circf" data-v="${id}">因子周回を${keepF ? '◎' : '○'}にする</button>` : ''}${white ? `<button type="button" class="u-btn s" data-a="plan" data-v="${id}">${T.S.plan.includes(id) ? '因子周回から外す' : '因子周回に足す'}</button>` : ''}</div>`, undefined, at);
+			// ◎として数えている本育成の行は、基礎Ptも○と◎の合算（今の画面と同じ）
+			const combo = row && row === r && up !== id && !ev && !row.off ? T.core.circleComboOf(D.pt, id, up) : null, basePt = combo ? combo.base : base && base.pt;
+			T.pop(ev ? tag(ev).n : t.n, `<p style="white-space:pre-line">${esc((T.X.desc && (T.X.desc.get(ev || up) || T.X.desc.get(id))) || '')}</p><dl><dt>種類</dt><dd>${{ ' k-gold': '<span class="sn k-gold">金スキル</span>・', ' k-evo': '<span class="sn k-evo">進化スキル</span>・' }[T.rk(up, ev)] || (base && base.rarity === 'white' ? '白スキル・' : '')}${t.ef.map((e) => V.EFN[e]).join('・')}／${T.M.whereOf(t)}${ev ? `／${T.sn(up)}から進化` : ''}</dd><dt>Pt</dt><dd>${row && row.unpriced ? 'Pt 未収録' : `${row && !row.uniq && !row.own ? `${row.pt} Pt（` : ''}${basePt != null ? '基礎 ' + basePt : '未収録'}${row && row.lv != null ? '・ヒントLv' + row.lv : ''}${row && !row.uniq && !row.own ? '）' : ''}${combo ? '<br>リストのPtは○と◎の合算です' : ''}`}</dd>${seriesText(ev || id)}${from.length ? `<dt>本育成</dt><dd>${[...new Set(from.map((s) => esc(nm(s.memberKey)) + (s.hintLevel != null ? ' Lv' + s.hintLevel : s.kind === 'hint' ? ' 練習のヒント' : '') + (s.sure ? '' : '（選び方しだい）')))].join('<br>')}</dd>` : ''}${overlapText(id)}${white && T.P.length ? `<dt>因子</dt><dd>${T.P.filter((p) => p.sum[id]).length}人の親が持つ</dd>` : ''}</dl><div class="row" style="flex-wrap:wrap;gap:6px">${r && !r.child ? `<button type="button" class="u-btn s" data-a="off" data-v="${id}">${r.off ? '取得する' : '取得しない'}</button>` : ''}${canR && circ ? `<button type="button" class="u-btn s" data-a="circr" data-v="${id}">本育成を${keepR ? '◎' : '○'}にする</button>` : ''}${canF && circ ? `<button type="button" class="u-btn s" data-a="circf" data-v="${id}">因子周回を${keepF ? '◎' : '○'}にする</button>` : ''}${white ? `<button type="button" class="u-btn s" data-a="plan" data-v="${id}">${T.S.plan.includes(id) ? '因子周回から外す' : '因子周回に足す'}</button>` : ''}</div>`, undefined, at);
 		};
 		return N;
 	};

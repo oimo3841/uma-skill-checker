@@ -17946,7 +17946,8 @@
 		swipeDirectionOf: swipeDirectionOf,   // 左右スワイプでタブを切り替えるかの判定（special.html の①②③のタブと小窓のタブが共有）
 		swipeScrollersAt: swipeScrollersAt,   // 指を置いた所の、送れる中身がある横に送れる部品と scrollLeft の一覧
 		swipeScrollerMoved: swipeScrollerMoved,   // その一覧のどれかが送られたか（送られたら切り替えにしない）
-		circleComboOf: circleComboOf,   // ◎として数えている行の Pt（○の分と◎の分の合算）。検査のため
+		circleComboOf: circleComboOf,   // ◎として数えている行の Pt（○の分と◎の分の合算）
+		skillSeries: (id) => skillSeriesOf(id, skillPtData.stepUp),   // 前段・次のスキル（無ければ null）
 		compareSkillIds: compareSkillIds,
 		// スキルの既定の並び。各画面と skillset-ocr.js はこれだけを呼ぶ
 		compareGameOrder: compareGameOrder,

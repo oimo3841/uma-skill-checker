@@ -89,12 +89,12 @@
 		}
 
 		/* ---- 結合画像の設定（右の欄・結合画像の横・大きく開いた画で同じ物） ---- */
-		function settingsKey() { return JSON.stringify([g('stitchPartsShown')(), model.cols(), model.personsEffective(), g('noPlanMode'), g('deckAlphaUnsentSets')()]); }
+		function settingsKey() { return JSON.stringify([g('stitchPartsShown')(), model.cols(), model.personsEffective(), model.personsItems(), g('noPlanMode'), g('deckAlphaUnsentSets')()]); }
 		function settings() {
 			const on = g('stitchPartsShown')(), names = g('STITCH_PART_LABELS');
 			return [
 				kit.seg([[3, '3列'], [2, '2列']], model.cols(), (n) => model.setCols(n), 'wide'),
-				h('div', { class: 'imp-who' }, h('span', {}, '入れる人'), kit.seg([[3, '3人'], [2, '親と祖1'], [1, '親だけ']], model.personsEffective(), (n) => model.setPersons(n), 'wide'))
+				h('div', { class: 'imp-who' }, h('span', {}, '入れる人'), kit.seg(model.personsItems(), model.personsEffective(), (n) => model.setPersons(n), 'wide'))
 			].concat(g('STITCH_CHECK_KEYS').map((k) => kit.check(names[k], on[k], (v) => { g('setStitchPart')(k, v); model.changed(); }, { disabled: g('noPlanMode') && (k === 'roster' || k === 'sp') })));
 		}
 
