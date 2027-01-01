@@ -81,6 +81,28 @@
 		}
 	}
 
+	/* ---------- 新しい PC版のお知らせ・更新履歴の小窓：右上の「×」の左に、引き継ぎとデータの扱い ---------- */
+	const newsLinks = (root) => {
+		const head = root.querySelector('#pop .pc-pop-head');
+		if (!head || head.querySelector('.uma-news-links') || (window.UmaPc.form && window.UmaPc.form() !== 'pc')) return;
+		const title = head.querySelector('b');
+		if (!head.querySelector('.notice-tabs') && !(title && title.textContent === '更新履歴')) return;
+		head.querySelector('.x').before(el('<span class="uma-news-links" style="display:flex;gap:14px;margin-left:auto;margin-right:10px;align-items:center;font-size:12px;font-weight:400;white-space:nowrap">'
+			+ '<a href="move.html" style="color:var(--color-subink)">データの引き継ぎ</a><a href="data.html" style="color:var(--color-subink)">データの扱い</a></span>'));
+	};
+	const watchNews = () => {
+		const root = document.getElementById('pc-root');
+		if (!root || !root.shadowRoot) return false;
+		const sh = root.shadowRoot;
+		new MutationObserver(() => newsLinks(sh)).observe(sh, { childList: true, subtree: true });
+		newsLinks(sh);
+		return true;
+	};
+	if (!watchNews()) {
+		const seen = new MutationObserver(() => { if (watchNews()) seen.disconnect(); });
+		seen.observe(document.body, { childList: true });
+	}
+
 	function closeMenu() { const m = document.getElementById('tool-dropdown-menu'); if (m) m.classList.add('hidden'); }
 
 	/* ---------- 関連リンクの小窓 ---------- */
