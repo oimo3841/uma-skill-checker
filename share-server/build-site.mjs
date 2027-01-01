@@ -11,7 +11,7 @@ import { applyBrand } from './brand.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, '..');
 const dist = process.env.DIST || path.join(here, 'dist');
-const NEW_URL = process.env.NEW_URL || 'https://uma-tools.oimo3841.workers.dev/';
+const NEW_URL = process.env.NEW_URL || 'https://umasheet.oimo3841.workers.dev/';
 const OLD_URL = process.env.OLD_URL || 'https://oimo3841.github.io/uma-skill-checker/';
 const DIRS = ['css', 'js', 'data', 'img', 'third_party'];
 const FILES = ['index.html', 'special.html', 'exam.html', 'deck-alpha.html', 'deck-alpha-register.html', 'uma-skill-deck.html', 'card-event-input.html', 'uma-skill-deck-skills.json'];
