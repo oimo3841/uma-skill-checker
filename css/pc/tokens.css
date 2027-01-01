@@ -1320,3 +1320,32 @@
 	--tm-seg-on-bg:#00000061;
 	--tm-seg-on-ink:#ffffff;
 }
+
+.pc {
+	/* 結合画像の写し（仕上がりの形の図・図の下地）の色。画像は白い地なので、明暗で変えない */
+	--out-paper:#fff;
+	--wire-ink:#1a1814;
+	--wire-sub:#57534c;
+	--wire-bar:#a9b3c2;
+	--wire-gold:#d99a00;
+	--wire-green:#17683f;
+	--wire-plain:#35599b;
+	--wire-factor:#0e7c86;
+	--wire-gene:#7a3fb0;
+	--wire-removed:#b3261e;
+	--wire-shoe:#a8660a;
+	--wire-dot:#cfd5de;
+	--wire-rowline:#dfe4ea;
+	--wire-headline:#c5ccd6;
+	--wire-card1-bg:#f5f8ff;
+	--wire-card1-line:#b9cff5;
+	--wire-card1-ink:#3c5a99;
+	--wire-card2-bg:#fffaf0;
+	--wire-card2-line:#ecd08e;
+	--wire-card2-ink:#9e6900;
+	--wire-row1:#f3c6ee;
+	--wire-row2:#ffe49a;
+	--wire-row3:#eceef1;
+	--wire-band:#d5dae1;
+	--wire-frame:#8a94a3;
+}

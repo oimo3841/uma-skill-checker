@@ -14,8 +14,8 @@
 	const imp = window.UmaPc.imp = window.UmaPc.imp || {};
 
 	// 図は結合画像（白い地）の写しなので、色は画面の明暗によらず同じ
-	const INK = '#1a1814', SUB = '#57534c', BAR = '#a9b3c2';
-	const MARK = { sp70: ['★', '#d99a00'], green: ['●', '#17683f'], plain: ['●', '#35599b'], factor: ['◆', '#0e7c86'], gene: ['◇', '#7a3fb0'], removed: ['✕', '#b3261e'], shoe: ['∩', '#a8660a'] };
+	const INK = 'var(--wire-ink)', SUB = 'var(--wire-sub)', BAR = 'var(--wire-bar)';
+	const MARK = { sp70: ['★', 'var(--wire-gold)'], green: ['●', 'var(--wire-green)'], plain: ['●', 'var(--wire-plain)'], factor: ['◆', 'var(--wire-factor)'], gene: ['◇', 'var(--wire-gene)'], removed: ['✕', 'var(--wire-removed)'], shoe: ['∩', 'var(--wire-shoe)'] };
 	const KINDS = ['sp70', '', 'green', 'plain', 'factor', 'gene', '', 'removed'];
 	const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 	const R = (x, y, w, h, fill, more) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.5" fill="' + fill + '" ' + (more || '') + '/>';
@@ -27,10 +27,10 @@
 		const names = o.names || [];
 		function mark(x, y, kind) {
 			const k = o.eff ? (kind === 'sp70' || kind === 'green' ? 'shoe' : '') : kind;
-			return o.mark && k ? g('mark', T(x, y + 3.6, MARK[k][0], 10, MARK[k][1], 'text-anchor="middle"')) : '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="#cfd5de"/>';
+			return o.mark && k ? g('mark', T(x, y + 3.6, MARK[k][0], 10, MARK[k][1], 'text-anchor="middle"')) : '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="var(--wire-dot)"/>';
 		}
 		function row(x, y, width, kind) {
-			const t = R(x, y, width, 12, '#fff', 'stroke="#dfe4ea" stroke-width=".7"') + mark(x + 7, y + 6, kind) + R(x + 14, y + 4, width - 20, 4, BAR);
+			const t = R(x, y, width, 12, '#fff', 'stroke="var(--wire-rowline)" stroke-width=".7"') + mark(x + 7, y + 6, kind) + R(x + 14, y + 4, width - 20, 4, BAR);
 			return !kind && o.dim ? g('dim', '<g opacity=".25">' + t + '</g>') : t;
 		}
 		function rows(x, y, width, n, two, shift) {
@@ -41,11 +41,11 @@
 		}
 		const card = (x, y, width, text, bg, line, ink) => R(x, y, width, 17, bg, 'stroke="' + line + '"') + T(x + 3, y + 11, text, 6.4, ink) + R(x + width - 11, y + 5.5, 8, 6, ink);
 		function head(x, y, width, name) {
-			let t = g('who', T(x + 1, y + 11, name, 10.5, INK)) + R(x, y + 15, width, 1, '#c5ccd6');
+			let t = g('who', T(x + 1, y + 11, name, 10.5, INK)) + R(x, y + 15, width, 1, 'var(--wire-headline)');
 			y += 20;
 			if (o.card) {
 				const c = (width - 4) / 2;
-				t += g('card', card(x, y, c, '検出', '#f5f8ff', '#b9cff5', '#3c5a99') + card(x + c + 4, y, c, 'sp70緑', '#fffaf0', '#ecd08e', '#9e6900'));
+				t += g('card', card(x, y, c, '検出', 'var(--wire-card1-bg)', 'var(--wire-card1-line)', 'var(--wire-card1-ink)') + card(x + c + 4, y, c, 'sp70緑', 'var(--wire-card2-bg)', 'var(--wire-card2-line)', 'var(--wire-card2-ink)'));
 				y += 22;
 			}
 			if (o.what === 'list' && o.fac) { t += g('fac', R(x, y, width * 0.7, 4, MARK.factor[1]) + R(x, y + 6.5, width * 0.5, 4, MARK.gene[1])); y += 14; }
@@ -64,7 +64,7 @@
 			let list = '';
 			for (let i = 0; i < (o.two ? 16 : 13); i++) {
 				const x = 8 + (o.two ? (i % 2) * (colW + 4) : 0), y = H + (o.two ? i >> 1 : i) * 15;
-				list += R(x, y, colW, 12, i < 1 ? '#f3c6ee' : i < 2 ? '#ffe49a' : '#eceef1', 'stroke="#d5dae1" stroke-width=".7"') + R(x + 5, y + 4, colW * 0.55, 4, BAR);
+				list += R(x, y, colW, 12, i < 1 ? 'var(--wire-row1)' : i < 2 ? 'var(--wire-row2)' : 'var(--wire-row3)', 'stroke="var(--wire-band)" stroke-width=".7"') + R(x + 5, y + 4, colW * 0.55, 4, BAR);
 			}
 			body += g('form', list);
 			H += (o.two ? 8 : 13) * 15;
@@ -89,7 +89,7 @@
 					body += z[0] + r[0];
 					H = Math.max(H, r[1]);
 				});
-				if (o.leg || o.cond) { body += R(8, H + 1, w - 16, 1, '#8a94a3'); H += 5; }
+				if (o.leg || o.cond) { body += R(8, H + 1, w - 16, 1, 'var(--wire-frame)'); H += 5; }
 				if (o.leg) { body += legend(8, H, w - 16); H += 14; }
 				if (o.cond) { body += g('cond', R(8, H + 1, (w - 16) * 0.92, 4, BAR) + R(8, H + 8, (w - 16) * 0.7, 4, BAR)); H += 16; }
 			} else {
@@ -98,7 +98,7 @@
 				let y2 = 8;
 				w = (heads ? 3 : 2) * (width + 6) + 10;
 				const r = rows(8, 27, width, 11, false, 0);
-				body += R(8, 8, width, 16, '#d5dae1') + r[0];
+				body += R(8, 8, width, 16, 'var(--wire-band)') + r[0];
 				H = r[1];
 				show.slice(1).forEach((p, i) => {
 					const s = rows(8 + width + 6, y2, width, show.length > 2 ? 6 : 8, false, 2 + i * 3);
@@ -116,8 +116,8 @@
 			}
 		}
 		H += 6;
-		return '<svg class="wire" viewBox="0 0 ' + w + ' ' + H + '" style="aspect-ratio:' + w + '/' + H + ';--r:' + (w / H).toFixed(3) + '" role="img" aria-label="今の設定での仕上がりの形">'
-			+ '<rect x=".5" y=".5" width="' + (w - 1) + '" height="' + (H - 1) + '" fill="#fff" stroke="#8a94a3"/>' + body + '</svg>';
+		return '<svg class="wire" data-chart viewBox="0 0 ' + w + ' ' + H + '" style="aspect-ratio:' + w + '/' + H + ';--r:' + (w / H).toFixed(3) + '" role="img" aria-label="今の設定での仕上がりの形">'
+			+ '<rect x=".5" y=".5" width="' + (w - 1) + '" height="' + (H - 1) + '" fill="#fff" stroke="var(--wire-frame)"/>' + body + '</svg>';
 	};
 
 	imp.wireHot = function (root, key) {
