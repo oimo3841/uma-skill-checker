@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-01n';
+const UPDATE_LOG_JS_VERSION = '2027-01-01o';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "UmaStar・Deck", "text": "育成ウマ娘のアイコンを、右向きにそろえました。", "task": "T596"},
 		{"date": "2027/01/01", "tools": "UmaExam", "text": "PC の新しい画面で、「効率を指定」を選んでも高さが変わらないようにしました。", "task": "T580"},
 		{"date": "2027/01/01", "tools": "Deck", "text": "オススメサポで、数えるスキルの効率の基準を選べるようにしました。", "task": "T570"},
 		{"date": "2027/01/01", "tools": "UmaExam", "text": "効率の指定と★のコピーに、白スキル「着実な一歩」「研鑽の果て」「超集中」を足しました。", "task": "T569"},
