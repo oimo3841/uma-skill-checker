@@ -78,8 +78,8 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 			if (!g || !gauge) return;
 			const W = g.clientWidth, [a, b, u] = gauge;
 			let out = (a + b) * W + 4;
-			// 「不足」の札が不足の幅より長いときは、使えるPt の線の左に寄せ、因子周回の字はその手前までに収める
-			const sn = g.querySelector('.short-n'), sw = sn ? sn.firstElementChild.offsetWidth : 0, wide = sn && sw > (u - a - b) * W, end = wide ? u * W - 3 - sw : Infinity;
+			// 「不足」の札には地が無いので、横棒の字はいつも札の手前までに収める。札が不足の幅より長いときは、使えるPt の線の左に寄せる
+			const sn = g.querySelector('.short-n'), sw = sn ? sn.firstElementChild.offsetWidth : 0, wide = sn && sw > (u - a - b) * W, end = !sn ? Infinity : wide ? u * W - 3 - sw : ((a + b + u) * W - sw) / 2 - 3;
 			if (sn) { sn.classList.toggle('wide', !!wide); sn.style.justifyContent = wide ? 'flex-end' : ''; sn.style.paddingRight = wide ? '3px' : ''; }
 			[['.gl.o', 0, a * W], ['.gl.f', a * W + 1, b * W]].forEach(([q, x, w]) => {
 				const e = g.querySelector(q);
@@ -96,7 +96,7 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 				}
 				if (e.offsetWidth > w) e.textContent = e.dataset.n;
 				if (w <= 0 || (wide && e.offsetWidth > w)) { e.textContent = ''; return; }
-				if (e.offsetWidth > w) { e.textContent = e.dataset.full; e.classList.add('out'); e.style.left = out + 'px'; out += e.offsetWidth; if (out > W) e.textContent = ''; }
+				if (e.offsetWidth > w) { e.textContent = e.dataset.full; e.classList.add('out'); e.style.left = out + 'px'; out += e.offsetWidth; if (out > Math.min(W, end)) e.textContent = ''; }
 			});
 			const t = g.querySelector('.gt');
 			if (t) t.style.left = Math.max(0, Math.min(W - t.offsetWidth, u * W - t.offsetWidth / 2)) + 'px';
