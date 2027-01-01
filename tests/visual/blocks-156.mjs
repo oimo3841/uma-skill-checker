@@ -32,6 +32,8 @@ export async function register156(env) {
 		'中距離・先行・芝': { cardIds: [], skillFilter: { distance: 'medium', style: 'senko', surface: 'turf' } },
 		'除外なし・長距離・差し・芝': { cardIds: [], skillFilter: { distance: 'long', style: 'sashi', surface: 'turf' }, outsideOptions: { exclude: {} } }
 	};
+	// T599: 指定が無いと「5種類以上」と友人1枚の指定が付く。この塊は種類の数も友人も指定しない計算を確かめる
+	Object.values(ROSTERS).forEach((r) => { r.outsideOptions = Object.assign({ friend: 0, kinds: 1 }, r.outsideOptions); });
 	// グループでないカード: グループのメンバーと同じキャラクターの SSR を2枚（キャラクターが別のもの）と、メンバーでないキャラクターの SSR を1枚
 	const memberNames = new Set(CARDS.filter((c) => c.isGroup === true).flatMap((c) => c.groupMembers || []));
 	const plain = CARDS.filter((c) => c.isGroup === false && c.rarity === 'SSR');

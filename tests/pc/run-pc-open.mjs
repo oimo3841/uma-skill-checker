@@ -37,15 +37,18 @@ for (const [form, formName, w, h] of [['pc', 'PC版', 1440, 900], ['sp', 'スマ
 			const seen = async (q) => { await page.waitForTimeout(350); return await R(q).locator('visible=true').count() > 0; };
 			const press = async (q, t) => { await R(q).getByText(t, { exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(350); };
 			if (file === 'special' && form === 'sp') await R('[data-a="step"][data-v="3"]').click();
+			// UmaExam の PC版の新しい画面（T614）: 「静止画」「動画」の切り替えは無く、左の列に「静止画を選ぶ」の見出しと「動画を選ぶ」のボタンがいつも並ぶ
+			const oneColumn = form === 'pc' && file === 'exam' && await R('[data-still]').count() > 0;
 			for (const video of [false, true]) {
 				const m = video ? '動画' : '静止画';
 				if (form === 'pc' && file === 'special') await R(`#rail [data-id="${video ? 'video' : 'still'}"]`).click();
+				else if (oneColumn) { const head = R('[data-still]').first(); if (!video && await head.getAttribute('aria-expanded') !== 'true') await head.click(); }
 				else await R('button').filter({ hasText: video ? /^動画( β)?$/ : /^静止画$/ }).locator('visible=true').first().click();
-				check(await seen(video ? '[data-video="0"]' : '.slot[data-slot="0"]'), `${T}：因子一覧・${m} が開く`);
+				check(await seen(oneColumn ? (video ? '[data-video="list"]' : '.xcell [data-slot="0"]') : video ? '[data-video="0"]' : '.slot[data-slot="0"]'), `${T}：因子一覧・${m} が開く`);
 				await shot('list-' + m);
 				for (const [kind, label] of [['result', '本育成結果'], ['select', '因子選択']]) {
 					if (form === 'sp') await R(`[data-solo-open="${kind}"]`).click(); else await press('button', label);
-					const into = await seen(video ? '[data-solo-video]' : '[data-solo="0"]'), go = kind === 'select' || await seen('[data-run="solo"]');   // 因子選択は、画像を入れると自動でまとめる（始めるボタンが無い）
+					const into = await seen(video ? '[data-solo-video]' : oneColumn ? '.xcell [data-slot="0"]' : '[data-solo="0"]'), go = kind === 'select' || await seen('[data-run="solo"]');   // 因子選択は、画像を入れると自動でまとめる（始めるボタンが無い）
 					check(into && go, `${T}：${label}・${m} が開き、押す所が見える`, [into, go]);
 					await shot(kind + '-' + m);
 					if (form === 'sp') { await R('#pop .x').first().click(); await page.waitForTimeout(400); }

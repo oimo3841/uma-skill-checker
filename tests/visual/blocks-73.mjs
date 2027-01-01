@@ -24,6 +24,8 @@ export async function register73(env) {
 		// T270: 逃げは中団・後方を既定で外す。変更の前の結果と比べるので、戻した指定にする
 		R3: { umaId: 'uma-0179', cardIds: CARDS, skillFilter: { distance: 'short', style: 'nige', surface: 'dirt' }, outsideOptions: { positionIncluded: true } }
 	};
+	// T599: 指定が無いと「5種類以上」と友人1枚の指定が付く。この塊は種類の数も友人も指定しない計算を確かめる
+	Object.values(ROSTERS).forEach((r) => { r.outsideOptions = Object.assign({ friend: 0, kinds: 1 }, r.outsideOptions); });
 	// 2026-12-27（T353）: 新しいサポカ（card-0572・0573）が候補に入り R1 78→80・R2 44→47（2枚を外すと前の値のまま）
 	// 変更の前（d499a61）の結果（5枚・既定の除外・②は空・締め切り 30 秒）
 	const BEFORE = {
@@ -258,7 +260,7 @@ export async function register73(env) {
 			return out;
 		}, { R1: ROSTERS.R1, R2: ROSTERS.R2 });
 		r.forEach((x, i) => {
-			assert(x.pins.length === 3 && x.syncPartial && x.asyncPartial && x.syncHas && x.asyncHas && x.cards === 5,
+			assert(x.pins.length === 3 && x.syncPartial && x.asyncPartial && x.syncHas && x.asyncHas && x.cards === 6,   // T599: 提案は 6 − 指定の枚数
 				'ピン計算(5) ' + ['R1', 'R2'][i] + ': 締め切り 0 の途中の結果（同期・非同期）でも、除外から戻した3つのピンがすべて入る', x);
 		});
 		assert(jsErrors(sp.errors).length === 0, 'ピン計算(5) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
@@ -348,8 +350,8 @@ export async function register73(env) {
 						let ng = 0;
 						for (let t = 0; t < 20; t++) {
 							const pins = pool.slice().sort(() => rnd() - 0.5).slice(0, n);
-							C.pinFeasible(prob, 5, { pins });
-							const j = C.pinFeasible(prob, 5, { pins });
+							C.pinFeasible(prob, 6, { pins });
+							const j = C.pinFeasible(prob, 6, { pins });   // 一覧は6枚の結果（T599）
 							ms.push(j.ms);
 							if (j.result === 'timeout') timeouts++;
 							if (j.result === 'ng') ng++;
@@ -399,7 +401,7 @@ export async function register73(env) {
 		// 再計算を始めると空になる（計算中）
 		// 「再計算」のボタン（ふだんは隠れている）を JS で押して、計算を始めた直後を見る
 		const during = await sp.page.evaluate(() => { const b = document.querySelector('[data-usd-el="outside-modal"] [data-usd-act="outside-recalc"]'); if (!b) return 'no-button'; b.click(); return UmaSkillDeckCore.outside.heldProblem() === null ? 'cleared' : 'kept'; });
-		assert(before === null && r.hasProb && r.K === 5 && r.listed > 0 && r.rowsInList === r.listed, 'ピン計算(8) 小窓の計算が終わると、表示中の結果（一覧の行と同じスキル）と問題を持つ（開く前は null）', { before, r });
+		assert(before === null && r.hasProb && r.K === 6 && r.listed > 0 && r.rowsInList === r.listed, 'ピン計算(8) 小窓の計算が終わると、表示中の結果（一覧の行と同じスキル）と問題を持つ（開く前は null）', { before, r });
 		assert(r.noPins && !r.pinText, 'ピン計算(8) ピンが無いので、結果にピンの項目が無く、小窓にピンの文言も出ない', r);
 		assert(r.c1.result === 'ok' && r.c1.via === 'result', 'ピン計算(8) pinCheck は持っている結果を使う（一覧の行なら判定せず ok）', r.c1);
 		assert(during === 'cleared', 'ピン計算(8) 再計算を始めると、持っている問題は空になる（計算中）', during);
