@@ -77,7 +77,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-01p';
+				js.src = 'js/pc/boot.js?v=2027-01-01v';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -168,6 +168,7 @@
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
 	<script src="js/share-qr.js?v=2026-12-30a"></script>
 	<script src="js/share-code.js?v=2027-01-01r"></script>
+	<script src="js/share-guide.js?v=2027-01-01v"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -186,7 +187,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2027-01-01r"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-01r"></script>
+	<script src="js/update-log.js?v=2027-01-01v"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2027-01-01r"></script>
@@ -5279,6 +5280,7 @@
 			header.appendChild(downloadLink);
 			block.appendChild(header);
 			if (window.UmaShareCode) UmaShareCode.attach(block, header, downloadLink);
+			if (window.UmaShareGuide) UmaShareGuide.attach(header, downloadLink);
 
 			const img = document.createElement('img');
 			img.src = pngUrl;
