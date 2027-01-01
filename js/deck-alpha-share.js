@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_SHARE_JS_VERSION = '2026-12-30b';
+	const DECK_SHARE_JS_VERSION = '2027-01-01r';
 	const S = window.UmaShare, K = window.DeckAlpha;
 	if (!S || !S.enabled || !K) return;
 
@@ -22,7 +22,7 @@
 		back: '戻る',
 		put: 'Deck に追加',
 		mine: '出したコード',
-		remove: '消す',
+		remove: '削除',
 		reading: '読み取り中…',
 		noMark: '画像からコードを読めませんでした。コードを入力してください。',
 		notFound: 'このコードは開けません。',
@@ -34,8 +34,8 @@
 		undone: '取り消しました',
 		undoFail: '取り消せませんでした',
 		addFail: '追加できませんでした。もう一度押してください。',
-		removed: 'コードを消しました',
-		removeFail: 'コードを消せませんでした',
+		removed: 'コードを削除しました',
+		removeFail: 'コードを削除できませんでした',
 	};
 	const CSS = `
 .vp.vc .cnt.share-cnt { display: flex; align-items: center; justify-content: space-between; gap: 4px; }

@@ -33,6 +33,8 @@
 			events: events(eventRow.get(c.id), 'chain', 'card').concat(events(charaRow.get(c.charaName), 'events', 'chara')),
 		})).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 		const desc = new Map(descs.entries.map((e) => [e.skillId, e.text]));
+		const order = new Map(cards.entries.map((c, i) => [c.id, i]));   // 実装の順（大きいほど新しい）。サポカを選ぶ一覧の並べ替えに使う
+		list.forEach((c) => { c.at = order.get(c.id); });
 		return { list, byId: new Map(list.map((c) => [c.id, c])), desc, points, behind: new Set(position.entries.map((e) => e.skillId)) };
 	}
 	let loading = null, data = null;

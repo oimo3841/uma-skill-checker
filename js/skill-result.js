@@ -21,12 +21,12 @@
  */
 (function () {
 	'use strict';
-	const SKILL_RESULT_JS_VERSION = '2026-12-30a';
+	const SKILL_RESULT_JS_VERSION = '2027-01-01r';
 
 	const SR_TEXTS = {
 		'sr.lead': '本育成のスキル画面のスクショを、上から順に選んでください。1枚の画像にまとめます（OCR はしません）。',
 		'sr.btn.pick': '画像を選ぶ',
-		'sr.btn.clear': 'セットをクリア',
+		'sr.btn.clear': '画像をリセット',
 		'sr.btn.build': '1枚にまとめる',
 		'sr.btn.busy': 'まとめています…',
 		'sr.settings': '結合画像の設定',

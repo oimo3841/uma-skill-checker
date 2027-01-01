@@ -207,7 +207,7 @@
 					h('div', { class: 'whats' }, [['list', '因子一覧', 'big'], ['result', '本育成結果', 'small'], ['select', '因子選択', 'small']].map((w) =>
 						kit.button(w[1], w[2] + (what === w[0] ? ' on' : ''), () => { what = w[0]; imp.openTab(what); render(); }, { 'aria-pressed': String(what === w[0]), disabled: (b.video || soloBusy) && what !== w[0] }))),
 					h('span', { class: 'vr' }),
-					kit.seg([[false, '静止画'], [true, '動画 β']], video, setVideo)));
+					kit.seg([[false, '静止画'], [true, '動画']], video, setVideo)));
 
 				slotHost.hidden = what !== 'list';
 				slots.update();

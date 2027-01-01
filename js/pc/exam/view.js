@@ -73,7 +73,8 @@
 				const kind = r.state === 'eff' ? null : model.markKind(r.name);
 				const mark = r.state === 'eff' ? h('img', { alt: '', src: model.tierIcon(r.tier) }) : h('i', { class: 'mk k-' + (kind || '') }, kind && MARKS[kind] ? MARKS[kind][0] : '');
 				const milli = r.milli === null || r.milli === undefined ? '' : model.effText(r.milli);
-				return h('div', { title: r.name + (milli ? '　' + milli : '') }, mark, h('span', { class: r.state }, r.name), milli ? h('em', {}, milli) : null);
+				return h('div', { title: r.name + (milli ? '　' + milli : '') + (r.provisional ? '（仮の値）' : '') + (r.isNew ? '（新しく足したスキル）' : '') }, mark, h('span', { class: r.state }, r.name),
+					r.isNew ? h('b', { class: 'mk-new' }, 'NEW') : null, milli && r.provisional ? h('b', { class: 'mk-prov' }, '仮') : null, milli ? h('em', {}, milli) : null);
 			})));
 		}
 
@@ -125,12 +126,12 @@
 			return state.sets === 'AB' ? all : all.filter((k) => (state.sets === 'A' ? k < 3 : k >= 3));
 		}
 
-		function deck() {
+		function deck(e) {
 			const sets = model.deckSets();
 			if (!sets.length) return;
 			if (sets.length === 1) { model.deckSend(sets[0].set); return; }
 			shell.openPop('Deck (αテスト)に登録する', (box) => box.append(h('div', { class: 'r' }, sets.map((s) =>
-				kit.button(s.people === 3 ? imp.setLabel(s.set) : imp.labels()[s.set * 3], 'u-btn p', () => { shell.closePop(); model.deckSend(s.set); })))));
+				kit.button(s.people === 3 ? imp.setLabel(s.set) : imp.labels()[s.set * 3], 'u-btn p', () => { shell.closePop(); model.deckSend(s.set); })))), undefined, { anchor: e.currentTarget, width: 320 });
 		}
 
 		function paste() {

@@ -10,7 +10,7 @@
  * 欄の見た目と小さな画は js/skill-result.js のもの（.sr-*・makeThumbUrl）を使う（同じページで先に mount される）。文はすべて FS_TEXTS と、ページの動画の文（host.video.text） */
 (function () {
 	'use strict';
-	const FACTOR_SELECT_PANEL_JS_VERSION = '2026-12-30a';
+	const FACTOR_SELECT_PANEL_JS_VERSION = '2027-01-01r';
 
 	const FS_TEXTS = {
 		'fs.title': '因子選択',
@@ -22,7 +22,7 @@
 		'fs.howto2': '・左右の矢印で、すべての選択肢を映す。',
 		'fs.cap': 'ゲームの「因子選択」を開いてから押します。ウィンドウの一覧でウマ娘の画面を選び、選択肢ごとに一番下までスクロールして、止めてください。映像はこの PC の中だけで使います。',
 		'fs.pick': '画像を選ぶ',
-		'fs.clear': 'クリア',
+		'fs.clear': '画像をリセット',
 		'fs.settings': '結合画像の設定',
 		'fs.cols': '並べる列',
 		'fs.keep1': '1列は残してください',
@@ -30,8 +30,8 @@
 		'fs.prog.read.shot': '画像を読み込み中',
 		'fs.prog.make': '結合画像を作っています',
 		'fs.done': '因子選択の画像を作りました',
-		'fs.cleared': '因子選択の画像を消しました',
-		'fs.restored': '消した画像を戻しました',
+		'fs.cleared': '因子選択の画像をリセットしました',
+		'fs.restored': '画像を戻しました',
 		'fs.reading': 'スキルの名前を読み取っています…',
 		'fs.readfail': 'スキルの名前を読み取れなかったため、{物}は出せていません。',
 		'fs.warn.unseen': '{列} は動画に写っていません。',

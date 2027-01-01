@@ -35,7 +35,7 @@
 			V = null; box.onscroll = null;
 			const ps = C().visParents(c), rows = C().visRows(c, ps), cols = C().columns(c, ps);
 			let msg = emptyText(c, ps);
-			if (msg === null && (!cols.length || !rows.length)) msg = '条件に合う親かスキルがありません。 <button type="button" class="u-btn" data-a="reset">絞り込みを外す</button>';
+			if (msg === null && (!cols.length || !rows.length)) msg = '条件に合う親かスキルがありません。 <button type="button" class="u-btn" data-a="reset">絞り込みをリセット</button>';
 			if (msg !== null) { box.innerHTML = '<div class="u-empty">' + msg + '</div>'; return; }
 			const two = T.top.querySelector('[data-a="nb"][data-v="2"]');
 			if (two) two.removeAttribute('title');
@@ -144,7 +144,7 @@
 				if (col) { const x = cols[+col.dataset.col]; if (x.kind === 'm' && x.k) T.Win.member(x.p, x.k); else T.Win.parent(x.p); return; }
 				const a = t.closest('[data-ab]'); if (a) { const id = S[a.dataset.ab]; if (id) T.Win.parent(M.byId.get(id)); return; }
 				const so = t.closest('[data-sort]'); if (so) { S.rs = S.rs === so.dataset.sort ? 'def' : so.dataset.sort; T.render(); return; }
-				const sk = t.closest('[data-sk]'); if (sk) { T.Win.skill(rows[+sk.dataset.sk]); return; }
+				const sk = t.closest('[data-sk]'); if (sk) { T.Win.skill(rows[+sk.dataset.sk], sk); return; }
 				const gn = t.closest('[data-gene]');
 				if (gn) { const g = G[+gn.dataset.gene]; if (!g.off) T.toast(g.label + 'の遺伝子の★の数' + (six ? '（1人ずつ）' : M.gpOn ? '（親＋祖2人）' : '（親だけ）')); return; }
 				const cell = t.closest('td[data-x]');

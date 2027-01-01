@@ -75,7 +75,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-01p';
+				js.src = 'js/pc/boot.js?v=2027-01-01x';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -133,19 +133,20 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-31a"></script>
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2026-12-30a"></script>
+	<script src="js/skill-result.js?v=2027-01-01r"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」の選ぶボタンの左。special.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<!-- ②のタブ「因子選択」の中身（選択肢の札を読んで横に並べる。special.html と共有。factor-select.js は video-frames.js の関数を、使うときに参照する） -->
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
-	<script src="js/factor-select-panel.js?v=2026-12-30a"></script>
+	<script src="js/factor-select-panel.js?v=2027-01-01r"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
 	<script src="js/deck-alpha-send-ui.js?v=2027-01-01h"></script>
 	<script src="js/share-config.js?v=2026-12-29a"></script>
 	<script src="js/share-core.js?v=2026-12-29a"></script>
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
 	<script src="js/share-qr.js?v=2026-12-30a"></script>
-	<script src="js/share-code.js?v=2026-12-30c"></script>
+	<script src="js/share-code.js?v=2027-01-01r"></script>
+	<script src="js/share-guide.js?v=2027-01-01v"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -159,12 +160,12 @@
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
 	<script src="js/ocr-pool.js?v=2026-12-29a"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2027-01-01a"></script>
+	<script src="js/announce.js?v=2027-01-01r"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-01n"></script>
+	<script src="js/update-log.js?v=2027-01-01v"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2026-12-31e"></script>
+	<script src="js/ocr-page-shared.js?v=2027-01-01r"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -538,6 +539,12 @@
 		.registry-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
 		.registry-name.is-fade { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5em), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5em), transparent); }
 		.registry-eff { flex: none; white-space: nowrap; }
+		/* 「NEW」の札と、枠で囲んだ「仮」。行の高さを変えない大きさにする */
+		.registry-name:has(+ .registry-new) { flex: 0 1 auto; }
+		.registry-gap { flex: 1 0 0; }
+		.registry-new, .registry-prov { flex: none; align-self: center; font-size: 11px; line-height: 14px; font-weight: 700; color: var(--uma-text); }
+		.registry-new { margin-left: 2px; padding: 0 1px; background: var(--uma-text); color: var(--uma-surface); }
+		.registry-prov { margin-right: 1px; padding: 0 1px; border: 1px solid currentColor; font-weight: 400; }
 		.mode-btn:not(.active) { color: var(--uma-green-skill); }
 		.mode-btn:not(.active):hover { background-color: var(--uma-green-skill-soft); }
 		.copylist-btn { padding: 0.375rem 0.875rem; border-radius: var(--uma-r-tool); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all calc(.15s * var(--uma-motion)); border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
@@ -3287,21 +3294,22 @@
 			// 効率で選ぶ：効率の対象（入れている区間の行。並びのデータの順）を、区間の蹄鉄つきで並べる
 			if (targetScopeMode === 'efficiency') {
 				const snap = effSnapshot();
-				effTargets().forEach(t => rows.push({ name: t.name, state: 'eff', tier: effTierOf(t.milli, snap.bounds), milli: t.milli, group: 'skill' }));
+				effTargets().forEach(t => rows.push({ name: t.name, state: 'eff', tier: effTierOf(t.milli, snap.bounds), milli: t.milli, group: 'skill', ...effMarkById.get(t.id) }));
 				activeScenarioFactors().forEach(name => rows.push({ name: name, state: 'normal', group: 'factor' }));
 				activeAptitudeGenes().forEach(name => rows.push({ name: name, state: 'normal', group: 'gene' }));
 				return registrySortRows(rows);
 			}
+			const marksOfName = name => effMarkById.get(String(examSkillId(name)));
 			const curated = (targetScopeMode === 'curated');
 			EXAM_SKILL_NAMES.forEach(name => {
 				if (curated && CURATED_EXCLUDED_ID_SET.has(examSkillId(name))) {
-					rows.push({ name: name, state: 'scopeRemoved', milli: effOfSkillName(name), group: 'skill' });
+					rows.push({ name: name, state: 'scopeRemoved', milli: effOfSkillName(name), group: 'skill', ...marksOfName(name) });
 					return;
 				}
-				rows.push({ name: name, state: 'normal', milli: effOfSkillName(name), group: 'skill' });
+				rows.push({ name: name, state: 'normal', milli: effOfSkillName(name), group: 'skill', ...marksOfName(name) });
 			});
 			if (targetScopeMode === 'expanded') {
-				EXPANDED_EXTRA_SKILL_NAMES.forEach(name => rows.push({ name: name, state: 'scopeAdded', milli: effOfSkillName(name), group: 'skill' }));
+				EXPANDED_EXTRA_SKILL_NAMES.forEach(name => rows.push({ name: name, state: 'scopeAdded', milli: effOfSkillName(name), group: 'skill', ...marksOfName(name) }));
 				// 足した5種も因子画面の順の位置に入れる（スキル名のコピーの並びを、判定結果の表・★の数のコピーとそろえる）
 				rows.splice(0, rows.length, ...registryDisplayOrder(rows));
 			}
@@ -3391,9 +3399,12 @@
 				const milli = (row.milli === null || row.milli === undefined) ? null : row.milli;
 				// 行の title は全文（名前＋効率。広げる／絞るの行は、その説明を括弧で添える）。名前の全文は DOM にも残る（フェードは見た目だけ）
 				const full = skill + (milli === null ? '' : '　' + effFormat(milli));
-				const title = ' title="' + escapeHtml(full + (note ? '（' + note + '）' : '')) + '"';
-				return '<div class="registry-row flex items-center gap-1.5 py-0.5"' + title + '><span class="w-3.5 text-center shrink-0">' + mark + '</span>'
-					+ '<span class="registry-box"><span class="registry-name"><span' + nameClass + '>' + escapeHtml(skill) + '</span></span>' + (milli === null ? '' : '　<span class="registry-eff">' + effFormat(milli) + '</span>') + '</span></div>';
+				const title = ' title="' + escapeHtml(full + (note ? '（' + note + '）' : '') + (row.provisional ? '（仮の値）' : '') + (row.isNew ? '（新しく足したスキル）' : '')) + '"';
+				// 印があるときは、名前の枠を名前の幅にして NEW を名前のすぐ後ろに置き、空いた分は registry-gap が取る
+				const isNew = row.isNew ? '<b class="registry-new">NEW</b><span class="registry-gap"></span>' : '';
+				const prov = row.provisional ? '<b class="registry-prov">仮</b>' : '';
+				return '<div class="registry-row flex items-center gap-1.5 py-0.5"' + title + (row.provisional ? ' data-provisional="' + escapeHtml(skill) + '"' : '') + '><span class="w-3.5 text-center shrink-0">' + mark + '</span>'
+					+ '<span class="registry-box"><span class="registry-name"><span' + nameClass + '>' + escapeHtml(skill) + '</span></span>' + isNew + (milli === null ? '' : '　' + prov + '<span class="registry-eff">' + effFormat(milli) + '</span>') + '</span></div>';
 			}).join('');
 			updateRegistryFades();
 		}
@@ -3412,6 +3423,11 @@
 			if (window.ResizeObserver) new ResizeObserver(() => { if (box.clientWidth !== lastW) { lastW = box.clientWidth; updateRegistryFades(); } }).observe(box);
 			const det = box.closest('details');
 			if (det) det.addEventListener('toggle', () => { if (det.open) updateRegistryFades(); });
+			// 指で操作する端末では行の title が読めないので、「仮」の行は押すと知らせる
+			box.addEventListener('click', e => {
+				const row = e.target.closest('[data-provisional]');
+				if (row && window.matchMedia('(hover: none)').matches) showToast(row.dataset.provisional + 'の効率は仮の値です', 'warn');
+			});
 			if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateRegistryFades);
 		});
 
@@ -5512,7 +5528,7 @@
 		const EXAM_DATA_JSON_VERSIONS = {
 			'data/melop-sheet-rows.json': '2027-01-01a',
 			// 「効率で選ぶ（βテスト）」と結合画像の効率の合計が読む
-			'data/skill-efficiency.json': '2027-01-01a',
+			'data/skill-efficiency.json': '2027-01-01b',
 			// Deck (αテスト) へ送るときの緑因子の名前（固有スキルの名前）
 			'data/training-umamusume.json': '2027-01-01d',
 			// 並びでの拾い直し（pickRowsByGameOrderExam）に使うゲーム内の並び
@@ -6283,11 +6299,27 @@
 					const v = EXAM_DATA_JSON_VERSIONS[EFF_DATA_PATH];
 					const res = await fetch(EFF_DATA_PATH + (v ? '?v=' + encodeURIComponent(v) : ''));
 					if (!res.ok) throw new Error('HTTP ' + res.status);
-					return res.json();
+					const json = await res.json();
+					effMarkById = buildEffMarks(json);
+					return json;
 				})();
 				effJsonPromise.catch(() => { effJsonPromise = null; });
 			}
 			return effJsonPromise;
+		}
+
+		/* 一覧の名前に付ける印。どれに付けるかはデータの行が持つ：
+		   NEW＝added（足した日）がいちばん新しい行／仮＝provisional が true の行（まだ確かめていない値）。 */
+		let effMarkById = new Map();   // 独自ID → { isNew, provisional }
+		function buildEffMarks(json) {
+			const entries = (json && json.entries) || [];
+			const latest = entries.reduce((a, e) => (typeof e.added === 'string' && e.added > a ? e.added : a), '');
+			const m = new Map();
+			entries.forEach(e => {
+				const isNew = latest !== '' && e.added === latest, provisional = e.provisional === true;
+				if (isNew || provisional) m.set(String(e.skillId), { isNew: isNew, provisional: provisional });
+			});
+			return m;
 		}
 
 		/* 一覧とコピーに出す効率。独自ID（examSkillId）で引く。値が無い行（シナリオ因子・遺伝子・継承固有・
@@ -9291,6 +9323,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
 			header.appendChild(downloadLink);
 			block.appendChild(header);
 			if (window.UmaShareCode) UmaShareCode.attach(block, header, downloadLink, canvas);
+			if (window.UmaShareGuide) UmaShareGuide.attach(header, downloadLink);
 
 			const img = document.createElement('img');
 			img.src = pngUrl;

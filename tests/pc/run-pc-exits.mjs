@@ -247,7 +247,7 @@ try {
 	check(same(af.pins, [true, true]), '因子周回の順位：ピンが残るかを聞ける', af.pins);
 
 	// 左の帯の、ページだけのボタン（rail）
-	await page.evaluate(() => { const S = UmaPc.shells.pc; window.__hit = []; window.__rail = (o) => S.rail([{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', onClick: () => __hit.push('still') }, Object.assign({ id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む（βテスト）', onClick: () => __hit.push('video') }, o)]); });
+	await page.evaluate(() => { const S = UmaPc.shells.pc; window.__hit = []; window.__rail = (o) => S.rail([{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', onClick: () => __hit.push('still') }, Object.assign({ id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む', onClick: () => __hit.push('video') }, o)]); });
 	const railNow = () => page.evaluate(() => { const S = UmaPc.shells.pc, q = (s) => S.root.querySelector(s), r = (e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }; return { hidden: q('#rail').hidden, btn: [...S.root.querySelectorAll('#rail button')].map(r), hr: q('#rail hr') && r(q('#rail hr')), deck: r(q('.u-rail a:nth-of-type(3)')), news: r(q('[data-pc=news]')) }; });
 	const own = await page.evaluate(() => { const S = UmaPc.shells.pc, ids = [...S.root.querySelectorAll('#rail button')].map((b) => b.dataset.id); S.rail([]); return ids; });
 	check(same(own, ['still', 'video']), '左の帯：UmaStar は「静止画」「動画」を足している', own);
@@ -262,7 +262,7 @@ try {
 	check(same(await page.evaluate(() => __hit), ['still', 'still', 'video']), '左の帯：押す・Enter・Tab で次へ移って Space で動く', await page.evaluate(() => __hit));
 	await page.evaluate(() => __rail({ on: true }));
 	const r2 = await page.evaluate(() => { const S = UmaPc.shells.pc; return [S.root.querySelectorAll('#rail button').length, S.root.querySelectorAll('#rail hr').length, S.root.activeElement.dataset.id, S.root.activeElement.getAttribute('aria-pressed'), S.root.activeElement.getAttribute('aria-label')]; });
-	check(same(r2, [2, 1, 'video', 'true', '動画を取り込む（βテスト）']), '左の帯：もう一度呼ぶと入れ替わり、キーボードの位置が残る', r2);
+	check(same(r2, [2, 1, 'video', 'true', '動画を取り込む']), '左の帯：もう一度呼ぶと入れ替わり、キーボードの位置が残る', r2);
 	await page.evaluate(() => { __hit.length = 0; __rail({ disabled: true }); });
 	await railBtn('video').click({ force: true });
 	check((await page.evaluate(() => __hit.length)) === 0, '左の帯：disabled は押しても動かない');

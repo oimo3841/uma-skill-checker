@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01p';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01x';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -3114,18 +3114,24 @@
 			+ (alt ? '' : ' aria-hidden="true"') + ' width="20" height="20" decoding="async" draggable="false" />';
 	}
 	/**
-	 * 育成ウマ娘の絵（生成りの白の地＋枠＋横顔の影絵）。独自に描いた形で、公式の画像ではない。向きは由来の馬の性別（牡＝右・牝＝左）。
-	 * 影絵の色はキャラごと。1行は「名前,向き,明るい画面の色,暗い画面の色」。表に無いキャラと、選ぶ前は、右向きの灰色になる。
+	 * 育成ウマ娘の絵（生成りの白の地＋枠＋横顔の影絵）。独自に描いた形で、公式の画像ではない。全員右向きで、輪は耳飾りのある側の耳に付ける（右耳＝手前の耳・左耳＝奥の耳）。
+	 * 影絵の色はキャラごと。1行は「名前,耳飾りの側（right・left・both）,明るい画面の色,暗い画面の色」。表に無いキャラと、選ぶ前は、右耳の灰色になる。
 	 * 明るい・暗いの色は両方とも SVG に持たせ、どちらを使うかは CSS が決める（今の画面は js/uma-skill-deck-styles.js、新しい画面は css/pc/parts.css の .uma-ico）。
 	 * 切り替えても描き直さなくてよく、同じ絵は1回だけ組み立てて使い回せる
 	 */
 	const UMA_ICON_SHAPES = {
 		large: { gap: 2.4, fit: 'translate(2 3.200) translate(32 32) scale(.84) translate(-32 -32)', ringAt: 'translate(42.7 5.5) rotate(20)',
 			ring: 'M-7.1 -2.3Q0 0.9 7.1 -2.3L7.1 2.3Q0 5.5 -7.1 2.3Z',
-			body: 'M31 13.500L31.500 13.500C36 9 40.500 2 43-6.500C48.500 1 50 11 46 18.200C51 16.500 56.800 12.800 61.500 7.500C62.300 14.500 59.500 20.500 54 24.500L56.200 34.400Q56.600 36.200 56.300 37.800C55.700 41 54.800 43.900 53.200 46.200L52.900 40.200C51.800 42 50.200 43.300 48.200 44.100L50.400 48L42.800 58L33.600 53.700C31.900 52 30.800 50 30 47C28 53 24 59 16 63.500C17.500 59.500 17.500 56.500 16.500 53.500C12 59 5 62-3 62C4 57 7.500 51 9 44C5 44-1 40.500-4 33.500C1 35.500 6 34.500 9.500 30.500C12.500 19 20.500 13 31 13.500Z' },
+			farRingAt: 'translate(57 14.500) rotate(44)', farGap: 2,
+			farRing: 'M-5.6 -1.7Q0 -0.1 5.6 -1.7L5.6 1.7Q0 3.3 -5.6 1.7Z',
+			near: 'M31 13.500L31.500 13.500C36 9 40.500 2 43-6.500C48.500 1 50 11 46 18.200',
+			rest: 'C51 16.500 56.800 12.800 61.500 7.500C62.300 14.500 59.500 20.500 54 24.500L56.200 34.400Q56.600 36.200 56.300 37.800C55.700 41 54.800 43.900 53.200 46.200L52.900 40.200C51.800 42 50.200 43.300 48.200 44.100L50.400 48L42.800 58L33.600 53.700C31.900 52 30.800 50 30 47C28 53 24 59 16 63.500C17.500 59.500 17.500 56.500 16.500 53.500C12 59 5 62-3 62C4 57 7.500 51 9 44C5 44-1 40.500-4 33.500C1 35.500 6 34.500 9.500 30.500C12.500 19 20.500 13 31 13.500Z' },
 		small: { gap: 5.4, fit: 'translate(2 3.800) translate(32 32) scale(.8) translate(-32 -32)', ringAt: 'translate(42 3.5) rotate(16)',
 			ring: 'M-8 -2.5Q0 -0.5 8 -2.5L8 2.5Q0 4.5 -8 2.5Z',
-			body: 'M31 13.500L30 13.700C34.500 8 38-1 41-10.500C48.500-2 51 9 46.200 18.500C51 17 57 13 61.500 7C62.500 14.500 59.500 20.500 54 24.500L56.200 34.400Q56.600 36.200 56.300 37.800C55.700 41 54.800 43.900 53.200 46.200L52.900 40.200C51.800 42 50.200 43.300 48.200 44.100L50.400 48L42.800 58L33.600 53.700C31.900 52 30.800 50 30 47C28 53 24 59 16 63.500C17.500 59.500 17.500 56.500 16.500 53.500C12 59 5 62-3 62C4 57 7.500 51 9 44C5 44-1 40.500-4 33.500C1 35.500 6 34.500 9.500 30.500C12.500 19 20.500 13 31 13.500Z' }
+			farRingAt: 'translate(57 14.300) rotate(44)', farGap: 4,
+			farRing: 'M-6 -2Q0 -1 6 -2L6 2Q0 3 -6 2Z',
+			near: 'M31 13.500L30 13.700C34.500 8 38-1 41-10.500C48.500-2 51 9 46.200 18.500',
+			rest: 'C51 17 57 13 61.500 7C62.500 14.500 59.500 20.500 54 24.500L56.200 34.400Q56.600 36.200 56.300 37.800C55.700 41 54.800 43.900 53.200 46.200L52.900 40.200C51.800 42 50.200 43.300 48.200 44.100L50.400 48L42.800 58L33.600 53.700C31.900 52 30.800 50 30 47C28 53 24 59 16 63.500C17.500 59.500 17.500 56.500 16.500 53.500C12 59 5 62-3 62C4 57 7.500 51 9 44C5 44-1 40.500-4 33.500C1 35.500 6 34.500 9.500 30.500C12.500 19 20.500 13 31 13.500Z' }
 	};
 	const UMA_ICON_CHARS = new Map(`
 スペシャルウィーク,right,d160b3,ee6dcb
@@ -3149,7 +3155,7 @@
 アグネスデジタル,right,d16d81,f37f96
 セイウンスカイ,right,4b9b61,65d283
 タマモクロス,right,3290d6,3290d6
-ファインモーション,left,1e9f56,20a95c
+ファインモーション,both,1e9f56,20a95c
 ビワハヤヒデ,right,b03d81,b84087
 マヤノトップガン,right,d86e31,f57d38
 マンハッタンカフェ,right,494541,746e68
@@ -3175,7 +3181,7 @@
 スーパークリーク,right,538dd1,5693da
 スマートファルコン,right,ee5476,f8587b
 ゼンノロブロイ,right,5f9b26,5f9b26
-トーセンジョーダン,right,1f9b92,25b8ae
+トーセンジョーダン,both,1f9b92,25b8ae
 ナカヤマフェスタ,right,c0453f,c0453f
 ナリタタイシン,right,ca67b5,e575ce
 ニシノフラワー,left,cb63b7,e26ecb
@@ -3183,7 +3189,7 @@
 バンブーメモリー,right,366965,407b76
 ビコーペガサス,right,e7396f,e7396f
 マーベラスサンデー,right,ca46b0,ca46b0
-マチカネフクキタル,right,3d89e9,3d89e9
+マチカネフクキタル,both,3d89e9,3d89e9
 ミスターシービー,right,579837,6fc346
 メイショウドトウ,right,46449b,6866b8
 メジロドーベル,left,169b88,19b49e
@@ -3230,7 +3236,7 @@
 サウンズオブアース,right,ca4640,ca4640
 ロイスアンドロイス,right,bd7e1c,e69a22
 カツラギエース,right,648db3,7db0e0
-ネオユニヴァース,right,4691b3,5abae6
+ネオユニヴァース,both,4691b3,5abae6
 ヒシミラクル,right,4a71b2,4a71b2
 タップダンスシチー,right,d44853,d44853
 ドゥラメンテ,right,bf3344,c9394b
@@ -3274,11 +3280,13 @@
 		if (umaIconMemo.has(key)) return umaIconMemo.get(key);
 		const c = UMA_ICON_CHARS.get(name) || UMA_ICON_NONE, S = size <= 28 ? UMA_ICON_SHAPES.small : UMA_ICON_SHAPES.large;
 		const w = size >= 28 ? 1.5 : 1, u = 64 / size, n = (v) => +v.toFixed(3), r = size * 0.08 + (w - 1) * 0.75, k = (size - 2 * w) / (size - 2);
+		const ring = (at, d, gap) => '<path class="ico-gap" transform="' + at + '" d="' + d + '" stroke-width="' + gap + '" stroke-linejoin="round" paint-order="stroke"/>';
 		const svg = '<svg class="uma-ico' + (cls ? ' ' + cls : '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 64 64" ' + (attrs || 'aria-hidden="true"')
-			+ ' style="--ico-light:#' + c[1] + ';--ico-dark:#' + c[2] + (c[0] === 'left' ? ';transform:scaleX(-1)' : '') + '">'
+			+ ' style="--ico-light:#' + c[1] + ';--ico-dark:#' + c[2] + '">'
 			+ '<rect class="ico-bg" x="' + n(w * u / 2) + '" y="' + n(w * u / 2) + '" width="' + n(64 - w * u) + '" height="' + n(64 - w * u) + '" rx="' + n((r - w / 2) * u) + '" stroke-width="' + n(w * u) + '"/>'
-			+ '<g transform="translate(32 32) scale(' + n(k) + ') translate(-32 -32)"><g transform="' + S.fit + '"><path d="' + S.body + '"/>'
-			+ '<path class="ico-gap" transform="' + S.ringAt + '" d="' + S.ring + '" stroke-width="' + S.gap + '" stroke-linejoin="round" paint-order="stroke"/></g></g></svg>';
+			+ '<g transform="translate(32 32) scale(' + n(k) + ') translate(-32 -32)"><g transform="' + S.fit + '"><path d="' + S.near + S.rest + '"/>'
+			+ (c[0] === 'right' ? '' : ring(S.farRingAt, S.farRing, S.farGap) + '<path d="' + S.near + 'Z"/>')
+			+ (c[0] === 'left' ? '' : ring(S.ringAt, S.ring, S.gap)) + '</g></g></svg>';
 		umaIconMemo.set(key, svg);
 		return svg;
 	}
@@ -5061,6 +5069,33 @@
 	}
 
 	/**
+	 * 選ぶ一覧の「有効スキルのPt合計」。候補だけを持つ編成の①の合計（今のレース・脚質と「取得しない」で数える。まだ選んでいないイベントの選択肢は数えない）。
+	 * 元データが読めていなければ null
+	 */
+	function candidatePtOf(r, isUma, id) {
+		const one = snapshot(r);
+		one.umaId = isUma ? id : '';
+		one.cardIds = isUma ? [] : [id];
+		const s = rosterPtSummaryOf(one);
+		return s ? s.total : null;
+	}
+	/** 選ぶ一覧の並べ替え（この端末で覚える）。key は 'pt'（有効スキルのPt合計）か 'plan'（因子周回のスキルの数） */
+	const PICK_SORT_KEY = 'uma-pick-sort:';
+	const pickSortMemo = {};
+	function pickSortOf(key) {
+		if (pickSortMemo[key] === undefined) {
+			try { pickSortMemo[key] = global.localStorage.getItem(PICK_SORT_KEY + key) === '1'; } catch (e) { pickSortMemo[key] = false; }
+		}
+		return pickSortMemo[key];
+	}
+	function setPickSort(key, on) {
+		pickSortMemo[key] = !!on;
+		try { global.localStorage.setItem(PICK_SORT_KEY + key, on ? '1' : '0'); } catch (e) { /* 覚えられないときは、開いている間だけ */ }
+	}
+	/** ②の部品が登録する、「この本育成編成なら合計はいくつか」の受け口（special だけ。①の選ぶ一覧の差分に使う） */
+	let setTotalSource = null;
+
+	/**
 	 * 編成パネル（①）が計算した「本育成のぶん」を、スキルセットのパネル（②。special だけ）へ渡す内部の受け渡し。
 	 * 編成パネルは作るときに自分を登録し（rosterPtSource.getInputs() は呼ぶたびに現在の値を返す）、描き直すたびに
 	 * emitRosterPtChange() で知らせる。スキルセットのパネルはそれを受けて必要Ptを描き直す。
@@ -6142,6 +6177,8 @@
 		if (typeof entry.scope !== 'string' || !entry.scope) missing.push('scope');
 		if (missing.length > 0) throw new TypeError('pushUndo: エントリに ' + missing.join(' / ') + ' がありません');
 		const baseline = typeof entry.baseline === 'string' ? entry.baseline : entry.probe();
+		// groupUndo の中で積むものは、1件にまとめるので、ここでは積まず知らせも出さない
+		if (undoGroup) { undoGroup.push({ apply: entry.apply, probe: entry.probe, baseline: baseline, scope: entry.scope }); return; }
 		const stack = undoStackFor(entry.scope);
 		stack.push({
 			apply: entry.apply, probe: entry.probe, baseline: baseline,
@@ -6152,6 +6189,25 @@
 		// entry.notice … ②への追加の知らせ（消えない・×つき）で出す文。無ければ doneLabel をトーストで出す
 		if (typeof entry.notice === 'string' && entry.notice) showAddNotice(entry.notice); else if (!entry.quiet) toast(entry.doneLabel);
 		notifyUndoChanged();
+	}
+
+	let undoGroup = null;
+	/**
+	 * run() の中で積むいくつもの操作を、「元に戻す」1回で戻る1件にする。戻すのは積んだ順の逆。
+	 * 前提: 各操作の probe は、ほかの操作が書き換える項目を見ない（混ぜると、戻せても「戻っていない」になる）。
+	 */
+	function groupUndo(doneLabel, undoneLabel, run) {
+		const list = [];
+		undoGroup = list;
+		try { run(); } finally { undoGroup = null; }
+		if (!list.length) return false;
+		pushUndo({
+			scope: list[0].scope, doneLabel: doneLabel, undoneLabel: undoneLabel,
+			baseline: list.map(e => e.baseline).join('\n'),
+			probe: () => list.map(e => e.probe()).join('\n'),
+			apply: () => list.slice().reverse().every(e => e.apply() === true)
+		});
+		return true;
 	}
 
 	function performUndo() {
@@ -6463,7 +6519,7 @@
 						'<textarea class="usd-input uma-input" rows="5" style="font-family:var(--uma-font-mono);resize:vertical;" data-usd-el="paste-input" placeholder="1行に1つずつスキル名を貼り付けるか、スプレッドシートの1列をそのまま貼り付け"></textarea>' +
 						'<div class="flex flex-wrap gap-2 mt-2">' +
 							'<button type="button" class="uma-btn uma-btn--primary" data-usd-act="paste-run">貼り付けたテキストを照合</button>' +
-							'<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="paste-clear">クリア</button>' +
+							'<button type="button" class="uma-btn uma-btn--secondary" data-usd-act="paste-clear">リセット</button>' +
 						'</div>' +
 						'</div>' +
 						'<div data-usd-el="paste-report" class="mt-3"></div>' +
@@ -7003,7 +7059,7 @@
 						.concat(a.targetDistance && targetOk ? [target.distance + 'm'] : []).join('・')) +
 				'</button>'
 			).join('') +
-			'<button type="button" class="usd-link-btn" data-usd-act="filter-clear-all">すべて解除</button>';
+			'<button type="button" class="usd-link-btn" data-usd-act="filter-clear-all">条件をリセット</button>';
 	}
 
 	/* モーダルを開き直したときに、選択肢パネルの見た目を `pickerFilters` と揃え直す。
@@ -11157,7 +11213,7 @@
 				.filter(e => kind !== 'card' || (ext ? OUTSIDE_PICK_CARD_RARITIES.indexOf(e.rarity) !== -1 : e.rarity === ROSTER_PICK_CARD_RARITY))
 				.filter(e => !type || cardTypeOf(e) === type)
 				.filter(e => !query || normalizeSkillText(formatEntryLabel(e)).indexOf(query) !== -1)
-				.map(e => ({ id: e.id, label: formatEntryLabel(e), used: used.indexOf(e.id) !== -1,
+				.map(e => ({ id: e.id, label: formatEntryLabel(e), title: e.title || '', used: used.indexOf(e.id) !== -1,
 					// ②のカードのパネルから開いたとき（ext.members）は、グループのカードのメンバー全員で重なりを見る（①と同じ）
 					sameChara: !!ext && used.indexOf(e.id) === -1 && (ext.members ? outsideCharasOfCard(e).some(n => ext.charas.indexOf(n) !== -1) : ext.charas.indexOf(e.charaName) !== -1),
 					typeOrder: kind === 'card' ? cardTypeOrderOf(e) : null, rarity: kind === 'card' ? e.rarity : '',
@@ -11233,8 +11289,16 @@
 		function renderHits() {
 			const box = modalHost ? q(modalHost, 'hits') : null;
 			if (!box || !picking) return;
-			const hits = searchEntries(picking.kind, pickQuery, picking.kind === 'card' ? pickType : '');
+			let hits = searchEntries(picking.kind, pickQuery, picking.kind === 'card' ? pickType : '');
+			pickDiffJob++;
 			if (hits.length === 0) { box.innerHTML = '<p class="usd-roster-note">見つかりません。</p>'; return; }
+			// UmaStar の①の小窓だけ、候補ごとの数字（上＝その候補の合計、下＝入れ替えたときの差分か理由）と並べ替えを出す
+			const numbered = setBased && !picking.external && !!setTotalSource;
+			const sorted = numbered && pickSortOf('pt');
+			if (sorted) {
+				const of = new Map(hits.map(h => [h.id, pickSumOf(h.id)]));
+				hits = hits.slice().sort((a, b) => (of.get(b.id) === null ? -1 : of.get(b.id)) - (of.get(a.id) === null ? -1 : of.get(a.id)));
+			}
 			const shown = hits.slice(0, PICK_LIST_LIMIT);
 			const plain = picking.kind !== 'card';
 			// カードの候補は、面を無彩色にして、左に種別アイコン・右にレアリティバッジ（色が出るのはこの2つだけ）
@@ -11242,21 +11306,73 @@
 			const rarityPlace = picking && picking.external ? '' : CARD_PLACE_ROSTER;   // ②のオススメサポの残りの枠から開いたときは SSR・SR の両方
 			const tail = (h) => cardRarityIconHtml(h.rarity, rarityPlace);
 			const typeAttr = (h) => (h.typeOrder === null || h.typeOrder === undefined) ? '' : ' data-type-order="' + h.typeOrder + '"';
+			const nameText = (h) => numbered && h.title
+				? '<small class="usd-pick-title">[' + esc(h.title) + ']</small><span class="usd-pick-name">' + esc(h.label.replace('[' + h.title + ']', '')) + '</span>'
+				: esc(h.label);
 			const label = (h) => h.soon
-				? '<span class="usd-name-hit-label usd-name-hit-label--soon"><span class="usd-name-hit-name">' + esc(h.label) + '</span><span class="usd-name-soon">' + esc(h.soon) + '</span></span>'
-				: '<span class="usd-name-hit-label">' + esc(h.label) + '</span>';
-			box.innerHTML = '<div class="usd-name-list">' + shown.map((h, i) => (h.used || h.sameChara)
+				? '<span class="usd-name-hit-label usd-name-hit-label--soon"><span class="usd-name-hit-name">' + nameText(h) + '</span><span class="usd-name-soon">' + esc(h.soon) + '</span></span>'
+				: '<span class="usd-name-hit-label">' + nameText(h) + '</span>';
+			const inRoster = (h) => picking.kind === 'uma' ? roster.umaId === h.id : roster.cardIds.indexOf(h.id) !== -1;
+			const nums = (h) => {
+				const sum = pickSumOf(h.id);
+				const why = inRoster(h) ? '編成中' : pickWhyOf(h.id);
+				return '<span class="usd-pick-num" data-pick-id="' + esc(h.id) + '"><b>' + (sum === null ? '' : formatPtNumber(sum)) + '</b>'
+					+ (why ? '<small>' + why + '</small>' : '<small data-pick-diff></small><i aria-hidden="true"></i>') + '</span>';
+			};
+			const sortBar = numbered ? '<div class="usd-pick-bar"><button type="button" class="usd-pick-sort" data-usd-act="pick-sort" aria-pressed="' + (sorted ? 'true' : 'false') + '">有効スキルのPt合計<span aria-hidden="true">' + (sorted ? '▼' : '⇅') + '</span></button></div>' : '';
+			box.innerHTML = sortBar + '<div class="usd-name-list' + (numbered ? ' usd-name-list--num' : '') + '">' + shown.map((h, i) => (numbered && h.used)
+				? '<span class="usd-name-hit usd-name-hit--added' + (plain ? '' : ' usd-name-hit--card') + '"' + (plain ? '' : typeAttr(h)) + '>' + (plain ? '' : lead(h))
+					+ label(h) + nums(h) + '</span>'
+				: (h.used || h.sameChara)
 				? '<span class="usd-name-hit usd-name-hit--added' + (plain ? '' : ' usd-name-hit--card') + '"' + (plain ? '' : typeAttr(h)) + '>' + (plain ? '' : lead(h))
 					+ '<span class="usd-name-hit-main">' + label(h) + '<span class="usd-name-added">' + (h.used ? 'この編成に入っています' : '同じキャラクターが入っています') + '</span></span>' + (plain ? '' : tail(h)) + '</span>'
 				: '<button type="button" class="usd-name-hit'
 					+ (plain ? ' usd-name-hit--plain' + (i % 2 === 1 ? ' usd-name-hit--row-alt' : '') : ' usd-name-hit--card') + '"'
 					+ ' data-usd-act="take" data-entry-id="' + esc(h.id) + '"' + (plain ? '' : typeAttr(h)) + '>' + (plain ? '' : lead(h))
-					+ label(h) + (plain ? '' : tail(h)) + '</button>'
+					+ label(h) + (numbered ? nums(h) : (plain ? '' : tail(h))) + '</button>'
 			).join('') + '</div>'
 				+ (hits.length > shown.length
 					? '<p class="usd-roster-note">全' + hits.length + '件のうち ' + shown.length + '件を出しています。名前を入れると絞り込めます。</p>'
 					: '<p class="usd-roster-note">' + hits.length + '件</p>');
 			fitSoonNames(box);
+			if (numbered) fillPickDiffs(box);
+		}
+
+		let pickSums = { key: '', map: new Map() };
+		function pickSumOf(id) {
+			const key = JSON.stringify(roster) + skillPtDataStatus();
+			if (pickSums.key !== key) pickSums = { key: key, map: new Map() };
+			if (!pickSums.map.has(id)) pickSums.map.set(id, candidatePtOf(roster, picking.kind === 'uma', id));
+			return pickSums.map.get(id);
+		}
+		/** 入れられない理由（短い文）。入れられるなら '' */
+		function pickWhyOf(id) {
+			if (picking.kind === 'uma') return roster.cardIds.some(c => c && umaSharedCharasOf(id, findCard(c)).length) ? '同じキャラ' : '';
+			const mine = charactersOfCard(findCard(id));
+			if (roster.cardIds.some((c, i) => i !== picking.index && c && charactersOfCard(findCard(c)).some(n => mine.indexOf(n) !== -1))) return '同じキャラ';
+			return roster.umaId && umaSharedCharasOf(roster.umaId, findCard(id)).length ? '育成ウマ娘と同じ' : '';
+		}
+		let pickDiffJob = 0;
+		/** 下の段の差分は、少しずつ計算して入れる（打つたびに描き直すので、途中のものは捨てる） */
+		function fillPickDiffs(box) {
+			const job = pickDiffJob, now = setTotalSource(snapshot(roster));
+			const todo = Array.from(box.querySelectorAll('[data-pick-diff]'));
+			const step = () => {
+				if (job !== pickDiffJob || !picking) return;
+				const t0 = performance.now();
+				while (todo.length && performance.now() - t0 < 24) {
+					const el = todo.shift(), id = el.parentElement.getAttribute('data-pick-id'), one = snapshot(roster);
+					if (picking.kind === 'uma') one.umaId = id;
+					else one.cardIds[picking.index] = id;
+					const total = now === null ? null : setTotalSource(one);
+					if (total === null) continue;
+					const d = total - now;
+					el.textContent = '（' + (d > 0 ? '＋' + formatPtNumber(d) : d < 0 ? '−' + formatPtNumber(-d) : '±0');
+					el.nextElementSibling.textContent = '）';
+				}
+				if (todo.length) setTimeout(step, 0);
+			};
+			setTimeout(step, 0);
 		}
 
 		// 印のある行は、名前と印を1行に収める（名前の字を 10px まで小さくする。それでも入らない幅では折り返して、名前は欠かさない）
@@ -11763,8 +11879,8 @@
 		function askReset() {
 			const isDelete = !!selectedId;
 			openConfirmModal({
-				ariaLabel: '編成のリセット',
-				text: isDelete ? '編成をリセットしますか？ この編成は削除され、タブが1つ減ります。' : '編成をリセットしますか？',
+				ariaLabel: isDelete ? '編成の削除' : '編成のリセット',
+				text: isDelete ? '編成を削除しますか？' : '編成をリセットしますか？',
 				onOk: () => runReset(isDelete)
 			});
 		}
@@ -11880,6 +11996,7 @@
 				loadSelected(id);
 			}
 			else if (act === 'type') { pickType = btn.getAttribute('data-value') || ''; render(); renderHits(); }
+			else if (act === 'pick-sort') { setPickSort('pt', !pickSortOf('pt')); renderHits(); const again = modalHost ? modalHost.querySelector('[data-usd-act="pick-sort"]') : null; if (again) again.focus({ preventScroll: true }); }
 			else if (act === 'clear-uma') { roster.umaId = ''; persistNow(); render(); }
 			else if (act === 'clear-card') { changeCards(() => { roster.cardIds[Number(btn.getAttribute('data-index'))] = null; }); persistNow(); render(); }
 			else if (act === 'take') {
@@ -11950,7 +12067,7 @@
 				if (x === 0) { toast('戻すスキルはありません'); return; }
 				clearOffSkills();
 			}, x === 0);
-			add('usd-reset-danger', 'roster-reset-all', '中身をすべて消す', runRosterResetContent);
+			add('usd-reset-danger', 'roster-reset-all', '本育成をリセット', runRosterResetContent);
 			add('uma-btn--ghost', 'roster-reset-cancel', 'やめる', () => {});
 			body.appendChild(col);
 		}
@@ -11961,8 +12078,8 @@
 			const prev = pickKeys(roster);
 			pushUndo({
 				scope: 'list',
-				doneLabel: '本育成編成の中身を消しました',
-				undoneLabel: '消した本育成編成を戻しました',
+				doneLabel: '本育成をリセットしました',
+				undoneLabel: '本育成のリセットを取り消しました',
 				// 見るのは「消す対象の項目」だけ（別の編成を開いているときは空＝戻せない扱い）
 				probe: () => roster.rosterId === rid ? probeOf(pickKeys(roster)) : '',
 				apply: () => {
@@ -13525,7 +13642,7 @@
 			const askReset = () => { closeSkillInfo(); askResetTab(); };
 			if (!curId) {
 				if (!editing) {
-					row.appendChild(mk('usd-setlist-clear', '空にする', 'set-clear', askReset));
+					row.appendChild(mk('usd-setlist-clear', 'リセット', 'set-clear', askReset));
 					row.appendChild(mk('uma-btn uma-btn--primary', '名前を付けてセットを保存', 'set-save-open', () => openSetListEdit('save')));
 				}
 			} else {
@@ -13775,9 +13892,9 @@
 		 * 相手の編成があるセットは、その編成の本育成（①の「X Pt/N種」と同じ値）。無いセットは、編成の Pt を 0 として数える。
 		 * 出せない画面（Deck 単体ページ・編成パネルが無い画面）は null。元データが使えないときは { inp }（r は無い）。
 		 */
-		function factorPtState(target) {
+		function factorPtState(target, over) {
 			if (!grouped || !rosterPtSource) return null;
-			const linkedRoster = linkedRosterOf(target);
+			const linkedRoster = over || linkedRosterOf(target);
 			// 本育成編成なしのときは①を計算に入れない（切れ者・勉強家の割引も、①で取得の扱いも無い）
 			const noPlan = setBased && isNoPlanRoster(linkedRoster);
 			const inp = linkedRoster && !noPlan ? rosterPtInputsOf(linkedRoster) : emptyRosterPtInputs();
@@ -14084,6 +14201,15 @@
 				// 継承固有のヒントLv と共通スキルのヒントLv（②の帯の選択欄と同じ解き方の値。結合画像の「理論値SP」の欄が写しに入れる）
 				uniqLevel: uq.hintLevel, commonLevel: st.rules ? resolveParentHintLevel(parentHintLevelOf(target), st.rules) : null,
 				takenIds: st.takenIds, unpricedCount: r.unpricedCount, st: st };
+		}
+		if (setBased) {
+			// 本育成編成を over にしたときの合計（①＋②）。出せないときは null。保存はしない
+			setTotalSource = function (over) {
+				const st = factorPtState(currentTarget(), over);
+				if (!st || !st.r || !st.r.ok) return null;
+				const r = st.r, all = r.cuts[r.cuts.length - 1].total;
+				return st.noPlan ? all - r.roster.total - r.inheritedUniquePt : all;
+			};
 		}
 		/** ②の各行の Pt を描き直す。行の Pt は、必要スキルPt に数えている値（親由来のレベルと本育成編成の割引を反映したもの） */
 		function renderPanelPts() {
@@ -14979,7 +15105,7 @@
 				b.addEventListener('click', () => { closeSkillInfo(); fn(); });
 				col.appendChild(b);
 			};
-			add('uma-btn--danger', 'factor-reset-all', 'スキル' + countSkillKinds(ids) + '種をすべて消す', ids.length === 0, () => resetFactor());
+			add('uma-btn--danger', 'factor-reset-all', 'スキルをリセット（' + countSkillKinds(ids) + '種）', ids.length === 0, () => resetFactor());
 			add('uma-btn--ghost', 'factor-reset-cancel', 'やめる', false, () => {});
 			body.appendChild(col);
 		}
@@ -14993,8 +15119,8 @@
 			const prevKeep = snapshot(factorKeepProbeOf(target));
 			pushUndo({
 				scope: 'list',
-				doneLabel: 'スキル' + n + '種を消しました',
-				undoneLabel: '消した' + n + '種を戻しました',
+				doneLabel: '因子周回のスキル' + n + '種をリセットしました',
+				undoneLabel: '因子周回のスキル' + n + '種を戻しました',
 				probe: () => probeOf({ ids: skillIdsOf(target) || [], keep: factorKeepProbeOf(target) }),
 				apply: () => {
 					if (!writeSkillState(target, snapshot(prevIds))) return false;
@@ -16492,15 +16618,15 @@
 				// セットの削除は①②の両方を消す。「＋新規」は中身（①②の下書き）を空にする
 				const t = currentTarget();
 				openConfirmModal({
-					ariaLabel: isDelete ? 'セットの削除' : '＋新規を空にする',
-					text: isDelete ? 'セット「' + (t.kind === 'template' ? (t.obj.name || '（名称未設定）') : '') + '」を削除しますか？' : '＋新規の中身を空にしますか？',
+					ariaLabel: isDelete ? 'セットの削除' : '＋新規のリセット',
+					text: isDelete ? 'セット「' + (t.kind === 'template' ? (t.obj.name || '（名称未設定）') : '') + '」を削除しますか？' : '「＋新規」をリセットします。元に戻せません。',
 					onOk: () => { nameEdit = null; if (isDelete) deleteTemplate(currentTemplateId()); else resetDraft(); }
 				});
 				return;
 			}
 			openConfirmModal({
-				ariaLabel: tabNoun + 'のリセット',
-				text: isDelete ? tabNoun + 'をリセットしますか？ この' + tabNoun + 'は削除され、タブが1つ減ります。' : tabNoun + 'をリセットしますか？',
+				ariaLabel: tabNoun + (isDelete ? 'の削除' : 'のリセット'),
+				text: isDelete ? tabNoun + 'を削除しますか？' : tabNoun + 'をリセットしますか？',
 				onOk: () => {
 					nameEdit = null;
 					if (isDelete) deleteTemplate(currentTemplateId()); else resetDraft();
@@ -16713,7 +16839,7 @@
 				   複数の種類にまたがるので、「N種」だけを出すと B・C が消えたことが伝わらない。
 				   **「名前はそのままです」を添える**のは、名前まで消えたと読まれないため
 				   （この操作でいちばん誤解されやすいのがそこ）。 */
-				doneLabel: '中身をリセットしました（名前はそのままです）',
+				doneLabel: setBased ? '因子周回のスキル' + countSkillKinds(ids) + '種をリセットしました' : '中身をリセットしました（名前はそのままです）',
 				undoneLabel: 'リセットを取り消しました',
 				probe: () => probeOf(skillIdsOf(target)) + '|' + JSON.stringify(scopesOf(target)),
 				apply: () => {
@@ -17404,6 +17530,19 @@
 				},
 				clearFactorCard: function (index, opts) {
 					if (rosterOutsideSink) rosterOutsideSink.withUndo(opts, '因子周回のサポカ', () => clearFactorCard(index), afterFactorCardsChange);
+				},
+				/** 因子周回のサポカを全部外す（「元に戻す」に1回）。返り値は外した枚数 */
+				resetFactorCards: function () {
+					if (!rosterOutsideSink) return 0;
+					const r = rosterOutsideSink.getRoster();
+					const cards = outsideCardIdsOf(outsideOptionsRawOf(r).cards);
+					if (!cards.length) return 0;
+					const opt = outsideOptionsOf(r);
+					rosterOutsideSink.withUndo({ undo: true }, '因子周回のサポカ', () => {
+						rosterOutsideSink.setOptions({ cards: [], pinned: opt.pinned.filter(x => cards.indexOf(x) === -1) });
+						afterFactorCardsChange();
+					}, afterFactorCardsChange);
+					return cards.length;
 				}
 			}
 		};
@@ -17656,6 +17795,7 @@
 		// 別の画面（js/pc/）が使う計算・データの出口。名前を変えるときは js/pc/ も一緒に直す（tests/pc/ が名前を確かめる）
 		screen: {
 			cardsWithSkill: cardsWithSkill, rosterPtInputsOf: rosterPtInputsOf,
+			candidatePtOf: candidatePtOf, pickSortOf: pickSortOf, setPickSort: setPickSort,
 			get skillPtData() { return skillPtData; },
 			get desc() { return skillDescState.map; },   // 説明文（id → 文）。読めていなければ null
 			computeRosterPt: computeRosterPt, computeFactorSetPt: computeFactorSetPt,
@@ -17996,6 +18136,7 @@
 
 		// Undo（契約は「Undo」の節のコメント参照）
 		pushUndo: pushUndo,
+		groupUndo: groupUndo,
 		performUndo: performUndo,
 		undoCount: undoCount,
 		onUndoChanged: onUndoChanged,

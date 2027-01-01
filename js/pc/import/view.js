@@ -75,7 +75,7 @@
 		}
 
 		/** 小さい画を押したときの小窓。1枚ずつ外す */
-		function openImages(k) {
+		function openImages(k, from) {
 			shell.openPop(model.labels()[k] + 'の画像', (body) => {
 				const list = h('div', { class: 'imgl' });
 				const draw = () => {
@@ -88,10 +88,12 @@
 				};
 				body.append(h('style', {}, '.imgl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}'
 					+ '.imgl figure{position:relative;margin:0;min-width:0}.imgl img{display:block;width:100%;height:200px;object-fit:contain;border:1px solid var(--color-line)}'
-					+ '.imgl .u-btn{position:absolute;top:2px;right:2px;min-width:34px;height:34px;justify-content:center;background:var(--color-surface)}'),
+					+ '.imgl .u-btn{position:absolute;top:2px;right:2px;min-width:34px;height:34px;justify-content:center;background:var(--color-surface)}'
+					// ボタンのそばに出すとき（PC版）は、画を小さくして「＋ 追加」まで一度に見せる
+					+ '.pc>#pop.drop .imgl{grid-template-columns:repeat(4,1fr)}.pc>#pop.drop .imgl img{height:130px}'),
 				list, view.button('＋ 追加', 'u-btn lg', () => { shell.closePop(); pick(k); }));
 				draw();
-			});
+			}, undefined, { anchor: from, width: 420 });
 		}
 
 		function slot(k, next, busy) {
@@ -102,7 +104,7 @@
 				class: 'slot' + (has ? ' has' : '') + (next ? ' next' : ''), 'data-slot': k,
 				onclick: (e) => {
 					if (busy || empty || e.target.closest('.x2')) return;
-					if (e.target.closest('.thumbs') && model.loose(k).length) openImages(k); else pick(k);
+					const t = e.target.closest('.thumbs'); if (t && model.loose(k).length) openImages(k, e.target.closest('img') || t); else pick(k);
 				},
 				ondragover: (e) => { if (busy) return; e.preventDefault(); e.stopPropagation(); el.classList.add('over'); },
 				ondragleave: () => el.classList.remove('over'),
@@ -112,8 +114,8 @@
 				}
 			},
 			h('div', { class: 'sh' }, h('b', {}, label),
-				has ? view.button('×', 'x2', (e) => { e.stopPropagation(); offerUndo(label + 'の画像を消しました', model.removePerson(k)); },
-					{ 'aria-label': label + 'を消す', disabled: busy }) : null));
+				has ? view.button('×', 'x2', (e) => { e.stopPropagation(); offerUndo(label + 'の画像を外しました', model.removePerson(k)); },
+					{ 'aria-label': label + 'を外す', disabled: busy }) : null));
 			if (has) {
 				const shown = model.shownCount(k);
 				el.append(h('div', { class: 'thumbs' }, files.slice(0, 8).map((f) => h('img', { src: thumb(f), alt: '' }))),
@@ -133,7 +135,7 @@
 					box.append(h('div', { class: 'set s' + 'AB'[s] },
 						h('div', { class: 'gh' }, h('b', {}, model.setLabel(s)),
 							hooks && hooks.head ? hooks.head(s, busy) : null,
-							view.button('セットをクリア', 'u-btn s q', () => offerUndo(model.setLabel(s) + 'の画像を消しました', model.clearSet(s)), { disabled: busy || !any })),
+							view.button('画像をリセット', 'u-btn s q', () => offerUndo(model.setLabel(s) + 'の画像をリセットしました', model.clearSet(s)), { disabled: busy || !any })),
 						h('div', { class: 'slots' }, [0, 1, 2].map((r) => slot(s * 3 + r, s * 3 + r === next, busy)))));
 				});
 				// もう使わない小さい画は手放す
@@ -194,6 +196,7 @@
 			const fails = list.filter((x) => x.error).map((x) => h('div', { class: 'imp-warn fail' }, x.error));
 			const acts = h('div', { class: 'acts' },
 				o.extra ? o.extra(large) : null,
+				window.UmaShareGuide && cur.download ? window.UmaShareGuide.pcButton(view) : null,
 				cur.download ? view.button('PNGをダウンロード', 'u-btn lg' + (large ? ' p' : ''), cur.download) : null,
 				cur.zoom ? view.button('拡大', 'u-btn lg', cur.zoom) : null);
 			const state = model.stitchState();

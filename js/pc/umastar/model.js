@@ -203,7 +203,7 @@
 		const efi = (x) => { const i = V.EFO.indexOf(x.ef[0]); return i < 0 ? 9 : i; };
 		const nest = (L, all) => { const out = []; L.filter((x) => !x.child).forEach((x) => { out.push(x); all.filter((c) => c.child === x.id && x.src === 'r').forEach((c) => out.push(c)); }); all.forEach((c) => { if (c.child && !out.includes(c)) out.push(c); }); return out; };
 		M.groups = function (D) {
-			const S = D.S, G = [], uqRow = D.uq ? [{ uqr: true, pt: D.uq }] : [];
+			const S = D.S, G = [], uqRow = uqRows(D);
 			const put = (k, n, fn, o) => G.push(Object.assign({ k: k, n: n, r: D.rows.filter(fn), f: D.fr.filter(fn), m: D.gone.filter(fn), uq: 0 }, o));
 			if (S.view === 'effect') V.EFO.concat('other').forEach((e) => put(e, V.EFN[e], (x) => x.ef[0] === e, { uq: e === 'other' ? D.uq : 0 }));
 			else if (S.view === 'source') {
@@ -232,6 +232,14 @@
 		};
 		/** 右の一覧に出す「いつ・どこで」。段階が無いスキルは、働く場所 */
 		M.whereOf = (t) => (t.ph < 3 ? V.PHN[t.ph] : M.catOf(t));
+		/** 継承固有の行。名前を指定した固有は1つずつ、残りは種類の数でまとめる（1種のPtはどれも同じ） */
+		function uqRows(D) {
+			if (!D.uq) return [];
+			const names = D.uqNames || [], one = D.uq / D.S.uqN, rest = D.S.uqN - names.length;
+			const rows = names.map((name, i) => ({ uqr: true, key: i, name: name, pt: one }));
+			if (rest > 0) rows.push({ uqr: true, key: '', rest: rest, pt: one * rest });
+			return rows;
+		}
 		/** 段階を問わないスキルを、働く場所で分ける */
 		function catRows(g, uq) {
 			const all = [...g.r, ...uq, ...g.f, ...g.m], out = [];

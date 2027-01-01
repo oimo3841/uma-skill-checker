@@ -92,7 +92,7 @@
 				'<div class="row">' + (n < 6 ? '<button type="button" class="u-btn s" data-s="pick">サポカを選ぶ</button>' : '') + '<button type="button" class="u-btn s" data-s="find">スキルを探してピン止め</button></div>' +
 				(list('supPin').length ? '<div>' + list('supPin').map((id) => '<button type="button" class="u-btn s" data-s="unpin" data-v="' + esc(id) + '" aria-label="' + esc(T.K.skill(id).name) + 'のピン止めを外す">' + UmaPc.icon('pin') + esc(T.K.skill(id).name) + ' ×</button>').join('') + '</div>' : '') +
 				(exCards.length + offs.length ? '<button type="button" class="u-btn s" data-s="exlist">除外中 ' + (exCards.length + offs.length) + '</button>' : '') +
-				'<div class="row">' + (picked(r).length && !same ? '<button type="button" class="u-btn p" data-s="apply">この編成にする</button>' : '') + (on ? '<button type="button" class="u-btn" data-s="unapply">編成を空にする</button>' : '') + '<button type="button" class="u-btn" data-s="recalc">再計算</button></div>' +
+				'<div class="row">' + (picked(r).length && !same ? '<button type="button" class="u-btn p" data-s="apply">この編成にする</button>' : '') + (on ? '<button type="button" class="u-btn" data-s="unapply">編成をリセット</button>' : '') + '<button type="button" class="u-btn" data-s="recalc">再計算</button></div>' +
 				'<button type="button" class="u-btn s q" data-s="help">説明</button></div>';
 			const right = '<div class="d-supr">' + (SHOW_RANK ? '<div data-s="table">' + table(side, data.miss.length) + '</div>' : r ? '' : '<p>条件を満たすサポカの組がありません</p>') + (r ? '<div class="d-supl">' + r.fixed.map((x) => row(x, true)).join('') + r.cards.map((x) => row(x, false)).join('') + slots + '</div>' : '') +
 				(r && (r.rest.length || r.never.length || offs.length) ? '<div class="d-suprest">' + (r.rest.length ? '<div><b>残り' + r.rest.length + '種</b>' + sks(r.rest) + '</div>' : '') + (r.never.length ? '<div><b>サポカ外' + r.never.length + '種</b>' + sorted(r.never).map((s) => esc(s.name)).join('、') + '</div>' : '') + (offs.length ? '<div><b>外した' + offs.length + '種</b>' + sks(offs) + '</div>' : '') + '</div>' : '') + '</div>';
@@ -181,12 +181,14 @@
 		}
 
 		/* ---------- 小窓 ---------- */
-		const sub = (title, htmlFn, bind) => T.Win.open({ title: title, html: htmlFn, bind: bind });
+		const sub = (title, htmlFn, bind, at) => T.Win.open({ title: title, html: htmlFn, bind: bind, at: at });
+		/** 押したボタンのそばに出す指定（js/pc/README.md） */
+		const near = (b) => ({ anchor: b, width: 360 });
 		function help() {
 			const text = mode() === 'own' ? trainView().helpText() : '親が持っていないスキルを多く得られるサポカの組です。スキル名を押すと、ピン止め（必ず入れる）か、対象から外すかを選べます。';
 			sub('オススメサポ', () => '<p>' + text + '</p>');
 		}
-		function exList() {
+		function exList(from) {
 			sub('除外中', () => {
 				const cards = list('supEx').map(api().card).filter(Boolean), offs = list('supOff');
 				return cards.map((c) => '<div class="row">' + icon(c) + '<span>' + esc(cardName(c)) + '</span><span class="sp"></span><button type="button" class="u-btn s" data-r="' + esc(c.id) + '">戻す</button></div>').join('') +
@@ -197,16 +199,16 @@
 				b.querySelectorAll('[data-r]').forEach((x) => { x.onclick = () => { toggle('supEx', x.dataset.r); again(); }; });
 				b.querySelectorAll('[data-rs]').forEach((x) => { x.onclick = () => { toggle('supOff', x.dataset.rs); again(); }; });
 				const all = b.querySelector('[data-all]'); if (all) all.onclick = () => { set('supEx', []); set('supOff', []); T.Win.close(); compute(true); };
-			});
+			}, near(from));
 		}
-		function skill(id) {
+		function skill(id, from) {
 			const pinned = list('supPin').includes(id), off = list('supOff').includes(id), desc = api().desc(id);
 			sub(T.K.skill(id).name, () => '<div class="sub">効率' + C().effOf(T.c, id) + '</div>' + (desc ? '<p>' + esc(desc) + '</p>' : '') +
 				(off ? '<button type="button" class="u-btn" data-w2="skoff">対象に戻す</button>' : '<button type="button" class="u-btn" data-w2="pin">' + (pinned ? 'ピン止めを外す' : 'ピン止め（必ず入れる）') + '</button> <button type="button" class="u-btn" data-w2="skoff">対象から外す</button>'), (b) => {
 				const p = b.querySelector('[data-w2="pin"]');
 				if (p) p.onclick = () => { toggle('supPin', id); if (!pinned) { if (mode() === 'own') trainView().pinned(id); else newPin = id; } T.Win.close(); compute(false); };
 				b.querySelector('[data-w2="skoff"]').onclick = () => { if (!off && pinned) toggle('supPin', id); toggle('supOff', id); T.Win.close(); if (mode() === 'own') compute(false); else paint(); };
-			});
+			}, near(from));
 		}
 		function cardWin(cid) {
 			const c = api().list().find((x) => x.id === cid);
@@ -216,11 +218,12 @@
 			sub(cardName(c), () => '<dl><dt>練習のヒント</dt><dd>' + names(c.hint) + '</dd><dt>イベント</dt><dd>' + names(ev) + '</dd></dl><p class="sub">太字は未所持スキル。イベントは、選択肢で変わるものも全部出しています。</p>');
 		}
 		/** 打つたびに一覧だけを描き直す小窓 */
-		function search(title, label, rows, bind) {
+		function search(title, label, rows, bind, sortable) {
 			sub(title, () => '<input class="u-input" type="search" aria-label="' + label + '" placeholder="' + label + '"><div class="d-found"></div>', (b) => {
 				const q = b.querySelector('input'), out = b.querySelector('.d-found');
 				const draw = () => { out.innerHTML = rows(q.value.trim()); bind(out); };
 				q.oninput = draw; draw(); setTimeout(() => q.focus(), 0);
+				if (sortable) window.UmaDeckBuilds.pickSortBar(out, draw);
 			});
 		}
 		function find() {
@@ -234,8 +237,8 @@
 			if (mode() === 'own' && now && now.chara) used.add(now.chara);
 			const all = api().list().filter((c) => !used.has(c.chara)).map((c) => ({ c, n: new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())).filter((id) => miss.has(id))).size })).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1));
 			search('サポカを選ぶ', 'ウマ娘・二つ名',
-				(q) => all.filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="row">' + icon(x.c) + '<span>' + esc(cardName(x.c)) + '</span><span class="sp"></span><b>' + x.n + '種</b><button type="button" class="u-btn s" data-f="' + esc(x.c.id) + '">選ぶ</button></div>').join(''),
-				(out) => out.querySelectorAll('[data-f]').forEach((x) => { x.onclick = () => { set('supFix', list('supFix').slice(0, mode() === 'own' ? 5 : Math.max(0, 6 - count() - 1)).concat(x.dataset.f)); T.Win.close(); compute(false); }; }));
+				(q) => window.UmaDeckBuilds.pickOrdered(all, (x) => x.c.at).filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="row">' + icon(x.c) + '<span>' + esc(cardName(x.c)) + '</span><span class="sp"></span><b>' + x.n + '種</b><button type="button" class="u-btn s" data-f="' + esc(x.c.id) + '">選ぶ</button></div>').join(''),
+				(out) => out.querySelectorAll('[data-f]').forEach((x) => { x.onclick = () => { set('supFix', list('supFix').slice(0, mode() === 'own' ? 5 : Math.max(0, 6 - count() - 1)).concat(x.dataset.f)); T.Win.close(); compute(false); }; }), true);
 		}
 
 		/* ---------- 押したとき ---------- */
@@ -258,10 +261,10 @@
 			else if (s === 'apply') apply(nowSet(side.ranks[side.sel]));
 			else if (s === 'unapply') apply(null);
 			else if (s === 'card') cardWin(v);
-			else if (s === 'sk') skill(v);
+			else if (s === 'sk') skill(v, b);
 			else if (s === 'pick') pick();
 			else if (s === 'find') find();
-			else if (s === 'exlist') exList();
+			else if (s === 'exlist') exList(b);
 			else if (s === 'help') help();
 		}
 		function onChange(e) {

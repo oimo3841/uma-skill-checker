@@ -211,6 +211,7 @@
 	--lineup-pad-b:5px; /* 編成の行の余白（下） */
 	--lineup-border-b:1px; /* 編成の行の下の線の太さ */
 	--lineup-head-w:104px; /* 本育成・因子周回の見出し欄の幅 */
+	--lineup-reset-w:56px; /* 編成の左の端の「リセット」の列の幅 */
 	--lineup-head-pad-r:4px; /* 本育成・因子周回の見出し欄の右の余白 */
 	--lineup-title-size:13px; /* 本育成・因子周回の見出しの字の大きさ */
 	--lineup-title-weight:800; /* 本育成・因子周回の見出しの字の太さ */

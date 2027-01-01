@@ -71,7 +71,7 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
   - 板・段・列には地の色を付けない（透明のままにして方眼を見せる）。
   - ほかの物の上に重なって後ろを隠す板（スクロールで固定した見出し・小窓）は `.u-paper` を付ける（方眼つきの不透明な地。`.u-pop` は初めから方眼）。`transform` の付いた要素の中では目がずれる。
   - 白い地（`--color-surface`）は、表のマス・入力欄・ボタンなど、字の読みやすさに要る所だけ。
-- **選ぶ欄**は、ふつうの `<select class="u-input">` を書くだけでよい。開いた一覧は、枠（`js/pc/shell.js`）が `js/pc/select.js` で道具の色の一覧に替える（値・`input`・`change`・キーボードの働きは標準と同じ）。ブラウザ標準の一覧は使わない。いくつも選ぶ欄は、この一覧と同じ見た目（`css/pc/deck.css` の `.d-dd`）にする。ボタンの下に開く小窓は `shell.openPop(題, 中身, 閉じたとき, { anchor: ボタン, width: 幅 })`。
+- **選ぶ欄**は、ふつうの `<select class="u-input">` を書くだけでよい。開いた一覧は、枠（`js/pc/shell.js`）が `js/pc/select.js` で道具の色の一覧に替える（値・`input`・`change`・キーボードの働きは標準と同じ）。ブラウザ標準の一覧は使わない。いくつも選ぶ欄は、この一覧と同じ見た目（`css/pc/deck.css` の `.d-dd`）にする。ボタンのそばに開く小窓は、下の「ボタンのそばの小窓」。
 - 共通の部品は `css/pc/parts.css`：`.u-btn`（`.p` 主・`.s` 小・`.q` 地なし）`.u-seg` `.u-input` `.u-check` `.u-pop` `.x` `.u-empty` `.lab` `.sp` `.row`。
 - アイコンは `UmaPc.icon('名前')`（SVG の文字列）。形は `js/pc/icons.js` の表だけ。画面のコードに `<svg>` を書かない。グラフなどの図は `<svg data-chart …>` とする。
 - 図の色を JS で使うときは、`getComputedStyle(ctx.body).getPropertyValue('--color-ink')` で取る。
@@ -127,6 +127,19 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 **画面の検査は、始める前に `closeNews(page)`（`tests/pc/lib/news.mjs`）を呼ぶ。** 呼ばないと、開いたお知らせが画面をふさぐ日がある。
 
 この端末だけの表示の好みは `UmaPc.prefs.get(名前, 既定)`・`set(名前, 値)`（鍵は `uma-pc:名前`。名前は `umastar.xxx` のように画面の名前で始める）。
+
+### ボタンのそばの小窓
+
+選ぶだけの操作（選択肢を押す・足す・外す）は、画面の真ん中でなく、押した部品のそばに出す。読むだけの長い小窓・一覧から探す小窓・取り返しのつかない確認は、真ん中のまま。
+
+```js
+shell.openPop(題, fill, 閉じたとき, { anchor: 押したボタン, width: 320 });   // UmaStar では T.pop(題, html, 'r'|'f', { anchor, width })
+```
+
+- 下に入らず、上のほうが広ければ上に出る。右の端は内側へ寄る。Esc・外側・✕ で閉じ、Tab と Enter で選べる。
+- 中で押して出し直すときは、**最初に渡した at のオブジェクトをもう一度渡す**。中の anchor は場所の控えに替わるので、ボタンが描き直されて消えても同じ場所に出る。
+- 開いたままにする小窓は、`openPop` を呼び直さず、押した印（`aria-pressed`）だけを付け替える。
+- スマホ版（`opt.form` が `sp`）では `anchor` を使わず、今までどおり下から出る。
 
 ## 6. 保存（いちばん大事）
 

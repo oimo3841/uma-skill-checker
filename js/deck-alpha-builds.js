@@ -5,10 +5,9 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01o';
+	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01r';
 	const K = () => window.DeckAlpha;
 	const S = () => window.DeckAlphaSupport;
-	const STAR_KEY = 'umaSkillDeck:userData';
 	const coreScripts = ((document.querySelector('script[data-core]') || { dataset: {} }).dataset.core || '').split(/\s+/).filter(Boolean);
 
 	/* ================ 計算 ================ */
@@ -109,22 +108,6 @@
 		return ids.length ? { cards: ids, skills: factor(ids, rows, have).skills } : null;
 	}
 
-	/** UmaStar で保存してある編成（本育成編成なしと、中身が空のものは出さない） */
-	function starSets() {
-		let raw = null;
-		try { raw = JSON.parse(localStorage.getItem(STAR_KEY) || 'null'); } catch (e) { return []; }
-		if (!raw || !Array.isArray(raw.templates) || !Array.isArray(raw.rosters)) return [];
-		const byId = new Map(raw.rosters.filter(Boolean).map((r) => [r.rosterId, r]));
-		return raw.templates.map((t) => {
-			const r = t && t.baseRosterId && byId.get(t.baseRosterId);
-			if (!r || r.noPlan === true) return null;
-			const o = K().cleanBuilds({ exam: {
-				uma: r.umaId, cards: (r.cardIds || []).filter(Boolean), eventChoices: r.eventChoices, resultPicks: r.resultPicks, acquirePicks: r.acquirePicks, acquireSeen: r.acquireSeen, offSkillIds: r.offSkillIds, from: String(t.name || r.name || ''),
-			} }).exam;
-			return o ? { name: String(t.name || r.name || ''), own: o } : null;
-		}).filter(Boolean);
-	}
-
 	/* ================ 欄と小窓 ================ */
 	const ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
 	const esc = (s) => K().esc(s);
@@ -166,7 +149,7 @@
 		const facN = edit && fac.some(Boolean) ? factor(fac, want.filter((id) => !(res && res.x.has(id))), h.have()) : null;
 		const got = facN ? facN.list.reduce((n, x) => n + (x ? x.n : 0), 0) : 0;
 		const sub = !edit ? '' : isEmpty(o) ? '未設定' : res ? (res.failed ? '読み込めませんでした' : cnt.total + '種を外す') : '読み込み中…';
-		const tools = edit ? '<span class="mkx"><button type="button" class="mkt" data-mk="copy">UmaStar から写す</button>' + (res && res.pend ? '<button type="button" class="mkn" data-mk="pending">未選択 ' + res.pend + '件</button>' : '') + '</span>' : '';
+		const tools = edit ? '<span class="mkx">' + (res && res.pend ? '<button type="button" class="mkn" data-mk="pending">未選択 ' + res.pend + '件</button>' : '') + '</span>' : '';
 		return '<div class="mk2' + (edit ? '' : ' view') + '"><div class="mkr own">' + head('own', '本育成', sub, tools) + umaHtml(o.uma, cnt.uma ? cnt.uma : 0, edit) +
 			o.cards.map((id, i) => cardHtml('own', list(id), i, cnt.each[i] ? cnt.each[i] + '種' : '', edit)).join('') +
 			'</div><div class="mkr fac">' + head('fac', '因子周回', got ? '＋' + got + '種' : '') + (edit ? '<button type="button" class="mkrec" data-mk="rec">オススメサポ</button>' : '<span class="mkrec e"></span>') +
@@ -178,16 +161,42 @@
 	}
 
 	/* ---------- 小窓 ---------- */
-	/** 名前で探す一覧。all: [{ k: 探す字, h: 中身, v: 値 }] */
-	function searchWin(h, title, label, all, pick) {
+	/* サポカを選ぶ一覧の並べ替え（この端末で覚える）。はじめは対象のスキル数の多い順。押すと新しい順に切り替わる */
+	const SORT_KEY = 'uma-pick-sort:deck';
+	let byNew = null;
+	function newest() {
+		if (byNew === null) try { byNew = localStorage.getItem(SORT_KEY) === '0'; } catch (e) { byNew = false; }
+		return byNew;
+	}
+	/** 数の多い順に並んだ一覧を、選んだ並びにする。at(x) は実装の順（大きいほど新しい） */
+	const pickOrdered = (all, at) => (newest() ? all.slice().sort((a, b) => at(b) - at(a)) : all);
+	/** 一覧の上に並べ替えの見出しを付ける */
+	function pickSortBar(list, redraw) {
+		const bar = document.createElement('div'), btn = document.createElement('button');
+		bar.className = 'mksortbar';
+		btn.type = 'button';
+		btn.className = 'mksort';
+		const paint = () => { btn.setAttribute('aria-pressed', String(!newest())); btn.innerHTML = '対象のスキル数<span aria-hidden="true">' + (newest() ? '⇅' : '▼') + '</span>'; };
+		btn.onclick = () => {
+			byNew = !newest();
+			try { localStorage.setItem(SORT_KEY, byNew ? '0' : '1'); } catch (e) { /* 覚えられないときは、開いている間だけ */ }
+			paint(); redraw(); list.scrollTop = 0;
+		};
+		paint();
+		bar.appendChild(btn);
+		list.before(bar);
+	}
+	/** 名前で探す一覧。all: [{ k: 探す字, h: 中身, v: 値, at: 実装の順 }]。sortable なら並べ替えの見出しを付ける */
+	function searchWin(h, title, label, all, pick, sortable) {
 		h.popup.open(title, () => '<div class="mkpick"><input type="search" class="mkq" aria-label="' + label + '" placeholder="' + label + '"><div class="mkpl"></div></div>', (box) => {
 			const q = box.querySelector('.mkq'), out = box.querySelector('.mkpl');
 			const draw = () => {
 				const t = q.value.trim();
-				out.innerHTML = all.filter((x) => x.k.includes(t)).slice(0, 40).map((x) => '<button type="button" class="mkp" data-f="' + esc(x.v) + '">' + x.h + '</button>').join('');
+				out.innerHTML = (sortable ? pickOrdered(all, (x) => x.at) : all).filter((x) => x.k.includes(t)).slice(0, 40).map((x) => '<button type="button" class="mkp" data-f="' + esc(x.v) + '">' + x.h + '</button>').join('');
 				out.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => pick(b.dataset.f); });
 			};
 			q.oninput = draw; draw();
+			if (sortable) pickSortBar(out, draw);
 		});
 	}
 	const save = (h, o) => h.setExam(isEmpty(o) ? null : o);
@@ -232,8 +241,8 @@
 			const sk = z === 'fac' ? skillsOf(c, left) : new Set(c.hint);
 			let n = 0; left.forEach((x) => { if (sk.has(x)) n++; });
 			return { c, n };
-		}).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1)).map((x) => ({ v: x.c.id, k: x.c.chara + ' ' + x.c.title, h: icon(x.c) + '<span><small>［' + esc(x.c.title) + '］</small><b>' + esc(x.c.chara) + '</b></span><em>' + x.n + '種</em>' }));
-		searchWin(h, 'サポカを選ぶ', 'ウマ娘・二つ名', all, (id) => { h.popup.close(); setCard(h, z, i, id); });
+		}).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1)).map((x) => ({ v: x.c.id, at: x.c.at, k: x.c.chara + ' ' + x.c.title, h: icon(x.c) + '<span><small>［' + esc(x.c.title) + '］</small><b>' + esc(x.c.chara) + '</b></span><em>' + x.n + '種</em>' }));
+		searchWin(h, 'サポカを選ぶ', 'ウマ娘・二つ名', all, (id) => { h.popup.close(); setCard(h, z, i, id); }, true);
 	}
 
 	/** イベントの選択肢の欄。events は計算の結果の events のうち、この枠のもの */
@@ -248,7 +257,7 @@
 		}; });
 	}
 	const skillList = (ids) => (ids.length ? '<p class="mksee">' + ids.map(skillName).join('、') + '</p>' : '<p class="mksee">なし</p>');
-	const actions = () => '<div class="mkact"><button type="button" class="mkb" data-swap>入れ替える</button><button type="button" class="mkb" data-rm>この枠を空にする</button></div>';
+	const actions = () => '<div class="mkact"><button type="button" class="mkb" data-swap>入れ替える</button><button type="button" class="mkb" data-rm>外す</button></div>';
 	/** 入っている枠の小窓。own は選択肢を選べる。ほかは得るスキルを見る。view（UmaStar の表）は見るだけ */
 	function slotWin(h, z, i) {
 		const edit = !h.view;
@@ -290,18 +299,10 @@
 		};
 		h.popup.open('未選択のイベント', body, (box) => bindEvents(h, box));
 	}
-	function copyWin(h) {
-		const sets = starSets();
-		h.popup.open('UmaStar の編成を写す', () => (sets.length ? '<div class="mkpick">' + sets.map((s, i) => '<button type="button" class="mkp" data-f="' + i + '"><span><small>UmaStar の「' + esc(s.name) + '」</small><b>' + esc(s.own.uma ? K().charaName(s.own.uma) : '育成ウマ娘なし') + '</b></span><em>' + s.own.cards.filter(Boolean).length + '枚</em></button>').join('') + '</div>' : '<p class="mksee">UmaStar の編成がありません</p>'), (box) => {
-			box.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => { h.popup.close(); h.setExam(sets[+b.dataset.f].own); }; });
-		});
-	}
-
 	/** 欄の中を押したとき。b は data-mk の付いた部品 */
 	async function click(h, b) {
 		const what = b.dataset.mk;
 		if (what === 'rec') { h.rec(); return; }
-		if (what === 'copy') { copyWin(h); return; }
 		if (what === 'pending') { pendingWin(h); return; }
 		try { await S().load(); } catch (e) { h.toast('データを読み込めませんでした'); return; }
 		if (what === 'uma') { umaWin(h); return; }
@@ -310,5 +311,5 @@
 		if (id) slotWin(h, z, i); else if (!h.view) pickCard(h, z, i);
 	}
 
-	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, starSets, isEmpty, html, dots, click };
+	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, isEmpty, html, dots, click, pickOrdered, pickSortBar };
 })();
