@@ -4328,7 +4328,11 @@
 				if (!canvas) return false;
 				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
 				// VIDEO_PREVIEW_REFRESH が false なら restitch を渡さない（ボタンと案内を作らない）
+				// 出す間は必ず印を立てる。下りていると、まだ画面に置いていない新しい画像の URL が手放されて壊れる（この2行の間は待たないので、戻してよい）
+				const held = stitchInProgress;
+				stitchInProgress = true;
 				showVideoResult(setIdx, canvas, VIDEO_PREVIEW_REFRESH ? videoRestitchState(setIdx, parts) : null);
+				stitchInProgress = held;
 				return true;
 			} catch (e) {
 				// 失敗は②の中の帯で知らせる（コンソールには出さない）

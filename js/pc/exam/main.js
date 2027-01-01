@@ -374,6 +374,16 @@
 				target = s;
 				offerUndo(imp.setLabel(s) + 'の画像をリセットしました', undo);
 			}
+			/* 動画から取った、1人ずつの画像。今の画面の欄はここに出せないので、小窓に並べる */
+			function showPersons(s) {
+				shell.openPop('親ごとの画像', (box) => {
+					[0, 1, 2].forEach((r) => {
+						const k = s * 3 + r, label = imp.labels()[k], files = ctx.bridge.get('persons')[k].files;
+						if (!files.length) return;
+						box.append(h('h3', {}, label), h('div', { class: 'xper' }, files.map((f, i) => h('img', { src: thumb(f), alt: label + ' ' + (i + 1) + '枚目' }))));
+					});
+				}, undefined, { width: 420 });
+			}
 			function drawStrip() {
 				const sets = what === 'list' && tab !== 'skill' ? [0, 1].filter(present) : [];
 				const vo = what === 'list' ? videoOf(view) : null;
@@ -391,7 +401,7 @@
 						undoNote = null;
 						render();
 					}) : null));
-					if (more) strip.append(h('span', { class: 'sp' }), kit.button(more.label, 'u-btn s', () => { const v = videoOf(view); if (v && v.persons) v.persons.click(); again(); }));
+					if (more) strip.append(h('span', { class: 'sp' }), kit.button('親ごとの画像を見る', 'u-btn s', () => showPersons(view)));
 				});
 				strip.hidden = !sets.length && !note;
 			}
@@ -439,6 +449,9 @@
 				solo.sync('list');
 				if (inVideo) {
 					show(pLive);
+					/* 取り直しで捨てられる古い結合画像は、ここで外す（後で読みに行くとエラーになる） */
+					pPic.textContent = '';
+					pPic.umaKey = null;
 					kit.keyed(liveText, JSON.stringify([lastCapture.set, capturing(), wireOptions()]), () => liveText.append(
 						h('b', {}, imp.setLabel(lastCapture.set) + (capturing() ? 'を撮影中' : 'を取り込み中')),
 						h('ul', {}, howto_.lines('list', true).map((t) => h('li', {}, t))), wireNode()));

@@ -114,15 +114,15 @@ await row('試02', '効率の区切り・初期値に戻す・説明', async () 
 });
 await row('試03', 'シナリオ因子・遺伝子・レース因子・その他因子と一覧', async () => {
 	const labels = await p.evaluate(() => UmaPc.screen ? null : null);
-	const out = [], shown = sp ? '' : ':visible';
+	const out = [], shown = sp ? '' : ':visible', at = sp ? '' : '.xstage ';
 	if (!sp) await R('.xtab[data-tab="skill"]').click();
 	for (const n of ['シナリオ因子', '遺伝子', 'レース因子', 'その他因子']) {
 		const sum = () => p.evaluate(() => [targetListSummary().skills + targetListExtraNote(targetListSummary()), raceFactorsOn, otherFactorsOn].join());
 		const a = await sum();
-		await R(`label:has-text("${n}")` + shown).first().click(); await wait(500);
+		await R(`${at}label:has-text("${n}")` + shown).first().click(); await wait(500);
 		const b = await sum();
-		await R(`label:has-text("${n}")` + shown).first().click(); await wait(500);
-		await R(`[aria-label^="${n}"]` + shown).first().click(); await wait(300);
+		await R(`${at}label:has-text("${n}")` + shown).first().click(); await wait(500);
+		await R(`${at}[aria-label^="${n}"]` + shown).first().click(); await wait(300);
 		const list = (await R('#pop').textContent()).length > n.length + 10;
 		await closePop();
 		out.push([n, a !== b, list]);
@@ -143,7 +143,7 @@ await row('試04', '対象スキルの一覧・並べ替え・コピー', async 
 await row('試05', '対象スキルと画像を選ぶ所が同じ画面にある', async () => (await R('.sx-t, [data-open="reg"]').first().isVisible()) && (await R(sp ? '.slot[data-slot="0"]' : '[data-still]').first().isVisible()));
 await row('画06', '撮り方の説明', async () => {
 	if (sp) { await R('[aria-label="撮り方"]').click(); await wait(300); return (await R('#pop').textContent()).includes('撮り方'); }
-	return (await R('.xhow:visible').first().textContent()).includes('撮り方');
+	return (await R('.xstage h2:text-is("撮り方"):visible').count()) > 0 && (await R('.xhow:visible').first().textContent()).length > 10;
 });
 await row('画01', '静止画をドラッグで入れる・親A／親B', async () => {
 	if (!sp) await slot(R, 3);
@@ -202,7 +202,8 @@ await row('画07', 'OCR処理＋画像結合・進み具合・失敗しない', 
 	if (!(await p.evaluate(() => persons[0].files.length))) await choose(await cell(0), IMG.slice(0, 2));
 	if (!sp) { await toIn(); await openStill(R); }
 	await R(sp ? '[data-run="stitch"]' : '[data-run="start"]').first().click();
-	const prog = await R(sp ? '.spi-prog' : '[role="progressbar"]').first().waitFor({ state: 'attached', timeout: 8000 }).then(() => true, () => false);
+	// PC版は、読んだことのあるセットを読み直す間は、上の帯の「読み取り中 N%」で進み具合を見せる
+	const prog = await R(sp ? '.spi-prog' : '[role="progressbar"], .xset em:has-text("読み取り中")').first().waitFor({ state: 'attached', timeout: 8000 }).then(() => true, () => false);
 	await p.waitForFunction(() => personResults[0] && !busyBtnId && !stitchInProgress, null, { timeout: 180000 });
 	await wait(1500);
 	return prog || '進み具合が出ない';
@@ -269,7 +270,7 @@ await row('結02', '見る・PNG を保存', async () => {
 });
 await row('結08', 'コメントのコピー', async () => {
 	await openResultPage();
-	await R('button:has-text("コメントをコピー")').first().click(); await wait(500);
+	await R(sp ? 'button:has-text("コメントをコピー")' : '.xcm button').first().click(); await wait(500);
 	return (await clip()).length > 5;
 });
 await row('結09', '表・すべて／検出あり／全員未検出', async () => {
@@ -307,11 +308,12 @@ await row('試06', 'めろっぷ用・スコア計算機用のモードとコピ
 	await R('label:has-text("めろっぷ！")').first().click(); await wait(500);
 	await R('label:has-text("スコア計算機")').first().click(); await wait(1200);
 	const t = await text();
-	const has = (await R('button:has-text("スコア計算機用")').count()) > 0;
+	const score = sp ? 'button:has-text("スコア計算機用")' : '.xex button:text-is("スコア計算機")';
+	const has = (await R(score).count()) > 0;
 	await p.evaluate(() => navigator.clipboard.writeText(''));
-	if (has) { await R('button:has-text("スコア計算機用")').first().click(); await wait(500); }
+	if (has) { await R(score).first().click(); await wait(500); }
 	const len = (await clip()).length;
-	const note = t.includes('もう一度OCR') || (await R('button:has-text("めろっぷ用")').count()) > 0;
+	const note = t.includes('もう一度OCR') || (await R(sp ? 'button:has-text("めろっぷ用")' : '.xex button:has-text("めろっぷ")').count()) > 0;
 	await R('label:has-text("めろっぷ！")').first().click().catch(() => {});
 	await R('label:has-text("スコア計算機")').first().click().catch(() => {});
 	return has && len > 0 && note || { has, len, note };

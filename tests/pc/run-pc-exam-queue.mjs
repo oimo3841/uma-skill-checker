@@ -37,7 +37,7 @@ async function open(isNew, capture) {
 	const page = await ctx.newPage(), errors = [];
 	page.setDefaultTimeout(120000);
 	page.on('pageerror', (e) => errors.push(e.stack || String(e)));
-	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text() + (/Failed to load/.test(m.text()) ? ' ' + String(m.location().url).slice(0, 120) : '')); });
 	await page.goto(server.base + '/exam.html', { waitUntil: 'load' });
 	await page.waitForFunction(() => { try { return skillList.length > 0; } catch (e) { return false; } }, null, { timeout: 60000 });
 	if (isNew) {
