@@ -251,7 +251,7 @@
 			const r = C().recommend(c, 30);
 			if (!r.P) return '<div class="u-empty">親A（または親B）を選ぶと、足すと増える順に並びます</div>';
 			if (!r.list.length) return '<div class="u-empty">候補がいません。</div>';
-			return r.list.map((x) => '<div class="d-cr"><button type="button" class="pn" data-a="parent" data-v="' + esc(x.p.id) + '" title="' + esc(K.fullName(x.p.uma)) + ' ' + c.M.code(x.p) + '">' + who(r.ps, x.p) + cos(x.p) + ' <small>★' + x.st + (c.mode === 'exam' ? '' : '・遺伝子★' + x.g) + '</small></button><b title="' + r.lack.length + '種のうち">+' + x.n + '</b><button type="button" class="d-ab wide" data-a="ab' + r.want + '" data-v="' + esc(x.p.id) + '">' + r.want + 'にする</button></div>').join('');
+			return r.list.map((x) => '<div class="d-cr rec"><button type="button" class="pn" data-a="parent" data-v="' + esc(x.p.id) + '" title="' + esc(K.fullName(x.p.uma)) + ' ' + c.M.code(x.p) + '">' + who(r.ps, x.p) + cos(x.p) + '</button><small class="st">★' + x.st + (c.mode === 'exam' ? '' : '・遺伝子★' + x.g) + '</small><b title="' + r.lack.length + '種のうち">+' + x.n + '</b><button type="button" class="d-ab wide" data-a="ab' + r.want + '" data-v="' + esc(x.p.id) + '">' + r.want + 'にする</button></div>').join('');
 		}
 		if (T.tab === 'pair') {
 			const r = C().pairs(c, 8);

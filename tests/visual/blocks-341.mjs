@@ -203,8 +203,8 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		const w2 = await peek(page, box);
 		assert(w2.counts[4] === 2 && w2.types.length > 0 && w2.types.every((t) => t.filter((x) => x === 5).length >= 2), 'T591 賢さを2枚以上入れて組み直す', w2);
 		await page.click('#sheet [data-r3="use"]'); await page.waitForFunction(() => document.querySelector('#sheet').hidden);
-		await page.click('#supBtn'); await page.click('#sheet [data-rec]'); await settled(page, '#fcbox');
-		await page.click('#sheet [data-mode="own"]'); await settled(page, box);
+		/* 開き直すと、前に使っていた本育成のタブで開く */
+		await page.click('#supBtn'); await page.click('#sheet [data-rec]'); await settled(page, box);
 		assert((await peek(page, box)).acts[0] === 'リセット', 'T591 この編成にしたあとは「リセット」', await peek(page, box));
 		assert(errors.length === 0, 'T591 コンソールのエラー0', errors);
 		await ctx.close();
