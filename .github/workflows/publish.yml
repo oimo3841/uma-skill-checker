@@ -1,0 +1,146 @@
+# 公開の入口はこのファイル1つ（T615）。
+# 準備は Claude が始める（外からの合図）。公開の段は、おいもさんの承認が済むまで動かない。
+# 2つのサイトは中身が違うので、版も別々に受け取る（version＝新しいサイト。share-server/ がある版／old＝今のサイト。無い版）。逆や混ざりは止める。
+# 合図で動くのは、いつも main にあるこのファイル（GitHub の仕様）。PC の鍵ではこのファイルを変えられない。
+name: 公開
+run-name: ${{ github.event.client_payload.kind == 'trial' && '試しの場所に置く' || github.event.client_payload.kind == 'back' && '【承認待ち】元の版に戻す' || github.event.client_payload.kind == 'notice' && '【承認待ち・利用者に知らせます】公開と案内' || '【承認待ち・案内は出しません】公開' }}：${{ github.event.client_payload.place }}／${{ github.event.client_payload.version && format('新しいサイトの版 {0} ', github.event.client_payload.version) || '' }}${{ github.event.client_payload.old && format('今のサイトの版 {0}', github.event.client_payload.old) || '' }}
+on:
+  repository_dispatch: { types: [uma-publish] }
+permissions: {}
+concurrency: # 新しい版を出し直したら、前の承認待ちは取り消す
+  group: ${{ github.event.client_payload.kind == 'trial' && 'trial' || 'publish' }}
+  cancel-in-progress: true
+jobs:
+  check: # 鍵を持たない段。版・場所・案内の有無を確かめ、出すファイルを作り、承認の画面に出す説明を書く
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    outputs: { env: '${{ steps.v.outputs.env }}', old: '${{ steps.v.outputs.old }}', new: '${{ steps.v.outputs.new }}', guide: '${{ steps.v.outputs.guide }}', config: '${{ steps.v.outputs.config }}' }
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: v
+        env:
+          V: ${{ github.event.client_payload.version }}
+          O: ${{ github.event.client_payload.old }}
+          GUIDE_OFF: ${{ github.event.client_payload.guide_off }}
+          KIND: ${{ github.event.client_payload.kind }}
+          PLACE: ${{ github.event.client_payload.place }}
+          WHAT: ${{ github.event.client_payload.what }}
+          BACK: ${{ github.event.client_payload.back }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DONE="$RUNNER_TEMP/done.txt"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/runs?status=success&per_page=100" --jq '.workflow_runs[].display_title' > "$DONE"
+          stop() { echo "::error::止めました（何も公開していません）。$1"; exit 1; }
+          reviewers() { gh api "repos/$GITHUB_REPOSITORY/environments/$(printf %s "$1" | jq -sRr @uri)" --jq '[.protection_rules[]|select(.type=="required_reviewers").reviewers[].reviewer.login]|join(",")'; }
+          case "${KIND:-}" in trial|plain|notice|back) ;; *) stop "種類が決まっていません。" ;; esac
+          case "$KIND:${PLACE:-}" in trial:試しの場所) old=0 new=1 ;; trial:*) stop "試しは試しの場所だけです。" ;;
+            *:今のサイト) old=1 new=0 ;; *:新しいサイト) old=0 new=1 ;; *:今のサイトと新しいサイト) old=1 new=1 ;; *) stop "出す場所が決まっていません。" ;; esac
+          ver() { # ver <版> <どのサイトの版か>：形・実在・枝にあること
+            [[ "$1" =~ ^[0-9a-f]{8}$ ]] || stop "$2の版の番号の形が違います（8文字）。"
+            git rev-parse --verify --quiet "$1^{commit}" > /dev/null || stop "$2の版が見つかりません。"
+            [ -n "$(git branch -r --contains "$1")" ] || stop "$2の版は、このリポジトリの枝にありません。"
+          }
+          has() { git cat-file -e "$1:$2" 2> /dev/null; }
+          live() { curl -fsSL --retry 3 "$1?run=${GITHUB_RUN_ID:-0}" || stop "今出ているサイトを読めず、案内の有無を確かめられません。" >&2; }
+          ids() { grep -oE "'20[0-9]{2}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+'" | sort -u || true; } # お知らせの番号（js/announce.js）
+          fresh() { comm -23 <(git show "$1:js/announce.js" | ids) <(printf '%s\n' "$2" | ids); } # 今出ているサイトに無いお知らせ
+          OLD_URL=https://oimo3841.github.io/uma-skill-checker NEW_URL=https://umasheet.oimo3841.workers.dev
+          tell=0 guide=0
+          if [ "$new" = 1 ]; then
+            ver "${V:-}" 新しいサイト
+            for f in share-server/build-site.mjs share-server/wrangler.public.jsonc share-server/worker.js js/announce.js; do has "$V" "$f" || stop "新しいサイトの版に $f がありません。今のサイトの版を渡していませんか。"; done
+            # 新しいサイトは、試しの場所に置いた版だけを公開できる。戻すときは、前に公開した版だけ
+            if [ "$KIND" = back ]; then grep -qE "公開.*新しいサイトの版 $V( |\$)" "$DONE" || stop "新しいサイトの版は、前に公開した記録がありません。"
+            elif [ "$KIND" != trial ]; then grep -q "^試しの場所に置く：試しの場所／新しいサイトの版 $V *\$" "$DONE" || stop "新しいサイトの版は、試しの場所に置いた記録がありません。"; fi
+            if [ "$KIND" != trial ]; then
+              x=$(live "$NEW_URL/js/announce.js"); [ -z "$(fresh "$V" "$x")" ] || tell=1
+              # 引き継ぎの案内は、今の出し方のまま。出し始めるのは案内を出す公開だけ、外すのは戻すときに頼まれた場合だけ
+              x=$(live "$NEW_URL/move-config.js"); [[ "$x" == *'"guide":true'* ]] && guide=1
+              [ "$KIND" = notice ] && guide=1
+              [ "$KIND" = back ] && [ "${GUIDE_OFF:-}" = 1 ] && guide=0
+            fi
+          else [ -z "${V:-}" ] || stop "新しいサイトには出さないのに、その版が渡されています。"; fi
+          if [ "$old" = 1 ]; then
+            ver "${O:-}" 今のサイト
+            for f in share-server site move.html move-config.js data.html c.html _redirects; do ! has "$O" "$f" || stop "今のサイトの版に、新しいサイトだけの物（$f）が入っています。"; done
+            for f in index.html special.html exam.html deck-alpha.html hikitsugi.html js/announce.js; do has "$O" "$f" || stop "今のサイトの版に $f がありません。"; done
+            git grep -q "^window.UMA_SHARE_API = '';[[:space:]]*\$" "$O" -- js/share-config.js || stop "今のサイトの版で、共有コードのサーバーがつながっています。"
+            if [ "$KIND" = back ]; then grep -q "公開.*今のサイトの版 $O *\$" "$DONE" || stop "今のサイトの版は、前に公開した記録がありません。"; fi
+            x=$(live "$OLD_URL/js/announce.js"); [ -z "$(fresh "$O" "$x")" ] || tell=1
+            x=$(live "$OLD_URL/special.html"); if git grep -q 'js/share-guide\.js' "$O" -- special.html && [[ "$x" != *js/share-guide.js* ]]; then tell=1; fi
+          else [ -z "${O:-}" ] || stop "今のサイトには出さないのに、その版が渡されています。"; fi
+          if [ "$KIND" != notice ] && [ "$tell" = 1 ]; then stop "利用者への新しい案内が入っています。案内を出す公開として出し直してください。"; fi
+          case "$KIND" in trial) env=試しの場所 ;; notice) env=公開・案内あり ;; *) env=公開・案内なし ;; esac
+          # 承認の設定が無い・名前が違うと、GitHub は承認なしの環境を新しく作ってしまう。だから、承認者がおいもさんだけかを先に見る
+          if [ "$KIND" != trial ]; then who=$(reviewers "$env") || who=; [ "$who" = oimo3841 ] || stop "「$env」に、おいもさんの承認の設定がありません。"; fi
+          if [ "$KIND" = trial ]; then config=wrangler.jsonc; else config=wrangler.public.jsonc; fi
+          printf 'env=%s\nold=%s\nnew=%s\nguide=%s\nconfig=%s\n' "$env" "$old" "$new" "$guide" "$config" >> "${GITHUB_OUTPUT:-/dev/null}"
+          [ "$KIND" = trial ] && exit 0
+          n() { [ "$KIND" = notice ] && echo "**出します**（開いた人に小窓でお知らせが出ます）" || { [ "$KIND:${GUIDE_OFF:-}" = back:1 ] && echo "新しくは出しません（引き継ぎの案内は外します）" || echo "新しくは出しません"; }; }
+          { echo "# 公開してよいですか"; echo; echo "| | |"; echo "|---|---|"
+            echo "| 何を | $(printf %s "${WHAT:-（説明なし）}" | tr -d '|`<>' | tr '\n' ' ') |"
+            echo "| どこに | $PLACE |"; echo "| だれに見えるか | 利用者全員 |"; echo "| 利用者への案内 | $(n) |"
+            if [ "$new" = 1 ]; then echo "| 新しいサイトの版 | $V（$([ "$KIND" = back ] && echo 前に公開した版 || echo 試しの場所と同じ版)） |"; fi
+            if [ "$old" = 1 ]; then echo "| 今のサイトの版 | $O（$([ "$KIND" = back ] && echo 前に公開した版 || echo 新しいサイトだけの物は入っていません)） |"; fi
+            echo "| 戻せるか | 戻せます（前の版 ${BACK:-未記入}） |"; echo; echo "承認するまで、何も公開されません。"; } >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+      # 今のサイト：その版だけを開いて作り、できた中身にも、新しいサイトだけの物が無いことを見る
+      - if: steps.v.outputs.old == '1'
+        env: { O: '${{ github.event.client_payload.old }}' }
+        run: git checkout --quiet --detach "$O"
+      - if: steps.v.outputs.old == '1'
+        uses: actions/jekyll-build-pages@v1
+        with: { source: ./, destination: ./_site }
+      - if: steps.v.outputs.old == '1'
+        run: |
+          stop() { echo "::error::止めました（何も公開していません）。$1"; exit 1; }
+          for f in index.html special.html exam.html deck-alpha.html hikitsugi.html js/share-config.js; do [ -s "_site/$f" ] || stop "今のサイトの中身に $f がありません。"; done
+          for f in share-server site move.html move-config.js data.html c.html _redirects; do [ ! -e "_site/$f" ] || stop "今のサイトの中身に、新しいサイトだけの物（$f）が入りました。"; done
+          ! grep -lE 'site/(usage|hooks|menu)\.js' _site/*.html || stop "今のサイトの画面が、新しいサイトの部品を読んでいます。"
+          grep -qx "window.UMA_SHARE_API = '';[[:space:]]*" _site/js/share-config.js || stop "今のサイトの中身で、共有コードのサーバーがつながっています。"
+      - if: steps.v.outputs.old == '1'
+        uses: actions/upload-pages-artifact@v5
+        with: { path: ./_site }
+      # 新しいサイト：その版だけを開いて作る
+      - if: steps.v.outputs.new == '1'
+        env:
+          V: ${{ github.event.client_payload.version }}
+          GUIDE: ${{ steps.v.outputs.guide }}
+          CONFIG: ${{ steps.v.outputs.config }}
+          NEW_URL: ${{ github.event.client_payload.kind == 'trial' && 'https://uma-tools.oimo3841.workers.dev/' || 'https://umasheet.oimo3841.workers.dev/' }}
+        run: |
+          git checkout --quiet --detach "$V"
+          cd share-server
+          node check-config.mjs "$CONFIG"
+          node build-site.mjs
+          grep -q "UMA_SHARE_API = 'api/p'" dist/js/share-config.js && [ -s dist/move.html ] || { echo "::error::止めました（何も公開していません）。新しいサイトの中身がそろっていません。"; exit 1; }
+      - if: steps.v.outputs.new == '1'
+        uses: actions/upload-artifact@v7
+        with: { name: site, path: share-server }
+  go: # 環境の名前が「公開…」のときは、おいもさんが承認するまでここで待つ。鍵も承認の後にしか渡らない
+    needs: check
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: '${{ needs.check.outputs.env }}' }
+    steps:
+      - if: needs.check.outputs.new == '1'
+        uses: actions/download-artifact@v8
+        with: { name: site, path: site }
+      - if: needs.check.outputs.new == '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_KEY }}
+          CONFIG: ${{ needs.check.outputs.config }}
+        run: |
+          # アカウントの番号は env の欄に書かない（公開の記録に出るため）。合図のファイルから読み、先に隠してから使う
+          acct=$(jq -r '.client_payload.account // ""' "$GITHUB_EVENT_PATH")
+          [[ "$acct" =~ ^[0-9a-f]{32}$ ]] || { echo "::error::止めました。アカウントの番号がありません。"; exit 1; }
+          echo "::add-mask::$acct"
+          export CLOUDFLARE_ACCOUNT_ID="$acct"
+          npm install --prefix "$RUNNER_TEMP/w" --ignore-scripts wrangler@4.177.0
+          cd site && sed -i '/^\s*"build":/d' "$CONFIG" && ! grep -q '"build"' "$CONFIG"
+          "$RUNNER_TEMP/w/node_modules/.bin/wrangler" deploy -c "$CONFIG"
+      - if: needs.check.outputs.old == '1'
+        uses: actions/deploy-pages@v5
+      - if: needs.check.outputs.env != '試しの場所'
+        run: for u in https://oimo3841.github.io/uma-skill-checker/special.html https://umasheet.oimo3841.workers.dev/special.html; do curl -fsS -o /dev/null --retry 5 "$u"; done
