@@ -401,7 +401,7 @@
 				const off = T.D.rows.filter((r) => r.off).length;
 				pop('本育成をリセット', `<button type="button" class="sp-li" data-a="rs1"${off ? '' : ' disabled'}>取得しないスキルを戻す（${off}種）</button><button type="button" class="sp-li" data-a="rs2">本育成をリセット</button>`, 'r');
 			},
-			rs1() { hide(); R.clearOffSkills({ undo: true }); }, rs2() { hide(); R.resetContent(); soon(); }, rs3() { hide(); S.clearEditingSkills(); },
+			rs1() { hide(); R.clearOffSkills({ undo: true }); }, rs2() { hide(); R.resetContent(); soon(); }, rs3() { hide(); S.clearEditingSkills(); }, rs4() { hide(); const n = S.resetFactorCards(); if (n) T.toast(`因子周回のサポカ${n}枚をリセットしました`); soon(); },
 			sets() {
 				const cur = T.bridge.sets.getCurrent(), L = core.getTemplates();
 				pop(`編成セット ${L.length}/10`, `<div class="row us-name"><input class="u-input" id="us-nmi" value="${esc(cur.templateId ? cur.name || '' : '')}" maxlength="40" placeholder="セットの名前" aria-label="セットの名前" data-enter="nmok"><button type="button" class="u-btn p" data-a="nmok">${cur.templateId ? '名前を変える' : '名前を付けて保存'}</button></div>` +
