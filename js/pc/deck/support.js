@@ -183,7 +183,7 @@
 		/* ---------- 小窓 ---------- */
 		const sub = (title, htmlFn, bind) => T.Win.open({ title: title, html: htmlFn, bind: bind });
 		function help() {
-			const text = mode() === 'own' ? window.DeckAlphaTrain.TEXT.help : '親が持っていないスキルを多く得られるサポカの組です。スキル名を押すと、ピン止め（必ず入れる）か、対象から外すかを選べます。';
+			const text = mode() === 'own' ? trainView().helpText() : '親が持っていないスキルを多く得られるサポカの組です。スキル名を押すと、ピン止め（必ず入れる）か、対象から外すかを選べます。';
 			sub('オススメサポ', () => '<p>' + text + '</p>');
 		}
 		function exList() {

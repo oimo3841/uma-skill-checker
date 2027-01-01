@@ -1134,7 +1134,7 @@
 	/** オススメサポの中から開く小窓（「戻る」で戻る） */
 	function supOpen(title, body, focusSel) { openSheet('<h2 id="sheetTitle">' + title + '</h2>' + body + SUP_CLOSE, focusSel); bindClose(); return $('#sheetIn'); }
 	function supHelpSheet() {
-		const text = supMode() === 'own' ? window.DeckAlphaTrain.TEXT.help : '親が持っていないスキルを多く得られるサポカの組です。スキル名を押すと、ピン止め（必ず入れる）か、対象から外すかを選べます。';
+		const text = supMode() === 'own' ? trainView().helpText() : '親が持っていないスキルを多く得られるサポカの組です。スキル名を押すと、ピン止め（必ず入れる）か、対象から外すかを選べます。';
 		supOpen('オススメサポ', '<p class="small">' + text + '</p>');
 	}
 	/** 除外したカードと、対象から外したスキル。「戻す」で、また候補に入れる */
