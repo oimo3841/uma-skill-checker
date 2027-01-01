@@ -15,8 +15,6 @@
 :where(.us) .u-gauge .s{position:absolute;top:var(--gauge-track-top);height:var(--gauge-track-h)}
 :where(.us) .u-gauge .s.o{background:var(--pt-training)}
 :where(.us) .u-gauge .s.f{background:var(--pt-factor)}
-:where(.us) .u-gauge .gate{position:absolute;top:14px;height:calc(var(--gauge-track-top) + var(--gauge-track-h) - 12px);width:0;border-left:var(--gauge-gate-border-l) solid var(--color-ink);z-index:1}
-:where(.us) .u-gauge .gt{position:absolute;top:0;font-weight:var(--gauge-gate-text-weight);font-size:var(--gauge-gate-text-size);white-space:nowrap;background:var(--color-ink);color:var(--color-surface);padding:1px 6px;line-height:1.25}
 :where(.us) .u-gauge .gl{position:absolute;left:0;top:var(--gauge-track-top);height:var(--gauge-track-h);display:flex;align-items:center;padding:0 var(--gauge-text-pad);font-size:var(--gauge-legend-size);font-weight:var(--gauge-legend-weight);white-space:nowrap;line-height:1;pointer-events:none}
 :where(.us) .u-gauge .gl.o{background:var(--pt-training);color:var(--pt-training-ink)}
 :where(.us) .u-gauge .gl.f{background:var(--pt-factor);color:var(--pt-factor-ink)}
@@ -357,9 +355,6 @@
 :where(.us) .mk.star{background:var(--marker-star)}:where(.us) .mk.card{background:var(--marker-card)}:where(.us) .mk.other{background:var(--marker-other)}
 /* Pt の帯 */
 :where(.us) .u-ptbar .big b.short{color:var(--pt-short-text)}
-:where(.us) .u-gauge .short-n{position:absolute;top:var(--gauge-track-top);height:var(--gauge-track-h);display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none;overflow:visible}
-:where(.us) .u-gauge .short-n b{color:var(--tm-ink);border:1.5px solid transparent;padding:0 5px;font-size:12px;white-space:nowrap;line-height:16px}
-:where(.us) .u-gauge .short-n.wide b{background:var(--tm-bg)} /* 不足の幅より字が長いときは、左の棒の上に出るので地を敷く */
 :where(.us) .u-effects .n{justify-content:flex-start;gap:3px;align-items:center}
 /* 編成：2行 */
 :where(.us) .u-lineup{flex-direction:column;gap:4px}
@@ -488,8 +483,6 @@
 
 /* ===== 上の2段（芝）の中 ===== */
 .us.u-ptbar .big .use,.us .u-ptbar .big .use{border-bottom-color:var(--tm-sub)}
-.us .u-gauge .gate{border-left-color:var(--tm-gate)}
-.us .u-gauge .gt{background:var(--tm-gate);color:var(--tm-gate-ink)}
 .us .u-gauge .gl.out{box-shadow:none;background:none;color:var(--tm-ink)}
 .us .u-ptbar .big b.short{color:var(--tm-num)}
 .us .u-effects .v{color:var(--tm-ink)}
@@ -1045,9 +1038,8 @@
 .pc:not(.sp) .us .big .use{height:28px;margin-right:2px}
 /* 使えるPt の印は、横棒の上から下まで */
 .pc:not(.sp) .us .u-gauge{height:36px}
-.pc:not(.sp) .us .u-gauge .gt{line-height:16px;padding:0 5px}
-.pc:not(.sp) .us .u-gauge .gate{top:14px;height:22px}
-.pc:not(.sp) .us .u-gauge .short-n b{font-size:13px;line-height:14px;border-width:1px}
+.pc:not(.sp) .us .u-gauge .goal{position:absolute;top:0;width:21px;height:36px;z-index:1}
+.pc:not(.sp) .us .u-gauge .goal svg{display:block;width:21px;height:36px;overflow:visible;fill:var(--tm-num);stroke:var(--tm-bg);stroke-width:2px;paint-order:stroke;stroke-linejoin:round}
 /* 効果：左に絵、右に名前と数、下に棒 */
 .pc:not(.sp) .us .u-effects button{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:3px;height:36px;padding:0 1px;align-content:center;text-align:left}
 .pc:not(.sp) .us .u-effects .n{display:contents}
