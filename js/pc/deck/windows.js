@@ -263,7 +263,6 @@
 		}
 		function register() {
 			open({ title: '親を登録', under: 'reg', width: 320, html: () => '<p>UmaStar・UmaExam の照合結果から登録できます。</p><p><a class="u-btn" href="special.html">UmaStar</a> <a class="u-btn" href="exam.html">UmaExam</a></p>' });
-			if (window.UmaShareGuide) window.UmaShareGuide.pcRegister();
 		}
 
 		/* ---------- 2人の詳細 ---------- */

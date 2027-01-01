@@ -196,7 +196,6 @@
 			const fails = list.filter((x) => x.error).map((x) => h('div', { class: 'imp-warn fail' }, x.error));
 			const acts = h('div', { class: 'acts' },
 				o.extra ? o.extra(large) : null,
-				window.UmaShareGuide && cur.download ? window.UmaShareGuide.pcButton(view) : null,
 				cur.download ? view.button('PNGをダウンロード', 'u-btn lg' + (large ? ' p' : ''), cur.download) : null,
 				cur.zoom ? view.button('拡大', 'u-btn lg', cur.zoom) : null);
 			const state = model.stitchState();
