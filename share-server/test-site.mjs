@@ -200,7 +200,7 @@ for (const [br, tool, form, theme] of RUNS) {
 		await deck.click('#setBtn'); await deck.click('#sheetIn [data-mode="exam"]'); await deck.waitForTimeout(800);
 		if (await deck.isVisible('#supBtn')) {
 			await deck.click('#supBtn'); await deck.click('#sheetIn [data-mk="rec"]'); await deck.waitForFunction(() => /オススメサポ/.test((document.querySelector('#sheetTitle') || {}).textContent || '') && !/読み込み中|計算中/.test(document.querySelector('#sheetIn').textContent), null, { timeout: 30000 });
-			ok(/1位.*種類／\d+\s*[1-9]/s.test(await deck.textContent('#sheetIn')), tag + ' オススメサポが出る', (await deck.textContent('#sheetIn')).slice(0, 60)); await shot(deck, tag + '-sup'); await closeSheets(deck);
+			ok(/選んだ組\s*[1-9]\d*\/\d+種/.test(await deck.textContent('#sheetIn')), tag + ' オススメサポが出る', (await deck.textContent('#sheetIn')).slice(0, 60)); await shot(deck, tag + '-sup'); await closeSheets(deck);
 		} else ok(false, tag + ' オススメサポのボタンが出ない');
 		if (await deck.isVisible('[data-tab="plan"]')) { await deck.click('[data-tab="plan"]'); await deck.waitForTimeout(500); await deck.click('[data-tab="plan"]'); }
 		await deck.locator('#moreBtn:visible, #moreBtnPc:visible').first().click(); await deck.waitForSelector('#exportBtn');
@@ -250,7 +250,7 @@ for (const [br, tool, form, theme] of RUNS) {
 		const file = path.join(SHOTS, tag + '-move.json');
 		fs.writeFileSync(file, await mv.evaluate(async () => { const d = await window.UmaMove.collect(); return JSON.stringify(d); }));
 		await mv.evaluate(async () => { localStorage.clear(); await new Promise((r) => { const q = indexedDB.deleteDatabase('uma-deck'); q.onsuccess = q.onerror = q.onblocked = () => r(); }); });
-		await mv.reload(); await mv.waitForSelector('#pick'); await mv.setInputFiles('#f', file); await mv.waitForSelector('h1:has-text("引き継げました")', { timeout: 20000 });
+		await mv.reload(); await mv.waitForSelector('#pick'); await mv.setInputFiles('#f', file); await mv.waitForSelector('h1:has-text("引き継げました")', { timeout: 20000 }).catch(async (e) => { throw new Error('ファイルの引き継ぎが済まない: ' + (await mv.textContent('body')).replace(/\s+/g, ' ').slice(0, 300) + ' / ' + e.message.slice(0, 80)); });
 		ok(/Deck の親\s*7人/.test(await mv.textContent('dl')), tag + ' ファイルで引き継げる', await mv.textContent('dl')); await shot(mv, tag + '-moved');
 		if (!REMOTE) {
 			// 窓で引き継ぐ（今のサイトに案内のページを置いた場合）。違う住所の間で

@@ -69,8 +69,10 @@
 	const member = (g) => opt(g.skills, isObj) && opt(g.genes, isObj) && opt(g.link, (x) => typeof x === 'string');
 	const parentOk = (p) => member(p) && opt(p.sets, strs) && opt(p.gp, (a) => objs(a, member)) && opt(p.tags, (t) => isObj(t) && opt(t.style, strs));
 	const list = (s) => isObj(s) && opt(s.skills, isObj);
+	/* 知っている項目（doc・settings）は中の形まで見る。知らない項目（製品にあとから増えた物）は、鍵と値が素直な形なら
+	 * そのまま運ぶ（1つ増えただけで引き継ぎ全体が失敗しないように。画面は自分の知っている鍵しか読まない） */
 	function metaOk(m) {
-		if (m.key === 'settings') return opt(m.value, isObj);
+		if (!isObj(m) || typeof m.key !== 'string' || !m.key || m.key.length >= 100) return false;
 		if (m.key !== 'doc') return opt(m.value, isObj);
 		const d = m.value;
 		return isObj(d) && opt(d.sets, (a) => objs(a, (s) => typeof s.id === 'string' && list(s))) && opt(d.plans, isObj) && opt(d.data, isObj) && opt(d.next, (n) => typeof n === 'number') && opt(d.none, list) && opt(d.exam, list) && opt(d.norace, list);
@@ -89,7 +91,7 @@
 		const local = {}; let n = 0;
 		for (const k of Object.keys(x.local)) { if (!movable(k)) continue; if (typeof x.local[k] !== 'string') return { error: 'broken' }; n += x.local[k].length; local[k] = x.local[k]; }
 		if (n > MAX_CHARS) return { error: 'size' };
-		if (!x.deck.parents.every((p) => isObj(p) && typeof p.id === 'string' && /^p\d+$/.test(p.id) && parentOk(p)) || !x.deck.meta.every((m) => isObj(m) && ['doc', 'settings', 'undo'].includes(m.key) && metaOk(m))) return { error: 'broken' };
+		if (!x.deck.parents.every((p) => isObj(p) && typeof p.id === 'string' && /^p\d+$/.test(p.id) && parentOk(p)) || !x.deck.meta.every(metaOk)) return { error: 'broken' };
 		if (local[USER_KEY] !== undefined) { try { if (!userOk(JSON.parse(local[USER_KEY]))) return { error: 'broken' }; } catch (e) { return { error: 'broken' }; } }
 		return { data: { format: FORMAT, v: V, savedAt: typeof x.savedAt === 'string' ? x.savedAt : null, rev: typeof x.rev === 'number' && x.rev > 0 ? x.rev : null, local, deck: { parents: x.deck.parents, meta: x.deck.meta } } };
 	}
@@ -109,7 +111,8 @@
 		let sets = 0, other = 0;
 		try { const u = JSON.parse(d.local[USER_KEY] || 'null'); if (u) { sets = (u.templates || []).length; other = (u.records || []).length + (u.rosters || []).length + (u.customSkills || []).length; } } catch (e) { /* 壊れた値は数えない */ }
 		const doc = (d.deck.meta.find((m) => m.key === 'doc') || {}).value || {};
-		const deckSets = (doc.sets || []).length + ['none', 'exam', 'norace'].filter((k) => doc[k]).length;
+		const builds = (d.deck.meta.find((m) => m.key === 'builds') || {}).value || {}; // サポカの編成
+		const deckSets = (doc.sets || []).length + ['none', 'exam', 'norace'].filter((k) => doc[k]).length + Object.keys(builds.sets || {}).length + (builds.exam ? 1 : 0);
 		// 出した共有コードと、結合画像に付けて保存した色も、利用者が作ったデータ
 		const codes = parsed(d.local['umaShare:list'], []), colors = (parsed(d.local[COLOR_KEY], {}).list) || [];
 		const made = (Array.isArray(codes) ? codes.length : 0) + (Array.isArray(colors) ? colors.length : 0);
