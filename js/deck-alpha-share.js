@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_SHARE_JS_VERSION = '2027-01-01q';
+	const DECK_SHARE_JS_VERSION = '2027-01-01s';
 	const S = window.UmaShare, K = window.DeckAlpha;
 	if (!S || !S.enabled || !K) return;
 
@@ -38,8 +38,9 @@
 		removeFail: 'コードを削除できませんでした',
 	};
 	const CSS = `
-.vp.vc .cnt.share-cnt { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.vp.vc .cnt button.share-add { flex: none; width: auto; height: auto; min-height: 28px; padding: 0 6px; border: 1.5px solid var(--gp-ink); border-radius: 4px; background: var(--gp-paper); color: var(--gp-ink); font-size: 11px; font-weight: 700; text-align: center; }
+/* 「＋親」は人数のすぐ右。右に寄せると、斜めに左上へ伸びる列の名前が乗る */
+.vp.vc .cnt.share-cnt { display: flex; align-items: center; justify-content: flex-start; gap: 6px; }
+.vp.vc .cnt button.share-add { flex: none; width: auto; height: auto; min-height: 28px; padding: 0 5px; border: 1.5px solid var(--gp-ink); border-radius: 4px; background: var(--gp-paper); color: var(--gp-ink); font-size: 11px; font-weight: 700; text-align: center; }
 .share-go .btn { flex: 1; }
 .share-in { text-transform: uppercase; letter-spacing: .12em; font-family: var(--dk-mono); }
 .share-err { margin: 0; font-weight: 700; font-size: 13px; }
