@@ -36,6 +36,34 @@
 		return JSON.stringify([r, T.bridge.sets.getCurrent().set.skillIds || []]);
 	};
 
+	/** 本育成の「オススメサポ」の欄。中身は今の画面と同じ部品（js/main-recommend.js） */
+	V.makeRec = function (T) {
+		const isOpen = () => !!T.U.panel && T.U.panel.t === 'rec';
+		let open = false;
+		const view = window.UmaMainRecommend.create({
+			core: T.core, phone: false,
+			get panel() { return T.bridge.roster; },
+			redraw: () => { if (isOpen()) T.Panel.draw(); },
+			alive: isOpen,
+			toast: (t) => T.toast(t, 'warn'),
+			done: () => { T.U.panel = null; T.draw(); },
+			close: () => { T.U.panel = null; T.draw(); }
+		});
+		// PC の画面は囲い（shadow）の中なので、document ではなく囲いの根で受ける
+		T.root.addEventListener('click', (e) => {
+			if (!isOpen() || !e.target.closest) return;
+			const b = e.target.closest('[data-mr]');
+			if (b && !b.disabled) view.act(b);
+		});
+		return {
+			body: view.body, foot: view.foot,
+			fit: () => view.fit(T.root),
+			/** 描き直すたびに呼ぶ。閉じていれば計算をやめ、編成や条件が変わっていれば計算し直す */
+			watch() { if (isOpen()) { open = true; view.ensure(); } else if (open) { open = false; view.cancel(); } },
+			A: { async rec() { if (isOpen()) { T.U.panel = null; T.draw(); return; } await UmaPc.need(['css/deck-train.css', 'css/main-recommend.css']); T.open({ t: 'rec' }); view.ensure(); } }
+		};
+	};
+
 	/** 本育成の「オススメの組」の欄。info(id, result) はカードの中身の小窓を開く */
 	V.makeRank = function (T, info) {
 		const st = { sort: 'kinds', ranks: [], sel: 0, done: true };

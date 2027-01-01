@@ -34,7 +34,7 @@
 	function paint() {
 		if (!mounted || !T.body.isConnected || !T.body.clientWidth) { stale = true; return; }
 		if (stale) calc();
-		Rank.watch(); Out.watch();
+		Rank.watch(); T.Rec.watch(); Out.watch();
 		const wide = !!T.U.panel, was = !!T.$('#us-pan').firstChild;
 		const left = T.U.side === 'left', turn = T.body.classList.contains('side-l') !== left, g = (T.gOn || T.pin()) && T.View.canGather();
 		T.View.top(); T.View.pt(); T.View.lineup();
@@ -281,8 +281,8 @@
 			T.added = () => { const t = sh.root.querySelector('#toast'); if (!t.hidden && !t.querySelector('.zchip')) t.insertAdjacentHTML('afterbegin', W.zoneChip('f')); };
 			T.U.side = UmaPc.prefs.get('umastar.side', 'right') === 'left' ? 'left' : 'right';
 			T.U.friend = UmaPc.prefs.get('umastar.friend', UmaPc.prefs.get('umastar.own', 'all') !== 'self'); T.U.sort = UmaPc.prefs.get('umastar.sort', 'cov');
-			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh);
-			A = Object.assign(actions(ctx), Out.A, Rank.A, T.Shots.A);
+			T.View = W.makeView(T); T.Panel = W.makePanel(T); T.Par = W.makeParents(T); Out = W.makeOutside(T, { rank: W.showRank }); Rank = W.makeRank(T, Out.cardPop); T.Rec = W.makeRec(T); T.Shots = W.makeShots(T, sh); T.Cap = W.makeCapture(T, sh);
+			A = Object.assign(actions(ctx), Out.A, Rank.A, T.Rec.A, T.Shots.A);
 			wire(ctx.top); wire(ctx.body); hover(ctx.body); gatherWire(sh.root.querySelector('.pc')); W.makeTip(T, sh.root.querySelector('.pc'));
 			T.dial = W.makeDial(T, sh.root.querySelector('.pc'), (v) => { ctx.bridge.sets.ops.setUsablePt(v); stale = true; soon(); });
 			sh.onKey((e) => {

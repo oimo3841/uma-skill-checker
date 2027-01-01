@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01i';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01p';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -11330,6 +11330,7 @@
 				+ umaChip + '<span class="usd-roster-pickname">' + esc(labelOfUma()) + '</span></button>';
 			if (roster.umaId) h += '<button type="button" class="usd-roster-clearbtn" data-usd-act="clear-uma" aria-label="育成ウマ娘を外す" title="外す">×</button>';
 			h += '</div>';
+			if (typeof opts.onRecommend === 'function') h += '<button type="button" class="uma-btn uma-btn--secondary usd-roster-recommend" data-usd-act="recommend" data-usd-el="recommend">オススメサポ</button>';
 			h += '<button type="button" class="uma-help-btn usd-info-btn usd-roster-umainfo" data-usd-act="uma-info" data-usd-el="uma-info-btn" aria-expanded="false" aria-label="育成ウマ娘の扱いの説明を開く" title="育成ウマ娘の扱いの説明を開く"></button>';
 			h += '</div>';
 			h += '</div>';
@@ -11806,6 +11807,7 @@
 			}
 			else if (act === 'cancel-pick') { picking = null; render(); }
 			else if (act === 'toggle-unconf') { showUnconf = !showUnconf; render(); }
+			else if (act === 'recommend') { if (typeof opts.onRecommend === 'function') opts.onRecommend(); }
 			else if (act === 'uma-info') {
 				openPopover({ key: 'uma-info:' + uidBase, title: '育成ウマ娘', build: fillUmaInfo, btn: btn, opener: btn, refocus: '[data-usd-act="uma-info"]' });
 			}
@@ -12414,6 +12416,41 @@
 					if (!r || !r.ok || !Array.isArray(r.cards) || r.cards.length === 0) return false;
 					applyRosterPick(r);
 					return true;
+				},
+				/**
+				 * オススメサポ（本育成。js/main-recommend.js）の「この組を入れる」。plan は { cardIds, eventChoices, offSkillIds }（どれも入れたあとの中身の全部）。
+				 * 「元に戻す」1回で3つとも前に戻る。返り値は ''（入れた）か、入れられない理由の文
+				 */
+				applyMainSet: function (plan) {
+					const ids = plan && Array.isArray(plan.cardIds) ? plan.cardIds.slice(0, ROSTER_CARD_SLOTS) : [];
+					if (ids.length === 0 || ids.some(id => !findCard(id))) return 'カードを読み込めません';
+					const KEYS = ['cardIds', 'eventChoices', 'offSkillIds'];
+					const rid = roster.rosterId;
+					const take = () => KEYS.map(k => (roster[k] === undefined ? undefined : snapshot(roster[k])));
+					const put = (values) => {
+						const write = (k, v) => { if (v === undefined || (k !== 'cardIds' && Object.keys(v).length === 0)) delete roster[k]; else roster[k] = snapshot(v); };
+						changeCards(() => write('cardIds', values[0]));
+						write('eventChoices', values[1]);
+						write('offSkillIds', values[2]);
+						persistNow(); render();
+					};
+					const probe = () => roster.rosterId === rid ? probeOf(take().map(v => (v === undefined ? [] : [v]))) : '';
+					const prev = take(), baseline = probe();
+					while (ids.length < ROSTER_CARD_SLOTS) ids.push(null);
+					put([ids, plan.eventChoices || {}, plan.offSkillIds || []]);
+					pushUndo({
+						scope: 'list',
+						baseline: baseline,
+						doneLabel: 'サポカの組を入れました',
+						undoneLabel: 'サポカを前の組に戻しました',
+						probe: probe,
+						apply: () => {
+							if (roster.rosterId !== rid) return false;
+							put(prev);
+							return true;
+						}
+					});
+					return '';
 				},
 				/**
 				 * サポカ6枚を cardIds（null は空き）に入れ替える。返り値は ''（入れた）か、入れられない理由の文。
@@ -17633,6 +17670,7 @@
 			rec: function () { return recommendedState; },   // オススメのスキル { status, sections, skills, pairs }
 			non: function () { return nonSupportState; },    // サポカ外のスキル { status, ids }
 			evolutionPlanOfRoster: evolutionPlanOfRoster, raceConditionSkillIds: raceConditionSkillIds,
+			filterPredicateOf: filterPredicateOf,
 			resolve: function (r) { return resolveRosterPtSettings(r, skillPtData.rules); }
 		},
 		onChanged: onChanged,

@@ -82,6 +82,8 @@ const PAGE_SHARED = [
 	{ file: 'js/row-glyph.js', version: /ROW_GLYPH_JS_VERSION = '([^']+)'/, pages: ['special.html', 'exam.html'] },
 	// Deck のサポカの編成（deck-alpha.html の data-next で読む）
 	{ file: 'js/deck-alpha-builds.js', version: /DECK_ALPHA_BUILDS_JS_VERSION = '([^']+)'/, pages: [] },
+	// T595: UmaStar の本育成のオススメサポ（中身の形は Deck と同じ js/deck-alpha-train.js の文と css/deck-train.css を使う）
+	{ file: 'js/main-recommend.js', version: /MAIN_RECOMMEND_JS_VERSION\s*=\s*'([^']+)'/, pages: ['special.html'] },
 ].map((x) => ({ ...x, exists: fs.existsSync(path.join(REPO_ROOT, x.file)) }));
 const sharedOf = (p) => PAGE_SHARED.filter((x) => x.exists && (x.pages.includes(p) || x.from === p)).map((x) => x.file);
 ALL_JS.push(...PAGE_SHARED.filter((x) => x.exists).map((x) => x.file));

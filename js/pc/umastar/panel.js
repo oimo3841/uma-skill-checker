@@ -180,6 +180,7 @@
 			paste: (p) => ({ title: 'リストを貼り付けて追加', body: `<textarea class="u-input" id="us-ptx" style="height:var(--input-paste-h);padding:var(--input-paste-pad)" placeholder="スキル名を1行に1つ">${esc(p.text || '')}</textarea>${p.rows ? pasteRows(p) : ''}`, foot: p.rows ? `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn" data-a="pastechk">読み直す</button><button type="button" class="u-btn p" data-a="pasteok"${p.pick.size ? '' : ' disabled'}>追加する</button>` : '<button type="button" class="u-btn p" data-a="pastechk">確かめる</button>' }),
 			shot: () => T.Shots.panel(),
 			sty: (p) => styPanel(p), out: (p) => ({ title: 'オススメサポ', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: V.showRank }),
+			rec: () => { requestAnimationFrame(T.Rec.fit); return { title: 'オススメサポ', body: T.Rec.body(), foot: T.Rec.foot(), wide: true }; },
 			rk: (p) => ({ title: 'オススメの組', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: true }),
 			ncl: (p) => {
 				const D = T.D, L = p.v === 'bad' ? D.bad : D.rows.filter((r) => r.off).map((r) => r.id);

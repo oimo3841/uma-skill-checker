@@ -11,7 +11,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2027-01-01i';
+	const UMA_SKILL_DECK_STYLES_JS_VERSION = '2027-01-01p';
 
 	// このモジュールが生成するマークアップ専用のクラス。既存ページのクラス名
 	// （.list-card / .chip 等）と衝突させないため usd- を接頭辞にする。
@@ -1130,6 +1130,7 @@
 		'.usd-roster-slot .usd-roster-clearbtn { width: 28px; }',
 		// 育成ウマ娘の欄: 欄の右隣に（i）。選んだ状態は白文字・黒背景（選んでいるタブと同じ暗い色のトークン）。× は欄の中の右端のまま
 		'.usd-roster-umarow { display: flex; align-items: center; gap: var(--uma-sp-1-5); min-width: 0; }',
+		'.uma-btn.usd-roster-recommend { flex: none; white-space: nowrap; font-size: 12px; font-weight: 700; padding: 0 8px; min-height: 36px; border-radius: var(--uma-r-tool); }',
 		'.usd-roster-umabox { flex: 1 1 auto; }',
 		// 育成ウマ娘のタイル（◇・名前・i・×）は、角丸だけ①のカードのタイル（.usd-out-card）に合わせる
 		'.usd-roster-pickbox.usd-roster-umabox { border-radius: var(--uma-r-tool); }',
