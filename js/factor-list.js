@@ -17,7 +17,7 @@
 (function (global) {
 	'use strict';
 
-	const FACTOR_LIST_JS_VERSION = '2026-12-27b';
+	const FACTOR_LIST_JS_VERSION = '2027-01-01a';
 	// 因子一覧の取り込みのスイッチ
 	const FACTOR_LIST_ENABLED = true;
 	// 隠しの入口（不具合の調べに使う）: URL の ?factorlist=1 は、読み込んだ時点の1回だけ見る
@@ -1097,7 +1097,7 @@
 			for (let i = w - gx - 1; i >= 0; i--) if (Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) < 244) return gx + i + 1;
 			return null;
 		}).filter((v) => v != null).sort((p, q) => p - q);
-		if (!rights.length) return;
+		if (!rights.length) return null;
 		const right = rights[rights.length >> 1];
 		boxes.forEach(([top, bottom]) => {
 			const r = Math.max(2, Math.round((bottom - top) * OPT6R.cornerRows)), x0 = Math.max(gx, right - r * 2);
@@ -1116,6 +1116,7 @@
 				ctx.putImageData(img, x0, y0);
 			});
 		});
+		return right;
 	}
 
 	// 顔の輪の幅（ImageData の形の顔の矩形の、下の部分の地でない画素の左右の端。右上のランクの札は輪より右に出ることがあるので上は見ない）。測れなければ null
@@ -1177,9 +1178,9 @@
 			files[k].factorList6.cards.forEach((c) => boxes.push([y + c.y, y + c.y + c.h]));
 			y += i.naturalHeight;
 		});
-		whiteBetweenCards(ax, w, h, boxes);
+		const right = whiteBetweenCards(ax, w, h, boxes);
 		const m0 = files[0].factorList6, scale = m0.scale, k = scale < 1 ? scale : 1;
-		const left = m0.face && boxes.length ? cardLeftOf(ax, w, h, boxes[0]) : null;
+		const left = boxes.length ? cardLeftOf(ax, w, h, boxes[0]) : null;
 		let out = all;
 		if (scale < 1) {
 			out = document.createElement('canvas');
@@ -1188,10 +1189,12 @@
 			ox.imageSmoothingEnabled = true; ox.imageSmoothingQuality = 'high';
 			ox.drawImage(all, 0, 0, out.width, out.height);
 		}
-		const face = left != null && m0.screenW ? placeFace(all, out, m0.face, m0.screenW, k, left * k) : null;
+		const face = m0.face && left != null && m0.screenW ? placeFace(all, out, m0.face, m0.screenW, k, left * k) : null;
 		if (out !== all) all.width = all.height = 0;
 		out._stitchWarnings = [];
 		out._profileHeader = { kept: false, ratio: 0, height: 0 };
+		// 2列に並べ直すときの札の場所（js/stitch-layout.js の twoUp）
+		out._cards = left != null && right != null ? { boxes: boxes.map(([a, b]) => [a * k, b * k]), x0: left * k, x1: right * k } : null;
 		out._factorList6 = { scale, face, places: imgs.map((i, n) => ({ fileIndex: n, srcY0: 0, srcY1: i.naturalHeight, outY0: tops[n] * k, k })) };
 		return out;
 	}
