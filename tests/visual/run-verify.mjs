@@ -915,5 +915,34 @@ console.log('\n=== 16. 新しい PC版の衣装の略称（data/deck-alpha/uma-a
 	check(dup.length === 0, '別の衣装と同じ略称が無い', dup.length ? dup : undefined);
 }
 
+console.log('\n=== 17. CSP と入口のインラインの script の一致 ===');
+{
+	// 入口の script の中の ?v= を変えて sha256 を計算し直し忘れると、ブラウザがその script を止める（画面が出なくなる）。
+	// ブラウザは改行を LF にそろえてから計算するので、ここでもそろえる
+	const pages = spawnSync('git', ['ls-files', '*.html'], { cwd: REPO_ROOT, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
+	let seen = 0, scripts = 0;
+	const bad = [];
+	for (const p of pages) {
+		const html = read(p).replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '');
+		const meta = /<meta[^>]+http-equiv="Content-Security-Policy"[^>]+content="([^"]*)"/i.exec(html);
+		if (!meta) continue;
+		seen++;
+		const dirs = Object.fromEntries(meta[1].split(';').map((d) => d.trim().split(/\s+/)).filter((d) => d[0]).map(([k, ...v]) => [k, v]));
+		const src = dirs['script-src-elem'] || dirs['script-src'] || dirs['default-src'];
+		if (!src) continue;
+		// 'unsafe-inline' は、sha256 や nonce が1つでもあると効かない
+		if (src.includes("'unsafe-inline'") && !src.some((x) => /^'(sha\d+|nonce)-/.test(x))) continue;
+		for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+			if (/\ssrc\s*=/i.test(m[1])) continue;
+			const type = (/\stype\s*=\s*["']?([^"'\s>]+)/i.exec(m[1]) || [])[1];
+			if (type && !/^(module|(text|application)\/(java|ecma)script)$/i.test(type)) continue;
+			scripts++;
+			const h = "'sha256-" + crypto.createHash('sha256').update(m[2], 'utf8').digest('base64') + "'";
+			if (!src.includes(h)) bad.push(p + ' ' + h);
+		}
+	}
+	check(bad.length === 0, 'CSP のあるページの、インラインの script の sha256 が CSP の値にある（' + seen + 'ページ・' + scripts + '件）', bad.length ? bad : undefined);
+}
+
 console.log('\n' + (ok ? '=== 総合: OK ===' : '=== 総合: NG（上の[NG]を確認） ==='));
 process.exit(ok ? 0 : 1);
