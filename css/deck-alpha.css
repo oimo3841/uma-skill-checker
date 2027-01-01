@@ -566,7 +566,7 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2027-01-01n"; }
+:root { --deck-alpha-css-version: "2027-01-01o"; }
 
 /* オススメサポの小窓: 1枚を2行（アイコン・名前・種数／得られるスキル）にし、右端に × */
 .sheet .suph { flex-wrap: nowrap; white-space: nowrap; }
@@ -577,6 +577,8 @@ details.fold[open] > summary::before { content: "▾"; }
 .supset b { font: 700 16px/1.2 var(--dk-mono); }
 .supset small { font: 400 11px/1.2 var(--dk-mono); }
 .supset[aria-pressed="true"] { background: var(--gp-sel); color: var(--gp-sel-text); border-color: var(--gp-sel); }
+.supmode { display: flex; }
+.supmode button { flex: 1; }
 .supunread { margin: 0; }
 .suptools { display: flex; gap: 6px; }
 .supmin { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; }

@@ -186,7 +186,7 @@
 		rows: examRows,
 		have: covIds,
 		popup: { open: (title, html, bind) => T.Win.nav({ title, html, bind }), close: () => T.Win.back(), redraw: () => T.Win.redraw() },
-		rec() { T.view = 'sup'; T.render(); },
+		rec() { T.Support.open('fac'); T.view = 'sup'; T.render(); },
 		toast: (s) => T.toast(s, 'warn'),
 		redraw: () => T.render()
 	});
@@ -411,7 +411,7 @@
 
 	UmaPc.screen('deck', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/deck/calc.js', 'js/pc/deck/race-rank.js', 'js/pc/deck/table.js', 'js/pc/deck/windows.js', 'js/pc/deck/io.js', 'js/pc/deck/support.js']);
+			await UmaPc.need(['js/pc/deck/calc.js', 'js/pc/deck/race-rank.js', 'js/pc/deck/table.js', 'js/pc/deck/windows.js', 'js/pc/deck/io.js', 'js/pc/deck/support.js', 'css/deck-train.css']);
 			const sh = ctx.shell;
 			Object.assign(T, { K: ctx.bridge.core, C: window.UmaDeckCalc, bridge: ctx.bridge, top: ctx.top, body: ctx.body, shell: sh });
 			T.toast = (s, kind, opts) => sh.toast(s, Object.assign(kind ? { kind: kind } : {}, opts));
