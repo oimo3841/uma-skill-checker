@@ -566,7 +566,7 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2027-01-01m"; }
+:root { --deck-alpha-css-version: "2027-01-01n"; }
 
 /* オススメサポの小窓: 1枚を2行（アイコン・名前・種数／得られるスキル）にし、右端に × */
 .sheet .suph { flex-wrap: nowrap; white-space: nowrap; }
@@ -805,3 +805,7 @@ html:not([data-ui]) .sp-misst { overflow-x: auto; text-overflow: clip; scrollbar
 .deck-pair > span { position: absolute; right: 0; bottom: 3px; color: var(--gp-ink); font-size: 11px; line-height: 18px; white-space: nowrap; }
 .deck-pair b { font-size: 12px; }
 .deck-pair .fr { color: var(--gp-acc); font-weight: 700; }
+/* サポカを選ぶ一覧の並べ替えの見出し */
+.mksortbar{display:flex;justify-content:flex-end;margin:4px 0}
+.mksort{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--gp-ink);background:var(--gp-paper);color:var(--gp-ink);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.mksort[aria-pressed="true"]{padding:2px 7px;border-width:2px}

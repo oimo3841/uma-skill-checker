@@ -188,11 +188,24 @@
 			par: (p) => T.Par.panel(p), pdet: (p) => T.Par.panel(p)
 		};
 
+		/* ---- 選ぶ一覧の並べ替え。因子周回は因子周回のスキルの数、ほかは有効スキルのPt合計の多い順 ---- */
+		const sortKey = (t) => (t === 'fcard' ? 'plan' : 'pt');
+		const sortBtn = (t) => { const on = T.X.pickSortOf(sortKey(t)); return `<button type="button" class="u-btn s us-sort" data-a="psort" data-v="${sortKey(t)}" aria-pressed="${on}">${t === 'fcard' ? 'ほしいスキルの数' : '有効スキルのPt合計'}<span aria-hidden="true">${on ? '▼' : '⇅'}</span></button>`; };
+		let sums = { key: '', map: new Map() };
+		/** 候補だけを持つ本育成の合計。同じ編成の間は覚えておく */
+		const sumOf = (isU, id) => {
+			const key = JSON.stringify(T.roster) + (T.X.skillPtData.rules ? 1 : 0);
+			if (sums.key !== key) sums = { key: key, map: new Map() };
+			if (!sums.map.has(id)) sums.map.set(id, T.X.candidatePtOf(T.roster, isU, id));
+			return sums.map.get(id);
+		};
+		/** 数字の2段（上＝合計、下＝差分か理由）。右端は数字でそろえ、閉じかっこだけを外に出す */
+		const numCell = (sum, low, close) => `<b>${sum === null ? '' : V.fmt(sum)}</b><small>${low}</small>${close ? '<i aria-hidden="true">）</i>' : ''}`;
 		function pickPanel(p) {
 			const isU = p.t === 'uma', S = T.S, cur = isU ? T.uma(S.uma) : T.card((p.t === 'card' ? S.cards : S.fcards)[p.i]), list = p.list || !cur, k = isU ? 0 : p.i + 1;
 			const title = cur ? `[${cur.title}]${cur.charaName}` : isU ? '育成ウマ娘を選ぶ' : p.t === 'card' ? 'サポートカードを選ぶ' : 'サポートカードを選ぶ';
 			let body = cur ? V.seg('plist', [[0, p.t === 'fcard' ? '得られるスキル' : 'イベント・スキル'], [1, '入れ替える']], list ? 1 : 0, '表示') + '<div style="height:var(--panel-space-row)"></div>' : '';
-			if (list) body += `<input class="u-input" id="us-q" data-c="q" placeholder="${isU ? 'ウマ娘' : 'サポートカード'}名で検索" value="${esc(T.U.q)}">${isU ? '' : `<div class="u-chips">${V.TYN.map((n, i) => chip('type', i, T.U.type === i, (i ? V.typeImg(i) : '') + n)).join('')}</div>`}<div class="lab" style="margin:6px 0 2px;display:flex;justify-content:space-between"><span id="us-cn"></span><span>${p.t === 'fcard' ? '計画に当たる数' : '入れたときの合計の差'}</span></div><div id="us-list"></div>`;
+			if (list) body += `<input class="u-input" id="us-q" data-c="q" placeholder="${isU ? 'ウマ娘' : 'サポートカード'}名で検索" value="${esc(T.U.q)}">${isU ? '' : `<div class="u-chips">${V.TYN.map((n, i) => chip('type', i, T.U.type === i, (i ? V.typeImg(i) : '') + n)).join('')}</div>`}<div class="lab" style="margin:6px 0 2px;display:flex;justify-content:space-between"><span id="us-cn"></span>${sortBtn(p.t)}</div><div id="us-list"></div>`;
 			else if (p.t === 'fcard') body += factorCard(p.i);
 			else body += events(k) + skList(k);
 			if (isU) body += '<p class="lab" style="white-space:normal">★3・覚醒レベル最大として扱います。</p>';
@@ -237,6 +250,15 @@
 		function bindPaste(el) {
 			if (bound.has(el)) return;
 			bound.add(el);
+			el.addEventListener('click', (e) => {
+				const b = e.target.closest('[data-a="psort"]');
+				if (!b) return;
+				T.X.setPickSort(b.dataset.v, !T.X.pickSortOf(b.dataset.v));
+				N.draw();
+				const again = el.querySelector('[data-a="psort"]'), body = el.querySelector('.u-panelbody');
+				if (again) again.focus({ preventScroll: true });
+				if (body) body.scrollTop = 0;
+			});
 			const at = () => (T.U.panel && T.U.panel.t === 'paste' && T.U.panel.rows ? T.U.panel : null);
 			/** その行で選んだものを外す（ほかの行でも挙がっているものは残す） */
 			const drop = (p, r) => { const ids = (o) => [o.matchedId, o.found].concat((o.candidates || []).map((c) => c.id || c)), keep = new Set(p.rows.filter((o) => o !== r).flatMap(ids)); ids(r).forEach((id) => { if (!keep.has(id)) p.pick.delete(id); }); };
@@ -295,9 +317,15 @@
 			}
 			const isU = p.t === 'uma', ids = p.t === 'fcard' ? S.fcards : S.cards;
 			const all = (isU ? T.umas : T.cards).filter((c) => (!q || c.charaName.includes(q) || c.title.includes(q)) && (isU || ((!U.type || c.typeOrder === U.type) && (c.rarity === 'SSR' || q))));
+			const planN = (id) => { const set = T.cardSkills(id); return S.plan.filter((x) => set.has(x)).length; };
+			if (T.X.pickSortOf(sortKey(p.t))) {
+				const of = new Map(all.map((c) => [c.id, p.t === 'fcard' ? planN(c.id) : sumOf(isU, c.id)]));
+				const v = (c) => (of.get(c.id) === null ? -1 : of.get(c.id));
+				all.sort((a, b) => v(b) - v(a));
+			}
 			const L = all.slice(0, U.lim);
 			T.$('#us-cn').textContent = `${all.length}件${all.length > L.length ? `のうち${L.length}件` : ''}`;
-			el.innerHTML = L.map((c) => { const main = p.t === 'fcard' && !S.noPlan && ids.indexOf(c.id) < 0 && S.cards.includes(c.id), inn = main || (isU ? S.uma === c.id : ids.includes(c.id)); return `<button type="button" class="u-listitem ${inn && !main ? 'cur' : ''}"${inn ? ' disabled' : ''} data-a="${isU ? 'setu' : 'setc'}" data-v="${c.id}">${isU ? V.umaImg(c.charaName, 28) : V.typeImg(c.typeOrder)}<span class="tx"><small>${isU || c.rarity === 'SSR' ? '' : c.rarity + ' '}[${esc(c.title)}]${soon(c) ? `<i class="soon">${soon(c)}</i>` : ''}</small><b>${esc(c.charaName)}</b></span><span class="d" data-d="${c.id}">${inn ? '<span class="lab">編成中</span>' : '…'}</span></button>`; }).join('') + (all.length > L.length ? '<button type="button" class="u-btn s" data-a="more" style="margin:var(--panel-more-mt) auto">もっと見る</button>' : '');
+			el.innerHTML = L.map((c) => { const main = p.t === 'fcard' && !S.noPlan && ids.indexOf(c.id) < 0 && S.cards.includes(c.id), inn = main || (isU ? S.uma === c.id : ids.includes(c.id)); return `<button type="button" class="u-listitem ${inn && !main ? 'cur' : ''}"${inn ? ' disabled' : ''} data-a="${isU ? 'setu' : 'setc'}" data-v="${c.id}">${isU ? V.umaImg(c.charaName, 28) : V.typeImg(c.typeOrder)}<span class="tx"><small>${isU || c.rarity === 'SSR' ? '' : c.rarity + ' '}[${esc(c.title)}]${soon(c) ? `<i class="soon">${soon(c)}</i>` : ''}</small><b>${esc(c.charaName)}</b></span>${p.t === 'fcard' ? `<span class="d" data-d="${c.id}">${inn ? '<span class="lab">編成中</span>' : '…'}</span>` : `<span class="d us-num" data-d="${c.id}">${numCell(sumOf(isU, c.id), inn ? '編成中' : '…', false)}</span>`}</button>`; }).join('') + (all.length > L.length ? '<button type="button" class="u-btn s" data-a="more" style="margin:var(--panel-more-mt) auto">もっと見る</button>' : '');
 			const todo = L.filter((c) => !(isU ? S.uma === c.id : ids.includes(c.id) || (p.t === 'fcard' && !S.noPlan && S.cards.includes(c.id))));
 			const step = () => {
 				if (my !== job) return;
@@ -305,9 +333,9 @@
 				while (todo.length && performance.now() - t0 < 24) {
 					const c = todo.shift(), e = el.querySelector(`[data-d="${c.id}"]`);
 					if (!e) continue;
-					if (p.t === 'fcard') { const set = T.cardSkills(c.id); e.textContent = S.plan.filter((id) => set.has(id)).length + '種'; continue; }
-					const d = T.swapDiff(isU ? { uma: c.id } : { i: p.i, card: c.id });
-					e.innerHTML = d === null ? '' : typeof d === 'string' ? `<span class="lab">${d}</span>` : `<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${sgn(d)}</span>`;
+					if (p.t === 'fcard') { e.textContent = planN(c.id) + '種'; continue; }
+					const d = T.swapDiff(isU ? { uma: c.id } : { i: p.i, card: c.id }), diff = typeof d === 'number';
+					e.innerHTML = numCell(sumOf(isU, c.id), d === null ? '' : diff ? '（' + (d ? sgn(d) : '±0') : d, diff);
 				}
 				if (todo.length) setTimeout(step, 0);
 			};

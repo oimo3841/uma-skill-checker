@@ -168,11 +168,12 @@
 			sub(cardName(c), () => '<dl><dt>練習のヒント</dt><dd>' + names(c.hint) + '</dd><dt>イベント</dt><dd>' + names(ev) + '</dd></dl><p class="sub">太字は未所持スキル。イベントは、選択肢で変わるものも全部出しています。</p>');
 		}
 		/** 打つたびに一覧だけを描き直す小窓 */
-		function search(title, label, rows, bind) {
+		function search(title, label, rows, bind, sortable) {
 			sub(title, () => '<input class="u-input" type="search" aria-label="' + label + '" placeholder="' + label + '"><div class="d-found"></div>', (b) => {
 				const q = b.querySelector('input'), out = b.querySelector('.d-found');
 				const draw = () => { out.innerHTML = rows(q.value.trim()); bind(out); };
 				q.oninput = draw; draw(); setTimeout(() => q.focus(), 0);
+				if (sortable) window.UmaDeckBuilds.pickSortBar(out, draw);
 			});
 		}
 		function find() {
@@ -185,8 +186,8 @@
 			const held = list('supFix').map(api().card).filter(Boolean), used = new Set(held.map((c) => c.chara)), miss = new Set(data ? data.miss : []);
 			const all = api().list().filter((c) => !used.has(c.chara)).map((c) => ({ c, n: new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())).filter((id) => miss.has(id))).size })).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1));
 			search('サポカを選ぶ', 'ウマ娘・二つ名',
-				(q) => all.filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="row">' + icon(x.c) + '<span>' + esc(cardName(x.c)) + '</span><span class="sp"></span><b>' + x.n + '種</b><button type="button" class="u-btn s" data-f="' + esc(x.c.id) + '">選ぶ</button></div>').join(''),
-				(out) => out.querySelectorAll('[data-f]').forEach((x) => { x.onclick = () => { set('supFix', list('supFix').slice(0, Math.max(0, 6 - count() - 1)).concat(x.dataset.f)); T.Win.close(); compute(false); }; }));
+				(q) => window.UmaDeckBuilds.pickOrdered(all, (x) => x.c.at).filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="row">' + icon(x.c) + '<span>' + esc(cardName(x.c)) + '</span><span class="sp"></span><b>' + x.n + '種</b><button type="button" class="u-btn s" data-f="' + esc(x.c.id) + '">選ぶ</button></div>').join(''),
+				(out) => out.querySelectorAll('[data-f]').forEach((x) => { x.onclick = () => { set('supFix', list('supFix').slice(0, Math.max(0, 6 - count() - 1)).concat(x.dataset.f)); T.Win.close(); compute(false); }; }), true);
 		}
 
 		/* ---------- 押したとき ---------- */

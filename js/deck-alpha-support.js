@@ -10,7 +10,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-01m';
+	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-01n';
 	const E = window.UmaSupportEngine;
 	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'data/skill-descriptions.json'];
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
@@ -31,6 +31,8 @@
 			events: events(eventRow.get(c.id), 'chain', 'card').concat(events(charaRow.get(c.charaName), 'events', 'chara')),
 		})).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 		const desc = new Map(descs.entries.map((e) => [e.skillId, e.text]));
+		const order = new Map(cards.entries.map((c, i) => [c.id, i]));   // 実装の順（大きいほど新しい）。サポカを選ぶ一覧の並べ替えに使う
+		list.forEach((c) => { c.at = order.get(c.id); });
 		return { list, byId: new Map(list.map((c) => [c.id, c])), desc };
 	}
 	let loading = null, data = null;
