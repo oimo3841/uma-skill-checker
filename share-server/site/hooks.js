@@ -25,7 +25,7 @@
 		(v, a, cap) => { if (v && v.ok === false && !v.aborted && v.error) U.hit(cap ? 'fail_window' : 'fail_video'); });
 	wrap('showCaptureFail', () => U.hit('fail_window'));
 	wrap('processImages', (a) => {
-		let n = 0; try { const im = (a[0] && a[0].images) || window.capturePersonImages(); n = im.files.reduce((s, x) => s + x.length, 0); } catch (e) { /* 数えられない */ }
+		let n = 0; try { /* UmaExam には capturePersonImages が無く、押した時点の控え（run）か画面の persons を見る */ const im = (a[0] && (a[0].images || a[0].run)) || (window.capturePersonImages ? window.capturePersonImages() : { files: persons.map((p) => p.files) }); n = im.files.reduce((s, x) => s + x.length, 0); } catch (e) { /* 数えられない */ }
 		if (n) { U.hit('ocr_start'); U.bucket('imgs', n); }
 		return { n, t: performance.now() };
 	}, (ok, a, c) => {
@@ -33,7 +33,7 @@
 		if (ok) { U.hit('ocr_done'); U.bucket('sec', (performance.now() - c.t) / 1000); }
 		else { const e = $('#error-wrap'); if (e && !e.classList.contains('hidden')) U.hit('fail_ocr'); }
 	});
-	wrap('runImageStitching', () => U.hit('stitch_start'), (m) => { if (m && m.anySuccess) U.hit('stitch_done'); if (m && m.anyFailure) U.hit('fail_stitch'); });
+	wrap('runImageStitching', () => U.hit('stitch_start'), (m) => { if (m === true || (m && m.anySuccess)) U.hit('stitch_done'); if (m && m.anyFailure) U.hit('fail_stitch'); });
 	wrap('sendToDeckAlpha', () => U.hit('deck_send'));
 	wrap('copyToClipboard', () => U.hit('copy'));
 	wrap('copySkillList', () => U.hit('copy'));
