@@ -13,7 +13,7 @@ concurrency: # 新しい版を出し直したら、前の承認待ちは取り�
 jobs:
   check: # 鍵を持たない段。版・場所・案内の有無を確かめ、出すファイルを作り、承認の画面に出す説明を書く
     runs-on: ubuntu-latest
-    permissions: { contents: read, actions: read }
+    permissions: { contents: read, actions: read, pages: read }
     outputs: { env: '${{ steps.v.outputs.env }}', old: '${{ steps.v.outputs.old }}', new: '${{ steps.v.outputs.new }}', guide: '${{ steps.v.outputs.guide }}', config: '${{ steps.v.outputs.config }}' }
     steps:
       - uses: actions/checkout@v6
@@ -137,9 +137,27 @@ jobs:
           [[ "$acct" =~ ^[0-9a-f]{32}$ ]] || { echo "::error::止めました。アカウントの番号がありません。"; exit 1; }
           echo "::add-mask::$acct"
           export CLOUDFLARE_ACCOUNT_ID="$acct"
-          npm install --prefix "$RUNNER_TEMP/w" --ignore-scripts wrangler@4.177.0
-          cd site && sed -i '/^\s*"build":/d' "$CONFIG" && ! grep -q '"build"' "$CONFIG"
-          "$RUNNER_TEMP/w/node_modules/.bin/wrangler" deploy -c "$CONFIG"
+          stop() { echo "::error title=Cloudflare に置けませんでした::$1"; exit 1; }
+          name=$([ "$CONFIG" = wrangler.jsonc ] && echo uma-tools || echo umasheet)
+          [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || stop "鍵 CLOUDFLARE_KEY が、この環境に入っていないか空です。"
+          # wrangler の表示には利用者の名前やメールが入ることがあるので、そのまま記録に出さない。失敗の行だけを、番号・鍵・メールを消して出す
+          hide() { sed -E 's/\x1b\[[0-9;]*m//g; s/[0-9a-f]{32}/***/g; s/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/***/g; s/cf[a-z]{2}_[A-Za-z0-9_-]+/***/g; s/[^[:space:]@"]+@[^[:space:]@"]+/***/g'; }
+          log="$RUNNER_TEMP/out.txt"
+          npm install --prefix "$RUNNER_TEMP/w" --ignore-scripts wrangler@4.177.0 > "$log" 2>&1 || stop "wrangler を入れられませんでした。$(tail -n 2 "$log" | hide | tr '\n' ' ')"
+          cd site
+          # 鍵はその Worker だけのもので、置き場（D1）を名前で探す権限は無い。名前を外すと、今その Worker につながっている置き場をそのまま引き継ぐ
+          node -e '
+            const fs = require("fs"), f = process.argv[1], c = JSON.parse(fs.readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, ""));
+            if (c.name !== process.argv[2]) throw new Error("置き先の名前が違います");
+            delete c.build; for (const d of c.d1_databases || []) delete d.database_name;
+            fs.writeFileSync(f, JSON.stringify(c));' "$CONFIG" "$name" || stop "設定のファイルを直せませんでした。"
+          if CI=1 NO_COLOR=1 WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true "$RUNNER_TEMP/w/node_modules/.bin/wrangler" deploy -c "$CONFIG" > "$log" 2>&1; then
+            echo "$name に置きました。"; exit 0
+          fi
+          why=$(hide < "$log" | grep -A4 -m1 -E '\[ERROR\]' | tr '\n' ' ' | cut -c1-500) || true
+          part=""; if grep -qE "^Uploaded $name" "$log"; then part="新しい版はもう出ています。そのあとの設定で失敗しました。"; fi
+          can() { curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$acct/workers/services/$1" || true; }
+          stop "${part}${why:-理由の行がありません。} ／この鍵で読めるか：uma-tools=$(can uma-tools)・umasheet=$(can umasheet)（200＝読める）"
       - if: needs.check.outputs.old == '1'
         uses: actions/deploy-pages@v5
       - if: needs.check.outputs.env != '試しの場所'
