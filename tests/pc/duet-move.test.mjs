@@ -144,5 +144,10 @@ export default async ({ check, read, exists }) => {
 		check(dev.local.get('uma-usage-off') === '1', '引き継いでも「送らない」のまま');
 		await M.undo();
 		check(dev.local.get('uma-usage-off') === '1', '元に戻しても「送らない」のまま');
+
+		dev.local.set('uma-tools-ui', 'old');
+		const moved = data(['old2']); moved.local['uma-tools-ui'] = 'new';
+		await M.apply(moved);
+		check(dev.local.get('uma-tools-ui') === 'old', '引き継いでも、画面の新旧の選びはこのまま');
 	}
 };

@@ -13,7 +13,8 @@
 	const REV_KEY = 'umaDeck:rev', USER_KEY = 'umaSkillDeck:userData';
 	const MAX_CHARS = 12000000, MAX_PARENTS = 20000;
 	const SHARE = /^umaShare:/, COLOR_KEY = 'uma-special-color-saved';
-	const OFF_KEY = 'uma-usage-off'; // この端末で選んだ「使い方の記録を送らない」。引き継ぎで送る側に戻さない
+	// この端末で選んだもの（使い方の記録を送らない・新しい画面と前の画面のどちら）。引き継ぎで置き換えない
+	const OWN_KEYS = ['uma-usage-off', 'uma-tools-ui'];
 	const DRAFT_SET = 'umaSkillDeck:draftScope:', DRAFT_ROSTER = 'umaSkillDeck:draftRoster:';
 	const movable = (k) => typeof k === 'string' && k.length < 200 && PREFIX.test(k) && !SKIP.test(k);
 	const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -162,11 +163,11 @@
 		try { localStorage.setItem(REV_KEY, Date.now().toString(36)); } catch (e) { /* ほかのタブへの知らせだけ */ }
 	}
 	/** 共有コードの控え（出したコードと、消すための鍵）は、こちらにあれば入れ替えない。鍵が変わると、出したコードを消せなくなる。
-	 * 「使い方の記録を送らない」も、こちらで選んでいれば残す */
+	 * OWN_KEYS も、こちらにあれば残す */
 	function keepShare(d, cur) {
 		const hasKey = cur.local['umaShare:key'] !== undefined, local = {};
 		Object.keys(d.local).forEach((k) => { if (!(hasKey && SHARE.test(k))) local[k] = d.local[k]; });
-		Object.keys(cur.local).forEach((k) => { if (SHARE.test(k) || k === OFF_KEY) local[k] = cur.local[k]; });
+		Object.keys(cur.local).forEach((k) => { if (SHARE.test(k) || OWN_KEYS.includes(k)) local[k] = cur.local[k]; });
 		return Object.assign({}, d, { local });
 	}
 	const get = (k) => undoStore('readonly', (s) => s.get(k));
