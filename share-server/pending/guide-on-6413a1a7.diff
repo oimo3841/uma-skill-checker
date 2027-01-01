@@ -1,0 +1,396 @@
+diff --git a/deck-alpha.html b/deck-alpha.html
+index 13d30016..c0be6485 100644
+--- a/deck-alpha.html
++++ b/deck-alpha.html
+@@ -6,7 +6,7 @@
+ 	<meta name="robots" content="noindex, nofollow, noarchive" />
+ 	<meta name="referrer" content="no-referrer" />
+ 	<!-- 外へは何も送らない（同じサイトの JS・CSS・画像・公開データだけを読む） -->
+-	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-3kLzpaBpS44Buc67XzbcDVGy1nBrARwkpNAfS/qvR4U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
++	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qr0jgSsXRZ/BthZYTP79aVRGLkzRc4pQTJ563WdWLtg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
+ 	<title>Deck (αテスト)</title>
+ 	<meta name="description" content="UmaStar と UmaExam で読み取った親のスキルを、1つの表でくらべられます。ウマ娘の非公式ツールです。" />
+ 	<meta property="og:type" content="website" />
+@@ -100,7 +100,7 @@
+ 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
+ 				document.head.appendChild(st);
+ 				var js = document.createElement('script');
+-				js.src = 'js/pc/boot.js?v=2027-01-01p';
++				js.src = 'js/pc/boot.js?v=2027-01-01w';
+ 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
+ 				document.head.appendChild(js);
+ 			}
+@@ -198,7 +198,7 @@
+ <div class="toast" id="toast" hidden></div>
+ <input type="file" id="importFile" accept="application/json,.json" hidden />
+ <!-- 更新履歴（「ツール切り替え」の「更新履歴」。special.html / exam.html と共有） -->
+-<script src="js/update-log.js?v=2027-01-01r"></script>
+-<script src="js/deck-alpha-data.js?v=2026-12-31a" data-race="js/pc/deck/race-rank.js?v=2026-12-31zc js/uma-skill-deck-styles.js?v=2027-01-01n js/uma-skill-deck-core.js?v=2027-01-01n" data-core="js/uma-skill-deck-styles.js?v=2027-01-01n js/uma-skill-deck-core.js?v=2027-01-01n" data-next="js/deck-alpha-core.js?v=2027-01-01h js/support-engine.js?v=2026-12-31a js/deck-alpha-support.js?v=2027-01-01o js/deck-alpha-train.js?v=2027-01-01o js/deck-alpha-builds.js?v=2027-01-01r js/deck-alpha.js?v=2027-01-01o js/share-config.js?v=2026-12-29a js/share-core.js?v=2026-12-29a js/share-mark.js?v=2026-12-29a js/deck-alpha-send.js?v=2027-01-01h js/deck-alpha-share.js?v=2027-01-01r" data-pc-skip="js/deck-alpha.js"></script>
++<script src="js/update-log.js?v=2027-01-01w"></script>
++<script src="js/deck-alpha-data.js?v=2026-12-31a" data-race="js/pc/deck/race-rank.js?v=2026-12-31zc js/uma-skill-deck-styles.js?v=2027-01-01n js/uma-skill-deck-core.js?v=2027-01-01n" data-core="js/uma-skill-deck-styles.js?v=2027-01-01n js/uma-skill-deck-core.js?v=2027-01-01n" data-next="js/deck-alpha-core.js?v=2027-01-01h js/support-engine.js?v=2026-12-31a js/deck-alpha-support.js?v=2027-01-01o js/deck-alpha-train.js?v=2027-01-01o js/deck-alpha-builds.js?v=2027-01-01r js/deck-alpha.js?v=2027-01-01o js/share-config.js?v=2026-12-29a js/share-core.js?v=2026-12-29a js/share-mark.js?v=2026-12-29a js/deck-alpha-send.js?v=2027-01-01h js/deck-alpha-share.js?v=2027-01-01r js/share-guide.js?v=2027-01-01w" data-pc-skip="js/deck-alpha.js"></script>
+ </body>
+ </html>
+diff --git a/exam.html b/exam.html
+index 2d833d2a..1b94b48a 100644
+--- a/exam.html
++++ b/exam.html
+@@ -75,7 +75,7 @@
+ 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
+ 				document.head.appendChild(st);
+ 				var js = document.createElement('script');
+-				js.src = 'js/pc/boot.js?v=2027-01-01p';
++				js.src = 'js/pc/boot.js?v=2027-01-01w';
+ 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
+ 				document.head.appendChild(js);
+ 			}
+@@ -146,6 +146,7 @@
+ 	<script src="js/share-mark.js?v=2026-12-29a"></script>
+ 	<script src="js/share-qr.js?v=2026-12-30a"></script>
+ 	<script src="js/share-code.js?v=2027-01-01r"></script>
++	<script src="js/share-guide.js?v=2027-01-01w"></script>
+ 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
+ 	<script src="js/video-frames.js?v=2026-12-29a"></script>
+ 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
+@@ -161,7 +162,7 @@
+ 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
+ 	<script src="js/announce.js?v=2027-01-01r"></script>
+ 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
+-	<script src="js/update-log.js?v=2027-01-01r"></script>
++	<script src="js/update-log.js?v=2027-01-01w"></script>
+ 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
+ 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
+ 	<script src="js/ocr-page-shared.js?v=2027-01-01r"></script>
+@@ -9322,6 +9323,7 @@ const anyTotal = effBannerSpecs.some(sp => sp.opts.totalLines);
+ 			header.appendChild(downloadLink);
+ 			block.appendChild(header);
+ 			if (window.UmaShareCode) UmaShareCode.attach(block, header, downloadLink, canvas);
++			if (window.UmaShareGuide) UmaShareGuide.attach(header, downloadLink);
+ 
+ 			const img = document.createElement('img');
+ 			img.src = pngUrl;
+diff --git a/js/pc/deck/windows.js b/js/pc/deck/windows.js
+index cf224b57..0864c0ef 100644
+--- a/js/pc/deck/windows.js
++++ b/js/pc/deck/windows.js
+@@ -263,6 +263,7 @@
+ 		}
+ 		function register() {
+ 			open({ title: '親を登録', under: 'reg', width: 320, html: () => '<p>UmaStar・UmaExam の照合結果から登録できます。</p><p><a class="u-btn" href="special.html">UmaStar</a> <a class="u-btn" href="exam.html">UmaExam</a></p>' });
++			if (window.UmaShareGuide) window.UmaShareGuide.pcRegister();
+ 		}
+ 
+ 		/* ---------- 2人の詳細 ---------- */
+diff --git a/js/pc/import/view.js b/js/pc/import/view.js
+index 76c00cdf..d4673f9f 100644
+--- a/js/pc/import/view.js
++++ b/js/pc/import/view.js
+@@ -196,6 +196,7 @@
+ 			const fails = list.filter((x) => x.error).map((x) => h('div', { class: 'imp-warn fail' }, x.error));
+ 			const acts = h('div', { class: 'acts' },
+ 				o.extra ? o.extra(large) : null,
++				window.UmaShareGuide && cur.download ? window.UmaShareGuide.pcButton(view) : null,
+ 				cur.download ? view.button('PNGをダウンロード', 'u-btn lg' + (large ? ' p' : ''), cur.download) : null,
+ 				cur.zoom ? view.button('拡大', 'u-btn lg', cur.zoom) : null);
+ 			const state = model.stitchState();
+diff --git a/js/share-guide.js b/js/share-guide.js
+new file mode 100644
+index 00000000..345994d8
+--- /dev/null
++++ b/js/share-guide.js
+@@ -0,0 +1,238 @@
++/* js/share-guide.js — 前のサイト（GitHub Pages）だけの案内。共有コードは新しいサイトで使えることと、移り方を出し、ツールの切り替えの所に「旧サイト」の印を付ける。
++ * special.html・exam.html は share-code.js のあと、Deck は data-next の deck-alpha-share.js のあとに読む。
++ * 新しいサイトは共有コードの場所（js/share-config.js）が入るので何もしない。手元と検査は住所が違うので何もしない。
++ * 移り方の行き先（hikitsugi.html）は、share-server/build-old.mjs が作って前のサイトに置くページ。置く前にこの部品を公開しない。
++ */
++(function () {
++	'use strict';
++	const SHARE_GUIDE_JS_VERSION = '2027-01-01w';
++	if (location.hostname !== 'oimo3841.github.io' || (window.UmaShare && window.UmaShare.enabled)) return;
++
++	const TEXT = {
++		site: '旧サイト',
++		siteDeck: '旧版', // Deck のボタンは幅が狭いので短くする
++		button: '共有コード',
++		deck: 'コードで追加',
++		title: 'このサイトでは共有コードを使えません',
++		lead: '新しいサイト（UmaSheet）で使えます。移り方：',
++		step1: '下の「引き継ぎのページへ」を押す',
++		step2: '開いたページで「引き継いで開く」を押す',
++		keep: '登録した親やセット、設定も引き継げます。',
++		image: 'いまの結合画像は引き継がれません。新しいサイトで作り直してください。',
++		go: '引き継ぎのページへ',
++		close: '閉じる',
++	};
++	const GUIDE_URL = 'hikitsugi.html';
++
++	/* 中身。色と大きさは置く画面ごと（.sg は下の CSS と、PC版の小窓の中の CSS） */
++	const body = (stitch) => '<p>' + TEXT.lead + '</p><ol><li>' + TEXT.step1 + '</li><li>' + TEXT.step2 + '</li></ol><p>' + TEXT.keep + '</p>' + (stitch ? '<p>' + TEXT.image + '</p>' : '');
++	const link = (cls) => '<a class="' + cls + '" href="' + GUIDE_URL + '" target="_blank" rel="noopener">' + TEXT.go + '</a>';
++	const CSS = '.sg{font-size:13px;line-height:1.7}.sg p{margin:0 0 6px}.sg ol{margin:0 0 6px;padding-left:1.4em;list-style:decimal}';
++
++	/* ---------- UmaStar・UmaExam（前の画面） ---------- */
++	let box = null, shade = null, back = null;
++	function build() {
++		shade = document.createElement('div');
++		shade.className = 'uma-overlay-backdrop';
++		shade.id = 'share-guide-backdrop';
++		box = document.createElement('div');
++		box.id = 'share-guide';
++		box.className = 'uma-overlay notice-dialog';
++		box.setAttribute('role', 'dialog');
++		box.setAttribute('aria-modal', 'true');
++		box.setAttribute('aria-labelledby', 'share-guide-title');
++		box.innerHTML = '<div class="help-head"><h2 id="share-guide-title" class="help-title">' + TEXT.title + '</h2><button type="button" class="sg-x" aria-label="' + TEXT.close + '">✕</button></div>' +
++			'<div class="sg sg-pad">' + body(true) + link('uma-btn uma-btn--primary sg-go') + '</div>';
++		shade.hidden = box.hidden = true;
++		document.body.append(shade, box);
++		shade.onclick = close;
++		box.querySelector('.sg-x').onclick = close;
++		box.querySelector('.sg-go').addEventListener('click', close);
++	}
++	function open(from) {
++		if (!box) build();
++		back = from;
++		shade.hidden = box.hidden = false;
++		box.querySelector('.sg-x').focus();
++	}
++	function close() { shade.hidden = box.hidden = true; if (back && back.isConnected) back.focus(); }
++	document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box && !box.hidden) { e.stopImmediatePropagation(); close(); } }, true);
++
++	/** 結合画像の見出しの行。保存のリンクの前にボタンを置く（新しいサイトの［共有コード］と同じ場所） */
++	function attach(header, downloadLink) {
++		const b = document.createElement('button');
++		b.type = 'button';
++		b.className = 'uma-btn uma-btn--secondary share-guide-btn';
++		b.textContent = TEXT.button;
++		b.onclick = () => open(b);
++		header.insertBefore(b, downloadLink);
++	}
++
++	/* ---------- 新しい PC版（囲いの中。ページの CSS は届かない） ---------- */
++	const pcShell = () => window.UmaPc && window.UmaPc.shells.pc;
++	function openPc() {
++		pcShell().openPop(TEXT.title, (el) => {
++			el.innerHTML = '<style>' + CSS + '.sg .u-btn{display:flex;justify-content:center;text-decoration:none;margin-top:10px}</style><div class="sg">' + body(true) + link('u-btn p') + '</div>';
++		});
++	}
++	/** 結合画像の列（js/pc/import/view.js が呼ぶ） */
++	const pcButton = (view) => view.button(TEXT.button, 'u-btn lg', openPc, { 'data-sg': '' });
++	/** Deck の「親を登録」の小窓（js/pc/deck/windows.js が、開いたあとに呼ぶ） */
++	function pcRegister() {
++		const root = document.getElementById('pc-root');
++		const at = root && root.shadowRoot && root.shadowRoot.querySelector('#pop .pc-pop-body');
++		if (!at) return;
++		const b = document.createElement('button');
++		b.type = 'button';
++		b.className = 'u-btn';
++		b.textContent = TEXT.deck;
++		b.onclick = () => pcShell().openPop(TEXT.title, (el) => {
++			el.innerHTML = '<style>' + CSS + '.sg .u-btn{display:flex;justify-content:center;text-decoration:none;margin-top:10px}</style><div class="sg">' + body(false) + link('u-btn p') + '</div>';
++		});
++		const p = document.createElement('p');
++		p.append(b);
++		at.append(p);
++	}
++
++	/* ---------- 新しいサイトができた知らせ。1回だけ出し、ほかの小窓が開いている間は待つ ---------- */
++	const NEWS = { title: 'UmaSheet（β版）ができました', lead: '登録した親やセットを引き継いで使えます。このサイトもそのまま使えます。', go: '引き継いで開く', later: 'あとで' };
++	const NEWS_KEY = 'uma-sheet-launch-notice', NEWS_ID = '2027-01-02-umasheet';
++	const newsBody = (go, later) => '<div class="sg"><p>' + NEWS.lead + '</p><a class="' + go + '" href="' + GUIDE_URL + '">' + NEWS.go + '</a><button type="button" class="' + later + '" data-sg-later>' + NEWS.later + '</button></div>';
++	function showNews() {
++		const form = document.documentElement.dataset.ui === 'pc' && window.UmaPc && window.UmaPc.form ? window.UmaPc.form() : '';
++		if (document.documentElement.dataset.ui === 'pc') {
++			const sh = pcShell() && pcShell().root;
++			if (form !== 'pc' || !sh || !sh.querySelector('nav [data-pc="news"]') || !sh.querySelector('#pop').hidden) return false;
++			pcShell().openPop(NEWS.title, (el) => {
++				el.innerHTML = '<style>' + CSS + '.sg .u-btn{display:flex;justify-content:center;width:100%;text-decoration:none;margin-top:10px}</style>' + newsBody('u-btn p', 'u-btn');
++				el.querySelector('[data-sg-later]').onclick = () => pcShell().closePop();
++			});
++			return true;
++		}
++		// 準備中の印があるあいだは待つ。ページは印を外した直後に自分のお知らせを開く
++		if (document.documentElement.hasAttribute('data-boot')) return false;
++		const ui = window.__deckAlphaUI;
++		if (document.getElementById('toolBtn')) { // Deck（前の画面）
++			const sheet = document.getElementById('sheet');
++			if (!ui || !sheet || !sheet.hidden) return false;
++			ui.openSheet('<h2 id="sheetTitle">' + NEWS.title + '</h2><div class="sg"><p>' + NEWS.lead + '</p></div><div class="acts"><a class="btn pri" href="' + GUIDE_URL + '">' + NEWS.go + '</a><button class="btn" type="button" data-sg-later>' + NEWS.later + '</button></div>');
++			document.querySelector('#sheetIn [data-sg-later]').onclick = () => ui.closeSheet();
++			return true;
++		}
++		const other = document.querySelectorAll('.uma-overlay, .uma-overlay-backdrop, [role="dialog"]');
++		if ([...other].some((x) => x.offsetParent !== null || getComputedStyle(x).display !== 'none' && !x.hidden && x.getClientRects().length)) return false;
++		const dim = document.createElement('div'), win = document.createElement('div');
++		dim.className = 'uma-overlay-backdrop';
++		win.id = 'sheet-news';
++		win.className = 'uma-overlay notice-dialog';
++		win.setAttribute('role', 'dialog');
++		win.setAttribute('aria-modal', 'true');
++		win.setAttribute('aria-label', NEWS.title);
++		win.innerHTML = '<div class="help-head"><h2 class="help-title">' + NEWS.title + '</h2></div><div class="sg-pad">' + newsBody('uma-btn uma-btn--primary sg-go', 'sg-later') + '</div>';
++		document.body.append(dim, win);
++		let watch = null;
++		const done = () => { if (watch) watch.disconnect(); dim.remove(); win.remove(); document.removeEventListener('keydown', esc, true); };
++		const esc = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); done(); } };
++		document.addEventListener('keydown', esc, true);
++		dim.onclick = done;
++		win.querySelector('[data-sg-later]').onclick = done;
++		win.querySelector('.sg-go').focus();
++		/* ページ自身のお知らせは、読み込みが遅いとこのあとで開く。開いたら引っ込めて、閉じられてから出し直す */
++		const own = document.getElementById('ui-notice');
++		if (own) {
++			watch = new MutationObserver(() => {
++				if (!own.getClientRects().length) return;
++				done();
++				try { localStorage.removeItem(NEWS_KEY); } catch (e) { /* 覚えていなければ消すものも無い */ }
++				announceSheet();
++			});
++			watch.observe(own, { attributes: true });
++		}
++		return true;
++	}
++	function announceSheet() {
++		try { if (localStorage.getItem(NEWS_KEY) === NEWS_ID) return; } catch (e) { return; }
++		let tries = 0;
++		const tick = () => {
++			if (showNews()) { try { localStorage.setItem(NEWS_KEY, NEWS_ID); } catch (e) { /* 覚えられない端末では次も出る */ } return; }
++			if (++tries < 600) setTimeout(tick, 500);
++		};
++		// 読み込みのすぐあとに開くお知らせを待つ
++		setTimeout(tick, 1500);
++	}
++
++	const style = document.createElement('style');
++	style.textContent = CSS +
++		'#share-guide .sg-pad{padding:0 16px 16px;overflow-y:auto;min-height:0}#share-guide .help-title{font-size:15px;line-height:1.5}' +
++		'#share-guide .sg-x{flex:none;width:32px;height:32px;border:0;background:none;color:inherit;font-size:16px;cursor:pointer}' +
++		'#share-guide .sg-go{display:flex;justify-content:center;margin-top:10px;text-decoration:none}' +
++		'#sheet-news .sg-pad{padding:0 16px 16px}#sheet-news .help-title{font-size:15px;line-height:1.5}#sheet-news .sg-go{display:flex;justify-content:center;width:100%;margin-top:10px;text-decoration:none}' +
++		'#sheet-news .sg-later{display:block;width:100%;min-height:40px;margin-top:6px;border:0;background:none;color:inherit;font-weight:700;cursor:pointer}' +
++		'#sheetIn .acts a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}' +
++		'.share-guide-btn{flex:none;white-space:nowrap}' +
++		/* 共有コードのボタンと同じく、狭い幅ではセット名を出さない（js/share-code.js） */
++		'@media (max-width:429px){.stitch-set-head:has(> .share-guide-btn) > p{display:none}.stitch-set-head:has(> .share-guide-btn){justify-content:flex-end}}' +
++		'.uma-old{margin-left:4px;padding:0 4px;border:1px solid currentColor;border-radius:3px;font-size:10px;font-weight:700;line-height:13px;white-space:nowrap}' +
++		/* Deck の見出しは幅に余りが無い（セット名が削れる）ので、34px のボタンの中で図の下に置く。札の形と字は新しいサイトの「β版」と同じ */
++		'#toolBtn:has(> .uma-old){flex-direction:column}#toolBtn > .uma-old{margin:2px 0 0;padding:0 2px;font-size:8px;line-height:10px;letter-spacing:0}';
++	document.head.appendChild(style);
++
++	/* ---------- 画面の部品ができてから（special・exam は <head> で読むので、まだ無い） ---------- */
++	function place() {
++		/* ---------- Deck（前の画面） ---------- */
++		const pane = document.querySelector('.pane[data-pane="parent"]');
++		if (pane) {
++			const line = document.createElement('div');
++			line.className = 'it';
++			line.innerHTML = '<span class="opts"><button class="btn" type="button" id="shareGuideBtn">' + TEXT.deck + '</button></span>';
++			pane.appendChild(line);
++			line.querySelector('button').onclick = function openDeck() {
++				const ui = window.__deckAlphaUI;
++				if (!ui) return;
++				ui.openSheet('<h2 id="sheetTitle">' + TEXT.title + '</h2><div class="sg">' + body(false) + '</div><div class="acts">' + link('btn pri') + '<button class="btn" type="button" data-sg-close>' + TEXT.close + '</button></div>');
++				const sheet = document.getElementById('sheetIn');
++				sheet.querySelector('[data-sg-close]').onclick = () => ui.closeSheet();
++				sheet.querySelector('a[href="' + GUIDE_URL + '"]').addEventListener('click', () => ui.closeSheet());
++			};
++		}
++
++		/* ---------- 「旧サイト」の印（新しいサイトの「β版」と同じ場所・同じ形。share-server/site/menu.js） ---------- */
++		const badge = () => { const s = document.createElement('span'); s.className = 'uma-old'; s.textContent = TEXT.site; return s; };
++		const toolBtn = document.getElementById('tool-dropdown-btn') || document.getElementById('toolBtn');
++		if (toolBtn) {
++			const b = badge();
++			if (toolBtn.id === 'toolBtn') { // Deck。読み上げの名前には「旧サイト」を残す
++				b.textContent = TEXT.siteDeck;
++				const name = toolBtn.getAttribute('aria-label') + '（' + TEXT.site + '）';
++				toolBtn.setAttribute('aria-label', name);
++				toolBtn.title = name;
++			}
++			toolBtn.append(b);
++		}
++		const railBadge = () => {
++			const root = document.getElementById('pc-root');
++			const news = root && root.shadowRoot && root.shadowRoot.querySelector('nav [data-pc="news"]');
++			if (!news) return false;
++			const b = badge();
++			b.style.cssText = 'align-self:center;margin:0 0 4px;padding:0 4px;border:1px solid currentColor;border-radius:3px;font-size:10px;font-weight:700;line-height:15px;white-space:nowrap';
++			news.before(b);
++			/* 結合画像の列は幅が狭いので、ボタンの字は折り返さず、入らないボタンを次の行へ送る */
++			const st = document.createElement('style');
++			st.textContent = '.acts>.u-btn[data-sg],.acts>.u-btn[data-sg]~.u-btn{white-space:nowrap}' +
++				'.us .imp-st .acts:has(>[data-sg]){gap:4px}.us .imp-st .acts>.u-btn[data-sg],.us .imp-st .acts>.u-btn[data-sg]~.u-btn{flex:1 1 auto;width:auto;padding:4px 3px;white-space:nowrap}';
++			root.shadowRoot.append(st);
++			return true;
++		};
++		if (!railBadge()) {
++			const seen = new MutationObserver(() => { if (railBadge()) seen.disconnect(); });
++			seen.observe(document.body, { childList: true });
++		}
++	}
++	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place);
++	else place();
++	// ページ自身のお知らせは読み込みの途中で開くので、読み込みが終わってから数える
++	if (document.readyState === 'complete') announceSheet();
++	else window.addEventListener('load', announceSheet);
++
++	window.UmaShareGuide = Object.freeze({ version: SHARE_GUIDE_JS_VERSION, TEXT: TEXT, attach: attach, pcButton: pcButton, pcRegister: pcRegister });
++})();
+diff --git a/js/update-log.js b/js/update-log.js
+index df01bc58..7173bfef 100644
+--- a/js/update-log.js
++++ b/js/update-log.js
+@@ -13,12 +13,14 @@
+  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
+  * 公開するグローバルは UmaUpdateLog の1つだけ。
+  * ============================================================ */
+-const UPDATE_LOG_JS_VERSION = '2027-01-01r';
++const UPDATE_LOG_JS_VERSION = '2027-01-01w';
+ 
+ (function () {
+ 	'use strict';
+ 
+ 	const LOG = [
++		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "新しいサイト UmaSheet（β版）を公開しました。親やセットは引き継いで使えます。", "task": "T581"},
++		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "共有コードを使える新しいサイトと、移り方の案内を出すようにしました。", "task": "T601"},
+ 		{"date": "2027/01/01", "tools": "Deck", "text": "技能試験の本育成・因子周回から「UmaStar から写す」をなくしました。", "task": "T581"},
+ 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam", "text": "動画の取り込みから「β」の表示を外しました。", "task": "T588"},
+ 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "UmaStar のカードに「×」を付けてリセットのボタンを大きくし、消す操作の言葉を「リセット」にそろえました。", "task": "T588"},
+diff --git a/special.html b/special.html
+index 27c0615f..5255a4d0 100644
+--- a/special.html
++++ b/special.html
+@@ -77,7 +77,7 @@
+ 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
+ 				document.head.appendChild(st);
+ 				var js = document.createElement('script');
+-				js.src = 'js/pc/boot.js?v=2027-01-01p';
++				js.src = 'js/pc/boot.js?v=2027-01-01w';
+ 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
+ 				document.head.appendChild(js);
+ 			}
+@@ -168,6 +168,7 @@
+ 	<script src="js/share-mark.js?v=2026-12-29a"></script>
+ 	<script src="js/share-qr.js?v=2026-12-30a"></script>
+ 	<script src="js/share-code.js?v=2027-01-01r"></script>
++	<script src="js/share-guide.js?v=2027-01-01w"></script>
+ 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
+ 	<script src="js/video-frames.js?v=2026-12-29a"></script>
+ 	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
+@@ -186,7 +187,7 @@
+ 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
+ 	<script src="js/announce.js?v=2027-01-01r"></script>
+ 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
+-	<script src="js/update-log.js?v=2027-01-01r"></script>
++	<script src="js/update-log.js?v=2027-01-01w"></script>
+ 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
+ 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
+ 	<script src="js/ocr-page-shared.js?v=2027-01-01r"></script>
+@@ -5279,6 +5280,7 @@
+ 			header.appendChild(downloadLink);
+ 			block.appendChild(header);
+ 			if (window.UmaShareCode) UmaShareCode.attach(block, header, downloadLink);
++			if (window.UmaShareGuide) UmaShareGuide.attach(header, downloadLink);
+ 
+ 			const img = document.createElement('img');
+ 			img.src = pngUrl;

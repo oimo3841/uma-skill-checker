@@ -1,0 +1,128 @@
+diff --git a/css/pc/umastar.css b/css/pc/umastar.css
+index 026490ee..f281d2c9 100644
+--- a/css/pc/umastar.css
++++ b/css/pc/umastar.css
+@@ -1102,3 +1102,8 @@
+ .uq-pick{position:fixed;z-index:60;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--color-surface);border:var(--pop-border) solid var(--color-ink);box-shadow:var(--shadow-pop)}
+ .uq-hits{overflow:auto;min-height:0}
+ .uq-hits small{display:block;color:var(--color-subink);font-weight:400}
++/* 選んでいる所は、ボタンや札は塗りつぶし、一覧の行は丸印。丸印は Deck のセットの一覧（parts.css の .u-list）と同じ形 */
++.us .u-chips .u-chip[aria-pressed=true]{background:var(--color-selected);color:var(--color-selected-ink);border-color:var(--color-selected)}
++.us .u-listitem:is([data-a=setr],[data-a=loads])::before,.us .u-pair .nn::before{content:"";flex:none;box-sizing:border-box;width:var(--choice-radio-w);height:var(--choice-radio-h);border:var(--choice-radio-border) solid var(--color-subink);border-radius:50%}
++.us .u-listitem:is([data-a=setr],[data-a=loads]).cur::before,.us .u-pair.cur .nn::before{border-color:var(--color-selected);background:radial-gradient(var(--color-selected) 0 var(--choice-radio-on-bg-1),transparent var(--choice-radio-on-bg-2))}
++.us .u-pair .nn::before{display:inline-block;margin-right:4px;vertical-align:-2px}
+diff --git a/deck-alpha.html b/deck-alpha.html
+index 13d30016..168f9142 100644
+--- a/deck-alpha.html
++++ b/deck-alpha.html
+@@ -6,7 +6,7 @@
+ 	<meta name="robots" content="noindex, nofollow, noarchive" />
+ 	<meta name="referrer" content="no-referrer" />
+ 	<!-- 外へは何も送らない（同じサイトの JS・CSS・画像・公開データだけを読む） -->
+-	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-3kLzpaBpS44Buc67XzbcDVGy1nBrARwkpNAfS/qvR4U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
++	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tF9RSQfdIt4KCLRnH1a6x3yuWYXXzhUHxMZYNz4PUgs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
+ 	<title>Deck (αテスト)</title>
+ 	<meta name="description" content="UmaStar と UmaExam で読み取った親のスキルを、1つの表でくらべられます。ウマ娘の非公式ツールです。" />
+ 	<meta property="og:type" content="website" />
+@@ -100,7 +100,7 @@
+ 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
+ 				document.head.appendChild(st);
+ 				var js = document.createElement('script');
+-				js.src = 'js/pc/boot.js?v=2027-01-01p';
++				js.src = 'js/pc/boot.js?v=2027-01-01y';
+ 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
+ 				document.head.appendChild(js);
+ 			}
+@@ -198,7 +198,7 @@
+ <div class="toast" id="toast" hidden></div>
+ <input type="file" id="importFile" accept="application/json,.json" hidden />
+ <!-- 更新履歴（「ツール切り替え」の「更新履歴」。special.html / exam.html と共有） -->
+-<script src="js/update-log.js?v=2027-01-01r"></script>
++<script src="js/update-log.js?v=2027-01-01y"></script>
+ <script src="js/deck-alpha-data.js?v=2026-12-31a" data-race="js/pc/deck/race-rank.js?v=2026-12-31zc js/uma-skill-deck-styles.js?v=2027-01-01n js/uma-skill-deck-core.js?v=2027-01-01n" data-core="js/uma-skill-deck-styles.js?v=2027-01-01n js/uma-skill-deck-core.js?v=2027-01-01n" data-next="js/deck-alpha-core.js?v=2027-01-01h js/support-engine.js?v=2026-12-31a js/deck-alpha-support.js?v=2027-01-01o js/deck-alpha-train.js?v=2027-01-01o js/deck-alpha-builds.js?v=2027-01-01r js/deck-alpha.js?v=2027-01-01o js/share-config.js?v=2026-12-29a js/share-core.js?v=2026-12-29a js/share-mark.js?v=2026-12-29a js/deck-alpha-send.js?v=2027-01-01h js/deck-alpha-share.js?v=2027-01-01r" data-pc-skip="js/deck-alpha.js"></script>
+ </body>
+ </html>
+diff --git a/exam.html b/exam.html
+index 2d833d2a..a2ee1888 100644
+--- a/exam.html
++++ b/exam.html
+@@ -75,7 +75,7 @@
+ 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
+ 				document.head.appendChild(st);
+ 				var js = document.createElement('script');
+-				js.src = 'js/pc/boot.js?v=2027-01-01p';
++				js.src = 'js/pc/boot.js?v=2027-01-01y';
+ 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
+ 				document.head.appendChild(js);
+ 			}
+@@ -161,7 +161,7 @@
+ 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
+ 	<script src="js/announce.js?v=2027-01-01r"></script>
+ 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
+-	<script src="js/update-log.js?v=2027-01-01r"></script>
++	<script src="js/update-log.js?v=2027-01-01y"></script>
+ 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
+ 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
+ 	<script src="js/ocr-page-shared.js?v=2027-01-01r"></script>
+diff --git a/js/update-log.js b/js/update-log.js
+index df01bc58..493b2118 100644
+--- a/js/update-log.js
++++ b/js/update-log.js
+@@ -13,12 +13,13 @@
+  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
+  * 公開するグローバルは UmaUpdateLog の1つだけ。
+  * ============================================================ */
+-const UPDATE_LOG_JS_VERSION = '2027-01-01r';
++const UPDATE_LOG_JS_VERSION = '2027-01-01y';
+ 
+ (function () {
+ 	'use strict';
+ 
+ 	const LOG = [
++		{"date": "2027/01/01", "tools": "UmaStar", "text": "選んでいる札と一覧の行が、明るい画面でも暗い画面でもひと目で分かるようにしました。", "task": "T602"},
+ 		{"date": "2027/01/01", "tools": "Deck", "text": "技能試験の本育成・因子周回から「UmaStar から写す」をなくしました。", "task": "T581"},
+ 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam", "text": "動画の取り込みから「β」の表示を外しました。", "task": "T588"},
+ 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "UmaStar のカードに「×」を付けてリセットのボタンを大きくし、消す操作の言葉を「リセット」にそろえました。", "task": "T588"},
+diff --git a/special.html b/special.html
+index 27c0615f..fbbbdd30 100644
+--- a/special.html
++++ b/special.html
+@@ -77,7 +77,7 @@
+ 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
+ 				document.head.appendChild(st);
+ 				var js = document.createElement('script');
+-				js.src = 'js/pc/boot.js?v=2027-01-01p';
++				js.src = 'js/pc/boot.js?v=2027-01-01y';
+ 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
+ 				document.head.appendChild(js);
+ 			}
+@@ -186,7 +186,7 @@
+ 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
+ 	<script src="js/announce.js?v=2027-01-01r"></script>
+ 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
+-	<script src="js/update-log.js?v=2027-01-01r"></script>
++	<script src="js/update-log.js?v=2027-01-01y"></script>
+ 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
+ 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
+ 	<script src="js/ocr-page-shared.js?v=2027-01-01r"></script>
+@@ -774,17 +774,17 @@
+ 		body .usd-roster-choice, body .usd-link-opt, body .usd-name-hit--card, body .usd-out-card, body .usd-roster-pickbox { border-color: var(--usd-ui-field); }
+ 		/* 設定済み（押している・値が入っている。排他ではないもの） */
+ 		body .usd-setbar-race--on, body .usd-roster-filtersel.usd-roster-filtersel--on, body .usd-roster-filter--locked .usd-roster-filtersel:disabled,
+-		body .usd-roster-togglebtn[data-usd-act="pt-uma"][aria-pressed="true"], body .usd-out-optbtn[aria-pressed="true"], body .usd-out-filterchip[aria-pressed="true"],
++		body .usd-roster-togglebtn[data-usd-act="pt-uma"][aria-pressed="true"], body .usd-out-optbtn[aria-pressed="true"],
+ 		body .usd-roster-linkbtn[aria-pressed="true"], body .usd-circle-btn[aria-pressed="true"] .usd-circle-mark {
+ 			background-color: var(--usd-ui-set); border-color: var(--usd-ui-line); color: var(--uma-text-heading); box-shadow: none;
+ 		}
+ 		body .usd-roster-filtersel.usd-roster-filtersel--on, body .usd-roster-filter--locked .usd-roster-filtersel:disabled { border-color: var(--usd-ui-field); }
+ 		body .usd-setbar-race--on:hover, body .usd-roster-linkbtn[aria-pressed="true"]:hover { background-color: var(--usd-ui-set); color: var(--uma-text-heading); }
+ 		body .usd-setbar-race--on .usd-setbar-caret, body .usd-roster-filterlock { color: var(--uma-text-heading); fill: var(--uma-text-heading); }
+-		/* 選択中（排他の選択だけ。勉強家／切れ者・進化の衣装／シナリオ・カードの種類・脚質・枚数・イベントの選択肢・レースやセットの選択・パレットの道具） */
++		/* 選択中（排他の選択だけ。勉強家／切れ者・進化の衣装／シナリオ・カードの種類・脚質・枚数・オススメサポの「除外」の札・イベントの選択肢・レースやセットの選択・パレットの道具） */
+ 		body .usd-roster-togglebtn[data-usd-act="pt-status"][aria-pressed="true"], body .usd-evo-tab[aria-pressed="true"],
+ 		body .usd-roster-pill[aria-pressed="true"], body .usd-roster-pill--all[aria-pressed="true"], body .usd-sty-stylebtn[aria-pressed="true"],
+-		body .usd-out-segbtn:not(.usd-out-optbtn):not(.usd-out-filterchip)[aria-pressed="true"], body .usd-palette-clear[aria-pressed="true"] {
++		body .usd-out-segbtn:not(.usd-out-optbtn)[aria-pressed="true"], body .usd-palette-clear[aria-pressed="true"] {
+ 			background-color: var(--uma-sel-bg); border-color: var(--uma-sel-bg); color: var(--uma-sel-ink); box-shadow: none;
+ 		}
+ 		/* 中にスキルの名前の色を持つ行は、塗ると名前の色が読めなくなるので、太い枠と淡い地で示す */
