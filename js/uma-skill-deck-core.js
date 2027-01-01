@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-02a';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-02b';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -15332,7 +15332,7 @@
 			// チェックの付け外しでは再計算しない（フッターの数字だけを更新する）
 			el.addEventListener('change', (e) => {
 				const box = e.target;
-				if (box && box.getAttribute && box.getAttribute('data-usd-el') === 'outside-kinds') { if (outsideSetKinds(Number(box.value))) outsideTypeChanged('[data-usd-el="outside-kinds"]'); return; }
+				if (box && box.getAttribute && box.getAttribute('data-usd-el') === 'outside-kinds') { if (outsideSetKinds(Number(box.value), outsidePinGuard)) outsideTypeChanged('[data-usd-el="outside-kinds"]'); else box.value = String(outsideTypeState().kinds); return; }
 				if (!box || !box.getAttribute || box.getAttribute('data-usd-el') !== 'outside-check') return;
 				if (box.checked) outsideUi.checked.add(box.value); else outsideUi.checked.delete(box.value);
 				// 外した行は、いまの距離の区分の除外（userData の recommendExcluded）として保存する（付け直すと記録から消える）。元に戻すに積む。再計算はしない（「再計算」を押すまで反映しない）
@@ -15502,15 +15502,22 @@
 			const o = over || {};
 			// options があれば、書いたあとの編成で読み直す（指定の枚数が変わると、提案の枚数と初めの友人も変わる）
 			let after = roster;
-			if (o.options) {
-				after = Object.assign({}, roster, { outsideOptions: Object.assign({}, outsideOptionsRawOf(roster), o.options) });
+			const patch = o.options || (o.kinds !== undefined ? { kinds: o.kinds } : null);
+			if (patch) {
+				after = Object.assign({}, roster, { outsideOptions: Object.assign({}, outsideOptionsRawOf(roster), patch) });
 				const store = isNoPlanRoster(roster) ? noPlanFactorStoreOf(roster) : null;
-				if (store) after.noPlanFactor = Object.assign({}, store, o.options);
+				if (store) after.noPlanFactor = Object.assign({}, store, patch);
 			}
 			const opt = outsideOptionsOf(after);
 			const K = OUTSIDE_COUNT_CHOICES.indexOf(o.count) !== -1 ? o.count : opt.count;
 			let prob;
 			try {
+				// 「何種類以上」があるときは、結果と同じ組み立て（種類の選び方を決めてから判定）で確かめる
+				if (opt.kinds > 1) {
+					const p = outsidePrepare({ roster: after, addedSkillIds: skillIdsOf(currentTarget()) || [], count: K, typeMin: o.typeMin || opt.typeMin,
+						pinnedCardIds: outsidePinnedOf(o.pinned || opt.pinned, K), excludedCardIds: o.excludeCardId ? [o.excludeCardId] : [], pinSkillIds: pins });
+					return !(p && p.pinNone);
+				}
 				prob = outsideBuild({ roster: after, addedSkillIds: skillIdsOf(currentTarget()) || [], typeMin: outsideSlotsOf(outsidePinnedOf(o.pinned || opt.pinned, K), o.typeMin || opt.typeMin, opt.friend).need,
 					pinnedCardIds: outsidePinnedOf(o.pinned || opt.pinned, K), excludedCardIds: o.excludeCardId ? [o.excludeCardId] : [], pinSkillIds: pins });
 			} catch (e) { return true; }
@@ -15739,7 +15746,7 @@
 			return rosterOutsideSink.setOptions({ typeMin: typeMin });
 		}
 		/** 「何種類以上」を選んだとき */
-		function outsideSetKinds(n) { return n >= 1 && n <= outsideTypeState().maxKinds && rosterOutsideSink.setOptions({ kinds: n }); }
+		function outsideSetKinds(n, guard) { return n >= 1 && n <= outsideTypeState().maxKinds && (!guard || guard({ kinds: n })) && rosterOutsideSink.setOptions({ kinds: n }); }
 		const outsideKindText = (k) => (k <= 1 ? '種類数は自由' : k >= 6 ? '6種類' : k + '種類以上');
 		/** 「何種類以上」の選択欄と、種類の絵の1行（押すたびに1枚増える）。押せない絵は点線 */
 		function outsideKindSelectHtml() {
