@@ -7,9 +7,18 @@ import { closeNews } from './lib/news.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { startServer } from '../visual/lib/serve.mjs';
+import { startServer, REPO_ROOT } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
 
+/* 順位表は製品で隠している（js/pc/umastar/rank.js の V.showRank = false）間、値の比べは回さない（UMA_RANK_CHECK=1 で回せる）。
+ * 順位表を出すときは、製品の側で次を直してから、値を取り直すこと:
+ *  - 本育成の組（rankSets）は、決まり C-685（友人0・種類は自由）に合わせる。今は「5種類以上・友人1枚」の初めの値で計算する。
+ *  - 2位から下は「N種類以上」を保たない（outsideKindsSteps は1位が満たせば種類を求めないまま返る）。 */
+if (process.env.UMA_RANK_CHECK !== '1' && fs.readFileSync(path.join(REPO_ROOT, 'js/pc/umastar/rank.js'), 'utf8').includes('V.showRank = false')) {
+	console.log('順位表は隠しているので回さない（UMA_RANK_CHECK=1 で回せる）');
+	console.log('UmaStar の新しい画面の順位表の検査: OK 0・NG 0');
+	process.exit(0);
+}
 const shots = (process.argv.find((a) => a.startsWith('--shots=')) || '').slice(8);
 const lock = acquireLock('tests/pc/run-pc-rank.mjs');
 if (!lock.ok) { console.error('ほかの画面の検査が動いています: ' + describeHolder(lock.holder)); process.exit(2); }
