@@ -862,10 +862,12 @@
 		.stitch-wire-cards { width: calc(29.33 * var(--u)); display: grid !important; grid-template-columns: repeat(3, 1fr); grid-auto-rows: calc(4.67 * var(--u)); gap: calc(1.33 * var(--u)); }
 		.stitch-wire-cards i { display: block; border: 1px solid var(--uma-border-strong); border-radius: 1px; }
 		.stitch-wire-mid { display: flex; gap: calc(2 * var(--u)); }
-		.stitch-wire-table { flex: 0 0 calc(17.33 * var(--u)); display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; grid-auto-rows: calc(3.33 * var(--u)); gap: calc(.67 * var(--u)); align-content: start; }
-		.stitch-wire-table i { display: block; background: #C9DCEE; }
+		.stitch-wire-table { flex: 0 0 calc(17.33 * var(--u)); display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; grid-auto-rows: calc(3.33 * var(--u)); gap: calc(.67 * var(--u)); align-content: start; border: 1px solid #5F7F9F; }
+		.stitch-wire-table i { display: block; background: #E6EDF5; }
 		.stitch-wire-table i:nth-child(4n+1) { background: var(--uma-border); }
-		.stitch-wire-table i:nth-child(5n+3) { background: #6F9FD0; }
+		.stitch-wire-table i:nth-child(7n+2) { background: #A0C0E0; }
+		.stitch-wire-table i:nth-child(5n+3) { background: #659ACB; }
+		.stitch-wire-table i:nth-child(-n+4) { background: #B3C8DD; }
 		.stitch-wire-people { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(2 * var(--u)); }
 		.stitch-wire-person { display: flex; flex-direction: column; gap: calc(1.33 * var(--u)); min-width: 0; }
 		.stitch-wire-head { display: flex; align-items: center; gap: calc(1.33 * var(--u)); height: calc(4 * var(--u)); }
@@ -3367,7 +3369,7 @@
 		const STITCH_TABLE_KINDS_HEAD = '種数';
 		const STITCH_TABLE_NO_IMAGE = '（画像なし）';
 		const STITCH_TABLE_MISSING_HEAD = '足りない ';
-		const STITCH_TABLE_MISSING_GAP = 0.5;   // 表と「足りない」の間（行の高さに対する比）
+		const STITCH_TABLE_MISSING_GAP = 0.8;   // 表と「足りない」の間（行の高さに対する比）
 		// OCR を押した時点の②の選択と結果の写し。表の行・★・種類・バーの文字は、この写しから描く
 		let stitchSnapshot = null;
 
@@ -3669,14 +3671,19 @@
 			ctx.textBaseline = 'middle';
 			// 見出し
 			const S = UmaStitchLayout.STYLE;
-			const ruleW = Math.max(2, Math.round(rh * 0.085)), lineW = Math.max(1, Math.round(rh * 0.057)), cellGap = S.tableGap;
-			ctx.fillStyle = S.tableRule;
-			ctx.fillRect(0, rh - ruleW, width, ruleW);
-			ctx.fillStyle = STITCH_INK;
+			const split = stitchTableSplit(data);
+			// 線の太さは字の大きさに比例する（frameW＝外枠と合計の左の線・gridW＝そのほかの線と、マスの間の白）
+			const frameW = Math.max(2, Math.round(fs * 0.17)), gridW = Math.max(1, Math.round(fs * 2 / 23));
+			const barW = Math.max(3, Math.round(fs * 0.22)), namePad = frameW + barW + Math.round(fs * 0.3);
+			const totalX = nameW + cw * data.people.length;
+			const bodyH = rh * (split.shown.length + 1 + (data.noFoot ? 0 : 1));
+			const fill = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+			fill(S.tableHeadBg, 0, 0, width, rh);
+			ctx.fillStyle = S.tableHeadInk;
 			ctx.font = 'bold ' + hs + 'px sans-serif';
 			ctx.textAlign = 'left';
-			const head = stitchFitText(ctx, stitchTableHead(data), nameW - 20, hs, minOf(hs, 0.75));
-			ctx.fillText(head.text, Math.round(fs * 0.45), rh / 2);
+			const head = stitchFitText(ctx, stitchTableHead(data), nameW - namePad * 2, hs, minOf(hs, 0.75));
+			ctx.fillText(head.text, namePad, rh / 2);
 			ctx.textAlign = 'center';
 			data.people.map(p => p.label).concat([STITCH_TABLE_TOTAL_HEAD]).forEach((lb, j) => {
 				const cx = nameW + cw * j + cw / 2;
@@ -3693,43 +3700,41 @@
 				const t = stitchFitText(ctx, lb, cw - 6, hs, minOf(hs, 0.7));
 				ctx.fillText(t.text, cx, rh / 2);
 			});
-			const split = stitchTableSplit(data);
-			// 名前のセル: 地も枠も無し。サポカ外と周回サポカだけ、左に種類の色の線
-			const barW = Math.max(3, Math.round(fs * 0.22)), namePad = Math.round(fs * 0.45);
+			// 名前: 地も枠も無し。サポカ外と周回サポカだけ、外枠のすぐ内側に種類の色の線
 			const nameCell = (r, x, y, w) => {
 				const st = r.kind && S.tableBarKinds.includes(r.kind) ? factorFrameStyleOf(r.kind) : null;
-				if (st) { ctx.fillStyle = st.frame; ctx.fillRect(x, y + cellGap, barW, rh - cellGap * 2); }
+				if (st) fill(st.frame, x + frameW, y + gridW, barW, rh - gridW * 2);
 				ctx.fillStyle = STITCH_INK;
 				ctx.font = fs + 'px sans-serif';
 				ctx.textAlign = 'left';
-				const nm = stitchFitText(ctx, r.name, w - namePad * 2, fs, minOf(fs, 0.75));
+				const nm = stitchFitText(ctx, r.name, w - namePad - Math.round(fs * 0.4), fs, minOf(fs, 0.75));
 				ctx.fillText(nm.text, x + namePad, y + rh / 2);
 			};
+			fill(S.tableTotalBg, totalX, rh, width - totalX, rh * split.shown.length);
 			split.shown.forEach((r, i) => {
 				const y = rh * (i + 1);
 				nameCell(r, 0, y, nameW);
+				if (i < split.shown.length - 1) fill(S.tableRowLine, 0, y + rh - gridW, nameW, gridW);
 				ctx.textAlign = 'center';
 				r.vals.concat([r.total]).forEach((v, j) => {
 					const total = j === r.vals.length;
 					const x = nameW + cw * j;
 					const absent = !total && v === undefined;
-					if (total) { ctx.fillStyle = S.tableTotalLine; ctx.fillRect(x, y, 2, rh); }
-					else if (v > 0) { ctx.fillStyle = stitchHeatColor(v, false); ctx.fillRect(x, y, cw - cellGap, rh - cellGap); }
+					if (!total) fill(stitchHeatColor(v > 0 ? v : 0, false), x, y, cw, rh);
 					const text = absent ? '−' : v === null ? '?' : (total && r.unknown) ? v + '+?' : v === 0 ? '' : String(v);
-					ctx.fillStyle = absent ? '#999999' : (!total && v > 0) ? S.cellInk : STITCH_INK;
-					ctx.font = (total ? 'bold ' : '') + fs + 'px sans-serif';
+					ctx.fillStyle = absent ? '#999999' : total ? STITCH_INK : S.cellInk;
+					ctx.font = (total || v === 3 ? 'bold ' : '') + fs + 'px sans-serif';
 					ctx.fillText(text, x + cw / 2, y + rh / 2);
 				});
-				if (i % 5 === 4 && i < split.shown.length - 1) { ctx.fillStyle = S.tableRowLine; ctx.fillRect(0, y + rh - lineW, width, lineW); }
+				if (i < split.shown.length - 1) fill('#FFFFFF', nameW, y + rh - Math.ceil(gridW / 2), totalX - nameW, gridW);
 			});
 			if (!data.noFoot) {
 				// 種数（最下行）
 				const fy = rh * (split.shown.length + 1);
-				ctx.fillStyle = S.tableRule;
-				ctx.fillRect(0, fy, width, lineW);
+				fill(S.tableFrame, 0, fy, width, gridW);
 				ctx.fillStyle = STITCH_INK;
 				ctx.textAlign = 'left';
-				const kh = stitchFitText(ctx, STITCH_TABLE_KINDS_HEAD, nameW - 20, hs, minOf(hs, 0.75));
+				const kh = stitchFitText(ctx, STITCH_TABLE_KINDS_HEAD, nameW - namePad * 2, hs, minOf(hs, 0.75));
 				ctx.fillText(kh.text, namePad, fy + rh / 2);
 				ctx.textAlign = 'center';
 				data.kinds.concat([data.totalKinds]).forEach((k, j) => {
@@ -3738,16 +3743,23 @@
 					ctx.fillText(k === undefined ? '−' : stitchTableKinds(data, k, j === data.kinds.length), nameW + cw * j + cw / 2, fy + rh / 2);
 				});
 			}
+			// 人の列の間の白・見出しの下線・合計の左の線・外枠
+			for (let j = 0; j < data.people.length; j++) fill('#FFFFFF', nameW + cw * j - Math.ceil(gridW / 2), 0, gridW, rh * (split.shown.length + 1));
+			fill(S.tableFrame, 0, rh - gridW, width, gridW);
+			fill(S.tableFrame, totalX, 0, frameW, bodyH);
+			fill(S.tableFrame, 0, 0, width, frameW);
+			fill(S.tableFrame, 0, bodyH - frameW, width, frameW);
+			fill(S.tableFrame, 0, 0, frameW, bodyH);
+			fill(S.tableFrame, width - frameW, 0, frameW, bodyH);
 			if (split.missing.length) {
 				const my = Math.round(rh * (split.shown.length + 1 + (data.noFoot ? 0 : 1) + STITCH_TABLE_MISSING_GAP));
-				ctx.fillStyle = S.tableRule;
-				ctx.fillRect(0, my + rh - ruleW, width, ruleW);
+				fill(S.tableMissingRule, 0, my + rh - gridW, width, gridW);
 				ctx.fillStyle = STITCH_INK;
 				ctx.textAlign = 'left';
 				ctx.font = 'bold ' + hs + 'px sans-serif';
-				ctx.fillText(STITCH_TABLE_MISSING_HEAD + split.missing.length + '種', namePad, my + rh / 2);
+				ctx.fillText(STITCH_TABLE_MISSING_HEAD + split.missing.length + '種', frameW + Math.round(fs * 0.25), my + rh / 2);
 				const half = Math.floor(width / 2);
-				split.missing.forEach((r, i) => nameCell(r, (i % 2) * half, my + rh * (1 + Math.floor(i / 2)), half + cellGap * (i % 2)));
+				split.missing.forEach((r, i) => nameCell(r, (i % 2) * half, my + rh * (1 + Math.floor(i / 2)), half));
 			}
 			c._rowH = rh;
 			c._metrics = m;

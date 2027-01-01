@@ -23,11 +23,14 @@
 		barWide: Object.freeze(['star', 'gene']),
 		corner: 0.13,   // パネルの角の丸み（高さに対する比）
 		tintBase: 221,   // 塗りは「画素×塗り÷この値」（255 で頭打ち）。パネルの灰が塗りの色そのものになる
-		cellStops: Object.freeze(['#FFFFFF', '#E3ECF6', '#B9D0E8', '#6F9FD0']),   // 星取表の★0〜3のマス
-		cellInk: '#23364D',
-		tableRule: '#555555',   // 星取表の見出しの下線
-		tableRowLine: '#DCDCDC',   // 5行ごとの横線
-		tableTotalLine: '#C9C9C9',   // 合計の左の縦線
+		cellStops: Object.freeze(['#E6EDF5', '#CCDDEF', '#A0C0E0', '#659ACB']),   // 星取表の★0〜3のマス
+		cellInk: '#1D2F45',
+		tableFrame: '#5F7F9F',   // 星取表の外枠・見出しの下線・合計の左の縦線
+		tableHeadBg: '#B3C8DD',
+		tableHeadInk: '#2B3A4A',
+		tableRowLine: '#DCE4EC',   // 名前の列の行の間
+		tableTotalBg: '#F3F6FA',
+		tableMissingRule: '#B9C3CD',   // 「足りない」の見出しの下線
 		tableBarKinds: Object.freeze(['card', 'star']),   // 名前の左に線を付ける種類
 	});
 
