@@ -349,7 +349,7 @@
 			planclear() {
 				const k = C().curKey(T.c), prev = JSON.parse(JSON.stringify(C().plan(T.c)));
 				T.editPlan((pl) => { Object.assign(pl, T.K.emptyPlan()); }); redraw();
-				T.toast('6人を空にしました', { action: '元に戻す', onAction: () => { T.editHead((doc) => { doc.plans[k] = JSON.parse(JSON.stringify(prev)); }); redraw(); } });
+				T.toast('6人を空にしました', null, { action: '元に戻す', onAction: () => { T.editHead((doc) => { doc.plans[k] = JSON.parse(JSON.stringify(prev)); }); redraw(); } });
 			},
 			reset() {
 				const s = S(); s.pf = { style: new Set(), owner: new Set() }; s.sf = { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }; s.onlyMiss = false;
