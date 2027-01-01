@@ -128,7 +128,7 @@
 			seg('nb', [[1, '1列', T.lv === 0], [2, '2列', T.lv === 0]], T.lv === 0 ? 1 : T.nb, '表の列数') +
 			seg('only', [[1, '★1以上'], [2, '★2以上']], c.settings.only, '表示する★') +
 			btn('count', '数え方 ▾') + '<span class="sp"></span>' + nudge() +
-			'<button type="button" class="u-btn" data-a="reg">親を登録</button><button type="button" class="u-btn" data-a="data">データ出力</button>';
+			'<button type="button" class="u-btn" data-a="reg">' + (window.UmaDeckShare ? window.UmaDeckShare.TEXT.add : '親を登録') + '</button><button type="button" class="u-btn" data-a="data">データ出力</button>';
 	}
 	/* 絞り込み。閉じていても何で絞っているかが分かるように、1つならその言葉、2つ以上なら数をボタンに出す */
 	const dd = (label, a, dict, set) => { const words = [...set].map((v) => dict[v]); return '<details class="d-dd' + (set.size ? ' on' : '') + '" data-dd="' + label + '"><summary' + (set.size ? ' data-n="' + set.size + '" title="' + esc(label + '：' + words.join('、')) + '"' : '') + '>' + label + (set.size ? '：' + (set.size === 1 ? words[0] : set.size + 'つ') : '') + ' ▾</summary><div class="u-paper">' + chips(a, dict, set) + '</div></details>'; };
@@ -424,6 +424,7 @@
 			await load(true);
 			T.ready = true;
 			T.render();
+			if (D.useShare) D.useShare(T);
 			let w = 0;
 			new ResizeObserver(() => { const k = ctx.body.clientWidth * 10000 + ctx.body.clientHeight; if (k !== w) { w = k; if (T.ready && ctx.body.clientWidth) { fitFilters(); fitDates(); drawHm(); } } }).observe(ctx.body);
 		},
