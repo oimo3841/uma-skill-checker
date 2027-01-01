@@ -1216,16 +1216,18 @@
 	--tm-ink:#ffffff;
 	--tm-sub:#ebe8f2;
 	--tm-line:rgba(255,255,255,.7);
-	--heat-lv1:#e3ddee; /* 親の表のマスの地：★1〜2（0 は紙のまま） */
-	--heat-lv2:#c0b3d6; /* ★3〜4 */
-	--heat-lv3:#9582b5; /* ★5〜6 */
-	--heat-lv4:#5c487f; /* ★7〜8 */
-	--heat-lv5:#312546; /* ★9 */
+	--heat-lv1:#eeebf7; /* 親の表のマスの地：★1（0 は紙のまま） */
+	--heat-lv2:#e3ddee; /* ★2 */
+	--heat-lv3:#c0b3d6; /* ★3〜4 */
+	--heat-lv4:#9582b5; /* ★5〜6 */
+	--heat-lv5:#5c487f; /* ★7〜8 */
+	--heat-lv6:#312546; /* ★9 */
 	--heat-lv1-ink:#1a1208; /* そのマスの字 */
 	--heat-lv2-ink:#1a1208;
 	--heat-lv3-ink:#1a1208;
-	--heat-lv4-ink:#ffffff;
+	--heat-lv4-ink:#1a1208;
 	--heat-lv5-ink:#ffffff;
+	--heat-lv6-ink:#ffffff;
 	--heat-head-friend:#bfe6ff; /* 表の見出し（--tm-bg の上）のフレンドの名前 */
 	--heat-head-friend-mark:#8fd6ff; /* 同じ見出しの上の端の印（4px） */
 }
@@ -1239,17 +1241,19 @@
 	--color-selected-ink:#ffffff;
 	--color-band:#2c2937;
 	--tm-bg:#5a4590;
-	--heat-lv1:#41375a;
-	--heat-lv2:#554777;
-	--heat-lv3:#6d5a95;
-	--heat-lv4:#8d78b4;
-	--heat-lv5:#d3c8ea;
+	--heat-lv1:#2c273c;
+	--heat-lv2:#41375a;
+	--heat-lv3:#554777;
+	--heat-lv4:#6d5a95;
+	--heat-lv5:#8d78b4;
+	--heat-lv6:#d3c8ea;
 	--heat-head-friend:#8fd6ff;
 	--heat-lv1-ink:#f1ede4;
 	--heat-lv2-ink:#f1ede4;
 	--heat-lv3-ink:#f1ede4;
-	--heat-lv4-ink:#ffffff;
+	--heat-lv4-ink:#f1ede4;
 	--heat-lv5-ink:#1a1208;
+	--heat-lv6-ink:#1a1208;
 }
 /* UmaStar の PC版だけの、コース図の色。灰みと茶みを抜いた値で、色の意味は上の --course-* と同じ（スマホ版・ほかのツールには当てない） */
 .pc[data-tool="special"]:not(.sp) {

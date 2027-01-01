@@ -57,7 +57,7 @@ try {
 			await race(kind);
 			await page.waitForTimeout(700);
 			check(same(await look(), kind), `${theme}：レースを ${kind} にすると帯の色が変わる`, await look());
-			for (const v of ['段階', '効果', '入手元']) {
+			for (const v of ['区間', '効果', '入手元']) {
 				await page.locator('#pc-root .u-topbar').getByRole('button', { name: v, exact: true }).click();
 				await page.waitForTimeout(300);
 				const s = await strays(kind);

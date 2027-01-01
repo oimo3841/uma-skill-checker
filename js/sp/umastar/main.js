@@ -183,7 +183,7 @@
 			? btn('evo', `進化 ${c4 ? c4.a + c4.b : 0}/${c4 ? c4.max : 4}`, evAny ? '' : ' disabled') + btn('stp', st ? statusName(st) : '割引なし') + btn('umalv', `覚醒Lv${S.umaLv === 5 ? 7 : 5}`)
 			: btn('uq', `固有${S.uqN}種 Lv${S.uqLv}`) + btn('plv', `共通 Lv${S.parLv}`) + btn('osu', I('spark') + 'オススメ');
 		return counted() + own + `<button type="button" class="u-btn s ${T.U.fx ? 'p' : ''}" data-a="fxs">${T.U.fx ? I('ef-' + T.U.fx) + V.EFN[T.U.fx] : '効果'}</button>` +
-			picker('us-view', 'view', '並べ方', [['phase', '段階別'], ['effect', '効果別']], view) +
+			picker('us-view', 'view', '並べ方', [['phase', '区間別'], ['effect', '効果別']], view) +
 			btn('undo', I('undo'), ` aria-label="元に戻す"${T.core.undoCount() ? '' : ' disabled'}`) +
 			btn('reset', I('reset'), ` aria-label="${V.zoneName[T.U.step === 1 ? 'r' : 'f']}をリセット"`);
 	}
@@ -443,7 +443,7 @@
 			Object.assign(T, { core: core, X: X, bridge: ctx.bridge, shell: sh, top: ctx.top, body: ctx.body, root: sh.root, $: (s) => popBox().querySelector(s) || ctx.body.querySelector(s), $$: (s) => [...popBox().querySelectorAll(s), ...ctx.body.querySelectorAll(s)] });
 			ctx.body.classList.add('usp');
 			ctx.body.innerHTML = '<div class="us-tf"></div><div class="us-tl"></div><div class="us-lu"></div><button type="button" class="us-more" aria-label="セット・道具・切り替え">⋯</button><div class="us-pager"></div><div class="us-imp"></div>' +
-				`<div class="us-pn"><div class="us-stj" role="group" aria-label="段階へ移る"></div><i class="sp"></i><button type="button" data-a="pgo" data-v="-1" aria-label="前のページ">‹</button><b class="us-pno"></b><button type="button" data-a="pgo" data-v="1" aria-label="次のページ">›</button></div><nav class="us-stp" aria-label="作業"></nav>`;
+				`<div class="us-pn"><div class="us-stj" role="group" aria-label="区間へ移る"></div><i class="sp"></i><button type="button" data-a="pgo" data-v="-1" aria-label="前のページ">‹</button><b class="us-pno"></b><button type="button" data-a="pgo" data-v="1" aria-label="次のページ">›</button></div><nav class="us-stp" aria-label="作業"></nav>`;
 			// PC版の欄の見た目。どの指定も .us か囲いの id の中だけに効く
 			await Promise.all([sh.addCss('css/pc/umastar.css'), Promise.allSettled([core.loadTrainingSources(), core.loadScenarioEvents(), core.loadUpcomingRaces(), core.loadSkillEffectLevels(), X.loadSkillPtData(), X.loadSkillDescriptions(), X.loadSkillEvolutions(), X.loadRecommendedSkills(), X.loadNonSupportSkills(), X.loadExtraCatalog()])]);
 			const src = core.getTrainingSources(), solo = new Map();

@@ -327,7 +327,7 @@ try {
 	await page.evaluate(() => UmaSkillDeckCore.redo && UmaSkillDeckCore.redo()); await rest();
 	await showTip(1); await page.evaluate(() => UmaPc.shell.root.querySelector('[data-a="view"], [data-a="by"], [data-a="g"]')); await S('button:text-is("効果")').first().click(); await rest(500);
 	check((await tip()).n === 0, '並べ方を変えても、小窓は残らない');
-	await showTip(1); await page.evaluate(() => { const b = UmaPc.shell.root.querySelectorAll('button'); [...b].find((x) => x.textContent === '段階').click(); }); await rest(60);
+	await showTip(1); await page.evaluate(() => { const b = UmaPc.shell.root.querySelectorAll('button'); [...b].find((x) => x.textContent === '区間').click(); }); await rest(60);
 	const redraw = await page.evaluate(() => { const t = UmaPc.shell.root.querySelector('.u-tip'); return t.hidden; });
 	await page.mouse.move(2, 2); await rest(300);
 	check((await tip()).n === 0, '小窓が出たまま描き直しても、離れれば消える', redraw);

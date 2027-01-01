@@ -15,7 +15,7 @@
 	V.words = (t) => String(t || '').replace(/[①②③]\s*(?=本育成|因子周回)/g, '').replace(/[①②③]/g, (c) => STEP[c]);
 	V.EFN = { speed: '速度', front: '前に出る', accel: '加速', nobi: '伸び', heal: '回復', passive: 'パッシブ', debuff: 'デバフ', other: 'その他', uniq: '継承固有' };
 	V.EFO = ['speed', 'front', 'accel', 'nobi', 'heal', 'passive', 'debuff'];
-	V.PHN = ['序盤', '中盤', '終盤', '段階なし'];
+	V.PHN = ['序盤', '中盤', '終盤', '区間なし'];
 	V.STY = [['nige', '逃げ'], ['senko', '先行'], ['sashi', '差し'], ['oikomi', '追込']];
 	const EF = [['target_speed_up', 'speed'], ['move_forward', 'front'], ['accel_up', 'accel'], ['extend', 'nobi'], ['stamina', 'heal'], ['debuff', 'debuff']];
 

@@ -197,7 +197,7 @@
 			cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
 			const g = cv.getContext('2d'); g.scale(dpr, dpr);
 			const css = (n) => getComputedStyle(box).getPropertyValue(n).trim();
-			const ink = css('--color-ink'), heat = [css('--color-surface'), css('--heat-lv1'), css('--heat-lv2'), css('--heat-lv3'), css('--heat-lv4'), css('--heat-lv5')];
+			const ink = css('--color-ink'), heat = [css('--color-surface'), css('--heat-lv1'), css('--heat-lv2'), css('--heat-lv3'), css('--heat-lv4'), css('--heat-lv5'), css('--heat-lv6')];
 			const family = getComputedStyle(box).fontFamily;
 			const su = C().supOn(c) ? C().supIds(c) : new Set();
 			const par = S.six && S.A && S.B ? C().selected(c) : ps;
@@ -220,7 +220,7 @@
 				});
 				if (col.kind === 'p' && (col.p.id === S.A || col.p.id === S.B)) { g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(X, 1, cw, H - 2); g.fillStyle = ink; g.font = 'bold 11px ' + family; g.fillText(col.p.id === S.A ? 'A' : 'B', X + 2, 8); }
 			});
-			g.fillStyle = heat[3];
+			g.fillStyle = heat[4];
 			rows.forEach((s, r) => { if (s.head) return; const n = C().rowMaxOf(c, par, s.id); g.fillRect(nameW + cw * cols.length + 3, headH + r * ch, 26 * n / 9, Math.max(1, ch - .6)); });
 			const at = (e) => { const b = UmaPc.rect(cv), x = UmaPc.px(e.clientX) - b.left, y = UmaPc.px(e.clientY) - b.top; return { c: Math.floor((x - nameW) / cw), r: Math.floor((y - headH) / ch), x, y }; };
 			cv.onmousemove = (e) => {

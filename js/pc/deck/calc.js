@@ -59,7 +59,7 @@
 	const planActive = (c) => { const pl = c.doc.plans[curKey(c)]; return !!pl && pl.applied && c.K.planFull(pl); };
 
 	/* ---------- ★の数え方 ---------- */
-	const lv5 = (n) => n <= 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5;
+	const lv5 = (n) => n <= 0 ? 0 : n <= 2 ? n : n <= 4 ? 3 : n <= 6 ? 4 : n <= 8 ? 5 : 6;
 	const starOf = (c, v) => v == null || v === 0 ? 0 : v < 0 ? (c.M.th === 1 ? 1 : 0) : v >= c.M.th ? v : 0;
 	function famSum(c, p, sid) {
 		const f = c.M.fam(p), mem = c.M.gpOn ? f.slice(0, 3) : f.slice(0, 1);

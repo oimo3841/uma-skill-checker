@@ -158,6 +158,7 @@
 .d-t td.c3,.d-leg i.c3{background:var(--heat-lv3);color:var(--heat-lv3-ink)}
 .d-t td.c4,.d-leg i.c4{background:var(--heat-lv4);color:var(--heat-lv4-ink)}
 .d-t td.c5,.d-leg i.c5{background:var(--heat-lv5);color:var(--heat-lv5-ink)}
+.d-t td.c6,.d-leg i.c6{background:var(--heat-lv6);color:var(--heat-lv6-ink)}
 .d-t td.c0.zs,.d-leg i.csup{background:linear-gradient(var(--sup-tint),var(--sup-tint)) var(--color-surface)}
 /* ★が読めなかったマスは斜線（今の画面と同じ） */
 .d-t tbody.rows td.unk,.d-leg i.lu{background-image:repeating-linear-gradient(45deg,var(--color-subink) 0 1px,transparent 1px 5px)}

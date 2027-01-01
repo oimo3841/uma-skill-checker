@@ -55,7 +55,7 @@
 <button type="button" class="u-btn s racebtn" data-a="race" title="レースを選ぶ">${I('flag')}<span>${S.noPlan ? esc(T.core.outside.NO_PLAN_LABEL) : r ? esc(X.raceShortText(r) || r.name || '') : 'レース指定なし'}</span>${r ? `<small>${esc(V.raceCond(X, r))}</small>` : ''}</button>
 ${r || S.noPlan ? '' : pick('distance', S.dist, 'dist') + pick('surface', S.surf, 'surf')}
 ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
-<span class="lab">並べ方</span>${seg('view', [['phase', '段階'], ['effect', '効果'], ['source', '入手元']], S.view, '並べ方')}
+<span class="lab">並べ方</span>${seg('view', [['phase', '区間'], ['effect', '効果'], ['source', '入手元']], S.view, '並べ方')}
 <button type="button" class="u-btn s" data-a="undo"${T.core.undoCount() ? '' : ' disabled'}>${I('undo')}元に戻す</button>`;
 			if (typing) { const i = T.top.querySelector('#us-nmi'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
 		};
