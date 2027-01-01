@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-02b';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-02c';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -15240,7 +15240,7 @@
 		const OUTSIDE_MSG_PIN_NG = '条件を満たすサポカの組がありません';   // 折り返さないように「組み合わせ」でなく「組」
 		// 入れ直せなかったピンの行の Pt の代わりの文字（理由ごと。added は普通の追加済みの行・gold／unknown は行を出さない）
 		const OUTSIDE_PIN_REASON_TEXT = { none: '組み合わせなし', taken: '本育成で取得', off: '本育成で不要', distance: '①の絞り込み不一致', style: '①の絞り込み不一致', surface: '①の絞り込み不一致', race: 'レース条件不一致' };
-		outsidePanelOps = { state: () => outsideTypeState(), cycle: (k) => outsideCycle(k), setKinds: (n) => outsideSetKinds(n), hold: (id) => outsideHoldCard(id), release: (id) => outsideReleaseCard(id) };
+		outsidePanelOps = { state: () => outsideTypeState(), cycle: (k, guard) => outsideCycle(k, guard), setKinds: (n, guard) => outsideSetKinds(n, guard), hold: (id) => outsideHoldCard(id), release: (id) => outsideReleaseCard(id) };
 		const outsideUi = { el: null, open: false, count: OUTSIDE_COUNT_DEFAULT, token: 0, computing: false, result: null, checked: new Set(), excludedOpen: false, opener: null, applied: '', appliedKey: RECOMMEND_NONE_KEY, appliedDist: [], appliedLegacy: [], pinNone: [], focusPin: null };
 
 		/** いまの除外スキル: 距離の区分（key）の除外（recommendExcluded）と、このセットだけの除外（以前の保存値 roster.outsideSkillExcluded）。引けるIDだけ */
@@ -18135,7 +18135,7 @@
 		// 本育成サポカ外スキル。検査から呼ぶ。setDeadline は検査用（画面の探索の締め切りを替える。null で戻す）
 		outside: {
 			setDeadline: function (ms) { outsideDeadlineOverride = (typeof ms === 'number' && ms >= 0) ? ms : null; },
-			hold: function (id) { return outsidePanelOps.hold(id); }, release: function (id) { return outsidePanelOps.release(id); }, cycleType: function (k) { return outsidePanelOps.cycle(k); }, setKinds: function (n) { return outsidePanelOps.setKinds(n); }, typeState: function () { return outsidePanelOps.state(); }, latestFriendId: outsideLatestFriendId,
+			hold: function (id) { return outsidePanelOps.hold(id); }, release: function (id) { return outsidePanelOps.release(id); }, cycleType: function (k, guard) { return outsidePanelOps.cycle(k, guard); }, setKinds: function (n, guard) { return outsidePanelOps.setKinds(n, guard); }, typeState: function () { return outsidePanelOps.state(); }, latestFriendId: outsideLatestFriendId,
 			COUNT_CHOICES: OUTSIDE_COUNT_CHOICES.slice(), COUNT_DEFAULT: OUTSIDE_COUNT_DEFAULT, DEADLINE_MS: OUTSIDE_DEADLINE_MS,
 			populationOf: outsidePopulationOf, candidatesOf: outsideCandidatesOf, build: outsideBuild,
 			solve: outsideSolve, solveSync: outsideSolveSync, solveGroups: outsideSolveGroups,
