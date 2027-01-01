@@ -7,7 +7,7 @@
  *   - UmaExam から登録した親は技能試験の表にだけ出し、「デフォルト」には出さない。レースのセットには親の小窓で選んだときだけ入る。
  *   - 技能試験の充足の分母は、名前で絞っても一覧の全部の種数。
  * ■ オススメサポ（技能試験の表だけ）: 未所持スキルを最も多く埋めるサポートカード。計算は js/deck-alpha-support.js。
- *   効率の基準は supMin。条件（除外したカード supEx・枚数 supN・選び方 supBy〔'eff'＝効率の合計、ほかは種類数〕・種類 supTy・指定したカード supFix・
+ *   上の切り替え（supMode）で本育成の6枚と因子周回の6枚。効率の基準は supMin。条件（除外したカード supEx・枚数 supN・選び方 supBy〔'eff'＝効率の合計、ほかは種類数〕・種類 supTy・指定したカード supFix・
  *   ピン止め supPin・対象から外したスキル supOff）と、表に反映した組（sup）は設定（meta の settings）に持つ。親のデータとバックアップの形は変えない。
  * ■ 「表示」の★1以上・★2以上は settings.only（0＝どちらもOFF・1・2）。ON はその★を誰かが持つ行だけに絞る。OFF の数え方は★1以上。
  *   settings.th は数え方（1か2）で、only から決める。only の無い保存データは、th が 2 なら ★2以上の ON、ほかは OFF。
@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2027-01-01m';
+	const DECK_ALPHA_JS_VERSION = '2027-01-01n';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -994,7 +994,10 @@
 	const SUP_ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
 	const SUP_TYPES = ['', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
 	const DS = () => window.DeckAlphaSupport;
-	const supList = (k) => (Array.isArray(S.settings[k]) ? S.settings[k].filter((v) => typeof v === 'string') : []);
+	const supMode = () => DS().modeOf(S.settings);
+	/** 枚数・種類・指定・ピン止めは、本育成と因子周回で別の設定 */
+	const supKey = (k) => DS().keyOf(supMode(), k);
+	const supList = (k) => (Array.isArray(S.settings[supKey(k)]) ? S.settings[supKey(k)].filter((v) => typeof v === 'string') : []);
 	const supEx = () => supList('supEx');
 	const supN = () => DS().countOf(S.settings);
 	const supTy = () => DS().typesOf(S.settings);
@@ -1007,7 +1010,7 @@
 	/** スキル名（押すと、ピン止め・対象から外す）。ピン止めは太字、外したものは打ち消し線 */
 	const supSk = (id) => '<button type="button" class="supk' + (supList('supPin').includes(id) ? ' pin' : '') + (supList('supOff').includes(id) ? ' off' : '') + '" data-sk="' + id + '">' + K.esc(K.skill(id).name) + '</button>';
 	const supSks = (ids) => byEff(ids.map(K.skill)).map((s) => supSk(s.id)).join('、');
-	const supSet = (k, v) => { S.settings[k] = v; saveSettings(); };
+	const supSet = (k, v) => { S.settings[supKey(k)] = v; saveSettings(); };
 	const supToggle = (k, id) => supSet(k, supList(k).includes(id) ? supList(k).filter((x) => x !== id) : supList(k).concat(id));
 	let supRun = 0;
 	/* 出している結果（keep のときは計算し直さずに出す。「対象から外す」は「再計算」を押すまで組に反映しない）と、押したばかりのピン */
@@ -1024,6 +1027,7 @@
 	async function supSheet(focusSel) {
 		const run = ++supRun, view = curView, keep = supKeep && supLast, first = !focusSel && !keep;
 		supKeep = false;
+		if (supMode() === 'own') return supOwnSheet();
 		if (first) { openSheet('<h2 id="sheetTitle">オススメサポ</h2><p class="small muted">読み込み中…</p><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>'); bindClose(); }
 		let data;
 		try { data = keep ? supLast : await supSolve(); } catch (e) { if (run === supRun && curView === view) { closeSheet(); toast('データを読み込めませんでした'); } return; }
@@ -1051,6 +1055,7 @@
 		let slots = '';
 		for (let i = (r ? r.fixed.length : 0) + n; i < 6; i++) slots += '<button type="button" class="supslot" data-pick><span>' + (i + 1) + '</span>サポカを選ぶ</button>';
 		openSheet('<h2 id="sheetTitle" class="suph"><span>オススメサポ</span><button type="button" class="suphelp" data-help aria-label="オススメサポの説明">?</button></h2>' +
+			supModes() +
 			'<div class="supsets" role="group" aria-label="選び方">' + tile('kind', '種類数で選んだ組', kind) + tile('eff', '効率で選んだ組', eff) + '</div>' +
 			(unread ? '<p class="small muted supunread">未読の' + unread + '種は数えません</p>' : '') +
 			'<div class="suptools"><label class="supmin"><span>効率</span><select class="sel" id="supMin">' + DS().floorOptions(K).map((o) => '<option value="' + o.v + '"' + (o.v === floor ? ' selected' : '') + '>' + o.label + '</option>').join('') + '</select></label><button type="button" class="btn" data-ty>種類' + (tyN ? ' ' + tyN : '') + ' ▾</button>' +
@@ -1070,6 +1075,7 @@
 		bindAll('[data-by]', (b) => { supSet('supBy', b.dataset.by); supRender(supLast, '[data-by="' + b.dataset.by + '"]'); });
 		$('#supN').onchange = (e) => { supSet('supN', +e.target.value); redo('#supN'); };
 		bindAll('[data-on]', () => apply(now)); bindAll('[data-off]', () => apply(null));
+		bindModes(inn);
 		$('#supMin').onchange = (e) => { S.settings.supMin = e.target.value; saveSettings(); redo('#supMin'); };
 		bindAll('[data-recalc]', () => redo('[data-recalc]'));
 		bindAll('[data-unpin]', (b) => { supToggle('supPin', b.dataset.unpin); redo('[data-find]'); });
@@ -1078,10 +1084,59 @@
 		bindAll('[data-help]', () => { supKeep = true; nav(supHelpSheet); }); bindAll('[data-card]', (b) => { supKeep = true; nav(() => supCardSheet(b.dataset.card)); }); bindAll('[data-sk]', (b) => { supKeep = true; nav(() => supSkillSheet(b.dataset.sk)); });
 		bindClose();
 	}
+	/* ---------- 本育成｜因子周回の切り替えと、本育成の画面（中身は js/deck-alpha-train.js） ---------- */
+	const supModes = () => '<span class="seg sm supmode" role="group" aria-label="育成の種類">' + [['own', '本育成'], ['fac', '因子周回']].map(([v, t]) => '<button type="button" data-mode="' + v + '" aria-pressed="' + (supMode() === v) + '">' + t + '</button>').join('') + '</span>';
+	const bindModes = (inn) => inn.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { S.settings.supMode = b.dataset.mode; saveSettings(); supKeep = false; supLast = null; supSheet('[data-mode="' + b.dataset.mode + '"]'); }; });
+	let train = null, ownTop = 0;
+	const trainView = () => train || (train = window.DeckAlphaTrain.create({
+		phone: true, K: () => K, settings: () => S.settings, save: saveSettings,
+		async inputs() {
+			const build = S.doc.builds.exam, uma = build && build.uma ? K.costume(build.uma) : null;
+			return { M: S.M, parents: selected(), table: new Set(examRows()), own: await B().umaOwn(build), chara: uma ? uma.chara : '' };
+		},
+		saved: () => (S.doc.builds.exam && S.doc.builds.exam.cards) || [],
+		alive: () => !!$('#r3box') && !$('#sheet').hidden,
+		paint: paintOwn, toast: (t) => toast(t),
+		help: () => ownSub(supHelpSheet), pick: () => ownSub(supPickSheet), skill: (id) => ownSub(() => supSkillSheet(id)), excluded: () => ownSub(supExSheet),
+		use: (ids) => applyOwn(ids, '本育成の編成を入れ替えました'), clear: () => applyOwn([], '本育成のサポカを空にしました'),
+	}));
+	/** 本育成の6枚は、手で入れた編成を置き換えるので、知らせから戻せるようにする */
+	function applyOwn(ids, msg) {
+		const prev = S.doc.builds.exam;
+		closeSheet(); buildsHost().setExam(B().withCards(prev, ids));
+		if (prev && prev.cards.some(Boolean)) toast(msg, { label: '元に戻す', run: () => buildsHost().setExam(prev) });
+	}
+	/** 本育成の画面の中から開く小窓。戻ったときに同じ所が見えるように、送った位置を覚える */
+	function ownSub(fn) { ownTop = $('#sheet').scrollTop; supLast = trainView().view() || { miss: [], all: [] }; nav(fn); }
+	function paintOwn() {
+		const box = $('#r3box');
+		if (!box) return;
+		const top = $('#sheet').scrollTop, f = box.contains(document.activeElement) ? document.activeElement.dataset : null;
+		const again = f && f.r3 ? '[data-r3="' + f.r3 + '"][data-v="' + f.v + '"]' : f && f.s ? '[data-s="' + f.s + '"]' : '';
+		box.innerHTML = trainView().html(); trainView().fit(box);
+		$('#sheet').scrollTop = top;
+		const el = again && box.querySelector(again); if (el) el.focus({ preventScroll: true });
+	}
+	async function supOwnSheet() {
+		const run = supRun;
+		openSheet('<h2 id="sheetTitle">オススメサポ</h2>' + supModes() + '<div id="r3box"><p class="small muted">読み込み中…</p></div><div class="acts supa"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-mode="own"]');
+		bindModes($('#sheetIn')); bindClose();
+		const box = $('#r3box');
+		box.onclick = (e) => { const b = e.target.closest('[data-r3]'); if (b && !b.disabled) trainView().act(b.dataset.r3, b.dataset.v); };
+		box.onchange = (e) => { if (e.target.dataset.s === 'min') { S.settings.supMin = e.target.value; saveSettings(); trainView().compute(); } };
+		// 表は、データ（サポカとスキル）を読んでから描く
+		try { await DS().load(); } catch (e) { if (run === supRun) { closeSheet(); toast('データを読み込めませんでした'); } return; }
+		if (run !== supRun || $('#r3box') !== box) return;
+		paintOwn(); $('#sheet').scrollTop = ownTop;
+		trainView().compute();
+	}
 	const SUP_CLOSE = '<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>';
 	/** オススメサポの中から開く小窓（「戻る」で戻る） */
 	function supOpen(title, body, focusSel) { openSheet('<h2 id="sheetTitle">' + title + '</h2>' + body + SUP_CLOSE, focusSel); bindClose(); return $('#sheetIn'); }
-	function supHelpSheet() { supOpen('オススメサポ', '<p class="small">親が持っていないスキルを多く得られるサポカの組です。スキル名を押すと、ピン止め（必ず入れる）か、対象から外すかを選べます。</p>'); }
+	function supHelpSheet() {
+		const text = supMode() === 'own' ? window.DeckAlphaTrain.TEXT.help : '親が持っていないスキルを多く得られるサポカの組です。スキル名を押すと、ピン止め（必ず入れる）か、対象から外すかを選べます。';
+		supOpen('オススメサポ', '<p class="small">' + text + '</p>');
+	}
 	/** 除外したカードと、対象から外したスキル。「戻す」で、また候補に入れる */
 	function supExSheet() {
 		const cards = supEx().map(window.DeckAlphaSupport.card).filter(Boolean), offs = supList('supOff');
@@ -1108,7 +1163,7 @@
 		const inn = supOpen(K.esc(K.skill(id).name) + '<span class="sub">効率' + effOf(id) + '</span>', (desc ? '<p class="small supdesc">' + K.esc(desc) + '</p>' : '') +
 			(off ? '<button class="btn" type="button" data-skoff>対象に戻す</button>' : '<button class="btn" type="button" data-pin>' + (pinned ? 'ピン止めを外す' : 'ピン止め（必ず入れる）') + '</button><button class="btn" type="button" data-skoff>対象から外す</button>'), '[data-pin], [data-skoff]');
 		const p = inn.querySelector('[data-pin]');
-		if (p) p.onclick = () => { supToggle('supPin', id); if (!pinned) supNewPin = id; supKeep = false; back(); };
+		if (p) p.onclick = () => { supToggle('supPin', id); if (!pinned) { if (supMode() === 'own') trainView().pinned(id); else supNewPin = id; } supKeep = false; back(); };
 		inn.querySelector('[data-skoff]').onclick = () => {
 			if (!off && pinned) supToggle('supPin', id);
 			supToggle('supOff', id); supKeep = true; back();
@@ -1137,17 +1192,18 @@
 	/** 残りの枠のカードを選ぶ。未所持スキルを多く持つ順。指定したカードと同じキャラクターは出さない */
 	function supPickSheet() {
 		const held = supList('supFix').map(window.DeckAlphaSupport.card).filter(Boolean), used = new Set(held.map((c) => c.chara)), miss = new Set(supLast ? supLast.miss : []);
+		if (supMode() === 'own' && supLast && supLast.chara) used.add(supLast.chara);
 		const all = window.DeckAlphaSupport.list().filter((c) => !used.has(c.chara)).map((c) => ({ c, n: new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())).filter((id) => miss.has(id))).size })).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1));
 		supSearch('サポカを選ぶ', 'ウマ娘・二つ名',
 			(q) => all.filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="supc"><div class="supm">' + supIcon(x.c) + supName(x.c) + '<span class="supg">' + x.n + '種</span></div><button class="btn" type="button" data-f="' + x.c.id + '" aria-label="' + supCard(x.c) + 'を選ぶ">選ぶ</button></div>').join(''),
 			(box) => box.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => {
 				// 枠より多く残っている古い指定（枚数を増やしたあと）は、新しく選んだカードに置き換える
-				supSet('supFix', supList('supFix').slice(0, Math.max(0, 6 - supN() - 1)).concat(b.dataset.f)); back();
+				supSet('supFix', supList('supFix').slice(0, supMode() === 'own' ? 5 : Math.max(0, 6 - supN() - 1)).concat(b.dataset.f)); back();
 			}; }));
 	}
 	/* ---------- サポカの編成（本育成と因子周回の2段）。中身は js/deck-alpha-builds.js ---------- */
 	const B = () => window.UmaDeckBuilds;
-	const openSup = () => { stack = []; curView = null; supKeep = false; supLast = null; nav(() => supSheet()); };
+	const openSup = () => { if (DS() && S.settings.supMode !== 'fac') { S.settings.supMode = 'fac'; saveSettings(); } stack = []; curView = null; supKeep = false; supLast = null; ownTop = 0; nav(() => supSheet()); };
 	const covIds = () => new Set(covered(covRows()).map((s) => s.id));
 	const examRows = () => Object.keys(curSet().skills);
 	/** 変えた所だけを、読み直した保存に重ねて書く */

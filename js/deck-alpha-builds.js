@@ -5,7 +5,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01a';
+	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01n';
 	const K = () => window.DeckAlpha;
 	const S = () => window.DeckAlphaSupport;
 	const STAR_KEY = 'umaSkillDeck:userData';
@@ -65,6 +65,15 @@
 			}).catch((e) => { pendingKey = null; cacheKey = key; cacheVal = Object.assign({ failed: true }, EMPTY); console.error(e); done(cacheVal); });
 		}
 		return null;
+	}
+	/** 育成ウマ娘だけで確実に得るスキル（本育成のオススメサポが数えないもの） */
+	const umaOwn = (build) => (build && build.uma ? core().then(() => calcOwn({ uma: build.uma, cards: six() }).uma) : Promise.resolve(null));
+	/** 本育成の6枚を入れ替えた編成。外したカードのイベントの選び方は捨てる。空なら null */
+	function withCards(build, ids) {
+		const o = build ? Object.assign({}, build, { cards: six(build.cards) }) : emptyOwn();
+		o.cards.forEach((old) => { if (old && !ids.includes(old)) dropChoices(o, (key) => key.startsWith('card:' + old + '#')); });
+		o.cards = six(ids); delete o.from;
+		return isEmpty(o) ? null : o;
 	}
 	/** 読めなかった計算は、次に描くときに読み直す */
 	function retry() { if (cacheVal && cacheVal.failed) { cacheKey = null; cacheVal = null; } }
@@ -301,5 +310,5 @@
 		if (id) slotWin(h, z, i); else if (!h.view) pickCard(h, z, i);
 	}
 
-	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, retry, counts, factor, supOf, skillsOf, starSets, isEmpty, html, dots, click };
+	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, starSets, isEmpty, html, dots, click };
 })();
