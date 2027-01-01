@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01n';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01o';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -92,7 +92,7 @@
 		// ページの読み込みでは取りに行かない（最初に必要になったときに1回だけ。loadRecommendedSkills）
 		'data/recommended-skills.json': '2026-10-21a',
 		// 育成ウマ娘のイベントで得られるスキル
-		'data/training-event-skills.json': '2027-01-01d',
+		'data/training-event-skills.json': '2027-01-01e',
 		// スキルの進化の対応。ページの読み込みでは取りに行かない（loadSkillEvolutions）
 		'data/skill-evolutions.json': '2027-01-01d',
 		// 「このスキルは、これらのスキルを取得しているときだけ有効」の対応（大逃げの要るスキル）。skill-evolutions.json と一緒に読む
