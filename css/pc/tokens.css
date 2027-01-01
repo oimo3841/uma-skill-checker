@@ -1259,6 +1259,7 @@
 	--course-band-none:color-mix(in srgb,var(--course-none) 30%,var(--color-surface)); /* 助走 */
 	--course-band-c13:color-mix(in srgb,var(--course-c13) 30%,transparent);
 	--course-band-c24:color-mix(in srgb,var(--course-c24) 42%,transparent);
+	--band-mask:linear-gradient(#000,rgb(0 0 0/25%)); /* 段階の帯の薄れ：上はそのまま、下の端で 25% */
 	--phase-band-0:var(--phase-soft-0);
 	--phase-band-1:var(--phase-soft-1);
 	--phase-band-2:var(--phase-soft-2);
