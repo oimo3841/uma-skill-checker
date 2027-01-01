@@ -75,7 +75,7 @@
 		}
 
 		/** 小さい画を押したときの小窓。1枚ずつ外す */
-		function openImages(k) {
+		function openImages(k, from) {
 			shell.openPop(model.labels()[k] + 'の画像', (body) => {
 				const list = h('div', { class: 'imgl' });
 				const draw = () => {
@@ -91,7 +91,7 @@
 					+ '.imgl .u-btn{position:absolute;top:2px;right:2px;min-width:34px;height:34px;justify-content:center;background:var(--color-surface)}'),
 				list, view.button('＋ 追加', 'u-btn lg', () => { shell.closePop(); pick(k); }));
 				draw();
-			});
+			}, undefined, { anchor: from, width: 420 });
 		}
 
 		function slot(k, next, busy) {
@@ -102,7 +102,7 @@
 				class: 'slot' + (has ? ' has' : '') + (next ? ' next' : ''), 'data-slot': k,
 				onclick: (e) => {
 					if (busy || empty || e.target.closest('.x2')) return;
-					if (e.target.closest('.thumbs') && model.loose(k).length) openImages(k); else pick(k);
+					const t = e.target.closest('.thumbs'); if (t && model.loose(k).length) openImages(k, e.target.closest('img') || t); else pick(k);
 				},
 				ondragover: (e) => { if (busy) return; e.preventDefault(); e.stopPropagation(); el.classList.add('over'); },
 				ondragleave: () => el.classList.remove('over'),

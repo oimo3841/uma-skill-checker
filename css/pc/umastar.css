@@ -456,6 +456,7 @@
 #us-board{--row-h-now:var(--row-h);--row-name-size-now:var(--row-name-size);--row-src-w-now:var(--row-src-w)}
 .us .setname{display:inline-flex;align-items:center;gap:4px;font-size:var(--topbar-setname-size);font-weight:var(--topbar-setname-weight);letter-spacing:var(--topbar-setname-tracking);max-width:240px;white-space:nowrap}
 .us .setname span{overflow:hidden;text-overflow:ellipsis}
+.us #us-nmi{width:200px;font-size:var(--topbar-setname-size);font-weight:var(--topbar-setname-weight);color:var(--color-ink)}
 .us .setname svg,.us .racebtn svg{width:14px;height:14px;flex:none}
 .us .racebtn{min-width:0;max-width:340px;overflow:hidden}
 .us .racebtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

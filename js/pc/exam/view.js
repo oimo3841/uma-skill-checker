@@ -125,12 +125,12 @@
 			return state.sets === 'AB' ? all : all.filter((k) => (state.sets === 'A' ? k < 3 : k >= 3));
 		}
 
-		function deck() {
+		function deck(e) {
 			const sets = model.deckSets();
 			if (!sets.length) return;
 			if (sets.length === 1) { model.deckSend(sets[0].set); return; }
 			shell.openPop('Deck (αテスト)に登録する', (box) => box.append(h('div', { class: 'r' }, sets.map((s) =>
-				kit.button(s.people === 3 ? imp.setLabel(s.set) : imp.labels()[s.set * 3], 'u-btn p', () => { shell.closePop(); model.deckSend(s.set); })))));
+				kit.button(s.people === 3 ? imp.setLabel(s.set) : imp.labels()[s.set * 3], 'u-btn p', () => { shell.closePop(); model.deckSend(s.set); })))), undefined, { anchor: e.currentTarget, width: 320 });
 		}
 
 		function paste() {
