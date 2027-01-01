@@ -269,10 +269,12 @@ ${scen ? marked('scenario', 'var(--card-scenario-ratio)', `<button type="button"
 			T.$$('#us-board .rc:first-child:not(:last-child)').map((c) => [c.closest('.gp'), UmaPc.rect(c.parentElement).bottom - UmaPc.rect(c).bottom]).forEach(([g, d]) => { if (d > 0) g.style.setProperty('--tail', d + 'px'); });
 			V.course.even(el, '.chead>');
 			V.course.even(el, '.cs-full>');
+			V.ruler.set(T.D.course);
 			View.light();
 			View.ring();
 		}
 		View.board = function () {
+			V.ruler.close();
 			const el = T.$('#us-board'), S = T.S, keep = el.scrollTop;
 			if (!S.uma && !S.cards.some(Boolean) && !S.plan.length) { el.innerHTML = '<div class="u-empty"><span>育成ウマ娘とサポカを選ぶと、スキルが出ます。</span><button type="button" class="u-btn p" data-a="uma">育成ウマ娘を選ぶ</button></div>'; View.ring(); return; }
 			el.classList.remove('dense');
