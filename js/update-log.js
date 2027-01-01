@@ -19,6 +19,7 @@ const UPDATE_LOG_JS_VERSION = '2027-01-01x';
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "Deck", "text": "Deck のオススメサポを、本育成も因子周回も上位の組を3組ずつ比べる形にしました。", "task": "T613"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "スキルの絞り込みの言葉と PC の新しい画面の表を見やすく直し、スマホの結合画像の注記をなくしました。", "task": "T620"},
 		{"date": "2027/01/01", "tools": "Deck", "text": "技能試験の本育成・因子周回から「UmaStar から写す」をなくしました。", "task": "T581"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam", "text": "動画の取り込みから「β」の表示を外しました。", "task": "T588"},

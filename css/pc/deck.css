@@ -55,6 +55,10 @@
 .d-cr.two{height:auto;min-height:23px}
 .d-cr.two .pn{white-space:normal;line-height:1.3}
 .d-cr.two .pn span{white-space:nowrap}
+/* 足すと増える順は2行（1行目は名前を横いっぱい、2行目は★と増える数・ボタン） */
+.d-cr.rec{height:auto;row-gap:0;padding:2px 0}
+.d-cr.rec .pn{grid-column:1/-1;text-align:left}
+.d-cr.rec .st{grid-column:1;font-size:10px;color:var(--color-subink);white-space:nowrap}
 .d-cr .pn{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d-cr .pn small{font-size:10px;color:var(--color-subink)}
 .d-cr .pn em{font-style:normal;color:var(--color-short)}

@@ -251,12 +251,12 @@
 			const r = C().recommend(c, 30);
 			if (!r.P) return '<div class="u-empty">親A（または親B）を選ぶと、足すと増える順に並びます</div>';
 			if (!r.list.length) return '<div class="u-empty">候補がいません。</div>';
-			return r.list.map((x) => '<div class="d-cr"><button type="button" class="pn" data-a="parent" data-v="' + esc(x.p.id) + '" title="' + esc(K.fullName(x.p.uma)) + ' ' + c.M.code(x.p) + '">' + who(r.ps, x.p) + cos(x.p) + '</button><b title="' + r.lack.length + '種のうち">+' + x.n + '</b><button type="button" class="d-ab wide" data-a="ab' + r.want + '" data-v="' + esc(x.p.id) + '">' + r.want + 'にする</button></div>').join('');
+			return r.list.map((x) => '<div class="d-cr rec"><button type="button" class="pn" data-a="parent" data-v="' + esc(x.p.id) + '" title="' + esc(K.fullName(x.p.uma)) + ' ' + c.M.code(x.p) + '">' + who(r.ps, x.p) + cos(x.p) + '</button><small class="st">★' + x.st + (c.mode === 'exam' ? '' : '・遺伝子★' + x.g) + '</small><b title="' + r.lack.length + '種のうち">+' + x.n + '</b><button type="button" class="d-ab wide" data-a="ab' + r.want + '" data-v="' + esc(x.p.id) + '">' + r.want + 'にする</button></div>').join('');
 		}
 		if (T.tab === 'pair') {
 			const r = C().pairs(c, 8);
 			if (!r.top.length) return '<div class="u-empty">親が2人以上いません。</div>';
-			return r.top.map((x, k) => '<div class="d-cr two"><span class="pn" title="' + esc(K.fullName(x.a.uma) + ' ＋ ' + K.fullName(x.b.uma)) + '">' + who(r.ps, x.a) + ' ＋ ' + who(r.ps, x.b) + '</span><b>' + (x.n + r.bySup) + '<small>/' + r.all.length + '</small></b><button type="button" class="d-ab wide" data-a="pairpick" data-v="' + esc(x.a.id + '|' + x.b.id) + '">選ぶ</button></div>').join('');
+			return r.top.map((x, k) => '<div class="d-cr two"><span class="pn" title="' + esc(K.fullName(x.a.uma) + ' ＋ ' + K.fullName(x.b.uma)) + '">' + who(r.ps, x.a) + ' ＋ ' + who(r.ps, x.b) + (c.mode === 'exam' ? '' : ' <small>遺伝子★' + x.g + '</small>') + '</span><b>' + (x.n + r.bySup) + '<small>/' + r.all.length + '</small></b><button type="button" class="d-ab wide" data-a="pairpick" data-v="' + esc(x.a.id + '|' + x.b.id) + '">選ぶ</button></div>').join('');
 		}
 		if (T.tab === 'miss') return missBody();
 		return raceBody();
