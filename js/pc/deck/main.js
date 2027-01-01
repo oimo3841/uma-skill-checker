@@ -346,7 +346,11 @@
 			pslot(b) { T.Win.slot(+val(b)); },
 			plango() { if (!T.K.planFull(C().plan(T.c))) return; T.editPlan((pl) => { if (T.K.planFull(pl)) pl.applied = true; }); redraw(); },
 			planoff() { T.editPlan((pl) => { pl.applied = false; }); redraw(); },
-			planclear() { T.editPlan((pl) => { Object.assign(pl, T.K.emptyPlan()); }); redraw(); },
+			planclear() {
+				const k = C().curKey(T.c), prev = JSON.parse(JSON.stringify(C().plan(T.c)));
+				T.editPlan((pl) => { Object.assign(pl, T.K.emptyPlan()); }); redraw();
+				T.toast('6人を空にしました', null, { action: '元に戻す', onAction: () => { T.editHead((doc) => { doc.plans[k] = JSON.parse(JSON.stringify(prev)); }); redraw(); } });
+			},
 			reset() {
 				const s = S(); s.pf = { style: new Set(), owner: new Set() }; s.sf = { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }; s.onlyMiss = false;
 				const st = T.c.settings; if (st.only) { st.only = 0; st.th = 1; T.saveSettings(); T.rebuild(); }
