@@ -13,6 +13,24 @@
 		out: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
 	};
 
+	/* ---------- β版の印（新しいサイトだけ・1か所＝ツールの切り替えの所） ---------- */
+	const beta = () => el('<span class="uma-beta" style="margin-left:4px;padding:0 4px;border:1px solid currentColor;border-radius:3px;font-size:10px;font-weight:700;line-height:15px;white-space:nowrap">β版</span>');
+	const toolBtn = document.getElementById('tool-dropdown-btn') || document.getElementById('toolBtn');
+	if (toolBtn) toolBtn.append(beta());
+	const railBeta = () => {
+		const root = document.getElementById('pc-root');
+		const news = root && root.shadowRoot && root.shadowRoot.querySelector('nav [data-pc="news"]');
+		if (!news) return false;
+		const b = beta();
+		b.style.cssText += ';align-self:center;margin:0 0 4px';
+		news.before(b);
+		return true;
+	};
+	if (!railBeta()) {
+		const seen = new MutationObserver(() => { if (railBeta()) seen.disconnect(); });
+		seen.observe(document.body, { childList: true });
+	}
+
 	/* ---------- UmaStar・UmaExam のメニュー ---------- */
 	const announce = document.getElementById('announce-menu-btn');
 	if (announce) {

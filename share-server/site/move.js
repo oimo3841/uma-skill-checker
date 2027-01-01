@@ -36,7 +36,7 @@
 		const a = M.summary(r.data), b = M.summary(cur);
 		if (M.same(cur, M.keepShare(r.data, cur))) { done(a, '引き継ぎ済みです', false); tell('done'); return; }
 		if (!b.own) { write(r.data, false); return; }
-		v.innerHTML = '<h1>どちらを使いますか？</h1><dl class="two"><dt></dt><dd class="h">前の分</dd><dd class="h">今の分</dd><dt>Deck の親</dt><dd>' + a.parents + '人</dd><dd>' + b.parents + '人</dd><dt>UmaStar のセット</dt><dd>' + a.sets + '件</dd><dd>' + b.sets + '件</dd><dt>最後に保存した日</dt><dd>' + day(a.saved) + '</dd><dd>' + day(b.saved) + '</dd></dl>' + btn('rep', '前の分に入れ替える') + btn('keep', '今の分を使う');
+		v.innerHTML = '<h1>どちらを使いますか？</h1><p>選んだ方だけが残ります。合わせることはできません。</p><dl class="two"><dt></dt><dd class="h">前の分</dd><dd class="h">今の分</dd><dt>Deck の親</dt><dd>' + a.parents + '人</dd><dd>' + b.parents + '人</dd><dt>UmaStar のセット</dt><dd>' + a.sets + '件</dd><dd>' + b.sets + '件</dd><dt>最後に保存した日</dt><dd>' + day(a.saved) + '</dd><dd>' + day(b.saved) + '</dd></dl>' + btn('rep', '前の分に入れ替える') + btn('keep', '今の分を使う');
 		on('rep', () => write(r.data, true)); on('keep', () => { done(b, '今の分を使います', false); tell('kept'); });
 	}
 	f.onchange = async () => { const x = f.files[0]; f.value = ''; if (!x) return; let j = null; try { if (x.size < 40000000) j = JSON.parse(await x.text()); } catch (e) { j = null; } receive(j); };
