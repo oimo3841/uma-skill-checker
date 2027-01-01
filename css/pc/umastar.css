@@ -1104,3 +1104,18 @@
 .uq-pick{position:fixed;z-index:60;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--color-surface);border:var(--pop-border) solid var(--color-ink);box-shadow:var(--shadow-pop)}
 .uq-hits{overflow:auto;min-height:0}
 .uq-hits small{display:block;color:var(--color-subink);font-weight:400}
+
+/* オススメサポの上のボタンは1行。長い「除外」は省略表示 */
+.us .obar button{white-space:nowrap;flex:none}
+.us .obar [data-a="o-ex"]{flex:0 1 auto;min-width:0;overflow:hidden}
+.us .obar [data-a="o-ex"] span{display:block;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.us .obar [data-a="o-ex"] svg{display:none}
+
+/* 種類指定の1行。太枠＝指定済み・細い線＝押せる・点線＝押せない */
+.us .okind{width:auto;height:28px;padding:0 2px 0 5px;font-weight:700;font-size:11px;background:var(--color-page);flex:none}
+.us .otys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:2px 0 6px}
+.us .oty{display:flex;align-items:center;justify-content:center;gap:5px;height:28px;border:1px solid var(--color-line);background:none}
+.us .oty img{width:18px;height:18px}.us .oty b{font-size:15px;line-height:1;font-weight:400;min-width:10px}
+.us .oty.on{border:2px solid var(--color-ink)}.us .oty.on b{font-weight:800}.us .oty:disabled{border-style:dashed;cursor:not-allowed}
+/* 絞り込みの絵は、ほかのサポカの一覧と同じ大きさ */
+.us [data-a="o-stype"] img{width:16px;height:16px;margin-right:3px;vertical-align:-3px}

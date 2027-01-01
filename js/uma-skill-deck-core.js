@@ -66,7 +66,7 @@
 		// サポカで得られないスキル（独自カテゴリ3だけ）。②の「サポカ外」ボタンの候補。loadNonSupportSkills() が読む
 		'data/non-support-skills.json': '2027-01-01d',
 		'data/training-umamusume.json': '2027-01-01d',
-		'data/support-cards.json': '2026-12-28b',
+		'data/support-cards.json': '2027-01-01a',
 		'data/support-card-event-skills.json': '2026-12-28d',
 		// キャラクター共通のイベント
 		'data/character-event-skills.json': '2026-12-01a',
@@ -2932,6 +2932,7 @@
 	 * 候補が足りて、増分が正のカードが K 枚に満たないときは、残りを SSR → カード番号の昇順で（同じキャラクターを避けて）埋める。埋めたカードの増分は 0。
 	 * ============================================================ */
 	const OUTSIDE_COUNT_CHOICES = [1, 2, 3, 4, 5, 6];
+	let outsidePanelOps = null;   // ①の画面の中の操作（新しい画面からも呼ぶ。画面ができるまで null）
 	const OUTSIDE_COUNT_DEFAULT = 5;        // 指定（roster.outsideOptions.count）が無いセットは5枚
 	/** カードの種類の番号（typeOrder。1 スピード〜5 賢さ・6 友人）。「種類」の指定で使う。6（友人）はオススメで選ぶのが最大1枚 */
 	const OUTSIDE_TYPE_ORDERS = [1, 2, 3, 4, 5, 6];
@@ -2972,22 +2973,46 @@
 	 *   exclude … { 軸: [値…] }（「除外」に出す軸の、選べる値だけ。保存値が無ければ初期値 OUTSIDE_EXCLUDE_DEFAULT）
 	 *   pinned … [カードID…]（残りの枠に指定したカード。outsidePinnedOf）
 	 */
+	/** 初めから入る友人（最新シナリオの友人カード）。どのカードかはサポートカードのデータが持つ */
+	function outsideLatestFriendId() { const src = trainingSources.supportCard; return (src && src.latestScenarioFriend) || null; }
+	function outsideIsFriendId(id) { const c = findCard(id); return !!c && cardTypeOrderOf(c) === OUTSIDE_FRIEND_TYPE; }
+	/** 自分で入れたカード（保存のまま。友人 0 のときは友人を除く・外したカードを除く・5枚まで） */
+	function outsideOwnPinnedOf(roster) {
+		const o = outsideOptionsRawOf(roster), ex = outsideExcludedIdsOf(roster);
+		return outsidePinnedOf(o.pinned, 1).filter(id => ex.indexOf(id) === -1 && (o.friend !== 0 || !outsideIsFriendId(id)));
+	}
+	const OUTSIDE_TYPE_NAMES_JA = { 1: 'スピード', 2: 'スタミナ', 3: 'パワー', 4: '根性', 5: '賢さ', 6: '友人' };
+	const OUTSIDE_TYPE_SHORT_JA = { 1: 'スピ', 2: 'スタ', 3: 'パワ', 4: '根', 5: '賢' };
+	/** 指定の枚数の勘定。held＝入っているカードの id、mins＝種類ごとの「以上」、friend＝0/1 */
+	function outsideSlotsOf(held, mins, friend) {
+		const heldType = {};
+		held.forEach(id => { const c = findCard(id); const t = c ? cardTypeOrderOf(c) : null; if (t !== null) heldType[t] = (heldType[t] || 0) + 1; });
+		const need = {}; let sum = 0;
+		[1, 2, 3, 4, 5].forEach(t => { const n = Math.max(0, (mins[t] || 0) - (heldType[t] || 0)); if (n > 0) { need[t] = n; sum += n; } });
+		const friendNeed = friend && !heldType[OUTSIDE_FRIEND_TYPE] ? 1 : 0;
+		const rest = 6 - held.length - sum - friendNeed;
+		const have = new Set(Object.keys(heldType).map(Number));
+		[1, 2, 3, 4, 5].forEach(t => { if (mins[t] > 0) have.add(t); });
+		if (friend) have.add(OUTSIDE_FRIEND_TYPE);
+		const others = [1, 2, 3, 4, 5].filter(t => !have.has(t)).length;
+		return { heldType: heldType, need: need, used: held.length + sum + friendNeed, rest: rest, maxKinds: Math.max(1, Math.min(5 + friend, have.size + Math.min(Math.max(0, rest), others))) };
+	}
 	function outsideOptionsOf(roster) {
 		const o = outsideOptionsRawOf(roster);
-		const count = OUTSIDE_COUNT_CHOICES.indexOf(o.count) !== -1 ? o.count : OUTSIDE_COUNT_DEFAULT;
+		const friend = o.friend === 0 ? 0 : 1;
+		const held = outsideOwnPinnedOf(roster);
+		if (friend && !o.friendFree && held.length < 5 && !held.some(outsideIsFriendId) && outsideExcludedIdsOf(roster).indexOf(outsideLatestFriendId()) === -1 && findCard(outsideLatestFriendId())) held.push(outsideLatestFriendId());
+		const count = 6 - held.length;
 		const typeMin = {};
-		if (o.typeMin && typeof o.typeMin === 'object') {
-			OUTSIDE_TYPE_ORDERS.forEach(t => {
-				const n = o.typeMin[t];
-				if (typeof n === 'number' && Number.isInteger(n) && n >= 1) typeMin[t] = t === OUTSIDE_FRIEND_TYPE ? Math.min(n, OUTSIDE_FRIEND_MAX) : Math.min(n, OUTSIDE_COUNT_CHOICES[OUTSIDE_COUNT_CHOICES.length - 1]);
-			});
-		}
+		if (o.typeMin && typeof o.typeMin === 'object') [1, 2, 3, 4, 5].forEach(t => { const n = o.typeMin[t]; if (Number.isInteger(n) && n > 0) typeMin[t] = Math.min(6, n); });
+		const kindsWanted = Math.max(1, Math.min(6, Number.isInteger(o.kinds) ? o.kinds : 5));
+		const kinds = Math.min(kindsWanted, outsideSlotsOf(held, typeMin, friend).maxKinds);
 		// 「除外」（exclude）。保存値が無いセットは初期値で読む。保存値が {} なら「何も除外しない」。除外の欄に無い保存値は読まない（消さない）。
 		// 古い項目 filter も読まない（消しもしない）
 		const exclude = outsideExcludeOf(o.exclude && typeof o.exclude === 'object' && !Array.isArray(o.exclude) ? o.exclude : OUTSIDE_EXCLUDE_DEFAULT);
 		// 中団・後方は、逃げのとき既定で除外。利用者が「除外」のボタンを戻したことだけを保存する（positionIncluded）
 		const positionIncluded = o.positionIncluded === true;
-		return { count: count, typeMin: typeMin, exclude: exclude, positionIncluded: positionIncluded, pinned: outsidePinnedOf(o.pinned, count), cards: outsideSavedCardsOf(o.cards), skillPins: outsideSkillPinsOf(o.skillPins) };
+		return { count: count, typeMin: typeMin, kinds: kinds, kindsWanted: kindsWanted, friend: friend, exclude: exclude, positionIncluded: positionIncluded, pinned: held, cards: outsideSavedCardsOf(o.cards), skillPins: outsideSkillPinsOf(o.skillPins) };
 	}
 	/**
 	 * ピン止めしたスキル（roster.outsideOptions.skillPins。スキルID の配列・押した順）を、決めた形に読む。
@@ -3763,7 +3788,11 @@
 		};
 		const mk = (ids) => { const bits = []; expandIds(ids).forEach(id => { const i = idx.get(id); if (i !== undefined) bits.push(i); }); return outsideMaskOf(bits, W); };
 		// 種類の指定（typeMin）と友人の上限。選択肢に種類を持たせ、部分集合で落とすのは「落としても種類の指定・友人の上限で困らない」ときだけ
-		const typeMin = (a.typeMin && typeof a.typeMin === 'object') ? a.typeMin : {};
+		const friendOpt = outsideOptionsOf(roster).friend;
+		const pinnedFriends = pinnedCards.filter(c => cardTypeOrderOf(c) === OUTSIDE_FRIEND_TYPE).length;
+		const friendMax = Math.max(0, friendOpt - pinnedFriends);
+		const typeMin = Object.assign({}, (a.typeMin && typeof a.typeMin === 'object') ? a.typeMin : {});
+		if (friendMax > 0) typeMin[OUTSIDE_FRIEND_TYPE] = 1; else delete typeMin[OUTSIDE_FRIEND_TYPE];
 		const hasTypeMin = Object.keys(typeMin).some(k => typeMin[k] > 0);
 		const canDom = hasTypeMin ? (x, o) => x.type === o.type : (x, o) => !(x.type === OUTSIDE_FRIEND_TYPE && o.type !== OUTSIDE_FRIEND_TYPE);
 		const foldEvents = (opts, events, scope, chara) => outsideFoldEvents(opts, events, mk, canDom, scope, chara);
@@ -3808,7 +3837,7 @@
 			// 組のどちらかが②にあれば、もう一方も「追加済み」（一覧で選べない・追加しない・下段の追加済みに数える）
 			added: new Set(withEquivalents((a.addedSkillIds || []).filter(id => typeof id === 'string'))),
 			typeMin: typeMinOk, pinned: pinnedCards, bases: bases,
-			cons: { typeMin: typeMinOk, friendType: OUTSIDE_FRIEND_TYPE, friendMax: OUTSIDE_FRIEND_MAX, fill: Array.from(fillTypes.keys()).sort().map(k => ({ key: k, types: fillTypes.get(k) })),
+			cons: { typeMin: typeMinOk, friendType: OUTSIDE_FRIEND_TYPE, friendMax: friendMax, fill: Array.from(fillTypes.keys()).sort().map(k => ({ key: k, types: fillTypes.get(k) })),
 				bases: bases.map(b => b.m) } };
 		// ピンを渡したときだけ。pins＝{ ids（必ず含めるピン）, restored, rejected }・reqBits＝ピンの universe の番号（ids の順）。探索には cons.req（ビット列）で渡す
 		if (pop.pinIds) {
@@ -4018,7 +4047,7 @@
 		for (const c of prob.cands) {
 			if (order.length >= K) break;
 			if (used.has(c.charaName)) continue;
-			if (cardTypeOrderOf(c) === OUTSIDE_FRIEND_TYPE && order.filter(id => typeOfCard(id) === OUTSIDE_FRIEND_TYPE).length >= OUTSIDE_FRIEND_MAX) continue;
+			if (cardTypeOrderOf(c) === OUTSIDE_FRIEND_TYPE && order.filter(id => typeOfCard(id) === OUTSIDE_FRIEND_TYPE).length >= prob.cons.friendMax) continue;
 			used.add(c.charaName); order.push(c.id); picksOf.set(c.id, []);
 		}
 		// 指定したカードを先に、続けてオススメで選んだカード
@@ -4146,26 +4175,75 @@
 	 * 非同期版 outsideSolve は区切りごとに画面へ譲り、締め切りに達したら、そのときの最良に partial:true を付けて返す。
 	 * 結果の形は outsideAssemble を参照。元データが読めていないときは { ok:false, reason }。
 	 */
+	/** 「何種類以上」を満たす種類の指定を決めて、問題に入れる（足りない種類の選び方を1つずつ試し、いちばん良いもの） */
+	/* 試す探索を1つずつ yield で渡し、結果を受け取る。回し方（まとめて・区切って譲る）は呼び出し側が決める */
+	function* outsideKindsSteps(prob, K, kinds, need) {
+		const typeOf = new Map(prob.cands.concat(prob.pinned).map(c => [c.id, cardTypeOrderOf(c)]));
+		const held = new Set(prob.pinned.map(c => typeOf.get(c.id)));
+		const base = Object.assign({}, need, prob.cons.friendMax > 0 ? { [OUTSIDE_FRIEND_TYPE]: 1 } : {});
+		const use = (tm) => { prob.typeMin = tm; prob.cons.typeMin = tm; };
+		const engine = () => outsideEngine(prob.groups, prob.W, K, prob.cons);
+		use(base);
+		const first = yield engine();
+		if (first.infeasible) return;
+		if (first.best && new Set([...held, ...first.best.picks.map(o => typeOf.get(o.card))]).size >= kinds) return;
+		const have = new Set([...held, ...Object.keys(base).map(Number)]), rest = [1, 2, 3, 4, 5].filter(t => !have.has(t)), m = kinds - have.size;
+		if (m <= 0) { use(base); return; }
+		const combos = [], pick = (from, acc) => { if (acc.length === m) { combos.push(acc); return; } for (let i = from; i < rest.length; i++) pick(i + 1, acc.concat(rest[i])); };
+		pick(0, []);
+		let best = null, score = -1;
+		for (const c of combos) {
+			const tm = Object.assign({}, base); c.forEach(t => { tm[t] = 1; });
+			use(tm);
+			const r = yield engine();
+			if (!r.infeasible && (r.best ? r.best.score : 0) > score) { score = r.best ? r.best.score : 0; best = tm; }
+		}
+		// どれも満たせないときは、足りない種類を全部求めて「指定を満たせません」を出す
+		if (!best) { best = Object.assign({}, base); rest.forEach(t => { best[t] = 1; }); }
+		use(best);
+	}
+	const OUTSIDE_KINDS_DEADLINE_MS = 1000;
 	function outsidePrepare(args) {
+		const steps = outsidePrepareSteps(args);
+		let s = steps.next();
+		while (!s.done) s = steps.next(outsideRunSync(s.value, OUTSIDE_KINDS_DEADLINE_MS));
+		return s.value;
+	}
+	/** outsidePrepare と同じ。種類の数を満たす試しの間で画面へ譲る（遅い端末で画面が固まらないように） */
+	async function outsidePrepareAsync(args) {
+		const steps = outsidePrepareSteps(args);
+		let s = steps.next();
+		while (!s.done) {
+			await new Promise((resolve) => global.setTimeout(resolve, 0));
+			s = steps.next(outsideRunSync(s.value, OUTSIDE_KINDS_DEADLINE_MS));
+		}
+		return s.value;
+	}
+	function* outsidePrepareSteps(args) {
 		const a = args || {};
 		const roster = (a.roster && typeof a.roster === 'object') ? a.roster : (rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
 		const opt = outsideOptionsOf(roster);
 		const K = OUTSIDE_COUNT_CHOICES.indexOf(a.count) !== -1 ? a.count : opt.count;
-		const typeMin = (a.typeMin && typeof a.typeMin === 'object') ? a.typeMin : opt.typeMin;
+		const mins = (a.typeMin && typeof a.typeMin === 'object') ? a.typeMin : opt.typeMin;
 		// 指定したカード（引数 pinnedCardIds が優先。無ければセットの指定）。枠（6 − 枚数）を超える分は使わない
 		const pinned = outsidePinnedOf(Array.isArray(a.pinnedCardIds) ? a.pinnedCardIds : opt.pinned, K);
-		const prob = outsideBuild(Object.assign({}, a, { roster: roster, typeMin: typeMin, pinnedCardIds: pinned }));
-		if (!prob.ok) return { prob: prob, K: K };
+		// 種類ごとの枚数は組全体の指定。入っているカードの分を引いた残りを求める
+		const slots = outsideSlotsOf(pinned, mins, opt.friend), typeMin = slots.need, over = slots.rest < 0;
+		// 種類の数の指定があるときは、種類を落とさない形で組み立ててから、足りない種類の選び方を試す
+		const every = {}; [1, 2, 3, 4, 5].forEach(t => { every[t] = typeMin[t] || 1; });
+		const prob = outsideBuild(Object.assign({}, a, { roster: roster, typeMin: opt.kinds > 1 ? every : typeMin, pinnedCardIds: pinned }));
+		if (!prob.ok) return { over: over, prob: prob, K: K };
+		if (opt.kinds > 1) yield* outsideKindsSteps(prob, K, opt.kinds, typeMin);
 		// ピン（args.pinSkillIds）があれば、探索の前に判定する。含められなければ探索しない（pinNone）。含められれば、判定の組を探索の出発点にする
 		if (prob.reqBits && prob.reqBits.length > 0) {
 			// 種類の指定そのものが満たせないときは、ピンのせいにしない（探索が「指定を満たす組み合わせがありません」を出す）
 			if (outsidePinFeasible(prob, K, { pins: [], deadlineMs: OUTSIDE_PIN_JUDGE_MS }).result === 'ok') {
 				const j = outsidePinFeasible(prob, K, { deadlineMs: typeof a.pinJudgeMs === 'number' ? a.pinJudgeMs : OUTSIDE_PIN_JUDGE_MS });
-				if (j.result === 'ng') return { prob: prob, K: K, pinNone: outsidePinCulprits(prob, K, prob.pins.ids, OUTSIDE_PIN_JUDGE_MS), judge: j };
-				if (j.result === 'ok') return { prob: prob, K: K, judge: j, engine: outsideEngine(prob.groups, prob.W, K, Object.assign({}, prob.cons, { seed: j.witness })) };
+				if (j.result === 'ng') return { over: over, prob: prob, K: K, pinNone: outsidePinCulprits(prob, K, prob.pins.ids, OUTSIDE_PIN_JUDGE_MS), judge: j };
+				if (j.result === 'ok') return { over: over, prob: prob, K: K, judge: j, engine: outsideEngine(prob.groups, prob.W, K, Object.assign({}, prob.cons, { seed: j.witness })) };
 			}
 		}
-		return { prob: prob, K: K, engine: outsideEngine(prob.groups, prob.W, K, prob.cons) };
+		return { over: over, prob: prob, K: K, engine: outsideEngine(prob.groups, prob.W, K, prob.cons) };
 	}
 	/** 結果にピンの情報を足す（ピンを渡したときだけ）。none＝含められなかったピン（理由 none を rejected の後ろに足す） */
 	function outsideWithPins(r, prob, none) {
@@ -4203,7 +4281,7 @@
 			stats: { engineScore: 0, nodes: search.nodes, ms: search.ms, groups: search.groups, candidates: prob.cands.length, population: prob.pop.ids.length, goldCountable: prob.countableGolds.size } };
 	}
 	function outsideFinish(p, search) {
-		if (search.infeasible) return outsideWithPins(outsideInfeasible(p, search), p.prob);
+		if (search.infeasible || p.over) return outsideWithPins(Object.assign(outsideInfeasible(p, search), p.over ? { over: true, shortTypes: [] } : {}), p.prob);
 		const req = !!(p.prob.reqBits && p.prob.reqBits.length > 0);
 		// ピンがあって、ピンを含む組が1つも見つからなかった（判定が打ち切りで、探索も見つけられなかった）ときは、含められないとして返す
 		if (!search.best && req) return outsidePinNoneResult(Object.assign({}, p, { pinNone: outsidePinCulprits(p.prob, p.K, p.prob.pins.ids, OUTSIDE_PIN_JUDGE_MS) }));
@@ -4219,7 +4297,7 @@
 	const OUTSIDE_RANK_SLICE_MS = 30;   // 区切りを長くすると、譲る回数が減って遅い端末で早く終わる（1位の組は画面に出ている）
 	const OUTSIDE_RANK_DEADLINE_MS = 5000;   // 条件が厳しく、遅い端末では 1.5 秒で終わらないことがある
 	async function outsideSolveNext(args, above, prep) {
-		const p = prep || outsidePrepare(Object.assign({}, args, { ranked: true }));
+		const p = prep || await outsidePrepareAsync(Object.assign({}, args, { ranked: true }));
 		if (!p.prob.ok || p.pinNone) return { result: null, prep: p };
 		const cons = Object.assign({}, p.prob.cons, { avoid: above.map(ids => new Set(ids)), maxShare: Math.max(0, p.K - 2) });
 		const search = await outsideRunAsync(outsideEngine(p.prob.groups, p.prob.W, p.K, cons), typeof args.deadlineMs === 'number' ? args.deadlineMs : OUTSIDE_RANK_DEADLINE_MS, OUTSIDE_RANK_SLICE_MS);
@@ -4232,7 +4310,7 @@
 	 */
 	async function outsideSolve(args) {
 		const a = args || {};
-		const p = outsidePrepare(a);
+		const p = await outsidePrepareAsync(a);
 		if (!p.prob.ok) return { ok: false, reason: p.prob.reason };
 		if (typeof a.onPrepared === 'function') a.onPrepared({ prob: p.prob, K: p.K });
 		if (p.pinNone) return outsidePinNoneResult(p);
@@ -12307,6 +12385,9 @@
 				if (OUTSIDE_COUNT_CHOICES.indexOf(patch.count) === -1) return false;
 				if (patch.count === OUTSIDE_COUNT_DEFAULT) delete next.count; else next.count = patch.count;
 			}
+			if ('kinds' in patch) { if (patch.kinds === 5) delete next.kinds; else next.kinds = patch.kinds; }
+			if ('friend' in patch) { if (patch.friend === 0) next.friend = 0; else delete next.friend; }
+			if ('friendFree' in patch) { if (patch.friendFree) next.friendFree = true; else delete next.friendFree; }
 			if ('typeMin' in patch) {
 				const t = {};
 				Object.keys(patch.typeMin || {}).forEach(k => { const n = patch.typeMin[k]; if (OUTSIDE_TYPE_ORDERS.indexOf(Number(k)) !== -1 && Number.isInteger(n) && n >= 1) t[String(Number(k))] = n; });
@@ -14346,11 +14427,11 @@
 			if (old !== id) {
 				const at = old ? cards.indexOf(old) : -1;
 				if (at >= 0) cards[at] = id; else cards.push(id);
-				const pinned = opt.pinned.filter(x => x !== old && x !== id);
+				const friend = outsideIsFriendId(id);
+				const pinned = outsideOwnPinnedOf(r).filter(x => x !== old && x !== id && !(friend && outsideIsFriendId(x)));
 				if (pinned.length < ROSTER_CARD_SLOTS - OUTSIDE_COUNT_CHOICES[0]) pinned.push(id);
 				const patch = { cards: cards, pinned: pinned };
-				const cap = ROSTER_CARD_SLOTS - pinned.length;
-				if (opt.count > cap) patch.count = cap;
+				if (friend) { patch.friend = 1; patch.friendFree = false; }
 				rosterOutsideSink.setOptions(patch);
 				afterFactorCardsChange();
 			}
@@ -14366,7 +14447,7 @@
 			const old = opt.cards[index];
 			if (!old) return;
 			// 外すのは保存の順のまま（並べるのは読むとき）
-			rosterOutsideSink.setOptions({ cards: outsideCardIdsOf(outsideOptionsRawOf(r).cards).filter(x => x !== old), pinned: opt.pinned.filter(x => x !== old) });
+			rosterOutsideSink.setOptions({ cards: outsideCardIdsOf(outsideOptionsRawOf(r).cards).filter(x => x !== old), pinned: outsideOwnPinnedOf(r).filter(x => x !== old) });
 			afterFactorCardsChange();
 			focusNoScroll(container.querySelector('[data-usd-el="factor-card-pick"][data-index="' + index + '"]'));
 		}
@@ -15154,10 +15235,12 @@
 		];
 		// 種類の指定を満たせないとき: 種類ごとには足りているのに、組み合わせとして満たせないときの1行
 		const OUTSIDE_MSG_COMBO = 'この組み合わせでは指定を満たせません';
+		const OUTSIDE_MSG_OVER = '指定が6枚を超えています';
 		// ピン止め。今のピンを全部入れられる組み合わせが無くなるとき（ピンを押した・小窓の中の操作）のトースト
 		const OUTSIDE_MSG_PIN_NG = '条件を満たすサポカの組がありません';   // 折り返さないように「組み合わせ」でなく「組」
 		// 入れ直せなかったピンの行の Pt の代わりの文字（理由ごと。added は普通の追加済みの行・gold／unknown は行を出さない）
 		const OUTSIDE_PIN_REASON_TEXT = { none: '組み合わせなし', taken: '本育成で取得', off: '本育成で不要', distance: '①の絞り込み不一致', style: '①の絞り込み不一致', surface: '①の絞り込み不一致', race: 'レース条件不一致' };
+		outsidePanelOps = { state: () => outsideTypeState(), cycle: (k) => outsideCycle(k), setKinds: (n) => outsideSetKinds(n), hold: (id) => outsideHoldCard(id), release: (id) => outsideReleaseCard(id) };
 		const outsideUi = { el: null, open: false, count: OUTSIDE_COUNT_DEFAULT, token: 0, computing: false, result: null, checked: new Set(), excludedOpen: false, opener: null, applied: '', appliedKey: RECOMMEND_NONE_KEY, appliedDist: [], appliedLegacy: [], pinNone: [], focusPin: null };
 
 		/** いまの除外スキル: 距離の区分（key）の除外（recommendExcluded）と、このセットだけの除外（以前の保存値 roster.outsideSkillExcluded）。引けるIDだけ */
@@ -15230,7 +15313,7 @@
 					openOutsideCardInfo(b, b.dataset.cardId, outsideUi.result);
 				}
 				else if (act === 'outside-count-open') openOutsideCountPopover(b);
-				else if (act === 'outside-types-open') openOutsideTypesPopover(b);
+				else if (act === 'outside-type-cycle') { if (outsideCycle(b.dataset.key)) outsideTypeChanged('[data-usd-el="outside-type"][data-key="' + b.dataset.key + '"]'); }
 				else if (act === 'outside-exclude-open') openOutsideExcludePopover(b);
 				else if (act === 'outside-exclude') { if (!outsidePinsSurviveOrToast({ excludeCardId: b.dataset.cardId })) return; if (rosterOutsideSink && rosterOutsideSink.setExcluded(b.dataset.cardId, true)) outsideRun(); }
 				else if (act === 'outside-skill-pin') outsideTogglePin(b.dataset.skillId);
@@ -15244,16 +15327,12 @@
 				else if (act === 'outside-add') outsideAdd();
 				// 残りの枠のカードを選ぶ（①のカード選択と同じ小窓）／指定を外す
 				else if (act === 'outside-pin-pick') outsidePickPinned(b);
-				else if (act === 'outside-unpin') {
-					const cur = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {}).pinned;
-					const nextPinned = cur.filter(id => id !== b.dataset.cardId);
-					if (!outsidePinsSurviveOrToast({ pinned: nextPinned })) return;
-					if (rosterOutsideSink && rosterOutsideSink.setOptions({ pinned: nextPinned })) outsideRun();
-				}
+				else if (act === 'outside-unpin') { if (outsideReleaseCard(b.dataset.cardId)) outsideRun(); }
 			});
 			// チェックの付け外しでは再計算しない（フッターの数字だけを更新する）
 			el.addEventListener('change', (e) => {
 				const box = e.target;
+				if (box && box.getAttribute && box.getAttribute('data-usd-el') === 'outside-kinds') { if (outsideSetKinds(Number(box.value))) outsideTypeChanged('[data-usd-el="outside-kinds"]'); return; }
 				if (!box || !box.getAttribute || box.getAttribute('data-usd-el') !== 'outside-check') return;
 				if (box.checked) outsideUi.checked.add(box.value); else outsideUi.checked.delete(box.value);
 				// 外した行は、いまの距離の区分の除外（userData の recommendExcluded）として保存する（付け直すと記録から消える）。元に戻すに積む。再計算はしない（「再計算」を押すまで反映しない）
@@ -15425,7 +15504,7 @@
 			const K = OUTSIDE_COUNT_CHOICES.indexOf(o.count) !== -1 ? o.count : opt.count;
 			let prob;
 			try {
-				prob = outsideBuild({ roster: roster, addedSkillIds: skillIdsOf(currentTarget()) || [], typeMin: o.typeMin || opt.typeMin,
+				prob = outsideBuild({ roster: roster, addedSkillIds: skillIdsOf(currentTarget()) || [], typeMin: outsideSlotsOf(outsidePinnedOf(o.pinned || opt.pinned, K), o.typeMin || opt.typeMin, opt.friend).need,
 					pinnedCardIds: outsidePinnedOf(o.pinned || opt.pinned, K), excludedCardIds: o.excludeCardId ? [o.excludeCardId] : [], pinSkillIds: pins });
 			} catch (e) { return true; }
 			if (!prob || !prob.ok || !prob.reqBits || prob.reqBits.length === 0) return true;
@@ -15603,102 +15682,71 @@
 			const charas = [];
 			cur.forEach(id => outsideCharasOfCard(findCard(id)).forEach(n => { if (charas.indexOf(n) === -1) charas.push(n); }));
 			rosterOutsideSink.pickCard({ used: cur, charas: charas, members: true, onPick: (id) => {
-				const now = outsideOptionsOf(rosterOutsideSink.getRoster());
-				if (now.pinned.indexOf(id) !== -1 || now.pinned.length >= ROSTER_CARD_SLOTS - now.count) return;
-				if (!outsidePinsSurviveOrToast({ pinned: now.pinned.concat([id]) })) return;
-				if (rosterOutsideSink.setOptions({ pinned: now.pinned.concat([id]) })) outsideRun();
+				if (!outsideHoldCard(id)) return;
+				outsideRun();
 				const again = outsideUi.el ? outsideUi.el.querySelector('[data-usd-el="outside-unpin"][data-card-id="' + id + '"]') : null;
 				if (again) focusNoScroll(again); else if (btn && btn.isConnected) focusNoScroll(btn);
 			} });
 		}
-		/**
-		 * 「5枚 ▾」の選択欄。1〜6枚の6つのチップ。押したらすぐ閉じ、セットの指定（roster.outsideOptions.count）に書いて計算し直す。
-		 * 種類の指定の合計より少ない枚数と、指定したカードの枚数を残りの枠が下回る枚数は選べない（押せない）。
-		 */
-		function openOutsideCountPopover(btn) {
-			openPopover({ key: 'outside-count', title: '枚数', btn: btn, opener: btn, refocus: '[data-usd-el="outside-count-btn"]',
-				build: (body) => {
-					const opt = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
-					const sum = outsideTypeMinSum(opt.typeMin);
-					const row = infoEl('div', 'usd-out-chiprow');
-					row.setAttribute('role', 'group');
-					row.setAttribute('aria-label', '枚数');
-					row.setAttribute('data-usd-el', 'outside-count-list');
-					OUTSIDE_COUNT_CHOICES.forEach(n => {
-						const b = infoEl('button', 'usd-out-segbtn', n + '枚');
-						b.type = 'button';
-						b.setAttribute('data-usd-el', 'outside-count-' + n);
-						b.setAttribute('data-count', String(n));
-						b.setAttribute('aria-pressed', opt.count === n ? 'true' : 'false');
-						b.disabled = n < sum || n > ROSTER_CARD_SLOTS - opt.pinned.length;
-						b.addEventListener('click', () => {
-							closeSkillInfo();
-							if (n === opt.count || !outsidePinsSurviveOrToast({ count: n })) return;
-							if (rosterOutsideSink && rosterOutsideSink.setOptions({ count: n })) outsideRun();
-						});
-						row.appendChild(b);
-					});
-					body.appendChild(row);
-				} });
+		/** 自分で入れる。友人は1枚なので、前の友人と入れ替える */
+		function outsideHoldCard(id) {
+			const r = rosterOutsideSink.getRoster(), friend = outsideIsFriendId(id);
+			const own = outsideOwnPinnedOf(r).filter(x => x !== id && !(friend && outsideIsFriendId(x)));
+			if (own.length >= 5) return false;
+			const patch = { pinned: own.concat([id]) };
+			if (friend) { patch.friend = 1; patch.friendFree = false; }
+			return rosterOutsideSink.setOptions(patch);
 		}
-		/**
-		 * 「種類 ▾」の選択欄。スピード・スタミナ・パワー・根性・賢さ・友人の6行で、各行に「−」「数」「＋」。右下に「指定 N／5枚」。
-		 * 合計は枚数まで（超える「＋」は押せない）。友人は 0〜1。押すたびにセットの指定（roster.outsideOptions.typeMin）に書いて、自動で計算し直す（選択欄は開いたまま）。
-		 */
-		function openOutsideTypesPopover(btn) {
-			openPopover({ key: 'outside-types', title: 'カードの種類', btn: btn, opener: btn, refocus: '[data-usd-el="outside-types-btn"]',
-				build: (body) => {
-					const names = outsideTypeNames();
-					const list = infoEl('div', 'usd-out-types');
-					list.setAttribute('data-usd-el', 'outside-types-list');
-					const rows = OUTSIDE_TYPE_ORDERS.map(t => {
-						const row = infoEl('div', 'usd-out-typerow');
-						row.setAttribute('data-usd-el', 'outside-type-row');
-						row.setAttribute('data-type', String(t));
-						row.appendChild(infoEl('span', 'usd-out-typename', names.get(t) || ''));
-						const mk = (el, text, label, delta) => {
-							const b = infoEl('button', 'usd-out-stepbtn', text);
-							b.type = 'button';
-							b.setAttribute('data-usd-el', el);
-							b.setAttribute('aria-label', (names.get(t) || '') + label);
-							b.addEventListener('click', () => {
-								if (!rosterOutsideSink) return;
-								const opt = outsideOptionsOf(rosterOutsideSink.getRoster());
-								const next = Object.assign({}, opt.typeMin);
-								const n = (next[t] || 0) + delta;
-								if (n < 0 || (delta > 0 && (outsideTypeMinSum(opt.typeMin) >= opt.count || (t === OUTSIDE_FRIEND_TYPE && n > OUTSIDE_FRIEND_MAX)))) return;
-								if (n === 0) delete next[t]; else next[t] = n;
-								// 今のピンを全部入れられる組み合わせが無くなるなら、反映しない（数は元の値のまま）
-								if (!outsidePinsSurviveOrToast({ typeMin: next })) { update(); return; }
-								if (rosterOutsideSink.setOptions({ typeMin: next })) { update(); outsideRun(); }
-							});
-							return b;
-						};
-						const minus = mk('outside-type-minus', '−', 'を1枚減らす', -1);
-						const num = infoEl('span', 'usd-out-typenum', '0');
-						num.setAttribute('data-usd-el', 'outside-type-num');
-						const plus = mk('outside-type-plus', '＋', 'を1枚増やす', 1);
-						row.appendChild(minus); row.appendChild(num); row.appendChild(plus);
-						list.appendChild(row);
-						return { t: t, minus: minus, num: num, plus: plus };
-					});
-					body.appendChild(list);
-					const sumEl = infoEl('p', 'usd-out-typesum');
-					sumEl.setAttribute('data-usd-el', 'outside-types-sum');
-					body.appendChild(sumEl);
-					function update() {
-						const opt = outsideOptionsOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
-						const sum = outsideTypeMinSum(opt.typeMin);
-						rows.forEach(x => {
-							const n = opt.typeMin[x.t] || 0;
-							x.num.textContent = String(n);
-							x.minus.disabled = n === 0;
-							x.plus.disabled = sum >= opt.count || (x.t === OUTSIDE_FRIEND_TYPE && n >= OUTSIDE_FRIEND_MAX);
-						});
-						sumEl.textContent = '指定 ' + sum + '／' + opt.count + '枚';
-					}
-					update();
-				} });
+		/** 指定を外す */
+		function outsideReleaseCard(id) {
+			const patch = { pinned: outsideOwnPinnedOf(rosterOutsideSink.getRoster()).filter(x => x !== id) };
+			if (id === outsideLatestFriendId()) patch.friendFree = true;
+			return rosterOutsideSink.setOptions(patch);
+		}
+		/** 小窓「種類指定」の中身（今の画面と新しい画面で共通） */
+		function outsideTypeState() {
+			const o = outsideOptionsOf(rosterOutsideSink.getRoster()), sl = outsideSlotsOf(o.pinned, o.typeMin, o.friend);
+			const types = [1, 2, 3, 4, 5].map(t => { const v = o.typeMin[t] || 0, next = Object.assign({}, o.typeMin, { [t]: v + 1 });
+				return { key: String(t), name: OUTSIDE_TYPE_NAMES_JA[t], text: v ? v + '枚以上' : 'なし', value: v, minus: v > 0, plus: v < 6 && outsideSlotsOf(o.pinned, next, o.friend).rest >= 0 }; });
+			types.push({ key: 'friend', name: '友人', text: o.friend + '枚', value: o.friend, minus: o.friend === 1, plus: o.friend === 0 && outsideSlotsOf(o.pinned, o.typeMin, 1).rest >= 0 });
+			return { types: types, kinds: o.kinds, maxKinds: sl.maxKinds, used: sl.used };
+		}
+		/** 種類の絵を押したとき: 1枚増やす。これ以上増やせない枚数の次は 0 に戻る。key は '1'〜'5' と 'friend' */
+		function outsideCycle(key) {
+			const row = outsideTypeState().types.find(x => x.key === key);
+			if (!row || !(row.plus || row.value)) return false;
+			const v = row.plus ? row.value + 1 : 0, roster = rosterOutsideSink.getRoster(), o = outsideOptionsOf(roster);
+			if (key === 'friend') {
+				// 友人 0 は「友人を入れない」。自分で入れた友人も外す
+				return rosterOutsideSink.setOptions(v ? { friend: 1, friendFree: false } : { friend: 0, pinned: outsideOwnPinnedOf(roster).filter(x => !outsideIsFriendId(x)) });
+			}
+			const typeMin = Object.assign({}, o.typeMin);
+			if (v) typeMin[key] = v; else delete typeMin[key];
+			return rosterOutsideSink.setOptions({ typeMin: typeMin });
+		}
+		/** 「何種類以上」を選んだとき */
+		function outsideSetKinds(n) { return n >= 1 && n <= outsideTypeState().maxKinds && rosterOutsideSink.setOptions({ kinds: n }); }
+		const outsideKindText = (k) => (k <= 1 ? '種類数は自由' : k >= 6 ? '6種類' : k + '種類以上');
+		/** 「何種類以上」の選択欄と、種類の絵の1行（押すたびに1枚増える）。押せない絵は点線 */
+		function outsideKindSelectHtml() {
+			const st = outsideTypeState();
+			return '<select class="usd-out-kinds" data-usd-el="outside-kinds" aria-label="種類の数">' + [1, 2, 3, 4, 5, 6].map(k => '<option value="' + k + '"' + (k === st.kinds ? ' selected' : '') + (k > st.maxKinds ? ' disabled' : '') + '>' + outsideKindText(k) + '</option>').join('') + '</select>';
+		}
+		function outsideTypeRowHtml() {
+			return '<div class="usd-out-tyrow" role="group" aria-label="種類ごとの枚数">' + outsideTypeState().types.map(x => {
+				const off = !x.plus && !x.value;
+				return '<button type="button" class="usd-out-ty' + (x.value ? ' on' : '') + '" data-usd-act="outside-type-cycle" data-usd-el="outside-type" data-key="' + x.key + '" title="' + x.name + '" aria-label="' + x.name + ' ' + x.value + '枚"' + (off ? ' disabled' : '') + '>'
+					+ cardTypeIconHtml(x.key === 'friend' ? OUTSIDE_FRIEND_TYPE : Number(x.key), 'usd-out-ty-ico') + '<b>' + x.value + '</b></button>';
+			}).join('') + '</div>';
+		}
+		/** 枚数・種類の数を変えたあと: 数はすぐ描き直し、計算は続けて押し終わってから（350ms）1回だけ */
+		let outsideTypeTimer = 0;
+		function outsideTypeChanged(focusSel) {
+			outsideUi.token++;
+			renderOutside();
+			const el = outsideUi.el.querySelector(focusSel); if (el) el.focus({ preventScroll: true });
+			clearTimeout(outsideTypeTimer);
+			outsideTypeTimer = setTimeout(() => { if (outsideUi.open) outsideRun().then(() => { const b = outsideUi.el.querySelector(focusSel), a = global.document.activeElement; if (b && (!a || a === global.document.body)) b.focus({ preventScroll: true }); }); }, 350);
 		}
 		/**
 		 * 「除外」の選択欄。押しボタン［低効果］［デバフ］［視野］［持久力回復］（逃げのときは［中団・後方］も）。
@@ -15799,9 +15847,9 @@
 				+ '<button type="button" class="usd-out-segbtn usd-out-optbtn usd-out-exbtn2" data-usd-act="outside-exclude-open" data-usd-el="outside-exclude-btn" aria-haspopup="dialog" aria-expanded="false" aria-pressed="' + (exLabels.length > 0 ? 'true' : 'false') + '"'
 					+ ' aria-label="' + esc('除外' + (exLabels.length > 0 ? '：' + exLabels.join('・') : 'なし')) + '" title="' + esc(exLabels.length > 0 ? '除外：' + exLabels.join('・') : '除外') + '">'
 					+ '<span class="usd-out-optlabel" data-usd-el="outside-exclude-label">' + esc('除外' + (exLabels.length > 0 ? '：' + exLabels.join('・') : '')) + '</span><span class="usd-out-optcaret" aria-hidden="true">▾</span></button>'
-				+ optBtn('outside-types-open', 'outside-types-btn', '種類' + (tSum > 0 ? ' ' + tSum : ''), tSum > 0)
-				+ optBtn('outside-count-open', 'outside-count-btn', opt.count + '枚', false)
-				+ '</span></div>';
+				+ outsideKindSelectHtml()
+				+ '<button type="button" class="usd-out-segbtn usd-out-optbtn" data-usd-act="outside-pin-pick" data-usd-el="outside-pin-btn"' + (opt.pinned.filter(id => id !== outsideLatestFriendId()).length >= 5 ? ' disabled' : '') + '>サポカを選ぶ</button>'
+				+ '</span></div>' + outsideTypeRowHtml();
 			// 結果のカードが無いとき（指定を満たせない・候補が無い）は、カードの欄とチェックリストの高さを取らない（空白を出さない）
 			const bare = !outsideUi.computing && !(ok && r.cards.length > 0);
 			// カード（2列×3行）。種数の増分の大きい順
@@ -15877,7 +15925,7 @@
 				h += '<p class="usd-out-note usd-out-infeasible" data-usd-el="outside-infeasible">'
 					+ (r.shortTypes.length > 0
 						? '<span>指定を満たす組み合わせがありません</span><span data-usd-el="outside-short">足りない種類：' + esc(r.shortTypes.map(t => names.get(t) || String(t)).join('・')) + '</span>'
-						: '<span data-usd-el="outside-combo">' + OUTSIDE_MSG_COMBO + '</span>')
+						: '<span data-usd-el="outside-combo">' + (r.over ? OUTSIDE_MSG_OVER : OUTSIDE_MSG_COMBO) + '</span>')
 					+ '</p>';
 			}
 			else if (!ok || r.cards.length === 0) h += '<p class="usd-out-note" data-usd-el="outside-empty">提案できるサポカがありません</p>';
@@ -18066,6 +18114,7 @@
 		// 本育成サポカ外スキル。検査から呼ぶ。setDeadline は検査用（画面の探索の締め切りを替える。null で戻す）
 		outside: {
 			setDeadline: function (ms) { outsideDeadlineOverride = (typeof ms === 'number' && ms >= 0) ? ms : null; },
+			hold: function (id) { return outsidePanelOps.hold(id); }, release: function (id) { return outsidePanelOps.release(id); }, cycleType: function (k) { return outsidePanelOps.cycle(k); }, setKinds: function (n) { return outsidePanelOps.setKinds(n); }, typeState: function () { return outsidePanelOps.state(); }, latestFriendId: outsideLatestFriendId,
 			COUNT_CHOICES: OUTSIDE_COUNT_CHOICES.slice(), COUNT_DEFAULT: OUTSIDE_COUNT_DEFAULT, DEADLINE_MS: OUTSIDE_DEADLINE_MS,
 			populationOf: outsidePopulationOf, candidatesOf: outsideCandidatesOf, build: outsideBuild,
 			solve: outsideSolve, solveSync: outsideSolveSync, solveGroups: outsideSolveGroups,

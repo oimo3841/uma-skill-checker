@@ -122,7 +122,7 @@
 			const exL = CHIPS.filter(([k, v]) => (o.exclude[k] || []).includes(v)).map((x) => x[2]);
 			if (front() && !o.positionIncluded) exL.push('中団・後方');
 			const ob = (a, l, on) => `<button type="button" title="${esc(l)}" class="u-chip ${a === 'o-ex' ? 'ex' : ''}" data-a="${a}" aria-pressed="${!!on}"><span>${esc(l)}</span>${I('chevron-down')}</button>`, note = (t) => `<p class="lab onote">${t}</p>`;
-			let h = `<div class="obar">${ob('o-ex', '除外' + (exL.length ? '：' + exL.join('・') : ''), exL.length)}${ob('o-types', '種類' + (n ? ' ' + n : ''), n)}${ob('o-count', o.count + '枚')}<button type="button" class="ox" data-a="o-help" aria-label="オススメサポの説明">？</button></div>`;
+			let h = `<div class="obar">${ob('o-ex', '除外' + (exL.length ? '：' + exL.join('・') : ''), exL.length)}${kindSel()}<button type="button" class="u-chip" data-a="o-slot"${o.pinned.filter((x) => x !== O.latestFriendId()).length >= 5 ? ' disabled' : ''}><span>サポカを選ぶ</span></button><button type="button" class="ox" data-a="o-help" aria-label="オススメサポの説明">？</button></div>${typeRow()}`;
 			if (ranked && (rk.ranks.length || !rk.done)) h += V.rankTable(T, rk, { sort: 'o-rksort', pick: 'o-rksel', card: 'o-rkcard' });
 			h += (ranked ? '<div class="ocols"><div>' : '') + '<div class="ocs">';
 			if (ok) (r.kindOrder || []).forEach((id) => { const c = by.get(id); if (c && !c.pinned) h += cardHtml(id, { gain: c.kindGain, target: target(c), act: 'o-exc' }); });
@@ -135,6 +135,7 @@
 			if (ranked) h += '</div><div>';
 			if (ui.busy) h += ranked ? '' : note('計算中…');
 			else if (!ok) h += note('提案できるサポカがありません');
+			else if (r.over) h += note('指定が6枚を超えています');
 			else if (r.infeasible) h += note(r.shortTypes.length ? `指定を満たす組み合わせがありません<br>足りない種類：${r.shortTypes.map((t) => V.TYN[t]).join('・')}` : 'この組み合わせでは指定を満たせません');
 			else if (!r.cards.length) h += note('提案できるサポカがありません');
 			else { const top = pinRows(r), ids = new Set(top.map((x) => x.s.skillId)); if (!r.skills.length && !top.length) h += note('得られるスキルがありません'); h += top.map((x) => rowHtml(x.s, x)).join('') + r.skills.filter((s) => !ids.has(s.skillId)).map((s) => rowHtml(s)).join(''); }
@@ -149,11 +150,22 @@
 
 		/* ---- 小窓 ---- */
 		const fpop = (title, html, at) => T.pop(title, html, 'f', at);
-		/* 枚数・種類・除外は、押したボタンのそばに出す。中で押して出し直すときは、b なしで呼ぶと同じ場所に出る */
+		/* 除外は、押したボタンのそばに出す。中で押して出し直すときは、b なしで呼ぶと同じ場所に出る */
 		const place = {};
 		const near = (k, b, width) => (b ? (place[k] = { anchor: b, width: width }) : place[k]);
-		const countPop = (b) => { const o = opt(), n = sumMin(o); fpop('枚数', `<span class="u-seg">${O.COUNT_CHOICES.map((k) => `<button type="button" data-a="o-setc" data-v="${k}" aria-pressed="${o.count === k}"${k < n || k > 6 - o.pinned.length ? ' disabled' : ''}>${k}枚</button>`).join('')}</span>`, near('count', b, 320)); };
-		const typesPop = (b) => { const o = opt(), n = sumMin(o); fpop('カードの種類', [1, 2, 3, 4, 5, 6].map((t) => { const k = o.typeMin[t] || 0; return `<div class="otr">${V.typeImg(t)}<span>${V.TYN[t]}</span><button type="button" class="u-btn s" data-a="o-type" data-v="${t}" data-d="-1" aria-label="${V.TYN[t]}を1枚減らす"${k ? '' : ' disabled'}>−</button><b>${k}</b><button type="button" class="u-btn s" data-a="o-type" data-v="${t}" data-d="1" aria-label="${V.TYN[t]}を1枚増やす"${n >= o.count || (t === O.FRIEND_TYPE && k >= 1) ? ' disabled' : ''}>＋</button></div>`; }).join('') + `<p class="lab">指定 ${n}／${o.count}枚</p>`, near('types', b, 320)); };
+		/* 種類指定: 絵を押すたびに1枚増え、上限の次は0に戻る。「何種類以上」は上の行の選択欄 */
+		const kindName = (k) => (k < 2 ? '種類数は自由' : k > 5 ? '6種類' : k + '種類以上');
+		function kindSel() { const st = O.typeState(); return `<select class="u-input okind" data-c="o-kinds" aria-label="種類の数">${[1, 2, 3, 4, 5, 6].map((k) => `<option value="${k}"${k === st.kinds ? ' selected' : ''}${k > st.maxKinds ? ' disabled' : ''}>${kindName(k)}</option>`).join('')}</select>`; }
+		function typeRow() {
+			return `<div class="otys" role="group" aria-label="種類ごとの枚数">${O.typeState().types.map((x) => `<button type="button" class="oty${x.value ? ' on' : ''}" data-a="o-ty" data-v="${x.key}" title="${x.name}" aria-label="${x.name} ${x.value}枚"${x.plus || x.value ? '' : ' disabled'}>${V.typeImg(x.key === 'friend' ? 6 : +x.key)}<b>${x.value}</b></button>`).join('')}</div>`;
+		}
+		/** 数はすぐ描き直し、計算は続けて押し終わってから（350ms）1回だけ */
+		let tyTimer = 0;
+		function typeChanged(sel) {
+			if (ranked) stop(); else ui.tok++;
+			draw(); const el = T.root.querySelector(sel); if (el) el.focus({ preventScroll: true });
+			clearTimeout(tyTimer); tyTimer = setTimeout(() => { if (isOpen()) run(); }, 350);
+		}
 		const exPop = (b) => { const o = opt(); fpop('除外', `<div class="u-chips">${CHIPS.map(([k, v, l]) => `<button type="button" class="u-chip" data-a="o-setex" data-k="${k}" data-v="${v}" aria-pressed="${(o.exclude[k] || []).includes(v)}">${l}</button>`).join('')}${front() ? `<button type="button" class="u-chip" data-a="o-pos" aria-pressed="${!o.positionIncluded}">中団・後方</button>` : ''}</div>`, near('ex', b, 360)); };
 		const li = (c, right, attr) => `<${attr ? 'button type="button"' : 'div'} class="u-listitem"${attr || ''}>${V.typeImg(c.typeOrder)}<span class="tx"><small>[${esc(c.title)}]</small><b>${esc(c.charaName)}</b></span><span class="lab">${right}</span></${attr ? 'button' : 'div'}>`;
 		function skillPop(id, b) {
@@ -193,12 +205,11 @@
 			'o-check'(b) { const id = b.dataset.v, on = ui.checked.has(id); if (on) ui.checked.delete(id); else ui.checked.add(id); setEx(id, on); draw(); },
 			'o-pin'(b) { pin(b.dataset.v); }, 'o-fpin'(b) { T.popHide(); if (!opt().skillPins.includes(b.dataset.v)) pin(b.dataset.v); },
 			'o-exc'(b) { const id = b.dataset.v; change((r) => { r.outsideCardExcluded = (r.outsideCardExcluded || []).concat([id]); }, () => O.setExcluded(id, true), { excludeCardId: id }); }, 'o-back'(b) { O.setExcluded(b.dataset.v, false); run(); },
-			'o-unpin'(b) { setOpt({ pinned: opt().pinned.filter((x) => x !== b.dataset.v) }); },
-			'o-slot'() { ui.q = ''; ui.type = 0; fpop('サポートカードを選ぶ', `<input class="u-input" data-c="osq" placeholder="サポートカード名で検索"><div class="u-chips">${V.TYN.map((n, i) => `<button type="button" class="u-chip" data-a="o-stype" data-v="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div><div class="olist" id="us-osl">${slotRows()}</div>`); },
+			'o-unpin'(b) { if (O.release(b.dataset.v)) run(); },
+			'o-slot'() { ui.q = ''; ui.type = 0; fpop('サポートカードを選ぶ', `<input class="u-input" data-c="osq" placeholder="サポートカード名で検索"><div class="u-chips">${V.TYN.map((n, i) => `<button type="button" class="u-chip" data-a="o-stype" data-v="${i}" aria-pressed="${!i}">${i ? V.typeImg(i) : ''}${n}</button>`).join('')}</div><div class="olist" id="us-osl">${slotRows()}</div>`); },
 			'o-stype'(b, e, box) { ui.type = +b.dataset.v; box.querySelectorAll('[data-a="o-stype"]').forEach((x) => x.setAttribute('aria-pressed', x === b)); box.querySelector('#us-osl').innerHTML = slotRows(); },
-			'o-take'(b) { T.popHide(); setOpt({ pinned: opt().pinned.concat([b.dataset.v]) }); },
-			'o-count': countPop, 'o-setc'(b) { T.popHide(); setOpt({ count: +b.dataset.v }); },
-			'o-types': typesPop, async 'o-type'(b) { const t = b.dataset.v, m = Object.assign({}, opt().typeMin), v = (m[t] || 0) + +b.dataset.d; if (v > 0) m[t] = v; else delete m[t]; await setOpt({ typeMin: m }); if (isOpen()) typesPop(); },
+			'o-take'(b) { T.popHide(); if (O.hold(b.dataset.v)) run(); },
+			'o-ty'(b) { if (O.cycleType(b.dataset.v)) typeChanged(`[data-a="o-ty"][data-v="${b.dataset.v}"]`); }, 
 			'o-ex': exPop, 'o-setex'(b) { const cur = clone(opt().exclude), k = b.dataset.k, v = b.dataset.v, a = cur[k] || []; cur[k] = a.includes(v) ? a.filter((x) => x !== v) : a.concat([v]); O.setOptions({ exclude: cur }); run(); exPop(); },
 			'o-pos'() { O.setOptions({ positionIncluded: !opt().positionIncluded }); run(); exPop(); },
 			'o-help'() { fpop('オススメサポ', '<p class="ohelp"><b>[オススメロジック]</b><br>条件に応じた本育成のサポカで得られないスキルを、できるだけ多く得られる組み合わせを自動計算します。ランダムイベントのスキルやリストに追加済みのスキルも数えます。金スキルは、因子化率の向上を加味して金スキル+白スキルで2個分として数えてオススメしていますが、表示上は金スキル+白スキルを1種類として数えています。</p><p class="ohelp"><b>[除外中]</b><br>ここで除外したスキルは、距離区分（短距離/マイル/中距離/長距離/距離指定なし）ごとに保存され、レース条件が変わっても適用されます。例：京都3000mで除外したスキルは、中山2500mのオススメサポの計算においても除外される。</p>'); },
@@ -219,6 +230,6 @@
 				T.draw();
 			}
 		});
-		return { A: A, draw: draw, run: run, cardPop: cardPop, watch() { if (!ranked) return; if (!isOpen()) stop(); else if (key && key !== V.rankKey(T)) run(); }, input: { osq(el, box) { ui.q = el.value; box.querySelector('#us-osl').innerHTML = slotRows(); }, ofq(el, box) { box.querySelector('#us-ofl').innerHTML = findRows(el.value.trim()); } } };
+		return { A: A, draw: draw, run: run, cardPop: cardPop, watch() { if (!ranked) return; if (!isOpen()) stop(); else if (key && key !== V.rankKey(T)) run(); }, input: { 'o-kinds'(el) { if (O.setKinds(+el.value)) typeChanged('[data-c="o-kinds"]'); }, osq(el, box) { ui.q = el.value; box.querySelector('#us-osl').innerHTML = slotRows(); }, ofq(el, box) { box.querySelector('#us-ofl').innerHTML = findRows(el.value.trim()); } } };
 	};
 })();
