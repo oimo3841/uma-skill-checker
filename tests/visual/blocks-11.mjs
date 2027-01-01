@@ -535,8 +535,9 @@ export async function register11(env) {
 		await sp.page.evaluate(() => { window.__busy = []; });
 		await sp.page.click(T + OPEN); await settle(sp.page);
 		assert((await sp.page.evaluate(() => window.__busy.slice())).join() === '計算中…', 'オススメサポ(E) 小窓を開いた直後も「計算中…」を出す', true);
-		// 候補が1枚も無い: 候補のカードをすべて除外する
+		// 候補が1枚も無い: 候補のカードをすべて除外する（友人1枚の指定があると「足りない種類：友人」の案内になるので、指定は友人0にする。T599）
 		await sp.page.click(M + '[data-usd-act="outside-close"]');
+		await sp.page.evaluate(() => UmaSkillDeckCore.outside.setOptions({ friend: 0, kinds: 1 }));
 		const n = await sp.page.evaluate((cs) => { const ids = UmaSkillDeckCore.outside.candidatesOf({ cardIds: cs }).map((c) => c.id); ids.forEach((id) => UmaSkillDeckCore.outside.setExcluded(id, true)); return ids.length; }, CARDS6);
 		await open(sp.page);
 		const c = await snap(sp.page);
@@ -847,7 +848,8 @@ export async function register11(env) {
 		const readRows = () => rs.page.evaluate(() => Array.from(document.querySelectorAll('.usd-info-pop [data-usd-el="ev-skill"]')).map((e) => ({ id: e.getAttribute('data-skill-id'), tag: !!e.querySelector('[data-usd-el="ev-skill-target"]'), maybe: e.hasAttribute('data-usd-maybe') })));
 		let first = null, real = null;
 		const probed = [];
-		for (const c of res0.cards) {
+		// 指定のカード（初めの友人。T599）はオススメのカードの欄に出ないので、提案のカードだけを見る
+		for (const c of res0.cards.filter((x) => !x.pinned)) {
 			await rs.page.click(M + '[data-usd-el="outside-card"][data-card-id="' + c.cardId + '"] .usd-out-card-main');
 			const rows = await readRows();
 			const counted = new Set(c.skillIds.concat(c.goldIds)).size;
@@ -911,7 +913,8 @@ export async function register11(env) {
 		assert(ids(s1) === b1.ids && s1.cards.some((c) => c.id === 'syn-B') && !s1.cards.some((c) => c.id === 'syn-A') && changed.length >= 1 && ids(s1) !== naive && gainOf(s1, 'syn-B') === 9,
 			'オススメサポ(H) A を外すと、B（＋9種）が入り、ほかの1枚以上（' + changed.join('・') + '）が入れ替わる。結果は「A を除いて最初から総当たり」と一致し、次点を足しただけの顔ぶれ（C・D・E・F・G）ではない', { ui: ids(s1), brute: b1.ids, naive, changed });
 		const eng = await solveIn(sp.page, { count: 5, addedSkillIds: [], excludedCardIds: ['syn-A'] });
-		assert(eng.cards.map((c) => c.cardId).sort().join() === ids(s1), 'オススメサポ(H) 画面の結果は、探索を最初からやり直した純粋関数の結果と同じ', eng.cards.map((c) => c.cardId));
+		// 純粋関数の結果には指定のカード（合成の syn-P）も入るので、画面の提案のカードと比べるときは外す
+		assert(eng.cards.filter((c) => !c.pinned).map((c) => c.cardId).sort().join() === ids(s1), 'オススメサポ(H) 画面の結果は、探索を最初からやり直した純粋関数の結果と同じ', eng.cards.map((c) => c.cardId));
 		// 戻す: A を戻すと最初の結果に戻る（これも全部やり直し）
 		await sp.page.click(M + '[data-usd-el="outside-excl-toggle"]');
 		await sp.page.click(M + '[data-usd-el="outside-restore"][data-card-id="syn-A"]');

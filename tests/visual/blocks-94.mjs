@@ -21,8 +21,8 @@ export async function register94(env) {
 	const races = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data/upcoming-races.json'), 'utf8')).races;
 	// T66 のモックを写し取ったときの状態（T66 の報告の「作り方」・blocks-93 の R4）
 	const CARDS1 = ['card-0565', 'card-0564', 'card-0310', 'card-0281', 'card-0402', 'card-0248'];
-	// T599: 指定が無いときは「友人1枚・5種類以上」。モックは友人の指定なし・種類数は自由の結果なので、その条件（friend 0・kinds 1）を指定して比べる
-	const R4 = { umaId: 'uma-0272', cardIds: CARDS1, race: races.find((r) => r.id === 'race-0002'), outsideOptions: { count: 4, pinned: ['card-0300'], friend: 0, kinds: 1 }, outsideCardExcluded: ['card-0559'] };
+	// T599: 指定が無いときは「5種類以上」。モックは種類数は自由の結果なので kinds 1 を指定して比べる（友人1枚は、初めの友人が①にいるので結果に出ない）
+	const R4 = { umaId: 'uma-0272', cardIds: CARDS1, race: races.find((r) => r.id === 'race-0002'), outsideOptions: { count: 4, pinned: ['card-0300'], kinds: 1 }, outsideCardExcluded: ['card-0559'] };
 	const R4_EX_SKILLS = ['393', 'ex-0533'];
 	const R4_NONE = Object.assign({}, R4, { outsideCardExcluded: [] });
 	// 数の多い除外（モックの ?excl=long と同じ「カード3枚・スキル12種（距離指定なし）」。レースも距離の指定も無い編成）

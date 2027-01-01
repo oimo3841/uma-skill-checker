@@ -447,8 +447,9 @@ export async function register13(env) {
 			'オススメサポ段13C1 P を指定（4枚）: P と同じスキルしか持たない A は選ばれず（得られるものとして扱う）、P と同じキャラクターの P2 は候補から外れる', { none: none.rec, pin: pin.rec });
 		assert(S.slice(0, 5).every((id) => pin.skills.includes(id)) && pin.score === pin.engine && pin.kinds === pin.gains && pin.pinned[0].gain === 5,
 			'オススメサポ段13C1 結果のスキルに P のスキルも入る（追加の対象）。点数は探索と一致・種数は各カードの「＋N種」の合計と一致（P は先に数えて＋5種）', pin);
-		const t = await solveC1(sp.page, { count: 4, pinnedCardIds: ['syn-P'], typeMin: { 1: 1 } });
-		assert(!t.infeasible && t.rec.includes('syn-A'), 'オススメサポ段13C1 スピード1枚の指定: 指定したスピードの P は数えないので、オススメの4枚にスピード（A）が入る', t.rec);
+		// T599: 種類の指定は指定のカードも数える。指定の P（スピード）があるので、スピード2枚の指定で A が要る
+		const t = await solveC1(sp.page, { count: 4, pinnedCardIds: ['syn-P'], typeMin: { 1: 2 } });
+		assert(!t.infeasible && t.rec.includes('syn-A'), 'オススメサポ段13C1 スピード2枚の指定: 指定したスピードの P も数えるので、残りの1枚としてオススメの4枚にスピード（A）が入る', t.rec);
 		// T599・T611: 友人は組全体で0か1枚（指定したカードも数える）。友人1（初期値）で見る
 		const fr = (o) => solveC1(sp.page, Object.assign({ roster: Object.assign({}, FULLSYN, { outsideOptions: { exclude: {}, kinds: 1 } }) }, o));
 		const f0 = await fr({ count: 4 });
