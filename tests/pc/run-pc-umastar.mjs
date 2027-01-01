@@ -156,6 +156,8 @@ try {
 	await dialChecks(page, check, shot);
 	for (const [name, q, key] of [['勉強家', '[data-a="status"][data-v="benkyo"]', (s) => s.roster.pt && s.roster.pt.status === 'benkyo']]) { await click(q); const s = await now(); check(key(s) && s.total === s.old, name + '：今の画面の合計と同じ', [s.total, s.old]); await click('[data-a="status"][data-v="none"]'); }
 	await click('[data-a="uq"]'); await click('#pop [data-a="uqn"][data-v="4"]');
+	check(await S('#pop').isVisible() && await S('#pop [data-a="uqn"][data-v="4"]').getAttribute('aria-pressed') === 'true', '継承固有の小窓は、選んでも開いたまま');
+	await page.keyboard.press('Escape'); await rest();
 	{ const s = await now(); check(s.set.inheritedUnique && s.set.inheritedUnique.count === 4 && s.total === s.old, '継承固有の数：今の画面の合計と同じ', [s.total, s.old]); }
 	await click('[data-a="plv"]'); await click('#pop [data-a="plvs"][data-v="3"]');
 	{ const s = await now(); check(s.set.parentHintLevel === 3 && s.total === s.old, '共通スキルのヒントLv：今の画面の合計と同じ', [s.total, s.old]); }
@@ -263,7 +265,7 @@ try {
 	await page.evaluate(() => { const c = UmaSkillDeckCore, X = c.screen, u = c.getTrainingSources().trainingUmamusume.entries.find((x) => (X.resolve({ umaId: x.id }).umaChoices || []).length > 1); UmaPc.bridge.roster.ops.setUma(u.id); });
 	await rest(300);
 	await back('覚醒Lv', () => click('[data-a="umalv"]'));
-	await back('継承固有の数', async () => { await click('[data-a="uq"]'); await click('#pop [data-a="uqn"][aria-pressed="false"], #pop [data-a="uqn"]:not([aria-pressed="true"])'); });
+	await back('継承固有の数', async () => { await click('[data-a="uq"]'); await click('#pop [data-a="uqn"][aria-pressed="false"], #pop [data-a="uqn"]:not([aria-pressed="true"])'); await page.keyboard.press('Escape'); await rest(); });
 	await esc2();
 	await back('共通スキルのヒントLv', async () => { await click('[data-a="plv"]'); await click('#pop [data-a="plvs"]:not([aria-pressed="true"])'); });
 	await esc2();
@@ -279,7 +281,7 @@ try {
 
 	/* ---- セット ---- */
 	await click('[data-a="sets"]'); await shot('pop-sets'); await click('#pop [data-a="loads"]'); check((await now()).name === '検査1', 'セットを開く');
-	await click('[data-a="rename"]'); await S('#us-nmi').fill('名前を変えた'); await click('#pop [data-a="nmok"]'); check((await now()).name === '名前を変えた', 'セットの名前を変える');
+	await click('[data-a="rename"]'); await S('#us-nmi').fill('名前を変えた'); await click('[data-a="nmok"]'); check((await now()).name === '名前を変えた', 'セットの名前を変える');
 
 	/* ---- 今の画面へ切り替える ---- */
 	const last = await now();
