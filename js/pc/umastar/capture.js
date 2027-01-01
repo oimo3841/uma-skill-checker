@@ -72,7 +72,7 @@
 			const b = x.id ? document.querySelector(`#stitch-result-content > [data-stitch-block="${x.id}"] .stitch-color-btn`) : null;
 			return b ? Object.assign(x, { comments: [{ label: b.textContent, click: async () => { await T.bridge.openStitchColor('AB'.indexOf(x.id)); model.changed(); } }].concat(x.comments) }) : x;
 		});
-		const stitch = kit.stitch(stitchHost, model, shell, { key: settingsKey, settings: settings, extra: (large) => (large ? deckButtons() : null) });
+		const stitch = kit.stitch(stitchHost, model, shell, { key: settingsKey, settings: () => settings(pop), extra: (large) => (large ? deckButtons() : null) });
 		stitchHost.append(deck);
 		/* 保存する名前の欄は今のページの CSS で出る。低い画面では、設定まで1画面に収まるように詰める */
 		document.head.append(h('style', { id: 'us-name-style' }, '#fsel-wrap[data-us-note][data-pc-lent][slot] [data-fs-note]{display:none!important}@media (max-height:860px){#stitch-name-wrap[data-pc-lent="box"][slot]{margin:0!important}#stitch-name-wrap[data-pc-lent][slot] label{margin-bottom:2px}#stitch-name-wrap[data-pc-lent][slot] input{height:30px;min-height:0;padding-block:2px}#stitch-name-wrap[data-pc-lent][slot] p{margin-top:2px;line-height:1.35}}'));
@@ -94,6 +94,19 @@
 		g('renderStitchPartsPanel')(wireHost, { idPrefix: 'us-' });
 		const wire = kit.lentBox(shell, 'us-stitch-wire');
 		wire.node.style.gridColumn = '1 / -1';
+		/* 読み取ったあとは図を欄に置くと下のボタンが押し出されるので、設定の横に重ねて出す（UmaExam と同じ出し方） */
+		const pop = h('div', { class: 'us-wf', hidden: true }), popNote = h('span', {}, '「画像を更新」でこの形に');
+		pop.append(h('b', {}, '仕上がりの形'), wire.node, popNote);
+		let popOver = false, popKeys = false;
+		function drawPop() {
+			const dirty = model.stitches().some((x) => x.src) && model.stitchState() === 'ready';
+			popNote.hidden = !dirty;
+			pop.hidden = !(popOver || popKeys || dirty);
+		}
+		const inSettings = (e) => !!(e.target && e.target.closest && e.target.closest('.imp-st .inl, .view .vs .opts2'));
+		shell.root.addEventListener('mouseover', (e) => { popOver = inSettings(e); drawPop(); });
+		shell.root.addEventListener('focusin', (e) => { popKeys = inSettings(e) && e.target.matches(':focus-visible'); drawPop(); });
+		shell.root.addEventListener('focusout', () => { popKeys = false; drawPop(); });
 		/** 設定の部品に触れている間、図の当たる所を光らせる */
 		const hot = (el, key) => {
 			const set = (on) => wireHost.querySelectorAll('[data-stitch-part="' + key + '"]').forEach((x) => x.classList.toggle('is-hot', on));
@@ -104,12 +117,12 @@
 
 		/* ---- 結合画像の設定（右の欄・結合画像の横・大きく開いた画で同じ物） ---- */
 		function settingsKey() { return JSON.stringify([g('stitchPartsShown')(), model.cols(), model.personsEffective(), model.personsItems(), g('noPlanMode'), g('deckAlphaUnsentSets')()]); }
-		function settings() {
+		function settings(figure) {
 			const on = g('stitchPartsShown')(), names = g('STITCH_PART_LABELS');
 			return [
 				kit.seg([[3, '3列'], [2, '2列']], model.cols(), (n) => model.setCols(n), 'wide'),
 				h('div', { class: 'imp-who' }, h('span', {}, '入れる人'), kit.seg(model.personsItems(), model.personsEffective(), (n) => model.setPersons(n), 'wide'))
-			].concat(g('STITCH_CHECK_KEYS').map((k) => hot(kit.check(names[k], on[k], (v) => { g('setStitchPart')(k, v); model.changed(); }, { disabled: g('noPlanMode') && (k === 'roster' || k === 'sp') }), k)), [wire.node]);
+			].concat(g('STITCH_CHECK_KEYS').map((k) => hot(kit.check(names[k], on[k], (v) => { g('setStitchPart')(k, v); model.changed(); }, { disabled: g('noPlanMode') && (k === 'roster' || k === 'sp') }), k)), [figure]);
 		}
 
 		/* ---- Deck への登録 ---- */
@@ -302,7 +315,10 @@
 			advBox.hidden = !list;
 			// 高度な解析オプションは、読み取る前は右の欄の終わり、結果の画面では枠の下
 			if (out ? advBox.parentNode !== foot : advBox.parentNode !== side) (out ? foot.prepend(advBox) : side.append(advBox));
-			if (!out) kit.keyed(conf, settingsKey(), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' }, settings())));
+			if (!out) kit.keyed(conf, settingsKey(), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' }, settings(wire.node))));
+			// 図は1つを使い回すので、今の画面に合わせて置き場所へ戻す
+			const home = out ? pop : conf.querySelector('.opts2');
+			if (home && wire.node.parentNode !== home) { if (out) pop.insertBefore(wire.node, popNote); else home.append(wire.node); }
 			wire.sync(true);   // 図の置き場所（設定の欄）が描けてから借りる
 			kit.keyed(advBox, String(st.adv), () => advBox.append(...[kit.button('高度な解析オプション ' + (st.adv ? '▴' : '▾'), 'imp-link', () => { st.adv = !st.adv; update(); if (st.adv) advBox.scrollIntoView({ block: 'nearest' }); }, { 'aria-expanded': String(st.adv) }), st.adv ? h('div', { class: 'imp-pop' }, advanced(), dev.map((d) => d.box.node)) : null].filter(Boolean)));
 			showDev(list && st.adv);
@@ -313,6 +329,7 @@
 			kit.keyed(deck, JSON.stringify(g('deckAlphaUnsentSets')()), () => deck.append(...deckButtons()));
 			sent.hidden = !document.querySelector('#deck-alpha-send-note .dads-band, #deck-alpha-send-note .dads-fail');
 			stitch.update();
+			drawPop();
 		}
 		function open(mode) {
 			if (mode) setMode(mode);
