@@ -27,7 +27,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2027-01-01h';
+	const DECK_ALPHA_CORE_VERSION = '2027-01-01z';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;
@@ -218,17 +218,21 @@
 	function archiveEnded(doc) {
 		const live = new Set(activeRaces().map((r) => r.id));
 		const changed = new Map(), moved = [];
+		const planned = (pl) => !!pl && pl.slots.some(Boolean);
+		let builds = false;
 		doc.sets.filter((s) => s.kind === 'race' && !live.has(s.raceId)).forEach((s) => {
 			const cat = arcCatOf(s.race); let a = doc.sets.find((x) => x.id === 'arc:' + cat);
 			if (!a) { a = newArcSet(cat); doc.sets.push(a); }
 			Object.keys(s.skills).forEach((id) => { a.skills[id] = 1; }); a.sends = Math.max(1, a.sends || 0);
 			doc.parents.forEach((p) => { const i = (p.sets || []).indexOf(s.id); if (i < 0) return; p.sets.splice(i, 1); if (!p.sets.includes(a.id)) p.sets.push(a.id); changed.set(p.id, p); });
-			if (doc.plans[s.id] && !doc.plans[a.id]) doc.plans[a.id] = doc.plans[s.id];
+			if (doc.plans[s.id] && !planned(doc.plans[a.id])) doc.plans[a.id] = doc.plans[s.id];
 			delete doc.plans[s.id];
+			const sent = doc.builds && doc.builds.sets;
+			if (sent && sent[s.id] && !sent[a.id]) { sent[a.id] = sent[s.id]; delete sent[s.id]; builds = true; }
 			doc.sets = doc.sets.filter((x) => x !== s);
 			moved.push(setName(s) + ' → ' + ARC[cat]);
 		});
-		return { changed: [...changed.values()], moved };
+		return { changed: [...changed.values()], moved, builds };
 	}
 
 	/* ---------- 保存（IndexedDB uma-deck。親1人1件 ＋ meta） ---------- */
@@ -261,7 +265,7 @@
 		deleteParent(id) { return tx(['parents'], 'readwrite', (t) => t.objectStore('parents').delete(id)); },
 		putMeta(key, value) { return tx(['meta'], 'readwrite', (t) => t.objectStore('meta').put({ key, value })); },
 		putHead(doc) { return tx(['meta'], 'readwrite', (t) => t.objectStore('meta').put({ key: 'doc', value: docHead(doc) })); },
-		replaceAll(doc) { return tx(['parents', 'meta'], 'readwrite', (t) => { const s = t.objectStore('parents'); s.clear(); doc.parents.forEach((p) => s.put(p)); t.objectStore('meta').put({ key: 'doc', value: docHead(doc) }); if (doc.builds) t.objectStore('meta').put({ key: 'builds', value: doc.builds }); }).then((r) => (doc.parents.length ? persistOnce(r) : r)); },
+		replaceAll(doc) { return tx(['parents', 'meta'], 'readwrite', (t) => { const s = t.objectStore('parents'); s.clear(); doc.parents.forEach((p) => s.put(p)); t.objectStore('meta').delete(UNDO_KEY); t.objectStore('meta').put({ key: 'doc', value: docHead(doc) }); if (doc.builds) t.objectStore('meta').put({ key: 'builds', value: doc.builds }); }).then((r) => (doc.parents.length ? persistOnce(r) : r)); },
 		clear() { return tx(['parents', 'meta'], 'readwrite', (t) => { t.objectStore('parents').clear(); t.objectStore('meta').delete('doc'); t.objectStore('meta').delete('builds'); t.objectStore('meta').delete(UNDO_KEY); }); },
 		/** 親の書き込み・削除と meta を1つのトランザクションで（途中で失敗したら何も変わらない） */
 		commit(c) {
@@ -293,6 +297,8 @@
 		const doc = emptyDoc(); doc.parents = loaded.parents.slice();
 		if (head) { doc.schema = head.schema || SCHEMA; doc.next = head.next || 1; doc.sets = head.sets || []; doc.plans = head.plans || {}; doc.data = head.data || D.versions; const nn = cleanNone(head.none); if (nn) doc.none = nn; const ne = cleanExam(head.exam); if (ne) doc.exam = ne; const nr = cleanNoRace(head.norace); if (nr) doc.norace = nr; if (Array.isArray(head.gone) && head.gone.length) doc.gone = head.gone; }
 		doc.parents.sort((a, b) => numId(a.id) - numId(b.id));
+		// 書き込みの途中で閉じると、次の番号が古いまま残り、次の登録が親を上書きする
+		if (doc.parents.length) doc.next = Math.max(doc.next, numId(doc.parents[doc.parents.length - 1].id) + 1);
 		doc.builds = cleanBuilds(loaded.meta.builds);
 		return doc;
 	}
@@ -367,21 +373,27 @@
 		const bits = ps.map((p) => { const a = new Uint32Array(W); rows.forEach((s, k) => { if (M.famHas(p, s.id)) a[k >> 5] |= 1 << (k & 31); }); return a; });
 		const gn = ps.map((p) => M.geneTotal(p, grows));
 		const pop = (x) => { x = x - ((x >>> 1) & 0x55555555); x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24; };
-		const res = [];
+		const res = [], who = ps.map(charaKey);
+		let total = 0;
 		for (let a = 0; a < ps.length; a++) for (let b = a + 1; b < ps.length; b++) {
+			if (who[a] && who[a] === who[b]) continue;
+			total++;
 			let n = 0; const A = bits[a], B = bits[b]; for (let w = 0; w < W; w++) n += pop((A[w] | B[w]) >>> 0);
 			const item = { a: ps[a], b: ps[b], n, g: gn[a] + gn[b] };
 			if (res.length < limit) { res.push(item); res.sort(cmpPair); }
 			else if (cmpPair(item, res[limit - 1]) < 0) { res[limit - 1] = item; res.sort(cmpPair); }
 		}
-		return { top: res, total: ps.length * (ps.length - 1) / 2 };
+		return { top: res, total };
 	}
+	/** 親本人のキャラ。衣装が分からない親は null（どの親とも組める） */
+	function charaKey(p) { const c = p.uma ? costume(p.uma) : null; return c ? c.chara : null; }
 	function cmpPair(x, y) { return y.n - x.n || y.g - x.g; }
 
 	/* ---------- 親Bのおすすめ。並べ方は 埋める数 → ★の合計 → 遺伝子の★ ---------- */
 	function recommendB(M, A, ps, rows, grows, limit) {
 		const lack = rows.filter((s) => !M.famHas(A, s.id)).map((s) => s.id);
-		const out = ps.filter((p) => p.id !== A.id).map((p) => {
+		const who = charaKey(A);
+		const out = ps.filter((p) => p.id !== A.id && !(who && charaKey(p) === who)).map((p) => {
 			const fill = lack.filter((id) => M.famHas(p, id));
 			const st = fill.reduce((acc, id) => acc + M.triple(p, id), 0);
 			return { p, n: fill.length, st, g: M.geneTotal(p, grows) };

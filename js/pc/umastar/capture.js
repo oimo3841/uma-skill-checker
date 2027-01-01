@@ -186,7 +186,7 @@
 			const half = Math.ceil(show.length / 2), sum = who.length > 1;
 			const th = (k) => { const c = foundText(k); return h('th', { class: 'p' + 'AB'[Math.floor(k / 3)], title: labels[k] + ' 検出 ' + c.n + '種' + c.f }, labels[k], h('small', {}, c.n)); };
 			const table = (part, first) => h('table', { class: 'imp-t' }, h('thead', {}, h('tr', {}, h('th', {}, 'スキル', first && total ? h('small', { class: 'imp-n' }, '対象 ' + total) : null), who.map(th), sum ? h('th', {}, '計') : null)),
-				h('tbody', {}, part.map((r) => h('tr', {}, h('td', {}, nameEl(r)), r.vals.map((v) => h('td', { class: v === null ? 'q' : 's' + (v || 0) }, v === null ? '?' : v ? String(v) : '')), sum ? h('td', { class: 'sum' }, String(r.vals.reduce((a, v) => a + (v || 0), 0))) : null))));
+				h('tbody', {}, part.map((r) => h('tr', {}, h('td', {}, nameEl(r)), r.vals.map((v) => h('td', { class: v === null ? 'q' : 's' + (v || 0) }, v === null ? '?' : v ? String(v) : '')), sum ? h('td', { class: 'sum' }, String(r.vals.reduce((a, v) => a + (v === null ? 1 : v || 0), 0))) : null))));
 			resBody.replaceChildren(...(show.length ? [table(show.slice(0, half), true), show.length > 1 ? table(show.slice(half)) : null].filter(Boolean) : [h('p', { class: 'lab' }, '該当するスキルが見つかりません')]));
 		}
 

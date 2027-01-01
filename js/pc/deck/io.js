@@ -220,7 +220,7 @@
 			// 置き換えたデータでは同じ番号が別の親になるので、覚えていた選択は捨てる
 			S.A = S.B = null; S.onlyMiss = false; S.six = false; delete c.settings.view;
 			if (sup) c.settings.sup = sup;
-			await T.saveSettings(); T.Win.close(); await T.reload();
+			await T.saveSettings(); T.Win.close(); await T.reload(true);
 			const after = JSON.stringify(await savedNow());
 			T.toast('置き換えました（親' + doc.parents.length + '人）', null, { action: '元に戻す', onAction: () => undoReplace(before, after), ms: 8000 });
 		}
@@ -236,9 +236,9 @@
 			await T.q;
 			let r = null;
 			// 足す直前に読み直した内容に足す
-			const ok = await T.run(async () => { const now = await savedNow(); r = mergeInto(now, doc, T.K); await T.K.store.putParents(r.put); await T.K.store.putHead(now); if (r.builds) await T.K.store.putMeta('builds', now.builds); });
+			const ok = await T.run(async () => { const now = await savedNow(); r = mergeInto(now, doc, T.K); await T.K.store.commit({ put: r.put, meta: Object.assign({ doc: T.K.docHead(now) }, r.builds ? { builds: now.builds } : {}) }); });
 			if (ok && sup && !T.c.settings.sup) { T.c.settings.sup = sup; await T.saveSettings(); }
-			T.Win.close(); await T.reload();
+			T.Win.close(); await T.reload(true);
 			if (ok) T.toast('足しました（親' + r.add.length + '人）');
 		}
 		function importText(text, name) {

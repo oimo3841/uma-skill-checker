@@ -11,7 +11,7 @@ export default async ({ check, read }) => {
 	const K = win.DeckAlpha, C = win.UmaDeckCalc, io = win.UmaPc.deck.io;
 
 	const sids = K.D.skills.slice(0, 30).map((s) => s.id), cos = K.D.costumes.map((c) => c.id);
-	const person = (i, ids) => ({ uma: cos[i], blue: ['speed', 3], red: ['medium', 2], green: 1, skills: Object.fromEntries(ids.map((id) => [id, 2])), genes: {} });
+	const person = (i, ids) => ({ uma: cos[i * 3], blue: ['speed', 3], red: ['medium', 2], green: 1, skills: Object.fromEntries(ids.map((id) => [id, 2])), genes: {} });
 	const doc = K.emptyDoc();
 	const parent = (i, ids) => Object.assign({ id: 'p' + i, no: i, date: '2026-12-0' + i, owner: 'self', tags: { style: [] }, sets: [], keep: 'x' + i }, person(i, ids), { gp: [person(i + 10, []), person(i + 20, [])] });
 	doc.parents = [parent(1, sids.slice(0, 8)), parent(2, sids.slice(6, 12)), parent(3, sids.slice(0, 3))];

@@ -13,11 +13,22 @@
 	/* ---- 材料を集めて計算する ---- */
 	const parKey = () => 'umastar.par.' + (T.bridge.sets.getCurrent().templateId || 'new');
 	const parSet = (v) => { UmaPc.prefs.set(parKey(), v); stale = true; soon(); };
+	/** 複製・名前を付けて保存で新しいセットに移るとき、選んでいる親も持っていく */
+	const carryPar = (run) => {
+		const from = parKey(), v = UmaPc.prefs.get(from, null);
+		run();
+		const to = parKey();
+		if (to === from) return;
+		UmaPc.prefs.set(to, v);
+		if (from === 'umastar.par.new') UmaPc.prefs.set(from, null);
+	};
 	function calc() {
 		const cur = T.bridge.sets.getCurrent(), sel = UmaPc.prefs.get(parKey(), null) || {}, has = (id) => (id && T.par(id) ? id : null);
 		T.roster = T.bridge.roster.getRoster(); T.set = cur.set;
 		T.M.forget();
-		const a = has(sel.A), b = has(sel.B);
+		// 育成ウマ娘と同じキャラになった親は、計算に入れない（覚えた選び方は残すので、育成ウマ娘を戻すと戻る）
+		const u = T.roster.noPlan ? null : T.uma(T.roster.umaId), ok = (id) => (has(id) && !(u && T.par(id).chara === u.charaName) ? id : null);
+		const a = ok(sel.A), b = ok(sel.B);
 		T.D = T.M.build({ roster: T.roster, current: cur, summary: T.bridge.sets.getSetSummary(), view: UmaPc.prefs.get('umastar.view', 'phase'), A: a, B: b, basis: (a || b) && sel.basis === 'real' ? 'real' : 'plan', parent: T.par });
 		T.S = T.D.S;
 		UmaPc.setRace(T.S.race);
@@ -87,7 +98,7 @@
 			uma() { if (same('uma')) { U.panel = null; soon(); } else { T.open({ t: 'uma' }); if (T.S.uma) R.markAcquireSeen(); } },   // 育成ウマ娘のイベントを開いたら、条件つきのイベントは確かめたことにする（今の画面と同じ）
 			card(b) { const i = +val(b); if (same('card', i)) { U.panel = null; soon(); } else T.open({ t: 'card', i: i, list: T.View.openCount(i + 1) ? 0 : U.last || 0 }); },   // 未選択のイベントがあるカードは、イベントから開く
 			fcard(b) { const i = +val(b); if (same('fcard', i)) { U.panel = null; soon(); } else T.open({ t: 'fcard', i: i }); },
-			fr() { U.friend = !U.friend; UmaPc.prefs.set('umastar.friend', U.friend); T.Par.shelf(); const b = T.$('#us-sh [data-a=fr]'); if (b) b.focus(); }, mem() { T.open({ t: 'mem' }); }, evo() { T.open({ t: 'evo' }); R.markEvoSeen(); }, add() { T.open({ t: 'add' }); T.condOpen(); }, ncl(b) { T.open({ t: 'ncl', v: val(b) }); },
+			fr() { U.friend = !U.friend; UmaPc.prefs.set('umastar.friend', U.friend); T.View.board(); T.Panel.draw(); T.Par.shelf(); const b = T.$('#us-sh [data-a=fr]'); if (b) b.focus(); }, mem() { T.open({ t: 'mem' }); }, evo() { T.open({ t: 'evo' }); R.markEvoSeen(); }, add() { T.open({ t: 'add' }); T.condOpen(); }, ncl(b) { T.open({ t: 'ncl', v: val(b) }); },
 			plist(b) { U.panel.list = +val(b); U.last = U.panel.list; T.Panel.draw(); }, type(b) { U.type = +val(b); T.Panel.draw(); }, flt(b) { U.flt = U.flt === val(b) ? null : val(b); T.Panel.draw(); }, more() { U.lim += 40; T.Panel.list(); },
 			setu(b) { const i = T.S.cards.indexOf(null); U.panel = i >= 0 ? { t: 'card', i: i, list: 1 } : { t: 'uma' }; U.q = ''; R.setUma(val(b), { undo: true }); soon(); },
 			setc(b) {
@@ -187,11 +198,11 @@
 				const cur = T.bridge.sets.getCurrent(), L = core.getTemplates();
 				T.pop('編成セット', L.map((t) => `<button type="button" class="u-listitem ${t.templateId === cur.templateId ? 'cur' : ''}" data-a="loads" data-v="${esc(t.templateId)}"><span class="tx"><b>${esc(t.name)}</b></span></button>`).join('') + `<button type="button" class="u-listitem ${cur.templateId ? '' : 'cur'}" data-a="loads" data-v=""><span class="tx"><b>＋新規</b></span></button><div class="row" style="margin-top:var(--panel-space-l)">${cur.templateId ? `<button type="button" class="u-btn s" data-a="dup"${L.length >= 10 ? ' disabled' : ''}>複製</button><button type="button" class="u-btn s" data-a="del">削除</button>` : '<button type="button" class="u-btn s" data-a="rename">名前を付けて保存</button><button type="button" class="u-btn s" data-a="blank">リセット</button>'}</div>`, undefined, near(b, 320));
 			},
-			loads(b) { hide(); U.panel = null; S.selectSet(val(b)); stale = true; soon(); }, dup() { hide(); S.duplicateTemplate(); stale = true; soon(); }, del() { hide(); U.panel = null; S.deleteTemplate(); stale = true; soon(); },
-			blank(b) { T.pop('リセット', '<p>「＋新規」をリセットします。元に戻せません。</p><button type="button" class="u-btn p" data-a="blankok">リセット</button>', undefined, near(b, 300)); }, blankok() { hide(); U.panel = null; S.resetDraft(); core.dropUndoScope('list'); stale = true; soon(); },
+			loads(b) { hide(); U.panel = null; S.selectSet(val(b)); stale = true; soon(); }, dup() { hide(); carryPar(() => S.duplicateTemplate()); stale = true; soon(); }, del() { hide(); U.panel = null; S.deleteTemplate(); stale = true; soon(); },
+			blank(b) { T.pop('リセット', '<p>「＋新規」をリセットします。元に戻せません。</p><button type="button" class="u-btn p" data-a="blankok">リセット</button>', undefined, near(b, 300)); }, blankok() { hide(); U.panel = null; S.resetDraft(); UmaPc.prefs.set('umastar.par.new', null); core.dropUndoScope('list'); stale = true; soon(); },
 			/* セット名は、上の帯の名前の場所でそのまま入力する。ev は開いたときの押下（その押下では閉じない） */
 			rename(b, e) { hide(); U.naming = { v: T.set.name || '', ev: e }; T.View.top(); const i = T.top.querySelector('#us-nmi'); i.focus(); i.select(); },
-			nmok() { const v = (U.naming ? U.naming.v : '').trim(); U.naming = null; if (v) S.commitNameEdit(v); stale = true; T.View.top(); soon(); }
+			nmok() { const v = (U.naming ? U.naming.v : '').trim(); U.naming = null; if (v) carryPar(() => S.commitNameEdit(v)); stale = true; T.View.top(); soon(); }
 		};
 	}
 	const V = () => UmaPc.umastar;

@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2027-01-01o';
+	const DECK_ALPHA_JS_VERSION = '2027-01-01z';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -102,7 +102,8 @@
 	const readRev = () => { try { return localStorage.getItem(K.REV_KEY); } catch (e) { return null; } };
 	let seenRev = readRev();
 	async function loadUndo() { try { S.undo = await K.lastUndo(); } catch (e) { S.undo = null; } }
-	async function reload() {
+	/** views … 表の選択・絞り込み・並びも、保存してある形に合わせる（新しい画面から切り替えたとき） */
+	async function reload(views) {
 		const loaded = await K.store.load();
 		S.doc = K.assemble(loaded);
 		S.settings = readSettings(loaded.meta.settings); S.settings.mode = S.mode;
@@ -111,7 +112,9 @@
 		const has = (id) => S.doc.parents.some((p) => p.id === id);
 		if (S.A && !has(S.A)) S.A = null;
 		if (S.B && !has(S.B)) S.B = null;
-		closeSheet(); rebuild(); renderAll();
+		closeSheet();
+		if (views) { const pane = S.pane; restoreViews(); S.pane = pane; }
+		rebuild(); renderAll();
 	}
 	async function reloadIfChanged() { const r = readRev(); if (!S.M || r === seenRev) return; seenRev = r; await reload(); }
 	window.addEventListener('storage', (e) => { if (e.key === K.REV_KEY) reloadIfChanged(); });
@@ -147,7 +150,7 @@
 		const cur = S.settings.cur; const curSet = K.findSet(S.doc, cur);
 		const r = K.archiveEnded(S.doc);
 		if (!r.moved.length) return;
-		try { if (r.changed.length) await K.store.putParents(r.changed); await K.store.putHead(S.doc); } catch (e) { toast('保存できませんでした'); }
+		try { await K.store.commit({ put: r.changed, meta: Object.assign({ doc: K.docHead(S.doc) }, r.builds ? { builds: S.doc.builds } : {}) }); } catch (e) { toast('保存できませんでした'); }
 		if (curSet && curSet.kind === 'race' && !K.findSet(S.doc, cur)) S.settings.cur = 'arc:' + (curSet.race.surface === 'dirt' ? 'dirt' : curSet.race.distanceCategory);
 		toast('終了したレースを付け替えました：' + r.moved.join('、'));
 	}
@@ -1562,7 +1565,7 @@
 		if (S.doc.gone) doc.gone = S.doc.gone;
 		const before = { doc: await savedNow(), A: S.A, B: S.B, cur: S.settings.cur, memo: Object.assign({}, memo), view: S.settings.view, sup: S.settings.sup };
 		try { await K.store.replaceAll(doc); } catch (e) { toast('保存できませんでした'); return; }
-		S.doc = await savedNow(); await runArchive();
+		S.undo = null; S.doc = await savedNow(); await runArchive();
 		// 置き換えたデータでは同じ番号が別の親になるので、覚えていた選択は捨てる
 		S.A = S.B = null; S.onlyMiss = false; S.six = false; Object.keys(memo).forEach((k) => { delete memo[k]; }); delete S.settings.view; if (sup) S.settings.sup = sup; saveSettings();
 		if (!K.findSet(S.doc, S.settings.cur)) S.settings.cur = 'none';
@@ -1574,7 +1577,7 @@
 		try {
 			// 置き換えたあとに親を足した・直したときは、それを消さないように戻さない
 			if (JSON.stringify(await savedNow()) !== after) { toast('元に戻せませんでした'); return; }
-			await K.store.replaceAll(before.doc); S.doc = await savedNow();
+			await K.store.replaceAll(before.doc); S.undo = null; S.doc = await savedNow();
 		} catch (e) { toast('元に戻せませんでした'); return; }
 		S.A = before.A; S.B = before.B; S.settings.cur = before.cur; Object.assign(memo, before.memo); S.settings.view = before.view; S.settings.sup = before.sup; saveSettings();
 		applySetDefaults(); rebuild(); closeSheet(); renderAll(); toast('元に戻しました');
@@ -1616,7 +1619,7 @@
 				if (!S.doc.builds) S.doc.builds = K.cleanBuilds();
 				const addedBuilds = K.mergeBuilds(S.doc.builds, doc.builds);
 				if (r.sup && !S.settings.sup) { S.settings.sup = r.sup; saveSettings(); }
-				try { await K.store.putParents(add.concat([...joined])); await K.store.putHead(S.doc); if (addedBuilds) await K.store.putMeta('builds', S.doc.builds); } catch (e) { await backToSaved(before); toast('保存できませんでした'); return; }
+				try { await K.store.commit({ put: add.concat([...joined]), meta: Object.assign({ doc: K.docHead(S.doc) }, addedBuilds ? { builds: S.doc.builds } : {}) }); } catch (e) { await backToSaved(before); toast('保存できませんでした'); return; }
 				await runArchive(); rebuild(); closeSheet(); renderAll(); toast('足しました（親' + add.length + '人）');
 			};
 			bindClose();
