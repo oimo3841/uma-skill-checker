@@ -7231,7 +7231,7 @@
      "wait": 1200
     },
     {
-     "click": "[data-usd-act=\"filter-tab\"]:has-text(\"フェーズ\")",
+     "click": "[data-usd-act=\"filter-tab\"]:has-text(\"区間\")",
      "wait": 600
     }
    ],

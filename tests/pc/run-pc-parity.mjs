@@ -170,7 +170,7 @@ try {
 		const ro = UmaPc.bridge.roster.getRoster(), vp = X.visiblePartOf(ro, X.rosterSkillResultOf(ro)), taken = X.rosterFixedSureIdsOf(X.rosterPtInputsOf(ro)), have = new Set(UmaPc.bridge.sets.getCurrent().set.skillIds);
 		return { want: c.taggedSkillPool().filter((s) => { const p = X.skillPtData.skillPt.get(s.id); return p && p.rarity === 'white' && !/[◎×]$/.test(s.name) && c.matchesFilters(s, F) && vp.wanted(s.id) && !have.has(s.id) && !taken.includes(s.id); }).map((s) => s.id).sort(), taken: taken };
 	}), label = await text('[data-a="addall"]'), had = await plan();
-	check(label === `${f.want.length}種をまとめて足す` && (await text('#us-addn')) === `${f.want.length}種`, 'まとめて足すの数は、本育成で取るものと計画にあるものを除いた数', [label, f.want.length]);
+	check(label === `${f.want.length}種をまとめて追加` && (await text('#us-addn')) === `${f.want.length}種`, 'まとめて足すの数は、本育成で取るものと計画にあるものを除いた数', [label, f.want.length]);
 	await click('[data-a="addall"]');
 	const got = (await plan()).filter((id) => !had.includes(id)).sort();
 	check(same(got, f.want) && !got.some((id) => f.taken.includes(id)), 'まとめて足すと、書いてあった数だけ足される', [got.length, f.want.length]);
@@ -178,7 +178,7 @@ try {
 	check(same(await plan(), had), 'まとめて足したものは、元に戻す1回で戻る');
 	await click('[data-a="cfx"]');
 	await S('#us-q').fill('コーナー'); await rest();
-	check((await text('[data-a="addall"]')) === `${await text('#us-addn')}をまとめて足す`, '名前で探しても、2つの数が同じ');
+	check((await text('[data-a="addall"]')) === `${await text('#us-addn')}をまとめて追加`, '名前で探しても、2つの数が同じ');
 	await S('#us-q').fill('');
 	await click('[data-a="close"]');
 
@@ -327,7 +327,7 @@ try {
 	await page.evaluate(() => UmaSkillDeckCore.redo && UmaSkillDeckCore.redo()); await rest();
 	await showTip(1); await page.evaluate(() => UmaPc.shell.root.querySelector('[data-a="view"], [data-a="by"], [data-a="g"]')); await S('button:text-is("効果")').first().click(); await rest(500);
 	check((await tip()).n === 0, '並べ方を変えても、小窓は残らない');
-	await showTip(1); await page.evaluate(() => { const b = UmaPc.shell.root.querySelectorAll('button'); [...b].find((x) => x.textContent === '段階').click(); }); await rest(60);
+	await showTip(1); await page.evaluate(() => { const b = UmaPc.shell.root.querySelectorAll('button'); [...b].find((x) => x.textContent === '区間').click(); }); await rest(60);
 	const redraw = await page.evaluate(() => { const t = UmaPc.shell.root.querySelector('.u-tip'); return t.hidden; });
 	await page.mouse.move(2, 2); await rest(300);
 	check((await tip()).n === 0, '小窓が出たまま描き直しても、離れれば消える', redraw);

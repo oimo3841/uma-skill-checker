@@ -20,7 +20,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01q';
+	const UMA_SKILL_DECK_CORE_JS_VERSION = '2027-01-01u';
 
 	// オススメサポの探索の部品は js/support-engine.js（このファイルより前に読む）。読み忘れたときは、ここで止める
 	if (!global.UmaSupportEngine) throw new Error('js/support-engine.js が読み込まれていません（js/uma-skill-deck-core.js より前に読む）');
@@ -426,7 +426,7 @@
 		// 「前半」「中間」「後半」「最終盤」「スタート時」は**序盤・中盤・終盤・ラストスパートとは別の概念**で、
 		// 互いに読み替えない（親のタグは一緒に付けない）。並びは時間の順。
 		// 軸内は OR なので、「終盤」だけを選ぶと「後半」「最終盤」のタグだけを持つスキルは出ない（両方を持つものは出る）。
-		{ key: 'phase', label: 'フェーズ', emptyMeansNone: true, options: [
+		{ key: 'phase', label: '区間', emptyMeansNone: true, options: [
 			{ v: 'start', t: 'スタート時' }, { v: 'early', t: '序盤' }, { v: 'first_half', t: '前半' },
 			{ v: 'mid', t: '中盤' }, { v: 'midpoint', t: '中間' }, { v: 'second_half', t: '後半' },
 			{ v: 'late', t: '終盤' }, { v: 'final_stage', t: '最終盤' }, { v: 'lastspurt', t: 'ラストスパート' }
@@ -5799,7 +5799,7 @@
 				: { key: 'C' + orderOf(p) + ' 0 ' + eOrder, levels: [labelOf('phase', p), eLabel], passive: false };
 		}
 		if (c.length > 0) return { key: 'D' + orderOf(c) + ' 0 ' + eOrder, levels: [labelOf('coursePos', c), eLabel], passive: false };
-		return { key: 'E 0 ' + eOrder, levels: ['フェーズ・コース位置の指定なし', eLabel], passive: false };
+		return { key: 'E 0 ' + eOrder, levels: ['区間・コース位置の指定なし', eLabel], passive: false };
 	}
 
 	/**

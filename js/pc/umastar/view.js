@@ -55,7 +55,7 @@
 <button type="button" class="u-btn s racebtn" data-a="race" title="レースを選ぶ">${I('flag')}<span>${S.noPlan ? esc(T.core.outside.NO_PLAN_LABEL) : r ? esc(X.raceShortText(r) || r.name || '') : 'レース指定なし'}</span>${r ? `<small>${esc(V.raceCond(X, r))}</small>` : ''}</button>
 ${r || S.noPlan ? '' : pick('distance', S.dist, 'dist') + pick('surface', S.surf, 'surf')}
 ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
-<span class="lab">並べ方</span>${seg('view', [['phase', '段階'], ['effect', '効果'], ['source', '入手元']], S.view, '並べ方')}
+<span class="lab">並べ方</span>${seg('view', [['phase', '区間'], ['effect', '効果'], ['source', '入手元']], S.view, '並べ方')}
 <button type="button" class="u-btn s" data-a="undo"${T.core.undoCount() ? '' : ' disabled'}>${I('undo')}元に戻す</button>`;
 			if (typing) { const i = T.top.querySelector('#us-nmi'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
 		};
@@ -130,7 +130,7 @@ ${V.showRank ? `<button type="button" class="u-btn s rkb${S.cards.some(Boolean) 
 ${S.cards.map((id, i) => { const c = id && T.card(id); return c ? marked(i + 1, 1, `<button type="button" class="u-card k${T.M.typ(c)} ${sel(i + 1)}" data-a="card" data-v="${i}" data-mem="${i + 1}"><span class="row">${V.badge(T, i + 1)}${V.typeImg(c.typeOrder)}</span><span class="t">[${esc(c.title)}]</span><span class="n"><i>${esc(c.charaName)}</i></span>${foot(i + 1)}</button>`, xb('card', i, c.charaName)) : marked(i + 1, 1, `<button type="button" class="u-card e ${sel(i + 1)}" data-a="card" data-v="${i}">サポカを選ぶ</button>`); }).join('')}
 ${scen ? marked('scenario', 'var(--card-scenario-ratio)', `<button type="button" class="u-card k7 ${sel('scenario')}" data-a="mem" data-mem="scenario"><span class="row">${V.badge(T, 'scenario')}<span class="t" style="flex:1">シナリオ</span></span><span class="n"><i>${esc(scen.shortLabel || scen.label || '')}</i></span>${foot('scenario')}</button>`) : ''}</div>
 <div class="lr lr2 z-f"><div class="lh u-linehead f"><h2>因子周回</h2><div class="x">${fmt(D.fTot)}<small> Pt ${D.fKinds}種</small></div></div>
-<div class="fleft"><div class="fbtns"><button type="button" class="u-btn s" data-a="uq" title="継承固有の種類とヒントLv">固有${S.uqN}種 Lv${S.uqLv}</button><button type="button" class="u-btn s" data-a="plv" title="共通スキルのヒントLv">共通 Lv${S.parLv}</button></div><div class="fb2"><button type="button" class="u-btn s${at('add', 'paste')}" data-a="add">${I('search')}スキルを足す</button><button type="button" class="u-btn s${at('out')}" data-a="out">${I('spark')}オススメサポ</button><button type="button" class="u-btn s${at('sty')}" data-a="sty" data-tip="レースと脚質に合うスキルを、因子周回へまとめて追加します。">${I('flag')}脚質オススメ</button></div></div>
+<div class="fleft"><div class="fbtns"><button type="button" class="u-btn s" data-a="uq" title="継承固有の種類とヒントLv">継承固有${S.uqN}種 Lv${S.uqLv}</button><button type="button" class="u-btn s" data-a="plv" title="共通スキルのヒントLv">共通 Lv${S.parLv}</button></div><div class="fb2"><button type="button" class="u-btn s${at('add', 'paste')}" data-a="add">${I('search')}スキルを追加</button><button type="button" class="u-btn s${at('out')}" data-a="out">${I('spark')}オススメサポ</button><button type="button" class="u-btn s${at('sty')}" data-a="sty" data-tip="レースと脚質に合うスキルを、因子周回へまとめて追加します。">${I('flag')}脚質オススメ</button></div></div>
 <div class="fc2s">${S.fcards.map(fcard).join('')}</div>${scen ? '<div class="fsp"></div>' : ''}</div><div class="lu-ground" aria-hidden="true"></div>`;
 			// 因子周回の6枠を本育成の6枚とそろえるため、進化の列の幅を CSS に渡す（進化の印が付くと幅が変わる）
 			T.$('#us-lu').style.setProperty('--evo-w', getComputedStyle(T.$('#us-lu .evc')).width);

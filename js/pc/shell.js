@@ -273,8 +273,13 @@
 	/* ---- 小窓（1つだけ） ---- */
 	let popReturn = null, popClose = null;
 	/** ボタンのそばに出す小窓の場所決め。下に入らず、上のほうが広ければ上に出す。右の端は内側へ寄せる。r は押した部品の場所（UmaPc.rect） */
-	function dropPop(p, r, width) {
+	function dropPop(p, r, width, side) {
 		const vw = UmaPc.vw(), vh = UmaPc.vh(), w = Math.min(width, vw - 16);
+		if (side === 'right') {   // 左の列のボタン：列の右に、下をそろえて出す（下に出すと列に重なる）
+			p.classList.add('drop');
+			p.style.cssText = 'left:' + Math.round(r.right + 10) + 'px;width:' + w + 'px;top:auto;bottom:20px;max-height:' + Math.round(vh - 40) + 'px';
+			return;
+		}
 		const base = 'left:' + Math.round(Math.max(8, Math.min(r.left, vw - w - 8))) + 'px;width:' + w + 'px;';
 		p.classList.add('drop');
 		p.style.cssText = base + 'top:0;max-height:none';   // いったん全部の高さで測る
@@ -283,7 +288,7 @@
 			? 'top:' + Math.round(r.bottom + 4) + 'px;max-height:' + Math.round(below) + 'px'
 			: 'top:auto;bottom:' + Math.round(vh - r.top + 4) + 'px;max-height:' + Math.round(above) + 'px');
 	}
-	/** at … { anchor: 押した部品（か UmaPc.rect の値）, width: 幅 }。PC版だけ、その部品のそばに開く（地は暗くしない）。省くと画面の真ん中。
+	/** at … { anchor: 押した部品（か UmaPc.rect の値）, width: 幅, side: 'right' なら横に }。PC版だけ、その部品のそばに開く（地は暗くしない）。省くと画面の真ん中。
 	 *  anchor は場所の控えに替えて at に残すので、同じ at で開き直すと、部品が描き直されて消えても同じ場所に出る */
 	function openPop(title, fill, onClose, at) {
 		if (at && at.anchor && at.anchor.nodeType) at.anchor = at.anchor.isConnected ? UmaPc.rect(at.anchor) : null;   // 前の小窓の中の部品は、閉じる前に測る
@@ -303,7 +308,7 @@
 		if (opt.onPop) opt.onPop(true);
 		fill(p.querySelector('.pc-pop-body'));
 		if (anchor) {
-			const place = () => dropPop(p, anchor, at.width || 560);
+			const place = () => dropPop(p, anchor, at.width || 560, at.side);
 			place();
 			p.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', place));
 		}

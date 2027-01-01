@@ -163,10 +163,10 @@
 		T.blockOf = (id) => T.bridge.sets.ops.blockedReasonOf(id, 'filter');
 		/** まとめて足せるもの */
 		T.addable = () => T.addList().filter((id) => !T.blockOf(id));
-		const addSum = () => { const n = T.addable().length, on = n > 0 && !!(look().any || T.U.q.trim()); return { n: n, foot: `<button type="button" class="u-btn s p" data-a="addall"${on ? '' : ' disabled'}>${n}種をまとめて足す</button><span class="sp"></span><button type="button" class="u-btn s" data-a="impset"${T.Shots && T.Shots.busy() ? ' disabled' : ''}>${I('camera')}スクショで追加</button><button type="button" class="u-btn s" data-a="paste">貼り付け</button>` }; };
+		const addSum = () => { const n = T.addable().length, on = n > 0 && !!(look().any || T.U.q.trim()); return { n: n, foot: `<button type="button" class="u-btn s p" data-a="addall"${on ? '' : ' disabled'}>${n}種をまとめて追加</button><span class="sp"></span><button type="button" class="u-btn s" data-a="impset"${T.Shots && T.Shots.busy() ? ' disabled' : ''}>${I('camera')}スクショで追加</button><button type="button" class="u-btn s" data-a="paste">貼り付け</button>` }; };
 		function addPanel() {
 			const s = addSum(), k = look(), v = k.v, A = v.axes.find((a) => a.key === T.U.cax), tick = (a, o) => (o ? `<button type="button" class="cf-low" role="checkbox" aria-checked="${o.on}" data-a="${a}"><span class="u-check" aria-checked="${o.on}"><i>${I('check')}</i></span>${esc(o.label)}</button>` : '');
-			return { title: 'スキルを足す', body: `<input class="u-input" id="us-q" data-c="q" placeholder="スキル名で検索" value="${esc(T.U.q)}"><div class="cf-t">${v.axes.map((a) => `<button type="button" class="${a === A ? 'on' : ''}" aria-expanded="${a === A}" data-a="cax" data-v="${a.key}">${esc(a.label)}${a.picked ? `<b>${a.picked}</b>` : ''}</button>`).join('')}</div>` +
+			return { title: 'スキルを追加', body: `<input class="u-input" id="us-q" data-c="q" placeholder="スキル名で検索" value="${esc(T.U.q)}"><div class="cf-t">${v.axes.map((a) => `<button type="button" class="${a === A ? 'on' : ''}" aria-expanded="${a === A}" data-a="cax" data-v="${a.key}">${esc(a.label)}${a.picked ? `<b>${a.picked}</b>` : ''}</button>`).join('')}</div>` +
 				(A ? `<div class="u-chips">${A.options.map((o) => chip('cfo', o.value, o.on, esc(o.label))).join('')}</div>${A.distance ? `<label class="cf-d">目標のレースの距離<input class="u-input" id="us-dist" data-c="dist" inputmode="numeric" autocomplete="off" placeholder="例: 2400" value="${esc(A.distance.text)}">m</label><p class="cf-e" id="us-diste" role="alert">${esc(A.distance.message || '')}</p>` : ''}` : '') +
 				`<div class="cf-r">${tick('clow', v.low)}${tick('cpos', v.position)}<span class="sp"></span>${k.any ? '<button type="button" class="u-btn s" data-a="cfx">条件をリセット</button>' : ''}<b id="us-addn">${s.n}種</b></div>${T.Shots ? T.Shots.status() : ''}<div id="us-list"></div>`, foot: s.foot };
 		}
@@ -177,7 +177,7 @@
 			pick: (p) => picker(p),
 			evo: evoPanel,
 			add: addPanel,
-			paste: (p) => ({ title: 'リストを貼り付けて追加', body: `<textarea class="u-input" id="us-ptx" style="height:var(--input-paste-h);padding:var(--input-paste-pad)" placeholder="スキル名を1行に1つ">${esc(p.text || '')}</textarea>${p.rows ? pasteRows(p) : ''}`, foot: p.rows ? `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn" data-a="pastechk">読み直す</button><button type="button" class="u-btn p" data-a="pasteok"${p.pick.size ? '' : ' disabled'}>追加する</button>` : '<button type="button" class="u-btn p" data-a="pastechk">確かめる</button>' }),
+			paste: (p) => ({ title: 'リストを貼り付けて追加', body: `<textarea class="u-input" id="us-ptx" style="height:var(--input-paste-h);padding:var(--input-paste-pad)" placeholder="スキル名を1行に1つ">${esc(p.text || '')}</textarea>${p.rows ? pasteRows(p) : ''}`, foot: p.rows ? `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn" data-a="pastechk">読み直す</button><button type="button" class="u-btn p" data-a="pasteok"${p.pick.size ? '' : ' disabled'}>追加</button>` : '<button type="button" class="u-btn p" data-a="pastechk">確かめる</button>' }),
 			shot: () => T.Shots.panel(),
 			sty: (p) => styPanel(p), out: (p) => ({ title: 'オススメサポ', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: V.showRank }),
 			rk: (p) => ({ title: 'オススメの組', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: true }),
@@ -224,7 +224,7 @@
 			const st = V.STY.find((s) => s[0] === T.S.style), title = '脚質オススメ' + (st ? '：' + st[1] : '');
 			if (!p.plan) return { title: title, body: '<p class="lab">読み込み中…</p>' };
 			if (!p.plan.ok) return { title: title, body: `<p class="lab">${esc(p.plan.message)}</p>` };
-			return { title: title, body: p.plan.sections.map((s) => (s.rows.length ? `<div class="u-subtitle">${esc(s.label)}</div>${s.note ? `<p class="lab" style="white-space:normal;margin:0 0 4px">${esc(V.words(s.note))}</p>` : ''}${s.rows.map((r) => suggest(r.id, !r.gray && p.pick.has(r.id), r.gray, esc(r.gray ? V.words(r.reasonText) : T.M.whereOf(tag(r.id))), 'spick')).join('')}` : '')).join('') || '<p class="lab">追加できるスキルはありません</p>', foot: `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn p" data-a="sadd"${p.pick.size ? '' : ' disabled'}>追加する</button>` };
+			return { title: title, body: p.plan.sections.map((s) => (s.rows.length ? `<div class="u-subtitle">${esc(s.label)}</div>${s.note ? `<p class="lab" style="white-space:normal;margin:0 0 4px">${esc(V.words(s.note))}</p>` : ''}${s.rows.map((r) => suggest(r.id, !r.gray && p.pick.has(r.id), r.gray, esc(r.gray ? V.words(r.reasonText) : T.M.whereOf(tag(r.id))), 'spick')).join('')}` : '')).join('') || '<p class="lab">追加できるスキルはありません</p>', foot: `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn p" data-a="sadd"${p.pick.size ? '' : ' disabled'}>追加</button>` };
 		}
 		/** 貼り付けた文の読み取り。似た名前の候補は、利用者が選んだものだけを足す */
 		const pasteBlock = (id) => T.bridge.sets.ops.blockedReasonOf(id, 'paste');

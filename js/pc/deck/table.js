@@ -51,7 +51,8 @@
 			const par = six ? C().selected(c) : ps;
 			const pick = six ? [] : [['A', S.A], ['B', S.B]].filter(([, id]) => id && M.byId.get(id)).map(([k, id]) => ({ k, col: { kind: 'p', p: M.byId.get(id) } }));
 			const extra = (showM ? 28 : 0) + (showE ? 40 : 0) + (su ? 24 : 0);
-			const nw = 112, gap = 8;
+			const gap = 8;
+			let nw = 112;
 			const maxNb = six ? 2 : T.nb;
 			let nb = Math.max(1, Math.min(maxNb, rows.length));
 			const n = cols.length + pick.length;
@@ -66,6 +67,14 @@
 			/* 「縮小」は、12px あれば枠に収まるときは列を 12px にする（親A・Bの列が足されたときなど）。それより狭いと読めないので 13px のままにして横に送る。行の高さは列が 12px でも変えない */
 			const cw = six ? (big ? 56 : 40) : big ? Math.max(24, Math.min(26, fit)) : fit === 12 ? 12 : Math.max(13, Math.min(18, fit));
 			const rh = six ? (big ? 30 : 20) : Math.max(13, cw) + 1;
+			// 右が空いているときは、長いスキル名が切れないだけ名前の列を広げる
+			const spare = Math.floor((box.clientWidth - 10 - gap * (nb - 1)) / nb - nw - extra - 4 - n * cw);
+			if (spare > 0) {
+				const g = document.createElement('canvas').getContext('2d');
+				g.font = '700 11.5px ' + getComputedStyle(box).fontFamily;
+				const need = Math.ceil(rows.reduce((m, s) => (s.head ? m : Math.max(m, g.measureText(s.name).width)), 0)) + 8;
+				nw = Math.max(nw, Math.min(need, nw + spare));
+			}
 			const per = Math.ceil(rows.length / nb);
 			const counted = rows.filter((s) => !s.head && !C().isOwn(c, s.id));
 			const colN = cols.map((col) => counted.reduce((t, s) => t + ((col.kind === 'p' ? M.famHas(col.p, s.id) : M.ok(col.m.skills[s.id])) ? 1 : 0), 0));
@@ -188,7 +197,7 @@
 			cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
 			const g = cv.getContext('2d'); g.scale(dpr, dpr);
 			const css = (n) => getComputedStyle(box).getPropertyValue(n).trim();
-			const ink = css('--color-ink'), heat = [css('--color-surface'), css('--heat-lv1'), css('--heat-lv2'), css('--heat-lv3'), css('--heat-lv4'), css('--heat-lv5')];
+			const ink = css('--color-ink'), heat = [css('--color-surface'), css('--heat-lv1'), css('--heat-lv2'), css('--heat-lv3'), css('--heat-lv4'), css('--heat-lv5'), css('--heat-lv6')];
 			const family = getComputedStyle(box).fontFamily;
 			const su = C().supOn(c) ? C().supIds(c) : new Set();
 			const par = S.six && S.A && S.B ? C().selected(c) : ps;
@@ -211,7 +220,7 @@
 				});
 				if (col.kind === 'p' && (col.p.id === S.A || col.p.id === S.B)) { g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(X, 1, cw, H - 2); g.fillStyle = ink; g.font = 'bold 11px ' + family; g.fillText(col.p.id === S.A ? 'A' : 'B', X + 2, 8); }
 			});
-			g.fillStyle = heat[3];
+			g.fillStyle = heat[4];
 			rows.forEach((s, r) => { if (s.head) return; const n = C().rowMaxOf(c, par, s.id); g.fillRect(nameW + cw * cols.length + 3, headH + r * ch, 26 * n / 9, Math.max(1, ch - .6)); });
 			const at = (e) => { const b = UmaPc.rect(cv), x = UmaPc.px(e.clientX) - b.left, y = UmaPc.px(e.clientY) - b.top; return { c: Math.floor((x - nameW) / cw), r: Math.floor((y - headH) / ch), x, y }; };
 			cv.onmousemove = (e) => {
@@ -225,7 +234,7 @@
 			cv.onmouseleave = () => { tip.hidden = true; };
 			cv.onclick = (e) => {
 				const a = at(e); if (!rows[a.r]) return;
-				T.lv = 1; UmaPc.prefs.set('deck.lv', 1); T.render();
+				T.autoLv = null; T.lv = 1; UmaPc.prefs.set('deck.lv', 1); T.render();
 				const per = Math.ceil(rows.length / Math.max(1, Math.min(T.nb, rows.length)));
 				box.classList.remove('over');
 				box.scrollTop = Math.max(0, (a.r % per) * 20 - box.clientHeight / 2);

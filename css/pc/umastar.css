@@ -203,6 +203,8 @@
 /* ===== 親の札 ===== */
 :where(.us) .u-shelf .u-parents{display:flex;gap:var(--parent-row-gap);overflow-x:auto;padding:var(--parent-row-pad-y) var(--parent-row-pad-x);align-items:stretch}
 :where(.us) .u-parent{width:var(--parent-w);flex:none;border:var(--parent-border) solid var(--color-line);display:flex;flex-direction:column;background:var(--color-surface);position:relative;min-height:0}
+/* 親が6人までのときは、欄が狭くても6人とも見えるように札を詰める（広いときの幅は変わらない） */
+:where(.us) .u-shelf .u-parents:not(:has(>.u-parent:nth-of-type(7)))>.u-parent{flex:0 1 var(--parent-w);min-width:72px}
 :where(.us) .u-parent.on{border-color:var(--color-ink);box-shadow:inset 0 0 0 var(--parent-on-shadow) var(--color-ink)}
 :where(.us) .u-parent.bad{opacity:var(--parent-disabled-opacity)}
 :where(.us) .u-parent.bad,:where(.us) .u-listitem.no{background:var(--color-sunken);color:var(--color-subink);border-color:var(--color-line)}
@@ -350,7 +352,7 @@
 :where(.us) .cs-full{display:flex;height:42px;margin-bottom:2px;align-items:flex-start}:where(.us) .cs-name{width:50px;font-size:11px;font-weight:800;align-self:flex-end;line-height:18px}
 :where(.us) .u-subhead.loc{border-color:var(--color-ink);gap:6px}:where(.us) .u-subhead.loc:before{display:none}:where(.us) .u-subhead.loc b{font-weight:800}
 :where(.us) .ms{flex:none}:where(.us) .ms-bg{fill:var(--course-unk)}:where(.us) .ms-on{fill:var(--course-straight)}:where(.us) .ms-u{fill:var(--course-up)}:where(.us) .ms-d{fill:var(--course-down)}
-:where(.us) .nocourse{font-size:10.5px;color:var(--pt-short-text);font-weight:800}
+:where(.us) .nocourse{font-size:10.5px;color:var(--pt-short-text);font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis}.us .u-subhead.loc:has(.nocourse){gap:3px;letter-spacing:-.04em}
 :where(.us) .lc{flex:none;font-size:9.5px;font-weight:800;line-height:13px;padding:0 2px;border:1px solid var(--color-subink);color:var(--color-subink)}
 :where(.us) .lc.no{color:var(--pt-short-text);border-color:var(--pt-short-text);text-decoration:line-through}
 :where(.us) .mk{flex:none;width:var(--row-marker-size);height:var(--row-marker-size);font-size:var(--row-marker-font);line-height:var(--row-marker-size);text-align:center;color:var(--marker-ink)}
@@ -377,7 +379,7 @@
 /* 因子周回の段は、本育成の段と同じ割り方にして、6枠の左右の端を6枚のサポカにそろえる（育成ウマ娘の札と進化の列の幅に、固有・共通と3つのボタンを収める） */
 .us .evc{display:flex;flex-direction:column;gap:3px;flex:none}
 .us .lr2 .fleft{container-type:inline-size;display:flex;gap:var(--lineup-gap);flex:var(--card-uma-ratio) 1 calc(var(--evo-w,65px) + var(--lineup-gap));min-width:0}
-.us .lr2 .fbtns{width:76px}.us .lr2 .fb2{flex:1;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}.us .lr2 .fb2 .u-btn{min-width:0;justify-content:center;padding:0 2px;white-space:nowrap}
+.us .lr2 .fbtns{width:76px}.us .lr2 .fbtns .u-btn[data-a="uq"]{padding:0;letter-spacing:-.06em;white-space:nowrap}.us .lr2 .fb2{flex:1;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}.us .lr2 .fb2 .u-btn{min-width:0;justify-content:center;padding:0 2px;white-space:nowrap}
 .us .lr2 .fc2s{flex:6 1 calc(5 * var(--lineup-gap))}.us .lr2 .fsp{flex:var(--card-scenario-ratio) 1 0}
 @container (max-width:240px){.us .lr2 .fb2 svg{display:none}}
 /* 親の行 */
