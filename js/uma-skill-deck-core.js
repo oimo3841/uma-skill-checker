@@ -11184,7 +11184,7 @@
 				.filter(e => kind !== 'card' || (ext ? OUTSIDE_PICK_CARD_RARITIES.indexOf(e.rarity) !== -1 : e.rarity === ROSTER_PICK_CARD_RARITY))
 				.filter(e => !type || cardTypeOf(e) === type)
 				.filter(e => !query || normalizeSkillText(formatEntryLabel(e)).indexOf(query) !== -1)
-				.map(e => ({ id: e.id, label: formatEntryLabel(e), title: e.title || '', name: e.charaName || '', used: used.indexOf(e.id) !== -1,
+				.map(e => ({ id: e.id, label: formatEntryLabel(e), title: e.title || '', used: used.indexOf(e.id) !== -1,
 					// ②のカードのパネルから開いたとき（ext.members）は、グループのカードのメンバー全員で重なりを見る（①と同じ）
 					sameChara: !!ext && used.indexOf(e.id) === -1 && (ext.members ? outsideCharasOfCard(e).some(n => ext.charas.indexOf(n) !== -1) : ext.charas.indexOf(e.charaName) !== -1),
 					typeOrder: kind === 'card' ? cardTypeOrderOf(e) : null, rarity: kind === 'card' ? e.rarity : '',
@@ -11278,7 +11278,7 @@
 			const tail = (h) => cardRarityIconHtml(h.rarity, rarityPlace);
 			const typeAttr = (h) => (h.typeOrder === null || h.typeOrder === undefined) ? '' : ' data-type-order="' + h.typeOrder + '"';
 			const nameText = (h) => numbered && h.title
-				? '<small class="usd-pick-title">[' + esc(h.title) + ']</small><span class="usd-pick-name">' + esc(h.name) + '</span>'
+				? '<small class="usd-pick-title">[' + esc(h.title) + ']</small><span class="usd-pick-name">' + esc(h.label.replace('[' + h.title + ']', '')) + '</span>'
 				: esc(h.label);
 			const label = (h) => h.soon
 				? '<span class="usd-name-hit-label usd-name-hit-label--soon"><span class="usd-name-hit-name">' + nameText(h) + '</span><span class="usd-name-soon">' + esc(h.soon) + '</span></span>'

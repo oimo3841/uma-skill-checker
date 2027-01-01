@@ -12394,7 +12394,7 @@ await block('グループのサポートカードの名前（2026-09-30）', asy
 			await page.fill('[data-usd-el="roster-modal-host"] [data-usd-el="find"]', c.title);
 			await page.waitForTimeout(300);
 			const btn = '[data-usd-el="roster-modal-host"] [data-usd-act="take"][data-entry-id="' + c.id + '"]';
-			const text = (await page.textContent(btn)).trim();
+			const text = (await page.textContent(btn + ' .usd-name-hit-label')).trim();
 			await page.click(btn);
 			await page.waitForTimeout(500);
 			return text;
