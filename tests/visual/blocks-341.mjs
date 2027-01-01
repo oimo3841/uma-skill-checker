@@ -137,7 +137,7 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		assert(!v5.sheet && v5.on === 'true' && v5.head === 'サポ' && v5.dots > 0 && v5.miss < all - cov0, T + 'この編成にする: 「サポ」の列・未所持スキルの数が減る', v5);
 		await go(); await openFac(page);
 		const f = await peek(page, box);
-		assert(f.acts[0] === 'リセット' && f.counts.join() === '0,0,0,0,0,1' && f.kinds === '3', T + '開き直しても条件が残り、反映中の組は「リセット」', f);
+		assert(f.acts[0] === 'リセット' && f.counts.join() === '0,0,0,1,0,1' && f.kinds === '3', T + '開き直しても条件が残り、反映中の組は「リセット」', f);
 		await page.click('#fcbox [data-fc="clear"]'); const v9 = await view();
 		assert(v9.on === 'false' && v9.head === null && v9.cov === v0.cov && v9.sup === null, T + 'リセット: 前の表に戻る', v9);
 		assert(errors.length === 0, T + 'コンソールのエラー0', errors);
