@@ -67,7 +67,7 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 			const o = T.M.split([...D.rows, ...D.fr]), B = V.EFO.filter((e) => e !== 'nobi'), m = Math.max(1, ...B.map((e) => o[e] || 0)), hasP = S.A || S.B, st = T.M.rules().statuses;
 			T.$('#us-pt').innerHTML = `<div class="big"><button type="button" data-a="total" title="合計の式"><b class="${d < 0 ? 'short' : ''}" id="us-total">${fmt(t)}</b></button><span class="u">Pt</span><button type="button" class="use" data-a="use" title="使えるPt を変える">/ ${u === null ? '使えるPt' : fmt(u)}</button>
 <span class="st4row">${seg('status', st.map((x) => [x.id, x.id === 'none' ? 'なし' : x.label]), S.status, '勉強家・切れ者', 'st4')}<span class="u-seg s" role="group" aria-label="因子の数え方" title="因子を、計画の全部で数えるか、選んだ親の持つものだけで数えるか"><button type="button" data-a="basis" data-v="plan" aria-pressed="${S.basis !== 'real' || !hasP}">因子＝計画</button><button type="button" data-a="basis" data-v="real" aria-pressed="${S.basis === 'real' && !!hasP}"${hasP ? '' : ' disabled'}>${S.A && !S.B ? '親A' : S.B && !S.A ? '親B' : '親A＋B'}</button></span></span></div>
-<div class="g u-gauge"><span class="tr"></span><span class="s o" style="left:0;width:${w(D.rTot)}"></span><span class="s f" style="left:calc(${w(D.rTot)} + 1px);width:${w(D.fTot)}"></span>${d < 0 ? `<span class="s v" style="left:${w(t)};width:${w(-d)}"></span><span class="short-n" style="left:${w(t)};width:${w(-d)}"><b>不足 ${fmt(-d)}</b></span>` : ''}${u === null ? '' : `<span class="gate" style="left:${w(u)}"></span><span class="gt">使えるPt</span>`}<span class="gl o" data-n="${fmt(D.rTot)}" data-full="本育成 ${fmt(D.rTot)}"></span><span class="gl f" data-n="${fmt(D.fTot)}" data-full="因子周回 ${fmt(D.fTot)}"></span></div>
+<div class="g u-gauge"><span class="tr"></span><span class="s o" style="left:0;width:${w(D.rTot)}"></span><span class="s f" style="left:calc(${w(D.rTot)} + 1px);width:${w(D.fTot)}"></span>${d < 0 ? `<span class="short-n" style="left:${w(t)};width:${w(-d)}"><b>不足 ${fmt(-d)}</b></span>` : ''}${u === null ? '' : `<span class="gate" style="left:${w(u)}"></span><span class="gt">使えるPt</span>`}<span class="gl o" data-n="${fmt(D.rTot)}" data-full="本育成 ${fmt(D.rTot)}"></span><span class="gl f" data-n="${fmt(D.fTot)}" data-full="因子周回 ${fmt(D.fTot)}"></span></div>
 <div class="u-effects">${B.map((e) => `<button type="button" data-a="fx" data-v="${e}" aria-pressed="${T.U.fx === e}" title="押すと、このスキルだけを目立たせる"><span class="n">${eg(e)}<span>${V.EFN[e]}</span></span><span class="v">${fmt(o[e] || 0)}</span><span class="m" style="display:block"><i style="width:${100 * (o[e] || 0) / m}%;background:var(--effect-${e})"></i></span></button>`).join('')}</div>`;
 			gauge = [D.rTot / mx, D.fTot / mx, u === null ? null : u / mx];
 			View.placeGauge();
@@ -80,7 +80,7 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 			let out = (a + b) * W + 4;
 			// 「不足」の札が不足の幅より長いときは、使えるPt の線の左に寄せ、因子周回の字はその手前までに収める
 			const sn = g.querySelector('.short-n'), sw = sn ? sn.firstElementChild.offsetWidth : 0, wide = sn && sw > (u - a - b) * W, end = wide ? u * W - 3 - sw : Infinity;
-			if (sn) { sn.style.justifyContent = wide ? 'flex-end' : ''; sn.style.paddingRight = wide ? '3px' : ''; }
+			if (sn) { sn.classList.toggle('wide', !!wide); sn.style.justifyContent = wide ? 'flex-end' : ''; sn.style.paddingRight = wide ? '3px' : ''; }
 			[['.gl.o', 0, a * W], ['.gl.f', a * W + 1, b * W]].forEach(([q, x, w]) => {
 				const e = g.querySelector(q);
 				if (x + w > end) w = Math.max(0, end - x);

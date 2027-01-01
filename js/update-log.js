@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-01x';
+const UPDATE_LOG_JS_VERSION = '2027-01-01y';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "UmaStar", "text": "PC の新しい画面のコース図を淡い色にして、不足の赤い斜線と列の縦線をなくしました。", "task": "T619"},
 		{"date": "2027/01/01", "tools": "Deck", "text": "技能試験の本育成・因子周回から「UmaStar から写す」をなくしました。", "task": "T581"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam", "text": "動画の取り込みから「β」の表示を外しました。", "task": "T588"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "UmaStar のカードに「×」を付けてリセットのボタンを大きくし、消す操作の言葉を「リセット」にそろえました。", "task": "T588"},

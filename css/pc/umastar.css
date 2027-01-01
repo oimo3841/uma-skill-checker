@@ -15,7 +15,6 @@
 :where(.us) .u-gauge .s{position:absolute;top:var(--gauge-track-top);height:var(--gauge-track-h)}
 :where(.us) .u-gauge .s.o{background:var(--pt-training)}
 :where(.us) .u-gauge .s.f{background:var(--pt-factor)}
-:where(.us) .u-gauge .s.v{background:repeating-linear-gradient(135deg,var(--color-short) 0 var(--gauge-over-bg-1),transparent var(--gauge-over-bg-2) var(--gauge-over-bg-3))}
 :where(.us) .u-gauge .gate{position:absolute;top:14px;height:calc(var(--gauge-track-top) + var(--gauge-track-h) - 12px);width:0;border-left:var(--gauge-gate-border-l) solid var(--color-ink);z-index:1}
 :where(.us) .u-gauge .gt{position:absolute;top:0;font-weight:var(--gauge-gate-text-weight);font-size:var(--gauge-gate-text-size);white-space:nowrap;background:var(--color-ink);color:var(--color-surface);padding:1px 6px;line-height:1.25}
 :where(.us) .u-gauge .gl{position:absolute;left:0;top:var(--gauge-track-top);height:var(--gauge-track-h);display:flex;align-items:center;padding:0 var(--gauge-text-pad);font-size:var(--gauge-legend-size);font-weight:var(--gauge-legend-weight);white-space:nowrap;line-height:1;pointer-events:none}
@@ -337,11 +336,10 @@
 :where(.us) .chead .u-phasehead{position:static;height:22px}
 :where(.us) .chead .u-phasehead.any{background:var(--color-band);background-image:none;color:var(--color-ink)}:where(.us) .chead .u-phasehead.any .v{color:var(--color-ink)}
 :where(.us) .cs{display:block;overflow:visible}
-:where(.us) .cs-gnd{fill:var(--course-ground)}
 :where(.us) .cs-l{stroke:var(--course-line);stroke-width:1.5}:where(.us) .cs-l.u{stroke:var(--course-up);stroke-width:3}:where(.us) .cs-l.d{stroke:var(--course-down);stroke-width:3}
 :where(.us) .cs-slt{font-size:9.5px;font-weight:800;paint-order:stroke;stroke:var(--color-page);stroke-width:3px}:where(.us) .cs-slt.u{fill:var(--course-up)}:where(.us) .cs-slt.d{fill:var(--course-down)}
-:where(.us) .cs-s.s{fill:var(--course-straight)}:where(.us) .cs-s.c{fill:var(--course-corner)}:where(.us) .cs-s.fc,:where(.us) .cs-s.fs{fill:var(--course-final)}:where(.us) .cs-s.n{fill:var(--course-none)}
-:where(.us) .cs-t{fill:var(--course-text);font-size:10px;font-weight:700;pointer-events:none}
+:where(.us) .cs-s.s{fill:var(--course-straight)}:where(.us) .cs-s.c{fill:var(--course-corner)}:where(.us) .cs-s.fc,:where(.us) .cs-s.fs{fill:var(--course-final)}:where(.us) .cs-s.n{fill:var(--course-band-none)}
+:where(.us) .cs-t{fill:var(--color-ink);font-size:10px;font-weight:700;pointer-events:none}
 :where(.us) .cs-unk{fill:var(--course-unk)}:where(.us) .cs-unkl{stroke:var(--course-line);stroke-dasharray:4 4}:where(.us) .cs-unkt{fill:var(--course-unk-ink);font-size:11px;font-weight:700}
 :where(.us) .cs-flag{fill:var(--color-ink);stroke:var(--color-ink);stroke-width:1.5}:where(.us) .cs-g1{fill:var(--color-ink)}:where(.us) .cs-g2{fill:var(--color-surface)}
 :where(.us) .lighting .cs-s:not(.lit){opacity:.35}:where(.us) .lighting .cs-s.lit{fill:var(--course-lit)}:where(.us) .lighting .cs-s.lit~.cs-t{font-weight:800}:where(.us) .lighting .cs-l.lit{stroke-width:5}
@@ -358,7 +356,8 @@
 /* Pt の帯 */
 :where(.us) .u-ptbar .big b.short{color:var(--pt-short-text)}
 :where(.us) .u-gauge .short-n{position:absolute;top:var(--gauge-track-top);height:var(--gauge-track-h);display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none;overflow:visible}
-:where(.us) .u-gauge .short-n b{background:var(--color-surface);color:var(--pt-short-text);border:1.5px solid var(--pt-short-text);padding:0 5px;font-size:12px;white-space:nowrap;line-height:16px}
+:where(.us) .u-gauge .short-n b{color:var(--tm-ink);border:1.5px solid transparent;padding:0 5px;font-size:12px;white-space:nowrap;line-height:16px}
+:where(.us) .u-gauge .short-n.wide b{background:var(--tm-bg)} /* 不足の幅より字が長いときは、左の棒の上に出るので地を敷く */
 :where(.us) .u-effects .n{justify-content:flex-start;gap:3px;align-items:center}
 /* 編成：2行 */
 :where(.us) .u-lineup{flex-direction:column;gap:4px}
@@ -375,7 +374,7 @@
 :where(.us) .fb2{display:flex;flex-direction:column;gap:2px;flex:none;width:120px}:where(.us) .fb2 .u-btn{height:11px;min-height:0;flex:1;font-size:10px}
 :where(.us) .fb2{display:grid;grid-template-columns:auto auto;width:auto}:where(.us) .fb2 .u-btn{height:auto}:where(.us) .fb2 .u-btn:first-child{grid-column:1/-1}
 /* 因子周回の段は、本育成の段と同じ割り方にして、6枠の左右の端を6枚のサポカにそろえる（育成ウマ娘の札と進化の列の幅に、固有・共通と3つのボタンを収める） */
-.us .evc{display:flex;flex-direction:column;gap:3px;flex:none}
+.us .evc{display:flex;flex-direction:column;gap:3px;flex:none;--card-evo-line:var(--color-line)}
 .us .lr2 .fleft{container-type:inline-size;display:flex;gap:var(--lineup-gap);flex:var(--card-uma-ratio) 1 calc(var(--evo-w,65px) + var(--lineup-gap));min-width:0}
 .us .lr2 .fbtns{width:76px}.us .lr2 .fb2{flex:1;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}.us .lr2 .fb2 .u-btn{min-width:0;justify-content:center;padding:0 2px;white-space:nowrap}
 /* 本育成の行に「オススメサポ」のボタン（58px）があるぶん、因子周回の左の欄を広げて6枠をそろえる */
@@ -402,11 +401,15 @@
 :where(.us) #us-board .chead .u-phasehead.any b{flex:0 0 auto;overflow:visible}
 :where(.us) #us-board .chead .u-phasehead.any .kk{white-space:nowrap}
 
-:where(.us) .cs-s.s,:where(.us) .cs-s.fs{fill:var(--course-straight)}:where(.us) .cs-s.c,:where(.us) .cs-s.c.odd{fill:var(--course-c13)}:where(.us) .cs-s.c.even,:where(.us) .cs-s.c.fc.even{fill:var(--course-c24)}:where(.us) .cs-s.c.fc.odd{fill:var(--course-c13)}
+:where(.us) .cs-s.s,:where(.us) .cs-s.fs{fill:var(--course-band-straight)}:where(.us) .cs-s.c,:where(.us) .cs-s.c.odd{fill:var(--course-band-c13)}:where(.us) .cs-s.c.even,:where(.us) .cs-s.c.fc.even{fill:var(--course-band-c24)}:where(.us) .cs-s.c.fc.odd{fill:var(--course-band-c13)}
 :where(.us) .ms-on{fill:var(--course-straight)}:where(.us) .ms-on.odd{fill:var(--course-c13)}:where(.us) .ms-on.even{fill:var(--course-c24)}
 :where(.us) .lighting .cs-s.lit{fill:var(--course-lit)}
-:where(.us) .cs-ph.ph0{fill:var(--phase-0)}:where(.us) .cs-ph.ph1{fill:var(--phase-1)}:where(.us) .cs-ph.ph2{fill:var(--phase-2)}:where(.us) .cs-ph.ph3{fill:var(--phase-3)}
-:where(.us) .cs-pht{fill:var(--phase-ink);font-size:8.5px;font-weight:800}
+:where(.us) .cs-ph.ph0{fill:var(--phase-band-0)}:where(.us) .cs-ph.ph1{fill:var(--phase-band-1)}:where(.us) .cs-ph.ph2{fill:var(--phase-band-2)}:where(.us) .cs-ph.ph3{fill:var(--phase-band-3)}
+@supports (mask-image:linear-gradient(#000,#000)) or (-webkit-mask-image:linear-gradient(#000,#000)){
+:where(.us) .cs-ph{-webkit-mask-image:linear-gradient(#000,rgb(0 0 0/25%));mask-image:linear-gradient(#000,rgb(0 0 0/25%))}
+:where(.us) .cs-ph.ph0{fill:color-mix(in srgb,var(--phase-0) 34%,transparent)}:where(.us) .cs-ph.ph1{fill:color-mix(in srgb,var(--phase-1) 34%,transparent)}:where(.us) .cs-ph.ph2{fill:color-mix(in srgb,var(--phase-2) 34%,transparent)}:where(.us) .cs-ph.ph3{fill:color-mix(in srgb,var(--phase-3) 50%,transparent)}
+}
+:where(.us) .cs-pht{fill:var(--color-ink);font-size:8.5px;font-weight:800}
 :where(.us) #us-board .u-phasehead[data-phase="0"],:where(.us) #us-board .u-phasehead[data-phase="1"],:where(.us) #us-board .u-phasehead[data-phase="2"]{background:var(--ph);background-image:none;color:var(--phase-ink);border-color:var(--ph);border-right-width:0}
 :where(.us) #us-board .u-phasehead[data-phase="0"]{--ph:var(--phase-0)}:where(.us) #us-board .u-phasehead[data-phase="1"]{--ph:var(--phase-1)}:where(.us) #us-board .u-phasehead[data-phase="2"]{--ph:var(--phase-2)}
 :where(.us) #us-board .u-phasehead[data-phase="0"] .v,:where(.us) #us-board .u-phasehead[data-phase="1"] .v,:where(.us) #us-board .u-phasehead[data-phase="2"] .v{color:var(--phase-ink)}
@@ -487,8 +490,6 @@
 .us .u-gauge .gt{background:var(--tm-gate);color:var(--tm-gate-ink)}
 .us .u-gauge .gl.out{box-shadow:none;background:none;color:var(--tm-ink)}
 .us .u-ptbar .big b.short{color:var(--tm-num)}
-.us .u-gauge .short-n b{background:var(--tm-option-bg);color:var(--color-short);border-color:var(--color-short)}
-.dark .us .u-gauge .short-n b{color:var(--color-page);border-color:var(--color-page)}
 .us .u-effects .v{color:var(--tm-ink)}
 .us .u-effects .m{background:var(--tm-track)}
 .us .u-effects button[aria-pressed=true]{border-color:var(--tm-on)}
@@ -504,14 +505,9 @@
 #us-board .u-phasehead[data-phase] .v,#us-board .u-phasehead .v,#us-board .u-phasehead .v small,#us-board .u-phasehead .kk{color:inherit}
 #us-board .u-phasehead b{font-style:normal}
 
-/* ===== コースの字：濃い同じ色の字と、白いふち ===== */
-.us .cs-t,.us .cs-pht{paint-order:stroke;stroke:var(--course-rim);stroke-linejoin:round;stroke-width:2.8px;font-size:10.3px;font-weight:700}
-.us .cs-pht{stroke-width:2px;font-size:8.7px}
-.us{--course-rim:var(--tm-option-bg)}
-.us .b-s{fill:color-mix(in srgb,var(--course-straight) 38%,var(--tm-on-ink))}
-.us .b-c13{fill:color-mix(in srgb,var(--course-corner-odd) 40%,var(--tm-on-ink))}
-.us .b-c24{fill:color-mix(in srgb,var(--course-corner-even) 42%,var(--tm-on-ink))}
-.us .b-p3{fill:color-mix(in srgb,var(--phase-last) 48%,var(--tm-on-ink))}
+/* ===== コースの字：ほかの字と同じ色。ふちは付けない ===== */
+.us .cs-t,.us .cs-pht{font-size:10.3px;font-weight:700}
+.us .cs-pht{font-size:8.7px}
 
 /* ===== 小見出しと行 ===== */
 .us .u-subhead{border-bottom:1px solid var(--color-ink)}
@@ -971,7 +967,7 @@
 .us .u-row.fly{z-index:6;background:var(--color-surface);box-shadow:0 0 0 1px var(--zone-factor-line)}
 /* コース位置・常時 */
 .us .gsign{flex:none;width:18px;height:13.5px;fill:none;stroke-width:4.5}
-.us .g-c{stroke:var(--course-c13)}.us .g-s{stroke:var(--course-straight);stroke-width:6}.us .g-u{stroke:var(--course-up);stroke-width:3.5}.us .g-d{stroke:var(--course-down);stroke-width:3.5}.us .g-a{stroke:var(--color-ink);stroke-width:2}
+.us .g-c{stroke:var(--color-subink)}.us .g-s{stroke:var(--color-subink);stroke-width:6}.us .g-u{stroke:var(--course-up);stroke-width:3.5}.us .g-d{stroke:var(--course-down);stroke-width:3.5}.us .g-a{stroke:var(--color-ink);stroke-width:2}
 .us #us-board.dense .chead:not(.fhead) .efc{gap:3px}.us #us-board.dense .efc em{display:none}
 .us #us-board .fhead .u-phasehead{border-color:var(--zl)}
 .us #us-board .chead .u-phasehead.any b{flex:0 1 auto;overflow:hidden}
@@ -989,7 +985,7 @@
 #us-ring path{fill:none;stroke:var(--zone-factor-line);stroke-width:2}
 
 /* ===== 見出しと縦の線（PC版だけ） ===== 1つのまとまりに色は1つ（--hl）。縦の線は、どの列も見出しの上から最後の行まで、同じ太さ・同じ位置に引く。
-   入手元＝上のカードの種類の色／段階＝段階の色／因子周回＝紫／ほかの分け方＝字と同じ色 */
+   入手元＝上のカードの種類の色／段階＝段階の色（見出しの下線だけ）／因子周回＝紫／ほかの分け方＝字と同じ色（見出しの下線だけ）。縦の線は入手元と因子周回だけ */
 .pc:not(.sp) .us .gp{--hl:var(--color-ink);position:relative}
 .pc:not(.sp) .us .gp.by{--hl:var(--tl)}
 .pc:not(.sp) .us .gp.gz-f{--hl:var(--zl)}
@@ -1000,14 +996,10 @@
 .pc:not(.sp) .us #us-board .u-phasehead{border-color:transparent;background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-origin:border-box;background-clip:border-box;background-position:0 100%;background-size:100% 2px}
 /* 入手元のカードの列は、地は上のカードと同じ白、色は縦の線だけ。見出しの下は、カードの枠と同じ細い線 */
 .pc:not(.sp) .us #us-board .gp.by .u-phasehead{background-image:linear-gradient(var(--color-line),var(--color-line));background-size:100% 1px}
-.pc:not(.sp) .us .gp:before,.pc:not(.sp) .us .rc+.rc:before,.pc:not(.sp) .us #us-board .zn.z-f:before{content:"";position:absolute;left:-4px;top:0;bottom:0;width:3px;background:var(--hl)}
-.pc:not(.sp) .us .gp:before{bottom:var(--tail)}
+.pc:not(.sp) .us .gp.by:before,.pc:not(.sp) .us .gp.gz-f:before,.pc:not(.sp) .us .rc+.rc:before,.pc:not(.sp) .us #us-board .zn.z-f:before{content:"";position:absolute;left:-4px;top:0;bottom:0;width:3px;background:var(--hl)}
+.pc:not(.sp) .us .gp.by:before,.pc:not(.sp) .us .gp.gz-f:before{bottom:var(--tail)}
 .pc:not(.sp) .us .rc{position:relative;align-self:flex-start}
 .pc:not(.sp) .us #us-board .zn.z-f:before{background:var(--zl)}
-/* 直線の印は、淡くした帯でなく元の濃さ */
-.pc:not(.sp) .us .g-s{stroke:var(--course-straight-mark)}
-/* コースの字は、茶みの無い濃い緑 */
-.pc:not(.sp) .us :is(.b-s,.b-c13,.b-c24){fill:var(--course-name-ink)}
 
 /* ===== 上の段の育成ウマ娘のカード（PC版だけ） ===== 名前の帯の右の端を斜めに切り、線を2本添える。名前の左に蹄鉄。右の余白 44px は、右上の赤い印に線が当たらない幅 */
 .pc:not(.sp) .us .u-lineup .u-card.k0:not(.e){container-type:inline-size}

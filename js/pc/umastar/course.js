@@ -45,7 +45,7 @@
 				if (q - p <= b * 0.004) continue;
 				const l = x(p), w = x(q) - l;
 				o += `<rect class="cs-ph ph${k}" x="${f1(l)}" y="0" width="${f1(w)}" height="9"/>`;
-				if (k === 3 && w >= 32) o += `<text class="cs-pht b-p3" x="${f1(l + w / 2)}" y="7.5" text-anchor="middle">最終盤</text>`;
+				if (k === 3 && w >= 32) o += `<text class="cs-pht" x="${f1(l + w / 2)}" y="7.5" text-anchor="middle">最終盤</text>`;
 			}
 		}
 		o += '<g transform="translate(0,5)">';
@@ -56,7 +56,6 @@
 		}
 		if (c.heights && c.slopes) {
 			const pts = [...new Set([a, b, ...c.slopes.flatMap((s) => [s[0], s[1]]).filter((m) => m > a && m < b)])].sort((p, q) => p - q), Y = (m) => 19 - elev(c, m) / C.steps * 15;
-			o += `<path class="cs-gnd" d="M0 21 ${pts.map((m) => `L${f1(x(m))} ${f1(Y(m))}`).join(' ')} L${W} 21Z"/>`;
 			for (let k = 0; k < pts.length - 1; k++) {
 				const p = pts[k], q = pts[k + 1], mid = (p + q) / 2, sl = c.slopes.find((s) => s[0] <= mid && mid < s[1]), t = sl ? (sl[2] > 0 ? 'u' : 'd') : 'f';
 				o += `<line class="cs-l ${t}" data-k="${t}" x1="${f1(x(p))}" y1="${f1(Y(p))}" x2="${f1(x(q))}" y2="${f1(Y(q))}"/>`;
@@ -71,7 +70,7 @@
 			o += `<rect class="cs-s ${t}${s === fc ? ' fc' : s === fs ? ' fs' : ''}${odd}" data-k="${key}" x="${f1(l)}" y="22" width="${f1(Math.max(0, w - 1))}" height="18"/>`;
 			const names = t === 'c' ? (s === fc ? ['最終コーナー', '最終', n > 0 ? `${n}角` : '角'] : [n > 0 ? `コーナー${n}` : 'コーナー', n > 0 ? `${n}角` : '角']) : t === 's' ? (s === fs ? ['最終直線', '最終'] : isBack(c, s) ? ['向正面', '向'] : ['直線', '直']) : ['助走', ''];
 			const lab = names.find((v) => v && v.length * 10.3 + 5.8 <= w);
-			if (lab) o += `<text data-g="${t}" data-nm="${names.indexOf(lab)}" data-alt="${names[1]}" class="cs-t b-${t === 'c' ? (n % 2 ? 'c13' : 'c24') : 's'}" x="${f1((l + r) / 2)}" y="35" text-anchor="middle">${lab}</text>`;
+			if (lab) o += `<text data-g="${t}" data-nm="${names.indexOf(lab)}" data-alt="${names[1]}" class="cs-t" x="${f1((l + r) / 2)}" y="35" text-anchor="middle">${lab}</text>`;
 		});
 		return o + '</g></svg>';
 	};
