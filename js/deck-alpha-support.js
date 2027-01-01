@@ -5,17 +5,18 @@
  *   - SSR・SR で、グループでなく、連続イベントを確かめてあるカード。同じキャラクターは1枚、友人は1枚まで。
  *   - ヒント・連続イベント・キャラクター共通のイベントで得られるスキルを数える。選択肢のあるイベントは、そのうち1つの選択肢だけ（結果が分かれるものは成功側）。
  *   - 金スキルを得たら、その前段の白スキルも得られるものとして数える。
- * ■ データ（5つの JSON）は、初めて使うときに読む。
+ * ■ 数えるスキルは、効率が基準以上のもの（表の行とは別）。親が持つもの・読んでいないものは数えない。
+ * ■ データ（JSON）は、初めて使うときに読む。
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-01a';
+	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-01n';
 	const E = window.UmaSupportEngine;
-	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'uma-skill-deck-skills.json', 'data/extended-skills.json', 'data/skill-effect-levels.json', 'data/skill-descriptions.json'];
+	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'data/skill-descriptions.json'];
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
 
 	/** 読んだ JSON から、候補のカードごとの「得られるスキル」をまとめる */
-	function build([cards, cardEvents, charaEvents, skillPt, stepUp, master, extended, levels, descs]) {
+	function build([cards, cardEvents, charaEvents, skillPt, stepUp, descs]) {
 		const eventRow = new Map(cardEvents.entries.map((r) => [r.cardId, r]));
 		const charaRow = new Map(charaEvents.entries.map((r) => [r.charaName, r]));
 		const gold = new Set(skillPt.entries.filter((e) => e.rarity === 'gold').map((e) => e.skillId));
@@ -29,14 +30,10 @@
 			hint: expand(c.dataStatus && c.dataStatus.hint === 'done' ? (c.hintSkills || []).map((s) => s.skillId).filter(Boolean) : []),
 			events: events(eventRow.get(c.id), 'chain', 'card').concat(events(charaRow.get(c.charaName), 'events', 'chara')),
 		})).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-		// 属性の除外（UmaStar のオススメサポと同じ: 効果タイプが全部、除外する値のときだけ外す。掛かり時間はデバフと一緒。低効果は効果の段階で見る）
-		const effects = new Map(master.skills.concat(extended.entries).map((s) => [s.id, (s.tags && s.tags.effect) || []]));
-		const rank = new Map(levels.stages.map((s) => [s.key, s.rank]));
-		const low = new Set(levels.entries.filter((e) => rank.has(e.maxStage) && rank.get(e.maxStage) <= levels.lowEffectMax.rank).map((e) => e.skillId));
 		const desc = new Map(descs.entries.map((e) => [e.skillId, e.text]));
 		const order = new Map(cards.entries.map((c, i) => [c.id, i]));   // 実装の順（大きいほど新しい）。サポカを選ぶ一覧の並べ替えに使う
 		list.forEach((c) => { c.at = order.get(c.id); });
-		return { list, byId: new Map(list.map((c) => [c.id, c])), effects, low, desc };
+		return { list, byId: new Map(list.map((c) => [c.id, c])), desc };
 	}
 	let loading = null, data = null;
 	/** データを読む。失敗したら、次に呼んだときに読み直す */
@@ -47,14 +44,42 @@
 
 	const RANK_DEADLINE_MS = 5000; // 2位以下は条件が厳しく、遅い端末では 1.5 秒で終わらないことがある
 
-	/** 属性の除外（chips: 'low'・'debuff'・'vision'・'stamina' の配列）に当たるか */
-	function excludes(id, chips) {
-		if (!data || !chips.length) return false;
-		if (chips.includes('low') && data.low.has(id)) return true;
-		const vals = new Set(chips.filter((c) => c !== 'low'));
-		if (vals.has('debuff')) vals.add('temptation_time');
-		const have = data.effects.get(id) || [];
-		return have.length > 0 && have.every((v) => vals.has(v));
+	/* ---------- 数えるスキル（効率の基準） ---------- */
+	const FLOORS = { 5.6: 5.6, '5.0': 5, 4.4: 4.4, '4.0': 4, 3.5: 3.5, all: 0 };
+	const ORDER = ['5.6', '5.0', '4.4', '4.0', '3.5', 'all'];
+	const floorKey = (v) => (ORDER.includes(v) ? v : '4.4');
+	/** 効率が基準以上のスキルの id（一覧の順） */
+	const floorIds = (K, key) => Object.keys(K.EFF).filter((id) => K.EFF[id] >= FLOORS[floorKey(key)]).sort((a, b) => K.skill(a).order - K.skill(b).order);
+	const floorOptions = (K) => ORDER.map((k) => ({ v: k, label: (k === 'all' ? 'すべて' : k + '以上') + '（' + floorIds(K, k).length + '種）' }));
+	/** 親と祖のうち、数に入れる人（紐づけた祖は紐づけた先の親） */
+	const peopleOf = (M, p) => [p].concat((p.gp || []).map((g) => (g && g.link != null ? M.byId.get(g.link) || null : g))).slice(0, M.gpOn ? 3 : 1);
+	/**
+	 * 数える対象。parents は選んだ親、table は技能試験の表の行の id（Set）、own は本育成で得るので数えない id（Set か null）。
+	 * 返り値: all（対象の id）・miss（親が持たず、読んである id）・unread（親のだれかが読んでいないので数えない数）
+	 */
+	function targets({ K, M, floor, parents, table, own }) {
+		const all = floorIds(K, floor).filter((id) => !(own && own.has(id)));
+		const people = parents.flatMap((p) => peopleOf(M, p)).filter(Boolean);
+		// 読んだ印の無い人は、表の行だけを読んだものとする
+		const read = (m, id) => (m.read && typeof m.read.ids === 'string' ? K.wasRead(m, id) === true : table.has(id));
+		const lack = all.filter((id) => !parents.some((p) => M.famHas(p, id)));
+		const miss = lack.filter((id) => people.every((m) => read(m, id)));
+		return { all, miss, unread: lack.length - miss.length };
+	}
+	const listOf = (settings, k) => (Array.isArray(settings[k]) ? settings[k].filter((x) => typeof x === 'string') : []);
+	const countOf = (settings) => (settings.supN >= 1 && settings.supN <= 6 ? settings.supN : 6);
+	/** 種類の指定。枚数より多くは求めない（友人は1枚まで） */
+	const typesOf = (settings) => {
+		const src = settings.supTy || {}, out = {};
+		for (let t = 1; t <= 6; t++) { const n = Math.min(Math.floor(src[t]) || 0, t === 6 ? 1 : countOf(settings)); if (n > 0) out[t] = n; }
+		return out;
+	};
+	/** 今の設定の条件を、solve に渡す形にする。own は本育成で得るので数えないスキル */
+	function request({ K, M, settings, parents, table, own }) {
+		const t = targets({ K, M, floor: settings.supMin, parents, table, own }), off = new Set(listOf(settings, 'supOff'));
+		const req = { miss: t.miss.filter((id) => !off.has(id)), all: t.all, count: countOf(settings), excluded: listOf(settings, 'supEx'), typeMin: typesOf(settings),
+			fixed: listOf(settings, 'supFix'), pins: listOf(settings, 'supPin') };
+		return { req, unread: t.unread };
 	}
 
 	/** 選んだ選択肢 o で、そのカードから得られるスキル。未所持スキルに関わらないイベントは、一覧のスキルを最も多く得る選択肢とみなす */
@@ -110,21 +135,24 @@
 		const r = await E.outsideRunAsync(E.outsideEngine(groups, W, count, cons), lower ? RANK_DEADLINE_MS : E.OUTSIDE_DEADLINE_MS, E.OUTSIDE_SLICE_MS);
 		// 指定もピンも無ければ、選ぶカードが無くても「0枚の組」（未所持スキルが無い・全部除外）
 		if (!r.best && (lower || req.length || Object.keys(typeMin || {}).length)) return null;
+		return finish(r, held);
 
-		const left = new Set(miss), cards = [];
-		const take = (x) => { const has = new Set(x.skills), add = miss.filter((id) => left.has(id) && has.has(id)); add.forEach((id) => left.delete(id)); x.add = add; return x; };
-		held.forEach(take);
-		const rem = (r.best ? r.best.picks : []).map((x) => ({ card: byId.get(x.card), skills: skillsOf(byId.get(x.card), x.ref, want) })).sort((a, b) => (a.card.id < b.card.id ? -1 : 1));
-		const gain = (x) => x.skills.reduce((n, id) => n + (left.has(id) ? weight(id) : 0), 0);
-		while (rem.length) {
-			// 1枚決めるごとに並べ直す（同じ数なら前の並びのまま＝未所持スキルをもともと多く持つカードが先）
-			rem.sort((a, b) => gain(b) - gain(a));
-			const x = rem.shift();
-			cards.push(take({ ...info(x.card), skills: x.skills }));
+		function finish(r, held) {
+			const left = new Set(miss), cards = [];
+			const take = (x) => { const has = new Set(x.skills), add = miss.filter((id) => left.has(id) && has.has(id)); add.forEach((id) => left.delete(id)); x.add = add; return x; };
+			held.forEach(take);
+			const rem = (r.best ? r.best.picks : []).map((x) => ({ card: byId.get(x.card), skills: skillsOf(byId.get(x.card), x.ref, want) })).sort((a, b) => (a.card.id < b.card.id ? -1 : 1));
+			const gain = (x) => x.skills.reduce((n, id) => n + (left.has(id) ? weight(id) : 0), 0);
+			while (rem.length) {
+				// 1枚決めるごとに並べ直す（同じ数なら前の並びのまま＝未所持スキルをもともと多く持つカードが先）
+				rem.sort((a, b) => gain(b) - gain(a));
+				const x = rem.shift();
+				cards.push(take({ ...info(x.card), skills: x.skills }));
+			}
+			const can = new Set(); list.forEach((c) => { c.hint.forEach((id) => can.add(id)); c.events.forEach((ev) => ev.alts.forEach((al) => al.forEach((id) => can.add(id)))); });
+			return { fixed: held, cards, got: miss.length - left.size, rest: miss.filter((id) => left.has(id) && can.has(id)), never: miss.filter((id) => !can.has(id)), partial: r.partial };
 		}
-		const can = new Set(); list.forEach((c) => { c.hint.forEach((id) => can.add(id)); c.events.forEach((ev) => ev.alts.forEach((al) => al.forEach((id) => can.add(id)))); });
-		return { fixed: held, cards, got: miss.length - left.size, rest: miss.filter((id) => left.has(id) && can.has(id)), never: miss.filter((id) => !can.has(id)), partial: r.partial };
 	}
 
-	window.DeckAlphaSupport = { version: DECK_ALPHA_SUPPORT_JS_VERSION, load, solve, excludes, desc: (id) => (data && data.desc.get(id)) || '', list: () => (data ? data.list : []), card: (id) => (data && data.byId.get(id)) || null, candidates: () => (data ? data.list.map((c) => c.id) : []) };
+	window.DeckAlphaSupport = { version: DECK_ALPHA_SUPPORT_JS_VERSION, load, solve, targets, request, floorKey, floorOptions, countOf, typesOf, desc: (id) => (data && data.desc.get(id)) || '', list: () => (data ? data.list : []), card: (id) => (data && data.byId.get(id)) || null, candidates: () => (data ? data.list.map((c) => c.id) : []) };
 })();

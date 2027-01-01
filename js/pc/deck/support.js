@@ -1,5 +1,5 @@
 /* js/pc/deck/support.js — オススメサポ（技能試験の表だけ）。左の欄が条件、右が順位表とサポカ。
- * 計算は window.DeckAlphaSupport、条件の持ち方（設定の supEx・supN・supBy・supAt・supTy・supFix・supPin・supOff・sup）は今の画面と同じ。
+ * 計算は window.DeckAlphaSupport、条件の持ち方（設定の supMin・supEx・supN・supBy・supTy・supFix・supPin・supOff・sup）は今の画面と同じ。
  * 「対象から外す」は、「再計算」を押すまで組に反映しない（今の画面と同じ）。
  */
 (function () {
@@ -8,7 +8,6 @@
 	const D = UmaPc.deck = UmaPc.deck || {};
 	const ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
 	const TYPES = ['', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
-	const ATTRS = [['low', '低効果'], ['debuff', 'デバフ'], ['vision', '視野'], ['stamina', '持久力回復']];
 	const RANKS = 5;
 	/* 順位表は出さない（おいもさんの決定）。計算と表の部品は残す。出すときはここを true にする */
 	const SHOW_RANK = false;
@@ -18,8 +17,8 @@
 		let data = null, key = '', run = 0, newPin = null, box = null;
 
 		const list = (k) => (Array.isArray(T.c.settings[k]) ? T.c.settings[k].filter((v) => typeof v === 'string') : []);
-		const count = () => (T.c.settings.supN >= 1 && T.c.settings.supN <= 6 ? T.c.settings.supN : 6);
-		const types = () => { const src = T.c.settings.supTy || {}, out = {}; for (let t = 1; t <= 6; t++) { const n = Math.min(Math.floor(src[t]) || 0, t === 6 ? 1 : count()); if (n > 0) out[t] = n; } return out; };
+		const count = () => api().countOf(T.c.settings);
+		const types = () => api().typesOf(T.c.settings);
 		const set = (k, v) => { T.c.settings[k] = v; T.saveSettings(); };
 		const toggle = (k, id) => set(k, list(k).includes(id) ? list(k).filter((x) => x !== id) : list(k).concat(id));
 		const byEff = () => T.c.settings.supBy === 'eff';
@@ -35,18 +34,18 @@
 		const rankSide = (first) => ({ ranks: first ? [first] : [], sel: 0, done: !first || !first.cards.length, busy: false });
 		async function solve() {
 			await api().load();
-			const c = T.c, rows = C().covRows(c), cov = new Set(C().covered(c, rows).map((s) => s.id)), at = list('supAt'), off = new Set(list('supOff'));
-			const miss = rows.filter((s) => !cov.has(s.id) && !off.has(s.id) && !api().excludes(s.id, at)).map((s) => s.id);
-			const req = { miss, all: rows.map((s) => s.id), count: count(), excluded: list('supEx'), typeMin: types(), fixed: list('supFix'), pins: list('supPin') };
+			const c = T.c;
+			const { req, unread } = api().request({ K: T.K, M: c.M, settings: c.settings, parents: C().selected(c), table: new Set(Object.keys(C().curSet(c).skills)), own: C().ownX(c) });
 			if (SHOW_RANK) req.rankEff = T.K.EFF;
 			const kind = await api().solve(req);
 			const eff = await api().solve(Object.assign({}, req, { eff: T.K.EFF }));
-			return { miss, req, kind: rankSide(kind), eff: rankSide(eff) };
+			return { miss: req.miss, all: req.all, unread, req, kind: rankSide(kind), eff: rankSide(eff) };
 		}
 		/** 条件が変わったかを見る鍵（対象から外すは含めない） */
 		function keyNow() {
-			const c = T.c, rows = C().covRows(c), cov = C().covered(c, rows);
-			return JSON.stringify([rows.map((s) => s.id), cov.map((s) => s.id), count(), list('supEx'), list('supAt'), types(), list('supFix'), list('supPin')]);
+			const c = T.c, x = C().ownX(c);
+			return JSON.stringify([api().floorKey(c.settings.supMin), x && [...x], Object.keys(C().curSet(c).skills),
+				C().selected(c).map((p) => p.id), c.M.gpOn, count(), list('supEx'), types(), list('supFix'), list('supPin')]);
 		}
 		const sameAs = (on, now) => !!on && on.cards.slice().sort().join() + '/' + on.skills.slice().sort().join() === now.cards.slice().sort().join() + '/' + now.skills.slice().sort().join();
 		const picked = (r) => (r ? r.fixed.concat(r.cards) : []);
@@ -69,9 +68,9 @@
 
 		function html() {
 			const c = T.c, n = count(), by = byEff() ? 'eff' : 'kind', side = data[by], r = side.ranks[side.sel] || null;
-			const exCards = list('supEx').filter(api().card), offs = list('supOff'), at = list('supAt'), ty = types(), total = Object.values(ty).reduce((a, b) => a + b, 0);
+			const exCards = list('supEx').filter(api().card), offs = list('supOff'), ty = types(), total = Object.values(ty).reduce((a, b) => a + b, 0);
 			const on = C().supOn(c), same = sameAs(on, nowSet(r));
-			const chk = (v, label) => '<button type="button" class="u-check" role="checkbox" data-s="attr" data-v="' + v + '" aria-checked="' + at.includes(v) + '"><i>' + UmaPc.icon('check') + '</i>' + label + '</button>';
+			const floor = api().floorKey(c.settings.supMin);
 			const step = (t) => '<div class="row"><span>' + TYPES[t] + '</span><span class="sp"></span><button type="button" class="u-btn s" data-s="ty" data-v="' + t + '" data-d="-1" aria-label="' + TYPES[t] + 'を減らす"' + (ty[t] ? '' : ' disabled') + '>−</button><b>' + (ty[t] || 0) + '</b><button type="button" class="u-btn s" data-s="ty" data-v="' + t + '" data-d="1" aria-label="' + TYPES[t] + 'を増やす"' + (total >= n || (t === 6 && ty[t]) ? ' disabled' : '') + '>＋</button></div>';
 			const row = (card, held) => '<div class="d-supc">' + icon(card) + '<button type="button" class="d-supn" data-s="card" data-v="' + esc(card.id) + '"><small>［' + esc(card.title) + '］</small><b>' + esc(card.chara) + '</b></button><b class="d-supg">' + (byEff() ? '＋' + effSum(card.add) + ' <small>' + card.add.length + '種</small>' : '＋' + card.add.length + '種 <small>' + effSum(card.add) + '</small>') + '</b><button type="button" class="u-btn s" data-s="' + (held ? 'unfix' : 'ex') + '" data-v="' + esc(card.id) + '">' + (held ? '指定を外す' : '除外') + '</button><div class="d-sups">' + sks(card.add) + '</div></div>';
 			let slots = '';
@@ -83,8 +82,10 @@
 				: '<div class="d-tiles" role="group" aria-label="選び方">' + tile('kind', '種類数で選んだ組') + tile('eff', '効率で選んだ組') + '</div>';
 			const left = '<div class="d-supset u-paper">' + sortBtns +
 				'<label class="row"><b>枚数</b><select class="u-input" data-s="n">' + [1, 2, 3, 4, 5, 6].map((v) => '<option value="' + v + '"' + (v === n ? ' selected' : '') + '>' + v + '枚</option>').join('') + '</select></label>' +
-				'<div><b>除外</b>' + ATTRS.map((a) => chk(a[0], a[1])).join('') + '</div><div><b>種類</b> <small class="sub">最低の枚数</small>' + [1, 2, 3, 4, 5, 6].map(step).join('') + '</div>' +
-				'<div class="row"><button type="button" class="u-btn s" data-s="pick">サポカを選ぶ</button><button type="button" class="u-btn s" data-s="find">スキルを探してピン止め</button></div>' +
+				'<label class="row"><b>効率</b><select class="u-input d-min" data-s="min">' + api().floorOptions(T.K).map((o) => '<option value="' + o.v + '"' + (o.v === floor ? ' selected' : '') + '>' + o.label + '</option>').join('') + '</select></label>' +
+				(data.unread ? '<div class="sub">未読の' + data.unread + '種は数えません</div>' : '') +
+				'<div><b>種類</b> <small class="sub">最低の枚数</small>' + [1, 2, 3, 4, 5, 6].map(step).join('') + '</div>' +
+				'<div class="row">' + (n < 6 ? '<button type="button" class="u-btn s" data-s="pick">サポカを選ぶ</button>' : '') + '<button type="button" class="u-btn s" data-s="find">スキルを探してピン止め</button></div>' +
 				(list('supPin').length ? '<div>' + list('supPin').map((id) => '<button type="button" class="u-btn s" data-s="unpin" data-v="' + esc(id) + '" aria-label="' + esc(T.K.skill(id).name) + 'のピン止めを外す">' + UmaPc.icon('pin') + esc(T.K.skill(id).name) + ' ×</button>').join('') + '</div>' : '') +
 				(exCards.length + offs.length ? '<button type="button" class="u-btn s" data-s="exlist">除外中 ' + (exCards.length + offs.length) + '</button>' : '') +
 				'<div class="row">' + (picked(r).length && !same ? '<button type="button" class="u-btn p" data-s="apply">この編成にする</button>' : '') + (on ? '<button type="button" class="u-btn" data-s="unapply">編成を空にする</button>' : '') + '<button type="button" class="u-btn" data-s="recalc">再計算</button></div>' +
@@ -119,6 +120,7 @@
 		}
 
 		async function compute(force) {
+			await api().load();
 			const k = keyNow();
 			if (!force && data && k === key) { paint(); return; }
 			const mine = ++run;
@@ -160,7 +162,7 @@
 		}
 		function cardWin(cid) {
 			const c = api().list().find((x) => x.id === cid);
-			const want = new Set(C().covRows(T.c).map((s) => s.id)), miss = new Set(data ? data.miss : []);
+			const want = new Set(data ? data.all : []), miss = new Set(data ? data.miss : []);
 			const names = (ids) => sorted(ids).map((s) => (miss.has(s.id) ? '<b>' + esc(s.name) + '</b>' : '<span class="' + (want.has(s.id) ? '' : 'sub') + '">' + esc(s.name) + '</span>')).join('、') || 'なし';
 			const ev = [...new Set(c.events.flatMap((e) => e.alts.flat()))];
 			sub(cardName(c), () => '<dl><dt>練習のヒント</dt><dd>' + names(c.hint) + '</dd><dt>イベント</dt><dd>' + names(ev) + '</dd></dl><p class="sub">太字は未所持スキル。イベントは、選択肢で変わるものも全部出しています。</p>');
@@ -196,7 +198,6 @@
 			const v = b.dataset.v, s = b.dataset.s, side = data && data[byEff() ? 'eff' : 'kind'];
 			const apply = (x) => { set('sup', x); T.view = 'table'; T.render(); };
 			if (s === 'by') { set('supBy', v); paint(); }
-			else if (s === 'attr') { toggle('supAt', v); compute(false); }
 			else if (s === 'ty') { const next = types(); next[v] = (next[v] || 0) + Number(b.dataset.d); if (next[v] <= 0) delete next[v]; set('supTy', next); compute(false); }
 			else if (s === 'ex') { toggle('supEx', v); compute(false); }
 			else if (s === 'unfix') { toggle('supFix', v); compute(false); }
@@ -212,7 +213,10 @@
 			else if (s === 'exlist') exList();
 			else if (s === 'help') help();
 		}
-		function onChange(e) { if (e.target.dataset.s === 'n') { set('supN', Number(e.target.value)); compute(false); } }
+		function onChange(e) {
+			if (e.target.dataset.s === 'n') { set('supN', Number(e.target.value)); compute(false); }
+			else if (e.target.dataset.s === 'min') { T.c.settings.supMin = e.target.value; T.saveSettings(); compute(false); }
+		}
 
 		return {
 			draw(at) {
