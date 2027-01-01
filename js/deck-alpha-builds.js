@@ -5,10 +5,9 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01q';
+	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-01r';
 	const K = () => window.DeckAlpha;
 	const S = () => window.DeckAlphaSupport;
-	const STAR_KEY = 'umaSkillDeck:userData';
 	const coreScripts = ((document.querySelector('script[data-core]') || { dataset: {} }).dataset.core || '').split(/\s+/).filter(Boolean);
 
 	/* ================ 計算 ================ */
@@ -109,22 +108,6 @@
 		return ids.length ? { cards: ids, skills: factor(ids, rows, have).skills } : null;
 	}
 
-	/** UmaStar で保存してある編成（本育成編成なしと、中身が空のものは出さない） */
-	function starSets() {
-		let raw = null;
-		try { raw = JSON.parse(localStorage.getItem(STAR_KEY) || 'null'); } catch (e) { return []; }
-		if (!raw || !Array.isArray(raw.templates) || !Array.isArray(raw.rosters)) return [];
-		const byId = new Map(raw.rosters.filter(Boolean).map((r) => [r.rosterId, r]));
-		return raw.templates.map((t) => {
-			const r = t && t.baseRosterId && byId.get(t.baseRosterId);
-			if (!r || r.noPlan === true) return null;
-			const o = K().cleanBuilds({ exam: {
-				uma: r.umaId, cards: (r.cardIds || []).filter(Boolean), eventChoices: r.eventChoices, resultPicks: r.resultPicks, acquirePicks: r.acquirePicks, acquireSeen: r.acquireSeen, offSkillIds: r.offSkillIds, from: String(t.name || r.name || ''),
-			} }).exam;
-			return o ? { name: String(t.name || r.name || ''), own: o } : null;
-		}).filter(Boolean);
-	}
-
 	/* ================ 欄と小窓 ================ */
 	const ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
 	const esc = (s) => K().esc(s);
@@ -166,7 +149,7 @@
 		const facN = edit && fac.some(Boolean) ? factor(fac, want.filter((id) => !(res && res.x.has(id))), h.have()) : null;
 		const got = facN ? facN.list.reduce((n, x) => n + (x ? x.n : 0), 0) : 0;
 		const sub = !edit ? '' : isEmpty(o) ? '未設定' : res ? (res.failed ? '読み込めませんでした' : cnt.total + '種を外す') : '読み込み中…';
-		const tools = edit ? '<span class="mkx"><button type="button" class="mkt" data-mk="copy">UmaStar から写す</button>' + (res && res.pend ? '<button type="button" class="mkn" data-mk="pending">未選択 ' + res.pend + '件</button>' : '') + '</span>' : '';
+		const tools = edit ? '<span class="mkx">' + (res && res.pend ? '<button type="button" class="mkn" data-mk="pending">未選択 ' + res.pend + '件</button>' : '') + '</span>' : '';
 		return '<div class="mk2' + (edit ? '' : ' view') + '"><div class="mkr own">' + head('own', '本育成', sub, tools) + umaHtml(o.uma, cnt.uma ? cnt.uma : 0, edit) +
 			o.cards.map((id, i) => cardHtml('own', list(id), i, cnt.each[i] ? cnt.each[i] + '種' : '', edit)).join('') +
 			'</div><div class="mkr fac">' + head('fac', '因子周回', got ? '＋' + got + '種' : '') + (edit ? '<button type="button" class="mkrec" data-mk="rec">オススメサポ</button>' : '<span class="mkrec e"></span>') +
@@ -316,18 +299,10 @@
 		};
 		h.popup.open('未選択のイベント', body, (box) => bindEvents(h, box));
 	}
-	function copyWin(h) {
-		const sets = starSets();
-		h.popup.open('UmaStar の編成を写す', () => (sets.length ? '<div class="mkpick">' + sets.map((s, i) => '<button type="button" class="mkp" data-f="' + i + '"><span><small>UmaStar の「' + esc(s.name) + '」</small><b>' + esc(s.own.uma ? K().charaName(s.own.uma) : '育成ウマ娘なし') + '</b></span><em>' + s.own.cards.filter(Boolean).length + '枚</em></button>').join('') + '</div>' : '<p class="mksee">UmaStar の編成がありません</p>'), (box) => {
-			box.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => { h.popup.close(); h.setExam(sets[+b.dataset.f].own); }; });
-		});
-	}
-
 	/** 欄の中を押したとき。b は data-mk の付いた部品 */
 	async function click(h, b) {
 		const what = b.dataset.mk;
 		if (what === 'rec') { h.rec(); return; }
-		if (what === 'copy') { copyWin(h); return; }
 		if (what === 'pending') { pendingWin(h); return; }
 		try { await S().load(); } catch (e) { h.toast('データを読み込めませんでした'); return; }
 		if (what === 'uma') { umaWin(h); return; }
@@ -336,5 +311,5 @@
 		if (id) slotWin(h, z, i); else if (!h.view) pickCard(h, z, i);
 	}
 
-	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, starSets, isEmpty, html, dots, click, pickOrdered, pickSortBar };
+	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, isEmpty, html, dots, click, pickOrdered, pickSortBar };
 })();
