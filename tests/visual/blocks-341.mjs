@@ -5,6 +5,7 @@
 //  (4) 端の場合: 片方だけ・未所持スキルなし・全部除外・データを読めない・計算の途中で閉じる・UmaStar 用の表
 //  (5) 前からのデータと、前からの形のバックアップがそのまま読める
 // T430（2026-12-30）で、操作を UmaStar のオススメサポとそろえた検査を足した。
+// T570（2027-01-01）: 除外の4つ（属性）を消して効率の段を足した。
 // run-smoke.mjs の末尾から register341() で呼ばれる（`npm run test:visual -- --only=T341`）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -165,17 +166,21 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		assert(num((await view()).sub)[1] === m0 - 1 && !(await shown()).sk.includes(out) && (await view()).exb === '除外中 1', T + '再計算: 外したスキルを数えない', await view());
 		await page.click('#sheet [data-ex]'); await page.waitForSelector('#sheet [data-all]'); await fits('除外中'); await again(() => page.click('#sheet [data-all]'));
 		assert(num((await view()).sub)[1] === m0, T + 'すべて戻す', await view());
-		// 属性の除外
-		assert((await page.innerText('#sheet [data-at]')).includes('除外：なし'), T + '属性の除外は、最初はどれも外さない', null);
-		await page.click('#sheet [data-at]'); await page.check('#sheet [data-a="debuff"]'); await fits('除外'); await again(() => page.click('#sheet [data-back]'));
-		const d = await page.evaluate(() => [...document.querySelectorAll('#sheet .supk')].filter((x) => DeckAlphaSupport.excludes(x.dataset.sk, ['debuff'])).length);
-		assert(d === 0 && num((await view()).sub)[1] < m0, T + 'デバフを外すと、組と残りに出ず、数からも引く', { d, v: await view() });
+		// 効率の段
+		const floors = await page.$$eval('#supMin option', (os) => os.map((o) => o.value));
+		assert(floors.join() === '5.6,5.0,4.4,4.0,3.5,all' && (await page.inputValue('#supMin')) === '4.4' && (await page.$('#sheet [data-at]')) === null, T + '効率は6段で既定は4.4。属性の除外は無い', floors);
+		const miss44 = num((await view()).sub)[1];
+		await again(() => page.selectOption('#supMin', '5.6')); const high = num((await view()).sub)[1];
+		await again(() => page.selectOption('#supMin', 'all'));
+		assert(high < miss44 && num((await view()).sub)[1] > miss44, T + '段を変えると数えるスキルが変わる', { high, miss44, v: await view() });
+		await again(() => page.selectOption('#supMin', '4.0'));
 		// 開き直し
 		await go(); await sup();
-		assert((await page.inputValue('#supN')) === '4' && (await page.innerText('#sheet [data-at]')).includes('デバフ'), T + '開き直しても条件が残る', await view());
+		assert((await page.inputValue('#supN')) === '4' && (await page.inputValue('#supMin')) === '4.0', T + '開き直しても条件が残る', await view());
+		await again(() => page.selectOption('#supMin', '4.4'));
 		// 条件を満たせないピン
 		await page.click('#sheet [data-find]'); await page.waitForSelector('#sheet [data-p]'); await fits('スキルを探す');
-		const two = await page.evaluate(async () => { const D = DeckAlphaSupport, S = __deckAlpha.S.settings; S.supN = 1; S.supAt = []; const all = __deckAlpha.covRows().map((s) => s.id);
+		const two = await page.evaluate(async () => { const D = DeckAlphaSupport, S = __deckAlpha.S.settings; S.supN = 1; const all = __deckAlpha.covRows().map((s) => s.id);
 			const miss = [...document.querySelectorAll('#sheet [data-p]')].map((b) => b.dataset.p).filter((id) => D.list().some((c) => c.hint.includes(id)));
 			for (const x of miss) for (const y of miss) if (x < y && !(await D.solve({ miss: [x, y], all, count: 1, excluded: [], pins: [x, y] }))) return [x, y];
 			return null; });
