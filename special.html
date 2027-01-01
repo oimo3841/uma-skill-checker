@@ -186,7 +186,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2027-01-01a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-01n"></script>
+	<script src="js/update-log.js?v=2027-01-01o"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-31e"></script>
@@ -3557,6 +3557,30 @@
 		}
 
 		/**
+		 * 顔の上の行を足した画。結合の画は1枚目のパネルの上端で始まるので、それより上にある耳の先とランクの札は元の画像にしか無い。
+		 * 返り値 { canvas, icon }（足さないときは渡されたまま）。
+		 */
+		async function stitchHeadSource(canvas, icon, files) {
+			const same = { canvas: canvas, icon: icon };
+			if (!canvas || !icon || icon.kept || (canvas._factorList6 && canvas._factorList6.face)) return same;
+			const pl = (canvas._sourcePlacements || []).find(p => p.outY0 === 0);
+			const W = canvas.width;
+			const need = pl ? Math.min(pl.srcY0, Math.round(W * 0.03) - Math.floor(icon.y0)) : 0;
+			if (need <= 0 || !files[pl.fileIndex]) return same;
+			let bmp;
+			try { bmp = await createImageBitmap(files[pl.fileIndex]); } catch (e) { return same; }
+			if (bmp.width !== W) return same;
+			const out = document.createElement('canvas');
+			out.width = W;
+			out.height = need + Math.min(canvas.height, Math.ceil(icon.y1) + 4);
+			const ctx = out.getContext('2d', { willReadFrequently: true });
+			ctx.drawImage(bmp, 0, pl.srcY0 - need, W, need, 0, 0, W, need);
+			ctx.drawImage(canvas, 0, need);
+			bmp.close();
+			return { canvas: out, icon: Object.assign({}, icon, { y0: icon.y0 + need, y1: icon.y1 + need }) };
+		}
+
+		/**
 		 * 人の見出しの行に置く顔のアイコン（削る前の結合画像から切り出す）。ランクの札が箱から数px はみ出すので iconPad 広げる。
 		 * 因子一覧の画面（icon.kept。顔が画像の中の情報の欄に残る）とアイコンが無いときは null（見出しはラベルだけ。顔が2つにならないように）。
 		 * 因子一覧（6人分）の画は、顔の置いた所（composeList6 の face）をそのまま切り出す（上のランクの数字と耳を切らない。
@@ -3569,12 +3593,34 @@
 			const x0 = face ? face.x : Math.max(0, Math.floor(icon.x0) - p), x1 = face ? face.x + face.w : Math.min(canvas.width, Math.ceil(icon.x1) + p);
 			const y0 = face ? face.y : Math.max(0, Math.floor(icon.y0)), y1 = face ? face.y + face.h : Math.min(canvas.height, Math.ceil(icon.y1) + 2);
 			if (x1 <= x0 || y1 <= y0) return null;
+			const more = face ? { top: 0, right: 0 } : stitchHeadIconSpill(canvas, x0, y0, x1, y1);
 			const out = document.createElement('canvas');
-			out.width = x1 - x0;
-			out.height = y1 - y0;
-			out.getContext('2d').drawImage(canvas, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+			out.width = x1 - x0 + more.right;
+			out.height = y1 - y0 + more.top;
+			out.getContext('2d').drawImage(canvas, x0, y0 - more.top, out.width, out.height, 0, 0, out.width, out.height);
+			// 見出しでは、はみ出した分を足す前の大きさ（w・h）で縮尺を決める（顔の大きさと位置を変えない）
+			if (more.top || more.right) out._base = { w: x1 - x0, h: y1 - y0, top: more.top };
 			out._wholeFace = !!face;
 			return out;
+		}
+
+		/**
+		 * 顔の範囲の上と右にはみ出した、耳の先とランクの札の行数・列数。範囲は点の多い行で決めるので、点の少ない先が外に残る。
+		 * 色の付いた点か濃い点が切れるまで広げる（薄い灰の地の線は数えない）。上限まで切れないときは、隣の部品なので広げない。
+		 */
+		function stitchHeadIconSpill(canvas, x0, y0, x1, y1) {
+			const W = canvas.width;
+			const upMax = Math.min(y0, Math.round(W * 0.03)), rightMax = Math.min(W - x1, Math.round(W * 0.012));
+			const w = x1 - x0 + rightMax, h = y1 - y0 + upMax;
+			const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(x0, y0 - upMax, w, h).data;
+			const on = (x, y) => { const i = (y * w + x) * 4, lo = Math.min(d[i], d[i + 1], d[i + 2]); return lo < 150 || Math.max(d[i], d[i + 1], d[i + 2]) - lo > 40; };
+			// 左の端は欄の枠が写るので、行は内側だけで見る
+			const rowOn = (y) => { for (let x = Math.round((x1 - x0) * 0.12); x < x1 - x0; x++) if (on(x, y)) return true; return false; };
+			const colOn = (x) => { for (let y = upMax; y < h; y++) if (on(x, y)) return true; return false; };
+			let top = 0, right = 0;
+			while (top < upMax && rowOn(upMax - 1 - top)) top++;
+			while (right < rightMax && colOn(x1 - x0 + right)) right++;
+			return { top: top < upMax ? top : 0, right: right < rightMax ? right : 0 };
 		}
 
 		/**
@@ -3908,8 +3954,10 @@
 			if (icon) {
 				// 因子一覧（6人分）の顔は、見出しの高さより小さいときは拡大せず、下をそろえて置く
 				const ih = icon._wholeFace ? Math.min(HI, icon.height) : HI;
-				iw = Math.max(1, Math.round(icon.width * ih / icon.height));
-				ctx.drawImage(icon, x, y + HI - ih, iw, ih);
+				const b = icon._base || { w: icon.width, h: icon.height, top: 0 };
+				iw = Math.max(1, Math.round(b.w * ih / b.h));
+				const up = Math.round(b.top * ih / b.h);   // 耳やランクの札のはみ出し（顔の上の空きに描く）
+				ctx.drawImage(icon, x, y + HI - ih - up, Math.round(icon.width * ih / b.h), ih + up);
 				out.icon = { x: x, y: y + HI - ih, w: iw, h: ih };
 			}
 			const size = Math.round(L.headFont * (k > 1 ? 1 : k));   // 因子一覧（6人分。k>1）のラベルは倍率を掛けない
@@ -4639,7 +4687,8 @@
 				}
 				// 対象外を薄くする: 覆う場所は両側を削る前の画で決め、描くのは削ったあとの写し（覆いで削る範囲が変わらないように）
 				const dim = (withMarks && opt.dim) ? stitchDimSpotsOf(contentCanvas, idx, files) : [];
-				heads[idx] = stitchHeadIconOf(contentCanvas, icon);
+				const headSrc = await stitchHeadSource(contentCanvas, icon, files);
+				heads[idx] = stitchHeadIconOf(headSrc.canvas, headSrc.icon);
 				headSix[idx] = !!list6;   // 因子一覧の見出しの倍率に使う
 				headOne[idx] = !!(v && v.list && v.list.type === 'list1');
 				// 2列: 枠を描いた後の画像を両側を削らずに使う。親（セットの1人目）だけ1枚目の上の欄を足す
