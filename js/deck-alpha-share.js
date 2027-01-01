@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_SHARE_JS_VERSION = '2027-01-01a';
+	const DECK_SHARE_JS_VERSION = '2027-01-01q';
 	const S = window.UmaShare, K = window.DeckAlpha;
 	if (!S || !S.enabled || !K) return;
 

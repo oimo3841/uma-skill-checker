@@ -12,7 +12,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-01o';
+	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-01q';
 	const E = window.UmaSupportEngine;
 	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'data/skill-descriptions.json', 'data/deck-alpha/support-card-points.json', 'data/position-condition-skills.json'];
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
