@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-01p';
+const UPDATE_LOG_JS_VERSION = '2027-01-01r';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/01", "tools": "Deck", "text": "技能試験の本育成・因子周回から「UmaStar から写す」をなくしました。", "task": "T581"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam", "text": "動画の取り込みから「β」の表示を外しました。", "task": "T588"},
 		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "UmaStar のカードに「×」を付けてリセットのボタンを大きくし、消す操作の言葉を「リセット」にそろえました。", "task": "T588"},
 		{"date": "2027/01/01", "tools": "Deck", "text": "Deck のオススメサポで、本育成の6枚を3組ずつ比べて選べるようにしました。", "task": "T591"},
