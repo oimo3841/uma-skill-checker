@@ -3,7 +3,9 @@
 /* ===== 上の行 ===== */
 .pc-top.d{gap:6px;white-space:nowrap;overflow:hidden}
 .pc-top.d .u-btn{padding:0 8px}
-.pc-top.d .u-input.d-sel{width:auto;height:var(--btn-small-h);padding:0 2px;font-size:var(--btn-small-size);min-width:0;flex:0 1 auto}
+.pc-top.d .u-input.d-sel{width:auto;height:var(--btn-small-h);padding:0 2px;font-size:var(--btn-small-size);max-width:none;flex:none}
+.pc-top.d .d-data{position:relative}
+.d-data .d-dot{position:absolute;top:-2px;right:0;width:9px;height:9px;border-radius:50%;background:var(--color-short);box-shadow:0 0 0 2px var(--color-surface)}
 .d-setbtn span{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .d [aria-disabled="true"]{border-style:dashed;color:var(--color-subink);cursor:default}
 @media(max-width:1599px){.pc-top.d{gap:4px}.pc-top.d .u-seg.s button{padding:0 5px}}

@@ -113,12 +113,12 @@
 	function nudge() {
 		const n = T.c.doc.parents.length, d = T.K.daysSince(T.c.settings.lastExport);
 		if (!n) return '';
-		if (d == null) return btn('data', '未書き出し');
-		return d >= 7 ? btn('data', '書き出し ' + d + '日前') : '';
+		if (d == null) return '未書き出し';
+		return d >= 7 ? '書き出し ' + d + '日前' : '';
 	}
 	function drawTop() {
 		const c = T.c, K = T.K, s = C().curSet(c), ex = c.mode === 'exam';
-		const name = ex ? '技能試験' : K.setShort(s);
+		const name = ex ? '技能試験' : K.setShort(s), note = nudge();   // 書き出していないことは「データ出力」の赤い点で知らせる
 		T.top.innerHTML = '<b class="setn">Deck</b>' +
 			'<button type="button" class="u-btn d-setbtn" data-a="sets" title="' + esc(K.setName(s)) + '" aria-label="' + esc((ex ? 'セット：' : 'レース/周回セット：') + K.setName(s)) + '"><span>' + esc(name) + '</span> ▾</button>' +
 			seg('mode', [['star', 'UmaStar'], ['exam', 'UmaExam']], c.mode, '表') +
@@ -127,8 +127,8 @@
 			seg('lv', [[0, '全体'], [1, '縮小'], [2, '拡大']], T.lv, '表の大きさ') +
 			seg('nb', [[1, '1列', T.lv === 0], [2, '2列', T.lv === 0]], T.lv === 0 ? 1 : T.nb, '表の列数') +
 			seg('only', [[1, '★1以上'], [2, '★2以上']], c.settings.only, '表示する★') +
-			btn('count', '数え方 ▾') + '<span class="sp"></span>' + nudge() +
-			'<button type="button" class="u-btn" data-a="reg">' + (window.UmaDeckShare ? window.UmaDeckShare.TEXT.add : '親を登録') + '</button><button type="button" class="u-btn" data-a="data">データ出力</button>';
+			btn('count', '数え方 ▾') + '<span class="sp"></span>' +
+			'<button type="button" class="u-btn" data-a="reg">' + (window.UmaDeckShare ? window.UmaDeckShare.TEXT.add : '親を登録') + '</button><button type="button" class="u-btn d-data" data-a="data"' + (note ? ' title="' + note + '" aria-label="データ出力（' + note + '）"' : '') + '>データ出力' + (note ? '<i class="d-dot"></i>' : '') + '</button>';
 	}
 	/* 絞り込み。閉じていても何で絞っているかが分かるように、1つならその言葉、2つ以上なら数をボタンに出す */
 	const dd = (label, a, dict, set) => { const words = [...set].map((v) => dict[v]); return '<details class="d-dd' + (set.size ? ' on' : '') + '" data-dd="' + label + '"><summary' + (set.size ? ' data-n="' + set.size + '" title="' + esc(label + '：' + words.join('、')) + '"' : '') + '>' + label + (set.size ? '：' + (set.size === 1 ? words[0] : set.size + 'つ') : '') + ' ▾</summary><div class="u-paper">' + chips(a, dict, set) + '</div></details>'; };
@@ -300,7 +300,21 @@
 		const box = $('#d-hm');
 		if (T.view === 'sup' && T.c.mode === 'exam') { box.className = 'd-hm alt'; T.Support.draw(box); return; }
 		box.className = 'd-hm';
+		if (T.autoLv) pickLv(box);
 		T.Table.draw(box);
+	}
+	/* 表の大きさを一度も選んでいないときは、縦横とも収まれば「拡大」、収まらなければ「縮小」。表の種類ごとに最初の1回で決め、保存はしない */
+	function pickLv(box) {
+		const mode = T.c.mode, was = T.lv;
+		if (T.autoLv[mode]) T.lv = T.autoLv[mode];
+		else {
+			T.lv = 2;
+			T.Table.draw(box);
+			if (!box.clientWidth || !box.querySelector('table')) { T.lv = was; return; }
+			if (box.scrollWidth > box.clientWidth || box.scrollHeight > box.clientHeight) T.lv = 1;
+			T.autoLv[mode] = T.lv;
+		}
+		if (T.lv !== was) drawTop();
 	}
 	T.render = () => {
 		if (!T.ready) return;
@@ -323,7 +337,7 @@
 		return {
 			mode(b) { T.switchMode(val(b)); },
 			view(b) { T.view = val(b); redraw(); },
-			lv(b) { T.lv = +val(b); UmaPc.prefs.set('deck.lv', T.lv); drawTop(); drawHm(); },
+			lv(b) { T.autoLv = null; T.lv = +val(b); UmaPc.prefs.set('deck.lv', T.lv); drawTop(); drawHm(); },
 			nb(b) { if (T.lv === 0) return; T.nb = +val(b); UmaPc.prefs.set('deck.nb', T.nb); drawTop(); drawHm(); },
 			only(b) { const s = T.c.settings, v = +val(b); s.only = s.only === v ? 0 : v; s.th = s.only === 2 ? 2 : 1; T.saveSettings(); T.rebuild(); redraw(); },
 			count() { T.Win.count(); }, sets() { T.Win.sets(); }, reg() { T.Win.register(); }, data() { T.IO.open(); },
@@ -415,7 +429,7 @@
 			const sh = ctx.shell;
 			Object.assign(T, { K: ctx.bridge.core, C: window.UmaDeckCalc, bridge: ctx.bridge, top: ctx.top, body: ctx.body, shell: sh });
 			T.toast = (s, kind, opts) => sh.toast(s, Object.assign(kind ? { kind: kind } : {}, opts));
-			T.lv = UmaPc.prefs.get('deck.lv', 1); T.nb = UmaPc.prefs.get('deck.nb', 2); T.tab = UmaPc.prefs.get('deck.tab', 'par');
+			T.lv = UmaPc.prefs.get('deck.lv', 0.5); T.autoLv = T.lv === 0.5 ? {} : null; if (T.autoLv) T.lv = 1; T.nb = UmaPc.prefs.get('deck.nb', 2); T.tab = UmaPc.prefs.get('deck.tab', 'par');
 			ctx.top.classList.add('d');
 			ctx.body.classList.add('d');
 			ctx.body.innerHTML = '<div class="d-grid"><div class="d-slots" id="d-slots"></div><div class="d-sum" id="d-sum"></div><div class="d-builds" id="d-builds"></div><div class="d-cands" id="d-cands"></div><div class="d-flt" id="d-flt"></div><div class="d-hm" id="d-hm"></div><div class="d-plan" id="d-plan"></div></div>';
@@ -424,6 +438,8 @@
 			wire(ctx.top, A); wire(ctx.body, A);
 			ctx.body.querySelector('#d-builds').addEventListener('click', (e) => { const b = e.target.closest('[data-mk]'); if (b) B().click(host(), b); });
 			sh.onKey((e) => { if (sh.current() !== 'deck' || e.key !== 'Escape') return false; const d = ctx.body.querySelector('.d-dd[open]'); if (d) { d.open = false; return true; } return false; });
+			// 「全体」は1枚の図で、描いたときの色が残る。明暗が替わったら描き直す
+			new MutationObserver(() => { if (T.ready && T.lv === 0 && ctx.body.clientWidth) drawHm(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 			await loadAbbr();
 			await load(true);
 			T.ready = true;

@@ -56,7 +56,7 @@
 					(ask.length ? `<div class="u-subtitle">要確認 ${ask.length}件</div>${ask.map(askRow).join('')}` : '') +
 					(near.length ? `<div class="u-subtitle">完全一致ではない ${near.length}件</div>${near.map(askRow).join('')}` : '') +
 					(uniq.length ? `<div class="u-subtitle">見つかったスキル ${uniq.length}種</div>${uniq.map((r) => item(st.rows.indexOf(r), r.chosen)).join('')}` : ''),
-				foot: `<span class="lab">${st.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn" data-a="impset"${busy() ? ' disabled' : ''}>選び直す</button><button type="button" class="u-btn p" data-a="sh-add"${st.pick.size ? '' : ' disabled'}>追加する</button>`
+				foot: `<span class="lab">${st.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn" data-a="impset"${busy() ? ' disabled' : ''}>選び直す</button><button type="button" class="u-btn p" data-a="sh-add"${st.pick.size ? '' : ' disabled'}>追加</button>`
 			};
 		}
 		return {

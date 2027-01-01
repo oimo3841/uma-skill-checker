@@ -75,7 +75,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-01t';
+				js.src = 'js/pc/boot.js?v=2027-01-01u';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -161,7 +161,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2027-01-01q"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-01r"></script>
+	<script src="js/update-log.js?v=2027-01-01u"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2027-01-01q"></script>
@@ -419,6 +419,7 @@
 		.stitch-persons-seg .stitch-cols-btn { min-height: 36px; font-size: 12px; padding: 0 4px; }
 		.stitch-persons-seg .stitch-cols-btn:disabled { opacity: 1; color: var(--uma-off); background: var(--uma-off-bg); cursor: default; }   /* 薄くせず灰で示す */
 		/* 本育成結果のタブを見ている間は、親A・親B のための部品を隠す（special.html と同じ。「静止画｜動画」は見せる） */
+		@media (max-width: 640px) { #stitch-set-note { display: none; } }
 		body.skillres-on #stitch-set-note, body.skillres-on #stitch-show-panel, body.skillres-on #melop-mode-wrap, body.skillres-on #new-devlog-slot,
 		body.skillres-on #adv-opts, body.skillres-on #quality-warn-wrap, body.skillres-on #error-wrap,
 		body.skillres-on #video-progress, body.skillres-on #video-error { display: none !important; }
@@ -1755,7 +1756,7 @@
 							onmouseenter="previewScopeDetail('efficiency')" onmouseleave="previewScopeDetail(null)">
 							<input type="radio" id="scope-mode-efficiency" name="target-scope-mode" value="efficiency" class="mt-0.5 accent-[var(--uma-control)] cursor-pointer" onchange="setTargetScopeMode('efficiency')" onfocus="previewScopeDetail('efficiency')" onblur="previewScopeDetail(null)" />
 							<span>
-								<span class="block text-xs font-semibold text-slate-800">効率を指定<span class="whitespace-nowrap">（<span id="scope-count-efficiency">…</span>種）<button type="button" class="uma-help-btn scope-help" id="eff-help-btn" aria-expanded="false" aria-haspopup="dialog" onclick="openEffHelp(event)" aria-label="効率を指定の説明を見る" title="効率を指定の説明を見る">?</button></span></span>
+								<span class="block text-xs font-semibold text-slate-800">効率を指定<span class="whitespace-nowrap"><span id="scope-count-efficiency-wrap" hidden>（<span id="scope-count-efficiency">…</span>種）</span><button type="button" class="uma-help-btn scope-help" id="eff-help-btn" aria-expanded="false" aria-haspopup="dialog" onclick="openEffHelp(event)" aria-label="効率を指定の説明を見る" title="効率を指定の説明を見る">?</button></span></span>
 							</span>
 						</label>
 					</div>
@@ -3610,6 +3611,7 @@
 			// 選んでいないときも、前に選んだ区間のままの数を出す
 			const effCount = document.getElementById('scope-count-efficiency');
 			if (effCount) {
+				document.getElementById('scope-count-efficiency-wrap').hidden = !(effData || effLoadFailed);
 				effCount.textContent = effData
 					? String(effTargets({ bounds: effBounds, tiers: effTiers }).length)
 					: (effLoadFailed ? '−' : '…');

@@ -1,6 +1,6 @@
 /* menu.js — 「ツール切り替え」に、新しいサイトだけの項目（関連リンク・データの引き継ぎ・データの扱い）を足す。
- * 関連リンクは UmaStar と UmaExam だけ。中身（window.UMA_LINKS）が無ければ項目を出さない。
- * 新しい PC版は、左の列の「お知らせ」の上に同じ項目を置き、枠の小窓で開く。 */
+ * 関連リンクは、今の画面のメニューでは UmaStar と UmaExam だけ。中身（window.UMA_LINKS）が無ければ項目を出さない。
+ * 新しい PC版は、Deck を含めて左の列の「お知らせ」の上に置き、ボタンのそばの小窓で開く。 */
 (function () {
 	'use strict';
 	const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
@@ -59,11 +59,11 @@
 	const rules = (line, edge, hover, ink, muted, round) => '.links-en{padding:10px 0 12px;border-bottom:2px solid ' + line + '}.links-en:last-child{border-bottom:0}'
 		+ '.links-a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:7px 10px;border:1px solid ' + edge + ';border-radius:' + round + ';color:' + ink + ';text-decoration:none}'
 		+ '.links-a+.links-a{margin-top:8px}.links-a:hover{background:' + hover + '}.links-a svg{flex:none;width:14px;height:14px}.links-a>span{min-width:0}'
-		+ '.links-a b{display:block;font-size:14px;line-height:20px}.links-a b span{display:inline-block}.links-a small{display:block;font-size:11px;line-height:16px;color:' + muted + '}'
+		+ '.links-a b{display:block;font-size:14px;line-height:20px}.links-a b span{display:block;white-space:nowrap}.links-a small{display:block;font-size:11px;line-height:16px;color:' + muted + '}'
 		+ '.links-en p{margin:10px 0 0;font-size:12px;line-height:19px;color:' + muted + '}.links-en p.links-by{margin-top:6px;font-size:11px;line-height:16px}';
 
 	/* ---------- 新しい PC版。左の列は、あとから作られる ---------- */
-	if (announce && window.UMA_LINKS) {
+	if ((announce || document.getElementById('toolBtn')) && window.UMA_LINKS) {
 		const add = () => {
 			const root = document.getElementById('pc-root');
 			const news = root && root.shadowRoot && root.shadowRoot.querySelector('nav [data-pc="news"]');
@@ -71,7 +71,7 @@
 			const b = el('<button type="button" id="links-rail-btn">' + svg(ICON.link, 24) + '関連リンク</button>');
 			b.onclick = () => window.UmaPc.shells.pc.openPop('関連リンク', (box) => {
 				box.innerHTML = '<style>' + rules('var(--color-line)', 'var(--color-line)', 'var(--color-band)', 'var(--color-ink)', 'var(--color-subink)', '3px') + '</style>' + entries();
-			});
+			}, null, { anchor: b, width: 440, side: 'right' });
 			news.before(b);
 			return true;
 		};

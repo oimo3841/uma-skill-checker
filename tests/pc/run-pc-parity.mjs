@@ -170,7 +170,7 @@ try {
 		const ro = UmaPc.bridge.roster.getRoster(), vp = X.visiblePartOf(ro, X.rosterSkillResultOf(ro)), taken = X.rosterFixedSureIdsOf(X.rosterPtInputsOf(ro)), have = new Set(UmaPc.bridge.sets.getCurrent().set.skillIds);
 		return { want: c.taggedSkillPool().filter((s) => { const p = X.skillPtData.skillPt.get(s.id); return p && p.rarity === 'white' && !/[◎×]$/.test(s.name) && c.matchesFilters(s, F) && vp.wanted(s.id) && !have.has(s.id) && !taken.includes(s.id); }).map((s) => s.id).sort(), taken: taken };
 	}), label = await text('[data-a="addall"]'), had = await plan();
-	check(label === `${f.want.length}種をまとめて足す` && (await text('#us-addn')) === `${f.want.length}種`, 'まとめて足すの数は、本育成で取るものと計画にあるものを除いた数', [label, f.want.length]);
+	check(label === `${f.want.length}種をまとめて追加` && (await text('#us-addn')) === `${f.want.length}種`, 'まとめて足すの数は、本育成で取るものと計画にあるものを除いた数', [label, f.want.length]);
 	await click('[data-a="addall"]');
 	const got = (await plan()).filter((id) => !had.includes(id)).sort();
 	check(same(got, f.want) && !got.some((id) => f.taken.includes(id)), 'まとめて足すと、書いてあった数だけ足される', [got.length, f.want.length]);
@@ -178,7 +178,7 @@ try {
 	check(same(await plan(), had), 'まとめて足したものは、元に戻す1回で戻る');
 	await click('[data-a="cfx"]');
 	await S('#us-q').fill('コーナー'); await rest();
-	check((await text('[data-a="addall"]')) === `${await text('#us-addn')}をまとめて足す`, '名前で探しても、2つの数が同じ');
+	check((await text('[data-a="addall"]')) === `${await text('#us-addn')}をまとめて追加`, '名前で探しても、2つの数が同じ');
 	await S('#us-q').fill('');
 	await click('[data-a="close"]');
 
