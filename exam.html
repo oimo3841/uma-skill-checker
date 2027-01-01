@@ -634,8 +634,8 @@
 		.eff-tip-num:last-child { padding-right: 0; }
 		/* ①の対象スキルの一覧で、その行の区間を示す小さな蹄鉄 */
 		.eff-mini { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
-		/* 新しい画面の PC版の①の枠だけの2段（帯と、その下に効率の箱）。場所と線は js/pc/exam/eff.js。
-		   ほかの選び方のときの欄（css/pc/exam.css の .detail）と高さの合計を同じにする（上の余白4px＋58px） */
+		/* 新しい画面の PC版の①の枠だけの2段（帯と、その下に効率の箱）。場所と線は PC版の eff.js。
+		   ほかの選び方のときの欄（PC版の CSS の .detail）と高さの合計を同じにする（上の余白4px＋58px） */
 		.eff-box-v { display: none; }
 		html[data-ui="pc"] body #eff-panel[slot] { position: relative; height: 58px; margin: 4px 0 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 		html[data-ui="pc"] #eff-panel[slot] .eff-scale { position: absolute; left: 0; right: 36px; top: 0; height: 24px !important; margin: 0; line-height: 24px; pointer-events: none; }
