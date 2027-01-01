@@ -77,7 +77,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-01p';
+				js.src = 'js/pc/boot.js?v=2027-01-01q';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -186,7 +186,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2027-01-01a"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-01p"></script>
+	<script src="js/update-log.js?v=2027-01-01q"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2026-12-31e"></script>
@@ -774,17 +774,17 @@
 		body .usd-roster-choice, body .usd-link-opt, body .usd-name-hit--card, body .usd-out-card, body .usd-roster-pickbox { border-color: var(--usd-ui-field); }
 		/* 設定済み（押している・値が入っている。排他ではないもの） */
 		body .usd-setbar-race--on, body .usd-roster-filtersel.usd-roster-filtersel--on, body .usd-roster-filter--locked .usd-roster-filtersel:disabled,
-		body .usd-roster-togglebtn[data-usd-act="pt-uma"][aria-pressed="true"], body .usd-out-optbtn[aria-pressed="true"], body .usd-out-filterchip[aria-pressed="true"],
+		body .usd-roster-togglebtn[data-usd-act="pt-uma"][aria-pressed="true"], body .usd-out-optbtn[aria-pressed="true"],
 		body .usd-roster-linkbtn[aria-pressed="true"], body .usd-circle-btn[aria-pressed="true"] .usd-circle-mark {
 			background-color: var(--usd-ui-set); border-color: var(--usd-ui-line); color: var(--uma-text-heading); box-shadow: none;
 		}
 		body .usd-roster-filtersel.usd-roster-filtersel--on, body .usd-roster-filter--locked .usd-roster-filtersel:disabled { border-color: var(--usd-ui-field); }
 		body .usd-setbar-race--on:hover, body .usd-roster-linkbtn[aria-pressed="true"]:hover { background-color: var(--usd-ui-set); color: var(--uma-text-heading); }
 		body .usd-setbar-race--on .usd-setbar-caret, body .usd-roster-filterlock { color: var(--uma-text-heading); fill: var(--uma-text-heading); }
-		/* 選択中（排他の選択だけ。勉強家／切れ者・進化の衣装／シナリオ・カードの種類・脚質・枚数・イベントの選択肢・レースやセットの選択・パレットの道具） */
+		/* 選択中（排他の選択だけ。勉強家／切れ者・進化の衣装／シナリオ・カードの種類・脚質・枚数・オススメサポの「除外」の札・イベントの選択肢・レースやセットの選択・パレットの道具） */
 		body .usd-roster-togglebtn[data-usd-act="pt-status"][aria-pressed="true"], body .usd-evo-tab[aria-pressed="true"],
 		body .usd-roster-pill[aria-pressed="true"], body .usd-roster-pill--all[aria-pressed="true"], body .usd-sty-stylebtn[aria-pressed="true"],
-		body .usd-out-segbtn:not(.usd-out-optbtn):not(.usd-out-filterchip)[aria-pressed="true"], body .usd-palette-clear[aria-pressed="true"] {
+		body .usd-out-segbtn:not(.usd-out-optbtn)[aria-pressed="true"], body .usd-palette-clear[aria-pressed="true"] {
 			background-color: var(--uma-sel-bg); border-color: var(--uma-sel-bg); color: var(--uma-sel-ink); box-shadow: none;
 		}
 		/* 中にスキルの名前の色を持つ行は、塗ると名前の色が読めなくなるので、太い枠と淡い地で示す */
