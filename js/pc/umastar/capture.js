@@ -88,6 +88,20 @@
 			shell.borrow(oldSent, sent);
 		}
 
+		/* 仕上がりの形の図は、今の画面の図をそのまま借りる（設定を変えると今の画面の仕組みで形が変わる） */
+		const wireHost = document.getElementById('us-stitch-wire') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'us-stitch-wire' }));
+		document.head.append(h('style', { id: 'us-wire-style' }, '#us-stitch-wire:not([slot]),#us-stitch-wire .stitch-show-body{display:none}#us-stitch-wire .stitch-show{display:block;border:0;padding:0;background:none}#us-stitch-wire .stitch-wire{--u:2px;margin:0 auto}'));
+		g('renderStitchPartsPanel')(wireHost, { idPrefix: 'us-' });
+		const wire = kit.lentBox(shell, 'us-stitch-wire');
+		wire.node.style.gridColumn = '1 / -1';
+		/** 設定の部品に触れている間、図の当たる所を光らせる */
+		const hot = (el, key) => {
+			const set = (on) => wireHost.querySelectorAll('[data-stitch-part="' + key + '"]').forEach((x) => x.classList.toggle('is-hot', on));
+			['mouseenter', 'focusin'].forEach((n) => el.addEventListener(n, () => set(true)));
+			['mouseleave', 'focusout'].forEach((n) => el.addEventListener(n, () => set(false)));
+			return el;
+		};
+
 		/* ---- 結合画像の設定（右の欄・結合画像の横・大きく開いた画で同じ物） ---- */
 		function settingsKey() { return JSON.stringify([g('stitchPartsShown')(), model.cols(), model.personsEffective(), model.personsItems(), g('noPlanMode'), g('deckAlphaUnsentSets')()]); }
 		function settings() {
@@ -95,7 +109,7 @@
 			return [
 				kit.seg([[3, '3列'], [2, '2列']], model.cols(), (n) => model.setCols(n), 'wide'),
 				h('div', { class: 'imp-who' }, h('span', {}, '入れる人'), kit.seg(model.personsItems(), model.personsEffective(), (n) => model.setPersons(n), 'wide'))
-			].concat(g('STITCH_CHECK_KEYS').map((k) => kit.check(names[k], on[k], (v) => { g('setStitchPart')(k, v); model.changed(); }, { disabled: g('noPlanMode') && (k === 'roster' || k === 'sp') })));
+			].concat(g('STITCH_CHECK_KEYS').map((k) => hot(kit.check(names[k], on[k], (v) => { g('setStitchPart')(k, v); model.changed(); }, { disabled: g('noPlanMode') && (k === 'roster' || k === 'sp') }), k)), [wire.node]);
 		}
 
 		/* ---- Deck への登録 ---- */
@@ -289,6 +303,7 @@
 			// 高度な解析オプションは、読み取る前は右の欄の終わり、結果の画面では枠の下
 			if (out ? advBox.parentNode !== foot : advBox.parentNode !== side) (out ? foot.prepend(advBox) : side.append(advBox));
 			if (!out) kit.keyed(conf, settingsKey(), () => conf.append(h('h3', {}, '結合画像の設定'), h('div', { class: 'opts2' }, settings())));
+			wire.sync(true);   // 図の置き場所（設定の欄）が描けてから借りる
 			kit.keyed(advBox, String(st.adv), () => advBox.append(...[kit.button('高度な解析オプション ' + (st.adv ? '▴' : '▾'), 'imp-link', () => { st.adv = !st.adv; update(); if (st.adv) advBox.scrollIntoView({ block: 'nearest' }); }, { 'aria-expanded': String(st.adv) }), st.adv ? h('div', { class: 'imp-pop' }, advanced(), dev.map((d) => d.box.node)) : null].filter(Boolean)));
 			showDev(list && st.adv);
 			if (!out) return;

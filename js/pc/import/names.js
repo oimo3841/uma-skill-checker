@@ -39,6 +39,7 @@
 		stitchCols: function () { return stitchCols; }
 	});
 	window.UmaPc.definePage('special', {
+		renderStitchPartsPanel: function () { return renderStitchPartsPanel; },
 		stitchParts: function () { return stitchParts; }
 	});
 })();
