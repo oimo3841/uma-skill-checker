@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { applyBrand } from './brand.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, '..');
@@ -53,16 +54,14 @@ write(path.join(dist, '_headers'), dirs.map((d) => '/' + d + '/*\n  Cache-Contro
 // 入口（/）を、Worker を通さずに返せるようにする（公開の設定のとき。非公開の間は worker.js が返す）
 write(path.join(dist, '_redirects'), '/ /index.html 200\n');
 
-// 関連リンクの中身は Git に入れていない（紹介する方の返事がまだのため）。無ければ、項目を出さない
-const linksFile = path.join(here, 'private/links.json');
-const links = fs.existsSync(linksFile) ? JSON.parse(fs.readFileSync(linksFile, 'utf8')) : null;
-if (links) write(path.join(dist, 'site/links.js'), 'window.UMA_LINKS = ' + JSON.stringify(links) + ';\n');
-else console.warn('注意: private/links.json が無いので、関連リンクは出ません');
+// 関連リンク。links.json には、掲載の許可をもらった方だけを書く（1人1行。書くと公開される）
+const links = rd('share-server/links.json');
+write(path.join(dist, 'site/links.js'), 'window.UMA_LINKS = ' + JSON.stringify(links) + ';\n');
 
 for (const [f, page] of Object.entries(PAGES)) {
 	const tags = ['<script src="site/usage.js" data-page="' + page + '"></script>'];
 	if (page !== 'other') tags.push('<script src="site/hooks.js"></script>');
-	if (MENU_PAGES.includes(f)) { if (links) tags.push('<script src="site/links.js"></script>'); tags.push('<script src="site/menu.js"></script>'); }
+	if (MENU_PAGES.includes(f)) { tags.push('<script src="site/links.js"></script>'); tags.push('<script src="site/menu.js"></script>'); }
 	change(path.join(dist, f), /<\/body>(?![\s\S]*<\/body>)/, () => tags.join('\n') + '\n</body>');
 }
 // X などの紹介カードと正規の住所は、新しいサイトを指す
@@ -70,6 +69,8 @@ for (const f of FILES.filter((x) => x.endsWith('.html'))) {
 	const p = path.join(dist, f);
 	fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replaceAll('https://oimo3841.github.io/uma-skill-checker/', NEW_URL));
 }
+
+applyBrand(dist, NEW_URL);
 
 const ext = rd('data/extended-skills.json');
 write(path.join(here, 'share/ids.json'), JSON.stringify({

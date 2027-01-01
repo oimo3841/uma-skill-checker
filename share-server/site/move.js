@@ -5,7 +5,7 @@
 	const M = window.UmaMove, v = document.getElementById('v'), f = document.getElementById('f');
 	const PAGES = { 'special.html': 'UmaStar', 'exam.html': 'UmaExam', 'deck-alpha.html': 'Deck (αテスト)' };
 	let page = 'special.html', opener_ = window.opener, got = false;
-	const ERR = { format: 'Uma Tools のファイルではないようです。', version: '新しい形のファイルです。ページを開き直してください。', broken: 'ファイルがこわれているようです。', size: 'ファイルが大きすぎます。' };
+	const ERR = { format: 'UmaSheet のファイルではないようです。', version: '新しい形のファイルです。ページを開き直してください。', broken: 'ファイルがこわれているようです。', size: 'ファイルが大きすぎます。' };
 	const day = (t) => { if (!t) return '—'; const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
 	const rows = (s) => '<dl><dt>Deck の親</dt><dd>' + s.parents + '人</dd><dt>UmaStar のセット</dt><dd>' + s.sets + '件</dd></dl>';
 	const btn = (id, t, pri) => '<button type="button" class="b' + (pri ? ' pri' : '') + '" id="' + id + '">' + t + '</button>';
