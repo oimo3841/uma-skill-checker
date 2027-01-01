@@ -18,7 +18,7 @@
  */
 (function () {
 	'use strict';
-	const OCR_POOL_JS_VERSION = '2026-12-29a';
+	const OCR_POOL_JS_VERSION = '2027-01-01s';
 	const PARAMS = { tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300' };
 	const IDLE_MS = 5 * 60 * 1000;
 
@@ -47,6 +47,19 @@
 	};
 	function note(s) { st.log.push(s); if (st.log.length > 50) st.log.shift(); }
 	const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+	/* 読み取りの一時停止（ウィンドウで撮っている間）。止めている間は新しい読みを配らない。読んでいる途中の1行ぶんは終わらせる */
+	let paused = false, gateWaiters = [];
+	function setPaused(v) {
+		if (!!v === paused) return;
+		paused = !!v;
+		note(paused ? '一時停止' : '再開');
+		if (paused) return;
+		gateWaiters.splice(0).forEach(r => r());
+		pump();
+	}
+	/** 一時停止が解けるまで待つ（止めていなければすぐ）。主のスレッドで画を整える所が呼ぶ */
+	function gate() { return paused ? new Promise(r => gateWaiters.push(r)) : Promise.resolve(); }
 
 	/** 端末から本数を決める。env を渡すと、その値で決める（検査用） */
 	function sizeFor(env) {
@@ -175,6 +188,7 @@
 	}
 
 	function pump() {
+		if (paused) return;
 		const owner = st.lane.length ? laneOwner() : null;
 		for (const e of st.engines) {
 			if (e.busy || e.broken) continue;
@@ -272,7 +286,7 @@
 			recognizeInOrder: (canvas) => recognize(canvas, sess, true),
 			room,
 			/** processPersonImages に渡す worker。prepared() は1人分の整え（主のスレッドの処理）が終わったときに呼ばれる */
-			worker(onPrepared) { return { recognize: sess.recognize, recognizeInOrder: sess.recognizeInOrder, room, prepared: onPrepared || function () {} }; },
+			worker(onPrepared) { return { recognize: sess.recognize, recognizeInOrder: sess.recognizeInOrder, room, prepared: onPrepared || function () {}, stopped: () => sess.closed }; },
 			closed: false,
 			close() {
 				if (sess.closed) return;
@@ -305,6 +319,8 @@
 			sizeFor,
 			prewarm,
 			open,
+			setPaused,
+			gate,
 			configure(o) { Object.assign(cfg, o || {}); },
 			/** 検査・開発ログ用の今の様子 */
 			state() {

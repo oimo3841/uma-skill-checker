@@ -59,7 +59,7 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 				await R('#pop .x').first().click();
 				await page.waitForTimeout(500);
 			}
-			await R('[data-run="stitch"]').click();
+			await R(form === 'pc' && tool === 'exam' ? '[data-run="start"]' : '[data-run="stitch"]').click();
 		} else {
 			await page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.id = 'flow-in'; document.body.appendChild(i); });
 			await page.setInputFiles('#flow-in', FILES);

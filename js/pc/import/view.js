@@ -125,16 +125,17 @@
 		}
 
 		function update() {
-			const busy = model.busy().busy;
+			const locked = [model.locked(0), model.locked(3)], importing = model.importLocked();
 			const all = [0, 1, 2, 3, 4, 5].map((k) => model.files(k));
 			const next = model.anyImages() || (hooks && hooks.noNext && hooks.noNext()) ? -1 : 0;
-			const key = JSON.stringify([busy, hooks && hooks.headKey ? hooks.headKey() : '', all.map((list) => list.map((f) => f.name + f.size))]);
+			const key = JSON.stringify([locked, importing, hooks && hooks.headKey ? hooks.headKey() : '', all.map((list) => list.map((f) => f.name + f.size))]);
 			view.keyed(box, key, () => {
 				[0, 1].forEach((s) => {
 					const any = [0, 1, 2].some((r) => model.hasImages(s * 3 + r));
+					const busy = locked[s];
 					box.append(h('div', { class: 'set s' + 'AB'[s] },
 						h('div', { class: 'gh' }, h('b', {}, model.setLabel(s)),
-							hooks && hooks.head ? hooks.head(s, busy) : null,
+							hooks && hooks.head ? hooks.head(s, importing) : null,
 							view.button('画像をリセット', 'u-btn s q', () => offerUndo(model.setLabel(s) + 'の画像をリセットしました', model.clearSet(s)), { disabled: busy || !any })),
 						h('div', { class: 'slots' }, [0, 1, 2].map((r) => slot(s * 3 + r, s * 3 + r === next, busy)))));
 				});
@@ -147,9 +148,32 @@
 	};
 
 	/* ---- 読み取るボタンと進み具合 ---- */
-	view.runBox = function (root, model, note) {
+	view.runBox = function (root, model, note, queue) {
 		const box = h('div', { class: 'run' });
 		root.append(box);
+		/* queue（読み取りの順番待ち。UmaExam の PC版だけ）があるときは、する処理のチェックと「開始する」。読み取り中も次の分を並べられる */
+		function queued() {
+			const b = model.busy(), on = queue.running() || queue.waiting(), paused = queue.paused(), startable = queue.startable().length > 0;
+			const prog = paused || (b.busy && !b.video);
+			const text = note ? note() : '';
+			view.keyed(box, JSON.stringify([on, paused, prog, startable, queue.ocr(), queue.stitch(), text]), () => {
+				if (prog) box.append(h('div', { class: 'prog', role: 'status' }, h('b', {}), h('i', {}, h('u', {}))));
+				if (text && !on) box.append(h('span', { class: 'stale' }, text));
+				box.append(h('div', { class: 'row what' },
+					view.check('OCR処理', queue.ocr(), (v) => queue.setOption('ocr', v)),
+					view.check('画像結合', queue.stitch(), (v) => queue.setOption('stitch', v)),
+					h('span', { class: 'sp' }),
+					on ? view.button('やめる', 'u-btn s', () => queue.stop(), { 'data-run': 'stop' }) : null),
+					view.button('開始する', 'go' + (startable ? ' on' : ''), () => queue.start(), { disabled: !startable, 'data-run': 'start' }));
+			});
+			if (prog) {
+				const pct = b.video ? 0 : b.pct;
+				box.querySelector('.prog b').textContent = paused ? '取り込みが終わるまで一時停止中' : (b.text || '読み取り中…') + '　' + pct + '%';
+				box.querySelector('.prog i').hidden = paused;
+				box.querySelector('.prog u').style.width = pct + '%';
+			}
+		}
+		if (queue) return queued;
 		return function () {
 			const b = model.busy(), any = model.anyImages();
 			const text = note ? note() : '';

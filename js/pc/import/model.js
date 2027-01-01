@@ -47,6 +47,9 @@
 			hasImages: function (k) { return files(k).length > 0; },
 			anyImages: function () { return g('persons').some((p) => p.files.length > 0); },
 			busy: busyInfo,
+			/** その人の枠を今は変えられないか／新しい取り込みを始められないか。読み取りの順番待ちがある画面（UmaExam の PC版）は差し替える */
+			locked: function () { return busyInfo().busy; },
+			importLocked: function () { return busyInfo().busy; },
 
 			/** 1枚ずつ外せる画像（動画から取った画像は、今の画面と同じく外す対象に出さない） */
 			loose: function (k) {
@@ -55,27 +58,27 @@
 				return files(k).map((file, idx) => ({ file: file, idx: idx })).filter((x) => !(fromVideo && fromVideo.has(x.file)));
 			},
 			removeImage: function (k, idx) {
-				if (busyInfo().busy) return;
+				if (model.locked(k)) return;
 				g('removePersonImage')(k, idx);
 				emit();
 			},
 
 			add: function (k, list) {
-				if (busyInfo().busy || !list.length) return false;
+				if (model.locked(k) || !list.length) return false;
 				g('addPersonFiles')(k, Array.from(list));
 				emit();
 				return true;
 			},
 			/** 1人分の画像を全部消す。返り値は元に戻す関数（画像が無ければ null） */
 			removePerson: function (k) {
-				if (busyInfo().busy || !files(k).length) return null;
+				if (model.locked(k) || !files(k).length) return null;
 				const kept = files(k).slice();
 				while (files(k).length) g('removePersonImage')(k, files(k).length - 1);
 				emit();
 				return function () { model.add(k, kept.filter((f) => files(k).indexOf(f) === -1)); };
 			},
 			clearSet: function (s) {
-				if (busyInfo().busy) return null;
+				if (model.locked(s * 3)) return null;
 				const kept = [0, 1, 2].map((r) => files(s * 3 + r).slice());
 				if (!kept.some((list) => list.length)) return null;
 				const before = bridge.has('pageUndo') ? g('pageUndo').length : 0;

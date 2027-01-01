@@ -166,7 +166,9 @@ await row('共08', '元に戻す', async () => {
 if (!sp) await row('画09', '結果の画面の「結合画像を作る」', async () => {
 	await choose(R('.slot[data-slot="0"]'), IMG.slice(0, 2));
 	await wait(800);
-	await R('[data-run="ocr"]').click(); // 「結果」は読み取るまで押せないので、先に読み取りだけする
+	// 「結果」は読み取るまで押せないので、先に読み取りだけする（PC版は「画像結合」の印を外して始める）
+		if (sp) await R('[data-run="ocr"]').click();
+		else { await R('.run label:has-text("画像結合")').click(); await R('[data-run="start"]').click(); await wait(500); await R('.run label:has-text("画像結合")').click(); }
 	await p.waitForFunction(() => personResults[0] && !busyBtnId, null, { timeout: 180000 });
 	await wait(1500);
 	await openResultPage();
@@ -189,7 +191,7 @@ if (sp) await row('画09', '画像の結合だけをする（見本の「結合�
 await closePop();
 await row('画07', 'OCR処理＋画像結合・進み具合・失敗しない', async () => {
 	if (!(await p.evaluate(() => persons[0].files.length))) await choose(R('.slot[data-slot="0"]'), IMG.slice(0, 2));
-	await R('[data-run="stitch"]').first().click();
+	await R(sp ? '[data-run="stitch"]' : '[data-run="start"]').first().click();
 	const prog = await R(sp ? '.spi-prog' : '.run .prog').first().waitFor({ state: 'attached', timeout: 8000 }).then(() => true, () => false);
 	await p.waitForFunction(() => personResults[0] && !busyBtnId && !stitchInProgress, null, { timeout: 180000 });
 	await wait(1500);
@@ -215,8 +217,8 @@ await row('画14', '選んでいるスキルを変えたら「もう一度OCRを
 // 読み直したあとの結果でも、以下の行を確かめられるように、もう一度読む
 await choose(R('.slot[data-slot="0"]'), IMG.slice(0, 2)).catch(() => {});
 await wait(1500);
-if (await R('[data-run="stitch"]').first().isEnabled().catch(() => false)) {
-	await R('[data-run="stitch"]').first().click();
+if (await R(sp ? '[data-run="stitch"]' : '[data-run="start"]').first().isEnabled().catch(() => false)) {
+	await R(sp ? '[data-run="stitch"]' : '[data-run="start"]').first().click();
 	await wait(1000);
 	await p.waitForFunction(() => personResults[0] && !busyBtnId && !stitchInProgress && document.querySelector('#stitch-result-content img'), null, { timeout: 180000 });
 	await wait(1500);

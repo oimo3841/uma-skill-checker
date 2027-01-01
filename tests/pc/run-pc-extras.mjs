@@ -61,7 +61,7 @@ async function run(form) {
 	if (sp) await R('.spi-adv .spi-link').click();
 	await R('label:has-text("開発用ログ出力")').click();
 	await R('label:has-text("切り出し画像のプレビュー")').click();
-	await R('[data-run="stitch"]').click();
+	await R(sp ? '[data-run="stitch"]' : '[data-run="start"]').click();
 	await p.waitForFunction(() => document.querySelector('#stitch-result-content img') && !busyBtnId, null, { timeout: 180000 });
 	await p.waitForTimeout(1500);
 	if (sp && await R('#pop .x').count()) { await R('#pop .x').click(); await p.waitForTimeout(400); }

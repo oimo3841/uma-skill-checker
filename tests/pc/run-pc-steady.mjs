@@ -29,7 +29,7 @@ try {
 		const [ch] = await Promise.all([page.waitForEvent('filechooser'), R('.slot[data-slot="0"]').click()]);
 		await ch.setFiles(FILES);
 		await page.waitForTimeout(500);
-		await R('[data-run="stitch"]').click();
+		await R(form === 'pc' && tool === 'exam' ? '[data-run="start"]' : '[data-run="stitch"]').click();
 		await page.waitForFunction(() => document.querySelector('#stitch-result-content img') && !busyBtnId && !stitchInProgress && !stitchRefreshBusy, null, { timeout: 240000 });
 		await page.waitForTimeout(1500);
 		const seen = [];

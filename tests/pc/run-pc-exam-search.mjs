@@ -30,7 +30,8 @@ try {
 	const [ch2] = await Promise.all([page.waitForEvent('filechooser'), R('.slot[data-slot="3"]').click()]);
 	await ch2.setFiles(files);
 	const x2 = R('#pop:not([hidden]) .x'); if (await x2.count()) await x2.click();
-	await R('[data-run="ocr"]').first().click();
+	await R('.run label:has-text("画像結合")').click();
+	await R('[data-run="start"]').click();
 	await page.waitForTimeout(1500);
 	await page.waitForFunction(() => !busyBtnId && !stitchInProgress, null, { timeout: 420000, polling: 300 });
 	await page.waitForTimeout(1500);

@@ -8,10 +8,14 @@
 
 	UmaPc.screen('exam', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/solo.js']);
+			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/solo.js', 'js/pc/exam/queue.js']);
 			const kit = UmaPc.imp.view, h = kit.h, shell = ctx.shell, howto_ = UmaPc.imp.howto;
 			const imp = UmaPc.imp.createModel(ctx.bridge);
 			const model = UmaPc.exam.createModel(ctx.bridge);
+			/* 読み取りの順番待ち。読んでいる親セットの枠は変えられないが、次の親の取り込みは始められる */
+			const queue = UmaPc.exam.createQueue(ctx.bridge);
+			imp.importLocked = () => { const b = imp.busy(); return b.video || (b.busy && !queue.running()); };
+			imp.locked = (k) => imp.importLocked() || queue.holds(Math.floor(k / 3));
 			let page = 'in', what = 'list', video = imp.mode() === 'video';
 			model.loadCounts();
 			let readKey = '';
@@ -19,7 +23,7 @@
 			let cam = null;
 
 			function setVideo(v) {
-				if (imp.busy().busy) return;
+				if (imp.importLocked()) return;
 				video = v;
 				imp.setMode(v ? 'video' : 'shot');
 				render();
@@ -79,7 +83,7 @@
 			}));
 			const advBtn = kit.button('高度な解析オプション', 'u-btn adv-btn', () => { side.classList.toggle('adv-open'); render(); });
 			sideIn.append(outs, howtoBtn, howto, conf, modes, advBtn, adv);
-			const runBox = kit.runBox(side, imp, () => [imp.errorText(), imp.qualityText(), imp.hasResult() ? model.staleNote() : ''].filter(Boolean).join('　'));
+			const runBox = kit.runBox(side, imp, () => [imp.errorText(), imp.qualityText(), imp.hasResult() ? model.staleNote() : ''].filter(Boolean).join('　'), queue);
 
 			const solo = UmaPc.exam.solo({ slots: soloSlots, frame: soloFrame, out: soloOut, side: sideIn, foot: side }, imp, shell);
 
@@ -125,6 +129,19 @@
 					if (withStitch && imp.stitches().some((s) => s.src)) stitch.open();
 				} else render();
 			};
+
+			/* 順番待ちを読み終わったら結果の画面へ。「開始する」を押した回は、結合画像を大きく開く（自動で始めた回は開かない） */
+			queue.onDone((asked) => {
+				readKey = model.targetKey();
+				const made = imp.stitches().some((s) => s.src);
+				if (!imp.busy().video && !imp.errorText() && (imp.hasResult() || (made && !queue.ocr()))) {
+					page = 'res';
+					cam = null;
+					render();
+					if (asked && made) stitch.open();
+				} else render();
+			});
+			queue.onChange(() => render());
 
 			/* 出来上がりがどこに、どんな形で出るか。右の設定に合わせて変わる */
 			function schematic() {
@@ -186,7 +203,7 @@
 			}
 
 			render = function () {
-				const has = imp.hasResult();
+				const has = imp.hasResult() || imp.stitches().some((s) => s.src);   // 画像結合だけのときは、結果は無くても画がある
 				if (!has) { page = 'in'; stitch.close(); }
 				kit.keyed(steps, page + has, () => steps.append(
 					kit.button('読み取る', 'st' + (page === 'in' ? ' on' : ''), () => { page = 'in'; cam = null; stitch.close(); render(); }),
@@ -252,7 +269,7 @@
 			UmaPc.captureOpen = (mode) => {
 				const v = mode === 'video';
 				if (cam && video === v && page === 'in') { cam = null; render(); return true; }
-				if (v !== video && imp.busy().busy) return false;
+				if (v !== video && imp.importLocked()) return false;
 				cam = mode;
 				page = 'in';
 				stitch.close();

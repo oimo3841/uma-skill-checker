@@ -1,0 +1,242 @@
+// UmaExam の PC版の「読み取りの順番待ち」の検査。使い方: node tests/pc/run-pc-exam-queue.mjs [--part=still|video|capture] [--shots=出力フォルダ]
+//  still … 親Aを読んでいる間に親Bを並べる・やめる・片方だけ失敗・画像結合だけ（実物の画像。読み取りの結果が、今の画面でまとめて読んだものと同じになるかを比べる）
+//  video … 因子一覧の動画（作り物の画）の自動の開始・読んでいる間の取り込み・取り直し
+//  capture … 作り物の映像でのウィンドウの取り込み。撮っている間は読み取りが止まり、撮り終えると続きを読む
+// 画像は test-images/ の実物（Git に入れない）。test:visual と同じロックを取る。
+import { closeNews } from './lib/news.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { startServer } from '../visual/lib/serve.mjs';
+import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
+import { SYNTH85 } from '../visual/blocks-100.mjs';
+import { FACTOR } from '../visual/blocks-189.mjs';
+
+const arg = (n) => (process.argv.find((a) => a.startsWith('--' + n + '=')) || '').slice(n.length + 3);
+const only = arg('part'), shots = arg('shots');
+const DIRS = (process.env.UMA_PC_IMPORT_SETS || '2026-09-15_5,2026-09-17_1').split(',').map((d) => 'test-images/' + d);
+if (!DIRS.every((d) => fs.existsSync(d))) { console.error('画像が無いので検査できません: ' + DIRS.join('・')); process.exit(3); }
+const [A, B] = DIRS.map((d) => fs.readdirSync(d).filter((f) => /\.png$/i.test(f)).sort().map((f) => d + '/' + f));
+const lock = acquireLock('tests/pc/run-pc-exam-queue.mjs');
+if (!lock.ok) { console.error('ほかの画面の検査が動いています: ' + describeHolder(lock.holder)); process.exit(2); }
+let ok = 0, ng = 0;
+const check = (c, name, detail) => { if (c === true) { ok++; console.log('[OK] ' + name); } else { ng++; console.log('[NG] ' + name + (detail === undefined ? '' : ' … ' + JSON.stringify(detail).slice(0, 1500))); } };
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const server = await startServer(), browser = await chromium.launch({ channel: 'chrome' });
+
+async function open(isNew, capture) {
+	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+	if (isNew) await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'new'); });
+	if (capture) await ctx.addInitScript(() => {
+		navigator.mediaDevices.getDisplayMedia = async () => {
+			const c = Object.assign(document.createElement('canvas'), { width: 800, height: 600 }), x = c.getContext('2d');
+			setInterval(() => { x.fillStyle = '#9ab'; x.fillRect(0, 0, 800, 600); x.fillStyle = '#123'; x.fillText(String(performance.now()), 40, 40); }, 33);
+			return (window.__stream = c.captureStream(30));
+		};
+	});
+	const page = await ctx.newPage(), errors = [];
+	page.setDefaultTimeout(120000);
+	page.on('pageerror', (e) => errors.push(e.stack || String(e)));
+	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+	await page.goto(server.base + '/exam.html', { waitUntil: 'load' });
+	await page.waitForFunction(() => { try { return skillList.length > 0; } catch (e) { return false; } }, null, { timeout: 60000 });
+	if (isNew) {
+		await page.waitForFunction(() => window.UmaReadQueue && window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('.slot'), null, { timeout: 60000 });
+		await closeNews(page);
+	} else await page.evaluate(() => { if (uiNoticeOpen) closeUiNotice(); selectStepTab(2); });
+	/* 誰を何回読んだか */
+	await page.evaluate(() => { window.__read = []; const orig = window.processPersonImages; window.processPersonImages = function (w, files, label) { window.__read.push(label); return orig.apply(this, arguments); }; });
+	return { ctx, page, errors, R: (q) => page.locator('#pc-root').locator(q) };
+}
+const idle = async (p) => { await p.waitForTimeout(500); await p.waitForFunction(() => !busyBtnId && !stitchInProgress && !stitchRefreshBusy && !videoBusy && !(window.UmaReadQueue && (UmaReadQueue.running() || UmaReadQueue.waiting())), null, { timeout: 600000, polling: 300 }); await p.waitForTimeout(900); };
+const snap = (p) => p.evaluate(async () => {
+	const png = [];
+	for (const i of document.querySelectorAll('#stitch-result-content img')) png.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(i.src)).arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join(''));
+	return { png: png, copy: document.getElementById('copy-data').value, list: resultSkillList().slice(), read: personResults.map((r) => r && { found: [...r.detectedSkills].sort(), stars: Object.entries(r.skillStars).sort() }), green: personGreen, top: personMelop.map((m) => m && m.top) };
+});
+const same = (a, b, name) => Object.keys(a).forEach((k) => check(eq(a[k], b[k]), `${name}：${k} が、今の画面でまとめて読んだものと同じ`, [a[k], b[k]]));
+const add = async (x, k, files) => {
+	await x.page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.id = 'q-in'; document.body.appendChild(i); });
+	await x.page.setInputFiles('#q-in', files);
+	await x.page.evaluate((k) => { const i = document.getElementById('q-in'); addPersonFiles(k, Array.from(i.files)); i.remove(); }, k);
+	await x.page.waitForTimeout(300);
+};
+const choose = async (x, click, files) => { const [ch] = await Promise.all([x.page.waitForEvent('filechooser'), click()]); await ch.setFiles(files); };
+const dummy = [{ name: 'a.mp4', mimeType: 'video/mp4', buffer: Buffer.from('x') }];
+const fake = async (p, make) => { await p.evaluate((m) => { const src = new Function('return ' + m); window.__base = window.__base || window.UmaVideoFrames; window.UmaVideoFrames = Object.assign({}, window.__base, { openSource: async () => src() }); }, make); };
+/** 大きく開いた結合画像を閉じて「読み取る」へ */
+const back = async (x) => { if (await x.R('.view').count()) await x.page.keyboard.press('Escape'); await x.R('.steps button:text-is("読み取る")').click(); };
+const shot = async (x, name) => { if (!shots) return; fs.mkdirSync(shots, { recursive: true }); await x.page.waitForTimeout(300); await x.page.screenshot({ path: path.join(shots, name + '.png') }); };
+const errs = (x, name) => check(x.errors.length === 0, name + '：エラー0', x.errors);
+const running = (p) => p.waitForFunction(() => UmaReadQueue.running(), null, { polling: 50 });
+const inOcr = (p) => p.waitForFunction(() => window.__read.length > 0 && UmaReadQueue.running(), null, { polling: 20 });
+const count = (p) => p.evaluate(() => { const o = {}; window.__read.forEach((l) => { o[l] = (o[l] || 0) + 1; }); return o; });
+
+try {
+	if (!only || only === 'still') {
+		const o = await open(false), n = await open(true), R = n.R;
+		await add(o, 0, A); await add(o, 3, B);
+		await o.page.evaluate(() => { processImagesAndStitch(); });
+		await idle(o.page);
+		const want = await snap(o.page);
+		check(want.png.length === 2 && want.list.length > 20, '今の画面でまとめて読める（画が2枚）', [want.png.length, want.list.length]);
+
+		check(await R('[data-run="start"]').isDisabled(), '画像が無いと「開始する」は押せない');
+		await add(n, 0, A);
+		await shot(n, 'q-ready');
+		await R('[data-run="start"]').click();
+		await inOcr(n.page);
+		check(await R('.slot[data-slot="0"] button').first().isDisabled() && await R('.slot[data-slot="3"] .add').isEnabled(), '親Aを読んでいる間、親Aの枠は変えられず、親Bの枠には足せる');
+		await add(n, 3, B);
+		check(await R('[data-run="start"]').isEnabled(), '読んでいる間に足した親Bは、「開始する」で並べられる');
+		await shot(n, 'q-reading');
+		await R('[data-run="start"]').click();
+		await n.page.waitForFunction(() => window.__read.includes('親B'), null, { polling: 30, timeout: 300000 });
+		check(await n.page.evaluate(() => !!personResults[0] && personResults[0].detectedSkills.size > 0), '親Bを読んでいる間も、親Aの結果は残っている');
+		await idle(n.page);
+		await shot(n, 'q-done');
+		same(want, await snap(n.page), '順に読む');
+		check(eq(await count(n.page), { 親A: 1, 親B: 1 }), '親Aも親Bも1回ずつ読んだ', await count(n.page));
+		check(await n.page.evaluate(() => !busyBtnId && !UmaOcrPool.state().session), '読み終わると、処理中の印が残らない');
+
+		/* もう一度「開始する」を押すと、今の画面と同じく全部読み直す */
+		await n.page.evaluate(() => { window.__read = []; });
+		await back(n);
+		await R('[data-run="start"]').click();
+		await idle(n.page);
+		check(eq(await count(n.page), { 親A: 1, 親B: 1 }), '読み終わったあとの「開始する」は、全部読み直す', await count(n.page));
+		same(want, await snap(n.page), '読み直し');
+
+		/* やめる：読み終わっている結果は残り、エラーにならない */
+		await n.page.evaluate(() => { window.__read = []; });
+		await back(n);
+		await R('[data-run="start"]').click();
+		await inOcr(n.page);
+		await R('[data-run="stop"]').click();
+		await idle(n.page);
+		const after = await snap(n.page);
+		check(eq(after.read, want.read) && after.copy === want.copy, '読み取りを途中でやめても、前の結果が残る');
+		check(await n.page.evaluate(() => !busyBtnId && !stitchInProgress && !UmaOcrPool.state().session && document.getElementById('error-wrap').classList.contains('hidden')), 'やめたあとは、処理中の印もエラーの知らせも出ない');
+		check(await R('[data-run="start"]').isEnabled(), 'やめたあと、もう一度始められる');
+
+		/* 片方だけ失敗：親Bを読めない画像に差し替える */
+		await R('.set.sB button:text-is("画像をリセット")').click();
+		const tiny = await n.page.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 60, height: 60 }); c.getContext('2d').fillRect(0, 0, 60, 60); return c.toDataURL('image/png').split(',')[1]; });
+		await add(n, 3, [{ name: 'tiny.png', mimeType: 'image/png', buffer: Buffer.from(tiny, 'base64') }]);
+		await n.page.evaluate(() => { window.__read = []; });
+		await R('[data-run="start"]').click();
+		await idle(n.page);
+		const f = await n.page.evaluate(() => ({ a: !!personResults[0], err: document.getElementById('error-wrap').classList.contains('hidden') ? '' : document.getElementById('error-content').textContent, read: window.__read }));
+		check(f.a && f.err.length > 0, '親Bの読み取りに失敗しても、親Aの結果は残り、失敗の文が出る', f);
+		await shot(n, 'q-fail');
+
+		/* 画像結合だけ */
+		await back(n);
+		await R('.set.sB button:text-is("画像をリセット")').click();
+		await n.page.reload({ waitUntil: 'load' });
+		await n.page.waitForFunction(() => window.UmaReadQueue && UmaPc.shell.root.querySelector('.slot'), null, { timeout: 60000 });
+		await closeNews(n.page);
+		await n.page.evaluate(() => { window.__read = []; const orig = window.processPersonImages; window.processPersonImages = function (w, files, label) { window.__read.push(label); return orig.apply(this, arguments); }; });
+		await add(n, 0, A);
+		await R('.run label:has-text("OCR処理")').click();
+		await R('[data-run="start"]').click();
+		await idle(n.page);
+		const s = await n.page.evaluate(() => ({ img: document.querySelectorAll('#stitch-result-content img').length, read: window.__read.length, view: !!UmaPc.shell.root.querySelector('.view img') }));
+		check(s.img === 1 && s.read === 0 && s.view, '「OCR処理」を外すと、OCR をせずに画像結合だけして、大きく開く', s);
+		await shot(n, 'q-stitch-only');
+		await back(n);
+		await R('.run label:has-text("画像結合")').click();
+		check(await R('[data-run="start"]').isDisabled(), '両方外すと「開始する」は押せない');
+		await R('.run label:has-text("OCR処理")').click();
+		await R('[data-run="start"]').click();
+		await idle(n.page);
+		check(await n.page.evaluate(() => !!personResults[0]) && (await count(n.page)).親A === 1, '「画像結合」を外すと、OCR だけする');
+		errs(o, '今の画面'); errs(n, '新しい画面');
+		await o.ctx.close(); await n.ctx.close();
+	}
+
+	if (!only || only === 'video') {
+		const o = await open(false), n = await open(true), R = n.R;
+		for (const x of [o, n]) { await x.page.addScriptTag({ content: SYNTH85 }); await x.page.addScriptTag({ content: FACTOR }); await fake(x.page, '__fl.src1()'); }
+		await o.page.evaluate(() => setUploadMode('video'));
+		await choose(o, () => o.page.click('#personset-A-wrap .video-pick-btn'), dummy);
+		await idle(o.page);
+		await o.page.evaluate(() => selectPersonSet(1));
+		await choose(o, () => o.page.click('#personset-B-wrap .video-pick-btn'), dummy);
+		await idle(o.page);
+		await o.page.evaluate(() => { processImagesAndStitch(); });
+		await idle(o.page);
+		const want = await snap(o.page);
+		check(want.png.length === 2 && want.list.length > 5, '今の画面で2本の動画を読める', [want.png.length, want.list.length]);
+
+		await R('.u-seg button:text-is("動画")').click();
+		await choose(n, () => R('[data-video="0"]').click(), dummy);
+		await running(n.page);
+		check(true, '動画は、取り込みが終わると自動で読み取りが始まる');
+		await n.page.waitForFunction(() => window.__read.length > 0, null, { polling: 20 });
+		check(await R('[data-video="1"]').isEnabled(), '親Aを読んでいる間に、親Bの動画を選べる');
+		await n.page.evaluate(() => { window.__paused = false; setInterval(() => { if (videoBusy && UmaOcrPool.state().log.includes('一時停止')) window.__paused = true; }, 20); });
+		await choose(n, () => R('[data-video="1"]').click(), dummy);
+		await idle(n.page);
+		await shot(n, 'q-video-done');
+		same(want, await snap(n.page), '読んでいる間に取り込む');
+		const c1 = await count(n.page);
+		check(c1.親A === 1 && c1.親B === 1, '親Aと親Bを1回ずつ読んだ', c1);
+		check(await n.page.evaluate(() => !busyBtnId && !stitchInProgress && !UmaOcrPool.state().session), '処理中の印が残らない');
+
+		/* 取り直し：読んでいる親Aをもう一度取り込むと、打ち切って新しい画で読み直す */
+		await n.page.evaluate(() => { window.__read = []; });
+		await back(n);
+		await R('[data-run="start"]').click();
+		await inOcr(n.page);
+		await choose(n, () => R('[data-video="0"]').click(), dummy);
+		await idle(n.page);
+		same(want, await snap(n.page), '読んでいる親を取り直す');
+		check(await n.page.evaluate(() => !busyBtnId && !stitchInProgress && !UmaOcrPool.state().session && document.getElementById('error-wrap').classList.contains('hidden')), '取り直しのあと、処理中の印もエラーの知らせも残らない');
+		errs(o, '今の画面'); errs(n, '新しい画面');
+		await o.ctx.close(); await n.ctx.close();
+	}
+
+	if (!only || only === 'capture') {
+		const n = await open(true, true), R = n.R;
+		const record = async (sec) => {
+			await R('[data-capture="1"]').click();
+			await n.page.waitForFunction(() => document.getElementById('cap-stop'), null, { polling: 30 });
+			await n.page.evaluate(() => { window.__info = null; });
+			await n.page.waitForTimeout(sec * 1000);
+		};
+		await n.page.evaluate(() => { const b = UmaPcCapture.begin; UmaPcCapture.begin = async function (h) { const s = await b.call(this, h); window.__session = s; return s; }; });
+		await R('.u-seg button:text-is("動画")').click();
+		/* 読み取りが無いときのコマ落ち */
+		await record(6);
+		const idleInfo = await n.page.evaluate(() => __session.info().frames);
+		await R('[data-video-act="abort"]').count();
+		await n.page.click('#cap-stop', { force: true }).catch(async () => { await n.page.evaluate(() => __session.stop('stop')); });
+		await idle(n.page);
+		/* 親Aを読んでいる途中で、親Bを撮る */
+		await R('.u-seg button:text-is("静止画")').click();
+		await add(n, 0, A);
+		await R('[data-run="start"]').click();
+		await inOcr(n.page);
+		await R('.u-seg button:text-is("動画")').click();
+		await record(6);
+		const during = await n.page.evaluate(() => ({ frames: __session.info().frames, log: UmaOcrPool.state().log, running: UmaReadQueue.running(), paused: UmaReadQueue.paused(), res: !!personResults[0] }));
+		await shot(n, 'q-capture-paused');
+		check(during.running && during.paused && during.log.includes('一時停止') && !during.res, '撮っている間は、読み取りが止まる', during);
+		await n.page.evaluate(() => __session.stop('stop'));
+		await idle(n.page);
+		check(await n.page.evaluate(() => !!personResults[0] && personResults[0].detectedSkills.size > 0), '撮り終えると、親Aの続きを読み終える');
+		console.log('コマ（読み取りなし）: ' + JSON.stringify(idleInfo));
+		console.log('コマ（親Aの読み取り中）: ' + JSON.stringify(during.frames));
+		check(during.frames.dropped <= idleInfo.dropped + 1 && during.frames.received >= idleInfo.received * 0.9, '撮っている間のコマ落ちが増えない', [idleInfo, during.frames]);
+		n.errors = n.errors.filter((e) => !/取り込み|capture/i.test(e));
+		errs(n, '新しい画面');
+		await n.ctx.close();
+	}
+} catch (e) {
+	check(false, '最後まで動く', e.stack);
+	if (shots) for (const c of browser.contexts()) for (const [i, p] of c.pages().entries()) { fs.mkdirSync(shots, { recursive: true }); await p.screenshot({ path: path.join(shots, 'fail-' + i + '.png') }).catch(() => {}); }
+}
+await browser.close(); server.close && await server.close(); lock.release();
+console.log(`OK ${ok} / NG ${ng}`);
+process.exit(ng ? 1 : 0);
