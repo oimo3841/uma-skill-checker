@@ -641,14 +641,14 @@ export async function register12(env) {
 		await open(sp.page);
 		assert((await countOf(sp.page)) === 5 && (await heldOf(sp.page)).join() === friendId && (await headInfo(sp.page)).gone, 'オススメサポ④段10 指定の無いセットは提案5枚（指定は初めの友人1枚）・枚数のボタンは無い', [await countOf(sp.page), await heldOf(sp.page)]);
 		const own = await sp.page.evaluate(() => UmaSkillDeckCore.outside.solveSync({ addedSkillIds: [], deadlineMs: 20000 }).cards.filter((c) => !c.pinned).map((c) => c.cardId));
-		// 自分の指定が5枚になると、初めの友人は指定に足されない（指定の枠は5枚まで）。残りの提案1枚が友人になる
+		// T629: 指定に空きがあれば、最新シナリオの友人が足される。自分で5枚指定すると6枚になり、提案は0枚
 		for (const n of [2, 5]) {
 			await sp.page.evaluate((p) => UmaSkillDeckCore.outside.setOptions({ pinned: p }), own.slice(0, n));
 			await sp.page.click(M + '[data-usd-act="outside-close"]');
 			await open(sp.page);
 			const held = await heldOf(sp.page), cards = await countOf(sp.page);
 			const dis = await sp.page.evaluate(() => document.querySelector('[data-usd-el="outside-pin-btn"]').disabled);
-			assert(held.length === (n < 5 ? n + 1 : 5) && cards === 6 - held.length && dis === (n >= 5),
+			assert(held.length === n + 1 && cards === 6 - held.length && dis === (n >= 5),
 				'オススメサポ④段10 自分の指定 ' + n + '枚: 指定は ' + held.length + '枚・提案は ' + cards + '枚・「サポカを選ぶ」は' + (n >= 5 ? '押せない' : '押せる'), { held, cards, dis });
 		}
 		assert(jsErrors(sp.errors).length === 0, 'オススメサポ④段10 コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));

@@ -85,6 +85,7 @@
 		gene: '<path class="o" d="M10 2.5l7.5 7.5-7.5 7.5L2.5 10z"/>'
 	};
 	window.UmaPc.markIcon = (kind) => '<svg viewBox="0 0 20 20" aria-hidden="true">' + MARKS[kind] + '</svg>';
+	window.UmaPc.goalIcon = () => '<svg viewBox="0 0 21 36" aria-hidden="true">' + ICONS.goal + '</svg>';
 	window.UmaPc.icons = ICONS;
 	window.UmaPc.effectIcons = EFFECTS;
 	window.UmaPc.icon = function (name) {

@@ -313,7 +313,7 @@ export async function register84(env) {
 	});
 
 	/* ---- (7) 提案の枚数＝6 − 指定の枚数（T599。枚数のボタンは無くなった） ---- */
-	await block('T53②因子周回の後半 (7) オススメサポの枚数: 提案は「6 − 指定の枚数」（初めの友人1枚も指定）・友人を0にすると1枚増える・指定5枚なら提案1枚・読み込み直しても同じ', async () => {
+	await block('T53②因子周回の後半 (7) オススメサポの枚数: 提案は「6 − 指定の枚数」（初めの友人1枚も指定）・友人を0にすると1枚増える・指定5枚なら友人が入って提案0枚・読み込み直しても同じ', async () => {
 		const sp = await openSp({ w: 375 });
 		const settle = () => sp.page.waitForFunction(() => { const m = document.querySelector('[data-usd-el="outside-modal"]'); return !!m && !m.hidden && !m.querySelector('[data-usd-el="outside-busy"]'); }, null, { timeout: 20000 });
 		const look = async () => {
@@ -336,11 +336,11 @@ export async function register84(env) {
 		await sp.page.evaluate((p) => UmaSkillDeckCore.outside.setOptions({ pinned: ['card-0252', 'card-0253'].concat(p) }), five);
 		const n5 = await look();
 		const exp = await sp.page.evaluate(() => { const r = UmaSkillDeckCore.outside.solveSync({ addedSkillIds: [], deadlineMs: 20000 }); return { rec: r.cards.filter((c) => !c.pinned).length, count: UmaSkillDeckCore.outside.getOptions().count }; });
-		assert(five.length === 3 && n5.held === 5 && n5.rec === 1 && exp.rec === 1 && exp.count === 1, 'T53(7) 自分の指定5枚: 提案は1枚（純粋関数と同じ）', { n5, exp });
+		assert(five.length === 3 && n5.held === 6 && n5.rec === 0 && exp.rec === 0 && exp.count === 0, 'T53(7) 自分の指定5枚: 友人が入って提案は0枚（純粋関数と同じ。T629）', { n5, exp });
 		await reloadReady(sp.page);
 		await sp.page.waitForTimeout(800);
 		const c = await sp.page.evaluate(() => UmaSkillDeckCore.outside.getOptions().count);
-		assert(c === 1, 'T53(7) 読み込み直しても提案1枚', c);
+		assert(c === 0, 'T53(7) 読み込み直しても提案0枚', c);
 		assert(jsErrors(sp.errors).length === 0, 'T53(7) コンソールのエラー0', jsErrors(sp.errors).slice(0, 3));
 		await sp.ctx.close();
 	});
