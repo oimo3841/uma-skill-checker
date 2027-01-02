@@ -45,6 +45,7 @@
 		'side-left': '<g fill="currentColor" stroke="none" transform="scale(1.2)"><path d="M1 3h7v14H1z"/><path fill="none" stroke="currentColor" stroke-linecap="butt" stroke-linejoin="miter" d="M1 3h18v14H1z"/></g>',
 		'side-right': '<g fill="currentColor" stroke="none" transform="scale(1.2)"><path d="M12 3h7v14h-7z"/><path fill="none" stroke="currentColor" stroke-linecap="butt" stroke-linejoin="miter" d="M1 3h18v14H1z"/></g>',
 		'shoe': '<path style="fill:currentColor;stroke:none" fill-rule="evenodd" d="M5.4 1.6C-1.6 8.6-.4 22.6 12 22.6S25.6 8.6 18.6 1.6L14.6 3.6C19.2 9 18.6 16.8 12 16.8S4.8 9 9.4 3.6zM3.36 7.66a1.05 1.05 0 1 0 2.1 0a1.05 1.05 0 1 0-2.1 0zM18.54 7.66a1.05 1.05 0 1 0 2.1 0a1.05 1.05 0 1 0-2.1 0zM2.91 13.48a1.05 1.05 0 1 0 2.1 0a1.05 1.05 0 1 0-2.1 0zM18.99 13.48a1.05 1.05 0 1 0 2.1 0a1.05 1.05 0 1 0-2.1 0zM5.25 17.76a1.05 1.05 0 1 0 2.1 0a1.05 1.05 0 1 0-2.1 0zM16.65 17.76a1.05 1.05 0 1 0 2.1 0a1.05 1.05 0 1 0-2.1 0z"/>', // 蹄鉄
+		'goal': '<path d="M3.6 17C1.4 14 .5 11.500 .5 9.200 .5 3.800 4.800 0 10.500 0S20.500 3.800 20.500 9.200C20.500 11.500 19.600 14 17.400 17L13.900 15.600C15.500 13.400 16.200 11.500 16.200 9.600 16.200 6.200 13.800 4.200 10.500 4.200S4.800 6.200 4.800 9.600C4.800 11.500 5.500 13.400 7.100 15.600z"/><path d="M9 8h3V36h-3z"/>', // ゴールの看板（上の段の使えるPt の目安。蹄鉄を返した形と柱。21×36 の枠）
 	};
 	/* 効果の絵（色つき）。名前は 'ef-speed' など。後ろに -l を付けると 24px 以上で使う細かい絵になる。
 	   data: の画像のまま使う（SVG を直接並べると、グラデーションの id が同じ画面の中でぶつかるため） */
