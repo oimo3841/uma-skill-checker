@@ -1250,6 +1250,13 @@
 	--heat-lv5-ink:#1a1208;
 	--heat-lv6-ink:#1a1208;
 }
+/* UmaExam・Deck の PC版の上の帯の縦じま：太さと間隔は UmaStar の芝の縞と同じ。濃さは、帯の色の上で芝と同じくらいに見える値（明るい紫は少し強くする） */
+.pc[data-tool="exam"]:not(.sp) {
+	--tm-image:repeating-linear-gradient(90deg,rgba(255,255,255,.028) 0 44px,transparent 44px 88px);
+}
+.pc[data-tool="deck"]:not(.sp) {
+	--tm-image:repeating-linear-gradient(90deg,rgba(255,255,255,.036) 0 44px,transparent 44px 88px);
+}
 /* UmaStar の PC版だけの、コース図の色。灰みと茶みを抜いた値で、色の意味は上の --course-* と同じ（スマホ版・ほかのツールには当てない） */
 .pc[data-tool="special"]:not(.sp) {
 	--course-line:var(--color-subink); /* 平らな所の線 */

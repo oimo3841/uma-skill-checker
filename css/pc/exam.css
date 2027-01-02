@@ -122,12 +122,12 @@
 
 /* ===== 枠組み：左の1列と右の画面 ===== */
 .xw{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr)}
-.xops{min-height:0;display:flex;flex-direction:column;overflow-y:auto;border-right:2px solid var(--color-ink);background:var(--color-surface)}
+.xops{min-height:0;display:flex;flex-direction:column;overflow-y:auto;border-right:2px solid var(--color-ink)}
 .xops>*{flex-shrink:0}
 .xsec{display:flex;flex-direction:column;gap:6px;padding:8px 11px;min-width:0}
 .xsec[hidden]{display:none}
 .xsec>div:empty{display:none}
-.xconf{margin-top:auto;border-top:2px solid var(--color-ink);position:sticky;bottom:0;background:var(--color-surface)}
+.xconf{margin-top:auto;border-top:2px solid var(--color-ink);position:sticky;bottom:0;background-color:var(--color-page);background-image:var(--paper-image);background-size:var(--grid-size) var(--grid-size);background-attachment:fixed}
 /* 開発用の長い中身を出している間は下に留めない（留めると、上の欄を覆ったまま戻せない） */
 .xconf:has(.xadv[open]){position:static}
 .xops .u-seg{display:flex}
