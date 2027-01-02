@@ -444,7 +444,6 @@
 :where(.us) .st4 button[aria-pressed=true]{background:var(--color-selected);color:var(--color-selected-ink)}
 :where(.us) .lr1 .u-linehead{justify-content:center}:where(.us) .u-linehead h2{align-items:center}
 
-
 /* ===== 画面の骨組み ===== */
 .pc-body.us{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--base-main-rows-2) auto minmax(0,1fr) auto}
 @media(max-height:859px){.pc-body.us{grid-template-rows:var(--base-main-rows-2-short) auto minmax(0,1fr) auto}}
@@ -585,198 +584,8 @@
 .us .u-pairshead{background:linear-gradient(var(--zb),var(--zb)),var(--paper-image) 0 0/var(--grid-size) var(--grid-size) fixed var(--color-page)}
 .us .u-gauge .gl.over{z-index:2;top:calc(var(--gauge-track-top) + var(--gauge-track-h)/2 - 8px);height:16px;padding:0 2px}
 
-/* ===== 取り込みの枠（capture.js） ===== 親の行の上に重ねる。中の部品の形は import.css */
-.us .imp-dim{position:fixed;left:56px;top:0;right:0;bottom:var(--shelf-height);z-index:20;background:var(--overlay-bg)}
-.us .imp{position:fixed;left:64px;right:8px;top:44px;bottom:calc(var(--shelf-height) + 8px);z-index:21;display:flex;flex-direction:column;border:2px solid var(--color-ink);border-top:4px solid var(--zl);outline:0;background:var(--paper-image) 0 0/var(--grid-size) var(--grid-size) fixed var(--color-page)}
-.us .imp [hidden]{display:none}
-.us .imp-h{display:flex;align-items:center;gap:10px;flex:none;height:44px;padding:0 8px 0 12px;background:var(--zh);border-bottom:1px solid var(--zl)}
-.us .imp-h h2{margin:0;font-size:15px}
-.us .imp-h .u-seg button:disabled{color:var(--color-subink);background:var(--color-band);cursor:default}
-.us .imp-x{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--color-line);background:var(--color-surface)}
-.us .imp-x svg{width:14px;height:14px}
-.us .imp .sp{flex:1}
-/* 左に画像の枠、右に撮り方と結合画像の設定（右の欄の中だけを送れる） */
-.us .imp-w{flex:1;min-height:0;display:flex}
-.us .imp.out .imp-w{flex:none}
-.us .imp-l{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
-.us .imp-side{flex:0 0 300px;min-height:0;display:flex;flex-direction:column;margin:10px 12px 8px 0;border:1px solid var(--color-line);background:var(--color-surface);padding:6px 10px 8px;overflow:auto;font-size:12px;line-height:1.6}
-/* 中の並びを右の欄にじかに置き、低い画面では撮る画面の絵だけを縮める */
-.us .imp-how{display:contents}
-.us .imp-side>*,.us .imp-how>*{flex:none}
-.us .imp-side>:is(section,.imp-adv){margin-top:12px}
-.us .imp-side h3{margin:0 0 6px;font-size:13px;border-bottom:2px solid var(--color-ink);padding-bottom:3px}
-.us .imp-how p{margin:0}
-.us .imp-how .capline{margin-top:6px}
-.us .imp-how .hp{flex:0 1 220px;min-height:56px;margin-top:10px}
-.us .imp-side .opts2{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px}
-.us .imp-side .opts2>:is(.u-seg,.imp-who,.lr,.fcols){grid-column:1/-1}
-.us .imp-side .opts2>.u-seg.wide{width:120px}
-.us .imp-side .imp-who{flex-direction:row;align-items:center;gap:6px}
-.us .imp-side .imp-who .u-seg{flex:1}
-.us .imp-side .lr{padding:0;border:0;background:none}
-.us .imp-side .lr .u-seg{flex:0 1 140px}
-.us .imp-side .fcols{display:flex;gap:4px}
-/* 撮る画面の絵（因子一覧の色は UmaExam と同じ） */
-.us .imp .hp svg{display:block;width:auto;height:100%;max-width:100%;margin:0 auto}
-.us .imp-slots .slot .hp{flex:none;width:100%;max-width:184px}
-.us .imp-slots .slot .hp svg{width:100%;height:auto}
-.us .imp-slots .slot.next:has(.hp){padding-top:30px}
-.us .imp-slots .slot.next .hp+.add{margin:0 auto}
-.us .imp-solo .slot.next:has(.hp){flex-direction:row;gap:20px}
-.us .imp-solo .slot.next .hp{flex:none;height:min(312px,80%)}
-.us .imp-solo .slot.next .hp+.add{margin:0}
-.us .imp .shot .bg{fill:var(--color-surface);stroke:var(--color-line);stroke-width:4}
-.us .imp .shot .bar{fill:var(--effect-passive)}
-.us .imp .shot .face{fill:var(--color-sunken);stroke:var(--color-accent);stroke-width:12}
-.us .imp .shot .ln{fill:var(--color-line)}
-.us .imp .shot .blue{fill:var(--effect-heal)}
-.us .imp .shot .pink{fill:var(--effect-debuff)}
-.us .imp .shot .gray{fill:var(--color-band)}
-.us .imp .shot .star{fill:var(--color-accent)}
-.us .imp .shot .empty{fill:var(--color-surface)}
-.us .imp-fsn{flex:none;margin:0;font-size:12px;font-weight:700;color:var(--color-short)}
-.us .imp-slots{flex:1;min-height:0;padding:8px 12px}
-.us .imp-slots .sets{height:100%}
-.us .imp-slots .slots{flex:1;min-height:0}
-.us .imp-slots .slot{height:auto;background:var(--color-surface)}
-.us .imp-slots .slot.next{background:var(--color-band)}
-.us .imp:not(.mini) .imp-slots .slot .thumbs{flex-wrap:wrap;align-content:flex-start;gap:6px;margin-top:28px}
-.us .imp:not(.mini) .imp-slots .slot .thumbs img{width:60px;height:107px;flex:0 0 60px}
-.us .imp.mini .imp-slots{flex:none;padding-bottom:4px}
-.us .imp.mini .slot{height:80px}
-.us .imp.mini .slot .thumbs{margin-top:20px}
-.us .imp.mini .slot .thumbs img{height:30px}
-.us .imp.mini .slot .sub{line-height:14px}
-.us .imp.mini .slot.has{gap:2px}
-.us .imp.busy .slot{cursor:default}
-.us .imp-msg{flex:none;margin:0 12px 4px;padding:4px 10px;border:1px solid var(--color-short);color:var(--color-short);font-weight:700;white-space:pre-line;max-height:60px;overflow:auto}
-.us .imp-b{display:none;flex:1;min-height:0;gap:14px;padding:4px 12px 8px}
-.us .imp.out .imp-b{display:flex}
-/* 照合結果 */
-.us .imp-res{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px}
-.us .imp-bar{display:flex;align-items:center;gap:8px;flex:none;height:28px}
-.us .imp-bar h3{margin:0;font-size:15px}
-.us .imp-bar .u-seg button{height:24px;padding:0 8px;font-size:11px}
-.us .imp-rows{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
-.us .imp-col{display:flex;flex-direction:column;min-height:0;border:1px solid var(--color-line);background:var(--color-surface)}
-.us .imp-col h4{margin:0;flex:none;display:flex;align-items:center;height:26px;padding:0 8px;font-size:13px;background:var(--zh)}
-.us .imp-col h4 small{margin-left:auto;font-weight:700;color:var(--color-subink)}
-.us .imp-bar .imp-n{font-size:11px;font-weight:700;color:var(--color-subink);white-space:nowrap}
-.us .imp .sn{flex:1;min-width:0;display:flex;align-items:center;gap:4px}
-.us .imp .sn.t-heal .nm{color:var(--imp-name-heal,var(--sp-name-heal))}.us .imp .sn.t-passive .nm{color:var(--imp-name-passive,var(--sp-name-passive))}.us .imp .sn.t-debuff .nm{color:var(--imp-name-debuff,var(--sp-name-debuff))}
-.us .imp .fm{flex:none;width:13px;height:13px;color:var(--zone-factor-ink)}
-.us .imp .fm svg{display:block;width:100%;height:100%;fill:currentColor;overflow:visible}
-.us .imp .fm .l,.us .imp .fm .o{fill:none;stroke:currentColor;stroke-width:2}
-.us .imp .fm.factor{color:var(--uma-mark-catalog,var(--color-subink))}.us .imp .fm.gene{color:var(--uma-mark-gene,var(--color-subink))}
-.us .imp-t th{line-height:11px}
-.us .imp-t th:not(:first-child) small{display:block;font-size:10px;font-weight:400;line-height:10px;color:var(--color-subink)}
-.us .imp-t th:first-child .imp-n{margin-left:8px}
-.us .imp-bar h3,.us .imp-bar .u-btn,.us .imp-bar .u-seg{flex:none;white-space:nowrap}
-.us .imp-bar .u-input{min-width:0;flex:0 1 auto}
-.us .imp-col ul{margin:0;padding:0;list-style:none;overflow:auto;min-height:0}
-.us .imp-col li{display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-bottom:1px solid var(--color-hairline)}
-.us .imp .nm{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
-.us .imp button.nm:hover{text-decoration:underline}
-.us .imp-col .sv{flex:none;font-size:12px;color:var(--color-star)}
-.us .imp-col .sv.ask{color:var(--color-short)}
-.us .imp-rows.table{align-items:start;overflow:auto}
-.us .imp-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;background:var(--color-surface)}
-.us .imp-t th{height:24px;padding:0;font-size:11px;width:32px;border-bottom:2px solid var(--color-ink);position:sticky;top:0;background:var(--color-surface);z-index:1}
-.us .imp-t th:first-child{width:auto;text-align:left;padding-left:6px}
-.us .imp-t th.pA{box-shadow:inset 0 3px 0 var(--color-parent-a)}
-.us .imp-t th.pB{box-shadow:inset 0 3px 0 var(--color-parent-b)}
-.us .imp-t td{height:21px;padding:0;text-align:center;border:1px solid var(--color-hairline);font-weight:700}
-.us .imp-t td:first-child{text-align:left;padding:0 6px;font-weight:400}
-.us .imp-t .nm{display:block;width:100%}
-.us .imp-t td.s1{background:var(--star-1)}
-.us .imp-t td.s2{background:var(--star-2)}
-.us .imp-t td.s3{background:var(--star-3);color:var(--stars-q3-color)}
-.us .imp-t td.q{color:var(--color-short)}
-/* 結合画像：左に画、右に登録・保存・設定 */
-.us .imp-st{flex:0 0 46%;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 232px;grid-template-rows:28px repeat(6,auto) minmax(0,1fr);gap:6px 10px;overflow:auto}
-.us .imp-st .stitch-in{display:contents}
-.us .imp-st .stitch-in>*{grid-column:2}
-.us .imp-st .stitch-in>.ah{grid-column:1/-1;grid-row:1}
-.us .imp-st .stitch-in>.cmts{grid-column:1/-1;grid-row:1;justify-self:end;display:flex;gap:4px;margin:0}
-.us .imp-st .stitch-in>.pic{grid-column:1;grid-row:2/-1;min-height:0;height:100%}
-.us .imp-deck{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:6px}
-.us .imp-sent{flex:none}
-.us .imp-deck .u-btn,.us .imp-st .acts .u-btn{width:100%;height:auto;min-height:34px;padding:4px 8px;white-space:normal;font-size:12px}
-.us .imp-deck:empty{display:none}
-.us .imp-st .inl .opts2{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4px 6px}
-.us .imp-st .inl .opts2>.u-seg,.us .imp-st .inl .imp-who{grid-column:1/-1}
-.us .imp-st .inl .u-seg.wide{width:100%}
-/* 仕上がりの形の図（読み取ったあと）。設定の欄の横、結合画像の側に重ねる。下の部品は押せるまま（大きく開いた画は .us の外） */
-.us-wf{position:absolute;z-index:5;pointer-events:none;width:max-content;padding:6px 8px;background:var(--color-surface);border:2px solid var(--color-ink);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}
-.us-wf[hidden]{display:none}
-.us .imp-st .inl{position:relative}
-.us .imp-st .us-wf{right:calc(100% + 8px);top:-72px}
-.vb:has(.us-wf){position:relative}
-.vs .us-wf{right:258px;bottom:8px}
-.us .imp-w:has(.imp-side .us-wf){position:relative}
-.us .imp-side .us-wf{right:320px;bottom:8px}
-/* 低い画面では、設定まで1画面に収める：「画像を更新」は見出しの右、「入れる人」は1行に */
-@media (max-height:860px){.us .imp-st{row-gap:3px}.us .imp-st .inl{position:relative}.us .imp-st .inl>.u-btn{position:absolute;right:0;top:-3px;height:22px;min-height:0;margin:0;padding:0 8px;font-size:11px}.us .imp-st .inl .imp-who{flex-direction:row;align-items:center;gap:6px}.us .imp-st .inl .imp-who .u-seg.wide{flex:1;width:auto;min-width:0}.us .imp-st .inl .imp-who .u-seg button{padding:0 2px;min-width:0}.us .imp-deck .u-btn,.us .imp-st .acts .u-btn{min-height:30px}}
-.imp-who{display:flex;flex-direction:column;gap:2px;font-size:11.5px;font-weight:700;white-space:nowrap}
-/* 枠の下 */
-.us .imp-f{flex:none;display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 12px;border-top:1px solid var(--color-line);background:var(--color-surface);position:relative}
-.us .imp-f .run{flex-direction:row-reverse;align-items:center;border:0;padding:0;gap:8px}
-.us .imp-f .run .go{padding:0 18px;height:44px}
-.us .imp-f .prog{width:460px}
-.us .imp-link{font-size:12px;font-weight:700;text-decoration:underline;white-space:nowrap}
-.us .imp-adv{position:relative}
-.us .imp-pop{position:absolute;left:0;bottom:calc(100% + 14px);display:flex;flex-direction:column;max-width:680px;max-height:calc(60vh / var(--z, 1));overflow:auto;gap:6px;padding:10px 12px;white-space:nowrap;border:2px solid var(--color-ink);background:var(--color-surface);z-index:2}
-.us .imp-side .imp-pop{position:static;max-width:none;max-height:none;margin-top:6px;padding:0;border:0;white-space:normal}
-.us .imp-side .imp-dict{width:auto}
 /* 登録したばかりの親 */
 .us .u-parent.fresh{box-shadow:inset 0 0 0 2px var(--zone-factor-line)}
-@media(max-width:1399px){.us .imp-f .u-btn.lg{padding:0 8px;font-size:12px}.us .imp-f .run .go{padding:0 10px;font-size:13px}.us .imp-f .prog{width:360px}}
-/* 取り込みの枠が開いているあいだは、知らせを枠の下のボタンに重ならない所へ出す */
-.pc:has(#us-imp:not([hidden])) .u-toast{left:50%;top:6px;bottom:auto;transform:translateX(-50%)}
-/* 読み取りだけのボタンは、UmaStar の今の画面に無く、進み具合も出ないので出さない */
-.us .imp-f [data-run="ocr"]{display:none}
-/* 動画（因子一覧）：親セットの見出しの下に、進み具合・取り込みの映像・できた画像 */
-.us .vb2{display:flex;gap:4px;margin-right:4px}
-.us .imp-v{flex:1;min-height:0;padding:4px 12px 8px;overflow:auto}
-.us .imp-v .vframe{display:flex;flex-flow:row wrap;align-items:flex-start;align-content:flex-start;gap:8px 14px;min-height:100%}
-.us .imp-v:not(.live) .vframe{flex-flow:column;flex-wrap:nowrap;align-items:stretch;height:100%}
-.us .imp .vframe>.r{display:flex;gap:14px;flex:none}
-.us .imp-v .vframe>.r{order:-1}
-.us .imp-v.live .vframe>.r,.us .imp-v .lent:nth-child(2){flex:0 0 100%}
-.us .imp .lent{flex:1 1 0;min-width:0}
-.us .imp .lent:empty{display:none}
-.us .imp .vframe .screen{flex:1;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;border:2px dashed var(--color-line);min-height:120px}
-.us .imp .vframe .screen .r{display:flex;gap:8px}
-/* 本育成結果・因子選択（部品は js/pc/exam/solo.js）。出来上がりの図は、この枠では出さない */
-.us .imp-solo{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px 8px}
-.us .imp-solo .out2{display:none}
-.us .imp-solo .so-s{flex:1;min-height:0}
-.us .imp-solo.made .so-s,.us .imp-solo.v .so-s{flex:none;max-height:176px;overflow:auto}
-.us .imp-solo .solos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:100%}
-.us .imp-solo .solos>.sub{grid-column:1/-1;color:var(--color-subink)}
-/* 画像がまだ無いあいだは、選ぶ所を1つだけ大きく出す */
-.us .imp-solo:not(.v,.made) .solos:not(:has(.slot.has)) .slot{display:none}
-.us .imp-solo:not(.v,.made) .solos:not(:has(.slot.has)) .slot.next{display:flex;grid-column:1/-1;background:none}
-.us .imp-solo:not(.v,.made) .solos:not(:has(.slot.has)) .sh{visibility:hidden}
-.us .imp-solo .slot{height:auto;background:var(--color-surface)}
-.us .imp-solo .slot.next{background:var(--color-band)}
-.us .imp-solo .slot .thumbs{margin-top:28px}
-.us .imp-solo .slot .thumbs img{width:100%;height:auto;max-height:100%;flex:0 1 auto;object-fit:contain}
-.us .imp-solo:is(.made,.v) .slot{height:80px}
-.us .imp-solo:is(.made,.v) .slot .thumbs{margin-top:20px}
-.us .imp-solo:is(.made,.v) .slot .thumbs img{width:28px;height:48px;object-fit:cover}
-.us .imp-solo .so-v{display:none}
-.us .imp-solo.v .so-v:has(>.vframe:not([hidden])){display:flex;flex:1;min-height:0}
-.us .imp-solo.v.made .so-v:has(>.vframe:not([hidden])){flex:none}
-.us .imp-solo.made .so-v .vframe{flex-direction:row;align-items:center;gap:14px}
-.us .imp .imp-solo.made .so-v .screen{flex:none;min-height:0;border:0;padding:0}
-.us .imp .imp-solo.made .so-v .screen b{display:none}
-.us .imp-solo .so-v .vframe{flex:1;display:flex;flex-direction:column;gap:8px}
-.us .imp-solo .so-o{flex:none;min-height:0;overflow:auto}
-.us .imp-solo.made .so-o{flex:1}
-.us .so-f{display:flex;align-items:center;gap:14px;flex:1;justify-content:space-between}
-.us .imp-f .sp:has(~.so-f:not([hidden])){display:none}
-.us .so-f .run{margin-left:auto}
 
 /* ===== サポカの順位表 ===== */
 .us .u-panel.wide{width:min(var(--panel-wide-w),calc(56vw / var(--z, 1)))}
@@ -827,9 +636,7 @@
 .us .sh-bad{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .us .sh-bad img{max-width:100%;max-height:48px;border:1px solid var(--color-line)}
 .us .u-listitem.no .tx{color:var(--color-subink)}
-.us .imp-dict{display:flex;flex-direction:column;gap:4px;padding-top:6px;border-top:1px solid var(--color-line);white-space:normal;width:340px}
-.us .imp-dict textarea{height:84px;padding:6px;resize:vertical;font-family:ui-monospace,monospace;font-size:12px}
-.us .imp-dict div{display:flex;justify-content:space-between;gap:8px}
+
 .us .u-notcounted.alert{border-left-color:var(--color-short);margin-bottom:6px}
 .us .u-notcounted.alert p{margin:0;padding:2px 0;font-size:var(--notcounted-item-size);color:var(--color-short)}
 .us .us-unconf{margin:0;padding-left:1.2em;line-height:1.6}
@@ -867,7 +674,7 @@
 .us .u-choice button.pk.k-evo[aria-checked=true]{box-shadow:inset 3px 0 0 var(--row-evo-line),inset 0 0 0 1px var(--color-ink)}
 .us .pk-s.k-gold,.us .pk-s.k-evo{padding:1px 4px 1px 6px;margin-left:-6px}
 .us .sn{padding:0 4px 0 6px;color:var(--color-ink);white-space:nowrap}
-.us .imp-dict .bad{color:var(--color-short)}
+
 .us .pk-w2{font-size:10.5px;color:var(--color-subink);line-height:1.2}
 .us .cf-d{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:12px}.us .cf-d .u-input{width:84px;margin:0}.us .cf-e{margin:0;font-size:11.5px;color:var(--color-short)}
 

@@ -111,7 +111,7 @@
 	/* source … 因子選択の列を並べるとき { ready(), columns(), labels(), rows(ks), counts(ks) }。無ければ因子一覧の人 */
 	view.table = function (root, model, imp, shell, current, source, actions) {
 		const h = UmaPc.imp.view.h, kit = UmaPc.imp.view;
-		const state = { q: '', filter: 'all', six: false, sort: 'list' };
+		const state = { q: '', filter: model.firstFilter || 'all', six: false, sort: 'list' };
 		const pp = h('div', { class: 'pp' }), bar = h('div', { class: 'view-bar' });
 		const board = h('div', { class: 'board' });
 		const hits = h('span', { class: 'hits' });
@@ -134,7 +134,7 @@
 		const star = (v) => (v === undefined ? h('span', { class: 'stars n' }, '−') : v === null ? h('span', { class: 'stars n' }, '?') : h('span', { class: 'stars' }, h('i', {}, '★'.repeat(v)), '★'.repeat(3 - v)));
 
 		function renderBoard(ks) {
-			let list = rowsOf(ks).map((r) => Object.assign(r, { total: r.vals.reduce((a, v) => a + (typeof v === 'number' ? v : 0), 0), any: r.vals.some((v) => v !== undefined) }));
+			let list = rowsOf(ks).map((r) => Object.assign(r, { total: r.vals.reduce((a, v) => a + (typeof v === 'number' ? v : v === null ? model.unread || 0 : 0), 0), any: r.vals.some((v) => v !== undefined) }));
 			const key = model.filterKey; // 今の画面と同じそろえ方（丸の3種・全角半角・かな）
 			list = list.filter((x) => (!state.q || key(x.name).includes(key(state.q))) && (state.filter === 'all' || (state.filter === 'found' ? x.any : !x.any)));
 			// レース因子・その他因子はスキルと分け、並べ替えても組は混ぜない
@@ -166,7 +166,7 @@
 					const col = h('div', { class: 'col' + (total ? '' : ' one') + (narrow ? ' many' : '') }, h('div', { class: 'h' }, h('span', {}, 'スキル名'), ks.map((k, i) => h('span', { class: (!source && k >= 3 ? 'pb' : 'pa') + edge(i) }, labels[k])), total ? h('span', {}, '★計') : null));
 					col.style.setProperty('--n', ks.length);
 					items.slice(c * per, (c + 1) * per).forEach((x) => col.append(x.head ? h('div', { class: 'grp' }, x.head) : h('div', { class: 'row' + (x.group === 'skill' ? '' : ' fac') },
-						h('span', { class: 'nm', title: x.name, 'data-sk': model.skId(x.name) }, h('i', { class: 'mk k-' + (x.kind || '') }, x.kind && MARKS[x.kind] ? MARKS[x.kind][0] : ''), x.name),
+						model.nameEl ? model.nameEl(x) : h('span', { class: 'nm', title: x.name, 'data-sk': model.skId(x.name) }, h('i', { class: 'mk k-' + (x.kind || '') }, x.kind && MARKS[x.kind] ? MARKS[x.kind][0] : ''), x.name),
 						x.vals.map((v, i) => { const e = star(v); if (edge(i)) e.classList.add('bd'); return e; }), total ? h('b', {}, String(x.total)) : null)));
 					board.append(col);
 				}
@@ -185,18 +185,18 @@
 			const labels = labelsNow();
 			const counts = source ? source.counts(ks) : model.counts(ks);
 			kit.keyed(pp, JSON.stringify(counts), () => counts.forEach((c) => pp.append(h('div', { class: !source && c.k >= 3 ? 'pB' : 'pA' },
-				h('b', {}, labels[c.k]), h('span', {}, '検出 ', h('em', {}, c.found)),
-				h('span', { class: 'c70' }, 'sp70緑 ' + c.sp70 + '/' + c.sp70Max), h('span', { class: 'cg' }, '緑 ' + c.green + '/' + c.greenMax),
+				h('b', {}, labels[c.k]), h('span', {}, '検出 ', h('em', {}, c.found), c.more || ''),
+				c.sp70Max === undefined ? null : [h('span', { class: 'c70' }, 'sp70緑 ' + c.sp70 + '/' + c.sp70Max), h('span', { class: 'cg' }, '緑 ' + c.green + '/' + c.greenMax)],
 				c.lists.map((l) => (l[1] ? h('span', { class: 'fl' }, h('small', {}, l[0]), l[1].items.map((x) => h('i', { title: x.text }, x.text)), l[1].more ? h('i', {}, '他') : null) : null))))));
 			const found = ks.length <= 1 ? ['検出のみ', '未検出のみ'] : ['検出あり', '全員未検出'];
-			kit.keyed(bar, JSON.stringify([state.filter, state.six, state.sort, model.countMode(), all, model.green59Max(), source && labels]), () => {
+			kit.keyed(bar, JSON.stringify([state.filter, state.six, state.sort, model.countMode && [model.countMode(), model.green59Max()], all, source && labels]), () => {
 				bar.append(h('b', { class: 'view-h' }, '★の数'),
 					...(actions ? actions() : []),
 					bothRead() ? kit.seg([[false, '3人'], [true, '6人']], state.six, (v) => { state.six = v; update(); }) : '',
 					kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], state.filter, (v) => { state.filter = v; update(); }),
 					hits, h('span', { class: 'sp' }),
-					kit.seg([['equivalence', '実質' + model.green59Max() + '種（既定）'], ['individual', '59種個別']], model.countMode(), (v) => model.setCountMode(v)),
-					kit.button('?', 'u-btn s', () => shell.openPop('ハイライトの補足', (b) => b.append(h('p', {}, '※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします。')), undefined, { width: 300 }), { 'aria-label': 'ハイライトの補足を見る' }),
+					...(!model.countMode ? [] : [kit.seg([['equivalence', '実質' + model.green59Max() + '種（既定）'], ['individual', '59種個別']], model.countMode(), (v) => model.setCountMode(v)),
+					kit.button('?', 'u-btn s', () => shell.openPop('ハイライトの補足', (b) => b.append(h('p', {}, '※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします。')), undefined, { width: 300 }), { 'aria-label': 'ハイライトの補足を見る' })]),
 					source ? h('select', { class: 'u-input xsort', 'aria-label': '並び順', onchange: (e) => { state.sort = e.target.value; update(); } },
 						h('option', { value: 'list' }, 'リスト順'),
 						all.map((k) => h('option', { value: String(k), selected: state.sort === String(k) }, labels[k] + 'の★の多い順')))

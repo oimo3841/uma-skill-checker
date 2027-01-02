@@ -1,37 +1,39 @@
-/* css/pc/exam.css — UmaExam の画面。色は tokens.css の変数だけを使う（役の色の別名は import.css） */
-.pc-body[data-screen="exam"]{overflow:hidden;display:flex;flex-direction:column}
+/* css/pc/exam.css — UmaExam の画面と、UmaStar の取り込みの画面（data-screen="take"。同じ部品）。
+ * 短い名前の部品（.nm・.col など）は、UmaStar のほかの画面に当たらないよう、:where(.xw)（小窓は :where(.pc-pop-body:not(.us))）の中だけに効かせる。詳細度は変わらない。
+ * 色は tokens.css の変数だけを使う（役の色の別名は import.css） */
+.pc-body:is([data-screen="exam"],[data-screen="take"]){overflow:hidden;display:flex;flex-direction:column}
 
 /* ===== 上の帯 ===== */
-.pc-top[data-screen="exam"]{gap:16px}
-.title{font-size:17px;font-weight:800;margin-right:8px;white-space:nowrap}
+.pc-top:is([data-screen="exam"],[data-screen="take"]){gap:16px}
+:where(:is([data-screen="exam"],[data-screen="take"])) .title{font-size:17px;font-weight:800;margin-right:8px;white-space:nowrap}
 .xtabs{display:flex;gap:2px;align-self:stretch}
 .xtabs .xtab{font-weight:700;font-size:13px;padding:0 22px;border-bottom:4px solid transparent;background:none}
 .xtabs .xtab.on{border-bottom-color:var(--tm-seg-line);background:var(--color-band)}
 .xtabs .xtab:disabled{color:var(--color-subink);cursor:default}
 
 /* ===== ① 対象スキル ===== */
-.chips{display:flex;gap:8px;align-items:center;margin-bottom:6px}
-.chips span:not(.sp){padding:1px 8px;border:1px solid var(--color-line);font-weight:700}
-.now{font-size:14px}
-.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.opt{display:flex;gap:6px;align-items:center;min-height:38px;padding:3px 8px;border:1px solid var(--color-line);cursor:pointer;background:var(--color-surface)}
-.opt.on{border-color:var(--color-selected);background:var(--color-band);box-shadow:inset 0 0 0 1px var(--color-selected)}
-.opt>span{display:block;flex:1}
-.opt input{accent-color:var(--color-selected)}
-.opt small{display:block;color:var(--color-subink);font-size:11px}
-.help{min-width:24px;justify-content:center}
-.detail{box-sizing:border-box;height:62px;overflow:hidden;padding:3px 0;font-size:11.5px;color:var(--color-subink)}
-.detail .dadd{color:var(--color-short);text-decoration:underline;text-underline-offset:2px}
-.detail .ddel{color:var(--color-short);text-decoration:line-through}
-.facts{display:flex;gap:18px;align-items:center;margin-top:4px;flex-wrap:wrap}
-.fc{display:flex;gap:6px;align-items:center;font-weight:700}
-.fc .ck{align-items:center}
-.fc i{font-style:normal;font-weight:400;font-size:11px;background:var(--color-band);padding:0 6px}
-.step h2{margin:0 0 6px;font-size:15px}
+:where(.xw) .chips{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+:where(.xw) .chips span:not(.sp){padding:1px 8px;border:1px solid var(--color-line);font-weight:700}
+:where(.xw) .now{font-size:14px}
+:where(.xw) .opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+:where(.xw) .opt{display:flex;gap:6px;align-items:center;min-height:38px;padding:3px 8px;border:1px solid var(--color-line);cursor:pointer;background:var(--color-surface)}
+:where(.xw) .opt.on{border-color:var(--color-selected);background:var(--color-band);box-shadow:inset 0 0 0 1px var(--color-selected)}
+:where(.xw) .opt>span{display:block;flex:1}
+:where(.xw) .opt input{accent-color:var(--color-selected)}
+:where(.xw) .opt small{display:block;color:var(--color-subink);font-size:11px}
+:where(.xw) .help{min-width:24px;justify-content:center}
+:where(.xw) .detail{box-sizing:border-box;height:62px;overflow:hidden;padding:3px 0;font-size:11.5px;color:var(--color-subink)}
+:where(.xw) .detail .dadd{color:var(--color-short);text-decoration:underline;text-underline-offset:2px}
+:where(.xw) .detail .ddel{color:var(--color-short);text-decoration:line-through}
+:where(.xw) .facts{display:flex;gap:18px;align-items:center;margin-top:4px;flex-wrap:wrap}
+:where(.xw) .fc{display:flex;gap:6px;align-items:center;font-weight:700}
+:where(.xw) .fc .ck{align-items:center}
+:where(.xw) .fc i{font-style:normal;font-weight:400;font-size:11px;background:var(--color-band);padding:0 6px}
+:where(.xw) .step h2{margin:0 0 6px;font-size:15px}
 
-.vframe{flex:1;display:flex;flex-direction:column}
-.vframe .screen{flex:1;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;border:2px dashed var(--color-line)}
-.vframe .r{display:flex;gap:8px}
+:where(.xw) .vframe{flex:1;display:flex;flex-direction:column}
+:where(.xw) .vframe .screen{flex:1;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;border:2px dashed var(--color-line)}
+:where(.xw) .vframe .r{display:flex;gap:8px}
 
 /* ===== 撮り方 ===== */
 /* 撮る画面の絵 */
@@ -50,75 +52,75 @@
 .xhow .shot{display:block;width:172px;max-width:100%;height:auto;margin:6px auto 0}
 
 /* ===== ★の数 ===== */
-.pp{display:flex;gap:6px}
-.pp em{font-style:normal;font-weight:900;font-size:19px}
-.pp .c70,.pp .cg{padding:0 6px;border-bottom:2px solid}
+:where(.xw) .pp{display:flex;gap:6px}
+:where(.xw) .pp em{font-style:normal;font-weight:900;font-size:19px}
+:where(.xw) .pp .c70,:where(.xw) .pp .cg{padding:0 6px;border-bottom:2px solid}
 .view-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .view-bar .u-seg button{height:24px;padding:0 8px;font-size:11px}
-.board{flex:1;min-height:200px;overflow:auto;display:flex;gap:6px;align-items:flex-start}
-.col{--n:3;flex:1;min-width:0}
-.col .h,.col .row{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),30px) 26px;align-items:center}
-.col.one .h,.col.one .row{grid-template-columns:minmax(0,1fr) repeat(var(--n),30px)}
-.col .h{position:sticky;top:0;height:22px;font-size:10px;text-align:center;font-weight:700;padding:0 4px;background:var(--tm-bg);color:var(--tm-ink)}
-.col .h span:first-child{text-align:left}
-.col .row{height:21px;border-bottom:1px solid var(--color-hairline);padding:0 4px}
-.col .row b{text-align:right}
+:where(.xw) .board{flex:1;min-height:200px;overflow:auto;display:flex;gap:6px;align-items:flex-start}
+:where(.xw) .col{--n:3;flex:1;min-width:0}
+:where(.xw) .col .h,:where(.xw) .col .row{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),30px) 26px;align-items:center}
+:where(.xw) .col.one .h,:where(.xw) .col.one .row{grid-template-columns:minmax(0,1fr) repeat(var(--n),30px)}
+:where(.xw) .col .h{position:sticky;top:0;height:22px;font-size:10px;text-align:center;font-weight:700;padding:0 4px;background:var(--tm-bg);color:var(--tm-ink)}
+:where(.xw) .col .h span:first-child{text-align:left}
+:where(.xw) .col .row{height:21px;border-bottom:1px solid var(--color-hairline);padding:0 4px}
+:where(.xw) .col .row b{text-align:right}
 /* レース因子・その他因子の★は、スキルと見分けるため灰（今の画面と同じ） */
-.col .row.fac .stars i{color:var(--color-subink)}
+:where(.xw) .col .row.fac .stars i{color:var(--color-subink)}
 /* 人の列の見出しは親Aセットの青・親Bセットの赤。2つのセットの境に線 */
-.col .h span.pa,.col .h span.pb{align-self:stretch;display:flex;align-items:center;justify-content:center;color:var(--color-surface)}
-.col .h span.pa{background:var(--color-parent-a)}
-.col .h span.pb{background:var(--color-parent-b)}
-.col .h span.bd,.col .row>.stars.bd{border-left:2px solid var(--color-parent-b)}
-.col .row>.stars.bd{align-self:stretch;display:flex;align-items:center;justify-content:center}
-.nm{overflow:hidden;white-space:nowrap}
-.nm.tight{letter-spacing:-.06em}
-.nm.tighter{font-size:10.5px}
-.stars.n{color:var(--color-subink)}
-.mk{display:inline-block;width:14px;font-style:normal;text-align:center}
+:where(.xw) .col .h span.pa,:where(.xw) .col .h span.pb{align-self:stretch;display:flex;align-items:center;justify-content:center;color:var(--color-surface)}
+:where(.xw) .col .h span.pa{background:var(--color-parent-a)}
+:where(.xw) .col .h span.pb{background:var(--color-parent-b)}
+:where(.xw) .col .h span.bd,:where(.xw) .col .row>.stars.bd{border-left:2px solid var(--color-parent-b)}
+:where(.xw) .col .row>.stars.bd{align-self:stretch;display:flex;align-items:center;justify-content:center}
+:where(.xw) .nm{overflow:hidden;white-space:nowrap}
+:where(.xw) .nm.tight{letter-spacing:-.06em}
+:where(.xw) .nm.tighter{font-size:10.5px}
+:where(.xw) .stars.n{color:var(--color-subink)}
+:where(.xw) .mk{display:inline-block;width:14px;font-style:normal;text-align:center}
 
-.col .grp{height:21px;display:flex;align-items:center;padding:0 5px;font-size:11px;font-weight:700;background:var(--color-band);border-left:3px solid var(--color-subink)}
-.col .row.fac .nm{align-self:stretch;display:flex;align-items:center;background:var(--color-sunken);border-left:3px solid var(--color-subink);margin-left:-4px;padding-left:4px}
-.hits{font-size:11px;color:var(--color-subink)}
-.pp .fl{display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.35;max-width:100%}
-.pp .fl small{color:var(--color-subink)}
-.pp .fl i{font-style:normal;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:where(.xw) .col .grp{height:21px;display:flex;align-items:center;padding:0 5px;font-size:11px;font-weight:700;background:var(--color-band);border-left:3px solid var(--color-subink)}
+:where(.xw) .col .row.fac .nm{align-self:stretch;display:flex;align-items:center;background:var(--color-sunken);border-left:3px solid var(--color-subink);margin-left:-4px;padding-left:4px}
+:where(.xw) .hits{font-size:11px;color:var(--color-subink)}
+:where(.xw) .pp .fl{display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.35;max-width:100%}
+:where(.xw) .pp .fl small{color:var(--color-subink)}
+:where(.xw) .pp .fl i{font-style:normal;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 
 /* ===== 小窓の中身 ===== */
-.pc>#pop.u-pop:has(.reg){width:min(940px,calc(94vw / var(--z, 1)))}
-.tagl{display:flex;flex-wrap:wrap;gap:3px}
-.tagl span{border:1px solid var(--color-line);padding:1px 6px}
-.pre{white-space:pre-line}
-.ta{width:100%;height:220px}
+.pc>#pop.u-pop:has(.pc-pop-body:not(.us) .reg){width:min(940px,calc(94vw / var(--z, 1)))}
+:where(.pc-pop-body:not(.us)) .tagl{display:flex;flex-wrap:wrap;gap:3px}
+:where(.pc-pop-body:not(.us)) .tagl span{border:1px solid var(--color-line);padding:1px 6px}
+:where(.pc-pop-body:not(.us)) .pre{white-space:pre-line}
+:where(.pc-pop-body:not(.us)) .ta{width:100%;height:220px}
 .pc-pop-body .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0}
-.reg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px 8px;font-size:12px}
-.reg>div{display:flex;gap:4px;align-items:center;white-space:nowrap;min-width:0}
-.reg>div>span{overflow:hidden}
-.reg .scopeAdded,.reg-added{text-decoration:underline;color:var(--color-short)}
-.reg .scopeRemoved,.reg-removed{text-decoration:line-through;color:var(--color-short)}
-.reg em{font-style:normal;color:var(--color-subink);margin-left:auto;font-size:11px}
-.reg img{width:14px;height:14px}
+:where(.pc-pop-body:not(.us)) .reg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px 8px;font-size:12px}
+:where(.pc-pop-body:not(.us)) .reg>div{display:flex;gap:4px;align-items:center;white-space:nowrap;min-width:0}
+:where(.pc-pop-body:not(.us)) .reg>div>span{overflow:hidden}
+:where(.pc-pop-body:not(.us)) .reg .scopeAdded,:where(.pc-pop-body:not(.us)) .reg-added{text-decoration:underline;color:var(--color-short)}
+:where(.pc-pop-body:not(.us)) .reg .scopeRemoved,:where(.pc-pop-body:not(.us)) .reg-removed{text-decoration:line-through;color:var(--color-short)}
+:where(.pc-pop-body:not(.us)) .reg em{font-style:normal;color:var(--color-subink);margin-left:auto;font-size:11px}
+:where(.pc-pop-body:not(.us)) .reg img{width:14px;height:14px}
 /* 「NEW」の札と、枠で囲んだ「仮」（仮は効率の数のすぐ左）。行の高さを変えない */
-.reg b.mk-new,.reg b.mk-prov{flex:none;font-size:11px;line-height:14px}
-.reg b.mk-new{margin-left:-2px;padding:0 1px;background:var(--color-ink);color:var(--color-surface)}
-.reg b.mk-prov{margin-left:auto;padding:0 1px;border:1px solid currentColor;font-weight:400;line-height:12px}
-.reg b.mk-prov+em{margin-left:-2px}
-.detail .dadd,.detail .ddel,.reg .scopeAdded,.reg-added,.reg .scopeRemoved,.reg-removed{color:var(--color-ink)}
-.fc i{background:none;padding:0 2px}
+:where(.pc-pop-body:not(.us)) .reg b.mk-new,:where(.pc-pop-body:not(.us)) .reg b.mk-prov{flex:none;font-size:11px;line-height:14px}
+:where(.pc-pop-body:not(.us)) .reg b.mk-new{margin-left:-2px;padding:0 1px;background:var(--color-ink);color:var(--color-surface)}
+:where(.pc-pop-body:not(.us)) .reg b.mk-prov{margin-left:auto;padding:0 1px;border:1px solid currentColor;font-weight:400;line-height:12px}
+:where(.pc-pop-body:not(.us)) .reg b.mk-prov+em{margin-left:-2px}
+:where(.xw) .detail .dadd,:where(.xw) .detail .ddel,:where(.pc-pop-body:not(.us)) .reg .scopeAdded,:where(.pc-pop-body:not(.us)) .reg-added,:where(.pc-pop-body:not(.us)) .reg .scopeRemoved,:where(.pc-pop-body:not(.us)) .reg-removed{color:var(--color-ink)}
+:where(.xw) .fc i{background:none;padding:0 2px}
 /* めろっぷ用のコピー：親A＝青・親B＝赤の枠 */
 .u-btn.mA.mA{border:2px solid var(--color-parent-a)}
 .u-btn.mB.mB{border:2px solid var(--color-parent-b)}
 
-.vframe{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
-.vframe[hidden]{display:none}
-.vframe .screen{flex:1;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;border:1px solid var(--color-ink);background:var(--color-head);color:var(--color-head-ink);padding:8px;min-height:170px}
-.vframe .screen[hidden]{display:none}
-.vframe .screen .u-btn{color:var(--color-ink)}
-.vframe .screen .u-btn:disabled{color:var(--color-subink)}
-.vframe>.r{display:flex;gap:14px}
-.vframe .lent:empty{display:none}
-.lent{min-width:0}
-.lent.panel:empty{display:none}
+:where(.xw) .vframe{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+:where(.xw) .vframe[hidden]{display:none}
+:where(.xw) .vframe .screen{flex:1;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;border:1px solid var(--color-ink);background:var(--color-head);color:var(--color-head-ink);padding:8px;min-height:170px}
+:where(.xw) .vframe .screen[hidden]{display:none}
+:where(.xw) .vframe .screen .u-btn{color:var(--color-ink)}
+:where(.xw) .vframe .screen .u-btn:disabled{color:var(--color-subink)}
+:where(.xw) .vframe>.r{display:flex;gap:14px}
+:where(.xw) .vframe .lent:empty{display:none}
+:where(.xw) .lent{min-width:0}
+:where(.xw) .lent.panel:empty{display:none}
 
 /* ===== 枠組み：左の1列と右の画面 ===== */
 .xw{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr)}
@@ -275,9 +277,9 @@
 
 /* ===== 対象スキルの欄（上の帯から開く）・リセット ===== */
 /* 見出しの並びを、左の列の右（右の画面の上）から始める */
-.pc-top[data-screen="exam"] .title{flex:none;box-sizing:border-box;width:216px;margin-right:0}
-.pc-top[data-screen="exam"]{gap:8px}
-@media(max-height:700px) and (min-width:1200px){.pc-top[data-screen="exam"] .title{width:284px}}
+.pc-top:is([data-screen="exam"],[data-screen="take"]) .title{flex:none;box-sizing:border-box;width:216px;margin-right:0}
+.pc-top:is([data-screen="exam"],[data-screen="take"]){gap:8px}
+@media(max-height:700px) and (min-width:1200px){.pc-top:is([data-screen="exam"],[data-screen="take"]) .title{width:284px}}
 .xtabs .xsel{display:flex;align-items:center;gap:8px;padding:0 16px}
 .xtabs .xsel b{font-weight:400}
 .xtabs .xsel i{font-style:normal;font-size:11px}
@@ -289,3 +291,22 @@
 .xset.on,.xpic,.xstars,.xsolo{transition:opacity .15s}
 .xaim .xset.on,.xaim .xpic,.xaim .xstars,.xaim .xsolo{opacity:.3}
 .xdone.xwait .xpic{opacity:.5}
+
+/* ===== UmaStar の取り込みの画面だけの物 ===== */
+.pc-top .title.xback{display:flex;align-items:center;gap:4px;height:28px;font-size:15px;background:none}
+.pc-top .title.xback:hover{text-decoration:underline}
+.xback svg{width:18px;height:18px;flex:none}
+.xwide{width:100%;margin-bottom:4px}
+/* 対象スキルの名前。多いときは中を送る */
+.xnames{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:0 10px;max-height:calc(34vh / var(--z, 1));overflow-y:auto;font-size:12px}
+.xnames .nm{height:21px;line-height:21px;border-bottom:1px solid var(--color-hairline)}
+.xw .mk svg{display:block;width:12px;height:12px;overflow:visible;fill:currentColor}
+.xw .mk svg .l,.xw .mk svg .o{fill:none;stroke:currentColor;stroke-width:2}
+.xw .nm:not([data-sk]) .mk{color:var(--color-subink)}
+.xw .mk:has(svg){color:var(--zone-factor-ink);display:inline-flex;align-items:center;vertical-align:-1px}
+.xw .nm.t-heal{color:var(--sp-name-heal)}
+.xw .nm.t-passive{color:var(--sp-name-passive)}
+.xw .nm.t-debuff{color:var(--sp-name-debuff)}
+.xdict{display:flex;flex-direction:column;gap:3px;font-size:11px;margin:4px 0}
+.xdict textarea{height:72px;padding:4px 6px}
+.xdict .bad{color:var(--color-short)}

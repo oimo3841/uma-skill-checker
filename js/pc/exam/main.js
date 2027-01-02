@@ -1,20 +1,30 @@
-/* js/pc/exam/main.js — UmaExam の画面。
+/* js/pc/exam/main.js — UmaExam の画面。UmaStar の取り込みの画面も、同じこの画面を使う（js/pc/umastar/capture.js が define を呼ぶ）。
+ * 2つの画面の配置・操作の順・名前・見た目がずれないよう、画面の形はここだけで決める。ツールで違う中身（対象スキル・結合画像の設定の項目・
+ * ★の表の数え方など）だけを tool で受け取る。UmaExam は tool が空。
+ * tool … need 先に読む物・ctx(ctx) 今のページとのつなぎの差し替え・imp(imp) 取り込みの処理への足し・model(bridge, imp) js/pc/exam/model.js と同じ形の物・prefs 設定の置き場の名前
+ *        title() 上の帯の左端・target(root, model, shell) 対象スキルの欄・now() 上の帯の対象の字・checks(ck) 設定のチェック・key() それが変わったかの印
+ *        wirePlace(root)・wireHot(key) 仕上がりの形の図の置き直しと光らせ方・adv() 高度な解析に足す物・dev(kit, shell) 開発用の出力
+ *        noExt 「拡張」の欄を出さない・noRejudge 対象を変えたときの照合し直しをここでしない・kept ページを開き直しても結果が残る（画像が無くても親セットの札を出す）
+ *        draw(state) 描いた後（画面を離れたら null）
  * 左の1列に操作と結合画像の設定、右は「対象スキル」「結合画像」「★の数」。結合画像と★の表は1つの送る領域に縦に並べる。
  * 画像の取り込み・読み取り・結合画像は js/pc/import/、読み取りの順番待ちは queue.js、本育成結果と因子選択は side.js。
  */
 (function () {
 	'use strict';
 	const UmaPc = window.UmaPc;
-	let render = null;
+	const exam = UmaPc.exam = UmaPc.exam || {};
+	let render = null, show_ = null;
 
-	UmaPc.screen('exam', {
+	exam.define = (screen, tool) => UmaPc.screen(screen, {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/import/wire.js', 'js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/side.js', 'js/pc/exam/queue.js']);
+			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/import/wire.js', 'js/pc/exam/view.js', 'js/pc/exam/side.js', 'js/pc/exam/queue.js'].concat(tool.need));
+			if (tool.ctx) ctx = tool.ctx(ctx);
 			const kit = UmaPc.imp.view, h = kit.h, shell = ctx.shell, howto_ = UmaPc.imp.howto;
 			const imp = UmaPc.imp.createModel(ctx.bridge);
-			const model = UmaPc.exam.createModel(ctx.bridge);
+			if (tool.imp) tool.imp(imp);
+			const model = tool.model ? tool.model(ctx.bridge, imp) : UmaPc.exam.createModel(ctx.bridge);
 			/* 読み取りの順番待ち。読んでいる親セットの枠は変えられないが、次の親の取り込みは始められる */
-			const queue = UmaPc.exam.createQueue(ctx.bridge);
+			const queue = UmaPc.exam.createQueue(ctx.bridge, tool.prefs || 'exam');
 			imp.importLocked = () => { const b = imp.busy(); return b.video || (b.busy && !queue.running()); };
 			imp.locked = (k) => imp.importLocked() || queue.holds(Math.floor(k / 3));
 
@@ -61,8 +71,8 @@
 			resetBtn.addEventListener('mouseleave', () => aim(false));
 			resetBtn.addEventListener('focus', () => aim(resetBtn.matches(':focus-visible')));
 			resetBtn.addEventListener('blur', () => aim(false));
-			ctx.top.append(h('b', { class: 'title' }, 'UmaExam'), tabs, h('span', { class: 'sp' }), resetBtn, undoBtn);
-			if (shell.rail) shell.rail([]);
+			ctx.top.append(tool.title ? tool.title() : h('b', { class: 'title' }, 'UmaExam'), tabs, h('span', { class: 'sp' }), resetBtn, undoBtn);
+			if (shell.rail && !tool.title) shell.rail([]);
 
 			/* ---- 枠組み：左の列と右の画面 ---- */
 			const ops = h('div', { class: 'xops' });
@@ -89,12 +99,12 @@
 			const syncName = (on) => { name.sync(on); const el = document.getElementById('stitch-name-wrap'); nameQ.hidden = !on || !el || el.hidden; };
 			nameQ.hidden = true;
 			nameHost.append(name.node, nameQ);
-			const advChecks = h('div', {}), dev = kit.devOutput(shell);
-			advBody.append(advChecks, dev.node);
+			const advChecks = h('div', {}), dev = tool.dev ? tool.dev(kit, shell) : kit.devOutput(shell);
+			advBody.append(...[advChecks, tool.adv ? tool.adv() : null, dev.node].filter(Boolean));
 			const toggles = kit.videoToggles(oToggles, imp);
 
 			/* 右の画面の部品（作り直さずに出し入れする） */
-			const targetView = UmaPc.exam.view.target(drop, model, shell);
+			const targetView = (tool.target || UmaPc.exam.view.target)(drop, model, shell);
 			const pLive = h('div', { class: 'xlive' }), liveHost = h('div', { class: 'xscr' }), liveText = h('div', { class: 'xtext' });
 			pLive.append(liveHost, liveText);
 			const listVideo = kit.listVideo(liveHost, imp, shell, { actions: true, toggles: h('div', {}) });
@@ -202,7 +212,7 @@
 			/* ---- 左の列の上：種類・入れる先・取り込み・静止画・開始 ---- */
 			function drawInputs() {
 				const b = imp.busy(), live = capturing(), soloBusy = solo.busy();
-				const importOff = (what === 'list' ? imp.importLocked() : soloBusy) || (what !== 'result' && !queue.ocr() && !queue.stitch());
+				const importOff = (what === 'list' ? imp.importLocked() : soloBusy) || (what !== 'result' && !(what === 'select' && model.plainSelect) && !queue.ocr() && !queue.stitch());
 				const can = imp.canCapture();
 				const filled = what === 'list' ? setHasImages(target) : solo.hasInput(what);
 				/* 取り込みの2つを塗るのは「入れる先が空で、静止画を開いておらず、未登録の結果を見ていない」ときだけ */
@@ -253,6 +263,8 @@
 			}
 
 			function drawRun(live) {
+				/* 「OCR処理」「画像結合」が効かない因子選択（UmaStar）では、取り込むとそのまま始まる */
+				if (what === 'select' && model.plainSelect) { kit.keyed(oRun, 'select', () => {}); return; }
 				if (what === 'result') {
 					const a = solo.buildState();
 					kit.keyed(oRun, JSON.stringify(['result', a]), () => { if (a) oRun.append(kit.button(a.text, 'go' + (a.off ? '' : ' on'), () => { solo.build(); tab = 'pic'; again(); }, { disabled: a.off, 'data-run': 'solo' })); });
@@ -321,10 +333,11 @@
 				kit.keyed(oDeck, JSON.stringify([view, read, reg]), () => {
 					if (read) oDeck.append(kit.button(reg ? '✓ Deck に登録しました' : 'Deck に登録する', 'xdeck' + (reg ? '' : ' p'), () => deckSend(view), { disabled: reg, 'data-deck': view }));
 				});
-				kit.keyed(oFile, JSON.stringify([view, !!pic, pic && !!pic.download, pic && !!pic.zoom, shareKey]), () => {
+				kit.keyed(oFile, JSON.stringify([view, !!pic, pic && !!pic.download, pic && !!pic.zoom, pic && pic.color && pic.color.label, shareKey]), () => {
 					if (!pic) return;
 					oFile.append(h('div', { class: 'xpair' }, pic.download ? kit.button('PNGをダウンロード', 'u-btn', () => { const p = picOf(view); if (p && p.download) p.download(); }, { 'data-png': true }) : null,
 						pic.zoom ? kit.button('拡大', 'u-btn', () => { const p = picOf(view); if (p && p.zoom) p.zoom(); }) : null));
+					if (pic.color) oFile.append(kit.button(pic.color.label, 'u-btn xwide', () => { const p = picOf(view); if (p && p.color) p.color.click(); }, { 'data-color': true }));
 					if (share.button) oFile.append(share.button);
 				});
 				syncName(!!pic);
@@ -360,7 +373,7 @@
 				who.dataset.k = 'who';
 				who.querySelectorAll('button').forEach((x, i) => { x.disabled = !can([3, 2, 1][i]); });
 				return [colSeg, h('div', { class: 'xlr' }, h('span', {}, '入れる人'), who),
-					h('div', { class: 'xg2' },
+					tool.checks ? h('div', { class: 'xg2' }, tool.checks(ck)) : h('div', { class: 'xg2' },
 						ck('検出数カード', show.banner, (v) => model.setStitchShow('banner', v), 'card', '検出数・sp70緑'),
 						eff() ? null : ck('集計条件', show.conditions, (v) => model.setStitchShow('conditions', v), 'cond', '追加／除外スキル・シナリオ因子・遺伝子一覧', cols === 2),
 						ck(eff() ? h('span', {}, '蹄鉄（効率の区間）', [0, 1, 2, 3].map((t) => h('img', { class: 'xshoe', alt: '', src: model.tierIcon(t) }))) : '印', marks, (v) => model.setMarks(v), 'mark', eff() ? '効率の区間' : '★●◆◇✕'),
@@ -368,7 +381,7 @@
 						ck('対象外を薄くする', show.dim, (v) => model.setStitchShow('dim', v), 'dim'),
 						ck('シナリオ因子・遺伝子', show.scenario, (v) => model.setStitchShow('scenario', v), 'fac', '各列の該当状況', !any))];
 			}
-			const settingsKey = () => JSON.stringify([model.stitchShow(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on), [0, 1, 2].map((r) => imp.hasImages(view * 3 + r))]);
+			const settingsKey = () => JSON.stringify([tool.key ? tool.key() : 0, model.stitchShow(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on), [0, 1, 2].map((r) => imp.hasImages(view * 3 + r))]);
 
 			function drawConf() {
 				const state = what === 'list' && (stitchOf(0) || stitchOf(1)) ? imp.stitchState() : 'none';
@@ -383,7 +396,7 @@
 				if (what === 'list') kit.keyed(oConf, what + settingsKey(), () => oConf.append.apply(oConf, listSettings().filter(Boolean)));
 				else solo.settings(oConf, what);
 				kit.keyed(oExt, JSON.stringify([what, model.melop(), model.score()]), () => {
-					if (what === 'list') oExt.append(h('div', { class: 'xlr xext', title: '★の数を貼り付けるボタンが出ます' }, h('span', {}, '拡張'),
+					if (what === 'list' && !tool.noExt) oExt.append(h('div', { class: 'xlr xext', title: '★の数を貼り付けるボタンが出ます' }, h('span', {}, '拡張'),
 						kit.check('めろっぷ！', model.melop(), (v) => model.setMelop(v)), kit.check('スコア計算機', model.score(), (v) => model.setScore(v))));
 				});
 				adv.open = advOpen;
@@ -419,7 +432,7 @@
 					fac: show.scenario && model.factors().some((f) => (f.key === 'scenario' || f.key === 'gene') && f.on)
 				};
 			}
-			const wireNode = () => { const box = h('div', { class: 'xwire' }); box.innerHTML = UmaPc.imp.wire(wireOptions()); return box; };
+			const wireNode = () => { const box = h('div', { class: 'xwire' }); if (what === 'list' && tool.wirePlace) box.dataset.place = ''; else box.innerHTML = UmaPc.imp.wire(wireOptions()); return box; };
 			function lowSection() {
 				return [h('div', {}, h('h2', {}, '仕上がりの形'), wireNode()), h('div', {}, h('h2', {}, '撮り方'), howtoBody())];
 			}
@@ -436,7 +449,7 @@
 				if (setRead(s) || picOf(s)) return s === view ? '' : 'できました';
 				return 'まだ読んでいません';
 			};
-			const present = (s) => setHasImages(s) || queue.holds(s) || (capturing() && lastCapture.set === s) || !!picOf(s);
+			const present = (s) => setHasImages(s) || queue.holds(s) || (capturing() && lastCapture.set === s) || !!picOf(s) || (!!tool.kept && setRead(s));
 			/* 動画から取った、1人ずつの画像。今の画面の欄はここに出せないので、小窓に並べる */
 			function showPersons(s) {
 				shell.openPop('親ごとの画像', (box) => {
@@ -464,6 +477,7 @@
 			/* 今の画面の知らせは全員分の画像を比べるので、もう片方の親に足しただけでも出る */
 			function staleHere() {
 				const text = model.staleNote();
+				if (!text.startsWith('画像を変えました') && tool.noRejudge) return text;
 				if (!text.startsWith('画像を変えました')) return imp.readIndexes().every((k) => ctx.bridge.get('personLines')[k]) ? '' : text;
 				if (!setHasImages(view)) return '';   // 画像が1枚も無いときは、読み直しを案内しない
 				const read = ctx.bridge.get('lastOcrRun'), persons = ctx.bridge.get('persons');
@@ -481,7 +495,7 @@
 					if (err) list.push(err);
 					if (quality) list.push(quality);
 					imp.stitches().filter((x) => x.error).forEach((x) => list.push(x.error));
-					const s = staleHere() || (readKey && readKey !== model.targetKey() && imp.hasResult() && !imp.readIndexes().every((k) => ctx.bridge.get('personLines')[k]) ? '対象スキルを変えました。もう一度OCRをすると反映されます。' : '');
+					const s = staleHere() || (!tool.noRejudge && readKey && readKey !== model.targetKey() && imp.hasResult() && !imp.readIndexes().every((k) => ctx.bridge.get('personLines')[k]) ? '対象スキルを変えました。もう一度OCRをすると反映されます。' : '');
 					if (s) list.push(s);
 					const p = stitchOf(view);
 					if (p) p.warnings.forEach((w) => list.push(w));
@@ -593,8 +607,8 @@
 				const stars = what === 'list' ? setRead(view) : what === 'select' && solo.hasStars();
 				const items = [], open = isOpen();
 				items.push(['pic', '結合画像', !done && !begun()]);
-				if (what !== 'result') items.push(['star', '★の数', !stars]);
-				const now = { default: '既定', expanded: '広げる', curated: '絞る', efficiency: '効率' }[model.scope()] + ' ' + model.summary().skills + '種' + (model.factors().some((f) => f.on) ? '＋因子' : '');
+				if (what !== 'result' && !(what === 'select' && model.plainSelect)) items.push(['star', '★の数', !stars]);
+				const now = tool.now ? tool.now() : { default: '既定', expanded: '広げる', curated: '絞る', efficiency: '効率' }[model.scope()] + ' ' + model.summary().skills + '種' + (model.factors().some((f) => f.on) ? '＋因子' : '');
 				kit.keyed(tabs, JSON.stringify([what, tab, done, stars, open, now, begun()]), () => {
 					if (what !== 'result') {
 						const b = kit.button('', 'xtab xsel' + (open ? ' on' : ''), () => { openSel = !isOpen(); render(); }, { 'data-tab': 'skill', 'aria-expanded': String(open) });
@@ -643,7 +657,7 @@
 				if (showIt) {
 					kit.keyed(wfPop, JSON.stringify([wireOptions(), dirty]), () => wfPop.append.apply(wfPop, [h('b', {}, '仕上がりの形'), wireNode(), dirty ? h('span', {}, '「画像を更新」でこの形に') : null].filter(Boolean)));
 				}
-				UmaPc.imp.wireHot(main, hot);
+				if (tool.wirePlace && what === 'list') { tool.wirePlace(main); tool.wireHot(hot); } else UmaPc.imp.wireHot(main, hot);
 			}
 			['mouseover', 'focusin'].forEach((n) => conf.addEventListener(n, (e) => {
 				const el = e.target.closest('[data-k]');
@@ -655,6 +669,7 @@
 			conf.addEventListener('focusout', (e) => { if (!conf.contains(e.relatedTarget)) { overConf = false; hot = ''; drawWf(); } });
 
 			render = function () {
+				if (UmaPc.form() !== shell.form) { if (tool.draw) tool.draw(null); return; }
 				if (what === 'result' && tab !== 'pic') tab = 'pic';
 				drawTabs();
 				drawTopButtons();
@@ -675,7 +690,11 @@
 					if (el) seen = shape(el);
 					jump = '';
 				}
+				if (tool.draw) tool.draw({ still: stillOpen });
 			};
+			/* 左の縦の列の「静止画」「動画」から開いたとき */
+			show_ = (id) => { if (!capturing() && !imp.busy().video) { stillOpen = id === 'still'; render(); } };
+			if (ctx.arg) stillOpen = ctx.arg === 'still';
 
 			/* 順番待ちを読み終わったら結果の画面へ。大きく開く小窓は出さず、画面の中に結合画像を出す */
 			queue.onDone(() => {
@@ -703,6 +722,7 @@
 			nextTarget();
 			render();
 		},
-		refresh() { if (render) render(); }
+		refresh(reason, arg) { if (reason === 'show' && arg && show_) show_(arg); else if (render) render(); }
 	});
+	if (UmaPc.page === 'exam') exam.define('exam', { need: ['js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js'] });
 })();

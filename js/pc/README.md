@@ -23,7 +23,8 @@
 - `model.busy()` の返り値に `video`（動画・取り込みの処理中）を足した。`view.runBox` は、動画の処理中は進み具合を出さず、ボタンを押せなくする。
 - `model`：`mode()`・`setMode('shot'|'video')`・`canCapture()`・`pickVideo(s)`・`capture(s)`・`openTab('list'|'result'|'select')`・`setWrap(s)`・`setHasVideoParts(s)`・`videoBoxes()`・`keepCaptureInBox()`・`releaseCapture()`。`pickVideo` と `capture` は、押した操作の中で呼ぶ。
 - `js/pc/import/media.js`：`view.videoToggles(root, model)`、`view.lender(shell)`（今の画面の部品の貸し借りを `sync(list)` で）と、`view.listVideo(root, model, shell)`（因子一覧の動画の枠。返り値 `update(on)` は `{ live, result }`）。
-- 本育成結果・因子選択は、UmaExam の PC版が `js/pc/exam/side.js`、UmaStar の PC版とスマホ版が `js/pc/exam/solo.js`。
+- PC版の取り込みの画面は、UmaExam も UmaStar も `js/pc/exam/main.js`・`css/pc/exam.css` の1つ。UmaStar は `js/pc/umastar/capture.js` が `UmaPc.exam.define('take', tool)` で、対象スキル・設定の項目・★の印など中身の違いだけを渡す。**配置・名前・見た目を変えるときは main.js と exam.css だけを直す**（両方に効く。位置と大きさが同じかは `tests/pc/run-pc-import.mjs --part=same` が測る）。
+- 本育成結果・因子選択は、PC版が `js/pc/exam/side.js`、スマホ版が `js/pc/exam/solo.js`。
 
 ## 2. 試し方
 
@@ -319,6 +320,8 @@ node tests/pc/run-pc-tests.mjs
 `node tests/pc/run-pc-screen.mjs` は枠の画面の検査（3ページの入口だけ）。`test:visual` と同じロックを取るので、同時に1本だけ。
 `node tests/sp/run-sp-screen.mjs` はスマホ版の枠の画面の検査（13の大きさ・「戻る」・横めくり・知らせ）。同じロックを取る。
 `node tests/pc/run-pc-exits.mjs`・`run-pc-star-more.mjs` は UmaStar の部品の出口（`sets.ops` など）、`run-pc-news.mjs` はお知らせの検査。同じロックを取る。
+
+`node tests/pc/run-pc-import.mjs` は UmaStar の取り込みの画面、`run-pc-exam-queue.mjs`（UmaStar は `--tool=star`）は読み取りの順番待ち・動画・ウィンドウの検査。同じロックを取る。
 
 `node tests/pc/run-pc-look.mjs` は UmaStar の見せ方（行の札・Pt の列・カーソルを当てたときの帯・フレンドの ON/OFF・親が多いときの欄）の検査。同じロックを取る。
 

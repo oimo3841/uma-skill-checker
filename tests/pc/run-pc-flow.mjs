@@ -48,7 +48,7 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 		});
 		if (isNew) {
 			if (tool === 'special') await R(form === 'pc' ? '#rail [data-id="still"]' : '[data-a="step"][data-v="3"]').click();
-			const cell = form === 'pc' && tool === 'exam' ? await slot(R, 0) : R('.slot[data-slot="0"]');
+			const cell = form === 'pc' ? await slot(R, 0) : R('.slot[data-slot="0"]');
 			const [ch] = await Promise.all([page.waitForEvent('filechooser'), cell.click()]);
 			await ch.setFiles(FILES);
 			await page.waitForTimeout(500);
@@ -61,7 +61,7 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 				await R('#pop .x').first().click();
 				await page.waitForTimeout(500);
 			}
-			await R(form === 'pc' && tool === 'exam' ? '[data-run="start"]' : '[data-run="stitch"]').click();
+			await R(form === 'pc' ? '[data-run="start"]' : '[data-run="stitch"]').click();
 		} else {
 			await page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.id = 'flow-in'; document.body.appendChild(i); });
 			await page.setInputFiles('#flow-in', FILES);
@@ -74,7 +74,7 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 		check(got.found > 5 && got.img === 1, `${name}：読み取りと結合ができる（${got.found}種）`, got);
 		await shot('1-result');
 		if (isNew) {
-			// PC版の UmaExam は、読み終わると結合画像が大きく開く。そのときは、その中のボタンを押す
+			// 前の形の PC版は、読み終わると結合画像が大きく開く。そのときは、その中のボタンを押す
 			const inner = R('.view button:has-text("Deck に登録する")').locator('visible=true');
 			await (await inner.count() ? inner : R('button:has-text("Deck に登録する")').locator('visible=true')).first().click();
 		} else await page.evaluate(() => { sendSetToDeckAlpha(0); });

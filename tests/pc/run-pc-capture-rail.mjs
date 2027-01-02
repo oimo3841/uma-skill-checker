@@ -60,18 +60,18 @@ try {
 					if (name === 'UmaExam') {
 						const s = await page.evaluate(() => { const q = [...UmaPc.shell.root.querySelectorAll('.u-rail .on')]; return [q.map((b) => b.dataset.id || b.textContent), getComputedStyle(q[1] || q[0]).backgroundColor]; });
 						check(same(s, [['UmaExam', id], 'rgb(241, 237, 228)']), `${tag}：${id} を押すと専用の画面が開き、ツールと2つが点く`, s);
-					} else check(await R('.imp').isVisible() && await R(`#rail [data-id="${id}"]`).getAttribute('aria-pressed') === 'true' && await R('.u-rail .on').count() === 2 && await R(`#rail [data-id="${id}"]`).evaluate((b) => getComputedStyle(b).backgroundColor) === 'rgb(241, 237, 228)', `${tag}：${id} を押すと取り込みが開き、ツールと2つが点く`, await R('.u-rail .on').count());
+					} else check(await R('.xops').isVisible() && await R('.xback').isVisible() && await R(`#rail [data-id="${id}"]`).getAttribute('aria-pressed') === 'true' && await R('.u-rail .on').count() === 2 && await R(`#rail [data-id="${id}"]`).evaluate((b) => getComputedStyle(b).backgroundColor) === 'rgb(241, 237, 228)', `${tag}：${id} を押すと取り込みの画面になり、ツールと2つが点く`, await R('.u-rail .on').count());
 				}
-				await R('#rail [data-id="still"]').click();
+				await R('.xback').click();
 				await page.waitForTimeout(400);
-				check(await R('.u-rail .on').count() === 1, tag + '：もう一度押すと閉じ、ツールだけが点く');
+				check(await R('.u-rail .on').count() === 1 && await R('#us-lu').isVisible(), tag + '：「UmaStar に戻る」の1回で元の画面に戻り、ツールだけが点く');
 			}
 			check(errors.length === 0, tag + '：エラー0', errors);
 			await ctx.close();
 		}
 	}
 	// 画面ができる前に押しても、できたら開く
-	for (const [name, file, want] of [['UmaStar', 'special.html', '.imp']]) {
+	for (const [name, file, want] of [['UmaStar', 'special.html', '.xops']]) {
 		const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 		await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'new'); const t = setInterval(() => { const p = document.getElementById('pc-root'), b = p && p.shadowRoot && p.shadowRoot.querySelector('#rail [data-id="video"]'); if (b) { clearInterval(t); b.click(); } }, 1); });
 		const page = await ctx.newPage();

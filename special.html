@@ -2092,22 +2092,30 @@
 			box.firstElementChild.appendChild(b);
 		}
 
-		// 動画・取り込みの本体（onVideoChosen）は js/ocr-page-shared.js。ここは終わりのページごとの後始末（このページには無い）
-		function onVideoChosenEnd() {}
+		// 動画・取り込みの本体（onVideoChosen）は js/ocr-page-shared.js。ここは終わりのページごとの後始末。
+		// PC の取り込みの画面（exam/queue.js の順番待ち）があれば、取り込めたセットを読み始める
+		function onVideoChosenEnd(sets) { if (window.UmaReadQueue) UmaReadQueue.imported(sets || []); }
 
 		// 取り込んだセットだけを「画像を結合する（OCRしない）」と同じく結合して③の中に出す。進捗は取り込みの箱の「完了」のまま（呼び出し元）。
 		// 取り込み中の印（videoBusy）は呼び出し元が持ったまま（3列と処理のボタンは押せないまま）。戻り値: 結合画像ができたか。
 		// 結合に失敗したときは③の中に結合の失敗の帯（appendStitchErrorBlock の文）を出し、3列は出したまま
 		async function autoStitchVideoSet(setIdx) {
 			const set = PERSON_SETS[setIdx];
-			stitchInProgress = true;
+			// 読み取りの順番待ちの結合と重ねない。読み取りが立てた印（stitchInProgress）は読み取りが下ろすので、触らない（UmaExam と同じ）
+			const release = window.UmaReadQueue ? await UmaReadQueue.lockStitch() : null;
+			const mine = !stitchInProgress;
+			if (mine) stitchInProgress = true;
 			try {
 				// 組み立てに使う画像と、「画像を更新」の可否に使う控えは、始めた時点の画像
 				const images = capturePersonImages(), state = videoRestitchState(setIdx, stitchPartsNow(images.files));
 				const canvas = await buildStitchedSetImage(setIdx, null, false, state.parts, null, images);
 				if (!canvas) return false;
 				await stitchPngReady(canvas);   // PNG の object URL を作ってから出す
+				// 出す間は必ず印を立てる。下りていると、まだ画面に置いていない新しい画像の URL が手放されて壊れる（この間は待たないので、戻してよい）
+				const held = stitchInProgress;
+				stitchInProgress = true;
 				showVideoResult(setIdx, canvas, state);
+				stitchInProgress = held;
 				return true;
 			} catch (e) {
 				// 失敗は③の中の帯で知らせる（コンソールには出さない）
@@ -2121,7 +2129,55 @@
 				}
 				return false;
 			} finally {
+				if (mine) stitchInProgress = false;
+				if (release) release();
+				sweepStitchPngUrls();
+			}
+		}
+
+		/* 画像の結合だけ（OCR しない）を、選んだセットにだけ行う。PC の取り込みの画面で「OCR処理」を外したとき。ほかのセットの結合画像は残す */
+		async function stitchImagesOnly(sets) {
+			if (stitchInProgress || combinedInProgress || busyBtnId) return false;
+			stitchInProgress = true;
+			startBtnBusy('process-stitch-btn');
+			const container = document.getElementById('stitch-result-content');
+			let made = false;
+			try {
+				if (landscapeBusy) await landscapeReady();
+				const images = capturePersonImages(), parts = stitchPartsNow(images.files);
+				for (const setIdx of sets) {
+					const set = PERSON_SETS[setIdx];
+					setStitchProgress(sets.indexOf(setIdx) / sets.length, set.label + 'を結合中…');
+					const release = window.UmaReadQueue ? await UmaReadQueue.lockStitch() : null;
+					const box = document.createElement('div');
+					try {
+						const canvas = await buildStitchedSetImage(setIdx, null, false, parts, null, images);
+						if (!canvas) continue;
+						await stitchPngReady(canvas);
+						appendStitchResultBlock(box, set, canvas, { settings: true });
+						made = true;
+					} catch (e) {
+						console.error(e);
+						appendStitchErrorBlock(box, set, e && e.message);
+					} finally {
+						if (release) release();
+					}
+					const old = container.querySelector('[data-stitch-block="' + set.id + '"]');
+					if (old) old.remove();
+					container.querySelectorAll(':scope > .stitch-err').forEach(e => e.remove());
+					// 親Aセットが上
+					while (box.firstChild) container.insertBefore(box.firstChild, setIdx === 0 ? container.firstChild : null);
+				}
+				// 「画像を更新」で作り直せるのは、出ている画が全部この回の物のとき（ほかのセットの画は、作り方が違う）
+				const all = Array.from(container.querySelectorAll(':scope > [data-stitch-block]')).every(b => sets.some(i => PERSON_SETS[i].id === b.getAttribute('data-stitch-block')));
+				lastStitchShown = made && all ? { parts: parts, withMarks: false, images: images, snap: stitchSnapshot } : null;
+				setSectionReady('stitch', !!container.firstElementChild);
+				updateStitchRefreshUi();
+				return made;
+			} finally {
+				endBtnBusy();
 				stitchInProgress = false;
+				updateProcessBtn();
 				sweepStitchPngUrls();
 			}
 		}
@@ -2307,12 +2363,35 @@
 			return { files: persons.map(p => p.files.slice()), videos: persons.map(p => p.video) };
 		}
 
+		/* 読み取りの順番待ち（PC の取り込みの画面の exam/queue.js）が使う控え。basis … 読んだ結果を残してよいかを比べる印（②のスキル） */
+		function captureRun() { return Object.assign(capturePersonImages(), { basis: ocrSkillsKey() }); }
+		let lastOcrRun = null;   // 今の結果を読んだときの控え { files, videos, basis }
+
 		// opts.keepClosed … 判定のあとに照合結果の引き出しを自動で開かない
 		//                   （「OCR処理＋画像結合」のときは、結合まで終わってから開き先を決めるため）
 		// opts.quiet      … 完了のトーストを出さない（同上。まとめて1回だけ知らせる）
 		// opts.images     … 読む画像の控え（capturePersonImages）。省略ならここで控える
+		// opts.only・opts.signal … 読み取りの順番待ちから（UmaExam と同じ）。only（Set）は読む人の番号。ほかの人は、画像の控えにあれば前の結果を残し、
+		//                   無ければ消す。signal は「やめる」・画像の差し替え。打ち切ったら前の結果に戻す
 		// 戻り値: 判定まで進めたか（true / false）。呼び出し元が開き先を決めるのに使う。
 		async function processImages(opts) {
+			// 順番待ちの「OCR だけ」の回は、進み具合を出すために、一体のボタンと同じ処理中の印を立てる
+			if (opts && opts.only && !combinedInProgress) {
+				combinedInProgress = true;
+				startBtnBusy('process-stitch-btn');
+				updateStitchRefreshUi();
+				try { return await processImages(Object.assign({}, opts, { images: opts.images || opts.run })); } finally {
+					endBtnBusy();
+					combinedInProgress = false;
+					updateProcessBtn();
+					updateStitchRefreshUi();
+					refreshResultTable();
+				}
+			}
+			const only = (opts && opts.only) || null, signal = (opts && opts.signal) || null;
+			const inBatch = (p) => !only || only.has(p);
+			const halted = () => !!(signal && signal.aborted);
+			const halt = () => { if (halted()) throw new DOMException('読み取りをやめた', 'AbortError'); };
 			if (landscapeBusy && !(opts && opts.images)) await landscapeReady();   // 横画面の画像の切り出しを待つ
 			const images = (opts && opts.images) || capturePersonImages();
 			// 対象の遺伝子は押した時点の①の距離・脚質・バ場の指定で決める（辞書をここで作り直す。結合画像の写しの geneNames も同じ時点）
@@ -2330,21 +2409,23 @@
 			const stitchSnap = captureStitchSnapshot();
 			const listAtStart = new Set(skillList);
 			// 失敗したら前の結果に戻す（表が残ったまま中身だけ空になると、絞り込みで列がずれる）
-			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, green: personGreen, top: personTop, all: personAll, token: deckAlphaOcrToken, snapshot: stitchSnapshot };
+			const prevResult = { results: personResults, lines: personLines, geometry: personGeometry, green: personGreen, top: personTop, all: personAll, token: deckAlphaOcrToken, snapshot: stitchSnapshot, run: lastOcrRun };
 			const restoreResult = () => {
 				// この回の結合画像は、戻す前の「この回に読めたもの」で作る（前の読み取りの数や表を混ぜない）
 				if (opts) opts.failedRead = { results: personResults, lines: personLines, geometry: personGeometry };
 				personResults = prevResult.results; personLines = prevResult.lines; personGeometry = prevResult.geometry; personGreen = prevResult.green;
-				personTop = prevResult.top; personAll = prevResult.all; deckAlphaOcrToken = prevResult.token; stitchSnapshot = prevResult.snapshot;
+				personTop = prevResult.top; personAll = prevResult.all; deckAlphaOcrToken = prevResult.token; stitchSnapshot = prevResult.snapshot; lastOcrRun = prevResult.run;
 			};
 			stitchSnapshot = null;
-			personResults = persons.map(() => null);
-			personLines = persons.map(() => null);
-			personGeometry = persons.map(() => null);
-			personGreen = persons.map(() => null);
-			personTop = persons.map(() => null);
-			personAll = persons.map(() => null);
-			deckAlphaOcrToken = persons.map(() => null);   // OCR の時点の画像のファイルの印（Deck α へ結合画像を渡すときの確かめ）
+			const cleared = (list) => persons.map((_, p) => (!inBatch(p) && images.files[p].length > 0 ? list[p] : null));
+			personResults = cleared(personResults);
+			personLines = cleared(personLines);
+			personGeometry = cleared(personGeometry);
+			personGreen = cleared(personGreen);
+			personTop = cleared(personTop);
+			personAll = cleared(personAll);
+			lastOcrRun = { files: images.files, videos: images.videos, basis: skillsAtStart };
+			deckAlphaOcrToken = cleared(deckAlphaOcrToken);   // OCR の時点の画像のファイルの印（Deck α へ結合画像を渡すときの確かめ）
 
 			const errorWrap = document.getElementById('error-wrap');
 			const qualityWarnWrap = document.getElementById('quality-warn-wrap');
@@ -2371,6 +2452,9 @@
 			try {
 				setProgress(0, 'OCRエンジンを初期化中…');
 				pool = window.UmaOcrPool ? await UmaOcrPool.open() : null;
+				// 打ち切ったら、この回の読みの頼みを捨てる
+				if (pool && signal) signal.addEventListener('abort', () => pool.close(), { once: true });
+				halt();
 				if (!pool) {
 					// 池を1本も作れなかったときは、1本で順に読む
 					worker = solo = await Tesseract.createWorker(ocrEngineOptions());
@@ -2396,7 +2480,7 @@
 				await loadRestFactorNames();
 
 				// ％の分母は画像のある人数（6枠の数で割ると、3人だと 33% で止まって見える）。分子は先に済んだ人数
-				const ocrTotal = images.files.filter(files => files.length > 0).length;
+				const ocrTotal = images.files.filter((files, p) => files.length > 0 && inBatch(p)).length;
 				let ocrDone = 0;
 				// 主のスレッドは人ごと・画像ごとに順に整え、認識は池のエンジンが並べて読む（processPersonImages は整え終わると prepared を呼ぶ）。
 				// 緑因子・青と赤の因子も同じ池で読む。照合は下で人ごとに順に行う（照合に渡す行の並び・中身は、1本で順に読むときと同じ）
@@ -2404,7 +2488,8 @@
 				let firstShown = false;
 				for (let p = 0; p < persons.length; p++) {
 					const files = images.files[p];
-					if (files.length === 0) continue;
+					if (files.length === 0 || !inBatch(p)) continue;
+					halt();
 					// ％は人ごとの区切りで進める。池のときは、その人の結果を待つところで進める
 					if (!pool) { setProgress(ocrDone / ocrTotal, PERSON_LABELS[p] + 'を処理中…'); ocrDone++; }
 					else if (!firstShown) { setProgress(0, PERSON_LABELS[p] + 'を処理中…'); firstShown = true; }
@@ -2423,7 +2508,7 @@
 				}
 				// Deck α へ送るときの青・赤因子。白スキルの照合に影響しないよう、全員の読み取りのあとで読む。読めなくても判定は続ける
 				for (let p = 0; p < persons.length; p++) {
-					if (images.files[p].length === 0) continue;
+					if (images.files[p].length === 0 || !inBatch(p)) continue;
 					tops[p] = readTopBlueRed(pool ? pool.worker() : worker, images.files[p], true).catch(() => null);
 					if (!pool) await tops[p];
 				}
@@ -2432,6 +2517,7 @@
 					if (!runs[p]) continue;
 					if (pool) { if (ocrDone > 0) setProgress(ocrDone / ocrTotal, PERSON_LABELS[p] + 'を処理中…'); ocrDone++; }   // 1人目は整えの前に出してある
 					const result = await runs[p];
+					halt();
 					if (result.lines.length > 0) anySuccess = true;
 					if (result.skipped.length > 0) skippedAll.push.apply(skippedAll, result.skipped);
 					if (result.warned.length > 0) warnedAll.push.apply(warnedAll, result.warned);
@@ -2449,15 +2535,21 @@
 					ocrEnds.push(PERSON_LABELS[p] + ' ' + ocrClock.sec(readEnds[p] != null ? readEnds[p] : performance.now() - ocrT0));
 				}
 				for (let p = 0; p < persons.length; p++) if (tops[p]) personTop[p] = await tops[p];
+				halt();
 				// 登録する親に残すぶん。作れなくても照合の結果は出す（登録は②のスキルだけになる）
 				for (let p = 0; p < persons.length; p++) {
-					if (!personResults[p]) continue;
+					if (!personResults[p] || !inBatch(p)) continue;
 					try { personAll[p] = collectAllFactors(personLines[p], personResults[p], personTop[p] && personTop[p].extraLines); }
 					catch (e) { console.warn('読めた因子の控えを作れませんでした', e); }
 				}
 				ocrEnds.push('青と赤の因子 ' + ocrClock.sec(performance.now() - ocrT0));
 				ocrStage = null;
 			} catch (err) {
+				if (halted()) {
+					ocrStage = (ocrStage || '準備') + '（やめた）';
+					restoreResult();
+					return false;
+				}
 				console.error(err);
 				errorWrap.classList.remove('hidden');
 				document.getElementById('error-content').textContent = 'OCR処理の初期化に失敗しました。ネットワーク接続を確認してください。\n' + err;
@@ -2475,7 +2567,15 @@
 
 			// 文面の組み立ては common.js の buildImageQualityNotice() に集約している
 			// （exam.html / special.html で同じ文言を二重に持たないため）。ここはDOMに入れるだけ。
-			const qualityNotice = videoQualityNotice(skippedAll, warnedAll);
+			// 残した人の分も一緒に出す（人の順。読んだ人の控えはここで入れ替える）
+			if (anySuccess) {
+				persons.forEach((_, p) => {
+					if (inBatch(p)) personNotices[p] = { skipped: skippedAll.filter(x => x.label === PERSON_LABELS[p]), warned: warnedAll.filter(x => x.label === PERSON_LABELS[p]) };
+					else if (!personResults[p]) personNotices[p] = null;
+				});
+			}
+			const noticeOf = (key, batch) => (!anySuccess || !only) ? batch : [].concat.apply([], personNotices.map(n => (n ? n[key] : [])));
+			const qualityNotice = videoQualityNotice(noticeOf('skipped', skippedAll), noticeOf('warned', warnedAll));
 			if (qualityNotice) {
 				qualityWarnWrap.classList.remove('hidden');
 				document.getElementById('quality-warn-content').textContent = qualityNotice;
@@ -2483,7 +2583,7 @@
 
 			if (!anySuccess) {
 				errorWrap.classList.remove('hidden');
-				const totalFiles = images.files.reduce((s, files, i) => { const v = images.videos[i]; return s + files.filter(f => !(v && v.unusedFiles && v.unusedFiles.has(f))).length; }, 0);   // 結合画像に使わなかった動画の画（OCR しない）は数えない
+				const totalFiles = images.files.reduce((s, files, i) => { if (!inBatch(i)) return s; const v = images.videos[i]; return s + files.filter(f => !(v && v.unusedFiles && v.unusedFiles.has(f))).length; }, 0);   // 結合画像に使わなかった動画の画（OCR しない）は数えない
 				if (skippedAll.length > 0 && skippedAll.length === totalFiles) {
 					document.getElementById('error-content').textContent = '選んだ画像は、いずれもゲーム画面が小さすぎて読み取れませんでした。パソコン版をお使いの場合は、ゲームのウィンドウを大きくしてから撮り直してください。';
 				} else {
@@ -2510,7 +2610,67 @@
 			return true;
 		}
 
+		/** 親セット1つを、取り込む前に戻す（画像・結合画像・読み取った結果。PC の取り込みの画面から）。返り値は元に戻す関数。無ければ null */
+		function resetPersonSet(s) {
+			if (busyBtnId || stitchInProgress || combinedInProgress || videoBusy) return null;
+			const ks = [0, 1, 2].map(r => s * 3 + r), id = PERSON_SETS[s].id, out = document.getElementById('stitch-result-content');
+			if (!ks.some(k => persons[k].files.length || personResults[k])) return null;
+			const lists = () => [personResults, personLines, personGeometry, personGreen, personTop, personAll, deckAlphaOcrToken];
+			const take = () => lists().map(a => ks.map(k => a[k]));
+			const put = (v) => {
+				[personResults, personLines, personGeometry, personGreen, personTop, personAll, deckAlphaOcrToken] =
+					lists().map((a, i) => { const b = a.slice(); ks.forEach((k, r) => { b[k] = v ? v[i][r] : null; }); return b; });
+				if (stitchSnapshot) stitchSnapshot.results = personResults;   // 写しは同じ物のまま（結合画像の「画像を更新」が、同じ回かを写しで見る）
+			};
+			const filesOf = (x) => (x ? ks.map(k => x[k]) : null);
+			const swap = (list, v) => list.map((f, k) => (ks.includes(k) ? (v ? v[k - s * 3] : []) : f));
+			const shownWith = (shown, v) => (shown ? Object.assign({}, shown, { images: Object.assign({}, shown.images, { files: swap(shown.images.files, v) }) }) : shown);
+			const kept = {
+				set: keepClearedSet(s), res: take(), run: lastOcrRun, shown: lastStitchShown, skillSet: resultSkillSet, basis: ocrBasis, snap: stitchSnapshot, notices: ks.map(k => personNotices[k]),
+				block: out.querySelector('[data-stitch-block="' + id + '"]')
+			};
+			const was = { run: filesOf(lastOcrRun && lastOcrRun.files), shown: filesOf(lastStitchShown && lastStitchShown.images.files), basis: filesOf(ocrBasis && ocrBasis.files) };
+			const after = () => {
+				const any = personResults.some(Boolean), pic = !!out.querySelector('[data-stitch-block]');
+				if (!any) { lastOcrRun = null; resultSkillSet = null; ocrBasis = null; stitchSnapshot = null; lastResultTx('readwrite', st => st.delete(PAGE_KEY)).catch(() => {}); }
+				if (!pic) lastStitchShown = null;
+				['error-wrap', 'quality-warn-wrap'].forEach(w => document.getElementById(w).classList.add('hidden'));
+				if (any) { renderResults(); saveLastResult(); }
+				setSectionReady('result', any);
+				setSectionReady('stitch', pic);
+				updateDeckAlphaSendButton();
+				updateProcessBtn();
+				updateStitchRefreshUi();
+			};
+			ks.forEach(k => { persons[k].files = []; videoTouched(k); });
+			clearVideoResult(s);
+			ks.forEach(k => renderPersonImageList(k));
+			put(null);
+			if (lastOcrRun) lastOcrRun = Object.assign({}, lastOcrRun, { files: swap(lastOcrRun.files) });
+			lastStitchShown = shownWith(lastStitchShown);
+			if (ocrBasis) ocrBasis = { files: swap(ocrBasis.files), skills: ocrBasis.skills };
+			if (kept.block) kept.block.remove();
+			if (kept.set) kept.set.block = kept.block;   // 元に戻すまで、画像の URL を手放さない
+			after();
+			return function () {
+				if (!restoreClearedSet(kept.set)) return false;
+				if (!stitchSnapshot) stitchSnapshot = kept.snap;
+				put(kept.res);
+				ks.forEach((k, r) => { personNotices[k] = kept.notices[r]; });
+				if (was.run) lastOcrRun = Object.assign({}, lastOcrRun || kept.run, { files: swap((lastOcrRun || kept.run).files, was.run) });
+				if (was.basis) ocrBasis = { files: swap((ocrBasis || kept.basis).files, was.basis), skills: (ocrBasis || kept.basis).skills };
+				resultSkillSet = resultSkillSet || kept.skillSet;
+				if (kept.block) {
+					if (s === 0) out.prepend(kept.block); else out.append(kept.block);
+					if (was.shown) lastStitchShown = shownWith(lastStitchShown || kept.shown, was.shown);
+				}
+				after();
+				return true;
+			};
+		}
+
 		let busyBtnId = null;   // いま進み具合を出しているボタンの id（無ければ null）
+		const personNotices = PERSON_LABELS.map(() => null);   // 人ごとの画質の知らせの控え（読み取りの順番待ちで、残した人の分も出すため）
 
 		// OCR の最中か（js/ocr-page-shared.js が使う。UmaExam は busyBtnId で見る）
 		function ocrBusy() { return combinedInProgress; }
@@ -4994,6 +5154,8 @@
 
 				for (const target of targets) {
 					const set = PERSON_SETS[target.setIdx];
+					if (done && opts && opts.between) await opts.between();   // 撮っている間は、次のセットを待つ（PC の取り込みの画面）
+					if (opts && opts.signal && opts.signal.aborted) break;
 					try {
 						const canvas = await buildStitchedSetImage(target.setIdx, (label) => {
 							setStitchProgress(done / totalPersons, set.label + ' ' + label + 'を結合中…');
@@ -5056,7 +5218,8 @@
 		 * 知らせ方は**まとめて1回**。OCR の完了と結合の完了で2回トーストを出すと、
 		 * 先のトーストが一瞬で置き換わって読めないため、両方の結末を1文にする。
 		 * ------------------------------------------------------------ */
-		async function processImagesAndStitch() {
+		// opts（読み取りの順番待ちから。ボタンからは省略）… run（画像の控え）・only・signal は processImages へ。beforeStitch() は結合の順番を取る（返り値で返す）
+		async function processImagesAndStitch(opts) {
 			if (combinedInProgress || stitchInProgress) return; // 多重クリック防止
 			combinedInProgress = true;
 			// 押したボタンを処理中の表示にし（押せないが薄くしない）、もう1つは押せないようにする。この間 updateProcessBtn() は
@@ -5066,12 +5229,21 @@
 			try {
 				// 押した時点の画像で OCR も結合も行う（処理中に画像を足した・消しても、この回には入れない）
 				if (landscapeBusy) await landscapeReady();   // 横画面の画像の切り出しを待つ
-				const images = capturePersonImages();
-				const ocr = { keepClosed: true, quiet: true, images: images };
+				const images = (opts && opts.run) || capturePersonImages();
+				const ocr = { keepClosed: true, quiet: true, images: images, only: opts && opts.only, signal: opts && opts.signal };
 				const judged = await processImages(ocr);
 				// 分類の印が付くのは**この一体のボタンから来たときだけ**
-				const made = await runImageStitching({ keepClosed: true, quiet: true, withMarks: true,
-					images: ocr.failedRead ? Object.assign({}, images, { readData: ocr.failedRead }) : images });
+				if (opts && opts.signal && opts.signal.aborted) return;
+				let release = opts && opts.beforeStitch ? await opts.beforeStitch() : null;
+				let made;
+				try {
+					// セットの間で順番を返して取り直す（撮っている間は次のセットを待つ）
+					const between = release ? async () => { release(); release = await opts.beforeStitch(); } : null;
+					made = await runImageStitching(Object.assign({ keepClosed: true, quiet: true, withMarks: true,
+						images: ocr.failedRead ? Object.assign({}, images, { readData: ocr.failedRead }) : images }, between ? { between: between, signal: opts.signal } : null));
+				} finally {
+					if (release) release();
+				}
 				// 読み取りだけ失敗して結合画像ができたときは、引き出しが赤い枠を隠すので、同じ文を知らせに出す
 				const readFailed = !judged && made.anySuccess && !made.anyFailure && !document.getElementById('error-wrap').classList.contains('hidden');
 				showToast(readFailed ? document.getElementById('error-content').textContent.split('\n')[0] : combinedOutcomeText(judged, made),

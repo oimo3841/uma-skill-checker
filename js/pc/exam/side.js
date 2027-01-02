@@ -122,9 +122,10 @@
 					return;
 				}
 				const cols = qa('[data-fs-col]', kind).map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed') === 'true']);
+				const marker = model.plainSelect ? q('[data-fs-marker]', kind) : null;   // UmaStar の印は、今の欄のチェック1つ
 				const show = model.stitchShow(), marks = model.marks(), eff = model.scope() === 'efficiency';
 				const redo = () => { if (window.UmaFactorSelectPanel) window.UmaFactorSelectPanel.sync(); };
-				kit.keyed(root, JSON.stringify([kind, cols, show.banner, show.legend, marks, eff, off]), () => {
+				kit.keyed(root, JSON.stringify([kind, cols, marker && marker.checked, show.banner, show.legend, marks, eff, off]), () => {
 					const ck = (label, on, set, key, title, dis) => { const el = kit.check(label, on, set, { disabled: dis }); el.dataset.k = key; if (title) el.title = title; return el; };
 					if (!cols.length) {
 						const list = h('div', { class: 'xcols' }, ['再獲得因子2', '再獲得因子1', '元因子'].map((c) => kit.button(c, 'u-btn s', null, { disabled: true })));
@@ -136,6 +137,10 @@
 						const list = h('div', { class: 'xcols' }, cols.map((c, i) => kit.button(c[0], 'u-btn s', () => { click('[data-fs-col="' + i + '"]'); }, { 'aria-pressed': String(c[1]), disabled: off || (only && c[1]) })));
 						list.dataset.k = 'cols';
 						root.append(h('div', { class: 'xlab' }, '並べる列'), list);
+					}
+					if (model.plainSelect) {
+						if (marker) root.append(h('div', { class: 'xg2' }, ck('分類マーカー', marker.checked, () => click('[data-fs-marker]'), 'mark', '', off)));
+						return;
 					}
 					root.append(h('div', { class: 'xg2' },
 						ck('検出数カード', show.banner, (v) => { model.setStitchShow('banner', v); redo(); }, 'card', '検出・sp70緑', off),
@@ -149,11 +154,11 @@
 					return { what: 'result', two: !!q('[data-sr-cols="2"][aria-pressed="true"]', kind), count: !!(count && count.checked) };
 				}
 				const show = model.stitchShow(), eff = model.scope() === 'efficiency', marks = model.marks();
-				const cols = qa('[data-fs-col]', kind);
+				const cols = qa('[data-fs-col]', kind), own = model.plainSelect ? q('[data-fs-marker]', kind) : null;
 				return {
 					what: 'select', names: cols.length ? cols.map((b) => b.getAttribute('aria-label')) : ['選択肢1', '選択肢2', '選択肢3'],
 					show: cols.map((b, i) => (b.getAttribute('aria-pressed') === 'true' ? i : -1)).filter((i) => i >= 0),
-					card: show.banner && ocrOn(), mark: marks && ocrOn(), eff: eff, leg: show.legend && marks && !eff && ocrOn()
+					card: !model.plainSelect && show.banner && ocrOn(), mark: model.plainSelect ? !!(own && own.checked) : marks && ocrOn(), eff: eff, leg: !model.plainSelect && show.legend && marks && !eff && ocrOn()
 				};
 			},
 			/** kind が 'list' のときは欄を返してしまう。lower() は、結果が無いときに下へ出す物 */

@@ -1,4 +1,4 @@
-/* js/pc/exam/queue.js — 読み取りの順番待ち（UmaExam の PC版）。画面に触らない処理。
+/* js/pc/exam/queue.js — 読み取りの順番待ち（UmaExam の PC版と、UmaStar の PC の取り込みの画面）。画面に触らない処理。
  * 親セットの単位で読む。読んでいる間も、次の親セットの取り込みを始められる。撮っている間・取り込みの組み立ての間は一時停止する。
  * 読んだ人の結果は、画像と対象スキルが変わらない限り残し、足した親だけを読む（照合は今のページの processImages）。
  * 「OCR処理」を外すと画像の結合だけ。「画像結合」を外すと OCR だけ。
@@ -8,7 +8,8 @@
 	const UmaPc = window.UmaPc;
 	const exam = UmaPc.exam = UmaPc.exam || {};
 
-	exam.createQueue = function (bridge) {
+	/** prefs … 「OCR処理」「画像結合」の覚え書きの名前の頭 */
+	exam.createQueue = function (bridge, prefs) {
 		const g = (n) => bridge.get(n);
 		const listeners = [];
 		const emit = () => listeners.forEach((fn) => fn());
@@ -16,7 +17,7 @@
 		let cur = null;              // 読んでいる回 { sets, ctrl, files（始めたときの画像の並び） }
 		let waitTimer = 0, done = null, asked = false;   // asked … 「開始する」を押した回（終わったら結合画像を大きく開く）
 
-		const opt = (name) => UmaPc.prefs.get('exam.' + name, true) !== false;
+		const opt = (name) => UmaPc.prefs.get(prefs + '.' + name, true) !== false;
 		const persons = () => g('persons');
 		const setFiles = (s) => [0, 1, 2].map((r) => persons()[s * 3 + r].files.slice());
 		const sameList = (a, b) => a.length === b.length && a.every((f, i) => f === b[i]);
@@ -60,7 +61,7 @@
 		}
 
 		/* 読んだときと同じ設定かを見る印 */
-		const basis = (run) => JSON.stringify([run.scope, [...run.factors].sort(), [...run.genes].sort(), run.races, run.others, [...run.skillList].sort(), run.melop, run.eff]);
+		const basis = (run) => (run.basis !== undefined ? run.basis : JSON.stringify([run.scope, [...run.factors].sort(), [...run.genes].sort(), run.races, run.others, [...run.skillList].sort(), run.melop, run.eff]));
 		/** その人の結果が、今の画像と対象スキルで読んだものか */
 		function fresh(p, run) {
 			const last = g('lastOcrRun');
@@ -171,7 +172,7 @@
 			},
 			ocr: () => opt('ocr'),
 			stitch: () => opt('stitch'),
-			setOption: (name, on) => { UmaPc.prefs.set('exam.' + name, !!on); emit(); },
+			setOption: (name, on) => { UmaPc.prefs.set(prefs + '.' + name, !!on); emit(); },
 			running: () => !!cur,
 			waiting: () => pending.size > 0,
 			paused: () => (!!cur || pending.size > 0) && held(),

@@ -244,17 +244,17 @@ try {
 
 	/* ---- 読み替え辞書 ---- */
 	await S('#rail [data-id="still"]').click(); await rest(400);
-	await S('.imp button', { hasText: '高度な解析オプション' }).click(); await rest();
-	await S('.imp-dict textarea').fill('を回り〇 = 左回り○'); await rest();
+	await S('.xadv summary').click(); await rest();
+	await S('.xdict textarea').fill('を回り〇 = 左回り○'); await rest();
 	const dict = await page.evaluate(() => [document.getElementById('ocr-dict').value, localStorage.getItem(DICT_STORAGE_KEY)]);
-	check(same(dict, ['を回り〇 = 左回り○', 'を回り〇 = 左回り○']) && (await text('.imp-dict [role="status"]')).startsWith('1件の読み替えを設定'), '読み替え辞書：書くと、今の画面の欄と保存に入り、件数が出る', dict);
+	check(same(dict, ['を回り〇 = 左回り○', 'を回り〇 = 左回り○']) && (await text('.xdict [role="status"]')).startsWith('1件の読み替えを設定'), '読み替え辞書：書くと、今の画面の欄と保存に入り、件数が出る', dict);
 	await shot('dict');
-	await S('.imp-dict button').click(); await rest();
-	check(await page.evaluate(() => document.getElementById('ocr-dict').value === '') && (await S('.imp-dict textarea').inputValue()) === '', '読み替え辞書：「辞書をクリア」で空になる');
+	await S('.xdict button').click(); await rest();
+	check(await page.evaluate(() => document.getElementById('ocr-dict').value === '') && (await S('.xdict textarea').inputValue()) === '', '読み替え辞書：「辞書を削除」で空になる');
 
 	/* ---- 残りの所の金・進化と、暗い画面 ---- */
 	await page.keyboard.press('Escape'); await rest();
-	if (await S('.imp').first().isVisible()) { await page.keyboard.press('Escape'); await rest(); }
+	if (await S('.xops').first().isVisible()) { await page.keyboard.press('Escape'); await rest(); }
 	for (const [sel, name] of [['.u-row.gold', '金'], ['.u-row.evo', '進化']]) {
 		await S(sel).first().click(); await rest(400);
 		check(await S('.k-gold, .k-evo').count() > 0, `${name}スキルの説明の小窓に、${name}と分かる印がある`);

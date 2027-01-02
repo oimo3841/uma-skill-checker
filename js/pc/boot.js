@@ -12,7 +12,7 @@
 	/* ページごとに読むファイル。画面のスレッドはこの表を直さない（置き場は先に用意してある。増やすファイルは自分の main.js の UmaPc.need で読む） */
 	const COMMON_JS = ['js/hover-tip.js', 'js/pc/icons.js', 'js/pc/store.js', 'js/pc/shell.js', 'js/pc/bridge.js'];
 	const PAGES = {
-		special: { home: 'umastar', js: ['js/pc/bridge-special.js', 'js/pc/umastar/main.js', 'js/pc/import/main.js', 'js/pc/import/share.js', 'js/pc/support-rank/main.js'], css: ['umastar', 'import', 'support-rank', 'share'] },
+		special: { home: 'umastar', js: ['js/pc/bridge-special.js', 'js/pc/umastar/main.js', 'js/pc/import/main.js', 'js/pc/import/share.js', 'js/pc/support-rank/main.js'], css: ['umastar', 'exam', 'import', 'support-rank', 'share'] },
 		exam: { home: 'exam', js: ['js/pc/bridge-exam.js', 'js/pc/exam/main.js', 'js/pc/import/main.js', 'js/pc/import/share.js'], css: ['exam', 'import', 'share'] },
 		deck: { home: 'deck', js: ['js/pc/bridge-deck.js', 'js/pc/deck/main.js', 'js/pc/deck/share.js', 'js/pc/support-rank/main.js'], css: ['deck', 'support-rank', 'share'] }
 	};

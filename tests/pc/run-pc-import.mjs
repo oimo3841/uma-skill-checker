@@ -1,305 +1,405 @@
-// UmaStar の新しい画面の「取り込み」の検査。使い方: node tests/pc/run-pc-import.mjs [--shots=出力フォルダ]
-// 同じ画像・同じ因子周回のスキルを、今の画面と新しい画面の両方で読み、照合・結合画像・Deck への登録が同じになるかを比べる。
-// 因子周回のスキルが空のとき・ページを開き直したときは run-pc-import-keep.mjs。
-// 画像は test-images/ の実物（Git に入れない。フォルダの名前は環境変数 UMA_PC_IMPORT_SETS でも渡せる）。無ければ止まる。test:visual と同じロックを取る。
+// UmaStar の PC版の取り込みの画面の検査。使い方: node tests/pc/run-pc-import.mjs [--part=read|keep|solo|same] [--shots=出力フォルダ]
+//  read … 因子一覧の画像を、今の画面と新しい画面の両方で読み、★の表・結合画像・設定・Deck への登録が同じになるか。リセット・元に戻す・戻り方も見る
+//  keep … 因子周回のスキルが空のとき・ページを開き直したとき・読んだあとに因子周回を選んだとき
+//  solo … 本育成結果・因子選択の画像と動画（作り物の画）
+//  same … UmaExam の画面と、部品の位置・大きさ・名前・並びが同じか（幅と明暗を変えて、はみ出しも見る）
+// 読み取りの順番待ち・動画・ウィンドウからの取り込みは、UmaExam と同じ検査（run-pc-exam-queue.mjs --tool=star）で見る。
+// 画像は test-images/ の実物（Git に入れない。フォルダの名前は環境変数 UMA_PC_IMPORT_SETS でも渡せる）。test:visual と同じロックを取る。
 import { closeNews } from './lib/news.mjs';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
 import { acquireLock, describeHolder } from '../visual/lib/lock.mjs';
+import { SCENE } from '../visual/blocks-359.mjs';
+import { SKILL_SYNTH } from '../visual/blocks-180.mjs';
+import { SYNTH85 } from '../visual/blocks-100.mjs';
+import { FACTOR } from '../visual/blocks-189.mjs';
 
+const arg = (n) => (process.argv.find((a) => a.startsWith('--' + n + '=')) || '').slice(n.length + 3);
+const part = arg('part'), SHOTS = arg('shots'), on = (p) => !part || part === p;
 const DIRS = (process.env.UMA_PC_IMPORT_SETS || '2026-09-15_5,2026-09-17_1').split(',').map((d) => 'test-images/' + d);
-if (!DIRS.every((d) => fs.existsSync(d))) { console.error('画像が無いので検査できません: ' + DIRS.join('・')); process.exit(3); }
-const [A, B] = DIRS.map((d) => fs.readdirSync(d).filter((f) => /\.png$/i.test(f)).sort().map((f) => d + '/' + f));
-const PICK = [[0, A], [1, B], [3, B]];
+if ((on('read') || on('keep')) && !DIRS.every((d) => fs.existsSync(d))) { console.error('画像が無いので検査できません: ' + DIRS.join('・')); process.exit(3); }
+const [A, B] = DIRS.map((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => /\.png$/i.test(f)).sort().map((f) => d + '/' + f) : []));
 const lock = acquireLock('tests/pc/run-pc-import.mjs');
 if (!lock.ok) { console.error('ほかの画面の検査が動いています: ' + describeHolder(lock.holder)); process.exit(2); }
 let ok = 0, ng = 0;
-const check = (c, name, detail) => { if (c === true) { ok++; console.log('[OK] ' + name); } else { ng++; console.log('[NG] ' + name + (detail === undefined ? '' : ' … ' + JSON.stringify(detail).slice(0, 4000))); } };
-const SHOTS = (process.argv.find((a) => a.startsWith('--shots=')) || '').slice(8);
+const check = (c, name, detail) => { if (c === true) { ok++; console.log('[OK] ' + name); } else { ng++; console.log('[NG] ' + name + (detail === undefined ? '' : ' … ' + JSON.stringify(detail).slice(0, 1500))); } };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const server = await startServer(), browser = await chromium.launch();
+const server = await startServer(), browser = await chromium.launch({ channel: 'chrome' });
 
-async function open(isNew) {
-	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+async function boot(page, isNew, file) {
+	await page.goto(server.base + '/' + file, { waitUntil: 'load' });
+	await page.waitForFunction((star) => { try { return star ? !!deckRosterPanel && document.getElementById('deck-loading-note').classList.contains('hidden') : skillList.length > 0; } catch (e) { return false; } }, file === 'special.html', { timeout: 60000 });
+	if (isNew) {
+		await page.waitForFunction((q) => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector(q), file === 'special.html' ? '#us-lu .lr' : '.xops .xkind', { timeout: 60000 });
+		await closeNews(page);
+	} else await page.evaluate(() => { if (uiNoticeOpen) closeUiNotice(); selectStepTab(2); });
+}
+async function open(isNew, { file = 'special.html', width = 1440, height = 900, dark = false } = {}) {
+	const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', permissions: ['clipboard-read', 'clipboard-write'] });
 	if (isNew) await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'new'); });
 	const page = await ctx.newPage(), errors = [];
+	page.setDefaultTimeout(30000);
 	page.on('pageerror', (e) => errors.push(e.stack || String(e)));
 	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-	await page.goto(server.base + '/special.html', { waitUntil: 'load' });
-	await page.waitForFunction(() => { try { return !!deckRosterPanel && document.getElementById('deck-loading-note').classList.contains('hidden'); } catch (e) { return false; } }, null, { timeout: 60000 });
-	if (isNew) await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 });
-	if (isNew) await closeNews(page);
-	return { page, errors, R: (q) => page.locator('#pc-root').locator(q) };
+	await boot(page, isNew, file);
+	return { ctx, page, errors, R: (q) => page.locator('#pc-root').locator(q) };
 }
-const idle = async (p) => { await p.waitForTimeout(400); await p.waitForFunction(() => !busyBtnId && !stitchInProgress && !stitchRefreshBusy, null, { timeout: 420000, polling: 300 }); await p.waitForTimeout(700); };
+const rest = (x, ms) => x.page.waitForTimeout(ms || 400);
+const shot = async (x, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await rest(x, 300); await x.page.screenshot({ path: SHOTS + '/imp-' + name + '.png' }); };
+const idle = async (x) => { await rest(x, 500); await x.page.waitForFunction(() => !busyBtnId && !stitchInProgress && !stitchRefreshBusy && !videoBusy && !(window.UmaSkillResult && UmaSkillResult.busy()) && !(window.UmaFactorSelectPanel && UmaFactorSelectPanel.busy()) && !(window.UmaReadQueue && (UmaReadQueue.running() || UmaReadQueue.waiting())), null, { timeout: 180000, polling: 200 }); await rest(x, 800); };
 /** 今のページが持つ結果（新しい画面でも同じ所にある） */
-const snap = (p) => p.evaluate(async () => {
+const snap = (x) => x.page.evaluate(async () => {
 	const png = [];
 	for (const i of document.querySelectorAll('#stitch-result-content img')) png.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(i.src)).arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join(''));
-	return {
-		png: png, copy: document.getElementById('copy-data').value, list: resultSkillList().slice(),
-		read: personResults.map((r) => r && { found: [...r.detectedSkills].sort(), stars: Object.entries(r.skillStars).sort() }), green: personGreen, top: personTop
-	};
+	return { png: png, copy: document.getElementById('copy-data').value, list: resultSkillList().slice(), read: personResults.map((r) => r && { found: [...r.detectedSkills].sort(), stars: Object.entries(r.skillStars).sort() }), green: personGreen, top: personTop };
 });
-const same = (a, b, name, need) => Object.keys(a).forEach((k) => check(eq(a[k], b[k]) && (k !== 'png' || a.png.length === need), `${name}：${k} が前の画面と同じ`, [a[k], b[k]]));
-const parents = (p) => p.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((x) => { const y = Object.assign({}, x); ['id', 'date', 'img', 'mark'].forEach((k) => delete y[k]); return y;   /* mark は、親ごとに無作為に付く印 */ }); });
+const same = (a, b, name) => Object.keys(a).forEach((k) => check(eq(a[k], b[k]), `${name}：${k} が前の画面と同じ`, [a[k], b[k]]));
+/* mark は、親ごとに無作為に付く印 */
+const parents = (x) => x.page.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((p) => { const y = Object.assign({}, p); ['id', 'date', 'img', 'mark'].forEach((k) => delete y[k]); return y; }); });
+const choose = async (x, click, files) => { const [ch] = await Promise.all([x.page.waitForEvent('filechooser'), click()]); await ch.setFiles(files); await rest(x, 300); };
+const oldAdd = async (x, k, files) => {
+	await x.page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.id = 'q-in'; document.body.appendChild(i); });
+	await x.page.setInputFiles('#q-in', files);
+	await x.page.evaluate((k) => { const i = document.getElementById('q-in'); addPersonFiles(k, Array.from(i.files)); i.remove(); }, k);
+};
+const into = (x, label) => x.R('.xlr .u-seg button:text-is("' + label + '")').click();
+const still = async (x) => { if ((await x.R('[data-still]').getAttribute('aria-expanded')) !== 'true') await x.R('[data-still]').click(); };
+/** 人 k（0〜5）に画像を入れる */
+const add = async (x, k, files) => { await into(x, k < 3 ? '親Aセット' : '親Bセット'); await still(x); await choose(x, () => x.R(`[data-slot="${k % 3}"]`).click(), files); };
+const enter = async (x, id) => { await x.R(`#rail [data-id="${id || 'still'}"]`).click(); await x.R('.xops .xkind').waitFor(); await rest(x, 300); };
+const plan = (x, n) => x.page.evaluate((n) => {
+	const c = UmaSkillDeckCore;
+	c.outside.setRace(c.getUpcomingRaces().filter((r) => r.selectable !== false)[0]);
+	deckRosterPanel.ops.setFilter('style', 'senko');
+	deckTemplateManager.ops.commitAddPlan('検査', { add: c.taggedSkillPool().slice(0, n).map((s) => s.id) });
+}, n);
+/** ★の表を全部の行で読む（名前・人ごとの★の数・印・色の種類） */
+const table = async (x) => {
+	await x.R('.xstars .u-seg button:text-is("すべて")').first().click();
+	await rest(x, 200);
+	return x.R('.xstars .board .row').evaluateAll((L) => L.map((r) => { const nm = r.querySelector('.nm'); return { name: nm.textContent, v: [...r.querySelectorAll('.stars')].map((s) => (s.textContent === '−' ? null : s.textContent === '?' ? '?' : s.querySelector('i').textContent.length)), mark: nm.querySelector('.mk').getAttribute('aria-label') || '', tone: (/t-(heal|debuff|passive)/.exec(nm.className) || [])[1] || '', id: nm.dataset.sk || '' }; }));
+};
+const wantRows = (x, ks) => x.page.evaluate((ks) => resultSkillList().map((n) => [n, ks.map((k) => { const v = starsFor(k, n); return v === undefined ? null : v === null ? '?' : v; })]), ks);
+const errs = (x, name) => check(x.errors.length === 0, name + '：エラー0', x.errors.slice(0, 4));
 
 try {
-	const o = await open(false), n = await open(true), R = n.R;
-	const shot = async (name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await n.page.waitForTimeout(300); await n.page.screenshot({ path: SHOTS + '/imp-' + name + '.png' }); } };
-	/* 編成と因子周回を同じにする */
-	const ids = await n.page.evaluate(() => UmaPc.umastar.makeModel(UmaSkillDeckCore).poolIds());
-	const setup = (list) => {
-		const c = UmaSkillDeckCore, s = c.getTrainingSources(), umas = s.trainingUmamusume.entries;
-		c.outside.setRace(c.getUpcomingRaces().filter((x) => x.selectable !== false)[0]);
-		deckRosterPanel.ops.setFilter('style', 'senko');
-		deckRosterPanel.ops.setUma(umas[3].id);
-		if (list) deckTemplateManager.ops.commitAddPlan('検査', { add: list });
-	};
-	await R('#rail [data-id="still"]').click();
-	check(await R('.imp').isVisible() && await R('.imp .zchip').textContent() === '因子周回', '「静止画」で取り込みの枠が開き、因子周回の札が付く');
-	for (const [k, f] of PICK) {
-		const [ch] = await Promise.all([n.page.waitForEvent('filechooser'), R(`.imp .slot[data-slot="${k}"]`).click()]);
-		await ch.setFiles(f);
-		await o.page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.id = 'pc-imp-in'; document.body.appendChild(i); });
-		await o.page.setInputFiles('#pc-imp-in', f);
-		await o.page.evaluate((k) => { const i = document.getElementById('pc-imp-in'); addPersonFiles(k, Array.from(i.files)); i.remove(); }, k);
-	}
-	await n.page.waitForTimeout(400);
+	if (on('read')) {
+		const o = await open(false), n = await open(true), R = n.R;
+		for (const x of [o, n]) await plan(x, 120);
+		await enter(n, 'still');
+		check(await R('.xw').isVisible() && !(await R('#us-lu').isVisible()) && (await R('.xback').textContent()) === 'UmaStar に戻る', '「静止画」で、画面全体が取り込みの画面になる');
+		await add(n, 0, A); await add(n, 3, B);
+		await oldAdd(o, 0, A); await oldAdd(o, 3, B);
 
-	/* 小さい画を押すと一覧が出て、1枚ずつ外せる。外すと、足す前と同じ並びに戻る（あとの比べで、読み取りも同じになることを見る） */
-	const names = () => n.page.evaluate(() => persons[0].files.map((f) => f.name)), n0 = await names();
-	await R('.imp .slot[data-slot="0"] .thumbs').click();
-	await R('#pop .imgl figure').first().waitFor({ timeout: 10000 });
-	check(await R('#pop .imgl figure').count() === n0.length, `小さい画を押すと、その人の画像 ${n0.length} 枚が全部出る`);
-	const [more] = await Promise.all([n.page.waitForEvent('filechooser'), R('#pop button:text-is("＋ 追加")').click()]);
-	await more.setFiles(B[0]);
-	await n.page.waitForTimeout(500);
-	const n1 = await names();
-	await R('.imp .slot[data-slot="0"] .thumbs').click();
-	await shot('images');
-	await R('#pop .imgl .u-btn').nth(n1.length - 1).click();
-	await n.page.waitForTimeout(400);
-	check(n1.length === n0.length + 1 && eq(await names(), n0) && await R('#pop .imgl figure').count() === n0.length, '足した1枚を×で外すと、前と同じ画像だけになる', [n0, n1, await names()]);
-	await R('#pop .x').click();
-	/* 開発用ログ・切り出し画像のプレビュー */
-	await R('.imp-adv > .imp-link').click();
-	await R('.imp-pop label:has-text("開発用ログ出力")').click();
-	await R('.imp-pop label:has-text("切り出し画像のプレビュー")').click();
-	await n.page.waitForTimeout(300);
+		/* 1枚ずつ外す */
+		const names = () => n.page.evaluate(() => persons[0].files.map((f) => f.name)), n0 = await names();
+		await into(n, '親Aセット');
+		await choose(n, () => R('[data-slot="0"]').click(), B[0]);
+		await R('.xcell .xk').first().click();
+		check(await R('#pop .imgl figure').count() === n0.length + 1, '枚数を押すと、その人の画像が全部出る');
+		await R('#pop .imgl .u-btn').nth(n0.length).click();
+		await rest(n);
+		check(eq(await names(), n0), '足した1枚を外すと、前と同じ画像だけになる', [n0, await names()]);
+		await R('#pop .x').click();
 
-	/* 結合だけ */
-	await o.page.evaluate(() => { runImageStitching(); });
-	await R('[data-run="only"]').click();
-	await idle(o.page); await idle(n.page);
-	same({ png: (await snap(o.page)).png }, { png: (await snap(n.page)).png }, '画像を結合する（OCRしない）', 2);
+		/* 開発用の出力も出す */
+		await R('.xadv summary').click();
+		for (const t of ['開発用ログ出力', '切り出し画像のプレビュー']) await R(`.xadv label:has-text("${t}")`).click();
 
-	/* 読み取り＋画像結合 */
-	for (const x of [o, n]) await x.page.evaluate(setup, ids.slice(0, 120));
-	await n.page.waitForTimeout(500);
-	await o.page.evaluate(() => { processImagesAndStitch(); });
-	await R('[data-run="stitch"]').click();
-	await n.page.waitForTimeout(1500);
-	check(await R('.imp .prog').isVisible(), '読み取り中は、進み具合が出る');
-	await n.page.keyboard.press('Escape');
-	check(!(await R('.imp').isVisible()) && /^\d+%$/.test((await R('#rail [data-id="still"]').textContent()).trim()), '枠を閉じても読み取りは続き、入口に進み具合が出る', await R('#rail [data-id="still"]').textContent());
-	await R('#rail [data-id="still"]').click();
-	await idle(o.page); await idle(n.page);
-	const a = await snap(o.page), b = await snap(n.page);
-	same(a, b, '読み取り', 2);
+		await o.page.evaluate(() => { processImagesAndStitch(); });
+		await R('[data-run="start"]').click();
+		await n.page.waitForFunction(() => UmaReadQueue.running(), null, { polling: 30 });
+		await n.page.keyboard.press('Escape');
+		await rest(n, 300);
+		const label = (await R('#rail [data-id="video"]').textContent()).trim();
+		check(!(await R('.xops').isVisible()) && await R('#us-lu').isVisible() && /%|処理中/.test(label), 'Esc の1回で元の画面に戻り、読み取りは続き、左の列に進み具合が出る', label);
+		await enter(n, 'still');
+		await idle(o); await idle(n);
+		const a = await snap(o), b = await snap(n);
+		check(a.png.length === 2 && a.list.length > 20, '前の画面で2人とも読める', [a.png.length, a.list.length]);
+		same(a, b, '読み取り');
+		await shot(n, 'read');
 
-	/* 画面に出ているものが、その結果と同じか */
-	const expect = a.copy.split('\n').map((l) => l.split('\t'));
-	// コピーの行は対象スキルだけ（表に並ぶシナリオ因子・遺伝子の行は入らない）ので、表の側も因子の行を除いて比べる
-	const factors = new Set(await o.page.evaluate(() => resultSkillList().filter((x) => factorNormSet.has(normalizeText(x))))), skills = a.list.filter((x) => !factors.has(x));
-	await R('.imp-bar button:text-is("表")').click();
-	await R('.imp-bar button:text-is("すべて")').click();
-	const cells = await R('.imp-t tbody tr').evaluateAll((L) => L.map((tr) => [tr.cells[0].textContent, ...[...tr.cells].slice(1, -1).map((c) => (c.textContent === '?' ? '' : c.textContent))]));
-	check(cells.length === a.list.length && expect.length === skills.length && eq(cells.filter((c) => skills.includes(c[0])), skills.map((name, i) => [name, ...expect[i]])), `「表」の ${cells.length} 行が、前の画面の結果と同じ`, cells.slice(0, 3));
-	/* スキル名で絞り込む */
-	const word = a.list[0].slice(0, 2), hit = a.list.filter((x) => x.includes(word));
-	await R('.imp-bar input[type="search"]').fill(word);
-	await n.page.waitForTimeout(200);
-	check(eq(await R('.imp-t tbody tr').evaluateAll((L) => L.map((tr) => tr.cells[0].textContent)), hit) && hit.length < a.list.length, `「${word}」で絞り込むと、その字を含む ${hit.length} 行だけになる`);
-	check(await n.page.evaluate(() => UmaPc.shell.root.activeElement && UmaPc.shell.root.activeElement.type === 'search'), '打っている間、欄から外れない');
-	await R('.imp-bar input[type="search"]').fill('');
-	await n.page.waitForTimeout(200);
-	check(await R('.imp-t tbody tr').count() === cells.length, '消すと全部の行に戻る');
-	await R('.imp-bar button:text-is("人ごと")').click();
-	const seen = {};
-	for (const s of ['親Aセット', '親Bセット']) { await R('.imp-bar button').filter({ hasText: s }).click(); for (const c of await R('.imp-col').evaluateAll((L) => L.map((c) => [c.dataset.person, [...c.querySelectorAll('li')].map((l) => l.querySelector('.nm').textContent)]))) seen[c[0]] = c[1].sort(); }
-	check(eq(seen, Object.fromEntries(PICK.map(([k]) => [k, a.list.filter((x) => a.read[k].found.includes(x)).sort()]))) && Object.values(seen).some((L) => L.length > 3), '「人ごと」の名前が、前の画面で見つかったものと同じ', seen);
-	/* 対象スキル数・1人ずつの検出数・コピーの列の数・名前の左の印と色が、前の画面と同じ */
-	const old = await o.page.evaluate(() => {
-		const t = (id) => { const e = document.getElementById(id); return e && !e.hidden ? e.textContent.trim() : ''; }, marks = {}, tones = {};
-		document.querySelectorAll('#result-tbody tr').forEach((tr) => {
-			const td = tr.cells[0], name = td.title, mk = td.querySelector('.usd-mk'), fac = td.querySelector('[title^="スキルではないもの"]'), nm = td.querySelector('.result-skillname');
-			marks[name] = mk ? mk.dataset.marker : fac ? (fac.title.includes('遺伝子') ? 'gene' : 'factor') : '';
-			tones[name] = nm ? (/--(heal|debuff|passive)/.exec(nm.className) || [])[1] || '' : '';
+		/* ★の表：名前・★の数・印・色が前の画面と同じ */
+		const old = await o.page.evaluate(() => {
+			const marks = {}, tones = {};
+			document.querySelectorAll('#result-tbody tr').forEach((tr) => {
+				const td = tr.cells[0], mk = td.querySelector('.usd-mk'), fac = td.querySelector('[title^="スキルではないもの"]'), nm = td.querySelector('.result-skillname');
+				marks[td.title] = mk ? mk.title || mk.getAttribute('aria-label') || mk.dataset.marker : fac ? fac.title : '';
+				tones[td.title] = nm ? (/--(heal|debuff|passive)/.exec(nm.className) || [])[1] || '' : '';
+			});
+			return { marks: marks, tones: tones, found: [0, 3].map((k) => document.getElementById('stat-found-' + (k + 1)).textContent.trim()) };
 		});
-		return { total: t('stat-total') + '種' + t('stat-total-factor'), found: [0, 1, 3].map((k) => [t('stat-found-' + (k + 1)) + '種' + t('stat-found-factor-' + (k + 1)), t('stat-found-' + (k + 1))]), label: t('copy-btn-label'), marks: marks, tones: tones };
-	});
-	const heads = {};
-	for (const s of ['親Aセット', '親Bセット']) { await R('.imp-bar button').filter({ hasText: s }).click(); for (const c of await R('.imp-col').evaluateAll((L) => L.map((c) => [c.dataset.person, c.querySelector('h4 small').textContent]))) heads[c[0]] = c[1]; }
-	check(eq([0, 1, 3].map((k) => heads[k]), old.found.map((x) => x[0])), '「人ごと」の検出数が、前の画面の上の欄と同じ（因子は分ける）', [heads, old.found]);
-	check((await R('.imp-bar .imp-n').textContent()) === '対象 ' + old.total, '「人ごと」の対象スキル数が、前の画面と同じ', [await R('.imp-bar .imp-n').textContent(), old.total]);
-	await R('.imp-bar button:text-is("表")').click();
-	await R('.imp-bar button:text-is("すべて")').click();
-	const now = await R('.imp-t tbody tr').evaluateAll((L) => L.map((tr) => { const c = tr.cells[0], fm = c.querySelector('.fm'), tn = /t-(heal|debuff|passive)/.exec(c.querySelector('.sn').className); return [c.querySelector('.nm').textContent, fm ? fm.classList[1] : '', tn ? tn[1] : '']; }));
-	check(now.every((x) => old.marks[x[0]] === x[1]) && now.some((x) => x[1]), '名前の左の印が、前の画面と同じ', now.filter((x) => old.marks[x[0]] !== x[1]).slice(0, 5));
-	check(now.every((x) => old.tones[x[0]] === x[2]) && now.some((x) => x[2]), '名前の色の種類が、前の画面と同じ', now.filter((x) => old.tones[x[0]] !== x[2]).slice(0, 5));
-	check(eq(await R('.imp-t thead th:not(:first-child) small').evaluateAll((L) => L.slice(0, 3).map((e) => e.textContent)), old.found.map((x) => x[1])), '「表」の見出しの検出数が、前の画面と同じ', old.found);
-	const filters = await o.page.evaluate(() => ['all', 'found', 'not-found'].map((k) => document.getElementById('filter-' + k).textContent.trim()));
-	check(eq(await R('.imp-bar .u-seg').nth(1).locator('button').allTextContents(), filters), '「表」の絞り込みの呼び名が、前の画面と同じ', filters);
-	check((await R('.imp-t thead .imp-n').textContent()) === '対象 ' + old.total, '「表」の対象スキル数が、前の画面と同じ');
-	check((await R('.imp-bar button').filter({ hasText: '★の数をコピー' }).textContent()) === old.label && /（\d+列）/.test(old.label), 'コピーのボタンに、前の画面と同じ列の数が出る', old.label);
-	const inks = await R('.imp-t .sn[class*="t-"] .nm').evaluateAll((L) => L.map((e) => getComputedStyle(e).color !== getComputedStyle(e.closest('table')).color));
-	check(inks.length > 0 && inks.every(Boolean), '回復・デバフ・パッシブの名前に色が付く', inks.length);
-	await shot('table');
-	await R('.imp-bar button:text-is("人ごと")').click();
-	await shot('person');
-	await R('.imp-bar button').filter({ hasText: '★の数をコピー' }).click();
-	await n.page.waitForTimeout(200);
-	check((await n.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n') === a.copy, '「★の数をコピー」の中身が前の画面と同じ');
+		for (const [s, k] of [[0, 0], [1, 3]]) {
+			await R(`[data-view="${s}"]`).click();
+			await rest(n);
+			const t = await table(n);
+			check(eq(t.map((r) => [r.name, r.v]), await wantRows(o, [k])), `親${'AB'[s]}：★の表の ${t.length} 行が、前の画面の結果と同じ`, t.slice(0, 3));
+			check(t.every((r) => old.tones[r.name] === r.tone), `親${'AB'[s]}：名前の色の種類が前の画面と同じ`, t.filter((r) => old.tones[r.name] !== r.tone).slice(0, 4));
+			check(t.every((r) => !!old.marks[r.name] === !!r.mark) && t.some((r) => r.mark), `親${'AB'[s]}：前の画面で印のある名前に、印が付く`, t.filter((r) => !!old.marks[r.name] !== !!r.mark).slice(0, 4));
+			check((await R('.xstars .pp em').first().textContent()) === old.found[s], `親${'AB'[s]}：検出の数が前の画面と同じ`, old.found);
+		}
+		/* 絞り込み・コピー・小窓 */
+		const q = R('.xstars .view-bar input'), word = a.list[0].slice(0, 2);
+		await q.fill(word);
+		await rest(n, 200);
+		check(eq(await R('.xstars .row .nm').allTextContents(), a.list.filter((x) => x.includes(word))), `「${word}」で絞り込める`);
+		await q.fill('');
+		await rest(n, 200);
+		await R('[data-copy-stars]').click();
+		await rest(n, 200);
+		check((await n.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n') === a.copy, '「★の数をコピー」の中身が前の画面と同じ');
+		await R('.xstars .nm[data-sk]').first().scrollIntoViewIfNeeded();
+		await R('.xstars .nm[data-sk]').first().hover();
+		await rest(n, 400);
+		check(await R('.u-tip').isVisible() && (await R('.u-tip').innerText()).length > 4, '名前にカーソルを当てると、内容の小窓が出る');
+		await n.page.mouse.move(700, 2);
 
-	/* 設定を変えて「画像を更新」 */
-	await o.page.evaluate(() => { setStitchCols(2); ['marker', 'roster', 'table'].forEach((k) => setStitchPart(k, true)); refreshStitchedImages(); });
-	await R('.imp-st button:text-is("2列")').click();
-	for (const t of ['分類マーカー', '本育成編成', '星取表']) { await R('.imp-st label').filter({ hasText: t }).locator('input').check(); await n.page.waitForTimeout(150); }
-	await R('.imp-st button:text-is("画像を更新")').click();
-	await idle(o.page); await idle(n.page);
-	const a2 = await snap(o.page), b2 = await snap(n.page);
-	check(!eq(a.png, a2.png), '設定を変えると、結合画像が変わる');
-	same({ png: a2.png }, { png: b2.png }, '画像を更新', 2);
+		/* 設定 → 画像を更新。対象を絞る設定のチェックは、今の画面と同じ項目が同じ順に並ぶ */
+		const parts = await o.page.evaluate(() => STITCH_CHECK_KEYS.map((k) => STITCH_PART_LABELS[k]));
+		check(eq(await R('.xconf .xg2 label').allTextContents(), parts), '結合画像の設定の項目が、前の画面と同じ順に全部ある', [parts, await R('.xconf .xg2 label').allTextContents()]);
+		await o.page.evaluate(() => { setStitchCols(2); ['marker', 'roster', 'table'].forEach((k) => setStitchPart(k, true)); refreshStitchedImages(); });
+		await R('.xconf button:text-is("2列")').click();
+		for (const t of ['分類マーカー', '本育成編成', '星取表']) { await R('.xconf label').filter({ hasText: t }).locator('input').check(); await rest(n, 150); }
+		await R('[data-refresh]').click();
+		await idle(o); await idle(n);
+		const a2 = await snap(o), b2 = await snap(n);
+		check(!eq(a.png, a2.png), '設定を変えると、結合画像が変わる');
+		same({ png: a2.png }, { png: b2.png }, '画像を更新');
+		await shot(n, 'refresh');
 
-	/* 開発用ログ */
-	await R('.imp-adv > .imp-link').click();
-	await n.page.waitForTimeout(400);
-	const dev = await n.page.evaluate(() => ({ lent: ['dev-wrap', 'preview-wrap'].every((id) => document.getElementById(id).hasAttribute('data-pc-lent')), log: document.getElementById('dev-log').textContent.length, pre: document.querySelectorAll('#debug-preview img, #debug-preview canvas').length }));
-	const copyLog = n.page.locator('#dev-wrap button:has-text("ログをコピー")');
-	await copyLog.scrollIntoViewIfNeeded();
-	await shot('devlog');
-	check(dev.lent && dev.log > 100 && dev.pre > 0 && await copyLog.isVisible(), '「高度な解析オプション」に、開発用ログと切り出し画像が中身つきで出る', dev);
-	await copyLog.click();
-	check((await n.page.evaluate(() => navigator.clipboard.readText())).length > 100, '「ログをコピー」でコピーされる');
-	await R('.imp-adv > .imp-link').click();
-	check(!(await n.page.evaluate(() => !!document.querySelector('#dev-wrap[data-pc-lent],#preview-wrap[data-pc-lent]'))), '閉じると、ログの欄を今の画面へ返す');
-	/* 名前にカーソルを当てると、内容の小窓が出る */
-	await R('.imp-col .nm[data-sk]').first().hover();
-	await n.page.waitForTimeout(350);
-	check(await R('.u-tip').isVisible() && (await R('.u-tip').innerText()).length > 4, '結果の名前にカーソルを当てると、内容の小窓が出る');
-	await shot('tip');
-	await n.page.mouse.move(2, 2);
-	/* 保存する名前・全画面の拡大 */
-	const nameIn = n.page.locator('#stitch-save-name');
-	await nameIn.fill('9月因子/テスト');
-	await n.page.waitForTimeout(300);
-	await shot('name');
-	const [dl] = await Promise.all([n.page.waitForEvent('download'), R('.imp-st button:text-is("PNGをダウンロード")').first().click()]);
-	check(/_9月因子／テスト\.png$/.test(dl.suggestedFilename()), '「保存するときの名前」に書いた名前で保存される', dl.suggestedFilename());
-	await R('.imp-st button:text-is("拡大")').click();
-	await n.page.waitForTimeout(600);
-	check(await n.page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!(e && e.closest('.stitch-zoom')); }), '「拡大」で、全画面の拡大がいちばん上に開く');
-	const zs = () => n.page.locator('.stitch-zoom-stage').getAttribute('data-zoom-scale'), z0 = await zs();
-	await n.page.locator('[data-zoom="in"]').click();
-	await n.page.waitForTimeout(300);
-	check(+(await zs()) > +z0, '倍率を上げられる', [z0, await zs()]);
-	await shot('zoom');
-	await n.page.locator('[data-zoom="close"]').click();
-	check(await n.page.locator('.stitch-zoom').count() === 0 && await R('.imp').isVisible(), '閉じると、取り込みの枠に戻る');
-	await nameIn.fill('');
+		/* 高度な解析 */
+		const dev = await n.page.evaluate(() => ({ lent: ['dev-wrap', 'preview-wrap'].map((id) => document.getElementById(id).getClientRects().length > 0), log: document.getElementById('dev-log').textContent.length, pre: document.querySelectorAll('#debug-preview img, #debug-preview canvas').length }));
+		check(dev.lent.every(Boolean) && dev.log > 100 && dev.pre > 0, '「高度な解析オプション」に、開発用ログと切り出し画像が出る', dev);
+		await R('.xdict textarea').fill('を回り〇 = 左回り○');
+		await rest(n);
+		check(await n.page.evaluate(() => document.getElementById('ocr-dict').value === 'を回り〇 = 左回り○' && localStorage.getItem(DICT_STORAGE_KEY) === 'を回り〇 = 左回り○') && (await R('.xdict [role="status"]').textContent()).startsWith('1件の読み替えを設定'), '読み替え辞書：書くと、今の画面の欄と保存に入り、件数が出る');
+		await R('.xdict button').click();
+		check(await n.page.evaluate(() => document.getElementById('ocr-dict').value === ''), '読み替え辞書を削除できる');
+		await R('.xadv summary').click();
 
-	/* 大きく開く・閉じる */
-	await R('.imp-st .pic').click();
-	check(await R('.view img').isVisible(), '結合画像が大きく開く');
-	await n.page.keyboard.press('Escape');
-	check(await R('.view').count() === 0 && await R('.imp').isVisible(), 'Esc は、大きい画だけを閉じる');
+		/* 保存する名前・拡大・色を付ける */
+		const nameIn = n.page.locator('#stitch-save-name');
+		await nameIn.fill('9月因子/テスト');
+		await rest(n, 300);
+		await n.page.evaluate(() => document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[download]'); if (a) window.__saved = a.download; }, true));
+		const [dl] = await Promise.all([n.page.waitForEvent('download'), R('[data-png]').click()]);
+		// 画面の無い Chrome は、日本語の名前を渡してこないことがある。そのときは、押したリンクの名前で見る
+		const saved = await n.page.evaluate(() => window.__saved);
+		check([dl.suggestedFilename(), saved].some((x) => /_9月因子／テスト\.png$/.test(x || '')), '「保存するときの名前」に書いた名前で保存される', [dl.suggestedFilename(), saved]);
+		await nameIn.fill('');
+		await R('.xpair button:text-is("拡大")').click();
+		await rest(n, 600);
+		check(await n.page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!(e && e.closest('.stitch-zoom')); }), '「拡大」で、全画面の拡大がいちばん上に開く');
+		await n.page.locator('[data-zoom="close"]').click();
+		await R('[data-color]').click();
+		await n.page.waitForSelector('.mc');
+		await rest(n, 500);
+		check(await n.page.evaluate(() => { const m = document.querySelector('.mc'), r = m.getBoundingClientRect(); return m.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 12)); }), '「色を付ける」が前に開く');
+		await n.page.keyboard.press('Escape');
+		await rest(n, 500);
+		check(await n.page.locator('.mc').count() === 0 && await R('.xops').isVisible(), 'Esc は「色を付ける」だけを閉じる');
 
-	/* 色を付ける（今のページの画面が、枠の前に開く） */
-	await R('.imp-st button:text-is("色を付ける")').first().click();
-	await n.page.waitForSelector('.mc', { timeout: 30000 });
-	await n.page.waitForTimeout(500);
-	const mc = await n.page.evaluate(() => { const m = document.querySelector('.mc'), r = m.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + 12); return { hit: m.contains(t), w: r.width, focus: m.contains(document.activeElement) }; });
-	check(mc.hit && mc.focus && mc.w === n.page.viewportSize().width, '静止画の結合画像でも「色を付ける」が開き、枠の前に出る', mc);
-	await n.page.keyboard.press('Escape');
-	await n.page.waitForTimeout(500);
-	check(await n.page.locator('.mc').count() === 0 && await R('.imp').isVisible(), 'Esc は「色を付ける」だけを閉じる');
+		/* Deck への登録 */
+		await R('[data-view="0"]').click();
+		await o.page.evaluate(() => { sendSetToDeckAlpha(0); });
+		await o.page.waitForFunction(() => document.querySelector('.dads-band'));
+		await R('[data-deck="0"]').click();
+		await n.page.waitForFunction(() => document.querySelector('.dads-band'));
+		await rest(n, 900);
+		const pa = await parents(o), pb = await parents(n);
+		check(pa.length === 1 && eq(pa, pb), 'Deck に登録した親の中身が、前の画面で登録したものと同じ', [pa, pb]);
+		check(await n.page.locator('.dads-band [data-undo]').isVisible() && !(await n.page.locator('#deck-alpha-send-btn').isVisible()), '登録した内容の帯が出て、登録のボタンは二重に出ない');
+		await shot(n, 'deck');
+		await R('.xback').click();
+		await rest(n, 700);
+		check(await R('#us-sh .u-parent').count() === 1, '「UmaStar に戻る」で戻ると、親の行に登録した親が出る');
+		await enter(n, 'video');
+		await n.page.locator('.dads-band [data-undo]').click();
+		await rest(n, 900);
+		await R('[data-view="0"]').click();
+		check((await parents(n)).length === 0 && await R('[data-deck="0"]').isEnabled(), '取り消すと、もう一度登録できる');
 
-	/* はみ出し */
-	for (const [w, h] of [[1200, 800], [1440, 900], [1920, 1080]]) {
-		await n.page.setViewportSize({ width: w, height: h });
-		await n.page.waitForTimeout(400);
-		const z = await n.page.evaluate(() => {
-			const r = UmaPc.shell.root, p = r.querySelector('.imp').getBoundingClientRect(), s = r.querySelector('#us-sh').getBoundingClientRect();
-			const bad = [...r.querySelectorAll('.imp button,.imp label,.imp .slot,.imp h3')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && !e.closest('.imp-rows') && (b.left < p.left - 1 || b.right > p.right + 1 || b.bottom > p.bottom + 1 || e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow === 'visible' && e.tagName === 'BUTTON'); }).map((e) => e.textContent.slice(0, 20));
-			const st = r.querySelector('.imp-st');
-			return { x: document.documentElement.scrollWidth - innerWidth, bad: bad, over: p.bottom > s.top, scroll: st.scrollHeight - st.clientHeight };
-		});
-		await shot('fit-' + w);
-		check(z.x <= 0 && !z.bad.length && !z.over && z.scroll <= 0, `${w}×${h}：枠が親の行の上に収まり、はみ出さない`, z);
+		/* リセットと元に戻す（見ている親セットだけ） */
+		const before = await snap(n);
+		await R('[data-reset]').click();
+		await rest(n, 600);
+		const gone = await n.page.evaluate(() => [persons.map((p) => p.files.length > 0), personResults.map(Boolean), document.querySelectorAll('#stitch-result-content img').length]);
+		check(eq(gone, [[false, false, false, true, false, false], [false, false, false, true, false, false], 1]), '親Aセットをリセットすると、画像・★の数・結合画像が親Aだけ消える', gone);
+		await shot(n, 'reset');
+		await R('[data-undo]:visible').first().click();
+		await rest(n, 800);
+		same(before, await snap(n), 'リセットを元に戻す');
+		check(await n.page.evaluate(() => persons[0].files.length) === n0.length, '元に戻すと、画像も戻る');
+
+		/* 前の画面へ切り替える */
+		const last = await snap(n);
+		await n.page.click('#pc-switch button');
+		await n.page.waitForFunction(() => !document.documentElement.hasAttribute('data-ui'));
+		await rest(n, 700);
+		const back = await n.page.evaluate(() => ({ home: !!document.querySelector('#result-drawer #deck-alpha-send-note'), lent: !!document.querySelector('#pc-root > :not([data-pc-keep])[slot]'), rows: document.querySelectorAll('#result-tbody tr').length, cols: stitchParts.cols }));
+		check(back.home && !back.lent && back.rows > 0 && back.cols === 2 && eq(await snap(n), last), '前の画面へ切り替えると、借りた欄が戻り、同じ結果・同じ設定が出る', back);
+		/* 前の画面で、そのまま読み直せる（順番待ちは使わない） */
+		await n.page.evaluate(() => { if (uiNoticeOpen) closeUiNotice(); processImagesAndStitch(); });
+		await o.page.evaluate(() => { processImagesAndStitch(); });
+		await idle(o); await idle(n);
+		await n.page.evaluate(() => { closeDrawer(); });
+		await rest(n, 500);
+		same(await snap(o), await snap(n), '切り替えたあとの前の画面の読み取り');
+		await n.page.click('#pc-switch button');
+		await n.page.waitForFunction(() => document.documentElement.hasAttribute('data-ui'));
+		await rest(n, 700);
+		if (!(await R('.xops').isVisible())) await enter(n, 'still');
+		check(await R('.xpic img').first().isVisible() && await R('.xstars .row').count() > 0, '新しい画面へ戻しても、結合画像と★の表が残っている');
+		errs(o, '前の画面'); errs(n, '新しい画面');
+		await o.ctx.close(); await n.ctx.close();
 	}
-	await n.page.setViewportSize({ width: 1440, height: 900 });
 
-	/* Deck への登録 */
-	await o.page.evaluate(() => { sendSetToDeckAlpha(0); });
-	await o.page.waitForFunction(() => document.querySelector('.dads-band'), null, { timeout: 30000 });
-	await R('.imp-deck [data-deck="0"]').click();
-	await n.page.waitForFunction(() => document.querySelector('.dads-band'), null, { timeout: 30000 });
-	await n.page.waitForTimeout(800);
-	const pa = await parents(o.page), pb = await parents(n.page);
-	check(pa.length === 1 && eq(pa, pb), 'Deck に登録した親の中身が、前の画面で登録したものと同じ', [pa, pb]);
-	check(await R('#us-sh .u-parent.fresh').count() === 1 && await R('.imp-deck [data-deck]').count() === 1, '親の行に登録した親が出て、登録のボタンは残りの1つになる', [await R('#us-sh .u-parent').count(), await R('.imp-deck [data-deck]').count()]);
-	check(!(await n.page.locator('#deck-alpha-send-btn').isVisible()) && await n.page.locator('.dads-band [data-undo]').isVisible(), '登録した内容の帯が出て、登録のボタンは二重に出ない');
-	await n.page.locator('.dads-band [data-owner="friend"]').click();
-	await n.page.waitForTimeout(700);
-	check(await R('#us-sh .u-parent .own.fr').count() === 1, '持ち主を「フレンド」にすると、親の行の印も変わる');
-	await n.page.locator('.dads-band [data-undo]').click();
-	await n.page.waitForTimeout(900);
-	check((await parents(n.page)).length === 0 && await R('#us-sh .u-parent').count() === 0 && await R('.imp-deck [data-deck]').count() === 2, '取り消すと、親の行から消えて、もう一度登録できる');
+	if (on('keep')) {
+		const o = await open(false), n = await open(true), R = n.R;
+		await enter(n, 'still');
+		check((await R('.xtabs').textContent()).includes('選んでいません'), '因子周回が空のとき、対象スキルは「選んでいません」');
+		await shot(n, 'empty-before');
+		await add(n, 0, A); await add(n, 3, B); await oldAdd(o, 0, A); await oldAdd(o, 3, B);
+		await o.page.evaluate(() => { processImagesAndStitch(); });
+		await R('[data-run="start"]').click();
+		await idle(o); await idle(n);
+		const a = await snap(o);
+		check(a.list.length > 10 && a.read.filter(Boolean).length === 2, '因子周回が空でも、読めたスキルが並ぶ', a.list.length);
+		same(a, await snap(n), '空で読み取り');
+		await R('[data-view="0"]').click();
+		const t = await table(n), want = await o.page.evaluate(() => [...document.querySelectorAll('#result-tbody button[data-result-skill-id]')].map((e) => e.textContent));
+		check(eq(t.map((r) => [r.name, r.v]), await wantRows(o, [0])), '空で読み取り：★の表が前の画面の結果と同じ', t.slice(0, 3));
+		check(want.length > 10 && eq(t.filter((r) => r.id).map((r) => r.name), want), '空で読み取り：説明を出せるスキルが前の画面と同じ', [t.filter((r) => r.id).length, want.length]);
+		await shot(n, 'empty');
+		for (const x of [o, n]) { await boot(x.page, x === n, 'special.html'); await x.page.waitForFunction(() => personResults.some(Boolean)); }
+		await enter(n, 'still');
+		await rest(n, 600);
+		same(await snap(o), await snap(n), '開き直し');
+		await R('[data-view="0"]').click();
+		check(eq((await table(n)).map((r) => [r.name, r.v]), await wantRows(o, [0])), '開き直しても、前の★の表が出る');
+		await still(n);
+		check(await n.page.evaluate(() => !persons.some((p) => p.files.length)) && await R('[data-run="start"]:not([disabled])').count() === 0, '開き直したあとは画像が0枚で、「開始する」は押せない');
+		await shot(n, 'reopen');
+		await o.page.evaluate(() => { openDrawer('result'); });
+		await rest(o, 600);
+		await o.page.evaluate(() => { sendSetToDeckAlpha(0); });
+		await o.page.waitForFunction(() => document.querySelector('.dads-band'));
+		await R('[data-deck="0"]').click();
+		await n.page.waitForFunction(() => document.querySelector('.dads-band'));
+		await rest(n, 900);
+		const pa = await parents(o), pb = await parents(n);
+		check(pa.length === 1 && eq(pa, pb) && await n.page.locator('.dads-band [data-undo]').isVisible(), '開き直した結果を登録した親の中身が前の画面と同じで、取り消しの帯が出る', [pa, pb]);
+		for (const x of [o, n]) await x.page.evaluate(() => { deckTemplateManager.ops.commitAddPlan('検査', { add: UmaSkillDeckCore.taggedSkillPool().slice(0, 60).map((s) => s.id) }); });
+		await rest(n, 900);
+		const a3 = await snap(o);
+		check(!eq(a3.list, a.list), '読んだあとに因子周回を選ぶと、表の対象が変わる', a3.list.length);
+		same(a3, await snap(n), '選んだあと');
+		await R('[data-view="0"]').click();
+		check(eq((await table(n)).map((r) => [r.name, r.v]), await wantRows(o, [0])), '選んだあと：★の表も、読み直さずに変わる');
+		errs(o, '前の画面'); errs(n, '新しい画面');
+		await o.ctx.close(); await n.ctx.close();
+	}
 
-	/* 切り替え */
-	const last = await snap(n.page);
-	await n.page.click('#pc-switch button');
-	await n.page.waitForFunction(() => !document.documentElement.hasAttribute('data-ui'), null, { timeout: 15000 });
-	const back = await n.page.evaluate(() => ({ home: !!document.querySelector('#result-drawer #deck-alpha-send-note'), rows: document.querySelectorAll('#result-tbody tr').length, cols: stitchParts.cols }));
-	check(back.home && back.rows > 0 && back.cols === 2 && eq(await snap(n.page), last), '今の画面へ切り替えると、同じ結果・同じ設定が出る', back);
-	await n.page.evaluate(() => openDrawer('result'));
-	await n.page.waitForTimeout(500);
-	check(await n.page.locator('#deck-alpha-send-btn').isVisible(), '今の画面では、登録のボタンが出る');
-	await n.page.evaluate(() => closeDrawer());
-	await n.page.waitForTimeout(500);
-	await n.page.evaluate(() => { if (uiNoticeOpen) closeUiNotice(); });   // 今の画面のお知らせが、切り替えに重なることがある
-	await n.page.waitForTimeout(500);
-	await n.page.click('#pc-switch button');
-	await n.page.waitForFunction(() => document.documentElement.hasAttribute('data-ui'), null, { timeout: 15000 });
-	await n.page.waitForTimeout(600);
-	if (!(await R('.imp').isVisible())) await R('#rail [data-id="still"]').click();
-	check(await R('.imp-col li').count() > 0 && await R('.imp-st .pic img').isVisible() && eq(await snap(n.page), last), '新しい画面へ戻しても、画像・結果・結合画像が残っている');
-	check(o.errors.length + n.errors.length === 0, 'コンソールのエラー0', o.errors.concat(n.errors).slice(0, 4));
-	/* 遺伝子が見つかる1人（レースも脚質も指定しないと、全部の遺伝子が対象になる）。「人ごと」の数は、スキルと遺伝子に分ける */
-	const g1 = await open(false), g2 = await open(true);
-	for (const x of [g1, g2]) await x.page.evaluate((list) => { deckTemplateManager.ops.commitAddPlan('検査', { add: list }); }, ids.slice(0, 120));
-	await g2.R('#rail [data-id="still"]').click();
-	const [ch1] = await Promise.all([g2.page.waitForEvent('filechooser'), g2.R('.imp .slot[data-slot="0"]').click()]);
-	await ch1.setFiles(A);
-	await g1.page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.id = 'pc-imp-in'; document.body.appendChild(i); });
-	await g1.page.setInputFiles('#pc-imp-in', A);
-	await g1.page.evaluate(() => { const i = document.getElementById('pc-imp-in'); addPersonFiles(0, Array.from(i.files)); i.remove(); });
-	await g2.page.waitForTimeout(600);
-	await g1.page.evaluate(() => { processImagesAndStitch(); });
-	await g2.R('[data-run="stitch"]').click();
-	await idle(g1.page); await idle(g2.page);
-	const gOld = await g1.page.evaluate(() => [document.getElementById('stat-found-1').textContent.trim(), document.getElementById('stat-found-factor-1').textContent.trim()]);
-	const gNew = await g2.R('.imp-col h4 small').textContent(), rowsN = await g2.R('.imp-col li').count(), genes = await g2.R('.imp-col li .fm.gene').count();
-	check(genes > 0 && gNew === gOld[0] + '種' + gOld[1] && Number(gOld[0]) === rowsN - genes, '遺伝子があるとき、「人ごと」の数は前の画面と同じように分かれる', [gNew, gOld, rowsN, genes]);
-	await g2.R('.imp-bar button:text-is("表")').click();
-	check(await g2.R('.imp-t thead th:not(:first-child) small').first().textContent() === gOld[0], '遺伝子があるとき、「表」の見出しの数にも遺伝子が混ざらない', gOld);
-	if (SHOTS) await g2.page.screenshot({ path: SHOTS + '/imp-gene.png' });
-	await g2.R('.imp-bar button:text-is("人ごと")').click();
-	if (SHOTS) await g2.page.screenshot({ path: SHOTS + '/imp-gene-person.png' });
-	check(g1.errors.length + g2.errors.length === 0, '遺伝子の確かめでもコンソールのエラー0', g1.errors.concat(g2.errors).slice(0, 4));
-} catch (e) { check(false, '途中で止まった', String(e.stack || e).slice(0, 900)); } finally { await browser.close(); if (server.close) await server.close(); if (lock.release) lock.release(); }
+	if (on('solo')) {
+		const o = await open(false), n = await open(true), both = [o, n], R = n.R;
+		const dummy = [{ name: 'a.mp4', mimeType: 'video/mp4', buffer: Buffer.from('x') }], sr = '#skillres-wrap .sr-result img', fs1 = '#fsel-wrap .fs-box img';
+		const fake = async (x, scripts, make) => { for (const s of scripts) await x.page.addScriptTag({ content: s }); await x.page.evaluate((m) => { const src = new Function('return ' + m); window.UmaVideoFrames = Object.assign({}, window.UmaVideoFrames, { openSource: async () => src() }); }, make); };
+		const hash = (x, sel) => x.page.evaluate(async (sel) => { const i = document.querySelector(sel); if (!i) return null; await i.decode(); return [i.naturalWidth, i.naturalHeight, Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(i.src)).arrayBuffer()))).join()]; }, sel);
+		const equal = async (sel, name, not) => { await idle(o); await idle(n); const a = await hash(o, sel), b = await hash(n, sel); check(!!a && eq(a, b) && (!not || !eq(a, not)), name + 'が前の画面と同じ', [a && a.slice(0, 2), b && b.slice(0, 2)]); check(await n.page.locator(sel).first().isVisible(), name + 'が画面の中に見える'); return a; };
+		const kind = (t) => R(`.xkind button:text-is("${t}")`).click();
+		await enter(n, 'still');
+		for (const x of both) { await x.page.addScriptTag({ content: SYNTH85 }); await x.page.addScriptTag({ content: FACTOR }); await x.page.addScriptTag({ content: SKILL_SYNTH }); }
+		const stills = (await o.page.evaluate(async () => Promise.all((await __skillSynth.make(3, 14)).map((f) => new Promise((r) => { const v = new FileReader(); v.onload = () => r(v.result.split(',')[1]); v.readAsDataURL(f); }))))).map((s, i) => ({ name: 'skill-' + i + '.png', mimeType: 'image/png', buffer: Buffer.from(s, 'base64') }));
+		await kind('本育成結果');
+		await shot(n, 'result-before');
+		await o.page.evaluate(() => selectPersonSet('skill'));
+		await o.page.locator('#skillres-wrap [data-sr-input]').setInputFiles(stills);
+		await still(n);
+		await choose(n, () => R('[data-slot="0"]').click(), stills);
+		await rest(n, 600);
+		await o.page.click('#skillres-wrap [data-sr-act="build"]');
+		await R('[data-run="solo"]').click();
+		const s1 = await equal(sr, '本育成結果（画像）の結合画像');
+		await shot(n, 'result');
+		await o.page.click('#skillres-wrap [data-sr-cols="2"]');
+		await R('.xconf button:text-is("2列")').click();
+		await equal(sr, '本育成結果（2列）', s1);
+		await R('[data-reset]').click();
+		await rest(n, 700);
+		check(await n.page.locator(sr).count() === 0, '本育成結果をリセットできる');
+		await o.page.click('#skillres-wrap [data-sr-act="clear"]');
+		await o.page.evaluate(() => setUploadMode('video'));
+		for (const x of both) await fake(x, [], '__skillSynth.video(30, 21)');
+		await choose(o, () => o.page.click('#skillres-wrap [data-sr-act="video"]'), dummy);
+		await choose(n, () => R('[data-solo-video]').click(), dummy);
+		await equal(sr, '本育成結果（動画）の画像');
+		await shot(n, 'result-video');
+
+		for (const x of both) await fake(x, [SCENE], '__fsel.source([9, 15, 11], __fsel.planOf([9, 15, 11]))');
+		await o.page.evaluate(() => selectPersonSet('fsel'));
+		await kind('因子選択');
+		await rest(n, 500);
+		await shot(n, 'select-before');
+		await choose(o, () => o.page.click('#fsel-wrap [data-fs-act="video"]'), dummy);
+		await choose(n, () => R('[data-solo-video]').click(), dummy);
+		const f1 = await equal(fs1, '因子選択（動画）の画像');
+		await shot(n, 'select');
+		await o.page.click('#fsel-wrap [data-fs-col="0"]');
+		await R('.xcols button').first().click();
+		await rest(o, 1200); await rest(n, 1200);
+		await equal(fs1, '因子選択（列を外したあと）', f1);
+		check(await R('.xconf label').filter({ hasText: '分類マーカー' }).count() === 1, '因子選択の設定に「分類マーカー」がある');
+		await kind('因子一覧');
+		await rest(n);
+		check(await n.page.evaluate(() => persons.every((p) => !p.files.length)) && await R('[data-video="list"]').isEnabled(), '因子一覧へ戻ると、親の枠は空のまま');
+		await kind('因子選択');
+		await n.page.click('#pc-switch button');
+		await rest(n, 900);
+		check(await n.page.evaluate(() => ['skillres-wrap', 'fsel-wrap'].every((id) => { const e = document.getElementById(id); return !e.slot && e.parentElement.id !== 'pc-root'; })), '前の画面へ戻すと、借りた欄が元の場所へ戻る');
+		errs(o, '前の画面'); errs(n, '新しい画面');
+		await o.ctx.close(); await n.ctx.close();
+	}
+
+	if (on('same')) {
+		/* 同じ部品（名前で探す）が、両方の画面で同じ位置・大きさにあるか。上の帯の左端・対象スキルの中身・設定の項目は、ツールで違うので比べない */
+		const geo = (x) => x.page.evaluate(() => {
+			const r = UmaPc.shell.root, seen = (e) => e && e.getClientRects().length > 0, box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round); }, out = {}, css = (e) => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.borderTopWidth]; };
+			r.querySelectorAll('.xkind button,.xlr button,.xbig button,[data-still],.xgo label,.xgo button,.xcell .xa,.xcks label').forEach((e) => { const t = e.textContent.trim(), b = box(e); if (e.closest('.xconf')) b.splice(1, 1);   // 設定の段は下にそろえて置くので、項目の数で上下の位置が変わる
+				if (seen(e)) out[t in out ? t + '（2つ目）' : t] = b.concat(css(e)); });
+			[['左の列', '.xops'], ['右の画面', '.xmain'], ['設定の段の左と幅', '.xconf']].forEach(([n, q]) => { const b = box(r.querySelector(q)); out[n] = q === '.xconf' ? [b[0], b[2]] : b; });
+			return out;
+		});
+		const fit = (x) => x.page.evaluate(() => {
+			const r = UmaPc.shell.root, ops = r.querySelector('.xops').getBoundingClientRect(), bad = [];
+			r.querySelectorAll('.xops button,.xops label,.pc-top button').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width && (b.left < 0 || b.right > innerWidth + 1 || (e.closest('.xops') && (b.right > ops.right + 1 || b.left < ops.left - 1)))) bad.push(e.textContent.slice(0, 20)); });
+			return { bad: bad, x: document.documentElement.scrollWidth - innerWidth };
+		});
+		for (const [width, height, dark] of [[1400, 900, false], [1050, 755, true], [1440, 641, false], [1920, 1080, true]]) {
+			const tag = `${width}×${height}${dark ? ' 暗い画面' : ''}`, e = await open(true, { file: 'exam.html', width, height, dark }), s = await open(true, { width, height, dark });
+			await plan(s, 42);
+			await enter(s, 'still');
+			for (const k of ['因子一覧', '因子選択', '本育成結果']) {
+				for (const x of [e, s]) { await x.R(`.xkind button:text-is("${k}")`).click(); await rest(x, 300); }
+				if (k === '因子一覧') for (const x of [e, s]) { await still(x); await rest(x, 200); }
+				const a = await geo(e), b = await geo(s);
+				// 因子選択の「OCR処理」「画像結合」は、UmaStar では効かないので出さない
+				if (k === '因子選択') for (const o of [a, b]) Object.keys(o).filter((n) => !/因子|本育成|ウィンドウ|動画|静止画を|左の列|右の/.test(n)).forEach((n) => delete o[n]);
+				const diff = Object.keys(Object.assign({}, a, b)).filter((n) => !a[n] || !b[n] || a[n].some((v, i) => (typeof v === 'number' ? Math.abs(v - b[n][i]) > 1 : v !== b[n][i])));
+				check(Object.keys(a).length > 6 && !diff.length, `${tag} ${k}：部品の名前・並び・位置・大きさが UmaExam と同じ`, diff.map((n) => [n, a[n], b[n]]).slice(0, 6));
+				const f = await fit(s);
+				check(!f.bad.length && f.x <= 0, `${tag} ${k}：はみ出さない`, f);
+				await shot(s, `same-${width}-${k}`);
+			}
+			errs(s, tag);
+			await e.ctx.close(); await s.ctx.close();
+		}
+	}
+} catch (e) {
+	check(false, '途中で止まった', String(e.stack || e).slice(0, 1200));
+	if (SHOTS) for (const [i, p] of browser.contexts().flatMap((c) => c.pages()).entries()) await p.screenshot({ path: SHOTS + '/fail-' + i + '.png' }).catch(() => {});
+} finally { await browser.close(); await server.close(); lock.release(); }
 console.log(`${ok} OK / ${ng} NG`);
 console.log(ng ? '総合: NG' : '総合: OK');
 process.exit(ng ? 1 : 0);

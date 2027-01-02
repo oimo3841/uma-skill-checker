@@ -284,10 +284,8 @@ const CASES = {
 			document.body.appendChild(document.createElement('i'));
 		});
 		await t.rest(900);
-		/* 「表」のボタンには撮り方の絵が重なることがあるので、押した扱いにする */
-		await t.page.evaluate(() => [...UmaPc.shell.root.querySelectorAll('.imp button')].find((b) => b.textContent === '表' && b.closest('[role="group"], .u-seg')).click());
 		await t.rest(500);
-		const sum = await t.S('.imp-t td.sum').allTextContents(), cells = await t.S('.imp-t td.q').count();
+		const sum = await t.S('.xstars .row > b').allTextContents(), cells = await t.S('.xstars .row .stars.n').filter({ hasText: '?' }).count();
 		check(sum.join() === '3' && cells === 1, '番号17：「?」と★2の「計」は3', [sum, cells]);
 		return t;
 	},

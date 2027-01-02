@@ -1,4 +1,4 @@
-// UmaExam の PC版の「読み取りの順番待ち」の検査。使い方: node tests/pc/run-pc-exam-queue.mjs [--part=still|video|capture] [--shots=出力フォルダ]
+// PC版の取り込みの画面の「読み取りの順番待ち」の検査。UmaExam と、同じ部品を使う UmaStar（--tool=star）。使い方: node tests/pc/run-pc-exam-queue.mjs [--tool=star] [--part=still|video|capture] [--shots=出力フォルダ]
 //  still … 親Aを読んでいる間に親Bを並べる・やめる・片方だけ失敗・画像結合だけ（実物の画像。読み取りの結果が、今の画面でまとめて読んだものと同じになるかを比べる）
 //  video … 因子一覧の動画（作り物の画）の自動の開始・読んでいる間の取り込み・取り直し
 //  capture … 作り物の映像でのウィンドウの取り込み。撮っている間は読み取りが止まり、撮り終えると続きを読む
@@ -13,7 +13,7 @@ import { SYNTH85 } from '../visual/blocks-100.mjs';
 import { FACTOR } from '../visual/blocks-189.mjs';
 
 const arg = (n) => (process.argv.find((a) => a.startsWith('--' + n + '=')) || '').slice(n.length + 3);
-const only = arg('part'), shots = arg('shots');
+const only = arg('part'), shots = arg('shots'), STAR = arg('tool') === 'star';
 const DIRS = (process.env.UMA_PC_IMPORT_SETS || '2026-09-15_5,2026-09-17_1').split(',').map((d) => 'test-images/' + d);
 if (!DIRS.every((d) => fs.existsSync(d))) { console.error('画像が無いので検査できません: ' + DIRS.join('・')); process.exit(3); }
 const [A, B] = DIRS.map((d) => fs.readdirSync(d).filter((f) => /\.png$/i.test(f)).sort().map((f) => d + '/' + f));
@@ -24,6 +24,22 @@ const check = (c, name, detail) => { if (c === true) { ok++; console.log('[OK] '
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const server = await startServer(), browser = await chromium.launch({ channel: 'chrome' });
 
+/** 取り込みの画面が出るまで待つ。UmaStar は左の列の「動画」から入る */
+async function enter(page) {
+	if (STAR) {
+		await page.waitForFunction(() => window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('#us-lu .lr'), null, { timeout: 60000 });
+		await closeNews(page);
+		await page.locator('#pc-root').locator('#rail [data-id="video"]').click();
+	}
+	await page.waitForFunction(() => window.UmaReadQueue && window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('.xops .xkind'), null, { timeout: 60000 });
+	if (!STAR) await closeNews(page);
+}
+const plan = (page) => page.evaluate(() => {
+	const c = UmaSkillDeckCore;
+	c.outside.setRace(c.getUpcomingRaces().filter((x) => x.selectable !== false)[0]);
+	deckRosterPanel.ops.setFilter('style', 'senko');
+	deckTemplateManager.ops.commitAddPlan('検査', { add: c.taggedSkillPool().slice(0, 120).map((x) => x.id) });
+});
 async function open(isNew, capture) {
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 	if (isNew) await ctx.addInitScript(() => { localStorage.setItem('uma-pc:trial', 'on'); localStorage.setItem('uma-tools-ui', 'new'); });
@@ -38,12 +54,13 @@ async function open(isNew, capture) {
 	page.setDefaultTimeout(120000);
 	page.on('pageerror', (e) => errors.push(e.stack || String(e)));
 	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text() + (/Failed to load/.test(m.text()) ? ' ' + String(m.location().url).slice(0, 120) : '')); });
-	await page.goto(server.base + '/exam.html', { waitUntil: 'load' });
-	await page.waitForFunction(() => { try { return skillList.length > 0; } catch (e) { return false; } }, null, { timeout: 60000 });
+	await page.goto(server.base + (STAR ? '/special.html' : '/exam.html'), { waitUntil: 'load' });
+	await page.waitForFunction((star) => { try { return star ? !!deckRosterPanel && document.getElementById('deck-loading-note').classList.contains('hidden') : skillList.length > 0; } catch (e) { return false; } }, STAR, { timeout: 60000 });
 	if (isNew) {
-		await page.waitForFunction(() => window.UmaReadQueue && window.UmaPc && UmaPc.shell && UmaPc.shell.root && UmaPc.shell.root.querySelector('.xops .xkind'), null, { timeout: 60000 });
-		await closeNews(page);
+		await enter(page);
 	} else await page.evaluate(() => { if (uiNoticeOpen) closeUiNotice(); selectStepTab(2); });
+	/* UmaStar は、因子周回のスキルを両方の画面で同じにする */
+	if (STAR) await plan(page);
 	/* 誰を何回読んだか */
 	await page.evaluate(() => { window.__read = []; const orig = window.processPersonImages; window.processPersonImages = function (w, files, label) { window.__read.push(label); return orig.apply(this, arguments); }; });
 	return { ctx, page, errors, R: (q) => page.locator('#pc-root').locator(q) };
@@ -56,7 +73,7 @@ const idle = async (p) => { await p.waitForTimeout(500); await p.waitForFunction
 const snap = (p) => p.evaluate(async () => {
 	const png = [];
 	for (const i of document.querySelectorAll('#stitch-result-content img')) png.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(i.src)).arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join(''));
-	return { png: png, copy: document.getElementById('copy-data').value, list: resultSkillList().slice(), read: personResults.map((r) => r && { found: [...r.detectedSkills].sort(), stars: Object.entries(r.skillStars).sort() }), green: personGreen, top: personMelop.map((m) => m && m.top) };
+	return { png: png, copy: document.getElementById('copy-data').value, list: resultSkillList().slice(), read: personResults.map((r) => r && { found: [...r.detectedSkills].sort(), stars: Object.entries(r.skillStars).sort() }), green: personGreen, top: typeof personTop === 'undefined' ? personMelop.map((m) => m && m.top) : personTop };
 });
 const same = (a, b, name) => Object.keys(a).forEach((k) => check(eq(a[k], b[k]), `${name}：${k} が、今の画面でまとめて読んだものと同じ`, [a[k], b[k]]));
 const add = async (x, k, files) => {
@@ -146,8 +163,7 @@ try {
 		await back(n);
 		await dropB(n);
 		await n.page.reload({ waitUntil: 'load' });
-		await n.page.waitForFunction(() => window.UmaReadQueue && UmaPc.shell.root.querySelector('.xops .xkind'), null, { timeout: 60000 });
-		await closeNews(n.page);
+		await enter(n.page);
 		await n.page.evaluate(() => { window.__read = []; const orig = window.processPersonImages; window.processPersonImages = function (w, files, label) { window.__read.push(label); return orig.apply(this, arguments); }; });
 		await add(n, 0, A);
 		await R('.xgo label:has-text("OCR処理")').click();
