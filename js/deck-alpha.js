@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2027-01-02q';
+	const DECK_ALPHA_JS_VERSION = '2027-01-03a';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);

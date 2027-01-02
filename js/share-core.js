@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const SHARE_CORE_JS_VERSION = '2027-01-02q';
+	const SHARE_CORE_JS_VERSION = '2027-01-03a';
 	const API = String(window.UMA_SHARE_API || '');
 	const KEY_STORE = 'umaShare:key', LIST_STORE = 'umaShare:list';
 	const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';

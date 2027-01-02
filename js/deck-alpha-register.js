@@ -30,7 +30,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_REGISTER_JS_VERSION = '2027-01-02q';
+	const DECK_ALPHA_REGISTER_JS_VERSION = '2027-01-03a';
 	const K = window.DeckAlpha;
 	const U = window.UmaDeckSend; // 登録の処理（js/deck-alpha-send.js）
 	const IMG = window.UmaDeckImages || null; // 人ごとの結合画像（js/deck-alpha-images.js。読めなくても画像が出ないだけ）

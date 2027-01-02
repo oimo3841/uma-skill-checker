@@ -7,9 +7,9 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_UI_JS_VERSION = '2027-01-02q';
+	const DECK_ALPHA_SEND_UI_JS_VERSION = '2027-01-03a';
 	const DATA_SRC = 'js/deck-alpha-data.js?v=2026-12-31a';
-	const NEXT_SRC = 'js/deck-alpha-core.js?v=2027-01-02q js/deck-alpha-send.js?v=2027-01-02q';
+	const NEXT_SRC = 'js/deck-alpha-core.js?v=2027-01-03a js/deck-alpha-send.js?v=2027-01-03a';
 	const LABEL = 'Deck に登録する';
 
 	const CSS = `

@@ -1146,7 +1146,7 @@
 .pc[data-tool="special"][data-race="dirt"] {
 	--color-selected:#7a5120;
 	--tm-bg:#8f5f26;
-	--tm-image:repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 1px,transparent 1px 4px); /* ならした砂 */
+	--tm-image:repeating-linear-gradient(90deg,rgba(255,255,255,.036) 0 44px,transparent 44px 88px); /* 芝と同じ縦じま */
 	--tm-sub:#fbf1de;
 	--tm-own:#f6ead3;
 	--tm-own-ink:#5c3710;
