@@ -220,7 +220,7 @@
 			e.innerHTML = S.fcards.map((id, i) => {
 				const c = id && T.card(id);
 				if (!c) return `<button type="button" class="us-mh e" data-a="fcard" data-v="${i}" aria-label="因子周回の${i + 1}枚目のサポカを選ぶ">＋</button>`;
-				const set = T.cardSkills(id), n = D.fr.filter((r) => set.has(r.raw)).length;
+				const n = T.facOf(id).cnt.length;
 				return `<button type="button" class="us-mh" data-a="fcard" data-v="${i}" aria-label="因子周回の${i + 1}枚目：[${esc(c.title)}]${esc(c.charaName)} ${n}種"><span class="mi">${typeIcon(c.typeOrder)}${n}</span><b>${twoLines(c.charaName)}</b></button>`;
 			}).join('');
 			return;
@@ -464,7 +464,7 @@
 			T.umas = listOf(src.trainingUmamusume).sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
 			T.cards = listOf(src.supportCard).reverse();
 			T.uma = (id) => (id ? X.findUma(id) : null); T.card = (id) => (id ? X.findCard(id) : null); T.par = (id) => T.P.find((p) => p.id === id) || null; T.nameOf = (id) => core.getSkillName(id) || id;
-			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; X.rosterSkillResultOf({ cardIds: [id] }).items.forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };
+			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; const res = X.rosterSkillResultOf({ cardIds: [id] }), mine = new Set((res.members || []).filter((m) => m.kind === 'card').map((m) => m.key)); res.sources.filter((x) => mine.has(x.memberKey)).forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };   // シナリオのスキル（どのカードでも出る）は数えない
 			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);
 			T.pop = pop;
 			T.popHide = popHide;

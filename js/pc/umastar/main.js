@@ -331,12 +331,6 @@
 			T.cards = listOf(src.supportCard).reverse();
 			T.uma = (id) => (id ? X.findUma(id) : null); T.card = (id) => (id ? X.findCard(id) : null); T.par = (id) => T.P.find((p) => p.id === id) || null; T.nameOf = (id) => core.getSkillName(id) || id;
 			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; const res = X.rosterSkillResultOf({ cardIds: [id] }), mine = new Set((res.members || []).filter((m) => m.kind === 'card').map((m) => m.key)); res.sources.filter((x) => mine.has(x.memberKey)).forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };   // シナリオのスキル（どのカードでも出る）は数えない
-			/** 因子周回のサポカ1枚: 数える行（枠の数・中身の見出しと同じ）と、数えないスキル（理由ごと） */
-			T.facOf = (id) => {
-				const set = T.cardSkills(id), rows = T.D.fr.filter((r) => set.has(r.raw)), got = new Set(rows.map((r) => r.raw));
-				const why = (r) => (r.own ? '本育成で取る' : r.unfit ? '条件に合わない' : '');
-				return { cnt: rows.filter((r) => !why(r)), un: rows.filter(why).map((r) => ({ id: r.raw, why: why(r) })).concat([...set].filter((x) => !got.has(x)).map((x) => ({ id: x, why: '計画にない' }))) };
-			};
 			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);
 			// z … 本育成（r）・因子周回（f）のどちらの小窓か。両方にかかるものは渡さない
 			T.pop = (title, html, z, at, onClose, ready) => sh.openPop(title, (box) => { box.classList.add('us'); if (z) box.previousElementSibling.insertAdjacentHTML('afterbegin', W.zoneChip(z)); box.innerHTML = html; wire(box); if (ready) ready(box); const i = box.querySelector('input'); if (i) setTimeout(() => i.focus(), 0); }, onClose, at);

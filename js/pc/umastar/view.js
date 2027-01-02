@@ -49,6 +49,12 @@
 
 	V.makeView = function (T) {
 		const View = {}, fmt = V.fmt, eg = V.eg, X = T.X;
+		/** 因子周回のサポカ1枚: 数える行（枠の数・中身の見出しと同じ）と、数えないスキル（理由ごと） */
+		T.facOf = (id) => {
+			const set = T.cardSkills(id), rows = T.D.fr.filter((r) => set.has(r.raw)), got = new Set(rows.map((r) => r.raw));
+			const why = (r) => (r.own ? '本育成で取る' : r.unfit ? '条件に合わない' : '');
+			return { cnt: rows.filter((r) => !why(r)), un: rows.filter(why).map((r) => ({ id: r.raw, why: why(r) })).concat([...set].filter((x) => !got.has(x)).map((x) => ({ id: x, why: '計画にない' }))) };
+		};
 		const val = (n) => parseFloat(getComputedStyle(T.body).getPropertyValue('--' + n)) || 0;
 		const tall = () => innerHeight > 1000, short = () => innerHeight < 860;
 
