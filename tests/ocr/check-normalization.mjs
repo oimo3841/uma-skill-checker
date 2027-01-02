@@ -390,6 +390,7 @@ const CATEGORIES_WITHOUT_EMBEDDED_COPY = ['extendedSkill'];
 const displayOrderExam = await page.evaluate(() => ({
 	order: typeof EXAM_REGISTRY_DISPLAY_ORDER === 'undefined' ? null : EXAM_REGISTRY_DISPLAY_ORDER.slice(),
 	skills: EXAM_SKILL_LIST.concat(EXPANDED_EXTRA_SKILL_LIST).map((s) => ({ id: s.id, name: s.name })),
+	listNames: EXAM_SKILL_LIST.map((s) => s.name),
 	factors: SCENARIO_INHERITANCE_FACTORS.slice(), genes: APTITUDE_GENES.slice(),
 }));
 await browser.close();
@@ -424,7 +425,7 @@ console.log('■ exam.html の組み込み135種（ID と名前の組）とマ�
 check(ids.size === 137 && ids.uniqueIds === 137 && ids.uniqueNames === 137,
 	'137件・ID と名前に重複なし', { size: ids.size, uniqueIds: ids.uniqueIds, uniqueNames: ids.uniqueNames });
 check(ids.problems.length === 0, '135件すべての id がマスター（ex- は拡張スキル）にあり、normalizeText 後の名前が一致', ids.problems);
-check(ids.extIds.join() === 'ex-1700,ex-1714,ex-1735,ex-1736', 'マスターに無い id（拡張スキル）は ex-1700・ex-1714・ex-1735・ex-1736 の4件', ids.extIds);
+check(ids.extIds.join() === 'ex-1700,ex-1735,ex-1736,ex-1714', 'マスターに無い id（拡張スキル）は ex-1700・ex-1735・ex-1736・ex-1714 の4件', ids.extIds);
 check(ids.lookupViaMasterName.length === 0, 'マスター表記の名前からも examSkillId() で同じ id に着く', ids.lookupViaMasterName);
 check(ids.sp70 === 17, 'sp70緑は17件', ids.sp70);
 check(ids.green59 === 59 && ids.green59Unique === 59, '緑59種は59件（重複なし）', { green59: ids.green59, unique: ids.green59Unique });
@@ -552,6 +553,12 @@ console.log('■ exam の①の一覧の表示の並び（EXAM_REGISTRY_DISPLAY_
 	const diff = [];
 	for (let i = 0; i < Math.max(expected.length, got.length); i++) if (expected[i] !== got[i]) diff.push({ index: i, 埋め込み: got[i], 並びのファイル: expected[i] });
 	check(diff.length === 0, `EXAM_REGISTRY_DISPLAY_ORDER（${got.length}件）が、一覧に出る名前（${want.length}件）を並びのファイルの順に並べたものと一致`, diff.slice(0, 10));
+	// EXAM_SKILL_LIST（★の数のコピー・判定結果の表・スキル名のコピーの並び）も、一覧の表示と同じ順。★の数のコピーは名前を持たず位置で読まれる
+	const embedded = new Set(displayOrderExam.listNames);
+	const shownNames = got.filter((n) => embedded.has(n));
+	const listDiff = [];
+	for (let i = 0; i < Math.max(shownNames.length, displayOrderExam.listNames.length); i++) if (shownNames[i] !== displayOrderExam.listNames[i]) listDiff.push({ index: i, EXAM_SKILL_LIST: displayOrderExam.listNames[i], 一覧: shownNames[i] });
+	check(listDiff.length === 0, `EXAM_SKILL_LIST（${displayOrderExam.listNames.length}件）の並びが、一覧の表示の並びと一致`, listDiff.slice(0, 10));
 	console.log('    並びのファイル: ' + orderDoc.dataVersion);
 }
 console.log('');
