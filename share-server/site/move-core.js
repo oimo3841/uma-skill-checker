@@ -85,6 +85,23 @@
 		&& opt(u.records, (a) => objs(a, (r) => opt(r.skillIds, Array.isArray) && opt(r.candidates, (c) => objs(c)) && opt(r.cells, isObj)))
 		&& opt(u.rosters, (a) => objs(a)) && opt(u.customSkills, (a) => objs(a));
 
+	/* 取り込んだ親の値のうち、画面の文にそのまま入るものの形をそろえる。★と番号は数に、登録日は記号を除いた字にする。
+	 * 形の合わない値だけを直し（★は不明の -1）、親そのものは捨てない。正しい値は変えないので、何度かけても同じになる */
+	const asNum = (v, other) => (v === undefined || v === null || typeof v === 'number' ? v : typeof v === 'string' && v.trim() && isFinite(v) ? Number(v) : other);
+	function tidyPerson(m) {
+		if (!m || typeof m !== 'object') return;
+		['blue', 'red'].forEach((k) => { if (Array.isArray(m[k]) && m[k].length > 1) m[k][1] = asNum(m[k][1], -1); });
+		if (m.green !== undefined) m.green = asNum(m.green, -1);
+		['skills', 'genes'].forEach((k) => { const o = m[k]; if (o && typeof o === 'object') Object.keys(o).forEach((id) => { o[id] = asNum(o[id], -1); }); });
+		if (Array.isArray(m.gp)) m.gp.forEach(tidyPerson);
+	}
+	function tidyParent(p) {
+		if (!p || typeof p !== 'object') return;
+		tidyPerson(p);
+		if (p.date !== undefined) p.date = typeof p.date === 'string' ? p.date.replace(/[<>&"'`]/g, '') : '';
+		if (p.no !== undefined) p.no = asNum(p.no, 0);
+	}
+
 	/** 受け取ったものを、知っている形だけに作り直して返す。だめなら { error } */
 	function check(x) {
 		if (!isObj(x) || x.format !== FORMAT) return { error: 'format' };
@@ -96,6 +113,7 @@
 		if (n > MAX_CHARS) return { error: 'size' };
 		if (!x.deck.parents.every((p) => isObj(p) && typeof p.id === 'string' && /^p\d+$/.test(p.id) && parentOk(p)) || !x.deck.meta.every(metaOk)) return { error: 'broken' };
 		if (local[USER_KEY] !== undefined) { try { if (!userOk(JSON.parse(local[USER_KEY]))) return { error: 'broken' }; } catch (e) { return { error: 'broken' }; } }
+		x.deck.parents.forEach(tidyParent);
 		return { data: { format: FORMAT, v: V, savedAt: typeof x.savedAt === 'string' ? x.savedAt : null, rev: typeof x.rev === 'number' && x.rev > 0 ? x.rev : null, local, deck: { parents: x.deck.parents, meta: x.deck.meta } } };
 	}
 

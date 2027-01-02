@@ -27,7 +27,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2027-01-02i';
+	const DECK_ALPHA_CORE_VERSION = '2027-01-02j';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;
@@ -481,6 +481,22 @@
 		return { sets, parents, plans };
 	}
 	const cleanSup = (s) => (s && Array.isArray(s.cards) && Array.isArray(s.skills) ? { cards: s.cards.filter((x) => typeof x === 'string'), skills: s.skills.filter((x) => typeof x === 'string') } : null);
+	/* 取り込んだ親の値のうち、画面の文にそのまま入るものの形をそろえる。★と番号は数に、登録日は記号を除いた字にする。
+	 * 形の合わない値だけを直し（★は不明の -1）、親そのものは捨てない。正しい値は変えないので、何度かけても同じになる */
+	const asNum = (v, other) => (v === undefined || v === null || typeof v === 'number' ? v : typeof v === 'string' && v.trim() && isFinite(v) ? Number(v) : other);
+	function tidyPerson(m) {
+		if (!m || typeof m !== 'object') return;
+		['blue', 'red'].forEach((k) => { if (Array.isArray(m[k]) && m[k].length > 1) m[k][1] = asNum(m[k][1], -1); });
+		if (m.green !== undefined) m.green = asNum(m.green, -1);
+		['skills', 'genes'].forEach((k) => { const o = m[k]; if (o && typeof o === 'object') Object.keys(o).forEach((id) => { o[id] = asNum(o[id], -1); }); });
+		if (Array.isArray(m.gp)) m.gp.forEach(tidyPerson);
+	}
+	function tidyParent(p) {
+		if (!p || typeof p !== 'object') return;
+		tidyPerson(p);
+		if (p.date !== undefined) p.date = typeof p.date === 'string' ? p.date.replace(/[<>&"'`]/g, '') : '';
+		if (p.no !== undefined) p.no = asNum(p.no, 0);
+	}
 	function parseImport(text) {
 		let j; try { j = JSON.parse(text); } catch (e) { return { error: 'JSON として読めません' }; }
 		if (!j || j.format !== 'uma-deck') return { error: 'Deck (αテスト)のバックアップではありません' };
@@ -490,6 +506,7 @@
 		if (!Array.isArray(j.parents)) return { error: '親のデータがありません' };
 		const migrated = j.schema < SCHEMA;
 		const body = migrated ? migrate1to2(j) : { sets: j.sets || [], parents: j.parents, plans: j.plans || {} };
+		body.parents.forEach(tidyParent);
 		const doc = { format: 'uma-deck', schema: SCHEMA, tool: 'star', savedAt: j.savedAt || null, data: j.data || D.versions, next: j.next || (j.parents.length + 1), sets: body.sets, parents: body.parents, plans: body.plans };
 		const nn = cleanNone(j.none); if (nn) doc.none = nn;
 		const ne = cleanExam(j.exam); if (ne) doc.exam = ne;
