@@ -53,7 +53,7 @@
 		T.root.addEventListener('click', (e) => {
 			if (!isOpen() || !e.target.closest) return;
 			const b = e.target.closest('[data-mr]');
-			if (b && !b.disabled && b.tagName !== 'SELECT') view.act(b);
+			if (b && !b.disabled && b.tagName !== 'SELECT') { if (b.dataset.mr === 'use') T.bulk(() => view.act(b)); else view.act(b); }
 		});
 		T.root.addEventListener('change', (e) => { if (isOpen() && e.target.dataset.mr === 'kinds') view.act(e.target); });
 		return {
@@ -99,7 +99,7 @@
 					if (!e) return;
 					stop();
 					T.U.panel = null;
-					if (!T.bridge.roster.ops.applySet(e)) T.toast('この組は入れられません', 'warn');
+					if (!T.bulk(() => T.bridge.roster.ops.applySet(e))) T.toast('この組は入れられません', 'warn');
 					T.draw();
 				}
 			}

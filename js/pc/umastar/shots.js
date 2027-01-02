@@ -66,7 +66,7 @@
 				'sh-file'() { T.popHide(); T.bridge.call('pickSkillsetScreenshots'); },
 				'sh-pick'(b) { const r = st.rows[+b.dataset.k], id = b.dataset.v; if (r.chosen !== id) { choose(r, id); if (st.find === +b.dataset.k) { st.find = -1; st.q = ''; } } else if (!st.pick.delete(id)) st.pick.add(id); T.Panel.draw(); },
 				'sh-find'(b) { st.find = st.find === +b.dataset.v ? -1 : +b.dataset.v; st.q = ''; T.Panel.draw(); const q = T.$('#us-shq'); if (q) q.focus({ preventScroll: true }); },
-				'sh-add'() { const ids = [...st.pick]; T.U.panel = null; mgr.ops.commitAddPlan('スクショ', { add: ids }); T.added(); T.draw(); }
+				'sh-add'() { const ids = [...st.pick]; T.U.panel = null; T.bulk(() => mgr.ops.commitAddPlan('スクショ', { add: ids })); T.added(); T.draw(); }
 			},
 			input: { shq(e, box) { st.q = e.value; const l = box.querySelector('#us-shl'); if (l && !e.isComposing) l.innerHTML = finds(); } },
 			isOpen: isOpen

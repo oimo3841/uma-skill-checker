@@ -18,7 +18,7 @@
  */
 (function () {
 	'use strict';
-	const OCR_POOL_JS_VERSION = '2027-01-02d';
+	const OCR_POOL_JS_VERSION = '2027-01-02e';
 	const PARAMS = { tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300' };
 	const IDLE_MS = 5 * 60 * 1000;
 

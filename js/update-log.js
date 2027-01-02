@@ -13,7 +13,7 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-02d';
+const UPDATE_LOG_JS_VERSION = '2027-01-02e';
 
 (function () {
 	'use strict';
