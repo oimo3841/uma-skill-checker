@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-02i';
+const UPDATE_LOG_JS_VERSION = '2027-01-02j';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/02", "tools": "UmaStar・UmaExam・Deck", "text": "PC でスキル名やサポカにカーソルを合わせると、内容が出るようにしました。", "task": "T652"},
 		{"date": "2027/01/02", "tools": "UmaStar・UmaExam", "text": "スマホの新しい画面で、コピーや画像の保存のボタンを結果の表と画像の上に移しました。", "task": "T640"},
 		{"date": "2027/01/02", "tools": "UmaExam", "text": "PC の新しい画面で、取り込んだ後も対象スキルを選び直せて、画像と結果をリセットできるようにしました。", "task": "T640"},
 		{"date": "2027/01/02", "tools": "UmaStar・UmaExam", "text": "★の数のコピーと貼り付けデータから、シナリオ因子と遺伝子の行を外しました。", "task": "T640"},
