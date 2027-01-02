@@ -1,6 +1,6 @@
 /* menu.js — 「ツール切り替え」に、新しいサイトだけの項目（関連リンク・データの引き継ぎ・データの扱い）を足す。
  * 関連リンクは、今の画面のメニューでは UmaStar と UmaExam だけ。中身（window.UMA_LINKS）が無ければ項目を出さない。
- * 新しい PC版は、Deck を含めて左の列の「お知らせ」の上に置き、ボタンのそばの小窓で開く。 */
+ * 新しい PC版は、Deck を含めて左の列の「お知らせ」の上に「設定」（引き継ぎ・データの扱い）と関連リンクを置き、ボタンのそばの小窓で開く。 */
 (function () {
 	'use strict';
 	const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
@@ -10,6 +10,7 @@
 		link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
 		move: '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
 		data: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+		gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
 		out: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
 	};
 
@@ -26,11 +27,11 @@
 	}
 	const railBeta = () => {
 		const root = document.getElementById('pc-root');
-		const news = root && root.shadowRoot && root.shadowRoot.querySelector('nav [data-pc="news"]');
-		if (!news) return false;
+		const theme = root && root.shadowRoot && root.shadowRoot.querySelector('nav [data-pc="theme"]');
+		if (!theme) return false;
 		const b = beta();
-		b.style.cssText += ';align-self:center;margin:0 0 4px';
-		news.before(b);
+		b.style.cssText += ';align-self:center;margin:2px 0 0';
+		theme.after(b); // 左の列のいちばん下
 		return true;
 	};
 	if (!railBeta()) {
@@ -63,44 +64,33 @@
 		+ '.links-en p{margin:10px 0 0;font-size:12px;line-height:19px;color:' + muted + '}.links-en p.links-by{margin-top:6px;font-size:11px;line-height:16px}';
 
 	/* ---------- 新しい PC版。左の列は、あとから作られる ---------- */
-	if ((announce || document.getElementById('toolBtn')) && window.UMA_LINKS) {
+	if (announce || document.getElementById('toolBtn')) {
 		const add = () => {
 			const root = document.getElementById('pc-root');
 			const news = root && root.shadowRoot && root.shadowRoot.querySelector('nav [data-pc="news"]');
 			if (!news) return false;
-			const b = el('<button type="button" id="links-rail-btn">' + svg(ICON.link, 24) + '関連リンク</button>');
-			b.onclick = () => window.UmaPc.shells.pc.openPop('関連リンク', (box) => {
-				box.innerHTML = '<style>' + rules('var(--color-line)', 'var(--color-line)', 'var(--color-band)', 'var(--color-ink)', 'var(--color-subink)', '3px') + '</style>' + entries();
-			}, null, { anchor: b, width: 440, side: 'right' });
-			news.before(b);
+			const pop = (title, b, width, html) => window.UmaPc.shells.pc.openPop(title, (box) => {
+				box.innerHTML = '<style>' + rules('var(--color-line)', 'var(--color-line)', 'var(--color-band)', 'var(--color-ink)', 'var(--color-subink)', '3px') + '</style>' + html;
+			}, null, { anchor: b, width: width, side: 'right' });
+			const set = el('<button type="button" id="settings-rail-btn" aria-haspopup="dialog">' + svg(ICON.gear, 24) + '設定</button>');
+			set.onclick = () => {
+				pop('設定', set, 240, [['move.html', 'データの引き継ぎ'], ['data.html', 'データの扱い']].map((x) => '<a class="links-a" href="' + x[0] + '"><b>' + x[1] + '</b></a>').join(''));
+				// 横に出す小窓は下の端にそろうので、押したボタンの下の端に合わせ直す
+				const p = root.shadowRoot.querySelector('#pop');
+				p.style.bottom = Math.round(window.UmaPc.vh() - window.UmaPc.rect(set).bottom) + 'px';
+			};
+			news.before(set);
+			if (window.UMA_LINKS) {
+				const b = el('<button type="button" id="links-rail-btn">' + svg(ICON.link, 24) + '関連リンク</button>');
+				b.onclick = () => pop('関連リンク', b, 440, entries());
+				news.before(b);
+			}
 			return true;
 		};
 		if (!add()) {
 			const seen = new MutationObserver(() => { if (add()) seen.disconnect(); });
 			seen.observe(document.body, { childList: true });
 		}
-	}
-
-	/* ---------- 新しい PC版のお知らせ・更新履歴の小窓：右上の「×」の左に、引き継ぎとデータの扱い ---------- */
-	const newsLinks = (root) => {
-		const head = root.querySelector('#pop .pc-pop-head');
-		if (!head || head.querySelector('.uma-news-links') || (window.UmaPc.form && window.UmaPc.form() !== 'pc')) return;
-		const title = head.querySelector('b');
-		if (!head.querySelector('.notice-tabs') && !(title && title.textContent === '更新履歴')) return;
-		head.querySelector('.x').before(el('<span class="uma-news-links" style="display:flex;gap:14px;margin-left:auto;margin-right:10px;align-items:center;font-size:12px;font-weight:400;white-space:nowrap">'
-			+ '<a href="move.html" style="color:var(--color-subink)">データの引き継ぎ</a><a href="data.html" style="color:var(--color-subink)">データの扱い</a></span>'));
-	};
-	const watchNews = () => {
-		const root = document.getElementById('pc-root');
-		if (!root || !root.shadowRoot) return false;
-		const sh = root.shadowRoot;
-		new MutationObserver(() => newsLinks(sh)).observe(sh, { childList: true, subtree: true });
-		newsLinks(sh);
-		return true;
-	};
-	if (!watchNews()) {
-		const seen = new MutationObserver(() => { if (watchNews()) seen.disconnect(); });
-		seen.observe(document.body, { childList: true });
 	}
 
 	function closeMenu() { const m = document.getElementById('tool-dropdown-menu'); if (m) m.classList.add('hidden'); }
