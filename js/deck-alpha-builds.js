@@ -143,7 +143,28 @@
 	const head = (z, title, sub, extra) => '<div class="mkl"><b><i class="' + z + '"></i>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + (extra || '') + '</div>';
 
 	/** 2段の欄。h.view があれば見るだけ（UmaStar の表）。無ければ技能試験の編成（res は own() の結果。まだなら null） */
+	let tipHost = null, pickHas = new Map();
+	/** サポカの小窓の中身：カード c と、その画面で数えるスキル ids（効率の高い順） */
+	function cardTip(c, ids, pre) {
+		const rows = ids.slice().sort((a, b) => (effOf(b) || 0) - (effOf(a) || 0)).map((id) => ({ name: K().skill(id).name, v: effOf(id) }));
+		return { title: '［' + c.title + '］' + c.chara, html: detailHtml(rows, [], pre) };
+	}
+	/* サポカの枠に当てたときの小窓（js/hover-tip.js）。中身は押して開く所と同じ部品の「数える」の分 */
+	async function tipOfSlot(b) {
+		const h = tipHost;
+		if (!h) return null;
+		await S().load();
+		const z = b.dataset.z, i = +b.dataset.i;
+		const id = h.view ? six(h.view[z])[i] : z === 'fac' ? six(h.fac())[i] : ownNow(h).cards[i], c = id && S().card(id);
+		if (!c) return null;
+		const title = '［' + c.title + '］' + c.chara;
+		if (h.view) return { title: title, html: '' };
+		const res = own(h.exam(), () => {});
+		if (!res || res.failed || (z !== 'fac' && !X)) return { title: title, html: '' };
+		return { title: title, html: z === 'fac' ? facDetail(h, i, res) : ownDetail(h, i, res) };
+	}
 	function html(h, res) {
+		tipHost = h;
 		const view = h.view, edit = !view;
 		if (needsData(h) && !ready(h)) return '<div class="mk2 wait">読み込み中…</div>';
 		const o = view ? { uma: view.uma, cards: six(view.own) } : h.exam() || emptyOwn();
@@ -202,7 +223,7 @@
 			const q = box.querySelector('.mkq'), out = box.querySelector('.mkpl');
 			const draw = () => {
 				const t = q.value.trim();
-				out.innerHTML = (sortable ? pickOrdered(all, (x) => x.at) : all).filter((x) => x.k.includes(t) && (!ty || x.t === ty)).slice(0, 40).map((x) => '<button type="button" class="mkp" data-f="' + esc(x.v) + '">' + x.h + '</button>').join('');
+				out.innerHTML = (sortable ? pickOrdered(all, (x) => x.at) : all).filter((x) => x.k.includes(t) && (!ty || x.t === ty)).slice(0, 40).map((x) => '<button type="button" class="mkp"' + (sortable ? ' data-cardtip="' + esc(x.v) + '"' : '') + ' data-f="' + esc(x.v) + '">' + x.h + '</button>').join('');
 				out.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => pick(b.dataset.f); });
 			};
 			q.oninput = draw; draw();
@@ -254,9 +275,11 @@
 			const have = h.have();
 			left = new Set(rows.filter((id) => !have.has(id) && !others.has(id)));
 		}
+		pickHas = new Map();
 		const all = S().list().filter((c) => !used.has(c.chara)).map((c) => {
 			const sk = z === 'fac' ? skillsOf(c, left) : new Set(c.hint);
-			let n = 0; left.forEach((x) => { if (sk.has(x)) n++; });
+			const has = [...left].filter((x) => sk.has(x)), n = has.length;
+			pickHas.set(c.id, { c, ids: has });
 			return { c, n };
 		}).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1)).map((x) => ({ v: x.c.id, t: x.c.typeOrder, at: x.c.at, k: x.c.chara + ' ' + x.c.title, h: icon(x.c) + '<span><small>［' + esc(x.c.title) + '］</small><b>' + esc(x.c.chara) + '</b></span><em>' + x.n + '種</em>' }));
 		searchWin(h, 'サポカを選ぶ', 'ウマ娘・二つ名', all, (id) => { h.popup.close(); setCard(h, z, i, id); toNext(h, z); }, true, at);
@@ -389,5 +412,7 @@
 		if (id) slotWin(h, z, i, at); else if (!h.view) pickCard(h, z, i, at);
 	}
 
-	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, isEmpty, html, detailHtml, dots, click, pickOrdered, pickSortBar };
+	if (window.UmaHoverTip) window.UmaHoverTip.card('button.mkc[data-mk]:not(.e):not(.u)', tipOfSlot);
+	if (window.UmaHoverTip) window.UmaHoverTip.card('.mkpl [data-cardtip]', (el) => { const x = pickHas.get(el.dataset.cardtip); return x ? cardTip(x.c, x.ids, '') : null; });
+	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, isEmpty, html, detailHtml, cardTip, dots, click, pickOrdered, pickSortBar };
 })();

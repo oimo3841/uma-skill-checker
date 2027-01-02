@@ -178,7 +178,7 @@
 		function exList(from) {
 			sub('除外中', () => {
 				const cards = list('supEx').map(api().card).filter(Boolean), offs = list('supOff');
-				return cards.map((c) => '<div class="row">' + icon(c) + '<span>' + esc(cardName(c)) + '</span><span class="sp"></span><button type="button" class="u-btn s" data-r="' + esc(c.id) + '">戻す</button></div>').join('') +
+				return cards.map((c) => '<div class="row" data-cardtip="' + esc(c.id) + '">' + icon(c) + '<span>' + esc(cardName(c)) + '</span><span class="sp"></span><button type="button" class="u-btn s" data-r="' + esc(c.id) + '">戻す</button></div>').join('') +
 					offs.map((id) => '<div class="row"><span data-sk="' + esc(id) + '">' + esc(T.K.skill(id).name) + '</span><span class="sp"></span><button type="button" class="u-btn s" data-rs="' + esc(id) + '">戻す</button></div>').join('') +
 					(cards.length + offs.length ? '<button type="button" class="u-btn" data-all>すべて戻す</button>' : '');
 			}, (b) => {
@@ -198,6 +198,16 @@
 			}, near(from));
 		}
 		/** 順位表のサポカの中身。数える行は、その組でこのカードが埋める分（組の内訳と同じ）。ほかは理由ごと */
+		/* 順位の表の見出し（押すと下の cardWin）と、選ぶ・戻すの行のサポカに当てたときの小窓 */
+		function cardTip(el) {
+			const id = el.dataset.cardtip || el.dataset.v, c = api().list().find((x) => x.id === id), pool = data && data.pool;
+			if (!c) return null;
+			const front = pool ? F().shown(pool, byNow(), fv) : [], set = [front[fv.sel]].concat(front).find((s) => s && s.ids.includes(id));
+			const mine = !el.dataset.cardtip && set && set.r.fixed.concat(set.r.cards).find((x) => x.id === id);
+			const all = new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())));
+			return window.UmaDeckBuilds.cardTip(c, mine ? mine.add : ((data && data.miss) || []).filter((x) => all.has(x)), mine ? '＋' : '');
+		}
+		window.UmaHoverTip.card('.d-rank th.card button,[data-cardtip]', cardTip);
 		function cardWin(cid) {
 			const c = api().list().find((x) => x.id === cid), pool = data && data.pool;
 			const front = pool ? F().shown(pool, byNow(), fv) : [], set = [front[fv.sel]].concat(front).find((s) => s && s.ids.includes(cid));
@@ -231,7 +241,7 @@
 			if (mode() === 'own' && now && now.chara) used.add(now.chara);
 			const all = api().list().filter((c) => !used.has(c.chara)).map((c) => ({ c, n: new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())).filter((id) => miss.has(id))).size })).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1));
 			search('サポカを選ぶ', 'ウマ娘・二つ名',
-				(q) => window.UmaDeckBuilds.pickOrdered(all, (x) => x.c.at).filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="row">' + icon(x.c) + '<span>' + esc(cardName(x.c)) + '</span><span class="sp"></span><b>' + x.n + '種</b><button type="button" class="u-btn s" data-f="' + esc(x.c.id) + '">選ぶ</button></div>').join(''),
+				(q) => window.UmaDeckBuilds.pickOrdered(all, (x) => x.c.at).filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="row" data-cardtip="' + esc(x.c.id) + '">' + icon(x.c) + '<span>' + esc(cardName(x.c)) + '</span><span class="sp"></span><b>' + x.n + '種</b><button type="button" class="u-btn s" data-f="' + esc(x.c.id) + '">選ぶ</button></div>').join(''),
 				(out) => out.querySelectorAll('[data-f]').forEach((x) => { x.onclick = () => { if (mode() === 'own') trainView().pinCard(x.dataset.f); else F().fix(raw, set, x.dataset.f); T.Win.close(); compute(false); }; }), true);
 		}
 

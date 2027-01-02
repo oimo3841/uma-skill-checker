@@ -1184,7 +1184,7 @@
 		if (supMode() === 'own' && supLast && supLast.chara) used.add(supLast.chara);
 		const all = window.DeckAlphaSupport.list().filter((c) => !used.has(c.chara)).map((c) => ({ c, n: new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())).filter((id) => miss.has(id))).size })).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1));
 		supSearch('サポカを選ぶ', 'ウマ娘・二つ名',
-			(q) => B().pickOrdered(all, (x) => x.c.at).filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="supc"><div class="supm">' + supIcon(x.c) + supName(x.c) + '<span class="supg">' + x.n + '種</span></div><button class="btn" type="button" data-f="' + x.c.id + '" aria-label="' + supCard(x.c) + 'を選ぶ">選ぶ</button></div>').join(''),
+			(q) => B().pickOrdered(all, (x) => x.c.at).filter((x) => (x.c.chara + ' ' + x.c.title).includes(q)).slice(0, 40).map((x) => '<div class="supc" data-cardtip="' + x.c.id + '"><div class="supm">' + supIcon(x.c) + supName(x.c) + '<span class="supg">' + x.n + '種</span></div><button class="btn" type="button" data-f="' + x.c.id + '" aria-label="' + supCard(x.c) + 'を選ぶ">選ぶ</button></div>').join(''),
 			(box) => box.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => {
 				// 枠より多く残っている古い指定（枚数を増やしたあと）は、新しく選んだカードに置き換える
 				if (supMode() === 'own') trainView().pinCard(b.dataset.f); else { window.DeckAlphaFarm.fix(supGet, supSet, b.dataset.f); if (fcv) fcv.keep = true; } back();
@@ -1192,6 +1192,13 @@
 	}
 	/* ---------- サポカの編成（本育成と因子周回の2段）。中身は js/deck-alpha-builds.js ---------- */
 	const B = () => window.UmaDeckBuilds;
+	/* 「サポカを選ぶ」の行に当てたときの小窓。数えるのは、足りないスキルのうちカードが持つ分 */
+	if (window.UmaHoverTip) window.UmaHoverTip.card('.supc[data-cardtip]', (el) => {
+		const c = window.DeckAlphaSupport.card(el.dataset.cardtip);
+		if (!c) return null;
+		const all = new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())));
+		return B().cardTip(c, ((supLast && supLast.miss) || []).filter((x) => all.has(x)), '');
+	});
 	const openSup = () => { if (DS() && S.settings.supMode !== 'fac') { S.settings.supMode = 'fac'; saveSettings(); } stack = []; curView = null; supKeep = false; supLast = null; ownTop = 0; nav(() => supSheet()); };
 	const covIds = () => new Set(covered(covRows()).map((s) => s.id));
 	const examRows = () => Object.keys(curSet().skills);

@@ -359,6 +359,15 @@
 		const btn = (a, v, cls, extra, body) => '<button type="button" class="' + cls + '" data-mr="' + a + '" data-v="' + esc(v) + '"' + (extra || '') + '>' + body + '</button>';
 		const img = (kind, k, alt) => '<img src="img/osusume-' + kind + '-' + k + '-2026-10-21.png" alt="' + esc(alt) + '">';
 		const cardOf = (id) => materials.get(id);
+		/* サポカに当てたときの小窓（js/hover-tip.js）。数えるのは、組が取るスキルのうちこのカードが持つ分 */
+		if (window.UmaHoverTip) window.UmaHoverTip.card('[data-mr="card"],[data-mr="unex"],[data-mr="unmust"]', (el) => {
+			const id = el.dataset.v, c = X.findCard(id), m = cardOf(id);
+			if (!c || !m) return null;
+			const set = (el.dataset.col >= 0 && shown()[+el.dataset.col]) || current(), taken = new Set(set ? set.list.map((x) => x.id) : []);
+			const has = new Set(m.src.concat(m.events.flatMap((e) => e.choices.flat())).map((s) => s.id)), ids = [...has].filter((x) => taken.has(x));
+			const rows = ids.map((x) => '<div class="sd-r"><span class="nm">' + esc(core.getSkillName(x) || x) + '</span></div>');
+			return { title: '［' + c.title + '］' + c.charaName, html: '<div class="sd-n"><span>数える</span><b>' + ids.length + '</b>種</div><div class="sd-l">' + rows.join('') + '</div>' };
+		});
 
 		function controls() {
 			const types = S.types;

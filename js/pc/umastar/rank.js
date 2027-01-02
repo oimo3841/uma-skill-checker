@@ -85,6 +85,7 @@
 		function draw() {
 			if (!isOpen()) return;
 			const e = st.ranks[st.sel];
+			window.UmaHoverTip.card('[data-a="rk-card"]', (b) => { const id = b.dataset.v, c = T.card(id), e = st.ranks.find((r, i) => i === st.sel && r.cardIds.includes(id)) || st.ranks.find((r) => r.cardIds.includes(id)), x = e && e.result && e.result.cards.find((v) => v.cardId === id); return c && V.cardTipOf(T, c, x ? [...new Set(x.skillIds.concat(x.goldIds))] : []); });
 			T.U.panel.html = st.ranks.length || !st.done ? V.rankTable(T, st, { sort: 'rk-sort', pick: 'rk-sel', card: 'rk-card' }) : '<p class="lab onote">提案できるサポカがありません</p>';
 			T.U.panel.foot = e ? `<span class="rk-sum"><b>${e.rank}位の組 ${e.values.kinds}種${e.values.gold > 0 ? `（金スキル ${e.values.gold}種）` : ''}</b>${e.values.pt === null ? '' : `<span>${fmt(e.values.pt)} Pt</span>`}</span><button type="button" class="u-btn p" data-a="rk-apply">この組を入れる</button>` : '';
 			T.Panel.draw();

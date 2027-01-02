@@ -9,6 +9,9 @@
  * UmaHoverTip.make(root, hooks) … root は小窓も含めて全部が入っている要素。同じ root で2回呼ぶと、小窓は増やさず hooks を足す。
  * hooks（どれも省いてよい）：text(id)・name(id)・pt(id)（{ pt }）・band(名前の要素｜null)・sideTop()（横に置くときの上の限り）
  * 省いた text・pt は、はじめて当てたときに data/ から読む。
+ *
+ * UmaHoverTip.card(selector, fn) … サポカの絵・名前・枠に当てたときの小窓を足す。fn(その要素) は、当てたときに中身を作る（行ごとの準備はしない）。
+ * 返すのは { title, html } か null（Promise でもよい）。html は、押して開く中身と同じ部品の「数える N種」（.sd-n）と行（.sd-l）。多いときは先の ROWS 行だけ出す（全部は押して開く所で見る）。
  */
 (function () {
 	'use strict';
@@ -29,6 +32,9 @@
 		.catch(() => { loading = null; }));
 
 	const made = new WeakMap();
+	const CARDS = [], ROWS = 8;
+	const cardOf = (e) => CARDS.find((c) => e.matches(c.sel));
+	const targets = () => [MARK + MORE].concat(CARDS.map((c) => c.sel)).join(',');
 
 	function make(root, hooks) {
 		if (made.has(root)) { Object.assign(made.get(root).hooks, hooks); return made.get(root).api; }
@@ -52,7 +58,21 @@
 		}
 		function retitle() { titled.forEach(([e, t]) => { if (!e.hasAttribute('title')) e.setAttribute('title', t); }); titled = []; }
 		function hide() { clearTimeout(timer); timer = 0; on = null; retitle(); if (!el.hidden && H.band) H.band(null); el.hidden = true; }
+		function showCard(from, c) {
+			Promise.resolve(c.fn(from)).then((r) => {
+				if (!r || on !== from || !from.isConnected) return;
+				retitle(); untitle(from);
+				const box = document.createElement('template');
+				box.innerHTML = r.html;
+				const head = box.content.querySelector('.sd-n'), rows = [...box.content.querySelectorAll('.sd-l > *')], rest = rows.length - ROWS;
+				el.innerHTML = `<b class="ct">${esc(r.title)}</b>${head ? head.outerHTML : ''}${rows.slice(0, ROWS).map((x) => x.outerHTML).join('')}${rest > 0 ? `<small>ほか${rest}種</small>` : ''}`;
+				el.hidden = false;
+				place(from, true);
+			}).catch(() => { /* 読めないときは出さない */ });
+		}
 		function show(from, ids) {
+			const card = cardOf(from);
+			if (card) { showCard(from, card); return; }
 			if (from.dataset.tip) {
 				if (!from.isConnected) return;
 				el.innerHTML = `<p>${esc(from.dataset.tip)}</p>`;
@@ -74,9 +94,9 @@
 			if (H.band && !from.closest(BOX)) H.band(from);
 		}
 		/** 行や欄の横（読んでいる一覧を隠さない所）に置く。横に空きが無ければ、名前の下か上 */
-		function place(from) {
+		function place(from, own) {
 			const z = zoomed(from), vw = document.documentElement.clientWidth / z, vh = window.innerHeight / z;
-			const n = rect(from), w = el.offsetWidth, h = el.offsetHeight, pan = from.closest(BOX), row = rect(from.closest(ROW) || from);
+			const n = rect(from), w = el.offsetWidth, h = el.offsetHeight, pan = from.closest(BOX), row = rect((!own && from.closest(ROW)) || from);
 			const side = pan ? rect(pan) : row, lf = side.left - w - 6, rt = side.right + 6, okL = lf >= 60, okR = rt + w <= vw - 8;
 			if ((okL || okR) && !from.dataset.tip) {
 				const top = pan ? 8 : Math.max(8, H.sideTop ? H.sideTop() : 8);
@@ -90,7 +110,7 @@
 		const at = (e) => e.clientX + ',' + e.clientY;
 		root.addEventListener('pointerover', (e) => {
 			if (e.pointerType === 'touch') return;
-			const m = e.target.closest(MARK + MORE);
+			const m = e.target.closest(targets());
 			// 描き直しやスクロールで、動かしていないカーソルの下に来た名前では出さない（出たり消えたりさせない）
 			if (m === on || (m && at(e) === still)) return;
 			hide();
@@ -103,6 +123,7 @@
 			hide();
 			if (!e.target.matches(':focus-visible') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
 			if (e.target.dataset.tip) { on = e.target; show(on, []); return; }
+			if (cardOf(e.target)) { on = e.target; show(on, []); return; }
 			const L = e.target.matches(MARK + MORE) ? [e.target] : [...e.target.querySelectorAll(MARK + MORE)];
 			if (e.target.matches('button') && L.length) { on = e.target; show(e.target, [...new Set(L.map(idOf))]); }
 		});
@@ -123,7 +144,7 @@
 		made.set(root, { hooks: H, api: api });
 		return api;
 	}
-	window.UmaHoverTip = { make: make };
+	window.UmaHoverTip = { make: make, card: (sel, fn) => { const had = CARDS.find((c) => c.sel === sel); if (had) had.fn = fn; else CARDS.push({ sel: sel, fn: fn }); } };
 	const old = () => { if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) make(document.body); };
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', old); else old();
 })();
