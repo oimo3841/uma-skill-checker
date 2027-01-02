@@ -113,3 +113,5 @@ html.mr-lock, html.mr-lock body { overflow: hidden; }
 	.us .us-pan:has(.r3.mr) { position: absolute; top: 0; right: 0; bottom: 0; }
 	.us.side-l .us-pan:has(.r3.mr) { right: auto; left: 0; }
 }
+/* スマホの黒く塗った所の字。deck-train.css の .r3.sp は --gp-paper を使い、UmaStar には無いので字が地と同じ色になる */
+.r3.mr.sp { --r3-on: var(--color-surface, var(--uma-surface)); }

@@ -75,7 +75,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-02g';
+				js.src = 'js/pc/boot.js?v=2027-01-02h';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -133,19 +133,19 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-31a"></script>
 	<!-- ②のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし。special.html と同じ部品） -->
-	<script src="js/skill-result.js?v=2027-01-02d"></script>
+	<script src="js/skill-result.js?v=2027-01-02h"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」の選ぶボタンの左。special.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<!-- ②のタブ「因子選択」の中身（選択肢の札を読んで横に並べる。special.html と共有。factor-select.js は video-frames.js の関数を、使うときに参照する） -->
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
-	<script src="js/factor-select-panel.js?v=2027-01-02d"></script>
+	<script src="js/factor-select-panel.js?v=2027-01-02h"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2027-01-02e"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2027-01-02h"></script>
 	<script src="js/share-config.js?v=2026-12-29a"></script>
-	<script src="js/share-core.js?v=2027-01-02d"></script>
+	<script src="js/share-core.js?v=2027-01-02h"></script>
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
 	<script src="js/share-qr.js?v=2026-12-30a"></script>
-	<script src="js/share-code.js?v=2027-01-02d"></script>
+	<script src="js/share-code.js?v=2027-01-02h"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（special.html と共有。②の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（special.html と共有。②の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -157,14 +157,14 @@
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（special.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
 	<script src="js/factor-list.js?v=2026-12-27b"></script>
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
-	<script src="js/ocr-pool.js?v=2027-01-02d"></script>
+	<script src="js/ocr-pool.js?v=2027-01-02h"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2027-01-02d"></script>
+	<script src="js/announce.js?v=2027-01-02h"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-02g"></script>
+	<script src="js/update-log.js?v=2027-01-02h"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2027-01-02d"></script>
+	<script src="js/ocr-page-shared.js?v=2027-01-02h"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒

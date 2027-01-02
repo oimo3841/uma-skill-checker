@@ -10,7 +10,7 @@
  */
 (function () {
 	'use strict';
-	const MANUAL_COLOR_JS_VERSION = '2027-01-02d';
+	const MANUAL_COLOR_JS_VERSION = '2027-01-02h';
 
 	// 色（名前は読み上げ用。frame＝枠・tint＝白や灰の地に掛ける薄い色）
 	const COLORS = [
