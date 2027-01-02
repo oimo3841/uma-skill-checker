@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_JS_VERSION = '2027-01-03b';
+	const DECK_ALPHA_SEND_JS_VERSION = '2027-01-03c';
 	const K = window.DeckAlpha;
 	const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
