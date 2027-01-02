@@ -65,19 +65,9 @@
 /** QRコードの中身。このサイトの /C/<コード>（大文字だけ＝英数字モードに入る） */
 	const qrText = (code) => (location.origin + '/C/' + code).toUpperCase();
 
-	/** 画像の下の帯に共有コードを足した canvas（元の canvas は変えない）。帯の凡例・注記は残し、コードは帯の右に置く（js/stitch-layout.js） */
+	/** 共有コードを足した canvas（元の canvas は変えない）。凡例・注記の右の白い所に置く（js/stitch-layout.js） */
 	function banded(base, code, qr) {
-		const src = base._band || { body: base, left: null };
-		const body = src.body, W = body.width;
-		const band = window.UmaStitchLayout.band({ W: W, longSide: Math.max(W, body.height), left: src.left, code: code, qr: qr ? qrText(code) : null });
-		const c = document.createElement('canvas');
-		c.width = W;
-		c.height = body.height + band.height;
-		const ctx = c.getContext('2d');
-		ctx.fillStyle = '#ffffff';
-		ctx.fillRect(0, 0, c.width, c.height);
-		ctx.drawImage(body, 0, 0);
-		band.draw(ctx, body.height);
+		const c = window.UmaStitchLayout.withCode(base, { code: code, qr: qr ? qrText(code) : null });
 		c._shareCode = code;
 		return c;
 	}

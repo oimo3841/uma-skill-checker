@@ -314,6 +314,9 @@ await row('結12', '★の数をコピー・貼り付け用のデータ', async 
 	await p.evaluate(() => navigator.clipboard.writeText(''));
 	await R('button:has-text("★の数をコピー")').first().click(); await wait(500);
 	const a = (await clip()).split('\n').length;
+	/* UmaExam の PC版は「▾」の一覧の中（T665） */
+	const more = R('[data-copy-more]');
+	if (await more.count()) { await more.first().click(); await wait(400); }
 	await R('button:text-is("貼り付けデータ"), button:text-is("貼り付けデータ…")').first().click(); await wait(400);
 	const b = (await R('#pop textarea').inputValue()).length;
 	return a > 30 && b > 100 || { a, b };

@@ -109,7 +109,7 @@
 	/* ---- ④ 外へ出す・人ごとの数・表 ---- */
 	/** current() は見ている親セット（0・1）。「3人」はその親セット、「6人」は読んだ全員 */
 	/* source … 因子選択の列を並べるとき { ready(), columns(), labels(), rows(ks), counts(ks) }。無ければ因子一覧の人 */
-	view.table = function (root, model, imp, shell, current, source) {
+	view.table = function (root, model, imp, shell, current, source, actions) {
 		const h = UmaPc.imp.view.h, kit = UmaPc.imp.view;
 		const state = { q: '', filter: 'all', six: false, sort: 'list' };
 		const pp = h('div', { class: 'pp' }), bar = h('div', { class: 'view-bar' });
@@ -191,6 +191,7 @@
 			const found = ks.length <= 1 ? ['検出のみ', '未検出のみ'] : ['検出あり', '全員未検出'];
 			kit.keyed(bar, JSON.stringify([state.filter, state.six, state.sort, model.countMode(), all, model.green59Max(), source && labels]), () => {
 				bar.append(h('b', { class: 'view-h' }, '★の数'),
+					...(actions ? actions() : []),
 					bothRead() ? kit.seg([[false, '3人'], [true, '6人']], state.six, (v) => { state.six = v; update(); }) : '',
 					kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], state.filter, (v) => { state.filter = v; update(); }),
 					hits, h('span', { class: 'sp' }),

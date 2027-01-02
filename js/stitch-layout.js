@@ -104,7 +104,7 @@
 			markW = cell * M.CELLS;
 			markH = Math.max(18, Math.round(cell * 6.2));
 			textGap = Math.round(codeFont * 0.2);
-			codeH = markH + textGap + codeFont;
+			codeH = o.row ? Math.max(markH, codeFont) : markH + textGap + codeFont;   // row … 字を線の左に置く（1段）
 			if (o.qr && Q) { try { Q.make(o.qr); cellQ = Math.max(3, Math.round(W * 0.08 / Q.SIDE)); side = Q.SIDE * cellQ; } catch (e) { console.warn('QRコードを作れません', e); } }
 		}
 		const codeW = markW + (side ? side + margin : 0);
@@ -135,6 +135,22 @@
 				if (o.code && M) {
 					const x = W - margin - (side ? side + margin : 0) - markW;
 					M.draw(ctx, o.code, x, bottom - codeH, markW, markH);
+					if (o.row) {
+						const mid = bottom - codeH + markH / 2;
+						let tx = x - margin;
+						ctx.textBaseline = 'middle';
+						ctx.textAlign = 'right';
+						[[o.code, codeFont, '#1a1a1a'], ['共有コード：', unit, '#1a1a1a'], ['UmaSheet', Math.round(unit * 0.92), '#555555']].forEach(([t, px, color], i) => {
+							if (i === 2) tx -= unit;
+							ctx.font = 'bold ' + px + 'px ' + FONT;
+							ctx.fillStyle = color;
+							ctx.fillText(t, tx, mid);
+							tx -= ctx.measureText(t).width;
+						});
+						if (side) Q.draw(ctx, o.qr, W - margin - side, bottom - side, cellQ);
+						ctx.restore();
+						return rect;
+					}
 					const base = bottom - Math.round(codeFont * 0.12);
 					ctx.textBaseline = 'alphabetic';
 					ctx.fillStyle = '#1a1a1a';
@@ -181,7 +197,75 @@
 		return out;
 	}
 
-	window.UmaStitchLayout = Object.freeze({ version: STITCH_LAYOUT_JS_VERSION, twoUp: twoUp, shiftCards: shiftCards, band: band, withBand: withBand, STYLE: STYLE });
+	/** canvas の中の、白でない点を含む四角（y0 より下）。無ければ null */
+	function inkBox(canvas, y0) {
+		const W = canvas.width, h = canvas.height - y0;
+		const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, y0, W, h).data;
+		let l = W, r = -1, t = h, b = -1;
+		for (let y = 0; y < h; y++) {
+			for (let x = 0; x < W; x++) {
+				const i = (y * W + x) * 4;
+				if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; b = y; }
+			}
+		}
+		return r < 0 ? null : { x: l, y: y0 + t, w: r - l + 1, h: b - t + 1 };
+	}
+
+	/**
+	 * base（共有コードの無い画像）に、共有コードを足した canvas。右下の白い所（凡例・注記の右）へ入れる。
+	 * 白い所が足りないときだけ、足りない分だけ縦に伸ばす。線・字・QRコードの大きさと並びは band と同じ。
+	 * o … { code, qr }
+	 */
+	function withCode(base, o) {
+		const src = base._band || { body: base, left: null };
+		const W = base.width, H = base.height, bodyH = src.body.height;
+		const margin = Math.max(8, Math.round(W * 0.0125)), line = Math.max(2, Math.round(W / 1500));
+		const data = base.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+		const isLine = (y) => H > bodyH && y >= bodyH && y < bodyH + line;
+		/** 共有コードだけを別の画に描いて切り出し、置く所を決める。row … 字を線の左に置く1段の形 */
+		function plan(row) {
+			const only = band({ W, longSide: Math.max(W, bodyH), code: o.code, qr: o.qr, row: row });
+			const tmp = newCanvas(W, only.height);
+			const tctx = tmp.getContext('2d', { willReadFrequently: true });
+			tctx.fillStyle = '#ffffff';
+			tctx.fillRect(0, 0, tmp.width, tmp.height);
+			only.draw(tctx, 0);
+			const box = inkBox(tmp, line);
+			if (!box || box.x < margin) return null;
+
+			/* 右下の、コードが入る幅の列を下から見て、白が続く高さ。下の帯の区切りの線は数えない */
+			const x0 = Math.max(0, W - margin - box.w - margin);
+			const blank = (y) => {
+				if (isLine(y)) return true;
+				for (let x = x0; x < W - margin; x++) { const i = (y * W + x) * 4; if (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250) return false; }
+				return true;
+			};
+			const freeAbove = (from) => { let y = from - 1; while (y >= 0 && blank(y)) y--; return from - 1 - y; };
+			let bottom = H - margin, free = freeAbove(bottom);
+			/* 下の帯の注記がコードの幅まで伸びているときは、帯の上へ置く */
+			if (H > bodyH && free < bottom - bodyH) { bottom = bodyH; free = freeAbove(bottom); }
+			return { tmp, box, bottom, extra: Math.max(0, box.h + margin - free) };
+		}
+		/* 2段（線の下に字）で伸びずに入ればそれ。伸びるときは、1段の方が伸びないなら1段 */
+		let best = plan(false);
+		if (!best || best.extra) { const one = plan(true); if (one && (!best || one.extra < best.extra)) best = one; }
+		if (!best) return base;
+		const { tmp, box, bottom, extra } = best;
+
+		const out = newCanvas(W, H + extra);
+		const ctx = out.getContext('2d', { willReadFrequently: true });
+		ctx.fillStyle = '#ffffff';
+		ctx.fillRect(0, 0, out.width, out.height);
+		ctx.drawImage(base, 0, 0, W, bodyH, 0, 0, W, bodyH);
+		if (H > bodyH) ctx.drawImage(base, 0, bodyH, W, H - bodyH, 0, bodyH + extra, W, H - bodyH);
+		const y = bottom + extra - box.h;
+		const x = W - margin - box.w;
+		if (H > bodyH && y < bodyH + extra + line) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x - margin, bodyH + extra, box.w + margin, line); }
+		ctx.drawImage(tmp, box.x, box.y, box.w, box.h, x, y, box.w, box.h);
+		return out;
+	}
+
+	window.UmaStitchLayout = Object.freeze({ version: STITCH_LAYOUT_JS_VERSION, twoUp: twoUp, shiftCards: shiftCards, band: band, withBand: withBand, withCode: withCode, STYLE: STYLE });
 })();
 
 /* ── 人の画の両側を削る範囲と、見出しに置く顔（UmaStar・UmaExam の結合画像） ── */

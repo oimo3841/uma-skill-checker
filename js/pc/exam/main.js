@@ -100,8 +100,18 @@
 			const listVideo = kit.listVideo(liveHost, imp, shell, { actions: true, toggles: h('div', {}) });
 			const pCenter = h('div', { class: 'xcenter' });
 			const pDone = h('div', { class: 'xdone' }), pPic = h('div', { class: 'xpic' }), pStars = h('div', { class: 'xstars' });
-			pDone.append(pPic, pStars);
-			const table = UmaPc.exam.view.table(pStars, model, imp, shell, () => view);
+			/* 画像が先にできて、読み取りがまだ続いている間は、★の数の場所に進み具合を出す */
+			const pProg = h('div', { class: 'xprog', role: 'status', hidden: true },
+				h('div', { class: 'view-bar' }, h('b', { class: 'view-h' }, '★の数'), h('b', { class: 'what' }), h('span', { class: 'pct' })),
+				h('div', { class: 'm', role: 'progressbar' }, h('u', {})));
+			pDone.append(pPic, pProg, pStars);
+			const table = UmaPc.exam.view.table(pStars, model, imp, shell, () => view, undefined,
+				() => [h('span', { class: 'xcopys' }, kit.button('★の数をコピー', 'u-btn s xcopy', () => model.copyStars(), { 'data-copy-stars': true }),
+					kit.button('▾', 'u-btn s xcopy more', (e) => moreCopy(e.currentTarget), { 'aria-label': 'ほかのコピー', 'data-copy-more': true }))]);
+			/* ほかのコピーは、▾ の一覧に入れる（並びが増えても、見出しの行の幅は変わらない） */
+			function moreCopy(from) {
+				shell.openPop('ほかのコピー', (box) => box.append(h('div', { class: 'xmore' }, kit.button('貼り付けデータ', 'u-btn', paste))), undefined, { anchor: from, width: 260 });
+			}
 			const pIdle = h('div', { class: 'xpg' });
 			stage.append(pLive, pCenter, pDone, pIdle, solo.panel);
 			/* 登録の結果（持ち主の切り替え・取り消し・失敗の知らせ）は今の画面の部品を借りる */
@@ -321,7 +331,6 @@
 				kit.keyed(shareNote, JSON.stringify(shareKey && shareKey.note), () => { if (share.note) shareNote.append(share.note); });
 				kit.keyed(oCopy, JSON.stringify([view, read, outs, six, pic && pic.comments.map((c) => c.label), imp.videoOutputs().length]), () => {
 					if (read) {
-						oCopy.append(h('div', { class: 'xpair eq' }, kit.button('★の数をコピー', 'u-btn', () => model.copyStars()), kit.button('貼り付けデータ', 'u-btn', paste)));
 						if (model.melop() || model.score()) {
 							oCopy.append(h('div', { class: 'xex' },
 								model.melop() ? [0, 1].map((s) => kit.button('めろっぷ ' + imp.labels()[s * 3], 'u-btn ' + (s ? 'mB' : 'mA'), () => model.copyMelop(s), { disabled: !(s ? outs.melopB : outs.melopA), title: 'めろっぷ！のシートに貼る' + imp.setLabel(s) + 'のデータをコピー' })) : null,
@@ -496,7 +505,7 @@
 					show(solo.panel);
 					solo.sync(what, lowSection);
 					const pic = wrapPic();
-					if (pic) pic.style.setProperty('--pc-pic-h', Math.max(160, roomH() - 16 - (solo.stars.hidden ? 0 : 36)) + 'px');
+					if (pic) pic.style.setProperty('--pc-pic-h', Math.max(220, roomH() - 16 - (solo.stars.hidden ? 0 : starsPeek(solo.stars))) + 'px');
 					solo.stars.style.minHeight = solo.stars.hidden ? '' : roomH() + 'px';
 					return;
 				}
@@ -544,19 +553,36 @@
 					pPic.append(img);
 				});
 				pPic.hidden = !pic && !canMake;
-				pStars.hidden = !zero;
-				if (zero) table();
+				const more = queue.ocr() && queue.holds(view);
+				pProg.hidden = !more;
+				if (more) {
+					const pct = queue.running() && !queue.waiting() && !b.video ? b.pct : 0;
+					pProg.querySelector('.what').textContent = queue.paused() ? '読み取りは一時停止中' : queue.running() ? imp.setLabel(view) + 'を読み取り中' : imp.setLabel(view) + 'は順番待ち';
+					pProg.querySelector('.pct').textContent = pct + '%';
+					pProg.querySelector('u').style.width = pct + '%';
+				}
+				pStars.hidden = !zero || more;
+				if (zero && !more) table();
 				fitPic();
 			}
 			/** 欄を閉じているときの高さ。対象スキルの欄を開いても、画像の大きさは変えない */
 			const roomH = () => stage.clientHeight + drop.offsetHeight;
 			const wrapPic = () => document.getElementById(what === 'result' ? 'skillres-wrap' : 'fsel-wrap');
-			/** 結合画像は、幅いっぱいと、下の★の見出し（36px）が見える高さの小さい方 */
+			/** 下の★の表を、見出しから何行目まで見せるか（px）。行が少なければある所まで */
+			const PEEK_ROWS = 5;
+			function starsPeek(at) {
+				const rows = at.querySelectorAll('.board .col:first-child .row');
+				const el = rows[Math.min(PEEK_ROWS, rows.length) - 1] || at.querySelector('.view-bar');
+				if (!el || !at.offsetHeight) return 36;
+				const box = at.getBoundingClientRect();
+				return Math.ceil((el.getBoundingClientRect().bottom - box.top) * at.offsetHeight / box.height);
+			}
+			/** 結合画像は、幅いっぱいと、下の★の表が見える高さの小さい方 */
 			function fitPic() {
 				const img = pPic.querySelector('img');
 				if (!img || !img.naturalWidth || pDone.hidden) return;
-				const peek = pStars.hidden ? 0 : 36;
-				const w = Math.min(stage.clientWidth - 28, (roomH() - 16 - peek) * img.naturalWidth / img.naturalHeight);
+				const peek = !pProg.hidden ? pProg.offsetHeight + 10 : pStars.hidden ? 0 : starsPeek(pStars);
+				const w = Math.min(stage.clientWidth - 28, Math.max(220, roomH() - 16 - peek) * img.naturalWidth / img.naturalHeight);
 				img.style.width = Math.max(120, Math.floor(w)) + 'px';
 				pStars.style.minHeight = pStars.hidden ? '' : roomH() + 'px';
 			}
