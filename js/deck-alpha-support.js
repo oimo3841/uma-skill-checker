@@ -77,7 +77,9 @@
 	const frOf = (settings) => (settings[keyOf(modeOf(settings), 'supFr')] === 0 ? 0 : 1);
 	/* 本育成の種類ごとの枚数の初めの値：スピード2・スタミナ1・パワー1・賢さ1（友人は frOf で1）。一度でも変えた指定（空を含む）はそのまま。*/
 	const OWN_INIT_MINS = { 1: 2, 2: 1, 3: 1, 5: 1 };
-	const minsOf = (settings) => { const s = settings[keyOf(modeOf(settings), 'supMins')], v = s && typeof s === 'object' ? s : (modeOf(settings) === 'own' ? OWN_INIT_MINS : {}), out = {}; [1, 2, 3, 4, 5].forEach((t) => { if (v[t] > 0) out[t] = Math.min(6, Math.floor(v[t])); }); return out; };
+	/* 一度も変えていないあいだは、指定したカードで6枚を超える初めの値を使わない（組が1つも出なくなるため） */
+	const initMins = (settings) => (slotsOf(heldOf(settings), OWN_INIT_MINS, frOf(settings)).rest < 0 ? {} : OWN_INIT_MINS);
+	const minsOf = (settings) => { const s = settings[keyOf(modeOf(settings), 'supMins')], v = s && typeof s === 'object' ? s : (modeOf(settings) === 'own' ? initMins(settings) : {}), out = {}; [1, 2, 3, 4, 5].forEach((t) => { if (v[t] > 0) out[t] = Math.min(6, Math.floor(v[t])); }); return out; };
 	/** 枚数の勘定。held＝入っているカードの id、mins＝種類ごとの「以上」（組全体）、fr＝友人の枚数 */
 	function slotsOf(held, mins, fr) {
 		const FR = E.OUTSIDE_FRIEND_TYPE, count = {};

@@ -197,9 +197,10 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		await page.click('#sheet [data-mode="own"]'); await settled(page, box);
 		await page.waitForFunction(() => /約[\d,]+/.test(document.querySelector('#r3box').textContent), null, { timeout: 60000 });
 		const own = await peek(page, box);
-		assert(own.cols.length === 3 && +own.n[0] >= +own.n[1] && own.cols.every((c) => c.length === 6) && own.counts.join() === '0,0,0,0,0,1' && own.kinds === '5' && own.over <= 0, 'T591 本育成: 数の多い順に3組・友人1・5種類以上・横スクロールなし', own);
+		assert(own.cols.length === 3 && +own.n[0] >= +own.n[1] && own.cols.every((c) => c.length === 6) && own.counts.join() === '2,1,1,0,1,1' && own.kinds === '5' && own.over <= 0, 'T591 本育成: 数の多い順に3組・初めの枚数 2・1・1・0・1・友人1・5種類以上・横スクロールなし', own);
 		assert(own.text.includes('評価点') && own.text.includes('育成ウマ娘の適性と進化スキルは近日公開予定'), 'T591 評価点の行を出す', own.text.slice(0, 200));
-		await act(page, box, async () => { for (let i = 0; i < 2; i++) await page.click('#r3box [data-r3="ty"][data-v="5"]'); });
+		// 初めは6枚ぶん指定されているので、スピードを押して0にしてから賢さを1つ足す
+		await act(page, box, async () => { for (const v of ['1', '5']) await page.click('#r3box [data-r3="ty"][data-v="' + v + '"]'); });
 		const w2 = await peek(page, box);
 		assert(w2.counts[4] === 2 && w2.types.length > 0 && w2.types.every((t) => t.filter((x) => x === 5).length >= 2), 'T591 賢さを2枚以上入れて組み直す', w2);
 		await page.click('#sheet [data-r3="use"]'); await page.waitForFunction(() => document.querySelector('#sheet').hidden);

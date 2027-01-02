@@ -38,8 +38,10 @@ export async function register595(env) {
 			const settle = async () => { await page.waitForTimeout(500); for (let i = 0, calm = 0; i < 600 && calm < 5; i++) { calm = (await text()).includes('計算中') ? 0 : calm + 1; await page.waitForTimeout(100); } };
 			const press = async (k, n = 1) => { for (let i = 0; i < n; i++) await ty(k).click(); await settle(); };
 			const count = (ids, t) => ids.filter((id) => typeOf.get(id) === t).length;
-			if (pc) { await page.waitForSelector('[data-a="out"]', { timeout: 30000 }); for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); } }
-			await page.locator(pc ? '[data-a="out"]' : '[data-usd-act="outside-open"]').first().click();
+			if (pc) { await page.waitForSelector('[data-a="recs"]', { timeout: 30000 }); for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); } }
+			// 新しい画面の入口は「オススメサポ」1つ。欄の上の切り替えで因子周回にする
+			const openPc = async () => { await page.locator('[data-a="recs"]').first().click(); await page.locator('[data-a="rsw"][data-v="out"]').first().click(); };
+			if (pc) await openPc(); else await page.locator('[data-usd-act="outside-open"]').first().click();
 			await settle();
 			const s0 = await state(page), c0 = await cards();
 			assert(s0.v === '0,0,0,0,0,1' && s0.kinds === 5 && c0.length === 6 && c0.includes(FRIEND) && count(c0, 6) === 1, 'T595 ' + label + ': 初めは友人1（最新シナリオの友人）・5種類以上・6枚', { s0, c0 });
@@ -62,8 +64,8 @@ export async function register595(env) {
 			assert((await state(page)).kinds === 3 && d5.kinds === 3 && Object.keys(d5).every((k) => ['typeMin', 'friend', 'friendFree', 'kinds'].includes(k)), 'T595 ' + label + ': 「何種類以上」を選ぶと保存して計算し直す。保存するのは触った項目だけ', d5);
 			const power = CARDS.entries.filter((c) => c.typeOrder === 3).slice(0, 3).map((c) => c.id);
 			await page.evaluate((pinned) => UmaSkillDeckCore.outside.setOptions({ typeMin: { 1: 3, 2: 2 }, pinned }), power);
-			await page.locator(pc ? '[data-a="out"]' : '[data-usd-act="outside-close"]').first().click();
-			if (!pc) await page.locator('[data-usd-act="outside-open"]').first().click(); else await page.locator('[data-a="out"]').first().click();
+			await page.locator(pc ? '[data-a="recs"]' : '[data-usd-act="outside-close"]').first().click();
+			if (!pc) await page.locator('[data-usd-act="outside-open"]').first().click(); else await openPc();
 			await settle();
 			assert((await text()).includes('指定が6枚を超えています'), 'T595 ' + label + ': 指定が6枚を超えると組を出さず「指定が6枚を超えています」', { cards: await cards() });
 			assert(sp.errors.filter((e) => !/Failed to load resource/.test(e)).length === 0, 'T595 ' + label + ': コンソールのエラー0', sp.errors.slice(0, 3));
