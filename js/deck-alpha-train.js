@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_TRAIN_JS_VERSION = '2027-01-02d';
+	const DECK_ALPHA_TRAIN_JS_VERSION = '2027-01-02e';
 	/* 画面に出す文。差し替えはここだけ */
 	const TEXT = {
 		lead: '練習性能上位を<wbr>スキルの多い順に', // 表の上の短い文
@@ -37,12 +37,14 @@
 		const list = (k) => { const v = settings()[k]; return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; };
 		const set = (k, v) => { settings()[k] = v; host.save(); };
 		const toggle = (k, id) => set(k, list(k).includes(id) ? list(k).filter((x) => x !== id) : list(k).concat(id));
-		const types = () => api().typesOf({ supMode: 'own', supOwnKinds: settings().supOwnKinds, supOwnFr: settings().supOwnFr, supOwnMins: settings().supOwnMins, supOwnFix: settings().supOwnFix, supEx: settings().supEx });
+		const types = () => api().typesOf({ supMode: 'own', supOwnKinds: settings().supOwnKinds, supOwnFr: settings().supOwnFr, supOwnMins: settings().supOwnMins, supOwnFix: settings().supOwnFix, supEx: settings().supEx, supOwnFriendFree: settings().supOwnFriendFree });
+		/** 必ず入れるカード（自分で指定したものと、初めから入る最新シナリオの友人） */
+		const held = () => api().heldOf(Object.assign({}, settings(), { supMode: 'own' }));
 		/** 種類の絵を押した・「何種類以上」を選んだ。数はすぐ描き直し、計算は続けて押し終わってから（350ms）1回だけ */
 		let tyTimer = 0;
 		function typeChanged() { menu = null; run++; busy = !!data; host.paint(); clearTimeout(tyTimer); tyTimer = setTimeout(() => { if (host.alive()) compute(); }, 350); }
 		function cycleType(t) {
-			const get = (k) => settings()[api().keyOf('own', k)], put = (k, v) => { if (k !== 'supFriendFree') set(api().keyOf('own', k), v); };
+			const get = (k) => settings()[api().keyOf('own', k)], put = (k, v) => set(api().keyOf('own', k), v);
 			window.DeckAlphaFarm.cycle(get, put, t, 'own'); typeChanged();
 		}
 		function setKinds(n) { set('supOwnKinds', n); typeChanged(); }
@@ -107,7 +109,7 @@
 			// 持っていないカードが多いと表が下へ追い出されるので、4枚からは1つにまとめて一覧を開く
 			const gone = list('supEx').filter(card);
 			const chips = (gone.length > 3 ? [['除外', gone.length + '枚', 'exlist', '', '']] : gone.map((id) => ['除外', card(id).chara, 'unex', id]))
-				.concat(list('supOwnFix').filter(card).map((id) => ['必ず入れる', card(id).chara, 'unfix', id]),
+				.concat(list('supOwnFix').filter((id) => id !== api().latestFriend() && card(id)).map((id) => ['必ず入れる', card(id).chara, 'unfix', id]),
 					list('supOwnPin').map((id) => ['ピン止め', host.K().skill(id).name, 'unpin', id]),
 					list('supOff').map((id) => ['対象外', host.K().skill(id).name, 'unoff', id]));
 			const ty = types(), tys = window.DeckAlphaFarm.typeRow(ty, 'data-r3'), kinds = window.DeckAlphaFarm.kindSelect(ty, host.phone ? 'sel' : 'u-input');
@@ -155,7 +157,7 @@
 		function cardMenu() {
 			const c = menu && card(menu);
 			if (!c) return '';
-			const fixed = list('supOwnFix').includes(c.id);
+			const fixed = held().includes(c.id);
 			return '<div class="r3-menu">' + img('rarity', c.rarity.toLowerCase(), c.rarity) + '<span><small>［' + esc(c.title) + '］</small>' + esc(c.chara) + '</span>' + btn('fix', c.id, plain, '', fixed ? '指定を外す' : '必ず入れる') + '</div>';
 		}
 		function skills(s) {
@@ -179,7 +181,12 @@
 		function pinCard(id) {
 			const friend = api().isFriend(id);
 			set('supOwnFix', list('supOwnFix').filter((x) => x !== id && !(friend && api().isFriend(x))).slice(-5).concat(id));
-			if (friend) set('supOwnFr', 1);
+			if (friend) { set('supOwnFr', 1); set('supOwnFriendFree', false); }
+		}
+		/** 指定を外す。最新シナリオの友人を外したら、足し直さない */
+		function unpinCard(id) {
+			set('supOwnFix', list('supOwnFix').filter((x) => x !== id));
+			if (id === api().latestFriend()) set('supOwnFriendFree', true);
 		}
 		/** data-r3 を持つ部品が押されたとき */
 		function act(a, v) {
@@ -197,9 +204,9 @@
 			else {
 				if (a === 'style') set('supStyle', api().styleOf(settings()) === v ? '' : v);
 				else if (a === 'ex') { if (!list('supEx').includes(v)) toggle('supEx', v); set('supOwnFix', list('supOwnFix').filter((x) => x !== v)); }
-				else if (a === 'fix') { if (list('supOwnFix').includes(v)) toggle('supOwnFix', v); else pinCard(v); }
+				else if (a === 'fix') { if (held().includes(v)) unpinCard(v); else pinCard(v); }
 				else if (a === 'unex') toggle('supEx', v);
-				else if (a === 'unfix') toggle('supOwnFix', v);
+				else if (a === 'unfix') unpinCard(v);
 				else if (a === 'unpin') toggle('supOwnPin', v);
 				else if (a === 'unoff') toggle('supOff', v);
 				else return;

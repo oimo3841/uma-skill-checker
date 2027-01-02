@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const MAIN_RECOMMEND_JS_VERSION = '2027-01-02d';
+	const MAIN_RECOMMEND_JS_VERSION = '2027-01-02f';
 	const HELP = {
 		top: '練習性能が最上位の組だけを、スキルに使う Pt が多い順に並べています。サポカが1枚しか違わない組は省きます。',
 		low: 'この条件で練習性能がいちばん高い組を、スキルに使う Pt が多い順に並べています。サポカが1枚しか違わない組は省きます。'
@@ -270,15 +270,22 @@
 
 		function state() {
 			const id = host.panel.getRoster().rosterId;
-			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: {}, fr: 0, kinds: 1 });
+			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: {}, fr: 1, friendFree: false, kinds: 1 });
 			return states.get(id);
 		}
 		const excludedCards = () => core.outside.getExcluded();
+		/** 必ず入れるカードの id。友人が1枚で、自分で指定した友人が無ければ、最新シナリオの友人を足す（除外・指定を外したときは足さない） */
+		function heldIds() {
+			const ids = [...S.must], f = core.outside.latestFriendId(), ex = excludedCards();
+			const friend = (id) => { const c = X.findCard(id); return !!c && c.typeOrder === FRIEND; };
+			if (f && S.fr && !S.friendFree && ids.length < SLOTS && !ex.includes(f) && X.findCard(f) && !ids.some((id) => !ex.includes(id) && friend(id))) ids.push(f);
+			return ids;
+		}
 		const conditionKey = () => {
 			const r = host.panel.getRoster();
 			delete r.updatedAt; delete r.name; delete r.cardIds; delete r.outsideOptions; delete r.outsideSkillExcluded;
 			S = state();
-			return JSON.stringify([r, S.ex, [...S.off], [...S.must], S.types, S.fr, S.kinds, excludedCards()]);
+			return JSON.stringify([r, S.ex, [...S.off], [...S.must], S.types, S.fr, S.friendFree, S.kinds, excludedCards()]);
 		};
 
 		/** 条件が変わっていれば計算し直す */
@@ -361,12 +368,13 @@
 			}
 			const no = new Set(excludedCards());
 			const shared = (c) => !!umaCharas && umaCharas(c.id).length > 0;
-			const must = [...S.must].map((id) => all.get(id)).filter((c) => c && !shared(c) && !no.has(c.id));
+			const held = heldIds();
+			const must = held.map((id) => all.get(id)).filter((c) => c && !shared(c) && !no.has(c.id));
 			const clash = must.length > SLOTS || must.some((c, i) => must.some((d, j) => j < i && d.charas.some((x) => c.charas.includes(x))));
 			const sl = slotsOf(must.map((c) => c.type), S.types, S.fr), kinds = Math.min(S.kinds, sl.maxKinds);
 			over = sl.over;
 			if (clash || over) { rows = []; return; }
-			const pool = [...all.values()].filter((c) => !no.has(c.id) && !S.must.has(c.id) && !shared(c) && (S.fr || c.type !== FRIEND));
+			const pool = [...all.values()].filter((c) => !no.has(c.id) && !held.includes(c.id) && !shared(c) && (S.fr || c.type !== FRIEND));
 			const typeMin = Object.assign({}, S.types);
 			if (S.fr) typeMin[FRIEND] = 1;
 			const finder = makeSearch(counter, basePacked, pool, must, typeMin, kinds, stale);
@@ -459,7 +467,7 @@
 				(help ? '<p class="mr-help">' + (low ? HELP.low : HELP.top) + '</p>' : '') +
 				(list.length ? '<div class="r3-chips">' + list.map(([t, name, a, id]) => btn(a, id, plain(), '', esc(t + '：' + name) + (a === 'chips' ? ' ▸' : ' ✕'))).join('') + '</div>' : '');
 		}
-		const heldTypes = () => [...S.must].map((id) => X.findCard(id)).filter(Boolean).map((c) => c.typeOrder);
+		const heldTypes = () => heldIds().map((id) => X.findCard(id)).filter(Boolean).map((c) => c.typeOrder);
 		const canAdd = (t, held) => (t === FRIEND ? !slotsOf(held, S.types, 1).over : !slotsOf(held, Object.assign({}, S.types, { [t]: (S.types[t] || 0) + 1 }), S.fr).over);
 		/** 表の上の段: 前の順位・短い文・次の順位（Deck と同じ） */
 		function top() {
@@ -468,14 +476,14 @@
 			const to = (s) => { const e = Math.min(all, s + PER_PAGE); return e > s + 1 ? (s + 1) + '–' + e + '位' : e + '位'; };
 			if (!all) return '';
 			return '<div class="r3-top mr-top">' + (start ? btn('page', -1, plain(), '', '‹ ' + to(start - PER_PAGE)) : '') +
-				'<span class="r3-lead">' + (busy ? '計算中…' : esc((low ? text.leadLow : text.lead) || '')) + '</span>' +
+				'<span class="r3-lead">' + (busy ? '計算中…' : (low ? text.leadLow : text.lead) || '') + '</span>' +
 				(next < all ? btn('page', 1, plain() + ' mr-next', '', to(next) + ' ›') : '') + '</div>';
 		}
 		function tile(id, col) {
 			const c = cardOf(id), on = menu && menu.id === id && menu.col === col;
 			return btn('card', id, 'r3-c', ' data-col="' + col + '" aria-expanded="' + !!on + '" title="' + esc('［' + c.title + '］' + c.chara) + '"',
 				img('type', TYPE_ICON[c.type] || 'speed', TYPE_NAME[c.type] || '') + '<span><b>' + esc(c.chara) + '</b></span>' + (c.rarity === 'SR' ? '<i class="mr-sr">SR</i>' : '')) +
-				(on ? '<div class="r3-menu">' + btn('no', id, plain(), '', '持っていない') + btn('must', id, plain(), '', S.must.has(id) ? '指定を外す' : '必ず入れる') + '</div>' : '');
+				(on ? '<div class="r3-menu">' + btn('no', id, plain(), '', '持っていない') + btn('must', id, plain(), '', heldIds().includes(id) ? '指定を外す' : '必ず入れる') + '</div>' : '');
 		}
 		function table() {
 			const front = shown(), n = front.length;
@@ -542,15 +550,18 @@
 					// 押すたびに1枚増える。それ以上増やせない枚数の次は0に戻る。友人は0か1（0にすると必ず入れる友人も外す）
 					const t = +v, held = heldTypes();
 					if (t === FRIEND) {
-						if (S.fr) { S.fr = 0; [...S.must].forEach((id) => { const c = X.findCard(id); if (c && c.typeOrder === FRIEND) S.must.delete(id); }); } else if (canAdd(t, held)) S.fr = 1;
+						if (S.fr) { S.fr = 0; [...S.must].forEach((id) => { const c = X.findCard(id); if (c && c.typeOrder === FRIEND) S.must.delete(id); }); } else if (canAdd(t, held)) { S.fr = 1; S.friendFree = false; }
 					} else if (canAdd(t, held)) S.types[t] = (S.types[t] || 0) + 1; else delete S.types[t];
 					later(); return;
 				} else if (a === 'kinds') { S.kinds = +b.value; later(); return; }
 				else if (a === 'ex') S.ex[v] = !S.ex[v];
 				else if (a === 'no') { S.must.delete(v); core.outside.setExcluded(v, true); key = ''; }
 				else if (a === 'unex') { core.outside.setExcluded(v, false); key = ''; }
-				else if (a === 'must') { if (S.must.has(v)) S.must.delete(v); else { S.must.add(v); const c = X.findCard(v); if (c && c.typeOrder === FRIEND) S.fr = 1; } }
-				else if (a === 'unmust') S.must.delete(v);
+				else if (a === 'must' || a === 'unmust') {
+					// 最新シナリオの友人の指定を外したら、足し直さない。友人を指定したら、また足せるようにする
+					if (a === 'unmust' || heldIds().includes(v)) { S.must.delete(v); if (v === core.outside.latestFriendId()) S.friendFree = true; }
+					else { S.must.add(v); const c = X.findCard(v); if (c && c.typeOrder === FRIEND) { S.fr = 1; S.friendFree = false; } }
+				}
 				else if (a === 'skill') { const keep = current(); if (S.off.has(v)) S.off.delete(v); else S.off.add(v); compute(keep && keep.key); return; }
 				else return;
 				compute();
