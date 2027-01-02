@@ -168,7 +168,7 @@
 		}
 
 		/* ---------- 小窓 ---------- */
-		const sub = (title, htmlFn, bind, at) => T.Win.open({ title: title, html: htmlFn, bind: bind, at: at || { center: true } });
+		const sub = (title, htmlFn, bind, at) => T.Win.open({ title: title, html: htmlFn, bind: bind, at: at });
 		/** 押したボタンのそばに出す指定（js/pc/README.md） */
 		const near = (b) => ({ anchor: b, width: 360 });
 		function help() {
@@ -197,12 +197,19 @@
 				b.querySelector('[data-w2="skoff"]').onclick = () => { if (!off && pinned) toggle('supPin', id); toggle('supOff', id); T.Win.close(); fv.keep = true; compute(false); };
 			}, near(from));
 		}
+		/** 順位表のサポカの中身。数える行は、その組でこのカードが埋める分（組の内訳と同じ）。ほかは理由ごと */
 		function cardWin(cid) {
-			const c = api().list().find((x) => x.id === cid);
-			const want = new Set(data ? data.all : []), miss = new Set(data ? data.miss : []);
-			const names = (ids) => sorted(ids).map((s) => (miss.has(s.id) ? '<b>' + esc(s.name) + '</b>' : '<span class="' + (want.has(s.id) ? '' : 'sub') + '">' + esc(s.name) + '</span>')).join('、') || 'なし';
-			const ev = [...new Set(c.events.flatMap((e) => e.alts.flat()))];
-			sub(cardName(c), () => '<dl><dt>練習のヒント</dt><dd>' + names(c.hint) + '</dd><dt>イベント</dt><dd>' + names(ev) + '</dd></dl><p class="sub">太字は未所持スキル。イベントは、選択肢で変わるものも全部出しています。</p>');
+			const c = api().list().find((x) => x.id === cid), pool = data && data.pool;
+			const front = pool ? F().shown(pool, byNow(), fv) : [], set = [front[fv.sel]].concat(front).find((s) => s && s.ids.includes(cid));
+			const mine = set && set.r.fixed.concat(set.r.cards).find((x) => x.id === cid);
+			if (!c || !mine) return;
+			const add = new Set(mine.add), want = new Set(data.all), miss = new Set(data.miss), have = new Set(C().covered(T.c, C().covRows(T.c)).map((s) => s.id));
+			const other = (id) => { const o = set.r.fixed.concat(set.r.cards).find((x) => x.id !== cid && x.add.includes(id)); return o ? o.chara + 'と重なる' : '対象外'; };
+			const why = (id) => (!want.has(id) ? '対象外' : have.has(id) ? '親が持つ' : !miss.has(id) ? '本育成で取る' : other(id));
+			const row = (s) => ({ name: s.name, v: C().effOf(T.c, s.id), why: why(s.id) });
+			const all = [...new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())))];
+			const html = B().detailHtml(sorted(mine.add).map(row), sorted(all.filter((id) => !add.has(id))).map(row), '＋');
+			sub(cardName(c), () => '<div class="d-detail">' + html + '</div>');
 		}
 		/** 打つたびに一覧だけを描き直す小窓 */
 		function search(title, label, rows, bind, sortable) {

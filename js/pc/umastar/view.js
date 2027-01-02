@@ -115,7 +115,7 @@ ${seg('style', V.STY, S.style, '脚質')}<span class="sp"></span>
 			const fcard = (id, i) => {
 				const c = id && T.card(id);
 				if (!c) return `<button type="button" class="fc2 e" data-a="fcard" data-v="${i}" aria-label="因子周回のサポートカードを選ぶ">＋ サポカ</button>`;
-				const set = T.cardSkills(id), rs = D.fr.filter((r) => set.has(r.raw));
+				const rs = T.facOf(id).cnt;
 				return `<div class="cw fcw"><button type="button" class="fc2 k${T.M.typ(c)} ${p.t === 'fcard' && p.i === i ? 'on' : ''}" data-a="fcard" data-v="${i}" title="[${esc(c.title)}]${esc(c.charaName)}"><span class="a">${V.typeImg(c.typeOrder)}<span class="n"><i>${esc(c.charaName)}</i></span></span><span class="k"><span>${rs.length}種</span><span>${fmt(rs.reduce((s, r) => s + r.pt, 0))}</span></span></button>${xb('fcard', i, c.charaName)}</div>`;
 			};
 			T.$('#us-lu').dataset.src = p.t && !['par', 'pdet', 'ncl'].includes(p.t) ? V.zoneOf(p) : '';

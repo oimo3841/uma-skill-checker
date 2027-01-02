@@ -197,16 +197,16 @@
 			/** オススメサポ（本育成と因子周回で1つ）。もう一度押すと閉じる。初めに出すのは、本育成の6枚がそろっていなければ本育成、そろっていれば因子周回 */
 			recs() { if (same('rec') || same('out')) { U.panel = null; soon(); } else if (T.S.noPlan || T.S.cards.filter(Boolean).length === 6) A.out(); else A.rec(); },
 			rsw(b) { if (!same(val(b))) { U.panel = null; A[val(b)](); } },
-			rs5() { hide(); U.panel = null; T.bulk(() => warn(R.changeCards([null, null, null, null, null, null], { undo: true }))); soon(); },
+			rs5() { hide(); U.panel = null; window.UmaMainRecommend.resetTypes(); T.bulk(() => warn(R.changeCards([null, null, null, null, null, null], { undo: true }))); soon(); },
 			reset(b) {
 				const off = T.D.rows.filter((r) => r.off).length, n = T.S.fcards.filter(Boolean).length, k = T.S.plan.length;
 				const btn = (a, label, on) => `<button type="button" class="u-btn" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
 				T.pop('リセット', `<div class="us-reset">${V().zoneChip('r')}<div class="two">${btn('rs5', `サポカをリセット（${T.S.cards.filter(Boolean).length}枚）`, T.S.cards.some(Boolean))}${btn('rs2', '本育成をリセット', true)}</div>${btn('rs1', `取得しないスキルを戻す（${off}種）`, off)}` +
 					`${V().zoneChip('f')}<div class="two">${btn('rs4', `サポカをリセット（${n}枚）`, n)}${btn('rs3', `スキルをリセット（${k}種）`, k)}</div><hr>${btn('rsall', 'すべてリセット', true)}</div>`, undefined, near(b, 420));
 			},
-			rs1() { hide(); T.bulk(() => R.clearOffSkills({ undo: true })); }, rs2() { hide(); U.panel = null; T.bulk(() => R.resetContent()); soon(); }, rs3() { hide(); T.bulk(() => S.clearEditingSkills()); },
+			rs1() { hide(); T.bulk(() => R.clearOffSkills({ undo: true })); }, rs2() { hide(); U.panel = null; window.UmaMainRecommend.resetTypes(); T.bulk(() => R.resetContent()); soon(); }, rs3() { hide(); T.bulk(() => S.clearEditingSkills()); },
 			rs4() { hide(); U.panel = null; T.bulk(() => S.resetFactorCards(), (n) => `因子周回のサポカ${n}枚をリセットしました`); soon(); },
-			rsall() { hide(); U.panel = null; T.bulk(() => core.groupUndo('すべてリセットしました', 'すべてのリセットを取り消しました', () => { R.resetContent(); S.resetFactorCards(); S.clearEditingSkills(); })); soon(); },
+			rsall() { hide(); U.panel = null; window.UmaMainRecommend.resetTypes(); T.bulk(() => core.groupUndo('すべてリセットしました', 'すべてのリセットを取り消しました', () => { R.resetContent(); S.resetFactorCards(); S.clearEditingSkills(); })); soon(); },
 			sets(b) {
 				const cur = T.bridge.sets.getCurrent(), L = core.getTemplates();
 				T.pop('編成セット', L.map((t) => `<button type="button" class="u-listitem ${t.templateId === cur.templateId ? 'cur' : ''}" data-a="loads" data-v="${esc(t.templateId)}"><span class="tx"><b>${esc(t.name)}</b></span></button>`).join('') + `<button type="button" class="u-listitem ${cur.templateId ? '' : 'cur'}" data-a="loads" data-v=""><span class="tx"><b>＋新規</b></span></button><div class="row" style="margin-top:var(--panel-space-l)">${cur.templateId ? `<button type="button" class="u-btn s" data-a="dup"${L.length >= 10 ? ' disabled' : ''}>複製</button><button type="button" class="u-btn s" data-a="del">削除</button>` : '<button type="button" class="u-btn s" data-a="rename">名前を付けて保存</button><button type="button" class="u-btn s" data-a="blank">リセット</button>'}</div>`, undefined, near(b, 320));
@@ -320,7 +320,13 @@
 			T.umas = listOf(src.trainingUmamusume).sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
 			T.cards = listOf(src.supportCard).reverse();
 			T.uma = (id) => (id ? X.findUma(id) : null); T.card = (id) => (id ? X.findCard(id) : null); T.par = (id) => T.P.find((p) => p.id === id) || null; T.nameOf = (id) => core.getSkillName(id) || id;
-			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; X.rosterSkillResultOf({ cardIds: [id] }).items.forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };
+			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; const res = X.rosterSkillResultOf({ cardIds: [id] }), mine = new Set((res.members || []).filter((m) => m.kind === 'card').map((m) => m.key)); res.sources.filter((x) => mine.has(x.memberKey)).forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };   // シナリオのスキル（どのカードでも出る）は数えない
+			/** 因子周回のサポカ1枚: 数える行（枠の数・中身の見出しと同じ）と、数えないスキル（理由ごと） */
+			T.facOf = (id) => {
+				const set = T.cardSkills(id), rows = T.D.fr.filter((r) => set.has(r.raw)), got = new Set(rows.map((r) => r.raw));
+				const why = (r) => (r.own ? '本育成で取る' : r.unfit ? '条件に合わない' : '');
+				return { cnt: rows.filter((r) => !why(r)), un: rows.filter(why).map((r) => ({ id: r.raw, why: why(r) })).concat([...set].filter((x) => !got.has(x)).map((x) => ({ id: x, why: '計画にない' }))) };
+			};
 			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);
 			// z … 本育成（r）・因子周回（f）のどちらの小窓か。両方にかかるものは渡さない
 			T.pop = (title, html, z, at, onClose, ready) => sh.openPop(title, (box) => { box.classList.add('us'); if (z) box.previousElementSibling.insertAdjacentHTML('afterbegin', W.zoneChip(z)); box.innerHTML = html; wire(box); if (ready) ready(box); const i = box.querySelector('input'); if (i) setTimeout(() => i.focus(), 0); }, onClose, at);

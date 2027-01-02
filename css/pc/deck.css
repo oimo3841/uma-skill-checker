@@ -437,3 +437,27 @@
 .d-no.t6,.mkno.t6{--tb:var(--type6-bg);--tl:var(--type6-line);--tt:var(--type6-ink)}
 /* 幅が狭いときは、番号の札が種類の色を持つので、種類の絵を出さない（右の「＋種数」が欠けないように） */
 @media(max-width:1399px){.mkc .mkno+img{display:none}}
+
+/* サポカの中身：枠の数に入ったスキル（数える）と、理由ごとの数えないスキル。新しい塗りは足さない（金の行は今の色） */
+.sd-n{display:flex;align-items:baseline;gap:4px;margin:0;padding:8px 0 3px;border-bottom:2px solid currentColor;font-weight:700}
+.sd-n b{font-size:20px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.sd-n i{flex:1}
+.sd-n small{font-size:10.5px;font-weight:400}
+.sd-n.un{border-bottom-width:1px;padding-top:12px}.sd-n.un b{font-size:13px}
+.sd-r{display:flex;align-items:center;gap:6px;min-height:25px;border-bottom:1px solid var(--color-hairline,var(--gp-line))}
+.sd-r .nm{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.sd-r .v{font-weight:800;font-variant-numeric:tabular-nums}
+.sd-r.gold,.sd-u span.gold{background:var(--row-gold-bg,transparent);box-shadow:inset 3px 0 0 var(--row-gold-line,#e8b321);padding-left:6px}
+.sd-u{display:flex;gap:8px;padding:5px 0 4px;border-bottom:1px solid var(--color-hairline,var(--gp-line))}
+.sd-u>b{flex:0 0 80px;font-size:11px;font-weight:400;color:var(--color-subink,var(--gp-sub))}
+.sd-u p{flex:1;min-width:0;margin:0}
+.sd-u p span{display:inline-block;margin-right:9px;padding-right:2px}
+.sd-t{margin:10px 0 2px;padding-bottom:2px;border-bottom:1px solid currentColor;font-size:11px;font-weight:700}
+/* サポカの中身の欄（表の上の段から下端まで、右に重ねる） */
+.d-side{grid-column:3;grid-row:2/-1;justify-self:end;z-index:7;display:flex;flex-direction:column;width:322px;min-height:0;border:0;border-left:4px solid var(--color-ink);border-bottom:1px solid var(--color-ink)}
+.d-side[hidden]{display:none}
+.d-sideh{flex:none;display:flex;align-items:center;gap:6px;padding:2px 2px 2px 10px;border-bottom:1px solid var(--color-ink)}
+.d-sideh h2{flex:1;min-width:0;margin:0;font-size:12.5px;font-weight:800;line-height:1.3}
+.d-sidex{flex:none;width:32px;height:32px;display:grid;place-items:center}
+.d-sidex svg{width:16px;height:16px}
+.d-sideb{flex:1;min-height:0;overflow:auto;padding:4px 10px 10px}

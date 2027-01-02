@@ -144,6 +144,11 @@
 		return { total: total, pack: pack };
 	}
 
+	/* 種類ごとの枚数の初めの値：スピード2・スタミナ1・パワー1・賢さ1（と友人1）。2027-01-02 おいもさんの指定 */
+	const INIT_TYPES = { 1: 2, 2: 1, 3: 1, 5: 1 };
+	/** 本育成をリセットしたときに、枚数の指定も初めの値に戻す */
+	const resetTypes = () => states.forEach((s) => { s.types = Object.assign({}, INIT_TYPES); s.fr = 1; s.friendFree = false; });
+
 	/* ---------- 欄 ---------- */
 	/**
 	 * host: core・panel（①の部品。deckRosterPanel）・phone・redraw()・alive()・toast(文)・done()（入れたあと欄を閉じる）・close()
@@ -160,7 +165,7 @@
 
 		function state() {
 			const id = host.panel.getRoster().rosterId;
-			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: {}, fr: 1, friendFree: false, kinds: 1, by: 'pt' });
+			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: Object.assign({}, INIT_TYPES), fr: 1, friendFree: false, kinds: 1, by: 'pt' });
 			return states.get(id);
 		}
 		const excludedCards = () => core.outside.getExcluded();
@@ -506,5 +511,5 @@
 		view.ensure();
 	}
 
-	window.UmaMainRecommend = { openSheet: openSheet, version: MAIN_RECOMMEND_JS_VERSION, create: create, load: load, HELP: HELP, makeCounter: makeCounter };
+	window.UmaMainRecommend = { openSheet: openSheet, version: MAIN_RECOMMEND_JS_VERSION, create: create, load: load, HELP: HELP, makeCounter: makeCounter, resetTypes: resetTypes };
 })();

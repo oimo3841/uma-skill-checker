@@ -80,9 +80,9 @@
 	/** 対象の行（want）のうち、育成ウマ娘と各カードが外す数。先の枠から数える */
 	function counts(res, want) {
 		const left = new Set(want.filter((id) => res.x.has(id))), total = left.size;
-		const take = (set) => { let n = 0; set.forEach((id) => { if (left.delete(id)) n++; }); return n; };
-		const uma = take(res.uma);
-		return { uma, each: res.each.map(take), total };
+		const take = (set) => [...set].filter((id) => left.delete(id));
+		const umaIds = take(res.uma), eachIds = res.each.map(take);
+		return { uma: umaIds.length, each: eachIds.map((l) => l.length), total, umaIds, eachIds };
 	}
 	/** カードから得るスキル（練習のヒントと、イベントは want を最も多く得る選択肢） */
 	function skillsOf(card, want) {
@@ -97,8 +97,9 @@
 			const c = id && S().card(id);
 			if (!c) return null;
 			const sk = skillsOf(c, left); sk.forEach((x) => all.add(x));
-			let n = 0; left.forEach((x) => { if (sk.has(x)) { n++; left.delete(x); } });
-			return { c, n };
+			const ids = [...left].filter((x) => sk.has(x));
+			ids.forEach((x) => left.delete(x));
+			return { c, n: ids.length, ids, sk: [...sk] };
 		});
 		return { list, skills: [...all] };
 	}
@@ -266,38 +267,91 @@
 		return events.map((e) => '<fieldset class="mkev"' + (e.pending ? ' data-pending' : '') + '><legend>' + esc(X.eventTitle(e)) + (e.pending ? ' <b>未選択</b>' : '') + '</legend>' +
 			e.choices.map((c) => '<button type="button" class="mkp" data-ev="' + esc(e.eventKey) + '" data-c="' + c.index + '" aria-pressed="' + (e.chosen === c.index) + '"><span><small>' + (c.label ? esc(c.label) : '選択肢' + (c.index + 1)) + '</small><b>' + (c.skills.map((s) => skillName(s.skillId)).join('、') || 'なし') + '</b></span></button>').join('') + '</fieldset>').join('');
 	}
-	function bindEvents(h, box) {
+	function bindEvents(h, box, pane) {
 		box.querySelectorAll('[data-ev]').forEach((b) => { b.onclick = () => {
 			const o = ownNow(h), m = Object.assign({}, o.eventChoices);
-			m[b.dataset.ev] = +b.dataset.c; o.eventChoices = m; save(h, o); h.popup.redraw();
+			m[b.dataset.ev] = +b.dataset.c; o.eventChoices = m; save(h, o); (pane || h.popup).redraw();
 		}; });
 	}
+	/* ---------- サポカの中身: 枠の数に入ったスキル（数える）と、入らなかったスキル（数えない・理由ごと） ---------- */
+	const coreOf = () => window.UmaSkillDeckCore;
+	const skRow = (x) => '<div class="sd-r' + (x.gold ? ' gold' : '') + '"><span class="nm">' + esc(x.name) + '</span>' + (x.v == null ? '' : '<b class="v">' + x.v.toFixed(2) + '</b>') + '</div>';
+	function detailHtml(cnt, un, pre) {
+		const n = cnt.length, groups = new Map();
+		un.forEach((x) => { if (!groups.has(x.why)) groups.set(x.why, []); groups.get(x.why).push(x); });
+		return '<div class="sd-n"><span>数える</span><b>' + (n ? pre : '') + n + '</b>種<i></i><small>効率</small></div><div class="sd-l">' + cnt.map(skRow).join('') + '</div>' +
+			(un.length ? '<div class="sd-n un"><span>数えない</span><b>' + un.length + '</b>種</div>' + [...groups].map(([why, list]) => '<div class="sd-u"><b>' + esc(why) + '</b><p>' + list.map((x) => '<span' + (x.gold ? ' class="gold"' : '') + '>' + esc(x.name) + '</span>').join('') + '</p></div>').join('') : '');
+	}
+	const effOf = (id) => (K().EFF[id] == null ? null : K().EFF[id]);
+	const charaOf = (id) => (id && S().card(id) ? S().card(id).chara : '');
+	/** 本育成の枠。数える行は counts() と同じ。名前は、そのカードで実際に得るもの（上位・金のことがある） */
+	function ownDetail(h, i, res) {
+		const o = ownNow(h), want = h.rows(), cnt = counts(res, want), ids = cnt.eachIds[i], C = coreOf();
+		const got = X.rosterSkillResultOf(rosterOf({ uma: null, cards: six().map((x, k) => (k === i ? o.cards[i] : null)), eventChoices: o.eventChoices, resultPicks: o.resultPicks, acquirePicks: o.acquirePicks, offSkillIds: o.offSkillIds }));
+		const mine = new Set((got.members || []).filter((m) => m.kind === 'card').map((m) => m.key));
+		const skills = [...new Set(got.sources.filter((s) => mine.has(s.memberKey)).map((s) => s.skillId))];
+		const name = (id) => C.getSkillName(id) || K().skill(id).name, gold = (id) => { const r = X.skillPtData.skillPt.get(id); return !!r && r.rarity === 'gold'; };
+		const eq = new Map(skills.map((s) => [s, new Set(X.withEquivalents([s]))]));
+		const used = new Set();
+		const rows = ids.map((w) => {
+			const s = skills.find((x) => x === w) || skills.find((x) => eq.get(x).has(w)) || w;
+			used.add(s);
+			return { name: name(s), gold: gold(s), v: effOf(w) };
+		});
+		const inIds = new Set(ids), wanted = new Set(want);
+		const un = skills.filter((s) => !used.has(s) && !(eq.get(s) && [...eq.get(s)].some((e) => inIds.has(e)))).map((s) => {
+			const w = [...eq.get(s)].find((e) => wanted.has(e));
+			const before = w === undefined ? '' : res.uma.has(w) ? '育成ウマ娘' : charaOf(o.cards.find((id, k) => k < i && id && res.each[k].has(w)));
+			return { name: name(s), gold: gold(s), why: w === undefined ? '対象外' : before ? before + 'と重なる' : 'Lvが低い' };
+		});
+		return detailHtml(rows, un, '');
+	}
+	/** 因子周回の枠。数える行は factor() と同じ */
+	function facDetail(h, i, res) {
+		const want = h.rows(), have = h.have(), left = want.filter((id) => !(res && res.x.has(id)));
+		const list = factor(six(h.fac()), left, have).list, x = list[i];
+		if (!x) return '';
+		const wanted = new Set(want), row = (id) => ({ name: K().skill(id).name, v: effOf(id) });
+		const why = (id) => {
+			if (!wanted.has(id)) return '対象外';
+			if (have.has(id)) return '親が持つ';
+			if (res && res.x.has(id)) return '本育成で取る';
+			const before = list.find((y, k) => k < i && y && y.ids.includes(id));
+			return before ? before.c.chara + 'と重なる' : '対象外';
+		};
+		const inIds = new Set(x.ids);
+		return detailHtml(x.ids.map(row), x.sk.filter((id) => !inIds.has(id)).map((id) => Object.assign(row(id), { why: why(id) })), '＋');
+	}
+
 	const skillList = (ids) => (ids.length ? '<p class="mksee">' + ids.map(skillName).join('、') + '</p>' : '<p class="mksee">なし</p>');
 	const actions = () => '<div class="mkact"><button type="button" class="mkb" data-swap>入れ替える</button><button type="button" class="mkb" data-rm>外す</button></div>';
 	/** 入っている枠の小窓。own は選択肢を選べる。ほかは得るスキルを見る。view（UmaStar の表）は見るだけ */
 	function slotWin(h, z, i, at) {
-		const edit = !h.view;
+		const edit = !h.view, pane = h.side || h.popup;
 		const idNow = () => (h.view ? six(h.view[z])[i] : z === 'fac' ? six(h.fac())[i] : ownNow(h).cards[i]);
 		const id = idNow(), c = S().card(id);
 		if (!c) return;
 		const body = () => {
 			const card = S().card(idNow());
 			if (!card) return '';
-			if (edit && z === 'own') {
-				const o = ownNow(h);
-				let events = [];
-				if (X) events = (X.rosterSkillResultOf(rosterOf(o)).events || []).filter((e) => e.cardId === card.id);
-				return (X ? eventsHtml(events) : '<p class="mksee">読み込み中…</p>') + '<b>練習のヒント</b>' + skillList(card.hint) + actions();
-			}
-			return '<b>練習のヒント</b>' + skillList(card.hint) + '<b>イベント</b>' + skillList([...new Set(card.events.flatMap((e) => e.alts.flat()))]) + (edit ? actions() : '');
+			if (!edit) return '<b>練習のヒント</b>' + skillList(card.hint) + '<b>イベント</b>' + skillList([...new Set(card.events.flatMap((e) => e.alts.flat()))]);
+			const res = own(h.exam(), () => pane.redraw());
+			const wait = '<p class="mksee">読み込み中…</p>';
+			if (z === 'fac') return (res ? facDetail(h, i, res) : wait) + actions();
+			if (!X || !res) return wait + actions();
+			if (res.failed) return '<p class="mksee">読み込めませんでした</p>' + actions();
+			const o = ownNow(h), events = (X.rosterSkillResultOf(rosterOf(o)).events || []).filter((e) => e.cardId === card.id);
+			const pend = events.filter((e) => e.pending), done = events.filter((e) => !e.pending);
+			return eventsHtml(pend) + ownDetail(h, i, res) + (done.length ? '<div class="sd-t">イベント</div>' + eventsHtml(done) : '') + actions();
 		};
-		h.popup.open('［' + c.title + '］' + c.chara, body, (box) => bindSlot(h, box, () => pickCard(h, z, i, at), () => drop(h, z, i)), at);
-		if (edit && z === 'own' && !X) core().then(() => h.popup.redraw(), () => h.toast('データを読み込めませんでした'));
+		pane.open('［' + c.title + '］' + c.chara, body, (box) => bindSlot(h, box, () => pickCard(h, z, i, at), () => drop(h, z, i)), at, z + i);
+		if (edit && z === 'own' && !X) core().then(() => pane.redraw(), () => h.toast('データを読み込めませんでした'));
 	}
 	function bindSlot(h, box, swap, clear) {
-		bindEvents(h, box);
-		const s = box.querySelector('[data-swap]'); if (s) s.onclick = () => { h.popup.close(); swap(); };
-		const r = box.querySelector('[data-rm]'); if (r) r.onclick = () => { h.popup.close(); clear(); };
+		const pane = h.side || h.popup;
+		bindEvents(h, box, pane);
+		const s = box.querySelector('[data-swap]'); if (s) s.onclick = () => { pane.close(); swap(); };
+		const r = box.querySelector('[data-rm]'); if (r) r.onclick = () => { pane.close(); clear(); };
 	}
 	/** 1つ外す（小窓の「外す」とカードの「×」）。知らせから戻せる */
 	function drop(h, z, i) {
@@ -335,5 +389,5 @@
 		if (id) slotWin(h, z, i, at); else if (!h.view) pickCard(h, z, i, at);
 	}
 
-	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, isEmpty, html, dots, click, pickOrdered, pickSortBar };
+	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, isEmpty, html, detailHtml, dots, click, pickOrdered, pickSortBar };
 })();

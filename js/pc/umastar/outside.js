@@ -151,7 +151,8 @@
 		}
 
 		/* ---- 小窓 ---- */
-		const fpop = (title, html, at) => T.pop(title, html, 'f', at && UmaPc.form() !== 'sp' ? at : { center: true });
+		/* 押した所のそばに開く（at が無ければ、直前に押した部品のそば）。スマホは下から */
+		const fpop = (title, html, at) => T.pop(title, html, 'f', UmaPc.form() !== 'sp' ? at : { center: true });
 		/* 除外は、押したボタンのそばに出す。中で押して出し直すときは、b なしで呼ぶと同じ場所に出る */
 		const place = {};
 		const near = (k, b, width) => (b ? (place[k] = { anchor: b, width: width }) : place[k]);
@@ -180,7 +181,20 @@
 			const one = Object.assign(clone(roster()), { cardIds: [id], umaId: null, eventChoices: ch }), res = T.X.rosterSkillResultOf(one), mem = (res.members.find((m) => m.kind === 'card' && m.label) || {}).key;
 			const ids = [...new Set(res.sources.filter((s) => s.memberKey === mem).map((s) => s.skillId).concat([...tg]))];
 			const evs = T.Panel.events(mem, res);
-			T.pop(`[${c.title}]${c.charaName}`, `<div class="olist">${evs ? '<div class="u-subtitle">イベント</div>' + evs : ''}<div class="u-subtitle">取得できるスキル</div>${ids.map((i) => `<div class="u-listitem${T.rk(i)}">${V.eg(tag(i).ef)}<span class="tx"><b style="font-weight:600" data-sk="${i}">${esc(tag(i).n)}</b></span><span class="lab">${tg.has(i) ? '対象' : ''}</span></div>`).join('')}</div>`, z || 'f', { center: true });
+			/* 数える行は、順位の表の「対象」（金と下の白は1種）。ほかは理由ごと */
+			const su = T.X.skillPtData.stepUp, folded = new Set();
+			if (su) (x ? x.goldIds : []).forEach((g) => su.prevOf(g).forEach((w) => { if (tg.has(w)) folded.add(w); }));
+			const cnt = [...tg].filter((i) => !folded.has(i)), own = new Set(T.D.rows.map((q) => q.id)), others = new Set((r && r.ok ? r.cards : []).filter((v) => v.cardId !== id).flatMap((v) => v.skillIds.concat(v.goldIds)));
+			const why = (i) => (own.has(i) ? '本育成で取る' : !T.D.fits(i) ? '条件に合わない' : others.has(i) ? 'ほかのカードと重なる' : '対象外');
+			const row = (i) => `<div class="u-listitem${T.rk(i)}">${V.eg(tag(i).ef)}<span class="tx"><b style="font-weight:600" data-sk="${i}">${esc(tag(i).n)}</b></span></div>`;
+			const un = new Map();
+			ids.filter((i) => !tg.has(i)).forEach((i) => { const w = why(i); if (!un.has(w)) un.set(w, []); un.get(w).push(i); });
+			const n = ids.filter((i) => !tg.has(i)).length;
+			T.pop(`[${c.title}]${c.charaName}`, `<div class="olist"><div class="sd-n"><span>数える</span><b>${cnt.length}</b>種<i></i></div>${cnt.map(row).join('')}` +
+				(evs ? '<div class="sd-t">イベント</div>' + evs : '') +
+				(n ? `<div class="sd-n un"><span>数えない</span><b>${n}</b>種</div>` + [...un].map(([w, L]) => `<div class="sd-u"><b>${w}</b><p>${L.map((i) => `<span${T.rk(i) === ' k-gold' ? ' class="gold"' : ''} data-sk="${i}">${esc(tag(i).n)}</span>`).join('')}</p></div>`).join('') : '') + '</div>', z || 'f', undefined, undefined,
+				/* イベントの中のスキルにも「対象」の印を付ける */
+				(box) => box.querySelectorAll('.pk-s b[data-sk]').forEach((e) => { if (tg.has(e.dataset.sk)) e.insertAdjacentHTML('afterend', '<em class="pl">対象</em>'); }));
 		}
 		function findRows(q) {
 			const ids = T.core.taggedSkillPool().filter((s) => (!q || s.name.includes(q)) && T.M.ptRow(s.id) && !/×$/.test(s.name)).map((s) => s.id), pins = opt().skillPins;
