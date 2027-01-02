@@ -76,7 +76,7 @@ export async function register106(env) {
 				const L = c._layout;
 				return { c: c, url: c.toDataURL('image/png'), W: L.width, H: L.height, bar: !!L.bar && L.bar.h === 70, heads: L.heads.length, bodyY: L.bodyY,
 					top: L.top ? { h: L.top.h, keys: ['sp', 'roster', 'factor'].filter((k) => L.top[k]), x: Object.fromEntries(['sp', 'roster', 'factor'].filter((k) => L.top[k]).map((k) => [k, L.top[k].x])), seps: L.top.seps.length } : null,
-					table: !!L.table, legend: !!L.legend, mark: c._markCount,
+					table: !!L.table, legend: !!(c._band && c._band.left), mark: c._markCount,
 					green: __count(c, [47, 158, 31], 8), teal: __count(c, [0, 128, 112], 8), ochre: __count(c, [156, 106, 0], 8) };
 			} finally {
 				window.stitchOnePerson = keep.s; persons[0].files = keep.f; stitchSnapshot = keep.snap; personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r;
@@ -158,7 +158,7 @@ export async function register106(env) {
 		const all7 = ['none', 'marker', 'roster', 'factor', 'sp', 'table', 'all'];
 		// T188（決定 790）: 1人のときは幅を人数ぶんに詰めるので、幅は 2206 未満になる（上段を描くときの下限は 2206 の 2/3）
 		all7.forEach((n) => assert(r[n].bar && r[n].heads === 1 && r[n].W >= 1000, 'T96(3): ' + n + ': タイトルのバーと人の見出しはいつも描く', { bar: r[n].bar, heads: r[n].heads, W: r[n].W }));
-		assert(r.simpleStyle && r.simpleStyle.frame === '#2F9E1F' && r.simpleStyle.tint === '#E6F5DA' && r.simpleStyle.marker === null, 'T96(3): シンプルの枠の色は #2F9E1F・塗り #E6F5DA', r.simpleStyle);
+		assert(r.simpleStyle && r.simpleStyle.frame === '#2F9E1F' && r.simpleStyle.tint === '#D7F0C8' && r.simpleStyle.marker === null, 'T96(3): シンプルの枠の色は #2F9E1F・塗り #D7F0C8', r.simpleStyle);
 		assert(!r.none.top && !r.none.table && !r.none.legend && r.none.mark === 2 && r.none.green > 100 && r.none.teal === 0 && r.none.ochre === 0 && r.none.bodyY === 28 + 70 + 20,
 			'T96(3): 全部 OFF: 上段・星取表・枠の見かたなし。②のスキル2行を同じ緑の枠（種類の色は出ない）・中段はバーのすぐ下', r.none);
 		assert(r.marker.mark === 2 && r.marker.legend && r.marker.teal > 100 && r.marker.ochre > 100 && r.marker.green === 0 && !r.marker.top && !r.marker.table,
