@@ -23,7 +23,7 @@
 				t.content.querySelectorAll('.btn').forEach((b) => { b.className = 'u-btn' + (b.classList.contains('pri') ? ' p' : '') + (b.closest('.list') ? ' s' : ''); });
 				t.content.querySelectorAll('.txt').forEach((b) => b.classList.add('u-input'));
 				const body = t.innerHTML;
-				T.Win.open({ title: title, html: () => '<div id="sheetIn" class="dshare">' + body + '</div>', bind: (box) => { root = box.querySelector('#sheetIn'); } });
+				T.Win.open({ title: title, at: { center: true }, html: () => '<div id="sheetIn" class="dshare">' + body + '</div>', bind: (box) => { root = box.querySelector('#sheetIn'); } });
 			},
 			closeSheet() { T.Win.close(); },
 			toast(text, action) { T.toast(text, '', action ? { action: action.label, onAction: action.run } : undefined); },

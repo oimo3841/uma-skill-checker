@@ -114,7 +114,7 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 |---|---|
 | `go(name, arg)`・`current()` | 画面を移る・いまの画面の名前 |
 | `toast(文, { kind:'warn', action:'元に戻す', onAction, ms })` | 知らせ |
-| `openPop(題, fill(box), onClose)`・`closePop()` | 小窓（1つだけ。Esc・幕・✕ で閉じる） |
+| `openPop(題, fill(box), onClose, at)`・`closePop()` | 小窓（1つだけ。押した部品のそばに出る。Esc・外側・✕ で閉じる） |
 | `onKey(fn)` | キーを受ける。使ったら true を返す。返り値は外す関数。`document` に keydown を付けない |
 | `rail([{ id, icon, label, onClick, mark, title, disabled, on }])` | 左の列の、ツールの下のボタン（線で区切る）。もう一度呼ぶと全部入れ替わり、`[]` で消える。そのページのどの画面でも出たまま。`mark` は「β」などの小さい字、`title` は読み上げと説明、`on` は選んでいる印。PC版だけ。例：`rail([{ id: 'still', icon: 'camera', label: '静止画', title: '静止画を取り込む', onClick }, { id: 'video', icon: 'movie', label: '動画', mark: 'β', title: '動画を取り込む（βテスト）', onClick }])` |
 | `captureRail(onClick(id), more(id))` | 左の列の「静止画」「動画」。3ツールとも枠がはじめから同じ場所に出す（Deck は「準備中」で押せない）。画面は、作るときにこれで押したときの動きを渡す（`id` は `still`・`video`。`more` で `label` などを書き換える。取り込みの画面を開いているあいだは `on: true` を返すと、ツールの印と2つ点く。色は `--rail-cam-on-*`）。画面ができる前に押されたものは、渡した時に動く |
@@ -130,16 +130,18 @@ localStorage.setItem('uma-sp:trial', 'on')   // スマホ版（1199px 以下）�
 
 ### ボタンのそばの小窓
 
-選ぶだけの操作（選択肢を押す・足す・外す）は、画面の真ん中でなく、押した部品のそばに出す。読むだけの長い小窓・一覧から探す小窓・取り返しのつかない確認は、真ん中のまま。
+小窓（`openPop`）は、**何も指定しなければ押した部品のすぐそばに出る**（地は暗くしない）。下か上に全部入ればそこ、入らなければ横、それも無ければ広い側で中を送る。スマホ版は、下か上に全部入るときだけそばに出し、入らないときは下から出る。
+真ん中（`{ center: true }`。スマホは下から）にするのは、そばでは不都合な理由がある物だけで、理由を言えること（例：画像を大きく見る、画面いっぱいの一覧）。「前がそうだった」は理由にしない。
 
 ```js
-shell.openPop(題, fill, 閉じたとき, { anchor: 押したボタン, width: 320 });   // UmaStar では T.pop(題, html, 'r'|'f', { anchor, width })
+shell.openPop(題, fill, 閉じたとき);                                  // 直前に押した部品のそば
+shell.openPop(題, fill, 閉じたとき, { anchor: 部品, width: 320 });    // そばを指定。UmaStar では T.pop(題, html, 'r'|'f', { anchor, width })
 ```
 
-- 下に入らず、上のほうが広ければ上に出る。右の端は内側へ寄る。Esc・外側・✕ で閉じ、Tab と Enter で選べる。
-- 中で押して出し直すときは、**最初に渡した at のオブジェクトをもう一度渡す**。中の anchor は場所の控えに替わるので、ボタンが描き直されて消えても同じ場所に出る。
+- 「？」の説明は `width: 300` の小さい吹き出しにする。
+- 同じ題の描き直しと、そばの小窓の中から開いた小窓は、前と同じ場所に出る。Esc・外側・✕ で閉じ、フォーカスは元へ戻る。
+- 押していないのに開く小窓（読み取りが終わった知らせなど）は、`center: true` を付ける。
 - 開いたままにする小窓は、`openPop` を呼び直さず、押した印（`aria-pressed`）だけを付け替える。
-- スマホ版（`opt.form` が `sp`）では `anchor` を使わず、今までどおり下から出る。
 
 ## 6. 保存（いちばん大事）
 

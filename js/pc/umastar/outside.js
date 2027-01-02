@@ -151,7 +151,7 @@
 		}
 
 		/* ---- 小窓 ---- */
-		const fpop = (title, html, at) => T.pop(title, html, 'f', at);
+		const fpop = (title, html, at) => T.pop(title, html, 'f', at && UmaPc.form() !== 'sp' ? at : { center: true });
 		/* 除外は、押したボタンのそばに出す。中で押して出し直すときは、b なしで呼ぶと同じ場所に出る */
 		const place = {};
 		const near = (k, b, width) => (b ? (place[k] = { anchor: b, width: width }) : place[k]);
@@ -180,7 +180,7 @@
 			const one = Object.assign(clone(roster()), { cardIds: [id], umaId: null, eventChoices: ch }), res = T.X.rosterSkillResultOf(one), mem = (res.members.find((m) => m.kind === 'card' && m.label) || {}).key;
 			const ids = [...new Set(res.sources.filter((s) => s.memberKey === mem).map((s) => s.skillId).concat([...tg]))];
 			const evs = T.Panel.events(mem, res);
-			T.pop(`[${c.title}]${c.charaName}`, `<div class="olist">${evs ? '<div class="u-subtitle">イベント</div>' + evs : ''}<div class="u-subtitle">取得できるスキル</div>${ids.map((i) => `<div class="u-listitem${T.rk(i)}">${V.eg(tag(i).ef)}<span class="tx"><b style="font-weight:600" data-sk="${i}">${esc(tag(i).n)}</b></span><span class="lab">${tg.has(i) ? '対象' : ''}</span></div>`).join('')}</div>`, z || 'f');
+			T.pop(`[${c.title}]${c.charaName}`, `<div class="olist">${evs ? '<div class="u-subtitle">イベント</div>' + evs : ''}<div class="u-subtitle">取得できるスキル</div>${ids.map((i) => `<div class="u-listitem${T.rk(i)}">${V.eg(tag(i).ef)}<span class="tx"><b style="font-weight:600" data-sk="${i}">${esc(tag(i).n)}</b></span><span class="lab">${tg.has(i) ? '対象' : ''}</span></div>`).join('')}</div>`, z || 'f', { center: true });
 		}
 		function findRows(q) {
 			const ids = T.core.taggedSkillPool().filter((s) => (!q || s.name.includes(q)) && T.M.ptRow(s.id) && !/×$/.test(s.name)).map((s) => s.id), pins = opt().skillPins;

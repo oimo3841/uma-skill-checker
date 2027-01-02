@@ -171,7 +171,7 @@
 		}
 
 		/* ---------- 小窓 ---------- */
-		const sub = (title, htmlFn, bind, at) => T.Win.open({ title: title, html: htmlFn, bind: bind, at: at });
+		const sub = (title, htmlFn, bind, at) => T.Win.open({ title: title, html: htmlFn, bind: bind, at: at || { center: true } });
 		/** 押したボタンのそばに出す指定（js/pc/README.md） */
 		const near = (b) => ({ anchor: b, width: 360 });
 		function help() {

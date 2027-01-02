@@ -24,6 +24,7 @@ const UPDATE_LOG_JS_VERSION = '2027-01-02g';
 		{"date": "2027/01/02", "tools": "UmaStar・UmaExam", "text": "Deck に登録するボタンと画面の文から「（αテスト）」を外しました。", "task": "T631"},
 		{"date": "2027/01/02", "tools": "UmaStar", "text": "PC の新しい画面で、親のスキルの行の「＋」ボタンをなくしました。", "task": "T638"},
 		{"date": "2027/01/02", "tools": "UmaStar", "text": "PC の新しい画面で、使えるPt の目安を看板の絵にし、区間の色を濃くして、「不足」と効果の下の棒を消しました。", "task": "T628"},
+		{"date": "2027/01/02", "tools": "UmaStar・UmaExam・Deck", "text": "PC とスマホの新しい画面で、小窓を押した所のすぐ近くに出すようにしました。", "task": "T635"},
 		{"date": "2027/01/01", "tools": "UmaStar・Deck", "text": "［Radiant Hero］モーリスの育成イベントを追加しました。", "task": "T622"},
 		{"date": "2027/01/01", "tools": "UmaStar", "text": "選んでいる札と一覧の行が、明るい画面でも暗い画面でもひと目で分かるようにしました。", "task": "T602"},
 		{"date": "2027/01/01", "tools": "UmaStar", "text": "PC の新しい画面のコース図を淡い色にして、不足の赤い斜線と列の縦線をなくしました。", "task": "T619"},
