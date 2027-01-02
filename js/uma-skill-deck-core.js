@@ -17916,15 +17916,31 @@
 			+ '\n\nよろしいですか？';
 	}
 
-	/* サポカに当てたときの小窓（js/hover-tip.js）：カードの名前と、今の絞り込みで数えるスキル。当てたときに作る */
+	/* サポカに当てたときの小窓（js/hover-tip.js）：カードの名前とスキル。当てたときに作る。
+	 * 「数える N種」を出すのは本育成の枠だけ。新しい画面の枠の数（表の行の、その枠の列の印）と同じ数え方にする。ほかの所は数え方が違うので名前だけ */
+	function cardTipSlot(i) {
+		const ro = rosterOutsideSink && rosterOutsideSink.getRoster();
+		if (!ro) return null;
+		const res = rosterSkillResultOf(ro), vp = visiblePartOf(ro, res), off = new Set(vp.offList), base = new Map();
+		const m = res.members.find(x => x.kind === 'card' && x.no === i + 1);
+		if (!m) return null;
+		vp.circleOf.forEach((up, o) => base.set(up, o));
+		const mine = new Set(vp.visibleSources.filter(x => x.memberKey === m.key && x.sure).map(x => base.get(x.skillId) || x.skillId));
+		return vp.visibleItems.filter(x => x.sure && mine.has(x.skillId) && !off.has(x.skillId)).map(x => getSkillName(vp.circleOf.get(x.skillId) || x.skillId) || x.name);
+	}
 	function cardTipContent(el) {
 		const cardId = el.getAttribute('data-usd-cardtip') || el.getAttribute('data-card-id') || el.getAttribute('data-entry-id');
 		const card = cardId && findCard(cardId);
 		if (!card) return null;
-		const wanted = filterPredicateOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
-		const items = computeRosterSkills({ cardIds: [cardId] }, { autoChoose: true, isWanted: wanted || undefined }).items.filter(x => !wanted || wanted(x.skillId));
-		const rows = items.map(x => '<div class="sd-r"><span class="nm">' + esc(x.name) + '</span></div>').join('');
-		return { title: formatEntryLabel(card), html: '<div class="sd-n"><span>数える</span><b>' + items.length + '</b>種</div><div class="sd-l">' + rows + '</div>' };
+		let names = el.getAttribute('data-usd-el') === 'roster-tile' ? cardTipSlot(+el.getAttribute('data-index')) : null;
+		const counted = names !== null;
+		if (!counted) {
+			const wanted = filterPredicateOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
+			names = computeRosterSkills({ cardIds: [cardId] }, { autoChoose: true, isWanted: wanted || undefined }).items.filter(x => !wanted || wanted(x.skillId)).map(x => x.name);
+		}
+		const rows = names.map(n => '<div class="sd-r"><span class="nm">' + esc(n) + '</span></div>').join('');
+		const head = counted ? '<div class="sd-n"><span>数える</span><b>' + names.length + '</b>種</div>' : '';
+		return { title: formatEntryLabel(card), html: head + '<div class="sd-l">' + rows + '</div>' };
 	}
 	const addCardTip = () => { if (global.UmaHoverTip) global.UmaHoverTip.card('.usd-out-card[data-card-id],.usd-roster-tile[data-usd-cardtip],.usd-sc-row[data-card-id],.usd-name-hit--card[data-entry-id]', cardTipContent); };
 	if (global.document && global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', addCardTip); else if (global.document) addCardTip();
