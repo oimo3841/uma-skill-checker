@@ -127,10 +127,11 @@
 					kit.check(effMode ? '蹄鉄（効率の区間）' : '印', marks, (v) => model.setMarks(v)),
 					effMode ? null : kit.check('└ 凡例', show.legend, (v) => model.setStitchShow('legend', v), { disabled: !marks }),
 					cols === 2 || effMode ? null : kit.check('集計条件', show.conditions, (v) => model.setStitchShow('conditions', v)),
-					kit.check('対象外を薄くする', show.dim, (v) => model.setStitchShow('dim', v)))
+					kit.check('対象外を薄くする', show.dim, (v) => model.setStitchShow('dim', v)),
+					effMode ? null : kit.check('効率の合計', model.total(), (v) => model.setTotal(v), { disabled: !show.banner }))
 			];
 		}
-		const settingsKey = () => JSON.stringify([model.stitchShow(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on)]);
+		const settingsKey = () => JSON.stringify([model.stitchShow(), model.total(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on)]);
 		let conf = null;
 		function drawConf() {
 			if (!conf || !conf.isConnected) { conf = null; return; }

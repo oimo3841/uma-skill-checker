@@ -21,8 +21,14 @@
 .cpo-c header{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:6px 8px;border-bottom:1px solid var(--color-ink);font-size:13.5px}
 .cpo-c header i{font-style:normal;font-size:12px;color:var(--color-subink);white-space:nowrap}
 .cpo-t{flex:1;min-height:0;overflow:auto}
-.cpo-c footer{display:flex;padding:6px 8px;border-top:1px solid var(--color-line)}
+.cpo-c footer{display:flex;gap:5px;padding:6px 8px;border-top:1px solid var(--color-line)}
 .cpo-c footer .u-btn{flex:1;justify-content:center;min-height:30px}
+.cpo-c footer .cpo-s{flex:none;padding:0 7px;font-size:12px}
+.pc .cpo .cpo-q{flex:none;justify-content:center;width:26px;min-width:0;min-height:26px;padding:0}
+.cpo-r{display:flex;align-items:center;gap:6px}
+.cpo-r .ck{flex:1;min-width:0}
+.cpo-a{margin:0;padding:6px 8px;border:1px solid var(--color-line);background:var(--color-surface);font-size:12.5px;line-height:1.6}
+.cpo-c .cpo-a{flex:none;border-width:1px 0 0}
 .cpo-c table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
 .cpo-c th{position:sticky;top:0;z-index:1;width:32px;padding:3px 0;background:var(--color-sunken);font-size:11px;white-space:nowrap}
 .cpo-c th.n{width:auto}
@@ -43,6 +49,7 @@
 .pc.sp .cpo-l{width:auto;max-height:56%;padding:4px 10px;border-right:0;border-bottom:1px solid var(--color-line)}
 .pc.sp .cpo-l .ck{min-height:36px}
 .pc.sp .cpo-mv{width:40px;height:34px}
+.pc.sp .cpo .cpo-q{width:36px;min-height:36px}
 .pc.sp .cpo-p{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .pc.sp .cpo-c{width:calc(166px + var(--n) * 32px);max-width:100%}
 .pc.sp .cpo-c:only-child{width:100%}

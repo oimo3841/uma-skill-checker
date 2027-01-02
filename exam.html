@@ -164,7 +164,7 @@
 	<script src="js/announce.js?v=2027-01-02m"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
 	<script src="js/hover-tip.js?v=2027-01-02m"></script>
-	<script src="js/update-log.js?v=2027-01-02n"></script>
+	<script src="js/update-log.js?v=2027-01-02o"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2027-01-02n"></script>
@@ -5131,7 +5131,8 @@
 			if (!sameFileLists(persons.map(p => p.files), lastOcrRun.files)) return false;
 			stitchInProgress = true;
 			try {
-				const run = Object.assign({}, lastOcrRun, { show: Object.assign({}, stitchShow), cols: stitchCols, persons: stitchPersonsEffective(), attrIcons: attrIconsEnabled, effShoes: effShoesEnabled });
+				const run = Object.assign({}, lastOcrRun, { show: Object.assign({}, stitchShow), cols: stitchCols, persons: stitchPersonsEffective(), attrIcons: attrIconsEnabled, effShoes: effShoesEnabled, melop: melopModeEnabled });
+				if (run.melop) await loadEffData().catch(() => {});
 				await runImageStitching(run, { quiet: true, progress: false });
 				await Promise.all(Array.from(document.querySelectorAll('#stitch-result-content img')).map(img => img.decode().catch(() => {})));
 				return true;
@@ -5781,7 +5782,7 @@
 			// 並びでの拾い直し（pickRowsByGameOrderExam）に使うゲーム内の並び
 			'data/skill-display-order.json': '2027-01-01d',
 			// 読みには行かない（写しの RACE_FACTORS・OTHER_FACTORS を使う）。版と data/ の実ファイルを突き合わせるためにここへ載せる
-			'data/race-factors.json': '2027-01-02a',
+			'data/race-factors.json': '2027-01-02b',
 			// 「因子スコア計算機用にコピー」の名前の差
 			'data/score-calc-names.json': '2026-12-30a',
 			// 「コピーする並び」（js/pc/exam/orders.js）のスキルセットの画面の順と、因子にならないスキル
@@ -7431,7 +7432,7 @@
 		 * チェックを変えただけでは作り直さず、「画像を更新」のボタンで明示的に行う。
 		 *
 		 * 使う値: 前回の OCR の run（lastOcrRun）のうち、集計に関わる設定と画像はそのまま、
-		 *         結合画像の設定（show / cols / persons / attrIcons / effShoes）だけを今の値に差し替える。
+		 *         結合画像の設定（show / cols / persons / attrIcons / effShoes / melop）だけを今の値に差し替える。
 		 * 押せる条件（'ready'）: 表示中の画像を作ったときの設定と今の設定が違う。
 		 * 押せない条件:
 		 *   'same'  … 設定が同じ（作り直しても同じ画像になる）
@@ -7475,7 +7476,9 @@
 			const asShape = (r) => stitchShowEffective(r, stitchShapeCols(r.cols, r.files, r.persons || 3));
 			const now = asShape(cur);
 			const shown = asShape(lastStitchRun);
-			const same = (cur.cols === 2) === (lastStitchRun.cols === 2) && now.banner === shown.banner && now.scenario === shown.scenario && now.legend === shown.legend &&
+			// 効率の合計の行が出るか（効率を指定のときは、別の合計がいつも出る）
+			const total = (r, show) => !r.eff && show.banner && !!r.melop;
+			const same = total(cur, now) === total(lastStitchRun, shown) && (cur.cols === 2) === (lastStitchRun.cols === 2) && now.banner === shown.banner && now.scenario === shown.scenario && now.legend === shown.legend &&
 				now.conditions === shown.conditions && cur.attrIcons === lastStitchRun.attrIcons && now.dim === shown.dim &&
 				// 入れる人の変更も「更新できる」変更に数える
 				(cur.persons || 3) === (lastStitchRun.persons || 3) &&
@@ -7505,8 +7508,10 @@
 					cols: stitchCols,
 					persons: stitchPersonsEffective(),   // 入れる人
 					attrIcons: attrIconsEnabled,
-					effShoes: effShoesEnabled
+					effShoes: effShoesEnabled,
+					melop: melopModeEnabled   // 効率の合計の行
 				});
+				if (run.melop) await loadEffData().catch(() => {});   // 読めなければ合計の行を出さないだけ
 				// 見ている最中の作り直しなので未読の印は立てない（quiet）。
 				// 進捗バーは本文側にあって引き出しの裏に隠れるので出さない（このボタン自身が「更新中…」になる）
 				await runImageStitching(run, { quiet: true, progress: false });

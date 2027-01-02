@@ -594,6 +594,11 @@ console.log('■ UmaExam のコピーする並びと、L\'Arc の個別の因子
 	check(sorted(all.map((r) => r.name)) === sorted(names('detail')), 'カスタム順のグループを全部足すと、ウマ娘詳細の因子と同じ顔ぶれ（' + all.length + '行・うちスキル ' + skills + '）');
 	const dup = (l) => l.filter((x, i) => l.indexOf(x) !== i);
 	check(['select', 'detail', 'set'].every((k) => !dup(names(k)).length) && !dup(all.map((r) => r.id).filter(Boolean)).length, '同じ並びの中に、同じ名前も同じ ID も2つ無い', dup(all.map((r) => r.id).filter(Boolean)));
+	// ツールの外へ出す ID。受け取る側が ID で因子を探すので、一度出した組は変えない・消えた因子の ID も使い回さない（factor-ids.json は足すだけ）
+	const sent = new Map(flat(o.detail).map((r) => [win.UmaPc.exam.publicId(r.id), r.name])), given = JSON.parse(await fs.readFile(path.join(ROOT, 'tests/ocr/factor-ids.json'), 'utf-8')), same = (n) => n.normalize('NFKC').replace(/[○◯〇]/g, '〇');
+	check(sent.size === flat(o.detail).length && [...sent.keys()].every((id) => /^[a-z]+-[a-z0-9-]+$/.test(id)), '外へ出す ID が、全部の因子（' + sent.size + '種）にあり、重ならない');
+	check(Object.entries(given).every(([id, n]) => !sent.has(id) || same(sent.get(id)) === same(n)), '前に出した ID と因子の組が変わっていない', Object.entries(given).filter(([id, n]) => sent.has(id) && same(sent.get(id)) !== same(n)).slice(0, 5));
+	check([...sent].every(([id]) => id in given), '増えた因子の ID が tests/ocr/factor-ids.json に足してある', [...sent].filter(([id]) => !(id in given)).slice(0, 10));
 	check(names('set').every((n) => !/[+＋]$/.test(n) && !/の目覚め$/.test(n)), 'スキルセットの画面の順に、＋の付くスキルと目覚めが無い');
 	check(longerRows.size === 8 && longerRows.factor[0] !== '精神力' && longerRows.skill[0] === '精神力' && longerRows.both[0] !== '精神力' && longerRows.both[1] === '精神力', '「L\'Arc・精神力」の行をスキル「精神力」に数えない', longerRows);
 }

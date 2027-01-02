@@ -60,7 +60,7 @@
 		}
 
 		/* 読んだときと同じ設定かを見る印 */
-		const basis = (run) => JSON.stringify([run.scope, [...run.factors].sort(), [...run.genes].sort(), run.races, run.others, [...run.skillList].sort(), run.melop, run.eff]);
+		const basis = (run) => JSON.stringify([run.scope, [...run.factors].sort(), [...run.genes].sort(), run.races, run.others, [...run.skillList].sort(), run.eff]);
 		/** その人の結果が、今の画像と対象スキルで読んだものか */
 		function fresh(p, run) {
 			const last = g('lastOcrRun');

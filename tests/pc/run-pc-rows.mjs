@@ -320,10 +320,20 @@ await row('結12', '★の数をコピー・コピーする並びを選ぶ', asy
 	await R('.cpo-l input[data-k="select"]').click(); await wait(300);
 	const said = parseInt(await R('.cpo-l label:has(input[data-k="select"]) i').textContent(), 10);
 	const b = (await press('[data-col="select"] footer button')).split('\n').length;
+	/* AI用の説明は、同じ並びのコピーと行数が同じ。ツール連携用は見出しと5列。「?」は、押すと説明が出て、もう一度押すと消える */
+	const [file] = await Promise.all([p.waitForEvent('download'), R('[data-guide="select"]').click()]);
+	const guide = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
+	const guided = guide.rowCount === b && guide.rows.length === b && file.suggestedFilename() === 'umasheet-因子選択の画面の順.json';
+	await R('.cpo-l input[data-k="tool"]').click(); await wait(300);
+	const tool = (await press('[data-col="tool"] footer button')).split('\n').map((l) => l.split('\t'));
+	const tooled = tool.length > 600 && tool.every((r) => r.length === 5) && tool[0].join() === 'ID,因子,親A,祖A1,祖A2';
+	const told = [];
+	for (let i = 0; i < 2; i++) { await R('[data-k="?tool"]').click(); await wait(200); told.push(await R('.cpo-l .cpo-a').count()); }
+	await R('.cpo-l input[data-k="tool"]').click(); await wait(300);
 	await R('#pop .x').click(); await wait(600);
 	const n1 = await R('[data-copy]').count();
 	await p.evaluate(() => localStorage.removeItem('uma-exam-copy-orders'));
-	return same && a.split('\n').length > 30 && b === said && b > 500 && n1 === n0 + 1 || { same, said, b, n0, n1 };
+	return same && a.split('\n').length > 30 && b === said && b > 500 && n1 === n0 + 1 && guided && tooled && told.join() === '1,0' || { same, said, b, n0, n1, guided, tooled, told };
 });
 await row('試06', 'めろっぷ用・スコア計算機用のコピー', async () => {
 	await tableTab();

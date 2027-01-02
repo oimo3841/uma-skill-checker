@@ -111,6 +111,9 @@
 			setStitchShow: (k, v) => setting(() => g('setStitchShow')(k, v)),
 			marks: () => (g('targetScopeMode') === 'efficiency' ? g('effShoesEnabled') : g('attrIconsEnabled')),
 			setMarks: (v) => setting(() => g('setAttrIcons')(v)),
+			/** 結合画像に効率の合計の行を出すか。従来の画面の「めろっぷ！【LTC】専用拡張モード」と同じ保存値を使う */
+			total: () => g('melopModeEnabled'),
+			setTotal: (v) => setting(() => { const e = el('opt-melop'); if (e) e.checked = v; g('setMelopMode')(v); }),
 			/** 高度な解析オプション（今の画面のチェックをそのまま使う） */
 			option: (id) => !!(el(id) && el(id).checked),
 			setOption: function (id, v) {

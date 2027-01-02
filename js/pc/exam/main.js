@@ -352,9 +352,10 @@
 						ck(eff() ? h('span', {}, '蹄鉄（効率の区間）', [0, 1, 2, 3].map((t) => h('img', { class: 'xshoe', alt: '', src: model.tierIcon(t) }))) : '印', marks, (v) => model.setMarks(v), 'mark', eff() ? '効率の区間' : '★●◆◇✕'),
 						eff() ? null : ck('凡例', show.legend, (v) => model.setStitchShow('legend', v), 'leg', '印の見かた', !marks),
 						ck('対象外を薄くする', show.dim, (v) => model.setStitchShow('dim', v), 'dim'),
-						ck('シナリオ因子・遺伝子', show.scenario, (v) => model.setStitchShow('scenario', v), 'fac', '各列の該当状況', !any))];
+						ck('シナリオ因子・遺伝子', show.scenario, (v) => model.setStitchShow('scenario', v), 'fac', '各列の該当状況', !any),
+						eff() ? null : ck('効率の合計', model.total(), (v) => model.setTotal(v), 'total', '評価点の合計÷消費SPの合計', !show.banner))];
 			}
-			const settingsKey = () => JSON.stringify([model.stitchShow(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on), [0, 1, 2].map((r) => imp.hasImages(view * 3 + r))]);
+			const settingsKey = () => JSON.stringify([model.stitchShow(), model.total(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on), [0, 1, 2].map((r) => imp.hasImages(view * 3 + r))]);
 
 			function drawConf() {
 				const state = what === 'list' && (stitchOf(0) || stitchOf(1)) ? imp.stitchState() : 'none';
@@ -396,7 +397,7 @@
 				const list = [0, 1, 2].slice(0, persons).filter((r) => !people.length || imp.hasImages(s * 3 + r));
 				return {
 					what: 'list', names: [0, 1, 2].map((r) => labels[s * 3 + r]), show: list.length ? list : [0],
-					cols2: imp.cols() === 2, card: show.banner, cond: show.conditions && imp.cols() === 3 && !eff(), mark: model.marks(), eff: eff(),
+					cols2: imp.cols() === 2, card: show.banner, total: show.banner && model.total() && !eff(), cond: show.conditions && imp.cols() === 3 && !eff(), mark: model.marks(), eff: eff(),
 					leg: show.legend && model.marks() && !eff(), dim: show.dim,
 					fac: show.scenario && model.factors().some((f) => (f.key === 'scenario' || f.key === 'gene') && f.on)
 				};

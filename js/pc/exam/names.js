@@ -48,6 +48,8 @@
 		loadMelopSheet: function () { return loadMelopSheet; },
 		loadSkillDisplayOrder: function () { return loadSkillDisplayOrder; },
 		loadScoreNames: function () { return loadScoreNames; },
+		melopModeEnabled: function () { return melopModeEnabled; },
+		setMelopMode: function () { return setMelopMode; },
 		melopSheet: function () { return melopSheet; },
 		scoreNames: function () { return scoreNames; },
 		personMelop: function () { return personMelop; },

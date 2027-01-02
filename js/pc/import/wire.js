@@ -6,7 +6,7 @@
  *   o.names   人（または列）の見出し。list は [親, 祖1, 祖2]、select は選択肢の列の名前
  *   o.show    list・select で、見出しを出す番号の配列（入れる人・並べる列）
  *   o.cols2   2列の形（list）・o.two 2列の形（result）・o.count スキルの数（result）
- *   o.card 検出数カード・o.cond 集計条件・o.mark 印・o.eff 蹄鉄・o.leg 凡例・o.dim 対象外を薄くする・o.fac シナリオ因子・遺伝子の行
+ *   o.card 検出数カード・o.total 効率の合計・o.cond 集計条件・o.mark 印・o.eff 蹄鉄・o.leg 凡例・o.dim 対象外を薄くする・o.fac シナリオ因子・遺伝子の行
  * UmaPc.imp.wireHot(root, key) … root の中の図の、設定 key（'mark'・'card'・'cols' など）に当たる部分を光らせる
  */
 (function () {
@@ -48,6 +48,7 @@
 				t += g('card', card(x, y, c, '検出', 'var(--wire-card1-bg)', 'var(--wire-card1-line)', 'var(--wire-card1-ink)') + card(x + c + 4, y, c, 'sp70緑', 'var(--wire-card2-bg)', 'var(--wire-card2-line)', 'var(--wire-card2-ink)'));
 				y += 22;
 			}
+			if (o.total) { t += g('total', R(x, y, width, 10, 'var(--exam-eff-total-bg)', 'stroke="var(--exam-eff-total-border)"') + R(x + 4, y + 3, width * 0.5, 4, 'var(--exam-eff-total-text)')); y += 14; }
 			if (o.what === 'list' && o.fac) { t += g('fac', R(x, y, width * 0.7, 4, MARK.factor[1]) + R(x, y + 6.5, width * 0.5, 4, MARK.gene[1])); y += 14; }
 			return [t, y];
 		}
@@ -61,6 +62,7 @@
 			t += R(x, y + 20, width, 1, 'var(--wire-headline)');
 			y += 25;
 			if (o.fac) { t += g('fac', R(x, y, width * 0.7, 4, MARK.factor[1]) + R(x, y + 6.5, width * 0.5, 4, MARK.gene[1])); y += 14; }
+			if (o.total) { t += g('total', R(x, y, width, 10, 'var(--exam-eff-total-bg)', 'stroke="var(--exam-eff-total-border)"') + R(x + 4, y + 3, width * 0.5, 4, 'var(--exam-eff-total-text)')); y += 14; }
 			return [t, y];
 		}
 		const legend = (x, y, width) => g('leg', ['sp70', 'green', 'factor', 'gene'].map((m, i) => T(x + 4 + i * 10, y + 8, MARK[m][0], 9, MARK[m][1], 'text-anchor="middle"')).join('') + R(x + 42, y + 3, width - 46, 4, BAR));
