@@ -22,7 +22,7 @@
 		async function run(pressed, prev) {
 			if (ranked) { runRanked(pressed ? prev || [] : null); return; }
 			const tok = ++ui.tok, live = () => tok === ui.tok && isOpen();
-			ui.busy = true; ui.r = null; ui.applied = excluded(); O.setHeld(null);
+			ui.busy = true; ui.r = null; ui.applied = excluded(); O.setHeld(null); key = V.rankKey(T);
 			draw();
 			try { await T.core.loadSkillEffectLevels(); } catch (e) { /* 読めなくても計算は止めない */ }
 			let pins = opt().skillPins, none = [], r, prob = null;
@@ -232,6 +232,6 @@
 				T.draw();
 			}
 		});
-		return { A: A, draw: draw, run: run, cardPop: cardPop, watch() { if (!ranked) return; if (!isOpen()) stop(); else if (key && key !== V.rankKey(T)) run(); }, input: { 'o-kinds'(el) { if (O.setKinds(+el.value, guardPatch)) typeChanged('[data-c="o-kinds"]'); else el.value = String(O.typeState().kinds); }, osq(el, box) { ui.q = el.value; box.querySelector('#us-osl').innerHTML = slotRows(); }, ofq(el, box) { box.querySelector('#us-ofl').innerHTML = findRows(el.value.trim()); } } };
+		return { A: A, draw: draw, run: run, cardPop: cardPop, watch() { if (!isOpen()) { if (ranked) stop(); else key = ''; } else if (key && key !== V.rankKey(T)) run(); }, input: { 'o-kinds'(el) { if (O.setKinds(+el.value, guardPatch)) typeChanged('[data-c="o-kinds"]'); else el.value = String(O.typeState().kinds); }, osq(el, box) { ui.q = el.value; box.querySelector('#us-osl').innerHTML = slotRows(); }, ofq(el, box) { box.querySelector('#us-ofl').innerHTML = findRows(el.value.trim()); } } };
 	};
 })();

@@ -212,6 +212,24 @@ try {
 	await click('[data-a="o-find"]'); check(await S('#us-ofl .u-listitem').count() > 10, 'オススメサポ：ピン止めするスキルを探す一覧'); await page.keyboard.press('Escape');
 	await click('[data-a="o-card"]'); await shot('pop-outside-card'); await page.keyboard.press('Escape');
 	await cycle('オススメサポの追加', () => click('[data-a="oadd"]'), (b, a) => b.plan > a.plan);
+	// T630: 欄を開いたまま本育成を変えたら、提案も計算し直す（本育成で取るスキルが残らない）
+	{
+		const rows = () => page.evaluate(() => [...UmaPc.shell.root.querySelectorAll('#us-pan .or[data-skill]')].map((e) => e.dataset.skill).sort().join());
+		const fresh = () => page.evaluate(async () => (await UmaSkillDeckCore.outside.solve({ addedSkillIds: UmaPc.bridge.sets.getCurrent().set.skillIds || [] })).skills.map((x) => x.skillId).sort().join());
+		const keep = await page.evaluate(() => UmaPc.bridge.roster.getRoster().cardIds);
+		await page.evaluate(() => { const c = UmaSkillDeckCore, seen = new Set(), pick = []; for (const x of c.getTrainingSources().supportCard.entries.slice().reverse()) { if (x.rarity !== 'SSR' || x.isGroup || seen.has(x.charaName)) continue; seen.add(x.charaName); pick.push(x.id); if (pick.length === 6) break; } UmaPc.bridge.roster.ops.changeCards(pick); UmaPc.shell.refreshAll('show'); });
+		await rest(500); await click('[data-a="out"]'); await idle(); await rest(1500);
+		const before = await rows();
+		check(before === await fresh(), 'オススメサポ：開いた直後の一覧が、計算し直した結果と同じ');
+		await click('[data-a="xc"][data-k="card"][data-v="0"]'); await rest(600); await idle(); await rest(1500);
+		const want = await fresh(), got = await rows();
+		check(want !== before && got === want, 'オススメサポ：欄を開いたまま本育成のサポカを外すと、一覧も計算し直す', [before === got, want === before]);
+		await undo(); await rest(600); await idle(); await rest(1500);
+		check(await rows() === before, 'オススメサポ：元に戻すと、一覧も元に戻る');
+		await click('[data-a="close"]');
+		await page.evaluate((k) => { UmaPc.bridge.roster.ops.changeCards(k || []); UmaPc.shell.refreshAll('show'); }, keep);
+		await rest(500);
+	}
 	await click('[data-a="sty"]'); await rest(500); await click('[data-a="sadd"]');
 
 	/* ---- 親 ---- */
