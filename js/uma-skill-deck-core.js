@@ -3450,7 +3450,7 @@
 				+ '<span class="usd-out-card-side"></span></div>';
 		}
 		return '<div class="usd-out-card usd-roster-tile' + (o.selected ? ' usd-out-card--pinned' : '') + '" data-usd-el="' + o.tileEl + '" data-index="' + i + '" data-no="' + (i + 1) + '"'
-			+ (o.cardIdAttr ? ' data-card-id="' + esc(cardId) + '"' : '')
+			+ (o.cardIdAttr ? ' data-card-id="' + esc(cardId) + '"' : '') + ' data-usd-cardtip="' + esc(cardId) + '"'
 			+ (slotOrder !== null && slotOrder !== undefined ? ' data-type-order="' + slotOrder + '"' : '') + (slotCard && slotCard.rarity ? ' data-rarity="' + esc(slotCard.rarity) + '"' : '') + '>'
 			+ '<span class="usd-out-card-lead">' + (slotKnown ? cardIconBoxHtml(slotOrder) : '') + '</span>'
 			+ main('<span class="usd-out-card-names">' + (nick ? '<span class="usd-out-card-nick" data-usd-el="' + o.nickEl + '">' + esc(nick) + '</span>' : '') + '<span class="usd-out-card-name" data-usd-el="' + o.nameEl + '">' + esc(shortLabel) + '</span></span>')
@@ -17915,6 +17915,19 @@
 			+ targets.map(t => '・' + t.label + '（★' + t.filledCount + '件）').join('\n')
 			+ '\n\nよろしいですか？';
 	}
+
+	/* サポカに当てたときの小窓（js/hover-tip.js）：カードの名前と、今の絞り込みで数えるスキル。当てたときに作る */
+	function cardTipContent(el) {
+		const cardId = el.getAttribute('data-usd-cardtip') || el.getAttribute('data-card-id') || el.getAttribute('data-entry-id');
+		const card = cardId && findCard(cardId);
+		if (!card) return null;
+		const wanted = filterPredicateOf(rosterOutsideSink ? rosterOutsideSink.getRoster() : {});
+		const items = computeRosterSkills({ cardIds: [cardId] }, { autoChoose: true, isWanted: wanted || undefined }).items.filter(x => !wanted || wanted(x.skillId));
+		const rows = items.map(x => '<div class="sd-r"><span class="nm">' + esc(x.name) + '</span></div>').join('');
+		return { title: formatEntryLabel(card), html: '<div class="sd-n"><span>数える</span><b>' + items.length + '</b>種</div><div class="sd-l">' + rows + '</div>' };
+	}
+	const addCardTip = () => { if (global.UmaHoverTip) global.UmaHoverTip.card('.usd-out-card[data-card-id],.usd-roster-tile[data-usd-cardtip],.usd-sc-row[data-card-id],.usd-name-hit--card[data-entry-id]', cardTipContent); };
+	if (global.document && global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', addCardTip); else if (global.document) addCardTip();
 
 	/* ============================================================
 	 * 公開API
