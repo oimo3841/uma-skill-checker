@@ -22,7 +22,7 @@
 		M.backup().then((b) => {
 			if (!b || !document.getElementById('pick')) return;
 			const s = M.summary(b);
-			document.getElementById('pick').insertAdjacentHTML('afterend', btn('back', '引き継ぐ前の状態に戻す（親' + s.parents + '人・セット' + s.sets + '件）'));
+			document.getElementById('pick').insertAdjacentHTML('afterend', btn('back', (b.moved ? '引き継いだ分' : '引き継ぐ前の状態') + 'に戻す（親' + s.parents + '人・セット' + s.sets + '件）'));
 			on('back', async () => { try { await M.undo(); done(M.summary(await M.collect()), '元に戻しました', true); } catch (e) { fail(); } });
 		}).catch(() => { /* 控えが読めない端末では出さない */ });
 	}

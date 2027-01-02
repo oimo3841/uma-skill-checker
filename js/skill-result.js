@@ -1321,8 +1321,8 @@
 			const keep = { files: st.files, video: st.video, built: st.built };
 			st.files = []; st.video = null; setPng(null); st.built = null; clearStage(); changed();
 			if (st.host.undo && keep.files.length) st.host.undo({
-				apply: () => { Object.assign(st, keep); changed(); if (st.built) recompose(); return true; },
-				probe: () => String(st.files === keep.files), baseline: 'false', doneLabel: '本育成結果の画像をリセットしました', undoneLabel: '本育成結果の画像を元に戻しました'
+				apply: () => { setPng(null); Object.assign(st, keep); changed(); if (st.built) recompose(); return true; },
+				probe: () => String(st.files === keep.files), baseline: 'true', doneLabel: '本育成結果の画像をリセットしました', undoneLabel: '本育成結果の画像を元に戻しました'
 			});
 			return;
 		}

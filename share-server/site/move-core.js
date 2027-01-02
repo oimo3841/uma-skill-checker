@@ -227,11 +227,11 @@
 		}
 		await set('writing', { from: before, to });
 		try { await put(to); } catch (e) { await put(before); await del('writing'); throw e; }
-		if (swap) { await set('before', before); await del('applied'); } else await set('applied', made(to));
+		if (swap) { await set('before', Object.assign({}, before, { moved: !d.moved })); await del('applied'); } else await set('applied', made(to));
 		await del('writing');
 		try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 使えない環境では何もしない */ }
 	}
-	/** 控え（入れ替える前の中身）。利用者が作ったデータが無ければ null */
+	/** 控え（入れ替える前の中身）。利用者が作ったデータが無ければ null。moved … 「元に戻す」で入れ替わった、引き継いだ後の中身か */
 	async function backup() { const b = await get('before'); return b && summary(b).own ? b : null; }
 	/** 控えに戻す。戻す前の中身を新しい控えにするので、もう一度押せば行き来できる（後から足した分が消えない） */
 	async function undo() { const b = await get('before'); if (!b) return false; await apply(b, true); return true; }

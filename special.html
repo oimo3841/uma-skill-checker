@@ -1862,6 +1862,7 @@
 				toast: (text, kind) => showToast(text, kind),
 				onChange: () => renderPersonSetTabs(),
 				storageKey: 'uma-special-skillres-form',
+				undo: (entry) => pushPageUndo(entry),
 				// 動画の入口（親A と同じ文・アイコン・取り込みを出すかの判断）
 				video: { text: videoText, svg: VIDEO_SVG, svgWindow: VIDEO_SVG_WINDOW, svgSpin: VIDEO_SVG_SPIN, svgTri: videoSvgTri, captureOffered: () => captureOffered() },
 				log: (line) => devGeometry.push(line)

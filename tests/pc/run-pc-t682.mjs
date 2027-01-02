@@ -1,7 +1,9 @@
-// PC の取り込みの画面で、別の親の結合画像が残らないことの検査（T682）。UmaExam と UmaStar、親Aと親B の両方で見る。使い方: node tests/pc/run-pc-t682.mjs [--tool=exam|star] [--part=list|select]
+// PC の取り込みの画面で、別の親の結合画像が残らないことの検査（T682）。UmaExam と UmaStar、親Aと親B の両方で見る。使い方: node tests/pc/run-pc-t682.mjs [--tool=exam|star] [--part=list|select|result|move]
 //  1 … リセット → 別の親を読む → 「元に戻す」で、画像・結合画像・★の表が控えの親に入れ替わる（もう片方の組は動かない）
 //  2 … 「画像結合」を外したまま別の親を読むと、前の親の結合画像が残らない
 //  4 … 「因子選択を元に戻す」は因子選択だけを戻し、ほかの「元に戻す」（UmaStar の編成など）に触らない
+//  5 … 「本育成結果をリセット」も元に戻せる
+//  6 … 引き継ぎのページのボタンの文が、控えの中身（引き継ぐ前・引き継いだ分）と合う
 // 画像は親ごとに色の違う作り物で、読み取りは作り物の答えを返す（実物の画像は要らない）。test:visual と同じロックを取る。
 import { chromium } from 'playwright';
 import { startServer } from '../visual/lib/serve.mjs';
@@ -248,12 +250,106 @@ async function select(tool, star) {
 	await x.ctx.close();
 }
 
+/** 本育成結果：リセット → 元に戻す（あとから別の画像を入れても、リセットの前の画像に入れ替わる） */
+async function result(tool, star) {
+	const x = await open(star), { page, R } = x;
+	await R('.xkind button:text-is("本育成結果")').click();
+	await page.waitForTimeout(300);
+	const add = async (color) => {
+		await page.evaluate(async (color) => {
+			const c = document.createElement('canvas');
+			c.width = 400; c.height = 860;
+			const g = c.getContext('2d');
+			g.fillStyle = window.__colors[color]; g.fillRect(0, 0, 400, 860);
+			const b = await new Promise((res) => c.toBlob(res, 'image/png')), d = new DataTransfer();
+			d.items.add(new File([b], color + '.png', { type: 'image/png' }));
+			const root = UmaPc.shell.root, i = root.querySelector('[data-sr-input]') || document.querySelector('[data-sr-input]');
+			i.files = d.files;
+			i.dispatchEvent(new Event('change', { bubbles: true }));
+		}, color);
+		await page.waitForTimeout(400);
+	};
+	const build = async () => { await page.evaluate(() => { const b = UmaPc.shell.root.querySelector('[data-sr-act="build"]') || document.querySelector('[data-sr-act="build"]'); b.click(); }); await page.waitForTimeout(900); };
+	const now = () => page.evaluate(async () => {
+		const box = UmaPc.shell.root.querySelector('.sr-result') || document.querySelector('.sr-result'), img = box && box.querySelector('img');
+		return [UmaSkillResult.files().map((f) => f.name.split('.')[0]).join('＋'), await window.__seen(img)];
+	});
+	const btn = async (q) => { const t = (await R(q).textContent()).trim(); await R(q).click(); await page.waitForTimeout(900); return t; };
+	const roster = () => page.evaluate(() => JSON.stringify(UmaPc.bridge.roster.getRoster()));
+	await add('red'); await build();
+	check(eq(await now(), ['red', 'red']), tool + '：本育成結果の画像ができる', await now());
+	const name = await btn('[data-reset]');
+	check(name === '本育成結果をリセット' && eq(await now(), ['', null]), tool + '：本育成結果をリセット', [name, await now()]);
+	const back = (await R('[data-undo]').textContent()).trim(), can = await R('[data-undo]').isEnabled();
+	check(back === '本育成結果を元に戻す' && can, tool + '：リセットのあと「本育成結果を元に戻す」が押せる', [back, can]);
+	if (can) await btn('[data-undo]');
+	check(eq(await now(), ['red', 'red']), tool + '：本育成結果を元に戻すと、画像と1枚にまとめた画像が戻る', await now());
+	if (await UNTIL(page)) {
+		await btn('[data-reset]'); await add('blue'); await build();
+		let was = null;
+		if (star) { await page.evaluate(() => UmaPc.bridge.roster.ops.setFilter('style', 'oikomi', { undo: true })); await page.waitForTimeout(300); was = await roster(); }
+		await btn('[data-undo]');
+		check(eq(await now(), ['red', 'red']), tool + '：別の画像を入れてから戻しても、前の画像だけになる', await now());
+		if (star) check(await roster() === was, tool + '：「本育成結果を元に戻す」で、編成は変わらない');
+	}
+	/* まとめる前の画像に戻したとき、あとから作った画像が残らない */
+	if (await UNTIL(page)) {
+		await btn('[data-reset]'); await add('green'); await btn('[data-reset]'); await add('blue'); await build(); await btn('[data-undo]');
+		check(eq(await now(), ['green', null]), tool + '：まとめる前の画像に戻すと、別の画像でまとめた物は残らない', await now());
+	}
+	check(x.errors.length === 0, tool + '：本育成結果でエラー0', x.errors);
+	await x.ctx.close();
+}
+const UNTIL = (page) => page.evaluate(() => UmaSkillResult.files().length > 0);   // 戻せていないと、次のリセットは押せない
+
+/** 新しいサイトの引き継ぎのページ：控えが引き継いだ後の物なら、ボタンの文が変わる */
+async function move() {
+	const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } }), page = await ctx.newPage(), errors = [];
+	page.on('pageerror', (e) => errors.push(String(e)));
+	await page.route('**/share-server/site/move-config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.UMA_OLD = { origin: "http://localhost:1", url: "http://localhost:1/hikitsugi.html", guide: false };' }));
+	await page.route('**/share-server/site/site/usage.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+	await page.route('**/share-server/site/js/theme.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+	const go = async () => { await page.goto(server.base + '/share-server/site/move.html'); await page.waitForTimeout(500); };
+	const label = () => page.evaluate(() => { const b = document.getElementById('back'); return b && b.textContent; });
+	const BEFORE = '引き継ぐ前の状態に戻す（親2人・セット0件）', AFTER = '引き継いだ分に戻す（親3人・セット0件）';
+	const parents = () => page.evaluate(async () => (await UmaMove.collect()).deck.parents.length);
+	await go();
+	await page.evaluate(async () => {
+		window.__data = (n) => ({ format: 'uma-move', v: 1, local: {}, deck: { parents: Array.from({ length: n }, (_, i) => ({ id: 'p' + (i + 1), date: '2027-01-02' })), meta: [] } });
+		await UmaMove.apply(window.__data(2));   // 新サイトに、はじめからある2人
+		await UmaMove.apply(window.__data(3));   // 旧サイトの3人を引き継ぐ
+	});
+	await go();
+	check(await label() === BEFORE, '引き継ぎのページ：引き継いだあとは「引き継ぐ前の状態に戻す」', await label());
+	await page.click('#back'); await page.waitForTimeout(600);
+	check(await parents() === 2, '引き継ぎのページ：押すと、引き継ぐ前の2人に戻る', await parents());
+	await go();
+	check(await label() === AFTER, '引き継ぎのページ：戻したあとに開き直すと「引き継いだ分に戻す」', await label());
+	await page.click('#back'); await page.waitForTimeout(600);
+	check(await parents() === 3, '引き継ぎのページ：押すと、引き継いだ3人に戻る', await parents());
+	await go();
+	check(await label() === BEFORE, '引き継ぎのページ：もう一度開き直すと「引き継ぐ前の状態に戻す」', await label());
+	/* 結果の画面の「元に戻す」で戻しても、同じ */
+	await page.click('#back'); await page.waitForTimeout(600); await page.click('#undo'); await page.waitForTimeout(600); await go();
+	check(await label() === BEFORE, '引き継ぎのページ：「元に戻す」を続けて押しても、文は中身と合う', [await label(), await parents()]);
+	/* 引き継ぐ前に戻してから、もう一度引き継ぐ */
+	await page.click('#back'); await page.waitForTimeout(600);
+	await page.evaluate(async () => { await UmaMove.apply({ format: 'uma-move', v: 1, local: {}, deck: { parents: [1, 2, 3, 4].map((i) => ({ id: 'p' + i, date: '2027-01-02' })), meta: [] } }); });
+	await go();
+	check(await label() === BEFORE, '引き継ぎのページ：引き継ぎ直したら「引き継ぐ前の状態に戻す」', await label());
+	check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '引き継ぎのページ：幅390pxで横にはみ出さない');
+	check(errors.length === 0, '引き継ぎのページ：エラー0', errors);
+	await ctx.close();
+}
+
 try {
+	if (!only && (!part || part === 'move')) await move();
 	for (const star of [false, true]) {
 		const tool = star ? 'UmaStar' : 'UmaExam';
 		if (only && only !== (star ? 'star' : 'exam')) continue;
 		if (!part || part === 'list') await lists(tool, star);
 		if (!part || part === 'select') await select(tool, star);
+		if (!part || part === 'result') await result(tool, star);
 	}
 } catch (e) {
 	ng++;
