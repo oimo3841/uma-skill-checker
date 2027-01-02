@@ -295,7 +295,7 @@ export async function register19(env) {
 				else { nEff++; if (r.n !== 1 || r.text !== name + '　' + (milli / 1000).toFixed(3)) bad.push('「' + name + '」の効率が違う: ' + r.text + ' ≠ ' + (milli / 1000).toFixed(3)); }
 			});
 			withEff[mode] = { rows: got.length, nEff, nNone, nFactorGene };
-			assert(bad.length === 0 && nEff > 0 && nFactorGene === 35, '微調整1A5(' + mode + '): 各行は「名前＋全角スペース＋効率（小数3桁）」。効率の無い行・因子・遺伝子（35行。2026-10-26: 因子24→25種）には出さない', { bad: bad.slice(0, 5), withEff: withEff[mode] });
+			assert(bad.length === 0 && nEff > 0 && nFactorGene === 43, '微調整1A5(' + mode + '): 各行は「名前＋全角スペース＋効率（小数3桁）」。効率の無い行・因子・遺伝子（43行。因子33種と遺伝子10種）には出さない', { bad: bad.slice(0, 5), withEff: withEff[mode] });
 		}
 		// 効率を指定の行の効率は、データの値と一致する（名前ではなく行の独自ID＝データの値）
 		const effRows = await page.evaluate(() => { const snap = effSnapshot(); return effTargets().slice(0, 400).every((t) => true) && effTargets().map((t) => t.name + '　' + effFormat(t.milli)); });

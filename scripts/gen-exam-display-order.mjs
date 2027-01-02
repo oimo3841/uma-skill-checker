@@ -34,13 +34,16 @@ const idOfName = (list, n, what) => {
 	return e.id;
 };
 
-const sf = readJson('data/scenario-inheritance-factors.json').entries;
+// L'Arc の個別の因子は、並びのファイルに無い。after の因子のすぐ後ろに、書いてある順で並べる
+const after = readJson('data/race-factors.json').entries.filter((e) => e.kind === 'scenario');
+const sf = readJson('data/scenario-inheritance-factors.json').entries.concat(after);
 const ap = readJson('data/aptitude-genes.json').entries;
 const items = pairs('EXAM_SKILL_LIST').concat(pairs('EXPANDED_EXTRA_SKILL_LIST'),
 	names('SCENARIO_INHERITANCE_FACTORS').map((n) => ({ id: idOfName(sf, n, 'シナリオ因子'), name: n })),
 	names('APTITUDE_GENES').map((n) => ({ id: idOfName(ap, n, '遺伝子'), name: n })));
 const order = readJson('data/skill-display-order.json');
 const pos = new Map(order.entries.map((e, i) => [e.id, i]));
+after.forEach((e, i) => pos.set(e.id, pos.get(e.after) + (i + 1) / (after.length + 1)));
 const missing = items.filter((x) => !pos.has(x.id));
 if (missing.length) throw new Error('並びのファイルに無い id: ' + missing.map((x) => x.id + '（' + x.name + '）').join(' / '));
 items.sort((a, b) => pos.get(a.id) - pos.get(b.id));

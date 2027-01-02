@@ -53,6 +53,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startServer } from '../visual/lib/serve.mjs';
 
@@ -68,7 +69,9 @@ const extendedSkills = (JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'ex
 /** シナリオ因子の正本。exam.html が持つのはこの写し（file:// でも動かすため） */
 const scenarioFile = path.join(ROOT, 'data', 'scenario-inheritance-factors.json');
 const scenarioMaster = JSON.parse(await fs.readFile(scenarioFile, 'utf-8'));
-const scenarioMasterEntries = scenarioMaster.entries || [];
+const raceMasterEntries = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'race-factors.json'), 'utf-8')).entries || [];
+// L'Arc の個別の因子（data/race-factors.json の kind: 'scenario'）は、after の因子のすぐ後ろに並ぶ
+const scenarioMasterEntries = (scenarioMaster.entries || []).flatMap((e) => [e].concat(raceMasterEntries.filter((r) => r.kind === 'scenario' && r.after === e.id)));
 const scenarioMasterNames = scenarioMasterEntries.map((f) => f.name);
 const scenarioMasterIds = (scenarioMaster.entries || []).map((f) => f.id);
 
@@ -76,8 +79,7 @@ const scenarioMasterIds = (scenarioMaster.entries || []).map((f) => f.id);
 const geneFile = path.join(ROOT, 'data', 'aptitude-genes.json');
 const geneMaster = JSON.parse(await fs.readFile(geneFile, 'utf-8'));
 const geneMasterNames = (geneMaster.entries || []).map((g) => g.name);
-// レース因子（T407）。exam.html の RACE_FACTORS が写しを持つ。持つのは名前だけ
-const raceMasterEntries = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'race-factors.json'), 'utf-8')).entries || [];
+// レース因子（T407）。exam.html の RACE_FACTORS が写しを持つ
 // kind: 'other' は「その他因子」。exam.html は2つの並び（RACE_FACTORS・OTHER_FACTORS）を持つ
 const raceMasterNames = raceMasterEntries.filter((r) => !r.kind).concat(raceMasterEntries.filter((r) => r.kind === 'other')).map((r) => r.name);
 
@@ -393,6 +395,14 @@ const displayOrderExam = await page.evaluate(() => ({
 	listNames: EXAM_SKILL_LIST.map((s) => s.name),
 	factors: SCENARIO_INHERITANCE_FACTORS.slice(), genes: APTITUDE_GENES.slice(),
 }));
+// 「L'Arc・精神力」の行をスキル「精神力」に数えない（js/ocr-page-shared.js の splitLongerFactorRows）。「精神力」だけの行は数える
+const longerRows = await page.evaluate(() => {
+	const line = (text, n) => ({ text: text, conf: 95, stars: n, rowKey: '0:' + n });
+	const index = [{ raw: '精神力', norm: normalizeText('精神力') }];
+	const split = (list) => splitLongerFactorRows(list, index, LARC_ITEM_FACTORS).map((l) => l.text);
+	return { factor: split([line("L'Arc・精神力", 1)]), skill: split([line('精神力', 2)]), both: split([line("L'Arc・精神力", 1), line('精神力', 2)]), size: LARC_ITEM_FACTORS.length };
+});
+
 await browser.close();
 await server.close();
 
@@ -540,6 +550,7 @@ console.log('■ exam の①の一覧の表示の並び（EXAM_REGISTRY_DISPLAY_
 {
 	const orderDoc = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'skill-display-order.json'), 'utf-8'));
 	const pos = new Map((orderDoc.entries || []).map((e, i) => [String(e.id), i]));
+	raceMasterEntries.filter((r) => r.kind === 'scenario').forEach((r, i) => pos.set(r.id, pos.get(r.after) + (i + 1) / 100));
 	const idByName = new Map();
 	displayOrderExam.skills.forEach((s) => idByName.set(s.name, String(s.id)));
 	scenarioMasterEntries.forEach((f) => { if (displayOrderExam.factors.includes(f.name)) idByName.set(f.name, String(f.id)); });
@@ -560,6 +571,31 @@ console.log('■ exam の①の一覧の表示の並び（EXAM_REGISTRY_DISPLAY_
 	for (let i = 0; i < Math.max(shownNames.length, displayOrderExam.listNames.length); i++) if (shownNames[i] !== displayOrderExam.listNames[i]) listDiff.push({ index: i, EXAM_SKILL_LIST: displayOrderExam.listNames[i], 一覧: shownNames[i] });
 	check(listDiff.length === 0, `EXAM_SKILL_LIST（${displayOrderExam.listNames.length}件）の並びが、一覧の表示の並びと一致`, listDiff.slice(0, 10));
 	console.log('    並びのファイル: ' + orderDoc.dataVersion);
+}
+console.log('');
+
+/* UmaExam の「コピーする並び」（js/pc/exam/orders.js の buildOrders）。行の数・先頭と末尾・ID */
+console.log('■ UmaExam のコピーする並びと、L\'Arc の個別の因子');
+{
+	const read = async (f) => JSON.parse(await fs.readFile(path.join(ROOT, 'data', f), 'utf-8'));
+	const shared = await fs.readFile(path.join(ROOT, 'js/ocr-page-shared.js'), 'utf-8');
+	const keys = (n) => vm.runInNewContext('(' + new RegExp('const ' + n + ' = (\\{[^}]+\\})').exec(shared)[1] + ')');
+	const win = { UmaPc: {} };
+	vm.runInNewContext(await fs.readFile(path.join(ROOT, 'js/pc/exam/orders.js'), 'utf-8'), { window: win });
+	const o = win.UmaPc.exam.buildOrders({ sheet: await read('melop-sheet-rows.json'), order: await read('skill-display-order.json'), skillset: await read('deck-alpha/skillset-order.json'),
+		race: await read('race-factors.json'), excluded: await read('search-excluded-skills.json'), blue: keys('DECK_ALPHA_BLUE_KEY'), red: keys('DECK_ALPHA_RED_KEY') });
+	const flat = (secs) => secs.flatMap((s) => s.rows), names = (k) => flat(o[k]).map((r) => r.name), skills = o.groups['スキル'].length;
+	const other = (k) => o[k].filter((s) => s.title !== 'スキル').map((s) => s.title + s.rows.length).join('・');
+	check(other('select') === '遺伝子10・シナリオ因子35・レース因子37・目覚め11', '因子選択の画面の順の区分と数', other('select'));
+	check(other('detail') === '青因子5・赤因子10・緑因子1・レース因子37・シナリオ因子35・遺伝子10・目覚め11・その他因子40', 'ウマ娘詳細の画面の順の区分と数', other('detail'));
+	check(names('select')[0] === '芝の遺伝子' && names('select').at(-1) === '冬の目覚め' && names('detail')[0] === 'スピード' && names('detail').at(-1) === 'ジャックポット' && names('set')[0] === '右回り〇',
+		'並びの先頭と末尾', ['select', 'detail', 'set'].map((k) => [names(k)[0], names(k).at(-1)]));
+	const all = flat(Object.entries(o.groups).map(([title, rows]) => ({ title, rows }))), sorted = (l) => l.slice().sort().join();
+	check(sorted(all.map((r) => r.name)) === sorted(names('detail')), 'カスタム順のグループを全部足すと、ウマ娘詳細の因子と同じ顔ぶれ（' + all.length + '行・うちスキル ' + skills + '）');
+	const dup = (l) => l.filter((x, i) => l.indexOf(x) !== i);
+	check(['select', 'detail', 'set'].every((k) => !dup(names(k)).length) && !dup(all.map((r) => r.id).filter(Boolean)).length, '同じ並びの中に、同じ名前も同じ ID も2つ無い', dup(all.map((r) => r.id).filter(Boolean)));
+	check(names('set').every((n) => !/[+＋]$/.test(n) && !/の目覚め$/.test(n)), 'スキルセットの画面の順に、＋の付くスキルと目覚めが無い');
+	check(longerRows.size === 8 && longerRows.factor[0] !== '精神力' && longerRows.skill[0] === '精神力' && longerRows.both[0] !== '精神力' && longerRows.both[1] === '精神力', '「L\'Arc・精神力」の行をスキル「精神力」に数えない', longerRows);
 }
 console.log('');
 

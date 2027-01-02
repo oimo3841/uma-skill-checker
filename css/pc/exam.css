@@ -166,7 +166,8 @@
 .xdeck{display:flex;align-items:center;justify-content:center;width:100%;height:38px;font-weight:800;border:2px solid var(--color-ink);background:var(--color-surface)}
 .xdeck.p{background:var(--color-selected);border-color:var(--color-selected);color:var(--color-selected-ink)}
 .xdeck:disabled{background:var(--color-sunken);border-color:var(--color-line);color:var(--color-subink)}
-.xex{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:4px}
+.xcopy{display:flex;flex-direction:column;gap:5px;margin-bottom:4px}
+.xops .xcopy .u-btn{min-height:30px;white-space:nowrap}
 .xcm{display:flex;flex-wrap:wrap;gap:3px;align-items:center;font-size:11px;font-weight:700}
 .xcm>span{width:100%}
 .xnote{margin:0;font-size:11px;color:var(--color-subink)}
@@ -178,7 +179,6 @@
 .xcols{display:flex;flex-wrap:wrap;gap:3px}
 .xops .xcols .u-btn{flex:1;white-space:nowrap;font-size:11px}
 .xops .xcols .u-btn[aria-pressed=true]{background:var(--color-selected);color:var(--color-selected-ink);border-color:var(--color-selected)}
-.xext{flex-wrap:wrap;gap:4px 8px}
 .xft{display:flex;flex-direction:column;gap:4px}
 .xadv summary{cursor:pointer;font-size:11px;color:var(--color-subink)}
 @media(max-height:700px){

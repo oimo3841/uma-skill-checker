@@ -164,10 +164,10 @@
 	<script src="js/announce.js?v=2027-01-02m"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
 	<script src="js/hover-tip.js?v=2027-01-02m"></script>
-	<script src="js/update-log.js?v=2027-01-02m"></script>
+	<script src="js/update-log.js?v=2027-01-02n"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2027-01-02m"></script>
+	<script src="js/ocr-page-shared.js?v=2027-01-02n"></script>
 	<style>
 		/* このツールの色（青）。**見出し・バッジ・淡い地・枠などの装飾にだけ使う。**
 		   押せる部品（ボタン・チェック・選択中のタブ）は色を持たず、3ツール共通の黒
@@ -1783,7 +1783,7 @@
 						<input type="checkbox" id="scenario-factors-all" onchange="setScenarioFactorsAll(this.checked)" />
 						<span>シナリオ因子</span>
 					</label>
-					<span id="scenario-factors-badge" class="uma-badge"><span id="scenario-factors-count">25種</span></span>
+					<span id="scenario-factors-badge" class="uma-badge"><span id="scenario-factors-count">33種</span></span>
 					<button type="button" class="uma-help-btn" aria-expanded="false" id="factor-list-btn"
 						onclick="openFactorList()" aria-label="シナリオ因子の一覧を見る" title="シナリオ因子の一覧を見る">?</button>
 				</div>
@@ -1815,7 +1815,7 @@
 						<input type="checkbox" id="other-factors-all" onchange="setOtherFactorsOn(this.checked)" />
 						<span>その他因子</span>
 					</label>
-					<span id="other-factors-badge" class="uma-badge"><span id="other-factors-count">40種</span></span>
+					<span id="other-factors-badge" class="uma-badge"><span id="other-factors-count">45種</span></span>
 					<button type="button" class="uma-help-btn" aria-expanded="false" id="other-list-btn"
 						onclick="openRaceFactorList('other')" aria-label="その他因子の一覧を見る" title="その他因子の一覧を見る">?</button>
 				</div>
@@ -2597,6 +2597,14 @@
 			'グランドライブシナリオ',
 			'グランドマスターズシナリオ',
 			"L'Arcシナリオ",
+			"L'Arc・海外洋芝適性",
+			"L'Arc・ロンシャン適性",
+			"L'Arc・生活リズム",
+			"L'Arc・栄養管理",
+			"L'Arc・フランス語力",
+			"L'Arc・海外遠征",
+			"L'Arc・強心臓",
+			"L'Arc・精神力",
 			'U.A.F.シナリオ・スフィア',
 			'U.A.F.シナリオ・ファイト',
 			'U.A.F.シナリオ・フリー',
@@ -2617,6 +2625,8 @@
 			'トレセン軒シナリオ',
 			'駿大祭シナリオ'
 		];
+		// L'Arc の個別の因子（8種）
+		const LARC_ITEM_FACTORS = SCENARIO_INHERITANCE_FACTORS.filter(n => n.indexOf("L'Arc・") === 0);
 
 		/* ------------------------------------------------------------
 		 * 名前 ⇄ ID の引き直し
@@ -2652,13 +2662,14 @@
 			'登竜門', '影を追って', '精神力', '弾ける足取り', '急降下', '華麗な足取り',
 			'余勢を駆って', 'サンタアニタパークレース場〇', 'デルマーレース場〇', '実直な走り', 'ポイントマン', '勝負勘',
 			'狼煙を上げて', '芝直線〇', '芝コーナー〇', '閃脚気鋭・序', 'URAシナリオ', 'アオハル杯シナリオ',
-			'クライマックスシナリオ', 'グランドライブシナリオ', 'グランドマスターズシナリオ', "L'Arcシナリオ", 'U.A.F.シナリオ・スフィア', 'U.A.F.シナリオ・ファイト',
-			'U.A.F.シナリオ・フリー', '豊食祭シナリオ・にんじん', '豊食祭シナリオ・にんにく', '豊食祭シナリオ・じゃがいも', '豊食祭シナリオ・唐辛子', '豊食祭シナリオ・いちご',
-			'メカウマ娘シナリオ・SPD', 'メカウマ娘シナリオ・STM', 'メカウマ娘シナリオ・POW', 'メカウマ娘シナリオ・GUTS', 'メカウマ娘シナリオ・WIT', 'Legendsシナリオ',
-			'無人島シナリオ', '温泉郷シナリオ', 'Dreamsシナリオ', 'トレセン軒シナリオ', '駿大祭シナリオ', '芝の遺伝子',
-			'ダートの遺伝子', '短距離の遺伝子', 'マイルの遺伝子', '中距離の遺伝子', '長距離の遺伝子', '逃げの遺伝子',
-			'先行の遺伝子', '差しの遺伝子', '追込の遺伝子', '右回りの目覚め', '左回りの目覚め', '春の目覚め',
-			'夏の目覚め', '秋の目覚め', '冬の目覚め'
+			'クライマックスシナリオ', 'グランドライブシナリオ', 'グランドマスターズシナリオ', "L'Arcシナリオ", "L'Arc・海外洋芝適性", "L'Arc・ロンシャン適性",
+			"L'Arc・生活リズム", "L'Arc・栄養管理", "L'Arc・フランス語力", "L'Arc・海外遠征", "L'Arc・強心臓", "L'Arc・精神力",
+			'U.A.F.シナリオ・スフィア', 'U.A.F.シナリオ・ファイト', 'U.A.F.シナリオ・フリー', '豊食祭シナリオ・にんじん', '豊食祭シナリオ・にんにく', '豊食祭シナリオ・じゃがいも',
+			'豊食祭シナリオ・唐辛子', '豊食祭シナリオ・いちご', 'メカウマ娘シナリオ・SPD', 'メカウマ娘シナリオ・STM', 'メカウマ娘シナリオ・POW', 'メカウマ娘シナリオ・GUTS',
+			'メカウマ娘シナリオ・WIT', 'Legendsシナリオ', '無人島シナリオ', '温泉郷シナリオ', 'Dreamsシナリオ', 'トレセン軒シナリオ',
+			'駿大祭シナリオ', '芝の遺伝子', 'ダートの遺伝子', '短距離の遺伝子', 'マイルの遺伝子', '中距離の遺伝子',
+			'長距離の遺伝子', '逃げの遺伝子', '先行の遺伝子', '差しの遺伝子', '追込の遺伝子', '右回りの目覚め',
+			'左回りの目覚め', '春の目覚め', '夏の目覚め', '秋の目覚め', '冬の目覚め'
 		];
 		const EXAM_SKILL_NAMES = EXAM_SKILL_LIST.map(s => s.name);
 		const EXPANDED_EXTRA_SKILL_NAMES = EXPANDED_EXTRA_SKILL_LIST.map(s => s.name);
@@ -2774,7 +2785,7 @@
 				if (hit) nearHits.add(normalizeText(hit));
 			});
 			Array.from(res.detectedSkills).forEach(name => {
-				if (!isScenarioFactor(name)) return;
+				if (!isScenarioFactor(name) || !factors.has(name)) return;
 				const norm = normalizeText(name);
 				if (lineNorms.some(n => n.indexOf(norm) !== -1)) return; // ① 完全一致
 				if (nearHits.has(norm)) return;                          // ② 1文字違いで一意
@@ -2917,6 +2928,7 @@
 			'BC・デルマー'
 		];
 		const OTHER_FACTORS = [
+			'スピードの目覚め', 'スタミナの目覚め', 'パワーの目覚め', '根性の目覚め', '賢さの目覚め',
 			'連戦連勝', '東の雄', '西の雄', '旅人', '全階級制覇',
 			'パーフェクトクラウン', 'パーフェクトティアラ', '新聞屋さん', '一年の計は', 'SSS', 'SMS',
 			'S2000', '星に願いを', 'ジュエリー', 'お嬢様', '太陽系', 'ノーブレーキ',
@@ -2925,6 +2937,8 @@
 			'健闘', '叩き良化型', '二刀流', '諦めない心', '信頼の証', '自由自在',
 			'SMILE', 'リフレッシュ', 'バランス重視', '反骨精神', 'ジャックポット'
 		];
+		// 能力の目覚め（5種）
+		const ABILITY_AWAKENINGS = OTHER_FACTORS.filter(n => /の目覚め$/.test(n));
 		/* 照合は、チェックに関係なく2つを合わせた全部の名前で行い、結果だけを絞る（候補を減らすと、1字違いの行の決まり方が変わる） */
 		const RACE_AND_OTHER_FACTORS = RACE_FACTORS.concat(OTHER_FACTORS);
 		const RACE_FACTOR_SET = new Set(RACE_FACTORS), OTHER_FACTOR_SET = new Set(OTHER_FACTORS);
@@ -4771,7 +4785,7 @@
 				applyScenarioFactorStrictMatch(
 					// 四季のウマ娘○ の行だけ、照合に渡す文字を先頭の字の多数決で決めた名前にする
 					// 交流重賞○・閃脚気鋭・序 の取り違えの字も、照合に渡す写しで直す（examFixOcrLine）
-					matchAllSkillsWithStars(dropRaceNameRows(UmaSeasonRows.applyToLines(lines).map(examFixOcrLine)), run.skillList, run.skillIndex, {}), lines, run),
+					matchAllSkillsWithStars(splitLongerFactorRows(dropRaceNameRows(UmaSeasonRows.applyToLines(lines).map(examFixOcrLine)), run.skillIndex, LARC_ITEM_FACTORS.concat(RACE_AND_OTHER_FACTORS)), run.skillList, run.skillIndex, {}), lines, run),
 				lines, run);
 		}
 
@@ -5767,9 +5781,12 @@
 			// 並びでの拾い直し（pickRowsByGameOrderExam）に使うゲーム内の並び
 			'data/skill-display-order.json': '2027-01-01d',
 			// 読みには行かない（写しの RACE_FACTORS・OTHER_FACTORS を使う）。版と data/ の実ファイルを突き合わせるためにここへ載せる
-			'data/race-factors.json': '2026-12-29c',
+			'data/race-factors.json': '2027-01-02a',
 			// 「因子スコア計算機用にコピー」の名前の差
-			'data/score-calc-names.json': '2026-12-30a'
+			'data/score-calc-names.json': '2026-12-30a',
+			// 「コピーする並び」（js/pc/exam/orders.js）のスキルセットの画面の順と、因子にならないスキル
+			'data/deck-alpha/skillset-order.json': '2026-12-30a',
+			'data/search-excluded-skills.json': '2026-11-08a'
 		};
 		// 効率の区間の蹄鉄（左から銅・銀・金・虹＝効率の低い区間から高い区間）。画像はファイル名の日付が版
 		// （差し替えるときは新しい名前にする。test:verify §1 が img/ の実ファイルとの一致を見る）
@@ -5967,7 +5984,8 @@
 
 		/* 並びのデータの全部の名前でもう一度照合する。シナリオ因子と遺伝子は、いつもの判定と同じ絞り込みを
 		   24種・10種すべてを相手に掛ける（選択には関係なく。シートには全部の行がある）。 */
-		const MELOP_ALL_FACTORS = new Set(SCENARIO_INHERITANCE_FACTORS);
+		// L'Arc の個別の因子は入れない（入れると、めろっぷ用のコピーの中身が変わる）
+		const MELOP_ALL_FACTORS = new Set(SCENARIO_INHERITANCE_FACTORS.filter(n => LARC_ITEM_FACTORS.indexOf(n) === -1));
 		const MELOP_ALL_GENES = new Set(APTITUDE_GENES);
 		function matchMelopLines(lines, sheet) {
 			const marked = melopPreferContainingNames(
@@ -6264,7 +6282,8 @@
 		}
 
 		// 1人分の因子。固有の右隣、あとはゲームの因子画面の順（factorScreenSort）。緑因子（継承固有）は貼り付けの対象外なので入れない。stars が数でないものは★が読めなかった因子
-		function scorePersonFactors(p) {
+		// full … レース因子・その他因子を、チェックに関係なく入れる（新しい画面の「コピーする並び」が使う）
+		function scorePersonFactors(p, full) {
 			const usual = personResults[p], lines = personLines[p] || [];
 			const top = personMelop[p] && personMelop[p].top;
 			const all = personMelop[p] ? personMelop[p].res : matchMelopLines(lines, melopSheet);
@@ -6275,7 +6294,7 @@
 				return l && String(l.rowKey).indexOf('melop-top:') === 0 ? -1 : indexes[0];
 			};
 			const found = new Map();
-			const add = (name, stars, at) => { if (!found.has(name) && !isOffFactor(name, raceFactorsOn, otherFactorsOn)) found.set(name, { name: name, stars: stars, at: at }); };
+			const add = (name, stars, at) => { if (!found.has(name) && !isOffFactor(name, full || raceFactorsOn, full || otherFactorsOn || ABILITY_AWAKENINGS.indexOf(name) !== -1)) found.set(name, { name: name, stars: stars, at: at }); };
 			// 表と同じになるように、いつもの判定を先にする。全部の名前での照合は、いつもの判定が使っていない行だけを足す
 			usual.detectedSkills.forEach(n => add(n, usual.skillStars[n], firstAt(usual.skillSources[n], lines)));
 			const taken = skillsByRowKey(usual, lines);
@@ -6298,7 +6317,7 @@
 				const race = RACE_FACTORS.indexOf(name);
 				if (race !== -1) return [0, race];
 				const other = OTHER_FACTORS.indexOf(name);
-				if (other !== -1) return [2, other];
+				if (other !== -1 && ABILITY_AWAKENINGS.indexOf(name) === -1) return [2, other];
 				const row = melopSheet.rowByDictName[name] || rowByNorm.get(normalizeText(name));
 				// シートに行の無い名前（コピーのためだけに拾うもの）の id は data/score-calc-names.json の extraIds
 				const id = row && row.id !== undefined ? row.id : (scoreNames.extraIds || {})[name];
@@ -6313,7 +6332,7 @@
 		}
 
 		// セット（0＝親A・1＝親B）の並びから、貼り付ける文字列と、入れなかった因子を作る
-		function buildScoreCopy(sets) {
+		function buildScoreCopy(sets, full) {
 			const omitted = [], columns = [];
 			const missing = new Set(scoreNames.missing);
 			const persons = [];
@@ -6322,7 +6341,7 @@
 			persons.forEach(p => {
 				const rows = [];
 				if (personResults[p]) {
-					const list = scorePersonFactors(p);
+					const list = scorePersonFactors(p, full);
 					const seen = new Set();
 					list.forEach(f => {
 						const name = Object.prototype.hasOwnProperty.call(scoreNames.rename, f.name) ? scoreNames.rename[f.name] : f.name;
@@ -6411,27 +6430,31 @@
 			if (b) b.hidden = !hasB;
 			const note = document.getElementById('melop-copy-note');
 			if (!note) return;
-			const msgs = [];
-			if (ready) {
-				PERSON_LABELS.forEach((label, i) => {
-					if (!personResults[i]) return;
-					const top = personMelop[i] && personMelop[i].top;
-					if (!top || !top.found) {
-						msgs.push(label + '：いちばん上の段（青・赤・固有）が見つからなかったため、めろっぷ用ではその行が空欄です');
-						return;
-					}
-					const lost = [];
-					if (!top.blue || !top.blue.name) lost.push('青因子');
-					if (!top.red || !top.red.name) lost.push('赤因子');
-					if (lost.length) msgs.push(label + '：' + lost.join('・') + 'の名前が読めなかったため、めろっぷ用ではその行が空欄です');
-				});
-				// 貼り付け先のシートは「?」のほとんどを★0と同じに扱い、エラーにならないので、ここで知らせる
-				const unread = PERSON_LABELS.map((label, i) => [label, personResults[i] ? Object.values(melopPersonValues(i, melopSheet)).filter(v => v === '?').length : 0]).filter(x => x[1]);
-				if (unread.length === 1) msgs.push(unread[0][0] + '：★が読めなかった所が' + unread[0][1] + '件あります（表の「?」）');
-				else if (unread.length) msgs.push('★が読めなかった所があります（表の「?」）：' + unread.map(x => (x[0] + ' ' + x[1] + '件').replace(/ /g, '\u00a0').replace(/(?=[AB])/g, '\u2060')).join('・'));
-			}
+			const msgs = ready ? melopCopyWarnings() : [];
 			note.textContent = msgs.join('\n');
 			note.hidden = msgs.length === 0;
+		}
+
+		/** めろっぷ用で空欄や「?」になる所の知らせ（1件1行） */
+		function melopCopyWarnings() {
+			const msgs = [];
+			PERSON_LABELS.forEach((label, i) => {
+				if (!personResults[i]) return;
+				const top = personMelop[i] && personMelop[i].top;
+				if (!top || !top.found) {
+					msgs.push(label + '：いちばん上の段（青・赤・固有）が見つからなかったため、めろっぷ用ではその行が空欄です');
+					return;
+				}
+				const lost = [];
+				if (!top.blue || !top.blue.name) lost.push('青因子');
+				if (!top.red || !top.red.name) lost.push('赤因子');
+				if (lost.length) msgs.push(label + '：' + lost.join('・') + 'の名前が読めなかったため、めろっぷ用ではその行が空欄です');
+			});
+			// 貼り付け先のシートは「?」のほとんどを★0と同じに扱い、エラーにならないので、ここで知らせる
+			const unread = PERSON_LABELS.map((label, i) => [label, personResults[i] ? Object.values(melopPersonValues(i, melopSheet)).filter(v => v === '?').length : 0]).filter(x => x[1]);
+			if (unread.length === 1) msgs.push(unread[0][0] + '：★が読めなかった所が' + unread[0][1] + '件あります（表の「?」）');
+			else if (unread.length) msgs.push('★が読めなかった所があります（表の「?」）：' + unread.map(x => (x[0] + ' ' + x[1] + '件').replace(/ /g, '\u00a0').replace(/(?=[AB])/g, '\u2060')).join('・'));
+			return msgs;
 		}
 
 		function copyMelopSet(setIdx) {
@@ -10148,8 +10171,10 @@
 			// 効率を指定で判定したときは、効率の対象（拡張モードの辞書で照合したもの。どれも独自IDを持つ）＋シナリオ因子・遺伝子を渡す
 			const effRun = (lastOcrRun && lastOcrRun.scope === 'efficiency' && lastOcrRun.eff && effData && melopSheet) ? lastOcrRun : null;
 			const effNames = effRun ? effTargets(effRun.eff).map(t => t.name) : null;
-			const extraNames = effRun ? effRun.factorOnlyList.concat(effRun.geneOnlyList) : null;
-			const handoffNames = effRun ? effNames.concat(extraNames) : skillList;
+			// L'Arc の個別の因子は渡さない（受け取る側が持たない名前）
+			const known = (names) => names.filter(n => LARC_ITEM_FACTORS.indexOf(n) === -1);
+			const extraNames = effRun ? known(effRun.factorOnlyList).concat(effRun.geneOnlyList) : null;
+			const handoffNames = effRun ? effNames.concat(extraNames) : known(skillList);
 
 			const persons = used.map(i => {
 				if (effRun) {
@@ -10169,7 +10194,7 @@
 				}
 				const stars = {};
 				const unknownStars = [];
-				skillList.forEach(name => {
+				handoffNames.forEach(name => {
 					const v = starsFor(i, name);
 					if (v === undefined) return;              // 未検出
 					if (v === null) { unknownStars.push(name); return; } // 検出したが★不明（Deck では0になる）

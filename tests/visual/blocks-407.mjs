@@ -100,14 +100,14 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 					stored: [localStorage.getItem('uma-exam-race-factors'), localStorage.getItem('uma-exam-other-factors')].join(), side: document.documentElement.scrollWidth > document.documentElement.clientWidth };
 			});
 			const off = await read(), offCounts = await counts(page);
-			assert(off.next && new Set(off.h).size === 1 && new Set(off.gap).size === 1 && new Set(off.badgeLeft).size === 1 && off.text === 'レース因子37種／その他因子40種', id + ' 遺伝子のすぐ下に、同じ高さ・同じ間・同じ列で並ぶ', off);
+			assert(off.next && new Set(off.h).size === 1 && new Set(off.gap).size === 1 && new Set(off.badgeLeft).size === 1 && off.text === 'レース因子37種／その他因子45種', id + ' 遺伝子のすぐ下に、同じ高さ・同じ間・同じ列で並ぶ', off);
 			assert(off.checked === 'false,false' && off.on === 'false,false' && off.chip === '／' && off.stored === ',' && off.tab === '137種', id + ' 初期はオフ', off);
 			await page.click('label[for="race-factors-all"]');
 			const raceOnly = await read();
 			assert(raceOnly.on === 'true,false' && raceOnly.stored === '1,0' && raceOnly.chip === 'レース因子：37種／' && /調整/.test(raceOnly.tab), id + ' 片方だけオンにできる', raceOnly);
 			await page.click('label[for="other-factors-all"]');
 			const on = await read(), onCounts = await counts(page);
-			assert(on.checked === 'true,true' && on.on === 'true,true' && on.stored === '1,1' && on.chip === 'レース因子：37種／その他因子：40種' && !on.side && /調整/.test(on.tab), id + ' 2つともオンになり、保存され、バッジが出る', on);
+			assert(on.checked === 'true,true' && on.on === 'true,true' && on.stored === '1,1' && on.chip === 'レース因子：37種／その他因子：45種' && !on.side && /調整/.test(on.tab), id + ' 2つともオンになり、保存され、バッジが出る', on);
 			assert(offCounts.skillList === 137 && JSON.stringify(onCounts) === JSON.stringify(offCounts), id + ' スキルの件数・一覧・スキル名のコピー・Deck に渡す名前は、オンでも変わらない', { on: onCounts.registry, off: offCounts.registry, hint: onCounts.hint });
 			// 「?」の一覧
 			await page.click('#race-list-btn');
@@ -117,7 +117,7 @@ export async function register407({ block, assert, browser, base, openPage, fs, 
 			assert(await page.evaluate(() => document.getElementById('race-list-box').hidden && document.getElementById('race-list-btn').getAttribute('aria-expanded') === 'false'), id + ' Esc で一覧が閉じる');
 			await page.click('#other-list-btn');
 			const other = await page.evaluate(() => ({ title: document.getElementById('race-list-title').textContent.trim(), n: document.querySelectorAll('#race-list-names > li').length, first: document.querySelector('#race-list-names > li').textContent }));
-			assert(other.title === 'その他因子（40種）' && other.n === 40 && other.first === '連戦連勝', id + ' その他因子の「?」で40種の一覧が開く', other);
+			assert(other.title === 'その他因子（45種）' && other.n === 45 && other.first === 'スピードの目覚め', id + ' その他因子の「?」で45種の一覧が開く', other);
 			await page.keyboard.press('Escape');
 			await reloadReady(page);
 			assert((await read()).on === 'true,true', id + ' 開き直してもオンのまま');

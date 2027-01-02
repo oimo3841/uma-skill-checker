@@ -124,3 +124,4 @@
 .sx-res .sx-hi tr.fl td{height:auto;font-size:11px;line-height:1.35}
 .sx-res .sx-hi tr.fl i{display:inline-block;margin-right:8px;font-style:normal;overflow-wrap:anywhere}
 .sx-res .u-btn[aria-disabled=true]{background:var(--color-sunken);color:var(--color-subink);border-color:var(--color-line)}
+.sx-res .sx-copy .u-btn{min-height:44px}

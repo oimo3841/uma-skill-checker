@@ -193,10 +193,10 @@
 	<script src="js/announce.js?v=2027-01-02m"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
 	<script src="js/hover-tip.js?v=2027-01-02m"></script>
-	<script src="js/update-log.js?v=2027-01-02m"></script>
+	<script src="js/update-log.js?v=2027-01-02n"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2027-01-02m"></script>
+	<script src="js/ocr-page-shared.js?v=2027-01-02n"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }
@@ -6124,7 +6124,7 @@
 			lines = UmaSeasonRows.applyToLines(lines).map(fixShortNameChars);
 			if (!ownDict && !allSkillNamesDict) allSkillNamesDict = allSkillNamesDictionary();
 			const dict = ownDict || allSkillNamesDict;
-			lines = dropFactorNameRows(lines, dict);
+			lines = splitLongerFactorRows(dropFactorNameRows(lines, dict), dict.index, factorOnlyNames);
 			const res = matchAllSkillsWithStars(lines, dict.list, dict.index, ocrErrorDictionary);
 			// 照合で決まった行（pickTiedRowsByGameOrder で足す前）。pickShortRowsByGameOrder の上下に使う
 			const matchedAt = skillsByRowKey(res, lines);

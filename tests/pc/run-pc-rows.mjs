@@ -309,29 +309,32 @@ await row('結10', 'スキル名で絞り込む', async () => {
 	await q.fill(''); await wait(400);
 	return some > 0 && some < all || { all, some };
 });
-await row('結12', '★の数をコピー・貼り付け用のデータ', async () => {
+await row('結12', '★の数をコピー・コピーする並びを選ぶ', async () => {
 	await tableTab();
-	await p.evaluate(() => navigator.clipboard.writeText(''));
-	await R('button:has-text("★の数をコピー")').first().click(); await wait(500);
-	const a = (await clip()).split('\n').length;
-	await R('button:text-is("貼り付けデータ"), button:text-is("貼り付けデータ…")').first().click(); await wait(400);
-	const b = (await R('#pop textarea').inputValue()).length;
-	return a > 30 && b > 100 || { a, b };
+	const press = async (q) => { await p.evaluate(() => navigator.clipboard.writeText('')); await R(q).first().click(); await wait(500); return (await clip()).replace(/\r\n/g, '\n'); };
+	const a = await press('button:text-is("対象スキルの★の数をコピー")');
+	const same = a === await p.evaluate(() => document.getElementById('copy-data').value);
+	/* 小窓で1つ足すと、ボタンも1つ増える。中身の行数は一覧に出る数と同じ */
+	const n0 = await R('[data-copy]').count();
+	await R('[data-copy="pick"]').click(); await wait(600);
+	await R('.cpo-l input[data-k="select"]').click(); await wait(300);
+	const said = parseInt(await R('.cpo-l label:has(input[data-k="select"]) i').textContent(), 10);
+	const b = (await press('[data-col="select"] footer button')).split('\n').length;
+	await R('#pop .x').click(); await wait(600);
+	const n1 = await R('[data-copy]').count();
+	await p.evaluate(() => localStorage.removeItem('uma-exam-copy-orders'));
+	return same && a.split('\n').length > 30 && b === said && b > 500 && n1 === n0 + 1 || { same, said, b, n0, n1 };
 });
-await row('試06', 'めろっぷ用・スコア計算機用のモードとコピー', async () => {
+await row('試06', 'めろっぷ用・スコア計算機用のコピー', async () => {
 	await tableTab();
-	await R('label:has-text("めろっぷ！")').first().click(); await wait(500);
-	/* スコア計算機を入れると めろっぷ は切れるので、先に確かめる。めろっぷのコピーのボタンは、入れてから読んだ結果にだけ出る */
-	const melop = await p.evaluate(() => melopModeEnabled);
-	await R('label:has-text("スコア計算機")').first().click(); await wait(1200);
-	const score = sp ? 'button:has-text("スコア計算機用")' : '.xex button:text-is("スコア計算機")';
-	const has = (await R(score).count()) > 0;
-	await p.evaluate(() => navigator.clipboard.writeText(''));
-	if (has) { await R(score).first().click(); await wait(500); }
-	const len = (await clip()).length;
-	await R('label:has-text("めろっぷ！")').first().click().catch(() => {});
-	await R('label:has-text("スコア計算機")').first().click().catch(() => {});
-	return has && len > 0 && melop || { has, len, melop };
+	const want = await p.evaluate(() => [buildMelopCopyText(0, melopSheet), buildScoreCopy(scoreCopySets(), true).text]);
+	const got = [];
+	for (const q of ['[data-copy="melop0"]', '[data-copy="score"]']) {
+		await p.evaluate(() => navigator.clipboard.writeText(''));
+		await R(q).first().click(); await wait(500);
+		got.push((await clip()).replace(/\r\n/g, '\n'));
+	}
+	return got.every((t, i) => t.length > 10 && t === want[i]) || got.map((t, i) => [t.length, want[i].length]);
 });
 await row('試07', '緑の数え方（実質53種／59種個別）', async () => {
 	await tableTab();

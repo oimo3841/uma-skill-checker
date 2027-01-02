@@ -182,11 +182,6 @@ async function readPart() {
 		return { png: png, copy: document.getElementById('copy-data').value, list: resultSkillList().slice(), read: personResults.map((r) => r && { found: [...r.detectedSkills].sort(), stars: Object.entries(r.skillStars).sort() }), found: [1, 2, 3, 4, 5, 6].map((k) => { const e = document.getElementById('stat-found-' + k); return e ? e.textContent : null; }) };
 	});
 	const parents = (p) => p.evaluate(async () => { await UmaDeckSendUI.load(); return (await DeckAlpha.store.load()).parents.map((x) => { const y = Object.assign({}, x); delete y.id; delete y.date; delete y.img; delete y.edited; delete y.mark; return y; }); });
-	// 「めろっぷ！拡張」は読み取りの前に入れる（今の画面と同じく、読んだあとで専用のコピーが出る）
-	await R('.sx-confbtn').click();
-	await R('.sx-conf label').filter({ hasText: 'めろっぷ！拡張' }).locator('input').check();
-	await R('#pop .x').click();
-	await o.page.evaluate(() => setMelopMode(true));
 	for (const [k, f] of PICK) {
 		const [ch] = await Promise.all([n.page.waitForEvent('filechooser'), R(`.spi .slot[data-slot="${k}"]`).click()]);
 		await ch.setFiles(f);
@@ -226,15 +221,13 @@ async function readPart() {
 	await o.page.evaluate(() => setCountMode('individual'));
 	await n.page.waitForTimeout(500);
 	check(await n.page.evaluate(() => localStorage.getItem('uma-exam-count-mode')) === 'individual', '緑の数え方の保存が今の画面と同じ鍵に入る');
-	await R('.sx-res .spi-body button:text-is("★の数をコピー（3列）")').click();
+	await R('.sx-res .spi-body button:text-is("対象スキルの★の数をコピー")').click();
 	await n.page.waitForTimeout(300);
-	check((await n.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n') === a.copy, '「★の数をコピー」の中身が今の画面と同じ');
-	await R('.sx-res .spi-body button:text-is("めろっぷ用（親Aセット）")').click();
+	check((await n.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n') === a.copy, '「対象スキルの★の数をコピー」の中身が今の画面と同じ');
+	await R('.sx-res .spi-body button:text-is("めろっぷ用（親A）をコピー")').click();
 	await n.page.waitForTimeout(500);
 	const mn = await n.page.evaluate(() => navigator.clipboard.readText());
-	await o.page.evaluate(() => copyMelopSet(0));
-	await o.page.waitForTimeout(500);
-	check(mn.length > 10 && (await o.page.evaluate(() => navigator.clipboard.readText())) === mn, '「めろっぷ用」の中身が今の画面と同じ', mn.slice(0, 120));
+	check(mn.length > 10 && (await o.page.evaluate(() => buildMelopCopyText(0, melopSheet))) === mn.replace(/\r\n/g, '\n'), '「めろっぷ用」の中身が今の画面と同じ', mn.slice(0, 120));
 
 	/* 数え方は元に戻す（数え方を変えた結果は、今の画面と同じく OCR からやり直し） */
 	await R('.sx-res .spi-body button:text-is("実質53種（既定）")').click();

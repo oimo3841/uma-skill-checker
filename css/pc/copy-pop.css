@@ -1,0 +1,49 @@
+/* css/pc/copy-pop.css — UmaExam の「コピーする並び」の小窓（js/pc/exam/copy-pop.js）。PC版とスマホ版の両方が読む */
+.pc>#pop.u-pop:has(.cpo){height:734px}
+.pc>#pop.u-pop:has(.cpo) .pc-pop-body{flex:1;min-height:0;padding:0;display:flex;overflow:hidden}
+.cpo{flex:1;min-width:0;min-height:0;display:flex}
+.cpo-l{flex:none;box-sizing:border-box;width:292px;padding:8px 12px;overflow:auto;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--color-line)}
+.cpo-l>*{flex:none}
+.cpo-l .ck{display:flex;gap:8px;align-items:center;min-height:32px;cursor:pointer}
+.cpo-l .ck>span{flex:1;min-width:0}
+.cpo-l .ck input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--color-selected)}
+.cpo-n{display:flex;align-items:baseline;gap:8px}
+.cpo-n b{flex:1}
+.cpo-n i{font-style:normal;font-size:12px;font-weight:400;color:var(--color-subink);white-space:nowrap}
+.cpo-l hr{width:100%;margin:5px 0;border:0;border-top:1px solid var(--color-line)}
+.cpo-g{display:flex;align-items:center;gap:6px;padding-left:22px}
+.cpo-g .ck{flex:1;min-width:0;min-height:26px}
+.cpo-g .ck input{width:15px;height:15px}
+.cpo-mv{display:flex;align-items:center;justify-content:center;width:26px;height:24px;padding:0;border:1px solid var(--color-line);background:var(--color-surface)}
+.cpo-mv:disabled{background:var(--color-sunken);color:var(--color-line);cursor:default}
+.cpo-p{flex:1;min-width:0;min-height:0;box-sizing:border-box;display:flex;gap:8px;overflow:auto;padding:8px}
+.cpo-c{flex:none;box-sizing:border-box;min-width:254px;width:calc(174px + var(--n) * 32px);display:flex;flex-direction:column;min-height:0;background:var(--color-surface);border:1px solid var(--color-line)}
+.cpo-c header{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:6px 8px;border-bottom:1px solid var(--color-ink);font-size:13.5px}
+.cpo-c header i{font-style:normal;font-size:12px;color:var(--color-subink);white-space:nowrap}
+.cpo-t{flex:1;min-height:0;overflow:auto}
+.cpo-c footer{display:flex;padding:6px 8px;border-top:1px solid var(--color-line)}
+.cpo-c footer .u-btn{flex:1;justify-content:center;min-height:30px}
+.cpo-c table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+.cpo-c th{position:sticky;top:0;z-index:1;width:32px;padding:3px 0;background:var(--color-sunken);font-size:11px;white-space:nowrap}
+.cpo-c th.n{width:auto}
+.cpo-c td{height:19px;padding:1px 2px;border-bottom:1px solid var(--color-hairline);text-align:center;white-space:nowrap}
+.cpo-c td.n,.cpo-c th.n{text-align:left;padding-left:8px;overflow:hidden;text-overflow:ellipsis}
+.cpo-c td.v{border:1px solid var(--color-line);font-weight:700}
+.cpo-c td.n.v{font-weight:400}
+.cpo-c tr.s td{height:21px;padding:2px 8px;text-align:left;font-weight:700;background:var(--color-sunken)}
+.cpo-c tr.s td span{float:right;font-weight:400;color:var(--color-subink)}
+.cpo-c tr.m td{height:17px;font-size:11px;color:var(--color-subink)}
+.cpo-om{font-size:11px}
+.cpo-om summary{cursor:pointer}
+.cpo-c .cpo-om{padding:4px 8px}
+
+/* スマホ：上に一覧、下に中身 */
+.pc.sp>#pop.u-pop:has(.cpo){height:calc(100% - 56px - env(safe-area-inset-top))}
+.pc.sp .cpo{flex-direction:column}
+.pc.sp .cpo-l{width:auto;max-height:56%;padding:4px 10px;border-right:0;border-bottom:1px solid var(--color-line)}
+.pc.sp .cpo-l .ck{min-height:36px}
+.pc.sp .cpo-mv{width:40px;height:34px}
+.pc.sp .cpo-p{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.pc.sp .cpo-c{width:calc(166px + var(--n) * 32px);max-width:100%}
+.pc.sp .cpo-c:only-child{width:100%}
+.pc.sp .cpo-c footer .u-btn{min-height:44px}

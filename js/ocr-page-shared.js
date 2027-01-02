@@ -44,7 +44,7 @@ function deckAlphaUnsentSets() {
  * - 読み込みの時点では、ページの名前を読まない（ページの <script> はこのあとに動く）。
  * - OCR の画の処理は js/common.js、結合の部品は js/stitch.js（どちらも凍結）。ここはそれを使う側の処理。
  */
-const OCR_PAGE_SHARED_JS_VERSION = '2027-01-02m';
+const OCR_PAGE_SHARED_JS_VERSION = '2027-01-02n';
 
 /* ============================================================
  * 画面の土台
@@ -3413,6 +3413,32 @@ function matchRestFactors(lines, results, index, names, fixLine) {
 		found.set(name, (found.get(name) || []).concat(indexes));
 	});
 	return Array.from(found, ([name, indexes]) => ({ name: name, indexes: indexes, stars: pickStarsFromSources(indexes, lines) }));
+}
+
+/** 名前の中にスキルの名前がそっくり入っている因子（「L'Arc・精神力」の中の「精神力」）の行を、そのスキルに数えない。
+ *  行のどれかの読みが、スキルの名前より因子の名前に近ければ、その行はその因子とする。その行でスキルに当たる読みは、照合に渡す写しの文字を、
+ *  因子が辞書（index）にあれば因子の名前に、無ければ空にする（行の数と並びは変えない）。names … 因子の名前 */
+function splitLongerFactorRows(lines, index, names) {
+	const pairs = [];
+	names.forEach(name => {
+		const long = normalizeText(name);
+		index.forEach(s => { if (s.norm && s.norm !== long && long.indexOf(s.norm) !== -1) pairs.push({ name: name, long: long, short: s.norm }); });
+	});
+	if (!pairs.length) return lines;
+	const known = new Set(index.map(s => s.norm));
+	const keyOf = (l, i) => l.rowKey || 'line:' + i;
+	const norms = lines.map(l => normalizeText(l.text));
+	pairs.forEach(p => {
+		const rows = new Set();
+		norms.forEach((n, i) => {
+			const d = n ? levenshtein(n, p.long) : Infinity;
+			if (d <= allowedDistance(p.long.length) && d < levenshtein(n, p.short)) rows.add(keyOf(lines[i], i));
+		});
+		if (!rows.size) return;
+		const text = known.has(p.long) ? p.name : '';
+		lines = lines.map((l, i) => (rows.has(keyOf(l, i)) && norms[i] !== (text && p.long) && norms[i].indexOf(p.short) !== -1 ? Object.assign({}, l, { text: text }) : l));
+	});
+	return lines;
 }
 
 /** 照合の辞書に入っていたスキル・因子の id を、短い文字列にする（'1-445 ex-0531 ex-0533-0540 ap-turf'）。

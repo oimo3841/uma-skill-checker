@@ -9,10 +9,10 @@
 
 	UmaPc.screen('exam', {
 		async mount(ctx) {
-			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/import/wire.js', 'js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js', 'js/pc/exam/view.js', 'js/pc/exam/side.js', 'js/pc/exam/queue.js']);
+			await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/howto.js', 'js/pc/import/media.js', 'js/pc/import/wire.js', 'js/pc/exam/names.js', 'js/pc/exam/eff.js', 'js/pc/exam/model.js', 'js/pc/exam/orders.js', 'js/pc/exam/copy-pop.js', 'css/pc/copy-pop.css', 'js/pc/exam/view.js', 'js/pc/exam/side.js', 'js/pc/exam/queue.js']);
 			const kit = UmaPc.imp.view, h = kit.h, shell = ctx.shell, howto_ = UmaPc.imp.howto;
 			const imp = UmaPc.imp.createModel(ctx.bridge);
-			const model = UmaPc.exam.createModel(ctx.bridge);
+			const model = UmaPc.exam.createModel(ctx.bridge), orders = UmaPc.exam.createOrders(ctx.bridge);
 			/* 読み取りの順番待ち。読んでいる親セットの枠は変えられないが、次の親の取り込みは始められる */
 			const queue = UmaPc.exam.createQueue(ctx.bridge);
 			imp.importLocked = () => { const b = imp.busy(); return b.video || (b.busy && !queue.running()); };
@@ -22,6 +22,7 @@
 			let what = 'list', tab = 'pic', openSel = null, target = 0, view = 0, stillOpen = false, advOpen = false, jump = '', hot = '', overConf = false;
 			let readKey = '';
 			model.loadCounts();
+			orders.load();
 
 			const personSets = () => ctx.bridge.get('PERSON_SETS');
 			const setHasImages = (s) => [0, 1, 2].some((r) => imp.hasImages(s * 3 + r));
@@ -77,9 +78,9 @@
 			const secIn = h('div', { class: 'xsec' }, oKind, oBig, oStill, oRun, oToggles);
 			const oDeck = h('div', {}), oFile = h('div', {}), nameHost = h('div', { class: 'xname' }), shareNote = h('div', {}), oCopy = h('div', {});
 			const secOut = h('div', { class: 'xsec' }, oDeck, oFile, nameHost, shareNote, oCopy);
-			const oConfHead = h('div', {}), oConf = h('div', {}), oExt = h('div', {}), advBody = h('div', {}), oFoot = h('div', {});
+			const oConfHead = h('div', {}), oConf = h('div', {}), advBody = h('div', {}), oFoot = h('div', {});
 			const adv = h('details', { class: 'xadv', ontoggle: () => { advOpen = adv.open; } }, h('summary', {}, '高度な解析オプション'), advBody);
-			const conf = h('div', { class: 'xsec xconf' }, oConfHead, oConf, oExt, h('div', { class: 'xft' }, adv, oFoot));
+			const conf = h('div', { class: 'xsec xconf' }, oConfHead, oConf, h('div', { class: 'xft' }, adv, oFoot));
 			ops.append(secIn, secOut, conf);
 			const name = kit.saveName(shell);
 			const noExplain = () => { const el = document.getElementById('stitch-name-wrap'); if (el) el.classList.add('pc-noexp'); };
@@ -275,12 +276,10 @@
 			}
 
 			/* ---- 左の列の中：できた物への操作 ---- */
-			function paste() {
-				shell.openPop('スプレッドシート貼り付け用データ', (box) => {
-					const ta = h('textarea', { class: 'u-input ta', readonly: true });
-					ta.value = model.pasteData();
-					box.append(ta, h('div', { class: 'r' }, kit.button('コピー', 'u-btn p', () => model.copyStars())));
-				});
+			async function pickOrders(from) {
+				const at = UmaPc.rect(from);
+				if (!await orders.load()) { shell.toast('並びのデータを読み込めませんでした'); return; }
+				UmaPc.exam.openCopyPop(orders, kit, shell, { anchor: at, side: 'right', width: Math.min(1136, UmaPc.vw() - at.right - 24) });
 			}
 			function deckSend(s) {
 				model.deckSend(s);
@@ -305,7 +304,7 @@
 				const done = what === 'list' && !capturing() && (setRead(view) || !!picOf(view));
 				secOut.hidden = !done;
 				if (!done) { syncName(false); shareNote.textContent = ''; shareNote.umaKey = null; return; }
-				const pic = picOf(view), read = setRead(view), reg = registered(view), outs = model.outputs(), six = [0, 1].every(setRead);
+				const pic = picOf(view), read = setRead(view), reg = registered(view);
 				const share = pic && UmaPc.imp.shareParts && pic.id ? UmaPc.imp.shareParts(pic.id, kit) : {};
 				const shareKey = pic && UmaPc.imp.shareState && pic.id ? UmaPc.imp.shareState(pic.id) : null;
 				kit.keyed(oDeck, JSON.stringify([view, read, reg]), () => {
@@ -319,16 +318,12 @@
 				});
 				syncName(!!pic);
 				kit.keyed(shareNote, JSON.stringify(shareKey && shareKey.note), () => { if (share.note) shareNote.append(share.note); });
-				kit.keyed(oCopy, JSON.stringify([view, read, outs, six, pic && pic.comments.map((c) => c.label), imp.videoOutputs().length]), () => {
+				kit.keyed(oCopy, JSON.stringify([view, read, read && [orders.ready(), orders.key(), orders.ready() && [orders.buttons(), orders.warnings(), orders.omitted()]], pic && pic.comments.map((c) => c.label), imp.videoOutputs().length]), () => {
 					if (read) {
-						oCopy.append(h('div', { class: 'xpair eq' }, kit.button('★の数をコピー', 'u-btn', () => model.copyStars()), kit.button('貼り付けデータ', 'u-btn', paste)));
-						if (model.melop() || model.score()) {
-							oCopy.append(h('div', { class: 'xex' },
-								model.melop() ? [0, 1].map((s) => kit.button('めろっぷ ' + imp.labels()[s * 3], 'u-btn ' + (s ? 'mB' : 'mA'), () => model.copyMelop(s), { disabled: !(s ? outs.melopB : outs.melopA), title: 'めろっぷ！のシートに貼る' + imp.setLabel(s) + 'のデータをコピー' })) : null,
-								model.score() ? kit.button('スコア計算機', 'u-btn', () => model.copyScore(), { disabled: !outs.score, title: 'スコア計算機に貼るデータをコピー' }) : null));
-							const msg = [outs.melopNote, outs.scoreNote].filter(Boolean).join('　');
-							if (msg) oCopy.append(h('p', { class: 'xnote' }, msg));
-						}
+						oCopy.append(h('div', { class: 'xcopy' }, orders.ready() ? UmaPc.exam.copyButtons(orders, kit) : null,
+							kit.button('コピーする並びを選ぶ', 'u-btn', (e) => pickOrders(e.currentTarget), { 'data-copy': 'pick' })));
+						const note = orders.ready() ? UmaPc.exam.copyNotes(orders, kit, 'xnote') : null;
+						if (note) oCopy.append(note);
 					}
 					const comments = pic ? pic.comments : [];
 					if (comments.length) oCopy.append(h('div', { class: 'xcm' }, h('span', {}, 'コメントをコピー'),
@@ -373,10 +368,6 @@
 				});
 				if (what === 'list') kit.keyed(oConf, what + settingsKey(), () => oConf.append.apply(oConf, listSettings().filter(Boolean)));
 				else solo.settings(oConf, what);
-				kit.keyed(oExt, JSON.stringify([what, model.melop(), model.score()]), () => {
-					if (what === 'list') oExt.append(h('div', { class: 'xlr xext', title: '★の数を貼り付けるボタンが出ます' }, h('span', {}, '拡張'),
-						kit.check('めろっぷ！', model.melop(), (v) => model.setMelop(v)), kit.check('スコア計算機', model.score(), (v) => model.setScore(v))));
-				});
 				adv.open = advOpen;
 				kit.keyed(advChecks, JSON.stringify([what, model.option('opt-devlog'), model.option('opt-preview')]), () => advChecks.append.apply(advChecks, [
 					kit.check('開発用ログ出力', model.option('opt-devlog'), (v) => model.setOption('opt-devlog', v)),

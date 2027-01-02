@@ -10,7 +10,6 @@
 		const g = (n) => bridge.get(n);
 		const el = (id) => document.getElementById(id);
 		const text = (id) => { const e = el(id); return e ? e.textContent.trim() : ''; };
-		const shown = (id) => { const e = el(id); return !!e && !e.hidden && !e.classList.contains('hidden'); };
 		const setting = (fn) => { fn(); bridge.changed(); };
 
 		const factors = [
@@ -102,24 +101,12 @@
 			staleNote: function () { const e = el('result-stale-note'); return e && !e.hidden ? e.textContent.trim().replace(/^①の/, '対象') : ''; },
 
 			/* ---- 外へ出す ---- */
-			outputs: () => ({
-				melopA: shown('melop-copy-btn-A'), melopB: shown('melop-copy-btn-B'), score: shown('score-copy-btn'),
-				melopNote: shown('melop-copy-note') ? text('melop-copy-note') : '', scoreNote: shown('score-copy-note') ? text('score-copy-note') : ''
-			}),
 			filterKey: (text) => g('skillFilterKey')(text),
-			copyStars: () => g('copyToClipboard')(),
-			copyMelop: (set) => g('copyMelopSet')(set),
-			copyScore: () => g('copyForScoreCalc')(),
-			pasteData: () => { const e = el('copy-data'); return e ? e.value : ''; },
 			deckSets: () => g('deckAlphaUnsentSets')().map((s) => ({ set: s, people: g('deckAlphaSendIndexes')(s).length })),
 			/* 開き直して戻った結果は、起こさないと登録のあとの表示が変わらない（README の9） */
 			deckSend: (set) => { g('wakeDeckSend')(); g('sendSetToDeckAlpha')(set); },
 
 			/* ---- 設定 ---- */
-			melop: () => g('melopModeEnabled'),
-			setMelop: (v) => setting(() => g('setMelopMode')(v)),
-			score: () => g('scoreModeEnabled'),
-			setScore: (v) => setting(() => g('setScoreMode')(v)),
 			stitchShow: () => Object.assign({}, g('stitchShow')),
 			setStitchShow: (k, v) => setting(() => g('setStitchShow')(k, v)),
 			marks: () => (g('targetScopeMode') === 'efficiency' ? g('effShoesEnabled') : g('attrIconsEnabled')),

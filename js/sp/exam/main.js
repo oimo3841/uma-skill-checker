@@ -42,12 +42,14 @@
 	}
 
 	async function mount(ctx) {
-		await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/exam/names.js', 'js/pc/exam/model.js']);
+		await UmaPc.need(['js/pc/import/names.js', 'js/pc/import/model.js', 'js/pc/import/view.js', 'js/pc/import/media.js', 'js/pc/exam/names.js', 'js/pc/exam/model.js', 'js/pc/exam/orders.js', 'js/pc/exam/copy-pop.js']);
 		const shell = ctx.shell, bridge = ctx.bridge, g = (n) => bridge.get(n), kit = UmaPc.imp.view, h = kit.h;
-		const imp = UmaPc.imp.createModel(bridge), model = UmaPc.exam.createModel(bridge);
+		const imp = UmaPc.imp.createModel(bridge), model = UmaPc.exam.createModel(bridge), orders = UmaPc.exam.createOrders(bridge);
+		await shell.addCss('css/pc/copy-pop.css');
 		const st = { set: 0, tab: 'img', filter: 'all', q: '', sort: 'list', busy: false, asked: false, seen: new Set() };
 		let res = null;   // 開いている結果の小窓の置き場
 		model.loadCounts();
+		orders.load();
 		ctx.body.classList.add('sx');
 
 		/* ---- 対象スキル ---- */
@@ -128,17 +130,14 @@
 					kit.check('対象外を薄くする', show.dim, (v) => model.setStitchShow('dim', v)))
 			];
 		}
-		const settingsKey = () => JSON.stringify([model.stitchShow(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on), model.melop(), model.score()]);
-		const modeChecks = () => h('div', { class: 'sx-cks' },
-			kit.check('めろっぷ！拡張', model.melop(), (v) => model.setMelop(v)),
-			kit.check('スコア計算機拡張', model.score(), (v) => model.setScore(v)));
+		const settingsKey = () => JSON.stringify([model.stitchShow(), model.marks(), model.scope(), imp.cols(), imp.personsEffective(), model.factors().map((f) => f.on)]);
 		let conf = null;
 		function drawConf() {
 			if (!conf || !conf.isConnected) { conf = null; return; }
-			kit.keyed(conf, settingsKey(), () => conf.append(...stitchSettings(), h('b', {}, '出力の形'), modeChecks()));
+			kit.keyed(conf, settingsKey(), () => conf.append(...stitchSettings()));
 		}
 		function openConf() {
-			shell.openPop('結合画像の設定・出力の形', (box) => { conf = h('div', { class: 'spi-conf sx-conf' }); box.append(conf); drawConf(); });
+			shell.openPop('結合画像の設定', (box) => { conf = h('div', { class: 'spi-conf sx-conf' }); box.append(conf); drawConf(); });
 		}
 
 		/* ---- 結果の小窓 ---- */
@@ -179,12 +178,9 @@
 		function popInfo() {
 			shell.openPop('ハイライトの補足', (box) => box.append(h('p', {}, '※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします。')), () => { closing(); setTimeout(openResult, 0); });
 		}
-		function paste() {
-			shell.openPop('スプレッドシート貼り付け用データ', (box) => {
-				const ta = h('textarea', { class: 'u-input sx-ta', readonly: true });
-				ta.value = model.pasteData();
-				box.append(ta, kit.button('コピー', 'u-btn p', () => model.copyStars()));
-			}, () => setTimeout(openResult, 0));
+		async function pickOrders() {
+			if (!await orders.load()) { shell.toast('並びのデータを読み込めませんでした'); return; }
+			UmaPc.exam.openCopyPop(orders, kit, shell, { center: true }, () => setTimeout(openResult, 0));
 		}
 		function imageTab(body) {
 			const cur = stitchOf(st.set), note = staleNote(), sets = setsNow();
@@ -212,7 +208,7 @@
 		function tableTab(body) {
 			// 表は公開版と同じく、読んだ人を全員1つに並べる（親A・親Bの切り替えでは絞らない）
 			const all = imp.readIndexes(), who = g('tableVisiblePersonIndexes')(all), labels = imp.labels();
-			const counts = model.counts(all), note = staleNote(), o = model.outputs();
+			const counts = model.counts(all), note = staleNote(), notes = orders.ready() ? UmaPc.exam.copyNotes(orders, kit, 'spi-warn') : null;
 			const hit = (v) => v !== undefined;
 			const isB = (k) => k >= 3, mixed = (list) => list.some(isB) && list.some((k) => !isB(k)), total = who.length > 1;
 			const side = (list, i) => (mixed(list) ? (isB(list[i]) ? ' pb' : ' pa') + (isB(list[i]) && !isB(list[i - 1]) ? ' bd' : '') : '');
@@ -256,15 +252,10 @@
 				kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], st.filter === 'miss' ? 'none' : st.filter, (v) => { st.filter = v; update(); }, 'wide'),
 				h('div', { class: 'sx-cnt' }, setToggle, hits),
 				kit.seg([['list', 'リスト順'], ['total', '★の多い順']], st.sort, (v) => { st.sort = v; update(); }, 'wide'),
-				h('div', { class: 'spi-two' },
-					kit.button(all.length <= 1 ? '★の数をコピー' : '★の数をコピー（' + all.length + '列）', 'u-btn', () => model.copyStars()),
-					o.melopA ? kit.button('めろっぷ用（' + imp.setLabel(0) + '）', 'u-btn mA', () => model.copyMelop(0)) : null,
-					o.melopB ? kit.button('めろっぷ用（' + imp.setLabel(1) + '）', 'u-btn mB', () => model.copyMelop(1)) : null,
-					o.score ? kit.button('スコア計算機用', 'u-btn', () => model.copyScore()) : null,
-					kit.button('貼り付けデータ', 'u-btn', paste)),
-				(o.melopNote || o.scoreNote) ? h('div', { class: 'spi-warn' }, [o.melopNote, o.scoreNote].filter(Boolean).join('　')) : null,
-				out,
-				modeChecks()].filter(Boolean));
+				h('div', { class: 'spi-two sx-copy' }, orders.ready() ? UmaPc.exam.copyButtons(orders, kit) : null,
+					kit.button('コピーする並びを選ぶ', 'u-btn', pickOrders, { 'data-copy': 'pick' })),
+				notes,
+				out].filter(Boolean));
 			draw();
 		}
 
@@ -275,7 +266,7 @@
 			if (!has) st.tab = 'img';
 			const cur = stitchOf(st.set), all = imp.readIndexes(), L = has ? model.rows(all) : [];
 			const unsent = model.deckSets().map((s) => s.set);
-			const key = JSON.stringify([sets, st.set, st.tab, st.filter, st.sort, staleNote(), cur ? [cur.src, cur.error, cur.warnings, cur.comments.map((c) => c.label)] : null, imp.stitchState(), !!videoImg(st.set), settingsKey(), model.countMode(), model.outputs(), g('tableVisiblePersonIndexes')(all), L.map((r) => r.vals.map((v) => (v === undefined ? '-' : v))), L.length]);
+			const key = JSON.stringify([sets, st.set, st.tab, st.filter, st.sort, staleNote(), cur ? [cur.src, cur.error, cur.warnings, cur.comments.map((c) => c.label)] : null, imp.stitchState(), !!videoImg(st.set), settingsKey(), model.countMode(), orders.ready(), orders.key(), orders.omitted(), g('tableVisiblePersonIndexes')(all), L.map((r) => r.vals.map((v) => (v === undefined ? '-' : v))), L.length]);
 			kit.keyed(res.main, key, () => {
 				if (has) {
 					const got = L.filter((r) => r.vals.some((v) => v !== undefined)).length;
@@ -340,7 +331,7 @@
 		const root = part.el, scroll = root.querySelector('.spi-scroll');
 		root.addEventListener('click', (e) => { if (e.target.closest('[data-run]')) st.asked = true; }, true);
 		scroll.prepend(target);
-		scroll.insertBefore(kit.button('結合画像の設定・出力の形', 'u-btn sx-confbtn', openConf), root.querySelector('.spi-adv'));
+		scroll.insertBefore(kit.button('結合画像の設定', 'u-btn sx-confbtn', openConf), root.querySelector('.spi-adv'));
 		root.insertBefore(see, root.querySelector('.spi-bar'));
 		scroll.append(dev.node);   // 「高度な解析オプション」のすぐ下
 

@@ -2187,8 +2187,8 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	// 64セッション目（段D）に、24種の個別選択から**総括チェック1つ**へ変えた。
 	// ON にすると24種すべてが対象に入る（内部の Set は「24種全部」か「空」の2択）。
 	await page.evaluate(() => setScenarioFactorsAll(true));
-	assert(await page.evaluate(() => document.getElementById('badge-scenario-factors-text').textContent) === 'シナリオ因子：25種',
-		'exam: シナリオ因子を ON にすると「シナリオ因子：25種」のバッジが出る（2026-10-26: 駿大祭シナリオで24→25種）');
+	assert(await page.evaluate(() => document.getElementById('badge-scenario-factors-text').textContent) === 'シナリオ因子：33種',
+		'exam: シナリオ因子を ON にすると「シナリオ因子：33種」のバッジが出る');
 	// 件数は正本から取る（テストに数字を書かない）
 	const SCENARIO_FACTOR_COUNT = await page.evaluate(() => SCENARIO_INHERITANCE_FACTORS.length);
 	/* C-2c: exam のシナリオ因子も special の②と同じ1行の形（☑ シナリオ因子 24種 ?）。
@@ -2320,11 +2320,11 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		setScenarioFactorsAll(true); setAptitudeGenesAll(true);
 		return { both, factorOnly, geneOnly, none };
 	});
-	assert(geneSplit.both.note === '＋シナリオ因子25種＋遺伝子10種'
-		&& geneSplit.both.skill === 125 && geneSplit.both.factor === 25 && geneSplit.both.gene === 10
-		&& geneSplit.both.all === 160,
-		'段F(exam): 両方 ON なら「＋シナリオ因子25種＋遺伝子10種」と並記する（合算しない。2026-10-26: 因子24→25種）', geneSplit.both);
-	assert(geneSplit.factorOnly.note === '＋シナリオ因子25種' && geneSplit.geneOnly.note === '＋遺伝子10種'
+	assert(geneSplit.both.note === '＋シナリオ因子33種＋遺伝子10種'
+		&& geneSplit.both.skill === 125 && geneSplit.both.factor === 33 && geneSplit.both.gene === 10
+		&& geneSplit.both.all === 168,
+		'段F(exam): 両方 ON なら「＋シナリオ因子33種＋遺伝子10種」と並記する（合算しない）', geneSplit.both);
+	assert(geneSplit.factorOnly.note === '＋シナリオ因子33種' && geneSplit.geneOnly.note === '＋遺伝子10種'
 		&& geneSplit.none.note === '',
 		'段F(exam): 片方だけ ON ならその片方だけ／どちらも OFF なら何も足さない', geneSplit);
 	await page.evaluate(() => setAptitudeGenesAll(false));
@@ -2344,18 +2344,18 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 			copyLines: document.getElementById('skill-copy-textarea').value.split('\n').length
 		};
 	});
-	assert(splitCounts.skillOnly === 125 && splitCounts.factorOnly === 25 && splitCounts.all === 150,
-		'exam: シナリオ因子を ON にすると、数える配列はスキル125・因子25に分かれる（並びの skillList は150のまま。2026-10-26: 因子24→25種）', splitCounts);
+	assert(splitCounts.skillOnly === 125 && splitCounts.factorOnly === 33 && splitCounts.all === 158,
+		'exam: シナリオ因子を ON にすると、数える配列はスキル125・因子33に分かれる（並びの skillList は158のまま）', splitCounts);
 	assert(splitCounts.badge === '125種（調整あり）' && splitCounts.registry === '125',
 		'exam: ①のバッジ・一覧の見出しは、因子を足してもスキルだけの数（125）', splitCounts);
-	// 一覧は「外した12種」も取り消し線で残すので 135＋因子25＝160行。数だけがスキルの123になる。
-	assert(splitCounts.rows === 162,
-		'exam: 一覧の行そのものにはシナリオ因子も並ぶ（137＋因子25＝162行）', splitCounts);
+	// 一覧は「外した12種」も取り消し線で残すので 137＋因子33＝170行。数だけがスキルの123になる。
+	assert(splitCounts.rows === 170,
+		'exam: 一覧の行そのものにはシナリオ因子も並ぶ（137＋因子33＝170行）', splitCounts);
 	// 表記: 因子も並ぶ／書き出される場所には「＋シナリオ因子N種」を添える
-	assert(splitCounts.registryHead === '対象スキル125種＋シナリオ因子25種の一覧を確認する',
-		'exam: 一覧の見出しは「対象スキル125種＋シナリオ因子25種の一覧を確認する」', splitCounts.registryHead);
-		assert(splitCounts.copyHint === 'スキル125種＋シナリオ因子25種・150行' && splitCounts.copyLines === 150,
-		'exam: スキル名のコピーの見出しは「スキル125種＋シナリオ因子25種・150行」（種数を分けて書き、行数は実際の150行。微調整2のCで短くした）', splitCounts);
+	assert(splitCounts.registryHead === '対象スキル125種＋シナリオ因子33種の一覧を確認する',
+		'exam: 一覧の見出しは「対象スキル125種＋シナリオ因子33種の一覧を確認する」', splitCounts.registryHead);
+		assert(splitCounts.copyHint === 'スキル125種＋シナリオ因子33種・158行' && splitCounts.copyLines === 158,
+		'exam: スキル名のコピーの見出しは「スキル125種＋シナリオ因子33種・158行」（種数を分けて書き、行数は実際の158行。微調整2のCで短くした）', splitCounts);
 	await page.evaluate(() => { setScenarioFactorsAll(false); setAptitudeGenesAll(false); setTargetScopeMode('default'); });
 	assert(await page.textContent('#step1-skill-badge') === '137種', 'exam: 調整を戻すとバッジも「137種」に戻る');
 	assert(await page.evaluate(() => ['badge-scope-added', 'badge-scope-removed', 'badge-scenario-factors', 'badge-genes']
@@ -2601,7 +2601,7 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 	await page.waitForTimeout(400);
 	p = await readExam();
 	// Deck へ渡す skillNames は**因子を含めたまま**（Deck 側はカタログの◆として取り込む）。
-	// 140種＋シナリオ因子25種＝165件。この165は「渡した行数」であって「スキル数」ではない。
+	// 142種＋シナリオ因子25種＝167件（L'Arc の個別の因子8種は Deck のカタログに無いので渡さない）。この167は「渡した行数」であって「スキル数」ではない。
 	assert(p && !p.imported && p.scope.name === '技能試験（調整あり）' && p.skillNames.length === 167,
 		'exam: 判定し直すと新しい payload（調整あり・167件＝スキル142＋シナリオ因子25）になり未取り込みに戻る', p && { imported: p.imported, scope: p.scope, n: p.skillNames.length });
 	assert(await page.evaluate(() => {
@@ -2622,13 +2622,13 @@ await block('exam.html（UmaExam OCR）— 最小ブロック', async () => {
 		detected0: countDetected(0),
 		detectedWithFactors: skillList.filter((s) => personResults[0].detectedSkills.has(s)).length
 	}));
-	assert(factorSplit.skillOnly === 142 && factorSplit.factorOnly === 25 && factorSplit.all === 167
+	assert(factorSplit.skillOnly === 142 && factorSplit.factorOnly === 33 && factorSplit.all === 175
 		&& factorSplit.badge === '142種（調整あり）' && factorSplit.registry === '142' && factorSplit.statTotal === '142',
 		'exam: ①のバッジ・一覧の見出し・「対象スキル数」カードは、因子を除いた142', factorSplit);
-	assert(factorSplit.detected0 === 142 && factorSplit.detectedWithFactors === 167 && factorSplit.statFound1 === '142',
-		'exam: 検出数はスキルだけを数える（因子込みなら167になるところを142）', factorSplit);
-	assert(!factorSplit.statFactorHidden && factorSplit.statFactor === '＋シナリオ因子25種',
-		'exam: 「対象スキル数」カードの下に「＋シナリオ因子25種」が出る', factorSplit);
+	assert(factorSplit.detected0 === 142 && factorSplit.detectedWithFactors === 175 && factorSplit.statFound1 === '142',
+		'exam: 検出数はスキルだけを数える（因子込みなら175になるところを142）', factorSplit);
+	assert(!factorSplit.statFactorHidden && factorSplit.statFactor === '＋シナリオ因子33種',
+		'exam: 「対象スキル数」カードの下に「＋シナリオ因子33種」が出る', factorSplit);
 	n = await noteState();
 	assert(n.visible, 'exam: 判定し直しても「Deck に登録する」は出たまま', n);
 	await deckFrame.locator('#ocr-handoff-banner').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
@@ -6247,9 +6247,9 @@ await block('exam.html — 「結合画像の表示」（集計バナー／印�
 		return { total: all.length, none: none, two: two, four: four, full: full,
 			firstFour: all.slice(0, 4) };
 	});
-	assert(factorOnly.total === 25, '段E: 総括チェック ON で25種が対象（2026-10-26: 駿大祭シナリオで24→25種）', factorOnly.total);
+	assert(factorOnly.total === 33, '段E: 総括チェック ON で33種が対象', factorOnly.total);
 	assert(factorOnly.none.band === null && factorOnly.none.note.length === 0,
-		'段E: 1種も検出していなければ、帯も脚注も出さない（24種を対象にしていても）', factorOnly.none);
+		'段E: 1種も検出していなければ、帯も脚注も出さない（33種を対象にしていても）', factorOnly.none);
 	assert(factorOnly.two.band.n === 2 && factorOnly.two.band.more === false
 		&& factorOnly.two.band.texts.every((t) => t.indexOf('−') === -1),
 		'段E: 検出2種なら2行だけ。残り枠が「−」で埋まらない', factorOnly.two.band);
@@ -6257,13 +6257,13 @@ await block('exam.html — 「結合画像の表示」（集計バナー／印�
 		&& factorOnly.four.band.texts.every((t) => t.indexOf('−') === -1),
 		'段E: 検出4種なら上位3種＋「他」', factorOnly.four.band);
 	assert(factorOnly.full.band.n === 3 && factorOnly.full.band.more === true,
-		'段E: 24種すべて検出しても帯は上位3種＋「他」', factorOnly.full.band);
+		'段E: 33種すべて検出しても帯は上位3種＋「他」', factorOnly.full.band);
 	assert(factorOnly.two.note.length === 1 && /^検出したシナリオ因子（2種）：/.test(factorOnly.two.note[0]),
 		'段E: 脚注は検出分だけを数えて並べる（2種）', factorOnly.two.note);
 	assert(factorOnly.four.note[0] === '検出したシナリオ因子（4種）：' + factorOnly.firstFour.join('・'),
 		'段E: 脚注は検出した因子の名前を全部並べる（帯の上位3種とは別）', factorOnly.four.note);
-	assert(/^検出したシナリオ因子（25種）：/.test(factorOnly.full.note[0]),
-		'段E: 25種すべて検出すれば脚注には25種が並ぶ', factorOnly.full.note[0].slice(0, 30));
+	assert(/^検出したシナリオ因子（33種）：/.test(factorOnly.full.note[0]),
+		'段E: 33種すべて検出すれば脚注には33種が並ぶ', factorOnly.full.note[0].slice(0, 30));
 
 	// 押した時点の設定の固定（run）。処理中に「結合画像の表示」を変えても、その回の出力は押した時点の設定になる。
 	// OCR は回さず、stitchOnePerson と processImages を差し替えて経路だけ通す。
@@ -9238,7 +9238,7 @@ await block('段7【5】収録スキルデータ（マスター）の取り回�
 			const m = /const EXAM_DATA_JSON_VERSIONS = \{([\s\S]*?)\};/.exec(fs.readFileSync(path.join(REPO_ROOT, 'exam.html'), 'utf8'));
 			// 固有スキルの名前の一覧は core と exam の両方が読む（T104。run-verify の IN_BOTH_TABLES）。
 			// ゲーム内の並び（skill-display-order.json）も同じ（T179。exam の並びでの拾い直しが読む）
-			const inBoth = ['data/training-umamusume.json', 'data/skill-display-order.json'];
+			const inBoth = ['data/training-umamusume.json', 'data/skill-display-order.json', 'data/search-excluded-skills.json'];
 			return m ? [...m[1].matchAll(/'(data\/[a-z0-9-]+\.json)'/g)].map((x) => x[1]).filter((k) => !inBoth.includes(k)) : [];
 		})();
 		const dataFileCount = fs.readdirSync(path.join(REPO_ROOT, 'data')).filter((f) => f.endsWith('.json') && !examOnly.includes('data/' + f)).length;
