@@ -37,6 +37,8 @@ try {
 	const shot = async (name) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await rest(300); await page.screenshot({ path: path.join(shots, name + '.png') }); } };
 	const S = (q, o) => page.locator('#pc-root').locator(q, o);
 	const click = async (q) => { await S(q).first().click({ timeout: 8000 }); await rest(); };
+	// オススメサポの入口は1つ。開いてから欄の上の切り替えで因子周回にする
+	const openOut = async () => { await click('[data-a="recs"]'); if (await S('[data-a="rsw"][data-v="out"]').count()) await click('[data-a="rsw"][data-v="out"]'); };
 	const text = async (q) => (await S(q).first().innerText()).replace(/\s+/g, ' ');
 	const plan = () => page.evaluate(() => (UmaPc.bridge.sets.getCurrent().set.skillIds || []).slice());
 
@@ -263,7 +265,7 @@ try {
 	await click('[data-a="fcard"][data-v="0"]'); await colors('因子周回のサポカの欄'); await click('[data-a="close"]');
 	/* ---- オススメサポの欄（順位表は形を決め直すまで出さない。欄は順位表を入れる前と同じ） ---- */
 	check(await S('[data-a="rk"]').count() === 0, '「オススメの組」のボタンを出していない');
-	await click('[data-a="out"]'); await S('.or').first().waitFor({ timeout: 60000 });
+	await openOut(); await S('.or').first().waitFor({ timeout: 60000 });
 	const outBox = await page.evaluate(() => { const r = UmaPc.shell.root, y = (q) => { const e = r.querySelector('#us-pan ' + q); return e ? Math.round(e.getBoundingClientRect().top - r.querySelector('#us-pan .u-panelbody').getBoundingClientRect().top) : null; }; return { table: r.querySelectorAll('.rk').length, bar: y('.obar'), card: y('.ocs .ocard'), types: ((e) => (e ? Math.round(e.getBoundingClientRect().height) : 0))(r.querySelector('#us-pan .otys')), kinds: !!r.querySelector('#us-pan select[data-c="o-kinds"]'), acts: ['o-ex', 'o-ty', 'o-help', 'o-exc', 'o-find', 'o-pin', 'o-check', 'o-recalc', 'oadd'].filter((a) => !r.querySelector(`#us-pan [data-a="${a}"]`)) }; });
 	check(outBox.table === 0 && outBox.acts.length === 0 && outBox.card !== null && outBox.types > 0 && outBox.kinds && outBox.card - outBox.types < 60, 'オススメサポ：順位表は無く、いちばん上に条件とサポカの一覧が並び、前からあるボタンがそろっている', outBox);
 	await colors('オススメサポ'); await shot('out'); await S('#us-pan [data-a="o-card"]').first().click(); await rest(400); await colors('オススメサポのサポカの小窓'); await shot('out-card');
@@ -300,7 +302,7 @@ try {
 	await page.mouse.move(2, 2); await rest(200);
 	check((await tip()).n === 0, '離れると消える');
 	for (const [q, name] of [['[data-a="evo"]', '進化スキル'], ['[data-a="add"]', 'スキルを足す'], ['[data-a="mem"]', 'シナリオ'], ['[data-a="out"]', 'オススメサポ'], ['[data-a="sty"]', '脚質オススメ'], ['.u-notcounted [data-a="ncl"]', '数えていないスキル']]) {
-		await click(q); await S('#us-pan [data-sk]').first().waitFor({ timeout: 60000 }); await rest(300);
+		if (q === '[data-a="out"]') await openOut(); else await click(q); await S('#us-pan [data-sk]').first().waitFor({ timeout: 60000 }); await rest(300);
 		await tipAt('#us-pan [data-sk]', name);
 		if (await S('#us-pan [disabled] [data-sk]').count()) await tipAt('#us-pan [disabled] [data-sk]', name + 'の選べない行');
 		await shot('tip-' + name); await page.mouse.move(2, 2); await click('[data-a="close"]');

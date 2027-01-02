@@ -1116,7 +1116,7 @@
 .us .lr1:has(.rkb)~.lr2 .fleft{flex-basis:calc(var(--evo-w,65px) + var(--lineup-gap))}
 .us .lr2 .rksp{flex:none;width:58px}
 .us .lr2 .fb2{grid-template-columns:minmax(0,1fr)}
-.us .lr1 .rkb{position:relative;z-index:2;align-self:stretch;margin-bottom:calc(-1 * var(--rk-drop,42px))}
+.us .lr1 .rkb{position:relative;z-index:8;align-self:stretch;margin-bottom:calc(-1 * var(--rk-drop,42px))}
 .us .u-panelhead .u-seg{flex:none}
 .us .u-panelhead .u-seg button{min-width:72px;justify-content:center}
 .us .obar.same{flex-wrap:wrap;gap:4px}

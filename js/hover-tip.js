@@ -26,10 +26,20 @@
 	const rect = (el) => (window.UmaPc && el.getRootNode() !== document ? window.UmaPc.rect(el) : el.getBoundingClientRect());
 	const zoomed = (el) => (window.UmaPc && el.getRootNode() !== document ? window.UmaPc.z : 1);
 
+	/* 説明文と Pt。共有部品（uma-skill-deck-core.js）があるページでは、その読み込みを使い回す（同じファイルを2回読まない） */
 	let data = null, loading = null;
-	const load = () => loading || (loading = Promise.all(['data/skill-descriptions.json', 'data/skill-pt.json'].map((f) => fetch(f, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); })))
-		.then(([d, p]) => { data = { desc: new Map(d.entries.map((e) => [e.skillId, e.text])), pt: new Map(p.entries.map((e) => [e.skillId, e])) }; })
-		.catch(() => { loading = null; }));
+	const json = (f) => fetch(f, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+	const byId = (d, val) => new Map(d.entries.map((e) => [e.skillId, val(e)]));
+	function descs() {
+		const core = window.UmaSkillDeckCore;
+		if (!core) return json('data/skill-descriptions.json').then((d) => byId(d, (e) => e.text));
+		return core.loadSkillDescriptions().then((st) => { if (st !== 'ok') throw new Error('desc'); return core.screen.desc; });
+	}
+	function pts() {
+		const core = window.UmaSkillDeckCore, have = core && core.screen.skillPtData;
+		return have && have.meta.skillPt === 'ok' ? Promise.resolve(have.skillPt) : json('data/skill-pt.json').then((d) => byId(d, (e) => e));
+	}
+	const load = () => loading || (loading = Promise.all([descs(), pts()]).then(([desc, pt]) => { data = { desc: desc, pt: pt }; }).catch(() => { loading = null; }));
 
 	const made = new WeakMap();
 	const CARDS = [], ROWS = 8;
