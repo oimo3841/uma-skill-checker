@@ -67,7 +67,7 @@
 			const name = kit.saveName(shell);
 			const noExplain = () => { const el = document.getElementById('stitch-name-wrap'); if (el) el.classList.add('pc-noexp'); };
 			noExplain();
-			const nameQ = kit.button('?', 'u-btn s xnameq', () => shell.openPop('保存するときの名前', (box) => box.append(h('p', {}, '番号は保存するたびに増え、日付が変わると001に戻ります。'))), { 'aria-label': '保存するときの名前の説明' });
+			const nameQ = kit.button('?', 'u-btn s xnameq', () => shell.openPop('保存するときの名前', (box) => box.append(h('p', {}, '番号は保存するたびに増え、日付が変わると001に戻ります。')), undefined, { width: 300 }), { 'aria-label': '保存するときの名前の説明' });
 			/* 欄が出ていないときは「？」も隠す（残すと、下のボタンに重なる） */
 			const syncName = (on) => { name.sync(on); const el = document.getElementById('stitch-name-wrap'); nameQ.hidden = !on || !el || el.hidden; };
 			nameQ.hidden = true;

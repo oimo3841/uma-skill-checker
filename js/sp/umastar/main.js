@@ -56,9 +56,9 @@
 
 	/* ---- 小窓 ---- */
 	const popBox = () => T.root.querySelector('#pop');
-	function openRaw(title, fill, onClose) {
+	function openRaw(title, fill, onClose, at) {
 		swapping = true;
-		T.shell.openPop(title, fill, onClose);
+		T.shell.openPop(title, fill, onClose, at);
 		swapping = false;
 	}
 	const sheetClass = (on) => popBox().classList.toggle('us-sheet', on);
@@ -72,7 +72,7 @@
 			box.classList.add('us');
 			box.innerHTML = '<div id="us-pan"></div>';
 			wire(box);
-		}, panelClosed);
+		}, panelClosed, { center: true });
 		panelShown = true;
 		sheetClass(true);
 	}
@@ -88,13 +88,13 @@
 		if (T.U.panel && UmaPc.form() === 'sp') { showPanel(); T.Panel.draw(); }
 	}
 	/** 名前の小窓（選ぶ・確かめる）。z は本育成（r）か因子周回（f）の札 */
-	function pop(title, html, z) {
+	function pop(title, html, z, at) {
 		openRaw(title, (box) => {
 			box.classList.add('us');
 			if (z) box.previousElementSibling.insertAdjacentHTML('afterbegin', W.zoneChip(z));
 			box.innerHTML = html;
 			wire(box);
-		}, childClosed);
+		}, childClosed, at);
 		child = true;
 	}
 	const popHide = () => { if (child) T.shell.closePop(); };

@@ -212,7 +212,7 @@
 		const stitchOf = (s) => model.stitches().find((x) => x.id === g('PERSON_SETS')[s].id) || model.stitches().find((x) => !x.id);
 
 		function zoom(src) {
-			shell.openPop('結合画像', (box) => { box.append(h('div', { class: 'spi-zoom' }, h('img', { alt: '結合画像', src: src }))); box.parentNode.classList.add('spi-full'); }, () => { closing(); setTimeout(openResult, 0); });
+			shell.openPop('結合画像', (box) => { box.append(h('div', { class: 'spi-zoom' }, h('img', { alt: '結合画像', src: src }))); box.parentNode.classList.add('spi-full'); }, () => { closing(); setTimeout(openResult, 0); }, { center: true });
 		}
 		/** 結合に失敗したセットの文（今のページは、失敗したセットの箱を全部並べる） */
 		const stitchErrors = () => model.stitches().filter((x) => x.error).map((x) => x.error);
@@ -322,7 +322,7 @@
 				pop.classList.add('spi-full');
 				const note = document.getElementById('deck-alpha-send-note');
 				res = { main: main, sent: sent, act: act, pop: pop, video: null, back: note ? shell.borrow(note, sent) : null };
-			}, closing);
+			}, closing, { center: true });
 			drawResult();
 			videoSync();
 		}

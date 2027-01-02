@@ -57,7 +57,7 @@
 		if (oldEff) shell.borrow(oldEff, eff);
 		target.append(headBox, detail, eff, factBox);
 
-		const popList = (title, names) => shell.openPop(title + '（' + names.length + '種）', (box) => box.append(h('div', { class: 'sx-tags' }, names.map((n) => h('span', {}, n)))));
+		const popList = (title, names) => shell.openPop(title + '（' + names.length + '種）', (box) => box.append(h('div', { class: 'sx-tags' }, names.map((n) => h('span', {}, n)))), undefined, { center: true });
 
 		function registryBody(box) {
 			const keep = box.scrollTop;
@@ -82,7 +82,7 @@
 		}
 		const openRegistry = () => {
 			const s = model.summary();
-			shell.openPop('対象スキル' + s.skills + '種' + s.extra + 'の一覧', (box) => registryBody(box));
+			shell.openPop('対象スキル' + s.skills + '種' + s.extra + 'の一覧', (box) => registryBody(box), undefined, { center: true });
 		};
 
 		function drawTarget() {
@@ -93,7 +93,7 @@
 						kit.button('⋯', 'sx-more', () => shell.openMenu(), { 'aria-label': 'メニュー' })),
 					h('div', { class: 'sx-opts', role: 'radiogroup', 'aria-label': '対象スキルの範囲' }, SCOPES.map((s, i) => h('div', { class: 'sx-o' },
 						kit.button('', 'sx-opt', () => model.setScope(s[0]), { role: 'radio', 'aria-checked': String(scope === s[0]), 'data-scope': s[0] }),
-						s[0] === 'efficiency' ? kit.button('?', 'sx-q', () => shell.openPop('効率を指定', (box) => box.append(h('p', { class: 'sx-pre' }, model.effHelp()))), { 'aria-label': '効率を指定の説明' }) : null))));
+						s[0] === 'efficiency' ? kit.button('?', 'sx-q', () => shell.openPop('効率を指定', (box) => box.append(h('p', { class: 'sx-pre' }, model.effHelp())), undefined, { center: true }), { 'aria-label': '効率を指定の説明' }) : null))));
 				headBox.querySelectorAll('.sx-opt').forEach((b, i) => b.append(h('i', {}), h('span', {}, SCOPES[i][1]), h('small', {}, counts[i] + '種')));
 			});
 			kit.keyed(factBox, JSON.stringify([factors.map((f) => f.on), sum.skills, sum.extra]), () => {
@@ -174,7 +174,7 @@
 		const hasOutput = () => imp.hasResult() || imp.stitches().length > 0 || hasVideo();
 
 		function zoom(src) {
-			shell.openPop('結合画像', (box) => { box.append(h('div', { class: 'spi-zoom' }, h('img', { alt: '結合画像', src: src }))); box.parentNode.classList.add('spi-full'); }, () => { closing(); setTimeout(openResult, 0); });
+			shell.openPop('結合画像', (box) => { box.append(h('div', { class: 'spi-zoom' }, h('img', { alt: '結合画像', src: src }))); box.parentNode.classList.add('spi-full'); }, () => { closing(); setTimeout(openResult, 0); }, { center: true });
 		}
 		function popInfo() {
 			shell.openPop('ハイライトの補足', (box) => box.append(h('p', {}, '※「〇〇の目覚め」系スキルは、実質53種モードでは対応する緑スキルとペアで1カウントします。')), () => { closing(); setTimeout(openResult, 0); });
@@ -316,7 +316,7 @@
 				pop.classList.add('spi-full');
 				const note = document.getElementById('deck-alpha-send-note');
 				res = { main: main, sent: sent, act: act, pop: pop, video: null, back: note ? shell.borrow(note, sent) : null };
-			}, closing);
+			}, closing, { center: true });
 			drawResult();
 			videoSync();
 		}

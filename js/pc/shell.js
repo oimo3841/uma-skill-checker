@@ -75,6 +75,10 @@
 		host.id = opt.form + '-root';
 		host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483000;visibility:hidden';
 		sh = host.attachShadow({ mode: 'open' });
+		sh.addEventListener('click', (e) => {
+			const b = e.composedPath()[0].closest && e.composedPath()[0].closest(PRESSABLE);
+			if (b) press = { rect: UmaPc.rect(b), inPop: !!b.closest('#pop'), at: Date.now() };
+		}, true);
 		syncZoom();
 		frame = document.createElement('div');
 		frame.className = opt.form === 'pc' ? 'pc' : 'pc ' + opt.form;
@@ -271,29 +275,53 @@
 	}
 
 	/* ---- 小窓（1つだけ） ---- */
-	let popReturn = null, popClose = null;
+	let popReturn = null, popClose = null, shown = null;   // shown：開いている小窓の題と場所
+	let press = null;   // 直前に押した部品の場所（小窓を置く所）
+	const PRESSABLE = 'button,summary,a,label,input,[data-a],[data-col],[data-w],[role="button"],td,th,canvas,img';
 	/** ボタンのそばに出す小窓の場所決め。下に入らず、上のほうが広ければ上に出す。右の端は内側へ寄せる。r は押した部品の場所（UmaPc.rect） */
+	/** 部品のそばに置く。下か上に全部入ればそこ。入らないとき、PC版は横（高さを全部使える）、横にも幅が無ければ広い側で中を送る。スマホは置けなければ false（下から出る形のまま） */
 	function dropPop(p, r, width, side) {
-		const vw = UmaPc.vw(), vh = UmaPc.vh(), w = Math.min(width, vw - 16);
+		const vw = UmaPc.vw(), vh = UmaPc.vh(), sp = opt.form === 'sp', w = Math.min(width, vw - 16, sp ? 360 : Infinity);
 		if (side === 'right') {   // 左の列のボタン：列の右に、下をそろえて出す（下に出すと列に重なる）
 			p.classList.add('drop');
 			p.style.cssText = 'left:' + Math.round(r.right + 10) + 'px;width:' + w + 'px;top:auto;bottom:20px;max-height:' + Math.round(vh - 40) + 'px';
-			return;
+			return true;
 		}
-		const base = 'left:' + Math.round(Math.max(8, Math.min(r.left, vw - w - 8))) + 'px;width:' + w + 'px;';
+		const measure = (x, wide) => {   // いったん全部の高さで測る
+			p.style.cssText = 'transform:none;bottom:auto;left:' + Math.round(x) + 'px;width:' + wide + 'px;top:0;max-height:none';
+			return UmaPc.rect(p).height;
+		};
+		const put = (x, wide, v) => { p.style.cssText = 'transform:none;left:' + Math.round(x) + 'px;width:' + wide + 'px;' + v; };
+		const x = Math.max(8, Math.min(r.left, vw - w - 8)), below = vh - r.bottom - 12, above = r.top - 12;
 		p.classList.add('drop');
-		p.style.cssText = base + 'top:0;max-height:none';   // いったん全部の高さで測る
-		const need = UmaPc.rect(p).height, below = vh - r.bottom - 12, above = r.top - 12;
-		p.style.cssText = base + (need <= below || below >= above
-			? 'top:' + Math.round(r.bottom + 4) + 'px;max-height:' + Math.round(below) + 'px'
-			: 'top:auto;bottom:' + Math.round(vh - r.top + 4) + 'px;max-height:' + Math.round(above) + 'px');
+		const need = measure(x, w);
+		const under = () => put(x, w, 'top:' + Math.round(r.bottom + 4) + 'px;bottom:auto;max-height:' + Math.round(below) + 'px');
+		const over = () => put(x, w, 'top:auto;bottom:' + Math.round(vh - r.top + 4) + 'px;max-height:' + Math.round(above) + 'px');
+		if (need <= below) { under(); return true; }
+		if (need <= above) { over(); return true; }
+		if (sp) { p.classList.remove('drop'); p.style.cssText = ''; return false; }
+		const right = vw - r.right - 12, left = r.left - 12, room = Math.max(right, left), wide = Math.round(Math.min(w, room));
+		if (wide >= Math.min(w, 320)) {
+			const sx = right >= wide ? r.right + 4 : r.left - wide - 4, h = measure(sx, wide), top = Math.max(8, Math.min(r.top, vh - h - 8));
+			put(sx, wide, 'top:' + Math.round(top) + 'px;bottom:auto;max-height:' + Math.round(vh - top - 8) + 'px');
+		} else if (below >= above) under(); else over();
+		return true;
 	}
-	/** at … { anchor: 押した部品（か UmaPc.rect の値）, width: 幅, side: 'right' なら横に }。PC版だけ、その部品のそばに開く（地は暗くしない）。省くと画面の真ん中。
+	/** 小窓は、押した部品のそばに開く（地は暗くしない）。at … { anchor: 部品（か UmaPc.rect の値）, width: 幅, side: 'right' なら横に, center: true なら真ん中（スマホは下） }。
+	 *  anchor を省くと、直前に押した部品のそば。同じ題の描き直しと、そばの小窓の中から開いた小窓は、前と同じ場所。
+	 *  真ん中にするのは、そばでは足りない理由がある物だけ。
 	 *  anchor は場所の控えに替えて at に残すので、同じ at で開き直すと、部品が描き直されて消えても同じ場所に出る */
 	function openPop(title, fill, onClose, at) {
 		if (at && at.anchor && at.anchor.nodeType) at.anchor = at.anchor.isConnected ? UmaPc.rect(at.anchor) : null;   // 前の小窓の中の部品は、閉じる前に測る
-		const anchor = opt.form === 'pc' && at ? at.anchor : null;
+		const prev = $('#pop').hidden ? null : shown;
+		let anchor = null, width = (at && at.width) || 560;
+		if (!(at && at.center)) {
+			if (at && at.anchor) anchor = at.anchor;
+			else if (prev && (prev.title === title || (press && press.inPop && prev.anchor))) { anchor = prev.anchor; width = (at && at.width) || prev.width; }
+			else if (press && Date.now() - press.at < 3000) anchor = press.rect;
+		}
 		closePop();
+		shown = { title: title, anchor: anchor, width: width };
 		const p = $('#pop');
 		popReturn = sh.activeElement;
 		popClose = onClose || null;
@@ -301,16 +329,17 @@
 		p.querySelector('b').textContent = title;
 		p.setAttribute('aria-label', title);
 		p.querySelector('.x').onclick = closePop;
-		$('#ov').className = anchor ? 'pc-ov clear' : 'pc-ov';
+		$('#ov').className = 'pc-ov';
 		$('#ov').onclick = closePop;
 		p.hidden = false;
 		frame.classList.add('pop-open');   // 知らせを、小窓の字に重ならない所へ
 		if (opt.onPop) opt.onPop(true);
 		fill(p.querySelector('.pc-pop-body'));
 		if (anchor) {
-			const place = () => dropPop(p, anchor, at.width || 560, at.side);
+			const now = shown, place = () => { if (shown === now && !p.hidden) $('#ov').className = dropPop(p, anchor, width, at && at.side) ? 'pc-ov clear' : 'pc-ov'; };
 			place();
 			p.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', place));
+			p.querySelectorAll('img').forEach((i) => { if (!i.complete) i.addEventListener('load', place); });
 		}
 		p.focus();
 	}
@@ -320,6 +349,7 @@
 		p.hidden = true;
 		p.textContent = '';
 		p.classList.remove('drop');
+		shown = null;
 		p.style.cssText = '';
 		$('#ov').className = '';
 		frame.classList.remove('pop-open');
@@ -337,7 +367,7 @@
 	function openNews(kind) {
 		const A = window.UmaAnnounce, Log = window.UmaUpdateLog, B = UmaPc.bridge;
 		const hist = A && Log && B.has('NOTICE_KINDS') ? A.history(UmaPc.page) : [];
-		if (!hist.length) { openPop('更新履歴', (box) => { if (Log) Log.fill(box); }); return; }
+		if (!hist.length) { openPop('更新履歴', (box) => { if (Log) Log.fill(box); }, undefined, { center: true }); return; }
 		const p = $('#pop');
 		let now = typeof kind === 'string' ? kind : hist[0].kind, read = false;
 		openPop('お知らせ', (body) => {
@@ -386,7 +416,7 @@
 				B.call('markUiNoticeSeen');
 			}
 			B.call('closeUiNotice');   // 隠れている今の画面でも同じお知らせが開いているので、一緒に閉じる
-		});
+		}, { center: true });
 		p.querySelector('.notice-foot .u-btn').focus();
 	}
 	/** 読んでいない新しいお知らせがあれば開く（ページを開いて1回だけ） */
