@@ -19,6 +19,7 @@ const UPDATE_LOG_JS_VERSION = '2027-01-03c';
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/03", "tools": "UmaStar・UmaExam", "text": "UmaStar・UmaExam・Deck の間を移ってから戻っても、結合画像が残るようにしました。", "task": "T680"},
 		{"date": "2027/01/03", "tools": "UmaStar・UmaExam", "text": "PC の新しい画面で、別の親を読み込んだあとに前の親の結合画像が残る不具合を直しました。", "task": "T682"},
 		{"date": "2027/01/03", "tools": "Deck", "text": "Deck の「未読」の印を「旧データ」に変えて意味の説明を付けました。", "task": "T677"},
 		{"date": "2027/01/03", "tools": "UmaStar", "text": "UmaStar の新しい画面で、分類マーカーには対象スキルが必要なことを表示するようにしました。", "task": "T678"},
