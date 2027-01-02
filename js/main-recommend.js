@@ -156,10 +156,11 @@
 				&& Object.values(d.types).reduce((a, n) => a + n, d.fr) <= SLOTS;
 			if (ok) return { types: Object.assign({}, d.types), fr: d.fr };
 		} catch (e) { /* 読めないときは初めの値 */ }
-		return { types: Object.assign({}, INIT_TYPES), fr: 1 };
+		return { types: Object.assign({}, INIT_TYPES), fr: 1, init: true };
 	}
 	function keepTypes(s) {
-		states.forEach((o) => { if (o !== s) { o.types = Object.assign({}, s.types); o.fr = s.fr; } });
+		s.init = false;
+		states.forEach((o) => { if (o !== s) { o.init = false; o.types = Object.assign({}, s.types); o.fr = s.fr; } });
 		try { localStorage.setItem(TYPES_KEY, JSON.stringify({ types: s.types, fr: s.fr })); } catch (e) { /* 残せなくても使える */ }
 	}
 
@@ -177,6 +178,11 @@
 			return rows.map((r, i) => [r, i]).sort((a, b) => keys.reduce((d, f) => d || f(b[0]) - f(a[0]), 0) || a[1] - b[1]).map((x) => x[0]);
 		};
 
+		/** 一度も枚数を変えていないあいだは、必ず入れるカードで6枚を超える初めの値を使わない（組が1つも出なくなるため） */
+		function fitInit(held) {
+			if (!S.init) return;
+			S.types = slotsOf(held, INIT_TYPES, S.fr).over ? {} : Object.assign({}, INIT_TYPES);
+		}
 		function state() {
 			const id = host.panel.getRoster().rosterId;
 			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), ...keptTypes(), friendFree: false, kinds: 1, by: 'pt' });
@@ -280,6 +286,7 @@
 			const held = heldIds();
 			const must = held.map((id) => all.get(id)).filter((c) => c && !shared(c) && !no.has(c.id));
 			const clash = must.length > SLOTS || must.some((c, i) => must.some((d, j) => j < i && d.charas.some((x) => c.charas.includes(x))));
+			fitInit(must.map((c) => c.type));
 			const sl = slotsOf(must.map((c) => c.type), S.types, S.fr), kinds = Math.min(S.kinds, sl.maxKinds);
 			over = sl.over;
 			if (clash || over) { rows = []; return; }
@@ -370,12 +377,13 @@
 		});
 
 		function controls() {
-			const types = S.types;
 			const chips = excludedCards().filter((id) => X.findCard(id)).map((id) => ['除外', X.findCard(id).charaName || id, 'unex', id])
 				.concat([...S.must].filter((id) => X.findCard(id)).map((id) => ['必ず入れる', X.findCard(id).charaName || id, 'unmust', id]));
 			const many = chips.filter((c) => c[2] === 'unex').length > 3 && !S.allChips;
 			const list = many ? [['除外', chips.filter((c) => c[2] === 'unex').length + '枚', 'chips', '']].concat(chips.filter((c) => c[2] !== 'unex')) : chips;
-			const held = heldTypes(), sl = slotsOf(held, types, S.fr), kinds = Math.min(S.kinds, sl.maxKinds);
+			const held = heldTypes();
+			fitInit(held);
+			const types = S.types, sl = slotsOf(held, types, S.fr), kinds = Math.min(S.kinds, sl.maxKinds);
 			const type = (t) => {
 				const v = t === FRIEND ? S.fr : types[t] || 0, name = TYPE_NAME[t] + ' ' + v + (t === FRIEND ? '枚' : '枚以上');
 				return btn('type', t, 'mr-ty' + (v ? ' on' : ''), ' aria-label="' + name + '" title="' + name + '"' + (v || canAdd(t, held) ? '' : ' disabled'), img('type', TYPE_ICON[t], TYPE_NAME[t]) + '<b>' + v + '</b>');
