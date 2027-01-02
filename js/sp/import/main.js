@@ -263,7 +263,7 @@
 			const search = h('input', { class: 'u-input', type: 'search', placeholder: 'スキル名で検索', 'aria-label': 'スキル名で検索', value: st.q, oninput: (e) => { st.q = e.target.value; draw(); } });
 			body.append(...[note ? h('div', { class: 'spi-warn' }, note) : null, search,
 				kit.seg([['all', 'すべて'], ['found', '検出あり'], ['none', '全員未検出']], st.filter === 'miss' ? 'none' : st.filter, (v) => { st.filter = v; update(); }, 'wide'),
-				out, h('div', { class: 'spi-two' }, kit.button('★の数をコピー', 'u-btn', () => g('copyToClipboard')()))].filter(Boolean));
+				h('div', { class: 'spi-two' }, kit.button('★の数をコピー', 'u-btn', () => g('copyToClipboard')())), out].filter(Boolean));
 			draw();
 		}
 		function drawResult() {

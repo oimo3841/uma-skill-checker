@@ -71,6 +71,8 @@ const fake = async (p, make) => { await p.evaluate((m) => { const src = new Func
 /** 「静止画を選ぶ」を開く（読み終わったあとの「開始する」は、開いているときに出る） */
 const back = async (x) => { if ((await x.R('[data-still]').getAttribute('aria-expanded')) !== 'true') await x.R('[data-still]').click(); };
 const startOff = async (x) => (await x.R('[data-run="start"]:not([disabled])').count()) === 0;
+/** 親Bセットを消す（見ている親を親Bにして、上の帯の「リセット」） */
+const dropB = async (x) => { const v = x.R('[data-view="1"]'); if (await v.count()) await v.click(); await x.R('[data-reset]').click(); };
 const into = (x, label) => x.R('.xlr .u-seg button:text-is("' + label + '")').click();
 const shot = async (x, name) => { if (!shots) return; fs.mkdirSync(shots, { recursive: true }); await x.page.waitForTimeout(300); await x.page.screenshot({ path: path.join(shots, name + '.png') }); };
 const errs = (x, name) => check(x.errors.length === 0, name + '：エラー0', x.errors);
@@ -129,7 +131,7 @@ try {
 		check(await R('[data-run="start"]').isEnabled(), 'やめたあと、もう一度始められる');
 
 		/* 片方だけ失敗：親Bを読めない画像に差し替える */
-		await R('.xset.sB .x').click();
+		await dropB(n);
 		const tiny = await n.page.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 60, height: 60 }); c.getContext('2d').fillRect(0, 0, 60, 60); return c.toDataURL('image/png').split(',')[1]; });
 		await add(n, 3, [{ name: 'tiny.png', mimeType: 'image/png', buffer: Buffer.from(tiny, 'base64') }]);
 		await n.page.evaluate(() => { window.__read = []; });
@@ -142,7 +144,7 @@ try {
 
 		/* 画像結合だけ */
 		await back(n);
-		await R('.xset.sB .x').click();
+		await dropB(n);
 		await n.page.reload({ waitUntil: 'load' });
 		await n.page.waitForFunction(() => window.UmaReadQueue && UmaPc.shell.root.querySelector('.xops .xkind'), null, { timeout: 60000 });
 		await closeNews(n.page);

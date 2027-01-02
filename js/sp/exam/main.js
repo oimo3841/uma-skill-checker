@@ -254,7 +254,6 @@
 				kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], st.filter === 'miss' ? 'none' : st.filter, (v) => { st.filter = v; update(); }, 'wide'),
 				h('div', { class: 'sx-cnt' }, setToggle, hits),
 				kit.seg([['list', 'リスト順'], ['total', '★の多い順']], st.sort, (v) => { st.sort = v; update(); }, 'wide'),
-				out,
 				h('div', { class: 'spi-two' },
 					kit.button(all.length <= 1 ? '★の数をコピー' : '★の数をコピー（' + all.length + '列）', 'u-btn', () => model.copyStars()),
 					o.melopA ? kit.button('めろっぷ用（' + imp.setLabel(0) + '）', 'u-btn mA', () => model.copyMelop(0)) : null,
@@ -262,6 +261,7 @@
 					o.score ? kit.button('スコア計算機用', 'u-btn', () => model.copyScore()) : null,
 					kit.button('貼り付けデータ', 'u-btn', paste)),
 				(o.melopNote || o.scoreNote) ? h('div', { class: 'spi-warn' }, [o.melopNote, o.scoreNote].filter(Boolean).join('　')) : null,
+				out,
 				modeChecks()].filter(Boolean));
 			draw();
 		}

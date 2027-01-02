@@ -47,7 +47,9 @@ async function row(id, name, fn) {
 	await closePop();
 }
 const menu = async () => { if (sp) { await R('[data-sp="menu"]').first().click(); await wait(400); } };
-const toIn = async () => { if (!sp) { await p.keyboard.press('Escape'); await wait(300); await R('.xtab[data-tab="skill"]').click(); await wait(300); } };
+/** 対象スキルの欄（上の帯から開く）。開いていれば押さない（押すと閉じる） */
+const openTarget = async () => { if (!(await R('.xdrop:visible').count())) { await R('.xtab[data-tab="skill"]').click(); await wait(300); } };
+const toIn = async () => { if (!sp) { await p.keyboard.press('Escape'); await wait(300); await openTarget(); } };
 /** 静止画の枠（PC は静止画の欄を開いてから） */
 const cell = async (i) => (sp ? R('.slot[data-slot="' + i + '"]') : await slot(R, i));
 const openResultPage = async () => { if (sp) { if (!(await R('.sx-res').count())) { await R('[data-see]').click(); await wait(500); } } else { await R('.xtab[data-tab="pic"]').click(); await wait(500); } };
@@ -114,8 +116,8 @@ await row('試02', '効率の区切り・初期値に戻す・説明', async () 
 });
 await row('試03', 'シナリオ因子・遺伝子・レース因子・その他因子と一覧', async () => {
 	const labels = await p.evaluate(() => UmaPc.screen ? null : null);
-	const out = [], shown = sp ? '' : ':visible', at = sp ? '' : '.xstage ';
-	if (!sp) await R('.xtab[data-tab="skill"]').click();
+	const out = [], shown = sp ? '' : ':visible', at = sp ? '' : '.xdrop ';
+	if (!sp) await openTarget();
 	for (const n of ['シナリオ因子', '遺伝子', 'レース因子', 'その他因子']) {
 		const sum = () => p.evaluate(() => [targetListSummary().skills + targetListExtraNote(targetListSummary()), raceFactorsOn, otherFactorsOn].join());
 		const a = await sum();
@@ -159,12 +161,14 @@ await row('画01', '静止画をドラッグで入れる・親A／親B', async (
 });
 await row('画03', 'セットをクリア', async () => {
 	if (!sp) { await R('.xtab[data-tab="pic"]').click(); await wait(400); }
-	await R(sp ? '.set.sB .gh button' : '.xset.sB .x').last().click(); await wait(500);
+	if (sp) await R('.set.sB .gh button').last().click();
+	else { const v = R('[data-view="1"]'); if (await v.count()) await v.click(); await R('[data-reset]').click(); }
+	await wait(500);
 	return await p.evaluate(() => persons[3].files.length) === 0;
 });
 await row('共08', '元に戻す', async () => {
 	if (sp) await R('#toast button:has-text("元に戻す"), .u-toast button').first().click();
-	else await R('.pc-top button:text-is("元に戻す")').click();
+	else await R('[data-undo]').click();
 	await wait(600);
 	return await p.evaluate(() => persons[3].files.length) === 1;
 });
@@ -215,7 +219,7 @@ await row('画15', '読み直されても最後の照合結果が残る', async 
 	const after = await p.evaluate(() => ({ r: !!personResults[0], n: resultSkillList().length }));
 	return after.r && after.n === before || { before, after };
 });
-await row('画14', '選んでいるスキルを変えたら「もう一度OCRを」と知らせる', async () => {
+if (sp) await row('画14', '選んでいるスキルを変えたら「もう一度OCRを」と知らせる', async () => {
 	await toIn();
 	await R('[data-scope="expanded"]').click(); await wait(800);
 	let t = await text();
@@ -224,6 +228,15 @@ await row('画14', '選んでいるスキルを変えたら「もう一度OCRを
 	await closePop(); await toIn();
 	await R('[data-scope="default"]').click(); await wait(500);
 	return ok || t.slice(0, 200);
+});
+else await row('画14', '選んでいるスキルを変えたら、読み直さずに★の数を今の対象にそろえる', async () => {
+	const lines = () => p.evaluate(() => [document.getElementById('copy-data').value.split('\n').length, skillOnlyList.length]);
+	await toIn();
+	await R('[data-scope="expanded"]').click(); await wait(1500);
+	const a = await lines(), t = await text();
+	await R('[data-scope="default"]').click(); await wait(1500);
+	const b = await lines();
+	return a[0] === a[1] && b[0] === b[1] && a[1] > b[1] && !t.includes('もう一度OCR') || { a, b };
 });
 // 読み直したあとの結果でも、以下の行を確かめられるように、もう一度読む
 await choose(await cell(0), IMG.slice(0, 2)).catch(() => {});
