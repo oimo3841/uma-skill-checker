@@ -243,18 +243,21 @@ export async function register157(env) {
 			for (const mode of ['normal', 'melop', 'eff']) {
 				const r = await withFakes(sp.page, [2000, 1700, 2200, 0, 0, 0], { eff: mode === 'eff' }, async (T, files, mode) => {
 					const run = T.run(files, { mode, cols: 3 });
+					// 3列の見出し（T593）は stitchDrawExamHead が作る
+					const oH = stitchDrawExamHead; let heads = 0;
+					stitchDrawExamHead = (...a) => { heads++; return oH(...a); };
 					const c = await buildStitchedSetImage(0, run);
+					stitchDrawExamHead = oH;
 					// 帯の行の高さ＝いちばん高い帯（人の画像の上端の上まで）
 					const opts = mode === 'eff' ? T.calls.eff : T.calls.plain;
-					const W = T.W;
-					const bannerRowH = c.height - 0; // 上から人の画像の灰の始まりまでを探す
+					const W = T.W, m = Math.max(16, Math.round(W * 0.035));   // 列の間と外の余白
 					let top = -1;
-					for (let y = 0; y < c.height; y++) { const p = T.px(c, 5, y); if (p[0] === 70 && p[1] === 70 && p[2] === 70) { top = y; break; } }
-					const lines = [0, 1, 2].map((k) => T.grayRows(c, k * (W + 8) + 10, k * (W + 8) + W - 10, 0, top));
-					return { mode, w: c.width, h: c.height, top, lines, adjust: T.calls.adjust, rules: opts.map((o) => !!o.rule), n: opts.length, layout: !!c._layout };
+					for (let y = 0; y < c.height; y++) { const p = T.px(c, m + 5, y); if (p[0] === 70 && p[1] === 70 && p[2] === 70) { top = y; break; } }
+					const lines = [0, 1, 2].map((k) => T.grayRows(c, m + k * (W + m) + 10, m + k * (W + m) + W - 10, 0, top));
+					return { mode, w: c.width, h: c.height, wantW: W * 3 + m * 4, top, lines, adjust: T.calls.adjust, rules: opts.map((o) => !!o.rule), n: heads, layout: !!c._layout };
 				}, mode);
 				assert(r.top > 0 && r.lines.every((l) => l.length === 0), 'T154(3) ' + r.mode + ' 3列: 帯の行（人の画像の上）に横の灰色の線が無い（人ごとに遺伝子の行の数が違う＝帯の高さが違う組）', r);
-				assert(r.n === 3 && r.rules.every((x) => !x) && !r.layout && r.w === 1179 * 3 + 16, 'T154(3) ' + r.mode + ' 3列: 帯は線なしで描く・幅は3人＋間 8px×2（今の3列のまま）', r);
+				assert(r.n === 3 && r.rules.every((x) => !x) && !r.layout && r.w === r.wantW, 'T154(3) ' + r.mode + ' 3列: 帯は線なしで描く・幅は3人＋間と外の余白', r);
 				if (r.mode !== 'eff') assert(r.adjust > 0, 'T154(3) ' + r.mode + ' 3列: 集計条件は今のまま描く', r);
 			}
 			assert(sp.errors.length === 0, 'T154(3) ページのエラーなし', sp.errors);

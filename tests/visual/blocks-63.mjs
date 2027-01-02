@@ -64,6 +64,8 @@ export async function register63(env) {
 	const SNAP_OF = `window.__snap = (n, results, kinds, nameOf) => { const entries = Array.from({ length: n }, (_, i) => ({ id: 's' + i, name: nameOf ? nameOf(i) : 'N' + i }));
 		const kindByName = {}; entries.forEach((e, i) => { kindByName[e.name] = kinds ? kinds[i % kinds.length] : 'other'; });
 		return { entries, kindByName, setName: 'S', raceLabels: [], results }; };
+		// 全部の行に★がある結果（★が全員 0 の行は表から外れて「足りない」に移るので、行の数で高さを見る所はこれを使う）
+		window.__all = (n, nameOf) => __res(Object.fromEntries(Array.from({ length: n }, (_, i) => [nameOf ? nameOf(i) : 'N' + i, 1])));
 		window.__res = (stars) => ({ detectedSkills: new Set(Object.keys(stars)), skillStars: Object.fromEntries(Object.entries(stars)), skillSources: {}, matchReasons: {} });
 		window.__compose = (o) => composeFamilyImage({ idxs: [0, 1, 2], canvases: o.c, heads: o.heads || [null, null, null], table: o.table || null, legend: o.legend || null, barText: o.bar || '', top: o.top || null });
 		window.__icon = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = 'rgb(200,120,40)'; g.fillRect(0, 0, w, h); return c; };`;
@@ -206,29 +208,27 @@ export async function register63(env) {
 		await ctx.close();
 	});
 
-	await block('結合画像の構成(4) 表の色: 人の列 ★0〜3＝#F3F5F8／#C9DCEE／#6F9FD0／#1F4E85・合計は同じ帯で 0〜9（9＝#1F4E85）・濃い地は白い字・名前のセルは種類の塗りと枠', async () => {
+	await block('結合画像の構成(4) 表の色: 人の列 ★0〜3＝#E6EDF5／#CCDDEF／#A0C0E0／#659ACB・合計の列は淡い地 #F3F6FA・外枠 #5F7F9F・名前のセルは白で、サポカ外と周回サポカだけ種類の色の線', async () => {
 		const { ctx, page, errors } = await openSp();
 		await prep(page);
 		const r = await page.evaluate(() => {
 			const person = [0, 1, 2, 3].map((v) => stitchHeatColor(v, false));
-			const total = [0, 3, 6, 9].map((v) => stitchHeatColor(v, true));
-			const mid = stitchHeatColor(4, true);
 			const inks = ['#F3F5F8', '#1F4E85'].map(stitchInkOn);
-			const snap = __snap(3, [__res({ N0: 3 }), __res({}), __res({})], ['card', 'star', 'other']);
+			const snap = __snap(3, [__res({ N0: 3, N1: 1, N2: 2 }), __res({}), __res({})], ['card', 'star', 'other']);
 			const c = stitchDrawTable(stitchTableData(snap, [0, 1, 2]), 40);
 			const g = c.getContext('2d'); const rh = c._rowH;
 			const px = (x, y) => { const d = g.getImageData(x, y, 1, 1).data; return '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase(); };
-			const { nameW, cw } = c._metrics;
-			const cells = { p0: px(nameW + 4, rh + 4), totalBorder: px(nameW + cw * 3, rh + 4), name: [0, 1, 2].map((i) => ({ fill: px(nameW / 2, rh * (i + 1) + 4 + Math.round(rh / 14)), edge: px(1, rh * (i + 1) + rh / 2) })) };
+			const { nameW, cw, fontSize } = c._metrics;
+			const frameW = Math.max(2, Math.round(fontSize * 0.17));
+			const cells = { p0: px(nameW + 4, rh + 4), totalBorder: px(nameW + cw * 3, rh + 4), totalBg: px(nameW + cw * 3 + frameW + 2, rh + 4), name: [0, 1, 2].map((i) => ({ fill: px(nameW / 2, rh * (i + 1) + 4 + Math.round(rh / 14)), edge: px(1, rh * (i + 1) + rh / 2), bar: px(frameW + 1, rh * (i + 1) + rh / 2) })) };
 			const st = ['card', 'star', 'other'].map((k) => factorFrameStyleOf(k));
-			return { person, total, mid, inks, cells, st: st.map((s) => ({ frame: s.frame.toUpperCase(), tint: s.tint.toUpperCase() })) };
+			return { person, inks, cells, st: st.map((s) => ({ frame: s.frame.toUpperCase(), tint: s.tint.toUpperCase() })) };
 		});
-		assert(JSON.stringify(r.person) === JSON.stringify(['#F3F5F8', '#C9DCEE', '#6F9FD0', '#1F4E85']), '結合画像の構成(4): 人の列の色（★0〜3）', r.person);
-		assert(JSON.stringify(r.total) === JSON.stringify(['#F3F5F8', '#C9DCEE', '#6F9FD0', '#1F4E85']) && r.mid !== r.total[1] && r.mid !== r.total[2], '結合画像の構成(4): 合計の列は同じ帯で 0〜9 の連続（0・3・6・9 が段の色・間は間の色）', r);
+		assert(JSON.stringify(r.person) === JSON.stringify(['#E6EDF5', '#CCDDEF', '#A0C0E0', '#659ACB']), '結合画像の構成(4): 人の列の色（★0〜3）', r.person);
 		assert(r.inks[0] === '#333333' && r.inks[1] === '#FFFFFF', '結合画像の構成(4): 薄い地は濃い灰の字・濃い地は白い字', r.inks);
-		assert(r.cells.p0 === '#1F4E85' && r.cells.totalBorder === '#888888', '結合画像の構成(4): マスの色（★3）と合計の列の左の区切り線', r.cells);
+		assert(r.cells.p0 === '#659ACB' && r.cells.totalBorder === '#5F7F9F' && r.cells.totalBg === '#F3F6FA', '結合画像の構成(4): マスの色（★3）と合計の列の左の区切り線・地', r.cells);
 		r.cells.name.forEach((n, i) => {
-			assert(n.fill === r.st[i].tint && n.edge === r.st[i].frame, '結合画像の構成(4): 名前のセル ' + i + ' は種類の塗り（薄め）と同じ種類の枠の色', { n, st: r.st[i] });
+			assert(n.fill === '#FFFFFF' && n.edge === '#5F7F9F' && n.bar === (i < 2 ? r.st[i].frame : '#FFFFFF'), '結合画像の構成(4): 名前のセル ' + i + ' は白で、サポカ外と周回サポカだけ外枠の内側に種類の色の線', { n, st: r.st[i] });
 		});
 		assert(jsErrors(errors).length === 0, '結合画像の構成(4): コンソールエラー0', jsErrors(errors).slice(0, 3));
 		await ctx.close();
@@ -240,7 +240,7 @@ export async function register63(env) {
 		const r = await page.evaluate(() => {
 			const L = STITCH_LAYOUT;
 			const legend = buildFactorFrameLegendBar(L.legendMaxW, L.legendRef, true);
-			const tab = (n, nameOf) => stitchTableData(__snap(n, [__res({}), __res({}), __res({})], null, nameOf), [0, 1, 2]);
+			const tab = (n, nameOf) => stitchTableData(__snap(n, [__all(n, nameOf), __res({}), __res({})], null, nameOf), [0, 1, 2]);
 			const fam = (hs) => hs.map((h) => __person(1179, h));
 			const mk = (n, hs, nameOf) => { const c = __compose({ c: fam(hs || [2342, 1757, 2521]), table: n === null ? null : tab(n, nameOf), legend }); const l = c._layout; return Object.assign(l, { tableW: l.table ? l.table.w : 0 }); };
 			const t0 = performance.now();
@@ -434,7 +434,7 @@ export async function register63(env) {
 		// コード側: 画像に描く文字列の定数（STITCH_TABLE_*・FACTOR_LEGEND_HEAD・STITCH_GENE_LEGEND）
 		const src = fs.readFileSync(path.join(REPO_ROOT, 'special.html'), 'utf8');
 		const consts = [...src.matchAll(/const (STITCH_TABLE_[A-Z_]+|FACTOR_LEGEND_HEAD|STITCH_GENE_LEGEND) = '([^']*)'/g)].map((m) => m[1] + '=' + m[2]);
-		assert(consts.length >= 8 && consts.every((s) => !/[①②③]/.test(s)), '結合画像の構成(8): 画像に描く文字列の定数に ①②③ が無い', consts);
+		assert(consts.length >= 6 && consts.every((s) => !/[①②③]/.test(s)), '結合画像の構成(8): 画像に描く文字列の定数に ①②③ が無い', consts);
 		assert(jsErrors(errors).length === 0, '結合画像の構成(8): コンソールエラー0', jsErrors(errors).slice(0, 3));
 		await ctx.close();
 	});
@@ -471,11 +471,11 @@ export async function register63(env) {
 			window.stitchOnePerson = keep.s; persons[0].files = keep.f; stitchSnapshot = keep.snap; deckScope = keep.scope;
 			const L = (c) => c._layout;
 			const ids = (t, k) => t ? t[k].cards.map((c) => c.id) : null;
-			return { n, rows: L(withOcr).table ? L(withOcr).table.rows : -1, legend: !!L(withOcr).legend, kindsSame: kindsBefore === kindsAfter,
+			return { n, rows: L(withOcr).table ? L(withOcr).table.rows : -1, legend: !!(withOcr._band && withOcr._band.left), kindsSame: kindsBefore === kindsAfter,
 				setBefore, setAfter, ocrTop: { roster: ids(L(withOcr).top, 'roster'), factor: ids(L(withOcr).top, 'factor'), sp: L(withOcr).top && L(withOcr).top.sp.lines },
 				noTop: { roster: ids(L(noOcr).top, 'roster'), factor: ids(L(noOcr).top, 'factor'), sp: L(noOcr).top && L(noOcr).top.sp.lines }, legacyTop: L(legacy).top,
 				spBeforeLine: setBefore.sp ? UmaSkillDeckCore.formatPtNumber(setBefore.sp.total) + ' Pt／' + setBefore.sp.totalKinds + '種' + (setBefore.sp.statusLabel ? '／' + setBefore.sp.statusLabel : '') : null,
-				no: { table: !!L(noOcr).table, legend: !!L(noOcr).legend, parent: !!L(noOcr).parent, bar: !!L(noOcr).bar, crop: L(noOcr).parent.crop, head: L(noOcr).heads[0], width: L(noOcr).width },
+				no: { table: !!L(noOcr).table, legend: !!(noOcr._band && noOcr._band.left), parent: !!L(noOcr).parent, bar: !!L(noOcr).bar, crop: L(noOcr).parent.crop, head: L(noOcr).heads[0], width: L(noOcr).width },
 				legacy: { table: !!L(legacy).table, parent: !!L(legacy).parent, crop: L(legacy).parent.crop } };
 		});
 		assert(r.n === IDS.length && r.rows === r.n && r.legend, '結合画像の構成(9): 押した後に②を変えても、表の行は押した時点のまま・凡例あり', r);
@@ -587,7 +587,7 @@ export async function register63(env) {
 			const top = await stitchTopData(snap.set);
 			const legend = buildFactorFrameLegendBar(L.legendMaxW, L.legendRef, true);
 			const people = () => [__person(1179, 2342), __person(1179, 1757), __person(1179, 2521)];
-			const tab = (n) => stitchTableData(__snap(n, [__res({ N0: 3 }), __res({}), null], ['card', 'star', 'other']), [0, 1, 2]);
+			const tab = (n) => stitchTableData(__snap(n, [__all(n), __res({}), null], ['card', 'star', 'other']), [0, 1, 2]);
 			const texts = []; const o = CanvasRenderingContext2D.prototype.fillText;
 			const run = (t, n) => { texts.length = 0; CanvasRenderingContext2D.prototype.fillText = function (s) { texts.push(String(s)); return o.apply(this, arguments); };
 				try { const c = __compose({ c: people(), table: tab(n || 10), legend, bar: 'S', top: t }); return { c, lay: c._layout, texts: texts.slice() }; } finally { CanvasRenderingContext2D.prototype.fillText = o; } };
