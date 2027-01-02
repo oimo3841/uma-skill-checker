@@ -1114,3 +1114,5 @@
 .us .u-listitem:is([data-a=setr],[data-a=loads])::before,.us .u-pair .nn::before{content:"";flex:none;box-sizing:border-box;width:var(--choice-radio-w);height:var(--choice-radio-h);border:var(--choice-radio-border) solid var(--color-subink);border-radius:50%}
 .us .u-listitem:is([data-a=setr],[data-a=loads]).cur::before,.us .u-pair.cur .nn::before{border-color:var(--color-selected);background:radial-gradient(var(--color-selected) 0 var(--choice-radio-on-bg-1),transparent var(--choice-radio-on-bg-2))}
 .us .u-pair .nn::before{display:inline-block;margin-right:4px;vertical-align:-2px}
+/* 右上の「元に戻す」：押せないときは点線の枠と薄い字（左の帯の押せないボタンと同じ） */
+.u-topbar .u-btn[data-a=undo][disabled]{border:1px dashed var(--rail-off-frame);color:var(--rail-off-color);background:none}

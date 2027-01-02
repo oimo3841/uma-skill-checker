@@ -227,7 +227,7 @@
 				if (!ids.length) return;
 				const cards = (r.kindOrder || []).filter((id) => by.has(id) && !by.get(id).pinned).concat(opt().pinned.filter((id) => by.has(id)));
 				T.U.panel = null;
-				if (ranked) { stop(); T.bridge.sets.ops.addOutsideRank(rk.ranks[rk.sel], ids); } else T.bridge.sets.ops.addOutside({ cardIds: cards, skillIds: ids });
+				T.bulk(() => { if (ranked) { stop(); T.bridge.sets.ops.addOutsideRank(rk.ranks[rk.sel], ids); } else T.bridge.sets.ops.addOutside({ cardIds: cards, skillIds: ids }); });
 				T.added();
 				T.draw();
 			}

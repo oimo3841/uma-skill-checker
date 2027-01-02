@@ -12,7 +12,14 @@
 
 	/* ---- 材料を集めて計算する ---- */
 	const parKey = () => 'umastar.par.' + (T.bridge.sets.getCurrent().templateId || 'new');
-	const parSet = (v) => { UmaPc.prefs.set(parKey(), v); stale = true; soon(); };
+	/** 親の選び方を替える。「元に戻す」で前の選び方に戻る（そのセットを開いているあいだだけ） */
+	const parSet = (v) => {
+		const key = parKey(), prev = UmaPc.prefs.get(key, null), put = (x) => { UmaPc.prefs.set(key, x); stale = true; soon(); };
+		if (JSON.stringify(prev || { A: null, B: null, basis: 'plan' }) === JSON.stringify(v)) { put(v); return; }
+		T.core.pushUndo({ scope: 'list', outside: true, quiet: true, doneLabel: '親の選び方を変えました', undoneLabel: '親の選び方を戻しました',
+			baseline: JSON.stringify(prev), probe: () => JSON.stringify(UmaPc.prefs.get(key, null)), available: () => parKey() === key, apply: () => { put(prev); return true; } });
+		put(v);
+	};
 	/** 複製・名前を付けて保存で新しいセットに移るとき、選んでいる親も持っていく */
 	const carryPar = (run) => {
 		const from = parKey(), v = UmaPc.prefs.get(from, null);
@@ -100,21 +107,23 @@
 			fcard(b) { const i = +val(b); if (same('fcard', i)) { U.panel = null; soon(); } else T.open({ t: 'fcard', i: i }); },
 			fr() { U.friend = !U.friend; UmaPc.prefs.set('umastar.friend', U.friend); T.View.board(); T.Panel.draw(); T.Par.shelf(); const b = T.$('#us-sh [data-a=fr]'); if (b) b.focus(); }, mem() { T.open({ t: 'mem' }); }, evo() { T.open({ t: 'evo' }); R.markEvoSeen(); }, add() { T.open({ t: 'add' }); T.condOpen(); }, ncl(b) { T.open({ t: 'ncl', v: val(b) }); },
 			plist(b) { U.panel.list = +val(b); U.last = U.panel.list; T.Panel.draw(); }, type(b) { U.type = +val(b); T.Panel.draw(); }, flt(b) { U.flt = U.flt === val(b) ? null : val(b); T.Panel.draw(); }, more() { U.lim += 40; T.Panel.list(); },
-			setu(b) { const i = T.S.cards.indexOf(null); U.panel = i >= 0 ? { t: 'card', i: i, list: 1 } : { t: 'uma' }; U.q = ''; R.setUma(val(b), { undo: true }); soon(); },
+			setu(b) { const i = T.S.cards.indexOf(null); U.panel = i >= 0 ? { t: 'card', i: i, list: 1 } : { t: 'uma' }; U.q = ''; const put = () => R.setUma(val(b), { undo: true }); if (T.S.uma) T.bulk(put); else put(); soon(); },
 			setc(b) {
 				const p = U.panel, id = val(b);
-				if (p.t === 'fcard') { if (warn(S.setFactorCard(p.i, id, { undo: true }))) { const i = (core.outside.getOptions().cards || []).indexOf(id); U.panel = { t: 'fcard', i: i < 0 ? p.i : i }; } soon(); return; }
-				const L = T.S.cards.slice();
+				/* 入っているカードを入れ替えたときだけ、戻せる知らせを出す */
+				const swap = (had, run) => (had ? T.bulk(run) : run());
+				if (p.t === 'fcard') { if (warn(swap((core.outside.getOptions().cards || [])[p.i], () => S.setFactorCard(p.i, id, { undo: true })))) { const i = (core.outside.getOptions().cards || []).indexOf(id); U.panel = { t: 'fcard', i: i < 0 ? p.i : i }; } soon(); return; }
+				const L = T.S.cards.slice(), had = L[p.i];
 				L[p.i] = id;
 				const next = core.sortCardIdsByType(L.filter(Boolean));
 				while (next.length < 6) next.push(null);
-				if (warn(R.changeCards(next, { undo: true }))) { const nx = next.indexOf(null); U.q = ''; U.panel = nx >= 0 ? { t: 'card', i: nx, list: 1 } : { t: 'card', i: next.indexOf(id) }; }
+				if (warn(swap(had, () => R.changeCards(next, { undo: true })))) { const nx = next.indexOf(null); U.q = ''; U.panel = nx >= 0 ? { t: 'card', i: nx, list: 1 } : { t: 'card', i: next.indexOf(id) }; }
 				soon();
 			},
 			unset() { const p = U.panel; U.panel = null; A.drop(p.t, p.i); },
 			/** 育成ウマ娘・サポカを1つ外す。t … 'uma'・'card'（本育成）・'fcard'（因子周回） */
 			drop(t, i) {
-				if (t === 'uma') R.setUma('', { undo: true }); else if (t === 'fcard') S.clearFactorCard(i, { undo: true }); else { const L = T.S.cards.filter((x, k) => k !== i); L.push(null); warn(R.changeCards(L, { undo: true })); }
+				T.bulk(() => { if (t === 'uma') R.setUma('', { undo: true }); else if (t === 'fcard') S.clearFactorCard(i, { undo: true }); else { const L = T.S.cards.filter((x, k) => k !== i); L.push(null); warn(R.changeCards(L, { undo: true })); } });
 				soon();
 			},
 			/* カードの「×」。本育成のサポカは外すと後ろが詰まるので、同じ種類の欄は閉じる */
@@ -133,11 +142,11 @@
 			/* 条件で検索 */
 			cax(b) { U.cax = U.cax === val(b) ? null : val(b); T.Panel.draw(); }, cfo(b) { T.condSet((s) => s.set(U.cax, val(b), b.getAttribute('aria-pressed') !== 'true')); },
 			clow() { T.condSet((s, k) => s.setLow(!k.v.low.on)); }, cpos() { T.condSet((s, k) => s.setPosition(!k.v.position.on)); }, cfx() { T.condSet((s) => s.clear()); },
-			addall() { S.addFound('filter', T.addable()); T.added(); soon(); },
+			addall() { T.bulk(() => S.addFound('filter', T.addable())); T.added(); soon(); },
 			 evr(b) { R.setResultPick(b.dataset.k, +val(b), { undo: true }); }, eva(b) { R.setAcquirePick(b.dataset.k, val(b) === '' ? null : +val(b), { undo: true }); }, evs(b) { R.evoSetChoices({ [b.dataset.k]: val(b) }, { undo: true }); },
 			umalv() { if (!T.S.umaChoices.includes(5)) { T.toast('このウマ娘は、覚醒Lv5までです'); return; } R.setPtSetting('umaHintLevel', T.S.umaLv === 5 ? 3 : 5, { undo: true }); }, status(b) { R.setPtSetting('status', val(b), { undo: true }); },
 			/* スキル */
-			sk(b) { T.Panel.skill(val(b), b.dataset.src, near(b, 360)); }, off(b) { hide(); R.setSkillTaken(val(b), (T.roster.offSkillIds || []).includes(val(b)) || T.D.rows.some((r) => r.id === val(b) && r.off), { undo: true }); }, offall() { R.clearOffSkills({ undo: true }); },
+			sk(b) { T.Panel.skill(val(b), b.dataset.src, near(b, 360)); }, off(b) { hide(); R.setSkillTaken(val(b), (T.roster.offSkillIds || []).includes(val(b)) || T.D.rows.some((r) => r.id === val(b) && r.off), { undo: true }); }, offall() { T.bulk(() => R.clearOffSkills({ undo: true })); },
 			plan(b) { hide(); if (T.S.plan.includes(val(b))) S.removeSkillFromEditing(val(b)); else S.addSkill(val(b)); }, nofit() { T.toast('レース条件に合わないスキルです'); },
 			circr(b) { hide(); R.setCircleKept(val(b), !(T.roster.keepCircleIds || []).includes(val(b)), { undo: true }); }, circf(b) { hide(); S.setFactorCircleKept(val(b), !T.S.keep.includes(val(b)), { undo: true }); },
 			cir(b) { const id = val(b), keep = T.cirUp(id); if (T.cir.get(id) === 'r') R.setCircleKept(id, keep, { undo: true }); else S.setFactorCircleKept(id, keep, { undo: true }); },
@@ -149,10 +158,10 @@
 				if (p.plan.ok) p.plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
 				if (U.panel === p) T.Panel.draw();
 			},
-			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip)); T.added(); soon(); },
+			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; T.bulk(() => S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip))); T.added(); soon(); },
 			paste() { T.open({ t: 'paste' }); },
 			pastechk() { const p = U.panel; p.text = T.$('#us-ptx').value; const r = core.matchPastedSkillText(p.text, { searchableOnly: true }); p.find = null; p.rows = Array.isArray(r) ? r : r.rows; p.pick = new Set(p.rows.filter((x) => x.kind === 'exact' && x.matchedId && !T.S.plan.includes(x.matchedId)).map((x) => x.matchedId)); T.Panel.draw(); },
-			ppick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, pasteok() { const p = U.panel; U.panel = null; S.commitAddPlan('貼り付け', { add: [...p.pick] }); T.added(); soon(); },
+			ppick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, pasteok() { const p = U.panel; U.panel = null; T.bulk(() => S.commitAddPlan('貼り付け', { add: [...p.pick] })); T.added(); soon(); },
 			/* 親 */
 			par(b) { if (U.panel && U.panel.t === 'par' && U.panel.v === val(b)) { U.panel = null; soon(); } else T.open({ t: 'par', v: val(b) }); },
 			ab(b) {
@@ -162,7 +171,7 @@
 				n.basis = n.A && n.B ? 'real' : n.A || n.B ? n.basis : 'plan';
 				setPar(n);
 			},
-			pair(b) { const v = val(b).split('|'); setPar({ A: v[0], B: v[1], basis: 'real' }); }, clr() { if (same('pdet')) U.panel = null; setPar({ A: null, B: null, basis: 'plan' }); }, pdet() { T.open({ t: 'pdet' }); },
+			pair(b) { const v = val(b).split('|'); T.bulk(() => setPar({ A: v[0], B: v[1], basis: 'real' })); }, clr() { if (same('pdet')) U.panel = null; T.bulk(() => setPar({ A: null, B: null, basis: 'plan' })); }, pdet() { T.open({ t: 'pdet' }); },
 			heat() { T.Par.heat(); }, ovc() { T.$('#us-ov').innerHTML = ''; }, ovx(b, e) { if (e.target === b) T.$('#us-ov').innerHTML = ''; }, miss() { U.miss = !U.miss; T.Par.heat(); }, hs(b) { U.hs = val(b); T.Par.heat(); },
 			hab(b) { const v = val(b); A.ab({ dataset: { k: T.S.A === v ? 'A' : T.S.B === v ? 'B' : !T.S.A ? 'A' : 'B', v: v } }); },
 			/* Pt */
@@ -184,26 +193,32 @@
 				const cur = T.S.race, item = (v, on, h) => `<button type="button" class="u-listitem ${on ? 'cur' : ''}" data-a="setr" data-v="${esc(v)}"><span class="tx">${h}</span></button>`;
 				T.pop('レース', core.getUpcomingRaces().filter((r) => r.selectable !== false).map((r) => item(r.id, cur && cur.id === r.id, `<small>${esc(T.X.raceDateText(r) || '')} ${esc(r.name)}</small><b>${esc(T.X.raceShortText(r) || '')}</b><small>${esc(V().raceCond(T.X, r))}</small>`)).join('') + item('', !cur && !T.S.noPlan, '<b>レース指定なし</b>') + item('-', T.S.noPlan, `<b>${esc(core.outside.NO_PLAN_LABEL)}</b>`), undefined, near(b, 340));
 			},
-			setr(b) { const v = val(b); hide(); if (v === '-') core.outside.setNoPlan(); else core.outside.setRace(v ? core.getUpcomingRaces().find((r) => r.id === v) || null : null, { undo: true }); soon(); },
+			setr(b) { const v = val(b); hide(); if (v === '-') core.outside.setNoPlan({ undo: true }); else core.outside.setRace(v ? core.getUpcomingRaces().find((r) => r.id === v) || null : null, { undo: true }); soon(); },
 			reset(b) {
 				const off = T.D.rows.filter((r) => r.off).length, n = T.S.fcards.filter(Boolean).length, k = T.S.plan.length;
 				const btn = (a, label, on) => `<button type="button" class="u-btn" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
 				T.pop('リセット', `<div class="us-reset">${V().zoneChip('r')}${btn('rs2', '本育成をリセット', true)}${btn('rs1', `取得しないスキルを戻す（${off}種）`, off)}` +
 					`${V().zoneChip('f')}<div class="two">${btn('rs4', `サポカをリセット（${n}枚）`, n)}${btn('rs3', `スキルをリセット（${k}種）`, k)}</div><hr>${btn('rsall', 'すべてリセット', true)}</div>`, undefined, near(b, 420));
 			},
-			rs1() { hide(); R.clearOffSkills({ undo: true }); }, rs2() { hide(); U.panel = null; R.resetContent(); soon(); }, rs3() { hide(); S.clearEditingSkills(); },
-			rs4() { hide(); U.panel = null; const n = S.resetFactorCards(); if (n) T.toast(`因子周回のサポカ${n}枚をリセットしました`); soon(); },
-			rsall() { hide(); U.panel = null; core.groupUndo('すべてリセットしました', 'すべてのリセットを取り消しました', () => { R.resetContent(); S.resetFactorCards(); S.clearEditingSkills(); }); soon(); },
+			rs1() { hide(); T.bulk(() => R.clearOffSkills({ undo: true })); }, rs2() { hide(); U.panel = null; T.bulk(() => R.resetContent()); soon(); }, rs3() { hide(); T.bulk(() => S.clearEditingSkills()); },
+			rs4() { hide(); U.panel = null; T.bulk(() => S.resetFactorCards(), (n) => `因子周回のサポカ${n}枚をリセットしました`); soon(); },
+			rsall() { hide(); U.panel = null; T.bulk(() => core.groupUndo('すべてリセットしました', 'すべてのリセットを取り消しました', () => { R.resetContent(); S.resetFactorCards(); S.clearEditingSkills(); })); soon(); },
 			sets(b) {
 				const cur = T.bridge.sets.getCurrent(), L = core.getTemplates();
 				T.pop('編成セット', L.map((t) => `<button type="button" class="u-listitem ${t.templateId === cur.templateId ? 'cur' : ''}" data-a="loads" data-v="${esc(t.templateId)}"><span class="tx"><b>${esc(t.name)}</b></span></button>`).join('') + `<button type="button" class="u-listitem ${cur.templateId ? '' : 'cur'}" data-a="loads" data-v=""><span class="tx"><b>＋新規</b></span></button><div class="row" style="margin-top:var(--panel-space-l)">${cur.templateId ? `<button type="button" class="u-btn s" data-a="dup"${L.length >= 10 ? ' disabled' : ''}>複製</button><button type="button" class="u-btn s" data-a="del">削除</button>` : '<button type="button" class="u-btn s" data-a="rename">名前を付けて保存</button><button type="button" class="u-btn s" data-a="blank">リセット</button>'}</div>`, undefined, near(b, 320));
 			},
-			loads(b) { hide(); U.panel = null; S.selectSet(val(b)); stale = true; soon(); }, dup() { hide(); carryPar(() => S.duplicateTemplate()); stale = true; soon(); }, del() { hide(); U.panel = null; S.deleteTemplate(); stale = true; soon(); },
+			loads(b) { hide(); U.panel = null; S.selectSet(val(b)); stale = true; soon(); }, dup() { hide(); carryPar(() => S.duplicateTemplate()); stale = true; soon(); }, del() { hide(); U.panel = null; T.bulk(() => S.deleteTemplate()); stale = true; soon(); },
 			blank(b) { T.pop('リセット', '<p>「＋新規」をリセットします。元に戻せません。</p><button type="button" class="u-btn p" data-a="blankok">リセット</button>', undefined, near(b, 300)); }, blankok() { hide(); U.panel = null; S.resetDraft(); UmaPc.prefs.set('umastar.par.new', null); core.dropUndoScope('list'); stale = true; soon(); },
 			/* セット名は、上の帯の名前の場所でそのまま入力する。ev は開いたときの押下（その押下では閉じない） */
 			rename(b, e) { hide(); U.naming = { v: T.set.name || '', ev: e }; T.View.top(); const i = T.top.querySelector('#us-nmi'); i.focus(); i.select(); },
-			nmok() { const v = (U.naming ? U.naming.v : '').trim(); U.naming = null; if (v) carryPar(() => S.commitNameEdit(v)); stale = true; T.View.top(); soon(); }
+			nmok() { const v = (U.naming ? U.naming.v : '').trim(); U.naming = null; if (v) carryPar(() => S.commitNameEdit(v, { undo: true })); stale = true; T.View.top(); soon(); }
 		};
+	}
+	/** 「元に戻す」つきの知らせ。足した先の札（T.added）が付いていれば残す */
+	function offer(text) {
+		const t = T.root.querySelector('#toast'), chip = !t.hidden && t.querySelector('.zchip');
+		UmaPc.shell.toast(text, { action: '元に戻す', onAction: () => { T.popHide(); T.core.performUndo(); soon(); } });
+		if (chip) t.insertAdjacentElement('afterbegin', chip);
 	}
 	const V = () => UmaPc.umastar;
 	/** 小窓を、押した部品のそばに出す指定（js/pc/README.md） */
@@ -324,6 +339,12 @@
 				return false;
 			});
 			core.onUndoChanged(() => { if (mounted && T.S) T.View.top(); });
+			/** まとめて変わる操作（リセット・外す・入れ替える・組を入れる など）。積んだら、戻せる知らせを出す。同じ所を押せば戻る操作には使わない */
+			T.bulk = (run, text) => {
+				const seq = () => (core.undoTop() || { seq: 0 }).seq, before = seq(), done = run();
+				if (seq() > before) offer((text && text(done)) || core.undoTop().text);
+				return done;
+			};
 			mounted = ctx;
 			await new Promise(calm);
 			let w = 0;

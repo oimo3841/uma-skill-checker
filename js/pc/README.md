@@ -180,7 +180,7 @@ shell.openPop(題, fill, 閉じたとき, { anchor: 部品, width: 320 });    //
 | 名前 | 中身 |
 |---|---|
 | `selectSet(id)` | セットを開く。`''` は「＋新規」 |
-| `commitNameEdit(name)` | 名前を付ける。「＋新規」では、その名前で保存して開く（空は false） |
+| `commitNameEdit(name, { undo:true })` | 名前を付ける。「＋新規」では、その名前で保存して開く（空は false）。`undo` を付けると、保存済みのセットの名前の変更だけを「元に戻す」に積む |
 | `duplicateTemplate(id?)`・`deleteTemplate(id?)` | 複製・削除（省くといまのセット） |
 | `resetDraft()` | 「＋新規」を空にする。**元に戻せないので、先に確かめる** |
 | `setScope(key, on)` | シナリオ因子・遺伝子などの節の入／切 |
@@ -293,6 +293,8 @@ bridge.sets.ops.addOutsideRank(ranks[i], checkedIds);            // 今の「追
 
 **bridge.core.screen**（計算とデータ。見本の `_x` と同じ名前）：
 `cardsWithSkill` `rosterPtInputsOf` `skillPtData` `desc` `computeRosterPt` `computeFactorSetPt` `findUma` `findCard` `findSkill` `raceBlocksSkill` `isPositionSkill`（位置の条件＝中団・後方のスキルか） `rosterSkillResultOf` `visiblePartOf` `cardTypeOf` `isLowEffectSkill` `rosterFixedSureIdsOf` `raceShortText` `raceCondText` `raceDateText` `loadSkillPtData` `loadSkillDescriptions` `loadSkillEvolutions` `loadRecommendedSkills` `loadNonSupportSkills` `loadExtraCatalog` `rec()` `non()` `evolutionPlanOfRoster` `raceConditionSkillIds` `resolve(roster)`
+
+`core.outside.setNoPlan({ undo:true })`（本育成編成なし）は「元に戻す」に積む。`core.undoTop()` は、次に戻る1件の `{ seq, text }`（無ければ null）。まとめて変わる操作は画面の側で `T.bulk(fn)` に包むと、積んだときに「元に戻す」つきの知らせが出る（同じ所を押せば戻る操作は包まない）。
 
 **ほか**：`core.onChanged(fn)`（つなぎが受けているので、画面はふつう使わない）・`core.refreshFromSaved()`（部品の外で保存データを書いたあとに呼ぶ）・`core.performUndo()`・`core.onUndoChanged(fn)`・`core.outside.…`（レース・本育成編成なし・サポカ外など。レースは `setRace(row, { undo:true })` で「元に戻す」に積む）
 

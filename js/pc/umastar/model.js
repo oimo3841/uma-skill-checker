@@ -167,7 +167,9 @@
 				p = p ? base.get(p) || p : null;
 				D.rows.push(Object.assign({}, M.tagOf(id), { id: id, shown: id, raw: null, src: 'r', pt: x.pt || 0, lv: x.hintLevel, unpriced: x.pt === null, m: {}, child: p && ids.has(p) ? p : 'none' }));
 			});
-			D.rows.forEach((r) => { if (r.child && r.child !== 'none') { const p = D.rows.find((q) => q.id === r.child); r.ph = p.ph; r.ef0 = r.ef; } });
+			if (!noPlan) underGold(D, base);
+			// 下位の行は、金の段階と効果のまとまりに置く（絵は自分の効果のまま）
+			D.rows.forEach((r) => { if (r.child && r.child !== 'none') { const p = D.rows.find((q) => q.id === r.child); r.ph = p.ph; r.gef = p.ef[0]; } });
 
 			// 因子周回の行
 			const a = env.parent(S.A), b = env.parent(S.B), held = V.heldBy(a, b), real = S.basis === 'real' && (a || b);
@@ -191,8 +193,31 @@
 			return D;
 		};
 
+		/** 取る金スキルの下位の白は、金の下の「└」の1か所にまとめる。「取得しない」の印があっても前段として数えているので、灰色の行は残さない */
+		function underGold(D, base) {
+			const su = X.skillPtData.stepUp;
+			if (!su) return;
+			// 同じスキルの灰色の行と「└」の行が両方あるときは、由来の番号を「└」へ移して灰色の行を消す
+			const kids = new Map(D.rows.filter((r) => r.child).map((r) => [r.id, r]));
+			D.rows = D.rows.filter((r) => { const k = r.off && !r.child && kids.get(r.id); if (k) k.m = r.m; return !k; });
+			const byId = new Map(D.rows.map((r) => [r.id, r]));
+			D.rows.filter((g) => g.gold && !g.off && !g.child).forEach((g) => {
+				const seen = new Set();
+				const walk = (id) => su.prevOf(id).forEach((p) => {
+					if (seen.has(p)) return;
+					seen.add(p);
+					const r = byId.get(base.get(p) || p);
+					if (r && r !== g && !r.gold && (!r.child || r.child === 'none')) r.child = g.id;
+					walk(p);
+				});
+				walk(g.shown);
+			});
+		}
+		/** 並べる・足すときに使う効果。金の下の行は、金の効果に数える */
+		const efOf = (r) => r.gef || r.ef[0];
+
 		/** 効果ごとの Pt。2つ以上の効果を持つスキルは、最初の効果に数える */
-		M.split = function (rows) { const o = {}; rows.forEach((r) => { if (!r.off && !r.gone) o[r.ef[0]] = (o[r.ef[0]] || 0) + r.pt; }); return o; };
+		M.split = function (rows) { const o = {}; rows.forEach((r) => { if (!r.off && !r.gone) o[efOf(r)] = (o[efOf(r)] || 0) + r.pt; }); return o; };
 
 		/* ---- 並べ方ごとのまとまり ---- */
 		const CATS = M.CATS = ['コーナー', '直線', '坂', '常時', 'その他'];
@@ -206,9 +231,9 @@
 		M.groups = function (D) {
 			const S = D.S, G = [], uqRow = uqRows(D);
 			const put = (k, n, fn, o) => G.push(Object.assign({ k: k, n: n, r: D.rows.filter(fn), f: D.fr.filter(fn), m: D.gone.filter(fn), uq: 0 }, o));
-			if (S.view === 'effect') V.EFO.concat('other').forEach((e) => put(e, V.EFN[e], (x) => x.ef[0] === e, { uq: e === 'other' ? D.uq : 0 }));
+			if (S.view === 'effect') V.EFO.concat('other').forEach((e) => put(e, V.EFN[e], (x) => efOf(x) === e, { uq: e === 'other' ? D.uq : 0 }));
 			else if (S.view === 'source') {
-				D.members.forEach((m) => { if (m.shortLabel && D.rows.some((x) => x.m[m.key] !== undefined)) G.push({ k: 'm' + m.key, n: m.shortLabel, r: D.rows.filter((x) => x.m[m.key] === 1 || (x.child && (D.rows.find((q) => q.id === x.child) || { m: {} }).m[m.key] === 1)), f: [], m: [], uq: 0, no: m.key }); });
+				D.members.forEach((m) => { if (m.shortLabel && D.rows.some((x) => x.m[m.key] !== undefined)) G.push({ k: 'm' + m.key, n: m.shortLabel, r: D.rows.filter((x) => ((x.child && D.rows.find((q) => q.id === x.child)) || x).m[m.key] === 1), f: [], m: [], uq: 0, no: m.key }); });
 				G.push({ k: 'fac', n: '因子周回', r: [], f: D.fr, m: D.gone, uq: D.uq, no: 'f' });
 			} else V.PHN.forEach((n, i) => put('p' + i, i === 3 ? 'コース位置・常時' : n, (x) => x.ph === i, { turf: i < 3, uq: i === 3 ? D.uq : 0, phase: i }));
 			// 因子周回の欄にカーソルがあるあいだは、因子周回の行を右の1か所に集める

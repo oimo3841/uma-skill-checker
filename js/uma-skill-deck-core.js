@@ -6291,13 +6291,20 @@
 		stack.push({
 			apply: entry.apply, probe: entry.probe, baseline: baseline,
 			doneLabel: entry.doneLabel, undoneLabel: entry.undoneLabel, scope: entry.scope, outside: entry.outside === true,
-			available: entry.available
+			available: entry.available, notice: entry.notice, seq: ++undoSeq
 		});
 		if (stack.length > UNDO_STACK_LIMIT) stack.shift();
 		// entry.quiet … true ならトーストを出さない（元に戻すには積む）
 		// entry.notice … ②への追加の知らせ（消えない・×つき）で出す文。無ければ doneLabel をトーストで出す
 		if (typeof entry.notice === 'string' && entry.notice) showAddNotice(entry.notice); else if (!entry.quiet) toast(entry.doneLabel);
 		notifyUndoChanged();
+	}
+
+	let undoSeq = 0;
+	/** 次の「元に戻す」で戻る項目の { seq: 積んだ順の番号, text: 知らせの文 }。無ければ null */
+	function undoTop() {
+		const e = undoStackFor(undoScope).filter(undoAvailable).pop();
+		return e ? { seq: e.seq, text: e.notice || e.doneLabel } : null;
 	}
 
 	let undoGroup = null;
@@ -12361,6 +12368,13 @@
 			render();
 			return true;
 		};
+		/** setNoPlan を「元に戻す」に積む形で行う（setRaceUndoable と同じ項目を戻す） */
+		rosterOutsideSink.setNoPlanUndoable = function () {
+			const K = ['race', 'noPlan', 'noPlanFactor'];   // noPlanFactor は、初めてこのモードにしたときに書き足す
+			return withRosterUndo('レース', () => (K.every(k => roster[k] === undefined) ? undefined : { race: roster.race, noPlan: roster.noPlan, noPlanFactor: roster.noPlanFactor }), (v) => {
+				K.forEach(k => { if (v && v[k] !== undefined) roster[k] = v[k]; else delete roster[k]; });
+			}, () => rosterOutsideSink.setNoPlan());
+		};
 		/** 「レース指定なし／本育成編成なし」にする。①の中身は消さない。レースだけ外す（固定した距離・バ場を残さないため） */
 		rosterOutsideSink.setNoPlan = function () {
 			if (roster.noPlan === true && roster.race === undefined) return true;
@@ -17470,13 +17484,20 @@
 				/** セットを開く。'' は「＋新規」 */
 				selectSet: function (templateId) { selectTab(templateId || DRAFT_SELECTION_ID); },
 				/** 名前を確定する。「＋新規」では、その名前のセットとして保存して開く（空の名前は false） */
-				commitNameEdit: function (name) {
+				commitNameEdit: function (name, opts) {
 					const value = String(name === undefined || name === null ? '' : name);
 					if (currentTarget().kind === 'draft' && !value.trim()) return false;
 					nameEdit = null;
 					render();   // 開いたままの入力欄があると、その中身が優先されるため先に閉じる
-					nameEdit = { value: value };
-					try { commitNameEdit(); } finally { nameEdit = null; }
+					const write = (v) => { nameEdit = { value: v }; try { commitNameEdit(); } finally { nameEdit = null; } };
+					// 保存済みのセットの名前だけを「元に戻す」に積む（「＋新規」はその名前で保存する操作なので積まない）
+					const t = currentTarget(), tid = t.kind === 'template' ? t.obj.templateId : '';
+					if (opts && opts.undo && tid) {
+						const old = String(t.obj.name || ''), now = () => (currentTemplateId() === tid ? JSON.stringify(currentTarget().obj.name || '') : '');
+						if (old !== value) pushUndo({ scope: 'list', quiet: true, doneLabel: 'セットの名前を変えました', undoneLabel: 'セットの名前を戻しました',
+							available: () => currentTemplateId() === tid, probe: now, apply: () => { if (currentTemplateId() !== tid) return false; write(old); return true; } });
+					}
+					write(value);
 					return true;
 				},
 				duplicateTemplate: function (templateId) { duplicateTemplate(templateId || currentTemplateId()); },
@@ -18193,7 +18214,7 @@
 			// opts.undo が真なら「元に戻す」に積む（今の画面は積まない）
 			setRace: function (row, opts) { return !rosterOutsideSink ? false : (opts && opts.undo ? rosterOutsideSink.setRaceUndoable(row) : rosterOutsideSink.setRace(row)); },
 			// 「レース指定なし／本育成編成なし」。isNoPlan は編成を引数に取る（読むだけ）。LABELS は special が使う文言
-			setNoPlan: function () { return rosterOutsideSink ? rosterOutsideSink.setNoPlan() : false; },
+			setNoPlan: function (opts) { return !rosterOutsideSink ? false : (opts && opts.undo ? rosterOutsideSink.setNoPlanUndoable() : rosterOutsideSink.setNoPlan()); },
 			isNoPlan: isNoPlanRoster, NO_PLAN_LABEL: RACE_NO_PLAN_LABEL, NO_PLAN_SHORT: RACE_NO_PLAN_SHORT,
 			raceOf: raceOfRoster, lockedFilterOf: function (r) { return raceLockedFilterOf(raceOfRoster(r)); }, resolvedFilterOf: resolvedFilterOf,
 			// 「種類」「除外」「枚数」と残りの枠の指定（roster.outsideOptions）。setOptions は項目ごとの置き換え（{ count } / { typeMin } / { exclude } / { pinned }）
@@ -18251,6 +18272,7 @@
 		groupUndo: groupUndo,
 		performUndo: performUndo,
 		undoCount: undoCount,
+		undoTop: undoTop,
 		onUndoChanged: onUndoChanged,
 		setUndoScope: setUndoScope,
 		getUndoScope: function () { return undoScope; },

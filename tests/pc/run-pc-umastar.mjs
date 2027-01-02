@@ -303,6 +303,8 @@ try {
 	await esc2();
 	await back('勉強家・切れ者', () => click('[data-a="status"]:not([aria-pressed="true"])'));
 	// ◎○：小窓に切り替えが出る行を探す
+	// 履歴は20件で古いものから捨てる（ほかのセットの分も数える）。いっぱいだと件数が増えないので、ここで空にして1件ずつ数える
+	await page.evaluate(() => UmaSkillDeckCore.dropUndoScope('list'));
 	for (const [act, name] of [['circr', '本育成の◎○'], ['circf', '因子周回の◎○']]) {
 		if (act === 'circf') await page.evaluate(() => { const c = UmaSkillDeckCore; c.outside.setRace(null); UmaPc.umastar.makeModel(c).poolIds().filter((id) => /[○◯〇]$/.test(c.getSkillName(id))).slice(0, 12).forEach((id) => UmaPc.bridge.sets.ops.addSkill(id)); });
 		await rest(300);

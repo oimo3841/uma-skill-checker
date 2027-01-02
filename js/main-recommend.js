@@ -411,6 +411,8 @@
 			const inp = X.rosterPtInputsOf(next);
 			const pt = core.computeRosterPt({ sources: inp.sources, rules: X.skillPtData.rules, skillPt: X.skillPtData.skillPt, stepUp: X.skillPtData.stepUp,
 				statusId: inp.settings.status, umaHintLevel: inp.settings.umaHintLevel, offSkillIds: inp.offIds });
+			// 取る金スキルの下位は、前段として必ず数える。「取得しない」とは書かない（書いても合計は同じで、数えていないように見える）
+			const prevIds = new Set(pt.prevItems.map((x) => x.skillId)), skip = new Set(off.filter((id) => prevIds.has(id)));
 			const own = new Map(pt.items.map((x) => [x.skillId, x.pt || 0]));
 			const needed = new Map(pt.prevItems.map((x) => [x.skillId, (x.neededFor || [])[0]]));
 			pt.prevItems.forEach((x) => {
@@ -418,7 +420,7 @@
 				while (p && !own.has(p) && needed.has(p) && n++ < 5) p = needed.get(p);
 				if (own.has(p)) own.set(p, own.get(p) + (x.pt || 0));
 			});
-			const row = { ids: core.sortCardIdsByType(ids), key: ids.slice().sort().join(), pt: pt.totalWithPrev, gold: 0, white: 0, ph: [0, 0, 0, 0], accel: 0, list: [], plan: { cardIds: ids.slice(), eventChoices: eventChoices, offSkillIds: offSkillIds } };
+			const row = { ids: core.sortCardIdsByType(ids), key: ids.slice().sort().join(), pt: pt.totalWithPrev, gold: 0, white: 0, ph: [0, 0, 0, 0], accel: 0, list: [], plan: { cardIds: ids.slice(), eventChoices: eventChoices, offSkillIds: offSkillIds.filter((id) => !skip.has(id)) } };
 			own.forEach((value, id) => {
 				const info = X.skillPtData.skillPt.get(id);
 				if (!info || (info.rarity !== 'gold' && info.rarity !== 'white')) return;
