@@ -437,10 +437,10 @@
 		const ty = S.typesOf(now0), tys = typeRow(ty, 'data-fc'), kinds = kindSelect(ty, o.phone ? 'sel' : 'u-input');
 		const order = sel('by', '並び順', BY_OPTS, by);
 		const floor = sel('min', '数えるスキル', FLOOR_OPTS, S.floorKey(get('supMin')));
-		const tail = b('find', '', plain, '', 'ピン止め') + b('pick', '', plain, '', 'サポカを選ぶ') + b('help', '', plain + ' r3-q', ' aria-label="説明"', '?');
+		const same1 = b('pick', '', plain, '', 'サポカを選ぶ') + b('help', '', plain + ' r3-q', ' aria-label="説明"', '?'), tail = o.phone ? b('find', '', plain, '', 'ピン止め') + same1 : b('find', '', plain, '', 'ピン止め');
 		const busy = o.busy ? '計算中…' : '';
 		const ctl = o.phone ? tys + '<div class="r3-ctl">' + kinds + order + '</div><div class="r3-top">' + floor + '<span class="r3-lead">' + busy + '</span>' + tail + '</div>'
-			: '<div class="r3-ctl">' + tys + kinds + order + '<div class="r3-top">' + floor + tail + '</div></div>';
+			: '<div class="r3-ctl">' + tys + kinds + same1 + '</div><div class="r3-ctl">' + order + floor + tail + '</div>';
 		const ex = arr(get('supEx')).filter(card);
 		const chips = (ex.length > 3 ? [['除外', ex.length + '枚', 'exlist', '']] : ex.map((id) => ['除外', card(id).chara, 'unex', id]))
 			.concat(held.filter((id) => id !== S.latestFriend() && card(id)).map((id) => ['必ず入れる', card(id).chara, 'unfix', id]), arr(get('supPin')).map((id) => ['ピン止め', o.skill(id).name, 'unpin', id]), arr(get('supOff')).map((id) => ['対象外', o.skill(id).name, 'unoff', id]));
@@ -483,7 +483,7 @@
 		const rest = now.r.rest.length || now.r.never.length ? '<div class="r3-sks fc-rest">' + (now.r.rest.length ? '<div><b>残り' + now.r.rest.length + '種</b><p>' + names(now.r.rest) + '</p></div>' : '') + (now.r.never.length ? '<div><b>サポカ外' + now.r.never.length + '種</b><p>' + o.byEff(now.r.never).map((id) => esc(o.skill(id).name)).join('、') + '</p></div>' : '') + '</div>' : '';
 		return '<div class="r3 fc-wrap' + (o.phone ? ' sp' : '') + '">' + ctl + chipRow + (data.unread ? '<p class="r3-note">未読の' + data.unread + '種は数えません</p>' : '') + pager +
 			'<table class="r3-t fc-t"><colgroup><col class="r3-l">' + '<col>'.repeat(k) + '</colgroup><tbody>' + metric + diff + both + slots + '</tbody></table>' + menu +
-			'<div class="r3-acts">' + (same ? b('clear', '', plain, '', 'リセット') : b('use', '', main, '', 'この編成にする')) + b('open', '', plain, ' aria-expanded="' + v.open + '"', 'スキル ' + (v.open ? '▴' : '▾')) + '</div>' + skills + rest + '</div>';
+			'<div class="r3-acts">' + (!o.phone ? b('use', '', main, same ? ' disabled' : '', 'この編成にする') : same ? b('clear', '', plain, '', 'リセット') : b('use', '', main, '', 'この編成にする')) + b('open', '', plain, ' aria-expanded="' + v.open + '"', 'スキル ' + (v.open ? '▴' : '▾')) + '</div>' + skills + rest + '</div>';
 	}
 	/** 表の中で完結する操作。扱ったら true */
 	function act(p, v, a, val) {

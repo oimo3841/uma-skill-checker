@@ -337,10 +337,10 @@
 
 		function controls() {
 			const types = S.types;
-			const chips = excludedCards().filter((id) => X.findCard(id)).map((id) => ['持っていない', X.findCard(id).charaName || id, 'unex', id])
+			const chips = excludedCards().filter((id) => X.findCard(id)).map((id) => ['除外', X.findCard(id).charaName || id, 'unex', id])
 				.concat([...S.must].filter((id) => X.findCard(id)).map((id) => ['必ず入れる', X.findCard(id).charaName || id, 'unmust', id]));
 			const many = chips.filter((c) => c[2] === 'unex').length > 3 && !S.allChips;
-			const list = many ? [['持っていない', chips.filter((c) => c[2] === 'unex').length + '枚', 'chips', '']].concat(chips.filter((c) => c[2] !== 'unex')) : chips;
+			const list = many ? [['除外', chips.filter((c) => c[2] === 'unex').length + '枚', 'chips', '']].concat(chips.filter((c) => c[2] !== 'unex')) : chips;
 			const held = heldTypes(), sl = slotsOf(held, types, S.fr), kinds = Math.min(S.kinds, sl.maxKinds);
 			const type = (t) => {
 				const v = t === FRIEND ? S.fr : types[t] || 0, name = TYPE_NAME[t] + ' ' + v + (t === FRIEND ? '枚' : '枚以上');
@@ -348,9 +348,10 @@
 			};
 			const select = '<select class="' + (host.phone ? 'mr-kinds' : 'u-input mr-kinds') + '" data-mr="kinds" aria-label="種類の数">' +
 				[1, 2, 3, 4, 5, 6].map((k) => '<option value="' + k + '"' + (k === kinds ? ' selected' : '') + (k > sl.maxKinds ? ' disabled' : '') + '>' + (k === 1 ? '種類数は自由' : k === 6 ? '6種類' : k + '種類以上') + '</option>').join('') + '</select>';
-			return '<div class="r3-ctl"><div class="r3-g mr-tg"><span class="r3-lb">種類</span>' + [1, 2, 3, 4, 5, 6].map(type).join('') + select +
-				'</div><div class="r3-g"><span class="r3-lb">除外</span>' + EXCLUDE.map(([k, n]) => btn('ex', k, 'r3-st', ' aria-pressed="' + !!S.ex[k] + '"', n)).join('') +
-				btn('help', '', plain() + ' r3-q', ' aria-label="説明" aria-expanded="' + help + '"', '?') + '</div></div>' +
+			const helpBtn = btn('help', '', plain() + ' r3-q', ' aria-label="説明" aria-expanded="' + help + '"', '?');
+			return '<div class="r3-ctl"><div class="r3-g mr-tg"><span class="r3-lb">種類</span>' + [1, 2, 3, 4, 5, 6].map(type).join('') + select + (host.pick ? btn('pick', '', plain(), '', 'サポカを選ぶ') : '') + helpBtn +
+				'</div></div><div class="r3-ctl"><div class="r3-g"><span class="r3-lb">除外</span>' + EXCLUDE.map(([k, n]) => btn('ex', k, 'r3-st', ' aria-pressed="' + !!S.ex[k] + '"', n)).join('') +
+				'</div></div>' +
 				(help ? '<p class="mr-help">' + HELP + '</p>' : '') +
 				(list.length ? '<div class="r3-chips">' + list.map(([t, name, a, id]) => btn(a, id, plain(), '', esc(t + '：' + name) + (a === 'chips' ? ' ▸' : ' ✕'))).join('') + '</div>' : '');
 		}
@@ -368,9 +369,9 @@
 		}
 		function tile(id, col) {
 			const c = cardOf(id), on = menu && menu.id === id && menu.col === col;
-			return btn('card', id, 'r3-c', ' data-col="' + col + '" aria-expanded="' + !!on + '" title="' + esc('［' + c.title + '］' + c.chara) + '"',
-				img('type', TYPE_ICON[c.type] || 'speed', TYPE_NAME[c.type] || '') + '<span><b>' + esc(c.chara) + '</b></span>' + (c.rarity === 'SR' ? '<i class="mr-sr">SR</i>' : '')) +
-				(on ? '<div class="r3-menu">' + btn('no', id, plain(), '', '持っていない') + btn('must', id, plain(), '', heldIds().includes(id) ? '指定を外す' : '必ず入れる') + '</div>' : '');
+			return '<div class="fc-cw">' + btn('card', id, 'r3-c', ' data-col="' + col + '" aria-expanded="' + !!on + '" title="' + esc('［' + c.title + '］' + c.chara) + '"',
+				img('type', TYPE_ICON[c.type] || 'speed', TYPE_NAME[c.type] || '') + '<span><b>' + esc(c.chara) + '</b></span>' + (c.rarity === 'SR' ? '<i class="mr-sr">SR</i>' : '')) + btn('no', id, 'fc-x', ' aria-label="' + esc(c.chara) + 'を除外" title="除外"', '×') + '</div>' +
+				(on ? '<div class="r3-menu">' + btn('must', id, plain(), '', heldIds().includes(id) ? '指定を外す' : '必ず入れる') + '</div>' : '');
 		}
 		function table() {
 			const front = shown(), n = front.length;
@@ -410,7 +411,7 @@
 		}
 		function foot() {
 			const r = current(), off = r && !busy ? '' : ' disabled', cls = (host.phone ? 'mr-b' : 'u-btn s') + ' r3-b';
-			return '<div class="r3 mr mr-foot' + (host.phone ? ' sp' : '') + '"><div class="r3-acts">' + btn('use', '', (host.phone ? 'mr-b pri' : 'u-btn p') + ' r3-b', off, 'この組を入れる') +
+			return '<div class="r3 mr mr-foot' + (host.phone ? ' sp' : '') + '"><div class="r3-acts">' + btn('use', '', (host.phone ? 'mr-b pri' : 'u-btn p') + ' r3-b', off, 'この編成にする') +
 				btn('open', '', cls, ' aria-expanded="' + open + '"' + off, 'スキル ' + (open ? '▴' : '▾')) + (host.phone ? btn('close', '', cls, '', '閉じる') : '') + '</div></div>';
 		}
 
@@ -432,6 +433,7 @@
 			else if (a === 'open') open = !open;
 			else if (a === 'by') { if ((S.by || 'pt') === v) return; S.by = v; sel = 0; page = 0; menu = null; }
 			else if (a === 'help') help = !help;
+			else if (a === 'pick') { host.pick(heldIds(), (id) => { S = state(); S.must.add(id); core.outside.setExcluded(id, false); const c = X.findCard(id); if (c && c.typeOrder === FRIEND) { S.fr = 1; S.friendFree = false; [...S.must].forEach((x) => { const y = X.findCard(x); if (x !== id && y && y.typeOrder === FRIEND) S.must.delete(x); }); } compute(); }); return; }
 			else if (a === 'chips') S.allChips = true;
 			else if (a === 'use') { use(); return; }
 			else if (a === 'close') { host.close(); return; }

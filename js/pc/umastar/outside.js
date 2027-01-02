@@ -124,7 +124,7 @@
 			const exL = CHIPS.filter(([k, v]) => (o.exclude[k] || []).includes(v)).map((x) => x[2]);
 			if (front() && !o.positionIncluded) exL.push('中団・後方');
 			const ob = (a, l, on) => `<button type="button" title="${esc(l)}" class="u-chip ${a === 'o-ex' ? 'ex' : ''}" data-a="${a}" aria-pressed="${!!on}"><span>${esc(l)}</span>${I('chevron-down')}</button>`, note = (t) => `<p class="lab onote">${t}</p>`;
-			let h = `<div class="obar">${ob('o-ex', '除外' + (exL.length ? '：' + exL.join('・') : ''), exL.length)}${kindSel()}<button type="button" class="u-chip" data-a="o-slot"${o.pinned.filter((x) => x !== O.latestFriendId()).length >= 5 ? ' disabled' : ''}><span>サポカを選ぶ</span></button><button type="button" class="ox" data-a="o-help" aria-label="オススメサポの説明">？</button></div>${typeRow()}`;
+			let h = `<div class="obar same">${typeRow()}${kindSel()}<button type="button" class="u-btn s" data-a="o-slot"${o.pinned.filter((x) => x !== O.latestFriendId()).length >= 5 ? ' disabled' : ''}>サポカを選ぶ</button><button type="button" class="u-btn s" data-a="o-help" aria-label="オススメサポの説明">?</button></div><div class="obar">${ob('o-ex', '除外' + (exL.length ? '：' + exL.join('・') : ''), exL.length)}</div>`;
 			if (ranked && (rk.ranks.length || !rk.done)) h += V.rankTable(T, rk, { sort: 'o-rksort', pick: 'o-rksel', card: 'o-rkcard' });
 			h += (ranked ? '<div class="ocols"><div>' : '') + '<div class="ocs">';
 			if (ok) (r.kindOrder || []).forEach((id) => { const c = by.get(id); if (c && !c.pinned) h += cardHtml(id, { gain: c.kindGain, target: target(c), act: 'o-exc' }); });
@@ -143,7 +143,7 @@
 			else { const top = pinRows(r), ids = new Set(top.map((x) => x.s.skillId)); if (!r.skills.length && !top.length) h += note('得られるスキルがありません'); h += top.map((x) => rowHtml(x.s, x)).join('') + r.skills.filter((s) => !ids.has(s.skillId)).map((s) => rowHtml(s)).join(''); }
 			if (ranked) h += '</div></div>';
 			let f = '';
-			if (ok && r.cards.length) { const s = sumOf(r); f = `<div class="ofoot">${r.partial ? '<span class="lab">途中の結果です（時間内に探し切れませんでした）</span>' : ''}<span class="ofl"><span>${s.kinds}</span><b>${s.pt}</b></span><span class="ofb"><button type="button" class="u-btn" data-a="o-recalc">再計算</button><button type="button" class="u-btn p" data-a="oadd"${s.checked.length ? '' : ' disabled'}>追加</button></span></div>`; }
+			if (ok && r.cards.length) { const s = sumOf(r); f = `<div class="ofoot">${r.partial ? '<span class="lab">途中の結果です（時間内に探し切れませんでした）</span>' : ''}<span class="ofl"><span>${s.kinds}</span><b>${s.pt}</b></span><span class="ofb"><button type="button" class="u-btn p" data-a="oadd"${s.checked.length ? '' : ' disabled'}>この編成にする</button><button type="button" class="u-btn" data-a="o-recalc">再計算</button></span></div>`; }
 			const whole = S.uma && S.cards.filter(Boolean).length === 6 && S.style && S.dist && S.surf;
 			T.U.panel.html = (whole ? '' : '<p class="lab onote">本育成編成が完了していません</p>') + h;
 			T.U.panel.foot = f;

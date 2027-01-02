@@ -5,8 +5,8 @@
 (function (root) {
 	'use strict';
 	const PER_MODE = ['A', 'B', 'rs', 'cs', 'pf', 'sf', 'onlyMiss', 'six'];
-	const RS_OF = { star: ['def', 'few', 'max', 'cat', 'set'], exam: ['def', 'few', 'max', 'eff', 'set'] };
-	const RS_LABEL = { def: '既定（ゲーム内）', few: '所持率の低い順', max: '★数の大きい順', cat: '分類ごと', eff: '効率の高い順', set: 'スキルセット順' };
+	const RS_OF = { star: ['def', 'few', 'max', 'cat', 'set'], exam: ['def', 'few', 'max', 'eff', 'sup', 'set'] };
+	const RS_LABEL = { def: '既定（ゲーム内）', few: '所持率の低い順', max: '★数の大きい順', cat: '分類ごと', eff: '効率の高い順', sup: 'サポカの番号順', set: 'スキルセット順' };
 	const CS_LABEL = { def: '登録日の新しい順', many: '対象スキルの多い順', owner: '持ち主ごと' };
 
 	const fresh = () => ({ A: null, B: null, rs: 'def', cs: 'def', pf: { style: new Set(), owner: new Set() }, sf: { list: 'all', cat: new Set(), dist: new Set(), style: new Set(), q: '' }, onlyMiss: false, six: false });
@@ -121,6 +121,24 @@
 	const targetRows = (c) => { const x = ownX(c), rows = visRowsRaw(c); return x ? rows.filter((s) => !x.has(s.id)) : rows; };
 	const supOn = (c) => (isExam(c) && c.settings.sup) || null;
 	const supIds = (c) => new Set(supOn(c) ? supOn(c).skills : []);
+	/** 反映中のサポカ（因子周回の6枚）が、行のスキルを持っている枠。id → [{ n: 枠の番号1〜6, type: 種類, may: イベントの選び方しだい, card }]。
+	 * 番号の決まりは UmaStar と同じ（練習のヒントか、どの選択肢でも得るイベントは実線。選択肢によるものは may） */
+	function supMarks(c) {
+		const on = supOn(c), out = new Map(), S = root.DeckAlphaSupport;
+		if (!on || !S) return out;
+		on.cards.forEach((id, i) => {
+			const card = S.card(id);
+			if (!card) return;
+			const hint = new Set(card.hint);
+			on.skills.forEach((sid) => {
+				const sure = hint.has(sid) || card.events.some((ev) => ev.alts.every((a) => a.includes(sid)));
+				if (!sure && !card.events.some((ev) => ev.alts.some((a) => a.includes(sid)))) return;
+				if (!out.has(sid)) out.set(sid, []);
+				out.get(sid).push({ n: i + 1, type: card.typeOrder, may: !sure, card });
+			});
+		});
+		return out;
+	}
 	const covered = (c, rows) => { const sel = selected(c); return rows.filter((s) => sel.some((p) => c.M.famHas(p, s.id))); };
 	function supAdd(c, rows) { const cov = new Set(covered(c, rows).map((s) => s.id)), su = supIds(c); return rows.filter((s) => su.has(s.id) && !cov.has(s.id)); }
 	/** 充足の分母（UmaExam は名前で絞っていても一覧の全部） */
@@ -146,6 +164,11 @@
 		}
 		else if (S.rs === 'max') { const mx = new Map(rows.map((s) => [s.id, rowMaxOf(c, ps, s.id)])); rows.sort((a, b) => mx.get(b.id) - mx.get(a.id) || a.order - b.order); }
 		else if (S.rs === 'eff') { const ef = (s) => K.EFF[s.id] == null ? -1 : K.EFF[s.id]; rows.sort((a, b) => ef(b) - ef(a) || a.order - b.order); }
+		else if (S.rs === 'sup') {
+			// サポカの番号順（1つのスキルを何枚も持つときは、いちばん小さい番号）。同じ番号の中と、サポカに無い行は、効率の高い順
+			const mk = supMarks(c), key = (s) => (mk.has(s.id) ? mk.get(s.id)[0].n : 9), ef = (s) => K.EFF[s.id] == null ? -1 : K.EFF[s.id];
+			if (mk.size) rows.sort((a, b) => key(a) - key(b) || ef(b) - ef(a) || a.order - b.order);
+		}
 		else if (S.rs === 'set') rows.sort((a, b) => K.setPos(a.id) - K.setPos(b.id) || a.order - b.order);
 		else if (S.rs === 'cat') { const o = { scenario: 0, outside: 1, factor: 2, other: 3 }; rows.sort((a, b) => o[a.cat] - o[b.cat] || a.order - b.order); }
 		// 本育成で取る行は、下にまとめて見出しを付ける。「未所持の行だけ」では出さない
@@ -193,5 +216,5 @@
 	/** 親ごとの、対象スキルのうち持っている数（親の一覧の数） */
 	const countOf = (c, p, rows) => rows.reduce((n, s) => n + (c.M.famHas(p, s.id) ? 1 : 0), 0);
 
-	root.UmaDeckCalc = { PER_MODE, RS_OF, RS_LABEL, CS_LABEL, fresh, viewOf, readView, readSettings, isExam, curSet, curKey, listSet, cond, grows, plan, planActive, lv5, starOf, famSum, rowMaxOf, selfOnly, visParents, visRowsRaw, heldRows, selected, ownX, isOwn, targetRows, supOn, supIds, covered, supAdd, covRows, effOf, byEff, missing, visRows, columns, planCover, recFor, recommend, pairs, racePairs, countOf };
+	root.UmaDeckCalc = { PER_MODE, RS_OF, RS_LABEL, CS_LABEL, fresh, viewOf, readView, readSettings, isExam, curSet, curKey, listSet, cond, grows, plan, planActive, lv5, starOf, famSum, rowMaxOf, selfOnly, visParents, visRowsRaw, heldRows, selected, ownX, isOwn, targetRows, supOn, supIds, supMarks, covered, supAdd, covRows, effOf, byEff, missing, visRows, columns, planCover, recFor, recommend, pairs, racePairs, countOf };
 })(typeof window !== 'undefined' ? window : globalThis);

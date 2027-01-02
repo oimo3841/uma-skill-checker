@@ -15,7 +15,7 @@
 		const cardOf = (p) => (p.t === 'card' ? T.card(T.S.cards[p.i]) : p.t === 'fcard' ? T.card(T.S.fcards[p.i]) : null);
 		const kindOf = (p) => (p.t === 'uma' || p.t === 'evo' ? typeOf(0) : p.t === 'mem' ? typeOf('scenario') : cardOf(p) ? ' tk k' + T.M.typ(cardOf(p)) : '');
 		const markOf = (p) => { const c = cardOf(p); return p.t === 'mem' ? V.badge(T, 'scenario') : c ? (p.t === 'card' ? V.badge(T, p.i + 1) : '') + V.typeImg(c.typeOrder) : ''; };
-		const frame = (o, z, p) => `<div class="u-panel u-paper z-${z}${kindOf(p)}${p.t === 'par' || p.t === 'pdet' ? ' low' : ''}${o.wide ? ' wide' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${V.zoneChip(z)}<h2>${o.mark || markOf(p)} <span>${esc(o.title)}</span></h2>${T.U.side ? `<button type="button" class="u-btn s q sidebtn" data-a="side" title="欄を${T.U.side === 'left' ? '右' : '左'}に出す">${I('side-' + (T.U.side === 'left' ? 'right' : 'left'))}${T.U.side === 'left' ? '右へ' : '左へ'}</button>` : ''}<button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
+		const frame = (o, z, p) => `<div class="u-panel u-paper z-${z}${kindOf(p)}${p.t === 'par' || p.t === 'pdet' ? ' low' : ''}${o.wide ? ' wide' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${o.two ? '' : V.zoneChip(z)}<h2>${o.mark || markOf(p)} <span>${esc(o.title)}</span></h2>${o.two ? V.seg('rsw', [['rec', '本育成'], ['out', '因子周回']], p.t, '育成の種類').replace('data-v="rec"', T.S.noPlan ? 'data-v="rec" disabled title="「本育成なし」を選んでいます"' : 'data-v="rec"') : ''}${T.U.side ? `<button type="button" class="u-btn s q sidebtn" data-a="side" title="欄を${T.U.side === 'left' ? '右' : '左'}に出す">${I('side-' + (T.U.side === 'left' ? 'right' : 'left'))}${T.U.side === 'left' ? '右へ' : '左へ'}</button>` : ''}<button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
 		const lv = (s) => esc(s.name || T.nameOf(s.skillId)) + (s.hintLevel != null ? ' Lv' + s.hintLevel : '');
 		const skills = (L) => (L || []).map(lv).join('・') || '（スキルなし）';
 		const evName = (e) => esc(e.eventName || e.name || (e.kind === 'event' ? '連続イベント ' + (e.step || '') : e.kind === 'commonEvent' ? '共通イベント' : 'イベント')) + (e.when ? `<small>（${esc(e.when)}）</small>` : '');
@@ -179,8 +179,8 @@
 			add: addPanel,
 			paste: (p) => ({ title: 'リストを貼り付けて追加', body: `<textarea class="u-input" id="us-ptx" style="height:var(--input-paste-h);padding:var(--input-paste-pad)" placeholder="スキル名を1行に1つ">${esc(p.text || '')}</textarea>${p.rows ? pasteRows(p) : ''}`, foot: p.rows ? `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn" data-a="pastechk">読み直す</button><button type="button" class="u-btn p" data-a="pasteok"${p.pick.size ? '' : ' disabled'}>追加</button>` : '<button type="button" class="u-btn p" data-a="pastechk">確かめる</button>' }),
 			shot: () => T.Shots.panel(),
-			sty: (p) => styPanel(p), out: (p) => ({ title: 'オススメサポ', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: V.showRank }),
-			rec: () => { requestAnimationFrame(T.Rec.fit); return { title: 'オススメサポ', body: T.Rec.body(), foot: T.Rec.foot(), wide: true }; },
+			sty: (p) => styPanel(p), out: (p) => ({ title: 'オススメサポ', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: V.showRank, two: true }),
+			rec: () => { requestAnimationFrame(T.Rec.fit); return { title: 'オススメサポ', body: T.Rec.body(), foot: T.Rec.foot(), wide: true, two: true }; },
 			rk: (p) => ({ title: 'オススメの組', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: true }),
 			ncl: (p) => {
 				const D = T.D, L = p.v === 'bad' ? D.bad : D.rows.filter((r) => r.off).map((r) => r.id);

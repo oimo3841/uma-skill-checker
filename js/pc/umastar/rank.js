@@ -47,6 +47,24 @@
 			alive: isOpen,
 			toast: (t) => T.toast(t, 'warn'),
 			done: () => { T.U.panel = null; T.draw(); },
+			/** 「サポカを選ぶ」: 必ず入れるカードを1枚選ぶ（因子周回の「サポカを選ぶ」と同じ形） */
+			pick(held, take) {
+				let q = '', ty = 0;
+				const ch = (c) => T.core.charactersOfCard(c), used = new Set(held.map((id) => T.card(id)).filter((c) => c && c.typeOrder !== 6).flatMap(ch));
+				const rows = () => T.cards.filter((c) => (c.rarity === 'SSR' || c.rarity === 'SR') && (!q || c.charaName.includes(q) || c.title.includes(q)) && (!ty || c.typeOrder === ty)).slice(0, 60)
+					.map((c) => `<button type="button" class="u-listitem" data-take="${c.id}"${held.includes(c.id) || ch(c).some((n) => used.has(n)) ? ' disabled' : ''}>${V.typeImg(c.typeOrder)}<span class="tx"><small>[${esc(c.title)}]</small><b>${esc(c.charaName)}</b></span><span class="lab">${c.rarity}</span></button>`).join('');
+				const from = T.root.querySelector('[data-mr="pick"]');
+				T.pop('サポカを選ぶ', `<input class="u-input" placeholder="サポートカード名で検索"><div class="u-chips">${V.TYN.map((n, i) => `<button type="button" class="u-chip" data-ty="${i}" aria-pressed="${!i}" title="${n}">${i ? V.typeImg(i) : n}</button>`).join('')}</div><div class="olist"></div>`, 'r', { anchor: from, width: 380 }, undefined, (box) => {
+					const out = box.querySelector('.olist'), draw = () => { out.innerHTML = rows(); };
+					draw();
+					box.querySelector('input').oninput = (e) => { q = e.target.value.trim(); draw(); };
+					box.addEventListener('click', (e) => {
+						const t = e.target.closest('[data-ty]'), c = e.target.closest('[data-take]');
+						if (t) { ty = +t.dataset.ty; box.querySelectorAll('[data-ty]').forEach((x) => x.setAttribute('aria-pressed', String(x === t))); draw(); }
+						if (c && !c.disabled) { T.popHide(); take(c.dataset.take); }
+					});
+				});
+			},
 			close: () => { T.U.panel = null; T.draw(); }
 		});
 		// PC の画面は囲い（shadow）の中なので、document ではなく囲いの根で受ける

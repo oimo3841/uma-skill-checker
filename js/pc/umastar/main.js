@@ -112,7 +112,7 @@
 				const p = U.panel, id = val(b);
 				/* 入っているカードを入れ替えたときだけ、戻せる知らせを出す */
 				const swap = (had, run) => (had ? T.bulk(run) : run());
-				if (p.t === 'fcard') { if (warn(swap((core.outside.getOptions().cards || [])[p.i], () => S.setFactorCard(p.i, id, { undo: true })))) { const i = (core.outside.getOptions().cards || []).indexOf(id); U.panel = { t: 'fcard', i: i < 0 ? p.i : i }; } soon(); return; }
+				if (p.t === 'fcard') { if (warn(swap((core.outside.getOptions().cards || [])[p.i], () => S.setFactorCard(p.i, id, { undo: true })))) { const F = (core.outside.getOptions().cards || []).filter(Boolean), i = F.indexOf(id); U.q = ''; U.panel = F.length < 6 ? { t: 'fcard', i: F.length } : { t: 'fcard', i: i < 0 ? p.i : i }; } soon(); return; }
 				const L = T.S.cards.slice(), had = L[p.i];
 				L[p.i] = id;
 				const next = core.sortCardIdsByType(L.filter(Boolean));
@@ -194,10 +194,14 @@
 				T.pop('レース', core.getUpcomingRaces().filter((r) => r.selectable !== false).map((r) => item(r.id, cur && cur.id === r.id, `<small>${esc(T.X.raceDateText(r) || '')} ${esc(r.name)}</small><b>${esc(T.X.raceShortText(r) || '')}</b><small>${esc(V().raceCond(T.X, r))}</small>`)).join('') + item('', !cur && !T.S.noPlan, '<b>レース指定なし</b>') + item('-', T.S.noPlan, `<b>${esc(core.outside.NO_PLAN_LABEL)}</b>`), undefined, near(b, 340));
 			},
 			setr(b) { const v = val(b); hide(); if (v === '-') core.outside.setNoPlan({ undo: true }); else core.outside.setRace(v ? core.getUpcomingRaces().find((r) => r.id === v) || null : null, { undo: true }); soon(); },
+			/** オススメサポ（本育成と因子周回で1つ）。もう一度押すと閉じる。初めに出すのは、本育成の6枚がそろっていなければ本育成、そろっていれば因子周回 */
+			recs() { if (same('rec') || same('out')) { U.panel = null; soon(); } else if (T.S.noPlan || T.S.cards.filter(Boolean).length === 6) A.out(); else A.rec(); },
+			rsw(b) { if (!same(val(b))) { U.panel = null; A[val(b)](); } },
+			rs5() { hide(); U.panel = null; T.bulk(() => warn(R.changeCards([null, null, null, null, null, null], { undo: true }))); soon(); },
 			reset(b) {
 				const off = T.D.rows.filter((r) => r.off).length, n = T.S.fcards.filter(Boolean).length, k = T.S.plan.length;
 				const btn = (a, label, on) => `<button type="button" class="u-btn" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
-				T.pop('リセット', `<div class="us-reset">${V().zoneChip('r')}${btn('rs2', '本育成をリセット', true)}${btn('rs1', `取得しないスキルを戻す（${off}種）`, off)}` +
+				T.pop('リセット', `<div class="us-reset">${V().zoneChip('r')}<div class="two">${btn('rs5', `サポカをリセット（${T.S.cards.filter(Boolean).length}枚）`, T.S.cards.some(Boolean))}${btn('rs2', '本育成をリセット', true)}</div>${btn('rs1', `取得しないスキルを戻す（${off}種）`, off)}` +
 					`${V().zoneChip('f')}<div class="two">${btn('rs4', `サポカをリセット（${n}枚）`, n)}${btn('rs3', `スキルをリセット（${k}種）`, k)}</div><hr>${btn('rsall', 'すべてリセット', true)}</div>`, undefined, near(b, 420));
 			},
 			rs1() { hide(); T.bulk(() => R.clearOffSkills({ undo: true })); }, rs2() { hide(); U.panel = null; T.bulk(() => R.resetContent()); soon(); }, rs3() { hide(); T.bulk(() => S.clearEditingSkills()); },
