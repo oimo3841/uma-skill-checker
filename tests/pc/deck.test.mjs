@@ -2,6 +2,36 @@
 import vm from 'node:vm';
 
 export default async ({ check, read }) => {
+	// 新しい画面は、今の画面の部品が全部そろってから作る（途中で作ると「画面を表示できませんでした」になる）
+	{
+		const chain = /data-next="([^"]+)"/.exec(read('deck-alpha.html'))[1].split(' ').map((p) => p.split('?')[0]);
+		const end = ['js/deck-alpha-send.js', 'js/deck-alpha-share.js'];
+		check(chain.slice(-2).join() === end.join() && /^\s*window\.UmaDeckSend = /m.test(read(end[0])) && /^\s*window\.UmaDeckShare = /m.test(read(end[1])), 'Deck：新しい画面が待つ部品が、読む順の終わり', chain.slice(-2).join());
+		const wait = () => new Promise((ok) => setTimeout(ok, 120));
+		// 共有できる公開先（enabled）と、できない公開先（js/deck-alpha-share.js が何も置かない）の両方で見る
+		for (const enabled of [true, false]) {
+			const name = enabled ? 'Deck（共有あり）' : 'Deck（共有なし）';
+			const win = { console, setTimeout, Date, UmaShare: { enabled }, UmaPc: { page: 'deck', isActive: () => false }, document: { querySelector: () => null }, addEventListener: () => {} };
+			win.window = win;
+			vm.createContext(win);
+			for (const f of ['js/pc/bridge.js', 'js/pc/bridge-deck.js']) vm.runInContext(read(f), win, { filename: f });
+			let done = false, failed = '';
+			win.UmaPc.bridge.ready().then(() => { done = true; }, (e) => { failed = e.message; });
+			// 部品が window に置く名前を、data-next の順に足していく。終わりの部品の前までは、作り始めない
+			const put = { 'js/deck-alpha-core.js': 'DeckAlpha', 'js/deck-alpha-support.js': 'DeckAlphaSupport', 'js/deck-alpha-builds.js': 'UmaDeckBuilds' };
+			for (const f of chain.slice(0, -2)) if (put[f]) win[put[f]] = {};
+			await wait();
+			check(!done && !failed, name + '：部品を読んでいる途中では、新しい画面を作り始めない', failed);
+			win.UmaDeckSend = {};
+			await wait();
+			if (enabled) {
+				check(!done && !failed, name + '：共有の部品を読むまで待つ', failed);
+				win.UmaDeckShare = {};
+				await wait();
+			}
+			check(done, name + '：部品がそろったら、新しい画面を作る', failed);
+		}
+	}
 	const win = { console, structuredClone, crypto: globalThis.crypto, UmaPc: {}, document: { currentScript: null }, fetch: async (p) => ({ ok: true, json: async () => JSON.parse(read(p)) }) };
 	win.window = win.self = win.globalThis = win;
 	vm.createContext(win);
