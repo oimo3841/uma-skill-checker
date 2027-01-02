@@ -75,7 +75,7 @@
 	const listOf = (settings, k) => { const v = settings[keyOf(modeOf(settings), k)]; return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; };
 	/** 友人の枚数（0 か 1）と、種類の数（何種類以上か。1 は指定なし。友人を入れないときは 5 まで） */
 	const frOf = (settings) => (settings[keyOf(modeOf(settings), 'supFr')] === 0 ? 0 : 1);
-	/* 本育成の種類ごとの枚数の初めの値：スピード2・スタミナ1・パワー1・賢さ1（友人は frOf で1）。一度でも変えた指定（空を含む）はそのまま。2027-01-02 おいもさんの指定 */
+	/* 本育成の種類ごとの枚数の初めの値：スピード2・スタミナ1・パワー1・賢さ1（友人は frOf で1）。一度でも変えた指定（空を含む）はそのまま。*/
 	const OWN_INIT_MINS = { 1: 2, 2: 1, 3: 1, 5: 1 };
 	const minsOf = (settings) => { const s = settings[keyOf(modeOf(settings), 'supMins')], v = s && typeof s === 'object' ? s : (modeOf(settings) === 'own' ? OWN_INIT_MINS : {}), out = {}; [1, 2, 3, 4, 5].forEach((t) => { if (v[t] > 0) out[t] = Math.min(6, Math.floor(v[t])); }); return out; };
 	/** 枚数の勘定。held＝入っているカードの id、mins＝種類ごとの「以上」（組全体）、fr＝友人の枚数 */

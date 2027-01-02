@@ -1117,7 +1117,7 @@
 /* 右上の「元に戻す」：押せないときは点線の枠と薄い字（左の帯の押せないボタンと同じ） */
 .u-topbar .u-btn[data-a=undo][disabled]{border:1px dashed var(--rail-off-frame);color:var(--rail-off-color);background:none}
 
-/* ===== T633 オススメサポは1つのボタン（本育成と因子周回の2行を貫く）。欄の中で切り替える ===== */
+/* ===== オススメサポは1つのボタン（本育成と因子周回の2行を貫く）。欄の中で切り替える ===== */
 .us .lr1:has(.rkb)~.lr2 .fleft{flex-basis:calc(var(--evo-w,65px) + var(--lineup-gap))}
 .us .lr2 .rksp{flex:none;width:58px}
 .us .lr2 .fb2{grid-template-columns:minmax(0,1fr)}

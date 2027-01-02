@@ -388,7 +388,7 @@
 .mksort{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--color-ink);background:transparent;color:var(--color-ink);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
 .mksort[aria-pressed="true"]{padding:2px 7px;border-width:2px}
 
-/* ===== T633 編成の操作を UmaStar とそろえる ===== */
+/* ===== 編成の操作を UmaStar とそろえる ===== */
 @media(min-width:1px) and (max-width:1799px){.d-grid{grid-template-columns:270px 272px minmax(0,1fr)}}
 .d-rec{grid-area:hm;justify-self:end;align-self:start;z-index:6;display:flex;flex-direction:column;width:min(820px,100%);max-height:100%;border:2px solid var(--color-ink);border-top-width:3px;border-right:0}
 .d-rec[hidden]{display:none}
@@ -422,7 +422,7 @@
 .mkrs hr{width:100%;margin:2px 0;border:0;border-top:1px solid var(--color-line)}
 .mkh{display:flex;align-items:center;gap:5px}.mkh i{width:8px;height:12px;background:var(--pt-training)}.mkh i.fac{background:var(--pt-factor)}
 
-/* サポカの番号（T645）。色と形は UmaStar の番号の札と同じ（css/pc/umastar.css の .u-typebadge）。表の中は地と線なしの数字、編成のカードは地と線あり */
+/* サポカの番号。色と形は UmaStar の番号の札と同じ（css/pc/umastar.css の .u-typebadge）。表の中は地と線なしの数字、編成のカードは地と線あり */
 .d-t td.sm.sup{overflow:visible}
 .d-nos{display:flex;justify-content:center;align-items:center;gap:1px;height:100%}
 .d-no{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:7px;height:13px;border:1px solid transparent;font-style:normal;font-size:10px;font-weight:700;line-height:1;color:var(--tt);flex:none}

@@ -147,7 +147,7 @@
 .fc-ty:disabled { border-style: dashed; cursor: not-allowed; }
 .r3 select.fc-kinds { background-color: var(--color-page, transparent); } .r3.sp select.fc-kinds { background-color: var(--gp-paper); }
 .r3.sp:not(.fc-wrap) select.fc-kinds { min-height: 32px; height: 32px; font-size: 13px; padding: 0 2px; width: auto; }
-/* T633: 行の名前を押して並べ替える */
+/* 行の名前を押して並べ替える */
 .r3-by { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; white-space: nowrap; }
 .r3-by[aria-pressed="true"] { font-weight: 900; }
 .r3-by i { font-style: normal; font-size: 9px; margin-left: 2px; }
