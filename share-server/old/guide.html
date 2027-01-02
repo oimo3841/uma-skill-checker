@@ -2,36 +2,39 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>新しい UmaSheet｜UmaSheet</title>
+<title>新サイト｜UmaSheet</title>
 <link rel="canonical" href="__NEW_URL____CANON__">
 <style>__CSS__</style>
 </head>
-<body><main><p class="brand">UmaSheet β版</p><section id="v" aria-live="polite"><h1>親をコードで送れるようになりました</h1><a class="b pri" href="__NEW_URL____CANON__">新しいサイトを開く</a></section></main>
+<body><main><p class="brand">UmaSheet β版</p><section id="v" aria-live="polite"><h1>新サイト（UmaSheet）で、親をコードで送れるようになりました</h1><a class="b pri" href="__NEW_URL____CANON__">新サイトを開く</a></section></main>
 <script>__CORE__</script>
 <script>
 (function () {
 	'use strict';
-	const NEW_URL = '__NEW_URL__', NEW_ORIGIN = new URL(NEW_URL).origin, PAGE = '__PAGE__', CANON = '__CANON__';
+	const NEW_URL = '__NEW_URL__', NEW_ORIGIN = new URL(NEW_URL).origin, PAGE = '__PAGE__', CANON = '__CANON__', STAY = '__STAY__';
 	const M = window.UmaMove, v = document.getElementById('v');
 	let data = null, win = null;
-	const T = '<h1>親をコードで送れるようになりました</h1>';
+	const T = '<h1>新サイト（UmaSheet）で、親をコードで送れるようになりました</h1>';
 	const go = (pri, t) => '<a class="b' + (pri ? ' pri' : '') + '" href="' + NEW_URL + CANON + '">' + t + '</a>';
-	const file = (open) => '<details' + (open ? ' open' : '') + '><summary>うまくいかないとき</summary><p>ファイルに保存して、新しいサイトで選んでください。</p><button type="button" class="b" id="save">ファイルに保存</button><a class="b" href="' + NEW_URL + 'move.html">新しいサイトでファイルを選ぶ</a></details>';
+	// 旧サイトの元のツールが残っているとき（案内を別のページとして置いたとき）だけ出す
+	const stay = () => (STAY ? '<a class="b" href="' + STAY + '">引き続き旧サイトを使う</a>' : '');
+	const file = (open) => '<details' + (open ? ' open' : '') + '><summary>うまくいかないとき</summary><p>ファイルに保存して、新サイトで選んでください。</p><button type="button" class="b" id="save">ファイルに保存</button><a class="b" href="' + NEW_URL + 'move.html">新サイトでファイルを選ぶ</a></details>';
 	const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
 	function save() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'umasheet-data.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 	function main(err) {
 		const s = M.summary(data);
-		v.innerHTML = T + (err ? '<p class="er">' + err + '</p>' : '<p>' + (s.parents || s.sets ? '登録した親やセットも、そのまま使えます。' : 'いまの設定も、そのまま使えます。') + '</p>') + (s.parents || s.sets ? '<dl><dt>Deck の親</dt><dd>' + s.parents + '人</dd><dt>UmaStar のセット</dt><dd>' + s.sets + '件</dd></dl>' : '') + '<button type="button" class="b pri" id="mv">引き継いで開く</button>' + go(false, '引き継がずに開く') + file(!!err);
+		v.innerHTML = T + (err ? '<p class="er">' + err + '</p>' : '<p>' + (s.parents || s.sets ? '登録した親やセットも、そのまま使えます。' : 'いまの設定も、そのまま使えます。') + '</p>') + (s.parents || s.sets ? '<dl><dt>Deck の親</dt><dd>' + s.parents + '人</dd><dt>UmaStar のセット</dt><dd>' + s.sets + '件</dd></dl>' : '') + '<button type="button" class="b pri" id="mv">引き継いで新サイトを開く</button>' + go(false, 'データを移さずに新サイトを開く') + stay() + file(!!err);
 		on('mv', move); on('save', save);
 	}
 	/* 窓は、押したその場で開く（あとから開くと、ブラウザに止められる）。データは先に読んである */
-	function move() { win = window.open(NEW_URL + 'move.html', '_blank'); if (!win) main('新しいサイトを開けませんでした。下のファイルで引き継げます。'); }
+	function move() { win = window.open(NEW_URL + 'move.html', '_blank'); if (!win) main('新サイトを開けませんでした。下のファイルで引き継げます。'); }
 	window.addEventListener('message', async (e) => {
 		if (e.origin !== NEW_ORIGIN || !win || e.source !== win || !e.data || e.data.uma !== 'move') return;
 		if (e.data.state === 'ready') { data = await M.collect(); win.postMessage({ uma: 'move', page: PAGE, data }, NEW_ORIGIN); }
-		if (e.data.state === 'done') { v.innerHTML = T + '<p>引き継げました。これからは新しいサイトをどうぞ。</p>' + go(true, '新しいサイトを開く') + '<button type="button" class="b" id="again">もう一度引き継ぐ</button>'; on('again', () => main('')); }
+		if (e.data.state === 'done') { v.innerHTML = T + '<p>引き継げました。これからは新サイトをどうぞ。</p>' + go(true, '新サイトを開く') + '<button type="button" class="b" id="again">もう一度引き継ぐ</button>'; on('again', () => main('')); }
 		if (e.data.state === 'failed') main('引き継げませんでした。こちらの親やセットはそのままです。');
 	});
-	M.collect().then((d) => { data = d; if (M.summary(d).any) main(''); }).catch(() => { v.innerHTML = T + '<p class="er">読み込めませんでした。ページを開き直してください。</p>' + go(false, '引き継がずに開く'); });
+	v.insertAdjacentHTML('beforeend', stay());
+	M.collect().then((d) => { data = d; if (M.summary(d).any) main(''); }).catch(() => { v.innerHTML = T + '<p class="er">読み込めませんでした。ページを開き直してください。</p>' + go(false, 'データを移さずに新サイトを開く') + stay(); });
 })();
 </script></body></html>

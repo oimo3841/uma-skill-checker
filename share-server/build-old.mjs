@@ -15,7 +15,7 @@ fs.mkdirSync(OUT, { recursive: true });
 // 前のサイトのページは全部、案内にする（残すと、ブックマークから使い続けた分が前のサイトに分かれる）
 for (const [file, page, canon] of [['special.html', 'special.html', 'special.html'], ['exam.html', 'exam.html', 'exam.html'], ['deck-alpha.html', 'deck-alpha.html', 'deck-alpha.html'],
 	['index.html', 'special.html', 'special.html'], ['deck-alpha-register.html', 'deck-alpha.html', 'deck-alpha.html'], ['uma-skill-deck.html', 'special.html', 'uma-skill-deck.html'], ['card-event-input.html', 'special.html', 'card-event-input.html']].filter((x) => !ONLY || x[0] === 'special.html').map((x) => (ONLY ? [ONLY, x[1], x[2]] : x))) {
-	const html = tpl.replaceAll('__NEW_URL__', NEW_URL).replaceAll('__PAGE__', page).replaceAll('__CANON__', canon)
+	const html = tpl.replaceAll('__NEW_URL__', NEW_URL).replaceAll('__PAGE__', page).replaceAll('__CANON__', canon).replaceAll('__STAY__', ONLY ? canon : '')
 		.replace('__CSS__', () => css).replace('__CORE__', () => core);
 	fs.writeFileSync(path.join(OUT, file), html);
 }

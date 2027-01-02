@@ -1,4 +1,4 @@
-/* menu.js — 「ツール切り替え」に、新しいサイトだけの項目（関連リンク・データの引き継ぎ・データの扱い）を足す。
+/* menu.js — 「ツール切り替え」に、新しいサイトだけの項目（関連リンク・旧サイトから引き継ぐ・データの扱い）を足す。
  * 関連リンクは、今の画面のメニューでは UmaStar と UmaExam だけ。中身（window.UMA_LINKS）が無ければ項目を出さない。
  * 新しい PC版は、Deck を含めて左の列の「お知らせ」の上に「設定」（引き継ぎ・データの扱い）と関連リンクを置き、ボタンのそばの小窓で開く。 */
 (function () {
@@ -50,7 +50,7 @@
 			b.onclick = () => { closeMenu(); openLinks(); };
 			items.push(b);
 		}
-		items.push(el('<a href="move.html" id="move-menu-link" class="' + cls + '">' + body('move', 'データの引き継ぎ') + '</a>'));
+		items.push(el('<a href="move.html" id="move-menu-link" class="' + cls + '">' + body('move', '旧サイトから引き継ぐ') + '</a>'));
 		items.push(el('<a href="data.html" id="data-menu-link" class="' + cls + '">' + body('data', 'データの扱い') + '</a>'));
 		announce.after(...items);
 	}
@@ -74,7 +74,7 @@
 			}, null, { anchor: b, width: width, side: 'right' });
 			const set = el('<button type="button" id="settings-rail-btn" aria-haspopup="dialog">' + svg(ICON.gear, 24) + '設定</button>');
 			set.onclick = () => {
-				pop('設定', set, 240, [['move.html', 'データの引き継ぎ'], ['data.html', 'データの扱い']].map((x) => '<a class="links-a" href="' + x[0] + '"><b>' + x[1] + '</b></a>').join(''));
+				pop('設定', set, 240, [['move.html', '旧サイトから引き継ぐ'], ['data.html', 'データの扱い']].map((x) => '<a class="links-a" href="' + x[0] + '"><b>' + x[1] + '</b></a>').join(''));
 				// 横に出す小窓は下の端にそろうので、押したボタンの下の端に合わせ直す
 				const p = root.shadowRoot.querySelector('#pop');
 				p.style.bottom = Math.round(window.UmaPc.vh() - window.UmaPc.rect(set).bottom) + 'px';
@@ -124,7 +124,7 @@
 		new MutationObserver(() => {
 			const log = sheet.querySelector('.list > #logOpen');
 			if (!log || log.parentElement.querySelector('[href="move.html"]')) return;
-			log.after(el('<a href="move.html"><span>データの引き継ぎ</span></a>'), el('<a href="data.html"><span>データの扱い</span></a>'));
+			log.after(el('<a href="move.html"><span>旧サイトから引き継ぐ</span></a>'), el('<a href="data.html"><span>データの扱い</span></a>'));
 		}).observe(sheet, { childList: true, subtree: true });
 	}
 })();

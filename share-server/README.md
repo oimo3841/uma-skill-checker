@@ -24,7 +24,7 @@ WRANGLER=<wrangler の bin/wrangler.js> node share-server/test.mjs
 
 - 設定のファイルは書き換えない。公開の形は `wrangler.public.jsonc` にあるので、`wrangler deploy -c wrangler.public.jsonc` で置く。組み立ての命令が `check-config.mjs` を呼び、`MODE` と `run_worker_first` の組が崩れていたら置く前に止まる。入口（`/`）は `dist/_redirects`（`build-site.mjs` が作る）で、Worker を通さずに返る。
 - 置いた直後に、合言葉なしで入口・UmaStar・Deck が開くことと、`/usage` が合言葉を聞くことを見る。
-- 今の公開版に引き継ぎの案内のページ（`build-old.mjs`）を置く日は、環境変数 `GUIDE=1` を付けて組み立てる（`wrangler.jsonc` の `build.command` を `node build-site.mjs` のまま、`GUIDE=1 wrangler deploy` のように渡す）。付けないあいだ、引き継ぎの画面に「前のサイトを開いて引き継ぐ」は出ない。
+- 今の公開版に引き継ぎの案内のページ（`build-old.mjs`）を置く日は、環境変数 `GUIDE=1` を付けて組み立てる（`wrangler.jsonc` の `build.command` を `node build-site.mjs` のまま、`GUIDE=1 wrangler deploy` のように渡す）。付けないあいだ、引き継ぎの画面に「旧サイトを開いて引き継ぐ」は出ない。
 
 ## 使われ方の記録の守り
 
