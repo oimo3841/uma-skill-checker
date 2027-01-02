@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2027-01-02o';
+	const DECK_ALPHA_JS_VERSION = '2027-01-02p';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -1218,9 +1218,12 @@
 		have: covIds,
 		popup: {
 			open(title, html, bind) {
+				let shown = false; // 描き直しでは、送った位置を保つ
 				nav(() => {
+					const top = shown ? $('#sheet').scrollTop : 0;
 					openSheet('<h2 id="sheetTitle">' + K.esc(title) + '</h2><div class="mkbody">' + html() + '</div><div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
 					bind($('#sheetIn .mkbody')); bindClose();
+					$('#sheet').scrollTop = top; shown = true;
 				});
 			},
 			close: back,

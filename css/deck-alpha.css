@@ -566,7 +566,7 @@ details.fold[open] > summary::before { content: "▾"; }
 	.linepair .seg button { padding: 0 6px; }
 }
 
-:root { --deck-alpha-css-version: "2027-01-02o"; }
+:root { --deck-alpha-css-version: "2027-01-02p"; }
 
 /* オススメサポの小窓: 1枚を2行（アイコン・名前・種数／得られるスキル）にし、右端に × */
 .sheet .suph { flex-wrap: nowrap; white-space: nowrap; }
@@ -777,10 +777,32 @@ html[data-ui="sp"] .miss:not(:has(.sp-misst)) { display: block; overflow: hidden
 .mkp small { font-size: 11px; color: var(--gp-sub); }
 .mkp em { font-style: normal; font-weight: 700; }
 .mkp[aria-pressed="true"] { box-shadow: inset 4px 0 0 var(--gp-ink); font-weight: 700; }
-.mkev { margin: 0 0 10px; padding: 0; border: 0; }
-.mkev legend { padding: 0; font-weight: 700; }
-.mkev legend b { color: var(--uma-warn-text); }
-.mkev .mkp { padding-left: 12px; }
+/* イベントの選択肢の欄。形は UmaStar の PC版の「未選択」の一覧に合わせる */
+.mkev { --mk-gold-bg: #fff3cb; --mk-gold-line: #e8b321; margin: 0 0 8px; border: 1px solid var(--gp-line); border-left-width: 4px; background: var(--gp-paper); }
+[data-theme="dark"] .mkev { --mk-gold-bg: #4a3a12; --mk-gold-line: #ffc83d; }
+.mkev.k0 { border-left-color: var(--gp-ink); } .mkev.t1 { border-left-color: var(--uma-card-type-1-border); --tb: var(--uma-card-type-1-bg); } .mkev.t2 { border-left-color: var(--uma-card-type-2-border); --tb: var(--uma-card-type-2-bg); } .mkev.t3 { border-left-color: var(--uma-card-type-3-border); --tb: var(--uma-card-type-3-bg); } .mkev.t4 { border-left-color: var(--uma-card-type-4-border); --tb: var(--uma-card-type-4-bg); } .mkev.t5 { border-left-color: var(--uma-card-type-5-border); --tb: var(--uma-card-type-5-bg); } .mkev.t6 { border-left-color: var(--uma-card-type-6-border); --tb: var(--uma-card-type-6-bg); }
+.mkev h4 { display: flex; align-items: center; gap: 6px; min-height: 30px; margin: 0; padding: 3px 8px; background: var(--tb, transparent); font-size: 13px; }
+.mkwho { display: inline-flex; align-items: center; gap: 4px; flex: none; min-width: 0; font-size: 13px; } .mkwho b { font-weight: 700; } .mkev .mkwho img { width: 16px; height: 16px; }
+.mkev .mkno { display: inline-flex; align-items: center; justify-content: center; min-width: 14px; height: 14px; border: 1px solid var(--gp-line); background: var(--gp-paper); font-style: normal; font-size: 10px; }
+.mken { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--gp-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mkbang { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 16px; height: 16px; border-radius: 8px; background: var(--uma-warn-text); color: var(--gp-paper); font-style: normal; font-size: 11px; font-weight: 800; }
+.mkauto { flex: none; border: 1px solid var(--gp-line); background: var(--gp-paper); padding: 0 4px; font-size: 10px; line-height: 15px; }
+.mkcond { margin: 0; padding: 4px 8px; font-size: 11px; line-height: 1.35; border-top: 1px solid var(--gp-line); }
+.mkev .mkp { min-height: 44px; padding: 5px 8px; border: 0; border-top: 1px solid var(--gp-line); }
+.mkev .mkp > span { gap: 2px; }
+.mkev .mkp[aria-pressed="true"] { box-shadow: inset 3px 0 0 var(--gp-ink); }
+.mkradio { flex: none; width: 14px; height: 14px; box-sizing: border-box; border: 1.5px solid var(--gp-ink); border-radius: 50%; }
+[aria-pressed="true"] > .mkradio { background: radial-gradient(var(--gp-ink) 0 3.2px, transparent 3.8px); }
+.mknum { flex: none; width: 8px; font-style: normal; font-size: 11px; font-weight: 400; color: var(--gp-sub); }
+.mkev .mks { display: flex; flex-direction: row; flex: none; align-items: center; gap: 5px; min-width: 0; min-height: 20px; padding: 0 0 0 6px; }
+.mks b { min-width: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; } .mkev .mks small { flex: none; font-size: 11px; }
+.mks i { font-style: normal; color: var(--gp-sub); margin-right: -2px; }
+.mks em { margin-left: auto; padding-left: 6px; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mks.gold { background: var(--mk-gold-bg); box-shadow: inset 3px 0 0 var(--mk-gold-line); }
+.mks.none b { font-weight: 400; color: var(--gp-sub); }
+.mkev.shut button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 3px 8px; border: 0; background: var(--tb, transparent); color: var(--gp-ink); text-align: left; }
+.mkr1 { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .mkr1 .gold { padding: 0 3px 0 5px; background: var(--mk-gold-bg); box-shadow: inset 3px 0 0 var(--mk-gold-line); }
+.mkchev { flex: none; font-style: normal; }
 .mksee { line-height: 1.8; margin: 4px 0 10px; }
 .mkact { display: flex; gap: 8px; margin-top: 8px; }
 .mkb { min-height: 40px; padding: 4px 14px; border: 1px solid var(--gp-ink); background: var(--gp-paper); color: var(--gp-ink); font-weight: 700; }

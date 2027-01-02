@@ -5,7 +5,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-02o';
+	const DECK_ALPHA_BUILDS_JS_VERSION = '2027-01-02p';
 	const K = () => window.DeckAlpha;
 	const S = () => window.DeckAlphaSupport;
 	const coreScripts = ((document.querySelector('script[data-core]') || { dataset: {} }).dataset.core || '').split(/\s+/).filter(Boolean);
@@ -167,6 +167,8 @@
 		tipHost = h;
 		const view = h.view, edit = !view;
 		if (needsData(h) && !ready(h)) return '<div class="mk2 wait">読み込み中…</div>';
+		// UmaStar の表で出すものが無いときは、枠を並べず「準備中」を1か所に出す（Deck で UmaStar の編成を選ぶ作りは、まだ無い）
+		if (view && !view.uma && !view.own.some(Boolean) && !view.fac.some(Boolean)) return '<div class="mk2 view soon"><div class="mkr own">' + head('own', '本育成', '') + '</div><div class="mkr fac">' + head('fac', '因子周回', '') + '</div><p class="mksoon">Coming Soon</p></div>';
 		const o = view ? { uma: view.uma, cards: six(view.own) } : h.exam() || emptyOwn();
 		const list = (id) => (id ? S().card(id) : null);
 		const want = edit ? h.rows() : [];
@@ -285,10 +287,38 @@
 		searchWin(h, 'サポカを選ぶ', 'ウマ娘・二つ名', all, (id) => { h.popup.close(); setCard(h, z, i, id); toNext(h, z); }, true, at);
 	}
 
-	/** イベントの選択肢の欄。events は計算の結果の events のうち、この枠のもの */
-	function eventsHtml(events) {
-		return events.map((e) => '<fieldset class="mkev"' + (e.pending ? ' data-pending' : '') + '><legend>' + esc(X.eventTitle(e)) + (e.pending ? ' <b>未選択</b>' : '') + '</legend>' +
-			e.choices.map((c) => '<button type="button" class="mkp" data-ev="' + esc(e.eventKey) + '" data-c="' + c.index + '" aria-pressed="' + (e.chosen === c.index) + '"><span><small>' + (c.label ? esc(c.label) : '選択肢' + (c.index + 1)) + '</small><b>' + (c.skills.map((s) => skillName(s.skillId)).join('、') || 'なし') + '</b></span></button>').join('') + '</fieldset>').join('');
+	/* ---------- イベントの選択肢の欄。形は UmaStar の PC版（js/pc/umastar/panel.js）に合わせる。
+	   対象か対象外かの印と Pt は出さず、白スキルには効率の値（無いものは何も出さない）、金スキルには線 ---------- */
+	const goldId = (id) => { const r = X.skillPtData.skillPt.get(id); return !!r && r.rarity === 'gold'; };
+	const evName = (e) => (e.cardId && (S().card(e.cardId) || {}).isGroup ? esc(X.eventTitle(e)) : esc(e.eventName || e.name || (e.kind === 'event' ? '連続イベント ' + (e.step || '') : e.kind === 'commonEvent' ? '共通イベント' : 'イベント')) + (e.when ? '<small>（' + esc(e.when) + '）</small>' : ''));
+	/** 同じ選択肢の中の金スキルの下位か（「└」を付ける） */
+	const under = (id, list) => { const su = X.skillPtData.stepUp; return !!su && list.some((q) => q.skillId !== id && goldId(q.skillId) && su.prevOf(q.skillId).includes(id)); };
+	function evSkill(s, list) {
+		const id = s.skillId, gold = goldId(id), v = gold ? null : effOf(id);
+		return '<span class="mks' + (gold ? ' gold' : '') + '">' + (under(id, list) ? '<i>└</i>' : '') + '<b>' + skillName(id) + '</b>' + (s.hintLevel != null ? '<small>Lv' + s.hintLevel + '</small>' : '') + (v == null ? '' : '<em>' + v.toFixed(2) + '</em>') + '</span>';
+	}
+	/** 誰のイベントか（番号・種類の絵・名前）と、左の線と見出しの地の色 */
+	function evWho(e, o) {
+		if (e.memberKey === 'scenario') return { at: 99, k: ' k7', html: '<span class="mkwho"><b>シナリオ</b></span>' };
+		const c = e.cardId && S().card(e.cardId);
+		if (!c) { const u = o.uma && K().costume(o.uma); return { at: 0, k: ' k0', html: '<span class="mkwho"><b>' + esc(u ? u.chara : '育成ウマ娘') + '</b></span>' }; }
+		const i = o.cards.indexOf(c.id);
+		return { at: i + 1, k: ' t' + c.typeOrder, html: '<span class="mkwho"><i class="mkno t' + c.typeOrder + '">' + (i + 1) + '</i>' + icon(c) + '<b>' + esc(c.chara) + '</b></span>' };
+	}
+	const bang = '<i class="mkbang" role="img" aria-label="未選択" title="未選択">!</i>';
+	/** events は計算の結果の events のうち、出すもの。who を渡すと、見出しに誰のイベントかを付ける（まとめの一覧） */
+	function eventsHtml(events, who) {
+		return events.map((e) => {
+			const w = who ? evWho(e, who) : null, c = e.cardId && S().card(e.cardId), k = w ? w.k : c ? ' t' + c.typeOrder : ' k0';
+			return '<div class="mkev' + k + '" role="group"' + (e.pending ? ' data-pending' : '') + '><h4>' + (e.pending ? bang : '') + (w ? w.html : '') + '<span class="mken">' + evName(e) + '</span>' + (e.auto ? '<span class="mkauto">自動</span>' : '') + '</h4>' +
+				(e.condition ? '<p class="mkcond">条件：' + esc(e.condition) + '</p>' : '') +
+				e.choices.map((x) => '<button type="button" class="mkp" data-ev="' + esc(e.eventKey) + '" data-c="' + x.index + '" aria-pressed="' + (e.chosen === x.index) + '"><i class="mkradio"></i><i class="mknum">' + (x.index + 1) + '</i><span>' + (x.label ? '<small>' + esc(x.label) + '</small>' : '') + (x.skills.map((sk) => evSkill(sk, x.skills)).join('') || '<span class="mks none"><b>スキルなし</b></span>') + '</span></button>').join('') + '</div>';
+		}).join('');
+	}
+	/** まとめの一覧で選び終わったイベント。1行にたたみ、押すと開く */
+	function shutHtml(e, who) {
+		const w = evWho(e, who), c = e.choices.find((x) => x.index === e.chosen);
+		return '<div class="mkev shut' + w.k + '"><button type="button" data-open="' + esc(e.eventKey) + '" aria-expanded="false">' + w.html + '<span class="mkr1">✓ ' + ((c ? c.skills : []).map((s) => '<span' + (goldId(s.skillId) ? ' class="gold"' : '') + '>' + skillName(s.skillId) + '</span>').join('・') || 'スキルなし') + '</span><i class="mkchev">⌄</i></button></div>';
 	}
 	function bindEvents(h, box, pane) {
 		box.querySelectorAll('[data-ev]').forEach((b) => { b.onclick = () => {
@@ -390,13 +420,21 @@
 		h.popup.open('［' + u.title + '］' + u.chara, body, (box) => bindSlot(h, box, () => pickUma(h, at), () => drop(h, 'uma')), at);
 		if (!X) core().then(() => h.popup.redraw(), () => h.toast('データを読み込めませんでした'));
 	}
-	/** 「未選択 N件」: 選んでいないイベントだけをまとめて出す */
+	/** 「未選択 N件」: 開いたときに選んでいないイベントをまとめて出す。選んだものは1行にたたむ（UmaStar の「未選択」の一覧と同じ） */
 	function pendingWin(h, at) {
+		let keys = null;
+		const opened = new Set(), all = () => (X.rosterSkillResultOf(rosterOf(ownNow(h))).events || []);
 		const body = () => {
-			const list = X ? (X.rosterSkillResultOf(rosterOf(ownNow(h))).events || []).filter((e) => e.pending) : [];
-			return X ? eventsHtml(list) || '<p class="mksee">未選択はありません</p>' : '<p class="mksee">読み込み中…</p>';
+			if (!X) return '<p class="mksee">読み込み中…</p>';
+			const o = ownNow(h), now = all();
+			if (!keys) keys = now.filter((e) => e.pending).map((e) => [e.eventKey, evWho(e, o).at]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+			const list = keys.map((k) => now.find((e) => e.eventKey === k)).filter(Boolean);
+			return list.map((e) => (e.pending || opened.has(e.eventKey) ? eventsHtml([e], o) : shutHtml(e, o))).join('') || '<p class="mksee">未選択はありません</p>';
 		};
-		h.popup.open('未選択のイベント', body, (box) => bindEvents(h, box), at);
+		h.popup.open('未選択のイベント', body, (box) => {
+			bindEvents(h, box);
+			box.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => { opened.add(b.dataset.open); h.popup.redraw(); }; });
+		}, at);
 	}
 	/** 欄の中を押したとき。b は data-mk の付いた部品 */
 	async function click(h, b) {

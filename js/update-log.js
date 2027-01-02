@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-02o';
+const UPDATE_LOG_JS_VERSION = '2027-01-02p';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/02", "tools": "Deck", "text": "「未選択」のイベントの一覧を、サポカと白スキルの効率がわかる UmaStar と同じ形にしました。", "task": "T666"},
 		{"date": "2027/01/02", "tools": "UmaStar・UmaExam", "text": "PC の新しい画面で、選んだ所の下線などの黄色を減らしました。", "task": "T656"},
 		{"date": "2027/01/02", "tools": "UmaStar・Deck", "text": "本育成のオススメサポから、選んだ脚質などに合わないサポカを外し、指定した枚数を覚えるようにしました。", "task": "T641"},
 		{"date": "2027/01/02", "tools": "UmaStar・Deck", "text": "サポカの中身を「数える」「数えない」に分け、Deck の因子周回にも脚質ボタンを付けました。", "task": "T641"},

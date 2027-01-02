@@ -360,6 +360,10 @@
 @media(max-width:1399px){.d-builds{padding:3px 4px}.d-builds .mkr{grid-template-columns:90px 68px repeat(6,minmax(0,1fr));gap:2px}.d-builds .mkc{padding:0 1px;border-left-width:3px}.d-builds .mkc.u,.d-builds .mkc.e{border-left-width:1px}.d-builds .mkc b{font-size:10px}.d-builds .mkc.e{font-size:10px}}
 .mkc.e{align-items:center;background:transparent;border:1px dashed var(--color-line);font-size:11px}
 .mk2.view span.mkc{color:var(--color-subink)}
+/* UmaStar の表で出すものが無いとき。枠の所に1か所だけ。線も地も付けない（押せる所に見せない） */
+.mk2.soon{display:grid;grid-template-columns:104px minmax(0,1fr)}
+.mk2.soon .mkr{display:flex;grid-column:1}
+.mksoon{grid-area:1/2/3/3;align-self:center;justify-self:center;margin:0;font-size:14px;font-weight:700;color:var(--color-subink)}
 .mkrec{align-self:center;height:26px;min-width:0;border:1px solid var(--color-ink);font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden}
 .mkrec.e{border:0}
 .d-t tr.own-head th{padding-left:3px;text-align:left;font-weight:700;border-top:2px solid var(--color-ink);border-bottom:1px solid var(--color-ink);white-space:nowrap}
@@ -376,10 +380,32 @@
 .mkp em{font-style:normal;font-weight:700}
 .mkp[aria-pressed="true"]{box-shadow:inset 4px 0 0 var(--color-accent);font-weight:700}
 .mkq{width:100%}
-.mkev{margin:0 0 8px;padding:0;border:0}
-.mkev legend{font-weight:700;padding:0}
-.mkev legend b{color:var(--color-short)}
-.mkev .mkp{padding-left:12px}
+/* イベントの選択肢の欄。形は UmaStar の PC版の「未選択」の一覧に合わせる */
+.mkev{margin:0 0 6px;border:1px solid var(--color-line);border-left-width:4px;background:var(--color-surface)}
+.mkev.k0{border-left-color:var(--color-ink);--tb:var(--color-band)}.mkev.k7{--tb:var(--color-band)}
+.mkev.t1{--tb:var(--type1-bg);border-left-color:var(--type1-line)}.mkev.t2{--tb:var(--type2-bg);border-left-color:var(--type2-line)}.mkev.t3{--tb:var(--type3-bg);border-left-color:var(--type3-line)}
+.mkev.t4{--tb:var(--type4-bg);border-left-color:var(--type4-line)}.mkev.t5{--tb:var(--type5-bg);border-left-color:var(--type5-line)}.mkev.t6{--tb:var(--type6-bg);border-left-color:var(--type6-line)}
+.mkev h4{display:flex;align-items:center;gap:6px;min-height:26px;margin:0;padding:3px 8px;background:var(--tb);font-size:12px}
+.mkwho{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12px}.mkwho b{font-weight:700}.mkev .mkwho img{width:16px;height:16px}
+.mken{flex:1;min-width:0;font-size:11px;font-weight:600;color:var(--color-subink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mkbang{display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:15px;height:15px;border-radius:8px;background:var(--color-short);color:var(--color-surface);font-style:normal;font-size:11px;font-weight:800}
+.mkauto{flex:none;border:1px solid var(--color-line);background:var(--color-surface);padding:0 4px;font-size:10px;line-height:15px}
+.mkcond{margin:0;padding:4px 8px;font-size:11px;line-height:1.35;border-top:1px solid var(--color-hairline)}
+.mkev .mkp{min-height:30px;padding:4px 8px;border:0;border-top:1px solid var(--color-hairline)}
+.mkev .mkp>span{gap:2px}
+.mkev .mkp[aria-pressed="true"]{box-shadow:inset 3px 0 0 var(--color-ink);font-weight:700}
+.mkradio{flex:none;width:13px;height:13px;box-sizing:border-box;border:1.5px solid var(--color-ink);border-radius:50%}
+[aria-pressed="true"]>.mkradio{background:radial-gradient(var(--color-ink) 0 3px,transparent 3.6px)}
+.mknum{flex:none;width:8px;font-style:normal;font-size:10.5px;font-weight:400;color:var(--color-subink)}
+.mkev .mks{display:flex;flex-direction:row;flex:none;align-items:center;gap:5px;min-width:0;min-height:19px;padding:0 0 0 6px}
+.mks b{min-width:0;font-size:12.5px;font-weight:600;overflow-wrap:anywhere}.mkev .mks small{flex:none;font-size:11px}
+.mks i{font-style:normal;color:var(--color-subink);margin-right:-2px}
+.mks em{margin-left:auto;padding-left:6px;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.mks.gold{background:var(--row-gold-bg);box-shadow:inset 3px 0 0 var(--row-gold-line)}
+.mks.none b{font-weight:400;color:var(--color-subink)}
+.mkev.shut button{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;padding:3px 8px;background:var(--tb);text-align:left}
+.mkr1{flex:1;min-width:0;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mkr1 .gold{padding:0 3px 0 5px;background:var(--row-gold-bg);box-shadow:inset 3px 0 0 var(--row-gold-line)}
+.mkchev{flex:none;font-style:normal}
 .mksee{line-height:1.8;margin:4px 0 8px}
 .mkact{display:flex;gap:8px;margin-top:8px}
 .mkb{padding:4px 10px;border:1px solid var(--color-ink);font-weight:700}
