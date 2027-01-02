@@ -75,7 +75,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-02d';
+				js.src = 'js/pc/boot.js?v=2027-01-02e';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -140,7 +140,7 @@
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
 	<script src="js/factor-select-panel.js?v=2027-01-02d"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2027-01-02d"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2027-01-02e"></script>
 	<script src="js/share-config.js?v=2026-12-29a"></script>
 	<script src="js/share-core.js?v=2027-01-02d"></script>
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
@@ -161,7 +161,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2027-01-02d"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-02d"></script>
+	<script src="js/update-log.js?v=2027-01-02e"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2027-01-02d"></script>
@@ -1606,7 +1606,7 @@
 			<div class="help-head">
 				<h2 id="deck-alpha-send-title" class="help-title">
 					<i data-lucide="send" class="w-4 h-4 text-[var(--uma-control-mark)]"></i>
-					<span>Deck (αテスト)に登録する</span>
+					<span>Deck に登録する</span>
 				</h2>
 				<button id="deck-alpha-send-close" type="button" onclick="closeDeckAlphaSendPicker()" aria-label="閉じる" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer">
 					<i data-lucide="x" class="w-5 h-5"></i>
@@ -2062,7 +2062,7 @@
 						<div id="deck-alpha-send-note" class="hidden mb-6">
 							<button type="button" id="deck-alpha-send-btn" onclick="sendToDeckAlpha()" class="uma-btn uma-btn--primary uma-btn--lg btn-deck-accent deck-accent w-full" aria-haspopup="dialog">
 								<i data-lucide="send" class="w-4 h-4"></i>
-								<span>Deck (αテスト)に登録する</span>
+								<span>Deck に登録する</span>
 							</button>
 						</div>
 	

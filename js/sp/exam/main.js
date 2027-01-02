@@ -292,7 +292,7 @@
 				if (!has) { res.act.append(kit.button('OCR をすると Deck に登録できます', 'u-btn', null, { disabled: true })); return; }
 				const list = unsent.filter((s) => st.tab === 'tbl' || s === st.set);
 				// 2つ並ぶときは、セットの名前の前で改行する
-				list.forEach((s) => res.act.append(kit.button('Deck (αテスト)に登録する' + (setsNow().length > 1 ? (list.length > 1 ? '\n' : '') + '（' + imp.setLabel(s) + '）' : ''), 'u-btn p', () => model.deckSend(s), { 'data-deck': s })));
+				list.forEach((s) => res.act.append(kit.button('Deck に登録する' + (setsNow().length > 1 ? (list.length > 1 ? '\n' : '') + '（' + imp.setLabel(s) + '）' : ''), 'u-btn p', () => model.deckSend(s), { 'data-deck': s })));
 			});
 			saveName.sync(res.main.contains(saveName.node));
 			res.sent.hidden = !document.querySelector('#deck-alpha-send-note .dads-band, #deck-alpha-send-note .dads-fail');

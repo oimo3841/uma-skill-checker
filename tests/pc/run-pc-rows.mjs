@@ -328,7 +328,7 @@ await row('試07', '緑の数え方（実質53種／59種個別）', async () =>
 await row('結13', 'Deck に登録・登録後の知らせ・取り消し', async () => {
 	await openResultPage();
 	if (!sp) await tableTab();
-	await p.locator(sp ? '#sp-root [data-deck]' : '#pc-root button:text-is("Deck (αテスト)に登録する")').first().click();
+	await p.locator(sp ? '#sp-root [data-deck]' : '#pc-root button:text-is("Deck に登録する")').first().click();
 	await p.waitForFunction(() => document.querySelector('#deck-alpha-send-note .dads-band'), null, { timeout: 30000 });
 	await wait(800);
 	const note = p.locator('#deck-alpha-send-note');
@@ -340,7 +340,7 @@ await row('共06', '保存できなかったときの知らせ', async () => {
 	await openResultPage();
 	if (!sp) await tableTab();
 	await p.evaluate(() => { const t = IDBDatabase.prototype.transaction; window.__t = t; IDBDatabase.prototype.transaction = function (s, m, o) { if (m === 'readwrite') throw new DOMException('full', 'QuotaExceededError'); return t.call(this, s, m, o); }; });
-	await p.locator(sp ? '#sp-root [data-deck]' : '#pc-root button:text-is("Deck (αテスト)に登録する")').first().click();
+	await p.locator(sp ? '#sp-root [data-deck]' : '#pc-root button:text-is("Deck に登録する")').first().click();
 	await wait(2500);
 	const t = await p.evaluate(() => (document.getElementById('deck-alpha-send-note') || {}).textContent || '');
 	const t2 = await text();

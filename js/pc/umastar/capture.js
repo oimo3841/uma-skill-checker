@@ -142,7 +142,7 @@
 		/* ---- Deck への登録 ---- */
 		function deckButtons() {
 			const L = g('deckAlphaUnsentSets')();
-			return L.map((s) => kit.button('Deck (αテスト)に登録する' + (L.length > 1 ? '（' + model.setLabel(s) + '）' : ''), 'u-btn p lg', () => g('sendSetToDeckAlpha')(s), { 'data-deck': s }));
+			return L.map((s) => kit.button('Deck に登録する' + (L.length > 1 ? '（' + model.setLabel(s) + '）' : ''), 'u-btn p lg', () => g('sendSetToDeckAlpha')(s), { 'data-deck': s }));
 		}
 
 		/* ---- 照合結果 ---- */

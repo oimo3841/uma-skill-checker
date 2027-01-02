@@ -86,7 +86,7 @@ export async function register115(env) {
 		assert(dom.gone.length === 0 && dom.fnGone.length === 0 && dom.drawers === 'result' && dom.write, '旧 Deck の案内・引き出し・バッジが無い・writeOcrHandoff は残す', dom);
 		await judge(page, 'a', false);
 		const s = await state();
-		assert(s.shown && s.text === 'Deck (αテスト)に登録する', '親を読めるとボタンが出る（停止の1行は T212-A で外した）', s);
+		assert(s.shown && s.text === 'Deck に登録する', '親を読めるとボタンが出る（停止の1行は T212-A で外した）', s);
 		assert(await page.evaluate(() => !!(JSON.parse(localStorage.getItem('umaSkillDeck:ocrHandoff:exam') || 'null') || {}).persons), '旧 Deck への受け渡しのデータは今のまま書く');
 		// 親が読めていない（結果なし）ならボタンを出さない
 		const empty = await page.evaluate(() => { const keep = personResults; personResults = PERSON_LABELS.map(() => null); updateDeckAlphaSendButton(); const on = !document.getElementById('deck-alpha-send-note').classList.contains('hidden'); personResults = keep; updateDeckAlphaSendButton(); return on; });
@@ -198,7 +198,7 @@ export async function register115(env) {
 		await page.click('#deck-alpha-send-btn');
 		await page.waitForTimeout(200);
 		const box = await page.evaluate(() => ({ vis: !document.getElementById('deck-alpha-send-box').hidden, title: document.getElementById('deck-alpha-send-title').textContent.trim(), labels: [...document.querySelectorAll('#deck-alpha-send-sets button')].map((b) => b.textContent), sent: localStorage.getItem('umaDeck:send') }));
-		assert(box.vis && box.title === 'Deck (αテスト)に登録する' && box.labels.join() === '親Aセット,親B' && !box.sent, '小窓に2つのボタン（祖がいない親Bは「親B」）。押すまで送らない', box);
+		assert(box.vis && box.title === 'Deck に登録する' && box.labels.join() === '親Aセット,親B' && !box.sent, '小窓に2つのボタン（祖がいない親Bは「親B」）。押すまで送らない', box);
 		await page.keyboard.press('Escape');
 		await page.waitForTimeout(100);
 		const esc = await page.evaluate(() => ({ box: document.getElementById('deck-alpha-send-box').hidden, drawer: !document.getElementById('result-drawer').hidden }));
