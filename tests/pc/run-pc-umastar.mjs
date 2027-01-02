@@ -28,6 +28,8 @@ try {
 	const shot = async (name) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await rest(300); await page.screenshot({ path: path.join(shots, name + '.png') }); } };
 	const S = (q) => page.locator('#pc-root').locator(q);
 	const click = async (q) => { await S(q).first().click(); await rest(); };
+	// オススメサポの入口は1つ。開いてから欄の上の切り替えで因子周回にする
+	const openOut = async () => { await click('[data-a="recs"]'); if (await S('[data-a="rsw"][data-v="out"]').count()) await click('[data-a="rsw"][data-v="out"]'); };
 	/** 今の状態。保存されているものと、新しい画面に出ているものと、今の画面（後ろにある）に出ているもの */
 	const now = () => page.evaluate(() => {
 		const $ = (q) => UmaPc.shell.root.querySelector(q), B = UmaPc.bridge, c = B.sets.getCurrent(), r = B.roster.getRoster(), s = B.sets.getSetSummary(), old = document.querySelector('[data-usd-el="set-total-num"]'), n = (e) => (e ? Number(e.textContent.replace(/[^\d−-]/g, '').replace('−', '-')) : null);
@@ -170,7 +172,7 @@ try {
 	await cycle('貼り付け', async () => { await click('[data-a="add"]'); await click('[data-a="paste"]'); const names = await page.evaluate(() => UmaPc.umastar.makeModel(UmaSkillDeckCore).poolIds().slice(20, 24).map((id) => UmaSkillDeckCore.getSkillName(id)).join('\n')); await S('#us-ptx').fill(names + '\nないスキルの名前'); await click('[data-a="pastechk"]'); await shot('panel-paste'); await click('[data-a="pasteok"]'); }, (b, a) => b.plan > a.plan);
 	const idle = () => page.waitForFunction(() => { const e = UmaPc.shell.root.querySelector('.ofoot'); return !!e; }, null, { timeout: 60000 });
 	const opt = () => page.evaluate(() => { const c = UmaSkillDeckCore, r = UmaPc.bridge.roster.getRoster(); return Object.assign({ ex: c.outside.getExcluded().length, sk: c.outside.recommendExcluded.idsOf(c.outside.recommendExcluded.keyOf(r)).length }, c.outside.getOptions()); });
-	await click('[data-a="out"]'); await idle(); await shot('panel-outside');
+	await openOut(); await idle(); await shot('panel-outside');
 	// T595・T599・T611: 枚数のボタンは無い。提案は「6 − 指定した枚数」で、最新の友人が初めから指定に入る。種類は絵を押すたびに1枚増え、「何種類以上」は選択欄
 	const shown = () => page.evaluate(() => {
 		const by = new Map(UmaSkillDeckCore.getTrainingSources().supportCard.entries.map((c) => [c.id, c.typeOrder])), ids = (q) => [...UmaPc.shell.root.querySelectorAll(q)].map((x) => x.closest('.ocard').dataset.card);
@@ -218,7 +220,7 @@ try {
 		const fresh = () => page.evaluate(async () => (await UmaSkillDeckCore.outside.solve({ addedSkillIds: UmaPc.bridge.sets.getCurrent().set.skillIds || [] })).skills.map((x) => x.skillId).sort().join());
 		const keep = await page.evaluate(() => UmaPc.bridge.roster.getRoster().cardIds);
 		await page.evaluate(() => { const c = UmaSkillDeckCore, seen = new Set(), pick = []; for (const x of c.getTrainingSources().supportCard.entries.slice().reverse()) { if (x.rarity !== 'SSR' || x.isGroup || seen.has(x.charaName)) continue; seen.add(x.charaName); pick.push(x.id); if (pick.length === 6) break; } UmaPc.bridge.roster.ops.changeCards(pick); UmaPc.shell.refreshAll('show'); });
-		await rest(500); await click('[data-a="out"]'); await idle(); await rest(1500);
+		await rest(500); await openOut(); await idle(); await rest(1500);
 		const before = await rows();
 		check(before === await fresh(), 'オススメサポ：開いた直後の一覧が、計算し直した結果と同じ');
 		await click('[data-a="xc"][data-k="card"][data-v="0"]'); await rest(600); await idle(); await rest(1500);
