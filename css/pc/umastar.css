@@ -1136,12 +1136,12 @@
 .sd-n i{flex:1}
 .sd-n small{font-size:10.5px;font-weight:400}
 .sd-n.un{border-bottom-width:1px;padding-top:12px}.sd-n.un b{font-size:13px}
-.sd-r{display:flex;align-items:center;gap:6px;min-height:25px;border-bottom:1px solid var(--color-hairline,var(--gp-line))}
+.sd-r{display:flex;align-items:center;gap:6px;min-height:25px;border-bottom:1px solid var(--color-hairline)}
 .sd-r .nm{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
 .sd-r .v{font-weight:800;font-variant-numeric:tabular-nums}
 .sd-r.gold,.sd-u span.gold{background:var(--row-gold-bg,transparent);box-shadow:inset 3px 0 0 var(--row-gold-line,#e8b321);padding-left:6px}
-.sd-u{display:flex;gap:8px;padding:5px 0 4px;border-bottom:1px solid var(--color-hairline,var(--gp-line))}
-.sd-u>b{flex:0 0 80px;font-size:11px;font-weight:400;color:var(--color-subink,var(--gp-sub))}
+.sd-u{display:flex;gap:8px;padding:5px 0 4px;border-bottom:1px solid var(--color-hairline)}
+.sd-u>b{flex:0 0 80px;font-size:11px;font-weight:400;color:var(--color-subink)}
 .sd-u p{flex:1;min-width:0;margin:0}
 .sd-u p span{display:inline-block;margin-right:9px;padding-right:2px}
 .sd-t{margin:10px 0 2px;padding-bottom:2px;border-bottom:1px solid currentColor;font-size:11px;font-weight:700}

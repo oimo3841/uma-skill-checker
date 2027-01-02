@@ -3912,7 +3912,7 @@
 			if (window.lucide) lucide.createIcons();
 			// 範囲・区間を変えたら、結果画像の「画像を更新」は OCR からやり直す扱いになる（stitchRefreshState）
 			updateStitchRefreshUi();
-			// 新しい PC の画面は、読み直さずに照合し直す（js/pc/exam/main.js）
+			// 新しい PC の画面は、読み直さずに照合し直す（PC 版の exam/main.js）
 			if (activePersonIndexes().length > 0 && !(opts && opts.quiet) && !(document.documentElement.getAttribute('data-ui') === 'pc' && activePersonIndexes().every(p => personLines[p]))) {
 				showToast('対象スキルを変えました。もう一度OCRをすると反映されます。', 'warn');
 			}
