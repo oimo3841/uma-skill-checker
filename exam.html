@@ -1635,6 +1635,9 @@
 			</button>
 			<div class="notice-body">
 
+				<!-- UmaSheet（β版）の公開のお知らせ（大きめ）。文と画は js/announce.js の SHEET が持つ。openUiNotice('sheet') が中身を作る -->
+				<div id="ui-notice-body-sheet" hidden></div>
+
 				<!-- PC の新しい画面のお知らせ。文面は js/announce.js の NEWUI が持つ。openUiNotice('newui') が中身を作る -->
 				<div id="ui-notice-body-newui" hidden></div>
 
@@ -9790,6 +9793,7 @@
 		// 種類ごとの、本文の要素・読み上げの見出し・既読の読み書き
 		const NOTICE_KINDS = {
 			edition: { body: 'ui-notice-body-edition', title: () => UmaAnnounce.TITLE_ID, seen: hasSeenEditionNotice, mark: markEditionNoticeSeen },
+			sheet: { body: 'ui-notice-body-sheet', title: () => UmaAnnounce.SHEET_TITLE_ID, seen: hasSeenSheetNotice, mark: markSheetNoticeSeen },
 			newui: { body: 'ui-notice-body-newui', title: () => UmaAnnounce.NEWUI_TITLE_ID, seen: hasSeenNewuiNotice, mark: markNewuiNoticeSeen },
 			fsel: { body: 'ui-notice-body-fsel', title: () => UmaAnnounce.FSEL_TITLE_ID, seen: hasSeenFselNotice, mark: markFselNoticeSeen },
 			video: { body: 'ui-notice-body-video', title: () => UmaAnnounce.VIDEO_TITLE_ID, seen: hasSeenVideoNotice, mark: markVideoNoticeSeen },
@@ -9801,6 +9805,7 @@
 			uiNoticeKind = NOTICE_KINDS[kind] ? kind : 'edition';
 			Object.keys(NOTICE_KINDS).forEach(k => { document.getElementById(NOTICE_KINDS[k].body).hidden = k !== uiNoticeKind; });
 			if (uiNoticeKind === 'edition') UmaAnnounce.fill(document.getElementById('ui-notice-body-edition'));
+			if (uiNoticeKind === 'sheet') UmaAnnounce.fillSheet(document.getElementById('ui-notice-body-sheet'));
 			if (uiNoticeKind === 'newui') UmaAnnounce.fill(document.getElementById('ui-notice-body-newui'), UmaAnnounce.NEWUI, UmaAnnounce.NEWUI_TITLE_ID, 'exam');
 			if (uiNoticeKind === 'fsel') UmaAnnounce.fill(document.getElementById('ui-notice-body-fsel'), UmaAnnounce.FSEL.exam, UmaAnnounce.FSEL_TITLE_ID);
 			if (uiNoticeKind === 'video') UmaAnnounce.fill(document.getElementById('ui-notice-body-video'), UmaAnnounce.VIDEO.exam, UmaAnnounce.VIDEO_TITLE_ID);

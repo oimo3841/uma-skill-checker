@@ -59,7 +59,7 @@ new file mode 100644
 index 00000000..22cf6379
 --- /dev/null
 +++ b/js/share-guide.js
-@@ -0,0 +1,238 @@
+@@ -0,0 +1,239 @@
 +/* js/share-guide.js — 前のサイト（GitHub Pages）だけの案内。共有コードは新しいサイトで使えることと、移り方を出し、ツールの切り替えの所に「旧サイト」の印を付ける。
 + * special.html・exam.html は share-code.js のあと、Deck は data-next の deck-alpha-share.js のあとに読む。
 + * 新しいサイトは共有コードの場所（js/share-config.js）が入るので何もしない。手元と検査は住所が違うので何もしない。
@@ -76,12 +76,12 @@ index 00000000..22cf6379
 +		button: '共有コード',
 +		deck: 'コードで追加',
 +		title: 'このサイトでは共有コードを使えません',
-+		lead: '新しいサイト（UmaSheet）で使えます。移り方：',
-+		step1: '下の「引き継ぎのページへ」を押す',
++		lead: '新サイト（UmaSheet）で使えます。移り方：',
++		step1: '下の「引き継ぎページへ」を押す',
 +		step2: '開いたページで「引き継いで開く」を押す',
 +		keep: '登録した親やセット、設定も引き継げます。',
-+		image: 'いまの結合画像は引き継がれません。新しいサイトで作り直してください。',
-+		go: '引き継ぎのページへ',
++		image: 'いまの結合画像は引き継がれません。新サイトで作り直してください。',
++		go: '引き継ぎページへ',
 +		close: '閉じる',
 +	};
 +	const GUIDE_URL = 'hikitsugi.html';
@@ -157,8 +157,8 @@ index 00000000..22cf6379
 +	}
 +
 +	/* ---------- 新しいサイトができた知らせ。1回だけ出し、ほかの小窓が開いている間は待つ ---------- */
-+	const NEWS = { title: 'UmaSheet（β版）ができました', lead: '登録した親やセットを引き継いで使えます。このサイトもそのまま使えます。', go: '引き継いで開く', later: 'あとで' };
-+	const NEWS_KEY = 'uma-sheet-launch-notice', NEWS_ID = '2027-01-02-umasheet';
++	const NEWS = { title: '新サイト（UmaSheet）ができました', lead: '旧サイト（このサイト）の親やセットを引き継いで使えるβ版です。旧サイトもそのまま使えます。', go: '引き継いで開く', later: 'あとで' };
++	const NEWS_KEY = 'uma-sheet-launch-notice', NEWS_ID = '2027-01-03-umasheet'; // js/announce.js の SHEET.id と同じ値にする（どちらかで読めば、もう出ない）
 +	const newsBody = (go, later) => '<div class="sg"><p>' + NEWS.lead + '</p><a class="' + go + '" href="' + GUIDE_URL + '">' + NEWS.go + '</a><button type="button" class="' + later + '" data-sg-later>' + NEWS.later + '</button></div>';
 +	function showNews() {
 +		const form = document.documentElement.dataset.ui === 'pc' && window.UmaPc && window.UmaPc.form ? window.UmaPc.form() : '';
@@ -213,6 +213,7 @@ index 00000000..22cf6379
 +		return true;
 +	}
 +	function announceSheet() {
++		if (window.UmaAnnounce && window.UmaAnnounce.SHEET) return; // UmaStar・UmaExam は大きめのお知らせ（js/announce.js の SHEET）が出る。これは Deck だけ
 +		try { if (localStorage.getItem(NEWS_KEY) === NEWS_ID) return; } catch (e) { return; }
 +		let tries = 0;
 +		const tick = () => {
@@ -306,8 +307,8 @@ index ac4f9f07..9fee82d5 100644
  	'use strict';
  
  	const LOG = [
-+		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "新しいサイト UmaSheet（β版）を公開しました。親やセットは引き継いで使えます。", "task": "T581"},
-+		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "共有コードを使える新しいサイトと、移り方の案内を出すようにしました。", "task": "T601"},
++		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "新サイト（UmaSheet）のβ版を公開しました。旧サイトの親やセットは引き継いで使えます。", "task": "T581", "notice": "sheet"},
++		{"date": "2027/01/01", "tools": "UmaStar・UmaExam・Deck", "text": "共有コードを使える新サイトと、引き継ぎ方の案内を出すようにしました。", "task": "T601"},
  		{"date": "2027/01/01", "tools": "UmaStar・Deck", "text": "［Radiant Hero］モーリスの育成イベントを追加しました。", "task": "T622"},
  		{"date": "2027/01/01", "tools": "UmaStar", "text": "選んでいる札と一覧の行が、明るい画面でも暗い画面でもひと目で分かるようにしました。", "task": "T602"},
  		{"date": "2027/01/01", "tools": "UmaStar", "text": "PC の新しい画面のコース図を淡い色にして、不足の赤い斜線と列の縦線をなくしました。", "task": "T619"},

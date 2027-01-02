@@ -169,6 +169,142 @@ const ANNOUNCE_JS_VERSION = '2027-01-02p';
 	const newuiMeta = document.querySelector('meta[name="uma-pc-ui"]');
 	const NEWUI_ON = !!newuiMeta && newuiMeta.content !== 'off';
 
+	/* ---------- UmaSheet（β版）の公開のお知らせ（大きめの小窓。両ツールで同じ・既読も共通） ----------
+	 * **文は SHEET.items だけを直す。** 1項目＝1件のデータ（key・heading・lead・画1枚・リンク）。並びも items の順。
+	 * あとで普通の大きさに分けるときは、items の1件を NEWUI と同じ形の1件のお知らせへ移す（heading・lead・img の名前は同じ）。
+	 * on … 案内を出すまで false（自動でも履歴でも出さず、既読も書かない。画も読まない）。新しいサイトは share-server/build-site.mjs が GUIDE=1 のときに true にする。
+	 * old / new … 今のサイト（GitHub Pages）と新しいサイト（UmaSheet）で違う所。共有コードのサーバーの場所（UMA_SHARE_API）が入っていれば新しいサイト。
+	 * 画は scripts/sheet-notice-shots.mjs が本物の画面から撮る（明るい画面と暗い画面の2枚。見ている方だけを、開いたときに読む）。
+	 * 既読の印は uma-sheet-launch-notice（旧サイトの Deck の小さい知らせとも共通）。id を変えると、もう一度出る。 */
+	const SHEET = {
+		on: false, // SHEET_ON
+		id: '2027-01-03-umasheet',
+		date: '2027-01-03',
+		label: 'お知らせ',
+		pages: ['exam', 'special'],
+		ok: '閉じる',
+		items: [
+			{
+				key: 'launch',
+				heading: '新サイト（UmaSheet）を公開しました',
+				old: {
+					lead: 'UmaStar・UmaExam・Deck をまとめたβ版です。旧サイト（このサイト）も、そのまま使えます。',
+					link: { text: '新サイトを開く', href: 'https://umasheet.oimo3841.workers.dev/', show: 'umasheet.oimo3841.workers.dev' },
+				},
+				new: { lead: 'UmaStar・UmaExam・Deck をまとめたβ版です。' },
+			},
+			{
+				key: 'screen',
+				heading: 'PC の新しい画面',
+				lead: 'コース・編成・スキルを1画面で見られます。右上の「新しい画面 β」で切り替えられます。',
+				img: { name: 'screen', w: 780, h: 496, alt: '新しい画面の UmaStar。合計Pt、育成ウマ娘、コース図、スキルの一覧が1画面に並んでいる' },
+			},
+			{
+				key: 'share',
+				heading: '共有コード',
+				old: { only: '新サイト限定' },
+				lead: '親と祖2人の因子を8文字のコードで共有できます。受け取ったコードは Deck に追加できます。',
+				img: { name: 'share', w: 780, h: 496, alt: 'Deck の「親を追加」。入れた8文字のコードと、その中身の親と祖の因子' },
+			},
+			{
+				key: 'support',
+				heading: 'オススメサポ',
+				lead: '本育成用と因子周回用の6枚が表示されます。',
+				img: { name: 'support', w: 780, h: 496, alt: 'オススメサポの欄。サポカの種類ごとの枚数の指定と、選ばれたサポカの一覧' },
+			},
+			{
+				key: 'move',
+				heading: '旧サイトからの引き継ぎ',
+				lead: '旧サイトの親・セット・設定を、同じ端末の新サイトに移せます。画像は移りません。',
+				img: { name: 'move', w: 780, h: 278, alt: '引き継ぎが済んだ画面。Deck の親12人と UmaStar のセット3件' },
+				old: { link: { text: '引き継ぎページへ', href: 'hikitsugi.html' } },
+				new: { link: { text: '引き継ぎページへ', href: 'move.html' } },
+			},
+		],
+	};
+	const SHEET_IMG = function (name, theme) { return 'img/announce-sheet-' + name + '-' + theme + '-2027-01-03.webp'; };
+	const SHEET_TITLE_ID = 'ui-notice-title-sheet';
+	/* 大きめの小窓の見た目。中身と一緒に置くので、今の画面でも新しい PC版（囲いの中）でも同じ形になる。色は置いた画面のもの。
+	 * 幅 900px から横3列。それより狭いときは縦に1列で、画の下を切って低くする */
+	const SHEET_CSS = [
+		':is(#ui-notice, .pc > #pop)[data-notice="sheet"][data-show="notice"] { --sn-line: var(--color-line, var(--uma-border-strong)); --sn-ink: var(--color-ink, var(--uma-text-heading)); --sn-sub: var(--color-subink, var(--uma-text-muted)); }',
+		'#ui-notice[data-notice="sheet"][data-show="notice"] { background-color: #fbf9f1; background-image: linear-gradient(rgba(70, 62, 46, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(70, 62, 46, .08) 1px, transparent 1px); background-size: 10px 10px; }',
+		'[data-theme="dark"] #ui-notice[data-notice="sheet"][data-show="notice"] { background-color: #171b18; background-image: linear-gradient(rgba(200, 230, 210, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(200, 230, 210, .07) 1px, transparent 1px); }',
+		'#ui-notice[data-notice="sheet"][data-show="notice"] .notice-tabs { background: transparent; }',
+		'.sn { display: grid; gap: 18px; text-align: left; color: var(--sn-ink); }',
+		'.sn-i { display: flex; flex-direction: column; gap: 6px; min-width: 0; }',
+		'.sn-i h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 15px; line-height: 1.4; font-weight: 700; color: var(--sn-ink); letter-spacing: 0; }',
+		'.sn-i[data-key="launch"] h3 { font-size: 18px; }',
+		'@media (max-width: 380px) { .sn-i[data-key="launch"] h3 { font-size: 16px; } }', // 幅360 で最後の1文字だけが次の行に落ちないように
+		'.sn-only { padding: 0 5px; border: 1px solid currentColor; border-radius: 3px; font-size: 11px; line-height: 16px; white-space: nowrap; }',
+		'.sn-i p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--sn-ink); text-wrap: pretty; }',
+		'.sn-i img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid var(--sn-line); object-fit: cover; object-position: left top; }',
+		'.sn-go { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border: 1px solid var(--sn-ink); color: var(--sn-ink); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }',
+		'.sn-go:hover { text-decoration: underline; }',
+		'.sn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }',
+		'.sn-url { font-size: 12px; color: var(--sn-sub); overflow-wrap: anywhere; }',
+		'@media (max-width: 899px) { .sn-i:not([data-key="move"]) img { aspect-ratio: 2.6; } .sn-go { flex: 1 1 auto; min-height: 44px; } }',
+		'@media (min-width: 900px) {',
+		'	#ui-notice[data-notice="sheet"][data-show="notice"] { width: min(94vw, 980px); max-height: 94vh; }',
+		'	.pc > #pop[data-notice="sheet"][data-show="notice"] { width: min(980px, calc(calc(100vw / var(--z, 1)) - 48px)); max-height: calc(calc(100vh / var(--z, 1)) - 40px); }',
+		'	[data-notice="sheet"][data-show="notice"] .notice-body { padding-top: 12px; padding-bottom: 12px; }',
+		'	[data-notice="sheet"][data-show="notice"] .notice-foot { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 16px; }',
+		'	[data-notice="sheet"][data-show="notice"] .notice-foot > button { width: auto; min-width: 180px; }',
+		'	[data-notice="sheet"][data-show="notice"] .notice-pager { margin: 0; }',
+		'	.sn { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 18px; }',
+		'	.sn-i[data-key="launch"] { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 18px; }',
+		'	.sn-i[data-key="launch"] p { grid-column: 1; }',
+		'	.sn-i[data-key="launch"] .sn-row { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; align-items: stretch; gap: 2px; text-align: center; }',
+		'	.sn-i[data-key="move"] { grid-column: 1 / -1; display: grid; grid-template-columns: calc((100% - 36px) / 3) minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 2px 18px; padding-top: 14px; border-top: 1px solid var(--sn-line); }',
+		'	.sn-i[data-key="move"] img { grid-row: 1 / span 2; }',
+		'	.sn-i[data-key="move"] h3 { align-self: end; }',
+		'	.sn-i[data-key="move"] p { grid-column: 2; }',
+		'	.sn-i[data-key="move"] .sn-row { grid-column: 3; grid-row: 1 / span 2; }',
+		'	.sn-i:not([data-key="move"]) img { order: -1; }',
+		'	.sn-i[data-key="move"] img { order: -1; }',
+		'}',
+	].join('\n');
+
+	/** 大きめのお知らせの中身を root の中に作る（何度呼んでも同じ） */
+	function fillSheet(root) {
+		ensureStyle();
+		const side = window.UMA_SHARE_API ? 'new' : 'old', theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+		root.textContent = '';
+		root.appendChild(el('style', '', SHEET_CSS));
+		const h = el('h2', 'announce-sr', SHEET.label);
+		h.id = SHEET_TITLE_ID;
+		root.appendChild(h);
+		const grid = root.appendChild(el('div', 'sn'));
+		SHEET.items.forEach(function (base) {
+			const it = Object.assign({}, base, base[side]);
+			const s = grid.appendChild(el('section', 'sn-i'));
+			s.dataset.key = it.key;
+			const t = s.appendChild(el('h3', '', it.heading));
+			if (it.only) t.appendChild(el('span', 'sn-only', it.only));
+			s.appendChild(el('p', '', it.lead));
+			if (it.img) {
+				const img = document.createElement('img');
+				img.width = it.img.w; img.height = it.img.h;
+				img.alt = it.img.alt;
+				img.decoding = 'async';
+				img.src = SHEET_IMG(it.img.name, theme);
+				s.appendChild(img);
+			}
+			if (it.link) {
+				const row = s.appendChild(el('div', 'sn-row')), a = row.appendChild(el('a', 'sn-go', it.link.text));
+				a.href = it.link.href;
+				if (side === 'old') { a.target = '_blank'; a.rel = 'noopener'; }
+				if (it.link.show) row.appendChild(el('span', 'sn-url', it.link.show));
+			}
+		});
+	}
+	/* リンクを押したら、読んだものとして小窓を閉じる（戻ってきたときに、もう一度出さない）。新しい PC版の小窓は写しなので、ページ全体で受ける */
+	document.addEventListener('click', function (e) {
+		if (!e.composedPath().some(function (n) { return n.classList && n.classList.contains('sn-go'); })) return;
+		if (document.documentElement.getAttribute('data-ui') === 'pc' && window.UmaPc && window.UmaPc.shell) window.UmaPc.shell.closePop();
+		else if (typeof closeUiNotice === 'function') closeUiNotice();
+	});
+
 	/* ---------- 新シナリオへの未対応の知らせ ----------
 	 * 新シナリオを含むゲームの更新に、ツールが対応するまでの断り。いまは対応が済んでいるので on は false（出さない。履歴からも外れる）。
 	 * 既読の印は edition とは別のキー（uma-exam-scenario-notice / uma-special-scenario-notice）に ID を書く（ID は文面を差し替えても変えない）。 */
@@ -193,9 +329,10 @@ const ANNOUNCE_JS_VERSION = '2027-01-02p';
 	 * 並びは新しい順（同じ日付は、この並び）。date は、そのお知らせを入れた commit の日付（日本時間）。
 	 * pages＝どのツールに出すか。scenario は SCENARIO_PENDING.on が false なら履歴から外れる（edition は ANNOUNCE.pages に従う）。
 	 * 本文は、どれもこのファイルが作る。
-	 * newui・fsel・video の行は1行で書く（検査が、この行だけを外した状態を作るため）。 */
+	 * sheet・newui・fsel・video の行は1行で書く（検査が、この行だけを外した状態を作るため）。 */
 	const HISTORY_MAX = 3;
 	const NOTICE_LIST = [
+		{ kind: 'sheet', date: '2027/01/03', pages: ['exam', 'special'], commit: 'T669' },
 		{ kind: 'newui', date: '2027/01/01', pages: ['exam', 'special'], commit: 'T444' },
 		{ kind: 'fsel', date: '2026/12/27', pages: ['exam', 'special'], commit: 'T359' },
 		{ kind: 'video', date: '2026/11/12', pages: ['exam', 'special'], commit: 'T182' },
@@ -209,6 +346,7 @@ const ANNOUNCE_JS_VERSION = '2027-01-02p';
 	function history(page) {
 		return NOTICE_LIST.filter(function (n) {
 			if (n.pages.indexOf(page) === -1) return false;
+			if (n.kind === 'sheet') return SHEET.on;
 			if (n.kind === 'newui') return NEWUI_ON;
 			if (n.kind === 'scenario') return !!SCENARIO_PENDING.on;
 			if (n.kind === 'edition') return isFor(page);
@@ -220,7 +358,7 @@ const ANNOUNCE_JS_VERSION = '2027-01-02p';
 	 * 日付は「読み込みのときに自動で開くか」だけに使う。‹ n / N › でめくれる件数は、自動で開いたときもメニューから開いたときも同じ（history の3件）。
 	 * お知らせの日（NOTICE_LIST の date・日本時間）を0日目として、AUTO_OPEN_DAYS 日目まで自動で出す。
 	 * 履歴の3件のうち、その範囲の中で未読のものがあれば、最新の1件で開く（履歴は新しい順なので、最新の1件も範囲の中）。
-	 * newui は2つのツールで既読が共通なので、もう片方のツールで読んであれば、無いものとして残りで決める（同じお知らせを繰り返さない）。
+	 * sheet と newui は2つのツールで既読が共通なので、もう片方のツールで読んであれば、無いものとして残りで決める（同じお知らせを繰り返さない）。
 	 * 未読が範囲の外（古いもの）しか無ければ、自動では何も出さない（既読も書かない＝開いていないので）。
 	 * ?notice=force は日付に関係なく最新の1件から開く（文面の確認用）。 */
 	const AUTO_OPEN_DAYS = 30;
@@ -251,13 +389,13 @@ const ANNOUNCE_JS_VERSION = '2027-01-02p';
 		if (!hist.length) return null;
 		if (isForced()) return hist[0].kind;
 		const now = Date.now();
-		const rest = hist.filter(function (h) { return h.kind !== 'newui' || !seen(h.kind); });
+		const rest = hist.filter(function (h) { return (h.kind !== 'sheet' && h.kind !== 'newui') || !seen(h.kind); });
 		return rest.some(function (h) { return isFresh(h.date, now) && !seen(h.kind); }) ? rest[0].kind : null;
 	}
 
-	/** そのツールの全お知らせの種類（履歴の外のものも含む。閉じたときに既読にする範囲） */
+	/** そのツールの全お知らせの種類（履歴の外のものも含む。閉じたときに既読にする範囲）。まだ出していない sheet は入れない（出す前に既読になると、出した日に開かない） */
 	function allKinds(page) {
-		return NOTICE_LIST.filter(function (n) { return n.pages.indexOf(page) !== -1; }).map(function (n) { return n.kind; });
+		return NOTICE_LIST.filter(function (n) { return n.pages.indexOf(page) !== -1 && (n.kind !== 'sheet' || SHEET.on); }).map(function (n) { return n.kind; });
 	}
 
 	/** 小窓の上のツール名の右の日付と、本文と OK の間の ‹ n / N › の部品。dialog の中に、1回だけ作る（作り直さない） */
@@ -294,10 +432,11 @@ const ANNOUNCE_JS_VERSION = '2027-01-02p';
 		ensureChrome(dialog);
 		const index = hist.map(function (h) { return h.kind; }).indexOf(kind);
 		const entry = NOTICE_LIST.filter(function (n) { return n.kind === kind && n.pages.indexOf(page) !== -1; })[0];
+		dialog.dataset.notice = kind;   // 大きめに出す種類（sheet）を CSS が見分ける
 		dialog.querySelector('.notice-head-tool').textContent = TOOL_NAME[page] || '';
 		dialog.querySelector('.notice-head-date').textContent = entry ? entry.date : '';
 		const ok = dialog.querySelector('.notice-foot > button');
-		if (ok) ok.textContent = kind === 'newui' ? NEWUI.ok : 'OK';
+		if (ok) ok.textContent = kind === 'sheet' ? SHEET.ok : kind === 'newui' ? NEWUI.ok : 'OK';
 		const pager = dialog.querySelector('.notice-pager');
 		pager.hidden = index === -1 || hist.length < 2;
 		dialog.querySelector('.notice-pager-count').textContent = (index + 1) + ' / ' + hist.length;
@@ -420,7 +559,7 @@ const ANNOUNCE_JS_VERSION = '2027-01-02p';
 	}
 
 	window.UmaAnnounce = {
-		ANNOUNCE: ANNOUNCE, TITLE_ID: TITLE_ID, STITCH: STITCH, STITCH_TITLE_ID: STITCH_TITLE_ID, VIDEO: VIDEO, VIDEO_TITLE_ID: VIDEO_TITLE_ID, FSEL: FSEL, FSEL_TITLE_ID: FSEL_TITLE_ID, NEWUI: NEWUI, NEWUI_TITLE_ID: NEWUI_TITLE_ID, fill: fill, isFor: isFor, isForced: isForced, version: ANNOUNCE_JS_VERSION,
+		ANNOUNCE: ANNOUNCE, TITLE_ID: TITLE_ID, STITCH: STITCH, STITCH_TITLE_ID: STITCH_TITLE_ID, VIDEO: VIDEO, VIDEO_TITLE_ID: VIDEO_TITLE_ID, FSEL: FSEL, FSEL_TITLE_ID: FSEL_TITLE_ID, NEWUI: NEWUI, NEWUI_TITLE_ID: NEWUI_TITLE_ID, SHEET: SHEET, SHEET_TITLE_ID: SHEET_TITLE_ID, fillSheet: fillSheet, fill: fill, isFor: isFor, isForced: isForced, version: ANNOUNCE_JS_VERSION,
 		SCENARIO_PENDING: SCENARIO_PENDING, SCENARIO_TITLE_ID: SCENARIO_TITLE_ID, fillScenario: fillScenario, isScenarioFor: isScenarioFor,
 		NOTICE_LIST: NOTICE_LIST, HISTORY_MAX: HISTORY_MAX, TOOL_NAME: TOOL_NAME, history: history, allKinds: allKinds, decorate: decorate, mountChrome: ensureChrome,
 		AUTO_OPEN_DAYS: AUTO_OPEN_DAYS, noticeAgeDays: noticeAgeDays, isFresh: isFresh, autoOpenKind: autoOpenKind,

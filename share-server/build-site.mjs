@@ -37,6 +37,9 @@ for (const f of SITE) fs.copyFileSync(path.join(here, 'site', f), path.join(dist
 // 新しいサイトにはサーバーがあるので、共有コードを出せるようにする
 change(path.join(dist, 'js/share-config.js'), "window.UMA_SHARE_API = '';", "window.UMA_SHARE_API = 'api/p';");
 
+// 公開のお知らせ（js/announce.js の SHEET）も、案内を出すとき（GUIDE=1）だけ出す
+if (process.env.GUIDE === '1') change(path.join(dist, 'js/announce.js'), 'on: false, // SHEET_ON', 'on: true, // SHEET_ON');
+
 // 使われ方の記録の部品。送れる名前は usage-names.json のものだけ
 write(path.join(dist, 'site/usage.js'), fs.readFileSync(path.join(here, 'site/usage.js'), 'utf8').replace('__NAMES__', JSON.stringify(Object.keys(rd('share-server/site/usage-names.json')))));
 for (const f of ['hooks.js', 'menu.js']) fs.copyFileSync(path.join(here, 'site', f), path.join(dist, 'site', f));

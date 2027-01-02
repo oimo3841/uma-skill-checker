@@ -574,6 +574,18 @@ function markNewuiNoticeSeen() {
 	writeStored(NEWUI_NOTICE_STORAGE_KEY, UmaAnnounce.NEWUI.id);
 }
 
+// UmaSheet（β版）の公開のお知らせ。2つのツールと、旧サイトの Deck の小さい知らせで同じ印を使う
+const SHEET_NOTICE_STORAGE_KEY = 'uma-sheet-launch-notice';
+
+function hasSeenSheetNotice() {
+	return readStored(SHEET_NOTICE_STORAGE_KEY) === UmaAnnounce.SHEET.id;
+}
+
+function markSheetNoticeSeen() {
+	if (hasSeenSheetNotice()) return;
+	writeStored(SHEET_NOTICE_STORAGE_KEY, UmaAnnounce.SHEET.id);
+}
+
 function noticeSeen(kind) { return NOTICE_KINDS[kind].seen(); }
 
 // この回に「お知らせ」のタブを見たか（「更新履歴」だけを見て閉じたときは、既読にしない）

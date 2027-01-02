@@ -105,11 +105,11 @@ let videoNoticeOff = '';   // 外す種類（'fsel|video'・'fsel'）。空な�
 /** いま video・fsel のお知らせを外して開くか */
 export function currentVideoNoticeOff() { return !!videoNoticeOff; }
 /** announce.js の本文から、NOTICE_LIST の kinds の行（1種類1行）を外す */
-export function stripVideoNotice(body, kinds = 'newui|fsel|video') { return body.replace(new RegExp("^[ \\t]*\\{ kind: '(?:" + kinds + ")',[^\\n]*\\n", 'gm'), ''); }
+export function stripVideoNotice(body, kinds = 'sheet|newui|fsel|video') { return body.replace(new RegExp("^[ \\t]*\\{ kind: '(?:" + kinds + ")',[^\\n]*\\n", 'gm'), ''); }
 function announceBody(body, strip) { return strip ? stripVideoNotice(body, strip) : body; }
 /** page か context に、announce.js から video のお知らせの行を外して返す route を足す（読み込みの前に呼ぶ） */
 export async function routeVideoNoticeOff(target) {
-	const strip = videoNoticeOff || 'newui|fsel|video';
+	const strip = videoNoticeOff || 'sheet|newui|fsel|video';
 	await target.route('**/js/announce.js*', async (route) => {
 		const res = await route.fetch();
 		await route.fulfill({ response: res, body: stripVideoNotice(await res.text(), strip) });
@@ -134,7 +134,7 @@ export function currentNoticeClock() { return noticeClock; }
 export async function withNoticeClock(t, fn, o = {}) {
 	const prev = noticeClock, prevVideo = videoNoticeOff;
 	setNoticeClock(t);
-	videoNoticeOff = o.fsel ? 'newui' : o.video ? 'newui|fsel' : 'newui|fsel|video';
+	videoNoticeOff = o.fsel ? 'sheet|newui' : o.video ? 'sheet|newui|fsel' : 'sheet|newui|fsel|video';
 	try { return await fn(); } finally { setNoticeClock(prev); videoNoticeOff = prevVideo; }
 }
 /** page か context に、announce.js の SCENARIO_PENDING.on を true にして返す route を足す（読み込みの前に呼ぶ） */

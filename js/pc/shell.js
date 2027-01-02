@@ -410,6 +410,7 @@
 			tab(typeof kind === 'string' ? 'notice' : 'log');
 		}, () => {
 			delete p.dataset.show;
+			delete p.dataset.notice;
 			if (hiding && read) UmaPc.newsShown = false;   // 読んでいる途中で画面が替わった。既読にせず、替わった先でもう一度出す
 			if (!read || hiding) return;   // 更新履歴だけを見て閉じたときは、既読にしない
 			if (!A.isForced()) {
