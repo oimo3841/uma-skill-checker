@@ -50,13 +50,25 @@
 		T.stamp++;
 		stale = false;
 	}
+	/* 「脚質オススメ」の欄は、脚質・レース・距離・バ場が変わったら取り直して、チェックもその脚質の初めの状態に付け直す */
+	const styKey = () => JSON.stringify([T.S.style, T.S.race && T.S.race.id, T.S.dist, T.S.surf, T.S.noPlan]);
+	async function styLoad(p) {
+		const key = p.key = styKey();
+		p.plan = null; p.pick = new Set();
+		const plan = await T.bridge.sets.ops.getStylePlan();
+		if (p.key !== key) return;
+		p.plan = plan;
+		if (plan.ok) plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
+		if (T.U.panel === p) T.Panel.draw();
+	}
+	const styWatch = () => { const p = T.U.panel; if (p && p.t === 'sty' && p.key !== styKey()) styLoad(p); };
 	function paint() {
 		if (!mounted || !T.body.isConnected || !T.body.clientWidth) { stale = true; return; }
 		if (stale) calc();
 		// 指定した固有より少ない数は選べない。Deck の側で人が増えていたら、種類の数を上げる（下げはしない）
 		if (!T.S.noPlan && T.D.uqNames.length > T.S.uqN) T.bridge.sets.ops.setInheritedUnique('count', T.D.uqNames.length);
 		T.Uq.draw();
-		Rank.watch(); T.Rec.watch(); Out.watch();
+		Rank.watch(); T.Rec.watch(); Out.watch(); styWatch();
 		const wide = !!T.U.panel, was = !!T.$('#us-pan').firstChild;
 		const left = T.U.side === 'left', turn = T.body.classList.contains('side-l') !== left, g = (T.gOn || T.pin()) && T.View.canGather();
 		T.View.top(); T.View.pt(); T.View.lineup();
@@ -154,9 +166,7 @@
 				if (same('sty')) { U.panel = null; soon(); return; }
 				const p = { t: 'sty', pick: new Set() };
 				T.open(p);
-				p.plan = await S.getStylePlan();
-				if (p.plan.ok) p.plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
-				if (U.panel === p) T.Panel.draw();
+				await styLoad(p);
 			},
 			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; T.bulk(() => S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip))); T.added(); soon(); },
 			paste() { T.open({ t: 'paste' }); },

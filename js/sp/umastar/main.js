@@ -32,6 +32,18 @@
 		stale = false;
 	}
 	const visible = () => !!mounted && UmaPc.form() === 'sp' && T.body.isConnected && !!T.body.clientWidth;
+	/* 「脚質オススメ」の欄は、脚質・レース・距離・バ場が変わったら取り直して、チェックもその脚質の初めの状態に付け直す */
+	const styKey = () => JSON.stringify([T.S.style, T.S.race && T.S.race.id, T.S.dist, T.S.surf, T.S.noPlan]);
+	async function styLoad(p) {
+		const key = p.key = styKey();
+		p.plan = null; p.pick = new Set();
+		const plan = await T.bridge.sets.ops.getStylePlan();
+		if (p.key !== key) return;
+		p.plan = plan;
+		if (plan.ok) plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
+		if (T.U.panel === p && !child) T.Panel.draw();
+	}
+	const styWatch = () => { const p = T.U.panel; if (p && p.t === 'sty' && p.key !== styKey()) styLoad(p); };
 	function paint() {
 		if (!visible()) { stale = true; return; }
 		if (stale) calc();
@@ -40,6 +52,7 @@
 		if (T.U.step === 3) { T.body.classList.remove('z-r'); T.body.classList.add('z-f'); makeImport(); }
 		else { draw.tools(); draw.lineup(); draw.pages(); }
 		draw.foot();
+		styWatch();
 		syncPanel();
 	}
 
@@ -374,9 +387,7 @@
 			async sty() {
 				const p = { t: 'sty', pick: new Set() };
 				T.open(p);
-				p.plan = await S.getStylePlan();
-				if (p.plan.ok) p.plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
-				if (U.panel === p && !child) T.Panel.draw();
+				await styLoad(p);
 			},
 			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip)); syncPanel(); T.added(); soon(); },
 			paste() { T.open({ t: 'paste' }); },

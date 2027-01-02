@@ -5,6 +5,13 @@
 	'use strict';
 	const UmaPc = window.UmaPc, V = UmaPc.umastar, esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 	const I = (n) => UmaPc.icon(n), TYPES = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
+	/** 順位が変わる材料（育成ウマ娘・サポカ・選択肢・絞り込み・因子周回のスキル）。欄を開いたまま変わったら計算し直す */
+	V.rankKey = function (T) {
+		const r = JSON.parse(JSON.stringify(T.bridge.roster.getRoster()));
+		Object.keys(r).forEach((k) => { if (k.startsWith('outside') || k === 'updatedAt' || k === 'name') delete r[k]; });
+		return JSON.stringify([r, T.bridge.sets.getCurrent().set.skillIds || []]);
+	};
+
 	V.esc = esc;
 	V.fmt = (n) => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('en-US');
 	V.sgn = (n) => (n > 0 ? '＋' : n < 0 ? '−' : '±') + Math.abs(n).toLocaleString('en-US');

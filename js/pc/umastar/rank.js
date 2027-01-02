@@ -29,13 +29,6 @@
 			(st.done ? '' : `<tr class="rk-wait"><td colspan="${4 + cols.length}" style="height:calc(var(--rk-row) * ${RANKS - sets.length})">計算中…</td></tr>`) + '</tbody></table></div>';
 	};
 
-	/** 順位が変わる材料（育成ウマ娘・サポカ・選択肢・絞り込み・因子周回のスキル）。欄を開いたまま変わったら計算し直す */
-	V.rankKey = function (T) {
-		const r = JSON.parse(JSON.stringify(T.bridge.roster.getRoster()));
-		Object.keys(r).forEach((k) => { if (k.startsWith('outside') || k === 'updatedAt' || k === 'name') delete r[k]; });
-		return JSON.stringify([r, T.bridge.sets.getCurrent().set.skillIds || []]);
-	};
-
 	/** 本育成の「オススメサポ」の欄。中身は今の画面と同じ部品（js/main-recommend.js） */
 	V.makeRec = function (T) {
 		const isOpen = () => !!T.U.panel && T.U.panel.t === 'rec';
