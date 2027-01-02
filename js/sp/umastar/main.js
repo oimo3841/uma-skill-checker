@@ -244,17 +244,17 @@
 		const own = T.U.step === 1, ev = T.D.evo.get(r.id), name = ev ? T.M.tagOf(ev).n : r.n;
 		const tone = ['heal', 'passive', 'debuff'].find((t) => r.ef.includes(t)) || '';
 		const kind = !own ? '' : r.uniq ? 'uq' : ev ? 'evo' : r.gold ? 'gold' : '';
-		const check = !own ? `<button type="button" class="c" role="checkbox" aria-checked="true" data-a="plan" data-v="${r.raw}" aria-label="${esc(name)}を因子周回の計画に入れる"><i>${I('check')}</i></button>`
+		const check = !own ? `<button type="button" class="c" role="checkbox" aria-checked="true" data-a="plan" data-v="${esc(r.raw)}" aria-label="${esc(name)}を因子周回の計画に入れる"><i>${I('check')}</i></button>`
 			: r.child ? '<span class="c">└</span>' : r.uniq ? '<span class="c"></span>'
-				: `<button type="button" class="c" role="checkbox" aria-checked="${!r.off}" data-a="off" data-v="${r.id}" aria-label="${esc(name)}を取得する"><i>${I('check')}</i></button>`;
+				: `<button type="button" class="c" role="checkbox" aria-checked="${!r.off}" data-a="off" data-v="${esc(r.id)}" aria-label="${esc(name)}を取得する"><i>${I('check')}</i></button>`;
 		// 名前の最後の「◎」「○」は、押すと入れ替わる別のボタン（切り替えられるスキルだけ。名前のほかの所は、今までどおり説明を開く）
 		const id = r.raw || r.id, turn = T.cir && !r.child && !r.off && !r.gone && /[◎○]$/.test(name) && T.cir.has(id) && (r.shown !== id) === T.cirUp(id);
-		const open = `data-a="sk" data-v="${r.id}" data-src="${own ? 'r' : 'f'}"`;
+		const open = `data-a="sk" data-v="${esc(r.id)}" data-src="${own ? 'r' : 'f'}"`;
 		const head = I('ef-' + r.ef[0]) + `<b>${esc(turn ? name.slice(0, -1) : name)}</b>`;
 		const tail = `${r.unfit ? '<span class="out" title="このレースで効かない（合計には入っています）">外</span>' : ''}<em>${ptText(r)}</em>${own ? `<span class="src">${srcMarks(r)}</span>` : ''}`;
-		const body = turn ? `<button type="button" class="nm part" ${open}>${head}</button><button type="button" class="nm cir" data-a="cir" data-v="${id}" aria-label="${esc(name)}"><b>${esc(name.slice(-1))}</b></button><button type="button" class="nm rest" ${open}>${tail}</button>`
+		const body = turn ? `<button type="button" class="nm part" ${open}>${head}</button><button type="button" class="nm cir" data-a="cir" data-v="${esc(id)}" aria-label="${esc(name)}"><b>${esc(name.slice(-1))}</b></button><button type="button" class="nm rest" ${open}>${tail}</button>`
 			: `<button type="button" class="nm" ${open}>${head}${tail}</button>`;
-		return `<div class="us-q ${kind} ${tone ? 't-' + tone : ''} ${r.off ? 'off' : ''}" data-id="${id}">${check}${body}</div>`;
+		return `<div class="us-q ${kind} ${tone ? 't-' + tone : ''} ${r.off ? 'off' : ''}" data-id="${esc(id)}">${check}${body}</div>`;
 	}
 
 	/** いまの段の見出しと行 */
@@ -351,7 +351,7 @@
 			ncl(b) {
 				if (val(b) === 'maybe') { popHide(); T.open({ t: 'pick' }); return; }
 				if (val(b) !== 'pbad') { popHide(); T.open({ t: 'ncl', v: val(b) }); return; }
-				pop('このレースで効かない', unfitIds().map((id) => `<div class="u-listitem"><span class="tx"><b>${esc(T.nameOf(id))}</b></span><button type="button" class="u-btn s" data-a="plan" data-v="${id}">因子周回から外す</button></div>`).join(''), 'f');
+				pop('このレースで効かない', unfitIds().map((id) => `<div class="u-listitem"><span class="tx"><b>${esc(T.nameOf(id))}</b></span><button type="button" class="u-btn s" data-a="plan" data-v="${esc(id)}">因子周回から外す</button></div>`).join(''), 'f');
 			},
 			plist(b) { U.panel.list = +val(b); U.last = U.panel.list; T.Panel.draw(); }, type(b) { U.type = +val(b); T.Panel.draw(); }, flt(b) { U.flt = U.flt === val(b) ? null : val(b); T.Panel.draw(); }, more() { U.lim += 40; T.Panel.list(); },
 			setu(b) { const i = T.S.cards.indexOf(null); U.panel = i >= 0 ? { t: 'card', i: i, list: 1 } : { t: 'uma' }; U.q = ''; R.setUma(val(b), { undo: true }); soon(); },
@@ -403,7 +403,7 @@
 			/* レースとセット */
 			race() {
 				const cur = T.S.race, item = (v, on, h) => `<button type="button" class="u-listitem ${on ? 'cur' : ''}" data-a="setr" data-v="${esc(v)}"><span class="tx">${h}</span></button>`;
-				const pick = (axis) => { const a = core.pickableAxes().find((x) => x.key === axis), now = axis === 'distance' ? T.S.dist : T.S.surf; return `<select class="u-input" data-c="${axis}" aria-label="${a.label}"><option value="">${a.label}</option>${core.pickableOptions(a).map((o) => `<option value="${o.v}"${now === o.v ? ' selected' : ''}>${o.t}</option>`).join('')}</select>`; };
+				const pick = (axis) => { const a = core.pickableAxes().find((x) => x.key === axis), now = axis === 'distance' ? T.S.dist : T.S.surf; return `<select class="u-input" data-c="${axis}" aria-label="${a.label}"><option value="">${a.label}</option>${core.pickableOptions(a).map((o) => `<option value="${esc(o.v)}"${now === o.v ? ' selected' : ''}>${o.t}</option>`).join('')}</select>`; };
 				pop('レース', (cur || T.S.noPlan ? '' : `<div class="row">${pick('distance')}${pick('surface')}</div>`) + core.getUpcomingRaces().filter((r) => r.selectable !== false).map((r) => item(r.id, cur && cur.id === r.id, `<small>${esc(T.X.raceDateText(r) || '')} ${esc(r.name)}</small><b>${esc(T.X.raceShortText(r) || '')}</b><small>${esc(V.raceCond(T.X, r))}</small>`)).join('') + item('', !cur && !T.S.noPlan, '<b>レース指定なし</b>') + item('-', T.S.noPlan, `<b>${esc(core.outside.NO_PLAN_LABEL)}</b>`));
 			},
 			setr(b) { const v = val(b); hide(); if (v === '-') core.outside.setNoPlan(); else core.outside.setRace(v ? core.getUpcomingRaces().find((r) => r.id === v) || null : null, { undo: true }); soon(); },

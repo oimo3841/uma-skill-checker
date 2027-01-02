@@ -129,7 +129,7 @@
 	function cosHtml(uma) { const c = uma && K.costume(uma); return '<span class="cos">' + (c ? '<span class="ttl">［' + K.esc(c.title) + '］</span><span class="chara">' + K.esc(c.chara) + '</span>' : '<span class="chara">？</span>') + '</span>'; }
 	function smallBtn(act, i, text) { return '<button class="btn" type="button" data-act="' + act + '" data-i="' + i + '" style="min-height:32px;padding:0 8px;font-size:12px">' + text + '</button>'; }
 	function codeOf(p) { const dup = S.doc.parents.filter((x) => x.date === p.date).length; return p.date.slice(5).replace('-', '/') + (dup > 1 ? '-' + p.no : ''); }
-	function costumeOptions(sel) { const list = K.D.costumes.slice().sort((a, b) => (a.chara + a.title).localeCompare(b.chara + b.title, 'ja')); return '<option value="">（選ぶ）</option>' + list.map((c) => '<option value="' + c.id + '"' + (c.id === sel ? ' selected' : '') + '>' + K.esc(c.chara + '［' + c.title + '］') + '</option>').join(''); }
+	function costumeOptions(sel) { const list = K.D.costumes.slice().sort((a, b) => (a.chara + a.title).localeCompare(b.chara + b.title, 'ja')); return '<option value="">（選ぶ）</option>' + list.map((c) => '<option value="' + K.esc(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + K.esc(c.chara + '［' + c.title + '］') + '</option>').join(''); }
 	function curSet() { return S.exam ? K.findSet(S.doc, 'exam') : S.setKey === 'none' ? null : S.setKey === 'norace' ? K.findSet(S.doc, 'norace') : (S.doc.sets.find((x) => x.id === S.setKey) || K.newRaceSet(K.RACES.get(S.setKey.slice(2)))); }
 
 	/* ---------- ① の欄（「登録する」はほかのボタンより大きく、①の中に置く） ---------- */
@@ -192,7 +192,7 @@
 	/** 登録済みの親との紐づけ（候補ごとに「登録済みの〇〇と同一」の行。「同一」か「新規登録」） */
 	function linkRows(p, i) {
 		if (!p.cands.length) return '';
-		return '<div class="links">' + p.cands.map((c) => '<div class="lrow"><span class="lt">登録済みの <button class="namebtn" type="button" data-view="' + c.p.id + '" aria-label="登録済みの ' + K.esc(K.fullName(c.p.uma)) + ' のデータを見る">' + K.esc(K.fullName(c.p.uma)) + '</button> <span class="muted small mono">' + K.esc(codeOf(c.p)) + '</span>' + (c.p.owner === 'friend' ? '<span class="muted small">・フレンド</span>' : '') + ' と同一</span><button class="btn" type="button" data-link="' + c.p.id + '" data-i="' + i + '" aria-pressed="' + (p.link === c.p.id) + '">同一</button></div>').join('') +
+		return '<div class="links">' + p.cands.map((c) => '<div class="lrow"><span class="lt">登録済みの <button class="namebtn" type="button" data-view="' + K.esc(c.p.id) + '" aria-label="登録済みの ' + K.esc(K.fullName(c.p.uma)) + ' のデータを見る">' + K.esc(K.fullName(c.p.uma)) + '</button> <span class="muted small mono">' + K.esc(codeOf(c.p)) + '</span>' + (c.p.owner === 'friend' ? '<span class="muted small">・フレンド</span>' : '') + ' と同一</span><button class="btn" type="button" data-link="' + K.esc(c.p.id) + '" data-i="' + i + '" aria-pressed="' + (p.link === c.p.id) + '">同一</button></div>').join('') +
 			'<div class="lrow"><span class="lt"></span><button class="btn" type="button" data-nolink="' + i + '" aria-pressed="' + (p.linkMode === 'none') + '">新規登録</button></div></div>';
 	}
 	/** 祖を「同一」にしたときは読み取りの値を保存しないので、見るだけ（押せない）にする。親Aは足すので押せる */
@@ -230,7 +230,7 @@
 		const nWhite = rows.filter((r) => r.kind === 'skills').length, nGene = rows.length - nWhite;
 		const unk = rows.filter((r) => r.star < 0), ok = rows.filter((r) => !(r.star < 0));
 		const unkWhite = unk.filter((r) => r.kind === 'skills').length;
-		const row = (r) => '<div class="sk' + (r.star < 0 ? ' unk' : '') + '"><span class="nm"' + (r.kind === 'skills' ? ' data-sk="' + r.id + '"' : '') + '>' + K.esc(r.name) + '</span>' + starSeg(r.star, true, ro).replace('role="group"', 'role="group" data-row="' + i + '" data-kind="' + r.kind + '" data-id="' + K.esc(r.id) + '"') + '</div>';
+		const row = (r) => '<div class="sk' + (r.star < 0 ? ' unk' : '') + '"><span class="nm"' + (r.kind === 'skills' ? ' data-sk="' + K.esc(r.id) + '"' : '') + '>' + K.esc(r.name) + '</span>' + starSeg(r.star, true, ro).replace('role="group"', 'role="group" data-row="' + i + '" data-kind="' + r.kind + '" data-id="' + K.esc(r.id) + '"') + '</div>';
 		const head = '<div class="line"><span class="k">白</span><button class="linkbtn" type="button" data-act="toggle-sk" data-i="' + i + '" aria-expanded="' + !!p.open.sk + '">' + nWhite + '種' + (unkWhite ? '（★不明 ' + unkWhite + '）' : '') + '<span class="car" aria-hidden="true">' + (p.open.sk ? '▾' : '▸') + '</span></button><span class="k gk">遺伝子</span><span>' + nGene + '種</span></div>';
 		return head + '<div class="skt">' + unk.map(row).join('') + (p.open.sk ? ok.map(row).join('') : '') + '</div>';
 	}
@@ -302,7 +302,7 @@
 		$('#sheetIn').innerHTML = '<h2 id="sheetTitle">' + K.esc(K.fullName(q.uma)) + '<span class="sub mono">' + K.esc(q.date + (S.doc.parents.filter((x) => x.date === q.date).length > 1 ? '-' + q.no : '')) + '</span>' + (q.owner === 'friend' ? '<span class="sub">フレンド</span>' : '') + '</h2>' +
 			'<div class="row">' + fzChips(q) + '</div>' +
 			'<dl class="kv"><dt>セット</dt><dd>' + K.esc(sets) + '</dd><dt>脚質</dt><dd>' + K.esc(((q.tags && q.tags.style) || []).map((s) => K.STYLE[s]).join('・') || 'なし') + '</dd><dt>遺伝子</dt><dd>' + genes + '</dd><dt>白</dt><dd>' + ids.length + '種</dd></dl>' +
-			'<div class="sklist">' + ids.map((sid) => '<div class="sk"><span class="nm" data-sk="' + sid + '">' + K.esc(K.skill(sid).name) + '</span><span class="sc mono">' + K.starText(q.skills[sid]) + '</span></div>').join('') + '</div>' +
+			'<div class="sklist">' + ids.map((sid) => '<div class="sk"><span class="nm" data-sk="' + K.esc(sid) + '">' + K.esc(K.skill(sid).name) + '</span><span class="sc mono">' + K.starText(q.skills[sid]) + '</span></div>').join('') + '</div>' +
 			'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>';
 		$('#sheet').hidden = false; $('#scrim').hidden = false; $('#sheet').scrollTop = 0;
 		$('#sheetIn [data-close]').onclick = closeSheet; $('#sheetIn [data-close]').focus({ preventScroll: true });

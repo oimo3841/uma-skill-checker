@@ -20,10 +20,10 @@
 		const edge = (i) => (common.length && i === common.length - 1 ? ' edge' : ''), typ = (id) => (T.card(id) || {}).typeOrder || 0;
 		const head = (id, i) => {
 			const c = T.card(id) || {}, full = `[${esc(c.title)}]${esc(c.charaName || id)}`;
-			return `<th rowspan="2" class="rk-c${edge(i)}"><button type="button" data-a="${act.card}" data-v="${id}" title="${full}" aria-label="${full}の情報"><span class="ic">${V.typeImg(c.typeOrder)}${c.rarity === 'SR' ? '<i>SR</i>' : ''}</span><span class="nm"><b>${esc(c.charaName || id)}</b><small>${esc(c.title)}</small></span></button></th>`;
+			return `<th rowspan="2" class="rk-c${edge(i)}"><button type="button" data-a="${act.card}" data-v="${esc(id)}" title="${full}" aria-label="${full}の情報"><span class="ic">${V.typeImg(c.typeOrder)}${c.rarity === 'SR' ? '<i>SR</i>' : ''}</span><span class="nm"><b>${esc(c.charaName || id)}</b><small>${esc(c.title)}</small></span></button></th>`;
 		};
 		const row = (r, i) => `<tr class="rk-r${i === st.sel ? ' on' : ''}" data-a="${act.pick}" data-v="${i}"><th><button type="button" data-a="${act.pick}" data-v="${i}" aria-pressed="${i === st.sel}">${r.rank}位</button></th><td class="n">${r.values.kinds}</td><td class="n">${r.values.pt === null ? '—' : fmt(r.values.pt)}</td><td class="tr">${r.values.training === null ? 'Coming Soon' : r.values.training}</td>` +
-			cols.map((id, k) => `<td class="m${edge(k)}">${r.cardIds.includes(id) ? `<i class="rk-m t${typ(id)}${common.includes(id) ? ' all' : ''}" data-card="${id}" role="img" aria-label="入る"></i>` : ''}</td>`).join('') + '</tr>';
+			cols.map((id, k) => `<td class="m${edge(k)}">${r.cardIds.includes(id) ? `<i class="rk-m t${typ(id)}${common.includes(id) ? ' all' : ''}" data-card="${esc(id)}" role="img" aria-label="入る"></i>` : ''}</td>`).join('') + '</tr>';
 		return `<div class="rk"><table class="rk-t"><thead><tr><th colspan="4" class="rk-s"><span class="u-seg" role="group" aria-label="並び順">${SORTS.map(([k, n]) => `<button type="button" data-a="${act.sort}" data-v="${k}" aria-pressed="${st.sort === k}">${n}</button>`).join('')}</span></th>${cols.map(head).join('')}</tr>` +
 			`<tr class="rk-h"><th>順位</th><th>種類</th><th>Pt</th><th>トレーニング<br>性能</th></tr></thead><tbody>${st.ranks.map(row).join('')}` +
 			(st.done ? '' : `<tr class="rk-wait"><td colspan="${4 + cols.length}" style="height:calc(var(--rk-row) * ${RANKS - sets.length})">計算中…</td></tr>`) + '</tbody></table></div>';
@@ -45,7 +45,7 @@
 				let q = '', ty = 0;
 				const ch = (c) => T.core.charactersOfCard(c), used = new Set(held.map((id) => T.card(id)).filter((c) => c && c.typeOrder !== 6).flatMap(ch));
 				const rows = () => T.cards.filter((c) => (c.rarity === 'SSR' || c.rarity === 'SR') && (!q || c.charaName.includes(q) || c.title.includes(q)) && (!ty || c.typeOrder === ty)).slice(0, 60)
-					.map((c) => `<button type="button" class="u-listitem" data-take="${c.id}"${held.includes(c.id) || ch(c).some((n) => used.has(n)) ? ' disabled' : ''}>${V.typeImg(c.typeOrder)}<span class="tx"><small>[${esc(c.title)}]</small><b>${esc(c.charaName)}</b></span><span class="lab">${c.rarity}</span></button>`).join('');
+					.map((c) => `<button type="button" class="u-listitem" data-take="${esc(c.id)}"${held.includes(c.id) || ch(c).some((n) => used.has(n)) ? ' disabled' : ''}>${V.typeImg(c.typeOrder)}<span class="tx"><small>[${esc(c.title)}]</small><b>${esc(c.charaName)}</b></span><span class="lab">${c.rarity}</span></button>`).join('');
 				const from = T.root.querySelector('[data-mr="pick"]');
 				T.pop('サポカを選ぶ', `<input class="u-input" placeholder="サポートカード名で検索"><div class="u-chips">${V.TYN.map((n, i) => `<button type="button" class="u-chip" data-ty="${i}" aria-pressed="${!i}" title="${n}">${i ? V.typeImg(i) : n}</button>`).join('')}</div><div class="olist"></div>`, 'r', { anchor: from, width: 380 }, undefined, (box) => {
 					const out = box.querySelector('.olist'), draw = () => { out.innerHTML = rows(); };

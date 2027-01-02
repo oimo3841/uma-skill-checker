@@ -871,6 +871,15 @@ async function copyExportData() {
 	}
 }
 
+/* スキルの番号の形。読み込むときに確かめ、合わない番号だけを除く（データの番号と、前に作れたスキルの番号 custom_… は全部この形に入る） */
+const isSkillIdForm = (id) => typeof id === 'number' || (typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id));
+function tidyImportedIds(data) {
+	[].concat(data.templates, data.records).forEach((t) => {
+		['skillIds', 'keepCircleIds'].forEach((k) => { if (t && Array.isArray(t[k])) t[k] = t[k].filter(isSkillIdForm); });
+	});
+	if (Array.isArray(data.customSkills)) data.customSkills = data.customSkills.filter((c) => c && isSkillIdForm(c.customId));
+}
+
 function importData() {
 	const raw = document.getElementById('import-textarea').value.trim();
 	if (!raw) { showToast('貼り付けるデータがありません'); return; }
@@ -881,6 +890,7 @@ function importData() {
 		return;
 	}
 	if (!confirm('現在保存されているデータをすべて置き換えます。よろしいですか？')) return;
+	tidyImportedIds(parsed);
 	// 全データの置き換え。積んであるものは全部古い状態を指すので捨て、この置き換えを1件だけ積む。
 	Core.clearUndo();
 	const prevData = Core.snapshot(Core.getUserData());

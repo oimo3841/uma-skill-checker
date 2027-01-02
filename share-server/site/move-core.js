@@ -85,6 +85,27 @@
 		&& opt(u.records, (a) => objs(a, (r) => opt(r.skillIds, Array.isArray) && opt(r.candidates, (c) => objs(c)) && opt(r.cells, isObj)))
 		&& opt(u.rosters, (a) => objs(a)) && opt(u.customSkills, (a) => objs(a));
 
+	/* スキル・遺伝子の番号の形。合わない番号だけを除く（データの番号と、前に作れたスキルの番号 custom_… は全部この形に入る） */
+	const skillId = (id) => typeof id === 'number' || (typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id));
+	const tidyKeys = (o) => { if (isObj(o)) Object.keys(o).forEach((id) => { if (!skillId(id)) delete o[id]; }); };
+	const tidyIds = (o, keys) => { if (isObj(o)) keys.forEach((k) => { if (Array.isArray(o[k]) && !o[k].every(skillId)) o[k] = o[k].filter(skillId); }); };
+	/** 保存したセット・比較シート・下書きの番号。直す所が無ければ、元の文字列をそのまま返す */
+	function tidyText(s, key) {
+		let v; try { v = JSON.parse(s); } catch (e) { return s; }
+		if (!isObj(v)) return s;
+		const before = JSON.stringify(v), ids = ['skillIds', 'keepCircleIds'];
+		if (key === USER_KEY) {
+			[].concat(v.templates || [], v.records || []).forEach((t) => tidyIds(t, ids));
+			if (Array.isArray(v.customSkills)) v.customSkills = v.customSkills.filter((c) => skillId(c.customId));
+		} else tidyIds(v, ids);
+		const after = JSON.stringify(v);
+		return after === before ? s : after;
+	}
+	function tidyMeta(m) {
+		if (!isObj(m.value)) return;
+		if (m.key === 'doc') [m.value.none, m.value.exam, m.value.norace].concat(m.value.sets || []).forEach((s) => { if (s) tidyKeys(s.skills); });
+		if (m.key === 'settings') { tidyIds(m.value, ['supOff', 'supPin']); tidyIds(m.value.sup, ['skills']); }
+	}
 	/* 取り込んだ親の値のうち、画面の文にそのまま入るものの形をそろえる。★と番号は数に、登録日は記号を除いた字にする。
 	 * 形の合わない値だけを直し（★は不明の -1）、親そのものは捨てない。正しい値は変えないので、何度かけても同じになる */
 	const asNum = (v, other) => (v === undefined || v === null || typeof v === 'number' ? v : typeof v === 'string' && v.trim() && isFinite(v) ? Number(v) : other);
@@ -92,7 +113,7 @@
 		if (!m || typeof m !== 'object') return;
 		['blue', 'red'].forEach((k) => { if (Array.isArray(m[k]) && m[k].length > 1) m[k][1] = asNum(m[k][1], -1); });
 		if (m.green !== undefined) m.green = asNum(m.green, -1);
-		['skills', 'genes'].forEach((k) => { const o = m[k]; if (o && typeof o === 'object') Object.keys(o).forEach((id) => { o[id] = asNum(o[id], -1); }); });
+		['skills', 'genes'].forEach((k) => { const o = m[k]; if (o && typeof o === 'object') Object.keys(o).forEach((id) => { if (skillId(id)) o[id] = asNum(o[id], -1); else delete o[id]; }); });
 		if (Array.isArray(m.gp)) m.gp.forEach(tidyPerson);
 	}
 	function tidyParent(p) {
@@ -113,7 +134,8 @@
 		if (n > MAX_CHARS) return { error: 'size' };
 		if (!x.deck.parents.every((p) => isObj(p) && typeof p.id === 'string' && /^p\d+$/.test(p.id) && parentOk(p)) || !x.deck.meta.every(metaOk)) return { error: 'broken' };
 		if (local[USER_KEY] !== undefined) { try { if (!userOk(JSON.parse(local[USER_KEY]))) return { error: 'broken' }; } catch (e) { return { error: 'broken' }; } }
-		x.deck.parents.forEach(tidyParent);
+		x.deck.parents.forEach(tidyParent); x.deck.meta.forEach(tidyMeta);
+		Object.keys(local).forEach((k) => { if (k === USER_KEY || k.startsWith(DRAFT_SET)) local[k] = tidyText(local[k], k); });
 		return { data: { format: FORMAT, v: V, savedAt: typeof x.savedAt === 'string' ? x.savedAt : null, rev: typeof x.rev === 'number' && x.rev > 0 ? x.rev : null, local, deck: { parents: x.deck.parents, meta: x.deck.meta } } };
 	}
 

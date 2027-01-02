@@ -480,7 +480,10 @@
 		const plans = {}; const t1 = j.targets && j.targets.t1; if (Array.isArray(t1) && t1.some(Boolean)) plans.none = { slots: t1.slice(0, 6).concat([null, null, null, null, null, null]).slice(0, 6), applied: false };
 		return { sets, parents, plans };
 	}
-	const cleanSup = (s) => (s && Array.isArray(s.cards) && Array.isArray(s.skills) ? { cards: s.cards.filter((x) => typeof x === 'string'), skills: s.skills.filter((x) => typeof x === 'string') } : null);
+	const cleanSup = (s) => (s && Array.isArray(s.cards) && Array.isArray(s.skills) ? { cards: s.cards.filter((x) => typeof x === 'string'), skills: s.skills.filter((x) => typeof x === 'string' && skillId(x)) } : null);
+	/* スキル・遺伝子の番号の形。読み込むときに確かめ、合わない番号だけを除く（データの番号は全部この形に入る） */
+	const skillId = (id) => /^[A-Za-z0-9_-]{1,64}$/.test(id);
+	const tidyList = (s) => { if (s && s.skills && typeof s.skills === 'object') Object.keys(s.skills).forEach((id) => { if (!skillId(id)) delete s.skills[id]; }); };
 	/* 取り込んだ親の値のうち、画面の文にそのまま入るものの形をそろえる。★と番号は数に、登録日は記号を除いた字にする。
 	 * 形の合わない値だけを直し（★は不明の -1）、親そのものは捨てない。正しい値は変えないので、何度かけても同じになる */
 	const asNum = (v, other) => (v === undefined || v === null || typeof v === 'number' ? v : typeof v === 'string' && v.trim() && isFinite(v) ? Number(v) : other);
@@ -488,7 +491,7 @@
 		if (!m || typeof m !== 'object') return;
 		['blue', 'red'].forEach((k) => { if (Array.isArray(m[k]) && m[k].length > 1) m[k][1] = asNum(m[k][1], -1); });
 		if (m.green !== undefined) m.green = asNum(m.green, -1);
-		['skills', 'genes'].forEach((k) => { const o = m[k]; if (o && typeof o === 'object') Object.keys(o).forEach((id) => { o[id] = asNum(o[id], -1); }); });
+		['skills', 'genes'].forEach((k) => { const o = m[k]; if (o && typeof o === 'object') Object.keys(o).forEach((id) => { if (skillId(id)) o[id] = asNum(o[id], -1); else delete o[id]; }); });
 		if (Array.isArray(m.gp)) m.gp.forEach(tidyPerson);
 	}
 	function tidyParent(p) {
@@ -507,6 +510,7 @@
 		const migrated = j.schema < SCHEMA;
 		const body = migrated ? migrate1to2(j) : { sets: j.sets || [], parents: j.parents, plans: j.plans || {} };
 		body.parents.forEach(tidyParent);
+		[j.none, j.exam, j.norace].concat(body.sets).forEach(tidyList);
 		const doc = { format: 'uma-deck', schema: SCHEMA, tool: 'star', savedAt: j.savedAt || null, data: j.data || D.versions, next: j.next || (j.parents.length + 1), sets: body.sets, parents: body.parents, plans: body.plans };
 		const nn = cleanNone(j.none); if (nn) doc.none = nn;
 		const ne = cleanExam(j.exam); if (ne) doc.exam = ne;

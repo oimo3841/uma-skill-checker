@@ -55,7 +55,7 @@
 		/* ---- 上の行 ---- */
 		View.top = function () {
 			const S = T.S, r = S.race, X = T.X, n = T.core.getTemplates().length;
-			const pick = (axis, cur, w) => { const a = T.core.pickableAxes().find((x) => x.key === axis); return `<select class="u-input u-topbar-sel" style="width:var(--topbar-${w}-w)" data-c="${axis}" aria-label="${a.label}"><option value="">${a.label}</option>${T.core.pickableOptions(a).map((o) => `<option value="${o.v}"${cur === o.v ? ' selected' : ''}>${o.t}</option>`).join('')}</select>`; };
+			const pick = (axis, cur, w) => { const a = T.core.pickableAxes().find((x) => x.key === axis); return `<select class="u-input u-topbar-sel" style="width:var(--topbar-${w}-w)" data-c="${axis}" aria-label="${a.label}"><option value="">${a.label}</option>${T.core.pickableOptions(a).map((o) => `<option value="${esc(o.v)}"${cur === o.v ? ' selected' : ''}>${o.t}</option>`).join('')}</select>`; };
 			const nm = T.U.naming, typing = nm && T.root.activeElement && T.root.activeElement.id === 'us-nmi';
 			T.top.innerHTML = `${nm ? `<input class="u-input" id="us-nmi" data-c="setname" data-enter="nmok" value="${esc(nm.v)}" maxlength="40" autocomplete="off" aria-label="セットの名前"><button type="button" class="u-btn s" data-a="nmok" aria-label="決める" title="決める">${I('check')}</button>` : `<button type="button" class="setname" data-a="sets" title="編成セットを選ぶ"><span>${esc(S.name || '無題（新規）')}</span>${I('chevron-down')}</button>
 <button type="button" class="u-btn s q" data-a="rename" aria-label="セットの名前を変える" title="セットの名前を変える">${I('pen')}</button>`}<span class="lab">${n}/10</span>
@@ -163,7 +163,7 @@ ${scen ? marked('scenario', 'var(--card-scenario-ratio)', `<button type="button"
 		function cirName(r) {
 			const id = r.raw || r.id;
 			if (!T.cir || r.child || r.off || r.gone || !T.cir.has(id) || (r.shown !== id) !== T.cirUp(id)) return esc(r.n);
-			return `${esc(r.n.slice(0, -1))}<i class="cir" data-a="cir" data-v="${id}" data-sk="${r.shown}" data-say="${T.cirUp(id) ? '押すと、○のまま取る' : '押すと、◎に上げる'}">${esc(r.n.slice(-1))}</i>`;
+			return `${esc(r.n.slice(0, -1))}<i class="cir" data-a="cir" data-v="${esc(id)}" data-sk="${esc(r.shown)}" data-say="${T.cirUp(id) ? '押すと、○のまま取る' : '押すと、◎に上げる'}">${esc(r.n.slice(-1))}</i>`;
 		}
 		function rowHtml(r, W, inPhase) {
 			const S = T.S, D = T.D, c = D.course;
@@ -173,16 +173,16 @@ ${scen ? marked('scenario', 'var(--card-scenario-ratio)', `<button type="button"
 			const ev = D.evo.get(r.id), nm = ev ? T.M.tagOf(ev).n : r.n, a = T.par(S.A), b = T.par(S.B), tone = ['heal', 'passive', 'debuff'].find((t) => r.ef.includes(t));
 			let ck, w;
 			if (r.src === 'r') {
-				ck = r.child ? '<span class="ck n">└</span>' : `<button type="button" class="ck" role="checkbox" aria-checked="${!r.off}" data-a="off" data-v="${r.id}" aria-label="${esc(nm)}を取得する">${r.off ? '' : I('check')}</button>`;
+				ck = r.child ? '<span class="ck n">└</span>' : `<button type="button" class="ck" role="checkbox" aria-checked="${!r.off}" data-a="off" data-v="${esc(r.id)}" aria-label="${esc(nm)}を取得する">${r.off ? '' : I('check')}</button>`;
 				w = [0, 1, 2, 3, 4, 5, 6, 'scenario'].filter((k) => r.m[k] !== undefined).map((k) => V.badge(T, k, r.m[k] !== 1)).join('');
 			} else {
-				ck = r.extra ? '<span class="ck n"></span>' : `<button type="button" class="ck" role="checkbox" aria-checked="true" data-a="plan" data-v="${r.raw}" aria-label="${esc(r.n)}を因子周回の計画に入れる">${I('check')}</button>`;
+				ck = r.extra ? '<span class="ck n"></span>' : `<button type="button" class="ck" role="checkbox" aria-checked="true" data-a="plan" data-v="${esc(r.raw)}" aria-label="${esc(r.n)}を因子周回の計画に入れる">${I('check')}</button>`;
 				w = a || b ? starChip(a, 'A', r.raw) + starChip(b, 'B', r.raw) : T.P.length ? `<span class="lab" style="font-size:var(--row-count-size)">${V.listed(T).filter((p) => p.sum[r.raw]).length}人</span>` : '';
 			}
 			const loc = V.course.locOf(r), miss = loc.length > 0 && c && c.segments && loc.every((l) => !V.course.has(c, l[0]));
 			let chip = loc.length && inPhase ? `<span class="lc ${miss ? 'no' : ''}" title="${loc.map((l) => l[2]).join('・')}${miss ? '（このコースに無し）' : ''}">${loc[0][1]}</span>` : '';
 			if (r.unfit) chip += '<span class="lc" title="このレースで効かない（合計には入っています）">外</span>';
-			return `<div class="u-row ${r.src === 'f' ? 'fa' : ''} ${r.uniq ? 'uq' : ev ? 'evo' : r.gold ? 'gold' : ''} ${r.off ? 'off' : ''} ${r.miss ? 'miss' : ''} t-${tone || ''}" data-key="${r.src}|${r.id}" data-id="${r.id}" data-raw="${r.raw || ''}" data-ef="${r.ef.join(' ')}" data-loc="${loc.map((l) => l[0]).join(' ')}" data-m="${Object.keys(r.m).filter((k) => r.m[k] === 1).join(' ')}">${eg(r.ef)}${ck}${r.src === 'f' && marked() ? V.from(T.marks[r.raw] || 'other') : ''}<button type="button" class="nm" data-a="sk" data-v="${r.id}" data-src="${r.src}" data-sk="${ev || r.shown || r.raw || r.id}"><span>${ev ? esc(nm) : cirName(r)}</span></button>${chip}${r.lv === 0 && r.src === 'r' && !r.uniq && !r.off ? '<span class="lv0" title="ヒントLv0">Lv0</span>' : W > 265 && r.lv ? `<span class="lab" style="font-size:var(--row-lv-size)">Lv${r.lv}</span>` : ''}<span class="p">${ptText(r)}</span><span class="w">${w}</span></div>`;
+			return `<div class="u-row ${r.src === 'f' ? 'fa' : ''} ${r.uniq ? 'uq' : ev ? 'evo' : r.gold ? 'gold' : ''} ${r.off ? 'off' : ''} ${r.miss ? 'miss' : ''} t-${tone || ''}" data-key="${r.src}|${esc(r.id)}" data-id="${esc(r.id)}" data-raw="${esc(r.raw || '')}" data-ef="${r.ef.join(' ')}" data-loc="${loc.map((l) => l[0]).join(' ')}" data-m="${Object.keys(r.m).filter((k) => r.m[k] === 1).join(' ')}">${eg(r.ef)}${ck}${r.src === 'f' && marked() ? V.from(T.marks[r.raw] || 'other') : ''}<button type="button" class="nm" data-a="sk" data-v="${esc(r.id)}" data-src="${r.src}" data-sk="${esc(ev || r.shown || r.raw || r.id)}"><span>${ev ? esc(nm) : cirName(r)}</span></button>${chip}${r.lv === 0 && r.src === 'r' && !r.uniq && !r.off ? '<span class="lv0" title="ヒントLv0">Lv0</span>' : W > 265 && r.lv ? `<span class="lab" style="font-size:var(--row-lv-size)">Lv${r.lv}</span>` : ''}<span class="p">${ptText(r)}</span><span class="w">${w}</span></div>`;
 		}
 
 		/* ---- 一覧の面 ---- */

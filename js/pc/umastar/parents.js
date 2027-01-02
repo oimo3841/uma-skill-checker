@@ -81,7 +81,7 @@
 			if (!a || !b) return null;
 			const h = V.heldBy(a, b), m = S.plan.filter((id) => !h.has(id));
 			return { title: '2人の詳細', body: [a, b].map((x, i) => `<div class="u-subtitle"><span class="u-typebadge par-on" style="--tb:var(--color-selected);--tt:var(--color-selected-ink);--tl:var(--color-selected)">${'AB'[i]}</span>${V.ownMark(x.owner)}${esc(x.name)}（${esc(x.code)}）</div>${x.fam.map((f, j) => `<div class="u-listitem" style="min-height:var(--list-detail-h);padding:var(--list-detail-pad)"><span class="tx"><b style="font-weight:600">${NAMES[j]}　${esc(f.name)}</b></span><span class="lab">青 ${f.blue}　赤 ${f.red}</span></div>`).join('')}`).join('') +
-				`<div class="u-subtitle">計画にあって、2人にないスキル ${m.length}種</div>${m.map((id) => { const t = T.M.tagOf(id); return `<div class="u-listitem${T.rk(id)}" style="min-height:var(--list-detail-h);padding:var(--list-detail-pad)">${V.eg(t.ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(t.n)}</b></span><span class="lab">${T.M.whereOf(t)}</span><span class="d">${listed().filter((q) => q.sum[id]).length}人が持つ</span></div>`; }).join('') || 'なし'}` };
+				`<div class="u-subtitle">計画にあって、2人にないスキル ${m.length}種</div>${m.map((id) => { const t = T.M.tagOf(id); return `<div class="u-listitem${T.rk(id)}" style="min-height:var(--list-detail-h);padding:var(--list-detail-pad)">${V.eg(t.ef)}<span class="tx"><b style="font-weight:600" data-sk="${esc(id)}">${esc(t.n)}</b></span><span class="lab">${T.M.whereOf(t)}</span><span class="d">${listed().filter((q) => q.sum[id]).length}人が持つ</span></div>`; }).join('') || 'なし'}` };
 		};
 
 		/* ---- 表で見る（親を横に並べた★の表） ---- */

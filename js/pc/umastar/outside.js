@@ -93,7 +93,7 @@
 		const target = (c) => (c ? T.core.countSkillKinds((c.skillIds || []).concat(c.goldIds || [])) : 0);
 		function cardHtml(id, o) {
 			const e = T.card(id) || {};
-			return `<div class="ocard u-listitem" data-card="${id}">${o.no ? `<span class="ono">${o.no}</span>` : ''}${V.typeImg(e.typeOrder)}<button type="button" class="ocm" data-a="o-card" data-v="${id}"><small>[${esc(e.title)}]</small><b>${esc(e.charaName)}</b></button><span class="ocn">${o.gain !== undefined ? `<b>＋${o.gain}種</b>` : ''}${o.target !== undefined ? `<small>対象${o.target}種</small>` : ''}</span>${o.act === 'o-back' ? `<button type="button" class="u-btn s" data-a="o-back" data-v="${id}">戻す</button>` : `<button type="button" class="ox" data-a="${o.act}" data-v="${id}" aria-label="${esc(e.charaName)}を${o.act === 'o-unpin' ? '解除' : '外す'}">${I('close')}</button>`}</div>`;
+			return `<div class="ocard u-listitem" data-card="${esc(id)}">${o.no ? `<span class="ono">${o.no}</span>` : ''}${V.typeImg(e.typeOrder)}<button type="button" class="ocm" data-a="o-card" data-v="${esc(id)}"><small>[${esc(e.title)}]</small><b>${esc(e.charaName)}</b></button><span class="ocn">${o.gain !== undefined ? `<b>＋${o.gain}種</b>` : ''}${o.target !== undefined ? `<small>対象${o.target}種</small>` : ''}</span>${o.act === 'o-back' ? `<button type="button" class="u-btn s" data-a="o-back" data-v="${esc(id)}">戻す</button>` : `<button type="button" class="ox" data-a="${o.act}" data-v="${esc(id)}" aria-label="${esc(e.charaName)}を${o.act === 'o-unpin' ? '解除' : '外す'}">${I('close')}</button>`}</div>`;
 		}
 		function pinRows(r) {
 			const rej = new Map(((r.pins && r.pins.rejected) || []).map((x) => [x.skillId, x.reason])), out = [];
@@ -108,7 +108,7 @@
 		}
 		function rowHtml(s, pin) {
 			const id = s.skillId, t = tag(id), why = pin && pin.reason, dis = s.added || why, on = !dis && ui.checked.has(id);
-			return `<div class="or u-listitem${T.rk(id)}" data-skill="${id}"><button type="button" class="ock"${dis ? ' disabled' : ''} data-a="o-check" data-v="${id}" role="checkbox" aria-checked="${on}" aria-label="${esc(t.n)}"><span class="u-check" aria-checked="${on}"><i>${I('check')}</i></span></button>${s.added ? '<span class="opin"></span>' : `<button type="button" class="opin" data-a="o-pin" data-v="${id}" aria-pressed="${!!pin}" aria-label="${esc(t.n)}をピン止め">${I('pin')}</button>`}${V.eg(t.ef)}<button type="button" class="onm" data-sk="${id}" data-a="o-skill" data-v="${id}">${esc(t.n)}</button><span class="opt">${s.added ? '追加済み' : why ? WHY[why] : ptOf(id)}</span></div>`;
+			return `<div class="or u-listitem${T.rk(id)}" data-skill="${esc(id)}"><button type="button" class="ock"${dis ? ' disabled' : ''} data-a="o-check" data-v="${esc(id)}" role="checkbox" aria-checked="${on}" aria-label="${esc(t.n)}"><span class="u-check" aria-checked="${on}"><i>${I('check')}</i></span></button>${s.added ? '<span class="opin"></span>' : `<button type="button" class="opin" data-a="o-pin" data-v="${esc(id)}" aria-pressed="${!!pin}" aria-label="${esc(t.n)}をピン止め">${I('pin')}</button>`}${V.eg(t.ef)}<button type="button" class="onm" data-sk="${esc(id)}" data-a="o-skill" data-v="${esc(id)}">${esc(t.n)}</button><span class="opt">${s.added ? '追加済み' : why ? WHY[why] : ptOf(id)}</span></div>`;
 		}
 		function sumOf(r) {
 			const checked = r.skills.filter((s) => !s.added && ui.checked.has(s.skillId)).map((s) => s.skillId), added = r.skills.filter((s) => s.added).map((s) => s.skillId), sel = new Set([...checked, ...added]), su = T.X.skillPtData.stepUp;
@@ -133,7 +133,7 @@
 			h += `</div><div class="oexh"><button type="button" class="ox opins" data-a="o-find" aria-label="ピン止めするスキルを探す" title="ピン止めするスキルを探す">${I('pin-search')}</button>`;
 			if (exC.length || exS.length) { const parts = [exC.length ? exC.length + '枚' : '', exS.length ? `${exS.length}種（${O.recommendExcluded.label(ap.key)}）` : ''].filter(Boolean); h += `<button type="button" class="u-chip" data-a="o-extog" aria-expanded="${ui.exOpen}">除外中：${parts.join('・')}${I('chevron-down')}</button><span class="sp"></span><button type="button" class="u-btn s" data-a="o-allback">すべて戻す</button>`; }
 			h += '</div>';
-			if (ui.exOpen && (exC.length || exS.length)) h += `<div class="oexl">${exC.map((id) => cardHtml(id, { act: 'o-back' })).join('')}${exS.map((id) => `<div class="or u-listitem${T.rk(id)}"><button type="button" class="onm" data-sk="${id}" data-a="o-skill" data-v="${id}">${esc(tag(id).n)}</button><button type="button" class="u-btn s" data-a="o-skback" data-v="${id}">戻す</button></div>`).join('')}</div>`;
+			if (ui.exOpen && (exC.length || exS.length)) h += `<div class="oexl">${exC.map((id) => cardHtml(id, { act: 'o-back' })).join('')}${exS.map((id) => `<div class="or u-listitem${T.rk(id)}"><button type="button" class="onm" data-sk="${esc(id)}" data-a="o-skill" data-v="${esc(id)}">${esc(tag(id).n)}</button><button type="button" class="u-btn s" data-a="o-skback" data-v="${esc(id)}">戻す</button></div>`).join('')}</div>`;
 			if (ranked) h += '</div><div>';
 			if (ui.busy) h += ranked ? '' : note('計算中…');
 			else if (!ok) h += note('提案できるサポカがありません');
@@ -170,7 +170,7 @@
 			clearTimeout(tyTimer); tyTimer = setTimeout(() => { if (isOpen()) run(); }, 350);
 		}
 		const exPop = (b) => { const o = opt(); fpop('除外', `<div class="u-chips">${CHIPS.map(([k, v, l]) => `<button type="button" class="u-chip" data-a="o-setex" data-k="${k}" data-v="${v}" aria-pressed="${(o.exclude[k] || []).includes(v)}">${l}</button>`).join('')}${front() ? `<button type="button" class="u-chip" data-a="o-pos" aria-pressed="${!o.positionIncluded}">中団・後方</button>` : ''}</div>`, near('ex', b, 360)); };
-		const li = (c, right, attr) => `<${attr ? 'button type="button"' : 'div'} class="u-listitem" data-cardtip="${c.id}"${attr || ''}>${V.typeImg(c.typeOrder)}<span class="tx"><small>[${esc(c.title)}]</small><b>${esc(c.charaName)}</b></span><span class="lab">${right}</span></${attr ? 'button' : 'div'}>`;
+		const li = (c, right, attr) => `<${attr ? 'button type="button"' : 'div'} class="u-listitem" data-cardtip="${esc(c.id)}"${attr || ''}>${V.typeImg(c.typeOrder)}<span class="tx"><small>[${esc(c.title)}]</small><b>${esc(c.charaName)}</b></span><span class="lab">${right}</span></${attr ? 'button' : 'div'}>`;
 		function skillPop(id, b) {
 			const L = T.X.cardsWithSkill(id);
 			fpop(tag(id).n, `<p style="white-space:pre-line">${esc((T.X.desc && T.X.desc.get(id)) || '')}</p><details><summary>このスキルが得られるサポートカード ${L.length}枚</summary><div class="olist">${L.map((x) => { const c = T.card(x.cardId || x.id || (x.card && x.card.id)); return c ? li(c, c.rarity) : ''; }).join('')}</div></details>`, b ? { anchor: b, width: 360 } : null);
@@ -204,11 +204,11 @@
 		function findRows(q) {
 			const ids = T.core.taggedSkillPool().filter((s) => (!q || s.name.includes(q)) && T.M.ptRow(s.id) && !/×$/.test(s.name)).map((s) => s.id), pins = opt().skillPins;
 			const pop = O.populationOf(roster(), { addedSkillIds: planIds(), pins: ids }), rej = new Map(((pop && pop.pinRejected) || []).map((x) => [x.skillId, x.reason]));
-			return ids.filter((id) => rej.get(id) !== 'unknown').slice(0, 60).map((id) => { const w = rej.get(id), why = w === 'added' ? '追加済み' : T.M.ptRow(id).rarity === 'gold' || w === 'gold' ? '金スキル' : WHY[w] || ''; return `<button type="button" class="u-listitem ${why ? 'no' : ''}${T.rk(id)}" data-a="o-fpin" data-v="${id}"${why ? ' disabled' : ''}>${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(tag(id).n)}</b></span><span class="lab">${why || (pins.includes(id) ? 'ピン止め中' : '')}</span></button>`; }).join('') || '<p class="lab">見つかりません</p>';
+			return ids.filter((id) => rej.get(id) !== 'unknown').slice(0, 60).map((id) => { const w = rej.get(id), why = w === 'added' ? '追加済み' : T.M.ptRow(id).rarity === 'gold' || w === 'gold' ? '金スキル' : WHY[w] || ''; return `<button type="button" class="u-listitem ${why ? 'no' : ''}${T.rk(id)}" data-a="o-fpin" data-v="${esc(id)}"${why ? ' disabled' : ''}>${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600" data-sk="${esc(id)}">${esc(tag(id).n)}</b></span><span class="lab">${why || (pins.includes(id) ? 'ピン止め中' : '')}</span></button>`; }).join('') || '<p class="lab">見つかりません</p>';
 		}
 		function slotRows() {
 			const used = opt().pinned, taken = new Set(used.flatMap((id) => charas(T.card(id)))), q = ui.q.trim(), L = T.cards.filter((c) => (c.rarity === 'SSR' || c.rarity === 'SR') && (!q || c.charaName.includes(q) || c.title.includes(q)) && (!ui.type || c.typeOrder === ui.type));
-			return `<p class="lab">${L.length}件${L.length > 60 ? 'のうち60件' : ''}</p>` + L.slice(0, 60).map((c) => { const off = used.includes(c.id) || charas(c).some((n) => taken.has(n)); return li(c, c.rarity, ` data-a="o-take" data-v="${c.id}"${off ? ' disabled' : ''}`); }).join('');
+			return `<p class="lab">${L.length}件${L.length > 60 ? 'のうち60件' : ''}</p>` + L.slice(0, 60).map((c) => { const off = used.includes(c.id) || charas(c).some((n) => taken.has(n)); return li(c, c.rarity, ` data-a="o-take" data-v="${esc(c.id)}"${off ? ' disabled' : ''}`); }).join('');
 		}
 		function pin(id) {
 			if (ui.busy) return;

@@ -146,7 +146,7 @@
 			const q = box.querySelector('[data-w="q"]'), list = box.querySelector('.d-cos');
 			const draw = () => {
 				const v = kata(q.value.trim()), hit = v ? all.filter((x) => kata('［' + x.title + '］' + x.chara).includes(v)) : [];
-				list.innerHTML = v ? (hit.slice(0, 40).map((x) => '<button type="button" data-cos="' + x.id + '" aria-pressed="' + (x.id === curId) + '">［' + esc(x.title) + '］' + esc(x.chara) + '</button>').join('') + (hit.length > 40 ? '<span class="sub">ほか' + (hit.length - 40) + '件</span>' : '') || '<span class="sub">見つかりません</span>') : '';
+				list.innerHTML = v ? (hit.slice(0, 40).map((x) => '<button type="button" data-cos="' + esc(x.id) + '" aria-pressed="' + (x.id === curId) + '">［' + esc(x.title) + '］' + esc(x.chara) + '</button>').join('') + (hit.length > 40 ? '<span class="sub">ほか' + (hit.length - 40) + '件</span>' : '') || '<span class="sub">見つかりません</span>') : '';
 				list.querySelectorAll('[data-cos]').forEach((b) => { b.onclick = () => pick(b.dataset.cos); });
 			};
 			q.oninput = draw; draw();

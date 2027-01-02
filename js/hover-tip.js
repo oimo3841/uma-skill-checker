@@ -98,7 +98,7 @@
 			retitle();
 			const title = untitle(from), name = (id) => (H.name ? H.name(id) : ([...from.querySelectorAll(MARK + MORE)].find((x) => idOf(x) === id) || from).textContent);
 			el.innerHTML = L.map((id) => { const p = pt(id); return (L.length > 1 ? `<b>${esc(name(id))}</b>` : '') + `<p>${esc(text(id).replace(/\n/g, '')).replace(/＜[^＞]*＞/g, '<span>$&</span>')}</p>${p && p.pt ? `<small>基礎 ${p.pt} Pt</small>` : ''}`; }).join('')
-				+ (from.dataset.say ? `<small class="say">${from.dataset.say}</small>` : title ? `<small class="say">${esc(title)}</small>` : '');
+				+ (from.dataset.say ? `<small class="say">${esc(from.dataset.say)}</small>` : title ? `<small class="say">${esc(title)}</small>` : '');
 			el.hidden = false;
 			place(from);
 			if (H.band && !from.closest(BOX)) H.band(from);
