@@ -25,7 +25,7 @@
 	exam.openCopyPop = function (orders, kit, shell, at, onClose) {
 		const h = kit.h;
 		let told = '', redraw = null;   // told … 開いている「?」の説明
-		const ask = (id, label) => kit.button('?', 'u-btn cpo-q', () => { told = told === id ? '' : id; redraw(); }, { 'aria-label': label + 'の説明を見る', 'aria-expanded': String(told === id), 'data-k': '?' + id });
+		const ask = (id, label) => kit.button('?', 'u-btn cpo-q', () => { told = told === id ? '' : id; redraw(true); }, { 'aria-label': label + 'の説明を見る', 'aria-expanded': String(told === id), 'data-k': '?' + id });
 		const answer = (id, text) => (told === id ? h('p', { class: 'cpo-a' }, text) : null);
 		const sized = (n) => (n === null ? '' : n + '行');
 
@@ -87,7 +87,8 @@
 				if (held) { const e = box.querySelector('[data-k="' + held + '"]'); if (e) e.focus({ preventScroll: true }); }
 				if (shownKey) { const c = prev.querySelector('[data-col="' + shownKey + '"]'); if (c) prev.scrollLeft = Math.max(0, c.offsetLeft - prev.offsetLeft - 8); }
 			};
-			redraw = () => draw();
+			// 説明は一覧のいちばん下に出るので、見える所まで送る
+			redraw = (show) => { draw(); const a = show && box.querySelector('.cpo-a'); if (a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
 			draw();
 		}, onClose, at);
 	};
