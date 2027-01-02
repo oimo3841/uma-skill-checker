@@ -17,7 +17,7 @@
 (function (global) {
 	'use strict';
 
-	const FACTOR_LIST_JS_VERSION = '2027-01-02l';
+	const FACTOR_LIST_JS_VERSION = '2027-01-02m';
 	// 因子一覧の取り込みのスイッチ
 	const FACTOR_LIST_ENABLED = true;
 	// 隠しの入口（不具合の調べに使う）: URL の ?factorlist=1 は、読み込んだ時点の1回だけ見る
