@@ -166,7 +166,7 @@
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2027-01-02d"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2027-01-02e"></script>
 	<script src="js/share-config.js?v=2026-12-29a"></script>
 	<script src="js/share-core.js?v=2027-01-02d"></script>
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
@@ -7319,7 +7319,7 @@
 			if (sets.length === 0) return;
 			if (sets.length === 1) { sendSetToDeckAlpha(sets[0]); return; }
 			UmaSkillDeckCore.openPopover({
-				key: 'deck-alpha-send', title: 'Deck (αテスト)に登録する', btn: btn, opener: btn,
+				key: 'deck-alpha-send', title: 'Deck に登録する', btn: btn, opener: btn,
 				build: (body) => {
 					const row = document.createElement('div');
 					row.className = 'flex gap-2';
@@ -7462,7 +7462,7 @@
 					<div id="deck-alpha-send-note" class="hidden mb-6">
 						<button type="button" id="deck-alpha-send-btn" onclick="sendToDeckAlpha(this)" class="uma-btn uma-btn--primary uma-btn--lg btn-deck-accent deck-accent w-full" aria-haspopup="dialog">
 							<i data-lucide="send" class="w-4 h-4"></i>
-							<span>Deck (αテスト)に登録する</span>
+							<span>Deck に登録する</span>
 						</button>
 					</div>
 

@@ -7,10 +7,10 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SEND_UI_JS_VERSION = '2027-01-02d';
+	const DECK_ALPHA_SEND_UI_JS_VERSION = '2027-01-02e';
 	const DATA_SRC = 'js/deck-alpha-data.js?v=2026-12-31a';
 	const NEXT_SRC = 'js/deck-alpha-core.js?v=2027-01-02d js/deck-alpha-send.js?v=2027-01-01h';
-	const LABEL = 'Deck (αテスト)に登録する';
+	const LABEL = 'Deck に登録する';
 
 	const CSS = `
 #result-drawer #deck-alpha-send-note.dads-col:not(.hidden), #deck-alpha-send-note.dads-col:not(.hidden) { display: block; }
@@ -78,7 +78,7 @@
 		own.appendChild(seg); box.appendChild(own);
 		const acts = el('div', 'dads-acts');
 		if (d.undoId === latest && !d.noUndo) { const u = btn('取り消す', () => undo(key)); u.dataset.undo = ''; acts.appendChild(u); }
-		const o = btn('Deck (αテスト)を開く', () => cfg.openDeck()); o.dataset.open = ''; acts.appendChild(o);
+		const o = btn('Deck を開く', () => cfg.openDeck()); o.dataset.open = ''; acts.appendChild(o);
 		box.appendChild(acts);
 		return box;
 	}

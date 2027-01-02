@@ -294,7 +294,7 @@
 			});
 			kit.keyed(res.act, JSON.stringify([st.set, unsent, has]), () => {
 				if (!has) res.act.append(kit.button('OCR をすると Deck に登録できます', 'u-btn', null, { disabled: true }));
-				else if (unsent.includes(st.set)) res.act.append(kit.button('Deck (αテスト)に登録する' + (setsNow().length > 1 ? '（' + model.setLabel(st.set) + '）' : ''), 'u-btn p', () => {
+				else if (unsent.includes(st.set)) res.act.append(kit.button('Deck に登録する' + (setsNow().length > 1 ? '（' + model.setLabel(st.set) + '）' : ''), 'u-btn p', () => {
 					// 開き直して戻った結果は、Deck の部品を起こしてから登録する（起こさないと、登録したあとの表示が変わらない）
 					if (!st.woke) { st.woke = true; o.bridge.call('wakeDeckSend'); }
 					g('sendSetToDeckAlpha')(st.set);

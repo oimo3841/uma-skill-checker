@@ -75,8 +75,8 @@ async function flow(tool, toolName, form, formName, w, h, scheme) {
 		await shot('1-result');
 		if (isNew) {
 			// PC版の UmaExam は、読み終わると結合画像が大きく開く。そのときは、その中のボタンを押す
-			const inner = R('.view button:has-text("Deck (αテスト)に登録する")').locator('visible=true');
-			await (await inner.count() ? inner : R('button:has-text("Deck (αテスト)に登録する")').locator('visible=true')).first().click();
+			const inner = R('.view button:has-text("Deck に登録する")').locator('visible=true');
+			await (await inner.count() ? inner : R('button:has-text("Deck に登録する")').locator('visible=true')).first().click();
 		} else await page.evaluate(() => { sendSetToDeckAlpha(0); });
 		await page.waitForFunction(() => document.querySelector('.dads-band'));
 		await page.waitForTimeout(1200);

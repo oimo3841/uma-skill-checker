@@ -111,7 +111,7 @@ export async function register126(env) {
 				const p2 = await place();
 				assert(okPlace(p2), tag + '登録の後も右上に出る', p2);
 				const after = await ev(() => [...document.querySelectorAll('#body a')].map((a) => a.textContent + '>' + a.getAttribute('href')).join());
-				assert(after === 'Deck (αテスト)を開く>deck-alpha.html', tag + '「Deck (αテスト)を開く」は今のまま', after);
+				assert(after === 'Deck を開く>deck-alpha.html', tag + '「Deck を開く」は今のまま', after);
 				await page.click('#toolBtn'); await page.waitForTimeout(80);
 				await page.click('#sheetIn a[href="deck-alpha.html"]'); await page.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc, null, { timeout: 15000 });
 				assert(/deck-alpha\.html$/.test(page.url()), tag + '行を押すと移る', page.url());

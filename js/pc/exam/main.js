@@ -249,7 +249,7 @@
 				const share = pic && UmaPc.imp.shareParts && pic.id ? UmaPc.imp.shareParts(pic.id, kit) : {};
 				const shareKey = pic && UmaPc.imp.shareState && pic.id ? UmaPc.imp.shareState(pic.id) : null;
 				kit.keyed(oDeck, JSON.stringify([view, read, reg]), () => {
-					if (read) oDeck.append(kit.button(reg ? '✓ Deck に登録しました' : 'Deck (αテスト)に登録する', 'xdeck' + (reg ? '' : ' p'), () => deckSend(view), { disabled: reg, 'data-deck': view }));
+					if (read) oDeck.append(kit.button(reg ? '✓ Deck に登録しました' : 'Deck に登録する', 'xdeck' + (reg ? '' : ' p'), () => deckSend(view), { disabled: reg, 'data-deck': view }));
 				});
 				kit.keyed(oFile, JSON.stringify([view, !!pic, pic && !!pic.download, pic && !!pic.zoom, shareKey]), () => {
 					if (!pic) return;

@@ -96,7 +96,7 @@ export async function register195(env) {
 			await seed(page, { g0: G0.name, three: true, g1: C1.name, g2: C2.name });
 			await page.waitForTimeout(400);
 			const s0 = await state(page);
-			assert(s0.btn && s0.label === 'Deck (αテスト)に登録する', '押す前はボタン「Deck (αテスト)に登録する」', s0);
+			assert(s0.btn && s0.label === 'Deck に登録する', '押す前はボタン「Deck に登録する」', s0);
 			await press(page);
 			await page.waitForTimeout(200);
 			const s1 = await state(page), b = await bands(page);
@@ -114,11 +114,11 @@ export async function register195(env) {
 			// Deck を開く
 			await page.click('.dads-band [data-open]');
 			const op = await page.evaluate(() => window.__opened);
-			assert(JSON.stringify(op) === JSON.stringify([['deck-alpha.html', '_blank']]), '「Deck (αテスト)を開く」は素の deck-alpha.html を新しいタブで開く', op);
+			assert(JSON.stringify(op) === JSON.stringify([['deck-alpha.html', '_blank']]), '「Deck を開く」は素の deck-alpha.html を新しいタブで開く', op);
 			await page.click('.dads-band [data-undo]');
 			await page.waitForFunction(() => !document.querySelector('.dads-band'));
 			const d3 = await db(page), s3 = await state(page);
-			assert(d3.length === 0 && s3.btn && s3.label === 'Deck (αテスト)に登録する', '取り消すと登録前に戻り、ボタンが戻る', { d3, s3 });
+			assert(d3.length === 0 && s3.btn && s3.label === 'Deck に登録する', '取り消すと登録前に戻り、ボタンが戻る', { d3, s3 });
 			assert(errs.length === 0, 'コンソールのエラー0', errs);
 			await ctx.close();
 		});
