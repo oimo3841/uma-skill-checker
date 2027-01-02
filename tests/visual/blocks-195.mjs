@@ -114,7 +114,7 @@ export async function register195(env) {
 			// Deck を開く
 			await page.click('.dads-band [data-open]');
 			const op = await page.evaluate(() => window.__opened);
-			assert(JSON.stringify(op) === JSON.stringify([['deck-alpha.html', '_blank']]), '「Deck (αテスト)を開く」は素の deck-alpha.html を新しいタブで開く', op);
+			assert(JSON.stringify(op) === JSON.stringify([['deck-alpha.html', '_blank']]), '「Deck を開く」は素の deck-alpha.html を新しいタブで開く', op);
 			await page.click('.dads-band [data-undo]');
 			await page.waitForFunction(() => !document.querySelector('.dads-band'));
 			const d3 = await db(page), s3 = await state(page);

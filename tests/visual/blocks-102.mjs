@@ -172,7 +172,7 @@ export async function register102(env) {
 			await page.click('#regBtn'); await page.waitForTimeout(200);
 			const ok1 = await ev(() => ({ ok: (document.querySelector('.okbox') || {}).innerText || '', inbox: localStorage.getItem('umaDeck:send') }));
 			assert(/^登録しました/.test(ok1.ok) && ok1.inbox === null, tag + ' 登録すると受け取りの口が消える', ok1);
-			await page.click('a:has-text("Deck (αテスト)を開く")');
+			await page.click('a:has-text("Deck を開く")');
 			await page.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc, null, { timeout: 15000 }); await page.waitForTimeout(300);
 			const d1 = await ev(() => { const S = window.__deckAlpha.S; const p = S.doc.parents[S.doc.parents.length - 1]; return { n: S.doc.parents.length, uma: p.uma, owner: p.owner, green: p.green, sets: p.sets, cols: document.querySelectorAll('.vh th[data-c]').length }; });
 			assert(d1.n === 1 && d1.uma === G0.id && d1.owner === 'friend' && d1.green === 2 && d1.sets.join() === 'r:' + RACE.id && d1.cols === 1, tag + ' Deck α の表に入る（衣装・フレンド・緑の★・セット）', d1);
@@ -204,7 +204,7 @@ export async function register102(env) {
 			await page.click('#ptab0'); await page.waitForTimeout(100);
 			await page.click('#body [data-nolink="0"]'); await page.waitForTimeout(100); // T115（363）: 親Aは1人目と全部同じなので「同一」を選んだ状態で出る。ここは新しい親の形を見る
 			await page.click('#regBtn'); await page.waitForTimeout(200);
-			await page.click('a:has-text("Deck (αテスト)を開く")');
+			await page.click('a:has-text("Deck を開く")');
 			await page.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc, null, { timeout: 15000 }); await page.waitForTimeout(300);
 			const d3 = await ev(() => { const S = window.__deckAlpha.S; const p = S.doc.parents[S.doc.parents.length - 1]; return { n: S.doc.parents.length, gp: p.gp.map((g) => g.uma || null), owner: p.owner }; });
 			assert(d3.n === 2 && d3.gp.length === 2 && d3.gp[0] === C1.id && d3.gp[1] === null && d3.owner === 'self', tag + ' 3人を登録すると Deck α に親と祖2人が入る', d3);

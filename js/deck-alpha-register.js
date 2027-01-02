@@ -30,7 +30,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_REGISTER_JS_VERSION = '2026-12-30a';
+	const DECK_ALPHA_REGISTER_JS_VERSION = '2027-01-02e';
 	const K = window.DeckAlpha;
 	const U = window.UmaDeckSend; // 登録の処理（js/deck-alpha-send.js）
 	const IMG = window.UmaDeckImages || null; // 人ごとの結合画像（js/deck-alpha-images.js。読めなくても画像が出ないだけ）
@@ -92,7 +92,7 @@
 		try { return U.parse(JSON.parse(localStorage.getItem(INBOX) || 'null')); } catch (e) { return null; }
 	}
 	function renderNone() {
-		$('#body').innerHTML = '<section class="card"><p class="small muted">送られた親がありません。UmaStar か UmaExam の照合結果から送ってください。</p><div class="row"><a class="btn pri" href="deck-alpha.html" style="flex:1">Deck (αテスト)を開く</a></div></section>';
+		$('#body').innerHTML = '<section class="card"><p class="small muted">送られた親がありません。UmaStar か UmaExam の照合結果から送ってください。</p><div class="row"><a class="btn pri" href="deck-alpha.html" style="flex:1">Deck を開く</a></div></section>';
 		$('#needTop').hidden = true;
 	}
 	const refreshCands = (p) => U.refreshCands(S.doc, p);
@@ -362,7 +362,7 @@
 	function renderDone() {
 		const d = S.done; const dup = S.doc.parents.filter((x) => x.date === d.date).length;
 		$('#body').innerHTML = '<section class="card"><div class="okbox">登録しました：<b>' + K.esc(K.fullName(d.parent.uma)) + '</b>　' + d.date + (dup > 1 ? '-' + d.no : '') + (d.gp ? '　祖' + d.gp + '人' : '') + '<br>' + K.esc(K.setName(d.set)) + '</div>' +
-			'<div class="row"><a class="btn pri" href="deck-alpha.html" style="flex:1">Deck (αテスト)を開く</a></div></section>';
+			'<div class="row"><a class="btn pri" href="deck-alpha.html" style="flex:1">Deck を開く</a></div></section>';
 		$('#needTop').hidden = true;
 	}
 	let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2200); }

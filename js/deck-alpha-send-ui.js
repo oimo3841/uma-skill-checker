@@ -78,7 +78,7 @@
 		own.appendChild(seg); box.appendChild(own);
 		const acts = el('div', 'dads-acts');
 		if (d.undoId === latest && !d.noUndo) { const u = btn('取り消す', () => undo(key)); u.dataset.undo = ''; acts.appendChild(u); }
-		const o = btn('Deck (αテスト)を開く', () => cfg.openDeck()); o.dataset.open = ''; acts.appendChild(o);
+		const o = btn('Deck を開く', () => cfg.openDeck()); o.dataset.open = ''; acts.appendChild(o);
 		box.appendChild(acts);
 		return box;
 	}
