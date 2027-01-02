@@ -111,7 +111,7 @@
 				const s = rows[i];
 				if (s.head) return '<tr class="own-head"><th class="n" colspan="' + spans + '">' + esc(s.name) + '</th></tr>';
 				const mx = C().rowMaxOf(c, par, s.id), z = tint(s, mx);
-				return '<tr data-r="' + i + '"' + (z === ' z0' ? ' class="z0"' : '') + '><th class="n' + z + (K.oldOnly(s0, s.id) ? ' old' : '') + (S.rs === 'cat' ? ' cb-' + s.cat : '') + '" title="' + esc(s.name) + '"><button type="button" data-sk="' + i + '">' + esc(s.name) + '</button></th>' +
+				return '<tr data-r="' + i + '"' + (z === ' z0' ? ' class="z0"' : '') + '><th class="n' + z + (K.oldOnly(s0, s.id) ? ' old' : '') + (S.rs === 'cat' ? ' cb-' + s.cat : '') + '" title="' + esc(s.name) + '"><button type="button" data-ri="' + i + '" data-sk="' + esc(s.id) + '">' + esc(s.name) + '</button></th>' +
 					pick.map((p) => td(p.col, s.id, -1 - (p.k === 'B'), ' ab')).join('') +
 					(showM ? '<td class="sm">' + mx + '</td>' : '') + (showE ? '<td class="sm eff">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(big ? 3 : 2)) + '</td>' : '') +
 					(su ? supTd(C().isOwn(c, s.id) ? null : marks.get(s.id)) : '') + cols.map((col, x) => td(col, s.id, x, z)).join('') + '</tr>';
@@ -161,7 +161,7 @@
 				if (col) { const x = cols[+col.dataset.col]; if (x.kind === 'm' && x.k) T.Win.member(x.p, x.k); else T.Win.parent(x.p); return; }
 				const a = t.closest('[data-ab]'); if (a) { const id = S[a.dataset.ab]; if (id) T.Win.parent(M.byId.get(id)); return; }
 				const so = t.closest('[data-sort]'); if (so) { S.rs = S.rs === so.dataset.sort ? 'def' : so.dataset.sort; T.render(); return; }
-				const sk = t.closest('[data-sk]'); if (sk) { T.Win.skill(rows[+sk.dataset.sk], sk); return; }
+				const sk = t.closest('[data-ri]'); if (sk) { T.Win.skill(rows[+sk.dataset.ri], sk); return; }
 				const gn = t.closest('[data-gene]');
 				if (gn) { const g = G[+gn.dataset.gene]; if (!g.off) T.toast(g.label + 'の遺伝子の★の数' + (six ? '（1人ずつ）' : M.gpOn ? '（親＋祖2人）' : '（親だけ）')); return; }
 				const cell = t.closest('td[data-x]');

@@ -436,7 +436,19 @@
 	 * 因子周回の画面（本育成の js/deck-alpha-train.js と同じ並び・同じ見た目）。PC版とスマホで同じ中身。
 	 * o: { phone, busy（計算し直している間。出ているのは前の指定の組）, data: { pool, miss, unread }, by, view, get(key), set, saved（今の因子周回の6枚）, esc, card(id), skill(id), eff, byEff（id を効率の順に） }
 	 */
+	let tipO = null;
+	/* 順位の表のサポカに当てたときの小窓。数えるのは、その組でこのカードが埋める分。表の外の札（除外・必ず入れる）は、足りないスキルのうちカードが持つ分 */
+	function tipOfCard(el) {
+		const o = tipO, id = el.dataset.v, c = o && o.card(id);
+		if (!c || !o.data) return null;
+		const p = o.data.pool, set = p && [current(p, byOf(o.by), o.view)].concat(shown(p, byOf(o.by), o.view)).find((s) => s && s.ids.includes(id));
+		const mine = set && set.r.fixed.concat(set.r.cards).find((x) => x.id === id);
+		const has = () => { const all = new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat()))); return o.data.miss.filter((x) => all.has(x)); };
+		return window.UmaDeckBuilds.cardTip(c, mine ? mine.add : has(), mine ? '＋' : '');
+	}
+	if (window.UmaHoverTip) window.UmaHoverTip.card('[data-fc="card"],[data-fc="unex"],[data-fc="unfix"]', tipOfCard);
 	function html(o) {
+		tipO = o;
 		const { esc, card, view: v, data } = o, by = byOf(o.by), get = o.get;
 		const b = (a, val, cls, extra, body) => '<button type="button" class="' + cls + '" data-fc="' + a + '" data-v="' + esc(val) + '"' + (extra || '') + '>' + body + '</button>';
 		const img = (kind, k, alt) => '<img src="img/osusume-' + kind + '-' + k + '-2026-10-21.png" alt="' + esc(alt) + '">';

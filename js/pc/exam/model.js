@@ -46,6 +46,7 @@
 			/* ---- 一覧とコピー ---- */
 			registry: () => g('buildSkillRegistryRows')(true),
 			markKind: (name) => g('skillMarkKind')(name),
+			skId: (name) => g('examSkillId')(name),
 			sortByEff: () => g('registrySortByEff'),
 			toggleSort: () => g('toggleRegistrySort')(),
 			effText: (milli) => g('effFormat')(milli),

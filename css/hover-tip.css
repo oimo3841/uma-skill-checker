@@ -1,0 +1,6 @@
+/* スキルの内容の小窓（js/hover-tip.js）。3ツール共通。新しい画面は --color-*、前の画面は --uma-* の色を使う。 */
+.u-tip{position:fixed;z-index:10050;box-sizing:border-box;max-width:320px;padding:6px 9px;background:var(--color-surface,var(--uma-surface));color:var(--color-ink,var(--uma-text));border:1px solid var(--color-ink,var(--uma-text));box-shadow:var(--shadow-pop,0 6px 24px rgba(0,0,0,.25));font-size:12px;font-weight:400;line-height:1.45;text-align:left;white-space:normal;pointer-events:none}
+.u-tip[hidden]{display:none}.u-tip p{margin:0}.u-tip p span{display:inline-block}.u-tip small{font-size:11px;color:var(--color-subink,var(--uma-text-muted))}.u-tip p+b{display:block;margin-top:5px}
+.u-tip .say{display:block;font-weight:700}
+.u-tip .ct{display:block}.u-tip .sd-n{display:flex;gap:4px;align-items:baseline;margin:3px 0 1px;color:var(--color-subink,var(--uma-text-muted));font-size:11px}.u-tip .sd-n b{color:var(--color-ink,var(--uma-text));font-size:13px}
+.u-tip .sd-r{display:flex;gap:6px;align-items:center;min-height:20px;white-space:nowrap}.u-tip .sd-r .nm{flex:1}.u-tip .sd-r .v{font-weight:400;font-size:11px}.u-tip .sd-r.gold{background:var(--row-gold-bg);box-shadow:inset 2px 0 0 var(--row-gold-line);padding-left:4px}

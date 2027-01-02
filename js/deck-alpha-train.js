@@ -186,6 +186,15 @@
 		}
 		function html() { return '<div class="r3' + (host.phone ? ' sp' : '') + (busy ? ' busy' : '') + '">' + controls() + body() + '</div>'; }
 
+		/* 順位の表のサポカに当てたときの小窓（js/hover-tip.js） */
+		if (window.UmaHoverTip) window.UmaHoverTip.card('[data-r3="card"],[data-r3="unex"],[data-r3="unfix"]', (el) => {
+			const id = el.dataset.v, c = card(id);
+			if (!c || !data) return null;
+			const s = [current()].concat(shown()).find((x) => x && x.ids.includes(id)), part = s && s.parts.find((x) => x.id === id);
+			const has = () => { const all = new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat()))); return (data.miss || []).filter((x) => all.has(x)); };
+			return window.UmaDeckBuilds.cardTip(c, part ? part.add : has(), part ? '＋' : '');
+		});
+
 		/** 「必ず入れる」（表のメニューと「サポカを選ぶ」）。友人は1枚なので、指定したら入れ替えて、友人を1枚にする */
 		function pinCard(id) {
 			const friend = api().isFriend(id);

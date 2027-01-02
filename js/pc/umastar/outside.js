@@ -170,11 +170,16 @@
 			clearTimeout(tyTimer); tyTimer = setTimeout(() => { if (isOpen()) run(); }, 350);
 		}
 		const exPop = (b) => { const o = opt(); fpop('除外', `<div class="u-chips">${CHIPS.map(([k, v, l]) => `<button type="button" class="u-chip" data-a="o-setex" data-k="${k}" data-v="${v}" aria-pressed="${(o.exclude[k] || []).includes(v)}">${l}</button>`).join('')}${front() ? `<button type="button" class="u-chip" data-a="o-pos" aria-pressed="${!o.positionIncluded}">中団・後方</button>` : ''}</div>`, near('ex', b, 360)); };
-		const li = (c, right, attr) => `<${attr ? 'button type="button"' : 'div'} class="u-listitem"${attr || ''}>${V.typeImg(c.typeOrder)}<span class="tx"><small>[${esc(c.title)}]</small><b>${esc(c.charaName)}</b></span><span class="lab">${right}</span></${attr ? 'button' : 'div'}>`;
+		const li = (c, right, attr) => `<${attr ? 'button type="button"' : 'div'} class="u-listitem" data-cardtip="${c.id}"${attr || ''}>${V.typeImg(c.typeOrder)}<span class="tx"><small>[${esc(c.title)}]</small><b>${esc(c.charaName)}</b></span><span class="lab">${right}</span></${attr ? 'button' : 'div'}>`;
 		function skillPop(id, b) {
 			const L = T.X.cardsWithSkill(id);
 			fpop(tag(id).n, `<p style="white-space:pre-line">${esc((T.X.desc && T.X.desc.get(id)) || '')}</p><details><summary>このスキルが得られるサポートカード ${L.length}枚</summary><div class="olist">${L.map((x) => { const c = T.card(x.cardId || x.id || (x.card && x.card.id)); return c ? li(c, c.rarity) : ''; }).join('')}</div></details>`, b ? { anchor: b, width: 360 } : null);
 		}
+		/* 順位の表と、組のカードに当てたときの小窓。数えるのは順位の表の「対象」 */
+		window.UmaHoverTip.card('[data-a="o-card"],[data-a="o-rkcard"]', (b) => {
+			const id = b.dataset.v, c = T.card(id), r = b.dataset.a === 'o-rkcard' ? (rk.ranks[rk.sel] || {}).result : ui.r, x = r && r.ok && r.cards.find((v) => v.cardId === id);
+			return c && V.cardTipOf(T, c, x ? [...new Set(x.skillIds.concat(x.goldIds))] : []);
+		});
 		function cardPop(id, from, z) {
 			const c = T.card(id), r = from || ui.r, x = r && r.ok && r.cards.find((v) => v.cardId === id), tg = new Set(x ? x.skillIds.concat(x.goldIds) : []), ch = {};
 			if (x) x.picks.forEach((k) => { ch[(k.scope === 'chara' ? 'chara:' + (k.chara || c.charaName) : 'card:' + id) + '#' + k.eventIndex] = k.choiceIndex; });
