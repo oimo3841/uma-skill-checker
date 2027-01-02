@@ -148,7 +148,10 @@
 	/** 切り替えのボタンの全部（共通の1つ・スマホ版の枠の中・Deck のスマホ版） */
 	const knobs = () => [sw && sw.shadowRoot.querySelector('button'), document.getElementById('spSwitch')]
 		.concat(shells.sp && shells.sp.root ? Array.from(shells.sp.root.querySelectorAll('[data-sp="old"]')) : []).filter(Boolean);
-	const syncKnobs = () => knobs().forEach((b) => b.setAttribute('aria-checked', String(UmaPc.switchOn())));
+	/* 入口の値が on（はじめから新しい画面＝新しいサイト）のときは、右上の1つを「旧画面」にする（入＝前の画面）。UmaPc.switchOn() は「新しい画面の側」のまま */
+	const OLD_KNOB = (document.querySelector('meta[name="uma-pc-ui"]') || {}).content === 'on';
+	UmaPc.oldKnob = OLD_KNOB;
+	const syncKnobs = () => knobs().forEach((b) => b.setAttribute('aria-checked', String(OLD_KNOB && sw && b.getRootNode() === sw.shadowRoot ? !UmaPc.switchOn() : UmaPc.switchOn())));
 	/** 縦のスクロールバーの幅（重ねて出す端末は 0）。今の画面にだけバーが出るので、切り替えはバーの分を先によけて、新旧で同じ所に置く */
 	function barWidth() {
 		const d = document.createElement('div');
@@ -192,7 +195,7 @@
 			sw.id = 'pc-switch';
 			const sh = sw.attachShadow({ mode: 'open' });
 			sh.innerHTML = '<link rel="stylesheet" href="' + ver('css/pc/tokens.css') + '"><link rel="stylesheet" href="' + ver('css/pc/parts.css') + '">' +
-				'<div class="pc pc-inline" data-tool="' + PAGE + '"><button class="u-switch" type="button" role="switch"><span>新しい画面 β</span><i></i></button></div>';
+				'<div class="pc pc-inline" data-tool="' + PAGE + '"><button class="u-switch" type="button" role="switch"><span>' + (OLD_KNOB ? '旧画面' : '新しい画面 β') + '</span><i></i></button></div>';
 			sh.querySelector('button').onclick = UmaPc.toggle;
 			// 初めて押したときも中身のある画面へ移れるように、押しそうになったら作り始めておく。中身の用意が長い UmaStar は、ページが落ち着いたら作っておく
 			const early = () => { if (E.form() === 'pc' && !UmaPc.isActive() && !UmaPc.switchLocked) loadFrame('pc').catch(() => {}); };

@@ -37,6 +37,9 @@ for (const f of SITE) fs.copyFileSync(path.join(here, 'site', f), path.join(dist
 // 新しいサイトにはサーバーがあるので、共有コードを出せるようにする
 change(path.join(dist, 'js/share-config.js'), "window.UMA_SHARE_API = '';", "window.UMA_SHARE_API = 'api/p';");
 
+// 新しいサイトの PC は、はじめから新しい画面（選んだ画面がある端末は、そのまま）。右上の切り替えは「旧画面」になる（js/pc/boot.js）
+for (const f of ['special.html', 'exam.html', 'deck-alpha.html']) change(path.join(dist, f), '<meta name="uma-pc-ui" content="opt-in" />', '<meta name="uma-pc-ui" content="on" />');
+
 // 公開のお知らせ（js/announce.js の SHEET）も、案内を出すとき（GUIDE=1）だけ出す
 if (process.env.GUIDE === '1') change(path.join(dist, 'js/announce.js'), 'on: false, // SHEET_ON', 'on: true, // SHEET_ON');
 

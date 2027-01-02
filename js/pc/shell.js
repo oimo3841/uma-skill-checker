@@ -246,7 +246,7 @@
 		} catch (e) {
 			// 新しい画面が作れなくても切り替えで戻れるように、枠は残す
 			console.error('[UmaPc] 画面を作れない: ' + name, e);
-			m.body.innerHTML = '<div class="u-empty">画面を表示できませんでした。右上の「新しい画面」を切ると、前の画面で使えます。</div>';
+			m.body.innerHTML = '<div class="u-empty">画面を表示できませんでした。' + (UmaPc.oldKnob ? '右上の「旧画面」を入れると' : '右上の「新しい画面」を切ると') + '、前の画面で使えます。</div>';
 		}
 	}
 	function refreshOne(m, reason, arg) {

@@ -64,6 +64,8 @@ async function context(browser, form, theme, br, tag) {
 	const dev = form === 'phone' ? (br === 'webkit' ? devices['iPhone 14'] : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }) : { viewport: { width: 1280, height: 900 } };
 	const c = await browser.newContext({ ...dev, colorScheme: theme, acceptDownloads: true, httpCredentials: { username: 'uma', password: PASS } });
 	c.on('page', (p) => watch(p, tag));
+	// 新しいサイトの PC は新しい画面から始まる。この検査は今の画面の部品を押すので、今の画面を選んでおく
+	if (form !== 'phone') await c.addInitScript(() => { try { if (!localStorage.getItem('uma-tools-ui')) localStorage.setItem('uma-tools-ui', 'old'); } catch (e) { /* 保存の使えないページ */ } });
 	// 置いた場所の検査では、使われ方の記録を送らせない（sendBeacon は通信の差し止めが効かないので、ページの側で置き換える。呼ばれた回数だけ覚える）
 	if (REMOTE) await c.addInitScript(() => { const real = Navigator.prototype.sendBeacon; Object.defineProperty(Navigator.prototype, 'sendBeacon', { configurable: true, value(u, d) { if (!String(u).includes('/api/u')) return real.call(this, u, d); try { localStorage.setItem('uma-test-beacons', String(+(localStorage.getItem('uma-test-beacons') || 0) + 1)); } catch (e) { /* 数えないだけ */ } return true; } }); });
 	return c;

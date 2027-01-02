@@ -144,7 +144,7 @@ const ANNOUNCE_JS_VERSION = '2027-01-02p';
 
 	/* ---------- PC の新しい画面（β）のお知らせ（両ツールで同じ文・既読も共通） ----------
 	 * **題・本文・ボタンの字は、ここだけを直す。** 仮の文のあいだは draft: true を足す（公開するときの検査が、残っていれば止める）。
-	 * 新しい画面の入口（<meta name="uma-pc-ui">）が off のときは、履歴にも自動でも出さない。
+	 * 新しい画面の入口（<meta name="uma-pc-ui">）が off のときと、on（新しいサイト。はじめから新しい画面で、切り替えの名前は「旧画面」）のときは、履歴にも自動でも出さない。
 	 * 既読の印は、両ツール共通の uma-newui-notice に id を書く（片方で読めば、もう片方では出ない）。 */
 	const NEWUI = {
 		id: '2027-01-01-pc-new-ui',
@@ -167,7 +167,7 @@ const ANNOUNCE_JS_VERSION = '2027-01-02p';
 	};
 	const NEWUI_TITLE_ID = 'ui-notice-title-newui';
 	const newuiMeta = document.querySelector('meta[name="uma-pc-ui"]');
-	const NEWUI_ON = !!newuiMeta && newuiMeta.content !== 'off';
+	const NEWUI_ON = !!newuiMeta && newuiMeta.content !== 'off' && newuiMeta.content !== 'on';
 
 	/* ---------- UmaSheet（β版）の公開のお知らせ（大きめの小窓。両ツールで同じ・既読も共通） ----------
 	 * **文は SHEET.items だけを直す。** 1項目＝1件のデータ（key・heading・lead・画1枚・リンク）。並びも items の順。
@@ -196,7 +196,8 @@ const ANNOUNCE_JS_VERSION = '2027-01-02p';
 			{
 				key: 'screen',
 				heading: 'PC の新しい画面',
-				lead: 'コース・編成・スキルを1画面で見られます。右上の「新しい画面 β」で切り替えられます。',
+				old: { lead: 'コース・編成・スキルを1画面で見られます。新サイトの PC では、はじめからこの画面が開きます。' },
+				new: { lead: 'コース・編成・スキルを1画面で見られます。右上の「旧画面」で、今までの画面に戻せます。' },
 				img: { name: 'screen', w: 780, h: 496, alt: '新しい画面の UmaStar。合計Pt、育成ウマ娘、コース図、スキルの一覧が1画面に並んでいる' },
 			},
 			{

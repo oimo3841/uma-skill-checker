@@ -28,7 +28,7 @@
 
 ## 2. 試し方
 
-切り替えは3つの HTML の `<meta name="uma-pc-ui" content="off">`（off＝全員が今の画面／opt-in＝押した人だけ新しい画面／on＝はじめから新しい画面）。
+切り替えは3つの HTML の `<meta name="uma-pc-ui" content="off">`（off＝全員が今の画面／opt-in＝押した人だけ新しい画面／on＝はじめから新しい画面）。新しいサイトは share-server/build-site.mjs が on にする。on のときは右上の切り替えの名前が「旧画面」になり、入＝前の画面（新旧の選びの持ち方は同じ）。
 off のままでも、自分のブラウザだけ入にできる。コンソールで次を打って開き直す（やめるときは removeItem）。
 
 ```js
