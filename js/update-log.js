@@ -19,6 +19,8 @@ const UPDATE_LOG_JS_VERSION = '2027-01-02p';
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/02", "tools": "UmaExam", "text": "PC の新しい画面で、読み取り中の表示を出し、★の数とコピーのボタンを見つけやすくしました。", "task": "T665"},
+		{"date": "2027/01/02", "tools": "UmaStar", "text": "PC の新しい画面で、画像と動画の取り込みを UmaExam と同じ配置にし、読み取り中も次の親を取り込めるようにしました。", "task": "T668"},
 		{"date": "2027/01/02", "tools": "Deck", "text": "「未選択」のイベントの一覧を、サポカと白スキルの効率がわかる UmaStar と同じ形にしました。", "task": "T666"},
 		{"date": "2027/01/02", "tools": "UmaStar・UmaExam", "text": "PC の新しい画面で、選んだ所の下線などの黄色を減らしました。", "task": "T656"},
 		{"date": "2027/01/02", "tools": "UmaStar・Deck", "text": "本育成のオススメサポから、選んだ脚質などに合わないサポカを外し、指定した枚数を覚えるようにしました。", "task": "T641"},
