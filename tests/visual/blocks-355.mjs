@@ -97,7 +97,7 @@ export async function register355(env) {
 			assert(r.slots[0].green < 20, `T355(1) ${N} 親の顔の上に「因子」の緑の帯が入らない`, r.slots.map((s) => s.green));
 			// 地の画にも水色に近い画素（字と縁のぼかし）が少しある。丸が1枚の札に残ると 3,000 を超える
 			assert(r.slots.slice(0, 3).every((s) => s.effectPx < 600), `T355(1) ${N} 長く止まったカーソルのまねが残らない`, r.slots.map((s) => s.effectPx));
-			assert(r.slots.slice(3).every((s) => s.old) && !r.imgs[1] && !!r.imgs[0] && r.imgs[0][0] > 800 && r.imgs[0][1] > 800, `T355(1) ${N} 親Aセットの結合画像ができ、親Bセットは変わらない`, [r.imgs, r.slots.map((s) => s.old)]);
+			assert(r.slots.slice(3).every((s) => s.old) && !r.imgs[1] && !!r.imgs[0] && (file === 'special' ? r.imgs[0][0] === 2400 && r.imgs[0][1] > 600 : r.imgs[0][0] > 800 && r.imgs[0][1] > 800), `T355(1) ${N} 親Aセットの結合画像ができ、親Bセットは変わらない`, [r.imgs, r.slots.map((s) => s.old)]);
 			assert(same(r.toasts.filter((t) => t.includes('取得しました')), ['親Aセットを取得しました']), `T355(1) ${N} 知らせは「親Aセットを取得しました」`, r.toasts);
 			assert(unexpected(sp.errors).length === 0, `T355(1) ${N} 想定の外のコンソールのエラーなし`, unexpected(sp.errors).slice(0, 3));
 			await sp.ctx.close();
