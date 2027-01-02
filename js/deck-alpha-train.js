@@ -120,7 +120,8 @@
 					list('supOwnPin').map((id) => ['ピン止め', host.K().skill(id).name, 'unpin', id]),
 					list('supOff').map((id) => ['対象外', host.K().skill(id).name, 'unoff', id]));
 			const ty = types(), tys = window.DeckAlphaFarm.typeRow(ty, 'data-r3'), kinds = window.DeckAlphaFarm.kindSelect(ty, host.phone ? 'sel' : 'u-input');
-			return (host.phone ? tys : '') + '<div class="r3-ctl">' + (host.phone ? '' : tys) + kinds +
+			const same1 = btn('pick', '', plain, '', 'サポカを選ぶ') + btn('help', '', plain + ' r3-q', ' aria-label="説明"', '?');
+			return (host.phone ? tys : '') + '<div class="r3-ctl">' + (host.phone ? '' : tys) + kinds + (host.phone ? '' : same1 + '</div><div class="r3-ctl">') +
 				'<div class="r3-g">' + STYLES.map(([k, n]) => btn('style', k, 'r3-st', ' aria-pressed="' + (style === k) + '"', n)).join('') + '</div>' + (host.phone ? '' : top()) + '</div>' + (host.phone ? top() : '') +
 				(chips.length ? '<div class="r3-chips">' + chips.map(([t, name, a, id]) => btn(a, id, plain, '', esc(t + '：' + name) + (a === 'exlist' ? ' ▸' : ' ✕'))).join('') + '</div>' : '');
 		}
@@ -131,7 +132,7 @@
 			const opts = [['5.6', '効率5.6以上'], ['5.0', '効率5.0以上'], ['4.4', '効率4.4以上'], ['4.0', '効率4.0以上'], ['3.5', '効率3.5以上'], ['all', '効率：すべて']];
 			return '<div class="r3-top"><select class="' + (host.phone ? 'sel' : 'u-input') + '" data-s="min" aria-label="数えるスキル">' + opts.map(([v, t]) => '<option value="' + v + '"' + (v === floor ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
 				(host.phone ? '<span class="r3-lead">' + lead() + '</span>' : '') +
-				btn('pick', '', plain, '', 'サポカを選ぶ') + btn('help', '', plain + ' r3-q', ' aria-label="説明"', '?') + '</div>';
+				(host.phone ? btn('pick', '', plain, '', 'サポカを選ぶ') + btn('help', '', plain + ' r3-q', ' aria-label="説明"', '?') : '') + '</div>';
 		}
 		function pager() {
 			const all = data ? data.sets.length : 0, start = page * PER_PAGE;
@@ -180,7 +181,7 @@
 			const saved = (host.saved() || []).filter(Boolean);
 			const same = saved.slice().sort().join() === s.ids.slice().sort().join();
 			return (data.unread ? '<p class="r3-note">未読の' + data.unread + '種は数えません</p>' : '') + pager() + table() + (host.phone ? '<p class="r3-note r3-soon">' + TEXT.soon + '</p>' : '') + cardMenu() +
-				'<div class="r3-acts">' + (same ? btn('clear', '', plain, '', 'リセット') : btn('use', '', main, '', 'この編成にする')) +
+				'<div class="r3-acts">' + (!host.phone ? btn('use', '', main, same ? ' disabled' : '', 'この編成にする') : same ? btn('clear', '', plain, '', 'リセット') : btn('use', '', main, '', 'この編成にする')) +
 				btn('open', '', plain, ' aria-expanded="' + open + '"', 'スキル ' + (open ? '▴' : '▾')) + (host.phone ? '' : '<span class="r3-note r3-soon">' + TEXT.soon + '</span>') + '</div>' + (open ? skills(s) : '');
 		}
 		function html() { return '<div class="r3' + (host.phone ? ' sp' : '') + (busy ? ' busy' : '') + '">' + controls() + body() + '</div>'; }

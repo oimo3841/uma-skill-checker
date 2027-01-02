@@ -75,7 +75,9 @@
 	const listOf = (settings, k) => { const v = settings[keyOf(modeOf(settings), k)]; return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; };
 	/** 友人の枚数（0 か 1）と、種類の数（何種類以上か。1 は指定なし。友人を入れないときは 5 まで） */
 	const frOf = (settings) => (settings[keyOf(modeOf(settings), 'supFr')] === 0 ? 0 : 1);
-	const minsOf = (settings) => { const v = settings[keyOf(modeOf(settings), 'supMins')] || {}, out = {}; [1, 2, 3, 4, 5].forEach((t) => { if (v[t] > 0) out[t] = Math.min(6, Math.floor(v[t])); }); return out; };
+	/* 本育成の種類ごとの枚数の初めの値：スピード2・スタミナ1・パワー1・賢さ1（友人は frOf で1）。一度でも変えた指定（空を含む）はそのまま。*/
+	const OWN_INIT_MINS = { 1: 2, 2: 1, 3: 1, 5: 1 };
+	const minsOf = (settings) => { const s = settings[keyOf(modeOf(settings), 'supMins')], v = s && typeof s === 'object' ? s : (modeOf(settings) === 'own' ? OWN_INIT_MINS : {}), out = {}; [1, 2, 3, 4, 5].forEach((t) => { if (v[t] > 0) out[t] = Math.min(6, Math.floor(v[t])); }); return out; };
 	/** 枚数の勘定。held＝入っているカードの id、mins＝種類ごとの「以上」（組全体）、fr＝友人の枚数 */
 	function slotsOf(held, mins, fr) {
 		const FR = E.OUTSIDE_FRIEND_TYPE, count = {};
@@ -106,8 +108,8 @@
 	const countOf = (settings) => (modeOf(settings) === 'fac' ? 6 - heldOf(settings).length : 6);
 	/** 因子周回の設定の条件を、solve に渡す形にする。own は本育成で得るので数えないスキル */
 	function request({ K, M, settings, parents, table, own }) {
-		const t = targets({ K, M, floor: settings.supMin, parents, table, own }), off = new Set(listOf(settings, 'supOff'));
-		const req = { miss: t.miss.filter((id) => !off.has(id)), all: t.all, count: countOf(settings), excluded: listOf(settings, 'supEx'), ...typesOf(settings),
+		const t = targets({ K, M, floor: settings.supMin, parents, table, own }), off = new Set(listOf(settings, 'supOff')), style = facStyleOf(settings), ok = style ? styled(K, style) : () => true;
+		const req = { miss: t.miss.filter((id) => !off.has(id) && ok(id)), all: t.all, count: countOf(settings), excluded: listOf(settings, 'supEx'), ...typesOf(settings),
 			fixed: heldOf(settings), pins: listOf(settings, 'supPin') };
 		return { req, unread: t.unread };
 	}
@@ -117,15 +119,23 @@
 	/* 脚質のタグが無いスキルと、選んだ脚質のタグがあるスキルを数える。逃げは、中団・後方の位置が要るスキル（UmaStar と同じ一覧）も数えない */
 	const STYLES = ['nige', 'senko', 'sashi', 'oikomi'];
 	const styleOf = (settings) => (STYLES.includes(settings.supStyle) ? settings.supStyle : '');
-	const styled = (K, style) => (id) => { if (!style) return true; const s = K.skill(id).style || []; return (!s.length || s.includes(style)) && !(style === 'nige' && data.behind.has(id)); };
+	const styled = (K, style) => (id) => { if (!style) return true; const s = (K.skill(id) || {}).style || []; return (!s.length || s.includes(style)) && !(style === 'nige' && data.behind.has(id)); };
+	/** 因子周回の脚質（本育成とは別に持つ。初めは何も選んでいない） */
+	const facStyleOf = (settings) => (STYLES.includes(settings.supFacStyle) ? settings.supFacStyle : '');
+	/** 選んだ脚質で使えるスキルが、得られるスキルの半分より少ないサポカ（本育成の候補に入れない。最新シナリオの友人は残す） */
+	const weakCards = (ok) => data.list.filter((c) => {
+		const all = [...new Set(c.hint.concat(...c.events.map((ev) => [].concat(...ev.alts))))];
+		return c.id !== latestFriend() && all.filter(ok).length * 2 < all.length;
+	}).map((c) => c.id);
 	/**
 	 * 本育成の設定の条件を、front に渡す形にする。own は育成ウマ娘だけで得るので数えないスキル、
 	 * chara は育成ウマ娘の名前（同じキャラのサポカは出さない）。データを読んだあと（load）に呼ぶ。
 	 */
 	function trainRequest({ K, M, settings, parents, table, own, chara }) {
-		const t = targets({ K, M, floor: settings.supMin, parents, table, own }), off = new Set(listOf(settings, 'supOff')), ok = styled(K, styleOf(settings));
+		const style = styleOf(settings), t = targets({ K, M, floor: settings.supMin, parents, table, own }), off = new Set(listOf(settings, 'supOff')), ok = styled(K, style);
 		const req = { miss: t.miss.filter((id) => !off.has(id) && ok(id)), all: t.all, excluded: listOf(settings, 'supEx'), ...typesOf(settings),
 			fixed: heldOf(settings), pins: listOf(settings, 'supPin'), eff: K.EFF, chara: chara || '' };
+		if (style) req.weak = weakCards(ok);
 		return { req, unread: t.unread };
 	}
 
@@ -152,7 +162,7 @@
 	 * 返り値: { sets: [{ ids（6枚まで。指定したカードが先）, n（埋まる種数）, avg（埋まるスキルの効率の平均）, parts: [{ id, add }] }] }
 	 * stale() が true になったら null。
 	 */
-	async function front({ miss, excluded, fixed, pins, eff, chara, kinds = 1, fr: friends = 1, mins = {}, over = false }, stale) {
+	async function front({ miss, excluded, weak, fixed, pins, eff, chara, kinds = 1, fr: friends = 1, mins = {}, over = false }, stale) {
 		if (over) return { sets: [] };
 		const { list, byId, points } = await load();
 		const W = Math.max(1, Math.ceil(miss.length / 32)), idx = new Map(miss.map((id, i) => [id, i]));
@@ -161,7 +171,7 @@
 		const charas = new Set(chara ? [chara] : []), held = [];
 		(fixed || []).forEach((id) => { const c = byId.get(id); if (c && held.length < 6 && !charas.has(c.chara)) { charas.add(c.chara); held.push(c); } });
 		const heldSkills = held.map((c) => skillsOf(c, { picks: [] }, missSet)), got = mk(heldSkills.flat());
-		const ex = new Set(excluded), options = new Map();
+		const ex = new Set((excluded || []).concat(weak || [])), options = new Map();
 		const cards = list.filter((c) => !ex.has(c.id) && !charas.has(c.chara) && c.id in pt).map((c) => {
 			let o = [{ m: mk(c.hint), card: c.id, ssr: c.rarity === 'SSR' ? 1 : 0, picks: [], type: c.typeOrder }];
 			['card', 'chara'].forEach((scope) => { o = E.outsideFoldEvents(o, c.events.filter((ev) => ev.scope === scope), mk, () => true, scope); });
@@ -437,10 +447,11 @@
 		const ty = S.typesOf(now0), tys = typeRow(ty, 'data-fc'), kinds = kindSelect(ty, o.phone ? 'sel' : 'u-input');
 		const order = sel('by', '並び順', BY_OPTS, by);
 		const floor = sel('min', '数えるスキル', FLOOR_OPTS, S.floorKey(get('supMin')));
-		const tail = b('find', '', plain, '', 'ピン止め') + b('pick', '', plain, '', 'サポカを選ぶ') + b('help', '', plain + ' r3-q', ' aria-label="説明"', '?');
+		const same1 = b('pick', '', plain, '', 'サポカを選ぶ') + b('help', '', plain + ' r3-q', ' aria-label="説明"', '?'), tail = o.phone ? b('find', '', plain, '', 'ピン止め') + same1 : b('find', '', plain, '', 'ピン止め');
 		const busy = o.busy ? '計算中…' : '';
-		const ctl = o.phone ? tys + '<div class="r3-ctl">' + kinds + order + '</div><div class="r3-top">' + floor + '<span class="r3-lead">' + busy + '</span>' + tail + '</div>'
-			: '<div class="r3-ctl">' + tys + kinds + order + '<div class="r3-top">' + floor + tail + '</div></div>';
+		const styles = '<div class="r3-g">' + [['nige', '逃げ'], ['senko', '先行'], ['sashi', '差し'], ['oikomi', '追込']].map(([k, t]) => b('style', k, 'r3-st', ' aria-pressed="' + (get('supFacStyle') === k) + '"', t)).join('') + '</div>';
+		const ctl = o.phone ? tys + '<div class="r3-ctl">' + kinds + order + '</div><div class="r3-ctl">' + styles + '</div><div class="r3-top">' + floor + '<span class="r3-lead">' + busy + '</span>' + tail + '</div>'
+			: '<div class="r3-ctl">' + tys + kinds + same1 + '</div><div class="r3-ctl">' + styles + order + floor + tail + '</div>';
 		const ex = arr(get('supEx')).filter(card);
 		const chips = (ex.length > 3 ? [['除外', ex.length + '枚', 'exlist', '']] : ex.map((id) => ['除外', card(id).chara, 'unex', id]))
 			.concat(held.filter((id) => id !== S.latestFriend() && card(id)).map((id) => ['必ず入れる', card(id).chara, 'unfix', id]), arr(get('supPin')).map((id) => ['ピン止め', o.skill(id).name, 'unpin', id]), arr(get('supOff')).map((id) => ['対象外', o.skill(id).name, 'unoff', id]));
@@ -483,7 +494,7 @@
 		const rest = now.r.rest.length || now.r.never.length ? '<div class="r3-sks fc-rest">' + (now.r.rest.length ? '<div><b>残り' + now.r.rest.length + '種</b><p>' + names(now.r.rest) + '</p></div>' : '') + (now.r.never.length ? '<div><b>サポカ外' + now.r.never.length + '種</b><p>' + o.byEff(now.r.never).map((id) => esc(o.skill(id).name)).join('、') + '</p></div>' : '') + '</div>' : '';
 		return '<div class="r3 fc-wrap' + (o.phone ? ' sp' : '') + '">' + ctl + chipRow + (data.unread ? '<p class="r3-note">未読の' + data.unread + '種は数えません</p>' : '') + pager +
 			'<table class="r3-t fc-t"><colgroup><col class="r3-l">' + '<col>'.repeat(k) + '</colgroup><tbody>' + metric + diff + both + slots + '</tbody></table>' + menu +
-			'<div class="r3-acts">' + (same ? b('clear', '', plain, '', 'リセット') : b('use', '', main, '', 'この編成にする')) + b('open', '', plain, ' aria-expanded="' + v.open + '"', 'スキル ' + (v.open ? '▴' : '▾')) + '</div>' + skills + rest + '</div>';
+			'<div class="r3-acts">' + (!o.phone ? b('use', '', main, same ? ' disabled' : '', 'この編成にする') : same ? b('clear', '', plain, '', 'リセット') : b('use', '', main, '', 'この編成にする')) + b('open', '', plain, ' aria-expanded="' + v.open + '"', 'スキル ' + (v.open ? '▴' : '▾')) + '</div>' + skills + rest + '</div>';
 	}
 	/** 表の中で完結する操作。扱ったら true */
 	function act(p, v, a, val) {

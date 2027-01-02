@@ -53,7 +53,7 @@
 		function keyNow() {
 			const c = T.c, x = C().ownX(c);
 			return JSON.stringify([api().floorKey(c.settings.supMin), x && [...x], Object.keys(C().curSet(c).skills),
-				C().selected(c).map((p) => p.id), c.M.gpOn, count(), list('supEx'), types(), raw('supFriendFree'), list('supFix'), list('supPin'), list('supOff')]);
+				C().selected(c).map((p) => p.id), c.M.gpOn, count(), list('supEx'), types(), raw('supFriendFree'), raw('supFacStyle'), list('supFix'), list('supPin'), list('supOff')]);
 		}
 		const sameAs = (on, now) => !!on && on.cards.slice().sort().join() + '/' + on.skills.slice().sort().join() === now.cards.slice().sort().join() + '/' + now.skills.slice().sort().join();
 		const picked = (r) => (r ? r.fixed.concat(r.cards) : []);
@@ -78,7 +78,7 @@
 		const F_ = () => F();
 		function html() {
 			const c = T.c, by = byNow(), now = data.pool ? F().current(data.pool, by, fv) : null, on = C().supOn(c);
-			return '<div class="d-sup own">' + seg() + F().html({ phone: false, busy, data, by, view: fv, get: raw, saved: on ? on.cards : [], esc, card: api().card, skill: (id) => T.K.skill(id),
+			return '<div class="d-sup own">' + F().html({ phone: false, busy, data, by, view: fv, get: raw, saved: on ? on.cards : [], esc, card: api().card, skill: (id) => T.K.skill(id),
 				byEff: (ids) => sorted(ids).map((x) => x.id) }) + '</div>';
 		}
 		let busy = false; // 因子周回を計算し直している間
@@ -97,6 +97,7 @@
 		}
 		/* ---------- 本育成（中身は js/deck-alpha-train.js） ---------- */
 		const seg = () => '<div class="u-seg s" role="group" aria-label="育成の種類">' + [['own', '本育成'], ['fac', '因子周回']].map(([v, t]) => '<button type="button" data-s="mode" data-v="' + v + '" aria-pressed="' + (mode() === v) + '">' + t + '</button>').join('') + '</div>';
+		const head = () => { const h = box.previousSibling, to = h.contains(T.shell.root.activeElement) ? T.shell.root.activeElement.dataset.v : null; h.innerHTML = '<h2>オススメサポ</h2>' + seg() + '<button type="button" class="x" data-s="close" aria-label="閉じる">' + UmaPc.icon('close') + '</button>'; if (to) h.querySelector('[data-v="' + to + '"]').focus({ preventScroll: true }); };
 		let train = null;
 		const trainView = () => train || (train = window.DeckAlphaTrain.create({
 			phone: false, K: () => T.K, settings: () => T.c.settings, save: () => T.saveSettings(),
@@ -116,15 +117,11 @@
 			if (!box || T.view !== 'sup' || mode() !== 'own') return;
 			const top = box.scrollTop, f = box.contains(document.activeElement) ? document.activeElement.dataset : null;
 			const again = f && f.r3 ? '[data-r3="' + f.r3 + '"][data-v="' + f.v + '"]' : f && (f.s === 'min' || f.s === 'kinds') ? '[data-s="' + f.s + '"]' : '';
-			box.innerHTML = '<div class="d-sup own">' + seg() + trainView().html() + '</div>'; trainView().fit(box); box.scrollTop = top;
+			box.innerHTML = '<div class="d-sup own">' + trainView().html() + '</div>'; trainView().fit(box); box.scrollTop = top;
 			const el = again && box.querySelector(again); if (el) el.focus({ preventScroll: true });
 		}
 		/** 本育成の6枚は、手で入れた編成を置き換えるので、知らせから戻せるようにする */
-		function applyOwn(ids, msg) {
-			const prev = exam(), host = T.buildsHost();
-			host.setExam(B().withCards(prev, ids)); T.view = 'table'; T.render();
-			if (prev && prev.cards.some(Boolean)) T.toast(msg, null, { action: '元に戻す', onAction: () => T.buildsHost().setExam(prev) });
-		}
+		function applyOwn(ids, msg) { T.view = 'table'; T.withUndo(msg, () => T.buildsHost().setExam(B().withCards(exam(), ids))); }
 		/** 2位以下を1つずつ出す。条件や選び方が変わったら止める */
 		async function fill(side) {
 			const mine = run, by = byEff() ? 'eff' : 'kind';
@@ -171,7 +168,7 @@
 		}
 
 		/* ---------- 小窓 ---------- */
-		const sub = (title, htmlFn, bind, at) => T.Win.open({ title: title, html: htmlFn, bind: bind, at: at || { center: true } });
+		const sub = (title, htmlFn, bind, at) => T.Win.open({ title: title, html: htmlFn, bind: bind, at: at });
 		/** 押したボタンのそばに出す指定（js/pc/README.md） */
 		const near = (b) => ({ anchor: b, width: 360 });
 		function help() {
@@ -200,12 +197,19 @@
 				b.querySelector('[data-w2="skoff"]').onclick = () => { if (!off && pinned) toggle('supPin', id); toggle('supOff', id); T.Win.close(); fv.keep = true; compute(false); };
 			}, near(from));
 		}
+		/** 順位表のサポカの中身。数える行は、その組でこのカードが埋める分（組の内訳と同じ）。ほかは理由ごと */
 		function cardWin(cid) {
-			const c = api().list().find((x) => x.id === cid);
-			const want = new Set(data ? data.all : []), miss = new Set(data ? data.miss : []);
-			const names = (ids) => sorted(ids).map((s) => (miss.has(s.id) ? '<b data-sk="' + esc(s.id) + '">' + esc(s.name) + '</b>' : '<span class="' + (want.has(s.id) ? '' : 'sub') + '" data-sk="' + esc(s.id) + '">' + esc(s.name) + '</span>')).join('、') || 'なし';
-			const ev = [...new Set(c.events.flatMap((e) => e.alts.flat()))];
-			sub(cardName(c), () => '<dl><dt>練習のヒント</dt><dd>' + names(c.hint) + '</dd><dt>イベント</dt><dd>' + names(ev) + '</dd></dl><p class="sub">太字は未所持スキル。イベントは、選択肢で変わるものも全部出しています。</p>');
+			const c = api().list().find((x) => x.id === cid), pool = data && data.pool;
+			const front = pool ? F().shown(pool, byNow(), fv) : [], set = [front[fv.sel]].concat(front).find((s) => s && s.ids.includes(cid));
+			const mine = set && set.r.fixed.concat(set.r.cards).find((x) => x.id === cid);
+			if (!c || !mine) return;
+			const add = new Set(mine.add), want = new Set(data.all), miss = new Set(data.miss), have = new Set(C().covered(T.c, C().covRows(T.c)).map((s) => s.id));
+			const other = (id) => { const o = set.r.fixed.concat(set.r.cards).find((x) => x.id !== cid && x.add.includes(id)); return o ? o.chara + 'と重なる' : '対象外'; };
+			const why = (id) => (!want.has(id) ? '対象外' : have.has(id) ? '親が持つ' : !miss.has(id) ? '本育成で取る' : other(id));
+			const row = (s) => ({ name: s.name, v: C().effOf(T.c, s.id), why: why(s.id) });
+			const all = [...new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())))];
+			const html = B().detailHtml(sorted(mine.add).map(row), sorted(all.filter((id) => !add.has(id))).map(row), '＋');
+			sub(cardName(c), () => '<div class="d-detail">' + html + '</div>');
 		}
 		/** 打つたびに一覧だけを描き直す小窓 */
 		function search(title, label, rows, bind, sortable) {
@@ -246,6 +250,7 @@
 				else if (a === 'unex') { toggle('supEx', id); again(); }
 				else if (a === 'unpin') { toggle('supPin', id); again(); }
 				else if (a === 'unoff') { toggle('supOff', id); again(); }
+				else if (a === 'style') { set('supFacStyle', raw('supFacStyle') === id ? '' : id); compute(false); }
 				else if (a === 'ty') { F().cycle(raw, set, +id); typed(); }
 				else if (a === 'pick') pick();
 				else if (a === 'find') find();
@@ -253,7 +258,7 @@
 				else if (a === 'help') help();
 				else if (a === 'sk') skill(id, fc);
 				else if (a === 'detail') cardWin(id);
-				else if (a === 'use') { const x = now(); set('sup', nowSet(x.r)); T.view = 'table'; T.render(); }
+				else if (a === 'use') { const x = now(); T.view = 'table'; T.withUndo('因子周回の編成を入れ替えました', () => { set('sup', nowSet(x.r)); T.render(); }); }
 				else if (a === 'clear') { set('sup', null); T.view = 'table'; T.render(); }
 				return;
 			}
@@ -265,7 +270,8 @@
 			const v = b.dataset.v, s = b.dataset.s, side = data && data[byEff() ? 'eff' : 'kind'];
 			const apply = (x) => { set('sup', x); T.view = 'table'; T.render(); };
 			if (s === 'by') { set('supBy', v); Object.assign(fv, { page: 0, sel: 0, menu: null }); paint(); }
-			else if (s === 'mode') { T.c.settings.supMode = v; T.saveSettings(); data = null; compute(false); }
+			else if (s === 'close') { T.view = 'table'; T.render(); }
+			else if (s === 'mode') { if (mode() !== v) { T.c.settings.supMode = v; T.saveSettings(); data = null; box.innerHTML = ''; head(); compute(false); } }
 			else if (s === 'ty') { const next = types(); next[v] = (next[v] || 0) + Number(b.dataset.d); if (next[v] <= 0) delete next[v]; set('supTy', next); compute(false); }
 			else if (s === 'ex') { toggle('supEx', v); compute(false); }
 			else if (s === 'unfix') { toggle('supFix', v); compute(false); }
@@ -292,7 +298,9 @@
 			/** 因子周回の段の「オススメサポ」から開いたときは、因子周回を出す */
 			open(m) { if (T.c.settings.supMode !== m) { T.c.settings.supMode = m; data = null; T.saveSettings(); } },
 			draw(at) {
-				box = at; box.onscroll = null; box.onclick = onClick; box.onchange = onChange;
+				if (!at.firstChild) at.innerHTML = '<div class="d-rech"></div><div class="d-recb"></div>';
+				box = at.lastChild; box.onscroll = null; at.onclick = onClick; at.onchange = onChange;
+				head();
 				compute(false);
 			}
 		};

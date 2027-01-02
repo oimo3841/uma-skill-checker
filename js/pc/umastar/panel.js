@@ -4,6 +4,12 @@
 	const UmaPc = window.UmaPc, V = UmaPc.umastar, esc = V.esc, sgn = V.sgn, I = (n) => UmaPc.icon(n);
 
 	V.makePanel = function (T) {
+		/** 因子周回のサポカ1枚: 数える行（枠の数・中身の見出しと同じ）と、数えないスキル（理由ごと） */
+		T.facOf = (id) => {
+			const set = T.cardSkills(id), rows = T.D.fr.filter((r) => set.has(r.raw)), got = new Set(rows.map((r) => r.raw));
+			const why = (r) => (r.own ? '本育成で取る' : r.unfit ? '条件に合わない' : '');
+			return { cnt: rows.filter((r) => !why(r)), un: rows.filter(why).map((r) => ({ id: r.raw, why: why(r) })).concat([...set].filter((x) => !got.has(x)).map((x) => ({ id: x, why: '計画にない' }))) };
+		};
 		const N = {}, tag = (id) => T.M.tagOf(id);
 		/** 金・進化の地（盤の行と同じ見え方）。shown … 名前を出すスキル、ev … 進化先 */
 		T.rk = (id, ev) => { const r = ev ? 'evolved' : (T.M.ptRow(id) || {}).rarity; return r === 'evolved' ? ' k-evo' : r === 'gold' ? ' k-gold' : ''; };
@@ -15,7 +21,7 @@
 		const cardOf = (p) => (p.t === 'card' ? T.card(T.S.cards[p.i]) : p.t === 'fcard' ? T.card(T.S.fcards[p.i]) : null);
 		const kindOf = (p) => (p.t === 'uma' || p.t === 'evo' ? typeOf(0) : p.t === 'mem' ? typeOf('scenario') : cardOf(p) ? ' tk k' + T.M.typ(cardOf(p)) : '');
 		const markOf = (p) => { const c = cardOf(p); return p.t === 'mem' ? V.badge(T, 'scenario') : c ? (p.t === 'card' ? V.badge(T, p.i + 1) : '') + V.typeImg(c.typeOrder) : ''; };
-		const frame = (o, z, p) => `<div class="u-panel u-paper z-${z}${kindOf(p)}${p.t === 'par' || p.t === 'pdet' ? ' low' : ''}${o.wide ? ' wide' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${V.zoneChip(z)}<h2>${o.mark || markOf(p)} <span>${esc(o.title)}</span></h2>${T.U.side ? `<button type="button" class="u-btn s q sidebtn" data-a="side" title="欄を${T.U.side === 'left' ? '右' : '左'}に出す">${I('side-' + (T.U.side === 'left' ? 'right' : 'left'))}${T.U.side === 'left' ? '右へ' : '左へ'}</button>` : ''}<button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
+		const frame = (o, z, p) => `<div class="u-panel u-paper z-${z}${kindOf(p)}${p.t === 'par' || p.t === 'pdet' ? ' low' : ''}${o.wide ? ' wide' : ''}" role="region" aria-label="${V.zoneName[z]} ${esc(o.title)}"><div class="u-panelhead">${o.two ? '' : V.zoneChip(z)}<h2>${o.mark || markOf(p)} <span>${esc(o.title)}</span></h2>${o.two ? V.seg('rsw', [['rec', '本育成'], ['out', '因子周回']], p.t, '育成の種類').replace('data-v="rec"', T.S.noPlan ? 'data-v="rec" disabled title="「本育成なし」を選んでいます"' : 'data-v="rec"') : ''}${T.U.side ? `<button type="button" class="u-btn s q sidebtn" data-a="side" title="欄を${T.U.side === 'left' ? '右' : '左'}に出す">${I('side-' + (T.U.side === 'left' ? 'right' : 'left'))}${T.U.side === 'left' ? '右へ' : '左へ'}</button>` : ''}<button type="button" class="x" data-a="close" aria-label="閉じる">${I('close')}</button></div><div class="u-panelbody">${o.body}</div>${o.foot ? `<div class="u-panelfoot">${o.foot}</div>` : ''}</div>`;
 		const lv = (s) => esc(s.name || T.nameOf(s.skillId)) + (s.hintLevel != null ? ' Lv' + s.hintLevel : '');
 		const skills = (L) => (L || []).map(lv).join('・') || '（スキルなし）';
 		const evName = (e) => esc(e.eventName || e.name || (e.kind === 'event' ? '連続イベント ' + (e.step || '') : e.kind === 'commonEvent' ? '共通イベント' : 'イベント')) + (e.when ? `<small>（${esc(e.when)}）</small>` : '');
@@ -111,7 +117,21 @@
 			T.openEvents().filter((x) => x.m === k).forEach((x) => (x.ac ? x.e.options : x.e.choices).forEach((c) => c.skills.forEach((s) => { if (!seen.has(s.skillId) && T.D.fits(s.skillId)) { seen.add(s.skillId); L.push([s.skillId, x]); } })));
 			return L.map(([id, x]) => { const p = T.M.ptRow(id); return `<button type="button" class="u-listitem pk-may${T.rk(id)}" style="min-height:var(--list-skills-h);padding:var(--list-skills-pad) var(--list-skills-pad-x)" data-a="pick">${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(tag(id).n)}</b><small>${evName(x.e)}</small></span><span class="lab">未選択</span><span class="d" style="min-width:var(--list-skills-num-w)">${p && p.pt ? '(' + p.pt + ')' : ''}</span></button>`; }).join('');
 		}
-		const skList = (k) => `<div class="u-subtitle">得られるスキル</div>` + (T.D.rows.filter((r) => r.m[k] !== undefined).map((r) => { const ev = T.D.evo.get(r.id); return `<button type="button" class="u-listitem${T.rk(r.shown, ev)}${r.off ? ' no' : ''}" style="min-height:var(--list-skills-h);padding:var(--list-skills-pad) var(--list-skills-pad-x)" data-a="sk" data-v="${r.id}" data-src="r">${V.eg(r.ef)}<span class="tx"><b style="font-weight:600" data-sk="${ev || r.shown}">${esc(ev ? tag(ev).n : r.n)}</b></span><span class="lab">${T.M.whereOf(r)}</span><span class="d" style="min-width:var(--list-skills-num-w)">${r.uniq ? '—' : r.off ? '' : r.pt}</span></button>`; }).join('') + maybeRows(k) || '<p class="lab">なし</p>');
+		const skRowOf = (r) => { const ev = T.D.evo.get(r.id); return `<button type="button" class="u-listitem${T.rk(r.shown, ev)}${r.off ? ' no' : ''}" style="min-height:var(--list-skills-h);padding:var(--list-skills-pad) var(--list-skills-pad-x)" data-a="sk" data-v="${r.id}" data-src="r">${V.eg(r.ef)}<span class="tx"><b style="font-weight:600" data-sk="${ev || r.shown}">${esc(ev ? tag(ev).n : r.n)}</b></span><span class="lab">${T.M.whereOf(r)}</span><span class="d" style="min-width:var(--list-skills-num-w)">${r.uniq ? '—' : r.off ? '' : r.pt}</span></button>`; };
+		/** 見出し（数える N種）と、数えないスキルの理由ごとのまとまり */
+		const nHead = (n, pt, pre) => `<div class="sd-n"><span>数える</span><b>${n ? pre || '' : ''}${n}</b>種<i></i><span>${V.fmt(pt)} Pt</span></div>`;
+		const unBox = (list) => {
+			if (!list.length) return '';
+			const g = new Map();
+			list.forEach((x) => { if (!g.has(x.why)) g.set(x.why, []); g.get(x.why).push(x.id); });
+			return `<div class="sd-n un"><span>数えない</span><b>${list.length}</b>種</div>` + [...g].map(([why, ids]) => `<div class="sd-u"><b>${why}</b><p>${ids.map((id) => `<span class="${T.rk(id) === ' k-gold' ? 'gold' : ''}" data-sk="${id}">${esc(tag(id).n)}</span>`).join('')}</p></div>`).join('');
+		};
+		/** 本育成の枠。数える行は、枠の「N種」と同じ（取得する行） */
+		const skList = (k) => {
+			const all = T.D.rows.filter((r) => r.m[k] !== undefined), cnt = all.filter((r) => r.m[k] === 1 && !r.off);
+			return nHead(cnt.length, cnt.reduce((a, r) => a + r.pt, 0)) + cnt.map(skRowOf).join('') +
+				unBox(all.filter((r) => !cnt.includes(r)).map((r) => ({ id: r.id, why: r.off ? '取得しない' : !T.D.fits(r.id) ? '条件に合わない' : 'Lvが低い' })));
+		};
 
 		/* ---- 進化 ---- */
 		/** 選べない進化先の説明文。合わない条件の語だけを赤くする */
@@ -179,8 +199,8 @@
 			add: addPanel,
 			paste: (p) => ({ title: 'リストを貼り付けて追加', body: `<textarea class="u-input" id="us-ptx" style="height:var(--input-paste-h);padding:var(--input-paste-pad)" placeholder="スキル名を1行に1つ">${esc(p.text || '')}</textarea>${p.rows ? pasteRows(p) : ''}`, foot: p.rows ? `<span class="lab">${p.pick.size}種</span><span class="sp"></span><button type="button" class="u-btn" data-a="pastechk">読み直す</button><button type="button" class="u-btn p" data-a="pasteok"${p.pick.size ? '' : ' disabled'}>追加</button>` : '<button type="button" class="u-btn p" data-a="pastechk">確かめる</button>' }),
 			shot: () => T.Shots.panel(),
-			sty: (p) => styPanel(p), out: (p) => ({ title: 'オススメサポ', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: V.showRank }),
-			rec: () => { requestAnimationFrame(T.Rec.fit); return { title: 'オススメサポ', body: T.Rec.body(), foot: T.Rec.foot(), wide: true }; },
+			sty: (p) => styPanel(p), out: (p) => ({ title: 'オススメサポ', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: V.showRank, two: true }),
+			rec: () => { requestAnimationFrame(T.Rec.fit); return { title: 'オススメサポ', body: T.Rec.body(), foot: T.Rec.foot(), wide: true, two: true }; },
 			rk: (p) => ({ title: 'オススメの組', body: p.html || '<p class="lab">計算中…</p>', foot: p.foot, wide: true }),
 			ncl: (p) => {
 				const D = T.D, L = p.v === 'bad' ? D.bad : D.rows.filter((r) => r.off).map((r) => r.id);
@@ -218,7 +238,8 @@
 			ro.cardIds = S.fcards.slice();
 			const res = T.X.rosterSkillResultOf(ro), k = i + 1, lv = new Map();
 			res.sources.filter((s) => s.memberKey === k).forEach((s) => { const x = lv.get(s.skillId) || new Set(); x.add(s.kind === 'hint' ? 'ヒント' : 'Lv' + (s.hintLevel == null ? '?' : s.hintLevel)); lv.set(s.skillId, x); });
-			return events(k, res) + '<div class="u-subtitle">得られるスキル</div>' + [...T.cardSkills(S.fcards[i])].map((id) => { const L = [...(lv.get(id) || [])]; return `<div class="u-listitem${T.rk(id)}" style="min-height:var(--list-detail-h);padding:var(--list-detail-pad)">${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(tag(id).n)}</b></span><span class="lab">${S.plan.includes(id) ? '計画にある' : ''}</span><span class="d">${L.join('・')}</span></div>`; }).join('');
+			const f = T.facOf(S.fcards[i]), row = (r) => { const id = r.raw, L = [...(lv.get(id) || [])]; return `<div class="u-listitem${T.rk(id)}" style="min-height:var(--list-detail-h);padding:var(--list-detail-pad)">${V.eg(tag(id).ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(tag(id).n)}</b></span><span class="lab">${S.plan.includes(id) ? '計画にある' : ''}</span><span class="d">${L.join('・')}</span></div>`; };
+			return events(k, res) + nHead(f.cnt.length, f.cnt.reduce((a, r) => a + r.pt, 0), '＋') + f.cnt.map(row).join('') + unBox(f.un);
 		}
 		const suggest = (id, on, dis, right, a) => { const t = tag(id); return `<button type="button" class="u-listitem ${dis ? 'no' : ''}${T.rk(id)}" style="min-height:var(--list-suggest-h);padding:var(--list-suggest-pad)" role="checkbox" aria-checked="${!!on}"${dis ? ' disabled' : ''} data-a="${a}" data-v="${esc(id)}"><span class="u-check" aria-checked="${!!on}"><i>${I('check')}</i></span>${V.eg(t.ef)}<span class="tx"><b style="font-weight:600" data-sk="${id}">${esc(t.n)}</b></span><span class="lab">${right}</span><span class="d" style="min-width:var(--list-num-w)">${dis ? '' : T.PT.get(id) || ''}</span></button>`; };
 		function styPanel(p) {

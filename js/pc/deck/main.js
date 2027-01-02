@@ -124,7 +124,7 @@
 			'<button type="button" class="u-btn d-setbtn" data-a="sets" title="' + esc(K.setName(s)) + '" aria-label="' + esc((ex ? 'セット：' : 'レース/周回セット：') + K.setName(s)) + '"><span>' + esc(name) + '</span> ▾</button>' +
 			seg('mode', [['star', 'UmaStar'], ['exam', 'UmaExam']], c.mode, '表') +
 			select('cs', Object.entries(C().CS_LABEL).map(([v, t]) => [v, '親：' + t]), c.S.cs, '親の並び') +
-			select('rs', C().RS_OF[c.mode].map((v) => [v, 'スキル：' + C().RS_LABEL[v]]), c.S.rs, 'スキルの並び') +
+			select('rs', C().RS_OF[c.mode].filter((v) => v !== 'sup' || C().supOn(c) || c.S.rs === 'sup').map((v) => [v, 'スキル：' + C().RS_LABEL[v]]), c.S.rs, 'スキルの並び') +
 			seg('lv', [[0, '全体'], [1, '縮小'], [2, '拡大']], T.lv, '表の大きさ') +
 			seg('nb', [[1, '1列', T.lv === 0], [2, '2列', T.lv === 0]], T.lv === 0 ? 1 : T.nb, '表の列数') +
 			seg('only', [[1, '★1以上'], [2, '★2以上']], c.settings.only, '表示する★') +
@@ -156,11 +156,10 @@
 		const openDd = T.body.querySelector('#d-flt details[open]');
 		// 描き直しても、キーボードの位置が同じ部品に残るようにする
 		const act = T.body.getRootNode().activeElement, keep = act && $('#d-flt').contains(act) && keyOf(act);
-		const view = seg('view', [['table', '表'], ['sup', 'オススメサポ', !ex]], T.view, '表示');
 		const key = (cls, t) => '<span class="k"><i class="' + cls + '"></i>' + t + '</span>';
 		const notes = key('lu', '★不明') + key('lun', '未読') + (ex ? '' : '<span class="k lo">前回までの一覧</span>') + (S.rs === 'cat' ? key('cb-scenario', 'シナリオスキル') + key('cb-outside', 'サポカ外') + key('cb-factor', 'シナリオ因子') + key('cb-other', 'その他') : '');
 		const legend = '<span class="d-leg"><button type="button" class="d-legq u-btn s" aria-label="色の凡例">？</button><span class="d-legin">' + ['0', '1', '2', '3-4', '5-6', '7-8', '9'].map((t, i) => '<span><i class="c' + i + '"></i>' + t + '</span>').join('') + (C().supOn(c) ? '<span><i class="csup"></i>サポカ</span>' : '') + notes + '</span></span>';
-		$('#d-flt').innerHTML = view + '<span class="lab">親</span>' +
+		$('#d-flt').innerHTML = '<span class="lab">親</span>' +
 			(ex ? '' : dd('脚質', 'pstyle', K.STYLE, S.pf.style)) +
 			'<button type="button" class="u-switch frsw" role="switch" aria-checked="' + !C().selfOnly(S.pf) + '" data-a="fr" title="フレンドの親も並べる">フレンド<i></i></button>' +
 			'<span class="lab">スキル</span>' +
@@ -186,12 +185,50 @@
 		setFac(ids) { const x = T.c.ownX; T.c.settings.sup = B().supOf(ids, examRows().filter((id) => !(x && x.has(id))), covIds()); T.saveSettings(); T.render(); },
 		rows: examRows,
 		have: covIds,
-		popup: { open: (title, html, bind) => T.Win.nav({ title, html, bind }), close: () => T.Win.back(), redraw: () => T.Win.redraw() },
-		rec() { T.Support.open('fac'); T.view = 'sup'; T.render(); },
+		popup: { open: (title, html, bind, at) => T.Win.open({ title, html, bind, at }), close: () => T.Win.close(), redraw: () => T.Win.redraw() },
+		/** サポカの中身は右の欄に開く。同じカードをもう一度押すと閉じる */
+		side: {
+			open(title, html, bind, at, key) { if (T.side && T.side.key === key) { this.close(); return; } T.Win.close(); T.side = { key, title, html, bind }; drawSide(); },
+			close() { T.side = null; drawSide(); },
+			redraw: () => drawSide()
+		},
+		near: (b) => ({ anchor: b, width: 380 }),
+		slot: (z, i) => ({ anchor: $('#d-builds [data-mk="slot"][data-z="' + z + '"][data-i="' + i + '"]'), width: 380 }),
+		undoable: withUndo,
+		tools: () => '<button type="button" class="u-btn mkall rs" data-mk="reset">' + UmaPc.icon('reset') + '<span>リセット</span></button><button type="button" class="u-btn mkall rec" data-mk="rec" aria-pressed="' + (T.view === 'sup') + '">' + UmaPc.icon('spark') + '<span>オススメ<br>サポ</span></button>',
+		/** オススメサポ（本育成と因子周回で1つ）。もう一度押すと閉じる。初めに出すのは、本育成の6枚がそろっていなければ本育成、そろっていれば因子周回 */
+		rec() {
+			if (T.view === 'sup') { T.view = 'table'; T.render(); return; }
+			const o = T.c.doc.builds.exam;
+			T.Support.open(o && o.cards.filter(Boolean).length === 6 ? 'fac' : 'own'); T.view = 'sup'; T.render();
+		},
+		reset(b) { resetWin(b); },
 		toast: (s) => T.toast(s, 'warn'),
 		redraw: () => T.render()
 	});
 	T.buildsHost = host;
+	/** 編成（本育成と因子周回）を変えて、知らせから戻せるようにする */
+	function withUndo(msg, fn) {
+		const own = T.c.doc.builds.exam, sup = T.c.settings.sup;
+		fn();
+		T.toast(msg, null, { action: '元に戻す', onAction: () => { T.c.settings.sup = sup; T.saveSettings(); host().setExam(own); } });
+	}
+	T.withUndo = withUndo;
+	/** 編成のリセット（UmaStar の「リセット」と同じ形）。親・本育成設計・絞り込みは変えない */
+	function resetWin(at) {
+		const o = T.c.doc.builds.exam, n = o ? o.cards.filter(Boolean).length : 0, m = host().fac().length, uma = !!(o && o.uma);
+		const b = (v, t, on) => '<button type="button" class="u-btn" data-rs="' + v + '"' + (on ? '' : ' disabled') + '>' + t + '</button>';
+		const own = (ids) => { host().setExam(ids ? B().withCards(T.c.doc.builds.exam, []) : null); }, fac = () => host().setFac([]);
+		T.Win.open({ title: 'リセット', at: { anchor: at, width: 420 },
+			html: () => '<div class="mkrs"><b class="mkh"><i></i>本育成</b><div class="two">' + b('own', 'サポカをリセット（' + n + '枚）', n) + b('ownall', 'ウマ娘とサポカをリセット', uma || n) + '</div><b class="mkh"><i class="fac"></i>因子周回</b>' + b('fac', 'サポカをリセット（' + m + '枚）', m) + '<hr>' + b('all', 'すべてリセット', uma || n || m) + '</div>',
+			bind: (box) => box.querySelectorAll('[data-rs]').forEach((x) => { x.onclick = () => {
+				const v = x.dataset.rs; T.Win.close();
+				if (v === 'own') withUndo('本育成のサポカ' + n + '枚をリセットしました', () => own(true));
+				else if (v === 'ownall') withUndo('本育成の編成をリセットしました', () => own(false));
+				else if (v === 'fac') withUndo('因子周回のサポカ' + m + '枚をリセットしました', fac);
+				else withUndo('サポカ編成をリセットしました', () => { own(false); fac(); });
+			}; }) });
+	}
 	/** 本育成で得るスキルを出して、表の対象から外す。まだ読めていなければ外さずに描き、読めたら描き直す */
 	function syncOwn() {
 		const res = T.c.mode === 'exam' ? B().own(T.c.doc.builds.exam, () => T.render()) : null;
@@ -299,10 +336,30 @@
 	}
 	function drawHm() {
 		const box = $('#d-hm');
-		if (T.view === 'sup' && T.c.mode === 'exam') { box.className = 'd-hm alt'; T.Support.draw(box); return; }
 		box.className = 'd-hm';
 		if (T.autoLv) pickLv(box);
 		T.Table.draw(box);
+	}
+	/** サポカの中身の欄。表の上の段から下端まで、右に重ねる */
+	function drawSide() {
+		const box = $('#d-side'), s = T.side;
+		if (!box) return;
+		if (!s) { box.hidden = true; box.innerHTML = ''; return; }
+		const old = box.querySelector('.d-sideb'), keep = old && box.dataset.key === s.key ? old.scrollTop : 0, body = s.html();
+		if (!body) { T.side = null; box.hidden = true; box.innerHTML = ''; return; }
+		box.dataset.key = s.key;
+		box.hidden = false;
+		box.innerHTML = '<div class="d-sideh"><h2>' + esc(s.title) + '</h2><button type="button" class="d-sidex" aria-label="閉じる">' + UmaPc.icon('close') + '</button></div><div class="d-sideb mkwin">' + body + '</div>';
+		box.querySelector('.d-sidex').onclick = () => { T.side = null; drawSide(); };
+		const b = box.querySelector('.d-sideb');
+		s.bind(b);
+		b.scrollTop = keep;
+	}
+	/** オススメサポの欄。編成のすぐ下に、表の上へ重ねて出す */
+	function drawRec() {
+		const box = $('#d-rec'), on = T.view === 'sup' && T.c.mode === 'exam';
+		box.hidden = !on;
+		if (on) T.Support.draw(box);
 	}
 	/* 表の大きさを一度も選んでいないときは、縦横とも収まれば「拡大」、収まらなければ「縮小」。表の種類ごとに最初の1回で決め、保存はしない */
 	function pickLv(box) {
@@ -324,7 +381,7 @@
 		const cs = C().curSet(T.c);
 		if (cs && T.c.mode !== 'exam' && window.UmaDeckRaceRank.untouched(T.c.doc, cs)) needRules();
 		syncOwn();
-		drawTop(); drawFilters(); drawSum(); drawSlots(); drawBuilds(); drawCands(); drawPlan(); drawHm();
+		drawTop(); drawFilters(); drawSum(); drawSlots(); drawBuilds(); drawCands(); drawPlan(); drawHm(); drawRec();
 	};
 	T.redrawTable = () => { drawHm(); };
 	T.drawCands = drawCands;
@@ -433,12 +490,12 @@
 			T.lv = UmaPc.prefs.get('deck.lv', 0.5); T.autoLv = T.lv === 0.5 ? {} : null; if (T.autoLv) T.lv = 1; T.nb = UmaPc.prefs.get('deck.nb', 2); T.tab = UmaPc.prefs.get('deck.tab', 'par');
 			ctx.top.classList.add('d');
 			ctx.body.classList.add('d');
-			ctx.body.innerHTML = '<div class="d-grid"><div class="d-slots" id="d-slots"></div><div class="d-sum" id="d-sum"></div><div class="d-builds" id="d-builds"></div><div class="d-cands" id="d-cands"></div><div class="d-flt" id="d-flt"></div><div class="d-hm" id="d-hm"></div><div class="d-plan" id="d-plan"></div></div>';
+			ctx.body.innerHTML = '<div class="d-grid"><div class="d-slots" id="d-slots"></div><div class="d-sum" id="d-sum"></div><div class="d-builds" id="d-builds"></div><div class="d-cands" id="d-cands"></div><div class="d-flt" id="d-flt"></div><div class="d-hm" id="d-hm"></div><div class="d-rec u-paper" id="d-rec" role="region" aria-label="オススメサポ" hidden></div><div class="d-side u-paper" id="d-side" role="region" aria-label="サポカの中身" hidden></div><div class="d-plan" id="d-plan"></div></div>';
 			T.Table = D.makeTable(T); T.Win = D.makeWindows(T); T.IO = D.makeIO(T); T.Support = D.makeSupport(T);
 			const A = actions();
 			wire(ctx.top, A); wire(ctx.body, A);
 			ctx.body.querySelector('#d-builds').addEventListener('click', (e) => { const b = e.target.closest('[data-mk]'); if (b) B().click(host(), b); });
-			sh.onKey((e) => { if (sh.current() !== 'deck' || e.key !== 'Escape') return false; const d = ctx.body.querySelector('.d-dd[open]'); if (d) { d.open = false; return true; } return false; });
+			sh.onKey((e) => { if (sh.current() !== 'deck' || e.key !== 'Escape') return false; const d = ctx.body.querySelector('.d-dd[open]'); if (d) { d.open = false; return true; } if (T.side) { T.side = null; drawSide(); return true; } if (T.view === 'sup') { T.view = 'table'; T.render(); return true; } return false; });
 			// 「全体」は1枚の図で、描いたときの色が残る。明暗が替わったら描き直す
 			new MutationObserver(() => { if (T.ready && T.lv === 0 && ctx.body.clientWidth) drawHm(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 			await loadAbbr();
