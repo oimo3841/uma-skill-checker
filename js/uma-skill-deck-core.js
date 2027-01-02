@@ -6365,9 +6365,17 @@
 	}
 
 	function performUndo() {
-		const stack = undoStackFor(undoScope);
-		const entry = stack.filter(undoAvailable).pop();
+		return undoEntry(undoStackFor(undoScope).filter(undoAvailable).pop());
+	}
+	const undoBySeq = (seq) => undoStackFor(undoScope).filter(undoAvailable).find(e => e.seq === seq);
+	/** 積んだ順の番号（undoTop の seq）の項目だけを戻す。あとに積まれた別の操作には触らない。もう無ければ何もしない */
+	function performUndoOf(seq) { return undoEntry(undoBySeq(seq)); }
+	/** その番号の項目がまだ積まれているか */
+	function hasUndo(seq) { return !!undoBySeq(seq); }
+
+	function undoEntry(entry) {
 		if (!entry) return false;
+		const stack = undoStackFor(entry.scope);
 		let ok = false, before = '', after = '';
 		try {
 			before = entry.probe();
@@ -18360,6 +18368,8 @@
 		pushUndo: pushUndo,
 		groupUndo: groupUndo,
 		performUndo: performUndo,
+		performUndoOf: performUndoOf,
+		hasUndo: hasUndo,
 		undoCount: undoCount,
 		undoTop: undoTop,
 		onUndoChanged: onUndoChanged,

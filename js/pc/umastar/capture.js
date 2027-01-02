@@ -22,12 +22,10 @@
 		/* ---- 今のページとのつなぎ。UmaExam にだけある名前を、UmaStar の同じ働きの物にする ---- */
 		function link(ctx) {
 			const own = {
-				targetChanged: () => false, canRejudge: () => false,   // 因子周回のスキルを変えたときの数え直しは、今のページがする
-				pageUndo: { get length() { return T.core.undoCount(); } }
+				targetChanged: () => false, canRejudge: () => false   // 因子周回のスキルを変えたときの数え直しは、今のページがする
 			};
 			const bridge = Object.create(ctx.bridge, {
-				get: { value: (n) => (own[n] ? (n === 'pageUndo' ? own[n] : own[n]) : ctx.bridge.get(n)) },
-				has: { value: (n) => n !== 'pageUndo' && ctx.bridge.has(n) }
+				get: { value: (n) => own[n] || ctx.bridge.get(n) }
 			});
 			return Object.assign({}, ctx, { bridge: bridge });
 		}
@@ -75,7 +73,10 @@
 				stitchShow: () => g('stitchPartsShown')(), marks: () => g('stitchPartsShown')().marker,
 				option: (id) => !!(opt(id) && opt(id).checked),
 				setOption: (id, v) => { const e = opt(id); if (!e) return; e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); },
-				canUndo: () => false, undo: () => { T.core.performUndo(); imp.changed(); }
+				/* 「元に戻す」は UmaStar 全体で1つの控えに積まれるので、この画面のリセットは、その1件だけを戻す（編成には触らない） */
+				canUndo: () => false, undo: () => {},
+				undoMark: () => { const top = T.core.undoTop(); return top && top.seq; },
+				hasUndo: (mark) => T.core.hasUndo(mark), undoOf: (mark) => { T.core.performUndoOf(mark); imp.changed(); }
 			};
 		}
 		/** 対象スキルの欄。選ぶのは元の画面（因子周回の編成）なので、ここは中身を見せ、1回で戻れるようにする */

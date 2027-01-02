@@ -791,15 +791,16 @@ function keepClearedSet(setIdx) {
 	return kept;
 }
 
-// クリアのあとに足した画像は消さず、戻した画像の後ろに続ける（その人の「動画から入れた」印は外す。手で足した画像が混ざるため）
-function restoreClearedSet(kept) {
+// クリアのあとに足した画像は消さず、戻した画像の後ろに続ける（その人の「動画から入れた」印は外す。手で足した画像が混ざるため）。
+// swap … true なら足さずに入れ替える（PC の取り込みの画面のリセット。結果ごと戻すので、あとから入れた別の親の画像を混ぜない）
+function restoreClearedSet(kept, swap) {
 	if (videoBusy || busyBtnId || stitchInProgress) return false;   // 取り込み・処理の途中は中身を入れ替えない
 	const setIdx = kept.setIdx, baseIdx = setIdx * 3;
 	let added = false;
 	clearVideoResult(setIdx);
 	[0, 1, 2].forEach(r => {
 		const p = persons[baseIdx + r];
-		const extra = p.files.filter(f => !kept.files[r].some(k => k === f || (k.name === f.name && k.size === f.size)));
+		const extra = swap ? [] : p.files.filter(f => !kept.files[r].some(k => k === f || (k.name === f.name && k.size === f.size)));
 		if (extra.length) added = true;
 		p.files = kept.files[r].concat(extra);
 		p.video = extra.length ? null : kept.videos[r];
@@ -818,6 +819,32 @@ function restoreClearedSet(kept) {
 	[0, 1, 2].forEach(r => renderPersonImageList(baseIdx + r));
 	updateProcessBtn();
 	return true;
+}
+
+/** その組の結合画像の箱（引き出しの中。無ければ空） */
+function stitchBlocksOf(setIdx) {
+	return Array.from(document.querySelectorAll('#stitch-result-content > [data-stitch-block="' + PERSON_SETS[setIdx].id + '"]'));
+}
+/** 結合画像の箱に、材料の画像（親・祖1・祖2 の File の並び）を控える */
+function noteStitchFiles(block, canvas) {
+	const r = canvas._recipe;
+	block._srcFiles = canvas._srcFiles || (r ? r.images.files.slice(r.setIdx * 3, r.setIdx * 3 + 3) : null);
+}
+/** 組 sets の、今の画像で作っていない結合画像を外す（PC の取り込みの画面で「画像結合」を外して読んだあと。前の親の画像を残さない） */
+function dropOldStitches(sets) {
+	let cut = false;
+	sets.forEach(s => {
+		const old = (b) => !!b && !!b._srcFiles && !sameFileLists(b._srcFiles, videoSetFiles(s));
+		stitchBlocksOf(s).filter(old).forEach(b => { b.remove(); cut = true; });
+		const panel = videoSetPanel(s);
+		if (panel && old(panel.querySelector('.video-result > [data-stitch-block]'))) clearVideoResult(s);
+	});
+	if (!cut) return;
+	const box = document.getElementById('stitch-result-content');
+	if (!box.querySelector('[data-stitch-block]')) { if (typeof lastStitchShown !== 'undefined') lastStitchShown = null; else lastStitchRun = null; }
+	setSectionReady('stitch', !!box.firstElementChild);
+	updateStitchRefreshUi();
+	sweepStitchPngUrls();
 }
 
 function addPersonFiles(personIdx, files) {

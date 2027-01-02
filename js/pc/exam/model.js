@@ -139,7 +139,11 @@
 			},
 			/* ---- 元に戻す（今の画面に積まれた分） ---- */
 			canUndo: () => g('pageUndo').length > 0,
-			undo: () => setting(() => g('performPageUndo')())
+			undo: () => setting(() => g('performPageUndo')()),
+			/** いちばん新しい1件の印（無ければ null）。undoOf(印) は、その1件だけを戻す */
+			undoMark: () => g('pageUndo')[g('pageUndo').length - 1] || null,
+			hasUndo: (mark) => g('pageUndo').includes(mark),
+			undoOf: (mark) => setting(() => g('performPageUndo')(mark))
 		};
 		return model;
 	};

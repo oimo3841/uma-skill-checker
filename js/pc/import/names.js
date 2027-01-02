@@ -11,6 +11,7 @@
 		removePersonImage: function () { return removePersonImage; },
 		runImageStitching: function () { return runImageStitching; },
 		clearPersonSet: function () { return clearPersonSet; },
+		dropOldStitches: function () { return dropOldStitches; },
 		personShownCount: function () { return personShownCount; },
 		personResults: function () { return personResults; },
 		activePersonIndexes: function () { return activePersonIndexes; },

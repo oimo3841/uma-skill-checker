@@ -131,6 +131,7 @@
 				// 取り込んだ直後の画像がある親セットは、作り直さない
 				const sets = [...job.sets].filter((s) => !(g('uploadMode') === 'video' && g('videoShown')[s]));
 				if (sets.length) await g('stitchImagesOnly')(sets);
+				g('dropOldStitches')([...job.sets]);   // 取り込んだ直後の画像を使った組に、前の親の結合画像を残さない
 				return;
 			}
 			await g('landscapeReady')();   // 横画面の画像の切り出しを待つ
@@ -149,7 +150,7 @@
 				await g('processImagesAndStitch')(opts);
 			} else {
 				opts.keepClosed = true;
-				await g('processImages')(opts);
+				if (await g('processImages')(opts)) g('dropOldStitches')([0, 1].filter((s) => [0, 1, 2].some((r) => only.has(s * 3 + r))));
 			}
 		}
 

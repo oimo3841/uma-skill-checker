@@ -54,7 +54,7 @@
 			/* ---- 上の帯 ---- */
 			const tabs = h('nav', { class: 'xtabs' });
 			const solo = UmaPc.exam.side(imp, model, shell, () => render());
-			const slotsUndo = [];   // リセットの「元に戻す」{ run, name }（新しいものが後ろ）
+			const slotsUndo = [];   // リセットの「元に戻す」{ run, name, what, live … まだ戻せるか }（新しいものが後ろ）
 			/* 「元に戻す」と「リセット」は、上の帯に1つずつ。どの種類でも同じ場所 */
 			const undoBtn = kit.button('', 'u-btn s', () => {
 				const u = slotsUndo.pop();
@@ -149,9 +149,10 @@
 					slotsUndo.push({ name: name, what: what, run: () => { const r = undo(); if (r) { view = s; target = was; } tab = 'pic'; } });
 					if (!present(s) && (present(1 - s) || setRead(1 - s))) view = 1 - s;
 				} else {
-					const n = ctx.bridge.get('pageUndo').length;
+					const before = model.undoMark();
 					solo.clear();
-					if (ctx.bridge.get('pageUndo').length > n) slotsUndo.push({ name: name, what: what, run: () => model.undo() });
+					const mark = model.undoMark();
+					if (mark && mark !== before) slotsUndo.push({ name: name, what: what, live: () => model.hasUndo(mark), run: () => model.undoOf(mark) });
 				}
 				openSel = null;
 				tab = 'pic';
@@ -159,6 +160,7 @@
 				render();
 			}
 			function drawTopButtons() {
+				for (let i = slotsUndo.length - 1; i >= 0; i--) if (slotsUndo[i].live && !slotsUndo[i].live()) slotsUndo.splice(i, 1);   // 別の画面の「元に戻す」で、もう戻した物
 				const name = resetName(), last = slotsUndo[slotsUndo.length - 1];
 				resetBtn.hidden = !name;
 				resetBtn.textContent = name + 'をリセット';

@@ -4088,11 +4088,12 @@
 			if (pageUndo.length > PAGE_UNDO_MAX) pageUndo.shift();
 			renderPageUndo();
 		}
-		function performPageUndo() {
-			const entry = pageUndo[pageUndo.length - 1];
-			if (!entry) return;
+		// one … 省略なら最後の1件。渡せば、その1件だけを戻す
+		function performPageUndo(one) {
+			const entry = one || pageUndo[pageUndo.length - 1];
+			if (!entry || !pageUndo.includes(entry)) return;
 			if (!entry.apply() || entry.probe() !== 'true') { showToast('元に戻せませんでした', 'warn'); return; }
-			pageUndo.pop();
+			pageUndo.splice(pageUndo.indexOf(entry), 1);
 			renderPageUndo();
 			showToast(entry.undoneLabel);
 		}
@@ -4291,6 +4292,12 @@
 		// OCR の結果を使うもの（検出数・印・凡例・集計条件）は描かない（UmaStar の「画像を結合する（OCRしない）」と同じ考え方）。files … 3人の画像の並び（そのセットの分）
 		// 2列を選んでいるときは2列で組む。帯は見出しだけ（検出数カード・シナリオ因子・遺伝子がどちらも無い）なので、2列では見出しを出さず3列目も置かない
 		async function buildVideoPreviewSetImage(setIdx, files) {
+			const src = files.map(list => list.slice());
+			const canvas = await composeVideoPreviewSet(setIdx, files);
+			if (canvas) canvas._srcFiles = src;
+			return canvas;
+		}
+		async function composeVideoPreviewSet(setIdx, files) {
 			const banners = [], contents = [], warnings = [], videoWarnLabels = [], wides = [];
 			// 入れる人。形と同じく今の設定を読む（videoPreviewParts にも入っている）
 			const upTo = stitchPersonsEffective();
@@ -5156,7 +5163,8 @@
 			const files = (list, v) => list.map((f, k) => (ks.includes(k) ? (v ? v[k - s * 3] : []) : f));
 			const kept = {
 				set: keepClearedSet(s), res: take(), run: lastOcrRun, stitch: lastStitchRun, skillSet: resultSkillSet, basis: ocrBasis, notices: ks.map(k => personNotices[k]),
-				block: out.querySelector('[data-stitch-block="' + id + '"]'), key: ocrSkillsKey() + JSON.stringify(effSnapshot())
+				block: out.querySelector('[data-stitch-block="' + id + '"]'), key: ocrSkillsKey() + JSON.stringify(effSnapshot()),
+				rest: personResults.filter((_, k) => !ks.includes(k))
 			};
 			const filesOf = (run) => (run ? ks.map(k => run.files[k]) : null);
 			const was = { run: filesOf(lastOcrRun), stitch: filesOf(lastStitchRun), basis: ocrBasis ? ks.map(k => ocrBasis.files[k]) : null };
@@ -5181,17 +5189,22 @@
 			if (kept.set) kept.set.block = kept.block;   // 元に戻すまで、画像の URL を手放さない
 			after();
 			return function () {
-				if (!restoreClearedSet(kept.set)) return false;
+				if (!restoreClearedSet(kept.set, true)) return false;
+				// もう片方の組の結果がリセットのときのままなら、読み取りの控えはそのまま戻す。読み直していれば、この組の分だけを入れ替える
+				const same = kept.rest.every((r, i) => r === personResults.filter((_, k) => !ks.includes(k))[i]);
 				put(kept.res);
 				ks.forEach((k, r) => { personNotices[k] = kept.notices[r]; });
-				if (was.run) lastOcrRun = Object.assign({}, lastOcrRun || kept.run, { files: files((lastOcrRun || kept.run).files, was.run) });
-				if (was.basis) ocrBasis = { files: files((ocrBasis || kept.basis).files, was.basis), skills: (ocrBasis || kept.basis).skills };
-				resultSkillSet = resultSkillSet || kept.skillSet;
-				if (kept.block) {
-					if (s === 0) out.prepend(kept.block); else out.append(kept.block);
-					lastStitchRun = Object.assign({}, lastStitchRun || kept.stitch, { files: files((lastStitchRun || kept.stitch).files, was.stitch) });
-				}
+				const run = same ? kept.run : lastOcrRun || kept.run, basis = same ? kept.basis : ocrBasis || kept.basis;
+				lastOcrRun = run && Object.assign({}, run, { files: files(run.files, was.run) });
+				ocrBasis = basis && { files: files(basis.files, was.basis), skills: basis.skills };
+				resultSkillSet = same ? kept.skillSet : resultSkillSet || kept.skillSet;
+				// あとから読んだ親の結合画像は外し、控えの1枚に入れ替える
+				stitchBlocksOf(s).forEach(b => b.remove());
+				if (kept.block) { if (s === 0) out.prepend(kept.block); else out.append(kept.block); }
+				const shown = kept.block ? kept.stitch && (same ? kept.stitch : lastStitchRun || kept.stitch) : lastStitchRun;
+				lastStitchRun = shown && Object.assign({}, shown, { files: files(shown.files, was.stitch) }, same && !kept.block && lastOcrRun ? { id: lastOcrRun.id } : null);
 				after();
+				sweepStitchPngUrls();
 				// リセットのあとに対象スキルを変えていたら、今の対象で照合し直す
 				if (ocrSkillsKey() + JSON.stringify(effSnapshot()) === kept.key) return 'same';
 				judgedMixed = true;
@@ -9676,6 +9689,7 @@
 			const block = document.createElement('div');
 			block.className = 'rounded-xl border border-slate-200 bg-white/70 p-3 md:p-4';
 			block.setAttribute('data-stitch-block', set.id);   // 結合画像ができたかの見分け（processImagesAndStitch）
+			noteStitchFiles(block, canvas);
 
 			// 人の単位の警告（動画から来た人で、確かでない継ぎ目のある人）
 			if (canvas._videoWarnLabels && canvas._videoWarnLabels.length) {
