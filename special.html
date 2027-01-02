@@ -77,7 +77,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-02i';
+				js.src = 'js/pc/boot.js?v=2027-01-02j';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -866,7 +866,11 @@
 		.stitch-wire-cards { width: calc(29.33 * var(--u)); display: grid !important; grid-template-columns: repeat(3, 1fr); grid-auto-rows: calc(4.67 * var(--u)); gap: calc(1.33 * var(--u)); }
 		.stitch-wire-cards i { display: block; border: 1px solid var(--uma-border-strong); border-radius: 1px; }
 		.stitch-wire-mid { display: flex; gap: calc(2 * var(--u)); }
-		.stitch-wire-table { flex: 0 0 calc(17.33 * var(--u)); display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; grid-auto-rows: calc(3.33 * var(--u)); gap: calc(.67 * var(--u)); align-content: start; border: 1px solid #5F7F9F; }
+		.stitch-wire-tcol { flex: 0 0 calc(17.33 * var(--u)); display: flex; flex-direction: column; gap: calc(2.4 * var(--u)); min-width: 0; }
+		.stitch-wire-missing { display: grid; grid-template-columns: 1fr 1fr; gap: calc(1.4 * var(--u)) calc(2 * var(--u)); }
+		.stitch-wire-missing i { display: block; height: calc(1.4 * var(--u)); border-radius: var(--u); background: var(--uma-border-strong); }
+		.stitch-wire-missing i:nth-child(-n+2) { background: var(--uma-text-subtle); }
+		.stitch-wire-table { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; grid-auto-rows: calc(3.33 * var(--u)); gap: calc(.67 * var(--u)); align-content: start; border: 1px solid #5F7F9F; }
 		.stitch-wire-table i { display: block; background: #E6EDF5; }
 		.stitch-wire-table i:nth-child(4n+1) { background: var(--uma-border); }
 		.stitch-wire-table i:nth-child(7n+2) { background: #A0C0E0; }
@@ -876,7 +880,8 @@
 		.stitch-wire-person { display: flex; flex-direction: column; gap: calc(1.33 * var(--u)); min-width: 0; }
 		.stitch-wire-head { display: flex; align-items: center; gap: calc(1.33 * var(--u)); height: calc(4 * var(--u)); }
 		.stitch-wire-head i { width: calc(4 * var(--u)); height: calc(4 * var(--u)); border-radius: 50%; background: var(--uma-border-strong); }
-		.stitch-wire-head b { display: block; width: 50%; height: calc(2 * var(--u)); border-radius: var(--u); background: var(--uma-text-subtle); }
+		.stitch-wire-head b { display: block; width: 40%; height: calc(2 * var(--u)); border-radius: var(--u); background: var(--uma-text-subtle); }
+		.stitch-wire-head em { display: block; margin-left: auto; width: 24%; height: calc(3.4 * var(--u)); border: 1px solid var(--uma-border-strong); border-radius: 1px; box-sizing: border-box; }
 		/* 人の因子は2列（3列の模式図にも当てはめる） */
 		.stitch-wire-panels { display: grid; grid-template-columns: 1fr 1fr; gap: calc(1.33 * var(--u)) calc(.8 * var(--u)); padding: calc(1 * var(--u)); background: var(--uma-surface-sunken); align-content: start; }
 		.stitch-wire-row { display: block; min-width: 0; height: calc(3.33 * var(--u)); border-radius: 1px; background: #e2e2e2; border-left: 2px solid transparent; box-sizing: border-box; }
@@ -889,9 +894,9 @@
 		.stitch-wire-row[data-kind="sp"] { background: #5BBDF5; }
 		.stitch-wire-row[data-kind="ap"] { background: #FF7DB8; }
 		.stitch-wire-row[data-kind="uq"] { background: #94D709; }
-		.stitch-wire-legend { display: flex; align-items: center; gap: calc(2 * var(--u)); padding-left: calc(19.33 * var(--u)); }
+		.stitch-wire-legend { display: flex; align-items: center; gap: calc(2 * var(--u)); padding-top: calc(2 * var(--u)); border-top: 1px solid var(--uma-border); }
 		.stitch-wire-legend i { display: block; width: calc(4 * var(--u)); height: calc(2.67 * var(--u)); border-left: 2px solid; }
-		.stitch-wire-legend b { display: block; flex: 1 1 auto; height: calc(2 * var(--u)); border-radius: var(--u); background: var(--uma-border-strong); }
+		.stitch-wire-legend b { display: block; flex: 0 0 22%; height: calc(2 * var(--u)); border-radius: var(--u); background: var(--uma-border-strong); }
 		.stitch-wire .is-hot { box-shadow: 0 0 0 2px var(--uma-focus-ring); }
 		:root[data-theme="dark"] .stitch-wire-sheet { background: var(--uma-surface-muted); }
 		/* 形の2択: 2つ並べたボタン・選んだほうを反転の塗り */
@@ -950,8 +955,7 @@
 		.w2-grands .stitch-wire-panels { grid-auto-rows: calc(2.5 * var(--u)); row-gap: calc(.9 * var(--u)); }
 		.stitch-wire-sheet--2 .stitch-wire-row { height: auto; }
 		.w2-parent .w2-fac { padding-top: calc(1 * var(--u)); }
-		.stitch-wire-sheet--2 .stitch-wire-legend { padding-left: 0; }
-		.stitch-wire-sheet--2 .stitch-wire-legend b { flex: 0 0 40%; }
+				.stitch-wire-sheet--2 .stitch-wire-legend b { flex: 0 0 26%; }
 		.stitch-wire-sheet--2 .stitch-wire-legend i { width: calc(2.6 * var(--u)); height: calc(1.8 * var(--u)); }
 		/* ③の6つのチェックは2列3行。引き出し・右下のパネルは1列6行のまま */
 		#stitch-parts-panel .stitch-show-list { display: grid; grid-template-columns: max-content max-content; gap: var(--uma-sp-0-5) var(--uma-sp-1); }
@@ -5347,7 +5351,7 @@
 			const cards = '<i></i><i></i><i></i><i></i><i></i>';
 			const rows = (kinds) => kinds.map(k => '<span class="stitch-wire-row"' + (k ? ' data-kind="' + k + '"' : '') + '></span>').join('');
 			// 3列の1人分: 見出し＋因子の枠（1人の因子は2列）
-			const person = (kinds) => '<span class="stitch-wire-person"><span class="stitch-wire-head"><i></i><b></b></span>' +
+			const person = (kinds) => '<span class="stitch-wire-person"><span class="stitch-wire-head"><i></i><b></b><em></em></span>' +
 				'<span class="stitch-wire-panels">' + rows(kinds) + '</span></span>';
 			// 2列の因子の画面1人分: 1段目は青とピンクの枠、2段目の左は固有の緑、続けてスキルの枠が2列（行の数は実際の画面に近い数）
 			const fac = (kinds) => '<span class="w2-fac"><span class="w2-face"></span><span class="stitch-wire-panels">' + rows(['sp', 'ap', 'uq', null].concat(kinds)) + '</span></span>';
@@ -5367,9 +5371,6 @@
 								'<span class="w2-parent" data-wire-person="parent"><span class="w2-status"><span class="w2-band"></span><span class="w2-hero"></span><span class="w2-stats"></span><span class="w2-apt"></span><span class="w2-btn"></span><span class="w2-tabs"></span></span>' + fac(P2) + '</span>' +
 								'<span class="w2-grands"><span class="w2-grand" data-wire-person="grand1">' + fac(G1) + '</span><span class="w2-grand" data-wire-person="grand2">' + fac(G2) + '</span></span>' +
 							'</div>' +
-							'<div class="stitch-wire-legend" data-stitch-part="marker">' +
-								'<i style="border-color:#008070;background:#CDEFE6"></i><i style="border-color:#9C6A00;background:#FBEBB4"></i><i style="border-color:#7A3FB0;background:#E9DEFA"></i><i style="border-color:#BE185D;background:#FBD9E6"></i><b></b>' +
-							'</div>' +
 						'</div>' +
 						'<div class="stitch-wire-2r" data-stitch-wire-col3>' +
 							'<span class="stitch-wire-sp" data-stitch-part="sp"><b></b><b></b><b></b><b></b></span>' +
@@ -5377,6 +5378,9 @@
 							'<span class="stitch-wire-cards" data-stitch-part="roster">' + cards6 + '</span>' +
 							'<span class="stitch-wire-cards" data-stitch-part="factor">' + cards6 + '</span>' +
 						'</div>' +
+					'</div>' +
+					'<div class="stitch-wire-legend" data-stitch-part="marker">' +
+						'<i style="border-color:#008070;background:#CDEFE6"></i><i style="border-color:#9C6A00;background:#FBEBB4"></i><i style="border-color:#7A3FB0;background:#E9DEFA"></i><i style="border-color:#BE185D;background:#FBD9E6"></i><b></b>' +
 					'</div>' +
 				'</div>';
 			const wire =
@@ -5388,7 +5392,7 @@
 						'<span class="stitch-wire-cards" data-stitch-part="factor">' + cards + '</span>' +
 					'</div>' +
 					'<div class="stitch-wire-mid">' +
-						'<div class="stitch-wire-table" data-stitch-part="table">' + '<i></i>'.repeat(32) + '</div>' +
+						'<div class="stitch-wire-tcol" data-stitch-part="table"><div class="stitch-wire-table">' + '<i></i>'.repeat(32) + '</div><div class="stitch-wire-missing">' + '<i></i>'.repeat(6) + '</div></div>' +
 						'<div class="stitch-wire-people" data-stitch-part="people">' +
 							person(['card', null, null, 'other', 'star', null, 'other', null, null, 'other', 'gene', null, 'card', null]) +
 							person([null, 'star', null, null, 'card', 'other', null, null, 'other', null, null, null]) +

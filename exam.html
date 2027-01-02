@@ -75,7 +75,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-02i';
+				js.src = 'js/pc/boot.js?v=2027-01-02j';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -373,6 +373,11 @@
 		.stitch-wire [hidden] { display: none; }
 		.stitch-wire-sheet > div { border-radius: 2px; }
 		.stitch-wire-head { padding: 2px 2px 3px; border-bottom: 1px solid var(--uma-border); font-weight: 700; color: var(--uma-text); }
+		.stitch-wire-headrow { display: flex; align-items: center; gap: 3px; }
+		.stitch-wire-headrow .stitch-wire-head { display: flex; flex: none; align-items: center; gap: 2px; padding: 0; border-bottom: 0; }
+		.stitch-wire-headrow .stitch-wire-head::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--uma-border-strong); }
+		.stitch-wire-headrow .stitch-wire-banner { flex: 1 1 auto; min-width: 0; padding: 0; }
+		.stitch-wire-headrow .stitch-wire-card b { width: 22%; }
 		.stitch-wire-banner { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 1px 0 2px; }
 		/* 結合画像のカードは「検出」「sp70緑」の右に数字を置く横並び。模式図も同じ向きにする */
 		.stitch-wire-card { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 3px; border: 1px solid; border-radius: 3px; }
@@ -384,7 +389,7 @@
 		.stitch-wire-factors { display: flex; flex-direction: column; gap: 2px; padding: 0 0 2px; }
 		.stitch-wire-factor { display: block; width: 70%; height: 4px; border-radius: 2px; background: var(--uma-mark-catalog); }
 		.stitch-wire-factor--gene { width: 52%; background: var(--uma-mark-gene); }
-		.stitch-wire-countnote { display: flex; justify-content: flex-end; padding: 0 0 2px; }
+		.stitch-wire-countnote { display: flex; padding: 4px 2px 1px; border-top: 1px solid var(--uma-border-strong); }
 		.stitch-wire-countnote b { display: block; width: 55%; height: 3px; border-radius: 2px; background: var(--uma-border-strong); }
 		.stitch-wire-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 4px; padding: 3px; background: var(--uma-surface-sunken); }
 		.stitch-wire-row { display: flex; align-items: center; gap: 2px; padding: 2px; background: #fff; border-radius: 2px; }
@@ -7474,22 +7479,24 @@
 				'</div>';
 			const wire =
 				'<div class="stitch-wire" aria-hidden="true"><div class="stitch-wire-sheet" data-stitch-wire-cols="3">' +
-					'<div class="stitch-wire-head" data-stitch-part="header"><span>親A</span></div>' +
-					'<div class="stitch-wire-banner" data-stitch-part="banner">' +
-						'<span class="stitch-wire-card stitch-wire-card--a"><small>検出</small><b></b></span>' +
-						'<span class="stitch-wire-card stitch-wire-card--b"><small>sp70緑</small><b></b></span>' +
+					'<div class="stitch-wire-headrow">' +
+						'<div class="stitch-wire-head" data-stitch-part="header"><span>親A</span></div>' +
+						'<div class="stitch-wire-banner" data-stitch-part="banner">' +
+							'<span class="stitch-wire-card stitch-wire-card--a"><small>検出</small><b></b></span>' +
+							'<span class="stitch-wire-card stitch-wire-card--b"><small>sp70緑</small><b></b></span>' +
+						'</div>' +
 					'</div>' +
 					'<div class="stitch-wire-factors" data-stitch-part="scenario">' +
 						'<span class="stitch-wire-factor"></span>' +
 						'<span class="stitch-wire-factor stitch-wire-factor--gene"></span>' +
 					'</div>' +
-					'<div class="stitch-wire-countnote" data-stitch-part="banner"><b></b></div>' +
 					'<div class="stitch-wire-shots" data-stitch-part="shots">' + shotKinds.map(shotRow).join('') + '</div>' +
 					'<div class="stitch-wire-notes" data-stitch-part="notebar">' +
 						'<span class="stitch-wire-line" data-stitch-part="legend">' + legendMark('sp70') + legendMark('green') + legendMark('factor') + legendMark('gene') + '<b></b></span>' +
 						'<span class="stitch-wire-line" data-stitch-part="conditions"><b style="width:92%"></b></span>' +
 						'<span class="stitch-wire-line" data-stitch-part="conditions"><b style="width:74%"></b></span>' +
 					'</div>' +
+					'<div class="stitch-wire-countnote" data-stitch-part="banner"><b></b></div>' +
 				'</div>' + wire2 + '</div>';
 
 			container.innerHTML =
