@@ -67,7 +67,11 @@
 			const name = kit.saveName(shell);
 			const noExplain = () => { const el = document.getElementById('stitch-name-wrap'); if (el) el.classList.add('pc-noexp'); };
 			noExplain();
-			nameHost.append(name.node, kit.button('?', 'u-btn s xnameq', () => shell.openPop('保存するときの名前', (box) => box.append(h('p', {}, '番号は保存するたびに増え、日付が変わると001に戻ります。'))), { 'aria-label': '保存するときの名前の説明' }));
+			const nameQ = kit.button('?', 'u-btn s xnameq', () => shell.openPop('保存するときの名前', (box) => box.append(h('p', {}, '番号は保存するたびに増え、日付が変わると001に戻ります。'))), { 'aria-label': '保存するときの名前の説明' });
+			/* 欄が出ていないときは「？」も隠す（残すと、下のボタンに重なる） */
+			const syncName = (on) => { name.sync(on); const el = document.getElementById('stitch-name-wrap'); nameQ.hidden = !on || !el || el.hidden; };
+			nameQ.hidden = true;
+			nameHost.append(name.node, nameQ);
 			const advChecks = h('div', {}), dev = kit.devOutput(shell);
 			advBody.append(advChecks, dev.node);
 			const toggles = kit.videoToggles(oToggles, imp);
@@ -231,7 +235,7 @@
 				const so = what === 'list' ? null : solo.outputs();
 				if (so) {
 					secOut.hidden = false;
-					name.sync(!!so.png);
+					syncName(!!so.png);
 					oDeck.textContent = ''; oDeck.umaKey = null;
 					shareNote.textContent = ''; shareNote.umaKey = null;
 					oCopy.textContent = ''; oCopy.umaKey = null;
@@ -244,7 +248,7 @@
 				}
 				const done = what === 'list' && !capturing() && (setRead(view) || !!picOf(view));
 				secOut.hidden = !done;
-				if (!done) { name.sync(false); shareNote.textContent = ''; shareNote.umaKey = null; return; }
+				if (!done) { syncName(false); shareNote.textContent = ''; shareNote.umaKey = null; return; }
 				const pic = picOf(view), read = setRead(view), reg = registered(view), outs = model.outputs(), six = [0, 1].every(setRead);
 				const share = pic && UmaPc.imp.shareParts && pic.id ? UmaPc.imp.shareParts(pic.id, kit) : {};
 				const shareKey = pic && UmaPc.imp.shareState && pic.id ? UmaPc.imp.shareState(pic.id) : null;
@@ -257,7 +261,7 @@
 						pic.zoom ? kit.button('拡大', 'u-btn', () => { const p = picOf(view); if (p && p.zoom) p.zoom(); }) : null));
 					if (share.button) oFile.append(share.button);
 				});
-				name.sync(!!pic);
+				syncName(!!pic);
 				kit.keyed(shareNote, JSON.stringify(shareKey && shareKey.note), () => { if (share.note) shareNote.append(share.note); });
 				kit.keyed(oCopy, JSON.stringify([view, read, outs, six, pic && pic.comments.map((c) => c.label), imp.videoOutputs().length]), () => {
 					if (read) {
