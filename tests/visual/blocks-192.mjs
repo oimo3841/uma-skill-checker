@@ -416,8 +416,10 @@ export async function register192(env) {
 					out.banners = []; out.pre = [];
 					let into = out.banners;
 					stitchDrawPersonBanner = function (w, l, a, b, f, g, o) { const c = b0.apply(this, arguments); into.push({ w, h: c.height, headK: (o && o.headK) || 1, sizeK: (o && o.sizeK) || 1, cards: !o || o.cards !== false }); return c; };
+					const h0 = stitchDrawExamHead; out.heads3 = 0;
+					stitchDrawExamHead = function () { out.heads3++; return h0.apply(this, arguments); };
 					try { stitchCols = 3; await buildStitchedSetImage(0, captureRun()); into = out.pre; await buildVideoPreviewSetImage(0, videoSetFiles(0)); }
-					finally { stitchDrawPersonBanner = b0; stitchCols = was; }
+					finally { stitchDrawPersonBanner = b0; stitchCols = was; stitchDrawExamHead = h0; }
 				}
 				if (file === 'special') {
 					// T250: 6人分の顔の切り出しは、顔の矩形そのまま（上も右も、切らない・広げない）。上の端の行を赤く塗った作り物で見る
@@ -442,15 +444,15 @@ export async function register192(env) {
 				assert(heads.every((h) => h.edge <= 2), `T240 ${N} 3列の人の見出しの顔の右に、札の左の縁が縦の線で写らない（右の3列の色の画素 2 以下）`, heads.map((h) => h.edge));
 				assert(r.crop && r.crop.w === 150 && r.crop.h === 160 && same(r.crop.top, [255, 0, 0]), `T250 ${N} 6人分の見出しの顔の切り出しは顔の矩形そのまま（上の端が残る）`, r.crop);
 				// T265（おいもさんの決定「1.5版」。T250 の「倍率なし」は置き換え）: タイトルのバーの字は 34px より大きく、高さは字の 2.06 倍
-				assert(r.final.filter((x) => x.cols === 3).every((x) => x.barFont > 34 && Math.abs(x.bar - x.barFont * 2.06) <= 1), `T265 ${N} 6人分のタイトルのバーは 1.5版の字の大きさ`, r.final.filter((x) => x.cols === 3).map((x) => [x.bar, x.barFont]));
+				assert(r.final.filter((x) => x.cols === 3).every((x) => x.barFont > 30 && x.bar / x.barFont > 2.8 && x.bar / x.barFont < 3.0), `T265 ${N} 6人分のタイトルのバーは 1.5版の字の大きさ（高さは右端の「合計」の札が入る大きさ）`, r.final.filter((x) => x.cols === 3).map((x) => [x.bar, x.barFont]));
 			} else {
 				const three = r.final.filter((x) => x.cols === 3);
 				assert(three.length === 2 && three.every((x) => Math.abs(x.ring - x.want) <= x.want * 0.05), `T223(3) ${N} 3列の結合画像の顔の輪も画面の幅 × ${RING_OF_SCREEN}（人の画は縮めずに並ぶ）`, three);
 				const plain = (x) => x.headK === 1 && x.sizeK === 1;
 				// T265: 見出しの字は列の幅 × 1.5 × 0.0326 ÷ 0.875
 				const headOnly = (x) => x.h === Math.round(x.w * 0.03) * 2 + Math.round(x.w * (1.5 * 0.0326 / 0.875));
-				assert(r.banners.length === 3 && r.banners.every((x) => plain(x) && x.cards) && r.pre.length === 3 && r.pre.every((x) => plain(x) && headOnly(x)),
-					`T265 ${N} 6人分の帯は OCR の後も前も列の倍率なし（前は見出しだけの帯の高さが 余白×2＋1.5版の見出し）`, { after: r.banners, pre: r.pre });
+				assert(r.banners.length === 0 && r.heads3 === 3 && r.pre.length === 3 && r.pre.every((x) => plain(x) && headOnly(x)),
+					`T265 ${N} 6人分は OCR の後は3列の専用の見出し・前は列の倍率なしの帯（前は見出しだけの帯の高さが 余白×2＋1.5版の見出し）`, { after: r.banners, pre: r.pre });
 			}
 			assert(r.final.filter((x) => x.cols === 2).length === 2 && r.final.every((x) => !x.size || x.size[0] * x.size[1] <= 16777216), `T223(3) ${N} 2列の結合画像もできる`, r.final);
 			// T240（おいもさんの決定）: 6人分の組は2列を選んでも3列と同じ並び（同じ大きさ）
@@ -505,7 +507,7 @@ export async function register192(env) {
 				try { await buildVideoPreviewSetImage(0, videoSetFiles(0)); } finally { stitchDrawPersonBanner = b0; }
 				return { banners: got, ok: got.map(([w, h]) => h === Math.round(w * 0.03) * 2 + Math.round(w * (1.5 * 0.0224 / 0.875))) };
 			}, file);
-			assert(file === 'special' ? one.size.length >= 1 && one.size.every((v) => v === 30) && one.kept.every(Boolean) && one.bar === 70 : one.ok.length >= 1 && one.ok.every(Boolean),
+			assert(file === 'special' ? one.size.length >= 1 && one.size.every((v) => v === 30) && one.kept.every(Boolean) && one.bar === 96 : one.ok.length >= 1 && one.ok.every(Boolean),
 				`T265 ${N} 1人分の因子一覧の見出しは 1.5版の大きさ`, { one, imp: oneImp && oneImp.ok });
 			assert(unexpected(sp.errors).length === 0, `T223(3) ${N} 想定の外のコンソールのエラーなし`, unexpected(sp.errors).slice(0, 3));
 			await sp.ctx.close();

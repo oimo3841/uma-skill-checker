@@ -64,7 +64,7 @@ export async function register265(env) {
 				assert(h.fits === true, `T265(2) ${name} 遺伝子の字が列の右端を越えない`, h);
 			}
 		}
-		assert(cases.星取表なし.size[0] === 1800 && cases.星取表あり.size[0] >= 2206, 'T265(2) 星取表を出さない6人分は幅 1800px（出すときは 2206px 以上）', [cases.星取表なし.size, cases.星取表あり.size]);
+		assert(cases.星取表なし.size[0] === 2400 && cases.星取表あり.size[0] >= 3000, 'T265(2) 星取表を出さない6人分は幅 2400px（出すときは 3000px 以上。1人のスキルを2列で並べる横長）', [cases.星取表なし.size, cases.星取表あり.size]);
 		const plain = await run({ w: 660, table: false, ink: null });
 		assert(plain.size[0] === 2206 && plain.heads.every((h) => h.label === 24 && h.gene === 22), 'T265(2) 因子画面の画（inkKind なし）は今までの大きさ', plain);
 		assert(jsErrors(sp.errors).length === 0, 'T265 想定の外のコンソールのエラーなし（UmaStar）', jsErrors(sp.errors).slice(0, 3));

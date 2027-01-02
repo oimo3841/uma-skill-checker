@@ -520,8 +520,9 @@ export async function register19(env) {
 	await block('微調整1B3 効率を指定だけの変更: 拡張モードの合計（1行）と他のモードの帯は従来のまま（合計の2行の配置関数を呼ばない）', async () => {
 		const { ctx, page, errors } = await openExam({ eff: false });
 		const r = await page.evaluate(async () => {
-			const calls = { layout: 0, effBanner: 0, plain: 0, texts: [] };
-			const oL = effTotalLayout, oE = stitchDrawEffPersonBanner, oP = stitchDrawPersonBanner;
+			const calls = { layout: 0, effBanner: 0, plain: 0, head: 0, texts: [] };
+			const oL = effTotalLayout, oE = stitchDrawEffPersonBanner, oP = stitchDrawPersonBanner, oH = stitchDrawExamHead;
+			stitchDrawExamHead = (...a) => { calls.head++; return oH(...a); };
 			effTotalLayout = (...a) => { calls.layout++; return oL(...a); };
 			stitchDrawEffPersonBanner = (...a) => { calls.effBanner++; return oE(...a); };
 			stitchDrawPersonBanner = (...a) => { calls.plain++; calls.texts.push(a[6] && a[6].totalText); return oP(...a); };
@@ -544,9 +545,9 @@ export async function register19(env) {
 				const base = Object.assign(captureRun(), { files: PERSON_LABELS.map((_, i) => (i < 1 ? [new File(['x'], 'a.png')] : [])), attrIcons: false });
 				for (const [label, patch] of [['既定', { scope: 'default', eff: null }], ['拡張モード（合計あり）', { scope: 'default', eff: null, melop: true }]]) {
 					setup();
-					calls.layout = calls.effBanner = calls.plain = 0; calls.texts = [];
+					calls.layout = calls.effBanner = calls.plain = calls.head = 0; calls.texts = [];
 					await buildStitchedSetImage(0, Object.assign({}, base, patch));
-					out[label] = { layout: calls.layout, effBanner: calls.effBanner, plain: calls.plain, texts: calls.texts.slice() };
+					out[label] = { layout: calls.layout, effBanner: calls.effBanner, plain: calls.plain, head: calls.head, texts: calls.texts.slice() };
 				}
 				// 効率を指定では呼ぶ
 				setTargetScopeMode('efficiency');
@@ -554,10 +555,10 @@ export async function register19(env) {
 				calls.layout = calls.effBanner = calls.plain = 0;
 				await buildStitchedSetImage(0, Object.assign(captureRun(), { files: base.files, attrIcons: false }));
 				out['効率を指定'] = { layout: calls.layout, effBanner: calls.effBanner, plain: calls.plain };
-			} finally { stitchOnePerson = orig; effTotalLayout = oL; stitchDrawEffPersonBanner = oE; stitchDrawPersonBanner = oP; }
+			} finally { stitchOnePerson = orig; effTotalLayout = oL; stitchDrawEffPersonBanner = oE; stitchDrawPersonBanner = oP; stitchDrawExamHead = oH; }
 			return out;
 		});
-		assert(r['既定'].layout === 0 && r['既定'].effBanner === 0 && r['既定'].plain === 1, '微調整1B3: 既定では従来の帯（効率を指定の帯・合計の配置は使わない）', r['既定']);
+		assert(r['既定'].layout === 0 && r['既定'].effBanner === 0 && r['既定'].plain === 0 && r['既定'].head === 1, '微調整1B3: 既定では3列の見出しだけ（効率を指定の帯・合計の配置は使わない）', r['既定']);
 		assert(r['拡張モード（合計あり）'].layout === 0 && r['拡張モード（合計あり）'].effBanner === 0 && r['拡張モード（合計あり）'].plain === 1 && /^合計 \d+\.\d{3}（評価点\/SP）$/.test(r['拡張モード（合計あり）'].texts[0] || ''),
 			'微調整1B3: 拡張モードの合計は1行「合計 N.NNN（評価点/SP）」のまま（2行の配置を使わない）', r['拡張モード（合計あり）']);
 		assert(r['効率を指定'].layout >= 1 && r['効率を指定'].effBanner === 1 && r['効率を指定'].plain === 0, '微調整1B3: 効率を指定では専用の帯と合計の配置を使う', r['効率を指定']);

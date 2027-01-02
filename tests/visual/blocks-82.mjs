@@ -23,7 +23,7 @@ export async function register82(env) {
 	const R1S = { umaId: 'uma-0001', cardIds: CARDS6, outsideOptions: { cards: SAVED5 } };
 	const IDS = Array.from({ length: 12 }, (_, i) => String(i + 1)).concat(['32', '45']);
 	const GENES = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data', 'aptitude-genes.json'), 'utf8')).entries.map((e) => e.name);
-	const GENE = { frame: [190, 24, 93], tint: [252, 231, 240] };   // #BE185D・#FCE7F0
+	const GENE = { frame: [190, 24, 93], tint: [251, 217, 230], onWhite: [255, 250, 255] };   // #BE185D・#FBD9E6（白地は ×255/221）
 	const SP = { total: 12321, totalKinds: 106, rosterPt: 8655, factorPt: 3666, statusLabel: '切れ者', uniqKinds: 6, uniqLevel: 3, commonLevel: 5 };
 
 	const openSp = async (o = {}) => {
@@ -148,7 +148,7 @@ export async function register82(env) {
 		await ctx.close();
 	});
 
-	await block('T51結合画像の次の直し(4) 遺伝子の枠: ②のスキルの枠と同じ位置・同じ太さで、枠 #BE185D・塗り #FCE7F0（白地は 252,231,240）／遺伝子の枠は②の枠の数に数えない／写しに遺伝子が無い（③の「遺伝子」のチェックなし）なら枠を描かない', async () => {
+	await block('T51結合画像の次の直し(4) 遺伝子の枠: ②のスキルの枠と同じ位置・同じ太さで、左端の線 #BE185D・塗り #FBD9E6（白地は 255,250,255）／遺伝子の枠は②の枠の数に数えない／写しに遺伝子が無い（③の「遺伝子」のチェックなし）なら枠を描かない', async () => {
 		const { ctx, page, errors } = await openSp();
 		const r = await page.evaluate((G) => {
 			const keep = { k: window.deckMarkerKindByName, snap: stitchSnapshot, g: personGeometry[0], l: personLines[0], r: personResults[0] };
@@ -167,8 +167,8 @@ export async function register82(env) {
 			window.deckMarkerKindByName = keep.k; stitchSnapshot = keep.snap; personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r;
 			return { gene, card, off, style: factorFrameStyleOf('gene'), cardFrame: cardColor && cardColor.frame, cssGene: getComputedStyle(document.documentElement).getPropertyValue('--uma-mark-gene').trim() };
 		}, GENES);
-		assert(r.style && r.style.frame === '#BE185D' && r.style.tint === '#FCE7F0' && r.style.marker === null, 'T51(4): 遺伝子の色は G1（枠 #BE185D・塗り #FCE7F0・②のマーカーなし）', r.style);
-		assert(near(r.gene.edge, GENE.frame, 0) && near(r.gene.inner, GENE.tint, 1) && !near(r.gene.edge2, GENE.frame, 30), 'T51(4): 遺伝子の行のパネルは枠 #BE185D・内側の白地に #FCE7F0（隣の②の行は②の色）', r.gene);
+		assert(r.style && r.style.frame === '#BE185D' && r.style.tint === '#FBD9E6' && r.style.marker === null, 'T51(4): 遺伝子の色（線 #BE185D・塗り #FBD9E6・②のマーカーなし）', r.style);
+		assert(near(r.gene.edge, GENE.frame, 0) && near(r.gene.inner, GENE.onWhite, 1) && !near(r.gene.edge2, GENE.frame, 30), 'T51(4): 遺伝子の行のパネルは左端の線 #BE185D・内側の白地に塗り（隣の②の行は②の色）', r.gene);
 		assert(JSON.stringify(r.gene.span) === JSON.stringify(r.card.span) && near(r.card.edge, r.gene.edge2, 0) && near(r.gene.outside, [255, 255, 255], 0),
 			'T51(4): 枠の位置・太さは②のスキルの枠と同じ（同じ行を②の種類にしたときと左右の端が一致・枠の外は白のまま）', { gene: r.gene.span, card: r.card.span });
 		assert(r.gene.n === 1 && r.gene.gene === 1 && r.card.n === 2 && r.card.gene === 0, 'T51(4): 遺伝子の枠は返り値（②の枠の数）に数えず _geneFrameCount に数える', { gene: [r.gene.n, r.gene.gene], card: [r.card.n, r.card.gene] });
@@ -178,7 +178,7 @@ export async function register82(env) {
 		await ctx.close();
 	});
 
-	await block('T51結合画像の次の直し(5) 人の見出しの行の遺伝子: 写しの人ごとの結果から「名前：★N」（測れなければ ★?・未検出は並べない）を縦に最大3段・18px 太字・1段 21px・遺伝子の色・名前の左に 14×12 の見本・ラベルとの間 14／4つ以上は★の多い順に3つ', async () => {
+	await block('T51結合画像の次の直し(5) 人の見出しの行の遺伝子: 写しの人ごとの結果から「名前：★N」（測れなければ ★?・未検出は並べない）を見出しの下に縦に最大3段・18px 太字・1段 22px・遺伝子の色・名前の左に縦の線／4つ以上は★の多い順に3つ', async () => {
 		const { ctx, page, errors } = await openSp();
 		const r = await page.evaluate((G) => {
 			const res = (stars) => ({ detectedSkills: new Set(Object.keys(stars)), skillStars: stars, skillSources: {}, matchReasons: {} });
@@ -199,8 +199,8 @@ export async function register82(env) {
 		assert(JSON.stringify(r.list2) === JSON.stringify([{ name: GENES[2], stars: 3 }, { name: GENES[5], stars: 2 }, { name: GENES[0], stars: 1 }]), 'T51(5): 4つ以上なら★の多い順に3つ', r.list2);
 		assert(JSON.stringify(r.g.texts) === JSON.stringify([GENES[1] + '：★2', GENES[3] + '：★?']) && r.geneTexts.length === 2 && r.geneTexts.every((e) => /bold 18px/.test(e.font) && /^#be185d$/i.test(e.color)),
 			'T51(5): 「名前：★N」「名前：★?」を 18px 太字・遺伝子の色で', { texts: r.g.texts, t: r.geneTexts });
-		assert(r.g.font === 18 && r.g.lineH === 21 && r.g.h === 42 && r.g.x === r.label.x + r.label.w + 14 && r.g.fits, 'T51(5): 1段 21px・2段で高さ 42・ラベルの右 14px から', r.g);
-		assert(near(r.swIn, GENE.tint, 1) && near(r.swEdge, GENE.frame, 2) && r.textPx > 50, 'T51(5): 名前の左に見本（塗り #FCE7F0・枠 #BE185D）・字は遺伝子の色', { swIn: r.swIn, swEdge: r.swEdge, textPx: r.textPx });
+		assert(r.g.font === 18 && r.g.lineH === 22 && r.g.h === 44 && r.g.y >= r.label.y + r.label.h && r.g.fits, 'T51(5): 1段 22px・2段で高さ 44・ラベルの下から', { g: r.g, label: r.label });
+		assert(near(r.swIn, [255, 255, 255], 0) && near(r.swEdge, GENE.frame, 2) && r.textPx > 50, 'T51(5): 名前の左に縦の線 #BE185D（線の右は白）・字は遺伝子の色', { swIn: r.swIn, swEdge: r.swEdge, textPx: r.textPx });
 		assert(r.h1 && !r.h1.genes, 'T51(5): 遺伝子の無い人の見出しの行には何も足さない', r.h1);
 		assert(jsErrors(errors).length === 0, 'T51(5): コンソールエラー0', jsErrors(errors).slice(0, 3));
 		await ctx.close();
@@ -219,10 +219,10 @@ export async function register82(env) {
 			const p = lay.persons[0], h = lay.heads[0];
 			return { free, mid, tight, narrow: h.genes, pRight: p.x + p.w };
 		}, GENES);
-		assert(r.free.font === 18 && r.free.texts.length === 3 && r.free.h === 63, 'T51(6): 入るときは 18px・3段で高さ 63', r.free);
+		assert(r.free.font === 18 && r.free.texts.length === 3 && r.free.h === 66, 'T51(6): 入るときは 18px・3段で高さ 66', r.free);
 		assert(r.mid.font < 18 && r.mid.font >= 14 && r.mid.fits && r.mid.w <= r.mid.room, 'T51(6): 入らなければ字を縮めて入れる', r.mid);
 		assert(r.tight.font === 14 && !r.tight.fits, 'T51(6): どうしても入らなければ下限 14px のまま（それ以上縮めない）', r.tight);
-		assert(r.narrow && r.narrow.room === r.pRight - r.narrow.x && r.narrow.font < 18 && r.narrow.font >= 14 && r.free.w > r.narrow.room, 'T51(6): 組み立てでは人の画像の右端までを人の列として字を縮める', { narrow: r.narrow, pRight: r.pRight });
+		assert(r.narrow && r.narrow.room === r.pRight - r.narrow.x && r.narrow.font >= 14 && r.narrow.fits, 'T51(6): 組み立てでは人の画像の右端までを人の列として字を収める', { narrow: r.narrow, pRight: r.pRight });
 		assert(jsErrors(errors).length === 0, 'T51(6): コンソールエラー0', jsErrors(errors).slice(0, 3));
 		await ctx.close();
 	});
@@ -241,9 +241,9 @@ export async function register82(env) {
 			const inner = sx >= 0 ? __px(c, sx + d * 0.75, c.height / 2) : null;
 			return { texts: x.t.map((e) => e.s), last, h: c.height, w: c.width, d, sx, inner, off: buildFactorFrameLegendBar(1600, 450, false) };
 		});
-		const panel = GENE.tint.map((v) => Math.round(226 * v / 255));
+		const panel = GENE.tint;
 		assert(r.texts[r.texts.length - 1] === ' 遺伝子' && r.texts.length === 5 && r.h === 40, 'T51(7): 最後の項目は「遺伝子」・行の高さ 40', r.texts);
-		assert(r.sx > 0 && r.inner && near(r.inner, panel, 2), 'T51(7): 「遺伝子」の見本は枠 #BE185D と塗り（パネルの灰に #FCE7F0 を掛けた色）', { sx: r.sx, inner: r.inner, panel });
+		assert(r.sx > 0 && r.inner && near(r.inner, panel, 2), 'T51(7): 「遺伝子」の見本は左端の線 #BE185D と塗り #FBD9E6', { sx: r.sx, inner: r.inner, panel });
 		assert(r.off === null, 'T51(7): 枠も表も無いときは今までどおり行を置かない', r.off);
 		assert(jsErrors(errors).length === 0, 'T51(7): コンソールエラー0', jsErrors(errors).slice(0, 3));
 		await ctx.close();
@@ -286,7 +286,7 @@ export async function register82(env) {
 				CanvasRenderingContext2D.prototype.fillText = function (s) { t.push(String(s)); return o.apply(this, arguments); };
 				let c; try { c = await buildStitchedSetImage(0, null, withMarks); } finally { CanvasRenderingContext2D.prototype.fillText = o; }
 				const L = c._layout;
-				return { gene: c._geneFrameCount, mark: c._markCount, head: L.heads[0].genes || null, legend: !!L.legend, gTexts: t.filter((s) => /：★/.test(s)), hasLegendGene: t.includes(' 遺伝子'), top: !!L.top,
+				return { gene: c._geneFrameCount, mark: c._markCount, head: L.heads[0].genes || null, legend: !!(c._band && c._band.left), gTexts: t.filter((s) => /：★/.test(s)), hasLegendGene: t.includes(' 遺伝子'), top: !!L.top,
 					rows: L.table ? L.table.rows : -1, H: L.height };
 			};
 			const on = await build(snapOf([G[1]]), true);

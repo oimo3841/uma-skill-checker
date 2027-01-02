@@ -3,9 +3,9 @@
 //
 // 決め（おいもさん・Step 0 の D1〜D15 は推奨どおり。色と塗りは試し描き v2 のとおり）:
 //  ・結合画像のスキルパネルには記号を一切置かない。段4 の判定の3種の色の枠で、パネルの外側を囲む。
-//  ・枠（D13・案A）: 線の中心をパネルの縁に・太さ 0.05 step・下の辺は★の横の範囲（colX＋0.20〜0.50 pitch）で切る。
-//    位置の比は行の間隔（step）基準（上端 cy−0.295 step・下端 cy+0.42 step・左端 colX−0.67 step・右端は次の列の左端 −0.67−0.10 step）。
-//  ・枠の色: 周回サポカ #008070／サポカ外 #9C6A00／その他 #7A3FB0。塗り（薄め・乗算）: #E2F6F0／#FFF6CD／#F0E6FA。
+//  ・印（T593）: 枠はやめ、パネルの左端に線だけ（幅はパネルの高さ×0.085。サポカ外と遺伝子は×0.135）。角の丸み（高さ×0.13）の中だけに描く。
+//    パネルの位置の比は行の間隔（step）基準（上端 cy−0.295 step・下端 cy+0.42 step・左端 colX−0.67 step・右端は次の列の左端 −0.67−0.10 step）。
+//  ・線の色: 周回サポカ #008070／サポカ外 #9C6A00／その他 #7A3FB0。塗り（画素×塗り÷221）: #CDEFE6／#FBEBB4／#E9DEFA。
 //    塗りはパネルの内側の白・灰色の地だけ（文字・丸のアイコン・★の黄は元の色）。パネルの外の隙間は塗らない。
 //  ・凡例（D9）: 見出し「枠の見かた：」・3種をいつも全部。「遺伝子」の語を使わない。枠0 なら帯なし。
 //    T36 から1行（3種を横に並べる）・断りの文なし（それまでは3行＋断りの1行）。
@@ -26,9 +26,9 @@ export async function register62(env) {
 	const STAR3 = [...STAR].slice(0, 3);
 	const GIDS = ONE12.concat(['32', '45']).concat(STAR3.filter((id) => ONE12.indexOf(id) === -1));
 	const WANT = {
-		card: { frame: '#008070', tint: '#E2F6F0', label: '周回サポカスキル' },
-		star: { frame: '#9C6A00', tint: '#FFF6CD', label: 'サポカ外スキル' },
-		other: { frame: '#7A3FB0', tint: '#F0E6FA', label: 'その他（親から継承）' }
+		card: { frame: '#008070', tint: '#E2F6F0', paint: '#CDEFE6', label: '周回サポカスキル' },
+		star: { frame: '#9C6A00', tint: '#FFF6CD', paint: '#FBEBB4', label: 'サポカ外スキル' },
+		other: { frame: '#7A3FB0', tint: '#F0E6FA', paint: '#E9DEFA', label: 'その他（親から継承）' }
 	};
 
 	/** special.html を、①（下書きの編成）と②の下書きを入れて開く（blocks-61 と同じ作り） */
@@ -99,10 +99,10 @@ export async function register62(env) {
 			const st = factorFrameStyleOf(kindsByRow[key]);
 			per[key] = {
 				kind: kindsByRow[key], frame: st.frame, tint: st.tint,
-				left: hex(px(L, cy)), right: hex(px(R, cy)), top: hex(px((L + R) / 2, T)),
-				bottomLeft: hex(px(L + 0.10 * S, B)), bottomRight: hex(px(R - 0.10 * S, B)),
-				bottomInStar: hex(px(x + 0.35 * P, B)), bottomStarFrom: hex(px(x + 0.20 * P - 2, B)), bottomStarTo: hex(px(x + 0.50 * P + 2, B)),
-				leftRun: runAt(Math.round(cy), Math.round(L - 10), Math.round(L + 10), st.frame.toUpperCase()),
+				left: hex(px(L + 2, cy)), right: hex(px(R - 2, cy)), top: hex(px((L + R) / 2, T + 2)), bottom: hex(px((L + R) / 2, B - 2)),
+				leftOut: changed(L - 3, cy), corner: changed(L + 0.5, T + 0.5),
+				leftRun: runAt(Math.round(cy), Math.round(L - 10), Math.round(L + 16), st.frame.toUpperCase()),
+				barWant: Math.round(0.715 * S * st.bar),
 				panel: px(x + 150, cy - 0.2 * S), text: px(x + 50, cy), star: px(x + 0.36 * P, cy + 0.36 * S), circle: px(x - 0.30 * S, cy),
 				gapBelow: px(x + 100, cy + 0.5 * (0.42 + 0.627) * S), gapRight: px(x + P - 0.72 * S, cy),
 				outsideChanged: changed(x + 100, cy + 0.5 * (0.42 + 0.627) * S) || changed(x + P - 0.72 * S, cy)
@@ -116,11 +116,11 @@ export async function register62(env) {
 			const x = XS[col];
 			bare.push({ key, panel: changed(x + 150, cy - 0.2 * S), edge: changed(x - 0.67 * S, cy), top: changed(x + 100, cy - 0.295 * S) });
 		}));
-		return { count, per, bare, line: Math.max(2, Math.round(S * 0.05)) };
+		return { count, per, bare };
 	};
 	const mulHex = (base, hex) => { const v = parseInt(hex.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((t) => Math.round(base * t / 255)); };
 
-	await block('結合画像の枠(1) 位置・太さ・下の辺の切れ目: 線の中心がパネルの縁（上 cy−0.295 step・下 cy+0.42 step・左 colX−0.67 step・右 次の列 −0.77 step）・太さ 0.05 step・下の辺は★の横の範囲（colX＋0.20〜0.50 pitch）だけ切れる・枠どうしの間の隙間は変えない', async () => {
+	await block('結合画像の枠(1) 位置と太さ: 左端の線だけ（パネルの左端・高さ×0.085／サポカ外は×0.135・角の丸みの中）・右と上下に線は無い・★と隙間は変えない', async () => {
 		const { ctx, page, errors } = await openSp();
 		const ALL = { '0:0': 'card', '1:0': 'star', '0:1': 'other', '1:1': 'card', '0:2': 'star', '1:2': 'other', '0:3': 'card', '1:3': 'star' };
 		for (const S of [80, 62]) {
@@ -128,11 +128,12 @@ export async function register62(env) {
 			assert(r.count === 8, '結合画像の枠(1): 8つのパネルに枠を置いた（step ' + S + '）', r.count);
 			Object.entries(r.per).forEach(([key, p]) => {
 				const f = p.frame.toUpperCase();
-				assert(p.left === f && p.right === f && p.top === f && p.bottomLeft === f && p.bottomRight === f,
-					'結合画像の枠(1): ' + key + '（' + p.kind + '・step ' + S + '）の左・右・上・下の辺の線がパネルの縁の上にある', p);
-				assert(p.bottomInStar !== f && p.bottomStarFrom === f && p.bottomStarTo === f,
-					'結合画像の枠(1): ' + key + '（step ' + S + '）の下の辺は★の横の範囲だけ切れている（★を隠さない）', p);
-				assert(p.leftRun === r.line, '結合画像の枠(1): ' + key + '（step ' + S + '）の線の太さ ＝ 0.05 step（' + r.line + 'px）', { run: p.leftRun, want: r.line });
+				assert(p.left === f && !p.leftOut && !p.corner,
+					'結合画像の枠(1): ' + key + '（' + p.kind + '・step ' + S + '）の線はパネルの左端の内側にあり、外と丸めた角は変わらない', p);
+				assert(p.right !== f && p.top !== f && p.bottom !== f,
+					'結合画像の枠(1): ' + key + '（step ' + S + '）の右・上・下には線が無い', p);
+				assert(Math.abs(p.leftRun - p.barWant) <= 1, '結合画像の枠(1): ' + key + '（step ' + S + '）の線の幅 ＝ パネルの高さ×比（' + p.barWant + 'px）', { run: p.leftRun, want: p.barWant });
+				assert(p.star.join() === '255,208,63', '結合画像の枠(1): ' + key + '（step ' + S + '）の★は塗らない', p);
 				assert(!p.outsideChanged && p.gapBelow.join() === '242,242,242' && p.gapRight.join() === '242,242,242',
 					'結合画像の枠(1): ' + key + '（step ' + S + '）の下・右の隙間（パネルの外）は塗らず、枠も入らない（枠どうしが重ならない）', p);
 			});
@@ -141,7 +142,7 @@ export async function register62(env) {
 		await ctx.close();
 	});
 
-	await block('結合画像の枠(2) 色と塗り: 枠の色（#008070／#9C6A00／#7A3FB0）・パネルの灰に塗り（#E2F6F0／#FFF6CD／#F0E6FA の乗算）・文字・★・丸のアイコンは元の色・②に無い行と因子の行は枠も塗りも無い（◎○▲・◆◇ を描かない）', async () => {
+	await block('結合画像の枠(2) 色と塗り: 線の色（#008070／#9C6A00／#7A3FB0）・パネルの灰に塗り（#CDEFE6／#FBEBB4／#E9DEFA を画素×塗り÷221）・文字・★・丸のアイコンは元の色・②に無い行と因子の行は枠も塗りも無い（◎○▲・◆◇ を描かない）', async () => {
 		const { ctx, page, errors } = await openSp();
 		const core = await page.evaluate(() => UmaSkillDeckCore.markers.list.map((m) => ({ id: m.id, label: m.label, fill: m.light.fill, tint: m.imageTint })));
 		core.forEach((m) => {
@@ -151,8 +152,8 @@ export async function register62(env) {
 		const r = await page.evaluate(SYNTH, { kindsByRow: { '0:0': 'card', '1:1': 'star', '0:2': 'other' }, factorRows: ['1:0', '1:3'] });
 		assert(r.count === 3, '結合画像の枠(2): 枠は②のスキルの行（3つ）だけ・因子の行（2つ）には置かない', r.count);
 		Object.entries(r.per).forEach(([key, p]) => {
-			const want = mulHex(226, WANT[p.kind].tint);
-			assert(p.panel.every((v, i) => Math.abs(v - want[i]) <= 1), '結合画像の枠(2): ' + key + '（' + p.kind + '）のパネルの灰に塗りが掛かる（226 × ' + WANT[p.kind].tint + '）', { got: p.panel, want });
+			const v = parseInt(WANT[p.kind].paint.slice(1), 16), want = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((t) => Math.min(255, Math.round(226 * t / 221)));
+			assert(p.tint === WANT[p.kind].paint && p.panel.every((c, i) => Math.abs(c - want[i]) <= 1), '結合画像の枠(2): ' + key + '（' + p.kind + '）のパネルの灰に塗りが掛かる（226 × ' + WANT[p.kind].paint + ' ÷ 221）', { got: p.panel, want });
 			assert(p.text.join() === '122,65,24' && p.star.join() === '255,208,63' && p.circle.join() === '150,150,230',
 				'結合画像の枠(2): ' + key + ' の文字（茶）・★（黄）・丸のアイコン（青紫）は元の色のまま', p);
 		});
@@ -189,7 +190,7 @@ export async function register62(env) {
 			const d = g.getImageData(0, 0, c.width, c.height).data;
 			const hex = (x, y) => { const k = (y * c.width + x) * 4; return '#' + [d[k], d[k + 1], d[k + 2]].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase(); };
 			const drawn = {};
-			entries.forEach((e, i) => { const x = Math.round([200, 500][i % 2] - 0.67 * 80), y = 60 + Math.floor(i / 2) * 80; drawn[e.id] = hex(x, y); });
+			entries.forEach((e, i) => { const x = Math.round([200, 500][i % 2] - 0.67 * 80) + 2, y = 60 + Math.floor(i / 2) * 80; drawn[e.id] = hex(x, y); });
 			return { api, dom, nameKinds, count, drawn, n: entries.length };
 		});
 		const ids = Object.keys(r.api);
@@ -220,9 +221,7 @@ export async function register62(env) {
 			const count = (hex) => { const v = parseInt(hex.slice(1), 16), R = (v >> 16) & 255, G = (v >> 8) & 255, B = v & 255; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === R && d[i + 1] === G && d[i + 2] === B) n++; return n; };
 			const colors = {};
 			UmaSkillDeckCore.markers.list.forEach((mk) => {
-				const tint = parseInt(mk.imageTint.slice(1), 16);
-				const panel = '#' + [(tint >> 16) & 255, (tint >> 8) & 255, tint & 255].map((t) => Math.round(226 * t / 255).toString(16).padStart(2, '0')).join('');
-				colors[mk.id] = { frame: count(mk.light.fill), edge: count(mk.light.edge), panel: count(panel) };
+				colors[mk.id] = { frame: count(mk.light.fill), edge: count(mk.light.edge), panel: count(factorFrameStyleOf(mk.id).tint) };
 			});
 			// 枠が0 の結合: 1人分の結合は合成の Canvas で済ませる（②に無い名前だけを検出した人）
 			const keep = { s: window.stitchOnePerson, f: persons[0].files, g: personGeometry[0], l: personLines[0], r: personResults[0] };
@@ -282,7 +281,7 @@ export async function register62(env) {
 			const dev = devGeometry.slice();
 			window.deckMarkerKindByName = keep.k; window.stitchOnePerson = keep.s; persons[0].files = keep.f;
 			personGeometry[0] = keep.g; personLines[0] = keep.l; personResults[0] = keep.r;
-			return { order, legend: !!withBar._layout.legend, threeCols, noStep, dev };
+			return { order, legend: !!(withBar._band && withBar._band.left), threeCols, noStep, dev };
 		});
 		assert(r.order.join() === 'stitch,frames' && r.legend, '結合画像の枠(5): 枠は1人分の結合の後に描き、枠があれば凡例の帯が付く', r);
 		// 「種類の枠を付ける」が OFF のときの検査は旧UIだけの設定なので外した（T307）

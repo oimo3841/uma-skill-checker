@@ -9,7 +9,7 @@
  */
 (function () {
 	'use strict';
-	const SHARE_CODE_JS_VERSION = '2027-01-02i';
+	const SHARE_CODE_JS_VERSION = '2027-01-02j';
 	const S = window.UmaShare;
 	if (!S || !S.enabled) return;
 
@@ -65,35 +65,19 @@
 /** QRコードの中身。このサイトの /C/<コード>（大文字だけ＝英数字モードに入る） */
 	const qrText = (code) => (location.origin + '/C/' + code).toUpperCase();
 
-	/** 画像の下に帯を足した canvas（元の canvas は変えない）。qr なら帯の右に QRコードを置き、文と印は残りの幅の中央 */
+	/** 画像の下の帯に共有コードを足した canvas（元の canvas は変えない）。帯の凡例・注記は残し、コードは帯の右に置く（js/stitch-layout.js） */
 	function banded(base, code, qr) {
-		/* 帯の字は、英数字の高さが画像の幅の約1.9%（幅903で約17px）になる大きさ。どの結合画像でも同じ割合 */
-		const W = base.width, font = Math.round(W * 0.0256), markH = Math.max(8, Math.round(W * 0.016)), pad = Math.round(font * 0.7), gap = Math.round(font * 0.5);
-		/* QRコードの一辺は画像の幅の約1割（1マス3px以上）。小さいと、X などで縮んだ画をカメラで読めない */
-		const Q = window.UmaShareQr, url = qrText(code);
-		let cellQ = 0;
-		if (qr && Q) { try { Q.make(url); cellQ = Math.max(3, Math.round(W * 0.1 / Q.SIDE)); } catch (e) { console.warn('QRコードを作れません', e); } }
-		const side = cellQ ? Q.SIDE * cellQ : 0, areaW = W - side;
-		const cell = Math.max(2, Math.floor(areaW * 0.92 / window.UmaShareMark.CELLS));
-		const markW = cell * window.UmaShareMark.CELLS;
+		const src = base._band || { body: base, left: null };
+		const body = src.body, W = body.width;
+		const band = window.UmaStitchLayout.band({ W: W, longSide: Math.max(W, body.height), left: src.left, code: code, qr: qr ? qrText(code) : null });
 		const c = document.createElement('canvas');
 		c.width = W;
-		const bandH = Math.max(side, pad + font + gap + markH + pad);
-		c.height = base.height + bandH;
+		c.height = body.height + band.height;
 		const ctx = c.getContext('2d');
 		ctx.fillStyle = '#ffffff';
 		ctx.fillRect(0, 0, c.width, c.height);
-		ctx.drawImage(base, 0, 0);
-		const top = base.height + Math.round((bandH - (font + gap + markH)) / 2);
-		ctx.fillStyle = '#1a1a1a';
-		ctx.font = 'bold ' + font + 'px sans-serif';
-		ctx.textAlign = 'center';
-		ctx.textBaseline = 'top';
-		ctx.fillText(TEXT.band(code), areaW / 2, top);
-		window.UmaShareMark.draw(ctx, code, Math.round((areaW - markW) / 2), top + font + gap, markW, markH);
-		if (side) Q.draw(ctx, url, W - side, base.height + Math.round((bandH - side) / 2), cellQ);
-		ctx.fillStyle = '#cbd5e1'; // 元の画像との境の線
-		ctx.fillRect(0, base.height, areaW, Math.max(1, Math.round(W / 900)));
+		ctx.drawImage(body, 0, 0);
+		band.draw(ctx, body.height);
 		c._shareCode = code;
 		return c;
 	}

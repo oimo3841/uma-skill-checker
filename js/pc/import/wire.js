@@ -51,6 +51,18 @@
 			if (o.what === 'list' && o.fac) { t += g('fac', R(x, y, width * 0.7, 4, MARK.factor[1]) + R(x, y + 6.5, width * 0.5, 4, MARK.gene[1])); y += 14; }
 			return [t, y];
 		}
+		/* 因子一覧の3列の見出しは1行（顔・名前・検出数カード） */
+		function headRow(x, y, width, name) {
+			let t = '<circle cx="' + (x + 7) + '" cy="' + (y + 8.5) + '" r="7" fill="var(--wire-dot)"/>' + g('who', T(x + 16, y + 12, name, 9, INK));
+			if (o.card) {
+				const c = (width - 40) / 2, small = (cx, text, bg, line, ink) => R(cx, y, c, 17, bg, 'stroke="' + line + '"') + T(cx + c / 2, y + 11, text, 5.6, ink, 'text-anchor="middle"');
+				t += g('card', small(x + 38, '検出', 'var(--wire-card1-bg)', 'var(--wire-card1-line)', 'var(--wire-card1-ink)') + small(x + 40 + c, 'sp70緑', 'var(--wire-card2-bg)', 'var(--wire-card2-line)', 'var(--wire-card2-ink)'));
+			}
+			t += R(x, y + 20, width, 1, 'var(--wire-headline)');
+			y += 25;
+			if (o.fac) { t += g('fac', R(x, y, width * 0.7, 4, MARK.factor[1]) + R(x, y + 6.5, width * 0.5, 4, MARK.gene[1])); y += 14; }
+			return [t, y];
+		}
 		const legend = (x, y, width) => g('leg', ['sp70', 'green', 'factor', 'gene'].map((m, i) => T(x + 4 + i * 10, y + 8, MARK[m][0], 9, MARK[m][1], 'text-anchor="middle"')).join('') + R(x + 42, y + 3, width - 46, 4, BAR));
 
 		if (o.what === 'result') {
@@ -84,7 +96,7 @@
 				const width = show.length === 1 ? 150 : 92;
 				w = 10 + show.length * (width + 6);
 				show.forEach((p, i) => {
-					const x = 8 + i * (width + 6), z = head(x, 6, width, names[p]);
+					const x = 8 + i * (width + 6), z = headRow(x, 6, width, names[p]);
 					const r = rows(x, z[1] + 2, width, 14, true, i * 3);
 					body += z[0] + r[0];
 					H = Math.max(H, r[1]);
@@ -92,6 +104,8 @@
 				if (o.leg || o.cond) { body += R(8, H + 1, w - 16, 1, 'var(--wire-frame)'); H += 5; }
 				if (o.leg) { body += legend(8, H, w - 16); H += 14; }
 				if (o.cond) { body += g('cond', R(8, H + 1, (w - 16) * 0.92, 4, BAR) + R(8, H + 8, (w - 16) * 0.7, 4, BAR)); H += 16; }
+				// 下の帯（検出数の注記）
+				if (o.card && !o.eff) { body += R(8, H + 1, w - 16, 1, 'var(--wire-frame)') + g('card', R(8, H + 6, (w - 16) * 0.4, 4, BAR)); H += 13; }
 			} else {
 				// 2列：左に親、右に祖1と祖2、その右に見出し
 				const heads = o.eff || o.card || o.fac, width = 92;

@@ -172,10 +172,13 @@ export async function register163(env) {
 			}
 			// 3列は倍率なし（sizeK を渡さない）
 			const t = await withFakes(sp.page, [2000, 1700, 2200, 0, 0, 0], 1179, async (T, files) => {
+				const oH = stitchDrawExamHead; let heads = 0;
+				stitchDrawExamHead = (...a) => { heads++; return oH(...a); };
 				await buildStitchedSetImage(0, T.run(files, { cols: 3 }));
-				return T.calls.plain.map((o) => o.sizeK === undefined);
+				stitchDrawExamHead = oH;
+				return { heads, sizeK: T.calls.plain.map((o) => o.sizeK === undefined) };
 			});
-			assert(t.length === 3 && t.every(Boolean), 'T160(1) 3列の帯には倍率を渡さない（今のまま）', t);
+			assert(t.heads === 3 && t.sizeK.every(Boolean), 'T160(1) 3列は専用の見出しを使い、帯の倍率を渡さない', t);
 			assert(jsErrors(sp.errors).length === 0, 'T160(1) ページのエラーなし', sp.errors);
 		} finally { await sp.page.context().close(); }
 	});

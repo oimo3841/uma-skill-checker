@@ -77,7 +77,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-02i';
+				js.src = 'js/pc/boot.js?v=2027-01-02j';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -160,7 +160,7 @@
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-31a"></script>
 	<!-- 結合画像に手で色を付ける -->
-	<script src="js/manual-color.js?v=2027-01-02i"></script>
+	<script src="js/manual-color.js?v=2027-01-02j"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
 	<script src="js/skill-result.js?v=2027-01-02i"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
@@ -171,7 +171,8 @@
 	<script src="js/share-core.js?v=2027-01-02i"></script>
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
 	<script src="js/share-qr.js?v=2026-12-30a"></script>
-	<script src="js/share-code.js?v=2027-01-02i"></script>
+	<script src="js/stitch-layout.js?v=2027-01-02j"></script>
+	<script src="js/share-code.js?v=2027-01-02j"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -181,7 +182,7 @@
 	<!-- DMM版の横画面の画からパネルを切り出す部品（exam.html と共有。③の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
 	<script src="js/landscape-panel.js?v=2026-12-23a"></script>
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（exam.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
-	<script src="js/factor-list.js?v=2026-12-27b"></script>
+	<script src="js/factor-list.js?v=2027-01-02j"></script>
 	<!-- 「因子選択」の動画から選択肢を横に並べた1枚を作る部品と、③のタブの中身（video-frames.js・pc-capture.js・skill-result.js の後に読む） -->
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
 	<script src="js/factor-select-panel.js?v=2027-01-02i"></script>
@@ -190,7 +191,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2027-01-02i"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/update-log.js?v=2027-01-02i"></script>
+	<script src="js/update-log.js?v=2027-01-02j"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
 	<script src="js/ocr-page-shared.js?v=2027-01-02i"></script>
@@ -865,30 +866,37 @@
 		.stitch-wire-cards { width: calc(29.33 * var(--u)); display: grid !important; grid-template-columns: repeat(3, 1fr); grid-auto-rows: calc(4.67 * var(--u)); gap: calc(1.33 * var(--u)); }
 		.stitch-wire-cards i { display: block; border: 1px solid var(--uma-border-strong); border-radius: 1px; }
 		.stitch-wire-mid { display: flex; gap: calc(2 * var(--u)); }
-		.stitch-wire-table { flex: 0 0 calc(17.33 * var(--u)); display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; grid-auto-rows: calc(3.33 * var(--u)); gap: calc(.67 * var(--u)); align-content: start; }
-		.stitch-wire-table i { display: block; background: #C9DCEE; }
+		.stitch-wire-tcol { flex: 0 0 calc(17.33 * var(--u)); display: flex; flex-direction: column; gap: calc(2.4 * var(--u)); min-width: 0; }
+		.stitch-wire-missing { display: grid; grid-template-columns: 1fr 1fr; gap: calc(1.4 * var(--u)) calc(2 * var(--u)); }
+		.stitch-wire-missing i { display: block; height: calc(1.4 * var(--u)); border-radius: var(--u); background: var(--uma-border-strong); }
+		.stitch-wire-missing i:nth-child(-n+2) { background: var(--uma-text-subtle); }
+		.stitch-wire-table { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; grid-auto-rows: calc(3.33 * var(--u)); gap: calc(.67 * var(--u)); align-content: start; border: 1px solid #5F7F9F; }
+		.stitch-wire-table i { display: block; background: #E6EDF5; }
 		.stitch-wire-table i:nth-child(4n+1) { background: var(--uma-border); }
-		.stitch-wire-table i:nth-child(5n+3) { background: #6F9FD0; }
+		.stitch-wire-table i:nth-child(7n+2) { background: #A0C0E0; }
+		.stitch-wire-table i:nth-child(5n+3) { background: #659ACB; }
+		.stitch-wire-table i:nth-child(-n+4) { background: #B3C8DD; }
 		.stitch-wire-people { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(2 * var(--u)); }
 		.stitch-wire-person { display: flex; flex-direction: column; gap: calc(1.33 * var(--u)); min-width: 0; }
 		.stitch-wire-head { display: flex; align-items: center; gap: calc(1.33 * var(--u)); height: calc(4 * var(--u)); }
 		.stitch-wire-head i { width: calc(4 * var(--u)); height: calc(4 * var(--u)); border-radius: 50%; background: var(--uma-border-strong); }
-		.stitch-wire-head b { display: block; width: 50%; height: calc(2 * var(--u)); border-radius: var(--u); background: var(--uma-text-subtle); }
+		.stitch-wire-head b { display: block; width: 40%; height: calc(2 * var(--u)); border-radius: var(--u); background: var(--uma-text-subtle); }
+		.stitch-wire-head em { display: block; margin-left: auto; width: 24%; height: calc(3.4 * var(--u)); border: 1px solid var(--uma-border-strong); border-radius: 1px; box-sizing: border-box; }
 		/* 人の因子は2列（3列の模式図にも当てはめる） */
 		.stitch-wire-panels { display: grid; grid-template-columns: 1fr 1fr; gap: calc(1.33 * var(--u)) calc(.8 * var(--u)); padding: calc(1 * var(--u)); background: var(--uma-surface-sunken); align-content: start; }
-		.stitch-wire-row { display: block; min-width: 0; height: calc(3.33 * var(--u)); border-radius: 1px; background: #e2e2e2; border: 1px solid transparent; box-sizing: border-box; }
+		.stitch-wire-row { display: block; min-width: 0; height: calc(3.33 * var(--u)); border-radius: 1px; background: #e2e2e2; border-left: 2px solid transparent; box-sizing: border-box; }
 		/* 人の列の行の枠: 分類マーカー OFF は全部シンプルの緑（STITCH_SIMPLE_COLOR と同じ）。ON は種類の色（.is-marker）。遺伝子の行はいつも遺伝子の色 */
-		.stitch-wire-row[data-kind="card"], .stitch-wire-row[data-kind="star"], .stitch-wire-row[data-kind="other"] { border-color: #2F9E1F; background: #E6F5DA; }
-		.stitch-wire-sheet.is-marker .stitch-wire-row[data-kind="card"] { border-color: #008070; background: #E2F6F0; }
-		.stitch-wire-sheet.is-marker .stitch-wire-row[data-kind="star"] { border-color: #9C6A00; background: #FFF6CD; }
-		.stitch-wire-sheet.is-marker .stitch-wire-row[data-kind="other"] { border-color: #7A3FB0; background: #F0E6FA; }
-		.stitch-wire-row[data-kind="gene"] { border-color: #BE185D; background: #FCE7F0; }
+		.stitch-wire-row[data-kind="card"], .stitch-wire-row[data-kind="star"], .stitch-wire-row[data-kind="other"] { border-color: #2F9E1F; background: #D7F0C8; }
+		.stitch-wire-sheet.is-marker .stitch-wire-row[data-kind="card"] { border-color: #008070; background: #CDEFE6; }
+		.stitch-wire-sheet.is-marker .stitch-wire-row[data-kind="star"] { border-color: #9C6A00; background: #FBEBB4; }
+		.stitch-wire-sheet.is-marker .stitch-wire-row[data-kind="other"] { border-color: #7A3FB0; background: #E9DEFA; }
+		.stitch-wire-row[data-kind="gene"] { border-color: #BE185D; background: #FBD9E6; }
 		.stitch-wire-row[data-kind="sp"] { background: #5BBDF5; }
 		.stitch-wire-row[data-kind="ap"] { background: #FF7DB8; }
 		.stitch-wire-row[data-kind="uq"] { background: #94D709; }
-		.stitch-wire-legend { display: flex; align-items: center; gap: calc(2 * var(--u)); padding-left: calc(19.33 * var(--u)); }
-		.stitch-wire-legend i { display: block; width: calc(4 * var(--u)); height: calc(2.67 * var(--u)); border: 1px solid; }
-		.stitch-wire-legend b { display: block; flex: 1 1 auto; height: calc(2 * var(--u)); border-radius: var(--u); background: var(--uma-border-strong); }
+		.stitch-wire-legend { display: flex; align-items: center; gap: calc(2 * var(--u)); padding-top: calc(2 * var(--u)); border-top: 1px solid var(--uma-border); }
+		.stitch-wire-legend i { display: block; width: calc(4 * var(--u)); height: calc(2.67 * var(--u)); border-left: 2px solid; }
+		.stitch-wire-legend b { display: block; flex: 0 0 22%; height: calc(2 * var(--u)); border-radius: var(--u); background: var(--uma-border-strong); }
 		.stitch-wire .is-hot { box-shadow: 0 0 0 2px var(--uma-focus-ring); }
 		:root[data-theme="dark"] .stitch-wire-sheet { background: var(--uma-surface-muted); }
 		/* 形の2択: 2つ並べたボタン・選んだほうを反転の塗り */
@@ -947,8 +955,7 @@
 		.w2-grands .stitch-wire-panels { grid-auto-rows: calc(2.5 * var(--u)); row-gap: calc(.9 * var(--u)); }
 		.stitch-wire-sheet--2 .stitch-wire-row { height: auto; }
 		.w2-parent .w2-fac { padding-top: calc(1 * var(--u)); }
-		.stitch-wire-sheet--2 .stitch-wire-legend { padding-left: 0; }
-		.stitch-wire-sheet--2 .stitch-wire-legend b { flex: 0 0 40%; }
+				.stitch-wire-sheet--2 .stitch-wire-legend b { flex: 0 0 26%; }
 		.stitch-wire-sheet--2 .stitch-wire-legend i { width: calc(2.6 * var(--u)); height: calc(1.8 * var(--u)); }
 		/* ③の6つのチェックは2列3行。引き出し・右下のパネルは1列6行のまま */
 		#stitch-parts-panel .stitch-show-list { display: grid; grid-template-columns: max-content max-content; gap: var(--uma-sp-0-5) var(--uma-sp-1); }
@@ -1876,7 +1883,7 @@
 					draw: (ctx, marks) => {
 						const styled = marks.map(m => ({ box: m.box, style: factorFrameStyleOf(m.kind) })).filter(m => m.style);
 						styled.forEach(m => tintFactorPanel(ctx, m.box, m.style.tint));
-						styled.forEach(m => strokeFactorFrame(ctx, m.box, m.style.frame));
+						styled.forEach(m => strokeFactorFrame(ctx, m.box, m.style.frame, m.style.bar));
 					},
 					legend: (width, font) => stitchWithLayout({ legendFont: font, legendLineH: Math.round(font * 1.8) }, () => buildFactorFrameLegendBar(width, 0, true, { wrap: true })),
 					note: () => (skillList.length === 0 ? '②でスキルを選ぶと、選んだスキルに枠が付きます。' : Object.keys(deckTierByName).length === 0 ? '②でスキルを選ぶと、分類マーカーを付けられます。' : '')
@@ -2861,17 +2868,20 @@
 
 		// 結合画像の遺伝子の色（枠と字 #BE185D・塗り #FCE7F0）。**結合画像の定数**として持つ
 		// （画面の --uma-mark-gene〔紫。③の表の◇・UmaExam の画面〕とは、わざと別の色にしてある）
-		const STITCH_GENE_COLOR = { frame: '#BE185D', tint: '#FCE7F0', text: '#BE185D' };
+		const STITCH_GENE_COLOR = UmaStitchLayout.STYLE.gene;
 		const STITCH_GENE_LEGEND = '遺伝子';
 
 		// 種類（'card'｜'star'｜'other'｜'gene'）→ { frame: 枠の色, tint: 塗りの色, marker: core の定義（遺伝子は null） }。知らない種類は null
 		function factorFrameStyleOf(kind) {
-			if (kind === 'gene') return { frame: STITCH_GENE_COLOR.frame, tint: STITCH_GENE_COLOR.tint, marker: null };
-			// シンプル: ②のスキルを全部同じ緑で囲む
-			if (kind === 'simple') return { frame: STITCH_SIMPLE_COLOR.frame, tint: STITCH_SIMPLE_COLOR.tint, marker: null };
+			const S = UmaStitchLayout.STYLE;
+			const bar = S.barWide.includes(kind) ? S.barRatioWide : S.barRatio;
+			if (kind === 'gene') return { frame: STITCH_GENE_COLOR.frame, tint: STITCH_GENE_COLOR.tint, bar: bar, marker: null };
+			// シンプル: ②のスキルを全部同じ緑にする
+			if (kind === 'simple') return { frame: STITCH_SIMPLE_COLOR.frame, tint: STITCH_SIMPLE_COLOR.tint, bar: bar, marker: null };
 			const list = (UmaSkillDeckCore.markers && UmaSkillDeckCore.markers.list) || [];
 			const m = list.find(x => x.id === kind);
-			return m && m.imageTint ? { frame: m.light.fill, tint: m.imageTint, marker: m } : null;
+			const own = UmaStitchLayout.STYLE.kinds[kind];
+			return m && m.imageTint ? { frame: (own && own.frame) || m.light.fill, tint: (own && own.tint) || m.imageTint, bar: bar, marker: m } : null;
 		}
 
 		function factorHexToRgb(hex) {
@@ -2879,15 +2889,21 @@
 			return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
 		}
 
-		// パネルの内側（縁の線より内）の白・灰色の地にだけ、塗りの色を掛け合わせる（乗算）
+		// パネルの角丸の道（塗りと左端の線を、この中だけに描く）
+		function clipFactorPanel(ctx, box) {
+			const w = box.right - box.left, h = box.bottom - box.top;
+			stitchRoundRectPath(ctx, box.left, box.top, w, h, h * UmaStitchLayout.STYLE.corner);
+			ctx.clip();
+		}
+
+		// パネルの白・灰色の地にだけ、塗りの色を重ねる（画素×塗り÷tintBase。灰がからない明るい色になる）
 		function tintFactorPanel(ctx, box, tintHex) {
-			const h = box.line / 2;
-			const x0 = Math.max(0, Math.round(box.left + h));
-			const y0 = Math.max(0, Math.round(box.top + h));
-			const x1 = Math.min(ctx.canvas.width, Math.round(box.right - h));
-			const y1 = Math.min(ctx.canvas.height, Math.round(box.bottom - h));
+			const x0 = Math.max(0, Math.round(box.left));
+			const y0 = Math.max(0, Math.round(box.top));
+			const x1 = Math.min(ctx.canvas.width, Math.round(box.right));
+			const y1 = Math.min(ctx.canvas.height, Math.round(box.bottom));
 			if (x1 <= x0 || y1 <= y0) return;
-			const tint = factorHexToRgb(tintHex);
+			const tint = factorHexToRgb(tintHex), base = UmaStitchLayout.STYLE.tintBase;
 			const img = ctx.getImageData(x0, y0, x1 - x0, y1 - y0);
 			const d = img.data;
 			for (let i = 0; i < d.length; i += 4) {
@@ -2900,28 +2916,28 @@
 					: mn <= FACTOR_TINT_MIN_NONE ? 0 : (mn - FACTOR_TINT_MIN_NONE) / (FACTOR_TINT_MIN_FULL - FACTOR_TINT_MIN_NONE);
 				const k = kSat * kMin;
 				if (k === 0) continue;
-				d[i] = Math.round(r + (r * tint[0] / 255 - r) * k);
-				d[i + 1] = Math.round(g + (g * tint[1] / 255 - g) * k);
-				d[i + 2] = Math.round(b + (b * tint[2] / 255 - b) * k);
+				d[i] = Math.round(r + (Math.min(255, r * tint[0] / base) - r) * k);
+				d[i + 1] = Math.round(g + (Math.min(255, g * tint[1] / base) - g) * k);
+				d[i + 2] = Math.round(b + (Math.min(255, b * tint[2] / base) - b) * k);
 			}
-			ctx.putImageData(img, x0, y0);
+			// putImageData は切り抜きが効かないので、別の Canvas に置いてから角丸の中へ描く
+			const tmp = document.createElement('canvas');
+			tmp.width = x1 - x0;
+			tmp.height = y1 - y0;
+			tmp.getContext('2d').putImageData(img, 0, 0);
+			ctx.save();
+			clipFactorPanel(ctx, box);
+			ctx.drawImage(tmp, x0, y0);
+			ctx.restore();
 		}
 
-		// 枠（線の中心をパネルの縁に。下の辺は★の横の範囲で切る）。画素の境目にそろえて描く
-		function strokeFactorFrame(ctx, box, color) {
-			const t = box.line, h = t / 2;
-			const rect = (x0, y0, x1, y1) => {
-				const a = Math.round(x0), b = Math.round(y0);
-				const w = Math.round(x1) - a, hh = Math.round(y1) - b;
-				if (w > 0 && hh > 0) ctx.fillRect(a, b, w, hh);
-			};
+		// パネルの左端の線（角丸の中だけ）。ratio はパネルの高さに対する幅の比
+		function strokeFactorFrame(ctx, box, color, ratio) {
+			const h = box.bottom - box.top;
 			ctx.save();
+			clipFactorPanel(ctx, box);
 			ctx.fillStyle = color;
-			rect(box.left - h, box.top - h, box.left + h, box.bottom + h);     // 左
-			rect(box.right - h, box.top - h, box.right + h, box.bottom + h);   // 右
-			rect(box.left, box.top - h, box.right, box.top + h);               // 上
-			rect(box.left, box.bottom - h, box.starFrom, box.bottom + h);      // 下（★の左まで）
-			rect(box.starTo, box.bottom - h, box.right, box.bottom + h);       // 下（★の右から）
+			ctx.fillRect(Math.round(box.left), Math.round(box.top), Math.max(1, Math.round(h * (ratio || UmaStitchLayout.STYLE.barRatio))), Math.round(h));
 			ctx.restore();
 		}
 
@@ -3017,12 +3033,13 @@
 			// 塗りを先に全部、枠をあとに全部（塗りが隣の枠の外側の半分に掛からないように）
 			const drawn = skip ? boxes.filter(b => !skip.some(m => UmaManualColor.sameBox(b, m.box))) : boxes;
 			drawn.forEach(b => tintFactorPanel(ctx, b, factorFrameStyleOf(b.kind).tint));
-			drawn.forEach(b => strokeFactorFrame(ctx, b, factorFrameStyleOf(b.kind).frame));
-			// 枠の左右の端（線の外側）。両側を削るとき（stitchPanelRange）に、枠が範囲の内側にあるかを確かめる
+			drawn.forEach(b => { const st = factorFrameStyleOf(b.kind); strokeFactorFrame(ctx, b, st.frame, st.bar); });
+			canvas._frameKinds = Array.from(new Set(boxes.map(b => b.kind)));   // 凡例に出す種類
+			// 印を付けたパネルの左右の端。両側を削るとき（stitchPanelRange）に、枠が範囲の内側にあるかを確かめる
 			if (boxes.length) {
 				canvas._frameSpan = {
-					left: Math.min(...boxes.map(b => b.left - b.line / 2)),
-					right: Math.max(...boxes.map(b => b.right + b.line / 2))
+					left: Math.min(...boxes.map(b => b.left)),
+					right: Math.max(...boxes.map(b => b.right))
 				};
 			}
 			// 置きたかった行は、置き場所の重なりを除いて数える。同じパネルが2枚の画に写ると rowKey が2つになり、
@@ -3061,25 +3078,29 @@
 		const FACTOR_LEGEND_HEAD = '枠の見かた：';
 		// 行の高さの既定の値。検査が読む（描くときに読むのは STITCH_LAYOUT の legendLineH）
 		const FACTOR_LEGEND_LINE_H = 40;
-		// 見本の塗りは、ゲームの画面のパネルの灰（226）に掛けた色で見せる
-		const FACTOR_LEGEND_PANEL_GRAY = 226;
-
-		// 見本1つ（中心 cx, cy・文字の大きさ d）: 左に枠と塗りの見本、右に②のマーカー
-		function drawFactorLegendSample(ctx, kind, cx, cy, d) {
+		// 印の見本（左端 x・中心 cy・高さ sh）: 角丸の中に塗りと左端の線（パネルと同じ形）
+		const FACTOR_SAMPLE_ASPECT = 132 / 72;
+		function drawFactorMarkSample(ctx, st, x, cy, sh) {
+			const box = { left: x, right: x + sh * FACTOR_SAMPLE_ASPECT, top: cy - sh / 2, bottom: cy + sh / 2 };
+			ctx.save();
+			clipFactorPanel(ctx, box);
+			ctx.fillStyle = st.tint;
+			ctx.fillRect(box.left, box.top, box.right - box.left, sh);
+			ctx.fillStyle = st.frame;
+			ctx.fillRect(box.left, box.top, sh * st.bar, sh);
+			ctx.restore();
+		}
+		// 見本1つ（中心 cx, cy・文字の大きさ d）: 左に印の見本、右に②のマーカー。bare（下の帯）は印の見本だけ
+		function drawFactorLegendSample(ctx, kind, cx, cy, d, bare) {
 			const st = factorFrameStyleOf(kind);
 			if (!st) return;
-			const sw = d * 1.5, sh = d * 0.86, gap = d * 0.3;
-			const x0 = cx - (sw + gap + d) / 2;
-			const lw = Math.max(2, Math.round(d * 0.12));
-			const panel = factorHexToRgb(st.tint).map(v => Math.round(FACTOR_LEGEND_PANEL_GRAY * v / 255));
+			const sh = d, sw = sh * FACTOR_SAMPLE_ASPECT, gap = d * 0.3;
+			const x0 = cx - (bare ? sw : sw + gap + d) / 2;
 			const markers = UmaSkillDeckCore.markers;
 			const mk = st.marker;
+			drawFactorMarkSample(ctx, st, x0, cy, sh);
+			if (bare) return;
 			ctx.save();
-			ctx.fillStyle = 'rgb(' + panel.join(',') + ')';
-			ctx.fillRect(x0, cy - sh / 2, sw, sh);
-			ctx.strokeStyle = st.frame;
-			ctx.lineWidth = lw;
-			ctx.strokeRect(x0, cy - sh / 2, sw, sh);
 			// マーカー（20×20 の箱のパスを d に縮めて描く。外枠 → 内側 → 白抜きの記号）
 			ctx.translate(x0 + sw + gap, cy - d / 2);
 			ctx.scale(d / 20, d / 20);
@@ -3103,15 +3124,7 @@
 
 		// 遺伝子の見本: 左端 x・中心 cy・文字の大きさ d。枠と塗り（パネルの灰に掛けた色）だけ
 		function drawGeneLegendSample(ctx, x, cy, d) {
-			const sw = d * 1.5, sh = d * 0.86;
-			const panel = factorHexToRgb(STITCH_GENE_COLOR.tint).map(v => Math.round(FACTOR_LEGEND_PANEL_GRAY * v / 255));
-			ctx.save();
-			ctx.fillStyle = 'rgb(' + panel.join(',') + ')';
-			ctx.fillRect(x, cy - sh / 2, sw, sh);
-			ctx.strokeStyle = STITCH_GENE_COLOR.frame;
-			ctx.lineWidth = Math.max(2, Math.round(d * 0.95 * 0.12));
-			ctx.strokeRect(x, cy - sh / 2, sw, sh);
-			ctx.restore();
+			drawFactorMarkSample(ctx, factorFrameStyleOf('gene'), x, cy, d * 0.95);
 		}
 
 		const STITCH_DIM_LEGEND = '対象外';
@@ -3134,23 +3147,28 @@
 		// 文字の色は補助テキストの色（js/stitch.js の STITCH_NOTE_COLOR）
 		function buildFactorFrameLegendBar(totalWidth, referenceWidth, hasFrames, opts) {
 			if (!hasFrames) return null;
-			const list = ((UmaSkillDeckCore.markers && UmaSkillDeckCore.markers.list) || []).filter(mk => factorFrameStyleOf(mk.id));
-			if (list.length === 0) return null;
+			// opts.used … 画に出ている種類だけを出す（下の帯の凡例。見出しも出さない）
+			const used = opts && opts.used;
+			const list = ((UmaSkillDeckCore.markers && UmaSkillDeckCore.markers.list) || []).filter(mk => factorFrameStyleOf(mk.id) && (!used || used.has(mk.id)));
+			const withGene = !used || used.has('gene');
+			if (list.length === 0 && !withGene) return null;
 			const font = (px) => 'bold ' + px + 'px sans-serif';
 			const ctx0 = document.createElement('canvas').getContext('2d');
 			// 部品の並び: 見出し → 種類ごとに［見本（枠 1.5＋隙間 0.3＋マーカー 1 文字ぶん＋左右の余白）・名前・次までの空き］
 			const segsAt = (d) => {
 				ctx0.font = font(d);
-				const segs = [{ text: FACTOR_LEGEND_HEAD, w: ctx0.measureText(FACTOR_LEGEND_HEAD).width }];
+				const segs = [{ text: used ? '' : FACTOR_LEGEND_HEAD, w: used ? 0 : ctx0.measureText(FACTOR_LEGEND_HEAD).width }];
 				list.forEach((mk, i) => {
-					segs.push({ mark: mk.id, w: d * 2.9 });
+					segs.push({ mark: mk.id, bare: !!used, w: used ? d * 1.75 : d * 3.2 });
 					const label = ' ' + mk.label;
 					segs.push({ text: label, w: ctx0.measureText(label).width + d * 1.2 });
 				});
 				// 遺伝子: 枠と塗りの見本（幅 1.5 文字ぶん＋隙間 0.3）と名前。②のマーカーは無い
-				segs.push({ gene: true, w: d * 1.8 });
-				const gl = ' ' + STITCH_GENE_LEGEND;
-				segs.push({ text: gl, w: ctx0.measureText(gl).width });
+				if (withGene) {
+					segs.push({ gene: true, w: d * 1.75 });
+					const gl = ' ' + STITCH_GENE_LEGEND;
+					segs.push({ text: gl, w: ctx0.measureText(gl).width });
+				}
 				// 対象外を薄くする: 白く薄いパネルの見本と名前
 				if (opts && opts.dim) {
 					segs[segs.length - 1].w += d * 1.2;
@@ -3182,7 +3200,7 @@
 		// 凡例の部品を1つ描く（種類の見本・遺伝子の見本・字）
 		function drawFactorLegendSeg(ctx, g, x, cy, d) {
 			if (g.mark) {
-				drawFactorLegendSample(ctx, g.mark, x + g.w / 2, cy, d * 0.95);
+				drawFactorLegendSample(ctx, g.mark, x + g.w / 2, cy, d * 0.95, g.bare);
 			} else if (g.gene) {
 				drawGeneLegendSample(ctx, x, cy, d);
 			} else if (g.dim) {
@@ -3271,10 +3289,10 @@
 			barFontMax: 34, barFontMin: 20, topHeadFont: 20, topHeadFontMin: 14, spNumY: 44, spRowMin: 14,
 			cardNameFont: 21, cardNameMin: 13, cardTitleFont: 15, cardTitleMin: 11, cardIcon: 42, cardTitleY: 20, cardNameY: 44,
 			// 取れた種類数の札（人の見出しの右端）の字: ラベル・取れた数・「／N種」
-			countLabel: 16, countNum: 30, countTail: 18,
+			countLabel: 22, countNum: 42, countTail: 18,
 			// 「遺伝子は下」の形の遺伝子の段数と、その上に置く札の高さ（札が無ければ 0）
 			geneRows: 3, headCardH: 0,
-			tableFont: 0, tableSubFont: 0, tableAbsentW: false, legendFont: 22, legendLineH: 40, geneWrap: false, geneLine: 0
+			tableFont: 0, tableSubFont: 0, tableAbsentW: false, legendFont: 22, legendLineH: 40, geneWrap: true, geneLine: 22
 		};
 		/* 因子一覧の結合画像の字の大きさ。物差しはスキルのパネルの名前の墨の高さ P で、人の画の幅に比例する
 		   （6人分は幅の 0.0425 倍・1人分は 0.0244 倍。1人分の画はパネルが2列なので小さい）。役目ごとの墨は P の倍率
@@ -3285,11 +3303,11 @@
 		function stitchListInkLayout(kind, w) {
 			const P = Math.round(STITCH_LIST_PANEL_INK[kind] * w * 2) / 2;
 			const t1 = Math.round(1.7 * P / 0.912), t2 = Math.round(1.8 * P / 0.766), t3 = Math.round(1.15 * P / 0.95), hp = Math.round(1.5 * P / 0.875);
-			const t4 = Math.round(P / 0.955), t5 = Math.round(0.85 * P / 0.94);
+			const t4 = Math.round(P / 0.955), t5 = Math.round(0.85 * P / 0.94), count = Math.round(2.4 * P / 0.766);   // count … 「検出」「合計」の数
 			const headIcon = Math.max(64, Math.ceil(t4 * 3 * 1.15), Math.ceil(hp * 1.7));
 			const cardH = Math.max(64, Math.round(64 * t4 / 21)), spLine1H = Math.round(52 * t2 / 46);
 			return {
-				barH: Math.max(70, Math.round(t1 * 2.06)), barFontMax: t1, barFontMin: Math.max(t3, hp),
+				barH: Math.max(70, Math.round(t1 * 2.06), Math.round(count * 1.75)), barFontMax: t1, barFontMin: Math.max(t3, hp),
 				headFont: hp, headIcon: headIcon, headLabelGap: Math.round(hp / 3), listHeadK6: Math.max(1.01, 128 / headIcon),
 				listGeneFont: t4, geneFont: t4, geneFontMin: t4, geneLine: Math.round(t4 * 1.2),
 				geneSwatchW: Math.round(t4 * 0.78), geneSwatchH: Math.round(t4 * 0.67), geneSwatchGap: Math.round(t4 * 0.33), geneLeftGap: Math.round(t4 * 0.7),
@@ -3299,7 +3317,7 @@
 				cardIcon: Math.round(cardH * 0.66), cardTitleY: Math.round(cardH * 0.31), cardNameY: Math.round(cardH * 0.69),
 				spNum: t2, spTailMax: t4, spTailMin: t4, spRow: t4, spRowMin: t4, spLine1H: spLine1H, spNumY: Math.round(spLine1H * 0.85),
 				spRowH: Math.round(34 * t4 / 23), spW: Math.round(400 * Math.max(1, t4 / 23)),
-				countLabel: t4, countNum: t2, countTail: t4,
+				countLabel: Math.round(1.45 * P / 0.955), countNum: count, countTail: t4,
 				legendFont: t5, legendLineH: Math.round(t5 * 1.8)
 			};
 		}
@@ -3316,14 +3334,16 @@
 		 * 6人分で星取表を出さない画は、幅の下限を 1800px にする。因子画面の画はそのまま compose を呼ぶ
 		 */
 		function stitchComposeWithInk(compose, parts) {
+			// 因子一覧の札（1列）は2列に並べ直して横長にする
+			parts = Object.assign({}, parts, { canvases: parts.canvases.map(c => c && UmaStitchLayout.twoUp(c)) });
 			const kind = parts.inkKind;
 			if (!kind) return compose(parts);
-			let w = STITCH_LIST_PANEL_W0[kind], wrap = false, out = null, used = null;
+			let w = STITCH_LIST_PANEL_W0[kind], out = null, used = null;
 			const seen = [];
 			for (let it = 0; it < 6; it++) {
 				const vals = stitchListInkLayout(kind, w);
-				vals.geneWrap = wrap;
-				if (kind === 'six' && !parts.table) vals.minW = 1800;
+				vals.geneWrap = true;
+				if (kind === 'six') vals.minW = parts.table ? 3000 : 2400;
 				out = stitchWithLayout(vals, () => compose(Object.assign({}, parts, {
 					headK: parts.headK > 1 ? vals.listHeadK6 : parts.headK,
 					legend: parts.legend ? buildFactorFrameLegendBar(STITCH_LAYOUT.legendMaxW, STITCH_LAYOUT.legendRef, true) : null
@@ -3331,9 +3351,8 @@
 				used = vals;
 				const lay = out._layout;
 				const person = lay.parent || lay.grands[0];
-				const needWrap = (lay.heads || []).some(h => h.genes && !h.genes.fits);
-				if (needWrap && !wrap) { wrap = true; continue; }
-				const nw = person ? person.w : w;
+				// 字の物差しは、2列に並べた画では同じ縮尺の1列の幅
+				const nw = person ? person.w * (person.twoUp ? person.twoUp.inkK : 1) : w;
 				if (stitchListInkLayout(kind, nw).geneFont === vals.geneFont) break;
 				// 2つの大きさを行き来するときは小さい方で止める
 				if (seen.includes(nw)) { w = Math.min(w, nw); } else { seen.push(nw); w = nw; }
@@ -3349,26 +3368,17 @@
 		const STITCH_TOP_HEAD_ROSTER = '①本育成編成';
 		const STITCH_TOP_HEAD_FACTOR = '②因子周回編成';
 		const STITCH_TOP_HEAD_SP = '理論値SP';
-		// 両側を削る範囲の見つけ方（継承画面の3つの幅と因子一覧の画面で確かめた値）
-		const STITCH_CROP = {
-			bg: 242, bgTol: 6, white: 248,   // 地の灰（242±6）と白（248 以上）は中身に数えない
-			fill: 0.15, sd: 10,              // 中身の列: 地でも白でもない画素が 15% 以上・明るさのばらつき 10 以上
-			minRun: 0.02, joinGap: 0.03,     // 幅 2% 未満の塊は捨てる・3% 未満の隙間はつなぐ（幅の比）
-			pad: 0.006,                      // いちばん広い塊の両端に足す余白（幅の比）
-			minKeep: 0.6,                    // いちばん広い塊が幅の 60% 未満なら「見つからない」として削らない
-			frameSlack: 0.02                 // OCR の枠が範囲の外にはみ出す幅がこれ以下なら範囲を広げて含める。超えたら削らない
-		};
 		// タイトルのバーの色（ゲームの「ウマ娘詳細」の帯を実画像2枚で読んだ中央値。上から下へのグラデーション）。文字は白（元の帯の文字に縁・影は無い）
 		const STITCH_BAR_COLORS = ['#94D709', '#82CE0A', '#6BC20C'];
 		// 表のヒートマップ: 1色の濃淡（青）。人の列は ★0〜3、合計の列は同じ帯で 0〜9 の連続
-		const STITCH_HEAT_STOPS = ['#F3F5F8', '#C9DCEE', '#6F9FD0', '#1F4E85'];
+		const STITCH_HEAT_STOPS = UmaStitchLayout.STYLE.cellStops;
 		const STITCH_INK = '#333333';
-		const STITCH_TABLE_HEAD_BG = '#555555';
-		const STITCH_TABLE_FOOT_BG = '#E8E8E8';
 		const STITCH_TABLE_SKILL_HEAD = '因子周回スキル';
 		const STITCH_TABLE_TOTAL_HEAD = '合計';
 		const STITCH_TABLE_KINDS_HEAD = '種数';
 		const STITCH_TABLE_NO_IMAGE = '（画像なし）';
+		const STITCH_TABLE_MISSING_HEAD = '足りない ';
+		const STITCH_TABLE_MISSING_GAP = 0.8;   // 表と「足りない」の間（行の高さに対する比）
 		// OCR を押した時点の②の選択と結果の写し。表の行・★・種類・バーの文字は、この写しから描く
 		let stitchSnapshot = null;
 
@@ -3481,197 +3491,11 @@
 			return [snap.setName || '', umaText, race].filter(Boolean).join('｜');
 		}
 
-		/**
-		 * 人の結合画像のうち、因子のパネルがある横の範囲 [L, R)（数値は STITCH_CROP）。
-		 * アイコンより下の行（2行おき）で、列ごとに「地（242 の灰）でも白でもない画素」の割合と明るさのばらつきを見る。
-		 * 割合・ばらつきが基準以上の列を「中身」とし、細い塊（ツリーの線・スクロールの帯・背景の端）を捨て、
-		 * 狭い隙間（左右のパネルの間）はつなぐ。いちばん広い塊の両端に余白を足す。
-		 * いちばん広い塊が幅の minKeep 未満なら ok=false（削らない）。
-		 * OCR の枠の左右の端（drawFactorFramesOnPerson が _frameSpan に残す）があれば、範囲の内側にあるかを確かめる:
-		 * はみ出しが frameSlack 以内なら範囲を広げて枠を含め、超えたら ok=false（削らない）。
-		 * 画像を変えない（読むだけ）。返り値 { L, R, ok, reason?, frameChecked }
-		 */
-		function stitchPanelRange(canvas, icon) {
-			const C = STITCH_CROP;
-			const W = canvas.width, H = canvas.height;
-			const none = (reason) => ({ L: 0, R: W, ok: false, reason: reason, frameChecked: false });
-			const y0 = Math.min(H - 1, icon ? Math.ceil(icon.y1) + 4 : 0);
-			const rows = H - y0;
-			if (W < 10 || rows < 2) return none('画像が小さい');
-			const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, y0, W, rows).data;
-			const on = new Array(W);
-			for (let x = 0; x < W; x++) {
-				let n = 0, far = 0, s = 0, s2 = 0;
-				for (let y = 0; y < rows; y += 2) {
-					const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
-					n++;
-					const white = r >= C.white && g >= C.white && b >= C.white;
-					if (!white && (Math.abs(r - C.bg) > C.bgTol || Math.abs(g - C.bg) > C.bgTol || Math.abs(b - C.bg) > C.bgTol)) far++;
-					const v = (r + g + b) / 3;
-					s += v;
-					s2 += v * v;
-				}
-				const sd = Math.sqrt(Math.max(0, s2 / n - (s / n) * (s / n)));
-				on[x] = far / n >= C.fill && sd >= C.sd;
-			}
-			const runs = [];
-			for (let x = 0; x < W;) {
-				if (!on[x]) { x++; continue; }
-				let e = x;
-				while (e + 1 < W && on[e + 1]) e++;
-				if (e - x + 1 >= W * C.minRun) runs.push([x, e]);
-				x = e + 1;
-			}
-			const merged = [];
-			runs.forEach(r => {
-				const last = merged[merged.length - 1];
-				if (last && r[0] - last[1] - 1 < W * C.joinGap) last[1] = r[1]; else merged.push(r.slice());
-			});
-			if (!merged.length) return none('パネルの範囲が見つからない');
-			const best = merged.reduce((a, b) => (b[1] - b[0] > a[1] - a[0] ? b : a));
-			if (best[1] - best[0] + 1 < W * C.minKeep) return none('パネルの範囲が狭すぎる（幅の ' + Math.round((best[1] - best[0] + 1) / W * 100) + '%）');
-			const pad = Math.round(W * C.pad);
-			let L = Math.max(0, best[0] - pad), R = Math.min(W, best[1] + 1 + pad);
-			const span = canvas._frameSpan;
-			if (span) {
-				const slack = W * C.frameSlack;
-				if (span.left < L - slack || span.right > R + slack) return none('OCR の枠がパネルの範囲の外にある');
-				if (span.left < L) L = Math.max(0, Math.floor(span.left) - 2);
-				if (span.right > R) R = Math.min(W, Math.ceil(span.right) + 2);
-			}
-			return { L: L, R: R, ok: true, frameChecked: !!span };
-		}
 
-		/**
-		 * 両側を削った Canvas（範囲は stitchPanelRange。削らないときは元の Canvas をそのまま返す）。
-		 * 返す Canvas に _sideCrop（{ L, R, ok, reason?, frameChecked, srcW }）を添える。枠を描いた後の Canvas に使う（OCRしない結合でも）。
-		 */
-		function stitchSideCrop(canvas, icon) {
-			const r = Object.assign({ srcW: canvas.width }, stitchPanelRange(canvas, icon));
-			if (!r.ok || (r.L <= 0 && r.R >= canvas.width)) {
-				canvas._sideCrop = r;
-				return canvas;
-			}
-			const out = document.createElement('canvas');
-			out.width = r.R - r.L;
-			out.height = canvas.height;
-			out.getContext('2d').drawImage(canvas, r.L, 0, out.width, canvas.height, 0, 0, out.width, canvas.height);
-			out._sideCrop = r;
-			out._profileHeader = canvas._profileHeader;
-			return out;
-		}
 
-		/**
-		 * 顔の上の行を足した画。結合の画は1枚目のパネルの上端で始まるので、それより上にある耳の先とランクの札は元の画像にしか無い。
-		 * 返り値 { canvas, icon }（足さないときは渡されたまま）。
-		 */
-		async function stitchHeadSource(canvas, icon, files) {
-			const same = { canvas: canvas, icon: icon };
-			if (!canvas || !icon || icon.kept || (canvas._factorList6 && canvas._factorList6.face)) return same;
-			const pl = (canvas._sourcePlacements || []).find(p => p.outY0 === 0);
-			const W = canvas.width;
-			const need = pl ? Math.min(pl.srcY0, Math.round(W * 0.03) - Math.floor(icon.y0)) : 0;
-			if (need <= 0 || !files[pl.fileIndex]) return same;
-			let bmp;
-			try { bmp = await createImageBitmap(files[pl.fileIndex]); } catch (e) { return same; }
-			if (bmp.width !== W) return same;
-			const out = document.createElement('canvas');
-			out.width = W;
-			out.height = need + Math.min(canvas.height, Math.ceil(icon.y1) + 4);
-			const ctx = out.getContext('2d', { willReadFrequently: true });
-			ctx.drawImage(bmp, 0, pl.srcY0 - need, W, need, 0, 0, W, need);
-			ctx.drawImage(canvas, 0, need);
-			bmp.close();
-			return { canvas: out, icon: Object.assign({}, icon, { y0: icon.y0 + need, y1: icon.y1 + need }) };
-		}
 
-		/**
-		 * 人の見出しの行に置く顔のアイコン（削る前の結合画像から切り出す）。ランクの札が箱から数px はみ出すので iconPad 広げる。
-		 * 因子一覧の画面（icon.kept。顔が画像の中の情報の欄に残る）とアイコンが無いときは null（見出しはラベルだけ。顔が2つにならないように）。
-		 * 因子一覧（6人分）の画は、顔の置いた所（composeList6 の face）をそのまま切り出す（上のランクの数字と耳を切らない。
-		 * 右へも広げない＝札の左の縁が縦の線で写らない）。見出しでは高さに合わせて縮め、拡大はしない（stitchDrawPersonHead）
-		 */
-		function stitchHeadIconOf(canvas, icon) {
-			const face = canvas && canvas._factorList6 && canvas._factorList6.face;
-			if (!face && (!canvas || !icon || icon.kept)) return null;
-			const p = STITCH_LAYOUT.iconPad;
-			const x0 = face ? face.x : Math.max(0, Math.floor(icon.x0) - p), x1 = face ? face.x + face.w : Math.min(canvas.width, Math.ceil(icon.x1) + p);
-			const y0 = face ? face.y : Math.max(0, Math.floor(icon.y0)), y1 = face ? face.y + face.h : Math.min(canvas.height, Math.ceil(icon.y1) + 2);
-			if (x1 <= x0 || y1 <= y0) return null;
-			const more = face ? { top: 0, right: 0 } : stitchHeadIconSpill(canvas, x0, y0, x1, y1);
-			const out = document.createElement('canvas');
-			out.width = x1 - x0 + more.right;
-			out.height = y1 - y0 + more.top;
-			out.getContext('2d').drawImage(canvas, x0, y0 - more.top, out.width, out.height, 0, 0, out.width, out.height);
-			// 見出しでは、はみ出した分を足す前の大きさ（w・h）で縮尺を決める（顔の大きさと位置を変えない）
-			if (more.top || more.right) out._base = { w: x1 - x0, h: y1 - y0, top: more.top };
-			out._wholeFace = !!face;
-			return out;
-		}
 
-		/**
-		 * 顔の範囲の上と右にはみ出した、耳の先とランクの札の行数・列数。範囲は点の多い行で決めるので、点の少ない先が外に残る。
-		 * 色の付いた点か濃い点が切れるまで広げる（薄い灰の地の線は数えない）。上限まで切れないときは、隣の部品なので広げない。
-		 */
-		function stitchHeadIconSpill(canvas, x0, y0, x1, y1) {
-			const W = canvas.width;
-			const upMax = Math.min(y0, Math.round(W * 0.03)), rightMax = Math.min(W - x1, Math.round(W * 0.012));
-			const w = x1 - x0 + rightMax, h = y1 - y0 + upMax;
-			const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(x0, y0 - upMax, w, h).data;
-			const on = (x, y) => { const i = (y * w + x) * 4, lo = Math.min(d[i], d[i + 1], d[i + 2]); return lo < 150 || Math.max(d[i], d[i + 1], d[i + 2]) - lo > 40; };
-			// 左の端は欄の枠が写るので、行は内側だけで見る
-			const rowOn = (y) => { for (let x = Math.round((x1 - x0) * 0.12); x < x1 - x0; x++) if (on(x, y)) return true; return false; };
-			const colOn = (x) => { for (let y = upMax; y < h; y++) if (on(x, y)) return true; return false; };
-			let top = 0, right = 0;
-			while (top < upMax && rowOn(upMax - 1 - top)) top++;
-			while (right < rightMax && colOn(x1 - x0 + right)) right++;
-			return { top: top < upMax ? top : 0, right: right < rightMax ? right : 0 };
-		}
 
-		/**
-		 * 1人分の結合画像の、キャラのアイコンの範囲（結合後の Canvas の座標）。無ければ null。
-		 * 継承画面: パネルより左の帯（横 1〜18%）の上のほう。因子一覧: 先頭に残したキャラクターの情報の欄の左半分。
-		 * 地でない画素（アイコンの縁・絵・ランクの札）が多い行のまとまり（高さ 0.04 W 以上）の最初の1つ。
-		 */
-		function stitchPersonIconBox(canvas) {
-			const W = canvas.width, H = canvas.height;
-			const ph = canvas._profileHeader;
-			const kept = !!(ph && ph.kept && ph.height > 0);
-			const x0 = kept ? 0 : Math.round(W * 0.01);
-			const x1 = kept ? Math.round(W * 0.5) : Math.round(W * 0.18);
-			const yMax = Math.min(H, kept ? ph.height : Math.round(W * 0.6));
-			if (yMax <= 0 || x1 <= x0) return null;
-			const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(x0, 0, x1 - x0, yMax).data;
-			const w = x1 - x0;
-			// 地（白・242 前後の灰）でない画素。銀髪・白い服のアイコンもあるので、彩度ではなく「地でない」で見る
-			const sat = (i) => { const r = d[i], g = d[i + 1], b = d[i + 2]; return Math.min(r, g, b) < 200 || Math.max(r, g, b) - Math.min(r, g, b) > 40; };
-			const need = Math.max(3, Math.round(w * 0.2));
-			const hit = [];
-			for (let y = 0; y < yMax; y++) {
-				let n = 0;
-				for (let x = 0; x < w; x++) if (sat((y * w + x) * 4)) n++;
-				hit.push(n >= need);
-			}
-			const gapMax = Math.round(W * 0.02), minLen = Math.round(W * 0.04);
-			let a = -1, last = -1;
-			for (let y = 0; y <= yMax; y++) {
-				const on = y < yMax && hit[y];
-				if (on) { if (a < 0) a = y; last = y; continue; }
-				if (a >= 0 && (y >= yMax || y - last > gapMax)) {
-					if (last - a + 1 >= minLen) {
-						let l = w, r = -1;
-						for (let yy = a; yy <= last; yy++) for (let x = 0; x < w; x++) if (sat((yy * w + x) * 4)) { if (x < l) l = x; if (x > r) r = x; }
-						// アイコンの下の空き（次に地でない画素が多い行まで）。ラベルの字の大きさを、この空きに収める
-						let next = last + 1;
-						while (next < yMax && !hit[next]) next++;
-						const freeBelow = (next >= yMax && !kept) ? Infinity : next - last - 1;
-						return { x0: x0 + l, x1: x0 + r, y0: a, y1: last, freeBelow: freeBelow, kept: kept };
-					}
-					a = -1;
-				}
-			}
-			return null;
-		}
 
 		function stitchHexToRgb(hex) { return factorHexToRgb(hex); }
 		function stitchRgbHex(c) { return '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase(); }
@@ -3720,18 +3544,28 @@
 		}
 
 		function stitchTableHead(data) { return data.headTotal ? STITCH_TABLE_SKILL_HEAD + '　' + data.headTotal : STITCH_TABLE_SKILL_HEAD; }
-		function stitchTableKinds(data, k) { return data.ofAll ? k + '/' + data.rows.length : k + '種'; }
+		function stitchTableKinds(data, k, total) { return data.ofAll && total ? k + '/' + data.rows.length + '種' : k + '種'; }
+		/** 表に出す行と、だれも持っていないので表の下に名前だけ並べる行 */
+		function stitchTableSplit(data) {
+			const has = r => r.vals.some(v => v === null || (typeof v === 'number' && v > 0));
+			return { shown: data.rows.filter(has), missing: data.rows.filter(r => !has(r)) };
+		}
+		/** 表の高さ（行の数） */
+		function stitchTableUnits(data) {
+			const s = stitchTableSplit(data);
+			return 1 + s.shown.length + (data.noFoot ? 0 : 1) + (s.missing.length ? STITCH_TABLE_MISSING_GAP + 1 + Math.ceil(s.missing.length / 2) : 0);
+		}
 
 		/** 人の見出しの右端の「検出 13／41種」の札。右端 right・上下の中心 cy。draw=false は幅を測るだけ。返り値は矩形 */
 		function stitchDrawCountCard(ctx, right, cy, n, all, draw) {
 			const L = STITCH_LAYOUT;
 			const num = L.countNum, h = Math.round(num * 1.4), pad = Math.round(num * 0.27), gap = Math.round(num * 0.2);
-			const parts = [['検出', L.countLabel, '#3c5a99'], [String(n), num, '#0f3fc9'], ['／' + all + '種', L.countTail, '#0f3fc9']];
+			const parts = [['検出', L.countLabel, '#3c5a99'], [String(n), num, '#0f3fc9']];
 			ctx.save();
 			ctx.textAlign = 'left';
 			ctx.textBaseline = 'alphabetic';
 			const widths = parts.map(p => { ctx.font = 'bold ' + p[1] + 'px sans-serif'; return ctx.measureText(p[0]).width; });
-			const W = Math.ceil(pad * 2 + widths[0] + gap + widths[1] + widths[2]), x = right - W, y = Math.round(cy - h / 2);
+			const W = Math.ceil(pad * 2 + widths[0] + gap + widths[1]), x = right - W, y = Math.round(cy - h / 2);
 			if (draw) {
 				const r = Math.round(num * 0.3);
 				ctx.beginPath();
@@ -3761,11 +3595,14 @@
 
 		/** タイトルのバーの右端の「合計 25／41種」。バーの題と重なるときは、題を左へ寄せた幅で描き直せるよう矩形を返す */
 		function stitchDrawCountPill(ctx, x, y, w, h, count) {
-			const fs = Math.round(STITCH_LAYOUT.barFontMax * 0.82), H = Math.round(fs * 1.64);
+			const fs = STITCH_LAYOUT.countNum, H = Math.min(h - 4, Math.round(fs * 1.25)), small = Math.round(fs * 0.62);
 			ctx.save();
+			const main = '合計 ' + count.totalKinds, tail = '／' + count.rows.length + '種', text = main + tail;
 			ctx.font = 'bold ' + fs + 'px sans-serif';
-			const text = '合計 ' + count.totalKinds + '／' + count.rows.length + '種';
-			const W = Math.ceil(ctx.measureText(text).width) + Math.round(fs * 1.15), px = x + w - W - Math.round((h - H) / 2) - 2, py = y + (h - H) / 2;
+			const mainW = ctx.measureText(main).width;
+			ctx.font = 'bold ' + small + 'px sans-serif';
+			const tailW = ctx.measureText(tail).width;
+			const W = Math.ceil(mainW + tailW) + Math.round(fs * 0.9), px = x + w - W - Math.round((h - H) / 2) - 2, py = y + (h - H) / 2;
 			const r = H / 2;
 			ctx.beginPath();
 			ctx.arc(px + r, py + r, r, Math.PI / 2, Math.PI * 1.5);
@@ -3774,9 +3611,13 @@
 			ctx.fillStyle = '#FFFFFF';
 			ctx.fill();
 			ctx.fillStyle = '#0f3fc9';
-			ctx.textAlign = 'center';
-			ctx.textBaseline = 'middle';
-			ctx.fillText(text, px + W / 2, py + H / 2 + 1);
+			ctx.textAlign = 'left';
+			ctx.textBaseline = 'alphabetic';
+			const tx = px + (W - mainW - tailW) / 2, base = py + H / 2 + Math.round(fs * 0.37);
+			ctx.font = 'bold ' + fs + 'px sans-serif';
+			ctx.fillText(main, tx, base);
+			ctx.font = 'bold ' + small + 'px sans-serif';
+			ctx.fillText(tail, tx + mainW, base);
 			ctx.restore();
 			return { x: px, y: py, w: W, h: H, text: text };
 		}
@@ -3804,17 +3645,21 @@
 			const ctx = document.createElement('canvas').getContext('2d');
 			const w = (t, px) => { ctx.font = 'bold ' + px + 'px sans-serif'; return ctx.measureText(t).width; };
 			let nameMax = Math.max(w(stitchTableHead(data), hs), w(STITCH_TABLE_KINDS_HEAD, hs));
-			data.rows.forEach(r => { nameMax = Math.max(nameMax, w(r.name, fs)); });
+			const split = stitchTableSplit(data);
+			split.shown.forEach(r => { nameMax = Math.max(nameMax, w(r.name, fs)); });
 			let cellMax = 0;
 			data.people.map(p => p.label).concat([STITCH_TABLE_TOTAL_HEAD]).forEach(t => { cellMax = Math.max(cellMax, w(t, hs)); });
 			data.rows.forEach(r => { cellMax = Math.max(cellMax, w(r.unknown ? r.total + '+?' : String(r.total), fs)); });
 			// 列の幅は「N種」で測る（札へ移して行を描かないときも、人の画の大きさ＝画の高さを変えない）。「n/全部」は入らないときだけ広げる
-			data.kinds.concat([data.totalKinds]).forEach(k => { if (k !== undefined && k !== null) cellMax = Math.max(cellMax, w(k + '種', fs), data.ofAll ? w(stitchTableKinds(data, k), fs) - 12 : 0); });
-			const nameW = Math.ceil(nameMax) + 28;
+			data.kinds.concat([data.totalKinds]).forEach(k => { if (k !== undefined && k !== null) cellMax = Math.max(cellMax, w(k + '種', fs), data.ofAll ? w(stitchTableKinds(data, k, true), fs) - 12 : 0); });
+			let nameW = Math.ceil(nameMax) + 28;
 			// 人がいない列の「（画像なし）」は縮めない（因子一覧の画）
 			const absentW = (STITCH_LAYOUT.tableAbsentW && data.people.some(p => !p.present)) ? Math.ceil(w(STITCH_TABLE_NO_IMAGE, STITCH_LAYOUT.tableSubFont)) + 8 : 0;
 			const cw = Math.max(Math.ceil(cellMax) + 16, Math.round(rh * 1.65), absentW);
-			return { rowH: rh, fontSize: fs, headSize: hs, nameW: nameW, cw: cw, width: nameW + cw * (data.people.length + 1), height: rh * (data.rows.length + (data.noFoot ? 1 : 2)) };
+			// 「足りない」の2列の名前が縮まない幅にする（名前の列を広げる）
+			const missMax = split.missing.reduce((m, r) => Math.max(m, w(r.name, fs)), 0);
+			if (split.missing.length) nameW += Math.max(0, (Math.ceil(missMax) + 20) * 2 + 2 - (nameW + cw * (data.people.length + 1)));
+			return { rowH: rh, fontSize: fs, headSize: hs, nameW: nameW, cw: cw, width: nameW + cw * (data.people.length + 1), height: Math.round(rh * stitchTableUnits(data)) };
 		}
 
 		/**
@@ -3834,12 +3679,20 @@
 			const minOf = (px, ratio) => Math.max(1, Math.round(px * ratio));
 			ctx.textBaseline = 'middle';
 			// 見出し
-			ctx.fillStyle = STITCH_TABLE_HEAD_BG;
-			ctx.fillRect(0, 0, width, rh);
-			ctx.fillStyle = '#FFFFFF';
+			const S = UmaStitchLayout.STYLE;
+			const split = stitchTableSplit(data);
+			// 線の太さは字の大きさに比例する（frameW＝外枠と合計の左の線・gridW＝そのほかの線と、マスの間の白）
+			const frameW = Math.max(2, Math.round(fs * 0.17)), gridW = Math.max(1, Math.round(fs * 2 / 23));
+			const barW = Math.max(3, Math.round(fs * 0.22)), namePad = frameW + barW + Math.round(fs * 0.3);
+			const totalX = nameW + cw * data.people.length;
+			const bodyH = rh * (split.shown.length + 1 + (data.noFoot ? 0 : 1));
+			const fill = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+			fill(S.tableHeadBg, 0, 0, width, rh);
+			ctx.fillStyle = S.tableHeadInk;
+			ctx.font = 'bold ' + hs + 'px sans-serif';
 			ctx.textAlign = 'left';
-			const head = stitchFitText(ctx, stitchTableHead(data), nameW - 20, hs, minOf(hs, 0.75));
-			ctx.fillText(head.text, 10, rh / 2);
+			const head = stitchFitText(ctx, stitchTableHead(data), nameW - namePad * 2, hs, minOf(hs, 0.75));
+			ctx.fillText(head.text, namePad, rh / 2);
 			ctx.textAlign = 'center';
 			data.people.map(p => p.label).concat([STITCH_TABLE_TOTAL_HEAD]).forEach((lb, j) => {
 				const cx = nameW + cw * j + cw / 2;
@@ -3856,52 +3709,66 @@
 				const t = stitchFitText(ctx, lb, cw - 6, hs, minOf(hs, 0.7));
 				ctx.fillText(t.text, cx, rh / 2);
 			});
-			const lineW = Math.max(2, Math.round(rh / 14));
-			data.rows.forEach((r, i) => {
-				const y = rh * (i + 1);
-				const st = r.kind ? factorFrameStyleOf(r.kind) : null;
-				// 名前のセル: 種類の塗り（薄め）＋同じ種類の枠の色
-				ctx.fillStyle = st ? st.tint : '#FFFFFF';
-				ctx.fillRect(0, y, nameW - 2, rh - 2);
-				ctx.strokeStyle = st ? st.frame : '#999999';
-				ctx.lineWidth = lineW;
-				ctx.strokeRect(lineW / 2, y + lineW / 2, nameW - 2 - lineW, rh - 2 - lineW);
+			// 名前: 地も枠も無し。サポカ外と周回サポカだけ、外枠のすぐ内側に種類の色の線
+			const nameCell = (r, x, y, w) => {
+				const st = r.kind && S.tableBarKinds.includes(r.kind) ? factorFrameStyleOf(r.kind) : null;
+				if (st) fill(st.frame, x + frameW, y + gridW, barW, rh - gridW * 2);
 				ctx.fillStyle = STITCH_INK;
+				ctx.font = fs + 'px sans-serif';
 				ctx.textAlign = 'left';
-				const nm = stitchFitText(ctx, r.name, nameW - 20, fs, minOf(fs, 0.75));
-				ctx.fillText(nm.text, 10, y + rh / 2);
+				const nm = stitchFitText(ctx, r.name, w - namePad - Math.round(fs * 0.4), fs, minOf(fs, 0.75));
+				ctx.fillText(nm.text, x + namePad, y + rh / 2);
+			};
+			fill(S.tableTotalBg, totalX, rh, width - totalX, rh * split.shown.length);
+			split.shown.forEach((r, i) => {
+				const y = rh * (i + 1);
+				nameCell(r, 0, y, nameW);
+				if (i < split.shown.length - 1) fill(S.tableRowLine, 0, y + rh - gridW, nameW, gridW);
 				ctx.textAlign = 'center';
 				r.vals.concat([r.total]).forEach((v, j) => {
 					const total = j === r.vals.length;
 					const x = nameW + cw * j;
 					const absent = !total && v === undefined;
-					const bg = absent ? '#FFFFFF' : stitchHeatColor(v === null ? 0 : v, total);
-					ctx.fillStyle = bg;
-					ctx.fillRect(x, y, cw - 2, rh - 2);
-					if (total) { ctx.fillStyle = '#888888'; ctx.fillRect(x, y, 2, rh - 2); }
-					const text = absent ? '−' : v === null ? '?' : (total && r.unknown) ? v + '+?' : String(v);
-					ctx.fillStyle = absent ? '#999999' : stitchInkOn(bg);
-					ctx.font = (total ? 'bold ' : '') + fs + 'px sans-serif';
+					if (!total) fill(stitchHeatColor(v > 0 ? v : 0, false), x, y, cw, rh);
+					const text = absent ? '−' : v === null ? '?' : (total && r.unknown) ? v + '+?' : v === 0 ? '' : String(v);
+					ctx.fillStyle = absent ? '#999999' : total ? STITCH_INK : S.cellInk;
+					ctx.font = (total || v === 3 ? 'bold ' : '') + fs + 'px sans-serif';
 					ctx.fillText(text, x + cw / 2, y + rh / 2);
 				});
+				if (i < split.shown.length - 1) fill('#FFFFFF', nameW, y + rh - Math.ceil(gridW / 2), totalX - nameW, gridW);
 			});
 			if (!data.noFoot) {
 				// 種数（最下行）
-				const fy = rh * (data.rows.length + 1);
-				ctx.fillStyle = STITCH_TABLE_FOOT_BG;
-				ctx.fillRect(0, fy, width - 2, rh - 2);
-				ctx.fillStyle = STITCH_TABLE_HEAD_BG;
-				ctx.fillRect(0, fy, width - 2, 2);
+				const fy = rh * (split.shown.length + 1);
+				fill(S.tableFrame, 0, fy, width, gridW);
 				ctx.fillStyle = STITCH_INK;
 				ctx.textAlign = 'left';
-				const kh = stitchFitText(ctx, STITCH_TABLE_KINDS_HEAD, nameW - 20, hs, minOf(hs, 0.75));
-				ctx.fillText(kh.text, 10, fy + rh / 2);
+				const kh = stitchFitText(ctx, STITCH_TABLE_KINDS_HEAD, nameW - namePad * 2, hs, minOf(hs, 0.75));
+				ctx.fillText(kh.text, namePad, fy + rh / 2);
 				ctx.textAlign = 'center';
 				data.kinds.concat([data.totalKinds]).forEach((k, j) => {
 					ctx.font = (j === data.kinds.length ? 'bold ' : '') + fs + 'px sans-serif';
 					ctx.fillStyle = k === undefined ? '#999999' : STITCH_INK;
-					ctx.fillText(k === undefined ? '−' : stitchTableKinds(data, k), nameW + cw * j + cw / 2, fy + rh / 2);
+					ctx.fillText(k === undefined ? '−' : stitchTableKinds(data, k, j === data.kinds.length), nameW + cw * j + cw / 2, fy + rh / 2);
 				});
+			}
+			// 人の列の間の白・見出しの下線・合計の左の線・外枠
+			for (let j = 0; j < data.people.length; j++) fill('#FFFFFF', nameW + cw * j - Math.ceil(gridW / 2), 0, gridW, rh * (split.shown.length + 1));
+			fill(S.tableFrame, 0, rh - gridW, width, gridW);
+			fill(S.tableFrame, totalX, 0, frameW, bodyH);
+			fill(S.tableFrame, 0, 0, width, frameW);
+			fill(S.tableFrame, 0, bodyH - frameW, width, frameW);
+			fill(S.tableFrame, 0, 0, frameW, bodyH);
+			fill(S.tableFrame, width - frameW, 0, frameW, bodyH);
+			if (split.missing.length) {
+				const my = Math.round(rh * (split.shown.length + 1 + (data.noFoot ? 0 : 1) + STITCH_TABLE_MISSING_GAP));
+				fill(S.tableMissingRule, 0, my + rh - gridW, width, gridW);
+				ctx.fillStyle = STITCH_INK;
+				ctx.textAlign = 'left';
+				ctx.font = 'bold ' + hs + 'px sans-serif';
+				ctx.fillText(STITCH_TABLE_MISSING_HEAD + split.missing.length + '種', frameW + Math.round(fs * 0.25), my + rh / 2);
+				const half = Math.floor(width / 2);
+				split.missing.forEach((r, i) => nameCell(r, (i % 2) * half, my + rh * (1 + Math.floor(i / 2)), half));
 			}
 			c._rowH = rh;
 			c._metrics = m;
@@ -3932,12 +3799,12 @@
 			const pill = count ? stitchDrawCountPill(ctx, x, y, w, h, count) : null;
 			let fit = null;
 			if (text) {
-				const side = pill ? (x + w - pill.x + 8) * 2 : 0;
-				fit = stitchFitText(ctx, text, w - Math.max(h * 1.2, side), STITCH_LAYOUT.barFontMax, STITCH_LAYOUT.barFontMin);
+				const pad = Math.round(h * 0.55);
+				fit = stitchFitText(ctx, text, (pill ? pill.x - pad : x + w - pad) - x - pad, STITCH_LAYOUT.barFontMax, STITCH_LAYOUT.barFontMin);
 				ctx.fillStyle = '#FFFFFF';
-				ctx.textAlign = 'center';
+				ctx.textAlign = 'left';
 				ctx.textBaseline = 'middle';
-				ctx.fillText(fit.text, x + w / 2, y + h / 2 + 1);
+				ctx.fillText(fit.text, x + pad, y + h / 2 + 1);
 			}
 			ctx.restore();
 			if (pill) fit = Object.assign({ pill: pill }, fit);
@@ -4020,7 +3887,7 @@
 			const HI = stitchHeadIconH(six ? hk : k);
 			const starText = (v) => (typeof v === 'number' ? '★' + v : '★?');
 			const texts = list.map(g => g.name + '：' + starText(g.stars));
-			const lead = Math.round(L.geneSwatchW * k) + Math.round(L.geneSwatchGap * k);
+			const lead = Math.round(L.geneFont * k * 0.5) + Math.round(L.geneSwatchGap * k);
 			const room = (typeof maxRight === 'number') ? maxRight - gx : Infinity;
 			ctx.save();
 			const widthAt = (px) => { ctx.font = 'bold ' + px + 'px sans-serif'; return Math.max(...texts.map(t => lead + ctx.measureText(t).width)); };
@@ -4037,13 +3904,8 @@
 			const widths = [];
 			texts.forEach((t, i) => {
 				const cy = top + lineH * i + lineH / 2;
-				const sw = Math.round(L.geneSwatchW * k), sh = Math.round(L.geneSwatchH * k);
-				ctx.fillStyle = STITCH_GENE_COLOR.tint;
-				ctx.fillRect(gx, cy - sh / 2, sw, sh);
-				ctx.strokeStyle = STITCH_GENE_COLOR.frame;
-				const lwG = Math.round(2 * k);
-				ctx.lineWidth = lwG;
-				ctx.strokeRect(gx + lwG / 2, cy - sh / 2 + lwG / 2, sw - lwG, sh - lwG);
+				ctx.fillStyle = STITCH_GENE_COLOR.frame;
+				ctx.fillRect(gx, Math.round(cy - fs * 0.41), Math.max(2, Math.round(fs * 0.2)), Math.round(fs * 0.82));
 				ctx.fillStyle = STITCH_GENE_COLOR.text;
 				ctx.fillText(t, gx + lead, cy + 1);
 				widths.push(Math.ceil(lead + ctx.measureText(t).width));
@@ -4303,16 +4165,16 @@
 			const below = legendH ? L.legendGap + legendH : 0;
 			// 上段があれば中段はその下。高さの計算と画素数の上限は上段の高さも含めて見る
 			const midY = stitchMidTop(topH || 0, noBar);
-			const n = data ? data.rows.length : 0;
-			const floorRh = n > L.rowCap ? L.rowMinOver : L.rowMin;
-			const need = (n + 2) * floorRh;
+			const units = data ? stitchTableUnits(data) + (data.noFoot ? 1 : 0) : 0;
+			const floorRh = units - 2 > L.rowCap ? L.rowMinOver : L.rowMin;
+			const need = units * floorRh;
 			const at = (avail, tableW) => {
 				const fit = stitchFitPersons(people, avail, hk > 1);
 				const room = fit.height + headH + below;
 				const width = Math.max(floorW, L.margin * 2 + (data ? tableW + L.gap : 0) + fit.width);
 				return { fit: fit, room: room, width: width };
 			};
-			const heightOf = (g, rowH) => midY + Math.max(g.room, data ? (n + 2) * rowH : 0) + L.margin;
+			const heightOf = (g, rowH) => midY + Math.max(g.room, data ? units * rowH : 0) + L.margin;
 			// 表の幅 tableW のときの人の幅と行の高さ
 			const solve = (tableW) => {
 				const base = L.minW - L.margin * 2 - (data ? tableW + L.gap : 0);
@@ -4329,7 +4191,7 @@
 					g = at(hi, tableW);
 					grown = g.room > at(base, tableW).room;
 				}
-				let rowH = data ? Math.min(L.rowMax, Math.max(floorRh, Math.floor(g.room / (n + 2)))) : 0;
+				let rowH = data ? Math.min(L.rowMax, Math.max(floorRh, Math.floor(g.room / units))) : 0;
 				if (data && g.width * heightOf(g, rowH) > L.maxPixels) {
 					// 画素数の上限: 上限に収まるいちばん広い人の幅で止め、行を上限の高さに入るまで縮める（rowMinOver より小さくなってよい）。
 					// 人は元の大きさまでしか大きくしないので、人が届かない高さは表の列だけが下へ伸びる（上限まで）
@@ -4341,7 +4203,7 @@
 					}
 					g = at(Math.floor(lo), tableW);
 					const allowH = Math.floor(L.maxPixels / g.width) - midY - L.margin;
-					rowH = Math.max(1, Math.min(L.rowMax, floorRh - 1, Math.floor(Math.max(g.room, allowH) / (n + 2))));
+					rowH = Math.max(1, Math.min(L.rowMax, floorRh - 1, Math.floor(Math.max(g.room, allowH) / units)));
 					capped = true;
 				}
 				return Object.assign(g, { rowH: rowH, grown: grown, capped: capped });
@@ -4372,9 +4234,8 @@
 		 * 返す Canvas には _layout（各部品の矩形・行の高さ・見出し・上段）を添える。
 		 */
 		function composeFamilyImage(parts) {
-			if (!parts.count) return composeFamilyImage3(parts);
 			const rows = Math.max(1, ...(parts.genes || []).map(g => g ? Math.min(g.length, STITCH_LAYOUT.geneMax) : 0));
-			return stitchWithLayout({ geneRows: rows, headCardH: Math.round(STITCH_LAYOUT.countNum * 1.4) }, () => composeFamilyImage3(parts));
+			return stitchWithLayout({ geneRows: rows, headCardH: parts.count ? Math.round(STITCH_LAYOUT.countNum * 1.4) : 0 }, () => composeFamilyImage3(parts));
 		}
 		function composeFamilyImage3(parts) {
 			const L = STITCH_LAYOUT;
@@ -4449,7 +4310,7 @@
 				const card = cardOf(p, x + s.w, true);
 				if (card) head.card = card;
 				ctx.drawImage(p.c, x, midY + headH, s.w, s.h);
-				const rect = { k: p.k, x: x, y: midY + headH, w: s.w, h: s.h, scale: s.w / p.c.width, crop: p.c._sideCrop || null };
+				const rect = { k: p.k, x: x, y: midY + headH, w: s.w, h: s.h, scale: s.w / p.c.width, crop: p.c._sideCrop || null, twoUp: p.c._twoUp || null };
 				layout.persons.push(rect);
 				layout.heads.push(Object.assign({ k: p.k }, head));
 				if (p.k === 0) layout.parent = rect; else layout.grands.push(rect);
@@ -4539,11 +4400,11 @@
 			const cardsTotal = cardKeys.length * cardsH + cardKeys.length * L.topAfter;
 			let rowH = 0, tc = null, side = false;
 			if (data) {
-				const n = data.rows.length;
+				const units = stitchTableUnits(data) + (data.noFoot ? 1 : 0);
 				// 字の大きさを決めた画（tableFont）は行の高さを字に合わせて固定する
-				const rowOld = L.tableFont ? L.rowMax : Math.max(1, Math.min(L.rowMax, Math.floor((leftBottom - tableY) / (n + 2))));
-				const rowFit = Math.max(1, Math.min(L.rowMax, Math.floor((leftBottom - tableY - cardsTotal) / (n + 2))));
-				const floorRh = n > L.rowCap ? L.rowMinOver : L.rowMin;
+				const rowOld = L.tableFont ? L.rowMax : Math.max(1, Math.min(L.rowMax, Math.floor((leftBottom - tableY) / units)));
+				const rowFit = Math.max(1, Math.min(L.rowMax, Math.floor((leftBottom - tableY - cardsTotal) / units)));
+				const floorRh = units - 2 > L.rowCap ? L.rowMinOver : L.rowMin;
 				rowH = Math.max(rowFit, Math.min(rowOld, floorRh));
 				// 下限で止めた表の下に編成を積むと左の下端を超える → 編成は4列目へ・表は左の下端まで
 				if (cardKeys.length && rowH > rowFit) { side = true; rowH = rowOld; }
@@ -4658,6 +4519,7 @@
 			const videoWarnLabels = [];   // 確かでない継ぎ目のある、動画から来た人（人の単位の警告）
 			let markCount = 0;   // セット内で実際に付けた枠の数（遺伝子の枠は数えない）
 			let geneFrameCount = 0;   // 遺伝子の枠の数
+			const frameKinds = new Set();   // 付けた印の種類（凡例に出す）
 
 			// 対象外を薄くする: スキルでない名前の一覧が要る（読めなくても結合は続ける）
 			if (withMarks && opt.dim) { try { await loadPanelFactorNames(); await loadDimFactorNames(); } catch (e) { console.warn('因子の名前の一覧を読み込めませんでした', e); } }
@@ -4689,6 +4551,7 @@
 				if (withMarks) {
 					markCount += drawFactorFramesOnPerson(contentCanvas, idx, opt);
 					geneFrameCount += contentCanvas._geneFrameCount || 0;
+					(contentCanvas._frameKinds || []).forEach(k => frameKinds.add(k));
 				}
 				// 対象外を薄くする: 覆う場所は両側を削る前の画で決め、描くのは削ったあとの写し（覆いで削る範囲が変わらないように）
 				const dim = (withMarks && opt.dim) ? stitchDimSpotsOf(contentCanvas, idx, files) : [];
@@ -4730,22 +4593,30 @@
 
 			const snap = (withMarks && stitchSnapshot && stitchSnapshot.results && stitchSnapshot.entries.length) ? stitchSnapshot : null;
 			const table = (snap && opt.table) ? stitchTableData(snap, idxs) : null;
-			// 枠の見かたの行は、分類マーカーを付けるときだけ
-			const legend = opt.marker
-				? buildFactorFrameLegendBar(STITCH_LAYOUT.legendMaxW, STITCH_LAYOUT.legendRef, !!table || markCount > 0 || geneFrameCount > 0, { dim: !!(withMarks && opt.dim) }) : null;
+			// 枠の見かたは分類マーカーを付けるときだけ、下の帯の左に、画に出ている種類を出す
+			if (table) table.rows.forEach(r => { if (r.kind) frameKinds.add(r.kind); });
+			const dimLegend = !!(withMarks && opt.dim);
+			const bandLeft = opt.marker && (frameKinds.size || dimLegend)
+				? (width, unit) => stitchWithLayout({ legendFont: unit, legendLineH: Math.round(unit * 1.8) },
+					() => buildFactorFrameLegendBar(width, STITCH_LAYOUT.legendRef, true, { wrap: true, dim: dimLegend, used: frameKinds })) : null;
 			const barSnap = snap || (withMarks ? stitchSnapshot : null) || captureStitchSnapshot();
 			// 上段: タイトルと同じ写し（OCR を押した時点。OCRしない結合は結合した時点）のセットから。セットが無ければ描かない
 			const top = await stitchTopData(barSnap && barSnap.set, opt);
 			// 人の見出しの行の遺伝子: OCR の写しの人ごとの結果から。OCRしない結合では描かない
 			const geneSnap = (withMarks && stitchSnapshot && stitchSnapshot.results) ? stitchSnapshot : null;
 			const composeRaw = twoCol ? composeFamilyImage2 : composeFamilyImage;
-			const compose = (args) => stitchComposeWithInk(composeRaw, args);
+			const compose = (args) => {
+				const body = stitchComposeWithInk(composeRaw, args);
+				const out = UmaStitchLayout.withBand(body, { left: args.bandLeft });
+				out._layout = body._layout;
+				return out;
+			};
 			const composeArgs = {
 				idxs: idxs,
 				canvases: idxs.map(i => (twoCol ? wide[i] : stitched[i]) || null),
 				heads: idxs.map(i => heads[i] || null),
 				count: snap ? stitchTableData(snap, idxs) : null,
-				table: table, legend: legend, barText: stitchBarText(barSnap), top: top,
+				table: table, legend: null, bandLeft: bandLeft, barText: stitchBarText(barSnap), top: top,
 				genes: idxs.map(i => (geneSnap && stitched[i]) ? stitchGenesOfPerson(geneSnap, i) : null),
 				title: opt.title !== false,
 				headK: headK,
@@ -4786,6 +4657,7 @@
 				cropped.height = c.height;
 				cropped.getContext('2d').drawImage(c, r.L, 0, cropped.width, c.height, 0, 0, cropped.width, c.height);
 				cropped._profileHeader = c._profileHeader;
+				cropped._cards = UmaStitchLayout.shiftCards(c._cards, r.L);
 			}
 			cropped._sideCrop = r;
 			return { cropped: cropped, wide: person.twoCol ? await stitchTwoColPerson(c, person.files, person.first) : null };
@@ -4822,8 +4694,10 @@
 			} else {
 				const r = lay.persons.find(q => q.k === k), c = person.crop;
 				s = r.scale;
-				dx = r.x - ((c && c.ok && (c.L > 0 || c.R < person.plain.width)) ? c.L : 0) * s;
-				dy = r.y;
+				const cut = (c && c.ok && (c.L > 0 || c.R < person.plain.width)) ? c.L : 0;
+				const q = { left: box.left - cut, right: box.right - cut, top: box.top, bottom: box.bottom };
+				const m = r.twoUp ? r.twoUp.map(q) : q;
+				return { person: person, box: box, x0: r.x + m.left * s, x1: r.x + m.right * s, y0: r.y + m.top * s, y1: r.y + m.bottom * s };
 			}
 			return { person: person, box: box, x0: dx + box.left * s, x1: dx + box.right * s, y0: dy + box.top * s, y1: dy + box.bottom * s };
 		}
@@ -5379,7 +5253,7 @@
 		const STITCH_PART_KEYS = ['marker', 'roster', 'factor', 'sp', 'table'];
 		const STITCH_PART_LABELS = { marker: '分類マーカー', roster: '本育成編成', factor: '因子周回編成', sp: '理論値SP', table: '星取表' };
 		// シンプル（分類マーカー OFF）の枠の色。②のスキルを全部この緑で囲む。太さ・塗り方はほかの枠と同じ
-		const STITCH_SIMPLE_COLOR = { frame: '#2F9E1F', tint: '#E6F5DA' };
+		const STITCH_SIMPLE_COLOR = UmaStitchLayout.STYLE.simple;
 		// チェックの並び（装飾5つ＋タイトルのバー＋対象外を薄くする）
 		const STITCH_CHECK_KEYS = STITCH_PART_KEYS.concat(['title', 'dim']);
 		STITCH_PART_LABELS.title = 'タイトルのバー';
@@ -5477,7 +5351,7 @@
 			const cards = '<i></i><i></i><i></i><i></i><i></i>';
 			const rows = (kinds) => kinds.map(k => '<span class="stitch-wire-row"' + (k ? ' data-kind="' + k + '"' : '') + '></span>').join('');
 			// 3列の1人分: 見出し＋因子の枠（1人の因子は2列）
-			const person = (kinds) => '<span class="stitch-wire-person"><span class="stitch-wire-head"><i></i><b></b></span>' +
+			const person = (kinds) => '<span class="stitch-wire-person"><span class="stitch-wire-head"><i></i><b></b><em></em></span>' +
 				'<span class="stitch-wire-panels">' + rows(kinds) + '</span></span>';
 			// 2列の因子の画面1人分: 1段目は青とピンクの枠、2段目の左は固有の緑、続けてスキルの枠が2列（行の数は実際の画面に近い数）
 			const fac = (kinds) => '<span class="w2-fac"><span class="w2-face"></span><span class="stitch-wire-panels">' + rows(['sp', 'ap', 'uq', null].concat(kinds)) + '</span></span>';
@@ -5497,9 +5371,6 @@
 								'<span class="w2-parent" data-wire-person="parent"><span class="w2-status"><span class="w2-band"></span><span class="w2-hero"></span><span class="w2-stats"></span><span class="w2-apt"></span><span class="w2-btn"></span><span class="w2-tabs"></span></span>' + fac(P2) + '</span>' +
 								'<span class="w2-grands"><span class="w2-grand" data-wire-person="grand1">' + fac(G1) + '</span><span class="w2-grand" data-wire-person="grand2">' + fac(G2) + '</span></span>' +
 							'</div>' +
-							'<div class="stitch-wire-legend" data-stitch-part="marker">' +
-								'<i style="border-color:#008070"></i><i style="border-color:#9C6A00"></i><i style="border-color:#7A3FB0"></i><i style="border-color:#BE185D"></i><b></b>' +
-							'</div>' +
 						'</div>' +
 						'<div class="stitch-wire-2r" data-stitch-wire-col3>' +
 							'<span class="stitch-wire-sp" data-stitch-part="sp"><b></b><b></b><b></b><b></b></span>' +
@@ -5507,6 +5378,9 @@
 							'<span class="stitch-wire-cards" data-stitch-part="roster">' + cards6 + '</span>' +
 							'<span class="stitch-wire-cards" data-stitch-part="factor">' + cards6 + '</span>' +
 						'</div>' +
+					'</div>' +
+					'<div class="stitch-wire-legend" data-stitch-part="marker">' +
+						'<i style="border-color:#008070;background:#CDEFE6"></i><i style="border-color:#9C6A00;background:#FBEBB4"></i><i style="border-color:#7A3FB0;background:#E9DEFA"></i><i style="border-color:#BE185D;background:#FBD9E6"></i><b></b>' +
 					'</div>' +
 				'</div>';
 			const wire =
@@ -5518,7 +5392,7 @@
 						'<span class="stitch-wire-cards" data-stitch-part="factor">' + cards + '</span>' +
 					'</div>' +
 					'<div class="stitch-wire-mid">' +
-						'<div class="stitch-wire-table" data-stitch-part="table">' + '<i></i>'.repeat(32) + '</div>' +
+						'<div class="stitch-wire-tcol" data-stitch-part="table"><div class="stitch-wire-table">' + '<i></i>'.repeat(32) + '</div><div class="stitch-wire-missing">' + '<i></i>'.repeat(6) + '</div></div>' +
 						'<div class="stitch-wire-people" data-stitch-part="people">' +
 							person(['card', null, null, 'other', 'star', null, 'other', null, null, 'other', 'gene', null, 'card', null]) +
 							person([null, 'star', null, null, 'card', 'other', null, null, 'other', null, null, null]) +
@@ -5526,7 +5400,7 @@
 						'</div>' +
 					'</div>' +
 					'<div class="stitch-wire-legend" data-stitch-part="marker">' +
-						'<i style="border-color:#008070"></i><i style="border-color:#9C6A00"></i><i style="border-color:#7A3FB0"></i><i style="border-color:#BE185D"></i><b></b>' +
+						'<i style="border-color:#008070;background:#CDEFE6"></i><i style="border-color:#9C6A00;background:#FBEBB4"></i><i style="border-color:#7A3FB0;background:#E9DEFA"></i><i style="border-color:#BE185D;background:#FBD9E6"></i><b></b>' +
 					'</div>' +
 				'</div>' + wire2 + '</div>';
 			container.innerHTML =

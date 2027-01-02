@@ -11078,7 +11078,7 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 		const { pick, plain, W, H, pitch, colX, rows, b } = sp;
 		const order = [];
 		const orig = { stitch: stitchOnePerson, draw: drawEffIconsOnPerson, attr: drawAttrIconsOnPerson, wrap: stitchWrapText, frame: drawEffFramedIcon,
-			legendLines: buildMarkLegendLines, countNote: stitchDrawCountNoteBar, drawImage: CanvasRenderingContext2D.prototype.drawImage };
+			legendLines: buildMarkLegendLines, countNote: examBandNote, drawImage: CanvasRenderingContext2D.prototype.drawImage };
 		let target = null;
 		const drawn = [], frames = [];
 		stitchOnePerson = WHITE(W, H);
@@ -11092,7 +11092,7 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 		};
 		let legendCalls = 0, countNoteCalls = 0;
 		buildMarkLegendLines = (...a) => { legendCalls++; return orig.legendLines(...a); };
-		stitchDrawCountNoteBar = (...a) => { countNoteCalls++; return orig.countNote(...a); };
+		examBandNote = (...a) => { countNoteCalls++; return orig.countNote(...a); };   // 3列の数え方の脚注は下の帯（T593）
 		const wrapped = [];
 		stitchWrapText = (ctx, text, w) => { wrapped.push(text); return orig.wrap(ctx, text, w); };
 		const run = Object.assign(captureRun(), { files: PERSON_LABELS.map((_, i) => (i === 0 ? [new File(['x'], 'a.png')] : [])), attrIcons: false });
@@ -11127,7 +11127,7 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 		await buildStitchedSetImage(0, Object.assign({}, run, { scope: 'default', eff: null, attrIcons: true }));
 		const def = { attr: attrCalls - attrBefore, effDraw: order.slice(orderBefore).filter((o) => o === 'draw').length, countNote: countNoteCalls - noteBefore };
 		stitchOnePerson = orig.stitch; drawEffIconsOnPerson = orig.draw; drawAttrIconsOnPerson = orig.attr; drawEffFramedIcon = orig.frame;
-		buildMarkLegendLines = orig.legendLines; stitchDrawCountNoteBar = orig.countNote;
+		buildMarkLegendLines = orig.legendLines; examBandNote = orig.countNote;
 		stitchWrapText = orig.wrap; CanvasRenderingContext2D.prototype.drawImage = orig.drawImage;
 		const offset = pitch * 0.0708, size = effRowIconSize(pitch), inner = size * 0.82;
 		const want = pick.map((t, i) => ({ src: EFF_TIER_ICON_SRCS[effTierOf(t.milli, b)], cx: colX[i % 2] - offset, cy: rows[i].y + rows[i].h / 2 }));
@@ -11150,7 +11150,7 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 		'効率(段4): 置いた数を控え、スマホ版相当（列の間隔453px）で36px以上', st4.marks);
 	assert(st4.noShoes.made && st4.noShoes.frames === 0, '効率(H): 「蹄鉄（効率の区間）」のチェックを外した回は、蹄鉄を描かない（結合は続く）', st4.noShoes);
 	assert(st4.noImg.made && st4.noImg.drawnMore === 0, '効率(段4): 蹄鉄の画像を読めなくても結合は続け、蹄鉄だけ省く', st4.noImg);
-	assert(st4.def.attr === 1 && st4.def.effDraw === 0 && st4.def.countNote === 1, '効率(段4): ほかの3択では蹄鉄を描かず、従来の左の印と、上の数え方の脚注の帯', st4.def);
+	assert(st4.def.attr === 1 && st4.def.effDraw === 0 && st4.def.countNote === 1, '効率(段4): ほかの3択では蹄鉄を描かず、従来の左の印と、下の帯の数え方の脚注', st4.def);
 	assert(st4.countNoteCalls === 0 && st4.legendCalls === 0 && !st4.wrapsLegendNote,
 		'効率(G): 効率を指定では、印の凡例も「印の無い行の説明」も出さず、上の薄い脚注の帯も置かない（脚注は補助テキストの帯の先頭）', { legend: st4.legendCalls, countNote: st4.countNoteCalls, legendNote: st4.wrapsLegendNote });
 	assert(st4.cardsOff.note && st4.cardsOff.notesCalls === 0 && !st4.cardsOff.adjustRow,
@@ -11222,13 +11222,17 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 		personLines[0] = lines;
 		personMelop[0] = { res: matchMelopLines(lines, s), top: { found: true, uniqueStars: 1, blue: null, red: null, extraLines: [] } };
 		personResults[0] = matchAllSkillsWithStars(lines, skillList, skillIndex, {});
-		const orig = { stitch: stitchOnePerson, banner: stitchDrawPersonBanner, effBanner: stitchDrawEffPersonBanner };
+		const orig = { stitch: stitchOnePerson, banner: stitchDrawPersonBanner, effBanner: stitchDrawEffPersonBanner, head: stitchDrawExamHead };
 		const calls = [];
 		stitchOnePerson = WHITE(900, 600);
 		const rec = (kind, c, w, label, detected, sp70Count, opts) => calls.push({ kind, detected, sp70Count, cards: opts.cards, panel: opts.effPanel ? opts.effPanel.cells.map((x) => ({ range: x.range, count: x.count })) : null,
 			total: opts.totalText, totalLines: opts.totalLines || null, h: c.height });
-		stitchDrawPersonBanner = (w, label, detected, sp70Count, f, g, opts) => { const c = orig.banner(w, label, detected, sp70Count, f, g, opts); rec('old', c, w, label, detected, sp70Count, opts); return c; };
-		stitchDrawEffPersonBanner = (w, label, detected, sp70Count, f, g, opts) => { const c = orig.effBanner(w, label, detected, sp70Count, f, g, opts); rec('eff', c, w, label, detected, sp70Count, opts); return c; };
+		// 3列の見出し（T593）は stitchDrawExamHead が作り、区間のパネル・合計があるときだけ帯の関数がその下に足す。1回の組み立てを1件にまとめる
+		const under = (kind, c, opts) => Object.assign(calls[calls.length - 1], { kind, panel: opts.effPanel ? opts.effPanel.cells.map((x) => ({ range: x.range, count: x.count })) : null,
+			total: opts.totalText, totalLines: opts.totalLines || null, h: calls[calls.length - 1].h + c.height });
+		stitchDrawExamHead = (w, label, icon, detected, sp70Count, cards, lines, minLines) => { const c = orig.head(w, label, icon, detected, sp70Count, cards, lines, minLines); rec('old', c, w, label, detected, sp70Count, { cards }); return c; };
+		stitchDrawPersonBanner = (w, label, detected, sp70Count, f, g, opts) => { const c = orig.banner(w, label, detected, sp70Count, f, g, opts); under('old', c, opts); return c; };
+		stitchDrawEffPersonBanner = (w, label, detected, sp70Count, f, g, opts) => { const c = orig.effBanner(w, label, detected, sp70Count, f, g, opts); under('eff', c, opts); return c; };
 		const files = PERSON_LABELS.map((_, i) => (i === 0 ? [new File(['x'], 'a.png')] : []));
 		const base = Object.assign(captureRun(), { files });
 		const show = (banner) => Object.assign({}, base.show, { banner });
@@ -11241,7 +11245,7 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 		await buildStitchedSetImage(0, Object.assign({}, def, { melop: true }));
 		await buildStitchedSetImage(0, Object.assign({}, def, { melop: true, show: show(false) }));
 		await buildStitchedSetImage(0, Object.assign({}, base, { eff: { bounds: b, tiers: [true, true, true, false] }, show: show(true) }));
-		stitchOnePerson = orig.stitch; stitchDrawPersonBanner = orig.banner; stitchDrawEffPersonBanner = orig.effBanner;
+		stitchOnePerson = orig.stitch; stitchDrawPersonBanner = orig.banner; stitchDrawEffPersonBanner = orig.effBanner; stitchDrawExamHead = orig.head;
 		// 期待値: 区間ごとの数（1種1回。継承固有は数えない）・合計（評価点の合計÷消費SPの合計。★は掛けない）
 		const effItems = pick.map((t) => ({ t, tier: effTierOf(t.milli, b) }));
 		// 134種・sp70緑のスキルにも効率があれば、拡張モードの照合で対象として数えられる
@@ -11267,7 +11271,7 @@ await block('exam.html — 効率で選ぶ（βテスト・C-136）', async () =
 		'効率(D): 効率を指定の「検出」「sp70緑」のカードは、同じ行を既定で判定したときと同じ値', { eff: [effOn.detected, effOn.sp70Count], def: [defC.detected, defC.sp70Count] });
 	assert(effOn.kind === 'eff' && defC.kind === 'old' && melopOn.kind === 'old',
 		'効率(F): 効率を指定のときだけ、情報領域を縦に詰めた専用の帯を使う（ほかの3択と拡張モードの帯は従来の関数）', { eff: effOn.kind, def: defC.kind, melop: melopOn.kind });
-	assert(!effOff.cards && effOff.panel && effOff.totalLines && effOn.panel && effOn.totalLines && effOn.h > effOff.h,
+	assert(!effOff.cards && effOff.panel && effOff.totalLines && effOn.panel && effOn.totalLines && effOn.h >= effOff.h,
 		'効率(D): カードは「検出数カード」に従い、区間まとめパネルと合計は常に出る', { on: effOn.cards, off: effOff.cards, h: [effOn.h, effOff.h] });
 	assert(JSON.stringify(effOn.panel.map((x) => x.count)) === JSON.stringify(st5.tierCounts) && JSON.stringify(effOn.panel.map((x) => x.range)) === JSON.stringify(st5.ranges),
 		'効率(段5): パネルの各マスは「上限-下限」と、その区間に入る検出数（1種1回・継承固有は入らない。銅が0のときは0）', { got: effOn.panel, want: st5.tierCounts });
