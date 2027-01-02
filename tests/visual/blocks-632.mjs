@@ -71,6 +71,8 @@ export async function register632(env) {
 			return out;
 		};
 		const first = await page1();
+		const look = await page.evaluate(() => [...document.querySelectorAll('#r3box .r3-by')].map((b) => { const c = getComputedStyle(b); return { on: b.getAttribute('aria-pressed'), fg: c.color, bg: c.backgroundColor, cut: b.scrollWidth > b.clientWidth }; }));
+		assert(look.some((b) => b.on === 'true') && look.every((b) => !b.cut && (b.on !== 'true' || b.fg !== b.bg)), T + '行の名前は欠けず、選んだ名前の字が地と違う色', look);
 		assert(first.lead === '練習性能の上位15組' && first.on.join() === 'n' && first.over <= 0 && first.tall.every((h) => h >= 32), T + 'はじめ: 短い文・スキル数でソート・横スクロールなし・行名は32px以上', first);
 		const sets = (L) => L.cols.map((c) => c.slice().sort().join()).sort().join('|');
 		const byN = await all();
@@ -118,6 +120,8 @@ export async function register632(env) {
 			while (await page.locator('.mr-sheet [data-mr="page"][data-v="-1"]').count()) await page.click('.mr-sheet [data-mr="page"][data-v="-1"]');
 			return out;
 		};
+		const look = await page.evaluate(() => [...document.querySelectorAll('.mr-sheet .r3-by')].map((b) => { const c = getComputedStyle(b); return { on: b.getAttribute('aria-pressed'), fg: c.color, bg: c.backgroundColor, cut: b.scrollWidth > b.clientWidth }; }));
+		assert(look.some((b) => b.on === 'true') && look.every((b) => !b.cut && (b.on !== 'true' || b.fg !== b.bg)), 'T632(3) 行の名前は欠けず、選んだ名前の字が地と違う色', look);
 		const a = await all();
 		assert(a.sets.length === 15 && new Set(a.sets).size === 15 && down(a.pt), 'T632(3) はじめ: 15組が Pt の多い順', a.pt);
 		for (const [k, name] of [['n', '金／白'], ['accel', '加速'], ['pt', 'Pt']]) {
