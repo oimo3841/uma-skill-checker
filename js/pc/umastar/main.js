@@ -50,13 +50,25 @@
 		T.stamp++;
 		stale = false;
 	}
+	/* 「脚質オススメ」の欄は、脚質・レース・距離・バ場が変わったら取り直して、チェックもその脚質の初めの状態に付け直す */
+	const styKey = () => JSON.stringify([T.S.style, T.S.race && T.S.race.id, T.S.dist, T.S.surf, T.S.noPlan]);
+	async function styLoad(p) {
+		const key = p.key = styKey();
+		p.plan = null; p.pick = new Set();
+		const plan = await T.bridge.sets.ops.getStylePlan();
+		if (p.key !== key) return;
+		p.plan = plan;
+		if (plan.ok) plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
+		if (T.U.panel === p) T.Panel.draw();
+	}
+	const styWatch = () => { const p = T.U.panel; if (p && p.t === 'sty' && p.key !== styKey()) styLoad(p); };
 	function paint() {
 		if (!mounted || !T.body.isConnected || !T.body.clientWidth) { stale = true; return; }
 		if (stale) calc();
 		// 指定した固有より少ない数は選べない。Deck の側で人が増えていたら、種類の数を上げる（下げはしない）
 		if (!T.S.noPlan && T.D.uqNames.length > T.S.uqN) T.bridge.sets.ops.setInheritedUnique('count', T.D.uqNames.length);
 		T.Uq.draw();
-		Rank.watch(); T.Rec.watch(); Out.watch();
+		Rank.watch(); T.Rec.watch(); Out.watch(); styWatch();
 		const wide = !!T.U.panel, was = !!T.$('#us-pan').firstChild;
 		const left = T.U.side === 'left', turn = T.body.classList.contains('side-l') !== left, g = (T.gOn || T.pin()) && T.View.canGather();
 		T.View.top(); T.View.pt(); T.View.lineup();
@@ -112,7 +124,7 @@
 				const p = U.panel, id = val(b);
 				/* 入っているカードを入れ替えたときだけ、戻せる知らせを出す */
 				const swap = (had, run) => (had ? T.bulk(run) : run());
-				if (p.t === 'fcard') { if (warn(swap((core.outside.getOptions().cards || [])[p.i], () => S.setFactorCard(p.i, id, { undo: true })))) { const i = (core.outside.getOptions().cards || []).indexOf(id); U.panel = { t: 'fcard', i: i < 0 ? p.i : i }; } soon(); return; }
+				if (p.t === 'fcard') { if (warn(swap((core.outside.getOptions().cards || [])[p.i], () => S.setFactorCard(p.i, id, { undo: true })))) { const F = (core.outside.getOptions().cards || []).filter(Boolean), i = F.indexOf(id); U.q = ''; U.panel = F.length < 6 ? { t: 'fcard', i: F.length } : { t: 'fcard', i: i < 0 ? p.i : i }; } soon(); return; }
 				const L = T.S.cards.slice(), had = L[p.i];
 				L[p.i] = id;
 				const next = core.sortCardIdsByType(L.filter(Boolean));
@@ -154,9 +166,7 @@
 				if (same('sty')) { U.panel = null; soon(); return; }
 				const p = { t: 'sty', pick: new Set() };
 				T.open(p);
-				p.plan = await S.getStylePlan();
-				if (p.plan.ok) p.plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
-				if (U.panel === p) T.Panel.draw();
+				await styLoad(p);
 			},
 			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; T.bulk(() => S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip))); T.added(); soon(); },
 			paste() { T.open({ t: 'paste' }); },
@@ -194,10 +204,14 @@
 				T.pop('レース', core.getUpcomingRaces().filter((r) => r.selectable !== false).map((r) => item(r.id, cur && cur.id === r.id, `<small>${esc(T.X.raceDateText(r) || '')} ${esc(r.name)}</small><b>${esc(T.X.raceShortText(r) || '')}</b><small>${esc(V().raceCond(T.X, r))}</small>`)).join('') + item('', !cur && !T.S.noPlan, '<b>レース指定なし</b>') + item('-', T.S.noPlan, `<b>${esc(core.outside.NO_PLAN_LABEL)}</b>`), undefined, near(b, 340));
 			},
 			setr(b) { const v = val(b); hide(); if (v === '-') core.outside.setNoPlan({ undo: true }); else core.outside.setRace(v ? core.getUpcomingRaces().find((r) => r.id === v) || null : null, { undo: true }); soon(); },
+			/** オススメサポ（本育成と因子周回で1つ）。もう一度押すと閉じる。初めに出すのは、本育成の6枚がそろっていなければ本育成、そろっていれば因子周回 */
+			recs() { if (same('rec') || same('out')) { U.panel = null; soon(); } else if (T.S.noPlan || T.S.cards.filter(Boolean).length === 6) A.out(); else A.rec(); },
+			rsw(b) { if (!same(val(b))) { U.panel = null; A[val(b)](); } },
+			rs5() { hide(); U.panel = null; T.bulk(() => warn(R.changeCards([null, null, null, null, null, null], { undo: true }))); soon(); },
 			reset(b) {
 				const off = T.D.rows.filter((r) => r.off).length, n = T.S.fcards.filter(Boolean).length, k = T.S.plan.length;
 				const btn = (a, label, on) => `<button type="button" class="u-btn" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
-				T.pop('リセット', `<div class="us-reset">${V().zoneChip('r')}${btn('rs2', '本育成をリセット', true)}${btn('rs1', `取得しないスキルを戻す（${off}種）`, off)}` +
+				T.pop('リセット', `<div class="us-reset">${V().zoneChip('r')}<div class="two">${btn('rs5', `サポカをリセット（${T.S.cards.filter(Boolean).length}枚）`, T.S.cards.some(Boolean))}${btn('rs2', '本育成をリセット', true)}</div>${btn('rs1', `取得しないスキルを戻す（${off}種）`, off)}` +
 					`${V().zoneChip('f')}<div class="two">${btn('rs4', `サポカをリセット（${n}枚）`, n)}${btn('rs3', `スキルをリセット（${k}種）`, k)}</div><hr>${btn('rsall', 'すべてリセット', true)}</div>`, undefined, near(b, 420));
 			},
 			rs1() { hide(); T.bulk(() => R.clearOffSkills({ undo: true })); }, rs2() { hide(); U.panel = null; T.bulk(() => R.resetContent()); soon(); }, rs3() { hide(); T.bulk(() => S.clearEditingSkills()); },
@@ -316,7 +330,7 @@
 			T.umas = listOf(src.trainingUmamusume).sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
 			T.cards = listOf(src.supportCard).reverse();
 			T.uma = (id) => (id ? X.findUma(id) : null); T.card = (id) => (id ? X.findCard(id) : null); T.par = (id) => T.P.find((p) => p.id === id) || null; T.nameOf = (id) => core.getSkillName(id) || id;
-			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; X.rosterSkillResultOf({ cardIds: [id] }).items.forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };
+			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; const res = X.rosterSkillResultOf({ cardIds: [id] }), mine = new Set((res.members || []).filter((m) => m.kind === 'card').map((m) => m.key)); res.sources.filter((x) => mine.has(x.memberKey)).forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };   // シナリオのスキル（どのカードでも出る）は数えない
 			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);
 			// z … 本育成（r）・因子周回（f）のどちらの小窓か。両方にかかるものは渡さない
 			T.pop = (title, html, z, at, onClose, ready) => sh.openPop(title, (box) => { box.classList.add('us'); if (z) box.previousElementSibling.insertAdjacentHTML('afterbegin', W.zoneChip(z)); box.innerHTML = html; wire(box); if (ready) ready(box); const i = box.querySelector('input'); if (i) setTimeout(() => i.focus(), 0); }, onClose, at);

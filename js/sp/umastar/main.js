@@ -32,6 +32,18 @@
 		stale = false;
 	}
 	const visible = () => !!mounted && UmaPc.form() === 'sp' && T.body.isConnected && !!T.body.clientWidth;
+	/* 「脚質オススメ」の欄は、脚質・レース・距離・バ場が変わったら取り直して、チェックもその脚質の初めの状態に付け直す */
+	const styKey = () => JSON.stringify([T.S.style, T.S.race && T.S.race.id, T.S.dist, T.S.surf, T.S.noPlan]);
+	async function styLoad(p) {
+		const key = p.key = styKey();
+		p.plan = null; p.pick = new Set();
+		const plan = await T.bridge.sets.ops.getStylePlan();
+		if (p.key !== key) return;
+		p.plan = plan;
+		if (plan.ok) plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
+		if (T.U.panel === p && !child) T.Panel.draw();
+	}
+	const styWatch = () => { const p = T.U.panel; if (p && p.t === 'sty' && p.key !== styKey()) styLoad(p); };
 	function paint() {
 		if (!visible()) { stale = true; return; }
 		if (stale) calc();
@@ -40,6 +52,7 @@
 		if (T.U.step === 3) { T.body.classList.remove('z-r'); T.body.classList.add('z-f'); makeImport(); }
 		else { draw.tools(); draw.lineup(); draw.pages(); }
 		draw.foot();
+		styWatch();
 		syncPanel();
 	}
 
@@ -207,7 +220,7 @@
 			e.innerHTML = S.fcards.map((id, i) => {
 				const c = id && T.card(id);
 				if (!c) return `<button type="button" class="us-mh e" data-a="fcard" data-v="${i}" aria-label="因子周回の${i + 1}枚目のサポカを選ぶ">＋</button>`;
-				const set = T.cardSkills(id), n = D.fr.filter((r) => set.has(r.raw)).length;
+				const n = T.facOf(id).cnt.length;
 				return `<button type="button" class="us-mh" data-a="fcard" data-v="${i}" aria-label="因子周回の${i + 1}枚目：[${esc(c.title)}]${esc(c.charaName)} ${n}種"><span class="mi">${typeIcon(c.typeOrder)}${n}</span><b>${twoLines(c.charaName)}</b></button>`;
 			}).join('');
 			return;
@@ -374,9 +387,7 @@
 			async sty() {
 				const p = { t: 'sty', pick: new Set() };
 				T.open(p);
-				p.plan = await S.getStylePlan();
-				if (p.plan.ok) p.plan.sections.forEach((s) => s.rows.forEach((r) => { if (r.defaultOn && !r.gray) p.pick.add(r.id); }));
-				if (U.panel === p && !child) T.Panel.draw();
+				await styLoad(p);
 			},
 			spick(b) { const s = U.panel.pick; if (!s.delete(val(b))) s.add(val(b)); T.Panel.draw(); }, sadd() { const p = U.panel; U.panel = null; S.commitAddPlan('脚質オススメ', Object.assign({ add: [...p.pick] }, p.plan.skip)); syncPanel(); T.added(); soon(); },
 			paste() { T.open({ t: 'paste' }); },
@@ -453,7 +464,7 @@
 			T.umas = listOf(src.trainingUmamusume).sort((a, b) => (b.releaseOrder || 0) - (a.releaseOrder || 0));
 			T.cards = listOf(src.supportCard).reverse();
 			T.uma = (id) => (id ? X.findUma(id) : null); T.card = (id) => (id ? X.findCard(id) : null); T.par = (id) => T.P.find((p) => p.id === id) || null; T.nameOf = (id) => core.getSkillName(id) || id;
-			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; X.rosterSkillResultOf({ cardIds: [id] }).items.forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };
+			T.cardSkills = (id) => { if (!solo.has(id)) { const s = new Set(), su = X.skillPtData.stepUp, add = (x) => { if (s.has(x)) return; s.add(x); if (su) su.prevOf(x).forEach(add); }; const res = X.rosterSkillResultOf({ cardIds: [id] }), mine = new Set((res.members || []).filter((m) => m.kind === 'card').map((m) => m.key)); res.sources.filter((x) => mine.has(x.memberKey)).forEach((x) => add(x.skillId)); solo.set(id, s); } return solo.get(id); };   // シナリオのスキル（どのカードでも出る）は数えない
 			T.toast = (s, kind) => sh.toast(s, kind ? { kind: kind } : undefined);
 			T.pop = pop;
 			T.popHide = popHide;

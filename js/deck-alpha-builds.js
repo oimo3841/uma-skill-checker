@@ -80,9 +80,9 @@
 	/** 対象の行（want）のうち、育成ウマ娘と各カードが外す数。先の枠から数える */
 	function counts(res, want) {
 		const left = new Set(want.filter((id) => res.x.has(id))), total = left.size;
-		const take = (set) => { let n = 0; set.forEach((id) => { if (left.delete(id)) n++; }); return n; };
-		const uma = take(res.uma);
-		return { uma, each: res.each.map(take), total };
+		const take = (set) => [...set].filter((id) => left.delete(id));
+		const umaIds = take(res.uma), eachIds = res.each.map(take);
+		return { uma: umaIds.length, each: eachIds.map((l) => l.length), total, umaIds, eachIds };
 	}
 	/** カードから得るスキル（練習のヒントと、イベントは want を最も多く得る選択肢） */
 	function skillsOf(card, want) {
@@ -97,8 +97,9 @@
 			const c = id && S().card(id);
 			if (!c) return null;
 			const sk = skillsOf(c, left); sk.forEach((x) => all.add(x));
-			let n = 0; left.forEach((x) => { if (sk.has(x)) { n++; left.delete(x); } });
-			return { c, n };
+			const ids = [...left].filter((x) => sk.has(x));
+			ids.forEach((x) => left.delete(x));
+			return { c, n: ids.length, ids, sk: [...sk] };
 		});
 		return { list, skills: [...all] };
 	}
@@ -125,15 +126,19 @@
 	// 折り返しで小書きの仮名と長音が行の頭に来ないように、前の字とつなぐ
 	const nameHtml = (name) => esc(name).replace(/(?=[ァィゥェォッャュョヮー])/g, '\u2060');
 	/** 1枠。z: own | fac、num: 右上の数、edit: 押して変えられる */
-	function cardHtml(z, c, i, num, edit) {
+	function cardHtml(z, c, i, num, edit, no) {
 		const at = ' data-mk="slot" data-z="' + z + '" data-i="' + i + '"';
 		if (!c) return edit ? '<button type="button" class="mkc e"' + at + '>＋ サポカ</button>' : '<span class="mkc e">—</span>';
-		return '<button type="button" class="mkc t' + c.typeOrder + '"' + at + ' title="［' + esc(c.title) + '］' + esc(c.chara) + '"><span class="l1">' + icon(c) + '<small>［' + esc(c.title) + '］</small>' + (num ? '<em>' + num + '</em>' : '') + '</span><b>' + nameHtml(c.chara) + '</b></button>';
+		const card = '<button type="button" class="mkc t' + c.typeOrder + '"' + at + ' title="［' + esc(c.title) + '］' + esc(c.chara) + '"><span class="l1">' + (no ? '<i class="mkno t' + c.typeOrder + '">' + (i + 1) + '</i>' : '') + icon(c) + '<small>［' + esc(c.title) + '］</small>' + (num ? '<em>' + num + '</em>' : '') + '</span><b>' + nameHtml(c.chara) + '</b></button>';
+		return edit ? '<span class="mkw">' + card + xBtn(z, i, c.chara) + '</span>' : card;
 	}
+	/** カードを外す「×」。カードのボタンの中には置けないので、となりに重ねる（UmaStar と同じ） */
+	const xBtn = (z, i, name) => '<button type="button" class="mkxb" data-mk="x" data-z="' + z + '" data-i="' + i + '" aria-label="' + esc(name) + 'を外す" title="外す">×</button>';
 	function umaHtml(id, n, edit) {
 		const u = id && K().costume(id);
 		if (!u) return edit ? '<button type="button" class="mkc e u" data-mk="uma">＋ 育成ウマ娘</button>' : '<span class="mkc e u">—</span>';
-		return '<button type="button" class="mkc u" data-mk="uma" title="［' + esc(u.title) + '］' + esc(u.chara) + '"><span class="l1"><small>［' + esc(u.title) + '］</small>' + (n ? '<em>' + n + '種</em>' : '') + '</span><b>' + nameHtml(u.chara) + '</b></button>';
+		const card = '<button type="button" class="mkc u" data-mk="uma" title="［' + esc(u.title) + '］' + esc(u.chara) + '"><span class="l1"><small>［' + esc(u.title) + '］</small>' + (n ? '<em>' + n + '種</em>' : '') + '</span><b>' + nameHtml(u.chara) + '</b></button>';
+		return edit ? '<span class="mkw u">' + card + xBtn('uma', 0, u.chara) + '</span>' : card;
 	}
 	const head = (z, title, sub, extra) => '<div class="mkl"><b><i class="' + z + '"></i>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + (extra || '') + '</div>';
 
@@ -150,10 +155,12 @@
 		const got = facN ? facN.list.reduce((n, x) => n + (x ? x.n : 0), 0) : 0;
 		const sub = !edit ? '' : isEmpty(o) ? '未設定' : res ? (res.failed ? '読み込めませんでした' : cnt.total + '種を外す') : '読み込み中…';
 		const tools = edit ? '<span class="mkx">' + (res && res.pend ? '<button type="button" class="mkn" data-mk="pending">未選択 ' + res.pend + '件</button>' : '') + '</span>' : '';
-		return '<div class="mk2' + (edit ? '' : ' view') + '"><div class="mkr own">' + head('own', '本育成', sub, tools) + umaHtml(o.uma, cnt.uma ? cnt.uma : 0, edit) +
-			o.cards.map((id, i) => cardHtml('own', list(id), i, cnt.each[i] ? cnt.each[i] + '種' : '', edit)).join('') +
-			'</div><div class="mkr fac">' + head('fac', '因子周回', got ? '＋' + got + '種' : '') + (edit ? '<span class="mkrec ph"></span>' : '<span class="mkrec e"></span>') +
-			fac.map((id, i) => cardHtml('fac', list(id), i, facN && facN.list[i] && facN.list[i].n ? '＋' + facN.list[i].n : '', edit)).join('') + '</div></div>';
+		/* リセットとオススメサポは、本育成と因子周回の2行を貫く1つずつのボタン（h.tools を渡した画面だけ。UmaStar の表は見るだけなので出さない） */
+		const both = edit && h.tools ? h.tools() : '';
+		return '<div class="mk2' + (edit ? '' : ' view') + (both ? ' both' : '') + '">' + both + '<div class="mkr own">' + head('own', '本育成', sub, tools) + umaHtml(o.uma, cnt.uma ? cnt.uma : 0, edit) +
+			o.cards.map((id, i) => cardHtml('own', list(id), i, cnt.each[i] || '', edit)).join('') +
+			'</div><div class="mkr fac">' + head('fac', '因子周回', got ? '＋' + got + '種' : '') + (both ? '' : edit ? '<span class="mkrec ph"></span>' : '<span class="mkrec e"></span>') +
+			fac.map((id, i) => cardHtml('fac', list(id), i, facN && facN.list[i] && facN.list[i].n ? '+' + facN.list[i].n : '', edit, edit)).join('') + '</div></div>';
 	}
 	/** スマホの下の帯のボタンに出す、2段ぶんの色の点 */
 	function dots(cards) {
@@ -187,17 +194,21 @@
 		list.before(bar);
 	}
 	/** 名前で探す一覧。all: [{ k: 探す字, h: 中身, v: 値, at: 実装の順 }]。sortable なら並べ替えの見出しを付ける */
-	function searchWin(h, title, label, all, pick, sortable) {
-		h.popup.open(title, () => '<div class="mkpick"><input type="search" class="mkq" aria-label="' + label + '" placeholder="' + label + '"><div class="mkpl"></div></div>', (box) => {
+	function searchWin(h, title, label, all, pick, sortable, at) {
+		const TYN = ['すべて', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
+		let ty = 0;
+		const types = sortable ? '<div class="mktys" role="group" aria-label="種類">' + TYN.map((n, i) => '<button type="button" data-ty="' + i + '" aria-pressed="' + !i + '" aria-label="' + n + '" title="' + n + '">' + (i ? '<img src="img/osusume-type-' + ICON[i] + '-2026-10-21.png" alt="">' : n) + '</button>').join('') + '</div>' : '';
+		h.popup.open(title, () => '<div class="mkpick"><input type="search" class="mkq" aria-label="' + label + '" placeholder="' + label + '">' + types + '<div class="mkpl"></div></div>', (box) => {
 			const q = box.querySelector('.mkq'), out = box.querySelector('.mkpl');
 			const draw = () => {
 				const t = q.value.trim();
-				out.innerHTML = (sortable ? pickOrdered(all, (x) => x.at) : all).filter((x) => x.k.includes(t)).slice(0, 40).map((x) => '<button type="button" class="mkp" data-f="' + esc(x.v) + '">' + x.h + '</button>').join('');
+				out.innerHTML = (sortable ? pickOrdered(all, (x) => x.at) : all).filter((x) => x.k.includes(t) && (!ty || x.t === ty)).slice(0, 40).map((x) => '<button type="button" class="mkp" data-f="' + esc(x.v) + '">' + x.h + '</button>').join('');
 				out.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => pick(b.dataset.f); });
 			};
 			q.oninput = draw; draw();
+			box.querySelectorAll('[data-ty]').forEach((b) => { b.onclick = () => { ty = +b.dataset.ty; box.querySelectorAll('[data-ty]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw(); out.scrollTop = 0; }; });
 			if (sortable) pickSortBar(out, draw);
-		});
+		}, at);
 	}
 	const save = (h, o) => h.setExam(isEmpty(o) ? null : o);
 	const ownNow = (h) => { const o = h.exam(); return o ? Object.assign({}, o, { cards: six(o.cards) }) : emptyOwn(); };
@@ -220,12 +231,18 @@
 		});
 	}
 
-	function pickUma(h) {
+	function pickUma(h, at) {
 		const all = K().D.costumes.map((u) => ({ v: u.id, k: u.chara + ' ' + u.title, h: '<span><small>［' + esc(u.title) + '］</small><b>' + esc(u.chara) + '</b></span>' }));
-		searchWin(h, '育成ウマ娘を選ぶ', 'ウマ娘・衣装名', all, (id) => { h.popup.close(); setUma(h, id); });
+		searchWin(h, '育成ウマ娘を選ぶ', 'ウマ娘・衣装名', all, (id) => { h.popup.close(); setUma(h, id); toNext(h, 'own'); }, false, at);
+	}
+	/** 入れたら、同じ段の次の空き枠の一覧をその枠のそばに開く（UmaStar と同じ）。空きが無ければ閉じたまま */
+	function toNext(h, z) {
+		if (!h.slot) return;
+		const cards = z === 'fac' ? six(h.fac()) : ownNow(h).cards, i = cards.indexOf(null);
+		if (i >= 0) pickCard(h, z, i, h.slot(z, i));
 	}
 	/** サポカを選ぶ一覧。同じ段にいるキャラクターは出さない。数は、その枠で得る対象のスキル */
-	async function pickCard(h, z, i) {
+	async function pickCard(h, z, i, at) {
 		try { await S().load(); } catch (e) { h.toast('データを読み込めませんでした'); return; }
 		const cards = z === 'fac' ? six(h.fac()) : ownNow(h).cards;
 		const used = new Set(cards.map((id, k) => k !== i && id && S().card(id) && S().card(id).chara).filter(Boolean));
@@ -241,8 +258,8 @@
 			const sk = z === 'fac' ? skillsOf(c, left) : new Set(c.hint);
 			let n = 0; left.forEach((x) => { if (sk.has(x)) n++; });
 			return { c, n };
-		}).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1)).map((x) => ({ v: x.c.id, at: x.c.at, k: x.c.chara + ' ' + x.c.title, h: icon(x.c) + '<span><small>［' + esc(x.c.title) + '］</small><b>' + esc(x.c.chara) + '</b></span><em>' + x.n + '種</em>' }));
-		searchWin(h, 'サポカを選ぶ', 'ウマ娘・二つ名', all, (id) => { h.popup.close(); setCard(h, z, i, id); }, true);
+		}).sort((a, b) => b.n - a.n || (a.c.id < b.c.id ? -1 : 1)).map((x) => ({ v: x.c.id, t: x.c.typeOrder, at: x.c.at, k: x.c.chara + ' ' + x.c.title, h: icon(x.c) + '<span><small>［' + esc(x.c.title) + '］</small><b>' + esc(x.c.chara) + '</b></span><em>' + x.n + '種</em>' }));
+		searchWin(h, 'サポカを選ぶ', 'ウマ娘・二つ名', all, (id) => { h.popup.close(); setCard(h, z, i, id); toNext(h, z); }, true, at);
 	}
 
 	/** イベントの選択肢の欄。events は計算の結果の events のうち、この枠のもの */
@@ -250,66 +267,127 @@
 		return events.map((e) => '<fieldset class="mkev"' + (e.pending ? ' data-pending' : '') + '><legend>' + esc(X.eventTitle(e)) + (e.pending ? ' <b>未選択</b>' : '') + '</legend>' +
 			e.choices.map((c) => '<button type="button" class="mkp" data-ev="' + esc(e.eventKey) + '" data-c="' + c.index + '" aria-pressed="' + (e.chosen === c.index) + '"><span><small>' + (c.label ? esc(c.label) : '選択肢' + (c.index + 1)) + '</small><b>' + (c.skills.map((s) => skillName(s.skillId)).join('、') || 'なし') + '</b></span></button>').join('') + '</fieldset>').join('');
 	}
-	function bindEvents(h, box) {
+	function bindEvents(h, box, pane) {
 		box.querySelectorAll('[data-ev]').forEach((b) => { b.onclick = () => {
 			const o = ownNow(h), m = Object.assign({}, o.eventChoices);
-			m[b.dataset.ev] = +b.dataset.c; o.eventChoices = m; save(h, o); h.popup.redraw();
+			m[b.dataset.ev] = +b.dataset.c; o.eventChoices = m; save(h, o); (pane || h.popup).redraw();
 		}; });
 	}
+	/* ---------- サポカの中身: 枠の数に入ったスキル（数える）と、入らなかったスキル（数えない・理由ごと） ---------- */
+	const coreOf = () => window.UmaSkillDeckCore;
+	const skRow = (x) => '<div class="sd-r' + (x.gold ? ' gold' : '') + '"><span class="nm">' + esc(x.name) + '</span>' + (x.v == null ? '' : '<b class="v">' + x.v.toFixed(2) + '</b>') + '</div>';
+	function detailHtml(cnt, un, pre) {
+		const n = cnt.length, groups = new Map();
+		un.forEach((x) => { if (!groups.has(x.why)) groups.set(x.why, []); groups.get(x.why).push(x); });
+		return '<div class="sd-n"><span>数える</span><b>' + (n ? pre : '') + n + '</b>種<i></i><small>効率</small></div><div class="sd-l">' + cnt.map(skRow).join('') + '</div>' +
+			(un.length ? '<div class="sd-n un"><span>数えない</span><b>' + un.length + '</b>種</div>' + [...groups].map(([why, list]) => '<div class="sd-u"><b>' + esc(why) + '</b><p>' + list.map((x) => '<span' + (x.gold ? ' class="gold"' : '') + '>' + esc(x.name) + '</span>').join('') + '</p></div>').join('') : '');
+	}
+	const effOf = (id) => (K().EFF[id] == null ? null : K().EFF[id]);
+	const charaOf = (id) => (id && S().card(id) ? S().card(id).chara : '');
+	/** 本育成の枠。数える行は counts() と同じ。名前は、そのカードで実際に得るもの（上位・金のことがある） */
+	function ownDetail(h, i, res) {
+		const o = ownNow(h), want = h.rows(), cnt = counts(res, want), ids = cnt.eachIds[i], C = coreOf();
+		const got = X.rosterSkillResultOf(rosterOf({ uma: null, cards: six().map((x, k) => (k === i ? o.cards[i] : null)), eventChoices: o.eventChoices, resultPicks: o.resultPicks, acquirePicks: o.acquirePicks, offSkillIds: o.offSkillIds }));
+		const mine = new Set((got.members || []).filter((m) => m.kind === 'card').map((m) => m.key));
+		const skills = [...new Set(got.sources.filter((s) => mine.has(s.memberKey)).map((s) => s.skillId))];
+		const name = (id) => C.getSkillName(id) || K().skill(id).name, gold = (id) => { const r = X.skillPtData.skillPt.get(id); return !!r && r.rarity === 'gold'; };
+		const eq = new Map(skills.map((s) => [s, new Set(X.withEquivalents([s]))]));
+		const used = new Set();
+		const rows = ids.map((w) => {
+			const s = skills.find((x) => x === w) || skills.find((x) => eq.get(x).has(w)) || w;
+			used.add(s);
+			return { name: name(s), gold: gold(s), v: effOf(w) };
+		});
+		const inIds = new Set(ids), wanted = new Set(want);
+		const un = skills.filter((s) => !used.has(s) && !(eq.get(s) && [...eq.get(s)].some((e) => inIds.has(e)))).map((s) => {
+			const w = [...eq.get(s)].find((e) => wanted.has(e));
+			const before = w === undefined ? '' : res.uma.has(w) ? '育成ウマ娘' : charaOf(o.cards.find((id, k) => k < i && id && res.each[k].has(w)));
+			return { name: name(s), gold: gold(s), why: w === undefined ? '対象外' : before ? before + 'と重なる' : 'Lvが低い' };
+		});
+		return detailHtml(rows, un, '');
+	}
+	/** 因子周回の枠。数える行は factor() と同じ */
+	function facDetail(h, i, res) {
+		const want = h.rows(), have = h.have(), left = want.filter((id) => !(res && res.x.has(id)));
+		const list = factor(six(h.fac()), left, have).list, x = list[i];
+		if (!x) return '';
+		const wanted = new Set(want), row = (id) => ({ name: K().skill(id).name, v: effOf(id) });
+		const why = (id) => {
+			if (!wanted.has(id)) return '対象外';
+			if (have.has(id)) return '親が持つ';
+			if (res && res.x.has(id)) return '本育成で取る';
+			const before = list.find((y, k) => k < i && y && y.ids.includes(id));
+			return before ? before.c.chara + 'と重なる' : '対象外';
+		};
+		const inIds = new Set(x.ids);
+		return detailHtml(x.ids.map(row), x.sk.filter((id) => !inIds.has(id)).map((id) => Object.assign(row(id), { why: why(id) })), '＋');
+	}
+
 	const skillList = (ids) => (ids.length ? '<p class="mksee">' + ids.map(skillName).join('、') + '</p>' : '<p class="mksee">なし</p>');
 	const actions = () => '<div class="mkact"><button type="button" class="mkb" data-swap>入れ替える</button><button type="button" class="mkb" data-rm>外す</button></div>';
 	/** 入っている枠の小窓。own は選択肢を選べる。ほかは得るスキルを見る。view（UmaStar の表）は見るだけ */
-	function slotWin(h, z, i) {
-		const edit = !h.view;
+	function slotWin(h, z, i, at) {
+		const edit = !h.view, pane = h.side || h.popup;
 		const idNow = () => (h.view ? six(h.view[z])[i] : z === 'fac' ? six(h.fac())[i] : ownNow(h).cards[i]);
 		const id = idNow(), c = S().card(id);
 		if (!c) return;
 		const body = () => {
 			const card = S().card(idNow());
 			if (!card) return '';
-			if (edit && z === 'own') {
-				const o = ownNow(h);
-				let events = [];
-				if (X) events = (X.rosterSkillResultOf(rosterOf(o)).events || []).filter((e) => e.cardId === card.id);
-				return (X ? eventsHtml(events) : '<p class="mksee">読み込み中…</p>') + '<b>練習のヒント</b>' + skillList(card.hint) + actions();
-			}
-			return '<b>練習のヒント</b>' + skillList(card.hint) + '<b>イベント</b>' + skillList([...new Set(card.events.flatMap((e) => e.alts.flat()))]) + (edit ? actions() : '');
+			if (!edit) return '<b>練習のヒント</b>' + skillList(card.hint) + '<b>イベント</b>' + skillList([...new Set(card.events.flatMap((e) => e.alts.flat()))]);
+			const res = own(h.exam(), () => pane.redraw());
+			const wait = '<p class="mksee">読み込み中…</p>';
+			if (z === 'fac') return (res ? facDetail(h, i, res) : wait) + actions();
+			if (!X || !res) return wait + actions();
+			if (res.failed) return '<p class="mksee">読み込めませんでした</p>' + actions();
+			const o = ownNow(h), events = (X.rosterSkillResultOf(rosterOf(o)).events || []).filter((e) => e.cardId === card.id);
+			const pend = events.filter((e) => e.pending), done = events.filter((e) => !e.pending);
+			return eventsHtml(pend) + ownDetail(h, i, res) + (done.length ? '<div class="sd-t">イベント</div>' + eventsHtml(done) : '') + actions();
 		};
-		h.popup.open('［' + c.title + '］' + c.chara, body, (box) => bindSlot(h, box, () => pickCard(h, z, i), () => setCard(h, z, i, null)));
-		if (edit && z === 'own' && !X) core().then(() => h.popup.redraw(), () => h.toast('データを読み込めませんでした'));
+		pane.open('［' + c.title + '］' + c.chara, body, (box) => bindSlot(h, box, () => pickCard(h, z, i, at), () => drop(h, z, i)), at, z + i);
+		if (edit && z === 'own' && !X) core().then(() => pane.redraw(), () => h.toast('データを読み込めませんでした'));
 	}
 	function bindSlot(h, box, swap, clear) {
-		bindEvents(h, box);
-		const s = box.querySelector('[data-swap]'); if (s) s.onclick = () => { h.popup.close(); swap(); };
-		const r = box.querySelector('[data-rm]'); if (r) r.onclick = () => { h.popup.close(); clear(); };
+		const pane = h.side || h.popup;
+		bindEvents(h, box, pane);
+		const s = box.querySelector('[data-swap]'); if (s) s.onclick = () => { pane.close(); swap(); };
+		const r = box.querySelector('[data-rm]'); if (r) r.onclick = () => { pane.close(); clear(); };
 	}
-	function umaWin(h) {
+	/** 1つ外す（小窓の「外す」とカードの「×」）。知らせから戻せる */
+	function drop(h, z, i) {
+		const o = ownNow(h), name = z === 'uma' ? K().costume(o.uma).chara : S().card(z === 'fac' ? six(h.fac())[i] : o.cards[i]).chara;
+		const go = () => (z === 'uma' ? setUma(h, null) : setCard(h, z, i, null));
+		if (h.undoable) h.undoable(name + 'を外しました', go); else go();
+	}
+	function umaWin(h, at) {
 		const id = h.view ? h.view.uma : ownNow(h).uma, u = id && K().costume(id);
-		if (!u) { if (!h.view) pickUma(h); return; }
+		if (!u) { if (!h.view) pickUma(h, at); return; }
 		if (h.view) return;
 		const body = () => (X ? eventsHtml((X.rosterSkillResultOf(rosterOf(ownNow(h))).events || []).filter((e) => e.memberKey === 0)) : '<p class="mksee">読み込み中…</p>') + actions();
-		h.popup.open('［' + u.title + '］' + u.chara, body, (box) => bindSlot(h, box, () => pickUma(h), () => setUma(h, null)));
+		h.popup.open('［' + u.title + '］' + u.chara, body, (box) => bindSlot(h, box, () => pickUma(h, at), () => drop(h, 'uma')), at);
 		if (!X) core().then(() => h.popup.redraw(), () => h.toast('データを読み込めませんでした'));
 	}
 	/** 「未選択 N件」: 選んでいないイベントだけをまとめて出す */
-	function pendingWin(h) {
+	function pendingWin(h, at) {
 		const body = () => {
 			const list = X ? (X.rosterSkillResultOf(rosterOf(ownNow(h))).events || []).filter((e) => e.pending) : [];
 			return X ? eventsHtml(list) || '<p class="mksee">未選択はありません</p>' : '<p class="mksee">読み込み中…</p>';
 		};
-		h.popup.open('未選択のイベント', body, (box) => bindEvents(h, box));
+		h.popup.open('未選択のイベント', body, (box) => bindEvents(h, box), at);
 	}
 	/** 欄の中を押したとき。b は data-mk の付いた部品 */
 	async function click(h, b) {
-		const what = b.dataset.mk;
+		const what = b.dataset.mk, at = h.near ? h.near(b) : undefined;
 		if (what === 'rec') { h.rec(); return; }
-		if (what === 'pending') { pendingWin(h); return; }
+		if (what === 'reset') { h.reset(b); return; }
+		if (what === 'pending') { pendingWin(h, at); return; }
 		try { await S().load(); } catch (e) { h.toast('データを読み込めませんでした'); return; }
-		if (what === 'uma') { umaWin(h); return; }
+		if (what === 'uma') { umaWin(h, at); return; }
 		const z = b.dataset.z, i = +b.dataset.i;
+		if (what === 'x') { drop(h, z, i); return; }
 		const id = h.view ? six(h.view[z])[i] : z === 'fac' ? six(h.fac())[i] : ownNow(h).cards[i];
-		if (id) slotWin(h, z, i); else if (!h.view) pickCard(h, z, i);
+		if (id) slotWin(h, z, i, at); else if (!h.view) pickCard(h, z, i, at);
 	}
 
-	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, isEmpty, html, dots, click, pickOrdered, pickSortBar };
+	window.UmaDeckBuilds = { VERSION: DECK_ALPHA_BUILDS_JS_VERSION, EMPTY, six, own, umaOwn, withCards, retry, counts, factor, supOf, skillsOf, isEmpty, html, detailHtml, dots, click, pickOrdered, pickSortBar };
 })();

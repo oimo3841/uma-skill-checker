@@ -47,6 +47,7 @@
 			const K = T.K, S = c.S, ex = c.mode === 'exam', big = T.lv === 2, M = c.M;
 			const six = S.six && S.A && S.B, G = c.settings.geneRows ? C().grows(c) : [], s0 = C().listSet(c);
 			const su = C().supOn(c) ? C().supIds(c) : null;
+			const marks = su ? C().supMarks(c) : null;
 			const showM = !ex || c.settings.colMax, showE = ex && c.settings.colEff;
 			const par = six ? C().selected(c) : ps;
 			const pick = six ? [] : [['A', S.A], ['B', S.B]].filter(([, id]) => id && M.byId.get(id)).map(([k, id]) => ({ k, col: { kind: 'p', p: M.byId.get(id) } }));
@@ -96,9 +97,16 @@
 				pick.map((x) => '<th class="ab ' + x.k + '"><button type="button" data-ab="' + x.k + '" title="' + esc(K.fullName(x.col.p.uma)) + '">' + x.k + '</button></th>').join('') +
 				(showM ? '<th class="sm"><button type="button" data-sort="max" title="先代を含む★の合計のうち最大。押すと大きい順" aria-pressed="' + (S.rs === 'max') + '">最大</button></th>' : '') +
 				(showE ? '<th class="sm"><button type="button" data-sort="eff" title="技能試験の効率。押すと大きい順" aria-pressed="' + (S.rs === 'eff') + '">効率</button></th>' : '') +
-				(su ? '<th class="sm" title="反映中のサポカで得られるスキル">サポ</th>' : '') + cols.map(colHead).join('') + '</tr></thead>';
+				(su ? '<th class="sm"><button type="button" data-sort="sup" title="因子周回のサポカで得られるスキル。数字は編成の左からの番号。押すと番号順" aria-pressed="' + (S.rs === 'sup') + '">サポ</button></th>' : '') + cols.map(colHead).join('') + '</tr></thead>';
 			const tint = (s, m) => (C().isOwn(c, s.id) ? ' own' : su && su.has(s.id) ? ' zs' : m ? '' : ' z0');
 			const td = (col, sid, x, extraCls) => { const [lv, unk, big_, small] = cellInfo(c, col, sid); const un = !lv && !unk && R().unreadCell(K, M, col, sid); return '<td class="c' + lv + (unk ? ' unk' : '') + (un ? ' un' : '') + extraCls + '" data-x="' + x + '">' + (big ? big_ : small) + '</td>'; };
+			/* 番号は UmaStar の一覧と同じ形（種類の色の数字。選び方しだいは点線の枠）。列の幅は 24px のまま: 3枚までは全部、4枚からは2枚と「＋」。全部は乗せると出る */
+			const supTd = (list) => {
+				if (!list) return '<td class="sm"></td>';
+				const show = list.length > 3 ? list.slice(0, 2) : list;
+				return '<td class="sm sup" title="' + esc(list.map((m) => m.n + '：［' + m.card.title + '］' + m.card.chara + (m.may ? '（イベントの選び方しだい）' : '')).join('\n')) + '"><span class="d-nos">' +
+					show.map((m) => '<i class="d-no t' + m.type + (m.may ? ' may' : '') + '">' + m.n + '</i>').join('') + (list.length > 3 ? '<i class="d-no more">+</i>' : '') + '</span></td>';
+			};
 			const skillRow = (i) => {
 				const s = rows[i];
 				if (s.head) return '<tr class="own-head"><th class="n" colspan="' + spans + '">' + esc(s.name) + '</th></tr>';
@@ -106,7 +114,7 @@
 				return '<tr data-r="' + i + '"' + (z === ' z0' ? ' class="z0"' : '') + '><th class="n' + z + (K.oldOnly(s0, s.id) ? ' old' : '') + (S.rs === 'cat' ? ' cb-' + s.cat : '') + '" title="' + esc(s.name) + '"><button type="button" data-sk="' + i + '">' + esc(s.name) + '</button></th>' +
 					pick.map((p) => td(p.col, s.id, -1 - (p.k === 'B'), ' ab')).join('') +
 					(showM ? '<td class="sm">' + mx + '</td>' : '') + (showE ? '<td class="sm eff">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(big ? 3 : 2)) + '</td>' : '') +
-					(su ? '<td class="sm">' + (su.has(s.id) && !C().isOwn(c, s.id) ? '●' : '') + '</td>' : '') + cols.map((col, x) => td(col, s.id, x, z)).join('') + '</tr>';
+					(su ? supTd(C().isOwn(c, s.id) ? null : marks.get(s.id)) : '') + cols.map((col, x) => td(col, s.id, x, z)).join('') + '</tr>';
 			};
 			const geneRow = (g, gi) => {
 				const cell = (col, x, extraCls) => {
