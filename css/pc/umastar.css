@@ -135,7 +135,6 @@
 :where(.us) .u-row .nm:has(.cir:hover){text-decoration:none}
 :where(.us) .u-row .nm .cir:hover{text-decoration:none;box-shadow:0 0 0 1px currentColor;border-radius:2px}
 :where(.us) .cols:has(.cir:hover) .u-row:has(.cir){box-shadow:inset 0 0 0 1px var(--color-ink)}
-.us.u-tip .say{display:block;font-weight:700}
 :where(.us) .u-row .p{flex:none;font-weight:var(--row-pt-weight);font-size:var(--row-pt-size);color:var(--color-subink);text-align:right;min-width:var(--row-pt-min-w)}
 :where(.us) .u-row .w{flex:none;display:flex;gap:var(--row-src-gap);justify-content:flex-end;min-width:var(--row-src-w-now)}
 :where(.us) .u-row .u-typebadge{border-color:transparent}
@@ -927,9 +926,6 @@
 .us .frsw{height:22px;padding:0 5px;gap:4px;flex:none}
 .us .u-parent .nn{min-height:18px}
 
-/* ===== スキルの内容の小窓（tip.js） ===== */
-.u-tip{position:fixed;z-index:60;max-width:320px;padding:6px 9px;background:var(--color-surface);color:var(--color-ink);border:1px solid var(--color-ink);box-shadow:var(--shadow-pop);font-size:12px;line-height:1.45;pointer-events:none}
-.u-tip[hidden]{display:none}.u-tip p{margin:0}.u-tip p span{display:inline-block}.u-tip small{font-size:11px;color:var(--color-subink)}.u-tip p+b{display:block;margin-top:5px}
 /* 貼り付けで、名前が決まらない行 */
 .us .us-ask .u-subtitle{align-items:center}
 .us .us-ask .u-subtitle .tx{flex:1;min-width:0;overflow-wrap:anywhere}

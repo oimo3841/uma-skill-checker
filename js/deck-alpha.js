@@ -586,7 +586,7 @@
 				if (s.head) { lh += '<tr class="own-head" style="height:' + d.rh + 'px"><th style="' + fz(d.nw) + ';font-size:' + d.fs + 'px">' + K.esc(s.name) + '</th>' + (showM ? '<th></th>' : '') + (showE ? '<th></th>' : '') + (su ? '<th></th>' : '') + '</tr>'; continue; }
 				// 「分類ごと」のときは、スキル名の欄の左端に分類の色の帯
 				const kc = z + ' ' + (K.oldOnly(s0, s.id) ? 'old' : '') + (S.rs === 'cat' ? ' cb cb-' + s.cat : '');
-				lh += '<tr style="height:' + d.rh + 'px"><th data-r="' + (y - GR) + '"' + (kc ? ' class="' + kc.trim() + '"' : '') + ' style="' + fz(d.nw) + ';font-size:' + d.fs + 'px" title="' + K.esc(s.name) + '">' + K.esc(s.name) + '</th>' + (showM ? '<th class="mx c' + lv + ' ' + z + '" style="' + fz(mw) + '">' + n + '</th>' : '') + (showE ? '<th class="ef ' + z + '" style="' + fz(ew) + '">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(S.lv === 2 ? 3 : 2)) + '</th>' : '') + (su ? '<th class="ef ' + z + '" style="' + fz(sw) + '">' + (su.has(s.id) && !isOwn(s.id) ? '●' : '') + '</th>' : '') + '</tr>';
+				lh += '<tr style="height:' + d.rh + 'px"><th data-r="' + (y - GR) + '"' + (kc ? ' class="' + kc.trim() + '"' : '') + ' style="' + fz(d.nw) + ';font-size:' + d.fs + 'px" data-sk="' + s.id + '" title="' + K.esc(s.name) + '">' + K.esc(s.name) + '</th>' + (showM ? '<th class="mx c' + lv + ' ' + z + '" style="' + fz(mw) + '">' + n + '</th>' : '') + (showE ? '<th class="ef ' + z + '" style="' + fz(ew) + '">' + (K.EFF[s.id] == null ? '—' : K.EFF[s.id].toFixed(S.lv === 2 ? 3 : 2)) + '</th>' : '') + (su ? '<th class="ef ' + z + '" style="' + fz(sw) + '">' + (su.has(s.id) && !isOwn(s.id) ? '●' : '') + '</th>' : '') + '</tr>';
 			}
 			vl.innerHTML = lh + '</tbody></table>';
 			// 本体
@@ -800,7 +800,7 @@
 	/** 3段階の列挙は、スマホでは見出しの列の下まで使う（項目の並びの中で、次の行に置く） */
 	const kvWide = () => (isExam() ? '</dd><dd class="kvwide">' : '');
 	function tierHtml(m, rows) {
-		const names = (list) => list.map((s) => K.esc(s.name) + '<span class="st">' + K.starText(m.skills[s.id]) + '</span>').join('、') || '<span class="muted">なし</span>';
+		const names = (list) => list.map((s) => '<span data-sk="' + s.id + '">' + K.esc(s.name) + '</span><span class="st">' + K.starText(m.skills[s.id]) + '</span>').join('、') || '<span class="muted">なし</span>';
 		return '<div class="tgt eftier">' + [0, 1, 2].map((k) => {
 			const all = rows.filter((s) => tierOf(s.id) === k); if (!all.length) return '';
 			const hit = byEff(all.filter((s) => S.M.ok(m.skills[s.id]))), v = all.map((s) => effOf(s.id)), hi = Math.max(...v).toFixed(2), lo = Math.min(...v).toFixed(2);
@@ -812,7 +812,7 @@
 		const hit = rows.filter((s) => S.M.ok(m.skills[s.id]));
 		if (!hit.length) return '<span class="muted">なし</span>';
 		if (isExam()) return tierHtml(m, rows);
-		return '<div class="tgt">' + K.PHASE.map((ph, k) => { const a = hit.filter((s) => s.phase === k); return a.length ? '<div class="tgr"><span class="tgl">' + ph + '</span><span class="tgn">' + a.map((s) => K.esc(s.name) + '<span class="st">' + K.starText(m.skills[s.id]) + '</span>').join('、') + '</span></div>' : ''; }).join('') + '</div>';
+		return '<div class="tgt">' + K.PHASE.map((ph, k) => { const a = hit.filter((s) => s.phase === k); return a.length ? '<div class="tgr"><span class="tgl">' + ph + '</span><span class="tgn">' + a.map((s) => '<span data-sk="' + s.id + '">' + K.esc(s.name) + '</span><span class="st">' + K.starText(m.skills[s.id]) + '</span>').join('、') + '</span></div>' : ''; }).join('') + '</div>';
 	}
 	function parentSheet(p) {
 		const M = S.M, G = grows();
@@ -1140,7 +1140,7 @@
 		const cards = supEx().map(window.DeckAlphaSupport.card).filter(Boolean), offs = supList('supOff');
 		if (!cards.length && !offs.length) { back(); return; }
 		const inn = supOpen('除外中', '<div class="supl">' + cards.map((c) => '<div class="supc"><div class="supm">' + supIcon(c) + supName(c) + '</div><button class="btn" type="button" data-r="' + c.id + '" aria-label="' + supCard(c) + 'を戻す">戻す</button></div>').join('') +
-			offs.map((id) => '<div class="supc"><div class="supm one">' + K.esc(K.skill(id).name) + '</div><button class="btn" type="button" data-rs="' + id + '" aria-label="' + K.esc(K.skill(id).name) + 'を戻す">戻す</button></div>').join('') + '</div><button class="btn" type="button" data-all>すべて戻す</button>');
+			offs.map((id) => '<div class="supc"><div class="supm one" data-sk="' + id + '">' + K.esc(K.skill(id).name) + '</div><button class="btn" type="button" data-rs="' + id + '" aria-label="' + K.esc(K.skill(id).name) + 'を戻す">戻す</button></div>').join('') + '</div><button class="btn" type="button" data-all>すべて戻す</button>');
 		inn.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { supToggle('supEx', b.dataset.r); supExSheet(); }; });
 		inn.querySelectorAll('[data-rs]').forEach((b) => { b.onclick = () => { supToggle('supOff', b.dataset.rs); supExSheet(); }; });
 		inn.querySelector('[data-all]').onclick = () => { supSet('supEx', []); supSet('supOff', []); back(); };
@@ -1159,7 +1159,7 @@
 	/** カードから得られるスキル。今の表に無いものは薄い字 */
 	function supCardSheet(cid) {
 		const c = window.DeckAlphaSupport.list().find((x) => x.id === cid), want = new Set(supLast ? supLast.all : []), miss = new Set(supLast ? supLast.miss : []);
-		const names = (ids) => byEff(ids.map(K.skill)).map((s) => '<span class="' + (miss.has(s.id) ? 'tg' : want.has(s.id) ? '' : 'muted') + '">' + K.esc(s.name) + '</span>').join('、') || 'なし';
+		const names = (ids) => byEff(ids.map(K.skill)).map((s) => '<span class="' + (miss.has(s.id) ? 'tg' : want.has(s.id) ? '' : 'muted') + '" data-sk="' + s.id + '">' + K.esc(s.name) + '</span>').join('、') || 'なし';
 		const ev = [...new Set(c.events.flatMap((e) => e.alts.flat()))];
 		supOpen(supCard(c), '<div class="supr supinfo"><div><b>練習のヒント</b>' + names(c.hint) + '</div><div><b>イベント</b>' + names(ev) + '</div></div><p class="small muted">太字は未所持スキル。イベントは、選択肢で変わるものも全部出しています。</p>');
 	}
@@ -1174,7 +1174,7 @@
 	function supFindSheet() {
 		const targets = byEff((supLast ? supLast.miss : []).map(K.skill));
 		supSearch('スキルを探してピン止め', 'スキル名',
-			(q) => targets.filter((s) => s.name.includes(q)).map((s) => '<div class="supc"><div class="supm one">' + K.esc(s.name) + '</div><button class="btn" type="button" data-p="' + s.id + '" aria-pressed="' + supList('supPin').includes(s.id) + '" aria-label="' + K.esc(s.name) + 'をピン止め">📌</button></div>').join(''),
+			(q) => targets.filter((s) => s.name.includes(q)).map((s) => '<div class="supc"><div class="supm one" data-sk="' + s.id + '">' + K.esc(s.name) + '</div><button class="btn" type="button" data-p="' + s.id + '" aria-pressed="' + supList('supPin').includes(s.id) + '" aria-label="' + K.esc(s.name) + 'をピン止め">📌</button></div>').join(''),
 			(box) => box.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { const id = b.dataset.p, on = supList('supPin').includes(id); supToggle('supPin', id); if (!on) supNewPin = id; back(); }; }));
 	}
 	/** 残りの枠のカードを選ぶ。未所持スキルを多く持つ順。指定したカードと同じキャラクターは出さない */

@@ -33,7 +33,7 @@
 		const img = (kind, k, alt) => '<img src="img/osusume-' + kind + '-' + k + '-2026-10-21.png" alt="' + esc(alt) + '">';
 		const icon = (c) => '<span class="d-supi">' + img('type', ICON[c.typeOrder], c.type) + img('rarity', c.rarity.toLowerCase(), c.rarity) + '</span>';
 		const cardName = (c) => '［' + c.title + '］' + c.chara;
-		const skb = (id) => '<button type="button" class="d-supk' + (list('supPin').includes(id) ? ' pin' : '') + (list('supOff').includes(id) ? ' off' : '') + '" data-s="sk" data-v="' + esc(id) + '">' + esc(T.K.skill(id).name) + '</button>';
+		const skb = (id) => '<button type="button" class="d-supk' + (list('supPin').includes(id) ? ' pin' : '') + (list('supOff').includes(id) ? ' off' : '') + '" data-s="sk" data-v="' + esc(id) + '" data-sk="' + esc(id) + '">' + esc(T.K.skill(id).name) + '</button>';
 		const sks = (ids) => sorted(ids).map((s) => skb(s.id)).join('、');
 
 		const rankSide = (first) => ({ ranks: first ? [first] : [], sel: 0, done: !first || !first.cards.length, busy: false });
@@ -182,7 +182,7 @@
 			sub('除外中', () => {
 				const cards = list('supEx').map(api().card).filter(Boolean), offs = list('supOff');
 				return cards.map((c) => '<div class="row">' + icon(c) + '<span>' + esc(cardName(c)) + '</span><span class="sp"></span><button type="button" class="u-btn s" data-r="' + esc(c.id) + '">戻す</button></div>').join('') +
-					offs.map((id) => '<div class="row"><span>' + esc(T.K.skill(id).name) + '</span><span class="sp"></span><button type="button" class="u-btn s" data-rs="' + esc(id) + '">戻す</button></div>').join('') +
+					offs.map((id) => '<div class="row"><span data-sk="' + esc(id) + '">' + esc(T.K.skill(id).name) + '</span><span class="sp"></span><button type="button" class="u-btn s" data-rs="' + esc(id) + '">戻す</button></div>').join('') +
 					(cards.length + offs.length ? '<button type="button" class="u-btn" data-all>すべて戻す</button>' : '');
 			}, (b) => {
 				const again = () => { T.Win.redraw(); compute(false); };
@@ -203,7 +203,7 @@
 		function cardWin(cid) {
 			const c = api().list().find((x) => x.id === cid);
 			const want = new Set(data ? data.all : []), miss = new Set(data ? data.miss : []);
-			const names = (ids) => sorted(ids).map((s) => (miss.has(s.id) ? '<b>' + esc(s.name) + '</b>' : '<span class="' + (want.has(s.id) ? '' : 'sub') + '">' + esc(s.name) + '</span>')).join('、') || 'なし';
+			const names = (ids) => sorted(ids).map((s) => (miss.has(s.id) ? '<b data-sk="' + esc(s.id) + '">' + esc(s.name) + '</b>' : '<span class="' + (want.has(s.id) ? '' : 'sub') + '" data-sk="' + esc(s.id) + '">' + esc(s.name) + '</span>')).join('、') || 'なし';
 			const ev = [...new Set(c.events.flatMap((e) => e.alts.flat()))];
 			sub(cardName(c), () => '<dl><dt>練習のヒント</dt><dd>' + names(c.hint) + '</dd><dt>イベント</dt><dd>' + names(ev) + '</dd></dl><p class="sub">太字は未所持スキル。イベントは、選択肢で変わるものも全部出しています。</p>');
 		}
@@ -219,7 +219,7 @@
 		function find() {
 			const targets = sorted(data ? data.miss : []);
 			search('スキルを探してピン止め', 'スキル名',
-				(q) => targets.filter((s) => s.name.includes(q)).map((s) => '<div class="row"><span>' + esc(s.name) + '</span><span class="sp"></span><button type="button" class="u-btn s" data-p="' + esc(s.id) + '" aria-pressed="' + list('supPin').includes(s.id) + '" aria-label="' + esc(s.name) + 'をピン止め">' + UmaPc.icon('pin') + '</button></div>').join(''),
+				(q) => targets.filter((s) => s.name.includes(q)).map((s) => '<div class="row"><span data-sk="' + esc(s.id) + '">' + esc(s.name) + '</span><span class="sp"></span><button type="button" class="u-btn s" data-p="' + esc(s.id) + '" aria-pressed="' + list('supPin').includes(s.id) + '" aria-label="' + esc(s.name) + 'をピン止め">' + UmaPc.icon('pin') + '</button></div>').join(''),
 				(out) => out.querySelectorAll('[data-p]').forEach((x) => { x.onclick = () => { const id = x.dataset.p, on = list('supPin').includes(id); toggle('supPin', id); if (!on) newPin = id; T.Win.close(); compute(false); }; }));
 		}
 		function pick() {

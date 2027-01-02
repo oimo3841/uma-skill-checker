@@ -113,6 +113,7 @@
 	     common.css の「Tailwind を読めなかったときの保険」は、verifyTailwindLoaded() が .uma-tw-ready を付けると無効になる
 	     （付けないと hidden sm:inline が効かなくなる）。 -->
 	<link rel="stylesheet" href="css/tokens.css?v=2026-12-27a" />
+	<link rel="stylesheet" href="css/hover-tip.css?v=2027-01-02j">
 	<link rel="stylesheet" href="css/common.css?v=2026-12-27a" />
 	<link rel="stylesheet" href="css/shell.css?v=2026-12-27a" />
 	<script src="third_party/tailwindcss-browser/4.1.11/index.global.js"></script>
@@ -161,6 +162,7 @@
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
 	<script src="js/announce.js?v=2027-01-02i"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
+	<script src="js/hover-tip.js?v=2027-01-02j"></script>
 	<script src="js/update-log.js?v=2027-01-02i"></script>
 	<!-- このページと special.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
@@ -3379,6 +3381,14 @@
 			return [marks.join(' ／ '), styles.join(' ／ ')].filter(Boolean).join('<br />');
 		}
 
+		/* 名前にカーソルを当てると内容の小窓が出るように付ける印（js/hover-tip.js） */
+		let examIdByName = null;
+		function skMark(name) {
+			if (!examIdByName) examIdByName = new Map(Object.entries(EXAM_NAME_BY_ID).map(([id, n]) => [n, id]));
+			const id = examIdByName.get(name);
+			return id ? ' data-sk="' + escapeHtml(id) + '"' : '';
+		}
+
 		function renderSkillRegistryList() {
 			const rows = buildSkillRegistryRows(true);
 			const legend = document.getElementById('registry-legend');
@@ -3404,7 +3414,7 @@
 				const isNew = row.isNew ? '<b class="registry-new">NEW</b><span class="registry-gap"></span>' : '';
 				const prov = row.provisional ? '<b class="registry-prov">仮</b>' : '';
 				return '<div class="registry-row flex items-center gap-1.5 py-0.5"' + title + (row.provisional ? ' data-provisional="' + escapeHtml(skill) + '"' : '') + '><span class="w-3.5 text-center shrink-0">' + mark + '</span>'
-					+ '<span class="registry-box"><span class="registry-name"><span' + nameClass + '>' + escapeHtml(skill) + '</span></span>' + isNew + (milli === null ? '' : '　' + prov + '<span class="registry-eff">' + effFormat(milli) + '</span>') + '</span></div>';
+					+ '<span class="registry-box"><span class="registry-name"><span' + nameClass + skMark(skill) + '>' + escapeHtml(skill) + '</span></span>' + isNew + (milli === null ? '' : '　' + prov + '<span class="registry-eff">' + effFormat(milli) + '</span>') + '</span></div>';
 			}).join('');
 			updateRegistryFades();
 		}
@@ -3640,7 +3650,7 @@
 			if (!box) return;
 			const mode = scopeDetailPreview || targetScopeMode;
 			const list = (title, names) => '<span class="scope-detail-title">' + title + '</span>：'
-				+ names.map(n => '<span class="scope-detail-name">' + escapeHtml(n) + '</span>').join('・');
+				+ names.map(n => '<span class="scope-detail-name"' + skMark(n) + '>' + escapeHtml(n) + '</span>').join('・');
 			box.classList.remove('scope-detail--added', 'scope-detail--removed');
 			if (mode === 'expanded') {
 				box.classList.add('scope-detail--added');

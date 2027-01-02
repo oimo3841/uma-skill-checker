@@ -88,6 +88,7 @@
 			'<div id="ov"></div><div class="u-pop" id="pop" role="dialog" aria-modal="true" tabindex="-1" hidden></div>' +
 			'<div class="u-toast" id="toast" role="status" hidden></div>';
 		sh.appendChild(frame);
+		if (opt.form === 'pc') window.UmaHoverTip.make(frame);   // スキルの内容の小窓（名前に data-sk を付けるだけで出る）
 		const css = Promise.all(opt.css.map(addCss));
 		document.body.appendChild(host);
 

@@ -233,7 +233,7 @@
 		const c = T.c, sel = C().selected(c);
 		if (!sel.length) return '<div class="u-empty">表の列か親の一覧で親A・親Bを選ぶ</div>';
 		const miss = C().missing(c);
-		return (miss.length ? '<div class="d-mh">' + btn('copymiss', 'コピー') + '</div>' : '') + '<div class="d-ml">' + (miss.length ? miss.map((s) => '<button type="button" data-a="skill" data-v="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') : '<span>なし</span>') + '</div>';
+		return (miss.length ? '<div class="d-mh">' + btn('copymiss', 'コピー') + '</div>' : '') + '<div class="d-ml">' + (miss.length ? miss.map((s) => '<button type="button" data-a="skill" data-v="' + esc(s.id) + '" data-sk="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') : '<span>なし</span>') + '</div>';
 	}
 	const unreadTag = (p) => window.UmaDeckRaceRank.unread(T.c.M, p) ? '<span class="d-unread">' + window.UmaDeckRaceRank.UNREAD + '</span>' : '';
 	T.own = (p) => (p.owner === 'friend' ? '<span class="d-own" role="img" aria-label="フレンドの親" title="フレンドの親">' + UmaPc.icon('shake') + '</span>' : '');

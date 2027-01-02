@@ -230,7 +230,7 @@
 		const nWhite = rows.filter((r) => r.kind === 'skills').length, nGene = rows.length - nWhite;
 		const unk = rows.filter((r) => r.star < 0), ok = rows.filter((r) => !(r.star < 0));
 		const unkWhite = unk.filter((r) => r.kind === 'skills').length;
-		const row = (r) => '<div class="sk' + (r.star < 0 ? ' unk' : '') + '"><span class="nm">' + K.esc(r.name) + '</span>' + starSeg(r.star, true, ro).replace('role="group"', 'role="group" data-row="' + i + '" data-kind="' + r.kind + '" data-id="' + K.esc(r.id) + '"') + '</div>';
+		const row = (r) => '<div class="sk' + (r.star < 0 ? ' unk' : '') + '"><span class="nm"' + (r.kind === 'skills' ? ' data-sk="' + r.id + '"' : '') + '>' + K.esc(r.name) + '</span>' + starSeg(r.star, true, ro).replace('role="group"', 'role="group" data-row="' + i + '" data-kind="' + r.kind + '" data-id="' + K.esc(r.id) + '"') + '</div>';
 		const head = '<div class="line"><span class="k">白</span><button class="linkbtn" type="button" data-act="toggle-sk" data-i="' + i + '" aria-expanded="' + !!p.open.sk + '">' + nWhite + '種' + (unkWhite ? '（★不明 ' + unkWhite + '）' : '') + '<span class="car" aria-hidden="true">' + (p.open.sk ? '▾' : '▸') + '</span></button><span class="k gk">遺伝子</span><span>' + nGene + '種</span></div>';
 		return head + '<div class="skt">' + unk.map(row).join('') + (p.open.sk ? ok.map(row).join('') : '') + '</div>';
 	}
@@ -302,7 +302,7 @@
 		$('#sheetIn').innerHTML = '<h2 id="sheetTitle">' + K.esc(K.fullName(q.uma)) + '<span class="sub mono">' + K.esc(q.date + (S.doc.parents.filter((x) => x.date === q.date).length > 1 ? '-' + q.no : '')) + '</span>' + (q.owner === 'friend' ? '<span class="sub">フレンド</span>' : '') + '</h2>' +
 			'<div class="row">' + fzChips(q) + '</div>' +
 			'<dl class="kv"><dt>セット</dt><dd>' + K.esc(sets) + '</dd><dt>脚質</dt><dd>' + K.esc(((q.tags && q.tags.style) || []).map((s) => K.STYLE[s]).join('・') || 'なし') + '</dd><dt>遺伝子</dt><dd>' + genes + '</dd><dt>白</dt><dd>' + ids.length + '種</dd></dl>' +
-			'<div class="sklist">' + ids.map((sid) => '<div class="sk"><span class="nm">' + K.esc(K.skill(sid).name) + '</span><span class="sc mono">' + K.starText(q.skills[sid]) + '</span></div>').join('') + '</div>' +
+			'<div class="sklist">' + ids.map((sid) => '<div class="sk"><span class="nm" data-sk="' + sid + '">' + K.esc(K.skill(sid).name) + '</span><span class="sc mono">' + K.starText(q.skills[sid]) + '</span></div>').join('') + '</div>' +
 			'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>';
 		$('#sheet').hidden = false; $('#scrim').hidden = false; $('#sheet').scrollTop = 0;
 		$('#sheetIn [data-close]').onclick = closeSheet; $('#sheetIn [data-close]').focus({ preventScroll: true });

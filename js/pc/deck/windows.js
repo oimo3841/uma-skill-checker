@@ -49,7 +49,7 @@
 		function targetHtml(m, rows) {
 			const K = T.K, c = T.c, hit = rows.filter((s) => c.M.ok(m.skills[s.id]));
 			if (!hit.length) return '<span class="sub">なし</span>';
-			const names = (a) => a.map((s) => esc(s.name) + '<small>' + star(m.skills[s.id]) + '</small>').join('、') || '<span class="sub">なし</span>';
+			const names = (a) => a.map((s) => '<span data-sk="' + esc(s.id) + '">' + esc(s.name) + '</span><small>' + star(m.skills[s.id]) + '</small>').join('、') || '<span class="sub">なし</span>';
 			const row = (label, list, note, ph) => '<div class="d-tg"><b' + (ph == null ? '' : ' class="ph ph' + ph + '"') + '>' + label + (note ? '<small>' + note + '</small>' : '') + '</b><span>' + list + '</span></div>';
 			if (c.mode === 'exam') {
 				const TIER = [7, 5.6], tier = (s) => (C().effOf(c, s.id) >= TIER[0] ? 0 : C().effOf(c, s.id) >= TIER[1] ? 1 : 2);
