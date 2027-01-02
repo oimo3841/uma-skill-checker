@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-02i';
+const UPDATE_LOG_JS_VERSION = '2027-01-02j';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/02", "tools": "UmaStar・UmaExam", "text": "結合画像を見やすく組み直し、因子一覧は1人のスキルを2列で並べた横長の画像にしました。", "task": "T593"},
 		{"date": "2027/01/02", "tools": "UmaStar・Deck", "text": "本育成のオススメサポを練習性能の上位15組にして、比べたい数でソートできるようにしました。", "task": "T632"},
 		{"date": "2027/01/02", "tools": "UmaStar・Deck", "text": "オススメサポの友人に、最新シナリオの友人サポカが入るようにしました。", "task": "T629"},
 		{"date": "2027/01/02", "tools": "UmaStar", "text": "PC の新しい画面で、オススメサポを開いたまま本育成を変えたら結果も計算し直すようにしました。", "task": "T630"},

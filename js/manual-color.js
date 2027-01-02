@@ -10,13 +10,14 @@
  */
 (function () {
 	'use strict';
-	const MANUAL_COLOR_JS_VERSION = '2027-01-02i';
+	const MANUAL_COLOR_JS_VERSION = '2027-01-02j';
 
-	// 色（名前は読み上げ用。frame＝枠・tint＝白や灰の地に掛ける薄い色）
+	// 色（名前は読み上げ用。frame＝左端の線・tint＝白や灰の地に重ねる色。下の表の塗りは、白との差を1.5倍にして使う）
+	const deeper = (hex) => '#' + [1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * 1.5).toString(16).padStart(2, '0')).join('').toUpperCase();
 	const COLORS = [
 		['赤', '#D32F2F', '#FDE3E3'], ['橙', '#D9600A', '#FDEBD6'], ['黄土', '#9C6A00', '#FFF6CD'], ['緑', '#2F9E1F', '#E6F5DA'],
 		['青緑', '#008070', '#E2F6F0'], ['青', '#1565C0', '#E0EDFB'], ['紫', '#7A3FB0', '#F0E6FA'], ['桃', '#BE185D', '#FCE7F0']
-	].map((c) => Object.freeze({ name: c[0], frame: c[1], tint: c[2] }));
+	].map((c) => Object.freeze({ name: c[0], frame: c[1], tint: deeper(c[2]) }));
 
 	const TEXTS = Object.freeze({
 		title: '色を付ける',
