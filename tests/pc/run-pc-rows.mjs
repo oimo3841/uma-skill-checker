@@ -160,7 +160,7 @@ await row('画01', '静止画をドラッグで入れる・親A／親B', async (
 	return await p.evaluate(() => persons[3].files.length) === 1;
 });
 await row('画03', 'セットをクリア', async () => {
-	if (!sp) { await R('.xtab[data-tab="pic"]').click(); await wait(400); }
+	if (!sp && await R('.xtab[data-tab="pic"]').isEnabled()) { await R('.xtab[data-tab="pic"]').click(); await wait(400); }
 	if (sp) await R('.set.sB .gh button').last().click();
 	else { const v = R('[data-view="1"]'); if (await v.count()) await v.click(); await R('[data-reset]').click(); }
 	await wait(500);
@@ -329,7 +329,7 @@ await row('試06', 'めろっぷ用・スコア計算機用のモードとコピ
 	const note = t.includes('もう一度OCR') || (await R(sp ? 'button:has-text("めろっぷ用")' : '.xex button:has-text("めろっぷ")').count()) > 0;
 	await R('label:has-text("めろっぷ！")').first().click().catch(() => {});
 	await R('label:has-text("スコア計算機")').first().click().catch(() => {});
-	return has && len > 0 && note || { has, len, note };
+	return has && len > 0 && note || { has, len, note, melop: await p.evaluate(() => melopModeOn), buttons: sp ? [] : await R('.xex button').allTextContents(), labels: await R('label:has-text("めろっぷ！")').count() };
 });
 await row('試07', '緑の数え方（実質53種／59種個別）', async () => {
 	await tableTab();
