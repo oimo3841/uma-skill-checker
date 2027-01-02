@@ -233,6 +233,7 @@ import { register309 } from './blocks-309.mjs';
 import { register595 } from './blocks-595.mjs';
 import { register331 } from './blocks-331.mjs';
 import { register629 } from './blocks-629.mjs';
+import { register632 } from './blocks-632.mjs';
 import { register341 } from './blocks-341.mjs';
 import { register351 } from './blocks-351.mjs';
 import { register357 } from './blocks-357.mjs';
@@ -15602,6 +15603,8 @@ await register341({ block, assert, browser, base, openPage, REPO_ROOT });
 
 // T629: 友人が1枚以上なら、オススメサポの組に最新シナリオの友人が入る（見出しは「T629」）。tests/visual/blocks-629.mjs
 await register629({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
+// T632: 本育成のオススメサポは練習性能の上位15組・値を選んでソート（見出しは「T632」）。tests/visual/blocks-632.mjs
+await register632({ block, assert, browser, base, openPage, fs, path, REPO_ROOT });
 // T342: 更新履歴の画面（見出しは「T342」）。tests/visual/blocks-342.mjs
 await register342({ block, assert, browser, base, openPage });
 // T348: 動画の結合画像に別の行を写し込まない検査と、本育成結果の継ぎ目の横線（見出しは「T348」）。tests/visual/blocks-343.mjs

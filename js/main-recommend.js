@@ -1,21 +1,19 @@
 /* js/main-recommend.js — UmaStar の本育成のオススメサポ。PC版（js/pc/umastar/）と今の画面（special.html の①）で同じ中身を使う。
- * 練習性能がいちばん上の段の組の中で、①の「本育成の合計」と同じ数え方の Pt が大きい順に並べる。
- * 探すときは番号の配列で速く数え、画面に出す数は①と同じ関数で数え直す（入れたあとの①の合計と同じになる）。
- * 表の上の短い文は js/deck-alpha-train.js、形の土台は css/deck-train.css（どちらも Deck と共通）。1枚ごとの点は画面に出さない。
+ * 練習性能（1枚ごとの点の合計）が上位の15組を出し、①の「本育成の合計」と同じ数え方の Pt などの大きい順に並べる。
+ * 選択肢は番号の配列で速く数えて決め、画面に出す数は①と同じ関数で数え直す（入れたあとの①の合計と同じになる）。
+ * 表の上の短い文と上位の組の選び方は js/deck-alpha-train.js・js/support-engine.js、形の土台は css/deck-train.css（どれも Deck と共通）。1枚ごとの点は画面に出さない。
  * 保存するのは「持っていない」（roster.outsideCardExcluded。因子周回のオススメサポと共通）と、入れた組だけ。
  */
 (function () {
 	'use strict';
 	const MAIN_RECOMMEND_JS_VERSION = '2027-01-02h';
-	const HELP = {
-		top: '練習性能が最上位の組だけを、スキルに使う Pt が多い順に並べています。サポカが1枚しか違わない組は省きます。',
-		low: 'この条件で練習性能がいちばん高い組を、スキルに使う Pt が多い順に並べています。サポカが1枚しか違わない組は省きます。'
-	};
+	const HELP = '指定した条件で作れる中から、練習性能の上位15組を出しています。表の左の「Pt」「金／白」「加速」を押すと、多い順にソートします。';
 	const TYPE_ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
 	const TYPE_NAME = ['', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
 	const EXCLUDE = [['low', '低効果'], ['debuff', 'デバフ'], ['vision', '視野'], ['stamina', '持久力回復']];
 	const PHASE = ['序盤', '中盤', '終盤', 'コース位置・常時'];
-	const FRIEND = 6, SLOTS = 6, PER_PAGE = 3, KEEP = 9, SHARE_MAX = 4;
+	const FRIEND = 6, SLOTS = 6, PER_PAGE = 3, KEEP = 15;
+	const SORTS = { pt: [(r) => r.pt], n: [(r) => r.gold + r.white, (r) => r.gold], accel: [(r) => r.accel] };
 	const STOP = {};
 
 	let loading = null, points = null;
@@ -146,119 +144,6 @@
 		return { total: total, pack: pack };
 	}
 
-	/**
-	 * 6枚を探す。pool: [{ id, arr, pts, type, charas }]。must は必ず入れるカード。
-	 * found(ids 昇順, pt) を見つけた順に呼ぶ。rank 組めは、前の組と2枚以上違う組から選ぶ。
-	 */
-	function makeSearch(counter, base, pool, must, typeMin, kinds, stale) {
-		const rest = breather(stale);
-		const count = SLOTS - must.length;
-		const need = Object.entries(typeMin).map(([t, n]) => [+t, n - must.filter((c) => c.type === +t).length]).filter(([, n]) => n > 0);
-		const friendLeft = Math.max(0, (typeMin[FRIEND] || 0) - must.filter((c) => c.type === FRIEND).length);
-		const held = must.map((c) => c.type);
-		const taken = new Set([].concat(...must.map((c) => c.charas)));
-		const usable = pool.filter((c) => !c.charas.some((x) => taken.has(x)));
-		const head = [base].concat(must.map((c) => c.arr)), have = must.reduce((s, c) => s + c.pts, 0);
-		const solo = usable.map((c) => [c, counter.total(head.concat([c.arr]))]);
-		const top = (f, n) => solo.slice().sort((a, b) => f(b) - f(a)).slice(0, n).map((x) => x[0]);
-		const pairPool = [...new Set([].concat(top((x) => x[1] + x[0].pts * 20, 30), top((x) => x[1], 18), top((x) => x[0].pts * 1e4 + x[1], 16), ...(kinds > 1 ? [1, 2, 3, 4, 5].map((t) => top((x) => (x[0].type === t ? 1e9 : 0) + x[1] + x[0].pts * 20, 3)) : []), ...need.map(([t]) => top((x) => (x[0].type === t ? 1e9 : 0) + x[1] + x[0].pts * 20, 8))))];
-		const fits = (c, others) => !others.some((o) => o === c || o.charas.some((x) => c.charas.includes(x))) && !(c.type === FRIEND && others.filter((o) => o.type === FRIEND).length >= friendLeft);
-		const done = [];  // 出した組（Set）
-		const seen = new Map(); // 条件を満たした組 → [pt, cards]
-		let cut = 0;
-		const overlap = (cards, set) => { let n = 0; for (const c of must) if (set.has(c.id)) n++; for (const c of cards) if (set.has(c.id)) n++; return n; };
-		const alike = (cards) => { let n = 0; for (const s of done) n += Math.max(0, overlap(cards, s) - SHARE_MAX); return n; };
-		const short = (cards) => { let n = Math.max(0, count - cards.length); for (const [t, k] of need) { let h = 0; for (const c of cards) if (c.type === t) h++; n += Math.max(0, k - h); } if (kinds > 1) { const h = new Set(held); for (const c of cards) h.add(c.type); n += Math.max(0, kinds - h.size); } return n; };
-		const lackOf = (cards) => { let p = have; for (const c of cards) p += c.pts; return Math.max(0, cut - p); };
-		/** 小さいほど良い。limit より悪いと分かった所でやめる（null） */
-		const rate = (cards, limit) => {
-			const s = short(cards), a = alike(cards), l = lackOf(cards);
-			if (limit && (s - limit[0] || a - limit[1] || l - limit[2]) > 0) return null;
-			const arrs = head.slice();
-			for (const c of cards) arrs.push(c.arr);
-			const pt = counter.total(arrs);
-			if (!s && !l && cards.length === count) {
-				const key = cards.map((c) => c.id).sort().join();
-				if (!seen.has(key)) seen.set(key, [pt, cards.slice()]);
-			}
-			return [s, a, l, -pt];
-		};
-		const less = (a, b) => (a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]) < 0;
-		async function climb(lambda) {
-			const picks = [];
-			while (picks.length < count) {
-				let best = null, score = -Infinity;
-				const lackType = need.find(([t, k]) => picks.filter((c) => c.type === t).length < k);
-				const arrs = head.concat(picks.map((c) => c.arr));
-				// 残りの枠を全部ちがう種類にしないと種類の数が足りないときは、まだ無い種類だけから選ぶ
-				const have = new Set(held.concat(picks.map((c) => c.type))), newOnly = !lackType && kinds - have.size >= count - picks.length;
-				for (const c of usable) {
-					if (!fits(c, picks) || (lackType && c.type !== lackType[0]) || (newOnly && have.has(c.type))) continue;
-					arrs.push(c.arr);
-					const v = counter.total(arrs) + lambda * c.pts;
-					arrs.pop();
-					if (v > score) { score = v; best = c; }
-				}
-				if (!best) break;
-				picks.push(best);
-				await rest();
-			}
-			let key = rate(picks);
-			for (let again = picks.length === count; again;) {
-				again = false;
-				for (let i = 0; i < picks.length; i++) {
-					const others = picks.filter((_, k) => k !== i);
-					for (const c of usable) {
-						if (c === picks[i] || !fits(c, others)) continue;
-						const k = rate(others.concat(c), key);
-						if (k && less(k, key)) { picks[i] = c; key = k; again = true; }
-					}
-					await rest();
-				}
-				if (again) continue;
-				for (let i = 0; i < picks.length && !again; i++) {
-					for (let j = i + 1; j < picks.length && !again; j++) {
-						const others = picks.filter((_, k) => k !== i && k !== j);
-						for (let a = 0; a < pairPool.length && !again; a++) {
-							if (!fits(pairPool[a], others)) continue;
-							const one = others.concat(pairPool[a]);
-							for (let b = a + 1; b < pairPool.length; b++) {
-								if (!fits(pairPool[b], one)) continue;
-								const next = one.concat(pairPool[b]), k = rate(next, key);
-								if (k && less(k, key)) { picks[i] = pairPool[a]; picks[j] = pairPool[b]; key = k; again = true; break; }
-							}
-							await rest();
-						}
-					}
-				}
-			}
-		}
-		return {
-			/** 次の1組。無ければ null。cuts は大きい順の区切り。最初の組で、届く区切りを決める */
-			async next(cuts) {
-				if (count < 0 || (count === 0 && done.length)) return null;
-				const first = !done.length;
-				const levels = first ? cuts : [cut];
-				for (let li = 0; li < levels.length; li++) {
-					cut = levels[li];
-					const starts = first ? [0, 60, 250, 4000] : [40, 4000];
-					for (const lambda of starts) await climb(lambda);
-					let best = null;
-					for (const [pt, cards] of seen.values()) {
-						if ((best && pt <= best[0]) || lackOf(cards) || alike(cards)) continue;
-						best = [pt, cards];
-					}
-					if (best) {
-						const ids = must.concat(best[1]).map((c) => c.id);
-						done.push(new Set(ids));
-						return { ids: ids, level: li };
-					}
-				}
-				return null;
-			}
-		};
-	}
-
 	/* ---------- 欄 ---------- */
 	/**
 	 * host: core・panel（①の部品。deckRosterPanel）・phone・redraw()・alive()・toast(文)・done()（入れたあと欄を閉じる）・close()
@@ -266,11 +151,16 @@
 	function create(host) {
 		const core = host.core, X = core.screen;
 		const esc = core.escapeHtml;
-		let S = null, rows = [], low = false, over = false, timer = 0, busy = true, failed = false, key = '', run = 0, sel = 0, page = 0, menu = null, open = false, help = false;
+		let S = null, rows = [], over = false, timer = 0, busy = true, failed = false, key = '', run = 0, sel = 0, page = 0, menu = null, open = false, help = false;
+		/** ソートした組。同じ値は Pt の多い順、次に練習性能の順（rows は練習性能の順） */
+		const ordered = () => {
+			const keys = SORTS[(S && S.by) || 'pt'].concat(SORTS.pt);
+			return rows.map((r, i) => [r, i]).sort((a, b) => keys.reduce((d, f) => d || f(b[0]) - f(a[0]), 0) || a[1] - b[1]).map((x) => x[0]);
+		};
 
 		function state() {
 			const id = host.panel.getRoster().rosterId;
-			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: {}, fr: 1, friendFree: false, kinds: 1 });
+			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: {}, fr: 1, friendFree: false, kinds: 1, by: 'pt' });
 			return states.get(id);
 		}
 		const excludedCards = () => core.outside.getExcluded();
@@ -310,7 +200,7 @@
 			if (mine !== run) return;
 			busy = false;
 			if (keep) {
-				const at = rows.findIndex((r) => r.key === keep);
+				const at = ordered().findIndex((r) => r.key === keep);
 				if (at >= 0) { page = Math.floor(at / PER_PAGE); sel = at % PER_PAGE; }
 			}
 			host.redraw();
@@ -377,22 +267,17 @@
 			const pool = [...all.values()].filter((c) => !no.has(c.id) && !held.includes(c.id) && !shared(c) && (S.fr || c.type !== FRIEND));
 			const typeMin = Object.assign({}, S.types);
 			if (S.fr) typeMin[FRIEND] = 1;
-			const finder = makeSearch(counter, basePacked, pool, must, typeMin, kinds, stale);
+			const need = {};
+			Object.entries(typeMin).forEach(([t, n]) => { const left = n - must.filter((c) => c.type === +t).length; if (left > 0) need[t] = left; });
+			const found = await window.UmaSupportEngine.outsideTopSets({
+				cards: pool, slots: SLOTS - must.length, need: need, friendType: FRIEND, friendCap: Math.max(0, (S.fr ? 1 : 0) - must.filter((c) => c.type === FRIEND).length),
+				kinds: kinds, have: must.map((c) => c.type), taken: [].concat(...must.map((c) => c.charas)), limit: KEEP
+			}, rest);
 			const list = [];
-			const cuts = points.cuts.slice().reverse().concat(0);
 			const reach = new Set(baseSrc.map((s) => s.id));
 			const exactOf = (ids) => exact(roster, ids, ids.map((id) => all.get(id)), choices, skills, reach);
-			for (let k = 0; k < KEEP; k++) {
-				const found = await finder.next(cuts);
-				if (!found) break;
-				if (k === 0) low = found.level > 0;
-				list.push(exactOf(found.ids));
-				list.sort((a, b) => b.pt - a.pt);
-				if (list.length % PER_PAGE === 0) {
-					rows = list;
-					if (keep && list.length === PER_PAGE) { const at = list.findIndex((r) => r.key === keep); if (at >= 0) sel = at; }
-					host.redraw();
-				}
+			for (const f of found) {
+				list.push(exactOf(must.concat(f.cards).map((c) => c.id)));
 				await rest();
 			}
 			rows = list;
@@ -443,7 +328,7 @@
 		}
 
 		/* ---- 描く ---- */
-		const shown = () => rows.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
+		const shown = () => ordered().slice(page * PER_PAGE, (page + 1) * PER_PAGE);
 		const current = () => shown()[sel] || shown()[0] || null;
 		const plain = () => (host.phone ? 'mr-b' : 'u-btn s') + ' r3-b';
 		const btn = (a, v, cls, extra, body) => '<button type="button" class="' + cls + '" data-mr="' + a + '" data-v="' + esc(v) + '"' + (extra || '') + '>' + body + '</button>';
@@ -466,7 +351,7 @@
 			return '<div class="r3-ctl"><div class="r3-g mr-tg"><span class="r3-lb">種類</span>' + [1, 2, 3, 4, 5, 6].map(type).join('') + select +
 				'</div><div class="r3-g"><span class="r3-lb">除外</span>' + EXCLUDE.map(([k, n]) => btn('ex', k, 'r3-st', ' aria-pressed="' + !!S.ex[k] + '"', n)).join('') +
 				btn('help', '', plain() + ' r3-q', ' aria-label="説明" aria-expanded="' + help + '"', '?') + '</div></div>' +
-				(help ? '<p class="mr-help">' + (low ? HELP.low : HELP.top) + '</p>' : '') +
+				(help ? '<p class="mr-help">' + HELP + '</p>' : '') +
 				(list.length ? '<div class="r3-chips">' + list.map(([t, name, a, id]) => btn(a, id, plain(), '', esc(t + '：' + name) + (a === 'chips' ? ' ▸' : ' ✕'))).join('') + '</div>' : '');
 		}
 		const heldTypes = () => heldIds().map((id) => X.findCard(id)).filter(Boolean).map((c) => c.typeOrder);
@@ -478,7 +363,7 @@
 			const to = (s) => { const e = Math.min(all, s + PER_PAGE); return e > s + 1 ? (s + 1) + '–' + e + '位' : e + '位'; };
 			if (!all) return '';
 			return '<div class="r3-top mr-top">' + (start ? btn('page', -1, plain(), '', '‹ ' + to(start - PER_PAGE)) : '') +
-				'<span class="r3-lead">' + (busy ? '計算中…' : (low ? text.leadLow : text.lead) || '') + '</span>' +
+				'<span class="r3-lead">' + (busy ? '計算中…' : (text.lead ? text.lead(all) : '')) + '</span>' +
 				(next < all ? btn('page', 1, plain() + ' mr-next', '', to(next) + ' ›') : '') + '</div>';
 		}
 		function tile(id, col) {
@@ -493,13 +378,15 @@
 			const common = n > 1 ? front[0].ids.filter((id) => front.every((r) => r.ids.includes(id))) : [];
 			const cell = (body, i, cls) => '<td class="' + (cls || '') + (i === sel ? ' on' : '') + '">' + body + '</td>';
 			const head = (i, body) => btn('sel', i, 'r3-col', ' aria-pressed="' + (i === sel) + '"', body);
-			const row = (label, f, cls) => '<tr class="' + (cls || '') + '"><th scope="row">' + label + '</th>' + front.map((r, i) => cell(head(i, f(r)), i)).join('') + '</tr>';
+			const by = S.by || 'pt';
+			const th = (k, label) => (k ? '<th scope="row"' + (by === k ? ' aria-sort="descending"' : '') + '>' + btn('by', k, 'r3-by', ' aria-pressed="' + (by === k) + '" title="多い順にソート"', '<span>' + label + '</span>') + '</th>' : '<th scope="row">' + label + '</th>');
+			const row = (k, label, f, cls) => '<tr class="' + (cls || '') + '">' + th(k, label) + front.map((r, i) => cell(head(i, f(r)), i)).join('') + '</tr>';
 			const ph = (p, body) => '<span class="mr-ph p' + p + '">' + body + '</span>';
 			return '<table class="r3-t"><colgroup><col class="r3-l">' + '<col>'.repeat(n) + '</colgroup><tbody>' +
-				row('Pt', (r) => '<b class="mr-pt">' + fmt(r.pt) + '</b>', 'top') +
-				row('金<small>／</small>白', (r) => '<span class="mr-n"><b class="mr-gold">' + r.gold + '</b><small>／</small>' + r.white + '</span>') +
-				row([0, 1, 2].map((p) => ph(p, host.phone ? PHASE[p][0] : PHASE[p])).join(''), (r) => '<span class="mr-n">' + [0, 1, 2].map((p) => ph(p, r.ph[p])).join('') + '</span>') +
-				row('加速', (r) => '<span class="mr-n">' + r.accel + '</span>', 'end') +
+				row('pt', 'Pt', (r) => '<b class="mr-pt">' + fmt(r.pt) + '</b>', 'top') +
+				row('n', '金<small>／</small>白', (r) => '<span class="mr-n"><b class="mr-gold">' + r.gold + '</b><small>／</small>' + r.white + '</span>') +
+				row('', [0, 1, 2].map((p) => ph(p, host.phone ? PHASE[p][0] : PHASE[p])).join(''), (r) => '<span class="mr-n">' + [0, 1, 2].map((p) => ph(p, r.ph[p])).join('') + '</span>') +
+				row('accel', '加速', (r) => '<span class="mr-n">' + r.accel + '</span>', 'end') +
 				'<tr class="diff"><th scope="row"></th>' + front.map((r, i) => cell(r.ids.filter((id) => !common.includes(id)).map((id) => tile(id, i)).join(''), i)).join('') + '</tr>' +
 				(common.length ? '<tr class="common"><th scope="row">共通</th><td colspan="' + n + '"><div>' + common.map((id) => '<span class="mr-cw">' + tile(id, -1) + '</span>').join('') + '</div></td></tr>' : '') + '</tbody></table>';
 		}
@@ -543,6 +430,7 @@
 			else if (a === 'page') { page = Math.max(0, Math.min(Math.ceil(rows.length / PER_PAGE) - 1, page + +v)); sel = 0; menu = null; }
 			else if (a === 'card') { const col = +b.dataset.col; menu = menu && menu.id === v && menu.col === col ? null : { id: v, col: col }; if (col >= 0) sel = col; }
 			else if (a === 'open') open = !open;
+			else if (a === 'by') { if ((S.by || 'pt') === v) return; S.by = v; sel = 0; page = 0; menu = null; }
 			else if (a === 'help') help = !help;
 			else if (a === 'chips') S.allChips = true;
 			else if (a === 'use') { use(); return; }
