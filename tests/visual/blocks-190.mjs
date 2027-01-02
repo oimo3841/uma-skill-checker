@@ -243,7 +243,7 @@ export async function register190(env) {
 			// 地の画にも水色に近い画素（字や縁のぼかし）が 200 ほどある。エフェクトが1枚の札に残ると 3,000 を超える
 			assert(r.slots.every((s) => s.effectPx < 600), `T221(1) ${N} タッチのエフェクトのまねが残らない`, r.slots.map((s) => s.effectPx));
 			assert(same(r.toasts.filter((t) => t.includes('取得しました')), ['親Aセットと親Bセットを取得しました']), `T221(1) ${N} 知らせは「親Aセットと親Bセットを取得しました」の1つ`, r.toasts);
-			assert(r.imgs.every((i) => i.img && i.img[0] > 800 && i.img[1] > 800 && i.img[0] * i.img[1] <= 16777216) && r.imgs.every((i) => !i.text.includes('ずれているかもしれません')), `T221(1) ${N} 親Aセット・親Bセットの結合画像ができ、ずれの警告は出ない`, r.imgs.map((i) => i.img));
+			assert(r.imgs.every((i) => i.img && (file === 'special' ? i.img[0] === 2400 && i.img[1] > 600 : i.img[0] > 800 && i.img[1] > 800) && i.img[0] * i.img[1] <= 16777216) && r.imgs.every((i) => !i.text.includes('ずれているかもしれません')), `T221(1) ${N} 親Aセット・親Bセットの結合画像ができ、ずれの警告は出ない`, r.imgs.map((i) => i.img));
 			assert(unexpected(sp.errors).length === 0, `T221(1) ${N} 想定の外のコンソールのエラーなし`, unexpected(sp.errors).slice(0, 3));
 			await sp.ctx.close();
 		});
