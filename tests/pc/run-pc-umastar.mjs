@@ -107,7 +107,11 @@ try {
 	/* ---- どちらの領域か：札・一覧のまとまり・組の行 ---- */
 	{
 		const Z = [['uma', '[data-a="uma"]', '本育成'], ['card', '[data-a="card"][data-v="0"]', '本育成'], ['mem', '[data-a="mem"]', '本育成'], ['evo', '[data-a="evo"]:not([disabled])', '本育成'], ['ncl', '[data-a="ncl"]', '本育成'], ['fcard', '[data-a="fcard"]', '因子周回'], ['add', '[data-a="add"]', '因子周回'], ['paste', '[data-a="paste"]', '因子周回'], ['out', '[data-a="out"]', '因子周回'], ['sty', '[data-a="sty"]', '因子周回'], ['par', '.u-parent [data-a="par"]', '因子周回']], bad = [];
-		for (const [k, q, name] of Z) { await click(q); const t = await S('.u-panelhead .zchip').allTextContents(); if (t.join() !== name) bad.push([k, t]); }
+		for (const [k, q, name] of Z) {
+			// オススメサポの欄は札の代わりに「本育成／因子周回」の切り替えがあるので、押されている方を読む
+			if (k === 'out') await openOut(); else await click(q);
+			const t = await S(k === 'out' ? '.u-panelhead [data-a="rsw"][aria-pressed="true"]' : '.u-panelhead .zchip').allTextContents(); if (t.join() !== name) bad.push([k, t]);
+		}
 		check(bad.length === 0, '右の欄11種の見出しに、本育成か因子周回の札が出る', bad);
 		await click('[data-a="close"]');
 		const o = await page.evaluate(() => { const r = UmaPc.shell.root, rows = [...r.querySelectorAll('#us-board .u-row')], e = r.querySelector('.u-pairs'), b = e.getBoundingClientRect().bottom, cut = [...e.querySelectorAll('.u-pair')].map((x) => x.getBoundingClientRect()).filter((x) => x.top < b - 1 && x.bottom > b + 1).length; return { wrong: rows.filter((x) => x.classList.contains('fa') !== !!x.closest('.zn.z-f')).length, rows: rows.length, cut: cut }; });

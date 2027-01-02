@@ -267,7 +267,8 @@ try {
 	check(await S('[data-a="rk"]').count() === 0, '「オススメの組」のボタンを出していない');
 	await openOut(); await S('.or').first().waitFor({ timeout: 60000 });
 	const outBox = await page.evaluate(() => { const r = UmaPc.shell.root, y = (q) => { const e = r.querySelector('#us-pan ' + q); return e ? Math.round(e.getBoundingClientRect().top - r.querySelector('#us-pan .u-panelbody').getBoundingClientRect().top) : null; }; return { table: r.querySelectorAll('.rk').length, bar: y('.obar'), card: y('.ocs .ocard'), types: ((e) => (e ? Math.round(e.getBoundingClientRect().height) : 0))(r.querySelector('#us-pan .otys')), kinds: !!r.querySelector('#us-pan select[data-c="o-kinds"]'), acts: ['o-ex', 'o-ty', 'o-help', 'o-exc', 'o-find', 'o-pin', 'o-check', 'o-recalc', 'oadd'].filter((a) => !r.querySelector(`#us-pan [data-a="${a}"]`)) }; });
-	check(outBox.table === 0 && outBox.acts.length === 0 && outBox.card !== null && outBox.types > 0 && outBox.kinds && outBox.card - outBox.types < 60, 'オススメサポ：順位表は無く、いちばん上に条件とサポカの一覧が並び、前からあるボタンがそろっている', outBox);
+	// 条件は3行（種類の絵／何種類以上・サポカを選ぶ・？／除外）。欄の幅が狭いので2行目が折り返す
+	check(outBox.table === 0 && outBox.acts.length === 0 && outBox.card !== null && outBox.types > 0 && outBox.kinds && outBox.card - outBox.types < 80, 'オススメサポ：順位表は無く、いちばん上に条件とサポカの一覧が並び、前からあるボタンがそろっている', outBox);
 	await colors('オススメサポ'); await shot('out'); await S('#us-pan [data-a="o-card"]').first().click(); await rest(400); await colors('オススメサポのサポカの小窓'); await shot('out-card');
 	await page.keyboard.press('Escape'); await rest(); await click('[data-a="close"]');
 	await page.emulateMedia({ colorScheme: 'dark' }); await rest(400);

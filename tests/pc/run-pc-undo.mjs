@@ -176,7 +176,10 @@ async function main(page) {
 	await page.evaluate(() => { UmaPc.bridge.roster.ops.changeCards([]); });
 	await page.waitForTimeout(700);
 	const root = page.locator('#pc-root');
-	await root.locator('[data-a="rec"]').first().click();
+	// オススメサポの入口は1つ。開いてから欄の上の切り替えで本育成にする
+	await root.locator('[data-a="recs"]').first().click();
+	const recTab = root.locator('[data-a="rsw"][data-v="rec"]');
+	if (await recTab.count()) await recTab.first().click();
 	await root.locator('[data-mr="use"]:not([disabled])').first().waitFor({ timeout: 180000 });
 	await root.locator('[data-mr="use"]').first().click();
 	await page.waitForTimeout(1500);
