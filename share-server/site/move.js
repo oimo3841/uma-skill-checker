@@ -5,7 +5,7 @@
 	// 引き継がない人の行き先は旧サイトの UmaStar（url は引き継ぎの案内のページなので、同じ置き場の special.html）
 	const OLD_TOOL = OLD_URL.replace(/[^/]*$/, '') + 'special.html';
 	const M = window.UmaMove, v = document.getElementById('v'), f = document.getElementById('f');
-	const PAGES = { 'special.html': 'UmaStar', 'exam.html': 'UmaExam', 'deck-alpha.html': 'Deck (αテスト)' };
+	const PAGES = { 'special.html': 'UmaStar', 'exam.html': 'UmaExam', 'deck-alpha.html': 'Deck' };
 	let page = 'special.html', opener_ = window.opener, got = false;
 	const ERR = { format: '引き継ぎ用のファイルではないようです。', version: '新しい形のファイルです。ページを開き直してください。', broken: 'ファイルがこわれているようです。', size: 'ファイルが大きすぎます。' };
 	const day = (t) => { if (!t) return '—'; const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };

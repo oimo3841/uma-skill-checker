@@ -35,7 +35,7 @@ const UPDATE_LOG_JS_VERSION = '2027-01-02p';
 		{"date": "2027/01/02", "tools": "UmaStar・Deck", "text": "本育成のオススメサポを練習性能の上位15組にして、比べたい数でソートできるようにしました。", "task": "T632"},
 		{"date": "2027/01/02", "tools": "UmaStar・Deck", "text": "オススメサポの友人に、最新シナリオの友人サポカが入るようにしました。", "task": "T629"},
 		{"date": "2027/01/02", "tools": "UmaStar", "text": "PC の新しい画面で、オススメサポを開いたまま本育成を変えたら結果も計算し直すようにしました。", "task": "T630"},
-		{"date": "2027/01/02", "tools": "UmaStar・UmaExam", "text": "Deck に登録するボタンと画面の文から「（αテスト）」を外しました。", "task": "T631"},
+		{"date": "2027/01/02", "tools": "UmaStar・UmaExam・Deck", "text": "Deck の名前から「（αテスト）」を外しました。", "task": "T631"},
 		{"date": "2027/01/02", "tools": "UmaStar", "text": "PC の新しい画面で、親のスキルの行の「＋」ボタンをなくしました。", "task": "T638"},
 		{"date": "2027/01/02", "tools": "UmaStar", "text": "PC の新しい画面で、使えるPt の目安を看板の絵にし、区間の色を濃くして、「不足」と効果の下の棒を消しました。", "task": "T628"},
 		{"date": "2027/01/02", "tools": "UmaStar・UmaExam・Deck", "text": "PC の新しい画面で、小窓を押した所のすぐ近くに出すようにしました。", "task": "T635"},

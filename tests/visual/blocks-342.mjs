@@ -143,7 +143,7 @@ export async function register342({ block, assert, browser, base, openPage }) {
 			await page.click('#toolBtn');
 			await shot(page, 'deck-' + w + '-' + t + '-menu');
 			const menu = await page.evaluate(() => [...document.querySelectorAll('#sheetIn .list > *')].map((e) => e.textContent).join());
-			assert(menu === 'UmaStar OCR,UmaExam,Deck (αテスト)選択中,更新履歴', tag + t + ' 最後の行が「更新履歴」', menu);
+			assert(menu === 'UmaStar OCR,UmaExam,Deck選択中,更新履歴', tag + t + ' 最後の行が「更新履歴」', menu);
 			await page.click('#logOpen');
 			await shot(page, 'deck-' + w + '-' + t);
 			const a = await look(page, '#sheet');

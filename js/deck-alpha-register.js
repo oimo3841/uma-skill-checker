@@ -320,7 +320,7 @@
 
 	/* ---------- 右上のツール切り替えとライト／ダーク（Deck の本体と同じ形。この画面は Deck の本体ではないので「Deck (αテスト)」も押して移れる行にする） ---------- */
 	$('#toolBtn').onclick = () => {
-		$('#sheetIn').innerHTML = '<h2 id="sheetTitle">ツール切り替え</h2><div class="list"><a href="special.html" data-tool><span>UmaStar OCR</span></a><a href="exam.html" data-tool><span>UmaExam</span></a><a href="deck-alpha.html" data-tool><span>Deck (αテスト)</span></a></div>' +
+		$('#sheetIn').innerHTML = '<h2 id="sheetTitle">ツール切り替え</h2><div class="list"><a href="special.html" data-tool><span>UmaStar OCR</span></a><a href="exam.html" data-tool><span>UmaExam</span></a><a href="deck-alpha.html" data-tool><span>Deck</span></a></div>' +
 			'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>';
 		$('#sheet').hidden = false; $('#scrim').hidden = false; $('#sheet').scrollTop = 0;
 		$('#sheetIn [data-close]').onclick = closeSheet; $('#sheetIn [data-close]').focus({ preventScroll: true });

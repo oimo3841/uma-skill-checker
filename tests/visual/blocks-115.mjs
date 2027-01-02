@@ -95,7 +95,7 @@ export async function register115(env) {
 		await page.evaluate(() => closeDrawer());
 		await page.waitForTimeout(500);
 		const fab = await page.evaluate(() => { const b = document.getElementById('fab-item-deck'); return { text: b.textContent.trim(), dot: !!b.querySelector('.uma-fab-dot') }; });
-		assert(fab.text === 'Deck (αテスト)' && !fab.dot, 'FAB は「Deck (αテスト)」・印を出さない', fab);
+		assert(fab.text === 'Deck' && !fab.dot, 'FAB は「Deck」・印を出さない', fab);
 		await page.click('#fab-toggle');
 		await page.waitForTimeout(400);
 		const pop = await popupOf(ctx, () => page.click('#fab-item-deck'));
@@ -105,7 +105,7 @@ export async function register115(env) {
 		// ツール切り替え
 		await page.click('#tool-dropdown-btn');
 		const tool = await page.evaluate(() => { const a = document.getElementById('tool-deck-alpha'); const m = document.getElementById('tool-dropdown-menu'); const items = [...m.querySelectorAll('a, button, div.flex.items-start')].map((x) => x.textContent.replace(/\s+/g, '')); return { href: a.getAttribute('href'), text: a.textContent.trim(), vis: a.getClientRects().length > 0, order: items.join('|') }; });
-		assert(tool.href === 'deck-alpha.html' && tool.text === 'Deck (αテスト)' && tool.vis, 'ツール切り替えに「Deck (αテスト)」の行', tool);
+		assert(tool.href === 'deck-alpha.html' && tool.text === 'Deck' && tool.vis, 'ツール切り替えに「Deck」の行', tool);
 		assert(errs.length === 0, 'コンソールのエラー0', errs);
 		await ctx.close();
 		// 旧UIでは出さない・読まないことの検査は、旧UIを製品から消したので外した（T307・2026-12-23。保存値 'old' の人が新UIで開くことは blocks-307 が見る）

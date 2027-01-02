@@ -89,9 +89,9 @@ export async function register104(env) {
 			// (2) 上段・下段の帯（追加1・追加2・133）: 色は固定値。文字は白
 			const bands = await ev(() => {
 				const cs = (s) => getComputedStyle(document.querySelector(s));
-				return { hd: cs('.hd').backgroundColor, hdText: cs('.hd h1').color, hdSub: cs('.hd h1 .muted').color, dock: cs('.dock').backgroundColor, dockText: cs('.dock .slot').color, cov: cs('#cov').color, miss: cs('#miss').color, slotB: cs('#slotA b').backgroundColor, btn: cs('#recPair').color, btnBd: cs('#recPair').borderTopColor, btnBg: cs('#recPair').backgroundColor };
+				return { hd: cs('.hd').backgroundColor, hdText: cs('.hd h1').color, dock: cs('.dock').backgroundColor, dockText: cs('.dock .slot').color, cov: cs('#cov').color, miss: cs('#miss').color, slotB: cs('#slotA b').backgroundColor, btn: cs('#recPair').color, btnBd: cs('#recPair').borderTopColor, btnBg: cs('#recPair').backgroundColor };
 			});
-			assert(bands.hd === BAND_TOP && bands.hdText === WHITE && bands.hdSub === WHITE, tag + ' 上段の帯は #1b7756 で題の文字は白（追加1・133）', bands);
+			assert(bands.hd === BAND_TOP && bands.hdText === WHITE , tag + ' 上段の帯は #1b7756 で題の文字は白（追加1・133）', bands);
 			assert(bands.dock === BAND_BOTTOM && bands.dockText === WHITE && bands.cov === WHITE && bands.slotB === WHITE && bands.btn === WHITE && bands.btnBd === WHITE && /rgba\(0, 0, 0, 0\)|transparent/.test(bands.btnBg), tag + ' 下段の帯は #0e4b2f で文字・線・A/B の四角は白（追加2・133）', bands);
 			for (const sel of ['.hd', '.dock']) {
 				const c = await ev(scanTextContrastInPage, sel);

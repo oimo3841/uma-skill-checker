@@ -7,12 +7,12 @@
 	<meta name="referrer" content="no-referrer" />
 	<!-- 外へは何も送らない（同じサイトの JS・CSS・画像・公開データだけを読む） -->
 	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-xb7Sjua8swAs3mhqmATxFWI42TaMnms6TZUqjzn2/3U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'" />
-	<title>Deck (αテスト)</title>
+	<title>Deck</title>
 	<meta name="description" content="UmaStar と UmaExam で読み取った親のスキルを、1つの表でくらべられます。ウマ娘の非公式ツールです。" />
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="Uma Tools" />
 	<meta property="og:locale" content="ja_JP" />
-	<meta property="og:title" content="Deck (αテスト)｜親のスキルを表でくらべる" />
+	<meta property="og:title" content="Deck｜親のスキルを表でくらべる" />
 	<meta property="og:description" content="UmaStar と UmaExam で読み取った親のスキルを、1つの表でくらべられます。ウマ娘の非公式ツールです。" />
 	<meta property="og:url" content="https://oimo3841.github.io/uma-skill-checker/deck-alpha.html" />
 	<meta property="og:image" content="https://oimo3841.github.io/uma-skill-checker/img/card-deck-2026-12-27.png" />
@@ -117,7 +117,7 @@
 <div class="app" id="app">
 	<div class="top">
 	<header class="hd">
-		<h1>Deck <span class="muted small">(αテスト)</span></h1>
+		<h1>Deck</h1>
 		<button class="nudge" id="nudge" type="button" hidden></button>
 		<button class="rsel" id="setBtn" type="button" aria-haspopup="dialog"><span class="t" id="setText">デフォルト</span><span class="car" aria-hidden="true">▾</span></button>
 		<!-- ツール切り替えとライト／ダーク: UmaStar・UmaExam の見出しのボタンと同じ形とアイコン。ライト／ダークのアイコンは利用者の選択〔自動／ライト／ダーク〕を示す（js が data-theme-state を付ける） -->

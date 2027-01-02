@@ -1367,7 +1367,7 @@
 	$('#setBtn').onclick = openSetPicker;
 	function openTool() {
 		nav(() => {
-			openSheet('<h2 id="sheetTitle">ツール切り替え</h2><div class="list"><a href="special.html" data-tool><span>UmaStar OCR</span></a><a href="exam.html" data-tool><span>UmaExam</span></a><div><span><b>Deck (αテスト)</b></span><span class="sc">選択中</span></div><button type="button" id="logOpen"><span>更新履歴</span></button></div>' +
+			openSheet('<h2 id="sheetTitle">ツール切り替え</h2><div class="list"><a href="special.html" data-tool><span>UmaStar OCR</span></a><a href="exam.html" data-tool><span>UmaExam</span></a><div><span><b>Deck</b></span><span class="sc">選択中</span></div><button type="button" id="logOpen"><span>更新履歴</span></button></div>' +
 				'<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
 			$('#logOpen').onclick = openLog;
 			if (isSp()) {
@@ -1524,7 +1524,7 @@
 	function outBody(kind) {
 		if (kind === 'backup') {
 			return '<div class="x2">' + BTN('id="importBtn"', '読み込む') + BTN('id="exportBtn"', '書き出す (JSON)', true) + '</div>' +
-				'<p class="xd">α版でデータの形が変わることがあります。iPhone の Safari は、しばらく開かないとデータを消すことがあります。ときどき書き出して保存してください。</p>';
+				'<p class="xd">データの形が変わることがあります。iPhone の Safari は、しばらく開かないとデータを消すことがあります。ときどき書き出して保存してください。</p>';
 		}
 		const off = S.doc.parents.length ? '' : ' disabled'; // 登録が0件のときは、欄は出して押せなくする
 		const opt = (v, label) => { const d = exportData(v); return '<button type="button" role="radio" data-range="' + v + '" data-kind="' + kind + '" aria-checked="' + (X[kind] === v) + '"' + off + '><b>' + label + '</b><span>親' + d.parents.length + '人・スキル' + (d.cols.length + d.extra.length) + '種</span></button>'; };

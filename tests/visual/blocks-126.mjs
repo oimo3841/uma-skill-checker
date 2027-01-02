@@ -100,7 +100,7 @@ export async function register126(env) {
 				// ツール切り替え: Deck の本体と同じ3行。この画面からは Deck へも移れる
 				await page.click('#toolBtn'); await page.waitForTimeout(80);
 				const sh = await ev(() => ({ title: document.getElementById('sheetTitle').textContent, rows: [...document.querySelectorAll('#sheetIn .list a')].map((a) => a.textContent + '>' + a.getAttribute('href')), hid: document.getElementById('sheet').hidden }));
-				assert(!sh.hid && sh.title === 'ツール切り替え' && sh.rows.join() === 'UmaStar OCR>special.html,UmaExam>exam.html,Deck (αテスト)>deck-alpha.html', tag + 'ツール切り替えの3行（UmaStar OCR・UmaExam・Deck (αテスト)。? も # も付けない）', sh);
+				assert(!sh.hid && sh.title === 'ツール切り替え' && sh.rows.join() === 'UmaStar OCR>special.html,UmaExam>exam.html,Deck>deck-alpha.html', tag + 'ツール切り替えの3行（UmaStar OCR・UmaExam・Deck。? も # も付けない）', sh);
 				await T.look('tool-sheet');
 				await page.click('#sheetIn [data-close]'); await page.waitForTimeout(50);
 				assert(await ev(() => document.getElementById('sheet').hidden), tag + '閉じるで閉じる', null);

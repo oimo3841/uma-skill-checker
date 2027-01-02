@@ -502,8 +502,8 @@
 	}
 	function parseImport(text) {
 		let j; try { j = JSON.parse(text); } catch (e) { return { error: 'JSON として読めません' }; }
-		if (!j || j.format !== 'uma-deck') return { error: 'Deck (αテスト)のバックアップではありません' };
-		if (j.tool !== 'star') return { error: (j.tool === 'exam' ? 'UmaExam' : '別のツール') + ' のファイルです。UmaStar の Deck (αテスト)には読み込めません' };
+		if (!j || j.format !== 'uma-deck') return { error: 'Deck のバックアップではありません' };
+		if (j.tool !== 'star') return { error: (j.tool === 'exam' ? 'UmaExam' : '別のツール') + ' のファイルです。UmaStar の Deck には読み込めません' };
 		if (typeof j.schema !== 'number') return { error: '版が分かりません' };
 		if (j.schema > SCHEMA) return { error: '新しい版（' + j.schema + '）のファイルです。ページを開き直してから読み込んでください' };
 		if (!Array.isArray(j.parents)) return { error: '親のデータがありません' };

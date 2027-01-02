@@ -50,7 +50,7 @@
 			s.src = DATA_SRC;
 			s.dataset.quiet = '';
 			s.dataset.next = NEXT_SRC;
-			const ng = () => { s.remove(); reject(new Error('Deck (αテスト)の部品を読み込めません')); };
+			const ng = () => { s.remove(); reject(new Error('Deck の部品を読み込めません')); };
 			s.addEventListener('deck-data-ready', () => (window.UmaDeckSend ? resolve() : ng()));
 			s.addEventListener('deck-data-failed', ng);
 			s.onerror = ng;
@@ -118,7 +118,7 @@
 			latest = r.undoId;
 			done.set(sig(json), r);
 		} catch (e) {
-			console.warn('Deck (αテスト)に登録できません', e);
+			console.warn('Deck に登録できません', e);
 			failed = true;
 		}
 		busy = false;

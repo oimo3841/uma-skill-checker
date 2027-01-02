@@ -190,8 +190,8 @@ export async function register176(env) {
 			assert(s.marks.length === 0 && /^動画を選ぶ$/.test((s.pick || '').trim()), `T182(3) ${name}: 動画を選ぶボタンにも「β」が無い`, JSON.stringify({ marks: s.marks, pick: s.pick }));
 			assert(s.alpha.length === 0, `T182(3) ${name}: 動画の機能の字・読み上げ名・title に α が無い`, JSON.stringify(s.alpha));
 			if (name === 'special') {
-				const deck = await r.page.evaluate(() => document.body.textContent.includes('Deck (αテスト)'));
-				assert(deck, 'T182(3) special: Deck (αテスト) の表記は今のまま', '');
+				const deck = await r.page.evaluate(() => document.body.textContent.includes('Deck'));
+				assert(deck, 'T182(3) special: Deck の表記は今のまま', '');
 			} else {
 				const melop = await r.page.evaluate(() => document.querySelector('#melop-mode-wrap label span').textContent);
 				assert(melop === 'めろっぷ！【LTC】専用拡張モード', 'T182(3) exam: めろっぷのモードの名前は「めろっぷ！【LTC】専用拡張モード」（「（βテスト）」なし）', melop);

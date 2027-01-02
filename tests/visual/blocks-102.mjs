@@ -39,11 +39,11 @@ export async function register102(env) {
 	await block('T92 Deck α へ送る ―― 入口のリンク・略称のカタカナ・テーマの読み込み・「⋯」の案内が無い', async () => {
 		const sp = read('special.html');
 		const links = [...sp.matchAll(/href="(deck-alpha[^"]*)"/g)].map((m) => m[1]);
-		assert(links.join() === 'deck-alpha.html', 'UmaStar のツール切り替えの「Deck (αテスト)」は素の deck-alpha.html（? も # も付けない）', links);
+		assert(links.join() === 'deck-alpha.html', 'UmaStar のツール切り替えの「Deck」は素の deck-alpha.html（? も # も付けない）', links);
 		assert(/const DECK_ALPHA_REGISTER_URL = 'deck-alpha-register\.html';/.test(sp), '送るときに開く URL は素の deck-alpha-register.html', null);
-		assert(/const DECK_ALPHA_URL = 'deck-alpha\.html';/.test(sp), 'FAB の「Deck (αテスト)」で開く URL は素の deck-alpha.html（124）', null);
+		assert(/const DECK_ALPHA_URL = 'deck-alpha\.html';/.test(sp), 'FAB の「Deck」で開く URL は素の deck-alpha.html（124）', null);
 		assert(!/UmaSkill Deckを開いて取り込む|UmaSkill Deckに取り込めます|UmaSkill Deckに取り込み済み|deck-drawer-frame|Deck α に送る/.test(sp), 'UmaStar に旧 Deck の取り込みの案内・中で開く引き出し・古い呼び名「Deck α に送る」が無い（123・124・125）', null);
-		const titles = { 'deck-alpha.html': ['Deck (αテスト)', /<h1>Deck <span class="muted small">\(αテスト\)<\/span><\/h1>/], 'deck-alpha-register.html': ['Deck 登録', /<h1>Deck に登録<\/h1>/] };
+		const titles = { 'deck-alpha.html': ['Deck', /<h1>Deck<\/h1>/], 'deck-alpha-register.html': ['Deck 登録', /<h1>Deck に登録<\/h1>/] };
 		for (const [p, [t, h]] of Object.entries(titles)) {
 			const src = read(p);
 			assert(src.includes('<title>' + t + '</title>') && h.test(src), p + ' の題と見出し（125。登録の画面は「（αテスト）」を付けない）', null);
@@ -148,11 +148,11 @@ export async function register102(env) {
 			const fab = await ev(() => { const it = document.getElementById('fab-item-deck'); const r = it.getBoundingClientRect();
 				return { text: it.innerText.trim(), shown: !it.hidden && r.width > 0, inView: r.right <= window.innerWidth + 0.5 && r.left >= 0, dot: !!it.querySelector('.uma-fab-dot'), drawer: !!document.getElementById('deck-drawer'),
 					labels: [...document.querySelectorAll('#fab-nav .uma-fab-item')].filter((b) => !b.hidden).map((b) => b.innerText.trim().split('\n')[0]).join() }; });
-			assert(fab.text === 'Deck (αテスト)' && fab.shown && fab.inView && !fab.dot && !fab.drawer && !/UmaSkill Deck/.test(fab.labels), tag + ' FAB の項目は「Deck (αテスト)」（未読の丸なし・旧 Deck の引き出しなし）', fab);
+			assert(fab.text === 'Deck' && fab.shown && fab.inView && !fab.dot && !fab.drawer && !/UmaSkill Deck/.test(fab.labels), tag + ' FAB の項目は「Deck」（未読の丸なし・旧 Deck の引き出しなし）', fab);
 			await look('g-fab');
 			await page.click('#fab-item-deck'); await page.waitForTimeout(200);
 			const fabGo = await ev(() => ({ last: window.__opened[window.__opened.length - 1], n: window.__opened.length, drawer: openDrawerKey, nav: document.getElementById('fab-nav').classList.contains('open') }));
-			assert(JSON.stringify(fabGo.last) === JSON.stringify(['deck-alpha.html', '_blank']) && fabGo.n === 2 && fabGo.drawer === null && !fabGo.nav, tag + ' FAB の「Deck (αテスト)」で素の deck-alpha.html を新しいタブで開く', fabGo);
+			assert(JSON.stringify(fabGo.last) === JSON.stringify(['deck-alpha.html', '_blank']) && fabGo.n === 2 && fabGo.drawer === null && !fabGo.nav, tag + ' FAB の「Deck」で素の deck-alpha.html を新しいタブで開く', fabGo);
 			await openReg();
 			const g1 = await ev(() => ({ scope: [...document.querySelectorAll('#scopeSeg button')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '') + (b.disabled ? '(x)' : '')),
 				set: document.querySelector('#setPick .t').textContent, uma: window.__deckAlphaRegister.S.persons[0].uma, dis: document.getElementById('regBtn').disabled,
@@ -219,8 +219,8 @@ export async function register102(env) {
 			await page.click('#toolBtn');
 			const tl = await ev(() => ({ links: [...document.querySelectorAll('#sheetIn a[data-tool]')].map((a) => a.textContent + '>' + a.getAttribute('href')).join(), cur: (document.querySelector('#sheetIn .list b') || {}).textContent,
 				title: document.title, h1: document.querySelector('h1').textContent }));
-			assert(tl.links === 'UmaStar OCR>special.html,UmaExam>exam.html' && tl.cur === 'Deck (αテスト)' && tl.title === 'Deck (αテスト)' && tl.h1 === 'Deck (αテスト)',
-				tag + ' Deck (αテスト) のツール切り替えから UmaStar・UmaExam へ（選択中の行・題・見出しは「Deck (αテスト)」）', tl);
+			assert(tl.links === 'UmaStar OCR>special.html,UmaExam>exam.html' && tl.cur === 'Deck' && tl.title === 'Deck' && tl.h1 === 'Deck',
+				tag + ' Deck のツール切り替えから UmaStar・UmaExam へ（選択中の行・題・見出しは「Deck」）', tl);
 			// Deck α で色を切り替えると、ほかのツールと同じ設定（uma-tools-theme）に入る
 			await ev(() => document.getElementById('scrim').click());
 			const other = theme === 'light' ? 'dark' : 'light';
@@ -236,7 +236,7 @@ export async function register102(env) {
 			// UmaStar のツール切り替えの「Deck α」
 			await page.click('#tool-dropdown-btn');
 			const row = await ev(() => { const a = document.getElementById('tool-deck-alpha'); const r = a.getBoundingClientRect(); return { href: a.getAttribute('href'), text: a.innerText.trim(), w: r.width, inView: r.right <= window.innerWidth && r.left >= 0 }; });
-			assert(row.href === 'deck-alpha.html' && row.text === 'Deck (αテスト)' && row.w > 0 && row.inView, tag + ' UmaStar のツール切り替えに「Deck (αテスト)」の行', row);
+			assert(row.href === 'deck-alpha.html' && row.text === 'Deck' && row.w > 0 && row.inView, tag + ' UmaStar のツール切り替えに「Deck」の行', row);
 			await look('h-tool');
 			await page.click('#tool-deck-alpha');
 			await page.waitForFunction(() => window.__deckAlpha && window.__deckAlpha.S.doc, null, { timeout: 15000 });

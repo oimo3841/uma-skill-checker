@@ -186,7 +186,7 @@
 				const off = T.c.doc.parents.length ? '' : ' disabled';
 				const sec = (kind) => {
 					let body;
-					if (kind === 'backup') body = '<div class="row">' + b('data-w="import"', '読み込む') + b('data-w="export"', '書き出す (JSON)', true) + '</div><p class="sub">α版でデータの形が変わることがあります。ときどき書き出して保存してください。</p>';
+					if (kind === 'backup') body = '<div class="row">' + b('data-w="import"', '読み込む') + b('data-w="export"', '書き出す (JSON)', true) + '</div><p class="sub">データの形が変わることがあります。ときどき書き出して保存してください。</p>';
 					else {
 						const opt = (v, label) => { const d = exportData(C(), T.c, v); return '<button type="button" class="d-range" role="radio" data-range="' + v + '" data-kind="' + kind + '" aria-checked="' + (X[kind] === v) + '"' + off + '><b>' + label + '</b><small>親' + d.parents.length + '人・スキル' + (d.cols.length + d.extra.length) + '種</small></button>'; };
 						const [cp, file, ext] = kind === 'table' ? ['tsv', 'csv', 'CSV'] : ['text', 'txt', 'TXT'];

@@ -664,8 +664,8 @@ await block('special.html（UmaStar OCR）', async () => {
 	await page.waitForTimeout(300);
 	const fabDeckAfter = await page.evaluate(() => ({ opened: window.__t92Opened.join(), navOpen: document.getElementById('fab-nav').classList.contains('open'), drawer: openDrawerKey, href: location.pathname }));
 	await page.evaluate(() => { window.open = window.__t92Open; });
-	assert(fabDeck === 'Deck (αテスト)' && fabDeckAfter.opened === 'deck-alpha.html|_blank' && !fabDeckAfter.navOpen && fabDeckAfter.drawer === null && /special\.html$/.test(fabDeckAfter.href),
-		'special: FAB の「Deck (αテスト)」は deck-alpha.html を新しいタブで開き、右下ナビを畳む（引き出しは開かない）', { fabDeck, fabDeckAfter });
+	assert(fabDeck === 'Deck' && fabDeckAfter.opened === 'deck-alpha.html|_blank' && !fabDeckAfter.navOpen && fabDeckAfter.drawer === null && /special\.html$/.test(fabDeckAfter.href),
+		'special: FAB の「Deck」は deck-alpha.html を新しいタブで開き、右下ナビを畳む（引き出しは開かない）', { fabDeck, fabDeckAfter });
 
 	// 新UIへ切り替えた時点で照合対象は空に戻っている（対象スキルセットを選び直す画面なので）。
 	// 実際の新UIではテンプレートを選んだ時点で入るものなので、ここでも入れ直してから判定し直す。
@@ -7077,7 +7077,7 @@ await block('未読の丸（2026-09-15・43セッション目）', async () => {
 		return { keys: Object.keys(fabUnseen).join(), dotInItem: !!document.querySelector('#fab-item-deck .uma-fab-dot'), main: document.getElementById('fab-unseen-dot').hidden };
 	});
 	assert(noDeck.keys === 'stitch,result' && !noDeck.dotInItem && noDeck.main,
-		'未読の丸: special の FAB の「Deck (αテスト)」には未読の丸が無い', noDeck);
+		'未読の丸: special の FAB の「Deck」には未読の丸が無い', noDeck);
 	assert(errors.length === 0, '未読の丸: special でコンソールエラーが出ない', errors.slice(0, 3));
 	await ctx.close();
 }

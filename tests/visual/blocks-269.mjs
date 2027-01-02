@@ -42,7 +42,7 @@ export async function register269(env) {
 			const top = await page.evaluate(() => ({ title: document.getElementById('sheetTitle').textContent, heads: [...document.querySelectorAll('#sheetIn h3')].map((h) => h.textContent), btns: [...document.querySelectorAll('#sheetIn .xsec button.btn')].map((b) => b.textContent), text: document.getElementById('sheetIn').innerText, more: [...document.querySelectorAll('#moreBtn, #moreBtnPc')].map((b) => b.title) }));
 			assert(top.title === 'データ出力' && top.heads.join() === 'バックアップ最後の書き出し：-/-/-,表データ,テキストデータ' && top.more.every((v) => v === 'データ出力'), tag + ' 題は「データ出力」で、3つの欄が同じ段（最後の書き出しは見出しの行）', top.heads);
 			assert(top.btns.join() === '読み込む,書き出す (JSON),コピー,書き出す (CSV),コピー,書き出す (TXT)', tag + ' 形式はボタンに出る', top.btns);
-			assert(!/出力する内容|1行に1人|親ごとにまとめた|読み込むと元に戻せる|まだ/.test(top.text) && top.text.includes('α版でデータの形が変わることがあります。iPhone の Safari は、しばらく開かないとデータを消すことがあります。ときどき書き出して保存してください。'), tag + ' 削った文が無く、注意書きは指定の1段落', top.text);
+			assert(!/出力する内容|1行に1人|親ごとにまとめた|読み込むと元に戻せる|まだ/.test(top.text) && top.text.includes('データの形が変わることがあります。iPhone の Safari は、しばらく開かないとデータを消すことがあります。ときどき書き出して保存してください。'), tag + ' 削った文が無く、注意書きは指定の1段落', top.text);
 			if (!pc) {
 				await page.setViewportSize({ width: w, height: 667 }); await page.click('#sheetIn [data-close]'); await page.click(more);
 				const fit = await page.evaluate(() => { const s = document.getElementById('sheet'); return { need: s.scrollHeight, has: s.clientHeight }; });
