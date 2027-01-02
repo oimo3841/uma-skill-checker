@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const MAIN_RECOMMEND_JS_VERSION = '2027-01-02e';
+	const MAIN_RECOMMEND_JS_VERSION = '2027-01-02f';
 	const HELP = {
 		top: '練習性能が最上位の組だけを、スキルに使う Pt が多い順に並べています。サポカが1枚しか違わない組は省きます。',
 		low: 'この条件で練習性能がいちばん高い組を、スキルに使う Pt が多い順に並べています。サポカが1枚しか違わない組は省きます。'
@@ -476,7 +476,7 @@
 			const to = (s) => { const e = Math.min(all, s + PER_PAGE); return e > s + 1 ? (s + 1) + '–' + e + '位' : e + '位'; };
 			if (!all) return '';
 			return '<div class="r3-top mr-top">' + (start ? btn('page', -1, plain(), '', '‹ ' + to(start - PER_PAGE)) : '') +
-				'<span class="r3-lead">' + (busy ? '計算中…' : esc((low ? text.leadLow : text.lead) || '')) + '</span>' +
+				'<span class="r3-lead">' + (busy ? '計算中…' : (low ? text.leadLow : text.lead) || '') + '</span>' +
 				(next < all ? btn('page', 1, plain() + ' mr-next', '', to(next) + ' ›') : '') + '</div>';
 		}
 		function tile(id, col) {
