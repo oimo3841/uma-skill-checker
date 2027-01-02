@@ -28,10 +28,11 @@ export async function register629(env) {
 					const common = [...document.querySelectorAll('.mr-sheet tr.common [data-mr="card"]')].map((b) => b.dataset.v);
 					return [...document.querySelectorAll('.mr-sheet tr.diff td')].map((td) => common.concat([...td.querySelectorAll('[data-mr="card"]')].map((b) => b.dataset.v)));
 				}));
-				if (!await page.locator('.mr-sheet .mr-next').count()) break;
-				await page.click('.mr-sheet .mr-next');
+				const next = page.locator('.mr-sheet [data-mr="page"][aria-pressed="true"] + [data-mr="page"]');
+				if (!await next.count()) break;
+				await next.click();
 			}
-			while (await page.locator('.mr-sheet [data-mr="page"][data-v="-1"]').count()) await page.click('.mr-sheet [data-mr="page"][data-v="-1"]');
+			if (await page.locator('.mr-sheet [data-mr="page"]').count()) await page.click('.mr-sheet [data-mr="page"][data-v="0"]');
 			return out;
 		};
 		const friends = (s) => s.filter((id) => typeOf.get(id) === 6);

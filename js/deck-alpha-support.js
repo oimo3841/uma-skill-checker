@@ -110,7 +110,7 @@
 	const countOf = (settings) => (modeOf(settings) === 'fac' ? 6 - heldOf(settings).length : 6);
 	/** 因子周回の設定の条件を、solve に渡す形にする。own は本育成で得るので数えないスキル */
 	function request({ K, M, settings, parents, table, own }) {
-		const t = targets({ K, M, floor: settings.supMin, parents, table, own }), off = new Set(listOf(settings, 'supOff')), style = facStyleOf(settings), ok = style ? styled(K, style) : () => true;
+		const t = targets({ K, M, floor: settings.supMin, parents, table, own }), off = new Set(listOf(settings, 'supOff')), ok = facFits(K, settings);
 		const req = { miss: t.miss.filter((id) => !off.has(id) && ok(id)), all: t.all, count: countOf(settings), excluded: listOf(settings, 'supEx'), ...typesOf(settings),
 			fixed: heldOf(settings), pins: listOf(settings, 'supPin') };
 		return { req, unread: t.unread };
@@ -120,10 +120,20 @@
 	const TOP = 15;
 	/* 脚質のタグが無いスキルと、選んだ脚質のタグがあるスキルを数える。逃げは、中団・後方の位置が要るスキル（UmaStar と同じ一覧）も数えない */
 	const STYLES = ['nige', 'senko', 'sashi', 'oikomi'];
-	const styleOf = (settings) => (STYLES.includes(settings.supStyle) ? settings.supStyle : '');
-	const styled = (K, style) => (id) => { if (!style) return true; const s = (K.skill(id) || {}).style || []; return (!s.length || s.includes(style)) && !(style === 'nige' && data.behind.has(id)); };
+	/* 脚質はいくつでも選べる。設定には「senko,sashi」のように字で持つ（1つのときは前の保存と同じ形）。知らない値が混じっていたら、選んでいないとみなす */
+	const stylesFrom = (v) => { const a = typeof v === 'string' && v ? v.split(',') : []; return a.every((x) => STYLES.includes(x)) ? STYLES.filter((x) => a.includes(x)) : []; };
+	/** 脚質のボタンを押したあとの値（押してあれば外し、なければ足す） */
+	const toggleStyle = (v, id) => { const a = stylesFrom(v); return stylesFrom((a.includes(id) ? a.filter((x) => x !== id) : a.concat(id)).join(',')).join(','); };
+	const stylesOf = (settings) => stylesFrom(settings.supStyle);
+	const styled = (K, styles) => (id) => {
+		if (!styles.length) return true;
+		const s = (K.skill(id) || {}).style || [];
+		return (!s.length || s.some((x) => styles.includes(x))) && !(styles.length === 1 && styles[0] === 'nige' && data.behind.has(id));
+	};
 	/** 因子周回の脚質（本育成とは別に持つ。初めは何も選んでいない） */
-	const facStyleOf = (settings) => (STYLES.includes(settings.supFacStyle) ? settings.supFacStyle : '');
+	const facStylesOf = (settings) => stylesFrom(settings.supFacStyle);
+	/** 因子周回で、そのスキルが選んだ脚質に合うか（合わないスキルは数えない） */
+	const facFits = (K, settings) => styled(K, facStylesOf(settings));
 	/** 選んだ脚質で使えるスキルが、得られるスキルの半分より少ないサポカ（本育成の候補に入れない。最新シナリオの友人は残す） */
 	const weakCards = (ok) => data.list.filter((c) => {
 		const all = [...new Set(c.hint.concat(...c.events.map((ev) => [].concat(...ev.alts))))];
@@ -134,10 +144,10 @@
 	 * chara は育成ウマ娘の名前（同じキャラのサポカは出さない）。データを読んだあと（load）に呼ぶ。
 	 */
 	function trainRequest({ K, M, settings, parents, table, own, chara }) {
-		const style = styleOf(settings), t = targets({ K, M, floor: settings.supMin, parents, table, own }), off = new Set(listOf(settings, 'supOff')), ok = styled(K, style);
+		const styles = stylesOf(settings), t = targets({ K, M, floor: settings.supMin, parents, table, own }), off = new Set(listOf(settings, 'supOff')), ok = styled(K, styles);
 		const req = { miss: t.miss.filter((id) => !off.has(id) && ok(id)), all: t.all, excluded: listOf(settings, 'supEx'), ...typesOf(settings),
 			fixed: heldOf(settings), pins: listOf(settings, 'supPin'), eff: K.EFF, chara: chara || '' };
-		if (style) req.weak = weakCards(ok);
+		if (styles.length) req.weak = weakCards(ok);
 		return { req, unread: t.unread };
 	}
 
@@ -340,7 +350,7 @@
 		}
 	}
 
-	window.DeckAlphaSupport = { heldOf, isFriend, latestFriend, points: (ids) => (data && data.points && ids.every((id) => id in data.points.points) ? ids.reduce((n, id) => n + data.points.points[id], 0) : null), version: DECK_ALPHA_SUPPORT_JS_VERSION, load, solve, front, targets, request, trainRequest, styleOf, floorKey, floorOptions, keyOf, modeOf, countOf, typesOf, desc: (id) => (data && data.desc.get(id)) || '', list: () => (data ? data.list : []), card: (id) => (data && data.byId.get(id)) || null, candidates: () => (data ? data.list.map((c) => c.id) : []) };
+	window.DeckAlphaSupport = { heldOf, isFriend, latestFriend, points: (ids) => (data && data.points && ids.every((id) => id in data.points.points) ? ids.reduce((n, id) => n + data.points.points[id], 0) : null), version: DECK_ALPHA_SUPPORT_JS_VERSION, load, solve, front, targets, request, trainRequest, stylesOf, stylesFrom, toggleStyle, facFits, floorKey, floorOptions, keyOf, modeOf, countOf, typesOf, desc: (id) => (data && data.desc.get(id)) || '', list: () => (data ? data.list : []), card: (id) => (data && data.byId.get(id)) || null, candidates: () => (data ? data.list.map((c) => c.id) : []) };
 })();
 
 /* 因子周回の順位の比べ方（PC版とスマホ版で同じ中身）。本育成の表（.r3）と同じ見た目・操作 */
@@ -463,7 +473,7 @@
 		const floor = sel('min', '数えるスキル', FLOOR_OPTS, S.floorKey(get('supMin')));
 		const same1 = b('pick', '', plain, '', 'サポカを選ぶ') + b('help', '', plain + ' r3-q', ' aria-label="説明"', '?'), tail = o.phone ? b('find', '', plain, '', 'ピン止め') + same1 : b('find', '', plain, '', 'ピン止め');
 		const busy = o.busy ? '計算中…' : '';
-		const styles = '<div class="r3-g">' + [['nige', '逃げ'], ['senko', '先行'], ['sashi', '差し'], ['oikomi', '追込']].map(([k, t]) => b('style', k, 'r3-st', ' aria-pressed="' + (get('supFacStyle') === k) + '"', t)).join('') + '</div>';
+		const styles = '<div class="r3-g">' + [['nige', '逃げ'], ['senko', '先行'], ['sashi', '差し'], ['oikomi', '追込']].map(([k, t]) => b('style', k, 'r3-st', ' aria-pressed="' + S.stylesFrom(get('supFacStyle')).includes(k) + '"', t)).join('') + '</div>';
 		const ctl = o.phone ? tys + '<div class="r3-ctl">' + kinds + order + '</div><div class="r3-ctl">' + styles + '</div><div class="r3-top">' + floor + '<span class="r3-lead">' + busy + '</span>' + tail + '</div>'
 			: '<div class="r3-ctl">' + tys + kinds + same1 + '</div><div class="r3-ctl">' + styles + order + floor + tail + '</div>';
 		const ex = arr(get('supEx')).filter(card);
@@ -476,10 +486,10 @@
 		const front = shown(p, by, v), k = front.length, all = p.sets.length, start = v.page * PER;
 		if (v.sel >= k) v.sel = 0;
 		const now = front[v.sel], fixed = held;
-		const to = (i) => { const e = Math.min(all, i + PER); return e > i + 1 ? (i + 1) + '–' + e + '位' : e + '位'; };
 		// PC は、計算中の知らせを順位を送るボタンの行に出す
 		const note = !o.phone && o.busy ? '<span class="r3-lead">' + busy + '</span>' : '';
-		const pager = all > PER ? '<div class="fc-pg">' + (start ? b('page', -1, plain, '', '‹ ' + to(start - PER)) : '<span></span>') + note + (start + PER < all ? b('page', 1, plain, '', to(start + PER) + ' ›') : '<span></span>') + '</div>' : note && '<div class="fc-pg">' + note + '</div>';
+		const ranks = window.DeckAlphaTrain.ranks(all, PER, v.page, (i, extra, t) => b('page', i, 'r3-st r3-rg', extra, t));
+		const pager = ranks || note ? '<div class="fc-pg' + (ranks ? ' fc-ranks' : '') + '">' + note + ranks + '</div>' : '';
 		const byType = (x, y) => card(x).typeOrder - card(y).typeOrder || (x < y ? -1 : 1);
 		const common = front[0].ids.filter((id) => front.every((s) => s.ids.includes(id))).sort(byType);
 		const lists = front.map((s) => s.ids.filter((id) => !common.includes(id)).sort(byType));
@@ -513,7 +523,7 @@
 	/** 表の中で完結する操作。扱ったら true */
 	function act(p, v, a, val) {
 		if (a === 'sel') { v.sel = +val; v.menu = null; }
-		else if (a === 'page') { v.page += +val; v.sel = 0; v.menu = null; }
+		else if (a === 'page') { v.page = +val; v.sel = 0; v.menu = null; }
 		else if (a === 'card') v.menu = v.menu === val ? null : val;
 		else if (a === 'open') v.open = !v.open;
 		else return false;

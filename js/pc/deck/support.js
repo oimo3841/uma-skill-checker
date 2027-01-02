@@ -215,7 +215,8 @@
 			if (!c || !mine) return;
 			const add = new Set(mine.add), want = new Set(data.all), miss = new Set(data.miss), have = new Set(C().covered(T.c, C().covRows(T.c)).map((s) => s.id));
 			const other = (id) => { const o = set.r.fixed.concat(set.r.cards).find((x) => x.id !== cid && x.add.includes(id)); return o ? o.chara + 'と重なる' : '対象外'; };
-			const why = (id) => (!want.has(id) ? '対象外' : have.has(id) ? '親が持つ' : !miss.has(id) ? '本育成で取る' : other(id));
+			const off = new Set(list('supOff')), fits = api().facFits(T.K, T.c.settings);
+			const why = (id) => (!want.has(id) || off.has(id) ? '対象外' : have.has(id) ? '親が持つ' : !fits(id) ? '条件に合わない' : !miss.has(id) ? '本育成で取る' : other(id));
 			const row = (s) => ({ name: s.name, v: C().effOf(T.c, s.id), why: why(s.id) });
 			const all = [...new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())))];
 			const html = B().detailHtml(sorted(mine.add).map(row), sorted(all.filter((id) => !add.has(id))).map(row), '＋');
@@ -260,7 +261,7 @@
 				else if (a === 'unex') { toggle('supEx', id); again(); }
 				else if (a === 'unpin') { toggle('supPin', id); again(); }
 				else if (a === 'unoff') { toggle('supOff', id); again(); }
-				else if (a === 'style') { set('supFacStyle', raw('supFacStyle') === id ? '' : id); compute(false); }
+				else if (a === 'style') { set('supFacStyle', api().toggleStyle(raw('supFacStyle'), id)); compute(false); }
 				else if (a === 'ty') { F().cycle(raw, set, +id); typed(); }
 				else if (a === 'pick') pick();
 				else if (a === 'find') find();

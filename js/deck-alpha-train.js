@@ -10,13 +10,26 @@
 		lead: (n) => '練習性能の上位' + n + '組', // 表の上の短い文
 		help: '指定した種類と枚数で作れる中から、練習性能の上位15組を出しています。表の左の「スキル」「スキル効率」「評価点」を押すと、その高い順にソートします。スキル効率は、取れるスキルの「評価点÷消費スキルPt」の平均です。',
 		soon: '育成ウマ娘の適性と進化スキルは近日公開予定',
-		score: '評価点は、サポカ6枚と育成ウマ娘から得られるスキルを、どの組も同じスキルPtで取ったときの最大の目安です。ステータス・固有スキル・親の因子は含みません。選んだ脚質を適性A、ほかの脚質を適性Dとして計算します。選ばないときは、どの脚質もAです。',
+		score: '評価点は、サポカ6枚と育成ウマ娘から得られるスキルを、どの組も同じスキルPtで取ったときの最大の目安です。ステータス・固有スキル・親の因子は含みません。脚質はいくつでも選べます。選んだ脚質を適性A、ほかの脚質を適性Dとして計算します。選ばないときは、どの脚質もAです。',
 	};
 	const TYPE_ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
 	const TYPE_NAME = ['', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
 	const STYLES = [['nige', '逃げ'], ['senko', '先行'], ['sashi', '差し'], ['oikomi', '追込']];
 	const PER_PAGE = 3;
 	const BUDGET = 9000; // 評価点を比べるための固定のスキルPt。画面には出さない
+	/**
+	 * 順位の組（「1–3位」「4–6位」…）を直接選ぶ並び。本育成・因子周回（js/deck-alpha-support.js）・UmaStar（js/main-recommend.js）で同じ。
+	 * all 組を per 組ずつ、page が今の組の番号。btn(番号, 属性, 文) で各画面のボタンを作る。1組ぶんで足りるときは出さない。
+	 */
+	function ranks(all, per, page, btn) {
+		if (all <= per) return '';
+		let out = '';
+		for (let i = 0; i * per < all; i++) {
+			const s = i * per + 1, e = Math.min(all, s + per - 1);
+			out += btn(i, ' aria-pressed="' + (i === page) + '"', (e > s ? s + '–' + e : e) + '位');
+		}
+		return '<div class="r3-ranks" role="group" aria-label="順位">' + out + '</div>';
+	}
 	const wait = () => new Promise((ok) => setTimeout(ok, 0));
 	const api = () => window.DeckAlphaSupport;
 
@@ -62,7 +75,7 @@
 				ctx = { own: [...(i.own || [])] };
 			} catch (e) { if (mine === run) fail(); return; }
 			if (mine !== run || !host.alive()) return;
-			const next = JSON.stringify([req.miss, req.excluded, req.kinds, req.fr, req.mins, req.over, req.fixed, req.pins, req.chara, unread]);
+			const next = JSON.stringify([req.miss, req.excluded, req.weak, req.kinds, req.fr, req.mins, req.over, req.fixed, req.pins, req.chara, unread]);
 			if (data && next === key) { busy = false; host.paint(); return; }
 			busy = true; host.paint();
 			let r;
@@ -79,7 +92,7 @@
 		function fail() { busy = false; data = null; key = ''; host.toast('データを読み込めませんでした'); host.paint(); }
 
 		/** 評価点: 出している3組ぶん（評価点でソートするときは全部の組）を、画面を描いたあとで1組ずつ計算する。条件が同じ組は計算し直さない */
-		const scoreKey = (s) => JSON.stringify([s.ids.slice().sort(), api().styleOf(settings()), list('supOff'), ctx]);
+		const scoreKey = (s) => JSON.stringify([s.ids.slice().sort(), api().stylesOf(settings()), list('supOff'), ctx]);
 		const scoreOf = (s) => scores.get(scoreKey(s));
 		async function fill() {
 			const mine = ++filling;
@@ -87,7 +100,7 @@
 				if (scoreOf(s) !== undefined) continue;
 				await wait();
 				if (mine !== filling || !host.alive()) return;
-				const style = api().styleOf(settings()), apt = style ? Object.fromEntries(STYLES.map(([k]) => [k, k === style ? 'A' : 'D'])) : null;
+				const on = api().stylesOf(settings()), apt = on.length ? Object.fromEntries(STYLES.map(([k]) => [k, on.includes(k) ? 'A' : 'D'])) : null;
 				const r = calc.score(s.ids, { budget: BUDGET, own: ctx.own, skip: list('supOff'), apt });
 				scores.set(scoreKey(s), Math.round(r.score / 100) * 100);
 				if (mine === filling && host.alive()) host.paint();
@@ -112,7 +125,7 @@
 		const plain = (host.phone ? 'btn' : 'u-btn s') + ' r3-b', main = (host.phone ? 'btn pri' : 'u-btn p') + ' r3-b';
 
 		function controls() {
-			const style = api().styleOf(settings());
+			const on = api().stylesOf(settings());
 			// 持っていないカードが多いと表が下へ追い出されるので、4枚からは1つにまとめて一覧を開く
 			const gone = list('supEx').filter(card);
 			const chips = (gone.length > 3 ? [['除外', gone.length + '枚', 'exlist', '', '']] : gone.map((id) => ['除外', card(id).chara, 'unex', id]))
@@ -122,7 +135,7 @@
 			const ty = types(), tys = window.DeckAlphaFarm.typeRow(ty, 'data-r3'), kinds = window.DeckAlphaFarm.kindSelect(ty, host.phone ? 'sel' : 'u-input');
 			const same1 = btn('pick', '', plain, '', 'サポカを選ぶ') + btn('help', '', plain + ' r3-q', ' aria-label="説明"', '?');
 			return (host.phone ? tys : '') + '<div class="r3-ctl">' + (host.phone ? '' : tys) + kinds + (host.phone ? '' : same1 + '</div><div class="r3-ctl">') +
-				'<div class="r3-g">' + STYLES.map(([k, n]) => btn('style', k, 'r3-st', ' aria-pressed="' + (style === k) + '"', n)).join('') + '</div>' + (host.phone ? '' : top()) + '</div>' + (host.phone ? top() : '') +
+				'<div class="r3-g">' + STYLES.map(([k, n]) => btn('style', k, 'r3-st', ' aria-pressed="' + on.includes(k) + '"', n)).join('') + '</div>' + (host.phone ? '' : top()) + '</div>' + (host.phone ? top() : '') +
 				(chips.length ? '<div class="r3-chips">' + chips.map(([t, name, a, id]) => btn(a, id, plain, '', esc(t + '：' + name) + (a === 'exlist' ? ' ▸' : ' ✕'))).join('') + '</div>' : '');
 		}
 		const lead = () => (busy || waiting() ? '計算中…' : !data || !data.sets.length ? '' : TEXT.lead(data.sets.length));
@@ -135,11 +148,9 @@
 				(host.phone ? btn('pick', '', plain, '', 'サポカを選ぶ') + btn('help', '', plain + ' r3-q', ' aria-label="説明"', '?') : '') + '</div>';
 		}
 		function pager() {
-			const all = data ? data.sets.length : 0, start = page * PER_PAGE;
-			const to = (s) => { const e = Math.min(all, s + PER_PAGE); return e > s + 1 ? (s + 1) + '–' + e + '位' : e + '位'; }, next = start + PER_PAGE;
 			const text = host.phone ? '' : '<span class="r3-lead">' + lead() + '</span>';
-			if (all <= PER_PAGE) return text && '<div class="fc-pg">' + text + '</div>';
-			return '<div class="fc-pg">' + (start ? btn('page', -1, plain, '', '‹ ' + to(start - PER_PAGE)) : text ? '' : '<span></span>') + text + btn('page', 1, plain, next < all ? '' : ' disabled style="visibility:hidden"', (next < all ? to(next) : to(start)) + ' ›') + '</div>';
+			const to = ranks(data ? data.sets.length : 0, PER_PAGE, page, (i, extra, t) => btn('page', i, 'r3-st r3-rg', extra, t));
+			return text || to ? '<div class="fc-pg">' + text + to + '</div>' : '';
 		}
 		function table() {
 			const front = shown(), n = front.length;
@@ -209,7 +220,7 @@
 		/** data-r3 を持つ部品が押されたとき */
 		function act(a, v) {
 			if (a === 'sel') { sel = +v; menu = null; }
-			else if (a === 'page') { page = Math.max(0, Math.min(last(), page + +v)); sel = 0; menu = null; }
+			else if (a === 'page') { page = Math.max(0, Math.min(last(), +v)); sel = 0; menu = null; }
 			else if (a === 'by') { if (by === v) return; by = v; toFront(); }
 			else if (a === 'card') menu = menu === v ? null : v;
 			else if (a === 'open') open = !open;
@@ -221,7 +232,7 @@
 			else if (a === 'use') { const s = current(); if (s) host.use(s.ids.slice()); return; }
 			else if (a === 'clear') { host.clear(); return; }
 			else {
-				if (a === 'style') set('supStyle', api().styleOf(settings()) === v ? '' : v);
+				if (a === 'style') set('supStyle', api().toggleStyle(settings().supStyle, v));
 				else if (a === 'ex') { if (!list('supEx').includes(v)) toggle('supEx', v); set('supOwnFix', list('supOwnFix').filter((x) => x !== v)); }
 				else if (a === 'fix') { if (held().includes(v)) unpinCard(v); else pinCard(v); }
 				else if (a === 'unex') toggle('supEx', v);
@@ -247,7 +258,7 @@
 			t.addEventListener('touchend', (e) => {
 				if (x0 === null) return;
 				const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
-				if (Math.abs(dx) >= 50 && Math.abs(dx) >= Math.abs(dy) * 1.5) act('page', dx < 0 ? 1 : -1);
+				if (Math.abs(dx) >= 50 && Math.abs(dx) >= Math.abs(dy) * 1.5) act('page', page + (dx < 0 ? 1 : -1));
 			}, { passive: true });
 		}
 
@@ -259,5 +270,5 @@
 			pinned(id) { newPin = id; } };
 	}
 
-	window.DeckAlphaTrain = { version: DECK_ALPHA_TRAIN_JS_VERSION, create, TEXT };
+	window.DeckAlphaTrain = { version: DECK_ALPHA_TRAIN_JS_VERSION, create, ranks, TEXT };
 })();

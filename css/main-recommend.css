@@ -16,8 +16,10 @@
 .r3.mr .mr-ty:disabled { border: 1px dashed var(--r3-line); }
 .r3.mr select.mr-kinds { width: auto; height: 32px; min-height: 32px; margin-left: 4px; padding: 0 2px; font: inherit; color: var(--r3-ink); border: 1px solid var(--r3-line); border-radius: 0; background-color: var(--r3-face); }
 .r3.mr .mr-top { display: flex; align-items: center; gap: 8px; min-height: 30px; }
-.r3.mr .mr-top .r3-b { min-height: 30px; padding: 0 10px; white-space: nowrap; }
-.r3.mr .mr-top .mr-next { margin-left: auto; }
+.r3.mr .mr-top .r3-lead { min-width: 0; }
+.r3.mr.sp .mr-top { flex-wrap: wrap; gap: 4px; }
+.r3.mr.sp .mr-top .r3-lead { flex: 0 0 100%; }
+.r3.mr .r3-ranks .r3-rg { min-height: 30px; }
 .r3.mr.busy .r3-t { opacity: .45; }
 .r3.mr .r3-st[aria-pressed="true"] { padding: 0 7px; }
 .r3.mr .r3-q { margin-left: 6px; justify-content: center; width: 32px; padding: 0; }

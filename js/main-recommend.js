@@ -399,15 +399,13 @@
 		}
 		const heldTypes = () => heldIds().map((id) => X.findCard(id)).filter(Boolean).map((c) => c.typeOrder);
 		const canAdd = (t, held) => (t === FRIEND ? !slotsOf(held, S.types, 1).over : !slotsOf(held, Object.assign({}, S.types, { [t]: (S.types[t] || 0) + 1 }), S.fr).over);
-		/** 表の上の段: 前の順位・短い文・次の順位（Deck と同じ） */
+		/** 表の上の段: 短い文・順位の組を選ぶ並び（Deck と同じ） */
 		function top() {
 			const text = (window.DeckAlphaTrain && window.DeckAlphaTrain.TEXT) || {};
-			const all = rows.length, start = page * PER_PAGE, next = start + PER_PAGE;
-			const to = (s) => { const e = Math.min(all, s + PER_PAGE); return e > s + 1 ? (s + 1) + '–' + e + '位' : e + '位'; };
+			const all = rows.length;
 			if (!all) return '';
-			return '<div class="r3-top mr-top">' + (start ? btn('page', -1, plain(), '', '‹ ' + to(start - PER_PAGE)) : '') +
-				'<span class="r3-lead">' + (busy ? '計算中…' : (text.lead ? text.lead(all) : '')) + '</span>' +
-				(next < all ? btn('page', 1, plain() + ' mr-next', '', to(next) + ' ›') : '') + '</div>';
+			const to = window.DeckAlphaTrain ? window.DeckAlphaTrain.ranks(all, PER_PAGE, page, (i, extra, t) => btn('page', i, 'r3-st r3-rg', extra, t)) : '';
+			return '<div class="r3-top mr-top"><span class="r3-lead">' + (busy ? '計算中…' : (text.lead ? text.lead(all) : '')) + '</span>' + to + '</div>';
 		}
 		function tile(id, col) {
 			const c = cardOf(id), on = menu && menu.id === id && menu.col === col;
@@ -470,7 +468,7 @@
 			const a = b.dataset.mr, v = b.dataset.v;
 			S = state();
 			if (a === 'sel') { sel = +v; menu = null; }
-			else if (a === 'page') { page = Math.max(0, Math.min(Math.ceil(rows.length / PER_PAGE) - 1, page + +v)); sel = 0; menu = null; }
+			else if (a === 'page') { page = Math.max(0, Math.min(Math.ceil(rows.length / PER_PAGE) - 1, +v)); sel = 0; menu = null; }
 			else if (a === 'card') { const col = +b.dataset.col; menu = menu && menu.id === v && menu.col === col ? null : { id: v, col: col }; if (col >= 0) sel = col; }
 			else if (a === 'open') open = !open;
 			else if (a === 'by') { if ((S.by || 'pt') === v) return; S.by = v; sel = 0; page = 0; menu = null; }
@@ -511,6 +509,20 @@
 		/** 描いたあと: カードの名前は1行。入りきらないときは横だけ詰める */
 		function fit(root) {
 			root.querySelectorAll('.mr .r3-c span').forEach((x) => { const b = x.firstChild; b.style.transform = ''; const w = x.clientWidth, need = b.offsetWidth; if (w && need > w) b.style.transform = 'scaleX(' + (w / need) + ')'; });
+			if (host.phone) level(root);
+		}
+		/** 下から出る欄は下で止まるので、表の高さが組で変わると順位のボタンが上下する。どの組でも、いちばん高い組の高さにそろえる */
+		function level(root) {
+			const t = root.querySelector('.mr .r3-t');
+			if (!t || rows.length <= PER_PAGE) return;
+			const keep = [page, sel, menu], probe = document.createElement('div');
+			probe.style.visibility = 'hidden';
+			t.parentNode.insertBefore(probe, t.nextSibling);
+			let tall = 0;
+			for (let i = 0; i * PER_PAGE < rows.length; i++) { page = i; sel = 0; menu = null; probe.innerHTML = table(); tall = Math.max(tall, probe.firstChild.offsetHeight); }
+			[page, sel, menu] = keep;
+			probe.remove();
+			t.style.marginBottom = Math.max(0, tall - t.offsetHeight) + 'px';
 		}
 		return { body: body, foot: foot, act: act, fit: fit, ensure: ensure, cancel: () => { run++; key = ''; }, get busy() { return busy; } };
 	}

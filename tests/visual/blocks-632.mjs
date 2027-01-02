@@ -64,10 +64,10 @@ export async function register632(env) {
 		const all = async () => {
 			const out = { cols: [], n: [], eff: [], score: [], rank: [] };
 			for (let i = 0; i < 5; i++) {
-				if (i) await press('[data-r3="page"][data-v="1"]');
+				if (i) await press('[data-r3="page"][data-v="' + i + '"]');
 				const p = await page1(); for (const k of Object.keys(out)) out[k].push(...p[k]);
 			}
-			for (let i = 0; i < 4; i++) await press('[data-r3="page"][data-v="-1"]');
+			await press('[data-r3="page"][data-v="0"]');
 			return out;
 		};
 		const first = await page1();
@@ -114,10 +114,11 @@ export async function register632(env) {
 						sets: q('tr.diff td').map((td) => common.concat([...td.querySelectorAll('[data-mr="card"]')].map((b) => b.dataset.v)).sort().join()) };
 				});
 				for (const k of Object.keys(out)) out[k].push(...p[k]);
-				if (!await page.locator('.mr-sheet .mr-next').count()) break;
-				await page.click('.mr-sheet .mr-next');
+				const next = page.locator('.mr-sheet [data-mr="page"][aria-pressed="true"] + [data-mr="page"]');
+				if (!await next.count()) break;
+				await next.click();
 			}
-			while (await page.locator('.mr-sheet [data-mr="page"][data-v="-1"]').count()) await page.click('.mr-sheet [data-mr="page"][data-v="-1"]');
+			await page.click('.mr-sheet [data-mr="page"][data-v="0"]');
 			return out;
 		};
 		const look = await page.evaluate(() => [...document.querySelectorAll('.mr-sheet .r3-by')].map((b) => { const c = getComputedStyle(b); return { on: b.getAttribute('aria-pressed'), fg: c.color, bg: c.backgroundColor, cut: b.scrollWidth > b.clientWidth }; }));

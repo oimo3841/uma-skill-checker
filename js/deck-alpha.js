@@ -1068,7 +1068,7 @@
 			else if (a === 'remove') { F.exclude(supGet, supSet, id); again(); }
 			else if (a === 'fix') { (DS().heldOf(S.settings).includes(id) ? F.unfix : F.fix)(supGet, supSet, id); again(); }
 			else if (a === 'unfix') { F.unfix(supGet, supSet, id); again(); }
-			else if (a === 'style') { supSet('supFacStyle', supGet('supFacStyle') === id ? '' : id); again('#fcbox [data-fc="style"][data-v="' + id + '"]'); }
+			else if (a === 'style') { supSet('supFacStyle', DS().toggleStyle(supGet('supFacStyle'), id)); again('#fcbox [data-fc="style"][data-v="' + id + '"]'); }
 			else if (a === 'unex') { supToggle('supEx', id); again(); }
 			else if (a === 'unpin') { supToggle('supPin', id); again(); }
 			else if (a === 'unoff') { supToggle('supOff', id); again(); }
