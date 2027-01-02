@@ -11,7 +11,7 @@
  */
 
 // このファイルの版。ツール上部の「読み込み状況」に出す。HTML側の ?v= と必ず一致させる。
-const UMA_SKILL_DECK_JS_VERSION = '2027-01-02m';
+const UMA_SKILL_DECK_JS_VERSION = '2027-01-02n';
 
 // 読み込むべき共通CSS（tokens.css・common.css・shell.css）の版。3ファイルで1つの版。
 // 古い版がキャッシュに残ったまま新しいHTMLが読まれると、

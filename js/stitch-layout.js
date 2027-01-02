@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const STITCH_LAYOUT_JS_VERSION = '2027-01-02m';
+	const STITCH_LAYOUT_JS_VERSION = '2027-01-02n';
 
 	/** 2列に並べた1人の画の幅の上限（px）。人数が少なくても札の大きさを3人のときと同じにする */
 	const TWO_UP_MAX_W = 800;

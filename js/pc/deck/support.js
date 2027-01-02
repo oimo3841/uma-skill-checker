@@ -200,12 +200,12 @@
 		/** 順位表のサポカの中身。数える行は、その組でこのカードが埋める分（組の内訳と同じ）。ほかは理由ごと */
 		/* 順位の表の見出し（押すと下の cardWin）と、選ぶ・戻すの行のサポカに当てたときの小窓 */
 		function cardTip(el) {
-			const id = el.dataset.cardtip || el.dataset.v, c = api().list().find((x) => x.id === id), pool = data && data.pool;
+			const id = el.dataset.cardtip || el.dataset.v, c = api().list().find((x) => x.id === id), pool = mode() !== 'own' && data && data.pool, now = cur();
 			if (!c) return null;
 			const front = pool ? F().shown(pool, byNow(), fv) : [], set = [front[fv.sel]].concat(front).find((s) => s && s.ids.includes(id));
 			const mine = !el.dataset.cardtip && set && set.r.fixed.concat(set.r.cards).find((x) => x.id === id);
 			const all = new Set(c.hint.concat(c.events.flatMap((e) => e.alts.flat())));
-			return window.UmaDeckBuilds.cardTip(c, mine ? mine.add : ((data && data.miss) || []).filter((x) => all.has(x)), mine ? '＋' : '');
+			return window.UmaDeckBuilds.cardTip(c, mine ? mine.add : ((now && now.miss) || []).filter((x) => all.has(x)), mine ? '＋' : '');
 		}
 		window.UmaHoverTip.card('.d-rank th.card button,[data-cardtip]', cardTip);
 		function cardWin(cid) {

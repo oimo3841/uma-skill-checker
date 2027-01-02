@@ -10,7 +10,7 @@
  * 欄の見た目と小さな画は js/skill-result.js のもの（.sr-*・makeThumbUrl）を使う（同じページで先に mount される）。文はすべて FS_TEXTS と、ページの動画の文（host.video.text） */
 (function () {
 	'use strict';
-	const FACTOR_SELECT_PANEL_JS_VERSION = '2027-01-02m';
+	const FACTOR_SELECT_PANEL_JS_VERSION = '2027-01-02n';
 
 	const FS_TEXTS = {
 		'fs.title': '因子選択',
