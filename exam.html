@@ -3916,7 +3916,8 @@
 			if (window.lucide) lucide.createIcons();
 			// 範囲・区間を変えたら、結果画像の「画像を更新」は OCR からやり直す扱いになる（stitchRefreshState）
 			updateStitchRefreshUi();
-			if (activePersonIndexes().length > 0 && !(opts && opts.quiet)) {
+			// 新しい PC の画面は、読み直さずに照合し直す（js/pc/exam/main.js）
+			if (activePersonIndexes().length > 0 && !(opts && opts.quiet) && !(document.documentElement.getAttribute('data-ui') === 'pc' && activePersonIndexes().every(p => personLines[p]))) {
 				showToast('対象スキルを変えました。もう一度OCRをすると反映されます。', 'warn');
 			}
 		}
@@ -4483,6 +4484,7 @@
 				toast: (text, kind) => showToast(text, kind),
 				onChange: () => renderPersonSetTabs(),
 				storageKey: 'uma-exam-skillres-form',
+				undo: (entry) => pushPageUndo(entry),
 				// 動画の入口（親A と同じ文・アイコン・取り込みを出すかの判断）
 				video: { text: videoText, svg: VIDEO_SVG, svgWindow: VIDEO_SVG_WINDOW, svgSpin: VIDEO_SVG_SPIN, svgTri: videoSvgTri, captureOffered: () => captureOffered() },
 				log: (line) => devGeometry.push(line)
@@ -5062,6 +5064,122 @@
 			return true;
 		}
 
+		/** いま、読み直さずに照合だけをやり直せるか（読んだ行の控えがあり、途中の処理が無い） */
+		function canRejudge() {
+			return !!(lastOcrRun && !busyBtnId && !stitchInProgress && !videoBusy && activePersonIndexes().length && activePersonIndexes().every(p => personLines[p]));
+		}
+		/** 今出ている結果が、今の対象スキルで照合したものと違うか */
+		let judgedMixed = false;   // 元に戻した人だけ、前の対象で照合したまま
+		function targetChanged() {
+			if (!lastOcrRun) return false;
+			if (judgedMixed) return true;
+			const key = (run) => JSON.stringify([run.scope, [...run.factors].sort(), [...run.genes].sort(), run.races, run.others, run.scope === 'efficiency' ? run.eff : null]);
+			return key(lastOcrRun) !== key(captureRun());
+		}
+		/** 対象スキルを変えたあと、読んだ行の控えを今の対象で照合し直す（OCR はしない）。processImages の、読み終わったあとの照合と同じ順 */
+		async function rejudgeResults() {
+			if (!canRejudge()) return false;
+			const last = lastOcrRun, run = captureRun();
+			['files', 'videos', 'imgTokens', 'melop', 'deck'].forEach(k => { if (k in last) run[k] = last[k]; else delete run[k]; });
+			try { await loadMelopSheet(); await loadSkillDisplayOrder(); } catch (e) { /* 読めなければ、拾い直しなしで判定する（OCR のときと同じ） */ }
+			if (run.scope === 'efficiency') { await loadEffData(); run.eff = effSnapshot(); }
+			if (lastOcrRun !== last || !canRejudge()) return false;
+			const results = personResults.slice(), melop = personMelop.slice(), races = PERSON_LABELS.map(() => null);
+			activePersonIndexes().forEach(p => {
+				const lines = personLines[p], extra = melop[p] && melop[p].top ? lines.concat(melop[p].top.extraLines) : lines;
+				const res = results[p] = judgeFactorLines(lines, run);
+				if (melop[p]) melop[p] = Object.assign({}, melop[p], { rest: matchRaceRest(extra, [res, melop[p].res], melopSheet, RACE_AND_OTHER_FACTORS.filter(n => !melopSheet.rowByDictName[n])) });
+				const all = melop[p] ? melop[p].res : (run.races || run.others ? matchMelopLines(lines, melopSheet) : null);
+				if (melopSheet && skillOrderPosById) addOrderPicksInScope(res, lines, melopSheet, run, all);
+				if (melopSheet && (run.races || run.others)) races[p] = new Map(Array.from(readRaceFactors(extra, res, all, melopSheet)).filter(([name]) => !isOffFactor(name, run.races, run.others)));
+			});
+			personResults = results; personMelop = melop; personRaces = races;
+			lastOcrRun = run;
+			judgedMixed = false;
+			resultSkillSet = new Set(run.skillList);
+			renderResults();
+			setOcrBasis(ocrBasis ? ocrBasis.files : run.files, skillListKey(run.skillList) + (run.races ? RACE_BASIS_KEY : '') + (run.others ? OTHER_BASIS_KEY : ''));
+			writeOcrHandoff();
+			updateDeckAlphaSendButton();
+			updateStitchRefreshUi();
+			saveLastResult();
+			return true;
+		}
+		/** 照合し直したあと、結合画像も作り直す（合成だけ。画像が読んだときのままのとき） */
+		async function restitchResults() {
+			if (stitchInProgress || busyBtnId || !document.querySelector('#stitch-result-content [data-stitch-block]')) return false;
+			if (!sameFileLists(persons.map(p => p.files), lastOcrRun.files)) return false;
+			stitchInProgress = true;
+			try {
+				const run = Object.assign({}, lastOcrRun, { show: Object.assign({}, stitchShow), cols: stitchCols, persons: stitchPersonsEffective(), attrIcons: attrIconsEnabled, effShoes: effShoesEnabled });
+				await runImageStitching(run, { quiet: true, progress: false });
+				await Promise.all(Array.from(document.querySelectorAll('#stitch-result-content img')).map(img => img.decode().catch(() => {})));
+				return true;
+			} finally {
+				stitchInProgress = false;
+				updateProcessBtn();
+				updateStitchRefreshUi();
+				sweepStitchPngUrls();
+			}
+		}
+
+		/** 親セット1つを、取り込む前に戻す（画像・結合画像・読み取った結果）。返り値は元に戻す関数。無ければ null */
+		function resetPersonSet(s) {
+			if (busyBtnId || stitchInProgress || videoBusy) return null;
+			const ks = [0, 1, 2].map(r => s * 3 + r), id = PERSON_SETS[s].id, out = document.getElementById('stitch-result-content');
+			const has = ks.some(k => persons[k].files.length || personResults[k]);
+			if (!has) return null;
+			const take = () => [personResults, personLines, personGeometry, personMelop, personGreen, personRaces].map(a => ks.map(k => a[k]));
+			const put = (v) => {
+				const next = [personResults, personLines, personGeometry, personMelop, personGreen, personRaces].map((a, i) => { const b = a.slice(); ks.forEach((k, r) => { b[k] = v ? v[i][r] : null; }); return b; });
+				[personResults, personLines, personGeometry, personMelop, personGreen, personRaces] = next;
+			};
+			const files = (list, v) => list.map((f, k) => (ks.includes(k) ? (v ? v[k - s * 3] : []) : f));
+			const kept = {
+				set: keepClearedSet(s), res: take(), run: lastOcrRun, stitch: lastStitchRun, skillSet: resultSkillSet, basis: ocrBasis, notices: ks.map(k => personNotices[k]),
+				block: out.querySelector('[data-stitch-block="' + id + '"]'), key: ocrSkillsKey() + JSON.stringify(effSnapshot())
+			};
+			const filesOf = (run) => (run ? ks.map(k => run.files[k]) : null);
+			const was = { run: filesOf(lastOcrRun), stitch: filesOf(lastStitchRun), basis: ocrBasis ? ks.map(k => ocrBasis.files[k]) : null };
+			const after = () => {
+				const any = personResults.some(Boolean), pic = !!out.querySelector('[data-stitch-block]');
+				if (!any) { lastOcrRun = null; resultSkillSet = null; ocrBasis = null; lastResultTx('readwrite', st => st.delete(PAGE_KEY)).catch(() => {}); }
+				if (!pic) lastStitchRun = null;
+				['error-wrap', 'quality-warn-wrap'].forEach(w => document.getElementById(w).classList.add('hidden'));
+				if (any) { renderResults(); writeOcrHandoff(); saveLastResult(); }
+				setSectionReady('result', any);
+				setSectionReady('stitch', pic);
+				updateDeckAlphaSendButton();
+				updateProcessBtn();
+			};
+			clearPersonSet(s);
+			if (kept.set && pageUndo.length && videoSetFiles(s).every(l => !l.length)) { pageUndo.pop(); renderPageUndo(); }   // 画像だけを戻す分は積まない
+			put(null);
+			if (lastOcrRun) lastOcrRun = Object.assign({}, lastOcrRun, { files: files(lastOcrRun.files) });
+			if (lastStitchRun) lastStitchRun = Object.assign({}, lastStitchRun, { files: files(lastStitchRun.files) });
+			if (ocrBasis) ocrBasis = { files: files(ocrBasis.files), skills: ocrBasis.skills };
+			if (kept.block) kept.block.remove();
+			if (kept.set) kept.set.block = kept.block;   // 元に戻すまで、画像の URL を手放さない
+			after();
+			return function () {
+				if (!restoreClearedSet(kept.set)) return false;
+				put(kept.res);
+				ks.forEach((k, r) => { personNotices[k] = kept.notices[r]; });
+				if (was.run) lastOcrRun = Object.assign({}, lastOcrRun || kept.run, { files: files((lastOcrRun || kept.run).files, was.run) });
+				if (was.basis) ocrBasis = { files: files((ocrBasis || kept.basis).files, was.basis), skills: (ocrBasis || kept.basis).skills };
+				resultSkillSet = resultSkillSet || kept.skillSet;
+				if (kept.block) {
+					if (s === 0) out.prepend(kept.block); else out.append(kept.block);
+					lastStitchRun = Object.assign({}, lastStitchRun || kept.stitch, { files: files((lastStitchRun || kept.stitch).files, was.stitch) });
+				}
+				after();
+				// リセットのあとに対象スキルを変えていたら、今の対象で照合し直す
+				if (ocrSkillsKey() + JSON.stringify(effSnapshot()) === kept.key) return 'same';
+				judgedMixed = true;
+				return 'changed';
+			};
+		}
+
 		let busyBtnId = null;   // いま進み具合を出しているボタンの id（無ければ null）
 		const personNotices = PERSON_LABELS.map(() => null);   // 人ごとの画質の知らせの控え（読み取りの順番待ちで、残した人の分も出すため）
 
@@ -5390,13 +5508,12 @@
 			used.forEach(i => { foundCounts[i] = 0; });
 			const copyRows = [];
 
-			// 並び（表・コピー用データ）は skillList のまま＝スキル→シナリオ因子→遺伝子。
-			// 検出数はスキルの行だけ数える（因子も遺伝子もスキルではないため）。
+			// 表の並びは skillList のまま＝スキル→シナリオ因子→遺伝子。
+			// 検出数もコピー用データも、対象スキルの行だけ（因子も遺伝子もスキルではないため）。
 			resultSkillList().forEach(skill => {
 				const rowVals = used.map(p => starsFor(p, skill));
-				if (!isScenarioFactor(skill) && !isAptitudeGene(skill)) {
-					rowVals.forEach((v, idx) => { if (v !== undefined) foundCounts[used[idx]]++; });
-				}
+				if (isScenarioFactor(skill) || isAptitudeGene(skill)) return;
+				rowVals.forEach((v, idx) => { if (v !== undefined) foundCounts[used[idx]]++; });
 				// ★を計測できなかった場合（null）は、誤った数字を貼らないよう空欄にする。
 				// 表側には「?」を出して、手で補う必要があることが分かるようにしている。
 				copyRows.push(rowVals.map(v => (v === null || v === undefined) ? '' : String(v)).join('\t'));

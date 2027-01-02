@@ -511,7 +511,7 @@ export async function register114(env) {
 	const starWant = (page) => page.evaluate(() => {
 		const unk = skillList.find((n) => personResults[1].detectedSkills.has(n) && personResults[1].skillStars[n] === null);
 		const used = activePersonIndexes();
-		return skillList.map((n, r) => used.map((p) => { const v = [0, 1, 2, 3][(r + p) % 4]; return (!v || (p === 1 && n === unk)) ? '' : String(v); }).join('\t')).join('\n');
+		return skillList.map((n, r) => factorNormSet.has(normalizeText(n)) ? null : used.map((p) => { const v = [0, 1, 2, 3][(r + p) % 4]; return (!v || (p === 1 && n === unk)) ? '' : String(v); }).join('\t')).filter((l) => l !== null).join('\n');   // コピーは対象スキルの行だけ（T640）
 	});
 	for (const theme of ['light', 'dark']) {
 		await block('T100ヒートマップ special ―― 1280×900（' + theme + '）: 引き出しの幅・上の欄1行・検索とボタン1行・行の高さ・親Aと親Bの色・★の記号のまま', async () => {

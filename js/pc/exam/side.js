@@ -92,6 +92,8 @@
 				return { text: b.textContent && b.textContent !== 'まとめる' ? b.textContent : '1枚にまとめる', off: b.disabled };
 			},
 			build: () => click(act('build')),
+			/** 画像と結合画像を消す（今の欄の「画像をリセット」） */
+			clear: () => click(act('clear')),
 			/** できた画像への操作。無ければ null */
 			outputs: function () {
 				if (what === 'list') return null;

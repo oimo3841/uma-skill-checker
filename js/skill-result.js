@@ -1317,7 +1317,15 @@
 		if (!el || !st.root.contains(el) || el.disabled) return;
 		if (el.hasAttribute('data-sr-remove')) { st.files.splice(Number(el.getAttribute('data-sr-remove')), 1); st.video = null; changed(); return; }
 		const act = el.getAttribute('data-sr-act');
-		if (act === 'clear') { st.files = []; st.video = null; setPng(null); st.built = null; clearStage(); changed(); return; }
+		if (act === 'clear') {
+			const keep = { files: st.files, video: st.video, built: st.built };
+			st.files = []; st.video = null; setPng(null); st.built = null; clearStage(); changed();
+			if (st.host.undo && keep.files.length) st.host.undo({
+				apply: () => { Object.assign(st, keep); changed(); if (st.built) recompose(); return true; },
+				probe: () => String(st.files === keep.files), baseline: 'false', doneLabel: '本育成結果の画像をリセットしました', undoneLabel: '本育成結果の画像を元に戻しました'
+			});
+			return;
+		}
 		if (act === 'build') { build(); return; }
 		if (act === 'howto') {
 			st.howto = !st.howto;

@@ -196,9 +196,11 @@
 				body.append(h('div', { class: 'spi-none' }, cur && cur.error ? imp.stitches().filter((x) => x.error).map((x) => h('p', { class: 'spi-warn' }, x.error)) : kit.button('結合画像を作る', 'u-btn p', async () => { await g('runImageStitching')(); imp.changed(); }, { disabled: !imp.anyImages() })));
 				return;
 			}
+			const conf = () => body.querySelector('.spi-conf').scrollIntoView({ block: 'start', behavior: 'smooth' });
+			body.append(h('div', { class: 'spi-two spi-top' }, kit.button('結合画像の設定', 'u-btn', conf), cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null));
 			body.append(h('button', { type: 'button', class: 'spi-pic', 'aria-label': '結合画像を拡大する', onclick: () => zoom(cur.src) }, h('img', { alt: '結合画像', src: cur.src })));
 			cur.warnings.forEach((w) => body.append(h('div', { class: 'spi-warn' }, w)));
-			body.append(h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click))),
+			body.append(h('div', { class: 'spi-two' }, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click))),
 				saveName.node,
 				h('div', { class: 'spi-conf sx-conf' }, h('b', {}, '結合画像の設定'), stitchSettings(), refreshButton()));
 		}
@@ -254,7 +256,6 @@
 				kit.seg([['all', 'すべて'], ['found', found[0]], ['none', found[1]]], st.filter === 'miss' ? 'none' : st.filter, (v) => { st.filter = v; update(); }, 'wide'),
 				h('div', { class: 'sx-cnt' }, setToggle, hits),
 				kit.seg([['list', 'リスト順'], ['total', '★の多い順']], st.sort, (v) => { st.sort = v; update(); }, 'wide'),
-				out,
 				h('div', { class: 'spi-two' },
 					kit.button(all.length <= 1 ? '★の数をコピー' : '★の数をコピー（' + all.length + '列）', 'u-btn', () => model.copyStars()),
 					o.melopA ? kit.button('めろっぷ用（' + imp.setLabel(0) + '）', 'u-btn mA', () => model.copyMelop(0)) : null,
@@ -262,6 +263,7 @@
 					o.score ? kit.button('スコア計算機用', 'u-btn', () => model.copyScore()) : null,
 					kit.button('貼り付けデータ', 'u-btn', paste)),
 				(o.melopNote || o.scoreNote) ? h('div', { class: 'spi-warn' }, [o.melopNote, o.scoreNote].filter(Boolean).join('　')) : null,
+				out,
 				modeChecks()].filter(Boolean));
 			draw();
 		}
