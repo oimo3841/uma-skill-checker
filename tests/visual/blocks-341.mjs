@@ -92,7 +92,7 @@ export async function register341({ block, assert, browser, base, openPage, REPO
 		return !/計算中/.test(r.textContent.replace(/約[\d,]+/g, '')) && (!!r.querySelector('.r3-t') || !!r.querySelector('.r3-none')); }, box, { timeout: 60000 });
 	/** 押したあと 350ms 待ってから計算が始まるので、少し置いてから待つ */
 	const act = async (page, box, fn) => { await fn(); await page.waitForTimeout(450); await settled(page, box); };
-	const openFac = async (page) => { await page.click('#supBtn'); await page.click('#sheet [data-rec]'); await settled(page, '#fcbox'); };
+	const openFac = async (page) => { await page.click('#supBtn'); await page.click('#sheet [data-rec]'); await page.click('#sheet [data-mode="fac"]'); await settled(page, '#fcbox'); };
 	const peek = (page, box) => page.evaluate((box) => {
 		const D = DeckAlphaSupport, r = document.querySelector(box + ' .r3'), q = (s) => [...r.querySelectorAll(s)];
 		const col = (i) => q('.r3-t tr.c').map((tr) => (tr.classList.contains('both') ? tr : tr.cells[i + 1])).filter(Boolean).map((td) => td.querySelector('.r3-c[data-v]:not(.fc-slot)')).filter(Boolean).map((b) => b.dataset.v);

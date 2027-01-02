@@ -36,7 +36,7 @@ export async function register357({ block, assert, browser, base, REPO_ROOT }) {
 		const save = () => page.waitForTimeout(400);
 		return { ctx, page, errors, go, rows, st, star, pick, save };
 	};
-	const openFac = async (page) => { await page.click('#supBtn'); await page.click('#sheet [data-rec]'); await page.waitForSelector('#fcbox .r3-t', { timeout: 60000 }); };
+	const openFac = async (page) => { await page.click('#supBtn'); await page.click('#sheet [data-rec]'); await page.click('#sheet [data-mode="fac"]'); await page.waitForSelector('#fcbox .r3-t', { timeout: 60000 }); };
 	const reflect = async (page) => { await openFac(page); await page.click('#fcbox [data-fc="use"]'); await page.waitForTimeout(150); };
 
 	await block('T357(1) Deck の★1以上・★2以上: 両方OFFで全部の行・ONで持つ行だけ・前のデータの読み替え', async () => {

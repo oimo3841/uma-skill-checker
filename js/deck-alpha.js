@@ -1236,7 +1236,12 @@
 	function buildsSheet() {
 		const top = $('#sheet').scrollTop;
 		openSheet('<h2 id="sheetTitle">サポカ編成</h2><div class="mkbody">' + B().html(buildsHost(), S.own) + '</div>' + (isExam() ? '<button class="btn mkrec-all" type="button" data-rec>オススメサポ<small>本育成・因子周回</small></button>' : '') + '<div class="acts"><button class="btn" type="button" data-close>閉じる</button></div>', '[data-close]');
-		const rec = $('#sheetIn [data-rec]'); if (rec) rec.onclick = () => { supKeep = false; supLast = null; ownTop = 0; nav(() => supSheet()); };
+		const rec = $('#sheetIn [data-rec]'); /* 初めに出すのは、PC版（js/pc/deck/main.js の rec）と同じで、本育成の6枚がそろっていなければ本育成、そろっていれば因子周回 */
+		if (rec) rec.onclick = () => {
+			const o = S.doc.builds.exam, mode = o && o.cards.filter(Boolean).length === 6 ? 'fac' : 'own';
+			if (S.settings.supMode !== mode) { S.settings.supMode = mode; saveSettings(); }
+			supKeep = false; supLast = null; ownTop = 0; nav(() => supSheet());
+		};
 		$('#sheet').scrollTop = top;
 		$('#sheetIn .mkbody').onclick = (e) => { const b = e.target.closest('[data-mk]'); if (b) B().click(buildsHost(), b); };
 		bindClose();

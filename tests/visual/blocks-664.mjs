@@ -63,6 +63,27 @@ export async function register664(env) {
 		await ctx.close();
 	});
 
+	await block('T664(3) Deck（390px）: 「オススメサポ」は、本育成の6枚がそろっていなければ本育成から開く', async () => {
+		const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+		const page = await ctx.newPage(); const errors = [];
+		page.on('pageerror', (e) => errors.push(e.message));
+		await page.goto(base + '/deck-alpha.html?mode=exam'); await page.waitForFunction(() => window.__deckAlpha);
+		const on = () => page.locator('#sheet [data-mode][aria-pressed="true"]').getAttribute('data-mode');
+		const open = async () => { await page.click('#supBtn'); await page.click('#sheet [data-rec]'); await page.waitForSelector('#sheet [data-mode][aria-pressed="true"]'); };
+		await open();
+		assert(await on() === 'own', 'T664(3) 本育成が空なら本育成から開く', await on());
+		await page.click('#sheet [data-mode="fac"]'); await page.waitForSelector('#fcbox');
+		assert(await on() === 'fac', 'T664(3) 開いたまま因子周回へ切り替えられる');
+		await page.reload(); await page.waitForFunction(() => window.__deckAlpha); await open();
+		assert(await on() === 'own', 'T664(3) 次に開くと、また決まりのとおり本育成（PC と同じ）', await on());
+		await page.waitForSelector('#r3box [data-r3="use"]', { timeout: 90000 });
+		await page.click('#r3box [data-r3="use"]'); await page.waitForTimeout(800);
+		await open();
+		assert(await on() === 'fac', 'T664(3) 本育成の6枚がそろったら因子周回から開く', await on());
+		assert(errors.length === 0, 'T664(3) コンソールのエラー0', errors);
+		await ctx.close();
+	});
+
 	await block('T664(2) UmaStar の本育成（390px・360px）: 順位の組を直接選ぶ', async () => {
 		for (const w of [390, 360]) {
 			const sp = await openPage(browser, base, 'special.html', { width: w, height: 900 }, EMPTY);
