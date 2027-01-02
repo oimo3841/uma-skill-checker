@@ -172,7 +172,7 @@ ${scen ? marked('scenario', 'var(--card-scenario-ratio)', `<button type="button"
 				ck = r.child ? '<span class="ck n">└</span>' : `<button type="button" class="ck" role="checkbox" aria-checked="${!r.off}" data-a="off" data-v="${r.id}" aria-label="${esc(nm)}を取得する">${r.off ? '' : I('check')}</button>`;
 				w = [0, 1, 2, 3, 4, 5, 6, 'scenario'].filter((k) => r.m[k] !== undefined).map((k) => V.badge(T, k, r.m[k] !== 1)).join('');
 			} else {
-				ck = r.extra ? `<button type="button" class="ck ex" data-a="plan" data-v="${r.raw}" aria-label="${esc(r.n)}を計画に足す" title="計画に無いスキル。押すと計画に足す">${I('plus')}</button>` : `<button type="button" class="ck" role="checkbox" aria-checked="true" data-a="plan" data-v="${r.raw}" aria-label="${esc(r.n)}を因子周回の計画に入れる">${I('check')}</button>`;
+				ck = r.extra ? '<span class="ck n"></span>' : `<button type="button" class="ck" role="checkbox" aria-checked="true" data-a="plan" data-v="${r.raw}" aria-label="${esc(r.n)}を因子周回の計画に入れる">${I('check')}</button>`;
 				w = a || b ? starChip(a, 'A', r.raw) + starChip(b, 'B', r.raw) : T.P.length ? `<span class="lab" style="font-size:var(--row-count-size)">${V.listed(T).filter((p) => p.sum[r.raw]).length}人</span>` : '';
 			}
 			const loc = V.course.locOf(r), miss = loc.length > 0 && c && c.segments && loc.every((l) => !V.course.has(c, l[0]));

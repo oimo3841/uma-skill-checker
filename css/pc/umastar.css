@@ -167,8 +167,6 @@
 :where(.us) .lv0{font-size:var(--row-lv0-size);font-weight:var(--row-lv0-weight);color:var(--lv0-ink);flex:none;background:var(--color-short);padding:0 4px;line-height:1.3}
 :where(.us) .u-row .ck[aria-checked=true]{background:transparent;border-color:transparent;color:var(--color-ink)}
 :where(.us) .u-row:hover .ck[aria-checked=true],:where(.us) .u-row .ck:focus-visible{border-color:var(--color-ink)}
-:where(.us) .u-row .ck.ex{border-color:transparent;color:var(--pt-factor);background:transparent}
-:where(.us) .u-row:hover .ck.ex{border-color:var(--pt-factor)}
 :where(.us) .u-row .w{white-space:nowrap;flex-wrap:nowrap}
 
 /* ===== 親の★の札 ===== */
