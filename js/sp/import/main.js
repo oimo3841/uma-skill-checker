@@ -227,13 +227,14 @@
 				body.append(h('div', { class: 'spi-none' }, cur && cur.error ? h('div', {}, errorLines()) : kit.button('結合画像を作る', 'u-btn p', () => { run(true); }, { disabled: !model.anyImages() })));
 				return;
 			}
-			body.append(h('button', { type: 'button', class: 'spi-pic', 'aria-label': '結合画像を拡大する', onclick: () => zoom(cur.src) }, h('img', { alt: '結合画像', src: cur.src })));
-			cur.warnings.forEach((w) => body.append(h('div', { class: 'spi-warn' }, w)));
-			body.append(...errorLines());   // もう片方のセットの失敗の文も残す
 			// 手で色を付ける（色を保存・前回の色も、今の画面の色を付ける画面の中にある）
 			const paint = document.querySelector('[data-stitch-block="' + cur.id + '"] .stitch-color-btn');
 			const acts = h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), paint ? kit.button('色を付ける', 'u-btn', () => o.bridge.openStitchColor(st.set)) : null, cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click)));
-			body.append(acts, saveName.node, h('div', { class: 'spi-conf' }, h('b', {}, '結合画像の設定'), settings(), kit.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: model.stitchState() !== 'ready' })));
+			body.append(acts);
+			body.append(h('button', { type: 'button', class: 'spi-pic', 'aria-label': '結合画像を拡大する', onclick: () => zoom(cur.src) }, h('img', { alt: '結合画像', src: cur.src })));
+			cur.warnings.forEach((w) => body.append(h('div', { class: 'spi-warn' }, w)));
+			body.append(...errorLines());   // もう片方のセットの失敗の文も残す
+			body.append(saveName.node, h('div', { class: 'spi-conf' }, h('b', {}, '結合画像の設定'), settings(), kit.button('画像を更新', 'u-btn', () => model.refreshStitch(), { disabled: model.stitchState() !== 'ready' })));
 		}
 		function descOf(name) {
 			const d = window.UmaSkillDeckCore.screen.desc, id = g('deckSkillIdByName')()[name];

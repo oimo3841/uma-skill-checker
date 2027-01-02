@@ -196,10 +196,10 @@
 				body.append(h('div', { class: 'spi-none' }, cur && cur.error ? imp.stitches().filter((x) => x.error).map((x) => h('p', { class: 'spi-warn' }, x.error)) : kit.button('結合画像を作る', 'u-btn p', async () => { await g('runImageStitching')(); imp.changed(); }, { disabled: !imp.anyImages() })));
 				return;
 			}
+			body.append(h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click))));
 			body.append(h('button', { type: 'button', class: 'spi-pic', 'aria-label': '結合画像を拡大する', onclick: () => zoom(cur.src) }, h('img', { alt: '結合画像', src: cur.src })));
 			cur.warnings.forEach((w) => body.append(h('div', { class: 'spi-warn' }, w)));
-			body.append(h('div', { class: 'spi-two' }, cur.download ? kit.button('PNGをダウンロード', 'u-btn p', cur.download) : null, kit.button('拡大する', 'u-btn', () => zoom(cur.src)), cur.comments.map((c) => kit.button(c.label, 'u-btn', c.click))),
-				saveName.node,
+			body.append(saveName.node,
 				h('div', { class: 'spi-conf sx-conf' }, h('b', {}, '結合画像の設定'), stitchSettings(), refreshButton()));
 		}
 		// 読み取り直しが要るときは、押せない見た目のまま、押すと理由を出す
