@@ -99,7 +99,7 @@ try {
 	await back();
 	await click(`.us-mh[data-a="card"][data-v="${bang[0]}"]`);
 	await rest(400);
-	check(await S('#us-pan [data-a="evc"]').count() > 0 && await S('#us-pan .u-subtitle').count() > 0, 'カードごとの欄も同じ中身');
+	check(await S('#us-pan [data-a="evc"]').count() > 0 && await S('#us-pan .sd-n').count() > 0, 'カードごとの欄も同じ中身');
 	await back();
 	if (await S('[data-a="evo"]').first().isEnabled()) {
 		await S('[data-a="evo"]').first().click();
@@ -132,7 +132,7 @@ try {
 	await click('[data-a="step"][data-v="2"]');
 	await click('.us-tl [data-a="osu"]');
 	await rest(2500);
-	check(await S('#us-pan .rk, #us-pan .rk-t').count() === 0 && await S('#us-pan .obar').isVisible(), 'オススメサポは前からある欄だけ（順位表が無い）');
+	check(await S('#us-pan .rk, #us-pan .rk-t').count() === 0 && await S('#us-pan .obar').first().isVisible(), 'オススメサポは前からある欄だけ（順位表が無い）');
 	await shot('390-out');
 	await back();
 	await click('[data-a="step"][data-v="1"]');
