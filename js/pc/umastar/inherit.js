@@ -68,7 +68,7 @@
 			const input = el.querySelector('input'), hits = el.querySelector('.uq-hits');
 			const draw = () => {
 				const t = kata(input.value.trim());
-				hits.innerHTML = all.filter((c) => !t || kata('［' + c.title + '］' + c.chara).includes(t)).map((c) => `<button type="button" class="u-listitem${c.id === cur ? ' cur' : ''}" data-cos="${esc(c.id)}"><span class="tx"><b>${esc(c.chara)}</b><small>［${esc(c.title)}］／${esc(uniqOf(c.id))}</small></span></button>`).join('') || '<p class="lab">見つかりません</p>';
+				hits.innerHTML = all.filter((c) => !t || kata('［' + c.title + '］' + c.chara).includes(t)).map((c) => `<button type="button" class="u-listitem${c.id === cur ? ' cur' : ''}" data-cos="${esc(c.id)}"><span class="tx"><b>${esc(c.chara)}</b><small${V.skMark(uniqOf(c.id))}>［${esc(c.title)}］／${esc(uniqOf(c.id))}</small></span></button>`).join('') || '<p class="lab">見つかりません</p>';
 			};
 			input.addEventListener('input', draw);
 			hits.addEventListener('click', (e) => { const b = e.target.closest('[data-cos]'); if (!b) return; closePick(); set(i, b.dataset.cos); focusSlot(i); });
@@ -96,7 +96,7 @@
 			const s = slots(S), focused = sh.root.activeElement, fi = focused && six.contains(focused) ? focused.dataset.slot || focused.dataset.x : null;
 			const html = s.map((uma, i) => {
 				const K = D(), c = uma && K.costume(uma), dup = c && s.findIndex((x) => uniqOf(x) === uniqOf(uma)) !== i;
-				return `<div class="uq-slot${i > 2 ? ' b' : ''}${c ? '' : ' empty'}"><button type="button" class="uq-who" data-slot="${i}" title="${c ? esc(K.fullName(uma) + '／' + uniqOf(uma) + (dup ? '（同じ固有。1つに数える）' : '')) : ''}"><i>${K.POS[i]}</i><span><b>${c ? esc(c.chara) : '衣装を選ぶ'}</b>${c ? `<small>${dup ? '＝ 重なり' : esc(uniqOf(uma))}</small>` : ''}</span></button>${c ? `<button type="button" class="uq-x" data-x="${i}" aria-label="${K.POS[i]}を外す">${I('close')}</button>` : ''}</div>`;
+				return `<div class="uq-slot${i > 2 ? ' b' : ''}${c ? '' : ' empty'}"><button type="button" class="uq-who" data-slot="${i}" title="${c ? esc(K.fullName(uma) + '／' + uniqOf(uma) + (dup ? '（同じ固有。1つに数える）' : '')) : ''}"><i>${K.POS[i]}</i><span><b>${c ? esc(c.chara) : '衣装を選ぶ'}</b>${c ? `<small${V.skMark(uniqOf(uma))}>${dup ? '＝ 重なり' : esc(uniqOf(uma))}</small>` : ''}</span></button>${c ? `<button type="button" class="uq-x" data-x="${i}" aria-label="${K.POS[i]}を外す">${I('close')}</button>` : ''}</div>`;
 			}).join('');
 			if (six.innerHTML === html) return;
 			six.innerHTML = html;

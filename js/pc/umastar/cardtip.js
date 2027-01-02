@@ -3,6 +3,14 @@
 	'use strict';
 	const V = window.UmaPc.umastar;
 
+	/* スキル名だけが分かる所（固有の名前など）に付ける印 */
+	let byName = null;
+	V.skMark = function (name) {
+		if (!byName) byName = new Map([...window.DeckAlpha.SK.values()].map((x) => [x.name, x.id]));
+		const id = byName.get(name);
+		return id ? ` data-sk="${V.esc(id)}"` : '';
+	};
+
 	/** c はカード（title・charaName）、ids は数えるスキル */
 	V.cardTipOf = function (T, c, ids, pre) {
 		const rows = ids.map((id) => { const t = T.M.tagOf(id); return `<div class="sd-r${T.rk(id) === ' k-gold' ? ' gold' : ''}">${V.eg(t.ef)}<span class="nm">${V.esc(t.n)}</span></div>`; });

@@ -48,11 +48,11 @@
 			if (!d.title) { detail.textContent = d.text; return; }
 			const cls = d.kind === 'added' ? 'dadd' : 'ddel';
 			detail.append(h('b', {}, d.title), '：');
-			d.names.forEach((n, i) => detail.append(i ? '・' : '', h('span', { class: cls }, n)));
+			d.names.forEach((n, i) => detail.append(i ? '・' : '', h('span', { class: cls, 'data-sk': model.skId(n) }, n)));
 		}
 
 		function popList(title, names) {
-			shell.openPop(title + '（' + names.length + '種）', (box) => box.append(h('div', { class: 'tagl' }, names.map((n) => h('span', {}, n)))));
+			shell.openPop(title + '（' + names.length + '種）', (box) => box.append(h('div', { class: 'tagl' }, names.map((n) => h('span', { 'data-sk': model.skId(n) }, n)))));
 		}
 
 		function registryBody(box) {
@@ -73,7 +73,7 @@
 				const kind = r.state === 'eff' ? null : model.markKind(r.name);
 				const mark = r.state === 'eff' ? h('img', { alt: '', src: model.tierIcon(r.tier) }) : h('i', { class: 'mk k-' + (kind || '') }, kind && MARKS[kind] ? MARKS[kind][0] : '');
 				const milli = r.milli === null || r.milli === undefined ? '' : model.effText(r.milli);
-				return h('div', { title: r.name + (milli ? '　' + milli : '') + (r.provisional ? '（仮の値）' : '') + (r.isNew ? '（新しく足したスキル）' : '') }, mark, h('span', { class: r.state }, r.name),
+				return h('div', { title: r.name + (milli ? '　' + milli : '') + (r.provisional ? '（仮の値）' : '') + (r.isNew ? '（新しく足したスキル）' : '') }, mark, h('span', { class: r.state, 'data-sk': model.skId(r.name) }, r.name),
 					r.isNew ? h('b', { class: 'mk-new' }, 'NEW') : null, milli && r.provisional ? h('b', { class: 'mk-prov' }, '仮') : null, milli ? h('em', {}, milli) : null);
 			})));
 		}
@@ -166,7 +166,7 @@
 					const col = h('div', { class: 'col' + (total ? '' : ' one') + (narrow ? ' many' : '') }, h('div', { class: 'h' }, h('span', {}, 'スキル名'), ks.map((k, i) => h('span', { class: (!source && k >= 3 ? 'pb' : 'pa') + edge(i) }, labels[k])), total ? h('span', {}, '★計') : null));
 					col.style.setProperty('--n', ks.length);
 					items.slice(c * per, (c + 1) * per).forEach((x) => col.append(x.head ? h('div', { class: 'grp' }, x.head) : h('div', { class: 'row' + (x.group === 'skill' ? '' : ' fac') },
-						h('span', { class: 'nm', title: x.name }, h('i', { class: 'mk k-' + (x.kind || '') }, x.kind && MARKS[x.kind] ? MARKS[x.kind][0] : ''), x.name),
+						h('span', { class: 'nm', title: x.name, 'data-sk': model.skId(x.name) }, h('i', { class: 'mk k-' + (x.kind || '') }, x.kind && MARKS[x.kind] ? MARKS[x.kind][0] : ''), x.name),
 						x.vals.map((v, i) => { const e = star(v); if (edge(i)) e.classList.add('bd'); return e; }), total ? h('b', {}, String(x.total)) : null)));
 					board.append(col);
 				}
