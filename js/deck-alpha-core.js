@@ -545,6 +545,39 @@
 		if (!p.mark) { p.mark = Object.assign(newMark(), { was: contentKey(doc, p) }); return; }
 		p.mark = Object.assign({}, p.mark, { at: new Date(Math.max(Date.now(), (Date.parse(p.mark.at) || 0) + 1)).toISOString() });
 	}
+	/** 文書 from の親 id と同じ親の、文書 to での番号（印か中身が同じ親。同じ番号の親を先に見る）。いなければ null */
+	function sameParentId(from, id, to) {
+		const p = id && from.parents.find((x) => x.id === id);
+		if (!p) return null;
+		const key = contentKey(from, p), marked = (x) => !!(p.mark && x.mark && x.mark.id === p.mark.id), alike = (x) => contentKey(to, x) === key;
+		const at = to.parents.find((x) => x.id === id && (marked(x) || alike(x))) || to.parents.find(marked) || to.parents.find(alike);
+		return at ? at.id : null;
+	}
+	/* UmaStar の新しい画面で選んだ親A・親B（セットごとに1つの鍵。番号だけを持つ） */
+	const PICK_PREFIX = 'uma-pc:umastar.par.';
+	/**
+	 * 文書を from から to に置き換えたあとに呼ぶ。UmaStar で選んだ親を、同じ親の新しい番号に付け替える。同じ親がいなければ、その親だけ外す。
+	 * back は、戻すときに渡す前回の返り値（{ 鍵: [付け替える前, 付け替えた後] }）。そのあと選び直していない分は、付け替える前の値に戻す
+	 */
+	function followPicks(from, to, back) {
+		const done = {};
+		try {
+			Object.keys(localStorage).filter((k) => k.startsWith(PICK_PREFIX)).forEach((k) => {
+				const raw = localStorage.getItem(k), old = back && back[k];
+				let v = null, next = raw;
+				try { v = JSON.parse(raw); } catch (e) { return; }
+				if (old && old[1] === raw) next = old[0];
+				else if (v && typeof v === 'object' && (v.A || v.B)) {
+					const A = sameParentId(from, v.A, to), b = sameParentId(from, v.B, to), B = b === A ? null : b;
+					if (A !== (v.A || null) || B !== (v.B || null)) next = JSON.stringify(Object.assign({}, v, { A, B }, A || B ? {} : { basis: 'plan' }));
+				}
+				if (next === raw) return;
+				localStorage.setItem(k, next);
+				done[k] = [raw, next];
+			});
+		} catch (e) { /* 保存が使えないときは、覚えた選び方も無い */ }
+		return done;
+	}
 	const GONE_MAX = 1000;
 	function addGone(list, rec) { return (list || []).concat(rec).slice(-GONE_MAX); }
 	/** 親を消す前に呼ぶ。消した記録を文書に足して返す */
@@ -632,6 +665,6 @@
 	}
 
 	window.DeckAlpha = { VERSION: DECK_ALPHA_CORE_VERSION, D, SK, GENES, COS, UNIQ, RACES, BLUE, RED, DIST, STYLE, SURF, CAT, PHASE, GENE_KEY, ARC, ARC_ORDER, POS, skill, costume, fullName, charaName, shortName, uniqName, starText, blueText, redText,
-		raceDateText, raceShortText, activeRaces, setCond, setName, setShort, newRaceSet, newArcSet, newNoneList, newNoRaceList, newExamList, inNoneList, inExamTable, wasRead, joinRead, newMark, contentKey, touch, bury, defaultList, EFF: D.efficiency, sendsKind, addSend, oldOnly, archiveEnded, findSet, orderedSets, setListHtml,
+		raceDateText, raceShortText, activeRaces, setCond, setName, setShort, newRaceSet, newArcSet, newNoneList, newNoRaceList, newExamList, inNoneList, inExamTable, wasRead, joinRead, newMark, contentKey, followPicks, touch, bury, defaultList, EFF: D.efficiency, sendsKind, addSend, oldOnly, archiveEnded, findSet, orderedSets, setListHtml,
 		store, DEFAULT_SETTINGS, emptyDoc, assemble, makeModel, emptyPlan, planFull, planMatch, findPairs, recommendB, matchCandidates, UNDO_KEY, REV_KEY, bumpRev, lastUndo, undoLast, checkReasons, docHead, cleanBuilds, hasBuilds, mergeBuilds, buildExport, exportFileName, parseImport, migrate1to2, daysSince, dependents, removeParent, isDark, applyTheme, esc, setPos };
 })();

@@ -155,7 +155,7 @@
 		const loaded = await K.store.load();
 		const doc = K.assemble(loaded);
 		const ar = K.archiveEnded(doc);
-		if (ar.moved.length) { if (ar.changed.length) await K.store.putParents(ar.changed); await K.store.putHead(doc); }
+		if (ar.moved.length) await K.store.commit({ put: ar.changed, meta: Object.assign({ doc: K.docHead(doc) }, ar.builds ? { builds: doc.builds } : {}) });
 		return { doc, settings: Object.assign({}, K.DEFAULT_SETTINGS, loaded.meta.settings || {}) };
 	}
 	/** 確かめの画面を出さずに、そのまま登録する（結果の画面の「Deck (αテスト)に登録する」）。
@@ -170,13 +170,13 @@
 		persons.forEach((p) => { if (!p.uma && !Object.keys(p.skills).length) { p.link = null; p.linkMode = 'none'; } });
 		const r = await apply(Object.assign({ doc, settings, ocr, persons, check: true }, d));
 		const gp = d.scope === 'fam' ? (r.parent.gp || []).map((g) => (g.link ? ((doc.parents.find((x) => x.id === g.link) || {}).uma || null) : g.uma || null)) : [];
-		return { parentId: r.parent.id, undoId: r.undoId, merged: r.merged, owner: r.parent.owner, persons: [r.parent.uma || null].concat(gp) };
+		return { parentId: r.parent.id, mark: r.parent.mark ? r.parent.mark.id : null, undoId: r.undoId, merged: r.merged, owner: r.parent.owner, persons: [r.parent.uma || null].concat(gp) };
 	}
-	/** 持ち主を変える（帯の「自分｜フレンド」） */
-	async function setOwner(parentId, owner) {
+	/** 持ち主を変える（帯の「自分｜フレンド」）。mark は register が返した印。データが置き換わって、同じ番号が別の親になっていたら変えない */
+	async function setOwner(parentId, owner, mark) {
 		const { doc } = await loadDoc();
 		const p = doc.parents.find((x) => x.id === parentId);
-		if (!p) return false;
+		if (!p || (mark && !(p.mark && p.mark.id === mark))) return false;
 		K.touch(doc, p);
 		p.owner = owner;
 		await K.store.putParents([p]);

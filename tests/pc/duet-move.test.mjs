@@ -73,6 +73,23 @@ export default async ({ check, read, exists }) => {
 	const backupNames = async (M) => { const b = await M.backup(); return b ? JSON.parse(b.local[USER]).templates.map((t) => t.name).join(',') : null; };
 	const parent = (id) => ({ id, date: '2026-12-20', skills: {}, genes: {} });
 
+	/* 読み替えの辞書だけを作った人（T670 の番号5） */
+	{
+		const DICT = 'uma-special-ocr-dict', dev = device(), M = load(dev);
+		const own = (v) => M.summary({ local: { [DICT]: v }, deck: { parents: [], meta: [] } }).own;
+		check(own('直線→直腺'), '読み替えの辞書だけでも、作ったデータがある');
+		check(!own('') && !own(' \n'), '空の辞書は、作ったデータに数えない');
+		dev.local.set(DICT, 'A→B');
+		await M.apply(data(['旧']));
+		const b = await M.backup();
+		check(!!b && b.local[DICT] === 'A→B', '辞書だけの端末で引き継いでも、控えが残る');
+		await M.undo();
+		check(dev.local.get(DICT) === 'A→B', '「元に戻す」で辞書が戻る');
+		/* 引き継いだあとに辞書を書き足してからもう一度引き継ぐと、書き足した分が控えに入る */
+		await M.apply(data(['旧'])); dev.local.set(DICT, 'C→D'); await M.apply(data(['旧']));
+		check(((await M.backup()) || { local: {} }).local[DICT] === 'C→D', '引き継いだあとに書いた辞書も、次の引き継ぎの控えに入る');
+	}
+
 	/* 下書きだけの人も「作ったデータがある」 */
 	{
 		const M = load(device());

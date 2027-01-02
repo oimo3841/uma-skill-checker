@@ -217,26 +217,28 @@
 			// 消した親の記録は端末のもので、バックアップには入っていないので引き継ぐ
 			if (before.doc.gone) doc.gone = before.doc.gone;
 			try { await T.K.store.replaceAll(doc); } catch (e) { T.toast('保存できませんでした', 'warn'); return; }
+			before.picks = T.K.followPicks(before.doc, doc);
 			// 置き換えたデータでは同じ番号が別の親になるので、覚えていた選択は捨てる
 			S.A = S.B = null; S.onlyMiss = false; S.six = false; delete c.settings.view;
 			if (sup) c.settings.sup = sup;
-			await T.saveSettings(); T.Win.close(); await T.reload(true);
+			await T.saveSettings(); T.bridge.saved(); T.Win.close(); await T.reload(true);
 			const after = JSON.stringify(await savedNow());
 			T.toast('置き換えました（親' + doc.parents.length + '人）', null, { action: '元に戻す', onAction: () => undoReplace(before, after), ms: 8000 });
 		}
 		async function undoReplace(before, after) {
 			try {
-				if (JSON.stringify(await savedNow()) !== after) { T.toast('元に戻せませんでした'); return; }
-				await T.K.store.replaceAll(before.doc);
+				const now = await savedNow();
+				if (JSON.stringify(now) !== after) { T.toast('元に戻せませんでした'); return; }
+				await T.K.store.replaceAll(before.doc); T.K.followPicks(now, before.doc, before.picks);
 			} catch (e) { T.toast('元に戻せませんでした'); return; }
 			const c = T.c; c.settings.cur = before.cur; c.settings.view = before.view; c.settings.sup = before.sup; c.S.A = before.A; c.S.B = before.B;
-			await T.saveSettings(); await T.reload(); T.toast('元に戻しました');
+			await T.saveSettings(); T.bridge.saved(); await T.reload(); T.toast('元に戻しました');
 		}
 		async function addToCurrent(doc, sup) {
 			await T.q;
 			let r = null;
-			// 足す直前に読み直した内容に足す
-			const ok = await T.run(async () => { const now = await savedNow(); r = mergeInto(now, doc, T.K); await T.K.store.commit({ put: r.put, meta: Object.assign({ doc: T.K.docHead(now) }, r.builds ? { builds: now.builds } : {}) }); });
+			// 足す直前に読み直した内容に足す。直前の登録の控えは消す（一覧を登録の前に丸ごと戻すので、足した分が消える）
+			const ok = await T.run(async () => { const now = await savedNow(); r = mergeInto(now, doc, T.K); await T.K.store.commit({ put: r.put, meta: Object.assign({ doc: T.K.docHead(now), [T.K.UNDO_KEY]: null }, r.builds ? { builds: now.builds } : {}) }); });
 			if (ok && sup && !T.c.settings.sup) { T.c.settings.sup = sup; await T.saveSettings(); }
 			T.Win.close(); await T.reload(true);
 			if (ok) T.toast('足しました（親' + r.add.length + '人）');

@@ -16,8 +16,10 @@
 	const parSet = (v) => {
 		const key = parKey(), prev = UmaPc.prefs.get(key, null), put = (x) => { UmaPc.prefs.set(key, x); stale = true; soon(); };
 		if (JSON.stringify(prev || { A: null, B: null, basis: 'plan' }) === JSON.stringify(v)) { put(v); return; }
+		// 積んだあとに Deck のデータが置き換わって、同じ番号が別の親になったら、戻さない
+		const who = () => [prev && prev.A, prev && prev.B, v.A, v.B].map((id) => (id && T.par(id) ? T.par(id).is : null)).join(), was = who();
 		T.core.pushUndo({ scope: 'list', outside: true, quiet: true, doneLabel: '親の選び方を変えました', undoneLabel: '親の選び方を戻しました',
-			baseline: JSON.stringify(prev), probe: () => JSON.stringify(UmaPc.prefs.get(key, null)), available: () => parKey() === key, apply: () => { put(prev); return true; } });
+			baseline: JSON.stringify(prev), probe: () => JSON.stringify(UmaPc.prefs.get(key, null)), available: () => parKey() === key && who() === was, apply: () => { put(prev); return true; } });
 		put(v);
 	};
 	/** 複製・名前を付けて保存で新しいセットに移るとき、選んでいる親も持っていく */

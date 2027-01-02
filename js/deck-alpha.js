@@ -1566,22 +1566,25 @@
 		if (S.doc.gone) doc.gone = S.doc.gone;
 		const before = { doc: await savedNow(), A: S.A, B: S.B, cur: S.settings.cur, memo: Object.assign({}, memo), view: S.settings.view, sup: S.settings.sup };
 		try { await K.store.replaceAll(doc); } catch (e) { toast('保存できませんでした'); return; }
+		before.picks = K.followPicks(before.doc, doc);
 		S.undo = null; S.doc = await savedNow(); await runArchive();
 		// 置き換えたデータでは同じ番号が別の親になるので、覚えていた選択は捨てる
 		S.A = S.B = null; S.onlyMiss = false; S.six = false; Object.keys(memo).forEach((k) => { delete memo[k]; }); delete S.settings.view; if (sup) S.settings.sup = sup; saveSettings();
 		if (!K.findSet(S.doc, S.settings.cur)) S.settings.cur = 'none';
 		applySetDefaults(); rebuild(); closeSheet(); renderAll();
+		K.bumpRev();
 		const after = JSON.stringify(await savedNow());
 		toast('置き換えました（親' + doc.parents.length + '人）', { label: '元に戻す', run: () => undoReplace(before, after) });
 	}
 	async function undoReplace(before, after) {
 		try {
 			// 置き換えたあとに親を足した・直したときは、それを消さないように戻さない
-			if (JSON.stringify(await savedNow()) !== after) { toast('元に戻せませんでした'); return; }
-			await K.store.replaceAll(before.doc); S.undo = null; S.doc = await savedNow();
+			const now = await savedNow();
+			if (JSON.stringify(now) !== after) { toast('元に戻せませんでした'); return; }
+			await K.store.replaceAll(before.doc); K.followPicks(now, before.doc, before.picks); S.undo = null; S.doc = await savedNow();
 		} catch (e) { toast('元に戻せませんでした'); return; }
 		S.A = before.A; S.B = before.B; S.settings.cur = before.cur; Object.assign(memo, before.memo); S.settings.view = before.view; S.settings.sup = before.sup; saveSettings();
-		applySetDefaults(); rebuild(); closeSheet(); renderAll(); toast('元に戻しました');
+		applySetDefaults(); rebuild(); closeSheet(); renderAll(); K.bumpRev(); toast('元に戻しました');
 	}
 	/** 同じ親かを見る中身: 本人と祖の衣装・因子。id・登録日・持ち主・送り先のセットは見ない。登録済みの親に紐づけた祖は、その親の中身で見る */
 	function parentBody(p, list) {
@@ -1620,8 +1623,9 @@
 				if (!S.doc.builds) S.doc.builds = K.cleanBuilds();
 				const addedBuilds = K.mergeBuilds(S.doc.builds, doc.builds);
 				if (r.sup && !S.settings.sup) { S.settings.sup = r.sup; saveSettings(); }
-				try { await K.store.commit({ put: add.concat([...joined]), meta: Object.assign({ doc: K.docHead(S.doc) }, addedBuilds ? { builds: S.doc.builds } : {}) }); } catch (e) { await backToSaved(before); toast('保存できませんでした'); return; }
-				await runArchive(); rebuild(); closeSheet(); renderAll(); toast('足しました（親' + add.length + '人）');
+				try { await K.store.commit({ put: add.concat([...joined]), meta: Object.assign({ doc: K.docHead(S.doc), [K.UNDO_KEY]: null }, addedBuilds ? { builds: S.doc.builds } : {}) }); } catch (e) { await backToSaved(before); toast('保存できませんでした'); return; }
+				S.undo = null; // 直前の登録の控えは消す（一覧を登録の前に丸ごと戻すので、足した分が消える）
+				await runArchive(); rebuild(); closeSheet(); renderAll(); K.bumpRev(); toast('足しました（親' + add.length + '人）');
 			};
 			bindClose();
 		});

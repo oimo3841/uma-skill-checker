@@ -481,7 +481,9 @@
 			.concat(held.filter((id) => id !== S.latestFriend() && card(id)).map((id) => ['必ず入れる', card(id).chara, 'unfix', id]), arr(get('supPin')).map((id) => ['ピン止め', o.skill(id).name, 'unpin', id]), arr(get('supOff')).map((id) => ['対象外', o.skill(id).name, 'unoff', id]));
 		const chipRow = chips.length ? '<div class="r3-chips">' + chips.map(([t, name, a, id]) => b(a, id, plain, '', esc(t + '：' + name) + (a === 'exlist' ? ' ▸' : ' ✕'))).join('') + '</div>' : '';
 		const p = data.pool;
-		if (!p) return '<div class="r3' + (o.phone ? ' sp' : '') + '">' + ctl + chipRow + '<p class="r3-none">' + (o.busy ? busy : ty.over ? '指定が6枚を超えています。' : 'この指定で作れる組がありません。') + '</p></div>';
+		// スマホでは、因子周回のサポカが入っているあいだは、どの組を見ていても「リセット」を出す（PC には別の「リセット」がある）
+		const clear = o.phone && arr(o.saved).length ? b('clear', '', plain, '', 'リセット') : '';
+		if (!p) return '<div class="r3' + (o.phone ? ' sp' : '') + '">' + ctl + chipRow + '<p class="r3-none">' + (o.busy ? busy : ty.over ? '指定が6枚を超えています。' : 'この指定で作れる組がありません。') + '</p>' + (clear && '<div class="r3-acts">' + clear + '</div>') + '</div>';
 
 		const front = shown(p, by, v), k = front.length, all = p.sets.length, start = v.page * PER;
 		if (v.sel >= k) v.sel = 0;
@@ -518,7 +520,7 @@
 		const rest = now.r.rest.length || now.r.never.length ? '<div class="r3-sks fc-rest">' + (now.r.rest.length ? '<div><b>残り' + now.r.rest.length + '種</b><p>' + names(now.r.rest) + '</p></div>' : '') + (now.r.never.length ? '<div><b>サポカ外' + now.r.never.length + '種</b><p>' + o.byEff(now.r.never).map((id) => esc(o.skill(id).name)).join('、') + '</p></div>' : '') + '</div>' : '';
 		return '<div class="r3 fc-wrap' + (o.phone ? ' sp' : '') + '">' + ctl + chipRow + (data.unread ? '<p class="r3-note">未読の' + data.unread + '種は数えません</p>' : '') + pager +
 			'<table class="r3-t fc-t"><colgroup><col class="r3-l">' + '<col>'.repeat(k) + '</colgroup><tbody>' + metric + diff + both + slots + '</tbody></table>' + menu +
-			'<div class="r3-acts">' + (!o.phone ? b('use', '', main, same ? ' disabled' : '', 'この編成にする') : same ? b('clear', '', plain, '', 'リセット') : b('use', '', main, '', 'この編成にする')) + b('open', '', plain, ' aria-expanded="' + v.open + '"', 'スキル ' + (v.open ? '▴' : '▾')) + '</div>' + skills + rest + '</div>';
+			'<div class="r3-acts">' + (!o.phone ? b('use', '', main, same ? ' disabled' : '', 'この編成にする') : clear + (same ? '' : b('use', '', main, '', 'この編成にする'))) + b('open', '', plain, ' aria-expanded="' + v.open + '"', 'スキル ' + (v.open ? '▴' : '▾')) + '</div>' + skills + rest + '</div>';
 	}
 	/** 表の中で完結する操作。扱ったら true */
 	function act(p, v, a, val) {

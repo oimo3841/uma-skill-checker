@@ -188,11 +188,13 @@
 		function body() {
 			if (!data) return busy ? '<p class="r3-none">計算中…</p>' : '';
 			const s = current();
-			if (!s) return '<p class="r3-none">' + (types().over ? '指定が6枚を超えています。' : 'この指定で作れる組がありません。') + '</p>';
 			const saved = (host.saved() || []).filter(Boolean);
+			// スマホでは、本育成のサポカが入っているあいだは、どの組を見ていても「リセット」を出す（PC には別の「リセット」がある）
+			const clear = host.phone && saved.length ? btn('clear', '', plain, '', 'リセット') : '';
+			if (!s) return '<p class="r3-none">' + (types().over ? '指定が6枚を超えています。' : 'この指定で作れる組がありません。') + '</p>' + (clear && '<div class="r3-acts">' + clear + '</div>');
 			const same = saved.slice().sort().join() === s.ids.slice().sort().join();
 			return (data.unread ? '<p class="r3-note">未読の' + data.unread + '種は数えません</p>' : '') + pager() + table() + (host.phone ? '<p class="r3-note r3-soon">' + TEXT.soon + '</p>' : '') + cardMenu() +
-				'<div class="r3-acts">' + (!host.phone ? btn('use', '', main, same ? ' disabled' : '', 'この編成にする') : same ? btn('clear', '', plain, '', 'リセット') : btn('use', '', main, '', 'この編成にする')) +
+				'<div class="r3-acts">' + (!host.phone ? btn('use', '', main, same ? ' disabled' : '', 'この編成にする') : clear + (same ? '' : btn('use', '', main, '', 'この編成にする'))) +
 				btn('open', '', plain, ' aria-expanded="' + open + '"', 'スキル ' + (open ? '▴' : '▾')) + (host.phone ? '' : '<span class="r3-note r3-soon">' + TEXT.soon + '</span>') + '</div>' + (open ? skills(s) : '');
 		}
 		function html() { return '<div class="r3' + (host.phone ? ' sp' : '') + (busy ? ' busy' : '') + '">' + controls() + body() + '</div>'; }

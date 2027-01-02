@@ -5,7 +5,7 @@
 	'use strict';
 	const UmaPc = window.UmaPc, V = UmaPc.umastar, esc = V.esc, fmt = V.fmt, sgn = V.sgn, I = (n) => UmaPc.icon(n), REV = 'umaDeck:rev', NAMES = ['親', '祖1', '祖2'];
 
-	/** Deck の親を、この画面の形にして返す。{ id, name, chara, code, at, owner, fam:[{uma,name,st,blue,red}]×3, sum } */
+	/** Deck の親を、この画面の形にして返す。is は同じ親かを見る印（直しても変わらない）。{ id, is, name, chara, code, at, owner, fam:[{uma,name,st,blue,red}]×3, sum } */
 	V.loadParents = async function () {
 		if (!window.DeckAlpha) { if (!window.UmaDeckSendUI) return []; await window.UmaDeckSendUI.load(); }
 		const D = window.DeckAlpha;
@@ -15,7 +15,7 @@
 			const fam = [0, 1, 2].map((k) => { const m = M.fam(p)[k]; return m ? { uma: m.uma, name: D.shortName(m.uma), st: Object.assign({}, m.skills), blue: D.blueText(m.blue), red: D.redText(m.red) } : { uma: null, name: '—', st: {}, blue: '—', red: '—' }; });
 			const sum = {};
 			fam.forEach((m) => Object.keys(m.st).forEach((id) => { const v = m.st[id]; if (v) sum[id] = (sum[id] || 0) + (v < 0 ? 1 : v); }));
-			return { id: p.id, name: fam[0].name, chara: p.uma ? D.charaName(p.uma) : null, code: M.code(p), at: String(p.date) + String(p.no || 0).padStart(4, '0') + String(i).padStart(5, '0'), owner: p.owner === 'friend' ? 'friend' : 'self', fam: fam, sum: sum };
+			return { id: p.id, is: (p.mark && !p.mark.was && p.mark.id) || D.contentKey(M.doc, p), name: fam[0].name, chara: p.uma ? D.charaName(p.uma) : null, code: M.code(p), at: String(p.date) + String(p.no || 0).padStart(4, '0') + String(i).padStart(5, '0'), owner: p.owner === 'friend' ? 'friend' : 'self', fam: fam, sum: sum };
 		});
 	};
 

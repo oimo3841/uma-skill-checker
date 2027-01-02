@@ -37,7 +37,7 @@
 	let loading = null, loadFailed = false, busy = false, failed = false;
 	let latest = null;       // いちばん新しい登録の控えの id（このページで分かっている分）
 	let current = [];        // [{ i, json }] 今の結果で登録できるセット
-	const done = new Map();  // 読み取り結果の印 → { parentId, undoId, merged, owner, persons, noUndo }
+	const done = new Map();  // 読み取り結果の印 → { parentId, mark, undoId, merged, owner, persons, noUndo }
 
 	const sig = (j) => JSON.stringify([j.from, j.race, !!j.noPlan, (j.send || []).slice().sort(), j.persons.map((p) => [p.uma, p.green, p.greenCands, p.blue, p.red, p.skills, p.genes, p.sheet, p.read && p.read.ids])]);
 	const isDone = (json) => done.has(sig(json));
@@ -132,7 +132,7 @@
 	async function setOwner(d, owner) {
 		if (d.owner === owner) return;
 		let ok = false;
-		try { ok = await window.UmaDeckSend.setOwner(d.parentId, owner); } catch (e) { /* 下の知らせ */ }
+		try { ok = await window.UmaDeckSend.setOwner(d.parentId, owner, d.mark); } catch (e) { /* 下の知らせ */ }
 		if (ok) { d.owner = owner; paint(); } else cfg.toast('保存できませんでした', 'warn');
 	}
 	async function undo(key) {
@@ -152,7 +152,7 @@
 		try {
 			const [loaded, u] = await Promise.all([window.DeckAlpha.store.load(), window.DeckAlpha.lastUndo()]);
 			latest = u ? u.id : null;
-			done.forEach((d, key) => { if (!loaded.parents.some((p) => p.id === d.parentId)) done.delete(key); });
+			done.forEach((d, key) => { if (!loaded.parents.some((p) => p.id === d.parentId && (!d.mark || (p.mark && p.mark.id === d.mark)))) done.delete(key); });
 		} catch (err) { return; }
 		paint();
 	});

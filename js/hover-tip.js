@@ -19,7 +19,7 @@
 	const WAIT = 120, HOLD = 450, BOX = '#pop,.u-panel,[role=dialog]';
 	const ROW = '.u-row,tr,li,.row,.registry-row,.usd-panel';
 	const MARK = '[data-sk],[data-tip]';
-	const MORE = ',[data-usd-info],[data-result-skill-id],[data-r3="sk"],[data-fc="sk"],[data-mr="sk"],.usd-name-hit[data-skill-id],.usd-paste-cand[data-skill-id]';
+	const MORE = ',[data-usd-info],[data-result-skill-id],[data-r3="sk"],[data-fc="sk"],[data-mr="skill"],.usd-name-hit[data-skill-id],.usd-paste-cand[data-skill-id]';
 	const idOf = (e) => e.dataset.sk || e.dataset.usdInfo || e.dataset.resultSkillId || e.dataset.skillId || e.dataset.v;
 	const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 	/* 新しい画面は拡大の分を直した値で測る（js/pc/boot.js） */

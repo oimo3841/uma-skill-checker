@@ -12,7 +12,7 @@
 	const SKIP = /^(?:umaSkillDeck:(?:masterCache|extraCatalogCache)(?::fetchedAt)?|umaDeck:rev|uma-usage-last)$/;
 	const REV_KEY = 'umaDeck:rev', USER_KEY = 'umaSkillDeck:userData';
 	const MAX_CHARS = 12000000, MAX_PARENTS = 20000;
-	const SHARE = /^umaShare:/, COLOR_KEY = 'uma-special-color-saved';
+	const SHARE = /^umaShare:/, COLOR_KEY = 'uma-special-color-saved', DICT_KEY = 'uma-special-ocr-dict';
 	// この端末で選んだもの（使い方の記録を送らない・新しい画面と前の画面のどちら）。引き継ぎで置き換えない
 	const OWN_KEYS = ['uma-usage-off', 'uma-tools-ui'];
 	const DRAFT_SET = 'umaSkillDeck:draftScope:', DRAFT_ROSTER = 'umaSkillDeck:draftRoster:';
@@ -161,6 +161,9 @@
 		});
 	}
 
+	/** 利用者が書いた読み替えの辞書（UmaStar）。空なら '' */
+	const dict = (d) => String(d.local[DICT_KEY] || '').trim();
+
 	/** 画面に出す数。parents＝Deck の親、sets＝UmaStar のセット、any＝移すものが1つでもあるか、own＝利用者が作ったデータがあるか（設定だけなら false） */
 	function summary(d) {
 		let sets = 0, other = 0;
@@ -168,10 +171,10 @@
 		const doc = (d.deck.meta.find((m) => m.key === 'doc') || {}).value || {};
 		const builds = (d.deck.meta.find((m) => m.key === 'builds') || {}).value || {}; // サポカの編成
 		const deckSets = (doc.sets || []).length + ['none', 'exam', 'norace'].filter((k) => doc[k]).length + Object.keys(builds.sets || {}).length + (builds.exam ? 1 : 0);
-		// 出した共有コードと、結合画像に付けて保存した色も、利用者が作ったデータ
+		// 出した共有コードと、結合画像に付けて保存した色と、読み替えの辞書も、利用者が作ったデータ
 		const codes = parsed(d.local['umaShare:list'], []), colors = (parsed(d.local[COLOR_KEY], {}).list) || [];
 		const made = (Array.isArray(codes) ? codes.length : 0) + (Array.isArray(colors) ? colors.length : 0);
-		return { parents: d.deck.parents.length, sets, saved: lastSaved(d), any: d.deck.parents.length + d.deck.meta.length + Object.keys(d.local).length > 0, own: d.deck.parents.length + sets + other + deckSets + made + drafts(d.local).length > 0 };
+		return { parents: d.deck.parents.length, sets, saved: lastSaved(d), any: d.deck.parents.length + d.deck.meta.length + Object.keys(d.local).length > 0, own: d.deck.parents.length + sets + other + deckSets + made + drafts(d.local).length + (dict(d) ? 1 : 0) > 0 };
 	}
 	const sorted = (x) => Array.isArray(x) ? x.map(sorted) : isObj(x) ? Object.keys(x).sort().reduce((o, k) => { o[k] = sorted(x[k]); return o; }, {}) : x;
 	const byKey = (k) => (a, b) => (a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0);
@@ -181,7 +184,7 @@
 	/* 利用者が作ったものだけを文にする（見た目の設定などが変わっても、同じとみなす） */
 	function madeLocal(d) {
 		const u = parsed(d.local[USER_KEY], {});
-		return text([u.templates || [], u.records || [], u.rosters || [], u.customSkills || [], d.local['umaShare:list'] || null, d.local[COLOR_KEY] || null, drafts(d.local).sort().map((k) => [k, d.local[k]])]);
+		return text([u.templates || [], u.records || [], u.rosters || [], u.customSkills || [], d.local['umaShare:list'] || null, d.local[COLOR_KEY] || null, drafts(d.local).sort().map((k) => [k, d.local[k]])].concat(dict(d) ? [dict(d)] : []));
 	}
 	const madeDeck = (d) => text([d.deck.parents.slice().sort(byKey('id')), d.deck.meta.filter((m) => m.key === 'doc' || m.key === 'builds').sort(byKey('key'))]);
 	const made = (d) => madeDeck(d) + madeLocal(d);

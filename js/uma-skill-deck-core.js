@@ -2999,16 +2999,30 @@
 		if ('friend' in patch) d.friend = patch.friend === 0 ? 0 : 1;
 		try { localStorage.setItem(OUTSIDE_TYPES_KEY, JSON.stringify(d)); } catch (e) { /* 残せなくても使える */ }
 	}
-	function outsideOptionsRawOf(roster) {
-		const kept = outsideKeptTypes();
+	/** その編成に保存してあるまま（端末に残した枚数を重ねない）。いつも新しい写し */
+	function outsideStoredOptionsOf(roster) {
 		const o = Object.assign({}, (roster && roster.outsideOptions && typeof roster.outsideOptions === 'object') ? roster.outsideOptions : {});
-		if (kept.typeMin && typeof kept.typeMin === 'object') { if (Object.keys(kept.typeMin).length) o.typeMin = kept.typeMin; else delete o.typeMin; }
-		if (kept.friend === 0) o.friend = 0; else if (kept.friend === 1) delete o.friend;
 		const store = isNoPlanRoster(roster) ? noPlanFactorStoreOf(roster) : null;
 		if (!store) return o;
-		const out = Object.assign({}, o);
-		NO_PLAN_FACTOR_KEYS.forEach(k => { delete out[k]; });
-		return Object.assign(out, noPlanFactorPick(store));
+		NO_PLAN_FACTOR_KEYS.forEach(k => { delete o[k]; });
+		return Object.assign(o, noPlanFactorPick(store));
+	}
+	function outsideOptionsRawOf(roster) {
+		const own = outsideStoredOptionsOf(roster), kept = outsideKeptTypes();
+		const types = !!kept.typeMin && typeof kept.typeMin === 'object', friend = kept.friend === 0 || kept.friend === 1;
+		const withKept = (t, f) => {
+			const o = Object.assign({}, own);
+			if (t) { if (Object.keys(kept.typeMin).length) o.typeMin = kept.typeMin; else delete o.typeMin; }
+			if (f) { if (kept.friend === 0) o.friend = 0; else delete o.friend; }
+			return o;
+		};
+		// 残した枚数と、この編成で選んであるサポカを足して6枚を超えるときは、残した枚数を使わない（組が1つも出なくなるため）
+		const fits = (o) => {
+			const mins = {};
+			[1, 2, 3, 4, 5].forEach(t => { const n = (o.typeMin && typeof o.typeMin === 'object') ? o.typeMin[t] : 0; if (Number.isInteger(n) && n > 0) mins[t] = Math.min(6, n); });
+			return outsideSlotsOf(outsideHeldBy(o, roster), mins, o.friend === 0 ? 0 : 1).rest >= 0;
+		};
+		return [withKept(types, friend), withKept(false, friend), own].find(fits) || withKept(false, friend);   // どれも超えるのは、この編成で自分で決めた枚数（知らせが出る）
 	}
 	/**
 	 * セットの「種類」「除外」「枚数」と残りの枠の指定（roster.outsideOptions）を、決めた形に読む（保存値は書き換えない・読み込み時に補わない）。
@@ -3021,9 +3035,16 @@
 	function outsideLatestFriendId() { const src = trainingSources.supportCard; return (src && src.latestScenarioFriend) || null; }
 	function outsideIsFriendId(id) { const c = findCard(id); return !!c && cardTypeOrderOf(c) === OUTSIDE_FRIEND_TYPE; }
 	/** 自分で入れたカード（保存のまま。友人 0 のときは友人を除く・外したカードを除く・5枚まで） */
-	function outsideOwnPinnedOf(roster) {
-		const o = outsideOptionsRawOf(roster), ex = outsideExcludedIdsOf(roster);
+	function outsideOwnPinnedOf(roster) { return outsideOwnPinnedBy(outsideOptionsRawOf(roster), roster); }
+	function outsideOwnPinnedBy(o, roster) {
+		const ex = outsideExcludedIdsOf(roster);
 		return outsidePinnedOf(o.pinned, 1).filter(id => ex.indexOf(id) === -1 && (o.friend !== 0 || !outsideIsFriendId(id)));
+	}
+	/** 入っているカード（自分で入れたカードと、初めから入る友人）。o は読んだ outsideOptions */
+	function outsideHeldBy(o, roster) {
+		const held = outsideOwnPinnedBy(o, roster), latest = outsideLatestFriendId();
+		if (o.friend !== 0 && !o.friendFree && held.length < 6 && !held.some(outsideIsFriendId) && outsideExcludedIdsOf(roster).indexOf(latest) === -1 && findCard(latest)) held.push(latest);
+		return held;
 	}
 	const OUTSIDE_TYPE_NAMES_JA = { 1: 'スピード', 2: 'スタミナ', 3: 'パワー', 4: '根性', 5: '賢さ', 6: '友人' };
 	const OUTSIDE_TYPE_SHORT_JA = { 1: 'スピ', 2: 'スタ', 3: 'パワ', 4: '根', 5: '賢' };
@@ -3044,8 +3065,7 @@
 	function outsideOptionsOf(roster) {
 		const o = outsideOptionsRawOf(roster);
 		const friend = o.friend === 0 ? 0 : 1;
-		const held = outsideOwnPinnedOf(roster);
-		if (friend && !o.friendFree && held.length < 6 && !held.some(outsideIsFriendId) && outsideExcludedIdsOf(roster).indexOf(outsideLatestFriendId()) === -1 && findCard(outsideLatestFriendId())) held.push(outsideLatestFriendId());
+		const held = outsideHeldBy(o, roster);
 		const count = 6 - held.length;
 		const typeMin = {};
 		if (o.typeMin && typeof o.typeMin === 'object') [1, 2, 3, 4, 5].forEach(t => { const n = o.typeMin[t]; if (Number.isInteger(n) && n > 0) typeMin[t] = Math.min(6, n); });
@@ -7904,6 +7924,7 @@
 				doneLabel: added.length + '種を追加しました',
 				notice: (sink.addNotice && PICKER_NOTICE_LABELS[picker.mode]) ? PICKER_NOTICE_LABELS[picker.mode] + ' ' + added.length + '種を追加しました' : undefined,
 				undoneLabel: '追加した' + added.length + '種を取り消しました',
+				available: sink.available,
 				probe: () => sink.probe(),
 				apply: () => sink.remove(added.slice())
 			});
@@ -12450,7 +12471,7 @@
 		 */
 		rosterOutsideSink.setOptions = function (patch) {
 			if (!patch || typeof patch !== 'object') return false;
-			const next = Object.assign({}, outsideOptionsRawOf(roster));   // 「本育成編成なし」のモードでは、②のカードの3項目は写しのものから始める
+			const next = outsideStoredOptionsOf(roster);   // 端末に残した枚数は写さない。「本育成編成なし」のモードでは、②のカードの3項目は写しのものから始める
 			if ('count' in patch) {
 				if (OUTSIDE_COUNT_CHOICES.indexOf(patch.count) === -1) return false;
 				if (patch.count === OUTSIDE_COUNT_DEFAULT) delete next.count; else next.count = patch.count;
@@ -13296,6 +13317,13 @@
 			const t = ensureUserData().templates.find(x => x.templateId === id);
 			return t ? { kind: 'template', obj: t } : { kind: 'draft' };
 		}
+		let draftTurn = 0;   // 「＋新規」を空にした回数。空にする前の操作は「元に戻す」で戻さない
+		/** 「元に戻す」の available。special では、積んだときのセット（target）を開いているあいだだけ真（Deck 単体ページは、どのセットを開いていても戻せる） */
+		function whileOpen(target) {
+			if (!setBased) return () => true;
+			const id = target.kind === 'template' ? target.obj.templateId : null, turn = draftTurn;
+			return () => currentTemplateId() === id && (id !== null || turn === draftTurn);
+		}
 		function editingSkillIds() {
 			const target = currentTarget();
 			return target.kind === 'draft' ? draftScope.skillIds : target.obj.skillIds;
@@ -14025,6 +14053,7 @@
 						scope: 'list',
 						doneLabel: text,
 						undoneLabel: '外した' + drop.length + '種を因子周回に戻しました',
+						available: whileOpen(target),
 						probe: () => probeOf(skillIdsOf(target)),
 						apply: () => {
 							if (!writeSkillIds(target, snapshot(prev), snapshot(prevTiers))) return false;
@@ -14947,6 +14976,7 @@
 				baseline: baseline,
 				doneLabel: 'スキル「' + name + '」を因子周回に追加しました',
 				undoneLabel: '追加したスキル「' + name + '」を取り消しました',
+				available: sink.available,
 				probe: () => sink.probe(),
 				apply: () => sink.remove(added.slice())
 			});
@@ -15274,6 +15304,7 @@
 				scope: 'list',
 				doneLabel: '因子周回のスキル' + n + '種をリセットしました',
 				undoneLabel: '因子周回のスキル' + n + '種を戻しました',
+				available: whileOpen(target),
 				probe: () => probeOf({ ids: skillIdsOf(target) || [], keep: factorKeepProbeOf(target) }),
 				apply: () => {
 					if (!writeSkillState(target, snapshot(prevIds))) return false;
@@ -16161,6 +16192,7 @@
 				doneLabel: 'オススメサポ ' + added.length + '種を追加しました',
 				notice: 'オススメサポ ' + added.length + '種を追加しました',
 				undoneLabel: '追加した' + added.length + '種を取り消しました',
+				available: sink.available,
 				probe: () => sink.probe(),
 				apply: () => {
 					// カード（outsideOptions.cards）も「追加」の前に戻す。追加のあとにパネルでカードを変えていたら、カードは今のまま（スキルだけ戻す）
@@ -16232,6 +16264,7 @@
 				doneLabel: label + ' ' + add.length + '種を追加しました',
 				notice: label + ' ' + add.length + '種を追加しました',
 				undoneLabel: label + 'で追加した' + add.length + '種を取り消しました',
+				available: whileOpen(target),
 				probe: () => probeOf(skillIdsOf(target)),
 				apply: () => {
 					if (!writeSkillIds(target, snapshot(prev))) return false;
@@ -16648,6 +16681,7 @@
 				scope: 'list',
 				doneLabel: '「' + name + '」を' + tierLabel(toTier) + 'へ移しました',
 				undoneLabel: '「' + name + '」を' + tierLabel(fromTier) + 'に戻しました',
+				available: whileOpen(target),
 				// 見るのは「そのスキルの分類」だけ
 				probe: () => String(tierOf(tiersOf(target), skillId)),
 				apply: () => {
@@ -16777,6 +16811,7 @@
 		function resetDraft() {
 			const prev = draftScope.skillIds.slice();
 			draftScope = persistDraft([], '', {}, {}, null, null, null, null, null, null);
+			draftTurn++;
 			// setBased: 「＋新規」は①の下書きと対なので、①も空に戻す（①を開き直させる）
 			if (setBased && draftScopeKey) { clearDraftRoster(draftScopeKey); setHubPublish('', true); }
 			picker.excludeIds = picker.excludeIds.filter(id => prev.indexOf(id) === -1);
@@ -16881,6 +16916,7 @@
 				scope: scope,
 				// special の②へ足すときだけ、追加の知らせ（消えない・×つき）で出す（Deck 単体ページはトースト）
 				addNotice: setBased,
+				get available() { return whileOpen(target); },   // 積むたびに作る（小窓を開いたまま「＋新規」を空にすることがある）
 				// 見るのは対象のセットの中身だけ。復元で変わるのはここだけなので、
 				// 他の状態を混ぜると正しく戻せても「戻っていない」と判定してしまう。
 				probe: () => probeOf(skillIdsOf(target)),
@@ -16982,6 +17018,7 @@
 				   （この操作でいちばん誤解されやすいのがそこ）。 */
 				doneLabel: setBased ? '因子周回のスキル' + countSkillKinds(ids) + '種をリセットしました' : '中身をリセットしました（名前はそのままです）',
 				undoneLabel: 'リセットを取り消しました',
+				available: whileOpen(target),
 				probe: () => probeOf(skillIdsOf(target)) + '|' + JSON.stringify(scopesOf(target)),
 				apply: () => {
 					if (!writeSkillIds(target, snapshot(prev), snapshot(prevTiers))) return false;
@@ -17008,6 +17045,7 @@
 				scope: 'list',
 				doneLabel: 'スキル「' + name + '」を外しました',
 				undoneLabel: '外したスキル「' + name + '」を戻しました',
+				available: whileOpen(target),
 				// 見るのは「そのスキルが元の位置にあるか」だけ。あとから足したスキルは末尾に
 				// 付くので、間に追加があっても正しく戻せたことを判定できる。
 				probe: () => String((skillIdsOf(target) || []).indexOf(skillId)),
@@ -17120,6 +17158,7 @@
 				doneLabel: keep ? '○のまま数えます：' + getSkillName(skillId) : '◎に上げて数えます：' + getSkillName(skillId),
 				undoneLabel: '◎／○の切り替えを戻しました',
 				quiet: true,   // 切り替えのトーストは出さない（元に戻したときのトーストは出す）
+				available: whileOpen(target),
 				probe: () => probeOf(factorKeepProbeOf(target)),
 				apply: () => {
 					if (!writeFactorKeepCircleIds(target, prev)) return false;
@@ -17155,6 +17194,7 @@
 			pushUndo({
 				scope: 'list', baseline: probeOf(prev), quiet: true,
 				doneLabel: '使えるPtを変えました', undoneLabel: '使えるPtを戻しました',
+				available: whileOpen(target),
 				probe: () => probeOf(read()),
 				apply: () => write(prev)
 			});
@@ -17192,6 +17232,7 @@
 			pushUndo({
 				scope: 'list', baseline: probeOf(prev), quiet: true,
 				doneLabel: label + 'を変えました', undoneLabel: label + 'を戻しました',
+				available: whileOpen(target),
 				probe: () => probeOf(val()),
 				apply: () => {
 					if (!writeTo(target, prev === null ? null : snapshot(prev))) return false;
@@ -17449,6 +17490,7 @@
 				scope: 'list',
 				doneLabel: '本育成スキル' + n + '種をスキルセットから外しました',
 				undoneLabel: '外した' + n + '種をスキルセットに戻しました',
+				available: whileOpen(target),
 				probe: () => probeOf(skillIdsOf(target)),
 				apply: () => {
 					if (!writeSkillIds(target, snapshot(prev), snapshot(prevTiers))) return false;

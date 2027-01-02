@@ -52,7 +52,7 @@
 		if (th === 'light' || th === 'dark') K.applyTheme(th);
 		S.doc = K.assemble(loaded);
 		const ar = K.archiveEnded(S.doc);
-		if (ar.moved.length) { await K.store.putParents(ar.changed); await K.store.putHead(S.doc); }
+		if (ar.moved.length) await K.store.commit({ put: ar.changed, meta: Object.assign({ doc: K.docHead(S.doc) }, ar.builds ? { builds: S.doc.builds } : {}) });
 		S.ocr = readInbox(); S.exam = !!S.ocr && S.ocr.from === 'exam';
 		$('#fromLabel').textContent = !S.ocr ? '' : S.exam ? 'UmaExam から' : 'UmaStar から';
 		window.__deckAlphaRegister = { version: DECK_ALPHA_REGISTER_JS_VERSION, S, K, INBOX };

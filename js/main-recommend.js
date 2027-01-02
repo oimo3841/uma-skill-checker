@@ -146,7 +146,8 @@
 
 	/* 種類ごとの枚数の初めの値：スピード2・スタミナ1・パワー1・賢さ1（と友人1）。*/
 	const INIT_TYPES = { 1: 2, 2: 1, 3: 1, 5: 1 };
-	/* 利用者が変えた枚数は、この端末に残して、次に開いたときも、ほかのレース・編成でも使う。無い・壊れているときは初めの値 */
+	/* 利用者が変えた枚数は、この端末に残して、次に開いたときも、ほかのレース・編成でも使う。無い・壊れているときは初めの値。
+	   init … その編成では変えていない（base の枚数を借りているだけ）。必ず入れるカードと足して6枚を超えるときは使わない（fitInit） */
 	const TYPES_KEY = 'uma-star-main-types';
 	function keptTypes() {
 		try {
@@ -154,13 +155,13 @@
 			const ok = d && d.types && typeof d.types === 'object' && !Array.isArray(d.types) && (d.fr === 0 || d.fr === 1)
 				&& Object.entries(d.types).every(([t, n]) => /^[1-5]$/.test(t) && Number.isInteger(n) && n >= 1 && n <= SLOTS)
 				&& Object.values(d.types).reduce((a, n) => a + n, d.fr) <= SLOTS;
-			if (ok) return { types: Object.assign({}, d.types), fr: d.fr };
+			if (ok) return { types: Object.assign({}, d.types), fr: d.fr, init: true, base: d.types };
 		} catch (e) { /* 読めないときは初めの値 */ }
-		return { types: Object.assign({}, INIT_TYPES), fr: 1, init: true };
+		return { types: Object.assign({}, INIT_TYPES), fr: 1, init: true, base: INIT_TYPES };
 	}
 	function keepTypes(s) {
 		s.init = false;
-		states.forEach((o) => { if (o !== s) { o.init = false; o.types = Object.assign({}, s.types); o.fr = s.fr; } });
+		states.forEach((o) => { if (o !== s) { o.init = true; o.base = Object.assign({}, s.types); o.types = Object.assign({}, s.types); if (o.must.size < SLOTS) o.fr = s.fr; } });
 		try { localStorage.setItem(TYPES_KEY, JSON.stringify({ types: s.types, fr: s.fr })); } catch (e) { /* 残せなくても使える */ }
 	}
 
@@ -178,10 +179,10 @@
 			return rows.map((r, i) => [r, i]).sort((a, b) => keys.reduce((d, f) => d || f(b[0]) - f(a[0]), 0) || a[1] - b[1]).map((x) => x[0]);
 		};
 
-		/** 一度も枚数を変えていないあいだは、必ず入れるカードで6枚を超える初めの値を使わない（組が1つも出なくなるため） */
+		/** この編成で枚数を変えていないあいだは、必ず入れるカードで6枚を超える枚数（初めの値・ほかの編成で決めた枚数）を使わない（組が1つも出なくなるため） */
 		function fitInit(held) {
 			if (!S.init) return;
-			S.types = slotsOf(held, INIT_TYPES, S.fr).over ? {} : Object.assign({}, INIT_TYPES);
+			S.types = slotsOf(held, S.base, S.fr).over ? {} : Object.assign({}, S.base);
 		}
 		function state() {
 			const id = host.panel.getRoster().rosterId;
