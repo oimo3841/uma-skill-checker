@@ -197,16 +197,16 @@
 			/** オススメサポ（本育成と因子周回で1つ）。もう一度押すと閉じる。初めに出すのは、本育成の6枚がそろっていなければ本育成、そろっていれば因子周回 */
 			recs() { if (same('rec') || same('out')) { U.panel = null; soon(); } else if (T.S.noPlan || T.S.cards.filter(Boolean).length === 6) A.out(); else A.rec(); },
 			rsw(b) { if (!same(val(b))) { U.panel = null; A[val(b)](); } },
-			rs5() { hide(); U.panel = null; window.UmaMainRecommend.resetTypes(); T.bulk(() => warn(R.changeCards([null, null, null, null, null, null], { undo: true }))); soon(); },
+			rs5() { hide(); U.panel = null; T.bulk(() => warn(R.changeCards([null, null, null, null, null, null], { undo: true }))); soon(); },
 			reset(b) {
 				const off = T.D.rows.filter((r) => r.off).length, n = T.S.fcards.filter(Boolean).length, k = T.S.plan.length;
 				const btn = (a, label, on) => `<button type="button" class="u-btn" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
 				T.pop('リセット', `<div class="us-reset">${V().zoneChip('r')}<div class="two">${btn('rs5', `サポカをリセット（${T.S.cards.filter(Boolean).length}枚）`, T.S.cards.some(Boolean))}${btn('rs2', '本育成をリセット', true)}</div>${btn('rs1', `取得しないスキルを戻す（${off}種）`, off)}` +
 					`${V().zoneChip('f')}<div class="two">${btn('rs4', `サポカをリセット（${n}枚）`, n)}${btn('rs3', `スキルをリセット（${k}種）`, k)}</div><hr>${btn('rsall', 'すべてリセット', true)}</div>`, undefined, near(b, 420));
 			},
-			rs1() { hide(); T.bulk(() => R.clearOffSkills({ undo: true })); }, rs2() { hide(); U.panel = null; window.UmaMainRecommend.resetTypes(); T.bulk(() => R.resetContent()); soon(); }, rs3() { hide(); T.bulk(() => S.clearEditingSkills()); },
+			rs1() { hide(); T.bulk(() => R.clearOffSkills({ undo: true })); }, rs2() { hide(); U.panel = null; T.bulk(() => R.resetContent()); soon(); }, rs3() { hide(); T.bulk(() => S.clearEditingSkills()); },
 			rs4() { hide(); U.panel = null; T.bulk(() => S.resetFactorCards(), (n) => `因子周回のサポカ${n}枚をリセットしました`); soon(); },
-			rsall() { hide(); U.panel = null; window.UmaMainRecommend.resetTypes(); T.bulk(() => core.groupUndo('すべてリセットしました', 'すべてのリセットを取り消しました', () => { R.resetContent(); S.resetFactorCards(); S.clearEditingSkills(); })); soon(); },
+			rsall() { hide(); U.panel = null; T.bulk(() => core.groupUndo('すべてリセットしました', 'すべてのリセットを取り消しました', () => { R.resetContent(); S.resetFactorCards(); S.clearEditingSkills(); })); soon(); },
 			sets(b) {
 				const cur = T.bridge.sets.getCurrent(), L = core.getTemplates();
 				T.pop('編成セット', L.map((t) => `<button type="button" class="u-listitem ${t.templateId === cur.templateId ? 'cur' : ''}" data-a="loads" data-v="${esc(t.templateId)}"><span class="tx"><b>${esc(t.name)}</b></span></button>`).join('') + `<button type="button" class="u-listitem ${cur.templateId ? '' : 'cur'}" data-a="loads" data-v=""><span class="tx"><b>＋新規</b></span></button><div class="row" style="margin-top:var(--panel-space-l)">${cur.templateId ? `<button type="button" class="u-btn s" data-a="dup"${L.length >= 10 ? ' disabled' : ''}>複製</button><button type="button" class="u-btn s" data-a="del">削除</button>` : '<button type="button" class="u-btn s" data-a="rename">名前を付けて保存</button><button type="button" class="u-btn s" data-a="blank">リセット</button>'}</div>`, undefined, near(b, 320));

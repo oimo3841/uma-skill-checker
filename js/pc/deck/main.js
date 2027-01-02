@@ -209,18 +209,16 @@
 	T.buildsHost = host;
 	/** 編成（本育成と因子周回）を変えて、知らせから戻せるようにする */
 	function withUndo(msg, fn) {
-		const own = T.c.doc.builds.exam, sup = T.c.settings.sup, spec = OWN_SPEC.map((k) => T.c.settings[k]);
+		const own = T.c.doc.builds.exam, sup = T.c.settings.sup;
 		fn();
-		T.toast(msg, null, { action: '元に戻す', onAction: () => { T.c.settings.sup = sup; OWN_SPEC.forEach((k, i) => { if (spec[i] === undefined) delete T.c.settings[k]; else T.c.settings[k] = spec[i]; }); T.saveSettings(); host().setExam(own); } });
+		T.toast(msg, null, { action: '元に戻す', onAction: () => { T.c.settings.sup = sup; T.saveSettings(); host().setExam(own); } });
 	}
 	T.withUndo = withUndo;
-	/* 本育成のオススメサポの枚数の指定。本育成をリセットしたら消して、初めの値に戻す */
-	const OWN_SPEC = ['supOwnMins', 'supOwnFr', 'supOwnFriendFree'];
 	/** 編成のリセット（UmaStar の「リセット」と同じ形）。親・本育成設計・絞り込みは変えない */
 	function resetWin(at) {
 		const o = T.c.doc.builds.exam, n = o ? o.cards.filter(Boolean).length : 0, m = host().fac().length, uma = !!(o && o.uma);
 		const b = (v, t, on) => '<button type="button" class="u-btn" data-rs="' + v + '"' + (on ? '' : ' disabled') + '>' + t + '</button>';
-		const own = (ids) => { OWN_SPEC.forEach((k) => delete T.c.settings[k]); T.saveSettings(); host().setExam(ids ? B().withCards(T.c.doc.builds.exam, []) : null); }, fac = () => host().setFac([]);
+		const own = (ids) => { host().setExam(ids ? B().withCards(T.c.doc.builds.exam, []) : null); }, fac = () => host().setFac([]);
 		T.Win.open({ title: 'リセット', at: { anchor: at, width: 420 },
 			html: () => '<div class="mkrs"><b class="mkh"><i></i>本育成</b><div class="two">' + b('own', 'サポカをリセット（' + n + '枚）', n) + b('ownall', 'ウマ娘とサポカをリセット', uma || n) + '</div><b class="mkh"><i class="fac"></i>因子周回</b>' + b('fac', 'サポカをリセット（' + m + '枚）', m) + '<hr>' + b('all', 'すべてリセット', uma || n || m) + '</div>',
 			bind: (box) => box.querySelectorAll('[data-rs]').forEach((x) => { x.onclick = () => {

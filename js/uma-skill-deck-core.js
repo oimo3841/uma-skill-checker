@@ -2985,8 +2985,25 @@
 		return (s && typeof s === 'object' && !Array.isArray(s)) ? s : null;
 	}
 	/** いまのモードで読む outsideOptions（保存のままの形）。新しいモードで写しがあれば、3つの項目だけ写しのものにする。それ以外は roster.outsideOptions そのもの */
+	/* 因子周回の種類ごとの枚数と友人は、利用者が変えたらこの端末に残し、どのレース・編成でも使う（無い・壊れているときはセットの値） */
+	const OUTSIDE_TYPES_KEY = 'uma-star-factor-types';
+	function outsideKeptTypes() {
+		try {
+			const d = JSON.parse(localStorage.getItem(OUTSIDE_TYPES_KEY));
+			return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+		} catch (e) { return {}; }
+	}
+	function outsideKeepTypes(patch) {
+		const d = outsideKeptTypes();
+		if ('typeMin' in patch) d.typeMin = patch.typeMin || {};
+		if ('friend' in patch) d.friend = patch.friend === 0 ? 0 : 1;
+		try { localStorage.setItem(OUTSIDE_TYPES_KEY, JSON.stringify(d)); } catch (e) { /* 残せなくても使える */ }
+	}
 	function outsideOptionsRawOf(roster) {
-		const o = (roster && roster.outsideOptions && typeof roster.outsideOptions === 'object') ? roster.outsideOptions : {};
+		const kept = outsideKeptTypes();
+		const o = Object.assign({}, (roster && roster.outsideOptions && typeof roster.outsideOptions === 'object') ? roster.outsideOptions : {});
+		if (kept.typeMin && typeof kept.typeMin === 'object') { if (Object.keys(kept.typeMin).length) o.typeMin = kept.typeMin; else delete o.typeMin; }
+		if (kept.friend === 0) o.friend = 0; else if (kept.friend === 1) delete o.friend;
 		const store = isNoPlanRoster(roster) ? noPlanFactorStoreOf(roster) : null;
 		if (!store) return o;
 		const out = Object.assign({}, o);
@@ -12441,6 +12458,7 @@
 			if ('kinds' in patch) { if (patch.kinds === 5) delete next.kinds; else next.kinds = patch.kinds; }
 			if ('friend' in patch) { if (patch.friend === 0) next.friend = 0; else delete next.friend; }
 			if ('friendFree' in patch) { if (patch.friendFree) next.friendFree = true; else delete next.friendFree; }
+			if ('friend' in patch || 'typeMin' in patch) outsideKeepTypes(patch);
 			if ('typeMin' in patch) {
 				const t = {};
 				Object.keys(patch.typeMin || {}).forEach(k => { const n = patch.typeMin[k]; if (OUTSIDE_TYPE_ORDERS.indexOf(Number(k)) !== -1 && Number.isInteger(n) && n >= 1) t[String(Number(k))] = n; });

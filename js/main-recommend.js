@@ -146,8 +146,22 @@
 
 	/* 種類ごとの枚数の初めの値：スピード2・スタミナ1・パワー1・賢さ1（と友人1）。2027-01-02 おいもさんの指定 */
 	const INIT_TYPES = { 1: 2, 2: 1, 3: 1, 5: 1 };
-	/** 本育成をリセットしたときに、枚数の指定も初めの値に戻す */
-	const resetTypes = () => states.forEach((s) => { s.types = Object.assign({}, INIT_TYPES); s.fr = 1; s.friendFree = false; });
+	/* 利用者が変えた枚数は、この端末に残して、次に開いたときも、ほかのレース・編成でも使う。無い・壊れているときは初めの値 */
+	const TYPES_KEY = 'uma-star-main-types';
+	function keptTypes() {
+		try {
+			const d = JSON.parse(localStorage.getItem(TYPES_KEY));
+			const ok = d && d.types && typeof d.types === 'object' && !Array.isArray(d.types) && (d.fr === 0 || d.fr === 1)
+				&& Object.entries(d.types).every(([t, n]) => /^[1-5]$/.test(t) && Number.isInteger(n) && n >= 1 && n <= SLOTS)
+				&& Object.values(d.types).reduce((a, n) => a + n, d.fr) <= SLOTS;
+			if (ok) return { types: Object.assign({}, d.types), fr: d.fr };
+		} catch (e) { /* 読めないときは初めの値 */ }
+		return { types: Object.assign({}, INIT_TYPES), fr: 1 };
+	}
+	function keepTypes(s) {
+		states.forEach((o) => { if (o !== s) { o.types = Object.assign({}, s.types); o.fr = s.fr; } });
+		try { localStorage.setItem(TYPES_KEY, JSON.stringify({ types: s.types, fr: s.fr })); } catch (e) { /* 残せなくても使える */ }
+	}
 
 	/* ---------- 欄 ---------- */
 	/**
@@ -165,7 +179,7 @@
 
 		function state() {
 			const id = host.panel.getRoster().rosterId;
-			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), types: Object.assign({}, INIT_TYPES), fr: 1, friendFree: false, kinds: 1, by: 'pt' });
+			if (!states.has(id)) states.set(id, { ex: { low: true, debuff: true, vision: true, stamina: false }, off: new Set(), must: new Set(), ...keptTypes(), friendFree: false, kinds: 1, by: 'pt' });
 			return states.get(id);
 		}
 		const excludedCards = () => core.outside.getExcluded();
@@ -438,7 +452,7 @@
 			else if (a === 'open') open = !open;
 			else if (a === 'by') { if ((S.by || 'pt') === v) return; S.by = v; sel = 0; page = 0; menu = null; }
 			else if (a === 'help') help = !help;
-			else if (a === 'pick') { host.pick(heldIds(), (id) => { S = state(); S.must.add(id); core.outside.setExcluded(id, false); const c = X.findCard(id); if (c && c.typeOrder === FRIEND) { S.fr = 1; S.friendFree = false; [...S.must].forEach((x) => { const y = X.findCard(x); if (x !== id && y && y.typeOrder === FRIEND) S.must.delete(x); }); } compute(); }); return; }
+			else if (a === 'pick') { host.pick(heldIds(), (id) => { S = state(); S.must.add(id); core.outside.setExcluded(id, false); const c = X.findCard(id); if (c && c.typeOrder === FRIEND) { S.fr = 1; S.friendFree = false; [...S.must].forEach((x) => { const y = X.findCard(x); if (x !== id && y && y.typeOrder === FRIEND) S.must.delete(x); }); keepTypes(S); } compute(); }); return; }
 			else if (a === 'chips') S.allChips = true;
 			else if (a === 'use') { use(); return; }
 			else if (a === 'close') { host.close(); return; }
@@ -449,7 +463,7 @@
 					if (t === FRIEND) {
 						if (S.fr) { S.fr = 0; [...S.must].forEach((id) => { const c = X.findCard(id); if (c && c.typeOrder === FRIEND) S.must.delete(id); }); } else if (canAdd(t, held)) { S.fr = 1; S.friendFree = false; }
 					} else if (canAdd(t, held)) S.types[t] = (S.types[t] || 0) + 1; else delete S.types[t];
-					later(); return;
+					keepTypes(S); later(); return;
 				} else if (a === 'kinds') { S.kinds = +b.value; later(); return; }
 				else if (a === 'ex') S.ex[v] = !S.ex[v];
 				else if (a === 'no') { S.must.delete(v); core.outside.setExcluded(v, true); key = ''; }
@@ -457,7 +471,7 @@
 				else if (a === 'must' || a === 'unmust') {
 					// 最新シナリオの友人の指定を外したら、足し直さない。友人を指定したら、また足せるようにする
 					if (a === 'unmust' || heldIds().includes(v)) { S.must.delete(v); if (v === core.outside.latestFriendId()) S.friendFree = true; }
-					else { S.must.add(v); const c = X.findCard(v); if (c && c.typeOrder === FRIEND) { S.fr = 1; S.friendFree = false; } }
+					else { S.must.add(v); const c = X.findCard(v); if (c && c.typeOrder === FRIEND) { S.fr = 1; S.friendFree = false; keepTypes(S); } }
 				}
 				else if (a === 'skill') { const keep = current(); if (S.off.has(v)) S.off.delete(v); else S.off.add(v); compute(keep && keep.key); return; }
 				else return;
@@ -511,5 +525,5 @@
 		view.ensure();
 	}
 
-	window.UmaMainRecommend = { openSheet: openSheet, version: MAIN_RECOMMEND_JS_VERSION, create: create, load: load, HELP: HELP, makeCounter: makeCounter, resetTypes: resetTypes };
+	window.UmaMainRecommend = { openSheet: openSheet, version: MAIN_RECOMMEND_JS_VERSION, create: create, load: load, HELP: HELP, makeCounter: makeCounter };
 })();
