@@ -27,6 +27,7 @@
 		EFF_TIER_ICON_SRCS: function () { return EFF_TIER_ICON_SRCS; },
 		EFF_HELP_TEXT: function () { return EFF_HELP_TEXT; },
 		skillMarkKind: function () { return skillMarkKind; },
+		examSkillId: function () { return examSkillId; },
 		resultSkillList: function () { return resultSkillList; },
 		starsFor: function () { return starsFor; },
 		resultRaceRows: function () { return resultRaceRows; },

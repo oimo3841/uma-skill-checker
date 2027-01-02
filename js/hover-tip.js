@@ -144,7 +144,7 @@
 		made.set(root, { hooks: H, api: api });
 		return api;
 	}
-	window.UmaHoverTip = { make: make, card: (sel, fn) => { const had = CARDS.find((c) => c.sel === sel); if (had) had.fn = fn; else CARDS.push({ sel: sel, fn: fn }); } };
+	window.UmaHoverTip = { make: make, sel: targets, card: (sel, fn) => { const had = CARDS.find((c) => c.sel === sel); if (had) had.fn = fn; else CARDS.push({ sel: sel, fn: fn }); } };
 	const old = () => { if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) make(document.body); };
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', old); else old();
 })();
