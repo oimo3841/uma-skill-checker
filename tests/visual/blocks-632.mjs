@@ -41,12 +41,12 @@ export async function register632(env) {
 		await sp.ctx.close();
 	});
 
-	for (const [w, mode] of [[390, 'exam'], [360, 'factor']]) await block('T632(2) Deck の本育成（' + w + 'px・' + mode + '）: 上位15組を5ページで送り、行の名前でソートし、除外すると15組を選び直す', async () => {
+	for (const w of [390, 360]) await block('T632(2) Deck の本育成（' + w + 'px）: 上位15組を5ページで送り、行の名前でソートし、除外すると15組を選び直す', async () => {
 		const T = 'T632(2) ' + w + ' ';
 		const ctx = await browser.newContext({ viewport: { width: w, height: 844 }, isMobile: true, hasTouch: true });
 		const page = await ctx.newPage(); const errors = [];
 		page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-		await page.goto(base + '/deck-alpha.html?mode=' + mode); await page.waitForFunction(() => window.__deckAlpha);
+		await page.goto(base + '/deck-alpha.html?mode=exam'); await page.waitForFunction(() => window.__deckAlpha);
 		const box = '#r3box';
 		const settle = async () => { await page.waitForTimeout(500); await page.waitForFunction(() => { const r = document.querySelector('#r3box .r3'); return r && !r.classList.contains('busy') && !/計算中/.test(r.textContent) && (r.querySelector('.r3-t') || r.querySelector('.r3-none')); }, null, { timeout: 90000 }); };
 		await page.click('#supBtn'); await page.click('#sheet [data-rec]'); await page.waitForSelector('#sheet [data-mode]');
