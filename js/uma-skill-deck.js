@@ -11,7 +11,7 @@
  */
 
 // このファイルの版。ツール上部の「読み込み状況」に出す。HTML側の ?v= と必ず一致させる。
-const UMA_SKILL_DECK_JS_VERSION = '2026-12-29a';
+const UMA_SKILL_DECK_JS_VERSION = '2027-01-02j';
 
 // 読み込むべき共通CSS（tokens.css・common.css・shell.css）の版。3ファイルで1つの版。
 // 古い版がキャッシュに残ったまま新しいHTMLが読まれると、
@@ -107,6 +107,8 @@ let recordRowFilter = 'all'; // 比較シート編集画面の行フィルター
  * ============================================================ */
 const uid = Core.uid;
 const escapeHtml = Core.escapeHtml;
+// onclick などの中へ入れる値。JS の文字列にしてから属性用にエスケープする（HTML のエスケープだけでは、引用符が元に戻って式が切れる）
+const jsArg = (v) => escapeHtml(JSON.stringify(String(v)));
 const nowIso = Core.nowIso;
 const refreshIcons = Core.refreshIcons;
 const getSkillName = Core.getSkillName;
@@ -216,7 +218,7 @@ function renderRecordList() {
 	const list = userData.records;
 	document.getElementById('record-count-badge').textContent = list.length + '/' + RECORD_LIMIT + '件';
 	const templateSelect = document.getElementById('record-new-template-select');
-	templateSelect.innerHTML = userData.templates.map(t => `<option value="${t.templateId}">${escapeHtml(t.name)}</option>`).join('');
+	templateSelect.innerHTML = userData.templates.map(t => `<option value="${escapeHtml(t.templateId)}">${escapeHtml(t.name)}</option>`).join('');
 	document.getElementById('record-new-btn').disabled = userData.templates.length === 0;
 	const el = document.getElementById('record-list');
 	if (list.length === 0) {
@@ -231,9 +233,9 @@ function renderRecordList() {
 				<p class="text-xs text-slate-500">候補${r.candidates.length}人・スキル${r.skillIds.length}件・更新 ${escapeHtml((r.updatedAt || '').slice(0, 10))}</p>
 			</div>
 			<div class="flex gap-1.5 shrink-0">
-				<button onclick="openRecordEditor('${r.recordId}')" class="icon-btn uma-icon-btn" title="開く"><i data-lucide="edit" class="w-4 h-4"></i></button>
-				<button onclick="duplicateRecord('${r.recordId}')" class="icon-btn uma-icon-btn" title="複製"><i data-lucide="copy" class="w-4 h-4"></i></button>
-				<button onclick="deleteRecord('${r.recordId}')" class="icon-btn uma-icon-btn text-red-500" title="削除"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+				<button onclick="openRecordEditor(${jsArg(r.recordId)})" class="icon-btn uma-icon-btn" title="開く"><i data-lucide="edit" class="w-4 h-4"></i></button>
+				<button onclick="duplicateRecord(${jsArg(r.recordId)})" class="icon-btn uma-icon-btn" title="複製"><i data-lucide="copy" class="w-4 h-4"></i></button>
+				<button onclick="deleteRecord(${jsArg(r.recordId)})" class="icon-btn uma-icon-btn text-red-500" title="削除"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
 			</div>
 		</div>
 	`).join('');
@@ -330,9 +332,9 @@ function persistDraftRecord() {
 function renderRecordEditor() {
 	document.getElementById('record-name-input').value = draftRecord.name;
 	const sel = document.getElementById('record-template-select');
-	const options = userData.templates.map(t => `<option value="${t.templateId}">${escapeHtml(t.name)}</option>`);
+	const options = userData.templates.map(t => `<option value="${escapeHtml(t.templateId)}">${escapeHtml(t.name)}</option>`);
 	const hasCurrent = userData.templates.some(t => t.templateId === draftRecord.sourceTemplateId);
-	if (!hasCurrent) options.unshift(`<option value="${draftRecord.sourceTemplateId || ''}" disabled selected>${escapeHtml(getTemplateName(draftRecord.sourceTemplateId))}</option>`);
+	if (!hasCurrent) options.unshift(`<option value="${escapeHtml(draftRecord.sourceTemplateId || '')}" disabled selected>${escapeHtml(getTemplateName(draftRecord.sourceTemplateId))}</option>`);
 	sel.innerHTML = options.join('');
 	sel.value = draftRecord.sourceTemplateId || '';
 	renderRecordGrid();
@@ -494,14 +496,13 @@ function removeSkillFromRecord(skillId) {
 // 有効な候補だけを対象にした、そのスキル行の★合計。
 function computeRowSum(skillId) {
 	return draftRecord.candidates.filter(c => c.enabled).reduce((acc, c) => {
-		const v = (draftRecord.cells[skillId] && draftRecord.cells[skillId][c.candidateId]) || 0;
-		return acc + v;
+		return acc + getStar(skillId, c.candidateId);
 	}, 0);
 }
 
 // そのセルの現在値。未設定は0。
 function getStar(skillId, candidateId) {
-	return (draftRecord.cells[skillId] && draftRecord.cells[skillId][candidateId]) || 0;
+	return Number(draftRecord.cells[skillId] && draftRecord.cells[skillId][candidateId]) || 0;
 }
 
 // 値バッジ1タップ分の巡回先。0→1→2→3→0 の一方向で、逆回転は仕様として持たない
@@ -677,11 +678,11 @@ function renderRecordGrid() {
 	candidates.forEach(c => {
 		html += '<div class="deck-cell deck-head' + (c.enabled ? '' : ' col-disabled') + '">'
 			+ '<span class="deck-cand-pill">'
-			+ '<input type="checkbox" ' + (c.enabled ? 'checked' : '') + ' onchange="toggleCandidateEnabled(\'' + c.candidateId + '\')" title="比較対象（有効）にする" aria-label="' + escapeHtml(c.label) + ' を比較対象にする"/>'
+			+ '<input type="checkbox" ' + (c.enabled ? 'checked' : '') + ' onchange="toggleCandidateEnabled(' + jsArg(c.candidateId) + ')" title="比較対象（有効）にする" aria-label="' + escapeHtml(c.label) + ' を比較対象にする"/>'
 			// 候補名の全文表示も同じ #name-reveal-tip を使う。document のクリックで
 			// 閉じるので、開いた直後に自分で閉じないよう伝播を止める。
-			+ `<button type="button" class="deck-cand-name" data-cand-id="${c.candidateId}" onclick="event.stopPropagation(); toggleCandidateNameReveal(this, '${c.candidateId}')">${escapeHtml(c.label.slice(0, 2))}</button>`
-			+ '<button type="button" class="deck-cand-x" onclick="removeCandidate(\'' + c.candidateId + '\')" aria-label="候補「' + escapeHtml(c.label) + '」を削除">×</button>'
+			+ `<button type="button" class="deck-cand-name" data-cand-id="${escapeHtml(c.candidateId)}" onclick="event.stopPropagation(); toggleCandidateNameReveal(this, ${jsArg(c.candidateId)})">${escapeHtml(c.label.slice(0, 2))}</button>`
+			+ '<button type="button" class="deck-cand-x" onclick="removeCandidate(' + jsArg(c.candidateId) + ')" aria-label="候補「' + escapeHtml(c.label) + '」を削除">×</button>'
 			+ '</span></div>';
 	});
 	// 末尾の余り列（grid-template-columns の 1fr）。候補が少ないときに
@@ -717,10 +718,10 @@ function renderRecordGrid() {
 			+ catalogMark
 			+ '<span class="deck-name-wrap">'
 			+ '<button type="button" class="deck-name-clip" title="' + name + '"'
-			+ ' onclick="event.stopPropagation(); toggleSkillNameTip(this, \'' + escapeHtml(skillId) + '\')">' + name + '</button>'
+			+ ' onclick="event.stopPropagation(); toggleSkillNameTip(this, ' + jsArg(skillId) + ')">' + name + '</button>'
 			+ '</span></span>'
 			+ '<span id="sum-' + escapeHtml(skillId) + '" class="deck-total' + (sum > 0 ? ' deck-total--on' : '') + '" title="有効な候補の★合計">' + sum + '</span>'
-			+ '<button type="button" class="deck-name-del" onclick="removeSkillFromRecord(\'' + escapeHtml(skillId) + '\')" aria-label="この行を削除"><i data-lucide="x" class="w-3 h-3"></i></button>'
+			+ '<button type="button" class="deck-name-del" onclick="removeSkillFromRecord(' + jsArg(skillId) + ')" aria-label="この行を削除"><i data-lucide="x" class="w-3 h-3"></i></button>'
 			+ '</div>';
 		candidates.forEach(c => {
 			const v = getStar(skillId, c.candidateId);
@@ -733,12 +734,12 @@ function renderRecordGrid() {
 			const edited = Core.isEditedCell(draftRecord, skillId, c.candidateId);
 			html += '<div class="deck-cell ' + zebra + (c.enabled ? '' : ' col-disabled') + '">'
 				+ '<button type="button" class="star-tile' + (edited ? ' is-edited' : '') + '"'
-				+ ` id="star-${escapeHtml(skillId)}-${c.candidateId}"`
+				+ ` id="star-${escapeHtml(skillId)}-${escapeHtml(c.candidateId)}"`
 				+ ' data-value="' + v + '"'
 				+ ' data-star-label="' + starLabel + '"'
 				+ ' aria-label="' + starLabel + ' Lv' + v + (edited ? '（手動修正済み）' : '') + '"'
 				+ ' title="' + starLabel + (edited ? '（手動修正済み）' : '') + '：押すたびに 0→1→2→3→0 と変わります"'
-				+ ' onclick="cycleStar(\'' + escapeHtml(skillId) + '\',\'' + c.candidateId + '\')">'
+				+ ' onclick="cycleStar(' + jsArg(skillId) + ',' + jsArg(c.candidateId) + ')">'
 				+ starsMarkup(v) + '</button></div>';
 		});
 		html += '<div class="deck-cell ' + zebra + '"></div>';
@@ -1208,8 +1209,8 @@ function renderOcrImportRows() {
 			'<span class="ocr-row-label">' + escapeHtml(p.label) + '</span>' +
 			'<span class="ocr-row-note">検出' + (detected + unknown) + '件'
 				+ (unknown > 0 ? ' / <span style="color:var(--deck-unknown-text);font-weight:600;">★不明' + unknown + '件</span>' : '') + '</span>' +
-			'<select class="ocr-select uma-input" data-ocr-el="person-select" data-person="' + p.index + '">' + opts.join('') + '</select>' +
-			'<input type="text" class="ocr-label-input uma-input" data-ocr-el="person-label" data-person="' + p.index + '" value="' + escapeHtml(p.label) + '" placeholder="候補名"' + (def === '__new__' ? '' : ' hidden') + ' />' +
+			'<select class="ocr-select uma-input" data-ocr-el="person-select" data-person="' + escapeHtml(p.index) + '">' + opts.join('') + '</select>' +
+			'<input type="text" class="ocr-label-input uma-input" data-ocr-el="person-label" data-person="' + escapeHtml(p.index) + '" value="' + escapeHtml(p.label) + '" placeholder="候補名"' + (def === '__new__' ? '' : ' hidden') + ' />' +
 		'</div>';
 	}).join('');
 }

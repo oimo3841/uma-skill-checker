@@ -20,8 +20,8 @@ export async function record(req, env, url, now) {
 	if (+(req.headers.get('content-length') || 0) > 2000) return text('', 413);
 	const raw = await req.text(); if (raw.length > 2000) return text('', 413);
 	let b; try { b = JSON.parse(raw); } catch { return text('', 400); }
-	if (!b || !PAGES.has(b.page) || !DEV.has(b.dev) || !FROM.has(b.from) || typeof b.first !== 'boolean' || !Array.isArray(b.use) || b.use.some((k) => !Object.hasOwn(NAMES, k))) return text('', 400);
-	if ((b.ret !== undefined && !Object.hasOwn(RET, b.ret)) || (b.month !== undefined && typeof b.month !== 'boolean')) return text('', 400);
+	if (!b || !PAGES.has(b.page) || !DEV.has(b.dev) || !FROM.has(b.from) || typeof b.first !== 'boolean' || !Array.isArray(b.use) || b.use.some((k) => typeof k !== 'string' || !Object.hasOwn(NAMES, k))) return text('', 400);
+	if ((b.ret !== undefined && (typeof b.ret !== 'string' || !Object.hasOwn(RET, b.ret))) || (b.month !== undefined && typeof b.month !== 'boolean')) return text('', 400);
 	const n = b.first ? 1 : 0;
 	const keys = [...new Set(b.use), ...(b.first ? ['src_' + b.from] : []), ...(b.ret ? ['ret_' + b.ret] : []), ...(b.month ? ['ret_month'] : [])];
 	// D1 が1つの関数に渡せる値は127個まで。1回に足すのは62個まで（名前54個＋3個）。超えるときは入れ子に分ける

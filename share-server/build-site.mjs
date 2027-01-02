@@ -51,7 +51,8 @@ for (const d of dirs) for (const f of fs.readdirSync(path.join(repo, d))) {
 	const p = d + '/' + f;
 	if (long[p] !== crypto.createHash('sha256').update(fs.readFileSync(path.join(repo, p))).digest('hex')) throw new Error(p + ' が、長く持たせる一覧（long-cache.json）と違う');
 }
-write(path.join(dist, '_headers'), dirs.map((d) => '/' + d + '/*\n  Cache-Control: public, max-age=31536000, immutable\n').join(''));
+// 全部のファイルに、ほかのサイトの枠に入れさせない見出しと、中身の種類を推し量らせない見出しを付ける
+write(path.join(dist, '_headers'), '/*\n  X-Frame-Options: SAMEORIGIN\n  X-Content-Type-Options: nosniff\n' + dirs.map((d) => '/' + d + '/*\n  Cache-Control: public, max-age=31536000, immutable\n').join(''));
 // 入口（/）を、Worker を通さずに返せるようにする（公開の設定のとき。非公開の間は worker.js が返す）
 write(path.join(dist, '_redirects'), '/ /index.html 200\n');
 
