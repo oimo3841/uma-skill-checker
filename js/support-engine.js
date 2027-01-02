@@ -10,7 +10,7 @@
 	'use strict';
 
 	// このファイルの版。読むページの ?v= と必ず一緒に上げる（test:verify §1 が一致を見る）
-	const SUPPORT_ENGINE_JS_VERSION = '2026-12-31a';
+	const SUPPORT_ENGINE_JS_VERSION = '2027-01-02f';
 
 	const OUTSIDE_FRIEND_TYPE = 6;          // 種類の番号（友人・グループ）
 	const OUTSIDE_FRIEND_MAX = 1;           // 友人は1枚まで
@@ -437,7 +437,89 @@
 		return { best: s.best, nodes: s.nodes, partial: st === 'timeout', ms: outsideNow() - t0, groups: s.groups, infeasible: !!s.infeasible };
 	}
 
+	/* ---- 練習性能（カード1枚ごとの点の合計）が上位の組を、正確に数える ---- */
+	/**
+	 * cards: [{ id, pts, type, charas: [名前] }]。この中から slots 枚を選び、点の合計の大きい順に limit 組まで返す（同じ合計は id の並びの順）。
+	 * need … { 種類: あと何枚以上 }／friendType・friendCap … 友人の種類の番号と、選べる枚数／kinds … 何種類以上か（have の種類を含む）／
+	 * have … 指定したカードの種類／taken … 使えない名前／covers … [Set(id)…] それぞれ1枚以上を入れる／ok(組) … 最後の条件
+	 * rest() は長い計算の合間に呼ぶ。返り値: [{ cards, sum }]
+	 */
+	async function outsideTopSets(q, rest) {
+		const { slots, need = {}, friendType = OUTSIDE_FRIEND_TYPE, friendCap = OUTSIDE_FRIEND_MAX, kinds = 1, have = [], taken = [], covers = [], ok, limit = 15 } = q;
+		const pool = q.cards.slice().sort((a, b) => b.pts - a.pts || (a.id < b.id ? -1 : 1));
+		const best = [], picks = [], used = new Set(taken), banned = new Set();
+		let sum = 0, friends = 0, nodes = 0;
+		const worst = () => (best.length < limit ? -Infinity : best[limit - 1].sum);
+		const fits = (c) => !banned.has(c) && !picks.includes(c) && !(c.type === friendType && friends >= friendCap) && !c.charas.some((x) => used.has(x));
+		const push = (c) => { picks.push(c); c.charas.forEach((x) => used.add(x)); sum += c.pts; if (c.type === friendType) friends++; };
+		const pop = () => { const c = picks.pop(); c.charas.forEach((x) => used.delete(x)); sum -= c.pts; if (c.type === friendType) friends--; };
+		/** from から後のカードで、残りの枚数を埋めたときの点の上限。埋められなければ null（キャラクターの重なりは見ないので、実際以上になる） */
+		const bound = (from) => {
+			let left = slots - picks.length, value = 0;
+			if (!left) return 0;
+			const lack = {}, types = new Set(have);
+			picks.forEach((c) => types.add(c.type));
+			let needed = 0;
+			for (const t of Object.keys(need)) { const n = need[t] - picks.filter((c) => c.type === +t).length; if (n > 0) { lack[t] = n; needed += n; types.add(+t); } }
+			let more = Math.max(0, kinds - types.size), free = left - needed - more;
+			if (free < 0) return null;
+			for (let j = from; j < pool.length; j++) {
+				const c = pool[j];
+				if (!fits(c)) continue;
+				if (lack[c.type] > 0) lack[c.type]--;
+				else if (more > 0 && !types.has(c.type)) { types.add(c.type); more--; }
+				else if (free > 0) free--;
+				else continue;
+				value += c.pts;
+				if (!--left) return value;
+			}
+			return null;
+		};
+		const add = () => {
+			for (const t of Object.keys(need)) if (picks.filter((c) => c.type === +t).length < need[t]) return;
+			if (new Set(have.concat(picks.map((c) => c.type))).size < kinds) return;
+			if (ok && !ok(picks)) return;
+			const x = { cards: picks.slice(), sum, key: picks.map((c) => c.id).sort().join() };
+			let i = best.length;
+			while (i > 0 && (best[i - 1].sum < x.sum || (best[i - 1].sum === x.sum && best[i - 1].key > x.key))) i--;
+			best.splice(i, 0, x);
+			if (best.length > limit) best.pop();
+		};
+		const pause = async () => { if (rest && !(++nodes & 255)) await rest(); };
+		const search = async (from) => {
+			if (picks.length === slots) { add(); return; }
+			for (let j = from; j < pool.length; j++) {
+				const b = bound(j);
+				if (b === null || sum + b < worst()) break;
+				const c = pool[j];
+				if (!fits(c)) continue;
+				push(c);
+				await pause();
+				await search(j + 1);
+				pop();
+			}
+		};
+		// 必ず要るもの（covers）は、先に1枚ずつ決める。前の枝で試したカードは外すので、同じ組は二度数えない
+		const withCovers = async () => {
+			const open = covers.find((set) => !picks.some((c) => set.has(c.id)));
+			if (!open) { await search(0); return; }
+			if (picks.length === slots) return;
+			const out = [];
+			for (const c of pool) {
+				if (!open.has(c.id) || !fits(c)) continue;
+				push(c);
+				const b = bound(0);
+				if (b !== null && sum + b >= worst()) { await pause(); await withCovers(); }
+				pop();
+				banned.add(c); out.push(c);
+			}
+			out.forEach((c) => banned.delete(c));
+		};
+		if (slots >= 0) await withCovers();
+		return best.map((x) => ({ cards: x.cards, sum: x.sum }));
+	}
+
 	global.UmaSupportEngine = { version: SUPPORT_ENGINE_JS_VERSION,
 		OUTSIDE_FRIEND_TYPE, OUTSIDE_FRIEND_MAX, OUTSIDE_DEADLINE_MS, OUTSIDE_SLICE_MS, eventChoiceSkillsAt, eventChoiceSuccessSkills, outsideEventsOf, outsideAncestorsOf,
-		outsideNow, outsidePopcount32, outsideMaskOf, outsideMaskPop, outsideMaskOr, outsidePareto, outsideFoldEvents, outsideEngine, outsideRunSync, outsideRunAsync };
+		outsideNow, outsidePopcount32, outsideMaskOf, outsideMaskPop, outsideMaskOr, outsidePareto, outsideFoldEvents, outsideEngine, outsideRunSync, outsideRunAsync, outsideTopSets };
 })(window);

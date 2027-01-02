@@ -32,6 +32,7 @@
 .r3.mr .r3-t tr.diff td { border-bottom: 1px solid var(--r3-line); padding: 3px; text-align: left; }
 .r3.mr .r3-t tr.diff td.on { border-bottom: 2px solid var(--r3-ink); }
 .r3.mr .r3-col { min-height: 24px; padding: 2px 6px; }
+.r3.mr .r3-by { min-height: 24px; }
 .r3.mr tr.top .r3-col { padding-top: 7px; }
 .r3.mr tr.end .r3-col { padding-bottom: 6px; }
 .r3.mr .mr-pt { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }

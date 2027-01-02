@@ -6,13 +6,13 @@
  *   - ヒント・連続イベント・キャラクター共通のイベントで得られるスキルを数える。選択肢のあるイベントは、そのうち1つの選択肢だけ（結果が分かれるものは成功側）。
  *   - 金スキルを得たら、その前段の白スキルも得られるものとして数える。
  * ■ 数えるスキルは、効率が基準以上のもの（表の行とは別）。親が持つもの・読んでいないものは数えない。
- * ■ 本育成は、サポカ1枚ごとに先に計算した点の合計がいちばん上の区切り以上の組の中で、スキルの数と平均効率の両方で負けない組を並べる（front）。
+ * ■ 本育成は、サポカ1枚ごとに先に計算した点の合計が上位の 15 組を出す（front）。その中の並べ替えは画面で行う。
  *   点の数そのものは画面に出さない。画面は js/deck-alpha-train.js。
  * ■ データ（JSON）は、初めて使うときに読む。
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-02e';
+	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-02f';
 	const E = window.UmaSupportEngine;
 	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'data/skill-descriptions.json', 'data/deck-alpha/support-card-points.json', 'data/position-condition-skills.json'];
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
@@ -112,7 +112,8 @@
 		return { req, unread: t.unread };
 	}
 
-	/* ---------- 本育成: 練習性能がいちばん上の段の組の中で、スキルの数と平均効率で勝ち残る組 ---------- */
+	/* ---------- 本育成: 練習性能が上位の 15 組 ---------- */
+	const TOP = 15;
 	/* 脚質のタグが無いスキルと、選んだ脚質のタグがあるスキルを数える。逃げは、中団・後方の位置が要るスキル（UmaStar と同じ一覧）も数えない */
 	const STYLES = ['nige', 'senko', 'sashi', 'oikomi'];
 	const styleOf = (settings) => (STYLES.includes(settings.supStyle) ? settings.supStyle : '');
@@ -147,170 +148,74 @@
 		};
 	}
 	/**
-	 * 入れ替えを繰り返して良い組を探し（同じ入力なら同じ結果）、途中で条件を満たした組をすべて seen に渡す。opts: [{ card, chara, type, pts, m }]
-	 * cons: count・weights（ビット列の添え字 → 重み。null は数）・req（ビット列か null）・typeMin・kinds（何種類以上か）・held（指定したカードの種類）・friendLeft・cut（点の合計の区切り）・starts
-	 */
-	async function trainSearch(opts, W, cons, seen, rest) {
-		const { count, weights, req, typeMin, friendLeft, cut, starts, kinds, held } = cons;
-		const missing = (picks) => { const s = new Set(held); for (const o of picks) s.add(o.type); return Math.max(0, kinds - s.size); };
-		const types = Object.entries(typeMin).map(([t, n]) => [Number(t), n]);
-		const value = valueOf(weights, W);
-		const or = (list) => { const m = new Int32Array(W); for (const o of list) for (let i = 0; i < W; i++) m[i] |= o.m[i]; return m; };
-		const allowed = (o, others) => !others.some((x) => x.chara === o.chara)
-			&& !(o.type === E.OUTSIDE_FRIEND_TYPE && others.filter((x) => x.type === o.type).length >= friendLeft);
-		// 小さいほど良い順に比べる鍵: 種類と枚数の不足・区切りに足りない点・入らないピン・（大きいほど良い）重みの合計・点。
-		// limit より悪いと分かった所でやめる（null）
-		const rate = (picks, limit) => {
-			let short = Math.max(0, count - picks.length) + missing(picks), pts = 0;
-			for (const [t, n] of types) { let have = 0; for (const o of picks) if (o.type === t) have++; short += Math.max(0, n - have); }
-			for (const o of picks) pts += o.pts;
-			const lack = Math.max(0, cut - pts);
-			if (limit && (short > limit[0] || (short === limit[0] && lack > limit[1]))) return null;
-			const cov = or(picks);
-			let pin = 0; if (req) for (let i = 0; i < W; i++) pin += E.outsidePopcount32(req[i] & ~cov[i]);
-			if (!short && !lack && !pin) seen(picks, cov);
-			return [short, lack, pin, -value(cov), -pts];
-		};
-		const less = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
-		const unit = weights ? 1000 : 1; // 効率の重み（1000倍）を、種類数とおよそ同じ大きさにする
-		const solo = opts.map((o) => [o, value(o.m) / unit]);
-		const top = (f, n) => solo.slice().sort((a, b) => f(b) - f(a)).slice(0, n).map((x) => x[0]);
-		const pool = [...new Set([].concat(top((x) => x[1] * 100 + x[0].pts, 32), top((x) => x[1] * 15 + x[0].pts, 32), top((x) => x[0].pts, 20), ...[1, 2, 3, 4, 5, 6].map((t) => top((x) => (x[0].type === t ? 1e6 : 0) + x[0].pts + x[1] * 30, 8))))];
-		// 点をどれだけ重く見るかを変えた出発点から、1枚の入れ替えと2枚の入れ替えで良くする
-		for (const lambda of starts) {
-			const picks = [];
-			while (picks.length < count) {
-				const cov = or(picks); let pick = null, score = -Infinity;
-				for (const o of opts) {
-					if (!allowed(o, picks)) continue;
-					const lack = types.find(([t, n]) => picks.filter((x) => x.type === t).length < n);
-					if (lack && o.type !== lack[0]) continue;
-					// 残りの枚数が足りない種類の数と同じになったら、まだ無い種類だけを選ぶ
-					if (!lack && count - picks.length <= missing(picks) && missing(picks.concat(o)) === missing(picks)) continue;
-					const gain = value(o.m.map((w, i) => w & ~cov[i])) / unit + lambda * o.pts;
-					if (gain > score) { score = gain; pick = o; }
-				}
-				if (!pick) break;
-				picks.push(pick);
-				await rest();
-			}
-			let key = rate(picks);
-			for (let again = true; again;) {
-				again = false;
-				for (let i = 0; i < picks.length; i++) {
-					const others = picks.filter((_, k) => k !== i);
-					for (const o of opts) {
-						if (!allowed(o, others)) continue;
-						const next = others.concat(o), k = rate(next, key);
-						if (k && less(k, key)) { picks[i] = o; key = k; again = true; }
-					}
-					await rest();
-				}
-				if (again) continue;
-				for (let i = 0; i < picks.length && !again; i++) for (let j = i + 1; j < picks.length && !again; j++) {
-					const others = picks.filter((_, k) => k !== i && k !== j);
-					for (let a = 0; a < pool.length && !again; a++) {
-						if (!allowed(pool[a], others)) continue;
-						const one = others.concat(pool[a]);
-						for (let b = a + 1; b < pool.length; b++) {
-							if (!allowed(pool[b], one)) continue;
-							const next = one.concat(pool[b]), k = rate(next, key);
-							if (k && less(k, key)) { picks[i] = pool[a]; picks[j] = pool[b]; key = k; again = true; break; }
-						}
-						await rest();
-					}
-				}
-			}
-		}
-	}
-
-	/**
-	 * 本育成の組を並べる。練習性能がいちばん上の段の組の中で（無ければ次の段）、埋まる数と平均効率の両方で負ける組を除き、数の多い順に返す。
-	 * 返り値: { sets: [{ ids（6枚まで。指定したカードが先）, n（埋まる種数）, avg（埋まるスキルの効率の平均）, parts: [{ id, add }] }], low（上の段の組が無く、下の段から出した） }
+	 * 本育成の組。条件に合う組の中から、練習性能（1枚ごとの点の合計）が上位の 15 組を返す。並びは練習性能の順。
+	 * 返り値: { sets: [{ ids（6枚まで。指定したカードが先）, n（埋まる種数）, avg（埋まるスキルの効率の平均）, parts: [{ id, add }] }] }
 	 * stale() が true になったら null。
 	 */
 	async function front({ miss, excluded, fixed, pins, eff, chara, kinds = 1, fr: friends = 1, mins = {}, over = false }, stale) {
-		if (over) return { sets: [], low: false };
-		const typeMin = Object.assign({}, mins, friends ? { [E.OUTSIDE_FRIEND_TYPE]: 1 } : {}), friendMax = friends;
+		if (over) return { sets: [] };
 		const { list, byId, points } = await load();
 		const W = Math.max(1, Math.ceil(miss.length / 32)), idx = new Map(miss.map((id, i) => [id, i]));
 		const mk = (ids) => E.outsideMaskOf(ids.map((id) => idx.get(id)).filter((i) => i !== undefined), W);
-		const typed = Object.keys(typeMin || {}).length > 0;
-		const canDom = typed ? (x, o) => x.type === o.type : (x, o) => !(x.type === E.OUTSIDE_FRIEND_TYPE && o.type !== E.OUTSIDE_FRIEND_TYPE);
-		const missSet = new Set(miss), pt = points.points;
+		const missSet = new Set(miss), pt = points.points, FR = E.OUTSIDE_FRIEND_TYPE;
 		const charas = new Set(chara ? [chara] : []), held = [];
 		(fixed || []).forEach((id) => { const c = byId.get(id); if (c && held.length < 6 && !charas.has(c.chara)) { charas.add(c.chara); held.push(c); } });
 		const heldSkills = held.map((c) => skillsOf(c, { picks: [] }, missSet)), got = mk(heldSkills.flat());
-		const ex = new Set(excluded), opts = [];
-		list.filter((c) => !ex.has(c.id) && !charas.has(c.chara) && c.id in pt).forEach((c) => {
+		const ex = new Set(excluded), options = new Map();
+		const cards = list.filter((c) => !ex.has(c.id) && !charas.has(c.chara) && c.id in pt).map((c) => {
 			let o = [{ m: mk(c.hint), card: c.id, ssr: c.rarity === 'SSR' ? 1 : 0, picks: [], type: c.typeOrder }];
-			['card', 'chara'].forEach((scope) => { o = E.outsideFoldEvents(o, c.events.filter((ev) => ev.scope === scope), mk, canDom, scope); });
-			// 指定したカードで埋まる分は、数えない
-			o.forEach((x) => opts.push({ card: c.id, chara: c.chara, type: c.typeOrder, pts: pt[c.id], m: x.m.map((w, i) => w & ~got[i]), ref: x }));
+			['card', 'chara'].forEach((scope) => { o = E.outsideFoldEvents(o, c.events.filter((ev) => ev.scope === scope), mk, () => true, scope); });
+			options.set(c.id, o);
+			return { id: c.id, pts: pt[c.id], type: c.typeOrder, charas: [c.chara] };
 		});
-		const need = {};
-		Object.entries(typeMin || {}).forEach(([t, n]) => { const left = n - held.filter((c) => c.typeOrder === Number(t)).length; if (left > 0) need[t] = left; });
-		const thousand = miss.map((id) => Math.round((eff[id] || 0) * 1000));
-		const count = 6 - held.length;
-		const pin = (pins || []).filter((id) => idx.has(id)), req = pin.length ? mk(pin).map((w, i) => w & ~got[i]) : null;
-		const count1 = valueOf(null, W), sumOf = valueOf(thousand, W), n0 = count1(got), s0 = sumOf(got);
-		// 効率の重みは、全部の効率の合計と、効率が低いスキルを引く3通り（低いほうから4割・7割・9割の値を引く）
-		const order = thousand.slice().sort((a, b) => a - b), at = (r) => order[Math.floor((order.length - 1) * r)] || 0;
-		const objectives = [null, thousand].concat([0.4, 0.7, 0.9].map((r) => { const line = at(r); return thousand.map((v) => v - line); }));
-		const friendLeft = Math.max(0, friendMax - held.filter((c) => c.typeOrder === E.OUTSIDE_FRIEND_TYPE).length);
-		const have = held.reduce((n, c) => n + (pt[c.id] || 0), 0);
-		const room = new Set(charas), pool = list.filter((c) => !ex.has(c.id) && c.id in pt).sort((x, y) => pt[y.id] - pt[x.id]);
-		let top = have, free = count, fr = friendLeft;
-		const takeTop = (ok) => { const c = pool.find((x) => !room.has(x.chara) && ok(x)); if (!c) return; room.add(c.chara); top += pt[c.id]; free--; if (c.typeOrder === E.OUTSIDE_FRIEND_TYPE) fr--; };
-		Object.keys(need).forEach((t) => { for (let i = 0; i < need[t]; i++) takeTop((c) => c.typeOrder === Number(t)); });
-		const got6 = new Set([...held.map((c) => c.typeOrder), ...Object.keys(need).map(Number)]);
-		while (free > 0 && got6.size < kinds) { const was = free; takeTop((c) => !got6.has(c.typeOrder) && (fr > 0 || c.typeOrder !== E.OUTSIDE_FRIEND_TYPE)); if (free === was) break; const last = [...room].pop(); got6.add(pool.find((c) => c.chara === last && !held.some((h) => h.id === c.id)).typeOrder); }
-		while (free > 0) { const was = free; takeTop((c) => fr > 0 || c.typeOrder !== E.OUTSIDE_FRIEND_TYPE); if (free === was) break; }
-		const steps = points.cuts.slice().reverse(), line = Math.max(Math.floor((points.base + top) * 0.9 - points.base), steps.find((c) => c <= top) ?? -Infinity);
-		const cuts = [line].concat(steps.filter((c) => c < line), -Infinity);
-		const best = new Map(); // 埋まる数 → その数でいちばん効率の合計が大きい組
-		const seen = (picks, cov) => {
-			const n = n0 + count1(cov), sum = s0 + sumOf(cov), old = best.get(n);
-			if (!old || sum > old.sum) best.set(n, { n, sum, picks: picks.slice() });
-		};
-		const build = () => {
-		const sets = [];
-		let topAvg = -1;
-		const most = Math.max(0, ...best.keys());
-		// 数がいちばん多い組の半分に届かない組は、平均が高くても出さない
-		[...best.values()].filter((x) => x.n * 2 >= most).sort((a, b) => b.n - a.n).forEach((x) => {
-			const avg = x.n ? x.sum / x.n / 1000 : 0;
-			if (Math.round(avg * 100) <= Math.round(topAvg * 100)) return;
-			topAvg = avg;
-			// 1枚ずつ、新しく埋まる数の多いカードから数える（指定したカードが先）
-			const left = new Set(miss), parts = [];
-			const take = (id, skills) => { const add = skills.filter((s) => left.has(s)); add.forEach((s) => left.delete(s)); parts.push({ id, add }); };
-			held.forEach((c, i) => take(c.id, heldSkills[i]));
-			const want = new Set(miss), free = x.picks.map((o) => ({ id: o.card, skills: skillsOf(byId.get(o.card), o.ref, want) })).sort((a, b) => (a.id < b.id ? -1 : 1));
-			while (free.length) {
-				free.sort((a, b) => b.skills.filter((s) => left.has(s)).length - a.skills.filter((s) => left.has(s)).length);
-				const c = free.shift(); take(c.id, c.skills);
-			}
-			sets.push({ ids: parts.map((p) => p.id), n: x.n, avg, parts });
-		});
-		return sets;
+		const typeMin = Object.assign({}, mins, friends ? { [FR]: 1 } : {}), need = {};
+		Object.entries(typeMin).forEach(([t, n]) => { const left = n - held.filter((c) => c.typeOrder === Number(t)).length; if (left > 0) need[t] = left; });
+		const pin = (pins || []).filter((id) => idx.has(id)), pinMask = mk(pin).map((w, i) => w & ~got[i]);
+		const covers = pin.map((id) => idx.get(id)).filter((i) => pinMask[i >> 5] & (1 << (i & 31)))
+			.map((i) => new Set(cards.filter((c) => options.get(c.id).some((x) => x.m[i >> 5] & (1 << (i & 31)))).map((c) => c.id)));
+		const count1 = valueOf(null, W), sumOf = valueOf(miss.map((id) => Math.round((eff[id] || 0) * 1000)), W);
+		/** 組の中の選択肢の選び方: ピン止めを満たすものの中で、埋まる数がいちばん多く、次に効率の合計が大きいもの。無ければ null */
+		const choose = (ids) => {
+			const lists = ids.map((id) => options.get(id)), acc = got.slice();
+			let best = null;
+			const picked = [];
+			const walk = (k, cov) => {
+				if (k === lists.length) {
+					for (let i = 0; i < W; i++) if (pinMask[i] & ~cov[i]) return;
+					const n = count1(cov), sum = sumOf(cov);
+					if (!best || n > best.n || (n === best.n && sum > best.sum)) best = { n, sum, options: picked.slice() };
+					return;
+				}
+				for (const x of lists[k]) { picked[k] = x; walk(k + 1, E.outsideMaskOr(cov, x.m)); }
+			};
+			walk(0, acc);
+			return best;
 		};
 		const rest = breather(stale);
-		let low = false, sets = [], tried = 0;
+		let sets;
 		try {
-			for (const cut of cuts) {
-				const cons = { count, req, typeMin: need, friendLeft, cut: cut - have, kinds, held: held.map((c) => c.typeOrder) };
-				// 区切りに届くかを、まず数だけで確かめる
-				await trainSearch(opts, W, Object.assign({ weights: null, starts: [0.02, 0.15, 1000] }, cons), seen, rest);
-				if (!best.size) { low = true; continue; }
-				tried++;
-				for (const weights of objectives.slice(1)) await trainSearch(opts, W, Object.assign({ weights, starts: [0.02, 0.3] }, cons), seen, rest);
-				sets = build();
-				// 比べられるように、3組に満たないときは1段だけ広げる
-				if (sets.length >= 3 || tried > 1) break;
+			const found = await E.outsideTopSets({
+				cards, slots: 6 - held.length, need, friendType: FR, friendCap: Math.max(0, (friends ? 1 : 0) - held.filter((c) => c.typeOrder === FR).length),
+				kinds, have: held.map((c) => c.typeOrder), covers, ok: pin.length ? (picks) => !!choose(picks.map((c) => c.id)) : null, limit: TOP,
+			}, rest);
+			sets = [];
+			for (const f of found) {
+				const ids = f.cards.map((c) => c.id).sort(), best = choose(ids);
+				if (!best) continue;
+				// 1枚ずつ、新しく埋まる数の多いカードから数える（指定したカードが先）
+				const left = new Set(miss), parts = [];
+				const take = (id, skills) => { const add = skills.filter((s) => left.has(s)); add.forEach((s) => left.delete(s)); parts.push({ id, add }); };
+				held.forEach((c, i) => take(c.id, heldSkills[i]));
+				const free = ids.map((id, k) => ({ id, skills: skillsOf(byId.get(id), best.options[k], missSet) }));
+				while (free.length) {
+					free.sort((a, b) => b.skills.filter((s) => left.has(s)).length - a.skills.filter((s) => left.has(s)).length);
+					const c = free.shift(); take(c.id, c.skills);
+				}
+				sets.push({ ids: parts.map((p) => p.id), n: best.n, avg: best.n ? best.sum / best.n / 1000 : 0, parts });
+				await rest();
 			}
 		} catch (e) { if (e === STOP) return null; throw e; }
-		return { sets, low: low && sets.length > 0 };
+		return { sets };
 	}
 
 	/** 選んだ選択肢 o で、そのカードから得られるスキル。未所持スキルに関わらないイベントは、一覧のスキルを最も多く得る選択肢とみなす */
