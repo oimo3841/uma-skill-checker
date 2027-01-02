@@ -25,7 +25,13 @@
 		toggleEffTier: function () { return toggleEffTier; },
 		setEffBoundStep: function () { return setEffBoundStep; },
 		resetEffSettings: function () { return resetEffSettings; },
-		wakeDeckSend: function () { return wakeDeckSend; }
+		wakeDeckSend: function () { return wakeDeckSend; },
+		canRejudge: function () { return canRejudge; },
+		targetChanged: function () { return targetChanged; },
+		rejudgeResults: function () { return rejudgeResults; },
+		restitchResults: function () { return restitchResults; },
+		resetPersonSet: function () { return resetPersonSet; },
+		personLines: function () { return personLines; }
 	});
 	let loaded = document.readyState === 'complete';
 	window.addEventListener('load', function () { loaded = true; });

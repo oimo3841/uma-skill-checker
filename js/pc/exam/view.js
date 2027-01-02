@@ -52,7 +52,7 @@
 		}
 
 		function popList(title, names) {
-			shell.openPop(title + '（' + names.length + '種）', (box) => box.append(h('div', { class: 'tagl' }, names.map((n) => h('span', {}, n)))), undefined, { center: true });
+			shell.openPop(title + '（' + names.length + '種）', (box) => box.append(h('div', { class: 'tagl' }, names.map((n) => h('span', {}, n)))));
 		}
 
 		function registryBody(box) {
@@ -90,7 +90,7 @@
 					input.checked = scope === s[0];
 					return h('label', { class: 'opt' + (scope === s[0] ? ' on' : ''), 'data-scope': s[0], onmouseenter: () => showDetail(s[0]), onmouseleave: () => showDetail(null) },
 						input, h('span', {}, h('b', {}, s[1] + '（' + model.scopeCount(s[0]) + '種）'), s[2] ? h('small', {}, s[2]) : null),
-						s[0] === 'efficiency' ? kit.button('?', 'u-btn s help', (e) => { e.preventDefault(); shell.openPop('効率を指定', (box) => box.append(h('p', { class: 'pre' }, model.effHelp())), undefined, { center: true }); }, { 'aria-label': '効率を指定の説明' }) : null);
+						s[0] === 'efficiency' ? kit.button('?', 'u-btn s help', (e) => { e.preventDefault(); shell.openPop('効率を指定', (box) => box.append(h('p', { class: 'pre' }, model.effHelp())), undefined, { width: 420 }); }, { 'aria-label': '効率を指定の説明' }) : null);
 				})));
 				facts.textContent = '';
 				facts.append.apply(facts, factors.map((f) => h('span', { class: 'fc' },
@@ -98,7 +98,7 @@
 					kit.button('?', 'u-btn s help', () => popList(f.label, f.names), { 'aria-label': f.label + 'の一覧を見る' }))));
 				facts.append(h('span', { class: 'sp' }), kit.button('対象スキルの一覧・コピー', 'u-btn s', () => {
 					const s = model.summary();
-					shell.openPop('対象スキル' + s.skills + '種' + s.extra + 'の一覧', (box) => registryBody(box), undefined, { center: true });
+					shell.openPop('対象スキル' + s.skills + '種' + s.extra + 'の一覧', (box) => registryBody(box));
 				}, { 'data-open': 'reg' }));
 				showDetail(null);
 			});

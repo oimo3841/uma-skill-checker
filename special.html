@@ -2595,8 +2595,8 @@
 			updateCopyLabels(used);
 			updateFilterLabels(used);
 
-			// 検出数は**スキルと因子で別々に数える**。コピー用データの行は
-			// 表と同じ並び（スキル → 因子）で全部出す ―― 数え方と、貼り付ける中身は別の話。
+			// 検出数は**スキルと因子で別々に数える**。コピー用データは、対象スキルの行だけ
+			// （表に並ぶ因子の行は入れない）。
 			// **因子のほうは節ごとに数える**（合算すると「＋ 因子 3」としか書けない）。
 			const foundCounts = {};
 			const foundFactorCounts = {};   // 人 → { 節の key: 検出数 }
@@ -2616,7 +2616,7 @@
 				});
 				// ★を計測できなかった場合（null）は、誤った数字を貼らないよう空欄にする。
 				// 表側には「?」を出して、手で補う必要があることが分かるようにしている。
-				copyRows.push(rowVals.map(v => (v === null || v === undefined) ? '' : String(v)).join('\t'));
+				if (!isFactor) copyRows.push(rowVals.map(v => (v === null || v === undefined) ? '' : String(v)).join('\t'));
 			});
 
 			// 節ごとに並べて書く。**どの節を書くかは種数のほうで決める** ――
