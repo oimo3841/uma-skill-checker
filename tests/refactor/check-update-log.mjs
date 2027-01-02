@@ -35,7 +35,11 @@ const bad = now.filter((r, i) => !/^\d{4}\/\d{2}\/\d{2}$/.test(r.date) || (i && 
 	|| !r.task || !r.text.endsWith('。') || r.text.length > TEXT_MAX || /\b(?:T|DA|C-)\d+|commit|push/.test(r.text));
 check(!bad.length, '更新履歴の行の形（新しい順・ツール名・作業の番号・' + TEXT_MAX + '字まで・内部の言葉なし）' + bad.map((r) => '\n     ' + r.date + ' ' + r.text).join(''));
 // 前からある行の文だけを直したとき（日付と作業の番号が同じ）と、はじめて一覧を入れるときは、日付を見ない
-const late = added.filter((r) => ![jst(0), jst(1)].includes(r.date) && was.length && !was.some((w) => w.date === r.date && w.task === r.task));
+// 今どちらかのサイトで公開中の版にある行は、比べる土台（origin/main）に無くても公開した日のままでよい。
+// 63b96951＝今のサイト、413eb868＝新しいサイト（2027/01/02 に公開した版）。origin/main がこの公開より前で止まっているため。
+const PUBLISHED = ['63b96951', '413eb868'];
+const shown = new Set(PUBLISHED.flatMap((r) => { try { return rowsAt(r).map(key); } catch (e) { return []; } }));
+const late = added.filter((r) => !shown.has(key(r)) && ![jst(0), jst(1)].includes(r.date) && was.length && !was.some((w) => w.date === r.date && w.task === r.task));
 check(!late.length, '足した行の日付が、公開する日（日本時間）' + late.map((r) => '\n     ' + r.date + ' ' + r.text + ' → ' + jst(0)).join(''));
 
 const works = new Map();
