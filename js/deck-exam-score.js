@@ -8,7 +8,7 @@
  * ■ 本番の途中の点や、取るスキルの一覧は扱わない。育成の前に編成を比べるための目安。 */
 (function (G) {
 	'use strict';
-	const DECK_EXAM_SCORE_JS_VERSION = '2027-01-02n';
+	const DECK_EXAM_SCORE_JS_VERSION = '2027-01-02o';
 	const RATE = { S: 1.1, A: 1.1, B: 0.9, C: 0.9, D: 0.8, E: 0.8, F: 0.8, G: 0.7 };
 	const BONUS = { white: 400, gold: 1200 };
 	const DOUBLE = 45; // ○ を ◎ にしたときに増える基礎評価点

@@ -10,7 +10,7 @@
  */
 (function () {
 	'use strict';
-	const MANUAL_COLOR_JS_VERSION = '2027-01-02n';
+	const MANUAL_COLOR_JS_VERSION = '2027-01-02o';
 
 	// 色（名前は読み上げ用。frame＝左端の線・tint＝白や灰の地に重ねる色。下の表の塗りは、白との差を1.5倍にして使う）
 	const deeper = (hex) => '#' + [1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * 1.5).toString(16).padStart(2, '0')).join('').toUpperCase();
