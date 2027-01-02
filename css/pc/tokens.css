@@ -1161,6 +1161,25 @@
 	--ui-toast-ink:#5c3710;
 	--shelf-line:#b98a45;
 }
+/* UmaStar の PC版の暗い画面の選んだ所：色の付いた地に白い字（T681）。値は、暗い画面の直線の色・明るい画面のダートと未選択の段の色と同じ */
+.pc.dark[data-tool="special"]:not(.sp) {
+	--color-selected:#2a7a47;
+	--color-selected-ink:#ffffff;
+}
+.pc.dark[data-tool="special"][data-race="none"]:not(.sp) {
+	--color-selected:#66625a;
+	--color-selected-ink:#ffffff;
+}
+.pc.dark[data-tool="special"][data-race="dirt"]:not(.sp) {
+	--color-selected:#8f5f26;
+	--color-selected-ink:#ffffff;
+}
+/* 親A・親Bの表の見出しの塗りと字（T681。暗い画面の PC版だけ。線の色は --color-parent-a・b のまま） */
+.pc.dark:not(.sp) {
+	--parent-a-fill:#3466cc;
+	--parent-b-fill:#a3474d;
+	--parent-fill-ink:#ffffff;
+}
 /* UmaExam：空。--tm-* は上の行（.u-topbar）の中だけの色 */
 .pc[data-tool="exam"] {
 	--color-head:var(--tm-bg);

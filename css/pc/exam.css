@@ -68,9 +68,9 @@
 /* レース因子・その他因子の★は、スキルと見分けるため灰（今の画面と同じ） */
 :where(.xw) .col .row.fac .stars i{color:var(--color-subink)}
 /* 人の列の見出しは親Aセットの青・親Bセットの赤。2つのセットの境に線 */
-:where(.xw) .col .h span.pa,:where(.xw) .col .h span.pb{align-self:stretch;display:flex;align-items:center;justify-content:center;color:var(--color-surface)}
-:where(.xw) .col .h span.pa{background:var(--color-parent-a)}
-:where(.xw) .col .h span.pb{background:var(--color-parent-b)}
+:where(.xw) .col .h span.pa,:where(.xw) .col .h span.pb{align-self:stretch;display:flex;align-items:center;justify-content:center;color:var(--parent-fill-ink,var(--color-surface))}
+:where(.xw) .col .h span.pa{background:var(--parent-a-fill,var(--color-parent-a))}
+:where(.xw) .col .h span.pb{background:var(--parent-b-fill,var(--color-parent-b))}
 :where(.xw) .col .h span.bd,:where(.xw) .col .row>.stars.bd{border-left:2px solid var(--color-parent-b)}
 :where(.xw) .col .row>.stars.bd{align-self:stretch;display:flex;align-items:center;justify-content:center}
 :where(.xw) .nm{overflow:hidden;white-space:nowrap}
