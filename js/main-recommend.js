@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const MAIN_RECOMMEND_JS_VERSION = '2027-01-02f';
+	const MAIN_RECOMMEND_JS_VERSION = '2027-01-02g';
 	const HELP = '指定した条件で作れる中から、練習性能の上位15組を出しています。表の左の「Pt」「金／白」「加速」を押すと、多い順にソートします。';
 	const TYPE_ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
 	const TYPE_NAME = ['', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
@@ -361,7 +361,7 @@
 			const to = (s) => { const e = Math.min(all, s + PER_PAGE); return e > s + 1 ? (s + 1) + '–' + e + '位' : e + '位'; };
 			if (!all) return '';
 			return '<div class="r3-top mr-top">' + (start ? btn('page', -1, plain(), '', '‹ ' + to(start - PER_PAGE)) : '') +
-				'<span class="r3-lead">' + (busy ? '計算中…' : esc(text.lead ? text.lead(all) : '')) + '</span>' +
+				'<span class="r3-lead">' + (busy ? '計算中…' : (text.lead ? text.lead(all) : '')) + '</span>' +
 				(next < all ? btn('page', 1, plain() + ' mr-next', '', to(next) + ' ›') : '') + '</div>';
 		}
 		function tile(id, col) {

@@ -38,6 +38,19 @@ export async function register629(env) {
 		const all = async (name) => { const L = await sets(); assert(L.length > 0 && L.every((s) => friends(s).join() === FRIEND), 'T629(1) ' + name + ': ' + L.length + '組すべてに最新シナリオの友人', L.map(friends)); return L; };
 		const none = async (name, ok) => { const L = await sets(); assert(L.length > 0 && L.every(ok), 'T629(1) ' + name, L.map(friends)); };
 		await settle();
+		// 表の上の文・選んでいる所の字の色・横のはみ出し（明るい画面と暗い画面）
+		for (const theme of ['light', 'dark']) {
+			await page.emulateMedia({ colorScheme: theme });
+			await page.waitForTimeout(200);
+			const v = await page.evaluate(() => {
+				const r = document.querySelector('.mr-sheet .r3.mr'), of = (s, k) => getComputedStyle(r.querySelector(s))[k], right = r.getBoundingClientRect().right;
+				return { lead: r.querySelector('.r3-lead').textContent, pt: [of('tr.top td.on .mr-pt', 'color'), of('tr.top td.on', 'backgroundColor')], ex: [of('.r3-st[aria-pressed="true"]', 'color'), of('.r3-st[aria-pressed="true"]', 'backgroundColor')],
+					over: [...r.querySelectorAll('button, select')].filter((b) => b.getBoundingClientRect().right > right + 1).length };
+			});
+			assert(!v.lead.includes('<'), 'T629(1) ' + theme + ': 表の上の文に記号が出ない', v.lead);
+			assert(v.pt[0] !== v.pt[1] && v.ex[0] !== v.ex[1], 'T629(1) ' + theme + ': 選んでいる列の Pt と「除外」の字の色が、地の色と違う', v);
+			assert(v.over === 0, 'T629(1) ' + theme + ': 幅390で条件のボタンが欄の外に出ない', v.over);
+		}
 		const first = await all('初め');
 		assert(first.length > 3, 'T629(1) 「4–6位」の先の組もある', first.length);
 		await press('[data-mr="ex"][data-v="stamina"]'); await all('除外を押したあと');

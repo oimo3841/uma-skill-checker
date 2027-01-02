@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_TRAIN_JS_VERSION = '2027-01-02f';
+	const DECK_ALPHA_TRAIN_JS_VERSION = '2027-01-02g';
 	/* 画面に出す文。差し替えはここだけ */
 	const TEXT = {
 		lead: (n) => '練習性能の上位' + n + '組', // 表の上の短い文
