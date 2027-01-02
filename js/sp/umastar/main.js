@@ -492,6 +492,7 @@
 			// スキルの内容の小窓（名前の長押し。押すと選ぶ行でも、選ばずに読める）
 			T.View = {};   // PC版は、小窓が出るあいだコースの帯を薄くする。スマホ版に帯は無い
 			W.makeTip(T, sh.root.querySelector('.pc'));
+			T.bulk = (run) => run();   // 共有の部品（shots.js・outside.js）が呼ぶ。無いと「追加」が何もしない。戻せる知らせは PC版だけ
 			Out = W.makeOutside(T);
 			A = Object.assign(actions(), Out.A, T.Shots.A);
 			const out = A.out;

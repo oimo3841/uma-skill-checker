@@ -202,9 +202,9 @@ try {
 	await rest(300);
 	await shot('390-dict');
 	check(await page.evaluate(() => Object.values(localStorage).some((v) => String(v).includes('検査の誤字'))), '書いた辞書が保存される');
-	await S('#pop button:text-is("クリア")').click();
+	await S('#pop button:text-is("辞書を削除")').click();
 	await rest(300);
-	check(await dict.inputValue() === '', '「クリア」で空になる');
+	check(await dict.inputValue() === '', '「辞書を削除」で空になる');
 	await back();
 
 	const [ch] = await Promise.all([page.waitForEvent('filechooser'), S('.spi .slot[data-slot="0"]').click()]);
