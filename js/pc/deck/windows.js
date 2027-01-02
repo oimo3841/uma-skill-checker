@@ -12,7 +12,7 @@
 
 		/** 画面から開いた窓は、押したボタンのそば（view.at か、上の帯の view.under）。積んだ窓は画面の真ん中 */
 		function placeOf(view) {
-			if (stack.length) return null;
+			if (stack.length) return view.near || null;
 			return view.at || (view.under ? { anchor: T.top.querySelector('[data-a="' + view.under + '"]'), width: view.width } : null);
 		}
 		/** view は { title, html(), bind(box) }。同じ窓の描き直しは show(view) */
@@ -106,7 +106,7 @@
 					on('det', (b) => member(p, +b.dataset.v));
 					on('pickA', () => { close(); T.pick('A', id); }); on('pickB', () => { close(); T.pick('B', id); });
 					on('fix', () => { const k = p.uma ? (p.gp || []).findIndex((g) => g.link == null && !g.uma) : -1; nav(costumeView(p.id, k)); });
-					on('del', () => nav(deleteView(id)));
+					on('del', (b) => nav(Object.assign(deleteView(id), { near: { anchor: b, width: 360 } })));
 					on('undo', async () => {
 						let ok = false;
 						try { ok = await T.K.undoLast(T.undoRec && T.undoRec.id); } catch (e) { /* 下の知らせ */ }
