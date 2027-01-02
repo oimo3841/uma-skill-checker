@@ -62,7 +62,7 @@
 			const opt = (id) => document.getElementById(id);
 			return {
 				loadCounts: () => {}, scope: () => 'deck', summary: () => ({ skills: target().skills.length }), factors: () => [], targetKey: () => g('ocrSkillsKey')(),
-				nameEl: nameEl, filterKey: (t) => g('skillFilterKey')(t), firstFilter: 'found', plainSelect: true, unread: 1,   // unread … 読めなかった★（?）は、合計で★1と数える
+				nameEl: nameEl, filterKey: (t) => g('skillFilterKey')(t), firstFilter: 'found', plainSelect: true, needTarget: () => g('noTierTargets'), markerNote: markerNote, unread: 1,   // unread … 読めなかった★（?）は、合計で★1と数える
 				rows: (ks) => { const ids = skillIds(), kindOf = markKinds(); return g('resultSkillList')().map((name) => ({ name: name, id: ids[name], kind: kindOf(name) || '', group: 'skill', vals: ks.map((k) => g('starsFor')(k, name)) })); },
 				counts: (ks) => ks.map((k) => ({ k: k, found: plain('stat-found-' + (k + 1)), more: '種' + plain('stat-found-factor-' + (k + 1)), lists: [] })),
 				count: (el, ks, list) => { el.textContent = list.length + '／' + g('resultSkillList')().length + '種'; },
@@ -94,10 +94,16 @@
 			};
 		}
 
+		/** 分類マーカーは対象スキルが無いと付かないので、入のときだけ理由を出す */
+		const markerNote = () => h('p', { class: 'xnote', style: 'grid-column:1/-1;margin:0' }, '対象スキルを選ぶと結合画像に分類マーカーが付きます。');
+
 		/* ---- 結合画像の設定 ---- */
 		const checks = (ck) => {
 			const on = g('stitchPartsShown')(), names = g('STITCH_PART_LABELS');
-			return g('STITCH_CHECK_KEYS').map((k) => ck(names[k], on[k], (v) => { g('setStitchPart')(k, v); rail.changed(); }, k, '', g('noPlanMode') && (k === 'roster' || k === 'sp')));
+			return g('STITCH_CHECK_KEYS').flatMap((k) => {
+				const box = ck(names[k], on[k], (v) => { g('setStitchPart')(k, v); rail.changed(); }, k, '', g('noPlanMode') && (k === 'roster' || k === 'sp'));
+				return k === 'marker' && on.marker && g('noTierTargets') ? [box, markerNote()] : [box];
+			});
 		};
 		/* 仕上がりの形の図は、今の画面の図をそのまま借りる（設定を変えると今の画面の仕組みで形が変わる）。図は1つなので、出ている所へ移す */
 		const wireHost = document.getElementById('us-stitch-wire') || document.body.appendChild(h('div', { id: 'us-stitch-wire' }));
@@ -159,7 +165,7 @@
 
 		UmaPc.exam.define(SCREEN, {
 			need: [], prefs: 'umastar.take', ctx: link, model: makeModel, target: targetView, checks: checks, wirePlace: wirePlace, wireHot: wireHot, adv: dict, dev: dev, noExt: true, noRejudge: true, kept: true,
-			key: () => [g('stitchPartsShown')(), g('noPlanMode')],
+			key: () => [g('stitchPartsShown')(), g('noPlanMode'), g('noTierTargets')],
 			now: () => { const t = target(); return t.skills.length ? t.skills.length + '種' + (t.factors.length ? '＋因子' : '') : '選んでいません'; },
 			title: () => { const b = kit.button('', 'title xback', back, { title: 'UmaStar の画面に戻る（Esc）', 'data-back': true }); b.innerHTML = UmaPc.icon('back'); b.append('UmaStar に戻る'); return b; },
 			/* できた結合画像に「色を付ける」を足す。開いて閉じるのは今のページの画面 */

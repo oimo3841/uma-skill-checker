@@ -24,6 +24,7 @@
 		stitchPartsShown: function () { return stitchPartsShown; },
 		setStitchPart: function () { return setStitchPart; },
 		noPlanMode: function () { return noPlanMode; },
+		noTierTargets: function () { return Object.keys(deckTierByName).length === 0; },
 		deckAlphaUnsentSets: function () { return deckAlphaUnsentSets; },
 		sendSetToDeckAlpha: function () { return sendSetToDeckAlpha; }
 	});

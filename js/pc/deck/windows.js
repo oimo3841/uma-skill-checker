@@ -63,7 +63,7 @@
 		}
 		const geneFor = () => (T.c.mode === 'exam' ? null : C().grows(T.c));
 		/** 親（k＝0）か祖（k＝1・2）に、読めた因子を全部残した印が無いときの赤い小さい字 */
-		const unreadTag = (M, p, k) => (window.UmaDeckRaceRank.unreadMember(M, p, k) ? '<span class="d-unread">' + window.UmaDeckRaceRank.UNREAD + '</span>' : '');
+		const unreadTag = (M, p, k) => (window.UmaDeckRaceRank.unreadMember(M, p, k) ? '<span class="d-unread" data-tip="' + window.UmaDeckRaceRank.OLD_NOTE + '">' + window.UmaDeckRaceRank.OLD + '</span>' : '');
 
 		/* ---------- 親 ---------- */
 		function parentView(id) {
@@ -88,7 +88,8 @@
 						(ex ? '' : '<dt>脚質</dt><dd>' + Object.entries(K.STYLE).map(([v, t]) => tag('style', v, t, ((p.tags && p.tags.style) || []).includes(v))).join('') + '</dd>') +
 						'<dt>持ち主</dt><dd>' + tag('owner', 'self', '自分', p.owner === 'self') + tag('owner', 'friend', 'フレンド', p.owner === 'friend') + '</dd>' +
 						'<dt>遺伝子</dt><dd>' + esc(M.geneText(p, geneFor())) + '</dd>' +
-						'<dt>対象スキル</dt><dd>表示中の' + rows.length + '種のうち' + n + '種（本人・★' + M.th + '以上）' + targetHtml(p, rows) + '</dd></dl>' + gpHtml;
+						'<dt>対象スキル</dt><dd>表示中の' + rows.length + '種のうち' + n + '種（本人・★' + M.th + '以上）' + targetHtml(p, rows) + '</dd></dl>' +
+						(window.UmaDeckRaceRank.unread(M, p) ? '<p class="sub d-oldnote">' + window.UmaDeckRaceRank.OLD_NOTE + '</p>' : '') + gpHtml;
 				},
 				get acts() {
 					const u = T.undoRec, last = !!u && (u.added.includes(id) || u.before.some((p) => p.id === id));

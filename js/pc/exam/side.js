@@ -125,7 +125,8 @@
 				const marker = model.plainSelect ? q('[data-fs-marker]', kind) : null;   // UmaStar の印は、今の欄のチェック1つ
 				const show = model.stitchShow(), marks = model.marks(), eff = model.scope() === 'efficiency';
 				const redo = () => { if (window.UmaFactorSelectPanel) window.UmaFactorSelectPanel.sync(); };
-				kit.keyed(root, JSON.stringify([kind, cols, marker && marker.checked, show.banner, show.legend, marks, eff, off]), () => {
+				const need = !!(marker && marker.checked && model.needTarget && model.needTarget());
+				kit.keyed(root, JSON.stringify([kind, cols, marker && marker.checked, show.banner, show.legend, marks, eff, off, need]), () => {
 					const ck = (label, on, set, key, title, dis) => { const el = kit.check(label, on, set, { disabled: dis }); el.dataset.k = key; if (title) el.title = title; return el; };
 					if (!cols.length) {
 						const list = h('div', { class: 'xcols' }, ['再獲得因子2', '再獲得因子1', '元因子'].map((c) => kit.button(c, 'u-btn s', null, { disabled: true })));
@@ -139,7 +140,7 @@
 						root.append(h('div', { class: 'xlab' }, '並べる列'), list);
 					}
 					if (model.plainSelect) {
-						if (marker) root.append(h('div', { class: 'xg2' }, ck('分類マーカー', marker.checked, () => click('[data-fs-marker]'), 'mark', '', off)));
+						if (marker) root.append(h('div', { class: 'xg2' }, ck('分類マーカー', marker.checked, () => click('[data-fs-marker]'), 'mark', '', off), need ? model.markerNote() : null));
 						return;
 					}
 					root.append(h('div', { class: 'xg2' },

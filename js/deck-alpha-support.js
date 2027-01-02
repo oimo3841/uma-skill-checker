@@ -12,7 +12,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-03a';
+	const DECK_ALPHA_SUPPORT_JS_VERSION = '2027-01-03b';
 	const E = window.UmaSupportEngine;
 	const FILES = ['data/support-cards.json', 'data/support-card-event-skills.json', 'data/character-event-skills.json', 'data/skill-pt.json', 'data/skill-step-up.json', 'data/skill-descriptions.json', 'data/deck-alpha/support-card-points.json', 'data/position-condition-skills.json'];
 	const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
@@ -518,7 +518,7 @@
 		const names = (ids) => o.byEff(ids).map((id) => b('sk', id, 'supk' + (arr(get('supPin')).includes(id) ? ' pin' : ''), '', esc(o.skill(id).name))).join('、');
 		const skills = v.open ? '<div class="r3-sks">' + now.r.fixed.concat(now.r.cards).map((x) => '<div>' + img('type', TYPE_ICON[x.typeOrder], x.type) + '<b>' + esc(x.chara) + '</b> ' + x.add.length + '種<p>' + names(x.add) + '</p></div>').join('') + '</div>' : '';
 		const rest = now.r.rest.length || now.r.never.length ? '<div class="r3-sks fc-rest">' + (now.r.rest.length ? '<div><b>残り' + now.r.rest.length + '種</b><p>' + names(now.r.rest) + '</p></div>' : '') + (now.r.never.length ? '<div><b>サポカ外' + now.r.never.length + '種</b><p>' + o.byEff(now.r.never).map((id) => esc(o.skill(id).name)).join('、') + '</p></div>' : '') + '</div>' : '';
-		return '<div class="r3 fc-wrap' + (o.phone ? ' sp' : '') + '">' + ctl + chipRow + (data.unread ? '<p class="r3-note">未読の' + data.unread + '種は数えません</p>' : '') + pager +
+		return '<div class="r3 fc-wrap' + (o.phone ? ' sp' : '') + '">' + ctl + chipRow + (data.unread ? '<p class="r3-note">親が持っているか不明なスキル' + data.unread + '種は数に含めていません</p>' : '') + pager +
 			'<table class="r3-t fc-t"><colgroup><col class="r3-l">' + '<col>'.repeat(k) + '</colgroup><tbody>' + metric + diff + both + slots + '</tbody></table>' + menu +
 			'<div class="r3-acts">' + (!o.phone ? b('use', '', main, same ? ' disabled' : '', 'この編成にする') : clear + (same ? '' : b('use', '', main, '', 'この編成にする'))) + b('open', '', plain, ' aria-expanded="' + v.open + '"', 'スキル ' + (v.open ? '▴' : '▾')) + '</div>' + skills + rest + '</div>';
 	}

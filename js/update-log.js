@@ -13,12 +13,14 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-03a';
+const UPDATE_LOG_JS_VERSION = '2027-01-03b';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/03", "tools": "Deck", "text": "Deck の「未読」の印を「旧データ」に変えて意味の説明を付けました。", "task": "T677"},
+		{"date": "2027/01/03", "tools": "UmaStar", "text": "UmaStar の新しい画面で、分類マーカーには対象スキルが必要なことを表示するようにしました。", "task": "T678"},
 		{"date": "2027/01/03", "tools": "UmaStar", "text": "UmaStar の PC の新しい画面で、ダートのレースを選んだときの上の帯も縦じまにしました。", "task": "T676"},
 		{"date": "2027/01/03", "tools": "UmaStar・UmaExam・Deck", "text": "UmaSheet の PC は、はじめから新しい画面が開くようにしました。右上の「旧画面」で戻せます。", "task": "T674"},
 		{"date": "2027/01/03", "tools": "UmaStar・UmaExam", "text": "結合画像の横と右下の「結合画像の設定」からも、画像を更新できるようにしました。", "task": "T672"},

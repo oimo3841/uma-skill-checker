@@ -77,7 +77,7 @@
 				st.textContent = 'html[data-ui="pc"] body > *:not(#pc-root):not(#pc-switch)' + (E.page === 'deck' ? '' : ', html[data-ui="sp"] body > *:not(#sp-root)') + ' { display: none !important; }';
 				document.head.appendChild(st);
 				var js = document.createElement('script');
-				js.src = 'js/pc/boot.js?v=2027-01-03a';
+				js.src = 'js/pc/boot.js?v=2027-01-03b';
 				js.onerror = function () { E.fail(new Error('js/pc/boot.js')); };
 				document.head.appendChild(js);
 			}
@@ -125,11 +125,11 @@
 	     これらの方が強い。読み込み順は tokens → common → shell → Tailwind → 下の<style>で、
 	     「共通の土台 → ユーティリティ → このページ固有の上書き」の三層になる。 -->
 	<link rel="stylesheet" href="css/tokens.css?v=2026-12-27a" />
-	<link rel="stylesheet" href="css/hover-tip.css?v=2027-01-03a">
+	<link rel="stylesheet" href="css/hover-tip.css?v=2027-01-03b">
 	<link rel="stylesheet" href="css/common.css?v=2026-12-27a" />
 	<link rel="stylesheet" href="css/shell.css?v=2026-12-27a" />
-	<link rel="stylesheet" href="css/deck-train.css?v=2027-01-03a" />
-	<link rel="stylesheet" href="css/main-recommend.css?v=2027-01-03a" />
+	<link rel="stylesheet" href="css/deck-train.css?v=2027-01-03b" />
+	<link rel="stylesheet" href="css/main-recommend.css?v=2027-01-03b" />
 	<script src="third_party/tailwindcss-browser/4.1.11/index.global.js"></script>
 	<!-- Tailwind の dark: を、OS の設定ではなく <html data-theme> に従わせる。いまは dark: を1件も使っていない（色はパレット変数の上書きで替える）。
 	     将来だれかが dark: を書いたときに、利用者の選択を無視して OS に従ってしまわないための1行 -->
@@ -150,30 +150,30 @@
 	<script src="js/skillset-ocr.js?v=2026-12-23a"></script>
 	<!-- UmaSkill Deck と共有するモジュール（データ層・テンプレート管理UI・レコード書き込み）。
 	     uma-skill-deck.html と同じものを読み込むため、テンプレートは双方向に共有される。 -->
-	<script src="js/uma-skill-deck-styles.js?v=2027-01-03a"></script>
-	<script src="js/support-engine.js?v=2027-01-03a"></script>
-	<script src="js/uma-skill-deck-core.js?v=2027-01-03a"></script>
-<script src="js/deck-alpha-train.js?v=2027-01-03a"></script>
-<script src="js/main-recommend.js?v=2027-01-03a"></script>
+	<script src="js/uma-skill-deck-styles.js?v=2027-01-03b"></script>
+	<script src="js/support-engine.js?v=2027-01-03b"></script>
+	<script src="js/uma-skill-deck-core.js?v=2027-01-03b"></script>
+<script src="js/deck-alpha-train.js?v=2027-01-03b"></script>
+<script src="js/main-recommend.js?v=2027-01-03b"></script>
 	<!-- 画像結合ロジック（スクロールキャプチャの縦結合、exam.html / special.html で共有） -->
 	<script src="js/stitch.js?v=2026-12-23a"></script>
 	<!-- 結合画像の保存をスマホでは共有のシートにする（exam.html / special.html で共有） -->
 	<script src="js/stitch-share.js?v=2026-12-23a"></script>
 	<script src="js/stitch-fit.js?v=2026-12-31a"></script>
 	<!-- 結合画像に手で色を付ける -->
-	<script src="js/manual-color.js?v=2027-01-03a"></script>
+	<script src="js/manual-color.js?v=2027-01-03b"></script>
 	<!-- ③のタブ「本育成結果」の中身（スキル画面のスクショを1枚にまとめる・OCR なし） -->
-	<script src="js/skill-result.js?v=2027-01-03a"></script>
+	<script src="js/skill-result.js?v=2027-01-03b"></script>
 	<!-- 撮るゲームの画面を示す絵（「本育成結果」「因子選択」の選ぶボタンの左。exam.html と共有） -->
 	<script src="js/shot-guide.js?v=2026-12-27b"></script>
 	<script src="js/deck-alpha-images.js?v=2026-12-23a"></script>
-	<script src="js/deck-alpha-send-ui.js?v=2027-01-03a"></script>
+	<script src="js/deck-alpha-send-ui.js?v=2027-01-03b"></script>
 	<script src="js/share-config.js?v=2026-12-29a"></script>
-	<script src="js/share-core.js?v=2027-01-03a"></script>
+	<script src="js/share-core.js?v=2027-01-03b"></script>
 	<script src="js/share-mark.js?v=2026-12-29a"></script>
 	<script src="js/share-qr.js?v=2026-12-30a"></script>
-	<script src="js/stitch-layout.js?v=2027-01-03a"></script>
-	<script src="js/share-code.js?v=2027-01-03a"></script>
+	<script src="js/stitch-layout.js?v=2027-01-03b"></script>
+	<script src="js/share-code.js?v=2027-01-03b"></script>
 	<!-- 画面収録（動画）から結合の素材のフレームを選ぶ部品（③の動画の入口が使う。common.js・stitch.js の後に読む） -->
 	<script src="js/video-frames.js?v=2026-12-29a"></script>
 	<!-- PC のウィンドウの取り込み（③の動画モードの取り込みのボタン〔VIDEO_TEXTS の video.btn.capture〕が使う。video-frames.js・stitch.js の後に読む） -->
@@ -183,20 +183,20 @@
 	<!-- DMM版の横画面の画からパネルを切り出す部品（exam.html と共有。③の画像・動画・取り込みが使う。video-frames.js の後に読む） -->
 	<script src="js/landscape-panel.js?v=2026-12-23a"></script>
 	<!-- 因子一覧の動画の見分け・取り込み・1人分の読み取り（exam.html と共有。FACTOR_LIST_ENABLED が false の間は使わない。video-frames.js・landscape-panel.js の後に読む） -->
-	<script src="js/factor-list.js?v=2027-01-03a"></script>
+	<script src="js/factor-list.js?v=2027-01-03b"></script>
 	<!-- 「因子選択」の動画から選択肢を横に並べた1枚を作る部品と、③のタブの中身（video-frames.js・pc-capture.js・skill-result.js の後に読む） -->
 	<script src="js/factor-select.js?v=2026-12-29a"></script>
-	<script src="js/factor-select-panel.js?v=2027-01-03a"></script>
+	<script src="js/factor-select-panel.js?v=2027-01-03b"></script>
 	<!-- OCR のエンジンの池（並べて読む・先に用意して使い回す。exam.html / special.html で共有。processImages が使う。スキルセットの OCR は使わない） -->
-	<script src="js/ocr-pool.js?v=2027-01-03a"></script>
+	<script src="js/ocr-pool.js?v=2027-01-03b"></script>
 	<!-- お知らせ（告知）の文面・画像・番号（exam.html / special.html で共有） -->
-	<script src="js/announce.js?v=2027-01-03a"></script>
+	<script src="js/announce.js?v=2027-01-03b"></script>
 	<!-- 更新履歴（お知らせの小窓のタブ。special.html / exam.html / deck-alpha.html で共有） -->
-	<script src="js/hover-tip.js?v=2027-01-03a"></script>
-	<script src="js/update-log.js?v=2027-01-03a"></script>
+	<script src="js/hover-tip.js?v=2027-01-03b"></script>
+	<script src="js/update-log.js?v=2027-01-03b"></script>
 	<!-- このページと exam.html で中身の同じ処理（ほかの共有ファイルのあとに読む） -->
 	<script src="js/row-glyph.js?v=2026-12-30b"></script>
-	<script src="js/ocr-page-shared.js?v=2027-01-03a"></script>
+	<script src="js/ocr-page-shared.js?v=2027-01-03b"></script>
 	<style>
 		/* 画面の色の切り替えボタン。ツール切り替えと同じ 34×38px（アイコン 16px） */
 		.theme-cycle-btn { width: 34px; height: 38px; padding: 0; flex: none; }

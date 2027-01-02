@@ -138,9 +138,9 @@
 				kit.seg([[3, '3列'], [2, '2列']], model.cols(), (n) => { model.setCols(n); update(); }, 'wide'),
 				kit.seg([[3, '3人'], [2, '親と祖1'], [1, '親だけ']], model.personsEffective(), (n) => { model.setPersons(n); update(); }, 'wide'),
 				h('div', { class: 'spi-cks' }, g('STITCH_CHECK_KEYS').map((k) => kit.check(names[k], on[k], (v) => { g('setStitchPart')(k, v); model.changed(); }, { disabled: g('noPlanMode') && (k === 'roster' || k === 'sp') })))
-			];
+			].concat(special && on.marker && g('noTierTargets') ? [h('p', { class: 'xnote' }, '対象スキルを選ぶと結合画像に分類マーカーが付きます。')] : []);
 		}
-		const settingsKey = () => (special ? JSON.stringify([g('stitchPartsShown')(), model.cols(), model.personsEffective(), g('noPlanMode')]) : '');
+		const settingsKey = () => (special ? JSON.stringify([g('stitchPartsShown')(), model.cols(), model.personsEffective(), g('noPlanMode'), g('noTierTargets')]) : '');
 		function advanced() {
 			const box = (id, label) => { const e = document.getElementById(id); return e ? kit.check(label, e.checked, (v) => { e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); }) : null; };
 			return [box('opt-devlog', '開発用ログ出力'), box('opt-preview', '切り出し画像のプレビュー'), special ? kit.button('誤認識の読み替え辞書', 'u-btn', dictionary) : null].filter(Boolean);

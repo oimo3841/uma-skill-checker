@@ -15,7 +15,7 @@
  * このファイルは DOM を作るだけで、保存や開閉の処理は持たない（各ページの openUiNotice / closeUiNotice が持つ）。
  * 公開するグローバルは UmaAnnounce の1つだけ。
  * ============================================================ */
-const ANNOUNCE_JS_VERSION = '2027-01-03a';
+const ANNOUNCE_JS_VERSION = '2027-01-03b';
 
 (function () {
 	'use strict';
@@ -188,7 +188,7 @@ const ANNOUNCE_JS_VERSION = '2027-01-03a';
 				key: 'launch',
 				heading: '新サイト（UmaSheet）を公開しました',
 				old: {
-					lead: 'UmaStar・UmaExam・Deck をまとめたβ版です。旧サイト（このサイト）も、そのまま使えます。',
+					lead: 'UmaStar・UmaExam・Deck をまとめたβ版です。旧サイト（このサイト）もそのまま使えます。',
 					link: { text: '新サイトを開く', href: 'https://umasheet.oimo3841.workers.dev/', show: 'umasheet.oimo3841.workers.dev' },
 				},
 				new: { lead: 'UmaStar・UmaExam・Deck をまとめたβ版です。' },
@@ -197,7 +197,7 @@ const ANNOUNCE_JS_VERSION = '2027-01-03a';
 				key: 'screen',
 				heading: 'PC の新しい画面',
 				old: { lead: 'コース・編成・スキルを1画面で見られます。新サイトの PC では、はじめからこの画面が開きます。' },
-				new: { lead: 'コース・編成・スキルを1画面で見られます。右上の「旧画面」で、今までの画面に戻せます。' },
+				new: { lead: 'コース・編成・スキルを1画面で見られます。右上の「旧画面」を押すと以前の画面に切り替わります。' },
 				img: { name: 'screen', w: 780, h: 496, alt: '新しい画面の UmaStar。合計Pt、育成ウマ娘、コース図、スキルの一覧が1画面に並んでいる' },
 			},
 			{
@@ -210,13 +210,13 @@ const ANNOUNCE_JS_VERSION = '2027-01-03a';
 			{
 				key: 'support',
 				heading: 'オススメサポ',
-				lead: '本育成用と因子周回用の6枚が表示されます。',
+				lead: '本育成用と因子周回用のサポカが6枚ずつ表示されます。',
 				img: { name: 'support', w: 780, h: 496, alt: 'オススメサポの欄。サポカの種類ごとの枚数の指定と、選ばれたサポカの一覧' },
 			},
 			{
 				key: 'move',
 				heading: '旧サイトからの引き継ぎ',
-				lead: '旧サイトの親・セット・設定を、同じ端末の新サイトに移せます。画像は移りません。',
+				lead: '旧サイトの親・セット・設定を新サイトにコピーできます。同じブラウザで開いてください。画像はコピーされません。',
 				img: { name: 'move', w: 780, h: 278, alt: '引き継ぎが済んだ画面。Deck の親12人と UmaStar のセット3件' },
 				old: { link: { text: '引き継ぎページへ', href: 'hikitsugi.html' } },
 				new: { link: { text: '引き継ぎページへ', href: 'move.html' } },

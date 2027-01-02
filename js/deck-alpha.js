@@ -19,7 +19,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_JS_VERSION = '2027-01-03a';
+	const DECK_ALPHA_JS_VERSION = '2027-01-03b';
 	const K = window.DeckAlpha;
 	const $ = (s) => document.querySelector(s);
 	const Q = new URLSearchParams(location.search);
@@ -54,7 +54,7 @@
 		if (!R || R.ready() || R.failed() || !spUnused(curSet())) return;
 		R.load().then(() => renderAll(), () => toast('レースの一覧を読み込めませんでした'));
 	}
-	const spUnreadTag = (p, k) => (isSp() && RR() && (k == null ? RR().unread(S.M, p) : RR().unreadMember(S.M, p, k)) ? '<span class="sp-unread">' + RR().UNREAD + '</span>' : '');
+	const spUnreadTag = (p, k) => (isSp() && RR() && (k == null ? RR().unread(S.M, p) : RR().unreadMember(S.M, p, k)) ? '<span class="sp-unread">' + RR().OLD + '</span>' : '');
 	const spStar = (c) => isSp() && !!RR() && (c.kind === 'p' ? RR().unread(S.M, c.p) : RR().unreadMember(S.M, c.p, c.k));
 
 	const S = { doc: null, settings: null, M: null, lv: 1, pane: null, A: null, B: null, rs: 'def', cs: 'def',
@@ -659,7 +659,7 @@
 		let sw = $('#spSwitch');
 		// 新しい画面だけの「未」のマスの凡例
 		const lun = $('#lgUn');
-		if (on && !lun) $('#legend .fr').insertAdjacentHTML('beforebegin', '<span id="lgUn"><i class="sw lun"></i>未読</span>'); else if (!on && lun) lun.remove();
+		if (on && !lun) $('#legend .fr').insertAdjacentHTML('beforebegin', '<span id="lgUn"><i class="sw lun"></i>' + RR().UNKNOWN + '</span>'); else if (!on && lun) lun.remove();
 		if (can && !sw) {
 			sw = document.createElement('button');
 			sw.id = 'spSwitch'; sw.type = 'button'; sw.className = 'sp-switch pc'; sw.dataset.tool = 'deck'; sw.setAttribute('role', 'switch');
@@ -833,7 +833,7 @@
 			'<dl class="kv"><dt>セット</dt><dd class="row">' + (sets.map((s) => '<button class="tag" type="button" data-set="' + K.esc(s.id) + '" aria-pressed="' + ((p.sets || []).includes(s.id) ? 'true' : 'false') + '">' + K.esc(K.setName(s)) + '</button>').join('') || '<span class="muted">なし</span>') + '</dd>' +
 			(isExam() ? '' : '<dt>脚質</dt><dd class="row">' + Object.entries(K.STYLE).map(([v, tx]) => '<button class="tag" type="button" data-style="' + v + '" aria-pressed="' + ((p.tags.style || []).includes(v) ? 'true' : 'false') + '">' + tx + '</button>').join('') + '</dd>') +
 			'<dt>持ち主</dt><dd><span class="seg sm" role="group"><button type="button" data-owner="self" aria-pressed="' + (p.owner === 'self') + '">自分</button><button type="button" data-owner="friend" aria-pressed="' + (p.owner === 'friend') + '">フレンド</button></span></dd>' +
-			'<dt>遺伝子</dt><dd>' + K.esc(M.geneText(p, isExam() ? null : G)) + '</dd><dt>対象スキル</dt><dd>表示中の' + rows.length + '種のうち' + n + '種（本人・★' + M.th + '以上）' + kvWide() + targetHtml(p, rows) + '</dd></dl>' +
+			'<dt>遺伝子</dt><dd>' + K.esc(M.geneText(p, isExam() ? null : G)) + '</dd><dt>対象スキル</dt><dd>表示中の' + rows.length + '種のうち' + n + '種（本人・★' + M.th + '以上）' + kvWide() + targetHtml(p, rows) + '</dd></dl>' + (isSp() && RR() && RR().unread(M, p) ? '<p class="muted small">' + RR().OLD_NOTE + '</p>' : '') +
 			gpHtml +
 			'<div class="acts">' + (inLastReg(p.id) ? '<button class="btn" type="button" data-undo>直前の登録を取り消す</button>' : '') + '<button class="btn pri" type="button" data-pick="A">親Aにする</button><button class="btn pri" type="button" data-pick="B">親Bにする</button><button class="btn danger" type="button" data-del style="flex:0 0 auto">削除</button><button class="btn" type="button" data-close style="flex:0 0 auto">閉じる</button></div>');
 		const inn = $('#sheetIn');

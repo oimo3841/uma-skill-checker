@@ -157,7 +157,7 @@
 		// 描き直しても、キーボードの位置が同じ部品に残るようにする
 		const act = T.body.getRootNode().activeElement, keep = act && $('#d-flt').contains(act) && keyOf(act);
 		const key = (cls, t) => '<span class="k"><i class="' + cls + '"></i>' + t + '</span>';
-		const notes = key('lu', '★不明') + key('lun', '未読') + (ex ? '' : '<span class="k lo">前回までの一覧</span>') + (S.rs === 'cat' ? key('cb-scenario', 'シナリオスキル') + key('cb-outside', 'サポカ外') + key('cb-factor', 'シナリオ因子') + key('cb-other', 'その他') : '');
+		const notes = key('lu', '★不明') + key('lun', window.UmaDeckRaceRank.UNKNOWN) + (ex ? '' : '<span class="k lo">前回までの一覧</span>') + (S.rs === 'cat' ? key('cb-scenario', 'シナリオスキル') + key('cb-outside', 'サポカ外') + key('cb-factor', 'シナリオ因子') + key('cb-other', 'その他') : '');
 		const legend = '<span class="d-leg"><button type="button" class="d-legq u-btn s" aria-label="色の凡例">？</button><span class="d-legin">' + ['0', '1', '2', '3-4', '5-6', '7-8', '9'].map((t, i) => '<span><i class="c' + i + '"></i>' + t + '</span>').join('') + (C().supOn(c) ? '<span><i class="csup"></i>サポカ</span>' : '') + notes + '</span></span>';
 		$('#d-flt').innerHTML = '<span class="lab">親</span>' +
 			(ex ? '' : dd('脚質', 'pstyle', K.STYLE, S.pf.style)) +
@@ -272,7 +272,7 @@
 		const miss = C().missing(c);
 		return (miss.length ? '<div class="d-mh">' + btn('copymiss', 'コピー') + '</div>' : '') + '<div class="d-ml">' + (miss.length ? miss.map((s) => '<button type="button" data-a="skill" data-v="' + esc(s.id) + '" data-sk="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') : '<span>なし</span>') + '</div>';
 	}
-	const unreadTag = (p) => window.UmaDeckRaceRank.unread(T.c.M, p) ? '<span class="d-unread">' + window.UmaDeckRaceRank.UNREAD + '</span>' : '';
+	const unreadTag = (p) => window.UmaDeckRaceRank.unread(T.c.M, p) ? '<span class="d-unread" data-tip="' + window.UmaDeckRaceRank.OLD_NOTE + '">' + window.UmaDeckRaceRank.OLD + '</span>' : '';
 	T.own = (p) => (p.owner === 'friend' ? '<span class="d-own" role="img" aria-label="フレンドの親" title="フレンドの親">' + UmaPc.icon('shake') + '</span>' : '');
 		const who = (list, p) => '<span>' + esc(T.K.charaName(p.uma)) + '</span>' + T.own(p) + unreadTag(p) + (list.filter((q) => T.K.charaName(q.uma) === T.K.charaName(p.uma)).length > 1 ? ' <small>' + T.c.M.code(p) + '</small>' : '');
 	/* 名前の右の衣装名（小さく薄い。幅が足りないときはここから省く。CSS の .cos） */

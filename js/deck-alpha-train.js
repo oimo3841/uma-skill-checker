@@ -4,7 +4,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_TRAIN_JS_VERSION = '2027-01-03a';
+	const DECK_ALPHA_TRAIN_JS_VERSION = '2027-01-03b';
 	/* 画面に出す文。差し替えはここだけ */
 	const TEXT = {
 		lead: (n) => '練習性能の上位' + n + '組', // 表の上の短い文
@@ -193,7 +193,7 @@
 			const clear = host.phone && saved.length ? btn('clear', '', plain, '', 'リセット') : '';
 			if (!s) return '<p class="r3-none">' + (types().over ? '指定が6枚を超えています。' : 'この指定で作れる組がありません。') + '</p>' + (clear && '<div class="r3-acts">' + clear + '</div>');
 			const same = saved.slice().sort().join() === s.ids.slice().sort().join();
-			return (data.unread ? '<p class="r3-note">未読の' + data.unread + '種は数えません</p>' : '') + pager() + table() + (host.phone ? '<p class="r3-note r3-soon">' + TEXT.soon + '</p>' : '') + cardMenu() +
+			return (data.unread ? '<p class="r3-note">親が持っているか不明なスキル' + data.unread + '種は数に含めていません</p>' : '') + pager() + table() + (host.phone ? '<p class="r3-note r3-soon">' + TEXT.soon + '</p>' : '') + cardMenu() +
 				'<div class="r3-acts">' + (!host.phone ? btn('use', '', main, same ? ' disabled' : '', 'この編成にする') : clear + (same ? '' : btn('use', '', main, '', 'この編成にする'))) +
 				btn('open', '', plain, ' aria-expanded="' + open + '"', 'スキル ' + (open ? '▴' : '▾')) + (host.phone ? '' : '<span class="r3-note r3-soon">' + TEXT.soon + '</span>') + '</div>' + (open ? skills(s) : '');
 		}

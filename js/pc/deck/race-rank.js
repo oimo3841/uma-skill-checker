@@ -1,12 +1,14 @@
-/* js/pc/deck/race-rank.js — レース別の2人の組と「未読」の判定（画面に触らない。PC版とスマホの新画面が使う）。
+/* js/pc/deck/race-rank.js — レース別の2人の組と「旧データ」の判定（画面に触らない。PC版とスマホの新画面が使う）。
  * 数え方: そのレースを開いた「2組を探す」と同じ行と親。
  * どちらも無いレース（まだ使っていないレース）は、「デフォルト」の一覧からそのレースで発動しないスキルを除いた行と、「デフォルト」に出る親。脚質では絞らない。
  * 発動しないかどうかは UmaStar と同じ関数（js/uma-skill-deck-core.js の raceBlocksSkill）で決める。使うときだけ読む（load）。
  */
 (function (root) {
 	'use strict';
-	/** 「未読」の言葉はここだけ */
-	const UNREAD = '未読';
+	/** 親の印と説明（読んだ範囲の記録が無い親・祖）と、表のマスの言葉（そのスキルが読んだ範囲の外）。言葉はここだけ */
+	const OLD = '旧データ';
+	const OLD_NOTE = '以前の登録では選んでいた対象スキルだけを記録していたため、スキルが欠けている場合があります。もう一度OCRして登録すると補完されます。';
+	const UNKNOWN = '持っているか不明';
 	const RULE_FILES = ['js/support-engine.js', 'js/uma-skill-deck-styles.js', 'js/uma-skill-deck-core.js'];
 	let races = null, loading = null, failed = false;
 
@@ -59,5 +61,5 @@
 			return x.total ? { race: r, set, total: x.total, top: x.top } : null;
 		}).filter(Boolean);
 	}
-	root.UmaDeckRaceRank = { UNREAD, load, ready, failed: () => failed, untouched, derivedIds, unread, unreadMember, unreadCell, raceRanking };
+	root.UmaDeckRaceRank = { OLD, OLD_NOTE, UNKNOWN, load, ready, failed: () => failed, untouched, derivedIds, unread, unreadMember, unreadCell, raceRanking };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,7 +6,7 @@
  */
 (function () {
 	'use strict';
-	const MAIN_RECOMMEND_JS_VERSION = '2027-01-03a';
+	const MAIN_RECOMMEND_JS_VERSION = '2027-01-03b';
 	const HELP = '指定した条件で作れる中から、練習性能の上位15組を出しています。表の左の「Pt」「金／白」「加速」を押すと、多い順にソートします。';
 	const TYPE_ICON = ['', 'speed', 'stamina', 'power', 'guts', 'wisdom', 'friend'];
 	const TYPE_NAME = ['', 'スピード', 'スタミナ', 'パワー', '根性', '賢さ', '友人'];
