@@ -993,6 +993,9 @@
 		.stitch-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uma-sp-2) var(--uma-sp-3); padding: var(--uma-sp-3) 0 0; }
 		.stitch-refresh-note { margin: 0; flex: 1 1 16rem; font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); color: var(--uma-warn-text); }
 		.stitch-refresh-note[hidden] { display: none; }
+		.stitch-refresh[hidden] { display: none; }
+		/* 右下から開く設定の「画像を更新」は、中身を送らなくても見えるように下に留める */
+		.uma-popover--fab .stitch-refresh { position: sticky; z-index: 1; bottom: calc(-1 * var(--uma-sp-3)); margin: 0 calc(-1 * var(--uma-sp-3)) calc(-1 * var(--uma-sp-3)); padding: var(--uma-sp-3); background: var(--uma-surface); }
 		@media (max-width: 640px) {
 			/* 狭い画面でも③のパネルはチェックの一覧の右に模式図を置く（開いた最初の位置で両方見えるように）。
 			   模式図の幅は、2列3行のチェック（約 204px）と余白を除いた残り（--u が幅の 1/100）。
@@ -2063,14 +2066,14 @@
 					note.className = 'stitch-refresh-note video-refresh-note';
 					note.hidden = true;
 					head.after(note);
+				} else {
+					appendStitchRefreshButton(head, head.querySelector('.stitch-color-btn') || dl);   // OCR の後も同じ場所に「画像を更新」
 				}
 			}
 			panel.querySelector('.video-howto-box').after(box);
 			panel.classList.add('video-has-result');
-			if (restitch) {
-				if (window.lucide) lucide.createIcons();
-				updateVideoRefreshUi();
-			}
+			if (window.lucide) lucide.createIcons();
+			updateStitchRefreshUi();
 			const cols = panel.querySelector('.upload-cols');
 			const warned = canvas._videoWarnLabels || [];
 			if (warned.length) {
@@ -7681,7 +7684,7 @@
 		</button>
 
 		<!-- 結合画像の設定（exam.html の #fab-item-settings と同じ）。右下に浮かせる小さなパネル（#stitch-settings-pop）を開く。
-		     結合画像が無くても開ける。「画像を更新」はここには置かない。 -->
+		     結合画像が無くても開ける。「画像を更新」は結合画像があるときだけ、いちばん下に出す。 -->
 		<button id="fab-item-settings" type="button" class="uma-fab-item" onclick="fabOpenStitchSettings()"
 			aria-controls="stitch-settings-pop" aria-expanded="false">
 			<span>結合画像の設定</span>
@@ -7730,7 +7733,7 @@
 
 	<!-- ===== 「結合画像の設定」（右下のボタン群から開く小さなパネル。exam.html の #stitch-settings-pop と同じ作り） =====
 	     骨格は css/shell.css の .uma-overlay（暗転つき）＋ .uma-popover--fab。中身は③・引き出しと同じ renderStitchPartsPanel
-	     （模式図なし・id は fab- の接頭辞）で、状態は③・引き出しと同じ1つ（syncStitchShowUi）。「画像を更新」は置かない。
+	     （模式図なし・id は fab- の接頭辞）で、状態は③・引き出しと同じ1つ（syncStitchShowUi）。「画像を更新」は結合画像があるときだけ出す。
 	     閉じ方は ✕・暗転・Esc（openFabStitchSettings / closeFabStitchSettings） -->
 	<div id="stitch-settings-backdrop" class="uma-overlay-backdrop" hidden onclick="closeFabStitchSettings()"></div>
 	<div id="stitch-settings-pop" class="uma-overlay uma-popover uma-popover--fab" hidden role="dialog" aria-modal="true" aria-labelledby="stitch-settings-title">
@@ -7745,6 +7748,13 @@
 		</div>
 		<div class="uma-popover-body">
 			<div id="stitch-parts-panel-fab"></div>
+			<div class="stitch-refresh" hidden>
+				<button type="button" data-stitch-refresh="panel" onclick="refreshStitchFrom(this)" class="uma-btn uma-btn--primary" disabled>
+					<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+					<span>画像を更新</span>
+				</button>
+				<p data-stitch-refresh-note class="stitch-refresh-note" hidden></p>
+			</div>
 		</div>
 	</div>
 

@@ -2951,6 +2951,7 @@ function bindStitchShowHighlight(panel) {
 // 「画像を更新」のボタンと案内を今の状態に合わせる（ボタンが無い場面では何もしない）
 function updateStitchRefreshUi() {
 	updateVideoRefreshUi();   // OCR の前の「画像を更新」
+	updateStitchRefreshCopies();   // OCR の後の結合画像の横と、右下から開く設定の「画像を更新」
 	const btn = document.getElementById('stitch-refresh-btn');
 	if (!btn) return;
 	const state = stitchRefreshState();
@@ -2960,6 +2961,54 @@ function updateStitchRefreshUi() {
 	if (label) label.textContent = stitchRefreshBusy ? STITCH_REFRESH_BUSY_LABEL : STITCH_REFRESH_LABEL;
 	const note = document.getElementById('stitch-refresh-note');
 	if (note) note.hidden = state !== 'stale';
+}
+
+/* 引き出しの外の「画像を更新」（働きは引き出しの refreshStitchedImages と同じ。OCR は回し直さない）。
+ *  data-stitch-refresh="result" … OCR の後の結合画像の横。状態も引き出しと同じ
+ *  data-stitch-refresh="panel"  … 右下から開く「結合画像の設定」。結合画像があるときだけ出す。OCR の前の画像だけのときはそれを作り直す */
+function appendStitchRefreshButton(head, before) {
+	const b = document.createElement('button');
+	b.type = 'button';
+	b.className = 'uma-btn uma-btn--secondary';   // 結合画像の横は補助（線）。OCR の前の「画像を更新」と同じ
+	b.setAttribute('data-stitch-refresh', 'result');
+	b.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span></span>';
+	b.addEventListener('click', () => refreshStitchFrom(b));
+	head.insertBefore(b, before);
+	const note = document.createElement('p');
+	note.className = 'stitch-refresh-note';
+	note.setAttribute('data-stitch-refresh-note', '');
+	note.hidden = true;
+	head.after(note);
+}
+function stitchPanelRefreshState() {
+	const states = [stitchRefreshState(), videoRefreshState(0), videoRefreshState(1)];
+	return ['ready', 'stale', 'same'].find(s => states.includes(s)) || 'none';
+}
+async function refreshStitchFrom(btn) {
+	// 作り直す間に画像の高さが一度なくなっても、見ている位置を保つ
+	const y = window.scrollY;
+	if (stitchRefreshState() === 'ready') await refreshStitchedImages();
+	else if (btn.getAttribute('data-stitch-refresh') === 'panel') {
+		for (const setIdx of [0, 1]) if (videoRefreshState(setIdx) === 'ready') await refreshVideoResult(setIdx);
+	}
+	await Promise.all(Array.from(document.querySelectorAll('.video-result img'), img => img.decode().catch(() => {})));
+	if (window.scrollY !== y) window.scrollTo(0, y);
+	updateStitchRefreshUi();
+}
+function updateStitchRefreshCopies() {
+	document.querySelectorAll('[data-stitch-refresh]').forEach(btn => {
+		const panel = btn.getAttribute('data-stitch-refresh') === 'panel';
+		const state = panel ? stitchPanelRefreshState() : stitchRefreshState();
+		const busy = stitchRefreshBusy || (panel && videoRefreshBusy >= 0);
+		btn.disabled = stitchInProgress || ocrBusy() || (panel && !!videoBusy) || state !== 'ready';
+		btn.setAttribute('data-state', state);
+		btn.querySelector('span').textContent = busy ? STITCH_REFRESH_BUSY_LABEL : STITCH_REFRESH_LABEL;
+		const box = btn.closest(panel ? '.stitch-refresh' : '.video-result');
+		if (panel) box.hidden = state === 'none';
+		const note = box.querySelector('[data-stitch-refresh-note]');
+		note.textContent = stitchRefreshNoteText();
+		note.hidden = state !== 'stale';
+	});
 }
 
 // 「結合画像の設定」のボタン（.stitch-set-btn）は、出せるとき（stitchSetBtnShown）だけ出す。出せない状態になったら、開いていたパネルも一緒に閉じる

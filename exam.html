@@ -492,6 +492,9 @@
 		/* 作り直せないときの案内。色は css/tokens.css の警告の色（opacity は使わない） */
 		.stitch-refresh-note { margin: 0; flex: 1 1 16rem; font-size: var(--uma-fs-2xs); line-height: var(--uma-lh-2xs); color: var(--uma-warn-text); }
 		.stitch-refresh-note[hidden] { display: none; }
+		.stitch-refresh[hidden] { display: none; }
+		/* 右下から開く設定の「画像を更新」は、中身を送らなくても見えるように下に留める */
+		.uma-popover--fab .stitch-refresh { position: sticky; z-index: 1; bottom: calc(-1 * var(--uma-sp-3)); margin: 0 calc(-1 * var(--uma-sp-3)) calc(-1 * var(--uma-sp-3)); padding: var(--uma-sp-3); background: var(--uma-surface); }
 		/* 「結合画像の設定」パネル（骨格は css/shell.css の .uma-popover）。中のパネルは上の余白を持たない */
 		.uma-popover-body .stitch-show { margin-top: 0; }
 		/* ②のパネルの見出しに添える調整つまみ。引き出し・右下のパネルの見出しと同じ琥珀 */
@@ -2267,7 +2270,7 @@
 		</button>
 
 		<!-- 結合画像の設定。引き出しではなく、右下に浮かせる小さなパネル（#stitch-settings-pop）を開く。
-		     結合画像が無くても開ける。「画像を更新」はここには置かない（更新は「結合画像」の画面から）。 -->
+		     結合画像が無くても開ける。「画像を更新」は結合画像があるときだけ、いちばん下に出す。 -->
 		<button id="fab-item-settings" type="button" class="uma-fab-item" onclick="fabGoTo('settings')"
 			aria-controls="stitch-settings-pop" aria-expanded="false">
 			<span>結合画像の設定</span>
@@ -2302,7 +2305,7 @@
 	     骨格は css/shell.css の .uma-overlay（暗転つき。引き出しは閉じている前提）＋ .uma-popover--fab
 	     （PC は右下のボタン群の真上に浮かせ、640px 以下は下からのシート）。中身は②と同じ
 	     renderStitchShowPanel（模式図なし・id は fab- の接頭辞）で、状態は②・引き出しと同じ1つ
-	     （syncStitchShowUi）。「画像を更新」は置かず、更新の道を案内で示す。
+	     （syncStitchShowUi）。「画像を更新」は結合画像があるときだけ出す。
 	     開閉は openStitchSettings('fab') / closeStitchSettings()。閉じ方は ✕・暗転・Esc。 -->
 	<div id="stitch-settings-backdrop" class="uma-overlay-backdrop" hidden onclick="closeStitchSettings()"></div>
 	<div id="stitch-settings-pop" class="uma-overlay uma-popover uma-popover--fab" hidden role="dialog" aria-modal="true" aria-labelledby="stitch-settings-title">
@@ -2317,6 +2320,13 @@
 		</div>
 		<div class="uma-popover-body">
 			<div id="stitch-show-panel-fab"></div>
+			<div class="stitch-refresh" hidden>
+				<button type="button" data-stitch-refresh="panel" onclick="refreshStitchFrom(this)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--uma-control)] text-white text-xs font-semibold hover:bg-[var(--uma-control-hover)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+					<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+					<span>画像を更新</span>
+				</button>
+				<p data-stitch-refresh-note class="stitch-refresh-note" hidden></p>
+			</div>
 		</div>
 	</div>
 
@@ -4226,14 +4236,14 @@
 					note.className = 'stitch-refresh-note video-refresh-note';
 					note.hidden = true;
 					head.after(note);
+				} else {
+					appendStitchRefreshButton(head, dl);   // OCR の後も同じ場所に「画像を更新」
 				}
 			}
 			panel.querySelector('.video-howto-box').after(box);
 			panel.classList.add('video-has-result');
-			if (restitch) {
-				if (window.lucide) lucide.createIcons();
-				updateVideoRefreshUi();
-			}
+			if (window.lucide) lucide.createIcons();
+			updateStitchRefreshUi();
 			const cols = panel.querySelector('.upload-cols');
 			const warned = canvas._videoWarnLabels || [];
 			if (warned.length) {

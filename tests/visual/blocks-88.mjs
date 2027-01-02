@@ -154,10 +154,10 @@ export async function register88(env) {
 		const e = await ex.page.evaluate(() => {
 			const body = document.querySelector('#stitch-settings-pop .uma-popover-body');
 			return { html: document.documentElement.outerHTML, kids: body ? Array.from(body.children).map((c) => c.id || c.tagName) : null,
-				notes: document.querySelectorAll('.stitch-show-note').length };
+				notes: document.querySelectorAll('.stitch-show-note').length, refreshHidden: !!body && body.lastElementChild.classList.contains('stitch-refresh') && body.lastElementChild.hidden };
 		});
 		assert(!e.html.includes(NOTE) && !e.html.includes('「結合画像の表示」の画面で「画像を更新」を押してください'), 'T58(3) UmaExam: 消した文がページに無い', null);
-		assert(e.notes === 0 && JSON.stringify(e.kids) === JSON.stringify(['stitch-show-panel-fab']), 'T58(3) UmaExam: 小窓の本文は設定の欄だけ（文の <p> は無い）', { kids: e.kids, notes: e.notes });
+		assert(e.notes === 0 && e.refreshHidden && JSON.stringify(e.kids) === JSON.stringify(['stitch-show-panel-fab', 'DIV']), 'T58(3) UmaExam: 小窓の本文は設定の欄と「画像を更新」（結合画像が無いうちは隠す。T672）だけ（案内の文は無い）', { kids: e.kids, notes: e.notes, refreshHidden: e.refreshHidden });
 		assert(jsErrors(ex.errors).length === 0, 'T58(3) UmaExam: コンソールのエラー0', ex.errors);
 		await ex.ctx.close();
 	});
