@@ -2968,6 +2968,7 @@ function stitchShapeCols(cols, filesList, upTo) {
 function sweepStitchPngUrls() {
 	if (stitchInProgress) return;
 	const used = new Set(Array.from(document.querySelectorAll('img'), (img) => img.getAttribute('src')));
+	clearedSets.forEach((k) => { if (k.block) k.block.querySelectorAll('img').forEach((img) => used.add(img.getAttribute('src'))); });   // 「元に戻す」で戻せる結合画像
 	clearedSets.forEach((k) => { if (k.box) k.box.querySelectorAll('img').forEach((img) => used.add(img.getAttribute('src'))); });   // 「元に戻す」で戻せる箱
 	for (const url of stitchPngUrls) {
 		if (!used.has(url)) { URL.revokeObjectURL(url); stitchPngUrls.delete(url); }

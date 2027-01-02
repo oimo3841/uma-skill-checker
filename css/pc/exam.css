@@ -260,3 +260,20 @@
 .xstars .pp{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 .xstars .pp>div{flex-direction:row}
 .xstars .pp>div>b{font-size:13px}
+
+/* ===== 対象スキルの欄（上の帯から開く）・リセット ===== */
+/* 見出しの並びを、左の列の右（右の画面の上）から始める */
+.pc-top[data-screen="exam"] .title{flex:none;box-sizing:border-box;width:216px;margin-right:0}
+.pc-top[data-screen="exam"]{gap:8px}
+@media(max-height:700px) and (min-width:1200px){.pc-top[data-screen="exam"] .title{width:284px}}
+.xtabs .xsel{display:flex;align-items:center;gap:8px;padding:0 16px}
+.xtabs .xsel b{font-weight:400}
+.xtabs .xsel i{font-style:normal;font-size:11px}
+.xdrop{padding:8px 14px 0}
+.xdrop[hidden]{display:none}
+.xreset[hidden]{display:none}
+.xset .v{justify-content:flex-start}
+/* リセットに触れている間、消える物を薄くする */
+.xset.on,.xpic,.xstars,.xsolo{transition:opacity .15s}
+.xaim .xset.on,.xaim .xpic,.xaim .xstars,.xaim .xsolo{opacity:.3}
+.xdone.xwait .xpic{opacity:.5}

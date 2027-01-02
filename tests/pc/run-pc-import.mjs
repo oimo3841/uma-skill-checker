@@ -111,10 +111,12 @@ try {
 
 	/* 画面に出ているものが、その結果と同じか */
 	const expect = a.copy.split('\n').map((l) => l.split('\t'));
+	// コピーの行は対象スキルだけ（表に並ぶシナリオ因子・遺伝子の行は入らない）ので、表の側も因子の行を除いて比べる
+	const factors = new Set(await o.page.evaluate(() => resultSkillList().filter((x) => factorNormSet.has(normalizeText(x))))), skills = a.list.filter((x) => !factors.has(x));
 	await R('.imp-bar button:text-is("表")').click();
 	await R('.imp-bar button:text-is("すべて")').click();
 	const cells = await R('.imp-t tbody tr').evaluateAll((L) => L.map((tr) => [tr.cells[0].textContent, ...[...tr.cells].slice(1, -1).map((c) => (c.textContent === '?' ? '' : c.textContent))]));
-	check(cells.length === a.list.length && eq(cells, a.list.map((name, i) => [name, ...expect[i]])), `「表」の ${cells.length} 行が、前の画面の結果と同じ`, cells.slice(0, 3));
+	check(cells.length === a.list.length && expect.length === skills.length && eq(cells.filter((c) => skills.includes(c[0])), skills.map((name, i) => [name, ...expect[i]])), `「表」の ${cells.length} 行が、前の画面の結果と同じ`, cells.slice(0, 3));
 	/* スキル名で絞り込む */
 	const word = a.list[0].slice(0, 2), hit = a.list.filter((x) => x.includes(word));
 	await R('.imp-bar input[type="search"]').fill(word);

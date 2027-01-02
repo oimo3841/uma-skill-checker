@@ -8147,8 +8147,8 @@ await block('因子を照合の対象に含める（C-2b）', async () => {
 	assert(res.diamondGlyphs.length > 0 && res.diamondGlyphs.every(g => g === '◆') && res.heartGlyphs.length === 0,
 		'段I-5(special): シナリオ因子は◆の文字・遺伝子は白抜きの菱形の SVG（塗り方で分かれている。ここは遺伝子を外した状態で遺伝子の行は0。SVG は下の両方 ON で見る）',
 		{ diamond: res.diamondGlyphs.slice(0, 3), heart: res.heartGlyphs.slice(0, 1) });
-	assert(res.copyLines === off.skills + nFactor,
-		'C-2b: コピー用データには因子の行も入る（表と同じ並び）', { copyLines: res.copyLines, expect: off.skills + nFactor });
+	assert(res.copyLines === off.skills && res.rowCount === off.skills + nFactor,
+		'C-2b: コピー用データは対象スキルの行だけ（表に並ぶ因子の行は入れない。T640）', { copyLines: res.copyLines, expect: off.skills, rows: res.rowCount });
 
 	/* --- 段I(special): 判定結果の表に「印の無い行」が出ない ---
 	   exam では 'plain'（その他の対象スキル）に印が無く、74行が裸だった（段I で直した）。
