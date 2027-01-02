@@ -2,6 +2,26 @@
 import vm from 'node:vm';
 
 export default async ({ check, read }) => {
+	// 新しい画面は、今の画面の部品が全部そろってから作る（途中で作ると「画面を表示できませんでした」になる）
+	{
+		const chain = /data-next="([^"]+)"/.exec(read('deck-alpha.html'))[1].split(' ').map((p) => p.split('?')[0]);
+		const win = { console, setTimeout, Date, UmaPc: { page: 'deck', isActive: () => false }, document: { querySelector: () => null }, addEventListener: () => {} };
+		win.window = win;
+		vm.createContext(win);
+		for (const f of ['js/pc/bridge.js', 'js/pc/bridge-deck.js']) vm.runInContext(read(f), win, { filename: f });
+		let done = false, failed = '';
+		win.UmaPc.bridge.ready().then(() => { done = true; }, (e) => { failed = e.message; });
+		const wait = () => new Promise((ok) => setTimeout(ok, 120));
+		// 部品が window に置く名前を、data-next の順に足していく。最後の1つの前までは、作り始めない
+		const put = { 'js/deck-alpha-core.js': 'DeckAlpha', 'js/deck-alpha-support.js': 'DeckAlphaSupport', 'js/deck-alpha-builds.js': 'UmaDeckBuilds' };
+		for (const f of chain.slice(0, -1)) if (put[f]) win[put[f]] = {};
+		await wait();
+		check(!done && !failed, 'Deck：部品を読んでいる途中では、新しい画面を作り始めない', failed);
+		check(chain[chain.length - 1] === 'js/deck-alpha-share.js' && /^\s*window\.UmaDeckShare = /m.test(read('js/deck-alpha-share.js')), 'Deck：新しい画面が待つ部品が、読む順の最後', chain[chain.length - 1]);
+		win.UmaDeckShare = {};
+		await wait();
+		check(done, 'Deck：最後の部品を読んだら、新しい画面を作る', failed);
+	}
 	const win = { console, structuredClone, crypto: globalThis.crypto, UmaPc: {}, document: { currentScript: null }, fetch: async (p) => ({ ok: true, json: async () => JSON.parse(read(p)) }) };
 	win.window = win.self = win.globalThis = win;
 	vm.createContext(win);

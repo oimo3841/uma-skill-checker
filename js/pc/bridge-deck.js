@@ -6,9 +6,11 @@
 	const UmaPc = window.UmaPc;
 	const failed = function () { return !!document.querySelector('#stage .empty') && !window.DECK_ALPHA_DATA; };
 	UmaPc.makeBridge({
-		until: function () { return !!window.DeckAlphaSupport || failed(); },
+		// 部品は js/deck-alpha-data.js の data-next の順に1つずつ読まれる。画面が使う部品がそろう前に作ると例外になるので、
+		// 最後の部品（js/deck-alpha-share.js）まで待つ。並びを変えて最後が替わるときは、ここも直す（tests/pc/ が見る）
+		until: function () { return !!window.UmaDeckShare || failed(); },
 		init: function () {
-			if (!window.DeckAlphaSupport) throw new Error('公開データを読めない');
+			if (!window.UmaDeckShare) throw new Error('公開データを読めない');
 			window.addEventListener('storage', function (e) { if (e.key === window.DeckAlpha.REV_KEY) UmaPc.shell.refreshAll('changed'); });
 		},
 		showOld: async function () {
