@@ -1072,11 +1072,12 @@
 .us .u-listitem .d.us-num>small{grid-column:1;font-size:var(--list-note-size);font-weight:500;color:var(--color-subink)}
 .us .u-listitem .d.us-num>i{grid-column:2;justify-self:start;align-self:end;font-style:normal;font-size:var(--list-note-size);font-weight:500;color:var(--color-subink)}
 
-/* 左の端の「リセット」は本育成と因子周回の2行にまたがる。見出しまで一続きの白い地で、両方のボタンだと示す */
+/* 左の端の「リセット」は本育成と因子周回の2行にまたがる。地は後ろへ回るカードを隠すので外さない */
 .us #us-lu{display:grid;grid-template-columns:var(--lineup-reset-w) minmax(0,1fr)}
 .us #us-lu>.lr{grid-column:2}
 .us #us-lu>.lr>.u-linehead{position:relative;z-index:1}
 .us #us-lu>.lu-ground{position:absolute;left:4px;top:3px;bottom:3px;width:calc(var(--lineup-reset-w) + var(--lineup-pad-x) + var(--lineup-head-w) - 4px);background:var(--color-surface)}
+.pc:not(.sp) .us #us-lu>.lu-ground{background-color:var(--color-page);background-image:var(--paper-image);background-size:var(--grid-size) var(--grid-size);background-attachment:fixed}
 .us #us-lu>.lu-reset{grid-column:1;grid-row:1/3;z-index:1;align-self:stretch;flex-direction:column;justify-content:center;gap:4px;margin:6px 0 6px 6px;min-width:0;height:auto;padding:0;border-color:transparent;background:none;font-size:12px;font-weight:800}
 .us #us-lu>.lu-reset:hover{border-color:var(--color-ink)}
 .us #us-lu>.lu-reset svg{width:20px;height:20px}
