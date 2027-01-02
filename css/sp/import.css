@@ -5,7 +5,6 @@
 .spi-h h2{flex:1;margin:0;font-size:13px}
 .spi-how{width:36px;height:36px;border:1px solid var(--color-line);background:var(--color-surface);font-weight:800;text-align:center}
 .spi .u-seg button{min-height:36px;min-width:52px}
-.spi .u-seg button[aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink)}
 .spi .u-seg button:disabled{background:var(--color-sunken);color:var(--color-subink)}
 .spi .u-seg.wide button{flex:1;height:auto;font-size:12px;text-align:center}
 .spi-howl{margin:0;padding-left:20px;font-size:13px}
@@ -58,7 +57,7 @@
 .spi-solo .lr{display:flex;align-items:center;gap:8px;font-size:12px}
 .spi-solo .lr .u-seg{display:flex;flex:1}
 .spi-solo .fcols{display:flex;flex-wrap:wrap;gap:6px}
-.spi-solo .fcols [aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink)}
+.spi-solo .fcols [aria-pressed=true]{background:var(--color-selected);color:var(--color-selected-ink)}
 .spi-solo .run{display:grid;grid-template-columns:1fr;gap:6px}
 .spi-solo .run[hidden]{display:none}
 .spi-solo .run button{width:100%;min-height:44px;justify-content:center;text-align:center;font-weight:700;border:1px solid var(--color-line);background:var(--color-surface)}
@@ -95,18 +94,22 @@
 .spi-main{flex:1;min-height:0;display:flex;flex-direction:column}
 .spi-sum{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;padding:0 10px;font-size:12px;border-bottom:1px solid var(--color-line)}
 .spi-sum b{font-size:16px}
-.spi-main>.u-seg{display:flex;margin:6px 10px 0}
-.spi-tabs{display:grid;grid-template-columns:1fr 1fr;margin-top:6px;border-bottom:1px solid var(--color-line)}
-.spi-tabs button{min-height:42px;font-weight:700;text-align:center}
-.spi-tabs button[aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink)}
-.spi-tabs button:disabled{background:var(--color-sunken);color:var(--color-subink)}
+.spi-main>.u-seg{display:flex;margin:8px 10px 0}
+.spi-main>.u-seg button{font-size:12px}
+.spi-tabs{display:grid;grid-template-columns:1fr 1fr;margin:0 10px;border-bottom:1px solid var(--color-line)}
+.spi-tabs button{min-height:40px;font-weight:500;text-align:center}
+.spi-tabs button[aria-pressed=true]{font-weight:800;box-shadow:inset 0 -3px 0 var(--color-selected)}
+.spi-tabs button:disabled{color:var(--color-subink)}
 .spi-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
 .spi-body>*{flex:none}
 .spi-body .u-input{width:100%;height:40px;font-size:16px}
 .spi-pic{display:block;width:100%;border:1px solid var(--color-line)}
 .spi-pic img{display:block;width:100%;height:auto}
-.spi-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.spi-two .u-btn{min-height:42px;justify-content:center;white-space:normal}
+.spi-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.spi-two .u-btn{min-height:40px;justify-content:center;white-space:normal}
+.spi-two>.u-btn:only-child{grid-column:1/-1}
+/* 結果の中の操作のボタンは、塗らずに同じ輪郭。塗るのは主な操作だけ（T655） */
+.spi .spi-body .u-btn:where(:not(.p):not(:disabled):not([aria-disabled=true])){background:none;border-color:var(--color-ink)}
 .spi-none{display:flex;justify-content:center;padding:24px 0;font-size:12px}
 .spi-t{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
 .spi-t th,.spi-t td{height:34px;padding:0 4px;border-bottom:1px solid var(--color-hairline);text-align:center}
@@ -137,9 +140,9 @@
 .pc.sp.low>#pop.spi-full .pc-pop-head .x{min-height:36px}
 .pc.sp.low .spi-main{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,auto) minmax(0,1fr);align-content:start}
 .pc.sp.low .spi-sum{grid-column:1/-1;min-height:26px}
-.pc.sp.low .spi-main>.u-seg{grid-column:1;margin:0}
-.pc.sp.low .spi-tabs{grid-column:2;margin:0}
-.pc.sp.low .spi-sum+.spi-tabs,.pc.sp.low .spi-tabs:first-child{grid-column:1/-1}
+.pc.sp.low .spi-tabs{grid-column:1;grid-row:2;margin:0 0 0 10px}
+.pc.sp.low .spi-main>.u-seg{grid-column:2;grid-row:2;margin:0 10px 0 8px}
+.pc.sp.low .spi-main:not(:has(>.u-seg))>.spi-tabs{grid-column:1/-1;margin:0 10px}
 .pc.sp.low .spi-main>.u-seg button,.pc.sp.low .spi-tabs button{min-height:32px}
 .pc.sp.low .spi-body{grid-column:1/-1;grid-row:3;padding:4px 10px;gap:4px}
 .pc.sp.low .spi-body.tbl{display:grid;grid-template-columns:1fr 1.5fr;align-content:start}
@@ -157,4 +160,4 @@
 .spi-t button.spi-nm{display:flex;align-items:center;gap:3px;width:100%;min-height:28px;text-align:left}
 .spi-t tr.spi-desc td{padding:4px 8px;text-align:left;white-space:pre-line;font-size:12px;line-height:1.5}
 .spi-dict{width:100%;min-height:160px}
-.spi-two.spi-top.three{grid-template-columns:1.15fr 1fr 1.25fr}.spi-two.spi-top .u-btn{font-size:12px;padding-inline:4px}
+.spi-two.spi-top.three{grid-template-columns:repeat(3,minmax(0,1fr))}.spi-two.spi-top .u-btn{font-size:12px;padding-inline:2px}

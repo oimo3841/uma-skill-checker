@@ -24,7 +24,7 @@ label.us-style{height:36px;min-width:52px;padding:0 4px;border:1px solid var(--t
 .us-g{position:absolute;left:0;right:0;bottom:0;height:5px;display:flex;background:var(--tm-track)}
 .us-g .o{background:var(--tm-own)}
 .us-g .f{background:var(--tm-fac)}
-.us-g .gate{position:absolute;top:-3px;bottom:0;width:3px;background:var(--tm-gate)}
+.us-g .gate{position:absolute;top:-3px;bottom:0;width:3px;background:var(--tm-num);box-shadow:0 0 0 1px var(--tm-bg)}
 
 /* ===== 領域（黒＝本育成・紫＝因子周回） ===== */
 .usp.z-r{--zl:var(--zone-own-line);--zb:var(--zone-own-bg);--zh:var(--zone-own-head)}
@@ -125,7 +125,11 @@ label.us-view{height:32px;padding:0 7px;border:1px solid var(--color-line);backg
 .us-stp b{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}
 .us-stp b i{width:17px;height:17px;border-radius:50%;background:var(--color-ink);color:var(--color-surface);font-size:11px;font-style:normal;line-height:17px;text-align:center}
 .us-stp small{font-size:11px}
-.us-stp [aria-pressed=true]{background:var(--tm-on);color:var(--tm-on-ink)}
+.us-stp button:not(.pl,[aria-pressed=true]) b{font-weight:500}
+.us-stp button:not(.pl,[aria-pressed=true]) b i{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.us-stp [aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--color-selected)}
+.us-stp [aria-pressed=true] b{font-weight:800}
+.us-stp [aria-pressed=true] b i{background:var(--color-selected);color:var(--color-selected-ink)}
 .us-stp button:disabled{background:var(--color-sunken);color:var(--color-subink)}
 .us-stp button:disabled b i{background:var(--color-subink)}
 .us-stp .pl{flex:0 0 54px;background:var(--tm-bg);color:var(--tm-ink)}

@@ -290,8 +290,8 @@
 					res.main.lastChild.append(...(noPlan() ? [h('span', {}, who + '読み取った ', h('b', {}, String(got)), '種'), h('span', {}, '一覧を見る ›')]
 						: [h('span', {}, who, h('b', {}, String(got)), '/' + L.length + '種'), h('span', {}, '未所持 ', h('b', {}, String(L.length - got)), '種を見る ›')]));
 				}
-				if (sets.length > 1) res.main.append(kit.seg(sets.map((s) => [s, model.setLabel(s)]), st.set, (s) => { st.set = s; update(); }, 'wide'));
 				res.main.append(h('div', { class: 'spi-tabs' }, [['img', '結合画像'], ['tbl', '照合結果']].map(([v, n]) => kit.button(n, '', () => { st.tab = v; st.filter = 'all'; update(); }, { 'aria-pressed': String(st.tab === v), disabled: v === 'tbl' ? !has : has && !pic }))));
+				if (sets.length > 1) res.main.append(kit.seg(sets.map((s) => [s, model.setLabel(s)]), st.set, (s) => { st.set = s; update(); }, 'wide'));
 				res.video = null;
 				const body = h('div', { class: 'spi-body ' + st.tab });
 				res.main.append(body);

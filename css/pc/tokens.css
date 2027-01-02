@@ -1322,10 +1322,14 @@
 	--seg-small-size:13px;
 	--seg-small-pad:6px;
 }
-/* 上の緑の段の切り替え（3ツールの PC版）：選んだ所は、黄色の下線と沈んだ地。黄色の塗りは「使えるPt」の札だけに使う */
+/* 上の段の切り替え（3ツールの PC版）：選んだ所は、沈んだ地・白い字・段の字の色の下線。Deck だけは見分けやすさのため黄色の下線のまま（T656） */
 .pc[data-tool]:not(.sp) :is(.u-topbar,.u-ptbar) {
+	--tm-seg-line:var(--tm-ink);
 	--tm-seg-on-bg:#00000061;
 	--tm-seg-on-ink:#ffffff;
+}
+.pc[data-tool="deck"]:not(.sp) :is(.u-topbar,.u-ptbar) {
+	--tm-seg-line:var(--tm-on);
 }
 
 .pc {

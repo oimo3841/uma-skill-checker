@@ -13,12 +13,13 @@
  *   ・Deck (αテスト) … 「ツール切り替え」の「更新履歴」（openLog）
  * 公開するグローバルは UmaUpdateLog の1つだけ。
  * ============================================================ */
-const UPDATE_LOG_JS_VERSION = '2027-01-02k';
+const UPDATE_LOG_JS_VERSION = '2027-01-02l';
 
 (function () {
 	'use strict';
 
 	const LOG = [
+		{"date": "2027/01/02", "tools": "UmaStar・UmaExam", "text": "新しい画面の黄色の強調を減らし、スマホの選んだ所とボタンの見た目をそろえました。"},
 		{"date": "2027/01/02", "tools": "UmaStar・Deck", "text": "本育成のオススメサポから、選んだ脚質などに合わないサポカを外し、指定した枚数を覚えるようにしました。", "task": "T641"},
 		{"date": "2027/01/02", "tools": "UmaStar・Deck", "text": "サポカの中身を「数える」「数えない」に分け、Deck の因子周回にも脚質ボタンを付けました。", "task": "T641"},
 		{"date": "2027/01/02", "tools": "UmaStar", "text": "脚質を変えたあとも「脚質オススメ」の欄が前のままになる不具合を直しました。", "task": "T641"},

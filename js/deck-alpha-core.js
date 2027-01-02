@@ -27,7 +27,7 @@
  */
 (function () {
 	'use strict';
-	const DECK_ALPHA_CORE_VERSION = '2027-01-02k';
+	const DECK_ALPHA_CORE_VERSION = '2027-01-02l';
 	const D = window.DECK_ALPHA_DATA;
 	const DB_NAME = 'uma-deck';
 	const DB_VER = 1;

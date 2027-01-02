@@ -9,7 +9,7 @@
  */
 (function () {
 	'use strict';
-	const SHARE_CODE_JS_VERSION = '2027-01-02k';
+	const SHARE_CODE_JS_VERSION = '2027-01-02l';
 	const S = window.UmaShare;
 	if (!S || !S.enabled) return;
 

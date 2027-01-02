@@ -6,7 +6,7 @@
 .title{font-size:17px;font-weight:800;margin-right:8px;white-space:nowrap}
 .xtabs{display:flex;gap:2px;align-self:stretch}
 .xtabs .xtab{font-weight:700;font-size:13px;padding:0 22px;border-bottom:4px solid transparent;background:none}
-.xtabs .xtab.on{border-bottom-color:var(--color-accent);background:var(--color-band)}
+.xtabs .xtab.on{border-bottom-color:var(--tm-seg-line);background:var(--color-band)}
 .xtabs .xtab:disabled{color:var(--color-subink);cursor:default}
 
 /* ===== ① 対象スキル ===== */
@@ -220,7 +220,7 @@
 .xlow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;min-height:0}
 .xlow h2{margin:0 0 4px;font-size:13px}
 .xwire svg{display:block;width:100%;height:auto;max-height:320px}
-.wire .hot rect,.wire.hot>rect{stroke:var(--color-accent);stroke-width:2}
+.wire .hot rect,.wire.hot>rect{stroke:var(--wire-ink);stroke-width:2}
 .xlive{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;min-height:100%}
 .xlive>.xscr{display:flex;flex-direction:column;min-width:0}
 .xtext ul{margin:4px 0 8px;padding-left:16px;font-size:12px}
