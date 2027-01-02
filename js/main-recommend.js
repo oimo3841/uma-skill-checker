@@ -283,7 +283,13 @@
 			const sl = slotsOf(must.map((c) => c.type), S.types, S.fr), kinds = Math.min(S.kinds, sl.maxKinds);
 			over = sl.over;
 			if (clash || over) { rows = []; return; }
-			const pool = [...all.values()].filter((c) => !no.has(c.id) && !held.includes(c.id) && !shared(c) && (S.fr || c.type !== FRIEND));
+			// 選んだ条件で使えるスキルが、得られるスキルの半分より少ないサポカは候補にしない（必ず入れる組と、最新シナリオの友人は残す）
+			const friend = core.outside.latestFriendId(), usable = (c) => {
+				if (!wanted || c.id === friend) return true;
+				const ids = [...new Set(c.m.src.concat(...c.m.events.map((e) => [].concat(...e.choices))).map((s) => s.id))];
+				return ids.filter(wanted).length * 2 >= ids.length;
+			};
+			const pool = [...all.values()].filter((c) => !no.has(c.id) && !held.includes(c.id) && !shared(c) && (S.fr || c.type !== FRIEND) && usable(c));
 			const typeMin = Object.assign({}, S.types);
 			if (S.fr) typeMin[FRIEND] = 1;
 			const need = {};

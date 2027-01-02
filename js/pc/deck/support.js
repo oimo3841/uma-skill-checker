@@ -53,7 +53,7 @@
 		function keyNow() {
 			const c = T.c, x = C().ownX(c);
 			return JSON.stringify([api().floorKey(c.settings.supMin), x && [...x], Object.keys(C().curSet(c).skills),
-				C().selected(c).map((p) => p.id), c.M.gpOn, count(), list('supEx'), types(), raw('supFriendFree'), list('supFix'), list('supPin'), list('supOff')]);
+				C().selected(c).map((p) => p.id), c.M.gpOn, count(), list('supEx'), types(), raw('supFriendFree'), raw('supFacStyle'), list('supFix'), list('supPin'), list('supOff')]);
 		}
 		const sameAs = (on, now) => !!on && on.cards.slice().sort().join() + '/' + on.skills.slice().sort().join() === now.cards.slice().sort().join() + '/' + now.skills.slice().sort().join();
 		const picked = (r) => (r ? r.fixed.concat(r.cards) : []);
@@ -250,6 +250,7 @@
 				else if (a === 'unex') { toggle('supEx', id); again(); }
 				else if (a === 'unpin') { toggle('supPin', id); again(); }
 				else if (a === 'unoff') { toggle('supOff', id); again(); }
+				else if (a === 'style') { set('supFacStyle', raw('supFacStyle') === id ? '' : id); compute(false); }
 				else if (a === 'ty') { F().cycle(raw, set, +id); typed(); }
 				else if (a === 'pick') pick();
 				else if (a === 'find') find();
